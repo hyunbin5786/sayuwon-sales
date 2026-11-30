@@ -33,15 +33,15 @@
       <p class="cx-edit" id="fEditBar" hidden></p>
       <!-- 전산 예약 붙여넣기 (2026-11-21): 붙여 넣으면 방문일 · 예약자 이름 · 연락처 · 예약 사이트(홈페이지) · 예약 인원 · 상품 · 금액이 저절로 -->
       <div class="cx-erp"><label class="grow">전산 예약 붙여넣기
-        <textarea id="fErp" rows="3" placeholder="방문일자(순번) · 상품정보 · 방문자정보 · 예약인원 · 금액 … 전산 예약 내역을 여기에 붙여 넣기"></textarea></label>
-        <p class="cx-erp-ok" id="fErpOk" hidden></p></div>
+        <textarea id="fErp" rows="3" placeholder="전산 예약 화면 전체를 붙여 넣기"></textarea></label>
+        <p class="cx-erp-ok" id="fErpOk" hidden></p><p class="cx-erp-ok bad" id="fErpErr" role="alert" hidden></p></div>
       <div class="cx-row">
         <label>방문일 <input type="date" id="fDate"></label>
         <div class="cx-f"><span class="lb">예약 사이트</span><span class="seg" id="fSite"><button type="button" data-v="홈페이지" class="on">홈페이지</button><button type="button" data-v="네이버">네이버</button><button type="button" data-v="키오스크">키오스크</button><button type="button" data-v="기타">기타</button></span></div>
       </div>
       <div class="cx-row">
         <label>예약자 이름 <input id="fName" data-ime="ko"></label>
-        <label>예약자 연락처 <input id="fPhone" inputmode="tel"></label>
+        <label>예약자 연락처 <input id="fPhone" type="tel" data-tel placeholder="010-0000-0000"></label>
         <label>예약 번호 <input id="fNo"></label>
       </div>
       <div class="cx-row">
@@ -63,13 +63,21 @@
           <div class="cx-files"><span id="fFiles"></span><label class="btn line-g cx-up" id="fUpBtn">증빙 서류 올리기<input type="file" id="fUp" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple hidden></label></div></div>
       </div>
       <!-- 환불 계좌 (2026-11-23): 은행(고르기) · 계좌번호 · 예금주(본인 = 예약자 / 타인이면 이름) -->
-      <div class="cx-f cx-acc"><span class="lb">환불 계좌 (가상계좌 결제 시 추가)</span>
+      <!-- 결제수단 (2026-11-30): 신용카드면 환불 계좌를 받지 않음 · 가상계좌 · 기타면 환불 계좌를 받음 -->
+      <div class="cx-row">
+        <div class="cx-f"><span class="lb">결제수단</span><span class="seg" id="fPay"><button type="button" data-v="신용카드">신용카드</button><button type="button" data-v="가상계좌">가상계좌</button><button type="button" data-v="기타">기타</button></span></div>
+      </div>
+      <div class="cx-f cx-acc" id="fAccBox"><span class="lb">환불 계좌 <b class="cx-req">*</b></span>
         <div class="cx-row">
           <label>은행 <select id="fBank"><option value="">은행 고르기</option><option>KB국민은행</option><option>신한은행</option><option>우리은행</option><option>하나은행</option><option>NH농협은행</option><option>지역농협 · 축협</option><option>IBK기업은행</option><option>iM뱅크 (대구은행)</option><option>BNK부산은행</option><option>BNK경남은행</option><option>광주은행</option><option>전북은행</option><option>제주은행</option><option>SC제일은행</option><option>한국씨티은행</option><option>KDB산업은행</option><option>수협은행</option><option>새마을금고</option><option>신협</option><option>우체국</option><option>저축은행</option><option>카카오뱅크</option><option>케이뱅크</option><option>토스뱅크</option><option>기타</option></select></label>
           <label class="grow">계좌번호 <input id="fAccNo" inputmode="numeric" autocomplete="off"></label>
           <div class="cx-f"><span class="lb">예금주</span><span class="seg" id="fAccOwn"><button type="button" data-v="본인" class="on">본인 계좌</button><button type="button" data-v="타인">타인 계좌</button></span></div>
           <label id="fAccNameBox">예금주 이름 <input id="fAccName" data-ime="ko" title="본인 계좌면 예약자 이름이 들어갑니다 (고칠 수 있음)"></label>
         </div>
+      </div>
+      <!-- 담당자 (2026-11-30): 고르면 그 사람의 나의 할일에 · 없으면 첫 화면 공통 업무에 -->
+      <div class="cx-row">
+        <label class="grow">담당자 <select id="fOwner"><option value="">담당자 없음 (공통 업무)</option></select></label>
       </div>
       <div class="cx-btns"><button type="button" class="btn" id="fReset">비우기</button><button type="button" class="btn" id="fEditCancel" hidden>고치기 그만</button><button type="button" class="btn primary" id="fSend">취소 요청 보내기</button></div>
     </div>
