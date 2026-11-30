@@ -8,13 +8,15 @@
 window.syFont = (function(){
   const KEY='sy_fz', MIN=.85, MAX=1.4, root=document.documentElement;
   const get = () => { try{ const v=+localStorage.getItem(KEY); return v>=MIN && v<=MAX ? Math.round(v*100)/100 : 1; }catch(_){ return 1; } };
-  const PX=/^([\d.]+)px$/;
+  const PX=/^([\d.]+)px$/, FS=/^var\(--fs-[\w-]+\)$/, FSIN=/var\(--fs-[\w-]+\)/;   // 글자 크기는 공통 값 이름(css/tokens.css 의 --fs-13 등)으로도 적힘 (2026-11-30)
   const fixRules = rules => { for(const r of rules){
     const s=r.style;
-    if(s && typeof s.getPropertyValue==='function'){ const v=s.getPropertyValue('font-size'), m=PX.exec(v);
+    if(s && typeof s.getPropertyValue==='function'){ const v=s.getPropertyValue('font-size').trim(), m=PX.exec(v);
       if(m) s.setProperty('font-size', `calc(${m[1]}px * var(--sy-fz,1))`, s.getPropertyPriority('font-size'));
-      else if(!v){ const f=s.getPropertyValue('font');   // font 한 줄에 var(…) 가 섞여 있으면 font-size 가 따로 읽히지 않음 → 그 줄의 첫 px 값(=글자 크기)을 바꿈
-        if(/var\(/.test(f) && !/--sy-fz/.test(f) && /[\d.]+px/.test(f)) s.setProperty('font', f.replace(/([\d.]+)px/, 'calc($1px * var(--sy-fz,1))'), s.getPropertyPriority('font')); } }
+      else if(FS.test(v)) s.setProperty('font-size', `calc(${v} * var(--sy-fz,1))`, s.getPropertyPriority('font-size'));
+      else if(!v){ const f=s.getPropertyValue('font');   // font 한 줄에 var(…) 가 섞여 있으면 font-size 가 따로 읽히지 않음 → 그 줄의 글자 크기(공통 값 이름 · 없으면 첫 px 값)를 바꿈
+        if(/var\(/.test(f) && !/--sy-fz/.test(f)){ const g = FSIN.test(f) ? f.replace(FSIN, x=>`calc(${x} * var(--sy-fz,1))`) : /[\d.]+px/.test(f) ? f.replace(/([\d.]+)px/, 'calc($1px * var(--sy-fz,1))') : null;
+          if(g) s.setProperty('font', g, s.getPropertyPriority('font')); } } }
     let sub=null; try{ sub=r.cssRules; }catch(_){}
     if(sub && sub.length) fixRules(sub); } };
   let on=false, timer=0;
