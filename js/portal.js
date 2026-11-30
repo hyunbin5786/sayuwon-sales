@@ -449,16 +449,32 @@ const ntIsNew = r => Date.now()-new Date(r.at||0).getTime() < 3*864e5;   // 3일
 // 게시 기간 (2026-11-24): from · to 가 있으면 그 기간에만 목록에 뜸 (from 이 오늘보다 뒤 = 예약 공지) · 없으면 기한 없음
 const ntState = (r, today) => !r.to ? (r.from && r.from>today ? 'sched' : 'on') : r.from && r.from>today ? 'sched' : r.to<today ? 'past' : 'on';
 const ntPer = r => r.to ? `${opsDateLabel(r.from||'')} ~ ${opsDateLabel(r.to)}` : '기한 없음';
-let ntShowOff=false;   // 예약 · 지난 공지도 보기 (목록 맨 아래 버튼)
+// 2026-11-30 (운영팀 요청): 칸에는 지금 게시 중인 것만 · 목록 아래 「예약 · 지난 공지 보기」 접기 버튼을 없애고 「게시물 등록」 옆 「아카이브」 → 창에서 등록된 게시물 전부(게시 중 · 지남 · 예약)
+const ntSorted = () => ntRows(lastItems).slice().sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+const NT_ST = {on:'게시 중', past:'지남', sched:'예약'};
 function noticeHTML(){
-  const today=opsToday(), A=ntRows(lastItems).slice().sort((a,b)=>String(b.at).localeCompare(String(a.at)));
-  const L=A.filter(r=>ntState(r,today)==='on'), off=A.filter(r=>ntState(r,today)!=='on');
-  const li = r => { const s=ntState(r,today); return `<li><button type="button" class="nt-i${s!=='on'?' off':''}" data-nt="${esc(r.id)}"><span class="nt-t">${s==='sched'?'<span class="nt-st">예약</span> ':s==='past'?'<span class="nt-st">지남</span> ':''}${esc(r.title)}</span><small>${esc(r.by||'')} · ${esc(ntDay(r.at))}${r.to?` · 게시 ${esc(ntPer(r))}`:''}</small></button></li>`; };
-  return `<div class="dcol-h"><b>공지사항</b><button type="button" class="cm-btn" id="ntAddBtn" title="공지사항 게시물 등록">게시물 등록</button></div>`
-    + (L.length || off.length ? `<ul class="dlist nt-list">${L.map(li).join('')}${!L.length?'<li class="hint nt-none">지금 게시 중인 공지사항이 없습니다.</li>':''}`
-        + (off.length ? `<li><button type="button" class="nt-offbtn" id="ntOffBtn">${ntShowOff?'예약 · 지난 공지 접기 ▴':`예약 · 지난 공지 ${off.length}개 보기 ▾`}</button></li>${ntShowOff?off.map(li).join(''):''}` : '') + `</ul>`
-      : `<p class="hint dempty">공지사항이 없습니다. 「게시물 등록」으로 올리세요.</p>`);
+  const today=opsToday(), A=ntSorted(), L=A.filter(r=>ntState(r,today)==='on');
+  const li = r => `<li><button type="button" class="nt-i" data-nt="${esc(r.id)}"><span class="nt-t">${esc(r.title)}</span><small>${esc(r.by||'')} · ${esc(ntDay(r.at))}${r.to?` · 게시 ${esc(ntPer(r))}`:''}</small></button></li>`;
+  return `<div class="dcol-h"><b>공지사항</b><button type="button" class="cm-btn" id="ntAddBtn" title="공지사항 게시물 등록">게시물 등록</button><button type="button" class="cm-btn white" id="ntArcBtn" title="지금까지 등록된 게시물 모두 보기">아카이브</button></div>`
+    + (L.length ? `<ul class="dlist nt-list">${L.map(li).join('')}</ul>`
+      : `<p class="hint dempty">${A.length ? '지금 게시 중인 공지사항이 없습니다.' : '공지사항이 없습니다. 「게시물 등록」으로 올리세요.'}</p>`);
 }
+// 아카이브 창: 등록된 게시물 전부 · 최근 것이 위 · 제목으로 찾기 · 줄을 누르면 내용 보기 창(고치기 · 삭제는 거기서)
+let ntArcQ='';
+function ntArcList(){
+  const today=opsToday(), q=ntArcQ.trim().toLowerCase(), A=ntSorted().filter(r=>!q || String(r.title||'').toLowerCase().includes(q));
+  return A.length ? A.map(r=>{ const s=ntState(r,today);
+      return `<li><button type="button" class="nt-i" data-nt="${esc(r.id)}"><span class="nt-t"><span class="nt-st ${s}">${NT_ST[s]}</span> ${esc(r.title)}</span><small>${esc(r.by||'')} · 등록 ${esc(ntDay(r.at))} · 게시 ${esc(ntPer(r))}</small></button></li>`; }).join('')
+    : `<li class="hint nt-none">${q ? '찾는 게시물이 없습니다.' : '등록된 게시물이 없습니다.'}</li>`;
+}
+function ntArcOpen(){ let M=$('#ntArc'); if(!M){ M=document.createElement('div'); M.id='ntArc'; M.className='cm-modal'; document.body.appendChild(M); } ntArcQ='';
+  M.innerHTML = `<div class="cm-panel nt-panel nt-arc" role="dialog" aria-modal="true" aria-label="공지사항 아카이브"><h2>아카이브</h2><button type="button" class="win-x" data-ntarcx title="닫기 (Esc)" aria-label="닫기">×</button>`
+    + `<input type="search" id="ntArcQ" class="nt-arcq" placeholder="제목 찾기" autocomplete="off" data-ime="ko"><ul class="nt-list nt-arclist" id="ntArcList">${ntArcList()}</ul></div>`;
+  M.hidden=false; setTimeout(()=>{ const i=$('#ntArcQ'); if(i) i.focus(); }, 0); }
+function ntArcClose(){ const M=$('#ntArc'); if(M){ M.hidden=true; M.innerHTML=''; } }
+function ntArcPaint(){ const U=$('#ntArcList'); if(U){ const y=U.scrollTop; U.innerHTML=ntArcList(); U.scrollTop=y; } }   // 등록 · 고침 · 삭제 · 다른 화면의 저장 뒤 (찾기 칸 · 스크롤 자리는 그대로)
+document.addEventListener('input', e=>{ if(e.target.id==='ntArcQ'){ ntArcQ=e.target.value; ntArcPaint(); } });
+document.addEventListener('click', e=>{ const M=$('#ntArc'); if(e.target.closest('#ntArcBtn')){ ntArcOpen(); return; } if(M && !M.hidden && (e.target===M || e.target.closest('[data-ntarcx]'))) ntArcClose(); });
 async function ntSave(fn, what){   // 최신 공지사항을 받아 fn(rows) 로 바꾸고 저장
   const j=await SY.list(); lastItems=SY.live.apply(j.items||[]);
   const it=(lastItems||[]).find(x=>x.id===NT_ID), rows=fn(ntRows(lastItems).slice()), now=new Date().toISOString(), me=(getUser()||{}).name||'';
@@ -469,7 +485,7 @@ async function ntSave(fn, what){   // 최신 공지사항을 받아 fn(rows) 로
   renderDash();
 }
 let ntEditId='';
-function ntModal(){ let M=$('#ntModal'); if(!M){ M=document.createElement('div'); M.id='ntModal'; M.className='cm-modal'; document.body.appendChild(M); } return M; }
+function ntModal(){ let M=$('#ntModal'); if(!M){ M=document.createElement('div'); M.id='ntModal'; M.className='cm-modal'; } document.body.appendChild(M); return M; }   // 늘 맨 뒤에 붙임 → 아카이브 창 위에 뜸
 function ntClose(){ const M=$('#ntModal'); if(M){ M.hidden=true; M.innerHTML=''; } ntEditId=''; }
 function ntOpenForm(row){
   const M=ntModal(); ntEditId=row ? row.id : '';
@@ -496,10 +512,9 @@ function ntOpenView(r){
     + `<p class="err" id="ntErr"></p><div class="cm-btns"><button type="button" class="btn-sm primary" id="ntDelBtn">삭제</button><span class="hint"></span><button type="button" class="btn-sm primary" id="ntEditBtn">고치기</button></div></div>`;
   M.hidden=false;
 }
-document.addEventListener('keydown', e=>{ const M=$('#ntModal'); if(M && !M.hidden && e.key==='Escape') ntClose(); });
+document.addEventListener('keydown', e=>{ if(e.key!=='Escape') return; const M=$('#ntModal'), A=$('#ntArc'); if(M && !M.hidden) ntClose(); else if(A && !A.hidden) ntArcClose(); });   // 위에 뜬 창부터
 document.addEventListener('click', e=>{
   if(e.target.closest('#ntAddBtn')){ ntOpenForm(null); return; }
-  if(e.target.closest('#ntOffBtn')){ ntShowOff=!ntShowOff; renderDash(); return; }
   const pk=e.target.closest('[data-ntper]'); if(pk){ const has=pk.dataset.ntper==='1', M=$('#ntModal'); M.querySelectorAll('[data-ntper]').forEach(b=>b.classList.toggle('on', b===pk)); M.querySelector('.nt-perdates').hidden=!has; return; }
   const v=e.target.closest('[data-nt]'); if(v){ const r=ntRows(lastItems).find(x=>x.id===v.dataset.nt); if(r) ntOpenView(r); return; }
   const M=$('#ntModal'); if(!M || M.hidden) return;
@@ -595,7 +610,7 @@ function renderDash(){ if(!dashData) return; paintRange();
     + box('기타','개인 업무', etc, memSel, {cls:'dmine'})
     + commonBox()
     + `</div>`;
-  calRestore();
+  calRestore(); ntArcPaint();
 }
 // ===== 오늘 마감 (2026-11-25): 체크 = 나의 할일과 같은 완료 처리 · 누르면 그 예약을 팝업으로 =====
 const DTD_KIND = {단체:['단체고객','dk-g'], 개인:['개인고객','dk-p'], 기타:['개인 업무','dk-e']};
