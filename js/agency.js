@@ -39,7 +39,7 @@
     $('#agEditBtns').hidden=!r; wErr(''); WS.disabled=false; WM.hidden=false; WF.querySelectorAll('textarea').forEach(grow); base=JSON.stringify(wVals()); wDirty();
     if(!r) WF.querySelector('[data-f="name"]').focus(); else WM.querySelector('.pm-win').focus(); }
   $('#addBtn').onclick = () => openWin(null);
-  $('#tbl').addEventListener('click', e=>{ const tr=e.target.closest('tr[data-sid]'); if(!tr || String(getSelection()).trim()) return;   // 글자를 긁는 중이면 열지 않음
+  $('#tbl').addEventListener('click', e=>{ const tr=e.target.closest('tr[data-sid]'); if(!tr || selIn(tr)) return;   // 글자를 긁는 중이면 열지 않음
     const r=T.data().rows.find(x=>x.id===tr.dataset.sid); if(r) openWin(r); });
   WF.addEventListener('input', e=>{ grow(e.target); wDirty(); wErr(''); }); WF.addEventListener('change', wDirty);
   WM.querySelector('.win-x').onclick = closeWin;
@@ -62,6 +62,7 @@
   const per = (a, b, unit) => b ? (unit==='원' ? won(a/b) : (a/b).toFixed(1))+unit : '-';
   const man = v => v>=1e8 ? (v/1e8).toFixed(1)+'억' : v>=1e4 ? won(v/1e4)+'만' : won(v);   // 그림의 금액 글자 (135만)
   const md = d => opsDateLabel(d);
+  const selIn = el => { const s=getSelection(); return !!(s && !s.isCollapsed && String(s).trim() && el.contains(s.anchorNode)); };   // 그 줄의 글자를 긁는 중일 때만 누르기를 막음 (다른 곳에 긁어 둔 글자가 있어도 눌러지게)
   // 예전 기록(2026-11-30 앞)에는 여행사의 구분이 없다 → 지금 표에서 같은 이름을 찾아 읽음
   const catFor = x => x.cat || catOf((T.data().rows.find(r=>line1(r.name)===x.name)||{}).cat);
 
@@ -77,12 +78,13 @@
   // 여행사별 달별 비중 (2026-11-30): 자세한 표의 여행사 줄을 누르면 그 줄 아래에 기둥 그림 둘 — 그 달 협업 여행사 합 가운데 이 여행사의 인원 비중 · 매출 비중
   //  자료 = items[].m {달:{n, amt}} ÷ months[] (달별 합). 예전 기록(m 없음)의 줄은 눌러지지 않는다. 그림은 누를 때 끼워 넣음 (MCH 에 미리 만들어 둠)
   const MCH=new Map(); let mSeq=0;
-  function mchAttr(x, r){ const M=r.months||[]; if(!x.m || !M.length) return '';
+  function mchAttr(x, r){ const M=r.months||[]; if(MCH.size>3000) MCH.clear();
+    if(!x.m || !M.length){ const id=String(++mSeq); MCH.set(id, '<p class="ag-none">이 집계에는 달별 값이 없습니다.</p>'); return ` class="ag-go" data-mch="${id}"`; }   // 예전 기록 · 방문일을 못 읽은 엑셀 — 눌러도 반응이 없지 않게
     const L=k=>M.map(m=>{ const e=x.m[m.ym]||{n:0, amt:0}, a=k?e.amt:e.n, b=k?m.amt:m.n, lb=`${+m.ym.slice(5)}월`; return {lb, v:b ? a/b*100 : 0, tip:`${lb} · ${won(a)}${k?'원':'명'} / 협업 여행사 ${won(b)}${k?'원':'명'}`}; }), f=v=>v.toFixed(1)+'%';
     if(MCH.size>3000) MCH.clear(); const id=String(++mSeq);
     MCH.set(id, `<div class="ag-viz">${colsHtml(`${esc(x.name)} · 달별 인원 비중`, L(0), 0, f)}${colsHtml(`${esc(x.name)} · 달별 매출 비중`, L(1), 1, f)}</div>`);
     return ` class="ag-go" data-mch="${id}"`; }
-  document.addEventListener('click', e=>{ const tr=e.target.closest('tr[data-mch]'); if(!tr || String(getSelection()).trim()) return;
+  document.addEventListener('click', e=>{ const tr=e.target.closest('tr[data-mch]'); if(!tr || selIn(tr)) return;
     const nx=tr.nextElementSibling; if(nx && nx.classList.contains('ag-mrow')){ nx.remove(); tr.classList.remove('open'); return; }
     const h=MCH.get(tr.dataset.mch); if(!h) return; tr.insertAdjacentHTML('afterend', `<tr class="ag-mrow"><td colspan="10">${h}</td></tr>`); tr.classList.add('open'); });
   function statHtml(r, extra){
@@ -134,6 +136,14 @@
   const NUMS = v => (String(v??'').match(/-?\d[\d,]*(\.\d+)?/g)||[]).map(s=>+s.replace(/,/g,''));
   const cellLines = v => String(v??'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
   const DATE_RE = /(20\d{2})[.\-\/년]\s*(\d{1,2})[.\-\/월]\s*(\d{1,2})/;
+  // 칸의 글자 → 'YYYY-MM-DD' (못 읽으면 ''). 2026-03-05 · 2026.3.5(목) · 2026년 3월 5일 · 20260305 · 26.03.05 · 엑셀 날짜 번호 · 연도 없는 3/5 · 3월 5일(p = 고른 기간으로 연도를 정함)
+  function ymdOf(v, p){ const s=String(v??'').trim(); if(!s) return ''; const P=(y,m,d)=>(m>=1 && m<=12 && d>=1 && d<=31) ? `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}` : '';
+    let m=s.match(DATE_RE); if(m) return P(+m[1], +m[2], +m[3]);
+    m=s.match(/(?:^|\D)(20\d{2})(\d{2})(\d{2})(?!\d)/); if(m) return P(+m[1], +m[2], +m[3]);
+    m=s.match(/(?:^|\D)(\d{2})\s*[.\-\/]\s*(\d{1,2})\s*[.\-\/]\s*(\d{1,2})(?!\d)/); if(m) return P(2000+ +m[1], +m[2], +m[3]);
+    if(/^\d{5}(\.\d+)?$/.test(s) && +s>40000 && +s<60000){ const d=new Date(Date.UTC(1899,11,30)+Math.floor(+s)*864e5); return P(d.getUTCFullYear(), d.getUTCMonth()+1, d.getUTCDate()); }
+    m=s.match(/(?:^|\D)(\d{1,2})\s*(?:[.\-\/]|월)\s*(\d{1,2})\s*일?(?!\d)/); if(m && p){ const a=P(+p.from.slice(0,4), +m[1], +m[2]), b=P(+p.to.slice(0,4), +m[1], +m[2]); return a>=p.from && a<=p.to ? a : b>=p.from && b<=p.to ? b : a; }
+    return ''; }
   function readSheet(wb){
     const ws=wb.Sheets[wb.SheetNames[0]];
     Object.keys(ws).forEach(k=>{ const c=ws[k]; if(c && c.t==='d' && c.v instanceof Date && !isNaN(c.v)){ const d=new Date(c.v.getTime()+36e5); c.w=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; } });   // 날짜 칸은 2026-03-05 모양으로 (엑셀이 보여 주는 모양 3/5/26 은 못 읽음)
@@ -161,16 +171,16 @@
   function rowNums(row){ const P=[...X.pplCols].map(i=>cellLines(row[i]).map(s=>NUMS(s)[0]||0)), L=Math.max(0, ...P.map(a=>a.length)); let n=0;
     if(X.sumPpl) n=P.reduce((s,a)=>s+a.reduce((x,y)=>x+y,0),0); else for(let k=0;k<L;k++) n=Math.max(n, P.reduce((s,a)=>s+(a[k]||0),0));
     return {n, amt:[...X.amtCols].reduce((s,i)=>s+NUMS(row[i]).reduce((a,b)=>a+b,0),0)}; }
-  function compute(){ const rowsT=T.data().rows.filter(r=>String(r.name||'').trim()), find=AG.matcher(rowsT);
+  function compute(){ const PD=periodOpts().find(x=>x.label===X.label), rowsT=T.data().rows.filter(r=>String(r.name||'').trim()), find=AG.matcher(rowsT);
     const by=new Map(rowsT.map(r=>[r.id, {name:line1(r.name), cat:catOf(r.cat), rows:0, n:0, amt:0}])), all={rows:0, n:0, amt:0}, mon=new Map(), missList=[];
     X.rows.forEach(row=>{ const raw=[...X.textCols].map(i=>String(row[i]??'').trim()).filter(Boolean).join(' · '); if(!ns(raw)) return;
       const v=rowNums(row); all.rows++; all.n+=v.n; all.amt+=v.amt;
       const hit=find(raw); if(!hit){ missList.push({t:raw.replace(/\s+/g,' '), ...v}); return; }
       const g=by.get(hit.id); g.rows++; g.n+=v.n; g.amt+=v.amt;
-      const m=X.dateCol>=0 && String(row[X.dateCol]??'').match(DATE_RE); if(m){ const ym=`${m[1]}-${m[2].padStart(2,'0')}`, o=mon.get(ym) || {ym, rows:0, n:0, amt:0, c:CATS.map(()=>({n:0, amt:0}))}; o.rows++; o.n+=v.n; o.amt+=v.amt; const ci=CATS.indexOf(g.cat); if(ci>=0){ o.c[ci].n+=v.n; o.c[ci].amt+=v.amt; } const ge=((g.m ||= {})[ym] ||= {n:0, amt:0}); ge.n+=v.n; ge.amt+=v.amt; mon.set(ym, o); } });
+      const dd=X.dateCol>=0 ? ymdOf(row[X.dateCol], PD) : ''; if(dd){ const ym=dd.slice(0,7), o=mon.get(ym) || {ym, rows:0, n:0, amt:0, c:CATS.map(()=>({n:0, amt:0}))}; o.rows++; o.n+=v.n; o.amt+=v.amt; const ci=CATS.indexOf(g.cat); if(ci>=0){ o.c[ci].n+=v.n; o.c[ci].amt+=v.amt; } const ge=((g.m ||= {})[ym] ||= {n:0, amt:0}); ge.n+=v.n; ge.amt+=v.amt; mon.set(ym, o); } });
     const items=[...by.values()], pn=shares(items.map(g=>g.n)), pa=shares(items.map(g=>g.amt));
     items.forEach((g,i)=>{ g.pn=pn[i]; g.pa=pa[i]; }); items.sort((a,b)=>(b.rows>0)-(a.rows>0) || b.n-a.n || b.amt-a.amt);
-    const ds=X.dateCol>=0 ? X.rows.map(r=>String(r[X.dateCol]??'').match(DATE_RE)).filter(Boolean).map(m=>`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`).sort() : X.dates;
+    const ds=X.dateCol>=0 ? X.rows.map(r=>ymdOf(r[X.dateCol], PD)).filter(Boolean).sort() : X.dates;
     return {items, miss:missList.length, missList, tot:sum3(items), all, d0:ds[0], d1:ds[ds.length-1], months:[...mon.values()].sort((a,b)=>a.ym.localeCompare(b.ym))}; }
   function periodOpts(){ const c=T.data().cycle||6, out=[]; let d=opsToday(); for(let i=0;i<8;i++){ const p=opsAggPeriod(d, c); out.push(p); d=opsYmd(new Date(new Date(p.from+'T00:00').getTime()-864e5)); } return out; }
   function paintAgg(){ const res=compute(), P=periodOpts();
@@ -195,7 +205,7 @@
     ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev, e=>{ e.preventDefault(); drop.classList.remove('over'); }));
     drop.addEventListener('drop', e=>{ readFile(e.dataTransfer.files[0]); }); }
   $('#aggBody').addEventListener('change', e=>{ const c=e.target.closest('[data-col]'); if(c){ const [k,i]=c.dataset.col.split('|'), set=k==='t'?X.textCols:k==='p'?X.pplCols:X.amtCols; c.checked ? set.add(+i) : set.delete(+i); paintAgg(); return; }
-    if(e.target.id==='aggPeriod'){ X.label=e.target.value; return; }
+    if(e.target.id==='aggPeriod'){ X.label=e.target.value; paintAgg(); return; }   // 연도 없는 날짜는 고른 기간으로 연도를 정하므로 다시 셈
     if(e.target.id==='aggPpl'){ X.sumPpl=e.target.value==='1'; paintAgg(); return; }
     if(e.target.id==='aggDate'){ X.dateCol=+e.target.value; paintAgg(); } });
   $('#aggNo').onclick=()=>{ $('#aggModal').hidden=true; X=null; };

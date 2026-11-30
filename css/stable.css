@@ -153,3 +153,6 @@ main.ag-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:
 .ag-st tr.ag-mrow > td{padding:10px 8px 4px;background:#fdfcf9;white-space:normal}
 .ag-st tr.ag-mrow .ag-viz{margin:0 0 8px}
 @media (max-width:700px){ .ag-st tr.ag-mrow .ag-viz{position:sticky;left:8px;width:calc(100vw - 110px)} }   /* 표가 옆으로 밀려도 그림은 화면 폭 안에 */
+.ag-st tr.ag-go > td:nth-child(3)::after{content:"▸";margin-left:6px;font-size:11px;color:var(--muted)}   /* 눌러 펼치는 줄 표시 */
+.ag-st tr.ag-go.open > td:nth-child(3)::after{content:"▾"}
+.ag-st tr.ag-mrow .ag-none{padding:10px 0}
