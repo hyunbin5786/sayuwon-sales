@@ -70,7 +70,14 @@ function opsAggPeriod(ymd, cycle){ const c=+cycle===3?3:6, d=new Date(ymd+'T00:0
   return {from, to, label: c===6 ? `${y} ${n===1?'상반기':'하반기'}` : `${y} ${n}분기`}; }
 // 집계를 넣어야 할 때: 바로 앞 기간(끝난 기간)의 기록이 아직 없으면 {label, from, to, due(다음 기간 첫날)}
 function opsAggDue(data, today){ const c=(data && data.cycle)||6, cur=opsAggPeriod(today, c), prevDay=opsYmd(new Date(new Date(cur.from+'T00:00').getTime()-864e5)), p=opsAggPeriod(prevDay, c);
-  const done=((data && data.records)||[]).some(r=>r.label===p.label); return done ? null : {...p, due:cur.from}; }
+  return opsAggHas(data, p) ? null : {...p, due:cur.from}; }
+// 그 기간의 집계 기록이 있나 (2026-11-30): 이름이 같은 기록 · 또는 그 기간의 달이 모두 어떤 기록의 기간 안 (반기 기록이 그 안의 분기를 · 분기 기록 둘이 그 반기를 채움 — 주기를 바꿔도 다시 넣으라고 하지 않게)
+function opsAggHas(data, p){ const R=((data && data.records)||[]); if(R.some(r=>r.label===p.label)) return true; const yms=[];
+  for(let d=new Date(p.from+'T00:00'); opsYmd(d)<=p.to; d.setMonth(d.getMonth()+1)) yms.push(opsYmd(d).slice(0,7));
+  return !!yms.length && yms.every(ym=>R.some(r=>String(r.from||'').slice(0,7)<=ym && String(r.to||'').slice(0,7)>=ym)); }
+// 기간 이름(「2026 3분기」 · 「2026 하반기」) → {label, from, to} (못 읽으면 null)
+function opsAggOfLabel(label){ const m=String(label||'').match(/^(\d{4}) (?:([1-4])분기|(상|하)반기)$/); if(!m) return null;
+  return m[2] ? opsAggPeriod(`${m[1]}-${String((+m[2]-1)*3+1).padStart(2,'0')}-01`, 3) : opsAggPeriod(`${m[1]}-${m[3]==='상'?'01':'07'}-01`, 6); }
 
 // ---- 공통 업무에서 배정해 만든 개인 업무 (2026-11-30 · 첫 화면 공통 업무 줄의 담당자 고르기 · js/commonmgr.js cmwAsk) ----
 // 그 개인 업무 줄의 d.cm = {id(알림 종류), keys, made, href, by, at}. 원래 일이 끝났으면(분실물 신고가 처리완료 · 직접 추가한 예약을 목록에서 뺌 · 프로모션 알림이 없어짐 · 여행사 집계 기록을 넣음 · 재고조사를 마침) true →
@@ -82,7 +89,7 @@ function opsCmEnded(d, items, today=opsToday()){ const c=d && d.cm; if(!c || !c.
     if(c.id==='lost') return keys.every(k=>{ const r=items.find(x=>x.id===k); if(!r || r.deleted) return true; const j=opsParse(r), s=j && j.d; return !s || /반환|폐기|완료/.test(s.status||''); });
     if(c.id==='bookadd'){ const rows=[...(((H('mabangdb')||{}).rows)||[]), ...(((H('bookdb')||{}).rows)||[])]; return keys.every(k=>!rows.some(x=>x.at===k)); }
     if(c.id==='promo'){ const P=H('promodb'); return keys.every(k=>{ const kind=String(k).split('|').pop(), n=+kind.slice(1)||0; return !opsPromoAlerts(P, today, n ? [n] : null).some(a=>a.id+'|'+a.kind===k); }); }
-    if(c.id==='agency'){ const A=H('agencydb'); return !!A && keys.every(k=>(A.records||[]).some(r=>r.label===k)); }
+    if(c.id==='agency'){ const A=H('agencydb'); return !!A && keys.every(k=>{ const p=opsAggOfLabel(k); return p ? opsAggHas(A, p) : (A.records||[]).some(r=>r.label===k); }); }
     if(c.id==='stock'){ const S=H('stockcfg'); return !!(S && S.d && S.d.next) && keys.every(k=>S.d.next!==k); }
   }catch(_){}
   return false; }
