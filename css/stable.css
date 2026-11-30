@@ -6,7 +6,7 @@ main.st-main{display:block;max-width:none}
 .st-bar input[type=search]{height:34px;min-width:260px;border:1px solid var(--line);border-radius:7px;padding:0 10px;font:inherit;font-size:13.5px}
 .st-tw{max-height:calc(100vh - 230px);overflow:auto;border:1px solid var(--line);border-radius:8px}
 .st-t{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;line-height:1.5}
-.st-t th{position:sticky;top:0;z-index:1;background:#3f5a46;color:#fff;font-weight:600;text-align:left;padding:7px 8px;white-space:nowrap}
+.st-t th{position:sticky;top:0;z-index:1;background:var(--pine);color:#fff;font-weight:600;text-align:left;padding:7px 8px;white-space:nowrap}
 .st-t td{padding:6px 8px;border-bottom:1px solid #ece8de;vertical-align:top;outline:none;white-space:pre-wrap}
 .st-t td[data-k]{cursor:text}
 .st-t td[data-k]:hover{background:#faf8f3}

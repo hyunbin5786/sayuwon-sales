@@ -275,13 +275,13 @@ body.pg-stock main, main:has(.sk-led){max-width:none}
 .sk-pc{display:inline-flex;gap:4px;align-items:center}
 .sk-lw{max-height:calc(100vh - 290px);overflow:auto;border:1px solid var(--line);border-radius:8px}
 .sk-led{font-size:12.5px;border-collapse:separate;border-spacing:0}
-.sk-led th{position:sticky;top:0;background:#3f5a46;color:#fff;font-weight:600;text-align:center;white-space:nowrap;padding:5px 6px;border-right:1px solid rgba(255,255,255,.18);z-index:2}
+.sk-led th{position:sticky;top:0;background:var(--pine);color:#fff;font-weight:600;text-align:center;white-space:nowrap;padding:5px 6px;border-right:1px solid rgba(255,255,255,.18);z-index:2}
 .sk-led thead tr:nth-child(2) th{top:27px}
 .sk-led th.sk-g.wh{background:#2f4a6b}.sk-led th.sk-g.shop{background:#7a5a2a}
 .sk-led th small{font-weight:400;opacity:.85}
 .sk-led td{padding:5px 6px;border-bottom:1px solid #ece8de;border-right:1px solid #f2efe7;white-space:nowrap}
 .sk-led td.sk-nm,.sk-led th.sk-nm{position:sticky;left:0;background:#fff;z-index:1;min-width:180px;white-space:normal}
-.sk-led th.sk-nm{background:#3f5a46;z-index:3}
+.sk-led th.sk-nm{background:var(--pine);z-index:3}
 .sk-led td.sk-real{background:#fff8e6}
 .sk-led td.up{color:var(--pine);font-weight:700}.sk-led td.down{color:#b5442c;font-weight:700}
 .sk-led td.sk-why{white-space:normal;min-width:160px;color:#4a4740}
@@ -314,7 +314,7 @@ body.pg-stock main, main:has(.sk-led){max-width:none}
 .sk-chips .sp{flex:1}
 .sk-list{border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}
 .sk-row{display:grid;grid-template-columns:44px minmax(180px,2.2fr) 1fr 1fr 90px 90px 24px;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid #f0ede4;font-size:13.5px}
-.sk-hd{background:#3f5a46;color:#fff;font-weight:600;font-size:12.5px;padding:7px 12px;position:sticky;top:0;z-index:2}
+.sk-hd{background:var(--pine);color:#fff;font-weight:600;font-size:12.5px;padding:7px 12px;position:sticky;top:0;z-index:2}
 .sk-hd .wh{color:#cfe0ff}.sk-hd .shop{color:#ffe1b0}
 .sk-item > .sk-row{cursor:pointer}
 .sk-item > .sk-row:hover{background:#faf8f3}
