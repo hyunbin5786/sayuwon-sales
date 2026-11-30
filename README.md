@@ -13,6 +13,7 @@
 
 | 날짜 | 화면 | 무엇이 바뀌었나 | 어디까지 |
 |---|---|---|---|
+| 2026-11-30 | 기업 프로모션 할인 | **배포 사이트에서 가리던 것을 풂** — 메뉴의 「test에만 보임」 이름표가 없어지고, 배포 사이트 메뉴(운영보조 › 운영 참고 자료)에 보임 · 만료 알림도 배포 사이트 첫 화면 공통 업무에 뜸 | 메인까지 |
 | 2026-11-30 | 기업 프로모션 할인 | **폐지 · 과거 목록 · 정렬 · 수정 창 · 관련 문서**: ① 「수정」(또는 줄)을 누르면 **창이 떠서 고치고 「저장」**(전에는 줄 아래에 펼쳐 바로 고침) ② 수정 창의 **「폐지」 — 사유를 꼭 적어야 폐지됨** · 폐지한 것은 「되살리기」 ③ 목록을 **「진행 중」 / 「과거 목록」**(폐지한 것 + 기간이 끝난 것)으로 나눠 봄 · 과거 목록에서도 고치기 · 되살리기 · 삭제 ④ 정렬 **ㄱㄴㄷ순 / 만료순** ⑤ 추가 · 수정 창에 **「＋ 문서 추가」**(MOU · 품의서 · 공문 — PDF · 이미지 · 엑셀 · 10MB 까지 · 업체명 아래에 링크). 폐지한 것은 만료 알림(공통 업무)에서도 빠짐 | 메인까지 |
 | 2026-11-30 | 기업 프로모션 할인 | **구분(신규 · 연장 · 유지)을 표 맨 앞의 열로 따로** (업체명 옆 이름표에서 옮김 · 열 7개) | 메인까지 |
 | 2026-11-30 | 기업 프로모션 할인 | **표에서 「만료 n달 전 확인」 체크 칸을 없앰** — 만료 알림은 첫 화면 「공통 업무」에 뜨고, 거기 체크 칸으로 끝냄 (표의 「기간」 열에는 남은 날과 기간만) | 메인까지 |
@@ -134,7 +135,7 @@
 | 운영보조 › 운영 참고 자료 | 분실물 찾기 (접수 · 찾기는 로그인 없이) | `lost.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/lost.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/lost.html) | 쓰는 중 |
 | 운영보조 › 운영 참고 자료 | 사고현황 접수 | `accident.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/accident.html) | 쓰는 중 |
 | 운영보조 › 운영 참고 자료 | 재고관리 | `stock.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/stock.html) | 테스트에만 |
-| 운영보조 › 운영 참고 자료 | 기업 프로모션 할인 | `promo.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/promo.html) | 테스트에만 |
+| 운영보조 › 운영 참고 자료 | 기업 프로모션 할인 | `promo.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/promo.html) | 쓰는 중 |
 | 운영보조 › 운영 참고 자료 | 스마트스토어 발송 보고 | `ship.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/ship.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/ship.html) | 메뉴에서 뺌 (주소로만) |
 | 홍보 보조 | 홍보 기자 리스트 | `press.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/press.html) | 테스트에만 |
 | 매뉴얼 | 고객 응대 매뉴얼 | `manual.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/manual.html) | 테스트에만 |
