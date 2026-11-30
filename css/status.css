@@ -33,24 +33,24 @@ main.st-main > .panel{margin-bottom:14px}
 .pv-box .st-shot-view{transform-origin:top left}
 .st-shot{position:absolute;left:-9999px;top:0}
 /* 사진 모양 (미리보기 · 저장 공통) */
-.sh-wrap{width:800px;box-sizing:border-box;padding:24px 20px 20px;background:var(--gray-97);font-family:"Noto Sans KR",system-ui,sans-serif;color:var(--blue-14)}
-.sh-title{font:700 var(--fs-32) "Noto Sans KR",sans-serif;color:var(--blue-19)}
+.sh-wrap{width:800px;box-sizing:border-box;padding:24px 20px 20px;background:var(--gray-97);font-family:var(--sans);color:var(--blue-14)}
+.sh-title{font:700 var(--fs-32) var(--sans);color:var(--blue-19)}
 .sh-range{font-size:var(--fs-16);color:var(--blue-49);margin:2px 0 14px}
 .sh-card{background:var(--white);border:1px solid var(--gray-88);border-radius:var(--r-12);margin-bottom:14px;overflow:hidden}
 .sh-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px}
-.sh-head > b{font:700 var(--fs-22) "Noto Sans KR",sans-serif}
+.sh-head > b{font:700 var(--fs-22) var(--sans)}
 .sh-total{display:flex;align-items:center;gap:16px;border-radius:var(--r-9);padding:6px 12px}
 .sh-total span{display:flex;flex-direction:column;line-height:1.35}
 .sh-total span b{font-size:var(--fs-14)}
 .sh-total small{font-size:var(--fs-13-5);color:var(--blue-49)}
-.sh-total em{font:700 var(--fs-28) "Noto Sans KR",sans-serif;font-style:normal}
+.sh-total em{font:700 var(--fs-28) var(--sans);font-style:normal}
 .sh-card table{width:100%;border-collapse:collapse;font-size:var(--fs-15-5)}   /* 사진 글씨 크게 (2026-11-20) */
 .sh-card th{font-weight:700;color:var(--blue-22);padding:8px 6px;border-top:1px solid var(--gray-88);border-bottom:1px solid var(--gray-88)}
 .sh-card td{border-bottom:1px solid var(--steel-soft);padding:9px 8px;vertical-align:middle;line-height:1.55}
 .sh-card td + td,.sh-card th + th{border-left:1px solid var(--steel-soft)}
 .sh-card tbody tr:nth-child(even) td:not(.c2){background:var(--gray-97)}
 .sh-card .c1{width:22%;font-weight:700;color:var(--blue-22)}
-.sh-card .c2{width:11%;text-align:center;font:700 var(--fs-19) "Noto Sans KR",sans-serif}
+.sh-card .c2{width:11%;text-align:center;font:700 var(--fs-19) var(--sans)}
 .sh-card .c3{width:26%;color:var(--blue-43);font-size:var(--fs-14)}
 .sh-card .c4{color:var(--blue-43);font-size:var(--fs-14)}
 .sh-foot{font-size:var(--fs-13-5);color:var(--blue-49);margin-top:6px}

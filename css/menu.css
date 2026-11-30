@@ -1,19 +1,19 @@
 /* ===== 전체 메뉴 (모든 화면 공통, js/menu.js): ☰ 버튼 + 화면 위에 뜨는 메뉴 (뒤는 회색) ===== */
-header .smenu-btn{flex:none;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:1px solid var(--white-a45);background:var(--white-a12);color:var(--bg);border-radius:var(--r-7);font:600 var(--fs-13) "Noto Sans KR",system-ui,sans-serif;cursor:pointer;margin-right:2px}
+header .smenu-btn{flex:none;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:1px solid var(--white-a45);background:var(--white-a12);color:var(--bg);border-radius:var(--r-7);font:600 var(--fs-13) var(--sans);cursor:pointer;margin-right:2px}
 header .smenu-btn:hover,header .smenu-btn.on{background:var(--white-a25)}
 /* 2026-11-28: 어느 화면이든 헤더 아래에서 시작(--sm-top · js/menu.js setTop — 헤더의 ☰ 는 가리지 않아 다시 눌러 닫을 수 있음) · 뒤는 옅게 어두워지고 그곳을 누르면 닫힘. 첫 화면의 「왼쪽에 붙는 모양」(.dock)은 없앰 */
 .smenu{position:fixed;inset:var(--sm-top,0px) 0 0 0;z-index:1000}
 .smenu[hidden]{display:none}
 .smenu .sm-bg{position:absolute;inset:0;background:var(--ink-a25)}
-.smenu .sm-panel{position:absolute;top:0;left:0;bottom:0;width:min(340px,88vw);background:var(--bg);box-shadow:var(--shadow-side-l);overflow-y:auto;padding:0 12px 16px;display:flex;flex-direction:column;gap:10px;font:var(--fs-14)/1.6 "Noto Sans KR",system-ui,sans-serif;color:var(--ink);animation:smIn .16s ease-out}
+.smenu .sm-panel{position:absolute;top:0;left:0;bottom:0;width:min(340px,88vw);background:var(--bg);box-shadow:var(--shadow-side-l);overflow-y:auto;padding:0 12px 16px;display:flex;flex-direction:column;gap:10px;font:var(--fs-14)/1.6 var(--sans);color:var(--ink);animation:smIn .16s ease-out}
 @keyframes smIn{from{transform:translateX(-24px);opacity:.4}to{transform:none;opacity:1}}
 .smenu .sm-top{position:sticky;top:0;display:flex;align-items:center;gap:8px;margin:0 -12px;padding:12px 14px;background:var(--pine)}
-.smenu .sm-home{color:var(--bg);text-decoration:none;font:600 var(--fs-16) "Noto Serif KR",serif;flex:1}
+.smenu .sm-home{color:var(--bg);text-decoration:none;font:600 var(--fs-16) var(--serif);flex:1}
 .smenu .sm-x{border:0;background:none;color:var(--bg);font-size:var(--fs-22);line-height:1;cursor:pointer;padding:0 4px}
 .smenu .sm-g{background:var(--card);border:1px solid var(--line);border-radius:var(--r-12);overflow:hidden}
-.smenu .sm-g > summary{list-style:none;cursor:pointer;padding:11px 14px;font:600 var(--fs-15) "Noto Serif KR",serif;color:var(--pine);display:flex;justify-content:space-between;align-items:center}
+.smenu .sm-g > summary{list-style:none;cursor:pointer;padding:11px 14px;font:600 var(--fs-15) var(--serif);color:var(--pine);display:flex;justify-content:space-between;align-items:center}
 .smenu .sm-g > summary::-webkit-details-marker{display:none}
-.smenu .sm-g > summary::after{content:"▾";font:400 var(--fs-12) "Noto Sans KR",sans-serif;color:var(--muted);transition:transform .15s}
+.smenu .sm-g > summary::after{content:"▾";font:400 var(--fs-12) var(--sans);color:var(--muted);transition:transform .15s}
 .smenu .sm-g:not([open]) > summary::after{transform:rotate(-90deg)}
 .smenu .sm-g[open] > summary{border-bottom:1px solid var(--line)}
 .smenu .sm-g > :not(summary){margin-left:8px;margin-right:8px}
@@ -29,22 +29,22 @@ header .smenu-btn:hover,header .smenu-btn.on{background:var(--white-a25)}
 .smenu .sm-chip:hover{border-color:var(--pine);color:var(--pine)}
 .smenu .sm-note{font-size:var(--fs-12-5);color:var(--muted);margin:0 4px}
 /* 로그인 버튼 (2026-11-26): 로그인하지 않았을 때 메뉴 아래 — 누르면 첫 화면(로그인 화면)으로. PC · 휴대폰 모두 메뉴 맨 아래 (margin-top:auto · 휴대폰은 로그아웃 자리) */
-.smenu .sm-in{display:flex;align-items:center;justify-content:center;flex:none;margin-top:auto;height:44px;border-radius:var(--r-12);background:var(--pine);color:var(--white);font:700 var(--fs-15) "Noto Sans KR",system-ui,sans-serif;text-decoration:none}
+.smenu .sm-in{display:flex;align-items:center;justify-content:center;flex:none;margin-top:auto;height:44px;border-radius:var(--r-12);background:var(--pine);color:var(--white);font:700 var(--fs-15) var(--sans);text-decoration:none}
 .smenu .sm-in:hover{background:var(--green-27)}
 html.smenu-open{overflow:hidden}
 @media (max-width:520px){header .smenu-btn span{display:none}}
 .smenu .sm-g,.smenu .sm-top{flex:none}   /* 묶음이 줄어들어 잘리지 않게 (패널이 스크롤) */
 /* 나의 할일 버튼 (헤더에 없던 화면에 menu.js가 붙임) */
-header .smenu-my{flex:none;margin-left:auto;height:30px;padding:0 12px;border:1px solid var(--white-a45);background:var(--white-a12);color:var(--bg);border-radius:var(--r-7);font:600 var(--fs-13) "Noto Sans KR",system-ui,sans-serif;cursor:pointer}
+header .smenu-my{flex:none;margin-left:auto;height:30px;padding:0 12px;border:1px solid var(--white-a45);background:var(--white-a12);color:var(--bg);border-radius:var(--r-7);font:600 var(--fs-13) var(--sans);cursor:pointer}
 header .smenu-my:hover{background:var(--white-a25)}
 .smenu .sm-i span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* 회색 설명은 한 줄 */
 /* ===== 헤더 왼쪽 통일 (2026-11-18): ☰ 메뉴 · 사유원 운영 보조 시스템 › 화면 이름 · 👤 이름 · 나의 할일 → 그 뒤에 화면마다 버튼 ===== */
 header:has(> .smenu-btn){padding:10px max(16px,env(safe-area-inset-left,0px)) !important;gap:12px !important;min-height:50px;box-sizing:border-box;align-items:center !important;flex-wrap:wrap}
-header:has(> .smenu-btn) .sys-brand{font:600 var(--fs-18) "Noto Serif KR",serif !important;letter-spacing:.02em;color:var(--bg)}
-header:has(> .smenu-btn) .sys-crumb{font:600 var(--fs-15) "Noto Sans KR",sans-serif !important;color:var(--bg);margin-right:0 !important}
-header:has(> .smenu-btn) .me,header:has(> .smenu-btn) .sys-me,header:has(> .smenu-btn) #whoName{margin-left:0 !important;font:600 var(--fs-13) "Noto Sans KR",sans-serif !important;color:var(--bg);display:inline-flex;align-items:center;gap:4px}
+header:has(> .smenu-btn) .sys-brand{font:600 var(--fs-18) var(--serif) !important;letter-spacing:.02em;color:var(--bg)}
+header:has(> .smenu-btn) .sys-crumb{font:600 var(--fs-15) var(--sans) !important;color:var(--bg);margin-right:0 !important}
+header:has(> .smenu-btn) .me,header:has(> .smenu-btn) .sys-me,header:has(> .smenu-btn) #whoName{margin-left:0 !important;font:600 var(--fs-13) var(--sans) !important;color:var(--bg);display:inline-flex;align-items:center;gap:4px}
 header:has(> .smenu-btn) .who{margin-left:0 !important}
-header:has(> .smenu-btn) [data-mypop],header:has(> .smenu-btn) #myOpenBtn,header:has(> .smenu-btn) .smenu-my{margin-left:0 !important;height:30px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border:1px solid var(--white-a45);background:var(--white-a12);color:var(--bg);border-radius:var(--r-7);font:600 var(--fs-13) "Noto Sans KR",sans-serif;cursor:pointer}
+header:has(> .smenu-btn) [data-mypop],header:has(> .smenu-btn) #myOpenBtn,header:has(> .smenu-btn) .smenu-my{margin-left:0 !important;height:30px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border:1px solid var(--white-a45);background:var(--white-a12);color:var(--bg);border-radius:var(--r-7);font:600 var(--fs-13) var(--sans);cursor:pointer}
 header:has(> .smenu-btn) [data-mypop]:hover,header:has(> .smenu-btn) #myOpenBtn:hover,header:has(> .smenu-btn) .smenu-my:hover{background:var(--white-a25)}
 /* 메뉴 위 제목 없앰 (2026-11-18): 맨 위 줄은 × 만 오른쪽에 */
 .smenu .sm-top{justify-content:flex-end;background:var(--bg);padding:8px 10px 0}
@@ -52,7 +52,7 @@ header:has(> .smenu-btn) [data-mypop]:hover,header:has(> .smenu-btn) #myOpenBtn:
 .smenu .sm-x:hover{color:var(--ink)}
 /* 메뉴 맨 위: 초록 띠 없이 베이지 배경에 「메뉴」 (2026-11-18) */
 .smenu .sm-top{justify-content:space-between;padding:12px 6px 4px}
-.smenu .sm-title{font:600 var(--fs-17) "Noto Serif KR",serif;color:var(--ink)}
+.smenu .sm-title{font:600 var(--fs-17) var(--serif);color:var(--ink)}
 .smenu .sm-top{padding-left:26px}   /* 「메뉴」 글자를 묶음 제목(예약보조 등)과 같은 줄에 맞춤 (2026-11-18) */
 /* 헤더의 한/A 버튼은 화면에서 숨김 (2026-11-18 · 한글 먼저 입력은 그대로, 한/영 키 · Shift+Space 로 바꿈) */
 header #ko-toggle,header .ko-toggle{display:none !important}
@@ -65,12 +65,12 @@ header .man-btn svg{flex:none}
 .man-wrap[hidden]{display:none}
 .man-bg{position:absolute;inset:0;background:var(--overlay)}
 .man-panel{position:relative;width:min(860px,100%);height:100%;background:var(--card);box-shadow:var(--shadow-side);display:flex;flex-direction:column}
-.man-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 20px;background:var(--pine);color:var(--bg);font:600 var(--fs-17) "Noto Sans KR",sans-serif}
+.man-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 20px;background:var(--pine);color:var(--bg);font:600 var(--fs-17) var(--sans)}
 .man-x{border:0;background:none;color:var(--bg);font-size:var(--fs-28);line-height:1;cursor:pointer;padding:0 6px}
-.man-body{flex:1;overflow-y:auto;padding:20px 26px 60px;font:var(--fs-15)/1.75 "Noto Sans KR",sans-serif;color:var(--ink)}
-.man-body h1{font:700 var(--fs-22) "Noto Sans KR",sans-serif;margin:0 0 6px}
+.man-body{flex:1;overflow-y:auto;padding:20px 26px 60px;font:var(--fs-15)/1.75 var(--sans);color:var(--ink)}
+.man-body h1{font:700 var(--fs-22) var(--sans);margin:0 0 6px}
 .man-body .man-lead{color:var(--muted);margin:0 0 18px}
-.man-body h2{font:700 var(--fs-19) "Noto Sans KR",sans-serif;margin:30px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--pine-soft);color:var(--pine)}
+.man-body h2{font:700 var(--fs-19) var(--sans);margin:30px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--pine-soft);color:var(--pine)}
 .man-body h2:first-of-type{margin-top:10px}
 .man-body figure{margin:10px 0 12px}
 .man-body img{display:block;max-width:100%;border:1px solid var(--line);border-radius:var(--r-10);cursor:zoom-in;box-shadow:0 2px 8px var(--black-a06)}
@@ -78,7 +78,7 @@ header .man-btn svg{flex:none}
 .man-body ul,.man-body ol{margin:8px 0 12px;padding-left:22px}
 .man-body li{margin:4px 0}
 .man-body b{color:var(--pine)}
-.man-body .n{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:var(--r-circle);background:var(--red-48);color:var(--white);font:700 var(--fs-12-5) "Noto Sans KR",sans-serif;margin-right:4px;vertical-align:1px}
+.man-body .n{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:var(--r-circle);background:var(--red-48);color:var(--white);font:700 var(--fs-12-5) var(--sans);margin-right:4px;vertical-align:1px}
 .man-body details{border:1px solid var(--line);border-radius:var(--r-10);padding:8px 14px;margin:8px 0;background:var(--card-2)}
 .man-body details[open]{background:var(--white)}
 .man-body summary{cursor:pointer;font-weight:600}
@@ -104,18 +104,18 @@ header .man-btn svg{flex:none}
 /* ===== 글자 크기 (2026-11-26 · js/menu.js syFont): 헤더 오른쪽의 「가가」 버튼 + 슬라이더가 든 작은 창 ===== */
 header .fz-wrap{position:relative;flex:none;display:inline-flex}
 header .fz-btn{padding:0 10px;margin-right:0}
-header .fz-btn .fz-ic{font:700 var(--fs-16)/1 "Noto Sans KR",system-ui,sans-serif;letter-spacing:-.02em}
+header .fz-btn .fz-ic{font:700 var(--fs-16)/1 var(--sans);letter-spacing:-.02em}
 header .fz-btn .fz-ic small{font-size:var(--fs-11);margin-right:1px}
 header .fz-pop{position:absolute;top:calc(100% + 8px);left:0;z-index:30;width:250px;box-sizing:border-box;background:var(--card);border:1px solid var(--line);border-radius:var(--r-12);box-shadow:var(--shadow-3);padding:12px 14px;display:flex;flex-direction:column;gap:10px;color:var(--ink);--sy-fz:1}   /* 이 창 안의 글자는 늘 같은 크기 */
 header .fz-pop[hidden]{display:none}
-header .fz-pop .fz-t{display:flex;justify-content:space-between;align-items:baseline;font:700 var(--fs-13) "Noto Sans KR",system-ui,sans-serif;color:var(--muted)}
-header .fz-pop .fz-v{font:700 var(--fs-14) "Noto Sans KR",system-ui,sans-serif;color:var(--pine)}
+header .fz-pop .fz-t{display:flex;justify-content:space-between;align-items:baseline;font:700 var(--fs-13) var(--sans);color:var(--muted)}
+header .fz-pop .fz-v{font:700 var(--fs-14) var(--sans);color:var(--pine)}
 header .fz-pop .fz-row{display:flex;align-items:center;gap:10px}
-header .fz-pop .fz-row i{flex:none;font-style:normal;font-weight:700;font-family:"Noto Sans KR",system-ui,sans-serif;line-height:1;color:var(--ink)}
+header .fz-pop .fz-row i{flex:none;font-style:normal;font-weight:700;font-family:var(--sans);line-height:1;color:var(--ink)}
 header .fz-pop .fz-s{font-size:var(--fs-12)}
 header .fz-pop .fz-l{font-size:var(--fs-21)}
 header .fz-pop .fz-range{flex:1;min-width:0;width:auto;height:24px;margin:0;padding:0;border:0;background:none;box-shadow:none;accent-color:var(--pine);cursor:pointer}
-header .fz-pop .fz-reset{align-self:flex-end;height:30px;padding:0 14px;border:0;border-radius:var(--r-7);background:var(--pine);color:var(--white);font:600 var(--fs-13) "Noto Sans KR",system-ui,sans-serif;cursor:pointer}
+header .fz-pop .fz-reset{align-self:flex-end;height:30px;padding:0 14px;border:0;border-radius:var(--r-7);background:var(--pine);color:var(--white);font:600 var(--fs-13) var(--sans);cursor:pointer}
 header .fz-pop .fz-reset:hover{background:var(--green-27)}
 header .fz-pop .fz-reset:disabled{opacity:.4;cursor:default}
 /* 늘 원래 크기로: 견적서 종이 · 사진으로 저장하는 표(다음날 준비 · 예약 현황 공유) · 인쇄 */
@@ -125,7 +125,7 @@ header .fz-pop .fz-reset:disabled{opacity:.4;cursor:default}
    달라지는 것은 둘뿐 — 맨 위 「나의 할일」 버튼(로그인한 사람만 · 연한 초록 · .sm-m) · 맨 아래 로그아웃. (처음에는 멘트 · 예약현황 공유 · 분실물 찾기만 따로 보였음)
    휴대폰 헤더에서는 이름 · 나의 할일 · 로그아웃 · 글자 크기 버튼을 숨김 (글자 크기는 휴대폰에서 늘 보통) ===== */
 /* 로그아웃은 PC 도 메뉴 맨 아래에 (2026-11-26 · 헤더의 로그아웃 버튼은 숨김 — 첫 화면 #logoutBtn 은 메뉴의 로그아웃이 대신 눌러 주므로 지우지 않고 숨기기만) */
-.smenu .sm-out{display:block;flex:none;margin-top:auto;height:42px;border:1px solid var(--line);border-radius:var(--r-10);background:none;color:var(--muted);font:600 var(--fs-14) "Noto Sans KR",system-ui,sans-serif;cursor:pointer}
+.smenu .sm-out{display:block;flex:none;margin-top:auto;height:42px;border:1px solid var(--line);border-radius:var(--r-10);background:none;color:var(--muted);font:600 var(--fs-14) var(--sans);cursor:pointer}
 .smenu .sm-out:hover{background:var(--bg);color:var(--ink)}
 header:has(> .smenu-btn) #logoutBtn{display:none !important}
 @media (max-width:700px){
@@ -138,11 +138,11 @@ header:has(> .smenu-btn) #logoutBtn{display:none !important}
 /* ===== 메뉴 설정 (2026-11-26 · js/menu.js mcOpen): 기타 설정 › 메뉴 설정 — 메뉴마다 PC · 모바일 체크 =====
    맨 위 「나의 할일」(.sm-m)은 설정에서 켠 곳에서만 그려지므로 (기본 = 모바일만) 여기서는 늘 보이게 둠 */
 .smenu .sm-m{display:flex;flex-direction:column;gap:10px;flex:none}
-.smenu .sm-my{display:flex;align-items:center;justify-content:center;height:48px;border:1px solid var(--green-84);border-radius:var(--r-12);background:var(--pine-soft);color:var(--pine);font:700 var(--fs-15) "Noto Sans KR",system-ui,sans-serif;cursor:pointer}
+.smenu .sm-my{display:flex;align-items:center;justify-content:center;height:48px;border:1px solid var(--green-84);border-radius:var(--r-12);background:var(--pine-soft);color:var(--pine);font:700 var(--fs-15) var(--sans);cursor:pointer}
 .smc-wrap{position:fixed;inset:0;z-index:1700;background:var(--overlay);display:flex;align-items:center;justify-content:center;padding:20px;--sy-fz:1}
 .smc-wrap[hidden]{display:none}
-.smc-panel{width:min(520px,100%);max-height:100%;display:flex;flex-direction:column;background:var(--card);border-radius:var(--r-14);box-shadow:var(--shadow-5);padding:20px 22px 16px;box-sizing:border-box;color:var(--ink);font:var(--fs-14)/1.6 "Noto Sans KR",system-ui,sans-serif}
-.smc-panel h2{margin:0 0 12px;font:600 var(--fs-19) "Noto Serif KR",serif}
+.smc-panel{width:min(520px,100%);max-height:100%;display:flex;flex-direction:column;background:var(--card);border-radius:var(--r-14);box-shadow:var(--shadow-5);padding:20px 22px 16px;box-sizing:border-box;color:var(--ink);font:var(--fs-14)/1.6 var(--sans)}
+.smc-panel h2{margin:0 0 12px;font:600 var(--fs-19) var(--serif)}
 .smc-body{flex:1;min-height:0;overflow-y:auto;border:1px solid var(--line);border-radius:var(--r-10)}
 .smc-t{width:100%;border-collapse:collapse}
 .smc-t th{position:sticky;top:0;z-index:1;background:var(--pine);color:var(--bg);font-weight:600;font-size:var(--fs-13);padding:8px 10px;text-align:center}
@@ -155,7 +155,7 @@ header:has(> .smenu-btn) #logoutBtn{display:none !important}
 .smc-t input[type=checkbox]:disabled{cursor:default;opacity:.55}
 .smc-err{margin:8px 0 0;min-height:1.2em;color:var(--red-44);font-size:var(--fs-12-5)}
 .smc-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
-.smc-b{border:0;background:var(--pine);color:var(--white);font:700 var(--fs-13) "Noto Sans KR",system-ui,sans-serif;cursor:pointer}
+.smc-b{border:0;background:var(--pine);color:var(--white);font:700 var(--fs-13) var(--sans);cursor:pointer}
 .smc-b:hover{background:var(--green-27)}
 .smc-b:disabled{opacity:.5;cursor:default}
 @media (max-width:700px){ .smenu .sm-my{height:52px;font-size:var(--fs-16)} .smc-wrap{padding:0} .smc-panel{width:100%;height:100%;border-radius:0} }
@@ -189,14 +189,14 @@ header:has(> .smenu-btn) #logoutBtn{display:none !important}
    초점 표시는 키보드로 옮겨 갔을 때만(:focus-visible) 보조 글자색의 둥근 테두리 — 마우스로 누르거나 창이 열릴 때는 테두리가 뜨지 않는다. 창을 열 때 × 에 초점을 주지 않는다(창 상자에 준다).
    어두운 바탕 위의 ×(사진 크게 보기 · 매뉴얼 창의 초록 머리줄)만 밝은 색을 따로 준다 — 굵기 · 모양은 같다.
    창 상자의 바로 아래(제목 바로 뒤)에 <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button> · 제목 줄 안의 다른 단추 옆에 둘 때는 class="win-x in-row" */
-button.win-x{position:absolute;top:8px;right:8px;z-index:3;width:36px;height:36px;min-width:0;margin:0;padding:0;border:0;border-radius:var(--r-8);background:none;box-shadow:none;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent;color:var(--muted);font:400 var(--fs-26)/1 "Noto Sans KR",system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;outline:none}
+button.win-x{position:absolute;top:8px;right:8px;z-index:3;width:36px;height:36px;min-width:0;margin:0;padding:0;border:0;border-radius:var(--r-8);background:none;box-shadow:none;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent;color:var(--muted);font:400 var(--fs-26)/1 var(--sans);cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;outline:none}
 button.win-x:hover,button.win-x:active{color:var(--ink);background:none}
 button.win-x:focus{outline:none}
 button.win-x:focus-visible{outline:2px solid var(--muted);outline-offset:-2px;color:var(--ink)}
 button.win-x[hidden]{display:none}
 button.win-x.in-row{position:static;width:34px;height:34px}
 /* 매뉴얼 창: 초록 머리줄 위라 밝은 색 — 굵기 · 크기는 위와 같게 */
-.man-x{width:36px;height:36px;border-radius:var(--r-8);display:flex;align-items:center;justify-content:center;flex:none;font:400 var(--fs-26)/1 "Noto Sans KR",system-ui,sans-serif !important;padding:0 !important;opacity:.85;outline:none}
+.man-x{width:36px;height:36px;border-radius:var(--r-8);display:flex;align-items:center;justify-content:center;flex:none;font:400 var(--fs-26)/1 var(--sans) !important;padding:0 !important;opacity:.85;outline:none}
 .man-x:hover,.man-x:active{opacity:1}
 .man-x:focus-visible{outline:2px solid var(--bg);outline-offset:-2px;opacity:1}
 :where(:has(> .win-x:not(.in-row))){position:relative}
@@ -215,9 +215,10 @@ h2:has(+ .win-x){padding-right:32px}
 
 /* ===== 담당 여러 명 고르기 (2026-11-30 · js/common.js SY.whoBtn · 모든 화면 같게) =====
    단추 = 고르기 칸과 같은 모양(▾) — 화면마다 크기 · 색은 그 화면의 이름(.twho · .cmx-who …)이 정함 · 목록 = 단추 아래에 뜨는 체크 목록 */
-.whopick{display:inline-flex;align-items:center;gap:4px;max-width:100%;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:inherit}
+.whopick{display:inline-flex;align-items:center;gap:4px;max-width:100%;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:where(.whopick){font:inherit}   /* 글꼴 기본값 — 0 점수라 화면 이름(.twho · .cmx-who …)의 font 가 이긴다 (2026-11-30 · 뒤에 읽혀 화면의 글자 크기 · 굵기를 덮던 것) */
 .whopick::after{content:"▾";flex:none;font-size:var(--fs-10);opacity:.7}
-.whopop{position:fixed;z-index:200;min-width:150px;max-width:240px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-8);box-shadow:var(--shadow-3);padding:6px;font-size:var(--fs-13);color:var(--ink)}
+.whopop{position:fixed;z-index:200;min-width:150px;max-width:240px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-8);box-shadow:var(--shadow-3);padding:6px;font:var(--fs-13)/1.5 var(--sans);color:var(--ink)}
 .whopop label{display:flex;align-items:center;gap:7px;padding:5px 6px;border-radius:var(--r-6);cursor:pointer;white-space:nowrap}
 .whopop label:hover{background:var(--pine-soft)}
 .whopop input{width:15px;height:15px;margin:0;accent-color:var(--pine);flex:none}

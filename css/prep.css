@@ -64,7 +64,7 @@ tr.dim td{color:var(--muted)}
 .toast.on{opacity:1}
 @media print{header,.panel:not(.print-me),.no-print{display:none!important}main{padding:0}.panel{border:0}.out th{position:static}}
 /* 이미지로 저장: 핸드폰 폭(430px) 표 — 화면 밖에 그렸다가 그림으로 */
-.shot{position:fixed;left:-10000px;top:0;width:430px;background:var(--white);color:var(--ink);font:var(--fs-13)/1.45 "Noto Sans KR",sans-serif;padding:14px}
+.shot{position:fixed;left:-10000px;top:0;width:430px;background:var(--white);color:var(--ink);font:var(--fs-13)/1.45 var(--sans);padding:14px}
 .shot .sh-h{display:flex;justify-content:space-between;align-items:baseline;background:var(--pine);color:var(--white);border-radius:var(--r-8) var(--r-8) 0 0;padding:10px 12px}
 .shot .sh-h b{font-size:var(--fs-16)}
 .shot table{width:100%;border-collapse:collapse}

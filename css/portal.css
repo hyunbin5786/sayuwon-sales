@@ -77,10 +77,10 @@ main{max-width:1400px}
 .gshare{max-width:380px;margin:0 auto}
 .guest .gshare{display:flex;flex-direction:column;gap:10px}
 .guest .gshare[hidden], .gshare .gs-b[hidden], .gshare .gs-g:not(:has(.gs-b:not([hidden]))){display:none}   /* 메뉴 설정에서 「로그인 없이」를 끈 묶음 · 안이 다 숨은 상자 (js/menu.js guestSync) */
-.gshare .gs-g{background:var(--card);border:1px solid var(--line);border-radius:var(--r-12);overflow:hidden;font:var(--fs-14)/1.6 "Noto Sans KR",system-ui,sans-serif;color:var(--ink)}
-.gshare .gs-t{list-style:none;cursor:pointer;padding:11px 14px;font:600 var(--fs-15) "Noto Serif KR",serif;color:var(--pine);display:flex;justify-content:space-between;align-items:center}   /* 접고 펼치는 제목 (메뉴의 묶음 제목과 같게) */
+.gshare .gs-g{background:var(--card);border:1px solid var(--line);border-radius:var(--r-12);overflow:hidden;font:var(--fs-14)/1.6 var(--sans);color:var(--ink)}
+.gshare .gs-t{list-style:none;cursor:pointer;padding:11px 14px;font:600 var(--fs-15) var(--serif);color:var(--pine);display:flex;justify-content:space-between;align-items:center}   /* 접고 펼치는 제목 (메뉴의 묶음 제목과 같게) */
 .gshare .gs-t::-webkit-details-marker{display:none}
-.gshare .gs-t::after{content:"▾";font:400 var(--fs-12) "Noto Sans KR",sans-serif;color:var(--muted);transition:transform .15s}
+.gshare .gs-t::after{content:"▾";font:400 var(--fs-12) var(--sans);color:var(--muted);transition:transform .15s}
 .gshare .gs-g:not([open]) > .gs-t::after{transform:rotate(-90deg)}
 .gshare .gs-g[open]{padding-bottom:8px}
 .gshare .gs-g[open] > .gs-t{border-bottom:1px solid var(--line)}

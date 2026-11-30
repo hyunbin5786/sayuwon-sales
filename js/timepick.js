@@ -4,19 +4,19 @@
 //  - 고르면 칸 값을 바꾸고 input · change · focusout 을 보내서, 칸마다 원래 하던 저장 · 끝 시각 자동(+1시간) 등이 그대로 돌아감
 //  - 바깥을 누르거나 Esc 면 닫힘 · 「지우기」로 비움
 (function(){
-  const css = `.tp-pop{position:fixed;z-index:2000;background:var(--card);border:1px solid var(--line);border-radius:var(--r-12);box-shadow:0 10px 30px rgba(0,0,0,.18);padding:10px;display:flex;flex-direction:column;gap:8px;font:var(--fs-13) "Noto Sans KR",system-ui,sans-serif;color:var(--ink)}
+  const css = `.tp-pop{position:fixed;z-index:2000;background:var(--card);border:1px solid var(--line);border-radius:var(--r-12);box-shadow:0 10px 30px rgba(0,0,0,.18);padding:10px;display:flex;flex-direction:column;gap:8px;font:var(--fs-13) var(--sans);color:var(--ink)}
 .tp-pop[hidden]{display:none}
 .tp-blocks{display:flex;gap:12px}
 .tp-block{display:flex;flex-direction:column;gap:4px}
 .tp-block > b{font-size:var(--fs-11-5);color:var(--muted);text-align:center}
 .tp-cols{display:flex;gap:4px}
 .tp-col{height:200px;overflow-y:auto;scroll-snap-type:y mandatory;border:1px solid var(--gray-92);border-radius:var(--r-8);width:54px;padding:2px;scrollbar-width:thin}
-.tp-col button{display:block;width:100%;height:30px;border:0;background:none;border-radius:var(--r-6);font:var(--fs-14) "Noto Sans KR",sans-serif;cursor:pointer;scroll-snap-align:center;color:var(--ink);font-variant-numeric:tabular-nums}
+.tp-col button{display:block;width:100%;height:30px;border:0;background:none;border-radius:var(--r-6);font:var(--fs-14) var(--sans);cursor:pointer;scroll-snap-align:center;color:var(--ink);font-variant-numeric:tabular-nums}
 .tp-col button:hover{background:var(--pine-soft)}
 .tp-col button.on{background:var(--pine);color:var(--white);font-weight:700}
 .tp-col-h{font-size:var(--fs-10-5);color:var(--yellow-62);text-align:center}
 .tp-btns{display:flex;justify-content:space-between;gap:6px}
-.tp-btns button{height:28px;border:1px solid var(--line);background:var(--white);border-radius:var(--r-7);padding:0 10px;font:var(--fs-12) "Noto Sans KR",sans-serif;cursor:pointer;color:var(--ink)}
+.tp-btns button{height:28px;border:1px solid var(--line);background:var(--white);border-radius:var(--r-7);padding:0 10px;font:var(--fs-12) var(--sans);cursor:pointer;color:var(--ink)}
 .tp-btns button.ok{background:var(--pine);border-color:var(--pine);color:var(--white);font-weight:700}
 input[data-tp]{cursor:pointer;caret-color:transparent}`;
   const st=document.createElement('style'); st.textContent=css; document.head.appendChild(st);
