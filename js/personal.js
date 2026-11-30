@@ -109,15 +109,15 @@ let cur=null, startedAt=null;   // cur: 지금 열어 둔 기록 (새 통화면 
 // 채널 (2026-11-23): 문의가 들어온 곳. 새 기록은 검정폰이 기본 · 하나만 고름. 기록의 history.channel + 비고 칸 「채널 …」 (예전 기록은 비어 있음 = 고른 것 없음)
 const CHANNELS = ['검정폰','보라폰','카카오톡','메일','기타'], CHANNEL_DEFAULT = '검정폰';
 const CAT_DEFAULT='문의';   // 새 기록은 이 구분이 골라져 있음 (2026-11-24 · 예전엔 비어 있다가 저장할 때 문의로)
-function blankForm(){ return {cat:CAT_DEFAULT, channel:CHANNEL_DEFAULT, reportTo:'', reserved:'', name:'', phone:'', date:'', people:'', product:'', note:'', tasks:[]}; }   // product = 상품 정보 (2026-11-27 · 기록의 history.product + 비고 칸 「상품 …」 · 예전 기록은 비어 있음)
+function blankForm(){ return {cat:CAT_DEFAULT, channel:CHANNEL_DEFAULT, reportTo:'', reserved:'', name:'', phone:'', email:'', date:'', people:'', product:'', note:'', tasks:[]}; }   // product = 상품 정보 (2026-11-27 · 기록의 history.product + 비고 칸 「상품 …」 · 예전 기록은 비어 있음)
 let form=blankForm(), saved=JSON.stringify(form);
 const todayYmd = () => ymd(new Date());
 const tasksOfItem = r => { try{ const h=JSON.parse(r.history||'{}'); return Array.isArray(h.tasks) ? h.tasks : []; }catch(_){ return []; } };
-const FIELDS=[['fName','name'],['fPhone','phone'],['fDate','date'],['fPeople','people'],['fProduct','product'],['fNote','note']];
+const FIELDS=[['fName','name'],['fPhone','phone'],['fEmail','email'],['fDate','date'],['fPeople','people'],['fProduct','product'],['fNote','note']];
 // 관여한 사람 (2026-11-30 · SY.involved): 이름마다 한 칸 · 담당은 초록 · 마우스를 올리면 한 일(담당 · 받음 · 과업 추가 · 과업 완료 · 고침)
 const invHtml = r => SY.involved(r).map(o=>`<span class="pv-n${o.roles.includes('담당')?' own':''}" title="${esc(o.roles.join(' · '))}">${esc(o.name)}</span>`).join('');
 function paintForm(force){
-  FIELDS.forEach(([id,k])=>{ const el=$('#'+id); if((force || document.activeElement!==el) && el.value!==form[k]) el.value=form[k]; });
+  FIELDS.forEach(([id,k])=>{ const el=$('#'+id); if((force || document.activeElement!==el) && el.value!==(form[k]||'')) el.value=form[k]||''; });   // ||'' = 예전 사본에 없던 칸(이메일 · 2026-11-30)
   paintTasks(); paintChips();
   $('#editing').hidden = !cur; if(cur) $('#editing').innerHTML = `${esc(`${dtLabel(cur.saved)} ${cur.takenBy||''}님이 받은 통화를 고치는 중 · 저장하면 그대로 덮어씁니다`)}<span class="pv-inv"><i>관여한 사람</i>${invHtml(cur)}</span>`;
   $('#startedAt').textContent = startedAt ? `통화 시작 ${dtLabel(startedAt.toISOString())}` : '';
@@ -226,10 +226,10 @@ function toItem(f=form, base=cur){
   return { ...(base||{}), id, saved: base ? base.saved : new Date().toISOString(), callStart: base ? base.callStart : (startedAt||new Date()).toISOString(),
     takenBy: base ? (base.takenBy || user.name || '') : (user.name || ''), owner: base && base.owner && (h.ownerSet || (f.tasks||[]).some(t=>t.who && String(t.who).trim()===user.name)) ? base.owner : (user.name || ''),   // 과업 담당으로만 맡은 사람(2026-11-30)이 저장해도 통화 담당은 그대로 callType: CALL_TYPE,   // h.ownerSet = 첫 화면에서 담당자를 바꾼 통화 (2026-11-30 · js/commonmgr.js dwSave) — 그 뒤로는 저장해도 담당이 그대로
     summary: [first, open ? `추후 과업 ${open}건` : ''].filter(Boolean).join(' · '), date: f.date, people: f.people,
-    contact: f.name, phone: f.phone, note: f.note, memo: [f.cat&&`구분 ${f.cat}`, f.channel&&`채널 ${f.channel}`, f.product&&`상품 ${f.product}`, f.reportTo&&`보고전달자 ${f.reportTo}`, f.reserved&&`예약 여부 ${f.reserved}`].filter(Boolean).join(' / '),   // 시트 비고 칸에도 보이게
+    contact: f.name, phone: f.phone, email: String(f.email||'').trim(), note: f.note, memo: [f.cat&&`구분 ${f.cat}`, f.channel&&`채널 ${f.channel}`, f.product&&`상품 ${f.product}`, f.reportTo&&`보고전달자 ${f.reportTo}`, f.reserved&&`예약 여부 ${f.reserved}`].filter(Boolean).join(' / '),   // 시트 비고 칸에도 보이게
     history: JSON.stringify({...h, h:h.h||[], eds:[...new Set([...(Array.isArray(h.eds)?h.eds:[]), base&&base.owner, user.name].map(s=>String(s||'').trim()).filter(Boolean))], tasks:f.tasks, cat:f.cat||'', channel:f.channel||'', product:f.product||'', reportTo:f.reportTo||'', reserved:f.reserved||''}) };
 }
-function fromItem(r){ let h={}; try{ h=JSON.parse(r.history||'{}')||{}; }catch(_){} return { cat:h.cat||'', channel:h.channel||'', reportTo:h.reportTo||'', reserved:h.reserved||'', name:r.contact||'', phone:r.phone||'', date:String(r.date||'').slice(0,10), people:r.people||'', product:h.product||'', note:r.note||'', tasks:tasksOfItem(r).map(t=>({...t})) }; }
+function fromItem(r){ let h={}; try{ h=JSON.parse(r.history||'{}')||{}; }catch(_){} return { cat:h.cat||'', channel:h.channel||'', reportTo:h.reportTo||'', reserved:h.reserved||'', name:r.contact||'', phone:r.phone||'', email:r.email||'', date:String(r.date||'').slice(0,10), people:r.people||'', product:h.product||'', note:r.note||'', tasks:tasksOfItem(r).map(t=>({...t})) }; }
 // ===================== 구분 · 예약 여부 (하나 고르기, 다시 누르면 해제) =====================
 // 구분: 처음엔 기본(예약취소 · 결제링크 · 기타문의). ＋로 추가 · 칩의 ×로 삭제(기본도 삭제 가능) → 공유 기록 한 줄(id pcats, 통화 구분 '개인구분')에 전체 목록으로 저장 → 모든 사람 화면에 같게
 //  (예전 저장 모양 {cats:[추가한 것]} 은 기본 + 추가로 읽음, 새 모양은 {cats:[전체], full:true})
@@ -281,7 +281,7 @@ function reportText(){ const f=form, who=(cur && cur.takenBy) || user.name || ''
   const phone = /^010-?$/.test(String(f.phone||'').trim()) ? '' : f.phone;
   return [`[${f.cat||CAT_DEFAULT}]`,   // 첫 줄은 [구분]만 (받은 사람 이름 · 보고전달자는 넣지 않음, 2026-11-18)
     f.channel && `채널 : ${f.channel}`,   // 채널 (2026-11-24)
-    f.name && `고객 이름 : ${f.name}`, phone && `연락처 : ${phone}`, f.date && `일시 : ${dLabel(f.date)}`,
+    f.name && `고객 이름 : ${f.name}`, phone && `연락처 : ${phone}`, String(f.email||'').trim() && `이메일 : ${String(f.email).trim()}`, f.date && `일시 : ${dLabel(f.date)}`,
     f.people && `인원 : ${f.people}${/^\d+$/.test(f.people)?'명':''}`, String(f.product||'').trim() && `상품 : ${f.product}`, String(f.note||'').trim() && `문의내용 : ${f.note}`].filter(Boolean).join('\n'); }
 async function copyText(s){ try{ await navigator.clipboard.writeText(s); return true; }catch(_){ const t=document.createElement('textarea'); t.value=s; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.select(); let ok=false; try{ ok=document.execCommand('copy'); }catch(__){} t.remove(); return ok; } }
 // 보고 글자 복사 → 미리보기 팝업 (글자를 고칠 수 있음) → 「복사하기」로 복사. 고친 글자는 이 팝업에서만 (통화 기록은 그대로)
@@ -324,7 +324,7 @@ $('#pasteDo').onclick=()=>{
   const r=parseAdminText($('#pasteIn').value);
   if(!r){ $('#pasteMsg').textContent = $('#pasteIn').value.trim() ? '예약 정보를 찾지 못했습니다. 전산의 예약 정보(방문일자 · 방문자정보 · 예약인원 …)를 복사해 붙여 넣어 주세요.' : '전산에서 복사한 예약 정보를 붙여 넣어 주세요.'; return; }
   const kept=[];   // 이미 다른 값이 적혀 있어 그대로 둔 칸
-  [['name','고객 이름'],['phone','연락처'],['date','일시'],['people','인원'],['product','상품 정보']].forEach(([k,label])=>{
+  [['name','고객님 성함'],['phone','연락처'],['date','일시'],['people','인원'],['product','상품 정보']].forEach(([k,label])=>{
     if(!r[k]) return; const now=String(form[k]||'').trim();
     if(!now || (k==='phone' && /^010-?$/.test(now))) form[k]=r[k]; else if(now!==r[k]) kept.push(label); });
   closePaste(); touch(); paintForm(true);   // 문의 내용은 건드리지 않음 (2026-11-27 운영팀: 상품 · 금액 · 할인 · 등록을 문의 내용에 넣던 것 없앰)
@@ -333,7 +333,7 @@ $('#pasteDo').onclick=()=>{
 $('#pasteClose').onclick=closePaste;
 $('#pasteModal').addEventListener('click', e=>{ if(e.target.id==='pasteModal') closePaste(); });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#pasteModal').hidden){ e.preventDefault(); closePaste(); } });
-const hasContent = () => !!(form.note.trim() || String(form.product||'').trim() || form.name.trim() || form.phone.trim() || form.tasks.length);
+const hasContent = () => !!(form.note.trim() || String(form.product||'').trim() || String(form.email||'').trim() || form.name.trim() || form.phone.trim() || form.tasks.length);
 function save(auto){
   clearTimeout(autoT);
   if(!hasContent()){ if(!auto) toast('문의 내용이나 고객 정보를 넣어 주세요.'); return; }
