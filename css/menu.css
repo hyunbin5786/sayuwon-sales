@@ -95,7 +95,7 @@ header .man-btn svg{flex:none}
 /* 매뉴얼 버튼은 PC에서만 (2026-11-21): 휴대폰(좁은 화면 · 터치 화면)에서는 숨김 */
 @media (max-width:760px), (hover:none) and (pointer:coarse){ header .man-btn, .man-wrap{display:none !important} }
 /* 메뉴 구분 글자 · 들여쓰기 (2026-11-24): 「고객 응대 접수」 · 「고객 응대 보조」 같은 구분은 초록 · 굵게, 그 아래 항목은 한 칸 들여씀 */
-.smenu .sm-sub{color:#16803c;font-size:13px;font-weight:800;letter-spacing:.02em;margin-top:12px;padding:4px 6px}   /* 2026-11-24: 초록 글씨만 (바탕 · 왼쪽 선 없앰) */
+.smenu .sm-sub{color:#3f5236;font-size:13px;font-weight:800;letter-spacing:.02em;margin-top:12px;padding:4px 6px}   /* 2026-11-24: 초록 글씨만 (바탕 · 왼쪽 선 없앰) */
 .smenu .sm-g:has(.sm-sub) .sm-i{margin-left:16px}
 .smenu .sm-g:has(.sm-sub) .sm-chips{padding-left:20px}
 .smenu .sm-i b .sm-dev{display:inline-block;margin-left:6px;font:700 10.5px var(--sans,sans-serif);color:#8a5a00;background:#fff3d6;border-radius:999px;padding:1px 7px;vertical-align:1px}   /* 배포 사이트의 개발 중 기능 (2026-11-24) */
@@ -150,7 +150,7 @@ header:has(> .smenu-btn) #logoutBtn{display:none !important}
 .smc-t th + th{white-space:nowrap}   /* 「로그인 없이」가 두 줄로 꺾이지 않게 (2026-11-27) */
 .smc-t td{padding:7px 10px;border-top:1px solid #efece4;font-size:14px}
 .smc-t td + td{width:64px;text-align:center}
-.smc-t tr.smc-g td{background:#f3f1ec;color:#16803c;font-weight:800;font-size:12.5px;padding:6px 10px}
+.smc-t tr.smc-g td{background:#f3f1ec;color:#3f5236;font-weight:800;font-size:12.5px;padding:6px 10px}
 .smc-t input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:#3f5236;cursor:pointer;vertical-align:middle}
 .smc-t input[type=checkbox]:disabled{cursor:default;opacity:.55}
 .smc-err{margin:8px 0 0;min-height:1.2em;color:#b3412e;font-size:12.5px}

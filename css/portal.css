@@ -89,7 +89,7 @@ main{max-width:1400px}
 .gshare .gs-g:not([open]) > .gs-t::after{transform:rotate(-90deg)}
 .gshare .gs-g[open]{padding-bottom:8px}
 .gshare .gs-g[open] > .gs-t{border-bottom:1px solid #dfdace}
-.gshare .gs-sub{margin:12px 8px 0;padding:4px 6px;color:#16803c;font-size:13px;font-weight:800;letter-spacing:.02em}
+.gshare .gs-sub{margin:12px 8px 0;padding:4px 6px;color:#3f5236;font-size:13px;font-weight:800;letter-spacing:.02em}
 .gshare .gs-i{display:block;margin:4px 8px 0 16px;padding:8px 10px;border-radius:8px;text-decoration:none;color:#262620}
 .gshare .gs-i:hover{background:#e4eadf}
 .gshare .gs-i b{display:block;font-size:14px}
