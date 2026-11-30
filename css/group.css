@@ -1144,6 +1144,13 @@ html.g-loading body{overflow:hidden}
 .it-s select.it-stfsel,.it-xl select.it-stfsel{width:100%;height:34px;border:1.5px solid var(--green-68);border-radius:var(--r-6);padding:0 6px;background:var(--green-96);color:var(--pine);font:600 var(--fs-13) var(--sans);cursor:pointer}
 .it-s.missing select.it-stfsel,.it-xl.missing select.it-stfsel{border-color:var(--red-66);background:var(--gray-96a);color:var(--red)}   /* 담당이 비면 빨강 — 다른 빈 칸(.missing)과 같은 색 (2026-11-27) */
 .it-s.missing select.it-stfsel option,.it-xl.missing select.it-stfsel option{color:var(--ink)}
+/* 추후 과업 담당 고르기 (2026-11-30 · 비우면 영업 담당 · 다른 사람이면 파랑 · 나면 초록 — js/group/09-tasks.js tWhoSel) */
+select.twho{flex:none;height:24px;max-width:110px;border:1px solid var(--line);border-radius:var(--r-pill);padding:0 4px 0 8px;font:500 var(--fs-12) var(--sans);background:var(--white);color:var(--muted);cursor:pointer}
+select.twho.set{color:var(--blue-38);background:var(--blue-94);border-color:var(--blue-85);font-weight:700}
+select.twho.me{color:var(--white);background:var(--pine);border-color:var(--pine)}
+select.twho option{color:var(--ink);background:var(--white);font-weight:400}
+#taskList .task-h{flex-wrap:wrap;row-gap:6px}   /* 담당 고르기가 들어가 좁으면 제목 아래 줄로 (2026-11-30) */
+#taskList .task-h > .task-c{flex:1 1 170px}
 /* 추후 과업: 영업 담당이 아닌 사람이 할 과업에 그 사람 이름 (2026-11-24) */
 .task-h .tk-whotag{flex:none;font:700 var(--fs-12) var(--sans);color:var(--blue-38);background:var(--blue-94);border:1px solid var(--blue-85);border-radius:var(--r-pill);padding:1px 9px;white-space:nowrap}
 /* 내가 영업 담당은 아니지만 나에게 맡겨진 추후 과업 (2026-11-24): 초록 테두리로 바로 보이게 */

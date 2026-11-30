@@ -230,9 +230,11 @@ function dashRecs(items){
         if(!dn[r.id]) ts.push({id:'wkcheck', title:'다음주 예약 점검', due:wkLimit(d0)}); }
       { const own=(r.owner||r.takenBy||'').trim(), by={}; ts.forEach(t=>{ (by[t.who||own] ||= []).push(t); }); Object.entries(by).forEach(([o, L])=>recs.push({kind:'단체', rid:r.id, owner:o, name:r.org||r.contact||r.phone||'(업체 미정)', q:[r.org,r.contact,r.phone].join(' '), tasks:L, href:'group.html?open='+encodeURIComponent(r.id)})); }   // 담당자 준비 과업은 그 담당자 줄로 (2026-11-24)
     } else if(ct==='개인고객'){
-      const ts=histTasks(r).filter(t=>!t.done).map(t=>({id:t.id, title:t.title, due:dueOf(t,r)}));
+      const ts=histTasks(r).filter(t=>!t.done).map(t=>({id:t.id, title:t.title, due:dueOf(t,r), who:String(t.who||'').trim()}));
       const own=(r.owner||r.takenBy||'').trim(), inv=SY.involved(r).map(o=>o.name).filter(n=>n!==own);   // inv = 담당 말고 관여한 사람 (2026-11-30 · 줄 아래 「관여」)
-      if(ts.length) recs.push({kind:'개인', rid:r.id, owner:own, inv, name:r.contact||r.phone||'(이름 없음)', q:[r.contact,r.phone,...inv].join(' '), tasks:ts, href:'personal.html?open='+encodeURIComponent(r.id)});
+      // 과업 담당(who · 2026-11-30)이 정해진 과업은 그 사람의 줄로 따로 (단체와 같음) · 통화 담당 줄에만 담당자 바꾸기(recOwn)
+      const by={}; ts.forEach(t=>{ (by[t.who||own] ||= []).push(t); });
+      Object.entries(by).forEach(([o, L])=>recs.push({kind:'개인', rid:r.id, owner:o, recOwn:o===own, inv:inv.filter(n=>n!==o), name:r.contact||r.phone||'(이름 없음)', q:[r.contact,r.phone,...inv].join(' '), tasks:L, href:'personal.html?open='+encodeURIComponent(r.id)}));
     } else if(ct===OPS_TYPES.task){
       const j=opsParse(r); if(!j) return; if(j.d && j.d.cm && opsCmEnded(j.d, items)) return;   // 공통 업무에서 배정받은 업무: 원래 일이 끝났으면 뺌 (2026-11-30)
       const d=j.d||{}, today=opsToday(), tm=new Date(today+'T00:00'); tm.setDate(tm.getDate()+1); const t2=opsYmd(tm);
@@ -582,7 +584,7 @@ function renderDash(){ if(!dashData) return; paintRange();
   // 마감 기간 (2026-11-24 · 위 왼쪽 버튼 · 「내일 마감도 보기」 대신): 오늘 · 내일 · 이번주 · 이번달 = 그날까지(지난 것 포함) · 기간설정 = 고른 시작일 ~ 끝날
   const [rFrom, rTo] = dashRangeDates(today), rLabel = DASH_RANGES.find(x=>x[0]===dashRange.k)?.[1] || '오늘 마감';
   const list = src => ({ L:src.map(r=>({...r, due:r.tasks.filter(t=>(!rFrom || t.due>=rFrom) && t.due<=rTo)})).filter(r=>r.due.length).sort((a,b)=>first(a).localeCompare(first(b)) || a.name.localeCompare(b.name)) });
-  const items = (L, showOwner, who) => L.map(r=>{ const late=r.due.some(t=>t.due<today), sw=who && r.rid && !r.cm && memNames.length;   // sw = 이름 칸 대신 담당자 고르기 (위 dWho)
+  const items = (L, showOwner, who) => L.map(r=>{ const late=r.due.some(t=>t.due<today), sw=who && r.rid && !r.cm && r.recOwn!==false && memNames.length;   // sw = 이름 칸 대신 담당자 고르기 (위 dWho)
     const D=r.due.slice().sort((a,b)=>a.due.localeCompare(b.due)), A=r.href ? `a href="${r.href}"` : 'div class="dnolink"';
     return `<li class="drec${late?' late':''}${r.cm?' cm':''}${sw?' dw':''}"><${A}><span class="dr-h"><b>${esc(r.name)}</b>${showOwner && !sw?`<span class="downer${me && r.owner===me?' me':''}">${esc(r.owner||'담당 없음')}</span>`:''}</span>`   // 줄은 칠하지 않고 내 이름 칸만 초록 (2026-11-25)
       + D.map(t=>`<span class="dr-t">${dl(t.due)} · ${esc(t.title)}</span>`).join('') + ((r.inv||[]).length ? `<span class="dr-t dr-inv">관여 ${esc(r.inv.join(' · '))}</span>` : '') + `</${r.href?'a':'div'}>` + (sw ? dWho(r) : '')

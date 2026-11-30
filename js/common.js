@@ -128,7 +128,7 @@ const SY = Object.freeze({
   involved: r => { let h={}; try{ h=JSON.parse((r&&r.history)||'{}')||{}; }catch(_){} const out=[];
     const add = (n, role) => { n=String(n||'').trim(); if(!n) return; let o=out.find(x=>x.name===n); if(!o) out.push(o={name:n, roles:[]}); if(!o.roles.includes(role)) o.roles.push(role); };
     add(r&&r.owner, '담당'); add(r&&r.takenBy, '받음');
-    (Array.isArray(h.tasks)?h.tasks:[]).forEach(t=>{ if(t){ add(t.by, '과업 추가'); add(t.doneBy, '과업 완료'); } });
+    (Array.isArray(h.tasks)?h.tasks:[]).forEach(t=>{ if(t){ add(t.who, '과업 담당'); add(t.by, '과업 추가'); add(t.doneBy, '과업 완료'); } });
     [...(Array.isArray(h.eds)?h.eds:[]), ...(Array.isArray(h.h)?h.h:[]).map(e=>e&&e.by)].forEach(n=>add(n, '고침'));
     return out; },
   telBlank: v => /^010-?$/.test(String(v||'').trim()),   // 저절로 넣은 010- 만 든 값 = 빈 것 (2026-11-28 · 맨 아래 「전화번호 · 연락처 칸 공통」)
