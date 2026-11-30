@@ -149,7 +149,11 @@
     const box=b.parentElement; box.querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b)); if(box.id==='flt'){ flt=b.dataset.v; render(); }
     if(box.id==='fKind'){ syncKind(); if(segVal('fKind')==='부분 취소') setTimeout(()=>$('#fCnt').focus(),0); }
     if(box.id==='fWhy'){ syncWhy(); if(segVal('fWhy')==='기타') setTimeout(()=>$('#fWhyTxt').focus(),0);
-      if(segVal('fWhy')==='질병 · 사고' && !segVal('fDoc')){ setSeg('fDoc','받을 예정'); syncDoc(); } }   // 질병 · 사고는 증빙 서류가 필요 → 「필요 없음」이면 「받을 예정」으로 (2026-11-30)
+      // 취소 사유에 따라 증빙 서류 (2026-11-30 운영팀): 고객 직접 취소 불가 · 날씨 → 필요 없음 / 질병 · 사고 · 기타 → 받을 예정
+      //  이미 「받음」이면 그대로 · 올린 파일이 있으면 「필요 없음」으로 바꾸지 않음
+      const need = ['질병 · 사고','기타'].includes(segVal('fWhy')), doc=segVal('fDoc');
+      if(need && doc!=='받음') setSeg('fDoc','받을 예정'); else if(!need && !formFiles.length) setSeg('fDoc','');
+      syncDoc(); }
     if(box.id==='fAccOwn'){ const other=segVal('fAccOwn')==='타인';   // 본인 → 예약자 이름을 넣음 · 타인 → (넣어 준 이름이면) 비우고 적게 함
       if(other){ if(accAuto) $('#fAccName').value=''; accAuto=false; setTimeout(()=>$('#fAccName').focus(),0); } else { accAuto=true; ownName(); } }
     if(box.id==='fDoc') syncDoc();
