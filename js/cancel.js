@@ -356,7 +356,6 @@
     const list=reqs.filter(r=>(flt==='all' || (flt==='open' ? !r.done : !!r.done)) && (!onlyMiss || (!r.done && missOf(r).length))
         && (!q || [r.name,r.no,r.by,r.whyTxt,r.amt,r.erp].join('').replace(/\s/g,'').toLowerCase().includes(q) || (qd.length>=3 && digits(r.phone+r.no).includes(qd))))
       .sort((a,b)=> flt==='open' ? String(a.at||'').localeCompare(String(b.at||'')) : String(b.done?.at||b.at||'').localeCompare(String(a.done?.at||a.at||'')));   // 처리 전 = 오래된 요청부터
-    $('#sum').textContent = `처리 전 ${nOpen}건${nMiss?` (정보 덜 됨 ${nMiss}건)`:''} · 전체 ${reqs.length}건${q||onlyMiss?` · 찾은 ${list.length}건`:''}`;
     $('#list').innerHTML = list.length ? table(list.map(card).join('')) : `<p class="hint">${onlyMiss?'정보가 덜 된 요청이 없습니다.':flt==='open'?'처리할 취소 요청이 없습니다.':'요청이 없습니다.'}</p>`;
   }
   let cardUp=null;   // 증빙을 올리는 중인 요청 id
