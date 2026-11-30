@@ -640,8 +640,8 @@ function renderDash(){ if(!dashData) return; paintRange();
     + `<div class="dcol dcal-col">${calHTML(today)}</div>`
     + todayBox()
     + `<div class="dcol dnotice">${noticeHTML()}</div>`
-    + box('개인','개인고객 전화', mine.filter(r=>r.kind==='개인'), '', {cls:'dpc', who:1})
-    + box('단체','단체고객 전화', mine.filter(r=>r.kind==='단체'), '', {cls:'dgc'})
+    + box('개인','개인 고객 응대', mine.filter(r=>r.kind==='개인'), '', {cls:'dpc', who:1})
+    + box('단체','단체 고객 응대', mine.filter(r=>r.kind==='단체'), '', {cls:'dgc'})
     + commonBox()   // 2026-11-30: 4열은 공통 업무가 위 · 개인 업무가 아래 (운영팀 요청 · 자리는 css/portal.css)
     + box('기타','개인 업무', etc, memSel, {cls:'dmine', who:1})
     + `</div>`;
