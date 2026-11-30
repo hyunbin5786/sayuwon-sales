@@ -1,13 +1,18 @@
-/* 기업 프로모션 할인 (promo.html) 의 표 모양 — 다섯 열로 묶어 보이기 · 줄을 누르면 펼쳐서 칸마다 고치기 · 휴대폰은 카드 (2026-11-30 · js/promo.js 가 그림 · 틀은 css/stable.css) */
+/* 기업 프로모션 할인 (promo.html) 의 모양 — 일곱 열로 묶은 표 · 진행 중 / 과거 목록 · 정렬 단추 · 추가 · 수정 창 · 폐지 창 · 휴대폰은 카드 (2026-11-30 · js/promo.js 가 그림 · 틀은 css/stable.css) */
+/* 목록 고르기 · 정렬 단추 줄 (모양은 css/cancel.css 의 .seg 와 같게) */
+.pm-bar .pm-seg{display:inline-flex;flex:none;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:#fff}
+.pm-seg button{min-height:32px;border:0;background:none;padding:0 13px;font:inherit;font-size:13.5px;cursor:pointer;color:var(--ink);white-space:nowrap}
+.pm-seg button+button{border-left:1px solid var(--line)}
+.pm-seg button.on{background:var(--pine);color:#fff;font-weight:700}
+.pm-seg button b{font-weight:400;font-size:12px;margin-left:3px;opacity:.75}
+.pm-bar .pm-sort{margin-left:auto}
+/* 표 */
 .pm2{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:13px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
 .pm2>thead>tr>th{position:sticky;top:0;z-index:1;background:#3f5a46;color:#fff;font-weight:600;text-align:left;padding:7px 10px;white-space:nowrap}
 .pm2 th.h-tg{width:62px}.pm2 th.h-co{width:20%}.pm2 th.h-dc{width:25%}.pm2 th.h-cd{width:168px}.pm2 th.h-pd{width:176px}.pm2 th.h-ed{width:66px}
 .pm2 tr.pm-r{cursor:pointer}
 .pm2 tr.pm-r>td{padding:10px;border-bottom:1px solid #ece8de;vertical-align:top}
 .pm2 tr.pm-r:hover{background:#faf8f3}
-.pm2 tr.pm-r.open{background:#f4f2ec}
-.pm2 tr.pm-r.open>td{border-bottom-color:transparent}
-.pm2 tr.pm-r.over>td:not(.pm-ed){opacity:.5}   /* 기간이 끝난 줄은 흐리게 */
 .pm2 small{display:block;margin-top:2px;font-size:12px;color:var(--muted)}
 .pm2 small i,.pm-chip i{font-style:normal;font-weight:400;font-size:11.5px;color:var(--muted);margin-right:5px}
 .pm2 small i{color:var(--ink)}
@@ -15,6 +20,7 @@
 .pm-nm.none{font-weight:400;color:var(--muted)}
 .pm-tg .tag{margin-right:0}
 .pm2 tr.pm-r>td.pm-tg{padding-right:0}
+.pm-docs a{display:inline-block;margin-right:8px;color:var(--pine)}   /* 관련 문서 링크 */
 .pm-chips{display:flex;flex-wrap:wrap;gap:4px 6px}
 .pm-chip{display:inline-flex;align-items:baseline;padding:1px 9px;border-radius:999px;background:var(--pine-soft);color:var(--ink);font-weight:700}
 .pm-pf{white-space:pre-wrap}
@@ -23,33 +29,39 @@
 .pm-pd.warn b{color:#a0522d}.pm-pd.red b{color:#b5442c}.pm-pd.over b{color:#888}
 .pm-ed{text-align:right}
 .pm2 td.empty{text-align:center;color:var(--muted);padding:28px}
-/* 펼친 줄: 칸 이름 + 눌러서 바로 고치는 칸 (js/stable.js 가 td[data-k] 를 저장) */
-.pm2 tr.pm-d>td{padding:2px 10px 14px;background:#f4f2ec;border-bottom:1px solid var(--line)}
-.pm-f{width:100%;border-collapse:collapse}
-.pm-f tbody{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 12px}
-.pm-f tr{display:flex;flex-direction:column;gap:3px;min-width:0}
-.pm-f tr.w2{grid-column:span 2}
-.pm-f th{padding:0;font-weight:400;font-size:12px;color:var(--muted);text-align:left}
-.pm-f td{flex:1;box-sizing:border-box;min-height:34px;padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;white-space:pre-wrap;outline:none;cursor:text}
-.pm-f td:focus{border-color:var(--pine);background:#fffbe9}
-.pm-db{display:flex;justify-content:flex-end;margin-top:10px}
-/* 「＋ 추가」 창 */
-#addModal{overflow:auto;padding-top:60px}
+/* 추가 · 수정 창 · 폐지 창 */
+#addModal,#endModal{overflow:auto;padding-top:60px}
 .pmodal .panel.pm-win{max-width:600px;outline:none}
+.pmodal .panel.pm-endwin{max-width:440px}
 .pm-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;align-items:start}   /* 칸은 모두 같은 크기 (두 열 · 높이 34) */
+.pm-form.one{grid-template-columns:minmax(0,1fr)}
 .pm-form label{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:12px;color:var(--muted)}
 .pm-form input,.pm-form select,.pm-form textarea{box-sizing:border-box;width:100%;height:34px;min-height:34px;margin:0;padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;font:inherit;font-size:13px;line-height:20px;color:var(--ink);outline:none}
 .pm-form textarea{display:block;resize:none;overflow:hidden}   /* 한 줄 높이로 시작 · 적는 만큼 늘어남 (js/promo.js grow) */
+.pm-form.one textarea{height:88px;overflow:auto}
 .pm-form ::placeholder{color:#a9a498}
 .pm-form input:focus,.pm-form select:focus,.pm-form textarea:focus{border-color:var(--pine)}
 .pm-win .err{margin:8px 0 0}
+.pm-endnm{margin:0 0 8px !important;font-weight:700}
+.pm-docbox{margin-top:12px}
+.pm-dochead{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.pm-doclist{list-style:none;margin:6px 0 0;padding:0;font-size:13px}
+.pm-doclist:empty{display:none}
+.pm-doclist li{display:flex;align-items:center;gap:4px;padding:3px 0;min-width:0}
+.pm-doclist a{color:var(--pine);min-width:0;overflow-wrap:anywhere}
+.pm-dx{flex:none;border:0;background:none;color:var(--muted);font-size:16px;line-height:1;cursor:pointer;padding:2px 6px}
+.pm-dx:hover{color:#b5442c}
+.pm-editbtns{justify-content:flex-start;padding-top:12px;border-top:1px solid var(--line)}
+.pm-editbtns[hidden]{display:none}
 @media (max-width:1000px){ .pm2 th.h-co{width:24%} .pm2 th.h-dc{width:26%} .pm2 th.h-cd{width:130px} .pm2 th.h-pd{width:150px} }
 /* 휴대폰: 줄마다 카드로 쌓음 · 가로로 꽉 차게 */
 @media (max-width:700px){
-  .pm2,.pm2>tbody,.pm2 tr.pm-d,.pm2 tr.pm-d>td{display:block}
+  .pm-bar .pm-seg{display:flex;flex:1 1 100%;margin-left:0}
+  .pm-seg button{flex:1;min-height:38px}
+  .pm-bar input[type=search]{flex:1 1 100%}
+  .pm2,.pm2>tbody{display:block}
   .pm2>thead{display:none}
   .pm2 tr.pm-r{display:block;position:relative;padding:12px;border-bottom:1px solid #ece8de}
-  .pm2 tr.pm-r.open{border-bottom-color:transparent}
   .pm2 tr.pm-r>td{display:block;padding:0;border:0;margin-top:7px}
   .pm2 tr.pm-r>td:empty{display:none}
   .pm2 tr.pm-r>td.pm-tg{margin-top:0;padding-right:58px}
@@ -57,10 +69,6 @@
   .pm2 tr.pm-r>td.pm-tg:empty + td.pm-co{margin-top:0}
   .pm2 tr.pm-r>td.pm-ed{position:absolute;top:10px;right:12px;margin:0}
   .pm2 tr.pm-r>td[data-l]::before{content:attr(data-l);display:block;font:400 11.5px var(--sans);color:var(--muted)}
-  .pm2 tr.pm-d>td{padding:2px 12px 14px}
-  .pm-f tbody{grid-template-columns:1fr 1fr}
-  .pm-f tr.m2{grid-column:span 2}
-  #addModal{padding:12px}
-  .pm-f tr:nth-child(-n+3){grid-column:span 2}   /* 구분 · 업체명 · 대상 인원도 한 줄씩 — 반쪽 칸이 혼자 남지 않게 */
+  #addModal,#endModal{padding:12px}
   .pm-win .dm-btns .btn{flex:1}
 }

@@ -1,6 +1,6 @@
 // ===== 운영보조 › 기업 프로모션 할인 (promo.html · 2026-11-24) =====
 // 표 = 구분(신규 · 연장 · 유지) · 업체명(오름차순) · 대상 인원 · 할인 코드 · 증빙 확인 · 허용 인원 · 기간 · 사유원 할인(관람 · 식사 등) · 몽몽차방 · 몽몽마방 · 가가빈빈 · 업체 할인 · 기타 · [만료]
-//  화면의 표는 다섯 열로 묶어 보임 (2026-11-30 · 아래 「표 그리기」 · css/promo.css) — 줄을 누르면 펼쳐서 칸을 눌러 바로 고치기 · ＋ 추가 · 삭제 (js/stable.js) — 공유 기록 한 줄 id promodb · 통화 구분 「기업프로모션」 {rows, acks:{줄id:{m2, m1}}, log}
+//  화면의 표는 일곱 열로 묶어 보임 (2026-11-30 · 아래 「표 그리기」 · css/promo.css) — 추가 · 수정은 창에서 「저장」 · 진행 중 / 과거 목록(폐지 ended · 기간 끝남) · 관련 문서 docs · 정렬 · 받기와 저장은 js/stable.js — 공유 기록 한 줄 id promodb · 통화 구분 「기업프로모션」 {rows, acks:{줄id:{m2, m1}}, log}
 //  만료: 기간 글자에서 끝나는 날을 읽어(opslib.js opsPeriod) 남은 날 · 만료 2달 전 · 1달 전이 되면 첫 화면 공통 업무에 알림(「확인」을 누르면 그 알림은 끝) · 캘린더에 시작 · 만료 표시
 (function(){
   const $ = s => document.querySelector(s), esc = SY.esc;
@@ -33,61 +33,118 @@
   const today = () => opsToday();
   const dday = to => Math.round((new Date(to+'T00:00') - new Date(today()+'T00:00'))/864e5);
   let T=null;
-  // 「기간」 열: 남은 날(굵게) + 적어 둔 기간 — {cls, html}. 만료 알림을 끝내는 것은 첫 화면 「공통 업무」의 체크 칸에서 한다 (2026-11-30 운영팀 — 이 표의 「확인」 버튼 · 체크 칸은 없앰 · 예전에 여기서 확인해 둔 것(acks)은 자료에 그대로 남아 알림에서 계속 빠진다 · opslib.js opsPromoAlerts)
-  function expOf(r){ const p=opsPeriod(r.period), per=String(r.period||'').trim() ? `<small>${esc(r.period)}</small>` : ''; if(!p.to) return {cls:'', html:(p.from?'<b>끝 없음</b>':'')+per};
+  // 「기간」 열: 남은 날(굵게) + 적어 둔 기간 — {cls, html}. 폐지한 줄은 「폐지」 + 폐지일 + 사유. 만료 알림을 끝내는 것은 첫 화면 「공통 업무」의 체크 칸에서 한다 (2026-11-30 운영팀 — 이 표의 「확인」 버튼 · 체크 칸은 없앰 · 예전에 여기서 확인해 둔 것(acks)은 자료에 그대로 남아 알림에서 계속 빠진다 · opslib.js opsPromoAlerts)
+  function expOf(r){ const p=opsPeriod(r.period), per=String(r.period||'').trim() ? `<small>${esc(r.period)}</small>` : '';
+    if(r.ended) return {cls:'over', html:`<b>폐지</b><small>${esc(String(r.ended.at||'').slice(0,10))}</small><small><i>사유</i>${esc(r.ended.reason||'')}</small>`};
+    if(!p.to) return {cls:'', html:(p.from?'<b>끝 없음</b>':'')+per};
     const d=dday(p.to);
     return {cls: d<0 ? 'over' : d<=31 ? 'red' : d<=62 ? 'warn' : '', html:`<b>${d<0?`만료 ${-d}일 지남`:d===0?'오늘 만료':`D-${d}`}</b>${per}`}; }
-  // ---- 표 그리기 (2026-11-30 · 16열 → 6열): 자료의 칸은 그대로 두고 보이는 것만 묶는다 — 업체(업체명 · 구분 · 대상 인원) · 할인 내용(관람 ~ 업체 할인 · 기타) · 증빙 확인 · 허용 인원 · 할인 코드 · 기간(남은 날) · 「수정」
-  //  줄(또는 「수정」)을 누르면 그 아래에 칸 14개가 펼쳐지고, 거기서 칸을 눌러 바로 고친다 (저장 · 추가 · 삭제 · 받기는 js/stable.js 그대로 — stable 이 그린 표를 afterRender 에서 이 모양으로 바꿔 그림 · 고치는 칸은 td[data-k], 그 줄은 tr[data-sid])
+  // ---- 진행 중 / 과거 목록 · 폐지 · 정렬 (2026-11-30 운영팀): 과거 목록 = 폐지한 것(r.ended = {at, by, reason} — 줄에 더한 새 값 · 없으면 진행 중) + 기간이 끝난 것. 폐지는 사유를 꼭 적는다 · 「되살리기」로 되돌림 · 과거 목록에서도 고치기 · 삭제는 그대로
+  //  정렬 = ㄱㄴㄷ순(업체명) · 만료순(진행 중: 곧 끝나는 것부터 · 과거 목록: 최근에 끝난 것부터 · 끝이 없는 것은 맨 뒤) — 고른 것은 이 브라우저가 기억
+  const endOf = r => r.ended ? String(r.ended.at||'').slice(0,10) : opsPeriod(r.period).to;
+  const isPast = r => !!r.ended || (t=>!!t && dday(t)<0)(opsPeriod(r.period).to);
+  let view='now', sortBy='name'; try{ if(localStorage.getItem('sy_promo_sort')==='end') sortBy='end'; }catch(_){}
+  const byName = (a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ko');
+  const sorter = () => sortBy==='name' ? byName : (a,b)=>{ const x=endOf(a), y=endOf(b); return (!x-!y) || (view==='past' ? y.localeCompare(x) : x.localeCompare(y)) || byName(a,b); };
+  // ---- 표 그리기 (2026-11-30 · 16열 → 7열): 자료의 칸은 그대로 두고 보이는 것만 묶는다 — 구분 · 업체(업체명 · 대상 인원 · 관련 문서) · 할인 내용(관람 ~ 업체 할인 · 기타) · 증빙 확인 · 허용 인원 · 할인 코드 · 기간(남은 날) · 「수정」
+  //  줄(또는 「수정」)을 누르면 창이 떠서 거기서 고치고 「저장」 (같은 날 운영팀 — 그 전에는 줄 아래에 펼쳐 칸마다 바로 고침). 받기 · 저장(T.change) · 여러 명이 같이 고칠 때 최신 위에 얹기는 js/stable.js 그대로 — stable 이 그린 표를 afterRender 에서 이 모양으로 바꿔 그림
   const DISC = ['view','food','cha','ma','gaga','corp'], LBL = Object.fromEntries(COLS.map(c=>[c.k, c.l]));
-  const FORM = [['tag'],['name',2],['target'],['code','m'],['period','m'],['ppl',2],['proof',2],['etc',2],['view'],['food'],['cha'],['ma'],['gaga'],['corp']];   // 펼친 줄의 칸 순서 · [칸, 2 = 두 칸 너비 · 'm' = 휴대폰에서만 두 칸 너비]
+  const FORM = ['tag','name','target','code','period','ppl','proof','etc','view','food','cha','ma','gaga','corp'];   // 창의 칸 순서 (두 열)
   const TAGC = {'신규':'grp', '연장':'ind'};
   const has = v => { const s=String(v||'').trim(); return !!s && s!=='-'; };   // 「-」 만 적은 칸은 없는 것으로 보임 (자료는 그대로)
-  let open='';
-  function rowHtml(r){ const e=expOf(r), isOpen=open===r.id, nm=String(r.name||'').trim();
+  const docLinks = L => (L||[]).map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)}</a>`).join('');
+  function rowHtml(r){ const e=expOf(r), nm=String(r.name||'').trim();
     const chips=DISC.filter(k=>has(r[k])).map(k=>`<span class="pm-chip"><i>${LBL[k]}</i>${esc(r[k])}</span>`).join('');
-    return `<tr class="pm-r${isOpen?' open':''}${e.cls==='over'?' over':''}" data-row="${esc(r.id)}">`
+    return `<tr class="pm-r" data-row="${esc(r.id)}">`
       + `<td class="pm-tg">${has(r.tag)?`<span class="tag ${TAGC[r.tag]||''}">${esc(r.tag)}</span>`:''}</td>`   // 구분은 맨 앞 열로 따로 (2026-11-30 운영팀)
-      + `<td class="pm-co"><span class="pm-nm${nm?'':' none'}">${nm?esc(r.name):'업체명 없음'}</span>${has(r.target)?`<small><i>대상</i>${esc(r.target)}</small>`:''}</td>`
+      + `<td class="pm-co"><span class="pm-nm${nm?'':' none'}">${nm?esc(r.name):'업체명 없음'}</span>${has(r.target)?`<small><i>대상</i>${esc(r.target)}</small>`:''}${(r.docs||[]).length?`<small class="pm-docs">${docLinks(r.docs)}</small>`:''}</td>`
       + `<td class="pm-dc">${chips?`<div class="pm-chips">${chips}</div>`:''}${has(r.etc)?`<small>${esc(r.etc)}</small>`:''}</td>`
       + `<td class="pm-pf" data-l="증빙 확인">${has(r.proof)?esc(r.proof):''}${has(r.ppl)?`<small><i>허용</i>${esc(r.ppl)}</small>`:''}</td>`
       + `<td class="pm-cd" data-l="할인 코드">${has(r.code)?esc(r.code):''}</td>`
       + `<td class="pm-pd ${e.cls}">${e.html}</td>`
-      + `<td class="pm-ed"><button type="button" class="btn sm" data-edit aria-expanded="${isOpen}">${isOpen?'접기':'수정'}</button></td></tr>`
-      + (isOpen ? `<tr class="pm-d"><td colspan="7"><table class="pm-f"><tbody>`
-        + FORM.map(([k,w])=>`<tr data-sid="${esc(r.id)}"${w?` class="${w===2?'w2':'m2'}"`:''}><th>${LBL[k]}</th><td data-k="${k}" data-l="${esc(LBL[k])}" contenteditable="plaintext-only" spellcheck="false">${esc(r[k]||'')}</td></tr>`).join('')
-        + `</tbody></table><div class="pm-db"><button type="button" class="btn sm" data-sdel="${esc(r.id)}">삭제</button></div></td></tr>` : ''); }
+      + `<td class="pm-ed"><button type="button" class="btn sm" data-edit>수정</button></td></tr>`; }
   function draw(data){ const tb=$('#tbl'); if(!tb) return;
-    const q=String($('#q').value||'').replace(/\s/g,'').toLowerCase();
-    let L=data.rows.slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ko'));   // 업체명 오름차순
-    if(q) L=L.filter(r=>COLS.map(c=>r[c.k]||'').join(' ').replace(/\s/g,'').toLowerCase().includes(q));
+    const q=String($('#q').value||'').replace(/\s/g,'').toLowerCase(), nPast=data.rows.filter(isPast).length;
+    document.querySelectorAll('#viewSeg button').forEach(b=>{ b.classList.toggle('on', b.dataset.view===view); b.querySelector('b').textContent = b.dataset.view==='past' ? nPast : data.rows.length-nPast; });
+    document.querySelectorAll('#sortSeg button').forEach(b=>b.classList.toggle('on', b.dataset.sort===sortBy));
+    let L=data.rows.filter(r=>isPast(r)===(view==='past')).sort(sorter());
+    if(q) L=L.filter(r=>(COLS.map(c=>r[c.k]||'').join(' ')+' '+((r.ended||{}).reason||'')).replace(/\s/g,'').toLowerCase().includes(q));
+    $('#sum').textContent = q ? `찾은 ${L.length}개` : '';
     tb.innerHTML = `<thead><tr><th class="h-tg">구분</th><th class="h-co">업체</th><th class="h-dc">할인 내용</th><th class="h-pf">증빙 확인 · 허용 인원</th><th class="h-cd">할인 코드</th><th class="h-pd">기간</th><th class="h-ed"></th></tr></thead><tbody>`
-      + (L.length ? L.map(rowHtml).join('') : `<tr><td colspan="7" class="empty">${q?'찾은 것이 없습니다.':'아직 없습니다. 「＋ 추가」를 눌러 주세요.'}</td></tr>`) + `</tbody>`; }
-  // ---- 「＋ 추가」 = 창 (2026-11-30 · 전에는 빈 줄이 바로 생김): 칸을 적고 「저장」을 눌러야 줄이 생긴다 · × · Esc 로 닫으면 버림
+      + (L.length ? L.map(rowHtml).join('') : `<tr><td colspan="7" class="empty">${q?'찾은 것이 없습니다.':view==='past'?'과거 목록이 없습니다.':'아직 없습니다. 「＋ 추가」를 눌러 주세요.'}</td></tr>`) + `</tbody>`; }
+  $('#viewSeg').onclick = e=>{ const b=e.target.closest('button'); if(!b) return; view=b.dataset.view; draw(T.data()); };
+  $('#sortSeg').onclick = e=>{ const b=e.target.closest('button'); if(!b) return; sortBy=b.dataset.sort; try{ localStorage.setItem('sy_promo_sort', sortBy); }catch(_){} draw(T.data()); };
+  // ---- 추가 · 수정 창 (2026-11-30): 「＋ 추가」 = 빈 창 · 줄이나 「수정」 = 그 줄이 채워진 창. 「저장」을 눌러야 바뀐다 · × · Esc 로 닫으면 버림 · 고친 것이 있으면 「저장」에 노란 점 (헌법 여섯)
+  //  칸은 모두 같은 크기(두 열 · 높이 34) — 여러 줄 칸(MULTI)도 한 줄 높이로 시작해 적는 만큼 늘어난다. 수정 창에는 아래에 「폐지」(폐지한 줄은 「되살리기」) · 「삭제」
+  //  관련 문서 (MOU · 품의서 · 공문 등): 파일을 고르면 바로 서버에 올라가고(서버 동작 upload — PDF · 이미지 · 엑셀 · 10MB 까지) 「저장」을 눌러야 그 줄에 붙는다 — 줄의 docs:[{name, url, at, by}] (줄에 더한 새 값). 빼도 올라간 파일은 서버에 남는다
   const AM=$('#addModal'), AF=$('#addForm'), AS=$('#addSave'), MULTI={code:1, proof:1, ppl:1, etc:1}, TAGS=['신규','연장','유지'];
   const EX = {period:'26.01.01~26.12.31', view:'예: 10%', food:'예: 10%', cha:'예: 아메리카노 1잔', ma:'예: 10%', gaga:'예: 10%', corp:'예: 입장료 15%'};   // 칸 안의 짧은 입력 예시
-  // 칸은 모두 같은 크기(두 열 · 높이 34) — 여러 줄 칸(MULTI)도 한 줄 높이로 시작해 적는 만큼 늘어난다 (2026-11-30 운영팀 「각 칸이 크기를 다 동일하게」)
-  AF.innerHTML = FORM.map(([k])=>`<label><span>${LBL[k]}${k==='name'?' *':''}</span>`
-    + (k==='tag' ? `<select data-f="tag">${TAGS.map(t=>`<option>${t}</option>`).join('')}</select>` : MULTI[k] ? `<textarea data-f="${k}" rows="1"></textarea>`
+  AF.innerHTML = FORM.map(k=>`<label><span>${LBL[k]}${k==='name'?' *':''}</span>`
+    + (k==='tag' ? `<select data-f="tag"></select>` : MULTI[k] ? `<textarea data-f="${k}" rows="1"></textarea>`
       : `<input data-f="${k}" type="text" autocomplete="off"${k==='name'?' data-ime="ko"':''}${EX[k]?` placeholder="${EX[k]}"`:''}>`) + `</label>`).join('');
   const grow = el => { if(el.tagName==='TEXTAREA'){ el.style.height=''; if(el.value.includes('\n') || el.scrollHeight>el.offsetHeight+2) el.style.height=(el.scrollHeight+2)+'px'; } };
+  let editId='', docs=[], base='';   // editId 가 비면 추가 · base = 열었을 때의 값(고친 것이 있는지 견줌)
   const addVals = () => { const o={}; AF.querySelectorAll('[data-f]').forEach(el=>{ o[el.dataset.f]=el.value.trim(); }); return o; };
+  const snap = () => JSON.stringify([addVals(), docs.map(f=>f.url)]);
   const addErr = m => { const p=$('#addErr'); p.textContent=m||''; p.hidden=!m; };
-  const addDirty = () => { const v=addVals(); AS.classList.toggle('dirty', Object.keys(v).some(k=>k==='tag' ? v[k]!=='신규' : !!v[k])); };   // 적은 것이 있으면 「저장」에 노란 점 (헌법 여섯)
-  const closeAdd = () => { AM.hidden=true; };
-  $('#addBtn').onclick = () => { AF.querySelectorAll('[data-f]').forEach(el=>{ el.value = el.dataset.f==='tag' ? '신규' : ''; el.style.height=''; }); addErr(''); addDirty(); AS.disabled=false; AM.hidden=false; AF.querySelector('[data-f="name"]').focus(); };
+  const addDirty = () => AS.classList.toggle('dirty', snap()!==base);
+  const drawDocs = () => { $('#docList').innerHTML = docs.map((f,i)=>`<li><a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)}</a><button type="button" class="pm-dx" data-dx="${i}" title="이 문서 빼기" aria-label="이 문서 빼기">×</button></li>`).join(''); };
+  const closeAdd = () => { AM.hidden=true; editId=''; };
+  function openWin(r){ editId = r ? r.id : ''; docs = r ? (r.docs||[]).map(f=>({...f})) : [];
+    $('#addTitle').textContent = r ? '기업 프로모션 수정' : '기업 프로모션 추가';
+    const tags = r && r.tag && !TAGS.includes(r.tag) ? [r.tag, ...TAGS] : TAGS;   // 예전에 다른 글로 적힌 구분은 그 글 그대로 한 줄 더
+    AF.querySelector('[data-f="tag"]').innerHTML = (r && !r.tag ? '<option value=""></option>' : '') + tags.map(t=>`<option>${esc(t)}</option>`).join('');
+    AF.querySelectorAll('[data-f]').forEach(el=>{ el.value = r ? (r[el.dataset.f]||'') : (el.dataset.f==='tag' ? '신규' : ''); el.style.height=''; });
+    $('#editBtns').hidden = !r; if(r){ $('#endBtn').hidden=!!r.ended; $('#reviveBtn').hidden=!r.ended; }
+    drawDocs(); addErr(''); AS.disabled=false; AM.hidden=false; AF.querySelectorAll('textarea').forEach(grow); base=snap(); addDirty();
+    if(!r) AF.querySelector('[data-f="name"]').focus(); else AM.querySelector('.pm-win').focus(); }
+  $('#addBtn').onclick = () => openWin(null);
   AF.addEventListener('input', e=>{ grow(e.target); addDirty(); addErr(''); }); AF.addEventListener('change', addDirty);
   AM.querySelector('.win-x').onclick = closeAdd;
-  async function addSave(){ const v=addVals(); if(!v.name){ addErr('업체명을 적어 주세요.'); AF.querySelector('[data-f="name"]').focus(); return; }
-    const id='s'+Date.now().toString(36); AS.disabled=true;
-    const ok=await T.change(d=>{ d.rows.push({...v, id}); return d; }, `추가: ${v.name}`); AS.disabled=false; if(!ok) return;
-    closeAdd(); $('#q').value=''; T.render(); toast('추가했습니다.'); const tr=document.querySelector(`#tbl tr[data-row="${id}"]`); if(tr) tr.scrollIntoView({block:'center'}); }
+  async function addSave(){ const v=addVals(), id=editId; if(!v.name){ addErr('업체명을 적어 주세요.'); AF.querySelector('[data-f="name"]').focus(); return; }
+    if(id && snap()===base){ closeAdd(); return; }
+    const nid='s'+Date.now().toString(36), keep=docs.map(f=>({...f})); AS.disabled=true;
+    const ok=await T.change(d=>{ if(!id){ d.rows.push({...v, id:nid, ...(keep.length?{docs:keep}:{})}); return d; }
+      const x=d.rows.find(y=>y.id===id); if(!x){ toast('그사이 다른 분이 이 줄을 지웠습니다.'); return null; } Object.assign(x, v); if(keep.length || x.docs) x.docs=keep; return d; }, `${id?'고침':'추가'}: ${v.name.split('\n')[0]}`);
+    AS.disabled=false; if(!ok) return;
+    closeAdd(); if(!id){ $('#q').value=''; view = isPast({period:v.period}) ? 'past' : 'now'; } T.render(); toast(id?'저장했습니다.':'추가했습니다.');
+    const tr=document.querySelector(`#tbl tr[data-row="${id||nid}"]`); if(tr && !id) tr.scrollIntoView({block:'center'}); }
   AS.onclick = addSave;
-  AM.addEventListener('keydown', e=>{ if(e.key==='Escape') closeAdd(); else if(e.key==='Enter' && !e.isComposing && e.target.matches('input')){ e.preventDefault(); addSave(); } });
+  AM.addEventListener('keydown', e=>{ if(e.key==='Escape') closeAdd(); else if(e.key==='Enter' && !e.isComposing && e.target.matches('input[type=text]')){ e.preventDefault(); addSave(); } });
+  // 관련 문서 올리기 · 빼기
+  $('#docBtn').onclick = () => $('#docFile').click();
+  $('#docFile').onchange = async e=>{ const files=[...e.target.files]; e.target.value=''; const org=(addVals().name||'기업 프로모션').split('\n')[0], b=$('#docBtn'); b.disabled=true;
+    for(const file of files){ const mime=file.type||'';
+      if(!/^(application\/pdf|image\/(jpeg|png|gif|webp)|application\/vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet)$/.test(mime)){ toast(`「${file.name}」 — PDF · 이미지 · 엑셀(xlsx) 파일만 올릴 수 있습니다.`, 3600); continue; }
+      if(file.size > 10*1024*1024){ toast(`「${file.name}」 — 10MB 이하 파일만 올릴 수 있습니다.`); continue; }
+      try{ $('#docSt').textContent=`올리는 중… ${file.name}`;
+        const data=await new Promise((ok,no)=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result).split(',')[1]); fr.onerror=()=>no(fr.error); fr.readAsDataURL(file); });
+        const j=await SY.call({action:'upload', name:file.name, mime, data, org, date:'', kind:file.name.replace(/\.[A-Za-z0-9]{1,5}$/,'')});
+        docs.push({name:j.file.name, url:j.file.url, at:j.file.at, by:user.name||''}); drawDocs(); addDirty(); }
+      catch(err){ toast(`「${file.name}」을(를) 올리지 못했습니다: ${err.message||err.code}`, 4000); } }
+    $('#docSt').textContent=''; b.disabled=false; };
+  $('#docList').onclick = e=>{ const x=e.target.closest('[data-dx]'); if(!x) return; docs.splice(+x.dataset.dx, 1); drawDocs(); addDirty(); };
+  // 수정 창 아래의 「폐지」 · 「되살리기」 · 「삭제」
+  const EM=$('#endModal'), ER=$('#endReason'), ES=$('#endSave'); let endId='';
+  const endErr = m => { const p=$('#endErr'); p.textContent=m||''; p.hidden=!m; };
+  const closeEnd = () => { EM.hidden=true; endId=''; };
+  const rowOf = id => T.data().rows.find(x=>x.id===id), nameOf = r => String((r&&r.name)||'이 줄').split('\n')[0];
+  EM.querySelector('.win-x').onclick = closeEnd;
+  EM.addEventListener('keydown', e=>{ if(e.key==='Escape') closeEnd(); });
+  ER.addEventListener('input', ()=>{ ES.classList.toggle('dirty', !!ER.value.trim()); endErr(''); });
+  $('#endBtn').onclick = () => { const r=rowOf(editId); if(!r) return; endId=r.id; closeAdd(); $('#endName').textContent=nameOf(r); ER.value=''; ES.classList.remove('dirty'); ES.disabled=false; endErr(''); EM.hidden=false; ER.focus(); };
+  ES.onclick = async()=>{ const reason=ER.value.trim(), id=endId; if(!reason){ endErr('폐지 사유를 적어 주세요.'); ER.focus(); return; }   // 사유 없이는 폐지되지 않는다
+    const r=rowOf(id); if(!r) return closeEnd(); ES.disabled=true;
+    const ok=await T.change(d=>{ const x=d.rows.find(y=>y.id===id); if(!x){ toast('그사이 다른 분이 이 줄을 지웠습니다.'); return null; } x.ended={at:new Date().toISOString(), by:user.name||'', reason}; return d; }, `폐지: ${nameOf(r)} · ${reason}`.slice(0,90));
+    ES.disabled=false; if(!ok) return; closeEnd(); toast('폐지했습니다 · 과거 목록으로 옮겼습니다.'); };
+  $('#reviveBtn').onclick = () => { const r=rowOf(editId); if(!r) return; const id=r.id, nm=nameOf(r); closeAdd();
+    ask(`「<b>${esc(nm)}</b>」의 폐지를 되돌릴까요?`, ()=>T.change(d=>{ const x=d.rows.find(y=>y.id===id); if(!x) return null; delete x.ended; return d; }, `되살림: ${nm}`).then(ok=>{ if(ok) toast('되살렸습니다.'); }), '되살리기'); };
+  $('#delBtn').onclick = () => { const r=rowOf(editId); if(!r) return; const id=r.id, nm=nameOf(r); closeAdd();
+    ask(`「<b>${esc(nm)}</b>」을(를) 삭제할까요? (팀이 함께 보는 표에서 빠집니다)`, ()=>T.change(d=>{ d.rows=d.rows.filter(x=>x.id!==id); return d; }, `삭제: ${nm}`), '삭제'); };
   document.addEventListener('click', e=>{ const tr=e.target.closest && e.target.closest('#tbl tr.pm-r'); if(!tr) return;
-    if(e.target.closest('button') ? !e.target.closest('[data-edit]') : String(getSelection()).trim()) return;   // 글자를 긁는 중이면 펼치지 않음
-    open = open===tr.dataset.row ? '' : tr.dataset.row; draw(T.data()); });
-  T = syTable({ id:'promodb', type:'기업프로모션', cols:COLS, seed:SEED, nameKey:'name', focusKey:'name', blank:{tag:'신규'},
+    if(e.target.closest('a') || (!e.target.closest('[data-edit]') && String(getSelection()).trim())) return;   // 문서 링크 · 글자를 긁는 중이면 열지 않음
+    const r=rowOf(tr.dataset.row); if(r) openWin(r); });
+  T = syTable({ id:'promodb', type:'기업프로모션', cols:COLS, seed:SEED, nameKey:'name',
     afterRender:draw, toast, ask,
     el:{table:'#tbl', q:'#q', st:'#st', sum:'#sum', log:'#log'} });
 })();
