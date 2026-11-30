@@ -372,13 +372,21 @@
   // 요청 목록 = 표 하나 (2026-11-23): 요청 한 건 = 한 줄 (계속 쌓이므로 아래로 늘어남). 빠진 칸은 빨간 「빠짐」
   const MISS_ROW={'결제수단':'acc','방문일':'date','예약자 이름':'name','연락처':'phone','예약 번호':'no','취소 사유':'why','사유 자세히':'why','취소할 인원':'kind','증빙 서류 파일':'doc','환불 계좌 은행':'acc','환불 계좌번호':'acc','예금주 이름':'acc'};
   // 2026-11-23: 「전산 예약」 열은 뺌 (내용은 「정보 채우기」로 열면 위 안내 줄에 보이고, 찾기에도 걸림)
-  const COLS=['상태','예약자 · 연락처','방문일','예약 번호','취소 내용','취소 사유','증빙 서류','환불 계좌','요청','담당','처리'];
+  const COLS=['상태','예약자 · 연락처','방문일','예약 번호','취소 내용','취소 사유','증빙 서류','결제수단','요청','담당'];   // 2026-11-30: 「처리」 열 없앰 (상태 칸에서 처리) · 「환불 계좌」 → 「결제수단」
   const table = rows => `<div class="cx-tbw"><table class="cx-tb"><thead><tr>${COLS.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
   // 「담당」 열 (2026-11-30 운영팀 「담당자를 열별로」): 줄마다 담당자 고르기 — 고르면 바로 저장 · 그 사람의 나의 할일로 (없음 · 멤버 아님 = 첫 화면 공통 업무)
   //  담당 = 이 화면에서 정한 사람 또는 첫 화면에서 배정한 사람 · 처리 완료면 이름만
   const ownCell = r => { const o=ownerOf(r);
     if(r.done) return `<td class="c-own">${o ? esc(o) : '<span class="cx-none">—</span>'}</td>`;
     return `<td class="c-own"><select class="cx-ownsel" data-own="${esc(r.id)}" title="담당자">${ownerOpts(o)}</select></td>`; };
+  // 상태 칸 (2026-11-30 운영팀 「처리 열 삭제 · 상태에서 처리 전을 눌러 처리 완료로」): 「처리 전」 단추 → 처리 완료 창 · 「✓ 처리 완료」 단추 → 처리 전으로 되돌리기
+  //  아래에 처리한 사람 · 시각 · (담당자 대신 처리면) 사유 · 처리 메모 · 「메모」 단추(누르면 처리 메모 창)
+  const memoOf = r => 'memo' in r ? (r.memo||'') : ((r.done && r.done.memo) || '');
+  const stCell = r => { const id=esc(r.id), m=memoOf(r), P=r.done && r.done.proxy;
+    return `<td class="c-st">` + (r.done
+      ? `<button type="button" class="cx-st ok" data-undo="${id}" title="누르면 처리 전으로 되돌리기">✓ 처리 완료</button><small class="cx-dn">${esc(r.done.by||'')}${r.done.at?` · ${esc(atLab(r.done.at))}`:''}</small>${P?`<small class="cx-dn">${esc(P.for||'담당자')} 대신 · ${esc(P.why||'')}</small>`:''}`
+      : `<button type="button" class="cx-st" data-done="${id}" title="누르면 처리 완료">처리 전</button>`)
+      + (m ? `<small class="cx-dn cx-mt" title="${esc(m)}">${esc(m)}</small>` : '') + `<button type="button" class="btn sm line-g cx-mb" data-memo="${id}">메모</button></td>`; };
   function card(r){
     const miss=r.done ? [] : missOf(r), mk=new Set(miss.map(m=>MISS_ROW[m]).filter(k=>k!=='doc'));   // 증빙 서류는 「빠짐」으로 칠하지 않음 (받을 예정이면 올리기 단추만 · 2026-11-30)
     const cut = r.kind==='부분 취소' && r.cnt ? partTxt(r.cnt, r.ppl) : (r.amt||'');
@@ -386,19 +394,16 @@
     const td=(k, html, cls='') => `<td class="${cls}${mk.has(k)?' m':''}">${html || (mk.has(k) ? '<span class="cx-gap">빠짐</span>' : '<span class="cx-none">—</span>')}</td>`;
     const up=`<label class="btn sm ${r.doc==='받을 예정' && !(r.files||[]).length ? 'primary' : 'line-g'} cx-upb${cardUp===r.id?' busy':''}">${cardUp===r.id?'올리는 중…':(r.files||[]).length?'더 올리기':'증빙 올리기'}<input type="file" data-cxup="${esc(r.id)}" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple hidden${cardUp?' disabled':''}></label>`;
     return `<tr class="${r.done?'done':''}${miss.length?' miss':''}${r.id===hitId?' hit':''}" data-id="${esc(r.id)}">`
-      + `<td class="c-st"><span class="cx-st${r.done?' ok':''}">${r.done?'✓ 처리 완료':'처리 전'}</span></td>`   // 2026-11-30: 「⚠ 빠진 n」 · 「정보 채우기 / 고치기」 단추 없앰 — 줄을 누르면 요청서에 불러와 고침
+      + stCell(r)   // 2026-11-30: 「⚠ 빠진 n」 · 「정보 채우기 / 고치기」 단추 없앰 — 줄을 누르면 요청서에 불러와 고침 · 처리는 상태 단추로
       + `<td class="c-nm${mk.has('name')||mk.has('phone')?' m':''}"><span class="tag">${esc(r.site||'-')}</span><b>${r.name?esc(r.name):'<span class="cx-gap">이름 빠짐</span>'}</b><br>${r.phone?esc(r.phone):'<span class="cx-gap">연락처 빠짐</span>'}</td>`
       + td('date', /^\d{4}-\d{2}-\d{2}$/.test(r.date||'') ? `${+r.date.slice(5,7)}/${+r.date.slice(8,10)} (${SY.DOW[new Date(r.date+'T00:00').getDay()]})${r.date.slice(0,4)!==String(new Date().getFullYear())?`<br><small>${r.date.slice(0,4)}년</small>`:''}` : esc(r.date||''), 'c-nw')
       + td('no', r.no ? `<button type="button" class="cx-no" data-copy="${esc(r.no)}" title="예약 번호 복사">${esc(r.no)}</button>` : '')
       + td('kind', `<b>${esc(r.kind||'')}</b>${cut?`<br><small>${esc(cut)}</small>`:''}`, 'c-nw')
       + td('why', esc(why))
       + td('doc', `<div class="cx-files">${r.doc?`<i class="doc">${esc(r.doc)}</i>`:'<span class="cx-none">필요 없음</span>'}${fileLinks(r.files)}${up}</div>`, 'c-doc')
-      + td('acc', r.pay==='신용카드' ? `<small title="${esc(r.payTxt||'')}">신용카드 · 필요 없음</small>` : (r.pay || r.acc) ? `${r.pay?`<small class="cx-pay" title="${esc(r.payTxt||'')}">${esc(r.pay)}</small><br>`:''}${r.acc?`<small>${esc(r.acc)}</small>`:''}` : '', 'c-acc')
+      + td('acc', (r.pay || r.acc) ? `${r.pay?`<span class="cx-pay" title="${esc(r.payTxt||'')}">${esc(r.pay)}</span>`:''}${r.pay!=='신용카드' && r.acc ? `${r.pay?' ':''}<small>(${esc(r.acc)})</small>` : ''}` : '', 'c-acc')   // 결제수단 (환불 계좌를 넣었으면 괄호 안에 · 2026-11-30)
       + td('req', `${esc(r.by||'')}${r.at?`<br><small>${esc(atLab(r.at))}</small>`:''}${r.edited?`<br><small>고침 ${esc(r.edited.by||'')}</small>`:''}`, 'c-req')
-      + ownCell(r)
-      + `<td class="c-do">${r.done
-          ? `<span class="cx-done">✓ ${esc(r.done.by||'')}${r.done.at?` <small>${esc(atLab(r.done.at))}</small>`:''}${r.done.memo?`<br><small>${esc(r.done.memo)}</small>`:''}</span><button type="button" class="btn sm" data-undo="${esc(r.id)}">되돌리기</button>`
-          : `<input class="cx-memo" data-memo="${esc(r.id)}" data-ime="ko" placeholder="처리 메모 (선택)"><button type="button" class="btn primary sm" data-done="${esc(r.id)}">처리 완료</button>`}</td></tr>`;
+      + ownCell(r) + `</tr>`;
   }
   $('#q').addEventListener('input', render);
   $('#fltMiss').addEventListener('change', render);
@@ -413,12 +418,31 @@
     // 줄을 누르면 고치기 (단추 · 고르기 · 입력 칸 · 파일 링크 · 올리기를 누른 것은 빼고)
     const tr=e.target.closest && e.target.closest('#list tr[data-id]');
     if(tr && !e.target.closest('button, a, input, select, label, textarea')){ const r=reqs.find(x=>x.id===tr.dataset.id); if(r){ openEdit(r); return; } }
-    const d=e.target.closest && e.target.closest('[data-done]'); if(d){ const r=reqs.find(x=>x.id===d.dataset.done); if(!r) return; const memo=(document.querySelector(`[data-memo="${CSS.escape(r.id)}"]`)||{}).value?.trim()||'', miss=missOf(r);
-      ask(`<p><b>${esc(r.name)}</b> (${esc(r.no||r.phone||'')}) 취소 요청을 <b>처리 완료</b>로 표시할까요?</p>${miss.length?`<p class="bad">⚠ 아직 빠진 정보가 있습니다: ${esc(miss.join(' · '))}</p>`:''}${memo?`<p class="hint">메모: ${esc(memo)}</p>`:''}`, '처리 완료',
-        ()=>change(list=>list.map(x=>x.id===r.id ? {...x, done:{at:new Date().toISOString(), by:user.name||'', memo}} : x), `「${r.name}」 처리 완료로 표시했습니다.`)); return; }
+    const d=e.target.closest && e.target.closest('[data-done]'); if(d){ const r=reqs.find(x=>x.id===d.dataset.done); if(r) openDone(r); return; }
+    const mb=e.target.closest && e.target.closest('[data-memo]'); if(mb){ const r=reqs.find(x=>x.id===mb.dataset.memo); if(r) openMemo(r); return; }
     const u=e.target.closest && e.target.closest('[data-undo]'); if(u){ const r=reqs.find(x=>x.id===u.dataset.undo); if(!r) return;
       ask(`<p><b>${esc(r.name)}</b> 취소 요청을 다시 <b>처리 전</b>으로 돌릴까요?</p>`, '되돌리기', ()=>change(list=>list.map(x=>x.id===r.id ? {...x, done:null} : x), '처리 전으로 돌렸습니다.')); }
   });
+  // ---------- 처리 메모 창 · 처리 완료 창 (2026-11-30) ----------
+  let popFor=null;
+  const popClose = () => { $('#memoModal').hidden=true; $('#doneModal').hidden=true; popFor=null; };
+  document.querySelectorAll('#memoModal, #doneModal').forEach(M=>M.addEventListener('click', e=>{ if(e.target===M || e.target.closest('[data-popx]')) popClose(); }));
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && (!$('#memoModal').hidden || !$('#doneModal').hidden)){ e.preventDefault(); popClose(); } });
+  function openMemo(r){ popFor=r; $('#memoIn').value=memoOf(r); $('#memoModal').hidden=false; setTimeout(()=>$('#memoIn').focus(),0); }
+  $('#memoSave').onclick=async()=>{ const r=popFor; if(!r) return; const v=$('#memoIn').value.trim(); popClose();
+    await change(list=>list.map(x=>x.id===r.id ? {...x, memo:v} : x), v ? '처리 메모를 저장했습니다.' : '처리 메모를 지웠습니다.'); };
+  // 처리 완료: 담당자가 아닌 사람이 처리하면 「담당자 대신 처리」가 체크돼 있고 사유를 꼭 적음 (체크를 풀 수도 있음)
+  const syncProxy = () => { $('#proxyWhyBox').hidden=!$('#proxyCk').checked; $('#doneErr').hidden=true; };
+  $('#proxyCk').addEventListener('change', ()=>{ syncProxy(); if($('#proxyCk').checked) setTimeout(()=>$('#proxyWhy').focus(),0); });
+  function openDone(r){ popFor=r; const own=ownerOf(r), me=user.name||'', miss=missOf(r);
+    $('#doneMsg').innerHTML=`<b>${esc(r.name||r.no||'')}</b> 취소 요청을 처리 완료로 표시할까요?${miss.length?`<br><span class="bad">빠진 정보: ${esc(miss.join(' · '))}</span>`:''}`;
+    $('#proxyLab').textContent = own ? `담당자(${own}) 대신 처리` : '담당자 대신 처리';
+    $('#proxyCk').checked = !!own && own!==me; $('#proxyWhy').value=''; syncProxy();
+    $('#doneModal').hidden=false; setTimeout(()=>($('#proxyCk').checked ? $('#proxyWhy') : $('#doneModal .cx-pop')).focus(),0); }
+  $('#doneOk').onclick=async()=>{ const r=popFor; if(!r) return; const px=$('#proxyCk').checked, why=$('#proxyWhy').value.trim();
+    if(px && !why){ $('#doneErr').textContent='대신 처리한 사유를 적어 주세요.'; $('#doneErr').hidden=false; $('#proxyWhy').focus(); return; }
+    const own=ownerOf(r); popClose();
+    await change(list=>list.map(x=>x.id===r.id ? {...x, done:{at:new Date().toISOString(), by:user.name||'', ...(px ? {proxy:{for:own, why}} : {})}} : x), `「${r.name||r.no||''}」 처리 완료로 표시했습니다.`); };
   // 요청 목록에서 증빙 올리기 → 바로 그 요청에 저장 (증빙 서류가 「필요 없음 · 받을 예정」이었으면 「받음」으로)
   // 「담당」 열에서 고름 → 요청의 owner 저장 + 담당 업무 옮김 (syncTask)
   $('#list').addEventListener('change', async e=>{ const id=e.target.dataset && e.target.dataset.own; if(id==null) return; const s=e.target, v=s.value; s.disabled=true;

@@ -104,6 +104,25 @@
     <div class="dm-btns"><button class="btn" id="askNo" type="button">취소</button><button class="btn primary" id="askYes" type="button">확인</button></div>
   </section>
 </div>
+<!-- 처리 메모 (2026-11-30): 상태 칸의 「메모」를 누르면 -->
+<div class="pmodal" id="memoModal" hidden>
+  <section class="panel cx-pop" role="dialog" aria-modal="true" aria-labelledby="memoTitle" tabindex="-1">
+    <h2 id="memoTitle">처리 메모</h2><button type="button" class="win-x" data-popx title="닫기" aria-label="닫기">×</button>
+    <textarea id="memoIn" rows="4" data-ime="ko"></textarea>
+    <div class="dm-btns win-top"><button class="btn primary" id="memoSave" type="button">저장</button></div>
+  </section>
+</div>
+<!-- 처리 완료 (2026-11-30): 상태 칸의 「처리 전」을 누르면 · 담당자가 아닌 사람이면 「담당자 대신 처리」 + 사유 -->
+<div class="pmodal" id="doneModal" hidden>
+  <section class="panel cx-pop" role="dialog" aria-modal="true" aria-labelledby="doneTitle" tabindex="-1">
+    <h2 id="doneTitle">처리 완료</h2><button type="button" class="win-x" data-popx title="닫기" aria-label="닫기">×</button>
+    <p id="doneMsg"></p>
+    <label class="cx-proxy"><input type="checkbox" id="proxyCk"> <span id="proxyLab">담당자 대신 처리</span></label>
+    <label class="cx-proxy-why" id="proxyWhyBox" hidden>대신 처리한 사유 <b class="cx-req">*</b><textarea id="proxyWhy" rows="3" data-ime="ko"></textarea></label>
+    <p class="cx-pop-err" id="doneErr" hidden></p>
+    <div class="dm-btns win-top"><button class="btn primary" id="doneOk" type="button">처리 완료</button></div>
+  </section>
+</div>
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
