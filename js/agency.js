@@ -132,10 +132,15 @@
 
   function paintRecords(data){
     const cyc=data.cycle||6, today=opsToday(); $('#cycle').value=String(cyc);
-    const due=opsAggDue(data, today); $('#aggDue').innerHTML = due ? `<b class="ag-due">「${esc(due.label)}」 넣을 때</b>` : '';
+    const due=opsAggDue(data, today), RG=[];   // RG = 보이는 집계에 든 방문일 [처음, 끝] (2026-12-01 · 제목 옆 「방문일 … ~ …」)
+    const rg = (a, b, from, to) => { a=a && a>from ? a : from; b=b && b<to ? b : to; if(a && b && a<=b) RG.push([a, b]); };
     const {VP, own}=poolOf(data, cyc);
+    // 다 끝난 기간만 집계에 보임 (2026-12-01 · 운영팀 「완료가 되면 집계」): 기간의 끝날이 오늘보다 앞 · 진행 중인 기간(그 달 · 오늘 포함)은 자료는 그대로 두고 화면에만 안 보임
+    const done = to => String(to||'') < today;
+    [...VP.keys()].forEach(k=>{ if(!done(VP.get(k).p.to)) VP.delete(k); });
+    for(let i=own.length-1;i>=0;i--) if(!done(own[i].to)) own.splice(i, 1);
     // 당일 누적이 있는 기간 가운데 아직 엑셀 집계가 없는 기간 = 「당일 누적」 카드
-    const PM=new Map(); Object.keys(data.daily||{}).forEach(d=>{ const p=opsAggPeriod(d, cyc); PM.set(p.label, p); });
+    const PM=new Map(); Object.keys(data.daily||{}).forEach(d=>{ const p=opsAggPeriod(d, cyc); if(done(p.to)) PM.set(p.label, p); });
     const lives=[...PM.values()].filter(p=>!VP.has(p.label)).map(p=>({...p, S:AG.sumDaily(data, p.from, p.to)}));
     const liveCard=p=>{ const S=p.S, ds=S.dates, gap=[]; for(let d=new Date(ds[0]+'T00:00'), end=today<p.to?today:p.to; opsYmd(d)<=end; d.setDate(d.getDate()+1)){ const y=opsYmd(d); if(!ds.includes(y)) gap.push(y); }
       return `<div class="ag-rec"><h3>${esc(p.label)} <span class="tag ag-live">당일 누적</span><small>쌓인 날 ${ds.length}일 · ${esc(md(ds[0]))} ~ ${esc(md(ds[ds.length-1]))}${S.pre?` · 전날 받은 날 ${S.pre}일`:''}</small></h3>`
@@ -143,12 +148,16 @@
     // 엑셀 기록을 지금 주기로 묶은 것 (기간마다 하나)
     const views=[...VP.values()].map(g=>{ const R=mergeAll(g.srcs), ys=g.yms.slice().sort(), rs=[...g.recs.values()], whole=rs.every(r=>recYms(r).every(y=>ys.includes(y)));
       const from=ys[0]+'-01', to=opsYmd(new Date(+ys[ys.length-1].slice(0,4), +ys[ys.length-1].slice(5), 0)), S=AG.sumDaily(data, from, to);
+      const r0=rs.map(r=>r.d0).filter(Boolean).sort(), r1=rs.map(r=>r.d1).filter(Boolean).sort(); rg(r0[0], r1[r1.length-1], from, to);
       const d0s=whole ? rs.filter(r=>r.d0).map(r=>r.d0).sort() : [], d1s=whole ? rs.filter(r=>r.d1).map(r=>r.d1).sort() : [], miss=whole ? rs.reduce((a,r)=>a+(r.miss||0),0) : 0;
       const srcTxt=rs.map(r=>`${esc(r.file||'')} · ${esc(r.by||'')} ${esc(new Date(r.at).toLocaleDateString('ko-KR'))}`).join(' / ');
       const dels=rs.map(r=>`<button type="button" class="btn sm" data-recdel="${esc(r.id)}">${rs.length===1 && r.label===g.p.label ? '이 집계 삭제' : `「${esc(r.label)}」 삭제`}</button>`).join('');
       const html=`<div class="ag-rec"><h3>${esc(g.p.label)} <small>${d0s.length ? `방문일 ${esc(d0s[0])} ~ ${esc(d1s[d1s.length-1])}` : `${esc(md(g.p.from))} ~ ${esc(md(g.p.to))}`} · ${srcTxt}${miss?` · 여행사를 못 찾은 줄 ${won(miss)}`:''}</small><span class="sp"></span>${dels}</h3>${statHtml(R, S.dates.length ? cmpHtml(R, S) : '')}</div>`;
       return {label:g.p.label, to:g.p.to, R, html}; });
     // 기간별 · 전체 = 지금 주기의 기간들 (엑셀 + 쌓는 중인 기간) · 따로 단추인 예전 기록은 넣지 않음
+    lives.forEach(p=>rg(p.S.dates[0], p.S.dates[p.S.dates.length-1], p.from, p.to)); own.forEach(r=>rg(r.d0, r.d1, r.from, r.to));
+    const rA=RG.map(x=>x[0]).sort()[0], rB=RG.map(x=>x[1]).sort().pop();
+    $('#aggDue').innerHTML = (rA ? `방문일 ${esc(rA)} ~ ${esc(rB)}` : '') + (rA && due ? ' · ' : '') + (due ? `<b class="ag-due">「${esc(due.label)}」 넣을 때</b>` : '');
     const PC=[...views.map(v=>({label:v.label, to:v.to, tot:v.R.tot, live:false, src:v.R, html:v.html})), ...lives.map(p=>({label:p.label, to:p.to, tot:p.S.tot, live:true, src:p.S, html:liveCard(p)}))].sort((a,b)=>b.to.localeCompare(a.to));
     const diff = (a, b) => b ? `${a>=b?'+':'−'}${Math.abs((a-b)/b*100).toFixed(1)}%` : '-', asc=PC.slice().reverse();
     const trend = PC.length>1 ? `<div class="ag-rec"><h3>기간별</h3><div class="ag-viz">${colsHtml('기간별 인원', asc.map(p=>({lb:p.label, v:p.tot.n, dim:p.live})), 0)}${colsHtml('기간별 매출', asc.map(p=>({lb:p.label, v:p.tot.amt, dim:p.live})), 1)}</div>`
