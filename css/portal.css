@@ -436,10 +436,6 @@ a.dtd-x{text-decoration:none;display:block}   /* 등록된 곳이 있는 과업 
 .recpop button.rp-x{top:6px;right:8px;width:28px;height:28px}   /* 2026-11-27: 「닫기」 글자 버튼 → × · 안의 화면을 덜 가리게 상자만 작게 — 색 · 굵기 · 초점 표시는 공통 모양(css/menu.css .win-x) */
 /* 2026-11-25 고침: 단체고객 · 개인고객 이름도 개인 업무와 같은 글자 서식 · 바로가기 = 구분 옆 회색 돋보기 (올리면 「바로가기」) */
 .dtd-name{flex:1;font-size:var(--fs-12-5);font-weight:400}
-.dtd-go{position:relative;flex:none;width:22px;height:20px;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--r-6);background:var(--gray-92);color:var(--gray-45);text-decoration:none}
-.dtd-go:hover{background:var(--line);color:var(--gray-25)}
-.dtd-go::after{content:attr(data-tip);position:absolute;right:calc(100% + 5px);top:50%;transform:translateY(-50%);background:var(--gray-25);color:var(--white);font:600 var(--fs-11) var(--sans);padding:3px 7px;border-radius:var(--r-5);white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s;z-index:5}
-.dtd-go:hover::after,.dtd-go:focus-visible::after{opacity:1}
 /* ===== 캘린더 새 창 (2026-11-25 · ./?cal=1 · 캘린더 옆 ↗ 버튼): 캘린더 상자만 창 가득 · 첫 화면처럼 계속 새로 받음 ===== */
 .cal-pop{margin-left:4px}
 html.cal-only header,html.cal-only .smenu,html.cal-only .dash-h,html.cal-only #menuView .hello,html.cal-only #setupBar,html.cal-only #menuNote,html.cal-only .cal-pop{display:none!important}
