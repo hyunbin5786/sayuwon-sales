@@ -108,7 +108,8 @@ main.ag-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:
 .st-t tr.st-grp td small{font-weight:400;color:var(--muted);margin-left:4px}
 @media (min-width:1181px){
   .ag-main .st-tw{max-height:calc(100vh - 198px)}
-  .ag-main #records{max-height:calc(100vh - 232px);overflow:auto;scrollbar-gutter:stable;margin-right:-10px;padding-right:2px}
+  .ag-main .ag-sec{display:flex;flex-direction:column;max-height:calc(100vh - 82px)}
+  .ag-main #records{flex:1;min-height:0;overflow:auto;scrollbar-gutter:stable;margin-right:-10px;padding-right:2px}
   .ag-main .ag-scroll::-webkit-scrollbar{width:10px;height:10px}
   .ag-main .ag-scroll::-webkit-scrollbar-track,.ag-main .ag-scroll::-webkit-scrollbar-corner{background:transparent}
   .ag-main .ag-scroll::-webkit-scrollbar-thumb{background-color:#c9c6be;border:2px solid transparent;background-clip:padding-box;border-radius:5px}
@@ -156,3 +157,9 @@ main.ag-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:
 .ag-st tr.ag-go > td:nth-child(3)::after{content:"▸";margin-left:6px;font-size:11px;color:var(--muted)}   /* 눌러 펼치는 줄 표시 */
 .ag-st tr.ag-go.open > td:nth-child(3)::after{content:"▾"}
 .ag-st tr.ag-mrow .ag-none{padding:10px 0}
+/* 협업 여행사 집계 기록: 「전체 / 기간」 고르는 단추 줄 (2026-11-30 · 켜진 것 = 초록 · 기업 프로모션의 .pm-seg 와 같은 값) */
+.ag-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.ag-tabs[hidden]{display:none}
+.ag-tabs button{min-height:32px;border:1px solid var(--line);border-radius:7px;background:#fff;padding:0 13px;font:13.5px var(--sans);cursor:pointer;color:var(--ink);white-space:nowrap}
+.ag-tabs button.on{background:var(--pine);border-color:var(--pine);color:#fff;font-weight:700}
+@media (max-width:700px){ .ag-tabs button{flex:1 1 auto;min-height:38px} }
