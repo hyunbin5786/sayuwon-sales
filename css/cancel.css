@@ -105,7 +105,7 @@
 .cx-tb td.m{background:var(--gray-96a)!important}
 .cx-tb .c-nw{white-space:nowrap}
 .cx-tb .c-nm{white-space:nowrap}
-.cx-tb .c-nm .tag{display:block;width:max-content;margin:0 0 2px}
+.cx-tb .c-no .tag{display:block;width:max-content;margin:0 0 3px}
 .cx-tb .c-erp{min-width:150px;max-width:220px}
 .cx-tb .c-acc{min-width:140px;max-width:200px;word-break:break-all}
 .cx-tb .c-st{white-space:nowrap}
