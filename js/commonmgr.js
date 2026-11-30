@@ -162,11 +162,12 @@ async function cmAuto(list, names){
 //  개인 업무: d.owner · owner = 새 담당 · log 에 「담당 변경 (A → B)」. 단체고객은 대상 아님 (한 명의 영업 담당이 계속)
 let dwPick=null;
 function dwClose(){ const M=document.getElementById('dwModal'); if(M){ M.hidden=true; M.innerHTML=''; } if(dwPick && dwPick.sel) dwPick.sel.value=dwPick.from; dwPick=null; }
-function dwAsk(sel){ dwPick={sel, kind:sel.dataset.dreown, rid:sel.dataset.rid, name:sel.dataset.name||'', from:sel.dataset.cur||'', to:sel.value};
+function dwAsk(sel){ let tids=null; try{ tids=sel.dataset.tids ? JSON.parse(sel.dataset.tids) : null; }catch(_){}
+  dwPick={sel, kind:sel.dataset.dreown, rid:sel.dataset.rid, name:sel.dataset.name||'', from:sel.dataset.cur||'', to:sel.value, tids};
   if(!dwPick.to || dwPick.to===dwPick.from){ dwPick=null; return; }
   let M=document.getElementById('dwModal'); if(!M){ M=document.createElement('div'); M.id='dwModal'; M.className='cm-modal'; document.body.appendChild(M); }
   M.innerHTML = `<div class="cm-panel cmx-panel dw-panel" role="dialog" aria-modal="true" aria-labelledby="dwT" tabindex="-1"><h2 id="dwT">담당자 변경</h2><button type="button" class="win-x" data-dwno title="닫기 (Esc)" aria-label="닫기">×</button>`
-    + `<p class="cmx-what"><b>${cmEsc(dwPick.name)}</b><span>${dwPick.kind==='개인' ? '개인고객 전화' : '개인 업무'}</span></p>`
+    + `<p class="cmx-what"><b>${cmEsc(dwPick.name)}</b><span>${dwPick.kind==='개인' ? (dwPick.tids ? `개인고객 전화 · 과업 ${dwPick.tids.length}개` : '개인고객 전화') : '개인 업무'}</span></p>`
     + `<div class="cal-f"><span class="cal-fl">담당</span><b>${cmEsc(dwPick.from||'없음')} → ${cmEsc(dwPick.to)}</b></div>`
     + `<p class="err" id="dwErr"></p><div class="cm-btns win-top"><button type="button" class="btn-sm primary" id="dwOk">변경</button></div></div>`;
   M.hidden=false; M.querySelector('.dw-panel').focus(); }
@@ -174,7 +175,13 @@ async function dwSave(P){
   const j=await SY.list(); lastItems=SY.live.apply(j.items||[]);
   const it=lastItems.find(x=>x.id===P.rid && !x.deleted); if(!it) throw new Error('그사이 지워진 기록입니다');
   const now=new Date().toISOString(), me=(SY.user()||{}).name||''; let item;
-  if(P.kind==='개인'){ let h={}; try{ h=JSON.parse(it.history||'{}')||{}; }catch(_){} const from=String(it.owner||it.takenBy||'').trim();
+  if(P.kind==='개인' && Array.isArray(P.tids)){   // 과업 담당만 바꿈 (2026-11-30): 그 줄의 과업들 · 통화 담당으로 돌리면 who 를 비움 (js/personal.js 과업 담당 고르기와 같은 값)
+    let h={}; try{ h=JSON.parse(it.history||'{}')||{}; }catch(_){} const own=String(it.owner||it.takenBy||'').trim(); let n=0;
+    h.tasks=(Array.isArray(h.tasks)?h.tasks:[]).map(t=>{ if(!t || !P.tids.includes(t.id)) return t; n++; const x={...t, whoSet:1}; if(P.to===own) delete x.who; else x.who=P.to; return x; });
+    if(!n) throw new Error('그사이 바뀐 과업입니다');
+    h.h=[...(Array.isArray(h.h)?h.h:[]), {t:now, by:me, what:`[과업 담당 변경] ${P.from||'없음'} → ${P.to} (${n}개)`}];
+    item={...it, history:JSON.stringify(h)}; }
+  else if(P.kind==='개인'){ let h={}; try{ h=JSON.parse(it.history||'{}')||{}; }catch(_){} const from=String(it.owner||it.takenBy||'').trim();
     h.h=[...(Array.isArray(h.h)?h.h:[]), {t:now, by:me, what:`[담당 변경] ${from||'없음'} → ${P.to}`}];
     h.ownerSet={to:P.to, at:now, by:me}; item={...it, owner:P.to, history:JSON.stringify(h)}; }
   else { const o=opsParse(it); if(!o) throw new Error('업무를 읽지 못했습니다'); const d=o.d||{}, from=String(d.owner||it.takenBy||'').trim();

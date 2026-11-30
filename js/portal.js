@@ -573,9 +573,12 @@ function renderDash(){ if(!dashData) return; paintRange();
   // 알림마다 담당이 정해져 있으면(「관리」 · 기업 프로모션은 그 줄의 담당자) 그 사람의 개인 업무로 저절로 배정 (2026-11-30 · js/commonmgr.js cmAuto) — 목록을 받은 뒤에만 · 배정되기 전 잠깐은 여기 보임
   if(lastItems && memNames.length && typeof cmAuto==='function') cmAuto(alerts, memNames);
   // 개인고객 전화 · 개인 업무 줄의 담당자 바꾸기 (2026-11-30 · 팀장이 다른 사람에게 넘김 · js/commonmgr.js dwAsk) — 단체고객은 없음
-  const dWho = r => { const cur=String(r.owner||'').trim(), N=[...new Set([...memNames, cur].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
-    return `<select class="cmx-who dwho${me && cur===me ? ' me' : ''}" data-dreown="${esc(r.kind)}" data-rid="${esc(r.rid)}" data-name="${esc(r.name)}" data-cur="${esc(cur)}" title="담당자 변경" aria-label="${esc(r.name)} 담당자">${cur ? '' : '<option value="">담당 없음</option>'}${N.map(n=>`<option${n===cur?' selected':''}>${esc(n)}</option>`).join('')}</select>`; };
-  const cmWho = (r, t) => r.cm==='quote' || !memNames.length ? '' : `<select class="cmx-who" data-cmwho="${esc(r.cm)}" data-keys="${esc(JSON.stringify(r.cmKeys))}" data-name="${esc(r.name)}" data-made="${esc(r.made)}" data-text="${esc(t||'')}" data-href="${esc(r.href||'')}" title="담당자 배정" aria-label="${esc(r.name)} 담당자"><option value="">담당 없음</option>${memNames.map(n=>`<option>${esc(n)}</option>`).join('')}</select>`;
+  //  2026-11-30 더함: 개인고객 과업에 과업 담당(who)이 있어 따로 나온 줄(recOwn false)도 고름 → 그 줄의 과업들(data-tids)의 담당만 바꿈 (통화 담당은 그대로)
+  const dWho = r => { const cur=String(r.owner||'').trim(), N=[...new Set([...memNames, cur].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko')), tids = r.kind==='개인' && r.recOwn===false ? (r.tasks||[]).map(t=>t.id) : null;
+    return `<select class="cmx-who dwho${me && cur===me ? ' me' : ''}" data-dreown="${esc(r.kind)}" data-rid="${esc(r.rid)}" data-name="${esc(r.name)}" data-cur="${esc(cur)}"${tids ? ` data-tids="${esc(JSON.stringify(tids))}"` : ''} title="담당자 변경" aria-label="${esc(r.name)} 담당자">${cur ? '' : '<option value="">담당 없음</option>'}${N.map(n=>`<option${n===cur?' selected':''}>${esc(n)}</option>`).join('')}</select>`; };
+  // 바꿀 수 없는 줄의 담당 (2026-11-30 · 운영팀 「변경이 되는 거랑 비슷한 느낌으로 통일성 있게」): 고르기 칸과 같은 자리 · 같은 모양(화살표만 없음)
+  const dWhoRO = (name, title) => `<span class="cmx-who dwho dwho-ro${me && name===me ? ' me' : ''}" title="${esc(title)}">${esc(name||'담당 없음')}</span>`;
+  const cmWho = (r, t) => r.cm==='quote' ? dWhoRO((lastReq.owners||[]).join(', '), '견적서 담당 (견적서 화면에서 정함)') : !memNames.length ? '' : `<select class="cmx-who" data-cmwho="${esc(r.cm)}" data-keys="${esc(JSON.stringify(r.cmKeys))}" data-name="${esc(r.name)}" data-made="${esc(r.made)}" data-text="${esc(t||'')}" data-href="${esc(r.href||'')}" title="담당자 배정" aria-label="${esc(r.name)} 담당자"><option value="">담당 없음</option>${memNames.map(n=>`<option>${esc(n)}</option>`).join('')}</select>`;
   const cmLi = r => { const A=r.href ? `a href="${esc(r.href)}"` : 'div class="dnolink"', t=(r.tasks[0]||{}).title, end=r.end ? `만료일 ${SY.dateDisp(r.end)}` : '';
     return `<li class="drec cmx"><label class="cmx-ck" title="체크하면 없앨지 묻습니다"><input type="checkbox" data-cmx="${esc(r.cm)}" data-keys="${esc(JSON.stringify(r.cmKeys))}" data-name="${esc(r.name)}" data-made="${esc(r.made)}" aria-label="${esc(r.name)} 없애기"></label>`
       + `<${A}><span class="dr-h"><b>${esc(r.name)}</b></span>${t ? `<span class="dr-t">${esc(t)}</span>` : ''}<span class="dr-t cmx-made">생성일 ${esc(SY.dateDisp(r.made))}${end ? ` · ${esc(end)}` : ''}${r.more ? ` · 안 한 날 ${r.more}일 더` : ''}</span></${r.href?'a':'div'}>${cmWho(r, t||end)}</li>`; };   // 배정하면 만료일이 그 개인 업무의 메모로
@@ -584,10 +587,11 @@ function renderDash(){ if(!dashData) return; paintRange();
   // 마감 기간 (2026-11-24 · 위 왼쪽 버튼 · 「내일 마감도 보기」 대신): 오늘 · 내일 · 이번주 · 이번달 = 그날까지(지난 것 포함) · 기간설정 = 고른 시작일 ~ 끝날
   const [rFrom, rTo] = dashRangeDates(today), rLabel = DASH_RANGES.find(x=>x[0]===dashRange.k)?.[1] || '오늘 마감';
   const list = src => ({ L:src.map(r=>({...r, due:r.tasks.filter(t=>(!rFrom || t.due>=rFrom) && t.due<=rTo)})).filter(r=>r.due.length).sort((a,b)=>first(a).localeCompare(first(b)) || a.name.localeCompare(b.name)) });
-  const items = (L, showOwner, who) => L.map(r=>{ const late=r.due.some(t=>t.due<today), sw=who && r.rid && !r.cm && r.recOwn!==false && memNames.length;   // sw = 이름 칸 대신 담당자 고르기 (위 dWho)
+  const items = (L, showOwner, who) => L.map(r=>{ const late=r.due.some(t=>t.due<today), sw=who && r.rid && !r.cm && memNames.length, ro=!sw && showOwner;   // sw = 담당자 고르기 (위 dWho) · ro = 바꿀 수 없는 줄의 같은 모양 담당 (dWhoRO)
     const D=r.due.slice().sort((a,b)=>a.due.localeCompare(b.due)), A=r.href ? `a href="${r.href}"` : 'div class="dnolink"';
-    return `<li class="drec${late?' late':''}${r.cm?' cm':''}${sw?' dw':''}"><${A}><span class="dr-h"><b>${esc(r.name)}</b>${showOwner && !sw?`<span class="downer${me && r.owner===me?' me':''}">${esc(r.owner||'담당 없음')}</span>`:''}</span>`   // 줄은 칠하지 않고 내 이름 칸만 초록 (2026-11-25)
-      + D.map(t=>`<span class="dr-t">${dl(t.due)} · ${esc(t.title)}</span>`).join('') + ((r.inv||[]).length ? `<span class="dr-t dr-inv">관여 ${esc(r.inv.join(' · '))}</span>` : '') + `</${r.href?'a':'div'}>` + (sw ? dWho(r) : '')
+    return `<li class="drec${late?' late':''}${r.cm?' cm':''}${sw||ro?' dw':''}"><${A}><span class="dr-h"><b>${esc(r.name)}</b></span>`   // 내 이름 칸만 초록 (2026-11-25)
+      + D.map(t=>`<span class="dr-t">${dl(t.due)} · ${esc(t.title)}</span>`).join('') + ((r.inv||[]).length ? `<span class="dr-t dr-inv">관여 ${esc(r.inv.join(' · '))}</span>` : '') + `</${r.href?'a':'div'}>`
+      + (sw ? dWho(r) : ro ? dWhoRO(r.owner, r.kind==='단체' ? '영업 담당 (단체 예약은 그 예약에서)' : '담당') : '')
       + (r.cm ? `<button type="button" class="cm-done" data-cmdone="${esc(r.cm)}" data-day="${esc(r.cmKey||D[0].due)}" title="${r.cmKey ? '확인했으면 누릅니다 (공통 업무에서 빠짐)' : esc(opsDateLabel(D[0].due))+' 것을 끝냄'}">${esc(r.cmBtn||'완료')}</button>` : '') + `</li>`; }).join('');
   const box = (kind, title, src, extraHead, opt={}) => { const {L}=list(src), pre=opt.pre||'', n=L.length+(opt.preN||0);
     return `<div class="dcol${opt.cls?' '+opt.cls:''}"><div class="dcol-h"><b>${title}</b>${extraHead||''}<span class="dn">${n}</span></div>`
@@ -627,7 +631,7 @@ function renderDash(){ if(!dashData) return; paintRange();
       + (L.length ? `<ul class="dlist dtd-list">${L.map(li).join('')}</ul>` : `<p class="hint dempty">${q?'검색에 맞는 것이 없습니다.':'마감인 내 과업이 없습니다.'}</p>`) + `</div>`; };
   const commonBox = () => { const {L}=list(noown), n=L.length+alerts.length;
     return `<div class="dcol dcommon"><div class="dcol-h"><b>공통 업무</b>${cmMgrBtn}<span class="dn">${n}</span></div>`
-      + (n ? `<ul class="dlist">${items(L, false)}${alerts.map(cmLi).join('')}</ul>` : `<p class="hint dempty">${q?'검색에 맞는 것이 없습니다.':'공통 업무가 없습니다.'}</p>`) + `</div>`; };
+      + (n ? `<ul class="dlist">${items(L, true)}${alerts.map(cmLi).join('')}</ul>` : `<p class="hint dempty">${q?'검색에 맞는 것이 없습니다.':'공통 업무가 없습니다.'}</p>`) + `</div>`; };
   $('#dashBody').innerHTML = `<div class="dcols d2">`
     // 2026-11-25 배치: 1행 = 캘린더(1 · 2열) · 개인고객 전화(3열) · 개인 업무(4열) / 2행 = 오늘 마감(1열) · 공지사항(2열) · 단체고객 전화(3열) · 공통 업무(4열)
     + `<div class="dcol dcal-col">${calHTML(today)}</div>`
