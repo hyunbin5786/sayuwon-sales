@@ -1,7 +1,7 @@
 /* 기업 프로모션 할인 (promo.html) 의 표 모양 — 다섯 열로 묶어 보이기 · 줄을 누르면 펼쳐서 칸마다 고치기 · 휴대폰은 카드 (2026-11-30 · js/promo.js 가 그림 · 틀은 css/stable.css) */
 .pm2{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:13px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
 .pm2>thead>tr>th{position:sticky;top:0;z-index:1;background:#3f5a46;color:#fff;font-weight:600;text-align:left;padding:7px 10px;white-space:nowrap}
-.pm2 th.h-co{width:21%}.pm2 th.h-dc{width:25%}.pm2 th.h-cd{width:168px}.pm2 th.h-pd{width:176px}.pm2 th.h-ed{width:66px}
+.pm2 th.h-tg{width:62px}.pm2 th.h-co{width:20%}.pm2 th.h-dc{width:25%}.pm2 th.h-cd{width:168px}.pm2 th.h-pd{width:176px}.pm2 th.h-ed{width:66px}
 .pm2 tr.pm-r{cursor:pointer}
 .pm2 tr.pm-r>td{padding:10px;border-bottom:1px solid #ece8de;vertical-align:top}
 .pm2 tr.pm-r:hover{background:#faf8f3}
@@ -13,7 +13,8 @@
 .pm2 small i{color:var(--ink)}
 .pm-nm{font-weight:700;font-size:14px;margin-right:6px}
 .pm-nm.none{font-weight:400;color:var(--muted)}
-.pm-co .tag{margin-right:0;vertical-align:1px}
+.pm-tg .tag{margin-right:0}
+.pm2 tr.pm-r>td.pm-tg{padding-right:0}
 .pm-chips{display:flex;flex-wrap:wrap;gap:4px 6px}
 .pm-chip{display:inline-flex;align-items:baseline;padding:1px 9px;border-radius:999px;background:var(--pine-soft);color:var(--ink);font-weight:700}
 .pm-pf{white-space:pre-wrap}
@@ -51,7 +52,9 @@
   .pm2 tr.pm-r.open{border-bottom-color:transparent}
   .pm2 tr.pm-r>td{display:block;padding:0;border:0;margin-top:7px}
   .pm2 tr.pm-r>td:empty{display:none}
-  .pm2 tr.pm-r>td.pm-co{margin-top:0;padding-right:58px}
+  .pm2 tr.pm-r>td.pm-tg{margin-top:0;padding-right:58px}
+  .pm2 tr.pm-r>td.pm-co{margin-top:4px;padding-right:58px}
+  .pm2 tr.pm-r>td.pm-tg:empty + td.pm-co{margin-top:0}
   .pm2 tr.pm-r>td.pm-ed{position:absolute;top:10px;right:12px;margin:0}
   .pm2 tr.pm-r>td[data-l]::before{content:attr(data-l);display:block;font:400 11.5px var(--sans);color:var(--muted)}
   .pm2 tr.pm-d>td{padding:2px 12px 14px}

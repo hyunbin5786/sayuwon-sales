@@ -47,21 +47,22 @@
   function rowHtml(r){ const e=expOf(r), isOpen=open===r.id, nm=String(r.name||'').trim();
     const chips=DISC.filter(k=>has(r[k])).map(k=>`<span class="pm-chip"><i>${LBL[k]}</i>${esc(r[k])}</span>`).join('');
     return `<tr class="pm-r${isOpen?' open':''}${e.cls==='over'?' over':''}" data-row="${esc(r.id)}">`
-      + `<td class="pm-co"><span class="pm-nm${nm?'':' none'}">${nm?esc(r.name):'업체명 없음'}</span>${has(r.tag)?`<span class="tag ${TAGC[r.tag]||''}">${esc(r.tag)}</span>`:''}${has(r.target)?`<small><i>대상</i>${esc(r.target)}</small>`:''}</td>`
+      + `<td class="pm-tg">${has(r.tag)?`<span class="tag ${TAGC[r.tag]||''}">${esc(r.tag)}</span>`:''}</td>`   // 구분은 맨 앞 열로 따로 (2026-11-30 운영팀)
+      + `<td class="pm-co"><span class="pm-nm${nm?'':' none'}">${nm?esc(r.name):'업체명 없음'}</span>${has(r.target)?`<small><i>대상</i>${esc(r.target)}</small>`:''}</td>`
       + `<td class="pm-dc">${chips?`<div class="pm-chips">${chips}</div>`:''}${has(r.etc)?`<small>${esc(r.etc)}</small>`:''}</td>`
       + `<td class="pm-pf" data-l="증빙 확인">${has(r.proof)?esc(r.proof):''}${has(r.ppl)?`<small><i>허용</i>${esc(r.ppl)}</small>`:''}</td>`
       + `<td class="pm-cd" data-l="할인 코드">${has(r.code)?esc(r.code):''}</td>`
       + `<td class="pm-pd ${e.cls}">${e.html}</td>`
       + `<td class="pm-ed"><button type="button" class="btn sm" data-edit aria-expanded="${isOpen}">${isOpen?'접기':'수정'}</button></td></tr>`
-      + (isOpen ? `<tr class="pm-d"><td colspan="6"><table class="pm-f"><tbody>`
+      + (isOpen ? `<tr class="pm-d"><td colspan="7"><table class="pm-f"><tbody>`
         + FORM.map(([k,w])=>`<tr data-sid="${esc(r.id)}"${w?` class="${w===2?'w2':'m2'}"`:''}><th>${LBL[k]}</th><td data-k="${k}" data-l="${esc(LBL[k])}" contenteditable="plaintext-only" spellcheck="false">${esc(r[k]||'')}</td></tr>`).join('')
         + `</tbody></table><div class="pm-db"><button type="button" class="btn sm" data-sdel="${esc(r.id)}">삭제</button></div></td></tr>` : ''); }
   function draw(data){ const tb=$('#tbl'); if(!tb) return;
     const q=String($('#q').value||'').replace(/\s/g,'').toLowerCase();
     let L=data.rows.slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ko'));   // 업체명 오름차순
     if(q) L=L.filter(r=>COLS.map(c=>r[c.k]||'').join(' ').replace(/\s/g,'').toLowerCase().includes(q));
-    tb.innerHTML = `<thead><tr><th class="h-co">업체</th><th class="h-dc">할인 내용</th><th class="h-pf">증빙 확인 · 허용 인원</th><th class="h-cd">할인 코드</th><th class="h-pd">기간</th><th class="h-ed"></th></tr></thead><tbody>`
-      + (L.length ? L.map(rowHtml).join('') : `<tr><td colspan="6" class="empty">${q?'찾은 것이 없습니다.':'아직 없습니다. 「＋ 추가」를 눌러 주세요.'}</td></tr>`) + `</tbody>`; }
+    tb.innerHTML = `<thead><tr><th class="h-tg">구분</th><th class="h-co">업체</th><th class="h-dc">할인 내용</th><th class="h-pf">증빙 확인 · 허용 인원</th><th class="h-cd">할인 코드</th><th class="h-pd">기간</th><th class="h-ed"></th></tr></thead><tbody>`
+      + (L.length ? L.map(rowHtml).join('') : `<tr><td colspan="7" class="empty">${q?'찾은 것이 없습니다.':'아직 없습니다. 「＋ 추가」를 눌러 주세요.'}</td></tr>`) + `</tbody>`; }
   // ---- 「＋ 추가」 = 창 (2026-11-30 · 전에는 빈 줄이 바로 생김): 칸을 적고 「저장」을 눌러야 줄이 생긴다 · × · Esc 로 닫으면 버림
   const AM=$('#addModal'), AF=$('#addForm'), AS=$('#addSave'), MULTI={code:1, proof:1, ppl:1, etc:1}, TAGS=['신규','연장','유지'];
   const EX = {period:'26.01.01~26.12.31', view:'예: 10%', food:'예: 10%', cha:'예: 아메리카노 1잔', ma:'예: 10%', gaga:'예: 10%', corp:'예: 입장료 15%'};   // 칸 안의 짧은 입력 예시
