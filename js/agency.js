@@ -240,14 +240,14 @@
     n=P.reduce((s,a)=>s+a.reduce((x,y)=>x+y,0),0);
     return {n, amt:[...X.amtCols].reduce((s,i)=>s+NUMS(row[i]).reduce((a,b)=>a+b,0),0)}; }
   function compute(rows, PD){ if(!rows){ PD=X.label==='*' ? null : periodFor(X.label); rows=X.rows; if(PD && X.dateCol>=0) rows=rows.filter(row=>{ const d=ymdOf(row[X.dateCol], PD); return !d || (d>=PD.from && d<=PD.to); }); }   // 기간 하나를 고르면 그 기간의 줄만 (날짜를 못 읽은 줄은 넣음) · 「방문일로 나눠」면 모두
-    const out0=X.rows.length-rows.length, rowsT=T.data().rows.filter(r=>String(r.name||'').trim()), find=AG.matcher(rowsT);
+    const out0=X.rows.length-rows.length, rowsT=T.data().rows.filter(r=>String(r.name||'').trim()), find=AG.matcher(rowsT), near=AG.near(rowsT);
     const by=new Map(rowsT.map(r=>[r.id, {name:line1(r.name), cat:catOf(r.cat), rows:0, n:0, amt:0}])), all={rows:0, n:0, amt:0}, mon=new Map(), missList=[], likeList=[];
     const allMon=new Map();   // 달별 전체 방문 (2026-11-30 · 기간 단위를 바꿔도 「전체 방문 가운데」를 다시 나누려고)
     rows.forEach(row=>{ const raw=[...X.textCols].map(i=>String(row[i]??'').trim()).filter(Boolean).join(' · '); if(!ns(raw)) return;
       const v=rowNums(row); all.rows++; all.n+=v.n; all.amt+=v.amt;
       const dd=X.dateCol>=0 ? ymdOf(row[X.dateCol], PD) : ''; if(dd){ const ym=dd.slice(0,7), a=allMon.get(ym) || {ym, rows:0, n:0, amt:0}; a.rows++; a.n+=v.n; a.amt+=v.amt; allMon.set(ym, a); }
-      let hit=find(raw); const like=!hit && AG.agencyLike(raw), pk=like ? X.pick.get(row) : undefined;   // 여행사로 보이는 줄은 확인 창에서 사람이 고른 대로 (pick: 여행사 id · '' = 여행사 아님)
-      if(like){ likeList.push({row, d:dd, t:raw.replace(/\s+/g,' '), ...v}); if(pk!==undefined) hit = pk ? rowsT.find(r=>r.id===pk) || null : null; }
+      let hit=find(raw); const sg=!hit ? near(raw) : null, like=!hit && (!!sg || AG.agencyLike(raw)), pk=like ? X.pick.get(row) : undefined;   // 여행사로 보이는 줄 · 이름이 절반만 맞는 줄(sg)은 확인 창에서 사람이 고른 대로 (pick: 여행사 id · '' = 여행사 아님)
+      if(like){ likeList.push({row, d:dd, t:raw.replace(/\s+/g,' '), sg:sg ? sg.id : '', ...v}); if(pk!==undefined) hit = pk ? rowsT.find(r=>r.id===pk) || null : null; }
       if(!hit){ missList.push({t:raw.replace(/\s+/g,' '), ag:like && pk===undefined, ...v}); return; }
       const g=by.get(hit.id); g.rows++; g.n+=v.n; g.amt+=v.amt;
       if(dd){ const ym=dd.slice(0,7), o=mon.get(ym) || {ym, rows:0, n:0, amt:0, c:CATS.map(()=>({n:0, amt:0}))}; o.rows++; o.n+=v.n; o.amt+=v.amt; const ci=CATS.indexOf(g.cat); if(ci>=0){ o.c[ci].n+=v.n; o.c[ci].amt+=v.amt; } const ge=((g.m ||= {})[ym] ||= {rows:0, n:0, amt:0}); ge.rows++; ge.n+=v.n; ge.amt+=v.amt; mon.set(ym, o); } });
@@ -278,7 +278,8 @@
     try{ let wb; if(/\.(html?|xls)$/i.test(f.name)){ const txt=await f.text(); wb = /<table/i.test(txt) ? XLSX.read(txt, {type:'string', raw:true}) : XLSX.read(await f.arrayBuffer(), {type:'array', cellDates:true}); } else wb=XLSX.read(await f.arrayBuffer(), {type:'array', cellDates:true});   // 전산의 HTML 표는 글자 그대로(날짜 · 금액을 바꿔 읽지 않게)
       const s=readSheet(wb), c=autoCols(s.head), due=opsAggDue(T.data(), opsToday());
       X={pick:new Map(), file:f.name, head:s.head, rows:s.rows, dates:s.dates, textCols:c.t, pplCols:c.p, amtCols:c.a, dateCol:c.d, label:'*', fallback: due ? due.label : opsAggPeriod(s.dates[0]||opsToday(), T.data().cycle||6).label};   // 처음에는 방문일로 나눠 넣기 (paintAgg 가 한 기간뿐이면 그 기간으로)
-      paintAgg(); $('#aggErr').textContent=''; $('#aggModal').hidden=false; if(X.res.like.length) openLike(); }
+      paintAgg(); { let k=0; X.res.like.forEach(x=>{ if(x.sg && !X.pick.has(x.row)){ X.pick.set(x.row, x.sg); k++; } }); if(k) paintAgg(); }   // 이름이 절반만 맞는 줄은 그 여행사를 미리 골라 둠 (확인 창에서 바꿀 수 있음)
+      $('#aggErr').textContent=''; $('#aggModal').hidden=false; if(X.res.like.length) openLike(); }
     catch(err){ toast('엑셀을 읽지 못했습니다: '+(err.message||err), 4500); } }
   $('#aggFile').addEventListener('change', e=>{ const f=e.target.files[0]; e.target.value=''; readFile(f); });
   { const drop=$('.ag-sec');   // 집계 기록 열 어디에나 끌어다 놓기
@@ -296,9 +297,9 @@
   let LG=[];   // [{name, rows:[likeList 항목]}] — 창을 열 때 만듦
   const dl = d => d ? `${d} (${'일월화수목금토'[new Date(d+'T00:00').getDay()]})` : '-';
   function likeGroups(L){ const nc=[...X.textCols].find(i=>/(성명|이름|예약자|단체|업체|여행사|고객)/.test(X.head[i] || '')) ?? [...X.textCols][0], M=new Map();
-    L.forEach(x=>{ const s=String(nc!=null ? x.row[nc] ?? '' : '').trim(), m=s.match(/[(（]([^)）]+)[)）]/), base=(m ? m[1] : s).trim() || x.t, k=ns(base) || ns(x.t);
+    L.forEach(x=>{ const s=String(nc!=null ? x.row[nc] ?? '' : '').trim(), m=s.match(/[(（]([^)）]+)[)）]/), out=m ? s.replace(m[0], ' ').replace(/\s+/g, ' ').trim() : '', base=(m ? (out && (x.sg || AG.agencyLike(out)) ? out : m[1]) : s).trim() || x.t, k=ns(base) || ns(x.t);   // 「여행사(사람)」이면 괄호 밖 (2026-12-01 · 전에는 늘 괄호 안이라 「낯선트레킹(사람)」이 사람 이름으로 묶임)
       let g=M.get(k); if(!g){ g={name:base, rows:[]}; M.set(k, g); } g.rows.push(x); });
-    return [...M.values()].map(g=>({...g, rows:g.rows.slice().sort((a,b)=>String(a.d).localeCompare(String(b.d)))})).sort((a,b)=>b.rows.length-a.rows.length || a.name.localeCompare(b.name)); }
+    return [...M.values()].map(g=>({...g, rows:g.rows.slice().sort((a,b)=>String(a.d).localeCompare(String(b.d)))})).sort((a,b)=>(!!b.rows[0].sg)-(!!a.rows[0].sg) || b.rows.length-a.rows.length || a.name.localeCompare(b.name)); }   // 이름이 절반만 맞는 묶음을 위로
   function openLike(){ if(!X || !X.res) return; const ag=T.data().rows.filter(r=>String(r.name||'').trim()).sort((a,b)=>catRank(a)-catRank(b));
     const opts=v=>`<option value=""${v===undefined?' selected':''}>고르기</option><option value="-"${v===''?' selected':''}>여행사 아님</option>` + ag.map(r=>`<option value="${esc(r.id)}"${v===r.id?' selected':''}>${esc(line1(r.name))}</option>`).join('');
     LG=likeGroups(X.res.like);

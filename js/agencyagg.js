@@ -30,7 +30,16 @@ window.AG = (function(){
     const L=[...own].filter(([,r])=>r).sort((x,y)=>y[0].length-x[0].length);
     return text => { const t=ns(text); if(!t) return null; const h=L.find(([a])=>t.includes(a)); return h ? h[1] : null; }; };
   // 여행사 예약으로 보이는 줄 (2026-11-30): 할인 종류 · 성명 · 비고에 여행사 · 투어 · 가이드(무료) · 단체 10% / 15% 할인 — 여행사를 못 찾은 줄 가운데 이것을 먼저 보임 (집계에는 넣지 않음)
-  const agencyLike = text => /여행사|투어|여행|가이드\(?무료|tour/i.test(String(text||'')) || /단체[^\n]{0,12}1[05]\s*%|1[05]\s*%[^\n]{0,6}단체/.test(String(text||''));
+  const agencyLike = text => /여행사|투어|여행|트레킹|트래킹|관광|가이드\(?무료|tour/i.test(String(text||'')) || /단체[^\n]{0,12}1[05]\s*%|1[05]\s*%[^\n]{0,6}단체/.test(String(text||''));
+  // 이름이 절반만 맞는 줄 (2026-12-01 운영팀 「이렇게 이름이 절반만 있어도 후보군으로」 — 낯선트레킹 ↔ 낯선트래킹 · 리산애여행사 ↔ 리산애감성여행 · 연두여행사 ↔ 연두의 여행이야기):
+  //  여행사 이름에서 앞뒤의 여행사 · 투어 · 트래킹 등을 뗀 몸통의 앞 절반(두 글자부터)이 든 줄 → 그 여행사 (몸통이 겹치는 여행사가 둘이면 맞추지 않음)
+  //  사람 이름에 섞이지 않게 그 글자가 든 낱말(띄어쓰기 · 괄호로 나눔)이 다섯 글자부터이거나 여행 낱말이 있을 때만. 확인 창(js/agency.js)에서 미리 골라 둠 — 사람이 바꿀 수 있음
+  const STRIP=/(여행사|여행그룹|여행이야기|투어|여행|트래킹|트레킹|관광|tour|travel)/g;
+  const near = rows => { const own=new Map();
+    (rows||[]).filter(r=>String(r.name||'').trim()).forEach(r=>String(r.name||'').split('/').map(s=>ns(s).replace(STRIP,'')).filter(s=>s.length>=2).forEach(core=>{ const k=core.slice(0, Math.max(2, Math.ceil(core.length/2))), o=own.get(k); own.set(k, o && o!==r ? null : r); }));
+    const L=[...own].filter(([,r])=>r).sort((x,y)=>y[0].length-x[0].length);
+    return text => { const toks=String(text||'').split(/[\s()（）\[\]·,/]+/).map(ns).filter(Boolean);
+      for(const [k, r] of L) if(toks.some(t=>t.includes(k) && (t.length>=5 || agencyLike(t)))) return r; return null; }; };
   // 비중: 합계가 꼭 100.0 이 되게 (0.1% 단위 · 큰 나머지부터 0.1 씩)
   function shares(vals){ const tot=vals.reduce((a,b)=>a+b,0); if(!tot) return vals.map(()=>0);
     const raw=vals.map(v=>v/tot*1000), fl=raw.map(Math.floor); let left=1000-fl.reduce((a,b)=>a+b,0);
@@ -68,5 +77,5 @@ window.AG = (function(){
     const items=[...by.values()], pn=shares(items.map(g=>g.n)), pa=shares(items.map(g=>g.amt));
     items.forEach((g,i)=>{ g.pn=pn[i]; g.pa=pa[i]; }); items.sort((a,b)=>(b.rows>0)-(a.rows>0) || b.n-a.n || b.amt-a.amt);
     return {items, tot:sum3(items), all, months:[...mon.values()].sort((a,b)=>a.ym.localeCompare(b.ym)), dates, pre}; }
-  return {ID, TYPE, CATS, SEED, catOf, ns, line1, aliasesOf, matcher, agencyLike, shares, sum3, pplOf, fromItems, dayAgg, saveDay, sumDaily};
+  return {ID, TYPE, CATS, SEED, catOf, ns, line1, aliasesOf, matcher, near, agencyLike, shares, sum3, pplOf, fromItems, dayAgg, saveDay, sumDaily};
 })();
