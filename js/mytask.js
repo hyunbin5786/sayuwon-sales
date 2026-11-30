@@ -21,7 +21,9 @@ function tkFromP(r, t){
 function tkFromE(o, day, extra){
   const d=o.d, rep=d.repeat||'none', sd=((d.subDone||{})[day])||{};
   const acc = d.acc ? accTkSrc(d) : null;   // 사고현황 접수에서 만든 과업 (2026-11-28): 단체 과업 줄처럼 — 이름은 과업 글만 · 「사고 · 장소 · 사고일」 단추(누르면 그 사고) · 구분 · 반복 칸 없이 마감만
-  return { kind:'e', rid:o.r.id, tid:'', day:day||'', title: acc ? acc.title : d.title, ...(acc ? {src:acc.src, srcAttr:`data-accopen="${esc(d.acc)}"`} : {}), due: rep==='later' ? '' : (day||''), done:false, memo: acc && /^사고현황 접수 › /.test(d.memo||'') ? '' : (d.memo||''), d, rep,
+  //  2026-11-30: 다른 화면에서 생긴 과업도 모두 같게 (js/opslib.js opsTaskLink — 공통 업무 배정 · 담당 자동 배정 · 예약 취소 요청 · d.link) — 「분실물」 · 「기업 프로모션」 … 단추(누르면 그 화면)
+  const lk = !acc && typeof opsTaskLink==='function' ? opsTaskLink(d) : null;
+  return { kind:'e', rid:o.r.id, tid:'', day:day||'', title: acc ? acc.title : d.title, ...(acc ? {src:acc.src, srcAttr:`data-accopen="${esc(d.acc)}"`, link:1} : lk ? {src:lk.src, srcAttr:`data-goopen="${esc(lk.href)}"`, link:1} : {}), due: rep==='later' ? '' : (day||''), done:false, memo: acc && /^사고현황 접수 › /.test(d.memo||'') ? '' : (d.memo||''), d, rep,
     subs:(d.subs||[]).map(s=>({id:s.id, title:s.title||s.t||'', done:!!sd[s.id]})), canDel:true, ...(extra||{}) };
 }
 // 마감 순 (마감 없음은 맨 뒤)
@@ -39,7 +41,7 @@ function tkHTML(T){
   const title = `<button type="button" class="tk-ctl tk-title" data-tkt title="눌러서 이름 고치기">${T.done?`<s>${esc(T.title)}</s>`:esc(T.title)}</button>`;
   if(T.done) return `<li class="tk${cls}" data-tk="${key}"><div class="tk-main">${ck}${title}</div>${T.src?`<div class="tk-meta"><button type="button" class="tk-ctl tk-src" ${T.srcAttr} title="그 예약 · 통화 열기">${esc(T.src)}</button></div>`:''}</li>`;
   const meta=[];
-  if(T.kind==='e' && T.d.acc) meta.push(`<button type="button" class="tk-ctl tk-src" ${T.srcAttr} title="그 사고 열기">${esc(T.src)}</button>`);
+  if(T.kind==='e' && T.link) meta.push(`<button type="button" class="tk-ctl tk-src" ${T.srcAttr} title="${T.d.acc ? '그 사고 열기' : '그 화면으로'}">${esc(T.src)}</button>`);
   else if(T.kind==='e'){
     meta.push(`<select class="tk-ctl tk-cat" data-tkcat title="구분 바꾸기"><option value="">${ETC_NOCAT}</option>${catOrder().filter(c=>c!==CAT_N).map(c=>`<option value="${esc(c)}"${c===etcCatOf(T.d)?' selected':''}>${esc(catLabel(c))}</option>`).join('')}</select>`);
     meta.push(`<select class="tk-ctl tk-rep" data-tkrep title="반복 바꾸기">${REP_OPTS.map(([k,l])=>`<option value="${k}"${T.rep===k?' selected':''}>${l}</option>`).join('')}</select>`);
@@ -129,8 +131,9 @@ document.addEventListener('change', e=>{
 });
 
 // 사고 과업의 바로가기 (2026-11-28): 그 사고를 사고현황 접수 화면에서 엶 — 팝업(다른 화면에 떠 있는 나의 할일) 안에서는 바깥 화면이 옮겨 감 (js/mypop.js · js/menu.js)
-document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('[data-accopen]'); if(!b || !/(^|\/)group\.html$/.test(location.pathname)) return; e.preventDefault(); e.stopPropagation();
-  const url='accident.html?open='+encodeURIComponent(b.dataset.accopen);
+//  2026-11-30: 다른 화면에서 생긴 과업의 단추(data-goopen = 그 화면 주소 · js/opslib.js opsTaskLink)도 같은 길로
+document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('[data-accopen],[data-goopen]'); if(!b || !/(^|\/)group\.html$/.test(location.pathname)) return; e.preventDefault(); e.stopPropagation();
+  const url = b.dataset.goopen!=null ? b.dataset.goopen : 'accident.html?open='+encodeURIComponent(b.dataset.accopen); if(typeof OPS_LINK_OK!=='undefined' && !OPS_LINK_OK.test(url)) return;
   if(/[?&]embed=1\b/.test(location.search) && window.parent!==window) window.parent.postMessage({type:'sy-my', ev:'go', url}, '*'); else if(typeof guardLeave==='function') guardLeave(()=>{ location.href=url; }); else location.href=url; }, true);
 // 사고 과업의 이름 · 출처 글: 저장된 이름은 「[사고] 장소 · 구분 — 과업」(첫 화면 · 알림에서 어느 사고인지 보이게). 나의 할일에서는 「—」 뒤의 과업 글만 이름으로, 앞부분은 「사고 · 장소 · 사고일」 단추로
 function accTkSrc(d){ const m=/^\[사고\]\s*(.*?)\s*—\s*([\s\S]*)$/.exec(String(d.title||'')), place=d.accPlace || (m ? m[1].split(' · ')[0] : '');

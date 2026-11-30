@@ -86,6 +86,18 @@ function opsAggOfLabel(label){ const m=String(label||'').match(/^(\d{4}) (?:([1-
 function opsCxRows(items){ const ps=(items||[]).filter(x=>!x.deleted && x.callType==='취소요청' && /^cxreq\d+$/.test(x.id||'')).map(x=>{ let j=null; try{ j=JSON.parse(x.history||'null'); }catch(_){} return j && Array.isArray(j.rows) ? j : null; }).filter(Boolean);
   if(!ps.length) return []; const at=ps.map(p=>String(p.at||'')).sort().pop();
   return ps.filter(p=>String(p.at||'')===at).sort((a,b)=>a.part-b.part).flatMap(p=>p.rows); }
+// ---- 과업이 등록된 곳 (2026-11-30 · 운영팀 「과업을 누르면 그 과업이 등록된 곳으로 · 나의 할일에도 바로 연결되는 버튼 · 사고현황 접수처럼」 · CLAUDE.md 0절 헌법 여덟) ----
+// 「개인업무」 줄(d)이 어느 화면에서 생겼는지 → {href, src} 또는 null. 첫 화면(js/portal.js)은 줄을 누르면 href 로, 나의 할일(js/mytask.js)은 src 글자 단추를 둠
+//  ① d.link = {href, src} — 새로 만드는 자동 과업은 이것을 넣는다 ② d.acc = 사고 id(사고현황 접수) ③ d.cm = 공통 업무에서 배정 · 담당 자동 배정 · 예약 취소 요청(d.cm.href)
+//  href 는 저장소 맨 위 화면 이름으로 시작하는 상대 주소만 (js/mypop.js · js/menu.js 가 같은 모양만 받아 옮겨 감)
+const OPS_LINK_OK = /^(?:[a-z][a-z0-9-]*\.html|document\/)(?:[?#].*)?$/;
+const OPS_CM_SRC = {quote:'고객 견적 요청', stock:'재고관리', promo:'기업 프로모션', agency:'협업 여행사', agyear:'협업 여행사', lost:'분실물', cancel:'예약 취소 요청', bookadd:'예약 현황'};
+function opsTaskLink(d){ if(!d) return null;
+  const ok = h => OPS_LINK_OK.test(String(h||''));
+  if(d.link && ok(d.link.href)) return {href:d.link.href, src:String(d.link.src||'바로가기')};
+  if(d.acc) return {href:'accident.html?open='+encodeURIComponent(d.acc), src:'사고'};
+  if(d.cm && ok(d.cm.href)) return {href:d.cm.href, src:OPS_CM_SRC[d.cm.id] || '공통 업무'};
+  return null; }
 function opsCmEnded(d, items, today=opsToday()){ const c=d && d.cm; if(!c || !c.id || !items || !items.length) return false;
   const keys=Array.isArray(c.keys) ? c.keys : []; if(!keys.length) return false;
   const H = id => { const it=items.find(x=>x.id===id && !x.deleted); try{ return JSON.parse((it && it.history)||'null'); }catch(_){ return null; } };

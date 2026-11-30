@@ -198,7 +198,7 @@ window.syFont = (function(){
       const fr=pop.querySelector('iframe'), closeP=()=>{ pop.hidden=true; fr.src='about:blank'; };
       window.openMyPop = () => { fr.src=base+'group.html?my=1&embed=1&t='+Date.now(); pop.hidden=false; };
       window.addEventListener('message', e=>{ if(!e.data || e.data.type!=='sy-my' || e.source!==fr.contentWindow) return; if(e.data.ev==='close') closeP();
-        if(e.data.ev==='go' && (/^(group|personal|accident)\.html\?open=/.test(e.data.url||''))){ closeP(); location.href=base+e.data.url; } });
+        if(e.data.ev==='go' && (/^(?:[a-z][a-z0-9-]*\.html|document\/)(?:[?#].*)?$/.test(e.data.url||''))){ closeP(); location.href=base+e.data.url; } });   // 2026-11-30: 다른 화면에서 생긴 과업도 (js/opslib.js OPS_LINK_OK 와 같은 모양)
       pop.addEventListener('click', e=>{ if(e.target===pop) closeP(); });
       document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !pop.hidden){ e.preventDefault(); closeP(); } });
     }
