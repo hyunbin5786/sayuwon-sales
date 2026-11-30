@@ -123,6 +123,14 @@ const SY = Object.freeze({
     if(del && el.value.endsWith('-') && f===el.value.replace(/-$/,'')) f=el.value.replace(/-$/,'');
     return f;
   },
+  // 개인고객 통화에 관여한 사람 (2026-11-30 · 운영팀 요청 「다른 사람이 와서 추후과업을 추가하기도 하니 관여한 사람을 모두」): [{name, roles:[…]}] — 담당이 맨 앞
+  //  담당(owner) · 받음(takenBy) · 과업 추가(tasks[].by) · 과업 완료(tasks[].doneBy) · 고침(수정 기록 h[].by · 저장한 사람 eds — js/personal.js toItem 이 적음). js/personal.js · js/portal.js 가 씀
+  involved: r => { let h={}; try{ h=JSON.parse((r&&r.history)||'{}')||{}; }catch(_){} const out=[];
+    const add = (n, role) => { n=String(n||'').trim(); if(!n) return; let o=out.find(x=>x.name===n); if(!o) out.push(o={name:n, roles:[]}); if(!o.roles.includes(role)) o.roles.push(role); };
+    add(r&&r.owner, '담당'); add(r&&r.takenBy, '받음');
+    (Array.isArray(h.tasks)?h.tasks:[]).forEach(t=>{ if(t){ add(t.by, '과업 추가'); add(t.doneBy, '과업 완료'); } });
+    [...(Array.isArray(h.eds)?h.eds:[]), ...(Array.isArray(h.h)?h.h:[]).map(e=>e&&e.by)].forEach(n=>add(n, '고침'));
+    return out; },
   telBlank: v => /^010-?$/.test(String(v||'').trim()),   // 저절로 넣은 010- 만 든 값 = 빈 것 (2026-11-28 · 맨 아래 「전화번호 · 연락처 칸 공통」)
   // 큰 사본 저장소 (2026-11-21): 브라우저 저장소(localStorage)는 사이트마다 약 5MB 라 단체 기록 사본이 커지면 조용히 못 씀 →
   // IndexedDB(수백 MB) 에 키 하나 = 값 하나. 막혀 있으면 null · 조용히 넘어감
