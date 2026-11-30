@@ -1,54 +1,54 @@
 /* 함께 고치는 표 (2026-11-24 · js/stable.js · 기업 프로모션 할인 · 협업 여행사 할인) */
 main.st-main{display:block;max-width:none}
-.save-st{font-size:12px;color:var(--muted)}
-.save-st.ok{color:var(--pine)}.save-st.bad{color:#b5442c}
+.save-st{font-size:var(--fs-12);color:var(--muted)}
+.save-st.ok{color:var(--pine)}.save-st.bad{color:var(--alert)}
 .st-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 8px}
-.st-bar input[type=search]{height:34px;min-width:260px;border:1px solid var(--line);border-radius:7px;padding:0 10px;font:inherit;font-size:13.5px}
-.st-tw{max-height:calc(100vh - 230px);overflow:auto;border:1px solid var(--line);border-radius:8px}
-.st-t{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;line-height:1.5}
-.st-t th{position:sticky;top:0;z-index:1;background:var(--pine);color:#fff;font-weight:600;text-align:left;padding:7px 8px;white-space:nowrap}
-.st-t td{padding:6px 8px;border-bottom:1px solid #ece8de;vertical-align:top;outline:none;white-space:pre-wrap}
+.st-bar input[type=search]{height:34px;min-width:260px;border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;font:inherit;font-size:var(--fs-13-5)}
+.st-tw{max-height:calc(100vh - 230px);overflow:auto;border:1px solid var(--line);border-radius:var(--r-8)}
+.st-t{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--fs-13);line-height:1.5}
+.st-t th{position:sticky;top:0;z-index:1;background:var(--pine);color:var(--white);font-weight:600;text-align:left;padding:7px 8px;white-space:nowrap}
+.st-t td{padding:6px 8px;border-bottom:1px solid var(--gray-92);vertical-align:top;outline:none;white-space:pre-wrap}
 .st-t td[data-k]{cursor:text}
-.st-t td[data-k]:hover{background:#faf8f3}
-.st-t td[data-k]:focus{background:#fffbe9;box-shadow:inset 0 0 0 2px var(--pine)}
+.st-t td[data-k]:hover{background:var(--card-2)}
+.st-t td[data-k]:focus{background:var(--yellow-98a);box-shadow:inset 0 0 0 2px var(--pine)}
 .st-t td.nw{white-space:nowrap}
 .st-t td.nm{font-weight:700;min-width:160px}
-.st-t td.code{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#2d4f86;min-width:120px}
-.st-t td.wide{min-width:200px;font-size:12.5px;color:#3d3b35}
+.st-t td.code{font-family:ui-monospace,Consolas,monospace;font-size:var(--fs-12);color:var(--gok-ink);min-width:120px}
+.st-t td.wide{min-width:200px;font-size:var(--fs-12-5);color:var(--gray-25)}
 .st-t td.pct{text-align:center;white-space:nowrap}
 .st-t td.sx{width:24px}
-.st-x{border:0;background:none;color:var(--muted);font-size:16px;cursor:pointer;padding:0 4px}
-.st-x:hover{color:#b5442c}
+.st-x{border:0;background:none;color:var(--muted);font-size:var(--fs-16);cursor:pointer;padding:0 4px}
+.st-x:hover{color:var(--alert)}
 .st-t td.empty{text-align:center;color:var(--muted);padding:28px}
 /* 기업 프로모션: 만료 칸 */
 .pm-t td.exp,.pm-t th.exp{min-width:110px;white-space:nowrap}
 .pm-t td.exp b{display:block}
-.pm-t td.exp small{display:block;color:var(--muted);font-size:11.5px}
-.pm-t td.exp.warn b{color:#a0522d}
-.pm-t td.exp.red b{color:#b5442c}
-.pm-t td.exp.over b{color:#888}
+.pm-t td.exp small{display:block;color:var(--muted);font-size:var(--fs-11-5)}
+.pm-t td.exp.warn b{color:var(--orange-44)}
+.pm-t td.exp.red b{color:var(--alert)}
+.pm-t td.exp.over b{color:var(--gray-57)}
 .pm-ack{display:block;margin-top:4px}
 /* 협업 여행사 */
 .ag-sec{margin-top:16px}
 .ag-cfg{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}
-.ag-cfg select{height:34px;border:1px solid var(--line);border-radius:6px;padding:0 8px;font:inherit}
+.ag-cfg select{height:34px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 8px;font:inherit}
 .ag-cfg label.btn{display:inline-flex;align-items:center;cursor:pointer}
-.ag-rec{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 12px;background:#fff}
-.ag-rec h3{margin:0 0 6px;font:600 15px var(--serif);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.ag-rec h3 small{font:400 12px var(--sans);color:var(--muted)}
+.ag-rec{border:1px solid var(--line);border-radius:var(--r-10);padding:10px 12px;margin:0 0 12px;background:var(--white)}
+.ag-rec h3{margin:0 0 6px;font:600 var(--fs-15) var(--serif);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ag-rec h3 small{font:400 var(--fs-12) var(--sans);color:var(--muted)}
 .ag-rec h3 .sp{flex:1}
-.ag-st{width:100%;border-collapse:collapse;font-size:13px}
-.ag-st th,.ag-st td{padding:5px 8px;border-bottom:1px solid #ece8de;text-align:left}
-.ag-st th{background:#f4f2ec;font-weight:600;font-size:12px;color:#4a4740}
+.ag-st{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
+.ag-st th,.ag-st td{padding:5px 8px;border-bottom:1px solid var(--gray-92);text-align:left}
+.ag-st th{background:var(--bg);font-weight:600;font-size:var(--fs-12);color:var(--gray-30)}
 .ag-st .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.ag-st tfoot td{font-weight:700;background:#faf8f3}
-.ag-map{display:grid;grid-template-columns:130px 1fr;gap:6px 10px;align-items:center;font-size:13px;margin:8px 0}
-.ag-map select{height:30px;border:1px solid var(--line);border-radius:6px;font:inherit;max-width:100%}
+.ag-st tfoot td{font-weight:700;background:var(--card-2)}
+.ag-map{display:grid;grid-template-columns:130px 1fr;gap:6px 10px;align-items:center;font-size:var(--fs-13);margin:8px 0}
+.ag-map select{height:30px;border:1px solid var(--line);border-radius:var(--r-6);font:inherit;max-width:100%}
 .ag-map .chips{display:flex;flex-wrap:wrap;gap:4px}
-.ag-map .chips label{display:inline-flex;gap:3px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:2px 8px;font-size:12px}
+.ag-map .chips label{display:inline-flex;gap:3px;align-items:center;border:1px solid var(--line);border-radius:var(--r-pill);padding:2px 8px;font-size:var(--fs-12)}
 .ag-imp{max-width:760px !important}
 #aggModal{overflow:auto;padding-top:30px}
-.err{color:#b5442c;font-size:13px;margin:6px 0 0}
+.err{color:var(--alert);font-size:var(--fs-13);margin:6px 0 0}
 @media (max-width:760px){ .st-bar input[type=search]{min-width:0;flex:1} .st-tw{max-height:none} }
 /* 기업 프로모션 표 칸 너비 (2026-11-24): 좁은 칸이 글자마다 줄바꿈되지 않게 · 표가 넓으면 옆으로 스크롤 */
 .pm-t{min-width:1700px}
@@ -62,7 +62,7 @@ main.st-main{display:block;max-width:none}
 .pm-t td.c-cha,.pm-t td.c-ma,.pm-t td.c-gaga{min-width:80px}
 .pm-t td.c-corp{min-width:70px}
 .pm-t td.c-etc{min-width:200px}
-.pm-t td.nm{position:sticky;left:0;background:#fff;z-index:0;min-width:180px}
+.pm-t td.nm{position:sticky;left:0;background:var(--white);z-index:0;min-width:180px}
 .pm-t th.c-name{position:sticky;left:0;z-index:2}
 .ag-t td.c-rate{min-width:280px}
 .ag-t td.c-alias{min-width:160px}
@@ -74,15 +74,15 @@ main.ag-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:
 .ag-main .ag-t td.c-alias{min-width:110px}
 .ag-main .ag-t td.nm{min-width:120px}
 .ag-main .ag-t td.c-note{min-width:110px}
-.ag-col h2 input[type=search]{height:34px;width:230px;min-width:0;border:1px solid var(--line);border-radius:7px;padding:0 10px;font:13.5px var(--sans);background:#fff}
+.ag-col h2 input[type=search]{height:34px;width:230px;min-width:0;border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;font:var(--fs-13-5) var(--sans);background:var(--white)}
 .ag-col .save-st:empty{display:none}
 .st-t.ag-t td{width:auto}
-.st-t .st-pick{width:auto;height:auto;border:0;border-radius:999px;padding:1px 9px}   /* css/prep.css 의 .ag-t select(네모 칸)가 번지지 않게 */
-.ag-col h2 select{height:34px;border:1px solid var(--line);border-radius:7px;padding:0 8px;font:13px var(--sans);background:#fff}
-.ag-due{color:#b5442c;font-weight:600}
+.st-t .st-pick{width:auto;height:auto;border:0;border-radius:var(--r-pill);padding:1px 9px}   /* css/prep.css 의 .ag-t select(네모 칸)가 번지지 않게 */
+.ag-col h2 select{height:34px;border:1px solid var(--line);border-radius:var(--r-7);padding:0 8px;font:var(--fs-13) var(--sans);background:var(--white)}
+.ag-due{color:var(--alert);font-weight:600}
 .ag-col h2 label.btn{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;white-space:nowrap}
 .ag-sec.over{border-color:var(--pine);background:var(--pine-soft)}   /* 방문 엑셀을 끌어다 놓는 중 */
-.ag-none{text-align:center;color:var(--muted);font-size:13px;margin:0;padding:28px 0}
+.ag-none{text-align:center;color:var(--muted);font-size:var(--fs-13);margin:0;padding:28px 0}
 .ag-st td.ag-none{padding:18px 8px}
 .ag-st tr.dim td{color:var(--muted)}
 .ag-st tr.dim td b{font-weight:500}
@@ -91,18 +91,18 @@ main.ag-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:
 .ag-subs{display:flex;flex-wrap:wrap;gap:10px 14px;margin-top:12px}
 .ag-sub{flex:1 1 250px;min-width:0;overflow-x:auto}
 .ag-sub .ag-st th,.ag-sub .ag-st td{padding:5px 6px}
-.ag-sub h4{margin:0 0 4px;font:600 12.5px var(--sans);color:#4a4740}
-.ag-miss{margin-top:12px;font-size:13px}
-.ag-miss summary{cursor:pointer;color:#b5442c;font-weight:600;margin-bottom:6px}
+.ag-sub h4{margin:0 0 4px;font:600 var(--fs-12-5) var(--sans);color:var(--gray-30)}
+.ag-miss{margin-top:12px;font-size:var(--fs-13)}
+.ag-miss summary{cursor:pointer;color:var(--alert);font-weight:600;margin-bottom:6px}
 .ag-imp{max-width:1000px !important}
 /* 구분 이름표: 신규선정 = 노랑 · 선정유지 = 초록 (css/prep.css 의 이름표 색) */
 .tag.ag-c0,.st-pick[data-v="신규선정"]{background:var(--amber-soft);color:var(--amber);font-weight:700}
 .tag.ag-c1,.st-pick[data-v="선정유지"]{background:var(--pine-soft);color:var(--pine);font-weight:700}
 .st-t td.pick{padding:5px 6px;white-space:nowrap}
-.st-pick{-webkit-appearance:none;appearance:none;border:0;border-radius:999px;padding:1px 9px;font:500 12px/1.7 var(--sans);background:#ece9e2;color:var(--muted);cursor:pointer;min-width:74px;max-width:130px;text-align:center}
+.st-pick{-webkit-appearance:none;appearance:none;border:0;border-radius:var(--r-pill);padding:1px 9px;font:500 var(--fs-12)/1.7 var(--sans);background:var(--gray-92);color:var(--muted);cursor:pointer;min-width:74px;max-width:130px;text-align:center}
 .st-pick:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
-.st-pick option{background:#fff;color:var(--ink);font-weight:400}
-.st-t tr.st-grp td{background:#f4f2ec;font-weight:700;font-size:12.5px;padding:5px 8px;white-space:nowrap}
+.st-pick option{background:var(--white);color:var(--ink);font-weight:400}
+.st-t tr.st-grp td{background:var(--bg);font-weight:700;font-size:var(--fs-12-5);padding:5px 8px;white-space:nowrap}
 .st-t tr.st-grp td small{font-weight:400;color:var(--muted);margin-left:4px}
 @media (min-width:1181px){
   .ag-main .st-tw{max-height:calc(100vh - 198px)}
@@ -110,30 +110,30 @@ main.ag-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:
   .ag-main #records{flex:1;min-height:0;overflow:auto;scrollbar-gutter:stable;margin-right:-10px;padding-right:2px}
   .ag-main .ag-scroll::-webkit-scrollbar{width:10px;height:10px}
   .ag-main .ag-scroll::-webkit-scrollbar-track,.ag-main .ag-scroll::-webkit-scrollbar-corner{background:transparent}
-  .ag-main .ag-scroll::-webkit-scrollbar-thumb{background-color:#c9c6be;border:2px solid transparent;background-clip:padding-box;border-radius:5px}
+  .ag-main .ag-scroll::-webkit-scrollbar-thumb{background-color:var(--gray-80);border:2px solid transparent;background-clip:padding-box;border-radius:var(--r-5)}
   .ag-main .ag-scroll::-webkit-scrollbar-thumb:hover,.ag-main .ag-scroll::-webkit-scrollbar-thumb:active{background-color:var(--muted)}
-  @supports not selector(::-webkit-scrollbar){ .ag-main .ag-scroll{scrollbar-width:thin;scrollbar-color:#c9c6be transparent} }
+  @supports not selector(::-webkit-scrollbar){ .ag-main .ag-scroll{scrollbar-width:thin;scrollbar-color:var(--gray-80) transparent} }
 }
 @media (max-width:1180px){ main.ag-main{grid-template-columns:minmax(0,1fr)} .ag-main .st-tw{max-height:none} }
 @media (max-width:700px){ .ag-col h2 .right{width:100%;margin-left:0;flex-wrap:nowrap} .ag-col h2 .right input[type=search]{flex:1;width:auto} .ag-col h2 .right select{flex:1;min-width:0} .ag-imp .ag-map{grid-template-columns:1fr} #aggModal{padding:12px 8px} }
 /* 협업 여행사 집계의 그림 (2026-11-30): 구분 비중 띠 · 여행사 비중 막대 · 달별 / 기간별 기둥. 색은 한 곳에서 — 구분(.ag-k0 신규선정 · .ag-k1 선정유지 · .ag-kx 그 밖) · 재는 값(.ag-m0 인원 · .ag-m1 매출). 글자는 본문 글자색 */
-.ag-k0{background:#eda100}.ag-k1{background:var(--pine)}.ag-kx{background:#c9c6be}
-.ag-m0{background:#2a78d6}.ag-m1{background:#eb6834}
+.ag-k0{background:var(--yellow-72b)}.ag-k1{background:var(--pine)}.ag-kx{background:var(--gray-80)}
+.ag-m0{background:var(--blue-50)}.ag-m1{background:var(--orange-60)}
 .ag-viz{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px 18px;margin:4px 0 12px}
 .ag-ch{min-width:0}
-.ag-ch h4,.ag-cmp h4{margin:0 0 6px;font:600 12.5px var(--sans);color:#4a4740}
+.ag-ch h4,.ag-cmp h4{margin:0 0 6px;font:600 var(--fs-12-5) var(--sans);color:var(--gray-30)}
 .ag-cmp{margin-top:12px}
 .ag-cmp h4 small{font-weight:400;color:var(--muted);margin-left:4px}
-.ag-lg{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0 0;font-size:11.5px;color:var(--muted)}
+.ag-lg{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0 0;font-size:var(--fs-11-5);color:var(--muted)}
 .ag-lg span{display:inline-flex;align-items:center;gap:5px}
-.ag-lg i{width:10px;height:10px;border-radius:3px;flex:none}
+.ag-lg i{width:10px;height:10px;border-radius:var(--r-3);flex:none}
 .ag-cols{display:flex;align-items:flex-end;gap:8px;height:132px;border-bottom:1px solid var(--line);padding:0 2px}
 .ag-colw{flex:1 1 0;min-width:0;max-width:64px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;position:relative;padding-bottom:0}
-.ag-colw em{font-style:normal;font-size:11px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;margin-bottom:3px}
+.ag-colw em{font-style:normal;font-size:var(--fs-11);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;margin-bottom:3px}
 .ag-stack{width:100%;max-width:26px;display:flex;flex-direction:column-reverse;gap:2px}
 .ag-stack i{min-height:2px}
-.ag-stack i:last-child{border-radius:4px 4px 0 0}
-.ag-colw > span{position:absolute;top:100%;margin-top:4px;font-size:11px;color:var(--muted);white-space:nowrap}
+.ag-stack i:last-child{border-radius:var(--r-4) var(--r-4) 0 0}
+.ag-colw > span{position:absolute;top:100%;margin-top:4px;font-size:var(--fs-11);color:var(--muted);white-space:nowrap}
 .ag-colw.dim .ag-stack{opacity:.5}
 .ag-ch:has(.ag-cols) .ag-cols{margin-bottom:22px}
 .tag.ag-live{background:var(--gok);color:var(--gok-ink);font-weight:700}
@@ -143,27 +143,27 @@ main.ag-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:
 .ag-likewin select{min-height:30px;max-width:200px}
 .ag-likewin .ag-st td:first-child{white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
 @media (max-width:700px){ #likeWin{padding:12px 8px} .pmodal .panel.ag-likewin{max-height:calc(100vh - 24px)} .ag-likewin .dm-btns .btn{flex:1} .ag-likewin select{max-width:110px} .ag-likewin .ag-st th,.ag-likewin .ag-st td{padding-left:4px;padding-right:4px} }
-.ag-st td.ag-diff{color:#b5442c;font-weight:600}
-.ag-miss p{margin:0;font-size:12px;color:var(--muted);line-height:1.7}
+.ag-st td.ag-diff{color:var(--alert);font-weight:600}
+.ag-miss p{margin:0;font-size:var(--fs-12);color:var(--muted);line-height:1.7}
 /* 협업 여행사: 표는 보기만 · 줄을 누르면 수정 창 (2026-11-30 · js/stable.js cfg.readonly). 창의 칸 모양은 css/promo.css 의 .pm-form 을 같이 씀 */
 .st-t tr.st-row{cursor:pointer}
-.st-t tr.st-row:hover td{background:#faf8f3}
+.st-t tr.st-row:hover td{background:var(--card-2)}
 .st-t span.st-pick{display:inline-block;cursor:inherit}
 #agWin{overflow:auto;padding-top:60px}
 #agWin .pm-form label.wide{grid-column:1 / -1}
 @media (max-width:700px){ #agWin{padding:12px} }
 /* 협업 여행사: 자세한 표의 여행사 줄을 누르면 그 아래에 달별 비중 그림 (2026-11-30) */
 .ag-st tr.ag-go{cursor:pointer}
-.ag-st tr.ag-go:hover td,.ag-st tr.ag-go.open td{background:#faf8f3}
-.ag-st tr.ag-mrow > td{padding:10px 8px 4px;background:#fdfcf9;white-space:normal}
+.ag-st tr.ag-go:hover td,.ag-st tr.ag-go.open td{background:var(--card-2)}
+.ag-st tr.ag-mrow > td{padding:10px 8px 4px;background:var(--card);white-space:normal}
 .ag-st tr.ag-mrow .ag-viz{margin:0 0 8px}
 @media (max-width:700px){ .ag-st tr.ag-mrow .ag-viz{position:sticky;left:8px;width:calc(100vw - 110px)} }   /* 표가 옆으로 밀려도 그림은 화면 폭 안에 */
-.ag-st tr.ag-go > td:nth-child(3)::after{content:"▸";margin-left:6px;font-size:11px;color:var(--muted)}   /* 눌러 펼치는 줄 표시 */
+.ag-st tr.ag-go > td:nth-child(3)::after{content:"▸";margin-left:6px;font-size:var(--fs-11);color:var(--muted)}   /* 눌러 펼치는 줄 표시 */
 .ag-st tr.ag-go.open > td:nth-child(3)::after{content:"▾"}
 .ag-st tr.ag-mrow .ag-none{padding:10px 0}
 /* 협업 여행사 집계 기록: 「전체 / 기간」 고르는 단추 줄 (2026-11-30 · 켜진 것 = 초록 · 기업 프로모션의 .pm-seg 와 같은 값) */
 .ag-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .ag-tabs[hidden]{display:none}
-.ag-tabs button{min-height:32px;border:1px solid var(--line);border-radius:7px;background:#fff;padding:0 13px;font:13.5px var(--sans);cursor:pointer;color:var(--ink);white-space:nowrap}
-.ag-tabs button.on{background:var(--pine);border-color:var(--pine);color:#fff;font-weight:700}
+.ag-tabs button{min-height:32px;border:1px solid var(--line);border-radius:var(--r-7);background:var(--white);padding:0 13px;font:var(--fs-13-5) var(--sans);cursor:pointer;color:var(--ink);white-space:nowrap}
+.ag-tabs button.on{background:var(--pine);border-color:var(--pine);color:var(--white);font-weight:700}
 @media (max-width:700px){ .ag-tabs button{flex:1 1 auto;min-height:38px} }
