@@ -157,12 +157,12 @@ async function cmAuto(list, names){
 }
 
 // ---------- 첫 화면 개인고객 전화 · 개인 업무의 담당자 바꾸기 (2026-11-30 · 팀장이 다른 사람에게 넘김) ----------
-// 줄 오른쪽 담당자 고르기(data-dwho · js/portal.js dWho)에서 다른 멤버를 고르면 확인 창 → 「변경」: 그 기록의 owner 를 바꾸고 수정 기록에 남김 (줄을 지우지 않음)
+// 줄 오른쪽 담당자 고르기(data-dreown · js/portal.js dWho)에서 다른 멤버를 고르면 확인 창 → 「변경」: 그 기록의 owner 를 바꾸고 수정 기록에 남김 (줄을 지우지 않음)
 //  개인고객 통화: owner = 새 담당 · 수정 기록 칸의 ownerSet = {to, at, by} (서버는 정해진 칸만 남기므로 수정 기록 안에 · 이 표시가 있으면 개인고객 화면에서 저장해도 담당이 저장한 사람으로 바뀌지 않음 · js/personal.js toItem) · 수정 기록 h 에 「[담당 변경] A → B」
 //  개인 업무: d.owner · owner = 새 담당 · log 에 「담당 변경 (A → B)」. 단체고객은 대상 아님 (한 명의 영업 담당이 계속)
 let dwPick=null;
 function dwClose(){ const M=document.getElementById('dwModal'); if(M){ M.hidden=true; M.innerHTML=''; } if(dwPick && dwPick.sel) dwPick.sel.value=dwPick.from; dwPick=null; }
-function dwAsk(sel){ dwPick={sel, kind:sel.dataset.dwho, rid:sel.dataset.rid, name:sel.dataset.name||'', from:sel.dataset.cur||'', to:sel.value};
+function dwAsk(sel){ dwPick={sel, kind:sel.dataset.dreown, rid:sel.dataset.rid, name:sel.dataset.name||'', from:sel.dataset.cur||'', to:sel.value};
   if(!dwPick.to || dwPick.to===dwPick.from){ dwPick=null; return; }
   let M=document.getElementById('dwModal'); if(!M){ M=document.createElement('div'); M.id='dwModal'; M.className='cm-modal'; document.body.appendChild(M); }
   M.innerHTML = `<div class="cm-panel cmx-panel dw-panel" role="dialog" aria-modal="true" aria-labelledby="dwT" tabindex="-1"><h2 id="dwT">담당자 변경</h2><button type="button" class="win-x" data-dwno title="닫기 (Esc)" aria-label="닫기">×</button>`
@@ -182,7 +182,7 @@ async function dwSave(P){
   await SY.call({action:'put', item}); SY.live.post({t:'put', item});
   const i=lastItems.findIndex(x=>x.id===item.id); if(i>=0) lastItems[i]=item; else lastItems.push(item);
   cmRefresh(); }
-document.addEventListener('change', e=>{ const t=e.target; if(t.matches && t.matches('[data-dwho]')) dwAsk(t); });
+document.addEventListener('change', e=>{ const t=e.target; if(t.matches && t.matches('[data-dreown]')) dwAsk(t); });
 document.addEventListener('keydown', e=>{ const M=document.getElementById('dwModal'); if(e.key==='Escape' && M && !M.hidden){ e.preventDefault(); dwClose(); } });
 document.addEventListener('click', async e=>{ const M=document.getElementById('dwModal'); if(!M || M.hidden || !M.contains(e.target)) return;
   if(e.target===M || e.target.closest('[data-dwno]')){ dwClose(); return; }
