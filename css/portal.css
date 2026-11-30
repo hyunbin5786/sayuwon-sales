@@ -279,6 +279,13 @@ main:has(#menuView:not([hidden]):not(.guest)){max-width:none;padding:10px 12px}
 .cmx-what{margin:10px 0;padding:10px 12px;border-radius:8px;background:var(--pine-soft);font-size:14px;line-height:1.5}
 .cmx-what b{display:block}
 .cmx-what span{color:var(--muted);font-size:12.5px}
+/* 공통 업무 담당자 배정 (2026-11-30 · js/portal.js cmWho · js/commonmgr.js cmwAsk): 줄 오른쪽 고르기 칸(개인 업무의 멤버 고르기와 같은 모양) · 마감 창 · 아래 알림 */
+.cmx-who{flex:none;align-self:center;margin:0 6px 0 2px;height:26px;max-width:92px;border:1px solid var(--line);border-radius:6px;padding:0 4px;font:inherit;font-size:12.5px;background:#fff;color:var(--ink);cursor:pointer}
+.cmw-panel .cal-f b{font-size:14px}
+.cm-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:90;display:flex;align-items:center;gap:12px;background:#3d3b35;color:#fff;border-radius:9px;padding:8px 10px 8px 16px;font-size:13.5px;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:calc(100vw - 32px)}
+.cm-toast[hidden]{display:none}
+.cm-toast:not(:has(button)){padding:10px 16px}
+.cm-toast .btn-sm{min-height:var(--btn-sm-h,28px);padding:2px var(--btn-sm-px,10px);font-size:12px}
 .cm-modal{position:fixed;inset:0;z-index:80;background:rgba(30,30,25,.45);display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto}
 .cm-modal[hidden]{display:none}
 .cm-panel{background:#fff;border-radius:12px;max-width:1080px;width:100%;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.2)}
