@@ -67,11 +67,10 @@ const OPS_PAGE =
     cols:[['date','접수일',v=>opsDateLabel(v)],['kind','구분'],['item','물품'],['status','상태']],
     status:'status', open:['보관중','찾는 중'], summary:d=>`${lostKind(d)} ${d.item||''} · ${lostStatus(d)}` };
 // 「텍스트 복사」에 들어갈 글 (2026-11-30 · 접수 · 고치기 창의 버튼 #eCopy — js/opsboard.js 가 OPS_PAGE.copyText 가 있는 화면에서만 부름)
-//   첫 줄 [분실물 신고] / [분실물 습득] · 그 아래 「칸 이름: 값」 — 위 fields 의 순서 · 이름 그대로 (칸을 바꾸면 따라감). 빈 칸 · 지금 구분에 없는 칸은 빠짐 · 사진은 장수만 · 상태는 반환일 자리 앞에
+//   첫 줄 [분실물 신고] / [분실물 습득] · 그 아래 「칸 이름: 값」 — 위 fields 의 순서 · 이름 그대로 (칸을 바꾸면 따라감). 빈 칸 · 지금 구분에 없는 칸은 빠짐 · 사진은 장수만 · 상태 줄은 넣지 않음 (2026-11-30 운영팀)
 //   창이 가진 값(form)만으로 만듦 — 서버를 다시 부르지 않음 (로그인하지 않은 사람은 자기가 적은 것만 들어감)
 OPS_PAGE.copyText = d => { const P=OPS_PAGE, b=P.boards.find(x=>x.kind===lostKind(d)), L=[`[${b.title}]`];
   P.fields.forEach(f=>{
-    if(f.k==='returnDate') L.push(`${(P.cols.find(c=>c[0]==='status')||[])[1]||'상태'}: ${lostStatus(d)}`);
     if(f.k==='kind' || (f.show && !f.show(d))) return;
     // 2026-11-30 (운영팀): 신고의 복사 글에는 사유원 담당자 · 담당자 연락처를 넣지 않고, 신고자는 「이름 (전화번호)」 한 줄로 (이름이 없으면 전화번호 줄만)
     const tel=SY.telBlank(d.reporterPhone) ? '' : String(d.reporterPhone??'').trim(), who=String(d.reporter??'').trim();
