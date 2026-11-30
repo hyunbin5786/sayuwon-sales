@@ -160,8 +160,6 @@
 .cx-req{color:var(--pine)}
 .cx-req[hidden]{display:none}
 .cx-row select#fOwner{width:100%}
-.cx-tb .cx-own{display:inline-block;margin-top:3px;font-size:var(--fs-12);color:var(--ink)}
-.cx-tb .cx-own.off{color:var(--muted)}
 .cx-tb .cx-pay{font-weight:700;color:var(--ink)}
 .cx-tb tr.hit td{background:var(--pine-soft)}
 /* 2026-11-30: 좁은 화면 = 위아래 한 열 (위에서 380px · 420px 로 다시 정한 열 너비가 1000px 아래 규칙을 덮어 휴대폰에서 옆으로 밀리던 것) */
@@ -171,3 +169,6 @@
 .cx-lh .cx-ownset{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-13-5);color:var(--ink)}
 .cx-lh .cx-ownset select{height:34px;border:1px solid var(--line);border-radius:var(--r-7);padding:0 8px;font:inherit;font-size:var(--fs-13-5);color:var(--ink);background:var(--white)}
 @media (max-width:700px){ .cx-lh .cx-ownset{flex:1 1 100%} .cx-lh .cx-ownset select{flex:1 1 auto;min-width:0} }
+/* 2026-11-30: 요청 목록 「담당」 열 · 요청서 담당자 */
+.cx-tb .c-own{min-width:96px}
+.cx-tb .cx-ownsel{width:100%;height:30px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 4px;font:inherit;font-size:var(--fs-12-5);color:var(--ink);background:var(--white)}
