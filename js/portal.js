@@ -280,6 +280,10 @@ function commonExtra(today){ const out=[];
   const ag=cmOn('agency') && !devOff('agency.html') && opsAggDue(histOf('agencydb'), today), RA=cmRule('agency');
   if(ag) out.push({kind:'공통', owner:'', cm:'agency', cmKeys:[ag.label], made:ag.due, name:`${RA.title||'협업 여행사 집계기록 넣기'} · ${ag.label}`, q:'협업 여행사 집계 '+(RA.title||''), href:'agency.html',
     tasks:[{title:`${opsDateLabel(ag.from)} ~ ${opsDateLabel(ag.to)} · ${RA.text||'방문기록 엑셀을 넣어 여행사별 집계'}`, due:ag.due}]});
+  // 협업 여행사 점검 (2026-11-30 · 운영팀 요청 — 협업은 1년 단위): 매년 12월 1일에 공통 업무 하나 · 마감 = 12월 1일 · 다음 해 1월 말까지 보이고 체크해 없애면 빠짐 (공통 업무 설정 줄 done.agyear[연도]). 켜기 · 이름 · 할 일은 「관리」(js/commonmgr.js CM_SYS 의 agyear)
+  if(cmOn('agyear') && !devOff('agency.html')){ const RY=cmRule('agyear'), y=+today.slice(0,4)-(today.slice(5)<'12-01' ? 1 : 0), due=`${y}-12-01`;
+    if(y>=2026 && today<=`${y+1}-01-31`) out.push({kind:'공통', owner:'', cm:'agyear', cmKeys:[String(y)], made:due, name:`${RY.title||'협업 여행사 점검'} · ${y+1}년`, q:'협업 여행사 점검 '+(RY.title||''), href:'agency.html',
+      tasks:[{title:RY.text||'내년 협업 여행사(신규선정 · 선정유지)와 할인 조건을 점검', due}]}); }
   // 분실물 신고 (2026-11-27): 새로 접수돼 아직 「찾는 중」인 신고 하나 = 공통 업무 하나 · 마감 = 접수일 · 누르면 그 신고가 열림 (lost.html?open=) · 분실물 찾기에서 「처리완료」로 바꾸면(또는 삭제하면) 빠짐.
   //  따로 저장하지 않고 분실물 기록(통화 구분 「분실물」)을 읽어 보임 → 같은 신고가 두 번 생기지 않고, 로그인 없이 접수한 신고도 그대로 나옴. 고객 이름 · 전화번호는 넣지 않음.
   //  LOST_TASK_FROM 보다 먼저 접수된 예전 신고는 올리지 않음 (이 기능을 넣은 날부터). 켜기 · 이름 · 할 일은 공통 업무 「관리」(js/commonmgr.js CM_SYS 의 lost)
