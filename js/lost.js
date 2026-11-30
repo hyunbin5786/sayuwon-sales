@@ -11,6 +11,8 @@ const lostWho = d => lostKind(d)==='습득' ? '습득자' : '사유원 담당자
 // 새 칸을 보일지: 서버가 13 번부터 고객 이름 · 번호를 로그인 없는 목록에 보내지 않고(lostList) 로그인 없는 접수에서도 받음(lostAdd) — 그 전 서버면 새 칸을 보이지 않음 (로그인 없는 사람에게 새어 나가지 않게 · opsboard.js LOST_RP).
 //   이미 값이 있는 신고를 고칠 때는 늘 보임 (칸이 안 보이는 채로 저장하면 값이 빠지므로)
 const lostRp = d => lostKind(d)==='분실 신고' && (!!window.LOST_RP || !!d.reporter || !!d.reporterPhone);
+// 2026-11-30: 분실 신고의 「방문일」 · 「방문 시간」(visitDate · visitTime · 새로 접수할 때 꼭). 로그인 없이 넣는 접수는 서버가 15 번부터 받음(lostAdd) — 그 전 서버면 로그인하지 않은 사람에게는 칸을 보이지 않음 (적어도 버려지므로 · opsboard.js LOST_VISIT)
+const lostVisit = d => lostKind(d)==='분실 신고' && (!lostGuest() || !!window.LOST_VISIT || !!d.visitDate || !!d.visitTime);
 const lostNew = () => typeof editRow==='undefined' || !editRow;   // 새로 접수하는 중 (고치는 중이 아님 · opsboard.js editRow)
 const lostGuest = () => typeof GUEST!=='undefined' && GUEST;      // 로그인하지 않음
 // 표의 「이름 + 아래 줄에 연락처」 칸
@@ -31,6 +33,7 @@ const OPS_PAGE =
       {k:'photos', l:d=>lostKind(d)==='습득' ? '습득물 사진' : '분실물 사진 (고객이 보내 준 사진 · 없어도 됨)', type:'photos', w:2, req:d=>lostKind(d)==='습득',   // 습득이면 사진 꼭 (찍기 · 고르기 · 붙여넣기 · png / jpeg) — js/opsboard.js 의 photos 칸
         show:d=>lostKind(d)==='습득' || !(typeof GUEST!=='undefined' && GUEST) || !!window.LOST_GUEST_PH},   // 신고에도 사진 (2026-11-26 · 꼭은 아님). 로그인 없이 넣는 신고는 서버가 api 11 부터 사진을 받음 — 예전 서버면 칸을 보이지 않음 (opsboard.js LOST_GUEST_PH)
       {k:'place', l:d=>lostKind(d)==='습득' ? '습득 장소' : '분실 추정 장소', type:'text', w:d=>lostRp(d) ? 2 : 1},   // 신고는 한 줄을 통째로 (아래 신고자 두 칸 · 담당자 두 칸이 나란히 놓이게)
+      {k:'visitDate', l:'방문일', type:'date', show:d=>lostVisit(d), req:()=>lostNew()}, {k:'visitTime', l:'방문 시간', type:'time', show:d=>lostVisit(d), req:()=>lostNew()},   // 2026-11-30 · 신고만
       // 2026-11-28: 보관 장소는 습득을 새로 접수할 때 꼭 (습득자 연락처와 같은 기준 — 예전 습득 기록을 고칠 때는 비어 있어도 저장됨 · 띄어쓰기만 넣은 것은 빈 것 · 확인은 화면에서만 — 서버 lostAdd 는 물품 · 사진만 봄)
       {k:'storage', l:'보관 장소', type:'text', show:d=>lostKind(d)==='습득', req:d=>lostKind(d)==='습득' && lostNew()},   // 2026-11-27: 습득의 칸 이름 「발견 장소」 · 「보관 위치」 → 「습득 장소」 · 「보관 장소」 (저장 이름 place · storage 는 그대로)
       // 2026-11-27: 분실물 신고자(고객) — 신고만 · 이름은 새로 접수할 때 꼭 (예전 신고를 고칠 때는 비어 있어도 저장됨) · 전화번호는 없어도 됨 (연락처를 남기지 않는 고객도 있어서)
