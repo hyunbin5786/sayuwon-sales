@@ -18,11 +18,19 @@ window.AG = (function(){
   const catOf = v => { const s=String(v||'').replace(/\s/g,''); return /신규/.test(s) ? CATS[0] : /유지/.test(s) ? CATS[1] : ''; };
   const ns = s => String(s||'').replace(/[\s()·.,\-_/]/g,'').toLowerCase();
   const line1 = s => String(s||'').split('\n')[0];
-  // 여행사마다 찾을 이름: 여행사(「/」로 나뉜 것 각각) + 찾는 이름(쉼표) — 긴 것부터 맞춤
-  const aliasesOf = r => [...String(r.name||'').split('/'), ...String(r.alias||'').split(/[,，\n]/)].map(ns).filter(s=>s.length>=2);
-  // 글자 → 그 여행사 줄 (없으면 null)
-  const matcher = rows => { const A=(rows||[]).filter(r=>String(r.name||'').trim()).map(r=>({r, al:aliasesOf(r).sort((x,y)=>y.length-x.length)}));
-    return text => { const t=ns(text); if(!t) return null; const h=A.find(x=>x.al.some(a=>t.includes(a))); return h ? h.r : null; }; };
+  // 여행사마다 찾을 이름: 여행사(「/」로 나뉜 것 각각) + 찾는 이름(쉼표) + 줄임말(2026-11-30 · 「가나다투어」 → 「가나다」처럼 앞뒤의 여행사 · 투어 · 여행 · 여행그룹 등을 뗀 것 — 세 글자부터만 · 두 글자는 사람 이름에도 들어가 잘못 맞음)
+  const SUF=/(여행사|여행그룹|여행이야기|투어|여행|트래킹|tour|travel)$/, PRE=/^(여행그룹|여행사|투어)/;
+  const shortsOf = s => { const out=[]; let a=s; for(let i=0;i<2;i++){ const b=a.replace(SUF,'').replace(PRE,''); if(b===a) break; a=b; if(a.length>=3) out.push(a); } return out; };
+  const aliasesOf = r => { const base=[...String(r.name||'').split('/'), ...String(r.alias||'').split(/[,，\n]/)].map(ns).filter(s=>s.length>=2);
+    return [...new Set([...base, ...base.flatMap(shortsOf)])]; };
+  // 글자 → 그 여행사 줄 (없으면 null). 모든 여행사의 이름 가운데 가장 긴 것부터 맞춤 (이름이 겹치는 여행사가 있어 — 2026-11-30 전에는 표 순서대로 맞춤)
+  //  같은 글자가 두 여행사의 이름이면(줄임말이 겹침) 그 글자로는 맞추지 않음
+  const matcher = rows => { const own=new Map();
+    (rows||[]).filter(r=>String(r.name||'').trim()).forEach(r=>aliasesOf(r).forEach(a=>{ const o=own.get(a); own.set(a, o && o!==r ? null : r); }));
+    const L=[...own].filter(([,r])=>r).sort((x,y)=>y[0].length-x[0].length);
+    return text => { const t=ns(text); if(!t) return null; const h=L.find(([a])=>t.includes(a)); return h ? h[1] : null; }; };
+  // 여행사 예약으로 보이는 줄 (2026-11-30): 할인 종류 · 성명 · 비고에 여행사 · 투어 · 가이드(무료) · 단체 10% / 15% 할인 — 여행사를 못 찾은 줄 가운데 이것을 먼저 보임 (집계에는 넣지 않음)
+  const agencyLike = text => /여행사|투어|여행|가이드\(?무료|tour/i.test(String(text||'')) || /단체[^\n]{0,12}1[05]\s*%|1[05]\s*%[^\n]{0,6}단체/.test(String(text||''));
   // 비중: 합계가 꼭 100.0 이 되게 (0.1% 단위 · 큰 나머지부터 0.1 씩)
   function shares(vals){ const tot=vals.reduce((a,b)=>a+b,0); if(!tot) return vals.map(()=>0);
     const raw=vals.map(v=>v/tot*1000), fl=raw.map(Math.floor); let left=1000-fl.reduce((a,b)=>a+b,0);
@@ -60,5 +68,5 @@ window.AG = (function(){
     const items=[...by.values()], pn=shares(items.map(g=>g.n)), pa=shares(items.map(g=>g.amt));
     items.forEach((g,i)=>{ g.pn=pn[i]; g.pa=pa[i]; }); items.sort((a,b)=>(b.rows>0)-(a.rows>0) || b.n-a.n || b.amt-a.amt);
     return {items, tot:sum3(items), all, months:[...mon.values()].sort((a,b)=>a.ym.localeCompare(b.ym)), dates, pre}; }
-  return {ID, TYPE, CATS, SEED, catOf, ns, line1, aliasesOf, matcher, shares, sum3, pplOf, fromItems, dayAgg, saveDay, sumDaily};
+  return {ID, TYPE, CATS, SEED, catOf, ns, line1, aliasesOf, matcher, agencyLike, shares, sum3, pplOf, fromItems, dayAgg, saveDay, sumDaily};
 })();
