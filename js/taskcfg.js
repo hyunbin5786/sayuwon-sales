@@ -248,8 +248,8 @@ function tcfgAutoCell(it){ const a=tcfgAutoOf(it.id, it.builtin), c=it.c, out=[]
   if(tcfgHasSubs(it.id, c, it.builtin) && !(it.builtin && TCFG_SUB_NOEND.has(it.id))) out.push(`<div><span class="tag auto">과업</span> 세부 과업을 모두 체크하면</div>`);
   tcfgSubsClean(c.subs).forEach(s=>{ const au=tcfgSubAuto(it.id, it.builtin, s); if(au) out.push(`<div><span class="tag auto">세부</span> 「${esc(s)}」 — ${esc(au[0])}</div>`); });
   return out.join('') || '<span class="hint">직접 체크</span>'; }
-const TCFG_CSS = `#tcfgModal .tag.auto{background:#ece6f7;color:#5b3fa0}#tcfgModal .tag.hand{background:#ece9e2;color:#5f5b52}#tcfgModal .tag.back{background:#fff3d6;color:#8a5a00}
-#tcfgModal .tcfg-dl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:1.55}
+const TCFG_CSS = `#tcfgModal .tag.auto{background:var(--purple-92);color:var(--purple-35a)}#tcfgModal .tag.hand{background:var(--gray-92);color:var(--yellow-37)}#tcfgModal .tag.back{background:var(--yellow-96b);color:var(--yellow-42)}
+#tcfgModal .tcfg-dl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:var(--fs-13);line-height:1.55}
 #tcfgModal .tcfg-dl li{display:flex;gap:8px;align-items:baseline}
 #tcfgModal .tcfg-dl li>.tag{flex:none;min-width:54px;text-align:center;white-space:nowrap}
 #tcfgModal .tcfg-dl .tcfg-n{align-self:flex-start;margin-top:1px}

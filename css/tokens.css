@@ -32,24 +32,26 @@
   /* gray */
   --gray-13:#222222; --gray-17:#2b2b26; --gray-25:#3d3b35; --gray-30:#4a4740; --gray-36:#555555; --gray-45:#6b6b63; --gray-50:#777777;
   --gray-57:#888888; --gray-63:#999999; --gray-63a:#9a9a92; --gray-80:#c9c6be; --gray-86:#d9d6cf; --gray-87:#d9d9d9; --gray-88:#d6dee5;
-  --gray-90:#e4e2dc; --gray-92:#ece9e2; --gray-94:#e6efe8; --gray-94a:#eeeeee; --gray-96:#edf3fa; --gray-96a:#fdf1ef; --gray-97:#f3f6f9;
-  --gray-97a:#f4f8f1;
+  --gray-90:#e4e2dc; --gray-92:#ece9e2; --gray-94:#e6efe8; --gray-94a:#eeeeee; --gray-96:#edf3fa; --gray-96a:#fdf1ef; --gray-96b:#f6f1fa;
+  --gray-97:#f3f6f9; --gray-97a:#f4f8f1;
   /* green */
   --green-18:#22301f; --green-24:#2f3b31; --green-25:#2f3f28; --green-27:#34452c; --green-29:#2f4a36; --green-29a:#2f4a40; --green-34:#1f5a2c;
-  --green-34a:#2f5a22; --green-36:#2f5d46; --green-36a:#2f5d4a; --green-41:#3f6b39; --green-42:#4f6b3f; --green-51:#1f8a4c; --green-66:#9aa48f;
-  --green-68:#8fb07f; --green-71:#9db394; --green-80:#bccab4; --green-84:#c9d5c0; --green-84a:#cfd3c8; --green-86:#cfdcc8; --green-87:#d3dccd;
-  --green-88:#cfe3c6; --green-89:#cde4d8; --green-89a:#d7e5cf; --green-93:#e3f0dc; --green-93a:#e6efe0; --green-96:#eef5e9;
+  --green-34a:#2f5a22; --green-35:#1f5c46; --green-36:#2f5d46; --green-36a:#2f5d4a; --green-40:#2f6b2f; --green-41:#3f6b39; --green-42:#4f6b3f;
+  --green-51:#1f8a4c; --green-66:#9aa48f; --green-68:#8fb07f; --green-71:#9db394; --green-80:#bccab4; --green-84:#c9d5c0; --green-84a:#cfd3c8;
+  --green-86:#cfdcc8; --green-87:#d3dccd; --green-88:#cfe3c6; --green-89:#cde4d8; --green-89a:#d7e5cf; --green-93:#e3f0dc; --green-93a:#e6efe0;
+  --green-96:#eef5e9;
   /* teal */
   --teal-40:#226a5f; --teal-93:#dcefe9;
   /* blue */
-  --blue-14:#222233; --blue-19:#22303a; --blue-22:#2b3640; --blue-31:#234a75; --blue-31a:#2f4a6b; --blue-37:#2f5a8a; --blue-38:#3d5a80;
-  --blue-38a:#2f5d8a; --blue-39:#1d4ed8; --blue-39a:#2f5aa8; --blue-43:#5b6670; --blue-49:#6b7680; --blue-50:#2a78d6; --blue-82:#b9cde3;
-  --blue-85:#c9d6ea; --blue-88:#cfe0f3; --blue-89:#cfe0ff; --blue-94:#e6eef8;
+  --blue-14:#222233; --blue-19:#22303a; --blue-22:#2b3640; --blue-31:#234a75; --blue-31a:#2f4a6b; --blue-33:#1f4f86; --blue-37:#2f5a8a;
+  --blue-38:#3d5a80; --blue-38a:#2f5d8a; --blue-39:#1d4ed8; --blue-39a:#2f5aa8; --blue-43:#5b6670; --blue-49:#6b7680; --blue-50:#2a78d6;
+  --blue-82:#b9cde3; --blue-85:#c9d6ea; --blue-88:#cfe0f3; --blue-89:#cfe0ff; --blue-94:#e6eef8;
   /* purple */
-  --purple-33:#5a3f86; --purple-34:#5b3f99; --purple-35:#7d3c62; --purple-92:#ece6f5; --purple-92a:#f3e6ee;
+  --purple-31:#5b3a7a; --purple-33:#5a3f86; --purple-34:#5b3f99; --purple-35:#7d3c62; --purple-35a:#5b3fa0; --purple-42:#8b4a9c; --purple-92:#ece6f5;
+  --purple-92a:#f3e6ee;
   /* red */
-  --red-44:#b3412e; --red-48:#d23b2a; --red-66:#d98b80; --red-72:#e3a08f; --red-72a:#e0a399; --red-73:#e3a596; --red-77:#e3b3aa; --red-83:#f0c4bc;
-  --red-84:#f0c9bf; --red-92:#fde2dc;
+  --red-40:#b3261e; --red-44:#b3412e; --red-47:#d32f2f; --red-48:#d23b2a; --red-66:#d98b80; --red-72:#e3a08f; --red-72a:#e0a399; --red-73:#e3a596;
+  --red-77:#e3b3aa; --red-83:#f0c4bc; --red-84:#f0c9bf; --red-92:#fde2dc; --red-93:#f9e9e5;
   /* orange */
   --orange-36:#7a4a17; --orange-36a:#7a4b12; --orange-39:#8a4b00; --orange-39a:#8a4b2a; --orange-41:#a43f22; --orange-44:#a0522d;
   --orange-45:#9a5b12; --orange-51:#b06a00; --orange-55:#c96a2b; --orange-57:#c0772c; --orange-60:#eb6834; --orange-76:#c9b9b2; --orange-78:#e3b7ab;
@@ -57,14 +59,14 @@
   /* yellow */
   --yellow-31:#5c4500; --yellow-33:#6b4513; --yellow-34:#6f4700; --yellow-35:#55524a; --yellow-36:#5b5545; --yellow-37:#5b574c; --yellow-37a:#7a4f14;
   --yellow-40:#7a5a00; --yellow-41:#7a5a2a; --yellow-41a:#6b5f45; --yellow-42:#8a5a00; --yellow-42a:#8a5a12; --yellow-42b:#8a5a1c;
-  --yellow-44:#6b675c; --yellow-47:#8a6a00; --yellow-55:#a87b00; --yellow-56:#8a8578; --yellow-58:#8f8b82; --yellow-62:#9a968b; --yellow-63:#d08a2e;
-  --yellow-67:#a9a498; --yellow-69:#d4a017; --yellow-71:#b3ad9f; --yellow-71a:#e0a35a; --yellow-72:#e0a52a; --yellow-72a:#d9a91f;
-  --yellow-72b:#eda100; --yellow-74:#b9b5ab; --yellow-79:#c9c3b5; --yellow-80:#e2c46a; --yellow-80a:#e0c48a; --yellow-81:#cfc9b6;
-  --yellow-81a:#f6c26b; --yellow-83:#e3cf74; --yellow-84:#d6d2c6; --yellow-84a:#e8d36a; --yellow-87:#ecd9ae; --yellow-88:#f3d9b5;
-  --yellow-89:#f6dfa8; --yellow-91:#ffe1b0; --yellow-91a:#ebe6da; --yellow-92:#efe7d6; --yellow-92a:#ffe98a; --yellow-93:#f3e9dc;
-  --yellow-93a:#ffe7c7; --yellow-93b:#ffe9b0; --yellow-94:#fff200; --yellow-95:#fbefe2; --yellow-95a:#fff3a6; --yellow-95b:#fdf0d8;
-  --yellow-96:#fff3cf; --yellow-96a:#fbf3e3; --yellow-96b:#fff3d6; --yellow-97:#fdf6ea; --yellow-97a:#fff7e0; --yellow-98:#fffbe0;
-  --yellow-98a:#fffbe9; --yellow-99:#fffdf3;
+  --yellow-44:#6b675c; --yellow-47:#8a6a00; --yellow-48:#7a705c; --yellow-55:#a87b00; --yellow-56:#8a8578; --yellow-58:#8f8b82; --yellow-62:#9a968b;
+  --yellow-63:#d08a2e; --yellow-67:#a9a498; --yellow-69:#d4a017; --yellow-71:#b3ad9f; --yellow-71a:#e0a35a; --yellow-72:#e0a52a;
+  --yellow-72a:#d9a91f; --yellow-72b:#eda100; --yellow-74:#b9b5ab; --yellow-79:#c9c3b5; --yellow-80:#e2c46a; --yellow-80a:#e0c48a;
+  --yellow-81:#cfc9b6; --yellow-81a:#f6c26b; --yellow-82:#f0c64a; --yellow-82a:#cfccc0; --yellow-83:#e3cf74; --yellow-84:#d6d2c6;
+  --yellow-84a:#e8d36a; --yellow-87:#ecd9ae; --yellow-88:#f3d9b5; --yellow-89:#f6dfa8; --yellow-91:#ffe1b0; --yellow-91a:#ebe6da;
+  --yellow-92:#efe7d6; --yellow-92a:#ffe98a; --yellow-93:#f3e9dc; --yellow-93a:#ffe7c7; --yellow-93b:#ffe9b0; --yellow-94:#fff200;
+  --yellow-95:#fbefe2; --yellow-95a:#fff3a6; --yellow-95b:#fdf0d8; --yellow-96:#fff3cf; --yellow-96a:#fbf3e3; --yellow-96b:#fff3d6;
+  --yellow-97:#fdf6ea; --yellow-97a:#fff7e0; --yellow-98:#fffbe0; --yellow-98a:#fffbe9; --yellow-99:#fffdf3;
   /* 반투명 */
   --black-a05:rgba(0,0,0,.05); --black-a06:rgba(0,0,0,.06); --black-a08:rgba(0,0,0,.08); --black-a09:rgba(0,0,0,.09); --black-a10:rgba(0,0,0,.10);
   --black-a12:rgba(0,0,0,.12); --black-a14:rgba(0,0,0,.14); --black-a16:rgba(0,0,0,.16); --black-a18:rgba(0,0,0,.18); --black-a20:rgba(0,0,0,.2);
@@ -75,7 +77,7 @@
   --overlay:rgba(30,30,25,.45); --overlay-50:rgba(30,30,25,.5); --overlay-75:rgba(30,30,25,.75); --ink-a25:rgba(40,40,36,.25);
   --pine-a12:rgba(63,82,54,.12); --leaf-a14:rgba(79,138,91,.14); --leaf-a18:rgba(79,138,91,.18);
   /* 글자 크기 */
-  --fs-9:9px; --fs-9-5:9.5px; --fs-10:10px; --fs-10-5:10.5px; --fs-11:11px; --fs-11-5:11.5px; --fs-12:12px; --fs-12-5:12.5px; --fs-13:13px; --fs-13-5:13.5px; --fs-14:14px; --fs-14-5:14.5px; --fs-15:15px; --fs-15-5:15.5px; --fs-16:16px; --fs-16-5:16.5px; --fs-17:17px; --fs-18:18px; --fs-19:19px; --fs-20:20px; --fs-21:21px; --fs-22:22px; --fs-25:25px; --fs-28:28px; --fs-30:30px; --fs-34:34px;
+  --fs-9:9px; --fs-9-5:9.5px; --fs-10:10px; --fs-10-5:10.5px; --fs-11:11px; --fs-11-5:11.5px; --fs-12:12px; --fs-12-5:12.5px; --fs-13:13px; --fs-13-5:13.5px; --fs-14:14px; --fs-14-5:14.5px; --fs-15:15px; --fs-15-5:15.5px; --fs-16:16px; --fs-16-5:16.5px; --fs-17:17px; --fs-18:18px; --fs-19:19px; --fs-20:20px; --fs-21:21px; --fs-22:22px; --fs-23:23px; --fs-24:24px; --fs-25:25px; --fs-26:26px; --fs-28:28px; --fs-30:30px; --fs-32:32px; --fs-34:34px;
   /* 모서리 */
   --r-2:2px; --r-3:3px; --r-4:4px; --r-5:5px; --r-6:6px; --r-7:7px; --r-8:8px; --r-9:9px; --r-10:10px; --r-11:11px; --r-12:12px; --r-13:13px; --r-14:14px; --r-15:15px; --r-16:16px; --r-pill:999px; --r-circle:50%;
   /* 그림자: 1 작은 상자 · 2 떠 있는 칸 · 3 펼침 메뉴 · 4 창 · 5 큰 창 · side 오른쪽에서 나오는 판 · side-l 왼쪽 메뉴 · edge 붙박이 줄 아래 */

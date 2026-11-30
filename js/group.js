@@ -1243,7 +1243,7 @@ function newMemberAsk(k){
   if(!m){ m=document.createElement('div'); m.id='nmModal'; m.className='modal'; m.hidden=true;
     m.innerHTML=`<section class="panel ask-box" role="dialog" aria-modal="true" aria-labelledby="nmTitle"><h2 id="nmTitle">새 멤버 추가</h2>`
       + `<p class="ask-msg">멤버관리에 없는 사람의 이름을 넣으면 바로 멤버로 만들고 담당으로 고릅니다. <b>사번 · 연락처는 멤버관리</b>에서 넣어 주세요.</p>`
-      + `<input id="nmName" data-ime="ko" placeholder="이름" style="width:100%;height:38px;border:1px solid var(--line);border-radius:7px;padding:0 10px;font:inherit;box-sizing:border-box">`
+      + `<input id="nmName" data-ime="ko" placeholder="이름" style="width:100%;height:38px;border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;font:inherit;box-sizing:border-box">`
       + `<p class="err" id="nmErr" style="min-height:1em;margin:6px 0"></p><div class="ask-btns"><button type="button" class="btn primary" id="nmNo">취소</button><button type="button" class="btn primary" id="nmOk">추가하고 고르기</button></div></section>`;
     document.body.appendChild(m);
     m.addEventListener('mousedown', e=>{ if(e.target===m) m.hidden=true; });
@@ -1512,7 +1512,7 @@ const bkGenRow = (x, today, tag) => bkRowHTML({src:x.manual?'m':'g', d:x.d, tm:(
 //  (2026-11-27 다시) 줄마다 이름표를 붙이지 않고 목록마다 상자를 나눠 그 안에 (#bookAll · 상자 제목 = 목록 이름 + 건수 · 표의 칸 이름은 그 목록 것) · 글자를 지우면 고른 목록으로 돌아감 · 날짜만 고른 것은 예전처럼 고른 목록 안에서 · 탭을 누르면 검색어를 지우고 그 목록으로
 //  자료는 로그인한 사람(list) · 로그인 안 한 사람(bookList) 모두 다섯 목록 것을 한 번에 받아 두므로 서버는 그대로
 const BK_ALL_NAME = { mb:'몽몽마방', ...BOOK_CATS };
-const BK_ALL_COLOR = { mb:['#ece9e2','#5c584e'], rent:['#e7efe2','#4f6b3f'], docent:['#e4ecf5','#3d5a80'], prog:['#f6ecdc','#8a5a1c'], coupon:['#f3e6ee','#7d3c62'] };   // [바탕, 글자] — 담당 일정 표 이미지(BK_COLOR)와 같은 색
+const BK_ALL_COLOR = { mb:['var(--gray-92)','var(--yellow-37)'], rent:['var(--green-93a)','var(--green-42)'], docent:['var(--blue-94)','var(--blue-38)'], prog:['var(--amber-soft)','var(--yellow-42b)'], coupon:['var(--purple-92a)','var(--purple-35)'] };   // [바탕, 글자] — 담당 일정 표 이미지(BK_COLOR)와 같은 색
 const bkCatTag = c => `<span class="tag" style="background:${BK_ALL_COLOR[c][0]};color:${BK_ALL_COLOR[c][1]}">${BK_ALL_NAME[c]}</span>`;   // 상자 제목
 function paintBookAll(F){
   const today=todayYmd(), past=$('#bookPast').checked, keys=Object.keys(BK_ALL_NAME);
@@ -3588,7 +3588,7 @@ function renderErp(){
   const c=erpCheck(), r=resTotals(), ok=(a,b)=>Math.abs((a||0)-(b||0))<1;
   const mark = (a,b) => r ? `<td class="ck ${ok(a,b)?'ok':'bad'}">${ok(a,b)?'✓ 같음':`✗ ${won(Math.abs((a||0)-(b||0)))} 차이`}</td>` : '<td></td>';
   const cell = v => `<td class="tot">${v==null?'-':won(v)}</td>`;
-  box.innerHTML = `<div class="psec-t">전산 내역 합계 (${erpList.length}건${miss.length?` + 전산에 없는 ${miss.length}건`:''} · 상품별은 위 예약 내역 줄에) <button type="button" class="btn" id="erpRepaste" style="padding:1px 8px;font-size:11.5px;margin-left:6px" title="사유원 전산의 상품 정보를 다시 복사해 붙여넣기">전산 내역 다시 붙여넣기</button></div>`
+  box.innerHTML = `<div class="psec-t">전산 내역 합계 (${erpList.length}건${miss.length?` + 전산에 없는 ${miss.length}건`:''} · 상품별은 위 예약 내역 줄에) <button type="button" class="btn" id="erpRepaste" style="padding:1px 8px;font-size:var(--fs-11-5);margin-left:6px" title="사유원 전산의 상품 정보를 다시 복사해 붙여넣기">전산 내역 다시 붙여넣기</button></div>`
     + (missRows ? `<table class="ptable sel"><tbody>${missRows}</tbody></table>` : '')
     + `<table class="ptable erp-cmp"><thead><tr><th></th><th>예약 내용</th><th>전산</th><th></th></tr></thead><tbody>`
     + `<tr class="sum"><td>총 금액</td>${cell(r&&r.tot)}${cell(t0.tot)}${mark(r&&r.tot, t0.tot)}</tr>`

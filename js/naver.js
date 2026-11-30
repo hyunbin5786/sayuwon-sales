@@ -803,7 +803,7 @@ function renderFinal(){
 // 칸마다 복사 버튼을 누른 횟수 (분류|성인|학생 기준이라 탭을 다시 열어도 유지)
 const copyCount = key => {
   const c = (state.copies || {})[key] || 0;
-  return `<span class="copycnt" style="font-size:14px;font-weight:${c ? 700 : 400};color:${c ? 'var(--pine)' : 'var(--muted)'}">${c ? `복사 ${c}회` : '아직 복사 안 함'}</span>`;
+  return `<span class="copycnt" style="font-size:var(--fs-14);font-weight:${c ? 700 : 400};color:${c ? 'var(--pine)' : 'var(--muted)'}">${c ? `복사 ${c}회` : '아직 복사 안 함'}</span>`;
 };
 function renderBulk(){
   // 2단계 최종 인원을 그대로 사용
@@ -830,7 +830,7 @@ function renderBulk(){
   // 칸 제목은 핵심인 인원·건수를 크게. 분류명은 같은 열에 평일·주말이 섞였을 때만 작게 표시
   const box = (g, showSlot) => { const i = n++; return `
     <div class="card">
-      <div style="font-size:17px;font-weight:700;margin:0 0 8px">${[g.adult ? `성인 ${g.adult}` : '', g.student ? `학생 ${g.student}` : ''].filter(Boolean).join(' · ')} <span style="color:var(--pine)">· ${g.rows.length}건</span></div>
+      <div style="font-size:var(--fs-17);font-weight:700;margin:0 0 8px">${[g.adult ? `성인 ${g.adult}` : '', g.student ? `학생 ${g.student}` : ''].filter(Boolean).join(' · ')} <span style="color:var(--pine)">· ${g.rows.length}건</span></div>
       ${showSlot ? `<p class="hint" style="margin:-4px 0 8px">${esc(g.slot)}</p>` : ''}
       <textarea class="out" id="bulk${i}" readonly style="min-height:${Math.min(60 + g.rows.length * 20, 240)}px">${esc(toLines(g.rows, ','))}</textarea>
       <div class="row" style="margin-bottom:0;align-items:center"><button class="btn ghost" data-copy="bulk${i}" data-ckey="${esc(g.key)}">복사</button>${copyCount(g.key)}</div>

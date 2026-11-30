@@ -58,5 +58,5 @@
     sql: (s, a) => { const st = db.prepare(s); st.bind(a || []); const o = []; while (st.step()) o.push(st.getAsObject()); st.free(); return o; },
     reset(){ localStorage.removeItem(LS); localStorage.removeItem(VER); try { indexedDB.deleteDatabase('sayuwon'); } catch (_) {} location.reload(); } };
   console.info('[cf] js/devcf.js — cloudflare/worker.js 를 브라우저 SQLite 로 돌리는 중 (진짜 서버에는 쓰지 않음 · 끄기 ?mock=0)');
-  document.addEventListener('DOMContentLoaded', () => { const b = document.createElement('div'); b.textContent = '시험용 (로컬 SQLite · 진짜 DB 아님)'; b.style.cssText = 'position:fixed;right:8px;bottom:8px;z-index:9999;background:#1d4ed8;color:#fff;font:12px sans-serif;padding:3px 8px;border-radius:4px;opacity:.85;pointer-events:none'; document.body.appendChild(b); });
+  document.addEventListener('DOMContentLoaded', () => { const b = document.createElement('div'); b.textContent = '시험용 (로컬 SQLite · 진짜 DB 아님)'; b.style.cssText = 'position:fixed;right:8px;bottom:8px;z-index:9999;background:var(--blue-39);color:var(--white);font:var(--fs-12) sans-serif;padding:3px 8px;border-radius:var(--r-4);opacity:.85;pointer-events:none'; document.body.appendChild(b); });
 })();

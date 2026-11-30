@@ -224,22 +224,22 @@ const SY_DEV = (function(){
   function block(){
     const name=DEV_PAGES[page]||'이 기능';
     const d=document.createElement('div'); d.id='syDevBlock';
-    d.setAttribute('style','position:fixed;inset:0;z-index:99999;background:#f6f4ee;display:flex;align-items:center;justify-content:center;padding:20px;font-family:"Noto Sans KR",system-ui,sans-serif');
-    d.innerHTML='<div style="background:#fff;border:1px solid #dfdace;border-radius:16px;padding:32px 28px;max-width:440px;width:100%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.08)">'
-      +'<div style="font-size:42px;line-height:1">🛠️</div><h1 style="font:600 22px \'Noto Serif KR\',serif;color:#3f5236;margin:14px 0 8px">아직 개발 중입니다</h1>'
-      +'<p style="margin:0 0 20px;color:#4a4740;line-height:1.7;font-size:14.5px">「'+SY.esc(name)+'」은(는) 지금 만들고 확인하는 중인 기능입니다.<br>준비가 끝나면 이 메뉴에서 바로 쓸 수 있습니다.</p>'
-      +'<a href="./" style="display:inline-block;background:#3f5236;color:#fff;text-decoration:none;border-radius:9px;padding:10px 22px;font-weight:700;font-size:14px">첫 화면으로</a></div>';
+    d.setAttribute('style','position:fixed;inset:0;z-index:99999;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;font-family:"Noto Sans KR",system-ui,sans-serif');
+    d.innerHTML='<div style="background:var(--white);border:1px solid var(--line);border-radius:var(--r-16);padding:32px 28px;max-width:440px;width:100%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.08)">'
+      +'<div style="font-size:42px;line-height:1">🛠️</div><h1 style="font:600 var(--fs-22) \'Noto Serif KR\',serif;color:var(--pine);margin:14px 0 8px">아직 개발 중입니다</h1>'
+      +'<p style="margin:0 0 20px;color:var(--gray-30);line-height:1.7;font-size:var(--fs-14-5)">「'+SY.esc(name)+'」은(는) 지금 만들고 확인하는 중인 기능입니다.<br>준비가 끝나면 이 메뉴에서 바로 쓸 수 있습니다.</p>'
+      +'<a href="./" style="display:inline-block;background:var(--pine);color:var(--white);text-decoration:none;border-radius:var(--r-9);padding:10px 22px;font-weight:700;font-size:var(--fs-14)">첫 화면으로</a></div>';
     document.body.appendChild(d); document.documentElement.style.overflow='hidden';
   }
   if(off(page)){ if(document.body) block(); else document.addEventListener('DOMContentLoaded', block); }
   if(isTest && (!isLocal || /[?&]test=1\b/.test(location.search))){   // 테스트 사이트 표시 (배포 사이트와 헷갈리지 않게 · 2026-11-24: 화면 가장자리 빨간 테두리 + 왼쪽 아래 이름표 + 탭 제목 앞 [테스트])
     const t=()=>{ if(document.getElementById('syTestFrame')) return;
       const f=document.createElement('div'); f.id='syTestFrame'; f.setAttribute('aria-hidden','true');
-      f.setAttribute('style','position:fixed;inset:0;z-index:99998;border:5px solid #d32f2f;pointer-events:none;box-sizing:border-box');
+      f.setAttribute('style','position:fixed;inset:0;z-index:99998;border:5px solid var(--red-47);pointer-events:none;box-sizing:border-box');
       const top=document.createElement('div'); top.textContent='테스트 사이트 · 배포 사이트 아님';
-      top.setAttribute('style','position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99999;background:#d32f2f;color:#fff;font:700 12.5px "Noto Sans KR",sans-serif;padding:3px 14px 5px;border-radius:0 0 10px 10px;pointer-events:none;letter-spacing:.02em;white-space:nowrap');
+      top.setAttribute('style','position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99999;background:var(--red-47);color:var(--white);font:700 var(--fs-12-5) "Noto Sans KR",sans-serif;padding:3px 14px 5px;border-radius:0 0 10px 10px;pointer-events:none;letter-spacing:.02em;white-space:nowrap');
       const b=document.createElement('div'); b.textContent='테스트 사이트 · '+(SY_DB_NAME==='배포 DB' ? 'DB = 배포 (아직 분리 전)' : SY_DB_NAME);   // 어느 DB 를 쓰는지 (2026-11-25)
-      b.setAttribute('style','position:fixed;left:12px;bottom:12px;z-index:99999;background:#d32f2f;color:#fff;font:700 12px "Noto Sans KR",sans-serif;padding:4px 10px;border-radius:999px;pointer-events:none');
+      b.setAttribute('style','position:fixed;left:12px;bottom:12px;z-index:99999;background:var(--red-47);color:var(--white);font:700 var(--fs-12) "Noto Sans KR",sans-serif;padding:4px 10px;border-radius:var(--r-pill);pointer-events:none');
       document.body.append(f, b); document.title='[테스트] '+document.title; };   // 위 가운데 이름표(top)는 머리 줄 버튼을 가려서 안 붙임
     if(document.body) t(); else document.addEventListener('DOMContentLoaded', t);
   }
@@ -253,11 +253,11 @@ const SY_DEV = (function(){
   st.textContent='@keyframes sySkelIn{from{opacity:0}to{opacity:1}}@keyframes sySkelMove{from{background-position:100% 0}to{background-position:0 0}}'
     +'.sy-skel{display:block;grid-column:1/-1;opacity:0;animation:sySkelIn .2s ease .18s forwards;pointer-events:none;user-select:none;text-align:left}'
     +'.sy-skel-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}'
-    +'.sy-skel-b{display:block;height:.85em;max-width:100%;border-radius:.4em;background:#e9e5da linear-gradient(90deg,#e9e5da 0,#e9e5da 40%,#f5f2ea 50%,#e9e5da 60%,#e9e5da 100%) 0 0/300% 100% no-repeat;animation:sySkelMove 1.6s linear infinite}'
+    +'.sy-skel-b{display:block;height:.85em;max-width:100%;border-radius:.4em;background:var(--yellow-91a) linear-gradient(90deg,var(--yellow-91a) 0,var(--yellow-91a) 40%,var(--bg) 50%,var(--yellow-91a) 60%,var(--yellow-91a) 100%) 0 0/300% 100% no-repeat;animation:sySkelMove 1.6s linear infinite}'
     +'.sy-skel-b.lg{height:1.1em}.sy-skel-b.sm{height:.7em}'
-    +'.sy-skel-row{display:flex;flex-direction:column;justify-content:center;gap:.5em;padding:.75em .2em;border-bottom:1px solid #eeeae0;box-sizing:border-box}.sy-skel-row:last-child{border-bottom:0}'
-    +'.sy-skel-cards{display:grid;gap:.7em}.sy-skel-card{display:flex;flex-direction:column;justify-content:center;gap:.6em;padding:1em;border:1px solid #e6e1d5;border-radius:10px;background:#fff;box-sizing:border-box}'
-    +'.sy-skel-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.sy-skel-cell{display:flex;flex-direction:column;gap:.4em;min-height:4.2em;padding:.4em;border:1px solid #eeeae0;border-radius:6px;background:#fff;box-sizing:border-box}'
+    +'.sy-skel-row{display:flex;flex-direction:column;justify-content:center;gap:.5em;padding:.75em .2em;border-bottom:1px solid var(--gray-92);box-sizing:border-box}.sy-skel-row:last-child{border-bottom:0}'
+    +'.sy-skel-cards{display:grid;gap:.7em}.sy-skel-card{display:flex;flex-direction:column;justify-content:center;gap:.6em;padding:1em;border:1px solid var(--yellow-91a);border-radius:var(--r-10);background:var(--white);box-sizing:border-box}'
+    +'.sy-skel-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.sy-skel-cell{display:flex;flex-direction:column;gap:.4em;min-height:4.2em;padding:.4em;border:1px solid var(--gray-92);border-radius:var(--r-6);background:var(--white);box-sizing:border-box}'
     +'.sy-skel-text{display:flex;flex-direction:column;gap:.75em;padding:.4em 0}'
     +'tr.sy-skel-tr{pointer-events:none}tr.sy-skel-tr td{padding-top:.8em;padding-bottom:.8em}tr.sy-skel-tr .sy-skel-b{opacity:0;animation:sySkelIn .2s ease .18s forwards,sySkelMove 1.6s linear infinite}'
     +'@media (prefers-reduced-motion:reduce){.sy-skel-b{animation:none}.sy-skel{animation:none;opacity:1}tr.sy-skel-tr .sy-skel-b{animation:none;opacity:1}}'
@@ -329,10 +329,10 @@ const SY_ALERT = (function(){
     const D=T.document; if(!D.body) return; D.getElementById('syAlertHelp')?.remove();
     const edge=/Edg\//.test(navigator.userAgent), cfg=(edge?'edge':'chrome')+'://settings/content/popups', site=location.origin;
     const el = (tag, css, text) => { const x=D.createElement(tag); if(css) x.style.cssText=css; if(text!=null) x.textContent=text; return x; };
-    const BTN='border:0;border-radius:6px;background:#3e4f33;color:#fff;font:600 13px/1 inherit;padding:7px 10px;cursor:pointer;white-space:nowrap';
-    const box=el('div', 'position:fixed;right:16px;bottom:44px;z-index:2147483000;width:min(380px,calc(100vw - 32px));max-height:calc(100vh - 80px);overflow:auto;box-sizing:border-box;background:#fff;color:#222;border:1px solid #cfc9b8;border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.22);padding:14px 14px 12px;font:14px/1.55 "Noto Sans KR",system-ui,sans-serif');
+    const BTN='border:0;border-radius:var(--r-6);background:var(--pine);color:var(--white);font:600 var(--fs-13)/1 inherit;padding:7px 10px;cursor:pointer;white-space:nowrap';
+    const box=el('div', 'position:fixed;right:16px;bottom:44px;z-index:2147483000;width:min(380px,calc(100vw - 32px));max-height:calc(100vh - 80px);overflow:auto;box-sizing:border-box;background:var(--white);color:var(--gray-13);border:1px solid var(--yellow-81);border-radius:var(--r-10);box-shadow:0 8px 28px rgba(0,0,0,.22);padding:14px 14px 12px;font:var(--fs-14)/1.55 "Noto Sans KR",system-ui,sans-serif');
     box.id='syAlertHelp'; box.setAttribute('role','dialog'); box.setAttribute('aria-label','과업 알림 창 허용 안내');
-    box.appendChild(el('b', 'display:block;font-size:15px;margin-bottom:4px', '과업 알림이 저절로 뜨게 해 주세요'));
+    box.appendChild(el('b', 'display:block;font-size:var(--fs-15);margin-bottom:4px', '과업 알림이 저절로 뜨게 해 주세요'));
     box.appendChild(el('div', 'margin-bottom:8px', '브라우저가 알림 창을 막아서, 지금은 화면을 한 번 눌러야 뜹니다. 아래 가운데 하나를 한 번만 해 두면 만지지 않아도 알림을 받습니다.'));
     const row = (text, copy) => { const r=el('div', 'display:flex;gap:8px;align-items:center;margin:4px 0'); r.appendChild(el('span', 'flex:1;min-width:0;word-break:break-all', text));
       if(copy){ const b=el('button', BTN, '복사'); b.type='button'; b.onclick=()=>{ const done=()=>{ b.textContent='복사됨'; T.setTimeout(()=>{ b.textContent='복사'; }, 1500); };
@@ -343,8 +343,8 @@ const SY_ALERT = (function(){
     if(perm==='default'){
       box.appendChild(el('b', 'display:block;margin-top:6px', '가장 쉬운 방법 — 버튼 한 번'));
       const r=row('아래 버튼을 누르고, 브라우저가 물으면 「허용」을 누르세요. 그러면 알림 시각에 화면 오른쪽 아래에 알림이 뜨고, 그것을 누르면 과업 알림 창이 열립니다.'); box.appendChild(r);
-      const ab=el('button', BTN+';padding:10px 14px;font-size:14px;margin:4px 0 2px', '알림 허용'); ab.type='button'; box.appendChild(ab);
-      const say=el('div', 'margin-top:4px;color:#555'); box.appendChild(say);
+      const ab=el('button', BTN+';padding:10px 14px;font-size:var(--fs-14);margin:4px 0 2px', '알림 허용'); ab.type='button'; box.appendChild(ab);
+      const say=el('div', 'margin-top:4px;color:var(--gray-36)'); box.appendChild(say);
       ab.onclick=()=>{ try{ const done = p => { if(p==='granted'){ ab.remove(); say.textContent='허용됐습니다. 이제 알림 시각에 화면 오른쪽 아래에 알림이 뜹니다. (방금 시험 알림을 하나 보냈습니다)'; noti('과업 알림 시험', '이렇게 뜹니다. 누르면 과업 알림 창이 열립니다.'); }
             else say.textContent = p==='denied' ? '차단됐습니다. 주소 칸 왼쪽 끝의 그림을 누르고 「알림」을 「허용」으로 바꾼 뒤 새로 고치면 됩니다.' : '아직 고르지 않았습니다. 버튼을 다시 눌러 「허용」을 골라 주세요.'; };
           const q=T.Notification.requestPermission(done); if(q && q.then) q.then(done, ()=>{}); }catch(_){ say.textContent='이 브라우저에서는 알림을 켤 수 없습니다. 아래 방법을 써 주세요.'; } };
