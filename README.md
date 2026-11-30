@@ -13,6 +13,7 @@
 
 | 날짜 | 화면 | 무엇이 바뀌었나 | 어디까지 |
 |---|---|---|---|
+| 2026-11-30 | 기업 프로모션 할인 | **배포 사이트에서 가리던 것을 풂** — 메뉴의 「test에만 보임」 이름표가 없어지고, 배포 사이트 메뉴(운영보조 › 운영 참고 자료)에 보임 · 만료 알림도 배포 사이트 첫 화면 공통 업무에 뜸 | test 에만 |
 | 2026-11-30 | 협업 여행사 할인 현황 · 예약 현황 공유 | **당일 누적**: 예약 현황 공유에 방문자내역 엑셀을 넣을 때마다 그 날짜의 협업 여행사별 건수 · 인원 · 매출이 저절로 쌓임(여행사별 합만 저장) → 협업 여행사 화면의 집계 기록에 「당일 누적」 카드로 보임(쌓인 날 · 기록 없는 날) · 기간이 끝나 방문 엑셀로 집계하면 **「당일 누적과 견줌」 표**로 빠진 것이 있는지 봄 · **그림 추가**: 구분 비중 띠 · 여행사 비중 막대 · 달별 / 기간별 기둥(자세한 표는 그대로) | test 에만 |
 | 2026-11-30 | 협업 여행사 할인 현황 | **표를 스크롤할 때 머리줄(구분 · 여행사 …) 위로 줄이 비치던 틈을 없앰** · **찾기 칸을 「＋ 추가」 버튼과 같은 줄로** · 구분 이름표를 둥근 모양으로 | test 에만 |
 | 2026-11-30 | 협업 여행사 할인 현황 | **구분은 「신규선정」 · 「선정유지」 둘 중에서 고르기**(직접 적는 칸 → 고르는 이름표 · 예전에 적어 둔 구분은 그대로 두고 같은 뜻으로 읽어 보임) · 목록이 구분별로 묶여 보임 · **화면을 두 열로**(왼쪽 여행사 · 오른쪽 집계 기록 · 좁으면 한 열) · **집계 기록에 통계 추가**: 여행사별 건수 · 인원 · 인원 비중 · 매출 · 매출 비중에 더해 건당 인원 · 1인당 매출 · 실적 없는 여행사 · 구분별 합계 · 엑셀 전체 방문 가운데 협업 여행사 비중 · 달별 · 기간별(앞 기간과 견줌) · 못 찾은 줄 목록(미리 보기에서만) · 방문 엑셀은 끌어다 놓아도 됨 | test 에만 |
@@ -137,7 +138,7 @@
 | 운영보조 › 운영 참고 자료 | 분실물 찾기 (접수 · 찾기는 로그인 없이) | `lost.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/lost.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/lost.html) | 쓰는 중 |
 | 운영보조 › 운영 참고 자료 | 사고현황 접수 | `accident.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/accident.html) | 쓰는 중 |
 | 운영보조 › 운영 참고 자료 | 재고관리 | `stock.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/stock.html) | 테스트에만 |
-| 운영보조 › 운영 참고 자료 | 기업 프로모션 할인 | `promo.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/promo.html) | 테스트에만 |
+| 운영보조 › 운영 참고 자료 | 기업 프로모션 할인 | `promo.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/promo.html) | 쓰는 중 |
 | 운영보조 › 운영 참고 자료 | 스마트스토어 발송 보고 | `ship.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/ship.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/ship.html) | 메뉴에서 뺌 (주소로만) |
 | 홍보 보조 | 홍보 기자 리스트 | `press.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/press.html) | 테스트에만 |
 | 매뉴얼 | 고객 응대 매뉴얼 | `manual.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/manual.html) | 테스트에만 |
