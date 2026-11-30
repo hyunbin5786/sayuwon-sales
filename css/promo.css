@@ -20,7 +20,8 @@
 .pm-cd{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#2d4f86;white-space:pre-wrap}
 .pm-pd b{display:block;font-size:13.5px}
 .pm-pd.warn b{color:#a0522d}.pm-pd.red b{color:#b5442c}.pm-pd.over b{color:#888}
-.pm-pd .pm-ack{display:block;margin-top:5px}
+.pm-pd .pm-ack{display:inline-flex;align-items:center;gap:5px;margin-top:5px;font-size:12.5px;cursor:pointer}   /* 만료 알림 확인 체크 칸 */
+.pm-pd .pm-ack input{width:16px;height:16px;margin:0;accent-color:var(--pine);cursor:pointer}
 .pm-ed{text-align:right}
 .pm2 td.empty{text-align:center;color:var(--muted);padding:28px}
 /* 펼친 줄: 칸 이름 + 눌러서 바로 고치는 칸 (js/stable.js 가 td[data-k] 를 저장) */
@@ -33,6 +34,16 @@
 .pm-f td{flex:1;box-sizing:border-box;min-height:34px;padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;white-space:pre-wrap;outline:none;cursor:text}
 .pm-f td:focus{border-color:var(--pine);background:#fffbe9}
 .pm-db{display:flex;justify-content:flex-end;margin-top:10px}
+/* 「＋ 추가」 창 */
+#addModal{overflow:auto;padding-top:60px}
+.pmodal .panel.pm-win{max-width:780px;outline:none}
+.pm-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 12px}
+.pm-form label{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:12px;color:var(--muted)}
+.pm-form label.w2{grid-column:span 2}
+.pm-form input,.pm-form select,.pm-form textarea{box-sizing:border-box;width:100%;min-height:34px;padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;font:inherit;font-size:13px;color:var(--ink);outline:none}
+.pm-form textarea{resize:vertical;line-height:1.5}
+.pm-form input:focus,.pm-form select:focus,.pm-form textarea:focus{border-color:var(--pine)}
+.pm-win .err{margin:8px 0 0}
 @media (max-width:1000px){ .pm2 th.h-co{width:24%} .pm2 th.h-dc{width:26%} .pm2 th.h-cd{width:130px} .pm2 th.h-pd{width:150px} }
 /* 휴대폰: 줄마다 카드로 쌓음 · 가로로 꽉 차게 */
 @media (max-width:700px){
@@ -48,4 +59,8 @@
   .pm2 tr.pm-d>td{padding:2px 12px 14px}
   .pm-f tbody{grid-template-columns:1fr 1fr}
   .pm-f tr.m2{grid-column:span 2}
+  #addModal{padding:12px}
+  .pm-form{grid-template-columns:1fr 1fr}
+  .pm-form label.m2,.pm-form label:nth-child(-n+3),.pm-f tr:nth-child(-n+3){grid-column:span 2}   /* 구분 · 업체명 · 대상 인원도 한 줄씩 — 반쪽 칸이 혼자 남지 않게 */
+  .pm-win .dm-btns .btn{flex:1}
 }

@@ -40,15 +40,17 @@
     const d=dday(p.to), acks=(T && T.data().acks||{})[r.id]||{}, al=opsPromoAlerts({rows:[r], acks:(T && T.data().acks)||{}}, today(), MONTHS).filter(a=>a.due<=today())
       .sort((a,b)=>+a.kind.slice(1) - +b.kind.slice(1)).slice(0,1);   // 알림이 둘(2달 전 · 1달 전) 다 떠 있으면 가까운 것 하나만 — 그것을 확인하면 앞의 것도 같이 끝난다 (아래 data-ack)
     return {cls: d<0 ? 'over' : d<=31 ? 'red' : d<=62 ? 'warn' : '', html:`<b>${d<0?`만료 ${-d}일 지남`:d===0?'오늘 만료':`D-${d}`}</b>${per}`
-      + al.map(a=>`<button type="button" class="btn sm pm-ack" data-ack="${esc(r.id)}|${a.kind}" title="공통 업무 알림을 끝냄">${a.label} 확인</button>`).join('')
-      + (Object.keys(acks).length ? `<small>${Object.keys(acks).map(k=>+k.slice(1)).sort((a,b)=>a-b)[0]}달 전 확인함</small>` : '')}; }
+      + ackHtml(r.id, al[0], Object.keys(acks).map(k=>+k.slice(1)).sort((a,b)=>a-b)[0])}; }
+  // 만료 알림 확인 = 체크 칸 (2026-11-30 · 전에는 버튼): 떠 있는 알림이 있으면 빈 체크 칸, 없고 확인한 것이 있으면 체크된 칸 — 체크하면 공통 업무에서 빠지고, 풀면 다시 보인다
+  const ackHtml = (id, a, done) => a ? `<label class="pm-ack"><input type="checkbox" data-ack="${esc(id)}|${a.kind}">${a.label} 확인</label>`
+    : done ? `<label class="pm-ack"><input type="checkbox" data-ack="${esc(id)}|m${done}" checked>만료 ${done}달 전 확인</label>` : '';
   // ---- 표 그리기 (2026-11-30 · 16열 → 6열): 자료의 칸은 그대로 두고 보이는 것만 묶는다 — 업체(업체명 · 구분 · 대상 인원) · 할인 내용(관람 ~ 업체 할인 · 기타) · 증빙 확인 · 허용 인원 · 할인 코드 · 기간(남은 날) · 「수정」
   //  줄(또는 「수정」)을 누르면 그 아래에 칸 14개가 펼쳐지고, 거기서 칸을 눌러 바로 고친다 (저장 · 추가 · 삭제 · 받기는 js/stable.js 그대로 — stable 이 그린 표를 afterRender 에서 이 모양으로 바꿔 그림 · 고치는 칸은 td[data-k], 그 줄은 tr[data-sid])
   const DISC = ['view','food','cha','ma','gaga','corp'], LBL = Object.fromEntries(COLS.map(c=>[c.k, c.l]));
   const FORM = [['tag'],['name',2],['target'],['code','m'],['period','m'],['ppl',2],['proof',2],['etc',2],['view'],['food'],['cha'],['ma'],['gaga'],['corp']];   // 펼친 줄의 칸 순서 · [칸, 2 = 두 칸 너비 · 'm' = 휴대폰에서만 두 칸 너비]
   const TAGC = {'신규':'grp', '연장':'ind'};
   const has = v => { const s=String(v||'').trim(); return !!s && s!=='-'; };   // 「-」 만 적은 칸은 없는 것으로 보임 (자료는 그대로)
-  let open='', adding=false, prevIds=null;
+  let open='';
   function rowHtml(r){ const e=expOf(r), isOpen=open===r.id, nm=String(r.name||'').trim();
     const chips=DISC.filter(k=>has(r[k])).map(k=>`<span class="pm-chip"><i>${LBL[k]}</i>${esc(r[k])}</span>`).join('');
     return `<tr class="pm-r${isOpen?' open':''}${e.cls==='over'?' over':''}" data-row="${esc(r.id)}">`
@@ -62,20 +64,40 @@
         + FORM.map(([k,w])=>`<tr data-sid="${esc(r.id)}"${w?` class="${w===2?'w2':'m2'}"`:''}><th>${LBL[k]}</th><td data-k="${k}" data-l="${esc(LBL[k])}" contenteditable="plaintext-only" spellcheck="false">${esc(r[k]||'')}</td></tr>`).join('')
         + `</tbody></table><div class="pm-db"><button type="button" class="btn sm" data-sdel="${esc(r.id)}">삭제</button></div></td></tr>` : ''); }
   function draw(data){ const tb=$('#tbl'); if(!tb) return;
-    const ids=data.rows.map(r=>r.id); if(adding && prevIds){ const n=ids.find(id=>!prevIds.includes(id)); if(n){ open=n; adding=false; } } prevIds=ids;   // 「＋ 추가」로 생긴 줄은 펼쳐서 바로 적게
     const q=String($('#q').value||'').replace(/\s/g,'').toLowerCase();
     let L=data.rows.slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ko'));   // 업체명 오름차순
     if(q) L=L.filter(r=>COLS.map(c=>r[c.k]||'').join(' ').replace(/\s/g,'').toLowerCase().includes(q));
     tb.innerHTML = `<thead><tr><th class="h-co">업체</th><th class="h-dc">할인 내용</th><th class="h-pf">증빙 확인 · 허용 인원</th><th class="h-cd">할인 코드</th><th class="h-pd">기간</th><th class="h-ed"></th></tr></thead><tbody>`
       + (L.length ? L.map(rowHtml).join('') : `<tr><td colspan="6" class="empty">${q?'찾은 것이 없습니다.':'아직 없습니다. 「＋ 추가」를 눌러 주세요.'}</td></tr>`) + `</tbody>`; }
-  $('#addBtn').addEventListener('click', ()=>{ adding=true; }, true);
+  // ---- 「＋ 추가」 = 창 (2026-11-30 · 전에는 빈 줄이 바로 생김): 칸을 적고 「저장」을 눌러야 줄이 생긴다 · × · Esc 로 닫으면 버림
+  const AM=$('#addModal'), AF=$('#addForm'), AS=$('#addSave'), MULTI={code:1, proof:1, ppl:1, etc:1}, TAGS=['신규','연장','유지'];
+  AF.innerHTML = FORM.map(([k,w])=>`<label class="${w===2?'w2':w?'m2':''}"><span>${LBL[k]}${k==='name'?' *':''}</span>`
+    + (k==='tag' ? `<select data-f="tag">${TAGS.map(t=>`<option>${t}</option>`).join('')}</select>` : MULTI[k] ? `<textarea data-f="${k}" rows="2"></textarea>`
+      : `<input data-f="${k}" type="text" autocomplete="off"${k==='name'?' data-ime="ko"':''}${k==='period'?' placeholder="26.01.01~26.12.31"':''}>`) + `</label>`).join('');
+  const addVals = () => { const o={}; AF.querySelectorAll('[data-f]').forEach(el=>{ o[el.dataset.f]=el.value.trim(); }); return o; };
+  const addErr = m => { const p=$('#addErr'); p.textContent=m||''; p.hidden=!m; };
+  const addDirty = () => { const v=addVals(); AS.classList.toggle('dirty', Object.keys(v).some(k=>k==='tag' ? v[k]!=='신규' : !!v[k])); };   // 적은 것이 있으면 「저장」에 노란 점 (헌법 여섯)
+  const closeAdd = () => { AM.hidden=true; };
+  $('#addBtn').onclick = () => { AF.querySelectorAll('[data-f]').forEach(el=>{ el.value = el.dataset.f==='tag' ? '신규' : ''; }); addErr(''); addDirty(); AS.disabled=false; AM.hidden=false; AF.querySelector('[data-f="name"]').focus(); };
+  AF.addEventListener('input', ()=>{ addDirty(); addErr(''); }); AF.addEventListener('change', addDirty);
+  AM.querySelector('.win-x').onclick = closeAdd;
+  async function addSave(){ const v=addVals(); if(!v.name){ addErr('업체명을 적어 주세요.'); AF.querySelector('[data-f="name"]').focus(); return; }
+    const id='s'+Date.now().toString(36); AS.disabled=true;
+    const ok=await T.change(d=>{ d.rows.push({...v, id}); return d; }, `추가: ${v.name}`); AS.disabled=false; if(!ok) return;
+    closeAdd(); $('#q').value=''; T.render(); toast('추가했습니다.'); const tr=document.querySelector(`#tbl tr[data-row="${id}"]`); if(tr) tr.scrollIntoView({block:'center'}); }
+  AS.onclick = addSave;
+  AM.addEventListener('keydown', e=>{ if(e.key==='Escape') closeAdd(); else if(e.key==='Enter' && !e.isComposing && e.target.matches('input')){ e.preventDefault(); addSave(); } });
   document.addEventListener('click', e=>{ const tr=e.target.closest && e.target.closest('#tbl tr.pm-r'); if(!tr) return;
-    if(e.target.closest('button') ? !e.target.closest('[data-edit]') : String(getSelection()).trim()) return;   // 다른 버튼(알림 확인) · 글자를 긁는 중이면 펼치지 않음
+    if(e.target.closest('label,input')) return;   // 알림 확인 체크 칸
+    if(e.target.closest('button') ? !e.target.closest('[data-edit]') : String(getSelection()).trim()) return;   // 글자를 긁는 중이면 펼치지 않음
     open = open===tr.dataset.row ? '' : tr.dataset.row; draw(T.data()); });
   T = syTable({ id:'promodb', type:'기업프로모션', cols:COLS, seed:SEED, nameKey:'name', focusKey:'name', blank:{tag:'신규'},
     afterRender:draw, toast, ask,
-    el:{table:'#tbl', add:'#addBtn', q:'#q', st:'#st', sum:'#sum', log:'#log'} });
-  document.addEventListener('click', e=>{ const b=e.target.closest('[data-ack]'); if(!b) return; const [id,k]=b.dataset.ack.split('|'), r=T.data().rows.find(x=>x.id===id); if(!r) return;
+    el:{table:'#tbl', q:'#q', st:'#st', sum:'#sum', log:'#log'} });
+  document.addEventListener('change', e=>{ const b=e.target.closest && e.target.closest('#tbl input[data-ack]'); if(!b) return; const [id,k]=b.dataset.ack.split('|'), r=T.data().rows.find(x=>x.id===id); if(!r) return;
+    if(!b.checked){   // 체크를 풀면 그 확인만 지움 → 알림 때가 지났으면 공통 업무에 다시 보임
+      T.change(d=>{ if(d.acks && d.acks[id]){ delete d.acks[id][k]; if(!Object.keys(d.acks[id]).length) delete d.acks[id]; } return d; }, `알림 확인 풀기: ${String(r.name).split('\n')[0]} ${+k.slice(1)}달 전`)
+        .then(ok=>{ if(ok) toast('확인을 풀었습니다.'); else T.render(); }); return; }
     T.change(d=>{ d.acks=d.acks||{}; d.acks[id]={...(d.acks[id]||{}), [k]:{at:new Date().toISOString(), by:user.name||''}}; const n=+k.slice(1), at=d.acks[id][k]; (MONTHS||[2,1]).filter(x=>x>n).forEach(x=>{ d.acks[id]['m'+x]=d.acks[id]['m'+x]||at; }); return d; }, `알림 확인: ${String(r.name).split('\n')[0]} ${+k.slice(1)}달 전`)   // 더 가까운 알림을 확인하면 그 앞(더 먼) 알림도 끝남
-      .then(ok=>{ if(ok) toast('알림을 확인했습니다 · 공통 업무에서 빠집니다.'); }); });
+      .then(ok=>{ if(ok) toast('알림을 확인했습니다 · 공통 업무에서 빠집니다.'); else T.render(); }); });
 })();
