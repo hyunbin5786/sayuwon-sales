@@ -98,6 +98,15 @@ header .man-btn svg{flex:none}
 .smenu .sm-sub{color:var(--pine);font-size:var(--fs-13);font-weight:800;letter-spacing:.02em;margin-top:12px;padding:4px 6px}   /* 2026-11-24: 초록 글씨만 (바탕 · 왼쪽 선 없앰) */
 .smenu .sm-g:has(.sm-sub) .sm-i{margin-left:16px}
 .smenu .sm-g:has(.sm-sub) .sm-chips{padding-left:20px}
+/* 메뉴 즐겨찾기 (2026-12-01 · js/menu.js 「메뉴 즐겨찾기」): 로그인했으면 항목마다 [별표][메뉴 이름] 한 줄(.sm-r) · 별표 단 것은 맨 위 「즐겨찾기」 묶음(.sm-favg) */
+.smenu .sm-r{display:flex;align-items:center;margin-top:4px}
+.smenu .sm-r > .sm-i{flex:1;min-width:0;margin-top:0}
+.smenu .sm-g:has(.sm-sub) .sm-r{margin-left:8px}
+.smenu .sm-g:has(.sm-sub) .sm-r > .sm-i{margin-left:0}
+.smenu .sm-star{flex:none;width:28px;height:32px;margin-right:-2px;padding:0;border:0;border-radius:var(--r-8);background:none;color:var(--yellow-74);font:400 var(--fs-16) var(--sans);line-height:1;cursor:pointer}
+.smenu .sm-star:hover{color:var(--yellow-69)}
+.smenu .sm-star.on{color:var(--yellow-69)}
+.smenu .sm-star:focus-visible{outline:2px solid var(--pine-soft);outline-offset:-2px}
 .smenu .sm-i b .sm-dev{display:inline-block;margin-left:6px;font:700 var(--fs-10-5) var(--sans,sans-serif);color:var(--yellow-42);background:var(--yellow-96b);border-radius:var(--r-pill);padding:1px 7px;vertical-align:1px}   /* 배포 사이트의 개발 중 기능 (2026-11-24) */
 .smenu .sm-panel{scrollbar-width:none;-ms-overflow-style:none}   /* 메뉴는 스크롤 막대 없이 굴리면 스크롤 (2026-11-24) */
 .smenu .sm-panel::-webkit-scrollbar{display:none;width:0;height:0}

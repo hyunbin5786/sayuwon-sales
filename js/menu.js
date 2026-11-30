@@ -80,16 +80,38 @@ window.syFont = (function(){
   const vis = it => isItem(it) && shown(it.key) && (logged || guestOk(it.key));
   const guestSync = () => { const box=document.querySelector('.gshare'); if(!box) return; let any=false;   // 첫 화면의 로그인 전 바로가기: 「로그인 없이」를 끈 것은 숨김 · 다 숨으면 상자도
     box.querySelectorAll('[data-gmenu]').forEach(el=>{ const on=guestOk(el.dataset.gmenu); el.hidden=!on; if(on) any=true; }); box.hidden=!any; };
-  const itemHTML = it => it.chips ? `<div class="sm-chips">${it.chips.map(([k,l])=>`<a class="sm-chip" href="${base}group.html?book=${k}">${esc(l)}</a>`).join('')}</div>`
+  // ===== 메뉴 즐겨찾기 (2026-12-01): 로그인한 사람마다 메뉴 이름 앞 별표(☆ / ★) — 누르면 켜고 끔(그 화면으로 가지 않음). 별표 단 메뉴는 맨 위 「즐겨찾기」 묶음으로 옮겨 감(원래 묶음에서는 빠짐 · 메뉴 순서대로) =====
+  //  저장: 공유 기록(calls) 한 줄 · 사람마다 id = mfav + (이름|사번)의 짧은 해시(사번이 id 에 드러나지 않게) · 통화 구분 「메뉴즐겨찾기」 · 수정 기록 칸 {fav:[항목 열쇠], at}. 서버 코드는 그대로(put · list)
+  //  읽기: 이 브라우저의 기억(sy_menu_fav · 사람별)으로 바로 그리고 → 같이 쓰는 사본(SY.listCached) · 메뉴를 열 때 SY.list(바뀐 것만) · 다른 창의 저장(SY.live)에서 더 새것(at)이면 바꿔 그림.
+  //   목록(최근 2,000줄)에서 그 줄이 안 보여도 이 브라우저의 기억은 지우지 않음. 가림 규칙(메뉴 설정 · 개발 중 화면)이 먼저 — 숨긴 메뉴는 별표를 달아도 안 보임. 대상 = 화면으로 가는 항목만(예약현황 공유 이름표 · 메뉴 설정 버튼은 아님)
+  const me0 = (()=>{ try{ return JSON.parse(localStorage.getItem('sy_user')||'null')||{}; }catch(_){ return {}; } })();
+  const FAV_ID = (()=>{ if(!logged) return ''; const s=String(me0.name)+'|'+String(me0.emp); let a=0x811c9dc5, b=0x01000193;
+    for(let i=0;i<s.length;i++){ const c=s.charCodeAt(i); a=Math.imul(a^c, 0x01000193)>>>0; b=Math.imul(b^c, 0x5bd1e995)>>>0; }
+    return 'mfav'+a.toString(36)+b.toString(36); })();
+  const favLS = () => { try{ return JSON.parse(localStorage.getItem('sy_menu_fav')||'{}')||{}; }catch(_){ return {}; } };
+  let fav = (favLS()[FAV_ID] || {fav:[], at:''});
+  if(!Array.isArray(fav.fav)) fav={fav:[], at:''};
+  const isFav = it => !!(logged && it.href && fav.fav.includes(it.key));
+  const favKeep = () => { try{ const all=favLS(); all[FAV_ID]=fav; localStorage.setItem('sy_menu_fav', JSON.stringify(all)); }catch(_){} };
+  const favTake = row => { if(!row || row.id!==FAV_ID || row.deleted) return false; let h=null; try{ h=JSON.parse(row.history||'{}'); }catch(_){}   // 서버(또는 다른 창)의 것이 더 새것이면 받음
+    if(!h || !Array.isArray(h.fav) || String(h.at||'')<=String(fav.at||'')) return false;
+    fav={fav:h.fav.filter(k=>typeof k==='string'), at:String(h.at)}; favKeep(); return true; };
+  const itemHTML = it => it.chips ?`<div class="sm-chips">${it.chips.map(([k,l])=>`<a class="sm-chip" href="${base}group.html?book=${k}">${esc(l)}</a>`).join('')}</div>`
     : it.cfgBtn ? `<a class="sm-i" href="#" data-smcfg><b>${esc(it.b)}</b></a>`
-    : `<a class="sm-i${isHere(it.href)?' on':''}" href="${esc(it.href)}"${it.go?` data-go="${it.go}"`:''}><b>${esc(it.b)}${typeof SY_DEV!=="undefined" && SY_DEV.tag && SY_DEV.tag(it.href)?`<small class="sm-dev">test에만 보임</small>`:""}</b></a>`;   /* 개발 중 기능: 배포 사이트엔 이름표 없음 · 테스트 사이트에만 「test에만 보임」 (2026-11-25 · js/common.js SY_DEV.tag) */
-  const groupHTML = g => { const its=g.items.filter((it, n, a)=>{ if(!it.sub) return vis(it);
-      for(let j=n+1; j<a.length && !a[j].sub; j++) if(vis(a[j])) return true; return false; });   // 소제목은 그 아래에 보이는 항목이 있을 때만
+    : (logged ? `<div class="sm-r"><button type="button" class="sm-star${isFav(it)?' on':''}" data-smfav="${esc(it.key)}" aria-pressed="${isFav(it)}" title="${isFav(it)?'즐겨찾기 빼기':'즐겨찾기'}" aria-label="${esc(it.b)} 즐겨찾기">${isFav(it)?'★':'☆'}</button>` : '')
+      + `<a class="sm-i${isHere(it.href)?' on':''}" href="${esc(it.href)}"${it.go?` data-go="${it.go}"`:''}><b>${esc(it.b)}${typeof SY_DEV!=="undefined" && SY_DEV.tag && SY_DEV.tag(it.href)?`<small class="sm-dev">test에만 보임</small>`:""}</b></a>`   /* 개발 중 기능: 배포 사이트엔 이름표 없음 · 테스트 사이트에만 「test에만 보임」 (2026-11-25 · js/common.js SY_DEV.tag) */
+      + (logged ? '</div>' : '');
+  const visG = it => vis(it) && !isFav(it);   // 묶음 안: 즐겨찾기로 옮겨 간 것은 뺌
+  const groupHTML = g => { const its=g.items.filter((it, n, a)=>{ if(!it.sub) return visG(it);
+      for(let j=n+1; j<a.length && !a[j].sub; j++) if(visG(a[j])) return true; return false; });   // 소제목은 그 아래에 보이는 항목이 있을 때만
     return its.some(isItem) ? `<details class="sm-g" data-acc="${g.k}"${(MQ.matches || (g.k in st ? st[g.k] : false))?' open':''}><summary>${esc(g.t)}</summary>${its.map(it=>it.sub ? `<div class="sm-sub">${esc(it.sub)}</div>` : itemHTML(it)).join('')}</details>` : ''; };
+  const favHTML = () => { const its=[]; G.forEach(g=>g.items.forEach(it=>{ if(isFav(it) && vis(it)) its.push(it); }));   // 맨 위 「즐겨찾기」 묶음 (별표 단 것이 보일 때만 · 펼침 기억 열쇠 fav · 기억이 없으면 펼친 채)
+    return its.length ? `<details class="sm-g sm-favg" data-acc="fav"${(MQ.matches || !('fav' in st) || st.fav)?' open':''}><summary>즐겨찾기</summary>${its.map(itemHTML).join('')}</details>` : ''; };
   // 맨 위 「나의 할일」(로그인한 사람만 · 설정에 따라) = 헤더의 「나의 할일」 버튼과 같은 것을 엶 (같은 자료라 체크는 PC 와 그대로 이어짐 · 휴대폰 헤더에서는 그 버튼을 숨기므로 여기에 둠)
   //  맨 아래: 로그아웃(PC · 휴대폰 모두 · 헤더의 로그아웃 버튼은 css 로 숨김 · 2026-11-26) / 로그인 안 했으면 「로그인」(누르면 첫 화면 = 로그인 화면 · 첫 화면에서는 넣지 않음)
   const navHTML = () => ``   /* 맨 위 「메뉴」 글자 · × 버튼은 없앰 (2026-11-26 · 헤더의 메뉴 버튼에 이미 「메뉴」라 적혀 있고 그 버튼을 다시 누르면 접힘 · 바깥을 누르거나 Esc 로도 닫힘) */
     + (logged && shown('my') ? `<div class="sm-m"><button type="button" class="sm-my" data-smmy>나의 할일</button></div>` : '')
+    + favHTML()
     + G.map(groupHTML).join('')
     + (logged ? `<button type="button" class="sm-out" data-smout>로그아웃</button>` : `<p class="sm-note">로그인하면 모든 메뉴가 보입니다.</p>` + (isHomePg ? '' : `<a class="sm-in" href="${base}index.html">로그인</a>`));
   const wrap=document.createElement('div'); wrap.className='smenu'; wrap.id='smenu'; wrap.hidden=true;
@@ -104,6 +126,21 @@ window.syFont = (function(){
   const cfgPull = () => (typeof SY==='undefined' ? Promise.resolve(null) : SY.callRaw({action:'menuGet'})).then(j=>{ if(!j || !j.ok) return false;
       const c=cfgParse(j), s=JSON.stringify(c); if(s!==JSON.stringify(cfg)){ cfg=c; try{ localStorage.setItem('sy_menu_cfg', s); }catch(_){} draw(); } return true; }).catch(()=>false);
   cfgPull();
+  // 즐겨찾기 받기 · 저장 (위 「메뉴 즐겨찾기」)
+  //  서버 줄이 이 브라우저의 것보다 옛것이면(저장이 서버에 닿기 전에 화면을 옮긴 경우 등) 이 브라우저의 것을 다시 올림
+  const favFrom = items => { const r=(items||[]).find(x=>x && x.id===FAV_ID); if(favTake(r)){ draw(); return; }
+    if(!r || !fav.at) return; let h=null; try{ h=JSON.parse(r.history||'{}'); }catch(_){}
+    if(h && String(h.at||'')<String(fav.at)) favSave(); };
+  const favPull = full => { if(!logged || typeof SY==='undefined') return; (full ? SY.list() : SY.listCached()).then(j=>favFrom(full ? (j && j.items) : j)).catch(()=>{}); };
+  let favTimer=0;
+  const favSave = () => { clearTimeout(favTimer); favTimer=setTimeout(()=>{   // 잇달아 누르면 마지막 것만 올림
+    const now=fav.at, item={id:FAV_ID, callType:'메뉴즐겨찾기', saved:now, takenBy:me0.name||'', owner:'', summary:'메뉴 즐겨찾기', history:JSON.stringify(fav)};
+    SY.call({action:'put', item}).then(()=>{ try{ SY.live.post({t:'put', item}); }catch(_){} }).catch(()=>{}); }, 300); };
+  if(logged && typeof SY!=='undefined'){ favPull(false); try{ SY.live.on(m=>{ if(m && m.t==='put' && m.item) favFrom([m.item]); }); }catch(_){} }
+  wrap.addEventListener('click', e=>{ const s=e.target.closest('[data-smfav]'); if(!s) return; e.preventDefault(); e.stopPropagation();
+    const k=s.dataset.smfav, on=!fav.fav.includes(k);
+    fav={fav: on ? [...fav.fav, k] : fav.fav.filter(x=>x!==k), at:new Date().toISOString()}; favKeep(); draw(); favSave();
+    const f=wrap.querySelector(`[data-smfav="${CSS.escape(k)}"]`); if(f) f.focus({preventScroll:true}); }, true);
   // 메뉴 설정 창: 묶음마다 항목 · PC ☐ · 모바일 ☐ · 로그인 없이 ☐ (체크 = 보임). 「저장」을 눌러야 모두에게 적용. 로그인해야 열리는 화면의 「로그인 없이」 칸은 잠김 (저장하지도 않음 — data-smck 없음)
   let mc=null;
   const mcRows = () => [{t:'맨 위', items:[{key:'my', b:'나의 할일'}]}].concat(G.map(g=>({t:g.t, items:g.items.filter(isItem).map(it=>({key:it.key, b:it.b}))})).filter(g=>g.items.length));
@@ -184,7 +221,7 @@ window.syFont = (function(){
   document.addEventListener('keydown', e=>{ if(e.key!=='Escape') return; const z=document.querySelector('.man-zoom'); if(z){ z.remove(); return; } if(!man.hidden) closeMan(); });
   // 메뉴는 어느 화면이든 헤더 아래에 떠서 뒤를 옅게 어둡게 하고, 어두운 곳 · ☰ · Esc 로 닫힘 (2026-11-28 · 첫 화면에서만 왼쪽에 붙여 두던 모양은 없앰 — 품목관리 · 멤버관리에서 바깥을 눌러도 안 닫히고 화면 왼쪽을 가렸음)
   const setTop = () => document.documentElement.style.setProperty('--sm-top', Math.max(0, Math.round(hd.getBoundingClientRect().bottom))+'px');
-  const open = v => { if(v) setTop(); wrap.hidden=!v; document.documentElement.classList.toggle('smenu-open', v); btn.classList.toggle('on', v); };
+  const open = v => { if(v){ setTop(); favPull(true); } wrap.hidden=!v; document.documentElement.classList.toggle('smenu-open', v); btn.classList.toggle('on', v); };
   window.addEventListener('resize', ()=>{ if(!wrap.hidden) setTop(); });
   hd.addEventListener('click', e=>{ if(!wrap.hidden && e.target.closest('button')!==btn) open(false); });   // 헤더의 다른 곳도 메뉴 바깥
   window.syMenu = open;
