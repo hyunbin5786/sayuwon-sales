@@ -117,14 +117,14 @@ function renderLost(hit){
     const chips=[['open','진행 중'],['all','전체'], ...LOST_ST[b.kind].map(s=>[s,s])].map(([v,l])=>`<button type="button" class="chip${f===v?' on':''}" data-lf="${bi}|${esc(v)}">${esc(l)} <small>${cnt(v)}</small></button>`).join('');
     const cols=b.cols.filter(c=>!(GUEST && c[3]==='in'));   // 넷째 값 'in' = 로그인한 사람에게만 보이는 열 (분실물 신고자 = 고객 이름 · 번호 · 2026-11-27 — 서버도 로그인 없는 사람에게는 보내지 않음)
     const tr=x=>{ const s=stOf(x), ps=Array.isArray(x.d.photos) ? x.d.photos : [];
-      return `<tr class="${b.open.includes(s)?'':'closed'}">`
+      return `<tr class="${b.open.includes(s)?'':'closed'}"${GUEST ? '' : ` data-edit="${esc(x.r.id)}" tabindex="0"`}>`   // 2026-11-30: 「수정」 버튼 없이 줄을 누르면 고치기 창 (로그인한 사람만 · 사진 · 상태 고르기는 제 할 일만)
         + (b.photo ? `<td class="lost-ph">${ps.length ? `<img data-phimg="${esc(ps[0].id)}" data-phview="${esc(ps[0].id)}" alt="${esc(x.d.item||'사진')}" title="누르면 크게">${ps.length>1?`<small>+${ps.length-1}</small>`:''}` : `<span class="hint">${esc(b.noPhoto ?? '사진 없음')}</span>`}</td>` : '')
         + cols.map(([k,,fn])=>{ const v=fn?fn(x.d[k], x.d):x.d[k]||''; return `<td>${v && typeof v==='object' ? v.html : esc(v)}</td>`; }).join('')   // {html} 이면 그대로 (물품 아래 줄에 설명)
-        + (GUEST ? `<td class="st st-${esc(s)}">${esc(s)}</td><td></td></tr>`   // 로그인 없이: 상태는 보기만 · 열기 없음
-          : `<td class="st st-${esc(s)}"><select class="lost-st" data-lst="${esc(x.r.id)}" title="상태 바꾸기">${LOST_ST[b.kind].map(o=>`<option${o===s?' selected':''}>${esc(o)}</option>`).join('')}</select></td><td class="r"><button type="button" class="btn sm" data-edit="${esc(x.r.id)}">수정</button></td></tr>`); };
+        + (GUEST ? `<td class="st st-${esc(s)}">${esc(s)}</td></tr>`   // 로그인 없이: 상태는 보기만 · 열기 없음
+          : `<td class="st st-${esc(s)}"><select class="lost-st" data-lst="${esc(x.r.id)}" title="상태 바꾸기">${LOST_ST[b.kind].map(o=>`<option${o===s?' selected':''}>${esc(o)}</option>`).join('')}</select></td></tr>`); };
     return `<section class="lost-board"><div class="lb-head"><h3>${esc(b.title)} <small>${all.length}건</small></h3><button type="button" class="btn primary" data-ladd="${esc(b.kind)}">＋ ${esc(b.add)}</button></div>`
       + `<div class="filters">${chips}</div>`
-      + (list.length ? `<div class="tw"><table class="tbl"><thead><tr>${b.photo?'<th>사진</th>':''}${cols.map(c=>`<th>${c[1]}</th>`).join('')}<th>상태</th><th></th></tr></thead><tbody>${list.map(tr).join('')}</tbody></table></div>`
+      + (list.length ? `<div class="tw"><table class="tbl"><thead><tr>${b.photo?'<th>사진</th>':''}${cols.map(c=>`<th>${c[1]}</th>`).join('')}<th>상태</th></tr></thead><tbody>${list.map(tr).join('')}</tbody></table></div>`
         : `<p class="empty">${all.length ? '조건에 맞는 기록이 없습니다.' : `아직 ${esc(b.title)} 기록이 없습니다. 「＋ ${esc(b.add)}」로 넣어 주세요.`}</p>`)
       + `</section>`; }).join('')}</div>`;
   document.querySelectorAll('#list img[data-phimg]').forEach(im=>{ phLoad(im.dataset.phimg).then(u=>{ im.src=u; }).catch(()=>{ im.alt='사진을 불러오지 못함'; im.classList.add('bad'); }); });
@@ -141,6 +141,7 @@ document.addEventListener('click', e=>{
   const la=e.target.closest('[data-ladd]'); if(la){ openEdit(null, {kind:la.dataset.ladd}); return; }
   const lv=e.target.closest('#list img[data-phview]'); if(lv){ if(lv.src) phOpen(lv.src); return; }
   const f=e.target.closest('[data-f]'); if(f){ filter=f.dataset.f; render(); return; }
+  if(e.target.closest('select.lost-st')) return;   // 상태 고르기를 누른 것은 줄 열기가 아님
   const ed=e.target.closest('[data-edit]'); if(ed){ openEdit(rows.find(x=>x.r.id===ed.dataset.edit)); return; }
   const pm=e.target.closest('[data-pm]'); if(pm){ const [id,dv]=pm.dataset.pm.split('|'), x=rows.find(y=>y.r.id===id); if(!x) return; const d={...x.d, qty:String(Math.max(0,(+x.d.qty||0)+(+dv)))}; putRow({...x, d}, `수량 ${x.d.qty||0} → ${d.qty}`); return; }
 });
@@ -393,3 +394,5 @@ if(P==='ship'){
 render(); pull();
 setInterval(()=>{ if(document.visibilityState==='visible' && $('#editModal').hidden) pull(); }, 60e3);
 window.addEventListener('focus', ()=>{ if($('#editModal').hidden) pull(); });
+// 분실물 표의 줄에 키보드로 가서 Enter = 고치기 창 (줄을 누르는 것과 같음 · 2026-11-30)
+document.addEventListener('keydown', e=>{ if(e.key!=='Enter' || !e.target.matches?.('#list tr[data-edit]')) return; const x=rows.find(y=>y.r.id===e.target.dataset.edit); if(x){ e.preventDefault(); openEdit(x); } });
