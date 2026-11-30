@@ -82,7 +82,8 @@ main.ag-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:
 .st-t .st-pick{width:auto;height:auto;border:0;border-radius:999px;padding:1px 9px}   /* css/prep.css 의 .ag-t select(네모 칸)가 번지지 않게 */
 .ag-col h2 select{height:34px;border:1px solid var(--line);border-radius:7px;padding:0 8px;font:13px var(--sans);background:#fff}
 .ag-due{color:#b5442c;font-weight:600}
-.ag-main .drop{padding:14px;margin:0 0 12px}
+.ag-col h2 label.btn{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;white-space:nowrap}
+.ag-sec.over{border-color:var(--pine);background:var(--pine-soft)}   /* 방문 엑셀을 끌어다 놓는 중 */
 .ag-none{text-align:center;color:var(--muted);font-size:13px;margin:0;padding:28px 0}
 .ag-st td.ag-none{padding:18px 8px}
 .ag-st tr.dim td{color:var(--muted)}
@@ -146,3 +147,9 @@ main.ag-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:
 #agWin{overflow:auto;padding-top:60px}
 #agWin .pm-form label.wide{grid-column:1 / -1}
 @media (max-width:700px){ #agWin{padding:12px} }
+/* 협업 여행사: 자세한 표의 여행사 줄을 누르면 그 아래에 달별 비중 그림 (2026-11-30) */
+.ag-st tr.ag-go{cursor:pointer}
+.ag-st tr.ag-go:hover td,.ag-st tr.ag-go.open td{background:#faf8f3}
+.ag-st tr.ag-mrow > td{padding:10px 8px 4px;background:#fdfcf9;white-space:normal}
+.ag-st tr.ag-mrow .ag-viz{margin:0 0 8px}
+@media (max-width:700px){ .ag-st tr.ag-mrow .ag-viz{position:sticky;left:8px;width:calc(100vw - 110px)} }   /* 표가 옆으로 밀려도 그림은 화면 폭 안에 */

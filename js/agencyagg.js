@@ -56,7 +56,7 @@ window.AG = (function(){
     dates.forEach(d=>{ const e=D[d]; if(e.on && e.on<d) pre++; all.rows+=(e.all||{}).rows||0; all.n+=(e.all||{}).n||0; all.amt+=(e.all||{}).amt||0;
       const ym=d.slice(0,7), m=mon.get(ym) || {ym, rows:0, n:0, amt:0, c:CATS.map(()=>({n:0, amt:0}))}; mon.set(ym, m);
       (e.items||[]).forEach(x=>{ let g=by.get(x.id); if(!g){ g={id:x.id, name:x.name, cat:'', rows:0, n:0, amt:0}; by.set(x.id, g); }   // 표에서 지운 여행사도 쌓인 것은 그대로
-        g.rows+=x.rows; g.n+=x.n; g.amt+=x.amt; m.rows+=x.rows; m.n+=x.n; m.amt+=x.amt; const ci=CATS.indexOf(g.cat); if(ci>=0){ m.c[ci].n+=x.n; m.c[ci].amt+=x.amt; } }); });
+        g.rows+=x.rows; g.n+=x.n; g.amt+=x.amt; { const ge=((g.m ||= {})[ym] ||= {n:0, amt:0}); ge.n+=x.n; ge.amt+=x.amt; } m.rows+=x.rows; m.n+=x.n; m.amt+=x.amt; const ci=CATS.indexOf(g.cat); if(ci>=0){ m.c[ci].n+=x.n; m.c[ci].amt+=x.amt; } }); });
     const items=[...by.values()], pn=shares(items.map(g=>g.n)), pa=shares(items.map(g=>g.amt));
     items.forEach((g,i)=>{ g.pn=pn[i]; g.pa=pa[i]; }); items.sort((a,b)=>(b.rows>0)-(a.rows>0) || b.n-a.n || b.amt-a.amt);
     return {items, tot:sum3(items), all, months:[...mon.values()].sort((a,b)=>a.ym.localeCompare(b.ym)), dates, pre}; }
