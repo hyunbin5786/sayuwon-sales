@@ -13,6 +13,7 @@
 
 | 날짜 | 화면 | 무엇이 바뀌었나 | 어디까지 |
 |---|---|---|---|
+| 2026-11-30 | 대관 규정 및 상품 | **배포 사이트에서도 보임** — 메뉴 예약보조 › 고객 응대 보조 「대관 규정 및 상품」(지금까지는 테스트 사이트에만) | 메인까지 |
 | 2026-11-30 | 첫 화면 | **칸 이름 바꿈**: 「개인고객 전화」 → 「개인 고객 응대」 · 「단체고객 전화」 → 「단체 고객 응대」 (담당자 변경 창 · 단체 준비 과업 안내 글의 그 이름도) | 메인까지 |
 | 2026-11-30 | 개인고객 응대 · 첫 화면 | 고침: 오늘 16시쯤부터 새로 저장한 개인 고객 응대가 「개인고객」 구분 없이 저장돼 첫 화면 단체 칸에 잠깐 떴다 사라지고 고객 응대 목록에서 빠지던 것 — 저장을 바로잡고, 이미 그렇게 저장된 응대는 화면을 열면 저절로 「개인고객」으로 되돌림(수정 기록에 한 줄) | 메인까지 |
 | 2026-11-30 | 개인고객 응대 | **글자 이름 바꿈**: 왼쪽 제목 「통화 기록」 → 「개인 고객 응대 기록」 · 「＋ 새 통화」 → 「＋ 새 응대」 · 「통화 기록 전체」 단추 → 「고객 응대 목록」 (목록 창 제목도) | 메인까지 |
@@ -102,7 +103,7 @@
 | 예약보조 › 고객 응대 보조 | 다음날 고객 응대 준비 | `prep.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/prep.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/prep.html) | 쓰는 중 |
 | 예약보조 › 고객 응대 보조 | 대구대교구 무료입장 명부 | `clergy.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/clergy.html) | 테스트에만 |
 | 예약보조 › 고객 응대 보조 | 예약 취소 요청 | `cancel.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/cancel.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/cancel.html) | 쓰는 중 |
-| 예약보조 › 고객 응대 보조 | 대관 규정 및 상품 | `rent.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/rent.html) | 테스트에만 |
+| 예약보조 › 고객 응대 보조 | 대관 규정 및 상품 | `rent.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/rent.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/rent.html) | 쓰는 중 |
 | 예약보조 › 고객 응대 보조 | 협업 여행사 할인 현황 | `agency.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/agency.html) | 쓰는 중 |
 | 운영보조 › 예약현황 공유 | 몽몽마방 · 대관 · 도슨트 · 프로그램 · 음료쿠폰 예약 목록 (로그인 없이 보기) | `group.html?book=mb` (`rent` · `docent` · `prog` · `coupon`) | [배포](https://hyunbin5786.github.io/sayuwon-sales/group.html?book=mb) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/group.html?book=mb) | 쓰는 중 |
 | 운영보조 › 운영 참고 자료 | 분실물 찾기 (접수 · 찾기는 로그인 없이) | `lost.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/lost.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/lost.html) | 쓰는 중 |
