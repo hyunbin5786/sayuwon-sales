@@ -98,7 +98,7 @@ header .man-btn svg{flex:none}
 .smenu .sm-sub{color:var(--pine);font-size:var(--fs-13);font-weight:800;letter-spacing:.02em;margin-top:12px;padding:4px 6px}   /* 2026-11-24: 초록 글씨만 (바탕 · 왼쪽 선 없앰) */
 .smenu .sm-g:has(.sm-sub) .sm-i{margin-left:16px}
 .smenu .sm-g:has(.sm-sub) .sm-chips{padding-left:20px}
-/* 메뉴 즐겨찾기 (2026-12-01 · js/menu.js 「메뉴 즐겨찾기」): 로그인했으면 항목마다 [별표][메뉴 이름] 한 줄(.sm-r) · 별표 단 것은 맨 위 「즐겨찾기」 묶음(.sm-favg) */
+/* 메뉴 즐겨찾기 (2026-12-01 · js/menu.js 「메뉴 즐겨찾기」): 로그인했으면 항목마다 [별표][메뉴 이름] 한 줄(.sm-r) · 별표 단 것은 같은 구분 안에서 맨 위로 */
 .smenu .sm-r{display:flex;align-items:center;margin-top:4px}
 .smenu .sm-r > .sm-i{flex:1;min-width:0;margin-top:0}
 .smenu .sm-g:has(.sm-sub) .sm-r{margin-left:8px}

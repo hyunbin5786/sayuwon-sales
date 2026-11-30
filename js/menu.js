@@ -80,7 +80,7 @@ window.syFont = (function(){
   const vis = it => isItem(it) && shown(it.key) && (logged || guestOk(it.key));
   const guestSync = () => { const box=document.querySelector('.gshare'); if(!box) return; let any=false;   // 첫 화면의 로그인 전 바로가기: 「로그인 없이」를 끈 것은 숨김 · 다 숨으면 상자도
     box.querySelectorAll('[data-gmenu]').forEach(el=>{ const on=guestOk(el.dataset.gmenu); el.hidden=!on; if(on) any=true; }); box.hidden=!any; };
-  // ===== 메뉴 즐겨찾기 (2026-12-01): 로그인한 사람마다 메뉴 이름 앞 별표(☆ / ★) — 누르면 켜고 끔(그 화면으로 가지 않음). 별표 단 메뉴는 맨 위 「즐겨찾기」 묶음으로 옮겨 감(원래 묶음에서는 빠짐 · 메뉴 순서대로) =====
+  // ===== 메뉴 즐겨찾기 (2026-12-01): 로그인한 사람마다 메뉴 이름 앞 별표(☆ / ★) — 누르면 켜고 끔(그 화면으로 가지 않음). 별표 단 메뉴는 같은 구분(소제목 · 없으면 묶음) 안에서 맨 위로 (2026-12-01 운영팀 「즐겨찾기로 따로 모으지 말고 같은 카테고리에서 상위로」 — 처음의 맨 위 「즐겨찾기」 묶음은 없앰) =====
   //  저장: 공유 기록(calls) 한 줄 · 사람마다 id = mfav + (이름|사번)의 짧은 해시(사번이 id 에 드러나지 않게) · 통화 구분 「메뉴즐겨찾기」 · 수정 기록 칸 {fav:[항목 열쇠], at}. 서버 코드는 그대로(put · list)
   //  읽기: 이 브라우저의 기억(sy_menu_fav · 사람별)으로 바로 그리고 → 같이 쓰는 사본(SY.listCached) · 메뉴를 열 때 SY.list(바뀐 것만) · 다른 창의 저장(SY.live)에서 더 새것(at)이면 바꿔 그림.
   //   목록(최근 2,000줄)에서 그 줄이 안 보여도 이 브라우저의 기억은 지우지 않음. 가림 규칙(메뉴 설정 · 개발 중 화면)이 먼저 — 숨긴 메뉴는 별표를 달아도 안 보임. 대상 = 화면으로 가는 항목만(예약현황 공유 이름표 · 메뉴 설정 버튼은 아님)
@@ -101,17 +101,15 @@ window.syFont = (function(){
     : (logged ? `<div class="sm-r"><button type="button" class="sm-star${isFav(it)?' on':''}" data-smfav="${esc(it.key)}" aria-pressed="${isFav(it)}" title="${isFav(it)?'즐겨찾기 빼기':'즐겨찾기'}" aria-label="${esc(it.b)} 즐겨찾기">${isFav(it)?'★':'☆'}</button>` : '')
       + `<a class="sm-i${isHere(it.href)?' on':''}" href="${esc(it.href)}"${it.go?` data-go="${it.go}"`:''}><b>${esc(it.b)}${typeof SY_DEV!=="undefined" && SY_DEV.tag && SY_DEV.tag(it.href)?`<small class="sm-dev">test에만 보임</small>`:""}</b></a>`   /* 개발 중 기능: 배포 사이트엔 이름표 없음 · 테스트 사이트에만 「test에만 보임」 (2026-11-25 · js/common.js SY_DEV.tag) */
       + (logged ? '</div>' : '');
-  const visG = it => vis(it) && !isFav(it);   // 묶음 안: 즐겨찾기로 옮겨 간 것은 뺌
-  const groupHTML = g => { const its=g.items.filter((it, n, a)=>{ if(!it.sub) return visG(it);
-      for(let j=n+1; j<a.length && !a[j].sub; j++) if(visG(a[j])) return true; return false; });   // 소제목은 그 아래에 보이는 항목이 있을 때만
+  // 묶음 안: 소제목(없으면 묶음 맨 위)마다 그 아래 보이는 항목 가운데 별표 단 것을 먼저(메뉴 순서대로), 나머지는 원래 순서. 소제목은 그 아래에 보이는 항목이 있을 때만
+  const groupHTML = g => { const its=[]; let sub=null, seg=[];
+    const flush = () => { if(seg.length){ if(sub) its.push(sub); its.push(...seg.filter(isFav), ...seg.filter(x=>!isFav(x))); } seg=[]; };
+    g.items.forEach(it=>{ if(it.sub){ flush(); sub=it; } else if(vis(it)) seg.push(it); }); flush();
     return its.some(isItem) ? `<details class="sm-g" data-acc="${g.k}"${(MQ.matches || (g.k in st ? st[g.k] : false))?' open':''}><summary>${esc(g.t)}</summary>${its.map(it=>it.sub ? `<div class="sm-sub">${esc(it.sub)}</div>` : itemHTML(it)).join('')}</details>` : ''; };
-  const favHTML = () => { const its=[]; G.forEach(g=>g.items.forEach(it=>{ if(isFav(it) && vis(it)) its.push(it); }));   // 맨 위 「즐겨찾기」 묶음 (별표 단 것이 보일 때만 · 펼침 기억 열쇠 fav · 기억이 없으면 펼친 채)
-    return its.length ? `<details class="sm-g sm-favg" data-acc="fav"${(MQ.matches || !('fav' in st) || st.fav)?' open':''}><summary>즐겨찾기</summary>${its.map(itemHTML).join('')}</details>` : ''; };
   // 맨 위 「나의 할일」(로그인한 사람만 · 설정에 따라) = 헤더의 「나의 할일」 버튼과 같은 것을 엶 (같은 자료라 체크는 PC 와 그대로 이어짐 · 휴대폰 헤더에서는 그 버튼을 숨기므로 여기에 둠)
   //  맨 아래: 로그아웃(PC · 휴대폰 모두 · 헤더의 로그아웃 버튼은 css 로 숨김 · 2026-11-26) / 로그인 안 했으면 「로그인」(누르면 첫 화면 = 로그인 화면 · 첫 화면에서는 넣지 않음)
   const navHTML = () => ``   /* 맨 위 「메뉴」 글자 · × 버튼은 없앰 (2026-11-26 · 헤더의 메뉴 버튼에 이미 「메뉴」라 적혀 있고 그 버튼을 다시 누르면 접힘 · 바깥을 누르거나 Esc 로도 닫힘) */
     + (logged && shown('my') ? `<div class="sm-m"><button type="button" class="sm-my" data-smmy>나의 할일</button></div>` : '')
-    + favHTML()
     + G.map(groupHTML).join('')
     + (logged ? `<button type="button" class="sm-out" data-smout>로그아웃</button>` : `<p class="sm-note">로그인하면 모든 메뉴가 보입니다.</p>` + (isHomePg ? '' : `<a class="sm-in" href="${base}index.html">로그인</a>`));
   const wrap=document.createElement('div'); wrap.className='smenu'; wrap.id='smenu'; wrap.hidden=true;
