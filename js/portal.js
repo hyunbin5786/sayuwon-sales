@@ -247,7 +247,7 @@ function dashRecs(items){
   return recs;
 }
 // 받는 동안의 대시보드 자리 (2026-11-27 · js/common.js SY.skel): 진짜와 같은 칸 배치(캘린더 · 오늘 마감 · 공지 · 전화 · 업무)에 회색 줄
-const dashSkel = () => `<div class="dcols d2" aria-busy="true">${[['dcal-col','cal',4],['dpc','list',4],['dgc','list',4],['dtoday','list',3],['dnotice','list',3],['dmine','list',3],['dcommon','list',3]].map(([c,k,n],i)=>`<div class="dcol ${c}">${SY.skel(k, n, {label: i ? ' ' : '할일을 불러오는 중'})}</div>`).join('')}</div>`;
+const dashSkel = () => `<div class="dcols d2" aria-busy="true">${[['dcal-col','cal',4],['dpc','list',4],['dgc','list',4],['dtoday','list',3],['dnotice','list',3],['dcommon','list',3],['dmine','list',3]].map(([c,k,n],i)=>`<div class="dcol ${c}">${SY.skel(k, n, {label: i ? ' ' : '할일을 불러오는 중'})}</div>`).join('')}</div>`;
 async function loadDash(){
   if(!getUser()) return;
   if(!getKey()){ $('#dashKey').hidden=false; $('#dashBody').innerHTML=''; return; }
@@ -616,8 +616,8 @@ function renderDash(){ if(!dashData) return; paintRange();
     + `<div class="dcol dnotice">${noticeHTML()}</div>`
     + box('개인','개인고객 전화', mine.filter(r=>r.kind==='개인'), '', {cls:'dpc'})
     + box('단체','단체고객 전화', mine.filter(r=>r.kind==='단체'), '', {cls:'dgc'})
+    + commonBox()   // 2026-11-30: 4열은 공통 업무가 위 · 개인 업무가 아래 (운영팀 요청 · 자리는 css/portal.css)
     + box('기타','개인 업무', etc, memSel, {cls:'dmine'})
-    + commonBox()
     + `</div>`;
   calRestore(); ntArcPaint();
 }

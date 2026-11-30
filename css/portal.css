@@ -194,8 +194,9 @@ main:has(#menuView:not([hidden]):not(.guest)){max-width:none;padding:10px 12px}
 .dcols.d2 > .dnotice{grid-column:2;grid-row:2}
 .dcols.d2 > .dpc{grid-column:3;grid-row:1;contain:size}   /* 1행 높이는 캘린더에 맞춤 (길면 안에서 스크롤) */
 .dcols.d2 > .dgc{grid-column:3;grid-row:2}
-.dcols.d2 > .dmine{grid-column:4;grid-row:1;contain:size}
-.dcols.d2 > .dcommon{grid-column:4;grid-row:2}
+/* 2026-11-30 (운영팀 요청): 4열은 위 = 공통 업무 · 아래 = 개인 업무 (예전에는 거꾸로) — 위 칸은 캘린더 줄 높이에 맞추고 안에서 스크롤(contain:size) */
+.dcols.d2 > .dcommon{grid-column:4;grid-row:1;contain:size}
+.dcols.d2 > .dmine{grid-column:4;grid-row:2}
 .dmy-btn{display:inline-flex;align-items:center;text-decoration:none}
 .dmy-btn:hover{filter:brightness(1.1)}
 #menuView:not(.guest) .dcols.d2 > .dcal-col{overflow:visible}
@@ -239,7 +240,7 @@ main:has(#menuView:not([hidden]):not(.guest)){max-width:none;padding:10px 12px}
 .cal-add input{min-width:0;height:28px;border:1px solid var(--line);border-radius:6px;padding:0 6px;font:inherit;font-size:12.5px}
 .cal-add #calTitle{flex:1}
 .cal-add #calTm{width:58px}
-@media (max-width:1100px){ .dcols.d2{grid-template-rows:none} .dcols.d2 > :is(.dcal-col,.dtoday,.dnotice,.dpc,.dgc,.dmine,.dcommon){grid-row:auto;grid-column:auto} .dcols.d2 > :is(.dpc,.dmine){contain:none} }
+@media (max-width:1100px){ .dcols.d2{grid-template-rows:none} .dcols.d2 > :is(.dcal-col,.dtoday,.dnotice,.dpc,.dgc,.dmine,.dcommon){grid-row:auto;grid-column:auto} .dcols.d2 > :is(.dpc,.dcommon){contain:none} }
 /* 캘린더 기간 일정 (2026-11-24): 기간 안의 날 = 연한 파랑 · 추가 칸 아래 「기간이면 끝나는 날」 */
 .cal-g .cd.rng{background:#eaf0f7}
 .cal-g .cd.rng.on{background:var(--pine-soft,#e6efe8)}
