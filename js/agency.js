@@ -65,24 +65,15 @@
   // 예전 기록(2026-11-30 앞)에는 여행사의 구분이 없다 → 지금 표에서 같은 이름을 찾아 읽음
   const catFor = x => x.cat || catOf((T.data().rows.find(r=>line1(r.name)===x.name)||{}).cat);
 
-  // ----- 그림 (2026-11-30): 구분 비중 띠 · 여행사 비중 막대 · 달별 / 기간별 기둥. 색 = 구분(신규선정 노랑 · 선정유지 초록) · 재는 값(인원 파랑 · 매출 주황) — css/stable.css .ag-k* · .ag-m*
+  // ----- 그림 (2026-11-30): 기간별 기둥만 (구분 비중 띠 · 여행사 비중 막대 · 달별 기둥은 운영팀 요청으로 뺌). 색 = 재는 값(인원 파랑 · 매출 주황) — css/stable.css .ag-m* · .ag-k*
   const LG_CAT = `<p class="ag-lg">${CATS.map((c,i)=>`<span><i class="ag-k${i}"></i>${c}</span>`).join('')}</p>`;
-  function segHtml(items){ const G=CATS.map(c=>sum3(items.filter(x=>x.cat===c))); if(!(G[0].n+G[1].n+G[0].amt+G[1].amt)) return '';
-    const row=(lb, k, unit)=>{ const p=shares(G.map(g=>g[k])); return `<div class="ag-segrow"><span>${lb}</span><div class="ag-seg">${G.map((g,i)=>p[i] ? `<i class="ag-k${i}" style="flex:${p[i]}" title="${CATS[i]} · ${won(g[k])}${unit} · ${p[i].toFixed(1)}%">${p[i]>=30 ? `${CATS[i]} ${p[i].toFixed(1)}%` : p[i]>=10 ? `${p[i].toFixed(1)}%` : ''}</i>` : '').join('')}</div></div>`; };
-    return `<div class="ag-ch"><h4>구분 비중</h4>${row('인원','n','명')}${row('매출','amt','원')}${LG_CAT}</div>`; }
-  function barsHtml(items){ const A=items.filter(x=>x.rows); if(!A.length) return ''; const mx=Math.max(...A.map(x=>Math.max(x.pn, x.pa)), 1);
-    const bar=(v, k, tip)=>`<div class="ag-hbar" title="${esc(tip)}"><i class="ag-m${k}" style="width:calc((100% - 52px) * ${(v/mx).toFixed(4)})"></i><em>${v.toFixed(1)}%</em></div>`;
-    return `<div class="ag-ch"><h4>여행사 비중</h4><div class="ag-hb">${A.map(x=>`<span class="nm">${esc(x.name)}</span><div>${bar(x.pn, 0, `${x.name} · 인원 ${won(x.n)}명`)}${bar(x.pa, 1, `${x.name} · 매출 ${won(x.amt)}원`)}</div>`).join('')}</div><p class="ag-lg"><span><i class="ag-m0"></i>인원 비중</span><span><i class="ag-m1"></i>매출 비중</span></p></div>`; }
   // 기둥: L = [{lb, v, c:[구분마다 값]|없음, dim}] · k = 0 인원 / 1 매출
   function colsHtml(title, L, k){ const mx=Math.max(...L.map(x=>x.v), 1), unit=k?'원':'명', txt=v=>k ? man(v) : won(v);
     return `<div class="ag-ch"><h4>${title}</h4><div class="ag-cols">${L.map(x=>{ const h=x.v ? Math.max(3, Math.round(x.v/mx*92)) : 0, rest=x.c ? Math.max(0, x.v-x.c.reduce((a,b)=>a+b,0)) : 0;
       const segs = x.c ? x.c.map((v,i)=>v>0 ? `<i class="ag-k${i}" style="flex:${v}"></i>` : '').join('') + (rest>0 ? `<i class="ag-kx" style="flex:${rest}"></i>` : '') : `<i class="ag-m${k}" style="flex:1"></i>`;
       return `<div class="ag-colw${x.dim?' dim':''}" title="${esc(x.lb)} · ${won(x.v)}${unit}${x.c ? ' ('+x.c.map((v,i)=>`${CATS[i]} ${won(v)}${unit}`).join(' · ')+')' : ''}"><em>${txt(x.v)}</em><div class="ag-stack" style="height:${h}px">${segs}</div><span>${esc(x.lb)}</span></div>`; }).join('')}</div>${L.some(x=>x.c) ? LG_CAT : ''}</div>`; }
-  function vizHtml(r, items){ const M=r.months||[], lb=m=>`${+m.ym.slice(5)}월`;
-    const mon = M.length>1 ? colsHtml('달별 인원', M.map(m=>({lb:lb(m), v:m.n, c:m.c && m.c.map(c=>c.n)})), 0) + colsHtml('달별 매출', M.map(m=>({lb:lb(m), v:m.amt, c:m.c && m.c.map(c=>c.amt)})), 1) : '';
-    const h=segHtml(items) + barsHtml(items) + mon; return h ? `<div class="ag-viz">${h}</div>` : ''; }
 
-  // 집계 한 번 (엑셀 기록 · 당일 누적 · 미리 보기가 같이 씀): 그림 + 가장 자세한 표(여행사별) + 구분별 · 전체 방문 가운데 · 달별 표
+  // 집계 한 번 (엑셀 기록 · 당일 누적 · 미리 보기가 같이 씀): 가장 자세한 표(여행사별) + 전체 방문 가운데 · 달별 표 (구분별 표 · 카드 안의 그림은 2026-11-30 운영팀 요청으로 뺌)
   function statHtml(r, extra){
     const items=r.items.map(x=>({...x, cat:catFor(x)})), act=items.filter(x=>x.rows), maxPn=Math.max(...items.map(x=>x.pn),1), maxPa=Math.max(...items.map(x=>x.pa),1), t=r.tot;
     const h=`<div class="tw"><table class="ag-st"><thead><tr><th>순위</th><th>구분</th><th>여행사</th><th class="num">건수</th><th class="num">인원</th><th class="num">인원 비중</th><th class="num">매출</th><th class="num">매출 비중</th><th class="num">건당 인원</th><th class="num">1인당 매출</th></tr></thead><tbody>`
@@ -90,15 +81,12 @@
       + items.map((x,i)=>`<tr${x.rows?'':' class="dim"'}><td>${x.rows?i+1:''}</td><td>${catTag(x.cat)}</td><td><b>${esc(x.name)}</b></td><td class="num">${won(x.rows)}</td><td class="num">${won(x.n)}명</td><td class="num">${x.pn.toFixed(1)}%<span class="ag-bar" style="width:${Math.round(x.pn/maxPn*44)}px"></span></td><td class="num">${won(x.amt)}원</td><td class="num">${x.pa.toFixed(1)}%<span class="ag-bar amt" style="width:${Math.round(x.pa/maxPa*44)}px"></span></td><td class="num">${per(x.n, x.rows, '명')}</td><td class="num">${per(x.amt, x.n, '원')}</td></tr>`).join('')
       + `</tbody>${act.length?`<tfoot><tr><td></td><td></td><td>합계</td><td class="num">${won(t.rows)}</td><td class="num">${won(t.n)}명</td><td class="num">${t.n?'100.0%':'-'}</td><td class="num">${won(t.amt)}원</td><td class="num">${t.amt?'100.0%':'-'}</td><td class="num">${per(t.n, t.rows, '명')}</td><td class="num">${per(t.amt, t.n, '원')}</td></tr></tfoot>`:''}</table></div>`;
     const subs=[];
-    if(act.length && items.some(x=>x.cat)){ const G=[...CATS, ''].map(c=>({c, L:items.filter(x=>x.cat===c)})).filter(g=>g.L.length).map(g=>({...g, ...sum3(g.L)})), pn=shares(G.map(g=>g.n)), pa=shares(G.map(g=>g.amt));
-      subs.push(`<div class="ag-sub"><h4>구분별</h4><table class="ag-st"><thead><tr><th>구분</th><th class="num">여행사</th><th class="num">건수</th><th class="num">인원</th><th class="num">비중</th><th class="num">매출</th><th class="num">비중</th></tr></thead><tbody>`
-        + G.map((g,i)=>`<tr><td>${g.c ? catTag(g.c) : '구분 없음'}</td><td class="num">${g.L.length}곳</td><td class="num">${won(g.rows)}</td><td class="num">${won(g.n)}명</td><td class="num">${pn[i].toFixed(1)}%</td><td class="num">${won(g.amt)}원</td><td class="num">${pa[i].toFixed(1)}%</td></tr>`).join('') + `</tbody></table></div>`); }
     if(r.all && r.all.rows) subs.push(`<div class="ag-sub"><h4>전체 방문 가운데</h4><table class="ag-st"><thead><tr><th></th><th class="num">건수</th><th class="num">인원</th><th class="num">매출</th></tr></thead><tbody>`
       + `<tr><td>전체</td><td class="num">${won(r.all.rows)}</td><td class="num">${won(r.all.n)}명</td><td class="num">${won(r.all.amt)}원</td></tr><tr><td>협업 여행사</td><td class="num">${won(t.rows)}</td><td class="num">${won(t.n)}명</td><td class="num">${won(t.amt)}원</td></tr>`
       + `</tbody><tfoot><tr><td>비중</td><td class="num">${pct(t.rows, r.all.rows)}</td><td class="num">${pct(t.n, r.all.n)}</td><td class="num">${pct(t.amt, r.all.amt)}</td></tr></tfoot></table></div>`);
     if(r.months && r.months.length) subs.push(`<div class="ag-sub"><h4>달별</h4><table class="ag-st"><thead><tr><th>달</th><th class="num">건수</th><th class="num">인원</th><th class="num">매출</th></tr></thead><tbody>`
       + r.months.map(m=>`<tr><td>${esc(m.ym.slice(0,4))}년 ${+m.ym.slice(5)}월</td><td class="num">${won(m.rows)}</td><td class="num">${won(m.n)}명</td><td class="num">${won(m.amt)}원</td></tr>`).join('') + `</tbody></table></div>`);
-    return vizHtml(r, items) + h + (extra||'') + (subs.length ? `<div class="ag-subs">${subs.join('')}</div>` : '');
+    return h + (extra||'') + (subs.length ? `<div class="ag-subs">${subs.join('')}</div>` : '');
   }
   // 엑셀 집계 ↔ 그 기간의 당일 누적 (빠진 것이 없는지)
   const dif = (a, b, unit) => a===b ? '같음' : `${a>b?'+':'−'}${won(Math.abs(a-b))}${unit}`;
