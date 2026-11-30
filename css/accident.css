@@ -2,18 +2,18 @@
 /* 접수 · 고치기 창 */
 body.pg-acc .ef-h{margin-top:10px}
 body.pg-acc .ef-h:first-child{margin-top:0}
-.ef-head{margin:0;padding:0 0 5px;font:600 15px var(--serif);color:var(--pine);border-bottom:1px solid var(--line)}
-.acc-lock{margin:0 0 12px;padding:9px 12px;border-radius:8px;background:var(--amber-soft);color:#6f4700;font-size:13px;word-break:keep-all}
-.acc-none{margin:0;font-size:12.5px;color:var(--muted)}
-#eForm.ro .ef input:disabled,#eForm.ro .ef select:disabled,#eForm.ro .ef textarea:disabled{background:#f6f4ee;color:var(--ink);opacity:1;-webkit-text-fill-color:var(--ink)}
+.ef-head{margin:0;padding:0 0 5px;font:600 var(--fs-15) var(--serif);color:var(--pine);border-bottom:1px solid var(--line)}
+.acc-lock{margin:0 0 12px;padding:9px 12px;border-radius:var(--r-8);background:var(--yellow-96a);color:var(--yellow-34);font-size:var(--fs-13);word-break:keep-all}
+.acc-none{margin:0;font-size:var(--fs-12-5);color:var(--muted)}
+#eForm.ro .ef input:disabled,#eForm.ro .ef select:disabled,#eForm.ro .ef textarea:disabled{background:var(--bg);color:var(--ink);opacity:1;-webkit-text-fill-color:var(--ink)}
 #eForm.ro .ph-btns,#eForm.ro .ph-msg,#eForm.ro .ph-x{display:none}
 #eForm.ro .acc-add:not(.lock-ok){display:none}
 /* 추후과업 */
 .acc-tasks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
-.acc-tasks li{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
-.acc-tasks li label{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13.5px;color:var(--ink);min-width:0}
+.acc-tasks li{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:7px 10px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--white)}
+.acc-tasks li label{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:var(--fs-13-5);color:var(--ink);min-width:0}
 .ef .acc-tasks li input{width:16px;height:16px;padding:0;flex:none;accent-color:var(--pine)}
-.acc-tasks li small{margin-left:auto;font-size:12px;color:var(--muted);white-space:nowrap}
+.acc-tasks li small{margin-left:auto;font-size:var(--fs-12);color:var(--muted);white-space:nowrap}
 .acc-tasks li.done span{color:var(--muted);text-decoration:line-through}
 .acc-add{display:flex;gap:6px;align-items:flex-start;margin-top:4px}
 .acc-add input,.acc-add textarea{flex:1 1 auto;min-width:0}
@@ -21,44 +21,44 @@ body.pg-acc .ef-h:first-child{margin-top:0}
 .acc-add .btn{flex:none}
 /* 처리 이력 · 메모 */
 .acc-notes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto}
-.acc-note{padding:8px 12px;border-radius:10px;background:#f5f2ea;border:1px solid #ebe6da}
+.acc-note{padding:8px 12px;border-radius:var(--r-10);background:var(--bg);border:1px solid var(--yellow-91a)}
 .acc-note.del{background:none;border-style:dashed}
 .acc-note.del .an-t{color:var(--muted);text-decoration:line-through}
-.an-h{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.an-h{display:flex;align-items:center;gap:8px;font-size:var(--fs-12);color:var(--muted)}
 .an-h b{color:var(--ink);font-weight:700}
 .an-x{margin-left:auto;border:0;background:none;color:var(--muted);font:inherit;cursor:pointer;padding:0 2px;text-decoration:underline;text-underline-offset:3px}
 .an-x:hover{color:var(--ink)}
-.an-t{font-size:13.5px;white-space:pre-wrap;overflow-wrap:anywhere}
+.an-t{font-size:var(--fs-13-5);white-space:pre-wrap;overflow-wrap:anywhere}
 .acc-copy{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 /* 목록 */
 .acc-tw{overflow-x:auto}
 .acc-tbl td.nw{white-space:nowrap}
-.acc-tag{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;white-space:nowrap;line-height:1.5}
-.acc-tag.s0,.acc-st.s0{background:var(--amber-soft);color:var(--amber)}
-.acc-tag.s1,.acc-st.s1{background:#e6eef6;color:#2a5a86}
-.acc-tag.s2,.acc-st.s2{background:#dcefe9;color:#226a5f}
-.acc-tag.s3,.acc-st.s3{background:#ece6f5;color:#5a3f86}
-.acc-tag.s4,.acc-st.s4{background:#e9e7e0;color:var(--muted)}
+.acc-tag{display:inline-block;border-radius:var(--r-pill);padding:2px 10px;font-size:var(--fs-12);font-weight:700;white-space:nowrap;line-height:1.5}
+.acc-tag.s0,.acc-st.s0{background:var(--yellow-96a);color:var(--orange-51)}
+.acc-tag.s1,.acc-st.s1{background:var(--blue-94);color:var(--blue-38a)}
+.acc-tag.s2,.acc-st.s2{background:var(--teal-93);color:var(--teal-40)}
+.acc-tag.s3,.acc-st.s3{background:var(--purple-92);color:var(--purple-33)}
+.acc-tag.s4,.acc-st.s4{background:var(--gray-92);color:var(--muted)}
 .acc-st{max-width:170px}
 /* 휴대폰 (700px 아래): 목록 = 카드 · 접수 창 = 화면 가득 */
 .acc-cards{display:flex;flex-direction:column;gap:8px}
-.acc-card{border:1px solid var(--line);border-radius:10px;background:#fff;padding:10px 12px;display:flex;flex-direction:column;gap:3px;cursor:pointer}
+.acc-card{border:1px solid var(--line);border-radius:var(--r-10);background:var(--white);padding:10px 12px;display:flex;flex-direction:column;gap:3px;cursor:pointer}
 .acc-card.closed{background:none}
 .acc-card .ac-t{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.acc-card .ac-t b{font-size:15px}
-.acc-card .ac-p{font-size:14px}
-.acc-card .ac-w{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.acc-card .ac-o{font-size:12.5px;color:var(--muted)}
+.acc-card .ac-t b{font-size:var(--fs-15)}
+.acc-card .ac-p{font-size:var(--fs-14)}
+.acc-card .ac-w{font-size:var(--fs-13);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acc-card .ac-o{font-size:var(--fs-12-5);color:var(--muted)}
 @media (max-width:700px){
   body.pg-acc main{padding:12px 10px 40px}
   body.pg-acc .panel{padding:14px 12px}
   body.pg-acc .b-tools{margin-left:0;width:100%;flex-wrap:wrap}
-  body.pg-acc .b-tools #q{flex:1 1 120px;width:auto;height:40px;font-size:16px}
+  body.pg-acc .b-tools #q{flex:1 1 120px;width:auto;height:40px;font-size:var(--fs-16)}
   body.pg-acc .b-tools .q-kind{height:40px}
   body.pg-acc .b-tools #addBtn{flex:1 1 100%}
   body.pg-acc #editModal{padding:0}
   body.pg-acc #editModal .edit-box{width:100%;max-width:none;min-height:100%;margin:0;border-radius:0;box-sizing:border-box}
-  body.pg-acc .ef input,body.pg-acc .ef select,body.pg-acc .ef textarea{font-size:16px;height:42px}
+  body.pg-acc .ef input,body.pg-acc .ef select,body.pg-acc .ef textarea{font-size:var(--fs-16);height:42px}
   body.pg-acc .ef textarea{height:auto}
   body.pg-acc .acc-add{flex-wrap:wrap}
   body.pg-acc .row-btns .btn{flex:1}
@@ -68,16 +68,16 @@ body.pg-acc .ef-h:first-child{margin-top:0}
 /* ===== 2026-11-28 다시 짬: 목록 위의 단계 흐름 · 창을 두 칸으로 (왼쪽 사고 내용 · 오른쪽 진행) ===== */
 /* 목록 위: 전체 + 단계 흐름(이어지는 순서) + 완료된 것도 보기 */
 body.pg-acc .filters{align-items:center}
-.acc-flow{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;padding:3px 6px;border-radius:999px;background:var(--bg)}
-.acc-flow > i{font-style:normal;color:var(--muted);font-size:15px;line-height:1}
-.acc-done{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:13px;color:var(--ink);cursor:pointer;white-space:nowrap}
+.acc-flow{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;padding:3px 6px;border-radius:var(--r-pill);background:var(--bg)}
+.acc-flow > i{font-style:normal;color:var(--muted);font-size:var(--fs-15);line-height:1}
+.acc-done{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:var(--fs-13);color:var(--ink);cursor:pointer;white-space:nowrap}
 .acc-done input{width:16px;height:16px;accent-color:var(--pine)}
 /* 창의 오른쪽 「진행」 묶음 (열 배치는 이 파일 맨 아래 「창을 3열로」) */
 .acc-side{display:flex;flex-direction:column;gap:12px;min-width:0}
 .acc-side[hidden]{display:none}
-.acc-box{border:1px solid var(--line);border-radius:10px;background:#fff;padding:12px 14px}
-.acc-box h3{margin:0 0 8px;font:600 15px var(--serif);color:var(--pine)}
-.acc-side input:not([type=checkbox]),.acc-side select,.acc-side textarea{height:36px;border:1px solid var(--line);border-radius:6px;padding:6px 9px;font:14px var(--sans);background:#fff;color:var(--ink)}
+.acc-box{border:1px solid var(--line);border-radius:var(--r-10);background:var(--white);padding:12px 14px}
+.acc-box h3{margin:0 0 8px;font:600 var(--fs-15) var(--serif);color:var(--pine)}
+.acc-side input:not([type=checkbox]),.acc-side select,.acc-side textarea{height:36px;border:1px solid var(--line);border-radius:var(--r-6);padding:6px 9px;font:var(--fs-14) var(--sans);background:var(--white);color:var(--ink)}
 .acc-side textarea{width:100%;height:auto;min-height:58px;resize:vertical;line-height:1.5;display:block}
 .acc-side input:focus,.acc-side select:focus,.acc-side textarea:focus{outline:none;border-color:var(--pine)}
 .acc-side .acc-tasks li input{width:16px;height:16px;flex:none;accent-color:var(--pine)}
@@ -91,14 +91,14 @@ body.pg-acc .filters{align-items:center}
 .acc-steps button{all:unset;box-sizing:border-box;width:100%;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;cursor:pointer;padding:0 2px}
 .acc-steps button:disabled{cursor:default}
 .acc-steps button:focus-visible i{outline:2px solid var(--muted);outline-offset:2px}
-.acc-steps i{position:relative;width:30px;height:30px;border-radius:50%;border:2px solid var(--line);background:#fff;display:grid;place-items:center;font:600 13px var(--sans);font-style:normal;color:var(--muted)}
-.acc-steps li.done i{background:var(--pine);border-color:var(--pine);color:#fff}
+.acc-steps i{position:relative;width:30px;height:30px;border-radius:var(--r-circle);border:2px solid var(--line);background:var(--white);display:grid;place-items:center;font:600 var(--fs-13) var(--sans);font-style:normal;color:var(--muted)}
+.acc-steps li.done i{background:var(--pine);border-color:var(--pine);color:var(--white)}
 .acc-steps li.skip i{border-color:var(--pine);border-style:dashed;color:var(--muted)}
-.acc-steps li.cur i{background:var(--pine);border-color:var(--pine);color:#fff;box-shadow:0 0 0 4px var(--pine-soft)}
-.acc-steps b{font:500 12.5px/1.3 var(--sans);color:var(--muted);word-break:keep-all}
+.acc-steps li.cur i{background:var(--pine);border-color:var(--pine);color:var(--white);box-shadow:0 0 0 4px var(--pine-soft)}
+.acc-steps b{font:500 var(--fs-12-5)/1.3 var(--sans);color:var(--muted);word-break:keep-all}
 .acc-steps li.done b{color:var(--ink)}
 .acc-steps li.cur b{color:var(--pine);font-weight:700}
-.acc-steps small{font-size:11.5px;color:var(--muted);min-height:16px}
+.acc-steps small{font-size:var(--fs-11-5);color:var(--muted);min-height:16px}
 .acc-steps button:not(:disabled):hover i{border-color:var(--pine)}
 /* 메모 적는 칸 · 메모에 붙인 사진 */
 .acc-note-in{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
@@ -107,22 +107,22 @@ body.pg-acc .filters{align-items:center}
 .an-btns label.btn{cursor:pointer}
 .an-phs{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
 .an-ph{position:relative;display:inline-block}
-.an-ph img{display:block;width:64px;height:64px;object-fit:cover;border-radius:7px;border:1px solid var(--line);background:#f2f1ec;cursor:zoom-in}
-.an-ph .ph-x{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:14px;line-height:1;cursor:pointer;padding:0}
+.an-ph img{display:block;width:64px;height:64px;object-fit:cover;border-radius:var(--r-7);border:1px solid var(--line);background:var(--bg);cursor:zoom-in}
+.an-ph .ph-x{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:var(--r-circle);border:0;background:var(--black-a60);color:var(--white);font-size:var(--fs-14);line-height:1;cursor:pointer;padding:0}
 .an-acts{margin-left:auto;display:inline-flex;gap:8px}
 .an-acts .an-x{margin-left:0}
 .acc-side .acc-notes{max-height:none}
 .acc-tabs{display:none}
 @media (max-width:700px){
   .acc-done{margin-left:0}
-  .acc-tabs:not([hidden]){display:flex;gap:4px;background:var(--bg);border-radius:10px;padding:4px;margin:0 0 12px}
-  .acc-tabs button{flex:1;height:40px;border:0;border-radius:8px;background:none;color:var(--muted);font:600 14.5px var(--sans);cursor:pointer}
-  .acc-tabs button.on{background:#fff;color:var(--pine)}
+  .acc-tabs:not([hidden]){display:flex;gap:4px;background:var(--bg);border-radius:var(--r-10);padding:4px;margin:0 0 12px}
+  .acc-tabs button{flex:1;height:40px;border:0;border-radius:var(--r-8);background:none;color:var(--muted);font:600 var(--fs-14-5) var(--sans);cursor:pointer}
+  .acc-tabs button.on{background:var(--white);color:var(--pine)}
   #eForm[data-tab=side] .acc-main{display:none}
   #eForm[data-tab=info] .acc-side{display:none}
-  .acc-side input:not([type=checkbox]),.acc-side select,.acc-side textarea{font-size:16px;height:42px}
+  .acc-side input:not([type=checkbox]),.acc-side select,.acc-side textarea{font-size:var(--fs-16);height:42px}
   .acc-side textarea{height:auto}
-  .acc-steps b{font-size:11.5px}
+  .acc-steps b{font-size:var(--fs-11-5)}
 }
 
 /* ===== 2026-11-28 창을 3열로 (단체고객 응대 화면의 짜임 · 값은 css/group.css 의 .layout · .panel · .col-stack 에서 가져옴) =====
@@ -138,8 +138,8 @@ body.pg-acc .filters{align-items:center}
 @media (min-width:701px){
   body.pg-acc #editModal{padding:14px 16px 24px}
   body.pg-acc #editModal .edit-box{width:100%;background:none;border:0;border-radius:0;padding:0}
-  .ef-sec,.acc-box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
-  .ef-sec > .ef-head,.acc-box h3{margin:0 0 10px;padding:0;border:0;font:600 15px var(--serif);color:var(--ink)}
+  .ef-sec,.acc-box{background:var(--card);border:1px solid var(--line);border-radius:var(--r-10);padding:16px}
+  .ef-sec > .ef-head,.acc-box h3{margin:0 0 10px;padding:0;border:0;font:600 var(--fs-15) var(--serif);color:var(--ink)}
   .ef-sec > .egrid{grid-template-columns:repeat(auto-fit,minmax(max(140px,calc(50% - 5px)),1fr));gap:8px 10px}   /* 두 칸씩 · 열이 좁으면(290px 아래) 한 칸씩 */
   .acc-side{gap:14px}
   .acc-main > #eErr{margin:0;align-self:center}
@@ -174,16 +174,16 @@ body.pg-acc .filters{align-items:center}
   .ef-col > *,.acc-side > *{flex:none}
   .ef-col::-webkit-scrollbar,.acc-side::-webkit-scrollbar{width:10px;height:10px}
   .ef-col::-webkit-scrollbar-track,.ef-col::-webkit-scrollbar-corner,.acc-side::-webkit-scrollbar-track,.acc-side::-webkit-scrollbar-corner{background:transparent}
-  .ef-col::-webkit-scrollbar-thumb,.acc-side::-webkit-scrollbar-thumb{background-color:#c9c6be;border:2px solid transparent;background-clip:padding-box;border-radius:5px}
+  .ef-col::-webkit-scrollbar-thumb,.acc-side::-webkit-scrollbar-thumb{background-color:var(--gray-80);border:2px solid transparent;background-clip:padding-box;border-radius:var(--r-5)}
   .ef-col::-webkit-scrollbar-thumb:hover,.ef-col::-webkit-scrollbar-thumb:active,.acc-side::-webkit-scrollbar-thumb:hover,.acc-side::-webkit-scrollbar-thumb:active{background-color:var(--muted)}
-  @supports not selector(::-webkit-scrollbar){ .ef-col,.acc-cols > .acc-side{scrollbar-width:thin;scrollbar-color:#c9c6be transparent} }
+  @supports not selector(::-webkit-scrollbar){ .ef-col,.acc-cols > .acc-side{scrollbar-width:thin;scrollbar-color:var(--gray-80) transparent} }
 }
 #accSide[hidden]{display:none}
 
 /* ===== 2026-11-28 첫 화면 = 사고 한 건을 접수 · 고치는 곳 (창이 아니라 화면 · 단체 화면의 .layout 처럼) · 목록은 헤더 「사고 목록」 단추로 여는 창 ===== */
 body.pg-acc main{max-width:none;padding:0}
 body.pg-acc #keyBox{margin:14px 16px}
-#editModal #eTitle{margin:0 0 12px;font:600 17px var(--serif)}
+#editModal #eTitle{margin:0 0 12px;font:600 var(--fs-17) var(--serif)}
 #accListModal .acc-list{width:min(1180px,100%)}
 #accListModal .b-head{padding-right:36px}
 @media (max-width:700px){
@@ -194,17 +194,17 @@ body.pg-acc #keyBox{margin:14px 16px}
   body.pg-acc header .hd-btn{padding:4px 9px}
 }
 /* 대표 예약자가 사고 대상자와 같음 (체크) */
-.acc-same{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink);cursor:pointer;min-height:28px}
+.acc-same{display:inline-flex;align-items:center;gap:8px;font-size:var(--fs-13-5);color:var(--ink);cursor:pointer;min-height:28px}
 .ef .acc-same input{width:16px;height:16px;padding:0;flex:none;accent-color:var(--pine)}
-@media (max-width:700px){ body.pg-acc .ef .acc-same input{width:20px;height:20px} .acc-same{font-size:15px;min-height:40px} }
+@media (max-width:700px){ body.pg-acc .ef .acc-same input{width:20px;height:20px} .acc-same{font-size:var(--fs-15);min-height:40px} }
 
 /* ===== 2026-11-28 제목 줄: 제목 · (오류 글) · 담당자 · 삭제 · 저장 을 한 줄에 (단추는 오른쪽) ===== */
 .acc-head{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;margin:0 0 12px}
 #editModal .acc-head #eTitle{margin:0}
 .acc-head #eErr{flex:1 1 120px;min-width:0;margin:0;text-align:right}
-.acc-owner{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);white-space:nowrap}
-.acc-owner select{height:34px;min-width:110px;border:1px solid var(--line);border-radius:6px;padding:0 8px;font:14px var(--sans);background:#fff;color:var(--ink)}
-.acc-owner select:disabled{background:#f6f4ee;opacity:1}
+.acc-owner{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-13);color:var(--muted);white-space:nowrap}
+.acc-owner select{height:34px;min-width:110px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 8px;font:var(--fs-14) var(--sans);background:var(--white);color:var(--ink)}
+.acc-owner select:disabled{background:var(--bg);opacity:1}
 .acc-head .row-btns{margin:0}
 .ef:has(> .ef-none){display:none}
 @media (min-width:1181px){
@@ -216,33 +216,33 @@ body.pg-acc #keyBox{margin:14px 16px}
   .acc-head #eErr{flex-basis:100%;text-align:left}
   .acc-head #eErr:empty{display:none}
   .acc-owner{flex:1 1 100%}
-  .acc-owner select{flex:1;height:42px;font-size:16px}
+  .acc-owner select{flex:1;height:42px;font-size:var(--fs-16)}
   .acc-head .row-btns{flex:1 1 100%}
 }
 
 /* ===== 2026-11-28 가운데 열 = 진행 단계별 묶음 (② ~ ⑤) — 뒤 단계는 접혀 있음 · 지금 단계는 제목에 표시 ===== */
 .ef-sec[data-sec] > .ef-head{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
-.ef-sec[data-sec] > .ef-head::after{content:"▾";margin-left:auto;font:400 13px var(--sans);color:var(--muted)}
+.ef-sec[data-sec] > .ef-head::after{content:"▾";margin-left:auto;font:400 var(--fs-13) var(--sans);color:var(--muted)}
 .ef-sec[data-sec].shut > .ef-head::after{content:"▸"}
 .ef-sec[data-sec].shut > .ef-head{margin-bottom:0;padding-bottom:0;border-bottom:0;color:var(--muted)}
 .ef-sec[data-sec].shut > .egrid{display:none}
 .ef-sec[data-sec].st-cur > .ef-head{color:var(--pine)}
 .ef-sec[data-sec].st-cur{background:var(--pine-soft)}
-.ef-sec[data-sec] > .ef-head:focus-visible{outline:2px solid var(--muted);outline-offset:2px;border-radius:4px}
+.ef-sec[data-sec] > .ef-head:focus-visible{outline:2px solid var(--muted);outline-offset:2px;border-radius:var(--r-4)}
 @media (max-width:700px){ .ef-sec[data-sec].st-cur{background:none} .ef-sec[data-sec].shut > .ef-head{padding-bottom:5px;border-bottom:1px solid var(--line)} }
 
 /* ===== 2026-11-28 헤더: 「＋ 새 접수」(흰 바탕) · 「사고 목록」을 오른쪽으로 (단체 화면의 .new-btn 값) ===== */
-header #accNewBtn{margin-left:auto;border:0;background:#fff;color:var(--pine);padding:5px 14px;font:700 14px var(--sans);box-shadow:0 1px 3px rgba(0,0,0,.18)}
-header #accNewBtn:hover{background:#f3f7ef}
+header #accNewBtn{margin-left:auto;border:0;background:var(--white);color:var(--pine);padding:5px 14px;font:700 var(--fs-14) var(--sans);box-shadow:var(--shadow-1)}
+header #accNewBtn:hover{background:var(--gray-97a)}
 /* 처음 들어오면: 사고 찾기 (단체 화면의 #startBox · .start-q · .start-list · .start-it 값) */
 .acc-start{display:flex;flex-direction:column;justify-content:center;width:min(640px,calc(100% - 32px));min-height:calc(100vh - 100px);margin:0 auto;padding:20px 0;box-sizing:border-box}
 .acc-start[hidden]{display:none}
-.acc-start h2{margin:0 0 16px;text-align:center;font:600 22px var(--serif)}
-.acc-start-q{width:100%;height:48px;border:1px solid var(--line);border-radius:10px;padding:0 14px;font:500 18px var(--sans);background:#fff;color:var(--ink);box-sizing:border-box}
+.acc-start h2{margin:0 0 16px;text-align:center;font:600 var(--fs-22) var(--serif)}
+.acc-start-q{width:100%;height:48px;border:1px solid var(--line);border-radius:var(--r-10);padding:0 14px;font:500 var(--fs-18) var(--sans);background:var(--white);color:var(--ink);box-sizing:border-box}
 .acc-start-q:focus{outline:none;border-color:var(--pine)}
 .acc-start-list{list-style:none;margin:10px 0 14px;padding:0;max-height:46vh;overflow:auto}
 .acc-start-list:empty{margin:10px 0 4px}
-.acc-start-it{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);border-radius:8px;background:#fff;padding:9px 12px;margin:0 0 6px;font:14px var(--sans);color:var(--ink);cursor:pointer}
+.acc-start-it{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);border-radius:var(--r-8);background:var(--white);padding:9px 12px;margin:0 0 6px;font:var(--fs-14) var(--sans);color:var(--ink);cursor:pointer}
 .acc-start-it:hover,.acc-start-it:focus-visible{outline:none;border-color:var(--pine);background:var(--bg)}
 .acc-start-it .num{flex:none;min-width:92px;color:var(--muted)}
 .acc-start-it b{flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -253,13 +253,13 @@ header #accNewBtn:hover{background:#f3f7ef}
 
 /* 2026-11-28 진행 단계의 「이전 단계로」 · 왼쪽 열 맨 위 묶음(① 접수 · 사고 개요)은 열을 내려도 위에 고정 */
 .acc-step-back{display:flex;justify-content:flex-end;margin-top:8px}
-@media (min-width:1181px){ .ef-col[data-col="1"] > .ef-sec:first-child{position:sticky;top:0;z-index:2;box-shadow:0 6px 8px -6px rgba(0,0,0,.14)} }
+@media (min-width:1181px){ .ef-col[data-col="1"] > .ef-sec:first-child{position:sticky;top:0;z-index:2;box-shadow:0 6px 8px -6px var(--black-a14)} }
 
 /* 2026-11-28 예약 내역 넣기 창 */
 #accErpModal .acc-erp{width:min(560px,100%)}
-#accErpIn{display:block;width:100%;min-height:240px;border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:14px/1.5 var(--sans);background:#fff;color:var(--ink);resize:vertical;box-sizing:border-box}
+#accErpIn{display:block;width:100%;min-height:240px;border:1px solid var(--line);border-radius:var(--r-6);padding:8px 10px;font:var(--fs-14)/1.5 var(--sans);background:var(--white);color:var(--ink);resize:vertical;box-sizing:border-box}
 #accErpIn:focus{outline:none;border-color:var(--pine)}
-@media (max-width:700px){ body.pg-acc #accErpModal{padding:0} body.pg-acc #accErpModal .acc-erp{width:100%;min-height:100%;border-radius:0;box-sizing:border-box} #accErpIn{font-size:16px} }
+@media (max-width:700px){ body.pg-acc #accErpModal{padding:0} body.pg-acc #accErpModal .acc-erp{width:100%;min-height:100%;border-radius:0;box-sizing:border-box} #accErpIn{font-size:var(--fs-16)} }
 /* 「예약 내역 넣기」 = 묶음 제목(① 접수 · 사고 개요)과 같은 줄 오른쪽 (칸 줄에서 빼서 묶음의 오른쪽 위에 놓음) */
 .ef-sec:has(#accErpBtn){position:relative}
 .ef:has(> #accErpBtn){position:absolute;top:-3px;right:0;margin:0}
@@ -271,8 +271,8 @@ header #accNewBtn:hover{background:#f3f7ef}
 .acc-tbl tr.acc-row{cursor:pointer}
 .acc-tbl tr.acc-row:hover td,.acc-tbl tr.acc-row:focus-visible td{background:var(--bg)}
 .acc-tbl tr.acc-row:focus-visible{outline:2px solid var(--muted);outline-offset:-2px}
-.acc-bulk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:8px 10px;border-radius:8px;background:var(--pine-soft);font-size:13px}
-.acc-bulk select{height:28px;border:1px solid var(--line);border-radius:6px;padding:0 6px;font:13px var(--sans);background:#fff;color:var(--ink)}
+.acc-bulk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:8px 10px;border-radius:var(--r-8);background:var(--pine-soft);font-size:var(--fs-13)}
+.acc-bulk select{height:28px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 6px;font:var(--fs-13) var(--sans);background:var(--white);color:var(--ink)}
 
 /* 2026-11-28 추후과업 관리 창 */
 #accTcfgModal .acc-tcfg{width:min(900px,100%)}
@@ -281,8 +281,8 @@ header #accNewBtn:hover{background:#f3f7ef}
 .atc-main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;align-items:start}
 .atc-side{display:flex;flex-direction:column;gap:8px;min-width:0}
 .atc-items{display:flex;flex-direction:column;gap:6px;max-height:52vh;overflow:auto}
-.atc-it{display:flex;flex-direction:column;gap:2px;text-align:left;border:1px solid var(--line);border-radius:8px;background:#fff;padding:8px 10px;font:14px var(--sans);color:var(--ink);cursor:pointer}
-.atc-it small{font-size:12px;color:var(--muted)}
+.atc-it{display:flex;flex-direction:column;gap:2px;text-align:left;border:1px solid var(--line);border-radius:var(--r-8);background:var(--white);padding:8px 10px;font:var(--fs-14) var(--sans);color:var(--ink);cursor:pointer}
+.atc-it small{font-size:var(--fs-12);color:var(--muted)}
 .atc-it.on{border-color:var(--pine);background:var(--pine-soft)}
 .atc-it.off b{color:var(--muted);text-decoration:line-through}
 .atc-pane{display:flex;flex-direction:column;gap:10px;min-width:0}
@@ -291,6 +291,6 @@ header #accNewBtn:hover{background:#f3f7ef}
 @media (max-width:700px){ .atc-main{grid-template-columns:minmax(0,1fr)} .atc-items{max-height:none} .atc-two{grid-template-columns:minmax(0,1fr)} }
 
 /* 2026-11-28 「담당자 ○○ · 보기와 메모만 됩니다」 = 제목과 같은 줄(제목 바로 옆) — 따로 한 줄을 차지하지 않게 */
-.acc-head .acc-lock{margin:0;padding:4px 10px;font-size:12.5px;white-space:nowrap}
+.acc-head .acc-lock{margin:0;padding:4px 10px;font-size:var(--fs-12-5);white-space:nowrap}
 .acc-head .acc-lock[hidden]{display:none}
 @media (max-width:700px){ .acc-head #eTitle{flex:0 1 auto} .acc-head .acc-lock{white-space:normal} }
