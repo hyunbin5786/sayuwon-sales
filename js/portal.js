@@ -277,7 +277,7 @@ var LOST_TASK_FROM = '2026-11-27';   // 이 날(저장 시각 기준)부터 접�
 function commonExtra(today){ const out=[];
   if(cmOn('promo') && !devOff('promo.html')){ const R=cmRule('promo');
     opsPromoAlerts(histOf('promodb'), today, cmMonths()).forEach(a=>out.push({kind:'공통', owner:'', cm:'promo', cmKeys:[a.id+'|'+a.kind], made:a.due, name:`${R.title||'기업 프로모션'} ${a.label} · ${a.name}`, q:a.name, href:'promo.html',
-      tasks:[{title:`만료 ${opsDateLabel(a.end)} · ${R.text||'연장 여부 확인'}`, due:a.due}]})); }
+      end:a.end, tasks:[{title:'', due:a.due}]})); }   // 2026-11-30 (운영팀 요청): 할 일 풀이 글(「연장 여부 확인 …」)을 없애고 만료일은 생성일과 한 줄에 · 같은 날짜 모양으로 (아래 cmLi)
   const ag=cmOn('agency') && !devOff('agency.html') && opsAggDue(histOf('agencydb'), today), RA=cmRule('agency');
   if(ag) out.push({kind:'공통', owner:'', cm:'agency', cmKeys:[ag.label], made:ag.due, name:`${RA.title||'협업 여행사 집계기록 넣기'} · ${ag.label}`, q:'협업 여행사 집계 '+(RA.title||''), href:'agency.html',
     tasks:[{title:`${opsDateLabel(ag.from)} ~ ${opsDateLabel(ag.to)} · ${RA.text||'방문기록 엑셀을 넣어 여행사별 집계'}`, due:ag.due}]});
@@ -553,9 +553,9 @@ function renderDash(){ if(!dashData) return; paintRange();
   //  고객 견적 요청은 두지 않음 (견적서 담당 지정이 따로 있고 · 요청이 처리됐는지를 나의 할일 쪽에서 알 수 없음) · 담당 없는 예약 과업(noown)은 그 예약에서 담당을 정함
   const memNames = (dashData.names||[]).slice().sort((a,b)=>a.localeCompare(b,'ko'));
   const cmWho = (r, t) => r.cm==='quote' || !memNames.length ? '' : `<select class="cmx-who" data-cmwho="${esc(r.cm)}" data-keys="${esc(JSON.stringify(r.cmKeys))}" data-name="${esc(r.name)}" data-made="${esc(r.made)}" data-text="${esc(t||'')}" data-href="${esc(r.href||'')}" title="담당자 배정" aria-label="${esc(r.name)} 담당자"><option value="">담당 없음</option>${memNames.map(n=>`<option>${esc(n)}</option>`).join('')}</select>`;
-  const cmLi = r => { const A=r.href ? `a href="${esc(r.href)}"` : 'div class="dnolink"', t=(r.tasks[0]||{}).title;
+  const cmLi = r => { const A=r.href ? `a href="${esc(r.href)}"` : 'div class="dnolink"', t=(r.tasks[0]||{}).title, end=r.end ? `만료일 ${SY.dateDisp(r.end)}` : '';
     return `<li class="drec cmx"><label class="cmx-ck" title="체크하면 없앨지 묻습니다"><input type="checkbox" data-cmx="${esc(r.cm)}" data-keys="${esc(JSON.stringify(r.cmKeys))}" data-name="${esc(r.name)}" data-made="${esc(r.made)}" aria-label="${esc(r.name)} 없애기"></label>`
-      + `<${A}><span class="dr-h"><b>${esc(r.name)}</b></span>${t ? `<span class="dr-t">${esc(t)}</span>` : ''}<span class="dr-t cmx-made">생성일 ${esc(SY.dateDisp(r.made))}${r.more ? ` · 안 한 날 ${r.more}일 더` : ''}</span></${r.href?'a':'div'}>${cmWho(r, t)}</li>`; };
+      + `<${A}><span class="dr-h"><b>${esc(r.name)}</b></span>${t ? `<span class="dr-t">${esc(t)}</span>` : ''}<span class="dr-t cmx-made">생성일 ${esc(SY.dateDisp(r.made))}${end ? ` · ${esc(end)}` : ''}${r.more ? ` · 안 한 날 ${r.more}일 더` : ''}</span></${r.href?'a':'div'}>${cmWho(r, t||end)}</li>`; };   // 배정하면 만료일이 그 개인 업무의 메모로
   const dl = d => d<today ? `<span class="late">지남 ${esc(opsDateLabel(d))}</span>` : d===today ? '오늘' : d===tomorrow ? '내일' : esc(opsDateLabel(d));
   const first = r => r.due.reduce((m,t)=>t.due<m?t.due:m, '9999');
   // 마감 기간 (2026-11-24 · 위 왼쪽 버튼 · 「내일 마감도 보기」 대신): 오늘 · 내일 · 이번주 · 이번달 = 그날까지(지난 것 포함) · 기간설정 = 고른 시작일 ~ 끝날
