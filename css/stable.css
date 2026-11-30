@@ -42,8 +42,6 @@ main.st-main{display:block;max-width:none}
 .ag-st th{background:#f4f2ec;font-weight:600;font-size:12px;color:#4a4740}
 .ag-st .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ag-st tfoot td{font-weight:700;background:#faf8f3}
-.ag-bar{display:inline-block;height:8px;border-radius:4px;background:var(--pine);vertical-align:middle;margin-left:6px}
-.ag-bar.amt{background:#3d5a80}
 .ag-map{display:grid;grid-template-columns:130px 1fr;gap:6px 10px;align-items:center;font-size:13px;margin:8px 0}
 .ag-map select{height:30px;border:1px solid var(--line);border-radius:6px;font:inherit;max-width:100%}
 .ag-map .chips{display:flex;flex-wrap:wrap;gap:4px}
