@@ -35,6 +35,7 @@ async function pull(){
     const j=await SY.callRaw({action:'lostList'}).catch(()=>null);
     if(!j || !j.ok){ setSync(j && /^bad_(action|key)$/.test(j.error||'') ? OLD_SRV : '연결 안 됨 · 잠시 뒤 다시'); opsWaitEnd(); return; }
     window.LOST_GUEST_PH = (+j.api||0) >= 11;   // 서버가 api 11 부터 로그인 없이 넣는 분실 신고의 사진도 받음 (그 전 서버면 신고의 사진 칸을 보이지 않음 · js/lost.js)
+    window.LOST_VISIT = (+j.api||0) >= 15;   // 서버가 15 부터 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수에서도 받음 (js/lost.js lostVisit)
     window.LOST_RP = (+j.api||0) >= 13;   // 서버가 13 부터 「분실물 신고자」(고객) 이름 · 전화번호를 로그인 없는 접수에서도 받음 (그 전 서버면 그 두 칸을 보이지 않음 · js/lost.js lostRp)
     rows=(j.items||[]).map(x=>({r:{id:x.id, saved:x.saved, updated:x.updated}, d:x.d||{}, log:[]})); setSync(''); opsWait=false; render(); return; }
   if(!opsKey()){ $('#keyBox').hidden=false; opsWaitEnd(); return; }
