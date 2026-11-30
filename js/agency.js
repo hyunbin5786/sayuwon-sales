@@ -20,9 +20,42 @@
   const catRank = r => { const i=CATS.indexOf(catOf(r.cat)); return i<0 ? CATS.length : i; };
   const catTag = c => c ? `<span class="tag ag-c${CATS.indexOf(c)}">${esc(c)}</span>` : '';
   const COLS = [{k:'cat',l:'구분',cls:'nw',pick:CATS,norm:catOf},{k:'name',l:'여행사',cls:'nm'},{k:'area',l:'소재지',cls:'nw'},{k:'rate',l:'할인율',cls:'wide'},{k:'note',l:'비고'},{k:'alias',l:'찾는 이름',cls:'code'}];
-  const T = syTable({ id:AG.ID, type:AG.TYPE, cols:COLS, seed:SEED, nameKey:'name', focusKey:'name', toast, ask, blank:{cat:CATS[0]},
+  const T = syTable({ id:AG.ID, type:AG.TYPE, cols:COLS, seed:SEED, nameKey:'name', toast, ask, readonly:true,
     sort:(a,b)=>catRank(a)-catRank(b), group:r=>catOf(r.cat) || String(r.cat||'').trim().replace(/\s+/g,' ') || '구분 없음',
-    el:{table:'#tbl', add:'#addBtn', q:'#q', st:'#st', sum:'#sum', log:'#log'}, onData:paintRecords });
+    el:{table:'#tbl', q:'#q', st:'#st', sum:'#sum', log:'#log'}, onData:paintRecords });
+
+  // ---------- 여행사 추가 · 수정 창 (2026-11-30): 표에서 바로 고치지 않고 줄을 누르면 이 창 · 삭제도 여기서 (줄 끝 × 없음) ----------
+  const WM=$('#agWin'), WF=$('#agForm'), WS=$('#agSave'); let editId='', base='', rawCat='';   // editId 가 비면 추가 · base = 열었을 때의 값 · rawCat = 저장돼 있던 구분 글자
+  const wVals = () => { const o={}; WF.querySelectorAll('[data-f]').forEach(el=>{ o[el.dataset.f]=el.value.trim(); }); return o; };
+  const wErr = m => { const p=$('#agWinErr'); p.textContent=m||''; p.hidden=!m; };
+  const wDirty = () => WS.classList.toggle('dirty', JSON.stringify(wVals())!==base);
+  const grow = el => { if(el.tagName==='TEXTAREA'){ el.style.height=''; if(el.value.includes('\n') || el.scrollHeight>el.offsetHeight+2) el.style.height=(el.scrollHeight+2)+'px'; } };
+  const closeWin = () => { WM.hidden=true; editId=''; };
+  function openWin(r){ editId = r ? r.id : ''; rawCat = r ? String(r.cat||'') : '';
+    $('#agWinTitle').textContent = r ? '여행사 수정' : '여행사 추가';
+    const cur = r ? catOf(r.cat) : CATS[0], old = !cur && rawCat.trim().replace(/\s+/g,' ');   // 예전에 다른 글로 적힌 구분은 그 글 그대로 한 줄 더
+    WF.querySelector('[data-f="cat"]').innerHTML = (cur ? '' : `<option value="">${esc(old||'')}</option>`) + CATS.map(c=>`<option>${c}</option>`).join('');
+    WF.querySelectorAll('[data-f]').forEach(el=>{ el.value = el.dataset.f==='cat' ? cur : r ? (r[el.dataset.f]||'') : ''; el.style.height=''; });
+    $('#agEditBtns').hidden=!r; wErr(''); WS.disabled=false; WM.hidden=false; WF.querySelectorAll('textarea').forEach(grow); base=JSON.stringify(wVals()); wDirty();
+    if(!r) WF.querySelector('[data-f="name"]').focus(); else WM.querySelector('.pm-win').focus(); }
+  $('#addBtn').onclick = () => openWin(null);
+  $('#tbl').addEventListener('click', e=>{ const tr=e.target.closest('tr[data-sid]'); if(!tr || String(getSelection()).trim()) return;   // 글자를 긁는 중이면 열지 않음
+    const r=T.data().rows.find(x=>x.id===tr.dataset.sid); if(r) openWin(r); });
+  WF.addEventListener('input', e=>{ grow(e.target); wDirty(); wErr(''); }); WF.addEventListener('change', wDirty);
+  WM.querySelector('.win-x').onclick = closeWin;
+  async function winSave(){ const v=wVals(), id=editId; if(!v.name){ wErr('여행사 이름을 적어 주세요.'); WF.querySelector('[data-f="name"]').focus(); return; }
+    if(id && JSON.stringify(v)===base){ closeWin(); return; }
+    if(id && (v.cat===catOf(rawCat) || !v.cat)) v.cat=rawCat;   // 구분을 바꾸지 않았으면 저장돼 있던 글자 그대로 (예전 「2026 신규 선정」을 말없이 바꾸지 않음)
+    const nid='s'+Date.now().toString(36); WS.disabled=true;
+    const ok=await T.change(d=>{ if(!id){ d.rows.push({id:nid, ...v}); return d; }
+      const x=d.rows.find(y=>y.id===id); if(!x){ toast('그사이 다른 분이 이 줄을 지웠습니다.'); return null; } Object.assign(x, v); return d; }, `${id?'고침':'추가'}: ${v.name}`);
+    WS.disabled=false; if(!ok) return;
+    closeWin(); if(!id){ $('#q').value=''; T.render(); const tr=document.querySelector(`#tbl tr[data-sid="${nid}"]`); if(tr) tr.scrollIntoView({block:'center'}); }
+    toast(id ? '저장했습니다.' : '추가했습니다.'); }
+  WS.onclick = winSave;
+  WM.addEventListener('keydown', e=>{ if(e.key==='Escape') closeWin(); else if(e.key==='Enter' && !e.isComposing && e.target.matches('input[type=text]')){ e.preventDefault(); winSave(); } });
+  $('#agDel').onclick = () => { const id=editId, r=T.data().rows.find(x=>x.id===id); if(!r) return; const name=line1(r.name)||'이 줄';
+    ask(`「<b>${esc(name)}</b>」을(를) 삭제할까요? (팀이 함께 보는 표에서 빠집니다)`, async()=>{ if(await T.change(d=>{ d.rows=d.rows.filter(x=>x.id!==id); return d; }, `삭제: ${name}`)) closeWin(); }); };
 
   // ---------- 집계 기록 ----------
   const pct = (a, b) => b ? (a/b*100).toFixed(1)+'%' : '-';

@@ -5,6 +5,7 @@
 //  syTable({ id, type, cols:[{k, l, cls}], seed:[…], sort(a,b), extraHead, extraCell(r), onData(data) , el:{table, add, q, st, sum, log} })
 //   → { data(), change(fn(data)→data|null, what), render() }
 //  고르는 칸 (2026-11-30 · 협업 여행사 「구분」): cols 의 {k, l, pick:[값…], norm(v)→값} — 칸에 글자를 치지 않고 정해 둔 값 중에서 고름. 저장된 예전 글자는 norm 으로 읽어 보이고(저장된 값은 고를 때까지 그대로) 어느 값도 아니면 그 글자 그대로 한 줄 더
+//  보기만 (2026-11-30 · 협업 여행사): cfg.readonly — 칸을 눌러 고치지 않고 줄 끝 × 도 없음. 줄(tr.st-row)을 누르면 그 화면이 창을 열어 고친다 (추가 · 수정 · 삭제는 그 화면이 change 로)
 //  묶음 (같은 날): cfg.group(r)→묶음 이름 — 이름이 바뀌는 줄 앞에 묶음 제목 줄 (cfg.sort 로 묶음끼리 모아 둘 것)
 window.syTable = function(cfg){
   const $ = s => document.querySelector(s), esc = SY.esc, user = SY.user() || {};
@@ -31,7 +32,8 @@ window.syTable = function(cfg){
     finally{ busy=false; } }
   const cellHtml = v => esc(v||'');
   const pickVal = (c, v) => c.norm ? c.norm(v) : (c.pick.includes(v) ? v : '');
-  const tdHtml = (c, r) => { if(!c.pick) return `<td class="c-${c.k} ${c.cls||''}" data-k="${c.k}" data-l="${esc(c.l)}" contenteditable="plaintext-only" spellcheck="false">${cellHtml(r[c.k])}</td>`;
+  const tdHtml = (c, r) => { if(cfg.readonly){ const cur=c.pick ? pickVal(c, r[c.k]) : '', t=c.pick ? (cur || String(r[c.k]||'').trim().replace(/s+/g,' ')) : ''; return `<td class="c-${c.k} ${c.cls||''}">${c.pick ? (t ? `<span class="st-pick" data-v="${esc(cur)}">${esc(t)}</span>` : '') : cellHtml(r[c.k])}</td>`; }   // 보기만 (줄을 눌러 창에서 고치는 화면)
+    if(!c.pick) return `<td class="c-${c.k} ${c.cls||''}" data-k="${c.k}" data-l="${esc(c.l)}" contenteditable="plaintext-only" spellcheck="false">${cellHtml(r[c.k])}</td>`;
     const cur=pickVal(c, r[c.k]), old=!cur && String(r[c.k]||'').trim().replace(/\s+/g,' ');
     return `<td class="c-${c.k} ${c.cls||''} pick"><select class="st-pick" data-pick="${c.k}" data-v="${esc(cur)}" data-l="${esc(c.l)}" title="${esc(c.l)}">${cur ? '' : `<option value="" selected>${esc(old||'')}</option>`}${c.pick.map(o=>`<option${o===cur?' selected':''}>${esc(o)}</option>`).join('')}</select></td>`; };
   function render(){
@@ -40,9 +42,9 @@ window.syTable = function(cfg){
     let L=data.rows.slice(); if(cfg.sort) L.sort(cfg.sort);
     if(q) L=L.filter(r=>cfg.cols.map(c=>r[c.k]||'').join(' ').replace(/\s/g,'').toLowerCase().includes(q));
     if(E.sum && $(E.sum)) $(E.sum).textContent = `${data.rows.length}개${q?` · 찾은 ${L.length}개`:''}`;
-    tb.innerHTML = `<thead><tr>${cfg.cols.map(c=>`<th class="c-${c.k}">${c.l}</th>`).join('')}${cfg.extraHead||''}<th></th></tr></thead><tbody>`
+    tb.innerHTML = `<thead><tr>${cfg.cols.map(c=>`<th class="c-${c.k}">${c.l}</th>`).join('')}${cfg.extraHead||''}${cfg.readonly?'':'<th></th>'}</tr></thead><tbody>`
       + (L.length ? L.map((r,i)=>{ const g=cfg.group ? cfg.group(r) : '', head = cfg.group && (!i || cfg.group(L[i-1])!==g) ? `<tr class="st-grp"><td colspan="${cfg.cols.length+2}">${esc(g)} <small>${L.filter(x=>cfg.group(x)===g).length}곳</small></td></tr>` : '';
-          return head + `<tr data-sid="${esc(r.id)}">${cfg.cols.map(c=>tdHtml(c, r)).join('')}${cfg.extraCell ? cfg.extraCell(r) : ''}<td class="sx"><button type="button" class="st-x" data-sdel="${esc(r.id)}" title="이 줄 삭제">×</button></td></tr>`; }).join('')
+          return head + `<tr data-sid="${esc(r.id)}"${cfg.readonly?' class="st-row"':''}>${cfg.cols.map(c=>tdHtml(c, r)).join('')}${cfg.extraCell ? cfg.extraCell(r) : ''}${cfg.readonly ? '' : `<td class="sx"><button type="button" class="st-x" data-sdel="${esc(r.id)}" title="이 줄 삭제">×</button></td>`}</tr>`; }).join('')
         : `<tr><td colspan="${cfg.cols.length+2}" class="empty">${q?'찾은 것이 없습니다.':'아직 없습니다. 「＋ 추가」를 눌러 주세요.'}</td></tr>`) + `</tbody>`;
     const lg=(data.log||[]).slice(-1)[0]; if(E.log && $(E.log)) $(E.log).textContent = lg ? `마지막 수정: ${new Date(lg.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} · ${lg.by||''} · ${lg.what||''}` : (saved ? '' : '처음 내용 · 아직 고친 사람 없음');
     if(cfg.afterRender) cfg.afterRender(data);
