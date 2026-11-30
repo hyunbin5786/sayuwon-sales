@@ -30,10 +30,10 @@ window.syDaily = (function(){
     const lines=Object.entries(byName).map(([n, xs])=>`<li><b>${esc(n)}</b> 님 · ${xs.map(x=>esc(hm(x.at))+(x.what?` (${esc(x.what)})`:'')).join(' · ')}</li>`).join('');
     const o=document.createElement('div'); o.className='dg-wrap';
     o.innerHTML=`<style>.dg-wrap{position:fixed;inset:0;z-index:200;background:rgba(30,30,25,.55);display:flex;align-items:center;justify-content:center;padding:16px}
-      .dg-box{background:#fff;border-radius:14px;max-width:460px;width:100%;padding:22px 22px 18px;box-shadow:0 10px 40px rgba(0,0,0,.25);font-size:15px;line-height:1.6;color:#262620}
-      .dg-box h2{margin:0 0 10px;font-size:19px;color:#b5442c}.dg-box ul{margin:8px 0 12px;padding-left:20px}.dg-box p{margin:0 0 8px}
+      .dg-box{background:var(--white);border-radius:var(--r-14);max-width:460px;width:100%;padding:22px 22px 18px;box-shadow:0 10px 40px rgba(0,0,0,.25);font-size:var(--fs-15);line-height:1.6;color:var(--ink)}
+      .dg-box h2{margin:0 0 10px;font-size:var(--fs-19);color:var(--alert)}.dg-box ul{margin:8px 0 12px;padding-left:20px}.dg-box p{margin:0 0 8px}
       .dg-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
-      .dg-btns button{height:44px;padding:0 18px;border:0;border-radius:10px;background:var(--pine,#3f5236);color:#fff;font:inherit;font-weight:700;cursor:pointer}</style>
+      .dg-btns button{height:44px;padding:0 18px;border:0;border-radius:var(--r-10);background:var(--pine);color:var(--white);font:inherit;font-weight:700;cursor:pointer}</style>
       <div class="dg-box" role="dialog" aria-modal="true"><h2>⚠ 오늘 이미 다른 분이 한 작업입니다</h2>
       <p><b>${esc(label)}</b>은(는) 하루에 한 번만 해야 합니다 (두 번 하면 중복으로 들어감).</p>
       <p>오늘 한 사람</p><ul>${lines}</ul>

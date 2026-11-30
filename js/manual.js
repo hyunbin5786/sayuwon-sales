@@ -424,7 +424,7 @@
   function goto(id){ const r=rows.find(x=>x.id===id); if(!r) return; $('#q').value='';
     if(r.kind==='prod' || r.kind==='proc'){ view=partOf(r.kind); if(phase(r)==='past') showPast=true; paint(); peek(id); return; }
     view = partOf(r.kind==='faq' ? 'faq' : r.cat) || 'home'; if(phase(r)==='past') showPast=true; if(r.kind==='faq') faqCat='';
-    paint(); const el=document.getElementById('r-'+id); if(el){ if(el.tagName==='DETAILS') el.open=true; el.scrollIntoView({block:'center'}); el.style.outline='3px solid #f0c64a'; setTimeout(()=>el.style.outline='',2200); } }
+    paint(); const el=document.getElementById('r-'+id); if(el){ if(el.tagName==='DETAILS') el.open=true; el.scrollIntoView({block:'center'}); el.style.outline='3px solid var(--yellow-82)'; setTimeout(()=>el.style.outline='',2200); } }
 
   // ---------- 안내문 · 반영 제안 ----------
   const fileIcon = m => /^image/.test(m) ? '🖼' : /pdf/.test(m) ? '📄' : /word/.test(m) ? '📝' : '📃';

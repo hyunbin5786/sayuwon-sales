@@ -339,8 +339,8 @@ function grpItems(r){
 }
 // 구분 (2026-11-24): 단체예약(단체 방문 · 자동) · 행사 · 교육 · 휴관 · 기타 — 구분마다 색 · 달력 아래 색 안내(범례). 예전 일정(구분 없음)은 「기타」
 //  기업 프로모션(시작 · 만료)은 캘린더에서 뺌 (2026-11-24 같은 날)
-const CAL_CATS = [['행사','#8b4a9c','#f3e9f6'], ['교육','#3d5a80','#eaf0f7'], ['휴관','#b5442c','#f9e9e5'], ['기타','#7a705c','#f1eee6']];
-const CAL_GRP = ['단체예약','#3f5236','#eef4ee'];
+const CAL_CATS = [['행사','var(--purple-42)','var(--purple-92)'], ['교육','var(--blue-38)','var(--steel-soft)'], ['휴관','var(--alert)','var(--red-93)'], ['기타','var(--yellow-48)','var(--gray-92)']];
+const CAL_GRP = ['단체예약','var(--pine)','var(--gray-97a)'];
 const calCat = x => CAL_CATS.find(k=>k[0]===x.cat) || CAL_CATS[3];
 const calTag = c => `<span class="cal-tag" style="background:${c[1]}">${esc(c[0])}</span>`;
 function calHTML(today){

@@ -189,14 +189,14 @@ header:has(> .smenu-btn) #logoutBtn{display:none !important}
    초점 표시는 키보드로 옮겨 갔을 때만(:focus-visible) 보조 글자색의 둥근 테두리 — 마우스로 누르거나 창이 열릴 때는 테두리가 뜨지 않는다. 창을 열 때 × 에 초점을 주지 않는다(창 상자에 준다).
    어두운 바탕 위의 ×(사진 크게 보기 · 매뉴얼 창의 초록 머리줄)만 밝은 색을 따로 준다 — 굵기 · 모양은 같다.
    창 상자의 바로 아래(제목 바로 뒤)에 <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button> · 제목 줄 안의 다른 단추 옆에 둘 때는 class="win-x in-row" */
-button.win-x{position:absolute;top:8px;right:8px;z-index:3;width:36px;height:36px;min-width:0;margin:0;padding:0;border:0;border-radius:var(--r-8);background:none;box-shadow:none;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent;color:var(--muted);font:400 26px/1 "Noto Sans KR",system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;outline:none}
+button.win-x{position:absolute;top:8px;right:8px;z-index:3;width:36px;height:36px;min-width:0;margin:0;padding:0;border:0;border-radius:var(--r-8);background:none;box-shadow:none;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent;color:var(--muted);font:400 var(--fs-26)/1 "Noto Sans KR",system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;outline:none}
 button.win-x:hover,button.win-x:active{color:var(--ink);background:none}
 button.win-x:focus{outline:none}
 button.win-x:focus-visible{outline:2px solid var(--muted);outline-offset:-2px;color:var(--ink)}
 button.win-x[hidden]{display:none}
 button.win-x.in-row{position:static;width:34px;height:34px}
 /* 매뉴얼 창: 초록 머리줄 위라 밝은 색 — 굵기 · 크기는 위와 같게 */
-.man-x{width:36px;height:36px;border-radius:var(--r-8);display:flex;align-items:center;justify-content:center;flex:none;font:400 26px/1 "Noto Sans KR",system-ui,sans-serif !important;padding:0 !important;opacity:.85;outline:none}
+.man-x{width:36px;height:36px;border-radius:var(--r-8);display:flex;align-items:center;justify-content:center;flex:none;font:400 var(--fs-26)/1 "Noto Sans KR",system-ui,sans-serif !important;padding:0 !important;opacity:.85;outline:none}
 .man-x:hover,.man-x:active{opacity:1}
 .man-x:focus-visible{outline:2px solid var(--bg);outline-offset:-2px;opacity:1}
 :where(:has(> .win-x:not(.in-row))){position:relative}

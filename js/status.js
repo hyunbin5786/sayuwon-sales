@@ -230,7 +230,7 @@
   drop.addEventListener('drop', e=>{ if(e.dataTransfer.files.length) readFiles([...e.dataTransfer.files]); });
 
   // ---------- 화면: 고치는 칸(왼쪽) + 사진과 똑같은 미리보기(오른쪽) ----------
-  const PAL=[['#1f5c46','#e8f2ec','#eef6f1'],['#1f4f86','#e8f0f8','#eef4fa'],['#7a4b12','#f6efe4','#faf5ec'],['#5b3a7a','#f0eaf6','#f6f1fa']];   // 날짜마다 색 (글자 · 머리 · 인원 칸)
+  const PAL=[['var(--green-35)','var(--gray-94)','var(--gray-97a)'],['var(--blue-33)','var(--blue-94)','var(--gray-96)'],['var(--orange-36a)','var(--yellow-95)','var(--yellow-97)'],['var(--purple-31)','var(--purple-92)','var(--gray-96b)']];   // 날짜마다 색 (글자 · 머리 · 인원 칸)
   const sum = (d,k) => d.rows.reduce((a,r)=>a+(+r[k]||0),0);
   function shotHTML(){
     const days=st.days, range = days.length ? (days.length===1 ? dLong(days[0].date) : `${dLong(days[0].date)} – ${dLong(days[days.length-1].date).replace(/^\d{4}\.\s*/,'')}`) : '';

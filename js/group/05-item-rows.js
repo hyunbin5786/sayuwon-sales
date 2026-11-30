@@ -526,7 +526,7 @@ function newMemberAsk(k){
   if(!m){ m=document.createElement('div'); m.id='nmModal'; m.className='modal'; m.hidden=true;
     m.innerHTML=`<section class="panel ask-box" role="dialog" aria-modal="true" aria-labelledby="nmTitle"><h2 id="nmTitle">새 멤버 추가</h2>`
       + `<p class="ask-msg">멤버관리에 없는 사람의 이름을 넣으면 바로 멤버로 만들고 담당으로 고릅니다. <b>사번 · 연락처는 멤버관리</b>에서 넣어 주세요.</p>`
-      + `<input id="nmName" data-ime="ko" placeholder="이름" style="width:100%;height:38px;border:1px solid var(--line);border-radius:7px;padding:0 10px;font:inherit;box-sizing:border-box">`
+      + `<input id="nmName" data-ime="ko" placeholder="이름" style="width:100%;height:38px;border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;font:inherit;box-sizing:border-box">`
       + `<p class="err" id="nmErr" style="min-height:1em;margin:6px 0"></p><div class="ask-btns"><button type="button" class="btn primary" id="nmNo">취소</button><button type="button" class="btn primary" id="nmOk">추가하고 고르기</button></div></section>`;
     document.body.appendChild(m);
     m.addEventListener('mousedown', e=>{ if(e.target===m) m.hidden=true; });

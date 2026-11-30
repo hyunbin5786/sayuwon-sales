@@ -247,7 +247,7 @@ const bkGenRow = (x, today, tag) => bkRowHTML({src:x.manual?'m':'g', d:x.d, tm:(
 //  (2026-11-27 다시) 줄마다 이름표를 붙이지 않고 목록마다 상자를 나눠 그 안에 (#bookAll · 상자 제목 = 목록 이름 + 건수 · 표의 칸 이름은 그 목록 것) · 글자를 지우면 고른 목록으로 돌아감 · 날짜만 고른 것은 예전처럼 고른 목록 안에서 · 탭을 누르면 검색어를 지우고 그 목록으로
 //  자료는 로그인한 사람(list) · 로그인 안 한 사람(bookList) 모두 다섯 목록 것을 한 번에 받아 두므로 서버는 그대로
 const BK_ALL_NAME = { mb:'몽몽마방', ...BOOK_CATS };
-const BK_ALL_COLOR = { mb:['#ece9e2','#5c584e'], rent:['#e7efe2','#4f6b3f'], docent:['#e4ecf5','#3d5a80'], prog:['#f6ecdc','#8a5a1c'], coupon:['#f3e6ee','#7d3c62'] };   // [바탕, 글자] — 담당 일정 표 이미지(BK_COLOR)와 같은 색
+const BK_ALL_COLOR = { mb:['var(--gray-92)','var(--yellow-37)'], rent:['var(--green-93a)','var(--green-42)'], docent:['var(--blue-94)','var(--blue-38)'], prog:['var(--amber-soft)','var(--yellow-42b)'], coupon:['var(--purple-92a)','var(--purple-35)'] };   // [바탕, 글자] — 담당 일정 표 이미지(BK_COLOR)와 같은 색
 const bkCatTag = c => `<span class="tag" style="background:${BK_ALL_COLOR[c][0]};color:${BK_ALL_COLOR[c][1]}">${BK_ALL_NAME[c]}</span>`;   // 상자 제목
 function paintBookAll(F){
   const today=todayYmd(), past=$('#bookPast').checked, keys=Object.keys(BK_ALL_NAME);
