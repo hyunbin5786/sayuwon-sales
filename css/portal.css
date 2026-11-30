@@ -276,7 +276,7 @@ main:has(#menuView:not([hidden]):not(.guest)){max-width:none;padding:10px 12px}
 .cmx-what b{display:block}
 .cmx-what span{color:var(--muted);font-size:var(--fs-12-5)}
 /* 공통 업무 담당자 배정 (2026-11-30 · js/portal.js cmWho · js/commonmgr.js cmwAsk): 줄 오른쪽 고르기 칸(개인 업무의 멤버 고르기와 같은 모양) · 마감 창 · 아래 알림 */
-.cmx-who{flex:none;align-self:center;margin:0 6px 0 2px;height:26px;max-width:92px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 4px;font:inherit;font-size:var(--fs-12-5);background:var(--white);color:var(--ink);cursor:pointer}
+.cmx-who{flex:none;align-self:center;margin:0 6px 0 2px;height:26px;max-width:104px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 4px;font:inherit;font-size:var(--fs-12-5);background:var(--white);color:var(--ink);cursor:pointer}
 .cmw-panel .cal-f b{font-size:var(--fs-14)}
 /* 개인고객 전화 · 개인 업무 줄의 담당자 바꾸기 (2026-11-30 · js/portal.js dWho · js/commonmgr.js dwAsk): 이름 칸 자리에 고르기 칸 · 내 이름이면 초록 */
 .drec.dw{display:flex;align-items:center;border-bottom:1px solid var(--gray-92)}
@@ -313,7 +313,7 @@ main:has(#menuView:not([hidden]):not(.guest)){max-width:none;padding:10px 12px}
 .cm-text{flex:1 1 300px}
 .cm-l2{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;font-size:var(--fs-12-5);color:var(--gray-25)}
 .cm-l2 label{display:inline-flex;align-items:center;gap:4px}
-.cm-l2 input,.cm-l2 select{height:28px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 6px;font:inherit;font-size:var(--fs-12-5);background:var(--white)}
+.cm-l2 input,.cm-l2 select,.cm-l2 .whopick{height:28px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 6px;font:inherit;font-size:var(--fs-12-5);background:var(--white)}
 .cm-l2 small{color:var(--muted)}
 .cm-sm{width:70px}.cm-xs{width:44px;text-align:center}.cm-href{width:170px}
 .cm-tag{font-size:var(--fs-11);font-weight:700;border-radius:var(--r-pill);padding:1px 8px;background:var(--gray-97a);color:var(--pine)}

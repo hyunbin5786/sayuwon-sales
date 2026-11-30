@@ -1145,9 +1145,9 @@ html.g-loading body{overflow:hidden}
 .it-s.missing select.it-stfsel,.it-xl.missing select.it-stfsel{border-color:var(--red-66);background:var(--gray-96a);color:var(--red)}   /* 담당이 비면 빨강 — 다른 빈 칸(.missing)과 같은 색 (2026-11-27) */
 .it-s.missing select.it-stfsel option,.it-xl.missing select.it-stfsel option{color:var(--ink)}
 /* 추후 과업 담당 고르기 (2026-11-30 · 비우면 영업 담당 · 다른 사람이면 파랑 · 나면 초록 — js/group/09-tasks.js tWhoSel) */
-select.twho{flex:none;height:24px;max-width:84px;field-sizing:content;border:1px solid var(--line);border-radius:var(--r-pill);padding:0 4px 0 8px;font:500 var(--fs-12) var(--sans);background:var(--white);color:var(--muted);cursor:pointer}
-select.twho.set{color:var(--blue-38);background:var(--blue-94);border-color:var(--blue-85);font-weight:700}
-select.twho.me{color:var(--white);background:var(--pine);border-color:var(--pine)}
+.twho{flex:none;height:24px;max-width:100px;field-sizing:content;border:1px solid var(--line);border-radius:var(--r-pill);padding:0 4px 0 8px;font:500 var(--fs-12) var(--sans);background:var(--white);color:var(--muted);cursor:pointer}
+.twho.set{color:var(--blue-38);background:var(--blue-94);border-color:var(--blue-85);font-weight:700}
+.twho.me{color:var(--white);background:var(--pine);border-color:var(--pine)}
 select.twho option{color:var(--ink);background:var(--white);font-weight:400}
 #taskList .task-h{flex-wrap:wrap;row-gap:6px}   /* 담당 고르기가 들어가 좁으면 제목 아래 줄로 (2026-11-30) */
 #taskList .task-h > .task-c{flex:1 1 90px}
@@ -1394,6 +1394,7 @@ html.book-guest #bookAll tr{cursor:default}
 #tcfgModal .tcfg-and{font-size:var(--fs-11-5);font-weight:700;color:var(--pine);min-width:30px;text-align:center}
 #tcfgModal .tcfg-cond select:first-of-type{flex:1;min-width:0}
 #tcfgModal .tcfg-who{width:100%;height:34px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 8px;font:var(--fs-13) var(--sans);background:var(--white);margin-bottom:4px}
+#tcfgModal .tcfg-who.whopick{justify-content:space-between;color:var(--ink);cursor:pointer}   /* 담당 여러 명 고르기 단추 (2026-11-30) */
 #tcfgModal .tcfg-fixed{font-size:var(--fs-13);padding:7px 10px;background:var(--bg);border-radius:var(--r-6)}
 #tcfgModal .tcfg-subs{display:flex;flex-direction:column;gap:5px}
 #tcfgModal .tcfg-sub{display:flex;gap:6px;align-items:center}

@@ -2165,7 +2165,7 @@ function snap(){
   o.stage=effStage(rec); o.erp=rec.erp||''; o.note=noteFull().trim();
   { const es=etcSplit(rec); if(es.tx) o.etcDiscTx=String(es.tx); if(es.tf) o.etcDiscTf=String(es.tf); } ['etcDiscWhy','readDone'].forEach(k=>{ if(rec[k]) o[k]=rec[k]; }); if(erpList.length) o.erpList=erpList.map(x=>`${x.product} ${x.people}명 ${x.amount}`).join(', ');   // 기타 할인 · 전산 내역도 변경으로
   tasks.forEach(t=>{ o['task:'+t.id]=t.done?'완료':''; o['tmemo:'+t.id]=t.memo||''; o['tfile:'+t.id]=(t.files||[]).map(f=>f.name).join(', '); if(t.custom) o['tadd:'+t.id]=t.title; });
-  tasks.forEach(t=>{ if(t.dueSet) o['tdue:'+t.id]=t.due||''; if(t.titleSet && !t.custom) o['tttl:'+t.id]=t.title; if(t.whoSet) o['twho:'+t.id]=t.who||''; });   // twho = 직접 바꾼 과업 담당 (2026-11-30)   // 직접 바꾼 마감일 · 제목도 변경으로 (자동 저장이 놓치지 않게)
+  tasks.forEach(t=>{ if(t.dueSet) o['tdue:'+t.id]=t.due||''; if(t.titleSet && !t.custom) o['tttl:'+t.id]=t.title; if(t.whoSet) o['twho:'+t.id]=SY.whoList(t).join(', '); });   // twho = 직접 바꾼 과업 담당 (2026-11-30)   // 직접 바꾼 마감일 · 제목도 변경으로 (자동 저장이 놓치지 않게)
   tasks.forEach(t=>{ if(t.noteEdit) o['tnote:'+t.id]=t.noteEdit; });   // 직접 고친 문구
   tasks.forEach(t=>{ const s=[...Object.entries(t.subs||{}).map(([k,v])=>k+(v?'✓':'')), ...(t.xsubs||[]).map(x=>x.title+(x.done?'✓':''))].join(', '); if(s) o['tsub:'+t.id]=s; });   // 하위 과업 · 세부 과제
   o.taskOrder = tasks.filter(t=>t.ordSet).sort((a,b)=>a.ord-b.ord).map(t=>t.id).join(',');   // 직접 바꾼 순서만 (새 과업이 맨 아래 붙는 것은 변경 아님)   // ▲▼로 바꾼 과업 순서
@@ -2840,8 +2840,11 @@ function addXsub(tid){
 const consultTask = t => t.id==='tour' || t.id==='clergy' || t.id==='memocheck' || t.custom;   // 예약상담에서 보이는 과업: 사전답사 전산 예약 + 통화 메모 확인(2026-11-26 · 예약상담 · 예약취소에서도 뜸) + 직접 추가한 과업
 // 과업 담당 고르기 (2026-11-30 · 운영팀 요청 「추후과업에서 담당자를 드롭다운으로 · 자동으로 지정되던 것은 그대로 · 바꿀 수 있게」): 맨 위 「영업 담당 (기본)」 = t.who 없음 → 영업 담당이 함
 //  다른 멤버를 고르면 t.who · t.whoSet → 그 사람의 나의 할일 · 첫 화면에 (js/group/14-task-sim.js taskForMe). 담당자 준비 과업(prep:)은 저절로 그 담당 — 바꾸면(whoSet) 다시 덮어쓰지 않음 (위 syncTasks)
-function tWhoSel(t){ const own=String(rec.owner||'').trim(), w=String(t.who||'').trim(), me=savedOwner(), N=[...new Set([...MEMBER_NAMES, w].filter(n=>n && n!==own))].sort((a,b)=>a.localeCompare(b,'ko'));
-  return `<select class="twho${w && w!==own ? ' set' : ''}${w && w===me && w!==own ? ' me' : ''}" data-twho="${esc(t.id)}" title="이 과업 담당" aria-label="과업 담당"><option value="">${esc(own||'영업 담당')}</option>${N.map(n=>`<option${n===w?' selected':''}>${esc(n)}</option>`).join('')}</select>`; }
+//  2026-11-30 여러 명: 체크 목록(js/common.js SY.whoBtn)으로 한 명 이상 · t.who(첫 사람) + t.whos(모두) · 고른 사람 모두의 나의 할일에 · 누구든 체크하면 끝남
+function tWhoSel(t){ const own=String(rec.owner||'').trim(), me=savedOwner(); let L=SY.whoList(t); if(L.length===1 && L[0]===own) L=[];
+  return SY.whoBtn({sel:L, names:MEMBER_NAMES, def:own||'영업 담당', attrs:`data-twho="${esc(t.id)}" aria-label="과업 담당"`, cls:'twho'+(L.length?' set':'')+(L.includes(me) && me!==own?' me':'')}); }
+document.addEventListener('sy-who', e=>{ const id=e.detail.ds.twho; if(id==null || !document.getElementById('taskList')) return; const t=tasks.find(x=>x.id===id); if(!t) return;
+  const own=String(rec.owner||'').trim(), L=e.detail.list; SY.setWho(t, L.length===1 && L[0]===own ? [] : L); t.whoSet=1; renderTasks(); renderSide(); autoSave(); });
 function renderTasks(){
   syncAutoTasks();
   const consultOnly = quietStage(effStage(rec));   // 예약상담: 자동 과업은 없고(사전답사 전산 예약만) 직접 추가한 과업은 그대로
@@ -2867,7 +2870,7 @@ function renderTasks(){
           + ((t.xsubs||[]).some(x=>x.id==='p:onsite') ? `<br>현장 결제 예약: 고객님께 연락해 <b>최종 인원</b>을 확인하고, <b>당일 인원 변경이 어렵다는 점</b>을 다시 한번 안내한 뒤 「${ONSITE_SUB}」를 체크하세요.` : '')
       : t.id==='onsitecall' ? `현장 결제 예약입니다. 기한(${esc(mdLabel(taskDue(t)))} · ${t.dueSet || !rec.date ? '직접 정한 날' : tbdLimitName(rec.date)})에 고객님께 연락해 <b>최종 인원</b>을 확인하고, <b>당일 인원 변경이 어렵다는 점</b>을 다시 한번 안내하세요.`
       : t.id==='goodsprep' ? `굿즈: <b>${esc(goodsText(rec)||'없음')}</b>${goodsParse(rec.goods).map(g=>itemNote('g:'+g.src)?` · ${esc(goodsName(g.src))} 비고: ${esc(itemNote('g:'+g.src))}`:'').join('')}<br>방문 전날(${esc(rec.date?mdLabel(taskDue(t)):'방문일 미정')})까지 준비하고 체크하세요. 그날 13시 · 17시에 알림이 뜹니다.`
-      : /^prep:/.test(t.id) ? `<b>${esc(t.who||t.id.slice(5))}</b> 님 담당 — 맡은 것을 방문 전날(${esc(rec.date?mdLabel(taskDue(t)):'방문일 미정')})까지 준비하고 체크하세요. 이 과업은 ${esc(t.who||t.id.slice(5))} 님의 나의 할일 · 첫 화면 「단체고객 전화」에 단체예약으로 나옵니다.`
+      : /^prep:/.test(t.id) ? `<b>${esc(SY.whoList(t).join(', ')||t.id.slice(5))}</b> 님 담당 — 맡은 것을 방문 전날(${esc(rec.date?mdLabel(taskDue(t)):'방문일 미정')})까지 준비하고 체크하세요. 이 과업은 ${esc(SY.whoList(t).join(', ')||t.id.slice(5))} 님의 나의 할일 · 첫 화면 「단체고객 전화」에 단체예약으로 나옵니다.`
       : t.id==='memocheck' ? `<b>${esc(t.memoBy||'다른 직원')}</b>님이 통화 메모를 고쳤거나 메모를 남겼습니다${t.memoAt?` (${esc(dtLabel(t.memoAt))})`:''}. 통화 메모를 확인하고 체크하세요 — 체크하면 아래 새 메모가 모두 「확인함」으로 바뀝니다.`
       : t.id==='staffbrief' ? `${staffFriName(rec.date)}(${esc(rec.date?mdLabel(taskDue(t)):'방문일 미정')}) 각 담당자에게 아래 일정을 전달하고 체크하세요. 영업 담당이 이 예약의 프로그램 · 굿즈를 모두 챙깁니다.`
       : t.id==='progstaff' ? ((t.missing||[]).length ? `담당이 비어 있는 칸: <b>${esc(t.missing.join(' · '))}</b><br>프로그램 · 굿즈 옆 <b>담당</b>에 이름을 넣으면 자동으로 완료됩니다. (개별 · 시간 프로그램 · 굿즈 모두 담당 필수)` : '프로그램 · 굿즈 담당을 모두 넣었습니다.')
@@ -2880,7 +2883,7 @@ function renderTasks(){
     // 견적서 · 거래명세서 파일 링크는 안 보임 (출력한 내용은 견적서 사이트 발급 내역에서, 2026-11-21)
     const files = !['tax','quote','stmt'].includes(t.id) && (t.files||[]).length ? `<div class="tfiles">${t.files.map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener">📄 ${esc(f.name)}</a>`).join('')}</div>` : '';
     const due=taskDue(t), late=!t.done && due<todayYmd(); const subsDone=taskSubsDone(t), fold=t.done && subsDone && !openDone.has(t.id);   // 아래 하위 과업 · 세부 과제가 다 체크돼야 접힘   // 끝난 과업은 첫 줄만 (누르면 펼침)
-    return `<li class="task${t.done?' done':late?' late':''}${fold?' collapsed':''}${t.who && t.who===savedOwner() && String(rec.owner||'').trim()!==savedOwner() ? ' tk-mine' : ''}" data-id="${esc(t.id)}">
+    return `<li class="task${t.done?' done':late?' late':''}${fold?' collapsed':''}${SY.whoList(t).includes(savedOwner()) && String(rec.owner||'').trim()!==savedOwner() ? ' tk-mine' : ''}" data-id="${esc(t.id)}">
       <div class="task-h">${t.done?'':`<span class="tdrag" title="끌어서 순서 바꾸기">⠿</span>`}<span class="task-c"><input type="checkbox" data-tk="${esc(t.id)}"${t.done?' checked':''} title="체크하면 완료"><input class="ttl" data-tttl="${esc(t.id)}" value="${esc(t.title)}" data-ime="ko" spellcheck="false" autocomplete="off" title="눌러서 제목 고치기 (Enter로 확정)"></span>${t.done && subsDone?`<button type="button" class="texp" data-texp="${esc(t.id)}">${fold?'자세히 ▾':'접기 ▴'}</button>`:''}<span class="tctl">${tWhoSel(t)}
         <label class="tdue" title="마감일 · 바꿀 수 있음">${late?'기한 지남 ':due==='9999-12-31'?'마감 없음 ':'마감 '}${dboxHTML(`data-tdue="${esc(t.id)}"`, due==="9999-12-31" ? "" : due)}</label><button type="button" class="tsave" data-tsave="${esc(t.id)}" title="이 과업의 고친 내용(체크 · 제목 · 마감일 · 메모 · 세부 과제)을 지금 저장">저장</button><button type="button" class="del" data-tdel="${esc(t.id)}" title="이 과업 삭제 (확인 뒤)" aria-label="과업 삭제">×</button></span></div>
       ${typeof tcfgDescHTML==='function' ? tcfgDescHTML(t) : (t.id==='pplchk' && pplChanges(t).length ? `<div class="tk-chg tchg-line">바뀐 내용: ${pplChanges(t).map(esc).join(' · ')}</div>` : '')}${t.id==='memocheck'?memoTaskList():''}${subsHTML(t)}${docBtn}${files}
@@ -2912,7 +2915,6 @@ async function uploadFile(t, file){
   }
 }
 $('#taskList').addEventListener('change', e=>{
-  const tw=e.target.dataset.twho; if(tw){ const t=tasks.find(x=>x.id===tw); if(!t) return; const v=e.target.value.trim(); if(v) t.who=v; else delete t.who; t.whoSet=1; renderTasks(); renderSide(); autoSave(); return; }   // 과업 담당 바꾸기 (위 tWhoSel)
   const tt=e.target.dataset.tttl; if(tt){ const t=tasks.find(x=>x.id===tt); if(!t) return; const v=e.target.value.trim(); if(!v){ e.target.value=t.title; return; } if(v!==t.title){ t.title=v; t.titleSet=1; startTimer(); renderSide(); autoSave(); } return; }   // 과업 제목 고치기 (제목을 눌러서)
   const xs=e.target.dataset.xsub; if(xs){ const [tid,xid]=xs.split('|'), t=tasks.find(x=>x.id===tid), x=t && (t.xsubs||[]).find(s=>s.id===xid); if(x){ x.done=e.target.checked; renderTasks(); renderSide(); autoSave(); } return; }   // 직접 추가한 세부 과제 체크
   const ts=e.target.dataset.tsub; if(ts){ const [tid,k]=ts.split('|'), t=tasks.find(x=>x.id===tid); if(t){ t.subs=t.subs||{}; t.subs[k]=e.target.checked; renderTasks(); renderSide(); autoSave(); } return; }   // 하위 과업 체크
@@ -4373,21 +4375,21 @@ function dueTasks(){   // 마감이 오늘이거나 지난 해결 안 된 과업
   return out.sort((a,b)=>a.t.due.localeCompare(b.t.due));
 }
 // 과업 담당 (2026-11-24): 과업에 who(담당자 준비 과업)가 있으면 그 사람 것 — 영업 담당에게는 안 보임 · 없으면 예약의 영업 담당 것
-const taskForMe = (r, t, me) => t.who ? t.who===me : ownerOf(r)===me;
-const mayStaff = (r, me) => !!me && (String(r.memo||'').includes(me) || (typeof tcfgWhoSet==='function' && tcfgWhoSet().has(me)));   // 2026-11-25: 추후과업 메시지 관리에서 과업 담당으로 정해진 사람은 모든 예약을 훑음   // 저장된 비고(프로그램 담당 …)에 내 이름이 있는 예약만 계산 (빠르게)
+const taskForMe = (r, t, me) => { const L=SY.whoList(t); return L.length ? L.includes(me) : ownerOf(r)===me; };   // 2026-11-30 과업 담당 여러 명 (SY.whoList)
+const mayStaff = (r, me) => !!me && (String(r.memo||'').includes(me) || String(r.history||'').includes('"'+me+'"') || (typeof tcfgWhoSet==='function' && tcfgWhoSet().has(me)));   // 2026-11-25: 추후과업 메시지 관리에서 과업 담당으로 정해진 사람은 모든 예약을 훑음   // 저장된 비고(프로그램 담당 …)에 내 이름이 있는 예약만 계산 (빠르게)   // 2026-11-30: 과업 담당으로 고른 사람(수정 기록 칸에 이름이 들어 있음)도 그 예약을 훑음
 // 내가 영업 담당이 아니지만 담당자로 들어간 예약의 준비 과업
 const myStaffRecs = me => (cache||[]).filter(r=>isGroupRec(r) && ownerOf(r)!==me && mayStaff(r, me) && taskRecActive(r) && isBooked(stageOfRec(r)))
-  .map(r=>({r, x:xOf(r), tasks:openTasksOf(r).filter(t=>t.who===me)})).filter(o=>o.tasks.length);
+  .map(r=>({r, x:xOf(r), tasks:openTasksOf(r).filter(t=>SY.whoList(t).includes(me))})).filter(o=>o.tasks.length);
 // 개인고객 통화 (personal.html, 통화 구분 '개인고객')의 추후 과업: 내가 받은(저장한) 통화의 안 끝난 과업
 const isPersonalRec = r => r && r.callType==='개인고객';
 let myTab = (()=>{ const fix=t=>(!t || t==='all' || t==='etc') ? 'main' : t; const q=new URLSearchParams(location.search).get('tab'); return q ? fix(q) : 'main'; })();   // 열 때는 늘 메인 (주소에 tab= 이 있을 때만 그 탭, 2026-11-19)   // 2026-11-19: 메인 · personal(개인예약) · group(단체예약) · cat:구분 (예전 all · etc 는 메인)   // 나의 할일 탭: all · personal · group (개인고객 화면에서 열면 ?tab=personal → 개인부터)
 const MY_ONLY = new URLSearchParams(location.search).get('my')==='1';   // 나의 할일만 보는 모드 (group.html?my=1 — 팝업(embed=1) 안에서 씀)
 // 개인고객 과업을 할 사람 (2026-11-30 · 운영팀 요청 「추후과업에서 담당자를 드롭다운으로」): 과업 담당(t.who)이 있으면 그 사람, 없으면 지금처럼 통화 담당(owner · 없으면 받은 사람) — js/personal.js pMine · js/portal.js dashRecs 와 같음
-const pTaskWho = (r, t) => String((t && t.who)||'').trim() || String(r.owner||r.takenBy||'').trim();
+const pTaskWho = (r, t) => { const L=SY.whoList(t); return L.length ? L : SY.names([r.owner||r.takenBy]); };   // 2026-11-30 여러 명: 할 사람들의 목록 (과업 담당이 없으면 통화 담당 한 명)
 function myPersonalOpen(){
   const me=savedOwner(); if(!me) return [];
   return (cache||[]).filter(r=>isPersonalRec(r)).map(r=>{ let ts=[]; try{ ts=(JSON.parse(r.history||'{}').tasks)||[]; }catch(_){}
-    return {r, left: ts.filter(t=>!t.done && pTaskWho(r, t)===me).map(t=>({...t, due: t.due || ymd(new Date(r.saved||Date.now()))})).sort((a,b)=>a.due.localeCompare(b.due))}; }).filter(o=>o.left.length);
+    return {r, left: ts.filter(t=>!t.done && pTaskWho(r, t).includes(me)).map(t=>({...t, due: t.due || ymd(new Date(r.saved||Date.now()))})).sort((a,b)=>a.due.localeCompare(b.due))}; }).filter(o=>o.left.length);
 }
 const personalDueCount = () => { const today=ymd(new Date()); return myPersonalOpen().reduce((s,o)=>s+o.left.filter(t=>t.due<=today).length, 0); };
 // 개인예약 · 단체예약 구분에 직접 넣은 업무 (나의 할일 개인 업무 입력에서 고른 것, 2026-11-19) — 있을 때만 그 구분 아래에
@@ -4446,7 +4448,7 @@ function doneTodayHTML(){
   const today=ymd(new Date()), me=savedOwner(), isToday = s => { const x=new Date(s||''); return !isNaN(x) && ymd(x)===today; }, rows=[];
   const L=[];   // 같은 과업 줄 모양 (완료 = 줄 그음 · 체크를 풀면 다시 열림, 2026-11-21)
   (cache||[]).filter(r=>isGroupRec(r) && (ownerOf(r)===me || mayStaff(r, me))).forEach(r=>parseHist(r).tasks.filter(t=>t.done && !t.removed && !SELF_DONE.has(t.id) && isToday(t.doneAt) && taskForMe(r, t, me)).forEach(t=>L.push(tkFromG(r, t))));   // 내가 담당자인 준비 과업도 (2026-11-24 · 체크를 풀어 다시 열 수 있게)
-  (cache||[]).filter(r=>isPersonalRec(r)).forEach(r=>{ let ts=[]; try{ ts=(JSON.parse(r.history||'{}').tasks)||[]; }catch(_){} ts.filter(t=>t.done && isToday(t.doneAt) && pTaskWho(r, t)===me).forEach(t=>L.push(tkFromP(r, t))); });
+  (cache||[]).filter(r=>isPersonalRec(r)).forEach(r=>{ let ts=[]; try{ ts=(JSON.parse(r.history||'{}').tasks)||[]; }catch(_){} ts.filter(t=>t.done && isToday(t.doneAt) && pTaskWho(r, t).includes(me)).forEach(t=>L.push(tkFromP(r, t))); });
   etcMine().forEach(o=>Object.entries(o.d.done||{}).filter(([,v])=>isToday(v&&v.at)).forEach(([day])=>L.push({...tkFromE(o, day), done:true, src:catLabel(etcCatOf(o.d))||ETC_NOCAT, srcAttr:''})));
   L.forEach(T=>rows.push(tkHTML(T)));
   return rows.length ? `<details class="etc-more done-today"${doneTodayOpen()?' open':''} data-etcfold="today"><summary>오늘 완료한 과업 ${rows.length}개 (체크를 풀면 다시 열림)</summary><ul class="pc-list tk-list">${rows.join('')}</ul></details>` : '';
@@ -4685,7 +4687,7 @@ document.addEventListener('click', async e=>{
 //  남이 담당인 예약(lockOwner)에서도 고칠 수 있는 것: ① 통화 메모 (고치면 영업 담당에게 「메모를 확인하세요」 알림) ② 내가 담당자인 추후 과업(단체 준비 등 t.who === 나)
 //  다른 PC(창)에서 고치는 중(editLockBy)이면 통화 메모 · 과업도 막음 (같은 예약을 두 곳에서 고치지 않게)
 const LOCK_EDIT_SEL = 'input, select, textarea, button, label, [contenteditable="true"], [data-idel], [data-tmv], .tdrag';
-const myLockTask = el => { const li=el.closest && el.closest('#taskList .task'); if(!li) return false; const t=tasks.find(x=>x.id===li.dataset.id); return !!(t && t.who && t.who===savedOwner()); };
+const myLockTask = el => { const li=el.closest && el.closest('#taskList .task'); if(!li) return false; const t=tasks.find(x=>x.id===li.dataset.id); return !!(t && SY.whoList(t).includes(savedOwner())); };
 const lockAllowed = el => !!el.closest('.lock-ok, [data-mbdb], [data-book], #copyTextBtn, #copyReadBtn, #noteRegenBtn, #noteModal, summary, [data-texp], [data-tcopy], #lockPop, #memoSave')
   || (!editLockBy && (el.closest('#memoBox, #noteList') || myLockTask(el)));   // #noteList = 통화 메모 기록 (내가 적은 기록에만 고치기 · 지우기 버튼이 있음 · 2026-11-27)
 const lockBlocked = t => !!(lockOwner || editLockBy) && t && t.closest && !!t.closest('.layout') && !!t.closest(LOCK_EDIT_SEL) && !lockAllowed(t);
@@ -4709,7 +4711,7 @@ let lockSaving=false;
 async function saveLockedParts(){
   if(!lockOwner || editLockBy || lockSaving || !editingId) return;
   const me=savedOwner(), id=editingId, r0=cache.find(x=>x.id===id); if(!r0 || !me) return;
-  const typed0=$('#memoBox').value, live=noteLive(), draft=noteDraft(), mine=tasks.filter(t=>t.who && t.who===me), ph0=parseHist(r0);
+  const typed0=$('#memoBox').value, live=noteLive(), draft=noteDraft(), mine=tasks.filter(t=>SY.whoList(t).includes(me)), ph0=parseHist(r0);
   const noteChanged = noteJoin(noteMerge(notesOf(r0), live)).trim()!==noteJoin(notesOf(r0)).trim(), taskChanged = mine.some(t=>JSON.stringify(ph0.tasks.find(x=>x.id===t.id)||null)!==JSON.stringify(t));
   if(!noteChanged && !taskChanged) return true;
   lockSaving=true;
@@ -5146,7 +5148,7 @@ $('#memoSave').addEventListener('click', async ()=>{
 //  고치기: 업무 · 반복 · 날짜(시작일) · 세부 과업(추가 · ×) · 메모 · 저장 / 취소 / 삭제(확인 뒤)
 const etcRows = () => (cache||[]).filter(r=>r.callType==='개인업무').map(r=>({r, j:opsParse(r)})).filter(o=>o.j).map(o=>({...o, d:o.j.d||{}}))
   .filter(o=>!(o.d.cm && typeof opsCmEnded==='function' && opsCmEnded(o.d, cache)));   // 공통 업무에서 배정받은 업무(d.cm)는 원래 일이 끝나면 가림 (2026-11-30 · js/opslib.js opsCmEnded)
-const etcMine = () => { const me=savedOwner(); return me ? etcRows().filter(o=>(o.d.owner||o.r.takenBy||'')===me) : []; };
+const etcMine = () => { const me=savedOwner(); return me ? etcRows().filter(o=>SY.ownersOf(o.d, o.r).includes(me)) : []; };   // 2026-11-30: 담당 여러 명(d.owners)
 function myEtcOpen(){ if(typeof opsParse!=='function') return []; const today=opsToday(), out=[];
   etcMine().forEach(o=>opsPending(o.d, today).forEach(day=>out.push({r:o.r, d:o.d, day})));
   return out.sort((a,b)=>a.day.localeCompare(b.day)); }

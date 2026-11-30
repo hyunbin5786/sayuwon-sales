@@ -93,29 +93,30 @@ function cmGoneList(assigned){ const done=cmData().done||{}, by=new Map();
 // 되돌리기 = 「관리」 창 아래 「배정한 공통 업무」 또는 배정 직후 알림의 「되돌리기」: 표시를 빼고(공통 업무로 돌아옴) 만들어 둔 개인 업무는 삭제 표시.
 // 원래 일이 끝나면(분실물 처리완료 등) 배정된 개인 업무도 함께 안 보임 — js/opslib.js opsCmEnded
 let cmwPick=null;
-function cmwClose(){ const M=document.getElementById('cmwModal'); if(M){ M.hidden=true; M.innerHTML=''; } cmwPick=null; document.querySelectorAll('[data-cmwho]').forEach(s=>{ s.value=''; }); }
-function cmwAsk(sel){ let keys=[]; try{ keys=JSON.parse(sel.dataset.keys||'[]'); }catch(_){}
-  cmwPick={id:sel.dataset.cmwho, keys, name:sel.dataset.name||'', made:sel.dataset.made||'', text:sel.dataset.text||'', href:sel.dataset.href||'', to:sel.value};
+function cmwClose(){ const M=document.getElementById('cmwModal'); if(M){ M.hidden=true; M.innerHTML=''; } cmwPick=null; }
+// 2026-11-30 여러 명: 체크 목록(SY.whoBtn)에서 고른 사람들 → 개인 업무 하나 · 담당 d.owners (누구든 끝내면 끝남)
+function cmwAsk(ds, list){ let keys=[]; try{ keys=JSON.parse(ds.keys||'[]'); }catch(_){}
+  cmwPick={id:ds.cmwho, keys, name:ds.name||'', made:ds.made||'', text:ds.text||'', href:ds.href||'', to:SY.names(list)}; if(!cmwPick.to.length){ cmwPick=null; return; }
   let M=document.getElementById('cmwModal'); if(!M){ M=document.createElement('div'); M.id='cmwModal'; M.className='cm-modal'; document.body.appendChild(M); }
   M.innerHTML = `<div class="cm-panel cmx-panel cmw-panel" role="dialog" aria-modal="true" aria-labelledby="cmwT" tabindex="-1"><h2 id="cmwT">담당자 배정</h2><button type="button" class="win-x" data-cmwno title="닫기 (Esc)" aria-label="닫기">×</button>`
     + `<p class="cmx-what"><b>${cmEsc(cmwPick.name)}</b><span>생성일 ${cmEsc(SY.dateDisp(cmwPick.made))}</span></p>`
-    + `<div class="cal-f"><span class="cal-fl">담당</span><b>${cmEsc(cmwPick.to)}</b></div>`
+    + `<div class="cal-f"><span class="cal-fl">담당</span><b>${cmEsc(cmwPick.to.join(', '))}</b></div>`
     + `<div class="cal-f"><span class="cal-fl">마감</span><span class="cal-per">${cmDate('id="cmwDue"', opsToday())}</span></div>`
     + `<p class="err" id="cmwErr"></p><div class="cm-btns win-top"><button type="button" class="btn-sm primary" id="cmwOk">배정</button></div></div>`;
   M.hidden=false; M.querySelectorAll('.dpick').forEach(p=>cmDateBox(p)); M.querySelector('.cmw-panel').focus(); }
-document.addEventListener('change', e=>{ const t=e.target; if(t.matches && t.matches('[data-cmwho]') && t.value) cmwAsk(t); });
+document.addEventListener('sy-who', e=>{ const ds=e.detail.ds; if(ds.cmwho!=null) cmwAsk(ds, e.detail.list); });
 document.addEventListener('keydown', e=>{ const M=document.getElementById('cmwModal'); if(e.key==='Escape' && M && !M.hidden && !(e.target.classList && e.target.classList.contains('dtxt') && e.target.dataset.editing)){ e.preventDefault(); cmwClose(); } });
 document.addEventListener('click', async e=>{ const M=document.getElementById('cmwModal'); if(!M || M.hidden || !M.contains(e.target)) return;
   if(e.target===M || e.target.closest('[data-cmwno]')){ cmwClose(); return; }
   const ok=e.target.closest('#cmwOk'); if(!ok || !cmwPick) return; const P=cmwPick, me=(SY.user()||{}).name||'', at=new Date().toISOString(), due=M.querySelector('#cmwDue').value, err=M.querySelector('#cmwErr');
   err.textContent=''; if(!/^\d{4}-\d{2}-\d{2}$/.test(due)){ err.textContent='마감 날짜를 넣어 주세요.'; return; }
   ok.disabled=true; ok.textContent='배정하는 중…';
-  try{ const task=opsId(), d={title:P.name, repeat:'none', due, owner:P.to, memo:P.text, subs:[], cm:{id:P.id, keys:P.keys, made:P.made, href:P.href, by:me, at}};
-    const item={id:task, callType:OPS_TYPES.task, saved:at, takenBy:me, owner:P.to, summary:`${P.name} · 반복 없음`.slice(0,120), history:JSON.stringify({kind:'task', d, log:[{at, by:me, what:`공통 업무에서 배정 (${me} → ${P.to})`}]})};
+  try{ const task=opsId(), to=P.to.join(', '), d=SY.setOwners({title:P.name, repeat:'none', due, memo:P.text, subs:[], cm:{id:P.id, keys:P.keys, made:P.made, href:P.href, by:me, at}}, P.to);
+    const item={id:task, callType:OPS_TYPES.task, saved:at, takenBy:me, owner:P.to[0], summary:`${P.name} · 반복 없음`.slice(0,120), history:JSON.stringify({kind:'task', d, log:[{at, by:me, what:`공통 업무에서 배정 (${me} → ${to})`}]})};
     await SY.call({action:'put', item}); SY.live.post({t:'put', item});
-    await cmPut(CM_ID, CM_TYPE, h=>{ h.done={...(h.done||{})}; h.done[P.id]={...(h.done[P.id]||{})}; P.keys.forEach(k=>{ h.done[P.id][k]={at, by:me, what:P.name, made:P.made, to:P.to, task}; }); return h; }, `배정 ${P.name} → ${P.to}`.slice(0,80));
+    await cmPut(CM_ID, CM_TYPE, h=>{ h.done={...(h.done||{})}; h.done[P.id]={...(h.done[P.id]||{})}; P.keys.forEach(k=>{ h.done[P.id][k]={at, by:me, what:P.name, made:P.made, to, task}; }); return h; }, `배정 ${P.name} → ${to}`.slice(0,80));
     if(!lastItems.some(x=>x.id===task)) lastItems.push(item);
-    cmwClose(); cmRefresh(); cmToast(`${P.to} 님에게 배정했습니다`, ()=>cmUnassign({id:P.id, keys:P.keys, what:P.name, task})); }
+    cmwClose(); cmRefresh(); cmToast(`${to} 님에게 배정했습니다`, ()=>cmUnassign({id:P.id, keys:P.keys, what:P.name, task})); }
   catch(er){ ok.disabled=false; ok.textContent='배정'; err.textContent=er.code==='bad_key' ? SY.authFail() : '배정하지 못했습니다: '+(er.code||er.message); } });
 // 배정받은 사람이 그 업무를 이미 끝냈는지 (끝낸 것은 되돌리지 않음)
 function cmTaskDone(id){ const it=(lastItems||[]).find(x=>x.id===id && !x.deleted), j=it && opsParse(it), d=j && j.d; return !!(d && (d.done||{})[d.due||d.start||'']); }
@@ -137,21 +138,22 @@ function cmToast(msg, undo){ let T=document.getElementById('cmToast'); if(!T){ T
 const CM_NO_OWNER = ['quote','noowner','cancel'];
 const cmHash = s => { let h=5381; for(const c of String(s)) h=((h*33) ^ c.codePointAt(0))>>>0; return h.toString(36); };
 const cmAutoId = r => 'cma'+cmHash(r.cm+'|'+(r.cmKeys||[]).join(','));
-function cmAutoTo(r, names){ if(!r.cm || CM_NO_OWNER.includes(r.cm)) return '';
-  const na=cmHist().noauto||{}; if((r.cmKeys||[]).some(k=>na[r.cm+'|'+k])) return '';
-  for(const t of [r.to, cmRule(r.cm).owner]){ const n=String(t||'').trim(); if(n && names.includes(n)) return n; } return ''; }
+//  2026-11-30 여러 명: 담당은 쉼표 글(「A, B」) → 멤버인 사람들만 · 개인 업무 하나에 모두(d.owners)
+function cmAutoTo(r, names){ if(!r.cm || CM_NO_OWNER.includes(r.cm)) return [];
+  const na=cmHist().noauto||{}; if((r.cmKeys||[]).some(k=>na[r.cm+'|'+k])) return [];
+  for(const t of [r.to, cmRule(r.cm).owner]){ const L=SY.names(t).filter(n=>names.includes(n)); if(L.length) return L; } return []; }
 const cmAutoBusy=new Set();
 async function cmAuto(list, names){
-  const L=(list||[]).map(r=>({r, to:cmAutoTo(r, names||[]), k:cmAutoId(r)})).filter(x=>x.to && !cmAutoBusy.has(x.k)); if(!L.length) return;
+  const L=(list||[]).map(r=>({r, to:cmAutoTo(r, names||[]), k:cmAutoId(r)})).filter(x=>x.to.length && !cmAutoBusy.has(x.k)); if(!L.length) return;
   L.forEach(x=>cmAutoBusy.add(x.k));
   try{ const j=await SY.list(); lastItems=SY.live.apply(j.items||[]);
     const h=cmHist(), done=h.done||{}, na=h.noauto||{}, me=(SY.user()||{}).name||'', at=new Date().toISOString(), today=opsToday();
     const go=L.filter(x=>!(x.r.cmKeys||[]).every(k=>(done[x.r.cm]||{})[k]) && !(x.r.cmKeys||[]).some(k=>na[x.r.cm+'|'+k]));
     for(const x of go){ const P=x.r, t=(P.tasks&&P.tasks[0]||{}).title, end=P.end ? `만료일 ${SY.dateDisp(P.end)}` : '';
-      const d={title:P.name, repeat:'none', due:P.made && P.made<=today ? P.made : today, owner:x.to, memo:t||end||'', subs:[], cm:{id:P.cm, keys:P.cmKeys, made:P.made, href:P.href||'', by:me, at, auto:1}};
-      const item={id:x.k, callType:OPS_TYPES.task, saved:at, takenBy:me, owner:x.to, summary:`${P.name} · 반복 없음`.slice(0,120), history:JSON.stringify({kind:'task', d, log:[{at, by:me, what:`공통 업무 담당(${x.to})에게 저절로 배정`}]})};
+      const d=SY.setOwners({title:P.name, repeat:'none', due:P.made && P.made<=today ? P.made : today, memo:t||end||'', subs:[], cm:{id:P.cm, keys:P.cmKeys, made:P.made, href:P.href||'', by:me, at, auto:1}}, x.to);
+      const item={id:x.k, callType:OPS_TYPES.task, saved:at, takenBy:me, owner:x.to[0], summary:`${P.name} · 반복 없음`.slice(0,120), history:JSON.stringify({kind:'task', d, log:[{at, by:me, what:`공통 업무 담당(${x.to.join(', ')})에게 저절로 배정`}]})};
       await SY.call({action:'put', item}); SY.live.post({t:'put', item}); const i=lastItems.findIndex(y=>y.id===x.k); if(i>=0) lastItems[i]=item; else lastItems.push(item); }
-    if(go.length) await cmPut(CM_ID, CM_TYPE, h2=>{ h2.done={...(h2.done||{})}; go.forEach(x=>{ const P=x.r; h2.done[P.cm]={...(h2.done[P.cm]||{})}; P.cmKeys.forEach(k=>{ h2.done[P.cm][k]={at, by:me, what:P.name, made:P.made, to:x.to, task:x.k, auto:1}; }); }); return h2; }, `담당에게 저절로 배정 ${go.length}건`);
+    if(go.length) await cmPut(CM_ID, CM_TYPE, h2=>{ h2.done={...(h2.done||{})}; go.forEach(x=>{ const P=x.r; h2.done[P.cm]={...(h2.done[P.cm]||{})}; P.cmKeys.forEach(k=>{ h2.done[P.cm][k]={at, by:me, what:P.name, made:P.made, to:x.to.join(', '), task:x.k, auto:1}; }); }); return h2; }, `담당에게 저절로 배정 ${go.length}건`);
     cmRefresh(); }
   catch(_){ setTimeout(()=>L.forEach(x=>cmAutoBusy.delete(x.k)), 60000); }   // 못 했으면 1분 뒤 다시
 }
@@ -160,42 +162,53 @@ async function cmAuto(list, names){
 // 줄 오른쪽 담당자 고르기(data-dreown · js/portal.js dWho)에서 다른 멤버를 고르면 확인 창 → 「변경」: 그 기록의 owner 를 바꾸고 수정 기록에 남김 (줄을 지우지 않음)
 //  개인고객 통화: owner = 새 담당 · 수정 기록 칸의 ownerSet = {to, at, by} (서버는 정해진 칸만 남기므로 수정 기록 안에 · 이 표시가 있으면 개인고객 화면에서 저장해도 담당이 저장한 사람으로 바뀌지 않음 · js/personal.js toItem) · 수정 기록 h 에 「[담당 변경] A → B」
 //  개인 업무: d.owner · owner = 새 담당 · log 에 「담당 변경 (A → B)」. 단체고객은 대상 아님 (한 명의 영업 담당이 계속)
+//  2026-11-30 여러 명: 체크 목록(SY.whoBtn · 한 명 이상)에서 고름 → 'sy-who' → 확인 창. 개인 업무 = 담당들(d.owners) 통째로 · 개인고객 = 그 줄의 사람을 고른 사람들로
+//   (통화 담당 줄에서 한 명만 고르면 예전처럼 통화 담당이 바뀜 · 그 밖에는 그 줄 과업들의 과업 담당(t.who · t.whos)에서 그 줄 사람을 빼고 고른 사람들을 넣음). 「되돌리기」는 바꾸기 전 값으로
 let dwPick=null;
-function dwClose(){ const M=document.getElementById('dwModal'); if(M){ M.hidden=true; M.innerHTML=''; } if(dwPick && dwPick.sel) dwPick.sel.value=dwPick.from; dwPick=null; }
-function dwAsk(sel){ let tids=null; try{ tids=sel.dataset.tids ? JSON.parse(sel.dataset.tids) : null; }catch(_){}
-  dwPick={sel, kind:sel.dataset.dreown, rid:sel.dataset.rid, name:sel.dataset.name||'', from:sel.dataset.cur||'', to:sel.value, tids};
-  if(!dwPick.to || dwPick.to===dwPick.from){ dwPick=null; return; }
+function dwClose(){ const M=document.getElementById('dwModal'); if(M){ M.hidden=true; M.innerHTML=''; } dwPick=null; }
+function dwAsk(ds, list){ let tids=null, from=[]; try{ tids=ds.tids ? JSON.parse(ds.tids) : null; from=JSON.parse(ds.cur||'[]'); }catch(_){}
+  const to=SY.names(list); if(!to.length || JSON.stringify(to)===JSON.stringify(from)) return;
+  dwPick={kind:ds.dreown, rid:ds.rid, name:ds.name||'', from, to, tids, recown:!!ds.recown};
+  const sub = dwPick.kind==='개인' ? (dwPick.recown && to.length===1 ? '개인고객 전화' : `개인고객 전화 · 과업 ${(tids||[]).length}개`) : '개인 업무';
   let M=document.getElementById('dwModal'); if(!M){ M=document.createElement('div'); M.id='dwModal'; M.className='cm-modal'; document.body.appendChild(M); }
   M.innerHTML = `<div class="cm-panel cmx-panel dw-panel" role="dialog" aria-modal="true" aria-labelledby="dwT" tabindex="-1"><h2 id="dwT">담당자 변경</h2><button type="button" class="win-x" data-dwno title="닫기 (Esc)" aria-label="닫기">×</button>`
-    + `<p class="cmx-what"><b>${cmEsc(dwPick.name)}</b><span>${dwPick.kind==='개인' ? (dwPick.tids ? `개인고객 전화 · 과업 ${dwPick.tids.length}개` : '개인고객 전화') : '개인 업무'}</span></p>`
-    + `<div class="cal-f"><span class="cal-fl">담당</span><b>${cmEsc(dwPick.from||'없음')} → ${cmEsc(dwPick.to)}</b></div>`
+    + `<p class="cmx-what"><b>${cmEsc(dwPick.name)}</b><span>${sub}</span></p>`
+    + `<div class="cal-f"><span class="cal-fl">담당</span><b>${cmEsc(from.join(', ')||'없음')} → ${cmEsc(to.join(', '))}</b></div>`
     + `<p class="err" id="dwErr"></p><div class="cm-btns win-top"><button type="button" class="btn-sm primary" id="dwOk">변경</button></div></div>`;
   M.hidden=false; M.querySelector('.dw-panel').focus(); }
-async function dwSave(P){
-  const j=await SY.list(); lastItems=SY.live.apply(j.items||[]);
-  const it=lastItems.find(x=>x.id===P.rid && !x.deleted); if(!it) throw new Error('그사이 지워진 기록입니다');
-  const now=new Date().toISOString(), me=(SY.user()||{}).name||''; let item;
-  if(P.kind==='개인' && Array.isArray(P.tids)){   // 과업 담당만 바꿈 (2026-11-30): 그 줄의 과업들 · 통화 담당으로 돌리면 who 를 비움 (js/personal.js 과업 담당 고르기와 같은 값)
-    let h={}; try{ h=JSON.parse(it.history||'{}')||{}; }catch(_){} const own=String(it.owner||it.takenBy||'').trim(); let n=0;
-    h.tasks=(Array.isArray(h.tasks)?h.tasks:[]).map(t=>{ if(!t || !P.tids.includes(t.id)) return t; n++; const x={...t, whoSet:1}; if(P.to===own) delete x.who; else x.who=P.to; return x; });
-    if(!n) throw new Error('그사이 바뀐 과업입니다');
-    h.h=[...(Array.isArray(h.h)?h.h:[]), {t:now, by:me, what:`[과업 담당 변경] ${P.from||'없음'} → ${P.to} (${n}개)`}];
-    item={...it, history:JSON.stringify(h)}; }
-  else if(P.kind==='개인'){ let h={}; try{ h=JSON.parse(it.history||'{}')||{}; }catch(_){} const from=String(it.owner||it.takenBy||'').trim();
-    h.h=[...(Array.isArray(h.h)?h.h:[]), {t:now, by:me, what:`[담당 변경] ${from||'없음'} → ${P.to}`}];
-    h.ownerSet={to:P.to, at:now, by:me}; item={...it, owner:P.to, history:JSON.stringify(h)}; }
-  else { const o=opsParse(it); if(!o) throw new Error('업무를 읽지 못했습니다'); const d=o.d||{}, from=String(d.owner||it.takenBy||'').trim();
-    item={...it, owner:P.to, history:JSON.stringify({...o, d:{...d, owner:P.to}, log:[...(o.log||[]), {at:now, by:me, what:`담당 변경 (${from||'없음'} → ${P.to})`}].slice(-100)})}; }
-  await SY.call({action:'put', item}); SY.live.post({t:'put', item});
-  const i=lastItems.findIndex(x=>x.id===item.id); if(i>=0) lastItems[i]=item; else lastItems.push(item);
-  cmRefresh(); }
-document.addEventListener('change', e=>{ const t=e.target; if(t.matches && t.matches('[data-dreown]')) dwAsk(t); });
+// 최신 기록을 받아 fn(it) 이 돌려준 줄로 저장
+async function dwPut(rid, fn){ const j=await SY.list(); lastItems=SY.live.apply(j.items||[]);
+  const it=lastItems.find(x=>x.id===rid && !x.deleted); if(!it) throw new Error('그사이 지워진 기록입니다');
+  const item=fn(it); await SY.call({action:'put', item}); SY.live.post({t:'put', item});
+  const i=lastItems.findIndex(x=>x.id===item.id); if(i>=0) lastItems[i]=item; else lastItems.push(item); cmRefresh(); }
+const dwHist = it => { try{ return JSON.parse(it.history||'{}')||{}; }catch(_){ return {}; } };
+async function dwSave(P){ const now=new Date().toISOString(), me=(SY.user()||{}).name||'', to=P.to.join(', '), from=P.from.join(', ')||'없음'; let undo=null;
+  if(P.kind==='개인' && !(P.recown && P.to.length===1)){   // 그 줄 과업들의 과업 담당
+    await dwPut(P.rid, it=>{ const h=dwHist(it), own=String(it.owner||it.takenBy||'').trim(), row=P.from[0], prev={}; let n=0;
+      h.tasks=(Array.isArray(h.tasks)?h.tasks:[]).map(t=>{ if(!t || !(P.tids||[]).includes(t.id)) return t; n++; const L0=SY.whoList(t); prev[t.id]={L:L0, set:!!t.whoSet};
+        const nl=SY.names([...(L0.length?L0:[own]).filter(n=>n!==row), ...P.to]), x={...t, whoSet:1}; return SY.setWho(x, nl.length===1 && nl[0]===own ? [] : nl); });
+      if(!n) throw new Error('그사이 바뀐 과업입니다');
+      h.h=[...(Array.isArray(h.h)?h.h:[]), {t:now, by:me, what:`[과업 담당 변경] ${from} → ${to} (${n}개)`}];
+      undo=()=>dwPut(P.rid, it2=>{ const h2=dwHist(it2); h2.tasks=(h2.tasks||[]).map(t=>{ if(!t || !prev[t.id]) return t; const x=SY.setWho({...t}, prev[t.id].L); if(!prev[t.id].set) delete x.whoSet; return x; });
+        h2.h=[...(h2.h||[]), {t:new Date().toISOString(), by:me, what:`[과업 담당 변경] 되돌림`}]; return {...it2, history:JSON.stringify(h2)}; });
+      return {...it, history:JSON.stringify(h)}; }); }
+  else if(P.kind==='개인'){   // 통화 담당 (한 명)
+    await dwPut(P.rid, it=>{ const h=dwHist(it), was=String(it.owner||it.takenBy||'').trim(), wasSet=h.ownerSet;
+      h.h=[...(Array.isArray(h.h)?h.h:[]), {t:now, by:me, what:`[담당 변경] ${was||'없음'} → ${to}`}]; h.ownerSet={to:P.to[0], at:now, by:me};
+      undo=()=>dwPut(P.rid, it2=>{ const h2=dwHist(it2); if(wasSet) h2.ownerSet=wasSet; else delete h2.ownerSet; h2.h=[...(h2.h||[]), {t:new Date().toISOString(), by:me, what:`[담당 변경] ${to} → ${was||'없음'} (되돌림)`}]; return {...it2, owner:was, history:JSON.stringify(h2)}; });
+      return {...it, owner:P.to[0], history:JSON.stringify(h)}; }); }
+  else {   // 개인 업무 담당들
+    await dwPut(P.rid, it=>{ const o=opsParse(it); if(!o) throw new Error('업무를 읽지 못했습니다'); const d=o.d||{}, was=SY.ownersOf(d, it), d2=SY.setOwners({...d}, P.to);
+      undo=()=>dwPut(P.rid, it2=>{ const o2=opsParse(it2)||{}, d3=SY.setOwners({...(o2.d||{})}, was); return {...it2, owner:was[0]||'', history:JSON.stringify({...o2, d:d3, log:[...(o2.log||[]), {at:new Date().toISOString(), by:me, what:`담당 변경 되돌림 (${was.join(', ')})`}].slice(-100)})}; });
+      return {...it, owner:P.to[0], history:JSON.stringify({...o, d:d2, log:[...(o.log||[]), {at:now, by:me, what:`담당 변경 (${was.join(', ')||'없음'} → ${to})`}].slice(-100)})}; }); }
+  return undo; }
+document.addEventListener('sy-who', e=>{ const ds=e.detail.ds; if(ds.dreown!=null) dwAsk(ds, e.detail.list); });
 document.addEventListener('keydown', e=>{ const M=document.getElementById('dwModal'); if(e.key==='Escape' && M && !M.hidden){ e.preventDefault(); dwClose(); } });
 document.addEventListener('click', async e=>{ const M=document.getElementById('dwModal'); if(!M || M.hidden || !M.contains(e.target)) return;
   if(e.target===M || e.target.closest('[data-dwno]')){ dwClose(); return; }
-  const ok=e.target.closest('#dwOk'); if(!ok || !dwPick) return; const P={...dwPick, sel:null}, err=M.querySelector('#dwErr'); err.textContent=''; ok.disabled=true; ok.textContent='바꾸는 중…';
-  try{ await dwSave(P); dwPick=null; M.hidden=true; M.innerHTML='';
-    cmToast(`${P.to} 님으로 바꿨습니다`, P.from ? ()=>dwSave({...P, to:P.from, from:P.to}) : null); }
+  const ok=e.target.closest('#dwOk'); if(!ok || !dwPick) return; const P={...dwPick}, err=M.querySelector('#dwErr'); err.textContent=''; ok.disabled=true; ok.textContent='바꾸는 중…';
+  try{ const undo=await dwSave(P); dwPick=null; M.hidden=true; M.innerHTML='';
+    cmToast(`${P.to.join(', ')} 님으로 바꿨습니다`, undo); }
   catch(er){ ok.disabled=false; ok.textContent='변경'; err.textContent=er.code==='bad_key' ? SY.authFail() : '바꾸지 못했습니다: '+(er.code||er.message); } });
 
 // ---------- 관리 창 ----------
@@ -218,8 +231,9 @@ function cmSysSet(r){   // 기본 알림마다 따로 고칠 설정
 }
 // 알림의 담당 고르기 (2026-11-30 · 위 cmAuto) — 멤버 이름은 첫 화면이 받아 둔 것 · 예전에 정한 사람이 멤버에서 빠졌으면 그 이름도 한 줄
 function cmOwnSel(r){ if(r.sys && CM_NO_OWNER.includes(r.id)) return '';
-  const cur=String(r.owner||'').trim(), N=[...new Set([...(((typeof dashData!=='undefined' && dashData && dashData.names)||[]).map(s=>String(s).trim())), cur].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
-  return `<label>담당 <select data-cf="owner" data-rid="${cmEsc(r.id)}" class="cm-own"><option value="">없음</option>${N.map(n=>`<option${n===cur?' selected':''}>${cmEsc(n)}</option>`).join('')}</select></label>`; }
+  const N=(((typeof dashData!=='undefined' && dashData && dashData.names)||[]).map(s=>String(s).trim())).sort((a,b)=>a.localeCompare(b,'ko'));   // 2026-11-30 여러 명 (쉼표 글로 저장)
+  return `<label>담당 ${SY.whoBtn({sel:SY.names(r.owner), names:N, def:'없음', attrs:`data-cmown="${cmEsc(r.id)}"`, cls:'cm-own'})}</label>`; }
+document.addEventListener('sy-who', e=>{ const id=e.detail.ds.cmown; if(id==null || !cmDraft) return; const r=cmFind(id); if(!r) return; r.owner=e.detail.list.join(', '); const S=document.querySelector('#cmModal .cm-panel'), st=S?S.scrollTop:0; cmPaint(); const S2=document.querySelector('#cmModal .cm-panel'); if(S2) S2.scrollTop=st; });
 function cmCustSet(r){
   const rp=r.repeat||'none';
   return `<label>반복 <select data-cf="repeat" data-rid="${cmEsc(r.id)}">${CM_REPEAT.map(([v,l])=>`<option value="${v}"${v===rp?' selected':''}>${l}</option>`).join('')}</select></label>`

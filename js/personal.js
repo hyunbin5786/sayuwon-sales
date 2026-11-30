@@ -156,8 +156,12 @@ function subsHTML(t){
   return `<div class="tsubs">${rows.join('')}<div class="tsub-add"><input data-xadd="${esc(t.id)}" lang="ko" data-ime="ko" placeholder="+ 세부 과제 추가 (적고 Enter)" autocomplete="off"><button type="button" class="btn" data-xaddbtn="${esc(t.id)}">추가</button></div></div>`;
 }
 // 과업 담당 고르기 (2026-11-30 · 운영팀 요청): 맨 위 「○○ (기본)」 = 정하지 않음 → 지금처럼 통화 담당(owner · 새 통화면 나)이 함 · 다른 멤버를 고르면 t.who → 그 사람의 나의 할일 · 첫 화면에 (js/group/14-task-sim.js pTaskWho)
-function tWhoSel(t){ const own=String((cur && (cur.owner||cur.takenBy)) || user.name || '').trim(), w=String(t.who||'').trim(), N=[...new Set([...memberNames, w].filter(n=>n && n!==own))].sort((a,b)=>a.localeCompare(b,'ko'));
-  return `<select class="twho${w && w!==own ? ' set' : ''}${w && w===user.name && w!==own ? ' me' : ''}" data-twho="${esc(t.id)}" title="이 과업 담당" aria-label="과업 담당"><option value="">${esc(own||'통화 담당')}</option>${N.map(n=>`<option${n===w?' selected':''}>${esc(n)}</option>`).join('')}</select>`; }
+//  2026-11-30 여러 명: 체크 목록(js/common.js SY.whoBtn) · t.who(첫 사람) + t.whos(모두) · 고른 사람 모두의 나의 할일에 · 누구든 체크하면 끝남
+const tOwn = () => String((cur && (cur.owner||cur.takenBy)) || user.name || '').trim();
+function tWhoSel(t){ const own=tOwn(); let L=SY.whoList(t); if(L.length===1 && L[0]===own) L=[];
+  return SY.whoBtn({sel:L, names:[...memberNames].sort((a,b)=>a.localeCompare(b,'ko')), def:own||'통화 담당', attrs:`data-twho="${esc(t.id)}" aria-label="과업 담당"`, cls:'twho'+(L.length?' set':'')+(L.includes(user.name) && user.name!==own?' me':'')}); }
+document.addEventListener('sy-who', e=>{ const id=e.detail.ds.twho; if(id==null) return; const t=taskOf(id); if(!t) return; const own=tOwn(), L=e.detail.list;
+  SY.setWho(t, L.length===1 && L[0]===own ? [] : L); t.whoSet=1; taskChanged(); });
 function paintTasks(){
   const box=$('#taskList'), ae=document.activeElement;
   if(box.contains(ae) && (ae.tagName==='TEXTAREA' || (ae.tagName==='INPUT' && ae.type!=='checkbox' && !ae.readOnly && !ae.classList.contains('dpick')))) return;   // 메모 · 세부 과제를 쓰는 중이면 다시 그리지 않음
@@ -184,7 +188,6 @@ function addXsub(tid){ const inp=document.querySelector(`#taskList [data-xadd="$
   (t.xsubs ||= []).push({id:'x'+Date.now().toString(36), title:v, done:false}); if(t.done){ t.done=false; t.doneAt=''; }
   inp.blur(); taskChanged(); document.querySelector(`#taskList [data-xadd="${CSS.escape(tid)}"]`)?.focus(); }
 $('#taskList').addEventListener('change', e=>{ const d=e.target.dataset;
-  if(d.twho){ const t=taskOf(d.twho); if(!t) return; const v=e.target.value.trim(); if(v) t.who=v; else delete t.who; t.whoSet=1; taskChanged(); return; }   // 과업 담당 (2026-11-30 · 비우면 통화 담당을 따라감)
   if(d.tttl){ const t=taskOf(d.tttl); if(!t) return; const v=e.target.value.trim(); if(!v){ e.target.value=t.title; return; } if(v!==t.title){ t.title=v; t.titleSet=1; taskChanged(); } return; }   // 과업 제목 고치기 (제목을 눌러서)
   if(d.xsub){ const [tid,xid]=d.xsub.split('|'), t=taskOf(tid), x=t&&(t.xsubs||[]).find(s=>s.id===xid); if(!x) return; x.done=e.target.checked;
     const all=(t.xsubs||[]).every(s=>s.done); if(all && !t.done){ t.done=true; t.doneAt=new Date().toISOString(); t.doneBy=user.name||''; } if(!all && t.done && !t.manualDone){ t.done=false; t.doneAt=''; } taskChanged(); return; }   // 세부 과제가 모두 끝나면 완료 (위 체크로 끝낸 과업은 그대로)
@@ -224,7 +227,7 @@ function toItem(f=form, base=cur){
   const open = f.tasks.filter(t=>!t.done).length, first = String(f.note||'').split(/\n/)[0].slice(0,60);
   let h={}; try{ h=JSON.parse((base&&base.history)||'{}')||{}; }catch(_){}
   return { ...(base||{}), id, saved: base ? base.saved : new Date().toISOString(), callStart: base ? base.callStart : (startedAt||new Date()).toISOString(),
-    takenBy: base ? (base.takenBy || user.name || '') : (user.name || ''), owner: base && base.owner && (h.ownerSet || (f.tasks||[]).some(t=>t.who && String(t.who).trim()===user.name)) ? base.owner : (user.name || ''),   // 과업 담당으로만 맡은 사람(2026-11-30)이 저장해도 통화 담당은 그대로 callType: CALL_TYPE,   // h.ownerSet = 첫 화면에서 담당자를 바꾼 통화 (2026-11-30 · js/commonmgr.js dwSave) — 그 뒤로는 저장해도 담당이 그대로
+    takenBy: base ? (base.takenBy || user.name || '') : (user.name || ''), owner: base && base.owner && (h.ownerSet || (f.tasks||[]).some(t=>SY.whoList(t).includes(user.name))) ? base.owner : (user.name || ''),   // 과업 담당으로만 맡은 사람(2026-11-30)이 저장해도 통화 담당은 그대로 callType: CALL_TYPE,   // h.ownerSet = 첫 화면에서 담당자를 바꾼 통화 (2026-11-30 · js/commonmgr.js dwSave) — 그 뒤로는 저장해도 담당이 그대로
     summary: [first, open ? `추후 과업 ${open}건` : ''].filter(Boolean).join(' · '), date: f.date, people: f.people,
     contact: f.name, phone: f.phone, email: String(f.email||'').trim(), note: f.note, memo: [f.cat&&`구분 ${f.cat}`, f.channel&&`채널 ${f.channel}`, f.product&&`상품 ${f.product}`, f.reportTo&&`보고전달자 ${f.reportTo}`, f.reserved&&`예약 여부 ${f.reserved}`].filter(Boolean).join(' / '),   // 시트 비고 칸에도 보이게
     history: JSON.stringify({...h, h:h.h||[], eds:[...new Set([...(Array.isArray(h.eds)?h.eds:[]), base&&base.owner, user.name].map(s=>String(s||'').trim()).filter(Boolean))], tasks:f.tasks, cat:f.cat||'', channel:f.channel||'', product:f.product||'', reportTo:f.reportTo||'', reserved:f.reserved||''}) };
@@ -493,12 +496,12 @@ function startMyEngine(){ if(myEng || (/[?&]embed=1/.test(location.search) && wi
   myEng.src='group.html?my=1&embed=1&engine=1&t='+Date.now(); document.body.appendChild(myEng);
   let n=0; const t=setInterval(()=>{ n++; if(myEngine()){ clearInterval(t); paintMyCount(); } else if(n>80) clearInterval(t); }, 500); }
 window.addEventListener('message', e=>{ if(myEng && e.source===myEng.contentWindow && e.data && e.data.type==='sy-my' && e.data.ev==='due') paintMyCount(); });   // 목록이 바뀌면 계산 창이 알림
-const pMine = (r, t, me) => !!me && (String((t&&t.who)||'').trim() || String(r.owner||r.takenBy||'').trim())===me;   // 개인고객 과업이 나의 것인지: 과업 담당(who · 2026-11-30)이 있으면 그 사람, 없으면 통화 담당
-const myGroupTask = (t, me) => !t.done && !t.removed && (!t.who || t.who===me);
+const pMine = (r, t, me) => { if(!me) return false; const L=SY.whoList(t); return L.length ? L.includes(me) : String(r.owner||r.takenBy||'').trim()===me; };   // 개인고객 과업이 나의 것인지: 과업 담당(who · 2026-11-30)이 있으면 그 사람, 없으면 통화 담당
+const myGroupTask = (t, me) => !t.done && !t.removed && (!SY.whoList(t).length || SY.whoList(t).includes(me));
 function myDueRough(){ const today=todayYmd(), me=user.name||''; let n=0;
   shown().forEach(r=>tasksOfItem(r).forEach(t=>{ if(pMine(r, t, me) && !t.done && (t.due||today)<=today) n++; }));
   groupMine.forEach(r=>tasksOfItem(r).forEach(t=>{ if(myGroupTask(t, me) && t.due && t.due<=today) n++; }));
-  etcRowsP.forEach(r=>{ let d=null; try{ const j=JSON.parse(r.history||'{}'); d=j && j.kind ? (j.d||{}) : null; }catch(_){} if(d && (d.owner||r.takenBy||'')===me && SY_TASK.pending(d).length) n++; });   // 직접 넣은 업무는 업무마다 한 번
+  etcRowsP.forEach(r=>{ let d=null; try{ const j=JSON.parse(r.history||'{}'); d=j && j.kind ? (j.d||{}) : null; }catch(_){} if(d && SY.ownersOf(d, r).includes(me) && SY_TASK.pending(d).length) n++; });   // 직접 넣은 업무는 업무마다 한 번
   return n; }
 function paintMyCount(){ let n; try{ const E=myEngine(); n = E ? E.myDueList().length : myDueRough(); }catch(_){ n=myDueRough(); }
   const b=$('#myCount'); b.hidden=!n; b.textContent = n ? `과업 ${n}` : ''; }
@@ -516,7 +519,7 @@ function dueNow(){
 // 직접 넣은 업무 가운데 오늘 할 것 · 안 한 지난 것의 수 + 내가 맡은 고객 견적 요청 수 (규칙은 js/common.js SY_TASK · SY_ALERT.quoteReqs — 나의 할일과 같음)
 function dueExtra(){ const me=user.name||'', now=Date.now(), old = s => now - (+new Date(s||0)||0) >= QUIET_MS, A=engAlert(); let n=0;
   if(A) n=A.filter(T=>T.kind==='e').length;
-  else etcRowsP.forEach(r=>{ let d=null; try{ const j=JSON.parse(r.history||'{}'); d=j && j.kind ? (j.d||{}) : null; }catch(_){} if(d && (d.owner||r.takenBy||'')===me && old(r.saved) && SY_TASK.pending(d).length) n++; });
+  else etcRowsP.forEach(r=>{ let d=null; try{ const j=JSON.parse(r.history||'{}'); d=j && j.kind ? (j.d||{}) : null; }catch(_){} if(d && SY.ownersOf(d, r).includes(me) && old(r.saved) && SY_TASK.pending(d).length) n++; });
   return n + SY_ALERT.quoteReqs(me).filter(q=>old(q.at)).length; }
 function checkDue(){
   const k=SY_ALERT.keyNow(); if(!k || SY_ALERT.seen(k)) return;

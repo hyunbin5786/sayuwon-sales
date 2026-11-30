@@ -128,9 +128,21 @@ const SY = Object.freeze({
   involved: r => { let h={}; try{ h=JSON.parse((r&&r.history)||'{}')||{}; }catch(_){} const out=[];
     const add = (n, role) => { n=String(n||'').trim(); if(!n) return; let o=out.find(x=>x.name===n); if(!o) out.push(o={name:n, roles:[]}); if(!o.roles.includes(role)) o.roles.push(role); };
     add(r&&r.owner, '담당'); add(r&&r.takenBy, '받음');
-    (Array.isArray(h.tasks)?h.tasks:[]).forEach(t=>{ if(t){ add(t.who, '과업 담당'); add(t.by, '과업 추가'); add(t.doneBy, '과업 완료'); } });
+    (Array.isArray(h.tasks)?h.tasks:[]).forEach(t=>{ if(t){ SY.whoList(t).forEach(n=>add(n, '과업 담당')); add(t.by, '과업 추가'); add(t.doneBy, '과업 완료'); } });
     [...(Array.isArray(h.eds)?h.eds:[]), ...(Array.isArray(h.h)?h.h:[]).map(e=>e&&e.by)].forEach(n=>add(n, '고침'));
     return out; },
+  // ---- 담당 여러 명 (2026-11-30 · 운영팀 「추후과업에서 담당자를 1명 이상 · 모든 곳에서 마찬가지」) ----
+  //  과업(단체 · 개인고객 추후 과업 t): t.who = 첫 사람(예전 화면이 읽음) · t.whos = 두 사람 이상일 때 모두. 누구든 체크하면 그 과업은 끝남(과업은 하나)
+  //  개인 업무(「개인업무」 줄 d): d.owner = 첫 사람 · d.owners = 두 사람 이상일 때 모두. 「A, B」 처럼 쉼표로 적힌 글(설정 · 프로모션 담당자)도 SY.names 로 나눔
+  names: v => [...new Set((Array.isArray(v) ? v : String(v||'').split(/\s*[,，]\s*/)).map(s=>String(s||'').trim()).filter(Boolean))],
+  whoList: t => !t ? [] : SY.names(Array.isArray(t.whos) && t.whos.length ? t.whos : [t.who]),
+  setWho: (t, list) => { const L=SY.names(list); if(L.length){ t.who=L[0]; if(L.length>1) t.whos=L; else delete t.whos; } else { delete t.who; delete t.whos; } return t; },
+  ownersOf: (d, r) => SY.names(d && Array.isArray(d.owners) && d.owners.length ? d.owners : [(d && d.owner) || (r && r.takenBy)]),
+  setOwners: (d, list) => { const L=SY.names(list); d.owner=L[0]||''; if(L.length>1) d.owners=L; else delete d.owners; return d; },
+  // 담당 여러 명 고르기 단추 — 누르면 멤버 체크 목록(아래 「담당 여러 명 고르기」). o = {sel:[고른 이름], names:[멤버], def:'기본 글자'(있으면 맨 위 「○○ (기본)」 = 아무도 안 고름), need:1(한 명 이상 꼭), attrs:'data-…', cls, title}
+  //  고르고 「확인」(또는 바깥을 누름)하면 document 에 'sy-who' 이벤트: detail = {ds:단추의 data-…(복사), list:[고른 이름]} — 화면이 다시 그려져 단추가 없어져도 받음
+  whoBtn: o => { const sel=SY.names(o.sel), lab = sel.length ? sel[0]+(sel.length>1 ? ` 외 ${sel.length-1}` : '') : (o.def||'담당 없음');
+    return `<button type="button" class="whopick${o.cls?' '+o.cls:''}${sel.length?'':' def'}" ${o.attrs||''} data-wsel="${SY.esc(JSON.stringify(sel))}" data-wnames="${SY.esc(JSON.stringify(SY.names(o.names)))}" data-wdef="${SY.esc(o.def||'')}"${o.need?' data-wneed="1"':''} title="${SY.esc(o.title || (sel.length ? '담당: '+sel.join(', ') : '담당 고르기'))}" aria-haspopup="true">${SY.esc(lab)}</button>`; },
   telBlank: v => /^010-?$/.test(String(v||'').trim()),   // 저절로 넣은 010- 만 든 값 = 빈 것 (2026-11-28 · 맨 아래 「전화번호 · 연락처 칸 공통」)
   // 큰 사본 저장소 (2026-11-21): 브라우저 저장소(localStorage)는 사이트마다 약 5MB 라 단체 기록 사본이 커지면 조용히 못 씀 →
   // IndexedDB(수백 MB) 에 키 하나 = 값 하나. 막혀 있으면 null · 조용히 넘어감
@@ -410,4 +422,30 @@ const SY_ALERT = (function(){
   document.addEventListener('focusin', e=>{ const el=T(e); if(!el || el.value) return; el.value='010-'; el.dataset.autop='1'; setTimeout(()=>{ try{ el.setSelectionRange(4,4); }catch(_){} }, 0); });
   document.addEventListener('input', e=>{ const el=T(e); if(!el) return; if(/^delete/.test(e.inputType||'')) delete el.dataset.autop; el.value=SY.phoneTyping(el, e.inputType); });
   document.addEventListener('focusout', e=>{ const el=T(e); if(!el) return; delete el.dataset.autop; if(SY.telBlank(el.value)){ el.value=''; return; } const f=SY.fmtPhone(el.value); if(f) el.value=f; });
+})();
+// ===== 담당 여러 명 고르기 (2026-11-30 · SY.whoBtn 이 만든 단추): 누르면 단추 아래에 멤버 체크 목록 · 맨 위 「○○ (기본)」(있을 때) = 아무도 안 고름 =====
+//  「확인」 또는 목록 바깥을 누르면 고른 것이 바뀐 때만 'sy-who' 이벤트 · Esc = 바꾸지 않고 닫음 · data-wneed 면 한 명 이상이어야 닫힘
+(function(){ let P=null;
+  const close = apply => { if(!P) return; const {box, btn, ds, start}=P; P=null; box.remove();
+    if(!apply) return; const list=[...box.querySelectorAll('input[data-wn]:checked')].map(x=>x.dataset.wn);
+    if(ds.wneed && !list.length) return; if(JSON.stringify(list)===JSON.stringify(start)) return;
+    document.dispatchEvent(new CustomEvent('sy-who', {detail:{ds, list, el:btn}})); };
+  const open = btn => { let sel=[], names=[]; try{ sel=JSON.parse(btn.dataset.wsel||'[]'); names=JSON.parse(btn.dataset.wnames||'[]'); }catch(_){}
+    const all=[...new Set([...names, ...sel])], def=btn.dataset.wdef||'', esc=SY.esc;
+    const box=document.createElement('div'); box.className='whopop'; box.setAttribute('role','dialog'); box.setAttribute('aria-label','담당 고르기');
+    box.innerHTML = (def && !btn.dataset.wneed ? `<label class="wp-def"><input type="checkbox" data-wdefck${sel.length?'':' checked'}><span>${esc(def)} (기본)</span></label>` : '')
+      + `<div class="wp-list">${all.map(n=>`<label><input type="checkbox" data-wn="${esc(n)}"${sel.includes(n)?' checked':''}><span>${esc(n)}${names.includes(n)?'':' (멤버 아님)'}</span></label>`).join('') || '<p class="wp-none">멤버가 없습니다</p>'}</div>`
+      + `<div class="wp-foot"><button type="button" class="btn sm primary" data-wok>확인</button></div>`;
+    document.body.appendChild(box);
+    const r=btn.getBoundingClientRect(), bw=box.offsetWidth, bh=box.offsetHeight;
+    box.style.left=Math.max(8, Math.min(r.left, innerWidth-bw-8))+'px'; box.style.top=(r.bottom+bh+8>innerHeight && r.top-bh-4>8 ? r.top-bh-4 : r.bottom+4)+'px';
+    P={box, btn, ds:{...btn.dataset}, start:sel.slice()}; (box.querySelector('input:checked')||box.querySelector('input'))?.focus(); };
+  document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('.whopick'); if(!b) return; e.preventDefault(); e.stopPropagation(); const was=P && P.btn===b; close(true); if(!was && !b.disabled) open(b); }, true);
+  document.addEventListener('mousedown', e=>{ if(P && !P.box.contains(e.target) && !(e.target.closest && e.target.closest('.whopick'))) close(true); }, true);
+  document.addEventListener('change', e=>{ if(!P || !P.box.contains(e.target)) return; const t=e.target;
+    if(t.dataset.wdefck!=null && t.checked) P.box.querySelectorAll('input[data-wn]').forEach(x=>{ x.checked=false; });
+    if(t.dataset.wn!=null){ const d=P.box.querySelector('[data-wdefck]'); if(d) d.checked=!P.box.querySelector('input[data-wn]:checked'); } });
+  document.addEventListener('click', e=>{ if(P && e.target.closest && e.target.closest('.whopop [data-wok]')){ e.preventDefault(); close(true); } });
+  document.addEventListener('keydown', e=>{ if(P && e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); close(false); } }, true);
+  addEventListener('scroll', e=>{ if(P && !P.box.contains(e.target)) close(true); }, true); addEventListener('resize', ()=>close(true));
 })();

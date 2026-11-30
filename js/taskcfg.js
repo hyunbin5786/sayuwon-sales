@@ -136,10 +136,10 @@ function tcfgVirtual(r, x, ts, has){
 function tcfgSubs(list){ (list||[]).forEach(t=>{ if(t.done || t.removed) return; const c=tcfgOf(t.id), subs=(c&&Array.isArray(c.subs)?c.subs:[]).map(s=>String(s||'').trim()).filter(Boolean); if(!subs.length) return;
   const xs=t.xsubs ||= []; subs.forEach((s,i)=>{ if(!xs.some(x=>x.title===s)) xs.push({id:'c:'+i+Date.now().toString(36), title:s, done:false}); }); }); }
 // 담당 (2026-11-25): 추후과업 메시지 관리에서 과업마다 정한 담당 → 그 과업(t.who)에. 담당을 비우면 다시 영업 담당 (설정으로 넣은 것만 뺌 · 단체 준비는 그대로). 끝낸 과업은 그대로
-function tcfgWhoApply(list){ (list||[]).forEach(t=>{ if(!t || t.done || /^prep:/.test(String(t.id))) return; const c=tcfgOf(t.id), w=String((c&&c.who)||'').trim();
-  if(w){ t.who=w; t.whoCfg=1; } else if(t.whoCfg){ delete t.who; delete t.whoCfg; } }); }
+function tcfgWhoApply(list){ (list||[]).forEach(t=>{ if(!t || t.done || t.whoSet || /^prep:/.test(String(t.id))) return; const c=tcfgOf(t.id), w=SY.names((c&&c.who)||'');   // 2026-11-30: 여러 명(쉼표) · 과업에서 직접 고른 담당(whoSet)이 먼저
+  if(w.length){ SY.setWho(t, w); t.whoCfg=1; } else if(t.whoCfg){ SY.setWho(t, []); delete t.whoCfg; } }); }
 // 담당으로 정해진 사람들 — 이 사람은 영업 담당이 아닌 예약도 훑어 자기 과업을 찾음 (mayStaff)
-const tcfgWhoSet = () => new Set([...Object.values(tcfg.b||{}).map(b=>b && b.who), ...(tcfg.c||[]).map(c=>c && c.who)].map(w=>String(w||'').trim()).filter(Boolean));
+const tcfgWhoSet = () => new Set(SY.names([...Object.values(tcfg.b||{}).map(b=>b && b.who), ...(tcfg.c||[]).map(c=>c && c.who)].flatMap(w=>SY.names(w))));
 const tcfgNoAutoSubs = id => !!((tcfg.b||{})[id]||{}).noAutoSubs;   // 미정 항목 확인 연락: 미정 · 미입력 칸을 세부 과업으로 넣지 않음
 const tcfgNoOnsiteSub = () => { const b=tcfg.b||{}; return !!((b.wkcheck||{}).noOnsiteSub || (b.onsitecall||{}).off); };   // 다음주 예약 점검에 「현장 결제 인원 확인 연락」을 넣지 않음 (예전에 그 과업을 꺼 두었으면 끈 채로)
 // 바꿔 넣기
@@ -300,9 +300,9 @@ function tcfgEdHTML(T, c, builtin, id){
     return `<div class="tcfg-cond"><span class="tcfg-and">${j?'그리고':'만약'}</span><select data-tcc="${T}|${j}|k">${TCFG_CONDS.map(y=>`<option value="${y[0]}"${y[0]===x[0]?' selected':''}>${esc(y[1])}</option>`).join('')}</select>`
       + (x[3]==='num' ? `<input data-tcc="${T}|${j}|v" inputmode="numeric" data-ime="num" value="${esc(q.v||'')}" placeholder="명" style="width:64px">` : Array.isArray(x[3]) ? `<select data-tcc="${T}|${j}|v">${x[3].map(o=>`<option${o===q.v?' selected':''}>${esc(o)}</option>`).join('')}</select>` : '')
       + `<button type="button" class="del" data-tccdel="${T}|${j}" title="이 조건 빼기">×</button></div>`; };
-  const names=(typeof MEMBER_NAMES!=='undefined' ? MEMBER_NAMES : []), w=String(c.who||'').trim();
+  const names=(typeof MEMBER_NAMES!=='undefined' ? MEMBER_NAMES : []), w=SY.names(c.who);   // 담당 여러 명 (2026-11-30 · 쉼표로 저장 · js/common.js SY.whoBtn)
   const whoHTML = TCFG_WHO_FIXED[id] ? `<div class="tcfg-fixed">${esc(TCFG_WHO_FIXED[id])}</div>`
-    : `<select class="tcfg-who" data-tf="${T}|who"><option value="">영업 담당 (기본)</option>${names.map(n=>`<option value="${esc(n)}"${n===w?' selected':''}>${esc(n)}</option>`).join('')}${w && !names.includes(w) ? `<option value="${esc(w)}" selected>${esc(w)} (멤버 아님)</option>` : ''}</select>`;
+    : SY.whoBtn({sel:w, names, def:'영업 담당', attrs:`data-tfwho="${T}"`, cls:'tcfg-who'});
   const rule = builtin && (id==='erp' || id==='erpfix') && typeof ERP_NOTE_RULES!=='undefined' ? ['전산 비고 {전산비고} 가 만들어지는 규칙', ERP_NOTE_RULES]
     : builtin && id==='progstaff' && typeof PROGSTAFF_RULES!=='undefined' ? ['프로그램 · 굿즈 담당 입력 과업 규칙', PROGSTAFF_RULES]
     : builtin && id==='mabang' && typeof MABANG_RULES!=='undefined' ? ['몽몽마방 관련 과업 규칙', MABANG_RULES]
@@ -427,6 +427,7 @@ function tcfgSet(el){ if(!tcfgDraft) return false;
 function tcfgSubAdd(el){ const T=el.dataset.tsubnew, v=el.value.trim(); if(!v) return; const c=tcfgTarget(T); if(!c) return; (c.subs ||= []).push(v); el.value=''; tcfgPaint(); setTimeout(()=>document.querySelector(`#tcfgModal [data-tsubnew="${T}"]`)?.focus(),0); }
 document.addEventListener('input', e=>{ if(!e.target.closest?.('#tcfgModal') || e.target.id==='tcfgQ') return; if(e.target.tagName!=='SELECT' && e.target.type!=='checkbox'){ tcfgSet(e.target); tcfgPaintList(); } });   // 이름 · 조건 등 → 왼쪽 목록도 바로
 document.addEventListener('change', e=>{ if(!e.target.closest?.('#tcfgModal')) return; if(tcfgSet(e.target)) tcfgPaint(); });
+document.addEventListener('sy-who', e=>{ const T=e.detail.ds.tfwho; if(T==null || !tcfgDraft) return; const c=tcfgTarget(T); if(!c) return; c.who=e.detail.list.join(', '); tcfgPaint(); });   // 과업 담당 여러 명 (2026-11-30)
 document.addEventListener('keydown', e=>{ const el=e.target; if(!el.dataset || el.dataset.tsubnew==null || e.key!=='Enter' || e.isComposing) return; e.preventDefault(); tcfgSubAdd(el); });
 // 「＋ 세부 과업」에 적고 Enter 를 안 누른 채 저장해도 들어가게 (저장 때 모음)
 const tcfgPendSubs = () => document.querySelectorAll('#tcfgModal [data-tsubnew]').forEach(el=>{ const v=el.value.trim(); if(!v) return; const c=tcfgTarget(el.dataset.tsubnew); if(!c) return; (c.subs ||= []).push(v); el.value=''; });
