@@ -32,8 +32,8 @@ const OPS_PAGE =
       {k:'item', l:'물품', type:'text', req:1}, {k:'feature', l:'설명', type:'text', ph:'색 · 브랜드 · 안에 든 것', show:d=>lostKind(d)!=='습득'},   // 설명은 분실물 신고만 (습득은 사진으로 · 2026-11-24)
       {k:'photos', l:d=>lostKind(d)==='습득' ? '습득물 사진' : '분실물 사진 (고객이 보내 준 사진 · 없어도 됨)', type:'photos', w:2, req:d=>lostKind(d)==='습득',   // 습득이면 사진 꼭 (찍기 · 고르기 · 붙여넣기 · png / jpeg) — js/opsboard.js 의 photos 칸
         show:d=>lostKind(d)==='습득' || !(typeof GUEST!=='undefined' && GUEST) || !!window.LOST_GUEST_PH},   // 신고에도 사진 (2026-11-26 · 꼭은 아님). 로그인 없이 넣는 신고는 서버가 api 11 부터 사진을 받음 — 예전 서버면 칸을 보이지 않음 (opsboard.js LOST_GUEST_PH)
-      {k:'place', l:d=>lostKind(d)==='습득' ? '습득 장소' : '분실 추정 장소', type:'text', w:d=>lostRp(d) ? 2 : 1},   // 신고는 한 줄을 통째로 (아래 신고자 두 칸 · 담당자 두 칸이 나란히 놓이게)
-      {k:'visitDate', l:'방문일', type:'date', w:d=>lostRp(d) ? 2 : 1, show:d=>lostVisit(d), req:()=>lostNew()},   // 2026-11-30 · 신고만 · 「방문 시간」 칸은 같은 날 없앰(운영팀 — 필요 없는 정보 · 그 사이 적힌 visitTime 값은 기록에 남아 있고 화면 · 복사 글에는 안 나옴)
+      {k:'place', l:d=>lostKind(d)==='습득' ? '습득 장소' : '분실 추정 장소', type:'text', w:d=>lostRp(d) && !lostVisit(d) ? 2 : 1},   // 2026-11-30: 신고는 방문일과 같은 줄 (방문일 칸이 안 보일 때만 한 줄을 통째로 — 아래 신고자 두 칸 · 담당자 두 칸이 나란히 놓이게)
+      {k:'visitDate', l:'방문일', type:'date', show:d=>lostVisit(d), req:()=>lostNew()},   // 2026-11-30 · 신고만 · 「방문 시간」 칸은 같은 날 없앰(운영팀 — 필요 없는 정보 · 그 사이 적힌 visitTime 값은 기록에 남아 있고 화면 · 복사 글에는 안 나옴)
       // 2026-11-28: 보관 장소는 습득을 새로 접수할 때 꼭 (습득자 연락처와 같은 기준 — 예전 습득 기록을 고칠 때는 비어 있어도 저장됨 · 띄어쓰기만 넣은 것은 빈 것 · 확인은 화면에서만 — 서버 lostAdd 는 물품 · 사진만 봄)
       {k:'storage', l:'보관 장소', type:'text', show:d=>lostKind(d)==='습득', req:d=>lostKind(d)==='습득' && lostNew()},   // 2026-11-27: 습득의 칸 이름 「발견 장소」 · 「보관 위치」 → 「습득 장소」 · 「보관 장소」 (저장 이름 place · storage 는 그대로)
       // 2026-11-27: 분실물 신고자(고객) — 신고만 · 이름은 새로 접수할 때 꼭 (예전 신고를 고칠 때는 비어 있어도 저장됨) · 전화번호는 없어도 됨 (연락처를 남기지 않는 고객도 있어서)
