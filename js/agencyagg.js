@@ -34,7 +34,7 @@ window.AG = (function(){
   const fromItems = items => { const it=(items||[]).find(x=>x.id===ID && !x.deleted); let h=null; try{ h=JSON.parse((it && it.history)||'null'); }catch(_){}
     return it && h && Array.isArray(h.rows) ? {data:h, item:it} : {data:{rows:SEED.map(r=>({...r})), log:[]}, item:null}; };
   // 하루치 예약 [{text(성명 · 비고), lines:[상품마다 인원], amt}] → 여행사별 합 (실적 있는 여행사만)
-  function dayAgg(data, bookings){ const find=matcher(data.rows), by=new Map(), all={rows:0, n:0, amt:0}, sum=data.ppl==='sum';
+  function dayAgg(data, bookings){ const find=matcher(data.rows), by=new Map(), all={rows:0, n:0, amt:0}, sum=true;   // 인원은 상품 줄을 모두 더함 (2026-11-30 운영팀이 정함 · 전에는 data.ppl 로 「가장 큰 줄만」도 됐음)
     (bookings||[]).forEach(b=>{ if(!ns(b.text)) return; const n=pplOf(b.lines, sum), amt=+b.amt||0; all.rows++; all.n+=n; all.amt+=amt;
       const r=find(b.text); if(!r) return; const g=by.get(r.id) || {id:r.id, name:line1(r.name), rows:0, n:0, amt:0}; g.rows++; g.n+=n; g.amt+=amt; by.set(r.id, g); });
     return {items:[...by.values()], all}; }

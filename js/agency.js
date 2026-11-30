@@ -153,7 +153,7 @@
     ask(`「<b>${esc(r.label)}</b>」 집계 기록을 삭제할까요?`, ()=>T.change(d=>{ d.records=(d.records||[]).filter(x=>x.id!==r.id); return d; }, `집계 삭제: ${r.label}`)); });
 
   // ---------- 방문 엑셀 → 집계 ----------
-  let X=null;   // {file, head:[칸 이름], rows:[[…]], textCols:Set, pplCols:Set, amtCols:Set, dateCol, sumPpl, label}
+  let X=null;   // {file, head:[칸 이름], rows:[[…]], textCols:Set, pplCols:Set, amtCols:Set, dateCol, label}
   const NUMS = v => (String(v??'').match(/-?\d[\d,]*(\.\d+)?/g)||[]).map(s=>+s.replace(/,/g,''));
   const cellLines = v => String(v??'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
   const DATE_RE = /(20\d{2})[.\-\/년]\s*(\d{1,2})[.\-\/월]\s*(\d{1,2})/;
@@ -188,9 +188,9 @@
     const am=[/실결제/, /결제금액/, /결제(?!수단|방법)/, /매출/, /총액|합계금액/, /금액/].map(re=>head.findIndex(h=>re.test(h))).find(i=>i>=0); if(am!=null && am>=0) a.add(am);
     const d=[/^방문일/, /방문/, /이용일|입장일/, /일자|날짜/].map(re=>head.findIndex(h=>re.test(h) && !/예약일/.test(h))).find(i=>i>=0);
     return {t, p, a, d: d==null ? -1 : d}; }
-  // 한 줄의 인원 · 매출. 한 칸에 여러 줄(상품마다)이면 — 인원: 가장 큰 줄(같은 사람이 여러 상품) 또는 모두 더함(X.sumPpl) · 금액: 모두 더함
+  // 한 줄의 인원 · 매출. 한 칸에 여러 줄(상품마다)이면 인원도 금액도 모두 더함 (2026-11-30 운영팀이 정함 — 다음날 준비 화면과 같은 셈법 · 전에는 「가장 큰 줄만」을 고를 수 있었음)
   function rowNums(row){ const P=[...X.pplCols].map(i=>cellLines(row[i]).map(s=>NUMS(s)[0]||0)), L=Math.max(0, ...P.map(a=>a.length)); let n=0;
-    if(X.sumPpl) n=P.reduce((s,a)=>s+a.reduce((x,y)=>x+y,0),0); else for(let k=0;k<L;k++) n=Math.max(n, P.reduce((s,a)=>s+(a[k]||0),0));
+    n=P.reduce((s,a)=>s+a.reduce((x,y)=>x+y,0),0);
     return {n, amt:[...X.amtCols].reduce((s,i)=>s+NUMS(row[i]).reduce((a,b)=>a+b,0),0)}; }
   function compute(rows, PD){ if(!rows){ PD=X.label==='*' ? null : periodFor(X.label); rows=X.rows; if(PD && X.dateCol>=0) rows=rows.filter(row=>{ const d=ymdOf(row[X.dateCol], PD); return !d || (d>=PD.from && d<=PD.to); }); }   // 기간 하나를 고르면 그 기간의 줄만 (날짜를 못 읽은 줄은 넣음) · 「방문일로 나눠」면 모두
     const out0=X.rows.length-rows.length, rowsT=T.data().rows.filter(r=>String(r.name||'').trim()), find=AG.matcher(rowsT);
@@ -217,7 +217,7 @@
     const ml=res.missList.slice().sort((a,b)=>b.n-a.n || b.amt-a.amt).slice(0, 60);
     $('#aggBody').innerHTML = `<p class="hint">📄 ${esc(X.file)} · ${won(X.rows.length)}줄${res.d0?` · 날짜 ${esc(res.d0)} ~ ${esc(res.d1)}`:''}${res.out?` · 기간 밖 ${won(res.out)}줄 뺌`:''}</p>`
       + `<div class="ag-map"><b>기간</b><select id="aggPeriod">${parts.length>1 ? `<option value="*"${X.label==='*'?' selected':''}>방문일로 나눠 넣기 (${parts.map(g=>esc(g.p.label)).join(' · ')})</option>` : ''}${P.map(p=>`<option value="${esc(p.label)}"${p.label===X.label?' selected':''}>${esc(p.label)} (${p.from} ~ ${p.to})</option>`).join('')}</select>`
-      + `<b>여행사를 찾을 칸</b>${chips(X.textCols,'t')}<b>인원 칸</b>${chips(X.pplCols,'p')}<b>여러 줄인 인원</b><select id="aggPpl"><option value="0">가장 큰 줄만</option><option value="1"${X.sumPpl?' selected':''}>모두 더함</option></select>`
+      + `<b>여행사를 찾을 칸</b>${chips(X.textCols,'t')}<b>인원 칸</b>${chips(X.pplCols,'p')}`
       + `<b>매출 칸</b>${chips(X.amtCols,'a')}<b>방문일 칸</b><select id="aggDate"><option value="-1">없음</option>${X.head.map((h,i)=>h?`<option value="${i}"${i===X.dateCol?' selected':''}>${esc(h)}</option>`:'').join('')}</select></div>`
       + statHtml(res)
       + (res.miss ? `<details class="ag-miss"><summary>여행사를 못 찾은 줄 ${won(res.miss)}개</summary><div class="tw"><table class="ag-st"><thead><tr><th>엑셀에 적힌 이름</th><th class="num">인원</th><th class="num">매출</th></tr></thead><tbody>${ml.map(x=>`<tr><td>${esc(x.t.slice(0,70))}</td><td class="num">${won(x.n)}명</td><td class="num">${won(x.amt)}원</td></tr>`).join('')}</tbody></table></div></details>` : '');
@@ -225,7 +225,7 @@
   async function readFile(f){ if(!f) return;
     try{ let wb; if(/\.(html?|xls)$/i.test(f.name)){ const txt=await f.text(); wb = /<table/i.test(txt) ? XLSX.read(txt, {type:'string', raw:true}) : XLSX.read(await f.arrayBuffer(), {type:'array', cellDates:true}); } else wb=XLSX.read(await f.arrayBuffer(), {type:'array', cellDates:true});   // 전산의 HTML 표는 글자 그대로(날짜 · 금액을 바꿔 읽지 않게)
       const s=readSheet(wb), c=autoCols(s.head), due=opsAggDue(T.data(), opsToday());
-      X={file:f.name, head:s.head, rows:s.rows, dates:s.dates, textCols:c.t, pplCols:c.p, amtCols:c.a, dateCol:c.d, sumPpl:T.data().ppl==='sum', label:'*', fallback: due ? due.label : opsAggPeriod(s.dates[0]||opsToday(), T.data().cycle||6).label};   // 처음에는 방문일로 나눠 넣기 (paintAgg 가 한 기간뿐이면 그 기간으로)
+      X={file:f.name, head:s.head, rows:s.rows, dates:s.dates, textCols:c.t, pplCols:c.p, amtCols:c.a, dateCol:c.d, label:'*', fallback: due ? due.label : opsAggPeriod(s.dates[0]||opsToday(), T.data().cycle||6).label};   // 처음에는 방문일로 나눠 넣기 (paintAgg 가 한 기간뿐이면 그 기간으로)
       paintAgg(); $('#aggErr').textContent=''; $('#aggModal').hidden=false; }
     catch(err){ toast('엑셀을 읽지 못했습니다: '+(err.message||err), 4500); } }
   $('#aggFile').addEventListener('change', e=>{ const f=e.target.files[0]; e.target.value=''; readFile(f); });
@@ -235,13 +235,12 @@
     drop.addEventListener('drop', e=>{ readFile(e.dataTransfer.files[0]); }); }
   $('#aggBody').addEventListener('change', e=>{ const c=e.target.closest('[data-col]'); if(c){ const [k,i]=c.dataset.col.split('|'), set=k==='t'?X.textCols:k==='p'?X.pplCols:X.amtCols; c.checked ? set.add(+i) : set.delete(+i); paintAgg(); return; }
     if(e.target.id==='aggPeriod'){ X.label=e.target.value; paintAgg(); return; }   // 연도 없는 날짜는 고른 기간으로 연도를 정하므로 다시 셈
-    if(e.target.id==='aggPpl'){ X.sumPpl=e.target.value==='1'; paintAgg(); return; }
     if(e.target.id==='aggDate'){ X.dateCol=+e.target.value; paintAgg(); } });
   $('#aggNo').onclick=()=>{ $('#aggModal').hidden=true; X=null; };
   $('#aggOk').onclick=async()=>{ if(!X || !X.res) return; if(!X.res.tot.rows){ $('#aggErr').textContent='찾은 여행사가 없어 저장할 것이 없습니다.'; return; }
     // 저장할 것: 「방문일로 나눠 넣기」면 기간마다 하나씩(여행사 실적이 있는 기간만) · 아니면 고른 기간 하나
     const jobs = X.label==='*' ? X.parts.map(g=>({p:g.p, R:compute(g.rows, g.p)})).filter(j=>j.R.tot.rows) : [{p:periodFor(X.label) || opsAggPeriod(opsToday(), T.data().cycle||6), R:X.res}];
-    const labels=jobs.map(j=>j.p.label), have=labels.filter(l=>(T.data().records||[]).some(r=>r.label===l)), ppl=X.sumPpl?'sum':'max', file=X.file;
+    const labels=jobs.map(j=>j.p.label), have=labels.filter(l=>(T.data().records||[]).some(r=>r.label===l)), ppl='sum', file=X.file;
     const go=async()=>{ const at=new Date().toISOString(), recs=jobs.map((j,i)=>({id:'g'+Date.now().toString(36)+i, label:j.p.label, from:j.p.from, to:j.p.to, file, at, by:user.name||'', tot:j.R.tot, items:j.R.items, miss:j.R.miss, all:j.R.all, months:j.R.months, d0:j.R.d0||'', d1:j.R.d1||'', ppl}));   // d0 ~ d1 = 그 기록에 들어간 줄의 방문일 범위
       if(await T.change(d=>{ d.records=[...(d.records||[]).filter(r=>!labels.includes(r.label)), ...recs]; d.ppl=ppl; return d; }, `집계 ${labels.join(' · ')}`.slice(0,80))){ $('#aggModal').hidden=true; X=null; view = labels.length>1 ? 'all' : labels[0]; paintRecords(T.data()); toast(`「${labels.join(' · ')}」 집계를 저장했습니다.`, 3600); } };
     if(have.length) ask(`「<b>${esc(have.join(' · '))}</b>」 집계 기록이 이미 있습니다. 이 엑셀 집계로 바꿀까요?`, go, '바꾸기'); else go(); };
