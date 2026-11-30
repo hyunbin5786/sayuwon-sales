@@ -172,3 +172,6 @@
 .cx-tb .cx-ownsel{width:100%;height:30px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 4px;font:inherit;font-size:var(--fs-12-5);color:var(--ink);background:var(--white)}
 /* 2026-11-30: 줄을 누르면 고치기 */
 .cx-tb tbody tr[data-id]{cursor:pointer}
+/* 2026-11-30: 「처리 전」 글자와 숫자의 세로 가운데를 맞춤 */
+#flt button{display:inline-flex;align-items:center;justify-content:center}
+#pList #flt .cx-n{vertical-align:0;line-height:18px}
