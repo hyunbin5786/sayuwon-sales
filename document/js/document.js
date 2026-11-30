@@ -752,7 +752,7 @@
         var t = totalOf(f), ok = t === real[f];
         return '<div class="line"><span>' + COMPANY[f].name + ' 외부용</span><span>' + won(t) + '원</span></div>' +
           '<div class="line small"><span>└ ' + (adj ? '할인 ' + won(-amount(adj)) + '원으로 맞춤' : ok ? (formSwapCount[f] ? '할인 없이 맞음' : '바꾼 품목 없음') : '') + '</span>' +
-          '<span class="small" style="color:' + (ok ? 'var(--accent)' : 'var(--danger)') + '">' +
+          '<span class="small" style="color:' + (ok ? 'var(--pine)' : 'var(--red)') + '">' +
           (ok ? '내부용 ' + won(real[f]) + '원과 같음' : '내부용보다 ' + won(real[f] - t) + '원 적음 · 수량을 늘리거나 품목을 더해 주세요 (그대로 내려면 출력할 때 사유 입력)') + '</span></div>' +
           sugg[f];
       }).join("");
