@@ -21,12 +21,19 @@
     R('a09',K,'해밀/감동여행사','서울 종로/중구',D,'-'), R('a10',K,'아너드','서울 성동구',D,'-'), R('a11',K,'여행그룹 명인','서울 강남구',D,'-'), R('a12',K,'리산애감성여행','성남 분당구',D,'-'),
     R('a13',K,'명인방투어','서울 강남구',D,'-'), R('a14',K,'연두의 여행이야기','울산 남구',D,'-'),
   ];
-  const COLS = [{k:'cat',l:'구분',cls:'nw'},{k:'name',l:'여행사',cls:'nm'},{k:'area',l:'소재지',cls:'nw'},{k:'rate',l:'할인율',cls:'wide'},{k:'note',l:'비고'},{k:'alias',l:'찾는 이름',cls:'code'}];
-  const T = syTable({ id:'agencydb', type:'협업여행사', cols:COLS, seed:SEED, nameKey:'name', focusKey:'name', toast, ask, blank:{cat:'2026\n신규 선정'},
+  const CATS = ['신규선정', '선정유지'];
+  // 구분 읽기: 예전에 적어 둔 글자(「2026 신규 선정」 등)도 낱말로 읽음 — 저장된 값은 화면에서 다시 고를 때까지 그대로
+  const catOf = v => { const s=String(v||'').replace(/\s/g,''); return /신규/.test(s) ? CATS[0] : /유지/.test(s) ? CATS[1] : ''; };
+  const catRank = r => { const i=CATS.indexOf(catOf(r.cat)); return i<0 ? CATS.length : i; };
+  const catTag = c => c ? `<span class="tag ag-c${CATS.indexOf(c)}">${esc(c)}</span>` : '';
+  const COLS = [{k:'cat',l:'구분',cls:'nw',pick:CATS,norm:catOf},{k:'name',l:'여행사',cls:'nm'},{k:'area',l:'소재지',cls:'nw'},{k:'rate',l:'할인율',cls:'wide'},{k:'note',l:'비고'},{k:'alias',l:'찾는 이름',cls:'code'}];
+  const T = syTable({ id:'agencydb', type:'협업여행사', cols:COLS, seed:SEED, nameKey:'name', focusKey:'name', toast, ask, blank:{cat:CATS[0]},
+    sort:(a,b)=>catRank(a)-catRank(b), group:r=>catOf(r.cat) || String(r.cat||'').trim().replace(/\s+/g,' ') || '구분 없음',
     el:{table:'#tbl', add:'#addBtn', q:'#q', st:'#st', sum:'#sum', log:'#log'}, onData:paintRecords });
 
-  // ---------- 집계기록 ----------
+  // ---------- 집계 기록 ----------
   const ns = s => String(s||'').replace(/[\s()·.,\-_/]/g,'').toLowerCase();
+  const line1 = s => String(s||'').split('\n')[0];
   // 여행사마다 찾을 이름: 여행사(「/」로 나뉜 것 각각) + 찾는 이름(쉼표) — 긴 것부터 맞춤
   const aliasesOf = r => [...String(r.name||'').split('/'), ...String(r.alias||'').split(/[,，\n]/)].map(ns).filter(s=>s.length>=2);
   // 비중: 합계가 꼭 100.0 이 되게 (0.1% 단위 · 큰 나머지부터 0.1 씩)
@@ -34,25 +41,48 @@
     const raw=vals.map(v=>v/tot*1000), fl=raw.map(Math.floor); let left=1000-fl.reduce((a,b)=>a+b,0);
     raw.map((v,i)=>[v-fl[i], i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{ if(left>0){ fl[i]++; left--; } });
     return fl.map(v=>v/10); }
+  const pct = (a, b) => b ? (a/b*100).toFixed(1)+'%' : '-';
+  const per = (a, b, unit) => b ? (unit==='원' ? won(a/b) : (a/b).toFixed(1))+unit : '-';
+  const sum3 = L => ({rows:L.reduce((s,g)=>s+g.rows,0), n:L.reduce((s,g)=>s+g.n,0), amt:L.reduce((s,g)=>s+g.amt,0)});
+  // 예전 기록(2026-11-30 앞)에는 여행사의 구분이 없다 → 지금 표에서 같은 이름을 찾아 읽음
+  const catFor = x => x.cat || catOf((T.data().rows.find(r=>line1(r.name)===x.name)||{}).cat);
+  // 집계 한 번의 표들 (기록 · 미리 보기가 같이 씀): 여행사별 + 구분별 · 전체 방문 가운데 · 달별
+  function statHtml(r){
+    const items=r.items.map(x=>({...x, cat:catFor(x)})), act=items.filter(x=>x.rows), maxPn=Math.max(...items.map(x=>x.pn),1), maxPa=Math.max(...items.map(x=>x.pa),1), t=r.tot;
+    const h=`<div class="tw"><table class="ag-st"><thead><tr><th>순위</th><th>구분</th><th>여행사</th><th class="num">건수</th><th class="num">인원</th><th class="num">인원 비중</th><th class="num">매출</th><th class="num">매출 비중</th><th class="num">건당 인원</th><th class="num">1인당 매출</th></tr></thead><tbody>`
+      + (act.length ? '' : '<tr><td colspan="10" class="ag-none">엑셀에서 찾은 여행사가 없습니다.</td></tr>')
+      + items.map((x,i)=>`<tr${x.rows?'':' class="dim"'}><td>${x.rows?i+1:''}</td><td>${catTag(x.cat)}</td><td><b>${esc(x.name)}</b></td><td class="num">${won(x.rows)}</td><td class="num">${won(x.n)}명</td><td class="num">${x.pn.toFixed(1)}%<span class="ag-bar" style="width:${Math.round(x.pn/maxPn*44)}px"></span></td><td class="num">${won(x.amt)}원</td><td class="num">${x.pa.toFixed(1)}%<span class="ag-bar amt" style="width:${Math.round(x.pa/maxPa*44)}px"></span></td><td class="num">${per(x.n, x.rows, '명')}</td><td class="num">${per(x.amt, x.n, '원')}</td></tr>`).join('')
+      + `</tbody>${act.length?`<tfoot><tr><td></td><td></td><td>합계</td><td class="num">${won(t.rows)}</td><td class="num">${won(t.n)}명</td><td class="num">${t.n?'100.0%':'-'}</td><td class="num">${won(t.amt)}원</td><td class="num">${t.amt?'100.0%':'-'}</td><td class="num">${per(t.n, t.rows, '명')}</td><td class="num">${per(t.amt, t.n, '원')}</td></tr></tfoot>`:''}</table></div>`;
+    const subs=[];
+    if(act.length && items.some(x=>x.cat)){ const G=[...CATS, ''].map(c=>({c, L:items.filter(x=>x.cat===c)})).filter(g=>g.L.length).map(g=>({...g, ...sum3(g.L)})), pn=shares(G.map(g=>g.n)), pa=shares(G.map(g=>g.amt));
+      subs.push(`<div class="ag-sub"><h4>구분별</h4><table class="ag-st"><thead><tr><th>구분</th><th class="num">여행사</th><th class="num">건수</th><th class="num">인원</th><th class="num">비중</th><th class="num">매출</th><th class="num">비중</th></tr></thead><tbody>`
+        + G.map((g,i)=>`<tr><td>${g.c ? catTag(g.c) : '구분 없음'}</td><td class="num">${g.L.length}곳</td><td class="num">${won(g.rows)}</td><td class="num">${won(g.n)}명</td><td class="num">${pn[i].toFixed(1)}%</td><td class="num">${won(g.amt)}원</td><td class="num">${pa[i].toFixed(1)}%</td></tr>`).join('') + `</tbody></table></div>`); }
+    if(r.all && r.all.rows) subs.push(`<div class="ag-sub"><h4>전체 방문 가운데</h4><table class="ag-st"><thead><tr><th></th><th class="num">건수</th><th class="num">인원</th><th class="num">매출</th></tr></thead><tbody>`
+      + `<tr><td>엑셀 전체</td><td class="num">${won(r.all.rows)}</td><td class="num">${won(r.all.n)}명</td><td class="num">${won(r.all.amt)}원</td></tr><tr><td>협업 여행사</td><td class="num">${won(t.rows)}</td><td class="num">${won(t.n)}명</td><td class="num">${won(t.amt)}원</td></tr>`
+      + `</tbody><tfoot><tr><td>비중</td><td class="num">${pct(t.rows, r.all.rows)}</td><td class="num">${pct(t.n, r.all.n)}</td><td class="num">${pct(t.amt, r.all.amt)}</td></tr></tfoot></table></div>`);
+    if(r.months && r.months.length) subs.push(`<div class="ag-sub"><h4>달별</h4><table class="ag-st"><thead><tr><th>달</th><th class="num">건수</th><th class="num">인원</th><th class="num">매출</th></tr></thead><tbody>`
+      + r.months.map(m=>`<tr><td>${esc(m.ym.slice(0,4))}년 ${+m.ym.slice(5)}월</td><td class="num">${won(m.rows)}</td><td class="num">${won(m.n)}명</td><td class="num">${won(m.amt)}원</td></tr>`).join('') + `</tbody></table></div>`);
+    return h + (subs.length ? `<div class="ag-subs">${subs.join('')}</div>` : '');
+  }
   function paintRecords(data){
     $('#cycle').value=String(data.cycle||6);
-    const due=opsAggDue(data, opsToday()); $('#aggDue').innerHTML = due ? `<b style="color:#b5442c">「${esc(due.label)}」(${esc(opsDateLabel(due.from))} ~ ${esc(opsDateLabel(due.to))}) 집계기록을 넣어 주세요</b>` : '끝난 기간의 집계기록이 모두 있습니다';
+    const due=opsAggDue(data, opsToday()); $('#aggDue').innerHTML = due ? `<b class="ag-due">「${esc(due.label)}」 넣을 때</b>` : '';
     const recs=(data.records||[]).slice().sort((a,b)=>String(b.to).localeCompare(String(a.to)) || String(b.at).localeCompare(String(a.at)));
-    $('#records').innerHTML = recs.length ? recs.map(r=>{ const maxPn=Math.max(...r.items.map(x=>x.pn),1), maxPa=Math.max(...r.items.map(x=>x.pa),1);
-      return `<div class="ag-rec"><h3>${esc(r.label)} <small>${esc(opsDateLabel(r.from))} ~ ${esc(opsDateLabel(r.to))} · ${esc(r.file||'')} · ${esc(r.by||'')} ${esc(new Date(r.at).toLocaleDateString('ko-KR'))} 넣음${r.miss?` · 여행사를 못 찾은 줄 ${won(r.miss)}`:''}</small><span class="sp"></span><button type="button" class="btn sm" data-recdel="${esc(r.id)}">이 집계 삭제</button></h3>`
-        + `<table class="ag-st"><thead><tr><th>순위</th><th>여행사</th><th class="num">예약 건수</th><th class="num">방문 명수</th><th>인원 비중</th><th class="num">매출액</th><th>매출 비중</th></tr></thead><tbody>`
-        + r.items.map((x,i)=>`<tr><td>${i+1}</td><td><b>${esc(x.name)}</b></td><td class="num">${won(x.rows)}</td><td class="num">${won(x.n)}명</td><td class="num">${x.pn.toFixed(1)}%<span class="ag-bar" style="width:${Math.round(x.pn/maxPn*80)}px"></span></td><td class="num">${won(x.amt)}원</td><td class="num">${x.pa.toFixed(1)}%<span class="ag-bar amt" style="width:${Math.round(x.pa/maxPa*80)}px"></span></td></tr>`).join('')
-        + `</tbody><tfoot><tr><td></td><td>합계</td><td class="num">${won(r.tot.rows)}</td><td class="num">${won(r.tot.n)}명</td><td class="num">100.0%</td><td class="num">${won(r.tot.amt)}원</td><td class="num">100.0%</td></tr></tfoot></table></div>`; }).join('')
-      : '<p class="hint">아직 집계기록이 없습니다. 기간이 끝나면 그 기간의 방문기록 엑셀을 「방문기록 엑셀로 집계하기」로 넣어 주세요.</p>';
+    const diff = (a, b) => b ? `${a>=b?'+':'−'}${Math.abs((a-b)/b*100).toFixed(1)}%` : '-';
+    const trend = recs.length>1 ? `<div class="ag-rec"><h3>기간별</h3><div class="tw"><table class="ag-st"><thead><tr><th>기간</th><th class="num">건수</th><th class="num">인원</th><th class="num">앞 기간보다</th><th class="num">매출</th><th class="num">앞 기간보다</th></tr></thead><tbody>`
+      + recs.map((r,i)=>{ const p=recs[i+1]; return `<tr><td><b>${esc(r.label)}</b></td><td class="num">${won(r.tot.rows)}</td><td class="num">${won(r.tot.n)}명</td><td class="num">${p?diff(r.tot.n, p.tot.n):'-'}</td><td class="num">${won(r.tot.amt)}원</td><td class="num">${p?diff(r.tot.amt, p.tot.amt):'-'}</td></tr>`; }).join('') + `</tbody></table></div></div>` : '';
+    $('#records').innerHTML = recs.length ? trend + recs.map(r=>`<div class="ag-rec"><h3>${esc(r.label)} <small>${esc(opsDateLabel(r.from))} ~ ${esc(opsDateLabel(r.to))} · ${esc(r.file||'')} · ${esc(r.by||'')} ${esc(new Date(r.at).toLocaleDateString('ko-KR'))}${r.miss?` · 여행사를 못 찾은 줄 ${won(r.miss)}`:''}</small><span class="sp"></span><button type="button" class="btn sm" data-recdel="${esc(r.id)}">이 집계 삭제</button></h3>${statHtml(r)}</div>`).join('')
+      : '<p class="ag-none">아직 집계 기록이 없습니다.</p>';
   }
   $('#cycle').addEventListener('change', e=>{ const c=+e.target.value; T.change(d=>{ d.cycle=c; return d; }, `집계 주기 ${c===3?'분기':'반기'}`); });
   document.addEventListener('click', e=>{ const b=e.target.closest('[data-recdel]'); if(!b) return; const r=(T.data().records||[]).find(x=>x.id===b.dataset.recdel); if(!r) return;
-    ask(`「<b>${esc(r.label)}</b>」 집계기록을 삭제할까요?`, ()=>T.change(d=>{ d.records=(d.records||[]).filter(x=>x.id!==r.id); return d; }, `집계 삭제: ${r.label}`)); });
+    ask(`「<b>${esc(r.label)}</b>」 집계 기록을 삭제할까요?`, ()=>T.change(d=>{ d.records=(d.records||[]).filter(x=>x.id!==r.id); return d; }, `집계 삭제: ${r.label}`)); });
 
-  // ---------- 방문기록 엑셀 → 집계 ----------
-  let X=null;   // {file, head:[칸 이름], rows:[[…]], textCols:Set, pplCols:Set, amtCols:Set, label}
+  // ---------- 방문 엑셀 → 집계 ----------
+  let X=null;   // {file, head:[칸 이름], rows:[[…]], textCols:Set, pplCols:Set, amtCols:Set, dateCol, sumPpl, label}
   const NUMS = v => (String(v??'').match(/-?\d[\d,]*(\.\d+)?/g)||[]).map(s=>+s.replace(/,/g,''));
   const cellLines = v => String(v??'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  const DATE_RE = /(20\d{2})[.\-\/년]\s*(\d{1,2})[.\-\/월]\s*(\d{1,2})/;
   function readSheet(wb){
     const ws=wb.Sheets[wb.SheetNames[0]], A=XLSX.utils.sheet_to_json(ws, {header:1, defval:'', raw:false});
     const KW=/(성명|이름|예약자|단체|업체|여행사|고객|인원|어른|학생|금액|결제|매출|비고|메모|할인|상품|프로그램|연락처)/;
@@ -64,50 +94,60 @@
     const head=top.map((h,i)=>subHead && String(sub[i]||'').trim() && String(sub[i]).trim()!==h ? `${h}·${String(sub[i]).replace(/\s+/g,'')}` : h);
     const rows=A.slice(hi+(subHead?2:1)).filter(r=>r.some(c=>String(c).trim()));
     // 날짜 (기간 고르기 도움): 칸 중 날짜 모양
-    const dates=[]; rows.forEach(r=>r.forEach(c=>{ const m=String(c).match(/(20\d{2})[.\-\/년]\s*(\d{1,2})[.\-\/월]\s*(\d{1,2})/); if(m) dates.push(`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`); }));
+    const dates=[]; rows.forEach(r=>r.forEach(c=>{ const m=String(c).match(DATE_RE); if(m) dates.push(`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`); }));
     return {head, rows, dates:dates.sort()};
   }
   function autoCols(head){ const t=new Set(), p=new Set(), a=new Set();
     head.forEach((h,i)=>{ if(/(성명|이름|예약자|단체|업체|여행사|고객명|비고|메모|할인)/.test(h) && !/(금액|인원)/.test(h)) t.add(i); });
     const ad=head.findIndex(h=>/어른/.test(h)), st=head.findIndex(h=>/학생/.test(h));
     if(ad>=0){ p.add(ad); if(st>=0) p.add(st); } else { const n=head.findIndex(h=>/(인원|명수|수량)/.test(h)); if(n>=0) p.add(n); }
-    const am=[/실결제/, /결제금액/, /결제/, /매출/, /총액|합계금액/, /금액/].map(re=>head.findIndex(h=>re.test(h))).find(i=>i>=0); if(am!=null && am>=0) a.add(am);
-    return {t, p, a}; }
+    const am=[/실결제/, /결제금액/, /결제(?!수단|방법)/, /매출/, /총액|합계금액/, /금액/].map(re=>head.findIndex(h=>re.test(h))).find(i=>i>=0); if(am!=null && am>=0) a.add(am);
+    const d=[/^방문일/, /방문/, /이용일|입장일/, /일자|날짜/].map(re=>head.findIndex(h=>re.test(h) && !/예약일/.test(h))).find(i=>i>=0);
+    return {t, p, a, d: d==null ? -1 : d}; }
+  // 한 줄의 인원 · 매출. 한 칸에 여러 줄(상품마다)이면 — 인원: 가장 큰 줄(같은 사람이 여러 상품) 또는 모두 더함(X.sumPpl) · 금액: 모두 더함
+  function rowNums(row){ const P=[...X.pplCols].map(i=>cellLines(row[i]).map(s=>NUMS(s)[0]||0)), L=Math.max(0, ...P.map(a=>a.length)); let n=0;
+    if(X.sumPpl) n=P.reduce((s,a)=>s+a.reduce((x,y)=>x+y,0),0); else for(let k=0;k<L;k++) n=Math.max(n, P.reduce((s,a)=>s+(a[k]||0),0));
+    return {n, amt:[...X.amtCols].reduce((s,i)=>s+NUMS(row[i]).reduce((a,b)=>a+b,0),0)}; }
   function compute(){ const agencies=T.data().rows.filter(r=>String(r.name||'').trim()).map(r=>({r, al:aliasesOf(r).sort((x,y)=>y.length-x.length)}));
-    const by=new Map(agencies.map(x=>[x.r.id, {name:String(x.r.name).split('\n')[0], rows:0, n:0, amt:0}])); let miss=0;
-    X.rows.forEach(row=>{ const text=ns([...X.textCols].map(i=>row[i]).join(' ')); if(!text) return;
-      const hit=agencies.find(x=>x.al.some(a=>text.includes(a))); if(!hit){ miss++; return; }
-      // 인원: 칸마다 줄별 수 → 줄마다 (어른 + 학생) 합의 가장 큰 값 (같은 사람이 여러 상품)
-      const P=[...X.pplCols].map(i=>cellLines(row[i]).map(s=>NUMS(s)[0]||0)), L=Math.max(0, ...P.map(a=>a.length)); let n=0;
-      for(let k=0;k<L;k++) n=Math.max(n, P.reduce((s,a)=>s+(a[k]||0),0)); if(!L) n=0;
-      const amt=[...X.amtCols].reduce((s,i)=>s+NUMS(row[i]).reduce((a,b)=>a+b,0),0);
-      const g=by.get(hit.r.id); g.rows++; g.n+=n; g.amt+=amt; });
-    const items=[...by.values()].filter(g=>g.rows), pn=shares(items.map(g=>g.n)), pa=shares(items.map(g=>g.amt));
-    items.forEach((g,i)=>{ g.pn=pn[i]; g.pa=pa[i]; }); items.sort((a,b)=>b.n-a.n || b.amt-a.amt);
-    return {items, miss, tot:{rows:items.reduce((s,g)=>s+g.rows,0), n:items.reduce((s,g)=>s+g.n,0), amt:items.reduce((s,g)=>s+g.amt,0)}}; }
+    const by=new Map(agencies.map(x=>[x.r.id, {name:line1(x.r.name), cat:catOf(x.r.cat), rows:0, n:0, amt:0}])), all={rows:0, n:0, amt:0}, mon=new Map(), missList=[];
+    X.rows.forEach(row=>{ const raw=[...X.textCols].map(i=>String(row[i]??'').trim()).filter(Boolean).join(' · '), text=ns(raw); if(!text) return;
+      const v=rowNums(row); all.rows++; all.n+=v.n; all.amt+=v.amt;
+      const hit=agencies.find(x=>x.al.some(a=>text.includes(a))); if(!hit){ missList.push({t:raw.replace(/\s+/g,' '), ...v}); return; }
+      const g=by.get(hit.r.id); g.rows++; g.n+=v.n; g.amt+=v.amt;
+      const m=X.dateCol>=0 && String(row[X.dateCol]??'').match(DATE_RE); if(m){ const ym=`${m[1]}-${m[2].padStart(2,'0')}`, o=mon.get(ym) || {ym, rows:0, n:0, amt:0}; o.rows++; o.n+=v.n; o.amt+=v.amt; mon.set(ym, o); } });
+    const items=[...by.values()], pn=shares(items.map(g=>g.n)), pa=shares(items.map(g=>g.amt));
+    items.forEach((g,i)=>{ g.pn=pn[i]; g.pa=pa[i]; }); items.sort((a,b)=>(b.rows>0)-(a.rows>0) || b.n-a.n || b.amt-a.amt);
+    return {items, miss:missList.length, missList, tot:sum3(items), all, months:[...mon.values()].sort((a,b)=>a.ym.localeCompare(b.ym))}; }
   function periodOpts(){ const c=T.data().cycle||6, out=[]; let d=opsToday(); for(let i=0;i<8;i++){ const p=opsAggPeriod(d, c); out.push(p); d=opsYmd(new Date(new Date(p.from+'T00:00').getTime()-864e5)); } return out; }
   function paintAgg(){ const res=compute(), P=periodOpts();
     const chips=(set, key)=>`<div class="chips">${X.head.map((h,i)=>h?`<label><input type="checkbox" data-col="${key}|${i}"${set.has(i)?' checked':''}>${esc(h)}</label>`:'').join('')}</div>`;
+    const ml=res.missList.slice().sort((a,b)=>b.n-a.n || b.amt-a.amt).slice(0, 60);
     $('#aggBody').innerHTML = `<p class="hint">📄 ${esc(X.file)} · ${won(X.rows.length)}줄${X.dates.length?` · 날짜 ${esc(X.dates[0])} ~ ${esc(X.dates[X.dates.length-1])}`:''}</p>`
       + `<div class="ag-map"><b>기간</b><select id="aggPeriod">${P.map(p=>`<option value="${esc(p.label)}"${p.label===X.label?' selected':''}>${esc(p.label)} (${p.from} ~ ${p.to})</option>`).join('')}</select>`
-      + `<b>여행사를 찾을 칸</b>${chips(X.textCols,'t')}<b>인원 칸</b>${chips(X.pplCols,'p')}<b>매출 칸</b>${chips(X.amtCols,'a')}</div>`
-      + `<table class="ag-st"><thead><tr><th>여행사</th><th class="num">예약 건수</th><th class="num">방문 명수</th><th class="num">인원 비중</th><th class="num">매출액</th><th class="num">매출 비중</th></tr></thead><tbody>`
-      + (res.items.length ? res.items.map(g=>`<tr><td><b>${esc(g.name)}</b></td><td class="num">${won(g.rows)}</td><td class="num">${won(g.n)}명</td><td class="num">${g.pn.toFixed(1)}%</td><td class="num">${won(g.amt)}원</td><td class="num">${g.pa.toFixed(1)}%</td></tr>`).join('') : '<tr><td colspan="6" class="hint">찾은 여행사가 없습니다. 「여행사를 찾을 칸」을 확인하거나 표의 「찾는 이름」에 엑셀에 적힌 이름을 더해 주세요.</td></tr>')
-      + `</tbody>${res.items.length?`<tfoot><tr><td>합계</td><td class="num">${won(res.tot.rows)}</td><td class="num">${won(res.tot.n)}명</td><td class="num">100.0%</td><td class="num">${won(res.tot.amt)}원</td><td class="num">100.0%</td></tr></tfoot>`:''}</table>`
-      + `<p class="hint">여행사를 못 찾은 줄 ${won(res.miss)}개 (개인 예약 등 · 집계에 넣지 않음)</p>`;
+      + `<b>여행사를 찾을 칸</b>${chips(X.textCols,'t')}<b>인원 칸</b>${chips(X.pplCols,'p')}<b>여러 줄인 인원</b><select id="aggPpl"><option value="0">가장 큰 줄만</option><option value="1"${X.sumPpl?' selected':''}>모두 더함</option></select>`
+      + `<b>매출 칸</b>${chips(X.amtCols,'a')}<b>방문일 칸</b><select id="aggDate"><option value="-1">없음</option>${X.head.map((h,i)=>h?`<option value="${i}"${i===X.dateCol?' selected':''}>${esc(h)}</option>`:'').join('')}</select></div>`
+      + statHtml(res)
+      + (res.miss ? `<details class="ag-miss"><summary>여행사를 못 찾은 줄 ${won(res.miss)}개</summary><div class="tw"><table class="ag-st"><thead><tr><th>엑셀에 적힌 이름</th><th class="num">인원</th><th class="num">매출</th></tr></thead><tbody>${ml.map(x=>`<tr><td>${esc(x.t.slice(0,70))}</td><td class="num">${won(x.n)}명</td><td class="num">${won(x.amt)}원</td></tr>`).join('')}</tbody></table></div></details>` : '');
     X.res=res; }
-  $('#aggFile').addEventListener('change', async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  async function readFile(f){ if(!f) return;
     try{ let wb; if(/\.(html?|xls)$/i.test(f.name)){ const txt=await f.text(); wb = /<table/i.test(txt) ? XLSX.read(txt, {type:'string'}) : XLSX.read(await f.arrayBuffer(), {type:'array'}); } else wb=XLSX.read(await f.arrayBuffer(), {type:'array'});
       const s=readSheet(wb), c=autoCols(s.head), due=opsAggDue(T.data(), opsToday());
-      X={file:f.name, head:s.head, rows:s.rows, dates:s.dates, textCols:c.t, pplCols:c.p, amtCols:c.a, label: due ? due.label : opsAggPeriod(s.dates[0]||opsToday(), T.data().cycle||6).label};
+      X={file:f.name, head:s.head, rows:s.rows, dates:s.dates, textCols:c.t, pplCols:c.p, amtCols:c.a, dateCol:c.d, sumPpl:T.data().ppl==='sum', label: due ? due.label : opsAggPeriod(s.dates[0]||opsToday(), T.data().cycle||6).label};
       paintAgg(); $('#aggErr').textContent=''; $('#aggModal').hidden=false; }
-    catch(err){ toast('엑셀을 읽지 못했습니다: '+(err.message||err), 4500); } });
+    catch(err){ toast('엑셀을 읽지 못했습니다: '+(err.message||err), 4500); } }
+  $('#aggFile').addEventListener('change', e=>{ const f=e.target.files[0]; e.target.value=''; readFile(f); });
+  { const drop=$('#aggDrop');
+    ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev, e=>{ e.preventDefault(); drop.classList.add('over'); }));
+    ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev, e=>{ e.preventDefault(); drop.classList.remove('over'); }));
+    drop.addEventListener('drop', e=>{ readFile(e.dataTransfer.files[0]); }); }
   $('#aggBody').addEventListener('change', e=>{ const c=e.target.closest('[data-col]'); if(c){ const [k,i]=c.dataset.col.split('|'), set=k==='t'?X.textCols:k==='p'?X.pplCols:X.amtCols; c.checked ? set.add(+i) : set.delete(+i); paintAgg(); return; }
-    if(e.target.id==='aggPeriod'){ X.label=e.target.value; } });
+    if(e.target.id==='aggPeriod'){ X.label=e.target.value; return; }
+    if(e.target.id==='aggPpl'){ X.sumPpl=e.target.value==='1'; paintAgg(); return; }
+    if(e.target.id==='aggDate'){ X.dateCol=+e.target.value; paintAgg(); } });
   $('#aggNo').onclick=()=>{ $('#aggModal').hidden=true; X=null; };
-  $('#aggOk').onclick=async()=>{ if(!X || !X.res) return; if(!X.res.items.length){ $('#aggErr').textContent='찾은 여행사가 없어 저장할 것이 없습니다.'; return; }
+  $('#aggOk').onclick=async()=>{ if(!X || !X.res) return; if(!X.res.tot.rows){ $('#aggErr').textContent='찾은 여행사가 없어 저장할 것이 없습니다.'; return; }
     const p=periodOpts().find(x=>x.label===X.label) || opsAggPeriod(opsToday(), T.data().cycle||6), have=(T.data().records||[]).some(r=>r.label===p.label);
-    const go=async()=>{ const rec={id:'g'+Date.now().toString(36), label:p.label, from:p.from, to:p.to, file:X.file, at:new Date().toISOString(), by:user.name||'', tot:X.res.tot, items:X.res.items, miss:X.res.miss};
-      if(await T.change(d=>{ d.records=[...(d.records||[]).filter(r=>r.label!==p.label), rec]; return d; }, `집계 ${p.label}`)){ $('#aggModal').hidden=true; X=null; toast(`「${p.label}」 집계를 저장했습니다.`); } };
-    if(have) ask(`「<b>${esc(p.label)}</b>」 집계기록이 이미 있습니다. 이 엑셀 집계로 바꿀까요?`, go, '바꾸기'); else go(); };
+    const go=async()=>{ const R=X.res, ppl=X.sumPpl?'sum':'max', rec={id:'g'+Date.now().toString(36), label:p.label, from:p.from, to:p.to, file:X.file, at:new Date().toISOString(), by:user.name||'', tot:R.tot, items:R.items, miss:R.miss, all:R.all, months:R.months, ppl};
+      if(await T.change(d=>{ d.records=[...(d.records||[]).filter(r=>r.label!==p.label), rec]; d.ppl=ppl; return d; }, `집계 ${p.label}`)){ $('#aggModal').hidden=true; X=null; toast(`「${p.label}」 집계를 저장했습니다.`); } };
+    if(have) ask(`「<b>${esc(p.label)}</b>」 집계 기록이 이미 있습니다. 이 엑셀 집계로 바꿀까요?`, go, '바꾸기'); else go(); };
 })();

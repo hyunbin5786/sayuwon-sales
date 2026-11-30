@@ -1,6 +1,6 @@
 // ===== 운영보조 › 기업 프로모션 할인 (promo.html · 2026-11-24) =====
 // 표 = 구분(신규 · 연장 · 유지) · 업체명(오름차순) · 대상 인원 · 할인 코드 · 증빙 확인 · 허용 인원 · 기간 · 사유원 할인(관람 · 식사 등) · 몽몽차방 · 몽몽마방 · 가가빈빈 · 업체 할인 · 기타 · [만료]
-//  칸을 눌러 바로 고치기 · ＋ 추가 · × 삭제 (js/stable.js) — 공유 기록 한 줄 id promodb · 통화 구분 「기업프로모션」 {rows, acks:{줄id:{m2, m1}}, log}
+//  화면의 표는 다섯 열로 묶어 보임 (2026-11-30 · 아래 「표 그리기」 · css/promo.css) — 줄을 누르면 펼쳐서 칸을 눌러 바로 고치기 · ＋ 추가 · 삭제 (js/stable.js) — 공유 기록 한 줄 id promodb · 통화 구분 「기업프로모션」 {rows, acks:{줄id:{m2, m1}}, log}
 //  만료: 기간 글자에서 끝나는 날을 읽어(opslib.js opsPeriod) 남은 날 · 만료 2달 전 · 1달 전이 되면 첫 화면 공통 업무에 알림(「확인」을 누르면 그 알림은 끝) · 캘린더에 시작 · 만료 표시
 (function(){
   const $ = s => document.querySelector(s), esc = SY.esc;
@@ -35,15 +35,45 @@
   let T=null, MONTHS=null;   // 만료 몇 달 전에 알릴지 = 첫 화면 「공통 업무」 관리(commondb)의 값 (2026-11-24 · 없으면 2, 1)
   SY.list().then(j=>{ const it=(j.items||[]).find(x=>x.id==='commondb' && !x.deleted); let h={}; try{ h=JSON.parse((it&&it.history)||'{}')||{}; }catch(_){}
     const pr=(h.rules||[]).find(x=>x.id==='promo'); if(pr && pr.months) MONTHS=String(pr.months).split(/[^\d]+/).map(Number).filter(n=>n>0&&n<=24).sort((a,b)=>b-a); if(T) T.render(); }).catch(()=>{});
-  function expCell(r){ const p=opsPeriod(r.period); if(!p.to) return `<td class="exp"><span class="hint">${p.from?'끝 없음':''}</span></td>`;
-    const d=dday(p.to), acks=(T && T.data().acks||{})[r.id]||{}, al=opsPromoAlerts({rows:[r], acks:(T && T.data().acks)||{}}, today(), MONTHS).filter(a=>a.due<=today());
-    const cls = d<0 ? 'over' : d<=31 ? 'red' : d<=62 ? 'warn' : '';
-    return `<td class="exp ${cls}"><b>${d<0?`만료 ${-d}일 지남`:d===0?'오늘 만료':`D-${d}`}</b><small>${esc(opsDateLabel(p.to))}</small>`
+  // 「기간」 열: 남은 날(굵게) + 적어 둔 기간 + 알림 확인 버튼 — {cls, html}
+  function expOf(r){ const p=opsPeriod(r.period), per=String(r.period||'').trim() ? `<small>${esc(r.period)}</small>` : ''; if(!p.to) return {cls:'', html:(p.from?'<b>끝 없음</b>':'')+per};
+    const d=dday(p.to), acks=(T && T.data().acks||{})[r.id]||{}, al=opsPromoAlerts({rows:[r], acks:(T && T.data().acks)||{}}, today(), MONTHS).filter(a=>a.due<=today())
+      .sort((a,b)=>+a.kind.slice(1) - +b.kind.slice(1)).slice(0,1);   // 알림이 둘(2달 전 · 1달 전) 다 떠 있으면 가까운 것 하나만 — 그것을 확인하면 앞의 것도 같이 끝난다 (아래 data-ack)
+    return {cls: d<0 ? 'over' : d<=31 ? 'red' : d<=62 ? 'warn' : '', html:`<b>${d<0?`만료 ${-d}일 지남`:d===0?'오늘 만료':`D-${d}`}</b>${per}`
       + al.map(a=>`<button type="button" class="btn sm pm-ack" data-ack="${esc(r.id)}|${a.kind}" title="공통 업무 알림을 끝냄">${a.label} 확인</button>`).join('')
-      + (Object.keys(acks).length ? `<small class="hint">${Object.keys(acks).map(k=>+k.slice(1)).sort((a,b)=>a-b)[0]}달 전 확인함</small>` : '') + `</td>`; }
+      + (Object.keys(acks).length ? `<small>${Object.keys(acks).map(k=>+k.slice(1)).sort((a,b)=>a-b)[0]}달 전 확인함</small>` : '')}; }
+  // ---- 표 그리기 (2026-11-30 · 16열 → 6열): 자료의 칸은 그대로 두고 보이는 것만 묶는다 — 업체(업체명 · 구분 · 대상 인원) · 할인 내용(관람 ~ 업체 할인 · 기타) · 증빙 확인 · 허용 인원 · 할인 코드 · 기간(남은 날) · 「수정」
+  //  줄(또는 「수정」)을 누르면 그 아래에 칸 14개가 펼쳐지고, 거기서 칸을 눌러 바로 고친다 (저장 · 추가 · 삭제 · 받기는 js/stable.js 그대로 — stable 이 그린 표를 afterRender 에서 이 모양으로 바꿔 그림 · 고치는 칸은 td[data-k], 그 줄은 tr[data-sid])
+  const DISC = ['view','food','cha','ma','gaga','corp'], LBL = Object.fromEntries(COLS.map(c=>[c.k, c.l]));
+  const FORM = [['tag'],['name',2],['target'],['code','m'],['period','m'],['ppl',2],['proof',2],['etc',2],['view'],['food'],['cha'],['ma'],['gaga'],['corp']];   // 펼친 줄의 칸 순서 · [칸, 2 = 두 칸 너비 · 'm' = 휴대폰에서만 두 칸 너비]
+  const TAGC = {'신규':'grp', '연장':'ind'};
+  const has = v => { const s=String(v||'').trim(); return !!s && s!=='-'; };   // 「-」 만 적은 칸은 없는 것으로 보임 (자료는 그대로)
+  let open='', adding=false, prevIds=null;
+  function rowHtml(r){ const e=expOf(r), isOpen=open===r.id, nm=String(r.name||'').trim();
+    const chips=DISC.filter(k=>has(r[k])).map(k=>`<span class="pm-chip"><i>${LBL[k]}</i>${esc(r[k])}</span>`).join('');
+    return `<tr class="pm-r${isOpen?' open':''}${e.cls==='over'?' over':''}" data-row="${esc(r.id)}">`
+      + `<td class="pm-co"><span class="pm-nm${nm?'':' none'}">${nm?esc(r.name):'업체명 없음'}</span>${has(r.tag)?`<span class="tag ${TAGC[r.tag]||''}">${esc(r.tag)}</span>`:''}${has(r.target)?`<small><i>대상</i>${esc(r.target)}</small>`:''}</td>`
+      + `<td class="pm-dc">${chips?`<div class="pm-chips">${chips}</div>`:''}${has(r.etc)?`<small>${esc(r.etc)}</small>`:''}</td>`
+      + `<td class="pm-pf" data-l="증빙 확인">${has(r.proof)?esc(r.proof):''}${has(r.ppl)?`<small><i>허용</i>${esc(r.ppl)}</small>`:''}</td>`
+      + `<td class="pm-cd" data-l="할인 코드">${has(r.code)?esc(r.code):''}</td>`
+      + `<td class="pm-pd ${e.cls}">${e.html}</td>`
+      + `<td class="pm-ed"><button type="button" class="btn sm" data-edit aria-expanded="${isOpen}">${isOpen?'접기':'수정'}</button></td></tr>`
+      + (isOpen ? `<tr class="pm-d"><td colspan="6"><table class="pm-f"><tbody>`
+        + FORM.map(([k,w])=>`<tr data-sid="${esc(r.id)}"${w?` class="${w===2?'w2':'m2'}"`:''}><th>${LBL[k]}</th><td data-k="${k}" data-l="${esc(LBL[k])}" contenteditable="plaintext-only" spellcheck="false">${esc(r[k]||'')}</td></tr>`).join('')
+        + `</tbody></table><div class="pm-db"><button type="button" class="btn sm" data-sdel="${esc(r.id)}">삭제</button></div></td></tr>` : ''); }
+  function draw(data){ const tb=$('#tbl'); if(!tb) return;
+    const ids=data.rows.map(r=>r.id); if(adding && prevIds){ const n=ids.find(id=>!prevIds.includes(id)); if(n){ open=n; adding=false; } } prevIds=ids;   // 「＋ 추가」로 생긴 줄은 펼쳐서 바로 적게
+    const q=String($('#q').value||'').replace(/\s/g,'').toLowerCase();
+    let L=data.rows.slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ko'));   // 업체명 오름차순
+    if(q) L=L.filter(r=>COLS.map(c=>r[c.k]||'').join(' ').replace(/\s/g,'').toLowerCase().includes(q));
+    tb.innerHTML = `<thead><tr><th class="h-co">업체</th><th class="h-dc">할인 내용</th><th class="h-pf">증빙 확인 · 허용 인원</th><th class="h-cd">할인 코드</th><th class="h-pd">기간</th><th class="h-ed"></th></tr></thead><tbody>`
+      + (L.length ? L.map(rowHtml).join('') : `<tr><td colspan="6" class="empty">${q?'찾은 것이 없습니다.':'아직 없습니다. 「＋ 추가」를 눌러 주세요.'}</td></tr>`) + `</tbody>`; }
+  $('#addBtn').addEventListener('click', ()=>{ adding=true; }, true);
+  document.addEventListener('click', e=>{ const tr=e.target.closest && e.target.closest('#tbl tr.pm-r'); if(!tr) return;
+    if(e.target.closest('button') ? !e.target.closest('[data-edit]') : String(getSelection()).trim()) return;   // 다른 버튼(알림 확인) · 글자를 긁는 중이면 펼치지 않음
+    open = open===tr.dataset.row ? '' : tr.dataset.row; draw(T.data()); });
   T = syTable({ id:'promodb', type:'기업프로모션', cols:COLS, seed:SEED, nameKey:'name', focusKey:'name', blank:{tag:'신규'},
-    sort:(a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ko'),   // 업체명 오름차순
-    extraHead:'<th class="exp">만료</th>', extraCell:expCell, toast, ask,
+    afterRender:draw, toast, ask,
     el:{table:'#tbl', add:'#addBtn', q:'#q', st:'#st', sum:'#sum', log:'#log'} });
   document.addEventListener('click', e=>{ const b=e.target.closest('[data-ack]'); if(!b) return; const [id,k]=b.dataset.ack.split('|'), r=T.data().rows.find(x=>x.id===id); if(!r) return;
     T.change(d=>{ d.acks=d.acks||{}; d.acks[id]={...(d.acks[id]||{}), [k]:{at:new Date().toISOString(), by:user.name||''}}; const n=+k.slice(1), at=d.acks[id][k]; (MONTHS||[2,1]).filter(x=>x>n).forEach(x=>{ d.acks[id]['m'+x]=d.acks[id]['m'+x]||at; }); return d; }, `알림 확인: ${String(r.name).split('\n')[0]} ${+k.slice(1)}달 전`)   // 더 가까운 알림을 확인하면 그 앞(더 먼) 알림도 끝남
