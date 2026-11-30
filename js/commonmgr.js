@@ -164,6 +164,7 @@ async function cmAuto(list, names){
 //  개인 업무: d.owner · owner = 새 담당 · log 에 「담당 변경 (A → B)」. 단체고객은 대상 아님 (한 명의 영업 담당이 계속)
 //  2026-11-30 여러 명: 체크 목록(SY.whoBtn · 한 명 이상)에서 고름 → 'sy-who' → 확인 창. 개인 업무 = 담당들(d.owners) 통째로 · 개인고객 = 그 줄의 사람을 고른 사람들로
 //   (통화 담당 줄에서 한 명만 고르면 예전처럼 통화 담당이 바뀜 · 그 밖에는 그 줄 과업들의 과업 담당(t.who · t.whos)에서 그 줄 사람을 빼고 고른 사람들을 넣음). 「되돌리기」는 바꾸기 전 값으로
+//   2026-11-30: 첫 화면 개인 고객 응대는 담당 묶음마다 한 줄(「A 외 1」) → 그 줄의 사람들(P.from) 모두를 빼고 고른 사람들로
 let dwPick=null;
 function dwClose(){ const M=document.getElementById('dwModal'); if(M){ M.hidden=true; M.innerHTML=''; } dwPick=null; }
 function dwAsk(ds, list){ let tids=null, from=[]; try{ tids=ds.tids ? JSON.parse(ds.tids) : null; from=JSON.parse(ds.cur||'[]'); }catch(_){}
@@ -184,9 +185,9 @@ async function dwPut(rid, fn){ const j=await SY.list(); lastItems=SY.live.apply(
 const dwHist = it => { try{ return JSON.parse(it.history||'{}')||{}; }catch(_){ return {}; } };
 async function dwSave(P){ const now=new Date().toISOString(), me=(SY.user()||{}).name||'', to=P.to.join(', '), from=P.from.join(', ')||'없음'; let undo=null;
   if(P.kind==='개인' && !(P.recown && P.to.length===1)){   // 그 줄 과업들의 과업 담당
-    await dwPut(P.rid, it=>{ const h=dwHist(it), own=String(it.owner||it.takenBy||'').trim(), row=P.from[0], prev={}; let n=0;
+    await dwPut(P.rid, it=>{ const h=dwHist(it), own=String(it.owner||it.takenBy||'').trim(), prev={}; let n=0;
       h.tasks=(Array.isArray(h.tasks)?h.tasks:[]).map(t=>{ if(!t || !(P.tids||[]).includes(t.id)) return t; n++; const L0=SY.whoList(t); prev[t.id]={L:L0, set:!!t.whoSet};
-        const nl=SY.names([...(L0.length?L0:[own]).filter(n=>n!==row), ...P.to]), x={...t, whoSet:1}; return SY.setWho(x, nl.length===1 && nl[0]===own ? [] : nl); });
+        const nl=SY.names([...(L0.length?L0:[own]).filter(n=>!P.from.includes(n)), ...P.to]), x={...t, whoSet:1}; return SY.setWho(x, nl.length===1 && nl[0]===own ? [] : nl); });
       if(!n) throw new Error('그사이 바뀐 과업입니다');
       h.h=[...(Array.isArray(h.h)?h.h:[]), {t:now, by:me, what:`[과업 담당 변경] ${from} → ${to} (${n}개)`}];
       undo=()=>dwPut(P.rid, it2=>{ const h2=dwHist(it2); h2.tasks=(h2.tasks||[]).map(t=>{ if(!t || !prev[t.id]) return t; const x=SY.setWho({...t}, prev[t.id].L); if(!prev[t.id].set) delete x.whoSet; return x; });
