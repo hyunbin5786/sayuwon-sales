@@ -138,7 +138,7 @@
   let editId=null, formFiles=[], origUrls=new Set(), formErp='', upBusy=false, editOwner0='', editPay0=null;
   const segVal = id => ($(`#${id} button.on`)||{}).dataset?.v || '';
   // 저장하지 않은 수정 = 「보내기 · 저장」 단추에 노란 점 (2026-11-30 · CLAUDE.md 0절 헌법 여섯 · css/menu.css .btn.dirty)
-  const snapForm = () => JSON.stringify([...['fDate','fName','fPhone','fNo','fWhyTxt','fBank','fAccNo','fAccName','fCnt','fPpl','fOwner'].map(id=>($('#'+id)||{}).value||''), ...['fSite','fKind','fWhy','fDoc','fAccOwn','fPay'].map(id=>segVal(id)), formFiles.map(x=>x.url).join('|')]);
+  const snapForm = () => JSON.stringify([...['fDate','fName','fPhone','fNo','fWhyTxt','fBank','fAccNo','fAccName','fCnt','fPpl','fOwner','fMemo'].map(id=>($('#'+id)||{}).value||''), ...['fSite','fKind','fWhy','fDoc','fAccOwn','fPay'].map(id=>segVal(id)), formFiles.map(x=>x.url).join('|')]);
   let snap0='';
   function dirty(){ const b=$('#fSend'); if(b) b.classList.toggle('dirty', !!snap0 && snapForm()!==snap0); }
   $('#pReq').addEventListener('input', ()=>dirty()); $('#pReq').addEventListener('change', ()=>dirty());
@@ -283,7 +283,7 @@
   }
   $('#fErp').addEventListener('input', fillFromErp);
 
-  function resetForm(){ ['fErp','fName','fPhone','fNo','fWhyTxt','fBank','fAccNo','fAccName','fCnt','fPpl'].forEach(id=>$('#'+id).value=''); setDate(''); $('#fErpOk').hidden=true; $('#fErpErr').hidden=true;
+  function resetForm(){ ['fErp','fName','fPhone','fNo','fWhyTxt','fBank','fAccNo','fAccName','fCnt','fPpl','fMemo'].forEach(id=>$('#'+id).value=''); setDate(''); $('#fErpOk').hidden=true; $('#fErpErr').hidden=true;
     [['fSite','홈페이지'],['fKind','전체 환불'],['fDoc',''],['fWhy','고객 직접 취소 불가'],['fAccOwn','본인'],['fPay',null]].forEach(([id,v])=>setSeg(id,v));
     editId=null; formFiles=[]; origUrls=new Set(); formErp=''; formPayTxt=''; accAuto=true; editOwner0=''; editPay0=null; paintFormOwner(topOwner());
     $('#fEditBar').hidden=true; $('#fEditCancel').hidden=true; $('#fReset').hidden=false; $('#fSend').textContent='취소 요청 보내기';
@@ -324,6 +324,7 @@
     const owner=String($('#fOwner').value||'').trim(), want=ownerOk(owner) ? owner : '', owner0=editOwner0; f.owner=owner;   // 담당 = 요청 목록의 담당자 설정 (고칠 때는 그 요청의 담당 그대로)
     if(!f.name && !f.phone && !f.no){ toast('예약자 이름 · 연락처 · 예약 번호 중 하나는 적어 주세요.', 3200); $('#fName').focus(); return; }
     const id=editId, files=[...formFiles], orig=origUrls;
+    const memoTxt=$('#fMemo').value.trim(), memo = memoTxt ? {at:new Date().toISOString(), by:user.name||'', text:memoTxt} : null;   // 요청서의 메모 = 그 요청의 메모 하나 (2026-11-30)
     const build = old => { const amt = part && cnt ? partTxt(cnt, ppl) : part ? (old?.amt||'') : (old && old.erp==null ? (old.amt||'') : '');   // 예전 줄(전산 예약 칸이 없던 때)의 「자세히」는 남김
       return {...f, amt}; };
     const toWho = () => want ? `→ ${want} 님의 나의 할일` : '→ 첫 화면 공통 업무';
@@ -335,10 +336,10 @@
       if(id){
         const ok=await change(list=>list.map(x=>{ if(x.id!==id) return x;
           const added=(x.files||[]).filter(g=>!orig.has(g.url) && !files.some(h=>h.url===g.url));   // 고치는 동안 목록에서 다른 사람이 올린 파일은 지키기
-          return {...x, ...build(x), files:[...files, ...added], edited:{at:new Date().toISOString(), by:user.name||''}}; }), `「${f.name||f.no||f.phone}」 요청을 고쳤습니다.`);
+          return {...x, ...build(x), files:[...files, ...added], ...(memo ? {memos:[...memosOf(x), memo]} : {}), edited:{at:new Date().toISOString(), by:user.name||''}}; }), `「${f.name||f.no||f.phone}」 요청을 고쳤습니다.`);
         if(ok){ await afterSave(id); resetForm(); }
       } else {
-        const r={ id:newId(), at:new Date().toISOString(), by:user.name||'', ...build(null), files, done:null };
+        const r={ id:newId(), at:new Date().toISOString(), by:user.name||'', ...build(null), files, done:null, ...(memo ? {memos:[memo]} : {}) };
         if(await change(list=>[r, ...list], `「${r.name||r.no||r.phone}」 취소 요청을 보냈습니다 ${toWho()}`)){ await afterSave(r.id); resetForm(); }
       }
     };
@@ -373,13 +374,15 @@
     if(r.done) return `<td class="c-own">${o ? esc(o) : '<span class="cx-none">—</span>'}</td>`;
     return `<td class="c-own"><select class="cx-ownsel" data-own="${esc(r.id)}" title="담당자">${ownerOpts(o)}</select></td>`; };
   // 상태 칸 (2026-11-30 운영팀 「처리 열 삭제 · 상태에서 처리 전을 눌러 처리 완료로」): 「처리 전」 단추 → 처리 완료 창 · 「✓ 처리 완료」 단추 → 처리 전으로 되돌리기
-  //  아래에 처리한 사람 · 시각 · (담당자 대신 처리면) 사유 · 처리 메모 · 「메모」 단추(누르면 처리 메모 창)
-  const memoOf = r => 'memo' in r ? (r.memo||'') : ((r.done && r.done.memo) || '');
-  const stCell = r => { const id=esc(r.id), m=memoOf(r), P=r.done && r.done.proxy;
+  //  아래에 처리한 사람 · 시각 · (담당자 대신 처리면) 사유 · 「메모 n」 단추(누르면 메모 창)
+  //  2026-11-30: 「처리 전」은 체크 칸 모양(빈 네모) — 마우스를 올리면 초록으로 채워지고 「처리 완료로」 · 「처리 완료」는 초록 네모에 ✓
+  // 메모 여러 개 (2026-11-30 · r.memos = [{at, by, text}]) — 예전 한 줄 메모(r.memo · done.memo)는 첫 메모로 보임
+  const memosOf = r => Array.isArray(r.memos) ? r.memos : [r.memo, r.done && r.done.memo].filter(Boolean).slice(0,1).map(text=>({text, at:'', by:''}));
+  const stCell = r => { const id=esc(r.id), n=memosOf(r).length, P=r.done && r.done.proxy;
     return `<td class="c-st">` + (r.done
-      ? `<button type="button" class="cx-st ok" data-undo="${id}" title="누르면 처리 전으로 되돌리기">✓ 처리 완료</button><small class="cx-dn">${esc(r.done.by||'')}${r.done.at?` · ${esc(atLab(r.done.at))}`:''}</small>${P?`<small class="cx-dn">${esc(P.for||'담당자')} 대신 · ${esc(P.why||'')}</small>`:''}`
-      : `<button type="button" class="cx-st" data-done="${id}" title="누르면 처리 완료">처리 전</button>`)
-      + (m ? `<small class="cx-dn cx-mt" title="${esc(m)}">${esc(m)}</small>` : '') + `<button type="button" class="btn sm line-g cx-mb" data-memo="${id}">메모</button></td>`; };
+      ? `<button type="button" class="cx-st cx-tg ok" data-undo="${id}" title="누르면 처리 전으로 되돌리기"><span class="cx-box" aria-hidden="true">✓</span>처리 완료</button><small class="cx-dn">${esc(r.done.by||'')}${r.done.at?` · ${esc(atLab(r.done.at))}`:''}</small>${P?`<small class="cx-dn">${esc(P.for||'담당자')} 대신 · ${esc(P.why||'')}</small>`:''}`
+      : `<button type="button" class="cx-st cx-tg" data-done="${id}" title="누르면 처리 완료"><span class="cx-box" aria-hidden="true"></span><span class="t1">처리 전</span><span class="t2">처리 완료로</span></button>`)
+      + `<button type="button" class="btn sm line-g cx-mb" data-memo="${id}">메모${n?` <b class="cx-mn">${n}</b>`:''}</button></td>`; };
   function card(r){
     const miss=r.done ? [] : missOf(r), mk=new Set(miss.map(m=>MISS_ROW[m]).filter(k=>k!=='doc'));   // 증빙 서류는 「빠짐」으로 칠하지 않음 (받을 예정이면 올리기 단추만 · 2026-11-30)
     const cut = r.kind==='부분 취소' && r.cnt ? partTxt(r.cnt, r.ppl) : (r.amt||'');
@@ -421,9 +424,13 @@
   const popClose = () => { $('#memoModal').hidden=true; $('#doneModal').hidden=true; popFor=null; };
   document.querySelectorAll('#memoModal, #doneModal').forEach(M=>M.addEventListener('click', e=>{ if(e.target===M || e.target.closest('[data-popx]')) popClose(); }));
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && (!$('#memoModal').hidden || !$('#doneModal').hidden)){ e.preventDefault(); popClose(); } });
-  function openMemo(r){ popFor=r; $('#memoIn').value=memoOf(r); $('#memoModal').hidden=false; setTimeout(()=>$('#memoIn').focus(),0); }
-  $('#memoSave').onclick=async()=>{ const r=popFor; if(!r) return; const v=$('#memoIn').value.trim(); popClose();
-    await change(list=>list.map(x=>x.id===r.id ? {...x, memo:v} : x), v ? '처리 메모를 저장했습니다.' : '처리 메모를 지웠습니다.'); };
+  // 메모 창: 지금까지의 메모(오래된 것부터 · 적은 사람 · 시각) + 새 메모 「추가」 (바로 저장 · 지우지 않음)
+  const paintMemos = r => { const L=memosOf(r); $('#memoList').innerHTML = L.length ? L.map(m=>`<li><p>${esc(m.text)}</p><small>${esc(m.by||'')}${m.at?` · ${esc(atLab(m.at))}`:''}</small></li>`).join('') : '<li class="cx-none">메모가 없습니다.</li>'; };
+  function openMemo(r){ popFor=r; paintMemos(r); $('#memoIn').value=''; $('#memoModal').hidden=false; setTimeout(()=>$('#memoIn').focus(),0); }
+  $('#memoSave').onclick=async()=>{ const r=popFor; if(!r) return; const v=$('#memoIn').value.trim(); if(!v){ $('#memoIn').focus(); return; }
+    const m={at:new Date().toISOString(), by:user.name||'', text:v}; $('#memoSave').disabled=true;
+    const ok=await change(list=>list.map(x=>x.id===r.id ? {...x, memos:[...memosOf(x), m]} : x), '메모를 추가했습니다.');
+    $('#memoSave').disabled=false; if(ok){ const nr=reqs.find(x=>x.id===r.id); if(nr){ popFor=nr; paintMemos(nr); } $('#memoIn').value=''; } };
   // 처리 완료: 담당자가 아닌 사람이 처리하면 「담당자 대신 처리」가 체크돼 있고 사유를 꼭 적음 (체크를 풀 수도 있음)
   const syncProxy = () => { $('#proxyWhyBox').hidden=!$('#proxyCk').checked; $('#doneErr').hidden=true; };
   $('#proxyCk').addEventListener('change', ()=>{ syncProxy(); if($('#proxyCk').checked) setTimeout(()=>$('#proxyWhy').focus(),0); });
