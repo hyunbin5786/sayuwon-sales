@@ -31,7 +31,7 @@
   //  담당자를 골라 보내면 그 사람의 개인 업무 줄 하나(통화 구분 「개인업무」 · id cxt+요청 id · 마감 = 배정한 날)를 만듦 — 첫 화면 공통 업무에서 배정한 업무와 같은 모양
   //   d.cm = {id:'cancel', keys:[요청 id], href:'cancel.html?open=요청 id'} → 요청이 「처리 완료」가 되면 나의 할일 · 첫 화면에서 저절로 빠짐 (js/opslib.js opsCmEnded)
   //  담당자가 없거나 멤버에서 빠진 사람이면 첫 화면 공통 업무에 뜸 (js/portal.js commonExtra 의 cancel · 이 화면은 아무것도 만들지 않음)
-  const TASK_TYPE='개인업무', OWNER_LS='sy_cx_owner', CX_FROM='2026-11-30';   // CX_FROM: 이 날부터 보낸 요청만 공통 업무에 (js/portal.js CX_TASK_FROM 과 같음)
+  const TASK_TYPE='개인업무', CX_FROM='2026-11-30';   // CX_FROM: 이 날부터 보낸 요청만 공통 업무에 (js/portal.js CX_TASK_FROM 과 같음)
   let members=[];   // 멤버관리에 등록된 사람 (뺀 사람 제외)
   SY.call({action:'members'}).then(j=>{ members=(j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean); paintOwner(); render(); }).catch(()=>{});
   const cxTasks = id => (lastItems||[]).filter(x=>!x.deleted && x.callType===TASK_TYPE).map(x=>{ let j=null; try{ j=JSON.parse(x.history||'null'); }catch(_){} const d=j && j.d;
@@ -52,11 +52,22 @@
     await SY.call({action:'put', item}); if(SY.live) SY.live.post({t:'put', item});
     lastItems=[...lastItems.filter(x=>x.id!==tid), item];
   }
-  function paintOwner(v){ const s=$('#fOwner'); if(!s) return; const cur=v!==undefined ? v : s.value;
-    const names=[...new Set([...members].sort((a,b)=>a.localeCompare(b,'ko')))];
-    s.innerHTML=`<option value="">담당자 없음 (공통 업무)</option>` + names.map(n=>`<option${n===cur?' selected':''}>${esc(n)}</option>`).join('')
+  // 담당자 설정 (2026-11-30 · 운영팀 「대부분 한 명으로 고정」): 요청 목록 머리줄의 담당자 고르기 — 모두가 같이 씀 · 공유 기록 한 줄 id cxcfg (통화 구분 「취소요청설정」 · {owner, at, by, log})
+  //  새로 보내는 요청은 늘 이 사람에게 감 (비었거나 멤버에서 빠진 사람이면 공통 업무) · 바꿔도 이미 보낸 요청의 담당은 그대로
+  const CFG_ID='cxcfg', CFG_TYPE='취소요청설정';
+  const cfgOf = () => { const it=(lastItems||[]).find(x=>x.id===CFG_ID && !x.deleted); try{ return JSON.parse((it && it.history)||'null')||{}; }catch(_){ return {}; } };
+  function paintOwner(){ const s=$('#cxOwner'); if(!s || document.activeElement===s) return; const cur=String(cfgOf().owner||'');
+    const names=[...members].sort((a,b)=>a.localeCompare(b,'ko'));
+    s.innerHTML=`<option value="">없음 (공통 업무)</option>` + names.map(n=>`<option${n===cur?' selected':''}>${esc(n)}</option>`).join('')
       + (cur && !names.includes(cur) ? `<option selected value="${esc(cur)}">${esc(cur)} (멤버 아님)</option>` : '');
-    s.value=cur||''; }
+    s.value=cur; }
+  $('#cxOwner').addEventListener('change', async e=>{ const s=e.target, v=s.value, me=user.name||'', at=new Date().toISOString(); s.disabled=true;
+    try{ await fetchAll(); const it=(lastItems||[]).find(x=>x.id===CFG_ID && !x.deleted), h=cfgOf();
+      const item={...(it||{}), id:CFG_ID, callType:CFG_TYPE, saved:(it && it.saved)||at, takenBy:(it && it.takenBy)||me, owner:'', summary:`예약 취소 요청 담당자 · ${v||'없음'}`, history:JSON.stringify({owner:v, at, by:me, log:[...(h.log||[]), {at, by:me, what:`담당자 ${h.owner||'없음'} → ${v||'없음'}`}].slice(-60)})};
+      await SY.call({action:'put', item}); if(SY.live) SY.live.post({t:'put', item}); lastItems=[...lastItems.filter(x=>x.id!==CFG_ID), item];
+      toast(v ? `새 취소 요청은 ${v} 님에게 갑니다.` : '새 취소 요청은 첫 화면 공통 업무로 갑니다.'); }
+    catch(er){ toast('담당자를 저장하지 못했습니다: '+(er.code||er.message), 4000); }
+    finally{ s.disabled=false; s.blur(); paintOwner(); } });
   const ownerOk = n => !!n && (!members.length || members.includes(n));
   async function saveAll(list){
     const at=new Date().toISOString(), by=user.name||'', packs=[]; let cur=[], size=0;
@@ -129,7 +140,7 @@
   let editId=null, formFiles=[], origUrls=new Set(), formErp='', upBusy=false, editOwner0='', editPay0=null;
   const segVal = id => ($(`#${id} button.on`)||{}).dataset?.v || '';
   // 저장하지 않은 수정 = 「보내기 · 저장」 단추에 노란 점 (2026-11-30 · CLAUDE.md 0절 헌법 여섯 · css/menu.css .btn.dirty)
-  const snapForm = () => JSON.stringify([...['fDate','fName','fPhone','fNo','fWhyTxt','fBank','fAccNo','fAccName','fCnt','fPpl','fOwner'].map(id=>($('#'+id)||{}).value||''), ...['fSite','fKind','fWhy','fDoc','fAccOwn','fPay'].map(id=>segVal(id)), formFiles.map(x=>x.url).join('|')]);
+  const snapForm = () => JSON.stringify([...['fDate','fName','fPhone','fNo','fWhyTxt','fBank','fAccNo','fAccName','fCnt','fPpl'].map(id=>($('#'+id)||{}).value||''), ...['fSite','fKind','fWhy','fDoc','fAccOwn','fPay'].map(id=>segVal(id)), formFiles.map(x=>x.url).join('|')]);
   let snap0='';
   function dirty(){ const b=$('#fSend'); if(b) b.classList.toggle('dirty', !!snap0 && snapForm()!==snap0); }
   $('#pReq').addEventListener('input', ()=>dirty()); $('#pReq').addEventListener('change', ()=>dirty());
@@ -137,7 +148,8 @@
   document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('.seg button'); if(!b) return;
     const box=b.parentElement; box.querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b)); if(box.id==='flt'){ flt=b.dataset.v; render(); }
     if(box.id==='fKind'){ syncKind(); if(segVal('fKind')==='부분 취소') setTimeout(()=>$('#fCnt').focus(),0); }
-    if(box.id==='fWhy'){ syncWhy(); if(segVal('fWhy')==='기타') setTimeout(()=>$('#fWhyTxt').focus(),0); }
+    if(box.id==='fWhy'){ syncWhy(); if(segVal('fWhy')==='기타') setTimeout(()=>$('#fWhyTxt').focus(),0);
+      if(segVal('fWhy')==='질병 · 사고' && !segVal('fDoc')){ setSeg('fDoc','받을 예정'); syncDoc(); } }   // 질병 · 사고는 증빙 서류가 필요 → 「필요 없음」이면 「받을 예정」으로 (2026-11-30)
     if(box.id==='fAccOwn'){ const other=segVal('fAccOwn')==='타인';   // 본인 → 예약자 이름을 넣음 · 타인 → (넣어 준 이름이면) 비우고 적게 함
       if(other){ if(accAuto) $('#fAccName').value=''; accAuto=false; setTimeout(()=>$('#fAccName').focus(),0); } else { accAuto=true; ownName(); } }
     if(box.id==='fDoc') syncDoc();
@@ -270,9 +282,8 @@
   $('#fErp').addEventListener('input', fillFromErp);
 
   function resetForm(){ ['fErp','fName','fPhone','fNo','fWhyTxt','fBank','fAccNo','fAccName','fCnt','fPpl'].forEach(id=>$('#'+id).value=''); setDate(''); $('#fErpOk').hidden=true; $('#fErpErr').hidden=true;
-    [['fSite','홈페이지'],['fKind','전체 환불'],['fDoc',''],['fWhy',null],['fAccOwn','본인'],['fPay',null]].forEach(([id,v])=>setSeg(id,v));
+    [['fSite','홈페이지'],['fKind','전체 환불'],['fDoc',''],['fWhy','고객 직접 취소 불가'],['fAccOwn','본인'],['fPay',null]].forEach(([id,v])=>setSeg(id,v));
     editId=null; formFiles=[]; origUrls=new Set(); formErp=''; formPayTxt=''; accAuto=true; editOwner0=''; editPay0=null;
-    let lastOwner=''; try{ lastOwner=localStorage.getItem(OWNER_LS)||''; }catch(_){} paintOwner(ownerOk(lastOwner) ? lastOwner : '');   // 담당자 = 이 브라우저에서 마지막으로 고른 사람
     $('#fEditBar').hidden=true; $('#fEditCancel').hidden=true; $('#fReset').hidden=false; $('#fSend').textContent='취소 요청 보내기';
     syncKind(); syncDoc(); syncWhy(); syncAcc(); syncPay(); snap0=snapForm(); dirty(); }
   $('#fReset').onclick=resetForm;
@@ -290,7 +301,7 @@
     setSeg('fDoc', r.doc||''); formFiles=[...(r.files||[])]; origUrls=new Set(formFiles.map(f=>f.url)); formErp=r.erp||'';
     if(r.accBank!=null || r.accNo!=null){ $('#fBank').value=r.accBank||''; $('#fAccNo').value=r.accNo||''; setSeg('fAccOwn', r.accOwn||'본인'); $('#fAccName').value=r.accName||''; accAuto = (r.accOwn||'본인')==='본인' && (!r.accName || r.accName===r.name); }
     else if(r.acc) $('#fAccNo').value=r.acc;   // 예전 요청: 한 줄로 적힌 계좌는 계좌번호 칸에 (은행 · 예금주는 다시 골라 주세요)
-    setSeg('fPay', r.pay||null); formPayTxt=r.payTxt||''; editPay0=r.pay==null ? null : r.pay; editOwner0=ownerOf(r); paintOwner(editOwner0);
+    setSeg('fPay', r.pay||null); formPayTxt=r.payTxt||''; editPay0=r.pay==null ? null : r.pay; editOwner0=ownerOf(r);
     const miss=missOf(r);
     $('#fEditBar').innerHTML=`✎ <b>${esc(r.name||'(이름 없음)')}</b> 님 취소 요청을 고치는 중 <small>(요청 ${esc(r.by||'')}${r.at?` · ${esc(atLab(r.at))}`:''})</small>${miss.length?`<br><span class="bad">빠진 정보: ${esc(miss.join(' · '))}</span>`:''}${r.erp?`<br><small>전산 예약: ${esc(r.erp)}</small>`:(r.amt && r.kind!=='부분 취소'?`<br><small>예전 자세히: ${esc(r.amt)}</small>`:'')}`;
     $('#fEditBar').hidden=false; $('#fEditCancel').hidden=false; $('#fReset').hidden=true; $('#fSend').textContent='고친 내용 저장';
@@ -307,7 +318,7 @@
     // 결제수단 (2026-11-30): 신용카드면 환불 계좌를 저장하지 않음 · 예전 요청(결제수단 칸이 없던 것)을 고치며 안 골랐으면 칸을 만들지 않음
     const pay=segVal('fPay'); f.pay = pay || (editId && editPay0===null ? undefined : ''); f.payTxt = pay ? (formPayTxt||'') : undefined;
     if(pay==='신용카드') Object.assign(f, {accBank:'', accNo:'', accOwn:'', accName:'', acc:''});
-    const owner=$('#fOwner').value.trim(), want=ownerOk(owner) ? owner : '', owner0=editOwner0; f.owner=owner;
+    const owner=editId ? editOwner0 : String(cfgOf().owner||'').trim(), want=ownerOk(owner) ? owner : '', owner0=editOwner0; f.owner=owner;   // 담당 = 요청 목록의 담당자 설정 (고칠 때는 그 요청의 담당 그대로)
     if(!f.name && !f.phone && !f.no){ toast('예약자 이름 · 연락처 · 예약 번호 중 하나는 적어 주세요.', 3200); $('#fName').focus(); return; }
     const id=editId, files=[...formFiles], orig=origUrls;
     const build = old => { const amt = part && cnt ? partTxt(cnt, ppl) : part ? (old?.amt||'') : (old && old.erp==null ? (old.amt||'') : '');   // 예전 줄(전산 예약 칸이 없던 때)의 「자세히」는 남김
@@ -325,7 +336,7 @@
         if(ok){ await afterSave(id); resetForm(); }
       } else {
         const r={ id:newId(), at:new Date().toISOString(), by:user.name||'', ...build(null), files, done:null };
-        if(await change(list=>[r, ...list], `「${r.name||r.no||r.phone}」 취소 요청을 보냈습니다 ${toWho()}`)){ try{ localStorage.setItem(OWNER_LS, owner); }catch(_){} await afterSave(r.id); resetForm(); }
+        if(await change(list=>[r, ...list], `「${r.name||r.no||r.phone}」 취소 요청을 보냈습니다 ${toWho()}`)){ await afterSave(r.id); resetForm(); }
       }
     };
     const miss=missOf({...f, amt:build(null).amt, files});
@@ -335,7 +346,7 @@
 
   // ---------- ② 목록 · 처리 ----------
   let loadFailed=false;
-  function render(){
+  function render(){ paintOwner();
     const nOpen=reqs.filter(r=>!r.done).length, nMiss=reqs.filter(r=>!r.done && missOf(r).length).length;
     $('#openN').textContent = nOpen ? nOpen : ''; $('#missN').textContent = nMiss ? nMiss : '';
     // 받는 동안은 스켈레톤 (2026-11-27 · 예전에는 로그인했는데도 「로그인하면 …」이 잠깐 보였음) · 로그인 안 함 · 못 받음 = 예전 글 그대로
