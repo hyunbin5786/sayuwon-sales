@@ -118,19 +118,21 @@
       return `<div class="ag-rec"><h3>${esc(p.label)} <span class="tag ag-live">당일 누적</span><small>쌓인 날 ${ds.length}일 · ${esc(md(ds[0]))} ~ ${esc(md(ds[ds.length-1]))}${S.pre?` · 전날 받은 날 ${S.pre}일`:''}</small></h3>`
         + (gap.length ? `<details class="ag-miss"><summary>기록 없는 날 ${gap.length}일</summary><p>${gap.map(d=>esc(md(d))).join(' · ')}</p></details>` : '') + statHtml(S) + `</div>`; });
     // 기간별: 엑셀 기록 + 쌓는 중인 기간
-    const P=[...recs.map(r=>({label:r.label, to:r.to, tot:r.tot, live:false})), ...lives.map(p=>({label:p.label, to:p.to, tot:p.S.tot, live:true}))].sort((a,b)=>b.to.localeCompare(a.to));
+    // 기간과 방문일이 맞지 않는 기록 (2026-11-30): 기간 하나에 다른 기간의 줄까지 들어간 예전 기록 — 달별 값 · 방문일 범위가 그 기간 밖이면 표시하고 전체 · 기간별에서 뺌 (지우지는 않음)
+    const recBad = r => { const a=r.from.slice(0,7), b=r.to.slice(0,7); return (r.months||[]).some(m=>m.ym<a || m.ym>b) || !!(r.d0 && (r.d0<r.from || r.d1>r.to)); };
+    const P=[...recs.map(r=>({label:r.label, to:r.to, tot:r.tot, live:false, bad:recBad(r)})), ...lives.map(p=>({label:p.label, to:p.to, tot:p.S.tot, live:true}))].sort((a,b)=>b.to.localeCompare(a.to));
     // 전체 · 기간별에는 지금 집계 주기와 같은 길이의 기간만 (반기로 넣은 기록과 분기 기록이 같이 있으면 두 번 세게 되므로 · 다른 길이의 기록은 단추로 따로 봄)
-    const PC=P.filter(p=>(cyc===3 ? /분기$/ : /반기$/).test(p.label)), inPC=l=>PC.some(p=>p.label===l);
+    const PC=P.filter(p=>!p.bad && (cyc===3 ? /분기$/ : /반기$/).test(p.label)), inPC=l=>PC.some(p=>p.label===l);
     const diff = (a, b) => b ? `${a>=b?'+':'−'}${Math.abs((a-b)/b*100).toFixed(1)}%` : '-', asc=PC.slice().reverse();
     const trend = PC.length>1 ? `<div class="ag-rec"><h3>기간별</h3><div class="ag-viz">${colsHtml('기간별 인원', asc.map(p=>({lb:p.label, v:p.tot.n, dim:p.live})), 0)}${colsHtml('기간별 매출', asc.map(p=>({lb:p.label, v:p.tot.amt, dim:p.live})), 1)}</div>`
       + `<div class="tw"><table class="ag-st"><thead><tr><th>기간</th><th></th><th class="num">건수</th><th class="num">인원</th><th class="num">앞 기간보다</th><th class="num">매출</th><th class="num">앞 기간보다</th></tr></thead><tbody>`
       + PC.map((r,i)=>{ const p=PC[i+1]; return `<tr><td><b>${esc(r.label)}</b></td><td>${r.live?'<span class="tag ag-live">당일 누적</span>':'엑셀'}</td><td class="num">${won(r.tot.rows)}</td><td class="num">${won(r.tot.n)}명</td><td class="num">${p?diff(r.tot.n, p.tot.n):'-'}</td><td class="num">${won(r.tot.amt)}원</td><td class="num">${p?diff(r.tot.amt, p.tot.amt):'-'}</td></tr>`; }).join('') + `</tbody></table></div></div>` : '';
     const recHtml=recs.map(r=>{ const S=AG.sumDaily(data, r.from, r.to);
-      return `<div class="ag-rec"><h3>${esc(r.label)} <small>${esc(md(r.from))} ~ ${esc(md(r.to))} · ${esc(r.file||'')} · ${esc(r.by||'')} ${esc(new Date(r.at).toLocaleDateString('ko-KR'))}${r.miss?` · 여행사를 못 찾은 줄 ${won(r.miss)}`:''}</small><span class="sp"></span><button type="button" class="btn sm" data-recdel="${esc(r.id)}">이 집계 삭제</button></h3>${statHtml(r, S.dates.length ? cmpHtml(r, S) : '')}</div>`; });
+      return `<div class="ag-rec"><h3>${esc(r.label)} ${recBad(r) ? '<span class="tag warn">방문일이 이 기간 밖</span>' : ''}<small>${r.d0 ? `방문일 ${esc(r.d0)} ~ ${esc(r.d1)}` : `${esc(md(r.from))} ~ ${esc(md(r.to))}`} · ${esc(r.file||'')} · ${esc(r.by||'')} ${esc(new Date(r.at).toLocaleDateString('ko-KR'))}${r.miss?` · 여행사를 못 찾은 줄 ${won(r.miss)}`:''}</small><span class="sp"></span><button type="button" class="btn sm" data-recdel="${esc(r.id)}">이 집계 삭제</button></h3>${statHtml(r, S.dates.length ? cmpHtml(r, S) : '')}</div>`; });
     // 위의 단추 줄 (2026-11-30): 「전체」 = 기간별 + 모든 기간을 더한 표 / 기간 하나 = 그 기간의 카드만
     const card=new Map(); lives.forEach((p,i)=>card.set(p.label, liveHtml[i])); recs.forEach((r,i)=>card.set(r.label, recHtml[i]));
     if(view!=='all' && !card.has(view)) view='all';
-    const tabs=$('#aggTabs'); tabs.hidden=!P.length; tabs.innerHTML=[['all','전체'], ...P.map(p=>[p.label, p.label])].map(([v,l])=>`<button type="button" data-view="${esc(v)}"${v===view?' class="on"':''}>${esc(l)}</button>`).join('');
+    const tabs=$('#aggTabs'); tabs.hidden=!P.length; tabs.innerHTML=[['all','전체'], ...P.map(p=>[p.label, p.label+(p.bad?' ⚠':'')])].map(([v,l])=>`<button type="button" data-view="${esc(v)}"${v===view?' class="on"':''}>${esc(l)}</button>`).join('');
     const total = PC.length>1 ? (()=>{ const S=mergeAll([...recs.filter(r=>inPC(r.label)), ...lives.map(p=>p.S)]); return `<div class="ag-rec"><h3>전체 <small>${esc(asc[0].label)} ~ ${esc(asc[asc.length-1].label)} · 기간 ${PC.length}개</small></h3>${statHtml(S)}</div>`; })() : '';
     $('#records').innerHTML = !P.length ? '<p class="ag-none">아직 집계 기록이 없습니다.</p>' : view==='all' ? (PC.length>1 ? trend + total : card.get((PC[0]||P[0]).label)) : card.get(view);
     $('#records').scrollTop=0;
@@ -240,7 +242,7 @@
     // 저장할 것: 「방문일로 나눠 넣기」면 기간마다 하나씩(여행사 실적이 있는 기간만) · 아니면 고른 기간 하나
     const jobs = X.label==='*' ? X.parts.map(g=>({p:g.p, R:compute(g.rows, g.p)})).filter(j=>j.R.tot.rows) : [{p:periodFor(X.label) || opsAggPeriod(opsToday(), T.data().cycle||6), R:X.res}];
     const labels=jobs.map(j=>j.p.label), have=labels.filter(l=>(T.data().records||[]).some(r=>r.label===l)), ppl=X.sumPpl?'sum':'max', file=X.file;
-    const go=async()=>{ const at=new Date().toISOString(), recs=jobs.map((j,i)=>({id:'g'+Date.now().toString(36)+i, label:j.p.label, from:j.p.from, to:j.p.to, file, at, by:user.name||'', tot:j.R.tot, items:j.R.items, miss:j.R.miss, all:j.R.all, months:j.R.months, ppl}));
+    const go=async()=>{ const at=new Date().toISOString(), recs=jobs.map((j,i)=>({id:'g'+Date.now().toString(36)+i, label:j.p.label, from:j.p.from, to:j.p.to, file, at, by:user.name||'', tot:j.R.tot, items:j.R.items, miss:j.R.miss, all:j.R.all, months:j.R.months, d0:j.R.d0||'', d1:j.R.d1||'', ppl}));   // d0 ~ d1 = 그 기록에 들어간 줄의 방문일 범위
       if(await T.change(d=>{ d.records=[...(d.records||[]).filter(r=>!labels.includes(r.label)), ...recs]; d.ppl=ppl; return d; }, `집계 ${labels.join(' · ')}`.slice(0,80))){ $('#aggModal').hidden=true; X=null; view = labels.length>1 ? 'all' : labels[0]; paintRecords(T.data()); toast(`「${labels.join(' · ')}」 집계를 저장했습니다.`, 3600); } };
     if(have.length) ask(`「<b>${esc(have.join(' · '))}</b>」 집계 기록이 이미 있습니다. 이 엑셀 집계로 바꿀까요?`, go, '바꾸기'); else go(); };
 })();
