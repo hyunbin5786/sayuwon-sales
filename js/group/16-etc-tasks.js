@@ -8,7 +8,7 @@
 //  고치기: 업무 · 반복 · 날짜(시작일) · 세부 과업(추가 · ×) · 메모 · 저장 / 취소 / 삭제(확인 뒤)
 const etcRows = () => (cache||[]).filter(r=>r.callType==='개인업무').map(r=>({r, j:opsParse(r)})).filter(o=>o.j).map(o=>({...o, d:o.j.d||{}}))
   .filter(o=>!(o.d.cm && typeof opsCmEnded==='function' && opsCmEnded(o.d, cache)));   // 공통 업무에서 배정받은 업무(d.cm)는 원래 일이 끝나면 가림 (2026-11-30 · js/opslib.js opsCmEnded)
-const etcMine = () => { const me=savedOwner(); return me ? etcRows().filter(o=>(o.d.owner||o.r.takenBy||'')===me) : []; };
+const etcMine = () => { const me=savedOwner(); return me ? etcRows().filter(o=>SY.ownersOf(o.d, o.r).includes(me)) : []; };   // 2026-11-30: 담당 여러 명(d.owners)
 function myEtcOpen(){ if(typeof opsParse!=='function') return []; const today=opsToday(), out=[];
   etcMine().forEach(o=>opsPending(o.d, today).forEach(day=>out.push({r:o.r, d:o.d, day})));
   return out.sort((a,b)=>a.day.localeCompare(b.day)); }

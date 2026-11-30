@@ -52,7 +52,8 @@
   const FORM = ['tag','name','target','code','period','ppl','proof','etc','view','food','cha','ma','gaga','corp','owner'];   // 창의 칸 순서 (두 열)
   // 담당자 (2026-11-30 · 운영팀 요청): 줄의 owner = 멤버 이름 — 있으면 만료 알림이 그 사람의 개인 업무로, 없으면 공통 업무(「관리」에서 정한 담당이 있으면 그 사람) · js/portal.js commonExtra · js/commonmgr.js cmAuto
   let members=[];
-  const ownOpts = cur => { const N=[...new Set([...members, String(cur||'').trim()].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko')); return `<option value="">없음</option>${N.map(n=>`<option${n===cur?' selected':''}>${esc(n)}</option>`).join('')}`; };
+  const paintOwn = () => { const v=AF.querySelector('[data-f="owner"]').value; AF.querySelector('.pm-ownbox').innerHTML=SY.whoBtn({sel:SY.names(v), names:[...members].sort((a,b)=>a.localeCompare(b,'ko')), def:'없음', attrs:'data-pmown="1"'}); };   // 담당자 여러 명 (2026-11-30 · 「A, B」 쉼표 글로 저장 · js/common.js SY.whoBtn)
+  document.addEventListener('sy-who', e=>{ if(e.detail.ds.pmown==null || AM.hidden) return; AF.querySelector('[data-f="owner"]').value=e.detail.list.join(', '); paintOwn(); addDirty(); });
   const TAGC = {'신규':'grp', '연장':'ind'};
   const has = v => { const s=String(v||'').trim(); return !!s && s!=='-'; };   // 「-」 만 적은 칸은 없는 것으로 보임 (자료는 그대로)
   const docLinks = L => (L||[]).map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)}</a>`).join('');
@@ -84,7 +85,7 @@
   const AM=$('#addModal'), AF=$('#addForm'), AS=$('#addSave'), MULTI={code:1, proof:1, ppl:1, etc:1}, TAGS=['신규','연장','유지'];
   const EX = {period:'26.01.01~26.12.31', view:'예: 10%', food:'예: 10%', cha:'예: 아메리카노 1잔', ma:'예: 10%', gaga:'예: 10%', corp:'예: 입장료 15%'};   // 칸 안의 짧은 입력 예시
   AF.innerHTML = FORM.map(k=>`<label><span>${LBL[k]}${k==='name'?' *':''}</span>`
-    + (k==='tag' ? `<select data-f="tag"></select>` : k==='owner' ? `<select data-f="owner"></select>` : MULTI[k] ? `<textarea data-f="${k}" rows="1"></textarea>`
+    + (k==='tag' ? `<select data-f="tag"></select>` : k==='owner' ? `<input type="hidden" data-f="owner"><span class="pm-ownbox"></span>` : MULTI[k] ? `<textarea data-f="${k}" rows="1"></textarea>`
       : `<input data-f="${k}" type="text" autocomplete="off"${k==='name'?' data-ime="ko"':''}${EX[k]?` placeholder="${EX[k]}"`:''}>`) + `</label>`).join('');
   const grow = el => { if(el.tagName==='TEXTAREA'){ el.style.height=''; if(el.value.includes('\n') || el.scrollHeight>el.offsetHeight+2) el.style.height=(el.scrollHeight+2)+'px'; } };
   let editId='', docs=[], base='';   // editId 가 비면 추가 · base = 열었을 때의 값(고친 것이 있는지 견줌)
@@ -98,8 +99,7 @@
     $('#addTitle').textContent = r ? '기업 프로모션 수정' : '기업 프로모션 추가';
     const tags = r && r.tag && !TAGS.includes(r.tag) ? [r.tag, ...TAGS] : TAGS;   // 예전에 다른 글로 적힌 구분은 그 글 그대로 한 줄 더
     AF.querySelector('[data-f="tag"]').innerHTML = (r && !r.tag ? '<option value=""></option>' : '') + tags.map(t=>`<option>${esc(t)}</option>`).join('');
-    AF.querySelector('[data-f="owner"]').innerHTML = ownOpts(r ? r.owner : '');
-    AF.querySelectorAll('[data-f]').forEach(el=>{ el.value = r ? (r[el.dataset.f]||'') : (el.dataset.f==='tag' ? '신규' : ''); el.style.height=''; });
+    AF.querySelectorAll('[data-f]').forEach(el=>{ el.value = r ? (r[el.dataset.f]||'') : (el.dataset.f==='tag' ? '신규' : ''); el.style.height=''; }); paintOwn();
     $('#editBtns').hidden = !r; if(r){ $('#endBtn').hidden=!!r.ended; $('#reviveBtn').hidden=!r.ended; }
     drawDocs(); addErr(''); AS.disabled=false; AM.hidden=false; AF.querySelectorAll('textarea').forEach(grow); base=snap(); addDirty();
     if(!r) AF.querySelector('[data-f="name"]').focus(); else AM.querySelector('.pm-win').focus(); }
