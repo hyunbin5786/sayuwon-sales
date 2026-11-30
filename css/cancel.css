@@ -118,10 +118,8 @@
 .cx-tb .c-do .cx-done{display:block;margin:0 0 4px;font-size:var(--fs-12-5)}
 .cx-st{font-size:var(--fs-12);font-weight:700;color:var(--yellow-47);background:var(--white);border:1px solid var(--yellow-83);border-radius:var(--r-pill);padding:1px 9px}
 .cx-st.ok{color:var(--pine);border-color:var(--pine)}
-.cx-mn{font-size:var(--fs-12);font-weight:700;color:var(--alert);cursor:help}
 .cx-gap{color:var(--alert);font-weight:700;font-size:var(--fs-12-5)}
 .cx-none{color:var(--yellow-71)}
-.cx-tb b.all{color:var(--alert)}
 .cx-tb i.doc{font-style:normal;font-size:var(--fs-12);background:var(--blue-94);color:var(--blue-38a);border-radius:var(--r-pill);padding:1px 8px}
 .cx-tb .cx-files{flex-direction:column;align-items:flex-start;gap:3px}
 .cx-tb .cx-file{margin:0;font-size:var(--fs-12)}
@@ -172,3 +170,5 @@
 /* 2026-11-30: 요청 목록 「담당」 열 · 요청서 담당자 */
 .cx-tb .c-own{min-width:96px}
 .cx-tb .cx-ownsel{width:100%;height:30px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 4px;font:inherit;font-size:var(--fs-12-5);color:var(--ink);background:var(--white)}
+/* 2026-11-30: 줄을 누르면 고치기 */
+.cx-tb tbody tr[data-id]{cursor:pointer}
