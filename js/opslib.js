@@ -71,3 +71,18 @@ function opsAggPeriod(ymd, cycle){ const c=+cycle===3?3:6, d=new Date(ymd+'T00:0
 // 집계를 넣어야 할 때: 바로 앞 기간(끝난 기간)의 기록이 아직 없으면 {label, from, to, due(다음 기간 첫날)}
 function opsAggDue(data, today){ const c=(data && data.cycle)||6, cur=opsAggPeriod(today, c), prevDay=opsYmd(new Date(new Date(cur.from+'T00:00').getTime()-864e5)), p=opsAggPeriod(prevDay, c);
   const done=((data && data.records)||[]).some(r=>r.label===p.label); return done ? null : {...p, due:cur.from}; }
+
+// ---- 공통 업무에서 배정해 만든 개인 업무 (2026-11-30 · 첫 화면 공통 업무 줄의 담당자 고르기 · js/commonmgr.js cmwAsk) ----
+// 그 개인 업무 줄의 d.cm = {id(알림 종류), keys, made, href, by, at}. 원래 일이 끝났으면(분실물 신고가 처리완료 · 직접 추가한 예약을 목록에서 뺌 · 프로모션 알림이 없어짐 · 여행사 집계 기록을 넣음 · 재고조사를 마침) true →
+//  나의 할일(js/group/16-etc-tasks.js etcRows) · 첫 화면(js/portal.js dashRecs)이 그 업무를 보이지 않음 (줄은 그대로 남음 · 따로 저장하지 않고 읽을 때 가림). items = 받은 공유 기록 전체
+function opsCmEnded(d, items, today=opsToday()){ const c=d && d.cm; if(!c || !c.id || !items || !items.length) return false;
+  const keys=Array.isArray(c.keys) ? c.keys : []; if(!keys.length) return false;
+  const H = id => { const it=items.find(x=>x.id===id && !x.deleted); try{ return JSON.parse((it && it.history)||'null'); }catch(_){ return null; } };
+  try{
+    if(c.id==='lost') return keys.every(k=>{ const r=items.find(x=>x.id===k); if(!r || r.deleted) return true; const j=opsParse(r), s=j && j.d; return !s || /반환|폐기|완료/.test(s.status||''); });
+    if(c.id==='bookadd'){ const rows=[...(((H('mabangdb')||{}).rows)||[]), ...(((H('bookdb')||{}).rows)||[])]; return keys.every(k=>!rows.some(x=>x.at===k)); }
+    if(c.id==='promo'){ const P=H('promodb'); return keys.every(k=>{ const kind=String(k).split('|').pop(), n=+kind.slice(1)||0; return !opsPromoAlerts(P, today, n ? [n] : null).some(a=>a.id+'|'+a.kind===k); }); }
+    if(c.id==='agency'){ const A=H('agencydb'); return !!A && keys.every(k=>(A.records||[]).some(r=>r.label===k)); }
+    if(c.id==='stock'){ const S=H('stockcfg'); return !!(S && S.d && S.d.next) && keys.every(k=>S.d.next!==k); }
+  }catch(_){}
+  return false; }
