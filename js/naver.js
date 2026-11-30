@@ -302,7 +302,7 @@ function render1(){
   const ordered = [...groups.entries()].sort(([a], [b]) => (slotPart(a) === 'am' ? 0 : 1) - (slotPart(b) === 'am' ? 0 : 1));
   $('stat1').innerHTML = [...ordered, ['전체', total]].map(([k, g]) => {
     const on = k === '전체' ? !state.filter1 : state.filter1 === k;
-    return `<button type="button" class="stat" data-slot="${esc(k)}" style="cursor:pointer;text-align:left;font:inherit;color:inherit;border:2px solid ${on ? 'var(--accent)' : 'transparent'}"><b>${g.n}건 · ${g.a + g.s}명</b><span>${esc(k)} · 성인 ${g.a} / 학생 ${g.s}</span></button>`;
+    return `<button type="button" class="stat" data-slot="${esc(k)}" style="cursor:pointer;text-align:left;font:inherit;color:inherit;border:2px solid ${on ? 'var(--pine)' : 'transparent'}"><b>${g.n}건 · ${g.a + g.s}명</b><span>${esc(k)} · 성인 ${g.a} / 학생 ${g.s}</span></button>`;
   }).join('');
   $('stat1').querySelectorAll('[data-slot]').forEach(b => b.onclick = () => {
     const k = b.dataset.slot;
@@ -489,7 +489,7 @@ function renderPrices(){
 // 입력만 바꾼 상태에서는 계산에 쓰지 않고, 바뀐 칸만 표시
 priceInputs.forEach(i => i.oninput = () => {
   const [d, k] = i.dataset.price.split('.');
-  i.style.borderColor = num(i.value) !== prices[d][k] ? 'var(--warn)' : '';
+  i.style.borderColor = num(i.value) !== prices[d][k] ? 'var(--orange-51)' : '';
   $('priceSave').disabled = !priceInputs.some(x => x.style.borderColor);
 });
 function applyPrices(next){
@@ -625,7 +625,7 @@ function renderSrc2(){
   } else if (state.source === 'excel') {
     const x = state.excelInfo || { rows: [], problems: [], cancelled: 0 };
     box.innerHTML = `<p class="hint" style="margin:10px 0 0"><span class="tag ok">엑셀 명단</span> 네이버 엑셀에서 예약 ${x.rows.length}건${x.cancelled ? ` (전액환불 · 취소 ${x.cancelled}건 뺌)` : ''}으로 명단을 만들었습니다.</p>`
-      + (x.problems.length ? `<div class="hint" style="margin:8px 0 0;color:var(--bad)"><span class="tag bad">엑셀로 안 되는 것 ${x.problems.length}</span> ${x.problems.map(esc).join(' · ')}<br>표에서 직접 고치거나, 1단계에서 텍스트로 명단을 만드세요 <button type="button" class="btn ghost" id="goText2">← 1단계(텍스트)로</button></div>` : '');
+      + (x.problems.length ? `<div class="hint" style="margin:8px 0 0;color:var(--red)"><span class="tag bad">엑셀로 안 되는 것 ${x.problems.length}</span> ${x.problems.map(esc).join(' · ')}<br>표에서 직접 고치거나, 1단계에서 텍스트로 명단을 만드세요 <button type="button" class="btn ghost" id="goText2">← 1단계(텍스트)로</button></div>` : '');
   } else box.innerHTML = '';
   const b = $('backToExcel'); if (b) b.onclick = () => { state.source = null; state.manual = false; if (body2.length) compute2(); else renderSrc2(); toast('엑셀로 명단을 다시 만들었습니다'); };
   const g = $('goText2'); if (g) g.onclick = () => $('btnManual').click();
@@ -746,14 +746,14 @@ function renderFinal(){
   if (state.filter3 && !slots.includes(state.filter3)) state.filter3 = null;
   const box = (key, label, value) => {
     const on = key === null ? !state.filter3 : state.filter3 === key;
-    return `<button type="button" class="stat" data-slot3="${esc(key ?? '')}" style="cursor:pointer;text-align:left;font:inherit;color:inherit;border:2px solid ${on ? 'var(--accent)' : 'transparent'}"><b>${value}</b><span>${label}</span></button>`;
+    return `<button type="button" class="stat" data-slot3="${esc(key ?? '')}" style="cursor:pointer;text-align:left;font:inherit;color:inherit;border:2px solid ${on ? 'var(--pine)' : 'transparent'}"><b>${value}</b><span>${label}</span></button>`;
   };
   $('stat3').innerHTML = [
     ...slots.map(s => { const n = sum(bySlot(s),'adult') + sum(bySlot(s),'student'), cap = capacity[slotPart(s)];
-      return box(s, `${slotShort(s, slots)} · 성인 ${sum(bySlot(s),'adult')} / 학생 ${sum(bySlot(s),'student')}`, n > cap ? `<span style="color:var(--bad)">${n}명 · 최대 ${cap}명 초과</span>` : `${n}명`); }),
+      return box(s, `${slotShort(s, slots)} · 성인 ${sum(bySlot(s),'adult')} / 학생 ${sum(bySlot(s),'student')}`, n > cap ? `<span style="color:var(--red)">${n}명 · 최대 ${cap}명 초과</span>` : `${n}명`); }),
     box(null, `총 방문 인원 · 성인 ${sum(live,'adult')} / 학생 ${sum(live,'student')}`, sum(live,'adult') + sum(live,'student') + '명'),
     `<div class="stat"><b>${state.final.filter(r=>r.status==='partial'||r.status==='warn').length}건</b><span>부분취소 반영</span></div>`,
-    `<div class="stat"><b style="color:var(--bad)">${state.final.filter(r=>r.inputErr).length}건</b><span>입력오류 (엑셀 기준 점검)</span></div>`,
+    `<div class="stat"><b style="color:var(--red)">${state.final.filter(r=>r.inputErr).length}건</b><span>입력오류 (엑셀 기준 점검)</span></div>`,
   ].join('');
   $('stat3').querySelectorAll('[data-slot3]').forEach(b => b.onclick = () => {
     const k = b.dataset.slot3 || null;
@@ -776,7 +776,7 @@ function renderFinal(){
     <div class="tbl-wrap"><table><thead><tr>${COLS3.map(([k, l]) => `<th class="${k==='adult'||k==='student'?'num':''}">${l}${SORT_KEYS.includes(k) ? sortBtn(state.sort3, k) : ''}</th>`).join('')}<th class="num">합계${sortBtn(state.sort3, 'total')}</th><th>실방문자</th><th>상태</th></tr></thead><tbody>${
     view.length ? view.map(({ r, i }) => `<tr>${COLS3.map(([k]) => cell(r, i, k)).join('')}
       <td class="num">${r.adult + r.student}</td>${cell(r, i, 'note')}
-      <td>${r.inputErr ? `<span class="tag bad">입력오류</span> <span class="hint" style="color:var(--bad)">엑셀 기준 수정: ${esc(r.inputErr.join(', '))}</span><br>` : ''}<span class="tag ${tag[r.status][1]}">${tag[r.status][0]}</span> ${r.refIdx !== undefined && !r.edited
+      <td>${r.inputErr ? `<span class="tag bad">입력오류</span> <span class="hint" style="color:var(--red)">엑셀 기준 수정: ${esc(r.inputErr.join(', '))}</span><br>` : ''}<span class="tag ${tag[r.status][1]}">${tag[r.status][0]}</span> ${r.refIdx !== undefined && !r.edited
         ? `<select data-sol="${r.refIdx}">${refunds[r.refIdx].sols.map((s,j) => `<option value="${j}" ${refunds[r.refIdx].solIdx===j?'selected':''}>${changeText(r.origAdult, r.origStudent, s)}</option>`).join('')}</select>`
         : `<span class="hint">${esc([r.memo, r.edited ? '직접 수정함' : ''].filter(Boolean).join(' · '))}</span>`}</td></tr>`).join('')
       : `<tr><td colspan="9" class="empty">이 관람권 예약이 없습니다.</td></tr>`
@@ -803,7 +803,7 @@ function renderFinal(){
 // 칸마다 복사 버튼을 누른 횟수 (분류|성인|학생 기준이라 탭을 다시 열어도 유지)
 const copyCount = key => {
   const c = (state.copies || {})[key] || 0;
-  return `<span class="copycnt" style="font-size:14px;font-weight:${c ? 700 : 400};color:${c ? 'var(--accent)' : 'var(--muted)'}">${c ? `복사 ${c}회` : '아직 복사 안 함'}</span>`;
+  return `<span class="copycnt" style="font-size:14px;font-weight:${c ? 700 : 400};color:${c ? 'var(--pine)' : 'var(--muted)'}">${c ? `복사 ${c}회` : '아직 복사 안 함'}</span>`;
 };
 function renderBulk(){
   // 2단계 최종 인원을 그대로 사용
@@ -830,7 +830,7 @@ function renderBulk(){
   // 칸 제목은 핵심인 인원·건수를 크게. 분류명은 같은 열에 평일·주말이 섞였을 때만 작게 표시
   const box = (g, showSlot) => { const i = n++; return `
     <div class="card">
-      <div style="font-size:17px;font-weight:700;margin:0 0 8px">${[g.adult ? `성인 ${g.adult}` : '', g.student ? `학생 ${g.student}` : ''].filter(Boolean).join(' · ')} <span style="color:var(--accent)">· ${g.rows.length}건</span></div>
+      <div style="font-size:17px;font-weight:700;margin:0 0 8px">${[g.adult ? `성인 ${g.adult}` : '', g.student ? `학생 ${g.student}` : ''].filter(Boolean).join(' · ')} <span style="color:var(--pine)">· ${g.rows.length}건</span></div>
       ${showSlot ? `<p class="hint" style="margin:-4px 0 8px">${esc(g.slot)}</p>` : ''}
       <textarea class="out" id="bulk${i}" readonly style="min-height:${Math.min(60 + g.rows.length * 20, 240)}px">${esc(toLines(g.rows, ','))}</textarea>
       <div class="row" style="margin-bottom:0;align-items:center"><button class="btn ghost" data-copy="bulk${i}" data-ckey="${esc(g.key)}">복사</button>${copyCount(g.key)}</div>
@@ -874,8 +874,8 @@ function renderReview(){
     const total = people(rs), done = people(rs.filter(isDone)), left = total - done;
     const a = rs.reduce((s, r) => s + r.adult, 0), st = rs.reduce((s, r) => s + r.student, 0);
     const on = (state.filter5 || null) === key;
-    return `<button type="button" class="stat" data-part5="${key || ''}" style="cursor:pointer;text-align:left;font:inherit;color:inherit;min-width:170px;border:2px solid ${on ? 'var(--accent)' : 'transparent'}">
-      <b>${label} · ${total}명</b><span>성인 ${a} / 학생 ${st}<br>등록 ${done}명 · 미등록 <b style="display:inline;font-size:inherit;color:${left ? 'var(--bad)' : 'var(--ok)'}">${left}</b>명</span></button>`;
+    return `<button type="button" class="stat" data-part5="${key || ''}" style="cursor:pointer;text-align:left;font:inherit;color:inherit;min-width:170px;border:2px solid ${on ? 'var(--pine)' : 'transparent'}">
+      <b>${label} · ${total}명</b><span>성인 ${a} / 학생 ${st}<br>등록 ${done}명 · 미등록 <b style="display:inline;font-size:inherit;color:${left ? 'var(--red)' : 'var(--pine)'}">${left}</b>명</span></button>`;
   };
   const view = state.filter5 ? src.filter(r => slotPart(r.slot) === state.filter5) : src;
   $('stat5').innerHTML = partBtn('am', '오전권') + partBtn('pm', '오후권') + partBtn(null, '전체');
@@ -935,7 +935,7 @@ function goStep3(){
   const wrap = document.createElement('div');
   wrap.className = 'modal';
   wrap.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true">
-    <p style="margin:0 0 6px;font-weight:700;color:var(--bad)">최대 인원을 넘었습니다</p>
+    <p style="margin:0 0 6px;font-weight:700;color:var(--red)">최대 인원을 넘었습니다</p>
     <p style="margin:0 0 14px">${over.map(p => `${PART_NAME[p]} 최종 인원 <b>${t[p]}명</b> (최대 ${capacity[p]}명)`).join('<br>')}<br><br>인원 입력이 잘못된 것인지 확인해 주세요.</p>
     <div data-step="cap" style="display:none;margin:0 0 14px">
       ${['am', 'pm'].map(p => `<label class="chk" style="margin-right:12px">${PART_NAME[p]} <input type="number" min="1" data-newcap="${p}" value="${Math.max(capacity[p], t[p])}" style="width:80px">명</label>`).join('')}
