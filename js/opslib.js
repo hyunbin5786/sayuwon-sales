@@ -59,7 +59,7 @@ const opsAddMonths = (ymd, n) => { const d=new Date(ymd+'T00:00'), day=d.getDate
 function opsPromoAlerts(data, today, months){   // months: 몇 달 전에 알릴지 (기본 [2, 1] · 첫 화면 공통 업무 관리에서 바꿈 2026-11-24)
   const out=[], acks=(data && data.acks)||{}, M=(months && months.length ? months : [2,1]);
   ((data && data.rows)||[]).forEach(r=>{ const p=opsPeriod(r.period); if(r.ended || !p.to || opsYmd(new Date(new Date(p.to+'T00:00').getTime()+7*864e5)) < today) return;   // 폐지한 것(r.ended · 2026-11-30) · 기간 끝이 없거나 만료 7일이 지났으면 알림 없음
-    M.map(n=>['m'+n, n, `만료 ${n}달 전`]).forEach(([k,n,l])=>{ if((acks[r.id]||{})[k]) return; out.push({id:r.id, name:String(r.name||'').split('\n')[0], kind:k, label:l, due:opsAddMonths(p.to, -n), end:p.to}); }); });
+    M.map(n=>['m'+n, n, `만료 ${n}달 전`]).forEach(([k,n,l])=>{ if((acks[r.id]||{})[k]) return; out.push({id:r.id, name:String(r.name||'').split('\n')[0], kind:k, label:l, due:opsAddMonths(p.to, -n), end:p.to, owner:String(r.owner||'').trim()}); }); });   // owner = 그 프로모션의 담당자 (2026-11-30 · 있으면 첫 화면이 그 사람의 개인 업무로)
   return out;
 }
 
