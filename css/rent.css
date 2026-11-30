@@ -18,8 +18,6 @@ main.rent-main{display:block;max-width:1600px}
 .rent-t td.c-extra{min-width:170px}
 .rent-t td.c-place{min-width:200px}
 .rent-t td.c-note{min-width:280px;color:var(--gray-25)}
-.rent-t td.acts{white-space:nowrap;text-align:right}
-.rent-t td.acts .btn{margin-left:4px}
 .rent-t td.empty{text-align:center;color:var(--muted);padding:24px}
 .rent-log{margin-top:10px}
 .rent-edit{max-width:640px !important}
@@ -52,7 +50,6 @@ main.rent-main{max-width:1100px;transition:margin .2s}
 .rent-t td.c-price{min-width:150px;white-space:nowrap}
 .rent-t td.c-place{min-width:160px;color:var(--gray-30)}
 .rent-t td small.more{color:var(--muted);font-size:var(--fs-11)}
-.rent-t td.acts{width:1%}
 .rent-t tbody tr.on td{background:var(--gray-94) !important}
 .peek{position:fixed;top:0;right:0;bottom:0;width:min(540px,100%);background:var(--white);border-left:1px solid var(--line);box-shadow:-12px 0 32px var(--black-a10);z-index:50;overflow-y:auto;animation:peekIn .18s ease-out}
 .peek[hidden]{display:none}
@@ -75,7 +72,7 @@ main.rent-main{max-width:1100px;transition:margin .2s}
 .pk-pl small{width:100%;color:var(--muted);font-size:var(--fs-12)}
 .pk-chip{display:inline-block;padding:3px 10px;border-radius:var(--r-pill);background:var(--gray-97a);color:var(--green-29);font-size:var(--fs-13)}
 @media (min-width:1300px){ body.peek-open main.rent-main{margin-right:560px;margin-left:auto} }
-@media (max-width:760px){ .peek{width:100%;border-left:0} .rent-t td.acts{display:block;text-align:right} }
+@media (max-width:760px){ .peek{width:100%;border-left:0} }
 /* 끌어서 순서 바꾸기 (2026-11-30 · ⠿ 를 잡고 — 나의 할일 과업 줄과 같은 방식) · 찾는 중 · 휴대폰에서는 손잡이 없음 */
 .rent-t td.c-grip{width:1%;padding:9px 0 9px 8px;white-space:nowrap}
 .rdrag{cursor:grab;color:var(--muted);font-size:var(--fs-14);line-height:1;padding:2px 4px;user-select:none}
@@ -84,3 +81,5 @@ main.rent-main{max-width:1100px;transition:margin .2s}
 .rent-t tbody tr.drop-before td{box-shadow:inset 0 3px 0 var(--pine)}
 .rent-t tbody tr.drop-after td{box-shadow:inset 0 -3px 0 var(--pine)}
 @media (max-width:760px){ .rent-t td.c-grip,.rent-t th.c-grip{display:none} }
+.rent-tip{position:fixed;z-index:60;pointer-events:none;background:var(--ink);color:var(--white);font:500 var(--fs-12) var(--sans);padding:5px 9px;border-radius:var(--r-7);box-shadow:var(--shadow-2);white-space:nowrap}
+.rent-tip[hidden]{display:none}

@@ -50,7 +50,7 @@
 
   // ---------- 표 ----------
   const cell = v => esc(v||'').replace(/\n/g,'<br>');
-  // 표 = 핵심만 (2026-11-24): 항목 · 산출 기준 · 기준 금액(첫 줄) · 장소(앞 2곳 + 외 n곳) · 「자세히 보기」 → 오른쪽 옆 보기(노션 사이드 보기처럼)에 모든 칸
+  // 표 = 핵심만 (2026-11-24): 항목 · 산출 기준 · 기준 금액(첫 줄) · 장소(앞 2곳 + 외 n곳) · 줄을 누르면 오른쪽 옆 보기 (2026-11-30 「자세히 보기」 단추 없앰 · 마우스를 올리면 말풍선)(노션 사이드 보기처럼)에 모든 칸
   const first = v => String(v||'').split('\n').map(s=>s.trim()).filter(Boolean)[0] || '';
   const places = v => String(v||'').split(/[\/,\n]+/).map(s=>s.replace(/^\([^)]*\)\s*/,'').trim()).filter(Boolean);
   const placeShort = v => { const p=places(v); return p.length>2 ? `${p.slice(0,2).join(' · ')} 외 ${p.length-2}곳` : p.join(' · '); };
@@ -59,12 +59,11 @@
     const q=$('#q').value.trim().toLowerCase().replace(/\s/g,'');
     const list=rows.filter(r=>!q || COLS.map(([k])=>r[k]||'').join(' ').toLowerCase().replace(/\s/g,'').includes(q));
     $('#sum').textContent = `${rows.length}개${q?` · 찾은 ${list.length}개`:''}`;
-    $('#head').innerHTML = `<tr><th class="c-grip"></th>${CORE.map(([,l])=>`<th>${l}</th>`).join('')}<th></th></tr>`;
+    $('#head').innerHTML = `<tr><th class="c-grip"></th>${CORE.map(([,l])=>`<th>${l}</th>`).join('')}</tr>`;
     $('#body').innerHTML = list.length ? list.map(r=>{ const more=String(r.price||'').split('\n').filter(s=>s.trim()).length>1;
       return `<tr data-rid="${esc(r.id)}"${peekId===r.id?' class="on"':''}><td class="c-grip">${q?'':'<span class="rdrag" title="끌어서 순서 바꾸기">⠿</span>'}</td><td data-l="항목" class="c-item"><b>${esc(first(r.item))}</b></td><td data-l="산출 기준" class="c-basis">${esc(first(r.basis))}${String(r.basis||'').includes('\n')?' <small class="more">…</small>':''}</td>`
-        + `<td data-l="기준 금액" class="c-price">${esc(first(r.price))}${more?' <small class="more">외 내역</small>':''}</td><td data-l="장소" class="c-place">${esc(placeShort(r.place))}</td>`
-        + `<td class="acts"><button type="button" class="btn sm" data-peek="${esc(r.id)}">자세히 보기</button></td></tr>`; }).join('')
-      : `<tr><td colspan="${CORE.length+2}" class="empty">${q?'찾은 항목이 없습니다.':'항목이 없습니다. 「＋ 항목 추가」를 눌러 주세요.'}</td></tr>`;
+        + `<td data-l="기준 금액" class="c-price">${esc(first(r.price))}${more?' <small class="more">외 내역</small>':''}</td><td data-l="장소" class="c-place">${esc(placeShort(r.place))}</td></tr>`; }).join('')
+      : `<tr><td colspan="${CORE.length+1}" class="empty">${q?'찾은 항목이 없습니다.':'항목이 없습니다. 「＋ 항목 추가」를 눌러 주세요.'}</td></tr>`;
     if(peekId) paintPeek();
     const last=log[log.length-1]; $('#log').textContent = last ? `마지막 수정: ${new Date(last.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} · ${last.by||''} · ${last.what||''}` : (saved ? '' : '처음 내용 (2026-11-24 대관 안내 자료) · 아직 고친 사람 없음');
   }
@@ -110,9 +109,15 @@
   function askDel(r){ const name=(r.item||'').split('\n')[0];
     ask(`「<b>${esc(name)}</b>」 항목을 표에서 뺄까요? (팀이 함께 보는 표에서 빠집니다)`, '빼기', async()=>{ if(await change(list=>list.filter(x=>x.id!==r.id), `빼기: ${name}`)){ closeEdit(); toast(`「${name}」을 뺐습니다.`); } }); }
   document.addEventListener('click', e=>{
-    const pk=e.target.closest('[data-peek]'); if(pk){ openPeek(pk.dataset.peek); return; }
     const tr=e.target.closest('tr[data-rid]'); if(tr && !e.target.closest('a,button,.rdrag')) openPeek(tr.dataset.rid);   // 줄을 눌러도 옆 보기
   });
+  // 줄에 마우스를 올리면 커서 옆 말풍선 (2026-11-30 · 마우스로 쓰는 PC 만 · 손잡이 위 · 끄는 중에는 숨김)
+  const tip=document.createElement('div'); tip.className='rent-tip'; tip.textContent='누르면 자세히 볼 수 있습니다'; tip.hidden=true; document.body.appendChild(tip);
+  const canHover=window.matchMedia('(hover:hover) and (pointer:fine)');
+  $('#body').addEventListener('mousemove', e=>{ const tr=e.target.closest('tr[data-rid]'); if(!canHover.matches || !tr || dragId || e.target.closest('.rdrag')){ tip.hidden=true; return; }
+    tip.hidden=false; const w=tip.offsetWidth, h=tip.offsetHeight; let x=e.clientX+14, y=e.clientY+18; if(x+w>innerWidth-8) x=e.clientX-w-10; if(y+h>innerHeight-8) y=e.clientY-h-10; tip.style.left=x+'px'; tip.style.top=y+'px'; });
+  $('#body').addEventListener('mouseleave', ()=>{ tip.hidden=true; });
+  $('#body').addEventListener('dragstart', ()=>{ tip.hidden=true; });
   document.addEventListener('keydown', e=>{
     if(e.key==='Escape'){ if(!$('#askModal').hidden){ $('#askModal').hidden=true; return; } if(!$('#editModal').hidden){ closeEdit(); return; } if(peekId) closePeek(); } });
 
