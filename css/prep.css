@@ -46,7 +46,7 @@ tr.dim td{color:var(--muted)}
 .tag.warn{background:var(--red-soft);color:var(--red);font-weight:700}
 .tw{overflow:auto}
 /* 결과 표: 예전 엑셀표 모양 */
-.out th{background:#5a6b4f;color:#fff;font-weight:700;text-align:center;font-size:13px}
+.out th{background:var(--pine);color:#fff;font-weight:700;text-align:center;font-size:13px}
 .out td{border:1px solid #d9d5c8;padding:4px 6px;text-align:center}
 .out td.name{font-weight:600}
 .out td.name.ind{background:#fdf6e3}
@@ -71,7 +71,7 @@ tr.dim td{color:var(--muted)}
 @media print{header,.panel:not(.print-me),.no-print{display:none!important}main{padding:0}.panel{border:0}.out th{position:static}}
 /* 이미지로 저장: 핸드폰 폭(430px) 표 — 화면 밖에 그렸다가 그림으로 */
 .shot{position:fixed;left:-10000px;top:0;width:430px;background:#fff;color:#262620;font:13px/1.45 "Noto Sans KR",sans-serif;padding:14px}
-.shot .sh-h{display:flex;justify-content:space-between;align-items:baseline;background:#5a6b4f;color:#fff;border-radius:8px 8px 0 0;padding:10px 12px}
+.shot .sh-h{display:flex;justify-content:space-between;align-items:baseline;background:var(--pine);color:#fff;border-radius:8px 8px 0 0;padding:10px 12px}
 .shot .sh-h b{font-size:16px}
 .shot table{width:100%;border-collapse:collapse}
 .shot th{background:#eef0ea;color:#55524a;font-size:11.5px;font-weight:700;padding:5px 4px;border:1px solid #d9d5c8}

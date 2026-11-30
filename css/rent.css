@@ -6,7 +6,7 @@ main.rent-main{display:block;max-width:1600px}
 .save-st.ok{color:var(--pine)}.save-st.bad{color:#b5442c}
 .tw{overflow-x:auto}
 .rent-t{width:100%;border-collapse:collapse;font-size:13.5px;line-height:1.55}
-.rent-t th{background:#3f5a46;color:#fff;font-weight:600;text-align:left;padding:8px 10px;white-space:nowrap}
+.rent-t th{background:var(--pine);color:#fff;font-weight:600;text-align:left;padding:8px 10px;white-space:nowrap}
 .rent-t td{padding:9px 10px;border-bottom:1px solid #e7e3d8;vertical-align:top}
 .rent-t tbody tr{cursor:pointer}
 .rent-t tbody tr:nth-child(even) td{background:#faf8f3}
