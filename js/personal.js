@@ -114,10 +114,12 @@ let form=blankForm(), saved=JSON.stringify(form);
 const todayYmd = () => ymd(new Date());
 const tasksOfItem = r => { try{ const h=JSON.parse(r.history||'{}'); return Array.isArray(h.tasks) ? h.tasks : []; }catch(_){ return []; } };
 const FIELDS=[['fName','name'],['fPhone','phone'],['fDate','date'],['fPeople','people'],['fProduct','product'],['fNote','note']];
+// 관여한 사람 (2026-11-30 · SY.involved): 이름마다 한 칸 · 담당은 초록 · 마우스를 올리면 한 일(담당 · 받음 · 과업 추가 · 과업 완료 · 고침)
+const invHtml = r => SY.involved(r).map(o=>`<span class="pv-n${o.roles.includes('담당')?' own':''}" title="${esc(o.roles.join(' · '))}">${esc(o.name)}</span>`).join('');
 function paintForm(force){
   FIELDS.forEach(([id,k])=>{ const el=$('#'+id); if((force || document.activeElement!==el) && el.value!==form[k]) el.value=form[k]; });
   paintTasks(); paintChips();
-  $('#editing').hidden = !cur; if(cur) $('#editing').textContent = `${dtLabel(cur.saved)} ${cur.takenBy||''}님이 받은 통화를 고치는 중 · 저장하면 그대로 덮어씁니다`;
+  $('#editing').hidden = !cur; if(cur) $('#editing').innerHTML = `${esc(`${dtLabel(cur.saved)} ${cur.takenBy||''}님이 받은 통화를 고치는 중 · 저장하면 그대로 덮어씁니다`)}<span class="pv-inv"><i>관여한 사람</i>${invHtml(cur)}</span>`;
   $('#startedAt').textContent = startedAt ? `통화 시작 ${dtLabel(startedAt.toISOString())}` : '';
   $('#state').textContent = isDirty() ? '저장하지 않은 내용이 있습니다 (30초 뒤 자동 저장)' : (cur ? (lastAuto ? `자동 저장 ${new Date(lastAuto).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}` : '저장됨') : '');
   paintDirtyDots();   // 저장 안 한 변경: 저장 버튼 · 그 과업의 「저장」에 노란 점 (단체 화면과 같음)
@@ -211,6 +213,7 @@ $('#taskList').addEventListener('drop', e=>{ if(!dragId) return; e.preventDefaul
 $('#taskList').addEventListener('dragend', ()=>{ dragId=null; document.querySelectorAll('#taskList li.task').forEach(x=>{ x.draggable=false; x.classList.remove('dragging','drop-before','drop-after'); }); });
 document.addEventListener('mouseup', ()=>{ if(!dragId) document.querySelectorAll('#taskList li.task[draggable="true"]').forEach(x=>x.draggable=false); });
 document.addEventListener('dragover', e=>{ if(!dragId) return; const EDGE=70, H=window.innerHeight, sp=e.clientY<EDGE ? -Math.ceil((EDGE-e.clientY)/3) : e.clientY>H-EDGE ? Math.ceil((e.clientY-(H-EDGE))/3) : 0; if(sp) window.scrollBy(0, sp); });   // 화면 끝에서 저절로 스크롤
+// history.eds = 이 통화를 저장한 사람들 (2026-11-30 · 관여한 사람 SY.involved — 저장하면 담당이 저장한 사람으로 바뀌므로 앞 담당도 여기 남김)
 function toItem(f=form, base=cur){
   const id = base ? base.id : (Date.now().toString(36)+Math.random().toString(36).slice(2,6));
   const open = f.tasks.filter(t=>!t.done).length, first = String(f.note||'').split(/\n/)[0].slice(0,60);
@@ -219,7 +222,7 @@ function toItem(f=form, base=cur){
     takenBy: base ? (base.takenBy || user.name || '') : (user.name || ''), owner: base && h.ownerSet && base.owner ? base.owner : (user.name || ''), callType: CALL_TYPE,   // h.ownerSet = 첫 화면에서 담당자를 바꾼 통화 (2026-11-30 · js/commonmgr.js dwSave) — 그 뒤로는 저장해도 담당이 그대로
     summary: [first, open ? `추후 과업 ${open}건` : ''].filter(Boolean).join(' · '), date: f.date, people: f.people,
     contact: f.name, phone: f.phone, note: f.note, memo: [f.cat&&`구분 ${f.cat}`, f.channel&&`채널 ${f.channel}`, f.product&&`상품 ${f.product}`, f.reportTo&&`보고전달자 ${f.reportTo}`, f.reserved&&`예약 여부 ${f.reserved}`].filter(Boolean).join(' / '),   // 시트 비고 칸에도 보이게
-    history: JSON.stringify({...h, h:h.h||[], tasks:f.tasks, cat:f.cat||'', channel:f.channel||'', product:f.product||'', reportTo:f.reportTo||'', reserved:f.reserved||''}) };
+    history: JSON.stringify({...h, h:h.h||[], eds:[...new Set([...(Array.isArray(h.eds)?h.eds:[]), base&&base.owner, user.name].map(s=>String(s||'').trim()).filter(Boolean))], tasks:f.tasks, cat:f.cat||'', channel:f.channel||'', product:f.product||'', reportTo:f.reportTo||'', reserved:f.reserved||''}) };
 }
 function fromItem(r){ let h={}; try{ h=JSON.parse(r.history||'{}')||{}; }catch(_){} return { cat:h.cat||'', channel:h.channel||'', reportTo:h.reportTo||'', reserved:h.reserved||'', name:r.contact||'', phone:r.phone||'', date:String(r.date||'').slice(0,10), people:r.people||'', product:h.product||'', note:r.note||'', tasks:tasksOfItem(r).map(t=>({...t})) }; }
 // ===================== 구분 · 예약 여부 (하나 고르기, 다시 누르면 해제) =====================
@@ -395,7 +398,7 @@ document.addEventListener('click', e=>{
 // (헤더의 「전화문의 응대 매뉴얼」 노션 링크 버튼은 2026-11-24에 없앰)
 // ===================== 통화 기록 전체 (모든 직원이 받은 개인고객 통화) =====================
 // 삭제된 통화 (Apps Script 'deleted', 보기 전용): 같은 창에서 「삭제된 통화」 ↔ 「← 통화 기록 전체」
-const ALL_HEAD = '<tr><th>저장</th><th>고객</th><th>연락처</th><th>일시</th><th>인원</th><th>문의 내용</th><th>남은 과업</th><th></th><th class="owner">받은 사람</th></tr>';
+const ALL_HEAD = '<tr><th>저장</th><th>고객</th><th class="owner">관여한 사람</th><th>연락처</th><th>일시</th><th>인원</th><th>문의 내용</th><th>남은 과업</th><th></th></tr>';
 const TRASH_HEAD = '<tr><th>삭제 일시</th><th>삭제한 사람</th><th>사유</th><th>고객</th><th>연락처</th><th>일시</th><th>문의 내용</th><th class="owner">받은 사람</th></tr>';
 let allTrash=false, trashItems=null, trashErr='', allPast=false;   // 통화 기록 전체: 두 열(왼쪽 내가 받은 통화 · 오른쪽 다른 사람이 받은 통화, 2026-11-27) · 기본 = 오늘 통화 · 「지난 통화 보기」
 function renderTrash(q, qd){
@@ -430,7 +433,7 @@ function renderAll(){
   $('#allFltHint').textContent = q ? '검색은 모든 통화에서 찾습니다' : `${allPast?'모든 날짜':'오늘'} 통화`;
   $('#allCount').textContent = q ? `전체 ${all.length}건 · 찾은 ${list.length}건` : `${list.length}건 (전체 ${all.length}건)`;
   const row = r => { const left=tasksOfItem(r).filter(t=>!t.done).length, d=String(r.date||'').slice(0,10);
-    return `<tr data-id="${esc(r.id)}"><td>${esc(dtLabel(r.saved))}</td><td>${(c=>c?`<span class="tag">${esc(c)}</span>`:'')(fromItem(r).cat)}<b>${esc(r.contact||'(이름 없음)')}</b></td><td>${esc(r.phone||'')}</td><td>${d?esc(dLabel(d)):''}</td><td>${esc(r.people||'')}</td><td class="note">${esc(String(r.note||'').split(/\n/)[0].slice(0,80))}</td><td>${left?`<span class="tag cb">${left}개</span>`:''}</td><td class="acts"><button type="button" class="btn primary pdel" data-pdel="${esc(r.id)}" title="이 통화 기록 삭제 (사유 필수)">삭제</button></td><td class="owner">${esc(r.takenBy||r.owner||'')}</td></tr>`; };
+    return `<tr data-id="${esc(r.id)}"><td>${esc(dtLabel(r.saved))}</td><td>${(c=>c?`<span class="tag">${esc(c)}</span>`:'')(fromItem(r).cat)}<b>${esc(r.contact||'(이름 없음)')}</b></td><td class="owner">${invHtml(r)}</td><td>${esc(r.phone||'')}</td><td>${d?esc(dLabel(d)):''}</td><td>${esc(r.people||'')}</td><td class="note">${esc(String(r.note||'').split(/\n/)[0].slice(0,80))}</td><td>${left?`<span class="tag cb">${left}개</span>`:''}</td><td class="acts"><button type="button" class="btn primary pdel" data-pdel="${esc(r.id)}" title="이 통화 기록 삭제 (사유 필수)">삭제</button></td></tr>`; };   // 관여한 사람은 고객 바로 옆 (2026-11-30 · 좁은 두 열에서도 보이게)
   const none = who => `<tr><td colspan="9" class="empty">${q?'찾은 통화가 없습니다.':allPast?`${who} 통화가 없습니다.`:`오늘 ${who} 통화가 없습니다. 「지난 통화 보기」로 더 볼 수 있습니다.`}</td></tr>`;
   $('#allMineN').textContent=mine.length; $('#allOtherN').textContent=others.length;
   $('#allMine').innerHTML = mine.map(row).join('') || none('내가 받은');

@@ -231,7 +231,8 @@ function dashRecs(items){
       { const own=(r.owner||r.takenBy||'').trim(), by={}; ts.forEach(t=>{ (by[t.who||own] ||= []).push(t); }); Object.entries(by).forEach(([o, L])=>recs.push({kind:'단체', rid:r.id, owner:o, name:r.org||r.contact||r.phone||'(업체 미정)', q:[r.org,r.contact,r.phone].join(' '), tasks:L, href:'group.html?open='+encodeURIComponent(r.id)})); }   // 담당자 준비 과업은 그 담당자 줄로 (2026-11-24)
     } else if(ct==='개인고객'){
       const ts=histTasks(r).filter(t=>!t.done).map(t=>({id:t.id, title:t.title, due:dueOf(t,r)}));
-      if(ts.length) recs.push({kind:'개인', rid:r.id, owner:(r.owner||r.takenBy||'').trim(), name:r.contact||r.phone||'(이름 없음)', q:[r.contact,r.phone].join(' '), tasks:ts, href:'personal.html?open='+encodeURIComponent(r.id)});
+      const own=(r.owner||r.takenBy||'').trim(), inv=SY.involved(r).map(o=>o.name).filter(n=>n!==own);   // inv = 담당 말고 관여한 사람 (2026-11-30 · 줄 아래 「관여」)
+      if(ts.length) recs.push({kind:'개인', rid:r.id, owner:own, inv, name:r.contact||r.phone||'(이름 없음)', q:[r.contact,r.phone,...inv].join(' '), tasks:ts, href:'personal.html?open='+encodeURIComponent(r.id)});
     } else if(ct===OPS_TYPES.task){
       const j=opsParse(r); if(!j) return; if(j.d && j.d.cm && opsCmEnded(j.d, items)) return;   // 공통 업무에서 배정받은 업무: 원래 일이 끝났으면 뺌 (2026-11-30)
       const d=j.d||{}, today=opsToday(), tm=new Date(today+'T00:00'); tm.setDate(tm.getDate()+1); const t2=opsYmd(tm);
@@ -584,7 +585,7 @@ function renderDash(){ if(!dashData) return; paintRange();
   const items = (L, showOwner, who) => L.map(r=>{ const late=r.due.some(t=>t.due<today), sw=who && r.rid && !r.cm && memNames.length;   // sw = 이름 칸 대신 담당자 고르기 (위 dWho)
     const D=r.due.slice().sort((a,b)=>a.due.localeCompare(b.due)), A=r.href ? `a href="${r.href}"` : 'div class="dnolink"';
     return `<li class="drec${late?' late':''}${r.cm?' cm':''}${sw?' dw':''}"><${A}><span class="dr-h"><b>${esc(r.name)}</b>${showOwner && !sw?`<span class="downer${me && r.owner===me?' me':''}">${esc(r.owner||'담당 없음')}</span>`:''}</span>`   // 줄은 칠하지 않고 내 이름 칸만 초록 (2026-11-25)
-      + D.map(t=>`<span class="dr-t">${dl(t.due)} · ${esc(t.title)}</span>`).join('') + `</${r.href?'a':'div'}>` + (sw ? dWho(r) : '')
+      + D.map(t=>`<span class="dr-t">${dl(t.due)} · ${esc(t.title)}</span>`).join('') + ((r.inv||[]).length ? `<span class="dr-t dr-inv">관여 ${esc(r.inv.join(' · '))}</span>` : '') + `</${r.href?'a':'div'}>` + (sw ? dWho(r) : '')
       + (r.cm ? `<button type="button" class="cm-done" data-cmdone="${esc(r.cm)}" data-day="${esc(r.cmKey||D[0].due)}" title="${r.cmKey ? '확인했으면 누릅니다 (공통 업무에서 빠짐)' : esc(opsDateLabel(D[0].due))+' 것을 끝냄'}">${esc(r.cmBtn||'완료')}</button>` : '') + `</li>`; }).join('');
   const box = (kind, title, src, extraHead, opt={}) => { const {L}=list(src), pre=opt.pre||'', n=L.length+(opt.preN||0);
     return `<div class="dcol${opt.cls?' '+opt.cls:''}"><div class="dcol-h"><b>${title}</b>${extraHead||''}<span class="dn">${n}</span></div>`
