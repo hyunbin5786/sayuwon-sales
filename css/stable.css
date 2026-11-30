@@ -117,7 +117,7 @@ main.ag-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:
 @media (max-width:1180px){ main.ag-main{grid-template-columns:minmax(0,1fr)} .ag-main .st-tw{max-height:none} }
 @media (max-width:700px){ .ag-col h2 .right{width:100%;margin-left:0;flex-wrap:nowrap} .ag-col h2 .right input[type=search]{flex:1;width:auto} .ag-col h2 .right select{flex:1;min-width:0} .ag-imp .ag-map{grid-template-columns:1fr} #aggModal{padding:12px 8px} }
 /* 협업 여행사 집계의 그림 (2026-11-30): 구분 비중 띠 · 여행사 비중 막대 · 달별 / 기간별 기둥. 색은 한 곳에서 — 구분(.ag-k0 신규선정 · .ag-k1 선정유지 · .ag-kx 그 밖) · 재는 값(.ag-m0 인원 · .ag-m1 매출). 글자는 본문 글자색 */
-.ag-k0{background:#eda100}.ag-k1{background:#008300}.ag-kx{background:#c9c6be}
+.ag-k0{background:#eda100}.ag-k1{background:var(--pine)}.ag-kx{background:#c9c6be}
 .ag-m0{background:#2a78d6}.ag-m1{background:#eb6834}
 .ag-viz{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px 18px;margin:4px 0 12px}
 .ag-ch{min-width:0}
