@@ -391,9 +391,10 @@
     const up=`<label class="btn sm ${r.doc==='받을 예정' && !(r.files||[]).length ? 'primary' : 'line-g'} cx-upb${cardUp===r.id?' busy':''}">${cardUp===r.id?'올리는 중…':(r.files||[]).length?'더 올리기':'증빙 올리기'}<input type="file" data-cxup="${esc(r.id)}" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple hidden${cardUp?' disabled':''}></label>`;
     return `<tr class="${r.done?'done':''}${miss.length?' miss':''}${r.id===hitId?' hit':''}" data-id="${esc(r.id)}">`
       + stCell(r)   // 2026-11-30: 「⚠ 빠진 n」 · 「정보 채우기 / 고치기」 단추 없앰 — 줄을 누르면 요청서에 불러와 고침 · 처리는 상태 단추로
-      + `<td class="c-nm${mk.has('name')||mk.has('phone')?' m':''}"><span class="tag">${esc(r.site||'-')}</span><b>${r.name?esc(r.name):'<span class="cx-gap">이름 빠짐</span>'}</b><br>${r.phone?esc(r.phone):'<span class="cx-gap">연락처 빠짐</span>'}</td>`
+      + `<td class="c-nm${mk.has('name')||mk.has('phone')?' m':''}"><b>${r.name?esc(r.name):'<span class="cx-gap">이름 빠짐</span>'}</b><br>${r.phone?esc(r.phone):'<span class="cx-gap">연락처 빠짐</span>'}</td>`
       + td('date', /^\d{4}-\d{2}-\d{2}$/.test(r.date||'') ? `${+r.date.slice(5,7)}/${+r.date.slice(8,10)} (${SY.DOW[new Date(r.date+'T00:00').getDay()]})${r.date.slice(0,4)!==String(new Date().getFullYear())?`<br><small>${r.date.slice(0,4)}년</small>`:''}` : esc(r.date||''), 'c-nw')
-      + td('no', r.no ? `<button type="button" class="cx-no" data-copy="${esc(r.no)}" title="예약 번호 복사">${esc(r.no)}</button>` : '')
+      // 예약 번호 칸 = 예약 사이트 이름표 + 번호 (2026-11-30 운영팀 · 예전에는 예약자 칸에 이름표)
+      + td('no', (r.site ? `<span class="tag">${esc(r.site)}</span>` : '') + (r.no ? `<button type="button" class="cx-no" data-copy="${esc(r.no)}" title="예약 번호 복사">${esc(r.no)}</button>` : mk.has('no') ? '<span class="cx-gap">빠짐</span>' : ''), 'c-no')
       + td('kind', `<b>${esc(r.kind||'')}</b>${cut?`<br><small>${esc(cut)}</small>`:''}`, 'c-nw')
       + td('why', esc(why))
       + td('doc', `<div class="cx-files">${r.doc?`<i class="doc">${esc(r.doc)}</i>`:'<span class="cx-none">필요 없음</span>'}${fileLinks(r.files)}${up}</div>`, 'c-doc')
