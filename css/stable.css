@@ -142,6 +142,13 @@ main.ag-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:
 .pmodal .panel.ag-likewin{max-width:760px;outline:none;max-height:calc(100vh - 120px);overflow:auto}
 .ag-likewin select{min-height:30px;max-width:200px}
 .ag-likewin .ag-st td:first-child{white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+.ag-lkg{cursor:pointer}
+.ag-lkg:hover td,.ag-lkg.open td{background:var(--card-2)}
+.ag-lkg .ag-tw{display:inline-block;color:var(--muted);transition:transform .15s}
+.ag-lkg.open .ag-tw{transform:rotate(90deg)}
+.ag-lkn{color:var(--muted);font-size:var(--fs-12)}
+.ag-lkd td{background:var(--card-2);font-size:var(--fs-12-5)}
+.ag-lkd .ag-lkt{display:block;color:var(--muted);font-size:var(--fs-12)}
 @media (max-width:700px){ #likeWin{padding:12px 8px} .pmodal .panel.ag-likewin{max-height:calc(100vh - 24px)} .ag-likewin .dm-btns .btn{flex:1} .ag-likewin select{max-width:110px} .ag-likewin .ag-st th,.ag-likewin .ag-st td{padding-left:4px;padding-right:4px} }
 .ag-st td.ag-diff{color:var(--alert);font-weight:600}
 .ag-miss p{margin:0;font-size:var(--fs-12);color:var(--muted);line-height:1.7}
