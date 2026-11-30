@@ -275,8 +275,9 @@ const histOf = id => { const it=(lastItems||[]).find(x=>x.id===id && !x.deleted)
 const devOff = p => typeof SY_DEV!=='undefined' && SY_DEV.off(p);   // 배포 사이트에서 개발 중인 화면(재고관리 · 기업 프로모션 · 협업 여행사)의 알림은 숨김 (2026-11-24 · js/common.js SY_DEV)
 var LOST_TASK_FROM = '2026-11-27';   // 이 날(저장 시각 기준)부터 접수된 분실물 신고만 공통 업무에 올림 (아래 commonExtra)
 function commonExtra(today){ const out=[];
+  // 2026-11-30 고침: 「만료 n달 전」 알림은 그 날짜(a.due)가 된 날부터만 — 11-28 에 마감 기간 거르기를 없앤 뒤로 아직 때가 안 된 알림(생성일이 앞날)까지 미리 떠 있었음
   if(cmOn('promo') && !devOff('promo.html')){ const R=cmRule('promo');
-    opsPromoAlerts(histOf('promodb'), today, cmMonths()).forEach(a=>out.push({kind:'공통', owner:'', cm:'promo', cmKeys:[a.id+'|'+a.kind], made:a.due, name:`${R.title||'기업 프로모션'} ${a.label} · ${a.name}`, q:a.name, href:'promo.html',
+    opsPromoAlerts(histOf('promodb'), today, cmMonths()).filter(a=>a.due<=today).forEach(a=>out.push({kind:'공통', owner:'', cm:'promo', cmKeys:[a.id+'|'+a.kind], made:a.due, name:`${R.title||'기업 프로모션'} ${a.label} · ${a.name}`, q:a.name, href:'promo.html',
       end:a.end, tasks:[{title:'', due:a.due}]})); }   // 2026-11-30 (운영팀 요청): 할 일 풀이 글(「연장 여부 확인 …」)을 없애고 만료일은 생성일과 한 줄에 · 같은 날짜 모양으로 (아래 cmLi)
   const ag=cmOn('agency') && !devOff('agency.html') && opsAggDue(histOf('agencydb'), today), RA=cmRule('agency');
   if(ag) out.push({kind:'공통', owner:'', cm:'agency', cmKeys:[ag.label], made:ag.due, name:`${RA.title||'협업 여행사 집계기록 넣기'} · ${ag.label}`, q:'협업 여행사 집계 '+(RA.title||''), href:'agency.html',
