@@ -36,12 +36,12 @@
 .pm-db{display:flex;justify-content:flex-end;margin-top:10px}
 /* 「＋ 추가」 창 */
 #addModal{overflow:auto;padding-top:60px}
-.pmodal .panel.pm-win{max-width:780px;outline:none}
-.pm-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 12px}
+.pmodal .panel.pm-win{max-width:600px;outline:none}
+.pm-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;align-items:start}   /* 칸은 모두 같은 크기 (두 열 · 높이 34) */
 .pm-form label{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:12px;color:var(--muted)}
-.pm-form label.w2{grid-column:span 2}
-.pm-form input,.pm-form select,.pm-form textarea{box-sizing:border-box;width:100%;min-height:34px;padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;font:inherit;font-size:13px;color:var(--ink);outline:none}
-.pm-form textarea{resize:vertical;line-height:1.5}
+.pm-form input,.pm-form select,.pm-form textarea{box-sizing:border-box;width:100%;height:34px;min-height:34px;margin:0;padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;font:inherit;font-size:13px;line-height:20px;color:var(--ink);outline:none}
+.pm-form textarea{display:block;resize:none;overflow:hidden}   /* 한 줄 높이로 시작 · 적는 만큼 늘어남 (js/promo.js grow) */
+.pm-form ::placeholder{color:#a9a498}
 .pm-form input:focus,.pm-form select:focus,.pm-form textarea:focus{border-color:var(--pine)}
 .pm-win .err{margin:8px 0 0}
 @media (max-width:1000px){ .pm2 th.h-co{width:24%} .pm2 th.h-dc{width:26%} .pm2 th.h-cd{width:130px} .pm2 th.h-pd{width:150px} }
@@ -60,7 +60,6 @@
   .pm-f tbody{grid-template-columns:1fr 1fr}
   .pm-f tr.m2{grid-column:span 2}
   #addModal{padding:12px}
-  .pm-form{grid-template-columns:1fr 1fr}
-  .pm-form label.m2,.pm-form label:nth-child(-n+3),.pm-f tr:nth-child(-n+3){grid-column:span 2}   /* 구분 · 업체명 · 대상 인원도 한 줄씩 — 반쪽 칸이 혼자 남지 않게 */
+  .pm-f tr:nth-child(-n+3){grid-column:span 2}   /* 구분 · 업체명 · 대상 인원도 한 줄씩 — 반쪽 칸이 혼자 남지 않게 */
   .pm-win .dm-btns .btn{flex:1}
 }

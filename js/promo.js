@@ -71,15 +71,18 @@
       + (L.length ? L.map(rowHtml).join('') : `<tr><td colspan="6" class="empty">${q?'찾은 것이 없습니다.':'아직 없습니다. 「＋ 추가」를 눌러 주세요.'}</td></tr>`) + `</tbody>`; }
   // ---- 「＋ 추가」 = 창 (2026-11-30 · 전에는 빈 줄이 바로 생김): 칸을 적고 「저장」을 눌러야 줄이 생긴다 · × · Esc 로 닫으면 버림
   const AM=$('#addModal'), AF=$('#addForm'), AS=$('#addSave'), MULTI={code:1, proof:1, ppl:1, etc:1}, TAGS=['신규','연장','유지'];
-  AF.innerHTML = FORM.map(([k,w])=>`<label class="${w===2?'w2':w?'m2':''}"><span>${LBL[k]}${k==='name'?' *':''}</span>`
-    + (k==='tag' ? `<select data-f="tag">${TAGS.map(t=>`<option>${t}</option>`).join('')}</select>` : MULTI[k] ? `<textarea data-f="${k}" rows="2"></textarea>`
-      : `<input data-f="${k}" type="text" autocomplete="off"${k==='name'?' data-ime="ko"':''}${k==='period'?' placeholder="26.01.01~26.12.31"':''}>`) + `</label>`).join('');
+  const EX = {period:'26.01.01~26.12.31', view:'예: 10%', food:'예: 10%', cha:'예: 아메리카노 1잔', ma:'예: 10%', gaga:'예: 10%', corp:'예: 입장료 15%'};   // 칸 안의 짧은 입력 예시
+  // 칸은 모두 같은 크기(두 열 · 높이 34) — 여러 줄 칸(MULTI)도 한 줄 높이로 시작해 적는 만큼 늘어난다 (2026-11-30 운영팀 「각 칸이 크기를 다 동일하게」)
+  AF.innerHTML = FORM.map(([k])=>`<label><span>${LBL[k]}${k==='name'?' *':''}</span>`
+    + (k==='tag' ? `<select data-f="tag">${TAGS.map(t=>`<option>${t}</option>`).join('')}</select>` : MULTI[k] ? `<textarea data-f="${k}" rows="1"></textarea>`
+      : `<input data-f="${k}" type="text" autocomplete="off"${k==='name'?' data-ime="ko"':''}${EX[k]?` placeholder="${EX[k]}"`:''}>`) + `</label>`).join('');
+  const grow = el => { if(el.tagName==='TEXTAREA'){ el.style.height=''; if(el.value.includes('\n') || el.scrollHeight>el.offsetHeight+2) el.style.height=(el.scrollHeight+2)+'px'; } };
   const addVals = () => { const o={}; AF.querySelectorAll('[data-f]').forEach(el=>{ o[el.dataset.f]=el.value.trim(); }); return o; };
   const addErr = m => { const p=$('#addErr'); p.textContent=m||''; p.hidden=!m; };
   const addDirty = () => { const v=addVals(); AS.classList.toggle('dirty', Object.keys(v).some(k=>k==='tag' ? v[k]!=='신규' : !!v[k])); };   // 적은 것이 있으면 「저장」에 노란 점 (헌법 여섯)
   const closeAdd = () => { AM.hidden=true; };
-  $('#addBtn').onclick = () => { AF.querySelectorAll('[data-f]').forEach(el=>{ el.value = el.dataset.f==='tag' ? '신규' : ''; }); addErr(''); addDirty(); AS.disabled=false; AM.hidden=false; AF.querySelector('[data-f="name"]').focus(); };
-  AF.addEventListener('input', ()=>{ addDirty(); addErr(''); }); AF.addEventListener('change', addDirty);
+  $('#addBtn').onclick = () => { AF.querySelectorAll('[data-f]').forEach(el=>{ el.value = el.dataset.f==='tag' ? '신규' : ''; el.style.height=''; }); addErr(''); addDirty(); AS.disabled=false; AM.hidden=false; AF.querySelector('[data-f="name"]').focus(); };
+  AF.addEventListener('input', e=>{ grow(e.target); addDirty(); addErr(''); }); AF.addEventListener('change', addDirty);
   AM.querySelector('.win-x').onclick = closeAdd;
   async function addSave(){ const v=addVals(); if(!v.name){ addErr('업체명을 적어 주세요.'); AF.querySelector('[data-f="name"]').focus(); return; }
     const id='s'+Date.now().toString(36); AS.disabled=true;
