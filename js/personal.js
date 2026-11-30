@@ -49,6 +49,7 @@ async function pull(inFlush){
     groupMine=(j.items||[]).filter(r=>r.callType!==CALL_TYPE && ['단체예약','예약상담','가예약','예약확정','예약접수','상담','공식예약'].includes(r.callType||'단체예약') && (r.owner||r.takenBy)===(user.name||''));   // 마감 알림용: 내가 영업 담당인 단체 예약
     etcRowsP=(j.items||[]).filter(r=>r.callType==='개인업무');
     setTimeout(checkDue, 300); setTimeout(paintMyCount, 0); setTimeout(startMyEngine, 1200);   // 과업 계산 창은 화면을 다 그린 뒤에 (한 번만)
+    { const f=cur && items.find(x=>x.id===cur.id); if(f && f!==cur && f.history!==cur.history && !isDirty()){ cur=f; form=fromItem(f); saved=JSON.stringify(form); paintForm(true); } }   // 사본으로 열어 둔 통화가 그사이 바뀌었으면(첫 화면에서 담당 변경 등 · 2026-11-30) 고치던 것이 없을 때 새 내용으로 — 예전 사본으로 저장해 덮어쓰지 않게
     $('#keyMsg').textContent=''; paintSync(); renderLists(); tryOpen();
     if(j.admin){ writeJSON('sayuwon_intake_admin', j.admin); }   // 사담 · 마방 현황 (단체 화면이 씀)
   }catch(e){ if(inFlush) throw e; handleErr(e); }
@@ -215,7 +216,7 @@ function toItem(f=form, base=cur){
   const open = f.tasks.filter(t=>!t.done).length, first = String(f.note||'').split(/\n/)[0].slice(0,60);
   let h={}; try{ h=JSON.parse((base&&base.history)||'{}')||{}; }catch(_){}
   return { ...(base||{}), id, saved: base ? base.saved : new Date().toISOString(), callStart: base ? base.callStart : (startedAt||new Date()).toISOString(),
-    takenBy: base ? (base.takenBy || user.name || '') : (user.name || ''), owner: user.name || '', callType: CALL_TYPE,
+    takenBy: base ? (base.takenBy || user.name || '') : (user.name || ''), owner: base && h.ownerSet && base.owner ? base.owner : (user.name || ''), callType: CALL_TYPE,   // h.ownerSet = 첫 화면에서 담당자를 바꾼 통화 (2026-11-30 · js/commonmgr.js dwSave) — 그 뒤로는 저장해도 담당이 그대로
     summary: [first, open ? `추후 과업 ${open}건` : ''].filter(Boolean).join(' · '), date: f.date, people: f.people,
     contact: f.name, phone: f.phone, note: f.note, memo: [f.cat&&`구분 ${f.cat}`, f.channel&&`채널 ${f.channel}`, f.product&&`상품 ${f.product}`, f.reportTo&&`보고전달자 ${f.reportTo}`, f.reserved&&`예약 여부 ${f.reserved}`].filter(Boolean).join(' / '),   // 시트 비고 칸에도 보이게
     history: JSON.stringify({...h, h:h.h||[], tasks:f.tasks, cat:f.cat||'', channel:f.channel||'', product:f.product||'', reportTo:f.reportTo||'', reserved:f.reserved||''}) };

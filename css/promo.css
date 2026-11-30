@@ -9,7 +9,7 @@
 /* 표 */
 .pm2{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:var(--fs-13);line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
 .pm2>thead>tr>th{position:sticky;top:0;z-index:1;background:var(--pine);color:var(--white);font-weight:600;text-align:left;padding:7px 10px;white-space:nowrap}
-.pm2 th.h-tg{width:62px}.pm2 th.h-co{width:20%}.pm2 th.h-dc{width:25%}.pm2 th.h-cd{width:168px}.pm2 th.h-pd{width:176px}.pm2 th.h-ed{width:66px}
+.pm2 th.h-tg{width:62px}.pm2 th.h-co{width:20%}.pm2 th.h-dc{width:25%}.pm2 th.h-cd{width:168px}.pm2 th.h-pd{width:176px}.pm2 th.h-ow{width:84px}.pm2 th.h-ed{width:66px}
 .pm2 tr.pm-r{cursor:pointer}
 .pm2 tr.pm-r>td{padding:10px;border-bottom:1px solid var(--gray-92);vertical-align:top}
 .pm2 tr.pm-r:hover{background:var(--card-2)}
