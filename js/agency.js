@@ -87,13 +87,13 @@
     return ` class="ag-go" data-mch="${id}"`; }
   document.addEventListener('click', e=>{ const tr=e.target.closest('tr[data-mch]'); if(!tr || selIn(tr)) return;
     const nx=tr.nextElementSibling; if(nx && nx.classList.contains('ag-mrow')){ nx.remove(); tr.classList.remove('open'); return; }
-    const h=MCH.get(tr.dataset.mch); if(!h) return; tr.insertAdjacentHTML('afterend', `<tr class="ag-mrow"><td colspan="10">${h}</td></tr>`); tr.classList.add('open'); });
+    const h=MCH.get(tr.dataset.mch); if(!h) return; tr.insertAdjacentHTML('afterend', `<tr class="ag-mrow"><td colspan="9">${h}</td></tr>`); tr.classList.add('open'); });
   function statHtml(r, extra){
     const items=r.items.map(x=>({...x, cat:catFor(x)})), act=items.filter(x=>x.rows), maxPn=Math.max(...items.map(x=>x.pn),1), maxPa=Math.max(...items.map(x=>x.pa),1), t=r.tot;
-    const h=`<div class="tw"><table class="ag-st"><thead><tr><th>순위</th><th>구분</th><th>여행사</th><th class="num">건수</th><th class="num">인원</th><th class="num">인원 비중</th><th class="num">매출</th><th class="num">매출 비중</th><th class="num">건당 인원</th><th class="num">1인당 매출</th></tr></thead><tbody>`
-      + (act.length ? '' : '<tr><td colspan="10" class="ag-none">찾은 여행사가 없습니다.</td></tr>')
-      + items.map((x,i)=>`<tr${x.rows ? mchAttr(x, r) : ' class="dim"'}><td>${x.rows?i+1:''}</td><td>${catTag(x.cat)}</td><td><b>${esc(x.name)}</b></td><td class="num">${won(x.rows)}</td><td class="num">${won(x.n)}명</td><td class="num">${x.pn.toFixed(1)}%<span class="ag-bar" style="width:${Math.round(x.pn/maxPn*44)}px"></span></td><td class="num">${won(x.amt)}원</td><td class="num">${x.pa.toFixed(1)}%<span class="ag-bar amt" style="width:${Math.round(x.pa/maxPa*44)}px"></span></td><td class="num">${per(x.n, x.rows, '명')}</td><td class="num">${per(x.amt, x.n, '원')}</td></tr>`).join('')
-      + `</tbody>${act.length?`<tfoot><tr><td></td><td></td><td>합계</td><td class="num">${won(t.rows)}</td><td class="num">${won(t.n)}명</td><td class="num">${t.n?'100.0%':'-'}</td><td class="num">${won(t.amt)}원</td><td class="num">${t.amt?'100.0%':'-'}</td><td class="num">${per(t.n, t.rows, '명')}</td><td class="num">${per(t.amt, t.n, '원')}</td></tr></tfoot>`:''}</table></div>`;
+    const h=`<div class="tw"><table class="ag-st"><thead><tr><th>순위</th><th>구분</th><th>여행사</th><th class="num">건수</th><th class="num">인원 (비중)</th><th class="num">매출</th><th class="num">매출 비중</th><th class="num">건당 인원</th><th class="num">1인당 매출</th></tr></thead><tbody>`
+      + (act.length ? '' : '<tr><td colspan="9" class="ag-none">찾은 여행사가 없습니다.</td></tr>')
+      + items.map((x,i)=>`<tr${x.rows ? mchAttr(x, r) : ' class="dim"'}><td>${x.rows?i+1:''}</td><td>${catTag(x.cat)}</td><td><b>${esc(x.name)}</b></td><td class="num">${won(x.rows)}</td><td class="num">${won(x.n)}명 (${x.pn.toFixed(1)}%)<span class="ag-bar" style="width:${Math.round(x.pn/maxPn*44)}px"></span></td><td class="num">${won(x.amt)}원</td><td class="num">${x.pa.toFixed(1)}%<span class="ag-bar amt" style="width:${Math.round(x.pa/maxPa*44)}px"></span></td><td class="num">${per(x.n, x.rows, '명')}</td><td class="num">${per(x.amt, x.n, '원')}</td></tr>`).join('')
+      + `</tbody>${act.length?`<tfoot><tr><td></td><td></td><td>합계</td><td class="num">${won(t.rows)}</td><td class="num">${won(t.n)}명${t.n?' (100.0%)':''}</td><td class="num">${won(t.amt)}원</td><td class="num">${t.amt?'100.0%':'-'}</td><td class="num">${per(t.n, t.rows, '명')}</td><td class="num">${per(t.amt, t.n, '원')}</td></tr></tfoot>`:''}</table></div>`;
     const subs=[];
     if(r.all && r.all.rows) subs.push(`<div class="ag-sub"><h4>전체 방문 가운데</h4><table class="ag-st"><thead><tr><th></th><th class="num">건수</th><th class="num">인원</th><th class="num">매출</th></tr></thead><tbody>`
       + `<tr><td>전체</td><td class="num">${won(r.all.rows)}</td><td class="num">${won(r.all.n)}명</td><td class="num">${won(r.all.amt)}원</td></tr><tr><td>협업 여행사</td><td class="num">${won(t.rows)}</td><td class="num">${won(t.n)}명</td><td class="num">${won(t.amt)}원</td></tr>`
@@ -152,8 +152,8 @@
     const PC=[...views.map(v=>({label:v.label, to:v.to, tot:v.R.tot, live:false, src:v.R, html:v.html})), ...lives.map(p=>({label:p.label, to:p.to, tot:p.S.tot, live:true, src:p.S, html:liveCard(p)}))].sort((a,b)=>b.to.localeCompare(a.to));
     const diff = (a, b) => b ? `${a>=b?'+':'−'}${Math.abs((a-b)/b*100).toFixed(1)}%` : '-', asc=PC.slice().reverse();
     const trend = PC.length>1 ? `<div class="ag-rec"><h3>기간별</h3><div class="ag-viz">${colsHtml('기간별 인원', asc.map(p=>({lb:p.label, v:p.tot.n, dim:p.live})), 0)}${colsHtml('기간별 매출', asc.map(p=>({lb:p.label, v:p.tot.amt, dim:p.live})), 1)}</div>`
-      + `<div class="tw"><table class="ag-st"><thead><tr><th>기간</th><th class="num">건수</th><th class="num">인원</th><th class="num">앞 기간보다</th><th class="num">매출</th><th class="num">앞 기간보다</th></tr></thead><tbody>`
-      + PC.map((r,i)=>{ const p=PC[i+1]; return `<tr><td><b>${esc(r.label)}</b></td><td class="num">${won(r.tot.rows)}</td><td class="num">${won(r.tot.n)}명</td><td class="num">${p?diff(r.tot.n, p.tot.n):'-'}</td><td class="num">${won(r.tot.amt)}원</td><td class="num">${p?diff(r.tot.amt, p.tot.amt):'-'}</td></tr>`; }).join('') + `</tbody></table></div></div>` : '';
+      + `<div class="tw"><table class="ag-st"><thead><tr><th>기간</th><th class="num">건수</th><th class="num">인원 (앞 기간보다)</th><th class="num">매출 (앞 기간보다)</th></tr></thead><tbody>`
+      + PC.map((r,i)=>{ const p=PC[i+1]; return `<tr><td><b>${esc(r.label)}</b></td><td class="num">${won(r.tot.rows)}</td><td class="num">${won(r.tot.n)}명${p?` (${diff(r.tot.n, p.tot.n)})`:''}</td><td class="num">${won(r.tot.amt)}원${p?` (${diff(r.tot.amt, p.tot.amt)})`:''}</td></tr>`; }).join('') + `</tbody></table></div></div>` : '';
     // 따로 단추인 예전 기록: 저장된 그대로
     own.sort((a,b)=>String(b.to).localeCompare(String(a.to)) || String(b.at).localeCompare(String(a.at)));
     const ownCard=r=>{ const S=AG.sumDaily(data, r.from, r.to);
