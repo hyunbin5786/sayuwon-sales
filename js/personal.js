@@ -361,8 +361,8 @@ document.addEventListener('visibilitychange', ()=>{ if(document.hidden && isDirt
 $('#callForm').addEventListener('submit', e=>{ e.preventDefault(); save(); });
 document.addEventListener('keydown', e=>{ if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='s'){ e.preventDefault(); save(); } });
 // 새 통화: 고치던 내용이 있으면 바로 저장하고 새 통화 (내용이 없어 저장할 수 없을 때만 묻기, 2026-11-17)
-function newCall(){ if(isDirty()){ if(hasContent()) save(true); else if(!confirm('저장하지 않은 내용이 있습니다. 버리고 새 통화를 시작할까요?')) return false; } clearTimeout(autoT); lastAuto=null; reportShown=''; cur=null; form=blankForm(); saved=JSON.stringify(form); startedAt=null; paintForm(true); $('#fName').focus(); return true; }
-$('#newBtn').onclick=()=>{ const d=isDirty() && hasContent(); if(newCall()) toast(d ? '고치던 내용을 저장하고 새 통화를 시작합니다.' : '새 통화를 시작합니다.'); };
+function newCall(){ if(isDirty()){ if(hasContent()) save(true); else if(!confirm('저장하지 않은 내용이 있습니다. 버리고 새 응대를 시작할까요?')) return false; } clearTimeout(autoT); lastAuto=null; reportShown=''; cur=null; form=blankForm(); saved=JSON.stringify(form); startedAt=null; paintForm(true); $('#fName').focus(); return true; }
+$('#newBtn').onclick=()=>{ const d=isDirty() && hasContent(); if(newCall()) toast(d ? '고치던 내용을 저장하고 새 응대를 시작합니다.' : '새 응대를 시작합니다.'); };
 document.addEventListener('keydown', e=>{ if(e.altKey && !e.ctrlKey && (e.key==='n'||e.key==='N'||e.code==='KeyN')){ e.preventDefault(); $('#newBtn').click(); } });   // Alt+N = 새 통화 (단체 화면과 같음)
 window.addEventListener('beforeunload', e=>{ if(isDirty()){ e.preventDefault(); e.returnValue=''; } });
 function openItem(id){ const r=shown().find(x=>x.id===id); if(!r) return; if(cur && cur.id===id) return; if(isDirty() && !confirm('저장하지 않은 내용이 있습니다. 버리고 이 기록을 열까요?')) return; clearTimeout(autoT); lastAuto=null; cur=r; form=fromItem(r); reportShown=form.reportTo||''; saved=JSON.stringify(form); startedAt=null; paintForm(true); window.scrollTo({top:0, behavior:'smooth'}); }
@@ -420,7 +420,7 @@ function renderTrash(q, qd){
     || `<tr><td colspan="8" class="empty">${q?'찾은 통화가 없습니다.':'삭제된 개인고객 통화가 없습니다.'}</td></tr>`;
 }
 async function setAllTrash(on){
-  allTrash=on; $('#allName').textContent = on ? '삭제된 개인고객 통화' : '개인고객 통화 기록 전체'; $('#allTrash').textContent = on ? '← 통화 기록 전체' : '삭제된 통화';
+  allTrash=on; $('#allName').textContent = on ? '삭제된 개인고객 통화' : '고객 응대 목록'; $('#allTrash').textContent = on ? '← 고객 응대 목록' : '삭제된 통화';
   $('#allHead').innerHTML = on ? TRASH_HEAD : ALL_HEAD; $('#allSearch').value=''; $('#allFlt').hidden=on; $('#allPast').hidden=on; $('#allTrash').style.marginLeft = on ? 'auto' : ''; $('#allCols').hidden=on; $('#allTw').hidden=!on; renderAll();
   if(on){ trashItems=null; trashErr=''; renderAll();
     try{ const j=await SY.call({action:'deleted'}); trashItems=j.items||[]; }
@@ -441,12 +441,12 @@ function renderAll(){
   $('#allFltHint').textContent = q ? '검색은 모든 통화에서 찾습니다' : `${allPast?'모든 날짜':'오늘'} 통화`;
   $('#allCount').textContent = q ? `전체 ${all.length}건 · 찾은 ${list.length}건` : `${list.length}건 (전체 ${all.length}건)`;
   const row = r => { const left=tasksOfItem(r).filter(t=>!t.done).length, d=String(r.date||'').slice(0,10);
-    return `<tr data-id="${esc(r.id)}"><td>${esc(dtLabel(r.saved))}</td><td>${(c=>c?`<span class="tag">${esc(c)}</span>`:'')(fromItem(r).cat)}<b>${esc(r.contact||'(이름 없음)')}</b></td><td class="owner">${invHtml(r)}</td><td>${esc(r.phone||'')}</td><td>${d?esc(dLabel(d)):''}</td><td>${esc(r.people||'')}</td><td class="note">${esc(String(r.note||'').split(/\n/)[0].slice(0,80))}</td><td>${left?`<span class="tag cb">${left}개</span>`:''}</td><td class="acts"><button type="button" class="btn primary pdel" data-pdel="${esc(r.id)}" title="이 통화 기록 삭제 (사유 필수)">삭제</button></td></tr>`; };   // 관여한 사람은 고객 바로 옆 (2026-11-30 · 좁은 두 열에서도 보이게)
+    return `<tr data-id="${esc(r.id)}"><td>${esc(dtLabel(r.saved))}</td><td>${(c=>c?`<span class="tag">${esc(c)}</span>`:'')(fromItem(r).cat)}<b>${esc(r.contact||'(이름 없음)')}</b></td><td class="owner">${invHtml(r)}</td><td>${esc(r.phone||'')}</td><td>${d?esc(dLabel(d)):''}</td><td>${esc(r.people||'')}</td><td class="note">${esc(String(r.note||'').split(/\n/)[0].slice(0,80))}</td><td>${left?`<span class="tag cb">${left}개</span>`:''}</td><td class="acts"><button type="button" class="btn primary pdel" data-pdel="${esc(r.id)}" title="이 개인 고객 응대 기록 삭제 (사유 필수)">삭제</button></td></tr>`; };   // 관여한 사람은 고객 바로 옆 (2026-11-30 · 좁은 두 열에서도 보이게)
   const none = who => `<tr><td colspan="9" class="empty">${q?'찾은 통화가 없습니다.':allPast?`${who} 통화가 없습니다.`:`오늘 ${who} 통화가 없습니다. 「지난 통화 보기」로 더 볼 수 있습니다.`}</td></tr>`;
   $('#allMineN').textContent=mine.length; $('#allOtherN').textContent=others.length;
   $('#allMine').innerHTML = mine.map(row).join('') || none('내가 받은');
   $('#allOther').innerHTML = others.map(row).join('') || none('다른 사람이 받은');
-  if(!all.length && !q && pWaiting()){ $('#allMine').innerHTML=SY.skel('table', 5, {cols:8, label:'통화 기록을 불러오는 중'}); $('#allOther').innerHTML=SY.skel('table', 5, {cols:9, label:' '}); }   // 사본이 없고 처음 받는 중 (2026-11-27)
+  if(!all.length && !q && pWaiting()){ $('#allMine').innerHTML=SY.skel('table', 5, {cols:8, label:'개인 고객 응대 기록을 불러오는 중'}); $('#allOther').innerHTML=SY.skel('table', 5, {cols:9, label:' '}); }   // 사본이 없고 처음 받는 중 (2026-11-27)
 }
 // 통화 기록 삭제: 사유를 꼭 적어야 함. 사유는 그 기록의 수정 기록에 남긴 뒤 삭제 (시트에서는 줄을 지우지 않고 '삭제' 칸에 일시)
 let pdelId=null;
