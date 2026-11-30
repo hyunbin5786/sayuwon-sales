@@ -73,6 +73,11 @@ OPS_PAGE.copyText = d => { const P=OPS_PAGE, b=P.boards.find(x=>x.kind===lostKin
   P.fields.forEach(f=>{
     if(f.k==='returnDate') L.push(`${(P.cols.find(c=>c[0]==='status')||[])[1]||'상태'}: ${lostStatus(d)}`);
     if(f.k==='kind' || (f.show && !f.show(d))) return;
+    // 2026-11-30 (운영팀): 신고의 복사 글에는 사유원 담당자 · 담당자 연락처를 넣지 않고, 신고자는 「이름 (전화번호)」 한 줄로 (이름이 없으면 전화번호 줄만)
+    const tel=SY.telBlank(d.reporterPhone) ? '' : String(d.reporterPhone??'').trim(), who=String(d.reporter??'').trim();
+    if(lostKind(d)==='분실 신고' && (f.k==='person' || f.k==='phone')) return;
+    if(f.k==='reporter' && who && tel){ L.push(`${f.l}: ${who} (${tel})`); return; }
+    if(f.k==='reporterPhone' && who) return;
     const name=String(typeof f.l==='function' ? f.l(d) : f.l).replace(/\s*\(.*\)$/,''), raw=d[f.k];
     const v = f.type==='photos' ? (Array.isArray(raw) && raw.length ? raw.length+'장' : '') : f.type==='date' ? SY.dateDisp(raw||'') : f.type==='tel' && SY.telBlank(raw) ? '' : String(raw??'').trim();
     if(v) L.push(`${name}: ${v}`); });
