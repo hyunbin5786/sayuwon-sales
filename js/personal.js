@@ -119,7 +119,6 @@ const invHtml = r => SY.involved(r).map(o=>`<span class="pv-n${o.roles.includes(
 function paintForm(force){
   FIELDS.forEach(([id,k])=>{ const el=$('#'+id); if((force || document.activeElement!==el) && el.value!==(form[k]||'')) el.value=form[k]||''; });   // ||'' = 예전 사본에 없던 칸(이메일 · 2026-11-30)
   paintTasks(); paintChips();
-  $('#editing').hidden = !cur; if(cur) $('#editing').innerHTML = `${esc(`${dtLabel(cur.saved)} ${cur.takenBy||''}님이 받은 통화를 고치는 중 · 저장하면 그대로 덮어씁니다`)}<span class="pv-inv"><i>관여한 사람</i>${invHtml(cur)}</span>`;
   $('#startedAt').textContent = startedAt ? `통화 시작 ${dtLabel(startedAt.toISOString())}` : '';
   $('#state').textContent = isDirty() ? '저장하지 않은 내용이 있습니다 (30초 뒤 자동 저장)' : (cur ? (lastAuto ? `자동 저장 ${new Date(lastAuto).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}` : '저장됨') : '');
   paintDirtyDots();   // 저장 안 한 변경: 저장 버튼 · 그 과업의 「저장」에 노란 점 (단체 화면과 같음)
@@ -254,7 +253,9 @@ function paintChips(){
   // 보고전달자 칸은 없앰 (2026-11-18). 예전 통화에 적힌 보고전달자는 기록에만 남음
   { const ch=$('#chChips'); if(ch) ch.innerHTML = CHANNELS.map(c=>`<button type="button" data-ch="${esc(c)}" class="${form.channel===c?'on':''}" aria-pressed="${form.channel===c}">${esc(c)}</button>`).join(''); }   // 채널
 }
-$('#chChips').addEventListener('click', e=>{ const b=e.target.closest('button[data-ch]'); if(!b || form.channel===b.dataset.ch) return; form.channel=b.dataset.ch; touch(); });   // 채널은 늘 하나 (다시 눌러도 해제 안 됨)
+$('#chChips').addEventListener('click', e=>{ const b=e.target.closest('button[data-ch]'); if(!b || form.channel===b.dataset.ch) return; form.channel=b.dataset.ch;
+  if(form.channel==='메일'){ const mf=pcats().find(c=>c.replace(/\s/g,'')==='메일포워딩'); if(mf) form.cat=mf; }   // 채널 「메일」 → 구분 「메일포워딩」 (2026-12-01 · 구분 목록에 있을 때만 · 그 뒤 구분을 바꾸면 그대로 둠)
+  touch(); });   // 채널은 늘 하나 (다시 눌러도 해제 안 됨)
 $('#catChips').addEventListener('click', e=>{
   const x=e.target.closest('[data-catdel]');
   if(x){ e.stopPropagation(); const c=x.dataset.catdel; if(!confirm(`'${c}' 구분을 삭제할까요?\n모든 사람의 구분 목록에서 빠집니다. (이미 저장된 통화의 구분은 그대로 남습니다)`)) return;

@@ -6,10 +6,10 @@
 <title>개인고객 응대 · 사유원 운영 보조 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} if(/[?&]embed=1/.test(location.search) && window.parent!==window) document.documentElement.classList.add("my-embed"); /* 첫 화면 「오늘 마감」 팝업 (2026-11-25) */ })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261130zzz">
-<link rel="stylesheet" href="css/personal.css?v=20261130zzz">
-<link rel="stylesheet" href="css/mypop.css?v=20261130zzz">
-<link rel="stylesheet" href="css/menu.css?v=20261130zzz">
+<link rel="stylesheet" href="css/tokens.css?v=20261201h">
+<link rel="stylesheet" href="css/personal.css?v=20261201h">
+<link rel="stylesheet" href="css/mypop.css?v=20261201h">
+<link rel="stylesheet" href="css/menu.css?v=20261201h">
 </head>
 <body data-my-tab="personal">
 <header>
@@ -28,12 +28,11 @@
   <div class="col">
     <form class="panel" id="callForm" autocomplete="off">
       <h2>개인 고객 응대 기록 <small id="startedAt"></small><span class="h-btns"><button class="btn" type="button" id="toGroupBtn" title="듣다 보니 단체 문의인 통화: 이 기록을 단체고객 응대(예약상담)로 옮김">단체고객 응대로 변경</button><button class="btn" type="button" id="pasteBtn" title="사유원 전산(관리자 사이트)의 예약 정보 글을 붙여 넣으면 고객 이름 · 연락처 · 일시 · 인원 · 문의 내용을 채움 (PC 에서만)">전산 예약 정보 붙여넣기</button><button class="btn" type="button" id="copyBtn" title="카카오톡 보고용 글자 복사">보고 글자 복사</button><button class="btn primary" type="submit" id="saveBtn">저장 (Ctrl+S)</button></span></h2>
-      <div class="editing" id="editing" hidden></div>
-      <div class="row">
-        <div class="f w4"><label>구분</label><div class="chips" id="catChips" role="group" aria-label="구분"></div></div>
-      </div>
       <div class="row">
         <div class="f w4"><label>채널</label><div class="chips" id="chChips" role="group" aria-label="채널"></div></div>
+      </div>
+      <div class="row">
+        <div class="f w4"><label>구분</label><div class="chips" id="catChips" role="group" aria-label="구분"></div></div>
       </div>
       <div class="sub-h">고객 · 방문</div>
       <div class="row r3">
@@ -128,14 +127,14 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="js/common.js?v=20261130zzz"></script>
-<script src="js/personal.js?v=20261130zzz"></script>
+<script src="js/common.js?v=20261201h"></script>
+<script src="js/personal.js?v=20261201h"></script>
 <!-- 나의 할일 팝업 (메뉴 8번 페이지 group.html?my=1 을 그대로 띄움) -->
 <div class="mypop" id="myPop" hidden><div class="box"><iframe id="myPopFrame" title="나의 할일"></iframe></div></div>
-<script src="js/mypop.js?v=20261130zzz"></script>
+<script src="js/mypop.js?v=20261201h"></script>
 <script src="https://cdn.jsdelivr.net/npm/hangul-js@0.2.6/hangul.min.js"></script>
-<script src="js/ime.js?v=20261130zzz"></script>
-<script src="js/keepsize.js?v=20261130zzz"></script>
-<script src="js/menu.js?v=20261130zzz"></script>
+<script src="js/ime.js?v=20261201h"></script>
+<script src="js/keepsize.js?v=20261201h"></script>
+<script src="js/menu.js?v=20261201h"></script>
 </body>
 </html>
