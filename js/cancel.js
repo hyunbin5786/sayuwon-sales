@@ -248,11 +248,11 @@
     const bl=blocks.filter(b=>b.date || b.product || b.name);
     return (bl.length || head.no || pays.length) ? {blocks:bl, no:head.no||'', pays, total:head.total||head.paid||0, product:head.product||'', people:head.people||''} : null;
   }
-  // 결제수단 가르기: 「카드」가 들어 있으면 신용카드 · 「가상계좌」면 가상계좌 · 그 밖(무통장 · 계좌이체 · 현장 결제 · 포인트 …)은 기타.
+  // 결제수단 가르기: 「카드」가 들어 있으면 신용카드 · 「가상계좌」면 가상계좌 · 그 밖(무통장 · 계좌이체 · 현장 결제 · 포인트 … · 결제수단 줄이 없음)은 모두 기타.
   //  결제가 여러 번이면 「완료」인 결제(없으면 첫 결제)로 · 그중 하나라도 카드가 아니면 그것으로 (환불 계좌가 필요한 쪽)
-  const payKind = s => /카드/.test(s||'') ? '신용카드' : /가상\s*계좌/.test(s||'') ? '가상계좌' : s ? '기타' : '';
+  const payKind = s => /카드/.test(s||'') ? '신용카드' : /가상\s*계좌/.test(s||'') ? '가상계좌' : '기타';   // 2026-11-30 운영팀: 신용카드 · 가상계좌가 아니면 모두 기타 (결제 정보가 없는 예약도)
   function payOf(pays){ const L=pays.filter(p=>!/취소/.test(p.st||'')); const use=(L.length ? L : pays).filter(p=>p.pay);
-    if(!use.length) return {pay:'', payTxt:''};
+    if(!use.length) return {pay:'기타', payTxt:''};
     const pick=use.find(p=>payKind(p.pay)!=='신용카드') || use[0];
     return {pay:payKind(pick.pay), payTxt:[...new Set(use.map(p=>p.pay))].join(' · ')}; }
   let formPayTxt='';
