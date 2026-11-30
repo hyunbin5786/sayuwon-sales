@@ -231,7 +231,7 @@
       const v=rowNums(row); all.rows++; all.n+=v.n; all.amt+=v.amt;
       const dd=X.dateCol>=0 ? ymdOf(row[X.dateCol], PD) : ''; if(dd){ const ym=dd.slice(0,7), a=allMon.get(ym) || {ym, rows:0, n:0, amt:0}; a.rows++; a.n+=v.n; a.amt+=v.amt; allMon.set(ym, a); }
       let hit=find(raw); const like=!hit && AG.agencyLike(raw), pk=like ? X.pick.get(row) : undefined;   // 여행사로 보이는 줄은 확인 창에서 사람이 고른 대로 (pick: 여행사 id · '' = 여행사 아님)
-      if(like){ likeList.push({row, t:raw.replace(/\s+/g,' '), ...v}); if(pk!==undefined) hit = pk ? rowsT.find(r=>r.id===pk) || null : null; }
+      if(like){ likeList.push({row, d:dd, t:raw.replace(/\s+/g,' '), ...v}); if(pk!==undefined) hit = pk ? rowsT.find(r=>r.id===pk) || null : null; }
       if(!hit){ missList.push({t:raw.replace(/\s+/g,' '), ag:like && pk===undefined, ...v}); return; }
       const g=by.get(hit.id); g.rows++; g.n+=v.n; g.amt+=v.amt;
       if(dd){ const ym=dd.slice(0,7), o=mon.get(ym) || {ym, rows:0, n:0, amt:0, c:CATS.map(()=>({n:0, amt:0}))}; o.rows++; o.n+=v.n; o.amt+=v.amt; const ci=CATS.indexOf(g.cat); if(ci>=0){ o.c[ci].n+=v.n; o.c[ci].amt+=v.amt; } const ge=((g.m ||= {})[ym] ||= {rows:0, n:0, amt:0}); ge.rows++; ge.n+=v.n; ge.amt+=v.amt; mon.set(ym, o); } });
@@ -275,16 +275,29 @@
   // ---------- 여행사로 보이는 줄 확인 창 (2026-11-30): 이름으로 못 찾았지만 여행사 예약으로 보이는 줄(AG.agencyLike)을 엑셀을 넣을 때 띄움 — 줄마다 여행사를 고르거나 「여행사 아님」 ----------
   //  고른 것은 이 엑셀의 집계에만 쓰임 (X.pick · 저장하는 것은 여행사별로 합친 숫자뿐 · 표의 「찾는 이름」은 바꾸지 않음)
   const LW=$('#likeWin');
-  function openLike(){ if(!X || !X.res) return; const L=X.res.like, ag=T.data().rows.filter(r=>String(r.name||'').trim()).sort((a,b)=>catRank(a)-catRank(b));
+  //  같은 이름끼리 한 묶음 (2026-11-30 운영팀 요청 — 줄마다 따로면 목록이 너무 길어서): 이름 칸(성명 · 예약자 등)의 글자 — 「사람(기관)」이면 괄호 안 — 이 같으면 한 묶음.
+  //  묶음 줄 = 이름 · 건수 · 인원 합 · 매출 합 · 여행사 고르기(묶음 전체에) / 누르면 그 아래에 줄마다 방문일 · 적힌 글 · 인원 · 매출 (전산에서 찾아 확인하려고)
+  let LG=[];   // [{name, rows:[likeList 항목]}] — 창을 열 때 만듦
+  const dl = d => d ? `${d} (${'일월화수목금토'[new Date(d+'T00:00').getDay()]})` : '-';
+  function likeGroups(L){ const nc=[...X.textCols].find(i=>/(성명|이름|예약자|단체|업체|여행사|고객)/.test(X.head[i] || '')) ?? [...X.textCols][0], M=new Map();
+    L.forEach(x=>{ const s=String(nc!=null ? x.row[nc] ?? '' : '').trim(), m=s.match(/[(（]([^)）]+)[)）]/), base=(m ? m[1] : s).trim() || x.t, k=ns(base) || ns(x.t);
+      let g=M.get(k); if(!g){ g={name:base, rows:[]}; M.set(k, g); } g.rows.push(x); });
+    return [...M.values()].map(g=>({...g, rows:g.rows.slice().sort((a,b)=>String(a.d).localeCompare(String(b.d)))})).sort((a,b)=>b.rows.length-a.rows.length || a.name.localeCompare(b.name)); }
+  function openLike(){ if(!X || !X.res) return; const ag=T.data().rows.filter(r=>String(r.name||'').trim()).sort((a,b)=>catRank(a)-catRank(b));
     const opts=v=>`<option value=""${v===undefined?' selected':''}>고르기</option><option value="-"${v===''?' selected':''}>여행사 아님</option>` + ag.map(r=>`<option value="${esc(r.id)}"${v===r.id?' selected':''}>${esc(line1(r.name))}</option>`).join('');
+    LG=likeGroups(X.res.like);
     $('#likeTbl').innerHTML = `<thead><tr><th>엑셀에 적힌 이름</th><th class="num">인원</th><th class="num">매출</th><th>여행사</th></tr></thead><tbody>`
-      + L.map((x,i)=>`<tr><td>${esc(x.t.slice(0,80))}</td><td class="num">${won(x.n)}명</td><td class="num">${won(x.amt)}원</td><td><select data-li="${i}">${opts(X.pick.get(x.row))}</select></td></tr>`).join('') + `</tbody>`;
+      + LG.map((g,gi)=>{ const s=sum3(g.rows), v=X.pick.get(g.rows[0].row);
+        return `<tr class="ag-lkg" data-g="${gi}"><td><span class="ag-tw">▸</span> <b>${esc(g.name.slice(0,60))}</b> <span class="ag-lkn">${won(g.rows.length)}건</span></td><td class="num">${won(s.n)}명</td><td class="num">${won(s.amt)}원</td><td><select data-lg="${gi}">${opts(v)}</select></td></tr>`
+          + g.rows.map(x=>`<tr class="ag-lkd" data-gd="${gi}" hidden><td>${esc(dl(x.d))}<span class="ag-lkt">${esc(x.t.slice(0,80))}</span></td><td class="num">${won(x.n)}명</td><td class="num">${won(x.amt)}원</td><td></td></tr>`).join(''); }).join('') + `</tbody>`;
     LW.hidden=false; LW.querySelector('.panel').focus(); }
   $('#aggBody').addEventListener('click', e=>{ if(e.target.closest('#likeOpen')) openLike(); });
+  $('#likeTbl').addEventListener('click', e=>{ const tr=e.target.closest('tr.ag-lkg'); if(!tr || e.target.closest('select')) return;   // 묶음 줄을 누르면 펼침 · 접음
+    const open=!tr.classList.contains('open'); tr.classList.toggle('open', open); $('#likeTbl').querySelectorAll(`tr[data-gd="${tr.dataset.g}"]`).forEach(r=>{ r.hidden=!open; }); });
   LW.querySelector('.win-x').onclick=()=>{ LW.hidden=true; };
   LW.addEventListener('keydown', e=>{ if(e.key==='Escape'){ e.stopPropagation(); LW.hidden=true; } });
-  $('#likeOk').onclick=()=>{ if(!X || !X.res) return; const L=X.res.like;
-    LW.querySelectorAll('select[data-li]').forEach(s=>{ const x=L[+s.dataset.li]; if(!x) return; if(!s.value) X.pick.delete(x.row); else X.pick.set(x.row, s.value==='-' ? '' : s.value); });
+  $('#likeOk').onclick=()=>{ if(!X || !X.res) return;
+    LW.querySelectorAll('select[data-lg]').forEach(s=>{ const g=LG[+s.dataset.lg]; if(!g) return; g.rows.forEach(x=>{ if(!s.value) X.pick.delete(x.row); else X.pick.set(x.row, s.value==='-' ? '' : s.value); }); });
     LW.hidden=true; paintAgg(); };
   $('#aggNo').onclick=()=>{ $('#aggModal').hidden=true; LW.hidden=true; X=null; };
   $('#aggOk').onclick=async()=>{ if(!X || !X.res) return; if(!X.res.tot.rows){ $('#aggErr').textContent='찾은 여행사가 없어 저장할 것이 없습니다.'; return; }
