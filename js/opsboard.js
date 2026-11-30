@@ -287,6 +287,10 @@ $('#eForm').addEventListener('submit', async e=>{ e.preventDefault();
   if(ok!==false){ $('#editModal').hidden=true; toast(editRow?'고쳤습니다.':'추가했습니다.'); }
 });
 if($('#eCancel')) $('#eCancel').onclick=()=>{ $('#editModal').hidden=true; };   // 「취소」가 없는 화면도 있음 (× 가 있는 창 · 사고현황)
+// 「텍스트 복사」 (2026-11-30 · 분실물): HTML 에 #eCopy 버튼이 있고 그 화면 파일이 OPS_PAGE.copyText(창의 값 → 글)를 정한 화면만 — 창에 지금 적힌 값으로 글을 만들어 복사 (단체 화면의 「텍스트 복사」와 같이 바로 복사 + 알림)
+if($('#eCopy') && B.copyText) $('#eCopy').onclick=async()=>{ const s=B.copyText(form); let ok=true;
+  try{ await navigator.clipboard.writeText(s); }catch(_){ const t=document.createElement('textarea'); t.value=s; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.select(); try{ ok=document.execCommand('copy'); }catch(__){ ok=false; } t.remove(); }
+  toast(ok ? '내용을 복사했습니다. 카카오톡에 붙여넣으세요.' : '복사하지 못했습니다.'); };
 if($('#eX')) $('#eX').onclick=()=>{ $('#editModal').hidden=true; };   // 오른쪽 위 × (사고현황 — 보기만 할 때 닫는 단추)
 $('#editModal').addEventListener('mousedown', e=>{ if(e.target.id==='editModal') $('#editModal').hidden=true; });
 $('#eDel').onclick=()=>{ if(!editRow) return; askDelete(`「${B.summary(editRow.d)}」을(를) 정말로 삭제할 건가요?`, ()=>{ $('#editModal').hidden=true; delRow(editRow); }); };
