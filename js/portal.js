@@ -273,6 +273,7 @@ async function loadDash(){
 const histOf = id => { const it=(lastItems||[]).find(x=>x.id===id && !x.deleted); try{ return JSON.parse((it && it.history)||'null'); }catch(_){ return null; } };
 //  2026-11-24: 무엇을 알릴지(켜기 · 이름 · 할 일 · 만료 몇 달 전 · 새 공통 업무)는 「공통 업무」 옆 「관리」 — js/commonmgr.js (cmOn · cmRule · cmRecs)
 const devOff = p => typeof SY_DEV!=='undefined' && SY_DEV.off(p);   // 배포 사이트에서 개발 중인 화면(재고관리 · 기업 프로모션 · 협업 여행사)의 알림은 숨김 (2026-11-24 · js/common.js SY_DEV)
+var CX_TASK_FROM = '2026-11-30';   // 이 날(보낸 시각 기준)부터 보낸 예약 취소 요청만 공통 업무에 올림 (아래 commonExtra · js/cancel.js CX_FROM 과 같음)
 var LOST_TASK_FROM = '2026-11-27';   // 이 날(저장 시각 기준)부터 접수된 분실물 신고만 공통 업무에 올림 (아래 commonExtra)
 function commonExtra(today){ const out=[];
   // 2026-11-30 고침: 「만료 n달 전」 알림은 그 날짜(a.due)가 된 날부터만 — 11-28 에 마감 기간 거르기를 없앤 뒤로 아직 때가 안 된 알림(생성일이 앞날)까지 미리 떠 있었음
@@ -304,6 +305,15 @@ function commonExtra(today){ const out=[];
       .forEach(x=>{ if(!x.at || dn[x.at] || !CAT[x.c] || !x.d) return;   // 2026-11-28: 예약 날짜가 지나도 빠지지 않음 (없앨 때까지 계속)
         out.push({kind:'공통', owner:'', name:`${RB.title||'예약 현황 직접 추가'} · ${CAT[x.c]} · ${x.org||'(이름 없음)'}`, q:[RB.title, CAT[x.c], x.org, x.by, '예약 현황 직접 추가'].join(' '), href:'group.html?book='+x.c, cm:'bookadd', cmKeys:[x.at], made:opsYmd(x.at),
           tasks:[{title:`${opsDateLabel(x.d)}${x.tm?' '+x.tm:''} 예약${x.by?` · ${x.by} 추가`:''} · ${RB.text||'내용을 확인'}`, due:opsYmd(x.at)}]}); }); }
+  // 예약 취소 요청 (2026-11-30 · 운영팀 요청 「담당자가 저장이 안 되거나 해지된 상태면 공통 업무에」): 처리 전인 요청 한 건 = 공통 업무 하나 · 생성일 = 보낸 날 · 누르면 그 요청이 열림 (cancel.html?open=)
+  //  담당자가 정해진 요청은 그 사람의 개인 업무(통화 구분 「개인업무」 · d.cm.id 'cancel' · js/cancel.js syncTask)로 가므로 여기 안 나옴 — 담당 업무가 없거나 · 그 담당이 멤버에서 빠진 사람이면 여기에.
+  //  빠지는 때: 취소 요청을 처리 완료 · 체크해 없앰 · 「담당」에서 배정(그 사람의 개인 업무로). CX_TASK_FROM 보다 먼저 보낸 예전 요청은 올리지 않음. 켜기 · 이름 · 할 일은 공통 업무 「관리」(js/commonmgr.js CM_SYS 의 cancel)
+  if(cmOn('cancel') && typeof opsCxRows==='function'){ const RC=cmRule('cancel'), names=new Set(((typeof dashData!=='undefined' && dashData && dashData.names)||[]).map(s=>String(s).trim())), act = n => !!n && (!names.size || names.has(n));
+    const owned=new Set(); (lastItems||[]).forEach(x=>{ if(x.deleted || x.callType!==OPS_TYPES.task) return; const j=opsParse(x), d=j && j.d; if(d && d.cm && d.cm.id==='cancel' && act(String(d.owner||x.owner||'').trim())) (d.cm.keys||[]).forEach(k=>owned.add(k)); });
+    opsCxRows(lastItems).forEach(r=>{ if(!r || !r.id || r.done || String(r.at||'')<CX_TASK_FROM || owned.has(r.id)) return;
+      const made=opsYmd(r.at||today), who=String(r.owner||'').trim();
+      out.push({kind:'공통', owner:'', cm:'cancel', cmKeys:[r.id], made, name:`${RC.title||'예약 취소 요청'} · ${r.name||r.no||'(이름 없음)'}`, q:[RC.title, r.name, r.no, r.phone, who, '예약 취소 요청'].join(' '), href:'cancel.html?open='+encodeURIComponent(r.id),
+        tasks:[{title:`${r.date ? opsDateLabel(r.date)+' 방문 · ' : ''}${who ? who+' (멤버 아님) · ' : ''}${RC.text||'담당자를 정해 취소 처리'}`, due:made}]}); }); }
   return [...out, ...cmRecs(today)]; }
 function stockDue(today){   // 정기 재고조사 날(오늘이거나 지남)이면 그 날짜 · 아니면 '' — 공통 업무에 (2026-11-24)
   const it=(lastItems||[]).find(x=>x.id==='stockcfg' && !x.deleted); if(!it) return '';

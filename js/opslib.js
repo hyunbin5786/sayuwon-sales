@@ -82,6 +82,10 @@ function opsAggOfLabel(label){ const m=String(label||'').match(/^(\d{4}) (?:([1-
 // ---- 공통 업무에서 배정해 만든 개인 업무 (2026-11-30 · 첫 화면 공통 업무 줄의 담당자 고르기 · js/commonmgr.js cmwAsk) ----
 // 그 개인 업무 줄의 d.cm = {id(알림 종류), keys, made, href, by, at}. 원래 일이 끝났으면(분실물 신고가 처리완료 · 직접 추가한 예약을 목록에서 뺌 · 프로모션 알림이 없어짐 · 여행사 집계 기록을 넣음 · 재고조사를 마침) true →
 //  나의 할일(js/group/16-etc-tasks.js etcRows) · 첫 화면(js/portal.js dashRecs)이 그 업무를 보이지 않음 (줄은 그대로 남음 · 따로 저장하지 않고 읽을 때 가림). items = 받은 공유 기록 전체
+// 예약 취소 요청 목록 (2026-11-30 · cancel.html 과 같은 읽기 — js/cancel.js fromItems): 통화 구분 「취소요청」 · id cxreq0 · cxreq1 … 의 가장 최근 저장분을 이어 붙임
+function opsCxRows(items){ const ps=(items||[]).filter(x=>!x.deleted && x.callType==='취소요청' && /^cxreq\d+$/.test(x.id||'')).map(x=>{ let j=null; try{ j=JSON.parse(x.history||'null'); }catch(_){} return j && Array.isArray(j.rows) ? j : null; }).filter(Boolean);
+  if(!ps.length) return []; const at=ps.map(p=>String(p.at||'')).sort().pop();
+  return ps.filter(p=>String(p.at||'')===at).sort((a,b)=>a.part-b.part).flatMap(p=>p.rows); }
 function opsCmEnded(d, items, today=opsToday()){ const c=d && d.cm; if(!c || !c.id || !items || !items.length) return false;
   const keys=Array.isArray(c.keys) ? c.keys : []; if(!keys.length) return false;
   const H = id => { const it=items.find(x=>x.id===id && !x.deleted); try{ return JSON.parse((it && it.history)||'null'); }catch(_){ return null; } };
@@ -90,6 +94,7 @@ function opsCmEnded(d, items, today=opsToday()){ const c=d && d.cm; if(!c || !c.
     if(c.id==='bookadd'){ const rows=[...(((H('mabangdb')||{}).rows)||[]), ...(((H('bookdb')||{}).rows)||[])]; return keys.every(k=>!rows.some(x=>x.at===k)); }
     if(c.id==='promo'){ const P=H('promodb'); return keys.every(k=>{ const kind=String(k).split('|').pop(), n=+kind.slice(1)||0; return !opsPromoAlerts(P, today, n ? [n] : null).some(a=>a.id+'|'+a.kind===k); }); }
     if(c.id==='agency'){ const A=H('agencydb'); return !!A && keys.every(k=>{ const p=opsAggOfLabel(k); return p ? opsAggHas(A, p) : (A.records||[]).some(r=>r.label===k); }); }
+    if(c.id==='cancel'){ const R=opsCxRows(items); return keys.every(k=>{ const r=R.find(x=>x.id===k); return !r || !!r.done; }); }   // 예약 취소 요청이 처리 완료(또는 없어짐) — 2026-11-30
     if(c.id==='stock'){ const S=H('stockcfg'); return !!(S && S.d && S.d.next) && keys.every(k=>S.d.next!==k); }
   }catch(_){}
   return false; }

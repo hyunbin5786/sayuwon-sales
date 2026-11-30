@@ -14,6 +14,7 @@ const CM_SYS = [
   {id:'agency',  title:'협업 여행사 집계기록 넣기', text:'방문기록 엑셀을 넣어 여행사별 집계', when:'집계 기간(반기 · 분기)이 끝났는데 그 기간 기록이 없으면', href:'agency.html'},
   {id:'agyear',  title:'협업 여행사 점검', text:'내년 협업 여행사(신규선정 · 선정유지)와 할인 조건을 점검', when:'매년 12월 1일 (협업은 1년 단위 · 다음 해 1월 말까지 보이고 체크해 없애면 빠짐)', href:'agency.html'},   // 2026-11-30 · js/portal.js commonExtra
   {id:'lost',    title:'분실물 신고', text:'찾아보고 신고자에게 안내', when:'분실물 신고가 새로 접수되고 「찾는 중」인 동안 (생성일 = 접수일 · 분실물 찾기에서 「처리완료」로 바꾸거나 체크해 없애면 빠짐)', href:'lost.html'},   // 2026-11-27 · js/portal.js commonExtra
+  {id:'cancel',  title:'예약 취소 요청', text:'담당자를 정해 취소 처리', when:'예약 취소 요청을 담당자 없이 보냈거나 · 고른 담당자가 멤버에서 빠진 사람이면 (생성일 = 보낸 날 · 처리 완료하거나 체크해 없애거나 담당자에게 배정하면 빠짐 · 담당자를 골라 보낸 요청은 그 사람의 나의 할일에 바로 뜨고 처리 완료하면 함께 빠짐)', href:'cancel.html'},   // 2026-11-30 · js/portal.js commonExtra · js/cancel.js syncTask
   {id:'bookadd', title:'예약 현황 직접 추가', text:'내용을 확인', when:'예약 현황 공유(몽몽마방 · 대관 · 도슨트 · 프로그램 · 음료쿠폰)에 예약을 직접 추가하면 (생성일 = 추가한 날 · 체크해 없애거나 그 예약을 목록에서 빼면 빠짐)', href:'group.html?book=mb'},   // 2026-11-28 · js/portal.js commonExtra
 ];
 const CM_REPEAT = [['none','한 번'],['daily','매일'],['weekly','매주'],['monthly','매달'],['months','몇 달마다'],['yearly','매년']];

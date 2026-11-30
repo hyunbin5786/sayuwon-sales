@@ -157,3 +157,14 @@
 .cx-lh input[type=search]{height:34px;flex:0 1 300px;min-width:180px;border:1px solid var(--line);border-radius:7px;padding:0 10px;font:inherit;font-size:13.5px}
 .cx-lh #xlBtn{margin-left:auto;white-space:nowrap}
 .cx-sum{margin:0 0 8px;font-size:12.5px;color:var(--muted)}
+/* 2026-11-30: 결제수단 · 꼭 넣는 칸 표시 · 담당 (색 · 크기는 있는 변수만) */
+.cx-req{color:var(--pine)}
+.cx-req[hidden]{display:none}
+.cx-row select#fOwner{width:100%}
+.cx-tb .cx-own{display:inline-block;margin-top:3px;font-size:12px;color:var(--ink)}
+.cx-tb .cx-own.off{color:var(--muted)}
+.cx-tb .cx-pay{font-weight:700;color:var(--ink)}
+.cx-tb tr.hit td{background:var(--pine-soft)}
+/* 2026-11-30: 좁은 화면 = 위아래 한 열 (위에서 380px · 420px 로 다시 정한 열 너비가 1000px 아래 규칙을 덮어 휴대폰에서 옆으로 밀리던 것) */
+@media (max-width:1000px){ .cx-cols{grid-template-columns:minmax(0,1fr)} #pReq{position:static;max-height:none} }
+@media (max-width:700px){ .cx-lh #flt{display:flex;width:100%} .cx-lh #flt button{flex:1 1 0} .cx-lh #q,.cx-lh #xlBtn{flex:1 1 100%;width:100%;max-width:none;min-width:0;box-sizing:border-box} }
