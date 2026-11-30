@@ -157,7 +157,7 @@ function subsHTML(t){
 }
 // 과업 담당 고르기 (2026-11-30 · 운영팀 요청): 맨 위 「○○ (기본)」 = 정하지 않음 → 지금처럼 통화 담당(owner · 새 통화면 나)이 함 · 다른 멤버를 고르면 t.who → 그 사람의 나의 할일 · 첫 화면에 (js/group/14-task-sim.js pTaskWho)
 function tWhoSel(t){ const own=String((cur && (cur.owner||cur.takenBy)) || user.name || '').trim(), w=String(t.who||'').trim(), N=[...new Set([...memberNames, w].filter(n=>n && n!==own))].sort((a,b)=>a.localeCompare(b,'ko'));
-  return `<select class="twho${w && w!==own ? ' set' : ''}${w && w===user.name && w!==own ? ' me' : ''}" data-twho="${esc(t.id)}" title="이 과업 담당" aria-label="과업 담당"><option value="">${esc(own||'통화 담당')} (기본)</option>${N.map(n=>`<option${n===w?' selected':''}>${esc(n)}</option>`).join('')}</select>`; }
+  return `<select class="twho${w && w!==own ? ' set' : ''}${w && w===user.name && w!==own ? ' me' : ''}" data-twho="${esc(t.id)}" title="이 과업 담당" aria-label="과업 담당"><option value="">${esc(own||'통화 담당')}</option>${N.map(n=>`<option${n===w?' selected':''}>${esc(n)}</option>`).join('')}</select>`; }
 function paintTasks(){
   const box=$('#taskList'), ae=document.activeElement;
   if(box.contains(ae) && (ae.tagName==='TEXTAREA' || (ae.tagName==='INPUT' && ae.type!=='checkbox' && !ae.readOnly && !ae.classList.contains('dpick')))) return;   // 메모 · 세부 과제를 쓰는 중이면 다시 그리지 않음
@@ -166,10 +166,10 @@ function paintTasks(){
     return `<li class="task${t.done?' done':late?' late':''}${fold?' collapsed':''}" data-id="${esc(t.id)}">`
       + `<div class="task-h">${t.done?'':`<span class="tdrag" title="끌어서 순서 바꾸기">⠿</span>`}<span class="task-c"><input type="checkbox" data-tk="${esc(t.id)}"${t.done?' checked':''} title="체크하면 완료"><input class="ttl" data-tttl="${esc(t.id)}" value="${esc(t.title)}" data-ime="ko" spellcheck="false" autocomplete="off" title="눌러서 제목 고치기 (Enter로 확정)"></span>`
       + `${t.done && subsDone?`<button type="button" class="texp" data-texp="${esc(t.id)}">${fold?'자세히 ▾':'접기 ▴'}</button>`:''}`
-      + tWhoSel(t)
+      + '<span class="tctl">' + tWhoSel(t)
       + `<label class="tdue" title="마감일 · 바꿀 수 있음">${late?'기한 지남 ':'마감 '}<input type="date" data-tdue="${esc(t.id)}" value="${esc(due)}"></label>`
       + `<button type="button" class="tsave" data-tsave="${esc(t.id)}" title="이 과업의 고친 내용(체크 · 제목 · 마감일 · 메모 · 세부 과제)을 지금 저장">저장</button>`
-      + `<button type="button" class="del" data-tdel="${esc(t.id)}" title="이 과업 삭제 (확인 뒤)" aria-label="과업 삭제">×</button></div>`
+      + `<button type="button" class="del" data-tdel="${esc(t.id)}" title="이 과업 삭제 (확인 뒤)" aria-label="과업 삭제">×</button></span></div>`
       + subsHTML(t) + `<textarea data-tm="${esc(t.id)}" lang="ko" data-ime="ko" placeholder="메모">${esc(t.memo||'')}</textarea></li>`; }).join('');
   enhanceDates(box);   // 마감일 = 방문일 방식 날짜 칸
 }
