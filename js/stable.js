@@ -4,6 +4,8 @@
 //  아직 아무도 고치지 않았으면 cfg.seed(처음 내용)를 보여 주고 처음 고칠 때 함께 저장
 //  syTable({ id, type, cols:[{k, l, cls}], seed:[…], sort(a,b), extraHead, extraCell(r), onData(data) , el:{table, add, q, st, sum, log} })
 //   → { data(), change(fn(data)→data|null, what), render() }
+//  고르는 칸 (2026-11-30 · 협업 여행사 「구분」): cols 의 {k, l, pick:[값…], norm(v)→값} — 칸에 글자를 치지 않고 정해 둔 값 중에서 고름. 저장된 예전 글자는 norm 으로 읽어 보이고(저장된 값은 고를 때까지 그대로) 어느 값도 아니면 그 글자 그대로 한 줄 더
+//  묶음 (같은 날): cfg.group(r)→묶음 이름 — 이름이 바뀌는 줄 앞에 묶음 제목 줄 (cfg.sort 로 묶음끼리 모아 둘 것)
 window.syTable = function(cfg){
   const $ = s => document.querySelector(s), esc = SY.esc, user = SY.user() || {};
   const E = cfg.el;
@@ -28,6 +30,10 @@ window.syTable = function(cfg){
     catch(e){ st('저장 못 함','bad'); toast(e.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+(e.code||e.message)); return false; }
     finally{ busy=false; } }
   const cellHtml = v => esc(v||'');
+  const pickVal = (c, v) => c.norm ? c.norm(v) : (c.pick.includes(v) ? v : '');
+  const tdHtml = (c, r) => { if(!c.pick) return `<td class="c-${c.k} ${c.cls||''}" data-k="${c.k}" data-l="${esc(c.l)}" contenteditable="plaintext-only" spellcheck="false">${cellHtml(r[c.k])}</td>`;
+    const cur=pickVal(c, r[c.k]), old=!cur && String(r[c.k]||'').trim().replace(/\s+/g,' ');
+    return `<td class="c-${c.k} ${c.cls||''} pick"><select class="st-pick" data-pick="${c.k}" data-v="${esc(cur)}" data-l="${esc(c.l)}" title="${esc(c.l)}">${cur ? '' : `<option value="" selected>${esc(old||'')}</option>`}${c.pick.map(o=>`<option${o===cur?' selected':''}>${esc(o)}</option>`).join('')}</select></td>`; };
   function render(){
     const tb=$(E.table); if(!tb) return;
     const q=String(($(E.q)||{}).value||'').replace(/\s/g,'').toLowerCase();
@@ -35,7 +41,8 @@ window.syTable = function(cfg){
     if(q) L=L.filter(r=>cfg.cols.map(c=>r[c.k]||'').join(' ').replace(/\s/g,'').toLowerCase().includes(q));
     if(E.sum && $(E.sum)) $(E.sum).textContent = `${data.rows.length}개${q?` · 찾은 ${L.length}개`:''}`;
     tb.innerHTML = `<thead><tr>${cfg.cols.map(c=>`<th class="c-${c.k}">${c.l}</th>`).join('')}${cfg.extraHead||''}<th></th></tr></thead><tbody>`
-      + (L.length ? L.map(r=>`<tr data-sid="${esc(r.id)}">${cfg.cols.map(c=>`<td class="c-${c.k} ${c.cls||''}" data-k="${c.k}" data-l="${esc(c.l)}" contenteditable="plaintext-only" spellcheck="false">${cellHtml(r[c.k])}</td>`).join('')}${cfg.extraCell ? cfg.extraCell(r) : ''}<td class="sx"><button type="button" class="st-x" data-sdel="${esc(r.id)}" title="이 줄 삭제">×</button></td></tr>`).join('')
+      + (L.length ? L.map((r,i)=>{ const g=cfg.group ? cfg.group(r) : '', head = cfg.group && (!i || cfg.group(L[i-1])!==g) ? `<tr class="st-grp"><td colspan="${cfg.cols.length+2}">${esc(g)} <small>${L.filter(x=>cfg.group(x)===g).length}곳</small></td></tr>` : '';
+          return head + `<tr data-sid="${esc(r.id)}">${cfg.cols.map(c=>tdHtml(c, r)).join('')}${cfg.extraCell ? cfg.extraCell(r) : ''}<td class="sx"><button type="button" class="st-x" data-sdel="${esc(r.id)}" title="이 줄 삭제">×</button></td></tr>`; }).join('')
         : `<tr><td colspan="${cfg.cols.length+2}" class="empty">${q?'찾은 것이 없습니다.':'아직 없습니다. 「＋ 추가」를 눌러 주세요.'}</td></tr>`) + `</tbody>`;
     const lg=(data.log||[]).slice(-1)[0]; if(E.log && $(E.log)) $(E.log).textContent = lg ? `마지막 수정: ${new Date(lg.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} · ${lg.by||''} · ${lg.what||''}` : (saved ? '' : '처음 내용 · 아직 고친 사람 없음');
     if(cfg.afterRender) cfg.afterRender(data);
@@ -52,6 +59,12 @@ window.syTable = function(cfg){
     const name=r[cfg.nameKey||cfg.cols[0].k]||'';
     const ok=await change(d=>{ const x=d.rows.find(y=>y.id===id); if(!x){ toast('그사이 다른 분이 이 줄을 지웠습니다.'); return null; } x[k]=v; return d; }, `고침: ${String(name).split('\n')[0]} · ${td.dataset.l}`);
     if(!ok) td.textContent=r[k]||''; });
+  // 고르는 칸
+  document.addEventListener('change', async e=>{ const s=e.target.closest && e.target.closest(E.table+' select[data-pick]'); if(!s) return;
+    const k=s.dataset.pick, v=s.value, id=s.closest('tr').dataset.sid, r=data.rows.find(x=>x.id===id); if(!r || !v){ render(); return; }
+    const name=r[cfg.nameKey||cfg.cols[0].k]||'';
+    const ok=await change(d=>{ const x=d.rows.find(y=>y.id===id); if(!x){ toast('그사이 다른 분이 이 줄을 지웠습니다.'); return null; } x[k]=v; return d; }, `고침: ${String(name).split('\n')[0]} · ${s.dataset.l} → ${v}`);
+    if(!ok) render(); });
   // 추가 · 삭제
   if(E.add && $(E.add)) $(E.add).onclick=async()=>{ const id='s'+Date.now().toString(36); const blank=Object.fromEntries(cfg.cols.map(c=>[c.k, ''])); Object.assign(blank, cfg.blank||{}, {id});
     if(await change(d=>{ d.rows.push(blank); return d; }, '추가')){ if(E.q && $(E.q)) $(E.q).value=''; render();
@@ -61,6 +74,6 @@ window.syTable = function(cfg){
     (cfg.ask||((m,f)=>{ if(confirm(m.replace(/<[^>]+>/g,''))) f(); }))(`「<b>${esc(name)}</b>」을(를) 삭제할까요? (팀이 함께 보는 표에서 빠집니다)`, ()=>change(dd=>{ dd.rows=dd.rows.filter(x=>x.id!==r.id); return dd; }, `삭제: ${name}`)); });
   if(E.q && $(E.q)) $(E.q).addEventListener('input', render);
   load();
-  SY.live.onRev(()=>{ if(!inTbl(document.activeElement) && !busy) load(true); });
+  SY.live.onRev(()=>{ const a=document.activeElement; if(!inTbl(a) && !(a && a.matches && a.matches(E.table+' select[data-pick]')) && !busy) load(true); });
   return { data:()=>data, change, render, reload:()=>load(true) };
 };
