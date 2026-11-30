@@ -2,11 +2,11 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs-15)/1.55 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
 /* 사유원 운영 보조 시스템 공통 헤더 (다른 화면과 같은 초록 줄) */
 header.sys-hd{background:var(--pine);color:var(--bg);padding:10px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-width:none;margin:0}
-header.sys-hd .sys-brand{color:var(--bg);text-decoration:none;font:600 var(--fs-18) "Noto Serif KR",serif;letter-spacing:.02em;white-space:nowrap}
+header.sys-hd .sys-brand{color:var(--bg);text-decoration:none;font:600 var(--fs-18) var(--serif);letter-spacing:.02em;white-space:nowrap}
 header.sys-hd .sys-brand:hover{text-decoration:underline;text-underline-offset:4px}
-header.sys-hd .sys-crumb{font:600 var(--fs-15) "Noto Sans KR",sans-serif;white-space:nowrap}
+header.sys-hd .sys-crumb{font:600 var(--fs-15) var(--sans);white-space:nowrap}
 header.sys-hd .sys-crumb::before{content:"›";margin:0 10px 0 2px;opacity:.55;font-weight:400}
-header.sys-hd .sys-me{font:600 var(--fs-13) "Noto Sans KR",sans-serif;margin-left:auto}
+header.sys-hd .sys-me{font:600 var(--fs-13) var(--sans);margin-left:auto}
 header{padding:16px 16px 4px;max-width:1100px;margin:0 auto}
 header h1{margin:0;font-size:var(--fs-22)}
 header p{margin:4px 0 0;color:var(--muted)}
@@ -78,19 +78,19 @@ input[type=checkbox],select,input[type=date]{cursor:pointer}
 .modal-box{background:var(--card);color:var(--ink);border-radius:var(--r-12);padding:20px;max-width:440px;width:100%;box-shadow:var(--shadow-4)}
 @media (prefers-color-scheme: dark){
   #tbl5 tbody tr:hover{background:var(--pine-soft)} }
-body{font:var(--fs-14)/1.6 "Noto Sans KR",system-ui,sans-serif}
+body{font:var(--fs-14)/1.6 var(--sans)}
 .card{border-radius:var(--r-12);padding:18px 20px}
-.card h2{font:600 var(--fs-17) "Noto Serif KR",serif}
-.card h3{font:600 var(--fs-15) "Noto Serif KR",serif;color:var(--pine)}
+.card h2{font:600 var(--fs-17) var(--serif)}
+.card h3{font:600 var(--fs-15) var(--serif);color:var(--pine)}
 .hint{font-size:var(--fs-12-5)}
 #nav button{padding:6px 14px;font-size:var(--fs-13-5);background:var(--white)}
 #nav button.on{font-weight:700}
-.btn{font:700 var(--fs-13) "Noto Sans KR",sans-serif}
+.btn{font:700 var(--fs-13) var(--sans)}
 .btn.ghost{background:var(--white);border-color:var(--line);color:var(--ink)}
 .btn.ghost:not(:disabled):hover{border-color:var(--pine);color:var(--pine);background:var(--white)}
 .btn:not(:disabled):hover{box-shadow:none;transform:none}
 #nav button:hover{box-shadow:none}
-select,input[type=text],input[type=number],input[type=date]{height:34px;border-radius:var(--r-6);font:var(--fs-14) "Noto Sans KR",sans-serif;background:var(--white)}
+select,input[type=text],input[type=number],input[type=date]{height:34px;border-radius:var(--r-6);font:var(--fs-14) var(--sans);background:var(--white)}
 textarea{background:var(--white);border-radius:var(--r-8)}
 th{background:var(--card-2)}
 .stat{background:var(--card-2);border:1px solid var(--line)}

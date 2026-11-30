@@ -706,7 +706,7 @@ html.book-guest #bookBody tr{cursor:default}
 .lcal{overflow:auto;flex:1;min-height:0}
 .lcal[hidden]{display:none}
 .lc-bar{display:flex;align-items:center;gap:8px;margin:2px 0 8px;flex-wrap:wrap}
-.lc-bar b{font:600 var(--fs-17) var(--serif,"Noto Serif KR",serif);min-width:110px;text-align:center}
+.lc-bar b{font:600 var(--fs-17) var(--serif);min-width:110px;text-align:center}
 .lc-bar .btn{min-height:var(--btn-sm-h,28px);padding:2px var(--btn-sm-px,10px);font-size:var(--fs-12)}
 .lc-bar .hint{margin:0 0 0 6px}
 .lc-grid{display:grid;grid-template-columns:repeat(7,minmax(110px,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);min-width:780px}
@@ -1139,7 +1139,7 @@ html.g-loading body{overflow:hidden}
 /* 추후과업 메시지 관리 · 전산 비고 규칙 참고 (2026-11-24 · js/group/09-tasks.js ERP_NOTE_RULES) */
 .tcfg-rule{border:1px solid var(--green-86);background:var(--gray-97a);border-radius:var(--r-8);padding:6px 10px;margin:4px 0 8px}
 .tcfg-rule summary{cursor:pointer;font-weight:700;font-size:var(--fs-13);color:var(--pine)}
-.tcfg-rule pre{white-space:pre-wrap;word-break:keep-all;font:var(--fs-13)/1.7 "Noto Sans KR",sans-serif;color:var(--gray-17);margin:8px 0 2px;max-height:52vh;overflow:auto}
+.tcfg-rule pre{white-space:pre-wrap;word-break:keep-all;font:var(--fs-13)/1.7 var(--sans);color:var(--gray-17);margin:8px 0 2px;max-height:52vh;overflow:auto}
 /* 담당 = 멤버 드롭다운 (2026-11-24) */
 .it-s select.it-stfsel,.it-xl select.it-stfsel{width:100%;height:34px;border:1.5px solid var(--green-68);border-radius:var(--r-6);padding:0 6px;background:var(--green-96);color:var(--pine);font:600 var(--fs-13) var(--sans);cursor:pointer}
 .it-s.missing select.it-stfsel,.it-xl.missing select.it-stfsel{border-color:var(--red-66);background:var(--gray-96a);color:var(--red)}   /* 담당이 비면 빨강 — 다른 빈 칸(.missing)과 같은 색 (2026-11-27) */
