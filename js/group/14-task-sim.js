@@ -128,7 +128,7 @@ function myDueList(){
 function todayDueHTML(){
   const today=ymd(new Date()), list=myDueList();
   const nLate=list.filter(T=>T.due && T.due<today).length;
-  return `<h3 class="my-h sub">오늘 마감 <small>${list.length}개${nLate?` · <b class="late">지난 마감 ${nLate}개</b>`:''}</small></h3>` + (list.length ? tkListHTML(list).replace('pc-list tk-list', 'pc-list tk-list today-due') : '<p class="hint">오늘 마감인 과업이 없습니다.</p>');
+  return `<h3 class="my-h sub">오늘까지 <small>${list.length}개${nLate?` · <b class="late">지난 마감 ${nLate}개</b>`:''}</small></h3>` + (list.length ? tkListHTML(list).replace('pc-list tk-list', 'pc-list tk-list today-due') : '<p class="hint">오늘 마감인 과업이 없습니다.</p>');
 }
 const myCk = (o, t) => !o.personal && SELF_DONE.has(t.id) ? `<label class="my-ck self" title="예약을 열어 처리하면 완료됩니다 (체크하면 그 예약을 엶)"><input type="checkbox" data-myopenck="${esc(t.id)}"></label>` : `<label class="my-ck" title="체크하면 완료"><input type="checkbox" data-myck="${o.personal?'p':'g'}|${esc(o.r.id)}|${esc(t.id)}"></label>`;   // 전산 예약 · 전산 내역 대조 · 담당 입력처럼 예약에서 끝나는 과업도 체크 칸 (체크하면 그 예약을 엶, 2026-11-19)
 document.addEventListener('change', e=>{ if(!(e.target.dataset && e.target.dataset.myopenck)) return; e.target.checked=false; const li=e.target.closest('li'), src=li?.querySelector('[data-myopen]') || e.target.closest('[data-myopen]');   // 과업 줄의 출처 버튼(그 예약)
@@ -205,7 +205,7 @@ function renderMy(){ paintMySet();
   $('#myTabs').innerHTML = `<button type="button" data-mt="main">메인</button>` + order.map(c=>`<button type="button" data-mt="${esc(catTab(c))}">${esc(catLabel(c))}</button>`).join('');
   document.querySelectorAll('#myTabs [data-mt]').forEach(b=>b.classList.toggle('on', b.dataset.mt===myTab));
   // 휴대폰(700px 아래)에서는 탭 대신 드롭다운으로 구분을 고름 (2026-11-26 · css/group.css 맨 아래 — 구분이 많아도 한 줄)
-  { const sel=$('#myTabSel'); if(sel){ sel.innerHTML = `<option value="main">오늘 마감</option>`   /* 휴대폰에서는 「메인」 대신 「오늘 마감」 — 오늘 마감 목록만 보임 (개인 업무 입력 · 구분 칸은 css/group.css 맨 아래에서 숨김 · 2026-11-26) */ + order.map(c=>`<option value="${esc(catTab(c))}">${esc(catLabel(c))}</option>`).join(''); sel.value=myTab; } }
+  { const sel=$('#myTabSel'); if(sel){ sel.innerHTML = `<option value="main">오늘까지</option>`   /* 휴대폰에서는 「메인」 대신 「오늘 마감」 — 오늘 마감 목록만 보임 (개인 업무 입력 · 구분 칸은 css/group.css 맨 아래에서 숨김 · 2026-11-26) */ + order.map(c=>`<option value="${esc(catTab(c))}">${esc(catLabel(c))}</option>`).join(''); sel.value=myTab; } }
   $('#myPast').closest('label').hidden = myTab!=='group';
   const nG = open.reduce((s,o)=>s+o.left.length,0), persAll = myPersonalOpen(), nP = persAll.reduce((s,o)=>s+o.left.length,0);
   const recLi = (o, ts) => `<li class="r my-tg" ${o.personal?`data-popen="${esc(o.r.id)}"`:`data-myopen="${esc(o.r.id)}"`}><span class="who">`

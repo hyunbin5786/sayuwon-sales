@@ -183,7 +183,7 @@ let dashTomorrow = new Set(), dashWho = '', dashLoading = false, dashMem = (()=>
 // ===== 대시보드 마감 기간 버튼 (2026-11-24): 위 왼쪽 — 오늘 마감 · 내일 마감 · 이번주 마감 · 이번달 마감 · 기간설정(시작일 ~ 끝날) · 오른쪽 = 검색 =====
 //  오늘 · 내일 · 이번주(이번 일요일까지) · 이번달(말일까지) = 그날까지 마감인 것 (지난 것 포함) · 기간설정 = 고른 시작일 ~ 끝날 마감인 것만
 //  고른 것은 이 브라우저에 기억 (sy_dash_range)
-const DASH_RANGES = [['today','오늘 마감'],['tomorrow','내일 마감'],['week','이번주 마감'],['month','이번달 마감'],['custom','기간설정']];
+const DASH_RANGES = [['today','오늘까지'],['tomorrow','내일까지'],['week','이번주까지'],['month','이번달까지'],['custom','기간설정']];
 let dashRange = (()=>{ try{ const v=JSON.parse(localStorage.getItem('sy_dash_range')||'null'); return v && v.k ? v : {k:'today'}; }catch(_){ return {k:'today'}; } })();
 function dashRangeDates(today){   // [시작('' = 처음부터), 끝]
   const d=new Date(today+'T00:00'), add=n=>{ const x=new Date(d); x.setDate(x.getDate()+n); return opsYmd(x); };
@@ -588,7 +588,7 @@ function renderDash(){ if(!dashData) return; paintRange();
   const dl = d => d<today ? `<span class="late">지남 ${esc(opsDateLabel(d))}</span>` : d===today ? '오늘' : d===tomorrow ? '내일' : esc(opsDateLabel(d));
   const first = r => r.due.reduce((m,t)=>t.due<m?t.due:m, '9999');
   // 마감 기간 (2026-11-24 · 위 왼쪽 버튼 · 「내일 마감도 보기」 대신): 오늘 · 내일 · 이번주 · 이번달 = 그날까지(지난 것 포함) · 기간설정 = 고른 시작일 ~ 끝날
-  const [rFrom, rTo] = dashRangeDates(today), rLabel = DASH_RANGES.find(x=>x[0]===dashRange.k)?.[1] || '오늘 마감';
+  const [rFrom, rTo] = dashRangeDates(today), rLabel = DASH_RANGES.find(x=>x[0]===dashRange.k)?.[1] || '오늘까지';
   const list = src => ({ L:src.map(r=>({...r, due:r.tasks.filter(t=>(!rFrom || t.due>=rFrom) && t.due<=rTo)})).filter(r=>r.due.length).sort((a,b)=>first(a).localeCompare(first(b)) || a.name.localeCompare(b.name)) });
   const items = (L, showOwner, who) => L.map(r=>{ const late=r.due.some(t=>t.due<today), sw=who && r.rid && !r.cm && memNames.length, ro=!sw && showOwner;   // sw = 담당자 고르기 (위 dWho) · ro = 바꿀 수 없는 줄의 같은 모양 담당 (dWhoRO)
     const D=r.due.slice().sort((a,b)=>a.due.localeCompare(b.due)), A=r.href ? `a href="${r.href}"` : 'div class="dnolink"';
@@ -630,7 +630,7 @@ function renderDash(){ if(!dashData) return; paintRange();
       if(r.kind==='기타') return `<li class="dtd">${r.due.map(t=>`<div class="dtd-t">${ck(r,t)}<span class="dk ${k[1]}">${r.acc ? '사고' : r.gsrc || k[0]}</span>${r.go ? `<a class="dtd-x" href="${esc(r.go)}" title="그 화면으로 (등록된 곳)">${esc(r.name)}</a>` : `<button type="button" class="dtd-x" ${open(r)} title="나의 할일에서 고치기">${esc(r.name)}</button>`}${late(t)}</div>`).join('')}</li>`;   // go = 그 과업이 등록된 화면 (2026-11-30 · js/opslib.js opsTaskLink — 사고 · 공통 업무 배정 · 예약 취소 요청 …) · 이름을 누르면 그 화면으로, 구분 이름표는 그 화면 이름 · 돋보기 바로가기는 없앰 (같은 날 운영팀)
       return `<li class="dtd"><div class="dtd-h"><span class="dk ${k[1]}">${k[0]}</span><button type="button" class="dtd-x dtd-name" ${open(r)} title="눌러서 바로 고치기 (팝업)">${esc(r.name)}</button></div>`   // 돋보기 바로가기는 없앰 (2026-11-30 운영팀 — 이름을 누르면 그 예약 · 통화가 열림)
         + r.due.map(t=>`<div class="dtd-t">${ck(r,t)}<button type="button" class="dtd-x" ${open(r)} title="눌러서 바로 고치기 (팝업)">${esc(t.title)}</button>${late(t)}</div>`).join('') + `</li>`; };
-    return `<div class="dcol dtoday"><div class="dcol-h"><b>오늘 마감${me?` · ${esc(me)}`:''}</b><span class="dn">${n}</span></div>`
+    return `<div class="dcol dtoday"><div class="dcol-h"><b>오늘까지${me?` · ${esc(me)}`:''}</b><span class="dn">${n}</span></div>`
       + (L.length ? `<ul class="dlist dtd-list">${L.map(li).join('')}</ul>` : `<p class="hint dempty">${q?'검색에 맞는 것이 없습니다.':'마감인 내 과업이 없습니다.'}</p>`) + `</div>`; };
   const commonBox = () => { const {L}=list(noown), n=L.length+alerts.length;
     return `<div class="dcol dcommon"><div class="dcol-h"><b>공통 업무</b>${cmMgrBtn}<span class="dn">${n}</span></div>`
