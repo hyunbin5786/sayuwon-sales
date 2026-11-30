@@ -6,10 +6,10 @@
 <title>다음날 고객 응대 준비 · 사유원 운영 보조 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261130zzf">
-<link rel="stylesheet" href="css/prep.css?v=20261130zzf">
-<link rel="stylesheet" href="css/mypop.css?v=20261130zzf">
-<link rel="stylesheet" href="css/menu.css?v=20261130zzf">
+<link rel="stylesheet" href="css/tokens.css?v=20261130zzm">
+<link rel="stylesheet" href="css/prep.css?v=20261130zzm">
+<link rel="stylesheet" href="css/mypop.css?v=20261130zzm">
+<link rel="stylesheet" href="css/menu.css?v=20261130zzm">
 </head>
 <body>
 <header>
@@ -37,7 +37,7 @@
   <!-- ② 티켓 발권 대상 (예전 이름: 10인 이상 손님 목록) -->
   <section class="panel off" id="p2">
     <h2><span class="step">2</span>티켓 발권 대상 <small id="p2Sum"></small>
-      <span class="right"><button class="btn line-g sm" id="agBtn" type="button" title="늘 단체로 들어가는 여행사 · 업체 (아너드 등) — 엑셀을 읽을 때 먼저 보고 단체로">여행사 등록</button><label class="hint" style="display:flex;gap:4px;align-items:center">기준 <input id="minPpl" type="number" min="1" value="10" style="width:56px;height:28px;border:1px solid var(--line);border-radius:5px;padding:0 6px">명 이상</label></span></h2>
+      <span class="right"><button class="btn line-g sm" id="agBtn" type="button" title="늘 단체로 들어가는 여행사 · 업체 (아너드 등) — 엑셀을 읽을 때 먼저 보고 단체로">여행사 등록</button><label class="hint" style="display:flex;gap:4px;align-items:center">기준 <input id="minPpl" type="number" min="1" value="10" style="width:56px;height:28px;border:1px solid var(--line);border-radius:var(--r-5);padding:0 6px">명 이상</label></span></h2>
     <div class="tw"><table><thead><tr><th></th><th>구분</th><th>성명 (엑셀)</th><th>연락처</th><th class="num">인원</th><th>상품</th><th>단체예약 연결</th></tr></thead><tbody id="listBody"></tbody></table></div>
   </section>
 
@@ -84,10 +84,10 @@
 
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="js/common.js?v=20261130zzf"></script>
-<script src="js/prep.js?v=20261130zzf"></script>
-<script src="js/mypop.js?v=20261130zzf"></script>
-<script src="js/menu.js?v=20261130zzf"></script>
-<script src="js/timepick.js?v=20261130zzf"></script>
+<script src="js/common.js?v=20261130zzm"></script>
+<script src="js/prep.js?v=20261130zzm"></script>
+<script src="js/mypop.js?v=20261130zzm"></script>
+<script src="js/menu.js?v=20261130zzm"></script>
+<script src="js/timepick.js?v=20261130zzm"></script>
 </body>
 </html>

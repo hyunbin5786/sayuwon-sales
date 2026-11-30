@@ -11,12 +11,13 @@
      - 2026-11-25: 홍보 기자 리스트(press) · 고객 응대 매뉴얼(manual) 표도 되살림 (서버 api 10 부터 · 매뉴얼에 올린 파일도 제 종류로)
      - 비어 있는 새 DB 에 통째로 넣을 때도 이 도구 (② 로). 쓰는 법 · 파일 모양은 docs 20절 -->
 <script>(function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("../"); }catch(e){} })();</script>
+<link rel="stylesheet" href="../css/tokens.css?v=20261130zzm">
 <style>
-  body{font:15px/1.6 "Noto Sans KR",system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;color:#22231f;background:#f6f5f1}
-  h1{font-size:20px} button{margin-top:14px;padding:10px 18px;border:0;border-radius:6px;background:#3f5236;color:#fff;font:inherit;font-weight:600;cursor:pointer} button:disabled{opacity:.5;cursor:default}
-  label{display:block;margin:10px 0 2px;font-weight:600} label.opt{font-weight:400;margin:4px 0} input[type=password],input[type=file]{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cfccc0;border-radius:6px;font:inherit;background:#fff}
-  #sum,#log{margin-top:14px;padding:12px;background:#fff;border:1px solid #e2e0d8;border-radius:8px;white-space:pre-wrap;font:13px/1.6 ui-monospace,Consolas,monospace} #log{min-height:80px}
-  .hint{color:#6b6d66;font-size:13px} .ok{color:#2f6b2f;font-weight:700} .err{color:#b3261e;font-weight:700} a{color:#3f5236}
+  body{font:var(--fs-15)/1.6 "Noto Sans KR",system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;color:var(--ink);background:var(--card-2)}
+  h1{font-size:var(--fs-20)} button{margin-top:14px;padding:10px 18px;border:0;border-radius:var(--r-6);background:var(--pine);color:var(--white);font:inherit;font-weight:600;cursor:pointer} button:disabled{opacity:.5;cursor:default}
+  label{display:block;margin:10px 0 2px;font-weight:600} label.opt{font-weight:400;margin:4px 0} input[type=password],input[type=file]{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--yellow-82a);border-radius:var(--r-6);font:inherit;background:var(--white)}
+  #sum,#log{margin-top:14px;padding:12px;background:var(--white);border:1px solid var(--gray-90);border-radius:var(--r-8);white-space:pre-wrap;font:var(--fs-13)/1.6 ui-monospace,Consolas,monospace} #log{min-height:80px}
+  .hint{color:var(--gray-45);font-size:var(--fs-13)} .ok{color:var(--green-40);font-weight:700} .err{color:var(--red-40);font-weight:700} a{color:var(--pine)}
 </style>
 </head>
 <body>
@@ -32,7 +33,7 @@
 <input type="password" id="mkey" autocomplete="off">
 <button id="go" disabled>되살리기 시작</button>
 <div id="log"></div>
-<script src="../js/common.js?v=20261130zzf"></script>
+<script src="../js/common.js?v=20261130zzm"></script>
 <script>
 (function(){
   const $ = id => document.getElementById(id), logEl = $('log');
