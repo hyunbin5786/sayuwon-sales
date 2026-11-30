@@ -33,7 +33,7 @@
   //  담당자가 없거나 멤버에서 빠진 사람이면 첫 화면 공통 업무에 뜸 (js/portal.js commonExtra 의 cancel · 이 화면은 아무것도 만들지 않음)
   const TASK_TYPE='개인업무';
   let members=[];   // 멤버관리에 등록된 사람 (뺀 사람 제외)
-  SY.call({action:'members'}).then(j=>{ members=(j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean); paintOwner(); paintFormOwner(); render(); }).catch(()=>{});
+  SY.call({action:'members'}).then(j=>{ members=(j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean); paintFormOwner(); refillOwner(); render(); }).catch(()=>{});
   const cxTasks = id => (lastItems||[]).filter(x=>!x.deleted && x.callType===TASK_TYPE).map(x=>{ let j=null; try{ j=JSON.parse(x.history||'null'); }catch(_){} const d=j && j.d;
     return d && d.cm && d.cm.id==='cancel' && (d.cm.keys||[]).includes(id) ? {it:x, j, owner:String(d.owner||x.owner||'').trim()} : null; }).filter(Boolean);
   const ownerOf = r => { const t=cxTasks(r.id)[0]; return t ? t.owner : String(r.owner||'').trim(); };   // 첫 화면에서 배정한 것도 담당으로 봄
@@ -52,25 +52,18 @@
     await SY.call({action:'put', item}); if(SY.live) SY.live.post({t:'put', item});
     lastItems=[...lastItems.filter(x=>x.id!==tid), item];
   }
-  // 담당자 설정 (2026-11-30 · 운영팀 「대부분 한 명으로 고정」): 요청 목록 머리줄의 담당자 고르기 — 모두가 같이 씀 · 공유 기록 한 줄 id cxcfg (통화 구분 「취소요청설정」 · {owner, at, by, log})
-  //  새로 보내는 요청은 늘 이 사람에게 감 (비었거나 멤버에서 빠진 사람이면 공통 업무) · 바꿔도 이미 보낸 요청의 담당은 그대로
-  const CFG_ID='cxcfg', CFG_TYPE='취소요청설정';
-  const cfgOf = () => { const it=(lastItems||[]).find(x=>x.id===CFG_ID && !x.deleted); try{ return JSON.parse((it && it.history)||'null')||{}; }catch(_){ return {}; } };
-  // 담당자 고르기의 항목 (머리줄 설정 · 요청서 · 목록 「담당」 열이 같이 씀): 없음(공통 업무) + 멤버 + 지금 값이 멤버가 아니면 「(멤버 아님)」
-  const ownerOpts = cur => { const names=[...members].sort((a,b)=>a.localeCompare(b,'ko'));
-    return `<option value=""${cur?'':' selected'}>없음 (공통 업무)</option>` + names.map(n=>`<option${n===cur?' selected':''}>${esc(n)}</option>`).join('')
-      + (cur && !names.includes(cur) ? `<option selected value="${esc(cur)}">${esc(cur)} (멤버 아님)</option>` : ''); };
-  function paintOwner(){ const s=$('#cxOwner'); if(!s || document.activeElement===s) return; const cur=String(cfgOf().owner||''); s.innerHTML=ownerOpts(cur); s.value=cur; }
-  // 요청서의 담당자 (2026-11-30 운영팀 「취소 요청할 때 담당자를 넣을 수 있도록」): 새 요청서 = 머리줄 설정의 사람 · 고칠 때 = 그 요청의 담당
-  function paintFormOwner(v){ const s=$('#fOwner'); if(!s) return; const cur=v!==undefined ? String(v||'') : s.value; s.innerHTML=ownerOpts(cur); s.value=cur; }
-  $('#cxOwner').addEventListener('change', async e=>{ const s=e.target, v=s.value, me=user.name||'', at=new Date().toISOString(); s.disabled=true;
-    try{ await fetchAll(); const it=(lastItems||[]).find(x=>x.id===CFG_ID && !x.deleted), h=cfgOf();
-      const item={...(it||{}), id:CFG_ID, callType:CFG_TYPE, saved:(it && it.saved)||at, takenBy:(it && it.takenBy)||me, owner:'', summary:`예약 취소 요청 담당자 · ${v||'없음'}`, history:JSON.stringify({owner:v, at, by:me, log:[...(h.log||[]), {at, by:me, what:`담당자 ${h.owner||'없음'} → ${v||'없음'}`}].slice(-60)})};
-      await SY.call({action:'put', item}); if(SY.live) SY.live.post({t:'put', item}); lastItems=[...lastItems.filter(x=>x.id!==CFG_ID), item];
-      if(!editId){ const clean=snapForm()===snap0; paintFormOwner(v); if(clean) snap0=snapForm(); dirty(); }   // 새 요청서의 담당자도 따라감
-      toast(v ? `새 취소 요청은 ${v} 님에게 갑니다.` : '새 취소 요청은 첫 화면 공통 업무로 갑니다.'); }
-    catch(er){ toast('담당자를 저장하지 못했습니다: '+(er.code||er.message), 4000); }
-    finally{ s.disabled=false; s.blur(); paintOwner(); } });
+  // 요청서의 기본 담당자 (2026-11-30 운영팀 「많은 사람들이 담당자로 지정하는 사람을 자동으로 우선 채워주면」 · 예전 머리줄 「담당자」 고정 설정은 없앰):
+  //  최근 보낸 요청 50건의 담당(첫 화면에서 배정한 사람 포함 · 멤버인 사람만) 가운데 가장 많이 지정된 사람 — 같으면 더 최근에 지정된 사람 · 아무도 없으면 비움(공통 업무)
+  function topOwner(){ const cnt=new Map(), last=new Map();
+    [...reqs].sort((a,b)=>String(b.at||"").localeCompare(String(a.at||""))).slice(0,50).forEach((r,i)=>{ const o=ownerOf(r); if(!o || !ownerOk(o)) return; cnt.set(o,(cnt.get(o)||0)+1); if(!last.has(o)) last.set(o,i); });
+    return [...cnt.keys()].sort((a,b)=>cnt.get(b)-cnt.get(a) || last.get(a)-last.get(b))[0] || ""; }
+  // 담당자 고르기의 항목 (요청서 · 목록 「담당」 열이 같이 씀): 없음(공통 업무) + 멤버 + 지금 값이 멤버가 아니면 「(멤버 아님)」
+  const ownerOpts = cur => { const names=[...members].sort((a,b)=>a.localeCompare(b,"ko"));
+    return `<option value=""${cur?"":" selected"}>없음 (공통 업무)</option>` + names.map(n=>`<option${n===cur?" selected":""}>${esc(n)}</option>`).join("")
+      + (cur && !names.includes(cur) ? `<option selected value="${esc(cur)}">${esc(cur)} (멤버 아님)</option>` : ""); };
+  function paintFormOwner(v){ const s=$("#fOwner"); if(!s) return; const cur=v!==undefined ? String(v||"") : s.value; s.innerHTML=ownerOpts(cur); s.value=cur; }
+  // 새 요청서이고 아직 아무것도 안 고쳤으면 기본 담당자를 다시 채움 (목록 · 멤버를 받은 뒤)
+  const refillOwner = () => { if(!editId && snap0 && snapForm()===snap0){ paintFormOwner(topOwner()); snap0=snapForm(); dirty(); } };
   const ownerOk = n => !!n && (!members.length || members.includes(n));
   async function saveAll(list){
     const at=new Date().toISOString(), by=user.name||'', packs=[]; let cur=[], size=0;
@@ -91,7 +84,7 @@
   async function load(){
     if(!SY.getKey()){ $('#keyBox').hidden=false; return; }
     try{ reqs=(await fetchAll()).rows; loaded=true; $('#keyBox').hidden=true;
-      if(!editId && snapForm()===snap0){ paintFormOwner(cfgOf().owner||''); snap0=snapForm(); }   // 새 요청서의 담당자 = 머리줄 설정 (받은 뒤에 앎)
+      refillOwner();   // 새 요청서의 담당자 = 가장 많이 지정된 사람 (목록을 받은 뒤에 앎)
       render(); openFromUrl(); }
     catch(e){ if(e.code==='bad_key'){ $('#keyBox').hidden=false; toast(SY.authFail()); } else st('불러오지 못함 — 잠시 뒤 다시 열어 주세요', 'bad'); loadFailed=true; render(); }
   }
@@ -292,7 +285,7 @@
 
   function resetForm(){ ['fErp','fName','fPhone','fNo','fWhyTxt','fBank','fAccNo','fAccName','fCnt','fPpl'].forEach(id=>$('#'+id).value=''); setDate(''); $('#fErpOk').hidden=true; $('#fErpErr').hidden=true;
     [['fSite','홈페이지'],['fKind','전체 환불'],['fDoc',''],['fWhy','고객 직접 취소 불가'],['fAccOwn','본인'],['fPay',null]].forEach(([id,v])=>setSeg(id,v));
-    editId=null; formFiles=[]; origUrls=new Set(); formErp=''; formPayTxt=''; accAuto=true; editOwner0=''; editPay0=null; paintFormOwner(cfgOf().owner||'');
+    editId=null; formFiles=[]; origUrls=new Set(); formErp=''; formPayTxt=''; accAuto=true; editOwner0=''; editPay0=null; paintFormOwner(topOwner());
     $('#fEditBar').hidden=true; $('#fEditCancel').hidden=true; $('#fReset').hidden=false; $('#fSend').textContent='취소 요청 보내기';
     if(hitId){ hitId=''; render(); }
     syncKind(); syncDoc(); syncWhy(); syncAcc(); syncPay(); snap0=snapForm(); dirty(); }
@@ -356,7 +349,7 @@
 
   // ---------- ② 목록 · 처리 ----------
   let loadFailed=false;
-  function render(){ paintOwner();
+  function render(){
     const nOpen=reqs.filter(r=>!r.done).length, nMiss=reqs.filter(r=>!r.done && missOf(r).length).length;
     $('#openN').textContent = nOpen ? nOpen : ''; $('#missN').textContent = nMiss ? nMiss : '';
     // 받는 동안은 스켈레톤 (2026-11-27 · 예전에는 로그인했는데도 「로그인하면 …」이 잠깐 보였음) · 로그인 안 함 · 못 받음 = 예전 글 그대로
