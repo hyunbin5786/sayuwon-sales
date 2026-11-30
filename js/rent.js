@@ -26,7 +26,7 @@
     {id:'r8', item:'(실내) PPT 세미나', basis:'30분', price:'500,000원', extra:'', place:'몽몽차방, 당두봉갈', note:''},
     {id:'r9', item:'(단체행사)', basis:'', price:'', extra:'', place:'(100명 내외) 사담 수변 무대/심포니6/매원평전\n(50명 내외) 소요헌 사담 수변 무대/명정\n(30명 내외) 유원 사야정\n(10인 이하) 소요헌, 현암, 유원 사야정', note:''},
   ];
-  let rows=DEFAULT.map(r=>({...r})), log=[], saved=false, loaded=false, busy=false, editId=null, arrange=false;
+  let rows=DEFAULT.map(r=>({...r})), log=[], saved=false, loaded=false, busy=false, editId=null;
 
   // ---------- 받기 · 저장 ----------
   function fromItems(items){ const it=(items||[]).find(x=>x.id===ID && !x.deleted); let h=null; try{ h=JSON.parse((it && it.history)||'null'); }catch(_){}
@@ -59,19 +59,30 @@
     const q=$('#q').value.trim().toLowerCase().replace(/\s/g,'');
     const list=rows.filter(r=>!q || COLS.map(([k])=>r[k]||'').join(' ').toLowerCase().replace(/\s/g,'').includes(q));
     $('#sum').textContent = `${rows.length}개${q?` · 찾은 ${list.length}개`:''}`;
-    $('#head').innerHTML = `<tr>${CORE.map(([,l])=>`<th>${l}</th>`).join('')}<th></th></tr>`;
-    $('#body').innerHTML = list.length ? list.map(r=>{ const i=rows.indexOf(r), more=String(r.price||'').split('\n').filter(s=>s.trim()).length>1;
-      return `<tr data-rid="${esc(r.id)}"${peekId===r.id?' class="on"':''}><td data-l="항목" class="c-item"><b>${esc(first(r.item))}</b></td><td data-l="산출 기준" class="c-basis">${esc(first(r.basis))}${String(r.basis||'').includes('\n')?' <small class="more">…</small>':''}</td>`
+    $('#head').innerHTML = `<tr><th class="c-grip"></th>${CORE.map(([,l])=>`<th>${l}</th>`).join('')}<th></th></tr>`;
+    $('#body').innerHTML = list.length ? list.map(r=>{ const more=String(r.price||'').split('\n').filter(s=>s.trim()).length>1;
+      return `<tr data-rid="${esc(r.id)}"${peekId===r.id?' class="on"':''}><td class="c-grip">${q?'':'<span class="rdrag" title="끌어서 순서 바꾸기">⠿</span>'}</td><td data-l="항목" class="c-item"><b>${esc(first(r.item))}</b></td><td data-l="산출 기준" class="c-basis">${esc(first(r.basis))}${String(r.basis||'').includes('\n')?' <small class="more">…</small>':''}</td>`
         + `<td data-l="기준 금액" class="c-price">${esc(first(r.price))}${more?' <small class="more">외 내역</small>':''}</td><td data-l="장소" class="c-place">${esc(placeShort(r.place))}</td>`
-        + (arrange ? `<td class="acts"><button type="button" class="btn" data-mv="${esc(r.id)}|-1"${i===0?' disabled':''} title="위로">↑</button><button type="button" class="btn" data-mv="${esc(r.id)}|1"${i===rows.length-1?' disabled':''} title="아래로">↓</button><button type="button" class="btn primary" data-del="${esc(r.id)}">빼기</button></td>`
-          : `<td class="acts"><button type="button" class="btn sm" data-peek="${esc(r.id)}">자세히 보기</button></td>`) + `</tr>`; }).join('')
-      : `<tr><td colspan="${CORE.length+1}" class="empty">${q?'찾은 항목이 없습니다.':'항목이 없습니다. 「＋ 항목 추가」를 눌러 주세요.'}</td></tr>`;
+        + `<td class="acts"><button type="button" class="btn sm" data-peek="${esc(r.id)}">자세히 보기</button></td></tr>`; }).join('')
+      : `<tr><td colspan="${CORE.length+2}" class="empty">${q?'찾은 항목이 없습니다.':'항목이 없습니다. 「＋ 항목 추가」를 눌러 주세요.'}</td></tr>`;
     if(peekId) paintPeek();
     const last=log[log.length-1]; $('#log').textContent = last ? `마지막 수정: ${new Date(last.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} · ${last.by||''} · ${last.what||''}` : (saved ? '' : '처음 내용 (2026-11-24 대관 안내 자료) · 아직 고친 사람 없음');
-    $('#editMode').classList.toggle('primary', arrange); $('#editMode').textContent = arrange ? '순서 · 빼기 끝' : '순서 · 빼기';
   }
   $('#q').addEventListener('input', render);
-  $('#editMode').onclick=()=>{ arrange=!arrange; render(); };
+  // 끌어서 순서 바꾸기 (2026-11-30 · ⠿ 를 잡고 · 나의 할일 과업 줄과 같은 방식 js/personal.js): 찾는 중에는 손잡이가 없음(일부만 보이는 목록) · 놓으면 최신을 받아 그 위에서 옮겨 저장
+  let dragId=null;
+  const bodyRows = () => document.querySelectorAll('#body tr[data-rid]');
+  $('#body').addEventListener('mousedown', e=>{ const h=e.target.closest('.rdrag'); if(h) h.closest('tr').draggable=true; });
+  $('#body').addEventListener('dragstart', e=>{ const tr=e.target.closest('tr[data-rid]'); if(!tr || !tr.draggable) return; dragId=tr.dataset.rid; tr.classList.add('dragging'); e.dataTransfer.effectAllowed='move'; try{ e.dataTransfer.setData('text/plain', dragId); }catch(_){} });
+  $('#body').addEventListener('dragover', e=>{ if(!dragId) return; const tr=e.target.closest('tr[data-rid]'); if(!tr) return; e.preventDefault();
+    bodyRows().forEach(x=>x.classList.remove('drop-before','drop-after'));
+    if(tr.dataset.rid!==dragId){ const r=tr.getBoundingClientRect(); tr.classList.add(e.clientY < r.top+r.height/2 ? 'drop-before' : 'drop-after'); } });
+  $('#body').addEventListener('drop', e=>{ if(!dragId) return; e.preventDefault(); const tr=e.target.closest('tr[data-rid]'), id=dragId; dragId=null; if(!tr || tr.dataset.rid===id) return;
+    const to=tr.dataset.rid, before=tr.classList.contains('drop-before'), name=first((rows.find(x=>x.id===id)||{}).item);
+    change(list=>{ const from=list.findIndex(x=>x.id===id); if(from<0) return null; const [moved]=list.splice(from,1); let k=list.findIndex(x=>x.id===to); if(k<0) return null; if(!before) k++; list.splice(k,0,moved); return list; }, `순서 바꿈: ${name}`); });
+  $('#body').addEventListener('dragend', ()=>{ dragId=null; bodyRows().forEach(x=>{ x.draggable=false; x.classList.remove('dragging','drop-before','drop-after'); }); });
+  document.addEventListener('mouseup', ()=>{ if(!dragId) document.querySelectorAll('#body tr[draggable="true"]').forEach(x=>x.draggable=false); });
+  document.addEventListener('dragover', e=>{ if(!dragId) return; const EDGE=70, H=window.innerHeight, sp=e.clientY<EDGE ? -Math.ceil((EDGE-e.clientY)/3) : e.clientY>H-EDGE ? Math.ceil((e.clientY-(H-EDGE))/3) : 0; if(sp) window.scrollBy(0, sp); });   // 화면 끝에서 저절로 스크롤
 
   // ---------- 고치기 · 더하기 ----------
   function openEdit(id){ editId=id; const r=id ? rows.find(x=>x.id===id) : {};
@@ -91,7 +102,7 @@
       return [...list, {id:'r'+Date.now().toString(36), ...v}]; }, id ? `고침: ${name}` : `추가: ${name}`);
     if(ok){ closeEdit(); toast(id ? `「${name}」을 고쳤습니다.` : `「${name}」을 추가했습니다.`); } };
   $('#eDel').onclick=()=>{ const r=rows.find(x=>x.id===editId); if(r) askDel(r); };
-  // ---------- 순서 · 빼기 ----------
+  // ---------- 빼기 (고치기 창의 「이 항목 빼기」) ----------
   let askFn=null;
   function ask(html, yes, fn){ $('#askMsg').innerHTML=html; $('#askYes').textContent=yes; askFn=fn; $('#askModal').hidden=false; }
   $('#askNo').onclick=()=>{ $('#askModal').hidden=true; askFn=null; };
@@ -99,33 +110,28 @@
   function askDel(r){ const name=(r.item||'').split('\n')[0];
     ask(`「<b>${esc(name)}</b>」 항목을 표에서 뺄까요? (팀이 함께 보는 표에서 빠집니다)`, '빼기', async()=>{ if(await change(list=>list.filter(x=>x.id!==r.id), `빼기: ${name}`)){ closeEdit(); toast(`「${name}」을 뺐습니다.`); } }); }
   document.addEventListener('click', e=>{
-    const mv=e.target.closest('[data-mv]'); if(mv){ const [id,d]=mv.dataset.mv.split('|'); change(list=>{ const i=list.findIndex(x=>x.id===id), j=i+(+d); if(i<0 || j<0 || j>=list.length) return null; [list[i],list[j]]=[list[j],list[i]]; return list; }, '순서 바꿈'); return; }
-    const dl=e.target.closest('[data-del]'); if(dl){ const r=rows.find(x=>x.id===dl.dataset.del); if(r) askDel(r); return; }
     const pk=e.target.closest('[data-peek]'); if(pk){ openPeek(pk.dataset.peek); return; }
-    const tr=e.target.closest('tr[data-rid]'); if(tr && !arrange && !e.target.closest('a,button')) openPeek(tr.dataset.rid);   // 줄을 눌러도 옆 보기
+    const tr=e.target.closest('tr[data-rid]'); if(tr && !e.target.closest('a,button,.rdrag')) openPeek(tr.dataset.rid);   // 줄을 눌러도 옆 보기
   });
   document.addEventListener('keydown', e=>{
-    if(e.key==='Escape'){ if(!$('#askModal').hidden){ $('#askModal').hidden=true; return; } if(!$('#editModal').hidden){ closeEdit(); return; } if(peekId) closePeek(); return; }
-    if(peekId && $('#editModal').hidden && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName||'') && (e.key==='ArrowUp' || e.key==='ArrowDown')){ e.preventDefault(); stepPeek(e.key==='ArrowUp'?-1:1); } });
+    if(e.key==='Escape'){ if(!$('#askModal').hidden){ $('#askModal').hidden=true; return; } if(!$('#editModal').hidden){ closeEdit(); return; } if(peekId) closePeek(); } });
 
-  // ---------- 옆 보기 (노션 사이드 보기처럼 · 2026-11-24): 오른쪽에서 열림 · 모든 칸을 크게 · ↑ ↓ 앞뒤 항목 · 수정 · 닫기(Esc) ----------
+  // ---------- 옆 보기 (노션 사이드 보기처럼 · 2026-11-24): 오른쪽에서 열림 · 모든 칸을 크게 · 수정 · 닫기(Esc) · 앞뒤 항목 화살표는 2026-11-30 뺌 ----------
   let peekId=null;
   function openPeek(id){ peekId=id; paintPeek(); $('#peek').hidden=false; document.body.classList.add('peek-open'); render(); }
   function closePeek(){ peekId=null; $('#peek').hidden=true; document.body.classList.remove('peek-open'); render(); }
-  function stepPeek(d){ const i=rows.findIndex(x=>x.id===peekId), j=i+d; if(j>=0 && j<rows.length) openPeek(rows[j].id); }
   const lines = v => String(v||'').split('\n').map(s=>s.trim()).filter(Boolean);
-  function paintPeek(){ const r=rows.find(x=>x.id===peekId); if(!r){ closePeek(); return; } const i=rows.indexOf(r);
+  function paintPeek(){ const r=rows.find(x=>x.id===peekId); if(!r){ closePeek(); return; }
     const sec = (l, html) => html ? `<section class="pk-sec"><h3>${l}</h3>${html}</section>` : '';
     const block = v => lines(v).length ? `<div class="pk-txt">${lines(v).map(s=>`<p class="${/^[•·\-※]/.test(s)?'bul':''}">${esc(s.replace(/^[•·\-]\s*/,''))}</p>`).join('')}</div>` : '';
     const price = v => { const L=lines(v); if(!L.length) return ''; return `<div class="pk-price"><b>${esc(L[0])}</b>${L.length>1?`<ul>${L.slice(1).map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`:''}</div>`; };
     const chips = v => { const L=lines(v); if(!L.length) return ''; return L.map(s=>{ const m=s.match(/^(\([^)]*\))\s*(.*)$/); return `<div class="pk-pl">${m?`<small>${esc(m[1])}</small>`:''}${places(m?m[2]:s).map(p=>`<span class="pk-chip">${esc(p)}</span>`).join('')}</div>`; }).join(''); };
-    $('#peekBody').innerHTML = `<div class="pk-top"><button type="button" class="pk-nav" data-pkstep="-1"${i===0?' disabled':''} title="앞 항목 (↑)">↑</button><button type="button" class="pk-nav" data-pkstep="1"${i===rows.length-1?' disabled':''} title="뒤 항목 (↓)">↓</button><span class="sp"></span><button type="button" class="btn primary" data-pkedit="${esc(r.id)}">수정</button><button type="button" class="win-x in-row" data-pkclose title="닫기 (Esc)" aria-label="닫기">×</button></div>`
+    $('#peekBody').innerHTML = `<div class="pk-top"><span class="sp"></span><button type="button" class="btn primary" data-pkedit="${esc(r.id)}">수정</button><button type="button" class="win-x in-row" data-pkclose title="닫기 (Esc)" aria-label="닫기">×</button></div>`
       + `<h2 class="pk-title">${esc(first(r.item))}</h2>${lines(r.item).length>1?`<p class="hint">${esc(lines(r.item).slice(1).join(' · '))}</p>`:''}`
       + `<dl class="pk-props"><dt>산출 기준</dt><dd>${lines(r.basis).map(esc).join('<br>')||'<span class="hint">—</span>'}</dd><dt>기준 금액</dt><dd>${esc(first(r.price))||'<span class="hint">—</span>'}</dd><dt>장소</dt><dd>${places(r.place).length ? `${places(r.place).length}곳` : '<span class="hint">—</span>'}</dd></dl>`
       + sec('기준 금액 · 내역', price(r.price)) + sec('추가 대관 · 추가 항목', block(r.extra)) + sec('장소', chips(r.place)) + sec('기타 조건', block(r.note)); }
   $('#peek').addEventListener('click', e=>{
     if(e.target.closest('[data-pkclose]')){ closePeek(); return; }
-    const s=e.target.closest('[data-pkstep]'); if(s){ stepPeek(+s.dataset.pkstep); return; }
     const ed=e.target.closest('[data-pkedit]'); if(ed) openEdit(ed.dataset.pkedit); });
 
   load();
