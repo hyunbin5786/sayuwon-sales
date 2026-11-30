@@ -32,18 +32,11 @@
     {k:'view',l:'관람',cls:'pct'},{k:'food',l:'식사 등',cls:'pct'},{k:'cha',l:'몽몽차방',cls:'pct'},{k:'ma',l:'몽몽마방',cls:'pct'},{k:'gaga',l:'가가빈빈',cls:'pct'},{k:'corp',l:'업체 할인'},{k:'etc',l:'기타',cls:'wide'}];
   const today = () => opsToday();
   const dday = to => Math.round((new Date(to+'T00:00') - new Date(today()+'T00:00'))/864e5);
-  let T=null, MONTHS=null;   // 만료 몇 달 전에 알릴지 = 첫 화면 「공통 업무」 관리(commondb)의 값 (2026-11-24 · 없으면 2, 1)
-  SY.list().then(j=>{ const it=(j.items||[]).find(x=>x.id==='commondb' && !x.deleted); let h={}; try{ h=JSON.parse((it&&it.history)||'{}')||{}; }catch(_){}
-    const pr=(h.rules||[]).find(x=>x.id==='promo'); if(pr && pr.months) MONTHS=String(pr.months).split(/[^\d]+/).map(Number).filter(n=>n>0&&n<=24).sort((a,b)=>b-a); if(T) T.render(); }).catch(()=>{});
-  // 「기간」 열: 남은 날(굵게) + 적어 둔 기간 + 알림 확인 버튼 — {cls, html}
+  let T=null;
+  // 「기간」 열: 남은 날(굵게) + 적어 둔 기간 — {cls, html}. 만료 알림을 끝내는 것은 첫 화면 「공통 업무」의 체크 칸에서 한다 (2026-11-30 운영팀 — 이 표의 「확인」 버튼 · 체크 칸은 없앰 · 예전에 여기서 확인해 둔 것(acks)은 자료에 그대로 남아 알림에서 계속 빠진다 · opslib.js opsPromoAlerts)
   function expOf(r){ const p=opsPeriod(r.period), per=String(r.period||'').trim() ? `<small>${esc(r.period)}</small>` : ''; if(!p.to) return {cls:'', html:(p.from?'<b>끝 없음</b>':'')+per};
-    const d=dday(p.to), acks=(T && T.data().acks||{})[r.id]||{}, al=opsPromoAlerts({rows:[r], acks:(T && T.data().acks)||{}}, today(), MONTHS).filter(a=>a.due<=today())
-      .sort((a,b)=>+a.kind.slice(1) - +b.kind.slice(1)).slice(0,1);   // 알림이 둘(2달 전 · 1달 전) 다 떠 있으면 가까운 것 하나만 — 그것을 확인하면 앞의 것도 같이 끝난다 (아래 data-ack)
-    return {cls: d<0 ? 'over' : d<=31 ? 'red' : d<=62 ? 'warn' : '', html:`<b>${d<0?`만료 ${-d}일 지남`:d===0?'오늘 만료':`D-${d}`}</b>${per}`
-      + ackHtml(r.id, al[0], Object.keys(acks).map(k=>+k.slice(1)).sort((a,b)=>a-b)[0])}; }
-  // 만료 알림 확인 = 체크 칸 (2026-11-30 · 전에는 버튼): 떠 있는 알림이 있으면 빈 체크 칸, 없고 확인한 것이 있으면 체크된 칸 — 체크하면 공통 업무에서 빠지고, 풀면 다시 보인다
-  const ackHtml = (id, a, done) => a ? `<label class="pm-ack"><input type="checkbox" data-ack="${esc(id)}|${a.kind}">${a.label} 확인</label>`
-    : done ? `<label class="pm-ack"><input type="checkbox" data-ack="${esc(id)}|m${done}" checked>만료 ${done}달 전 확인</label>` : '';
+    const d=dday(p.to);
+    return {cls: d<0 ? 'over' : d<=31 ? 'red' : d<=62 ? 'warn' : '', html:`<b>${d<0?`만료 ${-d}일 지남`:d===0?'오늘 만료':`D-${d}`}</b>${per}`}; }
   // ---- 표 그리기 (2026-11-30 · 16열 → 6열): 자료의 칸은 그대로 두고 보이는 것만 묶는다 — 업체(업체명 · 구분 · 대상 인원) · 할인 내용(관람 ~ 업체 할인 · 기타) · 증빙 확인 · 허용 인원 · 할인 코드 · 기간(남은 날) · 「수정」
   //  줄(또는 「수정」)을 누르면 그 아래에 칸 14개가 펼쳐지고, 거기서 칸을 눌러 바로 고친다 (저장 · 추가 · 삭제 · 받기는 js/stable.js 그대로 — stable 이 그린 표를 afterRender 에서 이 모양으로 바꿔 그림 · 고치는 칸은 td[data-k], 그 줄은 tr[data-sid])
   const DISC = ['view','food','cha','ma','gaga','corp'], LBL = Object.fromEntries(COLS.map(c=>[c.k, c.l]));
@@ -91,16 +84,9 @@
   AS.onclick = addSave;
   AM.addEventListener('keydown', e=>{ if(e.key==='Escape') closeAdd(); else if(e.key==='Enter' && !e.isComposing && e.target.matches('input')){ e.preventDefault(); addSave(); } });
   document.addEventListener('click', e=>{ const tr=e.target.closest && e.target.closest('#tbl tr.pm-r'); if(!tr) return;
-    if(e.target.closest('label,input')) return;   // 알림 확인 체크 칸
     if(e.target.closest('button') ? !e.target.closest('[data-edit]') : String(getSelection()).trim()) return;   // 글자를 긁는 중이면 펼치지 않음
     open = open===tr.dataset.row ? '' : tr.dataset.row; draw(T.data()); });
   T = syTable({ id:'promodb', type:'기업프로모션', cols:COLS, seed:SEED, nameKey:'name', focusKey:'name', blank:{tag:'신규'},
     afterRender:draw, toast, ask,
     el:{table:'#tbl', q:'#q', st:'#st', sum:'#sum', log:'#log'} });
-  document.addEventListener('change', e=>{ const b=e.target.closest && e.target.closest('#tbl input[data-ack]'); if(!b) return; const [id,k]=b.dataset.ack.split('|'), r=T.data().rows.find(x=>x.id===id); if(!r) return;
-    if(!b.checked){   // 체크를 풀면 그 확인만 지움 → 알림 때가 지났으면 공통 업무에 다시 보임
-      T.change(d=>{ if(d.acks && d.acks[id]){ delete d.acks[id][k]; if(!Object.keys(d.acks[id]).length) delete d.acks[id]; } return d; }, `알림 확인 풀기: ${String(r.name).split('\n')[0]} ${+k.slice(1)}달 전`)
-        .then(ok=>{ if(ok) toast('확인을 풀었습니다.'); else T.render(); }); return; }
-    T.change(d=>{ d.acks=d.acks||{}; d.acks[id]={...(d.acks[id]||{}), [k]:{at:new Date().toISOString(), by:user.name||''}}; const n=+k.slice(1), at=d.acks[id][k]; (MONTHS||[2,1]).filter(x=>x>n).forEach(x=>{ d.acks[id]['m'+x]=d.acks[id]['m'+x]||at; }); return d; }, `알림 확인: ${String(r.name).split('\n')[0]} ${+k.slice(1)}달 전`)   // 더 가까운 알림을 확인하면 그 앞(더 먼) 알림도 끝남
-      .then(ok=>{ if(ok) toast('알림을 확인했습니다 · 공통 업무에서 빠집니다.'); else T.render(); }); });
 })();

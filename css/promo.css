@@ -20,8 +20,6 @@
 .pm-cd{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#2d4f86;white-space:pre-wrap}
 .pm-pd b{display:block;font-size:13.5px}
 .pm-pd.warn b{color:#a0522d}.pm-pd.red b{color:#b5442c}.pm-pd.over b{color:#888}
-.pm-pd .pm-ack{display:inline-flex;align-items:center;gap:5px;margin-top:5px;font-size:12.5px;cursor:pointer}   /* 만료 알림 확인 체크 칸 */
-.pm-pd .pm-ack input{width:16px;height:16px;margin:0;accent-color:var(--pine);cursor:pointer}
 .pm-ed{text-align:right}
 .pm2 td.empty{text-align:center;color:var(--muted);padding:28px}
 /* 펼친 줄: 칸 이름 + 눌러서 바로 고치는 칸 (js/stable.js 가 td[data-k] 를 저장) */
