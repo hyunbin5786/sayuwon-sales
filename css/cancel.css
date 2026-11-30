@@ -89,8 +89,8 @@
 #pReq .cx-row .cx-cnt input{width:72px}
 #pReq .cx-row .dbox .dtxt{width:100%}
 @media (max-width:1000px){ .cx-cols{grid-template-columns:1fr} #pReq{position:static;max-height:none} }
-#pList h2 .cx-n{display:inline-block;min-width:18px;padding:0 7px;border-radius:var(--r-pill);background:var(--yellow-72a);color:var(--white);font-size:var(--fs-12);text-align:center;vertical-align:2px}
-#pList h2 .cx-n:empty{display:none}
+#pList .cx-n{display:inline-block;margin-left:4px;min-width:18px;padding:0 7px;border-radius:var(--r-pill);background:var(--yellow-72a);color:var(--white);font-size:var(--fs-12);text-align:center;vertical-align:2px}
+#pList .cx-n:empty{display:none}
 .cx-tools input[type=search]{flex:0 1 320px;min-width:200px}
 /* 요청 목록 표 */
 .cx-tbw{overflow:auto;max-height:calc(100vh - 190px);border:1px solid var(--line);border-radius:var(--r-8)}
@@ -156,7 +156,6 @@
 .cx-lh .cx-ck b:empty{display:none}
 .cx-lh input[type=search]{height:34px;flex:0 1 300px;min-width:180px;border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;font:inherit;font-size:var(--fs-13-5)}
 .cx-lh #xlBtn{margin-left:auto;white-space:nowrap}
-.cx-sum{margin:0 0 8px;font-size:var(--fs-12-5);color:var(--muted)}
 /* 2026-11-30: 결제수단 · 꼭 넣는 칸 표시 · 담당 (색 · 크기는 있는 변수만) */
 .cx-req{color:var(--pine)}
 .cx-req[hidden]{display:none}
