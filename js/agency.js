@@ -119,32 +119,33 @@
   function sliceOf(r, ym){ const a=(r.allm||[]).find(m=>m.ym===ym);
     return {items:(r.items||[]).map(x=>{ const e=(x.m||{})[ym]; return {name:x.name, cat:x.cat, rows:e?e.rows:0, n:e?e.n:0, amt:e?e.amt:0, ...(e ? {m:{[ym]:{n:e.n, amt:e.amt}}} : {})}; }),
       all:a ? {rows:a.rows, n:a.n, amt:a.amt} : {rows:0, n:0, amt:0}, months:(r.months||[]).filter(m=>m.ym===ym)}; }
+  // 보기 단위 (2026-12-01 운영팀 「월별이라는 구분도 추가 · 기본 보기는 월별 — 자료가 가장 자세하니까」): 1 월별 · 3 분기 · 6 반기 — 보는 사람마다 이 브라우저에 기억
+  //  저장된 집계 주기(data.cycle · 공통 업무 「집계기록 넣기」 와 엑셀을 넣을 때의 기간)와는 따로 — 그것은 공통 업무 관리에서 정함
+  const UK='sy_agency_unit'; let unit=1; try{ const v=+localStorage.getItem(UK); if([1,3,6].includes(v)) unit=v; }catch(_){}
+  const perOf = (ymd, c) => { if(+c!==1) return opsAggPeriod(ymd, c); const y=+ymd.slice(0,4), m=+ymd.slice(5,7); return {label:`${y} ${m}월`, from:`${ymd.slice(0,7)}-01`, to:opsYmd(new Date(y, m, 0))}; };
   function poolOf(data, cyc){ const recs=(data.records||[]).slice().sort((a,b)=>String(b.at).localeCompare(String(a.at))), claim=new Set(), VP=new Map(), own=[];
-    const vp = ym => { const p=opsAggPeriod(ym+'-01', cyc); if(!VP.has(p.label)) VP.set(p.label, {p, srcs:[], recs:new Map(), yms:[]}); return VP.get(p.label); };
+    const vp = ym => { const p=perOf(ym+'-01', cyc); if(!VP.has(p.label)) VP.set(p.label, {p, srcs:[], recs:new Map(), yms:[]}); return VP.get(p.label); };
     recs.forEach(r=>{
       if(splitOK(r)){ [...new Set([...(r.allm||[]).map(m=>m.ym), ...(r.items||[]).flatMap(x=>Object.keys(x.m||{}))])].sort().forEach(ym=>{ if(claim.has(ym)) return; claim.add(ym); const g=vp(ym); g.srcs.push({...sliceOf(r, ym), ym, d0:r.d0, d1:r.d1}); g.recs.set(r.id, r); g.yms.push(ym); }); return; }
       if(recBad(r)){ own.push(r); return; }   // 방문일이 기간 밖인 예전 기록은 늘 따로 (⚠ · 그 카드에서 지울 수 있게)
       const yms=recYms(r), free=yms.filter(y=>!claim.has(y)); if(!free.length) return;
-      const lb=new Set([...yms, ...(r.d0 ? [r.d0.slice(0,7), r.d1.slice(0,7)] : [])].map(y=>opsAggPeriod(y+'-01', cyc).label));
+      const lb=new Set([...yms, ...(r.d0 ? [r.d0.slice(0,7), r.d1.slice(0,7)] : [])].map(y=>perOf(y+'-01', cyc).label));
       if(free.length===yms.length && lb.size===1){ yms.forEach(y=>claim.add(y)); const g=vp(yms[0]); g.srcs.push(r); g.recs.set(r.id, r); g.yms.push(...yms); }
       else own.push(r); });
     return {VP, own}; }
 
   function paintRecords(data){
-    const cyc=data.cycle||6, today=opsToday(); $('#cycle').value=String(cyc);
+    const cyc=unit, today=opsToday(); $('#unit').value=String(cyc);
     const due=opsAggDue(data, today), RG=[];   // RG = 보이는 집계에 든 방문일 [처음, 끝] (2026-12-01 · 제목 옆 「방문일 … ~ …」)
     const rg = (a, b, from, to) => { a=a && a>from ? a : from; b=b && b<to ? b : to; if(a && b && a<=b) RG.push([a, b]); };
     const {VP, own}=poolOf(data, cyc);
     // 다 끝난 기간만 집계에 보임 (2026-12-01 · 운영팀 「완료가 되면 집계」): 기간의 끝날이 오늘보다 앞 · 진행 중인 기간(그 달 · 오늘 포함)은 자료는 그대로 두고 화면에만 안 보임
     const done = to => String(to||'') < today;
-    // 달은 따로 (2026-12-01 · 운영팀 「분기는 3분기까지 하더라도 월은 11월까지」): 진행 중인 기간 안에서도 다 끝난 달(지난달까지)은 「전체」의 달별 표 · 여행사 줄의 달별 비중에 넣음 (XM)
-    const ymEnd = ym => opsYmd(new Date(+ym.slice(0,4), +ym.slice(5,7), 0)), curYm=today.slice(0,7), prevEnd=opsYmd(new Date(+today.slice(0,4), +today.slice(5,7)-1, 0)), XM=[];
-    const PMx=new Map(); Object.keys(data.daily||{}).forEach(d=>{ const p=opsAggPeriod(d, cyc); if(!done(p.to) && !VP.has(p.label)) PMx.set(p.label, p); });
-    PMx.forEach(p=>{ if(p.from>prevEnd) return; const S=AG.sumDaily(data, p.from, prevEnd); if(S.dates.length){ XM.push(S); rg(S.dates[0], S.dates[S.dates.length-1], p.from, prevEnd); } });
-    [...VP.keys()].forEach(k=>{ const g=VP.get(k); if(done(g.p.to)) return; g.srcs.forEach(s=>{ if(s.ym && s.ym<curYm){ XM.push(s); rg(s.d0, s.d1, s.ym+'-01', ymEnd(s.ym)); } }); VP.delete(k); });
+    //  월별은 지난달까지 · 분기 · 반기는 끝난 분기 · 반기까지 (2026-12-01 · 「전체」의 표도 그래프와 같은 기간만 — 같은 날 넣었던 「분기여도 달별 표는 지난달까지」는 월별 보기가 생겨 뺌)
+    [...VP.keys()].forEach(k=>{ if(!done(VP.get(k).p.to)) VP.delete(k); });
     for(let i=own.length-1;i>=0;i--) if(!done(own[i].to)) own.splice(i, 1);
     // 당일 누적이 있는 기간 가운데 아직 엑셀 집계가 없는 기간 = 「당일 누적」 카드
-    const PM=new Map(); Object.keys(data.daily||{}).forEach(d=>{ const p=opsAggPeriod(d, cyc); if(done(p.to)) PM.set(p.label, p); });
+    const PM=new Map(); Object.keys(data.daily||{}).forEach(d=>{ const p=perOf(d, cyc); if(done(p.to)) PM.set(p.label, p); });
     const lives=[...PM.values()].filter(p=>!VP.has(p.label)).map(p=>({...p, S:AG.sumDaily(data, p.from, p.to)}));
     const liveCard=p=>{ const S=p.S, ds=S.dates, gap=[]; for(let d=new Date(ds[0]+'T00:00'), end=today<p.to?today:p.to; opsYmd(d)<=end; d.setDate(d.getDate()+1)){ const y=opsYmd(d); if(!ds.includes(y)) gap.push(y); }
       return `<div class="ag-rec"><h3>${esc(p.label)} <span class="tag ag-live">당일 누적</span><small>쌓인 날 ${ds.length}일 · ${esc(md(ds[0]))} ~ ${esc(md(ds[ds.length-1]))}${S.pre?` · 전날 받은 날 ${S.pre}일`:''}</small></h3>`
@@ -164,7 +165,8 @@
     $('#aggDue').innerHTML = (rA ? `방문일 ${esc(rA)} ~ ${esc(rB)}` : '') + (rA && due ? ' · ' : '') + (due ? `<b class="ag-due">「${esc(due.label)}」 넣을 때</b>` : '');
     const PC=[...views.map(v=>({label:v.label, to:v.to, tot:v.R.tot, live:false, src:v.R, html:v.html})), ...lives.map(p=>({label:p.label, to:p.to, tot:p.S.tot, live:true, src:p.S, html:liveCard(p)}))].sort((a,b)=>b.to.localeCompare(a.to));
     const diff = (a, b) => b ? `${a>=b?'+':'−'}${Math.abs((a-b)/b*100).toFixed(1)}%` : '-', asc=PC.slice().reverse();
-    const trend = PC.length>1 ? `<div class="ag-rec"><h3>기간별</h3><div class="ag-viz">${colsHtml('기간별 인원', asc.map(p=>({lb:p.label, v:p.tot.n, dim:p.live})), 0)}${colsHtml('기간별 매출', asc.map(p=>({lb:p.label, v:p.tot.amt, dim:p.live})), 1)}</div>`
+    const yrs=new Set(PC.map(p=>p.label.slice(0,4))), shortLb = l => { const m=String(l).match(/^(\d{4}) (\d{1,2})월$/); return m ? (yrs.size>1 ? `${m[1].slice(2)}.${m[2]}` : `${m[2]}월`) : l; };   // 월별 그림의 아래 글자는 짧게 (열한 달이 휴대폰 폭에 들어가게 · 올리면 전체 이름)
+    const trend = PC.length ?`<div class="ag-rec"><h3>기간별</h3><div class="ag-viz">${colsHtml('기간별 인원', asc.map(p=>({lb:shortLb(p.label), v:p.tot.n, dim:p.live, tip:`${p.label} · ${won(p.tot.n)}명`})), 0)}${colsHtml('기간별 매출', asc.map(p=>({lb:shortLb(p.label), v:p.tot.amt, dim:p.live, tip:`${p.label} · ${won(p.tot.amt)}원`})), 1)}</div>`
       + `<div class="tw"><table class="ag-st"><thead><tr><th>기간</th><th class="num">건수</th><th class="num">인원 (앞 기간보다)</th><th class="num">매출 (앞 기간보다)</th></tr></thead><tbody>`
       + PC.map((r,i)=>{ const p=PC[i+1]; return `<tr><td><b>${esc(r.label)}</b></td><td class="num">${won(r.tot.rows)}</td><td class="num">${won(r.tot.n)}명${p?` (${diff(r.tot.n, p.tot.n)})`:''}</td><td class="num">${won(r.tot.amt)}원${p?` (${diff(r.tot.amt, p.tot.amt)})`:''}</td></tr>`; }).join('') + `</tbody></table></div></div>` : '';
     // 따로 단추인 예전 기록: 저장된 그대로
@@ -177,11 +179,9 @@
     own.forEach(r=>{ const k='r:'+r.id, l=card.has(r.label) || own.filter(x=>x.label===r.label).length>1 ? `${r.label} (${new Date(r.at).toLocaleDateString('ko-KR')})` : r.label; card.set(k, ownCard(r)); tabsL.push([k, l+(recBad(r)?' ⚠':'')]); });
     if(view!=='all' && !card.has(view)) view='all';
     const tabs=$('#aggTabs'); tabs.hidden=card.size===0; tabs.innerHTML=tabsL.map(([v,l])=>`<button type="button" data-view="${esc(v)}"${v===view?' class="on"':''}>${esc(l)}</button>`).join('');
-    const withTotal = PC.length>1 || XM.length>0;
-    const total = withTotal ? (()=>{ const S=mergeAll(PC.map(p=>p.src));
-      if(XM.length){ const M=mergeAll([...PC.map(p=>p.src), ...XM]); S.months=M.months; S.items.forEach(x=>{ const y=M.items.find(i=>i.name===x.name); if(y && y.m) x.m=y.m; }); }   // 합계 · 비중은 끝난 기간만 · 달별은 지난달까지
-      return `<div class="ag-rec"><h3>전체 <small>${PC.length>1 ? `${esc(asc[0].label)} ~ ${esc(asc[asc.length-1].label)} · 기간 ${PC.length}개` : PC.length ? esc(PC[0].label) : ''}${S.months.length ? `${PC.length ? ' · ' : ''}달별 ${esc(S.months[S.months.length-1].ym.slice(0,4))}년 ${+S.months[S.months.length-1].ym.slice(5)}월까지` : ''}</small></h3>${statHtml(S)}</div>`; })() : '';
-    $('#records').innerHTML = !card.size && !XM.length ? '<p class="ag-none">아직 집계 기록이 없습니다.</p>' : view==='all' ? (withTotal ? trend + total : card.get(tabsL[1][0])) : card.get(view);
+    // 「전체」 = 위 그래프의 기간들을 더한 표 (기간이 하나여도 그래프 + 표 · 2026-12-01)
+    const total = PC.length ? `<div class="ag-rec"><h3>전체 <small>${PC.length>1 ? `${esc(asc[0].label)} ~ ${esc(asc[asc.length-1].label)} · 기간 ${PC.length}개` : esc(PC[0].label)}</small></h3>${statHtml(mergeAll(PC.map(p=>p.src)))}</div>` : '';
+    $('#records').innerHTML = !card.size ? '<p class="ag-none">아직 집계 기록이 없습니다.</p>' : view==='all' ? (PC.length ? trend + total : card.get(tabsL[1][0])) : card.get(view);
     $('#records').scrollTop=0;
   }
   let view='all';   // 집계 기록에서 보고 있는 것: 'all' 또는 기간 이름
@@ -195,7 +195,7 @@
     const items=[...by.values()], pn=shares(items.map(g=>g.n)), pa=shares(items.map(g=>g.amt));
     items.forEach((g,i)=>{ g.pn=pn[i]; g.pa=pa[i]; }); items.sort((a,b)=>(b.rows>0)-(a.rows>0) || b.n-a.n || b.amt-a.amt);
     return {items, tot:sum3(items), all:hasAll ? all : null, months:[...mon.values()].sort((a,b)=>a.ym.localeCompare(b.ym))}; }
-  $('#cycle').addEventListener('change', e=>{ const c=+e.target.value; T.change(d=>{ d.cycle=c; return d; }, `집계 주기 ${c===3?'분기':'반기'}`); });
+  $('#unit').addEventListener('change', e=>{ unit=+e.target.value; try{ localStorage.setItem(UK, String(unit)); }catch(_){} view='all'; paintRecords(T.data()); });
   document.addEventListener('click', e=>{ const b=e.target.closest('[data-recdel]'); if(!b) return; const r=(T.data().records||[]).find(x=>x.id===b.dataset.recdel); if(!r) return;
     ask(`「<b>${esc(r.label)}</b>」 집계 기록을 삭제할까요?`, ()=>T.change(d=>{ d.records=(d.records||[]).filter(x=>x.id!==r.id); return d; }, `집계 삭제: ${r.label}`)); });
 
