@@ -5191,9 +5191,10 @@ const ETC_NOCAT='구분 없음';
 const etcCatRec = () => { const me=savedOwner(); return (cache||[]).find(r=>r.callType==='개인업무목록' && (r.owner||r.takenBy)===me) || null; };
 function etcCats(){ let saved=[]; try{ saved=(JSON.parse((etcCatRec()||{}).history||'{}').lists)||[]; }catch(_){}
   const used=etcMine().map(o=>o.d.list).filter(Boolean); return [...new Set([...saved, ...used])].filter(c=>c && c!=='작업' && !/^@/.test(c)); }   // @personal · @group (개인예약 · 단체예약에 넣은 업무)은 내 구분이 아님
-async function etcSaveCats(lists, order){ const me=savedOwner()||'', now=new Date().toISOString(), old=etcCatRec();
+async function etcSaveCats(lists, order, what){ const me=savedOwner()||'', now=new Date().toISOString(), old=etcCatRec();   // what (2026-11-30): 수정 기록(log)에 남길 말
   let prev={}; try{ prev=JSON.parse((old||{}).history||'{}')||{}; }catch(_){}
-  const item={...(old||{}), id: old ? old.id : 'el'+tdHash(me), callType:'개인업무목록', saved:(old&&old.saved)||now, takenBy:me, owner:me, summary:`나의 할일 구분 ${lists.join(', ')}`.slice(0,120), history:JSON.stringify({...prev, lists, order: order || prev.order || []})};   // ...prev: 알림 시각(alertTimes) 등 다른 설정은 그대로
+  const log = what ? [...(prev.log||[]), {at:now, by:me, what}].slice(-60) : prev.log;
+  const item={...(old||{}), id: old ? old.id : 'el'+tdHash(me), callType:'개인업무목록', saved:(old&&old.saved)||now, takenBy:me, owner:me, summary:`나의 할일 구분 ${lists.join(', ')}`.slice(0,120), history:JSON.stringify({...prev, lists, order: order || prev.order || [], ...(log ? {log} : {})})};   // ...prev: 알림 시각(alertTimes) 등 다른 설정은 그대로
   await store.put(item); const i=cache.findIndex(x=>x.id===item.id); if(i>=0) cache[i]=item; else cache.push(item); }
 // 과업 알림 시각 (2026-11-25 · 나의 할일 설정): 시각마다 고치기 · 빼기 · 추가(횟수) · 기본으로 — 내 개인업무목록 줄(alertTimes)에 저장 + 이 컴퓨터(SY_ALERT)
 async function etcSaveAlert(L){ L=SY_ALERT.set(L); const me=savedOwner()||'', now=new Date().toISOString(), old=etcCatRec();
@@ -5233,12 +5234,30 @@ function catOrder(){ let o=[]; try{ o=(JSON.parse((etcCatRec()||{}).history||'{}
   const all=[CAT_P, CAT_G, ...etcCats(), CAT_N], out=o.filter(x=>all.includes(x)); all.forEach(x=>{ if(!out.includes(x)) out.push(x); }); return out; }
 const catTab = c => c===CAT_P ? 'personal' : c===CAT_G ? 'group' : 'cat:'+(c===CAT_N ? '' : c);
 const tabCat = t => t==='personal' ? CAT_P : t==='group' ? CAT_G : /^cat:/.test(t) ? (t.slice(4) || CAT_N) : '';
-// 구분 순서 · 추가 (메인 1열)
-function catManageHTML(){ const o=catOrder();
-  return `<div class="cat-manage"><b>구분</b><ul class="cat-ord">${o.map((c,i)=>`<li><span>${esc(catLabel(c))}</span><button type="button" data-catmv="${i}|-1" title="위로"${i?'':' disabled'}>▲</button><button type="button" data-catmv="${i}|1" title="아래로"${i<o.length-1?'':' disabled'}>▼</button></li>`).join('')}</ul>`
+// 구분 순서 · 추가 · 삭제 (나의 할일 설정 · 2026-11-30: ▲▼ 대신 ⠿ 를 잡고 끌어서 순서 바꿈 — 마우스 · 손가락 모두(포인터 이벤트) · 내가 만든 구분만 × 로 삭제)
+function catManageHTML(){ const o=catOrder(), mine=etcCats();
+  return `<div class="cat-manage"><b>구분</b><ul class="cat-ord" id="catOrd">${o.map(c=>`<li data-cat="${esc(c)}"><span class="cat-drag" title="끌어서 순서 바꾸기" aria-hidden="true">⠿</span><span class="cat-nm">${esc(catLabel(c))}</span>${mine.includes(c)?`<button type="button" class="cat-x" data-catdel="${esc(c)}" title="이 구분 삭제" aria-label="${esc(c)} 구분 삭제">×</button>`:''}</li>`).join('')}</ul>`
     + (etcCatAdding ? `<div class="cat-addrow"><input id="etcCatIn" class="etc-catin" data-ime="ko" placeholder="새 구분 이름" autocomplete="off"><button type="button" class="btn primary" data-catok>추가</button></div>` : `<button type="button" class="btn cat-addbtn" data-etccatadd>＋ 구분 추가</button>`) + `</div>`; }   // 추가 버튼도 · 위 구분 줄과 같은 너비 · 높이 (2026-11-19)
-document.addEventListener('click', async e=>{ const b=e.target.closest?.('[data-catmv]'); if(!b) return; e.preventDefault(); const [i,d]=b.dataset.catmv.split('|').map(Number), o=catOrder(), j=i+d; if(j<0 || j>=o.length) return;
-  [o[i],o[j]]=[o[j],o[i]]; await etcSaveCats(etcCats(), o); renderMy(); });
+// 끌기: ⠿ 를 누르면 그 줄이 손가락 · 마우스를 따라 자리를 옮기고, 놓으면 그 순서를 저장 (탭 · 업무 고르는 칸 · 목록이 이 순서 catOrder 를 씀)
+let catDrag=null;
+document.addEventListener('pointerdown', e=>{ const h=e.target.closest?.('#catOrd .cat-drag'); if(!h || (e.pointerType==='mouse' && e.button!==0)) return; e.preventDefault();
+  const li=h.closest('li'), ul=li.parentNode; catDrag={li, ul, id:e.pointerId, from:[...ul.children].map(x=>x.dataset.cat)}; li.classList.add('dragging'); try{ h.setPointerCapture(e.pointerId); }catch(_){} });
+document.addEventListener('pointermove', e=>{ if(!catDrag || e.pointerId!==catDrag.id) return; e.preventDefault(); const {li, ul}=catDrag;
+  const over=[...ul.children].find(x=>{ if(x===li) return false; const r=x.getBoundingClientRect(); return e.clientY>=r.top && e.clientY<=r.bottom; }); if(!over) return;
+  const r=over.getBoundingClientRect(); ul.insertBefore(li, e.clientY < r.top+r.height/2 ? over : over.nextSibling); });
+async function catDragEnd(e){ if(!catDrag || e.pointerId!==catDrag.id) return; const {li, ul, from}=catDrag; catDrag=null; li.classList.remove('dragging');
+  const o=[...ul.children].map(x=>x.dataset.cat); if(o.join('\n')===from.join('\n')) return;
+  try{ await etcSaveCats(etcCats(), o, `구분 순서 바꿈: ${o.map(catLabel).join(' · ')}`); }catch(err){ toast('저장하지 못했습니다: '+(err.code||err.message)); }
+  renderMy(); if(typeof paintMySet==='function') paintMySet(); }
+document.addEventListener('pointerup', catDragEnd); document.addEventListener('pointercancel', catDragEnd);
+// 삭제 (확인 뒤): 그 구분의 내 업무는 지우지 않고 「구분 없음」으로 옮김(업무마다 수정 기록) · 구분 목록 · 순서에서 뺌(설정 줄의 수정 기록 log)
+document.addEventListener('click', e=>{ const b=e.target.closest?.('[data-catdel]'); if(!b) return; e.preventDefault(); const c=b.dataset.catdel, use=etcMine().filter(o=>etcCatOf(o.d)===c);
+  askDelete(`구분 「${c}」을 삭제할까요?${use.length ? ` 이 구분의 업무 ${use.length}개는 지워지지 않고 「${ETC_NOCAT}」으로 옮겨집니다.` : ''}`, async()=>{
+    try{ for(const o of use){ const d={...o.d}; delete d.list; await etcPut(o.r, d, `구분 「${c}」 삭제 → ${ETC_NOCAT}`); }
+      await etcSaveCats(etcCats().filter(x=>x!==c), catOrder().filter(x=>x!==c), `구분 삭제: ${c}`);
+      if(etcForm.cat===c) etcForm.cat=''; if(etcCatFilter===c){ etcCatFilter=''; try{ localStorage.setItem('sy_etc_cat', ''); }catch(_){} }
+      renderMy(); if(typeof paintMySet==='function') paintMySet(); toast(`구분 「${c}」을 삭제했습니다.`); }
+    catch(err){ toast('삭제하지 못했습니다: '+(err.code||err.message)); renderMy(); } }); });
 const etcCatOf = d => (d.list && d.list!=='작업') ? d.list : '';
 let etcCatFilter = (()=>{ try{ return localStorage.getItem('sy_etc_cat')||''; }catch(_){ return ''; } })(), etcCatAdding=false;   // 전체 탭에서 고른 구분 ('' = 모두)
 const etcCatSelHTML = (id, v) => `<select id="${id}" class="etc-cat" title="구분 (안 고르면 구분 없음)"><option value="">${ETC_NOCAT}</option>${catOrder().filter(c=>c!==CAT_N).map(c=>`<option value="${esc(c)}"${c===v?' selected':''}>${esc(catLabel(c))}</option>`).join('')}</select>`;   // 개인예약 · 단체예약도 고를 수 있음 (2026-11-19)

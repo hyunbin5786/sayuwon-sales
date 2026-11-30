@@ -862,9 +862,13 @@ html.book-guest #bookBody tr{cursor:default}
 .cat-manage{margin-top:16px;border-top:1px solid var(--line);padding-top:10px;font-size:var(--fs-13)}
 .cat-ord{list-style:none;margin:6px 0 8px;padding:0;display:flex;flex-direction:column;gap:3px}
 .cat-ord li{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:var(--r-6);padding:4px 8px;background:var(--white)}
-.cat-ord li span{flex:1}
-.cat-ord button{border:1px solid var(--line);background:var(--white);border-radius:var(--r-4);width:26px;height:24px;cursor:pointer;color:var(--pine);font-size:var(--fs-11);padding:0}
-.cat-ord button:disabled{opacity:.3;cursor:default}
+.cat-ord li .cat-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 구분 끌어서 순서 바꾸기 · 삭제 × (2026-11-30 · js/group/16-etc-tasks.js catDrag) */
+.cat-ord .cat-drag{flex:none;width:22px;height:28px;display:flex;align-items:center;justify-content:center;color:var(--muted);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;font-size:var(--fs-14)}
+.cat-ord li.dragging{opacity:.55;background:var(--pine-soft)}
+.cat-ord li.dragging .cat-drag{cursor:grabbing}
+.cat-ord .cat-x{flex:none;border:0;background:none;width:26px;height:26px;padding:0;cursor:pointer;color:var(--muted);font-size:var(--fs-16);line-height:1}
+.cat-ord .cat-x:hover{color:var(--ink)}
 .my-colpick{display:flex;align-items:center;gap:6px;font-size:var(--fs-13);color:var(--muted);margin:0 0 8px}
 .my-colpick select{height:32px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 6px;font:inherit;font-size:var(--fs-13-5);background:var(--white);color:var(--ink);min-width:140px}
 /* 나의 할일 설정 (× 옆, 2026-11-19) */
