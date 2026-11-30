@@ -397,7 +397,10 @@
       + td('no', (r.site ? `<span class="tag">${esc(r.site)}</span>` : '') + (r.no ? `<button type="button" class="cx-no" data-copy="${esc(r.no)}" title="예약 번호 복사">${esc(r.no)}</button>` : mk.has('no') ? '<span class="cx-gap">빠짐</span>' : ''), 'c-no')
       + td('kind', `<b>${esc(r.kind||'')}</b>${cut?`<br><small>${esc(cut)}</small>`:''}`, 'c-nw')
       + td('why', esc(why))
-      + td('doc', `<div class="cx-files">${r.doc?`<i class="doc">${esc(r.doc)}</i>`:'<span class="cx-none">필요 없음</span>'}${fileLinks(r.files)}${up}</div>`, 'c-doc')
+      // 증빙 서류 칸 (2026-11-30 운영팀): 파일이 있으면 파일만 · 받을 예정이면 이름표 + 「증빙 올리기」 · 필요 없음이면 글자만(다른 칸과 같은 글자 · 올리기 단추 없음)
+      + td('doc', (r.files||[]).length ? `<div class="cx-files">${fileLinks(r.files)}</div>`
+          : r.doc && r.doc!=='받음' ? `<div class="cx-files"><i class="doc">${esc(r.doc)}</i>${up}</div>`
+          : r.doc==='받음' ? `<div class="cx-files">${up}</div>` : '필요 없음', 'c-doc')
       + td('acc', (r.pay || r.acc) ? `${r.pay?`<span class="cx-pay" title="${esc(r.payTxt||'')}">${esc(r.pay)}</span>`:''}${r.pay!=='신용카드' && r.acc ? `${r.pay?' ':''}<small>(${esc(r.acc)})</small>` : ''}` : '', 'c-acc')   // 결제수단 (환불 계좌를 넣었으면 괄호 안에 · 2026-11-30)
       + td('req', `${esc(r.by||'')}${r.at?`<br><small>${esc(atLab(r.at))}</small>`:''}${r.edited?`<br><small>고침 ${esc(r.edited.by||'')}</small>`:''}`, 'c-req')
       + ownCell(r) + `</tr>`;
