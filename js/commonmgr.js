@@ -169,7 +169,7 @@ function dwClose(){ const M=document.getElementById('dwModal'); if(M){ M.hidden=
 function dwAsk(ds, list){ let tids=null, from=[]; try{ tids=ds.tids ? JSON.parse(ds.tids) : null; from=JSON.parse(ds.cur||'[]'); }catch(_){}
   const to=SY.names(list); if(!to.length || JSON.stringify(to)===JSON.stringify(from)) return;
   dwPick={kind:ds.dreown, rid:ds.rid, name:ds.name||'', from, to, tids, recown:!!ds.recown};
-  const sub = dwPick.kind==='개인' ? (dwPick.recown && to.length===1 ? '개인고객 전화' : `개인고객 전화 · 과업 ${(tids||[]).length}개`) : '개인 업무';
+  const sub = dwPick.kind==='개인' ? (dwPick.recown && to.length===1 ? '개인 고객 응대' : `개인 고객 응대 · 과업 ${(tids||[]).length}개`) : '개인 업무';
   let M=document.getElementById('dwModal'); if(!M){ M=document.createElement('div'); M.id='dwModal'; M.className='cm-modal'; document.body.appendChild(M); }
   M.innerHTML = `<div class="cm-panel cmx-panel dw-panel" role="dialog" aria-modal="true" aria-labelledby="dwT" tabindex="-1"><h2 id="dwT">담당자 변경</h2><button type="button" class="win-x" data-dwno title="닫기 (Esc)" aria-label="닫기">×</button>`
     + `<p class="cmx-what"><b>${cmEsc(dwPick.name)}</b><span>${sub}</span></p>`
