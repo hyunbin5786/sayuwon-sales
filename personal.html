@@ -36,12 +36,13 @@
         <div class="f w4"><label>채널</label><div class="chips" id="chChips" role="group" aria-label="채널"></div></div>
       </div>
       <div class="sub-h">고객 · 방문</div>
-      <div class="row">
-        <div class="f"><label for="fName">고객 이름</label><input id="fName" lang="ko" data-ime="ko" autocomplete="off"></div>
+      <div class="row r3">
+        <div class="f"><label for="fName">고객님 성함</label><input id="fName" lang="ko" data-ime="ko" autocomplete="off"></div>
         <div class="f"><label for="fPhone">연락처</label><input id="fPhone" inputmode="tel" placeholder="010-0000-0000"></div>
+        <div class="f m2"><label for="fEmail">이메일</label><input id="fEmail" type="email" inputmode="email" autocomplete="off" spellcheck="false"></div>
         <div class="f"><label for="fDate">일시</label><input id="fDate" type="date"></div>
         <div class="f"><label for="fPeople">인원</label><input id="fPeople" inputmode="numeric" placeholder="명"></div>
-        <div class="f w4"><label for="fProduct">상품 정보</label><input id="fProduct" lang="ko" autocomplete="off"></div>
+        <div class="f m2"><label for="fProduct">상품 정보</label><input id="fProduct" lang="ko" autocomplete="off"></div>
       </div>
       <div class="sub-h">문의 내용</div>
       <div class="f w4"><textarea id="fNote" lang="ko"></textarea></div>
@@ -77,10 +78,10 @@
     <input class="search" id="allSearch" type="search" lang="ko" placeholder="검색: 이름 · 연락처 · 문의 내용 · 받은 사람 · 과업 (검색하면 모든 통화에서 찾음)">
     <div class="all-flt" id="allFlt"><span class="hint" id="allFltHint"></span></div>
     <div class="all-cols" id="allCols">
-      <section class="all-col mine"><h3>내가 받은 통화 <span class="tag" id="allMineN">0</span></h3><div class="all-tw"><table class="all-t"><thead><tr><th>저장</th><th>고객</th><th>연락처</th><th>일시</th><th>인원</th><th>문의 내용</th><th>남은 과업</th><th></th><th class="owner">받은 사람</th></tr></thead><tbody id="allMine"></tbody></table></div></section>
-      <section class="all-col others"><h3>다른 사람이 받은 통화 <span class="tag" id="allOtherN">0</span></h3><div class="all-tw"><table class="all-t"><thead><tr><th>저장</th><th>고객</th><th>연락처</th><th>일시</th><th>인원</th><th>문의 내용</th><th>남은 과업</th><th></th><th class="owner">받은 사람</th></tr></thead><tbody id="allOther"></tbody></table></div></section>
+      <section class="all-col mine"><h3>내가 받은 통화 <span class="tag" id="allMineN">0</span></h3><div class="all-tw"><table class="all-t"><thead><tr><th>저장</th><th>고객</th><th class="owner">관여한 사람</th><th>연락처</th><th>일시</th><th>인원</th><th>문의 내용</th><th>남은 과업</th><th></th></tr></thead><tbody id="allMine"></tbody></table></div></section>
+      <section class="all-col others"><h3>다른 사람이 받은 통화 <span class="tag" id="allOtherN">0</span></h3><div class="all-tw"><table class="all-t"><thead><tr><th>저장</th><th>고객</th><th class="owner">관여한 사람</th><th>연락처</th><th>일시</th><th>인원</th><th>문의 내용</th><th>남은 과업</th><th></th></tr></thead><tbody id="allOther"></tbody></table></div></section>
     </div>
-    <div class="all-tw" id="allTw" hidden><table class="all-t"><thead id="allHead"><tr><th>저장</th><th>고객</th><th>연락처</th><th>일시</th><th>인원</th><th>문의 내용</th><th>남은 과업</th><th></th><th class="owner">받은 사람</th></tr></thead><tbody id="allBody"></tbody></table></div>
+    <div class="all-tw" id="allTw" hidden><table class="all-t"><thead id="allHead"><tr><th>저장</th><th>고객</th><th class="owner">관여한 사람</th><th>연락처</th><th>일시</th><th>인원</th><th>문의 내용</th><th>남은 과업</th><th></th></tr></thead><tbody id="allBody"></tbody></table></div>
   </section>
 </div>
 <!-- 삭제 확인 (추후 과업 등): 바로 지우지 않고 한 번 더 묻기 -->
