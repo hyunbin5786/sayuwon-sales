@@ -294,11 +294,12 @@
     [['fSite','홈페이지'],['fKind','전체 환불'],['fDoc',''],['fWhy','고객 직접 취소 불가'],['fAccOwn','본인'],['fPay',null]].forEach(([id,v])=>setSeg(id,v));
     editId=null; formFiles=[]; origUrls=new Set(); formErp=''; formPayTxt=''; accAuto=true; editOwner0=''; editPay0=null; paintFormOwner(cfgOf().owner||'');
     $('#fEditBar').hidden=true; $('#fEditCancel').hidden=true; $('#fReset').hidden=false; $('#fSend').textContent='취소 요청 보내기';
+    if(hitId){ hitId=''; render(); }
     syncKind(); syncDoc(); syncWhy(); syncAcc(); syncPay(); snap0=snapForm(); dirty(); }
   $('#fReset').onclick=resetForm;
   $('#fEditCancel').onclick=()=>{ resetForm(); };
 
-  // 요청 목록의 「정보 채우기」: 그 요청을 요청서에 불러와 고침
+  // 요청 목록의 줄을 누르면(2026-11-30 · 예전 「정보 채우기 / 고치기」 단추): 그 요청을 요청서에 불러와 고침
   function openEdit(r){
     resetForm(); editId=r.id;
     setDate(r.date); setSeg('fSite', r.site||'홈페이지'); $('#fName').value=r.name||''; $('#fPhone').value=r.phone||''; $('#fNo').value=r.no||'';
@@ -311,9 +312,9 @@
     if(r.accBank!=null || r.accNo!=null){ $('#fBank').value=r.accBank||''; $('#fAccNo').value=r.accNo||''; setSeg('fAccOwn', r.accOwn||'본인'); $('#fAccName').value=r.accName||''; accAuto = (r.accOwn||'본인')==='본인' && (!r.accName || r.accName===r.name); }
     else if(r.acc) $('#fAccNo').value=r.acc;   // 예전 요청: 한 줄로 적힌 계좌는 계좌번호 칸에 (은행 · 예금주는 다시 골라 주세요)
     setSeg('fPay', r.pay||null); formPayTxt=r.payTxt||''; editPay0=r.pay==null ? null : r.pay; editOwner0=ownerOf(r); paintFormOwner(editOwner0);
-    const miss=missOf(r);
-    $('#fEditBar').innerHTML=`✎ <b>${esc(r.name||'(이름 없음)')}</b> 님 취소 요청을 고치는 중 <small>(요청 ${esc(r.by||'')}${r.at?` · ${esc(atLab(r.at))}`:''})</small>${miss.length?`<br><span class="bad">빠진 정보: ${esc(miss.join(' · '))}</span>`:''}${r.erp?`<br><small>전산 예약: ${esc(r.erp)}</small>`:(r.amt && r.kind!=='부분 취소'?`<br><small>예전 자세히: ${esc(r.amt)}</small>`:'')}`;
-    $('#fEditBar').hidden=false; $('#fEditCancel').hidden=false; $('#fReset').hidden=true; $('#fSend').textContent='고친 내용 저장';
+    // 2026-11-30 운영팀: 위의 「✎ … 고치는 중 · 전산 예약 …」 안내 줄은 띄우지 않음 — 고치는 줄은 목록에서 색으로 (hitId)
+    hitId=r.id; render();
+    $('#fEditCancel').hidden=false; $('#fReset').hidden=true; $('#fSend').textContent='고친 내용 저장';
     syncKind(); syncDoc(); syncWhy(); syncAcc(); syncPay(); snap0=snapForm(); dirty(); toForm(); $('#fName').focus({preventScroll:true});
   }
 
@@ -379,20 +380,19 @@
     if(r.done) return `<td class="c-own">${o ? esc(o) : '<span class="cx-none">—</span>'}</td>`;
     return `<td class="c-own"><select class="cx-ownsel" data-own="${esc(r.id)}" title="담당자">${ownerOpts(o)}</select></td>`; };
   function card(r){
-    const miss=r.done ? [] : missOf(r), mk=new Set(miss.map(m=>MISS_ROW[m]));
+    const miss=r.done ? [] : missOf(r), mk=new Set(miss.map(m=>MISS_ROW[m]).filter(k=>k!=='doc'));   // 증빙 서류는 「빠짐」으로 칠하지 않음 (받을 예정이면 올리기 단추만 · 2026-11-30)
     const cut = r.kind==='부분 취소' && r.cnt ? partTxt(r.cnt, r.ppl) : (r.amt||'');
     const why=[r.why, r.whyTxt].filter(Boolean).join(' · ');
     const td=(k, html, cls='') => `<td class="${cls}${mk.has(k)?' m':''}">${html || (mk.has(k) ? '<span class="cx-gap">빠짐</span>' : '<span class="cx-none">—</span>')}</td>`;
-    const up=`<label class="btn sm line-g cx-upb${cardUp===r.id?' busy':''}">${cardUp===r.id?'올리는 중…':(r.files||[]).length?'더 올리기':'증빙 올리기'}<input type="file" data-cxup="${esc(r.id)}" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple hidden${cardUp?' disabled':''}></label>`;
+    const up=`<label class="btn sm ${r.doc==='받을 예정' && !(r.files||[]).length ? 'primary' : 'line-g'} cx-upb${cardUp===r.id?' busy':''}">${cardUp===r.id?'올리는 중…':(r.files||[]).length?'더 올리기':'증빙 올리기'}<input type="file" data-cxup="${esc(r.id)}" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple hidden${cardUp?' disabled':''}></label>`;
     return `<tr class="${r.done?'done':''}${miss.length?' miss':''}${r.id===hitId?' hit':''}" data-id="${esc(r.id)}">`
-      + `<td class="c-st"><span class="cx-st${r.done?' ok':''}">${r.done?'✓ 처리 완료':'처리 전'}</span>${miss.length?`<span class="cx-mn" title="빠진 정보: ${esc(miss.join(' · '))}">⚠ 빠진 ${miss.length}</span>`:''}`
-      +   `<button type="button" class="btn sm${miss.length?' primary':''}" data-edit="${esc(r.id)}">${miss.length?'정보 채우기':'고치기'}</button></td>`
+      + `<td class="c-st"><span class="cx-st${r.done?' ok':''}">${r.done?'✓ 처리 완료':'처리 전'}</span></td>`   // 2026-11-30: 「⚠ 빠진 n」 · 「정보 채우기 / 고치기」 단추 없앰 — 줄을 누르면 요청서에 불러와 고침
       + `<td class="c-nm${mk.has('name')||mk.has('phone')?' m':''}"><span class="tag">${esc(r.site||'-')}</span><b>${r.name?esc(r.name):'<span class="cx-gap">이름 빠짐</span>'}</b><br>${r.phone?esc(r.phone):'<span class="cx-gap">연락처 빠짐</span>'}</td>`
       + td('date', /^\d{4}-\d{2}-\d{2}$/.test(r.date||'') ? `${+r.date.slice(5,7)}/${+r.date.slice(8,10)} (${SY.DOW[new Date(r.date+'T00:00').getDay()]})${r.date.slice(0,4)!==String(new Date().getFullYear())?`<br><small>${r.date.slice(0,4)}년</small>`:''}` : esc(r.date||''), 'c-nw')
       + td('no', r.no ? `<button type="button" class="cx-no" data-copy="${esc(r.no)}" title="예약 번호 복사">${esc(r.no)}</button>` : '')
-      + td('kind', `<b class="${r.kind==='전체 환불'?'all':''}">${esc(r.kind||'')}</b>${cut?`<br><small>${esc(cut)}</small>`:''}`, 'c-nw')
+      + td('kind', `<b>${esc(r.kind||'')}</b>${cut?`<br><small>${esc(cut)}</small>`:''}`, 'c-nw')
       + td('why', esc(why))
-      + td('doc', `<div class="cx-files">${r.doc?`<i class="doc">${esc(r.doc)}</i>`:'<span class="cx-none">필요 없음</span>'}${fileLinks(r.files)}${mk.has('doc')?'<span class="cx-gap">파일 빠짐</span>':''}${up}</div>`, 'c-doc')
+      + td('doc', `<div class="cx-files">${r.doc?`<i class="doc">${esc(r.doc)}</i>`:'<span class="cx-none">필요 없음</span>'}${fileLinks(r.files)}${up}</div>`, 'c-doc')
       + td('acc', r.pay==='신용카드' ? `<small title="${esc(r.payTxt||'')}">신용카드 · 필요 없음</small>` : (r.pay || r.acc) ? `${r.pay?`<small class="cx-pay" title="${esc(r.payTxt||'')}">${esc(r.pay)}</small><br>`:''}${r.acc?`<small>${esc(r.acc)}</small>`:''}` : '', 'c-acc')
       + td('req', `${esc(r.by||'')}${r.at?`<br><small>${esc(atLab(r.at))}</small>`:''}${r.edited?`<br><small>고침 ${esc(r.edited.by||'')}</small>`:''}`, 'c-req')
       + ownCell(r)
@@ -410,6 +410,9 @@
   document.addEventListener('click', async e=>{
     const cp=e.target.closest && e.target.closest('[data-copy]'); if(cp){ try{ await navigator.clipboard.writeText(cp.dataset.copy); toast('예약 번호를 복사했습니다.'); }catch(_){} return; }
     const ed=e.target.closest && e.target.closest('[data-edit]'); if(ed){ const r=reqs.find(x=>x.id===ed.dataset.edit); if(r) openEdit(r); return; }
+    // 줄을 누르면 고치기 (단추 · 고르기 · 입력 칸 · 파일 링크 · 올리기를 누른 것은 빼고)
+    const tr=e.target.closest && e.target.closest('#list tr[data-id]');
+    if(tr && !e.target.closest('button, a, input, select, label, textarea')){ const r=reqs.find(x=>x.id===tr.dataset.id); if(r){ openEdit(r); return; } }
     const d=e.target.closest && e.target.closest('[data-done]'); if(d){ const r=reqs.find(x=>x.id===d.dataset.done); if(!r) return; const memo=(document.querySelector(`[data-memo="${CSS.escape(r.id)}"]`)||{}).value?.trim()||'', miss=missOf(r);
       ask(`<p><b>${esc(r.name)}</b> (${esc(r.no||r.phone||'')}) 취소 요청을 <b>처리 완료</b>로 표시할까요?</p>${miss.length?`<p class="bad">⚠ 아직 빠진 정보가 있습니다: ${esc(miss.join(' · '))}</p>`:''}${memo?`<p class="hint">메모: ${esc(memo)}</p>`:''}`, '처리 완료',
         ()=>change(list=>list.map(x=>x.id===r.id ? {...x, done:{at:new Date().toISOString(), by:user.name||'', memo}} : x), `「${r.name}」 처리 완료로 표시했습니다.`)); return; }
