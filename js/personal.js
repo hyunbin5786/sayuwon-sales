@@ -155,6 +155,9 @@ function subsHTML(t){
   const rows=(t.xsubs||[]).map(x=>`<div class="tsub-row"><label class="tsub${x.done?' on':''}"><input type="checkbox" data-xsub="${esc(t.id)}|${esc(x.id)}"${x.done?' checked':''}> ${esc(x.title)}</label><button type="button" class="tsub-del" data-xdel="${esc(t.id)}|${esc(x.id)}" title="세부 과제 빼기">×</button></div>`);
   return `<div class="tsubs">${rows.join('')}<div class="tsub-add"><input data-xadd="${esc(t.id)}" lang="ko" data-ime="ko" placeholder="+ 세부 과제 추가 (적고 Enter)" autocomplete="off"><button type="button" class="btn" data-xaddbtn="${esc(t.id)}">추가</button></div></div>`;
 }
+// 과업 담당 고르기 (2026-11-30 · 운영팀 요청): 맨 위 「○○ (기본)」 = 정하지 않음 → 지금처럼 통화 담당(owner · 새 통화면 나)이 함 · 다른 멤버를 고르면 t.who → 그 사람의 나의 할일 · 첫 화면에 (js/group/14-task-sim.js pTaskWho)
+function tWhoSel(t){ const own=String((cur && (cur.owner||cur.takenBy)) || user.name || '').trim(), w=String(t.who||'').trim(), N=[...new Set([...memberNames, w].filter(n=>n && n!==own))].sort((a,b)=>a.localeCompare(b,'ko'));
+  return `<select class="twho${w && w!==own ? ' set' : ''}${w && w===user.name && w!==own ? ' me' : ''}" data-twho="${esc(t.id)}" title="이 과업 담당" aria-label="과업 담당"><option value="">${esc(own||'통화 담당')} (기본)</option>${N.map(n=>`<option${n===w?' selected':''}>${esc(n)}</option>`).join('')}</select>`; }
 function paintTasks(){
   const box=$('#taskList'), ae=document.activeElement;
   if(box.contains(ae) && (ae.tagName==='TEXTAREA' || (ae.tagName==='INPUT' && ae.type!=='checkbox' && !ae.readOnly && !ae.classList.contains('dpick')))) return;   // 메모 · 세부 과제를 쓰는 중이면 다시 그리지 않음
@@ -163,6 +166,7 @@ function paintTasks(){
     return `<li class="task${t.done?' done':late?' late':''}${fold?' collapsed':''}" data-id="${esc(t.id)}">`
       + `<div class="task-h">${t.done?'':`<span class="tdrag" title="끌어서 순서 바꾸기">⠿</span>`}<span class="task-c"><input type="checkbox" data-tk="${esc(t.id)}"${t.done?' checked':''} title="체크하면 완료"><input class="ttl" data-tttl="${esc(t.id)}" value="${esc(t.title)}" data-ime="ko" spellcheck="false" autocomplete="off" title="눌러서 제목 고치기 (Enter로 확정)"></span>`
       + `${t.done && subsDone?`<button type="button" class="texp" data-texp="${esc(t.id)}">${fold?'자세히 ▾':'접기 ▴'}</button>`:''}`
+      + tWhoSel(t)
       + `<label class="tdue" title="마감일 · 바꿀 수 있음">${late?'기한 지남 ':'마감 '}<input type="date" data-tdue="${esc(t.id)}" value="${esc(due)}"></label>`
       + `<button type="button" class="tsave" data-tsave="${esc(t.id)}" title="이 과업의 고친 내용(체크 · 제목 · 마감일 · 메모 · 세부 과제)을 지금 저장">저장</button>`
       + `<button type="button" class="del" data-tdel="${esc(t.id)}" title="이 과업 삭제 (확인 뒤)" aria-label="과업 삭제">×</button></div>`
@@ -180,6 +184,7 @@ function addXsub(tid){ const inp=document.querySelector(`#taskList [data-xadd="$
   (t.xsubs ||= []).push({id:'x'+Date.now().toString(36), title:v, done:false}); if(t.done){ t.done=false; t.doneAt=''; }
   inp.blur(); taskChanged(); document.querySelector(`#taskList [data-xadd="${CSS.escape(tid)}"]`)?.focus(); }
 $('#taskList').addEventListener('change', e=>{ const d=e.target.dataset;
+  if(d.twho){ const t=taskOf(d.twho); if(!t) return; const v=e.target.value.trim(); if(v) t.who=v; else delete t.who; t.whoSet=1; taskChanged(); return; }   // 과업 담당 (2026-11-30 · 비우면 통화 담당을 따라감)
   if(d.tttl){ const t=taskOf(d.tttl); if(!t) return; const v=e.target.value.trim(); if(!v){ e.target.value=t.title; return; } if(v!==t.title){ t.title=v; t.titleSet=1; taskChanged(); } return; }   // 과업 제목 고치기 (제목을 눌러서)
   if(d.xsub){ const [tid,xid]=d.xsub.split('|'), t=taskOf(tid), x=t&&(t.xsubs||[]).find(s=>s.id===xid); if(!x) return; x.done=e.target.checked;
     const all=(t.xsubs||[]).every(s=>s.done); if(all && !t.done){ t.done=true; t.doneAt=new Date().toISOString(); t.doneBy=user.name||''; } if(!all && t.done && !t.manualDone){ t.done=false; t.doneAt=''; } taskChanged(); return; }   // 세부 과제가 모두 끝나면 완료 (위 체크로 끝낸 과업은 그대로)
@@ -219,7 +224,7 @@ function toItem(f=form, base=cur){
   const open = f.tasks.filter(t=>!t.done).length, first = String(f.note||'').split(/\n/)[0].slice(0,60);
   let h={}; try{ h=JSON.parse((base&&base.history)||'{}')||{}; }catch(_){}
   return { ...(base||{}), id, saved: base ? base.saved : new Date().toISOString(), callStart: base ? base.callStart : (startedAt||new Date()).toISOString(),
-    takenBy: base ? (base.takenBy || user.name || '') : (user.name || ''), owner: base && h.ownerSet && base.owner ? base.owner : (user.name || ''), callType: CALL_TYPE,   // h.ownerSet = 첫 화면에서 담당자를 바꾼 통화 (2026-11-30 · js/commonmgr.js dwSave) — 그 뒤로는 저장해도 담당이 그대로
+    takenBy: base ? (base.takenBy || user.name || '') : (user.name || ''), owner: base && base.owner && (h.ownerSet || (f.tasks||[]).some(t=>t.who && String(t.who).trim()===user.name)) ? base.owner : (user.name || ''),   // 과업 담당으로만 맡은 사람(2026-11-30)이 저장해도 통화 담당은 그대로 callType: CALL_TYPE,   // h.ownerSet = 첫 화면에서 담당자를 바꾼 통화 (2026-11-30 · js/commonmgr.js dwSave) — 그 뒤로는 저장해도 담당이 그대로
     summary: [first, open ? `추후 과업 ${open}건` : ''].filter(Boolean).join(' · '), date: f.date, people: f.people,
     contact: f.name, phone: f.phone, note: f.note, memo: [f.cat&&`구분 ${f.cat}`, f.channel&&`채널 ${f.channel}`, f.product&&`상품 ${f.product}`, f.reportTo&&`보고전달자 ${f.reportTo}`, f.reserved&&`예약 여부 ${f.reserved}`].filter(Boolean).join(' / '),   // 시트 비고 칸에도 보이게
     history: JSON.stringify({...h, h:h.h||[], eds:[...new Set([...(Array.isArray(h.eds)?h.eds:[]), base&&base.owner, user.name].map(s=>String(s||'').trim()).filter(Boolean))], tasks:f.tasks, cat:f.cat||'', channel:f.channel||'', product:f.product||'', reportTo:f.reportTo||'', reserved:f.reserved||''}) };
@@ -488,9 +493,10 @@ function startMyEngine(){ if(myEng || (/[?&]embed=1/.test(location.search) && wi
   myEng.src='group.html?my=1&embed=1&engine=1&t='+Date.now(); document.body.appendChild(myEng);
   let n=0; const t=setInterval(()=>{ n++; if(myEngine()){ clearInterval(t); paintMyCount(); } else if(n>80) clearInterval(t); }, 500); }
 window.addEventListener('message', e=>{ if(myEng && e.source===myEng.contentWindow && e.data && e.data.type==='sy-my' && e.data.ev==='due') paintMyCount(); });   // 목록이 바뀌면 계산 창이 알림
+const pMine = (r, t, me) => !!me && (String((t&&t.who)||'').trim() || String(r.owner||r.takenBy||'').trim())===me;   // 개인고객 과업이 나의 것인지: 과업 담당(who · 2026-11-30)이 있으면 그 사람, 없으면 통화 담당
 const myGroupTask = (t, me) => !t.done && !t.removed && (!t.who || t.who===me);
 function myDueRough(){ const today=todayYmd(), me=user.name||''; let n=0;
-  shown().filter(r=>(r.owner||r.takenBy)===me).forEach(r=>tasksOfItem(r).forEach(t=>{ if(!t.done && (t.due||today)<=today) n++; }));
+  shown().forEach(r=>tasksOfItem(r).forEach(t=>{ if(pMine(r, t, me) && !t.done && (t.due||today)<=today) n++; }));
   groupMine.forEach(r=>tasksOfItem(r).forEach(t=>{ if(myGroupTask(t, me) && t.due && t.due<=today) n++; }));
   etcRowsP.forEach(r=>{ let d=null; try{ const j=JSON.parse(r.history||'{}'); d=j && j.kind ? (j.d||{}) : null; }catch(_){} if(d && (d.owner||r.takenBy||'')===me && SY_TASK.pending(d).length) n++; });   // 직접 넣은 업무는 업무마다 한 번
   return n; }
@@ -503,7 +509,7 @@ const engAlert = () => { try{ const E=myEngine(); return E ? E.alertList().filte
 function dueNow(){
   const A=engAlert(); if(A) return A.filter(T=>T.kind!=='e').map(T=>({r:T._r, t:{...T._t, title:T.title, due:T.due}, personal:T.kind==='p'}));
   const nowD=new Date(), today=todayYmd(), me=user.name||'', fresh = t => +nowD - (+new Date(t.dueSetAt||t.at||0)||0) < QUIET_MS, due=[];
-  shown().filter(r=>(r.owner||r.takenBy)===me).forEach(r=>tasksOfItem(r).forEach(t=>{ const d=t.due||today; if(!t.done && d<=today && !fresh(t)) due.push({r, t:{...t, due:d}, personal:true}); }));
+  shown().forEach(r=>tasksOfItem(r).forEach(t=>{ const d=t.due||today; if(pMine(r, t, me) && !t.done && d<=today && !fresh(t)) due.push({r, t:{...t, due:d}, personal:true}); }));
   groupMine.forEach(r=>tasksOfItem(r).forEach(t=>{ const d=t.due||String(r.saved||'').slice(0,10)||today; if(myGroupTask(t, me) && d<=today && !fresh(t)) due.push({r, t:{...t, due:d}}); }));
   return due.sort((a,b)=>a.t.due.localeCompare(b.t.due));
 }
