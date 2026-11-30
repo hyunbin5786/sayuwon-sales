@@ -53,11 +53,13 @@
     const cols=[], sub=[...(trs[hi+1]||{children:[]}).children].map(td=>td.textContent.trim()); let si=0;
     [...trs[hi].children].forEach(td=>{ const n=+td.getAttribute('colspan')||1, h=td.textContent.replace(/\s/g,''); if(n>1) for(let i=0;i<n;i++) cols.push(h+'·'+(sub[si++]||i)); else cols.push(h); });
     const ix = re => cols.findIndex(c=>re.test(c));
-    const C={ name:ix(/^성명/), phone:ix(/^연락처/), prog:ix(/^프로그램/), adult:ix(/어른/), student:ix(/학생/), disc:ix(/^할인$/) };
+    const C={ name:ix(/^성명/), phone:ix(/^연락처/), prog:ix(/^프로그램/), adult:ix(/어른/), student:ix(/학생/), disc:ix(/^할인$/), amt:ix(/^금액/), note:ix(/^비고/) };   // 금액 · 비고 = 협업 여행사 당일 누적에만 씀 (2026-11-30 · js/agencyagg.js)
+    const won = td => td ? td.innerHTML.replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/,/g,'').match(/-?\d+(\.\d+)?/g) : null;
     const rows=[];
     trs.slice(hi+1).forEach(tr=>{ const tds=[...tr.children]; if(tds.length<cols.length-2 || !tds[C.name]) return; const name=tds[C.name].textContent.trim(); if(!name) return;
       const prods=cellLines(tds[C.prog]).filter(Boolean), ad=cellLines(tds[C.adult]).map(v=>+v||0), stu=cellLines(tds[C.student]).map(v=>+v||0);
-      rows.push({ name, phone:tds[C.phone]?.textContent.trim()||'', items:prods.map((p,k)=>({p, n:(ad[k]||0)+(stu[k]||0)})), disc: C.disc>=0 ? cellLines(tds[C.disc]).join(' ') : '' }); });
+      rows.push({ name, phone:tds[C.phone]?.textContent.trim()||'', items:prods.map((p,k)=>({p, n:(ad[k]||0)+(stu[k]||0)})), disc: C.disc>=0 ? cellLines(tds[C.disc]).join(' ') : '',
+        amt: C.amt>=0 ? (won(tds[C.amt])||[]).reduce((a,b)=>a+(+b||0),0) : 0, note: C.note>=0 && tds[C.note] ? tds[C.note].textContent.replace(/\s+/g,' ').trim() : '' }); });
     const head=(doc.querySelector('title')||{}).textContent+' '+trs.slice(0,hi).map(t=>t.textContent).join(' '), dm=head.match(/(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/);
     const date = dm ? `${dm[1]}-${dm[2].padStart(2,'0')}-${dm[3].padStart(2,'0')}` : '';
     if(!date) throw new Error('엑셀에서 날짜를 찾지 못했습니다.');
@@ -199,6 +201,8 @@
           continue;
         }
         const v=parse(new TextDecoder('utf-8').decode(buf));
+        // 협업 여행사 당일 누적 (2026-11-30): 오늘 · 내일 방문자내역을 넣을 때마다 그 날짜의 여행사별 건수 · 인원 · 매출을 agencydb 에 적어 둠 (여행사별 합만 · 못 적어도 이 화면은 그대로)
+        if(inTwo(v.date) && window.AG) AG.saveDay(v.date, v.rows.map(x=>({text:`${x.name} ${x.note||''}`, lines:x.items.map(it=>it.n), amt:x.amt}))).catch(()=>{});
         if(!inTwo(v.date)){ skip.push(dLab(v.date)); continue; }   // 오늘 · 내일이 아닌 방문자내역은 넣지 않음 (2026-11-21)
         const day=buildDay(v);
         st.days=st.days.filter(d=>d.date!==day.date); st.days.push(day); newDays.push(day); got.push(dLab(day.date)); }

@@ -16,44 +16,44 @@
   let askFn=null; const ask=(html, fn, yes='삭제')=>{ $('#askMsg').innerHTML=html; $('#askYes').textContent=yes; askFn=fn; $('#askModal').hidden=false; };
   $('#askNo').onclick=()=>{ $('#askModal').hidden=true; askFn=null; }; $('#askYes').onclick=()=>{ $('#askModal').hidden=true; const f=askFn; askFn=null; if(f) f(); };
   const won = n => Math.round(+n||0).toLocaleString('ko-KR');
-  const N='2026\n신규 선정', K='2026\n선정 유지', D='관람 15% 할인, 사담 10% 할인, 티하우스 15% 할인';
-  const R = (id, cat, name, area, rate, note) => ({id, cat, name, area, rate, note, alias:''});
-  const SEED = [
-    R('a01',N,'알레','경기도 성남','관람 10% 할인, 사담 10% 할인','1년간 한시적 운영'), R('a02',N,'모키드여행사','대구 달서구',D,'-'), R('a03',N,'낯선트래킹','경남 김해','관람 10% 할인, 사담 10% 할인','1년간 한시적 운영'),
-    R('a04',N,'아트프렌즈','서울 서초구',D,'-'), R('a05',N,'이철구여행사','서울 서초구',D,'-'), R('a06',N,'로망스투어','서울 구로구',D,'-'), R('a07',N,'공감컨설팅','대구 달서구',D,'-'), R('a08',N,'여필남','부산 기장',D,'-'),
-    R('a09',K,'해밀/감동여행사','서울 종로/중구',D,'-'), R('a10',K,'아너드','서울 성동구',D,'-'), R('a11',K,'여행그룹 명인','서울 강남구',D,'-'), R('a12',K,'리산애감성여행','성남 분당구',D,'-'),
-    R('a13',K,'명인방투어','서울 강남구',D,'-'), R('a14',K,'연두의 여행이야기','울산 남구',D,'-'),
-  ];
-  const CATS = ['신규선정', '선정유지'];
-  // 구분 읽기: 예전에 적어 둔 글자(「2026 신규 선정」 등)도 낱말로 읽음 — 저장된 값은 화면에서 다시 고를 때까지 그대로
-  const catOf = v => { const s=String(v||'').replace(/\s/g,''); return /신규/.test(s) ? CATS[0] : /유지/.test(s) ? CATS[1] : ''; };
+  const {CATS, SEED, catOf, ns, line1, shares, sum3} = AG;   // 처음 내용 · 구분 읽기 · 여행사 찾기 · 비중은 js/agencyagg.js (예약 현황 공유의 당일 누적과 같이 씀)
   const catRank = r => { const i=CATS.indexOf(catOf(r.cat)); return i<0 ? CATS.length : i; };
   const catTag = c => c ? `<span class="tag ag-c${CATS.indexOf(c)}">${esc(c)}</span>` : '';
   const COLS = [{k:'cat',l:'구분',cls:'nw',pick:CATS,norm:catOf},{k:'name',l:'여행사',cls:'nm'},{k:'area',l:'소재지',cls:'nw'},{k:'rate',l:'할인율',cls:'wide'},{k:'note',l:'비고'},{k:'alias',l:'찾는 이름',cls:'code'}];
-  const T = syTable({ id:'agencydb', type:'협업여행사', cols:COLS, seed:SEED, nameKey:'name', focusKey:'name', toast, ask, blank:{cat:CATS[0]},
+  const T = syTable({ id:AG.ID, type:AG.TYPE, cols:COLS, seed:SEED, nameKey:'name', focusKey:'name', toast, ask, blank:{cat:CATS[0]},
     sort:(a,b)=>catRank(a)-catRank(b), group:r=>catOf(r.cat) || String(r.cat||'').trim().replace(/\s+/g,' ') || '구분 없음',
     el:{table:'#tbl', add:'#addBtn', q:'#q', st:'#st', sum:'#sum', log:'#log'}, onData:paintRecords });
 
   // ---------- 집계 기록 ----------
-  const ns = s => String(s||'').replace(/[\s()·.,\-_/]/g,'').toLowerCase();
-  const line1 = s => String(s||'').split('\n')[0];
-  // 여행사마다 찾을 이름: 여행사(「/」로 나뉜 것 각각) + 찾는 이름(쉼표) — 긴 것부터 맞춤
-  const aliasesOf = r => [...String(r.name||'').split('/'), ...String(r.alias||'').split(/[,，\n]/)].map(ns).filter(s=>s.length>=2);
-  // 비중: 합계가 꼭 100.0 이 되게 (0.1% 단위 · 큰 나머지부터 0.1 씩)
-  function shares(vals){ const tot=vals.reduce((a,b)=>a+b,0); if(!tot) return vals.map(()=>0);
-    const raw=vals.map(v=>v/tot*1000), fl=raw.map(Math.floor); let left=1000-fl.reduce((a,b)=>a+b,0);
-    raw.map((v,i)=>[v-fl[i], i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{ if(left>0){ fl[i]++; left--; } });
-    return fl.map(v=>v/10); }
   const pct = (a, b) => b ? (a/b*100).toFixed(1)+'%' : '-';
   const per = (a, b, unit) => b ? (unit==='원' ? won(a/b) : (a/b).toFixed(1))+unit : '-';
-  const sum3 = L => ({rows:L.reduce((s,g)=>s+g.rows,0), n:L.reduce((s,g)=>s+g.n,0), amt:L.reduce((s,g)=>s+g.amt,0)});
+  const man = v => v>=1e8 ? (v/1e8).toFixed(1)+'억' : v>=1e4 ? won(v/1e4)+'만' : won(v);   // 그림의 금액 글자 (135만)
+  const md = d => opsDateLabel(d);
   // 예전 기록(2026-11-30 앞)에는 여행사의 구분이 없다 → 지금 표에서 같은 이름을 찾아 읽음
   const catFor = x => x.cat || catOf((T.data().rows.find(r=>line1(r.name)===x.name)||{}).cat);
-  // 집계 한 번의 표들 (기록 · 미리 보기가 같이 씀): 여행사별 + 구분별 · 전체 방문 가운데 · 달별
-  function statHtml(r){
+
+  // ----- 그림 (2026-11-30): 구분 비중 띠 · 여행사 비중 막대 · 달별 / 기간별 기둥. 색 = 구분(신규선정 노랑 · 선정유지 초록) · 재는 값(인원 파랑 · 매출 주황) — css/stable.css .ag-k* · .ag-m*
+  const LG_CAT = `<p class="ag-lg">${CATS.map((c,i)=>`<span><i class="ag-k${i}"></i>${c}</span>`).join('')}</p>`;
+  function segHtml(items){ const G=CATS.map(c=>sum3(items.filter(x=>x.cat===c))); if(!(G[0].n+G[1].n+G[0].amt+G[1].amt)) return '';
+    const row=(lb, k, unit)=>{ const p=shares(G.map(g=>g[k])); return `<div class="ag-segrow"><span>${lb}</span><div class="ag-seg">${G.map((g,i)=>p[i] ? `<i class="ag-k${i}" style="flex:${p[i]}" title="${CATS[i]} · ${won(g[k])}${unit} · ${p[i].toFixed(1)}%">${p[i]>=30 ? `${CATS[i]} ${p[i].toFixed(1)}%` : p[i]>=10 ? `${p[i].toFixed(1)}%` : ''}</i>` : '').join('')}</div></div>`; };
+    return `<div class="ag-ch"><h4>구분 비중</h4>${row('인원','n','명')}${row('매출','amt','원')}${LG_CAT}</div>`; }
+  function barsHtml(items){ const A=items.filter(x=>x.rows); if(!A.length) return ''; const mx=Math.max(...A.map(x=>Math.max(x.pn, x.pa)), 1);
+    const bar=(v, k, tip)=>`<div class="ag-hbar" title="${esc(tip)}"><i class="ag-m${k}" style="width:calc((100% - 52px) * ${(v/mx).toFixed(4)})"></i><em>${v.toFixed(1)}%</em></div>`;
+    return `<div class="ag-ch"><h4>여행사 비중</h4><div class="ag-hb">${A.map(x=>`<span class="nm">${esc(x.name)}</span><div>${bar(x.pn, 0, `${x.name} · 인원 ${won(x.n)}명`)}${bar(x.pa, 1, `${x.name} · 매출 ${won(x.amt)}원`)}</div>`).join('')}</div><p class="ag-lg"><span><i class="ag-m0"></i>인원 비중</span><span><i class="ag-m1"></i>매출 비중</span></p></div>`; }
+  // 기둥: L = [{lb, v, c:[구분마다 값]|없음, dim}] · k = 0 인원 / 1 매출
+  function colsHtml(title, L, k){ const mx=Math.max(...L.map(x=>x.v), 1), unit=k?'원':'명', txt=v=>k ? man(v) : won(v);
+    return `<div class="ag-ch"><h4>${title}</h4><div class="ag-cols">${L.map(x=>{ const h=x.v ? Math.max(3, Math.round(x.v/mx*92)) : 0, rest=x.c ? Math.max(0, x.v-x.c.reduce((a,b)=>a+b,0)) : 0;
+      const segs = x.c ? x.c.map((v,i)=>v>0 ? `<i class="ag-k${i}" style="flex:${v}"></i>` : '').join('') + (rest>0 ? `<i class="ag-kx" style="flex:${rest}"></i>` : '') : `<i class="ag-m${k}" style="flex:1"></i>`;
+      return `<div class="ag-colw${x.dim?' dim':''}" title="${esc(x.lb)} · ${won(x.v)}${unit}${x.c ? ' ('+x.c.map((v,i)=>`${CATS[i]} ${won(v)}${unit}`).join(' · ')+')' : ''}"><em>${txt(x.v)}</em><div class="ag-stack" style="height:${h}px">${segs}</div><span>${esc(x.lb)}</span></div>`; }).join('')}</div>${L.some(x=>x.c) ? LG_CAT : ''}</div>`; }
+  function vizHtml(r, items){ const M=r.months||[], lb=m=>`${+m.ym.slice(5)}월`;
+    const mon = M.length>1 ? colsHtml('달별 인원', M.map(m=>({lb:lb(m), v:m.n, c:m.c && m.c.map(c=>c.n)})), 0) + colsHtml('달별 매출', M.map(m=>({lb:lb(m), v:m.amt, c:m.c && m.c.map(c=>c.amt)})), 1) : '';
+    const h=segHtml(items) + barsHtml(items) + mon; return h ? `<div class="ag-viz">${h}</div>` : ''; }
+
+  // 집계 한 번 (엑셀 기록 · 당일 누적 · 미리 보기가 같이 씀): 그림 + 가장 자세한 표(여행사별) + 구분별 · 전체 방문 가운데 · 달별 표
+  function statHtml(r, extra){
     const items=r.items.map(x=>({...x, cat:catFor(x)})), act=items.filter(x=>x.rows), maxPn=Math.max(...items.map(x=>x.pn),1), maxPa=Math.max(...items.map(x=>x.pa),1), t=r.tot;
     const h=`<div class="tw"><table class="ag-st"><thead><tr><th>순위</th><th>구분</th><th>여행사</th><th class="num">건수</th><th class="num">인원</th><th class="num">인원 비중</th><th class="num">매출</th><th class="num">매출 비중</th><th class="num">건당 인원</th><th class="num">1인당 매출</th></tr></thead><tbody>`
-      + (act.length ? '' : '<tr><td colspan="10" class="ag-none">엑셀에서 찾은 여행사가 없습니다.</td></tr>')
+      + (act.length ? '' : '<tr><td colspan="10" class="ag-none">찾은 여행사가 없습니다.</td></tr>')
       + items.map((x,i)=>`<tr${x.rows?'':' class="dim"'}><td>${x.rows?i+1:''}</td><td>${catTag(x.cat)}</td><td><b>${esc(x.name)}</b></td><td class="num">${won(x.rows)}</td><td class="num">${won(x.n)}명</td><td class="num">${x.pn.toFixed(1)}%<span class="ag-bar" style="width:${Math.round(x.pn/maxPn*44)}px"></span></td><td class="num">${won(x.amt)}원</td><td class="num">${x.pa.toFixed(1)}%<span class="ag-bar amt" style="width:${Math.round(x.pa/maxPa*44)}px"></span></td><td class="num">${per(x.n, x.rows, '명')}</td><td class="num">${per(x.amt, x.n, '원')}</td></tr>`).join('')
       + `</tbody>${act.length?`<tfoot><tr><td></td><td></td><td>합계</td><td class="num">${won(t.rows)}</td><td class="num">${won(t.n)}명</td><td class="num">${t.n?'100.0%':'-'}</td><td class="num">${won(t.amt)}원</td><td class="num">${t.amt?'100.0%':'-'}</td><td class="num">${per(t.n, t.rows, '명')}</td><td class="num">${per(t.amt, t.n, '원')}</td></tr></tfoot>`:''}</table></div>`;
     const subs=[];
@@ -61,21 +61,37 @@
       subs.push(`<div class="ag-sub"><h4>구분별</h4><table class="ag-st"><thead><tr><th>구분</th><th class="num">여행사</th><th class="num">건수</th><th class="num">인원</th><th class="num">비중</th><th class="num">매출</th><th class="num">비중</th></tr></thead><tbody>`
         + G.map((g,i)=>`<tr><td>${g.c ? catTag(g.c) : '구분 없음'}</td><td class="num">${g.L.length}곳</td><td class="num">${won(g.rows)}</td><td class="num">${won(g.n)}명</td><td class="num">${pn[i].toFixed(1)}%</td><td class="num">${won(g.amt)}원</td><td class="num">${pa[i].toFixed(1)}%</td></tr>`).join('') + `</tbody></table></div>`); }
     if(r.all && r.all.rows) subs.push(`<div class="ag-sub"><h4>전체 방문 가운데</h4><table class="ag-st"><thead><tr><th></th><th class="num">건수</th><th class="num">인원</th><th class="num">매출</th></tr></thead><tbody>`
-      + `<tr><td>엑셀 전체</td><td class="num">${won(r.all.rows)}</td><td class="num">${won(r.all.n)}명</td><td class="num">${won(r.all.amt)}원</td></tr><tr><td>협업 여행사</td><td class="num">${won(t.rows)}</td><td class="num">${won(t.n)}명</td><td class="num">${won(t.amt)}원</td></tr>`
+      + `<tr><td>전체</td><td class="num">${won(r.all.rows)}</td><td class="num">${won(r.all.n)}명</td><td class="num">${won(r.all.amt)}원</td></tr><tr><td>협업 여행사</td><td class="num">${won(t.rows)}</td><td class="num">${won(t.n)}명</td><td class="num">${won(t.amt)}원</td></tr>`
       + `</tbody><tfoot><tr><td>비중</td><td class="num">${pct(t.rows, r.all.rows)}</td><td class="num">${pct(t.n, r.all.n)}</td><td class="num">${pct(t.amt, r.all.amt)}</td></tr></tfoot></table></div>`);
     if(r.months && r.months.length) subs.push(`<div class="ag-sub"><h4>달별</h4><table class="ag-st"><thead><tr><th>달</th><th class="num">건수</th><th class="num">인원</th><th class="num">매출</th></tr></thead><tbody>`
       + r.months.map(m=>`<tr><td>${esc(m.ym.slice(0,4))}년 ${+m.ym.slice(5)}월</td><td class="num">${won(m.rows)}</td><td class="num">${won(m.n)}명</td><td class="num">${won(m.amt)}원</td></tr>`).join('') + `</tbody></table></div>`);
-    return h + (subs.length ? `<div class="ag-subs">${subs.join('')}</div>` : '');
+    return vizHtml(r, items) + h + (extra||'') + (subs.length ? `<div class="ag-subs">${subs.join('')}</div>` : '');
   }
+  // 엑셀 집계 ↔ 그 기간의 당일 누적 (빠진 것이 없는지)
+  const dif = (a, b, unit) => a===b ? '같음' : `${a>b?'+':'−'}${won(Math.abs(a-b))}${unit}`;
+  function cmpHtml(r, S){ const names=[...new Set([...r.items.filter(x=>x.rows).map(x=>x.name), ...S.items.filter(x=>x.rows).map(x=>x.name)])], Z={n:0, amt:0};
+    const row=(nm, a, b, cls)=>`<tr${cls||''}><td>${nm}</td><td class="num">${won(a.n)}명</td><td class="num">${won(b.n)}명</td><td class="num${a.n!==b.n?' ag-diff':''}">${dif(b.n, a.n, '명')}</td><td class="num">${won(a.amt)}원</td><td class="num">${won(b.amt)}원</td><td class="num${a.amt!==b.amt?' ag-diff':''}">${dif(b.amt, a.amt, '원')}</td></tr>`;
+    return `<div class="ag-cmp"><h4>당일 누적과 견줌 <small>쌓인 날 ${S.dates.length}일</small></h4><div class="tw"><table class="ag-st"><thead><tr><th>여행사</th><th class="num">누적 인원</th><th class="num">엑셀 인원</th><th class="num">차이</th><th class="num">누적 매출</th><th class="num">엑셀 매출</th><th class="num">차이</th></tr></thead><tbody>`
+      + names.map(nm=>row(`<b>${esc(nm)}</b>`, S.items.find(x=>x.name===nm)||Z, r.items.find(x=>x.name===nm)||Z)).join('') + `</tbody><tfoot>${row('합계', S.tot, r.tot)}</tfoot></table></div></div>`; }
   function paintRecords(data){
-    $('#cycle').value=String(data.cycle||6);
-    const due=opsAggDue(data, opsToday()); $('#aggDue').innerHTML = due ? `<b class="ag-due">「${esc(due.label)}」 넣을 때</b>` : '';
+    const cyc=data.cycle||6, today=opsToday(); $('#cycle').value=String(cyc);
+    const due=opsAggDue(data, today); $('#aggDue').innerHTML = due ? `<b class="ag-due">「${esc(due.label)}」 넣을 때</b>` : '';
     const recs=(data.records||[]).slice().sort((a,b)=>String(b.to).localeCompare(String(a.to)) || String(b.at).localeCompare(String(a.at)));
-    const diff = (a, b) => b ? `${a>=b?'+':'−'}${Math.abs((a-b)/b*100).toFixed(1)}%` : '-';
-    const trend = recs.length>1 ? `<div class="ag-rec"><h3>기간별</h3><div class="tw"><table class="ag-st"><thead><tr><th>기간</th><th class="num">건수</th><th class="num">인원</th><th class="num">앞 기간보다</th><th class="num">매출</th><th class="num">앞 기간보다</th></tr></thead><tbody>`
-      + recs.map((r,i)=>{ const p=recs[i+1]; return `<tr><td><b>${esc(r.label)}</b></td><td class="num">${won(r.tot.rows)}</td><td class="num">${won(r.tot.n)}명</td><td class="num">${p?diff(r.tot.n, p.tot.n):'-'}</td><td class="num">${won(r.tot.amt)}원</td><td class="num">${p?diff(r.tot.amt, p.tot.amt):'-'}</td></tr>`; }).join('') + `</tbody></table></div></div>` : '';
-    $('#records').innerHTML = recs.length ? trend + recs.map(r=>`<div class="ag-rec"><h3>${esc(r.label)} <small>${esc(opsDateLabel(r.from))} ~ ${esc(opsDateLabel(r.to))} · ${esc(r.file||'')} · ${esc(r.by||'')} ${esc(new Date(r.at).toLocaleDateString('ko-KR'))}${r.miss?` · 여행사를 못 찾은 줄 ${won(r.miss)}`:''}</small><span class="sp"></span><button type="button" class="btn sm" data-recdel="${esc(r.id)}">이 집계 삭제</button></h3>${statHtml(r)}</div>`).join('')
-      : '<p class="ag-none">아직 집계 기록이 없습니다.</p>';
+    // 당일 누적이 있는 기간 가운데 아직 엑셀 집계가 없는 기간 = 「당일 누적」 카드
+    const PM=new Map(); Object.keys(data.daily||{}).forEach(d=>{ const p=opsAggPeriod(d, cyc); PM.set(p.label, p); });
+    const lives=[...PM.values()].filter(p=>!recs.some(r=>r.label===p.label)).sort((a,b)=>b.to.localeCompare(a.to)).map(p=>({...p, S:AG.sumDaily(data, p.from, p.to)}));
+    const liveHtml=lives.map(p=>{ const S=p.S, ds=S.dates, gap=[]; for(let d=new Date(ds[0]+'T00:00'), end=today<p.to?today:p.to; opsYmd(d)<=end; d.setDate(d.getDate()+1)){ const y=opsYmd(d); if(!ds.includes(y)) gap.push(y); }
+      return `<div class="ag-rec"><h3>${esc(p.label)} <span class="tag ag-live">당일 누적</span><small>쌓인 날 ${ds.length}일 · ${esc(md(ds[0]))} ~ ${esc(md(ds[ds.length-1]))}${S.pre?` · 전날 받은 날 ${S.pre}일`:''}</small></h3>`
+        + (gap.length ? `<details class="ag-miss"><summary>기록 없는 날 ${gap.length}일</summary><p>${gap.map(d=>esc(md(d))).join(' · ')}</p></details>` : '') + statHtml(S) + `</div>`; }).join('');
+    // 기간별: 엑셀 기록 + 쌓는 중인 기간
+    const P=[...recs.map(r=>({label:r.label, to:r.to, tot:r.tot, live:false})), ...lives.map(p=>({label:p.label, to:p.to, tot:p.S.tot, live:true}))].sort((a,b)=>b.to.localeCompare(a.to));
+    const diff = (a, b) => b ? `${a>=b?'+':'−'}${Math.abs((a-b)/b*100).toFixed(1)}%` : '-', asc=P.slice().reverse();
+    const trend = P.length>1 ? `<div class="ag-rec"><h3>기간별</h3><div class="ag-viz">${colsHtml('기간별 인원', asc.map(p=>({lb:p.label, v:p.tot.n, dim:p.live})), 0)}${colsHtml('기간별 매출', asc.map(p=>({lb:p.label, v:p.tot.amt, dim:p.live})), 1)}</div>`
+      + `<div class="tw"><table class="ag-st"><thead><tr><th>기간</th><th></th><th class="num">건수</th><th class="num">인원</th><th class="num">앞 기간보다</th><th class="num">매출</th><th class="num">앞 기간보다</th></tr></thead><tbody>`
+      + P.map((r,i)=>{ const p=P[i+1]; return `<tr><td><b>${esc(r.label)}</b></td><td>${r.live?'<span class="tag ag-live">당일 누적</span>':'엑셀'}</td><td class="num">${won(r.tot.rows)}</td><td class="num">${won(r.tot.n)}명</td><td class="num">${p?diff(r.tot.n, p.tot.n):'-'}</td><td class="num">${won(r.tot.amt)}원</td><td class="num">${p?diff(r.tot.amt, p.tot.amt):'-'}</td></tr>`; }).join('') + `</tbody></table></div></div>` : '';
+    const recHtml=recs.map(r=>{ const S=AG.sumDaily(data, r.from, r.to);
+      return `<div class="ag-rec"><h3>${esc(r.label)} <small>${esc(md(r.from))} ~ ${esc(md(r.to))} · ${esc(r.file||'')} · ${esc(r.by||'')} ${esc(new Date(r.at).toLocaleDateString('ko-KR'))}${r.miss?` · 여행사를 못 찾은 줄 ${won(r.miss)}`:''}</small><span class="sp"></span><button type="button" class="btn sm" data-recdel="${esc(r.id)}">이 집계 삭제</button></h3>${statHtml(r, S.dates.length ? cmpHtml(r, S) : '')}</div>`; }).join('');
+    $('#records').innerHTML = (liveHtml || recHtml) ? trend + liveHtml + recHtml : '<p class="ag-none">아직 집계 기록이 없습니다.</p>';
   }
   $('#cycle').addEventListener('change', e=>{ const c=+e.target.value; T.change(d=>{ d.cycle=c; return d; }, `집계 주기 ${c===3?'분기':'반기'}`); });
   document.addEventListener('click', e=>{ const b=e.target.closest('[data-recdel]'); if(!b) return; const r=(T.data().records||[]).find(x=>x.id===b.dataset.recdel); if(!r) return;
@@ -113,13 +129,13 @@
   function rowNums(row){ const P=[...X.pplCols].map(i=>cellLines(row[i]).map(s=>NUMS(s)[0]||0)), L=Math.max(0, ...P.map(a=>a.length)); let n=0;
     if(X.sumPpl) n=P.reduce((s,a)=>s+a.reduce((x,y)=>x+y,0),0); else for(let k=0;k<L;k++) n=Math.max(n, P.reduce((s,a)=>s+(a[k]||0),0));
     return {n, amt:[...X.amtCols].reduce((s,i)=>s+NUMS(row[i]).reduce((a,b)=>a+b,0),0)}; }
-  function compute(){ const agencies=T.data().rows.filter(r=>String(r.name||'').trim()).map(r=>({r, al:aliasesOf(r).sort((x,y)=>y.length-x.length)}));
-    const by=new Map(agencies.map(x=>[x.r.id, {name:line1(x.r.name), cat:catOf(x.r.cat), rows:0, n:0, amt:0}])), all={rows:0, n:0, amt:0}, mon=new Map(), missList=[];
-    X.rows.forEach(row=>{ const raw=[...X.textCols].map(i=>String(row[i]??'').trim()).filter(Boolean).join(' · '), text=ns(raw); if(!text) return;
+  function compute(){ const rowsT=T.data().rows.filter(r=>String(r.name||'').trim()), find=AG.matcher(rowsT);
+    const by=new Map(rowsT.map(r=>[r.id, {name:line1(r.name), cat:catOf(r.cat), rows:0, n:0, amt:0}])), all={rows:0, n:0, amt:0}, mon=new Map(), missList=[];
+    X.rows.forEach(row=>{ const raw=[...X.textCols].map(i=>String(row[i]??'').trim()).filter(Boolean).join(' · '); if(!ns(raw)) return;
       const v=rowNums(row); all.rows++; all.n+=v.n; all.amt+=v.amt;
-      const hit=agencies.find(x=>x.al.some(a=>text.includes(a))); if(!hit){ missList.push({t:raw.replace(/\s+/g,' '), ...v}); return; }
-      const g=by.get(hit.r.id); g.rows++; g.n+=v.n; g.amt+=v.amt;
-      const m=X.dateCol>=0 && String(row[X.dateCol]??'').match(DATE_RE); if(m){ const ym=`${m[1]}-${m[2].padStart(2,'0')}`, o=mon.get(ym) || {ym, rows:0, n:0, amt:0}; o.rows++; o.n+=v.n; o.amt+=v.amt; mon.set(ym, o); } });
+      const hit=find(raw); if(!hit){ missList.push({t:raw.replace(/\s+/g,' '), ...v}); return; }
+      const g=by.get(hit.id); g.rows++; g.n+=v.n; g.amt+=v.amt;
+      const m=X.dateCol>=0 && String(row[X.dateCol]??'').match(DATE_RE); if(m){ const ym=`${m[1]}-${m[2].padStart(2,'0')}`, o=mon.get(ym) || {ym, rows:0, n:0, amt:0, c:CATS.map(()=>({n:0, amt:0}))}; o.rows++; o.n+=v.n; o.amt+=v.amt; const ci=CATS.indexOf(g.cat); if(ci>=0){ o.c[ci].n+=v.n; o.c[ci].amt+=v.amt; } mon.set(ym, o); } });
     const items=[...by.values()], pn=shares(items.map(g=>g.n)), pa=shares(items.map(g=>g.amt));
     items.forEach((g,i)=>{ g.pn=pn[i]; g.pa=pa[i]; }); items.sort((a,b)=>(b.rows>0)-(a.rows>0) || b.n-a.n || b.amt-a.amt);
     const ds=X.dateCol>=0 ? X.rows.map(r=>String(r[X.dateCol]??'').match(DATE_RE)).filter(Boolean).map(m=>`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`).sort() : X.dates;
@@ -136,7 +152,7 @@
       + (res.miss ? `<details class="ag-miss"><summary>여행사를 못 찾은 줄 ${won(res.miss)}개</summary><div class="tw"><table class="ag-st"><thead><tr><th>엑셀에 적힌 이름</th><th class="num">인원</th><th class="num">매출</th></tr></thead><tbody>${ml.map(x=>`<tr><td>${esc(x.t.slice(0,70))}</td><td class="num">${won(x.n)}명</td><td class="num">${won(x.amt)}원</td></tr>`).join('')}</tbody></table></div></details>` : '');
     X.res=res; }
   async function readFile(f){ if(!f) return;
-    try{ let wb; if(/\.(html?|xls)$/i.test(f.name)){ const txt=await f.text(); wb = /<table/i.test(txt) ? XLSX.read(txt, {type:'string', raw:true}) : XLSX.read(await f.arrayBuffer(), {type:'array', cellDates:true}); } else wb=XLSX.read(await f.arrayBuffer(), {type:'array', cellDates:true});   // 전산의 HTML 표는 글자 그대로(날짜 · 금액을 바꿔 읽지 않게) · 진짜 엑셀의 날짜 칸은 2026-03-05 모양으로
+    try{ let wb; if(/\.(html?|xls)$/i.test(f.name)){ const txt=await f.text(); wb = /<table/i.test(txt) ? XLSX.read(txt, {type:'string', raw:true}) : XLSX.read(await f.arrayBuffer(), {type:'array', cellDates:true}); } else wb=XLSX.read(await f.arrayBuffer(), {type:'array', cellDates:true});   // 전산의 HTML 표는 글자 그대로(날짜 · 금액을 바꿔 읽지 않게)
       const s=readSheet(wb), c=autoCols(s.head), due=opsAggDue(T.data(), opsToday());
       X={file:f.name, head:s.head, rows:s.rows, dates:s.dates, textCols:c.t, pplCols:c.p, amtCols:c.a, dateCol:c.d, sumPpl:T.data().ppl==='sum', label: due ? due.label : opsAggPeriod(s.dates[0]||opsToday(), T.data().cycle||6).label};
       paintAgg(); $('#aggErr').textContent=''; $('#aggModal').hidden=false; }

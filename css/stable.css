@@ -116,3 +116,37 @@ main.ag-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:
 }
 @media (max-width:1180px){ main.ag-main{grid-template-columns:minmax(0,1fr)} .ag-main .st-tw{max-height:none} }
 @media (max-width:700px){ .ag-col h2 .right{width:100%;margin-left:0;flex-wrap:nowrap} .ag-col h2 .right input[type=search]{flex:1;width:auto} .ag-col h2 .right select{flex:1;min-width:0} .ag-imp .ag-map{grid-template-columns:1fr} #aggModal{padding:12px 8px} }
+/* 협업 여행사 집계의 그림 (2026-11-30): 구분 비중 띠 · 여행사 비중 막대 · 달별 / 기간별 기둥. 색은 한 곳에서 — 구분(.ag-k0 신규선정 · .ag-k1 선정유지 · .ag-kx 그 밖) · 재는 값(.ag-m0 인원 · .ag-m1 매출). 글자는 본문 글자색 */
+.ag-k0{background:#eda100}.ag-k1{background:#008300}.ag-kx{background:#c9c6be}
+.ag-m0{background:#2a78d6}.ag-m1{background:#eb6834}
+.ag-viz{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px 18px;margin:4px 0 12px}
+.ag-ch{min-width:0}
+.ag-ch h4,.ag-cmp h4{margin:0 0 6px;font:600 12.5px var(--sans);color:#4a4740}
+.ag-cmp{margin-top:12px}
+.ag-cmp h4 small{font-weight:400;color:var(--muted);margin-left:4px}
+.ag-segrow{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:12px;color:var(--muted)}
+.ag-segrow > span{flex:none;width:26px}
+.ag-seg{flex:1;min-width:0;display:flex;gap:2px;height:24px}
+.ag-seg i{min-width:3px;border-radius:4px;font:600 11.5px/24px var(--sans);font-style:normal;color:#fff;text-align:center;white-space:nowrap;overflow:hidden}
+.ag-seg i.ag-k0{color:#262620}
+.ag-lg{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0 0;font-size:11.5px;color:var(--muted)}
+.ag-lg span{display:inline-flex;align-items:center;gap:5px}
+.ag-lg i{width:10px;height:10px;border-radius:3px;flex:none}
+.ag-hb{display:grid;grid-template-columns:minmax(0,max-content) minmax(0,1fr);gap:7px 10px;align-items:center;font-size:12px}
+.ag-hb .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px}
+.ag-hbar{display:flex;align-items:center;gap:6px;height:11px}
+.ag-hbar + .ag-hbar{margin-top:2px}
+.ag-hbar i{height:8px;min-width:2px;border-radius:0 4px 4px 0;flex:none}
+.ag-hbar em{font-style:normal;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ag-cols{display:flex;align-items:flex-end;gap:8px;height:132px;border-bottom:1px solid var(--line);padding:0 2px}
+.ag-colw{flex:1 1 0;min-width:0;max-width:64px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;position:relative;padding-bottom:0}
+.ag-colw em{font-style:normal;font-size:11px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;margin-bottom:3px}
+.ag-stack{width:100%;max-width:26px;display:flex;flex-direction:column-reverse;gap:2px}
+.ag-stack i{min-height:2px}
+.ag-stack i:last-child{border-radius:4px 4px 0 0}
+.ag-colw > span{position:absolute;top:100%;margin-top:4px;font-size:11px;color:var(--muted);white-space:nowrap}
+.ag-colw.dim .ag-stack{opacity:.5}
+.ag-ch:has(.ag-cols) .ag-cols{margin-bottom:22px}
+.tag.ag-live{background:var(--gok);color:var(--gok-ink);font-weight:700}
+.ag-st td.ag-diff{color:#b5442c;font-weight:600}
+.ag-miss p{margin:0;font-size:12px;color:var(--muted);line-height:1.7}
