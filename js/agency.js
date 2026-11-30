@@ -122,7 +122,7 @@
   function poolOf(data, cyc){ const recs=(data.records||[]).slice().sort((a,b)=>String(b.at).localeCompare(String(a.at))), claim=new Set(), VP=new Map(), own=[];
     const vp = ym => { const p=opsAggPeriod(ym+'-01', cyc); if(!VP.has(p.label)) VP.set(p.label, {p, srcs:[], recs:new Map(), yms:[]}); return VP.get(p.label); };
     recs.forEach(r=>{
-      if(splitOK(r)){ [...new Set([...(r.allm||[]).map(m=>m.ym), ...(r.items||[]).flatMap(x=>Object.keys(x.m||{}))])].sort().forEach(ym=>{ if(claim.has(ym)) return; claim.add(ym); const g=vp(ym); g.srcs.push(sliceOf(r, ym)); g.recs.set(r.id, r); g.yms.push(ym); }); return; }
+      if(splitOK(r)){ [...new Set([...(r.allm||[]).map(m=>m.ym), ...(r.items||[]).flatMap(x=>Object.keys(x.m||{}))])].sort().forEach(ym=>{ if(claim.has(ym)) return; claim.add(ym); const g=vp(ym); g.srcs.push({...sliceOf(r, ym), ym, d0:r.d0, d1:r.d1}); g.recs.set(r.id, r); g.yms.push(ym); }); return; }
       if(recBad(r)){ own.push(r); return; }   // 방문일이 기간 밖인 예전 기록은 늘 따로 (⚠ · 그 카드에서 지울 수 있게)
       const yms=recYms(r), free=yms.filter(y=>!claim.has(y)); if(!free.length) return;
       const lb=new Set([...yms, ...(r.d0 ? [r.d0.slice(0,7), r.d1.slice(0,7)] : [])].map(y=>opsAggPeriod(y+'-01', cyc).label));
@@ -137,7 +137,11 @@
     const {VP, own}=poolOf(data, cyc);
     // 다 끝난 기간만 집계에 보임 (2026-12-01 · 운영팀 「완료가 되면 집계」): 기간의 끝날이 오늘보다 앞 · 진행 중인 기간(그 달 · 오늘 포함)은 자료는 그대로 두고 화면에만 안 보임
     const done = to => String(to||'') < today;
-    [...VP.keys()].forEach(k=>{ if(!done(VP.get(k).p.to)) VP.delete(k); });
+    // 달은 따로 (2026-12-01 · 운영팀 「분기는 3분기까지 하더라도 월은 11월까지」): 진행 중인 기간 안에서도 다 끝난 달(지난달까지)은 「전체」의 달별 표 · 여행사 줄의 달별 비중에 넣음 (XM)
+    const ymEnd = ym => opsYmd(new Date(+ym.slice(0,4), +ym.slice(5,7), 0)), curYm=today.slice(0,7), prevEnd=opsYmd(new Date(+today.slice(0,4), +today.slice(5,7)-1, 0)), XM=[];
+    const PMx=new Map(); Object.keys(data.daily||{}).forEach(d=>{ const p=opsAggPeriod(d, cyc); if(!done(p.to) && !VP.has(p.label)) PMx.set(p.label, p); });
+    PMx.forEach(p=>{ if(p.from>prevEnd) return; const S=AG.sumDaily(data, p.from, prevEnd); if(S.dates.length){ XM.push(S); rg(S.dates[0], S.dates[S.dates.length-1], p.from, prevEnd); } });
+    [...VP.keys()].forEach(k=>{ const g=VP.get(k); if(done(g.p.to)) return; g.srcs.forEach(s=>{ if(s.ym && s.ym<curYm){ XM.push(s); rg(s.d0, s.d1, s.ym+'-01', ymEnd(s.ym)); } }); VP.delete(k); });
     for(let i=own.length-1;i>=0;i--) if(!done(own[i].to)) own.splice(i, 1);
     // 당일 누적이 있는 기간 가운데 아직 엑셀 집계가 없는 기간 = 「당일 누적」 카드
     const PM=new Map(); Object.keys(data.daily||{}).forEach(d=>{ const p=opsAggPeriod(d, cyc); if(done(p.to)) PM.set(p.label, p); });
@@ -173,8 +177,11 @@
     own.forEach(r=>{ const k='r:'+r.id, l=card.has(r.label) || own.filter(x=>x.label===r.label).length>1 ? `${r.label} (${new Date(r.at).toLocaleDateString('ko-KR')})` : r.label; card.set(k, ownCard(r)); tabsL.push([k, l+(recBad(r)?' ⚠':'')]); });
     if(view!=='all' && !card.has(view)) view='all';
     const tabs=$('#aggTabs'); tabs.hidden=card.size===0; tabs.innerHTML=tabsL.map(([v,l])=>`<button type="button" data-view="${esc(v)}"${v===view?' class="on"':''}>${esc(l)}</button>`).join('');
-    const total = PC.length>1 ? (()=>{ const S=mergeAll(PC.map(p=>p.src)); return `<div class="ag-rec"><h3>전체 <small>${esc(asc[0].label)} ~ ${esc(asc[asc.length-1].label)} · 기간 ${PC.length}개</small></h3>${statHtml(S)}</div>`; })() : '';
-    $('#records').innerHTML = !card.size ? '<p class="ag-none">아직 집계 기록이 없습니다.</p>' : view==='all' ? (PC.length>1 ? trend + total : card.get(tabsL[1][0])) : card.get(view);
+    const withTotal = PC.length>1 || XM.length>0;
+    const total = withTotal ? (()=>{ const S=mergeAll(PC.map(p=>p.src));
+      if(XM.length){ const M=mergeAll([...PC.map(p=>p.src), ...XM]); S.months=M.months; S.items.forEach(x=>{ const y=M.items.find(i=>i.name===x.name); if(y && y.m) x.m=y.m; }); }   // 합계 · 비중은 끝난 기간만 · 달별은 지난달까지
+      return `<div class="ag-rec"><h3>전체 <small>${PC.length>1 ? `${esc(asc[0].label)} ~ ${esc(asc[asc.length-1].label)} · 기간 ${PC.length}개` : PC.length ? esc(PC[0].label) : ''}${S.months.length ? `${PC.length ? ' · ' : ''}달별 ${esc(S.months[S.months.length-1].ym.slice(0,4))}년 ${+S.months[S.months.length-1].ym.slice(5)}월까지` : ''}</small></h3>${statHtml(S)}</div>`; })() : '';
+    $('#records').innerHTML = !card.size && !XM.length ? '<p class="ag-none">아직 집계 기록이 없습니다.</p>' : view==='all' ? (withTotal ? trend + total : card.get(tabsL[1][0])) : card.get(view);
     $('#records').scrollTop=0;
   }
   let view='all';   // 집계 기록에서 보고 있는 것: 'all' 또는 기간 이름
