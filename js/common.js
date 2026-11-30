@@ -139,6 +139,14 @@ const SY = Object.freeze({
   setWho: (t, list) => { const L=SY.names(list); if(L.length){ t.who=L[0]; if(L.length>1) t.whos=L; else delete t.whos; } else { delete t.who; delete t.whos; } return t; },
   ownersOf: (d, r) => SY.names(d && Array.isArray(d.owners) && d.owners.length ? d.owners : [(d && d.owner) || (r && r.takenBy)]),
   setOwners: (d, list) => { const L=SY.names(list); d.owner=L[0]||''; if(L.length>1) d.owners=L; else delete d.owners; return d; },
+  // 통화 구분 없이 저장된 개인고객 응대 (2026-11-30 · js/personal.js toItem 에서 callType 이 주석 안에 들어가 빠졌던 것 — 16시쯤부터 새로 받은 응대):
+  //  구분이 비면 단체 예약으로 읽혀 첫 화면 단체 칸 · 예약 현황에 뜨고 개인고객 목록에서 빠짐 → 개인고객 응대만 쓰는 수정 기록 칸(eds · reportTo · reserved)으로 알아보고
+  //  pcFix 가 그 자리에서 「개인고객」으로 바꾼 뒤 서버에도 저장 (수정 기록 h 에 한 줄 · 한 브라우저에서 한 번)
+  pcLost: r => { if(!r || r.deleted || r.callType) return false; try{ const h=JSON.parse(r.history||'{}'); return !!h && Array.isArray(h.eds) && 'reportTo' in h && 'reserved' in h; }catch(_){ return false; } },
+  pcFix: items => { const L=(items||[]).filter(SY.pcLost); if(!L.length) return; const done=(SY._pcFixed ||= new Set()), now=new Date().toISOString(), me=(SY.user()||{}).name||'';
+    L.forEach(r=>{ r.callType='개인고객'; if(done.has(r.id)) return; done.add(r.id); let h={}; try{ h=JSON.parse(r.history||'{}')||{}; }catch(_){}
+      h.h=[...(Array.isArray(h.h)?h.h:[]), {t:now, by:me, what:'[통화 구분 복구] 개인고객'}]; r.history=JSON.stringify(h);
+      const item={...r}; delete item._localAt; SY.call({action:'put', item}).then(()=>{ try{ SY.live.post({t:'put', item}); }catch(_){} }).catch(()=>done.delete(r.id)); }); },
   // 담당 여러 명 고르기 단추 — 누르면 멤버 체크 목록(아래 「담당 여러 명 고르기」). o = {sel:[고른 이름], names:[멤버], def:'기본 글자'(있으면 맨 위 「○○ (기본)」 = 아무도 안 고름), need:1(한 명 이상 꼭), attrs:'data-…', cls, title}
   //  고르고 「확인」(또는 바깥을 누름)하면 document 에 'sy-who' 이벤트: detail = {ds:단추의 data-…(복사), list:[고른 이름]} — 화면이 다시 그려져 단추가 없어져도 받음
   whoBtn: o => { const sel=SY.names(o.sel), lab = sel.length ? sel[0]+(sel.length>1 ? ` 외 ${sel.length-1}` : '') : (o.def||'담당 없음');
@@ -166,6 +174,7 @@ const SY = Object.freeze({
       let items;
       if(j.delta && delta){ const m=new Map(st.items.map(x=>[x.id,x])); (j.items||[]).forEach(x=>{ if(x.deleted) m.delete(x.id); else m.set(x.id, x); }); items=[...m.values()]; }
       else items=(j.items||[]).filter(x=>!x.deleted);
+      try{ SY.pcFix(items); }catch(_){}   // 통화 구분 없이 저장된 개인고객 응대 → 모든 화면에서 개인고객으로 (2026-11-30 · 위 pcLost)
       SY.idb.set('sy_list_v1', {items, since:j.now||new Date(now0).toISOString(), fullAt: j.delta ? st.fullAt : now0, api:+j.api||0});
       return {...j, items, delta:!!j.delta};
     };
