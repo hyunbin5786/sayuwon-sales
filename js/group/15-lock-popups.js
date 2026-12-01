@@ -90,11 +90,12 @@ let lockSaving=false;
 async function saveLockedParts(){
   if(!lockOwner || editLockBy || lockSaving || !editingId) return;
   const me=savedOwner(), id=editingId, r0=cache.find(x=>x.id===id); if(!r0 || !me) return;
+  if(taskSync()) renderTasks();   // 다른 사람이 체크한 과업을 먼저 받음 (2026-12-01)
   const typed0=$('#memoBox').value, live=noteLive(), draft=noteDraft(), mine=tasks.filter(t=>SY.whoList(t).includes(me)), ph0=parseHist(r0);
   const noteChanged = noteJoin(noteMerge(notesOf(r0), live)).trim()!==noteJoin(notesOf(r0)).trim(), taskChanged = mine.some(t=>JSON.stringify(ph0.tasks.find(x=>x.id===t.id)||null)!==JSON.stringify(t));
   if(!noteChanged && !taskChanged) return true;
   lockSaving=true;
-  try{ await pull(true); const r=cache.find(x=>x.id===id); if(!r) return; const ph=parseHist(r), now=new Date().toISOString();
+  try{ await pull(true); if(editingId===id) taskSync(); const r=cache.find(x=>x.id===id); if(!r) return; const ph=parseHist(r), now=new Date().toISOString();
     const nl=noteMerge(notesOf(r), live), note=noteJoin(nl);   // 통화 메모 기록: 방금 받은 최신 기록 위에 내 것만 더함 (2026-11-27)
     mine.forEach(t=>{ const i=ph.tasks.findIndex(x=>x.id===t.id); if(i>=0) ph.tasks[i]={...t}; else ph.tasks.push({...t}); });
     if(noteChanged){   // 영업 담당에게 알림: 아직 안 읽은 내 「통화 메모를 고쳤습니다」가 있으면 그 줄을 새로 (여러 번 고쳐도 알림 한 줄)

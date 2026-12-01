@@ -49,7 +49,7 @@ async function pull(inFlush){
     groupMine=(j.items||[]).filter(r=>r.callType!==CALL_TYPE && ['단체예약','예약상담','가예약','예약확정','예약접수','상담','공식예약'].includes(r.callType||'단체예약') && (r.owner||r.takenBy)===(user.name||''));   // 마감 알림용: 내가 영업 담당인 단체 예약
     etcRowsP=(j.items||[]).filter(r=>r.callType==='개인업무');
     setTimeout(checkDue, 300); setTimeout(paintMyCount, 0); setTimeout(startMyEngine, 1200);   // 과업 계산 창은 화면을 다 그린 뒤에 (한 번만)
-    { const f=cur && items.find(x=>x.id===cur.id); if(f && f!==cur && f.history!==cur.history && !isDirty()){ cur=f; form=fromItem(f); saved=JSON.stringify(form); paintForm(true); } }   // 사본으로 열어 둔 통화가 그사이 바뀌었으면(첫 화면에서 담당 변경 등 · 2026-11-30) 고치던 것이 없을 때 새 내용으로 — 예전 사본으로 저장해 덮어쓰지 않게
+    { const f=cur && items.find(x=>x.id===cur.id); if(f && f!==cur && f.history!==cur.history && !isDirty()){ cur=f; form=fromItem(f); saved=JSON.stringify(form); paintForm(true); } else if(f && pTaskSync()) paintTasks(); }   // 사본으로 열어 둔 통화가 그사이 바뀌었으면(첫 화면에서 담당 변경 등 · 2026-11-30) 고치던 것이 없을 때 새 내용으로 — 예전 사본으로 저장해 덮어쓰지 않게
     $('#keyMsg').textContent=''; paintSync(); renderLists(); tryOpen();
     if(j.admin){ writeJSON('sayuwon_intake_admin', j.admin); }   // 사담 · 마방 현황 (단체 화면이 씀)
   }catch(e){ if(inFlush) throw e; handleErr(e); }
@@ -69,7 +69,7 @@ SY.live.on(m=>{ try{
   const it=m.item; if(!it || it.callType!==CALL_TYPE || pending.some(p=>p.action==='put' && p.item.id===it.id)) return;
   const i=items.findIndex(x=>x.id===it.id); if(i>=0) items[i]=it; else items.push(it);
   writeJSON(CACHE_LS, items.slice(-500));
-  if(cur && cur.id===it.id && !isDirty()){ cur=it; form=fromItem(it); saved=JSON.stringify(form); paintForm(true); }   // 그 통화를 열어 두었고 고치던 것이 없으면 새 내용으로
+  if(cur && cur.id===it.id && !isDirty()){ cur=it; form=fromItem(it); saved=JSON.stringify(form); paintForm(true); } else if(cur && cur.id===it.id && pTaskSync()) paintTasks();   // 그 통화를 열어 두었고 고치던 것이 없으면 새 내용으로
   renderLists(); paintMyCount();
 }catch(e){ console.warn('live', e); } });
 // (팀 비밀번호 입력 칸은 없앰 · 2026-11-21 — 서버는 로그인으로 확인)
@@ -176,8 +176,29 @@ function paintTasks(){
       + subsHTML(t) + `<textarea data-tm="${esc(t.id)}" lang="ko" data-ime="ko" placeholder="메모">${esc(t.memo||'')}</textarea></li>`; }).join('');
   enhanceDates(box);   // 마감일 = 방문일 방식 날짜 칸
 }
+// 다른 사람 · 다른 PC 가 체크한 과업을 열어 둔 통화에도 받음 (2026-12-01 · 담당이 여러 명이면 한 사람이 체크하면 모두에게서 끝)
+//  예전: 고치던 중이면 새로 받지 않아, 그 뒤 저장하면 예전 상태로 덮어 과업이 모두에게 다시 나타났음 (js/group/09-tasks.js taskSync 와 같은 규칙)
+//  견줄 기준 = 이 화면이 마지막으로 열거나 저장한 기록(cur)의 과업 · 서버 쪽만 바뀐 완료 · 되돌리기 · 세부 과제 체크만 받음 (여기서도 바꾼 것은 여기 것을 둠)
+let pTkBase=null;   // {cur, tasks}: 같은 cur 에서 앞서 받은 과업 (받은 뒤 서버에서 또 바뀌어도 맞게)
+const pTkCopy = x => JSON.parse(JSON.stringify(x==null ? null : x));
+const pDoneSig = t => JSON.stringify([!!t.done, !!t.removed]);
+const pSubSig = t => JSON.stringify((t.xsubs||[]).map(x=>[x.id, x.title, !!x.done]));
+function pTaskSync(){
+  if(!cur || pending.some(p=>p.action==='put' && p.item && p.item.id===cur.id)) return 0;   // 내 저장이 아직 안 갔으면 받은 목록이 더 옛것
+  const latest=items.find(x=>x.id===cur.id); if(!latest || latest===cur || latest.history===cur.history) return 0;
+  const srv=tasksOfItem(latest), base=pTkBase && pTkBase.cur===cur ? pTkBase.tasks : tasksOfItem(cur), sv=(()=>{ try{ return JSON.parse(saved); }catch(_){ return null; } })(), got=[];
+  const take = (l, s, done) => { if(done) ['done','doneAt','doneBy','manualDone','removed'].forEach(k=>{ if(s[k]===undefined) delete l[k]; else l[k]=pTkCopy(s[k]); }); else { if(s.xsubs) l.xsubs=pTkCopy(s.xsubs); else delete l.xsubs; } };
+  srv.forEach(s=>{ if(!s || !s.id) return; const b=base.find(x=>x.id===s.id), l=form.tasks.find(x=>x.id===s.id), v=sv && (sv.tasks||[]).find(x=>x.id===s.id);
+    if(!b){ if(!l){ form.tasks.push(pTkCopy(s)); if(sv && !v) (sv.tasks=sv.tasks||[]).push(pTkCopy(s)); got.push(s.id); } return; }   // 다른 곳에서 더한 과업
+    if(!l) return;   // 여기서 지운 과업
+    if(pDoneSig(s)!==pDoneSig(b) && pDoneSig(l)===pDoneSig(b)){ take(l, s, true); if(v) take(v, s, true); got.push(s.id); }
+    if(pSubSig(s)!==pSubSig(b) && pSubSig(l)===pSubSig(b)){ take(l, s, false); if(v) take(v, s, false); got.push(s.id); } });
+  pTkBase={cur, tasks:pTkCopy(srv)};
+  if(got.length && sv) saved=JSON.stringify(sv);   // 받아 온 것은 「고친 것」이 아님
+  return got.length;
+}
 // 이미 저장한 통화면 과업을 바꾸자마자 저장 (단체 화면과 같음)
-function taskSave(){ if(!cur) return; const item=toItem(); put(item); cur=item; saved=JSON.stringify(form); }
+function taskSave(){ if(!cur) return; pTaskSync(); const item=toItem(); put(item); cur=item; saved=JSON.stringify(form); }
 const taskOf = id => form.tasks.find(x=>x.id===id);
 function taskChanged(save=true){ touch(); paintTasks(); if(save) taskSave(); paintForm(); }
 $('#taskAdd').addEventListener('submit', e=>{ e.preventDefault(); const v=$('#taskAddIn').value.trim(); if(!v) return;
@@ -350,6 +371,7 @@ function save(auto){
     if(ic && ic.memoAuto){ if(ic.memo.trim()===form.note.trim() && !ic.titleSet){ ic.memo=''; ic.titleAuto=1; } delete ic.memoAuto; }   // 예전 모양(메모 = 문의 내용) → 이름 = 문의 내용
     if(ic && ic.titleAuto && !ic.titleSet) ic.title=inqTitle(); }
   if(!form.cat){ form.cat=CAT_DEFAULT; if(!pcats().includes(CAT_DEFAULT)) savePcats([CAT_DEFAULT, ...pcats()], `'${CAT_DEFAULT}' 추가 (구분 없이 저장)`); paintChips(); }   // 구분을 안 고르고 저장하면 '문의' (2026-11-18)
+  pTaskSync();   // 그사이 다른 사람이 체크한 과업을 먼저 받음 — 예전 상태로 덮지 않게 (2026-12-01)
   const item=toItem(); put(item); cur=item; saved=JSON.stringify(form); startedAt=null;
   lastAuto = auto ? Date.now() : null; paintForm(); if(!auto) toast('저장했습니다.');
   // 보고전달자 칸을 없애서 저장할 때 보고 글자 팝업은 자동으로 띄우지 않음 (위 「보고 글자 복사」 버튼으로, 2026-11-18)
