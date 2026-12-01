@@ -68,16 +68,16 @@
   const dLab = d => /^\d{4}-\d{2}-\d{2}$/.test(d) ? SY.dateDisp(d) : d;
   function render(){
     if(!loaded) return;
-    const q=$('#q').value.trim().replace(/\s/g,'').toLowerCase(), qd=digits(q), onlyY=$('#onlyYear').checked, yc=yearCount();
-    const list=rows.filter(r=>(!onlyY || String(r.date).startsWith(year())) && (!q || (r.name+r.org+r.note+r.pos).replace(/\s/g,'').toLowerCase().includes(q) || (qd.length>=3 && digits(r.phone).includes(qd))))
+    const q=$('#q').value.trim().replace(/\s/g,'').toLowerCase(), qd=digits(q), pf=$('#pFrom').value, pt=$('#pTo').value, per=!!(pf||pt), yc=yearCount();   // 조회 기간 (2026-12-01 · 「올해만」 체크 대신 · 비면 처음 / 끝까지)
+    const list=rows.filter(r=>(!pf || String(r.date)>=pf) && (!pt || String(r.date)<=pt) &&(!q || (r.name+r.org+r.note+r.pos).replace(/\s/g,'').toLowerCase().includes(q) || (qd.length>=3 && digits(r.phone).includes(qd))))
       .sort((a,b)=>String(b.date).localeCompare(String(a.date)) || a.name.localeCompare(b.name,'ko'));
-    $('#sum').textContent = `${rows.length}명${q||onlyY?` · 찾은 ${list.length}명`:''}`;
+    $('#sum').textContent = `${rows.length}명${q||per?` · 찾은 ${list.length}명`:''}`;
     $('#body').innerHTML = list.length ? list.map(r=>{ const n=yc[who(r)]||0;
       return `<tr class="cl-r" data-row="${esc(r.id)}" title="누르면 수정"><td class="nw">${esc(dLab(r.date))}</td><td>${esc(r.org)}</td><td class="nm">${esc(r.name)}</td><td>${esc(r.pos)}</td><td class="nw">${esc(r.phone)}</td><td>${esc(r.note)}</td><td class="nw">${esc(r.turn)}</td>`
         + `<td class="nw">${n?`<span class="cnt${n>=2?' full':''}" title="${n>=2?'올해 2회 다 씀':'올해 '+n+'회'}">${n}회</span>`:''}</td><td><button type="button" class="btn sm" data-del="${esc(r.id)}" title="이 줄 지우기">×</button></td></tr>`; }).join('')
       : `<tr><td colspan="9" class="hint">${rows.length ? '찾은 사람이 없습니다.' : '아직 명부가 없습니다. 「엑셀 불러오기」로 명부 엑셀을 넣거나 「＋ 새로 추가」를 눌러 주세요.'}</td></tr>`;
   }
-  $('#q').addEventListener('input', render); $('#onlyYear').addEventListener('change', render);
+  $('#q').addEventListener('input', render);
 
   // ---------- 새로 추가 (2026-11-21: 방문일 · 소속 · 이름 · 직책 · 연락처만 넣으면 회차 · 대구대교구 소속을 확인해 문제 없으면 바로 저장) ----------
   //  회차 = 그 방문일 해에 같은 사람(이름 + 연락처 숫자)이 명부에 있는 수 + 1 → 3회차부터(연 2회 넘음) 경고
@@ -133,6 +133,9 @@
     $('#aHint').innerHTML = out.join(' · '); }
   document.addEventListener('input', e=>{ if(['aName','aPhone','aOrg','aDate'].includes(e.target.id)) turnHint(); });   // 연락처의 010- · - 서식은 공통 처리(data-tel · js/common.js 맨 아래)
   buildAdd();
+  // 조회 기간 칸 (2026-12-01): 방문일 방식 · 비우면 처음 / 끝까지 · 「전체」 = 둘 다 비움
+  [['pFrom','처음부터'],['pTo','끝까지']].forEach(([id, ph])=>{ const p=$('#'+id); makeDateBox(p); p.previousElementSibling.placeholder=ph; p.addEventListener('input', render); });
+  $('#pAll').onclick=()=>{ ['pFrom','pTo'].forEach(id=>{ const p=$('#'+id); p.value=''; p.dispatchEvent(new Event('input')); }); };
   async function saveNew(r){   // 회차는 서버가 넣는 순간 다시 셈
     let turn=''; if(await change(async ()=>{ turn=((await SY.call({action:'clergyAdd', row:r})).item||{}).turn||''; }, ()=>`「${r.name}」을 명부에 넣었습니다${turn?' ('+turn+')':''}.`)) clearAdd(); }
   document.addEventListener('click', async e=>{
