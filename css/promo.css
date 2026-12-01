@@ -6,6 +6,8 @@
 .pm-seg button.on{background:var(--pine);color:var(--white);font-weight:700}
 .pm-seg button b{font-weight:400;font-size:var(--fs-12);margin-left:3px;opacity:.75}
 .pm-bar .pm-sort{margin-left:auto}
+.pm-last{font:400 var(--fs-12) var(--sans);color:var(--muted);white-space:nowrap;margin-right:4px}   /* 「＋ 추가」 왼쪽 마지막 수정 일자 (2026-12-01) */
+.pm-last:empty{display:none}
 /* 표 */
 .pm2{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:var(--fs-13);line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
 .pm2>thead>tr>th{position:sticky;top:0;z-index:1;background:var(--pine);color:var(--white);font-weight:600;text-align:left;padding:7px 10px;white-space:nowrap}
@@ -59,22 +61,41 @@
 .pm-editbtns[hidden]{display:none}
 /* 노트북 폭: 열을 모두 비율로 (2026-12-01 · 고정 너비의 합이 커서 「증빙 확인 · 허용 인원」 열이 0 이 되던 것) */
 @media (max-width:1440px){ .pm2 th.h-tg{width:6%} .pm2 th.h-co{width:18%} .pm2 th.h-dc{width:21%} .pm2 th.h-pf{width:17%} .pm2 th.h-cd{width:12%} .pm2 th.h-pd{width:16%} .pm2 th.h-ow{width:10%} }
-/* 휴대폰: 줄마다 카드로 쌓음 · 가로로 꽉 차게 */
+/* 휴대폰: 줄마다 카드로 쌓음 · 가로로 꽉 차게 (2026-12-01 다시 짬 — 위: 구분 · 업체 | 남은 날 · 기간 / 할인 / 이름표 왼쪽 · 값 오른쪽의 증빙 · 코드 · 담당자) */
 @media (max-width:700px){
+  main.st-main>.panel{padding:12px}
   .pm-bar .pm-seg{display:flex;flex:1 1 100%;margin-left:0}
-  .pm-seg button{flex:1;min-height:38px}
-  .pm-bar input[type=search]{flex:1 1 100%}
+  .pm-seg button{flex:1;min-height:var(--btn-h)}
+  .pm-bar input[type=search]{flex:1 1 100%;min-height:var(--btn-h)}
+  .st-tw.tw{border:0;border-radius:0;overflow:visible}
   .pm2,.pm2>tbody{display:block}
   .pm2>thead{display:none}
-  .pm2 tr.pm-r{display:block;position:relative;padding:12px;border-bottom:1px solid var(--gray-92)}
-  .pm2 tr.pm-r>td{display:block;padding:0;border:0;margin-top:7px}
+  .pm2>tbody{display:flex;flex-direction:column;gap:8px}
+  .pm2 tr.pm-r{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"tg pd" "co pd" "dc dc" "pf pf" "cd cd" "ow ow";gap:0 10px;padding:11px 12px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--white)}
+  .pm2 tr.pm-r:hover{background:var(--white)}
+  .pm2 tr.pm-r:active{background:var(--card-2)}
+  .pm2 tr.pm-r>td{display:block;padding:0;border:0;min-width:0}
   .pm2 tr.pm-r>td:empty{display:none}
-  .pm2 tr.pm-r>td.pm-tg{margin-top:0}
-  .pm2 tr.pm-r>td.pm-co{margin-top:4px}
-  .pm2 tr.pm-r>td.pm-tg:empty + td.pm-co{margin-top:0}
-  .pm2 tr.pm-r>td[data-l]::before{content:attr(data-l);display:block;font:400 var(--fs-11-5) var(--sans);color:var(--muted)}
+  .pm2 tr.pm-r>td.pm-tg{grid-area:tg;padding:0 0 3px}
+  .pm2 tr.pm-r>td.pm-co{grid-area:co}
+  .pm2 tr.pm-r>td.pm-pd{grid-area:pd;text-align:right;white-space:nowrap}
+  .pm2 tr.pm-r>td.pm-pd small{white-space:normal}
+  .pm2 tr.pm-r>td.pm-dc{grid-area:dc;margin-top:8px}
+  .pm2 tr.pm-r>td.pm-pf{grid-area:pf}
+  .pm2 tr.pm-r>td.pm-cd{grid-area:cd}
+  .pm2 tr.pm-r>td.pm-ow{grid-area:ow}
+  .pm2 tr.pm-r>td[data-l]{display:grid;grid-template-columns:64px minmax(0,1fr);column-gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--gray-92)}
+  .pm2 tr.pm-r>td[data-l]+td[data-l]{margin-top:0;padding-top:6px;border-top:0}
+  .pm2 tr.pm-r>td[data-l]:empty + td[data-l]:not(:empty){margin-top:8px;padding-top:8px;border-top:1px solid var(--gray-92)}
+  .pm2 tr.pm-r>td[data-l]::before{content:attr(data-l);grid-row:1 / span 9;font:400 var(--fs-12) var(--sans);color:var(--muted);line-height:inherit}
+  .pm2 tr.pm-r>td[data-l]>*{grid-column:2}
+  .pm2 tr.pm-r>td.pm-ow{align-items:center}
+  .pm2 tr.pm-r>td.pm-ow::before{grid-row:auto}
+  .pm2 tr.pm-r>td.pm-ow .whopick{justify-self:start}
+  .pm2 td.empty{display:block;border:1px solid var(--line);border-radius:var(--r-8)}
   #addModal,#endModal{padding:12px}
   .pm-win .dm-btns .btn{flex:1}
+  .pm-win .pm-editbtns .btn{flex:1 1 auto;white-space:nowrap}
 }
 /* 만료 알림 창 (2026-12-01 · 제목 옆 「만료 알림」 단추 · js/promo.js alList) */
 .pm-almos{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 12px}   /* 횟수만큼 「만료 n달 전」 고르기 칸 */
@@ -96,6 +117,8 @@
   #alModal{padding:12px}
   .pm-alform{grid-template-columns:minmax(0,1fr)}
   .pm-alt th:nth-child(3),.pm-alt td:nth-child(3){display:none}
+  .pm-alt th,.pm-alt td{padding-left:8px;padding-right:8px}
+  .pm-alt td:first-child,.pm-alt td:last-child{white-space:nowrap}
 }
 /* 기간 = 시작 · 끝 날짜 칸 (2026-12-01 · 방문일 방식 · document/js/datebox.js 의 .dbox · .dtxt · .dpick) */
 .pm-form .pm-perf{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:var(--fs-12);color:var(--muted)}
