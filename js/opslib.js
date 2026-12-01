@@ -58,7 +58,8 @@ const opsAddMonths = (ymd, n) => { const d=new Date(ymd+'T00:00'), day=d.getDate
 // 만료 2달 전 · 1달 전 알림: [{id, name, kind:'m2'|'m1', label, due, end}] — 「확인」한 것(acks[id][kind]) · 만료 7일이 지난 것은 뺌
 function opsPromoAlerts(data, today, months){   // months: 몇 달 전에 알릴지 (기본 [2, 1] · 첫 화면 공통 업무 관리에서 바꿈 2026-11-24)
   const out=[], acks=(data && data.acks)||{}, M=(months && months.length ? months : [2,1]);
-  ((data && data.rows)||[]).forEach(r=>{ const p=opsPeriod(r.period); if(r.ended || !p.to || opsYmd(new Date(new Date(p.to+'T00:00').getTime()+7*864e5)) < today) return;   // 폐지한 것(r.ended · 2026-11-30) · 기간 끝이 없거나 만료 7일이 지났으면 알림 없음
+  const rows=(data && data.rows)||[], ids=new Set(rows.map(r=>r.id));
+  rows.forEach(r=>{ const p=opsPeriod(r.period); if(r.ended || (r.renewed && ids.has(r.renewed.to)) || !p.to || opsYmd(new Date(new Date(p.to+'T00:00').getTime()+7*864e5)) < today) return;   // 폐지한 것(r.ended · 2026-11-30) · 다음 해로 연장한 것(r.renewed · 새 줄이 있을 때 · 2026-12-01 promo.js) · 기간 끝이 없거나 만료 7일이 지났으면 알림 없음
     M.map(n=>['m'+n, n, `만료 ${n}달 전`]).forEach(([k,n,l])=>{ if((acks[r.id]||{})[k]) return; out.push({id:r.id, name:String(r.name||'').split('\n')[0], kind:k, label:l, due:opsAddMonths(p.to, -n), end:p.to, owner:String(r.owner||'').trim()}); }); });   // owner = 그 프로모션의 담당자 (2026-11-30 · 있으면 첫 화면이 그 사람의 개인 업무로)
   return out;
 }

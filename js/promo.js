@@ -37,8 +37,16 @@
   function expOf(r){ const p=opsPeriod(r.period), per=String(r.period||'').trim() ? `<small>${esc(r.period)}</small>` : '';
     if(r.ended) return {cls:'over', html:`<b>폐지</b><small>${esc(String(r.ended.at||'').slice(0,10))}</small><small><i>사유</i>${esc(r.ended.reason||'')}</small>`};
     if(!p.to) return {cls:'', html:(p.from?'<b>끝 없음</b>':'')+per};
-    const d=dday(p.to);
-    return {cls: d<0 ? 'over' : d<=31 ? 'red' : d<=62 ? 'warn' : '', html:`<b>${d<0?`만료 ${-d}일 지남`:d===0?'오늘 만료':`D-${d}`}</b>${per}`}; }
+    const d=dday(p.to), s=p.from ? dday(p.from) : 0, nx=renewedTo(r);
+    if(s>0) return {cls:'', html:`<b>시작 D-${s}</b>${per}`};   // 다음 해로 연장해 아직 시작 전인 줄 (2026-12-01)
+    return {cls: nx ? '' : d<0 ? 'over' : d<=31 ? 'red' : d<=62 ? 'warn' : '', html:`<b>${d<0?`만료 ${-d}일 지남`:d===0?'오늘 만료':`D-${d}`}</b>${per}${nx?`<small><i>연장</i>${esc(nx.period||'')}</small>`:''}`}; }
+  // ---- 다음 해로 연장 (2026-12-01 · 운영팀 「이 페이지도 매년 갱신」): 수정 창의 「다음 해로 연장」 → 이 줄을 베낀 새 줄(새 id · 구분 「연장」 · 기간 = 이 줄의 끝 다음 날 ~ 1년 뒤 · 담당자 그대로 · 관련 문서 · 폐지는 안 베낌 · from = 이 줄 id)
+  //  이 줄에는 renewed = {at, by, to:새 줄 id} → 이 줄은 기간이 끝날 때까지 진행 중에 남고(지금 할인), 만료 알림은 더 나오지 않음(js/opslib.js opsPromoAlerts) · 새 줄은 새 id 라 내년 만료 알림이 처음부터 다시 나옴
+  //  새 줄을 지우면 연장 전으로 돌아감(renewed 의 새 줄이 없으면 없는 것으로 봄). 만든 뒤 새 줄의 수정 창이 열려 할인 조건을 고침
+  const renewedTo = r => r && r.renewed && T ? T.data().rows.find(x=>x.id===r.renewed.to) || null : null;
+  const canRenew = r => !!r && !r.ended && !!opsPeriod(r.period).to && !renewedTo(r);
+  const yy = ymd => { const t=new Date(ymd+'T00:00'); return `${String(t.getFullYear()).slice(2)}.${String(t.getMonth()+1).padStart(2,'0')}.${String(t.getDate()).padStart(2,'0')}(${OPS_DOW[t.getDay()]})`; };
+  const nextPeriod = r => { const to=opsPeriod(r.period).to, from=opsYmd(new Date(new Date(to+'T00:00').getTime()+864e5)); return `${yy(from)}~${yy(opsAddMonths(to, 12))}`; };
   // ---- 진행 중 / 과거 목록 · 폐지 · 정렬 (2026-11-30 운영팀): 과거 목록 = 폐지한 것(r.ended = {at, by, reason} — 줄에 더한 새 값 · 없으면 진행 중) + 기간이 끝난 것. 폐지는 사유를 꼭 적는다 · 「되살리기」로 되돌림 · 과거 목록에서도 고치기 · 삭제는 그대로
   //  정렬 = ㄱㄴㄷ순(업체명) · 만료순(진행 중: 곧 끝나는 것부터 · 과거 목록: 최근에 끝난 것부터 · 끝이 없는 것은 맨 뒤) — 고른 것은 이 브라우저가 기억
   const endOf = r => r.ended ? String(r.ended.at||'').slice(0,10) : opsPeriod(r.period).to;
@@ -66,7 +74,7 @@
       + `<td class="pm-pf" data-l="증빙 확인">${has(r.proof)?esc(r.proof):''}${has(r.ppl)?`<small><i>허용</i>${esc(r.ppl)}</small>`:''}</td>`
       + `<td class="pm-cd" data-l="할인 코드">${has(r.code)?esc(r.code):''}</td>`
       + `<td class="pm-pd ${e.cls}">${e.html}</td>`
-      + (o=>`<td class="pm-ow" data-l="담당자"${o.length>1?` title="${esc(o.join(', '))}"`:''}>${o.length ? esc(o[0])+(o.length>1?` 외 ${o.length-1}`:'') : ''}</td>`)(SY.names(r.owner))   // 여러 명이면 「첫 사람 외 n」 (2026-12-01)
+      + `<td class="pm-ow" data-l="담당자">${SY.whoBtn({sel:SY.names(r.owner), names:[...members].sort((a,b)=>a.localeCompare(b,'ko')), def:'없음', attrs:`data-pmrow="${esc(r.id)}"`})}</td>`   // 표에서 바로 고름 (2026-12-01 · 협업 여행사와 같은 모양 · 여러 명이면 「첫 사람 외 n」)
       + `<td class="pm-ed"><button type="button" class="btn sm" data-edit>수정</button></td></tr>`; }
   function draw(data){ const tb=$('#tbl'); if(!tb) return;
     const q=String($('#q').value||'').replace(/\s/g,'').toLowerCase(), nPast=data.rows.filter(isPast).length;
@@ -100,7 +108,7 @@
     const tags = r && r.tag && !TAGS.includes(r.tag) ? [r.tag, ...TAGS] : TAGS;   // 예전에 다른 글로 적힌 구분은 그 글 그대로 한 줄 더
     AF.querySelector('[data-f="tag"]').innerHTML = (r && !r.tag ? '<option value=""></option>' : '') + tags.map(t=>`<option>${esc(t)}</option>`).join('');
     AF.querySelectorAll('[data-f]').forEach(el=>{ el.value = r ? (r[el.dataset.f]||'') : (el.dataset.f==='tag' ? '신규' : ''); el.style.height=''; }); paintOwn();
-    $('#editBtns').hidden = !r; if(r){ $('#endBtn').hidden=!!r.ended; $('#reviveBtn').hidden=!r.ended; }
+    $('#editBtns').hidden = !r; if(r){ $('#endBtn').hidden=!!r.ended; $('#reviveBtn').hidden=!r.ended; $('#renewBtn').hidden=!canRenew(r); }
     drawDocs(); addErr(''); AS.disabled=false; AM.hidden=false; AF.querySelectorAll('textarea').forEach(grow); base=snap(); addDirty();
     if(!r) AF.querySelector('[data-f="name"]').focus(); else AM.querySelector('.pm-win').focus(); }
   $('#addBtn').onclick = () => openWin(null);
@@ -140,6 +148,13 @@
   EM.querySelector('.win-x').onclick = closeEnd;
   EM.addEventListener('keydown', e=>{ if(e.key==='Escape') closeEnd(); });
   ER.addEventListener('input', ()=>{ ES.classList.toggle('dirty', !!ER.value.trim()); endErr(''); });
+  $('#renewBtn').onclick = async () => { const r=rowOf(editId); if(!canRenew(r)) return; if(snap()!==base){ addErr('고친 것을 먼저 저장해 주세요.'); return; }
+    const id=r.id, nid='s'+Date.now().toString(36), per=nextPeriod(r), at=new Date().toISOString(), b=$('#renewBtn'); b.disabled=true;
+    const ok=await T.change(d=>{ const x=d.rows.find(y=>y.id===id); if(!x){ toast('그사이 다른 분이 이 줄을 지웠습니다.'); return null; }
+      if(x.renewed && d.rows.some(y=>y.id===x.renewed.to)){ toast('그사이 다른 분이 이미 연장했습니다.'); return null; }
+      const n={...x, id:nid, tag:'연장', period:per, from:id, ...(String(x.owner||'').trim()?{ownerAt:at}:{})}; ['docs','ended','renewed','ownerTask'].forEach(k=>delete n[k]);
+      x.renewed={at, by:user.name||'', to:nid}; d.rows.push(n); return d; }, `다음 해로 연장: ${nameOf(r)} → ${per}`.slice(0,90));
+    b.disabled=false; if(!ok) return; closeAdd(); const n=rowOf(nid); if(n){ openWin(n); toast('다음 해 줄을 만들었습니다.'); } };
   $('#endBtn').onclick = () => { const r=rowOf(editId); if(!r) return; endId=r.id; closeAdd(); $('#endName').textContent=nameOf(r); ER.value=''; ES.classList.remove('dirty'); ES.disabled=false; endErr(''); EM.hidden=false; ER.focus(); };
   ES.onclick = async()=>{ const reason=ER.value.trim(), id=endId; if(!reason){ endErr('폐지 사유를 적어 주세요.'); ER.focus(); return; }   // 사유 없이는 폐지되지 않는다
     const r=rowOf(id); if(!r) return closeEnd(); ES.disabled=true;
@@ -149,10 +164,13 @@
     ask(`「<b>${esc(nm)}</b>」의 폐지를 되돌릴까요?`, ()=>T.change(d=>{ const x=d.rows.find(y=>y.id===id); if(!x) return null; delete x.ended; return d; }, `되살림: ${nm}`).then(ok=>{ if(ok) toast('되살렸습니다.'); }), '되살리기'); };
   $('#delBtn').onclick = () => { const r=rowOf(editId); if(!r) return; const id=r.id, nm=nameOf(r); closeAdd();
     ask(`「<b>${esc(nm)}</b>」을(를) 삭제할까요? (팀이 함께 보는 표에서 빠집니다)`, ()=>T.change(d=>{ d.rows=d.rows.filter(x=>x.id!==id); return d; }, `삭제: ${nm}`), '삭제'); };
-  document.addEventListener('click', e=>{ const tr=e.target.closest && e.target.closest('#tbl tr.pm-r'); if(!tr) return;
+  // 표의 담당자 칸에서 바로 고름 (2026-12-01 · 운영팀 「수정 버튼을 눌러야 선택이 되는데 드롭다운으로」) — 고르면 바로 저장 · 수정 기록에 한 줄 · ownerAt = 그때 (과업 담당보다 나중에 정한 것)
+  document.addEventListener('sy-who', e=>{ const id=e.detail.ds.pmrow; if(id==null || !T) return; const to=SY.names(e.detail.list).join(', '), r=rowOf(id); if(!r || SY.names(r.owner).join(', ')===to) return;
+    T.change(d=>{ const x=d.rows.find(y=>y.id===id); if(!x){ toast('그사이 다른 분이 이 줄을 지웠습니다.'); return null; } x.owner=to; x.ownerAt=new Date().toISOString(); delete x.ownerTask; return d; }, `담당자: ${nameOf(r)} → ${to||'없음'}`.slice(0,90)); });
+  document.addEventListener('click', e=>{ const tr=e.target.closest && e.target.closest('#tbl tr.pm-r'); if(!tr || e.target.closest('.pm-ow')) return;   // 담당자 칸은 고르기만
     if(e.target.closest('a') || (!e.target.closest('[data-edit]') && String(getSelection()).trim())) return;   // 문서 링크 · 글자를 긁는 중이면 열지 않음
     const r=rowOf(tr.dataset.row); if(r) openWin(r); });
-  SY.call({action:'members'}).then(j=>{ members=(j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean); }).catch(()=>{});
+  SY.call({action:'members'}).then(j=>{ members=(j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean); if(T) draw(T.data()); }).catch(()=>{});
   // ---- 과업 담당 → 이 줄의 담당자 (2026-12-01 · 운영팀 요청 「나의 할일에서 담당자가 지정되면 그걸 받아서 담당자로 기록」) ----
   //  만료 알림(공통 업무 promo · 열쇠 「줄 id|m2」)을 첫 화면에서 배정하거나(js/commonmgr.js cmwOk) 담당을 바꾸면(dwSave) 그 개인 업무(d.cm.id = 'promo')의 담당(SY.ownersOf)이 정해짐
   //  → 이 화면을 열 때(· 다른 창에서 돌아올 때) 그 담당을 줄의 owner 에 적고 수정 기록에 남김 (ownerAt = 과업에서 담당을 정한 때 · ownerTask = 그 과업 id). 이미 배정해 둔 예전 과업도 같은 길로 들어옴
