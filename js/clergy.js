@@ -60,11 +60,12 @@
   }
 
   // ---------- 화면 ----------
-  const year = () => String(new Date().getFullYear());
   // 같은 사람 = 소속 · 이름 · 연락처가 모두 같을 때 (2026-11-23) — 회차 · 올해 횟수는 이것으로 셈. 서버 worker.js clWho 와 같은 규칙
   const orgKey = s => String(s||'').replace(/\s/g,'').replace(/^\((재|복|사)\)/,'').replace(/^천주교/,'');
   const who = r => orgKey(r.org)+'|'+String(r.name||'').replace(/\s/g,'')+'|'+digits(r.phone);
-  const yearCount = () => { const m={}; rows.forEach(r=>{ if(String(r.date).startsWith(year())) m[who(r)]=(m[who(r)]||0)+1; }); return m; };
+  // 괄호 안 = 그해 그 사람의 몇 번째 방문인지 (2026-12-01 운영팀 「1회(1회)」 · 같은 소속 · 이름 · 연락처 · 방문일 순 → 같은 날이면 회차 · 넣은 순)
+  const yearCount = () => { const g={}, m={}; rows.forEach(r=>{ const k=who(r)+'|'+String(r.date).slice(0,4); (g[k]=g[k]||[]).push(r); });
+    const tn=r=>parseInt(r.turn,10)||0; Object.values(g).forEach(L=>L.sort((a,b)=>String(a.date).localeCompare(String(b.date)) || tn(a)-tn(b) || String(a.added).localeCompare(String(b.added))).forEach((r,i)=>{ m[r.id]=i+1; })); return m; };
   const dLab = d => /^\d{4}-\d{2}-\d{2}$/.test(d) ? SY.dateDisp(d) : d;
   function render(){
     if(!loaded) return;
@@ -72,9 +73,9 @@
     const list=rows.filter(r=>(!pf || String(r.date)>=pf) && (!pt || String(r.date)<=pt) &&(!q || (r.name+r.org+r.note+r.pos).replace(/\s/g,'').toLowerCase().includes(q) || (qd.length>=3 && digits(r.phone).includes(qd))))
       .sort((a,b)=>String(b.date).localeCompare(String(a.date)) || a.name.localeCompare(b.name,'ko'));
     $('#sum').textContent = `${rows.length}명${q||per?` · 찾은 ${list.length}명`:''}`;
-    $('#body').innerHTML = list.length ? list.map(r=>{ const n=yc[who(r)]||0;
+    $('#body').innerHTML = list.length ? list.map(r=>{ const n=yc[r.id]||0;
       return `<tr class="cl-r" data-row="${esc(r.id)}" title="누르면 수정"><td class="nw">${esc(dLab(r.date))}</td><td>${esc(r.org)}</td><td class="nm">${esc(r.name)}</td><td>${esc(r.pos)}</td><td class="nw">${esc(r.phone)}</td><td>${esc(r.note)}</td><td class="nw cl-turn">${esc(String(r.turn||'').replace(/회차$/,'회'))}`   // 「2회(2회)」 = 회차(올해 방문 횟수) (2026-12-01 운영팀)
-        + `${n?`<span class="${n>=2?'full':''}" title="${n>=2?'올해 2회 다 씀':'올해 '+n+'회'}">(${n}회)</span>`:''}</td></tr>`; }).join('')
+        + `${n?`(${n}회)`:''}</td></tr>`; }).join('')
       : `<tr><td colspan="7" class="hint">${rows.length ? '찾은 사람이 없습니다.' : '아직 명부가 없습니다. 「엑셀 불러오기」로 명부 엑셀을 넣거나 「＋ 새로 추가」를 눌러 주세요.'}</td></tr>`;
   }
   $('#q').addEventListener('input', render);

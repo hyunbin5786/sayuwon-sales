@@ -58,7 +58,6 @@
 .cl-add .cl-with label:has(input:checked){background:var(--pine-soft);border-color:var(--pine);color:var(--pine);font-weight:700}
 .cl-add .cl-with input{width:auto;height:auto;margin:0;accent-color:var(--pine)}
 .cl-add label[hidden]{display:none}
-.cl-t .cl-turn .full{color:var(--alert);font-weight:700}
 /* 줄을 누르면 고치기 창 (2026-12-01) */
 .cl-t tr.cl-r{cursor:pointer}
 .cl-t tr.cl-r:hover{background:var(--card-2)}
