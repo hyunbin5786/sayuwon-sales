@@ -239,7 +239,6 @@ const SY = Object.freeze({
 // 이 컴퓨터에서 배포 사이트처럼 보기: 주소 끝에 ?asprod=1
 const SY_DEV = (function(){
   const DEV_PAGES = {
-    'clergy.html':'대구대교구 무료입장 명부',
     'stock.html':'재고관리', 'press.html':'홍보 기자 리스트', 'manual.html':'고객 응대 매뉴얼',
   };
   const host=location.hostname, path=location.pathname;
