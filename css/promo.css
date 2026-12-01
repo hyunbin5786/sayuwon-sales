@@ -6,6 +6,8 @@
 .pm-seg button.on{background:var(--pine);color:var(--white);font-weight:700}
 .pm-seg button b{font-weight:400;font-size:var(--fs-12);margin-left:3px;opacity:.75}
 .pm-bar .pm-sort{margin-left:auto}
+.pm-last{font:400 var(--fs-12) var(--sans);color:var(--muted);white-space:nowrap;margin-right:4px}   /* 「＋ 추가」 왼쪽 마지막 수정 일자 (2026-12-01) */
+.pm-last:empty{display:none}
 /* 표 */
 .pm2{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:var(--fs-13);line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
 .pm2>thead>tr>th{position:sticky;top:0;z-index:1;background:var(--pine);color:var(--white);font-weight:600;text-align:left;padding:7px 10px;white-space:nowrap}

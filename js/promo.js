@@ -83,6 +83,7 @@
     let L=data.rows.filter(r=>isPast(r)===(view==='past')).sort(sorter());
     if(q) L=L.filter(r=>(COLS.map(c=>r[c.k]||'').join(' ')+' '+((r.ended||{}).reason||'')+' '+(r.owner||'')).replace(/\s/g,'').toLowerCase().includes(q));
     $('#sum').textContent = q ? `찾은 ${L.length}개` : '';
+    const lg=(data.log||[]).slice(-1)[0]; $('#last').textContent = lg && lg.at ? `마지막 수정 ${new Date(lg.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}` : '';   // 마지막 수정 일자만 「＋ 추가」 왼쪽에 (2026-12-01 운영팀 · 아래에 있던 「마지막 수정: … · 사람 · 무엇」 줄은 없앰)
     tb.innerHTML = `<thead><tr><th class="h-tg">구분</th><th class="h-co">업체</th><th class="h-dc">할인 내용</th><th class="h-pf">증빙 확인 · 허용 인원</th><th class="h-cd">할인 코드</th><th class="h-pd">기간</th><th class="h-ow">담당자</th></tr></thead><tbody>`
       + (L.length ? L.map(rowHtml).join('') : `<tr><td colspan="7" class="empty">${q?'찾은 것이 없습니다.':view==='past'?'과거 목록이 없습니다.':'아직 없습니다. 「＋ 추가」를 눌러 주세요.'}</td></tr>`) + `</tbody>`; }
   $('#viewSeg').onclick = e=>{ const b=e.target.closest('button'); if(!b) return; view=b.dataset.view; draw(T.data()); };
@@ -254,5 +255,5 @@
   document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') ownSync(); });   // 첫 화면 · 나의 할일에서 담당을 바꾸고 돌아오면
   T = syTable({ id:'promodb', type:'기업프로모션', cols:COLS, seed:SEED, nameKey:'name',
     afterRender:draw, toast, ask, onData:()=>{ if(ownFirst){ ownFirst=false; setTimeout(ownSync, 0); SY.list().then(j=>{ alItems=j.items||[]; alBtnText(); }).catch(()=>{}); } },
-    el:{table:'#tbl', q:'#q', st:'#st', sum:'#sum', log:'#log'} });
+    el:{table:'#tbl', q:'#q', st:'#st', sum:'#sum'} });
 })();
