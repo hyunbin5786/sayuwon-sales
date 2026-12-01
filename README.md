@@ -13,6 +13,7 @@
 
 | 날짜 | 화면 | 무엇이 바뀌었나 | 어디까지 |
 |---|---|---|---|
+| 2026-12-01 | 대구대교구 무료입장 명부 | **배포 사이트에서도 보임** — 메뉴 예약보조 › 고객 응대 보조 「대구대교구 무료입장 명부」(지금까지는 테스트 사이트에만 · 로그인한 사람만 여는 것은 그대로) | 메인까지 |
 | 2026-12-01 | 메뉴 (모든 화면) | 메뉴의 **별표(즐겨찾기)를 없앰** — 메뉴 순서는 **모두에게 같은 고정 순서**(사람마다 바꾸지 않음 · 끌어서 바꾸기도 없음) | 메인까지 |
 | 2026-12-01 | 기업 프로모션 할인 | 큰 상자 제목 「▶ 기업 프로모션 할인」 앞의 ▶ 를 뺌 | 메인까지 |
 | 2026-12-01 | 대구대교구 무료입장 명부 | 표의 열 이름 「회차(올해)」 → **「회차(당해)」** | 메인까지 |
@@ -108,7 +109,7 @@
 | 예약보조 › 고객 응대 보조 | 견적서 / 거래명세서 발급 | `document/` | [배포](https://hyunbin5786.github.io/sayuwon-sales/document/) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/document/) | 쓰는 중 |
 | 예약보조 › 고객 응대 보조 | 고객 견적 요청 (고객이 로그인 없이 적음) | `document/request.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/document/request.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/document/request.html) | 쓰는 중 |
 | 예약보조 › 고객 응대 보조 | 다음날 고객 응대 준비 | `prep.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/prep.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/prep.html) | 쓰는 중 |
-| 예약보조 › 고객 응대 보조 | 대구대교구 무료입장 명부 | `clergy.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/clergy.html) | 테스트에만 |
+| 예약보조 › 고객 응대 보조 | 대구대교구 무료입장 명부 | `clergy.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/clergy.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/clergy.html) | 쓰는 중 |
 | 예약보조 › 고객 응대 보조 | 예약 취소 요청 | `cancel.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/cancel.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/cancel.html) | 쓰는 중 |
 | 예약보조 › 고객 응대 보조 | 대관 규정 및 상품 | `rent.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/rent.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/rent.html) | 쓰는 중 |
 | 예약보조 › 고객 응대 보조 | 협업 여행사 할인 현황 | `agency.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/agency.html) | 쓰는 중 |
