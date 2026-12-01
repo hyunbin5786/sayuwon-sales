@@ -124,6 +124,8 @@
   const SVAL = {cat:x=>CATS.indexOf(x.cat)<0 ? 9 : CATS.indexOf(x.cat), name:x=>x.name, rows:x=>x.rows, n:x=>x.n, amt:x=>x.amt, pn1:x=>x.rows ? x.n/x.rows : 0, pa1:x=>x.n ? x.amt/x.n : 0};
   let SORT={k:'n', d:-1};
   const sortLabel = () => { const c=SCOLS.find(c=>c[0]===SORT.k); return `${c[1]} ${SORT.k==='cat' || SORT.k==='name' ? (SORT.d<0 ? '역순' : '순') : (SORT.d<0 ? '높은 순' : '낮은 순')}`; };
+  // 월별 보기에서는 「전체 방문 가운데」 · 「달별」 표를 그리지 않음 (2026-12-01 운영팀 「월별 구분을 선택한 경우 전체 방문 가운데랑 달별 표를 삭제 · 다른 구분들에서는 표시」) — paintRecords 가 그리는 동안만 켬 (엑셀 미리 보기는 늘 보임)
+  let HIDE_SUBS=false;
   function statHtml(r, extra, srt){
     let items=r.items.map(x=>({...x, cat:catFor(x)})); const act=items.filter(x=>x.rows), t=r.tot;
     if(srt){ const f=SVAL[SORT.k]; items=items.slice().sort((a,b)=>(b.rows>0)-(a.rows>0) || (typeof f(a)==='string' ? f(a).localeCompare(f(b),'ko') : f(a)-f(b))*SORT.d || b.n-a.n); }
@@ -133,10 +135,10 @@
       + items.map((x,i)=>`<tr${x.rows ? mchAttr(x, r) : ' class="dim"'}>${srt ? '' : `<td>${x.rows?i+1:''}</td>`}<td>${catTag(x.cat)}</td><td><b>${esc(x.name)}</b></td><td class="num">${won(x.rows)}</td><td class="num">${won(x.n)}명 (${x.pn.toFixed(1)}%)</td><td class="num">${won(x.amt)}원 (${x.pa.toFixed(1)}%)</td><td class="num">${per(x.n, x.rows, '명')}</td><td class="num">${per(x.amt, x.n, '원')}</td></tr>`).join('')
       + `</tbody>${act.length?`<tfoot><tr>${srt ? '' : '<td></td>'}<td></td><td>합계</td><td class="num">${won(t.rows)}</td><td class="num">${won(t.n)}명${t.n?' (100.0%)':''}</td><td class="num">${won(t.amt)}원${t.amt?' (100.0%)':''}</td><td class="num">${per(t.n, t.rows, '명')}</td><td class="num">${per(t.amt, t.n, '원')}</td></tr></tfoot>`:''}</table></div>`;
     const subs=[];
-    if(r.all && r.all.rows) subs.push(`<div class="ag-sub"><h4>전체 방문 가운데</h4><table class="ag-st"><thead><tr><th></th><th class="num">건수</th><th class="num">인원</th><th class="num">매출</th></tr></thead><tbody>`
+    if(!HIDE_SUBS && r.all && r.all.rows) subs.push(`<div class="ag-sub"><h4>전체 방문 가운데</h4><table class="ag-st"><thead><tr><th></th><th class="num">건수</th><th class="num">인원</th><th class="num">매출</th></tr></thead><tbody>`
       + `<tr><td>전체</td><td class="num">${won(r.all.rows)}</td><td class="num">${won(r.all.n)}명</td><td class="num">${won(r.all.amt)}원</td></tr><tr><td>협업 여행사</td><td class="num">${won(t.rows)}</td><td class="num">${won(t.n)}명</td><td class="num">${won(t.amt)}원</td></tr>`
       + `</tbody><tfoot><tr><td>비중</td><td class="num">${pct(t.rows, r.all.rows)}</td><td class="num">${pct(t.n, r.all.n)}</td><td class="num">${pct(t.amt, r.all.amt)}</td></tr></tfoot></table></div>`);
-    if(r.months && r.months.length) subs.push(`<div class="ag-sub"><h4>달별</h4><table class="ag-st"><thead><tr><th>달</th><th class="num">건수</th><th class="num">인원</th><th class="num">매출</th></tr></thead><tbody>`
+    if(!HIDE_SUBS && r.months && r.months.length) subs.push(`<div class="ag-sub"><h4>달별</h4><table class="ag-st"><thead><tr><th>달</th><th class="num">건수</th><th class="num">인원</th><th class="num">매출</th></tr></thead><tbody>`
       + r.months.map(m=>`<tr><td>${esc(m.ym.slice(0,4))}년 ${+m.ym.slice(5)}월</td><td class="num">${won(m.rows)}</td><td class="num">${won(m.n)}명</td><td class="num">${won(m.amt)}원</td></tr>`).join('') + `</tbody></table></div>`);
     return h + (extra||'') + (subs.length ? `<div class="ag-subs">${subs.join('')}</div>` : '');
   }
@@ -174,7 +176,7 @@
 
   function paintRecords(data){
     paintYear(data);
-    const cyc=unit, today=opsToday(); $('#unit').value=String(cyc);
+    const cyc=unit, today=opsToday(); $('#unit').value=String(cyc); HIDE_SUBS = cyc===1;
     const due=opsAggDue(data, today), RG=[];   // RG = 보이는 집계에 든 방문일 [처음, 끝] (2026-12-01 · 제목 옆 「방문일 … ~ …」)
     const rg = (a, b, from, to) => { a=a && a>from ? a : from; b=b && b<to ? b : to; if(a && b && a<=b) RG.push([a, b]); };
     const {VP, own}=poolOf(data, cyc);
@@ -222,7 +224,7 @@
     // 「전체」 = 위 그래프의 기간들을 더한 표 (기간이 하나여도 그래프 + 표 · 2026-12-01)
     const total = PC.length ? `<div class="ag-rec"><h3>전체 <small>${PC.length>1 ? `${esc(asc[0].label)} ~ ${esc(asc[asc.length-1].label)} · 기간 ${PC.length}개` : esc(PC[0].label)}</small><span class="sp"></span><small class="ag-sortlb">정렬: ${esc(sortLabel())}</small></h3>${statHtml(mergeAll(PC.map(p=>p.src)), '', 1)}</div>` : '';
     $('#records').innerHTML = !card.size ? '<p class="ag-none">아직 집계 기록이 없습니다.</p>' : view==='all' ? (PC.length ? trend + total : card.get(tabsL[1][0])) : card.get(view);
-    $('#records').scrollTop=0;
+    $('#records').scrollTop=0; HIDE_SUBS=false;
   }
   let view='all';   // 집계 기록에서 보고 있는 것: 'all' 또는 기간 이름
   $('#aggPer').addEventListener('change', e=>{ view=e.target.value; paintRecords(T.data()); });
