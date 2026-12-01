@@ -144,7 +144,7 @@ function doneTodayHTML(){
   const L=[];   // 같은 과업 줄 모양 (완료 = 줄 그음 · 체크를 풀면 다시 열림, 2026-11-21)
   (cache||[]).filter(r=>isGroupRec(r) && (ownerOf(r)===me || mayStaff(r, me))).forEach(r=>parseHist(r).tasks.filter(t=>t.done && !t.removed && !SELF_DONE.has(t.id) && isToday(t.doneAt) && taskForMe(r, t, me)).forEach(t=>L.push(tkFromG(r, t))));   // 내가 담당자인 준비 과업도 (2026-11-24 · 체크를 풀어 다시 열 수 있게)
   (cache||[]).filter(r=>isPersonalRec(r)).forEach(r=>{ let ts=[]; try{ ts=(JSON.parse(r.history||'{}').tasks)||[]; }catch(_){} ts.filter(t=>t.done && isToday(t.doneAt) && pTaskWho(r, t).includes(me)).forEach(t=>L.push(tkFromP(r, t))); });
-  etcMine().forEach(o=>Object.entries(o.d.done||{}).filter(([,v])=>isToday(v&&v.at)).forEach(([day])=>L.push({...tkFromE(o, day), done:true, src:catLabel(etcCatOf(o.d))||ETC_NOCAT, srcAttr:''})));
+  etcMine().forEach(o=>Object.entries(o.d.done||{}).filter(([,v])=>isToday(v&&v.at)).forEach(([day])=>{ const T=tkFromE(o, day); L.push(T.link ? {...T, done:true} : {...T, done:true, src:catLabel(etcCatOf(o.d))||ETC_NOCAT, srcAttr:''}); }));   // 다른 곳과 이어진 업무는 완료한 줄에도 그 곳 단추 (2026-12-01 · 헌법 여덟)
   L.forEach(T=>rows.push(tkHTML(T)));
   return rows.length ? `<details class="etc-more done-today"${doneTodayOpen()?' open':''} data-etcfold="today"><summary>오늘 완료한 과업 ${rows.length}개 (체크를 풀면 다시 열림)</summary><ul class="pc-list tk-list">${rows.join('')}</ul></details>` : '';
 }

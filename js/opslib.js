@@ -142,7 +142,7 @@ const opsWorkShow = (cfg, name) => { const s=((cfg && cfg.staff)||[]).find(x=>x.
 const opsWorkId = ym => 'work'+String(ym).replace('-','');   // 달 줄 id (서버는 id 에 영문 소문자 · 숫자만 받음)
 // ===== 근태 공통 (2026-12-01 · js/att.js 와 같은 줄 att{YYYYMM}{이름 해시} — 해시는 js/att.js 의 hash 와 같아야 함) =====
 //  나의 할일 「출근 찍기」 · 「퇴근 찍기」 (운영팀 「출근찍기랑 퇴근 찍기에 대한 나의 할일을 모두에게 오늘 마감 할일로 · 다들 까먹지 않게」):
-//   그날 근무인 사람(근무일정표 · 자동 출근과 같은 기준)에게 오늘 마감 과업 — 출근도 퇴근도 없으면 「출근 찍기」, 퇴근이 없으면 「퇴근 찍기」 · 찍으면 저절로 빠짐 · 체크 = 지금 시각으로 찍기
+//   그날 근무인 사람(근무일정표 · 자동 출근과 같은 기준)에게 오늘 마감 과업 「퇴근 찍기」(퇴근이 없으면) · 찍으면 저절로 빠짐 · 체크 = 지금 시각으로 찍기 — 「출근 찍기」는 같은 날 저녁에 뺌(출근은 로그인할 때 · 그날 첫 접속 때 저절로)
 //   따로 저장하는 과업 줄은 없음 (근태 기록을 읽어 그때그때 만듦) · js/group/14-task-sim.js myDueList · js/mytask.js tkHTML · js/group/15-lock-popups.js 알림 · js/portal.js 오늘까지
 //   배포 사이트에서는 근무일정표(DEV_PAGES)가 가려진 동안 안 나옴
 const opsAttHash = s => { let h=5381; for(const c of String(s)) h=((h*33)^c.codePointAt(0))>>>0; return h.toString(36); };
@@ -152,8 +152,8 @@ const opsAttRec = (items, name, d) => { const h=opsAttHist(items, opsAttId(name,
 function opsAttWork(items, name, d){ const W=opsAttHist(items, opsWorkId(String(d).slice(0,7))); if(!W || !(W.staff||[]).includes(name)) return true;
   return Object.values((W.cells||{})[d]||{}).some(L=>(L||[]).some(x=>x && x.s===name)); }
 function opsAttTasks(items, name, d){ if(!name || (typeof SY_DEV!=='undefined' && SY_DEV.off('work.html')) || !opsAttWork(items, name, d)) return [];
-  const r=opsAttRec(items, name, d), T=(tid, title)=>({kind:'a', rid:'att', tid, day:d, title, due:d, done:false, memo:'', subs:[], src:'근태', srcAttr:'', canDel:false, _r:{}, _t:{}});
-  return [...(!r.in && !r.out ? [T('in', '출근 찍기')] : []), ...(!r.out ? [T('out', '퇴근 찍기')] : [])]; }
+  const r=opsAttRec(items, name, d), T=(tid, title)=>({kind:'a', rid:'att', tid, day:d, title, due:d, done:false, memo:'', subs:[], src:'근태', srcAttr:'data-goopen="index.html#att"', link:1, canDel:false, _r:{}, _t:{}});   // 「근태」 단추 = 근태 창 (index.html#att · js/att.js)
+  return !r.out ? [T('out', '퇴근 찍기')] : []; }   // 「출근 찍기」 과업은 뺌 (2026-12-01 저녁 — 출근은 로그인 · 그날 첫 접속 때 저절로)
 //  지금 시각으로 찍기 (tid 'in' = 출근 · 이미 있으면 그대로 / 'out' = 퇴근) → 저장한 줄(item)
 async function opsAttPunch(name, tid, from){ const o={}; new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false}).formatToParts(new Date()).forEach(p=>{ o[p.type]=p.value; });
   const d=`${o.year}-${o.month}-${o.day}`, t=`${String(+o.hour%24).padStart(2,'0')}:${o.minute}`, me=((SY.user && SY.user())||{}).name||name;

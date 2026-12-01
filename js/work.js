@@ -147,22 +147,22 @@
     $('#mvKind').innerHTML = `<label class="wk-ck"><input type="radio" name="mvk" value="move" checked><span>그냥 옮기기</span></label>`
       + (cands.length ? `<label class="wk-ck"><input type="radio" name="mvk" value="trade"><span>맞바꾸기</span></label>` : '');
     $('#mvWho').innerHTML = cands.map(s=>`<option value="${esc(s)}">${esc(show(s))}</option>`).join(''); $('#mvWhoL').hidden=true;
-    const fixed=!!(W && W.fixed); $('#mvWhyBox').hidden=!fixed;
-    $('#mvWhy').innerHTML=`<option value="">고르기</option>`+reasons().map(r=>`<option>${esc(r)}</option>`).join(''); $('#mvEtc').value=''; $('#mvEtcL').hidden=true;
+    $('#mvWhyBox').hidden=false;   // 사유는 늘 (2026-12-01 저녁 운영팀 「단체예약처럼 드롭다운으로 사유 · 입력창으로 상세 사유 · 드롭다운은 필수」 — 작성 중인 달도)
+    $('#mvWhy').innerHTML=`<option value="">고르기</option>`+reasons().map(r=>`<option>${esc(r)}</option>`).join(''); $('#mvEtc').value='';
     mvTrade(); showErr('#mvErr', ''); openM('#mvModal'); }
   //  맞바꿀 사람이 정해지면 그 사람이 어디로 가는지 글로
   function mvTrade(){ if(!mv) return; const tr=($('#mvModal input[name="mvk"]:checked')||{}).value==='trade', b=$('#mvWho').value;
     $('#mvWhoL').hidden=!tr; $('#mvOk').textContent = tr ? '맞바꾸기' : '옮기기';
     $('#mvTr').textContent = tr && b ? `${show(b)} · ${spot(mv.to.day, mv.to.pos)} → ${spot(mv.from.day, mv.from.pos, mv.to.day)}` : ''; }
   $('#mvModal').addEventListener('change', e=>{ if(e.target.name==='mvk' || e.target.id==='mvWho') mvTrade();
-    if(e.target.id==='mvWhy'){ $('#mvEtcL').hidden=!isEtc(e.target.value); showErr('#mvErr', ''); if(!$('#mvEtcL').hidden) $('#mvEtc').focus(); } });
+    if(e.target.id==='mvWhy'){ showErr('#mvErr', ''); if(isEtc(e.target.value)) $('#mvEtc').focus(); } });
   $('#mvOk').onclick = () => { const M=mv; if(!M) return; const tr=($('#mvModal input[name="mvk"]:checked')||{}).value==='trade', b=$('#mvWho').value;
     if(tr && !b){ showErr('#mvErr', '맞바꿀 사람을 골라 주세요.'); return; }
     let reason='';
-    if(W && W.fixed){ const r=$('#mvWhy').value, t=$('#mvEtc').value.trim();
+    { const r=$('#mvWhy').value, t=$('#mvEtc').value.trim();
       if(!r){ showErr('#mvErr', '사유를 골라 주세요.'); return; }
       if(isEtc(r) && !t){ showErr('#mvErr', '사유를 적어 주세요.'); $('#mvEtc').focus(); return; }
-      reason = isEtc(r) ? `${r.replace(/\s*\(.*\)\s*$/,'')}: ${t}` : r; }
+      reason = t ? `${r.replace(/\s*\(.*\)\s*$/,'')}: ${t}` : r; }   // 「사유: 상세」
     mv=null; closeM('#mvModal');
     const back={day:M.to.day, pos:M.to.pos}, home={day:M.from.day, pos:M.from.pos};
     const what = tr ? `맞바꿈 · ${show(M.from.s)} ${md(M.from.day)} ${M.from.pos ? posName(M.from.pos) : '휴무'} ↔ ${show(b)} ${spot(M.to.day, M.to.pos, M.from.day)}` : mvWhat(M.from, M.to, M.copy);
@@ -197,14 +197,14 @@
   // ---------- 변경 사유 ----------
   let whyDone=null;
   function askWhy(what){ return new Promise(ok=>{ whyDone=ok; $('#whyWhat').textContent=what;
-    $('#whySel').innerHTML=`<option value="">고르기</option>`+reasons().map(r=>`<option>${esc(r)}</option>`).join(''); $('#whyEtc').value=''; $('#whyEtcL').hidden=true; showErr('#whyErr', '');
+    $('#whySel').innerHTML=`<option value="">고르기</option>`+reasons().map(r=>`<option>${esc(r)}</option>`).join(''); $('#whyEtc').value=''; showErr('#whyErr', '');
     openM('#whyModal'); setTimeout(()=>$('#whySel').focus(), 0); }); }
   const isEtc = r => /^기타/.test(r);
-  $('#whySel').addEventListener('change', ()=>{ $('#whyEtcL').hidden=!isEtc($('#whySel').value); showErr('#whyErr', ''); if(!$('#whyEtcL').hidden) $('#whyEtc').focus(); });
+  $('#whySel').addEventListener('change', ()=>{ showErr('#whyErr', ''); if(isEtc($('#whySel').value)) $('#whyEtc').focus(); });
   $('#whyOk').onclick = () => { const r=$('#whySel').value, t=$('#whyEtc').value.trim();
     if(!r){ showErr('#whyErr', '사유를 골라 주세요.'); return; }
     if(isEtc(r) && !t){ showErr('#whyErr', '사유를 적어 주세요.'); $('#whyEtc').focus(); return; }
-    const f=whyDone; whyDone=null; closeM('#whyModal', true); f && f(isEtc(r) ? `${r.replace(/\s*\(.*\)\s*$/,'')}: ${t}` : r); };
+    const f=whyDone; whyDone=null; closeM('#whyModal', true); f && f(t ? `${r.replace(/\s*\(.*\)\s*$/,'')}: ${t}` : r); };
   $('#whyEtc').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); $('#whyOk').click(); } });
 
   // ---------- 근무 규칙 (달 시작 · 다시 채우기 · 2026-12-01 「휴무 규칙」에서 이름을 바꿈 · 사람마다 구분 · 휴무 요일 — 출근 시각은 묻지 않음(기본 8시)) ----------

@@ -55,6 +55,10 @@ $('#loginForm').addEventListener('submit', async e=>{
   setLS(USER_KEY, JSON.stringify({name, emp, at:new Date().toISOString(), setup}));
   setLS('sayuwon_owner', name);   // 단체 화면의 영업 담당
   setLS('sy_sender', name);       // 견적서 담당
+  //  근태: 로그인한 시각으로 출근 (2026-12-01 운영팀 「출근찍기는 운영 보조 시스템을 로그인한 시각으로 자동으로」 · 그날 출근이 이미 있으면 그대로 · js/opslib.js opsAttPunch)
+  //   배포 사이트에서는 근무일정표(DEV_PAGES)를 가리는 동안 안 함 · 못 찍어도 로그인은 그대로 (5초까지만 기다림)
+  if(!devOff('work.html') && typeof opsAttPunch==='function'){ err.textContent='출근을 찍는 중…';
+    await Promise.race([opsAttPunch(name, 'in', '로그인').catch(()=>{}), new Promise(r=>setTimeout(r, 5000))]); }
   err.textContent=''; view='menu'; location.reload();   // 메뉴(☰ · 펼친 메뉴)를 로그인한 상태로 다시 그림
 });
 $('#logoutBtn').onclick=()=>{

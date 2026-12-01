@@ -120,6 +120,9 @@ header .att-hbtn.done{background:none;border-color:var(--white-a25);font-weight:
   //  나의 할일 · 첫 화면 오늘까지 · 과업 알림의 「출근 찍기」 · 「퇴근 찍기」 (js/opslib.js opsAttTasks · 2026-12-01): 이름 · 「열기」 = 이 창 / 거기서 찍으면 머리줄도 바로
   document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest('[data-attgo]')){ e.preventDefault(); open(ME, seoul().d); } });
   document.addEventListener('sy-att', ()=>{ pull().then(paint).catch(()=>{}); });
+  //  주소 index.html#att (어느 화면이든 #att) = 근태 창 — 나의 할일 · 과업 알림의 「근태」 단추가 그 화면 밖에서 여는 길 (2026-12-01 · 헌법 여덟)
+  const hashAtt = () => { if(location.hash!=='#att') return; history.replaceState(null, '', location.pathname+location.search); open(ME, seoul().d); };
+  window.addEventListener('hashchange', hashAtt); setTimeout(hashAtt, 0);
   if(SY.live && SY.live.on) SY.live.on(m=>{ if(m && m.item && /^att/.test(m.item.id)){ const i=items.findIndex(x=>x.id===m.item.id); if(i>=0) items[i]=m.item; else items.push(m.item); paint(); } });
   auto().catch(()=>{});
   document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') auto().catch(()=>{}); });   // 밤새 열어 둔 화면도 다음 날 아침에
