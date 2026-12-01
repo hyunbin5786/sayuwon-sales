@@ -73,7 +73,7 @@
       .sort((a,b)=>String(b.date).localeCompare(String(a.date)) || a.name.localeCompare(b.name,'ko'));
     $('#sum').textContent = `${rows.length}명${q||onlyY?` · 찾은 ${list.length}명`:''}`;
     $('#body').innerHTML = list.length ? list.map(r=>{ const n=yc[who(r)]||0;
-      return `<tr><td class="nw">${esc(dLab(r.date))}</td><td>${esc(r.org)}</td><td class="nm">${esc(r.name)}</td><td>${esc(r.pos)}</td><td class="nw">${esc(r.phone)}</td><td>${esc(r.note)}</td><td class="nw">${esc(r.turn)}</td>`
+      return `<tr class="cl-r" data-row="${esc(r.id)}" title="누르면 수정"><td class="nw">${esc(dLab(r.date))}</td><td>${esc(r.org)}</td><td class="nm">${esc(r.name)}</td><td>${esc(r.pos)}</td><td class="nw">${esc(r.phone)}</td><td>${esc(r.note)}</td><td class="nw">${esc(r.turn)}</td>`
         + `<td class="nw">${n?`<span class="cnt${n>=2?' full':''}" title="${n>=2?'올해 2회 다 씀':'올해 '+n+'회'}">${n}회</span>`:''}</td><td><button type="button" class="btn sm" data-del="${esc(r.id)}" title="이 줄 지우기">×</button></td></tr>`; }).join('')
       : `<tr><td colspan="9" class="hint">${rows.length ? '찾은 사람이 없습니다.' : '아직 명부가 없습니다. 「엑셀 불러오기」로 명부 엑셀을 넣거나 「＋ 새로 추가」를 눌러 주세요.'}</td></tr>`;
   }
@@ -150,8 +150,40 @@
           '승인하고 등록', ()=>saveNew({...r, note:`소속 승인 (${user.name||''})`})); return; }
       ask(`<span class="bad">⚠ 확인해 주세요</span><br>${w.map(x=>'· '+x).join('<br>')}<br><br>그래도 명부에 저장할까요?`, '그래도 저장', ()=>saveNew(r)); return; }
     const d=e.target.closest && e.target.closest('[data-del]'); if(d){ const r=rows.find(x=>x.id===d.dataset.del); if(!r) return;
-      ask(`<b>${esc(dLab(r.date))} · ${esc(r.name)}</b> 줄을 명부에서 지울까요? (팀이 함께 보는 명부에서 지워집니다)`, '지우기', ()=>change(()=>SY.call({action:'clergyDel', id:r.id}), `「${r.name}」 줄을 지웠습니다.`)); }
+      ask(`<b>${esc(dLab(r.date))} · ${esc(r.name)}</b> 줄을 명부에서 지울까요? (팀이 함께 보는 명부에서 지워집니다)`, '지우기', ()=>change(()=>SY.call({action:'clergyDel', id:r.id}), `「${r.name}」 줄을 지웠습니다.`)); return; }
+    const tr=e.target.closest && e.target.closest('tr.cl-r[data-row]'); if(tr && !e.target.closest('a,button,input,select,label')) openEdit(tr.dataset.row);   // 줄을 누르면 그 줄 고치기 (2026-12-01)
   });
+
+  // ---------- 줄 고치기 (2026-12-01 · 줄을 누르면 창) ----------
+  //  서버에 「고치기」 동작이 없어(서버 코드는 그대로) 고친 내용을 새 줄로 넣고(clergyImport · 회차 · 비고는 적은 그대로) 옛 줄은 지운 표시(clergyDel · 지워진 기록에 남음)
+  const EF=[['date','방문일'],['org','소속'],['name','이름'],['pos','직책'],['phone','연락처'],['note','비고'],['turn','회차']];
+  let eRow=null, eOrig='';
+  const EM=$('#editModal');
+  const eVal = () => ({date:$('#eDate').value, org:$('#eOrg').value.trim(), name:$('#eName').value.trim(), pos:$('#ePos').value.trim(), phone:(v=>SY.telBlank(v)?'':v)($('#ePhone').value.trim()), note:$('#eNote').value.trim(), turn:$('#eTurn').value.trim()});
+  const eKey = () => JSON.stringify(eVal());
+  const eDirty = () => $('#eSave').classList.toggle('dirty', !!eRow && eKey()!==eOrig);
+  function openEdit(id){
+    if(!loaded || oldServer){ if(oldServer) toast('서버를 새로 올려야 고칠 수 있습니다.'); return; }
+    const r=rows.find(x=>x.id===id); if(!r) return; eRow=r;
+    const pos=['신부','수녀','신학생']; if(r.pos && !pos.includes(r.pos)) pos.push(r.pos);
+    $('#editBox').innerHTML = `<label>방문일 <input type="date" id="eDate" value="${esc(r.date)}"></label><label>소속 <input id="eOrg" data-ime="ko" value="${esc(r.org)}"></label>`
+      + `<label>이름 <input id="eName" data-ime="ko" value="${esc(r.name)}"></label><label>직책 <select id="ePos">${pos.map(p=>`<option${p===r.pos?' selected':''}>${esc(p)}</option>`).join('')}</select></label>`
+      + `<label>연락처 <input type="tel" id="ePhone" data-tel inputmode="tel" autocomplete="off" placeholder="010-0000-0000" value="${esc(r.phone)}"></label>`
+      + `<label>비고 <input id="eNote" data-ime="ko" value="${esc(r.note)}"></label><label>회차 <input id="eTurn" value="${esc(r.turn)}"></label>`;
+    makeDateBox($('#eDate'));
+    eOrig=eKey(); eDirty(); EM.hidden=false; setTimeout(()=>EM.querySelector('section').focus(), 0);
+  }
+  const closeEdit = () => { EM.hidden=true; eRow=null; $('#eSave').classList.remove('dirty'); };
+  EM.querySelector('.win-x').onclick=closeEdit;
+  EM.addEventListener('mousedown', e=>{ if(e.target===EM) closeEdit(); });
+  EM.addEventListener('input', eDirty); EM.addEventListener('change', eDirty);
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !EM.hidden && $('#askModal').hidden) closeEdit(); });
+  $('#eSave').onclick=async ()=>{ if(!eRow || busy) return; const old=eRow, r=eVal();
+    if(eKey()===eOrig){ closeEdit(); return; }
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(r.date)){ toast('방문일을 넣어 주세요.'); return; }
+    const miss=[['org','소속','eOrg'],['name','이름','eName'],['phone','연락처','ePhone']].find(([k])=>!r[k]);
+    if(miss){ toast(`${miss[1]}을(를) 적어 주세요.`); $('#'+miss[2]).focus(); return; }
+    if(await change(async ()=>{ await SY.call({action:'clergyImport', rows:[r]}); await SY.call({action:'clergyDel', id:old.id}); }, `「${r.name}」 줄을 고쳤습니다.`)) closeEdit(); };
 
   // ---------- 확인 팝업 ----------
   let askFn=null;
