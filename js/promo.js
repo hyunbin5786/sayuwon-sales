@@ -67,7 +67,7 @@
   const docLinks = L => (L||[]).map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)}</a>`).join('');
   function rowHtml(r){ const e=expOf(r), nm=String(r.name||'').trim();
     const chips=DISC.filter(k=>has(r[k])).map(k=>`<span class="pm-chip"><i>${LBL[k]}</i>${esc(r[k])}</span>`).join('');
-    return `<tr class="pm-r" data-row="${esc(r.id)}">`
+    return `<tr class="pm-r" data-row="${esc(r.id)}" title="누르면 수정">`   // 줄을 누르면 수정 창 (2026-12-01 · 「수정」 열 없앰)
       + `<td class="pm-tg">${has(r.tag)?`<span class="tag ${TAGC[r.tag]||''}">${esc(r.tag)}</span>`:''}</td>`   // 구분은 맨 앞 열로 따로 (2026-11-30 운영팀)
       + `<td class="pm-co"><span class="pm-nm${nm?'':' none'}">${nm?esc(r.name):'업체명 없음'}</span>${has(r.target)?`<small><i>대상</i>${esc(r.target)}</small>`:''}${(r.docs||[]).length?`<small class="pm-docs">${docLinks(r.docs)}</small>`:''}</td>`
       + `<td class="pm-dc">${chips?`<div class="pm-chips">${chips}</div>`:''}${has(r.etc)?`<small>${esc(r.etc)}</small>`:''}</td>`
@@ -75,7 +75,7 @@
       + `<td class="pm-cd" data-l="할인 코드">${has(r.code)?esc(r.code):''}</td>`
       + `<td class="pm-pd ${e.cls}">${e.html}</td>`
       + `<td class="pm-ow" data-l="담당자">${SY.whoBtn({sel:SY.names(r.owner), names:[...members].sort((a,b)=>a.localeCompare(b,'ko')), def:'없음', attrs:`data-pmrow="${esc(r.id)}"`})}</td>`   // 표에서 바로 고름 (2026-12-01 · 협업 여행사와 같은 모양 · 여러 명이면 「첫 사람 외 n」)
-      + `<td class="pm-ed"><button type="button" class="btn sm" data-edit>수정</button></td></tr>`; }
+      + `</tr>`; }
   function draw(data){ const tb=$('#tbl'); if(!tb) return;
     const q=String($('#q').value||'').replace(/\s/g,'').toLowerCase(), nPast=data.rows.filter(isPast).length;
     document.querySelectorAll('#viewSeg button').forEach(b=>{ b.classList.toggle('on', b.dataset.view===view); b.querySelector('b').textContent = b.dataset.view==='past' ? nPast : data.rows.length-nPast; });
@@ -83,8 +83,8 @@
     let L=data.rows.filter(r=>isPast(r)===(view==='past')).sort(sorter());
     if(q) L=L.filter(r=>(COLS.map(c=>r[c.k]||'').join(' ')+' '+((r.ended||{}).reason||'')+' '+(r.owner||'')).replace(/\s/g,'').toLowerCase().includes(q));
     $('#sum').textContent = q ? `찾은 ${L.length}개` : '';
-    tb.innerHTML = `<thead><tr><th class="h-tg">구분</th><th class="h-co">업체</th><th class="h-dc">할인 내용</th><th class="h-pf">증빙 확인 · 허용 인원</th><th class="h-cd">할인 코드</th><th class="h-pd">기간</th><th class="h-ow">담당자</th><th class="h-ed"></th></tr></thead><tbody>`
-      + (L.length ? L.map(rowHtml).join('') : `<tr><td colspan="8" class="empty">${q?'찾은 것이 없습니다.':view==='past'?'과거 목록이 없습니다.':'아직 없습니다. 「＋ 추가」를 눌러 주세요.'}</td></tr>`) + `</tbody>`; }
+    tb.innerHTML = `<thead><tr><th class="h-tg">구분</th><th class="h-co">업체</th><th class="h-dc">할인 내용</th><th class="h-pf">증빙 확인 · 허용 인원</th><th class="h-cd">할인 코드</th><th class="h-pd">기간</th><th class="h-ow">담당자</th></tr></thead><tbody>`
+      + (L.length ? L.map(rowHtml).join('') : `<tr><td colspan="7" class="empty">${q?'찾은 것이 없습니다.':view==='past'?'과거 목록이 없습니다.':'아직 없습니다. 「＋ 추가」를 눌러 주세요.'}</td></tr>`) + `</tbody>`; }
   $('#viewSeg').onclick = e=>{ const b=e.target.closest('button'); if(!b) return; view=b.dataset.view; draw(T.data()); };
   $('#sortSeg').onclick = e=>{ const b=e.target.closest('button'); if(!b) return; sortBy=b.dataset.sort; try{ localStorage.setItem('sy_promo_sort', sortBy); }catch(_){} draw(T.data()); };
   // ---- 추가 · 수정 창 (2026-11-30): 「＋ 추가」 = 빈 창 · 줄이나 「수정」 = 그 줄이 채워진 창. 「저장」을 눌러야 바뀐다 · × · Esc 로 닫으면 버림 · 고친 것이 있으면 「저장」에 노란 점 (헌법 여섯)
@@ -168,7 +168,7 @@
   document.addEventListener('sy-who', e=>{ const id=e.detail.ds.pmrow; if(id==null || !T) return; const to=SY.names(e.detail.list).join(', '), r=rowOf(id); if(!r || SY.names(r.owner).join(', ')===to) return;
     T.change(d=>{ const x=d.rows.find(y=>y.id===id); if(!x){ toast('그사이 다른 분이 이 줄을 지웠습니다.'); return null; } x.owner=to; x.ownerAt=new Date().toISOString(); delete x.ownerTask; return d; }, `담당자: ${nameOf(r)} → ${to||'없음'}`.slice(0,90)); });
   document.addEventListener('click', e=>{ const tr=e.target.closest && e.target.closest('#tbl tr.pm-r'); if(!tr || e.target.closest('.pm-ow')) return;   // 담당자 칸은 고르기만
-    if(e.target.closest('a') || (!e.target.closest('[data-edit]') && String(getSelection()).trim())) return;   // 문서 링크 · 글자를 긁는 중이면 열지 않음
+    if(e.target.closest('a') || String(getSelection()).trim()) return;   // 문서 링크 · 글자를 긁는 중이면 열지 않음
     const r=rowOf(tr.dataset.row); if(r) openWin(r); });
   SY.call({action:'members'}).then(j=>{ members=(j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean); if(T) draw(T.data()); }).catch(()=>{});
   // ---- 과업 담당 → 이 줄의 담당자 (2026-12-01 · 운영팀 요청 「나의 할일에서 담당자가 지정되면 그걸 받아서 담당자로 기록」) ----

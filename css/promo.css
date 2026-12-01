@@ -9,7 +9,7 @@
 /* 표 */
 .pm2{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:var(--fs-13);line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
 .pm2>thead>tr>th{position:sticky;top:0;z-index:1;background:var(--pine);color:var(--white);font-weight:600;text-align:left;padding:7px 10px;white-space:nowrap}
-.pm2 th.h-tg{width:62px}.pm2 th.h-co{width:20%}.pm2 th.h-dc{width:25%}.pm2 th.h-cd{width:168px}.pm2 th.h-pd{width:176px}.pm2 th.h-ow{width:112px}.pm2 th.h-ed{width:66px}
+.pm2 th.h-tg{width:62px}.pm2 th.h-co{width:20%}.pm2 th.h-dc{width:25%}.pm2 th.h-cd{width:168px}.pm2 th.h-pd{width:176px}.pm2 th.h-ow{width:112px}
 .pm2 tr.pm-r{cursor:pointer}
 .pm2 tr.pm-r>td{padding:10px;border-bottom:1px solid var(--gray-92);vertical-align:top}
 .pm2 tr.pm-r:hover{background:var(--card-2)}
@@ -27,8 +27,6 @@
 .pm-cd{font-family:ui-monospace,Consolas,monospace;font-size:var(--fs-12);color:var(--gok-ink);white-space:pre-wrap}
 .pm-pd b{display:block;font-size:var(--fs-13-5)}
 .pm-pd.warn b{color:var(--orange-44)}.pm-pd.red b{color:var(--alert)}.pm-pd.over b{color:var(--gray-57)}
-.pm-ed{text-align:right}
-.pm2 tr.pm-r>td.pm-ed{padding-left:4px}.pm-ed .btn{white-space:nowrap}
 .pm2 .pm-ow .whopick{box-sizing:border-box;max-width:100%;min-height:28px;border:1px solid var(--line);border-radius:var(--r-7);background:var(--white);padding:0 8px;color:var(--ink);font-size:var(--fs-12-5)}   /* 담당자 바로 고르기 (2026-12-01 · 협업 여행사 .ag-t .whopick 과 같게) */
 .pm2 .pm-ow .whopick.def{color:var(--muted)}
 .pm2 td.empty{text-align:center;color:var(--muted);padding:28px}
@@ -60,7 +58,7 @@
 .pm-editbtns{justify-content:flex-start;padding-top:12px;border-top:1px solid var(--line)}
 .pm-editbtns[hidden]{display:none}
 /* 노트북 폭: 열을 모두 비율로 (2026-12-01 · 고정 너비의 합이 커서 「증빙 확인 · 허용 인원」 열이 0 이 되던 것) */
-@media (max-width:1440px){ .pm2 th.h-tg{width:6%} .pm2 th.h-co{width:17%} .pm2 th.h-dc{width:17%} .pm2 th.h-pf{width:16%} .pm2 th.h-cd{width:12%} .pm2 th.h-pd{width:15%} .pm2 th.h-ow{width:10%} .pm2 th.h-ed{width:7%} }
+@media (max-width:1440px){ .pm2 th.h-tg{width:6%} .pm2 th.h-co{width:18%} .pm2 th.h-dc{width:21%} .pm2 th.h-pf{width:17%} .pm2 th.h-cd{width:12%} .pm2 th.h-pd{width:16%} .pm2 th.h-ow{width:10%} }
 /* 휴대폰: 줄마다 카드로 쌓음 · 가로로 꽉 차게 */
 @media (max-width:700px){
   .pm-bar .pm-seg{display:flex;flex:1 1 100%;margin-left:0}
@@ -71,10 +69,9 @@
   .pm2 tr.pm-r{display:block;position:relative;padding:12px;border-bottom:1px solid var(--gray-92)}
   .pm2 tr.pm-r>td{display:block;padding:0;border:0;margin-top:7px}
   .pm2 tr.pm-r>td:empty{display:none}
-  .pm2 tr.pm-r>td.pm-tg{margin-top:0;padding-right:58px}
-  .pm2 tr.pm-r>td.pm-co{margin-top:4px;padding-right:58px}
+  .pm2 tr.pm-r>td.pm-tg{margin-top:0}
+  .pm2 tr.pm-r>td.pm-co{margin-top:4px}
   .pm2 tr.pm-r>td.pm-tg:empty + td.pm-co{margin-top:0}
-  .pm2 tr.pm-r>td.pm-ed{position:absolute;top:10px;right:12px;margin:0}
   .pm2 tr.pm-r>td[data-l]::before{content:attr(data-l);display:block;font:400 var(--fs-11-5) var(--sans);color:var(--muted)}
   #addModal,#endModal{padding:12px}
   .pm-win .dm-btns .btn{flex:1}
