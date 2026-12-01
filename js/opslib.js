@@ -117,14 +117,26 @@ function opsCmEnded(d, items, today=opsToday()){ const c=d && d.cm; if(!c || !c.
 // ===== 근무일정표 (2026-12-01 · work.html · js/work.js · 첫 화면 오늘 · 내일 근무자 js/portal.js workHTML) =====
 //  설정 줄 workcfg (통화 구분 「근무일정설정」) {staff:[{name, show, pos, t}], pos:[{id, name}], reasons:[…], log}
 //  달마다 한 줄 workYYYYMM (id 는 영문 소문자 · 숫자만 · 통화 구분 「근무일정」) {ym, staff:[이름], rules:{이름:{pos, t, off:[요일 0=일 … 6=토]}}, cells:{날짜:{자리 id:[{s:이름, t:출근 시각, m:짧은 표시}]}}, days:{날짜:{label, hol}}, fixed:{at, by}, made:{at, by}, log:[{at, by, what, reason}]}
-const OPS_WORK_POS = [{id:'walk', name:'일출 산책'}, {id:'bj1', name:'봉정'}, {id:'bj2', name:'봉정'}, {id:'short', name:'단기'}, {id:'guide', name:'해설/원내'}, {id:'gok', name:'곡신문'}, {id:'chi', name:'치허문'}];
+const OPS_WORK_POS = [{id:'walk', name:'일출 산책'}, {id:'bj1', name:'봉정'}, {id:'short', name:'단기'}, {id:'guide', name:'해설/원내'}, {id:'gok', name:'곡신문'}, {id:'chi', name:'치허문'}];
 const OPS_WORK_REASONS = ['개인 사정', '병가', '연차 · 휴가', '근무 교대', '행사 · 단체 응대', '인원 부족 · 충원', '일정 착오 정정', '기타 (직접 입력)'];
 const opsYmAdd = (ym, n) => { const [y,m]=String(ym).split('-').map(Number), d=new Date(y, m-1+n, 1); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; };
 //  그 달의 마지막 월요일 (다음 달 근무표 만들기 알림 날)
 const opsWorkLastMon = ym => { const [y,m]=String(ym).split('-').map(Number), d=new Date(y, m, 0); while(d.getDay()!==1) d.setDate(d.getDate()-1); return opsYmd(d); };
-const opsWorkPos = cfg => (cfg && Array.isArray(cfg.pos) && cfg.pos.length) ? cfg.pos : OPS_WORK_POS;
+//  구분은 이름마다 하나 (2026-12-01 운영팀 「봉정 1과 2는 나누어지지 않아」 — 예전의 봉정 두 줄(bj1 · bj2)처럼 같은 이름이 둘이면 첫 것으로 합침)
+const opsWorkUniq = P => { const seen=new Set(); return (P||[]).filter(p=>{ const k=String(p && p.name||'').trim(); if(!k || seen.has(k)) return false; seen.add(k); return true; }); };
+const opsWorkPos = cfg => (cfg && Array.isArray(cfg.pos) && cfg.pos.length) ? opsWorkUniq(cfg.pos) : OPS_WORK_POS;
+//  달 줄을 읽을 때 같은 이름의 구분을 하나로 (2026-12-01 · 봉정 두 줄 → 한 줄): 둘째 것(예전 기본 bj2 포함)의 이름들을 첫 것으로 옮기고 휴무 규칙의 기본 자리도 · 다음에 저장할 때 합친 모양으로 남음 (이름은 하나도 버리지 않음)
+function opsWorkNorm(W, cfg){ if(!W) return W;
+  const P0=(Array.isArray(W.pos) && W.pos.length) ? W.pos : (cfg && Array.isArray(cfg.pos) && cfg.pos.length) ? cfg.pos : OPS_WORK_POS, first={}, map={}, P=[];
+  P0.forEach(p=>{ const k=String(p && p.name||'').trim(); if(!k) return; if(first[k]) map[p.id]=first[k]; else { first[k]=p.id; P.push({...p}); } });
+  if(P.some(p=>p.id==='bj1') && !P.some(p=>p.id==='bj2')) map.bj2='bj1';
+  const has=Object.values(W.cells||{}).some(o=>Object.keys(o||{}).some(id=>map[id])) || Object.values(W.rules||{}).some(r=>r && map[r.pos]) || P.length!==P0.length;
+  if(!has) return W;
+  const C={}; Object.entries(W.cells||{}).forEach(([d, o])=>{ const n={}; Object.entries(o||{}).forEach(([id, L])=>{ const T=n[map[id]||id]=n[map[id]||id]||[]; (L||[]).forEach(x=>{ if(x && x.s && !T.some(z=>z.s===x.s)) T.push(x); }); }); C[d]=n; });
+  const R={}; Object.entries(W.rules||{}).forEach(([k, r])=>{ R[k]={...r, pos:map[r && r.pos]||(r && r.pos)||''}; });
+  return {...W, pos:P, cells:C, rules:R}; }
 //  그날 자리별 근무자 [{pos, list}] (이름이 하나도 없는 자리는 뺌)
-function opsWorkDay(W, cfg, day){ const C=(W && W.cells && W.cells[day]) || {}, P=(W && Array.isArray(W.pos) && W.pos.length) ? W.pos : opsWorkPos(cfg);   // 구분은 달마다 (W.pos · 2026-12-01) · 없으면 설정
+function opsWorkDay(W, cfg, day){ W=opsWorkNorm(W, cfg); const C=(W && W.cells && W.cells[day]) || {}, P=(W && Array.isArray(W.pos) && W.pos.length) ? W.pos : opsWorkPos(cfg);   // 구분은 달마다 (W.pos · 2026-12-01) · 없으면 설정
   return P.map(p=>({pos:p, list:(C[p.id]||[]).filter(x=>x && x.s)})).filter(x=>x.list.length); }
 const opsWorkShow = (cfg, name) => { const s=((cfg && cfg.staff)||[]).find(x=>x.name===name); return (s && String(s.show||'').trim()) || name; };
 const opsWorkId = ym => 'work'+String(ym).replace('-','');   // 달 줄 id (서버는 id 에 영문 소문자 · 숫자만 받음)

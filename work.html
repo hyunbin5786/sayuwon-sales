@@ -6,11 +6,11 @@
 <title>근무일정표 · 사유원 운영 보조 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261201zw">
-<link rel="stylesheet" href="css/prep.css?v=20261201zw">
-<link rel="stylesheet" href="css/stable.css?v=20261201zw">
-<link rel="stylesheet" href="css/work.css?v=20261201zw">
-<link rel="stylesheet" href="css/menu.css?v=20261201zw">
+<link rel="stylesheet" href="css/tokens.css?v=20261201zx">
+<link rel="stylesheet" href="css/prep.css?v=20261201zx">
+<link rel="stylesheet" href="css/stable.css?v=20261201zx">
+<link rel="stylesheet" href="css/work.css?v=20261201zx">
+<link rel="stylesheet" href="css/menu.css?v=20261201zx">
 </head>
 <body>
 <!-- 운영보조 › 운영 참고 자료 › 근무일정표 (2026-12-01): 한 달 근무표 — 달마다 휴무 규칙을 묻고 기본 자리로 채운 뒤 이름표를 끌어 고침 · 확정 뒤 변경은 사유 · 수정 기록 · 머리줄 「알림」(매월 마지막 주 월요일 · 담당) — js/work.js -->
@@ -104,7 +104,7 @@
   <section class="panel wk-win wk-poswin" role="dialog" aria-modal="true" aria-labelledby="pgTitle" tabindex="-1">
     <h2 id="pgTitle">구분</h2>
     <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
-    <div class="wk-form"><label><span>이름 *</span><input id="pgName" maxlength="16" data-ime="ko" autocomplete="off"></label><label><span>줄 수</span><select id="pgRows"><option>1</option><option>2</option><option>3</option><option>4</option></select></label></div>
+    <div class="wk-form"><label><span>이름 *</span><input id="pgName" maxlength="16" data-ime="ko" autocomplete="off"></label></div>
     <p class="err" id="pgErr" hidden></p>
     <div class="dm-btns"><button type="button" class="btn" id="pgUp">위로</button><button type="button" class="btn" id="pgDel">삭제</button><button type="button" class="btn primary" id="pgSave">저장</button></div>
   </section>
@@ -130,9 +130,9 @@
 </div>
 <datalist id="memList"></datalist>
 <div class="toast" id="toast"></div>
-<script src="js/common.js?v=20261201zw"></script>
-<script src="js/opslib.js?v=20261201zw"></script>
-<script src="js/work.js?v=20261201zw"></script>
-<script src="js/menu.js?v=20261201zw"></script>
+<script src="js/common.js?v=20261201zx"></script>
+<script src="js/opslib.js?v=20261201zx"></script>
+<script src="js/work.js?v=20261201zx"></script>
+<script src="js/menu.js?v=20261201zx"></script>
 </body>
 </html>
