@@ -96,3 +96,12 @@
   .pm-alform{grid-template-columns:minmax(0,1fr)}
   .pm-alt th:nth-child(3),.pm-alt td:nth-child(3){display:none}
 }
+/* 기간 = 시작 · 끝 날짜 칸 (2026-12-01 · 방문일 방식 · document/js/datebox.js 의 .dbox · .dtxt · .dpick) */
+.pm-form .pm-perf{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:var(--fs-12);color:var(--muted)}
+.pm-per{display:flex;align-items:center;gap:6px;min-width:0}
+.pm-per i{font-style:normal;color:var(--muted);flex:none}
+.pm-per .dbox{position:relative;display:block;flex:1;min-width:0}
+.pm-form .pm-per .dtxt{cursor:pointer;font-variant-numeric:tabular-nums;padding:6px 8px}
+.pm-form .pm-per .dtxt:not([readonly]){cursor:text}
+.pm-form .pm-per .dpick{position:absolute;left:0;bottom:0;width:1px!important;height:1px!important;min-height:0!important;opacity:0;pointer-events:none;border:0;padding:0}
+@media (max-width:700px){ .pm-form .pm-perf{grid-column:1/-1} }   /* 휴대폰: 기간 두 칸은 한 줄 전체 */

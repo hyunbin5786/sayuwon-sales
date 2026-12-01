@@ -91,10 +91,16 @@
   //  칸은 모두 같은 크기(두 열 · 높이 34) — 여러 줄 칸(MULTI)도 한 줄 높이로 시작해 적는 만큼 늘어난다. 수정 창에는 아래에 「폐지」(폐지한 줄은 「되살리기」) · 「삭제」
   //  관련 문서 (MOU · 품의서 · 공문 등): 파일을 고르면 바로 서버에 올라가고(서버 동작 upload — PDF · 이미지 · 엑셀 · 10MB 까지) 「저장」을 눌러야 그 줄에 붙는다 — 줄의 docs:[{name, url, at, by}] (줄에 더한 새 값). 빼도 올라간 파일은 서버에 남는다
   const AM=$('#addModal'), AF=$('#addForm'), AS=$('#addSave'), MULTI={code:1, proof:1, ppl:1, etc:1}, TAGS=['신규','연장','유지'];
-  const EX = {period:'26.01.01~26.12.31', view:'예: 10%', food:'예: 10%', cha:'예: 아메리카노 1잔', ma:'예: 10%', gaga:'예: 10%', corp:'예: 입장료 15%'};   // 칸 안의 짧은 입력 예시
-  AF.innerHTML = FORM.map(k=>`<label><span>${LBL[k]}${k==='name'?' *':''}</span>`
+  const EX = {view:'예: 10%', food:'예: 10%', cha:'예: 아메리카노 1잔', ma:'예: 10%', gaga:'예: 10%', corp:'예: 입장료 15%'};   // 칸 안의 짧은 입력 예시
+  // 기간 = 시작 · 끝 날짜 칸 두 개 (2026-12-01 운영팀 「기간 지정은 캘린더에서」 · 방문일 방식 — document/js/datebox.js 가 칸으로 바꿈)
+  //  저장되는 값은 예전처럼 기간 글자 하나(period · 「26.09.23(화)~26.12.31(목)」) — 날짜를 고치지 않으면 적혀 있던 글자 그대로 (예전에 덧붙인 말도 그대로)
+  AF.innerHTML = FORM.map(k=>k==='period' ? `<div class="pm-perf"><span>${LBL[k]}</span><input type="hidden" data-f="period"><span class="pm-per"><input type="date" id="pmFrom" data-ph="시작"><i>~</i><input type="date" id="pmTo" data-ph="끝"></span></div>` : `<label><span>${LBL[k]}${k==='name'?' *':''}</span>`
     + (k==='tag' ? `<select data-f="tag"></select>` : k==='owner' ? `<input type="hidden" data-f="owner"><span class="pm-ownbox"></span>` : MULTI[k] ? `<textarea data-f="${k}" rows="1"></textarea>`
       : `<input data-f="${k}" type="text" autocomplete="off"${k==='name'?' data-ime="ko"':''}${EX[k]?` placeholder="${EX[k]}"`:''}>`) + `</label>`).join('');
+  const PF=$('#pmFrom'), PT=$('#pmTo'), PH=AF.querySelector('[data-f="period"]');
+  const perPaint = () => [PF, PT].forEach(p=>p.__paintBox && p.__paintBox());
+  const perSet = text => { const p=opsPeriod(text); PF.value=p.from; PT.value=p.to; perPaint(); };
+  [PF, PT].forEach(p=>p.addEventListener('change', ()=>{ PH.value = PF.value ? yy(PF.value)+(PT.value ? '~'+yy(PT.value) : '') : (PT.value ? '~'+yy(PT.value) : ''); }));
   const grow = el => { if(el.tagName==='TEXTAREA'){ el.style.height=''; if(el.value.includes('\n') || el.scrollHeight>el.offsetHeight+2) el.style.height=(el.scrollHeight+2)+'px'; } };
   let editId='', docs=[], base='';   // editId 가 비면 추가 · base = 열었을 때의 값(고친 것이 있는지 견줌)
   const addVals = () => { const o={}; AF.querySelectorAll('[data-f]').forEach(el=>{ o[el.dataset.f]=el.value.trim(); }); return o; };
@@ -107,7 +113,7 @@
     $('#addTitle').textContent = r ? '기업 프로모션 수정' : '기업 프로모션 추가';
     const tags = r && r.tag && !TAGS.includes(r.tag) ? [r.tag, ...TAGS] : TAGS;   // 예전에 다른 글로 적힌 구분은 그 글 그대로 한 줄 더
     AF.querySelector('[data-f="tag"]').innerHTML = (r && !r.tag ? '<option value=""></option>' : '') + tags.map(t=>`<option>${esc(t)}</option>`).join('');
-    AF.querySelectorAll('[data-f]').forEach(el=>{ el.value = r ? (r[el.dataset.f]||'') : (el.dataset.f==='tag' ? '신규' : ''); el.style.height=''; }); paintOwn();
+    AF.querySelectorAll('[data-f]').forEach(el=>{ el.value = r ? (r[el.dataset.f]||'') : (el.dataset.f==='tag' ? '신규' : ''); el.style.height=''; }); paintOwn(); perSet(PH.value);
     $('#editBtns').hidden = !r; if(r){ $('#endBtn').hidden=!!r.ended; $('#reviveBtn').hidden=!r.ended; $('#renewBtn').hidden=!canRenew(r); }
     drawDocs(); addErr(''); AS.disabled=false; AM.hidden=false; AF.querySelectorAll('textarea').forEach(grow); base=snap(); addDirty();
     if(!r) AF.querySelector('[data-f="name"]').focus(); else AM.querySelector('.pm-win').focus(); }
@@ -115,6 +121,8 @@
   AF.addEventListener('input', e=>{ grow(e.target); addDirty(); addErr(''); }); AF.addEventListener('change', addDirty);
   AM.querySelector('.win-x').onclick = closeAdd;
   async function addSave(){ const v=addVals(), id=editId; if(!v.name){ addErr('업체명을 적어 주세요.'); AF.querySelector('[data-f="name"]').focus(); return; }
+    if(PT.value && !PF.value){ addErr('기간의 시작 날짜를 넣어 주세요.'); return; }
+    if(PF.value && PT.value && PT.value<PF.value){ addErr('기간의 끝이 시작보다 앞입니다.'); return; }
     if(id && snap()===base){ closeAdd(); return; }
     const nid='s'+Date.now().toString(36), keep=docs.map(f=>({...f})); AS.disabled=true;
     const ownAt=new Date().toISOString();   // 표에서 담당자를 정한 때 (ownerAt · 아래 「과업 담당 → 담당자」가 이보다 앞서 정한 과업 담당으로 덮지 않음)
