@@ -6,17 +6,17 @@
 <title>기업 프로모션 할인 · 사유원 운영 보조 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261201s">
-<link rel="stylesheet" href="css/prep.css?v=20261201s">
-<link rel="stylesheet" href="css/stable.css?v=20261201s">
-<link rel="stylesheet" href="css/promo.css?v=20261201s">
-<link rel="stylesheet" href="css/menu.css?v=20261201s">
+<link rel="stylesheet" href="css/tokens.css?v=20261201t">
+<link rel="stylesheet" href="css/prep.css?v=20261201t">
+<link rel="stylesheet" href="css/stable.css?v=20261201t">
+<link rel="stylesheet" href="css/promo.css?v=20261201t">
+<link rel="stylesheet" href="css/menu.css?v=20261201t">
 </head>
 <body>
 <!-- 운영보조 › 기업 프로모션 할인 (2026-11-24): 일곱 열로 묶어 보이고 추가 · 수정은 창에서 (2026-11-30 · css/promo.css) · 진행 중 / 과거 목록 · 폐지(사유) · 관련 문서 · 정렬 · 받기 · 저장은 js/stable.js · 만료 2달 · 1달 전 공통 업무 알림 · 캘린더 표시 — js/promo.js -->
 <header>
   <a class="sys-brand" href="./" title="메뉴로">사유원 운영 보조 시스템</a><span class="sys-crumb">기업 프로모션 할인</span>
-  <span class="me" id="me"></span>
+  <span class="me" id="me"></span><button type="button" class="ag-hbtn" id="alBtn" title="만료 알림 설정 · 알림이 가는 것">만료 알림</button>
 </header>
 <main class="st-main">
   <section class="panel">
@@ -49,7 +49,7 @@
     </div>
     <p class="err" id="addErr" hidden></p>
     <div class="dm-btns win-top"><button class="btn primary" id="addSave" type="button">저장</button></div>
-    <div class="dm-btns pm-editbtns" id="editBtns" hidden><button class="btn" id="endBtn" type="button">폐지</button><button class="btn" id="reviveBtn" type="button" hidden>되살리기</button><button class="btn" id="delBtn" type="button">삭제</button></div>
+    <div class="dm-btns pm-editbtns" id="editBtns" hidden><button class="btn" id="renewBtn" type="button">다음 해로 연장</button><button class="btn" id="endBtn" type="button">폐지</button><button class="btn" id="reviveBtn" type="button" hidden>되살리기</button><button class="btn" id="delBtn" type="button">삭제</button></div>
   </section>
 </div>
 <div class="pmodal" id="endModal" hidden>
@@ -62,11 +62,27 @@
     <div class="dm-btns win-top"><button class="btn primary" id="endSave" type="button">폐지</button></div>
   </section>
 </div>
+<div class="pmodal" id="alModal" hidden>
+  <section class="panel pm-win pm-alwin" role="dialog" aria-modal="true" aria-labelledby="alTitle" tabindex="-1">
+    <h2 id="alTitle">만료 알림</h2>
+    <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
+    <div class="pm-form pm-alform">
+      <label class="pm-alon"><input type="checkbox" id="alOn"><span>알림 켜기</span></label>
+      <label><span>횟수</span><select id="alCnt"><option value="1">1번</option><option value="2">2번</option><option value="3">3번</option><option value="4">4번</option></select></label>
+      <label><span title="담당자가 없는 프로모션의 알림을 받는 사람 · 없으면 공통 업무">기본 담당</span><span class="pm-ownbox" id="alOwnBox"></span></label>
+      <div class="pm-almos" id="alMos"></div>
+    </div>
+    <p class="err" id="alErr" hidden></p>
+    <div class="dm-btns win-top"><button class="btn primary" id="alSave" type="button">저장</button></div>
+    <div class="pm-allist"><table class="pm-alt" id="alList"></table></div>
+  </section>
+</div>
 <div class="toast" id="toast"></div>
-<script src="js/common.js?v=20261201s"></script>
-<script src="js/opslib.js?v=20261201s"></script>
-<script src="js/stable.js?v=20261201s"></script>
-<script src="js/promo.js?v=20261201s"></script>
-<script src="js/menu.js?v=20261201s"></script>
+<script src="js/common.js?v=20261201t"></script>
+<script src="js/opslib.js?v=20261201t"></script>
+<script src="js/stable.js?v=20261201t"></script>
+<script src="js/promo.js?v=20261201t"></script>
+<script src="document/js/datebox.js?v=20261201t"></script>
+<script src="js/menu.js?v=20261201t"></script>
 </body>
 </html>

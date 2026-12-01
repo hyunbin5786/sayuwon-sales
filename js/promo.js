@@ -37,8 +37,16 @@
   function expOf(r){ const p=opsPeriod(r.period), per=String(r.period||'').trim() ? `<small>${esc(r.period)}</small>` : '';
     if(r.ended) return {cls:'over', html:`<b>폐지</b><small>${esc(String(r.ended.at||'').slice(0,10))}</small><small><i>사유</i>${esc(r.ended.reason||'')}</small>`};
     if(!p.to) return {cls:'', html:(p.from?'<b>끝 없음</b>':'')+per};
-    const d=dday(p.to);
-    return {cls: d<0 ? 'over' : d<=31 ? 'red' : d<=62 ? 'warn' : '', html:`<b>${d<0?`만료 ${-d}일 지남`:d===0?'오늘 만료':`D-${d}`}</b>${per}`}; }
+    const d=dday(p.to), s=p.from ? dday(p.from) : 0, nx=renewedTo(r);
+    if(s>0) return {cls:'', html:`<b>시작 D-${s}</b>${per}`};   // 다음 해로 연장해 아직 시작 전인 줄 (2026-12-01)
+    return {cls: nx ? '' : d<0 ? 'over' : d<=31 ? 'red' : d<=62 ? 'warn' : '', html:`<b>${d<0?`만료 ${-d}일 지남`:d===0?'오늘 만료':`D-${d}`}</b>${per}${nx?`<small><i>연장</i>${esc(nx.period||'')}</small>`:''}`}; }
+  // ---- 다음 해로 연장 (2026-12-01 · 운영팀 「이 페이지도 매년 갱신」): 수정 창의 「다음 해로 연장」 → 이 줄을 베낀 새 줄(새 id · 구분 「연장」 · 기간 = 이 줄의 끝 다음 날 ~ 1년 뒤 · 담당자 그대로 · 관련 문서 · 폐지는 안 베낌 · from = 이 줄 id)
+  //  이 줄에는 renewed = {at, by, to:새 줄 id} → 이 줄은 기간이 끝날 때까지 진행 중에 남고(지금 할인), 만료 알림은 더 나오지 않음(js/opslib.js opsPromoAlerts) · 새 줄은 새 id 라 내년 만료 알림이 처음부터 다시 나옴
+  //  새 줄을 지우면 연장 전으로 돌아감(renewed 의 새 줄이 없으면 없는 것으로 봄). 만든 뒤 새 줄의 수정 창이 열려 할인 조건을 고침
+  const renewedTo = r => r && r.renewed && T ? T.data().rows.find(x=>x.id===r.renewed.to) || null : null;
+  const canRenew = r => !!r && !r.ended && !!opsPeriod(r.period).to && !renewedTo(r);
+  const yy = ymd => { const t=new Date(ymd+'T00:00'); return `${String(t.getFullYear()).slice(2)}.${String(t.getMonth()+1).padStart(2,'0')}.${String(t.getDate()).padStart(2,'0')}(${OPS_DOW[t.getDay()]})`; };
+  const nextPeriod = r => { const to=opsPeriod(r.period).to, from=opsYmd(new Date(new Date(to+'T00:00').getTime()+864e5)); return `${yy(from)}~${yy(opsAddMonths(to, 12))}`; };
   // ---- 진행 중 / 과거 목록 · 폐지 · 정렬 (2026-11-30 운영팀): 과거 목록 = 폐지한 것(r.ended = {at, by, reason} — 줄에 더한 새 값 · 없으면 진행 중) + 기간이 끝난 것. 폐지는 사유를 꼭 적는다 · 「되살리기」로 되돌림 · 과거 목록에서도 고치기 · 삭제는 그대로
   //  정렬 = ㄱㄴㄷ순(업체명) · 만료순(진행 중: 곧 끝나는 것부터 · 과거 목록: 최근에 끝난 것부터 · 끝이 없는 것은 맨 뒤) — 고른 것은 이 브라우저가 기억
   const endOf = r => r.ended ? String(r.ended.at||'').slice(0,10) : opsPeriod(r.period).to;
@@ -59,15 +67,15 @@
   const docLinks = L => (L||[]).map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)}</a>`).join('');
   function rowHtml(r){ const e=expOf(r), nm=String(r.name||'').trim();
     const chips=DISC.filter(k=>has(r[k])).map(k=>`<span class="pm-chip"><i>${LBL[k]}</i>${esc(r[k])}</span>`).join('');
-    return `<tr class="pm-r" data-row="${esc(r.id)}">`
+    return `<tr class="pm-r" data-row="${esc(r.id)}" title="누르면 수정">`   // 줄을 누르면 수정 창 (2026-12-01 · 「수정」 열 없앰)
       + `<td class="pm-tg">${has(r.tag)?`<span class="tag ${TAGC[r.tag]||''}">${esc(r.tag)}</span>`:''}</td>`   // 구분은 맨 앞 열로 따로 (2026-11-30 운영팀)
       + `<td class="pm-co"><span class="pm-nm${nm?'':' none'}">${nm?esc(r.name):'업체명 없음'}</span>${has(r.target)?`<small><i>대상</i>${esc(r.target)}</small>`:''}${(r.docs||[]).length?`<small class="pm-docs">${docLinks(r.docs)}</small>`:''}</td>`
       + `<td class="pm-dc">${chips?`<div class="pm-chips">${chips}</div>`:''}${has(r.etc)?`<small>${esc(r.etc)}</small>`:''}</td>`
       + `<td class="pm-pf" data-l="증빙 확인">${has(r.proof)?esc(r.proof):''}${has(r.ppl)?`<small><i>허용</i>${esc(r.ppl)}</small>`:''}</td>`
       + `<td class="pm-cd" data-l="할인 코드">${has(r.code)?esc(r.code):''}</td>`
       + `<td class="pm-pd ${e.cls}">${e.html}</td>`
-      + `<td class="pm-ow" data-l="담당자">${esc(String(r.owner||'').trim())}</td>`
-      + `<td class="pm-ed"><button type="button" class="btn sm" data-edit>수정</button></td></tr>`; }
+      + `<td class="pm-ow" data-l="담당자">${SY.whoBtn({sel:SY.names(r.owner), names:[...members].sort((a,b)=>a.localeCompare(b,'ko')), def:'없음', attrs:`data-pmrow="${esc(r.id)}"`})}</td>`   // 표에서 바로 고름 (2026-12-01 · 협업 여행사와 같은 모양 · 여러 명이면 「첫 사람 외 n」)
+      + `</tr>`; }
   function draw(data){ const tb=$('#tbl'); if(!tb) return;
     const q=String($('#q').value||'').replace(/\s/g,'').toLowerCase(), nPast=data.rows.filter(isPast).length;
     document.querySelectorAll('#viewSeg button').forEach(b=>{ b.classList.toggle('on', b.dataset.view===view); b.querySelector('b').textContent = b.dataset.view==='past' ? nPast : data.rows.length-nPast; });
@@ -75,18 +83,24 @@
     let L=data.rows.filter(r=>isPast(r)===(view==='past')).sort(sorter());
     if(q) L=L.filter(r=>(COLS.map(c=>r[c.k]||'').join(' ')+' '+((r.ended||{}).reason||'')+' '+(r.owner||'')).replace(/\s/g,'').toLowerCase().includes(q));
     $('#sum').textContent = q ? `찾은 ${L.length}개` : '';
-    tb.innerHTML = `<thead><tr><th class="h-tg">구분</th><th class="h-co">업체</th><th class="h-dc">할인 내용</th><th class="h-pf">증빙 확인 · 허용 인원</th><th class="h-cd">할인 코드</th><th class="h-pd">기간</th><th class="h-ow">담당자</th><th class="h-ed"></th></tr></thead><tbody>`
-      + (L.length ? L.map(rowHtml).join('') : `<tr><td colspan="8" class="empty">${q?'찾은 것이 없습니다.':view==='past'?'과거 목록이 없습니다.':'아직 없습니다. 「＋ 추가」를 눌러 주세요.'}</td></tr>`) + `</tbody>`; }
+    tb.innerHTML = `<thead><tr><th class="h-tg">구분</th><th class="h-co">업체</th><th class="h-dc">할인 내용</th><th class="h-pf">증빙 확인 · 허용 인원</th><th class="h-cd">할인 코드</th><th class="h-pd">기간</th><th class="h-ow">담당자</th></tr></thead><tbody>`
+      + (L.length ? L.map(rowHtml).join('') : `<tr><td colspan="7" class="empty">${q?'찾은 것이 없습니다.':view==='past'?'과거 목록이 없습니다.':'아직 없습니다. 「＋ 추가」를 눌러 주세요.'}</td></tr>`) + `</tbody>`; }
   $('#viewSeg').onclick = e=>{ const b=e.target.closest('button'); if(!b) return; view=b.dataset.view; draw(T.data()); };
   $('#sortSeg').onclick = e=>{ const b=e.target.closest('button'); if(!b) return; sortBy=b.dataset.sort; try{ localStorage.setItem('sy_promo_sort', sortBy); }catch(_){} draw(T.data()); };
   // ---- 추가 · 수정 창 (2026-11-30): 「＋ 추가」 = 빈 창 · 줄이나 「수정」 = 그 줄이 채워진 창. 「저장」을 눌러야 바뀐다 · × · Esc 로 닫으면 버림 · 고친 것이 있으면 「저장」에 노란 점 (헌법 여섯)
   //  칸은 모두 같은 크기(두 열 · 높이 34) — 여러 줄 칸(MULTI)도 한 줄 높이로 시작해 적는 만큼 늘어난다. 수정 창에는 아래에 「폐지」(폐지한 줄은 「되살리기」) · 「삭제」
   //  관련 문서 (MOU · 품의서 · 공문 등): 파일을 고르면 바로 서버에 올라가고(서버 동작 upload — PDF · 이미지 · 엑셀 · 10MB 까지) 「저장」을 눌러야 그 줄에 붙는다 — 줄의 docs:[{name, url, at, by}] (줄에 더한 새 값). 빼도 올라간 파일은 서버에 남는다
   const AM=$('#addModal'), AF=$('#addForm'), AS=$('#addSave'), MULTI={code:1, proof:1, ppl:1, etc:1}, TAGS=['신규','연장','유지'];
-  const EX = {period:'26.01.01~26.12.31', view:'예: 10%', food:'예: 10%', cha:'예: 아메리카노 1잔', ma:'예: 10%', gaga:'예: 10%', corp:'예: 입장료 15%'};   // 칸 안의 짧은 입력 예시
-  AF.innerHTML = FORM.map(k=>`<label><span>${LBL[k]}${k==='name'?' *':''}</span>`
+  const EX = {view:'예: 10%', food:'예: 10%', cha:'예: 아메리카노 1잔', ma:'예: 10%', gaga:'예: 10%', corp:'예: 입장료 15%'};   // 칸 안의 짧은 입력 예시
+  // 기간 = 시작 · 끝 날짜 칸 두 개 (2026-12-01 운영팀 「기간 지정은 캘린더에서」 · 방문일 방식 — document/js/datebox.js 가 칸으로 바꿈)
+  //  저장되는 값은 예전처럼 기간 글자 하나(period · 「26.09.23(화)~26.12.31(목)」) — 날짜를 고치지 않으면 적혀 있던 글자 그대로 (예전에 덧붙인 말도 그대로)
+  AF.innerHTML = FORM.map(k=>k==='period' ? `<div class="pm-perf"><span>${LBL[k]}</span><input type="hidden" data-f="period"><span class="pm-per"><input type="date" id="pmFrom" data-ph="시작"><i>~</i><input type="date" id="pmTo" data-ph="끝"></span></div>` : `<label><span>${LBL[k]}${k==='name'?' *':''}</span>`
     + (k==='tag' ? `<select data-f="tag"></select>` : k==='owner' ? `<input type="hidden" data-f="owner"><span class="pm-ownbox"></span>` : MULTI[k] ? `<textarea data-f="${k}" rows="1"></textarea>`
       : `<input data-f="${k}" type="text" autocomplete="off"${k==='name'?' data-ime="ko"':''}${EX[k]?` placeholder="${EX[k]}"`:''}>`) + `</label>`).join('');
+  const PF=$('#pmFrom'), PT=$('#pmTo'), PH=AF.querySelector('[data-f="period"]');
+  const perPaint = () => [PF, PT].forEach(p=>p.__paintBox && p.__paintBox());
+  const perSet = text => { const p=opsPeriod(text); PF.value=p.from; PT.value=p.to; perPaint(); };
+  [PF, PT].forEach(p=>p.addEventListener('change', ()=>{ PH.value = PF.value ? yy(PF.value)+(PT.value ? '~'+yy(PT.value) : '') : (PT.value ? '~'+yy(PT.value) : ''); }));
   const grow = el => { if(el.tagName==='TEXTAREA'){ el.style.height=''; if(el.value.includes('\n') || el.scrollHeight>el.offsetHeight+2) el.style.height=(el.scrollHeight+2)+'px'; } };
   let editId='', docs=[], base='';   // editId 가 비면 추가 · base = 열었을 때의 값(고친 것이 있는지 견줌)
   const addVals = () => { const o={}; AF.querySelectorAll('[data-f]').forEach(el=>{ o[el.dataset.f]=el.value.trim(); }); return o; };
@@ -99,18 +113,23 @@
     $('#addTitle').textContent = r ? '기업 프로모션 수정' : '기업 프로모션 추가';
     const tags = r && r.tag && !TAGS.includes(r.tag) ? [r.tag, ...TAGS] : TAGS;   // 예전에 다른 글로 적힌 구분은 그 글 그대로 한 줄 더
     AF.querySelector('[data-f="tag"]').innerHTML = (r && !r.tag ? '<option value=""></option>' : '') + tags.map(t=>`<option>${esc(t)}</option>`).join('');
-    AF.querySelectorAll('[data-f]').forEach(el=>{ el.value = r ? (r[el.dataset.f]||'') : (el.dataset.f==='tag' ? '신규' : ''); el.style.height=''; }); paintOwn();
-    $('#editBtns').hidden = !r; if(r){ $('#endBtn').hidden=!!r.ended; $('#reviveBtn').hidden=!r.ended; }
+    AF.querySelectorAll('[data-f]').forEach(el=>{ el.value = r ? (r[el.dataset.f]||'') : (el.dataset.f==='tag' ? '신규' : ''); el.style.height=''; }); paintOwn(); perSet(PH.value);
+    $('#editBtns').hidden = !r; if(r){ $('#endBtn').hidden=!!r.ended; $('#reviveBtn').hidden=!r.ended; $('#renewBtn').hidden=!canRenew(r); }
     drawDocs(); addErr(''); AS.disabled=false; AM.hidden=false; AF.querySelectorAll('textarea').forEach(grow); base=snap(); addDirty();
     if(!r) AF.querySelector('[data-f="name"]').focus(); else AM.querySelector('.pm-win').focus(); }
   $('#addBtn').onclick = () => openWin(null);
   AF.addEventListener('input', e=>{ grow(e.target); addDirty(); addErr(''); }); AF.addEventListener('change', addDirty);
   AM.querySelector('.win-x').onclick = closeAdd;
   async function addSave(){ const v=addVals(), id=editId; if(!v.name){ addErr('업체명을 적어 주세요.'); AF.querySelector('[data-f="name"]').focus(); return; }
+    if(PT.value && !PF.value){ addErr('기간의 시작 날짜를 넣어 주세요.'); return; }
+    if(PF.value && PT.value && PT.value<PF.value){ addErr('기간의 끝이 시작보다 앞입니다.'); return; }
     if(id && snap()===base){ closeAdd(); return; }
     const nid='s'+Date.now().toString(36), keep=docs.map(f=>({...f})); AS.disabled=true;
-    const ok=await T.change(d=>{ if(!id){ d.rows.push({...v, id:nid, ...(keep.length?{docs:keep}:{})}); return d; }
-      const x=d.rows.find(y=>y.id===id); if(!x){ toast('그사이 다른 분이 이 줄을 지웠습니다.'); return null; } Object.assign(x, v); if(keep.length || x.docs) x.docs=keep; return d; }, `${id?'고침':'추가'}: ${v.name.split('\n')[0]}`);
+    const ownAt=new Date().toISOString();   // 표에서 담당자를 정한 때 (ownerAt · 아래 「과업 담당 → 담당자」가 이보다 앞서 정한 과업 담당으로 덮지 않음)
+    const ok=await T.change(d=>{ if(!id){ d.rows.push({...v, id:nid, ...(keep.length?{docs:keep}:{}), ...(v.owner?{ownerAt:ownAt}:{})}); return d; }
+      const x=d.rows.find(y=>y.id===id); if(!x){ toast('그사이 다른 분이 이 줄을 지웠습니다.'); return null; }
+      if(SY.names(x.owner).join(',')!==SY.names(v.owner).join(',')){ x.ownerAt=ownAt; delete x.ownerTask; }
+      Object.assign(x, v); if(keep.length || x.docs) x.docs=keep; return d; }, `${id?'고침':'추가'}: ${v.name.split('\n')[0]}`);
     AS.disabled=false; if(!ok) return;
     closeAdd(); if(!id){ $('#q').value=''; view = isPast({period:v.period}) ? 'past' : 'now'; } T.render(); toast(id?'저장했습니다.':'추가했습니다.');
     const tr=document.querySelector(`#tbl tr[data-row="${id||nid}"]`); if(tr && !id) tr.scrollIntoView({block:'center'}); }
@@ -137,6 +156,13 @@
   EM.querySelector('.win-x').onclick = closeEnd;
   EM.addEventListener('keydown', e=>{ if(e.key==='Escape') closeEnd(); });
   ER.addEventListener('input', ()=>{ ES.classList.toggle('dirty', !!ER.value.trim()); endErr(''); });
+  $('#renewBtn').onclick = async () => { const r=rowOf(editId); if(!canRenew(r)) return; if(snap()!==base){ addErr('고친 것을 먼저 저장해 주세요.'); return; }
+    const id=r.id, nid='s'+Date.now().toString(36), per=nextPeriod(r), at=new Date().toISOString(), b=$('#renewBtn'); b.disabled=true;
+    const ok=await T.change(d=>{ const x=d.rows.find(y=>y.id===id); if(!x){ toast('그사이 다른 분이 이 줄을 지웠습니다.'); return null; }
+      if(x.renewed && d.rows.some(y=>y.id===x.renewed.to)){ toast('그사이 다른 분이 이미 연장했습니다.'); return null; }
+      const n={...x, id:nid, tag:'연장', period:per, from:id, ...(String(x.owner||'').trim()?{ownerAt:at}:{})}; ['docs','ended','renewed','ownerTask'].forEach(k=>delete n[k]);
+      x.renewed={at, by:user.name||'', to:nid}; d.rows.push(n); return d; }, `다음 해로 연장: ${nameOf(r)} → ${per}`.slice(0,90));
+    b.disabled=false; if(!ok) return; closeAdd(); const n=rowOf(nid); if(n){ openWin(n); toast('다음 해 줄을 만들었습니다.'); } };
   $('#endBtn').onclick = () => { const r=rowOf(editId); if(!r) return; endId=r.id; closeAdd(); $('#endName').textContent=nameOf(r); ER.value=''; ES.classList.remove('dirty'); ES.disabled=false; endErr(''); EM.hidden=false; ER.focus(); };
   ES.onclick = async()=>{ const reason=ER.value.trim(), id=endId; if(!reason){ endErr('폐지 사유를 적어 주세요.'); ER.focus(); return; }   // 사유 없이는 폐지되지 않는다
     const r=rowOf(id); if(!r) return closeEnd(); ES.disabled=true;
@@ -146,11 +172,87 @@
     ask(`「<b>${esc(nm)}</b>」의 폐지를 되돌릴까요?`, ()=>T.change(d=>{ const x=d.rows.find(y=>y.id===id); if(!x) return null; delete x.ended; return d; }, `되살림: ${nm}`).then(ok=>{ if(ok) toast('되살렸습니다.'); }), '되살리기'); };
   $('#delBtn').onclick = () => { const r=rowOf(editId); if(!r) return; const id=r.id, nm=nameOf(r); closeAdd();
     ask(`「<b>${esc(nm)}</b>」을(를) 삭제할까요? (팀이 함께 보는 표에서 빠집니다)`, ()=>T.change(d=>{ d.rows=d.rows.filter(x=>x.id!==id); return d; }, `삭제: ${nm}`), '삭제'); };
-  document.addEventListener('click', e=>{ const tr=e.target.closest && e.target.closest('#tbl tr.pm-r'); if(!tr) return;
-    if(e.target.closest('a') || (!e.target.closest('[data-edit]') && String(getSelection()).trim())) return;   // 문서 링크 · 글자를 긁는 중이면 열지 않음
+  // 표의 담당자 칸에서 바로 고름 (2026-12-01 · 운영팀 「수정 버튼을 눌러야 선택이 되는데 드롭다운으로」) — 고르면 바로 저장 · 수정 기록에 한 줄 · ownerAt = 그때 (과업 담당보다 나중에 정한 것)
+  document.addEventListener('sy-who', e=>{ const id=e.detail.ds.pmrow; if(id==null || !T) return; const to=SY.names(e.detail.list).join(', '), r=rowOf(id); if(!r || SY.names(r.owner).join(', ')===to) return;
+    T.change(d=>{ const x=d.rows.find(y=>y.id===id); if(!x){ toast('그사이 다른 분이 이 줄을 지웠습니다.'); return null; } x.owner=to; x.ownerAt=new Date().toISOString(); delete x.ownerTask; return d; }, `담당자: ${nameOf(r)} → ${to||'없음'}`.slice(0,90)); });
+  document.addEventListener('click', e=>{ const tr=e.target.closest && e.target.closest('#tbl tr.pm-r'); if(!tr || e.target.closest('.pm-ow')) return;   // 담당자 칸은 고르기만
+    if(e.target.closest('a') || String(getSelection()).trim()) return;   // 문서 링크 · 글자를 긁는 중이면 열지 않음
     const r=rowOf(tr.dataset.row); if(r) openWin(r); });
-  SY.call({action:'members'}).then(j=>{ members=(j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean); }).catch(()=>{});
+  SY.call({action:'members'}).then(j=>{ members=(j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean); if(T) draw(T.data()); }).catch(()=>{});
+  // ---- 만료 알림 설정 · 알림이 가는 것 (2026-12-01 · 운영팀 「알림이 가는 것을 헤더 좌측에 알림과 관리할 수 있도록 · 수정해서 알림 주기도 바뀌고」) ----
+  //  제목 옆 「만료 알림」 단추 → 창. 설정은 첫 화면 공통 업무 「관리」와 같은 자리: 공유 기록 commondb(통화 구분 「공통업무설정」) rules[] 의 id 'promo' 줄 {on, months:'2, 1', owner}
+  //   → 여기서 고치면 「관리」 창 · 첫 화면 알림에 그대로 (js/commonmgr.js cmRule · cmMonths · cmAuto 가 읽음 · 다른 칸(이름 등)은 그대로 둠 · 수정 기록 log 에 한 줄)
+  //  아래 목록 = 창의 설정으로 나갈 알림 모두(opsPromoAlerts · 고치는 대로 다시 그림): 알림 날짜 · 업체 · 만료 몇 달 전 · 받는 곳(줄 담당자 → 기본 담당 → 공통 업무) · 상태(예정 · 나감 · 배정 · 끝냄 — commondb done.promo[줄 id|m2])
+  const CMID='commondb', CMTYPE='공통업무설정', AL=$('#alModal'), ALS=$('#alSave');
+  let alItems=[], alOwn='', alBase='';
+  const alHist = () => { const it=alItems.find(x=>x.id===CMID && !x.deleted); try{ return JSON.parse((it&&it.history)||'{}')||{}; }catch(_){ return {}; } };
+  const alRule = h => ((h.rules||[]).find(r=>r.id==='promo')) || {};
+  const alParse = s => [...new Set(String(s||'').split(/[^\d]+/).map(Number).filter(n=>n>0 && n<=24))].sort((a,b)=>b-a);
+  //  몇 달 전 = 횟수(1 ~ 4번) 고르기 + 횟수만큼 「n달 전」 고르기 칸 (2026-12-01 운영팀 「2, 1 이렇게 입력하는 거는 별로 — 횟수랑 몇 달 전을 각각 선택」 · 저장 값은 예전처럼 months 글자 「2, 1」)
+  const alGetM = () => [...document.querySelectorAll('#alMos select')].map(s=>+s.value);
+  function alPaintMos(M){ const top=Math.max(12, ...M);
+    $('#alMos').innerHTML = M.map((n,i)=>`<label><span>${i+1}번째</span><select data-mo="${i}">${Array.from({length:top},(_,k)=>top-k).map(v=>`<option value="${v}"${v===n?' selected':''}>만료 ${v}달 전</option>`).join('')}</select></label>`).join(''); }
+  $('#alCnt').addEventListener('change', ()=>{ const c=+$('#alCnt').value, M=alGetM().slice(0,c);
+    while(M.length<c){ const lo=Math.min(...M, 13)-1, v=lo>=1 ? lo : [...Array(12)].map((_,k)=>k+1).find(x=>!M.includes(x)); M.push(v||1); }   // 더한 칸 = 가장 가까운 것보다 한 달 가까이 · 없으면 비어 있는 가장 가까운 달
+    alPaintMos(M); alErr(''); alDirty(); alList(); });
+  $('#alMos').addEventListener('change', ()=>{ alErr(''); alDirty(); alList(); });
+  const alSnap = () => JSON.stringify([$('#alOn').checked, alParse(alGetM().join(',')).join(','), SY.names(alOwn).join(',')]);
+  const alDirty = () => ALS.classList.toggle('dirty', alSnap()!==alBase);
+  const alErr = m => { const p=$('#alErr'); p.textContent=m||''; p.hidden=!m; };
+  const alPaintOwn = () => { $('#alOwnBox').innerHTML=SY.whoBtn({sel:SY.names(alOwn), names:[...members].sort((a,b)=>a.localeCompare(b,'ko')), def:'없음', attrs:'data-alown="1"'}); };
+  function alBtnText(){ const R=alRule(alHist()); $('#alBtn').textContent = R.on===false ? '만료 알림 꺼짐' : '만료 알림'; $('#alBtn').title = R.on===false ? '만료 알림 (꺼짐)' : `만료 알림 · ${alParse(R.months||'2, 1').join(' · ')}달 전`; }   // 머리줄 단추 (2026-12-01 · 협업 여행사 「알림」과 같은 모양 .ag-hbtn)
+  function alList(){ const h=alHist(), M=alParse(alGetM().join(',')), done=(h.done||{}).promo||{}, td=today(), on=$('#alOn').checked;
+    const L=on && M.length && T ? opsPromoAlerts(T.data(), td, M).sort((a,b)=>a.due.localeCompare(b.due)||a.name.localeCompare(b.name,'ko')) : [];
+    $('#alList').innerHTML = `<thead><tr><th>알림 날짜</th><th>업체</th><th>알림</th><th>받는 곳</th></tr></thead><tbody>`
+      + (L.length ? L.map(a=>{ const d=done[a.id+'|'+a.kind], to=SY.names(a.owner).length ? SY.names(a.owner) : SY.names(alOwn);
+          const who = d ? esc(d.to||'') : (to.length ? esc(to.join(', ')) : '공통 업무'), st = d ? (d.to ? '배정' : '끝냄') : a.due<=td ? '나감' : '예정';
+          return `<tr class="${d?'done':a.due<=td?'now':''}"><td>${esc(SY.dateDisp(a.due))}</td><td>${esc(a.name)}</td><td>${esc(a.label)}</td><td>${who}<small>${st}</small></td></tr>`; }).join('')
+        : `<tr><td colspan="4" class="empty">${on?'나갈 알림이 없습니다.':'알림이 꺼져 있습니다.'}</td></tr>`) + `</tbody>`; }
+  const alClose = () => { AL.hidden=true; };
+  $('#alBtn').onclick = async () => { const b=$('#alBtn'); b.disabled=true; try{ alItems=(await SY.list()).items||[]; }catch(_){} b.disabled=false;
+    const R=alRule(alHist()); $('#alOn').checked=R.on!==false; const M0=alParse(R.months||'2, 1').slice(0,4); $('#alCnt').value=String(M0.length||1); alPaintMos(M0.length ? M0 : [1]); alOwn=String(R.owner||'');
+    alPaintOwn(); alErr(''); alBase=alSnap(); alDirty(); alList(); alBtnText(); AL.hidden=false; AL.querySelector('.pm-alwin').focus(); };
+  AL.querySelector('.win-x').onclick = alClose;
+  AL.addEventListener('keydown', e=>{ if(e.key==='Escape') alClose(); });
+  $('#alOn').addEventListener('change', ()=>{ alDirty(); alList(); });
+  document.addEventListener('sy-who', e=>{ if(e.detail.ds.alown==null || AL.hidden) return; alOwn=e.detail.list.join(', '); alPaintOwn(); alDirty(); alList(); });
+  ALS.onclick = async () => { const on=$('#alOn').checked, raw=alGetM(), M=alParse(raw.join(','));
+    if(M.length!==raw.length){ alErr('같은 달을 두 번 골랐습니다.'); return; }
+    if(alSnap()===alBase){ alClose(); return; }
+    ALS.disabled=true;
+    try{ alItems=(await SY.list()).items||[]; const it=alItems.find(x=>x.id===CMID && !x.deleted), h=alHist(), now=new Date().toISOString(), me=user.name||'';
+      const months=M.join(', '), owner=SY.names(alOwn).join(', '), rules=(Array.isArray(h.rules)?h.rules:[]).map(r=>({...r})), i=rules.findIndex(r=>r.id==='promo');
+      const nr={...(i>=0 ? rules[i] : {id:'promo', sys:1}), on, months, owner}; if(i>=0) rules[i]=nr; else rules.push(nr);
+      const what=`기업 프로모션 알림 ${on?'켜짐':'꺼짐'} · ${months}달 전 · 기본 담당 ${owner||'없음'} (기업 프로모션 화면)`;
+      const item={...(it||{}), id:CMID, callType:(it&&it.callType)||CMTYPE, saved:(it&&it.saved)||now, takenBy:(it&&it.takenBy)||me, owner:'', summary:`공통 업무 알림 · ${what}`.slice(0,120),
+        history:JSON.stringify({...h, rules, log:[...(h.log||[]), {at:now, by:me, what}].slice(-200)})};
+      delete item.date; delete item.org;
+      await SY.call({action:'put', item}); SY.live.post({t:'put', item});
+      const k=alItems.findIndex(x=>x.id===CMID); if(k>=0) alItems[k]=item; else alItems.push(item);
+      alClose(); alBtnText(); toast('저장했습니다.'); }
+    catch(e){ alErr(e.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+(e.code||e.message)); }
+    finally{ ALS.disabled=false; } };
+  // ---- 과업 담당 → 이 줄의 담당자 (2026-12-01 · 운영팀 요청 「나의 할일에서 담당자가 지정되면 그걸 받아서 담당자로 기록」) ----
+  //  만료 알림(공통 업무 promo · 열쇠 「줄 id|m2」)을 첫 화면에서 배정하거나(js/commonmgr.js cmwOk) 담당을 바꾸면(dwSave) 그 개인 업무(d.cm.id = 'promo')의 담당(SY.ownersOf)이 정해짐
+  //  → 이 화면을 열 때(· 다른 창에서 돌아올 때) 그 담당을 줄의 owner 에 적고 수정 기록에 남김 (ownerAt = 과업에서 담당을 정한 때 · ownerTask = 그 과업 id). 이미 배정해 둔 예전 과업도 같은 길로 들어옴
+  //  부딪히면 나중에 정한 쪽: 표에서 담당자를 고치면 ownerAt = 그때 → 그보다 앞서 정한 과업 담당으로 덮지 않음 · 과업 담당을 그 뒤에 또 바꾸면 그것이 들어옴
+  //  과업 담당을 정한 때 = 배정한 때(d.cm.at) · 과업 기록의 「담당 변경 …」 가운데 늦은 것. 한 줄에 과업이 둘(2달 전 · 1달 전)이면 늦게 정한 쪽. 배정을 되돌려도 적어 둔 담당자는 그대로(표에서 고침)
+  const taskOwners = items => { const m={};
+    (items||[]).forEach(it=>{ if(it.deleted || it.callType!==OPS_TYPES.task) return; const o=opsParse(it), d=o && o.d, c=d && d.cm; if(!c || c.id!=='promo') return;
+      const L=SY.ownersOf(d, it); if(!L.length) return; let at=String(c.at||it.saved||'');
+      (o.log||[]).forEach(g=>{ if(/^담당 변경/.test(String(g.what||'')) && String(g.at||'')>at) at=String(g.at); });
+      (c.keys||[]).forEach(k=>{ const rid=String(k).split('|')[0]; if(rid && (!m[rid] || at>m[rid].at)) m[rid]={L, at, task:it.id}; }); });
+    return m; };
+  const ownNeed = (r, t) => !!t && t.at>String(r.ownerAt||'') && SY.names(r.owner).join(',')!==t.L.join(',');
+  let ownBusy=false, ownFirst=true;
+  async function ownSync(){ if(ownBusy || !T || !user.name) return; ownBusy=true;
+    try{ const TO=taskOwners((await SY.list()).items), need=T.data().rows.filter(r=>ownNeed(r, TO[r.id])); if(!need.length) return;
+      const what=`담당자 (나의 할일 과업): ${need.map(r=>`${nameOf(r)} ${SY.names(r.owner).join(', ')||'없음'} → ${TO[r.id].L.join(', ')}`).join(' · ')}`.slice(0,120);
+      await T.change(d=>{ let n=0; d.rows.forEach(x=>{ const t=TO[x.id]; if(!ownNeed(x, t)) return; x.owner=t.L.join(', '); x.ownerAt=t.at; x.ownerTask=t.task; n++; }); return n ? d : null; }, what); }
+    catch(_){}   // 못 받았으면 다음에 열 때 다시
+    finally{ ownBusy=false; } }
+  document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') ownSync(); });   // 첫 화면 · 나의 할일에서 담당을 바꾸고 돌아오면
   T = syTable({ id:'promodb', type:'기업프로모션', cols:COLS, seed:SEED, nameKey:'name',
-    afterRender:draw, toast, ask,
+    afterRender:draw, toast, ask, onData:()=>{ if(ownFirst){ ownFirst=false; setTimeout(ownSync, 0); SY.list().then(j=>{ alItems=j.items||[]; alBtnText(); }).catch(()=>{}); } },
     el:{table:'#tbl', q:'#q', st:'#st', sum:'#sum', log:'#log'} });
 })();
