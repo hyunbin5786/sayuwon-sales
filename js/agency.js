@@ -364,37 +364,58 @@
       if(await T.change(d=>{ d.records=[...(d.records||[]).filter(r=>!labels.includes(r.label)), ...recs]; d.ppl=ppl; return d; }, `집계 ${labels.join(' · ')}`.slice(0,80))){ $('#aggModal').hidden=true; X=null; view = labels.length>1 ? 'all' : labels[0]; paintRecords(T.data()); toast(`「${labels.join(' · ')}」 집계를 저장했습니다.`, 3600); } };
     if(have.length) ask(`「<b>${esc(have.join(' · '))}</b>」 집계 기록이 이미 있습니다. 이 엑셀 집계로 바꿀까요?`, go, '바꾸기'); else go(); };
 
-  // ---------- 만료 알림 창 (2026-12-01 운영팀 「기업 프로모션 할인처럼 2달이랑 1달 전 알림 · 헤더 좌측에 알림과 관리할 수 있도록 버튼 · 수정해서 알림 주기도 바뀌게」) ----------
-  //  공통 업무 설정 줄(commondb · 통화 구분 「공통업무설정」)의 rules 가운데 agyear 를 읽고 고침 — 첫 화면 공통 업무 「관리」의 「협업 여행사 점검」과 같은 값 (js/commonmgr.js CM_SYS)
-  //  알림은 그 해 명단의 여행사마다 협업 끝(그 해 12월 31일)의 n 달 전 · 받는 사람 = 그 여행사의 담당자, 없으면 공통 업무 (js/portal.js commonExtra)
-  const AW=$('#alWin'), AFm=$('#alForm'), ASv=$('#alSave'), CMID='commondb', CMTYPE='공통업무설정'; let alBase='';
-  const alVals = () => { const o={}; AFm.querySelectorAll('[data-a]').forEach(el=>{ o[el.dataset.a]=el.value.trim(); }); return o; };
+  // ---------- 만료 알림 (2026-12-01 운영팀 「기업 프로모션 할인처럼 2달이랑 1달 전 알림」 → 「만료 알림이라고 이름을 바꾸고 promo.html 과 같은 형태로」) ----------
+  //  머리줄 「만료 알림」(꺼져 있으면 「만료 알림 꺼짐」) → 창: 알림 켜기 · 횟수(1 ~ 4번) · 횟수만큼 「만료 n달 전」 고르기 · 기본 담당 · 아래에 나갈 알림 목록 — 기업 프로모션 화면의 창과 같은 모양(css/promo.css .pm-al*)
+  //  설정 = 공통 업무 설정 줄(commondb · 통화 구분 「공통업무설정」) rules 의 agyear {on, months:'2, 1', owner} — 첫 화면 공통 업무 「관리」의 「협업 여행사 점검」과 같은 값 (js/commonmgr.js · 이름 등 다른 칸은 그대로)
+  //  알림 = 고른 해 명단의 여행사마다 협업 끝(그 해 12월 31일)의 n 달 전 · 받는 곳 = 여행사 담당자 → 기본 담당 → 공통 업무 (js/portal.js commonExtra · js/commonmgr.js cmAuto)
+  //  목록의 상태: 예정(날이 안 됨) · 나감(날이 된 것 가운데 가장 늦은 것 — 첫 화면에 나오는 것) · 지남(뒤 알림이 나와 안 보임) · 배정 / 끝냄(commondb done.agyear[연도|여행사 id|m달])
+  const AW=$('#alWin'), ASv=$('#alSave'), CMID='commondb', CMTYPE='공통업무설정', AL_MAX=11;
+  let alItems=[], alOwn='', alBase='';
+  const alHist = () => { const it=alItems.find(x=>x.id===CMID && !x.deleted); try{ return JSON.parse((it && it.history)||'{}')||{}; }catch(_){ return {}; } };
+  const alRule = h => ((h.rules||[]).find(r=>r.id==='agyear')) || {};
+  const alParse = s => [...new Set(String(s||'').split(/[^\d]+/).map(Number).filter(n=>n>0 && n<=AL_MAX))].sort((a,b)=>b-a);
+  const alGetM = () => [...document.querySelectorAll('#alMos select')].map(s=>+s.value);
+  function alPaintMos(M){ $('#alMos').innerHTML = M.map((n,i)=>`<label><span>${i+1}번째</span><select data-mo="${i}">${Array.from({length:AL_MAX},(_,k)=>AL_MAX-k).map(v=>`<option value="${v}"${v===n?' selected':''}>만료 ${v}달 전</option>`).join('')}</select></label>`).join(''); }
+  $('#alCnt').addEventListener('change', ()=>{ const c=+$('#alCnt').value, M=alGetM().slice(0,c);
+    while(M.length<c){ const lo=Math.min(...M, AL_MAX+1)-1, v=lo>=1 ? lo : [...Array(AL_MAX)].map((_,k)=>k+1).find(x=>!M.includes(x)); M.push(v||1); }   // 더한 칸 = 가장 가까운 것보다 한 달 가까이 · 없으면 비어 있는 가장 가까운 달
+    alPaintMos(M); alErr(''); alDirty(); alList(); });
+  $('#alMos').addEventListener('change', ()=>{ alErr(''); alDirty(); alList(); });
+  const alSnap = () => JSON.stringify([$('#alOn').checked, alParse(alGetM().join(',')).join(','), SY.names(alOwn).join(',')]);
+  const alDirty = () => ASv.classList.toggle('dirty', alSnap()!==alBase);
   const alErr = m => { const p=$('#alErr'); p.textContent=m||''; p.hidden=!m; };
-  const alHist = async () => { const j=await SY.list(), it=(j.items||[]).find(x=>x.id===CMID && !x.deleted); let h={}; try{ h=JSON.parse((it && it.history)||'{}')||{}; }catch(_){} return {it, h}; };
-  const alRule = h => (Array.isArray(h.rules) ? h.rules : []).find(r=>r.id==='agyear') || {};
-  function alPaint(){ const v=alVals(), M=opsAgMonths(v.months);
-    $('#alDates').textContent = M.map(n=>`${n}달 전 ${opsDateLabel(opsAddMonths(`${Y}-12-31`, -n))}`).join(' · ');
-    const L=AG.listOf(T.data(), Y).filter(r=>String(r.name||'').trim()).sort((a,b)=>catRank(a)-catRank(b));
-    $('#alTbl').innerHTML = `<thead><tr><th>구분</th><th>여행사</th><th>받는 사람</th></tr></thead><tbody>`
-      + (L.length ? L.map(r=>{ const o=SY.names(r.owner); return `<tr><td>${catTag(catOf(r.cat))}</td><td><b>${esc(line1(r.name))}</b></td><td>${o.length ? esc(o.join(', ')) : '<span class="ag-none">공통 업무</span>'}</td></tr>`; }).join('') : '<tr><td colspan="3" class="ag-none">명단이 없습니다.</td></tr>') + `</tbody>`;
-    ASv.classList.toggle('dirty', JSON.stringify(v)!==alBase); }
-  $('#alertBtn').onclick = async () => { alErr(''); let h={}; try{ ({h}=await alHist()); }catch(e){ toast('알림 설정을 불러오지 못했습니다.'); return; }
-    const r=alRule(h); AFm.querySelector('[data-a="on"]').value = r.on===false ? '0' : '1'; AFm.querySelector('[data-a="months"]').value = r.months || '2, 1'; AFm.querySelector('[data-a="title"]').value = r.title || '협업 여행사 점검';
-    $('#alTitle').textContent=`만료 알림 · ${Y}년`; alBase=JSON.stringify(alVals()); alPaint(); AW.hidden=false; AW.querySelector('.panel').focus(); };
-  AFm.addEventListener('input', ()=>{ alErr(''); alPaint(); }); AFm.addEventListener('change', alPaint);
-  const alClose = () => { AW.hidden=true; }; AW.querySelector('.win-x').onclick=alClose;
+  const alPaintOwn = () => { $('#alOwnBox').innerHTML=SY.whoBtn({sel:SY.names(alOwn), names:members, def:'없음', attrs:'data-alown="1"'}); };
+  function alBtnText(){ const R=alRule(alHist()), b=$('#alertBtn'); b.textContent = R.on===false ? '만료 알림 꺼짐' : '만료 알림'; b.title = R.on===false ? '만료 알림 (꺼짐)' : `만료 알림 · ${opsAgMonths(R.months).join(' · ')}달 전`; }
+  function alList(){ const h=alHist(), M=alParse(alGetM().join(',')), done=(h.done||{}).agyear||{}, td=opsToday(), on=$('#alOn').checked, end=`${Y}-12-31`;
+    const due=M.map(n=>({n, due:opsAddMonths(end, -n)})), live=due.filter(a=>a.due<=td).sort((a,b)=>b.due.localeCompare(a.due))[0];   // live = 첫 화면에 나오는 것 (날이 된 것 가운데 가장 늦은 것)
+    const L=on ? AG.listOf(T.data(), Y).filter(r=>String(r.name||'').trim()).flatMap(r=>due.map(a=>({r, ...a}))).sort((a,b)=>a.due.localeCompare(b.due) || line1(a.r.name).localeCompare(line1(b.r.name),'ko')) : [];
+    $('#alList').innerHTML = `<thead><tr><th>알림 날짜</th><th>여행사</th><th>알림</th><th>받는 곳</th></tr></thead><tbody>`
+      + (L.length ? L.map(a=>{ const d=done[`${Y}|${a.r.id}|m${a.n}`], to=SY.names(a.r.owner).length ? SY.names(a.r.owner) : SY.names(alOwn);
+          const who = d ? esc(d.to||'') : (to.length ? esc(to.join(', ')) : '공통 업무'), st = d ? (d.to ? '배정' : '끝냄') : a.due>td ? '예정' : live && live.n===a.n ? '나감' : '지남';
+          return `<tr class="${d||st==='지남'?'done':st==='나감'?'now':''}"><td>${esc(SY.dateDisp(a.due))}</td><td>${esc(line1(a.r.name))}</td><td>만료 ${a.n}달 전</td><td>${who}<small>${st}</small></td></tr>`; }).join('')
+        : `<tr><td colspan="4" class="empty">${on?'나갈 알림이 없습니다.':'알림이 꺼져 있습니다.'}</td></tr>`) + `</tbody>`; }
+  const alClose = () => { AW.hidden=true; };
+  $('#alertBtn').onclick = async () => { const b=$('#alertBtn'); b.disabled=true; try{ alItems=(await SY.list()).items||[]; }catch(_){} b.disabled=false;
+    const R=alRule(alHist()); $('#alOn').checked=R.on!==false; const M0=opsAgMonths(R.months).slice(0,4); $('#alCnt').value=String(M0.length||1); alPaintMos(M0.length ? M0 : [1]); alOwn=String(R.owner||'');
+    $('#alTitle').textContent=`만료 알림 · ${Y}년`; alPaintOwn(); alErr(''); alBase=alSnap(); alDirty(); alList(); alBtnText(); AW.hidden=false; AW.querySelector('.pm-alwin').focus(); };
+  AW.querySelector('.win-x').onclick = alClose;
   AW.addEventListener('keydown', e=>{ if(e.key==='Escape'){ e.stopPropagation(); alClose(); } });
-  ASv.onclick = async () => { const v=alVals(); if(JSON.stringify(v)===alBase){ alClose(); return; }
-    if(!/\d/.test(v.months) || !String(v.months).split(/[^\d]+/).filter(Boolean).some(s=>+s>=1 && +s<=11)){ alErr('만료 몇 달 전은 1 ~ 11 사이 숫자로 적어 주세요 (예: 2, 1).'); return; }
-    const months=opsAgMonths(v.months).join(', '), me=(SY.user()||{}).name||''; ASv.disabled=true;
-    try{ const {it, h}=await alHist(), now=new Date().toISOString(), rules=Array.isArray(h.rules) ? h.rules.slice() : [], i=rules.findIndex(r=>r.id==='agyear');
-      const nr={...(i>=0 ? rules[i] : {id:'agyear'}), on:v.on!=='0', months, title:v.title||'협업 여행사 점검'}; if(i>=0) rules[i]=nr; else rules.push(nr);
-      const what=`알림 ${nr.title} · 만료 ${months}달 전${nr.on?'':' · 꺼짐'} (협업 여행사 화면)`;
-      const next={...h, rules, log:[...(h.log||[]), {at:now, by:me, what}].slice(-200)};
-      const item={...(it||{}), id:CMID, callType:(it && it.callType)||CMTYPE, saved:(it && it.saved)||now, takenBy:(it && it.takenBy)||me, owner:'', summary:`공통 업무 알림 · ${what}`.slice(0,120), history:JSON.stringify(next)};
+  $('#alOn').addEventListener('change', ()=>{ alDirty(); alList(); });
+  document.addEventListener('sy-who', e=>{ if(e.detail.ds.alown==null || AW.hidden) return; alOwn=e.detail.list.join(', '); alPaintOwn(); alDirty(); alList(); });
+  ASv.onclick = async () => { const on=$('#alOn').checked, raw=alGetM(), M=alParse(raw.join(','));
+    if(M.length!==raw.length){ alErr('같은 달을 두 번 골랐습니다.'); return; }
+    if(alSnap()===alBase){ alClose(); return; }
+    ASv.disabled=true;
+    try{ alItems=(await SY.list()).items||[]; const it=alItems.find(x=>x.id===CMID && !x.deleted), h=alHist(), now=new Date().toISOString(), me=user.name||'';
+      const months=M.join(', '), owner=SY.names(alOwn).join(', '), rules=(Array.isArray(h.rules)?h.rules:[]).map(r=>({...r})), i=rules.findIndex(r=>r.id==='agyear');
+      const nr={...(i>=0 ? rules[i] : {id:'agyear', sys:1}), on, months, owner}; if(i>=0) rules[i]=nr; else rules.push(nr);
+      const what=`협업 여행사 알림 ${on?'켜짐':'꺼짐'} · ${months}달 전 · 기본 담당 ${owner||'없음'} (협업 여행사 화면)`;
+      const item={...(it||{}), id:CMID, callType:(it && it.callType)||CMTYPE, saved:(it && it.saved)||now, takenBy:(it && it.takenBy)||me, owner:'', summary:`공통 업무 알림 · ${what}`.slice(0,120),
+        history:JSON.stringify({...h, rules, log:[...(h.log||[]), {at:now, by:me, what}].slice(-200)})};
       delete item.date; delete item.org;
       await SY.call({action:'put', item}); try{ SY.live.post({t:'put', item}); }catch(_){}
-      alClose(); toast('알림 설정을 저장했습니다.'); }
+      const k=alItems.findIndex(x=>x.id===CMID); if(k>=0) alItems[k]=item; else alItems.push(item);
+      alClose(); alBtnText(); toast('저장했습니다.'); }
     catch(e){ alErr(e.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+(e.code||e.message)); }
     finally{ ASv.disabled=false; } };
+  SY.list().then(j=>{ alItems=j.items||[]; alBtnText(); }).catch(()=>{});   // 머리줄 단추 글자 (꺼져 있으면 「만료 알림 꺼짐」)
 })();

@@ -86,13 +86,10 @@ main.ag-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:
 /* 연도 (2026-12-01 · 「협업 여행사」 제목 옆 · 고른 해의 명단 + 그 해 집계) · 다음 해 명단 만들기 */
 .ag-col h2 select.ag-year{font-weight:700;margin-left:4px}
 .ag-col h2 #nextYear{margin-left:2px}
-/* 머리줄 「알림」 (2026-12-01 · 나의 할일 단추와 같은 모양) · 만료 알림 창 */
+/* 머리줄 「만료 알림」 (2026-12-01 · 나의 할일 단추와 같은 모양 · 기업 프로모션 화면도 씀 · 창은 css/promo.css .pm-al*) */
 header .ag-hbtn{flex:none;margin-left:auto;height:30px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--white-a45);background:var(--white-a12);color:var(--bg);border-radius:var(--r-7);font:600 var(--fs-13) var(--sans);cursor:pointer}
 header .ag-hbtn:hover{background:var(--white-a25)}
-header .ag-hbtn ~ .fz-wrap{margin-left:0}   /* 「알림」 = 글자 크기 바로 왼쪽 (머리줄 오른쪽) */
-.ag-alwin{width:min(560px,100%)}
-.ag-alwin #alDates{font-variant-numeric:tabular-nums}
-.ag-alwin .tw{max-height:46vh;overflow:auto;margin-top:10px}
+header .ag-hbtn ~ .fz-wrap{margin-left:0}   /* 「만료 알림」 = 글자 크기 바로 왼쪽 (머리줄 오른쪽) */
 .ag-none{text-align:center;color:var(--muted);font-size:var(--fs-13);margin:0;padding:28px 0}
 .ag-st td.ag-none{padding:18px 8px}
 .ag-st tr.dim td{color:var(--muted)}
