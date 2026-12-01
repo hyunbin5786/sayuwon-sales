@@ -34,8 +34,6 @@
 .cl-t td{padding:6px 8px;border-bottom:1px solid var(--gray-92);vertical-align:middle}
 .cl-t td.nw{white-space:nowrap}
 .cl-t td.nm{font-weight:600}
-.cl-t .cnt{display:inline-block;font-size:var(--fs-12);padding:0 7px;border-radius:var(--r-pill);background:var(--pine-soft);color:var(--pine);font-weight:700}
-.cl-t .cnt.full{background:var(--red-soft);color:var(--alert)}
 .cl-add{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;margin:0 0 10px}   /* 초록 테두리 · 바탕 상자는 없앰 (2026-11-28) — 칸과 버튼은 열에 그대로 */
 .cl-add label{display:flex;flex-direction:column;gap:3px;font-size:var(--fs-12);color:var(--muted)}
 .cl-add input{height:32px;border:1px solid var(--yellow-79);border-radius:var(--r-5);padding:0 8px;font:inherit;font-size:var(--fs-13-5);color:var(--ink);width:140px}
@@ -60,7 +58,7 @@
 .cl-add .cl-with label:has(input:checked){background:var(--pine-soft);border-color:var(--pine);color:var(--pine);font-weight:700}
 .cl-add .cl-with input{width:auto;height:auto;margin:0;accent-color:var(--pine)}
 .cl-add label[hidden]{display:none}
-.cl-t .cl-turn .cnt{margin-left:4px}
+.cl-t .cl-turn .full{color:var(--alert);font-weight:700}
 /* 줄을 누르면 고치기 창 (2026-12-01) */
 .cl-t tr.cl-r{cursor:pointer}
 .cl-t tr.cl-r:hover{background:var(--card-2)}

@@ -73,8 +73,8 @@
       .sort((a,b)=>String(b.date).localeCompare(String(a.date)) || a.name.localeCompare(b.name,'ko'));
     $('#sum').textContent = `${rows.length}명${q||per?` · 찾은 ${list.length}명`:''}`;
     $('#body').innerHTML = list.length ? list.map(r=>{ const n=yc[who(r)]||0;
-      return `<tr class="cl-r" data-row="${esc(r.id)}" title="누르면 수정"><td class="nw">${esc(dLab(r.date))}</td><td>${esc(r.org)}</td><td class="nm">${esc(r.name)}</td><td>${esc(r.pos)}</td><td class="nw">${esc(r.phone)}</td><td>${esc(r.note)}</td><td class="nw cl-turn">${esc(r.turn)}`
-        + `${n?` <span class="cnt${n>=2?' full':''}" title="${n>=2?'올해 2회 다 씀':'올해 '+n+'회'}">${n}회</span>`:''}</td></tr>`; }).join('')
+      return `<tr class="cl-r" data-row="${esc(r.id)}" title="누르면 수정"><td class="nw">${esc(dLab(r.date))}</td><td>${esc(r.org)}</td><td class="nm">${esc(r.name)}</td><td>${esc(r.pos)}</td><td class="nw">${esc(r.phone)}</td><td>${esc(r.note)}</td><td class="nw cl-turn">${esc(String(r.turn||'').replace(/회차$/,'회'))}`   // 「2회(2회)」 = 회차(올해 방문 횟수) (2026-12-01 운영팀)
+        + `${n?`<span class="${n>=2?'full':''}" title="${n>=2?'올해 2회 다 씀':'올해 '+n+'회'}">(${n}회)</span>`:''}</td></tr>`; }).join('')
       : `<tr><td colspan="7" class="hint">${rows.length ? '찾은 사람이 없습니다.' : '아직 명부가 없습니다. 「엑셀 불러오기」로 명부 엑셀을 넣거나 「＋ 새로 추가」를 눌러 주세요.'}</td></tr>`;
   }
   $('#q').addEventListener('input', render);
@@ -119,7 +119,7 @@
     pick.addEventListener('input', paint); pick.addEventListener('change', paint); paint();
   }
   // 1열 「새로 추가」 칸은 늘 열려 있음 (2026-11-23 · 2열이 명부 표). 저장하면 방문일 · 직책은 두고 소속 · 이름 · 연락처를 비움
-  // 무료 단독 / 일행 있음 (2026-12-01): 일행을 고르면 일행 칸이 생기고, 적은 글은 비고에 「일행: …」로 들어감 (서버 표에 칸을 더하지 않음)
+  // 무료 단독 / 일행 있음 (2026-12-01): 일행을 고르면 「비고」 칸이 생기고 적은 글이 그 줄의 비고로 들어감 (2026-12-01 칸 이름 일행 → 비고 · 앞에 「일행:」 붙이지 않음) (서버 표에 칸을 더하지 않음)
   const withGrp = () => !!document.querySelector('input[name=aWith][value=grp]:checked');
   const showGrp = () => { $('#aGrpL').hidden=!withGrp(); };
   const clearAdd = () => { ['aOrg','aName','aPhone','aGrp'].forEach(id=>{ $('#'+id).value=''; }); document.querySelector('input[name=aWith][value=solo]').checked=true; showGrp(); $('#aHint').textContent=''; $('#aOrg').focus(); };
@@ -128,11 +128,11 @@
       + `<label>이름 <input id="aName" data-ime="ko"></label><label>직책 <select id="aPos"><option>신부</option><option selected>수녀</option><option>신학생</option></select></label>`
       + `<label>연락처 <input type="tel" id="aPhone" data-tel inputmode="tel" autocomplete="off" placeholder="010-0000-0000"></label>`
       + `<div class="cl-with" role="radiogroup"><label><input type="radio" name="aWith" value="solo" checked> 무료 단독</label><label><input type="radio" name="aWith" value="grp"> 일행 있음</label></div>`
-      + `<label id="aGrpL" hidden>일행 <input id="aGrp" data-ime="ko" autocomplete="off"></label>`
+      + `<label id="aGrpL" hidden>비고 <input id="aGrp" data-ime="ko" autocomplete="off"></label>`
       + `<span class="cl-add-btns"><button type="button" class="btn" id="aNo">비우기</button><button type="button" class="btn primary" id="aOk">저장</button></span><p class="hint" id="aHint"></p></div>`;
     makeDateBox($('#aDate'));
     document.querySelectorAll('input[name=aWith]').forEach(x=>x.addEventListener('change', ()=>{ showGrp(); if(withGrp()) $('#aGrp').focus(); })); }
-  const grpNote = () => withGrp() && $('#aGrp').value.trim() ? '일행: '+$('#aGrp').value.trim() : '';
+  const grpNote = () => withGrp() && $('#aGrp').value.trim() ? $('#aGrp').value.trim() : '';
   const formRow = () => ({date:$('#aDate').value, org:$('#aOrg').value.trim(), name:$('#aName').value.trim(), pos:$('#aPos').value.trim(), phone:(v=>SY.telBlank(v)?'':v)($('#aPhone').value.trim()), note:grpNote(), turn:''});
   function turnHint(){ if(!$('#aHint')) return; const r=formRow(); if(!r.name && !r.org){ $('#aHint').textContent=''; return; }
     const out=[]; if(r.name && /^\d{4}/.test(r.date)){ const c=visitsIn(rows, r); out.push(c>=2 ? `<b class="bad">${r.date.slice(0,4)}년에 이미 ${c}회 방문 — ${c+1}회차 (연 2회 넘음)</b>` : `${r.date.slice(0,4)}년 <b>${c+1}회차</b>`); }
@@ -151,7 +151,7 @@
       if(!/^\d{4}-\d{2}-\d{2}$/.test(r.date)){ toast('방문일을 넣어 주세요.'); return; }
       const miss=[['org','소속','aOrg'],['name','이름','aName'],['pos','직책','aPos'],['phone','연락처','aPhone']].find(([k])=>!r[k]);
       if(miss){ toast(`${miss[1]}을(를) 적어 주세요.`); $('#'+miss[2]).focus(); return; }
-      if(withGrp() && !r.note){ toast('일행을 적어 주세요.'); $('#aGrp').focus(); return; }
+      if(withGrp() && !r.note){ toast('비고를 적어 주세요.'); $('#aGrp').focus(); return; }
       let latest=rows; try{ st('확인 중…', 'wait'); latest=await fetchAll(); rows=latest; st('', ''); }catch(_){ st('', ''); }   // 최신 명부로 확인
       const w=warnsFor(r, latest), found=orgOk(r.org, latest);
       if(!w.length && found){ await saveNew(r); return; }   // 문제 없으면 바로 저장
