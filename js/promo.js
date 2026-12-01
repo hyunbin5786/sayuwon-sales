@@ -66,7 +66,7 @@
       + `<td class="pm-pf" data-l="증빙 확인">${has(r.proof)?esc(r.proof):''}${has(r.ppl)?`<small><i>허용</i>${esc(r.ppl)}</small>`:''}</td>`
       + `<td class="pm-cd" data-l="할인 코드">${has(r.code)?esc(r.code):''}</td>`
       + `<td class="pm-pd ${e.cls}">${e.html}</td>`
-      + `<td class="pm-ow" data-l="담당자">${esc(String(r.owner||'').trim())}</td>`
+      + (o=>`<td class="pm-ow" data-l="담당자"${o.length>1?` title="${esc(o.join(', '))}"`:''}>${o.length ? esc(o[0])+(o.length>1?` 외 ${o.length-1}`:'') : ''}</td>`)(SY.names(r.owner))   // 여러 명이면 「첫 사람 외 n」 (2026-12-01)
       + `<td class="pm-ed"><button type="button" class="btn sm" data-edit>수정</button></td></tr>`; }
   function draw(data){ const tb=$('#tbl'); if(!tb) return;
     const q=String($('#q').value||'').replace(/\s/g,'').toLowerCase(), nPast=data.rows.filter(isPast).length;
@@ -109,8 +109,11 @@
   async function addSave(){ const v=addVals(), id=editId; if(!v.name){ addErr('업체명을 적어 주세요.'); AF.querySelector('[data-f="name"]').focus(); return; }
     if(id && snap()===base){ closeAdd(); return; }
     const nid='s'+Date.now().toString(36), keep=docs.map(f=>({...f})); AS.disabled=true;
-    const ok=await T.change(d=>{ if(!id){ d.rows.push({...v, id:nid, ...(keep.length?{docs:keep}:{})}); return d; }
-      const x=d.rows.find(y=>y.id===id); if(!x){ toast('그사이 다른 분이 이 줄을 지웠습니다.'); return null; } Object.assign(x, v); if(keep.length || x.docs) x.docs=keep; return d; }, `${id?'고침':'추가'}: ${v.name.split('\n')[0]}`);
+    const ownAt=new Date().toISOString();   // 표에서 담당자를 정한 때 (ownerAt · 아래 「과업 담당 → 담당자」가 이보다 앞서 정한 과업 담당으로 덮지 않음)
+    const ok=await T.change(d=>{ if(!id){ d.rows.push({...v, id:nid, ...(keep.length?{docs:keep}:{}), ...(v.owner?{ownerAt:ownAt}:{})}); return d; }
+      const x=d.rows.find(y=>y.id===id); if(!x){ toast('그사이 다른 분이 이 줄을 지웠습니다.'); return null; }
+      if(SY.names(x.owner).join(',')!==SY.names(v.owner).join(',')){ x.ownerAt=ownAt; delete x.ownerTask; }
+      Object.assign(x, v); if(keep.length || x.docs) x.docs=keep; return d; }, `${id?'고침':'추가'}: ${v.name.split('\n')[0]}`);
     AS.disabled=false; if(!ok) return;
     closeAdd(); if(!id){ $('#q').value=''; view = isPast({period:v.period}) ? 'past' : 'now'; } T.render(); toast(id?'저장했습니다.':'추가했습니다.');
     const tr=document.querySelector(`#tbl tr[data-row="${id||nid}"]`); if(tr && !id) tr.scrollIntoView({block:'center'}); }
@@ -150,7 +153,27 @@
     if(e.target.closest('a') || (!e.target.closest('[data-edit]') && String(getSelection()).trim())) return;   // 문서 링크 · 글자를 긁는 중이면 열지 않음
     const r=rowOf(tr.dataset.row); if(r) openWin(r); });
   SY.call({action:'members'}).then(j=>{ members=(j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean); }).catch(()=>{});
+  // ---- 과업 담당 → 이 줄의 담당자 (2026-12-01 · 운영팀 요청 「나의 할일에서 담당자가 지정되면 그걸 받아서 담당자로 기록」) ----
+  //  만료 알림(공통 업무 promo · 열쇠 「줄 id|m2」)을 첫 화면에서 배정하거나(js/commonmgr.js cmwOk) 담당을 바꾸면(dwSave) 그 개인 업무(d.cm.id = 'promo')의 담당(SY.ownersOf)이 정해짐
+  //  → 이 화면을 열 때(· 다른 창에서 돌아올 때) 그 담당을 줄의 owner 에 적고 수정 기록에 남김 (ownerAt = 과업에서 담당을 정한 때 · ownerTask = 그 과업 id). 이미 배정해 둔 예전 과업도 같은 길로 들어옴
+  //  부딪히면 나중에 정한 쪽: 표에서 담당자를 고치면 ownerAt = 그때 → 그보다 앞서 정한 과업 담당으로 덮지 않음 · 과업 담당을 그 뒤에 또 바꾸면 그것이 들어옴
+  //  과업 담당을 정한 때 = 배정한 때(d.cm.at) · 과업 기록의 「담당 변경 …」 가운데 늦은 것. 한 줄에 과업이 둘(2달 전 · 1달 전)이면 늦게 정한 쪽. 배정을 되돌려도 적어 둔 담당자는 그대로(표에서 고침)
+  const taskOwners = items => { const m={};
+    (items||[]).forEach(it=>{ if(it.deleted || it.callType!==OPS_TYPES.task) return; const o=opsParse(it), d=o && o.d, c=d && d.cm; if(!c || c.id!=='promo') return;
+      const L=SY.ownersOf(d, it); if(!L.length) return; let at=String(c.at||it.saved||'');
+      (o.log||[]).forEach(g=>{ if(/^담당 변경/.test(String(g.what||'')) && String(g.at||'')>at) at=String(g.at); });
+      (c.keys||[]).forEach(k=>{ const rid=String(k).split('|')[0]; if(rid && (!m[rid] || at>m[rid].at)) m[rid]={L, at, task:it.id}; }); });
+    return m; };
+  const ownNeed = (r, t) => !!t && t.at>String(r.ownerAt||'') && SY.names(r.owner).join(',')!==t.L.join(',');
+  let ownBusy=false, ownFirst=true;
+  async function ownSync(){ if(ownBusy || !T || !user.name) return; ownBusy=true;
+    try{ const TO=taskOwners((await SY.list()).items), need=T.data().rows.filter(r=>ownNeed(r, TO[r.id])); if(!need.length) return;
+      const what=`담당자 (나의 할일 과업): ${need.map(r=>`${nameOf(r)} ${SY.names(r.owner).join(', ')||'없음'} → ${TO[r.id].L.join(', ')}`).join(' · ')}`.slice(0,120);
+      await T.change(d=>{ let n=0; d.rows.forEach(x=>{ const t=TO[x.id]; if(!ownNeed(x, t)) return; x.owner=t.L.join(', '); x.ownerAt=t.at; x.ownerTask=t.task; n++; }); return n ? d : null; }, what); }
+    catch(_){}   // 못 받았으면 다음에 열 때 다시
+    finally{ ownBusy=false; } }
+  document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') ownSync(); });   // 첫 화면 · 나의 할일에서 담당을 바꾸고 돌아오면
   T = syTable({ id:'promodb', type:'기업프로모션', cols:COLS, seed:SEED, nameKey:'name',
-    afterRender:draw, toast, ask,
+    afterRender:draw, toast, ask, onData:()=>{ if(ownFirst){ ownFirst=false; setTimeout(ownSync, 0); } },
     el:{table:'#tbl', q:'#q', st:'#st', sum:'#sum', log:'#log'} });
 })();
