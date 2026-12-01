@@ -60,9 +60,9 @@
   }
 
   // ---------- 화면 ----------
-  // 같은 사람 = 소속 · 이름 · 연락처가 모두 같을 때 (2026-11-23) — 회차 · 올해 횟수는 이것으로 셈. 서버 worker.js clWho 와 같은 규칙
+  // 같은 사람 = 이름 + 연락처가 같을 때 (2026-12-01 · 같은 사람이 소속을 다르게 적은 줄(「○○ 수녀회 대구관구」 · 「천주교대구 ○○ 수녀회」)을 다른 사람으로 셌던 것) — 연락처가 없거나 짧으면 소속 + 이름. 서버 worker.js clWho(소속 · 이름 · 연락처)와 달라서, 서버가 넣는 회차와 괄호 안 횟수가 다를 수 있음
   const orgKey = s => String(s||'').replace(/\s/g,'').replace(/^\((재|복|사)\)/,'').replace(/^천주교/,'');
-  const who = r => orgKey(r.org)+'|'+String(r.name||'').replace(/\s/g,'')+'|'+digits(r.phone);
+  const who = r => { const p=digits(r.phone), n=String(r.name||'').replace(/\s/g,''); return p.length>=8 ? n+'|'+p : orgKey(r.org)+'|'+n; };
   // 괄호 안 = 그해 그 사람의 몇 번째 방문인지 (2026-12-01 운영팀 「1회(1회)」 · 같은 소속 · 이름 · 연락처 · 방문일 순 → 같은 날이면 회차 · 넣은 순)
   const yearCount = () => { const g={}, m={}; rows.forEach(r=>{ const k=who(r)+'|'+String(r.date).slice(0,4); (g[k]=g[k]||[]).push(r); });
     const tn=r=>parseInt(r.turn,10)||0; Object.values(g).forEach(L=>L.sort((a,b)=>String(a.date).localeCompare(String(b.date)) || tn(a)-tn(b) || String(a.added).localeCompare(String(b.added))).forEach((r,i)=>{ m[r.id]=i+1; })); return m; };
@@ -74,7 +74,7 @@
       .sort((a,b)=>String(b.date).localeCompare(String(a.date)) || a.name.localeCompare(b.name,'ko'));
     $('#sum').textContent = `${rows.length}명${q||per?` · 찾은 ${list.length}명`:''}`;
     $('#body').innerHTML = list.length ? list.map(r=>{ const n=yc[r.id]||0;
-      return `<tr class="cl-r" data-row="${esc(r.id)}" title="누르면 수정"><td class="nw">${esc(dLab(r.date))}</td><td>${esc(r.org)}</td><td class="nm">${esc(r.name)}</td><td>${esc(r.pos)}</td><td class="nw">${esc(r.phone)}</td><td>${esc(r.note)}</td><td class="nw cl-turn">${esc(String(r.turn||'').replace(/회차$/,'회'))}`   // 「2회(2회)」 = 회차(올해 방문 횟수) (2026-12-01 운영팀)
+      return `<tr class="cl-r" data-row="${esc(r.id)}" title="누르면 수정"><td class="nw">${esc(dLab(r.date))}</td><td>${esc(r.org)}</td><td class="nm">${esc(r.name)}</td><td>${esc(r.pos)}</td><td class="nw">${esc(r.phone)}</td><td>${esc(r.note)}</td><td class="nw cl-turn">${esc(String(r.turn||'').trim().replace(/회차$/,'회') || (n?n+'회':''))}`   // 「2회(2회)」 = 회차(올해 방문 횟수) (2026-12-01 운영팀) · 저장된 회차가 비면 앞도 그해 몇 번째인지로 (「(1회)」만 보이지 않게)
         + `${n?`(${n}회)`:''}</td></tr>`; }).join('')
       : `<tr><td colspan="7" class="hint">${rows.length ? '찾은 사람이 없습니다.' : '아직 명부가 없습니다.'}</td></tr>`;
   }
