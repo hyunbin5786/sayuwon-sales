@@ -294,3 +294,24 @@ header #accNewBtn:hover{background:var(--gray-97a)}
 .acc-head .acc-lock{margin:0;padding:4px 10px;font-size:var(--fs-12-5);white-space:nowrap}
 .acc-head .acc-lock[hidden]{display:none}
 @media (max-width:700px){ .acc-head #eTitle{flex:0 1 auto} .acc-head .acc-lock{white-space:normal} }
+
+/* ===== 2026-12-01 로그인 없이 · 휴대폰 접수 (js/accident.js ACC_GUEST · ACC_QFIELDS) ===== */
+/* 로그인 없이: 접수만 — 머리줄의 나의 할일 · 새 접수 · 사고 목록 · 추후과업 관리 · 제목 줄의 담당자 · 삭제 · 보고 글 복사는 숨김 */
+html.guest #accNewBtn,html.guest #accListBtn,html.guest #accTcfgBtn,html.guest header [data-mypop],
+html.guest .acc-owner,html.guest #eDel,html.guest #accCopy,html.guest #accStart{display:none}
+/* 접수가 끝난 화면 */
+.acc-done-box{max-width:520px;margin:12vh auto 0;display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}
+.acc-done-box[hidden]{display:none}
+.acc-done-box h2{margin:0;font:600 var(--fs-22) var(--serif);color:var(--ink)}
+.acc-done-box .btn{width:100%}
+/* 휴대폰의 짧은 접수 칸: 「접수」 · 「저장」 단추와 오류 글은 칸 아래로 (손가락이 닿는 곳 · .acc-quick = js/accident.js accSidePaint) */
+@media (max-width:700px){
+  #editModal .edit-box.acc-quick{display:flex;flex-direction:column}
+  .edit-box.acc-quick .acc-head{display:contents}
+  .edit-box.acc-quick #eTitle{margin:0 0 12px}
+  .edit-box.acc-quick #eForm{order:1}
+  .edit-box.acc-quick .acc-head #eErr{order:2;margin-top:12px}
+  .edit-box.acc-quick .acc-head .row-btns{order:3;margin-top:16px}
+  .edit-box.acc-quick .acc-head .row-btns .btn{min-height:var(--btn-lg-h)}
+}
+@media (max-width:700px){ .acc-done-box{margin:12vh 12px 0} }
