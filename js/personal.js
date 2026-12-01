@@ -269,6 +269,8 @@ const PCATS_ID='pcats', PCATS_TYPE='개인구분', PCAT_DEF=['예약취소','결
 let pcatRec = readJSON(PCATS_LS, null);
 const pcatList = r => { let j={}; try{ j=JSON.parse((r&&r.history)||'{}')||{}; }catch(_){} const l=Array.isArray(j.cats) ? j.cats : []; return j.full ? [...new Set(l)] : [...new Set([...PCAT_DEF, ...l])]; };
 function pcats(){ const p=pending.filter(x=>x.action==='put' && x.item.id===PCATS_ID).pop(); return pcatList(p ? p.item : pcatRec); }
+// 고른 구분 · 채널을 지우면 목록에서 바로 앞의 것을 고름 (맨 앞이었으면 그다음 · 2026-12-01 운영팀 요청)
+const nearOf = (list, c) => { const i=list.indexOf(c); return list[i-1] ?? list[i+1] ?? ''; };
 function savePcats(list, what){
   const now=new Date().toISOString();
   const item={...(pcatRec||{}), id:PCATS_ID, callType:PCATS_TYPE, saved:now, takenBy:user.name||'', summary:`개인고객 구분 ${list.join(', ')} (${what})`, history:JSON.stringify({cats:list, full:true, at:now, by:user.name||''})};
@@ -293,7 +295,7 @@ function savePchans(list, what){
 $('#chChips').addEventListener('click', e=>{
   const x=e.target.closest('[data-chdel]');
   if(x){ e.stopPropagation(); const c=x.dataset.chdel; if(!confirm(`'${c}' 채널을 삭제할까요?\n모든 사람의 채널 목록에서 빠집니다. (이미 저장된 통화의 채널은 그대로 남습니다)`)) return;
-    savePchans(pchans().filter(v=>v!==c), `'${c}' 삭제`); paintChips(); toast(`채널 '${c}'을(를) 삭제했습니다.`); return; }
+    const was=pchans(); savePchans(was.filter(v=>v!==c), `'${c}' 삭제`); if(form.channel===c){ form.channel=nearOf(was, c); touch(); } else paintChips(); toast(`채널 '${c}'을(를) 삭제했습니다.`); return; }
   const a=e.target.closest('button[data-chadd]');
   if(a){ const v=(prompt('추가할 채널 이름. 추가하면 모든 사람에게 보입니다.')||'').trim().replace(/\s+/g,' ').slice(0,20); if(!v) return;
     if(!pchans().includes(v)){ savePchans([...pchans(), v], `'${v}' 추가`); toast(`채널 '${v}'을(를) 추가했습니다. 모든 사람에게 보입니다.`); } form.channel=v; touch(); return; }
@@ -303,7 +305,7 @@ $('#chChips').addEventListener('click', e=>{
 $('#catChips').addEventListener('click', e=>{
   const x=e.target.closest('[data-catdel]');
   if(x){ e.stopPropagation(); const c=x.dataset.catdel; if(!confirm(`'${c}' 구분을 삭제할까요?\n모든 사람의 구분 목록에서 빠집니다. (이미 저장된 통화의 구분은 그대로 남습니다)`)) return;
-    savePcats(pcats().filter(v=>v!==c), `'${c}' 삭제`); paintChips(); toast(`구분 '${c}'을(를) 삭제했습니다.`); return; }
+    const was=pcats(); savePcats(was.filter(v=>v!==c), `'${c}' 삭제`); if(form.cat===c){ form.cat=nearOf(was, c); touch(); } else paintChips(); toast(`구분 '${c}'을(를) 삭제했습니다.`); return; }
   const b=e.target.closest('button'); if(!b) return;
   if(b.dataset.catadd!==undefined){ const v=(prompt('추가할 구분 이름. 추가하면 모든 사람에게 보입니다.')||'').trim().replace(/\s+/g,' ').slice(0,20); if(!v) return;
     if(!pcats().includes(v)){ savePcats([...pcats(), v], `'${v}' 추가`); toast(`구분 '${v}'을(를) 추가했습니다. 모든 사람에게 보입니다.`); } form.cat=v; touch(); return; }
