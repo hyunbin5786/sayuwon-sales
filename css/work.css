@@ -140,3 +140,14 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-outl{font-size:var(--fs-12);color:var(--muted);margin-right:4px}
 .wk-outs .wk-chip{cursor:pointer;font:inherit;font-size:var(--fs-12-5)}
 .wk-outs .wk-chip:hover{border-color:var(--pine);color:var(--pine)}
+/* 구분 고치기 · 엑셀 불러오기 (2026-12-01) */
+.wk-pl{width:100%;border:0;background:none;font:600 var(--fs-12-5) var(--sans);color:var(--ink);cursor:pointer;padding:4px 2px;border-radius:var(--r-4)}
+.wk-pl:hover{background:var(--pine-soft);color:var(--pine)}
+.wk-gfoot{margin-top:8px}
+.pmodal .panel.wk-poswin{max-width:420px}
+.pmodal .panel.wk-xlwin{max-width:640px}
+#xlModal,#posModal{overflow:auto;padding-top:60px}
+.wk-xltw{max-height:46vh;overflow:auto}
+.wk-rt tr.wk-new td{background:var(--amber-soft)}
+#xlPos td small{display:inline;margin-left:4px}
+@media (max-width:700px){ .wk-title .right #xlBtn{display:none} .wk-gfoot{display:none} #xlModal,#posModal{padding:12px 6px} }

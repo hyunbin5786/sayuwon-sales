@@ -124,7 +124,7 @@ const opsYmAdd = (ym, n) => { const [y,m]=String(ym).split('-').map(Number), d=n
 const opsWorkLastMon = ym => { const [y,m]=String(ym).split('-').map(Number), d=new Date(y, m, 0); while(d.getDay()!==1) d.setDate(d.getDate()-1); return opsYmd(d); };
 const opsWorkPos = cfg => (cfg && Array.isArray(cfg.pos) && cfg.pos.length) ? cfg.pos : OPS_WORK_POS;
 //  그날 자리별 근무자 [{pos, list}] (이름이 하나도 없는 자리는 뺌)
-function opsWorkDay(W, cfg, day){ const C=(W && W.cells && W.cells[day]) || {};
-  return opsWorkPos(cfg).map(p=>({pos:p, list:(C[p.id]||[]).filter(x=>x && x.s)})).filter(x=>x.list.length); }
+function opsWorkDay(W, cfg, day){ const C=(W && W.cells && W.cells[day]) || {}, P=(W && Array.isArray(W.pos) && W.pos.length) ? W.pos : opsWorkPos(cfg);   // 구분은 달마다 (W.pos · 2026-12-01) · 없으면 설정
+  return P.map(p=>({pos:p, list:(C[p.id]||[]).filter(x=>x && x.s)})).filter(x=>x.list.length); }
 const opsWorkShow = (cfg, name) => { const s=((cfg && cfg.staff)||[]).find(x=>x.name===name); return (s && String(s.show||'').trim()) || name; };
 const opsWorkId = ym => 'work'+String(ym).replace('-','');   // 달 줄 id (서버는 id 에 영문 소문자 · 숫자만 받음)
