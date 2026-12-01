@@ -156,6 +156,7 @@ async function save(opt){
   if(typeof tbdIsLate==='function' && tbdIsLate(rec) && !rec.tbdLate){ if(!auto) openLate(()=>save(opt)); return; }   // 입력 기한을 전주 목요일보다 늦게 잡았으면 사유부터 (자동 저장은 기다림)
   if(auto && !isDirty()) return;
   clearTimeout(autoT);
+  if(editingId && taskSync()) renderTasks();   // 그사이 다른 사람이 체크한 과업을 먼저 받음 — 예전 상태로 덮지 않게 (2026-12-01)
   if(!rec.owner) rec.owner=savedOwner();
   const wasSaved=!!editingId, now=new Date().toISOString(), cur=snap(), me=savedOwner()||rec.owner||'';
   // 이 세션의 줄(열려 있는 줄)에 이어 적기
@@ -176,7 +177,7 @@ async function save(opt){
   Object.keys(item).forEach(k=>{ if(isCKey(k)) delete item[k]; });
   delete item.tbd; delete item.stage; delete item.erp; delete item.tbdDate; delete item.tbdLate; delete item.payContact;
   saving=true;
-  try{ await store.put(item); editingId=item.id; openedRaw=rawPick(item); openedObj=liveVals(item); hist=newHist; baseSnap=cur;
+  try{ await store.put(item); editingId=item.id; tasksBase=tkCopy(tasks); openedRaw=rawPick(item); openedObj=liveVals(item); hist=newHist; baseSnap=cur;
     { const did=noteDraftId, same=$('#memoBox').value===typed0;   // 통화 메모: 저장 버튼 · Ctrl+S = 적은 글을 기록으로 쌓고 적는 자리를 비움 · 자동 저장 = 적는 자리는 그대로 (저장하는 사이 더 적었으면 그대로 둠)
       if(!auto && same){ notes=nl; $('#memoBox').value=''; noteDraftId=''; noteDraftT=''; noteOwn=new Set(); } else notes=nl.filter(n=>n.id!==did || !String($('#memoBox').value||'').trim());
       renderNotes(!auto && same); if(same) baseSnap.note=noteFull().trim(); }

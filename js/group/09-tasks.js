@@ -795,6 +795,28 @@ $('#listCal').addEventListener('click', e=>{
   const c=e.target.closest('[data-cid]'); if(c){ const r=cache.find(x=>x.id===c.dataset.cid); if(r) openRecordG(r); }
 });
 // 저장된 예약 하나를 칸에 불러오기
+// 다른 사람 · 다른 PC 가 체크한 과업을 열어 둔 예약에도 받음 (2026-12-01 · 담당이 여러 명이면 한 사람이 체크하면 모두에게서 끝)
+//  예전: 예약을 열어 둔 쪽은 과업을 새로 받지 않아 계속 「안 끝남」으로 보이고, 그 뒤 무엇이든 저장하면 예전 상태로 덮어 과업이 모두에게 다시 나타났음
+//  tasksBase = 이 화면이 마지막으로 불러오거나 저장한 공유 기록의 과업. 서버 쪽만 바뀐 완료 · 되돌리기 · 삭제 · 세부 과업 체크만 받음 (여기서도 바꾼 것은 여기 것을 둠)
+let tasksBase=[];
+const tkCopy = x => JSON.parse(JSON.stringify(x==null ? null : x));
+const tkDoneSig = t => JSON.stringify([!!t.done, !!t.removed]);
+const tkSubSig = t => JSON.stringify([t.subs||{}, (t.xsubs||[]).map(x=>[x.id, x.title, !!x.done])]);
+function taskSync(){
+  if(!editingId) return 0;
+  const r=cache.find(x=>x.id===editingId); if(!r) return 0;
+  const srv=parseHist(r).tasks||[], got=[];
+  srv.forEach(s=>{ if(!s || !s.id) return; const b=tasksBase.find(x=>x.id===s.id), l=tasks.find(x=>x.id===s.id);
+    if(!b){ if(!l){ tasks.push(tkCopy(s)); got.push(s.id); } return; }   // 다른 곳에서 더한 과업
+    if(!l) return;   // 여기서 지운 과업
+    let hit=false;
+    if(tkDoneSig(s)!==tkDoneSig(b) && tkDoneSig(l)===tkDoneSig(b)){ ['done','doneAt','doneBy','manualDone','autoDone','removed'].forEach(k=>{ if(s[k]===undefined) delete l[k]; else l[k]=tkCopy(s[k]); }); hit=true; }
+    if(tkSubSig(s)!==tkSubSig(b) && tkSubSig(l)===tkSubSig(b)){ if(s.subs) l.subs=tkCopy(s.subs); else delete l.subs; if(s.xsubs) l.xsubs=tkCopy(s.xsubs); else delete l.xsubs; hit=true; }
+    if(hit) got.push(s.id); });
+  tasksBase=tkCopy(srv);
+  if(got.length && baseSnap){ const now=snap(); Object.keys(now).forEach(k=>{ const m=/^[a-z]+:(.+)$/.exec(k); if(m && got.includes(m[1])) baseSnap[k]=now[k]; }); }   // 받아 온 것은 「내가 고친 것」이 아님 (저장 점 · 수정 기록에 안 들어감)
+  return got.length;
+}
 function openRecord(r){
     newCall(false);
     KEYS.forEach(k=>{ rec[k]=r[k]||''; if(rec[k]) touched.add(k); });
@@ -812,7 +834,7 @@ function openRecord(r){
     rec.stage = STAGES.includes(normStage(r.callType)) && normStage(r.callType)!==stageAuto(rec) ? normStage(r.callType) : '';   // 결제로 정해지는 단계와 다를 때만 직접 고른 것으로
     const cs=splitContacts(r); Object.assign(rec,cs); Object.keys(cs).forEach(k=>{ if(cs[k]) touched.add(k); });
     nContacts=Math.max(1,nContactsOf(rec)); editingId=r.id; openedRaw=rawPick(r); openedObj=liveVals(r); noteLoad(r); memoOpened=r.note||'';
-    const ph=parseHist(r); hist=ph.h; tasks=ph.tasks; erpList=ph.erp||[]; memos=ph.memos||[];
+    const ph=parseHist(r); hist=ph.h; tasks=ph.tasks; tasksBase=tkCopy(ph.tasks||[]); erpList=ph.erp||[]; memos=ph.memos||[];
     { const o=(r.owner||r.takenBy||'').trim(), me=savedOwner(); lockOwner = o && me && o!==me ? o : ''; } paintLock(); acquireEdit(r.id);   // 남이 담당인 예약: 잠금 (메모만)
     renderContacts(); renderForm(); resetWarn(true); baseSnap=snap(); SID=Math.random().toString(36).slice(2); lastAuto=null; clearTimeout(autoT); renderHist(); paintDirty(); closeList(); window.scrollTo({top:0,behavior:"smooth"});
     setTimeout(()=>syncSavedTasks(r.id), 1200);   // 화면에서 저절로 바뀐 과업 상태를 저장된 예약에도 (나의 할일 · 대시보드가 같게)
@@ -822,7 +844,7 @@ function openRecord(r){
 function newCall(withToast=true){
   if(typeof endStart==='function') endStart();   // 첫 화면(단체명으로 먼저 찾기)을 걷음 (js/group/15-lock-popups.js)
   resetState(); clearInterval(timerInt); tick(); noteLoad(null); status('');
-  hist=[]; baseSnap=null; tasks=[]; erpList=[]; tbdAuto=false; memos=[]; lockOwner=''; if(typeof releaseEdit==='function') releaseEdit(); { const hd=document.getElementById('histDet'); if(hd) hd.open=false; }   // 수정 기록은 예약을 열 때마다 접어 둠
+  hist=[]; baseSnap=null; tasks=[]; tasksBase=[]; erpList=[]; tbdAuto=false; memos=[]; lockOwner=''; if(typeof releaseEdit==='function') releaseEdit(); { const hd=document.getElementById('histDet'); if(hd) hd.open=false; }   // 수정 기록은 예약을 열 때마다 접어 둠
   renderHist(); if(typeof paintLock==='function') paintLock();
   renderContacts(); renderForm(); resetWarn(false); emptySnap=snap(); SID=Math.random().toString(36).slice(2); lastAuto=null; clearTimeout(autoT); renderHist(); paintDirty();
   if(withToast){ toast('새 통화를 시작합니다.'); $('#memoBox').focus(); }

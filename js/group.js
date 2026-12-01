@@ -2252,6 +2252,7 @@ async function save(opt){
   if(typeof tbdIsLate==='function' && tbdIsLate(rec) && !rec.tbdLate){ if(!auto) openLate(()=>save(opt)); return; }   // 입력 기한을 전주 목요일보다 늦게 잡았으면 사유부터 (자동 저장은 기다림)
   if(auto && !isDirty()) return;
   clearTimeout(autoT);
+  if(editingId && taskSync()) renderTasks();   // 그사이 다른 사람이 체크한 과업을 먼저 받음 — 예전 상태로 덮지 않게 (2026-12-01)
   if(!rec.owner) rec.owner=savedOwner();
   const wasSaved=!!editingId, now=new Date().toISOString(), cur=snap(), me=savedOwner()||rec.owner||'';
   // 이 세션의 줄(열려 있는 줄)에 이어 적기
@@ -2272,7 +2273,7 @@ async function save(opt){
   Object.keys(item).forEach(k=>{ if(isCKey(k)) delete item[k]; });
   delete item.tbd; delete item.stage; delete item.erp; delete item.tbdDate; delete item.tbdLate; delete item.payContact;
   saving=true;
-  try{ await store.put(item); editingId=item.id; openedRaw=rawPick(item); openedObj=liveVals(item); hist=newHist; baseSnap=cur;
+  try{ await store.put(item); editingId=item.id; tasksBase=tkCopy(tasks); openedRaw=rawPick(item); openedObj=liveVals(item); hist=newHist; baseSnap=cur;
     { const did=noteDraftId, same=$('#memoBox').value===typed0;   // 통화 메모: 저장 버튼 · Ctrl+S = 적은 글을 기록으로 쌓고 적는 자리를 비움 · 자동 저장 = 적는 자리는 그대로 (저장하는 사이 더 적었으면 그대로 둠)
       if(!auto && same){ notes=nl; $('#memoBox').value=''; noteDraftId=''; noteDraftT=''; noteOwn=new Set(); } else notes=nl.filter(n=>n.id!==did || !String($('#memoBox').value||'').trim());
       renderNotes(!auto && same); if(same) baseSnap.note=noteFull().trim(); }
@@ -3138,6 +3139,28 @@ $('#listCal').addEventListener('click', e=>{
   const c=e.target.closest('[data-cid]'); if(c){ const r=cache.find(x=>x.id===c.dataset.cid); if(r) openRecordG(r); }
 });
 // 저장된 예약 하나를 칸에 불러오기
+// 다른 사람 · 다른 PC 가 체크한 과업을 열어 둔 예약에도 받음 (2026-12-01 · 담당이 여러 명이면 한 사람이 체크하면 모두에게서 끝)
+//  예전: 예약을 열어 둔 쪽은 과업을 새로 받지 않아 계속 「안 끝남」으로 보이고, 그 뒤 무엇이든 저장하면 예전 상태로 덮어 과업이 모두에게 다시 나타났음
+//  tasksBase = 이 화면이 마지막으로 불러오거나 저장한 공유 기록의 과업. 서버 쪽만 바뀐 완료 · 되돌리기 · 삭제 · 세부 과업 체크만 받음 (여기서도 바꾼 것은 여기 것을 둠)
+let tasksBase=[];
+const tkCopy = x => JSON.parse(JSON.stringify(x==null ? null : x));
+const tkDoneSig = t => JSON.stringify([!!t.done, !!t.removed]);
+const tkSubSig = t => JSON.stringify([t.subs||{}, (t.xsubs||[]).map(x=>[x.id, x.title, !!x.done])]);
+function taskSync(){
+  if(!editingId) return 0;
+  const r=cache.find(x=>x.id===editingId); if(!r) return 0;
+  const srv=parseHist(r).tasks||[], got=[];
+  srv.forEach(s=>{ if(!s || !s.id) return; const b=tasksBase.find(x=>x.id===s.id), l=tasks.find(x=>x.id===s.id);
+    if(!b){ if(!l){ tasks.push(tkCopy(s)); got.push(s.id); } return; }   // 다른 곳에서 더한 과업
+    if(!l) return;   // 여기서 지운 과업
+    let hit=false;
+    if(tkDoneSig(s)!==tkDoneSig(b) && tkDoneSig(l)===tkDoneSig(b)){ ['done','doneAt','doneBy','manualDone','autoDone','removed'].forEach(k=>{ if(s[k]===undefined) delete l[k]; else l[k]=tkCopy(s[k]); }); hit=true; }
+    if(tkSubSig(s)!==tkSubSig(b) && tkSubSig(l)===tkSubSig(b)){ if(s.subs) l.subs=tkCopy(s.subs); else delete l.subs; if(s.xsubs) l.xsubs=tkCopy(s.xsubs); else delete l.xsubs; hit=true; }
+    if(hit) got.push(s.id); });
+  tasksBase=tkCopy(srv);
+  if(got.length && baseSnap){ const now=snap(); Object.keys(now).forEach(k=>{ const m=/^[a-z]+:(.+)$/.exec(k); if(m && got.includes(m[1])) baseSnap[k]=now[k]; }); }   // 받아 온 것은 「내가 고친 것」이 아님 (저장 점 · 수정 기록에 안 들어감)
+  return got.length;
+}
 function openRecord(r){
     newCall(false);
     KEYS.forEach(k=>{ rec[k]=r[k]||''; if(rec[k]) touched.add(k); });
@@ -3155,7 +3178,7 @@ function openRecord(r){
     rec.stage = STAGES.includes(normStage(r.callType)) && normStage(r.callType)!==stageAuto(rec) ? normStage(r.callType) : '';   // 결제로 정해지는 단계와 다를 때만 직접 고른 것으로
     const cs=splitContacts(r); Object.assign(rec,cs); Object.keys(cs).forEach(k=>{ if(cs[k]) touched.add(k); });
     nContacts=Math.max(1,nContactsOf(rec)); editingId=r.id; openedRaw=rawPick(r); openedObj=liveVals(r); noteLoad(r); memoOpened=r.note||'';
-    const ph=parseHist(r); hist=ph.h; tasks=ph.tasks; erpList=ph.erp||[]; memos=ph.memos||[];
+    const ph=parseHist(r); hist=ph.h; tasks=ph.tasks; tasksBase=tkCopy(ph.tasks||[]); erpList=ph.erp||[]; memos=ph.memos||[];
     { const o=(r.owner||r.takenBy||'').trim(), me=savedOwner(); lockOwner = o && me && o!==me ? o : ''; } paintLock(); acquireEdit(r.id);   // 남이 담당인 예약: 잠금 (메모만)
     renderContacts(); renderForm(); resetWarn(true); baseSnap=snap(); SID=Math.random().toString(36).slice(2); lastAuto=null; clearTimeout(autoT); renderHist(); paintDirty(); closeList(); window.scrollTo({top:0,behavior:"smooth"});
     setTimeout(()=>syncSavedTasks(r.id), 1200);   // 화면에서 저절로 바뀐 과업 상태를 저장된 예약에도 (나의 할일 · 대시보드가 같게)
@@ -3165,7 +3188,7 @@ function openRecord(r){
 function newCall(withToast=true){
   if(typeof endStart==='function') endStart();   // 첫 화면(단체명으로 먼저 찾기)을 걷음 (js/group/15-lock-popups.js)
   resetState(); clearInterval(timerInt); tick(); noteLoad(null); status('');
-  hist=[]; baseSnap=null; tasks=[]; erpList=[]; tbdAuto=false; memos=[]; lockOwner=''; if(typeof releaseEdit==='function') releaseEdit(); { const hd=document.getElementById('histDet'); if(hd) hd.open=false; }   // 수정 기록은 예약을 열 때마다 접어 둠
+  hist=[]; baseSnap=null; tasks=[]; tasksBase=[]; erpList=[]; tbdAuto=false; memos=[]; lockOwner=''; if(typeof releaseEdit==='function') releaseEdit(); { const hd=document.getElementById('histDet'); if(hd) hd.open=false; }   // 수정 기록은 예약을 열 때마다 접어 둠
   renderHist(); if(typeof paintLock==='function') paintLock();
   renderContacts(); renderForm(); resetWarn(false); emptySnap=snap(); SID=Math.random().toString(36).slice(2); lastAuto=null; clearTimeout(autoT); renderHist(); paintDirty();
   if(withToast){ toast('새 통화를 시작합니다.'); $('#memoBox').focus(); }
@@ -3888,6 +3911,7 @@ const pplChanges = t => (t.changes||[]).length ? t.changes : (t.pplFrom && t.ppl
 //  고치던 것이 없으면 그 예약을 새로 불러오고, 고치는 중이면 내가 안 고친 칸만 받아 넣음 → 옛 내용으로 저장해 덮어쓰지 않게
 const liveVals = r => { const x=unpackExtra(r||{}), o={}; ['org','people','date','tin','phone','vehicle','sadam1','sadam2','sadamD','mabangL'].forEach(k=>{ o[k]=String((r||{})[k]??'').trim(); }); o.gate=String(x.gate||'').trim(); o.views=String(x.views||'').trim(); return o; };
 function liveSync(){
+  try{ if(editingId && !saving && !lockSaving && taskSync()){ renderTasks(); renderSide(); paintDirty(); } }catch(e){ console.warn('taskSync', e); }   // 다른 사람이 체크한 과업 (2026-12-01 · 09-tasks.js taskSync)
   try{
     if(!editingId || !openedObj || saving || lockOwner) return;
     const r=merged().find(x=>x.id===editingId); if(!r || r._pending || rawPick(r)===openedRaw) return;
@@ -4711,11 +4735,12 @@ let lockSaving=false;
 async function saveLockedParts(){
   if(!lockOwner || editLockBy || lockSaving || !editingId) return;
   const me=savedOwner(), id=editingId, r0=cache.find(x=>x.id===id); if(!r0 || !me) return;
+  if(taskSync()) renderTasks();   // 다른 사람이 체크한 과업을 먼저 받음 (2026-12-01)
   const typed0=$('#memoBox').value, live=noteLive(), draft=noteDraft(), mine=tasks.filter(t=>SY.whoList(t).includes(me)), ph0=parseHist(r0);
   const noteChanged = noteJoin(noteMerge(notesOf(r0), live)).trim()!==noteJoin(notesOf(r0)).trim(), taskChanged = mine.some(t=>JSON.stringify(ph0.tasks.find(x=>x.id===t.id)||null)!==JSON.stringify(t));
   if(!noteChanged && !taskChanged) return true;
   lockSaving=true;
-  try{ await pull(true); const r=cache.find(x=>x.id===id); if(!r) return; const ph=parseHist(r), now=new Date().toISOString();
+  try{ await pull(true); if(editingId===id) taskSync(); const r=cache.find(x=>x.id===id); if(!r) return; const ph=parseHist(r), now=new Date().toISOString();
     const nl=noteMerge(notesOf(r), live), note=noteJoin(nl);   // 통화 메모 기록: 방금 받은 최신 기록 위에 내 것만 더함 (2026-11-27)
     mine.forEach(t=>{ const i=ph.tasks.findIndex(x=>x.id===t.id); if(i>=0) ph.tasks[i]={...t}; else ph.tasks.push({...t}); });
     if(noteChanged){   // 영업 담당에게 알림: 아직 안 읽은 내 「통화 메모를 고쳤습니다」가 있으면 그 줄을 새로 (여러 번 고쳐도 알림 한 줄)

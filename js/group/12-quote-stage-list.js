@@ -106,6 +106,7 @@ const pplChanges = t => (t.changes||[]).length ? t.changes : (t.pplFrom && t.ppl
 //  고치던 것이 없으면 그 예약을 새로 불러오고, 고치는 중이면 내가 안 고친 칸만 받아 넣음 → 옛 내용으로 저장해 덮어쓰지 않게
 const liveVals = r => { const x=unpackExtra(r||{}), o={}; ['org','people','date','tin','phone','vehicle','sadam1','sadam2','sadamD','mabangL'].forEach(k=>{ o[k]=String((r||{})[k]??'').trim(); }); o.gate=String(x.gate||'').trim(); o.views=String(x.views||'').trim(); return o; };
 function liveSync(){
+  try{ if(editingId && !saving && !lockSaving && taskSync()){ renderTasks(); renderSide(); paintDirty(); } }catch(e){ console.warn('taskSync', e); }   // 다른 사람이 체크한 과업 (2026-12-01 · 09-tasks.js taskSync)
   try{
     if(!editingId || !openedObj || saving || lockOwner) return;
     const r=merged().find(x=>x.id===editingId); if(!r || r._pending || rawPick(r)===openedRaw) return;
