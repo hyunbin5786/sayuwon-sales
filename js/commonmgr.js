@@ -13,7 +13,7 @@ const CM_SYS = [
   {id:'stock',   title:'📋 정기 재고조사', text:'붕정 · 차방을 세어 재고관리에 기록', when:'재고관리의 다음 조사일이 되면 (두 곳 모두 세면 다음 주기로)', href:'stock.html'},
   {id:'promo',   title:'기업 프로모션', text:'', when:'기업 프로모션 할인 표의 기간 끝(만료) 몇 달 전', months:'2, 1', href:'promo.html', noText:1},   // 2026-11-30: 할 일 글 없음 — 줄에는 이름 · 생성일 · 만료일만
   {id:'agency',  title:'협업 여행사 집계기록 넣기', text:'방문기록 엑셀을 넣어 여행사별 집계', when:'집계 기간(반기 · 분기)이 끝났는데 그 기간 기록이 없으면', href:'agency.html'},
-  {id:'agyear',  title:'협업 여행사 점검', text:'내년 협업(신규선정 · 선정유지)과 할인 조건을 점검', when:'매년 12월 1일 · 그 해 명단의 여행사마다 하나 (여행사의 담당자가 있으면 그 사람에게 · 공통 업무에서 배정하면 그 사람이 담당자로 · 다음 해 1월 말까지)', href:'agency.html'},   // 2026-11-30 · 2026-12-01 여행사마다 · js/portal.js commonExtra
+  {id:'agyear',  title:'협업 여행사 점검', text:'', when:'협업 끝(그 해 12월 31일) 몇 달 전 · 명단의 여행사마다 (담당자가 있으면 그 사람에게 · 공통 업무에서 배정하면 그 사람이 담당자로)', months:'2, 1', href:'agency.html', noText:1},   // 2026-11-30 · 2026-12-01 여행사마다 · js/portal.js commonExtra
   {id:'lost',    title:'분실물 신고', text:'찾아보고 신고자에게 안내', when:'분실물 신고가 새로 접수되고 「찾는 중」인 동안 (생성일 = 접수일 · 분실물 찾기에서 「처리완료」로 바꾸거나 체크해 없애면 빠짐)', href:'lost.html'},   // 2026-11-27 · js/portal.js commonExtra
   {id:'cancel',  title:'예약 취소 요청', text:'담당자를 정해 취소 처리', when:'예약 취소 요청을 담당자 없이 보냈거나 · 고른 담당자가 멤버에서 빠진 사람이면 (생성일 = 보낸 날 · 처리 완료하거나 체크해 없애거나 담당자에게 배정하면 빠짐 · 담당자를 골라 보낸 요청은 그 사람의 나의 할일에 바로 뜨고 처리 완료하면 함께 빠짐)', href:'cancel.html'},   // 2026-11-30 · js/portal.js commonExtra · js/cancel.js syncTask
   {id:'bookadd', title:'예약 현황 직접 추가', text:'내용을 확인', when:'예약 현황 공유(몽몽마방 · 대관 · 도슨트 · 프로그램 · 음료쿠폰)에 예약을 직접 추가하면 (생성일 = 추가한 날 · 체크해 없애거나 그 예약을 목록에서 빼면 빠짐)', href:'group.html?book=mb'},   // 2026-11-28 · js/portal.js commonExtra
@@ -233,6 +233,7 @@ const cmEsc = s => SY.esc(s==null?'':String(s));
 const cmDate = (attrs, v) => `<span class="dbox"><input class="dtxt" readonly value="${cmEsc(SY.dateDisp(v))}" placeholder="누르면 달력" title="누르면 달력 · 한 번 더 누르면 직접 입력" inputmode="numeric"><input type="date" class="dpick" ${attrs} value="${cmEsc(v)}" tabindex="-1" aria-hidden="true"></span>`;
 function cmSysSet(r){   // 기본 알림마다 따로 고칠 설정
   if(r.id==='promo') return `<label>만료 <input data-cf="months" data-rid="promo" value="${cmEsc(r.months||'2, 1')}" class="cm-sm"> 달 전 <small>(쉼표로 여러 번)</small></label>`;
+  if(r.id==='agyear') return `<label>만료 <input data-cf="months" data-rid="agyear" value="${cmEsc(r.months||'2, 1')}" class="cm-sm"> 달 전</label>`;   // 2026-12-01 · 협업 여행사 화면 머리줄 「알림」에서도 고침
   if(r.id==='stock') return `<label>다음 조사일 ${cmDate('data-sf="next"', cmDraft.stock.next)}</label><label>주기 <input data-sf="cycle" value="${cmEsc(cmDraft.stock.cycle)}" class="cm-xs" inputmode="numeric"> 일마다</label>`;
   if(r.id==='agency') return `<label>집계 주기 <select data-af="cycle"><option value="6"${cmDraft.agency.cycle==='6'?' selected':''}>반기 (1~6월 · 7~12월)</option><option value="3"${cmDraft.agency.cycle==='3'?' selected':''}>분기 (3개월)</option></select></label>`;
   return '';

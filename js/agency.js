@@ -363,4 +363,38 @@
     const go=async()=>{ const at=new Date().toISOString(), recs=jobs.map((j,i)=>({id:'g'+Date.now().toString(36)+i, label:j.p.label, from:j.p.from, to:j.p.to, file, at, by:user.name||'', tot:j.R.tot, items:j.R.items, miss:j.R.miss, all:j.R.all, months:j.R.months, allm:j.R.allm, d0:j.R.d0||'', d1:j.R.d1||'', ppl}));   // d0 ~ d1 = 그 기록에 들어간 줄의 방문일 범위
       if(await T.change(d=>{ d.records=[...(d.records||[]).filter(r=>!labels.includes(r.label)), ...recs]; d.ppl=ppl; return d; }, `집계 ${labels.join(' · ')}`.slice(0,80))){ $('#aggModal').hidden=true; X=null; view = labels.length>1 ? 'all' : labels[0]; paintRecords(T.data()); toast(`「${labels.join(' · ')}」 집계를 저장했습니다.`, 3600); } };
     if(have.length) ask(`「<b>${esc(have.join(' · '))}</b>」 집계 기록이 이미 있습니다. 이 엑셀 집계로 바꿀까요?`, go, '바꾸기'); else go(); };
+
+  // ---------- 만료 알림 창 (2026-12-01 운영팀 「기업 프로모션 할인처럼 2달이랑 1달 전 알림 · 헤더 좌측에 알림과 관리할 수 있도록 버튼 · 수정해서 알림 주기도 바뀌게」) ----------
+  //  공통 업무 설정 줄(commondb · 통화 구분 「공통업무설정」)의 rules 가운데 agyear 를 읽고 고침 — 첫 화면 공통 업무 「관리」의 「협업 여행사 점검」과 같은 값 (js/commonmgr.js CM_SYS)
+  //  알림은 그 해 명단의 여행사마다 협업 끝(그 해 12월 31일)의 n 달 전 · 받는 사람 = 그 여행사의 담당자, 없으면 공통 업무 (js/portal.js commonExtra)
+  const AW=$('#alWin'), AFm=$('#alForm'), ASv=$('#alSave'), CMID='commondb', CMTYPE='공통업무설정'; let alBase='';
+  const alVals = () => { const o={}; AFm.querySelectorAll('[data-a]').forEach(el=>{ o[el.dataset.a]=el.value.trim(); }); return o; };
+  const alErr = m => { const p=$('#alErr'); p.textContent=m||''; p.hidden=!m; };
+  const alHist = async () => { const j=await SY.list(), it=(j.items||[]).find(x=>x.id===CMID && !x.deleted); let h={}; try{ h=JSON.parse((it && it.history)||'{}')||{}; }catch(_){} return {it, h}; };
+  const alRule = h => (Array.isArray(h.rules) ? h.rules : []).find(r=>r.id==='agyear') || {};
+  function alPaint(){ const v=alVals(), M=opsAgMonths(v.months);
+    $('#alDates').textContent = M.map(n=>`${n}달 전 ${opsDateLabel(opsAddMonths(`${Y}-12-31`, -n))}`).join(' · ');
+    const L=AG.listOf(T.data(), Y).filter(r=>String(r.name||'').trim()).sort((a,b)=>catRank(a)-catRank(b));
+    $('#alTbl').innerHTML = `<thead><tr><th>구분</th><th>여행사</th><th>받는 사람</th></tr></thead><tbody>`
+      + (L.length ? L.map(r=>{ const o=SY.names(r.owner); return `<tr><td>${catTag(catOf(r.cat))}</td><td><b>${esc(line1(r.name))}</b></td><td>${o.length ? esc(o.join(', ')) : '<span class="ag-none">공통 업무</span>'}</td></tr>`; }).join('') : '<tr><td colspan="3" class="ag-none">명단이 없습니다.</td></tr>') + `</tbody>`;
+    ASv.classList.toggle('dirty', JSON.stringify(v)!==alBase); }
+  $('#alertBtn').onclick = async () => { alErr(''); let h={}; try{ ({h}=await alHist()); }catch(e){ toast('알림 설정을 불러오지 못했습니다.'); return; }
+    const r=alRule(h); AFm.querySelector('[data-a="on"]').value = r.on===false ? '0' : '1'; AFm.querySelector('[data-a="months"]').value = r.months || '2, 1'; AFm.querySelector('[data-a="title"]').value = r.title || '협업 여행사 점검';
+    $('#alTitle').textContent=`만료 알림 · ${Y}년`; alBase=JSON.stringify(alVals()); alPaint(); AW.hidden=false; AW.querySelector('.panel').focus(); };
+  AFm.addEventListener('input', ()=>{ alErr(''); alPaint(); }); AFm.addEventListener('change', alPaint);
+  const alClose = () => { AW.hidden=true; }; AW.querySelector('.win-x').onclick=alClose;
+  AW.addEventListener('keydown', e=>{ if(e.key==='Escape'){ e.stopPropagation(); alClose(); } });
+  ASv.onclick = async () => { const v=alVals(); if(JSON.stringify(v)===alBase){ alClose(); return; }
+    if(!/\d/.test(v.months) || !String(v.months).split(/[^\d]+/).filter(Boolean).some(s=>+s>=1 && +s<=11)){ alErr('만료 몇 달 전은 1 ~ 11 사이 숫자로 적어 주세요 (예: 2, 1).'); return; }
+    const months=opsAgMonths(v.months).join(', '), me=(SY.user()||{}).name||''; ASv.disabled=true;
+    try{ const {it, h}=await alHist(), now=new Date().toISOString(), rules=Array.isArray(h.rules) ? h.rules.slice() : [], i=rules.findIndex(r=>r.id==='agyear');
+      const nr={...(i>=0 ? rules[i] : {id:'agyear'}), on:v.on!=='0', months, title:v.title||'협업 여행사 점검'}; if(i>=0) rules[i]=nr; else rules.push(nr);
+      const what=`알림 ${nr.title} · 만료 ${months}달 전${nr.on?'':' · 꺼짐'} (협업 여행사 화면)`;
+      const next={...h, rules, log:[...(h.log||[]), {at:now, by:me, what}].slice(-200)};
+      const item={...(it||{}), id:CMID, callType:(it && it.callType)||CMTYPE, saved:(it && it.saved)||now, takenBy:(it && it.takenBy)||me, owner:'', summary:`공통 업무 알림 · ${what}`.slice(0,120), history:JSON.stringify(next)};
+      delete item.date; delete item.org;
+      await SY.call({action:'put', item}); try{ SY.live.post({t:'put', item}); }catch(_){}
+      alClose(); toast('알림 설정을 저장했습니다.'); }
+    catch(e){ alErr(e.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+(e.code||e.message)); }
+    finally{ ASv.disabled=false; } };
 })();

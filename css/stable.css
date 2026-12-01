@@ -87,6 +87,12 @@ main.ag-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:
 .ag-yearbar{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .ag-yearbar select{height:34px;min-width:120px;border:1px solid var(--line);border-radius:var(--r-7);padding:0 8px;font:700 var(--fs-14) var(--sans);background:var(--white);color:var(--ink)}
 @media (max-width:700px){ .ag-yearbar select,.ag-yearbar .btn{flex:1 1 0;min-width:0} }
+/* 머리줄 「알림」 (2026-12-01 · 나의 할일 단추와 같은 모양) · 만료 알림 창 */
+header .ag-hbtn{flex:none;height:30px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--white-a45);background:var(--white-a12);color:var(--bg);border-radius:var(--r-7);font:600 var(--fs-13) var(--sans);cursor:pointer}
+header .ag-hbtn:hover{background:var(--white-a25)}
+.ag-alwin{width:min(560px,100%)}
+.ag-alwin #alDates{font-variant-numeric:tabular-nums}
+.ag-alwin .tw{max-height:46vh;overflow:auto;margin-top:10px}
 .ag-none{text-align:center;color:var(--muted);font-size:var(--fs-13);margin:0;padding:28px 0}
 .ag-st td.ag-none{padding:18px 8px}
 .ag-st tr.dim td{color:var(--muted)}
