@@ -229,12 +229,14 @@
   function ruleDraw(){ const P=rpos, opt = (v, first) => `${first}${P.map(p=>`<option value="${esc(p.id)}"${p.id===v?' selected':''}>${esc(p.name)}</option>`).join('')}`;
     $('#ruleTbl').innerHTML = `<thead><tr><th>근무자</th><th>모든 요일</th>${DOWS.map(w=>`<th class="wk-rdh${w===6?' sat':w===0?' sun':''}">${DN[w]}</th>`).join('')}<th></th></tr></thead><tbody>`
       + (rrows.length ? rrows.map((r,i)=>`<tr><td class="wk-rn">${esc(show(r.name))}${show(r.name)!==r.name?`<small>${esc(r.name)}</small>`:''}</td>`
-        + `<td><select class="wk-rall" data-rall="${i}" title="모든 요일을 이 구분으로">${opt('__', '<option value="__" selected>—</option><option value="">휴무</option>')}</select></td>`
+        + (()=>{ const v=DOWS.map(w=>r.by[w]||''), same=v.every(x=>x===v[0]) ? v[0] : '__';   // 일곱 요일이 같으면 그 구분(또는 휴무) · 다르면 「—」 (2026-12-01 밤)
+          return `<td><select class="wk-rall" data-rall="${i}" title="모든 요일을 이 구분으로">${opt(same, `<option value="__"${same==='__'?' selected':''}>—</option><option value=""${same===''?' selected':''}>휴무</option>`)}</select></td>`; })()
         + DOWS.map(w=>`<td><select class="wk-rb${r.by[w] ? '' : ' off'}" data-rb="${i}|${w}" aria-label="${esc(show(r.name))} ${DN[w]}요일">${opt(r.by[w], `<option value=""${r.by[w] ? '' : ' selected'}>휴무</option>`)}</select></td>`).join('')
         + `<td><button type="button" class="wk-x" data-rx="${i}" title="이 달에서 빼기" aria-label="${esc(r.name)} 빼기">×</button></td></tr>`).join('')
         : `<tr><td colspan="10" class="empty">근무자가 없습니다.</td></tr>`) + `</tbody>`; }
   $('#ruleTbl').addEventListener('change', e=>{ const t=e.target, d=t.dataset;
-    if(d.rb!=null){ const [i, w]=d.rb.split('|').map(Number); rrows[i].by[w]=t.value; t.classList.toggle('off', !t.value); }
+    if(d.rb!=null){ const [i, w]=d.rb.split('|').map(Number); rrows[i].by[w]=t.value; t.classList.toggle('off', !t.value);
+      const v=DOWS.map(x=>rrows[i].by[x]||''), all=t.closest('tr').querySelector('[data-rall]'); if(all) all.value = v.every(x=>x===v[0]) ? v[0] : '__'; }   // 「모든 요일」 칸도 맞춤
     if(d.rall!=null && t.value!=='__'){ const r=rrows[+d.rall]; DOWS.forEach(w=>{ r.by[w]=t.value; }); ruleDraw(); } });
   $('#ruleTbl').addEventListener('click', e=>{ const b=e.target.closest('[data-rx]'); if(!b) return; rrows.splice(+b.dataset.rx, 1); ruleDraw(); });
   //  근무자 더하기: 멤버가 아니면 멤버관리에 이름만 만듦 (임시 사번 NEW-… · js/group/05-item-rows.js newMemberAsk 와 같음) → 첫 화면 공통 업무 「사번 입력」
