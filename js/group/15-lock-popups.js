@@ -147,7 +147,8 @@ const TASK_SNOOZE_LS='sayuwon_task_snooze', SNOOZE_MS=2*3600e3, TASK_SLOT_LS='sa
 const ALERT_WIN = /[?&]alert=1/.test(location.search);   // 과업 알림 창 (따로 뜨는 창)
 if(ALERT_WIN) document.documentElement.classList.add('alert-only');
 // 공유 기록(내 개인업무목록 줄)에 저장된 알림 시각을 이 컴퓨터에 맞춤 — 개인고객 화면 · 다른 컴퓨터도 같게
-function alertSync(){ try{ const r=typeof etcCatRec==='function' && etcCatRec(); if(!r) return; const a=(JSON.parse(r.history||'{}')||{}).alertTimes; if(Array.isArray(a) && JSON.stringify(a)!==JSON.stringify(SY_ALERT.times())) SY_ALERT.set(a); }catch(_){} }
+function alertSync(){ try{ const r=typeof etcCatRec==='function' && etcCatRec(); if(!r) return; const h=JSON.parse(r.history||'{}')||{}, a=h.alertTimes; if(Array.isArray(a) && JSON.stringify(a)!==JSON.stringify(SY_ALERT.times())) SY_ALERT.set(a);
+  if(h.alertLead!=null && +h.alertLead!==SY_ALERT.lead()) SY_ALERT.setLead(h.alertLead); }catch(_){} }   // alertLead = 시각 알림을 몇 분 전에 (2026-12-01)
 const SELF_DONE = new Set(['erp','erpcheck','erpfix','progstaff','mbmenu']);   // erp · erpfix: 전산 내역을 붙여넣어야 완료 · 칸을 채우면 저절로 완료되는 과업은 '열기'만 (2026-11-23에 비웠다가 같은 날 되돌림)   // erp · erpfix: 전산 내역을 붙여넣어야 완료   // 칸을 채우면 저절로 완료되는 과업은 '열기'만
 // 알림에 나올 것 = 나의 할일에 있는 것 모두 (2026-11-26 · 예전엔 단체 + 개인고객 과업만):
 //  ① 단체 과업 ② 개인고객 과업 ③ 직접 넣은 업무(구분 · 반복 무엇이든 · 오늘 할 것과 안 한 지난 것) — 나의 할일 「오늘 마감」과 같은 목록(myDueList · js/group/14-task-sim.js)
@@ -155,9 +156,28 @@ const SELF_DONE = new Set(['erp','erpcheck','erpfix','progstaff','mbmenu']);   /
 //  단, 넣은 지(마감을 바꾼 지) 30분이 안 된 것은 알리지 않음
 function alertList(){
   const now=Date.now(), old = s => now - (+new Date(s||0)||0) >= QUIET_MS;
-  const list = myDueList().filter(T => T.kind==='e' ? old(T._r.saved) : now - Math.max(+new Date(T._t.dueSetAt||0)||0, +new Date(T._t.at||T._r.saved||0)||0) >= QUIET_MS);
+  //  2026-12-01: 알림 시각을 넣은 과업은 그 알림 때가 되면 30분이 안 됐어도 (checkTimed)
+  const list = myDueList().filter(T => timedNow(T) || (T.kind==='e' ? old(T._r.saved) : now - Math.max(+new Date(T._t.dueSetAt||0)||0, +new Date(T._t.at||T._r.saved||0)||0) >= QUIET_MS));
   myQuoteReqs().filter(q=>old(q.at)).forEach(q=>{ const a=new Date(q.at||''); list.push({kind:'q', q, due: isNaN(a) ? String(q.at||'').slice(0,10) : ymd(a), title:'견적서 · 거래명세서 발급'}); });
-  return list.sort((a,b)=>(a.due||'').localeCompare(b.due||''));
+  return list.sort((a,b)=>(a.due||'').localeCompare(b.due||'') || (a.time||'99:99').localeCompare(b.time||'99:99'));
+}
+// ── 과업 시각 알림 (2026-12-01 · 나의 할일 · 단체 · 개인고객 과업의 「시각」): 오늘 할 과업의 그 시각 몇 분 전(나의 할일 설정 「시각 알림」 · SY_ALERT.lead)에 과업 알림
+//  알림 시각(하루 몇 번)과 따로 · 과업마다 그 날 한 번(이 브라우저의 sayuwon_task_slot 에 「날짜|t:과업」) · 아직 안 본 것이 여럿이면 한 번에 · 알림 창 · 윈도우 알림은 하루 몇 번 알림과 같은 길(SY_ALERT.show)
+//  담당이 여러 명이면 모두의 나의 할일에 있으므로 모두에게 · 한 사람이 체크하면 모두에게서 빠짐 · 반복 업무는 그 날의 시각
+//  화면(첫 화면 · 단체 · 개인고객)이 하나는 열려 있어야 함 — 닫아 둔 브라우저에는 못 보냄
+const timedDay = T => T.kind==='e' ? T.day : T.due;
+const timedNow = T => !!T.time && T.kind!=='a' && SY_ALERT.timedDue(timedDay(T), T.time);
+const timedKey = T => `${timedDay(T)}|t:${[T.kind, T.rid, T.tid||''].join(':')}@${T.time}`;
+function checkTimed(){
+  const ENG=/[?&]engine=/.test(location.search);
+  if(ALERT_WIN || BOOK_ONLY || (MY_EMBED && !ENG)) return;
+  if(!ENG && [...document.querySelectorAll('.modal')].some(m=>!m.hidden)) return;   // 다른 팝업이 떠 있으면 나중에 (1분마다 다시 봄)
+  const L=myDueList().filter(timedNow).sort((a,b)=>a.time.localeCompare(b.time)), un=L.filter(T=>!SY_ALERT.seen(timedKey(T))); if(!un.length) return;
+  const k=un.map(timedKey).join(';').replace(/,/g,' '), markAll=()=>un.forEach(T=>SY_ALERT.mark(timedKey(T)));
+  if(SY_ALERT.seen(k)){ markAll(); return; }   // 화면을 눌러 연 알림(SY_ALERT.show 의 go)은 묶음 이름만 적으므로 여기서 과업마다
+  const T=un[0], text=`${T.time} ${T.title}${un.length>1 ? ` 외 ${un.length-1}건` : ''} · 눌러서 보기`;
+  SY_ALERT.show(ENG ? null : ()=>{ const d=alertList(); if(d.length) paintAlert(d); }, un.length, k, text);
+  if(SY_ALERT.seen(k)) markAll();
 }
 // 알림 한 줄: [☐] [이름표] 누구 것 / 할 일 · 마감 / 「열기」
 //  2026-11-26: 초록 「완료」 버튼은 없애고, 나의 할일 「오늘 마감」처럼 맨 앞 체크 칸으로 완료 (체크하면 바로 저장 · 그 줄이 사라짐)
@@ -168,7 +188,7 @@ function alertRowHTML(T, today){
     : T.kind==='g' && SELF_DONE.has(T.tid) ? `<label class="my-ck self" title="예약을 열어 처리하면 완료됩니다 (체크하면 그 예약을 엶)"><input type="checkbox" data-ackopen="${esc(T.rid)}"></label>`
     : `<label class="my-ck" title="체크하면 완료"><input type="checkbox" data-ack="${esc([T.kind, T.rid, T.tid||'', T.day||''].join('|'))}"></label>`;
   const row = (tag, who, sub, open) => `<li class="${late?'late':'today'}">${ck}<span class="who"><span class="tag">${tag}</span> ${who}<br>`
-    + `<b class="${late?'late':''}">${esc(T.title||'')}</b> <small class="hint" style="margin:0">${sub}</small></span><button class="btn primary" ${open}>열기</button></li>`;
+    + `${T.time?`<b class="tk-time">${esc(T.time)}</b> `:''}<b class="${late?'late':''}">${esc(T.title||'')}</b> <small class="hint" style="margin:0">${sub}</small></span><button class="btn primary" ${open}>열기</button></li>`;
   if(T.kind==='q'){ const q=T.q; return row('견적', `<b>${esc(q.org||'(업체 미정)')}</b>${q.name?` · ${esc(q.name)}님`:''}${q.date?` · 방문 ${esc(dateLabel(String(q.date).slice(0,10)))}`:''}${q.pax?` · ${esc(q.pax)}명`:''}`, `접수 ${esc(fmt(q.at))} ${when}`, 'data-aopen="quote"'); }
   if(T.kind==='a') return row('근태', '<b>오늘</b>', `마감 ${esc(mdLabel(T.due))} ${when}`, 'data-attgo="1"');   // 근태 출근 · 퇴근 찍기 (2026-12-01 · 「열기」 = 근태 창 js/att.js)
   if(T.kind==='e') return row('업무', `<b>${esc(catLabel(etcCatOf(T.d))||ETC_NOCAT)}</b>${T.rep && T.rep!=='none' ? ` · ${esc(opsRepeatLabel(T.d))}` : ''}`, `마감 ${esc(mdLabel(T.due))} ${when}${T.before&&T.before.length?` · 안 한 지난 날 ${T.before.length}일 더`:''}`, T.link ? `data-aopen="go" data-gourl="${esc(T.d.acc ? 'accident.html?open='+encodeURIComponent(T.d.acc) : ((opsTaskLink(T.d)||{}).href||''))}"` : 'data-aopen="my"');   // 다른 곳과 이어진 업무의 「열기」 = 그 곳 (2026-12-01 · 헌법 여덟)
@@ -187,6 +207,7 @@ function checkTbdPopup(force){
   alertSync(); if(ALERT_WIN) force=true;
   const ENG=/[?&]engine=/.test(location.search);   // 첫 화면의 과업 계산 창: 새 창으로만 알림 (2026-11-25 · 첫 화면만 켜 둬도 알림)
   if(BOOK_ONLY || (MY_EMBED && !ENG)) return;   // 예약 현황 공유 페이지 · 나의 할일 팝업 안에서는 안 함
+  if(!ALERT_WIN && !force) checkTimed();   // 과업 시각 알림 (2026-12-01) — 하루 몇 번 알림보다 먼저 봄
   // 알림 시각(나의 할일 설정 · 기본 오전 8시 · 11시 · 오후 1시 · 5시)이 지나고 처음 화면을 볼 때, 시각마다 한 번
   // 개인고객 화면과 같은 기록(SY_ALERT · sayuwon_task_slot)을 써서, 한 시각에 여러 화면 · 여러 탭에서 또 뜨지 않음
   // 2026-11-26: 따로 뜨는 창으로 (SY_ALERT.show · js/common.js — 브라우저가 막으면 화면을 처음 누를 때 엶 · 끝내 안 열리면 이 화면 팝업)

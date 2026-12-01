@@ -125,7 +125,7 @@ function myDueList(){
   Object.values(byId).forEach(a=>{ const days=a.map(o=>o.day).sort(), day=days.includes(today) ? today : days[0]; list.push(tkFromE(a[0], day, {before:days.filter(d=>d!==day), _r:a[0].r})); });
   // 근태 「출근 찍기」 · 「퇴근 찍기」 (2026-12-01 · 모두에게 오늘 마감 · 근태 기록을 읽어 만듦 · 찍으면 빠짐 — js/opslib.js opsAttTasks · 체크 = attDone)
   if(typeof opsAttTasks==='function') opsAttTasks(cache, savedOwner()||'', today).forEach(T=>list.push(T));
-  return list.sort((a,b)=>(a.due||'').localeCompare(b.due||''));
+  return list.sort((a,b)=>(a.due||'').localeCompare(b.due||'') || (a.time||'99:99').localeCompare(b.time||'99:99'));   // 같은 날이면 알림 시각 순 (2026-12-01)
 }
 function todayDueHTML(){
   const today=ymd(new Date()), list=myDueList();

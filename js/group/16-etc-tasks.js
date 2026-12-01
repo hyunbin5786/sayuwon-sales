@@ -73,7 +73,14 @@ function alertSetHTML(){ const L=SY_ALERT.times(), n=L.length;
   return `<div class="al-set"><b>과업 알림</b>`   // 2026-11-27: 제목 아래 안내 글(「마감이 오늘이거나 지난 내 할 일을 …」)은 없앰
     + `<div class="al-count"><span>하루에 몇 번 알릴까요?</span><span class="al-step"><button type="button" class="btn primary" data-alminus${n?'':' disabled'} title="한 번 줄이기 (맨 뒤 시각을 뺌)" aria-label="알림 횟수 줄이기">−</button><b>${n ? n+'번' : '끔'}</b><button type="button" class="btn primary" data-aladd${n>=AL_MAX?' disabled':''} title="한 번 늘리기" aria-label="알림 횟수 늘리기">＋</button></span></div>`
     + (n ? `<ul class="al-list">${L.map(row).join('')}</ul>` : `<p class="hint al-say">알림을 끈 상태입니다.</p>`)
+    // 시각을 넣은 과업의 알림 (2026-12-01 · 운영팀 「직접 지정 · 통합으로 · 설정에서」): 그 시각 몇 분 전 — 모든 과업에 하나
+    + `<div class="al-count al-lead"><span>시각을 넣은 과업</span><select data-allead aria-label="시각을 넣은 과업 알림">${SY_ALERT.LEADS.map(v=>`<option value="${v}"${v===SY_ALERT.lead()?' selected':''}>${SY_ALERT.leadSay(v)}</option>`).join('')}</select></div>`
     + `</div>`; }
+async function etcSaveLead(v){ v=SY_ALERT.setLead(v); const me=savedOwner()||'', now=new Date().toISOString(), old=etcCatRec();
+  let prev={}; try{ prev=JSON.parse((old||{}).history||'{}')||{}; }catch(_){}
+  const item={...(old||{}), id: old ? old.id : 'el'+tdHash(me), callType:'개인업무목록', saved:(old&&old.saved)||now, takenBy:me, owner:me, summary:(old&&old.summary)||'나의 할일 설정', history:JSON.stringify({...prev, lists: prev.lists || etcCats(), order: prev.order || [], alertLead:v})};
+  await store.put(item); const i=cache.findIndex(x=>x.id===item.id); if(i>=0) cache[i]=item; else cache.push(item); }
+document.addEventListener('change', async e=>{ if(e.target.dataset?.allead==null) return; await etcSaveLead(e.target.value); alRepaint(); toast(`시각을 넣은 과업: ${SY_ALERT.leadSay(SY_ALERT.lead())} 알림`); });
 const alRepaint = () => { if(typeof paintMySet==='function') paintMySet(); };
 document.addEventListener('change', async e=>{ const d=e.target.dataset||{}, i = d.alp ?? d.alh ?? d.alm; if(i==null) return; const li=e.target.closest('li'); if(!li) return;
   const pm=li.querySelector('[data-alp]').value==='1', h12=+li.querySelector('[data-alh]').value, m=+li.querySelector('[data-alm]').value, t=((h12%12)+(pm?12:0))*60+m;

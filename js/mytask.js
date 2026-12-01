@@ -11,11 +11,11 @@ const tkDueShow = d => d===TK_NODUE ? '' : (d||'');
 function tkFromG(r, t){
   const ds=DOC_SUBS[t.id], subs=[...(ds ? ds.map(([k,l])=>({id:'d:'+k, title:l, done:!!(t.subs||{})[k], fixed:true})) : []), ...(t.xsubs||[]).map(x=>({id:x.id, title:x.title, done:!!x.done}))];
   const chg = t.id==='pplchk' ? pplChanges(t) : t.id==='erpfix' ? (t.changes||[]) : [];   // 무엇이 바뀌었는지 (예약 내역&전산 내역 확인 · 전산 예약 수정, 2026-11-21)
-  return { kind:'g', rid:r.id, tid:t.id, day:'', title:t.title, due:tkDueShow(t.due), done:!!t.done, memo:t.memo||'', subs, chg,
+  return { kind:'g', rid:r.id, tid:t.id, day:'', title:t.title, due:tkDueShow(t.due), time:SY.timeOk(t.time), done:!!t.done, memo:t.memo||'', subs, chg,
     src:`단체 · ${r.org||r.contact||'(업체 미정)'}${r.date?' · 방문 '+dateLabel(r.date):''}`, srcAttr:`data-myopen="${esc(r.id)}"`, canDel: !!t.custom };
 }
 function tkFromP(r, t){
-  return { kind:'p', rid:r.id, tid:t.id, day:'', title:t.title, due:tkDueShow(t.due), done:!!t.done, memo:t.memo||'', subs:(t.xsubs||[]).map(x=>({id:x.id, title:x.title, done:!!x.done})),
+  return { kind:'p', rid:r.id, tid:t.id, day:'', title:t.title, due:tkDueShow(t.due), time:SY.timeOk(t.time), done:!!t.done, memo:t.memo||'', subs:(t.xsubs||[]).map(x=>({id:x.id, title:x.title, done:!!x.done})),
     src:`개인 · ${r.contact||'(이름 없음)'}${r.date?' · '+dateLabel(String(r.date).slice(0,10)):''}`, srcAttr:`data-popen="${esc(r.id)}"`, canDel:false };
 }
 function tkFromE(o, day, extra){
@@ -23,11 +23,13 @@ function tkFromE(o, day, extra){
   const acc = d.acc ? accTkSrc(d) : null;   // 사고현황 접수에서 만든 과업 (2026-11-28): 단체 과업 줄처럼 — 이름은 과업 글만 · 「사고 · 장소 · 사고일」 단추(누르면 그 사고) · 구분 · 반복 칸 없이 마감만
   //  2026-11-30: 다른 화면에서 생긴 과업도 모두 같게 (js/opslib.js opsTaskLink — 공통 업무 배정 · 담당 자동 배정 · 예약 취소 요청 · d.link) — 「분실물」 · 「기업 프로모션」 … 단추(누르면 그 화면)
   const lk = !acc && typeof opsTaskLink==='function' ? opsTaskLink(d) : null;
-  return { kind:'e', rid:o.r.id, tid:'', day:day||'', title: acc ? acc.title : d.title, ...(acc ? {src:acc.src, srcAttr:`data-accopen="${esc(d.acc)}"`, link:1} : lk ? {src:lk.src, srcAttr:`data-goopen="${esc(lk.href)}"`, link:1} : {}), due: rep==='later' ? '' : (day||''), done:false, memo: acc && /^사고현황 접수 › /.test(d.memo||'') ? '' : (d.memo||''), d, rep,
+  return { kind:'e', rid:o.r.id, tid:'', day:day||'', title: acc ? acc.title : d.title, ...(acc ? {src:acc.src, srcAttr:`data-accopen="${esc(d.acc)}"`, link:1} : lk ? {src:lk.src, srcAttr:`data-goopen="${esc(lk.href)}"`, link:1} : {}), due: rep==='later' ? '' : (day||''), time:SY.timeOk(d.time), done:false, memo: acc && /^사고현황 접수 › /.test(d.memo||'') ? '' : (d.memo||''), d, rep,
     subs:(d.subs||[]).map(s=>({id:s.id, title:s.title||s.t||'', done:!!sd[s.id]})), canDel:true, ...(extra||{}) };
 }
 // 마감 순 (마감 없음은 맨 뒤)
-const tkSort = list => list.slice().sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999') || String(a.title).localeCompare(String(b.title),'ko'));
+//  같은 날이면 시각을 넣은 과업이 먼저 · 이른 시각부터 (2026-12-01)
+const tkTimeKey = T => T.time || '99:99';
+const tkSort = list => list.slice().sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999') || tkTimeKey(a).localeCompare(tkTimeKey(b)) || String(a.title).localeCompare(String(b.title),'ko'));
 
 // ---------- 줄 그리기 ----------
 function tkDueTxt(due){ const today=ymd(new Date()), n=daysFrom(today, due); return n<0 ? `<b class="late">${-n}일 지남</b>` : n===0 ? '<b class="late">오늘</b>' : `${n}일 남음`; }
@@ -54,6 +56,8 @@ function tkHTML(T){
   // 마감: 반복 없음 · 시스템 과업 = 날짜 칸(누르면 달력), 마감 없음 = 빈 날짜 칸, 반복 = 이번 날짜(글자)
   if(T.kind!=='e' || T.rep==='none' || T.rep==='later') meta.push(`<span class="tk-ctl tk-due" title="눌러서 마감 바꾸기">${dboxHTML('data-tkdue', T.due)}${T.due?`<small>${tkDueTxt(T.due)}</small>`:'<small>마감 없음</small>'}</span>`);
   else if(T.day) meta.push(`<span class="tk-when">${esc(opsDateLabel(T.day))} <small>${tkDueTxt(T.day)}</small></span>`);
+  // 알림 시각 (2026-12-01 · 고르면 그 시각 몇 분 전에 과업 알림 — 나의 할일 설정 · js/group/15-lock-popups.js checkTimed) · 마감 없는 과업은 없음 · 반복 업무는 날마다 같은 시각
+  if(T.due || (T.kind==='e' && T.rep!=='none' && T.rep!=='later')) meta.push(SY.timeBtn(T.time, `data-tktime="${key}"`).replace('class="timepick', 'class="tk-ctl timepick'));
   if(T.before && T.before.length) meta.push(`<button type="button" class="tk-ctl tk-add etc-past" data-etcpast="${esc(T.rid)}" title="${esc(T.before.map(opsDateLabel).join(', '))}">지난 ${T.before.length}일 모두 완료</button>`);
   const n=T.subs.filter(s=>s.done).length;
   // 2026-11-21: 삭제 = 카드 오른쪽 위 × · 세부 과업 · 메모는 단체예약 추후 과업처럼 칸을 미리 둠 · 바뀐 내용은 나의 할일에 안 씀 (단체예약 추후 과업 아래에만)
@@ -111,6 +115,10 @@ document.addEventListener('click', e=>{
       askDelete(`「${o.d.title}」 업무를 삭제할까요? (반복 업무면 앞으로의 날짜도 모두 없어집니다)`, async()=>{ await store.del(K.rid); cache=cache.filter(x=>x.id!==K.rid); renderMy(); if(typeof paintMyCount==='function') paintMyCount(); toast(`「${o.d.title}」 삭제했습니다.`); }); return; }
     askDelete('이 과업을 삭제할까요?', ()=>tkMut(K, x=>{ x.removed=true; }, ()=>false, '삭제')); return; }
 });
+// 알림 시각 (2026-12-01 · SY.timeBtn 'sy-time'): 과업 = t.time · 직접 넣은 업무 = d.time ('14:30' · 빼면 칸을 지움) — 담당이 여러 명이면 모두에게 같은 시각
+document.addEventListener('sy-time', e=>{ const k=e.detail.ds.tktime; if(k==null) return; const [kind,rid,tid,day]=k.split('|'), v=e.detail.time;
+  const set = x => { if((x.time||'')===v) return false; if(v) x.time=v; else delete x.time; };
+  tkMut({kind, rid, tid, day}, x=>set(x), d=>set(d), v ? `알림 시각 ${v}` : '알림 시각 뺌'); });
 // 세부 과업 칸: 적고 Enter → 추가 (다시 그린 뒤에도 그 칸에 커서) · 메모 칸: 칸을 벗어나면 저장, 줄이 늘면 칸도 늘어남 (2026-11-21)
 document.addEventListener('keydown', e=>{ const t=e.target; if(!t.matches?.('[data-tksubin]') || e.key!=='Enter' || e.isComposing) return; e.preventDefault();
   const v=t.value.trim(), K=tkKeyOf(t); if(!v || !K) return; t.disabled=true; const key=K.li.dataset.tk;

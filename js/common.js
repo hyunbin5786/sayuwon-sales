@@ -151,6 +151,11 @@ const SY = Object.freeze({
   //  고르고 「확인」(또는 바깥을 누름)하면 document 에 'sy-who' 이벤트: detail = {ds:단추의 data-…(복사), list:[고른 이름]} — 화면이 다시 그려져 단추가 없어져도 받음
   whoBtn: o => { const sel=SY.names(o.sel), lab = sel.length ? sel[0]+(sel.length>1 ? ` 외 ${sel.length-1}` : '') : (o.def||'담당 없음');
     return `<button type="button" class="whopick${o.cls?' '+o.cls:''}${sel.length?'':' def'}" ${o.attrs||''} data-wsel="${SY.esc(JSON.stringify(sel))}" data-wnames="${SY.esc(JSON.stringify(SY.names(o.names)))}" data-wdef="${SY.esc(o.def||'')}"${o.need?' data-wneed="1"':''} title="${SY.esc(o.title || (sel.length ? '담당: '+sel.join(', ') : '담당 고르기'))}" aria-haspopup="true">${SY.esc(lab)}</button>`; },
+  // 과업 시각 단추 (2026-12-01 · 나의 할일 · 단체 · 개인고객 추후 과업): 시각이 없으면 작은 「시각」 · 있으면 「14:30」 · 누르면 오전/오후 · 시 · 분(10분 단위) 고르기 (아래 「과업 시각 고르기」)
+  //  고르고 「확인」 · 「빼기」 하면 document 에 'sy-time' 이벤트: detail = {ds:단추의 data-…(복사), time:'14:30' 또는 ''(뺌)}
+  timeOk: v => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v||'')) ? String(v) : '',
+  timeBtn: (time, attrs) => { const t=SY.timeOk(time);
+    return `<button type="button" class="timepick${t?' on':''}" ${attrs||''} data-tval="${t}" title="${t ? '알림 시각 '+t+' · 눌러서 바꾸기' : '알림 시각 넣기'}" aria-haspopup="true">${t || '시각'}</button>`; },
   telBlank: v => /^010-?$/.test(String(v||'').trim()),   // 저절로 넣은 010- 만 든 값 = 빈 것 (2026-11-28 · 맨 아래 「전화번호 · 연락처 칸 공통」)
   // 큰 사본 저장소 (2026-11-21): 브라우저 저장소(localStorage)는 사이트마다 약 5MB 라 단체 기록 사본이 커지면 조용히 못 씀 →
   // IndexedDB(수백 MB) 에 키 하나 = 값 하나. 막혀 있으면 null · 조용히 넘어감
@@ -400,15 +405,16 @@ const SY_ALERT = (function(){
     if(noti('과업 알림 시험', '이렇게 뜹니다. 누르면 과업 알림 창이 열립니다.')) return 'noti'; help(true); return ''; };
   // 지금 시각의 알림을 띄움 (이미 본 시각이면 아무것도 안 함). fallback = 새 창이 끝내 안 열릴 때 그 화면 안에서 보일 함수(없어도 됨) · count = 알릴 것의 수(윈도우 알림 글에 씀)
   //  ① 창을 열어 봄(팝업을 허용한 브라우저는 여기서 끝) ② 막히면: 알림을 허용한 사람에게는 윈도우 알림 · 아닌 사람에게는 허용 방법 안내(하루 한 번) ③ 그리고 화면을 처음 누를 때 창을 엶
-  const show = (fallback, count) => { const k=keyNow(); if(!k || seen(k) || armed) return;
+  //  2026-12-01: key · text = 과업 시각 알림(timedDue) — 그 과업 · 그 날 · 그 시각마다 한 번 (key = 「날짜|t:…」) · 윈도우 알림 글
+  const show = (fallback, count, key, text) => { const k=key||keyNow(); if(!k || seen(k) || armed) return;
     if(openWin()){ mark(k); return; }
     armed=true; const docs=[document]; try{ if(window.top!==window && window.top.document) docs.push(window.top.document); }catch(_){}   // 첫 화면의 보이지 않는 과업 계산 창: 바깥 화면을 누를 때
     let myNoti=null;
     const go = e => { docs.forEach(d=>{ try{ d.removeEventListener('click', go, true); }catch(_){} }); armed=false; try{ if(myNoti) myNoti.close(); }catch(_){}
-      try{ const k2=keyNow(); if(!k2 || seen(k2)) return;   // 그사이 다른 탭이 띄웠으면 또 띄우지 않음
+      try{ const k2=key||keyNow(); if(!k2 || seen(k2)) return;   // 그사이 다른 탭이 띄웠으면 또 띄우지 않음
         const v=e && e.view, ok = openWin(v) || (v!==window && openWin()) || (v!==topWin() && openWin(topWin())); mark(k2); if(!ok && fallback) fallback(); }catch(_){} };
     docs.forEach(d=>d.addEventListener('click', go, true));
-    myNoti = noti('과업 알림', `${count ? `확인할 할 일이 ${count}건 있습니다.` : '확인할 할 일이 있습니다.'} 눌러서 보기`, ()=>go(null));
+    myNoti = noti('과업 알림', text || `${count ? `확인할 할 일이 ${count}건 있습니다.` : '확인할 할 일이 있습니다.'} 눌러서 보기`, ()=>go(null));
     if(!myNoti) help(); };   // 알림도 허용하지 않은 브라우저: 허용 방법 안내 (하루 한 번)
   const LS='sy_alert_times', DEF=[480,660,780,1020];
   const clean = a => [...new Set((a||[]).map(Number).filter(n=>Number.isFinite(n) && n>=0 && n<1440))].sort((x,y)=>x-y);
@@ -419,10 +425,18 @@ const SY_ALERT = (function(){
   const label = (L=times()) => L.length ? L.map(say).join(' · ') : '알림 끔';
   // 지금 시각이 지난 마지막 알림 시각의 이름 (예전 기록과 같게 정시는 「8」, 그 밖은 분 「510」) · 없으면 null
   const slot = d => { const m=d.getHours()*60+d.getMinutes(), t=times().filter(x=>m>=x).pop(); return t==null ? null : String(t%60 ? t : t/60); };
+  // 과업 시각 알림 (2026-12-01 · 나의 할일 설정 「시각 알림」): 시각을 넣은 과업을 그 시각 몇 분 전에 알림 — 사람마다 하나 (0 = 정각) · 이 컴퓨터(sy_alert_lead) + 공유 기록(내 개인업무목록 줄의 alertLead)
+  const LEAD_LS='sy_alert_lead', LEAD_DEF=10, LEADS=[0,5,10,15,30,60];
+  const lead = () => { try{ const v=localStorage.getItem(LEAD_LS); if(v!=null && LEADS.includes(+v)) return +v; }catch(_){} return LEAD_DEF; };
+  const setLead = v => { v=LEADS.includes(+v) ? +v : LEAD_DEF; try{ localStorage.setItem(LEAD_LS, String(v)); }catch(_){} return v; };
+  const leadSay = v => v ? (v>=60 ? `${v/60}시간 전` : `${v}분 전`) : '정각';
+  // 그 과업의 알림을 띄울 때가 됐나: day = 그 과업의 날(오늘이어야) · time = 'HH:MM' · 이미 지난 시각도 (안 끝냈으면) 한 번
+  const timedDue = (day, time, now=new Date()) => { const t=/^(\d\d):(\d\d)$/.exec(time||''); if(!t) return false; const today=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+    return day===today && now.getHours()*60+now.getMinutes() >= (+t[1])*60+(+t[2])-lead(); };
   const openWin = from => { let w=null; try{ w=(from||window).open(new URL('group.html?alert=1', location.href).href, 'sy_alert', 'width=760,height=560,resizable=yes,scrollbars=yes'); }catch(_){} if(w){ try{ w.focus(); }catch(_){} } return !!w; };
   // 내가 맡은 고객 견적 요청 (나의 할일 메인의 「고객 견적 요청」과 같은 기준 · 단체 화면이 받아 이 브라우저에 적어 둔 것 sy_my_quotereq)
   const quoteReqs = me => { try{ const q=JSON.parse(localStorage.getItem('sy_my_quotereq')||'null')||{}; return me && (!(q.owners||[]).length || q.owners.includes(me)) ? (q.items||[]) : []; }catch(_){ return []; } };
-  return Object.freeze({ DEF, times, set, hm, say, label, slot, openWin, show, keyNow, seen, mark, quoteReqs, help, test, notiPerm });
+  return Object.freeze({ DEF, times, set, hm, say, label, slot, openWin, show, keyNow, seen, mark, quoteReqs, help, test, notiPerm, LEADS, lead, setLead, leadSay, timedDue });
 })();
 // ===== 전화번호 · 연락처 칸 공통 (2026-11-28 · 운영팀이 정한 화면 규칙 — CLAUDE.md 8절): 입력 칸에 data-tel 만 붙이면 됨 =====
 //  ① 빈 칸을 누르면(들어가면) 010- 이 저절로 · 커서는 그 뒤  ② 치는 동안 - 를 저절로 (SY.phoneTyping — 02 · 031 · 1588 도 자릿수에 맞춰)  ③ 아무것도 더 안 치고 나가면 도로 비움 · 나갈 때 모양을 한 번 더 맞춤
@@ -431,6 +445,32 @@ const SY_ALERT = (function(){
   document.addEventListener('focusin', e=>{ const el=T(e); if(!el || el.value) return; el.value='010-'; el.dataset.autop='1'; setTimeout(()=>{ try{ el.setSelectionRange(4,4); }catch(_){} }, 0); });
   document.addEventListener('input', e=>{ const el=T(e); if(!el) return; if(/^delete/.test(e.inputType||'')) delete el.dataset.autop; el.value=SY.phoneTyping(el, e.inputType); });
   document.addEventListener('focusout', e=>{ const el=T(e); if(!el) return; delete el.dataset.autop; if(SY.telBlank(el.value)){ el.value=''; return; } const f=SY.fmtPhone(el.value); if(f) el.value=f; });
+})();
+// ===== 과업 시각 고르기 (2026-12-01 · SY.timeBtn 이 만든 단추): 누르면 단추 아래에 오전/오후 · 시 · 분 고르기 + 「확인」(+ 시각이 있으면 「빼기」) =====
+//  시각이 없을 때 처음 보이는 값 = 지금의 다음 정시 · 바깥을 누르거나 Esc = 바꾸지 않고 닫음
+(function(){ let P=null;
+  const close = () => { if(!P) return; P.box.remove(); P=null; };
+  const fire = (ds, time, el) => document.dispatchEvent(new CustomEvent('sy-time', {detail:{ds, time, el}}));
+  const open = btn => { const cur=SY.timeOk(btn.dataset.tval); let h, m;
+    if(cur){ h=+cur.slice(0,2); m=Math.floor(+cur.slice(3)/10)*10; } else { h=Math.min(new Date().getHours()+1, 23); m=0; }
+    const pm=h>=12, h12=h%12||12;
+    const box=document.createElement('div'); box.className='timepop'; box.setAttribute('role','dialog'); box.setAttribute('aria-label','알림 시각 고르기');
+    box.innerHTML = `<div class="tp-row"><select data-tpp aria-label="오전 · 오후"><option value="0"${pm?'':' selected'}>오전</option><option value="1"${pm?' selected':''}>오후</option></select>`
+      + `<select data-tph aria-label="시">${[12,1,2,3,4,5,6,7,8,9,10,11].map(x=>`<option value="${x}"${x===h12?' selected':''}>${x}시</option>`).join('')}</select>`
+      + `<select data-tpm aria-label="분">${[0,10,20,30,40,50].map(x=>`<option value="${x}"${x===m?' selected':''}>${x ? x+'분' : '정각'}</option>`).join('')}</select></div>`
+      + `<div class="tp-foot">${cur ? '<button type="button" class="btn sm primary" data-tpdel>빼기</button>' : ''}<button type="button" class="btn sm primary" data-tpok>확인</button></div>`;
+    document.body.appendChild(box);
+    const r=btn.getBoundingClientRect(), bw=box.offsetWidth, bh=box.offsetHeight;
+    box.style.left=Math.max(8, Math.min(r.left, innerWidth-bw-8))+'px'; box.style.top=(r.bottom+bh+8>innerHeight && r.top-bh-4>8 ? r.top-bh-4 : r.bottom+4)+'px';
+    P={box, btn, ds:{...btn.dataset}, cur}; box.querySelector('select').focus(); };
+  document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('.timepick'); if(!b) return; e.preventDefault(); e.stopPropagation(); const was=P && P.btn===b; close(); if(!was && !b.disabled) open(b); }, true);
+  document.addEventListener('mousedown', e=>{ if(P && !P.box.contains(e.target) && !(e.target.closest && e.target.closest('.timepick'))) close(); }, true);
+  document.addEventListener('click', e=>{ if(!P || !(e.target.closest && e.target.closest('.timepop'))) return; const ok=e.target.closest('[data-tpok]'), del=e.target.closest('[data-tpdel]'); if(!ok && !del) return; e.preventDefault();
+    const {box, btn, ds, cur}=P; let t='';
+    if(ok){ const pm=box.querySelector('[data-tpp]').value==='1', h=(+box.querySelector('[data-tph]').value%12)+(pm?12:0), m=+box.querySelector('[data-tpm]').value; t=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`; }
+    close(); if(t!==cur) fire(ds, t, btn); });
+  document.addEventListener('keydown', e=>{ if(P && e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); close(); } }, true);
+  addEventListener('resize', close);
 })();
 // ===== 담당 여러 명 고르기 (2026-11-30 · SY.whoBtn 이 만든 단추): 누르면 단추 아래에 멤버 체크 목록 · 맨 위 「○○ (기본)」(있을 때) = 아무도 안 고름 =====
 //  「확인」 또는 목록 바깥을 누르면 고른 것이 바뀐 때만 'sy-who' 이벤트 · Esc = 바꾸지 않고 닫음 · data-wneed 면 한 명 이상이어야 닫힘
