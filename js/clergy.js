@@ -142,6 +142,7 @@
   document.addEventListener('input', e=>{ if(['aName','aPhone','aOrg','aDate'].includes(e.target.id)) turnHint(); });   // 연락처의 010- · - 서식은 공통 처리(data-tel · js/common.js 맨 아래)
   buildAdd();
   // 조회 기간 칸 (2026-12-01): 방문일 방식 · 비우면 처음 / 끝까지 · 「전체」 = 둘 다 비움
+  { const t=SY.ymd(new Date()); $('#pFrom').value=t.slice(0,4)+'-01-01'; $('#pTo').value=t; }   // 처음 열 때 = 올해 1월 1일 ~ 오늘 (2026-12-01 운영팀)
   [['pFrom','처음부터'],['pTo','끝까지']].forEach(([id, ph])=>{ const p=$('#'+id); makeDateBox(p); p.previousElementSibling.placeholder=ph; p.addEventListener('input', render); });
   $('#pAll').onclick=()=>{ ['pFrom','pTo'].forEach(id=>{ const p=$('#'+id); p.value=''; p.dispatchEvent(new Event('input')); }); };
   async function saveNew(r){   // 회차는 서버가 넣는 순간 다시 셈
