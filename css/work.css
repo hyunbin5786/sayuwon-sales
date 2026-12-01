@@ -151,3 +151,11 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-rt tr.wk-new td{background:var(--amber-soft)}
 #xlPos td small{display:inline;margin-left:4px}
 @media (max-width:700px){ .wk-title .right #xlBtn{display:none} .wk-gfoot{display:none} #xlModal,#posModal{padding:12px 6px} }
+/* 끌어 놓기 확인 창 (2026-12-01 · 그냥 옮기기 / 맞바꾸기 · 사유) */
+.pmodal .panel.wk-mvwin{max-width:440px}
+.wk-mvk{display:flex;gap:16px;flex-wrap:wrap}
+.wk-tr{margin:0 !important;font-size:var(--fs-13);color:var(--pine);font-weight:600}
+.wk-tr:empty{display:none}
+#mvWhyBox[hidden]{display:none}
+.wk-form .wk-ck input{width:auto;height:auto;margin:0;accent-color:var(--pine)}
+.wk-mvk label.wk-ck{font-size:var(--fs-13-5);white-space:nowrap}

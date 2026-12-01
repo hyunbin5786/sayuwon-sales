@@ -119,20 +119,55 @@
   document.addEventListener('dragleave', e=>{ const t=e.target.closest && e.target.closest('.wk-cell'); if(t && !t.contains(e.relatedTarget)) t.classList.remove('over'); });
   document.addEventListener('drop', e=>{ const t=e.target.closest && e.target.closest('.wk-g .wk-cell'); if(!t || !drag) return; e.preventDefault();
     const from={...drag}, to={day:t.dataset.day, pos:t.dataset.pos}, copy=(e.altKey||e.ctrlKey) && !!from.pos; drag=null; t.classList.remove('over');
-    moveChip(from, to, copy); });
+    moveAsk(from, to, copy); });   // 끌어 놓으면 확인 창 (2026-12-01)
   //  옮기기 · 넣기 · 빼기 하나로: from.pos 가 '' = 휴무에서 꺼냄 · to.pos 가 '' = 휴무로(뺌)
-  function moveChip(from, to, copy){
-    if(from.day===to.day && from.pos===to.pos) return;
-    if(!from.pos && !to.pos) return;
-    if(to.pos && (cellsOf(to.day)[to.pos]||[]).some(x=>x && x.s===from.s) && !(from.pos && from.day===to.day && !copy)) { toast(`${show(from.s)} 님은 이미 그 자리에 있습니다.`); return; }
-    const what = `${show(from.s)} · ${md(from.day)} ${from.pos ? posName(from.pos) : '휴무'} → ${from.day===to.day ? '' : md(to.day)+' '}${to.pos ? posName(to.pos) : '휴무'}${copy ? ' (복사)' : ''}`;
-    edit(h=>{ const C=h.cells=h.cells||{}; let ch={s:from.s}, did=false;
-      if(from.pos){ const L=(C[from.day]||{})[from.pos]||[], i=L.findIndex(x=>x && x.s===from.s); if(i<0) return false; ch={...L[i]}; if(!copy){ L.splice(i,1); did=true; } }
-      // 휴무 줄에서 꺼내면 이름만 (출근 시각은 기본 8시 · 2026-12-01 근무 규칙에서 시각을 뺌)
-      if(to.pos){ C[to.day]=C[to.day]||{}; const L=C[to.day][to.pos]=C[to.day][to.pos]||[]; if(!L.some(x=>x && x.s===from.s)){ L.push(ch); did=true; } }
-      if(to.pos && !(h.staff||[]).includes(from.s)) h.staff=[...(h.staff||[]), from.s];
-      return did; }, what); }
+  //  한 사람을 from → to 로 (h = 달 줄 · from.pos '' = 휴무에서 꺼냄 · to.pos '' = 휴무로(뺌) · copy = 원래 자리에 남김) — 바뀌었으면 true
+  function mvApply(h, from, to, s, copy){ const C=h.cells=h.cells||{}; let ch={s}, did=false;
+    if(from.pos){ const L=(C[from.day]||{})[from.pos]||[], i=L.findIndex(x=>x && x.s===s); if(i<0) return false; ch={...L[i]}; if(!copy){ L.splice(i,1); did=true; } }
+    if(to.pos){ C[to.day]=C[to.day]||{}; const L=C[to.day][to.pos]=C[to.day][to.pos]||[]; if(!L.some(x=>x && x.s===s)){ L.push(ch); did=true; } }
+    if(to.pos && !(h.staff||[]).includes(s)) h.staff=[...(h.staff||[]), s];
+    return did; }
+  const spot = (d, p, base) => `${base && d===base ? '' : md(d)+' '}${p ? posName(p) : '휴무'}`;
+  const mvWhat = (from, to, copy) => `${show(from.s)} · ${md(from.day)} ${from.pos ? posName(from.pos) : '휴무'} → ${spot(to.day, to.pos, from.day)}${copy ? ' (복사)' : ''}`;
+  //  옮겨도 되는지 (안 되면 이유)
+  function mvCheck(from, to, copy){ if(from.day===to.day && from.pos===to.pos) return '-'; if(!from.pos && !to.pos) return '-';
+    if(to.pos && (cellsOf(to.day)[to.pos]||[]).some(x=>x && x.s===from.s) && !(from.pos && from.day===to.day && !copy)) return `${show(from.s)} 님은 이미 그 자리에 있습니다.`; return ''; }
+  //  이름표 창 「빼기」 · 휴대폰 「고치기」의 × · ＋ — 바로 (확정 뒤면 사유)
+  function moveChip(from, to, copy){ const bad=mvCheck(from, to, copy); if(bad){ if(bad!=='-') toast(bad); return; }
+    edit(h=>mvApply(h, from, to, from.s, copy), mvWhat(from, to, copy)); }
 
+  // ---------- 끌어 놓기 확인 창 (2026-12-01 운영팀 「드래그앤드롭을 하면 팝업 · 맞다고 누르면 사유 · 트레이드와 그냥 배정 옮기기를 나눠서 · 트레이드는 그 사람도 옮김」) ----------
+  //  「그냥 옮기기」 = 끈 사람만 · 「맞바꾸기」 = 놓은 칸의 사람(휴무 줄에 놓으면 그날 쉬는 사람) 가운데 고른 사람이 끈 사람의 원래 자리로
+  //  사유: 확정 뒤에는 꼭(이 창에서 고름 · 처음 정한 대로 짜는 동안은 묻지 않음) · Alt(Ctrl) 복사는 맞바꾸기 없음
+  let mv=null;
+  const mvCands = (from, to) => (to.pos ? (cellsOf(to.day)[to.pos]||[]).filter(x=>x && x.s).map(x=>x.s) : offOf(to.day)).filter(s=>s!==from.s);
+  function moveAsk(from, to, copy){ const bad=mvCheck(from, to, copy); if(bad){ if(bad!=='-') toast(bad); return; }
+    const cands = copy ? [] : mvCands(from, to); mv={from, to, copy, cands};
+    $('#mvWhat').textContent=mvWhat(from, to, copy);
+    $('#mvKind').innerHTML = `<label class="wk-ck"><input type="radio" name="mvk" value="move" checked><span>그냥 옮기기</span></label>`
+      + (cands.length ? `<label class="wk-ck"><input type="radio" name="mvk" value="trade"><span>맞바꾸기</span></label>` : '');
+    $('#mvWho').innerHTML = cands.map(s=>`<option value="${esc(s)}">${esc(show(s))}</option>`).join(''); $('#mvWhoL').hidden=true;
+    const fixed=!!(W && W.fixed); $('#mvWhyBox').hidden=!fixed;
+    $('#mvWhy').innerHTML=`<option value="">고르기</option>`+reasons().map(r=>`<option>${esc(r)}</option>`).join(''); $('#mvEtc').value=''; $('#mvEtcL').hidden=true;
+    mvTrade(); showErr('#mvErr', ''); openM('#mvModal'); }
+  //  맞바꿀 사람이 정해지면 그 사람이 어디로 가는지 글로
+  function mvTrade(){ if(!mv) return; const tr=($('#mvModal input[name="mvk"]:checked')||{}).value==='trade', b=$('#mvWho').value;
+    $('#mvWhoL').hidden=!tr; $('#mvOk').textContent = tr ? '맞바꾸기' : '옮기기';
+    $('#mvTr').textContent = tr && b ? `${show(b)} · ${spot(mv.to.day, mv.to.pos)} → ${spot(mv.from.day, mv.from.pos, mv.to.day)}` : ''; }
+  $('#mvModal').addEventListener('change', e=>{ if(e.target.name==='mvk' || e.target.id==='mvWho') mvTrade();
+    if(e.target.id==='mvWhy'){ $('#mvEtcL').hidden=!isEtc(e.target.value); showErr('#mvErr', ''); if(!$('#mvEtcL').hidden) $('#mvEtc').focus(); } });
+  $('#mvOk').onclick = () => { const M=mv; if(!M) return; const tr=($('#mvModal input[name="mvk"]:checked')||{}).value==='trade', b=$('#mvWho').value;
+    if(tr && !b){ showErr('#mvErr', '맞바꿀 사람을 골라 주세요.'); return; }
+    let reason='';
+    if(W && W.fixed){ const r=$('#mvWhy').value, t=$('#mvEtc').value.trim();
+      if(!r){ showErr('#mvErr', '사유를 골라 주세요.'); return; }
+      if(isEtc(r) && !t){ showErr('#mvErr', '사유를 적어 주세요.'); $('#mvEtc').focus(); return; }
+      reason = isEtc(r) ? `${r.replace(/\s*\(.*\)\s*$/,'')}: ${t}` : r; }
+    mv=null; closeM('#mvModal');
+    const back={day:M.to.day, pos:M.to.pos}, home={day:M.from.day, pos:M.from.pos};
+    const what = tr ? `맞바꿈 · ${show(M.from.s)} ${md(M.from.day)} ${M.from.pos ? posName(M.from.pos) : '휴무'} ↔ ${show(b)} ${spot(M.to.day, M.to.pos, M.from.day)}` : mvWhat(M.from, M.to, M.copy);
+    mchange(h=>{ const a=mvApply(h, M.from, M.to, M.from.s, M.copy); const c=tr ? mvApply(h, {...back, s:b}, home, b, false) : false; return a || c; }, what, reason); };
+  $('#mvEtc').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); $('#mvOk').click(); } });
   // ---------- 이름표 창 (표시 · 빼기) ----------
   let chipCur=null, chipBase='';
   const chipSnap = () => JSON.stringify([$('#chipM').value.trim()]);

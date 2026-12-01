@@ -392,6 +392,7 @@ function calHTML(today){
     + `<div class="cal-day cal-r"><b class="cal-dh">${esc(opsDateLabel(calDay))}</b>`
     + (dv.length||de.length ? `<ul>${dv.map(x=>`<li class="cv-i"><span class="cv-l">${calTag(CAL_GRP)} <a class="cv-org" href="group.html?open=${encodeURIComponent(x.id)}" title="이 단체예약 열기">${esc(x.org)}</a>${x.n?` ${esc(x.n)}명`:''}${x.tm?` · ${esc(x.tm)}`:''}${x.st==='가예약'?' <small>(가예약)</small>':''}</span>${x.items.length?`<div class="cv-items">${x.items.map(i=>`<span>${esc(i.t)}${i.s?`<em>담당 ${esc(i.s)}</em>`:''}</span>`).join('')}</div>`:''}</li>`).join('')}`
         + `${de.map(x=>{ const c=calCat(x); return `<li class="ce-i" style="background:${c[2]}" data-cedit="${esc(x.id)}" title="누르면 고치기 · 삭제"><span>${calTag(c)} ${per(x)}${x.tm?`<b class="ctm">${esc(x.tm)}</b> · `:''}<b class="ce-t" style="color:${c[1]}">${esc(x.title)}</b></span></li>`; }).join('')}</ul>` : '<p class="hint">이날 단체 방문 · 일정이 없습니다.</p>')
+    + calWorkHTML(calDay, today, (getUser()||{}).name||'')   // 그날 근무자 회색 상자 (2026-12-01 · 근무일정표)
     + `</div></div>`;
 }
 function calRestore(){}   // 예전 칸 안 입력(제목 · 시간 · 끝나는 날)은 없앰 (2026-11-24) — 「+」 팝업으로
@@ -571,23 +572,20 @@ document.addEventListener('click', e=>{
     ntSave(fn, `${id?'고침':'등록'} ${title}`).then(ntClose).catch(er=>{ e.target.disabled=false; err.textContent=(id?'저장하지':'등록하지')+' 못했습니다: '+(er.code||er.message); });
   }
 });
-// ===== 오늘 · 내일 근무자 (2026-12-01 · 공지사항 자리 · 근무일정표 work.html 의 달 줄 workYYYYMM · 자리 이름은 설정 줄 workcfg) =====
-// 오늘 근태 (2026-12-01 · js/att.js 의 근태 줄 att… · 오늘 근무자 + 오늘 기록이 있는 사람) — 줄을 누르면 그 사람의 근태 창(누구의 것이든 고침 · 운영팀 「다 수정할 수 있도록」)
-function attHTML(today, me){ const cfg=histOf('workcfg'), W=histOf(opsWorkId(today.slice(0,7))), recs={};
-  (lastItems||[]).forEach(it=>{ if(it.deleted || it.callType!=='근태') return; let h=null; try{ h=JSON.parse(it.history||'null'); }catch(_){} const r=h && h.days && h.days[today]; if(r && h.name) recs[h.name]=r; });
-  const names=[...new Set([...opsWorkDay(W, cfg, today).flatMap(x=>x.list.map(p=>p.s)), ...Object.keys(recs)])];
-  if(!names.length) return '';
-  return `<div class="dwk-day dwk-att"><div class="dwk-h"><b>오늘 근태</b></div><ul class="dwk-list">${names.map(n=>{ const r=recs[n]||{};
-    return `<li><button type="button" class="dwk-pos dwk-attn${me && n===me ? ' me' : ''}" data-attopen="${esc(n)}" title="출근 · 퇴근 고치기">${esc(opsWorkShow(cfg, n))}</button><span class="dwk-who">${r.in ? esc(r.in) : '-'} → ${r.out ? esc(r.out) : '-'}</span></li>`; }).join('')}</ul></div>`; }
+// ===== 캘린더 고른 날의 근무자 (2026-12-01 운영팀 「근무 캘린더니까 우리 캘린더 아래에도 작게 · 회색 박스로 근무자 · 그러면 공지사항은 원래 자리에」) =====
+//  캘린더 오른쪽(휴대폰은 아래) 그날 일정 목록 밑의 회색 상자: 근무일정표(work.html · 달 줄 workYYYYMM · 구분 이름은 workcfg)의 그날 구분별 근무자 · 내 이름 강조 · 근무표가 없는 달이면 안 보임
+//  오늘이면 이름을 누르면 그 사람의 근태 창(js/att.js — 출근 · 퇴근 시각 · 누구의 것이든 고침 · 말풍선에 출근 → 퇴근)
+//  예전(같은 날 오전)에는 공지사항 자리에 「오늘 · 내일 근무자」 · 「오늘 근태」 칸을 두었다가 이것으로 옮김 · 배포 사이트에서는 근무일정표를 가리는 동안 안 보임
+function calWorkHTML(d, today, me){ if(devOff('work.html')) return ''; const cfg=histOf('workcfg'), W=histOf(opsWorkId(String(d).slice(0,7))); if(!W) return '';
+  const L=opsWorkDay(W, cfg, d), isT=d===today, recs={};
+  if(isT) (lastItems||[]).forEach(it=>{ if(it.deleted || it.callType!=='근태') return; let h=null; try{ h=JSON.parse(it.history||'null'); }catch(_){} const r=h && h.days && h.days[d]; if(r && h.name) recs[h.name]=r; });
+  const nm = s => { const t=esc(opsWorkShow(cfg, s)), cls=me && s===me ? ' me' : '';
+    if(!isT) return `<span class="cwk-n${cls}">${t}</span>`; const r=recs[s]||{};
+    return `<button type="button" class="cwk-n${cls}" data-attopen="${esc(s)}" title="근태 · 출근 ${esc(r.in||'-')} → 퇴근 ${esc(r.out||'-')} (누르면 고치기)">${t}</button>`; };
+  return `<div class="cal-wk"><div class="cwk-h"><b>근무자</b>${W.fixed ? '' : '<small>작성 중</small>'}<a href="work.html?ym=${esc(String(d).slice(0,7))}" title="근무일정표 열기">근무일정표</a></div>`
+    + (L.length ? `<ul>${L.map(x=>`<li><span class="cwk-p">${esc(x.pos.name)}</span><span class="cwk-w">${x.list.map(p=>nm(p.s)).join(', ')}</span></li>`).join('')}</ul>` : '<p class="cwk-e">근무자가 없습니다.</p>') + `</div>`; }
 document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('[data-attopen]'); if(b && window.syAtt){ e.preventDefault(); window.syAtt.open(b.dataset.attopen, opsToday()); } });
 document.addEventListener('sy-att', ()=>dashSoon(300));
-function workHTML(today, tomorrow, me){ const cfg=histOf('workcfg');
-  const day = d => { const W=histOf(opsWorkId(d.slice(0,7))), L=opsWorkDay(W, cfg, d), lab=((W && W.days && W.days[d])||{}).label||'';
-    const body = !W ? `<p class="hint dempty">근무표가 없습니다.</p>`
-      : L.length ? `<ul class="dwk-list">${L.map(x=>`<li><span class="dwk-pos">${esc(x.pos.name)}</span><span class="dwk-who">${x.list.map(p=>`<span class="${me && p.s===me ? 'me' : ''}">${esc(opsWorkShow(cfg, p.s))}${p.m ? `<small>(${esc(p.m)})</small>` : ''}</span>`).join(', ')}</span></li>`).join('')}</ul>`
-      : `<p class="hint dempty">근무자가 없습니다.</p>`;
-    return `<div class="dwk-day"><div class="dwk-h"><b>${d===today ? '오늘' : '내일'}</b><span>${esc(SY.dateDisp(d))}</span>${lab ? `<span class="dwk-lab">${esc(lab)}</span>` : ''}${W && !W.fixed ? `<span class="dwk-draft">작성 중</span>` : ''}</div>${body}</div>`; };
-  return `<div class="dcol-h"><b>근무자</b><a class="cm-btn" href="work.html" title="근무일정표 열기">근무일정표</a></div>` + day(today) + day(tomorrow) + attHTML(today, me); }
 function renderDash(){ if(!dashData) return; paintRange();
   // 2026-11-24 배치: 4열 · 2행 — ① 1행 캘린더(단체 방문 + 일정표) · 2행 공지사항 ② 개인고객 전화 ③ 단체고객 전화 (두 행 통째로) ④ 1행 개인 업무(멤버 고르기 · 기본 전체) · 2행 공통 업무(담당 없는 과업)
   const today=opsToday(), tm=new Date(today+'T00:00'); tm.setDate(tm.getDate()+1); const tomorrow=opsYmd(tm), me=(getUser()||{}).name||'';
@@ -676,7 +674,7 @@ function renderDash(){ if(!dashData) return; paintRange();
     // 2026-11-25 배치: 1행 = 캘린더(1 · 2열) · 개인고객 전화(3열) · 개인 업무(4열) / 2행 = 오늘 마감(1열) · 공지사항(2열) · 단체고객 전화(3열) · 공통 업무(4열)
     + `<div class="dcol dcal-col">${calHTML(today)}</div>`
     + todayBox()
-    + (devOff('work.html') ? `<div class="dcol dnotice">${noticeHTML()}</div>` : `<div class="dcol dnotice dwork">${workHTML(today, tomorrow, me)}</div>`)   // 2026-12-01 운영팀 요청: 공지사항 자리에 오늘 · 내일 근무자 (공지 자료는 지우지 않음 · 근무일정표를 배포 사이트에서 가리는 동안은 예전처럼 공지사항)
+    + `<div class="dcol dnotice">${noticeHTML()}</div>`   // 2026-12-01 저녁: 공지사항은 원래 자리 그대로 (근무자는 캘린더 아래 회색 상자 — calWorkHTML)
     + box('개인','개인 고객 응대', mine.filter(r=>r.kind==='개인'), '', {cls:'dpc', who:1})
     + box('단체','단체 고객 응대', mine.filter(r=>r.kind==='단체'), '', {cls:'dgc'})
     + commonBox()   // 2026-11-30: 4열은 공통 업무가 위 · 개인 업무가 아래 (운영팀 요청 · 자리는 css/portal.css)
