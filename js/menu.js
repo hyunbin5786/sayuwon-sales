@@ -66,7 +66,9 @@ window.syFont = (function(){
   //  기본값(설정에 없는 항목 · 새로 생긴 항목): PC · 모바일 모두 보임 / 나의 할일 = 모바일만 (PC 는 헤더에 버튼이 있음) / 메뉴 설정 = PC 만. 메뉴 설정은 PC 에서 늘 보임 (못 끄게 — 끄면 다시 켤 길이 없음)
   //  받아 온 설정은 이 브라우저에 기억(sy_menu_cfg)해 두고 화면을 열 때 바로 씀 → 뒤에서 새로 받아 달라졌으면 메뉴를 다시 그림. 로그인해야 보이는 항목은 설정과 상관없이 로그인해야 보임
   //  로그인 없이 (2026-11-27): 설정 값의 셋째 g = 로그인하지 않은 사람에게도 보일지. 기본값 = 위 G 의 login · guest 표시 그대로 (전화응대 멘트 · 예약현황 공유 · 분실물 찾기 = 보임 · 나머지 = 안 보임 · 저장된 설정에 g 가 없으면 이 기본값).
-  //   G 의 login · guest 표시는 이제 「그 화면이 로그인 없이 실제로 열리는가」를 뜻함 (GK) — 열리지 않는 화면은 설정 창에서 칸이 잠겨 있고 설정에 g:true 가 들어 있어도 보이지 않음 (눌러도 첫 화면으로 튕기기만 하므로).
+  //   G 의 login · guest 표시는 「그 화면이 로그인 없이 실제로 열리는가」를 뜻함 (GK) — 「로그인 없이」의 기본값으로만 씀.
+  //   2026-12-01 운영팀 요청: 모든 메뉴의 「로그인 없이」 칸을 풀었음 — 체크한 것은 로그인 안 한 사람에게도 보임. 로그인해야 열리는 화면은 눌러도 첫 화면(로그인)으로 감 (화면 머리의 로그인 확인 · 서버 로그인 규칙은 그대로)
+  //   로그인 안 한 사람이 「나의 할일」 · 「메뉴 설정」을 누르면 첫 화면(로그인)으로 보냄
   //   화면을 새로 로그인 없이 열게 하려면: 그 화면 HTML 머리의 로그인 확인과 서버 동작부터 따로 정한 뒤 G 에 guest 표시. 로그인 안 한 사람에게는 g 와 PC · 모바일 체크를 둘 다 만족해야 보임
   //   첫 화면의 로그인 전 바로가기(index.html .gshare 의 data-gmenu="열쇠")도 g 를 따름 (guestSync · PC · 모바일 체크와는 상관없이)
   const MQ = matchMedia('(max-width:700px)');
@@ -76,7 +78,7 @@ window.syFont = (function(){
   const cfgOf = (k, f) => { const c=cfg[k]; return c && typeof c[f]==='boolean' ? c[f] : DEF(k)[f]; };
   const shown = k => (k==='menucfg' && !MQ.matches) ? true : cfgOf(k, MQ.matches ? 'm' : 'pc');
   const isItem = it => !!(it.href || it.chips || it.cfgBtn);
-  const guestOk = k => !!GK[k] && cfgOf(k, 'g');   // 로그인하지 않은 사람에게 보일지: 로그인 없이 열리는 화면이고 「로그인 없이」가 체크돼 있을 때만
+  const guestOk = k => cfgOf(k, 'g');   // 로그인하지 않은 사람에게 보일지: 「로그인 없이」가 체크돼 있을 때 (기본값 DEF = 로그인 없이 열리는 화면만 체크)
   const vis = it => isItem(it) && shown(it.key) && (logged || guestOk(it.key));
   const guestSync = () => { const box=document.querySelector('.gshare'); if(!box) return; let any=false;   // 첫 화면의 로그인 전 바로가기: 「로그인 없이」를 끈 것은 숨김 · 다 숨으면 상자도
     box.querySelectorAll('[data-gmenu]').forEach(el=>{ const on=guestOk(el.dataset.gmenu); el.hidden=!on; if(on) any=true; }); box.hidden=!any; };
@@ -90,7 +92,7 @@ window.syFont = (function(){
   // 맨 위 「나의 할일」(로그인한 사람만 · 설정에 따라) = 헤더의 「나의 할일」 버튼과 같은 것을 엶 (같은 자료라 체크는 PC 와 그대로 이어짐 · 휴대폰 헤더에서는 그 버튼을 숨기므로 여기에 둠)
   //  맨 아래: 로그아웃(PC · 휴대폰 모두 · 헤더의 로그아웃 버튼은 css 로 숨김 · 2026-11-26) / 로그인 안 했으면 「로그인」(누르면 첫 화면 = 로그인 화면 · 첫 화면에서는 넣지 않음)
   const navHTML = () => ``   /* 맨 위 「메뉴」 글자 · × 버튼은 없앰 (2026-11-26 · 헤더의 메뉴 버튼에 이미 「메뉴」라 적혀 있고 그 버튼을 다시 누르면 접힘 · 바깥을 누르거나 Esc 로도 닫힘) */
-    + (logged && shown('my') ? `<div class="sm-m"><button type="button" class="sm-my" data-smmy>나의 할일</button></div>` : '')
+    + ((logged || guestOk('my')) && shown('my') ? `<div class="sm-m"><button type="button" class="sm-my" data-smmy>나의 할일</button></div>` : '')
     + G.map(groupHTML).join('')
     + (logged ? `<button type="button" class="sm-out" data-smout>로그아웃</button>` : `<p class="sm-note">로그인하면 모든 메뉴가 보입니다.</p>` + (isHomePg ? '' : `<a class="sm-in" href="${base}index.html">로그인</a>`));
   const wrap=document.createElement('div'); wrap.className='smenu'; wrap.id='smenu'; wrap.hidden=true;
@@ -105,12 +107,12 @@ window.syFont = (function(){
   const cfgPull = () => (typeof SY==='undefined' ? Promise.resolve(null) : SY.callRaw({action:'menuGet'})).then(j=>{ if(!j || !j.ok) return false;
       const c=cfgParse(j), s=JSON.stringify(c); if(s!==JSON.stringify(cfg)){ cfg=c; try{ localStorage.setItem('sy_menu_cfg', s); }catch(_){} draw(); } return true; }).catch(()=>false);
   cfgPull();
-  // 메뉴 설정 창: 묶음마다 항목 · PC ☐ · 모바일 ☐ · 로그인 없이 ☐ (체크 = 보임). 「저장」을 눌러야 모두에게 적용. 로그인해야 열리는 화면의 「로그인 없이」 칸은 잠김 (저장하지도 않음 — data-smck 없음)
+  // 메뉴 설정 창: 묶음마다 항목 · PC ☐ · 모바일 ☐ · 로그인 없이 ☐ (체크 = 보임). 「저장」을 눌러야 모두에게 적용. 「로그인 없이」 칸은 모두 고칠 수 있음 (2026-12-01 · 예전에는 로그인해야 열리는 화면의 칸을 잠갔음)
   let mc=null;
   const mcRows = () => [{t:'맨 위', items:[{key:'my', b:'나의 할일'}]}].concat(G.map(g=>({t:g.t, items:g.items.filter(isItem).map(it=>({key:it.key, b:it.b}))})).filter(g=>g.items.length));
   async function mcOpen(){
     if(!mc){ mc=document.createElement('div'); mc.className='smc-wrap'; mc.hidden=true; document.body.appendChild(mc);
-      mc.addEventListener('click', e=>{ if(e.target===mc || e.target.closest('[data-smcx]')){ mc.hidden=true; return; } if(e.target.closest('[data-smcsave]')) mcSave(); }); }
+      mc.addEventListener('click', e=>{ if(e.target===mc || e.target.closest('[data-smcx]')){ mc.hidden=true; return; } if(e.target.closest('[data-smcsave]')) mcSave(); }); mc.addEventListener('change', e=>{ if(e.target.matches('[data-smck]')) mcDirty(); }); }
     // 받는 동안: 창을 먼저 띄우고 표 자리에 스켈레톤 (2026-11-27 · 예전에는 받을 때까지 아무것도 안 떴음) — 그사이 닫았으면 다시 띄우지 않음
     mc.innerHTML = `<section class="smc-panel" role="dialog" aria-modal="true" aria-label="메뉴 설정"><h2>메뉴 설정</h2><div class="smc-body"><table class="smc-t"><thead><tr><th>메뉴</th><th>PC</th><th>모바일</th><th>로그인 없이</th></tr></thead><tbody>${SY.skel('table', 8, {cols:4, label:'메뉴 설정을 불러오는 중'})}</tbody></table></div><div class="smc-btns"><button type="button" class="smc-b" data-smcx>취소</button></div></section>`;
     mc.hidden=false;
@@ -120,10 +122,10 @@ window.syFont = (function(){
       + `<div class="smc-body"><table class="smc-t"><thead><tr><th>메뉴</th><th>PC</th><th>모바일</th><th>로그인 없이</th></tr></thead><tbody>`
       + mcRows().map(g=>`<tr class="smc-g"><td colspan="4">${esc(g.t)}</td></tr>` + g.items.map(it=>`<tr><td>${esc(it.b)}</td>`
           + ['pc','m'].map(f=>{ const lock=it.key==='menucfg' && f==='pc'; return `<td><input type="checkbox" data-smck="${esc(it.key)}|${f}" aria-label="${esc(it.b)} ${f==='pc'?'PC':'모바일'}"${lock || cfgOf(it.key, f) ? ' checked' : ''}${lock ? ' disabled title="메뉴 설정은 PC 에서 늘 보입니다"' : ''}></td>`; }).join('')
-          + (GK[it.key] ? `<td><input type="checkbox" data-smck="${esc(it.key)}|g" aria-label="${esc(it.b)} 로그인 없이"${cfgOf(it.key, 'g') ? ' checked' : ''}></td>`
-            : `<td><input type="checkbox" disabled aria-label="${esc(it.b)} 로그인 없이 (로그인해야 열리는 화면)" title="로그인해야 열리는 화면입니다"></td>`) + `</tr>`).join('')).join('')
+          + `<td><input type="checkbox" data-smck="${esc(it.key)}|g" aria-label="${esc(it.b)} 로그인 없이"${cfgOf(it.key, 'g') ? ' checked' : ''}></td></tr>`).join('')).join('')
       + `</tbody></table></div><p class="smc-err" id="smcErr">${fresh ? '' : '서버(Cloudflare)가 아직 예전 코드라 설정을 불러오지 못했습니다 — 저장해도 로그인하지 않은 화면에는 적용되지 않을 수 있습니다.'}</p><div class="smc-btns"><button type="button" class="smc-b" data-smcx>취소</button><button type="button" class="smc-b" data-smcsave>저장</button></div></section>`;
-    mc.hidden=false; }
+    mc.hidden=false; mc.querySelectorAll('[data-smck]').forEach(c=>{ c.dataset.was=c.checked?'1':''; }); }
+  const mcDirty = () => { const sv=mc && mc.querySelector('[data-smcsave]'); if(sv) sv.classList.toggle('dirty', [...mc.querySelectorAll('[data-smck]')].some(c=>c.checked!==!!c.dataset.was)); };   // 저장하지 않은 수정 = 「저장」에 노란 점 (헌법 여섯)
   async function mcSave(){
     const next={...cfg}; mc.querySelectorAll('[data-smck]').forEach(c=>{ const [k,f]=c.dataset.smck.split('|'); (next[k] = {...(next[k]||{})})[f]=c.checked; });   // 이 화면에 없는 항목(다른 사이트에만 있는 것)의 설정은 그대로 둠
     const errEl=mc.querySelector('#smcErr'), sv=mc.querySelector('[data-smcsave]'); errEl.textContent=''; sv.disabled=true;
@@ -207,7 +209,8 @@ window.syFont = (function(){
   }
   btn.addEventListener('click', ()=>open(wrap.hidden));
   if(isHomePg && logged && !location.hash && !matchMedia('(max-width:700px)').matches) open(true);   // 휴대폰에서는 펼쳐 두지 않음 — 첫 화면에 캘린더만 (2026-11-26)
-  wrap.addEventListener('click', e=>{ if(e.target.closest('[data-smmy]')){ open(false); const b=hd.querySelector('[data-mypop], #myOpenBtn, .smenu-my'); if(b) b.click(); else if(typeof window.openMyPop==='function') window.openMyPop(); return; }
+  wrap.addEventListener('click', e=>{ if(!logged && e.target.closest('[data-smmy],[data-smcfg]')){ e.preventDefault(); location.href=base+'index.html'; return; }   // 로그인 안 한 사람 → 첫 화면(로그인)
+    if(e.target.closest('[data-smmy]')){ open(false); const b=hd.querySelector('[data-mypop], #myOpenBtn, .smenu-my'); if(b) b.click(); else if(typeof window.openMyPop==='function') window.openMyPop(); return; }
     if(e.target.closest('[data-smout]')){   // 로그아웃 (첫 화면 js/portal.js 의 로그아웃과 같은 일 · 첫 화면이면 그 버튼을 그대로 누름)
       const lb=document.getElementById('logoutBtn'); if(lb){ lb.click(); return; }
       if(!confirm('로그아웃할까요? 다음 사람이 이름과 사번으로 다시 로그인합니다.')) return;
