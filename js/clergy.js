@@ -207,6 +207,10 @@
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#askModal').hidden){ $('#askModal').hidden=true; askFn=null; } });
 
   // 「엑셀 불러오기」 단추는 없앰 (2026-12-01 운영팀) — 서버 동작 clergyImport 는 줄 고치기에 그대로 씀
+  // 두 열을 창 높이에 맞춤 (2026-12-01 · css/clergy.css 의 --cl-top) — 머리줄 높이가 바뀌어도(글자 크기 · 줄바꿈) 다시 잼
+  const fitCols = () => { const c=$('.cl-cols'); if(c) c.style.setProperty('--cl-top', Math.round(c.getBoundingClientRect().top + window.scrollY)+'px'); };
+  fitCols(); window.addEventListener('resize', fitCols); window.addEventListener('load', fitCols);
+  try{ new ResizeObserver(fitCols).observe(document.querySelector('header')); }catch(_){}
   load();
   SY.live.onRev(()=>reload());   // 다른 컴퓨터에서 바뀌면 바로 다시 받음 (서버 「바뀜 기다리기」)
   setInterval(()=>{ if(!document.hidden) reload(); }, 300000);   // 놓친 것 대비 5분마다
