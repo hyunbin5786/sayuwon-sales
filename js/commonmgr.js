@@ -13,7 +13,7 @@ const CM_SYS = [
   {id:'stock',   title:'📋 정기 재고조사', text:'붕정 · 차방을 세어 재고관리에 기록', when:'재고관리의 다음 조사일이 되면 (두 곳 모두 세면 다음 주기로)', href:'stock.html'},
   {id:'promo',   title:'기업 프로모션', text:'', when:'기업 프로모션 할인 표의 기간 끝(만료) 몇 달 전', months:'2, 1', href:'promo.html', noText:1},   // 2026-11-30: 할 일 글 없음 — 줄에는 이름 · 생성일 · 만료일만
   {id:'agency',  title:'협업 여행사 집계기록 넣기', text:'방문기록 엑셀을 넣어 여행사별 집계', when:'집계 기간(반기 · 분기)이 끝났는데 그 기간 기록이 없으면', href:'agency.html'},
-  {id:'agyear',  title:'협업 여행사 점검', text:'내년 협업 여행사(신규선정 · 선정유지)와 할인 조건을 점검', when:'매년 12월 1일 (협업은 1년 단위 · 다음 해 1월 말까지 보이고 체크해 없애면 빠짐)', href:'agency.html'},   // 2026-11-30 · js/portal.js commonExtra
+  {id:'agyear',  title:'협업 여행사 점검', text:'내년 협업(신규선정 · 선정유지)과 할인 조건을 점검', when:'매년 12월 1일 · 그 해 명단의 여행사마다 하나 (여행사의 담당자가 있으면 그 사람에게 · 공통 업무에서 배정하면 그 사람이 담당자로 · 다음 해 1월 말까지)', href:'agency.html'},   // 2026-11-30 · 2026-12-01 여행사마다 · js/portal.js commonExtra
   {id:'lost',    title:'분실물 신고', text:'찾아보고 신고자에게 안내', when:'분실물 신고가 새로 접수되고 「찾는 중」인 동안 (생성일 = 접수일 · 분실물 찾기에서 「처리완료」로 바꾸거나 체크해 없애면 빠짐)', href:'lost.html'},   // 2026-11-27 · js/portal.js commonExtra
   {id:'cancel',  title:'예약 취소 요청', text:'담당자를 정해 취소 처리', when:'예약 취소 요청을 담당자 없이 보냈거나 · 고른 담당자가 멤버에서 빠진 사람이면 (생성일 = 보낸 날 · 처리 완료하거나 체크해 없애거나 담당자에게 배정하면 빠짐 · 담당자를 골라 보낸 요청은 그 사람의 나의 할일에 바로 뜨고 처리 완료하면 함께 빠짐)', href:'cancel.html'},   // 2026-11-30 · js/portal.js commonExtra · js/cancel.js syncTask
   {id:'bookadd', title:'예약 현황 직접 추가', text:'내용을 확인', when:'예약 현황 공유(몽몽마방 · 대관 · 도슨트 · 프로그램 · 음료쿠폰)에 예약을 직접 추가하면 (생성일 = 추가한 날 · 체크해 없애거나 그 예약을 목록에서 빼면 빠짐)', href:'group.html?book=mb'},   // 2026-11-28 · js/portal.js commonExtra
@@ -83,7 +83,7 @@ document.addEventListener('click', async e=>{ const M=document.getElementById('c
   catch(err){ ok.disabled=false; ok.textContent='없애기'; M.querySelector('#cmxErr').textContent=err.code==='bad_key' ? SY.authFail() : '없애지 못했습니다: '+(err.code||err.message); } });
 // 없앤 것 목록 (관리 창 · 최근 것부터 30개): 같은 때 함께 없앤 날(반복 업무의 밀린 날)은 한 줄로 · assigned = 담당자에게 배정한 것만(표시에 to 가 있음 · 2026-11-30)
 function cmGoneList(assigned){ const done=cmData().done||{}, by=new Map();
-  Object.entries(done).forEach(([id, o])=>Object.entries(o||{}).forEach(([k, v])=>{ if(!v || !v.what || !!v.to!==!!assigned) return; const g=id+'|'+v.at+'|'+(v.task||''); if(!by.has(g)) by.set(g, {id, at:v.at, by:v.by||'', what:v.what, made:v.made||'', to:v.to||'', task:v.task||'', keys:[]}); by.get(g).keys.push(k); }));
+  Object.entries(done).forEach(([id, o])=>Object.entries(o||{}).forEach(([k, v])=>{ if(!v || !v.what || !!v.to!==!!assigned) return; const g=id+'|'+v.at+'|'+(v.task||''); if(!by.has(g)) by.set(g, {id, at:v.at, by:v.by||'', what:v.what, made:v.made||'', to:v.to||'', task:v.task||'', auto:!!v.auto, keys:[]}); by.get(g).keys.push(k); }));
   return [...by.values()].sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,30); }
 
 // ---------- 담당자 배정 → 개인 업무로 (2026-11-30 · 운영팀 요청) ----------
@@ -116,12 +116,19 @@ document.addEventListener('click', async e=>{ const M=document.getElementById('c
     await SY.call({action:'put', item}); SY.live.post({t:'put', item});
     await cmPut(CM_ID, CM_TYPE, h=>{ h.done={...(h.done||{})}; h.done[P.id]={...(h.done[P.id]||{})}; P.keys.forEach(k=>{ h.done[P.id][k]={at, by:me, what:P.name, made:P.made, to, task}; }); return h; }, `배정 ${P.name} → ${to}`.slice(0,80));
     if(!lastItems.some(x=>x.id===task)) lastItems.push(item);
-    cmwClose(); cmRefresh(); cmToast(`${to} 님에게 배정했습니다`, ()=>cmUnassign({id:P.id, keys:P.keys, what:P.name, task})); }
+    cmwClose(); cmRefresh(); if(P.id==='agyear') await cmAgOwner(P.keys, to, '').catch(()=>{});   // 협업 여행사 점검을 배정하면 그 사람이 그 여행사의 담당자 (2026-12-01)
+    cmToast(`${to} 님에게 배정했습니다`, ()=>cmUnassign({id:P.id, keys:P.keys, what:P.name, task, to})); }
   catch(er){ ok.disabled=false; ok.textContent='배정'; err.textContent=er.code==='bad_key' ? SY.authFail() : '배정하지 못했습니다: '+(er.code||er.message); } });
 // 배정받은 사람이 그 업무를 이미 끝냈는지 (끝낸 것은 되돌리지 않음)
 function cmTaskDone(id){ const it=(lastItems||[]).find(x=>x.id===id && !x.deleted), j=it && opsParse(it), d=j && j.d; return !!(d && (d.done||{})[d.due||d.start||'']); }
 //  되돌린 것은 noauto[알림 id|열쇠] 에 적어 둠 → 담당(아래 cmAuto)이 정해져 있어도 다시 저절로 배정하지 않고 공통 업무에 남음
+// 협업 여행사 점검(열쇠 「연도|여행사 id」)의 담당 → 그 여행사 줄의 담당자 (2026-12-01 · agencydb rows[].owner · agency.html 담당자 칸과 같은 값)
+//  from = 지금 값이 이것일 때만 바꿈 (배정: 비어 있을 때 · 되돌리기: 배정한 그 사람일 때만 비움 — 그사이 화면에서 바꾼 담당은 두고)
+async function cmAgOwner(keys, to, from){ const ids=(keys||[]).map(k=>String(k).split("|")[1]).filter(Boolean); if(!ids.length) return;
+  await cmPut("agencydb", "협업여행사", h=>{ if(!Array.isArray(h.rows)) return null; let n=0; h.rows.forEach(r=>{ if(ids.includes(r.id) && String(r.owner||"").trim()===from){ r.owner=to; n++; } }); if(!n) return null;
+    h.log=[...(h.log||[]), {at:new Date().toISOString(), by:(SY.user()||{}).name||"", what:`담당자 ${to||"없음"} (공통 업무 ${to?"배정":"배정 되돌림"})`}].slice(-200); return h; }, "협업 여행사 담당자"); }
 async function cmUnassign(g){
+  if(g.id==="agyear" && g.to && !g.auto) await cmAgOwner(g.keys, "", g.to).catch(()=>{});
   await cmPut(CM_ID, CM_TYPE, h=>{ h.done={...(h.done||{})}; const o={...(h.done[g.id]||{})}; g.keys.forEach(k=>{ delete o[k]; }); h.done[g.id]=o; h.noauto={...(h.noauto||{})}; g.keys.forEach(k=>{ h.noauto[g.id+'|'+k]=new Date().toISOString(); }); return h; }, `배정 되돌림 ${g.what}`.slice(0,80));
   if(g.task && (lastItems||[]).some(x=>x.id===g.task && !x.deleted)){ await SY.call({action:'del', id:g.task}); SY.live.post({t:'del', id:g.task}); lastItems=lastItems.filter(x=>x.id!==g.task); }
   cmRefresh(); }

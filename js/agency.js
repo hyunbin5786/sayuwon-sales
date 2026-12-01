@@ -20,14 +20,25 @@
   const {CATS, SEED, catOf, ns, line1, shares, sum3} = AG;   // 처음 내용 · 구분 읽기 · 여행사 찾기 · 비중은 js/agencyagg.js (예약 현황 공유의 당일 누적과 같이 씀)
   const catRank = r => { const i=CATS.indexOf(catOf(r.cat)); return i<0 ? CATS.length : i; };
   const catTag = c => c ? `<span class="tag ag-c${CATS.indexOf(c)}">${esc(c)}</span>` : '';
-  const COLS = [{k:'cat',l:'구분',cls:'nw',pick:CATS,norm:catOf},{k:'name',l:'여행사',cls:'nm'},{k:'area',l:'소재지',cls:'nw'},{k:'rate',l:'할인율',cls:'wide'},{k:'note',l:'비고'},{k:'alias',l:'찾는 이름',cls:'code'}];
+  const COLS = [{k:'cat',l:'구분',cls:'nw',pick:CATS,norm:catOf},{k:'name',l:'여행사',cls:'nm'},{k:'area',l:'소재지',cls:'nw'},{k:'rate',l:'할인율',cls:'wide'},{k:'note',l:'비고'}];   // 찾는 이름은 표에서 뺌 (2026-12-01 운영팀 · 수정 창에는 그대로) · 그 자리에 담당자 (extraCell)
   // 고른 해 (2026-12-01 운영팀 「협업 여행사는 매년 리스트가 변경 · 선정 유지 · 신규 선정」): 화면 위 연도 하나로 왼쪽 명단 · 오른쪽 집계가 모두 그 해 것
   //  명단 = js/agencyagg.js 의 yrs (AG.listOf) · EY = 고치는 명단의 해 (그 해 명단이 아직 없으면 그 앞의 가장 늦은 해)
   let Y=+opsToday().slice(0,4);
   const EY = () => String(AG.yearFor(T.data(), Y)), lastYear = () => { const L=AG.listYears(T.data()); return L.length ? L[L.length-1] : AG.BASE_YEAR; };
   const T = syTable({ id:AG.ID, type:AG.TYPE, cols:COLS, seed:SEED, nameKey:'name', toast, ask, readonly:true, view:rows=>AG.listOf({rows}, Y),
     sort:(a,b)=>catRank(a)-catRank(b), group:r=>catOf(r.cat) || String(r.cat||'').trim().replace(/\s+/g,' ') || '구분 없음',
-    el:{table:'#tbl', q:'#q', st:'#st', sum:'#sum', log:'#log'}, onData:paintRecords });
+    extraHead:'<th class="c-owner">담당자</th>', extraCell:r=>`<td class="c-owner">${SY.whoBtn({sel:SY.names(r.owner), names:members, def:'없음', attrs:`data-agown="${esc(r.id)}"`})}</td>`,
+    el:{table:'#tbl', q:'#q', st:'#st', sum:'#sum', log:'#log'}, onData:d=>{ paintRecords(d); openFromUrl(); } });
+  // 담당자 (2026-12-01 운영팀 「찾는 이름 열 대신 담당자 드롭다운 · 담당자가 없으면 공통과업 · 공통과업에서 담당자가 지정되면 이 사이트에도 반영」):
+  //  줄의 owner = 멤버 이름(여러 명이면 「A, B」 · 해마다 같이 씀) — 표에서 바로 고름 · 매년 12/1 「협업 여행사 점검」이 여행사마다 생겨 담당자가 있으면 그 사람의 개인 업무,
+  //  없으면 공통 업무 → 공통 업무에서 배정하면 그 사람이 여기 담당자로 적힘 (js/portal.js commonExtra · js/commonmgr.js cmAgOwner)
+  let members=[]; SY.call({action:'members'}).then(j=>{ members=(j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean).sort((a,b)=>a.localeCompare(b,'ko')); T.render(); }).catch(()=>{});
+  document.addEventListener('sy-who', e=>{ const id=e.detail.ds.agown; if(id==null) return; const to=SY.names(e.detail.list).join(', '), r=T.data().rows.find(x=>x.id===id); if(!r || String(r.owner||'').trim()===to) return;
+    T.change(d=>{ const x=d.rows.find(y=>y.id===id); if(!x){ toast('그사이 다른 분이 이 줄을 지웠습니다.'); return null; } x.owner=to; return d; }, `담당자: ${line1(r.name)} → ${to||'없음'}`); });
+  // 첫 화면 과업에서 오면(agency.html?open=여행사 id) 그 여행사를 연다 — 처음 한 번만
+  let opened=false; function openFromUrl(){ if(opened) return; opened=true; const id=new URLSearchParams(location.search).get('open'); if(!id) return;
+    const r=AG.listOf(T.data(), Y).find(x=>x.id===id) || (()=>{ const x=T.data().rows.find(y=>y.id===id); if(!x) return null; const ys=Object.keys(AG.yearsOf(x)).map(Number).sort((a,b)=>b-a); if(ys.length){ Y=ys[0]; T.render(); paintRecords(T.data()); } return AG.listOf(T.data(), Y).find(y=>y.id===id); })();
+    if(r){ openWin(r); const tr=document.querySelector(`#tbl tr[data-sid="${CSS.escape(id)}"]`); if(tr) tr.scrollIntoView({block:'center'}); } }
 
   // ---------- 여행사 추가 · 수정 창 (2026-11-30): 표에서 바로 고치지 않고 줄을 누르면 이 창 · 삭제도 여기서 (줄 끝 × 없음) ----------
   const WM=$('#agWin'), WF=$('#agForm'), WS=$('#agSave'); let editId='', base='', rawCat='';   // editId 가 비면 추가 · base = 열었을 때의 값 · rawCat = 저장돼 있던 구분 글자
@@ -44,7 +55,7 @@
     $('#agEditBtns').hidden=!r; wErr(''); WS.disabled=false; WM.hidden=false; WF.querySelectorAll('textarea').forEach(grow); base=JSON.stringify(wVals()); wDirty();
     if(!r) WF.querySelector('[data-f="name"]').focus(); else WM.querySelector('.pm-win').focus(); }
   $('#addBtn').onclick = () => openWin(null);
-  $('#tbl').addEventListener('click', e=>{ const tr=e.target.closest('tr[data-sid]'); if(!tr || selIn(tr)) return;   // 글자를 긁는 중이면 열지 않음
+  $('#tbl').addEventListener('click', e=>{ const tr=e.target.closest('tr[data-sid]'); if(!tr || selIn(tr) || e.target.closest('.c-owner')) return;   // 담당자 칸은 고르기만   // 글자를 긁는 중이면 열지 않음
     const r=AG.listOf(T.data(), Y).find(x=>x.id===tr.dataset.sid); if(r) openWin(r); });   // 그 해의 구분으로
   WF.addEventListener('input', e=>{ grow(e.target); wDirty(); wErr(''); }); WF.addEventListener('change', wDirty);
   WM.querySelector('.win-x').onclick = closeWin;
