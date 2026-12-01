@@ -4,6 +4,7 @@
 //  만료: 기간 글자에서 끝나는 날을 읽어(opslib.js opsPeriod) 남은 날 · 만료 2달 전 · 1달 전이 되면 첫 화면 공통 업무에 알림(「확인」을 누르면 그 알림은 끝) · 캘린더에 시작 · 만료 표시
 (function(){
   const $ = s => document.querySelector(s), esc = SY.esc;
+  const GUEST = !SY.user();   // 로그인 없이 = 보기만 (2026-12-01 · 표는 js/stable.js 가 서버 shareGet 으로 받음 · 담당자 · 관련 문서 · 수정 창 · 만료 알림 · ＋ 추가 없음 — 단추는 css/promo.css html.guest)
   const user = SY.user() || {}; $('#me').innerHTML = user.name ? `👤 <b>${esc(user.name)}</b>` : '';
   let toastT; const toast = (m, ms=2800) => { const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'), ms); };
   let askFn=null; const ask=(html, fn, yes='삭제')=>{ $('#askMsg').innerHTML=html; $('#askYes').textContent=yes; askFn=fn; $('#askModal').hidden=false; };
@@ -67,14 +68,14 @@
   const docLinks = L => (L||[]).map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)}</a>`).join('');
   function rowHtml(r){ const e=expOf(r), nm=String(r.name||'').trim();
     const chips=DISC.filter(k=>has(r[k])).map(k=>`<span class="pm-chip"><i>${LBL[k]}</i>${esc(r[k])}</span>`).join('');
-    return `<tr class="pm-r" data-row="${esc(r.id)}" title="누르면 수정">`   // 줄을 누르면 수정 창 (2026-12-01 · 「수정」 열 없앰)
+    return `<tr class="pm-r" data-row="${esc(r.id)}"${GUEST ? '' : ' title="누르면 수정"'}>`   // 줄을 누르면 수정 창 (2026-12-01 · 「수정」 열 없앰)
       + `<td class="pm-tg">${has(r.tag)?`<span class="tag ${TAGC[r.tag]||''}">${esc(r.tag)}</span>`:''}</td>`   // 구분은 맨 앞 열로 따로 (2026-11-30 운영팀)
       + `<td class="pm-co"><span class="pm-nm${nm?'':' none'}">${nm?esc(r.name):'업체명 없음'}</span>${has(r.target)?`<small><i>대상</i>${esc(r.target)}</small>`:''}${(r.docs||[]).length?`<small class="pm-docs">${docLinks(r.docs)}</small>`:''}</td>`
       + `<td class="pm-dc">${chips?`<div class="pm-chips">${chips}</div>`:''}${has(r.etc)?`<small>${esc(r.etc)}</small>`:''}</td>`
       + `<td class="pm-pf" data-l="증빙 확인">${has(r.proof)?esc(r.proof):''}${has(r.ppl)?`<small><i>허용</i>${esc(r.ppl)}</small>`:''}</td>`
       + `<td class="pm-cd" data-l="할인 코드">${has(r.code)?esc(r.code):''}</td>`
       + `<td class="pm-pd ${e.cls}">${e.html}</td>`
-      + `<td class="pm-ow" data-l="담당자">${SY.whoBtn({sel:SY.names(r.owner), names:[...members].sort((a,b)=>a.localeCompare(b,'ko')), def:'없음', attrs:`data-pmrow="${esc(r.id)}"`})}</td>`   // 표에서 바로 고름 (2026-12-01 · 협업 여행사와 같은 모양 · 여러 명이면 「첫 사람 외 n」)
+      + (GUEST ? '' : `<td class="pm-ow" data-l="담당자">${SY.whoBtn({sel:SY.names(r.owner), names:[...members].sort((a,b)=>a.localeCompare(b,'ko')), def:'없음', attrs:`data-pmrow="${esc(r.id)}"`})}</td>`)   // 표에서 바로 고름 (2026-12-01 · 협업 여행사와 같은 모양 · 여러 명이면 「첫 사람 외 n」)
       + `</tr>`; }
   function draw(data){ const tb=$('#tbl'); if(!tb) return;
     const q=String($('#q').value||'').replace(/\s/g,'').toLowerCase(), nPast=data.rows.filter(isPast).length;
@@ -84,8 +85,8 @@
     if(q) L=L.filter(r=>(COLS.map(c=>r[c.k]||'').join(' ')+' '+((r.ended||{}).reason||'')+' '+(r.owner||'')).replace(/\s/g,'').toLowerCase().includes(q));
     $('#sum').textContent = q ? `찾은 ${L.length}개` : '';
     const lg=(data.log||[]).slice(-1)[0]; $('#last').textContent = lg && lg.at ? `마지막 수정 ${new Date(lg.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}` : '';   // 마지막 수정 일자만 「＋ 추가」 왼쪽에 (2026-12-01 운영팀 · 아래에 있던 「마지막 수정: … · 사람 · 무엇」 줄은 없앰)
-    tb.innerHTML = `<thead><tr><th class="h-tg">구분</th><th class="h-co">업체</th><th class="h-dc">할인 내용</th><th class="h-pf">증빙 확인 · 허용 인원</th><th class="h-cd">할인 코드</th><th class="h-pd">기간</th><th class="h-ow">담당자</th></tr></thead><tbody>`
-      + (L.length ? L.map(rowHtml).join('') : `<tr><td colspan="7" class="empty">${q?'찾은 것이 없습니다.':view==='past'?'과거 목록이 없습니다.':'아직 없습니다. 「＋ 추가」를 눌러 주세요.'}</td></tr>`) + `</tbody>`; }
+    tb.innerHTML = `<thead><tr><th class="h-tg">구분</th><th class="h-co">업체</th><th class="h-dc">할인 내용</th><th class="h-pf">증빙 확인 · 허용 인원</th><th class="h-cd">할인 코드</th><th class="h-pd">기간</th>${GUEST ? '' : '<th class="h-ow">담당자</th>'}</tr></thead><tbody>`
+      + (L.length ? L.map(rowHtml).join('') : `<tr><td colspan="${GUEST ? 6 : 7}" class="empty">${q?'찾은 것이 없습니다.':view==='past'?'과거 목록이 없습니다.':GUEST?'없습니다.':'아직 없습니다. 「＋ 추가」를 눌러 주세요.'}</td></tr>`) + `</tbody>`; }
   $('#viewSeg').onclick = e=>{ const b=e.target.closest('button'); if(!b) return; view=b.dataset.view; draw(T.data()); };
   $('#sortSeg').onclick = e=>{ const b=e.target.closest('button'); if(!b) return; sortBy=b.dataset.sort; try{ localStorage.setItem('sy_promo_sort', sortBy); }catch(_){} draw(T.data()); };
   // ---- 추가 · 수정 창 (2026-11-30): 「＋ 추가」 = 빈 창 · 줄이나 「수정」 = 그 줄이 채워진 창. 「저장」을 눌러야 바뀐다 · × · Esc 로 닫으면 버림 · 고친 것이 있으면 「저장」에 노란 점 (헌법 여섯)
@@ -176,10 +177,10 @@
   // 표의 담당자 칸에서 바로 고름 (2026-12-01 · 운영팀 「수정 버튼을 눌러야 선택이 되는데 드롭다운으로」) — 고르면 바로 저장 · 수정 기록에 한 줄 · ownerAt = 그때 (과업 담당보다 나중에 정한 것)
   document.addEventListener('sy-who', e=>{ const id=e.detail.ds.pmrow; if(id==null || !T) return; const to=SY.names(e.detail.list).join(', '), r=rowOf(id); if(!r || SY.names(r.owner).join(', ')===to) return;
     T.change(d=>{ const x=d.rows.find(y=>y.id===id); if(!x){ toast('그사이 다른 분이 이 줄을 지웠습니다.'); return null; } x.owner=to; x.ownerAt=new Date().toISOString(); delete x.ownerTask; return d; }, `담당자: ${nameOf(r)} → ${to||'없음'}`.slice(0,90)); });
-  document.addEventListener('click', e=>{ const tr=e.target.closest && e.target.closest('#tbl tr.pm-r'); if(!tr || e.target.closest('.pm-ow')) return;   // 담당자 칸은 고르기만
+  document.addEventListener('click', e=>{ if(GUEST) return; const tr=e.target.closest && e.target.closest('#tbl tr.pm-r'); if(!tr || e.target.closest('.pm-ow')) return;   // 담당자 칸은 고르기만 · 로그인 없이는 창을 열지 않음
     if(e.target.closest('a') || String(getSelection()).trim()) return;   // 문서 링크 · 글자를 긁는 중이면 열지 않음
     const r=rowOf(tr.dataset.row); if(r) openWin(r); });
-  SY.call({action:'members'}).then(j=>{ members=(j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean); if(T) draw(T.data()); }).catch(()=>{});
+  if(!GUEST) SY.call({action:'members'}).then(j=>{ members=(j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean); if(T) draw(T.data()); }).catch(()=>{});
   // ---- 만료 알림 설정 · 알림이 가는 것 (2026-12-01 · 운영팀 「알림이 가는 것을 헤더 좌측에 알림과 관리할 수 있도록 · 수정해서 알림 주기도 바뀌고」) ----
   //  제목 옆 「만료 알림」 단추 → 창. 설정은 첫 화면 공통 업무 「관리」와 같은 자리: 공유 기록 commondb(통화 구분 「공통업무설정」) rules[] 의 id 'promo' 줄 {on, months:'2, 1', owner}
   //   → 여기서 고치면 「관리」 창 · 첫 화면 알림에 그대로 (js/commonmgr.js cmRule · cmMonths · cmAuto 가 읽음 · 다른 칸(이름 등)은 그대로 둠 · 수정 기록 log 에 한 줄)
@@ -254,6 +255,6 @@
     finally{ ownBusy=false; } }
   document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') ownSync(); });   // 첫 화면 · 나의 할일에서 담당을 바꾸고 돌아오면
   T = syTable({ id:'promodb', type:'기업프로모션', cols:COLS, seed:SEED, nameKey:'name',
-    afterRender:draw, toast, ask, onData:()=>{ if(ownFirst){ ownFirst=false; setTimeout(ownSync, 0); SY.list().then(j=>{ alItems=j.items||[]; alBtnText(); }).catch(()=>{}); } },
+    afterRender:draw, toast, ask, onData:()=>{ if(ownFirst && !GUEST){ ownFirst=false; setTimeout(ownSync, 0); SY.list().then(j=>{ alItems=j.items||[]; alBtnText(); }).catch(()=>{}); } },
     el:{table:'#tbl', q:'#q', st:'#st', sum:'#sum'} });
 })();

@@ -6,22 +6,26 @@
 //   → { data(), change(fn(data)→data|null, what), render() }
 //  고르는 칸 (2026-11-30 · 협업 여행사 「구분」): cols 의 {k, l, pick:[값…], norm(v)→값} — 칸에 글자를 치지 않고 정해 둔 값 중에서 고름. 저장된 예전 글자는 norm 으로 읽어 보이고(저장된 값은 고를 때까지 그대로) 어느 값도 아니면 그 글자 그대로 한 줄 더
 //  보기만 (2026-11-30 · 협업 여행사): cfg.readonly — 칸을 눌러 고치지 않고 줄 끝 × 도 없음. 줄(tr.st-row)을 누르면 그 화면이 창을 열어 고친다 (추가 · 수정 · 삭제는 그 화면이 change 로)
+//  로그인 없이 보기만 (2026-12-01 · 운영팀 「로그인 없이는 편집 안 되게 · 보기만」): 로그인 안 했으면 서버 동작 shareGet(표의 칸만 · cloudflare/worker.js)으로 받고 고치기 · 추가 · 삭제 · 바뀜 알림이 없다 (readonly 와 같음 · 화면의 단추는 그 화면이 숨김)
 //  묶음 (같은 날): cfg.group(r)→묶음 이름 — 이름이 바뀌는 줄 앞에 묶음 제목 줄 (cfg.sort 로 묶음끼리 모아 둘 것)
 window.syTable = function(cfg){
   const $ = s => document.querySelector(s), esc = SY.esc, user = SY.user() || {};
-  const E = cfg.el;
+  const E = cfg.el, guest = !SY.user();
+  if(guest) cfg.readonly = true;
   const st = (t, c) => { const el=$(E.st); if(el){ el.textContent=t; el.className='save-st '+(c||''); } };
   const toast = cfg.toast || (m=>alert(m));
   let data = {rows:(cfg.seed||[]).map(r=>({...r}))}, saved=false, busy=false;
   const fromItems = items => { const it=(items||[]).find(x=>x.id===cfg.id && !x.deleted); let h=null; try{ h=JSON.parse((it && it.history)||'null'); }catch(_){}
     return it && h && Array.isArray(h.rows) ? {data:h, item:it} : {data:{rows:(cfg.seed||[]).map(r=>({...r})), log:[]}, item:null}; };
-  async function fetchNow(){ const j=await SY.list(); return fromItems(j.items); }
+  async function fetchNow(){ if(guest){ const j=await SY.call({action:'shareGet', id:cfg.id}); return fromItems(j.item ? [j.item] : []); }
+    const j=await SY.list(); return fromItems(j.items); }
   async function load(quiet){ if(!quiet) st('불러오는 중…','wait');
     { const tb=$(E.table); if(tb && !tb.rows.length) tb.innerHTML=`<tbody>${SY.skel('table', 6, {cols:cfg.cols.length+1})}</tbody>`; }   // 처음 받는 동안 표 자리에 스켈레톤 (2026-11-27 · 받으면 render 가 덮어씀 · 못 받아도 render 가 처음 내용을 그림)
     try{ const r=await fetchNow(); data=r.data; saved=!!r.item; st('',''); render(); if(cfg.onData) cfg.onData(data); }
-    catch(e){ st(e.code==='bad_key' ? SY.authFail() : '불러오지 못함 — 잠시 뒤 다시','bad'); render(); } }
+    catch(e){ if(guest){ data={rows:[], log:[]}; st('불러오지 못함 — 잠시 뒤 다시','bad'); render(); return; }
+      st(e.code==='bad_key' ? SY.authFail() : '불러오지 못함 — 잠시 뒤 다시','bad'); render(); } }
   async function change(fn, what){
-    if(busy) return false; busy=true; st('저장 중…','wait');
+    if(guest || busy) return false; busy=true; st('저장 중…','wait');
     try{ const cur=await fetchNow(), next=fn(JSON.parse(JSON.stringify(cur.data))); if(!next){ st('',''); return false; }
       const now=new Date().toISOString(); next.log=[...(cur.data.log||[]), {at:now, by:user.name||'', what}].slice(-200);
       const item={...(cur.item||{}), id:cfg.id, callType:cfg.type, saved:(cur.item && cur.item.saved)||now, takenBy:user.name||'', owner:'', summary:`${cfg.type} ${next.rows.length}개 · ${what}`.slice(0,120), history:JSON.stringify(next)};
@@ -45,8 +49,8 @@ window.syTable = function(cfg){
     tb.innerHTML = `<thead><tr>${cfg.cols.map(c=>`<th class="c-${c.k}">${c.l}</th>`).join('')}${cfg.extraHead||''}${cfg.readonly?'':'<th></th>'}</tr></thead><tbody>`
       + (L.length ? L.map((r,i)=>{ const g=cfg.group ? cfg.group(r) : '', head = cfg.group && (!i || cfg.group(L[i-1])!==g) ? `<tr class="st-grp"><td colspan="${cfg.cols.length+2}">${esc(g)} <small>${L.filter(x=>cfg.group(x)===g).length}곳</small></td></tr>` : '';
           return head + `<tr data-sid="${esc(r.id)}"${cfg.readonly?' class="st-row"':''}>${cfg.cols.map(c=>tdHtml(c, r)).join('')}${cfg.extraCell ? cfg.extraCell(r) : ''}${cfg.readonly ? '' : `<td class="sx"><button type="button" class="st-x" data-sdel="${esc(r.id)}" title="이 줄 삭제">×</button></td>`}</tr>`; }).join('')
-        : `<tr><td colspan="${cfg.cols.length+2}" class="empty">${q?'찾은 것이 없습니다.':'아직 없습니다. 「＋ 추가」를 눌러 주세요.'}</td></tr>`) + `</tbody>`;
-    const lg=(data.log||[]).slice(-1)[0]; if(E.log && $(E.log)) $(E.log).textContent = lg ? `마지막 수정: ${new Date(lg.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} · ${lg.by||''} · ${lg.what||''}` : (saved ? '' : '처음 내용 · 아직 고친 사람 없음');
+        : `<tr><td colspan="${cfg.cols.length+2}" class="empty">${q?'찾은 것이 없습니다.':guest?'없습니다.':'아직 없습니다. 「＋ 추가」를 눌러 주세요.'}</td></tr>`) + `</tbody>`;
+    const lg=(data.log||[]).slice(-1)[0]; if(E.log && $(E.log)) $(E.log).textContent = guest ? '' : lg ? `마지막 수정: ${new Date(lg.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} · ${lg.by||''} · ${lg.what||''}` : (saved ? '' : '처음 내용 · 아직 고친 사람 없음');
     if(cfg.afterRender) cfg.afterRender(data);
   }
   // 칸 고치기
@@ -68,7 +72,7 @@ window.syTable = function(cfg){
     const ok=await change(d=>{ const x=d.rows.find(y=>y.id===id); if(!x){ toast('그사이 다른 분이 이 줄을 지웠습니다.'); return null; } x[k]=v; return d; }, `고침: ${String(name).split('\n')[0]} · ${s.dataset.l} → ${v}`);
     if(!ok) render(); });
   // 추가 · 삭제
-  if(E.add && $(E.add)) $(E.add).onclick=async()=>{ const id='s'+Date.now().toString(36); const blank=Object.fromEntries(cfg.cols.map(c=>[c.k, ''])); Object.assign(blank, cfg.blank||{}, {id});
+  if(!guest && E.add && $(E.add)) $(E.add).onclick=async()=>{ const id='s'+Date.now().toString(36); const blank=Object.fromEntries(cfg.cols.map(c=>[c.k, ''])); Object.assign(blank, cfg.blank||{}, {id});
     if(await change(d=>{ d.rows.push(blank); return d; }, '추가')){ if(E.q && $(E.q)) $(E.q).value=''; render();
       const td=document.querySelector(`${E.table} tr[data-sid="${id}"] td[data-k]${cfg.focusKey?`[data-k="${cfg.focusKey}"]`:''}`); if(td){ td.scrollIntoView({block:'center'}); td.focus(); } } };
   document.addEventListener('click', e=>{ const d=e.target.closest && e.target.closest(E.table+' [data-sdel]'); if(!d) return; const r=data.rows.find(x=>x.id===d.dataset.sdel); if(!r) return;
@@ -76,6 +80,6 @@ window.syTable = function(cfg){
     (cfg.ask||((m,f)=>{ if(confirm(m.replace(/<[^>]+>/g,''))) f(); }))(`「<b>${esc(name)}</b>」을(를) 삭제할까요? (팀이 함께 보는 표에서 빠집니다)`, ()=>change(dd=>{ dd.rows=dd.rows.filter(x=>x.id!==r.id); return dd; }, `삭제: ${name}`)); });
   if(E.q && $(E.q)) $(E.q).addEventListener('input', render);
   load();
-  SY.live.onRev(()=>{ const a=document.activeElement; if(!inTbl(a) && !(a && a.matches && a.matches(E.table+' select[data-pick]')) && !busy) load(true); });
+  if(!guest) SY.live.onRev(()=>{ const a=document.activeElement; if(!inTbl(a) && !(a && a.matches && a.matches(E.table+' select[data-pick]')) && !busy) load(true); });
   return { data:()=>data, change, render, reload:()=>load(true) };
 };

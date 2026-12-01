@@ -13,6 +13,7 @@
 
 | 날짜 | 화면 | 무엇이 바뀌었나 | 어디까지 |
 |---|---|---|---|
+| 2026-12-01 | 메뉴 · 첫 화면(로그인 전) · 기업 프로모션 할인 · 협업 여행사 할인 현황 | **「로그인 없이」로 체크한 메뉴가 로그인 전 첫 화면 바로가기에도 생김** (예전에는 멘트 · 예약현황 · 분실물 · 사고 넷만 고정) · **기업 프로모션 · 협업 여행사는 로그인 없이 열림 — 보기만**: 목록 · 카드만 보이고 추가 · 수정 창 · 담당자 · 만료 알림 · 관련 문서 · 집계(인원 · 매출) · 명단 만들기는 안 보임 · 로그인하면 예전 그대로 · 서버 동작 `shareGet` 더함(api 17 · 테스트 서버에 붙여 넣기 필요) | 메인까지 |
 | 2026-12-01 | 협업 여행사 할인 현황 | **휴대폰에서도 보기 좋게** — 휴대폰에서는 오른쪽 「집계 기록」(방문 엑셀 넣기 · 기간 · 그림 · 표)을 숨기고, 여행사 목록을 **여행사마다 카드**(구분 · 이름 · 담당자 / 소재지 / 할인율 / 비고)로 보임 · 카드를 누르면 PC 와 같은 수정 창 · PC 화면은 그대로 | 메인까지 |
 | 2026-12-01 | 기업 프로모션 할인 | 목록 아래의 「마지막 수정: 날짜 · 사람 · 무엇을 고쳤는지」 줄을 없애고, **마지막 수정 일자만 「＋ 추가」 단추 왼쪽**에 보임 | 메인까지 |
 | 2026-12-01 | 기업 프로모션 할인 | **휴대폰에서 보기 좋게** — 프로모션마다 **카드**(위 왼쪽 구분 · 업체 / 오른쪽 남은 날 D-n · 기간 / 할인 이름표 / 아래에 증빙 확인 · 할인 코드 · 담당자) · 카드를 누르면 수정 창 · 수정 창 아래 단추(다음 해로 연장 · 폐지 · 삭제)가 한 줄에 · 만료 알림 창 목록이 덜 꺾임 · PC 화면은 그대로 | 메인까지 |
@@ -123,12 +124,12 @@
 | 예약보조 › 고객 응대 보조 | 대구대교구 무료입장 명부 | `clergy.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/clergy.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/clergy.html) | 쓰는 중 |
 | 예약보조 › 고객 응대 보조 | 예약 취소 요청 | `cancel.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/cancel.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/cancel.html) | 쓰는 중 |
 | 예약보조 › 고객 응대 보조 | 대관 규정 및 상품 | `rent.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/rent.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/rent.html) | 쓰는 중 |
-| 예약보조 › 고객 응대 보조 | 협업 여행사 할인 현황 | `agency.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/agency.html) | 쓰는 중 |
+| 예약보조 › 고객 응대 보조 | 협업 여행사 할인 현황 | `agency.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/agency.html) | 쓰는 중 (로그인 없이는 보기만) |
 | 운영보조 › 예약현황 공유 | 몽몽마방 · 대관 · 도슨트 · 프로그램 · 음료쿠폰 예약 목록 (로그인 없이 보기) | `group.html?book=mb` (`rent` · `docent` · `prog` · `coupon`) | [배포](https://hyunbin5786.github.io/sayuwon-sales/group.html?book=mb) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/group.html?book=mb) | 쓰는 중 |
 | 운영보조 › 운영 참고 자료 | 분실물 찾기 (접수 · 찾기는 로그인 없이) | `lost.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/lost.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/lost.html) | 쓰는 중 |
 | 운영보조 › 운영 참고 자료 | 사고현황 접수 | `accident.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/accident.html) | 쓰는 중 |
 | 운영보조 › 운영 참고 자료 | 재고관리 | `stock.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/stock.html) | 테스트에만 |
-| 운영보조 › 운영 참고 자료 | 기업 프로모션 할인 | `promo.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/promo.html) | 쓰는 중 |
+| 운영보조 › 운영 참고 자료 | 기업 프로모션 할인 | `promo.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/promo.html) | 쓰는 중 (로그인 없이는 보기만) |
 | 운영보조 › 운영 참고 자료 | 스마트스토어 발송 보고 | `ship.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/ship.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/ship.html) | 메뉴에서 뺌 (주소로만) |
 | 홍보 보조 | 홍보 기자 리스트 | `press.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/press.html) | 테스트에만 |
 | 매뉴얼 | 고객 응대 매뉴얼 | `manual.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/manual.html) | 테스트에만 |

@@ -44,9 +44,9 @@ window.syFont = (function(){
   const I = (href, b, s, go) => ({href:base+href, key:href, b, s, go});   // key = 메뉴 설정에서 이 항목을 가리키는 열쇠 (주소 그대로)
   const G = [
     {k:'book', t:'예약보조', login:1, items:[ {sub:'고객 응대 접수'}, I('personal.html','개인고객 응대'), I('group.html','단체고객 응대'),
-      {sub:'고객 응대 보조'}, I('status.html','예약 현황 공유'), I('naver.html','네이버 예약 → 사유원 전산 이관'), {...I('ment.html','전화응대 멘트'), guest:1}, I('document/','견적서 / 거래명세서 발급'), I('prep.html','다음날 고객 응대 준비'), I('clergy.html','대구대교구 무료입장 명부'), I('cancel.html','예약 취소 요청'), I('rent.html','대관 규정 및 상품'), I('agency.html','협업 여행사 할인 현황') ]},   // guest: 로그인하지 않아도 보이는 항목 (2026-11-18) · sep: 가로줄 = 아침 · 일과 중 · 하루 마무리에 하는 일 구분 (2026-11-19)
+      {sub:'고객 응대 보조'}, I('status.html','예약 현황 공유'), I('naver.html','네이버 예약 → 사유원 전산 이관'), {...I('ment.html','전화응대 멘트'), guest:1}, I('document/','견적서 / 거래명세서 발급'), I('prep.html','다음날 고객 응대 준비'), I('clergy.html','대구대교구 무료입장 명부'), I('cancel.html','예약 취소 요청'), I('rent.html','대관 규정 및 상품'), {...I('agency.html','협업 여행사 할인 현황'), guest:1} ]},   // guest: 로그인하지 않아도 보이는 항목 (2026-11-18) · sep: 가로줄 = 아침 · 일과 중 · 하루 마무리에 하는 일 구분 (2026-11-19)
     {k:'ops', t:'운영보조', items:[ {sub:'예약현황 공유'}, {key:'book', b:'예약현황 공유 (몽몽마방 · 대관 · 도슨트 · 프로그램 · 음료쿠폰)', chips:[['mb','몽몽마방'],['rent','대관'],['docent','도슨트'],['prog','프로그램'],['coupon','음료쿠폰']]},
-      {sub:'운영 참고 자료'}, I('lost.html','분실물 찾기'),{...I('accident.html','사고현황 접수'), login:1}, {...I('stock.html','재고관리'), login:1}, {...I('promo.html','기업 프로모션 할인'), login:1} ]},   // 스마트스토어 발송 보고는 메뉴에서 뺌 (2026-11-24 · 스마트스토어 판매는 재고관리에서 기록)
+      {sub:'운영 참고 자료'}, I('lost.html','분실물 찾기'),{...I('accident.html','사고현황 접수'), login:1}, {...I('stock.html','재고관리'), login:1}, I('promo.html','기업 프로모션 할인') ]},   // 스마트스토어 발송 보고는 메뉴에서 뺌 (2026-11-24 · 스마트스토어 판매는 재고관리에서 기록)
     {k:'pr', t:'홍보 보조', login:1, items:[ I('press.html','홍보 기자 리스트') ]},   // 2026-11-24 · 기능은 나중에 (지금은 준비 중 페이지)
     {k:'manual', t:'매뉴얼', login:1, items:[ I('manual.html','고객 응대 매뉴얼') ]},   // 2026-11-24 홍보 보조 아래 · 보기 · 찾기 · 안내문 올리기 · 반영은 한 화면(manual.html)에서
     {k:'set', t:'기타 설정', login:1, items:[ I('./#catalog','품목관리','', 'catalog'), I('./#members','멤버관리','', 'members'), {key:'menucfg', b:'메뉴 설정', cfgBtn:1} ]},
@@ -68,6 +68,7 @@ window.syFont = (function(){
   //  로그인 없이 (2026-11-27): 설정 값의 셋째 g = 로그인하지 않은 사람에게도 보일지. 기본값 = 위 G 의 login · guest 표시 그대로 (전화응대 멘트 · 예약현황 공유 · 분실물 찾기 = 보임 · 나머지 = 안 보임 · 저장된 설정에 g 가 없으면 이 기본값).
   //   G 의 login · guest 표시는 「그 화면이 로그인 없이 실제로 열리는가」를 뜻함 (GK) — 「로그인 없이」의 기본값으로만 씀.
   //   2026-12-01 운영팀 요청: 모든 메뉴의 「로그인 없이」 칸을 풀었음 — 체크한 것은 로그인 안 한 사람에게도 보임. 로그인해야 열리는 화면은 눌러도 첫 화면(로그인)으로 감 (화면 머리의 로그인 확인 · 서버 로그인 규칙은 그대로)
+  //   2026-12-01 저녁: 기업 프로모션 할인 · 협업 여행사 할인 현황도 로그인 없이 열림 (보기만 · 서버 shareGet · js/stable.js) → G 에 guest 표시
   //   로그인 안 한 사람이 「나의 할일」 · 「메뉴 설정」을 누르면 첫 화면(로그인)으로 보냄
   //   화면을 새로 로그인 없이 열게 하려면: 그 화면 HTML 머리의 로그인 확인과 서버 동작부터 따로 정한 뒤 G 에 guest 표시. 로그인 안 한 사람에게는 g 와 PC · 모바일 체크를 둘 다 만족해야 보임
   //   첫 화면의 로그인 전 바로가기(index.html .gshare 의 data-gmenu="열쇠")도 g 를 따름 (guestSync · PC · 모바일 체크와는 상관없이)
@@ -80,8 +81,16 @@ window.syFont = (function(){
   const isItem = it => !!(it.href || it.chips || it.cfgBtn);
   const guestOk = k => cfgOf(k, 'g');   // 로그인하지 않은 사람에게 보일지: 「로그인 없이」가 체크돼 있을 때 (기본값 DEF = 로그인 없이 열리는 화면만 체크)
   const vis = it => isItem(it) && shown(it.key) && (logged || guestOk(it.key));
-  const guestSync = () => { const box=document.querySelector('.gshare'); if(!box) return; let any=false;   // 첫 화면의 로그인 전 바로가기: 「로그인 없이」를 끈 것은 숨김 · 다 숨으면 상자도
-    box.querySelectorAll('[data-gmenu]').forEach(el=>{ const on=guestOk(el.dataset.gmenu); el.hidden=!on; if(on) any=true; }); box.hidden=!any; };
+  //  첫 화면의 로그인 전 바로가기 (2026-12-01 · 운영팀 「로그인 없이를 체크했는데 로그인 없는 메뉴에 안 들어감」): 예전에는 index.html 에 넷(멘트 · 예약현황 · 분실물 · 사고)만 적혀 있어 켜고 끄기만 됐음
+  //   → 이제 위 G 에서 「로그인 없이」가 체크된 항목을 묶음 · 소제목 · 순서 그대로 그려 넣음 (모양은 css/portal.css .gs-* 그대로 · 다 빠지면 상자도 숨김)
+  const gsItem = it => it.chips ? `<div class="acc-chips">${it.chips.map(([k,l])=>`<a class="acc-chip" data-go="book" href="${base}group.html?book=${k}">${esc(l)}</a>`).join('')}</div>`
+    : `<a class="gs-i" href="${esc(it.href)}"><b>${esc(it.b)}</b></a>`;
+  const guestSync = () => { const box=document.querySelector('.gshare'); if(!box) return;
+    const html = G.map(g=>{ let sub=''; const B=[];
+      g.items.forEach(it=>{ if(it.sub){ sub=it.sub; return; } if(!(it.href || it.chips) || !guestOk(it.key)) return;
+        B.push(`<div class="gs-b" data-gmenu="${esc(it.key)}">${sub ? `<div class="gs-sub">${esc(sub)}</div>` : ''}${gsItem(it)}</div>`); sub=''; });   // 소제목은 그 아래 첫 항목 위에 한 번
+      return B.length ? `<details class="gs-g" open><summary class="gs-t">${esc(g.t)}</summary>${B.join('')}</details>` : ''; }).join('');
+    if(box.innerHTML!==html) box.innerHTML=html; box.hidden=!html; };
   const itemHTML = it => it.chips ? `<div class="sm-chips">${it.chips.map(([k,l])=>`<a class="sm-chip" href="${base}group.html?book=${k}">${esc(l)}</a>`).join('')}</div>`
     : it.cfgBtn ? `<a class="sm-i" href="#" data-smcfg><b>${esc(it.b)}</b></a>`
     : `<a class="sm-i${isHere(it.href)?' on':''}" href="${esc(it.href)}"${it.go?` data-go="${it.go}"`:''}><b>${esc(it.b)}${typeof SY_DEV!=="undefined" && SY_DEV.tag && SY_DEV.tag(it.href)?`<small class="sm-dev">test에만 보임</small>`:""}</b></a>`;   /* 개발 중 기능: 배포 사이트엔 이름표 없음 · 테스트 사이트에만 「test에만 보임」 (2026-11-25 · js/common.js SY_DEV.tag) */
