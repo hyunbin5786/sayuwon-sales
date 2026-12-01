@@ -183,3 +183,27 @@ header .ag-hbtn ~ .fz-wrap{margin-left:0}   /* 「만료 알림」 = 글자 크�
 .ag-st tr.ag-go.open > td:nth-child(3)::after{content:"▾"}
 .ag-st tr.ag-mrow .ag-none{padding:10px 0}
 /* 협업 여행사 집계 기록: 「전체 / 기간」 고르는 단추 줄 (2026-11-30 · 켜진 것 = 초록 · 기업 프로모션의 .pm-seg 와 같은 값) */
+
+/* 협업 여행사 휴대폰 (2026-12-01 · 운영팀 「모바일에서도 볼 수 있게 · 집계기록은 보여줄 필요 없음」): 집계 기록 칸은 숨기고 여행사 표는 줄마다 카드 · 가로로 꽉 차게. 줄을 누르면 PC 와 같은 수정 창 */
+@media (max-width:700px){
+  .ag-main .ag-sec{display:none}
+  .ag-col h2 #nextYear{order:5;flex:1 1 100%;margin-left:0}
+  .ag-col h2 .right{order:6}
+  .ag-main .st-tw{overflow:visible}
+  .ag-main .st-t.ag-t,.ag-main .st-t.ag-t>tbody{display:block}
+  .ag-main .st-t.ag-t>thead{display:none}
+  .ag-main .st-t.ag-t tr.st-grp{display:block}
+  .ag-main .st-t.ag-t tr.st-grp td{display:block;border-bottom:1px solid var(--gray-92)}
+  .ag-main .st-t.ag-t tr.st-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px 8px;padding:10px 12px;border-bottom:1px solid var(--gray-92)}
+  .ag-main .st-t.ag-t tr.st-row>td{display:block;padding:0;border:0;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+  .ag-main .st-t.ag-t tr.st-row>td:empty{display:none}
+  .ag-main .st-t.ag-t td.c-cat{grid-column:1;grid-row:1}
+  .ag-main .st-t.ag-t td.c-name{grid-column:2;grid-row:1;min-width:0}
+  .ag-main .st-t.ag-t td.c-owner{grid-column:3;grid-row:1}
+  .ag-main .st-t.ag-t td.c-area{grid-column:1 / -1;color:var(--muted);font-size:var(--fs-12-5)}
+  .ag-main .st-t.ag-t td.c-rate,.ag-main .st-t.ag-t td.c-note{grid-column:1 / -1;min-width:0}
+  .ag-main .st-t.ag-t td.c-rate::before{content:"할인율";display:block;font:400 var(--fs-11-5) var(--sans);color:var(--muted)}
+  .ag-main .st-t.ag-t td.c-note::before{content:"비고";display:block;font:400 var(--fs-11-5) var(--sans);color:var(--muted)}
+  .ag-main .st-t.ag-t td.empty{grid-column:1 / -1}
+  .ag-main .ag-t .whopick{max-width:110px}
+}
