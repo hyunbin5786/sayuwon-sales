@@ -240,6 +240,13 @@ main:has(#menuView:not([hidden]):not(.guest)){max-width:none;padding:10px 12px}
 /* 캘린더 기간 일정 (2026-11-24): 기간 안의 날 = 연한 파랑 · 추가 칸 아래 「기간이면 끝나는 날」 */
 .cal-g .cd.rng{background:var(--steel-soft)}
 .cal-g .cd.rng.on{background:var(--pine-soft)}
+/* 기간 일정 선 (2026-12-01): 칸 아래쪽을 가로지름 · 옆 칸과 이어지게 칸 밖(테두리 · 칸 사이)까지 · 시작 · 끝은 둥글게 안쪽에서 */
+.cal-g .cd b.ck{position:relative;z-index:1}
+.cal-g .cd .cbar{position:absolute;left:-3px;right:-3px;bottom:calc(2px + var(--ln,0) * 5px);height:3px;pointer-events:none}
+.cal-g .cd .cbar.w0{left:-1px}
+.cal-g .cd .cbar.w6{right:-1px}
+.cal-g .cd .cbar.s{left:3px;border-top-left-radius:var(--r-pill);border-bottom-left-radius:var(--r-pill)}
+.cal-g .cd .cbar.e{right:3px;border-top-right-radius:var(--r-pill);border-bottom-right-radius:var(--r-pill)}
 .cal-add{flex-wrap:wrap}
 .cal-end{display:flex;align-items:center;gap:6px;width:100%;font-size:var(--fs-11-5);color:var(--muted)}
 .cal-end input{flex:1;min-width:0;height:26px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 4px;font:inherit;font-size:var(--fs-12)}
@@ -484,6 +491,7 @@ html.cal-only .cal-r ul{max-height:none!important}
   html:not(.cal-only) .cal-g{gap:3px;font-size:var(--fs-14)}
   html:not(.cal-only) .cal-g .cw{font-size:var(--fs-13);padding:4px 0}
   html:not(.cal-only) .cal-g .cd{height:52px;padding:4px 4px;border-radius:var(--r-8)}
+  html:not(.cal-only) .cal-g .cd .cbar{height:4px;bottom:calc(4px + var(--ln,0) * 7px)}
   html:not(.cal-only) .cal-g b.cv, html:not(.cal-only) .cal-g b.ce, html:not(.cal-only) .cal-g b.ck, html:not(.cal-only) .cal-lg b{min-width:16px;height:16px;line-height:16px;font-size:var(--fs-11);border-radius:var(--r-8)}
   html:not(.cal-only) .cal-lg{font-size:var(--fs-13)}
   html:not(.cal-only) .cal-dh{font-size:var(--fs-16)}
