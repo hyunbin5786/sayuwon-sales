@@ -130,10 +130,10 @@ function opsWorkNorm(W, cfg){ if(!W) return W;
   const P0=(Array.isArray(W.pos) && W.pos.length) ? W.pos : (cfg && Array.isArray(cfg.pos) && cfg.pos.length) ? cfg.pos : OPS_WORK_POS, first={}, map={}, P=[];
   P0.forEach(p=>{ const k=String(p && p.name||'').trim(); if(!k) return; if(first[k]) map[p.id]=first[k]; else { first[k]=p.id; P.push({...p}); } });
   if(P.some(p=>p.id==='bj1') && !P.some(p=>p.id==='bj2')) map.bj2='bj1';
-  const has=Object.values(W.cells||{}).some(o=>Object.keys(o||{}).some(id=>map[id])) || Object.values(W.rules||{}).some(r=>r && map[r.pos]) || P.length!==P0.length;
+  const has=Object.values(W.cells||{}).some(o=>Object.keys(o||{}).some(id=>map[id])) || Object.values(W.rules||{}).some(r=>r && (map[r.pos] || Object.values(r.by||{}).some(v=>map[v]))) || P.length!==P0.length;
   if(!has) return W;
   const C={}; Object.entries(W.cells||{}).forEach(([d, o])=>{ const n={}; Object.entries(o||{}).forEach(([id, L])=>{ const T=n[map[id]||id]=n[map[id]||id]||[]; (L||[]).forEach(x=>{ if(x && x.s && !T.some(z=>z.s===x.s)) T.push(x); }); }); C[d]=n; });
-  const R={}; Object.entries(W.rules||{}).forEach(([k, r])=>{ R[k]={...r, pos:map[r && r.pos]||(r && r.pos)||''}; });
+  const R={}; Object.entries(W.rules||{}).forEach(([k, r])=>{ R[k]={...r, pos:map[r && r.pos]||(r && r.pos)||'', ...(r && r.by ? {by:Object.fromEntries(Object.entries(r.by).map(([w, v])=>[w, map[v]||v]))} : {})}; });   // 요일별 구분(by)도
   return {...W, pos:P, cells:C, rules:R}; }
 //  그날 자리별 근무자 [{pos, list}] (이름이 하나도 없는 자리는 뺌)
 function opsWorkDay(W, cfg, day){ W=opsWorkNorm(W, cfg); const C=(W && W.cells && W.cells[day]) || {}, P=(W && Array.isArray(W.pos) && W.pos.length) ? W.pos : opsWorkPos(cfg);   // 구분은 달마다 (W.pos · 2026-12-01) · 없으면 설정

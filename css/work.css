@@ -159,3 +159,11 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 #mvWhyBox[hidden]{display:none}
 .wk-form .wk-ck input{width:auto;height:auto;margin:0;accent-color:var(--pine)}
 .wk-mvk label.wk-ck{font-size:var(--fs-13-5);white-space:nowrap}
+/* 근무 규칙 = 요일마다 구분 (2026-12-01 밤 · js/work.js ruleDraw) */
+.pmodal .panel.wk-rulewin{max-width:1000px}
+.wk-rt th.wk-rdh{text-align:center}
+.wk-rt th.wk-rdh.sat{color:var(--blue-85)}
+.wk-rt th.wk-rdh.sun{color:var(--red-84)}
+.wk-rt select.wk-rb,.wk-rt select.wk-rall{width:84px;padding:0 4px;font-size:var(--fs-12-5)}
+.wk-rt select.wk-rb.off{color:var(--muted);background:var(--card-2)}
+.wk-rulewin .wk-rt td{padding:4px 4px}
