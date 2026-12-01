@@ -76,6 +76,8 @@ function opsAggHas(data, p){ const R=((data && data.records)||[]); if(R.some(r=>
   for(let d=new Date(p.from+'T00:00'); opsYmd(d)<=p.to; d.setMonth(d.getMonth()+1)) yms.push(opsYmd(d).slice(0,7));
   return !!yms.length && yms.every(ym=>R.some(r=>String(r.from||'').slice(0,7)<=ym && String(r.to||'').slice(0,7)>=ym)); }
 // 기간 이름(「2026 3분기」 · 「2026 하반기」) → {label, from, to} (못 읽으면 null)
+// 협업 여행사 만료 알림 몇 달 전 (2026-12-01 · 공통 업무 설정 rules 의 agyear.months · 「2, 1」 → [2, 1] · 협업은 그 해 12월 31일까지라 1~11달)
+function opsAgMonths(v){ const L=[...new Set(String(v==null || String(v).trim()==="" ? "2, 1" : v).split(/[^\d]+/).map(Number).filter(n=>n>0 && n<=11))].sort((a,b)=>b-a); return L.length ? L : [2, 1]; }
 function opsAggOfLabel(label){ const m=String(label||'').match(/^(\d{4}) (?:([1-4])분기|(상|하)반기)$/); if(!m) return null;
   return m[2] ? opsAggPeriod(`${m[1]}-${String((+m[2]-1)*3+1).padStart(2,'0')}-01`, 3) : opsAggPeriod(`${m[1]}-${m[3]==='상'?'01':'07'}-01`, 6); }
 

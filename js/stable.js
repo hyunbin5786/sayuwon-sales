@@ -39,9 +39,9 @@ window.syTable = function(cfg){
   function render(){
     const tb=$(E.table); if(!tb) return;
     const q=String(($(E.q)||{}).value||'').replace(/\s/g,'').toLowerCase();
-    let L=data.rows.slice(); if(cfg.sort) L.sort(cfg.sort);
+    const V=cfg.view ? cfg.view(data.rows) : data.rows; let L=V.slice(); if(cfg.sort) L.sort(cfg.sort);   // cfg.view = 보일 줄만 (협업 여행사: 고른 해의 명단 · 2026-12-01)
     if(q) L=L.filter(r=>cfg.cols.map(c=>r[c.k]||'').join(' ').replace(/\s/g,'').toLowerCase().includes(q));
-    if(E.sum && $(E.sum)) $(E.sum).textContent = `${data.rows.length}개${q?` · 찾은 ${L.length}개`:''}`;
+    if(E.sum && $(E.sum)) $(E.sum).textContent = `${V.length}개${q?` · 찾은 ${L.length}개`:''}`;
     tb.innerHTML = `<thead><tr>${cfg.cols.map(c=>`<th class="c-${c.k}">${c.l}</th>`).join('')}${cfg.extraHead||''}${cfg.readonly?'':'<th></th>'}</tr></thead><tbody>`
       + (L.length ? L.map((r,i)=>{ const g=cfg.group ? cfg.group(r) : '', head = cfg.group && (!i || cfg.group(L[i-1])!==g) ? `<tr class="st-grp"><td colspan="${cfg.cols.length+2}">${esc(g)} <small>${L.filter(x=>cfg.group(x)===g).length}곳</small></td></tr>` : '';
           return head + `<tr data-sid="${esc(r.id)}"${cfg.readonly?' class="st-row"':''}>${cfg.cols.map(c=>tdHtml(c, r)).join('')}${cfg.extraCell ? cfg.extraCell(r) : ''}${cfg.readonly ? '' : `<td class="sx"><button type="button" class="st-x" data-sdel="${esc(r.id)}" title="이 줄 삭제">×</button></td>`}</tr>`; }).join('')

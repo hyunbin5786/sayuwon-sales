@@ -20,10 +20,25 @@
   const {CATS, SEED, catOf, ns, line1, shares, sum3} = AG;   // 처음 내용 · 구분 읽기 · 여행사 찾기 · 비중은 js/agencyagg.js (예약 현황 공유의 당일 누적과 같이 씀)
   const catRank = r => { const i=CATS.indexOf(catOf(r.cat)); return i<0 ? CATS.length : i; };
   const catTag = c => c ? `<span class="tag ag-c${CATS.indexOf(c)}">${esc(c)}</span>` : '';
-  const COLS = [{k:'cat',l:'구분',cls:'nw',pick:CATS,norm:catOf},{k:'name',l:'여행사',cls:'nm'},{k:'area',l:'소재지',cls:'nw'},{k:'rate',l:'할인율',cls:'wide'},{k:'note',l:'비고'},{k:'alias',l:'찾는 이름',cls:'code'}];
-  const T = syTable({ id:AG.ID, type:AG.TYPE, cols:COLS, seed:SEED, nameKey:'name', toast, ask, readonly:true,
+  const COLS = [{k:'cat',l:'구분',cls:'nw',pick:CATS,norm:catOf},{k:'name',l:'여행사',cls:'nm'},{k:'area',l:'소재지',cls:'nw'},{k:'rate',l:'할인율',cls:'wide'},{k:'note',l:'비고'}];   // 찾는 이름은 표에서 뺌 (2026-12-01 운영팀 · 수정 창에는 그대로) · 그 자리에 담당자 (extraCell)
+  // 고른 해 (2026-12-01 운영팀 「협업 여행사는 매년 리스트가 변경 · 선정 유지 · 신규 선정」): 화면 위 연도 하나로 왼쪽 명단 · 오른쪽 집계가 모두 그 해 것
+  //  명단 = js/agencyagg.js 의 yrs (AG.listOf) · EY = 고치는 명단의 해 (그 해 명단이 아직 없으면 그 앞의 가장 늦은 해)
+  let Y=+opsToday().slice(0,4);
+  const EY = () => String(AG.yearFor(T.data(), Y)), lastYear = () => { const L=AG.listYears(T.data()); return L.length ? L[L.length-1] : AG.BASE_YEAR; };
+  const T = syTable({ id:AG.ID, type:AG.TYPE, cols:COLS, seed:SEED, nameKey:'name', toast, ask, readonly:true, view:rows=>AG.listOf({rows}, Y),
     sort:(a,b)=>catRank(a)-catRank(b), group:r=>catOf(r.cat) || String(r.cat||'').trim().replace(/\s+/g,' ') || '구분 없음',
-    el:{table:'#tbl', q:'#q', st:'#st', sum:'#sum', log:'#log'}, onData:paintRecords });
+    extraHead:'<th class="c-owner">담당자</th>', extraCell:r=>`<td class="c-owner">${SY.whoBtn({sel:SY.names(r.owner), names:members, def:'없음', attrs:`data-agown="${esc(r.id)}"`})}</td>`,
+    el:{table:'#tbl', q:'#q', st:'#st', sum:'#sum', log:'#log'}, onData:d=>{ paintRecords(d); openFromUrl(); } });
+  // 담당자 (2026-12-01 운영팀 「찾는 이름 열 대신 담당자 드롭다운 · 담당자가 없으면 공통과업 · 공통과업에서 담당자가 지정되면 이 사이트에도 반영」):
+  //  줄의 owner = 멤버 이름(여러 명이면 「A, B」 · 해마다 같이 씀) — 표에서 바로 고름 · 매년 12/1 「협업 여행사 점검」이 여행사마다 생겨 담당자가 있으면 그 사람의 개인 업무,
+  //  없으면 공통 업무 → 공통 업무에서 배정하면 그 사람이 여기 담당자로 적힘 (js/portal.js commonExtra · js/commonmgr.js cmAgOwner)
+  let members=[]; SY.call({action:'members'}).then(j=>{ members=(j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean).sort((a,b)=>a.localeCompare(b,'ko')); T.render(); }).catch(()=>{});
+  document.addEventListener('sy-who', e=>{ const id=e.detail.ds.agown; if(id==null) return; const to=SY.names(e.detail.list).join(', '), r=T.data().rows.find(x=>x.id===id); if(!r || String(r.owner||'').trim()===to) return;
+    T.change(d=>{ const x=d.rows.find(y=>y.id===id); if(!x){ toast('그사이 다른 분이 이 줄을 지웠습니다.'); return null; } x.owner=to; return d; }, `담당자: ${line1(r.name)} → ${to||'없음'}`); });
+  // 첫 화면 과업에서 오면(agency.html?open=여행사 id) 그 여행사를 연다 — 처음 한 번만
+  let opened=false; function openFromUrl(){ if(opened) return; opened=true; const id=new URLSearchParams(location.search).get('open'); if(!id) return;
+    const r=AG.listOf(T.data(), Y).find(x=>x.id===id) || (()=>{ const x=T.data().rows.find(y=>y.id===id); if(!x) return null; const ys=Object.keys(AG.yearsOf(x)).map(Number).sort((a,b)=>b-a); if(ys.length){ Y=ys[0]; T.render(); paintRecords(T.data()); } return AG.listOf(T.data(), Y).find(y=>y.id===id); })();
+    if(r){ openWin(r); const tr=document.querySelector(`#tbl tr[data-sid="${CSS.escape(id)}"]`); if(tr) tr.scrollIntoView({block:'center'}); } }
 
   // ---------- 여행사 추가 · 수정 창 (2026-11-30): 표에서 바로 고치지 않고 줄을 누르면 이 창 · 삭제도 여기서 (줄 끝 × 없음) ----------
   const WM=$('#agWin'), WF=$('#agForm'), WS=$('#agSave'); let editId='', base='', rawCat='';   // editId 가 비면 추가 · base = 열었을 때의 값 · rawCat = 저장돼 있던 구분 글자
@@ -40,23 +55,38 @@
     $('#agEditBtns').hidden=!r; wErr(''); WS.disabled=false; WM.hidden=false; WF.querySelectorAll('textarea').forEach(grow); base=JSON.stringify(wVals()); wDirty();
     if(!r) WF.querySelector('[data-f="name"]').focus(); else WM.querySelector('.pm-win').focus(); }
   $('#addBtn').onclick = () => openWin(null);
-  $('#tbl').addEventListener('click', e=>{ const tr=e.target.closest('tr[data-sid]'); if(!tr || selIn(tr)) return;   // 글자를 긁는 중이면 열지 않음
-    const r=T.data().rows.find(x=>x.id===tr.dataset.sid); if(r) openWin(r); });
+  $('#tbl').addEventListener('click', e=>{ const tr=e.target.closest('tr[data-sid]'); if(!tr || selIn(tr) || e.target.closest('.c-owner')) return;   // 담당자 칸은 고르기만   // 글자를 긁는 중이면 열지 않음
+    const r=AG.listOf(T.data(), Y).find(x=>x.id===tr.dataset.sid); if(r) openWin(r); });   // 그 해의 구분으로
   WF.addEventListener('input', e=>{ grow(e.target); wDirty(); wErr(''); }); WF.addEventListener('change', wDirty);
   WM.querySelector('.win-x').onclick = closeWin;
   async function winSave(){ const v=wVals(), id=editId; if(!v.name){ wErr('여행사 이름을 적어 주세요.'); WF.querySelector('[data-f="name"]').focus(); return; }
     if(id && JSON.stringify(v)===base){ closeWin(); return; }
     if(id && (v.cat===catOf(rawCat) || !v.cat)) v.cat=rawCat;   // 구분을 바꾸지 않았으면 저장돼 있던 글자 그대로 (예전 「2026 신규 선정」을 말없이 바꾸지 않음)
-    const nid='s'+Date.now().toString(36); WS.disabled=true;
-    const ok=await T.change(d=>{ if(!id){ d.rows.push({id:nid, ...v}); return d; }
-      const x=d.rows.find(y=>y.id===id); if(!x){ toast('그사이 다른 분이 이 줄을 지웠습니다.'); return null; } Object.assign(x, v); return d; }, `${id?'고침':'추가'}: ${v.name}`);
+    let nid='s'+Date.now().toString(36); WS.disabled=true; const ey=EY();
+    // 구분은 그 해 명단에만 (yrs[해]) · cat 은 가장 늦은 해의 구분(예전 화면이 읽음) · 추가할 때 다른 해 명단에 같은 이름이 있으면 그 줄을 이 해 명단에 넣음(찾는 이름 · 할인율 등을 이어 씀)
+    const setYr = (x, c) => { x.yrs={...AG.yearsOf(x), [ey]:c}; const ks=Object.keys(x.yrs).sort(); x.cat=x.yrs[ks[ks.length-1]]; };
+    const ok=await T.change(d=>{ const {cat, ...rest}=v;
+      if(!id){ const same=d.rows.find(x=>String(x.name||'').trim() && ns(line1(x.name))===ns(line1(v.name)) && AG.yearsOf(x)[ey]==null);
+        if(same){ nid=same.id; Object.assign(same, rest); setYr(same, cat); } else { const x={id:nid, ...rest, yrs:{}}; setYr(x, cat); d.rows.push(x); } return d; }
+      const x=d.rows.find(y=>y.id===id); if(!x){ toast('그사이 다른 분이 이 줄을 지웠습니다.'); return null; } Object.assign(x, rest); setYr(x, cat); return d; }, `${id?'고침':'추가'}: ${v.name} (${ey})`);
     WS.disabled=false; if(!ok) return;
     closeWin(); if(!id){ $('#q').value=''; T.render(); const tr=document.querySelector(`#tbl tr[data-sid="${nid}"]`); if(tr) tr.scrollIntoView({block:'center'}); }
     toast(id ? '저장했습니다.' : '추가했습니다.'); }
   WS.onclick = winSave;
   WM.addEventListener('keydown', e=>{ if(e.key==='Escape') closeWin(); else if(e.key==='Enter' && !e.isComposing && e.target.matches('input[type=text]')){ e.preventDefault(); winSave(); } });
   $('#agDel').onclick = () => { const id=editId, r=T.data().rows.find(x=>x.id===id); if(!r) return; const name=line1(r.name)||'이 줄';
-    ask(`「<b>${esc(name)}</b>」을(를) 삭제할까요? (팀이 함께 보는 표에서 빠집니다)`, async()=>{ if(await T.change(d=>{ d.rows=d.rows.filter(x=>x.id!==id); return d; }, `삭제: ${name}`)) closeWin(); }); };
+    const ey=EY();   // 그 해 명단에서만 뺌 · 다른 해 명단 · 집계는 그대로 · 어느 해 명단에도 없게 되면 줄을 지움
+    ask(`「<b>${esc(name)}</b>」을(를) ${ey}년 명단에서 뺄까요?`, async()=>{ if(await T.change(d=>{ const x=d.rows.find(y=>y.id===id); if(!x) return d; const ys={...AG.yearsOf(x)}; delete ys[ey];
+      if(!Object.keys(ys).length) d.rows=d.rows.filter(y=>y.id!==id); else { x.yrs=ys; const ks=Object.keys(ys).sort(); x.cat=ys[ks[ks.length-1]]; } return d; }, `${ey} 명단에서 뺌: ${name}`)) closeWin(); }, '빼기'); };
+  // 다음 해 명단 만들기: 가장 늦은 해 명단을 그대로 다음 해로 (모두 「선정유지」) → 빠지는 곳은 「명단에서 빼기」 · 새 곳은 「＋ 추가」(신규선정)
+  $('#nextYear').onclick = () => { const ly=lastYear(), ny=ly+1, n=AG.listOf(T.data(), ly).length;
+    ask(`${ly}년 명단 ${n}곳을 <b>${ny}년 명단</b>으로 옮길까요? 모두 「${CATS[1]}」로 들어갑니다.`, async()=>{
+      if(await T.change(d=>{ d.rows.forEach(x=>{ const ys=AG.yearsOf(x); if(String(x.name||'').trim() && ys[ly]!=null && ys[ny]==null) x.yrs={...ys, [ny]:CATS[1]}; }); return d; }, `${ny} 명단 만들기`)){ Y=ny; T.render(); paintRecords(T.data()); toast(`${ny}년 명단을 만들었습니다.`); } }, '만들기'); };
+  $('#year').addEventListener('change', e=>{ Y=+e.target.value; view='all'; T.render(); paintRecords(T.data()); });
+  function paintYear(data){ const L=AG.listYears(data), ly=L.length ? L[L.length-1] : AG.BASE_YEAR, ys=new Set([...L, +opsToday().slice(0,4), Y]);
+    (data.records||[]).forEach(r=>{ if(r.from) ys.add(+String(r.from).slice(0,4)); }); Object.keys(data.daily||{}).forEach(d=>ys.add(+d.slice(0,4)));
+    $('#year').innerHTML=[...ys].filter(Boolean).sort((a,b)=>b-a).map(y=>`<option value="${y}"${y===Y?' selected':''}>${y}년</option>`).join('');
+    const nb=$('#nextYear'); nb.hidden=Y<ly || ly>+opsToday().slice(0,4); nb.textContent=`${ly+1}년 명단 만들기`; }   // 가장 늦은 해를 볼 때 · 올해 다음 해까지만 미리 만들 수 있음
 
   // ---------- 집계 기록 ----------
   const pct = (a, b) => b ? (a/b*100).toFixed(1)+'%' : '-';
@@ -65,7 +95,7 @@
   const md = d => opsDateLabel(d);
   const selIn = el => { const s=getSelection(); return !!(s && !s.isCollapsed && String(s).trim() && el.contains(s.anchorNode)); };   // 그 줄의 글자를 긁는 중일 때만 누르기를 막음 (다른 곳에 긁어 둔 글자가 있어도 눌러지게)
   // 예전 기록(2026-11-30 앞)에는 여행사의 구분이 없다 → 지금 표에서 같은 이름을 찾아 읽음
-  const catFor = x => x.cat || catOf((T.data().rows.find(r=>line1(r.name)===x.name)||{}).cat);
+  const catFor = x => x.cat || catOf((AG.listOf(T.data(), Y).find(r=>line1(r.name)===x.name)||{}).cat);
 
   // ----- 그림 (2026-11-30): 기간별 기둥만 (구분 비중 띠 · 여행사 비중 막대 · 달별 기둥은 운영팀 요청으로 뺌). 색 = 재는 값(인원 파랑 · 매출 주황) — css/stable.css .ag-m* · .ag-k*
   const LG_CAT = `<p class="ag-lg">${CATS.map((c,i)=>`<span><i class="ag-k${i}"></i>${c}</span>`).join('')}</p>`;
@@ -119,23 +149,35 @@
   function sliceOf(r, ym){ const a=(r.allm||[]).find(m=>m.ym===ym);
     return {items:(r.items||[]).map(x=>{ const e=(x.m||{})[ym]; return {name:x.name, cat:x.cat, rows:e?e.rows:0, n:e?e.n:0, amt:e?e.amt:0, ...(e ? {m:{[ym]:{n:e.n, amt:e.amt}}} : {})}; }),
       all:a ? {rows:a.rows, n:a.n, amt:a.amt} : {rows:0, n:0, amt:0}, months:(r.months||[]).filter(m=>m.ym===ym)}; }
+  // 보기 단위 (2026-12-01 운영팀 「월별이라는 구분도 추가 · 기본 보기는 월별 — 자료가 가장 자세하니까」): 1 월별 · 3 분기 · 6 반기 — 보는 사람마다 이 브라우저에 기억
+  //  저장된 집계 주기(data.cycle · 공통 업무 「집계기록 넣기」 와 엑셀을 넣을 때의 기간)와는 따로 — 그것은 공통 업무 관리에서 정함
+  const UK='sy_agency_unit'; let unit=1; try{ const v=+localStorage.getItem(UK); if([1,3,6].includes(v)) unit=v; }catch(_){}
+  const perOf = (ymd, c) => { if(+c!==1) return opsAggPeriod(ymd, c); const y=+ymd.slice(0,4), m=+ymd.slice(5,7); return {label:`${y} ${m}월`, from:`${ymd.slice(0,7)}-01`, to:opsYmd(new Date(y, m, 0))}; };
   function poolOf(data, cyc){ const recs=(data.records||[]).slice().sort((a,b)=>String(b.at).localeCompare(String(a.at))), claim=new Set(), VP=new Map(), own=[];
-    const vp = ym => { const p=opsAggPeriod(ym+'-01', cyc); if(!VP.has(p.label)) VP.set(p.label, {p, srcs:[], recs:new Map(), yms:[]}); return VP.get(p.label); };
+    const vp = ym => { const p=perOf(ym+'-01', cyc); if(!VP.has(p.label)) VP.set(p.label, {p, srcs:[], recs:new Map(), yms:[]}); return VP.get(p.label); };
     recs.forEach(r=>{
-      if(splitOK(r)){ [...new Set([...(r.allm||[]).map(m=>m.ym), ...(r.items||[]).flatMap(x=>Object.keys(x.m||{}))])].sort().forEach(ym=>{ if(claim.has(ym)) return; claim.add(ym); const g=vp(ym); g.srcs.push(sliceOf(r, ym)); g.recs.set(r.id, r); g.yms.push(ym); }); return; }
+      if(splitOK(r)){ [...new Set([...(r.allm||[]).map(m=>m.ym), ...(r.items||[]).flatMap(x=>Object.keys(x.m||{}))])].sort().forEach(ym=>{ if(claim.has(ym)) return; claim.add(ym); const g=vp(ym); g.srcs.push({...sliceOf(r, ym), ym, d0:r.d0, d1:r.d1}); g.recs.set(r.id, r); g.yms.push(ym); }); return; }
       if(recBad(r)){ own.push(r); return; }   // 방문일이 기간 밖인 예전 기록은 늘 따로 (⚠ · 그 카드에서 지울 수 있게)
       const yms=recYms(r), free=yms.filter(y=>!claim.has(y)); if(!free.length) return;
-      const lb=new Set([...yms, ...(r.d0 ? [r.d0.slice(0,7), r.d1.slice(0,7)] : [])].map(y=>opsAggPeriod(y+'-01', cyc).label));
+      const lb=new Set([...yms, ...(r.d0 ? [r.d0.slice(0,7), r.d1.slice(0,7)] : [])].map(y=>perOf(y+'-01', cyc).label));
       if(free.length===yms.length && lb.size===1){ yms.forEach(y=>claim.add(y)); const g=vp(yms[0]); g.srcs.push(r); g.recs.set(r.id, r); g.yms.push(...yms); }
       else own.push(r); });
     return {VP, own}; }
 
   function paintRecords(data){
-    const cyc=data.cycle||6, today=opsToday(); $('#cycle').value=String(cyc);
-    const due=opsAggDue(data, today); $('#aggDue').innerHTML = due ? `<b class="ag-due">「${esc(due.label)}」 넣을 때</b>` : '';
+    paintYear(data);
+    const cyc=unit, today=opsToday(); $('#unit').value=String(cyc);
+    const due=opsAggDue(data, today), RG=[];   // RG = 보이는 집계에 든 방문일 [처음, 끝] (2026-12-01 · 제목 옆 「방문일 … ~ …」)
+    const rg = (a, b, from, to) => { a=a && a>from ? a : from; b=b && b<to ? b : to; if(a && b && a<=b) RG.push([a, b]); };
     const {VP, own}=poolOf(data, cyc);
+    // 다 끝난 기간만 집계에 보임 (2026-12-01 · 운영팀 「완료가 되면 집계」): 기간의 끝날이 오늘보다 앞 · 진행 중인 기간(그 달 · 오늘 포함)은 자료는 그대로 두고 화면에만 안 보임
+    const done = to => String(to||'') < today;
+    //  월별은 지난달까지 · 분기 · 반기는 끝난 분기 · 반기까지 (2026-12-01 · 「전체」의 표도 그래프와 같은 기간만 — 같은 날 넣었던 「분기여도 달별 표는 지난달까지」는 월별 보기가 생겨 뺌)
+    const inY = from => String(from||'').slice(0,4)===String(Y);   // 고른 해의 기간만 (2026-12-01)
+    [...VP.keys()].forEach(k=>{ const p=VP.get(k).p; if(!done(p.to) || !inY(p.from)) VP.delete(k); });
+    for(let i=own.length-1;i>=0;i--) if(!done(own[i].to) || !inY(own[i].from)) own.splice(i, 1);
     // 당일 누적이 있는 기간 가운데 아직 엑셀 집계가 없는 기간 = 「당일 누적」 카드
-    const PM=new Map(); Object.keys(data.daily||{}).forEach(d=>{ const p=opsAggPeriod(d, cyc); PM.set(p.label, p); });
+    const PM=new Map(); Object.keys(data.daily||{}).forEach(d=>{ const p=perOf(d, cyc); if(done(p.to) && inY(p.from)) PM.set(p.label, p); });
     const lives=[...PM.values()].filter(p=>!VP.has(p.label)).map(p=>({...p, S:AG.sumDaily(data, p.from, p.to)}));
     const liveCard=p=>{ const S=p.S, ds=S.dates, gap=[]; for(let d=new Date(ds[0]+'T00:00'), end=today<p.to?today:p.to; opsYmd(d)<=end; d.setDate(d.getDate()+1)){ const y=opsYmd(d); if(!ds.includes(y)) gap.push(y); }
       return `<div class="ag-rec"><h3>${esc(p.label)} <span class="tag ag-live">당일 누적</span><small>쌓인 날 ${ds.length}일 · ${esc(md(ds[0]))} ~ ${esc(md(ds[ds.length-1]))}${S.pre?` · 전날 받은 날 ${S.pre}일`:''}</small></h3>`
@@ -143,15 +185,20 @@
     // 엑셀 기록을 지금 주기로 묶은 것 (기간마다 하나)
     const views=[...VP.values()].map(g=>{ const R=mergeAll(g.srcs), ys=g.yms.slice().sort(), rs=[...g.recs.values()], whole=rs.every(r=>recYms(r).every(y=>ys.includes(y)));
       const from=ys[0]+'-01', to=opsYmd(new Date(+ys[ys.length-1].slice(0,4), +ys[ys.length-1].slice(5), 0)), S=AG.sumDaily(data, from, to);
+      const r0=rs.map(r=>r.d0).filter(Boolean).sort(), r1=rs.map(r=>r.d1).filter(Boolean).sort(); rg(r0[0], r1[r1.length-1], from, to);
       const d0s=whole ? rs.filter(r=>r.d0).map(r=>r.d0).sort() : [], d1s=whole ? rs.filter(r=>r.d1).map(r=>r.d1).sort() : [], miss=whole ? rs.reduce((a,r)=>a+(r.miss||0),0) : 0;
       const srcTxt=rs.map(r=>`${esc(r.file||'')} · ${esc(r.by||'')} ${esc(new Date(r.at).toLocaleDateString('ko-KR'))}`).join(' / ');
       const dels=rs.map(r=>`<button type="button" class="btn sm" data-recdel="${esc(r.id)}">${rs.length===1 && r.label===g.p.label ? '이 집계 삭제' : `「${esc(r.label)}」 삭제`}</button>`).join('');
       const html=`<div class="ag-rec"><h3>${esc(g.p.label)} <small>${d0s.length ? `방문일 ${esc(d0s[0])} ~ ${esc(d1s[d1s.length-1])}` : `${esc(md(g.p.from))} ~ ${esc(md(g.p.to))}`} · ${srcTxt}${miss?` · 여행사를 못 찾은 줄 ${won(miss)}`:''}</small><span class="sp"></span>${dels}</h3>${statHtml(R, S.dates.length ? cmpHtml(R, S) : '')}</div>`;
       return {label:g.p.label, to:g.p.to, R, html}; });
     // 기간별 · 전체 = 지금 주기의 기간들 (엑셀 + 쌓는 중인 기간) · 따로 단추인 예전 기록은 넣지 않음
+    lives.forEach(p=>rg(p.S.dates[0], p.S.dates[p.S.dates.length-1], p.from, p.to)); own.forEach(r=>rg(r.d0, r.d1, r.from, r.to));
+    const rA=RG.map(x=>x[0]).sort()[0], rB=RG.map(x=>x[1]).sort().pop();
+    $('#aggDue').innerHTML = (rA ? `방문일 ${esc(rA)} ~ ${esc(rB)}` : '') + (rA && due ? ' · ' : '') + (due ? `<b class="ag-due">「${esc(due.label)}」 넣을 때</b>` : '');
     const PC=[...views.map(v=>({label:v.label, to:v.to, tot:v.R.tot, live:false, src:v.R, html:v.html})), ...lives.map(p=>({label:p.label, to:p.to, tot:p.S.tot, live:true, src:p.S, html:liveCard(p)}))].sort((a,b)=>b.to.localeCompare(a.to));
     const diff = (a, b) => b ? `${a>=b?'+':'−'}${Math.abs((a-b)/b*100).toFixed(1)}%` : '-', asc=PC.slice().reverse();
-    const trend = PC.length>1 ? `<div class="ag-rec"><h3>기간별</h3><div class="ag-viz">${colsHtml('기간별 인원', asc.map(p=>({lb:p.label, v:p.tot.n, dim:p.live})), 0)}${colsHtml('기간별 매출', asc.map(p=>({lb:p.label, v:p.tot.amt, dim:p.live})), 1)}</div>`
+    const yrs=new Set(PC.map(p=>p.label.slice(0,4))), shortLb = l => { const m=String(l).match(/^(\d{4}) (\d{1,2})월$/); return m ? (yrs.size>1 ? `${m[1].slice(2)}.${m[2]}` : `${m[2]}월`) : l; };   // 월별 그림의 아래 글자는 짧게 (열한 달이 휴대폰 폭에 들어가게 · 올리면 전체 이름)
+    const trend = PC.length ?`<div class="ag-rec"><h3>기간별</h3><div class="ag-viz">${colsHtml('기간별 인원', asc.map(p=>({lb:shortLb(p.label), v:p.tot.n, dim:p.live, tip:`${p.label} · ${won(p.tot.n)}명`})), 0)}${colsHtml('기간별 매출', asc.map(p=>({lb:shortLb(p.label), v:p.tot.amt, dim:p.live, tip:`${p.label} · ${won(p.tot.amt)}원`})), 1)}</div>`
       + `<div class="tw"><table class="ag-st"><thead><tr><th>기간</th><th class="num">건수</th><th class="num">인원 (앞 기간보다)</th><th class="num">매출 (앞 기간보다)</th></tr></thead><tbody>`
       + PC.map((r,i)=>{ const p=PC[i+1]; return `<tr><td><b>${esc(r.label)}</b></td><td class="num">${won(r.tot.rows)}</td><td class="num">${won(r.tot.n)}명${p?` (${diff(r.tot.n, p.tot.n)})`:''}</td><td class="num">${won(r.tot.amt)}원${p?` (${diff(r.tot.amt, p.tot.amt)})`:''}</td></tr>`; }).join('') + `</tbody></table></div></div>` : '';
     // 따로 단추인 예전 기록: 저장된 그대로
@@ -163,13 +210,14 @@
     PC.forEach(p=>{ card.set(p.label, p.html); tabsL.push([p.label, p.label]); });
     own.forEach(r=>{ const k='r:'+r.id, l=card.has(r.label) || own.filter(x=>x.label===r.label).length>1 ? `${r.label} (${new Date(r.at).toLocaleDateString('ko-KR')})` : r.label; card.set(k, ownCard(r)); tabsL.push([k, l+(recBad(r)?' ⚠':'')]); });
     if(view!=='all' && !card.has(view)) view='all';
-    const tabs=$('#aggTabs'); tabs.hidden=card.size===0; tabs.innerHTML=tabsL.map(([v,l])=>`<button type="button" data-view="${esc(v)}"${v===view?' class="on"':''}>${esc(l)}</button>`).join('');
-    const total = PC.length>1 ? (()=>{ const S=mergeAll(PC.map(p=>p.src)); return `<div class="ag-rec"><h3>전체 <small>${esc(asc[0].label)} ~ ${esc(asc[asc.length-1].label)} · 기간 ${PC.length}개</small></h3>${statHtml(S)}</div>`; })() : '';
-    $('#records').innerHTML = !card.size ? '<p class="ag-none">아직 집계 기록이 없습니다.</p>' : view==='all' ? (PC.length>1 ? trend + total : card.get(tabsL[1][0])) : card.get(view);
+    const ps=$('#aggPer'); ps.disabled=card.size===0; ps.innerHTML=tabsL.map(([v,l])=>`<option value="${esc(v)}"${v===view?' selected':''}>${esc(l)}</option>`).join('');   // 기간 고르기 칸 (2026-12-01 · 단추 줄 대신)
+    // 「전체」 = 위 그래프의 기간들을 더한 표 (기간이 하나여도 그래프 + 표 · 2026-12-01)
+    const total = PC.length ? `<div class="ag-rec"><h3>전체 <small>${PC.length>1 ? `${esc(asc[0].label)} ~ ${esc(asc[asc.length-1].label)} · 기간 ${PC.length}개` : esc(PC[0].label)}</small></h3>${statHtml(mergeAll(PC.map(p=>p.src)))}</div>` : '';
+    $('#records').innerHTML = !card.size ? '<p class="ag-none">아직 집계 기록이 없습니다.</p>' : view==='all' ? (PC.length ? trend + total : card.get(tabsL[1][0])) : card.get(view);
     $('#records').scrollTop=0;
   }
   let view='all';   // 집계 기록에서 보고 있는 것: 'all' 또는 기간 이름
-  $('#aggTabs').addEventListener('click', e=>{ const b=e.target.closest('[data-view]'); if(!b) return; view=b.dataset.view; paintRecords(T.data()); });
+  $('#aggPer').addEventListener('change', e=>{ view=e.target.value; paintRecords(T.data()); });
   // 여러 기간(엑셀 기록 · 당일 누적 합)을 하나로 더함 — 여행사는 이름으로 맞춤 · 비중은 다시 계산
   function mergeAll(srcs){ const by=new Map(), all={rows:0, n:0, amt:0}, mon=new Map(), hasAll=srcs.length>0 && srcs.every(s=>s.all);   // 전체 방문이 없는 예전 기록이 하나라도 섞이면 「전체 방문 가운데」는 안 보임 (모자란 합으로 비중을 내지 않게)
     srcs.forEach(s=>{ if(s.all){ all.rows+=s.all.rows||0; all.n+=s.all.n||0; all.amt+=s.all.amt||0; }
@@ -179,7 +227,7 @@
     const items=[...by.values()], pn=shares(items.map(g=>g.n)), pa=shares(items.map(g=>g.amt));
     items.forEach((g,i)=>{ g.pn=pn[i]; g.pa=pa[i]; }); items.sort((a,b)=>(b.rows>0)-(a.rows>0) || b.n-a.n || b.amt-a.amt);
     return {items, tot:sum3(items), all:hasAll ? all : null, months:[...mon.values()].sort((a,b)=>a.ym.localeCompare(b.ym))}; }
-  $('#cycle').addEventListener('change', e=>{ const c=+e.target.value; T.change(d=>{ d.cycle=c; return d; }, `집계 주기 ${c===3?'분기':'반기'}`); });
+  $('#unit').addEventListener('change', e=>{ unit=+e.target.value; try{ localStorage.setItem(UK, String(unit)); }catch(_){} view='all'; paintRecords(T.data()); });
   document.addEventListener('click', e=>{ const b=e.target.closest('[data-recdel]'); if(!b) return; const r=(T.data().records||[]).find(x=>x.id===b.dataset.recdel); if(!r) return;
     ask(`「<b>${esc(r.label)}</b>」 집계 기록을 삭제할까요?`, ()=>T.change(d=>{ d.records=(d.records||[]).filter(x=>x.id!==r.id); return d; }, `집계 삭제: ${r.label}`)); });
 
@@ -224,19 +272,26 @@
     n=P.reduce((s,a)=>s+a.reduce((x,y)=>x+y,0),0);
     return {n, amt:[...X.amtCols].reduce((s,i)=>s+NUMS(row[i]).reduce((a,b)=>a+b,0),0)}; }
   function compute(rows, PD){ if(!rows){ PD=X.label==='*' ? null : periodFor(X.label); rows=X.rows; if(PD && X.dateCol>=0) rows=rows.filter(row=>{ const d=ymdOf(row[X.dateCol], PD); return !d || (d>=PD.from && d<=PD.to); }); }   // 기간 하나를 고르면 그 기간의 줄만 (날짜를 못 읽은 줄은 넣음) · 「방문일로 나눠」면 모두
-    const out0=X.rows.length-rows.length, rowsT=T.data().rows.filter(r=>String(r.name||'').trim()), find=AG.matcher(rowsT);
-    const by=new Map(rowsT.map(r=>[r.id, {name:line1(r.name), cat:catOf(r.cat), rows:0, n:0, amt:0}])), all={rows:0, n:0, amt:0}, mon=new Map(), missList=[], likeList=[];
+    const out0=X.rows.length-rows.length, by=new Map(), all={rows:0, n:0, amt:0}, mon=new Map(), missList=[], likeList=[];
+    // 줄마다 방문일의 해 명단으로 찾음 (2026-12-01 · 해마다 명단) — 해마다 명단 · 찾기를 한 번만 만듦 · 그 명단의 여행사는 실적이 없어도 0 으로 표에
+    const FY=new Map(), fy=y=>{ if(!FY.has(y)){ const L=AG.listOf(T.data(), y); FY.set(y, {L, find:AG.matcher(L), near:AG.near(L)}); L.forEach(r=>{ if(!by.has(r.id)) by.set(r.id, {name:line1(r.name), cat:catOf(r.cat), rows:0, n:0, amt:0}); }); } return FY.get(y); };
+    const y0 = PD ? +PD.from.slice(0,4) : Y;
+    const CK=new Map();   // 여행사 · 방문일마다 {k: 줄 수, big: 큰 줄 수}
     const allMon=new Map();   // 달별 전체 방문 (2026-11-30 · 기간 단위를 바꿔도 「전체 방문 가운데」를 다시 나누려고)
     rows.forEach(row=>{ const raw=[...X.textCols].map(i=>String(row[i]??'').trim()).filter(Boolean).join(' · '); if(!ns(raw)) return;
       const v=rowNums(row); all.rows++; all.n+=v.n; all.amt+=v.amt;
       const dd=X.dateCol>=0 ? ymdOf(row[X.dateCol], PD) : ''; if(dd){ const ym=dd.slice(0,7), a=allMon.get(ym) || {ym, rows:0, n:0, amt:0}; a.rows++; a.n+=v.n; a.amt+=v.amt; allMon.set(ym, a); }
-      let hit=find(raw); const like=!hit && AG.agencyLike(raw), pk=like ? X.pick.get(row) : undefined;   // 여행사로 보이는 줄은 확인 창에서 사람이 고른 대로 (pick: 여행사 id · '' = 여행사 아님)
-      if(like){ likeList.push({row, d:dd, t:raw.replace(/\s+/g,' '), ...v}); if(pk!==undefined) hit = pk ? rowsT.find(r=>r.id===pk) || null : null; }
+      const F=fy(dd ? +dd.slice(0,4) : y0), rowsT=F.L;
+      let hit=F.find(raw); const sg=!hit ? F.near(raw) : null, like=!hit && (!!sg || AG.agencyLike(raw)), pk=like ? X.pick.get(row) : undefined;   // 여행사로 보이는 줄 · 이름이 절반만 맞는 줄(sg)은 확인 창에서 사람이 고른 대로 (pick: 여행사 id · '' = 여행사 아님)
+      if(like){ likeList.push({row, d:dd, t:raw.replace(/\s+/g,' '), sg:sg ? sg.id : '', ...v}); if(pk!==undefined) hit = pk ? rowsT.find(r=>r.id===pk) || [...FY.values()].flatMap(f=>f.L).find(r=>r.id===pk) || null : null; }
       if(!hit){ missList.push({t:raw.replace(/\s+/g,' '), ag:like && pk===undefined, ...v}); return; }
-      const g=by.get(hit.id); g.rows++; g.n+=v.n; g.amt+=v.amt;
-      if(dd){ const ym=dd.slice(0,7), o=mon.get(ym) || {ym, rows:0, n:0, amt:0, c:CATS.map(()=>({n:0, amt:0}))}; o.rows++; o.n+=v.n; o.amt+=v.amt; const ci=CATS.indexOf(g.cat); if(ci>=0){ o.c[ci].n+=v.n; o.c[ci].amt+=v.amt; } const ge=((g.m ||= {})[ym] ||= {rows:0, n:0, amt:0}); ge.rows++; ge.n+=v.n; ge.amt+=v.amt; mon.set(ym, o); } });
+      // 건수: 같은 여행사 · 같은 방문일의 작은 줄(AG.ADDON_MAX 명 이하)은 큰 줄에 붙여 한 건 · 큰 줄은 저마다 한 건 (2026-12-01 · 방문일을 못 읽은 줄은 줄마다 한 건)
+      const g=by.get(hit.id), kk=dd ? hit.id+'|'+dd : '', inc=kk ? AG.caseAdd(CK.get(kk) || CK.set(kk, {k:0, big:0}).get(kk), v.n) : 1; g.rows+=inc; g.n+=v.n; g.amt+=v.amt;
+      if(dd){ const ym=dd.slice(0,7), o=mon.get(ym) || {ym, rows:0, n:0, amt:0, c:CATS.map(()=>({n:0, amt:0}))}; o.rows+=inc; o.n+=v.n; o.amt+=v.amt; const ci=CATS.indexOf(g.cat); if(ci>=0){ o.c[ci].n+=v.n; o.c[ci].amt+=v.amt; } const ge=((g.m ||= {})[ym] ||= {rows:0, n:0, amt:0}); ge.rows+=inc; ge.n+=v.n; ge.amt+=v.amt; mon.set(ym, o); } });
+    if(!FY.size) fy(y0);
     const items=[...by.values()], pn=shares(items.map(g=>g.n)), pa=shares(items.map(g=>g.amt));
     items.forEach((g,i)=>{ g.pn=pn[i]; g.pa=pa[i]; }); items.sort((a,b)=>(b.rows>0)-(a.rows>0) || b.n-a.n || b.amt-a.amt);
+    X.years=[...FY.keys()];
     const ds=X.dateCol>=0 ? rows.map(r=>ymdOf(r[X.dateCol], PD)).filter(Boolean).sort() : X.dates;
     return {items, out:out0, miss:missList.length, missList, like:likeList, tot:sum3(items), all, d0:ds[0], d1:ds[ds.length-1], months:[...mon.values()].sort((a,b)=>a.ym.localeCompare(b.ym)), allm:[...allMon.values()].sort((a,b)=>a.ym.localeCompare(b.ym))}; }
   // 엑셀의 줄을 방문일로 집계 기간(반기 · 분기)마다 나눔 → [{p:{label, from, to}, rows}] (날짜를 못 읽은 줄은 어디에도 안 들어감)
@@ -262,7 +317,8 @@
     try{ let wb; if(/\.(html?|xls)$/i.test(f.name)){ const txt=await f.text(); wb = /<table/i.test(txt) ? XLSX.read(txt, {type:'string', raw:true}) : XLSX.read(await f.arrayBuffer(), {type:'array', cellDates:true}); } else wb=XLSX.read(await f.arrayBuffer(), {type:'array', cellDates:true});   // 전산의 HTML 표는 글자 그대로(날짜 · 금액을 바꿔 읽지 않게)
       const s=readSheet(wb), c=autoCols(s.head), due=opsAggDue(T.data(), opsToday());
       X={pick:new Map(), file:f.name, head:s.head, rows:s.rows, dates:s.dates, textCols:c.t, pplCols:c.p, amtCols:c.a, dateCol:c.d, label:'*', fallback: due ? due.label : opsAggPeriod(s.dates[0]||opsToday(), T.data().cycle||6).label};   // 처음에는 방문일로 나눠 넣기 (paintAgg 가 한 기간뿐이면 그 기간으로)
-      paintAgg(); $('#aggErr').textContent=''; $('#aggModal').hidden=false; if(X.res.like.length) openLike(); }
+      paintAgg(); { let k=0; X.res.like.forEach(x=>{ if(x.sg && !X.pick.has(x.row)){ X.pick.set(x.row, x.sg); k++; } }); if(k) paintAgg(); }   // 이름이 절반만 맞는 줄은 그 여행사를 미리 골라 둠 (확인 창에서 바꿀 수 있음)
+      $('#aggErr').textContent=''; $('#aggModal').hidden=false; if(X.res.like.length) openLike(); }
     catch(err){ toast('엑셀을 읽지 못했습니다: '+(err.message||err), 4500); } }
   $('#aggFile').addEventListener('change', e=>{ const f=e.target.files[0]; e.target.value=''; readFile(f); });
   { const drop=$('.ag-sec');   // 집계 기록 열 어디에나 끌어다 놓기
@@ -280,10 +336,10 @@
   let LG=[];   // [{name, rows:[likeList 항목]}] — 창을 열 때 만듦
   const dl = d => d ? `${d} (${'일월화수목금토'[new Date(d+'T00:00').getDay()]})` : '-';
   function likeGroups(L){ const nc=[...X.textCols].find(i=>/(성명|이름|예약자|단체|업체|여행사|고객)/.test(X.head[i] || '')) ?? [...X.textCols][0], M=new Map();
-    L.forEach(x=>{ const s=String(nc!=null ? x.row[nc] ?? '' : '').trim(), m=s.match(/[(（]([^)）]+)[)）]/), base=(m ? m[1] : s).trim() || x.t, k=ns(base) || ns(x.t);
+    L.forEach(x=>{ const s=String(nc!=null ? x.row[nc] ?? '' : '').trim(), m=s.match(/[(（]([^)）]+)[)）]/), out=m ? s.replace(m[0], ' ').replace(/\s+/g, ' ').trim() : '', base=(m ? (out && (x.sg || AG.agencyLike(out)) ? out : m[1]) : s).trim() || x.t, k=ns(base) || ns(x.t);   // 「여행사(사람)」이면 괄호 밖 (2026-12-01 · 전에는 늘 괄호 안이라 「낯선트레킹(사람)」이 사람 이름으로 묶임)
       let g=M.get(k); if(!g){ g={name:base, rows:[]}; M.set(k, g); } g.rows.push(x); });
-    return [...M.values()].map(g=>({...g, rows:g.rows.slice().sort((a,b)=>String(a.d).localeCompare(String(b.d)))})).sort((a,b)=>b.rows.length-a.rows.length || a.name.localeCompare(b.name)); }
-  function openLike(){ if(!X || !X.res) return; const ag=T.data().rows.filter(r=>String(r.name||'').trim()).sort((a,b)=>catRank(a)-catRank(b));
+    return [...M.values()].map(g=>({...g, rows:g.rows.slice().sort((a,b)=>String(a.d).localeCompare(String(b.d)))})).sort((a,b)=>(!!b.rows[0].sg)-(!!a.rows[0].sg) || b.rows.length-a.rows.length || a.name.localeCompare(b.name)); }   // 이름이 절반만 맞는 묶음을 위로
+  function openLike(){ if(!X || !X.res) return; const seen=new Set(), ag=(X.years && X.years.length ? X.years : [Y]).flatMap(y=>AG.listOf(T.data(), y)).filter(r=>!seen.has(r.id) && seen.add(r.id)).sort((a,b)=>catRank(a)-catRank(b));   // 엑셀의 방문일 해 명단의 여행사
     const opts=v=>`<option value=""${v===undefined?' selected':''}>고르기</option><option value="-"${v===''?' selected':''}>여행사 아님</option>` + ag.map(r=>`<option value="${esc(r.id)}"${v===r.id?' selected':''}>${esc(line1(r.name))}</option>`).join('');
     LG=likeGroups(X.res.like);
     $('#likeTbl').innerHTML = `<thead><tr><th>엑셀에 적힌 이름</th><th class="num">인원</th><th class="num">매출</th><th>여행사</th></tr></thead><tbody>`
@@ -307,4 +363,38 @@
     const go=async()=>{ const at=new Date().toISOString(), recs=jobs.map((j,i)=>({id:'g'+Date.now().toString(36)+i, label:j.p.label, from:j.p.from, to:j.p.to, file, at, by:user.name||'', tot:j.R.tot, items:j.R.items, miss:j.R.miss, all:j.R.all, months:j.R.months, allm:j.R.allm, d0:j.R.d0||'', d1:j.R.d1||'', ppl}));   // d0 ~ d1 = 그 기록에 들어간 줄의 방문일 범위
       if(await T.change(d=>{ d.records=[...(d.records||[]).filter(r=>!labels.includes(r.label)), ...recs]; d.ppl=ppl; return d; }, `집계 ${labels.join(' · ')}`.slice(0,80))){ $('#aggModal').hidden=true; X=null; view = labels.length>1 ? 'all' : labels[0]; paintRecords(T.data()); toast(`「${labels.join(' · ')}」 집계를 저장했습니다.`, 3600); } };
     if(have.length) ask(`「<b>${esc(have.join(' · '))}</b>」 집계 기록이 이미 있습니다. 이 엑셀 집계로 바꿀까요?`, go, '바꾸기'); else go(); };
+
+  // ---------- 만료 알림 창 (2026-12-01 운영팀 「기업 프로모션 할인처럼 2달이랑 1달 전 알림 · 헤더 좌측에 알림과 관리할 수 있도록 버튼 · 수정해서 알림 주기도 바뀌게」) ----------
+  //  공통 업무 설정 줄(commondb · 통화 구분 「공통업무설정」)의 rules 가운데 agyear 를 읽고 고침 — 첫 화면 공통 업무 「관리」의 「협업 여행사 점검」과 같은 값 (js/commonmgr.js CM_SYS)
+  //  알림은 그 해 명단의 여행사마다 협업 끝(그 해 12월 31일)의 n 달 전 · 받는 사람 = 그 여행사의 담당자, 없으면 공통 업무 (js/portal.js commonExtra)
+  const AW=$('#alWin'), AFm=$('#alForm'), ASv=$('#alSave'), CMID='commondb', CMTYPE='공통업무설정'; let alBase='';
+  const alVals = () => { const o={}; AFm.querySelectorAll('[data-a]').forEach(el=>{ o[el.dataset.a]=el.value.trim(); }); return o; };
+  const alErr = m => { const p=$('#alErr'); p.textContent=m||''; p.hidden=!m; };
+  const alHist = async () => { const j=await SY.list(), it=(j.items||[]).find(x=>x.id===CMID && !x.deleted); let h={}; try{ h=JSON.parse((it && it.history)||'{}')||{}; }catch(_){} return {it, h}; };
+  const alRule = h => (Array.isArray(h.rules) ? h.rules : []).find(r=>r.id==='agyear') || {};
+  function alPaint(){ const v=alVals(), M=opsAgMonths(v.months);
+    $('#alDates').textContent = M.map(n=>`${n}달 전 ${opsDateLabel(opsAddMonths(`${Y}-12-31`, -n))}`).join(' · ');
+    const L=AG.listOf(T.data(), Y).filter(r=>String(r.name||'').trim()).sort((a,b)=>catRank(a)-catRank(b));
+    $('#alTbl').innerHTML = `<thead><tr><th>구분</th><th>여행사</th><th>받는 사람</th></tr></thead><tbody>`
+      + (L.length ? L.map(r=>{ const o=SY.names(r.owner); return `<tr><td>${catTag(catOf(r.cat))}</td><td><b>${esc(line1(r.name))}</b></td><td>${o.length ? esc(o.join(', ')) : '<span class="ag-none">공통 업무</span>'}</td></tr>`; }).join('') : '<tr><td colspan="3" class="ag-none">명단이 없습니다.</td></tr>') + `</tbody>`;
+    ASv.classList.toggle('dirty', JSON.stringify(v)!==alBase); }
+  $('#alertBtn').onclick = async () => { alErr(''); let h={}; try{ ({h}=await alHist()); }catch(e){ toast('알림 설정을 불러오지 못했습니다.'); return; }
+    const r=alRule(h); AFm.querySelector('[data-a="on"]').value = r.on===false ? '0' : '1'; AFm.querySelector('[data-a="months"]').value = r.months || '2, 1'; AFm.querySelector('[data-a="title"]').value = r.title || '협업 여행사 점검';
+    $('#alTitle').textContent=`만료 알림 · ${Y}년`; alBase=JSON.stringify(alVals()); alPaint(); AW.hidden=false; AW.querySelector('.panel').focus(); };
+  AFm.addEventListener('input', ()=>{ alErr(''); alPaint(); }); AFm.addEventListener('change', alPaint);
+  const alClose = () => { AW.hidden=true; }; AW.querySelector('.win-x').onclick=alClose;
+  AW.addEventListener('keydown', e=>{ if(e.key==='Escape'){ e.stopPropagation(); alClose(); } });
+  ASv.onclick = async () => { const v=alVals(); if(JSON.stringify(v)===alBase){ alClose(); return; }
+    if(!/\d/.test(v.months) || !String(v.months).split(/[^\d]+/).filter(Boolean).some(s=>+s>=1 && +s<=11)){ alErr('만료 몇 달 전은 1 ~ 11 사이 숫자로 적어 주세요 (예: 2, 1).'); return; }
+    const months=opsAgMonths(v.months).join(', '), me=(SY.user()||{}).name||''; ASv.disabled=true;
+    try{ const {it, h}=await alHist(), now=new Date().toISOString(), rules=Array.isArray(h.rules) ? h.rules.slice() : [], i=rules.findIndex(r=>r.id==='agyear');
+      const nr={...(i>=0 ? rules[i] : {id:'agyear'}), on:v.on!=='0', months, title:v.title||'협업 여행사 점검'}; if(i>=0) rules[i]=nr; else rules.push(nr);
+      const what=`알림 ${nr.title} · 만료 ${months}달 전${nr.on?'':' · 꺼짐'} (협업 여행사 화면)`;
+      const next={...h, rules, log:[...(h.log||[]), {at:now, by:me, what}].slice(-200)};
+      const item={...(it||{}), id:CMID, callType:(it && it.callType)||CMTYPE, saved:(it && it.saved)||now, takenBy:(it && it.takenBy)||me, owner:'', summary:`공통 업무 알림 · ${what}`.slice(0,120), history:JSON.stringify(next)};
+      delete item.date; delete item.org;
+      await SY.call({action:'put', item}); try{ SY.live.post({t:'put', item}); }catch(_){}
+      alClose(); toast('알림 설정을 저장했습니다.'); }
+    catch(e){ alErr(e.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+(e.code||e.message)); }
+    finally{ ASv.disabled=false; } };
 })();
