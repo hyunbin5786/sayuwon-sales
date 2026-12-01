@@ -25,6 +25,9 @@
   const posName = id => (posList().find(p=>p.id===id)||{}).name || '';
   const reasons = () => (Array.isArray(cfg.reasons) && cfg.reasons.length) ? cfg.reasons : OPS_WORK_REASONS;
   const show = n => opsWorkShow(cfg, n);
+  //  근무자 명단 = 멤버 모두에서 「뺀 사람」(설정 cfg.out)을 뺀 것 (2026-12-01 운영팀 「멤버인 사람을 우선 다 등록해 두고 필요 없는 사람을 빼는 방식」) · 새 멤버는 저절로 들어옴 · 순서는 설정에서 정한 것(cfg.staff) 먼저, 나머지는 가나다
+  const roster = () => { const out=new Set(cfg.out||[]), L=memNames.filter(n=>!out.has(n)), order=(cfg.staff||[]).map(s=>s.name).filter(n=>L.includes(n));
+    return [...order, ...L.filter(n=>!order.includes(n))]; };
   const md = d => `${+d.slice(5,7)}/${+d.slice(8)}(${DN[new Date(d+'T00:00').getDay()]})`;
   const ymLab = v => `${+v.slice(0,4)}년 ${+v.slice(5)}월`;
   const monthDays = v => { const [y,m]=v.split('-').map(Number), n=new Date(y, m, 0).getDate(); return Array.from({length:n}, (_,i)=>`${v}-${String(i+1).padStart(2,'0')}`); };
@@ -170,7 +173,7 @@
 
   // ---------- 휴무 규칙 (달 시작 · 다시 채우기) ----------
   let rrows=[];
-  function ruleOpen(){ const prev=hist(opsWorkId(opsYmAdd(ym,-1))), staff=W ? (W.staff||[]) : (cfg.staff||[]).map(s=>s.name);
+  async function ruleOpen(){ if(!W) await memP; const prev=hist(opsWorkId(opsYmAdd(ym,-1))), staff=W ? (W.staff||[]) : roster();
     rrows = staff.map(n=>{ const base=(cfg.staff||[]).find(s=>s.name===n)||{}, r=(W && (W.rules||{})[n]) || (prev && (prev.rules||{})[n]) || {};
       return {name:n, pos:r.pos!=null ? r.pos : (base.pos||''), t:r.t!=null ? String(r.t) : String(base.t||''), off:[...(r.off||[])]}; });
     $('#ruleTitle').textContent=`${ymLab(ym)} 휴무 규칙`;
@@ -245,7 +248,8 @@
   let cd=null, cfgBase='';
   const cfgSnap = () => JSON.stringify(cd);
   const cfgDirty = () => $('#cfgSave').classList.toggle('dirty', cfgSnap()!==cfgBase);
-  function cfgOpen(){ cd={staff:(cfg.staff||[]).map(s=>({name:s.name, show:s.show||'', pos:s.pos||'', t:String(s.t||'')})), pos:clone(posList()), reasons:reasons().slice()};
+  async function cfgOpen(){ await memP; const def = n => (cfg.staff||[]).find(s=>s.name===n)||{};
+    cd={staff:roster().map(n=>({name:n, show:def(n).show||'', pos:def(n).pos||'', t:String(def(n).t||'')})), out:(cfg.out||[]).filter(n=>memNames.includes(n)), pos:clone(posList()), reasons:reasons().slice()};
     cfgBase=cfgSnap(); cfgDraw(); showErr('#cfgErr', ''); openM('#cfgModal'); }
   const upBtn = (k, i) => i ? `<button type="button" class="wk-x" data-up="${k}" data-i="${i}" title="위로" aria-label="위로">↑</button>` : `<span class="wk-x"></span>`;
   function cfgDraw(){ const P=cd.pos;
@@ -255,6 +259,7 @@
         + `<td><select data-cs="t" data-i="${i}">${TIMES.map(t=>`<option value="${t}"${s.t===t?' selected':''}>${t ? t+'시' : '-'}</option>`).join('')}</select></td>`
         + `<td class="wk-btns">${upBtn('staff', i)}<button type="button" class="wk-x" data-del="staff" data-i="${i}" title="빼기" aria-label="${esc(s.name)} 빼기">×</button></td></tr>`).join('')
         : `<tr><td colspan="5" class="empty">근무자가 없습니다.</td></tr>`) + `</tbody>`;
+    $('#cfgOut').innerHTML = cd.out.length ? `<span class="wk-outl">뺀 사람</span>${cd.out.map((n,i)=>`<button type="button" class="wk-chip off" data-back="${i}" title="다시 근무자로">${esc(n)} ＋</button>`).join('')}` : '';
     $('#cfgPos').innerHTML = P.map((p,i)=>`<li><input data-cp="${i}" value="${esc(p.name)}" data-ime="ko" maxlength="16">${upBtn('pos', i)}<button type="button" class="wk-x" data-del="pos" data-i="${i}" title="빼기" aria-label="${esc(p.name)} 빼기">×</button></li>`).join('');
     $('#cfgWhy').innerHTML = cd.reasons.map((r,i)=>`<li><input data-cw="${i}" value="${esc(r)}" data-ime="ko" maxlength="30">${upBtn('reasons', i)}<button type="button" class="wk-x" data-del="reasons" data-i="${i}" title="빼기" aria-label="${esc(r)} 빼기">×</button></li>`).join('');
     cfgDirty(); }
@@ -263,9 +268,10 @@
   $('#cfgModal').addEventListener('change', e=>{ const t=e.target, d=t.dataset; if(cd && d.cs){ cd.staff[+d.i][d.cs]=t.value; cfgDirty(); } });
   $('#cfgModal').addEventListener('click', e=>{ const u=e.target.closest('[data-up]'), x=e.target.closest('[data-del]'); if(!cd) return;
     if(u){ const L=cd[u.dataset.up], i=+u.dataset.i; [L[i-1], L[i]]=[L[i], L[i-1]]; cfgDraw(); }
-    if(x){ cd[x.dataset.del].splice(+x.dataset.i, 1); cfgDraw(); } });
+    if(x){ const [g]=cd[x.dataset.del].splice(+x.dataset.i, 1); if(x.dataset.del==='staff' && g && memNames.includes(g.name)) cd.out.push(g.name); cfgDraw(); }   // 멤버를 빼면 「뺀 사람」으로
+    const bk=e.target.closest('[data-back]'); if(bk){ const [n]=cd.out.splice(+bk.dataset.back, 1); const s=(cfg.staff||[]).find(x=>x.name===n)||{}; cd.staff.push({name:n, show:s.show||'', pos:s.pos||'', t:String(s.t||'')}); cfgDraw(); } });
   $('#cfgAddBtn').onclick = async () => { const b=$('#cfgAddBtn'); b.disabled=true;
-    try{ const n=await addName($('#cfgAdd'), x=>cd.staff.some(s=>s.name===x), '#cfgErr'); if(n){ cd.staff.push({name:n, show:'', pos:'', t:''}); cfgDraw(); } } finally{ b.disabled=false; } };
+    try{ const n=await addName($('#cfgAdd'), x=>cd.staff.some(s=>s.name===x), '#cfgErr'); if(n){ cd.out=cd.out.filter(x=>x!==n); cd.staff.push({name:n, show:'', pos:'', t:''}); cfgDraw(); } } finally{ b.disabled=false; } };
   $('#cfgAdd').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); $('#cfgAddBtn').click(); } });
   $('#posAddBtn').onclick = () => { const v=$('#posAdd').value.trim(); if(!v) return; cd.pos.push({id:'p'+opsId().slice(-6), name:v}); $('#posAdd').value=''; cfgDraw(); };
   $('#posAdd').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); $('#posAddBtn').click(); } });
@@ -275,9 +281,9 @@
     const pos=cd.pos.map(p=>({id:p.id, name:p.name.trim()})).filter(p=>p.name), why=[...new Set(cd.reasons.map(r=>r.trim()).filter(Boolean))];
     if(!pos.length){ showErr('#cfgErr', '근무 자리를 하나 이상 두어 주세요.'); return; }
     if(!why.length){ showErr('#cfgErr', '변경 사유를 하나 이상 두어 주세요.'); return; }
-    const staff=cd.staff.map(s=>({name:s.name, show:s.show.trim(), pos:pos.some(p=>p.id===s.pos) ? s.pos : '', t:s.t}));
+    const out=[...new Set(cd.out)], staff=[...cd.staff.map(s=>({name:s.name, show:s.show.trim(), pos:pos.some(p=>p.id===s.pos) ? s.pos : '', t:s.t})), ...(cfg.staff||[]).filter(s=>out.includes(s.name))];   // 뺀 사람의 기본 자리 · 시각은 남겨 둠 (되살릴 때)
     const b=$('#cfgSave'); b.disabled=true;
-    try{ const next=await putRow(CFG, CFGT, h=>{ h=h||{}; return {...h, staff, pos, reasons:why, log:[...(h.log||[]), {at:new Date().toISOString(), by:me, what:`설정 저장 (근무자 ${staff.length} · 자리 ${pos.length} · 사유 ${why.length})`}].slice(-200)}; }, '근무일정표 설정');
+    try{ const next=await putRow(CFG, CFGT, h=>{ h=h||{}; return {...h, staff, out, pos, reasons:why, log:[...(h.log||[]), {at:new Date().toISOString(), by:me, what:`설정 저장 (근무자 ${staff.length} · 자리 ${pos.length} · 사유 ${why.length})`}].slice(-200)}; }, '근무일정표 설정');
       cfg=next||cfg; closeM('#cfgModal', true); render(); toast('저장했습니다.'); }
     catch(e){ showErr('#cfgErr', errMsg(e)); }
     finally{ b.disabled=false; } };
@@ -334,7 +340,7 @@
 
   // ---------- 시작 ----------
   const paintMemList = () => { $('#memList').innerHTML=memNames.map(n=>`<option value="${esc(n)}">`).join(''); };
-  SY.call({action:'members'}).then(j=>{ memNames=[...new Set((j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko')); paintMemList(); }).catch(()=>{});
+  const memP = SY.call({action:'members'}).then(j=>{ memNames=[...new Set((j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko')); paintMemList(); }).catch(()=>{});
   render(); load();
   document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible' && ![...document.querySelectorAll('.pmodal')].some(m=>!m.hidden)) load(); });
   setInterval(()=>{ if(document.visibilityState==='visible' && !drag && ![...document.querySelectorAll('.pmodal')].some(m=>!m.hidden)) load(); }, 60000);

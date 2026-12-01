@@ -134,3 +134,9 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
   #ruleModal,#cfgModal,#logModal,#alModal{padding:12px 6px}
   .wk-dows span{width:26px;height:26px}
 }
+/* 설정 창 「뺀 사람」 (2026-12-01 · 근무자 = 멤버 모두 − 뺀 사람) */
+.wk-outs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:8px}
+.wk-outs:empty{display:none}
+.wk-outl{font-size:var(--fs-12);color:var(--muted);margin-right:4px}
+.wk-outs .wk-chip{cursor:pointer;font:inherit;font-size:var(--fs-12-5)}
+.wk-outs .wk-chip:hover{border-color:var(--pine);color:var(--pine)}
