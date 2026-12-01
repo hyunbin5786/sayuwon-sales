@@ -56,7 +56,7 @@ async function putRow(row, what){
     try{ const j=await SY.callRaw({action:B.guestAdd||'lostAdd', d:row.d, by:row.d.person||''});   // B.guestAdd = 그 화면의 로그인 없는 접수 동작 (사고현황 accAdd · 2026-12-01)
       if(!j || !j.ok) throw Object.assign(new Error((j && j.error)||'error'), {code:j && j.error});
       setSync(''); pull(); return true; }
-    catch(e){ setSync('저장 못 함'); toast('접수하지 못했습니다: '+({busy:'잠시 뒤 다시 해 주세요', no_photo:'습득물 사진을 넣어 주세요', no_item:'물품을 적어 주세요', no_place:'사고 장소를 적어 주세요', bad_action:OLD_SRV, bad_key:OLD_SRV}[e.code] || e.code || e.message)); return false; } }
+    catch(e){ setSync('저장 못 함'); toast('접수하지 못했습니다: '+({busy:'잠시 뒤 다시 해 주세요', no_photo:'습득물 사진을 넣어 주세요', no_item:'물품을 적어 주세요', no_place:'사고 장소를 적어 주세요', no_person:'사고 대상자 이름을 적어 주세요', no_phone:'사고 대상자 연락처를 적어 주세요', bad_action:OLD_SRV, bad_key:OLD_SRV}[e.code] || e.code || e.message)); return false; } }
   const now=new Date().toISOString(), log=[...(row.log||[]), {at:now, by:user.name||'', what}].slice(-60);
   const item = {...(row.r||{}), id: row.r?.id || opsId(), callType:OPS_TYPES[P], saved: row.r?.saved || now, takenBy: row.r?.takenBy || user.name || '',
     owner: row.r?.owner || user.name || '', summary: B.summary(row.d).slice(0,120), history: JSON.stringify({kind:P, d:row.d, log}) };

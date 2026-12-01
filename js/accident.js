@@ -206,7 +206,7 @@ const OPS_PAGE =
       {type:'head', l:'대표 예약자 · 사고 대상자', col:1},
       {k:'booker', l:'대표 예약자 이름', type:'text'}, {k:'bookerPhone', l:'대표 예약자 연락처', ...accTel('대표 예약자 연락처')},
       {k:'bookerSame', w:2, html:d=>`<label class="acc-same"><input type="checkbox" id="accSame"${d.bookerSame?' checked':''}> 사고 대상자가 대표 예약자와 같음</label>`},   // 체크하면 사고 대상자 이름 · 연락처 = 대표 예약자의 것 (적는 대로 따라감 · 아래 「사고 대상자 = 대표 예약자」)
-      {k:'person', l:'사고 대상자 이름', type:'text'}, {k:'phone', l:'사고 대상자 연락처', ...accTel('사고 대상자 연락처')},
+      {k:'person', l:'사고 대상자 이름', type:'text', req:()=>!accEd()}, {k:'phone', l:'사고 대상자 연락처', ...accTel('사고 대상자 연락처'), req:()=>!accEd()},   // 꼭 넣기 = 새로 접수할 때만 (2026-12-01 운영팀 · 예전 사고를 고칠 때는 비어 있어도 저장됨 — 사고 일자 · 장소와 같은 방식)
       {k:'personNote', l:'대상자 비고 (성별 · 연령대 등)', type:'text', w:2},
       {k:'erp', l:'예약 내역 (상품 정보)', type:'textarea', w:2, show:d=>!!String(d.erp||'').trim()},   // 「예약 내역 넣기」로 넣은 글 그대로 (넣은 뒤에만 보임 · 고칠 수 있음)
 
@@ -272,7 +272,7 @@ const ACC_QFIELDS = [
   {k:'type', l:'구분', type:'select', opts:['부상','시설 파손','분실 · 도난','민원','기타'], def:()=>'부상'},
   {k:'place', l:'사고 장소', type:'text', ph:'예: 소요헌 안 계단', list:ACC_PLACES, req:()=>true},
   {k:'what', l:'사고 내용', type:'textarea', w:2},
-  {k:'person', l:'사고 대상자 이름', type:'text'}, {k:'phone', l:'사고 대상자 연락처', ...accTel('사고 대상자 연락처')},
+  {k:'person', l:'사고 대상자 이름', type:'text', req:()=>true}, {k:'phone', l:'사고 대상자 연락처', ...accTel('사고 대상자 연락처'), req:()=>true},
   {k:'injury', l:'부상 부위', type:'text', w:2},
   {k:'photos', l:'현장 사진', type:'photos', w:2},
   {k:'staff', l:ACC_GUEST ? '접수자 이름' : '현장 대응 직원', type:'text', w:2, def:()=>accMe()},
