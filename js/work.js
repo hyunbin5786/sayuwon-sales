@@ -12,7 +12,7 @@
   const CFG='workcfg', CFGT='근무일정설정', MT='근무일정', CMID='commondb', CMTYPE='공통업무설정';
   const DOWS=[1,2,3,4,5,6,0], DN='일월화수목금토';
   const HOL={'01-01':'신정','03-01':'삼일절','05-05':'어린이날','06-06':'현충일','08-15':'광복절','10-03':'개천절','10-09':'한글날','12-25':'성탄절'};
-  const TIMES=['','5','6','7','8','9','10','11','12','13','14'];
+  const TIMES=['','5','6','7','9','10','11','12','13','14'];   // '' = 기본 8시 (opsWorkT)
   const MOB=matchMedia('(max-width:700px)');
   const today=opsToday();
   const qs=new URLSearchParams(location.search), qym=String(qs.get('open')||qs.get('ym')||'');
@@ -76,7 +76,7 @@
     if(!W){ $('#body').innerHTML=`<div class="wk-empty"><p class="hint">${esc(ymLab(ym))} 근무표가 없습니다.</p><button type="button" class="btn primary" id="makeBtn">근무표 만들기</button></div>`; return; }
     $('#body').innerHTML = MOB.matches ? mobHTML() : gridHTML(); }
   const chip = (d, pid, x) => { const nm=x.s, mine=me && nm===me;
-    return `<span class="wk-chip${mine?' me':''}${pid?'':' off'}" draggable="true" data-day="${d}" data-pos="${esc(pid)}" data-s="${esc(nm)}" title="${esc(nm)}${pid?' · 누르면 출근 시각 · 표시 · 빼기':''}">${esc(show(nm))}${x.t?`<small>(${esc(x.t)})</small>`:''}${x.m?`<small>(${esc(x.m)})</small>`:''}</span>`; };
+    return `<span class="wk-chip${mine?' me':''}${pid?'':' off'}" draggable="true" data-day="${d}" data-pos="${esc(pid)}" data-s="${esc(nm)}" title="${esc(nm)}${pid?' · 누르면 출근 시각 · 표시 · 빼기':''}">${esc(show(nm))}${opsWorkT(x.t)?`<small>(${esc(opsWorkT(x.t))})</small>`:''}${x.m?`<small>(${esc(x.m)})</small>`:''}</span>`; };
   //  PC: 주마다 날짜 줄 + 자리 줄 + 휴무 줄 (같은 이름의 자리가 이어지면 이름 칸을 합침 — 봉정 두 줄)
   function gridHTML(){ const P=mpos(), days=monthDays(ym), first=new Date(days[0]+'T00:00'), start=new Date(first); start.setDate(start.getDate()-((first.getDay()+6)%7));
     const weeks=[]; for(let d=new Date(start); ; ){ const wk=[]; for(let i=0;i<7;i++){ const s=opsYmd(d); wk.push(s.slice(0,7)===ym ? s : ''); d.setDate(d.getDate()+1); } weeks.push(wk); if(opsYmd(d)>days[days.length-1]) break; }
@@ -98,7 +98,7 @@
     const my = inStaff ? days.filter(d=>Object.values(cellsOf(d)).some(L=>(L||[]).some(x=>x && x.s===me))).length : 0;
     const D=(W.days||{})[selDay]||{}, C=cellsOf(selDay);
     const row = p => { const L=(C[p.id]||[]).filter(x=>x && x.s), can=(W.staff||[]).filter(n=>!L.some(x=>x.s===n));
-      return `<li><span class="wk-mp">${esc(p.name)}</span><span class="wk-mn">${L.map(x=>`<span class="wk-chip${me && x.s===me?' me':''}">${esc(show(x.s))}${x.t?`<small>(${esc(x.t)})</small>`:''}${x.m?`<small>(${esc(x.m)})</small>`:''}${medit?`<button type="button" class="wk-cx" data-mdel="${esc(p.id)}" data-s="${esc(x.s)}" aria-label="${esc(show(x.s))} 빼기">×</button>`:''}</span>`).join('')}`
+      return `<li><span class="wk-mp">${esc(p.name)}</span><span class="wk-mn">${L.map(x=>`<span class="wk-chip${me && x.s===me?' me':''}">${esc(show(x.s))}${opsWorkT(x.t)?`<small>(${esc(opsWorkT(x.t))})</small>`:''}${x.m?`<small>(${esc(x.m)})</small>`:''}${medit?`<button type="button" class="wk-cx" data-mdel="${esc(p.id)}" data-s="${esc(x.s)}" aria-label="${esc(show(x.s))} 빼기">×</button>`:''}</span>`).join('')}`
         + (medit && can.length ? `<select class="wk-madd" data-madd="${esc(p.id)}" aria-label="${esc(p.name)}에 넣기"><option value="">＋</option>${can.map(n=>`<option value="${esc(n)}">${esc(show(n))}</option>`).join('')}</select>` : (!L.length ? '<span class="wk-none">-</span>' : '')) + `</span></li>`; };
     const off=offOf(selDay);
     return `<div class="wk-m">`
@@ -129,7 +129,7 @@
     const what = `${show(from.s)} · ${md(from.day)} ${from.pos ? posName(from.pos) : '휴무'} → ${from.day===to.day ? '' : md(to.day)+' '}${to.pos ? posName(to.pos) : '휴무'}${copy ? ' (복사)' : ''}`;
     edit(h=>{ const C=h.cells=h.cells||{}; let ch={s:from.s}, did=false;
       if(from.pos){ const L=(C[from.day]||{})[from.pos]||[], i=L.findIndex(x=>x && x.s===from.s); if(i<0) return false; ch={...L[i]}; if(!copy){ L.splice(i,1); did=true; } }
-      else { const r=(h.rules||{})[from.s]||{}; if(r.t) ch.t=r.t; }
+      else { const r=(h.rules||{})[from.s]||{}; if(opsWorkT(r.t)) ch.t=opsWorkT(r.t); }
       if(to.pos){ C[to.day]=C[to.day]||{}; const L=C[to.day][to.pos]=C[to.day][to.pos]||[]; if(!L.some(x=>x && x.s===from.s)){ L.push(ch); did=true; } }
       if(to.pos && !(h.staff||[]).includes(from.s)) h.staff=[...(h.staff||[]), from.s];
       return did; }, what); }
@@ -141,12 +141,12 @@
   function chipOpen(c){ const L=cellsOf(c.dataset.day)[c.dataset.pos]||[], x=L.find(y=>y && y.s===c.dataset.s); if(!x) return;
     chipCur={day:c.dataset.day, pos:c.dataset.pos, s:c.dataset.s};
     $('#chipTitle').textContent=`${show(x.s)} · ${md(chipCur.day)} ${posName(chipCur.pos)}`;
-    $('#chipT').innerHTML=TIMES.map(t=>`<option value="${t}"${String(x.t||'')===t?' selected':''}>${t ? t+'시' : '없음'}</option>`).join('') + (x.t && !TIMES.includes(String(x.t)) ? `<option selected>${esc(x.t)}</option>` : '');
+    $('#chipT').innerHTML=TIMES.map(t=>`<option value="${t}"${String(opsWorkT(x.t))===t?' selected':''}>${t ? t+'시' : '8시'}</option>`).join('') + (opsWorkT(x.t) && !TIMES.includes(opsWorkT(x.t)) ? `<option selected>${esc(opsWorkT(x.t))}</option>` : '');
     $('#chipM').value=x.m||''; chipBase=chipSnap(); chipDirty(); openM('#chipModal'); }
   $('#chipT').addEventListener('change', chipDirty); $('#chipM').addEventListener('input', chipDirty);
   $('#chipSave').onclick = () => { const c=chipCur; if(!c) return; if(chipSnap()===chipBase){ closeM('#chipModal'); return; } const t=$('#chipT').value, m=$('#chipM').value.trim(); closeM('#chipModal');
     edit(h=>{ const x=(((h.cells||{})[c.day]||{})[c.pos]||[]).find(y=>y && y.s===c.s); if(!x) return false; if(t) x.t=t; else delete x.t; if(m) x.m=m; else delete x.m; },
-      `${show(c.s)} · ${md(c.day)} ${posName(c.pos)} · 출근 ${t ? t+'시' : '없음'}${m ? ' · '+m : ''}`); };
+      `${show(c.s)} · ${md(c.day)} ${posName(c.pos)} · 출근 ${t ? t+'시' : '8시'}${m ? ' · '+m : ''}`); };
   $('#chipDel').onclick = () => { const c=chipCur; if(!c) return; closeM('#chipModal'); moveChip(c, {day:c.day, pos:''}, false); };
 
   // ---------- 날 이름 · 휴일 ----------
@@ -189,7 +189,7 @@
     $('#ruleTbl').innerHTML = `<thead><tr><th>근무자</th><th>기본 자리</th><th>출근</th><th>휴무 요일</th><th></th></tr></thead><tbody>`
       + (rrows.length ? rrows.map((r,i)=>`<tr><td class="wk-rn">${esc(show(r.name))}${show(r.name)!==r.name?`<small>${esc(r.name)}</small>`:''}</td>`
         + `<td><select data-rp="${i}"><option value="">없음</option>${P.map(p=>`<option value="${esc(p.id)}"${p.id===r.pos?' selected':''}>${esc(p.name)}${P.filter(q=>q.name===p.name).length>1 ? ' '+(P.filter(q=>q.name===p.name).indexOf(p)+1) : ''}</option>`).join('')}</select></td>`
-        + `<td><select data-rt="${i}">${TIMES.map(t=>`<option value="${t}"${String(r.t)===t?' selected':''}>${t ? t+'시' : '-'}</option>`).join('')}</select></td>`
+        + `<td><select data-rt="${i}">${TIMES.map(t=>`<option value="${t}"${String(opsWorkT(r.t))===t?' selected':''}>${t ? t+'시' : '8시'}</option>`).join('')}</select></td>`
         + `<td><span class="wk-dows">${DOWS.map(w=>`<label class="${w===6?'sat':w===0?'sun':''}"><input type="checkbox" data-ro="${i}" value="${w}"${r.off.includes(w)?' checked':''}><span>${DN[w]}</span></label>`).join('')}</span></td>`
         + `<td><button type="button" class="wk-x" data-rx="${i}" title="이 달에서 빼기" aria-label="${esc(r.name)} 빼기">×</button></td></tr>`).join('')
         : `<tr><td colspan="5" class="empty">근무자가 없습니다.</td></tr>`) + `</tbody>`; }
@@ -213,7 +213,7 @@
   const rulesObj = () => Object.fromEntries(rrows.map(r=>[r.name, {pos:r.pos, t:r.t, off:r.off.slice().sort()}]));
   function fillCells(rules, staff){ const C={};
     monthDays(ym).forEach(d=>{ const w=dowOf(d); staff.forEach(n=>{ const r=rules[n]||{}; if(!r.pos || (r.off||[]).includes(w) || !rpos.some(p=>p.id===r.pos)) return;
-      C[d]=C[d]||{}; (C[d][r.pos]=C[d][r.pos]||[]).push({s:n, ...(r.t ? {t:r.t} : {})}); }); });
+      C[d]=C[d]||{}; (C[d][r.pos]=C[d][r.pos]||[]).push({s:n, ...(opsWorkT(r.t) ? {t:opsWorkT(r.t)} : {})}); }); });
     return C; }
   //  규칙에 적은 기본 자리 · 출근 시각과 새 근무자는 설정(workcfg)의 근무자에도 (다음 달 창의 처음 값)
   async function cfgStaffSync(){ const L=rrows.map(r=>({name:r.name, pos:r.pos, t:r.t}));
@@ -276,7 +276,7 @@
   const cleanL = s => String(s||'').replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
   const XDAYS = ['월','화','수','목','금','토','일'];
   const parseNames = v => String(v||'').split(/[,，、\n]+/).map(x=>x.trim()).filter(x=>x && !/^[-－–—]+$/.test(x)).map(x=>{
-    const ps=[...x.matchAll(/\(([^)]*)\)/g)].map(m=>m[1].trim()).filter(Boolean), s=x.replace(/\([^)]*\)/g, '').trim(), t=ps.find(p=>/^\d{1,2}(:\d{2})?$/.test(p)), m=ps.filter(p=>p!==t).join(' ');
+    const ps=[...x.matchAll(/\(([^)]*)\)/g)].map(m=>m[1].trim()).filter(Boolean), s=x.replace(/\([^)]*\)/g, '').trim(), t0=ps.find(p=>/^\d{1,2}(:\d{2})?$/.test(p)), t=opsWorkT(t0), m=ps.filter(p=>p!==t0).join(' ');   // (8) = 기본 8시라 남기지 않음
     return {s, ...(t ? {t} : {}), ...(m ? {m} : {})}; }).filter(x=>x.s);
   function parseXl(wb, fname){
     const ws=wb.Sheets[wb.SheetNames[0]], A=XLSX.utils.sheet_to_json(ws, {header:1, raw:false, defval:''}).map(r=>(r||[]).map(v=>String(v==null ? '' : v).trim()));
@@ -336,8 +336,8 @@
         const T=((cells[d]=cells[d]||{})[id]=cells[d][id]||[]); if(!T.some(z=>z.s===s)) T.push({...c, s}); }); }));
       const ord=roster(), staff=[...new Set(Object.values(who))].sort((a,b)=>((ord.indexOf(a)+1)||999)-((ord.indexOf(b)+1)||999) || a.localeCompare(b, 'ko'));
       const rules={}; staff.forEach(n=>{ const pc={}, tc={}, dw=new Set(); let tot=0;
-        Object.entries(cells).forEach(([d, C])=>Object.entries(C).forEach(([id, L])=>L.forEach(c=>{ if(c.s!==n) return; tot++; pc[id]=(pc[id]||0)+1; if(c.t) tc[c.t]=(tc[c.t]||0)+1; dw.add(dowOf(d)); })));
-        const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1])[0]; rules[n]={pos:(top(pc)||[''])[0], t:(top(tc)||[''])[0], off:tot ? DOWS.filter(w=>!dw.has(w)).sort() : []}; });
+        Object.entries(cells).forEach(([d, C])=>Object.entries(C).forEach(([id, L])=>L.forEach(c=>{ if(c.s!==n) return; tot++; pc[id]=(pc[id]||0)+1; const tk=opsWorkT(c.t); tc[tk]=(tc[tk]||0)+1; dw.add(dowOf(d)); })));
+        const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1] || (a[0]==='' ? -1 : b[0]==='' ? 1 : 0))[0]; rules[n]={pos:(top(pc)||[''])[0], t:(top(tc)||[''])[0], off:tot ? DOWS.filter(w=>!dw.has(w)).sort() : []}; });
       const days={}; monthDays(X.ym).forEach(d=>{ const h=HOL[d.slice(5)]; if(h) days[d]={label:h, hol:1}; }); Object.assign(days, X.days);
       const what=`엑셀 불러오기 (${X.fname} · 구분 ${pos.length} · 근무자 ${staff.length})`, now=new Date().toISOString();
       closeM('#xlModal');
@@ -376,7 +376,7 @@
     $('#cfgStaff').innerHTML = `<thead><tr><th>근무자</th><th>표시 이름</th><th>기본 자리</th><th>출근</th><th></th></tr></thead><tbody>`
       + (cd.staff.length ? cd.staff.map((s,i)=>`<tr><td class="wk-rn">${esc(s.name)}</td><td><input data-cs="show" data-i="${i}" value="${esc(s.show)}" placeholder="${esc(s.name)}" data-ime="ko" maxlength="12"></td>`
         + `<td><select data-cs="pos" data-i="${i}"><option value="">없음</option>${P.map(p=>`<option value="${esc(p.id)}"${p.id===s.pos?' selected':''}>${esc(p.name)}${P.filter(q=>q.name===p.name).length>1 ? ' '+(P.filter(q=>q.name===p.name).indexOf(p)+1) : ''}</option>`).join('')}</select></td>`
-        + `<td><select data-cs="t" data-i="${i}">${TIMES.map(t=>`<option value="${t}"${s.t===t?' selected':''}>${t ? t+'시' : '-'}</option>`).join('')}</select></td>`
+        + `<td><select data-cs="t" data-i="${i}">${TIMES.map(t=>`<option value="${t}"${opsWorkT(s.t)===t?' selected':''}>${t ? t+'시' : '8시'}</option>`).join('')}</select></td>`
         + `<td class="wk-btns">${upBtn('staff', i)}<button type="button" class="wk-x" data-del="staff" data-i="${i}" title="빼기" aria-label="${esc(s.name)} 빼기">×</button></td></tr>`).join('')
         : `<tr><td colspan="5" class="empty">근무자가 없습니다.</td></tr>`) + `</tbody>`;
     $('#cfgOut').innerHTML = cd.out.length ? `<span class="wk-outl">뺀 사람</span>${cd.out.map((n,i)=>`<button type="button" class="wk-chip off" data-back="${i}" title="다시 근무자로">${esc(n)} ＋</button>`).join('')}` : '';
