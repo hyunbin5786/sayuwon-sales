@@ -213,7 +213,8 @@
   //   예전 규칙 {pos, off}(구분 하나 + 쉬는 요일)도 그대로 읽힘 (byOf) · pos · off 는 예전 화면 · 설정이 읽도록 함께 적어 둠
   const byOf = (r, ok) => { if(r && r.by && typeof r.by==='object') return Object.fromEntries(DOWS.map(w=>{ const v=r.by[w]; return [w, v && ok(v) ? v : '']; }));
     const p = r && r.pos && ok(r.pos) ? r.pos : '', off=(r && r.off)||[]; return Object.fromEntries(DOWS.map(w=>[w, off.includes(w) ? '' : p])); };
-  const mainPos = by => { const c={}; Object.values(by||{}).forEach(v=>{ if(v) c[v]=(c[v]||0)+1; }); return (Object.entries(c).sort((a,b)=>b[1]-a[1])[0]||[''])[0]; };
+  const ruleAll = by => { const s=[...new Set(DOWS.map(w=>by[w]||'').filter(Boolean))]; return s.length===1 ? s[0] : s.length ? '__' : ''; };   // 「모든 요일」 칸의 값 (휴무는 빼고 봄)
+  const mainPos = by =>{ const c={}; Object.values(by||{}).forEach(v=>{ if(v) c[v]=(c[v]||0)+1; }); return (Object.entries(c).sort((a,b)=>b[1]-a[1])[0]||[''])[0]; };
   //  새 달은 지난달 것을 그대로 받아옴 (2026-12-01 운영팀 「우선 전달에 있는 것을 그대로」): 지난달의 근무자 · 근무 규칙 · 구분 → 지난달에 없던 새 멤버(뺀 사람 말고)는 뒤에 · 지난달이 없으면 설정
   async function ruleOpen(){ if(!W) await memP; const prev=opsWorkNorm(hist(opsWorkId(opsYmAdd(ym,-1))), cfg), out=new Set(cfg.out||[]);
     const staff = W ? (W.staff||[]) : prev && (prev.staff||[]).length ? [...prev.staff.filter(n=>memNames.includes(n) && !out.has(n)), ...roster().filter(n=>!prev.staff.includes(n))] : roster();
@@ -229,15 +230,16 @@
   function ruleDraw(){ const P=rpos, opt = (v, first) => `${first}${P.map(p=>`<option value="${esc(p.id)}"${p.id===v?' selected':''}>${esc(p.name)}</option>`).join('')}`;
     $('#ruleTbl').innerHTML = `<thead><tr><th>근무자</th><th>모든 요일</th>${DOWS.map(w=>`<th class="wk-rdh${w===6?' sat':w===0?' sun':''}">${DN[w]}</th>`).join('')}<th></th></tr></thead><tbody>`
       + (rrows.length ? rrows.map((r,i)=>`<tr><td class="wk-rn">${esc(show(r.name))}${show(r.name)!==r.name?`<small>${esc(r.name)}</small>`:''}</td>`
-        + (()=>{ const v=DOWS.map(w=>r.by[w]||''), same=v.every(x=>x===v[0]) ? v[0] : '__';   // 일곱 요일이 같으면 그 구분(또는 휴무) · 다르면 「—」 (2026-12-01 밤)
+        + (()=>{ const same=ruleAll(r.by);   // 휴무를 빼고 일하는 요일이 모두 한 구분이면 그 구분 · 모두 휴무면 휴무 · 여러 구분에서 일하면 「—」 (2026-12-01 밤)
           return `<td><select class="wk-rall" data-rall="${i}" title="모든 요일을 이 구분으로">${opt(same, `<option value="__"${same==='__'?' selected':''}>—</option><option value=""${same===''?' selected':''}>휴무</option>`)}</select></td>`; })()
         + DOWS.map(w=>`<td><select class="wk-rb${r.by[w] ? '' : ' off'}" data-rb="${i}|${w}" aria-label="${esc(show(r.name))} ${DN[w]}요일">${opt(r.by[w], `<option value=""${r.by[w] ? '' : ' selected'}>휴무</option>`)}</select></td>`).join('')
         + `<td><button type="button" class="wk-x" data-rx="${i}" title="이 달에서 빼기" aria-label="${esc(r.name)} 빼기">×</button></td></tr>`).join('')
         : `<tr><td colspan="10" class="empty">근무자가 없습니다.</td></tr>`) + `</tbody>`; }
   $('#ruleTbl').addEventListener('change', e=>{ const t=e.target, d=t.dataset;
     if(d.rb!=null){ const [i, w]=d.rb.split('|').map(Number); rrows[i].by[w]=t.value; t.classList.toggle('off', !t.value);
-      const v=DOWS.map(x=>rrows[i].by[x]||''), all=t.closest('tr').querySelector('[data-rall]'); if(all) all.value = v.every(x=>x===v[0]) ? v[0] : '__'; }   // 「모든 요일」 칸도 맞춤
-    if(d.rall!=null && t.value!=='__'){ const r=rrows[+d.rall]; DOWS.forEach(w=>{ r.by[w]=t.value; }); ruleDraw(); } });
+      const all=t.closest('tr').querySelector('[data-rall]'); if(all) all.value=ruleAll(rrows[i].by); }   // 「모든 요일」 칸도 맞춤
+    //  「모든 요일」에서 구분을 고르면 일하는 요일만 그 구분으로(휴무 요일은 그대로 · 모두 휴무였으면 모든 요일) · 「휴무」를 고르면 모든 요일 휴무
+    if(d.rall!=null && t.value!=='__'){ const r=rrows[+d.rall], work=DOWS.filter(w=>r.by[w]); (t.value && work.length ? work : DOWS).forEach(w=>{ r.by[w]=t.value; }); ruleDraw(); } });
   $('#ruleTbl').addEventListener('click', e=>{ const b=e.target.closest('[data-rx]'); if(!b) return; rrows.splice(+b.dataset.rx, 1); ruleDraw(); });
   //  근무자 더하기: 멤버가 아니면 멤버관리에 이름만 만듦 (임시 사번 NEW-… · js/group/05-item-rows.js newMemberAsk 와 같음) → 첫 화면 공통 업무 「사번 입력」
   async function ensureMember(name){ if(memNames.includes(name)) return true;
