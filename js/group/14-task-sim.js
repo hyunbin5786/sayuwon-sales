@@ -123,6 +123,8 @@ function myDueList(){
   // 직접 넣은 업무: 업무마다 한 줄 — 오늘 할 날이 있으면 오늘, 없으면 안 한 지난 날 중 가장 이른 날 (반복 업무의 다른 지난 날은 「지난 n일 모두 완료」)
   const byId={}; myEtcOpen().filter(o=>o.day<=today).forEach(o=>{ (byId[o.r.id] ||= []).push(o); });
   Object.values(byId).forEach(a=>{ const days=a.map(o=>o.day).sort(), day=days.includes(today) ? today : days[0]; list.push(tkFromE(a[0], day, {before:days.filter(d=>d!==day), _r:a[0].r})); });
+  // 근태 「출근 찍기」 · 「퇴근 찍기」 (2026-12-01 · 모두에게 오늘 마감 · 근태 기록을 읽어 만듦 · 찍으면 빠짐 — js/opslib.js opsAttTasks · 체크 = attDone)
+  if(typeof opsAttTasks==='function') opsAttTasks(cache, savedOwner()||'', today).forEach(T=>list.push(T));
   return list.sort((a,b)=>(a.due||'').localeCompare(b.due||''));
 }
 function todayDueHTML(){

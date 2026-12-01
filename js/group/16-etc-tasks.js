@@ -234,6 +234,12 @@ document.addEventListener('change', async e=>{
   e.target.disabled=true; await etcPut(o.r, {...o.d, done, ...(due2 ? {due:due2} : {}), ...(o.d.repeat==='later' && e.target.dataset.etcdone ? {repeat:'none'} : {})}, e.target.dataset.etcdone ? `${day} 완료 (나의 할일)` : `${day} 완료 취소 (나의 할일)`);
   toast(e.target.dataset.etcdone ? `「${o.d.title}」 완료로 표시했습니다.` : `「${o.d.title}」 완료를 취소했습니다.`);
 });
+// 근태 과업 (2026-12-01 · 「출근 찍기」 · 「퇴근 찍기」): 체크 = 지금 시각으로 찍기 (js/opslib.js opsAttPunch) → 저장한 줄을 cache 에 넣고 다시 그림
+async function attDone(tid, from){ const item=await opsAttPunch(savedOwner()||'', tid, from); if(item){ const i=cache.findIndex(x=>x.id===item.id); if(i>=0) cache[i]=item; else cache.push(item); }
+  renderMy(); if(typeof paintMyCount==='function') paintMyCount(); }
+document.addEventListener('change', async e=>{ const v=e.target.dataset && e.target.dataset.attck; if(!v || !e.target.checked) return; e.target.disabled=true;
+  try{ await attDone(v); toast(v==='in' ? '출근을 찍었습니다.' : '퇴근을 찍었습니다.'); }
+  catch(err){ e.target.disabled=false; e.target.checked=false; toast('찍지 못했습니다: '+(err.code||err.message)); } });
 // 짧은 해시 (주간 점검 기록 id)
 const tdHash = s => { let h=5381; for(const c of String(s)) h=((h*33) ^ c.codePointAt(0))>>>0; return h.toString(36); };
 // ===== 매주 목요일: 다음주 예약 점검 (2026-11-19) =====

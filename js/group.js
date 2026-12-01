@@ -4454,6 +4454,8 @@ function myDueList(){
   // 직접 넣은 업무: 업무마다 한 줄 — 오늘 할 날이 있으면 오늘, 없으면 안 한 지난 날 중 가장 이른 날 (반복 업무의 다른 지난 날은 「지난 n일 모두 완료」)
   const byId={}; myEtcOpen().filter(o=>o.day<=today).forEach(o=>{ (byId[o.r.id] ||= []).push(o); });
   Object.values(byId).forEach(a=>{ const days=a.map(o=>o.day).sort(), day=days.includes(today) ? today : days[0]; list.push(tkFromE(a[0], day, {before:days.filter(d=>d!==day), _r:a[0].r})); });
+  // 근태 「출근 찍기」 · 「퇴근 찍기」 (2026-12-01 · 모두에게 오늘 마감 · 근태 기록을 읽어 만듦 · 찍으면 빠짐 — js/opslib.js opsAttTasks · 체크 = attDone)
+  if(typeof opsAttTasks==='function') opsAttTasks(cache, savedOwner()||'', today).forEach(T=>list.push(T));
   return list.sort((a,b)=>(a.due||'').localeCompare(b.due||''));
 }
 function todayDueHTML(){
@@ -4815,6 +4817,7 @@ function alertRowHTML(T, today){
   const row = (tag, who, sub, open) => `<li class="${late?'late':'today'}">${ck}<span class="who"><span class="tag">${tag}</span> ${who}<br>`
     + `<b class="${late?'late':''}">${esc(T.title||'')}</b> <small class="hint" style="margin:0">${sub}</small></span><button class="btn primary" ${open}>열기</button></li>`;
   if(T.kind==='q'){ const q=T.q; return row('견적', `<b>${esc(q.org||'(업체 미정)')}</b>${q.name?` · ${esc(q.name)}님`:''}${q.date?` · 방문 ${esc(dateLabel(String(q.date).slice(0,10)))}`:''}${q.pax?` · ${esc(q.pax)}명`:''}`, `접수 ${esc(fmt(q.at))} ${when}`, 'data-aopen="quote"'); }
+  if(T.kind==='a') return row('근태', '<b>오늘</b>', `마감 ${esc(mdLabel(T.due))} ${when}`, 'data-attgo="1"');   // 근태 출근 · 퇴근 찍기 (2026-12-01 · 「열기」 = 근태 창 js/att.js)
   if(T.kind==='e') return row('업무', `<b>${esc(catLabel(etcCatOf(T.d))||ETC_NOCAT)}</b>${T.rep && T.rep!=='none' ? ` · ${esc(opsRepeatLabel(T.d))}` : ''}`, `마감 ${esc(mdLabel(T.due))} ${when}${T.before&&T.before.length?` · 안 한 지난 날 ${T.before.length}일 더`:''}`, 'data-aopen="my"');
   const r=T._r, t=T._t;
   if(T.kind==='p') return row('개인', `<b>${esc(r.contact||'(이름 없음)')}</b>${r.phone?` · ${esc(r.phone)}`:''}`, `마감 ${esc(mdLabel(t.due))} ${when}`, `data-popen2="${esc(r.id)}"`);
@@ -4888,6 +4891,7 @@ $('#tbdList').addEventListener('change', async e=>{ const d=e.target.dataset||{}
   try{
     if(kind==='g') await doneTask(rid, tid);
     else if(kind==='p') await donePersonalTask(rid, tid);
+    else if(kind==='a') await attDone(tid, '과업 알림');   // 근태 출근 · 퇴근 찍기 (2026-12-01)
     else { const o=etcMine().find(x=>x.r.id===rid); if(!o) return; const dd=day||opsToday();
       await etcPut(o.r, {...o.d, done:{...(o.d.done||{}), [dd]:{at:new Date().toISOString(), by:savedOwner()||''}}}, `${dd} 완료 (과업 알림)`); }
     toast('과업을 완료로 표시했습니다.'); paintMyCount(); if(!$('#myModal').hidden) renderMy(); alertRepaint();
@@ -5399,6 +5403,12 @@ document.addEventListener('change', async e=>{
   e.target.disabled=true; await etcPut(o.r, {...o.d, done, ...(due2 ? {due:due2} : {}), ...(o.d.repeat==='later' && e.target.dataset.etcdone ? {repeat:'none'} : {})}, e.target.dataset.etcdone ? `${day} 완료 (나의 할일)` : `${day} 완료 취소 (나의 할일)`);
   toast(e.target.dataset.etcdone ? `「${o.d.title}」 완료로 표시했습니다.` : `「${o.d.title}」 완료를 취소했습니다.`);
 });
+// 근태 과업 (2026-12-01 · 「출근 찍기」 · 「퇴근 찍기」): 체크 = 지금 시각으로 찍기 (js/opslib.js opsAttPunch) → 저장한 줄을 cache 에 넣고 다시 그림
+async function attDone(tid, from){ const item=await opsAttPunch(savedOwner()||'', tid, from); if(item){ const i=cache.findIndex(x=>x.id===item.id); if(i>=0) cache[i]=item; else cache.push(item); }
+  renderMy(); if(typeof paintMyCount==='function') paintMyCount(); }
+document.addEventListener('change', async e=>{ const v=e.target.dataset && e.target.dataset.attck; if(!v || !e.target.checked) return; e.target.disabled=true;
+  try{ await attDone(v); toast(v==='in' ? '출근을 찍었습니다.' : '퇴근을 찍었습니다.'); }
+  catch(err){ e.target.disabled=false; e.target.checked=false; toast('찍지 못했습니다: '+(err.code||err.message)); } });
 // 짧은 해시 (주간 점검 기록 id)
 const tdHash = s => { let h=5381; for(const c of String(s)) h=((h*33) ^ c.codePointAt(0))>>>0; return h.toString(36); };
 // ===== 매주 목요일: 다음주 예약 점검 (2026-11-19) =====

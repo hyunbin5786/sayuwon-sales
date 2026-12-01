@@ -117,6 +117,10 @@ header .att-hbtn.done{background:none;border-color:var(--white-a25);font-weight:
     const done=await save(ME, n.d, x=>{ if(x.in || x.out) return false; x.in=n.t; x.auto=1; }, `출근 ${n.t} (처음 접속 · 자동)`); mark();
     if(done) toast(`출근 ${n.t} 찍었습니다`); }
   window.syAtt={open, rec:recOf, idOf, pull};
+  //  나의 할일 · 첫 화면 오늘까지 · 과업 알림의 「출근 찍기」 · 「퇴근 찍기」 (js/opslib.js opsAttTasks · 2026-12-01): 이름 · 「열기」 = 이 창 / 거기서 찍으면 머리줄도 바로
+  document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest('[data-attgo]')){ e.preventDefault(); open(ME, seoul().d); } });
+  document.addEventListener('sy-att', ()=>{ pull().then(paint).catch(()=>{}); });
+  if(SY.live && SY.live.on) SY.live.on(m=>{ if(m && m.item && /^att/.test(m.item.id)){ const i=items.findIndex(x=>x.id===m.item.id); if(i>=0) items[i]=m.item; else items.push(m.item); paint(); } });
   auto().catch(()=>{});
   document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') auto().catch(()=>{}); });   // 밤새 열어 둔 화면도 다음 날 아침에
 })();

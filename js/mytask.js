@@ -33,6 +33,9 @@ const tkSort = list => list.slice().sort((a,b)=>(a.due||'9999').localeCompare(b.
 function tkDueTxt(due){ const today=ymd(new Date()), n=daysFrom(today, due); return n<0 ? `<b class="late">${-n}일 지남</b>` : n===0 ? '<b class="late">오늘</b>' : `${n}일 남음`; }
 function tkHTML(T){
   const today=ymd(new Date()), key=esc([T.kind, T.rid, T.tid, T.day].join('|'));
+  //  근태 「출근 찍기」 · 「퇴근 찍기」 (2026-12-01 · js/opslib.js opsAttTasks): 체크 = 지금 시각으로 찍기 (js/group/16-etc-tasks.js attDone) · 이름 · 마감은 못 고침
+  if(T.kind==='a') return `<li class="tk today" data-tk="${key}"><div class="tk-main"><label class="my-ck" title="체크하면 지금 시각으로 찍음"><input type="checkbox" data-attck="${esc(T.tid)}"></label><span class="tk-title">${esc(T.title)}</span></div>`
+    + `<div class="tk-meta"><span class="tk-src">근태</span><span class="tk-when">${esc(opsDateLabel(T.day))} <small>${tkDueTxt(T.due)}</small></span></div></li>`;
   const cls = T.done ? ' done' : T.due && T.due<today ? ' late' : T.due===today ? ' today' : '';
   const ck = T.done
     ? `<label class="my-ck" title="체크를 풀면 다시 열림"><input type="checkbox" checked ${T.kind==='e' ? `data-etcundo="${esc(T.rid)}|${esc(T.day)}"` : `data-myunck="${T.kind}|${esc(T.rid)}|${esc(T.tid)}"`}></label>`

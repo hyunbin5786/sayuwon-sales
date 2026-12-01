@@ -140,3 +140,27 @@ function opsWorkDay(W, cfg, day){ W=opsWorkNorm(W, cfg); const C=(W && W.cells &
   return P.map(p=>({pos:p, list:(C[p.id]||[]).filter(x=>x && x.s)})).filter(x=>x.list.length); }
 const opsWorkShow = (cfg, name) => { const s=((cfg && cfg.staff)||[]).find(x=>x.name===name); return (s && String(s.show||'').trim()) || name; };
 const opsWorkId = ym => 'work'+String(ym).replace('-','');   // 달 줄 id (서버는 id 에 영문 소문자 · 숫자만 받음)
+// ===== 근태 공통 (2026-12-01 · js/att.js 와 같은 줄 att{YYYYMM}{이름 해시} — 해시는 js/att.js 의 hash 와 같아야 함) =====
+//  나의 할일 「출근 찍기」 · 「퇴근 찍기」 (운영팀 「출근찍기랑 퇴근 찍기에 대한 나의 할일을 모두에게 오늘 마감 할일로 · 다들 까먹지 않게」):
+//   그날 근무인 사람(근무일정표 · 자동 출근과 같은 기준)에게 오늘 마감 과업 — 출근도 퇴근도 없으면 「출근 찍기」, 퇴근이 없으면 「퇴근 찍기」 · 찍으면 저절로 빠짐 · 체크 = 지금 시각으로 찍기
+//   따로 저장하는 과업 줄은 없음 (근태 기록을 읽어 그때그때 만듦) · js/group/14-task-sim.js myDueList · js/mytask.js tkHTML · js/group/15-lock-popups.js 알림 · js/portal.js 오늘까지
+//   배포 사이트에서는 근무일정표(DEV_PAGES)가 가려진 동안 안 나옴
+const opsAttHash = s => { let h=5381; for(const c of String(s)) h=((h*33)^c.codePointAt(0))>>>0; return h.toString(36); };
+const opsAttId = (name, d) => 'att'+String(d).slice(0,7).replace('-','')+opsAttHash(name);
+const opsAttHist = (items, id) => { const it=(items||[]).find(x=>x.id===id && !x.deleted); try{ return JSON.parse((it && it.history)||'null'); }catch(_){ return null; } };
+const opsAttRec = (items, name, d) => { const h=opsAttHist(items, opsAttId(name, d)); return (h && h.days && h.days[d]) || {}; };
+function opsAttWork(items, name, d){ const W=opsAttHist(items, opsWorkId(String(d).slice(0,7))); if(!W || !(W.staff||[]).includes(name)) return true;
+  return Object.values((W.cells||{})[d]||{}).some(L=>(L||[]).some(x=>x && x.s===name)); }
+function opsAttTasks(items, name, d){ if(!name || (typeof SY_DEV!=='undefined' && SY_DEV.off('work.html')) || !opsAttWork(items, name, d)) return [];
+  const r=opsAttRec(items, name, d), T=(tid, title)=>({kind:'a', rid:'att', tid, day:d, title, due:d, done:false, memo:'', subs:[], src:'근태', srcAttr:'', canDel:false, _r:{}, _t:{}});
+  return [...(!r.in && !r.out ? [T('in', '출근 찍기')] : []), ...(!r.out ? [T('out', '퇴근 찍기')] : [])]; }
+//  지금 시각으로 찍기 (tid 'in' = 출근 · 이미 있으면 그대로 / 'out' = 퇴근) → 저장한 줄(item)
+async function opsAttPunch(name, tid, from){ const o={}; new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false}).formatToParts(new Date()).forEach(p=>{ o[p.type]=p.value; });
+  const d=`${o.year}-${o.month}-${o.day}`, t=`${String(+o.hour%24).padStart(2,'0')}:${o.minute}`, me=((SY.user && SY.user())||{}).name||name;
+  const j=await SY.list(), items=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]), id=opsAttId(name, d), it=items.find(x=>x.id===id && !x.deleted);
+  const h=opsAttHist(items, id)||{name, ym:d.slice(0,7), days:{}, log:[]}; h.days=h.days||{}; const r={...(h.days[d]||{})};
+  if(tid==='in'){ if(r.in) return it; r.in=t; } else r.out=t; h.days[d]=r;
+  const at=new Date().toISOString(); h.log=[...(h.log||[]), {at, by:me, what:`${+d.slice(5,7)}/${+d.slice(8)} ${tid==='in' ? '출근' : '퇴근'} ${t} (${from||'나의 할일'})`}].slice(-300);
+  const item={...(it||{}), id, callType:'근태', saved:(it && it.saved)||at, takenBy:(it && it.takenBy)||me, owner:'', summary:`근태 ${name} ${d.slice(0,7)}`, history:JSON.stringify(h)}; delete item.date; delete item.org;
+  await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item}); try{ document.dispatchEvent(new CustomEvent('sy-att', {detail:{name, d}})); }catch(_){}
+  return item; }

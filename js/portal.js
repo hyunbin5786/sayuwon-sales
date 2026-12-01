@@ -650,6 +650,7 @@ function renderDash(){ if(!dashData) return; paintRange();
   const dueFromMy = () => { const E=engine(); if(!E || !me) return null;
     try{ if((E.savedOwner()||'')!==me) return null; const by=new Map();
       E.myDueList().forEach(T=>{ const r=T._r||{}, P=T.kind==='p';
+        if(T.kind==='a'){ by.set('a|'+T.tid, {kind:'근태', rid:'att', name:T.title, q:T.title+' 근태', href:'', due:[{id:T.tid, day:T.day, due:T.day}]}); return; }   // 근태 출근 · 퇴근 찍기 (2026-12-01 · js/opslib.js opsAttTasks)
         if(T.kind==='e'){ by.set('e|'+T.rid, {kind:'기타', rid:T.rid, name:T.title||'(업무)', q:T.title||'', href:'#mypop', acc:(T.d && T.d.acc)||'', go:(opsTaskLink(T.d)||{}).href||'', gsrc:(opsTaskLink(T.d)||{}).src||'', due:[{day:T.day, due:T.day, more:(T.before||[]).length}]}); return; }
         const k=T.kind+'|'+T.rid;
         if(!by.has(k)) by.set(k, {kind:P?'개인':'단체', rid:T.rid, name:P ? (r.contact||r.phone||'(이름 없음)') : (r.org||r.contact||r.phone||'(업체 미정)'), q:(P ? [r.contact,r.phone] : [r.org,r.contact,r.phone]).join(' '), href:(P?'personal.html':'group.html')+'?open='+encodeURIComponent(T.rid), due:[]});
@@ -662,6 +663,7 @@ function renderDash(){ if(!dashData) return; paintRange();
     const open = r => r.kind==='기타' ? 'data-mypop' : `data-recpop="${esc(r.href.replace('?open=', '?embed=1&open='))}"`;
     const late = t => (t.due<today ? `<small class="late">지남 ${esc(opsDateLabel(t.due))}</small>` : '') + (t.more ? `<small class="late">안 한 지난 날 ${t.more}일 더</small>` : '');
     const li = r => { const k=DTD_KIND[r.kind]||[r.kind,''];
+      if(r.kind==='근태') return `<li class="dtd">${r.due.map(t=>`<div class="dtd-t">${ck(r,t)}<span class="dk dk-e">근태</span><button type="button" class="dtd-x" data-attgo="1" title="근태 창 (출근 · 퇴근 시각 고치기)">${esc(r.name)}</button></div>`).join('')}</li>`;   // 체크 = 지금 시각으로 찍기 (dashCheck)
       if(r.kind==='기타') return `<li class="dtd">${r.due.map(t=>`<div class="dtd-t">${ck(r,t)}<span class="dk ${k[1]}">${r.acc ? '사고' : r.gsrc || k[0]}</span>${r.go ? `<a class="dtd-x" href="${esc(r.go)}" title="그 화면으로 (등록된 곳)">${esc(r.name)}</a>` : `<button type="button" class="dtd-x" ${open(r)} title="나의 할일에서 고치기">${esc(r.name)}</button>`}${late(t)}</div>`).join('')}</li>`;   // go = 그 과업이 등록된 화면 (2026-11-30 · js/opslib.js opsTaskLink — 사고 · 공통 업무 배정 · 예약 취소 요청 …) · 이름을 누르면 그 화면으로, 구분 이름표는 그 화면 이름 · 돋보기 바로가기는 없앰 (같은 날 운영팀)
       return `<li class="dtd"><div class="dtd-h"><span class="dk ${k[1]}">${k[0]}</span><button type="button" class="dtd-x dtd-name" ${open(r)} title="눌러서 바로 고치기 (팝업)">${esc(r.name)}</button></div>`   // 돋보기 바로가기는 없앰 (2026-11-30 운영팀 — 이름을 누르면 그 예약 · 통화가 열림)
         + r.due.map(t=>`<div class="dtd-t">${ck(r,t)}<button type="button" class="dtd-x" ${open(r)} title="눌러서 바로 고치기 (팝업)">${esc(t.title)}</button>${late(t)}</div>`).join('') + `</li>`; };
@@ -688,6 +690,7 @@ const DTD_KIND = {단체:['단체고객','dk-g'], 개인:['개인고객','dk-p']
 //  전산 내역을 붙여넣어야 끝나는 과업(SELF_DONE)은 나의 할일처럼 체크 대신 그 예약을 엶
 function dashCheck(inp){
   const [kind, rid, tid, day]=inp.dataset.dck.split('|'), E=engine();
+  if(kind==='근태'){ inp.disabled=true; opsAttPunch((getUser()||{}).name||'', tid, '첫 화면').then(()=>{ inp.closest('.dtd-t')?.classList.add('done'); dashSoon(800); }).catch(er=>{ inp.disabled=false; inp.checked=false; alert('찍지 못했습니다: '+(er.code||er.message)); }); return; }   // 근태 출근 · 퇴근 찍기 (2026-12-01)
   if(!E){ inp.checked=false; alert('과업 계산 창을 준비하는 중입니다. 잠시 뒤 다시 체크해 주세요.'); return; }
   try{
     const it=(lastItems||[]).find(x=>x.id===rid);   // 계산 창의 기록을 첫 화면의 최신 것으로 맞춘 뒤
