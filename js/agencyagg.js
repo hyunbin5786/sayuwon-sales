@@ -18,6 +18,14 @@ window.AG = (function(){
   const catOf = v => { const s=String(v||'').replace(/\s/g,''); return /신규/.test(s) ? CATS[0] : /유지/.test(s) ? CATS[1] : ''; };
   const ns = s => String(s||'').replace(/[\s()·.,\-_/]/g,'').toLowerCase();
   const line1 = s => String(s||'').split('\n')[0];
+  // 해마다 명단 (2026-12-01 운영팀 「매년 리스트가 변경 · 선정 유지된 곳 · 신규 선정된 곳」): 여행사 줄 하나 = 한 회사 · yrs = {연도: 구분} 이 그 해 명단에 든 것
+  //  yrs 가 없는 예전 줄은 2026 명단(구분 = cat). 이름 · 소재지 · 할인율 · 비고 · 찾는 이름은 해마다 같이 씀. 집계(엑셀 · 당일 누적)는 방문일의 해 명단으로 찾는다
+  //  그 해 명단이 아직 없으면(다음 해 명단을 만들기 전) 그 앞의 가장 늦은 해 명단으로
+  const BASE_YEAR=2026;
+  const yearsOf = r => (r && r.yrs && typeof r.yrs==='object') ? r.yrs : {[BASE_YEAR]: r ? (catOf(r.cat) || String(r.cat||'')) : ''};
+  const listYears = data => [...new Set(((data && data.rows)||[]).filter(r=>String(r.name||'').trim()).flatMap(r=>Object.keys(yearsOf(r)).map(Number)))].sort((a,b)=>a-b);
+  const yearFor = (data, y) => { const Y=listYears(data); if(!Y.length) return y; const le=Y.filter(v=>v<=y); return le.length ? le[le.length-1] : Y[0]; };
+  const listOf = (data, y) => { const k=String(yearFor(data, +y)); return ((data && data.rows)||[]).filter(r=>String(r.name||'').trim() && yearsOf(r)[k]!=null).map(r=>({...r, cat:yearsOf(r)[k]})); };
   // 여행사마다 찾을 이름: 여행사(「/」로 나뉜 것 각각) + 찾는 이름(쉼표) + 줄임말(2026-11-30 · 「가나다투어」 → 「가나다」처럼 앞뒤의 여행사 · 투어 · 여행 · 여행그룹 등을 뗀 것 — 세 글자부터만 · 두 글자는 사람 이름에도 들어가 잘못 맞음)
   const SUF=/(여행사|여행그룹|여행이야기|투어|여행|트래킹|tour|travel)$/, PRE=/^(여행그룹|여행사|투어)/;
   const shortsOf = s => { const out=[]; let a=s; for(let i=0;i<2;i++){ const b=a.replace(SUF,'').replace(PRE,''); if(b===a) break; a=b; if(a.length>=3) out.push(a); } return out; };
@@ -40,6 +48,12 @@ window.AG = (function(){
     const L=[...own].filter(([,r])=>r).sort((x,y)=>y[0].length-x[0].length);
     return text => { const toks=String(text||'').split(/[\s()（）\[\]·,/]+/).map(ns).filter(Boolean);
       for(const [k, r] of L) if(toks.some(t=>t.includes(k) && (t.length>=5 || agencyLike(t)))) return r; return null; }; };
+  // 건수 (2026-12-01 운영팀 「같은 날 여러 줄이면 한 건 · 다만 1호차 2호차는 실제 2개가 온 거니까 다른 건」 · 기준은 2026 방문 내역에서 잡음):
+  //  같은 여행사 · 같은 방문일의 줄 가운데 ADDON_MAX 명 이하인 줄(현장에서 따로 낸 사람 · 추가 인원 · 가이드 0원 · 상품만 산 줄)은 따로 세지 않고 큰 줄에 붙임 —
+  //  여섯 명부터인 줄은 저마다 한 건(1호차 · 2호차 · 목동 · 영등포처럼 차가 따로 옴). 작은 줄만 있으면 한 건. 인원 · 매출은 모두 더함
+  //  2026 내역: 현장 줄은 0~3명 아니면 20명부터 · 같은 날 둘째 줄도 0~3명 아니면 8명부터라 그 사이(5명)로 가름
+  const ADDON_MAX=5;
+  const caseAdd = (st, n) => { const c0=st.k ? Math.max(1, st.big) : 0; st.k++; if((+n||0)>ADDON_MAX) st.big++; return Math.max(1, st.big)-c0; };   // st = 그 여행사 · 그날의 {k: 줄 수, big: 큰 줄 수} → 이 줄로 늘어난 건수 (0 또는 1)
   // 비중: 합계가 꼭 100.0 이 되게 (0.1% 단위 · 큰 나머지부터 0.1 씩)
   function shares(vals){ const tot=vals.reduce((a,b)=>a+b,0); if(!tot) return vals.map(()=>0);
     const raw=vals.map(v=>v/tot*1000), fl=raw.map(Math.floor); let left=1000-fl.reduce((a,b)=>a+b,0);
@@ -51,14 +65,14 @@ window.AG = (function(){
   const fromItems = items => { const it=(items||[]).find(x=>x.id===ID && !x.deleted); let h=null; try{ h=JSON.parse((it && it.history)||'null'); }catch(_){}
     return it && h && Array.isArray(h.rows) ? {data:h, item:it} : {data:{rows:SEED.map(r=>({...r})), log:[]}, item:null}; };
   // 하루치 예약 [{text(성명 · 비고), lines:[상품마다 인원], amt}] → 여행사별 합 (실적 있는 여행사만)
-  function dayAgg(data, bookings){ const find=matcher(data.rows), by=new Map(), all={rows:0, n:0, amt:0}, sum=true;   // 인원은 상품 줄을 모두 더함 (2026-11-30 운영팀이 정함 · 전에는 data.ppl 로 「가장 큰 줄만」도 됐음)
+  function dayAgg(data, bookings, date){ const K=new Map(), find=matcher(date ? listOf(data, +String(date).slice(0,4)) : data.rows), by=new Map(), all={rows:0, n:0, amt:0}, sum=true;   // 인원은 상품 줄을 모두 더함 (2026-11-30 운영팀이 정함 · 전에는 data.ppl 로 「가장 큰 줄만」도 됐음)
     (bookings||[]).forEach(b=>{ if(!ns(b.text)) return; const n=pplOf(b.lines, sum), amt=+b.amt||0; all.rows++; all.n+=n; all.amt+=amt;
-      const r=find(b.text); if(!r) return; const g=by.get(r.id) || {id:r.id, name:line1(r.name), rows:0, n:0, amt:0}; g.rows++; g.n+=n; g.amt+=amt; by.set(r.id, g); });
+      const r=find(b.text); if(!r) return; const g=by.get(r.id) || {id:r.id, name:line1(r.name), rows:0, n:0, amt:0}; g.rows+=caseAdd(K.get(r.id) || K.set(r.id, {k:0, big:0}).get(r.id), n); g.n+=n; g.amt+=amt; by.set(r.id, g); });
     return {items:[...by.values()], all}; }
   // 그 날짜의 당일 누적을 적는다 (내용이 같으면 올리지 않음). 여행사 표가 아직 저장된 적이 없으면 처음 내용과 함께 저장
   let q=Promise.resolve();   // 오늘 · 내일 파일을 함께 넣어도 차례로 (동시에 받아 고치면 한쪽이 덮어씀)
   const saveDay = (date, bookings) => (q = q.then(()=>saveDayNow(date, bookings), ()=>saveDayNow(date, bookings)));
-  async function saveDayNow(date, bookings){ const user=SY.user()||{}, j=await SY.list(), cur=fromItems(j.items), d=dayAgg(cur.data, bookings), today=SY.ymd(new Date());
+  async function saveDayNow(date, bookings){ const user=SY.user()||{}, j=await SY.list(), cur=fromItems(j.items), d=dayAgg(cur.data, bookings, date), today=SY.ymd(new Date());
     const next=JSON.parse(JSON.stringify(cur.data)), was=(next.daily||{})[date], same=o=>JSON.stringify({i:o.items, a:o.all});
     if(was && same(was)===same(d) && !(was.on<date && today>=date)) return false;
     const now=new Date().toISOString(); next.daily={...(next.daily||{}), [date]:{on:today, at:now, by:user.name||'', items:d.items, all:d.all}};
@@ -69,7 +83,7 @@ window.AG = (function(){
     return true; }
   // 기간의 당일 누적 합 → {items(여행사 모두 · 구분 · 비중), tot, all, months:[{ym, rows, n, amt, c:[신규선정, 선정유지]}], dates:[쌓인 날], pre(전날 받은 날 수)}
   function sumDaily(data, from, to){ const D=data.daily||{}, dates=Object.keys(D).filter(d=>d>=from && d<=to).sort(), all={rows:0, n:0, amt:0}, mon=new Map(); let pre=0;
-    const by=new Map((data.rows||[]).filter(r=>String(r.name||'').trim()).map(r=>[r.id, {id:r.id, name:line1(r.name), cat:catOf(r.cat), rows:0, n:0, amt:0}]));
+    const by=new Map(listOf(data, +String(from).slice(0,4)).map(r=>[r.id, {id:r.id, name:line1(r.name), cat:catOf(r.cat), rows:0, n:0, amt:0}]));
     dates.forEach(d=>{ const e=D[d]; if(e.on && e.on<d) pre++; all.rows+=(e.all||{}).rows||0; all.n+=(e.all||{}).n||0; all.amt+=(e.all||{}).amt||0;
       const ym=d.slice(0,7), m=mon.get(ym) || {ym, rows:0, n:0, amt:0, c:CATS.map(()=>({n:0, amt:0}))}; mon.set(ym, m);
       (e.items||[]).forEach(x=>{ let g=by.get(x.id); if(!g){ g={id:x.id, name:x.name, cat:'', rows:0, n:0, amt:0}; by.set(x.id, g); }   // 표에서 지운 여행사도 쌓인 것은 그대로
@@ -77,5 +91,5 @@ window.AG = (function(){
     const items=[...by.values()], pn=shares(items.map(g=>g.n)), pa=shares(items.map(g=>g.amt));
     items.forEach((g,i)=>{ g.pn=pn[i]; g.pa=pa[i]; }); items.sort((a,b)=>(b.rows>0)-(a.rows>0) || b.n-a.n || b.amt-a.amt);
     return {items, tot:sum3(items), all, months:[...mon.values()].sort((a,b)=>a.ym.localeCompare(b.ym)), dates, pre}; }
-  return {ID, TYPE, CATS, SEED, catOf, ns, line1, aliasesOf, matcher, near, agencyLike, shares, sum3, pplOf, fromItems, dayAgg, saveDay, sumDaily};
+  return {ID, TYPE, CATS, SEED, BASE_YEAR, ADDON_MAX, caseAdd, yearsOf, listYears, yearFor, listOf, catOf, ns, line1, aliasesOf, matcher, near, agencyLike, shares, sum3, pplOf, fromItems, dayAgg, saveDay, sumDaily};
 })();

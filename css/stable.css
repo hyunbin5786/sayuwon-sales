@@ -82,6 +82,10 @@ main.ag-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:
 .ag-due{color:var(--alert);font-weight:600}
 .ag-col h2 label.btn{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;white-space:nowrap}
 .ag-sec.over{border-color:var(--pine);background:var(--pine-soft)}   /* 방문 엑셀을 끌어다 놓는 중 */
+/* 연도 (2026-12-01 · 고른 해의 명단 + 그 해 집계) · 다음 해 명단 만들기 */
+.ag-yearbar{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ag-yearbar select{height:34px;min-width:120px;border:1px solid var(--line);border-radius:var(--r-7);padding:0 8px;font:700 var(--fs-14) var(--sans);background:var(--white);color:var(--ink)}
+@media (max-width:700px){ .ag-yearbar select,.ag-yearbar .btn{flex:1 1 0;min-width:0} }
 .ag-none{text-align:center;color:var(--muted);font-size:var(--fs-13);margin:0;padding:28px 0}
 .ag-st td.ag-none{padding:18px 8px}
 .ag-st tr.dim td{color:var(--muted)}
@@ -105,8 +109,8 @@ main.ag-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:
 .st-t tr.st-grp td{background:var(--bg);font-weight:700;font-size:var(--fs-12-5);padding:5px 8px;white-space:nowrap}
 .st-t tr.st-grp td small{font-weight:400;color:var(--muted);margin-left:4px}
 @media (min-width:1181px){
-  .ag-main .st-tw{max-height:calc(100vh - 198px)}
-  .ag-main .ag-sec{display:flex;flex-direction:column;max-height:calc(100vh - 82px)}
+  .ag-main .st-tw{max-height:calc(100vh - 246px)}
+  .ag-main .ag-sec{display:flex;flex-direction:column;max-height:calc(100vh - 130px)}
   .ag-main #records{flex:1;min-height:0;overflow:auto;scrollbar-gutter:stable;margin-right:-10px;padding-right:2px}
   .ag-main .ag-scroll::-webkit-scrollbar{width:10px;height:10px}
   .ag-main .ag-scroll::-webkit-scrollbar-track,.ag-main .ag-scroll::-webkit-scrollbar-corner{background:transparent}
@@ -169,8 +173,3 @@ main.ag-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:
 .ag-st tr.ag-go.open > td:nth-child(3)::after{content:"▾"}
 .ag-st tr.ag-mrow .ag-none{padding:10px 0}
 /* 협업 여행사 집계 기록: 「전체 / 기간」 고르는 단추 줄 (2026-11-30 · 켜진 것 = 초록 · 기업 프로모션의 .pm-seg 와 같은 값) */
-.ag-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
-.ag-tabs[hidden]{display:none}
-.ag-tabs button{min-height:32px;border:1px solid var(--line);border-radius:var(--r-7);background:var(--white);padding:0 13px;font:var(--fs-13-5) var(--sans);cursor:pointer;color:var(--ink);white-space:nowrap}
-.ag-tabs button.on{background:var(--pine);border-color:var(--pine);color:var(--white);font-weight:700}
-@media (max-width:700px){ .ag-tabs button{flex:1 1 auto;min-height:38px} }
