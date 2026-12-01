@@ -83,13 +83,13 @@ main.ag-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:
 .ag-due{color:var(--alert);font-weight:600}
 .ag-col h2 label.btn{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;white-space:nowrap}
 .ag-sec.over{border-color:var(--pine);background:var(--pine-soft)}   /* 방문 엑셀을 끌어다 놓는 중 */
-/* 연도 (2026-12-01 · 고른 해의 명단 + 그 해 집계) · 다음 해 명단 만들기 */
-.ag-yearbar{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.ag-yearbar select{height:34px;min-width:120px;border:1px solid var(--line);border-radius:var(--r-7);padding:0 8px;font:700 var(--fs-14) var(--sans);background:var(--white);color:var(--ink)}
-@media (max-width:700px){ .ag-yearbar select,.ag-yearbar .btn{flex:1 1 0;min-width:0} }
+/* 연도 (2026-12-01 · 「협업 여행사」 제목 옆 · 고른 해의 명단 + 그 해 집계) · 다음 해 명단 만들기 */
+.ag-col h2 select.ag-year{font-weight:700;margin-left:4px}
+.ag-col h2 #nextYear{margin-left:2px}
 /* 머리줄 「알림」 (2026-12-01 · 나의 할일 단추와 같은 모양) · 만료 알림 창 */
-header .ag-hbtn{flex:none;height:30px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--white-a45);background:var(--white-a12);color:var(--bg);border-radius:var(--r-7);font:600 var(--fs-13) var(--sans);cursor:pointer}
+header .ag-hbtn{flex:none;margin-left:auto;height:30px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--white-a45);background:var(--white-a12);color:var(--bg);border-radius:var(--r-7);font:600 var(--fs-13) var(--sans);cursor:pointer}
 header .ag-hbtn:hover{background:var(--white-a25)}
+header .ag-hbtn ~ .fz-wrap{margin-left:0}   /* 「알림」 = 글자 크기 바로 왼쪽 (머리줄 오른쪽) */
 .ag-alwin{width:min(560px,100%)}
 .ag-alwin #alDates{font-variant-numeric:tabular-nums}
 .ag-alwin .tw{max-height:46vh;overflow:auto;margin-top:10px}
@@ -116,8 +116,8 @@ header .ag-hbtn:hover{background:var(--white-a25)}
 .st-t tr.st-grp td{background:var(--bg);font-weight:700;font-size:var(--fs-12-5);padding:5px 8px;white-space:nowrap}
 .st-t tr.st-grp td small{font-weight:400;color:var(--muted);margin-left:4px}
 @media (min-width:1181px){
-  .ag-main .st-tw{max-height:calc(100vh - 246px)}
-  .ag-main .ag-sec{display:flex;flex-direction:column;max-height:calc(100vh - 130px)}
+  .ag-main .st-tw{max-height:calc(100vh - 198px)}
+  .ag-main .ag-sec{display:flex;flex-direction:column;max-height:calc(100vh - 82px)}
   .ag-main #records{flex:1;min-height:0;overflow:auto;scrollbar-gutter:stable;margin-right:-10px;padding-right:2px}
   .ag-main .ag-scroll::-webkit-scrollbar{width:10px;height:10px}
   .ag-main .ag-scroll::-webkit-scrollbar-track,.ag-main .ag-scroll::-webkit-scrollbar-corner{background:transparent}
