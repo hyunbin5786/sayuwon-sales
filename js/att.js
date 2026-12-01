@@ -1,0 +1,122 @@
+// 근태 — 출근 · 퇴근 찍기 (2026-12-01 운영팀 요청: 구글 「팀 근태 보드」에서 출근 찍기 · 퇴근 찍기만 옮김 · 다른 기능은 나중에) — js/menu.js 가 로그인한 모든 화면에서 불러옴
+//  저장: 공유 기록(calls) 사람마다 · 달마다 한 줄 id att{YYYYMM}{이름 해시} (통화 구분 「근태」) {name, ym, days:{날짜:{in, out, auto}}, log:[{at, by, what}]}
+//   한 사람의 줄은 주로 그 사람만 고치므로 아침에 여럿이 같이 들어와도 서로의 기록을 덮지 않음 · 저장 직전 최신을 받아 그 위에
+//  자동 출근 (운영팀 「처음 접속하면 출근」): 그날 처음 보조시스템을 열면(어느 화면이든 · 새벽 4시 ~ 낮 12시) 그 시각으로 출근
+//   · 근무일정표에 그 달 근무표가 있고 내가 근무자이면, 그날 근무인 날만 (쉬는 날 휴대폰으로 근무표를 봐도 찍히지 않게) · 이미 출근이나 퇴근이 있으면 안 찍음 · 한 브라우저에서 하루 한 번만 살핌
+//  퇴근 (운영팀 「중요한 것은 퇴근시간 · 출근찍기를 안 해도 퇴근찍기」): 머리줄 「퇴근 찍기」 → 창의 「퇴근 찍기」 = 지금 시각 · 출근 기록이 없어도 됨
+//  고치기: 창에서 날짜를 옮겨 출근 · 퇴근 시각을 고쳐 저장 — 누구의 것이든 (운영팀 「다 수정할 수 있도록 · 금지 권한은 나중에」) · 모두 log 에 남음
+//  window.syAtt = {open(이름, 날짜), rec(이름, 날짜), idOf} — 첫 화면 「오늘 근태」(js/portal.js workHTML)가 씀 · 저장하면 document 에 'sy-att'
+(function(){
+  if(window.parent!==window || typeof SY==='undefined' || window.syAtt) return;
+  const U=SY.user(); if(!U) return; const ME=String(U.name||'').trim(); if(!ME) return;
+  const TYPE='근태', esc=SY.esc, DN='일월화수목금토';
+  const seoul=()=>{ const o={}; new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false}).formatToParts(new Date()).forEach(p=>{ o[p.type]=p.value; });
+    const h=+o.hour%24; return {d:`${o.year}-${o.month}-${o.day}`, t:`${String(h).padStart(2,'0')}:${o.minute}`, h}; };
+  const hash=s=>{ let h=5381; for(const c of String(s)) h=((h*33)^c.codePointAt(0))>>>0; return h.toString(36); };
+  const idOf=(name, d)=>'att'+String(d).slice(0,7).replace('-','')+hash(name);
+  const dlab=d=>`${+d.slice(5,7)}/${+d.slice(8)}(${DN[new Date(d+'T00:00').getDay()]})`;
+  const addDay=(d, n)=>{ const x=new Date(d+'T00:00'); x.setDate(x.getDate()+n); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`; };
+  const normT=v=>{ const m=String(v||'').trim().match(/^(\d{1,2})\s*[:시.]?\s*(\d{2})?\s*분?$/); if(!m) return null; const h=+m[1], mi=+(m[2]||0); return h<24 && mi<60 ? `${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}` : null; };
+  let items=[];
+  const pull=async()=>{ const j=await SY.list(); items=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]); return items; };
+  const hist=id=>{ const it=items.find(x=>x.id===id && !x.deleted); try{ return JSON.parse((it && it.history)||'null'); }catch(_){ return null; } };
+  const recOf=(name, d)=>{ const h=hist(idOf(name, d)); return (h && h.days && h.days[d]) || {}; };
+  //  최신을 받아 그 사람 · 그날 기록을 fn 으로 바꿔 저장 (fn 이 false 면 저장 안 함)
+  async function save(name, d, fn, what){ await pull(); const id=idOf(name, d), it=items.find(x=>x.id===id && !x.deleted), h=hist(id)||{name, ym:d.slice(0,7), days:{}, log:[]};
+    h.days=h.days||{}; const r={...(h.days[d]||{})}; if(fn(r)===false) return null;
+    if(!r.in && !r.out) delete h.days[d]; else h.days[d]=r;
+    const at=new Date().toISOString(); h.log=[...(h.log||[]), {at, by:ME, what:`${dlab(d)} ${what}`}].slice(-300);
+    const item={...(it||{}), id, callType:TYPE, saved:(it && it.saved)||at, takenBy:(it && it.takenBy)||ME, owner:'', summary:`근태 ${name} ${d.slice(0,7)}`, history:JSON.stringify(h)};
+    delete item.date; delete item.org;
+    await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item});
+    const i=items.findIndex(x=>x.id===id); if(i>=0) items[i]=item; else items.push(item);
+    paint(); document.dispatchEvent(new CustomEvent('sy-att', {detail:{name, d}})); return r; }
+  //  그날 내가 근무인지 — 근무일정표(workYYYYMM)에 그 달 근무표가 있고 내가 근무자일 때만 따짐 (없으면 근무로 봄)
+  const workToday=d=>{ const W=hist('work'+d.slice(0,7).replace('-','')); if(!W || !(W.staff||[]).includes(ME)) return true;
+    return Object.values((W.cells||{})[d]||{}).some(L=>(L||[]).some(x=>x && x.s===ME)); };
+
+  // ---------- 모양 (공통 값 이름만 · 버튼은 css/menu.css 의 .btn) ----------
+  const st=document.createElement('style');
+  st.textContent=`header .att-hbtn{flex:none;height:30px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--white-a45);background:var(--white-a12);color:var(--bg);border-radius:var(--r-7);font:600 var(--fs-13) var(--sans);cursor:pointer;white-space:nowrap}
+header .att-hbtn:hover{background:var(--white-a25)}
+header .att-hbtn.done{background:none;border-color:var(--white-a25);font-weight:500}
+.att-modal{position:fixed;inset:0;z-index:1600;background:var(--overlay);display:flex;align-items:flex-start;justify-content:center;padding:80px 16px;overflow:auto}
+.att-modal[hidden]{display:none}
+.att-win{position:relative;width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-10);padding:16px;box-shadow:var(--shadow-4);outline:none;font:var(--fs-14) var(--sans);color:var(--ink)}
+.att-win h2{margin:0 0 12px;padding-right:36px;font:600 var(--fs-16) var(--serif)}
+.att-nav{display:flex;align-items:center;gap:6px;margin-bottom:12px}
+.att-nav b{flex:1;text-align:center;font-size:var(--fs-15)}
+.att-nav button{width:34px;height:34px;border:1px solid var(--line);border-radius:var(--r-7);background:var(--white);color:var(--ink);font:var(--fs-16) var(--sans);cursor:pointer}
+.att-big{width:100%;margin-bottom:12px}
+.att-row{display:flex;align-items:center;gap:8px;margin-top:8px}
+.att-row span{flex:none;width:40px;color:var(--muted);font-size:var(--fs-13)}
+.att-row input{flex:1;min-width:0;box-sizing:border-box;height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-7);background:var(--white);padding:0 10px;font:var(--fs-14) var(--sans);color:var(--ink)}
+.att-row input:focus{outline:none;border-color:var(--pine)}
+.att-err{color:var(--alert);font-size:var(--fs-13);margin:8px 0 0}
+.att-err:empty{display:none}
+.att-btns{display:flex;justify-content:flex-end;margin-top:14px}
+.att-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:1700;background:var(--gray-25);color:var(--white);border-radius:var(--r-9);padding:9px 16px;font:var(--fs-13-5) var(--sans);box-shadow:var(--shadow-3)}
+.att-toast[hidden]{display:none}
+@media (max-width:700px){ .att-modal{padding:12px 8px} .att-win{max-width:none} }`;
+  document.head.appendChild(st);
+  const toastEl=document.createElement('div'); toastEl.className='att-toast'; toastEl.hidden=true; toastEl.setAttribute('role', 'status'); document.body.appendChild(toastEl);
+  const toast=m=>{ toastEl.textContent=m; toastEl.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>{ toastEl.hidden=true; }, 2600); };
+
+  // ---------- 머리줄 단추 ----------
+  const hd=document.querySelector('header'); const hb=document.createElement('button'); hb.type='button'; hb.className='att-hbtn'; hb.textContent='퇴근 찍기';
+  if(hd){ const after=['.smenu-my', '[data-mypop]', '#myOpenBtn', '.me', '.sys-me'].map(s=>hd.querySelector(s)).find(Boolean); if(after) after.after(hb); else hd.appendChild(hb); }   // 「나의 할일」 바로 뒤
+  function paint(){ const n=seoul(), r=recOf(ME, n.d); hb.textContent = r.out ? `퇴근 ${r.out}` : '퇴근 찍기'; hb.classList.toggle('done', !!r.out);
+    hb.title = `오늘 근태 · 출근 ${r.in||'-'} · 퇴근 ${r.out||'-'}`; }
+  hb.addEventListener('click', ()=>open(ME, seoul().d));
+
+  // ---------- 창 (그날 출근 · 퇴근 · 고치기) ----------
+  const M=document.createElement('div'); M.className='att-modal'; M.hidden=true;
+  M.innerHTML=`<section class="att-win" role="dialog" aria-modal="true" aria-labelledby="attT" tabindex="-1"><h2 id="attT">근태</h2><button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
+    <div class="att-nav"><button type="button" data-attmv="-1" aria-label="전날">‹</button><b id="attD"></b><button type="button" data-attmv="1" aria-label="다음날">›</button></div>
+    <button type="button" class="btn primary lg att-big" id="attOutNow">퇴근 찍기</button>
+    <div class="att-row"><span>출근</span><input id="attIn" data-tp="1" inputmode="numeric" placeholder="--:--" autocomplete="off"></div>
+    <div class="att-row"><span>퇴근</span><input id="attOut" data-tp="1" inputmode="numeric" placeholder="--:--" autocomplete="off"></div>
+    <p class="att-err" id="attErr"></p>
+    <div class="att-btns"><button type="button" class="btn primary" id="attSave">저장</button></div></section>`;
+  document.body.appendChild(M);
+  const q=s=>M.querySelector(s); let cur={name:ME, d:''}, base='';
+  const snap=()=>JSON.stringify([q('#attIn').value.trim(), q('#attOut').value.trim()]);
+  const dirty=()=>q('#attSave').classList.toggle('dirty', snap()!==base);
+  function fill(){ const r=recOf(cur.name, cur.d), n=seoul(), mine=cur.name===ME, td=cur.d===n.d;
+    q('#attT').textContent = mine ? '근태' : `근태 · ${cur.name}`; q('#attD').textContent=dlab(cur.d)+(td ? ' 오늘' : '');
+    q('#attIn').value=r.in||''; q('#attOut').value=r.out||''; q('#attErr').textContent='';
+    const big=q('#attOutNow'); big.hidden = !(td && mine); big.textContent = r.out ? `퇴근 다시 찍기 (지금 ${n.t})` : `퇴근 찍기 (지금 ${n.t})`;
+    base=snap(); dirty(); }
+  async function open(name, d){ cur={name:String(name||ME), d:d||seoul().d}; M.hidden=false; fill(); q('.att-win').focus();
+    if(!window.syTimePick && !document.querySelector('script[src*="js/timepick.js"]')){ const s=document.createElement('script'); s.src=((/\/document\//.test(location.pathname)) ? '../' : '')+'js/timepick.js?v='+(((document.querySelector('script[src*="js/menu.js"]')||{}).src||'').match(/[?&]v=([\w-]+)/)||[])[1]; document.body.appendChild(s); }
+    try{ await pull(); if(!M.hidden){ const keep=snap()!==base; if(!keep) fill(); } }catch(_){} }
+  const close=()=>{ M.hidden=true; };
+  q('.win-x').onclick=close;
+  M.addEventListener('mousedown', e=>{ if(e.target===M) close(); });
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !M.hidden && !document.querySelector('.tp-pop:not([hidden])')){ e.preventDefault(); close(); } });
+  M.addEventListener('input', dirty); M.addEventListener('change', dirty);
+  M.addEventListener('click', e=>{ const mv=e.target.closest('[data-attmv]'); if(!mv) return; cur.d=addDay(cur.d, +mv.dataset.attmv); fill(); });
+  const err=m=>{ q('#attErr').textContent=m||''; };
+  const fail=e=>err(e && e.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+((e && (e.code||e.message))||''));
+  q('#attOutNow').onclick=async()=>{ const b=q('#attOutNow'), n=seoul(); b.disabled=true; err('');
+    try{ const r=await save(ME, n.d, x=>{ x.out=n.t; }, `퇴근 ${n.t}`); if(r){ close(); toast(`퇴근 ${n.t} 찍었습니다`); } }
+    catch(e){ fail(e); } finally{ b.disabled=false; } };
+  q('#attSave').onclick=async()=>{ if(snap()===base){ close(); return; } const vi=q('#attIn').value.trim(), vo=q('#attOut').value.trim(), ti=vi ? normT(vi) : '', to=vo ? normT(vo) : '';
+    if(ti===null || to===null){ err('시각은 18:30 처럼 적어 주세요.'); return; }
+    const b=q('#attSave'), C={...cur}; b.disabled=true; err('');
+    try{ await save(C.name, C.d, x=>{ const was=`${x.in||'-'} → ${x.out||'-'}`; if(ti) x.in=ti; else delete x.in; if(to) x.out=to; else delete x.out; delete x.auto; x.fix={by:ME, at:new Date().toISOString(), was}; }, `고침 출근 ${ti||'-'} · 퇴근 ${to||'-'}${C.name!==ME ? ` (${C.name})` : ''}`);
+      close(); toast('저장했습니다'); }
+    catch(e){ fail(e); } finally{ b.disabled=false; } };
+
+  // ---------- 자동 출근 ----------
+  async function auto(){ const n=seoul(), K='sy_att_auto', tag=n.d+'|'+ME; let v=''; try{ v=localStorage.getItem(K)||''; }catch(_){}
+    await pull(); paint();
+    if(v===tag || n.h<4 || n.h>=12) return;
+    const mark=()=>{ try{ localStorage.setItem(K, tag); }catch(_){} }, r=recOf(ME, n.d);
+    if(r.in || r.out || !workToday(n.d)){ mark(); return; }
+    const done=await save(ME, n.d, x=>{ if(x.in || x.out) return false; x.in=n.t; x.auto=1; }, `출근 ${n.t} (처음 접속 · 자동)`); mark();
+    if(done) toast(`출근 ${n.t} 찍었습니다`); }
+  window.syAtt={open, rec:recOf, idOf, pull};
+  auto().catch(()=>{});
+  document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') auto().catch(()=>{}); });   // 밤새 열어 둔 화면도 다음 날 아침에
+})();

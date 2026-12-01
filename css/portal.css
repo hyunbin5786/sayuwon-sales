@@ -494,3 +494,7 @@ a.cm-btn{display:inline-flex;align-items:center;text-decoration:none;box-sizing:
 .dwk-who .me{background:var(--pine-soft);color:var(--pine);font-weight:700;border-radius:var(--r-4);padding:0 3px}
 .dwk-who small{font-size:var(--fs-11-5);color:var(--muted);margin-left:1px}
 .dcols.d2 > .dwork{overflow-y:auto}
+/* 오늘 근태 (2026-12-01 · js/portal.js attHTML · 줄을 누르면 근태 창 js/att.js) */
+.dwk-attn{border:0;background:none;padding:0;text-align:left;font:inherit;font-size:var(--fs-12-5);color:var(--ink);cursor:pointer}
+.dwk-attn:hover{color:var(--pine);text-decoration:underline}
+.dwk-attn.me{color:var(--pine);font-weight:700}

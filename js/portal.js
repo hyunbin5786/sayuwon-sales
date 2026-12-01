@@ -572,13 +572,22 @@ document.addEventListener('click', e=>{
   }
 });
 // ===== 오늘 · 내일 근무자 (2026-12-01 · 공지사항 자리 · 근무일정표 work.html 의 달 줄 workYYYYMM · 자리 이름은 설정 줄 workcfg) =====
+// 오늘 근태 (2026-12-01 · js/att.js 의 근태 줄 att… · 오늘 근무자 + 오늘 기록이 있는 사람) — 줄을 누르면 그 사람의 근태 창(누구의 것이든 고침 · 운영팀 「다 수정할 수 있도록」)
+function attHTML(today, me){ const cfg=histOf('workcfg'), W=histOf(opsWorkId(today.slice(0,7))), recs={};
+  (lastItems||[]).forEach(it=>{ if(it.deleted || it.callType!=='근태') return; let h=null; try{ h=JSON.parse(it.history||'null'); }catch(_){} const r=h && h.days && h.days[today]; if(r && h.name) recs[h.name]=r; });
+  const names=[...new Set([...opsWorkDay(W, cfg, today).flatMap(x=>x.list.map(p=>p.s)), ...Object.keys(recs)])];
+  if(!names.length) return '';
+  return `<div class="dwk-day dwk-att"><div class="dwk-h"><b>오늘 근태</b></div><ul class="dwk-list">${names.map(n=>{ const r=recs[n]||{};
+    return `<li><button type="button" class="dwk-pos dwk-attn${me && n===me ? ' me' : ''}" data-attopen="${esc(n)}" title="출근 · 퇴근 고치기">${esc(opsWorkShow(cfg, n))}</button><span class="dwk-who">${r.in ? esc(r.in) : '-'} → ${r.out ? esc(r.out) : '-'}</span></li>`; }).join('')}</ul></div>`; }
+document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('[data-attopen]'); if(b && window.syAtt){ e.preventDefault(); window.syAtt.open(b.dataset.attopen, opsToday()); } });
+document.addEventListener('sy-att', ()=>dashSoon(300));
 function workHTML(today, tomorrow, me){ const cfg=histOf('workcfg');
   const day = d => { const W=histOf(opsWorkId(d.slice(0,7))), L=opsWorkDay(W, cfg, d), lab=((W && W.days && W.days[d])||{}).label||'';
     const body = !W ? `<p class="hint dempty">근무표가 없습니다.</p>`
       : L.length ? `<ul class="dwk-list">${L.map(x=>`<li><span class="dwk-pos">${esc(x.pos.name)}</span><span class="dwk-who">${x.list.map(p=>`<span class="${me && p.s===me ? 'me' : ''}">${esc(opsWorkShow(cfg, p.s))}${p.m ? `<small>(${esc(p.m)})</small>` : ''}</span>`).join(', ')}</span></li>`).join('')}</ul>`
       : `<p class="hint dempty">근무자가 없습니다.</p>`;
     return `<div class="dwk-day"><div class="dwk-h"><b>${d===today ? '오늘' : '내일'}</b><span>${esc(SY.dateDisp(d))}</span>${lab ? `<span class="dwk-lab">${esc(lab)}</span>` : ''}${W && !W.fixed ? `<span class="dwk-draft">작성 중</span>` : ''}</div>${body}</div>`; };
-  return `<div class="dcol-h"><b>근무자</b><a class="cm-btn" href="work.html" title="근무일정표 열기">근무일정표</a></div>` + day(today) + day(tomorrow); }
+  return `<div class="dcol-h"><b>근무자</b><a class="cm-btn" href="work.html" title="근무일정표 열기">근무일정표</a></div>` + day(today) + day(tomorrow) + attHTML(today, me); }
 function renderDash(){ if(!dashData) return; paintRange();
   // 2026-11-24 배치: 4열 · 2행 — ① 1행 캘린더(단체 방문 + 일정표) · 2행 공지사항 ② 개인고객 전화 ③ 단체고객 전화 (두 행 통째로) ④ 1행 개인 업무(멤버 고르기 · 기본 전체) · 2행 공통 업무(담당 없는 과업)
   const today=opsToday(), tm=new Date(today+'T00:00'); tm.setDate(tm.getDate()+1); const tomorrow=opsYmd(tm), me=(getUser()||{}).name||'';
