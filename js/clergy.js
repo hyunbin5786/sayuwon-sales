@@ -33,9 +33,9 @@
     return old.rows.length;
   }
   async function load(){
-    if(!SY.getKey()){ $('#keyBox').hidden=false; $('#body').innerHTML='<tr><td colspan="8" class="hint">로그인하면 명부가 보입니다.</td></tr>'; return; }
+    if(!SY.getKey()){ $('#keyBox').hidden=false; $('#body').innerHTML='<tr><td colspan="7" class="hint">로그인하면 명부가 보입니다.</td></tr>'; return; }
     st('불러오는 중…', 'wait');
-    if(!loaded) $('#body').innerHTML=SY.skel('table', 8, {cols:8, label:'명부를 불러오는 중'});   // 받는 동안 표 자리에 스켈레톤 (2026-11-27 · js/common.js SY.skel)
+    if(!loaded) $('#body').innerHTML=SY.skel('table', 8, {cols:7, label:'명부를 불러오는 중'});   // 받는 동안 표 자리에 스켈레톤 (2026-11-27 · js/common.js SY.skel)
     try{
       let j=await SY.call({action:'clergyList'});
       if(!j.moved){ const n=await moveOld(); if(n){ toast(`예전 명부 ${n}명을 DB 로 옮겼습니다.`); j=await SY.call({action:'clergyList'}); } }
@@ -73,9 +73,9 @@
       .sort((a,b)=>String(b.date).localeCompare(String(a.date)) || a.name.localeCompare(b.name,'ko'));
     $('#sum').textContent = `${rows.length}명${q||per?` · 찾은 ${list.length}명`:''}`;
     $('#body').innerHTML = list.length ? list.map(r=>{ const n=yc[who(r)]||0;
-      return `<tr class="cl-r" data-row="${esc(r.id)}" title="누르면 수정"><td class="nw">${esc(dLab(r.date))}</td><td>${esc(r.org)}</td><td class="nm">${esc(r.name)}</td><td>${esc(r.pos)}</td><td class="nw">${esc(r.phone)}</td><td>${esc(r.note)}</td><td class="nw">${esc(r.turn)}</td>`
-        + `<td class="nw">${n?`<span class="cnt${n>=2?' full':''}" title="${n>=2?'올해 2회 다 씀':'올해 '+n+'회'}">${n}회</span>`:''}</td><td><button type="button" class="btn sm" data-del="${esc(r.id)}" title="이 줄 지우기">×</button></td></tr>`; }).join('')
-      : `<tr><td colspan="8" class="hint">${rows.length ? '찾은 사람이 없습니다.' : '아직 명부가 없습니다. 「엑셀 불러오기」로 명부 엑셀을 넣거나 「＋ 새로 추가」를 눌러 주세요.'}</td></tr>`;
+      return `<tr class="cl-r" data-row="${esc(r.id)}" title="누르면 수정"><td class="nw">${esc(dLab(r.date))}</td><td>${esc(r.org)}</td><td class="nm">${esc(r.name)}</td><td>${esc(r.pos)}</td><td class="nw">${esc(r.phone)}</td><td>${esc(r.note)}</td><td class="nw cl-turn">${esc(r.turn)}`
+        + `${n?` <span class="cnt${n>=2?' full':''}" title="${n>=2?'올해 2회 다 씀':'올해 '+n+'회'}">${n}회</span>`:''}</td></tr>`; }).join('')
+      : `<tr><td colspan="7" class="hint">${rows.length ? '찾은 사람이 없습니다.' : '아직 명부가 없습니다. 「엑셀 불러오기」로 명부 엑셀을 넣거나 「＋ 새로 추가」를 눌러 주세요.'}</td></tr>`;
   }
   $('#q').addEventListener('input', render);
 
@@ -119,14 +119,21 @@
     pick.addEventListener('input', paint); pick.addEventListener('change', paint); paint();
   }
   // 1열 「새로 추가」 칸은 늘 열려 있음 (2026-11-23 · 2열이 명부 표). 저장하면 방문일 · 직책은 두고 소속 · 이름 · 연락처를 비움
-  const clearAdd = () => { ['aOrg','aName','aPhone'].forEach(id=>{ $('#'+id).value=''; }); $('#aHint').textContent=''; $('#aOrg').focus(); };
+  // 무료 단독 / 일행 있음 (2026-12-01): 일행을 고르면 일행 칸이 생기고, 적은 글은 비고에 「일행: …」로 들어감 (서버 표에 칸을 더하지 않음)
+  const withGrp = () => !!document.querySelector('input[name=aWith][value=grp]:checked');
+  const showGrp = () => { $('#aGrpL').hidden=!withGrp(); };
+  const clearAdd = () => { ['aOrg','aName','aPhone','aGrp'].forEach(id=>{ $('#'+id).value=''; }); document.querySelector('input[name=aWith][value=solo]').checked=true; showGrp(); $('#aHint').textContent=''; $('#aOrg').focus(); };
   function buildAdd(){ const t=SY.ymd(new Date());
     $('#addBox').innerHTML = `<div class="cl-add"><label>방문일 <input type="date" id="aDate" value="${t}"></label><label>소속 <input id="aOrg" data-ime="ko" placeholder="본당 · 수녀원 · 기관"></label>`
       + `<label>이름 <input id="aName" data-ime="ko"></label><label>직책 <select id="aPos"><option>신부</option><option selected>수녀</option><option>신학생</option></select></label>`
       + `<label>연락처 <input type="tel" id="aPhone" data-tel inputmode="tel" autocomplete="off" placeholder="010-0000-0000"></label>`
+      + `<div class="cl-with" role="radiogroup"><label><input type="radio" name="aWith" value="solo" checked> 무료 단독</label><label><input type="radio" name="aWith" value="grp"> 일행 있음</label></div>`
+      + `<label id="aGrpL" hidden>일행 <input id="aGrp" data-ime="ko" autocomplete="off"></label>`
       + `<span class="cl-add-btns"><button type="button" class="btn" id="aNo">비우기</button><button type="button" class="btn primary" id="aOk">저장</button></span><p class="hint" id="aHint"></p></div>`;
-    makeDateBox($('#aDate')); }
-  const formRow = () => ({date:$('#aDate').value, org:$('#aOrg').value.trim(), name:$('#aName').value.trim(), pos:$('#aPos').value.trim(), phone:(v=>SY.telBlank(v)?'':v)($('#aPhone').value.trim()), note:'', turn:''});
+    makeDateBox($('#aDate'));
+    document.querySelectorAll('input[name=aWith]').forEach(x=>x.addEventListener('change', ()=>{ showGrp(); if(withGrp()) $('#aGrp').focus(); })); }
+  const grpNote = () => withGrp() && $('#aGrp').value.trim() ? '일행: '+$('#aGrp').value.trim() : '';
+  const formRow = () => ({date:$('#aDate').value, org:$('#aOrg').value.trim(), name:$('#aName').value.trim(), pos:$('#aPos').value.trim(), phone:(v=>SY.telBlank(v)?'':v)($('#aPhone').value.trim()), note:grpNote(), turn:''});
   function turnHint(){ if(!$('#aHint')) return; const r=formRow(); if(!r.name && !r.org){ $('#aHint').textContent=''; return; }
     const out=[]; if(r.name && /^\d{4}/.test(r.date)){ const c=visitsIn(rows, r); out.push(c>=2 ? `<b class="bad">${r.date.slice(0,4)}년에 이미 ${c}회 방문 — ${c+1}회차 (연 2회 넘음)</b>` : `${r.date.slice(0,4)}년 <b>${c+1}회차</b>`); }
     if(r.org){ const f=orgFind(r.org, rows); out.push(f ? `<b class="ok">✓ ${esc(f)}</b>` : '<b class="bad">대구대교구에서 찾지 못함 — 저장할 때 관리자 승인</b>'); }
@@ -144,22 +151,21 @@
       if(!/^\d{4}-\d{2}-\d{2}$/.test(r.date)){ toast('방문일을 넣어 주세요.'); return; }
       const miss=[['org','소속','aOrg'],['name','이름','aName'],['pos','직책','aPos'],['phone','연락처','aPhone']].find(([k])=>!r[k]);
       if(miss){ toast(`${miss[1]}을(를) 적어 주세요.`); $('#'+miss[2]).focus(); return; }
+      if(withGrp() && !r.note){ toast('일행을 적어 주세요.'); $('#aGrp').focus(); return; }
       let latest=rows; try{ st('확인 중…', 'wait'); latest=await fetchAll(); rows=latest; st('', ''); }catch(_){ st('', ''); }   // 최신 명부로 확인
       const w=warnsFor(r, latest), found=orgOk(r.org, latest);
       if(!w.length && found){ await saveNew(r); return; }   // 문제 없으면 바로 저장
       if(!found){   // 소속을 찾지 못함 → 관리자 승인 팝업 (검색이 안 되는 것일 수도 있어서 승인하면 그대로 등록)
         ask(`<span class="bad">⚠ 소속을 대구대교구에서 찾지 못했습니다</span><br>「<b>${esc(r.org)}</b>」을 대구대교구 본당 · 기관 목록과 명부에서 찾아봤지만 없습니다. 검색이 안 되는 것일 수도 있으니 ${ORG_LINK}에서 확인해 주세요.`
           + (w.length ? `<br><br>${w.map(x=>'· '+x).join('<br>')}` : '') + `<br><br><b>관리자가 승인하면 그대로 등록합니다.</b>`,
-          '승인하고 등록', ()=>saveNew({...r, note:`소속 승인 (${user.name||''})`})); return; }
+          '승인하고 등록', ()=>saveNew({...r, note:[r.note, `소속 승인 (${user.name||''})`].filter(Boolean).join(' · ')})); return; }
       ask(`<span class="bad">⚠ 확인해 주세요</span><br>${w.map(x=>'· '+x).join('<br>')}<br><br>그래도 명부에 저장할까요?`, '그래도 저장', ()=>saveNew(r)); return; }
-    const d=e.target.closest && e.target.closest('[data-del]'); if(d){ const r=rows.find(x=>x.id===d.dataset.del); if(!r) return;
-      ask(`<b>${esc(dLab(r.date))} · ${esc(r.name)}</b> 줄을 명부에서 지울까요? (팀이 함께 보는 명부에서 지워집니다)`, '지우기', ()=>change(()=>SY.call({action:'clergyDel', id:r.id}), `「${r.name}」 줄을 지웠습니다.`)); return; }
     const tr=e.target.closest && e.target.closest('tr.cl-r[data-row]'); if(tr && !e.target.closest('a,button,input,select,label')) openEdit(tr.dataset.row);   // 줄을 누르면 그 줄 고치기 (2026-12-01)
   });
 
   // ---------- 줄 고치기 (2026-12-01 · 줄을 누르면 창) ----------
   //  서버에 「고치기」 동작이 없어(서버 코드는 그대로) 고친 내용을 새 줄로 넣고(clergyImport · 회차 · 비고는 적은 그대로) 옛 줄은 지운 표시(clergyDel · 지워진 기록에 남음)
-  const EF=[['date','방문일'],['org','소속'],['name','이름'],['pos','직책'],['phone','연락처'],['note','비고'],['turn','회차']];
+  //  「삭제」는 이 창 안에만 (2026-12-01 · 줄 끝 × 없앰) — 확인 팝업 뒤 지운 표시(clergyDel)
   let eRow=null, eOrig='';
   const EM=$('#editModal');
   const eVal = () => ({date:$('#eDate').value, org:$('#eOrg').value.trim(), name:$('#eName').value.trim(), pos:$('#ePos').value.trim(), phone:(v=>SY.telBlank(v)?'':v)($('#ePhone').value.trim()), note:$('#eNote').value.trim(), turn:$('#eTurn').value.trim()});
@@ -187,6 +193,9 @@
     const miss=[['org','소속','eOrg'],['name','이름','eName'],['phone','연락처','ePhone']].find(([k])=>!r[k]);
     if(miss){ toast(`${miss[1]}을(를) 적어 주세요.`); $('#'+miss[2]).focus(); return; }
     if(await change(async ()=>{ await SY.call({action:'clergyImport', rows:[r]}); await SY.call({action:'clergyDel', id:old.id}); }, `「${r.name}」 줄을 고쳤습니다.`)) closeEdit(); };
+  $('#eDel').onclick=()=>{ if(!eRow || busy) return; const r=eRow;
+    ask(`<b>${esc(dLab(r.date))} · ${esc(r.name)}</b> 줄을 명부에서 지울까요? (팀이 함께 보는 명부에서 지워집니다)`, '삭제',
+      async ()=>{ if(await change(()=>SY.call({action:'clergyDel', id:r.id}), `「${r.name}」 줄을 지웠습니다.`)) closeEdit(); }); };
 
   // ---------- 확인 팝업 ----------
   let askFn=null;

@@ -54,6 +54,13 @@
 #askMsg a{color:var(--pine)}
 .cl-addcol .hint a{color:var(--pine)}   /* 「소속 확인」 기관 검색 링크 — 기본 파란색 대신 화면의 초록 (2026-11-27) */
 .cl-add .ok{color:var(--pine)}
+/* 무료 단독 / 일행 있음 (2026-12-01) */
+.cl-add .cl-with{display:flex;gap:6px}
+.cl-add .cl-with label{flex:1 1 0;flex-direction:row;align-items:center;justify-content:center;gap:6px;min-height:var(--field-h);box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-7);background:var(--white);color:var(--ink);font-size:var(--fs-13);cursor:pointer}
+.cl-add .cl-with label:has(input:checked){background:var(--pine-soft);border-color:var(--pine);color:var(--pine);font-weight:700}
+.cl-add .cl-with input{width:auto;height:auto;margin:0;accent-color:var(--pine)}
+.cl-add label[hidden]{display:none}
+.cl-t .cl-turn .cnt{margin-left:4px}
 /* 줄을 누르면 고치기 창 (2026-12-01) */
 .cl-t tr.cl-r{cursor:pointer}
 .cl-t tr.cl-r:hover{background:var(--card-2)}
