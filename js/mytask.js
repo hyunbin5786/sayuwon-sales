@@ -54,10 +54,10 @@ function tkHTML(T){
     if(T.rep==='monthly') meta.push(`<select class="tk-ctl tk-dom" data-tkdom title="매달 날짜">${Array.from({length:31},(_,i)=>i+1).map(n=>`<option value="${n}"${String(T.d.dom||1)===String(n)?' selected':''}>${n===31?'말일':n+'일'}</option>`).join('')}</select>`);
   } else meta.push(`<button type="button" class="tk-ctl tk-src" ${T.srcAttr} title="그 예약 · 통화 열기">${esc(T.src)}</button>`);
   // 마감: 반복 없음 · 시스템 과업 = 날짜 칸(누르면 달력), 마감 없음 = 빈 날짜 칸, 반복 = 이번 날짜(글자)
-  if(T.kind!=='e' || T.rep==='none' || T.rep==='later') meta.push(`<span class="tk-ctl tk-due" title="눌러서 마감 바꾸기">${dboxHTML('data-tkdue', T.due)}${T.due?`<small>${tkDueTxt(T.due)}</small>`:'<small>마감 없음</small>'}</span>`);
-  else if(T.day) meta.push(`<span class="tk-when">${esc(opsDateLabel(T.day))} <small>${tkDueTxt(T.day)}</small></span>`);
-  // 알림 시각 (2026-12-01 · 고르면 그 시각 몇 분 전에 과업 알림 — 나의 할일 설정 · js/group/15-lock-popups.js checkTimed) · 마감 없는 과업은 없음 · 반복 업무는 날마다 같은 시각
-  if(T.due || (T.kind==='e' && T.rep!=='none' && T.rep!=='later')) meta.push(SY.timeBtn(T.time, `data-tktime="${key}"`).replace('class="timepick', 'class="tk-ctl timepick'));
+  //  알림 시각 (2026-12-01 · 2026-12-02 날짜 칸에 합침): 날짜를 고르면 시각도 고를 수 있음(「시각 없음」 = 날짜만) · 시각이 있으면 날짜 옆 「14:30」(바꾸기 · 빼기) · 반복 업무는 「12/1(화) 오늘」 글자를 누르면 그 날마다의 시각
+  //  그 시각 몇 분 전에 과업 알림 (나의 할일 설정 · js/group/15-lock-popups.js checkTimed)
+  if(T.kind!=='e' || T.rep==='none' || T.rep==='later') meta.push(`<span class="tk-ctl tk-due" title="눌러서 마감 바꾸기">${dboxHTML(SY.timeAttrs(T.time, `data-tkdue data-tktime="${key}"`), T.due)}${T.due ? SY.timeBtn(T.time, `data-tktime="${key}"`) : ''}${T.due?`<small>${tkDueTxt(T.due)}</small>`:'<small>마감 없음</small>'}</span>`);
+  else if(T.day) meta.push(SY.timeBtn(T.time, `data-tktime="${key}"`, `${esc(opsDateLabel(T.day))} <small>${tkDueTxt(T.day)}</small>`).replace('class="timepick', 'class="tk-ctl tk-when timepick'));
   if(T.before && T.before.length) meta.push(`<button type="button" class="tk-ctl tk-add etc-past" data-etcpast="${esc(T.rid)}" title="${esc(T.before.map(opsDateLabel).join(', '))}">지난 ${T.before.length}일 모두 완료</button>`);
   const n=T.subs.filter(s=>s.done).length;
   // 2026-11-21: 삭제 = 카드 오른쪽 위 × · 세부 과업 · 메모는 단체예약 추후 과업처럼 칸을 미리 둠 · 바뀐 내용은 나의 할일에 안 씀 (단체예약 추후 과업 아래에만)

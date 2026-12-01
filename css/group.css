@@ -976,6 +976,9 @@ li.tk.done .tk-title s{color:var(--muted);font-weight:400}
 .tk-meta .tk-add{background:var(--white);color:var(--muted)}
 .tk-meta .timepick{background:var(--white);color:var(--muted);font-weight:400}   /* 알림 시각 (2026-12-01 · SY.timeBtn) — 시각이 있으면 초록 */
 .tk-meta .timepick.on{background:var(--pine-soft);border-color:var(--pine);color:var(--pine);font-weight:700}
+.tk-meta .timepick.lab{background:var(--card-2);color:var(--ink);font-weight:400}   /* 반복 업무: 「12/1(화) 오늘」 글자가 시각 단추 (2026-12-02) */
+.tk-meta .timepick.lab small{color:var(--muted)}
+.tk-meta .timepick.lab b{color:var(--pine);margin-left:2px}
 #tbdList .tk-time{color:var(--pine)}
 .tk-due{display:inline-flex;align-items:center;gap:5px;font-size:var(--fs-12);color:var(--muted)}
 .tk-due .dbox input.dtxt{height:26px;width:112px;border-radius:var(--r-13);text-align:center}
