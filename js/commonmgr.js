@@ -315,11 +315,14 @@ function cmlClose(){ const M=document.getElementById('cmlModal'); if(M){ M.hidde
 function cmlOpen(k){ cmlKey=k; let M=document.getElementById('cmlModal'); if(!M){ M=document.createElement('div'); M.id='cmlModal'; M.className='cm-modal'; document.body.appendChild(M); }
   M.hidden=false; cmlPaint(); const P=M.querySelector('.cml-panel'); if(P) P.focus(); }
 function cmlPaint(){ const M=document.getElementById('cmlModal'); if(!M || !cmlKey) return; const k=cmlKey, L=cmlRows(k);
-  const one = (g,i) => k==='asg'
-    ? `<div class="cm-g1"><b>${cmEsc(g.what)}</b> <span class="hint">생성일 ${cmEsc(SY.dateDisp(g.made))} · ${cmEsc(SY.dateDisp(opsYmd(g.at)))} ${cmEsc(g.by)} → ${cmEsc(g.to)} 배정${cmTaskDone(g.task)?' · 끝냄':''}</span>${cmTaskDone(g.task) ? '' : `<button type="button" class="btn-sm primary" data-cmunassign="${i}">되돌리기</button>`}</div>`
-    : `<div class="cm-g1"><b>${cmEsc(g.what)}</b> <span class="hint">생성일 ${cmEsc(SY.dateDisp(g.made))} · ${cmEsc(SY.dateDisp(opsYmd(g.at)))} ${cmEsc(g.by)} 없앰</span><button type="button" class="btn-sm primary" data-cmrestore="${i}">되살리기</button></div>`;
+  // 표 (2026-12-01 · 운영팀 「가독성이 떨어져 표 형태로」): 열마다 한 가지 · 휴대폰 폭은 줄마다 상자(열 이름은 칸 앞에 · data-l)
+  const A=k==='asg', td=(l,v,c)=>`<td data-l="${l}"${c?` class="${c}"`:''}>${v}</td>`;
+  const head = ['업무','생성일', A?'배정한 날':'없앤 날', A?'배정한 사람':'없앤 사람'].concat(A?['담당']:[]).map(h=>`<th>${h}</th>`).join('') + '<th></th>';
+  const one = (g,i) => `<tr>${td('업무', `<b>${cmEsc(g.what)}</b>`, 'cml-what')}${td('생성일', cmEsc(SY.dateDisp(g.made)))}${td(A?'배정한 날':'없앤 날', cmEsc(SY.dateDisp(opsYmd(g.at))))}${td(A?'배정한 사람':'없앤 사람', cmEsc(g.by))}`
+    + (A ? td('담당', cmEsc(g.to)) : '')
+    + `<td class="cml-act">${A ? (cmTaskDone(g.task) ? '<span class="cml-done">끝냄</span>' : `<button type="button" class="btn-sm primary" data-cmunassign="${i}">되돌리기</button>`) : `<button type="button" class="btn-sm primary" data-cmrestore="${i}">되살리기</button>`}</td></tr>`;
   M.innerHTML = `<div class="cm-panel cmx-panel cml-panel" role="dialog" aria-modal="true" aria-labelledby="cmlT" tabindex="-1"><h2 id="cmlT">${CML[k].t} ${L.length}개</h2><button type="button" class="win-x" data-cmlno title="닫기 (Esc)" aria-label="닫기">×</button>`
-    + `<div class="cml-list">${L.map(one).join('') || `<p class="hint">${CML[k].t}가 없습니다.</p>`}</div><p class="err" id="cmlErr"></p></div>`;
+    + `<div class="cml-list">${L.length ? `<table class="cml-tb"><thead><tr>${head}</tr></thead><tbody>${L.map(one).join('')}</tbody></table>` : `<p class="hint">${CML[k].t}가 없습니다.</p>`}</div><p class="err" id="cmlErr"></p></div>`;
   const H=document.querySelector('#cmModal .cm-hb'); if(H){ H.querySelectorAll('[data-cmlist]').forEach(b=>b.remove()); H.insertAdjacentHTML('beforeend', cmListBtns()); } }
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && cmlIsOpen()){ e.preventDefault(); cmlClose(); } });
 document.addEventListener('click', async e=>{ const M=document.getElementById('cmlModal'); if(!M || M.hidden || !M.contains(e.target)) return;
