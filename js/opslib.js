@@ -94,7 +94,7 @@ function opsCxRows(items){ const ps=(items||[]).filter(x=>!x.deleted && x.callTy
 //  ① d.link = {href, src} — 새로 만드는 자동 과업은 이것을 넣는다 ② d.acc = 사고 id(사고현황 접수) ③ d.cm = 공통 업무에서 배정 · 담당 자동 배정 · 예약 취소 요청(d.cm.href)
 //  href 는 저장소 맨 위 화면 이름으로 시작하는 상대 주소만 (js/mypop.js · js/menu.js 가 같은 모양만 받아 옮겨 감)
 const OPS_LINK_OK = /^(?:[a-z][a-z0-9-]*\.html|document\/)(?:[?#].*)?$/;
-const OPS_CM_SRC = {quote:'고객 견적 요청', stock:'재고관리', promo:'기업 프로모션', agency:'협업 여행사', agyear:'협업 여행사', lost:'분실물', cancel:'예약 취소 요청', bookadd:'예약 현황'};
+const OPS_CM_SRC = {quote:'고객 견적 요청', stock:'재고관리', promo:'기업 프로모션', agency:'협업 여행사', agyear:'협업 여행사', lost:'분실물', cancel:'예약 취소 요청', bookadd:'예약 현황', work:'근무일정표', newmem:'멤버관리'};
 function opsTaskLink(d){ if(!d) return null;
   const ok = h => OPS_LINK_OK.test(String(h||''));
   if(d.link && ok(d.link.href)) return {href:d.link.href, src:String(d.link.src||'바로가기')};
@@ -110,6 +110,21 @@ function opsCmEnded(d, items, today=opsToday()){ const c=d && d.cm; if(!c || !c.
     if(c.id==='promo'){ const P=H('promodb'); return keys.every(k=>{ const kind=String(k).split('|').pop(), n=+kind.slice(1)||0; return !opsPromoAlerts(P, today, n ? [n] : null).some(a=>a.id+'|'+a.kind===k); }); }
     if(c.id==='agency'){ const A=H('agencydb'); return !!A && keys.every(k=>{ const p=opsAggOfLabel(k); return p ? opsAggHas(A, p) : (A.records||[]).some(r=>r.label===k); }); }
     if(c.id==='cancel'){ const R=opsCxRows(items); return keys.every(k=>{ const r=R.find(x=>x.id===k); return !r || !!r.done; }); }   // 예약 취소 요청이 처리 완료(또는 없어짐) — 2026-11-30
+    if(c.id==='work') return keys.every(k=>{ const W=H(opsWorkId(k)); return !!(W && W.fixed); });   // 다음 달 근무표가 확정되면 (2026-12-01 · js/work.js)
     if(c.id==='stock'){ const S=H('stockcfg'); return !!(S && S.d && S.d.next) && keys.every(k=>S.d.next!==k); }
   }catch(_){}
   return false; }
+// ===== 근무일정표 (2026-12-01 · work.html · js/work.js · 첫 화면 오늘 · 내일 근무자 js/portal.js workHTML) =====
+//  설정 줄 workcfg (통화 구분 「근무일정설정」) {staff:[{name, show, pos, t}], pos:[{id, name}], reasons:[…], log}
+//  달마다 한 줄 workYYYYMM (id 는 영문 소문자 · 숫자만 · 통화 구분 「근무일정」) {ym, staff:[이름], rules:{이름:{pos, t, off:[요일 0=일 … 6=토]}}, cells:{날짜:{자리 id:[{s:이름, t:출근 시각, m:짧은 표시}]}}, days:{날짜:{label, hol}}, fixed:{at, by}, made:{at, by}, log:[{at, by, what, reason}]}
+const OPS_WORK_POS = [{id:'walk', name:'일출 산책'}, {id:'bj1', name:'봉정'}, {id:'bj2', name:'봉정'}, {id:'short', name:'단기'}, {id:'guide', name:'해설/원내'}, {id:'gok', name:'곡신문'}, {id:'chi', name:'치허문'}];
+const OPS_WORK_REASONS = ['개인 사정', '병가', '연차 · 휴가', '근무 교대', '행사 · 단체 응대', '인원 부족 · 충원', '일정 착오 정정', '기타 (직접 입력)'];
+const opsYmAdd = (ym, n) => { const [y,m]=String(ym).split('-').map(Number), d=new Date(y, m-1+n, 1); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; };
+//  그 달의 마지막 월요일 (다음 달 근무표 만들기 알림 날)
+const opsWorkLastMon = ym => { const [y,m]=String(ym).split('-').map(Number), d=new Date(y, m, 0); while(d.getDay()!==1) d.setDate(d.getDate()-1); return opsYmd(d); };
+const opsWorkPos = cfg => (cfg && Array.isArray(cfg.pos) && cfg.pos.length) ? cfg.pos : OPS_WORK_POS;
+//  그날 자리별 근무자 [{pos, list}] (이름이 하나도 없는 자리는 뺌)
+function opsWorkDay(W, cfg, day){ const C=(W && W.cells && W.cells[day]) || {};
+  return opsWorkPos(cfg).map(p=>({pos:p, list:(C[p.id]||[]).filter(x=>x && x.s)})).filter(x=>x.list.length); }
+const opsWorkShow = (cfg, name) => { const s=((cfg && cfg.staff)||[]).find(x=>x.name===name); return (s && String(s.show||'').trim()) || name; };
+const opsWorkId = ym => 'work'+String(ym).replace('-','');   // 달 줄 id (서버는 id 에 영문 소문자 · 숫자만 받음)

@@ -473,3 +473,18 @@ html.cal-only .cal-r ul{max-height:none!important}
   html:not(.cal-only) .cv-items{font-size:var(--fs-14)}
   html:not(.cal-only) .cal-day ul{gap:6px}
 }
+/* 오늘 · 내일 근무자 (2026-12-01 · 공지사항 자리 · js/portal.js workHTML) */
+a.cm-btn{display:inline-flex;align-items:center;text-decoration:none;box-sizing:border-box}
+.dwork .dwk-day + .dwk-day{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.dwk-h{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+.dwk-h b{color:var(--pine);font-size:var(--fs-13-5)}
+.dwk-h span{font-size:var(--fs-12-5);color:var(--muted)}
+.dwk-h .dwk-lab{color:var(--alert);font-weight:600}
+.dwk-h .dwk-draft{padding:0 7px;border-radius:var(--r-pill);background:var(--amber-soft);color:var(--amber);font-size:var(--fs-11-5);font-weight:600}
+.dwk-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;font-size:var(--fs-13)}
+.dwk-list li{display:flex;gap:8px;align-items:baseline;line-height:1.5}
+.dwk-pos{flex:none;width:68px;color:var(--muted);font-size:var(--fs-12-5)}
+.dwk-who{min-width:0;overflow-wrap:anywhere}
+.dwk-who .me{background:var(--pine-soft);color:var(--pine);font-weight:700;border-radius:var(--r-4);padding:0 3px}
+.dwk-who small{font-size:var(--fs-11-5);color:var(--muted);margin-left:1px}
+.dcols.d2 > .dwork{overflow-y:auto}

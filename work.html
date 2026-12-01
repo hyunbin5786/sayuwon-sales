@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>근무일정표 · 사유원 운영 보조 시스템</title>
+<script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/tokens.css?v=20261201zp">
+<link rel="stylesheet" href="css/prep.css?v=20261201zp">
+<link rel="stylesheet" href="css/stable.css?v=20261201zp">
+<link rel="stylesheet" href="css/work.css?v=20261201zp">
+<link rel="stylesheet" href="css/menu.css?v=20261201zp">
+</head>
+<body>
+<!-- 운영보조 › 운영 참고 자료 › 근무일정표 (2026-12-01): 한 달 근무표 — 달마다 휴무 규칙을 묻고 기본 자리로 채운 뒤 이름표를 끌어 고침 · 확정 뒤 변경은 사유 · 수정 기록 · 머리줄 「알림」(매월 마지막 주 월요일 · 담당) — js/work.js -->
+<header>
+  <a class="sys-brand" href="./" title="메뉴로">사유원 운영 보조 시스템</a><span class="sys-crumb">근무일정표</span>
+  <span class="me" id="me"></span><button type="button" class="ag-hbtn" id="alBtn" title="다음 달 근무표 만들기 알림 · 담당">알림</button>
+</header>
+<main class="wk-main">
+  <section class="panel wk-panel">
+    <h2 class="wk-title"><span class="wk-nav"><button type="button" class="wk-mv" id="prevM" title="지난달" aria-label="지난달">‹</button><span id="ymLabel"></span><button type="button" class="wk-mv" id="nextM" title="다음 달" aria-label="다음 달">›</button></span><span class="wk-state" id="state"></span>
+      <span class="right"><span class="save-st" id="st"></span><button type="button" class="btn" id="logBtn">수정 기록</button><button type="button" class="btn" id="ruleBtn">휴무 규칙</button><button type="button" class="btn" id="cfgBtn">설정</button><button type="button" class="btn primary" id="fixBtn" hidden>확정</button></span></h2>
+    <div id="body"></div>
+  </section>
+</main>
+<div class="pmodal" id="ruleModal" hidden>
+  <section class="panel wk-win wk-rulewin" role="dialog" aria-modal="true" aria-labelledby="ruleTitle" tabindex="-1">
+    <h2 id="ruleTitle">휴무 규칙</h2>
+    <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
+    <div class="wk-tw"><table class="wk-rt" id="ruleTbl"></table></div>
+    <div class="wk-addrow"><input id="ruleAdd" list="memList" placeholder="근무자 이름" data-ime="ko" autocomplete="off"><button type="button" class="btn" id="ruleAddBtn">＋ 근무자</button></div>
+    <p class="err" id="ruleErr" hidden></p>
+    <div class="dm-btns"><button type="button" class="btn primary" id="ruleSave">만들기</button></div>
+  </section>
+</div>
+<div class="pmodal" id="cfgModal" hidden>
+  <section class="panel wk-win wk-cfgwin" role="dialog" aria-modal="true" aria-labelledby="cfgTitle" tabindex="-1">
+    <h2 id="cfgTitle">설정</h2>
+    <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
+    <h3>근무자</h3>
+    <div class="wk-tw"><table class="wk-rt" id="cfgStaff"></table></div>
+    <div class="wk-addrow"><input id="cfgAdd" list="memList" placeholder="근무자 이름" data-ime="ko" autocomplete="off"><button type="button" class="btn" id="cfgAddBtn">＋ 근무자</button></div>
+    <h3>근무 자리</h3>
+    <ul class="wk-poslist" id="cfgPos"></ul>
+    <div class="wk-addrow"><input id="posAdd" placeholder="자리 이름" data-ime="ko" autocomplete="off"><button type="button" class="btn" id="posAddBtn">＋ 자리</button></div>
+    <h3>변경 사유</h3>
+    <ul class="wk-poslist" id="cfgWhy"></ul>
+    <div class="wk-addrow"><input id="whyAdd" placeholder="사유" data-ime="ko" autocomplete="off"><button type="button" class="btn" id="whyAddBtn">＋ 사유</button></div>
+    <p class="err" id="cfgErr" hidden></p>
+    <div class="dm-btns win-top"><button type="button" class="btn primary" id="cfgSave">저장</button></div>
+  </section>
+</div>
+<div class="pmodal" id="whyModal" hidden>
+  <section class="panel wk-win wk-whywin" role="dialog" aria-modal="true" aria-labelledby="whyTitle" tabindex="-1">
+    <h2 id="whyTitle">변경 사유</h2>
+    <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
+    <p class="wk-what" id="whyWhat"></p>
+    <div class="wk-form"><label><span>사유 *</span><select id="whySel"></select></label><label id="whyEtcL" hidden><span>사유 직접 입력 *</span><input id="whyEtc" data-ime="ko" autocomplete="off"></label></div>
+    <p class="err" id="whyErr" hidden></p>
+    <div class="dm-btns win-top"><button type="button" class="btn primary" id="whyOk">변경</button></div>
+  </section>
+</div>
+<div class="pmodal" id="chipModal" hidden>
+  <section class="panel wk-win wk-chipwin" role="dialog" aria-modal="true" aria-labelledby="chipTitle" tabindex="-1">
+    <h2 id="chipTitle"></h2>
+    <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
+    <div class="wk-form"><label><span>출근 시각</span><select id="chipT"></select></label><label><span>표시</span><input id="chipM" maxlength="4" placeholder="출" data-ime="ko" autocomplete="off"></label></div>
+    <div class="dm-btns"><button type="button" class="btn" id="chipDel">빼기 (휴무)</button><button type="button" class="btn primary" id="chipSave">저장</button></div>
+  </section>
+</div>
+<div class="pmodal" id="dayModal" hidden>
+  <section class="panel wk-win wk-daywin" role="dialog" aria-modal="true" aria-labelledby="dayTitle" tabindex="-1">
+    <h2 id="dayTitle"></h2>
+    <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
+    <div class="wk-form"><label><span>날 이름</span><input id="dayLab" maxlength="20" placeholder="개천절" data-ime="ko" autocomplete="off"></label><label class="wk-ck"><input type="checkbox" id="dayHol"><span>휴일</span></label></div>
+    <div class="dm-btns win-top"><button type="button" class="btn primary" id="daySave">저장</button></div>
+  </section>
+</div>
+<div class="pmodal" id="logModal" hidden>
+  <section class="panel wk-win wk-logwin" role="dialog" aria-modal="true" aria-labelledby="logTitle" tabindex="-1">
+    <h2 id="logTitle">수정 기록</h2>
+    <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
+    <div class="wk-tw wk-logtw"><table class="wk-rt wk-logt" id="logTbl"></table></div>
+  </section>
+</div>
+<div class="pmodal" id="alModal" hidden>
+  <section class="panel wk-win wk-alwin" role="dialog" aria-modal="true" aria-labelledby="alTitle" tabindex="-1">
+    <h2 id="alTitle">알림</h2>
+    <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
+    <div class="wk-form">
+      <label class="wk-ck"><input type="checkbox" id="alOn"><span>알림 켜기</span></label>
+      <label><span title="알림이 그 사람의 개인 업무로 · 없으면 공통 업무">담당</span><span id="alOwnBox"></span></label>
+    </div>
+    <p class="err" id="alErr" hidden></p>
+    <div class="dm-btns win-top"><button type="button" class="btn primary" id="alSave">저장</button></div>
+    <div class="wk-tw"><table class="wk-rt" id="alList"></table></div>
+  </section>
+</div>
+<div class="pmodal" id="askModal" hidden>
+  <section class="panel" role="dialog" aria-modal="true" aria-labelledby="askTitle">
+    <h2 id="askTitle">확인</h2><p id="askMsg"></p>
+    <div class="dm-btns"><button class="btn" id="askNo" type="button">취소</button><button class="btn primary" id="askYes" type="button">확인</button></div>
+  </section>
+</div>
+<datalist id="memList"></datalist>
+<div class="toast" id="toast"></div>
+<script src="js/common.js?v=20261201zp"></script>
+<script src="js/opslib.js?v=20261201zp"></script>
+<script src="js/work.js?v=20261201zp"></script>
+<script src="js/menu.js?v=20261201zp"></script>
+</body>
+</html>

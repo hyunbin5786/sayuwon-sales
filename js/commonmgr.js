@@ -16,6 +16,8 @@ const CM_SYS = [
   {id:'agyear',  title:'협업 여행사 점검', text:'', when:'협업 끝(그 해 12월 31일) 몇 달 전 · 명단의 여행사마다 (담당자가 있으면 그 사람에게 · 공통 업무에서 배정하면 그 사람이 담당자로)', months:'2, 1', href:'agency.html', noText:1},   // 2026-11-30 · 2026-12-01 여행사마다 · js/portal.js commonExtra
   {id:'lost',    title:'분실물 신고', text:'찾아보고 신고자에게 안내', when:'분실물 신고가 새로 접수되고 「찾는 중」인 동안 (생성일 = 접수일 · 분실물 찾기에서 「처리완료」로 바꾸거나 체크해 없애면 빠짐)', href:'lost.html'},   // 2026-11-27 · js/portal.js commonExtra
   {id:'cancel',  title:'예약 취소 요청', text:'담당자를 정해 취소 처리', when:'예약 취소 요청을 담당자 없이 보냈거나 · 고른 담당자가 멤버에서 빠진 사람이면 (생성일 = 보낸 날 · 처리 완료하거나 체크해 없애거나 담당자에게 배정하면 빠짐 · 담당자를 골라 보낸 요청은 그 사람의 나의 할일에 바로 뜨고 처리 완료하면 함께 빠짐)', href:'cancel.html'},   // 2026-11-30 · js/portal.js commonExtra · js/cancel.js syncTask
+  {id:'work',    title:'다음 달 근무표 만들기', text:'근무일정표에서 휴무 규칙을 넣고 근무표를 짜서 확정', when:'매월 마지막 주 월요일 · 다음 달 근무표를 「확정」하면 빠짐 (담당이 있으면 그 사람의 개인 업무로 · 근무일정표 화면 머리줄 「알림」에서도 켜기 · 담당을 고침)', href:'work.html'},   // 2026-12-01 · js/portal.js commonExtra · js/work.js
+  {id:'newmem',  title:'사번 입력', text:'멤버관리에서 사번을 넣기', when:'이름만 넣어 만든 멤버(단체 예약 담당 고르기 · 근무일정표 근무자 추가 등 · 임시 사번 NEW-…)가 있으면 한 사람마다 · 멤버관리에서 사번을 넣으면 빠짐', href:'index.html#members'},   // 2026-12-01 운영팀 요청 · js/portal.js commonExtra
   {id:'bookadd', title:'예약 현황 직접 추가', text:'내용을 확인', when:'예약 현황 공유(몽몽마방 · 대관 · 도슨트 · 프로그램 · 음료쿠폰)에 예약을 직접 추가하면 (생성일 = 추가한 날 · 체크해 없애거나 그 예약을 목록에서 빼면 빠짐)', href:'group.html?book=mb'},   // 2026-11-28 · js/portal.js commonExtra
 ];
 const CM_REPEAT = [['none','한 번'],['daily','매일'],['weekly','매주'],['monthly','매달'],['months','몇 달마다'],['yearly','매년']];

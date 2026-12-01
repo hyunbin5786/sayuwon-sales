@@ -268,7 +268,8 @@ async function loadDash(){
     if(!j.ok){ if(j.error==='bad_key'){ $('#dashKey').hidden=false; $('#dashBody').innerHTML='<p class="err">'+SY.authFail()+'</p>'; return; } throw new Error(j.error); }
     const names = m && m.ok ? (m.members||[]).map(x=>String(x.name||'').trim()).filter(Boolean) : ((dashData && dashData.names)||[]);
     lastItems=SY.live.apply(j.items||[]); startEngine();   // 방금 다른 화면이 고친 기록이 옛 목록으로 되돌아가지 않게
-    dashData = {recs:dashRecs(lastItems), names, at:Date.now()};
+    const newmem = m && m.ok ? (m.members||[]).filter(x=>/^NEW-/i.test(String(x.emp||''))).map(x=>({name:String(x.name||'').trim(), emp:String(x.emp), added:String(x.added||'')})) : ((dashData && dashData.newmem)||[]);   // 사번 입력 공통 업무 (2026-12-01)
+    dashData = {recs:dashRecs(lastItems), names, newmem, at:Date.now()};
     try{ localStorage.setItem(DASH_LS, JSON.stringify(dashData)); }catch(_){}
     renderDash();
   }catch(e){ if(!dashData) $('#dashBody').innerHTML='<p class="err">불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</p>'; }
@@ -326,6 +327,14 @@ function commonExtra(today){ const out=[];
       const made=opsYmd(r.at||today), who=String(r.owner||'').trim();
       out.push({kind:'공통', owner:'', cm:'cancel', cmKeys:[r.id], made, name:`${RC.title||'예약 취소 요청'} · ${r.name||r.no||'(이름 없음)'}`, q:[RC.title, r.name, r.no, r.phone, who, '예약 취소 요청'].join(' '), href:'cancel.html?open='+encodeURIComponent(r.id),
         tasks:[{title:`${r.date ? opsDateLabel(r.date)+' 방문 · ' : ''}${who ? who+' (멤버 아님) · ' : ''}${RC.text||'담당자를 정해 취소 처리'}`, due:made}]}); }); }
+  // 다음 달 근무표 만들기 (2026-12-01 · 운영팀 요청 「매월 마지막 주 월요일」): 이번 달 마지막 월요일부터 · 다음 달 근무표(workYYYYMM)를 「확정」하면 빠짐 · 담당(rules 의 work.owner · 근무일정표 머리줄 「알림」)이 있으면 그 사람의 개인 업무(cmAuto) · 누르면 그 달 근무표(work.html?open=)
+  if(cmOn('work') && !devOff('work.html')){ const RW=cmRule('work'), ym=today.slice(0,7), lm=opsWorkLastMon(ym), nx=opsYmAdd(ym, 1), W=histOf(opsWorkId(nx));
+    if(today>=lm && !(W && W.fixed)) out.push({kind:'공통', owner:'', cm:'work', cmKeys:[nx], made:lm, name:`${RW.title||'다음 달 근무표 만들기'} · ${+nx.slice(0,4)}년 ${+nx.slice(5)}월`, q:'근무표 근무일정표 '+(RW.title||''), href:'work.html?open='+nx,
+      tasks:[{title:RW.text||'', due:lm}]}); }
+  // 사번 입력 (2026-12-01 · 운영팀 요청 「보조시스템에 없는 사람은 이름만 넣어 두고 사번을 넣으라는 공통 업무」): 임시 사번(NEW-…)인 멤버 한 사람 = 공통 업무 하나 · 멤버관리에서 사번을 넣으면 그 멤버가 바뀌어 빠짐 · 누르면 멤버관리(index.html#members)
+  if(cmOn('newmem')){ const RN=cmRule('newmem');
+    ((typeof dashData!=='undefined' && dashData && dashData.newmem)||[]).forEach(m=>{ const made=/^\d{4}-\d{2}-\d{2}/.test(m.added||'') ? String(m.added).slice(0,10) : today;
+      out.push({kind:'공통', owner:'', cm:'newmem', cmKeys:[m.emp], made, name:`${RN.title||'사번 입력'} · ${m.name}`, q:[RN.title, m.name, '사번 입력 멤버'].join(' '), href:'index.html#members', tasks:[{title:RN.text||'멤버관리에서 사번을 넣기', due:made}]}); }); }
   return [...out, ...cmRecs(today)]; }
 function stockDue(today){   // 정기 재고조사 날(오늘이거나 지남)이면 그 날짜 · 아니면 '' — 공통 업무에 (2026-11-24)
   const it=(lastItems||[]).find(x=>x.id==='stockcfg' && !x.deleted); if(!it) return '';
@@ -562,6 +571,14 @@ document.addEventListener('click', e=>{
     ntSave(fn, `${id?'고침':'등록'} ${title}`).then(ntClose).catch(er=>{ e.target.disabled=false; err.textContent=(id?'저장하지':'등록하지')+' 못했습니다: '+(er.code||er.message); });
   }
 });
+// ===== 오늘 · 내일 근무자 (2026-12-01 · 공지사항 자리 · 근무일정표 work.html 의 달 줄 workYYYYMM · 자리 이름은 설정 줄 workcfg) =====
+function workHTML(today, tomorrow, me){ const cfg=histOf('workcfg');
+  const day = d => { const W=histOf(opsWorkId(d.slice(0,7))), L=opsWorkDay(W, cfg, d), lab=((W && W.days && W.days[d])||{}).label||'';
+    const body = !W ? `<p class="hint dempty">근무표가 없습니다.</p>`
+      : L.length ? `<ul class="dwk-list">${L.map(x=>`<li><span class="dwk-pos">${esc(x.pos.name)}</span><span class="dwk-who">${x.list.map(p=>`<span class="${me && p.s===me ? 'me' : ''}">${esc(opsWorkShow(cfg, p.s))}${p.t ? `<small>(${esc(p.t)})</small>` : ''}${p.m ? `<small>(${esc(p.m)})</small>` : ''}</span>`).join(', ')}</span></li>`).join('')}</ul>`
+      : `<p class="hint dempty">근무자가 없습니다.</p>`;
+    return `<div class="dwk-day"><div class="dwk-h"><b>${d===today ? '오늘' : '내일'}</b><span>${esc(SY.dateDisp(d))}</span>${lab ? `<span class="dwk-lab">${esc(lab)}</span>` : ''}${W && !W.fixed ? `<span class="dwk-draft">작성 중</span>` : ''}</div>${body}</div>`; };
+  return `<div class="dcol-h"><b>근무자</b><a class="cm-btn" href="work.html" title="근무일정표 열기">근무일정표</a></div>` + day(today) + day(tomorrow); }
 function renderDash(){ if(!dashData) return; paintRange();
   // 2026-11-24 배치: 4열 · 2행 — ① 1행 캘린더(단체 방문 + 일정표) · 2행 공지사항 ② 개인고객 전화 ③ 단체고객 전화 (두 행 통째로) ④ 1행 개인 업무(멤버 고르기 · 기본 전체) · 2행 공통 업무(담당 없는 과업)
   const today=opsToday(), tm=new Date(today+'T00:00'); tm.setDate(tm.getDate()+1); const tomorrow=opsYmd(tm), me=(getUser()||{}).name||'';
@@ -648,7 +665,7 @@ function renderDash(){ if(!dashData) return; paintRange();
     // 2026-11-25 배치: 1행 = 캘린더(1 · 2열) · 개인고객 전화(3열) · 개인 업무(4열) / 2행 = 오늘 마감(1열) · 공지사항(2열) · 단체고객 전화(3열) · 공통 업무(4열)
     + `<div class="dcol dcal-col">${calHTML(today)}</div>`
     + todayBox()
-    + `<div class="dcol dnotice">${noticeHTML()}</div>`
+    + (devOff('work.html') ? `<div class="dcol dnotice">${noticeHTML()}</div>` : `<div class="dcol dnotice dwork">${workHTML(today, tomorrow, me)}</div>`)   // 2026-12-01 운영팀 요청: 공지사항 자리에 오늘 · 내일 근무자 (공지 자료는 지우지 않음 · 근무일정표를 배포 사이트에서 가리는 동안은 예전처럼 공지사항)
     + box('개인','개인 고객 응대', mine.filter(r=>r.kind==='개인'), '', {cls:'dpc', who:1})
     + box('단체','단체 고객 응대', mine.filter(r=>r.kind==='단체'), '', {cls:'dgc'})
     + commonBox()   // 2026-11-30: 4열은 공통 업무가 위 · 개인 업무가 아래 (운영팀 요청 · 자리는 css/portal.css)
@@ -702,6 +719,7 @@ if($('#dashQ')) $('#dashQ').addEventListener('input', ()=>renderDash());
 const openMyHash = () => { if(location.hash!=='#mypop') return; history.replaceState(null,'',location.pathname+location.search); if(getUser() && window.openMyPop) window.openMyPop(); };
 document.addEventListener('click', e=>{ const a=e.target.closest?.('a[href="#mypop"]'); if(!a) return; e.preventDefault(); if(window.openMyPop) window.openMyPop(); });
 window.addEventListener('hashchange', openMyHash); setTimeout(openMyHash, 0);
+window.addEventListener('hashchange', ()=>{ if(location.hash==='#members' && view!=='members'){ view='members'; paint(); window.scrollTo(0, 0); } });   // 첫 화면 공통 업무 「사번 입력」(index.html#members)을 누르면 멤버관리로 (2026-12-01)
 // 과업 계산 창이 「오늘 마감 목록이 바뀌었다」고 알리면 그 칸을 바로 다시 그림 (2026-11-27 · js/group/14-task-sim.js paintMyCount)
 window.addEventListener('message', e=>{ const d=e.data, f=$('#dashEngine'); if(!d || d.type!=='sy-my' || d.ev!=='due' || !f || e.source!==f.contentWindow) return;
   if(dashData && !$('#menuView').hidden && !document.activeElement?.closest?.('#dashBody input:not([type=checkbox]), #dashBody textarea, #dashBody select')) renderDash(); });
