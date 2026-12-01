@@ -207,3 +207,7 @@ header .ag-hbtn ~ .fz-wrap{margin-left:0}   /* 「만료 알림」 = 글자 크�
   .ag-main .st-t.ag-t td.empty{grid-column:1 / -1}
   .ag-main .ag-t .whopick{max-width:110px}
 }
+/* 로그인 없이 보기만 (2026-12-01 · 기업 프로모션 · 협업 여행사 — 화면 머리가 html.guest 를 붙임 · js/stable.js · js/promo.js · js/agency.js GUEST): 바꾸는 단추 · 만료 알림 · 집계(인원 · 매출)를 숨기고 명단은 한 열로 */
+html.guest .st-main #addBtn,html.guest header .ag-hbtn,html.guest .ag-main .ag-sec{display:none}
+html.guest main.ag-main{grid-template-columns:minmax(0,1fr)}
+html.guest .pm2 tr.pm-r,html.guest .st-t tr.st-row{cursor:default}

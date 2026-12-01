@@ -238,6 +238,21 @@ async function rateOk(env, key, max) {
 const LOST_FIRST = { '습득': '보관중', '분실 신고': '찾는 중' };
 const maskPhone = p => { const d = String(p || '').replace(/\D/g, ''); return d.length >= 8 ? d.slice(0, 3) + '-****-' + d.slice(-4) : d ? '****' : ''; };
 const maskName = n => { const s = String(n || '').trim(); return s.length <= 1 ? s : s.length === 2 ? s[0] + '*' : s[0] + '*'.repeat(s.length - 2) + s.slice(-1); };
+// 기업 프로모션 할인(promodb) · 협업 여행사 할인 현황(agencydb)을 로그인 없이 보기만 (2026-12-01 · api 17): 표의 칸만 골라 줌
+//  보내지 않는 것: 담당자(owner …) · 관련 문서(docs) · 폐지 사유 · 수정 기록(마지막 수정 일시만) · 알림 확인(acks) · 집계(records · daily — 인원 · 매출) · 찾는 이름(alias)
+const SHARE_COLS = { promodb: ['tag', 'name', 'target', 'code', 'proof', 'ppl', 'period', 'view', 'food', 'cha', 'ma', 'gaga', 'corp', 'etc'], agencydb: ['cat', 'name', 'area', 'rate', 'note'] };
+async function shareGet(env, id) {
+  const cols = Object.prototype.hasOwnProperty.call(SHARE_COLS, id) ? SHARE_COLS[id] : null; if (!cols) throw fail('bad_id');
+  const o = await getItem(env, id); if (!o || o.deleted) return null;
+  let h = {}; try { h = JSON.parse(o.history || '{}') || {}; } catch (x) { h = {}; }
+  const out = (Array.isArray(h.rows) ? h.rows : []).filter(r => r && typeof r === 'object').map(r => { const x = { id: String(r.id || '') };
+    cols.forEach(k => { if (r[k] != null) x[k] = String(r[k]); });
+    if (id === 'promodb') { if (r.ended) x.ended = { at: String(r.ended.at || '') }; if (r.renewed && r.renewed.to) x.renewed = { to: String(r.renewed.to) }; }
+    if (id === 'agencydb' && r.yrs && typeof r.yrs === 'object') { x.yrs = {}; Object.keys(r.yrs).forEach(y => { if (/^\d{4}$/.test(y)) x.yrs[y] = String(r.yrs[y] == null ? '' : r.yrs[y]); }); }
+    return x; });
+  const lg = (Array.isArray(h.log) ? h.log : []).slice(-1)[0];
+  return { id, history: JSON.stringify({ rows: out, log: lg && lg.at ? [{ at: String(lg.at) }] : [] }) };
+}
 async function lostList(env) {
   const rs = await rows(env, "SELECT data FROM calls WHERE deleted='' AND call_type='분실물' ORDER BY rowid");
   return rs.map(r => { const o = JSON.parse(r.data); let h = {}; try { h = JSON.parse(o.history || '{}') || {}; } catch (x) { h = {}; }
@@ -687,6 +702,7 @@ export async function api(req, env, origin = '', ip = '') {
   if (a === 'mentImgGet') { try { return { ok: true, file: await mentImgGet(env, String(req.id || '')) }; } catch (e) { return err('mentimg: ', e); } }   // 멘트 이미지 한 장
   if (a === 'bookList') { try { return { ok: true, items: await bookList(env), api: 6, srv: 15 }; } catch (e) { return err('booklist: ', e); } }   // 예약 현황 공유 목록 (연락처 칸은 빼고 줌)
   if (a === 'lostList') { try { return { ok: true, items: await lostList(env), api: 15 }; } catch (e) { return err('lostlist: ', e); } }   // 분실물 목록 (로그인 없이 보는 화면용)
+  if (a === 'shareGet') { try { return { ok: true, item: await shareGet(env, String(req.id || '')), api: 17 }; } catch (e) { return err('', e); } }   // 기업 프로모션 · 협업 여행사 표 보기만 (로그인 없이 · 칸을 골라 줌 · 2026-12-01 · api 17)
   if (a === 'lostAdd') { try { const id = await lostAdd(env, req); await bumpRev(env); return { ok: true, id, api: 9 }; } catch (e) { return err('', e); } }   // 분실물 접수
   if (a === 'accAdd') { try { const id = await accAdd(env, req); await bumpRev(env); return { ok: true, id, api: 16 }; } catch (e) { return err('', e); } }   // 사고 접수 (로그인 없이 · 휴대폰 · 2026-12-01 · api 16)
   if (a === 'accImgPut') { try { return { ok: true, file: await accImgPut(env, req), api: 16 }; } catch (e) { return err('', e); } }   // 사고 사진 올리기 (로그인 없이)
@@ -754,7 +770,7 @@ export default {
     if (request.method === 'GET') {
       // 2026-11-23: /file/<id>/<보이는 이름> 도 받음 — 브라우저는 탭 제목 · 저장 이름을 주소 끝에서 가져가므로 화면에 보이는 이름을 주소 끝에 붙임 (뒤 이름은 무시하고 id 로 찾음)
       const m = url.pathname.match(/^\/file\/([a-zA-Z0-9_-]{8,80})(?:\/[^/]*)?$/);
-      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 16, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}) });   // api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
+      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 17, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}) });   // api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
       const f = await readFile(env, m[1]);
       if (!f || f.kind !== 'doc') return new Response('파일이 없습니다', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
       const bin = atob(f.data), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);

@@ -13,6 +13,7 @@
 
 | 날짜 | 화면 | 무엇이 바뀌었나 | 어디까지 |
 |---|---|---|---|
+| 2026-12-01 | 메뉴 · 첫 화면(로그인 전) · 기업 프로모션 할인 · 협업 여행사 할인 현황 | **「로그인 없이」로 체크한 메뉴가 로그인 전 첫 화면 바로가기에도 생김** (예전에는 멘트 · 예약현황 · 분실물 · 사고 넷만 고정) · **기업 프로모션 · 협업 여행사는 로그인 없이 열림 — 보기만**: 목록 · 카드만 보이고 추가 · 수정 창 · 담당자 · 만료 알림 · 관련 문서 · 집계(인원 · 매출) · 명단 만들기는 안 보임 · 로그인하면 예전 그대로 · 서버 동작 `shareGet` 더함(api 17 · 테스트 서버에 붙여 넣기 필요) | test 에만 |
 | 2026-12-01 | 기업 프로모션 할인 | 목록 아래의 「마지막 수정: 날짜 · 사람 · 무엇을 고쳤는지」 줄을 없애고, **마지막 수정 일자만 「＋ 추가」 단추 왼쪽**에 보임 | 메인까지 |
 | 2026-12-01 | 첫 화면 캘린더 · 캘린더 새 창 | **기간 일정은 날짜 칸을 잇는 선으로** — 날마다 「1」 배지로 따로 찍히던 것을 칸 아래 구분 색 선으로 시작하는 날 ~ 끝나는 날까지 이어 보임(주가 바뀌면 다음 줄에서 이어짐 · 겹치면 위로 쌓임 · 하루 일정은 배지 그대로) · 휴대폰도 같게 | 메인까지 |
 | 2026-12-01 | 사고현황 접수 · 첫 화면 | **휴대폰에서 로그인 없이 사고 접수** — 로그인하지 않고 열면 바로 짧은 접수 칸(사고 일자 · 시각 · 구분 · 장소 · 내용 · 대상자 이름 · 연락처 · 부상 부위 · 현장 사진 · 접수자 이름) → 「접수」 → 「접수되었습니다」 · 목록 보기 · 고치기는 로그인한 사람만 · 로그인 없이 들어온 사고는 담당자가 정해질 때까지 첫 화면 공통 업무 **「사고 접수 · 장소」**(누르면 그 사고 · 열어서 저장하면 그 사람이 담당) · 로그인했어도 휴대폰에서 새로 접수하면 같은 짧은 칸(저장 단추는 아래) · PC 는 그대로 · 로그인 전 첫 화면 · 메뉴에도 보임(메뉴 설정 「로그인 없이」로 끄고 켬) · **서버 코드 바뀜(api 16)** | test 에만 |
@@ -52,8 +53,6 @@
 | 2026-12-01 | 대구대교구 무료입장 명부 | 새로 추가에서 「일행 있음」을 고르면 나오는 칸 이름을 **「비고」**로(적은 글이 앞에 「일행:」 없이 그대로 비고로) · 「회차(올해)」 칸을 **「2회(2회)」** 모양으로(회차(올해 방문 횟수) · 올해 2회면 괄호가 빨강) | 메인까지 |
 | 2026-12-01 | 대구대교구 무료입장 명부 | 줄 끝 × 를 없애고 **「삭제」는 줄을 눌러 연 수정 창 안에**(확인 뒤 지움) · 새로 추가에 **「무료 단독 / 일행 있음」 고르기** — 일행을 고르면 일행 칸이 생기고 적은 글은 비고에 「일행: …」 · 「올해」 열을 없애고 **「회차(올해)」 한 열**로(회차 옆에 올해 방문 횟수) | 메인까지 |
 | 2026-12-01 | 대구대교구 무료입장 명부 | 찾기 줄의 **「올해만」 체크를 없애고 조회 기간 칸**(시작 ~ 끝 · 방문일 방식 달력 · 비우면 처음부터 / 끝까지) + 「전체」 단추(기간 비움) | 메인까지 |
-| 2026-12-01 | 대구대교구 무료입장 명부 | **표의 줄을 누르면 「명부 수정」 창** — 방문일 · 소속 · 이름 · 직책 · 연락처 · 비고 · 회차를 고쳐 저장(고친 것이 있으면 「저장」에 노란 점 · 줄 끝 × 는 그대로 지우기) · 「소속 확인 : 천주교 대구대교구 기관 검색」 쌍점 띄어쓰기 | 메인까지 |
-| 2026-12-01 | 협업 여행사 할인 현황 | 집계 보기 단위가 **월별이면 「전체 방문 가운데」 · 「달별」 표를 뺌** (분기 · 반기에서는 그대로) | 메인까지 |
 
 ## 처음이라면
 
@@ -99,14 +98,14 @@
 | 예약보조 › 고객 응대 보조 | 대구대교구 무료입장 명부 | `clergy.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/clergy.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/clergy.html) | 쓰는 중 |
 | 예약보조 › 고객 응대 보조 | 예약 취소 요청 | `cancel.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/cancel.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/cancel.html) | 쓰는 중 |
 | 예약보조 › 고객 응대 보조 | 대관 규정 및 상품 | `rent.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/rent.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/rent.html) | 쓰는 중 |
-| 예약보조 › 고객 응대 보조 | 협업 여행사 할인 현황 | `agency.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/agency.html) | 쓰는 중 |
+| 예약보조 › 고객 응대 보조 | 협업 여행사 할인 현황 | `agency.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/agency.html) | 쓰는 중 (로그인 없이는 보기만) |
 | 운영보조 › 예약현황 공유 | 몽몽마방 · 대관 · 도슨트 · 프로그램 · 음료쿠폰 예약 목록 (로그인 없이 보기) | `group.html?book=mb` (`rent` · `docent` · `prog` · `coupon`) | [배포](https://hyunbin5786.github.io/sayuwon-sales/group.html?book=mb) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/group.html?book=mb) | 쓰는 중 |
 | 운영보조 › 운영 참고 자료 | 근무일정표 (PC: 한 달 표 · 끌어 고침 / 휴대폰: 달력 + 그날 근무자) | `work.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/work.html) | 테스트에만 |
 | 모든 화면 머리줄 | 근태 — 출근 · 퇴근 찍기 (자동 출근 · 「퇴근 찍기」 단추 · 나의 할일 · 캘린더 근무자 이름으로 고치기) | `js/att.js` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/) | 테스트에만 |
 | 운영보조 › 운영 참고 자료 | 분실물 찾기 (접수 · 찾기는 로그인 없이) | `lost.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/lost.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/lost.html) | 쓰는 중 |
 | 운영보조 › 운영 참고 자료 | 사고현황 접수 | `accident.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/accident.html) | 쓰는 중 |
 | 운영보조 › 운영 참고 자료 | 재고관리 | `stock.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/stock.html) | 테스트에만 |
-| 운영보조 › 운영 참고 자료 | 기업 프로모션 할인 | `promo.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/promo.html) | 쓰는 중 |
+| 운영보조 › 운영 참고 자료 | 기업 프로모션 할인 | `promo.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/promo.html) | 쓰는 중 (로그인 없이는 보기만) |
 | 운영보조 › 운영 참고 자료 | 스마트스토어 발송 보고 | `ship.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/ship.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/ship.html) | 메뉴에서 뺌 (주소로만) |
 | 홍보 보조 | 홍보 기자 리스트 | `press.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/press.html) | 테스트에만 |
 | 매뉴얼 | 고객 응대 매뉴얼 | `manual.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/manual.html) | 테스트에만 |
