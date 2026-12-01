@@ -575,7 +575,7 @@ document.addEventListener('click', e=>{
 function workHTML(today, tomorrow, me){ const cfg=histOf('workcfg');
   const day = d => { const W=histOf(opsWorkId(d.slice(0,7))), L=opsWorkDay(W, cfg, d), lab=((W && W.days && W.days[d])||{}).label||'';
     const body = !W ? `<p class="hint dempty">근무표가 없습니다.</p>`
-      : L.length ? `<ul class="dwk-list">${L.map(x=>`<li><span class="dwk-pos">${esc(x.pos.name)}</span><span class="dwk-who">${x.list.map(p=>`<span class="${me && p.s===me ? 'me' : ''}">${esc(opsWorkShow(cfg, p.s))}${opsWorkT(p.t) ? `<small>(${esc(opsWorkT(p.t))})</small>` : ''}${p.m ? `<small>(${esc(p.m)})</small>` : ''}</span>`).join(', ')}</span></li>`).join('')}</ul>`
+      : L.length ? `<ul class="dwk-list">${L.map(x=>`<li><span class="dwk-pos">${esc(x.pos.name)}</span><span class="dwk-who">${x.list.map(p=>`<span class="${me && p.s===me ? 'me' : ''}">${esc(opsWorkShow(cfg, p.s))}${p.m ? `<small>(${esc(p.m)})</small>` : ''}</span>`).join(', ')}</span></li>`).join('')}</ul>`
       : `<p class="hint dempty">근무자가 없습니다.</p>`;
     return `<div class="dwk-day"><div class="dwk-h"><b>${d===today ? '오늘' : '내일'}</b><span>${esc(SY.dateDisp(d))}</span>${lab ? `<span class="dwk-lab">${esc(lab)}</span>` : ''}${W && !W.fixed ? `<span class="dwk-draft">작성 중</span>` : ''}</div>${body}</div>`; };
   return `<div class="dcol-h"><b>근무자</b><a class="cm-btn" href="work.html" title="근무일정표 열기">근무일정표</a></div>` + day(today) + day(tomorrow); }

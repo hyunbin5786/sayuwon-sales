@@ -140,6 +140,3 @@ function opsWorkDay(W, cfg, day){ W=opsWorkNorm(W, cfg); const C=(W && W.cells &
   return P.map(p=>({pos:p, list:(C[p.id]||[]).filter(x=>x && x.s)})).filter(x=>x.list.length); }
 const opsWorkShow = (cfg, name) => { const s=((cfg && cfg.staff)||[]).find(x=>x.name===name); return (s && String(s.show||'').trim()) || name; };
 const opsWorkId = ym => 'work'+String(ym).replace('-','');   // 달 줄 id (서버는 id 에 영문 소문자 · 숫자만 받음)
-//  출근 시각은 기본 8시 (2026-12-01 운영팀 「출근은 기본이 8시로 고정」): 비어 있으면 8시 · 8시가 아닐 때만 (9) 처럼 남기고 보임
-const OPS_WORK_T='8';
-const opsWorkT = t => { const v=String(t==null ? '' : t).trim().replace(/^0(?=\d)/, '').replace(/:00$/, ''); return v && v!==OPS_WORK_T ? v : ''; };
