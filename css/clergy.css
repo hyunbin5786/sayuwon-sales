@@ -11,8 +11,8 @@
 .cl-addcol .cl-add .hint{flex:0 0 auto}
 @media (max-width:900px){ .cl-cols{grid-template-columns:1fr} .cl-addcol{position:static} }
 .keybox-panel .keybox{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.cl-tools{display:flex;gap:12px;align-items:center;margin:8px 0 10px}
-.cl-tools input[type=search]{height:34px;min-width:260px;border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;font:inherit;font-size:var(--fs-14)}
+.cl-tools{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin:0 0 0 auto;font:400 var(--fs-13) var(--sans)}   /* 2026-12-01: 제목 줄 오른쪽 (찾기 · 기간) */
+.cl-tools input[type=search]{height:34px;width:230px;border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;font:inherit;font-size:var(--fs-14)}
 .cl-tools label{display:inline-flex;gap:4px;align-items:center}
 /* 조회 기간 (2026-12-01 · 「올해만」 체크 대신) */
 .cl-tools{flex-wrap:wrap;row-gap:8px}
@@ -23,7 +23,7 @@
 .cl-per .dbox .dtxt:not([readonly]){cursor:text}
 .cl-per .dbox .dpick{position:absolute;left:0;bottom:0;width:1px!important;height:1px!important;opacity:0;pointer-events:none;border:0;padding:0}
 @media (max-width:700px){
-  .cl-tools{flex-wrap:wrap}
+  .cl-tools{flex:1 1 100%;margin:0}
   .cl-tools input[type=search]{flex:1 1 100%;min-width:0;box-sizing:border-box}
   .cl-per{display:flex;flex:1 1 100%}
   .cl-per .dbox{flex:1 1 0;min-width:0}

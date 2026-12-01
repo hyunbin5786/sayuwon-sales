@@ -3,8 +3,8 @@
 //  저장 (2026-11-23~): 서버 DB 의 명부 표 clergy (한 줄 = 한 번 방문 · cloudflare/worker.js 「대구대교구 무료입장 명부」 · docs 22절)
 //   - 열 때 · 다른 컴퓨터에서 바뀔 때(SY.live.onRev) 명부 전체를 받아 이 화면 안에서 찾음
 //   - 예전 저장(공유 기록 calls 의 clergy0 · clergy1 … 4만 자씩 묶음)은 처음 열 때 한 번 DB 로 옮기고 그 묶음은 지움 (moved)
-//  - 「엑셀 불러오기」: 명부 엑셀(머리줄에 방문일 · 소속 · 이름 · 직책 · 연락처 · 비고 · 회차)을 읽어 명부를 그 내용으로 바꿈 (확인 팝업 · clergyImport)
-//  - 화면 (2026-11-23): 1열 = 「새로 추가」 칸(늘 열려 있음 · 추가만) · 2열 = 명부 표(엑셀 불러오기 · 찾기 · × 지우기)
+//  - (2026-12-01 단추 없앰) 「엑셀 불러오기」: 명부 엑셀(머리줄에 방문일 · 소속 · 이름 · 직책 · 연락처 · 비고 · 회차)을 읽어 명부를 그 내용으로 바꿈 (확인 팝업 · clergyImport)
+//  - 화면 (2026-11-23): 1열 = 「새로 추가」 칸(늘 열려 있음 · 추가만) · 2열 = 명부 표 (2026-12-01: 엑셀 불러오기 · 줄 × 없앰 · 찾기 · 기간은 제목 줄 오른쪽 · 줄을 누르면 수정 · 삭제)
 //  - 「새로 추가」: 방문일 · 소속 · 이름 · 직책 · 연락처 → 회차(그해 방문 수 + 1) · 대구대교구 소속(js/clergyorg.js) 확인, 문제 없으면 바로 저장 · 3회차 이상 · 목록에 없는 소속이면 경고 팝업(그래도 저장 가능) · 줄 끝 × 로 지우기 (확인 팝업)
 //  - 회차는 서버가 넣는 순간 다시 셈 (둘이 같이 넣어도 맞음) · 추가 · 지우기는 한 줄씩이라 남이 고친 것을 덮어쓰지 않음
 (function(){
@@ -25,7 +25,7 @@
     return { rows: cur.flatMap(p=>p.rows).map(a=>({id:a[0], date:a[1]||'', org:a[2]||'', name:a[3]||'', pos:a[4]||'', phone:a[5]||'', note:a[6]||'', turn:a[7]||''})), parts: ps.map(p=>p.id) };
   }
   const fetchAll = async () => (await SY.call({action:'clergyList'})).items || [];
-  const setRO = on => { oldServer=on; $('#aOk').disabled=on; $('#xlBtn').disabled=on; };
+  const setRO = on => { oldServer=on; $('#aOk').disabled=on; };
   async function moveOld(){   // 예전 묶음 → DB (한 번)
     const old=fromItems((await SY.list()).items); if(!old.rows.length && !old.parts.length) return 0;
     if(old.rows.length) await SY.call({action:'clergyImport', rows:old.rows});
@@ -44,7 +44,7 @@
       if(!loaded) $('#body').innerHTML='';   // 못 받았으면 스켈레톤을 걷음 (위쪽 글이 알림)
       if(e.code==='bad_key'){ $('#keyBox').hidden=false; toast(SY.authFail()); st('불러오지 못함', 'bad'); return; }
       if(e.code==='bad_action'){   // 서버(cloudflare/worker.js)를 아직 새로 올리지 않음 → 예전 명부를 보기만
-        try{ rows=fromItems((await SY.list()).items).rows; loaded=true; setRO(true); render(); st('서버를 새로 올려야 추가 · 엑셀 불러오기가 됩니다 (지금은 보기만)', 'bad'); return; }catch(_){}
+        try{ rows=fromItems((await SY.list()).items).rows; loaded=true; setRO(true); render(); st('서버를 새로 올려야 추가가 됩니다 (지금은 보기만)', 'bad'); return; }catch(_){}
       }
       st('불러오지 못함 — 잠시 뒤 다시 열어 주세요', 'bad');
     }
@@ -76,7 +76,7 @@
     $('#body').innerHTML = list.length ? list.map(r=>{ const n=yc[r.id]||0;
       return `<tr class="cl-r" data-row="${esc(r.id)}" title="누르면 수정"><td class="nw">${esc(dLab(r.date))}</td><td>${esc(r.org)}</td><td class="nm">${esc(r.name)}</td><td>${esc(r.pos)}</td><td class="nw">${esc(r.phone)}</td><td>${esc(r.note)}</td><td class="nw cl-turn">${esc(String(r.turn||'').replace(/회차$/,'회'))}`   // 「2회(2회)」 = 회차(올해 방문 횟수) (2026-12-01 운영팀)
         + `${n?`(${n}회)`:''}</td></tr>`; }).join('')
-      : `<tr><td colspan="7" class="hint">${rows.length ? '찾은 사람이 없습니다.' : '아직 명부가 없습니다. 「엑셀 불러오기」로 명부 엑셀을 넣거나 「＋ 새로 추가」를 눌러 주세요.'}</td></tr>`;
+      : `<tr><td colspan="7" class="hint">${rows.length ? '찾은 사람이 없습니다.' : '아직 명부가 없습니다.'}</td></tr>`;
   }
   $('#q').addEventListener('input', render);
 
@@ -206,29 +206,7 @@
   $('#askYes').onclick=()=>{ $('#askModal').hidden=true; const f=askFn; askFn=null; if(f) f(); };
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#askModal').hidden){ $('#askModal').hidden=true; askFn=null; } });
 
-  // ---------- 엑셀 불러오기 ----------
-  const toYmd = v => { if(v==null || v==='') return '';
-    if(typeof v==='number'){ const p=XLSX.SSF.parse_date_code(v); return p ? `${p.y}-${String(p.m).padStart(2,'0')}-${String(p.d).padStart(2,'0')}` : String(v); }
-    if(v instanceof Date && !isNaN(v)) return SY.ymd(v);
-    const m=String(v).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/); return m ? `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}` : String(v).trim(); };
-  function parseXl(buf){
-    const wb=XLSX.read(buf, {type:'array'}), ws=wb.Sheets[wb.SheetNames[0]], A=XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:''});
-    const hi=A.findIndex(r=>r.some(c=>/이름/.test(String(c))) && r.some(c=>/방문일|연락처/.test(String(c)))); if(hi<0) throw new Error('머리줄(방문일 · 이름 · 연락처)을 찾지 못했습니다.');
-    const H=A[hi].map(c=>String(c).replace(/\s/g,'')), ix=re=>H.findIndex(h=>re.test(h));
-    const C={date:ix(/^방문일/), org:ix(/^소속/), name:ix(/^이름/), pos:ix(/^직책/), phone:ix(/^연락처/), note:ix(/^비고/), turn:ix(/^회차/)};
-    const g=(r,k)=>C[k]>=0 ? String(r[C[k]]??'').replace(/^[\s\t]+|[\s\t]+$/g,'') : '';
-    let last=''; const out=[];
-    A.slice(hi+1).forEach(r=>{ const name=g(r,'name'); if(!name) return; let date=C.date>=0 ? toYmd(r[C.date]) : ''; if(!date) date=last; else last=date;
-      out.push({date, org:g(r,'org'), name, pos:g(r,'pos'), phone:g(r,'phone'), note:g(r,'note'), turn:g(r,'turn')}); });
-    return out;
-  }
-  $('#xlBtn').onclick=()=>{ if(!SY.getKey()){ $('#keyBox').hidden=false; toast(SY.authFail()); return; } $('#xlFile').click(); };
-  $('#xlFile').addEventListener('change', async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
-    let list; try{ list=parseXl(await f.arrayBuffer()); }catch(err){ toast('엑셀을 읽지 못했습니다: '+(err.message||err), 4000); return; }
-    if(!list.length){ toast('엑셀에서 명부 줄을 찾지 못했습니다.'); return; }
-    ask(`엑셀에서 <b>${list.length}명</b>을 읽었습니다. 명부를 이 엑셀 내용으로 바꿀까요?${rows.length?`<br>(지금 명부 ${rows.length}명은 엑셀 내용으로 바뀝니다)`:''}`, '바꾸기',
-      ()=>change(async ()=>{ for(let i=0;i<list.length;i+=1500) await SY.call({action:'clergyImport', rows:list.slice(i, i+1500), replace:i===0}); }, `명부를 엑셀 내용 ${list.length}명으로 바꿨습니다.`)); });
-
+  // 「엑셀 불러오기」 단추는 없앰 (2026-12-01 운영팀) — 서버 동작 clergyImport 는 줄 고치기에 그대로 씀
   load();
   SY.live.onRev(()=>reload());   // 다른 컴퓨터에서 바뀌면 바로 다시 받음 (서버 「바뀜 기다리기」)
   setInterval(()=>{ if(!document.hidden) reload(); }, 300000);   // 놓친 것 대비 5분마다
