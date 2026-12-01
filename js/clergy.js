@@ -101,7 +101,7 @@
   const ORG_LINK = '<a href="https://www.daegu-archdiocese.or.kr/page/org.html?srl=inst&amp;kind=f" target="_blank" rel="noopener">천주교 대구대교구 기관 검색</a>';
   function warnsFor(r, list){
     const w=[], c=visitsIn(list, r);
-    if(c>=2) w.push(`<b>${esc(r.name)}</b> 님(같은 소속 · 연락처)은 ${esc(String(r.date).slice(0,4))}년에 이미 <b>${c}회</b> 방문했습니다 — 이번이 <b>${c+1}회차</b>로 연 2회를 넘습니다.`);
+    if(c>=2) w.push(`<b>${esc(r.name)}</b> 님(같은 이름 · 연락처)은 ${esc(String(r.date).slice(0,4))}년에 이미 <b>${c}회</b> 방문했습니다 — 이번이 <b>${c+1}회차</b>로 연 2회를 넘습니다.`);
     return w;
   }
   // 날짜 칸: 단체 방문일과 같은 방식 (칸 안에 「날짜 (요일)」 · 누르면 달력 · 한 번 더 누르거나 숫자를 치면 직접 입력)
@@ -145,8 +145,10 @@
   { const t=SY.ymd(new Date()); $('#pFrom').value=t.slice(0,4)+'-01-01'; $('#pTo').value=t; }   // 처음 열 때 = 올해 1월 1일 ~ 오늘 (2026-12-01 운영팀)
   [['pFrom','처음부터'],['pTo','끝까지']].forEach(([id, ph])=>{ const p=$('#'+id); makeDateBox(p); p.previousElementSibling.placeholder=ph; p.addEventListener('input', render); });
   $('#pAll').onclick=()=>{ ['pFrom','pTo'].forEach(id=>{ const p=$('#'+id); p.value=''; p.dispatchEvent(new Event('input')); }); };
-  async function saveNew(r){   // 회차는 서버가 넣는 순간 다시 셈
-    let turn=''; if(await change(async ()=>{ turn=((await SY.call({action:'clergyAdd', row:r})).item||{}).turn||''; }, ()=>`「${r.name}」을 명부에 넣었습니다${turn?' ('+turn+')':''}.`)) clearAdd(); }
+  // 회차 = 넣기 직전 최신 명부에서 그해 같은 사람(이름 + 연락처 · who)의 방문 수 + 1 (2026-12-01 운영팀 「소속은 바뀔 수 있으니 이름 · 연락처가 같으면 같은 회차로」)
+  //  서버 clergyAdd 는 소속까지 같아야 같은 사람으로 셈(서버 코드는 그대로) → 화면이 센 회차를 clergyImport(적은 회차를 그대로 넣음)로 넣음
+  async function saveNew(r){
+    let turn=''; if(await change(async ()=>{ const latest=await fetchAll(); turn=(visitsIn(latest, r)+1)+'회차'; await SY.call({action:'clergyImport', rows:[{...r, turn}]}); },()=>`「${r.name}」을 명부에 넣었습니다${turn?' ('+turn+')':''}.`)) clearAdd(); }
   document.addEventListener('click', async e=>{
     if(e.target.id==='aNo'){ clearAdd(); return; }
     if(e.target.id==='aOk'){ if(busy) return; if(!loaded || oldServer){ toast(oldServer ? '서버를 새로 올려야 추가할 수 있습니다.' : '명부를 먼저 불러와 주세요.'); return; } const r=formRow();
