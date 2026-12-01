@@ -188,12 +188,20 @@
   const alHist = () => { const it=alItems.find(x=>x.id===CMID && !x.deleted); try{ return JSON.parse((it&&it.history)||'{}')||{}; }catch(_){ return {}; } };
   const alRule = h => ((h.rules||[]).find(r=>r.id==='promo')) || {};
   const alParse = s => [...new Set(String(s||'').split(/[^\d]+/).map(Number).filter(n=>n>0 && n<=24))].sort((a,b)=>b-a);
-  const alSnap = () => JSON.stringify([$('#alOn').checked, alParse($('#alMonths').value).join(','), SY.names(alOwn).join(',')]);
+  //  몇 달 전 = 횟수(1 ~ 4번) 고르기 + 횟수만큼 「n달 전」 고르기 칸 (2026-12-01 운영팀 「2, 1 이렇게 입력하는 거는 별로 — 횟수랑 몇 달 전을 각각 선택」 · 저장 값은 예전처럼 months 글자 「2, 1」)
+  const alGetM = () => [...document.querySelectorAll('#alMos select')].map(s=>+s.value);
+  function alPaintMos(M){ const top=Math.max(12, ...M);
+    $('#alMos').innerHTML = M.map((n,i)=>`<label><span>${i+1}번째</span><select data-mo="${i}">${Array.from({length:top},(_,k)=>top-k).map(v=>`<option value="${v}"${v===n?' selected':''}>만료 ${v}달 전</option>`).join('')}</select></label>`).join(''); }
+  $('#alCnt').addEventListener('change', ()=>{ const c=+$('#alCnt').value, M=alGetM().slice(0,c);
+    while(M.length<c){ const lo=Math.min(...M, 13)-1, v=lo>=1 ? lo : [...Array(12)].map((_,k)=>k+1).find(x=>!M.includes(x)); M.push(v||1); }   // 더한 칸 = 가장 가까운 것보다 한 달 가까이 · 없으면 비어 있는 가장 가까운 달
+    alPaintMos(M); alErr(''); alDirty(); alList(); });
+  $('#alMos').addEventListener('change', ()=>{ alErr(''); alDirty(); alList(); });
+  const alSnap = () => JSON.stringify([$('#alOn').checked, alParse(alGetM().join(',')).join(','), SY.names(alOwn).join(',')]);
   const alDirty = () => ALS.classList.toggle('dirty', alSnap()!==alBase);
   const alErr = m => { const p=$('#alErr'); p.textContent=m||''; p.hidden=!m; };
   const alPaintOwn = () => { $('#alOwnBox').innerHTML=SY.whoBtn({sel:SY.names(alOwn), names:[...members].sort((a,b)=>a.localeCompare(b,'ko')), def:'없음', attrs:'data-alown="1"'}); };
-  function alBtnText(){ const R=alRule(alHist()), M=alParse(R.months||'2, 1'); $('#alBtn').textContent = R.on===false ? '만료 알림 꺼짐' : `만료 알림 · ${M.join(' · ')}달 전`; }
-  function alList(){ const h=alHist(), M=alParse($('#alMonths').value), done=(h.done||{}).promo||{}, td=today(), on=$('#alOn').checked;
+  function alBtnText(){ const R=alRule(alHist()); $('#alBtn').textContent = R.on===false ? '만료 알림 꺼짐' : '만료 알림'; $('#alBtn').title = R.on===false ? '만료 알림 (꺼짐)' : `만료 알림 · ${alParse(R.months||'2, 1').join(' · ')}달 전`; }   // 머리줄 단추 (2026-12-01 · 협업 여행사 「알림」과 같은 모양 .ag-hbtn)
+  function alList(){ const h=alHist(), M=alParse(alGetM().join(',')), done=(h.done||{}).promo||{}, td=today(), on=$('#alOn').checked;
     const L=on && M.length && T ? opsPromoAlerts(T.data(), td, M).sort((a,b)=>a.due.localeCompare(b.due)||a.name.localeCompare(b.name,'ko')) : [];
     $('#alList').innerHTML = `<thead><tr><th>알림 날짜</th><th>업체</th><th>알림</th><th>받는 곳</th></tr></thead><tbody>`
       + (L.length ? L.map(a=>{ const d=done[a.id+'|'+a.kind], to=SY.names(a.owner).length ? SY.names(a.owner) : SY.names(alOwn);
@@ -202,15 +210,14 @@
         : `<tr><td colspan="4" class="empty">${on?'나갈 알림이 없습니다.':'알림이 꺼져 있습니다.'}</td></tr>`) + `</tbody>`; }
   const alClose = () => { AL.hidden=true; };
   $('#alBtn').onclick = async () => { const b=$('#alBtn'); b.disabled=true; try{ alItems=(await SY.list()).items||[]; }catch(_){} b.disabled=false;
-    const R=alRule(alHist()); $('#alOn').checked=R.on!==false; $('#alMonths').value=alParse(R.months||'2, 1').join(', '); alOwn=String(R.owner||'');
+    const R=alRule(alHist()); $('#alOn').checked=R.on!==false; const M0=alParse(R.months||'2, 1').slice(0,4); $('#alCnt').value=String(M0.length||1); alPaintMos(M0.length ? M0 : [1]); alOwn=String(R.owner||'');
     alPaintOwn(); alErr(''); alBase=alSnap(); alDirty(); alList(); alBtnText(); AL.hidden=false; AL.querySelector('.pm-alwin').focus(); };
   AL.querySelector('.win-x').onclick = alClose;
   AL.addEventListener('keydown', e=>{ if(e.key==='Escape') alClose(); });
-  $('#alMonths').addEventListener('input', ()=>{ alErr(''); alDirty(); alList(); });
   $('#alOn').addEventListener('change', ()=>{ alDirty(); alList(); });
   document.addEventListener('sy-who', e=>{ if(e.detail.ds.alown==null || AL.hidden) return; alOwn=e.detail.list.join(', '); alPaintOwn(); alDirty(); alList(); });
-  ALS.onclick = async () => { const on=$('#alOn').checked, M=alParse($('#alMonths').value);
-    if(!M.length){ alErr('몇 달 전인지 숫자로 적어 주세요. (1 ~ 24)'); $('#alMonths').focus(); return; }
+  ALS.onclick = async () => { const on=$('#alOn').checked, raw=alGetM(), M=alParse(raw.join(','));
+    if(M.length!==raw.length){ alErr('같은 달을 두 번 골랐습니다.'); return; }
     if(alSnap()===alBase){ alClose(); return; }
     ALS.disabled=true;
     try{ alItems=(await SY.list()).items||[]; const it=alItems.find(x=>x.id===CMID && !x.deleted), h=alHist(), now=new Date().toISOString(), me=user.name||'';
