@@ -237,9 +237,6 @@ main:has(#menuView:not([hidden]):not(.guest)){max-width:none;padding:10px 12px}
 .cal-add #calTitle{flex:1}
 .cal-add #calTm{width:58px}
 @media (max-width:1100px){ .dcols.d2{grid-template-rows:none} .dcols.d2 > :is(.dcal-col,.dtoday,.dnotice,.dpc,.dgc,.dmine,.dcommon){grid-row:auto;grid-column:auto} .dcols.d2 > :is(.dpc,.dcommon){contain:none} }
-/* 캘린더 기간 일정 (2026-11-24): 기간 안의 날 = 연한 파랑 · 추가 칸 아래 「기간이면 끝나는 날」 */
-.cal-g .cd.rng{background:var(--steel-soft)}
-.cal-g .cd.rng.on{background:var(--pine-soft)}
 /* 기간 일정 선 (2026-12-01): 칸 아래쪽을 가로지름 · 옆 칸과 이어지게 칸 밖(테두리 · 칸 사이)까지 · 시작 · 끝은 둥글게 안쪽에서 */
 .cal-g .cd b.ck{position:relative;z-index:1}
 .cal-g .cd .cbar{position:absolute;left:-3px;right:-3px;bottom:calc(2px + var(--ln,0) * 5px);height:3px;pointer-events:none}
