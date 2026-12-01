@@ -183,9 +183,9 @@ table.pt th{color:var(--muted);font-weight:500;font-size:var(--fs-11-5)}
 .task-h .del{border:0;background:none;color:var(--muted);cursor:pointer;font:400 var(--fs-18)/1 var(--sans);padding:0 4px;width:auto;height:auto}
 .task-h .del:hover{color:var(--red)}
 /* 구분 칩 끌어서 순서 바꾸기 (2026-11-18) */
-#catChips button[draggable="true"]{cursor:grab}
-#catChips button.dragging{opacity:.4}
-#catChips button.drop-to{box-shadow:-3px 0 0 var(--pine)}
+#catChips button[draggable="true"],#chChips button[draggable="true"]{cursor:grab}
+#catChips button.dragging,#chChips button.dragging{opacity:.4}
+#catChips button.drop-to,#chChips button.drop-to{box-shadow:-3px 0 0 var(--pine)}
 /* 과업 알림 (2026-11-19): 기한 지난 것 = 빨강 · 오늘까지 = 노랑 */
 #dueList li.late{background:var(--red-soft);border-color:var(--red-73)}
 #dueList li.late b.t{color:var(--alert)}

@@ -45,7 +45,10 @@ async function pull(inFlush){
     const j=await SY.list();   // 같이 쓰는 사본 + 바뀐 것만 (2026-11-21)
     j.items=SY.live.apply(j.items||[]);   // 방금 다른 화면이 고친 기록이 옛 목록으로 되돌아가지 않게
     { const was=pWaiting(); items=(j.items||[]).filter(r=>r.callType===CALL_TYPE); writeJSON(CACHE_LS, items.slice(-500)); pPulled=true; if(was && !$('#allModal').hidden) setTimeout(renderAll, 0); }   // 스켈레톤을 보이던 중이면 받은 것으로 다시 그림 (2026-11-27)
-    { const pc=(j.items||[]).find(r=>r.id==='pcats'); if(pc && !pending.some(p=>p.action==='put' && p.item.id==='pcats')){ pcatRec=pc; writeJSON(PCATS_LS, pc); } paintChips(); if(!memberNames.length) loadMembers(); }   // 모두가 추가한 구분 · 멤버 이름
+    { const pc=(j.items||[]).find(r=>r.id==='pcats'); if(pc && !pending.some(p=>p.action==='put' && p.item.id==='pcats')){ pcatRec=pc; writeJSON(PCATS_LS, pc); }
+      const pn=(j.items||[]).find(r=>r.id===PCHANS_ID); if(pn && !pending.some(p=>p.action==='put' && p.item.id===PCHANS_ID)){ pchanRec=pn; writeJSON(PCHANS_LS, pn); }
+      if(!cur && !isDirty() && !pchans().includes(form.channel)){ form.channel=chanDefault(); saved=JSON.stringify(form); }   // 새 응대 칸의 기본 채널이 그사이 지워졌으면 목록 맨 앞으로
+      paintChips(); if(!memberNames.length) loadMembers(); }   // 모두가 추가한 구분 · 멤버 이름
     groupMine=(j.items||[]).filter(r=>r.callType!==CALL_TYPE && ['단체예약','예약상담','가예약','예약확정','예약접수','상담','공식예약'].includes(r.callType||'단체예약') && (r.owner||r.takenBy)===(user.name||''));   // 마감 알림용: 내가 영업 담당인 단체 예약
     etcRowsP=(j.items||[]).filter(r=>r.callType==='개인업무');
     setTimeout(checkDue, 300); setTimeout(paintMyCount, 0); setTimeout(startMyEngine, 1200);   // 과업 계산 창은 화면을 다 그린 뒤에 (한 번만)
@@ -107,9 +110,14 @@ let reportShown='';   // 이 통화에서 보고 글자 팝업을 띄운 보고�
 let autoT=null, lastAuto=null; const AUTO_SAVE_MS = 30000;   // 자동 저장 (아래 scheduleAuto)
 let cur=null, startedAt=null;   // cur: 지금 열어 둔 기록 (새 통화면 null)
 // 채널 (2026-11-23): 문의가 들어온 곳. 새 기록은 검정폰이 기본 · 하나만 고름. 기록의 history.channel + 비고 칸 「채널 …」 (예전 기록은 비어 있음 = 고른 것 없음)
-const CHANNELS = ['검정폰','보라폰','카카오톡','메일','기타'], CHANNEL_DEFAULT = '검정폰';
+// 2026-12-01: 구분처럼 ＋ 추가 · × 삭제 · 끌어서 순서 → 공유 기록 한 줄(id pchans, 통화 구분 '개인채널')에 {chans:[전체], at, by}. 새 기록의 기본 = 목록 맨 앞 (처음엔 검정폰). 지운 채널로 저장된 통화는 그대로 보임
+const CHANNELS = ['검정폰','보라폰','카카오톡','메일','기타'], PCHANS_ID='pchans', PCHANS_TYPE='개인채널', PCHANS_LS='sayuwon_pchans';
+let pchanRec = readJSON(PCHANS_LS, null);
+const pchanList = r => { let j=null; try{ j=JSON.parse((r&&r.history)||'{}')||{}; }catch(_){} return j && Array.isArray(j.chans) ? [...new Set(j.chans)] : [...CHANNELS]; };
+function pchans(){ const p=pending.filter(x=>x.action==='put' && x.item.id===PCHANS_ID).pop(); return pchanList(p ? p.item : pchanRec); }
+function chanDefault(){ return pchans()[0]||''; }
 const CAT_DEFAULT='문의';   // 새 기록은 이 구분이 골라져 있음 (2026-11-24 · 예전엔 비어 있다가 저장할 때 문의로)
-function blankForm(){ return {cat:CAT_DEFAULT, channel:CHANNEL_DEFAULT, reportTo:'', reserved:'', name:'', phone:'', email:'', date:'', people:'', product:'', note:'', tasks:[]}; }   // product = 상품 정보 (2026-11-27 · 기록의 history.product + 비고 칸 「상품 …」 · 예전 기록은 비어 있음)
+function blankForm(){ return {cat:CAT_DEFAULT, channel:chanDefault(), reportTo:'', reserved:'', name:'', phone:'', email:'', date:'', people:'', product:'', note:'', tasks:[]}; }   // product = 상품 정보 (2026-11-27 · 기록의 history.product + 비고 칸 「상품 …」 · 예전 기록은 비어 있음)
 let form=blankForm(), saved=JSON.stringify(form);
 const todayYmd = () => ymd(new Date());
 const tasksOfItem = r => { try{ const h=JSON.parse(r.history||'{}'); return Array.isArray(h.tasks) ? h.tasks : []; }catch(_){ return []; } };
@@ -264,7 +272,8 @@ function pcats(){ const p=pending.filter(x=>x.action==='put' && x.item.id===PCAT
 function savePcats(list, what){
   const now=new Date().toISOString();
   const item={...(pcatRec||{}), id:PCATS_ID, callType:PCATS_TYPE, saved:now, takenBy:user.name||'', summary:`개인고객 구분 ${list.join(', ')} (${what})`, history:JSON.stringify({cats:list, full:true, at:now, by:user.name||''})};
-  pending=pending.filter(p=>!(p.action==='put' && p.item.id===PCATS_ID)); pending.push({action:'put', item}); writeJSON(PEND_LS,pending);
+  pending=pending.filter((p,i)=>(flushing && !i) || !(p.action==='put' && p.item.id===PCATS_ID));   // 보내는 중인 맨 앞 것은 남김 (빼면 보낸 뒤 shift 가 새 것을 지움 · 2026-12-01)
+  pending.push({action:'put', item}); writeJSON(PEND_LS,pending);
   pcatRec=item; writeJSON(PCATS_LS, item); flush();
 }
 function paintChips(){
@@ -272,9 +281,23 @@ function paintChips(){
   // 구분 칩은 끌어서 순서를 바꿈 (모든 사람 목록 순서, 2026-11-18)
   $('#catChips').innerHTML = cats.map(c=>`<button type="button"${list.includes(c)?' draggable="true"':''} data-cat="${esc(c)}" class="${form.cat===c?'on':''}${list.includes(c)?'':' gone'}" aria-pressed="${form.cat===c}" title="누르면 고르기 · 끌어서 순서 바꾸기">${esc(c)}${list.includes(c)?`<span class="x" data-catdel="${esc(c)}" title="'${esc(c)}' 구분 삭제 (모든 사람에게서)">×</span>`:''}</button>`).join('') + `<button type="button" class="add" data-catadd title="구분 추가 (모든 사람에게 보임)">＋</button>`;
   // 보고전달자 칸은 없앰 (2026-11-18). 예전 통화에 적힌 보고전달자는 기록에만 남음
-  { const ch=$('#chChips'); if(ch) ch.innerHTML = CHANNELS.map(c=>`<button type="button" data-ch="${esc(c)}" class="${form.channel===c?'on':''}" aria-pressed="${form.channel===c}">${esc(c)}</button>`).join(''); }   // 채널
+  { const ch=$('#chChips'); if(ch){ const cl=pchans(), chs=[...cl]; if(form.channel && !chs.includes(form.channel)) chs.push(form.channel);   // 채널 (지운 채널이어도 이 통화에 고른 것은 보이게)
+    ch.innerHTML = chs.map(c=>`<button type="button"${cl.includes(c)?' draggable="true"':''} data-ch="${esc(c)}" class="${form.channel===c?'on':''}${cl.includes(c)?'':' gone'}" aria-pressed="${form.channel===c}" title="누르면 고르기 · 끌어서 순서 바꾸기">${esc(c)}${cl.includes(c)?`<span class="x" data-chdel="${esc(c)}" title="'${esc(c)}' 채널 삭제 (모든 사람에게서)">×</span>`:''}</button>`).join('') + `<button type="button" class="add" data-chadd title="채널 추가 (모든 사람에게 보임)">＋</button>`; } }
 }
-$('#chChips').addEventListener('click', e=>{ const b=e.target.closest('button[data-ch]'); if(!b || form.channel===b.dataset.ch) return; form.channel=b.dataset.ch;
+function savePchans(list, what){
+  const now=new Date().toISOString();
+  const item={...(pchanRec||{}), id:PCHANS_ID, callType:PCHANS_TYPE, saved:now, takenBy:user.name||'', summary:`개인고객 채널 ${list.join(', ')} (${what})`, history:JSON.stringify({chans:list, at:now, by:user.name||''})};
+  pending=pending.filter((p,i)=>(flushing && !i) || !(p.action==='put' && p.item.id===PCHANS_ID)); pending.push({action:'put', item}); writeJSON(PEND_LS,pending);
+  pchanRec=item; writeJSON(PCHANS_LS, item); flush();
+}
+$('#chChips').addEventListener('click', e=>{
+  const x=e.target.closest('[data-chdel]');
+  if(x){ e.stopPropagation(); const c=x.dataset.chdel; if(!confirm(`'${c}' 채널을 삭제할까요?\n모든 사람의 채널 목록에서 빠집니다. (이미 저장된 통화의 채널은 그대로 남습니다)`)) return;
+    savePchans(pchans().filter(v=>v!==c), `'${c}' 삭제`); paintChips(); toast(`채널 '${c}'을(를) 삭제했습니다.`); return; }
+  const a=e.target.closest('button[data-chadd]');
+  if(a){ const v=(prompt('추가할 채널 이름. 추가하면 모든 사람에게 보입니다.')||'').trim().replace(/\s+/g,' ').slice(0,20); if(!v) return;
+    if(!pchans().includes(v)){ savePchans([...pchans(), v], `'${v}' 추가`); toast(`채널 '${v}'을(를) 추가했습니다. 모든 사람에게 보입니다.`); } form.channel=v; touch(); return; }
+  const b=e.target.closest('button[data-ch]'); if(!b || form.channel===b.dataset.ch) return; form.channel=b.dataset.ch;
   if(form.channel==='메일'){ const mf=pcats().find(c=>c.replace(/\s/g,'')==='메일포워딩'); if(mf) form.cat=mf; }   // 채널 「메일」 → 구분 「메일포워딩」 (2026-12-01 · 구분 목록에 있을 때만 · 그 뒤 구분을 바꾸면 그대로 둠)
   touch(); });   // 채널은 늘 하나 (다시 눌러도 해제 안 됨)
 $('#catChips').addEventListener('click', e=>{
@@ -293,6 +316,14 @@ $('#catChips').addEventListener('drop', e=>{ if(!catDrag) return; const b=e.targ
   const list=pcats().filter(c=>c!==catDrag), at=list.indexOf(b.dataset.cat), from=pcats().indexOf(catDrag), to=pcats().indexOf(b.dataset.cat);
   list.splice(from<to ? at+1 : at, 0, catDrag); const moved=catDrag; catDrag=null; savePcats(list, `순서 바꿈 ('${moved}')`); paintChips(); toast(`구분 순서를 바꿨습니다. 모든 사람에게 같은 순서로 보입니다.`); });
 $('#catChips').addEventListener('dragend', ()=>{ catDrag=null; document.querySelectorAll('#catChips .dragging, #catChips .drop-to').forEach(x=>x.classList.remove('dragging','drop-to')); });
+// 채널 순서 바꾸기 (2026-12-01 · 구분과 같은 방식)
+let chDrag=null;
+$('#chChips').addEventListener('dragstart', e=>{ const b=e.target.closest('button[data-ch][draggable]'); if(!b) return; chDrag=b.dataset.ch; b.classList.add('dragging'); try{ e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain', chDrag); }catch(_){} });
+$('#chChips').addEventListener('dragover', e=>{ if(!chDrag) return; const b=e.target.closest('button[data-ch][draggable]'); if(!b || b.dataset.ch===chDrag) return; e.preventDefault(); document.querySelectorAll('#chChips .drop-to').forEach(x=>x.classList.remove('drop-to')); b.classList.add('drop-to'); });
+$('#chChips').addEventListener('drop', e=>{ if(!chDrag) return; const b=e.target.closest('button[data-ch][draggable]'); e.preventDefault(); if(!b || b.dataset.ch===chDrag){ chDrag=null; paintChips(); return; }
+  const list=pchans().filter(c=>c!==chDrag), at=list.indexOf(b.dataset.ch), from=pchans().indexOf(chDrag), to=pchans().indexOf(b.dataset.ch);
+  list.splice(from<to ? at+1 : at, 0, chDrag); const moved=chDrag; chDrag=null; savePchans(list, `순서 바꿈 ('${moved}')`); paintChips(); toast(`채널 순서를 바꿨습니다. 모든 사람에게 같은 순서로 보입니다.`); });
+$('#chChips').addEventListener('dragend', ()=>{ chDrag=null; document.querySelectorAll('#chChips .dragging, #chChips .drop-to').forEach(x=>x.classList.remove('dragging','drop-to')); });
 // 멤버 이름 (멤버관리 · 공유 시트 members 탭): 이 브라우저에 기억해 두고 열 때마다 새로
 const MEMBERS_LS='sayuwon_member_names';
 let memberNames = readJSON(MEMBERS_LS, []);
