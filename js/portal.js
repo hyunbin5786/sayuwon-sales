@@ -299,6 +299,14 @@ function commonExtra(today){ const out=[];
       AG.listOf(A, y).forEach(r=>{ const nm=String(r.name||'').split('\n')[0].trim(); if(!nm) return;
         out.push({kind:'공통', owner:'', cm:'agyear', cmKeys:[`${y}|${r.id}|m${hit.n}`], made:hit.due, name:`${RY.title||'협업 여행사 점검'} 만료 ${hit.n}달 전 · ${nm}`, q:'협업 여행사 점검 '+nm+' '+(RY.title||''), href:`agency.html?open=${encodeURIComponent(r.id)}`,
           end, to:String(r.owner||'').trim(), tasks:[{title:RY.text||'', due:hit.due}]}); }); }); }
+  // 사고 접수 (2026-12-01 · 운영팀 「사고현황도 모바일에서 로그인 없이」): 로그인 없이 접수돼(d.guest · 서버 accAdd) 담당자가 없는 사고 하나 = 공통 업무 하나 · 생성일 = 접수일 · 누르면 그 사고가 열림 (accident.html?open=)
+  //  따로 저장하지 않고 사고 기록(통화 구분 「사고」)을 읽어 보임. 빠지는 때: 사고현황 접수에서 그 사고를 열어 저장(연 사람 · 고른 사람이 담당자) · 처리 완료 · 삭제 · 체크. 고객 이름 · 연락처는 넣지 않음 (장소 · 구분만)
+  if(cmOn('acc')){ const RA2=cmRule('acc');
+    (lastItems||[]).forEach(r=>{ if(r.deleted || r.callType!==OPS_TYPES.accident || String(r.owner||'').trim()) return;
+      const j=opsParse(r), d=j && j.d; if(!d || !d.guest || String(d.owner||'').trim() || /완료|종결/.test(d.status||'')) return;
+      const made=/^\d{4}-\d{2}-\d{2}$/.test(d.date||'') ? d.date : opsYmd(r.saved||today);
+      out.push({kind:'공통', owner:'', cm:'acc', cmKeys:[r.id], made, name:`${RA2.title||'사고 접수'} · ${d.place||'(장소 없음)'}`, q:[RA2.title, d.place, d.type, '사고 접수'].join(' '), href:'accident.html?open='+encodeURIComponent(r.id),
+        tasks:[{title:`${d.type ? d.type+' · ' : ''}${RA2.text||'담당자를 정해 사고 처리'}`, due:made}]}); }); }
   // 분실물 신고 (2026-11-27): 새로 접수돼 아직 「찾는 중」인 신고 하나 = 공통 업무 하나 · 마감 = 접수일 · 누르면 그 신고가 열림 (lost.html?open=) · 분실물 찾기에서 「처리완료」로 바꾸면(또는 삭제하면) 빠짐.
   //  따로 저장하지 않고 분실물 기록(통화 구분 「분실물」)을 읽어 보임 → 같은 신고가 두 번 생기지 않고, 로그인 없이 접수한 신고도 그대로 나옴. 고객 이름 · 전화번호는 넣지 않음.
   //  LOST_TASK_FROM 보다 먼저 접수된 예전 신고는 올리지 않음 (이 기능을 넣은 날부터). 켜기 · 이름 · 할 일은 공통 업무 「관리」(js/commonmgr.js CM_SYS 의 lost)

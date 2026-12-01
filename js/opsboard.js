@@ -31,6 +31,7 @@ let opsWait = !rows.length && P!=='stock';
 const opsWaitEnd = () => { if(!opsWait) return; opsWait=false; render(); };
 const setSync = t => { $('#sync').textContent = t; };
 async function pull(){
+  if(GUEST && B.guestList===null){ setSync(''); opsWaitEnd(); return; }   // 로그인 없이 접수만 하는 화면 (사고현황 2026-12-01 · 목록은 로그인한 사람만)
   if(GUEST){ setSync('불러오는 중…');
     const j=await SY.callRaw({action:'lostList'}).catch(()=>null);
     if(!j || !j.ok){ setSync(j && /^bad_(action|key)$/.test(j.error||'') ? OLD_SRV : '연결 안 됨 · 잠시 뒤 다시'); opsWaitEnd(); return; }
@@ -52,10 +53,10 @@ async function putRow(row, what){
   if(GUEST){   // 로그인 없이: 새로 접수만 (고치기는 로그인한 사람만)
     if(row.r?.id){ toast('고치려면 로그인해 주세요.'); return false; }
     setSync('저장 중…');
-    try{ const j=await SY.callRaw({action:'lostAdd', d:row.d, by:row.d.person||''});
+    try{ const j=await SY.callRaw({action:B.guestAdd||'lostAdd', d:row.d, by:row.d.person||''});   // B.guestAdd = 그 화면의 로그인 없는 접수 동작 (사고현황 accAdd · 2026-12-01)
       if(!j || !j.ok) throw Object.assign(new Error((j && j.error)||'error'), {code:j && j.error});
       setSync(''); pull(); return true; }
-    catch(e){ setSync('저장 못 함'); toast('접수하지 못했습니다: '+({busy:'잠시 뒤 다시 해 주세요', no_photo:'습득물 사진을 넣어 주세요', no_item:'물품을 적어 주세요', bad_action:OLD_SRV, bad_key:OLD_SRV}[e.code] || e.code || e.message)); return false; } }
+    catch(e){ setSync('저장 못 함'); toast('접수하지 못했습니다: '+({busy:'잠시 뒤 다시 해 주세요', no_photo:'습득물 사진을 넣어 주세요', no_item:'물품을 적어 주세요', no_place:'사고 장소를 적어 주세요', no_person:'사고 대상자 이름을 적어 주세요', no_phone:'사고 대상자 연락처를 적어 주세요', bad_action:OLD_SRV, bad_key:OLD_SRV}[e.code] || e.code || e.message)); return false; } }
   const now=new Date().toISOString(), log=[...(row.log||[]), {at:now, by:user.name||'', what}].slice(-60);
   const item = {...(row.r||{}), id: row.r?.id || opsId(), callType:OPS_TYPES[P], saved: row.r?.saved || now, takenBy: row.r?.takenBy || user.name || '',
     owner: row.r?.owner || user.name || '', summary: B.summary(row.d).slice(0,120), history: JSON.stringify({kind:P, d:row.d, log}) };
@@ -237,7 +238,7 @@ async function phAdd(k, files){
   phBusy++; paintForm();
   for(const f of files.slice(0, Math.max(0,left))){
     try{ const s=await phShrink(f), base=String(f.name||'').replace(/\.[A-Za-z0-9]+$/,'').slice(0,30) || '사진';
-      const j=await SY.call({action:GUEST?'lostImgPut':'mentImgPut', name:`${B.title} ${form.item||''} ${base}`.trim()+(s.mime==='image/png'?'.png':'.jpg'), mime:s.mime, data:s.data});
+      const j=await SY.call({action:GUEST?(B.guestImg||'lostImgPut'):'mentImgPut', name:`${B.title} ${form.item||''} ${base}`.trim()+(s.mime==='image/png'?'.png':'.jpg'), mime:s.mime, data:s.data});
       phCache[j.file.id]=s.url; cur().push({id:j.file.id, name:j.file.name}); paintForm();
     }catch(err){ fail=String(err.code||err.message||err); }
   }

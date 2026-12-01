@@ -74,6 +74,8 @@ function accNotesHTML(){ if(!accEd()) return `<p class="acc-none">저장한 뒤�
                : `<div class="an-t">${esc(n.text||'')}</div>${n.del ? '' : accPhs(n.photos)}`) + `</li>`; }).join('')}</ol>` : ''); }
 let accTab='side', accTabId='';
 function accSidePaint(row, ro){ const side=document.getElementById('accSide'), box=document.querySelector('#editModal .edit-box'), tabs=document.getElementById('accTabs'); if(!side) return;
+  box.classList.toggle('acc-quick', OPS_PAGE.fields===ACC_QFIELDS);
+  if(OPS_PAGE.fields===ACC_QFIELDS){ box.classList.remove('acc-wide'); side.hidden=true; if(tabs) tabs.hidden=true; $('#eForm').dataset.tab='info'; accTabId=''; return; }   // 짧은 칸(휴대폰 새 접수)에는 진행 묶음 없이 (2026-12-01)
   box.classList.add('acc-wide'); side.hidden=false; if(tabs) tabs.hidden=false;   // 새로 접수할 때부터 진행 단계 · 뒤처리 묶음이 다 보임 (2026-11-28 · 새 접수의 단계는 「저장」할 때 같이 저장 · 추후과업 · 메모는 저장한 뒤)
   const rid=row ? row.r.id : 'new'; if(accTabId!==rid){ accTabId=rid; accTab=row ? 'side' : 'info'; accDraft.tk=accDraft.note=accDraft.edit=accDraft.edTx=accDraft.who=''; accDraft.ph=[]; }
   $('#eForm').dataset.tab=accTab; if(tabs) tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.acctab===accTab));
@@ -175,13 +177,19 @@ function accRender(hit){
   if(!list.length){ $('#list').innerHTML=hand+`<p class="empty">${rows.length ? '조건에 맞는 사고가 없습니다.' : '아직 접수된 사고가 없습니다.'}</p>`; return; }
   const what=d=>accWhat(d).split('\n')[0].slice(0,40);
   if(ACC_MQ.matches){ $('#list').innerHTML=hand+`<div class="acc-cards">${list.map(x=>{ const d=x.d, s=accStatus(d);
-      return `<div class="acc-card${s==='처리 완료'?' closed':''}" data-edit="${esc(x.r.id)}" role="button" tabindex="0"><div class="ac-t">${accTag(s)}<b>${esc(accWhen(d))}</b></div><div class="ac-p">${esc([d.place, d.type].filter(Boolean).join(' · '))}</div>${what(d)?`<div class="ac-w">${esc(what(d))}</div>`:''}<div class="ac-o">담당 ${esc(accOwner(d, x.r))}${accMine(x)?'':' · 보기 · 메모만'}</div></div>`; }).join('')}</div>`; return; }
+      return `<div class="acc-card${s==='처리 완료'?' closed':''}" data-edit="${esc(x.r.id)}" role="button" tabindex="0"><div class="ac-t">${accTag(s)}<b>${esc(accWhen(d))}</b></div><div class="ac-p">${esc([d.place, d.type].filter(Boolean).join(' · '))}</div>${what(d)?`<div class="ac-w">${esc(what(d))}</div>`:''}<div class="ac-o">담당 ${esc(accOwner(d, x.r)||'없음')}${accMine(x)?'':' · 보기 · 메모만'}</div></div>`; }).join('')}</div>`; return; }
   $('#list').innerHTML=hand+`<div class="acc-tw"><table class="tbl acc-tbl"><thead><tr><th>사고 일시</th><th>장소</th><th>구분</th><th>사고 대상자</th><th>사고 내용</th><th>담당자</th><th>단계</th></tr></thead><tbody>${list.map(x=>{ const d=x.d, s=accStatus(d), mine=accMine(x);
-    return `<tr class="acc-row${s==='처리 완료'?' closed':''}" data-edit="${esc(x.r.id)}" tabindex="0"><td class="nw">${esc(accWhen(d))}</td><td>${esc(d.place||'')}</td><td class="nw">${esc(d.type||'')}</td><td>${esc(d.person||'')}</td><td>${esc(what(d))}</td><td class="nw">${esc(accOwner(d, x.r))}</td>`
+    return `<tr class="acc-row${s==='처리 완료'?' closed':''}" data-edit="${esc(x.r.id)}" tabindex="0"><td class="nw">${esc(accWhen(d))}</td><td>${esc(d.place||'')}</td><td class="nw">${esc(d.type||'')}</td><td>${esc(d.person||'')}</td><td>${esc(what(d))}</td><td class="nw">${esc(accOwner(d, x.r)||'없음')}</td>`
       + `<td class="nw">${accTag(s)}</td>`
       + `</tr>`; }).join('')}</tbody></table></div>`;
 }
 
+// ---------- 휴대폰 · 로그인 없이 접수 (2026-12-01 · 운영팀 「모바일에서 로그인 없이 · 편하게 등록」 · 분실물 찾기와 같은 방식) ----------
+//  로그인하지 않았으면(ACC_GUEST) 접수만: 아래 짧은 칸(ACC_QFIELDS)으로 서버 accAdd · 사진 accImgPut (목록 · 고치기 · 개인정보 보기는 로그인한 사람만 — 서버에 읽는 동작이 없음)
+//   담당자 없이 「접수」로 저장 → 첫 화면 공통 업무 「사고 접수」(js/portal.js · 누르면 accident.html?open=) · 로그인한 사람이 열어 저장하면 그 사람이(또는 고른 담당자가) 담당 → 공통 업무에서 빠짐
+//  로그인했어도 휴대폰 폭(700px 아래)에서 새로 접수할 때는 같은 짧은 칸 (저장은 예전대로 · 나머지 칸은 저장한 뒤 열어서)
+const ACC_GUEST = !opsKey();
+let ACC_FIELDS = null;   // 아래 OPS_PAGE.fields (긴 칸 · PC)
 const ACC_PLACES = ['소대','쉼자리길','가가빈빈','현암','소요헌','남명','별유동천','소백세심대','몽몽마방','몽몽차방','곡신문','주차장','매표소'];
 const OPS_PAGE =
 { key:'accident', title:'사고현황 접수', add:'사고 접수', hint:'', members:true,
@@ -198,7 +206,7 @@ const OPS_PAGE =
       {type:'head', l:'대표 예약자 · 사고 대상자', col:1},
       {k:'booker', l:'대표 예약자 이름', type:'text'}, {k:'bookerPhone', l:'대표 예약자 연락처', ...accTel('대표 예약자 연락처')},
       {k:'bookerSame', w:2, html:d=>`<label class="acc-same"><input type="checkbox" id="accSame"${d.bookerSame?' checked':''}> 사고 대상자가 대표 예약자와 같음</label>`},   // 체크하면 사고 대상자 이름 · 연락처 = 대표 예약자의 것 (적는 대로 따라감 · 아래 「사고 대상자 = 대표 예약자」)
-      {k:'person', l:'사고 대상자 이름', type:'text'}, {k:'phone', l:'사고 대상자 연락처', ...accTel('사고 대상자 연락처')},
+      {k:'person', l:'사고 대상자 이름', type:'text', req:()=>!accEd()}, {k:'phone', l:'사고 대상자 연락처', ...accTel('사고 대상자 연락처'), req:()=>!accEd()},   // 꼭 넣기 = 새로 접수할 때만 (2026-12-01 운영팀 · 예전 사고를 고칠 때는 비어 있어도 저장됨 — 사고 일자 · 장소와 같은 방식)
       {k:'personNote', l:'대상자 비고 (성별 · 연령대 등)', type:'text', w:2},
       {k:'erp', l:'예약 내역 (상품 정보)', type:'textarea', w:2, show:d=>!!String(d.erp||'').trim()},   // 「예약 내역 넣기」로 넣은 글 그대로 (넣은 뒤에만 보임 · 고칠 수 있음)
 
@@ -239,7 +247,7 @@ const OPS_PAGE =
     render:accRender,
     owner:(d, r)=>accOwner(d, r),
     lockBy:row=>accMine(row) ? '' : accOwner(row.d, row.r),
-    normalize:d=>{ d.status=accStatus(d); if(d.what!=null) d.what=accWhat(d); if(accEd() && !d.owner) d.owner=accOwner(d, editRow.r); delete d._tasks; delete d._notes; delete d._copy; },
+    normalize:d=>{ d.status=accStatus(d); if(d.what!=null) d.what=accWhat(d); if(accEd() && !d.owner) d.owner=accOwner(d, editRow.r) || (ACC_GUEST ? '' : accMe()); delete d._tasks; delete d._notes; delete d._copy; },
     onField:(k, d)=>{ if(k==='status') accStageDate(d); },
     afterPaint:(f, row, ro)=>{ accSidePaint(row, ro); accSameLock(); accOwnerPaint(ro); accSecPaint(); accDirtyPaint(); const h=document.getElementById('accLock'); if(h){ h.hidden=!ro; h.textContent = ro ? `담당자 ${ro} · 보기와 메모만 됩니다` : ''; } },
     // 저장한 뒤: 새 사고 = 담당자의 나의 할일에 한 건 · 담당자를 바꿨으면 남은 과업을 새 담당자에게 · 처리 완료면 남은 과업을 끝냄
@@ -257,6 +265,21 @@ const OPS_PAGE =
         if(s1!==s0 && s1>0) await accFire('st'+s1, nr, o);
         if(accEd() && editRow.r.id===id) accSide(); }catch(e){ accFail(e); } },
     afterDel:row=>{ accTasksClose(row.r.id); if(!accEd() || editRow.r.id===row.r.id) openEdit(null); } };
+ACC_FIELDS = OPS_PAGE.fields;
+// 짧은 칸 (휴대폰 · 로그인 없이) — 저장 이름은 긴 칸과 같음. 서버 accAdd 가 받는 칸도 이것뿐
+const ACC_QFIELDS = [
+  {k:'date', l:'사고 일자', type:'date', def:()=>opsToday(), req:()=>true}, {k:'time', l:'사고 시각', type:'time'},
+  {k:'type', l:'구분', type:'select', opts:['부상','시설 파손','분실 · 도난','민원','기타'], def:()=>'부상'},
+  {k:'place', l:'사고 장소', type:'text', ph:'예: 소요헌 안 계단', list:ACC_PLACES, req:()=>true},
+  {k:'what', l:'사고 내용', type:'textarea', w:2},
+  {k:'person', l:'사고 대상자 이름', type:'text', req:()=>true}, {k:'phone', l:'사고 대상자 연락처', ...accTel('사고 대상자 연락처'), req:()=>true},
+  {k:'injury', l:'부상 부위', type:'text', w:2},
+  {k:'photos', l:'현장 사진', type:'photos', w:2},
+  {k:'staff', l:ACC_GUEST ? '접수자 이름' : '현장 대응 직원', type:'text', w:2, def:()=>accMe()},
+  ...(ACC_GUEST ? [] : [{k:'owner', def:()=>accMe(), html:()=>'<i class="ef-none"></i>'}]) ];
+let accGDone=false;   // 로그인 없이 접수가 끝났음 → 「접수되었습니다」 화면 (아래 첫 화면)
+if(ACC_GUEST) Object.assign(OPS_PAGE, { guest:1, guestList:null, guestAdd:'accAdd', guestImg:'accImgPut', members:false, fields:ACC_QFIELDS, render:()=>{}, lockBy:()=> '', afterSave:()=>{ accGDone=true; },
+  afterPaint:()=>{ accSidePaint(null, ''); $('#eTitle').textContent='사고 접수'; $('#eSave').textContent='접수'; accDirtyPaint(); } });
 
 // ---------- 첫 화면 = 사고 한 건을 접수 · 고치는 곳 · 목록은 헤더의 「사고 목록」 (2026-11-28 · 단체 화면처럼) ----------
 //  공통 엔진(opsboard.js)은 저장 · 삭제 · Esc 때 #editModal 을 숨긴다 — 이 화면에서는 늘 떠 있어야 하므로 숨겨지면 바로 다시 보인다:
@@ -264,11 +287,14 @@ const OPS_PAGE =
 let accGo='';
 const accListEl = () => document.getElementById('accListModal');
 function accListOpen(on){ accListEl().hidden=!on; if(on){ if(typeof pull==='function') pull(); setTimeout(()=>$('#q')?.focus(), 0); } }
-new MutationObserver(()=>{ const m=document.getElementById('editModal'); if(!m.hidden){ accStartShow(false); return; } if(accStartOn) return;
+new MutationObserver(()=>{ const m=document.getElementById('editModal'); if(!m.hidden){ accStartShow(false); accDoneShow(false); return; } if(accStartOn || accDoneOn) return;
+  if(ACC_GUEST){ if(accGDone){ accGDone=false; accDoneShow(true); return; } m.hidden=false; return; }   // 로그인 없이: 접수가 끝났으면 「접수되었습니다」 · 그 밖(Esc 등)은 적던 것 그대로
   if(accGo){ const id=accGo; accGo=''; const x=rows.find(y=>y.r.id===id) || (putRow.last && putRow.last.r.id===id ? putRow.last : null); if(x){ openEdit(x); return; } }
   m.hidden=false; }).observe(document.getElementById('editModal'), {attributes:true, attributeFilter:['hidden']});
 document.addEventListener('DOMContentLoaded', ()=>{ $('#bTitle').textContent='사고 목록';
-  const open0=openEdit; openEdit=function(){ const r=open0.apply(this, arguments); accBase=JSON.parse(JSON.stringify(form)); accDirtyPaint(); return r; };   // 사고를 열 때마다 「처음 값」을 잡아 둠 (저장 안 한 수정 표시 · 아래)
+  const open0=openEdit; openEdit=function(row){ OPS_PAGE.fields = ACC_GUEST || (ACC_MQ.matches && !row) ? ACC_QFIELDS : ACC_FIELDS;   // 휴대폰에서 새로 접수 · 로그인 없이 = 짧은 칸 (위 「휴대폰 · 로그인 없이 접수」)
+    const r=open0.apply(this, arguments); accBase=JSON.parse(JSON.stringify(form)); accDirtyPaint(); return r; };   // 사고를 열 때마다 「처음 값」을 잡아 둠 (저장 안 한 수정 표시 · 아래)
+  if(ACC_GUEST){ accStartShow(false); openEdit(null); return; }   // 로그인 없이: 바로 접수 칸
   if(new URLSearchParams(location.search).get('open')) { accStartShow(false); setTimeout(()=>{ if(document.getElementById('editModal').hidden) openEdit(null); }, 4000); }   // ?open=기록 은 공통 엔진이 목록을 받은 뒤에 엶 · 못 찾으면 빈 접수
   else { accStartShow(true); setTimeout(()=>$('#accStartQ')?.focus(), 0); } });
 document.addEventListener('click', e=>{ const t=e.target; if(!t.closest) return;
@@ -308,7 +334,7 @@ document.addEventListener('keydown', e=>{ const m=document.getElementById('accEr
 
 // ---------- 제목 줄의 담당자 (2026-11-28 · 사고 개요에서 꺼내 제목 줄 오른쪽 「삭제」 · 「저장」 옆으로) ----------
 //  고르면 form.owner 만 바뀌고 「저장」을 눌러야 저장된다 (남은 추후과업을 새 담당자에게 넘기는 것은 OPS_PAGE.afterSave). 담당자가 아닌 사람에게는 잠겨 보인다.
-function accOwnerPaint(ro){ const s=document.getElementById('accOwnerSel'); if(!s) return; const v=form.owner || (accEd() ? accOwner(form, editRow.r) : accMe());
+function accOwnerPaint(ro){ const s=document.getElementById('accOwnerSel'); if(!s) return; const v=form.owner || (accEd() ? accOwner(form, editRow.r) : '') || accMe();   // 담당자 없이 들어온 사고(로그인 없이 접수 · 2026-12-01)는 연 사람 — 저장하면 그 사람이 담당
   s.innerHTML=[...new Set([...(window.opsMembers||[]), accMe(), v].filter(Boolean))].map(n=>`<option${n===v?' selected':''}>${esc(n)}</option>`).join(''); s.disabled=!!ro; }
 document.addEventListener('change', e=>{ if(e.target.id==='accOwnerSel') form.owner=e.target.value; });
 
@@ -326,7 +352,10 @@ document.addEventListener('keydown', e=>{ if((e.key==='Enter' || e.key===' ') &&
 
 // ---------- 첫 화면의 찾기 (2026-11-28 · 단체 화면의 「어느 단체인가요?」처럼) ----------
 //  처음 들어오면 접수 화면 대신 찾기 상자만 보인다. 사고를 열거나(찾은 줄 · 사고 목록) 새 접수를 시작하면 걷힌다 (#editModal 이 보이면 걷음 · 위 「첫 화면」의 MutationObserver)
-var accStartOn=false;
+var accStartOn=false, accDoneOn=false;
+// 로그인 없이 접수가 끝나면 (2026-12-01): 「접수되었습니다」 + 「새 사고 접수」 (#accDone)
+function accDoneShow(on){ accDoneOn=!!on; const b=document.getElementById('accDone'); if(b) b.hidden=!on; }
+document.addEventListener('click', e=>{ if(e.target.id==='accDoneNew'){ accDoneShow(false); openEdit(null); } });
 function accStartShow(on){ accStartOn=!!on; const b=document.getElementById('accStart'); if(b) b.hidden=!on; if(on) accStartPaint(); }
 function accStartPaint(){ const ul=document.getElementById('accStartList'), q=(document.getElementById('accStartQ')?.value||'').trim().toLowerCase(); if(!ul) return;
   if(!q){ ul.innerHTML=''; return; }
@@ -350,7 +379,7 @@ function accDirtyPaint(){ const b=document.getElementById('eSave'); if(b) b.clas
 //  화면에서만 바뀌고 「저장」을 눌러야 저장된다(노란 점). 되돌리기 = 진행 단계의 「이전 단계로」 또는 앞 마디 누르기. 칸을 다시 그리지 않는다(적던 자리 · 초점이 그대로)
 var accSecOf=null;
 function accAuto(k){ if(!k || (typeof roBy!=='undefined' && roBy)) return;
-  if(!accSecOf){ accSecOf={}; let s=0; OPS_PAGE.fields.forEach(f=>{ if(f.type==='head') s=f.sec||0; else if(f.k) accSecOf[f.k]=s; }); }
+  if(!accSecOf){ accSecOf={}; let s=0; ACC_FIELDS.forEach(f=>{ if(f.type==='head') s=f.sec||0; else if(f.k) accSecOf[f.k]=s; }); }
   const n=accSecOf[k], v=form[k]; if(!n || v==null || String(v).trim()==='') return;
   if(n<=ACC_ST.indexOf(accStatus(form))) return;
   form.status=ACC_ST[n]; accStageDate(form);
