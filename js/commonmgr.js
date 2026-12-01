@@ -92,7 +92,7 @@ function cmGoneList(assigned){ const done=cmData().done||{}, by=new Map();
 // 첫 화면 공통 업무 줄의 담당자 고르기(data-cmwho · js/portal.js cmWho)에서 멤버를 고르면 마감을 정하는 창 → 「배정」:
 //  ① 그 사람의 개인 업무 줄을 새로 만듦 (통화 구분 「개인업무」 · 나의 할일의 업무와 같은 모양 · d.cm = {id, keys, made, href, by, at} 로 원래 공통 업무를 가리킴)
 //  ② 공통 업무에는 없앰과 같은 자리에 배정 표시: done[알림 id][열쇠] = {at, by, what, made, to(담당), task(개인 업무 줄 id)} → 모든 사람의 공통 업무에서 빠짐 (줄을 지우지 않음 · 예전 화면도 이 표시로 가림)
-// 되돌리기 = 「관리」 창 아래 「배정한 공통 업무」 또는 배정 직후 알림의 「되돌리기」: 표시를 빼고(공통 업무로 돌아옴) 만들어 둔 개인 업무는 삭제 표시.
+// 되돌리기 = 「관리」 창 제목 줄의 「배정한 업무」 단추(목록 창) 또는 배정 직후 알림의 「되돌리기」: 표시를 빼고(공통 업무로 돌아옴) 만들어 둔 개인 업무는 삭제 표시.
 // 원래 일이 끝나면(분실물 처리완료 등) 배정된 개인 업무도 함께 안 보임 — js/opslib.js opsCmEnded
 let cmwPick=null;
 function cmwClose(){ const M=document.getElementById('cmwModal'); if(M){ M.hidden=true; M.innerHTML=''; } cmwPick=null; }
@@ -223,7 +223,6 @@ document.addEventListener('click', async e=>{ const M=document.getElementById('d
 
 // ---------- 관리 창 ----------
 const cmMgrBtn = `<button type="button" class="cm-btn" id="cmMgrBtn" title="공통 업무에 무엇을 알릴지 고치기 · 추가 · 삭제">관리</button>`;
-let cmBackOpen=false, cmAsgOpen=false;   // 「없앤 공통 업무」 · 「배정한 공통 업무」를 펼쳐 둔 채로 다시 그림
 let cmDraft=null;   // 창에서 고치는 중인 것 {rules, stock:{next, cycle}, agency:{cycle}}
 function cmOpen(){
   const st=(histOf('stockcfg')||{}).d||{}, ag=histOf('agencydb')||{};
@@ -266,11 +265,9 @@ function cmPaint(){
       + (dz ? `<button type="button" class="btn-sm primary" data-cmundo="${cmEsc(r.id)}">되돌리기</button>` : `<button type="button" class="cm-x" data-cmdel="${cmEsc(r.id)}" title="${r.sys?'지우기 (아래 「지운 기본 알림」에서 되살릴 수 있음)':'지우기'}">×</button>`)
       + `</div>`; };
   m.innerHTML = `<section class="cm-panel" role="dialog" aria-modal="true" aria-labelledby="cmTitle">`
-    + `<h2 id="cmTitle">공통 업무 알림 관리 <span class="sp"></span><button type="button" class="btn-sm primary" id="cmAdd">＋ 새 공통 업무</button><button type="button" class="win-x in-row" id="cmNo" title="닫기 (Esc)" aria-label="닫기">×</button></h2>`
+    + `<h2 id="cmTitle">공통 업무 알림 관리 <span class="sp"></span><span class="cm-hb"><button type="button" class="btn-sm primary" id="cmAdd">＋ 새 공통 업무</button>${cmListBtns()}</span><button type="button" class="win-x in-row" id="cmNo" title="닫기 (Esc)" aria-label="닫기">×</button></h2>`
     + `<div class="cm-list">${live.map(row).join('') || '<p class="hint">알림이 없습니다.</p>'}</div>`
     + (gone.length ? `<details class="cm-gone"><summary>지운 기본 알림 ${gone.length}개</summary>${gone.map(r=>`<div class="cm-g1"><b>${cmEsc(r.title)}</b> <span class="hint">${cmEsc(r.when)}</span><button type="button" class="btn-sm primary" data-cmback="${cmEsc(r.id)}">되살리기</button></div>`).join('')}</details>` : '')
-    + (cmGoneList().length ? `<details class="cm-gone cm-back"${cmBackOpen?' open':''}><summary>없앤 공통 업무 ${cmGoneList().length}개 (최근 것부터)</summary>${cmGoneList().map((g,i)=>`<div class="cm-g1"><b>${cmEsc(g.what)}</b> <span class="hint">생성일 ${cmEsc(SY.dateDisp(g.made))} · ${cmEsc(SY.dateDisp(opsYmd(g.at)))} ${cmEsc(g.by)} 없앰</span><button type="button" class="btn-sm primary" data-cmrestore="${i}">되살리기</button></div>`).join('')}</details>` : '')
-    + (cmGoneList(1).length ? `<details class="cm-gone cm-asg"${cmAsgOpen?' open':''}><summary>배정한 공통 업무 ${cmGoneList(1).length}개 (최근 것부터)</summary>${cmGoneList(1).map((g,i)=>`<div class="cm-g1"><b>${cmEsc(g.what)}</b> <span class="hint">생성일 ${cmEsc(SY.dateDisp(g.made))} · ${cmEsc(SY.dateDisp(opsYmd(g.at)))} ${cmEsc(g.by)} → ${cmEsc(g.to)} 배정${cmTaskDone(g.task)?' · 끝냄':''}</span>${cmTaskDone(g.task) ? '' : `<button type="button" class="btn-sm primary" data-cmunassign="${i}">되돌리기</button>`}</div>`).join('')}</details>` : '')
     + `<p class="err" id="cmErr"></p><div class="cm-btns"><span class="hint" id="cmLog">${cmLastLog()}</span><button type="button" class="btn-sm primary" id="cmOk">저장</button></div></section>`;
   m.querySelectorAll('.dpick').forEach(p=>cmDateBox(p));
 }
@@ -305,15 +302,37 @@ document.addEventListener('click', async e=>{
   const d=e.target.closest('[data-cmdel]'); if(d){ cmDraft.del.add(d.dataset.cmdel); cmPaint(); return; }
   const u=e.target.closest('[data-cmundo]'); if(u){ cmDraft.del.delete(u.dataset.cmundo); cmPaint(); return; }
   const b=e.target.closest('[data-cmback]'); if(b){ const r=cmFind(b.dataset.cmback); if(r){ r.removed=false; r.on=true; } cmPaint(); return; }
-  const rs=e.target.closest('[data-cmrestore]'); if(rs){ const g=cmGoneList()[+rs.dataset.cmrestore]; if(!g) return; rs.disabled=true; cmBackOpen=true;   // 되살리기: 바로 저장 (위에서 고치던 것은 그대로 둠)
-    try{ await cmPut(CM_ID, CM_TYPE, h=>{ h.done={...(h.done||{})}; const o={...(h.done[g.id]||{})}; g.keys.forEach(k=>{ delete o[k]; }); h.done[g.id]=o; return h; }, `되살림 ${g.what}`.slice(0,80)); cmRefresh(); cmPaint(); }
-    catch(err){ rs.disabled=false; m.querySelector('#cmErr').textContent='되살리지 못했습니다: '+(err.code||err.message); } return; }
-  const ua=e.target.closest('[data-cmunassign]'); if(ua){ const g=cmGoneList(1)[+ua.dataset.cmunassign]; if(!g) return; ua.disabled=true; cmAsgOpen=true;   // 배정 되돌리기: 바로 저장 (공통 업무로 돌아오고 · 만들어 둔 개인 업무는 삭제 표시)
-    try{ await cmUnassign(g); cmPaint(); }
-    catch(err){ ua.disabled=false; m.querySelector('#cmErr').textContent='되돌리지 못했습니다: '+(err.code||err.message); } return; }
+  const lb=e.target.closest('[data-cmlist]'); if(lb){ cmlOpen(lb.dataset.cmlist); return; }
   if(e.target.closest('#cmOk')) cmSave();
 });
-document.addEventListener('keydown', e=>{ const m=document.getElementById('cmModal'); if(e.key==='Escape' && m && !m.hidden && !(e.target.classList && e.target.classList.contains('dtxt') && e.target.dataset.editing)){ m.hidden=true; cmDraft=null; } });
+document.addEventListener('keydown', e=>{ const m=document.getElementById('cmModal'); if(e.key==='Escape' && m && !m.hidden && !cmlIsOpen() && !(e.target.classList && e.target.classList.contains('dtxt') && e.target.dataset.editing)){ m.hidden=true; cmDraft=null; } });
+// 「없앤 공통 업무」 · 「배정한 공통 업무」 (2026-12-01 · 운영팀 요청): 관리 창 아래 접힘 목록 → 제목 줄의 단추 둘(개수 · 0개면 안 보임) · 누르면 그 목록 창 (관리 창 위에 뜸 · 고치던 것은 그대로)
+//  되살리기 · 배정 되돌리기는 누르는 대로 바로 저장 (예전과 같음) → 목록 창과 제목 줄의 개수를 다시 그림
+const CML = {back:{t:'없앤 공통 업무', b:'없앤 업무'}, asg:{t:'배정한 공통 업무', b:'배정한 업무'}};
+const cmlRows = k => cmGoneList(k==='asg' ? 1 : 0);
+function cmListBtns(){ return Object.keys(CML).map(k=>{ const n=cmlRows(k).length; return n ? `<button type="button" class="btn-sm primary" data-cmlist="${k}">${CML[k].b} ${n}</button>` : ''; }).join(''); }
+let cmlKey=null;
+const cmlIsOpen = () => { const M=document.getElementById('cmlModal'); return !!(M && !M.hidden); };
+function cmlClose(){ const M=document.getElementById('cmlModal'); if(M){ M.hidden=true; M.innerHTML=''; } cmlKey=null; }
+function cmlOpen(k){ cmlKey=k; let M=document.getElementById('cmlModal'); if(!M){ M=document.createElement('div'); M.id='cmlModal'; M.className='cm-modal'; document.body.appendChild(M); }
+  M.hidden=false; cmlPaint(); const P=M.querySelector('.cml-panel'); if(P) P.focus(); }
+function cmlPaint(){ const M=document.getElementById('cmlModal'); if(!M || !cmlKey) return; const k=cmlKey, L=cmlRows(k);
+  const one = (g,i) => k==='asg'
+    ? `<div class="cm-g1"><b>${cmEsc(g.what)}</b> <span class="hint">생성일 ${cmEsc(SY.dateDisp(g.made))} · ${cmEsc(SY.dateDisp(opsYmd(g.at)))} ${cmEsc(g.by)} → ${cmEsc(g.to)} 배정${cmTaskDone(g.task)?' · 끝냄':''}</span>${cmTaskDone(g.task) ? '' : `<button type="button" class="btn-sm primary" data-cmunassign="${i}">되돌리기</button>`}</div>`
+    : `<div class="cm-g1"><b>${cmEsc(g.what)}</b> <span class="hint">생성일 ${cmEsc(SY.dateDisp(g.made))} · ${cmEsc(SY.dateDisp(opsYmd(g.at)))} ${cmEsc(g.by)} 없앰</span><button type="button" class="btn-sm primary" data-cmrestore="${i}">되살리기</button></div>`;
+  M.innerHTML = `<div class="cm-panel cmx-panel cml-panel" role="dialog" aria-modal="true" aria-labelledby="cmlT" tabindex="-1"><h2 id="cmlT">${CML[k].t} ${L.length}개</h2><button type="button" class="win-x" data-cmlno title="닫기 (Esc)" aria-label="닫기">×</button>`
+    + `<div class="cml-list">${L.map(one).join('') || `<p class="hint">${CML[k].t}가 없습니다.</p>`}</div><p class="err" id="cmlErr"></p></div>`;
+  const H=document.querySelector('#cmModal .cm-hb'); if(H){ H.querySelectorAll('[data-cmlist]').forEach(b=>b.remove()); H.insertAdjacentHTML('beforeend', cmListBtns()); } }
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && cmlIsOpen()){ e.preventDefault(); cmlClose(); } });
+document.addEventListener('click', async e=>{ const M=document.getElementById('cmlModal'); if(!M || M.hidden || !M.contains(e.target)) return;
+  if(e.target===M || e.target.closest('[data-cmlno]')){ cmlClose(); return; }
+  const err=M.querySelector('#cmlErr');
+  const rs=e.target.closest('[data-cmrestore]'); if(rs){ const g=cmGoneList()[+rs.dataset.cmrestore]; if(!g) return; rs.disabled=true;   // 되살리기: 바로 저장 (관리 창에서 고치던 것은 그대로 둠)
+    try{ await cmPut(CM_ID, CM_TYPE, h=>{ h.done={...(h.done||{})}; const o={...(h.done[g.id]||{})}; g.keys.forEach(k=>{ delete o[k]; }); h.done[g.id]=o; return h; }, `되살림 ${g.what}`.slice(0,80)); cmRefresh(); cmlPaint(); }
+    catch(er){ rs.disabled=false; err.textContent='되살리지 못했습니다: '+(er.code||er.message); } return; }
+  const ua=e.target.closest('[data-cmunassign]'); if(ua){ const g=cmGoneList(1)[+ua.dataset.cmunassign]; if(!g) return; ua.disabled=true;   // 배정 되돌리기: 바로 저장 (공통 업무로 돌아오고 · 만들어 둔 개인 업무는 삭제 표시)
+    try{ await cmUnassign(g); cmlPaint(); }
+    catch(er){ ua.disabled=false; err.textContent='되돌리지 못했습니다: '+(er.code||er.message); } return; } });
 async function cmSave(){
   const m=document.getElementById('cmModal'), err=m.querySelector('#cmErr'), ok=m.querySelector('#cmOk'); err.textContent='';
   const D=cmDraft, keep=D.rules.filter(r=>!D.del.has(r.id) || r.sys).map(r=>D.del.has(r.id) ? {...r, removed:true} : r);
