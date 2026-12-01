@@ -76,3 +76,23 @@
   #addModal,#endModal{padding:12px}
   .pm-win .dm-btns .btn{flex:1}
 }
+/* 만료 알림 창 (2026-12-01 · 제목 옆 「만료 알림」 단추 · js/promo.js alList) */
+.pm-albtn{font-family:var(--sans)}
+#alModal{overflow:auto;padding-top:60px}
+.pmodal .panel.pm-alwin{max-width:640px;outline:none}
+.pm-alform{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);align-items:end}
+.pm-form label.pm-alon{flex-direction:row;align-items:center;gap:6px;height:34px;font-size:var(--fs-13);color:var(--ink);cursor:pointer}
+.pm-form label.pm-alon input{width:auto;height:auto;min-height:0;margin:0}
+.pm-allist{margin-top:14px;max-height:50vh;overflow:auto;border:1px solid var(--line);border-radius:var(--r-7)}
+.pm-alt{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
+.pm-alt th{position:sticky;top:0;background:var(--card-2);color:var(--muted);font-weight:600;text-align:left;padding:6px 10px;white-space:nowrap;border-bottom:1px solid var(--line)}
+.pm-alt td{padding:7px 10px;border-bottom:1px solid var(--gray-92);vertical-align:top}
+.pm-alt td small{display:block;font-size:var(--fs-12);color:var(--muted)}
+.pm-alt tr.now td small{color:var(--alert)}
+.pm-alt tr.done td{color:var(--muted)}
+.pm-alt td.empty{text-align:center;color:var(--muted);padding:20px}
+@media (max-width:700px){
+  #alModal{padding:12px}
+  .pm-alform{grid-template-columns:minmax(0,1fr)}
+  .pm-alt th:nth-child(3),.pm-alt td:nth-child(3){display:none}
+}

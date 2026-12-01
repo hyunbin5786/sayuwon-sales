@@ -171,6 +171,52 @@
     if(e.target.closest('a') || String(getSelection()).trim()) return;   // 문서 링크 · 글자를 긁는 중이면 열지 않음
     const r=rowOf(tr.dataset.row); if(r) openWin(r); });
   SY.call({action:'members'}).then(j=>{ members=(j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean); if(T) draw(T.data()); }).catch(()=>{});
+  // ---- 만료 알림 설정 · 알림이 가는 것 (2026-12-01 · 운영팀 「알림이 가는 것을 헤더 좌측에 알림과 관리할 수 있도록 · 수정해서 알림 주기도 바뀌고」) ----
+  //  제목 옆 「만료 알림」 단추 → 창. 설정은 첫 화면 공통 업무 「관리」와 같은 자리: 공유 기록 commondb(통화 구분 「공통업무설정」) rules[] 의 id 'promo' 줄 {on, months:'2, 1', owner}
+  //   → 여기서 고치면 「관리」 창 · 첫 화면 알림에 그대로 (js/commonmgr.js cmRule · cmMonths · cmAuto 가 읽음 · 다른 칸(이름 등)은 그대로 둠 · 수정 기록 log 에 한 줄)
+  //  아래 목록 = 창의 설정으로 나갈 알림 모두(opsPromoAlerts · 고치는 대로 다시 그림): 알림 날짜 · 업체 · 만료 몇 달 전 · 받는 곳(줄 담당자 → 기본 담당 → 공통 업무) · 상태(예정 · 나감 · 배정 · 끝냄 — commondb done.promo[줄 id|m2])
+  const CMID='commondb', CMTYPE='공통업무설정', AL=$('#alModal'), ALS=$('#alSave');
+  let alItems=[], alOwn='', alBase='';
+  const alHist = () => { const it=alItems.find(x=>x.id===CMID && !x.deleted); try{ return JSON.parse((it&&it.history)||'{}')||{}; }catch(_){ return {}; } };
+  const alRule = h => ((h.rules||[]).find(r=>r.id==='promo')) || {};
+  const alParse = s => [...new Set(String(s||'').split(/[^\d]+/).map(Number).filter(n=>n>0 && n<=24))].sort((a,b)=>b-a);
+  const alSnap = () => JSON.stringify([$('#alOn').checked, alParse($('#alMonths').value).join(','), SY.names(alOwn).join(',')]);
+  const alDirty = () => ALS.classList.toggle('dirty', alSnap()!==alBase);
+  const alErr = m => { const p=$('#alErr'); p.textContent=m||''; p.hidden=!m; };
+  const alPaintOwn = () => { $('#alOwnBox').innerHTML=SY.whoBtn({sel:SY.names(alOwn), names:[...members].sort((a,b)=>a.localeCompare(b,'ko')), def:'없음', attrs:'data-alown="1"'}); };
+  function alBtnText(){ const R=alRule(alHist()), M=alParse(R.months||'2, 1'); $('#alBtn').textContent = R.on===false ? '만료 알림 꺼짐' : `만료 알림 · ${M.join(' · ')}달 전`; }
+  function alList(){ const h=alHist(), M=alParse($('#alMonths').value), done=(h.done||{}).promo||{}, td=today(), on=$('#alOn').checked;
+    const L=on && M.length && T ? opsPromoAlerts(T.data(), td, M).sort((a,b)=>a.due.localeCompare(b.due)||a.name.localeCompare(b.name,'ko')) : [];
+    $('#alList').innerHTML = `<thead><tr><th>알림 날짜</th><th>업체</th><th>알림</th><th>받는 곳</th></tr></thead><tbody>`
+      + (L.length ? L.map(a=>{ const d=done[a.id+'|'+a.kind], to=SY.names(a.owner).length ? SY.names(a.owner) : SY.names(alOwn);
+          const who = d ? esc(d.to||'') : (to.length ? esc(to.join(', ')) : '공통 업무'), st = d ? (d.to ? '배정' : '끝냄') : a.due<=td ? '나감' : '예정';
+          return `<tr class="${d?'done':a.due<=td?'now':''}"><td>${esc(SY.dateDisp(a.due))}</td><td>${esc(a.name)}</td><td>${esc(a.label)}</td><td>${who}<small>${st}</small></td></tr>`; }).join('')
+        : `<tr><td colspan="4" class="empty">${on?'나갈 알림이 없습니다.':'알림이 꺼져 있습니다.'}</td></tr>`) + `</tbody>`; }
+  const alClose = () => { AL.hidden=true; };
+  $('#alBtn').onclick = async () => { const b=$('#alBtn'); b.disabled=true; try{ alItems=(await SY.list()).items||[]; }catch(_){} b.disabled=false;
+    const R=alRule(alHist()); $('#alOn').checked=R.on!==false; $('#alMonths').value=alParse(R.months||'2, 1').join(', '); alOwn=String(R.owner||'');
+    alPaintOwn(); alErr(''); alBase=alSnap(); alDirty(); alList(); alBtnText(); AL.hidden=false; AL.querySelector('.pm-alwin').focus(); };
+  AL.querySelector('.win-x').onclick = alClose;
+  AL.addEventListener('keydown', e=>{ if(e.key==='Escape') alClose(); });
+  $('#alMonths').addEventListener('input', ()=>{ alErr(''); alDirty(); alList(); });
+  $('#alOn').addEventListener('change', ()=>{ alDirty(); alList(); });
+  document.addEventListener('sy-who', e=>{ if(e.detail.ds.alown==null || AL.hidden) return; alOwn=e.detail.list.join(', '); alPaintOwn(); alDirty(); alList(); });
+  ALS.onclick = async () => { const on=$('#alOn').checked, M=alParse($('#alMonths').value);
+    if(!M.length){ alErr('몇 달 전인지 숫자로 적어 주세요. (1 ~ 24)'); $('#alMonths').focus(); return; }
+    if(alSnap()===alBase){ alClose(); return; }
+    ALS.disabled=true;
+    try{ alItems=(await SY.list()).items||[]; const it=alItems.find(x=>x.id===CMID && !x.deleted), h=alHist(), now=new Date().toISOString(), me=user.name||'';
+      const months=M.join(', '), owner=SY.names(alOwn).join(', '), rules=(Array.isArray(h.rules)?h.rules:[]).map(r=>({...r})), i=rules.findIndex(r=>r.id==='promo');
+      const nr={...(i>=0 ? rules[i] : {id:'promo', sys:1}), on, months, owner}; if(i>=0) rules[i]=nr; else rules.push(nr);
+      const what=`기업 프로모션 알림 ${on?'켜짐':'꺼짐'} · ${months}달 전 · 기본 담당 ${owner||'없음'} (기업 프로모션 화면)`;
+      const item={...(it||{}), id:CMID, callType:(it&&it.callType)||CMTYPE, saved:(it&&it.saved)||now, takenBy:(it&&it.takenBy)||me, owner:'', summary:`공통 업무 알림 · ${what}`.slice(0,120),
+        history:JSON.stringify({...h, rules, log:[...(h.log||[]), {at:now, by:me, what}].slice(-200)})};
+      delete item.date; delete item.org;
+      await SY.call({action:'put', item}); SY.live.post({t:'put', item});
+      const k=alItems.findIndex(x=>x.id===CMID); if(k>=0) alItems[k]=item; else alItems.push(item);
+      alClose(); alBtnText(); toast('저장했습니다.'); }
+    catch(e){ alErr(e.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+(e.code||e.message)); }
+    finally{ ALS.disabled=false; } };
   // ---- 과업 담당 → 이 줄의 담당자 (2026-12-01 · 운영팀 요청 「나의 할일에서 담당자가 지정되면 그걸 받아서 담당자로 기록」) ----
   //  만료 알림(공통 업무 promo · 열쇠 「줄 id|m2」)을 첫 화면에서 배정하거나(js/commonmgr.js cmwOk) 담당을 바꾸면(dwSave) 그 개인 업무(d.cm.id = 'promo')의 담당(SY.ownersOf)이 정해짐
   //  → 이 화면을 열 때(· 다른 창에서 돌아올 때) 그 담당을 줄의 owner 에 적고 수정 기록에 남김 (ownerAt = 과업에서 담당을 정한 때 · ownerTask = 그 과업 id). 이미 배정해 둔 예전 과업도 같은 길로 들어옴
@@ -192,6 +238,6 @@
     finally{ ownBusy=false; } }
   document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') ownSync(); });   // 첫 화면 · 나의 할일에서 담당을 바꾸고 돌아오면
   T = syTable({ id:'promodb', type:'기업프로모션', cols:COLS, seed:SEED, nameKey:'name',
-    afterRender:draw, toast, ask, onData:()=>{ if(ownFirst){ ownFirst=false; setTimeout(ownSync, 0); } },
+    afterRender:draw, toast, ask, onData:()=>{ if(ownFirst){ ownFirst=false; setTimeout(ownSync, 0); SY.list().then(j=>{ alItems=j.items||[]; alBtnText(); }).catch(()=>{}); } },
     el:{table:'#tbl', q:'#q', st:'#st', sum:'#sum', log:'#log'} });
 })();
