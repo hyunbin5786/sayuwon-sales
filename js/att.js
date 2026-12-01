@@ -1,7 +1,7 @@
 // 근태 — 출근 · 퇴근 찍기 (2026-12-01 운영팀 요청: 구글 「팀 근태 보드」에서 출근 찍기 · 퇴근 찍기만 옮김 · 다른 기능은 나중에) — js/menu.js 가 로그인한 모든 화면에서 불러옴
 //  저장: 공유 기록(calls) 사람마다 · 달마다 한 줄 id att{YYYYMM}{이름 해시} (통화 구분 「근태」) {name, ym, days:{날짜:{in, out, auto}}, log:[{at, by, what}]}
 //   한 사람의 줄은 주로 그 사람만 고치므로 아침에 여럿이 같이 들어와도 서로의 기록을 덮지 않음 · 저장 직전 최신을 받아 그 위에
-//  자동 출근 (운영팀 「처음 접속하면 출근」): 그날 처음 보조시스템을 열면(어느 화면이든 · 새벽 4시 ~ 낮 12시) 그 시각으로 출근
+//  자동 출근 (운영팀 「처음 접속하면 출근」 · 「그날 처음 로그인했을 때 출근」): 그날 처음 보조시스템을 열면(어느 화면이든 · 로그인해 둔 채 들어와도 · 새벽 4시부터 · 2026-12-01 밤 낮 12시 제한 없앰) 그 시각으로 출근 · 첫 화면 로그인 단추로 들어오면 js/portal.js 가 그 시각으로
 //   · 근무일정표에 그 달 근무표가 있고 내가 근무자이면, 그날 근무인 날만 (쉬는 날 휴대폰으로 근무표를 봐도 찍히지 않게) · 이미 출근이나 퇴근이 있으면 안 찍음 · 한 브라우저에서 하루 한 번만 살핌
 //  퇴근 (운영팀 「중요한 것은 퇴근시간 · 출근찍기를 안 해도 퇴근찍기」): 머리줄 「퇴근 찍기」 → 창의 「퇴근 찍기」 = 지금 시각 · 출근 기록이 없어도 됨
 //  고치기: 창에서 날짜를 옮겨 출근 · 퇴근 시각을 고쳐 저장 — 누구의 것이든 (운영팀 「다 수정할 수 있도록 · 금지 권한은 나중에」) · 모두 log 에 남음
@@ -111,7 +111,7 @@ header .att-hbtn.done{background:none;border-color:var(--white-a25);font-weight:
   // ---------- 자동 출근 ----------
   async function auto(){ const n=seoul(), K='sy_att_auto', tag=n.d+'|'+ME; let v=''; try{ v=localStorage.getItem(K)||''; }catch(_){}
     await pull(); paint();
-    if(v===tag || n.h<4 || n.h>=12) return;
+    if(v===tag || n.h<4) return;   // 2026-12-01 밤: 낮 12시 제한 없앰 (운영팀 「그날 처음 로그인했을 때 출근 · 이미 찍혀 있으면 그대로」 — 로그인해 둔 채 들어와도 그날 첫 접속이면)
     const mark=()=>{ try{ localStorage.setItem(K, tag); }catch(_){} }, r=recOf(ME, n.d);
     if(r.in || r.out || !workToday(n.d)){ mark(); return; }
     const done=await save(ME, n.d, x=>{ if(x.in || x.out) return false; x.in=n.t; x.auto=1; }, `출근 ${n.t} (처음 접속 · 자동)`); mark();
