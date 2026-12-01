@@ -370,10 +370,15 @@ function calHTML(today){
   // 기간 일정: d2(끝나는 날)가 있으면 d ~ d2 의 모든 날에 보임 (예: 겨울 휴관) · 기간 안의 날은 칸 바탕을 그 구분의 연한 색
   const V=calVisits(), E=calRows(lastItems), on=(x,ds)=>x.d2 && x.d2>x.d ? (x.d<=ds && ds<=x.d2) : x.d===ds, cnt=(L,d)=>L.filter(x=>x.d===d).length;
   const badge = (c, n) => n ? `<b class="ck" style="background:${c[1]}" title="${esc(c[0])} ${n}">${n}</b>` : '';
+  // 기간 일정은 배지 대신 칸을 가로지르는 선 (2026-12-01) — 시작일 ~ 끝나는 날 이어짐 · 주가 바뀌면 다음 줄에서 이어짐 · 겹치면 줄(lane)을 나눔(위로 쌓음 · 3줄까지)
+  const isPer=x=>x.d2 && x.d2>x.d, mFirst=`${calMonth}-01`, mLast=`${calMonth}-${String(days).padStart(2,'0')}`, lane={}, laneEnd=[];
+  E.filter(x=>isPer(x) && x.d<=mLast && x.d2>=mFirst).sort((a,b)=>String(a.d).localeCompare(String(b.d)) || String(b.d2).localeCompare(String(a.d2)))
+    .forEach(x=>{ let k=laneEnd.findIndex(e=>e<x.d); if(k<0){ k=laneEnd.length; laneEnd.push(''); } laneEnd[k]=x.d2; lane[x.id]=k; });
+  const bars = (ds, dow) => E.filter(x=>isPer(x) && on(x,ds) && lane[x.id]<3).map(x=>`<span class="cbar${ds===x.d?' s':''}${ds===x.d2?' e':''}${dow===0?' w0':dow===6?' w6':''}" style="--ln:${lane[x.id]};background:${calCat(x)[1]}" title="${esc(x.title)}"></span>`).join('');
   let cells=''; for(let i=0;i<start;i++) cells+='<span class="cd e"></span>';
-  for(let d=1; d<=days; d++){ const ds=`${calMonth}-${String(d).padStart(2,'0')}`, dow=(start+d-1)%7, eD=E.filter(x=>on(x,ds)), rg=eD.find(x=>x.d2 && x.d2>x.d);
+  for(let d=1; d<=days; d++){ const ds=`${calMonth}-${String(d).padStart(2,'0')}`, dow=(start+d-1)%7, eD=E.filter(x=>on(x,ds)), rg=eD.find(isPer);
     cells+=`<button type="button" class="cd${ds===today?' today':''}${ds===calDay?' on':''}${rg?' rng':''}${dow===0 || CAL_HOLI.has(ds)?' sun':dow===6?' sat':''}" data-cday="${ds}"${CAL_HOLI.has(ds)?' title="공휴일"':''}${rg && ds!==calDay?` style="background:${calCat(rg)[2]}"`:''}><i>${d}</i>`
-      + badge(CAL_GRP, cnt(V,ds)) + CAL_CATS.map(c=>badge(c, eD.filter(x=>calCat(x)===c).length)).join('') + `</button>`; }
+      + badge(CAL_GRP, cnt(V,ds)) + CAL_CATS.map(c=>badge(c, eD.filter(x=>!isPer(x) && calCat(x)===c).length)).join('') + bars(ds, dow) + `</button>`; }
   const dv=V.filter(x=>x.d===calDay).sort((a,b)=>String(a.tm).localeCompare(String(b.tm))), de=E.filter(x=>on(x,calDay)).sort((a,b)=>String(a.d).localeCompare(String(b.d)) || String(a.tm||'99').localeCompare(String(b.tm||'99')));
   const per = x => x.d2 && x.d2>x.d ? `<b class="per">${esc(opsDateLabel(x.d))} ~ ${esc(opsDateLabel(x.d2))}</b> ` : '';
   const legend = `<div class="cal-lg">${[CAL_GRP, ...CAL_CATS].map(c=>`<span><i style="background:${c[1]}"></i>${esc(c[0])}</span>`).join('')}</div>`;
