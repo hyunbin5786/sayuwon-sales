@@ -33,9 +33,9 @@
     return old.rows.length;
   }
   async function load(){
-    if(!SY.getKey()){ $('#keyBox').hidden=false; $('#body').innerHTML='<tr><td colspan="9" class="hint">로그인하면 명부가 보입니다.</td></tr>'; return; }
+    if(!SY.getKey()){ $('#keyBox').hidden=false; $('#body').innerHTML='<tr><td colspan="8" class="hint">로그인하면 명부가 보입니다.</td></tr>'; return; }
     st('불러오는 중…', 'wait');
-    if(!loaded) $('#body').innerHTML=SY.skel('table', 8, {cols:9, label:'명부를 불러오는 중'});   // 받는 동안 표 자리에 스켈레톤 (2026-11-27 · js/common.js SY.skel)
+    if(!loaded) $('#body').innerHTML=SY.skel('table', 8, {cols:8, label:'명부를 불러오는 중'});   // 받는 동안 표 자리에 스켈레톤 (2026-11-27 · js/common.js SY.skel)
     try{
       let j=await SY.call({action:'clergyList'});
       if(!j.moved){ const n=await moveOld(); if(n){ toast(`예전 명부 ${n}명을 DB 로 옮겼습니다.`); j=await SY.call({action:'clergyList'}); } }
@@ -75,7 +75,7 @@
     $('#body').innerHTML = list.length ? list.map(r=>{ const n=yc[who(r)]||0;
       return `<tr class="cl-r" data-row="${esc(r.id)}" title="누르면 수정"><td class="nw">${esc(dLab(r.date))}</td><td>${esc(r.org)}</td><td class="nm">${esc(r.name)}</td><td>${esc(r.pos)}</td><td class="nw">${esc(r.phone)}</td><td>${esc(r.note)}</td><td class="nw">${esc(r.turn)}</td>`
         + `<td class="nw">${n?`<span class="cnt${n>=2?' full':''}" title="${n>=2?'올해 2회 다 씀':'올해 '+n+'회'}">${n}회</span>`:''}</td><td><button type="button" class="btn sm" data-del="${esc(r.id)}" title="이 줄 지우기">×</button></td></tr>`; }).join('')
-      : `<tr><td colspan="9" class="hint">${rows.length ? '찾은 사람이 없습니다.' : '아직 명부가 없습니다. 「엑셀 불러오기」로 명부 엑셀을 넣거나 「＋ 새로 추가」를 눌러 주세요.'}</td></tr>`;
+      : `<tr><td colspan="8" class="hint">${rows.length ? '찾은 사람이 없습니다.' : '아직 명부가 없습니다. 「엑셀 불러오기」로 명부 엑셀을 넣거나 「＋ 새로 추가」를 눌러 주세요.'}</td></tr>`;
   }
   $('#q').addEventListener('input', render);
 

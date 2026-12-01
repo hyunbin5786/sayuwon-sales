@@ -118,12 +118,20 @@
   document.addEventListener('click', e=>{ const tr=e.target.closest('tr[data-mch]'); if(!tr || selIn(tr)) return;
     const nx=tr.nextElementSibling; if(nx && nx.classList.contains('ag-mrow')){ nx.remove(); tr.classList.remove('open'); return; }
     const h=MCH.get(tr.dataset.mch); if(!h) return; tr.insertAdjacentHTML('afterend', `<tr class="ag-mrow"><td colspan="8">${h}</td></tr>`); tr.classList.add('open'); });
-  function statHtml(r, extra){
-    const items=r.items.map(x=>({...x, cat:catFor(x)})), act=items.filter(x=>x.rows), t=r.tot;
-    const h=`<div class="tw"><table class="ag-st"><thead><tr><th>순위</th><th>구분</th><th>여행사</th><th class="num">건수</th><th class="num">인원 (비중)</th><th class="num">매출 (비중)</th><th class="num">건당 인원</th><th class="num">1인당 매출</th></tr></thead><tbody>`
+  // 정렬 (2026-12-01 운영팀 「전체의 경우 순위를 매기지 말고 각 구분별로 정렬이 될 수 있도록 이름 옆에 화살표 버튼 · 기본은 인원비중 · 전체 행 우측에 정렬기준」):
+  //  srt = 1 이면(「전체」 카드) 순위 열을 빼고 열 이름마다 화살표 단추(data-agsort) · SORT = {k, d:-1 큰 것부터 / 1 작은 것부터} · 실적 없는 여행사는 늘 아래
+  const SCOLS = [['cat','구분'],['name','여행사'],['rows','건수'],['n','인원 (비중)'],['amt','매출 (비중)'],['pn1','건당 인원'],['pa1','1인당 매출']];
+  const SVAL = {cat:x=>CATS.indexOf(x.cat)<0 ? 9 : CATS.indexOf(x.cat), name:x=>x.name, rows:x=>x.rows, n:x=>x.n, amt:x=>x.amt, pn1:x=>x.rows ? x.n/x.rows : 0, pa1:x=>x.n ? x.amt/x.n : 0};
+  let SORT={k:'n', d:-1};
+  const sortLabel = () => { const c=SCOLS.find(c=>c[0]===SORT.k); return `${c[1]} ${SORT.k==='cat' || SORT.k==='name' ? (SORT.d<0 ? '역순' : '순') : (SORT.d<0 ? '높은 순' : '낮은 순')}`; };
+  function statHtml(r, extra, srt){
+    let items=r.items.map(x=>({...x, cat:catFor(x)})); const act=items.filter(x=>x.rows), t=r.tot;
+    if(srt){ const f=SVAL[SORT.k]; items=items.slice().sort((a,b)=>(b.rows>0)-(a.rows>0) || (typeof f(a)==='string' ? f(a).localeCompare(f(b),'ko') : f(a)-f(b))*SORT.d || b.n-a.n); }
+    const th = ([k,l], cls) => srt ? `<th${cls?` class="${cls}"`:''}>${l}<button type="button" class="ag-sort${SORT.k===k?' on':''}" data-agsort="${k}" title="${l}로 정렬">${SORT.k===k ? (SORT.d<0 ? '↓' : '↑') : '↕'}</button></th>` : `<th${cls?` class="${cls}"`:''}>${l}</th>`;
+    const h=`<div class="tw"><table class="ag-st"><thead><tr>${srt ? '' : '<th>순위</th>'}${SCOLS.map((c,i)=>th(c, i>1 ? 'num' : '')).join('')}</tr></thead><tbody>`
       + (act.length ? '' : '<tr><td colspan="8" class="ag-none">찾은 여행사가 없습니다.</td></tr>')
-      + items.map((x,i)=>`<tr${x.rows ? mchAttr(x, r) : ' class="dim"'}><td>${x.rows?i+1:''}</td><td>${catTag(x.cat)}</td><td><b>${esc(x.name)}</b></td><td class="num">${won(x.rows)}</td><td class="num">${won(x.n)}명 (${x.pn.toFixed(1)}%)</td><td class="num">${won(x.amt)}원 (${x.pa.toFixed(1)}%)</td><td class="num">${per(x.n, x.rows, '명')}</td><td class="num">${per(x.amt, x.n, '원')}</td></tr>`).join('')
-      + `</tbody>${act.length?`<tfoot><tr><td></td><td></td><td>합계</td><td class="num">${won(t.rows)}</td><td class="num">${won(t.n)}명${t.n?' (100.0%)':''}</td><td class="num">${won(t.amt)}원${t.amt?' (100.0%)':''}</td><td class="num">${per(t.n, t.rows, '명')}</td><td class="num">${per(t.amt, t.n, '원')}</td></tr></tfoot>`:''}</table></div>`;
+      + items.map((x,i)=>`<tr${x.rows ? mchAttr(x, r) : ' class="dim"'}>${srt ? '' : `<td>${x.rows?i+1:''}</td>`}<td>${catTag(x.cat)}</td><td><b>${esc(x.name)}</b></td><td class="num">${won(x.rows)}</td><td class="num">${won(x.n)}명 (${x.pn.toFixed(1)}%)</td><td class="num">${won(x.amt)}원 (${x.pa.toFixed(1)}%)</td><td class="num">${per(x.n, x.rows, '명')}</td><td class="num">${per(x.amt, x.n, '원')}</td></tr>`).join('')
+      + `</tbody>${act.length?`<tfoot><tr>${srt ? '' : '<td></td>'}<td></td><td>합계</td><td class="num">${won(t.rows)}</td><td class="num">${won(t.n)}명${t.n?' (100.0%)':''}</td><td class="num">${won(t.amt)}원${t.amt?' (100.0%)':''}</td><td class="num">${per(t.n, t.rows, '명')}</td><td class="num">${per(t.amt, t.n, '원')}</td></tr></tfoot>`:''}</table></div>`;
     const subs=[];
     if(r.all && r.all.rows) subs.push(`<div class="ag-sub"><h4>전체 방문 가운데</h4><table class="ag-st"><thead><tr><th></th><th class="num">건수</th><th class="num">인원</th><th class="num">매출</th></tr></thead><tbody>`
       + `<tr><td>전체</td><td class="num">${won(r.all.rows)}</td><td class="num">${won(r.all.n)}명</td><td class="num">${won(r.all.amt)}원</td></tr><tr><td>협업 여행사</td><td class="num">${won(t.rows)}</td><td class="num">${won(t.n)}명</td><td class="num">${won(t.amt)}원</td></tr>`
@@ -212,12 +220,14 @@
     if(view!=='all' && !card.has(view)) view='all';
     const ps=$('#aggPer'); ps.disabled=card.size===0; ps.innerHTML=tabsL.map(([v,l])=>`<option value="${esc(v)}"${v===view?' selected':''}>${esc(l)}</option>`).join('');   // 기간 고르기 칸 (2026-12-01 · 단추 줄 대신)
     // 「전체」 = 위 그래프의 기간들을 더한 표 (기간이 하나여도 그래프 + 표 · 2026-12-01)
-    const total = PC.length ? `<div class="ag-rec"><h3>전체 <small>${PC.length>1 ? `${esc(asc[0].label)} ~ ${esc(asc[asc.length-1].label)} · 기간 ${PC.length}개` : esc(PC[0].label)}</small></h3>${statHtml(mergeAll(PC.map(p=>p.src)))}</div>` : '';
+    const total = PC.length ? `<div class="ag-rec"><h3>전체 <small>${PC.length>1 ? `${esc(asc[0].label)} ~ ${esc(asc[asc.length-1].label)} · 기간 ${PC.length}개` : esc(PC[0].label)}</small><span class="sp"></span><small class="ag-sortlb">정렬: ${esc(sortLabel())}</small></h3>${statHtml(mergeAll(PC.map(p=>p.src)), '', 1)}</div>` : '';
     $('#records').innerHTML = !card.size ? '<p class="ag-none">아직 집계 기록이 없습니다.</p>' : view==='all' ? (PC.length ? trend + total : card.get(tabsL[1][0])) : card.get(view);
     $('#records').scrollTop=0;
   }
   let view='all';   // 집계 기록에서 보고 있는 것: 'all' 또는 기간 이름
   $('#aggPer').addEventListener('change', e=>{ view=e.target.value; paintRecords(T.data()); });
+  document.addEventListener('click', e=>{ const b=e.target.closest('[data-agsort]'); if(!b) return; const k=b.dataset.agsort, rc=$('#records'), top=rc.scrollTop, wy=scrollY;   // 정렬 화살표: 같은 열을 다시 누르면 방향만 바꿈 · 다른 열은 숫자면 큰 것부터 · 구분 · 여행사는 ㄱㄴㄷ 순부터
+    SORT = SORT.k===k ? {k, d:-SORT.d} : {k, d:(k==='cat' || k==='name') ? 1 : -1}; paintRecords(T.data()); rc.scrollTop=top; scrollTo(0, wy); });
   // 여러 기간(엑셀 기록 · 당일 누적 합)을 하나로 더함 — 여행사는 이름으로 맞춤 · 비중은 다시 계산
   function mergeAll(srcs){ const by=new Map(), all={rows:0, n:0, amt:0}, mon=new Map(), hasAll=srcs.length>0 && srcs.every(s=>s.all);   // 전체 방문이 없는 예전 기록이 하나라도 섞이면 「전체 방문 가운데」는 안 보임 (모자란 합으로 비중을 내지 않게)
     srcs.forEach(s=>{ if(s.all){ all.rows+=s.all.rows||0; all.n+=s.all.n||0; all.amt+=s.all.amt||0; }
