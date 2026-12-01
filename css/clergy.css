@@ -11,16 +11,29 @@
 .cl-addcol .cl-add .hint{flex:0 0 auto}
 @media (max-width:900px){ .cl-cols{grid-template-columns:1fr} .cl-addcol{position:static} }
 .keybox-panel .keybox{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.cl-tools{display:flex;gap:12px;align-items:center;margin:8px 0 10px}
-.cl-tools input[type=search]{height:34px;min-width:260px;border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;font:inherit;font-size:var(--fs-14)}
+.cl-tools{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin:0 0 0 auto;font:400 var(--fs-13) var(--sans)}   /* 2026-12-01: 제목 줄 오른쪽 (찾기 · 기간) */
+.cl-tools input[type=search]{height:34px;width:230px;border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;font:inherit;font-size:var(--fs-14)}
 .cl-tools label{display:inline-flex;gap:4px;align-items:center}
+/* 조회 기간 (2026-12-01 · 「올해만」 체크 대신) */
+.cl-tools{flex-wrap:wrap;row-gap:8px}
+.cl-per{display:inline-flex;gap:6px;align-items:center;color:var(--muted)}
+.cl-per .btn{white-space:nowrap;flex:none}
+.cl-per .dbox{position:relative;display:block}
+.cl-per .dbox .dtxt{height:34px;width:150px;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;font:inherit;font-size:var(--fs-14);color:var(--ink);cursor:pointer;font-variant-numeric:tabular-nums}
+.cl-per .dbox .dtxt:not([readonly]){cursor:text}
+.cl-per .dbox .dpick{position:absolute;left:0;bottom:0;width:1px!important;height:1px!important;opacity:0;pointer-events:none;border:0;padding:0}
+@media (max-width:700px){
+  .cl-tools{flex:1 1 100%;margin:0}
+  .cl-tools input[type=search]{flex:1 1 100%;min-width:0;box-sizing:border-box}
+  .cl-per{display:flex;flex:1 1 100%}
+  .cl-per .dbox{flex:1 1 0;min-width:0}
+  .cl-per .dbox .dtxt{width:100%}
+}
 .cl-t{width:100%;border-collapse:collapse;font-size:var(--fs-13-5)}
 .cl-t th{background:var(--bg);font-weight:600;text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 .cl-t td{padding:6px 8px;border-bottom:1px solid var(--gray-92);vertical-align:middle}
 .cl-t td.nw{white-space:nowrap}
 .cl-t td.nm{font-weight:600}
-.cl-t .cnt{display:inline-block;font-size:var(--fs-12);padding:0 7px;border-radius:var(--r-pill);background:var(--pine-soft);color:var(--pine);font-weight:700}
-.cl-t .cnt.full{background:var(--red-soft);color:var(--alert)}
 .cl-add{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;margin:0 0 10px}   /* 초록 테두리 · 바탕 상자는 없앰 (2026-11-28) — 칸과 버튼은 열에 그대로 */
 .cl-add label{display:flex;flex-direction:column;gap:3px;font-size:var(--fs-12);color:var(--muted)}
 .cl-add input{height:32px;border:1px solid var(--yellow-79);border-radius:var(--r-5);padding:0 8px;font:inherit;font-size:var(--fs-13-5);color:var(--ink);width:140px}
@@ -39,3 +52,22 @@
 #askMsg a{color:var(--pine)}
 .cl-addcol .hint a{color:var(--pine)}   /* 「소속 확인」 기관 검색 링크 — 기본 파란색 대신 화면의 초록 (2026-11-27) */
 .cl-add .ok{color:var(--pine)}
+/* 무료 단독 / 일행 있음 (2026-12-01) */
+.cl-add .cl-with{display:flex;gap:6px}
+.cl-add .cl-with label{flex:1 1 0;flex-direction:row;align-items:center;justify-content:center;gap:6px;min-height:var(--field-h);box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-7);background:var(--white);color:var(--ink);font-size:var(--fs-13);cursor:pointer}
+.cl-add .cl-with label:has(input:checked){background:var(--pine-soft);border-color:var(--pine);color:var(--pine);font-weight:700}
+.cl-add .cl-with input{width:auto;height:auto;margin:0;accent-color:var(--pine)}
+.cl-add label[hidden]{display:none}
+/* 줄을 누르면 고치기 창 (2026-12-01) */
+.cl-t tr.cl-r{cursor:pointer}
+.cl-t tr.cl-r:hover{background:var(--card-2)}
+.cl-edit{flex-direction:column;align-items:stretch;flex-wrap:nowrap;margin:8px 0 0}
+.cl-edit input,.cl-edit select,.cl-edit .dbox .dtxt{width:100%;box-sizing:border-box}
+/* 2026-12-01 운영팀: 「새로 추가」는 움직이지 않고, 2열은 표의 열 제목(방문일 …) 아래만 스크롤 — 넓은 화면에서 두 열을 창 높이에 맞춤 (--cl-top = 두 열이 시작하는 높이 · js/clergy.js fitCols) */
+@media (min-width:901px){
+  .cl-cols{height:calc(100vh - var(--cl-top,120px) - 16px);align-items:stretch}
+  .cl-addcol{position:static;align-self:start;max-height:100%;overflow:auto;box-sizing:border-box}
+  .cl-listcol{display:flex;flex-direction:column;min-height:0;box-sizing:border-box}
+  .cl-listcol>.tw{flex:1 1 auto;min-height:0;overflow:auto}
+  .cl-t thead th{position:sticky;top:0;z-index:1}
+}

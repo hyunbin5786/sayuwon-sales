@@ -6,10 +6,10 @@
 <title>대구대교구 무료입장 명부 · 사유원 운영 보조 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261201zi">
-<link rel="stylesheet" href="css/prep.css?v=20261201zi">
-<link rel="stylesheet" href="css/clergy.css?v=20261201zi">
-<link rel="stylesheet" href="css/menu.css?v=20261201zi">
+<link rel="stylesheet" href="css/tokens.css?v=20261201zj">
+<link rel="stylesheet" href="css/prep.css?v=20261201zj">
+<link rel="stylesheet" href="css/clergy.css?v=20261201zj">
+<link rel="stylesheet" href="css/menu.css?v=20261201zj">
 </head>
 <body>
 <!-- 고객 응대 보조 · 대구대교구 무료입장 명부 (2026-11-19): 천주교 대구대교구 수녀 · 신부 · 신학생 무료입장(연 2회) 명부.
@@ -26,19 +26,27 @@
   <!-- 1열: 새로 추가만 (2026-11-23) -->
   <section class="panel cl-addcol">
     <h2>새로 추가</h2>
-    <p class="hint">소속 확인:<a href="https://www.daegu-archdiocese.or.kr/page/org.html?srl=inst&amp;kind=f" target="_blank" rel="noopener">천주교 대구대교구 기관 검색</a></p>
+    <p class="hint">소속 확인 : <a href="https://www.daegu-archdiocese.or.kr/page/org.html?srl=inst&amp;kind=f" target="_blank" rel="noopener">천주교 대구대교구 기관 검색</a></p>
     <div id="addBox"></div>
   </section>
-  <!-- 2열: 명부 표 (엑셀 불러오기 · 찾기 · 지우기) -->
+  <!-- 2열: 명부 표 (제목 줄 오른쪽에 찾기 · 기간 · 2026-12-01 엑셀 불러오기 없앰) -->
   <section class="panel cl-listcol">
     <h2>대구대교구 무료입장 명부 <small id="sum"></small>
-      <span class="right"><span class="save-st" id="st"></span><button class="btn line-g" id="xlBtn" type="button" title="명부 엑셀(사유원_천주교_무료입장 명부)을 넣으면 그 내용으로 명부를 바꿈">엑셀 불러오기</button><input type="file" id="xlFile" accept=".xlsx,.xls" hidden></span></h2>
-    <div class="cl-tools"><input id="q" type="search" placeholder="이름 · 소속 · 연락처로 찾기" data-ime="ko" autocomplete="off"><label class="hint"><input type="checkbox" id="onlyYear"> 올해만</label></div>
-    <div class="tw"><table class="cl-t"><thead><tr><th>방문일</th><th>소속</th><th>이름</th><th>직책</th><th>연락처</th><th>비고</th><th>회차</th><th title="같은 이름 · 연락처의 올해 방문 횟수">올해</th><th></th></tr></thead><tbody id="body"></tbody></table></div>
+      <span class="right cl-tools"><span class="save-st" id="st"></span><input id="q" type="search" placeholder="이름 · 소속 · 연락처로 찾기" data-ime="ko" autocomplete="off"><span class="cl-per"><input type="date" id="pFrom"><span>~</span><input type="date" id="pTo"><button type="button" class="btn" id="pAll">전체</button></span></span></h2>
+    <div class="tw"><table class="cl-t"><thead><tr><th>방문일</th><th>소속</th><th>이름</th><th>직책</th><th>연락처</th><th>비고</th><th title="회차 (그해 몇 번째 방문)">회차(당해)</th></tr></thead><tbody id="body"></tbody></table></div>
   </section>
   </div>
 </main>
 
+<!-- 줄을 누르면 그 줄 고치기 (2026-12-01) -->
+<div class="pmodal" id="editModal" hidden>
+  <section class="panel" role="dialog" aria-modal="true" aria-labelledby="editTitle" tabindex="-1">
+    <h2 id="editTitle">명부 수정</h2>
+    <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
+    <div class="cl-add cl-edit" id="editBox"></div>
+    <div class="dm-btns"><button class="btn" id="eDel" type="button">삭제</button><span class="sp"></span><button class="btn primary" id="eSave" type="button">저장</button></div>
+  </section>
+</div>
 <!-- 삭제 · 엑셀로 바꾸기 확인 -->
 <div class="pmodal" id="askModal" hidden>
   <section class="panel" role="dialog" aria-modal="true" aria-labelledby="askTitle">
@@ -49,10 +57,9 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="js/common.js?v=20261201zi"></script>
-<script src="js/clergyorg.js?v=20261201zi"></script>
-<script src="js/clergy.js?v=20261201zi"></script>
-<script src="js/menu.js?v=20261201zi"></script>
+<script src="js/common.js?v=20261201zj"></script>
+<script src="js/clergyorg.js?v=20261201zj"></script>
+<script src="js/clergy.js?v=20261201zj"></script>
+<script src="js/menu.js?v=20261201zj"></script>
 </body>
 </html>
