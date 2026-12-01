@@ -13,6 +13,7 @@
 
 | 날짜 | 화면 | 무엇이 바뀌었나 | 어디까지 |
 |---|---|---|---|
+| 2026-12-01 | 메뉴 | 운영보조 › 운영 참고 자료의 **맨 위에 「근무일정표」** (분실물 찾기보다 위) | test 에만 |
 | 2026-12-01 | 근무일정표 (새 화면) | **근무일정표** — 메뉴 운영보조 › 운영 참고 자료. 달을 시작하면 사람마다 **휴무 규칙**(기본 자리 · 출근 시각 · 쉬는 요일)을 묻고 그대로 한 달을 채움 → PC 에서 **이름표를 끌어** 날 · 자리를 옮기거나 「휴무」 줄로 빼서 고침 · **확정** 뒤의 모든 변경은 **사유**를 골라야 함 · 수정 기록 · 휴대폰은 한 달 달력 + 고른 날의 자리별 근무자 · 머리줄 **「알림」**(매월 마지막 주 월요일 「다음 달 근무표 만들기」 · 담당) | test 에만 |
 | 2026-12-01 | 첫 화면 | **공지사항 칸 자리에 오늘 · 내일 근무자**(자리별 · 내 이름 강조) — 근무일정표를 배포하기 전까지 배포 사이트는 예전처럼 공지사항 (공지 자료는 지우지 않음) | test 에만 |
 | 2026-12-01 | 첫 화면 공통 업무 · 멤버관리 | 이름만 넣어 만든 멤버(임시 사번)마다 공통 업무 **「사번 입력 · 이름」** → 누르면 멤버관리 · 사번을 넣으면 빠짐 (단체 예약 담당 고르기 「＋ 새 멤버」 · 근무일정표 근무자 추가가 같은 길) | test 에만 |
@@ -52,7 +53,6 @@
 | 2026-11-30 | 첫 화면 › 개인 고객 응대 | 담당이 2명 이상인 과업은 사람마다 두 줄이 아니라 한 줄로 · 담당 칸은 「첫 사람 외 n」(개인 업무와 같은 모양 · 바꾸면 그 줄 사람들 모두가 고른 사람으로) · 줄마다 개인고객 응대 화면의 구분 · 채널 이름표 | 메인까지 |
 | 2026-11-30 | 첫 화면 · 나의 할일 | **마감 이름 바꿈**: 「오늘 마감」 → 「오늘까지」 · 「내일 마감」 → 「내일까지」 · 「이번주 마감」 → 「이번주까지」 · 「이번달 마감」 → 「이번달까지」 (첫 화면 기간 단추 · 「오늘까지」 칸 제목 · 나의 할일 제목과 휴대폰 고르기) | 메인까지 |
 | 2026-11-30 | 대관 규정 및 상품 | **배포 사이트에서도 보임** — 메뉴 예약보조 › 고객 응대 보조 「대관 규정 및 상품」(지금까지는 테스트 사이트에만) | 메인까지 |
-| 2026-11-30 | 첫 화면 | **칸 이름 바꿈**: 「개인고객 전화」 → 「개인 고객 응대」 · 「단체고객 전화」 → 「단체 고객 응대」 (담당자 변경 창 · 단체 준비 과업 안내 글의 그 이름도) | 메인까지 |
 
 ## 처음이라면
 
@@ -100,11 +100,11 @@
 | 예약보조 › 고객 응대 보조 | 대관 규정 및 상품 | `rent.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/rent.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/rent.html) | 쓰는 중 |
 | 예약보조 › 고객 응대 보조 | 협업 여행사 할인 현황 | `agency.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/agency.html) | 쓰는 중 |
 | 운영보조 › 예약현황 공유 | 몽몽마방 · 대관 · 도슨트 · 프로그램 · 음료쿠폰 예약 목록 (로그인 없이 보기) | `group.html?book=mb` (`rent` · `docent` · `prog` · `coupon`) | [배포](https://hyunbin5786.github.io/sayuwon-sales/group.html?book=mb) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/group.html?book=mb) | 쓰는 중 |
+| 운영보조 › 운영 참고 자료 | 근무일정표 (PC: 한 달 표 · 끌어 고침 / 휴대폰: 달력 + 그날 근무자) | `work.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/work.html) | 테스트에만 |
 | 운영보조 › 운영 참고 자료 | 분실물 찾기 (접수 · 찾기는 로그인 없이) | `lost.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/lost.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/lost.html) | 쓰는 중 |
 | 운영보조 › 운영 참고 자료 | 사고현황 접수 | `accident.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/accident.html) | 쓰는 중 |
 | 운영보조 › 운영 참고 자료 | 재고관리 | `stock.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/stock.html) | 테스트에만 |
 | 운영보조 › 운영 참고 자료 | 기업 프로모션 할인 | `promo.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/promo.html) | 쓰는 중 |
-| 운영보조 › 운영 참고 자료 | 근무일정표 (PC: 한 달 표 · 끌어 고침 / 휴대폰: 달력 + 그날 근무자) | `work.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/work.html) | 테스트에만 |
 | 운영보조 › 운영 참고 자료 | 스마트스토어 발송 보고 | `ship.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/ship.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/ship.html) | 메뉴에서 뺌 (주소로만) |
 | 홍보 보조 | 홍보 기자 리스트 | `press.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/press.html) | 테스트에만 |
 | 매뉴얼 | 고객 응대 매뉴얼 | `manual.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/manual.html) | 테스트에만 |
