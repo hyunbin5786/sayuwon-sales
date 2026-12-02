@@ -463,10 +463,17 @@ const SY_ALERT = (function(){
     '2027-01-01','2027-02-08','2027-02-09','2027-03-01','2027-05-03','2027-05-05','2027-05-13','2027-07-19','2027-08-16','2027-09-14','2027-09-15','2027-09-16','2027-10-04','2027-10-11','2027-12-27']);
   const close = () => { if(!P) return; P.wrap.remove(); P=null; };
   const fire = (ds, time, el) => document.dispatchEvent(new CustomEvent('sy-time', {detail:{ds, time, el}}));
-  const timeHTML = cur => { const h=cur ? +cur.slice(0,2) : -1, m=cur ? Math.floor(+cur.slice(3)/10)*10 : 0;
-    return `<div class="cp-time"><span>알림</span><select data-cph aria-label="시"><option value="">시각 없음</option>${Array.from({length:24},(_,i)=>`<option value="${i}"${i===h?' selected':''}>${i<12?'오전':'오후'} ${i%12||12}시</option>`).join('')}</select>`
-      + `<select data-cpm aria-label="분"${cur?'':' disabled'}>${[0,10,20,30,40,50].map(x=>`<option value="${x}"${x===m?' selected':''}>${x ? x+'분' : '정각'}</option>`).join('')}</select></div>`; };
-  const readTime = box => { const h=box.querySelector('[data-cph]').value; return h==='' ? '' : `${pad(+h)}:${pad(+box.querySelector('[data-cpm]').value)}`; };
+  // 2026-12-02 캘린더 일정: 날짜 칸에 data-trange 면 시각이 두 줄 「시작」(비면 하루 종일) · 「끝」(없어도 됨) — 값 '10:00' · '10:00~11:30' · data-ttitle = 창 제목
+  const rangeOf = v => { const m=String(v||'').match(/^\s*(\d{1,2}):(\d{2})\s*(?:~\s*(\d{1,2}):(\d{2}))?\s*$/), f=(h,mi)=>SY.timeOk(`${pad(+h)}:${mi}`);
+    if(!m || !f(m[1],m[2])) return ['','']; return [f(m[1],m[2]), m[3]!=null ? f(m[3],m[4]) : '']; };
+  const rowHTML = (cur, lab, none, k, off, keep) => { const h=cur ? +cur.slice(0,2) : -1, mins=[0,10,20,30,40,50]; let m=cur ? +cur.slice(3) : 0;
+    if(!keep) m=Math.floor(m/10)*10; else if(!mins.includes(m)){ mins.push(m); mins.sort((a,b)=>a-b); }   // 캘린더의 예전 값(10:05 등)은 그대로 보임
+    return `<div class="cp-time"><span>${lab}</span><select data-cph${k} aria-label="${lab} 시"${off?' disabled':''}><option value="">${none}</option>${Array.from({length:24},(_,i)=>`<option value="${i}"${i===h?' selected':''}>${i<12?'오전':'오후'} ${i%12||12}시</option>`).join('')}</select>`
+      + `<select data-cpm${k} aria-label="${lab} 분"${cur && !off?'':' disabled'}>${mins.map(x=>`<option value="${x}"${x===m?' selected':''}>${x ? x+'분' : '정각'}</option>`).join('')}</select></div>`; };
+  const timeHTML = (cur, range) => { if(!range) return rowHTML(cur, '알림', '시각 없음', '', false, false); const [a,b]=rangeOf(cur);
+    return rowHTML(a, '시작', '하루 종일', '', false, true) + rowHTML(b, '끝', '없음', '2', !a, true); };
+  const readOne = (box, k) => { const h=box.querySelector(`[data-cph${k}]`).value; return h==='' ? '' : `${pad(+h)}:${pad(+box.querySelector(`[data-cpm${k}]`).value)}`; };
+  const readTime = (box, range) => { const a=readOne(box, ''); if(!range || !a) return a; const b=readOne(box, '2'); return b && b>a ? `${a}~${b}` : a; };   // 끝이 시작보다 앞이면 끝은 뺌
   const gridHTML = () => { const {ym, sel}=P, today=ymdOf(new Date()), [y,mo]=ym.split('-').map(Number), first=new Date(y, mo-1, 1), start=new Date(y, mo-1, 1-first.getDay());
     let h=`<div class="cp-head"><button type="button" data-cpmv="-1" aria-label="이전 달">‹</button><b>${y}년 ${mo}월</b><button type="button" data-cpmv="1" aria-label="다음 달">›</button></div><div class="cp-grid">`
       + ['일','월','화','수','목','금','토'].map((w,i)=>`<span class="cp-w${i===0?' sun':i===6?' sat':''}">${w}</span>`).join('');
@@ -475,13 +482,14 @@ const SY_ALERT = (function(){
     return h+'</div>'; };
   // 2026-12-02 저녁: 날짜 칸 아래에 붙여 띄우던 것 → 화면 가운데 모달(뒤 가림 · 제목 · 오른쪽 위 × · 운영팀 「모달로 뜨게」)
   // 날짜 + 시각 창 (pick = 날짜 칸 · 그 칸이 없으면 시각만)
-  const open = (anchor, pick, ds, btn) => { close(); const cur=SY.timeOk(ds.tval), sel=pick ? (pick.value||'') : '';
+  const open = (anchor, pick, ds, btn) => { close(); const range=ds.trange!=null, cur=range ? rangeOf(ds.tval).filter(Boolean).join('~') : SY.timeOk(ds.tval), sel=pick ? (pick.value||'') : '';
+    const title = ds.ttitle || (pick ? '마감 날짜 · 알림 시각' : '알림 시각');
     const wrap=document.createElement('div'); wrap.className='calmodal';
-    const box=document.createElement('div'); box.className='calpop'+(pick?'':' only-time'); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-label', pick ? '마감 날짜 · 알림 시각' : '알림 시각'); box.tabIndex=-1;
-    P={wrap, box, pick, ds, btn, cur, sel, ym:(sel||ymdOf(new Date())).slice(0,7)};
+    const box=document.createElement('div'); box.className='calpop'+(pick?'':' only-time'); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-label', title); box.tabIndex=-1;
+    P={wrap, box, pick, ds, btn, cur, sel, range, ym:(sel||ymdOf(new Date())).slice(0,7)};
     const two = pick && pick.dataset.nodue!=null;   // 버튼이 하나(확인)면 × 옆으로 (CLAUDE.md 8절 · .win-top — 휴대폰은 아래 그대로)
-    box.innerHTML = `<h2 class="cp-title">${pick ? '마감 날짜 · 알림 시각' : '알림 시각'}</h2><button type="button" class="win-x" title="닫기" aria-label="닫기" data-cpx>×</button>`
-      + (pick ? `<div class="cp-cal">${gridHTML()}</div>` : '') + timeHTML(cur)
+    box.innerHTML = `<h2 class="cp-title">${SY.esc(title)}</h2><button type="button" class="win-x" title="닫기" aria-label="닫기" data-cpx>×</button>`
+      + (pick ? `<div class="cp-cal">${gridHTML()}</div>` : '') + timeHTML(cur, range)
       + `<div class="cp-foot row-btns${two?'':' win-top'}">${two ? '<button type="button" class="btn primary" data-cpnone>마감 없음</button>' : ''}<button type="button" class="btn primary" data-cpok>확인</button></div>`;
     wrap.appendChild(box); document.body.appendChild(wrap);
     (box.querySelector('.cp-d.on') || box.querySelector('[data-cph]') || box).focus(); };
@@ -496,7 +504,9 @@ const SY_ALERT = (function(){
   document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('.timepick'); if(!b) return; e.preventDefault(); e.stopPropagation(); if(P && P.btn===b){ close(); return; }
     const p=findPick(b); open(p ? (p.closest('.dbox')||b) : b, p, {...(p ? p.dataset : b.dataset), tval:b.dataset.tval||''}, b); }, true);
   document.addEventListener('mousedown', e=>{ if(P && !P.box.contains(e.target) && !(e.target.closest && e.target.closest('.timepick,.dtxt'))) close(); }, true);
-  document.addEventListener('change', e=>{ if(P && e.target.matches && e.target.matches('.calpop [data-cph]')){ const m=P.box.querySelector('[data-cpm]'); m.disabled = e.target.value===''; } });
+  document.addEventListener('change', e=>{ if(!P || !(e.target.matches && e.target.matches('.calpop [data-cph],.calpop [data-cph2]'))) return; const k=e.target.dataset.cph2!=null ? '2' : '', B=P.box;
+    B.querySelector(`[data-cpm${k}]`).disabled = e.target.value==='';
+    const h2=!k && B.querySelector('[data-cph2]'); if(h2){ h2.disabled = e.target.value===''; if(h2.disabled){ h2.value=''; B.querySelector('[data-cpm2]').disabled=true; } } });   // 하루 종일이면 끝도 막음
   document.addEventListener('click', e=>{ if(!P || !(e.target.closest && e.target.closest('.calpop'))) return; const T=e.target;
     if(T.closest('[data-cpx]')){ e.preventDefault(); close(); return; }
     const mv=T.closest('[data-cpmv]'); if(mv){ e.preventDefault(); const [y,m]=P.ym.split('-').map(Number), d=new Date(y, m-1+(+mv.dataset.cpmv), 1); P.ym=ymdOf(d).slice(0,7); P.box.querySelector('.cp-cal').innerHTML=gridHTML(); return; }
@@ -505,7 +515,7 @@ const SY_ALERT = (function(){
     //  창을 연 사이 그 화면이 다시 그려졌으면(30초마다 받기 등) 같은 이름의 날짜 칸을 다시 찾음 — 떨어져 나간 칸에 넣으면 저장되지 않음
     let {pick}=P; const {ds, btn, cur, sel}=P, same = x => Object.keys(ds).every(k=>k==='tval' || k==='dbox' || x.dataset[k]===ds[k]) && (!pick.id || x.id===pick.id);
     if(pick && !pick.isConnected) pick=[...document.querySelectorAll('.dpick[data-timeok]')].find(same) || pick;
-    const oldDate=pick ? (pick.value||'') : '', t=none ? cur : readTime(P.box), date = none ? '' : sel;
+    const oldDate=pick ? (pick.value||'') : '', t=none ? cur : readTime(P.box, P.range), date = none ? '' : sel;
     close();
     if(pick && date!==oldDate && (date || none)){ pick.value=date; pick.dispatchEvent(new Event('input', {bubbles:true})); pick.dispatchEvent(new Event('change', {bubbles:true})); }
     if(none ? cur : (t!==cur && (!pick || date))) fire(ds, none ? '' : t, btn); });   // 마감 없음 = 시각도 뺌
