@@ -5,7 +5,7 @@
 //  · 휴대폰(폭 700 아래): 한 달 달력(날마다 내 자리 · 휴무) + 고른 날의 자리별 근무자 · 「고치기」로 넣고 빼기
 //  · 「확정」 뒤의 모든 변경은 사유를 골라야 함(사유 목록은 「설정」) · 모든 변경은 수정 기록(log)에 · 지우지 않음
 //  · 근무자에 멤버가 아닌 이름을 넣으면 멤버관리에 이름만 만듦(임시 사번 NEW-… · 단체 화면과 같음) → 첫 화면 공통 업무 「사번 입력」
-//  · 2열 (2026-12-02): 고른 날의 출퇴근(근태 줄 att… 를 읽음 · 늦음 · 미퇴근 · 미출근) + 이달 사람마다 근무 모습 — attPaint · monthHTML · PC 날짜 숫자 = 그날 고르기
+//  · 2열 (2026-12-02): 고른 날의 출퇴근(근태 줄 att… 를 읽음 · 늦음 · 미퇴근 · 미출근) — attPaint · PC 날짜 숫자 = 그날 고르기
 //  · 알림: 공통 업무 설정 줄 commondb 의 rules id 'work' {on, owner} (js/commonmgr.js CM_SYS · js/portal.js commonExtra) — 매월 마지막 주 월요일 · 다음 달 근무표를 확정하면 빠짐
 (function(){
   const $ = s => document.querySelector(s), esc = SY.esc;
@@ -116,24 +116,7 @@
     const head = `<colgroup><col><col class="wk-c-in"><col class="wk-c-out"><col class="wk-c-dur"></colgroup><thead><tr><th>근무자</th><th>출근</th><th>퇴근</th><th>근무</th></tr></thead>`;
     const body = rows.length || extra.length ? rows.concat(extra).map(o=>attRow(o, d, rec(o.n))).join('') : `<tr><td colspan="4" class="empty">${W ? '이날 근무자가 없습니다.' : '근무표가 없습니다.'}</td></tr>`;
     $('#attBody').innerHTML = `<div class="wk-scs">${chips}</div><table class="wk-att">${head}<tbody>${body}</tbody></table>`
-      + (offs.length ? `<p class="wk-offs"><span>휴무</span>${offs.map(n=>`<span class="wk-chip off${n===me?' me':''}">${esc(show(n))}</span>`).join('')}</p>` : '')
-      + monthHTML(A); }
-  //  이달 근무 — 사람마다 (오늘까지): 근무일 · 늦음 · 미퇴근 · 미출근 · 평균 퇴근
-  function monthHTML(A){ if(!W) return ''; const days=monthDays(ym).filter(d=>d<=today); if(!days.length) return '';
-    const names=[...(W.staff||[])].concat(Object.keys(A).filter(n=>!(W.staff||[]).includes(n)));
-    const R=names.map(n=>{ let w=0, late=0, noOut=0, noIn=0, outs=[];
-      days.forEach(d=>{ const r=(A[n]||{})[d]||{}, o=schedOf(d).find(z=>z.n===n);
-        if(r.out) outs.push(tMin(r.out));
-        if(!o) return; w++;
-        if(r.in && tMin(r.in)>tMin(startOf(o.x, n))) late++;
-        if(d<today && r.in && !r.out) noOut++;
-        if(d<today && !r.in && !r.out) noIn++; });
-      const avg = outs.length ? Math.round(outs.reduce((a,b)=>a+b,0)/outs.length) : null;
-      return {n, w, late, noOut, noIn, avg: avg==null ? '' : `${String(Math.floor(avg/60)).padStart(2,'0')}:${String(avg%60).padStart(2,'0')}`}; }).filter(o=>o.w || o.avg);
-    if(!R.length) return '';
-    const num = (v, c) => v ? `<span class="wk-at ${c}">${v}</span>` : '<span class="wk-none">0</span>';
-    return `<h3 class="wk-mh3">${+ym.slice(5)}월 근무 <small>${+days[days.length-1].slice(8)}일까지</small></h3><table class="wk-att wk-attm"><thead><tr><th>근무자</th><th>근무</th><th>늦음</th><th>미퇴근</th><th>미출근</th><th>평균 퇴근</th></tr></thead><tbody>`
-      + R.map(o=>`<tr class="${o.n===me?'me':''}"><td class="wk-atn"><b>${esc(show(o.n))}</b></td><td>${o.w}일</td><td>${num(o.late, 'late')}</td><td>${num(o.noOut, 'bad')}</td><td>${num(o.noIn, 'bad')}</td><td>${o.avg ? esc(o.avg) : '<span class="wk-none">-</span>'}</td></tr>`).join('') + `</tbody></table>`; }
+      + (offs.length ? `<p class="wk-offs"><span>휴무</span>${offs.map(n=>`<span class="wk-chip off${n===me?' me':''}">${esc(show(n))}</span>`).join('')}</p>` : ''); }
   const chip = (d, pid, x) => { const nm=x.s, mine=me && nm===me;
     return `<span class="wk-chip${mine?' me':''}${pid?'':' off'}" draggable="true" data-day="${d}" data-pos="${esc(pid)}" data-s="${esc(nm)}" title="${esc(nm)}${pid?' · 누르면 표시 · 빼기':''}">${esc(show(nm))}${x.m?`<small>(${esc(x.m)})</small>`:''}</span>`; };
   //  PC: 주마다 날짜 줄 + 자리 줄 + 휴무 줄 (같은 이름의 자리가 이어지면 이름 칸을 합침 — 봉정 두 줄)

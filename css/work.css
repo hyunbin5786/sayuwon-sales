@@ -167,11 +167,11 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-rt select.wk-rb,.wk-rt select.wk-rall{width:84px;padding:0 4px;font-size:var(--fs-12-5)}
 .wk-rt select.wk-rb.off{color:var(--muted);background:var(--card-2)}
 .wk-rulewin .wk-rt td{padding:4px 4px}
-/* 2열: 고른 날 출퇴근 · 이달 근무 (2026-12-02 · js/work.js attPaint) — PC 넓은 폭은 캘린더 오른쪽 · 그보다 좁으면 캘린더 아래 */
+/* 2열: 고른 날 출퇴근 (2026-12-02 · js/work.js attPaint) — PC 넓은 폭은 캘린더 오른쪽 · 그보다 좁으면 캘린더 아래 */
 .wk-attp{margin-top:14px}
 @media (min-width:1280px){
   main.wk-main{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:14px;align-items:start}
-  .wk-attp{margin-top:0;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+  .wk-attp{margin-top:0;position:sticky;top:12px}
 }
 .wk-attp h2.wk-title{margin-bottom:10px}
 .wk-attp .wk-lab{color:var(--red);font:600 var(--fs-13) var(--sans)}
@@ -189,7 +189,6 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-att col.wk-c-in{width:112px}
 .wk-att col.wk-c-out{width:78px}
 .wk-att col.wk-c-dur{width:90px}
-.wk-attm th:first-child{width:26%}
 .wk-att th{background:var(--gray-90);font-weight:600;text-align:left;padding:5px 8px;white-space:nowrap;font-size:var(--fs-12-5)}
 .wk-att td{padding:6px 8px;border-bottom:1px solid var(--gray-92);vertical-align:middle;white-space:nowrap}
 .wk-att td.empty{text-align:center;color:var(--muted);padding:18px;white-space:normal}
@@ -209,13 +208,8 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-offs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:10px 0 0}
 .wk-offs > span:first-child{font-size:var(--fs-12);color:var(--muted);margin-right:4px}
 .wk-offs .wk-chip{cursor:default}
-.wk-mh3{margin:18px 0 6px;font:600 var(--fs-14) var(--sans);color:var(--pine)}
-.wk-mh3 small{font-weight:400;font-size:var(--fs-12);color:var(--muted);margin-left:4px}
-.wk-attm td,.wk-attm th{text-align:center}
-.wk-attm td:first-child,.wk-attm th:first-child{text-align:left}
 @media (max-width:700px){
   .wk-attp{margin-top:10px;border-radius:0;border-left:0;border-right:0;padding:12px 16px}
   .wk-attp .wk-title .right{display:none}
   .wk-att th,.wk-att td{padding:6px 4px}
-  .wk-attm th{font-size:var(--fs-11-5);white-space:normal}
 }
