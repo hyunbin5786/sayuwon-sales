@@ -602,6 +602,7 @@ $('#dueList').addEventListener('click', e=>{ const d=e.target.dataset;
 });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ if(!$('#pdelModal').hidden){ closePdel(); } else if(!$('#allModal').hidden){ $('#allModal').hidden=true; } else if(!$('#dueModal').hidden){ $('#dueModal').hidden=true; } } });
 setInterval(checkDue, 60000);   // 1분마다 알림 시각인지 확인
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) checkDue(); });   // 탭으로 돌아오면 바로 (2026-12-02)
 // 나의 할일에서 개인고객 과업을 누르면 personal.html?open=통화ID → 그 통화를 엶 (목록을 받은 뒤)
 let openId = new URLSearchParams(location.search).get('open');
 function tryOpen(){ if(!openId) return; if(shown().some(x=>x.id===openId)){ const id=openId; openId=null; history.replaceState(null,'',location.pathname); openItem(id); } }

@@ -4940,7 +4940,8 @@ $('#tbdList').addEventListener('click', e=>{
   if(kind==='my'){ openMy(); return; }
   guardLeave(()=>{ location.href=url; });
 });
-setInterval(()=>{ if(window.__tasksReady && !ALERT_WIN) checkTbdPopup(); }, 60000);   // 1분마다 확인 (나중에 = 2시간 뒤 다시)
+setInterval(()=>{ if(window.__tasksReady && !ALERT_WIN) checkTbdPopup(); }, 60000);   // 1분마다 확인 (나중에 = 2시간 뒤 다시) — 가려진 탭에서는 브라우저가 늦출 수 있으나 지금 시각으로 따지므로 늦게 깨어도 지난 알림을 바로 울림
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && window.__tasksReady && !ALERT_WIN) checkTbdPopup(); });   // 탭으로 돌아오면 1분을 기다리지 않고 바로 (2026-12-02)
 
 // ===================== 미정 항목 입력 기한: 방문일 전주 목요일까지 =====================
 // 그보다 늦게 잡으면 사유를 받는다 (비고 칸 '입력 기한 늦춘 사유', 수정 기록에도 남음)
