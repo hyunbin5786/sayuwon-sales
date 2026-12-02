@@ -6,11 +6,11 @@
 <title>근무일정표 · 사유원 운영 보조 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261202zc">
-<link rel="stylesheet" href="css/prep.css?v=20261202zc">
-<link rel="stylesheet" href="css/stable.css?v=20261202zc">
-<link rel="stylesheet" href="css/work.css?v=20261202zc">
-<link rel="stylesheet" href="css/menu.css?v=20261202zc">
+<link rel="stylesheet" href="css/tokens.css?v=20261202zd">
+<link rel="stylesheet" href="css/prep.css?v=20261202zd">
+<link rel="stylesheet" href="css/stable.css?v=20261202zd">
+<link rel="stylesheet" href="css/work.css?v=20261202zd">
+<link rel="stylesheet" href="css/menu.css?v=20261202zd">
 </head>
 <body>
 <!-- 운영보조 › 운영 참고 자료 › 근무일정표 (2026-12-01): 한 달 근무표 — 달마다 휴무 규칙을 묻고 기본 자리로 채운 뒤 이름표를 끌어 고침 · 확정 뒤 변경은 사유 · 수정 기록 · 머리줄 「알림」(매월 마지막 주 월요일 · 담당) — js/work.js -->
@@ -26,11 +26,9 @@
     <div id="body"></div>
   </section>
   <section class="panel wk-attp" id="attPanel">
-    <h2 class="wk-title"><span id="attTitle"></span><span class="right"><button type="button" class="btn sm wk-attday" id="attDayBtn">날 이름</button></span></h2>
+    <h2 class="wk-title"><span id="attTitle"></span></h2>
     <div id="attBody"></div>
-  </section>
-  <section class="panel wk-sump" id="sumPanel">
-    <h2 class="wk-title"><span id="sumTitle"></span><span class="right"><button type="button" class="btn sm" id="sumXl" hidden>엑셀 내려받기</button></span></h2>
+    <h3 class="wk-sumh"><span id="sumTitle"></span><span class="right"><button type="button" class="btn sm" id="fixListBtn" hidden>고침 사유</button><button type="button" class="btn sm" id="sumXl" hidden>엑셀 내려받기</button></span></h3>
     <div id="sumBody"></div>
   </section>
 </main>
@@ -58,6 +56,8 @@
     <h3>변경 사유</h3>
     <ul class="wk-poslist" id="cfgWhy"></ul>
     <div class="wk-addrow"><input id="whyAdd" placeholder="사유" data-ime="ko" autocomplete="off"><button type="button" class="btn" id="whyAddBtn">＋ 사유</button></div>
+    <h3>근태 관리자</h3>
+    <div class="wk-addrow" id="cfgAdm"></div>
     <p class="err" id="cfgErr" hidden></p>
     <div class="dm-btns win-top"><button type="button" class="btn primary" id="cfgSave">저장</button></div>
   </section>
@@ -101,6 +101,14 @@
     <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
     <div class="wk-form"><label><span>날 이름</span><input id="dayLab" maxlength="20" placeholder="개천절" data-ime="ko" autocomplete="off"></label><label class="wk-ck"><input type="checkbox" id="dayHol"><span>휴일</span></label></div>
     <div class="dm-btns win-top"><button type="button" class="btn primary" id="daySave">저장</button></div>
+  </section>
+</div>
+<div class="pmodal" id="fixModal" hidden>
+  <section class="panel wk-win wk-fixwin" role="dialog" aria-modal="true" aria-labelledby="fixTitle" tabindex="-1">
+    <h2 id="fixTitle">고침 사유</h2>
+    <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
+    <div class="wk-fixf"><select id="fixWho" aria-label="근무자"></select><select id="fixKind" aria-label="사유"></select></div>
+    <div class="wk-tw wk-logtw"><table class="wk-rt wk-fixt" id="fixTbl"></table></div>
   </section>
 </div>
 <div class="pmodal" id="logModal" hidden>
@@ -153,9 +161,9 @@
 </div>
 <datalist id="memList"></datalist>
 <div class="toast" id="toast"></div>
-<script src="js/common.js?v=20261202zc"></script>
-<script src="js/opslib.js?v=20261202zc"></script>
-<script src="js/work.js?v=20261202zc"></script>
-<script src="js/menu.js?v=20261202zc"></script>
+<script src="js/common.js?v=20261202zd"></script>
+<script src="js/opslib.js?v=20261202zd"></script>
+<script src="js/work.js?v=20261202zd"></script>
+<script src="js/menu.js?v=20261202zd"></script>
 </body>
 </html>

@@ -102,7 +102,6 @@
     return `<tr class="${can ? 'wk-atgo' : ''}${o.me ? ' me' : ''}"${can ? ` data-atopen="${esc(o.n)}" title="${esc(o.n)} 근태 고치기"` : ''}><td class="wk-atn"><b>${esc(show(o.n))}</b>${o.st ? '' : `<small>${esc(o.pos)}</small>`}</td><td>${inC}</td><td>${outC}</td><td class="wk-atd">${ti && to ? esc(durTxt(ti, to)) : ''}</td></tr>`; }
   function attPaint(){ const d=selDay; if(!d) return; const D=(W && W.days||{})[d]||{};
     $('#attTitle').innerHTML = `${+d.slice(5,7)}월 ${+d.slice(8)}일 (${DN[dowOf(d)]}) 출퇴근${d===today ? ' <span class="wk-tag ok">오늘</span>' : ''}${D.label ? ` <span class="wk-lab">${esc(D.label)}</span>` : ''}`;
-    $('#attDayBtn').hidden = !W; $('#attDayBtn').dataset.dayedit=d;
     if(!loaded){ $('#attBody').innerHTML=SY.skel('list', 5, {label:'출퇴근 기록을 불러오는 중'}); return; }
     const A=attMonth(d.slice(0,7)), rec=n=>((A[n]||{})[d])||{}, S=W ? schedOf(d) : [], on=new Set(S.map(o=>o.n)), staff=(W && W.staff)||[];
     const rows=S.map(o=>({...o, st:startOf(o.x, o.n), me:o.n===me}));
@@ -131,7 +130,7 @@
     return {sched:upto.filter(x=>x.pos).length, came:L.filter(x=>x.r.in || x.r.out).length, min:L.reduce((s,x)=>s+x.min, 0), late:L.filter(x=>x.late).length, noOut:L.filter(x=>x.state==='미퇴근').length, noIn:L.filter(x=>x.state==='미출근').length}; }
   function sumPaint(){ const v=ym; $('#sumTitle').textContent=`${+v.slice(5)}월 근무 집계`;
     if(!loaded){ $('#sumBody').innerHTML=SY.skel('list', 4, {label:'집계를 불러오는 중'}); return; }
-    const P=monthRows(v); $('#sumXl').hidden=!P.length;
+    const P=monthRows(v); $('#sumXl').hidden=!P.length; $('#fixListBtn').hidden=!isAdm();
     if(!P.length){ $('#sumBody').innerHTML='<p class="wk-none wk-sume">이 달 근무 기록이 없습니다.</p>'; return; }
     const S=P.map(p=>({n:p.n, ...sumOf(p)})), T=S.reduce((a,s)=>{ ['sched','came','min','late','noOut','noIn'].forEach(k=>{ a[k]=(a[k]||0)+s[k]; }); return a; }, {});
     const num = (v, c) => v ? `<b${c ? ` class="${c}"` : ''}>${v}</b>` : '<span class="wk-none">-</span>';
@@ -496,6 +495,34 @@
     if(!(await ask(`${ymLab(ym)} 근무표를 확정합니다. 확정한 뒤의 변경은 사유를 골라야 합니다.`, '확정'))) return;
     mchange(h=>{ if(h.fixed) return false; h.fixed={at:new Date().toISOString(), by:me}; }, '확정'); };
 
+  // ---------- 근태 고침 사유 모아 보기 (2026-12-02 운영팀 「수정을 하면 사유를 입력하잖아 · 관리자가 모아서 다 볼 수 있도록」) ----------
+  //  근태 줄 att{YYYYMM}… 의 수정 기록(log) 가운데 고친 것 — js/att.js 가 log 에 fix:{d, name, was:{in,out}, now:{in,out}, why, kind} 로 남김 · 그 전 것은 글(what)만
+  //  보는 사람 = 설정 「근태 관리자」(cfg.attAdmins · 「A, B」) · 정하지 않았으면 모두
+  const attAdm = () => SY.names(cfg.attAdmins||'');
+  const isAdm = () => { const A=attAdm(); return !A.length || A.includes(me); };
+  const stamp = at => { const t=new Date(at); return isNaN(t) ? String(at||'') : `${opsYmd(t).slice(5).replace('-','/')} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`; };
+  function fixRows(v){ const pre='att'+v.replace('-',''), out=[];
+    items.forEach(it=>{ if(it.deleted || !String(it.id||'').startsWith(pre)) return; let h=null; try{ h=JSON.parse(it.history||'null'); }catch(_){} if(!h) return;
+      (h.log||[]).forEach(g=>{ if(g.fix){ out.push({at:g.at, by:g.by, ...g.fix, name:g.fix.name||h.name}); return; }
+        const m=String(g.what||'').match(/^(\d{1,2})\/(\d{1,2})\S*\s+고침\s*(.*)$/); if(!m) return;   // 예전 것 (2026-12-02 낮까지): 글만
+        const why=(m[3].match(/·\s*사유\s+(.+)$/)||[])[1]||''; out.push({at:g.at, by:g.by, d:`${v.slice(0,4)}-${String(m[1]).padStart(2,'0')}-${String(m[2]).padStart(2,'0')}`, name:h.name, txt:m[3].replace(/\s*·\s*사유\s+.+$/, ''), why, kind:why}); }); });
+    return out.sort((a,b)=>String(b.at).localeCompare(String(a.at))); }
+  const fixWhat = f => { if(f.txt) return f.txt; const w=f.was||{}, n=f.now||{}, L=[];
+    if((w.in||'')!==(n.in||'')) L.push(`출근 ${w.in||'-'} → ${n.in||'없음'}`);
+    if((w.out||'')!==(n.out||'')) L.push(w.out && !n.out ? `퇴근 ${w.out} → 초기화` : `퇴근 ${w.out||'-'} → ${n.out||'없음'}`);
+    return L.join(' · ') || '-'; };
+  let fixAll=[];
+  function fixDraw(){ const who=$('#fixWho').value, kd=$('#fixKind').value, L=fixAll.filter(f=>(!who || f.name===who) && (!kd || f.kind===kd));
+    $('#fixTbl').innerHTML = `<thead><tr><th>날짜</th><th>근무자</th><th>고친 것</th><th>사유</th><th>고친 사람</th><th>고친 때</th></tr></thead><tbody>`
+      + (L.length ? L.map(f=>`<tr><td class="wk-nw">${esc(md(f.d))}</td><td class="wk-nw">${esc(show(f.name))}</td><td>${esc(fixWhat(f))}</td><td>${esc(f.why||'')}</td><td class="wk-nw">${esc(f.by||'')}</td><td class="wk-nw">${esc(stamp(f.at))}</td></tr>`).join('')
+        : `<tr><td colspan="6" class="empty">고친 기록이 없습니다.</td></tr>`) + `</tbody>`; }
+  $('#fixListBtn').onclick = () => { if(!isAdm()) return; fixAll=fixRows(ym); $('#fixTitle').textContent=`${+ym.slice(5)}월 근태 고침 사유`;
+    const names=[...new Set(fixAll.map(f=>f.name))], kinds=[...new Set(fixAll.map(f=>f.kind).filter(Boolean))];
+    $('#fixWho').innerHTML=`<option value="">근무자 모두</option>${names.map(n=>`<option value="${esc(n)}">${esc(show(n))}</option>`).join('')}`;
+    $('#fixKind').innerHTML=`<option value="">사유 모두</option>${kinds.map(k=>`<option value="${esc(k)}">${esc(k)}</option>`).join('')}`;
+    fixDraw(); openM('#fixModal'); };
+  $('#fixWho').onchange = fixDraw; $('#fixKind').onchange = fixDraw;
+
   // ---------- 수정 기록 ----------
   $('#logBtn').onclick = () => { const L=((W && W.log)||[]).slice().reverse();
     $('#logTbl').innerHTML = `<thead><tr><th>일시</th><th>누가</th><th>무엇</th><th>사유</th></tr></thead><tbody>`
@@ -510,7 +537,7 @@
   async function cfgOpen(){ await memP; const def = n => (cfg.staff||[]).find(s=>s.name===n)||{};
     //  구분 = 지금 보고 있는 달의 구분 (2026-12-02 운영팀 「설정에서 구분을 변경했을 때 캘린더에 바로바로」) · 근무자의 구분은 이름이 같은 그 달 구분으로 맞춤
     const P=clone(W ? mpos() : posList()), toM = id => { if(!id || P.some(p=>p.id===id)) return id||''; const nm=(posList().find(p=>p.id===id)||{}).name; return (P.find(p=>p.name===nm)||{}).id || id; };
-    cd={staff:roster().map(n=>({name:n, show:def(n).show||'', pos:toM(def(n).pos), t:String(def(n).t||'')})), out:(cfg.out||[]).filter(n=>memNames.includes(n)), pos:P, reasons:reasons().slice()};
+    cd={staff:roster().map(n=>({name:n, show:def(n).show||'', pos:toM(def(n).pos), t:String(def(n).t||'')})), out:(cfg.out||[]).filter(n=>memNames.includes(n)), pos:P, reasons:reasons().slice(), adm:attAdm()};
     cfgBase=cfgSnap(); cfgDraw(); showErr('#cfgErr', ''); openM('#cfgModal'); }
   const upBtn = (k, i) => i ? `<button type="button" class="wk-x" data-up="${k}" data-i="${i}" title="위로" aria-label="위로">↑</button>` : `<span class="wk-x"></span>`;
   function cfgDraw(){ const P=cd.pos;
@@ -522,6 +549,7 @@
     $('#cfgOut').innerHTML = cd.out.length ? `<span class="wk-outl">뺀 사람</span>${cd.out.map((n,i)=>`<button type="button" class="wk-chip off" data-back="${i}" title="다시 근무자로">${esc(n)} ＋</button>`).join('')}` : '';
     $('#cfgPos').innerHTML = P.map((p,i)=>`<li><input data-cp="${i}" value="${esc(p.name)}" data-ime="ko" maxlength="16">${upBtn('pos', i)}<button type="button" class="wk-x" data-del="pos" data-i="${i}" title="빼기" aria-label="${esc(p.name)} 빼기">×</button></li>`).join('');
     $('#cfgWhy').innerHTML = cd.reasons.map((r,i)=>`<li><input data-cw="${i}" value="${esc(r)}" data-ime="ko" maxlength="30">${upBtn('reasons', i)}<button type="button" class="wk-x" data-del="reasons" data-i="${i}" title="빼기" aria-label="${esc(r)} 빼기">×</button></li>`).join('');
+    $('#cfgAdm').innerHTML=SY.whoBtn({sel:cd.adm, names:memNames, def:'정하지 않음 (모두)', attrs:'data-attadm="1"', cls:'wk-who'});   // 근태 관리자 = 「고침 사유」를 보는 사람 (2026-12-02)
     cfgDirty(); }
   $('#cfgModal').addEventListener('input', e=>{ const t=e.target, d=t.dataset; if(!cd) return;
     if(d.cs) cd.staff[+d.i][d.cs]=t.value; else if(d.cp!=null) cd.pos[+d.cp].name=t.value; else if(d.cw!=null) cd.reasons[+d.cw]=t.value; else return; cfgDirty(); });
@@ -548,7 +576,7 @@
     if(posCh){ const gone=M0.filter(p=>!pos.some(q=>q.id===p.id)), c=namesIn(gone.map(p=>p.id));
       if(c && !(await ask(`「${gone.map(p=>p.name).join('」 · 「')}」 구분을 ${ymLab(ym)} 표에서 지웁니다. 든 이름 ${c}개도 표에서 빠집니다.`, '저장'))) return; }
     const b=$('#cfgSave'); b.disabled=true;
-    try{ const next=await putRow(CFG, CFGT, h=>{ h=h||{}; return {...h, staff, out, pos, reasons:why, log:[...(h.log||[]), {at:new Date().toISOString(), by:me, what:`설정 저장 (근무자 ${staff.length} · 자리 ${pos.length} · 사유 ${why.length})`}].slice(-200)}; }, '근무일정표 설정');
+    try{ const next=await putRow(CFG, CFGT, h=>{ h=h||{}; return {...h, staff, out, pos, reasons:why, attAdmins:cd.adm.join(', '), log:[...(h.log||[]), {at:new Date().toISOString(), by:me, what:`설정 저장 (근무자 ${staff.length} · 자리 ${pos.length} · 사유 ${why.length})`}].slice(-200)}; }, '근무일정표 설정');
       cfg=next||cfg; closeM('#cfgModal', true); render(); toast('저장했습니다.');
       if(posCh){ const what=[...M0.filter(p=>!pos.some(q=>q.id===p.id)).map(p=>`삭제 ${p.name}`), ...pos.filter(p=>!M0.some(q=>q.id===p.id)).map(p=>`추가 ${p.name}`), ...pos.filter(p=>M0.some(q=>q.id===p.id && q.name!==p.name)).map(p=>`${M0.find(q=>q.id===p.id).name} → ${p.name}`)];
         edit(h=>{ h.pos=clone(pos); }, `구분 (설정) · ${what.join(' · ') || '순서'}`); } }
@@ -570,6 +598,7 @@
   $('#alBtn').onclick = async () => { const b=$('#alBtn'); b.disabled=true; try{ const j=await SY.list(); items=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]); }catch(_){} b.disabled=false;
     const R=cmRuleOf(); $('#alOn').checked=R.on!==false; alOwn=String(R.owner||''); alPaintOwn(); showErr('#alErr', ''); alBase=alSnap(); alDirty(); alList(); openM('#alModal'); };
   $('#alOn').addEventListener('change', ()=>{ alDirty(); alList(); });
+  document.addEventListener('sy-who', e=>{ if(e.detail.ds.attadm==null || !cd || $('#cfgModal').hidden) return; cd.adm=e.detail.list.slice(); cfgDraw(); });   // 설정 「근태 관리자」
   document.addEventListener('sy-who', e=>{ if(e.detail.ds.alown==null || $('#alModal').hidden) return; alOwn=e.detail.list.join(', '); alPaintOwn(); alDirty(); alList(); });
   $('#alSave').onclick = async () => { if(alSnap()===alBase){ closeM('#alModal'); return; } const on=$('#alOn').checked, owner=SY.names(alOwn).join(', '), b=$('#alSave'); b.disabled=true;
     try{ const what=`다음 달 근무표 만들기 알림 ${on?'켜짐':'꺼짐'} · 담당 ${owner||'없음'} (근무일정표 화면)`;
