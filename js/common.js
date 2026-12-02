@@ -470,6 +470,35 @@ const SY_ALERT = (function(){
   const quoteReqs = me => { try{ const q=JSON.parse(localStorage.getItem('sy_my_quotereq')||'null')||{}; return me && (!(q.owners||[]).length || q.owners.includes(me)) ? (q.items||[]) : []; }catch(_){ return []; } };
   return Object.freeze({ DEF, times, set, hm, say, label, slot, openWin, show, keyNow, seen, mark, quoteReqs, help, test, notiPerm, askNoti, reqNoti, LEADS, lead, setLead, leadSay, timedDue });
 })();
+// ===== 알림이 꺼져 있으면 화면 아래 가운데 안내 줄 (2026-12-02 · 운영팀 「알림 설정이 안 되어 있으면 클로드처럼 하단에」) =====
+//  로그인한 사람 · PC(휴대폰 폭 아님) · 맨 바깥 화면(팝업 · 계산 창 안 아님) · 알림 창 · 예약 현황 공유 · 고객 견적 요청 화면 아님 · 이 브라우저의 윈도우 알림이 허용이 아닐 때
+//  「알림 허용」 = 브라우저가 바로 물음 (차단이면 브라우저가 다시 묻지 않으므로 「허용 방법」 = SY_ALERT.help 안내 상자) · × = 오늘은 그만 (sy_noti_bar_day) · 허용되면 저절로 사라짐
+(function(){
+  const DAY_LS='sy_noti_bar_day', today=()=>{ const d=new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; };
+  const want = () => { try{
+    if(window.top!==window || !SY.user() || !('Notification' in window)) return false;
+    if(/[?&](alert|book|embed|engine)=/.test(location.search) || /\/document\/request\.html$/.test(location.pathname)) return false;
+    if(navigator.maxTouchPoints>0 && innerWidth<700) return false;
+    if(SY_ALERT.notiPerm()==='granted') return false;
+    return localStorage.getItem(DAY_LS)!==today(); }catch(_){ return false; } };
+  let bar=null;
+  const hide = () => { if(bar){ bar.remove(); bar=null; } };
+  const paint = () => { if(!want()){ hide(); return; } const denied=SY_ALERT.notiPerm()==='denied';
+    if(!bar){ bar=document.createElement('div'); bar.className='sy-notibar'; bar.setAttribute('role','status'); document.body.appendChild(bar); }
+    bar.innerHTML = `<svg class="nb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 9.3-5M18 8c0 7 3 9 3 9H7M13.7 21a2 2 0 0 1-3.4 0M2 2l20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+      + `<div class="nb-body"><div class="nb-msg">과업 알림이 ${denied ? '차단돼' : '꺼져'} 있어 다른 탭을 보고 있을 때 알림을 받을 수 없습니다.</div>`
+      + `<button type="button" class="btn primary sm" data-nbgo>${denied ? '허용 방법' : '알림 허용'}</button></div>`
+      + `<button type="button" class="win-x in-row" title="닫기" aria-label="닫기" data-nbx>×</button>`; };
+  document.addEventListener('click', async e=>{ const t=e.target.closest && e.target.closest('.sy-notibar [data-nbgo],.sy-notibar [data-nbx]'); if(!t) return;
+    if(t.dataset.nbx!=null){ try{ localStorage.setItem(DAY_LS, today()); }catch(_){} hide(); return; }
+    if(SY_ALERT.notiPerm()==='denied'){ SY_ALERT.help(true); return; }
+    await SY_ALERT.reqNoti(); paint(); });
+  const start = () => { paint(); setInterval(paint, 30000);   // 같은 탭에서 로그인 · 로그아웃해도
+    try{ navigator.permissions.query({name:'notifications'}).then(s=>{ s.onchange=paint; }, ()=>{}); }catch(_){}   // 주소 칸에서 바꿔도 바로
+    document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) paint(); });
+    addEventListener('storage', e=>{ if(e.key==null || /sy_user|sy_noti_bar_day/.test(e.key)) paint(); }); };   // 다른 탭에서 로그인 · ×
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', ()=>setTimeout(start, 800)); else setTimeout(start, 800);
+})();
 // ===== 전화번호 · 연락처 칸 공통 (2026-11-28 · 운영팀이 정한 화면 규칙 — CLAUDE.md 8절): 입력 칸에 data-tel 만 붙이면 됨 =====
 //  ① 빈 칸을 누르면(들어가면) 010- 이 저절로 · 커서는 그 뒤  ② 치는 동안 - 를 저절로 (SY.phoneTyping — 02 · 031 · 1588 도 자릿수에 맞춰)  ③ 아무것도 더 안 치고 나가면 도로 비움 · 나갈 때 모양을 한 번 더 맞춤
 //  값을 읽는 쪽은 그냥 el.value 를 읽으면 됨 (010- 만 든 채 저장을 누르는 경우만 SY.telBlank 로 거름). 예전부터 있던 칸(단체 · 개인 · 분실물)은 저마다 같은 동작을 따로 갖고 있어 그대로 둠

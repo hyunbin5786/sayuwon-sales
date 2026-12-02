@@ -195,6 +195,12 @@ button.win-x:focus{outline:none}
 button.win-x:focus-visible{outline:2px solid var(--muted);outline-offset:-2px;color:var(--ink)}
 button.win-x[hidden]{display:none}
 button.win-x.in-row{position:static;width:34px;height:34px}
+/* 알림이 꺼져 있으면 화면 아래 가운데 안내 줄 (2026-12-02 · js/common.js 맨 아래 쪽 · 클로드 앱처럼) */
+.sy-notibar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:900;display:flex;align-items:flex-start;gap:10px;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;padding:12px 8px 12px 14px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-10);box-shadow:var(--shadow-4);font:var(--fs-13)/1.5 var(--sans)}
+.sy-notibar .nb-ic{width:18px;height:18px;flex:none;margin-top:1px;color:var(--muted)}
+.sy-notibar .btn{background:var(--pine);color:var(--white);border:1px solid var(--pine);border-radius:var(--r-7);cursor:pointer}   /* 첫 화면 등 .btn.primary 색이 없는 화면에서도 초록 */
+.sy-notibar .nb-body{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}
+.sy-notibar .win-x.in-row{width:28px;height:28px;margin-top:-4px;font-size:var(--fs-20)}
 /* 매뉴얼 창: 초록 머리줄 위라 밝은 색 — 굵기 · 크기는 위와 같게 */
 .man-x{width:36px;height:36px;border-radius:var(--r-8);display:flex;align-items:center;justify-content:center;flex:none;font:400 var(--fs-26)/1 var(--sans) !important;padding:0 !important;opacity:.85;outline:none}
 .man-x:hover,.man-x:active{opacity:1}
