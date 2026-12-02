@@ -307,7 +307,7 @@ const SY_DEV = (function(){
 (function(){
   const SEL='.modal,.pmodal,.mypop,.mn-modal,.cm-modal,.bk-imgview,.m-zoom,.man-zoom,.ph-view,.man-wrap,.smenu,.dg-wrap';
   const st=document.createElement('style');
-  st.textContent='html.sy-noscroll{overflow:hidden!important;scrollbar-gutter:stable}html.sy-noscroll body{overflow:hidden!important;overscroll-behavior:none}';
+  st.textContent='html.sy-noscroll{overflow:hidden!important;scrollbar-gutter:stable}html.sy-noscroll body{overscroll-behavior:none}';   // 2026-12-02: body 에는 overflow:hidden 을 걸지 않음 — html · body 둘 다 걸면 body 가 따로 스크롤 틀이 되어, 화면을 내린 채 팝업(메뉴 등)을 열면 따라붙던 머리줄(position:sticky)이 문서 맨 위로 돌아가 사라졌음 · html 하나로 뒤 화면은 멈춤
   document.head.appendChild(st);
   // 예약 현황 공유(group.html?book=… · html.book-only)의 #bookModal 은 팝업이 아니라 화면 그 자체(position:static)라 뺌 — 이것 때문에 그 화면이 늘 잠겨 휴대폰에서 스크롤이 안 됐음 (2026-11-27)
   const page = el => el.id==='bookModal' && document.documentElement.classList.contains('book-only');

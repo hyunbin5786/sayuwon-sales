@@ -12,11 +12,11 @@ main.wk-main{display:block;max-width:none}
 .wk-empty{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:24px 4px}
 .wk-empty .hint{margin:0}
 /* PC 달력 표 */
-.wk-gw{overflow-x:auto}
-.wk-g{width:100%;min-width:900px;border-collapse:collapse;table-layout:fixed;font-size:var(--fs-13)}
+.wk-gw{overflow:visible}   /* 2026-12-02: 요일 머리 줄(thead)이 화면에 따라붙게 — 옆 스크롤 틀이 있으면 따라붙지 못해서 뺌 · 칸은 폭에 맞춰 줄어듦 */
+.wk-g{width:100%;min-width:0;border-collapse:collapse;table-layout:fixed;font-size:var(--fs-13)}
 .wk-g col.wk-c0{width:84px}
 .wk-g th,.wk-g td{border:1px solid var(--gray-80);padding:3px 4px;vertical-align:middle}
-.wk-g thead th{background:var(--gray-80);font-weight:700;text-align:center;padding:6px 4px}
+.wk-g thead th{position:sticky;top:var(--wk-hd,0px);z-index:2;background:var(--gray-80);font-weight:700;text-align:center;padding:6px 4px}
 .wk-g thead th.sat{background:var(--blue-85)}
 .wk-g thead th.sun{background:var(--red-84)}
 .wk-g tbody th{background:var(--gray-96);font-weight:600;text-align:center;font-size:var(--fs-12-5)}
@@ -171,7 +171,7 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-attp{margin-top:14px}
 @media (min-width:1280px){
   main.wk-main{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:14px;align-items:start}
-  .wk-attp{margin-top:0;position:sticky;top:12px}
+  .wk-attp{margin-top:0;position:sticky;top:calc(var(--wk-hd,0px) + 12px)}
 }
 .wk-attp h2.wk-title{margin-bottom:10px}
 .wk-attp .wk-lab{color:var(--red);font:600 var(--fs-13) var(--sans)}
