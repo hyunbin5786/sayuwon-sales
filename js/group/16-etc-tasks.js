@@ -75,20 +75,7 @@ function alertSetHTML(){ const L=SY_ALERT.times(), n=L.length;
     + (n ? `<ul class="al-list">${L.map(row).join('')}</ul>` : `<p class="hint al-say">알림을 끈 상태입니다.</p>`)
     // 시각을 넣은 과업의 알림 (2026-12-01 · 운영팀 「직접 지정 · 통합으로 · 설정에서」): 그 시각 몇 분 전 — 모든 과업에 하나
     + `<div class="al-count al-lead"><span>시각을 넣은 과업</span><select data-allead aria-label="시각을 넣은 과업 알림">${SY_ALERT.LEADS.map(v=>`<option value="${v}"${v===SY_ALERT.lead()?' selected':''}>${SY_ALERT.leadSay(v)}</option>`).join('')}</select></div>`
-    + alNotiHTML()
-    + `</div>`; }
-// 알림 팝업 창 허용 상태 (2026-12-02 · 운영팀 「팝업이 잘 뜨면 · 허용했는지 체크 · 안 됐으면 크롬 · 엣지 안내」 — 예전 「윈도우 알림」 줄을 바꿈)
-//  이 PC · 이 브라우저에서 사람이 누르지 않은 때 창을 열어 본 결과(SY_ALERT.popState): 허용됨 · 막힘(「허용 방법」 = 크롬 · 엣지 안내 창) · 아직 모름(「확인」 = 5초 뒤 열어 봄)
-function alNotiHTML(){ const s=SY_ALERT.popState();
-  const st = s==='yes' ? '<b class="on">허용됨</b>'
-    : s==='no' ? '<span class="al-noti-r"><b class="off">막힘</b><button type="button" class="btn primary" data-alpop="guide">허용 방법</button></span>'
-    : '<span class="al-noti-r"><b class="off">모름</b><button type="button" class="btn primary" data-alpop="check">확인</button></span>';
-  return `<div class="al-count al-noti"><span>알림 팝업 창</span>${st}</div>`; }
-document.addEventListener('click', e=>{ const b=e.target.closest?.('[data-alpop]'); if(!b) return;
-  if(b.dataset.alpop==='guide'){ SY_ALERT.guide(); return; }
-  b.disabled=true; b.textContent='확인 중…'; SY_ALERT.popCheckSoon(ok=>{ alRepaint(); if(!ok) SY_ALERT.guide(); }); });
-addEventListener('sy-popup', ()=>{ if(typeof mySetOpen!=='undefined' && mySetOpen) alRepaint(); });
-if(window.top!==window) try{ window.top.addEventListener('sy-popup', ()=>{ if(typeof mySetOpen!=='undefined' && mySetOpen) alRepaint(); }); }catch(_){}
+    + `</div>`; }   // 2026-12-02: 맨 아래 「알림 팝업 창」(허용됨 · 막힘) 줄은 운영팀 요청으로 뺌 — 막혀 있으면 화면 아래 안내 줄(js/common.js 「팝업이 막혀 있으면」)만
 async function etcSaveLead(v){ v=SY_ALERT.setLead(v); const me=savedOwner()||'', now=new Date().toISOString(), old=etcCatRec();
   let prev={}; try{ prev=JSON.parse((old||{}).history||'{}')||{}; }catch(_){}
   const item={...(old||{}), id: old ? old.id : 'el'+tdHash(me), callType:'개인업무목록', saved:(old&&old.saved)||now, takenBy:me, owner:me, summary:(old&&old.summary)||'나의 할일 설정', history:JSON.stringify({...prev, lists: prev.lists || etcCats(), order: prev.order || [], alertLead:v})};

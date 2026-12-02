@@ -150,12 +150,8 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-pl:hover{background:var(--pine-soft);color:var(--pine)}
 .wk-gfoot{margin-top:8px}
 .pmodal .panel.wk-poswin{max-width:420px}
-.pmodal .panel.wk-xlwin{max-width:640px}
-#xlModal,#posModal{overflow:auto;padding-top:60px}
-.wk-xltw{max-height:46vh;overflow:auto}
-.wk-rt tr.wk-new td{background:var(--amber-soft)}
-#xlPos td small{display:inline;margin-left:4px}
-@media (max-width:700px){ .wk-title .right #xlBtn{display:none} .wk-gfoot{display:none} #xlModal,#posModal{padding:12px 6px} }
+#posModal{overflow:auto;padding-top:60px}
+@media (max-width:700px){ .wk-title .right #gridXl{display:none} .wk-gfoot{display:none} #posModal{padding:12px 6px} }
 /* 끌어 놓기 확인 창 (2026-12-01 · 그냥 옮기기 / 맞바꾸기 · 사유) */
 .pmodal .panel.wk-mvwin{max-width:440px}
 .wk-mvk{display:flex;gap:16px;flex-wrap:wrap}
@@ -268,3 +264,7 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-form input.dtxt:not([readonly]){cursor:text}
 .wk-form input.dpick{position:absolute;left:0;bottom:0;width:1px!important;height:1px!important;min-height:0!important;opacity:0;pointer-events:none;border:0;padding:0}
 @media (max-width:700px){ .wk-sumh .right.lv{display:flex} }
+/* 근무 집계 창 (2026-12-02 · 수정 기록 옆 「근무 집계」 — 오른쪽 상자에서 옮김) */
+.pmodal .panel.wk-sumwin{max-width:620px}
+.wk-sumbar{justify-content:flex-end;margin:0 0 10px}
+.wk-sumwin #sumBody{max-height:70vh;overflow:auto}

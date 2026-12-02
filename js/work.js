@@ -71,7 +71,7 @@
     const st=$('#state'), R=cmRuleOf(), own=SY.names(R.owner);
     st.innerHTML = (W ? (W.fixed ? `<span class="wk-tag ok">확정</span><small>${esc(SY.dateDisp(String(W.fixed.at||'').slice(0,10)))} · ${esc(W.fixed.by||'')}</small>` : `<span class="wk-tag">작성 중</span>`) : '')
       + (own.length ? `<small>담당 ${esc(own.join(', '))}</small>` : '');
-    $('#fixBtn').hidden = !W || !!W.fixed; $('#ruleBtn').hidden = !W; $('#logBtn').hidden = !W;
+    $('#fixBtn').hidden = !W || !!W.fixed; $('#ruleBtn').hidden = !W; $('#logBtn').hidden = !W; $('#gridXl').hidden = !W;
     if(!selDay || selDay.slice(0,7)!==ym) selDay = today.slice(0,7)===ym ? today : `${ym}-01`;
     attPaint(); lvPaint(); sumPaint();
     if(!loaded){ $('#body').innerHTML=SY.skel('list', 6, {label:'근무표를 불러오는 중'}); return; }
@@ -126,8 +126,8 @@
       const past=d<today, td=d===today, late=st && r.in && tMin(r.in)>tMin(st) ? tMin(r.in)-tMin(st) : 0;
       const state = r.in && r.out ? '' : r.in ? (past ? '미퇴근' : td ? '근무 중' : '') : r.out ? '' : lv ? lv.kind : S && (past || (td && now>=tMin(st))) ? '미출근' : '';
       return {d, pos:S ? S.pos : '', st, r, min:durMin(r), late, state, lv}; })})).filter(p=>p.days.some(x=>x.pos || x.r.in || x.r.out || x.lv)); }
-  function sumOf(p){ const L=p.days, upto=L.filter(x=>x.d<=today);
-    return {sched:upto.filter(x=>x.pos).length, came:L.filter(x=>x.r.in || x.r.out).length, min:L.reduce((s,x)=>s+x.min, 0), late:L.filter(x=>x.late).length, noOut:L.filter(x=>x.state==='미퇴근').length, noIn:L.filter(x=>x.state==='미출근').length, lv:L.reduce((s,x)=>s+(x.lv ? (OPS_LV_HALF.includes(x.lv.kind) ? (x.lv.kind==='반반차' ? .25 : .5) : 1) : 0), 0)}; }
+  function sumOf(p){ const L=p.days;   // 출근 = 출근한 날 / 이번 달 근무표의 근무일(달 전체 · 2026-12-02 운영팀 「이번 한 달 동안 출근할 것으로 예상되는 날을 분모로」)
+    return {sched:L.filter(x=>x.pos).length, came:L.filter(x=>x.r.in || x.r.out).length, min:L.reduce((s,x)=>s+x.min, 0), late:L.filter(x=>x.late).length, noOut:L.filter(x=>x.state==='미퇴근').length, noIn:L.filter(x=>x.state==='미출근').length, lv:L.reduce((s,x)=>s+(x.lv ? (OPS_LV_HALF.includes(x.lv.kind) ? (x.lv.kind==='반반차' ? .25 : .5) : 1) : 0), 0)}; }
   function sumPaint(){ const v=ym; $('#sumTitle').textContent=`${+v.slice(5)}월 근무 집계`;
     if(!loaded){ $('#sumBody').innerHTML=SY.skel('list', 4, {label:'집계를 불러오는 중'}); return; }
     const P=monthRows(v); $('#sumXl').hidden=!P.length; $('#fixListBtn').hidden=!isAdm();
@@ -136,12 +136,12 @@
     const num = (v, c) => v ? `<b${c ? ` class="${c}"` : ''}>${v}</b>` : '<span class="wk-none">-</span>';
     const row = (s, tot) => `<tr class="${tot ? 'tot' : ''}${!tot && s.n===me ? ' me' : ''}"><td class="wk-sn">${tot ? '합계' : esc(show(s.n))}</td><td>${s.came}<small>/${s.sched}</small></td><td>${s.min ? hm(s.min) : '-'}</td><td>${num(s.late, 'late')}</td><td>${num(s.noOut, 'bad')}</td><td>${num(s.noIn, 'bad')}</td></tr>`;
     $('#sumBody').innerHTML = `<table class="wk-sum"><colgroup><col><col class="c1"><col class="c2"><col class="c3"><col class="c3"><col class="c3"></colgroup>`
-      + `<thead><tr><th>근무자</th><th title="출근한 날 / 오늘까지 근무표의 근무일">출근</th><th title="출근부터 퇴근까지 · 시:분">근무 시간</th><th>늦음</th><th>미퇴근</th><th>미출근</th></tr></thead>`
+      + `<thead><tr><th>근무자</th><th title="출근한 날 / 이번 달 근무표의 근무일">출근</th><th title="출근부터 퇴근까지 · 시:분">근무 시간</th><th>늦음</th><th>미퇴근</th><th>미출근</th></tr></thead>`
       + `<tbody>${S.map(s=>row(s)).join('')}</tbody><tfoot>${row(T, 1)}</tfoot></table>`; }
   //  엑셀 = 「집계」 · 「일별 기록」 두 장
   async function sumXl(){ const b=$('#sumXl'); b.disabled=true;
     try{ await loadX(); const v=ym, P=monthRows(v), S=P.map(p=>({n:p.n, ...sumOf(p)}));
-      const a1=[['근무자', '출근한 날', '오늘까지 근무일', '근무 시간(시:분)', '근무 시간(분)', '늦음', '미퇴근', '미출근', '휴가(일)'], ...S.map(s=>[show(s.n), s.came, s.sched, hm(s.min), s.min, s.late, s.noOut, s.noIn, s.lv])];
+      const a1=[['근무자', '출근한 날', '이번 달 근무일', '근무 시간(시:분)', '근무 시간(분)', '늦음', '미퇴근', '미출근', '휴가(일)'], ...S.map(s=>[show(s.n), s.came, s.sched, hm(s.min), s.min, s.late, s.noOut, s.noIn, s.lv])];
       const a2=[['날짜', '요일', '근무자', '구분', '출근', '퇴근', '근무 시간(시:분)', '늦음(분)', '상태', '처음 접속', '고침 사유']];
       monthDays(v).forEach(d=>P.forEach(p=>{ const x=p.days.find(y=>y.d===d); if(!x || !((x.pos && d<=today) || x.r.in || x.r.out || x.lv)) return;   // 앞날의 근무 예정은 빼고 오늘까지 · 기록이 있는 날
         a2.push([d, DN[dowOf(d)], show(p.n), x.pos || '근무표에 없음', x.r.in||'', x.r.out||'', x.min ? hm(x.min) : '', x.late||'', x.state, x.r.login||'', (x.r.fix && x.r.fix.why)||'']); }));
@@ -151,6 +151,20 @@
       XLSX.writeFile(wb, `근태_${v}.xlsx`); }
     catch(e){ toast('엑셀을 만들지 못했습니다'); } finally{ b.disabled=false; } }
   $('#sumXl').onclick = sumXl;
+  //  근무 집계 = 창 (2026-12-02 운영팀 「근무 집계는 매일 보여줄 필요가 없고 수정 기록 옆 버튼 → 팝업」)
+  $('#sumBtn').onclick = () => { sumPaint(); openM('#sumModal'); };
+  //  캘린더 엑셀 내려받기 (2026-12-02 운영팀 「캘린더 화면을 엑셀로 다운받을 수 있도록」) — 화면의 표 모양 그대로: 주마다 날짜 줄 · 구분 줄 · 휴무 줄
+  $('#gridXl').onclick = async () => { if(!W) return; const b=$('#gridXl'); b.disabled=true;
+    try{ await loadX(); const v=ym, P=mpos(), L=opsLeaves(items), days=monthDays(v), first=new Date(days[0]+'T00:00'), start=new Date(first); start.setDate(start.getDate()-((first.getDay()+6)%7));
+      const weeks=[]; for(let d=new Date(start); ; ){ const wk=[]; for(let i=0;i<7;i++){ const s=opsYmd(d); wk.push(s.slice(0,7)===v ? s : ''); d.setDate(d.getDate()+1); } weeks.push(wk); if(opsYmd(d)>days[days.length-1]) break; }
+      const nm = (d, x) => { const lv=opsLeaveOn(L, x.s, d); return `${show(x.s)}${x.m ? `(${x.m})` : ''}${lv ? ` ${lv.kind}` : ''}`; };
+      const A=[[`${ymLab(v)} 근무일정표`], ['구분', ...DOWS.map(w=>DN[w])]];
+      weeks.forEach(wk=>{ A.push(['', ...wk.map(d=>{ if(!d) return ''; const D=(W.days||{})[d]||{}; return `${+d.slice(8)}${D.label ? ` (${D.label})` : ''}`; })]);
+        P.forEach(p=>A.push([p.name, ...wk.map(d=>d ? (cellsOf(d)[p.id]||[]).filter(x=>x && x.s).map(x=>nm(d, x)).join(', ') : '')]));
+        A.push(['휴무', ...wk.map(d=>d ? offOf(d).map(n=>nm(d, {s:n})).join(', ') : '')]); });
+      const wb=XLSX.utils.book_new(), ws=XLSX.utils.aoa_to_sheet(A); ws['!cols']=[12, ...DOWS.map(()=>22)].map(wch=>({wch}));
+      XLSX.utils.book_append_sheet(wb, ws, '근무일정표'); XLSX.writeFile(wb, `근무일정표_${v}.xlsx`); }
+    catch(e){ toast('엑셀을 만들지 못했습니다'); } finally{ b.disabled=false; } };
 
   // ---------- 휴가 신청 (2026-12-02 밤 운영팀 「개인이 미리 연차나 반차 신청한 게 뜨게 · 모두에게 공유 · 캘린더에도」) ----------
   //  신청 하나 = calls 한 줄 lv{…} (통화 구분 「휴가」 · js/opslib.js opsLeaves) · 취소 = cancel 에 적음(줄은 남음) · 취소는 본인 · 신청한 사람 · 근태 관리자
@@ -434,99 +448,8 @@
     if(!(await ask(`「${G.name}」 구분${G.ids.length>1 ? `(${G.ids.length}줄)` : ''}을 이 달 표에서 지웁니다.${c ? ` 든 이름 ${c}개도 표에서 빠집니다.` : ''}`, '삭제'))) return;
     closeM('#posModal'); edit(h=>{ const P=posBase(h); if(P.length<=G.ids.length) return false; h.pos=P.filter(p=>!G.ids.includes(p.id)); }, `구분 삭제 · ${G.name}`); };
 
-  // ---------- 엑셀 불러오기 (2026-12-01 운영팀 「엑셀을 그대로 추가하는 기능」 · 지금 쓰는 엑셀 근무표 모양 그대로) ----------
-  //  모양: 위쪽 제목 「… 26년 10월 근무표 …」 · 머리줄 구분 | 월 ~ 일 · 주마다 「구분」 줄(날짜 · 「3(개천절)」 = 날 이름 · 「11월 01일」처럼 다른 달은 뺌) 다음에 구분 줄들
-  //   A열 = 구분 이름 (합친 칸 · 빈 칸 · 같은 이름이 이어지면 그 구분의 다음 줄 — 봉정 두 줄) · 칸 = 「이름, 이름(8), 이름(출)」 · 「-」 = 없음 · (숫자) = 출근 시각 · 그 밖의 (글자) = 표시
-  //  → 미리 보기 창: 엑셀 구분 → 넣을 구분 (같은 이름 · 「산책」이 든 이름은 산책 구분 · 없으면 새 구분) · 엑셀 이름 → 멤버 (같은 이름 · 설정의 표시 이름 · 끝이 같은 멤버 하나(「현빈」 → 「○현빈」 · 표시 이름으로 남김) · 없으면 새 멤버(이름만 · 헌법 아홉))
-  //  그 달의 구분 = 엑셀의 순서 · 휴무 규칙은 엑셀에서 짐작(사람마다 가장 많이 들어간 구분 · 출근 시각 · 한 번도 안 들어간 요일) → 다음 달이 그대로 받아감 · 이미 있는 달이면 덮어쓰기를 묻고(확정 뒤면 사유) 수정 기록에
-  let xl=null;
+  // ---------- 엑셀 읽기 · 쓰기 도구 (불러오기는 2026-12-02 운영팀 「엑셀 불러오기 기능을 없애고」로 없앰 · 내려받기만) ----------
   const loadX = () => window.XLSX ? Promise.resolve() : new Promise((ok, no)=>{ const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload=ok; s.onerror=()=>no(new Error('엑셀 읽기 도구를 불러오지 못했습니다')); document.head.appendChild(s); });
-  const normL = s => String(s||'').replace(/\([^)]*\)/g, '').replace(/[\s~]/g, '');
-  const cleanL = s => String(s||'').replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
-  const XDAYS = ['월','화','수','목','금','토','일'];
-  //  칸의 이름들: 쉼표 · 줄바꿈 · 「/」(「주연/유빈」 = 두 사람 · 2026-12-01 밤)
-  const parseNames = v => String(v||'').split(/[,，、\n/]+/).map(x=>x.trim()).filter(x=>x && !/^[-－–—]+$/.test(x)).map(x=>{
-    const ps=[...x.matchAll(/\(([^)]*)\)/g)].map(m=>m[1].trim()).filter(Boolean), s=x.replace(/\([^)]*\)/g, '').trim(), t0=ps.find(p=>/^\d{1,2}(:\d{2})?$/.test(p)), m=ps.filter(p=>p!==t0).join(' ');   // (8) · (9) 같은 출근 시각은 읽지 않음 (2026-12-01 운영팀 「출근시간은 지정할 필요가 없어」)
-    return {s, ...(m ? {m} : {})}; }).filter(x=>x.s);
-  function parseXl(wb, fname){
-    const ws=wb.Sheets[wb.SheetNames[0]], A=XLSX.utils.sheet_to_json(ws, {header:1, raw:false, defval:''}).map(r=>(r||[]).map(v=>String(v==null ? '' : v).trim()));
-    const lab=A.map(r=>r[0]||''); (ws['!merges']||[]).forEach(m=>{ if(m.s.c!==0) return; for(let r=m.s.r+1; r<=m.e.r; r++) lab[r]=lab[m.s.r]; });
-    let y=0, mo=0; A.slice(0, 6).forEach(r=>r.forEach(c=>{ const m=!y && c.match(/(\d{2,4})\s*년\s*(\d{1,2})\s*월/); if(m){ y=+m[1]; if(y<100) y+=2000; mo=+m[2]; } }));
-    const hr=A.findIndex(r=>XDAYS.every(d=>r.includes(d))); if(hr<0) throw new Error('요일 머리줄(월 ~ 일)을 찾지 못했습니다');
-    if(!y){ y=+ym.slice(0,4); mo=+ym.slice(5); }
-    const cols=XDAYS.map(d=>A[hr].indexOf(d)), tym=`${y}-${String(mo).padStart(2,'0')}`, last=new Date(y, mo, 0).getDate();
-    const cells={}, days={}, labels=[], lmap={}, cnt={}, seen=new Set(); let dates=null, maxD=0, pk='', po=0;
-    for(let r=hr+1; r<A.length; r++){ const row=A[r], L=lab[r];
-      //  날짜 줄 = A열이 「구분」 · 또는 A열이 비고 요일 칸 셋 이상이 날짜(「1」 · 「25 (성탄절)」 · 「1월 1일 (신정)」) — 2026-12-01 밤 공연기획홍보팀 근무표(일요일부터 · 날짜 줄에 「구분」이 없음)
-      const isDate = normL(L)==='구분' || (!L && cols.filter(c=>c>=0 && /^\s*(\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}(?!\d))/.test(row[c]||'')).length>=3);
-      if(isDate){ pk=''; dates=cols.map(c=>{ const v=row[c]||''; if(!v) return '';
-          const mm=v.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/); if(mm && +mm[1]!==mo) return '';
-          const m=mm ? [null, mm[2], ''] : v.match(/^(\d{1,2})(?!\d)(.*)$/); if(!m) return '';
-          const dn=+m[1]; if(dn<1 || dn>last || (maxD>20 && dn<maxD-15)) return ''; maxD=Math.max(maxD, dn);
-          const d=`${tym}-${String(dn).padStart(2,'0')}`, label=String(m[2]||'').replace(/^\s*\((.*)\)\s*$/, '$1').replace(/\)\s*_/g, ') ').replace(/[()]/g, '').replace(/\s+/g, ' ').trim();
-          seen.add(d); if(label) days[d]={label, ...(/(절|날|휴일|신정|설날|추석|성탄|연휴)/.test(label) ? {hol:1} : {})}; return d; });
-        continue; }
-      if(!dates) continue;
-      const Lr=L || (pk ? lmap[pk].raw : ''); if(!Lr){ pk=''; continue; }
-      const key=normL(Lr), occ=0, k=key+'#0'; pk=k; po=occ;   // 같은 구분이 두 줄이어도(봉정) 한 구분으로 합쳐 읽음 (2026-12-01)
-      if(!lmap[k]){ lmap[k]={k, raw:Lr, label:cleanL(Lr)||Lr, occ, n:0}; labels.push(lmap[k]); }
-      cols.forEach((c, i)=>{ const d=dates[i]; if(!d || c<0) return; parseNames(row[c]).forEach(x=>{ const C=cells[d]=cells[d]||{}, Lc=C[k]=C[k]||[]; if(Lc.some(z=>z.s===x.s)) return; Lc.push(x); lmap[k].n++; cnt[x.s]=(cnt[x.s]||0)+1; }); }); }
-    if(!seen.size) throw new Error('날짜 줄(「구분」 줄의 날짜)을 찾지 못했습니다');
-    return {ym:tym, fname, cells, days, labels, dates:seen.size, names:Object.entries(cnt).map(([s, n])=>({s, n}))}; }
-  //  넣을 구분 · 멤버의 처음 값
-  function xlDefaults(){ const base=mpos(), byNorm=(k, occ)=>base.filter(p=>normL(p.name)===k)[occ];
-    xl.labels.forEach(L=>{ const key=normL(L.raw); let p=byNorm(key, L.occ) || byNorm(key, 0);
-      if(!p && /산책/.test(key)) p=base.filter(q=>/산책/.test(q.name))[L.occ] || base.find(q=>/산책/.test(q.name));
-      L.to = p ? p.id : '__new'; });
-    xl.names.forEach(x=>{ const st=(cfg.staff||[]).find(s=>String(s.show||'').trim()===x.s), ends=memNames.filter(n=>n!==x.s && x.s.length>=2 && n.endsWith(x.s));
-      x.to = memNames.includes(x.s) ? x.s : st && memNames.includes(st.name) ? st.name : ends.length===1 ? ends[0] : '__new'; x.short = x.to!==x.s && x.to!=='__new'; });
-    xl.names.sort((a,b)=>(b.to==='__new')-(a.to==='__new') || a.s.localeCompare(b.s, 'ko')); }
-  function xlDraw(){ const base=mpos(), lab=p=>`${esc(p.name)}${base.filter(q=>q.name===p.name).length>1 ? ' '+(base.filter(q=>q.name===p.name).indexOf(p)+1) : ''}`;
-    $('#xlTitle').textContent=`엑셀 불러오기 · ${ymLab(xl.ym)}`;
-    $('#xlWhat').textContent=`${xl.fname} · 날짜 ${xl.dates}일 · 날 이름 ${Object.keys(xl.days).length}개 · 이름 ${xl.names.reduce((s,x)=>s+x.n, 0)}칸${W ? ' · 이 달 근무표를 덮어씀' : ''}`;
-    $('#xlPos').innerHTML=`<thead><tr><th>엑셀 구분</th><th>칸</th><th>넣을 구분</th></tr></thead><tbody>` + xl.labels.map((L,i)=>`<tr><td class="wk-rn">${esc(L.raw)}${L.occ ? ` <small>${L.occ+1}째 줄</small>` : ''}</td><td>${L.n}</td>`
-      + `<td><select data-xp="${i}"><option value="__new"${L.to==='__new'?' selected':''}>새 구분 「${esc(L.label)}」</option>${base.map(p=>`<option value="${esc(p.id)}"${p.id===L.to?' selected':''}>${lab(p)}</option>`).join('')}<option value="__skip"${L.to==='__skip'?' selected':''}>넣지 않음</option></select></td></tr>`).join('') + `</tbody>`;
-    $('#xlNames').innerHTML=`<thead><tr><th>엑셀 이름</th><th>칸</th><th>멤버</th></tr></thead><tbody>` + xl.names.map((x,i)=>`<tr class="${x.to==='__new'?'wk-new':''}"><td class="wk-rn">${esc(x.s)}</td><td>${x.n}</td>`
-      + `<td><select data-xn="${i}"><option value="__new"${x.to==='__new'?' selected':''}>새 멤버 「${esc(x.s)}」 (이름만)</option>${memNames.map(n=>`<option value="${esc(n)}"${n===x.to?' selected':''}>${esc(n)}</option>`).join('')}<option value="__skip"${x.to==='__skip'?' selected':''}>넣지 않음</option></select></td></tr>`).join('') + `</tbody>`; }
-  $('#xlModal').addEventListener('change', e=>{ const d=e.target.dataset; if(!xl) return;
-    if(d.xp!=null) xl.labels[+d.xp].to=e.target.value;
-    if(d.xn!=null){ const x=xl.names[+d.xn]; x.to=e.target.value; x.short=x.to!==x.s && !/^__/.test(x.to); e.target.closest('tr').classList.toggle('wk-new', x.to==='__new'); } });
-  $('#xlFile').addEventListener('change', async ()=>{ const f=$('#xlFile').files[0]; if(!f) return; setSt('엑셀을 읽는 중…');
-    try{ await loadX(); await memP; const wb=XLSX.read(await f.arrayBuffer(), {type:'array'}); xl=parseXl(wb, f.name); }
-    catch(e){ setSt(''); toast('엑셀을 읽지 못했습니다: '+(e.message||e)); return; }
-    setSt(''); if(xl.ym!==ym){ ym=xl.ym; W=opsWorkNorm(hist(opsWorkId(ym)), cfg); medit=false; selDay=''; history.replaceState(null, '', location.pathname+'?ym='+ym); render(); }
-    xlDefaults(); xlDraw(); showErr('#xlErr', ''); openM('#xlModal'); });
-  $('#xlOk').onclick = async () => { const X=xl; if(!X) return; const b=$('#xlOk'); showErr('#xlErr', '');
-    if(W && !(await ask(`${ymLab(X.ym)} 근무표를 엑셀 내용으로 바꿉니다. 지금 칸은 모두 엑셀대로 바뀝니다.`, '바꾸기'))) return;
-    b.disabled=true;
-    try{ for(const x of X.names) if(x.to==='__new'){ if(!(await ensureMember(x.s))) throw new Error(`「${x.s}」 멤버를 만들지 못했습니다`); x.to=x.s; }
-      const base=mpos(), pos=[], pid={};
-      X.labels.forEach(L=>{ if(L.to==='__skip') return; if(L.to==='__new'){ const p={id:newPosId(), name:L.label}; pos.push(p); pid[L.k]=p.id; return; }
-        const p=base.find(q=>q.id===L.to); if(p && !pos.some(q=>q.id===p.id)) pos.push({...p}); pid[L.k]=L.to; });
-      const who={}; X.names.forEach(x=>{ if(!/^__/.test(x.to)) who[x.s]=x.to; });
-      const cells={}; Object.entries(X.cells).forEach(([d, C])=>Object.entries(C).forEach(([k, L])=>{ const id=pid[k]; if(!id) return; L.forEach(c=>{ const s=who[c.s]; if(!s) return;
-        const T=((cells[d]=cells[d]||{})[id]=cells[d][id]||[]); if(!T.some(z=>z.s===s)) T.push({...c, s}); }); }));
-      const ord=roster(), staff=[...new Set(Object.values(who))].sort((a,b)=>((ord.indexOf(a)+1)||999)-((ord.indexOf(b)+1)||999) || a.localeCompare(b, 'ko'));
-      //  근무 규칙 짐작 (2026-12-01 밤 · 요일별): 요일마다 그 요일 날짜 가운데 절반 이상 일했으면 그 요일에 가장 많이 들어간 구분 · 아니면 휴무
-      const nDow={}; monthDays(X.ym).forEach(d=>{ const w=dowOf(d); nDow[w]=(nDow[w]||0)+1; });
-      const rules={}; staff.forEach(n=>{ const per={}, cnt={};
-        Object.entries(cells).forEach(([d, C])=>{ const w=dowOf(d), here=Object.entries(C).filter(([, L])=>L.some(c=>c.s===n)).map(([id])=>id); if(!here.length) return;
-          cnt[w]=(cnt[w]||0)+1; here.forEach(id=>{ (per[w]=per[w]||{})[id]=(per[w][id]||0)+1; }); });
-        const by=Object.fromEntries(DOWS.map(w=>[w, (cnt[w]||0)*2>=(nDow[w]||1) ? (Object.entries(per[w]||{}).sort((a,b)=>b[1]-a[1])[0]||[''])[0] : '']));
-        rules[n]={by, pos:mainPos(by), off:DOWS.filter(w=>!by[w]).sort()}; });
-      const days={}; monthDays(X.ym).forEach(d=>{ const h=HOL[d.slice(5)]; if(h) days[d]={label:h, hol:1}; }); Object.assign(days, X.days);
-      const what=`엑셀 불러오기 (${X.fname} · 구분 ${pos.length} · 근무자 ${staff.length})`, now=new Date().toISOString();
-      closeM('#xlModal');
-      if(W) await edit(h=>{ h.pos=pos; h.staff=staff; h.rules=rules; h.cells=cells; h.days=days; }, what);
-      else { const next=await putRow(opsWorkId(X.ym), MT, h=>h ? null : {ym:X.ym, staff, rules, pos, cells, days, made:{at:now, by:me}, fixed:null, log:[{at:now, by:me, what}]}, `근무일정표 ${X.ym} · 엑셀 불러오기`);
-        if(!next){ toast('그사이 다른 사람이 이 달 근무표를 만들었습니다. 다시 불러와 주세요.'); load(); return; } W=opsWorkNorm(next, cfg); render(); toast(`${ymLab(X.ym)} 근무표를 엑셀에서 넣었습니다.`); }
-      //  끝이 같아 맞춘 멤버(엑셀은 「현빈」 · 멤버는 「○현빈」)는 설정의 표시 이름으로 (표에는 엑셀처럼 짧게) — 이미 적은 표시 이름은 그대로
-      const sh=X.names.filter(x=>x.short && who[x.s]).map(x=>({name:who[x.s], show:x.s}));
-      if(sh.length) putRow(CFG, CFGT, h=>{ h=h||{}; const S=Array.isArray(h.staff) ? h.staff.map(s=>({...s})) : []; let n=0;
-          sh.forEach(x=>{ const s=S.find(z=>z.name===x.name); if(s){ if(!String(s.show||'').trim()){ s.show=x.show; n++; } } else { S.push({name:x.name, show:x.show, pos:'', t:''}); n++; } });
-          if(!n) return null; h.staff=S; h.log=[...(h.log||[]), {at:now, by:me, what:`표시 이름 ${n}명 (엑셀 불러오기)`}].slice(-200); return h; }, '근무일정표 설정 · 표시 이름').then(x=>{ if(x){ cfg=x; render(); } }).catch(()=>{}); }
-    catch(e){ showErr('#xlErr', e.code ? errMsg(e) : (e.message||String(e))); openM('#xlModal'); }
-    finally{ b.disabled=false; } };
 
   // ---------- 확정 ----------
   $('#fixBtn').onclick = async () => { if(!W || W.fixed) return;
@@ -665,7 +588,6 @@
     if(t.closest('#prevM') || t.closest('#nextM')){ ym=opsYmAdd(ym, t.closest('#prevM') ? -1 : 1); W=opsWorkNorm(hist(opsWorkId(ym)), cfg); medit=false; selDay=''; history.replaceState(null, '', location.pathname+'?ym='+ym); render(); load(); return; }
     const pe=t.closest('[data-posedit]'); if(pe){ pgOpen(+pe.dataset.posedit); return; }
     if(t.closest('#posAddG')){ pgOpen(null); return; }
-    if(t.closest('#xlBtn')){ $('#xlFile').value=''; $('#xlFile').click(); return; }
     const de=t.closest('[data-dayedit]'); if(de){ dayOpen(de.dataset.dayedit); return; }
     if(t.closest('.wk-g .wk-chip')) return;   // 이름표 누르기 = 아무것도 안 함 (2026-12-02 밤 · 끌어 놓기만)
     const sd=t.closest('[data-sel]'); if(sd){ selDay=sd.dataset.sel; render();
