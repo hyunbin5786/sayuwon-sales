@@ -503,5 +503,6 @@ html.cal-only .cal-r ul{max-height:none!important}
 button.cwk-n{cursor:pointer}
 button.cwk-n:hover{color:var(--pine);text-decoration:underline}
 .cwk-e{color:var(--muted)}
-.dcal-col > .cal-wk{flex:none;margin-top:auto}   /* 2026-12-02 「캘린더 박스 가장 아래에 붙여서」: 캘린더 상자(세로로 쌓이는 상자)의 맨 아래로 · 위 내용과는 최소 6px */
-.dcal-col > .cal-body:has(+ .cal-wk){margin-bottom:6px}
+.cal-r > .cal-wk{flex:none;margin-top:auto}   /* 2026-12-02 「캘린더에서 2열로 · 박스 가장 아래」: 오른쪽 그날 목록 칸의 맨 아래 · 목록이 길면 목록만 스크롤 */
+.cal-r > :is(ul,.hint):has(+ .cal-wk){margin-bottom:6px}
+.cal-r > ul:has(+ .cal-wk){flex:0 1 auto;min-height:0;overflow-y:auto}

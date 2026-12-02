@@ -409,8 +409,8 @@ function calHTML(today){
     + `<div class="cal-day cal-r"><b class="cal-dh">${esc(opsDateLabel(calDay))}</b>`
     + (dv.length||de.length ? `<ul>${dv.map(x=>`<li class="cv-i"><span class="cv-l">${calTag(CAL_GRP)} <a class="cv-org" href="group.html?open=${encodeURIComponent(x.id)}" title="이 단체예약 열기">${esc(x.org)}</a>${x.n?` ${esc(x.n)}명`:''}${x.tm?` · ${esc(x.tm)}`:''}${x.st==='가예약'?' <small>(가예약)</small>':''}</span>${x.items.length?`<div class="cv-items">${x.items.map(i=>`<span>${esc(i.t)}${i.s?`<em>담당 ${esc(i.s)}</em>`:''}</span>`).join('')}</div>`:''}</li>`).join('')}`
         + `${de.map(x=>{ const c=calCat(x); return `<li class="ce-i" style="background:${c[2]}" data-cedit="${esc(x.id)}" title="누르면 고치기 · 삭제"><span>${calTag(c)} ${per(x)}${x.tm?`<b class="ctm">${esc(x.tm)}</b> · `:''}<b class="ce-t" style="color:${c[1]}">${esc(x.title)}</b></span></li>`; }).join('')}</ul>` : '<p class="hint">이날 단체 방문 · 일정이 없습니다.</p>')
-    + `</div></div>`
-    + calWorkHTML(calDay, today, (getUser()||{}).name||'');   // 그날 근무자 한 줄 (2026-12-01 · 근무일정표) — 2026-12-02 운영팀 「캘린더 박스 가장 아래에 붙여서」: 그날 목록 안이 아니라 캘린더 상자 맨 아래 (css/portal.css .dcal-col > .cal-wk)
+    + calWorkHTML(calDay, today, (getUser()||{}).name||'')   // 그날 근무자 한 줄 (2026-12-01 · 근무일정표) — 2026-12-02 운영팀 「캘린더에서 2열로 · 박스 가장 아래」: 오른쪽 그날 목록 칸의 맨 아래 (css/portal.css .cal-r > .cal-wk)
+    + `</div></div>`;
 }
 function calRestore(){}   // 예전 칸 안 입력(제목 · 시간 · 끝나는 날)은 없앰 (2026-11-24) — 「+」 팝업으로
 // ===== 일정 추가 · 고치기 팝업 (2026-11-24) =====
