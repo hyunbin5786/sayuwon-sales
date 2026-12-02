@@ -1223,7 +1223,7 @@ html.alert-only #tbdModal .panel{width:100%;max-width:none;margin:0}
 .al-list .al-no{min-width:52px;font:600 var(--fs-13) var(--sans);color:var(--muted)}
 .al-list select{height:34px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 6px;font:var(--fs-14) var(--sans);background:var(--white)}
 .al-lead select{height:34px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 6px;font:var(--fs-14) var(--sans);background:var(--white)}   /* 시각을 넣은 과업 — 몇 분 전 (2026-12-01) */
-.al-noti .on{color:var(--pine)}   /* 윈도우 알림 허용 상태 (2026-12-02) */
+.al-noti .on{color:var(--pine)}   /* 알림 팝업 창 허용 상태 (2026-12-02) */
 .al-noti .off{color:var(--alert)}
 .al-noti-r{display:inline-flex;align-items:center;gap:8px}
 .al-list .btn{margin-left:auto;min-height:var(--btn-sm-h,28px);padding:2px var(--btn-sm-px,10px);font-size:var(--fs-12)}

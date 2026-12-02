@@ -355,99 +355,77 @@ const SY_ALERT = (function(){
   const mark = key => { if(key.includes(';')) key.split(';').forEach(mark1); mark1(key); };
   const mark1 = key => { try{ const day=key.split('|')[0]; localStorage.setItem(SLOT_LS, [...(localStorage.getItem(SLOT_LS)||'').split(',').filter(s=>s.startsWith(day) && s!==key), key].join(',')); }catch(_){} };
   let armed=false;
-  // ── 팝업 허용 안내 (2026-11-26): 알림 창이 저절로 안 뜬(브라우저가 막은) 사람에게만, 화면 오른쪽 아래 상자로 · 하루 한 번(force = 설정의 시험 버튼에서는 늘)
-  //    허용해 두면 창이 저절로 떠서 이 안내는 다시 나오지 않는다. 첫 화면의 보이지 않는 과업 계산 창에서도 바깥 화면에 그린다 (그래서 모양을 여기서 직접 줌)
-  const HELP_LS='sy_alert_help_day';
-  let helpWait=false;
-  const help = force => { try{
-    const d=new Date(), day=`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
-    if(!force && navigator.maxTouchPoints>0 && innerWidth<700) return;   // 휴대폰에서는 안내하지 않음 (설정하는 곳이 다름)
-    //  2026-12-02: 탭이 가려져 있으면(다른 탭을 보는 중) 그 안에 그려도 아무도 못 봄 — 「오늘 안내함」도 적지 않고, 탭이 다시 보일 때 그림
-    { let TD=document; try{ if(window.top!==window && window.top.document) TD=window.top.document; }catch(_){}
-      if(TD.hidden){ if(!helpWait){ helpWait=true; const on=()=>{ if(TD.hidden) return; TD.removeEventListener('visibilitychange', on); helpWait=false; help(force); }; TD.addEventListener('visibilitychange', on); } return; } }
-    if(!force){ let last=''; try{ last=localStorage.getItem(HELP_LS)||''; }catch(_){} if(last===day) return; }
-    try{ localStorage.setItem(HELP_LS, day); }catch(_){}
-    let T=window; try{ if(window.top!==window && window.top.document) T=window.top; }catch(_){}
-    const D=T.document; if(!D.body) return; D.getElementById('syAlertHelp')?.remove();
-    const edge=/Edg\//.test(navigator.userAgent), cfg=(edge?'edge':'chrome')+'://settings/content/popups', site=location.origin;
-    const el = (tag, css, text) => { const x=D.createElement(tag); if(css) x.style.cssText=css; if(text!=null) x.textContent=text; return x; };
-    const BTN='border:0;border-radius:var(--r-6);background:var(--pine);color:var(--white);font:600 var(--fs-13)/1 inherit;padding:7px 10px;cursor:pointer;white-space:nowrap';
-    const box=el('div', 'position:fixed;right:16px;bottom:44px;z-index:2147483000;width:min(380px,calc(100vw - 32px));max-height:calc(100vh - 80px);overflow:auto;box-sizing:border-box;background:var(--white);color:var(--gray-13);border:1px solid var(--yellow-81);border-radius:var(--r-10);box-shadow:0 8px 28px rgba(0,0,0,.22);padding:14px 14px 12px;font:var(--fs-14)/1.55 "Noto Sans KR",system-ui,sans-serif');
-    box.id='syAlertHelp'; box.setAttribute('role','dialog'); box.setAttribute('aria-label','과업 알림 창 허용 안내');
-    box.appendChild(el('b', 'display:block;font-size:var(--fs-15);margin-bottom:4px', '과업 알림이 저절로 뜨게 해 주세요'));
-    box.appendChild(el('div', 'margin-bottom:8px', '브라우저가 알림 창을 막아서, 지금은 화면을 한 번 눌러야 뜹니다. 아래 가운데 하나를 한 번만 해 두면 만지지 않아도 알림을 받습니다.'));
-    const row = (text, copy) => { const r=el('div', 'display:flex;gap:8px;align-items:center;margin:4px 0'); r.appendChild(el('span', 'flex:1;min-width:0;word-break:break-all', text));
-      if(copy){ const b=el('button', BTN, '복사'); b.type='button'; b.onclick=()=>{ const done=()=>{ b.textContent='복사됨'; T.setTimeout(()=>{ b.textContent='복사'; }, 1500); };
-        try{ T.navigator.clipboard.writeText(copy).then(done, ()=>T.prompt('아래 글자를 복사하세요', copy)); }catch(_){ T.prompt('아래 글자를 복사하세요', copy); } }; r.appendChild(b); }
-      return r; };
-    // 가장 쉬운 방법 (2026-11-26): 버튼 한 번 → 브라우저가 「알림을 표시하려고 합니다 · 허용 / 차단」을 물음 → 허용하면 알림 시각에 윈도우 알림이 뜸 (noti)
-    const perm = notiPerm();
-    if(perm==='default'){
-      box.appendChild(el('b', 'display:block;margin-top:6px', '가장 쉬운 방법 — 버튼 한 번'));
-      const r=row('아래 버튼을 누르고, 브라우저가 물으면 「허용」을 누르세요. 그러면 알림 시각에 화면 오른쪽 아래에 알림이 뜨고, 그것을 누르면 과업 알림 창이 열립니다.'); box.appendChild(r);
-      const ab=el('button', BTN+';padding:10px 14px;font-size:var(--fs-14);margin:4px 0 2px', '알림 허용'); ab.type='button'; box.appendChild(ab);
-      const say=el('div', 'margin-top:4px;color:var(--gray-36)'); box.appendChild(say);
-      ab.onclick=()=>{ try{ const done = p => { if(p==='granted'){ ab.remove(); say.textContent='허용됐습니다. 이제 알림 시각에 화면 오른쪽 아래에 알림이 뜹니다. (방금 시험 알림을 하나 보냈습니다)'; noti('과업 알림 시험', '이렇게 뜹니다. 누르면 과업 알림 창이 열립니다.'); }
-            else say.textContent = p==='denied' ? '차단됐습니다. 주소 칸 왼쪽 끝의 그림을 누르고 「알림」을 「허용」으로 바꾼 뒤 새로 고치면 됩니다.' : '아직 고르지 않았습니다. 버튼을 다시 눌러 「허용」을 골라 주세요.'; };
-          const q=T.Notification.requestPermission(done); if(q && q.then) q.then(done, ()=>{}); }catch(_){ say.textContent='이 브라우저에서는 알림을 켤 수 없습니다. 아래 방법을 써 주세요.'; } };
-    } else if(perm==='denied') box.appendChild(row('이 브라우저에서 이 사이트의 알림이 차단돼 있습니다. 주소 칸 왼쪽 끝의 그림을 누르고 「알림」을 「허용」으로 바꾸면, 알림 시각에 화면 오른쪽 아래에 알림이 뜹니다.'));
-    box.appendChild(el('b', 'display:block;margin-top:10px', '알림 창이 바로 뜨게 하려면 (팝업 허용)'));
-    box.appendChild(row('주소 칸 오른쪽 끝에 「팝업 차단됨」 그림이 보이면 누르고 → 「항상 허용」 → 「완료」'));
-    box.appendChild(el('b', 'display:block;margin-top:8px', '그림이 안 보이면'));
-    box.appendChild(row('① 새 탭의 주소 칸에 붙여 넣고 Enter:  '+cfg, cfg));
-    box.appendChild(row('② 「팝업 전송 및 리디렉션 사용이 허용됨」 옆 「추가」를 누르고 붙여 넣기:  '+site, site));
-    box.appendChild(row('③ 「추가」를 누르고, 이 화면으로 돌아와 새로 고침'));
-    const foot=el('div', 'display:flex;justify-content:flex-end;margin-top:10px'); const c=el('button', BTN, '닫기'); c.type='button'; c.onclick=()=>box.remove(); foot.appendChild(c); box.appendChild(foot);
-    D.body.appendChild(box);
-  }catch(_){} };
-  // ── 윈도우 알림 (2026-11-26): 브라우저에서 이 사이트의 「알림」을 허용한 사람은, 알림 창이 막혀도 화면을 만지지 않고 알림을 받음 (화면 오른쪽 아래 · 누를 때까지 남음 · 누르면 과업 알림 창)
-  //    운영 시스템 화면이 하나는 열려 있어야 함 (닫아 둔 브라우저에는 못 보냄)
+  // ── 팝업 창 허용 (2026-12-02 다시 · 운영팀 「윈도우 알림은 별로 — 없애 줘 · 팝업이 잘 뜨면 좋겠어 · 허용했는지 체크 · 안 됐으면 크롬 · 엣지 안내」)
+  //  윈도우 알림(Notification)은 없앰. 알림은 팝업 창(group.html?alert=1)만 — 팝업을 허용한 브라우저는 다른 탭을 보고 있어도 그 시각에 창이 뜸
+  //  브라우저는 팝업 허용 여부(사이트 설정 · 회사 그룹 정책 PopupsAllowedForUrls 무엇이든)를 미리 알려 주지 않음 → 사람이 누르지 않은 때 창을 실제로 열어 봐서 앎
+  //  (누른 지 5초 안에는 막힌 브라우저도 열어 주므로 그때는 재지 않음 · userActivation) → 이 브라우저(sy_popup_ok = 'yes' · 'no' | 시각)에 적음. 알림 시각에 창을 열어 본 결과도 같이
+  //  막혀 있으면 화면 아래 안내 줄 · 「허용 방법」 = 크롬 · 엣지 안내 창(guide) — 아래 「팝업이 막혀 있으면」
   const topWin = () => { try{ if(window.top!==window && window.top.document) return window.top; }catch(_){} return window; };
-  const notiPerm = () => { try{ const N=topWin().Notification; return N ? N.permission : 'none'; }catch(_){ return 'none'; } };
-  let lastNoti=null;
-  const noti = (title, body, onclick) => { try{ const T=topWin(); if(notiPerm()!=='granted') return null;
-    const n=new T.Notification(title, {body, tag:'sy-alert', renotify:true, requireInteraction:true}); lastNoti=n;   // renotify (2026-12-02): 앞 알림을 안 누른 채 다음 알림 시각이 와도 다시 소리 · 표시
-    n.onclick=()=>{ try{ T.focus(); }catch(_){} try{ if(onclick) onclick(); else openWin(T); }catch(_){} try{ n.close(); }catch(_){} }; return n; }catch(_){ return null; } };
-  // 설정의 「저절로 뜨는지 시험」: 누른 지 몇 초 지난 뒤(= 사람이 누르지 않은 것과 같은 때) 불러 봄 → 창이 열리면 'win' · 창은 막혔지만 윈도우 알림을 보냈으면 'noti' · 둘 다 안 되면 안내를 보이고 ''
-  const test = () => { if(openWin()){ try{ topWin().document.getElementById('syAlertHelp')?.remove(); }catch(_){} return 'win'; }
-    if(noti('과업 알림 시험', '이렇게 뜹니다. 누르면 과업 알림 창이 열립니다.')) return 'noti'; help(true); return ''; };
-  // 지금 시각의 알림을 띄움 (이미 본 시각이면 아무것도 안 함). fallback = 새 창이 끝내 안 열릴 때 그 화면 안에서 보일 함수(없어도 됨) · count = 알릴 것의 수(윈도우 알림 글에 씀)
-  //  ① 창을 열어 봄(팝업을 허용한 브라우저는 여기서 끝) ② 막히면: 알림을 허용한 사람에게는 윈도우 알림 · 아닌 사람에게는 허용 방법 안내(하루 한 번) ③ 그리고 화면을 처음 누를 때 창을 엶
-  //  2026-12-01: key · text = 과업 시각 알림(timedDue) — 그 과업 · 그 날 · 그 시각마다 한 번 (key = 「날짜|t:…」) · 윈도우 알림 글
-  //  2026-12-02 (운영팀 「브라우저를 켜 두고 다른 탭을 보고 있으면 알림이 안 뜬다」): 기다리는 동안(③) 다음 알림 시각 · 다른 시각 과업이 오면
-  //   예전엔 아무것도 안 함(armed) → 오전 알림을 안 누른 채 두면 오후 알림도 소리 없이 지나감. 이제 기다리던 것에 합쳐 윈도우 알림을 다시 보냄(누르면 모두 본 것으로)
-  //   윈도우 알림은 그 알림(key)마다 한 번 — 여러 탭 · 여러 화면이 열려 있어도 이 브라우저(sy_alert_noti)에 적어 두어 한 번만 울림
-  const NOTI_LS='sy_alert_noti';
-  const notified = k => { try{ return (localStorage.getItem(NOTI_LS)||'').split(';;').includes(k); }catch(_){ return false; } };
-  const markNoti = k => { try{ const day=k.split('|')[0]; localStorage.setItem(NOTI_LS, [...(localStorage.getItem(NOTI_LS)||'').split(';;').filter(s=>s.startsWith(day) && s!==k), k].join(';;')); }catch(_){} };
+  const POP_LS='sy_popup_ok';
+  const userActive = () => { try{ const a=topWin().navigator.userActivation || navigator.userActivation; return !!(a && a.isActive); }catch(_){ return false; } };
+  const popState = () => { try{ return (localStorage.getItem(POP_LS)||'').split('|')[0]; }catch(_){ return ''; } };   // 'yes' · 'no' · '' (아직 모름)
+  const setPop = ok => { try{ localStorage.setItem(POP_LS, (ok?'yes':'no')+'|'+Date.now()); }catch(_){} try{ topWin().dispatchEvent(new Event('sy-popup')); }catch(_){} };
+  // 지금 열어 봄 (누른 바로 뒤면 null — 재지 않음) · 열리면 바로 닫음
+  const popCheck = () => { if(userActive()) return null; let w=null; try{ w=topWin().open('about:blank', 'sy_poptest', 'width=160,height=80,left=0,top=0'); }catch(_){} if(w){ try{ w.close(); }catch(_){} } setPop(!!w); return !!w; };
+  // 누른 뒤 5초가 지나기를 기다렸다가 열어 봄 (설정의 「확인」 · 안내 창의 「다시 확인」) → cb(true · false)
+  const popCheckSoon = cb => { let n=0; const t=setInterval(()=>{ n++; if(!userActive() || n>40){ clearInterval(t); const r=popCheck(); if(cb) cb(!!r); } }, 500); };
+  // ── 크롬 · 엣지 허용 방법 창 (모달 · 오른쪽 위 × · 위 탭 크롬 / 엣지 — 지금 브라우저가 먼저) · 모양은 css/menu.css .sy-pg
+  const guide = () => { try{ const T=topWin(), D=T.document; if(!D.body) return; D.getElementById('syPopGuide')?.remove();
+    const esc=s=>String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    const site=location.origin, edge0=/Edg\//.test(navigator.userAgent);
+    const cp = v => `<code>${esc(v)}</code><button type="button" class="btn primary sm" data-pgcopy="${esc(v)}">복사</button>`;
+    const steps = edge => { const cfg=(edge?'edge':'chrome')+'://settings/content/popups';
+      return `<ol class="pg-steps">`
+        + `<li><span>주소 칸 오른쪽 끝의 「팝업 차단됨」 그림을 누름 → 「항상 허용」 → 「완료」</span></li>`
+        + `<li><span>그림이 없으면: 새 탭 주소 칸에 붙여 넣고 Enter</span><span class="pg-cp">${cp(cfg)}</span></li>`
+        + `<li><span>${edge ? '「허용」' : '「팝업 전송 및 리디렉션 사용이 허용됨」'} 옆 「추가」</span></li>`
+        + `<li><span>사이트 칸에 붙여 넣고 「추가」</span><span class="pg-cp">${cp(site)}</span></li>`
+        + `<li><span>이 화면으로 돌아와 「다시 확인」</span></li></ol>`; };
+    const wrap=D.createElement('div'); wrap.id='syPopGuide'; wrap.className='sy-pgwrap';
+    wrap.innerHTML = `<div class="sy-pg" role="dialog" aria-modal="true" aria-label="팝업 창 허용 방법" tabindex="-1">`
+      + `<h2 class="pg-title">팝업 창 허용 방법</h2><button type="button" class="win-x" title="닫기" aria-label="닫기" data-pgx>×</button>`
+      + `<div class="pg-tabs" role="tablist"><button type="button" role="tab" data-pgtab="c">크롬</button><button type="button" role="tab" data-pgtab="e">엣지</button></div>`
+      + `<div class="pg-body" data-pgbody="c">${steps(false)}</div><div class="pg-body" data-pgbody="e">${steps(true)}</div>`
+      + `<div class="pg-foot"><span class="pg-say" data-pgsay></span><button type="button" class="btn primary" data-pgcheck>다시 확인</button></div></div>`;
+    const tab = k => { wrap.querySelectorAll('[data-pgtab]').forEach(b=>{ const on=b.dataset.pgtab===k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on?'true':'false'); });
+      wrap.querySelectorAll('[data-pgbody]').forEach(x=>{ x.hidden = x.dataset.pgbody!==k; }); };
+    const close = () => { wrap.remove(); D.removeEventListener('keydown', key, true); };
+    const key = e => { if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); close(); } };
+    const say = wrap.querySelector('[data-pgsay]');
+    const paintSay = () => { const s=popState(); say.textContent = s==='yes' ? '허용됨' : s==='no' ? '막혀 있음' : ''; say.className='pg-say'+(s==='yes'?' on':s==='no'?' off':''); };
+    wrap.addEventListener('click', e=>{ const t=e.target;
+      if(t===wrap || t.closest('[data-pgx]')){ close(); return; }
+      const tb=t.closest('[data-pgtab]'); if(tb){ tab(tb.dataset.pgtab); return; }
+      const c=t.closest('[data-pgcopy]'); if(c){ const v=c.dataset.pgcopy, done=()=>{ c.textContent='복사됨'; T.setTimeout(()=>{ c.textContent='복사'; }, 1500); };
+        try{ T.navigator.clipboard.writeText(v).then(done, ()=>T.prompt('아래 글자를 복사하세요', v)); }catch(_){ T.prompt('아래 글자를 복사하세요', v); } return; }
+      const ck=t.closest('[data-pgcheck]'); if(ck){ ck.disabled=true; say.className='pg-say'; say.textContent='확인 중…';
+        popCheckSoon(ok=>{ ck.disabled=false; paintSay(); if(ok) T.setTimeout(close, 1200); }); } });
+    D.addEventListener('keydown', key, true);
+    tab(edge0 ? 'e' : 'c'); paintSay(); D.body.appendChild(wrap); wrap.querySelector('.sy-pg').focus();
+  }catch(_){} };
+  // 지금 시각의 알림을 띄움 (이미 본 시각이면 아무것도 안 함). fallback = 새 창이 끝내 안 열릴 때 그 화면 안에서 보일 함수(없어도 됨) · count = 알릴 것의 수
+  //  ① 창을 열어 봄(팝업을 허용한 브라우저는 여기서 끝 — 다른 탭을 보고 있어도 창이 뜸) ② 막히면 화면을 처음 누를 때 창을 엶 (막혔다고 적어 두어 화면 아래 안내 줄이 뜸)
+  //  2026-12-01: key = 과업 시각 알림(timedDue) — 그 과업 · 그 날 · 그 시각마다 한 번 (key = 「날짜|t:…」)
+  //  2026-12-02: 누르기를 기다리는 동안 다음 알림 시각 · 다른 시각 과업이 오면 기다리던 것에 합침 (예전엔 앞 알림을 누를 때까지 뒤 알림을 아예 안 셈) — 누르면 모두 본 것으로
   const onlyOf = q => { const m=/[?&]only=([^&]*)/.exec(q||''); return m ? decodeURIComponent(m[1]).split(',').filter(Boolean) : null; };
-  let pend=null;   // 누르기를 기다리는 알림 {keys, only(null = 전체), fallback, text, count, noti}
+  let pend=null;   // 누르기를 기다리는 알림 {keys, only(null = 전체), fallback}
   const show = (fallback, count, key, text, q) => {   // q = 알림 창 주소에 덧붙임 (2026-12-02 · 시각 알림은 '&only=그 과업들' — 그 과업만 보임)
     const k=key||keyNow(); if(!k || seen(k) || (pend && pend.keys.includes(k))) return;
-    if(openWin(null, pend ? '' : q)){ mark(k); if(pend){ pend.keys.forEach(mark); disarm(); } return; }   // 팝업을 허용한 브라우저: 가려진 탭에서도 바로 창
+    const quiet=!userActive();   // 사람이 누르지 않은 때 연 결과만 「팝업 허용 여부」로 적음
+    if(openWin(null, pend ? '' : q)){ if(quiet) setPop(true); mark(k); if(pend){ pend.keys.forEach(mark); disarm(); } return; }
+    if(quiet) setPop(false);
     const only=onlyOf(q);
     if(pend){ pend.keys.push(k); pend.only = pend.only && only ? [...new Set([...pend.only, ...only])] : null;   // 전체 알림이 하나라도 섞이면 전체
-      if(!only || pend.only) pend.fallback=fallback; pend.count=count; pend.text=text; }
-    else { pend={keys:[k], only, fallback, count, text, noti:null}; armed=true;
-      docs().forEach(d=>d.addEventListener('click', go, true)); }
-    if(notified(k)) return;   // 다른 탭이 이미 이 알림을 울림
-    try{ if(pend.noti) pend.noti.close(); }catch(_){}
-    pend.noti = noti('과업 알림', text || `${count ? `확인할 할 일이 ${count}건 있습니다.` : '확인할 할 일이 있습니다.'} 눌러서 보기`, ()=>go(null));
-    if(pend.noti) markNoti(k); else help(); };   // 알림도 허용하지 않은 브라우저: 허용 방법 안내 (하루 한 번 · 탭이 보일 때)
+      if(!only || pend.only) pend.fallback=fallback; }
+    else { pend={keys:[k], only, fallback}; armed=true; docs().forEach(d=>d.addEventListener('click', go, true)); } };
   const docs = () => { const a=[document]; try{ if(window.top!==window && window.top.document) a.push(window.top.document); }catch(_){} return a; };   // 첫 화면의 보이지 않는 과업 계산 창: 바깥 화면을 누를 때
-  const disarm = () => { docs().forEach(d=>{ try{ d.removeEventListener('click', go, true); }catch(_){} }); try{ if(pend && pend.noti) pend.noti.close(); }catch(_){} pend=null; armed=false; };
-  const go = e => { const p=pend; if(!p) return; disarm();
+  const disarm = () => { docs().forEach(d=>{ try{ d.removeEventListener('click', go, true); }catch(_){} }); pend=null; armed=false; };
+  const go = e => { const p=pend; if(!p) return;
+    if(e && e.target && e.target.closest && e.target.closest('#syPopGuide,.sy-popbar')) return;   // 허용 안내를 누를 때는 알림 창을 열지 않음
+    disarm();
     try{ const ks=p.keys.filter(x=>!seen(x)); if(!ks.length) return;   // 그사이 다른 탭이 띄웠으면 또 띄우지 않음
       const q=p.only ? '&only='+encodeURIComponent(p.only.join(',')) : '', v=e && e.view, ok = openWin(v, q) || (v!==window && openWin(null, q)) || (v!==topWin() && openWin(topWin(), q));
       ks.forEach(mark); if(!ok && p.fallback) p.fallback(); }catch(_){} };
-  // 알림 허용 묻기 (2026-12-02): 과업에 알림 시각을 넣을 때(누른 그 순간이라 브라우저가 바로 물음) · 아직 안 고른 사람에게만 · 하루 한 번
-  const ASK_LS='sy_noti_ask_day';
-  const askNoti = () => { try{ if(notiPerm()!=='default') return; const d=new Date(), day=`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
-    if(localStorage.getItem(ASK_LS)===day) return; localStorage.setItem(ASK_LS, day);
-    const p=topWin().Notification.requestPermission(); if(p && p.catch) p.catch(()=>{}); }catch(_){} };
-  // 나의 할일 설정 「윈도우 알림 · 허용」 단추 (2026-12-02): 하루 한 번 제한 없이 바로 물음 → 고른 결과
-  const reqNoti = () => new Promise(res=>{ try{ const N=topWin().Notification; if(!N) return res('none'); let done=false; const fin=p=>{ if(!done){ done=true; res(p||notiPerm()); } };
-    const q=N.requestPermission(fin); if(q && q.then) q.then(fin, ()=>fin(notiPerm())); }catch(_){ res(notiPerm()); } });
   const LS='sy_alert_times', DEF=[480,660,780,1020];
   const clean = a => [...new Set((a||[]).map(Number).filter(n=>Number.isFinite(n) && n>=0 && n<1440))].sort((x,y)=>x-y);
   const times = () => { try{ const a=JSON.parse(localStorage.getItem(LS)||'null'); if(Array.isArray(a)) return clean(a); }catch(_){} return DEF.slice(); };
@@ -468,36 +446,34 @@ const SY_ALERT = (function(){
   const openWin = (from, q) => { let w=null; try{ w=(from||window).open(new URL('group.html?alert=1'+(q||''), location.href).href, 'sy_alert', 'width=760,height=560,resizable=yes,scrollbars=yes'); }catch(_){} if(w){ try{ w.focus(); }catch(_){} } return !!w; };
   // 내가 맡은 고객 견적 요청 (나의 할일 메인의 「고객 견적 요청」과 같은 기준 · 단체 화면이 받아 이 브라우저에 적어 둔 것 sy_my_quotereq)
   const quoteReqs = me => { try{ const q=JSON.parse(localStorage.getItem('sy_my_quotereq')||'null')||{}; return me && (!(q.owners||[]).length || q.owners.includes(me)) ? (q.items||[]) : []; }catch(_){ return []; } };
-  return Object.freeze({ DEF, times, set, hm, say, label, slot, openWin, show, keyNow, seen, mark, quoteReqs, help, test, notiPerm, askNoti, reqNoti, LEADS, lead, setLead, leadSay, timedDue });
+  return Object.freeze({ DEF, times, set, hm, say, label, slot, openWin, show, keyNow, seen, mark, quoteReqs, guide, popState, popCheck, popCheckSoon, LEADS, lead, setLead, leadSay, timedDue });
 })();
-// ===== 알림이 꺼져 있으면 화면 아래 가운데 안내 줄 (2026-12-02 · 운영팀 「알림 설정이 안 되어 있으면 클로드처럼 하단에」) =====
-//  로그인한 사람 · PC(휴대폰 폭 아님) · 맨 바깥 화면(팝업 · 계산 창 안 아님) · 알림 창 · 예약 현황 공유 · 고객 견적 요청 화면 아님 · 이 브라우저의 윈도우 알림이 허용이 아닐 때
-//  「알림 허용」 = 브라우저가 바로 물음 (차단이면 브라우저가 다시 묻지 않으므로 「허용 방법」 = SY_ALERT.help 안내 상자) · × = 오늘은 그만 (sy_noti_bar_day) · 허용되면 저절로 사라짐
+// ===== 팝업이 막혀 있으면 화면 아래 가운데 안내 줄 (2026-12-02 · 운영팀 「클로드처럼 하단에」 · 「팝업이 잘 뜨면 · 허용했는지 체크 · 안 됐으면 안내」) =====
+//  로그인한 사람 · PC(휴대폰 폭 아님) · 맨 바깥 화면(팝업 · 계산 창 안 아님) · 알림 창 · 예약 현황 공유 · 고객 견적 요청 화면 아님 · 이 브라우저의 팝업이 막혀 있을 때(SY_ALERT.popState)
+//  아직 모르면(처음) 화면을 연 뒤 사람이 누르지 않은 때 한 번 열어 봄(popCheck — 허용돼 있으면 작은 창이 잠깐 열렸다 닫힘 · 그 뒤로는 재지 않음) · 막혀 있으면 화면을 열 때마다 다시 재어 허용하면 바로 사라짐
+//  「허용 방법」 = 크롬 · 엣지 안내 창(SY_ALERT.guide) · × = 오늘은 그만 (sy_popbar_day)
 (function(){
-  const DAY_LS='sy_noti_bar_day', today=()=>{ const d=new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; };
-  const want = () => { try{
-    if(window.top!==window || !SY.user() || !('Notification' in window)) return false;
-    if(/[?&](alert|book|embed|engine)=/.test(location.search) || /\/document\/request\.html$/.test(location.pathname)) return false;
-    if(navigator.maxTouchPoints>0 && innerWidth<700) return false;
-    if(SY_ALERT.notiPerm()==='granted') return false;
-    return localStorage.getItem(DAY_LS)!==today(); }catch(_){ return false; } };
+  const DAY_LS='sy_popbar_day', today=()=>{ const d=new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; };
+  const place = () => { try{ return window.top===window && !/[?&](alert|book|embed|engine)=/.test(location.search) && !/\/document\/request\.html$/.test(location.pathname) && !(navigator.maxTouchPoints>0 && innerWidth<700); }catch(_){ return false; } };
+  const want = () => { try{ return place() && !!SY.user() && SY_ALERT.popState()==='no' && localStorage.getItem(DAY_LS)!==today(); }catch(_){ return false; } };
   let bar=null;
   const hide = () => { if(bar){ bar.remove(); bar=null; } };
-  const paint = () => { if(!want()){ hide(); return; } const denied=SY_ALERT.notiPerm()==='denied';
-    if(!bar){ bar=document.createElement('div'); bar.className='sy-notibar'; bar.setAttribute('role','status'); document.body.appendChild(bar); }
-    bar.innerHTML = `<svg class="nb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 9.3-5M18 8c0 7 3 9 3 9H7M13.7 21a2 2 0 0 1-3.4 0M2 2l20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
-      + `<div class="nb-body"><div class="nb-msg">과업 알림이 ${denied ? '차단돼' : '꺼져'} 있어 다른 탭을 보고 있을 때 알림을 받을 수 없습니다.</div>`
-      + `<button type="button" class="btn primary sm" data-nbgo>${denied ? '허용 방법' : '알림 허용'}</button></div>`
-      + `<button type="button" class="win-x in-row" title="닫기" aria-label="닫기" data-nbx>×</button>`; };
-  document.addEventListener('click', async e=>{ const t=e.target.closest && e.target.closest('.sy-notibar [data-nbgo],.sy-notibar [data-nbx]'); if(!t) return;
+  const paint = () => { if(!want()){ hide(); return; }
+    if(!bar){ bar=document.createElement('div'); bar.className='sy-popbar'; bar.setAttribute('role','status'); document.body.appendChild(bar);
+      bar.innerHTML = `<svg class="nb-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 9h18M9 13l6 5M15 13l-6 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`
+        + `<div class="nb-body"><div class="nb-msg">과업 알림 창(팝업)이 막혀 있어 다른 탭을 보고 있을 때 알림이 뜨지 않습니다.</div>`
+        + `<button type="button" class="btn primary sm" data-nbgo>허용 방법</button></div>`
+        + `<button type="button" class="win-x in-row" title="닫기" aria-label="닫기" data-nbx>×</button>`; } };
+  document.addEventListener('click', e=>{ const t=e.target.closest && e.target.closest('.sy-popbar [data-nbgo],.sy-popbar [data-nbx]'); if(!t) return;
     if(t.dataset.nbx!=null){ try{ localStorage.setItem(DAY_LS, today()); }catch(_){} hide(); return; }
-    if(SY_ALERT.notiPerm()==='denied'){ SY_ALERT.help(true); return; }
-    await SY_ALERT.reqNoti(); paint(); });
-  const start = () => { paint(); setInterval(paint, 30000);   // 같은 탭에서 로그인 · 로그아웃해도
-    try{ navigator.permissions.query({name:'notifications'}).then(s=>{ s.onchange=paint; }, ()=>{}); }catch(_){}   // 주소 칸에서 바꿔도 바로
-    document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) paint(); });
-    addEventListener('storage', e=>{ if(e.key==null || /sy_user|sy_noti_bar_day/.test(e.key)) paint(); }); };   // 다른 탭에서 로그인 · ×
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', ()=>setTimeout(start, 800)); else setTimeout(start, 800);
+    SY_ALERT.guide(); });
+  const start = () => { if(!place()) return;
+    paint(); setInterval(paint, 30000);   // 같은 탭에서 로그인 · 로그아웃해도
+    addEventListener('sy-popup', paint);
+    addEventListener('storage', e=>{ if(e.key==null || /sy_user|sy_popup_ok|sy_popbar_day/.test(e.key)) paint(); });   // 다른 탭에서 재거나 로그인 · ×
+    let n=0; const t=setInterval(()=>{ n++; if(n>60){ clearInterval(t); return; } if(!SY.user() || SY_ALERT.popState()==='yes'){ if(SY_ALERT.popState()==='yes') clearInterval(t); return; }   // 로그인하면 · 아직 모르거나 막혀 있으면 한 번 재어 봄
+      if(document.hidden) return; const r=SY_ALERT.popCheck(); if(r!=null){ clearInterval(t); paint(); } }, 2000); };
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', ()=>setTimeout(start, 1500)); else setTimeout(start, 1500);
 })();
 // ===== 전화번호 · 연락처 칸 공통 (2026-11-28 · 운영팀이 정한 화면 규칙 — CLAUDE.md 8절): 입력 칸에 data-tel 만 붙이면 됨 =====
 //  ① 빈 칸을 누르면(들어가면) 010- 이 저절로 · 커서는 그 뒤  ② 치는 동안 - 를 저절로 (SY.phoneTyping — 02 · 031 · 1588 도 자릿수에 맞춰)  ③ 아무것도 더 안 치고 나가면 도로 비움 · 나갈 때 모양을 한 번 더 맞춤
@@ -590,7 +566,6 @@ const SY_ALERT = (function(){
     if(pick && !pick.isConnected) pick=[...document.querySelectorAll('.dpick[data-timeok]')].find(same) || pick;
     const oldDate=pick ? (pick.value||'') : '', t=none ? cur : readTime(P.box, P.range), date = none ? '' : sel, range=P.range;
     close();
-    if(!none && t && !range) SY_ALERT.askNoti();   // 과업에 알림 시각을 넣음 = 브라우저 「알림 허용」을 물을 때 (2026-12-02 · 캘린더 일정의 시각은 아님)
     if(pick && date!==oldDate && (date || none)){ pick.value=date; pick.dispatchEvent(new Event('input', {bubbles:true})); pick.dispatchEvent(new Event('change', {bubbles:true})); }
     if(none ? cur : (t!==cur && (!pick || date))) fire(ds, none ? '' : t, btn); });   // 마감 없음 = 시각도 뺌
   document.addEventListener('keydown', e=>{ if(P && e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); close(); } }, true);
