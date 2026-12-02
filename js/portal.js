@@ -401,7 +401,7 @@ function calHTML(today){
 function calRestore(){}   // 예전 칸 안 입력(제목 · 시간 · 끝나는 날)은 없앰 (2026-11-24) — 「+」 팝업으로
 // ===== 일정 추가 · 고치기 팝업 (2026-11-24) =====
 //  「캘린더」 옆 + = 추가 · 아래 일정 상자를 누르면 같은 팝업으로 고치기 + 「삭제」
-//  하루 일정 = 날짜 하나 + 시간(선택 · 비우면 하루 종일) / 기간 일정 = 시작하는 날 ~ 끝나는 날 (시간 없음) · 시작하는 날 기본 오늘
+//  하루 일정 = 날짜 하나 + 시간(선택 · 비우면 하루 종일) / 기간 일정 = 시작하는 날 ~ 끝나는 날 (시간 없음) · 새 일정은 날짜 비움 (2026-12-02 · 예전 기본 오늘)
 function calDateBox(pick, errId){   // 단체 방문일과 같은 날짜 칸 (칸 안에 「날짜 (요일)」 · 누르면 달력 · 한 번 더 누르거나 숫자를 치면 직접 입력)
   const txt=pick.parentElement.querySelector('.dtxt');
   const paint=()=>{ if(!txt.dataset.editing) txt.value=SY.dateDisp(pick.value); };
@@ -418,7 +418,7 @@ const calPlus1 = d => { const x=new Date(d+'T00:00'); x.setDate(x.getDate()+1); 
 function calOpenAdd(row){
   let M=$('#calModal'); if(!M){ M=document.createElement('div'); M.id='calModal'; M.className='cm-modal'; document.body.appendChild(M); }
   calEditId=row ? row.id : ''; calAddCat=row ? calCat(row)[0] : '행사';   // 새 일정은 늘 「행사」부터
-  const d=row ? row.d : opsToday(), isPer=!!(row && row.d2 && row.d2>row.d), d2=isPer ? row.d2 : calPlus1(d), tm0=row && !isPer ? (row.tm||'') : '';
+  const d=row ? row.d : '', isPer=!!(row && row.d2 && row.d2>row.d), d2=isPer ? row.d2 : (d ? calPlus1(d) : ''), tm0=row && !isPer ? (row.tm||'') : '';   // 새 일정은 날짜를 비워 둠 (2026-12-02 운영팀 「날짜가 이미 있으면 눌러 보지 않아서 시간을 못 넣음」)
   // 하루 일정의 날짜 칸 = 나의 할일 마감 칸과 같은 창(js/common.js 「마감 날짜 + 알림 시각 고르기」) — 달력 + 시작 · 끝 시각 (2026-12-02 · 예전 「하루 종일」 체크 + 시간 칸을 바꿈) · 기간 일정이면 data-timeok 를 떼어 예전 달력
   const dbox=(id,v,x)=>`<span class="dbox"><input class="dtxt" readonly placeholder="누르면 달력" title="누르면 달력 · 한 번 더 누르면 직접 입력" inputmode="numeric"><input type="date" class="dpick" id="${id}" value="${v}"${x||''}></span>`;
   const tmAttr=` data-trange="1" data-ttitle="날짜 · 시간" data-caltm="1" data-tval="${esc(tm0)}"${isPer?'':' data-timeok="1"'}`;
@@ -441,7 +441,7 @@ document.addEventListener('sy-time', e=>{ if(e.detail.ds.caltm==null) return; co
 function calCloseAdd(){ const M=$('#calModal'); if(M){ M.hidden=true; M.innerHTML=''; } calEditId=''; }
 const calIsPer = () => !!document.querySelector('#calModal [data-ckind="per"].on');
 document.addEventListener('change', e=>{
-  if(e.target.id==='calNFrom' && calIsPer()){ const t=$('#calNTo'); if(t && (!t.value || t.value<=e.target.value)){ t.value=calPlus1(e.target.value); t.dispatchEvent(new Event('change')); } }   // 기간 일정: 시작하는 날을 끝나는 날 뒤로 옮기면 끝나는 날 = 다음 날
+  if(e.target.id==='calNFrom' && e.target.value && calIsPer()){ const t=$('#calNTo'); if(t && (!t.value || t.value<=e.target.value)){ t.value=calPlus1(e.target.value); t.dispatchEvent(new Event('change')); } }   // 기간 일정: 시작하는 날을 끝나는 날 뒤로 옮기면 끝나는 날 = 다음 날
   if(e.target.closest && e.target.closest('#calModal')) calDirty();
 });
 document.addEventListener('keydown', e=>{ const M=$('#calModal'); if(!M || M.hidden) return;
@@ -456,7 +456,7 @@ document.addEventListener('click', e=>{
   const k=e.target.closest('[data-ckind]'); if(k){ const per=k.dataset.ckind==='per', f=$('#calNFrom'); M.querySelectorAll('[data-ckind]').forEach(b=>b.classList.toggle('on', b===k));
     M.querySelectorAll('.cal-to').forEach(x=>x.hidden=!per); $('#calTmBtn').hidden=per; $('#calDLabel').textContent=per?'기간':'날짜';
     if(per) delete f.dataset.timeok; else f.dataset.timeok='1';   // 기간 일정 = 시간 없이 예전 달력
-    if(per){ const t=$('#calNTo'); if(!t.value || t.value<=f.value){ t.value=calPlus1(f.value); t.dispatchEvent(new Event('change')); } } calDirty(); return; }
+    if(per && f.value){ const t=$('#calNTo'); if(!t.value || t.value<=f.value){ t.value=calPlus1(f.value); t.dispatchEvent(new Event('change')); } } calDirty(); return; }
   if(e.target.id==='calNDel'){ const id=calEditId, r=calRows(lastItems).find(x=>x.id===id); if(!id || !confirm(`「${r?r.title:'이 일정'}」을(를) 삭제할까요?`)) return;
     e.target.disabled=true; calSave(rows=>rows.filter(x=>x.id!==id), '삭제').then(()=>calCloseAdd()).catch(er=>{ e.target.disabled=false; $('#calErr').textContent='삭제하지 못했습니다: '+(er.code||er.message); }); return; }
   if(e.target.id==='calNSave'){
