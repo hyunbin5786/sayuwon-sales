@@ -145,6 +145,14 @@ const opsWorkId = ym => 'work'+String(ym).replace('-','');   // 달 줄 id (서�
 //   그날 근무인 사람(근무일정표 · 자동 출근과 같은 기준)에게 오늘 마감 과업 「퇴근 찍기」(퇴근이 없으면) · 찍으면 저절로 빠짐 · 체크 = 지금 시각으로 찍기 — 「출근 찍기」는 같은 날 저녁에 뺌(출근은 로그인할 때 · 그날 첫 접속 때 저절로)
 //   따로 저장하는 과업 줄은 없음 (근태 기록을 읽어 그때그때 만듦) · js/group/14-task-sim.js myDueList · js/mytask.js tkHTML · js/group/15-lock-popups.js 알림 · js/portal.js 오늘까지
 //   배포 사이트에서는 근무일정표(DEV_PAGES)가 가려진 동안 안 나옴
+// ===== 휴가 신청 (2026-12-02 운영팀 「개인이 미리 연차나 반차 신청한 게 뜨게 · 모두에게 공유 · 캘린더에도」) =====
+//  공유 기록(calls) 신청 하나 = 한 줄 id lv{…} (통화 구분 「휴가」) {name, kind, d1, d2, memo, at, by, cancel:{at, by}|null, log:[]} — 취소는 지우지 않고 cancel 에 적음
+//  신청 · 목록 · 취소 = 근무일정표 (js/work.js lv…) · 근무일정표 캘린더 이름표 · 첫 화면 캘린더 「근무」 줄(js/portal.js calWorkHTML)이 읽음
+const OPS_LV_KINDS = ['연차', '오전 반차', '오후 반차', '반반차', '대체 휴무', '병가', '경조 휴가', '기타'];
+const OPS_LV_HALF = ['오전 반차', '오후 반차', '반반차'];   // 하루 안 (끝 날짜 없음)
+function opsLeaves(items){ return (items||[]).filter(it=>!it.deleted && it.callType==='휴가').map(it=>{ let h=null; try{ h=JSON.parse(it.history||'null'); }catch(_){}
+  return h && !h.cancel && h.name && h.d1 ? {...h, id:it.id, d2:(h.d2 && h.d2>=h.d1) ? h.d2 : h.d1} : null; }).filter(Boolean).sort((a,b)=>a.d1.localeCompare(b.d1) || String(a.name).localeCompare(String(b.name), 'ko')); }
+const opsLeaveOn = (L, name, d) => (L||[]).find(x=>x.name===name && x.d1<=d && d<=x.d2) || null;
 const OPS_ATT_IN = '08:00';   // 출근 = 그날 처음 접속(로그인) 때 이 시각으로 · 실제 시각은 login (2026-12-02 운영팀 「8시 출근이어서 8시로 우선은」 · js/att.js ATT_IN 과 같게)
 const opsAttHash = s => { let h=5381; for(const c of String(s)) h=((h*33)^c.codePointAt(0))>>>0; return h.toString(36); };
 const opsAttId = (name, d) => 'att'+String(d).slice(0,7).replace('-','')+opsAttHash(name);
@@ -153,7 +161,8 @@ const opsAttRec = (items, name, d) => { const h=opsAttHist(items, opsAttId(name,
 function opsAttWork(items, name, d){ const W=opsAttHist(items, opsWorkId(String(d).slice(0,7))); if(!W || !(W.staff||[]).includes(name)) return true;
   return Object.values((W.cells||{})[d]||{}).some(L=>(L||[]).some(x=>x && x.s===name)); }
 function opsAttTasks(items, name, d){ if(!name || (typeof SY_DEV!=='undefined' && SY_DEV.off('work.html'))) return [];
-  if(!opsAttWork(items, name, d) && !opsAttRec(items, name, d).in) return [];   // 2026-12-02 운영팀 「퇴근찍기는 왜 나의 할일에 안 떠」: 근무표에 그날 근무가 아니어도 출근이 찍혀 있으면 퇴근 찍기를 냄
+  if(!opsAttWork(items, name, d) && !opsAttRec(items, name, d).in) return [];
+  { const lv=opsLeaveOn(opsLeaves(items), name, d); if(lv && !OPS_LV_HALF.includes(lv.kind) && !opsAttRec(items, name, d).in) return []; }   // 하루 휴가(연차 등)인 날은 퇴근 찍기 없음 (2026-12-02)   // 2026-12-02 운영팀 「퇴근찍기는 왜 나의 할일에 안 떠」: 근무표에 그날 근무가 아니어도 출근이 찍혀 있으면 퇴근 찍기를 냄
   const r=opsAttRec(items, name, d), T=(tid, title)=>({kind:'a', rid:'att', tid, day:d, title, due:d, done:false, memo:'', subs:[], src:'근태', srcAttr:'data-goopen="index.html#att"', link:1, canDel:false, _r:{}, _t:{}});   // 「근태」 단추 = 근태 창 (index.html#att · js/att.js)
   return !r.out ? [T('out', '퇴근 찍기')] : []; }   // 「출근 찍기」 과업은 뺌 (2026-12-01 저녁 — 출근은 로그인 · 그날 첫 접속 때 저절로)
 //  지금 시각으로 찍기 (tid 'in' = 출근 · 이미 있으면 그대로 / 'out' = 퇴근) → 저장한 줄(item)

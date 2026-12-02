@@ -6,11 +6,11 @@
 <title>근무일정표 · 사유원 운영 보조 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261202zf">
-<link rel="stylesheet" href="css/prep.css?v=20261202zf">
-<link rel="stylesheet" href="css/stable.css?v=20261202zf">
-<link rel="stylesheet" href="css/work.css?v=20261202zf">
-<link rel="stylesheet" href="css/menu.css?v=20261202zf">
+<link rel="stylesheet" href="css/tokens.css?v=20261202zh">
+<link rel="stylesheet" href="css/prep.css?v=20261202zh">
+<link rel="stylesheet" href="css/stable.css?v=20261202zh">
+<link rel="stylesheet" href="css/work.css?v=20261202zh">
+<link rel="stylesheet" href="css/menu.css?v=20261202zh">
 </head>
 <body>
 <!-- 운영보조 › 운영 참고 자료 › 근무일정표 (2026-12-01): 한 달 근무표 — 달마다 휴무 규칙을 묻고 기본 자리로 채운 뒤 이름표를 끌어 고침 · 확정 뒤 변경은 사유 · 수정 기록 · 머리줄 「알림」(매월 마지막 주 월요일 · 담당) — js/work.js -->
@@ -28,6 +28,8 @@
   <section class="panel wk-attp" id="attPanel">
     <h2 class="wk-title"><span id="attTitle"></span></h2>
     <div id="attBody"></div>
+    <h3 class="wk-sumh"><span id="lvTitle"></span><span class="right lv"><button type="button" class="btn sm" id="lvAddBtn">＋ 휴가 신청</button></span></h3>
+    <div id="lvBody"></div>
     <h3 class="wk-sumh"><span id="sumTitle"></span><span class="right"><button type="button" class="btn sm" id="fixListBtn" hidden>고침 사유</button><button type="button" class="btn sm" id="sumXl" hidden>엑셀 내려받기</button></span></h3>
     <div id="sumBody"></div>
   </section>
@@ -103,6 +105,20 @@
     <div class="dm-btns win-top"><button type="button" class="btn primary" id="daySave">저장</button></div>
   </section>
 </div>
+<div class="pmodal" id="lvModal" hidden>
+  <section class="panel wk-win wk-lvwin" role="dialog" aria-modal="true" aria-labelledby="lvMTitle" tabindex="-1">
+    <h2 id="lvMTitle">휴가 신청</h2>
+    <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
+    <div class="wk-form">
+      <label><span>근무자 *</span><select id="lvWho"></select></label>
+      <label><span>종류 *</span><select id="lvKind"></select></label>
+      <div class="wk-lvd"><label><span>날짜 *</span><input type="date" id="lvD1"></label><label id="lvD2L"><span>끝 날짜</span><input type="date" id="lvD2"></label></div>
+      <label><span>메모</span><input id="lvMemo" maxlength="40" data-ime="ko" autocomplete="off"></label>
+    </div>
+    <p class="err" id="lvErr" hidden></p>
+    <div class="dm-btns win-top"><button type="button" class="btn primary" id="lvSave">신청</button></div>
+  </section>
+</div>
 <div class="pmodal" id="fixModal" hidden>
   <section class="panel wk-win wk-fixwin" role="dialog" aria-modal="true" aria-labelledby="fixTitle" tabindex="-1">
     <h2 id="fixTitle">고침 사유</h2>
@@ -161,9 +177,10 @@
 </div>
 <datalist id="memList"></datalist>
 <div class="toast" id="toast"></div>
-<script src="js/common.js?v=20261202zf"></script>
-<script src="js/opslib.js?v=20261202zf"></script>
-<script src="js/work.js?v=20261202zf"></script>
-<script src="js/menu.js?v=20261202zf"></script>
+<script src="js/common.js?v=20261202zh"></script>
+<script src="js/opslib.js?v=20261202zh"></script>
+<script src="document/js/datebox.js?v=20261202zh"></script>
+<script src="js/work.js?v=20261202zh"></script>
+<script src="js/menu.js?v=20261202zh"></script>
 </body>
 </html>

@@ -251,3 +251,24 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
   .wk-sum th,.wk-sum td{padding:6px 4px}
   .wk-att th,.wk-att td{padding:6px 4px}
 }
+/* 휴가 신청 (2026-12-02 밤 · js/work.js lvPaint · lvModal · js/opslib.js opsLeaves) — 목록 · 이름표 · 출퇴근 칸의 휴가 이름표 = 파랑 */
+.wk-at.lv{background:var(--blue-94);color:var(--blue-38)}
+.wk-chip .wk-ct.lv{color:var(--blue-38);font-weight:600}
+.wk-chip.me .wk-ct.lv{color:var(--white-a75)}
+.wk-lvl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.wk-lvl li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:6px 4px;border-bottom:1px solid var(--gray-92);font-size:var(--fs-13)}
+.wk-lvl li.me{background:var(--green-96)}
+.wk-lvl li.past{color:var(--muted)}
+.wk-lvl .wk-lvdt{flex:none;font-variant-numeric:tabular-nums}
+.wk-lvl b{font-weight:600}
+.wk-lvl .wk-at{margin-left:0}
+.wk-lvl small{color:var(--muted);font-size:var(--fs-12);min-width:0;overflow-wrap:anywhere}
+.wk-lvl .btn{margin-left:auto}
+.pmodal .panel.wk-lvwin{max-width:420px}
+.wk-lvd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.wk-lvd label[hidden]{display:none}
+.wk-form .dbox{position:relative;display:block}
+.wk-form input.dtxt{cursor:pointer;font-variant-numeric:tabular-nums}
+.wk-form input.dtxt:not([readonly]){cursor:text}
+.wk-form input.dpick{position:absolute;left:0;bottom:0;width:1px!important;height:1px!important;min-height:0!important;opacity:0;pointer-events:none;border:0;padding:0}
+@media (max-width:700px){ .wk-sumh .right.lv{display:flex} }

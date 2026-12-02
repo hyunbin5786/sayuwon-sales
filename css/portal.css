@@ -499,8 +499,8 @@ html.cal-only .cal-r ul{max-height:none!important}
 .cwk-l:hover{color:var(--pine);text-decoration:underline}
 .cwk-w{min-width:0;overflow-wrap:anywhere;color:var(--gray-36)}
 .cwk-n{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:default}
-button.cwk-n{cursor:pointer}
-button.cwk-n:hover{color:var(--pine);text-decoration:underline}
+.cwk-lv{min-width:0;margin-left:auto;padding-left:6px;color:var(--blue-38);overflow-wrap:anywhere}   /* 그날 휴가 (2026-12-02 밤) */
+.cwk-lv small{margin-left:2px;font-size:inherit;color:var(--blue-38)}
 .cwk-e{color:var(--muted)}
 .cal-r > .cal-wk{flex:none;margin-top:auto}   /* 2026-12-02 「캘린더에서 2열로 · 박스 가장 아래」: 오른쪽 그날 목록 칸의 맨 아래 · 목록이 길면 목록만 스크롤 */
 .cal-r > :is(ul,.hint):has(+ .cal-wk){margin-bottom:6px}

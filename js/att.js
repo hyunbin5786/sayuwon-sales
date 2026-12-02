@@ -37,7 +37,8 @@
     const i=items.findIndex(x=>x.id===id); if(i>=0) items[i]=item; else items.push(item);
     paint(); document.dispatchEvent(new CustomEvent('sy-att', {detail:{name, d}})); return r; }
   //  그날 내가 근무인지 — 근무일정표(workYYYYMM)에 그 달 근무표가 있고 내가 근무자일 때만 따짐 (없으면 근무로 봄)
-  const workToday=d=>{ const W=hist('work'+d.slice(0,7).replace('-','')); if(!W || !(W.staff||[]).includes(ME)) return true;
+  const workToday=d=>{ if(typeof opsLeaves==='function'){ const lv=opsLeaveOn(opsLeaves(items), ME, d); if(lv && !OPS_LV_HALF.includes(lv.kind)) return false; }   // 하루 휴가(연차 등)인 날은 자동 출근 없음 (2026-12-02)
+    const W=hist('work'+d.slice(0,7).replace('-','')); if(!W || !(W.staff||[]).includes(ME)) return true;
     return Object.values((W.cells||{})[d]||{}).some(L=>(L||[]).some(x=>x && x.s===ME)); };
 
   // ---------- 모양 (공통 값 이름만 · 버튼은 css/menu.css 의 .btn) ----------

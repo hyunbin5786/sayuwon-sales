@@ -602,17 +602,17 @@ document.addEventListener('click', e=>{
 //  캘린더 오른쪽(휴대폰은 아래) 그날 일정 목록 밑의 회색 상자: 근무일정표(work.html · 달 줄 workYYYYMM · 구분 이름은 workcfg)의 그날 구분별 근무자 · 내 이름 강조 · 근무표가 없는 달이면 안 보임
 //  오늘이면 이름을 누르면 그 사람의 근태 창(js/att.js — 출근 · 퇴근 시각 · 누구의 것이든 고침 · 말풍선에 출근 → 퇴근)
 //  예전(같은 날 오전)에는 공지사항 자리에 「오늘 · 내일 근무자」 · 「오늘 근태」 칸을 두었다가 이것으로 옮김 · 배포 사이트에서는 근무일정표를 가리는 동안 안 보임
-function calWorkHTML(d, today, me){ if(devOff('work.html')) return ''; const cfg=histOf('workcfg'), W=histOf(opsWorkId(String(d).slice(0,7))); if(!W) return '';
-  const L=opsWorkDay(W, cfg, d), isT=d===today, recs={};
-  if(isT) (lastItems||[]).forEach(it=>{ if(it.deleted || it.callType!=='근태') return; let h=null; try{ h=JSON.parse(it.history||'null'); }catch(_){} const r=h && h.days && h.days[d]; if(r && h.name) recs[h.name]=r; });
-  const nm = s => { const t=esc(opsWorkShow(cfg, s)), cls=me && s===me ? ' me' : '';
-    if(!isT) return `<span class="cwk-n${cls}">${t}</span>`; const r=recs[s]||{};
-    return `<button type="button" class="cwk-n${cls}" data-attopen="${esc(s)}" title="근태 · 출근 ${esc(r.in||'-')} → 퇴근 ${esc(r.out||'-')} (누르면 고치기)">${t}</button>`; };
-  //  2026-12-02 운영팀 「이름만 · 나를 제외한 근무자만 · 더 작은 글씨로 더 작게 · 궁금하면 그 날 확인할 수 있는 정도로」: 구분 · 작성 중 표시를 빼고 한 줄(「근무」 = 근무일정표 링크 + 이름들) · 같은 사람은 한 번
-  const names=[...new Set(L.flatMap(x=>x.list.map(p=>p.s)))].filter(s=>!(me && s===me));
+function calWorkHTML(d, today, me){ if(devOff('work.html')) return ''; const cfg=histOf('workcfg'), W=histOf(opsWorkId(String(d).slice(0,7)));
+  const LV=(typeof opsLeaves==='function' ? opsLeaves(lastItems) : []).filter(x=>x.d1<=d && d<=x.d2);   // 그날 휴가 신청 (2026-12-02 밤 운영팀 「연차 · 반차 신청한 게 · 캘린더에도」 · js/opslib.js)
+  if(!W && !LV.length) return '';
+  const L=W ? opsWorkDay(W, cfg, d) : [], off=new Set(LV.filter(x=>!OPS_LV_HALF.includes(x.kind)).map(x=>x.name));
+  //  이름은 글자만 (2026-12-02 밤 운영팀 「사람 이름을 누르면 팝업이 뜨는데 그 기능은 의미없는 것 같아」 — 예전엔 오늘 이름을 누르면 근태 창)
+  const nm = s => `<span class="cwk-n${me && s===me ? ' me' : ''}">${esc(opsWorkShow(cfg, s))}</span>`;
+  //  2026-12-02 운영팀 「이름만 · 나를 제외한 근무자만 · 더 작은 글씨로 더 작게 · 궁금하면 그 날 확인할 수 있는 정도로」: 구분 · 작성 중 표시를 빼고 한 줄(「근무」 = 근무일정표 링크 + 이름들) · 같은 사람은 한 번 · 하루 휴가인 사람은 근무에서 빼고 「휴가」에
+  const names=[...new Set(L.flatMap(x=>x.list.map(p=>p.s)))].filter(s=>!(me && s===me) && !off.has(s));
   return `<div class="cal-wk"><a class="cwk-l" href="work.html?ym=${esc(String(d).slice(0,7))}" title="근무일정표 열기">근무</a>`
-    + (names.length ? `<span class="cwk-w">${names.map(nm).join(', ')}</span>` : '<span class="cwk-e">-</span>') + `</div>`; }
-document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('[data-attopen]'); if(b && window.syAtt){ e.preventDefault(); window.syAtt.open(b.dataset.attopen, opsToday()); } });
+    + (names.length ? `<span class="cwk-w">${names.map(nm).join(', ')}</span>` : '<span class="cwk-e">-</span>')
+    + (LV.length ? `<span class="cwk-lv">휴가 ${LV.map(x=>`${nm(x.name)}<small>${esc(x.kind)}</small>`).join(', ')}</span>` : '') + `</div>`; }
 document.addEventListener('sy-att', ()=>dashSoon(300));
 function renderDash(){ if(!dashData) return; paintRange();
   // 2026-11-24 배치: 4열 · 2행 — ① 1행 캘린더(단체 방문 + 일정표) · 2행 공지사항 ② 개인고객 전화 ③ 단체고객 전화 (두 행 통째로) ④ 1행 개인 업무(멤버 고르기 · 기본 전체) · 2행 공통 업무(담당 없는 과업)
