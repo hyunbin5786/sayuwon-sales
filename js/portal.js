@@ -387,7 +387,7 @@ function calHTML(today){
   for(let d=1; d<=days; d++){ const ds=`${calMonth}-${String(d).padStart(2,'0')}`, dow=(start+d-1)%7, eD=E.filter(x=>on(x,ds));
     cells+=`<button type="button" class="cd${ds===today?' today':''}${ds===calDay?' on':''}${dow===0 || CAL_HOLI.has(ds)?' sun':dow===6?' sat':''}" data-cday="${ds}"${CAL_HOLI.has(ds)?' title="공휴일"':''}><i>${d}</i>`
       + badge(CAL_GRP, cnt(V,ds)) + CAL_CATS.map(c=>badge(c, eD.filter(x=>!isPer(x) && calCat(x)===c).length)).join('') + bars(ds, dow) + `</button>`; }
-  const dv=V.filter(x=>x.d===calDay).sort((a,b)=>String(a.tm).localeCompare(String(b.tm))), de=E.filter(x=>on(x,calDay)).sort((a,b)=>String(a.d).localeCompare(String(b.d)) || String(a.tm||'99').localeCompare(String(b.tm||'99')));
+  const dv=V.filter(x=>x.d===calDay).sort((a,b)=>String(a.tm).localeCompare(String(b.tm))), de=E.filter(x=>on(x,calDay)).sort((a,b)=>(a.tm?1:0)-(b.tm?1:0) || String(a.tm||'').localeCompare(String(b.tm||'')) || String(a.d).localeCompare(String(b.d)));   // 하루 종일(기간 포함) 먼저 · 그다음 시각 순 (2026-12-02)
   const per = x => x.d2 && x.d2>x.d ? `<b class="per">${esc(opsDateLabel(x.d))} ~ ${esc(opsDateLabel(x.d2))}</b> ` : '';
   const legend = `<div class="cal-lg">${[CAL_GRP, ...CAL_CATS].map(c=>`<span><i style="background:${c[1]}"></i>${esc(c[0])}</span>`).join('')}</div>`;
   return `<div class="dcol-h"><b>캘린더</b><button type="button" class="cal-plus" id="calAddBtn" title="일정 추가" aria-label="일정 추가">+</button><button type="button" class="cal-plus cal-pop" id="calPopBtn" title="캘린더를 새 창으로 띄우기" aria-label="캘린더를 새 창으로"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M9 2.5h4.5V7M13.5 2.5 7.5 8.5M12 9.5v3.5a.5.5 0 0 1-.5.5h-8.5a.5.5 0 0 1-.5-.5V4.5a.5.5 0 0 1 .5-.5H7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="cal-nav"><button type="button" data-cmon="-1" title="이전 달">‹</button><span>${y}년 ${m}월</span><button type="button" data-cmon="1" title="다음 달">›</button></span></div>`
@@ -419,44 +419,53 @@ function calOpenAdd(row){
   let M=$('#calModal'); if(!M){ M=document.createElement('div'); M.id='calModal'; M.className='cm-modal'; document.body.appendChild(M); }
   calEditId=row ? row.id : ''; calAddCat=row ? calCat(row)[0] : '행사';   // 새 일정은 늘 「행사」부터
   const d=row ? row.d : opsToday(), isPer=!!(row && row.d2 && row.d2>row.d), d2=isPer ? row.d2 : calPlus1(d), tm0=row && !isPer ? (row.tm||'') : '';
-  const dbox=(id,v)=>`<span class="dbox"><input class="dtxt" readonly placeholder="누르면 달력" title="누르면 달력 · 한 번 더 누르면 직접 입력" inputmode="numeric"><input type="date" class="dpick" id="${id}" value="${v}"></span>`;
+  // 하루 일정의 날짜 칸 = 나의 할일 마감 칸과 같은 창(js/common.js 「마감 날짜 + 알림 시각 고르기」) — 달력 + 시작 · 끝 시각 (2026-12-02 · 예전 「하루 종일」 체크 + 시간 칸을 바꿈) · 기간 일정이면 data-timeok 를 떼어 예전 달력
+  const dbox=(id,v,x)=>`<span class="dbox"><input class="dtxt" readonly placeholder="누르면 달력" title="누르면 달력 · 한 번 더 누르면 직접 입력" inputmode="numeric"><input type="date" class="dpick" id="${id}" value="${v}"${x||''}></span>`;
+  const tmAttr=` data-trange="1" data-ttitle="날짜 · 시간" data-caltm="1" data-tval="${esc(tm0)}"${isPer?'':' data-timeok="1"'}`;
   M.innerHTML = `<div class="cm-panel cal-panel" role="dialog" aria-label="${row?'일정 고치기':'일정 추가'}"><h2>${row?'일정 고치기':'일정 추가'}</h2><button type="button" class="win-x" data-cclose title="닫기 (Esc)" aria-label="닫기">×</button>`
     + `<div class="cal-f"><span class="cal-fl">구분</span><span class="cal-cats">${CAL_CATS.map(c=>`<button type="button" data-ccat="${c[0]}" style="--c:${c[1]}"${c[0]===calAddCat?' class="on"':''}>${c[0]}</button>`).join('')}</span></div>`
     + `<div class="cal-f"><span class="cal-fl">제목</span><input id="calNTitle" placeholder="예: 정기 점검 · 직원 교육 · 겨울 휴관" data-ime="ko" maxlength="60" autocomplete="off" value="${esc(row?row.title:'')}"></div>`
     + `<div class="cal-f"><span class="cal-fl">일정</span><span class="cal-kind"><button type="button" data-ckind="day"${isPer?'':' class="on"'}>하루 일정</button><button type="button" data-ckind="per"${isPer?' class="on"':''}>기간 일정</button></span></div>`
-    + `<div class="cal-f"><span class="cal-fl" id="calDLabel">${isPer?'기간':'날짜'}</span><span class="cal-per">${dbox('calNFrom', d)}<span class="cal-to"${isPer?'':' hidden'}>~</span><span class="cal-to"${isPer?'':' hidden'}>${dbox('calNTo', d2)}</span></span></div>`
-    + `<div class="cal-f cal-tmrow"${isPer?' hidden':''}><span class="cal-fl">시간</span><span class="cal-tm"><label><input type="checkbox" id="calNAll"${tm0?'':' checked'}> 하루 종일</label><input id="calNTm" data-tp="range" placeholder="예: 10:00~11:00" maxlength="11" autocomplete="off" value="${esc(tm0)}"${tm0?'':' hidden'}></span></div>`
+    + `<div class="cal-f"><span class="cal-fl" id="calDLabel">${isPer?'기간':'날짜'}</span><span class="cal-per">${dbox('calNFrom', d, tmAttr)}<button type="button" class="timepick cal-tmb${tm0?' on':''}" id="calTmBtn" data-tval="${esc(tm0)}" title="시간 고르기" aria-haspopup="true"${isPer?' hidden':''}>${esc(tm0||'하루 종일')}</button><span class="cal-to"${isPer?'':' hidden'}>~</span><span class="cal-to"${isPer?'':' hidden'}>${dbox('calNTo', d2)}</span></span></div>`
     + `<p class="err" id="calErr"></p><div class="cm-btns${row?"":" win-top"}">${row?'<button type="button" class="btn-sm primary" id="calNDel">삭제</button>':''}<span class="hint"></span><button type="button" class="btn-sm primary" id="calNSave">${row?'저장':'추가'}</button></div></div>`;
-  M.hidden=false; M.querySelectorAll('.dpick').forEach(p=>calDateBox(p)); setTimeout(()=>{ const t=$('#calNTitle'); t.focus(); const n=t.value.length; try{ t.setSelectionRange(n,n); }catch(_){} }, 0);
+  M.hidden=false; M.querySelectorAll('.dpick').forEach(p=>calDateBox(p)); calSnap=row ? calState() : ''; setTimeout(()=>{ const t=$('#calNTitle'); t.focus(); const n=t.value.length; try{ t.setSelectionRange(n,n); }catch(_){} }, 0);
 }
+// 고치기 창: 처음과 달라졌으면 「저장」에 노란 점 (CLAUDE.md 헌법 여섯 · css/menu.css .dirty)
+let calSnap='';
+const calState = () => JSON.stringify([calAddCat, ($('#calNTitle')||{}).value, calIsPer(), ($('#calNFrom')||{}).value, calIsPer() ? ($('#calNTo')||{}).value : '', calIsPer() ? '' : (($('#calNFrom')||{dataset:{}}).dataset.tval||'')]);
+const calDirty = () => { const b=$('#calNSave'); if(b && calSnap) b.classList.toggle('dirty', calState()!==calSnap); };
+document.addEventListener('input', e=>{ if(e.target.closest && e.target.closest('#calModal')) calDirty(); });
+// 시각을 고르면 (js/common.js 'sy-time' · ds.caltm): 날짜 칸의 data-tval 에 두고 옆 단추에 「10:00~11:00」 · 없으면 「하루 종일」
+document.addEventListener('sy-time', e=>{ if(e.detail.ds.caltm==null) return; const p=$('#calNFrom'), b=$('#calTmBtn'); if(!p || !b) return; const v=e.detail.time||'';
+  p.dataset.tval=v; b.dataset.tval=v; b.textContent=v||'하루 종일'; b.classList.toggle('on', !!v); calDirty(); });
 function calCloseAdd(){ const M=$('#calModal'); if(M){ M.hidden=true; M.innerHTML=''; } calEditId=''; }
 const calIsPer = () => !!document.querySelector('#calModal [data-ckind="per"].on');
 document.addEventListener('change', e=>{
   if(e.target.id==='calNFrom' && calIsPer()){ const t=$('#calNTo'); if(t && (!t.value || t.value<=e.target.value)){ t.value=calPlus1(e.target.value); t.dispatchEvent(new Event('change')); } }   // 기간 일정: 시작하는 날을 끝나는 날 뒤로 옮기면 끝나는 날 = 다음 날
-  if(e.target.id==='calNAll'){ const tm=$('#calNTm'); tm.hidden=e.target.checked; if(!e.target.checked) tm.focus(); }   // 하루 종일을 풀면 시간 칸
+  if(e.target.closest && e.target.closest('#calModal')) calDirty();
 });
 document.addEventListener('keydown', e=>{ const M=$('#calModal'); if(!M || M.hidden) return;
-  if(e.key==='Escape' && !document.querySelector('.tp-pop:not([hidden])')) calCloseAdd();
+  if(e.key==='Escape' && !document.querySelector('.tp-pop:not([hidden]),.calmodal')) calCloseAdd();
   if(e.key==='Enter' && e.target.id==='calNTitle'){ e.preventDefault(); $('#calNSave').click(); } });
 document.addEventListener('click', e=>{
   if(e.target.closest('#calAddBtn')){ calOpenAdd(null); return; }
   const ed=e.target.closest('[data-cedit]'); if(ed){ const r=calRows(lastItems).find(x=>x.id===ed.dataset.cedit); if(r) calOpenAdd(r); return; }
   const M=$('#calModal'); if(!M || M.hidden) return;
   if(e.target===M || e.target.closest('[data-cclose]')){ calCloseAdd(); return; }
-  const c=e.target.closest('[data-ccat]'); if(c){ calAddCat=c.dataset.ccat; M.querySelectorAll('[data-ccat]').forEach(b=>b.classList.toggle('on', b===c)); return; }
-  const k=e.target.closest('[data-ckind]'); if(k){ const per=k.dataset.ckind==='per'; M.querySelectorAll('[data-ckind]').forEach(b=>b.classList.toggle('on', b===k));
-    M.querySelectorAll('.cal-to').forEach(x=>x.hidden=!per); M.querySelector('.cal-tmrow').hidden=per; $('#calDLabel').textContent=per?'기간':'날짜';
-    if(per){ const f=$('#calNFrom'), t=$('#calNTo'); if(!t.value || t.value<=f.value){ t.value=calPlus1(f.value); t.dispatchEvent(new Event('change')); } } return; }
+  const c=e.target.closest('[data-ccat]'); if(c){ calAddCat=c.dataset.ccat; M.querySelectorAll('[data-ccat]').forEach(b=>b.classList.toggle('on', b===c)); calDirty(); return; }
+  const k=e.target.closest('[data-ckind]'); if(k){ const per=k.dataset.ckind==='per', f=$('#calNFrom'); M.querySelectorAll('[data-ckind]').forEach(b=>b.classList.toggle('on', b===k));
+    M.querySelectorAll('.cal-to').forEach(x=>x.hidden=!per); $('#calTmBtn').hidden=per; $('#calDLabel').textContent=per?'기간':'날짜';
+    if(per) delete f.dataset.timeok; else f.dataset.timeok='1';   // 기간 일정 = 시간 없이 예전 달력
+    if(per){ const t=$('#calNTo'); if(!t.value || t.value<=f.value){ t.value=calPlus1(f.value); t.dispatchEvent(new Event('change')); } } calDirty(); return; }
   if(e.target.id==='calNDel'){ const id=calEditId, r=calRows(lastItems).find(x=>x.id===id); if(!id || !confirm(`「${r?r.title:'이 일정'}」을(를) 삭제할까요?`)) return;
     e.target.disabled=true; calSave(rows=>rows.filter(x=>x.id!==id), '삭제').then(()=>calCloseAdd()).catch(er=>{ e.target.disabled=false; $('#calErr').textContent='삭제하지 못했습니다: '+(er.code||er.message); }); return; }
   if(e.target.id==='calNSave'){
-    const err=$('#calErr'), title=$('#calNTitle').value.trim(), per=calIsPer(), d=$('#calNFrom').value, d2=per ? $('#calNTo').value : '', all=per || $('#calNAll').checked, tm=all ? '' : $('#calNTm').value.trim();
+    const err=$('#calErr'), title=$('#calNTitle').value.trim(), per=calIsPer(), d=$('#calNFrom').value, d2=per ? $('#calNTo').value : '', tm=per ? '' : ($('#calNFrom').dataset.tval||'').trim();
     err.textContent='';
     if(!title){ err.textContent='제목을 적어 주세요.'; $('#calNTitle').focus(); return; }
     if(!d){ err.textContent=per?'시작하는 날을 넣어 주세요.':'날짜를 넣어 주세요.'; return; }
     if(per && !d2){ err.textContent='끝나는 날을 넣어 주세요.'; return; }
     if(per && d2<=d){ err.textContent='끝나는 날이 시작하는 날보다 뒤여야 합니다 (같은 날이면 「하루 일정」).'; return; }
-    if(!all && !tm){ err.textContent='시간을 넣거나 「하루 종일」을 고르세요.'; $('#calNTm').focus(); return; }
     const me=(getUser()||{}).name||'', now=new Date().toISOString(), id=calEditId;
     const base={cat:calAddCat, d, tm, title};
     e.target.disabled=true;
