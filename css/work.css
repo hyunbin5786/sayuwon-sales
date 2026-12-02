@@ -202,6 +202,7 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-att td{padding:6px 8px;border-bottom:1px solid var(--gray-92);vertical-align:middle;white-space:nowrap}
 .wk-att td.empty{text-align:center;color:var(--muted);padding:18px;white-space:normal}
 .wk-att td b{font-weight:600}
+.wk-att td b.wk-fx{text-decoration:underline dotted;text-underline-offset:3px}
 .wk-atn{white-space:normal !important}
 .wk-atn small{display:block;font-size:var(--fs-11-5);color:var(--muted)}
 .wk-atd{color:var(--muted);font-size:var(--fs-12)}

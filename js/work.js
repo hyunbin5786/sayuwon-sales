@@ -95,8 +95,9 @@
     mpos().forEach(p=>(C[p.id]||[]).forEach(x=>{ if(x && x.s && !seen.has(x.s)){ seen.add(x.s); L.push({n:x.s, pos:p.name, x}); } })); return L; };
   function attRow(o, d, r){ const past=d<today, td=d===today, fut=d>today, ti=r.in||'', to=r.out||'';
     const late = o.st && ti && tMin(ti)>tMin(o.st) ? tMin(ti)-tMin(o.st) : 0;
-    let inC = ti ? `<b>${esc(ti)}</b>${late ? `<span class="wk-at late">+${late}분</span>` : ''}` : (fut || !o.st ? '<span class="wk-none">-</span>' : `<span class="wk-at ${past ? 'bad' : 'wait'}">${td && tMin(nowT())<tMin(o.st) ? '출근 전' : '미출근'}</span>`);
-    let outC = to ? `<b>${esc(to)}</b>` : (ti && past ? `<span class="wk-at bad">미퇴근</span>` : ti && td ? `<span class="wk-at on">근무 중</span>` : '<span class="wk-none">-</span>');
+    const fx = r.fix ? ` class="wk-fx" title="${esc(`고침 · ${r.fix.by||''} · 전 ${r.fix.was||''}${r.fix.why ? ` · 사유 ${r.fix.why}` : ''}`)}"` : '';   // 근태 창에서 고친 시각 = 점선 밑줄 · 올리면 사유 (2026-12-02)
+    let inC = ti ? `<b${fx}>${esc(ti)}</b>${late ? `<span class="wk-at late">+${late}분</span>` : ''}` : (fut || !o.st ? '<span class="wk-none">-</span>' : `<span class="wk-at ${past ? 'bad' : 'wait'}">${td && tMin(nowT())<tMin(o.st) ? '출근 전' : '미출근'}</span>`);
+    let outC = to ? `<b${fx}>${esc(to)}</b>` : (ti && past ? `<span class="wk-at bad">미퇴근</span>` : ti && td ? `<span class="wk-at on">근무 중</span>` : '<span class="wk-none">-</span>');
     const can = !!window.syAtt && !fut;
     return `<tr class="${can ? 'wk-atgo' : ''}${o.me ? ' me' : ''}"${can ? ` data-atopen="${esc(o.n)}" title="${esc(o.n)} 근태 고치기"` : ''}><td class="wk-atn"><b>${esc(show(o.n))}</b>${o.st ? '' : `<small>${esc(o.pos)}</small>`}</td><td>${inC}</td><td>${outC}</td><td class="wk-atd">${ti && to ? esc(durTxt(ti, to)) : ''}</td></tr>`; }
   function attPaint(){ const d=selDay; if(!d) return; const D=(W && W.days||{})[d]||{};

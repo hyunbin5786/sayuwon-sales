@@ -151,7 +151,8 @@ const opsAttHist = (items, id) => { const it=(items||[]).find(x=>x.id===id && !x
 const opsAttRec = (items, name, d) => { const h=opsAttHist(items, opsAttId(name, d)); return (h && h.days && h.days[d]) || {}; };
 function opsAttWork(items, name, d){ const W=opsAttHist(items, opsWorkId(String(d).slice(0,7))); if(!W || !(W.staff||[]).includes(name)) return true;
   return Object.values((W.cells||{})[d]||{}).some(L=>(L||[]).some(x=>x && x.s===name)); }
-function opsAttTasks(items, name, d){ if(!name || (typeof SY_DEV!=='undefined' && SY_DEV.off('work.html')) || !opsAttWork(items, name, d)) return [];
+function opsAttTasks(items, name, d){ if(!name || (typeof SY_DEV!=='undefined' && SY_DEV.off('work.html'))) return [];
+  if(!opsAttWork(items, name, d) && !opsAttRec(items, name, d).in) return [];   // 2026-12-02 운영팀 「퇴근찍기는 왜 나의 할일에 안 떠」: 근무표에 그날 근무가 아니어도 출근이 찍혀 있으면 퇴근 찍기를 냄
   const r=opsAttRec(items, name, d), T=(tid, title)=>({kind:'a', rid:'att', tid, day:d, title, due:d, done:false, memo:'', subs:[], src:'근태', srcAttr:'data-goopen="index.html#att"', link:1, canDel:false, _r:{}, _t:{}});   // 「근태」 단추 = 근태 창 (index.html#att · js/att.js)
   return !r.out ? [T('out', '퇴근 찍기')] : []; }   // 「출근 찍기」 과업은 뺌 (2026-12-01 저녁 — 출근은 로그인 · 그날 첫 접속 때 저절로)
 //  지금 시각으로 찍기 (tid 'in' = 출근 · 이미 있으면 그대로 / 'out' = 퇴근) → 저장한 줄(item)
@@ -159,7 +160,7 @@ async function opsAttPunch(name, tid, from){ const o={}; new Intl.DateTimeFormat
   const d=`${o.year}-${o.month}-${o.day}`, t=`${String(+o.hour%24).padStart(2,'0')}:${o.minute}`, me=((SY.user && SY.user())||{}).name||name;
   const j=await SY.list(), items=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]), id=opsAttId(name, d), it=items.find(x=>x.id===id && !x.deleted);
   const h=opsAttHist(items, id)||{name, ym:d.slice(0,7), days:{}, log:[]}; h.days=h.days||{}; const r={...(h.days[d]||{})};
-  if(tid==='in'){ if(r.in) return it; r.in=t; } else r.out=t; h.days[d]=r;
+  if(tid==='in'){ if(r.in) return it; r.in=t; } else { if(r.out) return it; r.out=t; } h.days[d]=r;   // 이미 찍은 퇴근은 덮지 않음 — 고치기는 근태 창에서 사유와 함께 (2026-12-02)
   const at=new Date().toISOString(); h.log=[...(h.log||[]), {at, by:me, what:`${+d.slice(5,7)}/${+d.slice(8)} ${tid==='in' ? '출근' : '퇴근'} ${t} (${from||'나의 할일'})`}].slice(-300);
   const item={...(it||{}), id, callType:'근태', saved:(it && it.saved)||at, takenBy:(it && it.takenBy)||me, owner:'', summary:`근태 ${name} ${d.slice(0,7)}`, history:JSON.stringify(h)}; delete item.date; delete item.org;
   await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item}); try{ document.dispatchEvent(new CustomEvent('sy-att', {detail:{name, d}})); }catch(_){}
