@@ -175,7 +175,9 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 }
 .wk-attp h2.wk-title{margin-bottom:10px}
 .wk-attp .wk-lab{color:var(--red);font:600 var(--fs-13) var(--sans)}
-.wk-g tr.wk-dr td.sel .wk-dl{background:var(--pine);color:var(--white)}
+.wk-g tr.wk-dr td.sel{background:var(--pine);box-shadow:none}
+.wk-g tr.wk-dr td.sel .wk-dl{color:var(--white)}
+.wk-g tr.wk-dr td.sel .wk-dl:hover{background:none}
 .wk-scs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .wk-sc{display:inline-flex;align-items:baseline;gap:4px;padding:3px 10px;border-radius:var(--r-pill);background:var(--card-2);border:1px solid var(--line);font-size:var(--fs-12-5);color:var(--muted)}
 .wk-sc b{color:var(--ink);font-size:var(--fs-13-5)}
