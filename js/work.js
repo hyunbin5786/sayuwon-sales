@@ -73,7 +73,7 @@
       + (own.length ? `<small>담당 ${esc(own.join(', '))}</small>` : '');
     $('#fixBtn').hidden = !W || !!W.fixed; $('#ruleBtn').hidden = !W; $('#logBtn').hidden = !W;
     if(!selDay || selDay.slice(0,7)!==ym) selDay = today.slice(0,7)===ym ? today : `${ym}-01`;
-    attPaint();
+    attPaint(); sumPaint();
     if(!loaded){ $('#body').innerHTML=SY.skel('list', 6, {label:'근무표를 불러오는 중'}); return; }
     if(!W){ $('#body').innerHTML=`<div class="wk-empty"><p class="hint">${esc(ymLab(ym))} 근무표가 없습니다.</p><button type="button" class="btn primary" id="makeBtn">근무표 만들기</button></div>`; return; }
     $('#body').innerHTML = MOB.matches ? mobHTML() : gridHTML(); }
@@ -118,10 +118,54 @@
     const body = rows.length || extra.length ? rows.concat(extra).map(o=>attRow(o, d, rec(o.n))).join('') : `<tr><td colspan="4" class="empty">${W ? '이날 근무자가 없습니다.' : '근무표가 없습니다.'}</td></tr>`;
     $('#attBody').innerHTML = `<div class="wk-scs">${chips}</div><table class="wk-att">${head}<tbody>${body}</tbody></table>`
       + (offs.length ? `<p class="wk-offs"><span>휴무</span>${offs.map(n=>`<span class="wk-chip off${n===me?' me':''}">${esc(show(n))}</span>`).join('')}</p>` : ''); }
-  const chip = (d, pid, x) => { const nm=x.s, mine=me && nm===me;
-    return `<span class="wk-chip${mine?' me':''}${pid?'':' off'}" draggable="true" data-day="${d}" data-pos="${esc(pid)}" data-s="${esc(nm)}" title="${esc(nm)}${pid?' · 누르면 표시 · 빼기':''}">${esc(show(nm))}${x.m?`<small>(${esc(x.m)})</small>`:''}</span>`; };
+  // ---------- 3열: 그 달 근무 집계 + 엑셀 내려받기 (2026-12-02 운영팀 「3개 열 · 3열 = 한달 동안 근무한 것에 대한 집계 · 이 기록을 엑셀로」) ----------
+  const hm = m => `${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;   // 근무 시간 = 시:분
+  const durMin = r => r && r.in && r.out && tMin(r.out)>tMin(r.in) ? tMin(r.out)-tMin(r.in) : 0;
+  //  그 달 사람마다 하루하루 (근무표 · 근태 기록을 합침) — 집계 · 엑셀이 같이 씀
+  function monthRows(v){ const A=attMonth(v), days=monthDays(v), staff=(W && W.staff)||[], names=[...staff, ...Object.keys(A).filter(n=>!staff.includes(n)).sort((a,b)=>a.localeCompare(b,'ko'))], now=tMin(nowT());
+    return names.map(n=>({n, days:days.map(d=>{ const S=W ? schedOf(d).find(o=>o.n===n) : null, r=(A[n]||{})[d]||{}, st=S ? startOf(S.x) : '';
+      const past=d<today, td=d===today, late=st && r.in && tMin(r.in)>tMin(st) ? tMin(r.in)-tMin(st) : 0;
+      const state = r.in && r.out ? '' : r.in ? (past ? '미퇴근' : td ? '근무 중' : '') : r.out ? '' : S && (past || (td && now>=tMin(st))) ? '미출근' : '';
+      return {d, pos:S ? S.pos : '', st, r, min:durMin(r), late, state}; })})).filter(p=>p.days.some(x=>x.pos || x.r.in || x.r.out)); }
+  function sumOf(p){ const L=p.days, upto=L.filter(x=>x.d<=today);
+    return {sched:upto.filter(x=>x.pos).length, came:L.filter(x=>x.r.in || x.r.out).length, min:L.reduce((s,x)=>s+x.min, 0), late:L.filter(x=>x.late).length, noOut:L.filter(x=>x.state==='미퇴근').length, noIn:L.filter(x=>x.state==='미출근').length}; }
+  function sumPaint(){ const v=ym; $('#sumTitle').textContent=`${+v.slice(5)}월 근무 집계`;
+    if(!loaded){ $('#sumBody').innerHTML=SY.skel('list', 4, {label:'집계를 불러오는 중'}); return; }
+    const P=monthRows(v); $('#sumXl').hidden=!P.length;
+    if(!P.length){ $('#sumBody').innerHTML='<p class="wk-none wk-sume">이 달 근무 기록이 없습니다.</p>'; return; }
+    const S=P.map(p=>({n:p.n, ...sumOf(p)})), T=S.reduce((a,s)=>{ ['sched','came','min','late','noOut','noIn'].forEach(k=>{ a[k]=(a[k]||0)+s[k]; }); return a; }, {});
+    const num = (v, c) => v ? `<b${c ? ` class="${c}"` : ''}>${v}</b>` : '<span class="wk-none">-</span>';
+    const row = (s, tot) => `<tr class="${tot ? 'tot' : ''}${!tot && s.n===me ? ' me' : ''}"><td class="wk-sn">${tot ? '합계' : esc(show(s.n))}</td><td>${s.came}<small>/${s.sched}</small></td><td>${s.min ? hm(s.min) : '-'}</td><td>${num(s.late, 'late')}</td><td>${num(s.noOut, 'bad')}</td><td>${num(s.noIn, 'bad')}</td></tr>`;
+    $('#sumBody').innerHTML = `<table class="wk-sum"><colgroup><col><col class="c1"><col class="c2"><col class="c3"><col class="c3"><col class="c3"></colgroup>`
+      + `<thead><tr><th>근무자</th><th title="출근한 날 / 오늘까지 근무표의 근무일">출근</th><th title="출근부터 퇴근까지 · 시:분">근무 시간</th><th>늦음</th><th>미퇴근</th><th>미출근</th></tr></thead>`
+      + `<tbody>${S.map(s=>row(s)).join('')}</tbody><tfoot>${row(T, 1)}</tfoot></table>`; }
+  //  엑셀 = 「집계」 · 「일별 기록」 두 장
+  async function sumXl(){ const b=$('#sumXl'); b.disabled=true;
+    try{ await loadX(); const v=ym, P=monthRows(v), S=P.map(p=>({n:p.n, ...sumOf(p)}));
+      const a1=[['근무자', '출근한 날', '오늘까지 근무일', '근무 시간(시:분)', '근무 시간(분)', '늦음', '미퇴근', '미출근'], ...S.map(s=>[show(s.n), s.came, s.sched, hm(s.min), s.min, s.late, s.noOut, s.noIn])];
+      const a2=[['날짜', '요일', '근무자', '구분', '출근', '퇴근', '근무 시간(시:분)', '늦음(분)', '상태', '처음 접속', '고침 사유']];
+      monthDays(v).forEach(d=>P.forEach(p=>{ const x=p.days.find(y=>y.d===d); if(!x || !((x.pos && d<=today) || x.r.in || x.r.out)) return;   // 앞날의 근무 예정은 빼고 오늘까지 · 기록이 있는 날
+        a2.push([d, DN[dowOf(d)], show(p.n), x.pos || '근무표에 없음', x.r.in||'', x.r.out||'', x.min ? hm(x.min) : '', x.late||'', x.state, x.r.login||'', (x.r.fix && x.r.fix.why)||'']); }));
+      const wb=XLSX.utils.book_new(), w1=XLSX.utils.aoa_to_sheet(a1), w2=XLSX.utils.aoa_to_sheet(a2);
+      w1['!cols']=[12,10,14,16,14,8,8,8].map(wch=>({wch})); w2['!cols']=[12,6,12,12,8,8,16,9,9,10,24].map(wch=>({wch}));
+      XLSX.utils.book_append_sheet(wb, w1, '집계'); XLSX.utils.book_append_sheet(wb, w2, '일별 기록');
+      XLSX.writeFile(wb, `근태_${v}.xlsx`); }
+    catch(e){ toast('엑셀을 만들지 못했습니다'); } finally{ b.disabled=false; } }
+  $('#sumXl').onclick = sumXl;
+
+  //  캘린더의 이름표: 지난날 · 오늘은 그날 근태와 연동 (2026-12-02 운영팀 「2열 캘린더 = 그날 근무자랑 근무한 경우 근무한 시간」) — 근무 시간 · 근무 중 · 미퇴근 · 미출근
+  let gA={};
+  const chipAtt = (d, pid, nm) => { if(!loaded || d>today) return ['', '']; const r=(gA[nm]||{})[d]||{}, m=durMin(r);
+    if(m) return ['', `<i class="wk-ct">${hm(m)}</i>`, ` · 근무 ${durTxt(r.in, r.out)} (${r.in} → ${r.out})`];
+    if(r.in) return d<today ? [' nos', '<i class="wk-ct bad">미퇴근</i>', ` · 출근 ${r.in} · 퇴근 없음`] : ['', '<i class="wk-ct on">근무 중</i>', ` · 출근 ${r.in}`];
+    if(r.out) return ['', '', ` · 퇴근 ${r.out}`];
+    if(!pid) return ['', ''];
+    const x=(cellsOf(d)[pid]||[]).find(y=>y && y.s===nm), st=startOf(x);
+    return d<today || tMin(nowT())>=tMin(st) ? [' nos', '<i class="wk-ct bad">미출근</i>', ' · 미출근'] : ['', '']; };
+  const chip = (d, pid, x) => { const nm=x.s, mine=me && nm===me, [ac, at, tt]=chipAtt(d, pid, nm);
+    return `<span class="wk-chip${mine?' me':''}${pid?'':' off'}${ac}" draggable="true" data-day="${d}" data-pos="${esc(pid)}" data-s="${esc(nm)}" title="${esc(nm)}${esc(tt||'')}${pid?' · 누르면 표시 · 빼기':''}">${esc(show(nm))}${x.m?`<small>(${esc(x.m)})</small>`:''}${at}</span>`; };
   //  PC: 주마다 날짜 줄 + 자리 줄 + 휴무 줄 (같은 이름의 자리가 이어지면 이름 칸을 합침 — 봉정 두 줄)
-  function gridHTML(){ const P=mpos(), days=monthDays(ym), first=new Date(days[0]+'T00:00'), start=new Date(first); start.setDate(start.getDate()-((first.getDay()+6)%7));
+  function gridHTML(){ gA=attMonth(ym); const P=mpos(), days=monthDays(ym), first=new Date(days[0]+'T00:00'), start=new Date(first); start.setDate(start.getDate()-((first.getDay()+6)%7));
     const weeks=[]; for(let d=new Date(start); ; ){ const wk=[]; for(let i=0;i<7;i++){ const s=opsYmd(d); wk.push(s.slice(0,7)===ym ? s : ''); d.setDate(d.getDate()+1); } weeks.push(wk); if(opsYmd(d)>days[days.length-1]) break; }
     const dcls = d => { if(!d) return 'out'; const w=dowOf(d), D=(W.days||{})[d]||{}; return [w===6?'sat':'', (w===0||D.hol)?'sun':'', d===today?'today':'', d===selDay?'sel':''].filter(Boolean).join(' '); };
     const span=[]; P.forEach((p,i)=>{ span[i] = i && P[i-1].name===p.name ? 0 : P.slice(i).findIndex((q,k)=>k && q.name!==p.name); if(span[i]<0) span[i]=P.length-i; });
