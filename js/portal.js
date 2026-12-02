@@ -608,8 +608,10 @@ function calWorkHTML(d, today, me){ if(devOff('work.html')) return ''; const cfg
   const nm = s => { const t=esc(opsWorkShow(cfg, s)), cls=me && s===me ? ' me' : '';
     if(!isT) return `<span class="cwk-n${cls}">${t}</span>`; const r=recs[s]||{};
     return `<button type="button" class="cwk-n${cls}" data-attopen="${esc(s)}" title="근태 · 출근 ${esc(r.in||'-')} → 퇴근 ${esc(r.out||'-')} (누르면 고치기)">${t}</button>`; };
-  return `<div class="cal-wk"><div class="cwk-h"><b>근무자</b>${W.fixed ? '' : '<small>작성 중</small>'}<a href="work.html?ym=${esc(String(d).slice(0,7))}" title="근무일정표 열기">근무일정표</a></div>`
-    + (L.length ? `<ul>${L.map(x=>`<li><span class="cwk-p">${esc(x.pos.name)}</span><span class="cwk-w">${x.list.map(p=>nm(p.s)).join(', ')}</span></li>`).join('')}</ul>` : '<p class="cwk-e">근무자가 없습니다.</p>') + `</div>`; }
+  //  2026-12-02 운영팀 「이름만 · 나를 제외한 근무자만 · 더 작은 글씨로 더 작게 · 궁금하면 그 날 확인할 수 있는 정도로」: 구분 · 작성 중 표시를 빼고 한 줄(「근무」 = 근무일정표 링크 + 이름들) · 같은 사람은 한 번
+  const names=[...new Set(L.flatMap(x=>x.list.map(p=>p.s)))].filter(s=>!(me && s===me));
+  return `<div class="cal-wk"><a class="cwk-l" href="work.html?ym=${esc(String(d).slice(0,7))}" title="근무일정표 열기">근무</a>`
+    + (names.length ? `<span class="cwk-w">${names.map(nm).join(', ')}</span>` : '<span class="cwk-e">-</span>') + `</div>`; }
 document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('[data-attopen]'); if(b && window.syAtt){ e.preventDefault(); window.syAtt.open(b.dataset.attopen, opsToday()); } });
 document.addEventListener('sy-att', ()=>dashSoon(300));
 function renderDash(){ if(!dashData) return; paintRange();

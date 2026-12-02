@@ -494,19 +494,12 @@ html.cal-only .cal-r ul{max-height:none!important}
   html:not(.cal-only) .cv-items{font-size:var(--fs-14)}
   html:not(.cal-only) .cal-day ul{gap:6px}
 }
-/* 캘린더 고른 날의 근무자 회색 상자 (2026-12-01 · js/portal.js calWorkHTML · 근무일정표) */
-.cal-wk{margin-top:8px;background:var(--gray-94a);border-radius:var(--r-8);padding:7px 9px;font-size:var(--fs-12-5);line-height:1.5}
-.cwk-h{display:flex;align-items:baseline;gap:6px;margin-bottom:3px}
-.cwk-h b{font-size:var(--fs-12-5);color:var(--gray-36)}
-.cwk-h small{font-size:var(--fs-11);color:var(--amber);font-weight:600}
-.cwk-h a{margin-left:auto;font-size:var(--fs-11-5);color:var(--muted);text-decoration:none}
-.cwk-h a:hover{color:var(--pine);text-decoration:underline}
-.cal-wk ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:1px;max-height:none}
-.cal-wk li{display:flex;gap:8px;align-items:baseline}
-.cwk-p{flex:none;width:62px;color:var(--muted)}
-.cwk-w{min-width:0;overflow-wrap:anywhere;color:var(--ink)}
+/* 캘린더 고른 날의 근무자 (2026-12-01 · js/portal.js calWorkHTML · 근무일정표) — 2026-12-02 「이름만 · 나 빼고 · 더 작은 글씨로 더 작게」: 한 줄 「근무 이름, 이름」 */
+.cal-wk{margin-top:6px;background:var(--gray-94a);border-radius:var(--r-6);padding:3px 8px;font-size:var(--fs-11-5);line-height:1.5;color:var(--muted);display:flex;gap:6px;align-items:baseline}
+.cwk-l{flex:none;color:var(--muted);font-weight:700;text-decoration:none}
+.cwk-l:hover{color:var(--pine);text-decoration:underline}
+.cwk-w{min-width:0;overflow-wrap:anywhere;color:var(--gray-36)}
 .cwk-n{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:default}
 button.cwk-n{cursor:pointer}
 button.cwk-n:hover{color:var(--pine);text-decoration:underline}
-.cwk-n.me{color:var(--pine);font-weight:700}
-.cwk-e{margin:0;color:var(--muted)}
+.cwk-e{color:var(--muted)}
