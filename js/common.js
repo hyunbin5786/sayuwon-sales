@@ -445,6 +445,9 @@ const SY_ALERT = (function(){
   const askNoti = () => { try{ if(notiPerm()!=='default') return; const d=new Date(), day=`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
     if(localStorage.getItem(ASK_LS)===day) return; localStorage.setItem(ASK_LS, day);
     const p=topWin().Notification.requestPermission(); if(p && p.catch) p.catch(()=>{}); }catch(_){} };
+  // 나의 할일 설정 「윈도우 알림 · 허용」 단추 (2026-12-02): 하루 한 번 제한 없이 바로 물음 → 고른 결과
+  const reqNoti = () => new Promise(res=>{ try{ const N=topWin().Notification; if(!N) return res('none'); let done=false; const fin=p=>{ if(!done){ done=true; res(p||notiPerm()); } };
+    const q=N.requestPermission(fin); if(q && q.then) q.then(fin, ()=>fin(notiPerm())); }catch(_){ res(notiPerm()); } });
   const LS='sy_alert_times', DEF=[480,660,780,1020];
   const clean = a => [...new Set((a||[]).map(Number).filter(n=>Number.isFinite(n) && n>=0 && n<1440))].sort((x,y)=>x-y);
   const times = () => { try{ const a=JSON.parse(localStorage.getItem(LS)||'null'); if(Array.isArray(a)) return clean(a); }catch(_){} return DEF.slice(); };
@@ -465,7 +468,7 @@ const SY_ALERT = (function(){
   const openWin = (from, q) => { let w=null; try{ w=(from||window).open(new URL('group.html?alert=1'+(q||''), location.href).href, 'sy_alert', 'width=760,height=560,resizable=yes,scrollbars=yes'); }catch(_){} if(w){ try{ w.focus(); }catch(_){} } return !!w; };
   // 내가 맡은 고객 견적 요청 (나의 할일 메인의 「고객 견적 요청」과 같은 기준 · 단체 화면이 받아 이 브라우저에 적어 둔 것 sy_my_quotereq)
   const quoteReqs = me => { try{ const q=JSON.parse(localStorage.getItem('sy_my_quotereq')||'null')||{}; return me && (!(q.owners||[]).length || q.owners.includes(me)) ? (q.items||[]) : []; }catch(_){ return []; } };
-  return Object.freeze({ DEF, times, set, hm, say, label, slot, openWin, show, keyNow, seen, mark, quoteReqs, help, test, notiPerm, askNoti, LEADS, lead, setLead, leadSay, timedDue });
+  return Object.freeze({ DEF, times, set, hm, say, label, slot, openWin, show, keyNow, seen, mark, quoteReqs, help, test, notiPerm, askNoti, reqNoti, LEADS, lead, setLead, leadSay, timedDue });
 })();
 // ===== 전화번호 · 연락처 칸 공통 (2026-11-28 · 운영팀이 정한 화면 규칙 — CLAUDE.md 8절): 입력 칸에 data-tel 만 붙이면 됨 =====
 //  ① 빈 칸을 누르면(들어가면) 010- 이 저절로 · 커서는 그 뒤  ② 치는 동안 - 를 저절로 (SY.phoneTyping — 02 · 031 · 1588 도 자릿수에 맞춰)  ③ 아무것도 더 안 치고 나가면 도로 비움 · 나갈 때 모양을 한 번 더 맞춤
