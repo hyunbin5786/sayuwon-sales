@@ -185,7 +185,11 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-sc.late b{color:var(--amber)}
 .wk-sc.bad{background:var(--red-soft);border-color:var(--red-soft);color:var(--alert)}
 .wk-sc.bad b{color:var(--alert)}
-.wk-att{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
+.wk-att{width:100%;border-collapse:collapse;font-size:var(--fs-13);table-layout:fixed}
+.wk-att col.wk-c-in{width:112px}
+.wk-att col.wk-c-out{width:78px}
+.wk-att col.wk-c-dur{width:90px}
+.wk-attm th:first-child{width:26%}
 .wk-att th{background:var(--gray-90);font-weight:600;text-align:left;padding:5px 8px;white-space:nowrap;font-size:var(--fs-12-5)}
 .wk-att td{padding:6px 8px;border-bottom:1px solid var(--gray-92);vertical-align:middle;white-space:nowrap}
 .wk-att td.empty{text-align:center;color:var(--muted);padding:18px;white-space:normal}
