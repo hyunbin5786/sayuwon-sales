@@ -195,6 +195,29 @@ button.win-x:focus{outline:none}
 button.win-x:focus-visible{outline:2px solid var(--muted);outline-offset:-2px;color:var(--ink)}
 button.win-x[hidden]{display:none}
 button.win-x.in-row{position:static;width:34px;height:34px}
+/* 팝업이 막혀 있으면 화면 아래 가운데 안내 줄 (2026-12-02 · js/common.js 「팝업이 막혀 있으면」 · 클로드 앱처럼) */
+.sy-popbar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:900;display:flex;align-items:flex-start;gap:10px;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;padding:12px 8px 12px 14px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-10);box-shadow:var(--shadow-4);font:var(--fs-13)/1.5 var(--sans)}
+.sy-popbar .nb-ic{width:18px;height:18px;flex:none;margin-top:1px;color:var(--muted)}
+.sy-popbar .btn,.sy-pg .btn{background:var(--pine);color:var(--white);border:1px solid var(--pine);border-radius:var(--r-7);cursor:pointer}   /* 첫 화면 등 .btn.primary 색이 없는 화면에서도 초록 */
+.sy-popbar .btn:disabled,.sy-pg .btn:disabled{opacity:.6;cursor:default}
+.sy-popbar .nb-body{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}
+.sy-popbar .win-x.in-row{width:28px;height:28px;margin-top:-4px;font-size:var(--fs-20)}
+/* 팝업 창 허용 방법 (크롬 · 엣지) 창 — SY_ALERT.guide */
+.sy-pgwrap{position:fixed;inset:0;z-index:2147483000;background:var(--overlay);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+.sy-pg{position:relative;width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;box-sizing:border-box;background:var(--card);color:var(--ink);border-radius:var(--r-10);box-shadow:var(--shadow-5);padding:18px 18px 16px;font:var(--fs-14)/1.6 var(--sans);outline:none}
+.sy-pg .pg-title{margin:0 40px 12px 0;font:700 var(--fs-16)/1.4 var(--serif)}
+.sy-pg .pg-tabs{display:flex;gap:6px;margin-bottom:10px}
+.sy-pg .pg-tabs button{min-height:var(--btn-sm-h);padding:2px 14px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--card);color:var(--muted);font:600 var(--fs-13) var(--sans);cursor:pointer}
+.sy-pg .pg-tabs button.on{background:var(--pine-soft);border-color:var(--pine);color:var(--pine)}
+.sy-pg .pg-steps{margin:0;padding:0 0 0 22px}
+.sy-pg .pg-steps li{margin:0 0 10px}
+.sy-pg .pg-steps li>span{display:block}
+.sy-pg .pg-cp{display:flex !important;align-items:center;gap:8px;margin-top:4px}
+.sy-pg .pg-cp code{flex:1;min-width:0;padding:4px 8px;background:var(--card-2);border:1px solid var(--line);border-radius:var(--r-6);font:var(--fs-13) var(--sans);word-break:break-all}
+.sy-pg .pg-foot{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:6px}
+.sy-pg .pg-say{font-weight:700;color:var(--muted)}
+.sy-pg .pg-say.on{color:var(--pine)}
+.sy-pg .pg-say.off{color:var(--alert)}
 /* 매뉴얼 창: 초록 머리줄 위라 밝은 색 — 굵기 · 크기는 위와 같게 */
 .man-x{width:36px;height:36px;border-radius:var(--r-8);display:flex;align-items:center;justify-content:center;flex:none;font:400 var(--fs-26)/1 var(--sans) !important;padding:0 !important;opacity:.85;outline:none}
 .man-x:hover,.man-x:active{opacity:1}

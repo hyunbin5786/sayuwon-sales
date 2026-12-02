@@ -5275,18 +5275,7 @@ function alertSetHTML(){ const L=SY_ALERT.times(), n=L.length;
     + (n ? `<ul class="al-list">${L.map(row).join('')}</ul>` : `<p class="hint al-say">알림을 끈 상태입니다.</p>`)
     // 시각을 넣은 과업의 알림 (2026-12-01 · 운영팀 「직접 지정 · 통합으로 · 설정에서」): 그 시각 몇 분 전 — 모든 과업에 하나
     + `<div class="al-count al-lead"><span>시각을 넣은 과업</span><select data-allead aria-label="시각을 넣은 과업 알림">${SY_ALERT.LEADS.map(v=>`<option value="${v}"${v===SY_ALERT.lead()?' selected':''}>${SY_ALERT.leadSay(v)}</option>`).join('')}</select></div>`
-    + alNotiHTML()
-    + `</div>`; }
-// 윈도우 알림 허용 상태 (2026-12-02 · 운영팀 「사람이 허용해 줘야 하는 것을 어떻게 확인해?」): 이 PC · 이 브라우저의 허용 여부 · 안 골랐으면 「허용」 단추(누르면 브라우저가 물음)
-//  차단은 브라우저가 다시 묻지 않으므로 단추 없이 말풍선(title)으로 바꾸는 곳만
-function alNotiHTML(){ const p=SY_ALERT.notiPerm();
-  const st = p==='granted' ? '<b class="on">허용됨</b>'
-    : p==='denied' ? '<b class="off" title="주소 칸 왼쪽 끝의 그림 → 「알림」 → 「허용」 → 새로 고침">차단됨</b>'
-    : p==='default' ? '<span class="al-noti-r"><b class="off">꺼짐</b><button type="button" class="btn primary" data-alnoti>허용</button></span>'
-    : '<b class="off">이 브라우저에서는 안 됨</b>';
-  return `<div class="al-count al-noti"><span>윈도우 알림</span>${st}</div>`; }
-document.addEventListener('click', async e=>{ if(!e.target.closest?.('[data-alnoti]')) return; const p=await SY_ALERT.reqNoti(); alRepaint();
-  toast(p==='granted' ? '윈도우 알림을 허용했습니다.' : p==='denied' ? '윈도우 알림이 차단됐습니다.' : '윈도우 알림을 아직 고르지 않았습니다.'); });
+    + `</div>`; }   // 2026-12-02: 맨 아래 「알림 팝업 창」(허용됨 · 막힘) 줄은 운영팀 요청으로 뺌 — 막혀 있으면 화면 아래 안내 줄(js/common.js 「팝업이 막혀 있으면」)만
 async function etcSaveLead(v){ v=SY_ALERT.setLead(v); const me=savedOwner()||'', now=new Date().toISOString(), old=etcCatRec();
   let prev={}; try{ prev=JSON.parse((old||{}).history||'{}')||{}; }catch(_){}
   const item={...(old||{}), id: old ? old.id : 'el'+tdHash(me), callType:'개인업무목록', saved:(old&&old.saved)||now, takenBy:me, owner:me, summary:(old&&old.summary)||'나의 할일 설정', history:JSON.stringify({...prev, lists: prev.lists || etcCats(), order: prev.order || [], alertLead:v})};
