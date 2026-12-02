@@ -253,5 +253,10 @@ h2:has(+ .win-x){padding-right:32px}
 .calpop .cp-time span{flex:none;color:var(--muted)}
 .calpop .cp-time select{flex:1;min-width:0;height:var(--field-h);font:var(--fs-14) var(--sans);border:1px solid var(--line);border-radius:var(--r-6);background:var(--card);color:var(--ink);padding:0 4px}
 .calpop .cp-time select:disabled{opacity:.45}
+.calpop.range{width:380px}   /* 캘린더 일정: 시간 한 줄 「시간 [시][분] ~ [시][분]」 (2026-12-02) */
+.calpop .cp-range{gap:4px}
+.calpop .cp-range select{padding:0 2px}
+.calpop .cp-range select[data-cph]{flex:1.5}
+.calpop .cp-range i{flex:none;font-style:normal;color:var(--muted)}
 .calpop .cp-foot{display:flex;justify-content:flex-end;gap:6px;margin-top:10px}
 .whopop .wp-foot{display:flex;justify-content:flex-end;border-top:1px solid var(--line);margin-top:4px;padding-top:6px}

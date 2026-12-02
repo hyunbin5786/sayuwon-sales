@@ -491,15 +491,21 @@ const SY_ALERT = (function(){
     '2027-01-01','2027-02-08','2027-02-09','2027-03-01','2027-05-03','2027-05-05','2027-05-13','2027-07-19','2027-08-16','2027-09-14','2027-09-15','2027-09-16','2027-10-04','2027-10-11','2027-12-27']);
   const close = () => { if(!P) return; P.wrap.remove(); P=null; };
   const fire = (ds, time, el) => document.dispatchEvent(new CustomEvent('sy-time', {detail:{ds, time, el}}));
-  // 2026-12-02 캘린더 일정: 날짜 칸에 data-trange 면 시각이 두 줄 「시작」(비면 하루 종일) · 「끝」(없어도 됨) — 값 '10:00' · '10:00~11:30' · data-ttitle = 창 제목
+  // 2026-12-02 캘린더 일정: 날짜 칸에 data-trange 면 시각이 한 줄 「시간 [시][분] ~ [시][분]」 (24시간제 · 시작이 비면 하루 종일 · 끝은 없어도 됨 · 시작을 고르면 끝 = 1시간 뒤) — 값 '10:00' · '10:00~11:30' · data-ttitle = 창 제목
+  //  (운영팀 「오전 오후를 나누지 말고 24시간제 · 시작을 누르면 +1시간으로 끝을 자동 · 시작과 끝을 한 줄에」 · 나의 할일의 알림 시각 한 줄은 그대로)
   const rangeOf = v => { const m=String(v||'').match(/^\s*(\d{1,2}):(\d{2})\s*(?:~\s*(\d{1,2}):(\d{2}))?\s*$/), f=(h,mi)=>SY.timeOk(`${pad(+h)}:${mi}`);
     if(!m || !f(m[1],m[2])) return ['','']; return [f(m[1],m[2]), m[3]!=null ? f(m[3],m[4]) : '']; };
   const rowHTML = (cur, lab, none, k, off, keep) => { const h=cur ? +cur.slice(0,2) : -1, mins=[0,10,20,30,40,50]; let m=cur ? +cur.slice(3) : 0;
     if(!keep) m=Math.floor(m/10)*10; else if(!mins.includes(m)){ mins.push(m); mins.sort((a,b)=>a-b); }   // 캘린더의 예전 값(10:05 등)은 그대로 보임
     return `<div class="cp-time"><span>${lab}</span><select data-cph${k} aria-label="${lab} 시"${off?' disabled':''}><option value="">${none}</option>${Array.from({length:24},(_,i)=>`<option value="${i}"${i===h?' selected':''}>${i<12?'오전':'오후'} ${i%12||12}시</option>`).join('')}</select>`
       + `<select data-cpm${k} aria-label="${lab} 분"${cur && !off?'':' disabled'}>${mins.map(x=>`<option value="${x}"${x===m?' selected':''}>${x ? x+'분' : '정각'}</option>`).join('')}</select></div>`; };
+  const minsOf = cur => { const mins=[0,10,20,30,40,50], m=cur ? +cur.slice(3) : 0; if(!mins.includes(m)){ mins.push(m); mins.sort((a,b)=>a-b); } return mins; };   // 예전 값(10:05 등)은 그대로 보임
+  const hSel = (k, cur, none, off, lab) => { const h=cur ? +cur.slice(0,2) : -1;
+    return `<select data-cph${k} aria-label="${lab} 시"${off?' disabled':''}><option value="">${none}</option>${Array.from({length:24},(_,i)=>`<option value="${i}"${i===h?' selected':''}>${pad(i)}시</option>`).join('')}</select>`; };
+  const mSel = (k, cur, off, lab) => { const m=cur ? +cur.slice(3) : 0;
+    return `<select data-cpm${k} aria-label="${lab} 분"${cur && !off?'':' disabled'}>${minsOf(cur).map(x=>`<option value="${x}"${x===m?' selected':''}>${pad(x)}분</option>`).join('')}</select>`; };
   const timeHTML = (cur, range) => { if(!range) return rowHTML(cur, '알림', '시각 없음', '', false, false); const [a,b]=rangeOf(cur);
-    return rowHTML(a, '시작', '하루 종일', '', false, true) + rowHTML(b, '끝', '없음', '2', !a, true); };
+    return `<div class="cp-time cp-range"><span>시간</span>${hSel('', a, '하루 종일', false, '시작')}${mSel('', a, false, '시작')}<i>~</i>${hSel('2', b, '없음', !a, '끝')}${mSel('2', b, !a, '끝')}</div>`; };
   const readOne = (box, k) => { const h=box.querySelector(`[data-cph${k}]`).value; return h==='' ? '' : `${pad(+h)}:${pad(+box.querySelector(`[data-cpm${k}]`).value)}`; };
   const readTime = (box, range) => { const a=readOne(box, ''); if(!range || !a) return a; const b=readOne(box, '2'); return b && b>a ? `${a}~${b}` : a; };   // 끝이 시작보다 앞이면 끝은 뺌
   const gridHTML = () => { const {ym, sel}=P, today=ymdOf(new Date()), [y,mo]=ym.split('-').map(Number), first=new Date(y, mo-1, 1), start=new Date(y, mo-1, 1-first.getDay());
@@ -513,7 +519,7 @@ const SY_ALERT = (function(){
   const open = (anchor, pick, ds, btn) => { close(); const range=ds.trange!=null, cur=range ? rangeOf(ds.tval).filter(Boolean).join('~') : SY.timeOk(ds.tval), sel=pick ? (pick.value||'') : '';
     const title = ds.ttitle || (pick ? '마감 날짜 · 알림 시각' : '알림 시각');
     const wrap=document.createElement('div'); wrap.className='calmodal';
-    const box=document.createElement('div'); box.className='calpop'+(pick?'':' only-time'); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-label', title); box.tabIndex=-1;
+    const box=document.createElement('div'); box.className='calpop'+(pick?'':' only-time')+(range?' range':''); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-label', title); box.tabIndex=-1;
     P={wrap, box, pick, ds, btn, cur, sel, range, ym:(sel||ymdOf(new Date())).slice(0,7)};
     const two = pick && pick.dataset.nodue!=null;   // 버튼이 하나(확인)면 × 옆으로 (CLAUDE.md 8절 · .win-top — 휴대폰은 아래 그대로)
     box.innerHTML = `<h2 class="cp-title">${SY.esc(title)}</h2><button type="button" class="win-x" title="닫기" aria-label="닫기" data-cpx>×</button>`
@@ -532,9 +538,18 @@ const SY_ALERT = (function(){
   document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('.timepick'); if(!b) return; e.preventDefault(); e.stopPropagation(); if(P && P.btn===b){ close(); return; }
     const p=findPick(b); open(p ? (p.closest('.dbox')||b) : b, p, {...(p ? p.dataset : b.dataset), tval:b.dataset.tval||''}, b); }, true);
   document.addEventListener('mousedown', e=>{ if(P && !P.box.contains(e.target) && !(e.target.closest && e.target.closest('.timepick,.dtxt'))) close(); }, true);
-  document.addEventListener('change', e=>{ if(!P || !(e.target.matches && e.target.matches('.calpop [data-cph],.calpop [data-cph2]'))) return; const k=e.target.dataset.cph2!=null ? '2' : '', B=P.box;
-    B.querySelector(`[data-cpm${k}]`).disabled = e.target.value==='';
-    const h2=!k && B.querySelector('[data-cph2]'); if(h2){ h2.disabled = e.target.value===''; if(h2.disabled){ h2.value=''; B.querySelector('[data-cpm2]').disabled=true; } } });   // 하루 종일이면 끝도 막음
+  document.addEventListener('change', e=>{ const t=e.target; if(!P || !(t.matches && t.matches('.calpop select'))) return; const B=P.box, q=s=>B.querySelector(s);
+    if(t.matches('[data-cph]')) q('[data-cpm]').disabled = t.value==='';
+    if(t.matches('[data-cph2]')) q('[data-cpm2]').disabled = t.value==='';
+    if(!P.range) return;
+    if(t.matches('[data-cph2],[data-cpm2]')){ P.autoEnd=false; return; }   // 끝을 손으로 고르면 그다음부터는 그대로
+    const h2=q('[data-cph2]'), m2=q('[data-cpm2]'), a=readOne(B, '');
+    if(!a){ h2.value=''; h2.disabled=true; m2.disabled=true; return; }   // 하루 종일이면 끝도 막음
+    h2.disabled=false; const b=readOne(B, '2');
+    if(P.autoEnd || !b || b<=a){ const H=+a.slice(0,2)+1, M=+a.slice(3); P.autoEnd=true;   // 시작을 고르면 끝 = 1시간 뒤 (23시대면 끝 없음)
+      if(H>23){ h2.value=''; m2.disabled=true; return; }
+      if(![...m2.options].some(o=>+o.value===M)) m2.add(new Option(pad(M)+'분', String(M)));
+      h2.value=String(H); m2.value=String(M); m2.disabled=false; } });
   document.addEventListener('click', e=>{ if(!P || !(e.target.closest && e.target.closest('.calpop'))) return; const T=e.target;
     if(T.closest('[data-cpx]')){ e.preventDefault(); close(); return; }
     const mv=T.closest('[data-cpmv]'); if(mv){ e.preventDefault(); const [y,m]=P.ym.split('-').map(Number), d=new Date(y, m-1+(+mv.dataset.cpmv), 1); P.ym=ymdOf(d).slice(0,7); P.box.querySelector('.cp-cal').innerHTML=gridHTML(); return; }
