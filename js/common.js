@@ -350,14 +350,20 @@ const SY_ALERT = (function(){
   const SLOT_LS='sayuwon_task_slot';
   const keyNow = () => { const d=new Date(), s=slot(d); return s==null ? '' : `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}|${s}`; };
   const seen = key => { try{ return (localStorage.getItem(SLOT_LS)||'').split(',').includes(key); }catch(_){ return false; } };
-  const mark = key => { try{ const day=key.split('|')[0]; localStorage.setItem(SLOT_LS, [...(localStorage.getItem(SLOT_LS)||'').split(',').filter(s=>s.startsWith(day) && s!==key), key].join(',')); }catch(_){} };
+  //  2026-12-02: 여러 과업을 묶은 시각 알림(「날짜|t:…;날짜|t:…」)을 보면 그 과업 하나하나도 본 것으로 — 묶음이 합쳐진 뒤 남은 과업만으로 또 울리지 않게
+  const mark = key => { if(key.includes(';')) key.split(';').forEach(mark1); mark1(key); };
+  const mark1 = key => { try{ const day=key.split('|')[0]; localStorage.setItem(SLOT_LS, [...(localStorage.getItem(SLOT_LS)||'').split(',').filter(s=>s.startsWith(day) && s!==key), key].join(',')); }catch(_){} };
   let armed=false;
   // ── 팝업 허용 안내 (2026-11-26): 알림 창이 저절로 안 뜬(브라우저가 막은) 사람에게만, 화면 오른쪽 아래 상자로 · 하루 한 번(force = 설정의 시험 버튼에서는 늘)
   //    허용해 두면 창이 저절로 떠서 이 안내는 다시 나오지 않는다. 첫 화면의 보이지 않는 과업 계산 창에서도 바깥 화면에 그린다 (그래서 모양을 여기서 직접 줌)
   const HELP_LS='sy_alert_help_day';
+  let helpWait=false;
   const help = force => { try{
     const d=new Date(), day=`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
     if(!force && navigator.maxTouchPoints>0 && innerWidth<700) return;   // 휴대폰에서는 안내하지 않음 (설정하는 곳이 다름)
+    //  2026-12-02: 탭이 가려져 있으면(다른 탭을 보는 중) 그 안에 그려도 아무도 못 봄 — 「오늘 안내함」도 적지 않고, 탭이 다시 보일 때 그림
+    { let TD=document; try{ if(window.top!==window && window.top.document) TD=window.top.document; }catch(_){}
+      if(TD.hidden){ if(!helpWait){ helpWait=true; const on=()=>{ if(TD.hidden) return; TD.removeEventListener('visibilitychange', on); helpWait=false; help(force); }; TD.addEventListener('visibilitychange', on); } return; } }
     if(!force){ let last=''; try{ last=localStorage.getItem(HELP_LS)||''; }catch(_){} if(last===day) return; }
     try{ localStorage.setItem(HELP_LS, day); }catch(_){}
     let T=window; try{ if(window.top!==window && window.top.document) T=window.top; }catch(_){}
@@ -399,7 +405,7 @@ const SY_ALERT = (function(){
   const notiPerm = () => { try{ const N=topWin().Notification; return N ? N.permission : 'none'; }catch(_){ return 'none'; } };
   let lastNoti=null;
   const noti = (title, body, onclick) => { try{ const T=topWin(); if(notiPerm()!=='granted') return null;
-    const n=new T.Notification(title, {body, tag:'sy-alert', requireInteraction:true}); lastNoti=n;
+    const n=new T.Notification(title, {body, tag:'sy-alert', renotify:true, requireInteraction:true}); lastNoti=n;   // renotify (2026-12-02): 앞 알림을 안 누른 채 다음 알림 시각이 와도 다시 소리 · 표시
     n.onclick=()=>{ try{ T.focus(); }catch(_){} try{ if(onclick) onclick(); else openWin(T); }catch(_){} try{ n.close(); }catch(_){} }; return n; }catch(_){ return null; } };
   // 설정의 「저절로 뜨는지 시험」: 누른 지 몇 초 지난 뒤(= 사람이 누르지 않은 것과 같은 때) 불러 봄 → 창이 열리면 'win' · 창은 막혔지만 윈도우 알림을 보냈으면 'noti' · 둘 다 안 되면 안내를 보이고 ''
   const test = () => { if(openWin()){ try{ topWin().document.getElementById('syAlertHelp')?.remove(); }catch(_){} return 'win'; }
@@ -407,17 +413,37 @@ const SY_ALERT = (function(){
   // 지금 시각의 알림을 띄움 (이미 본 시각이면 아무것도 안 함). fallback = 새 창이 끝내 안 열릴 때 그 화면 안에서 보일 함수(없어도 됨) · count = 알릴 것의 수(윈도우 알림 글에 씀)
   //  ① 창을 열어 봄(팝업을 허용한 브라우저는 여기서 끝) ② 막히면: 알림을 허용한 사람에게는 윈도우 알림 · 아닌 사람에게는 허용 방법 안내(하루 한 번) ③ 그리고 화면을 처음 누를 때 창을 엶
   //  2026-12-01: key · text = 과업 시각 알림(timedDue) — 그 과업 · 그 날 · 그 시각마다 한 번 (key = 「날짜|t:…」) · 윈도우 알림 글
+  //  2026-12-02 (운영팀 「브라우저를 켜 두고 다른 탭을 보고 있으면 알림이 안 뜬다」): 기다리는 동안(③) 다음 알림 시각 · 다른 시각 과업이 오면
+  //   예전엔 아무것도 안 함(armed) → 오전 알림을 안 누른 채 두면 오후 알림도 소리 없이 지나감. 이제 기다리던 것에 합쳐 윈도우 알림을 다시 보냄(누르면 모두 본 것으로)
+  //   윈도우 알림은 그 알림(key)마다 한 번 — 여러 탭 · 여러 화면이 열려 있어도 이 브라우저(sy_alert_noti)에 적어 두어 한 번만 울림
+  const NOTI_LS='sy_alert_noti';
+  const notified = k => { try{ return (localStorage.getItem(NOTI_LS)||'').split(';;').includes(k); }catch(_){ return false; } };
+  const markNoti = k => { try{ const day=k.split('|')[0]; localStorage.setItem(NOTI_LS, [...(localStorage.getItem(NOTI_LS)||'').split(';;').filter(s=>s.startsWith(day) && s!==k), k].join(';;')); }catch(_){} };
+  const onlyOf = q => { const m=/[?&]only=([^&]*)/.exec(q||''); return m ? decodeURIComponent(m[1]).split(',').filter(Boolean) : null; };
+  let pend=null;   // 누르기를 기다리는 알림 {keys, only(null = 전체), fallback, text, count, noti}
   const show = (fallback, count, key, text, q) => {   // q = 알림 창 주소에 덧붙임 (2026-12-02 · 시각 알림은 '&only=그 과업들' — 그 과업만 보임)
-    const k=key||keyNow(); if(!k || seen(k) || armed) return;
-    if(openWin(null, q)){ mark(k); return; }
-    armed=true; const docs=[document]; try{ if(window.top!==window && window.top.document) docs.push(window.top.document); }catch(_){}   // 첫 화면의 보이지 않는 과업 계산 창: 바깥 화면을 누를 때
-    let myNoti=null;
-    const go = e => { docs.forEach(d=>{ try{ d.removeEventListener('click', go, true); }catch(_){} }); armed=false; try{ if(myNoti) myNoti.close(); }catch(_){}
-      try{ const k2=key||keyNow(); if(!k2 || seen(k2)) return;   // 그사이 다른 탭이 띄웠으면 또 띄우지 않음
-        const v=e && e.view, ok = openWin(v, q) || (v!==window && openWin(null, q)) || (v!==topWin() && openWin(topWin(), q)); mark(k2); if(!ok && fallback) fallback(); }catch(_){} };
-    docs.forEach(d=>d.addEventListener('click', go, true));
-    myNoti = noti('과업 알림', text || `${count ? `확인할 할 일이 ${count}건 있습니다.` : '확인할 할 일이 있습니다.'} 눌러서 보기`, ()=>go(null));
-    if(!myNoti) help(); };   // 알림도 허용하지 않은 브라우저: 허용 방법 안내 (하루 한 번)
+    const k=key||keyNow(); if(!k || seen(k) || (pend && pend.keys.includes(k))) return;
+    if(openWin(null, pend ? '' : q)){ mark(k); if(pend){ pend.keys.forEach(mark); disarm(); } return; }   // 팝업을 허용한 브라우저: 가려진 탭에서도 바로 창
+    const only=onlyOf(q);
+    if(pend){ pend.keys.push(k); pend.only = pend.only && only ? [...new Set([...pend.only, ...only])] : null;   // 전체 알림이 하나라도 섞이면 전체
+      if(!only || pend.only) pend.fallback=fallback; pend.count=count; pend.text=text; }
+    else { pend={keys:[k], only, fallback, count, text, noti:null}; armed=true;
+      docs().forEach(d=>d.addEventListener('click', go, true)); }
+    if(notified(k)) return;   // 다른 탭이 이미 이 알림을 울림
+    try{ if(pend.noti) pend.noti.close(); }catch(_){}
+    pend.noti = noti('과업 알림', text || `${count ? `확인할 할 일이 ${count}건 있습니다.` : '확인할 할 일이 있습니다.'} 눌러서 보기`, ()=>go(null));
+    if(pend.noti) markNoti(k); else help(); };   // 알림도 허용하지 않은 브라우저: 허용 방법 안내 (하루 한 번 · 탭이 보일 때)
+  const docs = () => { const a=[document]; try{ if(window.top!==window && window.top.document) a.push(window.top.document); }catch(_){} return a; };   // 첫 화면의 보이지 않는 과업 계산 창: 바깥 화면을 누를 때
+  const disarm = () => { docs().forEach(d=>{ try{ d.removeEventListener('click', go, true); }catch(_){} }); try{ if(pend && pend.noti) pend.noti.close(); }catch(_){} pend=null; armed=false; };
+  const go = e => { const p=pend; if(!p) return; disarm();
+    try{ const ks=p.keys.filter(x=>!seen(x)); if(!ks.length) return;   // 그사이 다른 탭이 띄웠으면 또 띄우지 않음
+      const q=p.only ? '&only='+encodeURIComponent(p.only.join(',')) : '', v=e && e.view, ok = openWin(v, q) || (v!==window && openWin(null, q)) || (v!==topWin() && openWin(topWin(), q));
+      ks.forEach(mark); if(!ok && p.fallback) p.fallback(); }catch(_){} };
+  // 알림 허용 묻기 (2026-12-02): 과업에 알림 시각을 넣을 때(누른 그 순간이라 브라우저가 바로 물음) · 아직 안 고른 사람에게만 · 하루 한 번
+  const ASK_LS='sy_noti_ask_day';
+  const askNoti = () => { try{ if(notiPerm()!=='default') return; const d=new Date(), day=`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+    if(localStorage.getItem(ASK_LS)===day) return; localStorage.setItem(ASK_LS, day);
+    const p=topWin().Notification.requestPermission(); if(p && p.catch) p.catch(()=>{}); }catch(_){} };
   const LS='sy_alert_times', DEF=[480,660,780,1020];
   const clean = a => [...new Set((a||[]).map(Number).filter(n=>Number.isFinite(n) && n>=0 && n<1440))].sort((x,y)=>x-y);
   const times = () => { try{ const a=JSON.parse(localStorage.getItem(LS)||'null'); if(Array.isArray(a)) return clean(a); }catch(_){} return DEF.slice(); };
@@ -438,7 +464,7 @@ const SY_ALERT = (function(){
   const openWin = (from, q) => { let w=null; try{ w=(from||window).open(new URL('group.html?alert=1'+(q||''), location.href).href, 'sy_alert', 'width=760,height=560,resizable=yes,scrollbars=yes'); }catch(_){} if(w){ try{ w.focus(); }catch(_){} } return !!w; };
   // 내가 맡은 고객 견적 요청 (나의 할일 메인의 「고객 견적 요청」과 같은 기준 · 단체 화면이 받아 이 브라우저에 적어 둔 것 sy_my_quotereq)
   const quoteReqs = me => { try{ const q=JSON.parse(localStorage.getItem('sy_my_quotereq')||'null')||{}; return me && (!(q.owners||[]).length || q.owners.includes(me)) ? (q.items||[]) : []; }catch(_){ return []; } };
-  return Object.freeze({ DEF, times, set, hm, say, label, slot, openWin, show, keyNow, seen, mark, quoteReqs, help, test, notiPerm, LEADS, lead, setLead, leadSay, timedDue });
+  return Object.freeze({ DEF, times, set, hm, say, label, slot, openWin, show, keyNow, seen, mark, quoteReqs, help, test, notiPerm, askNoti, LEADS, lead, setLead, leadSay, timedDue });
 })();
 // ===== 전화번호 · 연락처 칸 공통 (2026-11-28 · 운영팀이 정한 화면 규칙 — CLAUDE.md 8절): 입력 칸에 data-tel 만 붙이면 됨 =====
 //  ① 빈 칸을 누르면(들어가면) 010- 이 저절로 · 커서는 그 뒤  ② 치는 동안 - 를 저절로 (SY.phoneTyping — 02 · 031 · 1588 도 자릿수에 맞춰)  ③ 아무것도 더 안 치고 나가면 도로 비움 · 나갈 때 모양을 한 번 더 맞춤
@@ -504,8 +530,9 @@ const SY_ALERT = (function(){
     //  창을 연 사이 그 화면이 다시 그려졌으면(30초마다 받기 등) 같은 이름의 날짜 칸을 다시 찾음 — 떨어져 나간 칸에 넣으면 저장되지 않음
     let {pick}=P; const {ds, btn, cur, sel}=P, same = x => Object.keys(ds).every(k=>k==='tval' || k==='dbox' || x.dataset[k]===ds[k]) && (!pick.id || x.id===pick.id);
     if(pick && !pick.isConnected) pick=[...document.querySelectorAll('.dpick[data-timeok]')].find(same) || pick;
-    const oldDate=pick ? (pick.value||'') : '', t=none ? cur : readTime(P.box), date = none ? '' : sel;
+    const oldDate=pick ? (pick.value||'') : '', t=none ? cur : readTime(P.box), date = none ? '' : sel, range=P.range;
     close();
+    if(!none && t && !range) SY_ALERT.askNoti();   // 과업에 알림 시각을 넣음 = 브라우저 「알림 허용」을 물을 때 (2026-12-02 · 캘린더 일정의 시각은 아님)
     if(pick && date!==oldDate && (date || none)){ pick.value=date; pick.dispatchEvent(new Event('input', {bubbles:true})); pick.dispatchEvent(new Event('change', {bubbles:true})); }
     if(none ? cur : (t!==cur && (!pick || date))) fire(ds, none ? '' : t, btn); });   // 마감 없음 = 시각도 뺌
   document.addEventListener('keydown', e=>{ if(P && e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); close(); } }, true);
