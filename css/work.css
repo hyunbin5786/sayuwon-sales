@@ -1,6 +1,8 @@
 /* 근무일정표 (work.html · 2026-12-01) — PC 달력 표 · 이름표 · 창들 · 휴대폰 달력 + 하루 목록 (js/work.js 가 그림 · 틀은 css/prep.css · css/stable.css) */
 main.wk-main{display:block;max-width:none}
 .wk-panel h2.wk-title{margin-bottom:12px}
+/* 2026-12-02 운영팀 「구분 월화수목 줄까지, 그 위는 스크롤이 안 되게」: PC 는 제목 줄(달 이동 · 단추)과 요일 줄이 머리줄 아래에 붙고 날짜 줄만 움직임 · 제목 줄 높이 --wk-th 는 js/work.js 가 잼 */
+@media (min-width:701px){ .wk-panel h2.wk-title{position:sticky;top:var(--wk-hd,0px);z-index:3;background:var(--card);margin:0;padding:4px 0 12px} }
 .wk-nav{display:inline-flex;align-items:center;gap:4px}
 .wk-nav #ymLabel{min-width:118px;text-align:center}
 .wk-mv{width:32px;height:32px;border:1px solid var(--line);border-radius:var(--r-7);background:var(--white);color:var(--ink);font:400 var(--fs-18) var(--sans);line-height:1;cursor:pointer}
@@ -16,7 +18,7 @@ main.wk-main{display:block;max-width:none}
 .wk-g{width:100%;min-width:0;border-collapse:collapse;table-layout:fixed;font-size:var(--fs-13)}
 .wk-g col.wk-c0{width:84px}
 .wk-g th,.wk-g td{border:1px solid var(--gray-80);padding:3px 4px;vertical-align:middle}
-.wk-g thead th{position:sticky;top:var(--wk-hd,0px);z-index:2;background:var(--gray-80);font-weight:700;text-align:center;padding:6px 4px}
+.wk-g thead th{position:sticky;top:calc(var(--wk-hd,0px) + var(--wk-th,0px));z-index:2;background:var(--gray-80);font-weight:700;text-align:center;padding:6px 4px}
 .wk-g thead th.sat{background:var(--blue-85)}
 .wk-g thead th.sun{background:var(--red-84)}
 .wk-g tbody th{background:var(--gray-96);font-weight:600;text-align:center;font-size:var(--fs-12-5)}
