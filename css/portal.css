@@ -386,8 +386,10 @@ main:has(#menuView:not([hidden]):not(.guest)){max-width:none;padding:10px 12px}
 .cal-cats button.on{background:var(--c);border-color:var(--c);color:var(--white)}
 .cal-per{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .cal-per .dtxt{width:150px;height:34px;border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;font:inherit;font-size:var(--fs-14);background:var(--white)}
-.cal-per .cal-tmb{height:34px;padding:0 10px;border-radius:var(--r-7);font-size:var(--fs-14)}   /* 하루 일정의 시간 (2026-12-02 · 누르면 날짜 · 시간 창) */
-.cal-tmb[hidden]{display:none}
+.cal-tm{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:var(--fs-13-5)}
+.cal-tm label{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.cal-tm input[type=checkbox]{width:17px;height:17px;accent-color:var(--pine)}
+.cal-tm #calNTm{width:150px;height:34px;border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;font:inherit;font-size:var(--fs-14)}
 /* 캘린더 + 버튼 · 일정 고치기 · 하루 / 기간 (2026-11-24) */
 .dcal-col .dcol-h{align-items:center}
 .dcal-col .dcol-h .cal-nav{margin-left:auto}
@@ -398,6 +400,7 @@ main:has(#menuView:not([hidden]):not(.guest)){max-width:none;padding:10px 12px}
 .cal-kind{display:inline-flex;gap:6px}
 .cal-kind button{height:32px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--white);color:var(--gray-25);font:700 var(--fs-13) var(--sans);cursor:pointer}
 .cal-kind button.on{background:var(--pine);border-color:var(--pine);color:var(--white)}
+.cal-tm small{color:var(--muted);font-size:var(--fs-12)}
 .cal-f[hidden],.cal-to[hidden]{display:none}
 .cal-panel .cm-btns .hint{flex:1}
 /* 공지사항 (2026-11-24 · 대시보드 1열 2행) */
