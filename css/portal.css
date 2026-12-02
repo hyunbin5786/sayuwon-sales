@@ -379,15 +379,14 @@ main:has(#menuView:not([hidden]):not(.guest)){max-width:none;padding:10px 12px}
 .cal-addbtn{width:100%;height:32px;margin-top:6px}
 .cal-panel{max-width:460px}
 .cal-f{display:flex;align-items:center;gap:10px;margin:10px 0}
-.cal-fl{width:36px;flex:none;font-size:var(--fs-13);font-weight:700;color:var(--gray-25)}
+.cal-fl{width:62px;flex:none;white-space:nowrap;font-size:var(--fs-13);font-weight:700;color:var(--gray-25)}
 .cal-f > input{flex:1;min-width:0;height:34px;border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;font:inherit;font-size:var(--fs-14)}
 .cal-cats{display:flex;gap:6px;flex-wrap:wrap}
 .cal-cats button{height:32px;padding:0 14px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--white);color:var(--c);font:700 var(--fs-13) var(--sans);cursor:pointer}
 .cal-cats button.on{background:var(--c);border-color:var(--c);color:var(--white)}
 .cal-per{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .cal-per .dtxt{width:150px;height:34px;border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;font:inherit;font-size:var(--fs-14);background:var(--white)}
-.cal-per .cal-tmb{height:34px;padding:0 10px;border-radius:var(--r-7);font-size:var(--fs-14)}   /* 하루 일정의 시간 (2026-12-02 · 누르면 날짜 · 시간 창) */
-.cal-tmb[hidden]{display:none}
+.cal-per .dtxt.wide{width:230px}   /* 하루 일정에 시간이 있으면 칸 안에 「날짜 (요일)  10:00~11:00」 (2026-12-02) */
 /* 캘린더 + 버튼 · 일정 고치기 · 하루 / 기간 (2026-11-24) */
 .dcal-col .dcol-h{align-items:center}
 .dcal-col .dcol-h .cal-nav{margin-left:auto}
