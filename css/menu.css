@@ -229,8 +229,26 @@ h2:has(+ .win-x){padding-right:32px}
 .timepick{display:inline-flex;align-items:center;gap:4px;flex:none;cursor:pointer;white-space:nowrap;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:var(--r-6);padding:1px 7px;font:var(--fs-12)/1.6 var(--sans)}
 .timepick.on{color:var(--pine);border-color:var(--pine);font-weight:700}
 .timepick:hover{border-color:var(--pine)}
-.timepop{position:fixed;z-index:200;background:var(--card);border:1px solid var(--line);border-radius:var(--r-8);box-shadow:var(--shadow-3);padding:8px;font:var(--fs-13)/1.5 var(--sans);color:var(--ink)}
-.timepop .tp-row{display:flex;gap:4px}
-.timepop select{height:var(--field-h);font:var(--fs-14) var(--sans);border:1px solid var(--line);border-radius:var(--r-6);background:var(--card);color:var(--ink);padding:0 4px}
-.timepop .tp-foot{display:flex;justify-content:flex-end;gap:6px;margin-top:8px}
+/* 마감 날짜 + 알림 시각 창 (2026-12-02 · js/common.js 「마감 날짜 + 알림 시각 고르기」 — 브라우저 달력 대신 직접 그림) */
+.calpop{position:fixed;z-index:200;width:272px;max-width:calc(100vw - 16px);box-sizing:border-box;background:var(--card);border:1px solid var(--line);border-radius:var(--r-10);box-shadow:var(--shadow-3);padding:10px;font:var(--fs-13)/1.4 var(--sans);color:var(--ink)}
+.calpop button{font:inherit;color:inherit;cursor:pointer}
+.calpop .cp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.calpop .cp-head b{font-size:var(--fs-15)}
+.calpop .cp-head button{width:34px;height:34px;border:0;background:none;border-radius:var(--r-6);font-size:var(--fs-18)}
+.calpop .cp-head button:hover{background:var(--pine-soft)}
+.calpop .cp-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.calpop .cp-w{text-align:center;font-size:var(--fs-12);color:var(--muted);padding:2px 0}
+.calpop .cp-w.sun,.calpop .cp-d.sun{color:var(--red)}
+.calpop .cp-w.sat{color:var(--blue-38)}
+.calpop .cp-d{height:34px;border:1px solid transparent;background:none;border-radius:var(--r-6);padding:0}
+.calpop .cp-d:hover{background:var(--pine-soft)}
+.calpop .cp-d.out{opacity:.4}
+.calpop .cp-d.today{border-color:var(--pine)}
+.calpop .cp-d.on{background:var(--pine);border-color:var(--pine);color:var(--white);font-weight:700}
+.calpop .cp-time{display:flex;align-items:center;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.calpop.only-time .cp-time{margin-top:0;padding-top:0;border-top:0}
+.calpop .cp-time span{flex:none;color:var(--muted)}
+.calpop .cp-time select{flex:1;min-width:0;height:var(--field-h);font:var(--fs-14) var(--sans);border:1px solid var(--line);border-radius:var(--r-6);background:var(--card);color:var(--ink);padding:0 4px}
+.calpop .cp-time select:disabled{opacity:.45}
+.calpop .cp-foot{display:flex;justify-content:flex-end;gap:6px;margin-top:10px}
 .whopop .wp-foot{display:flex;justify-content:flex-end;border-top:1px solid var(--line);margin-top:4px;padding-top:6px}

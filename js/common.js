@@ -151,7 +151,7 @@ const SY = Object.freeze({
   //  고르고 「확인」(또는 바깥을 누름)하면 document 에 'sy-who' 이벤트: detail = {ds:단추의 data-…(복사), list:[고른 이름]} — 화면이 다시 그려져 단추가 없어져도 받음
   whoBtn: o => { const sel=SY.names(o.sel), lab = sel.length ? sel[0]+(sel.length>1 ? ` 외 ${sel.length-1}` : '') : (o.def||'담당 없음');
     return `<button type="button" class="whopick${o.cls?' '+o.cls:''}${sel.length?'':' def'}" ${o.attrs||''} data-wsel="${SY.esc(JSON.stringify(sel))}" data-wnames="${SY.esc(JSON.stringify(SY.names(o.names)))}" data-wdef="${SY.esc(o.def||'')}"${o.need?' data-wneed="1"':''} title="${SY.esc(o.title || (sel.length ? '담당: '+sel.join(', ') : '담당 고르기'))}" aria-haspopup="true">${SY.esc(lab)}</button>`; },
-  // 과업 알림 시각 (2026-12-01 · 2026-12-02 마감 날짜 칸에 합침 — 따로 있던 「시각」 단추는 없앰 · 아래 「과업 시각 고르기」)
+  // 과업 알림 시각 (2026-12-01 · 2026-12-02 마감 날짜 칸에 합침 — 따로 있던 「시각」 단추는 없앰 · 아래 「마감 날짜 + 알림 시각 고르기」 — 날짜 칸을 누르면 직접 그린 달력 + 시각)
   //  timeAttrs(시각, 이름) = 마감 날짜 칸(.dpick)에 붙일 것 → 날짜를 고르면 시각 고르기가 뜸 · 그 '이름'(data-…)이 'sy-time' 이벤트의 ds 로 감
   //  timeBtn(시각, 이름) = 시각이 있을 때만 날짜 칸 옆 「14:30」(누르면 바꾸기 · 빼기) · label 을 주면 늘 보임(날짜 칸이 없는 반복 업무의 「12/1(화) 오늘」 글자)
   timeOk: v => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v||'')) ? String(v) : '',
@@ -448,45 +448,63 @@ const SY_ALERT = (function(){
   document.addEventListener('input', e=>{ const el=T(e); if(!el) return; if(/^delete/.test(e.inputType||'')) delete el.dataset.autop; el.value=SY.phoneTyping(el, e.inputType); });
   document.addEventListener('focusout', e=>{ const el=T(e); if(!el) return; delete el.dataset.autop; if(SY.telBlank(el.value)){ el.value=''; return; } const f=SY.fmtPhone(el.value); if(f) el.value=f; });
 })();
-// ===== 과업 시각 고르기 (2026-12-01 · 2026-12-02 마감 날짜 칸에 합침): 오전/오후 · 시 · 분(10분 단위) + 「확인」 =====
-//  ① 마감 날짜 칸(.dpick 에 data-timeok)에서 날짜를 고르면 → 그 칸 아래에 시각 고르기가 뜸: 「시각 없음」(날짜만) · 「확인」(날짜 + 시각) — 운영팀 「일자만 선택해도 되고, 시간을 추가로 선택도 할 수 있게」
-//  ② 시각이 있으면 날짜 칸 옆 「14:30」(SY.timeBtn) — 누르면 같은 고르기: 「빼기」 · 「확인」 (날짜가 그대로여도 시각만 바꿈)
-//  고르면 document 에 'sy-time' 이벤트: detail = {ds:날짜 칸(.dpick) · 단추의 data-…(복사), time:'14:30' 또는 ''(뺌)} · 바깥을 누르거나 Esc = 바꾸지 않고 닫음
-//  시각이 없을 때 처음 보이는 값 = 지금의 다음 정시
+// ===== 마감 날짜 + 알림 시각 고르기 (2026-12-01 · 12-02 날짜 칸에 합침 · 12-02 오후 달력을 직접 그림) =====
+//  운영팀 「브라우저 달력을 불러오면 시간 고르기가 달력 뒤로 가서 고를 수 없다 → 달력을 직접 그려서 날짜와 시간을 같이 입력」
+//  ① 시각을 받는 날짜 칸(.dpick 에 data-timeok · SY.timeAttrs)을 누르면 브라우저 달력 대신 이 창: 위 = 달(‹ 2026년 12월 ›) · 날짜 칸 / 아래 = 시각(시각 없음 · 오전 12시 ~ 오후 11시 · 분 10분 단위) / 「확인」
+//     날짜를 바꾸면 그 날짜 칸에 값을 넣고 input · change (그 화면이 예전처럼 저장) → 시각이 바뀌었으면 'sy-time' 이벤트 {ds:날짜 칸의 data-…, time:'14:30' 또는 ''}
+//     data-nodue 가 있는 칸은 「마감 없음」(값을 비움 = 예전 달력의 「삭제」)
+//  ② 날짜 칸 옆 「14:30」(SY.timeBtn) · 반복 업무의 「12/2(수) 오늘」 글자: 옆에 날짜 칸이 있으면 같은 창, 없으면 시각만
+//  바깥을 누르거나 Esc = 바꾸지 않고 닫음
 (function(){ let P=null;
+  const pad = n => String(n).padStart(2,'0'), ymdOf = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
   const close = () => { if(!P) return; P.box.remove(); P=null; };
   const fire = (ds, time, el) => document.dispatchEvent(new CustomEvent('sy-time', {detail:{ds, time, el}}));
-  const open = (r, ds, cur, btn, afterDate) => { cur=SY.timeOk(cur); let h, m;
-    if(cur){ h=+cur.slice(0,2); m=Math.floor(+cur.slice(3)/10)*10; } else { h=Math.min(new Date().getHours()+1, 23); m=0; }
-    const pm=h>=12, h12=h%12||12;
-    const box=document.createElement('div'); box.className='timepop'; box.setAttribute('role','dialog'); box.setAttribute('aria-label','알림 시각 고르기');
-    box.innerHTML = `<div class="tp-row"><select data-tpp aria-label="오전 · 오후"><option value="0"${pm?'':' selected'}>오전</option><option value="1"${pm?' selected':''}>오후</option></select>`
-      + `<select data-tph aria-label="시">${[12,1,2,3,4,5,6,7,8,9,10,11].map(x=>`<option value="${x}"${x===h12?' selected':''}>${x}시</option>`).join('')}</select>`
-      + `<select data-tpm aria-label="분">${[0,10,20,30,40,50].map(x=>`<option value="${x}"${x===m?' selected':''}>${x ? x+'분' : '정각'}</option>`).join('')}</select></div>`
-      + `<div class="tp-foot">${cur ? '<button type="button" class="btn sm primary" data-tpdel>빼기</button>' : afterDate ? '<button type="button" class="btn sm primary" data-tpno>시각 없음</button>' : ''}<button type="button" class="btn sm primary" data-tpok>확인</button></div>`;
-    document.body.appendChild(box);
-    const bw=box.offsetWidth, bh=box.offsetHeight;
-    box.style.left=Math.max(8, Math.min(r.left, innerWidth-bw-8))+'px'; box.style.top=(r.bottom+bh+8>innerHeight && r.top-bh-4>8 ? r.top-bh-4 : r.bottom+4)+'px';
-    P={box, btn, ds, cur}; if(afterDate!=='open') (afterDate ? box.querySelector('[data-tpok]') : box.querySelector('select')).focus(); };   // 'open' = 달력이 막 열린 때 — 초점을 옮기면 달력이 닫혀서 그대로
-  // 마감 날짜 칸을 누르면 (2026-12-02): 달력과 함께 그 칸 아래에 시각 고르기 — 날짜를 그대로 둔 채(오늘 등) 시각만 넣을 수 있게
-  document.addEventListener('click', e=>{ const t=e.target.closest && e.target.closest('.dtxt'); if(!t || t.dataset.editing) return; const p=t.parentElement && t.parentElement.querySelector('.dpick[data-timeok]'); if(!p) return;
-    const ds={...p.dataset}; setTimeout(()=>{ if(P || t.dataset.editing || !t.isConnected) return; const a=(t.closest('.dbox')||t).getBoundingClientRect(); open({left:a.left, top:a.top, bottom:a.bottom}, ds, ds.tval, null, 'open'); }, 30); }, true);
-  document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('.timepick'); if(!b) return; e.preventDefault(); e.stopPropagation(); const was=P && P.btn===b; close(); if(!was && !b.disabled) open(b.getBoundingClientRect(), {...b.dataset}, b.dataset.tval, b); }, true);
-  // 마감 날짜를 고르면 (그 화면이 저장하고 다시 그리기 전에 자리 · 이름을 받아 둠)
-  document.addEventListener('change', e=>{ const p=e.target; if(!p.classList || !p.classList.contains('dpick') || p.dataset.timeok==null || !p.value) return;
-    const a=(p.closest('.dbox')||p.parentElement).getBoundingClientRect(), r={left:a.left, top:a.top, bottom:a.bottom}, ds={...p.dataset};
-    //  날짜를 바꾸면 목록 순서가 바뀌기도 함 → 다시 그린 뒤 같은 과업의 날짜 칸을 찾아 그 아래에 (못 찾으면 고르던 자리)
-    const same = x => Object.keys(ds).every(k=>k==='tval' || k==='dbox' || x.dataset[k]===ds[k]);
-    close(); setTimeout(()=>{ if(P) return; let at=r; const n=[...document.querySelectorAll('.dpick[data-timeok]')].find(same), b=n && (n.closest('.dbox')||n.parentElement);
-      if(b && b.getBoundingClientRect().width){ b.scrollIntoView({block:'nearest'}); const q=b.getBoundingClientRect(); at={left:q.left, top:q.top, bottom:q.bottom}; }
-      open(at, ds, ds.tval, null, true); }, 80); }, true);
-  document.addEventListener('mousedown', e=>{ if(P && !P.box.contains(e.target) && !(e.target.closest && e.target.closest('.timepick'))) close(); }, true);
-  document.addEventListener('click', e=>{ if(!P || !(e.target.closest && e.target.closest('.timepop'))) return; const ok=e.target.closest('[data-tpok]'), del=e.target.closest('[data-tpdel]'), no=e.target.closest('[data-tpno]'); if(!ok && !del && !no) return; e.preventDefault();
-    const {box, btn, ds, cur}=P; let t='';
-    if(ok){ const pm=box.querySelector('[data-tpp]').value==='1', h=(+box.querySelector('[data-tph]').value%12)+(pm?12:0), m=+box.querySelector('[data-tpm]').value; t=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`; }
-    close(); if(t!==cur) fire(ds, t, btn); });
+  const timeHTML = cur => { const h=cur ? +cur.slice(0,2) : -1, m=cur ? Math.floor(+cur.slice(3)/10)*10 : 0;
+    return `<div class="cp-time"><span>알림</span><select data-cph aria-label="시"><option value="">시각 없음</option>${Array.from({length:24},(_,i)=>`<option value="${i}"${i===h?' selected':''}>${i<12?'오전':'오후'} ${i%12||12}시</option>`).join('')}</select>`
+      + `<select data-cpm aria-label="분"${cur?'':' disabled'}>${[0,10,20,30,40,50].map(x=>`<option value="${x}"${x===m?' selected':''}>${x ? x+'분' : '정각'}</option>`).join('')}</select></div>`; };
+  const readTime = box => { const h=box.querySelector('[data-cph]').value; return h==='' ? '' : `${pad(+h)}:${pad(+box.querySelector('[data-cpm]').value)}`; };
+  const gridHTML = () => { const {ym, sel}=P, today=ymdOf(new Date()), [y,mo]=ym.split('-').map(Number), first=new Date(y, mo-1, 1), start=new Date(y, mo-1, 1-first.getDay());
+    let h=`<div class="cp-head"><button type="button" data-cpmv="-1" aria-label="이전 달">‹</button><b>${y}년 ${mo}월</b><button type="button" data-cpmv="1" aria-label="다음 달">›</button></div><div class="cp-grid">`
+      + ['일','월','화','수','목','금','토'].map((w,i)=>`<span class="cp-w${i===0?' sun':i===6?' sat':''}">${w}</span>`).join('');
+    for(let i=0;i<42;i++){ const d=new Date(start); d.setDate(start.getDate()+i); const v=ymdOf(d);
+      h+=`<button type="button" class="cp-d${d.getMonth()!==mo-1?' out':''}${v===today?' today':''}${v===sel?' on':''}${d.getDay()===0?' sun':''}" data-cpd="${v}">${d.getDate()}</button>`; }
+    return h+'</div>'; };
+  const place = (box, r) => { const bw=box.offsetWidth, bh=box.offsetHeight;
+    box.style.left=(innerWidth<700 ? Math.max(8, (innerWidth-bw)/2) : Math.max(8, Math.min(r.left, innerWidth-bw-8)))+'px';   // 휴대폰은 가운데
+    box.style.top=(r.bottom+bh+8<=innerHeight ? r.bottom+4 : r.top-bh-4>=8 ? r.top-bh-4 : Math.max(8, innerHeight-bh-8))+'px'; };
+  // 날짜 + 시각 창 (pick = 날짜 칸 · 그 칸이 없으면 시각만)
+  const open = (anchor, pick, ds, btn) => { close(); const cur=SY.timeOk(ds.tval), sel=pick ? (pick.value||'') : '';
+    const box=document.createElement('div'); box.className='calpop'+(pick?'':' only-time'); box.setAttribute('role','dialog'); box.setAttribute('aria-label', pick ? '날짜 · 시각 고르기' : '알림 시각 고르기');
+    P={box, pick, ds, btn, cur, sel, ym:(sel||ymdOf(new Date())).slice(0,7)};
+    box.innerHTML = (pick ? `<div class="cp-cal">${gridHTML()}</div>` : '') + timeHTML(cur)
+      + `<div class="cp-foot">${pick && pick.dataset.nodue!=null ? '<button type="button" class="btn sm primary" data-cpnone>마감 없음</button>' : ''}<button type="button" class="btn sm primary" data-cpok>확인</button></div>`;
+    document.body.appendChild(box); const a=anchor.getBoundingClientRect(); P.r={left:a.left, top:a.top, bottom:a.bottom}; place(box, P.r);
+    (box.querySelector('.cp-d.on') || box.querySelector('[data-cph]')).focus(); };
+  const findPick = b => { const ok = x => x && x.dataset.timeok!=null ? x : null;
+    return ok(b.parentElement && b.parentElement.querySelector('.dpick[data-timeok]')) || ok(b.previousElementSibling && b.previousElementSibling.querySelector && b.previousElementSibling.querySelector('.dpick[data-timeok]')); };
+  // 날짜 칸: 브라우저 달력 대신 (그 화면의 달력 여는 동작보다 먼저 받음 — 문서 맨 위 capture 에서 멈춤)
+  const dtxtPick = t => { const p=t && t.parentElement && t.parentElement.querySelector('.dpick'); return p && p.dataset.timeok!=null && !t.dataset.editing ? p : null; };
+  ['mousedown','click'].forEach(ev=>document.addEventListener(ev, e=>{ const t=e.target.closest && e.target.closest('.dtxt'), p=dtxtPick(t); if(!p) return;
+    e.preventDefault(); e.stopPropagation(); if(ev==='click'){ if(P && P.pick===p) close(); else open(t.closest('.dbox')||t, p, {...p.dataset}, null); } }, true));
+  document.addEventListener('keydown', e=>{ const t=e.target.closest && e.target.closest('.dtxt'), p=dtxtPick(t); if(!p || !['Enter',' ','ArrowDown'].includes(e.key)) return; e.preventDefault(); e.stopPropagation(); open(t.closest('.dbox')||t, p, {...p.dataset}, null); }, true);
+  // 「14:30」 · 반복 업무의 날짜 글자
+  document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('.timepick'); if(!b) return; e.preventDefault(); e.stopPropagation(); if(P && P.btn===b){ close(); return; }
+    const p=findPick(b); open(p ? (p.closest('.dbox')||b) : b, p, {...(p ? p.dataset : b.dataset), tval:b.dataset.tval||''}, b); }, true);
+  document.addEventListener('mousedown', e=>{ if(P && !P.box.contains(e.target) && !(e.target.closest && e.target.closest('.timepick,.dtxt'))) close(); }, true);
+  document.addEventListener('change', e=>{ if(P && e.target.matches && e.target.matches('.calpop [data-cph]')){ const m=P.box.querySelector('[data-cpm]'); m.disabled = e.target.value===''; } });
+  document.addEventListener('click', e=>{ if(!P || !(e.target.closest && e.target.closest('.calpop'))) return; const T=e.target;
+    const mv=T.closest('[data-cpmv]'); if(mv){ e.preventDefault(); const [y,m]=P.ym.split('-').map(Number), d=new Date(y, m-1+(+mv.dataset.cpmv), 1); P.ym=ymdOf(d).slice(0,7); P.box.querySelector('.cp-cal').innerHTML=gridHTML(); place(P.box, P.r); return; }
+    const dd=T.closest('[data-cpd]'); if(dd){ e.preventDefault(); P.sel=dd.dataset.cpd; if(P.sel.slice(0,7)!==P.ym) P.ym=P.sel.slice(0,7); P.box.querySelector('.cp-cal').innerHTML=gridHTML(); P.box.querySelector(`[data-cpd="${P.sel}"]`)?.focus(); return; }
+    const ok=T.closest('[data-cpok]'), none=T.closest('[data-cpnone]'); if(!ok && !none) return; e.preventDefault();
+    //  창을 연 사이 그 화면이 다시 그려졌으면(30초마다 받기 등) 같은 이름의 날짜 칸을 다시 찾음 — 떨어져 나간 칸에 넣으면 저장되지 않음
+    let {pick}=P; const {ds, btn, cur, sel}=P, same = x => Object.keys(ds).every(k=>k==='tval' || k==='dbox' || x.dataset[k]===ds[k]) && (!pick.id || x.id===pick.id);
+    if(pick && !pick.isConnected) pick=[...document.querySelectorAll('.dpick[data-timeok]')].find(same) || pick;
+    const oldDate=pick ? (pick.value||'') : '', t=none ? cur : readTime(P.box), date = none ? '' : sel;
+    close();
+    if(pick && date!==oldDate && (date || none)){ pick.value=date; pick.dispatchEvent(new Event('input', {bubbles:true})); pick.dispatchEvent(new Event('change', {bubbles:true})); }
+    if(none ? cur : (t!==cur && (!pick || date))) fire(ds, none ? '' : t, btn); });   // 마감 없음 = 시각도 뺌
   document.addEventListener('keydown', e=>{ if(P && e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); close(); } }, true);
-  addEventListener('resize', close);
+  addEventListener('resize', ()=>{ if(P) place(P.box, P.r); });
 })();
 // ===== 담당 여러 명 고르기 (2026-11-30 · SY.whoBtn 이 만든 단추): 누르면 단추 아래에 멤버 체크 목록 · 맨 위 「○○ (기본)」(있을 때) = 아무도 안 고름 =====
 //  「확인」 또는 목록 바깥을 누르면 고른 것이 바뀐 때만 'sy-who' 이벤트 · Esc = 바꾸지 않고 닫음 · data-wneed 면 한 명 이상이어야 닫힘
