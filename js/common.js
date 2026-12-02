@@ -467,7 +467,10 @@ const SY_ALERT = (function(){
     document.body.appendChild(box);
     const bw=box.offsetWidth, bh=box.offsetHeight;
     box.style.left=Math.max(8, Math.min(r.left, innerWidth-bw-8))+'px'; box.style.top=(r.bottom+bh+8>innerHeight && r.top-bh-4>8 ? r.top-bh-4 : r.bottom+4)+'px';
-    P={box, btn, ds, cur}; (afterDate ? box.querySelector('[data-tpok]') : box.querySelector('select')).focus(); };
+    P={box, btn, ds, cur}; if(afterDate!=='open') (afterDate ? box.querySelector('[data-tpok]') : box.querySelector('select')).focus(); };   // 'open' = 달력이 막 열린 때 — 초점을 옮기면 달력이 닫혀서 그대로
+  // 마감 날짜 칸을 누르면 (2026-12-02): 달력과 함께 그 칸 아래에 시각 고르기 — 날짜를 그대로 둔 채(오늘 등) 시각만 넣을 수 있게
+  document.addEventListener('click', e=>{ const t=e.target.closest && e.target.closest('.dtxt'); if(!t || t.dataset.editing) return; const p=t.parentElement && t.parentElement.querySelector('.dpick[data-timeok]'); if(!p) return;
+    const ds={...p.dataset}; setTimeout(()=>{ if(P || t.dataset.editing || !t.isConnected) return; const a=(t.closest('.dbox')||t).getBoundingClientRect(); open({left:a.left, top:a.top, bottom:a.bottom}, ds, ds.tval, null, 'open'); }, 30); }, true);
   document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('.timepick'); if(!b) return; e.preventDefault(); e.stopPropagation(); const was=P && P.btn===b; close(); if(!was && !b.disabled) open(b.getBoundingClientRect(), {...b.dataset}, b.dataset.tval, b); }, true);
   // 마감 날짜를 고르면 (그 화면이 저장하고 다시 그리기 전에 자리 · 이름을 받아 둠)
   document.addEventListener('change', e=>{ const p=e.target; if(!p.classList || !p.classList.contains('dpick') || p.dataset.timeok==null || !p.value) return;
