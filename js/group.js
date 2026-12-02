@@ -2165,7 +2165,7 @@ function snap(){
   o.stage=effStage(rec); o.erp=rec.erp||''; o.note=noteFull().trim();
   { const es=etcSplit(rec); if(es.tx) o.etcDiscTx=String(es.tx); if(es.tf) o.etcDiscTf=String(es.tf); } ['etcDiscWhy','readDone'].forEach(k=>{ if(rec[k]) o[k]=rec[k]; }); if(erpList.length) o.erpList=erpList.map(x=>`${x.product} ${x.people}명 ${x.amount}`).join(', ');   // 기타 할인 · 전산 내역도 변경으로
   tasks.forEach(t=>{ o['task:'+t.id]=t.done?'완료':''; o['tmemo:'+t.id]=t.memo||''; o['tfile:'+t.id]=(t.files||[]).map(f=>f.name).join(', '); if(t.custom) o['tadd:'+t.id]=t.title; });
-  tasks.forEach(t=>{ if(t.dueSet) o['tdue:'+t.id]=t.due||''; if(t.titleSet && !t.custom) o['tttl:'+t.id]=t.title; if(t.whoSet) o['twho:'+t.id]=SY.whoList(t).join(', '); });   // twho = 직접 바꾼 과업 담당 (2026-11-30)   // 직접 바꾼 마감일 · 제목도 변경으로 (자동 저장이 놓치지 않게)
+  tasks.forEach(t=>{ if(t.dueSet) o['tdue:'+t.id]=t.due||''; if(t.titleSet && !t.custom) o['tttl:'+t.id]=t.title; if(t.whoSet) o['twho:'+t.id]=SY.whoList(t).join(', '); if(t.time) o['ttime:'+t.id]=t.time; });   // twho = 직접 바꾼 과업 담당 (2026-11-30)   // 직접 바꾼 마감일 · 제목도 변경으로 (자동 저장이 놓치지 않게)
   tasks.forEach(t=>{ if(t.noteEdit) o['tnote:'+t.id]=t.noteEdit; });   // 직접 고친 문구
   tasks.forEach(t=>{ const s=[...Object.entries(t.subs||{}).map(([k,v])=>k+(v?'✓':'')), ...(t.xsubs||[]).map(x=>x.title+(x.done?'✓':''))].join(', '); if(s) o['tsub:'+t.id]=s; });   // 하위 과업 · 세부 과제
   o.taskOrder = tasks.filter(t=>t.ordSet).sort((a,b)=>a.ord-b.ord).map(t=>t.id).join(',');   // 직접 바꾼 순서만 (새 과업이 맨 아래 붙는 것은 변경 아님)   // ▲▼로 바꾼 과업 순서
@@ -2178,9 +2178,9 @@ function diffSnap(a,b){
     if(k==='note'){ out.push(y.length>x.length && y.startsWith(x) ? '통화 메모 기록 더함' : '통화 메모 수정'); return; }
     if(k==='taskOrder'){ out.push('과업 순서 바꿈'); return; }
     if(k==='readDone'){ out.push(y ? '고객님께 확인 멘트 말씀드림' : '고객님께 확인 멘트 말씀드림 취소'); return; }
-    const tm=k.match(/^(task|tmemo|tadd|tfile|tsub|tnote|tdue|tttl|twho):(.+)$/);
+    const tm=k.match(/^(task|tmemo|tadd|tfile|tsub|tnote|tdue|tttl|twho|ttime):(.+)$/);
     if(tm){ const title=(tasks.find(t=>t.id===tm[2])||{}).title||x||y;
-      out.push(tm[1]==='twho' ? `[과업] ${title} 담당 → ${y||'영업 담당'}` : tm[1]==='tdue' ? `[과업] ${title} 마감 ${y}` : tm[1]==='tttl' ? `[과업] 제목 → ${y}` : tm[1]==='task' ? `[과업] ${title} ${y?'완료':'완료 취소'}` : tm[1]==='tnote' ? `[과업] ${title} 문구 직접 수정` : tm[1]==='tsub' ? `[과업] ${title} 세부 과제: ${y}` : tm[1]==='tfile' ? `[과업] ${title} 파일 올림` : tm[1]==='tadd' ? (y?`[과업] ${title} 추가`:`[과업] ${x} 삭제`) : `[과업] ${title} 메모 수정`); return; }
+      out.push(tm[1]==='ttime' ? `[과업] ${title} 알림 시각 ${y||'뺌'}` : tm[1]==='twho' ? `[과업] ${title} 담당 → ${y||'영업 담당'}` : tm[1]==='tdue' ? `[과업] ${title} 마감 ${y}` : tm[1]==='tttl' ? `[과업] 제목 → ${y}` : tm[1]==='task' ? `[과업] ${title} ${y?'완료':'완료 취소'}` : tm[1]==='tnote' ? `[과업] ${title} 문구 직접 수정` : tm[1]==='tsub' ? `[과업] ${title} 세부 과제: ${y}` : tm[1]==='tfile' ? `[과업] ${title} 파일 올림` : tm[1]==='tadd' ? (y?`[과업] ${title} 추가`:`[과업] ${x} 삭제`) : `[과업] ${title} 메모 수정`); return; }
     const lab=LABEL[k]||k;
     out.push(!x ? `${lab} ${y} 입력` : !y ? `${lab} ${x} 지움` : `${lab} ${x} → ${y}`);
   });
@@ -2196,9 +2196,9 @@ function chText(k, c){
   if(k==='taskOrder') return '과업 순서 바꿈';
   if(k==='erpList') return '전산 내역 붙여넣음';
   if(k==='readDone') return y ? '고객님께 확인 멘트 말씀드림' : '고객님께 확인 멘트 말씀드림 취소';
-  const tm=k.match(/^(task|tmemo|tadd|tfile|tsub|tnote|tdue|tttl|twho):(.+)$/);
+  const tm=k.match(/^(task|tmemo|tadd|tfile|tsub|tnote|tdue|tttl|twho|ttime):(.+)$/);
   if(tm){ const title=(tasks.find(t=>t.id===tm[2])||{}).title||x||y;
-    return tm[1]==='twho' ? `[과업] ${title} 담당 → ${y||'영업 담당'}` : tm[1]==='tdue' ? `[과업] ${title} 마감 ${y}` : tm[1]==='tttl' ? `[과업] 제목 → ${y}` : tm[1]==='task' ? `[과업] ${title} ${y?'완료':'완료 취소'}` : tm[1]==='tnote' ? `[과업] ${title} 문구 직접 수정` : tm[1]==='tsub' ? `[과업] ${title} 세부 과제: ${y||'없음'}` : tm[1]==='tfile' ? `[과업] ${title} 파일 올림` : tm[1]==='tadd' ? (y?`[과업] ${title} 추가`:`[과업] ${x} 삭제`) : `[과업] ${title} 메모 수정`; }
+    return tm[1]==='ttime' ? `[과업] ${title} 알림 시각 ${y||'뺌'}` : tm[1]==='twho' ? `[과업] ${title} 담당 → ${y||'영업 담당'}` : tm[1]==='tdue' ? `[과업] ${title} 마감 ${y}` : tm[1]==='tttl' ? `[과업] 제목 → ${y}` : tm[1]==='task' ? `[과업] ${title} ${y?'완료':'완료 취소'}` : tm[1]==='tnote' ? `[과업] ${title} 문구 직접 수정` : tm[1]==='tsub' ? `[과업] ${title} 세부 과제: ${y||'없음'}` : tm[1]==='tfile' ? `[과업] ${title} 파일 올림` : tm[1]==='tadd' ? (y?`[과업] ${title} 추가`:`[과업] ${x} 삭제`) : `[과업] ${title} 메모 수정`; }
   const lab=LABEL[k]||k;
   if(c.length===2) return !x ? `${lab} ${y} 입력` : !y ? `${lab} ${x} 지움` : `${lab} ${x} → ${y}`;
   return `${lab} ${c.map(v=>v||'(빈칸)').join(' → ')}`;   // 여러 번 바뀐 것은 거쳐 간 값을 모두
@@ -2210,7 +2210,7 @@ function addCh(ch, a, b){   // a(마지막 저장) → b(지금) 사이 바뀐 �
   return ch;
 }
 // 되돌리기: 기록 i 를 저장한 직후의 상태 = 지금 상태에서 i 보다 뒤 기록들의 흐름을 거꾸로 첫 값으로
-const REVERT_SKIP = /^(task|tmemo|tadd|tfile|tsub|tnote|tdue|tttl):|^(taskOrder|erpList)$/;   // 과업 체크 · 메모 · 파일은 되돌리지 않음
+const REVERT_SKIP = /^(task|tmemo|tadd|tfile|tsub|tnote|tdue|tttl|ttime):|^(taskOrder|erpList)$/;   // 과업 체크 · 메모 · 파일은 되돌리지 않음
 function canRevertTo(i){ return i < hist.length-1 && hist.slice(i+1).every(h=>h.ch); }
 function stateAt(i){
   const s={...(baseSnap||snap())};   // 마지막으로 저장한 상태에서 거꾸로
@@ -2236,7 +2236,7 @@ const isDirty = () => diffSnap(refSnap(), snap()).length>0;
 function paintDirty(){ const ids=dirtyTaskIds(); document.querySelectorAll('#taskList textarea[data-tm]').forEach(ta=>{ const t=tasks.find(x=>x.id===ta.dataset.tm); if(t && ta.value!==(t.memo||'')) ids.add(t.id); });   // 치는 중인 과업 메모도 (칸을 벗어나야 반영되므로)
   $('#saveBtn').classList.toggle('dirty', isDirty() || ids.size>0); document.querySelectorAll('#taskList [data-tsave]').forEach(b=>b.classList.toggle('dirty', ids.has(b.dataset.tsave))); }   // 저장 안 한 변경: 저장 버튼 · 그 과업의 「저장」에 노란 점
 // 저장 안 한 변경이 있는 과업 id (체크 · 메모 · 파일 · 마감 · 제목 · 문구 · 하위 과업)
-function dirtyTaskIds(){ const a=refSnap(), b=snap(), s=new Set(); new Set([...Object.keys(a), ...Object.keys(b)]).forEach(k=>{ const m=k.match(/^(task|tmemo|tfile|tadd|tdue|tttl|tnote|tsub|twho):(.+)$/); if(m && String(a[k]||'')!==String(b[k]||'')) s.add(m[2]); }); return s; }
+function dirtyTaskIds(){ const a=refSnap(), b=snap(), s=new Set(); new Set([...Object.keys(a), ...Object.keys(b)]).forEach(k=>{ const m=k.match(/^(task|tmemo|tfile|tadd|tdue|tttl|tnote|tsub|twho|ttime):(.+)$/); if(m && String(a[k]||'')!==String(b[k]||'')) s.add(m[2]); }); return s; }
 let dirtyT=0; document.addEventListener('input', e=>{ if(!e.target.closest?.('#taskList')) return; clearTimeout(dirtyT); dirtyT=setTimeout(paintDirty, 60); });   // 과업 메모를 치는 동안에도
 function scheduleAuto(){
   paintDirty(); clearTimeout(autoT);
@@ -2810,7 +2810,7 @@ function syncAutoTasks(){
 // 전산 예약 수정 (2026-11-19 v:5): 전산 등록(또는 전산 내역 다시 붙여넣기)을 마친 뒤 「예약 내용」이 하나라도 바뀌면 생김 (관람 인원 · 날짜 · 시간 · 식사 · 프로그램 · 결제 · 차량 …)
 //  기준 = 전산에 올린 때의 예약 내용(erp 과업 base.s). 지금 내용이 기준과 같아지면(되돌리면) 전산 내역을 다시 붙여 넣지 않아도 저절로 완료
 //  담당자 · 통화 메모 · 과업 · 전산 내역 · 미정 체크 · 견적서 요청 · 결제링크 · 사전답사처럼 전산 예약과 상관없는 칸은 보지 않음
-const ERP_SKIP = /^(task|tmemo|tadd|tfile|tsub|tnote|tdue|tttl|twho):|^(note|taskOrder|readDone|erp|erpList|tbd|tbdLate|tbdDate|stage|owner|wantQuote|wantStmt|linkSent|paidAt|tour|payContact|etcDiscWhy|inotes)$/;
+const ERP_SKIP = /^(task|tmemo|tadd|tfile|tsub|tnote|tdue|tttl|twho|ttime):|^(note|taskOrder|readDone|erp|erpList|tbd|tbdLate|tbdDate|stage|owner|wantQuote|wantStmt|linkSent|paidAt|tour|payContact|etcDiscWhy|inotes)$/;
 const contentSnap = s => Object.fromEntries(Object.entries(s||{}).filter(([k,v])=>!ERP_SKIP.test(k) && !isCKey(k) && String(v??'').trim()!=='').map(([k,v])=>[k, String(v).trim()]));
 const erpSnap = () => ({v:5, s:contentSnap(snap())});
 // 예전 기준(v:3 · v:4)은 수정 기록으로 되살림: 전산에 올린 때(T) 뒤의 기록을 거꾸로 되돌린 내용
@@ -2846,6 +2846,9 @@ function tWhoSel(t){ const own=String(rec.owner||'').trim(), me=savedOwner(); le
   return SY.whoBtn({sel:L, names:MEMBER_NAMES, def:own||'영업 담당', attrs:`data-twho="${esc(t.id)}" aria-label="과업 담당"`, cls:'twho'+(L.length?' set':'')+(L.includes(me) && me!==own?' me':'')}); }
 document.addEventListener('sy-who', e=>{ const id=e.detail.ds.twho; if(id==null || !document.getElementById('taskList')) return; const t=tasks.find(x=>x.id===id); if(!t) return;
   const own=String(rec.owner||'').trim(), L=e.detail.list; SY.setWho(t, L.length===1 && L[0]===own ? [] : L); t.whoSet=1; renderTasks(); renderSide(); autoSave(); });
+// 과업 알림 시각 (2026-12-01 · SY.timeBtn): t.time = '14:30' · 빼면 지움 — 그 시각 몇 분 전에 담당 모두에게 과업 알림 (js/group/15-lock-popups.js checkTimed)
+document.addEventListener('sy-time', e=>{ const id=e.detail.ds.ttime; if(id==null || !document.getElementById('taskList')) return; const t=tasks.find(x=>x.id===id); if(!t) return;
+  if(e.detail.time) t.time=e.detail.time; else delete t.time; renderTasks(); renderSide(); autoSave(); });
 function renderTasks(){
   syncAutoTasks();
   const consultOnly = quietStage(effStage(rec));   // 예약상담: 자동 과업은 없고(사전답사 전산 예약만) 직접 추가한 과업은 그대로
@@ -2886,7 +2889,7 @@ function renderTasks(){
     const due=taskDue(t), late=!t.done && due<todayYmd(); const subsDone=taskSubsDone(t), fold=t.done && subsDone && !openDone.has(t.id);   // 아래 하위 과업 · 세부 과제가 다 체크돼야 접힘   // 끝난 과업은 첫 줄만 (누르면 펼침)
     return `<li class="task${t.done?' done':late?' late':''}${fold?' collapsed':''}${SY.whoList(t).includes(savedOwner()) && String(rec.owner||'').trim()!==savedOwner() ? ' tk-mine' : ''}" data-id="${esc(t.id)}">
       <div class="task-h">${t.done?'':`<span class="tdrag" title="끌어서 순서 바꾸기">⠿</span>`}<span class="task-c"><input type="checkbox" data-tk="${esc(t.id)}"${t.done?' checked':''} title="체크하면 완료"><input class="ttl" data-tttl="${esc(t.id)}" value="${esc(t.title)}" data-ime="ko" spellcheck="false" autocomplete="off" title="눌러서 제목 고치기 (Enter로 확정)"></span>${t.done && subsDone?`<button type="button" class="texp" data-texp="${esc(t.id)}">${fold?'자세히 ▾':'접기 ▴'}</button>`:''}<span class="tctl">${tWhoSel(t)}
-        <label class="tdue" title="마감일 · 바꿀 수 있음">${late?'기한 지남 ':due==='9999-12-31'?'마감 없음 ':'마감 '}${dboxHTML(`data-tdue="${esc(t.id)}"`, due==="9999-12-31" ? "" : due)}</label><button type="button" class="tsave" data-tsave="${esc(t.id)}" title="이 과업의 고친 내용(체크 · 제목 · 마감일 · 메모 · 세부 과제)을 지금 저장">저장</button><button type="button" class="del" data-tdel="${esc(t.id)}" title="이 과업 삭제 (확인 뒤)" aria-label="과업 삭제">×</button></span></div>
+        <label class="tdue" title="마감일 · 바꿀 수 있음">${late?'기한 지남 ':due==='9999-12-31'?'마감 없음 ':'마감 '}${dboxHTML(t.done ? `data-tdue="${esc(t.id)}"` : SY.timeAttrs(t.time, `data-tdue="${esc(t.id)}" data-nodue data-ttime="${esc(t.id)}"`), due==="9999-12-31" ? "" : due)}</label>${!t.done && due!=="9999-12-31" ? SY.timeBtn(t.time, `data-ttime="${esc(t.id)}"`) : ""}<button type="button" class="tsave" data-tsave="${esc(t.id)}" title="이 과업의 고친 내용(체크 · 제목 · 마감일 · 메모 · 세부 과제)을 지금 저장">저장</button><button type="button" class="del" data-tdel="${esc(t.id)}" title="이 과업 삭제 (확인 뒤)" aria-label="과업 삭제">×</button></span></div>
       ${typeof tcfgDescHTML==='function' ? tcfgDescHTML(t) : (t.id==='pplchk' && pplChanges(t).length ? `<div class="tk-chg tchg-line">바뀐 내용: ${pplChanges(t).map(esc).join(' · ')}</div>` : '')}${t.id==='memocheck'?memoTaskList():''}${subsHTML(t)}${docBtn}${files}
       ${txt?`<textarea class="tnote${t.noteEdit?' edited':''}" id="tpre_${esc(t.id)}" data-tnote="${esc(t.id)}" spellcheck="false" title="자동으로 만든 문구 · 직접 고칠 수 있음">${esc(txt)}</textarea><div class="tbtn"><button type="button" class="btn" data-tcopy="${esc(t.id)}">${t.id.startsWith('erp')||t.id==='tour'?'비고 문구 복사':'문구 복사'}</button>${t.id==='mabang' && innerWidth>=700 && !matchMedia('(pointer:coarse)').matches ? `<button type="button" class="btn" data-mbimg="1" title="오늘부터 앞으로 있는 몽몽마방 예약을 모두 표 이미지로 복사합니다 (이 예약은 다른 색) · 메신저에 Ctrl+V 로 붙여넣기">예약 목록 이미지 복사</button>` : ''}${t.noteEdit?`<button type="button" class="btn" data-tregen="${esc(t.id)}" title="고친 내용을 버리고 예약 내용으로 다시 만들기">다시 만들기</button><span class="hint" style="margin:0">직접 고친 문구</span>`:''}<span id="tchg_${esc(t.id)}">${changeTag(t)}</span></div>`:''}
       ${t.id==='tax' ? `<div class="tfiles">${(t.files||[]).map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener">📄 ${esc(f.name)}</a>`).join('')}
@@ -4454,7 +4457,7 @@ function myDueList(){
   // 직접 넣은 업무: 업무마다 한 줄 — 오늘 할 날이 있으면 오늘, 없으면 안 한 지난 날 중 가장 이른 날 (반복 업무의 다른 지난 날은 「지난 n일 모두 완료」)
   const byId={}; myEtcOpen().filter(o=>o.day<=today).forEach(o=>{ (byId[o.r.id] ||= []).push(o); });
   Object.values(byId).forEach(a=>{ const days=a.map(o=>o.day).sort(), day=days.includes(today) ? today : days[0]; list.push(tkFromE(a[0], day, {before:days.filter(d=>d!==day), _r:a[0].r})); });
-  return list.sort((a,b)=>(a.due||'').localeCompare(b.due||''));
+  return list.sort((a,b)=>(a.due||'').localeCompare(b.due||'') || (a.time||'99:99').localeCompare(b.time||'99:99'));   // 같은 날이면 알림 시각 순 (2026-12-01)
 }
 function todayDueHTML(){
   const today=ymd(new Date()), list=myDueList();
@@ -4792,7 +4795,8 @@ const TASK_SNOOZE_LS='sayuwon_task_snooze', SNOOZE_MS=2*3600e3, TASK_SLOT_LS='sa
 const ALERT_WIN = /[?&]alert=1/.test(location.search);   // 과업 알림 창 (따로 뜨는 창)
 if(ALERT_WIN) document.documentElement.classList.add('alert-only');
 // 공유 기록(내 개인업무목록 줄)에 저장된 알림 시각을 이 컴퓨터에 맞춤 — 개인고객 화면 · 다른 컴퓨터도 같게
-function alertSync(){ try{ const r=typeof etcCatRec==='function' && etcCatRec(); if(!r) return; const a=(JSON.parse(r.history||'{}')||{}).alertTimes; if(Array.isArray(a) && JSON.stringify(a)!==JSON.stringify(SY_ALERT.times())) SY_ALERT.set(a); }catch(_){} }
+function alertSync(){ try{ const r=typeof etcCatRec==='function' && etcCatRec(); if(!r) return; const h=JSON.parse(r.history||'{}')||{}, a=h.alertTimes; if(Array.isArray(a) && JSON.stringify(a)!==JSON.stringify(SY_ALERT.times())) SY_ALERT.set(a);
+  if(h.alertLead!=null && +h.alertLead!==SY_ALERT.lead()) SY_ALERT.setLead(h.alertLead); }catch(_){} }   // alertLead = 시각 알림을 몇 분 전에 (2026-12-01)
 const SELF_DONE = new Set(['erp','erpcheck','erpfix','progstaff','mbmenu']);   // erp · erpfix: 전산 내역을 붙여넣어야 완료 · 칸을 채우면 저절로 완료되는 과업은 '열기'만 (2026-11-23에 비웠다가 같은 날 되돌림)   // erp · erpfix: 전산 내역을 붙여넣어야 완료   // 칸을 채우면 저절로 완료되는 과업은 '열기'만
 // 알림에 나올 것 = 나의 할일에 있는 것 모두 (2026-11-26 · 예전엔 단체 + 개인고객 과업만):
 //  ① 단체 과업 ② 개인고객 과업 ③ 직접 넣은 업무(구분 · 반복 무엇이든 · 오늘 할 것과 안 한 지난 것) — 나의 할일 「오늘 마감」과 같은 목록(myDueList · js/group/14-task-sim.js)
@@ -4800,20 +4804,49 @@ const SELF_DONE = new Set(['erp','erpcheck','erpfix','progstaff','mbmenu']);   /
 //  단, 넣은 지(마감을 바꾼 지) 30분이 안 된 것은 알리지 않음
 function alertList(){
   const now=Date.now(), old = s => now - (+new Date(s||0)||0) >= QUIET_MS;
-  const list = myDueList().filter(T => T.kind==='e' ? old(T._r.saved) : now - Math.max(+new Date(T._t.dueSetAt||0)||0, +new Date(T._t.at||T._r.saved||0)||0) >= QUIET_MS);
+  //  2026-12-01: 알림 시각을 넣은 과업은 그 알림 때가 되면 30분이 안 됐어도 (checkTimed)
+  const list = myDueList().filter(T => timedNow(T) || (T.kind==='e' ? old(T._r.saved) : now - Math.max(+new Date(T._t.dueSetAt||0)||0, +new Date(T._t.at||T._r.saved||0)||0) >= QUIET_MS));
   myQuoteReqs().filter(q=>old(q.at)).forEach(q=>{ const a=new Date(q.at||''); list.push({kind:'q', q, due: isNaN(a) ? String(q.at||'').slice(0,10) : ymd(a), title:'견적서 · 거래명세서 발급'}); });
-  return list.sort((a,b)=>(a.due||'').localeCompare(b.due||''));
+  return list.filter(T=>!ALERT_ONLY || ALERT_ONLY.has(timedId(T))).sort((a,b)=>(a.due||'').localeCompare(b.due||'') || (a.time||'99:99').localeCompare(b.time||'99:99'));   // ALERT_ONLY = 시각 알림이 연 창은 그 과업만 (2026-12-02)
+}
+// ── 과업 시각 알림 (2026-12-01 · 나의 할일 · 단체 · 개인고객 과업의 「시각」): 오늘 할 과업의 그 시각 몇 분 전(나의 할일 설정 「시각 알림」 · SY_ALERT.lead)에 과업 알림
+//  알림 시각(하루 몇 번)과 따로 · 과업마다 그 날 한 번(이 브라우저의 sayuwon_task_slot 에 「날짜|t:과업」) · 아직 안 본 것이 여럿이면 한 번에 · 알림 창 · 윈도우 알림은 하루 몇 번 알림과 같은 길(SY_ALERT.show)
+//  담당이 여러 명이면 모두의 나의 할일에 있으므로 모두에게 · 한 사람이 체크하면 모두에게서 빠짐 · 반복 업무는 그 날의 시각
+//  화면(첫 화면 · 단체 · 개인고객)이 하나는 열려 있어야 함 — 닫아 둔 브라우저에는 못 보냄
+const timedDay = T => T.kind==='e' ? T.day : T.due;
+const timedNow = T => !!T.time && T.kind!=='a' && SY_ALERT.timedDue(timedDay(T), T.time);
+const timedKey = T => `${timedDay(T)}|t:${[T.kind, T.rid, T.tid||''].join(':')}@${T.time}`;
+const timedId = T => [T.kind, T.rid, T.tid||''].join(':');
+// 그 과업의 시각이 지났나 (오늘 · 안 끝낸 것) — 알림 창에서 빨강 (2026-12-02)
+const timedPassed = T => { if(!T || !T.time || T.kind==='a' || timedDay(T)!==ymd(new Date())) return false; const d=new Date(); return d.getHours()*60+d.getMinutes() >= (+T.time.slice(0,2))*60+(+T.time.slice(3)); };
+// 시각 알림이 연 알림 창(group.html?alert=1&only=종류:id:과업,…)은 그 과업만 보임 (2026-12-02 · 운영팀 「내가 정한 시각에는 그 과업에 대한 알림 한 번 · 정기 알림 때는 전체」)
+const ALERT_ONLY = (()=>{ const v=new URLSearchParams(location.search).get('only'); return v ? new Set(v.split(',')) : null; })();
+//  정기 알림(나의 할일 설정의 하루 몇 번)과 같은 분이면 따로 띄우지 않고 그 정기 알림(전체)에 맡김 — 그 정기 알림을 아직 안 봤을 때만 (이 다음에 checkTbdPopup 이 띄움)
+function checkTimed(){
+  const ENG=/[?&]engine=/.test(location.search);
+  if(ALERT_WIN || BOOK_ONLY || (MY_EMBED && !ENG)) return;
+  if(!ENG && [...document.querySelectorAll('.modal')].some(m=>!m.hidden)) return;   // 다른 팝업이 떠 있으면 나중에 (1분마다 다시 봄)
+  const today=ymd(new Date()), slots=SY_ALERT.times(), lead=SY_ALERT.lead();
+  const bySlot = T => { const a=Math.max(0, (+T.time.slice(0,2))*60+(+T.time.slice(3))-lead); return slots.includes(a) && !SY_ALERT.seen(`${today}|${a%60 ? a : a/60}`); };
+  let un=myDueList().filter(timedNow).sort((a,b)=>a.time.localeCompare(b.time)).filter(T=>!SY_ALERT.seen(timedKey(T)));
+  un.filter(bySlot).forEach(T=>SY_ALERT.mark(timedKey(T))); un=un.filter(T=>!bySlot(T)); if(!un.length) return;
+  const k=un.map(timedKey).join(';').replace(/,/g,' '), markAll=()=>un.forEach(T=>SY_ALERT.mark(timedKey(T)));
+  if(SY_ALERT.seen(k)){ markAll(); return; }   // 화면을 눌러 연 알림(SY_ALERT.show 의 go)은 묶음 이름만 적으므로 여기서 과업마다
+  const T=un[0], text=`${T.time} ${T.title}${un.length>1 ? ` 외 ${un.length-1}건` : ''} · 눌러서 보기`, ids=new Set(un.map(timedId));
+  SY_ALERT.show(ENG ? null : ()=>{ const d=alertList().filter(x=>ids.has(timedId(x))); if(d.length) paintAlert(d); }, un.length, k, text, '&only='+encodeURIComponent([...ids].join(',')));
+  if(SY_ALERT.seen(k)) markAll();
 }
 // 알림 한 줄: [☐] [이름표] 누구 것 / 할 일 · 마감 / 「열기」
 //  2026-11-26: 초록 「완료」 버튼은 없애고, 나의 할일 「오늘 마감」처럼 맨 앞 체크 칸으로 완료 (체크하면 바로 저장 · 그 줄이 사라짐)
 //  예약을 열어 처리해야 끝나는 과업(전산 예약 · 전산 내역 대조 등 SELF_DONE)은 회색 체크 칸 — 누르면 그 예약을 엶 · 견적 요청은 체크 칸 없음(견적서 화면에서 끝냄)
 function alertRowHTML(T, today){
-  const n = T.due ? daysFrom(today, T.due) : 0, late=n<0, when = `${late?`(${-n}일 지남)`:'(오늘)'}`;
+  //  2026-12-02: 알림 시각을 넣은 과업이 그 시각을 지났으면(안 끝냈으면) 빨강 「(13:00 지남)」 · 아직이면 노랑 「(오늘 13:00)」 — 운영팀 「정기 알림 때 오늘 마감이니 노랑 · 내가 정한 시간이 지났으면 빨강」
+  const n = T.due ? daysFrom(today, T.due) : 0, tp=timedPassed(T), late=n<0 || tp, when = n<0 ? `(${-n}일 지남)` : tp ? `(${esc(T.time)} 지남)` : '(오늘)';
   const ck = T.kind==='q' ? '<span class="my-ck no"></span>'
     : T.kind==='g' && SELF_DONE.has(T.tid) ? `<label class="my-ck self" title="예약을 열어 처리하면 완료됩니다 (체크하면 그 예약을 엶)"><input type="checkbox" data-ackopen="${esc(T.rid)}"></label>`
     : `<label class="my-ck" title="체크하면 완료"><input type="checkbox" data-ack="${esc([T.kind, T.rid, T.tid||'', T.day||''].join('|'))}"></label>`;
   const row = (tag, who, sub, open) => `<li class="${late?'late':'today'}">${ck}<span class="who"><span class="tag">${tag}</span> ${who}<br>`
-    + `<b class="${late?'late':''}">${esc(T.title||'')}</b> <small class="hint" style="margin:0">${sub}</small></span><button class="btn primary" ${open}>열기</button></li>`;
+    + `${T.time?`<b class="tk-time">${esc(T.time)}</b> `:''}<b class="${late?'late':''}">${esc(T.title||'')}</b> <small class="hint" style="margin:0">${sub}</small></span><button class="btn primary" ${open}>열기</button></li>`;
   if(T.kind==='q'){ const q=T.q; return row('견적', `<b>${esc(q.org||'(업체 미정)')}</b>${q.name?` · ${esc(q.name)}님`:''}${q.date?` · 방문 ${esc(dateLabel(String(q.date).slice(0,10)))}`:''}${q.pax?` · ${esc(q.pax)}명`:''}`, `접수 ${esc(fmt(q.at))} ${when}`, 'data-aopen="quote"'); }
   if(T.kind==='e') return row('업무', `<b>${esc(catLabel(etcCatOf(T.d))||ETC_NOCAT)}</b>${T.rep && T.rep!=='none' ? ` · ${esc(opsRepeatLabel(T.d))}` : ''}`, `마감 ${esc(mdLabel(T.due))} ${when}${T.before&&T.before.length?` · 안 한 지난 날 ${T.before.length}일 더`:''}`, 'data-aopen="my"');
   const r=T._r, t=T._t;
@@ -4824,13 +4857,14 @@ function paintAlert(due){ const today=ymd(new Date());
   $('#tbdList').innerHTML = due.map(T=>alertRowHTML(T, today)).join('');
   // 제목의 「지남 · 오늘」은 과업만 셈 = 나의 할일 「오늘 마감」과 같은 줄 (2026-11-27 · 예전엔 고객 견적 요청 줄도 섞어 세어 「오늘 마감」 개수보다 많았음 → 견적 요청은 따로 적음 · 헤더의 「과업 n · 견적 요청 n」과 같은 모양)
   const tk=due.filter(T=>T.kind!=='q'), nQ=due.length-tk.length;
-  $('#tbdTitle').innerHTML = `과업 알림 <small><b class="cnt-late">지남 ${tk.filter(T=>T.due<today).length}</b> · <b class="cnt-today">오늘 ${tk.filter(T=>T.due>=today).length}</b>${nQ?` · 견적 요청 ${nQ}`:''}</small>`;
+  $('#tbdTitle').innerHTML = `과업 알림 <small><b class="cnt-late">지남 ${tk.filter(T=>T.due<today || timedPassed(T)).length}</b> · <b class="cnt-today">오늘 ${tk.filter(T=>T.due>=today && !timedPassed(T)).length}</b>${nQ?` · 견적 요청 ${nQ}`:''}</small>`;
   $('#tbdLater').title=`닫기 (다음 알림 시각 ${SY_ALERT.label()}에 다시)`;
   $('#tbdModal').hidden=false; }
 function checkTbdPopup(force){
   alertSync(); if(ALERT_WIN) force=true;
   const ENG=/[?&]engine=/.test(location.search);   // 첫 화면의 과업 계산 창: 새 창으로만 알림 (2026-11-25 · 첫 화면만 켜 둬도 알림)
   if(BOOK_ONLY || (MY_EMBED && !ENG)) return;   // 예약 현황 공유 페이지 · 나의 할일 팝업 안에서는 안 함
+  if(!ALERT_WIN && !force) checkTimed();   // 과업 시각 알림 (2026-12-01) — 하루 몇 번 알림보다 먼저 봄
   // 알림 시각(나의 할일 설정 · 기본 오전 8시 · 11시 · 오후 1시 · 5시)이 지나고 처음 화면을 볼 때, 시각마다 한 번
   // 개인고객 화면과 같은 기록(SY_ALERT · sayuwon_task_slot)을 써서, 한 시각에 여러 화면 · 여러 탭에서 또 뜨지 않음
   // 2026-11-26: 따로 뜨는 창으로 (SY_ALERT.show · js/common.js — 브라우저가 막으면 화면을 처음 누를 때 엶 · 끝내 안 열리면 이 화면 팝업)
@@ -5195,7 +5229,7 @@ const etcDowsHTML = (sel, attr) => `<span class="etc-dows">${[1,2,3,4,5,6,0].map
 const etcDomHTML = (v, id) => `<select id="${id}" title="매달 날짜">${Array.from({length:31},(_,i)=>i+1).map(n=>`<option value="${n}"${String(v||new Date().getDate())===String(n)?' selected':''}>${n===31?'말일':n+'일'}</option>`).join('')}</select>`;
 function etcAddHTML(presetCat){   // presetCat: 구분 탭에서는 그 구분이 골라져 있음
   const f=etcForm; if(presetCat!==undefined && etcForm.catTab!==presetCat){ etcForm.cat=presetCat; etcForm.catTab=presetCat; }
-  const extra = f.repeat==='later' ? '' : f.repeat==='none' ?`<label class="etc-due">마감 ${dboxHTML('id="etcDue"', f.due||todayYmd())}</label>` : f.repeat==='weekly' ? etcDowsHTML(f.dows, 'data-etcdow') : f.repeat==='monthly' ? etcDomHTML(f.dom, 'etcDom') : '';
+  const extra = f.repeat==='later' ? '' : f.repeat==='none' ?`<label class="etc-due">마감 ${dboxHTML(SY.timeAttrs(f.time, 'id="etcDue" data-etctime="1"'), f.due||todayYmd())}</label>${SY.timeBtn(f.time, 'data-etctime="1"')}` : f.repeat==='weekly' ? etcDowsHTML(f.dows, 'data-etcdow') : f.repeat==='monthly' ? etcDomHTML(f.dom, 'etcDom') : '';
   return `<div class="etc-addbox"><form class="task-add etc-add" id="etcAdd">${etcCatSelHTML('etcCat', f.cat||'')}<input id="etcAddIn" data-ime="ko" placeholder="업무 직접 추가 (Enter)" autocomplete="off"><button class="btn etc-go" type="submit" title="추가 (Enter)" aria-label="추가">↵</button></form>`
     + `<div class="etc-rep"><span class="seg">${REP_OPTS.map(([k,l])=>`<button type="button" class="${f.repeat===k?'on':''}" data-etcrep="${k}">${l}</button>`).join('')}</span>${extra}</div></div>`;   // 추가 칸은 박스로 묶음 (2026-11-18)
 }
@@ -5238,7 +5272,14 @@ function alertSetHTML(){ const L=SY_ALERT.times(), n=L.length;
   return `<div class="al-set"><b>과업 알림</b>`   // 2026-11-27: 제목 아래 안내 글(「마감이 오늘이거나 지난 내 할 일을 …」)은 없앰
     + `<div class="al-count"><span>하루에 몇 번 알릴까요?</span><span class="al-step"><button type="button" class="btn primary" data-alminus${n?'':' disabled'} title="한 번 줄이기 (맨 뒤 시각을 뺌)" aria-label="알림 횟수 줄이기">−</button><b>${n ? n+'번' : '끔'}</b><button type="button" class="btn primary" data-aladd${n>=AL_MAX?' disabled':''} title="한 번 늘리기" aria-label="알림 횟수 늘리기">＋</button></span></div>`
     + (n ? `<ul class="al-list">${L.map(row).join('')}</ul>` : `<p class="hint al-say">알림을 끈 상태입니다.</p>`)
+    // 시각을 넣은 과업의 알림 (2026-12-01 · 운영팀 「직접 지정 · 통합으로 · 설정에서」): 그 시각 몇 분 전 — 모든 과업에 하나
+    + `<div class="al-count al-lead"><span>시각을 넣은 과업</span><select data-allead aria-label="시각을 넣은 과업 알림">${SY_ALERT.LEADS.map(v=>`<option value="${v}"${v===SY_ALERT.lead()?' selected':''}>${SY_ALERT.leadSay(v)}</option>`).join('')}</select></div>`
     + `</div>`; }
+async function etcSaveLead(v){ v=SY_ALERT.setLead(v); const me=savedOwner()||'', now=new Date().toISOString(), old=etcCatRec();
+  let prev={}; try{ prev=JSON.parse((old||{}).history||'{}')||{}; }catch(_){}
+  const item={...(old||{}), id: old ? old.id : 'el'+tdHash(me), callType:'개인업무목록', saved:(old&&old.saved)||now, takenBy:me, owner:me, summary:(old&&old.summary)||'나의 할일 설정', history:JSON.stringify({...prev, lists: prev.lists || etcCats(), order: prev.order || [], alertLead:v})};
+  await store.put(item); const i=cache.findIndex(x=>x.id===item.id); if(i>=0) cache[i]=item; else cache.push(item); }
+document.addEventListener('change', async e=>{ if(e.target.dataset?.allead==null) return; await etcSaveLead(e.target.value); alRepaint(); toast(`시각을 넣은 과업: ${SY_ALERT.leadSay(SY_ALERT.lead())} 알림`); });
 const alRepaint = () => { if(typeof paintMySet==='function') paintMySet(); };
 document.addEventListener('change', async e=>{ const d=e.target.dataset||{}, i = d.alp ?? d.alh ?? d.alm; if(i==null) return; const li=e.target.closest('li'); if(!li) return;
   const pm=li.querySelector('[data-alp]').value==='1', h12=+li.querySelector('[data-alh]').value, m=+li.querySelector('[data-alm]').value, t=((h12%12)+(pm?12:0))*60+m;
@@ -5334,6 +5375,8 @@ document.addEventListener('click', async e=>{ const b=e.target.closest && e.targ
 function etcRepaint(){ const a=document.activeElement, id=a?.id, v=$('#etcAddIn')?.value||''; renderMy(); const i=$('#etcAddIn'); if(i) i.value=v; if(id){ const el=document.getElementById(id); if(el){ el.focus(); try{ const n=el.value.length; el.setSelectionRange(n,n); }catch(_){} } } }
 // 고치는 칸의 글자 → etcEdit.d (다시 그려도 남게)
 document.addEventListener('input', e=>{ if(!etcEdit) return; if(e.target.id==='etcETitle') etcEdit.d.title=e.target.value; if(e.target.id==='etcEMemo') etcEdit.d.memo=e.target.value; });
+// 업무 입력 칸의 알림 시각 (2026-12-02 · 운영팀 「반복이 없는 단발성 업무도 시간 설정」): 마감 날짜 칸에서 고름 → 추가할 때 d.time
+document.addEventListener('sy-time', e=>{ if(e.detail.ds.etctime==null) return; if(e.detail.time) etcForm.time=e.detail.time; else delete etcForm.time; etcRepaint(); });
 document.addEventListener('change', e=>{
   if(e.target.id==='etcDue') etcForm.due=e.target.value; if(e.target.id==='etcDom') etcForm.dom=e.target.value;
   if(etcEdit){ if(e.target.id==='etcEDue') etcEdit.d.due=e.target.value; if(e.target.id==='etcEStart') etcEdit.d.start=e.target.value; if(e.target.id==='etcEDom') etcEdit.d.dom=e.target.value; }
@@ -5375,7 +5418,7 @@ document.addEventListener('submit', async e=>{
   const f=etcForm, today=todayYmd();
   if(f.repeat==='weekly' && !f.dows.length){ toast('요일을 하나 이상 골라 주세요.'); return; }
   const d={title, repeat:f.repeat, owner:me, memo:'', subs:[]}; if(f.cat) d.list=f.cat;   // 구분 (2026-11-19)
-  if(f.repeat==='none') d.due=f.due||today; else if(f.repeat!=='later') d.start=today;   // 마감 없음(later): 날짜 없이 (2026-11-20)
+  if(f.repeat==='none'){ d.due=f.due||today; if(SY.timeOk(f.time)) d.time=f.time; } else if(f.repeat!=='later') d.start=today;   // 마감 없음(later): 날짜 없이 (2026-11-20) · 단발성 업무는 넣을 때 알림 시각도 (2026-12-02)
   if(f.repeat==='weekly') d.dows=f.dows.slice();
   if(f.repeat==='monthly') d.dom=String(f.dom||new Date().getDate());
   const now=new Date().toISOString(), item={id:opsId(), callType:'개인업무', saved:now, takenBy:me, owner:me, summary:`${title} · ${opsRepeatLabel(d)}`.slice(0,120),

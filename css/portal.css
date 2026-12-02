@@ -450,6 +450,7 @@ main:has(#menuView:not([hidden]):not(.guest)){max-width:none;padding:10px 12px}
 .dtd-t .dtd-x{flex:1}
 a.dtd-x{text-decoration:none;display:block}   /* 등록된 곳이 있는 과업 이름 = 그 화면으로 가는 링크 (2026-11-30) — 단추 이름과 같은 모양 */
 .dtd-t small.late{color:var(--red);font-weight:700;flex:none;font-size:var(--fs-11-5)}
+.dtd-t .dtd-tm{flex:none;color:var(--pine);font-size:var(--fs-12)}   /* 알림 시각 (2026-12-01) */
 .dk{flex:none;display:inline-block;font-size:var(--fs-10-5);font-weight:700;border-radius:var(--r-pill);padding:0 7px;line-height:17px;white-space:nowrap}
 .dk-g{background:var(--pine-soft);color:var(--pine)}
 .dk-p{background:var(--blue-94);color:var(--blue-38)}

@@ -225,4 +225,33 @@ h2:has(+ .win-x){padding-right:32px}
 .whopop .wp-def{color:var(--muted);border-bottom:1px solid var(--line);border-radius:0;margin-bottom:4px;padding-bottom:7px}
 .whopop .wp-list{max-height:260px;overflow:auto}
 .whopop .wp-none{margin:6px;color:var(--muted)}
+/* 과업 시각 단추 · 고르기 (2026-12-01 · js/common.js SY.timeBtn) — 시각 없으면 옅은 「시각」 · 있으면 초록 글자 */
+.timepick{display:inline-flex;align-items:center;gap:4px;flex:none;cursor:pointer;white-space:nowrap;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:var(--r-6);padding:1px 7px;font:var(--fs-12)/1.6 var(--sans)}
+.timepick.on{color:var(--pine);border-color:var(--pine);font-weight:700}
+.timepick:hover{border-color:var(--pine)}
+/* 마감 날짜 + 알림 시각 창 (2026-12-02 · js/common.js 「마감 날짜 + 알림 시각 고르기」 — 브라우저 달력 대신 직접 그림) */
+.calmodal{position:fixed;inset:0;z-index:2000;background:var(--overlay);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}   /* 화면 가운데 모달 (2026-12-02 저녁) */
+.calpop{position:relative;width:320px;max-width:100%;max-height:100%;overflow:auto;box-sizing:border-box;background:var(--card);border-radius:var(--r-10);box-shadow:var(--shadow-4);padding:14px 14px 12px;outline:none;font:var(--fs-13)/1.4 var(--sans);color:var(--ink)}
+.calpop :where(button:not(.btn):not(.win-x)){font:inherit;color:inherit;cursor:pointer}   /* 0 점수 — 아래 날짜 칸 색(일요일 · 공휴일 빨강 · 고른 날)이 이기게 */
+.calpop h2.cp-title{margin:0 0 10px;padding:6px 36px 0 2px;font:700 var(--fs-16)/1.3 var(--serif);color:var(--ink)}
+.calpop{--win-top-w:84px}
+.calpop .cp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.calpop .cp-head b{font-size:var(--fs-15)}
+.calpop .cp-head button{width:34px;height:34px;border:0;background:none;border-radius:var(--r-6);font-size:var(--fs-18)}
+.calpop .cp-head button:hover{background:var(--pine-soft)}
+.calpop .cp-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.calpop .cp-w{text-align:center;font-size:var(--fs-12);color:var(--muted);padding:2px 0}
+.calpop .cp-w.sun,.calpop .cp-d.sun{color:var(--red)}
+.calpop .cp-w.sat{color:var(--blue-38)}
+.calpop .cp-d{height:38px;border:1px solid transparent;background:none;border-radius:var(--r-6);padding:0}
+.calpop .cp-d:hover{background:var(--pine-soft)}
+.calpop .cp-d.out{opacity:.4}
+.calpop .cp-d.today{border-color:var(--pine)}
+.calpop .cp-d.on{background:var(--green-86);border-color:var(--pine);color:var(--ink);font-weight:700}   /* 고른 날 = 연한 초록 + 검은 글씨 (2026-12-02 · 운영팀 「더 연한 색 · 검정 글씨가 잘 보이게」 → 한 번 더 연하게 green-71 → 86) */
+.calpop .cp-time{display:flex;align-items:center;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.calpop.only-time .cp-time{margin-top:0;padding-top:0;border-top:0}
+.calpop .cp-time span{flex:none;color:var(--muted)}
+.calpop .cp-time select{flex:1;min-width:0;height:var(--field-h);font:var(--fs-14) var(--sans);border:1px solid var(--line);border-radius:var(--r-6);background:var(--card);color:var(--ink);padding:0 4px}
+.calpop .cp-time select:disabled{opacity:.45}
+.calpop .cp-foot{display:flex;justify-content:flex-end;gap:6px;margin-top:10px}
 .whopop .wp-foot{display:flex;justify-content:flex-end;border-top:1px solid var(--line);margin-top:4px;padding-top:6px}

@@ -169,6 +169,9 @@ function tWhoSel(t){ const own=tOwn(); let L=SY.whoList(t); if(L.length===1 && L
   return SY.whoBtn({sel:L, names:[...memberNames].sort((a,b)=>a.localeCompare(b,'ko')), def:own||'통화 담당', attrs:`data-twho="${esc(t.id)}" aria-label="과업 담당"`, cls:'twho'+(L.length?' set':'')+(L.includes(user.name) && user.name!==own?' me':'')}); }
 document.addEventListener('sy-who', e=>{ const id=e.detail.ds.twho; if(id==null) return; const t=taskOf(id); if(!t) return; const own=tOwn(), L=e.detail.list;
   SY.setWho(t, L.length===1 && L[0]===own ? [] : L); t.whoSet=1; taskChanged(); });
+// 과업 알림 시각 (2026-12-01 · SY.timeBtn): t.time = '14:30' · 빼면 지움 — 담당 모두에게 그 시각 몇 분 전에 과업 알림 (js/group/15-lock-popups.js checkTimed)
+document.addEventListener('sy-time', e=>{ const id=e.detail.ds.ptime; if(id==null) return; const t=taskOf(id); if(!t) return;
+  if(e.detail.time) t.time=e.detail.time; else delete t.time; taskChanged(); });
 function paintTasks(){
   const box=$('#taskList'), ae=document.activeElement;
   if(box.contains(ae) && (ae.tagName==='TEXTAREA' || (ae.tagName==='INPUT' && ae.type!=='checkbox' && !ae.readOnly && !ae.classList.contains('dpick')))) return;   // 메모 · 세부 과제를 쓰는 중이면 다시 그리지 않음
@@ -178,7 +181,8 @@ function paintTasks(){
       + `<div class="task-h">${t.done?'':`<span class="tdrag" title="끌어서 순서 바꾸기">⠿</span>`}<span class="task-c"><input type="checkbox" data-tk="${esc(t.id)}"${t.done?' checked':''} title="체크하면 완료"><input class="ttl" data-tttl="${esc(t.id)}" value="${esc(t.title)}" data-ime="ko" spellcheck="false" autocomplete="off" title="눌러서 제목 고치기 (Enter로 확정)"></span>`
       + `${t.done && subsDone?`<button type="button" class="texp" data-texp="${esc(t.id)}">${fold?'자세히 ▾':'접기 ▴'}</button>`:''}`
       + '<span class="tctl">' + tWhoSel(t)
-      + `<label class="tdue" title="마감일 · 바꿀 수 있음">${late?'기한 지남 ':'마감 '}<input type="date" data-tdue="${esc(t.id)}" value="${esc(due)}"></label>`
+      + `<label class="tdue" title="마감일 · 바꿀 수 있음">${late?'기한 지남 ':'마감 '}<input type="date" ${t.done ? `data-tdue="${esc(t.id)}"` : SY.timeAttrs(t.time, `data-tdue="${esc(t.id)}" data-ptime="${esc(t.id)}"`)} value="${esc(due)}"></label>`
+      + (t.done ? '' : SY.timeBtn(t.time, `data-ptime="${esc(t.id)}"`))   // 알림 시각 (2026-12-01 · 그 시각 몇 분 전에 과업 알림)
       + `<button type="button" class="tsave" data-tsave="${esc(t.id)}" title="이 과업의 고친 내용(체크 · 제목 · 마감일 · 메모 · 세부 과제)을 지금 저장">저장</button>`
       + `<button type="button" class="del" data-tdel="${esc(t.id)}" title="이 과업 삭제 (확인 뒤)" aria-label="과업 삭제">×</button></span></div>`
       + subsHTML(t) + `<textarea data-tm="${esc(t.id)}" lang="ko" data-ime="ko" placeholder="메모">${esc(t.memo||'')}</textarea></li>`; }).join('');
