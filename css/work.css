@@ -269,3 +269,6 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .pmodal .panel.wk-sumwin{max-width:620px}
 .wk-sumbar{justify-content:flex-end;margin:0 0 10px}
 .wk-sumwin #sumBody{max-height:70vh;overflow:auto}
+/* 캘린더의 휴가 이름표 = 어두운 색 (2026-12-02 운영팀 「캘린더에 표시되는 연차는 어두운 색으로」 · 휴무 줄 · 내 이름표도 같게) */
+.wk-g .wk-chip.lv,.wk-mn .wk-chip.lv{background:var(--gray-30);border:1px solid var(--gray-30);color:var(--white)}
+.wk-g .wk-chip.lv .wk-ct.lv,.wk-mn .wk-chip.lv .wk-ct.lv{color:var(--white-a75)}
