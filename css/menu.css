@@ -247,7 +247,7 @@ h2:has(+ .win-x){padding-right:32px}
 .calpop .cp-d:hover{background:var(--pine-soft)}
 .calpop .cp-d.out{opacity:.4}
 .calpop .cp-d.today{border-color:var(--pine)}
-.calpop .cp-d.on{background:var(--green-71);border-color:var(--pine);color:var(--ink);font-weight:700}   /* 고른 날 = 연한 초록 + 검은 글씨 (2026-12-02 · 운영팀 「더 연한 색 · 검정 글씨가 잘 보이게」) */
+.calpop .cp-d.on{background:var(--green-86);border-color:var(--pine);color:var(--ink);font-weight:700}   /* 고른 날 = 연한 초록 + 검은 글씨 (2026-12-02 · 운영팀 「더 연한 색 · 검정 글씨가 잘 보이게」 → 한 번 더 연하게 green-71 → 86) */
 .calpop .cp-time{display:flex;align-items:center;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 .calpop.only-time .cp-time{margin-top:0;padding-top:0;border-top:0}
 .calpop .cp-time span{flex:none;color:var(--muted)}
