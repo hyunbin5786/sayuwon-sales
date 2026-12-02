@@ -167,3 +167,49 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-rt select.wk-rb,.wk-rt select.wk-rall{width:84px;padding:0 4px;font-size:var(--fs-12-5)}
 .wk-rt select.wk-rb.off{color:var(--muted);background:var(--card-2)}
 .wk-rulewin .wk-rt td{padding:4px 4px}
+/* 2열: 고른 날 출퇴근 · 이달 근무 (2026-12-02 · js/work.js attPaint) — PC 넓은 폭은 캘린더 오른쪽 · 그보다 좁으면 캘린더 아래 */
+.wk-attp{margin-top:14px}
+@media (min-width:1280px){
+  main.wk-main{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:14px;align-items:start}
+  .wk-attp{margin-top:0;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+}
+.wk-attp h2.wk-title{margin-bottom:10px}
+.wk-attp .wk-lab{color:var(--red);font:600 var(--fs-13) var(--sans)}
+.wk-g tr.wk-dr td.sel .wk-dl{background:var(--pine);color:var(--white)}
+.wk-scs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.wk-sc{display:inline-flex;align-items:baseline;gap:4px;padding:3px 10px;border-radius:var(--r-pill);background:var(--card-2);border:1px solid var(--line);font-size:var(--fs-12-5);color:var(--muted)}
+.wk-sc b{color:var(--ink);font-size:var(--fs-13-5)}
+.wk-sc.late{background:var(--amber-soft);border-color:var(--amber-soft);color:var(--amber)}
+.wk-sc.late b{color:var(--amber)}
+.wk-sc.bad{background:var(--red-soft);border-color:var(--red-soft);color:var(--alert)}
+.wk-sc.bad b{color:var(--alert)}
+.wk-att{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
+.wk-att th{background:var(--gray-90);font-weight:600;text-align:left;padding:5px 8px;white-space:nowrap;font-size:var(--fs-12-5)}
+.wk-att td{padding:6px 8px;border-bottom:1px solid var(--gray-92);vertical-align:middle;white-space:nowrap}
+.wk-att td.empty{text-align:center;color:var(--muted);padding:18px;white-space:normal}
+.wk-att td b{font-weight:600}
+.wk-atn{white-space:normal !important}
+.wk-atn small{display:block;font-size:var(--fs-11-5);color:var(--muted)}
+.wk-atd{color:var(--muted);font-size:var(--fs-12)}
+.wk-att tr.me td{background:var(--green-96)}
+.wk-att tr.wk-atgo{cursor:pointer}
+.wk-att tr.wk-atgo:hover td{background:var(--pine-soft)}
+.wk-at{display:inline-block;margin-left:4px;padding:0 7px;border-radius:var(--r-pill);font-size:var(--fs-12);font-weight:600;line-height:1.6}
+.wk-att td > .wk-at:first-child{margin-left:0}
+.wk-at.late{background:var(--amber-soft);color:var(--amber)}
+.wk-at.bad{background:var(--red-soft);color:var(--alert)}
+.wk-at.on{background:var(--pine-soft);color:var(--pine)}
+.wk-at.wait{background:var(--card-2);color:var(--muted)}
+.wk-offs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:10px 0 0}
+.wk-offs > span:first-child{font-size:var(--fs-12);color:var(--muted);margin-right:4px}
+.wk-offs .wk-chip{cursor:default}
+.wk-mh3{margin:18px 0 6px;font:600 var(--fs-14) var(--sans);color:var(--pine)}
+.wk-mh3 small{font-weight:400;font-size:var(--fs-12);color:var(--muted);margin-left:4px}
+.wk-attm td,.wk-attm th{text-align:center}
+.wk-attm td:first-child,.wk-attm th:first-child{text-align:left}
+@media (max-width:700px){
+  .wk-attp{margin-top:10px;border-radius:0;border-left:0;border-right:0;padding:12px 16px}
+  .wk-attp .wk-title .right{display:none}
+  .wk-att th,.wk-att td{padding:6px 4px}
+  .wk-attm th{font-size:var(--fs-11-5);white-space:normal}
+}
