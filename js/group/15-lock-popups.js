@@ -159,7 +159,7 @@ function alertList(){
   //  2026-12-01: 알림 시각을 넣은 과업은 그 알림 때가 되면 30분이 안 됐어도 (checkTimed)
   const list = myDueList().filter(T => timedNow(T) || (T.kind==='e' ? old(T._r.saved) : now - Math.max(+new Date(T._t.dueSetAt||0)||0, +new Date(T._t.at||T._r.saved||0)||0) >= QUIET_MS));
   myQuoteReqs().filter(q=>old(q.at)).forEach(q=>{ const a=new Date(q.at||''); list.push({kind:'q', q, due: isNaN(a) ? String(q.at||'').slice(0,10) : ymd(a), title:'견적서 · 거래명세서 발급'}); });
-  return list.sort((a,b)=>(a.due||'').localeCompare(b.due||'') || (a.time||'99:99').localeCompare(b.time||'99:99'));
+  return list.filter(T=>!ALERT_ONLY || ALERT_ONLY.has(timedId(T))).sort((a,b)=>(a.due||'').localeCompare(b.due||'') || (a.time||'99:99').localeCompare(b.time||'99:99'));   // ALERT_ONLY = 시각 알림이 연 창은 그 과업만 (2026-12-02)
 }
 // ── 과업 시각 알림 (2026-12-01 · 나의 할일 · 단체 · 개인고객 과업의 「시각」): 오늘 할 과업의 그 시각 몇 분 전(나의 할일 설정 「시각 알림」 · SY_ALERT.lead)에 과업 알림
 //  알림 시각(하루 몇 번)과 따로 · 과업마다 그 날 한 번(이 브라우저의 sayuwon_task_slot 에 「날짜|t:과업」) · 아직 안 본 것이 여럿이면 한 번에 · 알림 창 · 윈도우 알림은 하루 몇 번 알림과 같은 길(SY_ALERT.show)
@@ -168,22 +168,32 @@ function alertList(){
 const timedDay = T => T.kind==='e' ? T.day : T.due;
 const timedNow = T => !!T.time && T.kind!=='a' && SY_ALERT.timedDue(timedDay(T), T.time);
 const timedKey = T => `${timedDay(T)}|t:${[T.kind, T.rid, T.tid||''].join(':')}@${T.time}`;
+const timedId = T => [T.kind, T.rid, T.tid||''].join(':');
+// 그 과업의 시각이 지났나 (오늘 · 안 끝낸 것) — 알림 창에서 빨강 (2026-12-02)
+const timedPassed = T => { if(!T || !T.time || T.kind==='a' || timedDay(T)!==ymd(new Date())) return false; const d=new Date(); return d.getHours()*60+d.getMinutes() >= (+T.time.slice(0,2))*60+(+T.time.slice(3)); };
+// 시각 알림이 연 알림 창(group.html?alert=1&only=종류:id:과업,…)은 그 과업만 보임 (2026-12-02 · 운영팀 「내가 정한 시각에는 그 과업에 대한 알림 한 번 · 정기 알림 때는 전체」)
+const ALERT_ONLY = (()=>{ const v=new URLSearchParams(location.search).get('only'); return v ? new Set(v.split(',')) : null; })();
+//  정기 알림(나의 할일 설정의 하루 몇 번)과 같은 분이면 따로 띄우지 않고 그 정기 알림(전체)에 맡김 — 그 정기 알림을 아직 안 봤을 때만 (이 다음에 checkTbdPopup 이 띄움)
 function checkTimed(){
   const ENG=/[?&]engine=/.test(location.search);
   if(ALERT_WIN || BOOK_ONLY || (MY_EMBED && !ENG)) return;
   if(!ENG && [...document.querySelectorAll('.modal')].some(m=>!m.hidden)) return;   // 다른 팝업이 떠 있으면 나중에 (1분마다 다시 봄)
-  const L=myDueList().filter(timedNow).sort((a,b)=>a.time.localeCompare(b.time)), un=L.filter(T=>!SY_ALERT.seen(timedKey(T))); if(!un.length) return;
+  const today=ymd(new Date()), slots=SY_ALERT.times(), lead=SY_ALERT.lead();
+  const bySlot = T => { const a=Math.max(0, (+T.time.slice(0,2))*60+(+T.time.slice(3))-lead); return slots.includes(a) && !SY_ALERT.seen(`${today}|${a%60 ? a : a/60}`); };
+  let un=myDueList().filter(timedNow).sort((a,b)=>a.time.localeCompare(b.time)).filter(T=>!SY_ALERT.seen(timedKey(T)));
+  un.filter(bySlot).forEach(T=>SY_ALERT.mark(timedKey(T))); un=un.filter(T=>!bySlot(T)); if(!un.length) return;
   const k=un.map(timedKey).join(';').replace(/,/g,' '), markAll=()=>un.forEach(T=>SY_ALERT.mark(timedKey(T)));
   if(SY_ALERT.seen(k)){ markAll(); return; }   // 화면을 눌러 연 알림(SY_ALERT.show 의 go)은 묶음 이름만 적으므로 여기서 과업마다
-  const T=un[0], text=`${T.time} ${T.title}${un.length>1 ? ` 외 ${un.length-1}건` : ''} · 눌러서 보기`;
-  SY_ALERT.show(ENG ? null : ()=>{ const d=alertList(); if(d.length) paintAlert(d); }, un.length, k, text);
+  const T=un[0], text=`${T.time} ${T.title}${un.length>1 ? ` 외 ${un.length-1}건` : ''} · 눌러서 보기`, ids=new Set(un.map(timedId));
+  SY_ALERT.show(ENG ? null : ()=>{ const d=alertList().filter(x=>ids.has(timedId(x))); if(d.length) paintAlert(d); }, un.length, k, text, '&only='+encodeURIComponent([...ids].join(',')));
   if(SY_ALERT.seen(k)) markAll();
 }
 // 알림 한 줄: [☐] [이름표] 누구 것 / 할 일 · 마감 / 「열기」
 //  2026-11-26: 초록 「완료」 버튼은 없애고, 나의 할일 「오늘 마감」처럼 맨 앞 체크 칸으로 완료 (체크하면 바로 저장 · 그 줄이 사라짐)
 //  예약을 열어 처리해야 끝나는 과업(전산 예약 · 전산 내역 대조 등 SELF_DONE)은 회색 체크 칸 — 누르면 그 예약을 엶 · 견적 요청은 체크 칸 없음(견적서 화면에서 끝냄)
 function alertRowHTML(T, today){
-  const n = T.due ? daysFrom(today, T.due) : 0, late=n<0, when = `${late?`(${-n}일 지남)`:'(오늘)'}`;
+  //  2026-12-02: 알림 시각을 넣은 과업이 그 시각을 지났으면(안 끝냈으면) 빨강 「(13:00 지남)」 · 아직이면 노랑 「(오늘 13:00)」 — 운영팀 「정기 알림 때 오늘 마감이니 노랑 · 내가 정한 시간이 지났으면 빨강」
+  const n = T.due ? daysFrom(today, T.due) : 0, tp=timedPassed(T), late=n<0 || tp, when = n<0 ? `(${-n}일 지남)` : tp ? `(${esc(T.time)} 지남)` : '(오늘)';
   const ck = T.kind==='q' ? '<span class="my-ck no"></span>'
     : T.kind==='g' && SELF_DONE.has(T.tid) ? `<label class="my-ck self" title="예약을 열어 처리하면 완료됩니다 (체크하면 그 예약을 엶)"><input type="checkbox" data-ackopen="${esc(T.rid)}"></label>`
     : `<label class="my-ck" title="체크하면 완료"><input type="checkbox" data-ack="${esc([T.kind, T.rid, T.tid||'', T.day||''].join('|'))}"></label>`;
@@ -200,7 +210,7 @@ function paintAlert(due){ const today=ymd(new Date());
   $('#tbdList').innerHTML = due.map(T=>alertRowHTML(T, today)).join('');
   // 제목의 「지남 · 오늘」은 과업만 셈 = 나의 할일 「오늘 마감」과 같은 줄 (2026-11-27 · 예전엔 고객 견적 요청 줄도 섞어 세어 「오늘 마감」 개수보다 많았음 → 견적 요청은 따로 적음 · 헤더의 「과업 n · 견적 요청 n」과 같은 모양)
   const tk=due.filter(T=>T.kind!=='q'), nQ=due.length-tk.length;
-  $('#tbdTitle').innerHTML = `과업 알림 <small><b class="cnt-late">지남 ${tk.filter(T=>T.due<today).length}</b> · <b class="cnt-today">오늘 ${tk.filter(T=>T.due>=today).length}</b>${nQ?` · 견적 요청 ${nQ}`:''}</small>`;
+  $('#tbdTitle').innerHTML = `과업 알림 <small><b class="cnt-late">지남 ${tk.filter(T=>T.due<today || timedPassed(T)).length}</b> · <b class="cnt-today">오늘 ${tk.filter(T=>T.due>=today && !timedPassed(T)).length}</b>${nQ?` · 견적 요청 ${nQ}`:''}</small>`;
   $('#tbdLater').title=`닫기 (다음 알림 시각 ${SY_ALERT.label()}에 다시)`;
   $('#tbdModal').hidden=false; }
 function checkTbdPopup(force){

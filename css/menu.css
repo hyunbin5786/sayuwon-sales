@@ -232,7 +232,7 @@ h2:has(+ .win-x){padding-right:32px}
 /* 마감 날짜 + 알림 시각 창 (2026-12-02 · js/common.js 「마감 날짜 + 알림 시각 고르기」 — 브라우저 달력 대신 직접 그림) */
 .calmodal{position:fixed;inset:0;z-index:2000;background:var(--overlay);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}   /* 화면 가운데 모달 (2026-12-02 저녁) */
 .calpop{position:relative;width:320px;max-width:100%;max-height:100%;overflow:auto;box-sizing:border-box;background:var(--card);border-radius:var(--r-10);box-shadow:var(--shadow-4);padding:14px 14px 12px;outline:none;font:var(--fs-13)/1.4 var(--sans);color:var(--ink)}
-.calpop button:not(.btn):not(.win-x){font:inherit;color:inherit;cursor:pointer}
+.calpop :where(button:not(.btn):not(.win-x)){font:inherit;color:inherit;cursor:pointer}   /* 0 점수 — 아래 날짜 칸 색(일요일 · 공휴일 빨강 · 고른 날)이 이기게 */
 .calpop h2.cp-title{margin:0 0 10px;padding:6px 36px 0 2px;font:700 var(--fs-16)/1.3 var(--serif);color:var(--ink)}
 .calpop{--win-top-w:84px}
 .calpop .cp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
@@ -247,7 +247,7 @@ h2:has(+ .win-x){padding-right:32px}
 .calpop .cp-d:hover{background:var(--pine-soft)}
 .calpop .cp-d.out{opacity:.4}
 .calpop .cp-d.today{border-color:var(--pine)}
-.calpop .cp-d.on{background:var(--pine);border-color:var(--pine);color:var(--white);font-weight:700}
+.calpop .cp-d.on{background:var(--green-71);border-color:var(--pine);color:var(--ink);font-weight:700}   /* 고른 날 = 연한 초록 + 검은 글씨 (2026-12-02 · 운영팀 「더 연한 색 · 검정 글씨가 잘 보이게」) */
 .calpop .cp-time{display:flex;align-items:center;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 .calpop.only-time .cp-time{margin-top:0;padding-top:0;border-top:0}
 .calpop .cp-time span{flex:none;color:var(--muted)}

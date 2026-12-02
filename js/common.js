@@ -408,13 +408,14 @@ const SY_ALERT = (function(){
   // 지금 시각의 알림을 띄움 (이미 본 시각이면 아무것도 안 함). fallback = 새 창이 끝내 안 열릴 때 그 화면 안에서 보일 함수(없어도 됨) · count = 알릴 것의 수(윈도우 알림 글에 씀)
   //  ① 창을 열어 봄(팝업을 허용한 브라우저는 여기서 끝) ② 막히면: 알림을 허용한 사람에게는 윈도우 알림 · 아닌 사람에게는 허용 방법 안내(하루 한 번) ③ 그리고 화면을 처음 누를 때 창을 엶
   //  2026-12-01: key · text = 과업 시각 알림(timedDue) — 그 과업 · 그 날 · 그 시각마다 한 번 (key = 「날짜|t:…」) · 윈도우 알림 글
-  const show = (fallback, count, key, text) => { const k=key||keyNow(); if(!k || seen(k) || armed) return;
-    if(openWin()){ mark(k); return; }
+  const show = (fallback, count, key, text, q) => {   // q = 알림 창 주소에 덧붙임 (2026-12-02 · 시각 알림은 '&only=그 과업들' — 그 과업만 보임)
+    const k=key||keyNow(); if(!k || seen(k) || armed) return;
+    if(openWin(null, q)){ mark(k); return; }
     armed=true; const docs=[document]; try{ if(window.top!==window && window.top.document) docs.push(window.top.document); }catch(_){}   // 첫 화면의 보이지 않는 과업 계산 창: 바깥 화면을 누를 때
     let myNoti=null;
     const go = e => { docs.forEach(d=>{ try{ d.removeEventListener('click', go, true); }catch(_){} }); armed=false; try{ if(myNoti) myNoti.close(); }catch(_){}
       try{ const k2=key||keyNow(); if(!k2 || seen(k2)) return;   // 그사이 다른 탭이 띄웠으면 또 띄우지 않음
-        const v=e && e.view, ok = openWin(v) || (v!==window && openWin()) || (v!==topWin() && openWin(topWin())); mark(k2); if(!ok && fallback) fallback(); }catch(_){} };
+        const v=e && e.view, ok = openWin(v, q) || (v!==window && openWin(null, q)) || (v!==topWin() && openWin(topWin(), q)); mark(k2); if(!ok && fallback) fallback(); }catch(_){} };
     docs.forEach(d=>d.addEventListener('click', go, true));
     myNoti = noti('과업 알림', text || `${count ? `확인할 할 일이 ${count}건 있습니다.` : '확인할 할 일이 있습니다.'} 눌러서 보기`, ()=>go(null));
     if(!myNoti) help(); };   // 알림도 허용하지 않은 브라우저: 허용 방법 안내 (하루 한 번)
@@ -435,7 +436,7 @@ const SY_ALERT = (function(){
   // 그 과업의 알림을 띄울 때가 됐나: day = 그 과업의 날(오늘이어야) · time = 'HH:MM' · 이미 지난 시각도 (안 끝냈으면) 한 번
   const timedDue = (day, time, now=new Date()) => { const t=/^(\d\d):(\d\d)$/.exec(time||''); if(!t) return false; const today=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
     return day===today && now.getHours()*60+now.getMinutes() >= (+t[1])*60+(+t[2])-lead(); };
-  const openWin = from => { let w=null; try{ w=(from||window).open(new URL('group.html?alert=1', location.href).href, 'sy_alert', 'width=760,height=560,resizable=yes,scrollbars=yes'); }catch(_){} if(w){ try{ w.focus(); }catch(_){} } return !!w; };
+  const openWin = (from, q) => { let w=null; try{ w=(from||window).open(new URL('group.html?alert=1'+(q||''), location.href).href, 'sy_alert', 'width=760,height=560,resizable=yes,scrollbars=yes'); }catch(_){} if(w){ try{ w.focus(); }catch(_){} } return !!w; };
   // 내가 맡은 고객 견적 요청 (나의 할일 메인의 「고객 견적 요청」과 같은 기준 · 단체 화면이 받아 이 브라우저에 적어 둔 것 sy_my_quotereq)
   const quoteReqs = me => { try{ const q=JSON.parse(localStorage.getItem('sy_my_quotereq')||'null')||{}; return me && (!(q.owners||[]).length || q.owners.includes(me)) ? (q.items||[]) : []; }catch(_){ return []; } };
   return Object.freeze({ DEF, times, set, hm, say, label, slot, openWin, show, keyNow, seen, mark, quoteReqs, help, test, notiPerm, LEADS, lead, setLead, leadSay, timedDue });
@@ -457,6 +458,9 @@ const SY_ALERT = (function(){
 //  화면 가운데 모달(뒤 가림 · 제목 · 오른쪽 위 ×) · ×(Esc · 뒤를 누름) = 바꾸지 않고 닫음
 (function(){ let P=null;
   const pad = n => String(n).padStart(2,'0'), ymdOf = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  // 공휴일 = 빨간 글씨 (일요일처럼 · 2026-12-02) — 첫 화면 캘린더(js/portal.js CAL_HOLI) · 단체 화면(js/group/12-quote-stage-list.js HOLIDAYS)과 같은 목록. 해마다 셋 다 더함
+  const CP_HOLI = new Set(['2026-01-01','2026-02-16','2026-02-17','2026-02-18','2026-03-02','2026-05-01','2026-05-05','2026-05-25','2026-06-03','2026-07-17','2026-08-17','2026-09-24','2026-09-25','2026-10-05','2026-10-09','2026-12-25',
+    '2027-01-01','2027-02-08','2027-02-09','2027-03-01','2027-05-03','2027-05-05','2027-05-13','2027-07-19','2027-08-16','2027-09-14','2027-09-15','2027-09-16','2027-10-04','2027-10-11','2027-12-27']);
   const close = () => { if(!P) return; P.wrap.remove(); P=null; };
   const fire = (ds, time, el) => document.dispatchEvent(new CustomEvent('sy-time', {detail:{ds, time, el}}));
   const timeHTML = cur => { const h=cur ? +cur.slice(0,2) : -1, m=cur ? Math.floor(+cur.slice(3)/10)*10 : 0;
@@ -467,7 +471,7 @@ const SY_ALERT = (function(){
     let h=`<div class="cp-head"><button type="button" data-cpmv="-1" aria-label="이전 달">‹</button><b>${y}년 ${mo}월</b><button type="button" data-cpmv="1" aria-label="다음 달">›</button></div><div class="cp-grid">`
       + ['일','월','화','수','목','금','토'].map((w,i)=>`<span class="cp-w${i===0?' sun':i===6?' sat':''}">${w}</span>`).join('');
     for(let i=0;i<42;i++){ const d=new Date(start); d.setDate(start.getDate()+i); const v=ymdOf(d);
-      h+=`<button type="button" class="cp-d${d.getMonth()!==mo-1?' out':''}${v===today?' today':''}${v===sel?' on':''}${d.getDay()===0?' sun':''}" data-cpd="${v}">${d.getDate()}</button>`; }
+      h+=`<button type="button" class="cp-d${d.getMonth()!==mo-1?' out':''}${v===today?' today':''}${v===sel?' on':''}${d.getDay()===0 || CP_HOLI.has(v)?' sun':''}" data-cpd="${v}"${CP_HOLI.has(v)?' title="공휴일"':''}>${d.getDate()}</button>`; }
     return h+'</div>'; };
   // 2026-12-02 저녁: 날짜 칸 아래에 붙여 띄우던 것 → 화면 가운데 모달(뒤 가림 · 제목 · 오른쪽 위 × · 운영팀 「모달로 뜨게」)
   // 날짜 + 시각 창 (pick = 날짜 칸 · 그 칸이 없으면 시각만)
