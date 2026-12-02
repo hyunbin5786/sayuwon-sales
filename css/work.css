@@ -251,6 +251,7 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-lvl li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:6px 4px;border-bottom:1px solid var(--gray-92);font-size:var(--fs-13)}
 .wk-lvl li.me{background:var(--green-96)}
 .wk-lvl li.past{color:var(--muted)}
+.wk-lvl li.hit{background:var(--amber-soft)}
 .wk-lvl .wk-lvdt{flex:none;font-variant-numeric:tabular-nums}
 .wk-lvl b{font-weight:600}
 .wk-lvl .wk-at{margin-left:0}
