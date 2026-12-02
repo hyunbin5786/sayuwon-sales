@@ -201,13 +201,9 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-sum td.wk-sn{font-weight:600}
 .wk-sum tr.me td{background:var(--green-96)}
 .wk-sum tfoot td{background:var(--card-2);font-weight:600;border-bottom:0}
-/* 캘린더 이름표의 근태 (2026-12-02 · js/work.js chipAtt) — 근무 시간 · 근무 중 · 미퇴근 · 미출근 */
+/* 캘린더 이름표의 휴가 종류 (2026-12-02 · js/work.js chipAtt) */
 .wk-chip .wk-ct{font-style:normal;font-size:var(--fs-11);margin-left:4px;color:var(--pine)}
-.wk-chip .wk-ct.on{color:var(--pine);font-weight:600}
-.wk-chip .wk-ct.bad{color:var(--alert)}
-.wk-chip.me .wk-ct,.wk-chip.me .wk-ct.on,.wk-chip.me .wk-ct.bad{color:var(--white-a75)}
-.wk-chip.nos{border-color:var(--red-soft);background:var(--red-soft)}
-.wk-chip.me.nos{background:var(--pine);border-color:var(--pine)}
+.wk-chip.me .wk-ct{color:var(--white-a75)}
 .wk-attp h2.wk-title{margin-bottom:10px}
 .wk-attp .wk-lab{color:var(--red);font:600 var(--fs-13) var(--sans)}
 .wk-g tr.wk-dr td.sel{background:var(--pine);box-shadow:none}

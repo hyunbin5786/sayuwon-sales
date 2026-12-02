@@ -192,20 +192,16 @@
       render(); toast('취소했습니다'); }
     catch(er){ toast(errMsg(er)); } });
 
-  //  캘린더의 이름표: 지난날 · 오늘은 그날 근태와 연동 (2026-12-02 운영팀 「2열 캘린더 = 그날 근무자랑 근무한 경우 근무한 시간」) — 근무 시간 · 근무 중 · 미퇴근 · 미출근
-  let gA={}, gL=[];
+  //  캘린더의 이름표: 이름만 (끌어 옮기는 단추) + 휴가 종류 — 근태(근무 시간 · 근무 중 · 미퇴근)는 붙이지 않음 (2026-12-02 운영팀)
+  let gL=[];
   //  2026-12-02 밤 운영팀 「가운데에 미출근은 빼줘」: 캘린더 이름표에는 미출근을 붙이지 않음 (출퇴근 상자 · 집계에는 그대로) · 휴가 신청이 있으면 그 종류(연차 · 오전 반차 …)를 먼저
   const chipAtt = (d, pid, nm) => { const lv=opsLeaveOn(gL, nm, d), lt=lv ? [' lv', `<i class="wk-ct lv">${esc(lv.kind)}</i>`, ` · ${lv.kind}${lv.memo ? ` (${lv.memo})` : ''}`] : null;
-    if(!loaded || d>today) return lt || ['', '']; const r=(gA[nm]||{})[d]||{}, m=durMin(r);
-    if(m) return ['', `<i class="wk-ct">${hm(m)}</i>`, ` · 근무 ${durTxt(r.in, r.out)} (${r.in} → ${r.out})`];
-    if(r.in) return d<today ? [' nos', '<i class="wk-ct bad">미퇴근</i>', ` · 출근 ${r.in} · 퇴근 없음`] : ['', '<i class="wk-ct on">근무 중</i>', ` · 출근 ${r.in}`];
-    if(r.out) return ['', '', ` · 퇴근 ${r.out}`];
-    return lt || ['', '']; };
+    return lt || ['', '']; };   // 2026-12-02 운영팀 「캘린더에 실제 근무시간을 적어줄 필요는 없어 · 사람 이름만 드래그할 수 있는 버튼」: 근무 시간 · 근무 중 · 미퇴근을 붙이지 않음 (출퇴근 상자 · 집계에는 그대로)
   //  2026-12-02 밤 운영팀 「사람 이름을 누르면 팝업이 뜨는데 그 기능은 의미없는 것 같아」: 이름표를 눌러 여는 「표시 · 빼기」 창을 없앰 (옮기기 · 휴무로 빼기는 끌어 놓기로)
   const chip = (d, pid, x) => { const nm=x.s, mine=me && nm===me, [ac, at, tt]=chipAtt(d, pid, nm);
     return `<span class="wk-chip${mine?' me':''}${pid?'':' off'}${ac}" draggable="true" data-day="${d}" data-pos="${esc(pid)}" data-s="${esc(nm)}" title="${esc(nm)}${esc(tt||'')}">${esc(show(nm))}${x.m?`<small>(${esc(x.m)})</small>`:''}${at}</span>`; };
   //  PC: 주마다 날짜 줄 + 자리 줄 + 휴무 줄 (같은 이름의 자리가 이어지면 이름 칸을 합침 — 봉정 두 줄)
-  function gridHTML(){ gA=attMonth(ym); gL=opsLeaves(items); const P=mpos(), days=monthDays(ym), first=new Date(days[0]+'T00:00'), start=new Date(first); start.setDate(start.getDate()-((first.getDay()+6)%7));
+  function gridHTML(){ gL=opsLeaves(items); const P=mpos(), days=monthDays(ym), first=new Date(days[0]+'T00:00'), start=new Date(first); start.setDate(start.getDate()-((first.getDay()+6)%7));
     const weeks=[]; for(let d=new Date(start); ; ){ const wk=[]; for(let i=0;i<7;i++){ const s=opsYmd(d); wk.push(s.slice(0,7)===ym ? s : ''); d.setDate(d.getDate()+1); } weeks.push(wk); if(opsYmd(d)>days[days.length-1]) break; }
     const dcls = d => { if(!d) return 'out'; const w=dowOf(d), D=(W.days||{})[d]||{}; return [w===6?'sat':'', (w===0||D.hol)?'sun':'', d===today?'today':'', d===selDay?'sel':''].filter(Boolean).join(' '); };
     const span=[]; P.forEach((p,i)=>{ span[i] = i && P[i-1].name===p.name ? 0 : P.slice(i).findIndex((q,k)=>k && q.name!==p.name); if(span[i]<0) span[i]=P.length-i; });
