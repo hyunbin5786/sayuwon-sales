@@ -275,7 +275,7 @@ header.top{display:flex; align-items:flex-end; justify-content:space-between; ga
 .swapline input{text-align:right}
 .swapline .lamt{text-align:right; font-size:var(--fs-12-5); font-variant-numeric:tabular-nums}
 .swaplock{font-size:var(--fs-12); color:var(--yellow-58)}
-.fqline{display:grid; grid-template-columns:auto 76px minmax(0,1fr); gap:8px; align-items:center; font-size:var(--fs-12-5)}
+.fqline{display:grid; grid-template-columns:8em 76px minmax(0,1fr); gap:8px; align-items:center; font-size:var(--fs-12-5)}
 .fqline label{color:var(--muted)}
 .fqline input{width:100%; padding:6px 7px; border:1px solid var(--yellow-79); border-radius:var(--r-6); background:var(--card); font-size:var(--fs-12-5); text-align:right}
 .fqline input.fixed{border-color:var(--pine); background:var(--pine-soft)}
