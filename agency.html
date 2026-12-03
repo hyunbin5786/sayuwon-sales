@@ -6,11 +6,11 @@
 <title>협업 여행사 할인 현황 · 사유원 운영 보조 시스템</title>
 <script>/* 2026-12-01: 로그인 없이도 봄 (보기만 · 표의 칸만 서버 shareGet · 바꾸는 단추 숨김 — css/stable.css html.guest). 로그인했으면 예전처럼 모두 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) document.documentElement.classList.add("guest"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261203x">
-<link rel="stylesheet" href="css/prep.css?v=20261203x">
-<link rel="stylesheet" href="css/stable.css?v=20261203x">
-<link rel="stylesheet" href="css/promo.css?v=20261203x">
-<link rel="stylesheet" href="css/menu.css?v=20261203x">
+<link rel="stylesheet" href="css/tokens.css?v=20261203zc">
+<link rel="stylesheet" href="css/prep.css?v=20261203zc">
+<link rel="stylesheet" href="css/stable.css?v=20261203zc">
+<link rel="stylesheet" href="css/promo.css?v=20261203zc">
+<link rel="stylesheet" href="css/menu.css?v=20261203zc">
 </head>
 <body>
 <!-- 예약보조 › 고객 응대 보조 › 협업 여행사 할인 현황 (2026-11-24 · 2026-11-30 두 열): 왼쪽 = 여행사 표(구분은 고르기 · 칸을 눌러 바로 고치기 · 추가 · 삭제 · js/stable.js) / 오른쪽 = 집계 기록(방문 엑셀 → 여행사별 인원 · 매출 · 비중과 그 밖의 통계) — js/agency.js -->
@@ -20,7 +20,7 @@
 </header>
 <main class="st-main ag-main">
   <section class="panel ag-col">
-    <h2>협업 여행사 <select id="year" class="ag-year" title="연도"></select><button class="btn primary" id="nextYear" type="button" hidden></button><small id="sum"></small>
+    <h2>협업 여행사 <select id="year" class="ag-year sy-sel" title="연도"></select><button class="btn primary" id="nextYear" type="button" hidden></button><small id="sum"></small>
       <span class="right"><span class="save-st" id="st"></span><input id="q" type="search" placeholder="여행사 · 소재지로 찾기" data-ime="ko" autocomplete="off"><button class="btn primary" id="addBtn" type="button">＋ 추가</button></span></h2>
     <div class="tw st-tw ag-scroll"><table class="st-t ag-t" id="tbl"></table></div>
     <p class="hint" id="log"></p>
@@ -28,7 +28,7 @@
 
   <section class="panel ag-col ag-sec">
     <h2>집계 기록 <small id="aggDue"></small>
-      <span class="right"><label class="btn primary" id="aggDrop"><input type="file" id="aggFile" accept=".xlsx,.xls,.csv,.html,.htm" hidden>방문 엑셀 넣기</label><select id="unit" title="보기 단위"><option value="1">월별</option><option value="3">분기 (3개월)</option><option value="6">반기 (1~6월 · 7~12월)</option></select><select id="aggPer" title="기간"></select></span></h2>
+      <span class="right"><label class="btn primary" id="aggDrop"><input type="file" id="aggFile" accept=".xlsx,.xls,.csv,.html,.htm" hidden>방문 엑셀 넣기</label><select class="sy-sel" id="unit" title="보기 단위"><option value="1">월별</option><option value="3">분기 (3개월)</option><option value="6">반기 (1~6월 · 7~12월)</option></select><select class="sy-sel" id="aggPer" title="기간"></select></span></h2>
     <div class="ag-scroll" id="records"></div>
   </section>
 </main>
@@ -48,7 +48,7 @@
     <h2 id="agWinTitle">여행사 추가</h2>
     <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
     <div class="pm-form" id="agForm">
-      <label><span>구분</span><select data-f="cat"></select></label>
+      <label><span>구분</span><select class="sy-sel" data-f="cat"></select></label>
       <label><span>여행사 *</span><input data-f="name" type="text" autocomplete="off" data-ime="ko"></label>
       <label><span>소재지</span><input data-f="area" type="text" autocomplete="off" data-ime="ko"></label>
       <label><span>찾는 이름</span><input data-f="alias" type="text" autocomplete="off" data-ime="ko"></label>
@@ -76,7 +76,7 @@
     <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
     <div class="pm-form pm-alform">
       <label class="pm-alon"><input type="checkbox" id="alOn"><span>알림 켜기</span></label>
-      <label><span>횟수</span><select id="alCnt"><option value="1">1번</option><option value="2">2번</option><option value="3">3번</option><option value="4">4번</option></select></label>
+      <label><span>횟수</span><select class="sy-sel" id="alCnt"><option value="1">1번</option><option value="2">2번</option><option value="3">3번</option><option value="4">4번</option></select></label>
       <label><span title="담당자가 없는 여행사의 알림을 받는 사람 · 없으면 공통 업무">기본 담당</span><span class="pm-ownbox" id="alOwnBox"></span></label>
       <div class="pm-almos" id="alMos"></div>
     </div>
@@ -93,11 +93,11 @@
 </div>
 <div class="toast" id="toast"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="js/common.js?v=20261203x"></script>
-<script src="js/opslib.js?v=20261203x"></script>
-<script src="js/stable.js?v=20261203x"></script>
-<script src="js/agencyagg.js?v=20261203x"></script>
-<script src="js/agency.js?v=20261203x"></script>
-<script src="js/menu.js?v=20261203x"></script>
+<script src="js/common.js?v=20261203zc"></script>
+<script src="js/opslib.js?v=20261203zc"></script>
+<script src="js/stable.js?v=20261203zc"></script>
+<script src="js/agencyagg.js?v=20261203zc"></script>
+<script src="js/agency.js?v=20261203zc"></script>
+<script src="js/menu.js?v=20261203zc"></script>
 </body>
 </html>

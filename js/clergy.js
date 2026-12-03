@@ -111,7 +111,7 @@
   const clearAdd = () => { ['aOrg','aName','aPhone','aGrp'].forEach(id=>{ $('#'+id).value=''; }); document.querySelector('input[name=aWith][value=solo]').checked=true; showGrp(); $('#aHint').textContent=''; $('#aOrg').focus(); };
   function buildAdd(){ const t=SY.ymd(new Date());
     $('#addBox').innerHTML = `<div class="cl-add"><label>방문일 <input type="date" id="aDate" value="${t}"></label><label>소속 <input id="aOrg" data-ime="ko" placeholder="본당 · 수녀원 · 기관"></label>`
-      + `<label>이름 <input id="aName" data-ime="ko"></label><label>직책 <select id="aPos"><option>신부</option><option selected>수녀</option><option>신학생</option></select></label>`
+      + `<label>이름 <input id="aName" data-ime="ko"></label><label>직책 <select class="sy-sel" id="aPos"><option>신부</option><option selected>수녀</option><option>신학생</option></select></label>`
       + `<label>연락처 <input type="tel" id="aPhone" data-tel inputmode="tel" autocomplete="off" placeholder="010-0000-0000"></label>`
       + `<div class="cl-with" role="radiogroup"><label><input type="radio" name="aWith" value="solo" checked> 무료 단독</label><label><input type="radio" name="aWith" value="grp"> 일행 있음</label></div>`
       + `<label id="aGrpL" hidden>비고 <input id="aGrp" data-ime="ko" autocomplete="off"></label>`
@@ -165,7 +165,7 @@
     const r=rows.find(x=>x.id===id); if(!r) return; eRow=r;
     const pos=['신부','수녀','신학생']; if(r.pos && !pos.includes(r.pos)) pos.push(r.pos);
     $('#editBox').innerHTML = `<label>방문일 <input type="date" id="eDate" value="${esc(r.date)}"></label><label>소속 <input id="eOrg" data-ime="ko" value="${esc(r.org)}"></label>`
-      + `<label>이름 <input id="eName" data-ime="ko" value="${esc(r.name)}"></label><label>직책 <select id="ePos">${pos.map(p=>`<option${p===r.pos?' selected':''}>${esc(p)}</option>`).join('')}</select></label>`
+      + `<label>이름 <input id="eName" data-ime="ko" value="${esc(r.name)}"></label><label>직책 <select class="sy-sel" id="ePos">${pos.map(p=>`<option${p===r.pos?' selected':''}>${esc(p)}</option>`).join('')}</select></label>`
       + `<label>연락처 <input type="tel" id="ePhone" data-tel inputmode="tel" autocomplete="off" placeholder="010-0000-0000" value="${esc(r.phone)}"></label>`
       + `<label>비고 <input id="eNote" data-ime="ko" value="${esc(r.note)}"></label><label>회차 <input id="eTurn" value="${esc(r.turn)}"></label>`;
     makeDateBox($('#eDate'));

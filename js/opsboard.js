@@ -107,7 +107,7 @@ function renderStock(hit){
 const lostFilter = {};
 // 검색 앞 「구분」 (2026-11-24): 전체(기본) · 신고 · 습득 — 하나만 고르면 그 대시보드만 넓게
 let lostKindSel = '';
-if(B.boards){ $('#q').insertAdjacentHTML('beforebegin', '<select id="qKind" class="q-kind" title="구분"><option value="">전체</option><option value="분실 신고">신고</option><option value="습득">습득</option></select>');
+if(B.boards){ $('#q').insertAdjacentHTML('beforebegin', '<select id="qKind" class="q-kind sy-sel" title="구분"><option value="">전체</option><option value="분실 신고">신고</option><option value="습득">습득</option></select>');
   $('#qKind').addEventListener('change', e=>{ lostKindSel=e.target.value; render(); }); }
 function renderLost(hit){
   $('#filters').innerHTML=''; $('#bSum').textContent = GUEST ? '로그인하지 않아 접수 · 찾기만 됩니다 (이름 · 연락처 일부는 가림 · 상태를 바꾸려면 로그인)' : B.hint; $('#addBtn').hidden=true;
@@ -123,7 +123,7 @@ function renderLost(hit){
         + (b.photo ? `<td class="lost-ph">${ps.length ? `<img data-phimg="${esc(ps[0].id)}" data-phview="${esc(ps[0].id)}" alt="${esc(x.d.item||'사진')}" title="누르면 크게">${ps.length>1?`<small>+${ps.length-1}</small>`:''}` : `<span class="hint">${esc(b.noPhoto ?? '사진 없음')}</span>`}</td>` : '')
         + cols.map(([k,,fn])=>{ const v=fn?fn(x.d[k], x.d):x.d[k]||''; return `<td>${v && typeof v==='object' ? v.html : esc(v)}</td>`; }).join('')   // {html} 이면 그대로 (물품 아래 줄에 설명)
         + (GUEST ? `<td class="st st-${esc(s)}">${esc(s)}</td></tr>`   // 로그인 없이: 상태는 보기만 · 열기 없음
-          : `<td class="st st-${esc(s)}"><select class="lost-st" data-lst="${esc(x.r.id)}" title="상태 바꾸기">${LOST_ST[b.kind].map(o=>`<option${o===s?' selected':''}>${esc(o)}</option>`).join('')}</select></td></tr>`); };
+          : `<td class="st st-${esc(s)}"><select class="lost-st sy-sel" data-lst="${esc(x.r.id)}" title="상태 바꾸기">${LOST_ST[b.kind].map(o=>`<option${o===s?' selected':''}>${esc(o)}</option>`).join('')}</select></td></tr>`); };
     return `<section class="lost-board"><div class="lb-head"><h3>${esc(b.title)} <small>${all.length}건</small></h3><button type="button" class="btn primary" data-ladd="${esc(b.kind)}">＋ ${esc(b.add)}</button></div>`
       + `<div class="filters">${chips}</div>`
       + (list.length ? `<div class="tw"><table class="tbl"><thead><tr>${b.photo?'<th>사진</th>':''}${cols.map(c=>`<th>${c[1]}</th>`).join('')}<th>상태</th></tr></thead><tbody>${list.map(tr).join('')}</tbody></table></div>`
@@ -179,13 +179,13 @@ function fieldHTML(f){
   if(f.type==='head') return `<h3 class="ef-head">${esc(fLabel(f))}</h3>`;   // 묶음 제목 (2026-11-28)
   if(f.html) return f.html(form, f);   // 그 화면 파일이 직접 그리는 칸 (사고현황의 추후과업 · 메모)
   if(f.type==='member'){ const names=[...new Set([...(opsMembers||[]), user.name||'', v].filter(Boolean))];   // 멤버 고르기 (담당자) — 목록을 받기 전에도 내 이름 · 지금 값은 보임
-    return lab+`<select id="${id}" data-k="${f.k}">${names.map(n=>`<option${n===v?' selected':''}>${esc(n)}</option>`).join('')}</select>`; }
+    return lab+`<select class="sy-sel" id="${id}" data-k="${f.k}">${names.map(n=>`<option${n===v?' selected':''}>${esc(n)}</option>`).join('')}</select>`; }
   if(f.type==='goods'){ const names=opsGoodsCache.map(g=>g.name), has=!v || names.includes(v);   // 품목관리의 굿즈 (엑셀에서 온 이름이 목록에 없으면 그 이름도 보임)
-    return lab+`<select id="${id}" data-k="${f.k}"><option value=""${v?'':' selected'}>굿즈 고르기</option>${has?'':`<option selected>${esc(v)}</option>`}${names.map(n=>`<option${n===v?' selected':''}>${esc(n)}</option>`).join('')}</select>`; }
-  if(f.type==='select') return lab+`<select id="${id}" data-k="${f.k}">${(typeof f.opts==='function' ? f.opts(form) : f.opts).map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}</select>`;
+    return lab+`<select class="sy-sel" id="${id}" data-k="${f.k}"><option value=""${v?'':' selected'}>굿즈 고르기</option>${has?'':`<option selected>${esc(v)}</option>`}${names.map(n=>`<option${n===v?' selected':''}>${esc(n)}</option>`).join('')}</select>`; }
+  if(f.type==='select') return lab+`<select class="sy-sel" id="${id}" data-k="${f.k}">${(typeof f.opts==='function' ? f.opts(form) : f.opts).map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}</select>`;
   if(f.type==='repeat') return lab+`<div class="seg">${[['none','반복 없음'],['daily','매일'],['weekly','매주'],['monthly','매달']].map(([k,l])=>`<button type="button" class="${(v||'none')===k?'on':''}" data-rep="${k}">${l}</button>`).join('')}</div>`;
   if(f.type==='dows') return lab+`<div class="seg">${[1,2,3,4,5,6,0].map(i=>`<button type="button" class="${(form.dows||[]).includes(i)?'on':''}" data-dow="${i}">${OPS_DOW[i]}</button>`).join('')}</div>`;
-  if(f.type==='dom') return lab+`<select id="${id}" data-k="dom">${Array.from({length:30},(_,i)=>i+1).map(i=>`<option value="${i}"${+v===i?' selected':''}>${i}일</option>`).join('')}<option value="31"${+v>=31?' selected':''}>말일</option></select>`;
+  if(f.type==='dom') return lab+`<select class="sy-sel" id="${id}" data-k="dom">${Array.from({length:30},(_,i)=>i+1).map(i=>`<option value="${i}"${+v===i?' selected':''}>${i}일</option>`).join('')}<option value="31"${+v>=31?' selected':''}>말일</option></select>`;
   if(f.type==='subs') return lab+`<ul class="esubs">${(form.subs||[]).map(s=>`<li><span>${esc(s.title)}</span><button type="button" class="x" data-subdel="${esc(s.id)}" title="빼기">×</button></li>`).join('')}</ul><div class="esub-add"><input id="e_subAdd" data-ime="ko" placeholder="세부 과업 (적고 Enter)"><button type="button" class="btn sm" id="e_subAddBtn">추가</button></div>`;
   if(f.type==='photos'){ const ps=Array.isArray(form[f.k]) ? form[f.k] : [];   // 사진 (2026-11-23): 휴대폰에서 바로 찍거나 사진첩에서 고름. 값 = [{id, name}] (그림은 서버 files 표 · 아래 「사진 칸」)
     return `<label>${fLabel(f)}${fReq(f)?' <i>*</i>':''} <small class="ph-cnt">${ps.length} / ${PH_MAX}장</small>${fReq(f) && !ps.length ? ' <small class="ph-need">사진을 꼭 넣어야 저장됩니다</small>' : ''}</label>`   // 꼭 넣는 사진(분실물 습득)은 다른 칸처럼 * 표시 + 안내 (2026-11-26 · 예전에도 저장은 막았지만 표시가 없었음)

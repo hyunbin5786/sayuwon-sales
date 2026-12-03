@@ -459,7 +459,7 @@ $('btnColmap').onclick = () => { const box = $('colmap2'); box.style.display = b
 function renderColMap(header, map){
   const box = $('colmap2'); $('btnColmap').style.display = '';
   box.innerHTML = Object.entries(COL_RULES).map(([k,[,label]]) =>
-    `<label class="chk">${label}<select data-col="${k}"><option value="-1">(없음)</option>${header.map((h,i)=>`<option value="${i}" ${map[k]===i?'selected':''}>${esc(h)}</option>`).join('')}</select></label>`).join('');
+    `<label class="chk">${label}<select class="sy-sel" data-col="${k}"><option value="-1">(없음)</option>${header.map((h,i)=>`<option value="${i}" ${map[k]===i?'selected':''}>${esc(h)}</option>`).join('')}</select></label>`).join('');
   box.querySelectorAll('select').forEach(s => s.onchange = () => { colMap[s.dataset.col] = Number(s.value); compute2(); });
 }
 
@@ -777,7 +777,7 @@ function renderFinal(){
     view.length ? view.map(({ r, i }) => `<tr>${COLS3.map(([k]) => cell(r, i, k)).join('')}
       <td class="num">${r.adult + r.student}</td>${cell(r, i, 'note')}
       <td>${r.inputErr ? `<span class="tag bad">입력오류</span> <span class="hint" style="color:var(--red)">엑셀 기준 수정: ${esc(r.inputErr.join(', '))}</span><br>` : ''}<span class="tag ${tag[r.status][1]}">${tag[r.status][0]}</span> ${r.refIdx !== undefined && !r.edited
-        ? `<select data-sol="${r.refIdx}">${refunds[r.refIdx].sols.map((s,j) => `<option value="${j}" ${refunds[r.refIdx].solIdx===j?'selected':''}>${changeText(r.origAdult, r.origStudent, s)}</option>`).join('')}</select>`
+        ? `<select class="sy-sel" data-sol="${r.refIdx}">${refunds[r.refIdx].sols.map((s,j) => `<option value="${j}" ${refunds[r.refIdx].solIdx===j?'selected':''}>${changeText(r.origAdult, r.origStudent, s)}</option>`).join('')}</select>`
         : `<span class="hint">${esc([r.memo, r.edited ? '직접 수정함' : ''].filter(Boolean).join(' · '))}</span>`}</td></tr>`).join('')
       : `<tr><td colspan="9" class="empty">이 관람권 예약이 없습니다.</td></tr>`
   }</tbody></table></div>`;

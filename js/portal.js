@@ -670,7 +670,7 @@ function renderDash(){ if(!dashData) return; paintRange();
   // ③ 개인 업무: 멤버 고르기 (기본 전체 = 모두의 것)
   const names=[...new Set([...(dashData.names||[]), ...mine.filter(r=>r.kind==='기타').flatMap(r=>r.owners||[r.owner])])].filter(Boolean).sort((a,b)=>a.localeCompare(b,'ko'));
   if(dashMem && !names.includes(dashMem)) dashMem='';
-  const memSel = `<select id="dashMem" class="dmem" title="이 사람의 개인 업무만"><option value="">전체</option>${names.map(n=>`<option${n===dashMem?' selected':''}>${esc(n)}</option>`).join('')}</select>`;
+  const memSel = `<select id="dashMem" class="dmem sy-sel" title="이 사람의 개인 업무만"><option value="">전체</option>${names.map(n=>`<option${n===dashMem?' selected':''}>${esc(n)}</option>`).join('')}</select>`;
   const etc = mine.filter(r=>r.kind==='기타' && (!dashMem || (r.owners||[r.owner]).includes(dashMem)));
   // ④ 2행 공통 업무: 담당이 없는 과업 (고객 견적 요청 · 담당 없는 예약 과업 등) + 정기 재고조사 날
   // 2026-11-25 · 1열 2행 「오늘 마감」: 내 것(단체 · 개인 · 개인 업무) 중 오늘 마감 + 지난 마감 — 위 마감 기간 버튼과 상관없이 늘 오늘 · 초록 「나의 할일」 = 팝업 열기

@@ -318,9 +318,9 @@
     const chips=(set, key)=>`<div class="chips">${X.head.map((h,i)=>h?`<label><input type="checkbox" data-col="${key}|${i}"${set.has(i)?' checked':''}>${esc(h)}</label>`:'').join('')}</div>`;
     const ml=res.missList.slice().sort((a,b)=>b.ag-a.ag || b.n-a.n || b.amt-a.amt).slice(0, 60), mag=res.missList.filter(x=>x.ag).length;   // 여행사로 보이는 줄(AG.agencyLike)을 먼저
     $('#aggBody').innerHTML = `<p class="hint">📄 ${esc(X.file)} · ${won(X.rows.length)}줄${res.d0?` · 날짜 ${esc(res.d0)} ~ ${esc(res.d1)}`:''}${res.out?` · 기간 밖 ${won(res.out)}줄 뺌`:''}</p>`
-      + `<div class="ag-map"><b>기간</b><select id="aggPeriod">${parts.length>1 ? `<option value="*"${X.label==='*'?' selected':''}>방문일로 나눠 넣기 (${parts.map(g=>esc(g.p.label)).join(' · ')})</option>` : ''}${P.map(p=>`<option value="${esc(p.label)}"${p.label===X.label?' selected':''}>${esc(p.label)} (${p.from} ~ ${p.to})</option>`).join('')}</select>`
+      + `<div class="ag-map"><b>기간</b><select class="sy-sel" id="aggPeriod">${parts.length>1 ? `<option value="*"${X.label==='*'?' selected':''}>방문일로 나눠 넣기 (${parts.map(g=>esc(g.p.label)).join(' · ')})</option>` : ''}${P.map(p=>`<option value="${esc(p.label)}"${p.label===X.label?' selected':''}>${esc(p.label)} (${p.from} ~ ${p.to})</option>`).join('')}</select>`
       + `<b>여행사를 찾을 칸</b>${chips(X.textCols,'t')}<b>인원 칸</b>${chips(X.pplCols,'p')}`
-      + `<b>매출 칸</b>${chips(X.amtCols,'a')}<b>방문일 칸</b><select id="aggDate"><option value="-1">없음</option>${X.head.map((h,i)=>h?`<option value="${i}"${i===X.dateCol?' selected':''}>${esc(h)}</option>`:'').join('')}</select></div>`
+      + `<b>매출 칸</b>${chips(X.amtCols,'a')}<b>방문일 칸</b><select class="sy-sel" id="aggDate"><option value="-1">없음</option>${X.head.map((h,i)=>h?`<option value="${i}"${i===X.dateCol?' selected':''}>${esc(h)}</option>`:'').join('')}</select></div>`
       + (res.like.length ? `<p class="ag-likebar"><button type="button" class="btn sm" id="likeOpen">여행사 확인 ${won(res.like.filter(x=>!X.pick.has(x.row)).length)} / ${won(res.like.length)}</button></p>` : '')
       + statHtml(res)
       + (res.miss ? `<details class="ag-miss"><summary>여행사를 못 찾은 줄 ${won(res.miss)}개${mag?` · 여행사로 보이는 줄 ${won(mag)}개`:''}</summary><div class="tw"><table class="ag-st"><thead><tr><th>엑셀에 적힌 이름</th><th class="num">인원</th><th class="num">매출</th></tr></thead><tbody>${ml.map(x=>`<tr><td>${x.ag?'<span class="tag ag-like">여행사?</span> ':''}${esc(x.t.slice(0,70))}</td><td class="num">${won(x.n)}명</td><td class="num">${won(x.amt)}원</td></tr>`).join('')}</tbody></table></div></details>` : '');
@@ -356,7 +356,7 @@
     LG=likeGroups(X.res.like);
     $('#likeTbl').innerHTML = `<thead><tr><th>엑셀에 적힌 이름</th><th class="num">인원</th><th class="num">매출</th><th>여행사</th></tr></thead><tbody>`
       + LG.map((g,gi)=>{ const s=sum3(g.rows), v=X.pick.get(g.rows[0].row);
-        return `<tr class="ag-lkg" data-g="${gi}"><td><span class="ag-tw">▸</span> <b>${esc(g.name.slice(0,60))}</b> <span class="ag-lkn">${won(g.rows.length)}건</span></td><td class="num">${won(s.n)}명</td><td class="num">${won(s.amt)}원</td><td><select data-lg="${gi}">${opts(v)}</select></td></tr>`
+        return `<tr class="ag-lkg" data-g="${gi}"><td><span class="ag-tw">▸</span> <b>${esc(g.name.slice(0,60))}</b> <span class="ag-lkn">${won(g.rows.length)}건</span></td><td class="num">${won(s.n)}명</td><td class="num">${won(s.amt)}원</td><td><select class="sy-sel" data-lg="${gi}">${opts(v)}</select></td></tr>`
           + g.rows.map(x=>`<tr class="ag-lkd" data-gd="${gi}" hidden><td>${esc(dl(x.d))}<span class="ag-lkt">${esc(x.t.slice(0,80))}</span></td><td class="num">${won(x.n)}명</td><td class="num">${won(x.amt)}원</td><td></td></tr>`).join(''); }).join('') + `</tbody>`;
     LW.hidden=false; LW.querySelector('.panel').focus(); }
   $('#aggBody').addEventListener('click', e=>{ if(e.target.closest('#likeOpen')) openLike(); });
@@ -387,7 +387,7 @@
   const alRule = h => ((h.rules||[]).find(r=>r.id==='agyear')) || {};
   const alParse = s => [...new Set(String(s||'').split(/[^\d]+/).map(Number).filter(n=>n>0 && n<=AL_MAX))].sort((a,b)=>b-a);
   const alGetM = () => [...document.querySelectorAll('#alMos select')].map(s=>+s.value);
-  function alPaintMos(M){ $('#alMos').innerHTML = M.map((n,i)=>`<label><span>${i+1}번째</span><select data-mo="${i}">${Array.from({length:AL_MAX},(_,k)=>AL_MAX-k).map(v=>`<option value="${v}"${v===n?' selected':''}>만료 ${v}달 전</option>`).join('')}</select></label>`).join(''); }
+  function alPaintMos(M){ $('#alMos').innerHTML = M.map((n,i)=>`<label><span>${i+1}번째</span><select class="sy-sel" data-mo="${i}">${Array.from({length:AL_MAX},(_,k)=>AL_MAX-k).map(v=>`<option value="${v}"${v===n?' selected':''}>만료 ${v}달 전</option>`).join('')}</select></label>`).join(''); }
   $('#alCnt').addEventListener('change', ()=>{ const c=+$('#alCnt').value, M=alGetM().slice(0,c);
     while(M.length<c){ const lo=Math.min(...M, AL_MAX+1)-1, v=lo>=1 ? lo : [...Array(AL_MAX)].map((_,k)=>k+1).find(x=>!M.includes(x)); M.push(v||1); }   // 더한 칸 = 가장 가까운 것보다 한 달 가까이 · 없으면 비어 있는 가장 가까운 달
     alPaintMos(M); alErr(''); alDirty(); alList(); });
@@ -395,7 +395,7 @@
   const alSnap = () => JSON.stringify([$('#alOn').checked, alParse(alGetM().join(',')).join(','), SY.names(alOwn).join(',')]);
   const alDirty = () => ASv.classList.toggle('dirty', alSnap()!==alBase);
   const alErr = m => { const p=$('#alErr'); p.textContent=m||''; p.hidden=!m; };
-  const alPaintOwn = () => { $('#alOwnBox').innerHTML=SY.whoBtn({sel:SY.names(alOwn), names:members, def:'없음', attrs:'data-alown="1"'}); };
+  const alPaintOwn = () => { $('#alOwnBox').innerHTML=SY.whoBtn({sel:SY.names(alOwn), names:members, def:'없음', attrs:'data-alown="1"', cls:'sy-sel'}); };
   function alBtnText(){ const R=alRule(alHist()), b=$('#alertBtn'); b.textContent = R.on===false ? '만료 알림 꺼짐' : '만료 알림'; b.title = R.on===false ? '만료 알림 (꺼짐)' : `만료 알림 · ${opsAgMonths(R.months).join(' · ')}달 전`; }
   function alList(){ const h=alHist(), M=alParse(alGetM().join(',')), done=(h.done||{}).agyear||{}, td=opsToday(), on=$('#alOn').checked, end=`${Y}-12-31`;
     const due=M.map(n=>({n, due:opsAddMonths(end, -n)})), live=due.filter(a=>a.due<=td).sort((a,b)=>b.due.localeCompare(a.due))[0];   // live = 첫 화면에 나오는 것 (날이 된 것 가운데 가장 늦은 것)

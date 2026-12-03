@@ -82,9 +82,10 @@ h3.sub + .tbl,h3.sub + .tlist{margin-bottom:18px}
 .ef.w2{grid-column:1/-1}
 .ef > label{font-size:var(--fs-12);color:var(--muted)}
 .ef > label i{color:var(--red);font-style:normal}
-.ef input,.ef select,.ef textarea{width:100%;height:36px;border:1px solid var(--line);border-radius:var(--r-6);padding:6px 9px;font:var(--fs-14) var(--sans);background:var(--white);color:var(--ink)}
+.ef select{width:100%}
+.ef input,.ef textarea{width:100%;height:36px;border:1px solid var(--line);border-radius:var(--r-6);padding:6px 9px;font:var(--fs-14) var(--sans);background:var(--white);color:var(--ink)}
 .ef textarea{height:auto;min-height:70px;resize:vertical;line-height:1.5}
-.ef input:focus,.ef select:focus,.ef textarea:focus{outline:none;border-color:var(--pine)}
+.ef input:focus,.ef textarea:focus{outline:none;border-color:var(--pine)}
 .seg{display:flex;gap:4px;flex-wrap:wrap}
 .seg button{height:32px;min-width:38px;border:1px solid var(--line);background:var(--white);border-radius:var(--r-6);padding:0 10px;font:var(--fs-13) var(--sans);cursor:pointer;color:var(--ink)}
 .seg button.on{background:var(--pine);border-color:var(--pine);color:var(--white);font-weight:700}
@@ -157,7 +158,7 @@ body.pg-lost main{max-width:1600px}
 /* 두 대시보드의 한 줄 높이를 같게 (2026-11-24): 습득 사진(76px)에 맞춰 분실물 신고 줄도 같은 높이 */
 .lost-board .tbl tbody td{height:93px}   /* 사진 76px + 위아래 여백 + 줄 */
 /* 표에서 바로 상태 바꾸기 (2026-11-24) — 글자색은 .st-(상태) 를 그대로 */
-.lost-st{font:inherit;font-weight:700;color:inherit;border:1px solid var(--line);border-radius:var(--r-6);padding:4px 6px;background:var(--white);cursor:pointer}
+.lost-st{font-weight:700;color:inherit;cursor:pointer}
 .lost-st option{color:var(--ink);font-weight:400}
 .lost-board .tbl tbody tr[data-edit]{cursor:pointer}   /* 줄을 누르면 고치기 창 (2026-11-30 · 「수정」 버튼 없앰) */
 .lost-board .tbl tbody tr[data-edit]:hover td{background:var(--card-2)}
@@ -199,11 +200,8 @@ html.guest [data-mypop]{display:none!important}
   body.pg-lost #editModal .edit-box{width:100%;max-width:none;height:100%;max-height:none;margin:0;border-radius:0;overflow:auto;box-sizing:border-box}
   body.pg-lost #editModal{padding:0}
 }
-/* 분실물 검색 앞 구분 (2026-11-24) */
-.q-kind{height:34px;border:1px solid var(--line);border-radius:var(--r-7);padding:0 8px;font:inherit;font-size:var(--fs-14);background:var(--white)}
 .lost-cols.one{grid-template-columns:1fr}
 .m-srow{display:flex;gap:8px;margin-bottom:10px}
-.m-srow select{flex:none;height:44px;border:1px solid var(--line);border-radius:var(--r-10);padding:0 8px;font:inherit;font-size:var(--fs-16);background:var(--white)}
 .m-srow input{flex:1;min-width:0;margin-bottom:0 !important}
 /* ===== 재고관리 (2026-11-24 · js/stockx.js) ===== */
 .sk-ban{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;margin:0 0 10px;border:1px solid var(--line);border-radius:var(--r-10);background:var(--bg);font-size:var(--fs-14)}
@@ -219,17 +217,15 @@ html.guest [data-mypop]{display:none!important}
 .sk-minin{width:70px;height:28px;border:1px solid var(--pine);border-radius:var(--r-6);padding:0 6px;font:inherit;text-align:right}
 .sk-box{width:min(620px,100%)}
 .sk-f{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:var(--fs-13);color:var(--muted)}
-.sk-f input,.sk-f select{height:34px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 8px;font:inherit;color:var(--ink)}
+.sk-f input{height:34px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 8px;font:inherit;color:var(--ink)}
 .sk-lines{display:flex;flex-direction:column;gap:6px;margin:6px 0}
 .sk-line{display:flex;gap:6px}
-.sk-line select{flex:1;min-width:0;height:38px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 6px;font:inherit}
 .sk-line input{width:90px;height:38px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 8px;font:inherit;text-align:right}
 .sk-addline{margin:2px 0 8px}
 .sk-memo{display:block;width:100%;box-sizing:border-box;height:38px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 10px;font:inherit;margin:6px 0}
 .sk-memo[hidden]{display:none}
 .sk-ct input{width:80px;height:32px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 6px;font:inherit;text-align:right}
 .sk-hf{display:flex;gap:8px;margin:0 0 10px}
-.sk-hf select{height:34px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 8px;font:inherit;background:var(--white)}
 .sk-sums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
 .sk-sum{border:1px solid var(--line);border-radius:var(--r-10);padding:8px 10px;background:var(--white);font-size:var(--fs-13);display:flex;flex-direction:column;gap:4px}
 .sk-sum b{font-size:var(--fs-14)}
@@ -265,7 +261,6 @@ body.pg-stock main, main:has(.sk-led){max-width:none}
 .sk-acts .sp{flex:1}
 .sk-acts label.btn{display:inline-flex;align-items:center;cursor:pointer}
 .sk-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}
-.sk-bar select{height:34px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 8px;font:inherit;background:var(--white);font-weight:700}
 .sk-bar .sk-tabs{margin:0}
 .sk-pc{display:inline-flex;gap:4px;align-items:center}
 .sk-lw{max-height:calc(100vh - 290px);overflow:auto;border:1px solid var(--line);border-radius:var(--r-8)}

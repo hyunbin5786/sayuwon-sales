@@ -62,7 +62,7 @@ function accStepsHTML(d, can){ const cur=ACC_ST.indexOf(accStatus(d)), dt=accSta
 function accTasksHTML(mine){ if(!accEd()) return `<p class="acc-none">저장한 뒤에 넣을 수 있습니다</p>`; const id=editRow.r.id, me=accMe(), L=accTasks(id), own=accOwner(form, editRow.r);
   return (L.length ? `<ul class="acc-tasks">${L.map(t=>{ const dn=accTaskDone(t.d), can=mine || t.d.owner===me;
         return `<li class="${dn?'done':''}"><label><input type="checkbox" data-acctk="${esc(t.r.id)}"${dn?' checked':''}${can?'':' disabled'}><span>${esc(accTaskName(t.d))}</span></label><small>${esc(t.d.owner||'')} · ${dn?'완료':'마감 '+esc(opsDateLabel(accTaskDay(t.d)))}</small></li>`; }).join('')}</ul>` : `<p class="acc-none">없음</p>`)
-    + (mine ? `<div class="acc-add"><input id="accTkIn" data-ime="ko" placeholder="할 일 (적고 Enter)" autocomplete="off" value="${esc(accDraft.tk)}"><select id="accTkWho" title="맡을 사람">${[...new Set([own, me, ...(window.opsMembers||[])].filter(Boolean))].map(n=>`<option${n===(accDraft.who||own)?' selected':''}>${esc(n)}</option>`).join('')}</select><button type="button" class="btn primary" id="accTkAdd">추가</button></div>` : ''); }
+    + (mine ? `<div class="acc-add"><input id="accTkIn" data-ime="ko" placeholder="할 일 (적고 Enter)" autocomplete="off" value="${esc(accDraft.tk)}"><select class="sy-sel" id="accTkWho" title="맡을 사람">${[...new Set([own, me, ...(window.opsMembers||[])].filter(Boolean))].map(n=>`<option${n===(accDraft.who||own)?' selected':''}>${esc(n)}</option>`).join('')}</select><button type="button" class="btn primary" id="accTkAdd">추가</button></div>` : ''); }
 const accNoteWhen = t => { const x=new Date(t); return isNaN(x) ? '' : `${opsDateLabel(opsYmd(x))} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`; };
 const accPhs = (L, del) => (L||[]).length ? `<div class="an-phs">${L.map((p,i)=>`<span class="an-ph"><img alt="${esc(p.name||'사진')}" data-phimg="${esc(p.id)}" data-accview="1">${del?`<button type="button" class="ph-x" data-accphdel="${i}" title="이 사진 빼기" aria-label="사진 빼기">×</button>`:''}</span>`).join('')}</div>` : '';
 function accNotesHTML(){ if(!accEd()) return `<p class="acc-none">저장한 뒤에 남길 수 있습니다</p>`; const me=accMe(), L=(Array.isArray(form.notes) ? form.notes : []).slice().reverse();   // 새 것이 위
@@ -162,7 +162,7 @@ document.body.classList.add('pg-acc');
 const accTag = s => `<span class="acc-tag s${ACC_ST.indexOf(s)}">${esc(s)}</span>`;
 function accRender(hit){
   if(filter==='open') filter='all';
-  if(!document.getElementById('accYear')){ $('#q').insertAdjacentHTML('beforebegin', '<select id="accYear" class="q-kind" title="사고가 난 해"></select>'); $('#accYear').addEventListener('change', e=>{ accYear=e.target.value; render(); }); }
+  if(!document.getElementById('accYear')){ $('#q').insertAdjacentHTML('beforebegin', '<select id="accYear" class="q-kind sy-sel" title="사고가 난 해"></select>'); $('#accYear').addEventListener('change', e=>{ accYear=e.target.value; render(); }); }
   const years=[...new Set(rows.map(x=>String(x.d.date||'').slice(0,4)).filter(y=>/^\d{4}$/.test(y)))].sort().reverse(); if(accYear && !years.includes(accYear)) accYear='';
   $('#accYear').innerHTML=`<option value="">전체 연도</option>${years.map(y=>`<option${y===accYear?' selected':''}>${y}</option>`).join('')}`;
   const base=rows.filter(x=>!accYear || String(x.d.date||'').startsWith(accYear)), shown=x=>{ const s=accStatus(x.d); return filter==='all' ? (accShowDone || s!=='처리 완료') : s===filter; };
@@ -199,7 +199,7 @@ const OPS_PAGE =
       {w:2, html:()=>`<button type="button" class="btn sm" id="accErpBtn">예약 내역 넣기</button>`},   // 전산의 상품 정보를 붙여 넣는 창 (#accErpModal) → 넣을 수 있는 칸을 채움 (아래 「예약 내역 넣기」)
       {k:'date', l:'사고 일자', type:'date', def:()=>opsToday(), req:()=>!accEd()}, {k:'time', l:'사고 시각', type:'time'},
       {k:'type', l:'구분', type:'select', opts:['부상','시설 파손','분실 · 도난','민원','기타'], def:()=>'부상'},
-      {k:'visitType', def:()=>'', html:d=>`<label for="e_visitType">방문 유형</label><select id="e_visitType" data-k="visitType"><option value="">선택</option>${[...new Set(['단체','개인','도슨트 투어','몽몽마방 식사','기타', d.visitType].filter(Boolean))].map(o=>`<option${o===d.visitType?' selected':''}>${esc(o)}</option>`).join('')}</select>`},   // 처음에는 「선택」(빈 값)
+      {k:'visitType', def:()=>'', html:d=>`<label for="e_visitType">방문 유형</label><select class="sy-sel" id="e_visitType" data-k="visitType"><option value="">선택</option>${[...new Set(['단체','개인','도슨트 투어','몽몽마방 식사','기타', d.visitType].filter(Boolean))].map(o=>`<option${o===d.visitType?' selected':''}>${esc(o)}</option>`).join('')}</select>`},   // 처음에는 「선택」(빈 값)
       {k:'place', l:'사고 장소 (사유원 안)', type:'text', ph:'고르거나 직접 적기 · 예: 소요헌 안 계단', list:ACC_PLACES, req:()=>!accEd()}, {k:'group', l:'방문 단체', type:'text', ph:'단체 이름 (개인이면 비움)'},
       {k:'owner', def:()=>accMe(), html:()=>'<i class="ef-none"></i>'},   // 담당자: 칸은 제목 줄 오른쪽(#accOwnerSel · 아래 「제목 줄의 담당자」) — 여기는 처음 값(접수한 사람)만
 
@@ -398,7 +398,7 @@ document.addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.matches
 const ACC_HAND = /[?&]handover=1\b/.test(location.search);
 let accHandWho='';
 function accHandHTML(){ if(!ACC_HAND) return ''; const me=accMe(), n=rows.filter(accMine).length, names=[...new Set([...(window.opsMembers||[])].filter(x=>x && x!==me))];
-  return `<div class="acc-bulk"><b>내가 담당인 사고 ${n}건</b><select id="accHandWho" title="새 담당자">${names.map(x=>`<option${x===accHandWho?' selected':''}>${esc(x)}</option>`).join('')}</select><button type="button" class="btn sm primary" id="accHandGo"${n && names.length ? '' : ' disabled'}>담당자 넘기기</button></div>`; }
+  return `<div class="acc-bulk"><b>내가 담당인 사고 ${n}건</b><select class="sy-sel" id="accHandWho" title="새 담당자">${names.map(x=>`<option${x===accHandWho?' selected':''}>${esc(x)}</option>`).join('')}</select><button type="button" class="btn sm primary" id="accHandGo"${n && names.length ? '' : ' disabled'}>담당자 넘기기</button></div>`; }
 document.addEventListener('change', e=>{ if(e.target.id==='accHandWho') accHandWho=e.target.value; });
 document.addEventListener('click', async e=>{ if(e.target.id!=='accHandGo') return; e.stopPropagation();
   const who=accHandWho || document.getElementById('accHandWho')?.value || '', L=rows.filter(accMine); if(!who || !L.length) return;
@@ -445,9 +445,9 @@ function accTcPaint(){ const r=accTcCur();
   const side=`<aside class="atc-side"><div class="atc-items">${accTc.list.map(x=>`<button type="button" class="atc-it${x.id===accTc.sel?' on':''}${x.off?' off':''}" data-atcsel="${esc(x.id)}"><b>${esc(x.title||'(이름 없음)')}</b><small>${esc(accWhenLabel(x.when))}${x.off?' · 꺼짐':''}</small></button>`).join('')}</div><button type="button" class="btn" id="atcAdd">＋ 과업 추가</button></aside>`;
   const pane = !r ? `<p class="empty">과업이 없습니다.</p>`
     : `<div class="ef"><label for="atcTitle">과업 이름</label><input id="atcTitle" data-ime="ko" autocomplete="off" value="${esc(r.title)}"></div>`
-    + `<div class="atc-two"><div class="ef"><label for="atcWhen">언제</label>${r.base ? `<input id="atcWhen" value="${esc(accWhenLabel(r.when))}" disabled>` : `<select id="atcWhen">${ACC_WHENS.map(w=>`<option value="${w[0]}"${w[0]===r.when?' selected':''}>${esc(w[1])}</option>`).join('')}</select>`}</div>`
+    + `<div class="atc-two"><div class="ef"><label for="atcWhen">언제</label>${r.base ? `<input id="atcWhen" value="${esc(accWhenLabel(r.when))}" disabled>` : `<select class="sy-sel" id="atcWhen">${ACC_WHENS.map(w=>`<option value="${w[0]}"${w[0]===r.when?' selected':''}>${esc(w[1])}</option>`).join('')}</select>`}</div>`
     + `<div class="ef"><label for="atcWho">누구에게</label><input id="atcWho" value="${esc(ACC_WHO[r.when]||'담당자')}" disabled></div></div>`
-    + `<div class="atc-two"><div class="ef"><label for="atcDue">마감</label><select id="atcDue">${[...ACC_DUES, ...(ACC_DUES.some(d=>d[0]===r.due) ? [] : [[r.due, r.due+'일 뒤']])].map(d=>`<option value="${d[0]}"${d[0]===r.due?' selected':''}>${d[1]}</option>`).join('')}</select></div>`
+    + `<div class="atc-two"><div class="ef"><label for="atcDue">마감</label><select class="sy-sel" id="atcDue">${[...ACC_DUES, ...(ACC_DUES.some(d=>d[0]===r.due) ? [] : [[r.due, r.due+'일 뒤']])].map(d=>`<option value="${d[0]}"${d[0]===r.due?' selected':''}>${d[1]}</option>`).join('')}</select></div>`
     + `<div class="ef atc-offbox"><label class="acc-same"><input type="checkbox" id="atcOff"${r.off?' checked':''}> 끄기</label></div></div>`
     + `<div class="ef"><label for="atcSubIn">세부 과업</label><ul class="esubs">${r.subs.map((s,i)=>`<li><span>${esc(s)}</span><button type="button" class="x" data-atcsubx="${i}" title="빼기">×</button></li>`).join('')}</ul><div class="esub-add"><input id="atcSubIn" data-ime="ko" placeholder="세부 과업 (적고 Enter)" autocomplete="off"><button type="button" class="btn sm" id="atcSubAdd">추가</button></div></div>`
     + `<div class="row-btns">${r.base ? `<button type="button" class="btn" id="atcReset">처음으로</button>` : `<button type="button" class="btn" id="atcDel">이 과업 빼기</button>`}</div>`;

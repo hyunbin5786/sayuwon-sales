@@ -357,7 +357,7 @@
   //  담당 = 이 화면에서 정한 사람 또는 첫 화면에서 배정한 사람 · 처리 완료면 이름만
   const ownCell = r => { const o=ownerOf(r);
     if(r.done) return `<td class="c-own">${o ? esc(o) : '<span class="cx-none">—</span>'}</td>`;
-    return `<td class="c-own"><select class="cx-ownsel" data-own="${esc(r.id)}" title="담당자">${ownerOpts(o)}</select></td>`; };
+    return `<td class="c-own"><select class="cx-ownsel sy-sel" data-own="${esc(r.id)}" title="담당자">${ownerOpts(o)}</select></td>`; };
   // 상태 칸 (2026-11-30 운영팀 「처리 열 삭제 · 상태에서 처리 전을 눌러 처리 완료로」): 「처리 전」 단추 → 처리 완료 창 · 「✓ 처리 완료」 단추 → 처리 전으로 되돌리기
   //  아래에 처리한 사람 · 시각 · (담당자 대신 처리면) 사유 · 「메모 n」 단추(누르면 메모 창)
   //  2026-11-30: 「처리 전」은 체크 칸 모양(빈 네모) — 마우스를 올리면 초록으로 채워지고 「처리 완료로」 · 「처리 완료」는 초록 네모에 ✓

@@ -155,21 +155,21 @@ function fieldHTML(k,label,col,cls,req){
     : k==='mabangMenu'
     ? `<div class="mb-menu" id="f_mabangMenu"></div>`
     : k==='mabangPay'
-    ? `<select id="f_${k}" data-k="${k}"><option value="">선택</option>${MB_PAYS.map(p=>`<option>${p}</option>`).join('')}</select>`
+    ? `<select class="sy-sel" id="f_${k}" data-k="${k}"><option value="">선택</option>${MB_PAYS.map(p=>`<option>${p}</option>`).join('')}</select>`
     : k==='vehicle'
-    ? `<div class="vrow"><select id="f_vtype" data-k="vehicle" aria-label="차종">${VTYPES.map(t=>`<option>${t}</option>`).join('')}</select><input id="f_${k}" data-k="${k}"${extra} placeholder="대수"><span class="vmix" id="f_vmix" hidden><i>버스</i><input id="f_vbus" data-k="vehicle"${extra} placeholder="대" aria-label="버스 대수"><i>승용</i><input id="f_vcar" data-k="vehicle"${extra} placeholder="대" aria-label="승용 대수"></span></div>`
+    ? `<div class="vrow"><select class="sy-sel" id="f_vtype" data-k="vehicle" aria-label="차종">${VTYPES.map(t=>`<option>${t}</option>`).join('')}</select><input id="f_${k}" data-k="${k}"${extra} placeholder="대수"><span class="vmix" id="f_vmix" hidden><i>버스</i><input id="f_vbus" data-k="vehicle"${extra} placeholder="대" aria-label="버스 대수"><i>승용</i><input id="f_vcar" data-k="vehicle"${extra} placeholder="대" aria-label="승용 대수"></span></div>`
     : CHECKS[k]
     ? `<label class="ckf"><input type="checkbox" id="f_${k}" data-k="${k}"> ${CHECKS[k]}</label>`
     : k==='gate'
-    ? `<select id="f_${k}" data-k="${k}">${GATES.map(g=>`<option>${g}</option>`).join('')}</select>`   /* 입장문: 선택 없음, 기본 미정 */
+    ? `<select class="sy-sel" id="f_${k}" data-k="${k}">${GATES.map(g=>`<option>${g}</option>`).join('')}</select>`   /* 입장문: 선택 없음, 기본 미정 */
     : k==='pay'
-    ? `<select id="f_${k}" data-k="${k}">${PAYS.map(p=>`<option>${p}</option>`).join('')}</select>`
+    ? `<select class="sy-sel" id="f_${k}" data-k="${k}">${PAYS.map(p=>`<option>${p}</option>`).join('')}</select>`
     : k==='date'   // 보이는 칸은 "2026-12-05 (토)" 글자, 달력은 밑에 숨긴 날짜 칸으로
     ? `<input id="f_date" data-k="date" class="date-text"${extra}><input type="date" id="f_datePick" class="date-pick" tabindex="-1" aria-hidden="true">`
     : isStf(k)
     ? `<input id="f_${k}" data-k="${k}" data-ime="ko" placeholder="담당자 이름 (필수)" autocomplete="off">`
     : /^plc_/.test(k)
-    ? `<select id="f_${k}" data-k="${k}"><option value="">선택</option>${PLC_OPTS.map(p=>`<option>${p}</option>`).join('')}</select>`
+    ? `<select class="sy-sel" id="f_${k}" data-k="${k}"><option value="">선택</option>${PLC_OPTS.map(p=>`<option>${p}</option>`).join('')}</select>`
     : /^tm_/.test(k)
     ? `<input id="f_${k}" data-k="${k}" inputmode="numeric" data-ime="num" placeholder="13:00~15:00" title="24시간 · 숫자만 쳐도 됨 (13001500)" autocomplete="off">`
     : /^crs_/.test(k)

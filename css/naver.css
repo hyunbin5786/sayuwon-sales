@@ -31,7 +31,7 @@ textarea.out{min-height:120px}
 .btn{border:1px solid var(--pine);background:var(--pine);color:var(--white);cursor:pointer;font:inherit}
 .btn.ghost{background:transparent;color:var(--pine)}
 .btn:disabled{opacity:.5;cursor:default}
-select,input[type=text],input[type=number]{border:1px solid var(--line);border-radius:var(--r-6);padding:6px 8px;background:var(--card);color:var(--ink);font:inherit;font-size:var(--fs-14)}
+input[type=text],input[type=number]{border:1px solid var(--line);border-radius:var(--r-6);padding:6px 8px;background:var(--card);color:var(--ink);font:inherit;font-size:var(--fs-14)}
 label.chk{display:inline-flex;gap:6px;align-items:center;font-size:var(--fs-14)}
 .tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-8);margin-top:10px}
 table{border-collapse:collapse;width:100%;font-size:var(--fs-13-5)}
@@ -66,7 +66,7 @@ img.preview{max-width:100%;max-height:320px;border-radius:var(--r-8);margin-top:
 #nav button:hover{border-color:var(--pine);box-shadow:var(--shadow-2)}
 button.stat:hover{box-shadow:0 0 0 2px var(--pine) inset;background:var(--pine-soft)}
 .drop:hover{border-color:var(--pine);background:var(--pine-soft)}
-input[type=checkbox],select,input[type=date]{cursor:pointer}
+input[type=checkbox],input[type=date]{cursor:pointer}
 /* 마우스를 올리면 바로 뜨는 설명 말풍선 */
 #tip{position:fixed;z-index:200;pointer-events:none;background:var(--ink);color:var(--white);font-size:var(--fs-12-5);line-height:1.4;padding:5px 9px;border-radius:var(--r-6);max-width:280px;box-shadow:var(--shadow-2);opacity:0;transition:opacity .1s}
 #tip.on{opacity:1}
@@ -90,7 +90,7 @@ body{font:var(--fs-14)/1.6 var(--sans)}
 .btn.ghost:not(:disabled):hover{border-color:var(--pine);color:var(--pine);background:var(--white)}
 .btn:not(:disabled):hover{box-shadow:none;transform:none}
 #nav button:hover{box-shadow:none}
-select,input[type=text],input[type=number],input[type=date]{height:34px;border-radius:var(--r-6);font:var(--fs-14) var(--sans);background:var(--white)}
+input[type=text],input[type=number],input[type=date]{height:34px;border-radius:var(--r-6);font:var(--fs-14) var(--sans);background:var(--white)}
 textarea{background:var(--white);border-radius:var(--r-8)}
 th{background:var(--card-2)}
 .stat{background:var(--card-2);border:1px solid var(--line)}

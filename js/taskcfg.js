@@ -297,12 +297,12 @@ const tcfgWhenTxt = (it) => tcfgCondTxt(it.c.conds) || (it.builtin ? '모든 예
 function tcfgEdHTML(T, c, builtin, id){
   const conds=c.conds||[], due=c.due||{base:'visit', n:3}, subs=c.subs||[];
   const condRow=(q,j)=>{ const x=TCFG_CONDS.find(y=>y[0]===q.k)||TCFG_CONDS[0];
-    return `<div class="tcfg-cond"><span class="tcfg-and">${j?'그리고':'만약'}</span><select data-tcc="${T}|${j}|k">${TCFG_CONDS.map(y=>`<option value="${y[0]}"${y[0]===x[0]?' selected':''}>${esc(y[1])}</option>`).join('')}</select>`
-      + (x[3]==='num' ? `<input data-tcc="${T}|${j}|v" inputmode="numeric" data-ime="num" value="${esc(q.v||'')}" placeholder="명" style="width:64px">` : Array.isArray(x[3]) ? `<select data-tcc="${T}|${j}|v">${x[3].map(o=>`<option${o===q.v?' selected':''}>${esc(o)}</option>`).join('')}</select>` : '')
+    return `<div class="tcfg-cond"><span class="tcfg-and">${j?'그리고':'만약'}</span><select class="sy-sel" data-tcc="${T}|${j}|k">${TCFG_CONDS.map(y=>`<option value="${y[0]}"${y[0]===x[0]?' selected':''}>${esc(y[1])}</option>`).join('')}</select>`
+      + (x[3]==='num' ? `<input data-tcc="${T}|${j}|v" inputmode="numeric" data-ime="num" value="${esc(q.v||'')}" placeholder="명" style="width:64px">` : Array.isArray(x[3]) ? `<select class="sy-sel" data-tcc="${T}|${j}|v">${x[3].map(o=>`<option${o===q.v?' selected':''}>${esc(o)}</option>`).join('')}</select>` : '')
       + `<button type="button" class="del" data-tccdel="${T}|${j}" title="이 조건 빼기">×</button></div>`; };
   const names=(typeof MEMBER_NAMES!=='undefined' ? MEMBER_NAMES : []), w=SY.names(c.who);   // 담당 여러 명 (2026-11-30 · 쉼표로 저장 · js/common.js SY.whoBtn)
   const whoHTML = TCFG_WHO_FIXED[id] ? `<div class="tcfg-fixed">${esc(TCFG_WHO_FIXED[id])}</div>`
-    : SY.whoBtn({sel:w, names, def:'영업 담당', attrs:`data-tfwho="${T}"`, cls:'tcfg-who'});
+    : SY.whoBtn({sel:w, names, def:'영업 담당', attrs:`data-tfwho="${T}"`, cls:'tcfg-who sy-sel'});
   const rule = builtin && (id==='erp' || id==='erpfix') && typeof ERP_NOTE_RULES!=='undefined' ? ['전산 비고 {전산비고} 가 만들어지는 규칙', ERP_NOTE_RULES]
     : builtin && id==='progstaff' && typeof PROGSTAFF_RULES!=='undefined' ? ['프로그램 · 굿즈 담당 입력 과업 규칙', PROGSTAFF_RULES]
     : builtin && id==='mabang' && typeof MABANG_RULES!=='undefined' ? ['몽몽마방 관련 과업 규칙', MABANG_RULES]
@@ -326,7 +326,7 @@ function tcfgEdHTML(T, c, builtin, id){
     <div class="tcfg-card"><h4>언제 생기고 · 언제까지 · 누구에게</h4>
       <div class="tcfg-when">
         <div class="tcfg-wl"><div class="tcfg-lab">언제 생길지</div><div class="tcfg-conds">${conds.map(condRow).join('') || `<span class="hint">모든 예약</span>`}</div><button type="button" class="btn primary sm" data-tccadd="${T}">＋ 조건 더하기</button></div>
-        <div class="tcfg-wr"><div class="tcfg-lab">마감</div><div class="tcfg-due"><select data-tf="${T}|dueBase">${TCFG_DUE.map(([k,l])=>`<option value="${k}"${k===due.base?' selected':''}>${esc(l)}</option>`).join('')}</select>${TCFG_N_DUE.has(due.base)?`<input data-tf="${T}|dueN" inputmode="numeric" data-ime="num" value="${esc(due.n??0)}" style="width:56px"> 일`:''}</div></div>
+        <div class="tcfg-wr"><div class="tcfg-lab">마감</div><div class="tcfg-due"><select class="sy-sel" data-tf="${T}|dueBase">${TCFG_DUE.map(([k,l])=>`<option value="${k}"${k===due.base?' selected':''}>${esc(l)}</option>`).join('')}</select>${TCFG_N_DUE.has(due.base)?`<input data-tf="${T}|dueN" inputmode="numeric" data-ime="num" value="${esc(due.n??0)}" style="width:56px"> 일`:''}</div></div>
         <div class="tcfg-wh"><div class="tcfg-lab">담당</div>${whoHTML}</div>
       </div>
     </div>

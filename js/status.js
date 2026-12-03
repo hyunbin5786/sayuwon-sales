@@ -118,7 +118,7 @@
   function paintImgBox(){
     const box=$('#nvImgBox'); if(!imgRes){ box.hidden=true; box.innerHTML=''; return; }
     const cats=imgCats(), R=imgRes;
-    const sel = ri => { const v=R.cats[ri]; return `<select data-imgcat="${ri}"><option value="">(빼기)</option><option value="전체"${v==='전체'?' selected':''}>전체 (확인용)</option>${cats.map(c=>`<option${c===v?' selected':''}>${esc(c)}</option>`).join('')}</select>`; };
+    const sel = ri => { const v=R.cats[ri]; return `<select class="sy-sel" data-imgcat="${ri}"><option value="">(빼기)</option><option value="전체"${v==='전체'?' selected':''}>전체 (확인용)</option>${cats.map(c=>`<option${c===v?' selected':''}>${esc(c)}</option>`).join('')}</select>`; };
     // 확인: 전체 = 오전 + 오후 인지 (전체 줄에 숫자가 있을 때만)
     const ti=R.cats.indexOf('전체'), warn=R.dates.map((d,ci)=>{ if(ti<0) return ''; const tot=R.grid[ti][ci]||0; if(!tot) return ''; const s=R.grid.reduce((a,row,ri)=>a+(/입장$/.test(R.cats[ri]||'') ? (row[ci]||0) : 0),0); return s!==tot ? `전체 ${tot} ≠ 오전 + 오후 ${s}` : ''; });
     box.hidden=false;

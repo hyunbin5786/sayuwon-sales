@@ -349,7 +349,7 @@ const agencyOf = x => { if(!x) return null; const nm=norm(x.name); return agenci
 function agencyFrom(items){ const r=(items||[]).find(x=>x.id===AGENCY_ID); if(!r) return; try{ const j=JSON.parse(r.history||'{}'); if(Array.isArray(j.list)){ const was=JSON.stringify(agencies); agencies=j.list; try{ localStorage.setItem(AGENCY_LS, JSON.stringify(agencies)); }catch(_){} if(was!==JSON.stringify(agencies) && state) build(false); } }catch(_){} }
 let agEdit=[];
 function paintAg(){ $('#agBody').innerHTML = agEdit.map((a,i)=>`<tr><td><input data-ag="${i}|name" data-ime="ko" value="${esc(a.name||'')}" placeholder="단체명"></td>`
-  + `<td><select data-ag="${i}|gate"><option value=""${a.gate?'':' selected'}>미정</option><option${a.gate==='치허문'?' selected':''}>치허문</option><option${a.gate==='곡신문'?' selected':''}>곡신문</option></select></td>`
+  + `<td><select class="sy-sel" data-ag="${i}|gate"><option value=""${a.gate?'':' selected'}>미정</option><option${a.gate==='치허문'?' selected':''}>치허문</option><option${a.gate==='곡신문'?' selected':''}>곡신문</option></select></td>`
   + `<td><input data-ag="${i}|time" value="${esc(a.time||'')}" placeholder="--:--" data-tp="1" readonly title="도착시간 (비워 두면 없음)"></td>`
   + `<td class="ag-veh"><label>버스<input data-ag="${i}|bus" value="${esc(a.bus||'')}" inputmode="numeric" placeholder="-">대</label><label>승용<input data-ag="${i}|car" value="${esc(a.car||'')}" inputmode="numeric" placeholder="-">대</label></td>`
   + `<td><input data-ag="${i}|memo" data-ime="ko" value="${esc(a.memo||'')}" placeholder="메모"></td><td><button type="button" class="btn sm" data-agdel="${i}" title="빼기">×</button></td></tr>`).join('')
@@ -402,7 +402,7 @@ function render(){
   $('#fileSum').innerHTML = `<span>파일 <b>${esc(s.file)}</b></span><span>방문일 <b>${esc(dLab(s.date))}</b></span><span>예약 <b>${s.rows.length}</b>건</span><span>방문 인원 <b>${total}</b>명</span><button class="btn" id="clearBtn" type="button">지우기</button>`;
   // ② 목록
   // 연결: 「연결 안 함」 하나 + 그날 단체예약 (2026-11-19 · 자동으로 찾기 · 개인으로를 합침). 처음에는 자동으로 찾아 맞는 단체가 있으면 그것이 골라져 있음
-  const linkOpts = (k, curId) => `<select class="link-sel" data-link="${esc(k)}"><option value="none"${s.link[k]==='none' || !curId?' selected':''}>연결 안 함</option>${dg.map(r=>`<option value="${esc(r.id)}"${(s.link[k]||curId)===r.id?' selected':''}>${esc(r.org||r.contact||'(업체 미정)')} · ${esc(r.people||'')}명</option>`).join('')}</select>`;
+  const linkOpts = (k, curId) => `<select class="link-sel sy-sel" data-link="${esc(k)}"><option value="none"${s.link[k]==='none' || !curId?' selected':''}>연결 안 함</option>${dg.map(r=>`<option value="${esc(r.id)}"${(s.link[k]||curId)===r.id?' selected':''}>${esc(r.org||r.contact||'(업체 미정)')} · ${esc(r.people||'')}명</option>`).join('')}</select>`;
   $('#listBody').innerHTML = rows.map(r=>`<tr class="${r.on?'':'dim'}"><td><input type="checkbox" data-sel="${esc(r.key)}"${r.on?' checked':''}></td><td>${r.agency?'<span class="tag ag" title="여행사 등록 목록에 있음">여행사</span>':r.group?'<span class="tag grp">단체</span>':'<span class="tag ind">개인</span>'}${r.missing?'<span class="tag warn" title="단체예약에는 있는데 전산 방문자내역에 없음">전산에 없음</span>':''}</td><td>${esc(r.xname||'-')}</td><td>${esc(r.phone)}</td><td class="num">${r.ppl}</td><td style="white-space:pre-line;font-size:var(--fs-12)">${esc(r.prods)}</td><td>${r.missing?esc(r.name):linkOpts(r.key, r.recId)}</td></tr>`).join('')
     || '<tr><td colspan="7" class="hint" style="text-align:center;padding:14px">기준 이상인 예약이 없습니다.</td></tr>';
   const on=rows.filter(r=>r.on);

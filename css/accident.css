@@ -77,9 +77,9 @@ body.pg-acc .filters{align-items:center}
 .acc-side[hidden]{display:none}
 .acc-box{border:1px solid var(--line);border-radius:var(--r-10);background:var(--white);padding:12px 14px}
 .acc-box h3{margin:0 0 8px;font:600 var(--fs-15) var(--serif);color:var(--pine)}
-.acc-side input:not([type=checkbox]),.acc-side select,.acc-side textarea{height:36px;border:1px solid var(--line);border-radius:var(--r-6);padding:6px 9px;font:var(--fs-14) var(--sans);background:var(--white);color:var(--ink)}
+.acc-side input:not([type=checkbox]),.acc-side textarea{height:36px;border:1px solid var(--line);border-radius:var(--r-6);padding:6px 9px;font:var(--fs-14) var(--sans);background:var(--white);color:var(--ink)}
 .acc-side textarea{width:100%;height:auto;min-height:58px;resize:vertical;line-height:1.5;display:block}
-.acc-side input:focus,.acc-side select:focus,.acc-side textarea:focus{outline:none;border-color:var(--pine)}
+.acc-side input:focus,.acc-side textarea:focus{outline:none;border-color:var(--pine)}
 .acc-side .acc-tasks li input{width:16px;height:16px;flex:none;accent-color:var(--pine)}
 .acc-side .acc-add select{flex:0 0 auto;max-width:110px}
 /* 진행 단계: 이어지는 다섯 마디 (선으로 이음) */
@@ -203,8 +203,7 @@ body.pg-acc #keyBox{margin:14px 16px}
 #editModal .acc-head #eTitle{margin:0}
 .acc-head #eErr{flex:1 1 120px;min-width:0;margin:0;text-align:right}
 .acc-owner{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-13);color:var(--muted);white-space:nowrap}
-.acc-owner select{height:34px;min-width:110px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 8px;font:var(--fs-14) var(--sans);background:var(--white);color:var(--ink)}
-.acc-owner select:disabled{background:var(--bg);opacity:1}
+.acc-owner select{min-width:110px}
 .acc-head .row-btns{margin:0}
 .ef:has(> .ef-none){display:none}
 @media (min-width:1181px){
@@ -272,7 +271,6 @@ header #accNewBtn:hover{background:var(--gray-97a)}
 .acc-tbl tr.acc-row:hover td,.acc-tbl tr.acc-row:focus-visible td{background:var(--bg)}
 .acc-tbl tr.acc-row:focus-visible{outline:2px solid var(--muted);outline-offset:-2px}
 .acc-bulk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:8px 10px;border-radius:var(--r-8);background:var(--pine-soft);font-size:var(--fs-13)}
-.acc-bulk select{height:28px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 6px;font:var(--fs-13) var(--sans);background:var(--white);color:var(--ink)}
 
 /* 2026-11-28 추후과업 관리 창 */
 #accTcfgModal .acc-tcfg{width:min(900px,100%)}

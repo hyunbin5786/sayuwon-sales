@@ -196,7 +196,7 @@ main:has(#menuView:not([hidden]):not(.guest)){max-width:none;padding:10px 12px}
 .dmy-btn{display:inline-flex;align-items:center;text-decoration:none}
 .dmy-btn:hover{filter:brightness(1.1)}
 #menuView:not(.guest) .dcols.d2 > .dcal-col{overflow:visible}
-.dcol-h .dmem{margin-left:auto;margin-right:6px;height:26px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 4px;font:inherit;font-size:var(--fs-12-5);background:var(--white);max-width:110px}
+.dcol-h .dmem{margin-left:auto;margin-right:6px;max-width:110px}
 /* 캘린더 */
 .cal-nav{display:flex;align-items:center;gap:6px;font-size:var(--fs-13);font-weight:700;color:var(--ink)}
 .cal-nav button{border:1px solid var(--line);background:var(--white);border-radius:var(--r-6);width:24px;height:24px;cursor:pointer;font:inherit;line-height:1}

@@ -92,7 +92,7 @@ header .att-hbtn.done{background:none;border-color:var(--white-a25);font-weight:
     <button type="button" class="btn primary lg att-big" id="attOutNow">퇴근 찍기</button>
     <div class="att-row"><span>출근</span><input id="attIn" data-tp="1" inputmode="numeric" placeholder="--:--" autocomplete="off"></div>
     <div class="att-row"><span>퇴근</span><input id="attOut" data-tp="1" inputmode="numeric" placeholder="--:--" autocomplete="off"><button type="button" class="btn" id="attOutClr">초기화</button></div>
-    <div class="att-row" id="attWhyRow" hidden><span>사유 *</span><select id="attWhy"></select></div>
+    <div class="att-row" id="attWhyRow" hidden><span>사유 *</span><select class="sy-sel" id="attWhy"></select></div>
     <div class="att-row" id="attEtcRow" hidden><span></span><input id="attEtc" maxlength="60" placeholder="사유를 적어 주세요" data-ime="ko" autocomplete="off"></div>
     <p class="att-err" id="attErr"></p>
     <div class="att-btns"><button type="button" class="btn primary" id="attSave">저장</button></div></section>`;

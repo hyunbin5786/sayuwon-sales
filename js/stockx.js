@@ -161,7 +161,7 @@
     const all=[]; items().forEach(x=>['wh','shop'].forEach(loc=>moves(x, loc).forEach(m=>all.push({...m, loc, name:label(x.d)}))));
     const L=all.filter(m=>m.date.startsWith(month) && (!histType || m.t===histType) && hit({name:m.name, memo:m.memo, by:m.by})).sort((a,b)=>b.date.localeCompare(a.date) || b.at.localeCompare(a.at));
     const types=['in','online','self','gift','fnb','offline','count','open'];
-    return `<div class="sk-hf"><select id="skType"><option value="">모든 기록</option>${types.map(t=>`<option value="${t}"${t===histType?' selected':''}>${TYPE_L[t]}</option>`).join('')}</select></div>`
+    return `<div class="sk-hf"><select class="sy-sel" id="skType"><option value="">모든 기록</option>${types.map(t=>`<option value="${t}"${t===histType?' selected':''}>${TYPE_L[t]}</option>`).join('')}</select></div>`
       + `<div class="tw"><table class="tbl sk-h"><thead><tr><th>날짜</th><th>장소</th><th>종류</th><th>품목</th><th class="num">수량</th><th>누가</th><th>메모 · 사유</th></tr></thead><tbody>`
       + (L.length ? L.map(m=>`<tr><td class="nw">${esc(opsDateLabel(m.date))}</td><td>${LOC[m.loc]}</td><td><span class="sk-tag t-${m.t}">${esc(TYPE_L[m.t]||m.t)}</span></td><td>${esc(m.name)}</td><td class="num">${m.t==='count'||m.t==='open'?`= ${won(m.n)}`:won(m.n)}</td><td>${esc(m.by)}</td><td class="hint">${esc(m.memo)}</td></tr>`).join('')
         : `<tr><td colspan="7" class="empty">이 달에 기록이 없습니다.</td></tr>`) + `</tbody></table></div>`;
@@ -172,7 +172,7 @@
     $('#filters').innerHTML = banner()
       // 2026-11-24: 입고 · 출고 · 재고조사를 붕정 · 차방으로 나눈 버튼 (엑셀 불러오기 · 이 달 엑셀로는 없앰 — 재고는 이 화면에서 기록 · 처음 한 번만 품목별 보기의 「엑셀로 처음 재고 넣기」)
       + `<div class="sk-acts">${[['in','입고'],['out','출고'],['count','재고조사']].map(([k,l])=>`<span class="sk-ag"><small>${l}</small><button type="button" class="btn primary" data-skmv="${k}" data-loc="wh">붕정 ${l}</button><button type="button" class="btn primary" data-skmv="${k}" data-loc="shop">차방 ${l}</button></span>`).join('')}</div>`
-      + `<div class="sk-bar"><select id="skMonth">${months().map(m=>`<option value="${m}"${m===month?' selected':''}>${m.slice(0,4)}년 ${+m.slice(5)}월</option>`).join('')}</select>`
+      + `<div class="sk-bar"><select class="sy-sel" id="skMonth">${months().map(m=>`<option value="${m}"${m===month?' selected':''}>${m.slice(0,4)}년 ${+m.slice(5)}월</option>`).join('')}</select>`
       + `<div class="seg sk-tabs"><button type="button" class="${view==='simple'?'on':''}" data-skview="simple">품목별 보기</button><button type="button" class="${view==='ledger'?'on':''}" data-skview="ledger">엑셀 표</button><button type="button" class="${view==='hist'?'on':''}" data-skview="hist">기록</button></div>`
       + (view==='ledger' ? `<label class="hint sk-pc"><input type="checkbox" id="skPrice"${showPrice?' checked':''}> 원가 · 판매단가 보기</label>` : '') + `</div>`;
     $('#list').innerHTML = view==='hist' ? histView(hit) : view==='ledger' ? ledgerTable(hit) : simpleView(hit);

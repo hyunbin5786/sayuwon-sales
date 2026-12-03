@@ -10,7 +10,7 @@ main.press-main{display:block;max-width:none}
 .pr-chip.on small{color:var(--pine-soft)}
 .pr-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 6px}
 .pr-bar .sp{flex:1}
-.pr-bar select,.pr-bar input[type=search]{height:34px;border:1px solid var(--line);border-radius:var(--r-7);padding:0 8px;font:inherit;font-size:var(--fs-13-5);background:var(--white)}
+.pr-bar input[type=search]{height:34px;border:1px solid var(--line);border-radius:var(--r-7);padding:0 8px;font:inherit;font-size:var(--fs-13-5);background:var(--white)}
 .pr-bar input[type=search]{min-width:260px}
 .pr-bar label{display:inline-flex;gap:4px;align-items:center}
 .pr-tw{max-height:calc(100vh - 300px);overflow:auto;border:1px solid var(--line);border-radius:var(--r-8);margin-top:8px}

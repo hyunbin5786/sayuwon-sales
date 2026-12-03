@@ -59,7 +59,7 @@
   const FORM = ['tag','name','target','code','period','ppl','proof','etc','view','food','cha','ma','gaga','corp','owner'];   // 창의 칸 순서 (두 열)
   // 담당자 (2026-11-30 · 운영팀 요청): 줄의 owner = 멤버 이름 — 있으면 만료 알림이 그 사람의 개인 업무로, 없으면 공통 업무(「관리」에서 정한 담당이 있으면 그 사람) · js/portal.js commonExtra · js/commonmgr.js cmAuto
   let members=[];
-  const paintOwn = () => { const v=AF.querySelector('[data-f="owner"]').value; AF.querySelector('.pm-ownbox').innerHTML=SY.whoBtn({sel:SY.names(v), names:[...members].sort((a,b)=>a.localeCompare(b,'ko')), def:'없음', attrs:'data-pmown="1"'}); };   // 담당자 여러 명 (2026-11-30 · 「A, B」 쉼표 글로 저장 · js/common.js SY.whoBtn)
+  const paintOwn = () => { const v=AF.querySelector('[data-f="owner"]').value; AF.querySelector('.pm-ownbox').innerHTML=SY.whoBtn({sel:SY.names(v), names:[...members].sort((a,b)=>a.localeCompare(b,'ko')), def:'없음', attrs:'data-pmown="1"', cls:'sy-sel'}); };   // 담당자 여러 명 (2026-11-30 · 「A, B」 쉼표 글로 저장 · js/common.js SY.whoBtn)
   document.addEventListener('sy-who', e=>{ if(e.detail.ds.pmown==null || AM.hidden) return; AF.querySelector('[data-f="owner"]').value=e.detail.list.join(', '); paintOwn(); addDirty(); });
   const TAGC = {'신규':'grp', '연장':'ind'};
   const has = v => { const s=String(v||'').trim(); return !!s && s!=='-'; };   // 「-」 만 적은 칸은 없는 것으로 보임 (자료는 그대로)
@@ -95,7 +95,7 @@
   // 기간 = 시작 · 끝 날짜 칸 두 개 (2026-12-01 운영팀 「기간 지정은 캘린더에서」 · 방문일 방식 — document/js/datebox.js 가 칸으로 바꿈)
   //  저장되는 값은 예전처럼 기간 글자 하나(period · 「26.09.23(화)~26.12.31(목)」) — 날짜를 고치지 않으면 적혀 있던 글자 그대로 (예전에 덧붙인 말도 그대로)
   AF.innerHTML = FORM.map(k=>k==='period' ? `<div class="pm-perf"><span>${LBL[k]}</span><input type="hidden" data-f="period"><span class="pm-per"><input type="date" id="pmFrom" data-ph="시작"><i>~</i><input type="date" id="pmTo" data-ph="끝"></span></div>` : `<label><span>${LBL[k]}${k==='name'?' *':''}</span>`
-    + (k==='tag' ? `<select data-f="tag"></select>` : k==='owner' ? `<input type="hidden" data-f="owner"><span class="pm-ownbox"></span>` : MULTI[k] ? `<textarea data-f="${k}" rows="1"></textarea>`
+    + (k==='tag' ? `<select class="sy-sel" data-f="tag"></select>` : k==='owner' ? `<input type="hidden" data-f="owner"><span class="pm-ownbox"></span>` : MULTI[k] ? `<textarea data-f="${k}" rows="1"></textarea>`
       : `<input data-f="${k}" type="text" autocomplete="off"${k==='name'?' data-ime="ko"':''}${EX[k]?` placeholder="${EX[k]}"`:''}>`) + `</label>`).join('');
   const PF=$('#pmFrom'), PT=$('#pmTo'), PH=AF.querySelector('[data-f="period"]');
   const perPaint = () => [PF, PT].forEach(p=>p.__paintBox && p.__paintBox());
@@ -191,7 +191,7 @@
   //  몇 달 전 = 횟수(1 ~ 4번) 고르기 + 횟수만큼 「n달 전」 고르기 칸 (2026-12-01 운영팀 「2, 1 이렇게 입력하는 거는 별로 — 횟수랑 몇 달 전을 각각 선택」 · 저장 값은 예전처럼 months 글자 「2, 1」)
   const alGetM = () => [...document.querySelectorAll('#alMos select')].map(s=>+s.value);
   function alPaintMos(M){ const top=Math.max(12, ...M);
-    $('#alMos').innerHTML = M.map((n,i)=>`<label><span>${i+1}번째</span><select data-mo="${i}">${Array.from({length:top},(_,k)=>top-k).map(v=>`<option value="${v}"${v===n?' selected':''}>만료 ${v}달 전</option>`).join('')}</select></label>`).join(''); }
+    $('#alMos').innerHTML = M.map((n,i)=>`<label><span>${i+1}번째</span><select class="sy-sel" data-mo="${i}">${Array.from({length:top},(_,k)=>top-k).map(v=>`<option value="${v}"${v===n?' selected':''}>만료 ${v}달 전</option>`).join('')}</select></label>`).join(''); }
   $('#alCnt').addEventListener('change', ()=>{ const c=+$('#alCnt').value, M=alGetM().slice(0,c);
     while(M.length<c){ const lo=Math.min(...M, 13)-1, v=lo>=1 ? lo : [...Array(12)].map((_,k)=>k+1).find(x=>!M.includes(x)); M.push(v||1); }   // 더한 칸 = 가장 가까운 것보다 한 달 가까이 · 없으면 비어 있는 가장 가까운 달
     alPaintMos(M); alErr(''); alDirty(); alList(); });
@@ -199,7 +199,7 @@
   const alSnap = () => JSON.stringify([$('#alOn').checked, alParse(alGetM().join(',')).join(','), SY.names(alOwn).join(',')]);
   const alDirty = () => ALS.classList.toggle('dirty', alSnap()!==alBase);
   const alErr = m => { const p=$('#alErr'); p.textContent=m||''; p.hidden=!m; };
-  const alPaintOwn = () => { $('#alOwnBox').innerHTML=SY.whoBtn({sel:SY.names(alOwn), names:[...members].sort((a,b)=>a.localeCompare(b,'ko')), def:'없음', attrs:'data-alown="1"'}); };
+  const alPaintOwn = () => { $('#alOwnBox').innerHTML=SY.whoBtn({sel:SY.names(alOwn), names:[...members].sort((a,b)=>a.localeCompare(b,'ko')), def:'없음', attrs:'data-alown="1"', cls:'sy-sel'}); };
   function alBtnText(){ const R=alRule(alHist()); $('#alBtn').textContent = R.on===false ? '만료 알림 꺼짐' : '만료 알림'; $('#alBtn').title = R.on===false ? '만료 알림 (꺼짐)' : `만료 알림 · ${alParse(R.months||'2, 1').join(' · ')}달 전`; }   // 머리줄 단추 (2026-12-01 · 협업 여행사 「알림」과 같은 모양 .ag-hbtn)
   function alList(){ const h=alHist(), M=alParse(alGetM().join(',')), done=(h.done||{}).promo||{}, td=today(), on=$('#alOn').checked;
     const L=on && M.length && T ? opsPromoAlerts(T.data(), td, M).sort((a,b)=>a.due.localeCompare(b.due)||a.name.localeCompare(b.name,'ko')) : [];
