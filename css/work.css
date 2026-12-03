@@ -272,3 +272,64 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 /* 캘린더의 휴가 이름표 = 어두운 색 (2026-12-02 운영팀 「캘린더에 표시되는 연차는 어두운 색으로」 · 휴무 줄 · 내 이름표도 같게) */
 .wk-g .wk-chip.lv,.wk-mn .wk-chip.lv{background:var(--gray-30);border:1px solid var(--gray-30);color:var(--white)}
 .wk-g .wk-chip.lv .wk-ct.lv,.wk-mn .wk-chip.lv .wk-ct.lv{color:var(--white-a75)}
+/* 2열 맨 위 내 출근 · 퇴근 찍기 (2026-12-03) */
+.wk-punch{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:0 0 12px;padding:8px 10px;background:var(--card-2);border:1px solid var(--line);border-radius:var(--r-8);font-size:var(--fs-13)}
+.wk-punch[hidden]{display:none}
+.wk-punch .wk-pl1{font-weight:600}
+.wk-punch b{font-variant-numeric:tabular-nums}
+.wk-punch .wk-pbt{margin-left:auto;display:flex;gap:6px}
+@media (max-width:700px){ .wk-punch .wk-pbt{margin-left:0;width:100%} .wk-punch .wk-pbt .btn{flex:1} .wk-title .right #defBtn{display:none} }
+/* 기본 설정 창 */
+.pmodal .panel.wk-defwin{max-width:360px}
+.wk-defwin .wk-form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+/* 근무 집계: 세는 법 ? · 달력 · 상태 색 (2026-12-03 운영팀 「달력처럼 · 색깔로 각 경우를 구분해 한눈에」) */
+.wk-sumbar{align-items:center}
+.wk-help{width:26px;height:26px;margin-right:auto;border:1px solid var(--line);border-radius:var(--r-circle);background:var(--card);color:var(--muted);font:600 var(--fs-13) var(--sans);cursor:pointer}
+.wk-help.on{background:var(--pine-soft);color:var(--pine);border-color:var(--pine)}
+.wk-sumhelp{margin:0 0 12px;padding:10px 12px;background:var(--card-2);border:1px solid var(--line);border-radius:var(--r-8);font-size:var(--fs-12-5);line-height:1.6}
+.wk-sumhelp[hidden]{display:none}
+.wk-sumhelp p{margin:0 0 4px}
+.wk-sumhelp ul{margin:0;padding-left:18px}
+.wk-slg{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px}
+.wk-scal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:0 0 14px}
+.wk-sch{text-align:center;font-size:var(--fs-12);font-weight:600;color:var(--muted);padding:2px 0}
+.wk-sch.sun{color:var(--alert)}
+.wk-sch.sat{color:var(--blue-38)}
+.wk-scd{min-height:64px;padding:3px;border:1px solid var(--gray-92);border-radius:var(--r-6);display:flex;flex-direction:column;gap:2px;min-width:0}
+.wk-scd>b{font-size:var(--fs-12);font-weight:600}
+.wk-scd>b small{display:none}
+.wk-scd.sun>b{color:var(--alert)}
+.wk-scd.sat>b{color:var(--blue-38)}
+.wk-scd.today{border-color:var(--pine)}
+.wk-sk{display:block;padding:0 5px;border-radius:var(--r-6);font-size:var(--fs-11-5);line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--card-2);color:var(--ink)}
+.wk-slg .wk-sk{display:inline-block}
+.wk-sk.me{font-weight:700}
+.wk-sk.ok{background:var(--pine-soft);color:var(--pine)}
+.wk-sk.late{background:var(--amber-soft);color:var(--amber)}
+.wk-sk.dflt{background:var(--fill);color:var(--yellow-34)}
+.wk-sk.on{background:var(--card);color:var(--pine);outline:1px solid var(--pine);outline-offset:-1px}
+.wk-sk.plan{background:var(--card);color:var(--muted);outline:1px solid var(--line);outline-offset:-1px}
+.wk-sk.lv{background:var(--gray-30);color:var(--white)}
+.wk-sk.half{background:var(--blue-94);color:var(--blue-38)}
+.wk-sk.sub{background:var(--purple-92);color:var(--purple-33)}
+.wk-sk.extra{background:var(--teal-93);color:var(--teal-40)}
+.wk-sum b.dflt{color:var(--yellow-34)}
+/* 휴대폰: 달력 = 날짜마다 한 줄 */
+@media (max-width:700px){
+  .wk-scal{grid-template-columns:1fr}
+  .wk-sch,.wk-sce{display:none}
+  .wk-scd{min-height:0;flex-direction:row;flex-wrap:wrap;align-items:center;gap:3px 4px}
+  .wk-scd>b{width:56px}
+  .wk-scd>b small{display:inline;margin-left:2px;font-weight:400}
+  .wk-scd .wk-sk{display:inline-block}
+  .wk-scd:not(:has(.wk-sk)){display:none}
+  .wk-sum col.c1{width:44px} .wk-sum col.c2{width:50px} .wk-sum col.c3{width:38px}
+  .wk-sum th,.wk-sum td{padding-left:3px;padding-right:3px}
+  .wk-sum th{white-space:normal;line-height:1.25}
+}
+/* 고침 사유: 고치기 · 지우기 (근태 관리자) */
+.wk-fxb{text-align:right}
+.wk-fxb .btn+.btn{margin-left:4px}
+.wk-fxdel td{color:var(--muted)}
+.wk-fxed{display:flex;gap:4px;align-items:center}
+.wk-fxed input{min-width:0;flex:1;height:var(--btn-sm-h);padding:0 6px;border:1px solid var(--line);border-radius:var(--r-6);font:var(--fs-12-5) var(--sans)}

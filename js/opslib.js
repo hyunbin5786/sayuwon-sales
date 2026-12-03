@@ -154,6 +154,8 @@ function opsLeaves(items){ return (items||[]).filter(it=>!it.deleted && it.callT
   return h && !h.cancel && h.name && h.d1 ? {...h, id:it.id, d2:(h.d2 && h.d2>=h.d1) ? h.d2 : h.d1} : null; }).filter(Boolean).sort((a,b)=>a.d1.localeCompare(b.d1) || String(a.name).localeCompare(String(b.name), 'ko')); }
 const opsLeaveOn = (L, name, d) => (L||[]).find(x=>x.name===name && x.d1<=d && d<=x.d2) || null;
 const OPS_ATT_IN = '08:00';   // 출근 = 그날 처음 접속(로그인) 때 이 시각으로 · 실제 시각은 login (2026-12-02 운영팀 「8시 출근이어서 8시로 우선은」 · js/att.js ATT_IN 과 같게)
+//  기본 출근 · 퇴근 시각 = 근무일정표 「기본 설정」(workcfg 의 attIn · attOut · 2026-12-03) — 없으면 08:00 · 18:00
+const opsAttDef = items => { const h=opsAttHist(items, 'workcfg')||{}, ok=t=>/^\d{2}:\d{2}$/.test(String(t||'')) ? t : ''; return {in:ok(h.attIn)||OPS_ATT_IN, out:ok(h.attOut)||'18:00'}; };
 const opsAttHash = s => { let h=5381; for(const c of String(s)) h=((h*33)^c.codePointAt(0))>>>0; return h.toString(36); };
 const opsAttId = (name, d) => 'att'+String(d).slice(0,7).replace('-','')+opsAttHash(name);
 const opsAttHist = (items, id) => { const it=(items||[]).find(x=>x.id===id && !x.deleted); try{ return JSON.parse((it && it.history)||'null'); }catch(_){ return null; } };
@@ -169,9 +171,10 @@ function opsAttTasks(items, name, d){ if(!name || (typeof SY_DEV!=='undefined' &
 async function opsAttPunch(name, tid, from){ const o={}; new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false}).formatToParts(new Date()).forEach(p=>{ o[p.type]=p.value; });
   const d=`${o.year}-${o.month}-${o.day}`, t=`${String(+o.hour%24).padStart(2,'0')}:${o.minute}`, me=((SY.user && SY.user())||{}).name||name;
   const j=await SY.list(), items=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]), id=opsAttId(name, d), it=items.find(x=>x.id===id && !x.deleted);
-  const h=opsAttHist(items, id)||{name, ym:d.slice(0,7), days:{}, log:[]}; h.days=h.days||{}; const r={...(h.days[d]||{})};
-  if(tid==='in'){ if(r.in) return it; r.in=OPS_ATT_IN; r.login=t; } else { if(r.out) return it; r.out=t; if(!r.in){ r.in=OPS_ATT_IN; r.auto=1; } } h.days[d]=r;   // 이미 찍은 퇴근은 덮지 않음 — 고치기는 근태 창에서 사유와 함께 (2026-12-02)
-  const at=new Date().toISOString(); h.log=[...(h.log||[]), {at, by:me, what:`${+d.slice(5,7)}/${+d.slice(8)} ${tid==='in' ? `출근 ${OPS_ATT_IN} (접속 ${t})` : `퇴근 ${t}`} (${from||'나의 할일'})`}].slice(-300);
+  const h=opsAttHist(items, id)||{name, ym:d.slice(0,7), days:{}, log:[]}; h.days=h.days||{}; const r={...(h.days[d]||{})}, DF=opsAttDef(items);
+  if(tid==="out" && !r.out && name===me && window.syAtt && window.syAtt.band && window.syAtt.band(t)) return window.syAtt.punch("out");   // 기본 퇴근 ±1시간 밖이면 근태 창에서 사유를 고르게 (2026-12-03 · 저장은 그 창에서)
+  if(tid==='in'){ if(r.in) return it; r.in=DF.in; r.login=t; } else { if(r.out) return it; r.out=t; if(!r.in){ r.in=DF.in; r.auto=1; } } h.days[d]=r;   // 이미 찍은 퇴근은 덮지 않음 — 고치기는 근태 창에서 사유와 함께 (2026-12-02)
+  const at=new Date().toISOString(); h.log=[...(h.log||[]), {at, by:me, what:`${+d.slice(5,7)}/${+d.slice(8)} ${tid==='in' ? `출근 ${DF.in} (접속 ${t})` : `퇴근 ${t}`} (${from||'나의 할일'})`}].slice(-300);
   const item={...(it||{}), id, callType:'근태', saved:(it && it.saved)||at, takenBy:(it && it.takenBy)||me, owner:'', summary:`근태 ${name} ${d.slice(0,7)}`, history:JSON.stringify(h)}; delete item.date; delete item.org;
   await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item}); try{ document.dispatchEvent(new CustomEvent('sy-att', {detail:{name, d}})); }catch(_){}
   return item; }
