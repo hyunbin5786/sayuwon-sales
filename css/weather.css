@@ -1,0 +1,57 @@
+/* 첫 화면 공지사항 맨 위 「오늘 날씨」 상자 · 전국 지도 창 (2026-12-03 · js/weather.js · index.html 만 읽음) — 색 · 크기는 css/tokens.css 이름만 */
+.wx-box{flex:none;position:relative;margin:0 0 10px;padding:0 0 8px;border-bottom:1px solid var(--line)}
+.wx-h{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:0 2px 4px}
+.wx-h b{font:600 var(--fs-14) var(--serif);color:var(--pine)}
+.wx-sum{font-size:var(--fs-12);color:var(--muted);white-space:nowrap}
+.wx-tw{overflow-x:auto}
+.wx-t{width:100%;border-collapse:collapse;table-layout:fixed;font-size:var(--fs-11);line-height:1.25;color:var(--ink)}
+.wx-t th,.wx-t td{padding:2px 0;text-align:center;font-weight:400;white-space:nowrap;overflow:hidden}
+.wx-t th[scope=row],.wx-t thead th:first-child{width:28px;text-align:left;color:var(--muted);font-size:var(--fs-10-5)}
+.wx-t thead th{color:var(--muted)}
+.wx-t .past{color:var(--muted)}
+.wx-t .now{background:var(--pine-soft);color:var(--ink);font-weight:700}
+.wx-t thead th.now{color:var(--pine);border-radius:var(--r-4) var(--r-4) 0 0}
+.wx-t tbody tr:last-child td.now{border-radius:0 0 var(--r-4) var(--r-4)}
+.wx-ic{width:16px;height:16px;display:block;margin:0 auto;color:var(--gray-45)}
+.wx-ic.wx-sun,.wx-ic.wx-part{color:var(--amber)}
+.wx-ic.wx-rain,.wx-ic.wx-storm{color:var(--blue-38)}
+.wx-ic.wx-snow{color:var(--purple-42)}
+.wx-ar{width:8px;height:8px;vertical-align:0;margin-right:1px}
+.wx-err{margin:4px 2px}
+.wx-src{position:absolute;right:2px;bottom:-2px;font-size:var(--fs-9-5);color:var(--muted);text-decoration:none}
+.wx-src:hover{text-decoration:underline}
+/* 비 · 눈 오는 날: 작은 지도 + 비 · 눈 오는 시 · 도 */
+.wx-nat{display:flex;gap:8px;align-items:flex-start;margin-top:6px}
+.wx-mapbtn{flex:none;width:76px;padding:0;border:0;background:none;cursor:zoom-in;border-radius:var(--r-6)}
+.wx-mapbtn:focus-visible{outline:2px solid var(--pine)}
+.wx-map{display:block;width:100%;height:auto}
+.wx-natl{flex:1;min-width:0;font-size:var(--fs-11-5)}
+.wx-natl > b{display:block;color:var(--pine);font-size:var(--fs-12);margin-bottom:2px}
+.wx-natl ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:1px 8px}
+.wx-natl li{display:flex;justify-content:space-between;gap:4px}
+.wx-natl em{font-style:normal;color:var(--blue-38);white-space:nowrap}
+.wx-none{margin:0;color:var(--muted)}
+/* 지도 색: 강수량 단계 · 눈 */
+.wx-rg{fill:var(--gray-92);stroke:var(--white);stroke-width:1;stroke-linejoin:round}
+.wx-rg.l1,.wx-lg i.l1{fill:var(--blue-88);background:var(--blue-88)}
+.wx-rg.l2,.wx-lg i.l2{fill:var(--blue-82);background:var(--blue-82)}
+.wx-rg.l3,.wx-lg i.l3{fill:var(--blue-50);background:var(--blue-50)}
+.wx-rg.l4,.wx-lg i.l4{fill:var(--blue-31);background:var(--blue-31)}
+.wx-rg.ls,.wx-lg i.ls{fill:var(--purple-42);background:var(--purple-42)}
+.wx-map.big .wx-rg{stroke-width:.8}
+.wx-sayu{fill:var(--pine);stroke:var(--white);stroke-width:1.5}
+.wx-lead{stroke:var(--muted);stroke-width:.6;fill:none}
+.wx-lb{text-anchor:middle;font-family:var(--sans);fill:var(--ink);paint-order:stroke;stroke:var(--white);stroke-width:2.5px;stroke-linejoin:round}
+.wx-ln{font-size:var(--fs-9);font-weight:700}
+.wx-lv{font-size:var(--fs-9);fill:var(--blue-38)}
+/* 큰 지도 창 */
+.wx-pop{position:fixed;inset:0;z-index:90;background:var(--overlay);display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto}
+.wx-pop[hidden]{display:none}
+.wx-pop-box{position:relative;background:var(--white);border-radius:var(--r-12);width:100%;max-width:520px;padding:16px 18px;box-shadow:var(--shadow-4);outline:none}
+.wx-pop-box h2{margin:0 0 10px;padding-right:34px;font:600 var(--fs-17) var(--serif);color:var(--pine)}
+.wx-map.big{max-height:calc(100vh - 170px);margin:0 auto}
+.wx-lg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:var(--fs-12);color:var(--muted)}
+.wx-lg span{display:inline-flex;align-items:center;gap:4px}
+.wx-lg i{display:inline-block;width:12px;height:12px;border-radius:var(--r-3);border:1px solid var(--line)}
+.wx-lg i.sy{border:0;border-radius:var(--r-circle);background:var(--pine)}
+@media (max-width:700px){ .wx-pop{padding:16px} .wx-pop-box{padding:14px 16px} }
