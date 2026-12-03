@@ -26,7 +26,6 @@ main.wk-main{display:block;max-width:none}
 .wk-g tr.wk-dr td.sat{background:var(--blue-88)}
 .wk-g tr.wk-dr td.sun{background:var(--red-84)}
 .wk-g tr.wk-dr td.out{background:var(--gray-94)}
-.wk-g tr.wk-dr td.today{box-shadow:inset 0 -3px 0 var(--pine)}
 .wk-dl{width:100%;border:0;background:none;font:700 var(--fs-13) var(--sans);color:var(--ink);cursor:pointer;padding:3px 2px;border-radius:var(--r-4)}
 .wk-dl:hover{background:var(--white-a40)}
 .wk-dl span{margin-left:4px;font-weight:600;font-size:var(--fs-12)}
@@ -334,3 +333,7 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-fxed{display:flex;gap:4px;align-items:center}
 .wk-fxed input{min-width:0;flex:1;height:var(--btn-sm-h);padding:0 6px;border:1px solid var(--line);border-radius:var(--r-6);font:var(--fs-12-5) var(--sans)}
 .wk-admro{font-size:var(--fs-13)}
+/* 캘린더(PC) 오늘 = 날짜 칸부터 휴무 칸까지 한 줄 윤곽선 (2026-12-03 운영팀 「오늘인 경우 일자~휴무 열까지 윤곽선 · 배경만 칠해져서 잘 안 보임」) */
+.wk-g td.today{border-left:2px solid var(--pine);border-right:2px solid var(--pine)}
+.wk-g tr.wk-dr td.today{border-top:2px solid var(--pine)}
+.wk-g tr.wk-or td.today{border-bottom:2px solid var(--pine)}
