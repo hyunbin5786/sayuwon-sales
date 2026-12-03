@@ -37,7 +37,7 @@ function tkHTML(T){
   const today=ymd(new Date()), key=esc([T.kind, T.rid, T.tid, T.day].join('|'));
   //  근태 「출근 찍기」 · 「퇴근 찍기」 (2026-12-01 · js/opslib.js opsAttTasks): 체크 = 지금 시각으로 찍기 (js/group/16-etc-tasks.js attDone) · 이름 · 마감은 못 고침
   if(T.kind==='a') return `<li class="tk today" data-tk="${key}"><div class="tk-main"><label class="my-ck" title="체크하면 지금 시각으로 찍음"><input type="checkbox" data-attck="${esc(T.tid)}"></label><span class="tk-title">${esc(T.title)}</span></div>`
-    + `<div class="tk-meta"><button type="button" class="tk-ctl tk-src" ${T.srcAttr} title="근태 창 (출근 · 퇴근 시각)">근태</button><span class="tk-when">${esc(opsDateLabel(T.day))} <small>${tkDueTxt(T.due)}</small></span></div></li>`;
+    + `<div class="tk-meta"><button type="button" class="tk-ctl tk-src" ${T.srcAttr} title="근태 창 (출근 · 퇴근 시각)">근태</button><span class="tk-when">${esc(opsDateLabel(T.day))} <small>${tkDueTxt(T.due)}</small>${T.time ? ` <b class="tk-time" title="알림 시각">${esc(T.time)}</b>` : ''}</span></div></li>`;
   const cls = T.done ? ' done' : T.due && T.due<today ? ' late' : T.due===today ? ' today' : '';
   const ck = T.done
     ? `<label class="my-ck" title="체크를 풀면 다시 열림"><input type="checkbox" checked ${T.kind==='e' ? `data-etcundo="${esc(T.rid)}|${esc(T.day)}"` : `data-myunck="${T.kind}|${esc(T.rid)}|${esc(T.tid)}"`}></label>`

@@ -168,8 +168,8 @@ function opsAttTasks(items, name, d){ if(!name || (typeof SY_DEV!=='undefined' &
   if((opsAttHist(items, 'workcfg')||{}).attOutTask===false) return [];   // 근무일정표 「알림」 의 퇴근 찍기 켜기 (2026-12-03)
   if(!opsAttWork(items, name, d) && !opsAttRec(items, name, d).in) return [];
   { const lv=opsLeaveOn(opsLeaves(items), name, d); if(lv && !OPS_LV_HALF.includes(lv.kind) && !opsAttRec(items, name, d).in) return []; }   // 하루 휴가(연차 등)인 날은 퇴근 찍기 없음 (2026-12-02)   // 2026-12-02 운영팀 「퇴근찍기는 왜 나의 할일에 안 떠」: 근무표에 그날 근무가 아니어도 출근이 찍혀 있으면 퇴근 찍기를 냄
-  const r=opsAttRec(items, name, d), T=(tid, title)=>({kind:'a', rid:'att', tid, day:d, title, due:d, list:OPS_ATT_CAT, done:false, memo:'', subs:[], src:'근태', srcAttr:'data-goopen="index.html#att"', link:1, canDel:false, _r:{}, _t:{}});   // 「근태」 단추 = 근태 창 (index.html#att · js/att.js)
-  return !r.out ? [T('out', '퇴근 찍기')] : []; }   // 「출근 찍기」 과업은 뺌 (2026-12-01 저녁 — 출근은 로그인 · 그날 첫 접속 때 저절로)
+  const r=opsAttRec(items, name, d), T=(tid, title)=>({kind:'a', rid:'att', tid, day:d, title, due:d, time:opsAttDef(items).out, list:OPS_ATT_CAT, done:false, memo:'', subs:[], src:'근태', srcAttr:'data-goopen="index.html#att"', link:1, canDel:false, _r:{}, _t:{}});   // 「근태」 단추 = 근태 창 (index.html#att · js/att.js)
+  return !r.out ? [T('out', '퇴근 찍기')] : []; }   // 퇴근 찍기 = 알림 시각 기본 퇴근 시각(근무일정표 「기본 설정」 · 처음 18:00) — 나의 할일에 「18:00」 · 그 시각에 과업 알림(시각 알림 · js/group/15-lock-popups.js checkTimed) (2026-12-03 운영팀)   // 「출근 찍기」 과업은 뺌 (2026-12-01 저녁 — 출근은 로그인 · 그날 첫 접속 때 저절로)
 //  지금 시각으로 찍기 (tid 'in' = 출근 · 이미 있으면 그대로 / 'out' = 퇴근) → 저장한 줄(item)
 async function opsAttPunch(name, tid, from){ const o={}; new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false}).formatToParts(new Date()).forEach(p=>{ o[p.type]=p.value; });
   const d=`${o.year}-${o.month}-${o.day}`, t=`${String(+o.hour%24).padStart(2,'0')}:${o.minute}`, me=((SY.user && SY.user())||{}).name||name;

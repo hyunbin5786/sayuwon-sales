@@ -683,7 +683,7 @@ function renderDash(){ if(!dashData) return; paintRange();
   const dueFromMy = () => { const E=engine(); if(!E || !me) return null;
     try{ if((E.savedOwner()||'')!==me) return null; const by=new Map();
       E.myDueList().forEach(T=>{ const r=T._r||{}, P=T.kind==='p';
-        if(T.kind==='a'){ by.set('a|'+T.tid, {kind:'근태', rid:'att', name:T.title, q:T.title+' 근태', href:'', due:[{id:T.tid, day:T.day, due:T.day}]}); return; }   // 근태 출근 · 퇴근 찍기 (2026-12-01 · js/opslib.js opsAttTasks)
+        if(T.kind==='a'){ by.set('a|'+T.tid, {kind:'근태', rid:'att', name:T.title, q:T.title+' 근태', href:'', due:[{id:T.tid, day:T.day, due:T.day, time:T.time||''}]}); return; }   // 근태 출근 · 퇴근 찍기 (2026-12-01 · js/opslib.js opsAttTasks)
         if(T.kind==='e'){ by.set('e|'+T.rid, {kind:'기타', rid:T.rid, name:T.title||'(업무)', q:T.title||'', href:'#mypop', acc:(T.d && T.d.acc)||'', go:(opsTaskLink(T.d)||{}).href||'', gsrc:(opsTaskLink(T.d)||{}).src||'', due:[{day:T.day, due:T.day, time:T.time||'', more:(T.before||[]).length}]}); return; }
         const k=T.kind+'|'+T.rid;
         if(!by.has(k)) by.set(k, {kind:P?'개인':'단체', rid:T.rid, name:P ? (r.contact||r.phone||'(이름 없음)') : (r.org||r.contact||r.phone||'(업체 미정)'), q:(P ? [r.contact,r.phone] : [r.org,r.contact,r.phone]).join(' '), href:(P?'personal.html':'group.html')+'?open='+encodeURIComponent(T.rid), due:[]});

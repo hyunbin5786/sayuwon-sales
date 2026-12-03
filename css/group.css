@@ -977,6 +977,7 @@ li.tk.done .tk-title s{color:var(--muted);font-weight:400}
 .tk-meta .timepick.lab{background:var(--card-2);color:var(--ink);font-weight:400}   /* 반복 업무: 「12/1(화) 오늘」 글자가 시각 단추 (2026-12-02) */
 .tk-meta .timepick.lab small{color:var(--muted)}
 .tk-meta .timepick.lab b{color:var(--pine);margin-left:2px}
+.tk-meta .tk-when .tk-time{color:var(--pine);margin-left:4px}   /* 근태 퇴근 찍기의 알림 시각 (2026-12-03 · 바꿀 수 없는 글자 — 근무일정표 「기본 설정」의 퇴근 시각) */
 #tbdList .tk-time{color:var(--pine)}
 .tk-due{display:inline-flex;align-items:center;gap:5px;font-size:var(--fs-12);color:var(--muted)}
 .tk-due .dbox input.dtxt{height:26px;width:112px;border-radius:var(--r-13);text-align:center}

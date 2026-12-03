@@ -166,11 +166,11 @@ function alertList(){
 //  담당이 여러 명이면 모두의 나의 할일에 있으므로 모두에게 · 한 사람이 체크하면 모두에게서 빠짐 · 반복 업무는 그 날의 시각
 //  화면(첫 화면 · 단체 · 개인고객)이 하나는 열려 있어야 함 — 닫아 둔 브라우저에는 못 보냄
 const timedDay = T => T.kind==='e' ? T.day : T.due;
-const timedNow = T => !!T.time && T.kind!=='a' && SY_ALERT.timedDue(timedDay(T), T.time);
+const timedNow = T => !!T.time && SY_ALERT.timedDue(timedDay(T), T.time);
 const timedKey = T => `${timedDay(T)}|t:${[T.kind, T.rid, T.tid||''].join(':')}@${T.time}`;
 const timedId = T => [T.kind, T.rid, T.tid||''].join(':');
 // 그 과업의 시각이 지났나 (오늘 · 안 끝낸 것) — 알림 창에서 빨강 (2026-12-02)
-const timedPassed = T => { if(!T || !T.time || T.kind==='a' || timedDay(T)!==ymd(new Date())) return false; const d=new Date(); return d.getHours()*60+d.getMinutes() >= (+T.time.slice(0,2))*60+(+T.time.slice(3)); };
+const timedPassed = T => { if(!T || !T.time || timedDay(T)!==ymd(new Date())) return false; const d=new Date(); return d.getHours()*60+d.getMinutes() >= (+T.time.slice(0,2))*60+(+T.time.slice(3)); };
 // 시각 알림이 연 알림 창(group.html?alert=1&only=종류:id:과업,…)은 그 과업만 보임 (2026-12-02 · 운영팀 「내가 정한 시각에는 그 과업에 대한 알림 한 번 · 정기 알림 때는 전체」)
 const ALERT_ONLY = (()=>{ const v=new URLSearchParams(location.search).get('only'); return v ? new Set(v.split(',')) : null; })();
 //  정기 알림(나의 할일 설정의 하루 몇 번)과 같은 분이면 따로 띄우지 않고 그 정기 알림(전체)에 맡김 — 그 정기 알림을 아직 안 봤을 때만 (이 다음에 checkTbdPopup 이 띄움)
