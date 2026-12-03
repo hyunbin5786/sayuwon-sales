@@ -48,7 +48,7 @@ README 에는 고객 자료 · 직원 이름 · 사번 · 열쇠를 적지 않�
 1. 휴대폰 폭(좁은 화면)에서는 한 화면의 덩어리들 — 제목 줄 · 체크 칸 · 목록을 고르는 단추 줄 · 큰 단추 · 찾기 같은 상자 · 목록 — 이 **모두 같은 왼쪽 끝 · 오른쪽 끝에 맞아 화면 폭을 꽉 채운다.** 어느 하나만 좁게 들어가 있으면 안 된다.
 2. 휴대폰으로 쓰는 화면을 만들거나 고치면, 올리기 전에 **좁은 폭으로 띄워 덩어리마다 왼쪽 · 오른쪽 끝이 같은지 본다** (눈으로만 보지 말고 자리 값을 재어 본다). 가로로 밀리는 것(옆 스크롤)도 없어야 한다.
 3. 좁아지는 흔한 까닭: PC 에서 닫기 × 자리로 비워 둔 제목 줄의 오른쪽 여백 · 단추 묶음의 바깥 여백 · PC 용으로 정해 둔 너비. 휴대폰 폭에서는 이것들을 없앤다.
-4. **휴대폰에서 페이지가 좌우로 밀리는 일은 절대 없다** (2026-12-03 운영팀 「절대 좌우로 스크롤이 안되게」): 화면 폭은 늘 기기 폭 그대로 · 꼭 넓어야 하는 표는 그 상자(`.tw` 등 `overflow-x:auto`) 안에서만 옆으로 넘긴다. 공통 안전장치(화면에서 할 일 없음): `css/menu.css` 폭 700 아래 `html,body{overflow-x:clip}`(넘친 것을 잘라 냄 · `hidden` 이 아니라 `clip` 이라 머리줄 sticky 가 안 깨짐 · 핀치 확대는 그대로) · `body{overflow-wrap:break-word}`(띄어쓰기 없는 긴 주소 · 메일은 칸 끝에서 줄바꿈) · 아이폰 입력 칸 저절로 확대 막기(`js/common.js` 맨 아래 · 아이폰에만 `maximum-scale=1` — 핀치 확대는 됨). 안전장치는 덮개일 뿐이라, 새 화면 · 고친 화면은 360 · 390 폭에서 `document.documentElement.scrollWidth === innerWidth` 와 요소마다 오른쪽 끝을 재어 실제로 넘치지 않게 만든다(가로로 놓인 칸은 `min-width:0`).
+4. **휴대폰에서 페이지가 좌우로 밀리는 일은 절대 없다** (2026-12-03 운영팀 「절대 좌우로 스크롤이 안되게」): 화면 폭은 늘 기기 폭 그대로 · 꼭 넓어야 하는 표는 그 상자(`.tw` 등 `overflow-x:auto`) 안에서만 옆으로 넘긴다. 공통 안전장치(화면에서 할 일 없음 · `css/menu.css` 「휴대폰 좌우 밀림 막기」 · 고객 견적 요청은 `document/css/document.css` 맨 아래에 같은 것): 폭 700 아래 `html{overflow-x:hidden}` + `body{overflow-x:clip}`(넘친 것을 잘라 냄 · 아이폰이 처음 열 때 넓은 내용에 맞춰 화면을 축소해 보이던 것도 막음 · **body 에 `hidden` 을 쓰면 머리줄 sticky 가 깨지니 body 는 `clip`**) · `body{overflow-wrap:break-word}`(띄어쓰기 없는 긴 주소 · 메일은 칸 끝에서 줄바꿈) · 아이폰(`@supports (-webkit-touch-callout:none)`)에서만 입력 칸 글자 16(작으면 누를 때 저절로 확대돼 밀림). **핀치 확대는 막지 않는다** — viewport 는 모든 HTML 이 `width=device-width, initial-scale=1` 그대로, `user-scalable=no` · `maximum-scale` 을 쓰지 않는다. 안전장치는 덮개일 뿐이라, 새 화면 · 고친 화면은 360 · 375 · 390 · 430 폭(크롬 기기 흉내)으로 처음 열 때 `innerWidth === 기기 폭` · `document.documentElement.scrollWidth === innerWidth` 와 요소마다 오른쪽 끝을 재어 실제로 넘치지 않게 만든다(가로로 놓인 칸은 `min-width:0`). 넘치는 것이 있으면 크롬 기기 흉내에서 `innerWidth` 가 기기 폭보다 커진다 — 아이폰에서 처음에 축소돼 보이는 것과 같은 까닭.
 
 **여섯 — 저장하지 않은 수정이 있으면 「저장」 단추에 노란 점 (2026-11-28 운영팀이 정함 · 모든 화면 같게):**
 
@@ -140,7 +140,7 @@ README 에는 고객 자료 · 직원 이름 · 사번 · 열쇠를 적지 않�
 | 멤버가 아닌 사람 넣기 | 서버 `memberAdd` + 임시 사번 `NEW-…` (본보기 `newMemberAsk` · `ensureMember`) | 헌법 아홉 |
 | 덜 만든 화면 가리기 | `DEV_PAGES` 에 파일 이름 | `js/common.js` (6절) |
 | 붙여넣기 앞뒤 빈칸 없애기 | 할 일 없음 — 모든 글자 칸에 저절로 · 빼려면 `data-notrim` · 붙여넣기를 직접 처리할 때 `SY.trimEdge(글)` | `js/common.js` 맨 아래 (헌법 열넷) |
-| 휴대폰 좌우 밀림 막기 | 할 일 없음 — `css/menu.css` 를 읽으면 저절로(폭 700 아래 `overflow-x:clip` · 긴 낱말 줄바꿈) · 아이폰 입력 확대 막기는 `js/common.js` · 넓은 표는 `.tw` 상자(`overflow-x:auto`) 안에서만 | `css/menu.css` 「휴대폰 좌우 밀림 막기」 · `js/common.js` 맨 아래 (헌법 다섯) |
+| 휴대폰 좌우 밀림 막기 · 아이폰 처음 폭 | 할 일 없음 — `css/menu.css` 를 읽으면 저절로(폭 700 아래 html `hidden` · body `clip` · 긴 낱말 줄바꿈 · 아이폰 입력 칸 글자 16) · 넓은 표는 `.tw` 상자(`overflow-x:auto`) 안에서만 · viewport 에 `maximum-scale` 금지 | `css/menu.css` 「휴대폰 좌우 밀림 막기」 · `document/css/document.css` 맨 아래 (헌법 다섯) |
 | 말풍선(마우스를 올리면 뜨는 설명) | `title="글"` 만 — 공통 말풍선으로 저절로 · 빼려면 `data-notip` | 「말풍선」 `.sy-tip` · `js/common.js` 맨 아래 (헌법 열다섯) |
 
 **열넷 — 다른 곳에서 붙여 넣은 글의 앞뒤 빈칸은 저절로 없앤다 (2026-12-03 운영팀이 정함 · 「모든 곳에 다 해당」):**

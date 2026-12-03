@@ -461,3 +461,6 @@ html.reqhtml, html.reqhtml body{height:auto; min-height:100%; overflow:visible}
 .rv-lost li + li{margin-top:3px}
 /* 다른 종류의 문서(견적서 ↔ 거래명세서)가 먼저 나갔을 때 그 문서와 견준 내용 (2026-11-26 · document.js paintOther) */
 #otherinfo:not(:empty){margin-bottom:16px}
+/* 휴대폰 좌우 밀림 막기 · 아이폰 입력 칸 확대 막기 (2026-12-03 · css/menu.css 와 같음 — 고객 견적 요청 화면은 menu.css 를 읽지 않아 여기에도. 출력물 · 이미지에는 영향 없음) */
+@media (max-width:700px){ html,html.reqhtml{overflow-x:hidden} body,html.reqhtml body{overflow-x:clip;overflow-wrap:break-word} }
+@supports (-webkit-touch-callout:none){ @media (max-width:700px){ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=button]):not([type=submit]),select,textarea{font-size:var(--fs-16) !important} } }

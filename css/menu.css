@@ -34,7 +34,10 @@ header .smenu-btn:hover,header .smenu-btn.on{background:var(--white-a25)}
 html{scrollbar-gutter:stable}   /* 2026-12-03: 화면 가로를 처음부터 일정하게 — 스크롤 막대 자리를 늘 비워 둠(짧은 화면에서 창 · 메뉴가 열려 html 이 overflow:hidden 이 되면 그 자리만큼 화면이 좁아졌다 넓어졌다 하던 것 · 휴대폰은 막대가 겹쳐 떠서 자리 0) */
 html.smenu-open{overflow:hidden}
 /* 휴대폰 좌우 밀림 막기 (2026-12-03 · 헌법 다섯 「좌우 스크롤 절대 없음」): ① 띄어쓰기 없는 긴 글(주소 · 메일 · 긴 숫자)은 칸 끝에서 줄을 바꿈(넘칠 때만 · 보통 글은 그대로) ② 그래도 넘치는 것이 생기면 마지막 안전장치로 화면 폭 밖을 잘라 냄 — clip 은 스크롤 상자를 만들지 않아 머리줄(sticky)이 그대로 붙어 있음(hidden 은 깨짐) · 넓은 표는 각 화면의 .tw 상자 안에서만 옆으로 넘김 · 핀치 확대는 그대로 */
-@media (max-width:700px){ html,body{overflow-x:clip} body{overflow-wrap:break-word} }
+/*  html 은 hidden(오래된 아이폰 사파리도 아는 값 · html 의 값은 화면 전체로 옮겨 가 html 자체가 스크롤 상자가 되지 않음 → sticky 그대로) · body 는 clip(hidden 이면 body 가 스크롤 상자가 돼 sticky 가 깨짐). 이것으로 아이폰이 처음 열 때 넓은 내용에 맞춰 화면을 축소해 보이던 것도 막음 */
+@media (max-width:700px){ html{overflow-x:hidden} body{overflow-x:clip;overflow-wrap:break-word} }
+/* 아이폰 입력 칸 글자 16 (2026-12-03): 아이폰 사파리는 글자가 16px 보다 작은 칸을 누르면 화면을 저절로 확대해 좌우로 밀림 → 아이폰(사파리 · -webkit-touch-callout 을 아는 곳)의 휴대폰 폭에서만 입력 칸 글자를 16 으로. 핀치 확대는 그대로 · PC · 안드로이드는 그대로 */
+@supports (-webkit-touch-callout:none){ @media (max-width:700px){ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=button]):not([type=submit]),select,textarea{font-size:var(--fs-16) !important} } }
 @media (max-width:520px){header .smenu-btn span{display:none}}
 .smenu .sm-g,.smenu .sm-top{flex:none}   /* 묶음이 줄어들어 잘리지 않게 (패널이 스크롤) */
 /* 나의 할일 버튼 (헤더에 없던 화면에 menu.js가 붙임) */
