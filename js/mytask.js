@@ -67,7 +67,7 @@ function tkHTML(T){
     + `<div class="tk-meta">${meta.join('')}</div>`
     + `<div class="tk-subs">${T.subs.map(s=>`<span class="tk-sub${s.done?' on':''}"><label><input type="checkbox" ${T.kind==='e' ? `data-etcsub="${esc(T.rid)}|${esc(T.day)}|${esc(s.id)}"` : `data-tksub="${esc(s.id)}"`}${s.done?' checked':''}> ${esc(s.title)}</label>${s.fixed?'':`<button type="button" class="tk-ctl tk-subx" ${T.kind==='e' ? `data-etcsubx="${esc(T.rid)}|${esc(s.id)}"` : `data-tksubx="${esc(s.id)}"`} title="세부 과업 빼기">×</button>`}</span>`).join('')}`
     + `<input class="tk-ctl tk-subin" data-tksubin data-ime="ko" placeholder="+ 세부 과업 추가 (적고 Enter)" autocomplete="off"></div>`
-    + `<textarea class="tk-ctl tk-memoin" data-tkmemoin data-ime="ko" rows="1" placeholder="메모">${esc(T.memo)}</textarea>`
+    + `<textarea class="tk-ctl tk-memoin" data-tkmemoin data-fold="3" data-ime="ko" rows="1" placeholder="메모">${esc(T.memo)}</textarea>`   // 긴 메모(메일 전문 등)는 3줄 · 「자세히」 (2026-12-03 · js/keepsize.js)
     + `</li>`;
 }
 const tkListHTML = (list, empty) => list.length ? `<ul class="pc-list tk-list">${list.map(tkHTML).join('')}</ul>` : (empty ? `<p class="hint">${empty}</p>` : '');
@@ -126,7 +126,7 @@ document.addEventListener('keydown', e=>{ const t=e.target; if(!t.matches?.('[da
   const v=t.value.trim(), K=tkKeyOf(t); if(!v || !K) return; t.disabled=true; const key=K.li.dataset.tk;
   tkMut(K, (x, now)=>{ x.xsubs=[...(x.xsubs||[]), {id:'x'+Date.now().toString(36), title:v, done:false}]; tkSubsDone(x, now); }, d=>{ d.subs=[...(d.subs||[]), {id:'s'+Date.now().toString(36), title:v}]; }, `세부 과업 추가: ${v}`)
     .then(()=>{ const li=[...document.querySelectorAll('.tk[data-tk]')].find(l=>l.dataset.tk===key); li?.querySelector('[data-tksubin]')?.focus(); }); });
-const tkGrow = el => { el.style.height='auto'; el.style.height=Math.max(30, el.scrollHeight+2)+'px'; };
+const tkGrow = el => { if(el.hasAttribute('data-fold') && window.syGrow) return;   /* 높이는 js/keepsize.js (접히는 긴 글) */ el.style.height='auto'; el.style.height=Math.max(30, el.scrollHeight+2)+'px'; };
 document.addEventListener('input', e=>{ if(e.target.matches?.('[data-tkmemoin]')) tkGrow(e.target); });
 document.addEventListener('focusin', e=>{ if(e.target.matches?.('[data-tkmemoin]')) tkGrow(e.target); });
 document.addEventListener('change', e=>{

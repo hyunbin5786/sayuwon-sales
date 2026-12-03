@@ -119,6 +119,7 @@ README 에는 고객 자료 · 직원 이름 · 사번 · 열쇠를 적지 않�
 | 기능 설명 「?」 토글 | 제목 `sy-ttl` + 단추 `sy-help` + 상자 `sy-helpbox` | 「기능 설명 ? 토글」 (헌법 열하나) |
 | 알림 관리 단추 · 창 | 머리줄 `<button class="sy-albtn">알림 관리</button>` · 창 `section.panel.sy-alwin` · `.sy-alform` · `.sy-allist` | 「알림 관리」 (본보기 `js/promo.js` · `js/agency.js` · `js/ment.js`) |
 | 설정 창(사이드바) | `SY.settings({id, title, sections, top})` · HTML 로 적은 창은 `SY.setWin(창)` | 「설정 창」 (헌법 열둘 — 설정 통합 세션이 넣는 중) |
+| 접히는 긴 글(긴 메모 3줄 + 「자세히 ▾」) | `<textarea data-fold="3">` (숫자 = 접었을 때 줄 수 · 짧으면 단추 없이 자동 높이 그대로) | `js/keepsize.js` (그 파일을 읽는 화면 · 본보기 개인고객 과업 메모 · `js/mytask.js` 메모) |
 | 날짜 칸(방문일 방식) | `<input type="date">` 를 `SY.dateBox(칸)` · 한꺼번에 `SY.enhanceDates(root)` · 글자 `SY.dateDisp` · `SY.ymd` · `SY.parseDateText` | `js/common.js` (8절) |
 | 전화번호 칸 | `<input type="tel" data-tel>` · `SY.fmtPhone` · 빈 값 `SY.telBlank` | `js/common.js` 맨 아래 (8절) |
 | 시각 단추 | `SY.timeBtn(time, attrs, label)` · `SY.timeOk` | `js/common.js` |

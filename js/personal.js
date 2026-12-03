@@ -98,21 +98,25 @@ const pchanList = r => { let j=null; try{ j=JSON.parse((r&&r.history)||'{}')||{}
 function pchans(){ const p=pending.filter(x=>x.action==='put' && x.item.id===PCHANS_ID).pop(); return pchanList(p ? p.item : pchanRec); }
 function chanDefault(){ return pchans()[0]||''; }
 const CAT_DEFAULT='문의';   // 새 기록은 이 구분이 골라져 있음 (2026-11-24 · 예전엔 비어 있다가 저장할 때 문의로)
-function blankForm(){ return {cat:CAT_DEFAULT, channel:chanDefault(), reportTo:'', reserved:'', name:'', phone:'', email:'', date:'', people:'', product:'', note:'', tasks:[]}; }   // product = 상품 정보 (2026-11-27 · 기록의 history.product + 비고 칸 「상품 …」 · 예전 기록은 비어 있음)
+function blankForm(){ return {cat:CAT_DEFAULT, channel:chanDefault(), reportTo:'', reserved:'', name:'', phone:'', email:'', date:'', people:'', product:'', note:'', mail:'', tasks:[]}; }   // product = 상품 정보 (2026-11-27 · 기록의 history.product + 비고 칸 「상품 …」 · 예전 기록은 비어 있음)
 let form=blankForm(), saved=JSON.stringify(form);
 const todayYmd = () => ymd(new Date());
 const tasksOfItem = r => { try{ const h=JSON.parse(r.history||'{}'); return Array.isArray(h.tasks) ? h.tasks : []; }catch(_){ return []; } };
-const FIELDS=[['fName','name'],['fPhone','phone'],['fEmail','email'],['fDate','date'],['fPeople','people'],['fProduct','product'],['fNote','note']];
+const FIELDS=[['fName','name'],['fPhone','phone'],['fEmail','email'],['fDate','date'],['fPeople','people'],['fProduct','product'],['fNote','note'],['fMail','mail']];   // mail = 메일 전문 (2026-12-03 · 채널 메일 · 기록의 history.mail · 예전 기록은 비어 있음)
 // 관여한 사람 (2026-11-30 · SY.involved): 이름마다 한 칸 · 담당은 초록 · 마우스를 올리면 한 일(담당 · 받음 · 과업 추가 · 과업 완료 · 고침)
 const invHtml = r => SY.involved(r).map(o=>`<span class="pv-n${o.roles.includes('담당')?' own':''}" title="${esc(o.roles.join(' · '))}">${esc(o.name)}</span>`).join('');
 function paintForm(force){
   FIELDS.forEach(([id,k])=>{ const el=$('#'+id); if((force || document.activeElement!==el) && el.value!==(form[k]||'')) el.value=form[k]||''; });   // ||'' = 예전 사본에 없던 칸(이메일 · 2026-11-30)
-  paintTasks(); paintChips();
+  paintTasks(); paintChips(); paintMail();
   $('#startedAt').textContent = startedAt ? `통화 시작 ${dtLabel(startedAt.toISOString())}` : '';
   $('#state').textContent = isDirty() ? '저장하지 않은 내용이 있습니다 (30초 뒤 자동 저장)' : (cur ? (lastAuto ? `자동 저장 ${new Date(lastAuto).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}` : '저장됨') : '');
   paintDirtyDots();   // 저장 안 한 변경: 저장 버튼 · 그 과업의 「저장」에 노란 점 (단체 화면과 같음)
   syncDates();   // 날짜 칸 글자 (요일)
 }
+// 채널 메일 (2026-12-03 · 운영팀 「메일 포워딩은 메일 전문을 붙여 넣게」): 문의 내용은 한 줄 · 아래 메일 전문 칸 · 다른 채널이어도 전문이 적혀 있으면 칸은 보임
+const isMailCh = c => String(c||'').includes('메일');
+function paintMail(){ const on=isMailCh(form.channel) || !!String(form.mail||'').trim(), F=$('#callForm'); $('#mailF').hidden=!on;
+  if(F.classList.contains('mail')!==on){ F.classList.toggle('mail', on); const n=$('#fNote'); delete n.dataset.minh; n.style.height=''; if(window.syGrow) syGrow(n); } }   // 문의 내용 칸의 가장 작은 높이(js/keepsize.js 자동 높이)를 새 크기로
 // 이 통화의 추후 과업: 안 끝난 것(마감일 순) → 끝난 것
 const isDirty = () => JSON.stringify(form)!==saved;
 const fmtPhone = SY.fmtPhone;   // 공통 (js/common.js)
@@ -166,7 +170,7 @@ function paintTasks(){
       + (t.done ? '' : SY.timeBtn(t.time, `data-ptime="${esc(t.id)}"`))   // 알림 시각 (2026-12-01 · 그 시각 몇 분 전에 과업 알림)
       + `<button type="button" class="tsave" data-tsave="${esc(t.id)}" title="이 과업의 고친 내용(체크 · 제목 · 마감일 · 메모 · 세부 과제)을 지금 저장">저장</button>`
       + `<button type="button" class="del" data-tdel="${esc(t.id)}" title="이 과업 삭제 (확인 뒤)" aria-label="과업 삭제">×</button></span></div>`
-      + subsHTML(t) + `<textarea data-tm="${esc(t.id)}" lang="ko" data-ime="ko" placeholder="메모">${esc(t.memo||'')}</textarea></li>`; }).join('');
+      + subsHTML(t) + `<textarea data-tm="${esc(t.id)}" data-fold="3" lang="ko" data-ime="ko" placeholder="메모">${esc(t.memo||'')}</textarea></li>`; }).join('');
   enhanceDates(box);   // 마감일 = 방문일 방식 날짜 칸
 }
 // 다른 사람 · 다른 PC 가 체크한 과업을 열어 둔 통화에도 받음 (2026-12-01 · 담당이 여러 명이면 한 사람이 체크하면 모두에게서 끝)
@@ -218,7 +222,7 @@ $('#taskList').addEventListener('click', e=>{ const b=e.target.closest('button')
 });
 $('#taskList').addEventListener('keydown', e=>{ if(e.target.dataset.tttl!==undefined){ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); e.target.blur(); } else if(e.key==='Escape'){ const t=(typeof taskOf==='function'?taskOf:(id=>tasks.find(x=>x.id===id)))(e.target.dataset.tttl); if(t) e.target.value=t.title; e.target.blur(); } } });   // 과업 제목: Enter = 확정, Esc = 되돌리기
 $('#taskList').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing && e.target.dataset.xadd!==undefined){ e.preventDefault(); addXsub(e.target.dataset.xadd); } });   // 세부 과제: 적고 Enter
-$('#taskList').addEventListener('input', e=>{ const id=e.target.dataset.tm; if(!id) return; const t=taskOf(id); if(t){ t.memo=e.target.value; delete t.memoAuto; touchSoon(); } });   // 메모를 직접 고치면 문의 내용을 더 따라가지 않음
+$('#taskList').addEventListener('input', e=>{ const id=e.target.dataset.tm; if(!id) return; const t=taskOf(id); if(t){ t.memo=e.target.value; delete t.memoAuto; delete t.memoMail; touchSoon(); } });   // 메모를 직접 고치면 문의 내용을 더 따라가지 않음
 $('#taskList').addEventListener('focusout', e=>{ if(e.target.dataset.tm!==undefined) setTimeout(()=>{ taskSave(); paintForm(); },0); });   // 메모는 칸을 벗어나면 저장
 // 끌어서 순서 바꾸기 (⠿ 를 잡고)
 let dragId=null;
@@ -243,9 +247,9 @@ function toItem(f=form, base=cur){
     takenBy: base ? (base.takenBy || user.name || '') : (user.name || ''), owner: base && base.owner && (h.ownerSet || (f.tasks||[]).some(t=>SY.whoList(t).includes(user.name))) ? base.owner : (user.name || ''), callType: CALL_TYPE,   // 과업 담당으로만 맡은 사람(2026-11-30)이 저장해도 통화 담당은 그대로 · h.ownerSet = 첫 화면에서 담당자를 바꾼 통화 (2026-11-30 · js/commonmgr.js dwSave) — 그 뒤로는 저장해도 담당이 그대로
     summary: [first, open ? `추후 과업 ${open}건` : ''].filter(Boolean).join(' · '), date: f.date, people: f.people,
     contact: f.name, phone: f.phone, email: String(f.email||'').trim(), note: f.note, memo: [f.cat&&`구분 ${f.cat}`, f.channel&&`채널 ${f.channel}`, f.product&&`상품 ${f.product}`, f.reportTo&&`보고전달자 ${f.reportTo}`, f.reserved&&`예약 여부 ${f.reserved}`].filter(Boolean).join(' / '),   // 시트 비고 칸에도 보이게
-    history: JSON.stringify({...h, h:h.h||[], eds:[...new Set([...(Array.isArray(h.eds)?h.eds:[]), base&&base.owner, user.name].map(s=>String(s||'').trim()).filter(Boolean))], tasks:f.tasks, cat:f.cat||'', channel:f.channel||'', product:f.product||'', reportTo:f.reportTo||'', reserved:f.reserved||''}) };
+    history: JSON.stringify({...h, h:h.h||[], eds:[...new Set([...(Array.isArray(h.eds)?h.eds:[]), base&&base.owner, user.name].map(s=>String(s||'').trim()).filter(Boolean))], tasks:f.tasks, cat:f.cat||'', channel:f.channel||'', product:f.product||'', mail:String(f.mail||'').trim(), reportTo:f.reportTo||'', reserved:f.reserved||''}) };
 }
-function fromItem(r){ let h={}; try{ h=JSON.parse(r.history||'{}')||{}; }catch(_){} return { cat:h.cat||'', channel:h.channel||'', reportTo:h.reportTo||'', reserved:h.reserved||'', name:r.contact||'', phone:r.phone||'', email:r.email||'', date:String(r.date||'').slice(0,10), people:r.people||'', product:h.product||'', note:r.note||'', tasks:tasksOfItem(r).map(t=>({...t})) }; }
+function fromItem(r){ let h={}; try{ h=JSON.parse(r.history||'{}')||{}; }catch(_){} return { cat:h.cat||'', channel:h.channel||'', reportTo:h.reportTo||'', reserved:h.reserved||'', name:r.contact||'', phone:r.phone||'', email:r.email||'', date:String(r.date||'').slice(0,10), people:r.people||'', product:h.product||'', mail:h.mail||'', note:r.note||'', tasks:tasksOfItem(r).map(t=>({...t})) }; }
 // ===================== 구분 · 예약 여부 (하나 고르기, 다시 누르면 해제) =====================
 // 구분: 처음엔 기본(예약취소 · 결제링크 · 기타문의). ＋로 추가 · 칩의 ×로 삭제(기본도 삭제 가능) → 공유 기록 한 줄(id pcats, 통화 구분 '개인구분')에 전체 목록으로 저장 → 모든 사람 화면에 같게
 //  (예전 저장 모양 {cats:[추가한 것]} 은 기본 + 추가로 읽음, 새 모양은 {cats:[전체], full:true})
@@ -376,7 +380,7 @@ $('#pasteDo').onclick=()=>{
 $('#pasteClose').onclick=closePaste;
 $('#pasteModal').addEventListener('click', e=>{ if(e.target.id==='pasteModal') closePaste(); });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#pasteModal').hidden){ e.preventDefault(); closePaste(); } });
-const hasContent = () => !!(form.note.trim() || String(form.product||'').trim() || String(form.email||'').trim() || form.name.trim() || form.phone.trim() || form.tasks.length);
+const hasContent = () => !!(form.note.trim() || String(form.mail||'').trim() || String(form.product||'').trim() || String(form.email||'').trim() || form.name.trim() || form.phone.trim() || form.tasks.length);
 function save(auto){
   clearTimeout(autoT);
   if(!hasContent()){ if(!auto) toast('문의 내용이나 고객 정보를 넣어 주세요.'); return; }
@@ -387,7 +391,10 @@ function save(auto){
   if(!cur && !form.tasks.some(t=>t.id==='inqcheck')) form.tasks.push({id:'inqcheck', title:inqTitle(), done:false, memo:'', titleAuto:1, at:new Date().toISOString(), due:todayYmd(), by:user.name||'', auto:1});
   { const ic=form.tasks.find(t=>t.id==='inqcheck');
     if(ic && ic.memoAuto){ if(ic.memo.trim()===form.note.trim() && !ic.titleSet){ ic.memo=''; ic.titleAuto=1; } delete ic.memoAuto; }   // 예전 모양(메모 = 문의 내용) → 이름 = 문의 내용
-    if(ic && ic.titleAuto && !ic.titleSet) ic.title=inqTitle(); }
+    if(ic && ic.titleAuto && !ic.titleSet) ic.title=inqTitle();
+    // 메일 전문 → 이 과업의 메모 (2026-12-03 · 과업 이름 = 문의 내용 그대로) · 메모를 직접 고치면(여기 · 나의 할일) 더 따라가지 않음
+    const mail=String(form.mail||'').trim(); let pm=''; try{ pm=String(JSON.parse(saved).mail||'').trim(); }catch(_){}
+    if(ic && ((ic.memoMail && String(ic.memo||'').trim()===pm) || (!String(ic.memo||'').trim() && mail))){ ic.memo=mail; if(mail) ic.memoMail=1; else delete ic.memoMail; } }
   if(!form.cat){ form.cat=CAT_DEFAULT; if(!pcats().includes(CAT_DEFAULT)) savePcats([CAT_DEFAULT, ...pcats()], `'${CAT_DEFAULT}' 추가 (구분 없이 저장)`); paintChips(); }   // 구분을 안 고르고 저장하면 '문의' (2026-11-18)
   pTaskSync();   // 그사이 다른 사람이 체크한 과업을 먼저 받음 — 예전 상태로 덮지 않게 (2026-12-01)
   const item=toItem(); put(item); cur=item; saved=JSON.stringify(form); startedAt=null;

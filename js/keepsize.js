@@ -31,6 +31,7 @@
   const ok = el => el && el.tagName==='TEXTAREA' && !NO_GROW.has(el.id) && !el.hasAttribute('data-nogrow');
   function grow(el){
     if(!ok(el) || !el.isConnected || !el.offsetParent) return;
+    if(el.hasAttribute('data-fold')) return fold(el);   // 접히는 긴 글 (아래)
     if(!el.dataset.minh){ const h=el.offsetHeight; if(!h) return; el.dataset.minh=String(h); }   // 처음 크기 = 가장 작은 크기
     const min=+el.dataset.minh, cs=getComputedStyle(el), border=(parseFloat(cs.borderTopWidth)||0)+(parseFloat(cs.borderBottomWidth)||0);
     el.style.overflowY='hidden';
@@ -38,6 +39,25 @@
     const need=el.scrollHeight+border, h=Math.max(min, need);
     el.style.height=h+'px'; if(keep!==el.style.height){ /* 높이 바뀜 */ }
   }
+  // ===== 접히는 긴 글 (2026-12-03 · 개인고객 메일 전문 → 과업 메모) =====
+  //  만드는 법: <textarea data-fold="3"> (숫자 = 접었을 때 보이는 줄 수 · 없으면 3) — 글이 그보다 길면 그 줄 수만 보이고 바로 아래 「자세히 ▾」(btn sm) · 누르면 다 보임 · 「접기 ▴」
+  //  짧으면 단추 없이 위 자동 높이 그대로 · 칸을 다시 그려도 펼친 것은 펼친 채(칸 이름 = id · data-tm · 이 화면 안에서만)
+  const foldOpen = new Set();
+  const foldKey = el => el.id || (el.dataset.tm ? 'tm:'+el.dataset.tm : '') || (el.closest('[data-tk]') ? 'tk:'+el.closest('[data-tk]').dataset.tk : '');
+  function fold(el){
+    if(!el.dataset.minh){ const h=el.offsetHeight; if(!h) return; el.dataset.minh=String(h); }
+    const cs=getComputedStyle(el), border=(parseFloat(cs.borderTopWidth)||0)+(parseFloat(cs.borderBottomWidth)||0), pad=(parseFloat(cs.paddingTop)||0)+(parseFloat(cs.paddingBottom)||0);
+    const lh=parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize)||13)*1.5, min=+el.dataset.minh, cap=Math.max(min, Math.ceil((+el.dataset.fold||3)*lh+pad+border));
+    el.style.overflowY='hidden'; el.style.height=min+'px'; const need=el.scrollHeight+border, long=need>cap+2, k=foldKey(el), open=long && foldOpen.has(k);
+    let b=el.nextElementSibling; if(b && !b.hasAttribute('data-foldbtn')) b=null;
+    if(long && !b){ b=document.createElement('button'); b.type='button'; b.className='btn sm'; b.setAttribute('data-foldbtn',''); b.style.marginTop='4px'; el.after(b); }
+    if(!long && b){ b.remove(); b=null; }
+    if(b){ b.textContent=open?'접기 ▴':'자세히 ▾'; b.setAttribute('aria-expanded', String(open)); }
+    el.style.overflowY = long && !open && document.activeElement===el ? 'auto' : 'hidden';   // 접혀 있어도 그 칸에서 글을 고칠 때는 스크롤
+    el.style.height = (long && !open ? cap : Math.max(min, need))+'px';
+  }
+  document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('[data-foldbtn]'); if(!b) return; const el=b.previousElementSibling; if(!el || !el.hasAttribute('data-fold')) return;
+    e.preventDefault(); const k=foldKey(el); foldOpen.has(k) ? foldOpen.delete(k) : foldOpen.add(k); fold(el); });
   window.syGrow = grow;
   const growAll = root => (root.matches && root.matches('textarea') ? [root] : []).concat([...(root.querySelectorAll ? root.querySelectorAll('textarea') : [])]).forEach(el=>requestAnimationFrame(()=>grow(el)));
   document.addEventListener('input', e=>{ if(e.target.tagName==='TEXTAREA') grow(e.target); }, true);
