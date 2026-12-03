@@ -672,7 +672,7 @@ const EXPORT_SQL = () => { const tail = ' WHERE rowid>? ORDER BY rowid LIMIT ?';
   press: 'SELECT rowid AS seq, id, list, cat, media, name, pos, phone, email, memo, ord, updated, "by", deleted FROM press' + tail,
   manual: 'SELECT rowid AS seq, id, kind, cat, title, start, "end", ord, data, updated, "by", deleted FROM manual' + tail,
   clergy: 'SELECT rowid AS seq, id, visit_date, org, name, pos, phone, note, turn, who, added, "by", updated, deleted FROM clergy' + tail,
-  kv: "SELECT rowid AS seq, k, v FROM kv WHERE rowid>? AND k NOT LIKE 'fail:%' AND k<>'qr_rate' AND k<>'rev' ORDER BY rowid LIMIT ?",
+  kv: "SELECT rowid AS seq, k, v FROM kv WHERE rowid>? AND k NOT LIKE 'fail:%' AND k<>'qr_rate' AND k<>'rev' AND k<>'wx' ORDER BY rowid LIMIT ?",
 }; };
 
 // ---------- 바뀜 기다리기 (2026-11-23 · 다른 컴퓨터에도 바로) ----------
@@ -690,6 +690,67 @@ async function waitRev(env, have) {
     await new Promise(r => setTimeout(r, WAIT_MS));
   }
   return { ok: true, rev: cur, changed: false };
+}
+
+// ---------- 날씨 (2026-12-03 · 첫 화면 공지사항의 고정 공지 「군위 날씨」 · js/weather.js) ----------
+//  기상청 단기예보 조회서비스(공공데이터포털 · 비밀 값 KMA_KEY = 일반 인증키 · Decoding · Encoding 어느 것이든) · 로그인 없이(공개 자료 · 받을 자리가 정해져 있음)
+//  kv 'wx' 에 30분 기억 — 그 사이 누가 불러도 기상청을 다시 부르지 않음 (한 번 받을 때 기상청 2번 + 비 · 눈이 있으면 17번)
+//  사유원: 오늘 02시 발표(02:15 전이면 어제 23시 발표)로 오늘 8~18시를 채우고, 더 최근 발표가 있으면 그 시각부터 덮어씀
+//  그 시간대에 비 · 눈이 있으면 17개 시 · 도(도청 · 시청 자리)의 같은 시간대를 02시 발표로
+const WX_HERE = [36.06, 128.66];   // 사유원 (경북 군위 부계면 · 대략)
+const WX_REG = [['11', 37.5665, 126.9780], ['26', 35.1796, 129.0756], ['27', 35.8714, 128.6014], ['28', 37.4563, 126.7052], ['29', 35.1595, 126.8526], ['30', 36.3504, 127.3845], ['31', 35.5384, 129.3114], ['50', 36.4800, 127.2890], ['41', 37.2636, 127.0286], ['42', 37.8813, 127.7298], ['43', 36.6424, 127.4890], ['44', 36.6588, 126.6728], ['45', 35.8242, 127.1480], ['46', 34.8161, 126.4629], ['47', 36.5684, 128.7294], ['48', 35.2280, 128.6811], ['49', 33.4996, 126.5312]];
+function wxGrid(lat, lon) {   // 경위도 → 기상청 격자(nx, ny) — 기상청이 낸 람베르트 변환 그대로
+  const RE = 6371.00877 / 5.0, D = Math.PI / 180, s1 = 30 * D, s2 = 60 * D, olon = 126 * D, olat = 38 * D;
+  let sn = Math.log(Math.cos(s1) / Math.cos(s2)) / Math.log(Math.tan(Math.PI * 0.25 + s2 * 0.5) / Math.tan(Math.PI * 0.25 + s1 * 0.5));
+  const sf = Math.pow(Math.tan(Math.PI * 0.25 + s1 * 0.5), sn) * Math.cos(s1) / sn, ro = RE * sf / Math.pow(Math.tan(Math.PI * 0.25 + olat * 0.5), sn);
+  const ra = RE * sf / Math.pow(Math.tan(Math.PI * 0.25 + lat * D * 0.5), sn);
+  let th = lon * D - olon; if (th > Math.PI) th -= 2 * Math.PI; if (th < -Math.PI) th += 2 * Math.PI; th *= sn;
+  return [Math.floor(ra * Math.sin(th) + 43 + 0.5), Math.floor(ro - ra * Math.cos(th) + 136 + 0.5)];
+}
+const wxKst = () => new Date(Date.now() + 9 * 36e5);
+const wxYmd = d => d.toISOString().slice(0, 10).replace(/-/g, '');
+function wxBases() {   // [하루 전체를 채울 발표, (있으면) 가장 최근 발표] — 발표 뒤 15분쯤부터 받을 수 있음
+  const d = wxKst(), hm = d.getUTCHours() * 60 + d.getUTCMinutes(), today = wxYmd(d);
+  const day = hm >= 135 ? { date: today, time: '0200' } : { date: wxYmd(new Date(d.getTime() - 864e5)), time: '2300' };
+  let last = null; for (const h of [23, 20, 17, 14, 11, 8, 5]) if (hm >= h * 60 + 15) { last = { date: today, time: String(h).padStart(2, '0') + '00' }; break; }
+  return last && last.time !== day.time ? [day, last] : [day];
+}
+async function wxFetch(env, base, nx, ny, n) {
+  const k = String(env.KMA_KEY).trim(), key = k.includes('%') ? k : encodeURIComponent(k);
+  const r = await fetch(`https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getVilageFcst?serviceKey=${key}&pageNo=1&numOfRows=${n}&dataType=JSON&base_date=${base.date}&base_time=${base.time}&nx=${nx}&ny=${ny}`);
+  let j; try { j = JSON.parse(await r.text()); } catch (e) { throw new Error('kma_bad_response ' + r.status); }   // 열쇠가 틀리면 기상청이 JSON 이 아닌 글자로 답함
+  const h = j && j.response && j.response.header; if (!h || h.resultCode !== '00') throw new Error('kma_' + ((h && h.resultCode) || 'err') + (h && h.resultMsg ? ' ' + h.resultMsg : ''));
+  return (((j.response.body || {}).items || {}).item) || [];
+}
+const wxPcp = v => { v = String(v == null ? '' : v); if (!v || v === '강수없음' || v === '0') return 0; if (/미만/.test(v)) return 0.5; const m = v.match(/[\d.]+/); return m ? +m[0] : 0; };   // 「1.0mm 미만」 → 0.5 · 「30.0~50.0mm」 → 30
+function wxHours(items, day, out) {   // 그날 8~18시만 · 시간마다 {h, t 기온, rh 습도, ws 풍속, wd 풍향, sky 하늘(1 맑음 · 3 구름많음 · 4 흐림), pty 강수 형태(0 없음 · 1 비 · 2 비/눈 · 3 눈 · 4 소나기), p 강수량 수, pt 기상청 글자}
+  out = out || {};
+  for (const it of items) { if (String(it.fcstDate) !== day) continue; const h = +String(it.fcstTime).slice(0, 2); if (h < 8 || h > 18) continue;
+    const o = out[h] || (out[h] = { h }), v = it.fcstValue, c = it.category;
+    if (c === 'TMP') o.t = +v; else if (c === 'REH') o.rh = +v; else if (c === 'WSD') o.ws = +v; else if (c === 'VEC') o.wd = +v;
+    else if (c === 'SKY') o.sky = +v; else if (c === 'PTY') o.pty = +v; else if (c === 'PCP') { o.p = wxPcp(v); o.pt = String(v); } }
+  return out;
+}
+async function weather(env) {
+  if (!env.KMA_KEY) return { ok: false, error: 'no_key', api: 19 };
+  const day = wxYmd(wxKst());
+  try { const c = JSON.parse((await kvGet(env, 'wx')) || 'null'); if (c && c.day === day && Date.now() - c.at < 30 * 60 * 1000) return { ok: true, ...c, cached: true, api: 19 }; } catch (x) { /* 다시 받음 */ }
+  const bases = wxBases(), [nx, ny] = wxGrid(WX_HERE[0], WX_HERE[1]);
+  const hrs = wxHours(await wxFetch(env, bases[0], nx, ny, 300), day);
+  if (bases[1]) wxHours(await wxFetch(env, bases[1], nx, ny, 160), day, hrs);   // 최근 발표가 덮어씀 (지난 시각은 앞 발표 그대로)
+  const here = Object.values(hrs).filter(o => o.t != null).sort((a, b) => a.h - b.h);
+  if (!here.length) throw new Error('kma_empty');
+  let nat = null;
+  if (here.some(o => o.p > 0 || o.pty > 0)) {
+    nat = await Promise.all(WX_REG.map(async ([k, la, lo]) => { try {
+      const [x, y] = wxGrid(la, lo), rs = Object.values(wxHours(await wxFetch(env, bases[0], x, y, 300), day)).filter(o => o.t != null), T = rs.map(o => o.t);
+      const RK = { 3: 4, 2: 3, 1: 2, 4: 1 }, pty = rs.reduce((m, o) => (RK[o.pty] || 0) > (RK[m] || 0) ? o.pty : m, 0);   // 그 시간대에서 가장 센 것: 눈 > 비/눈 > 비 > 소나기
+      return { k, p: +rs.reduce((s, o) => s + (o.p || 0), 0).toFixed(1), pty, sky: Math.max(0, ...rs.map(o => o.sky || 0)), hi: T.length ? Math.max(...T) : null, lo: T.length ? Math.min(...T) : null };
+    } catch (e) { return { k, err: 1 }; } }));
+  }
+  const out = { at: Date.now(), day, base: bases.map(b => b.date + b.time), here, nat, src: 'kma' };
+  await kvSet(env, 'wx', JSON.stringify(out));
+  return { ok: true, ...out, api: 19 };
 }
 
 // ---------- 요청 하나 처리 (예전 Apps Script 의 doPost 와 같은 순서) ----------
@@ -713,6 +774,7 @@ export async function api(req, env, origin = '', ip = '') {
   if (a === 'quoteReqAdd') { try { const id = await quoteReqAdd(env, req.item || {}); await bumpRev(env); return { ok: true, id, api: 7 }; } catch (e) { return err('', e); } }   // 고객 견적 요청 넣기 (고객이 로그인 없이)
   if (a === 'import') { try { return { ok: true, imported: await importData(env, req) }; } catch (e) { return err('', e); } }   // 백업에서 되살리기 (서버에 MIGRATE_KEY 가 있을 때만)
   if (a === 'mirror') { try { return { ok: true, ...(await mirror(env, req)) }; } catch (e) { return err('', e); } }   // 테스트 서버에서만 (TEST_SYNC_KEY)
+  if (a === 'weather') { try { return await weather(env); } catch (e) { return { ok: false, error: String((e && e.message) || e), api: 19 }; } }   // 첫 화면 「군위 날씨」 (기상청 · 비밀 값 KMA_KEY · 30분 기억 · 2026-12-03 · api 19)
   // 여기부터 로그인(멤버)만
   if (req.who && isBlocked(await failState(env, ip))) return { ok: false, error: 'too_many' };
   if (!(await authOk(env, req))) { if (req.who) await noteFail(env, ip, req.who.name, req.who.emp); return { ok: false, error: 'bad_key' }; }
@@ -772,7 +834,7 @@ export default {
     if (request.method === 'GET') {
       // 2026-11-23: /file/<id>/<보이는 이름> 도 받음 — 브라우저는 탭 제목 · 저장 이름을 주소 끝에서 가져가므로 화면에 보이는 이름을 주소 끝에 붙임 (뒤 이름은 무시하고 id 로 찾음)
       const m = url.pathname.match(/^\/file\/([a-zA-Z0-9_-]{8,80})(?:\/[^/]*)?$/);
-      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 18, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}) });   // api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
+      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 19, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}), ...(env.KMA_KEY ? { kma: true } : {}) });   // api 19 = 첫 화면 날씨(weather · 기상청 · 로그인 없이 · 2026-12-03 · kma 는 기상청 열쇠가 들어 있을 때만 보임) / api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
       const f = await readFile(env, m[1]);
       if (!f || f.kind !== 'doc') return new Response('파일이 없습니다', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
       const bin = atob(f.data), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
