@@ -579,3 +579,8 @@ async function memoAttach(file){
   memoUpBusy=false; lab.classList.remove('busy'); lab.title='파일 첨부 (사진 · PDF · 엑셀 · 10MB)';
 }
 $('#memoFile').addEventListener('change', e=>{ const f=e.target.files[0]; e.target.value=''; if(f) memoAttach(f); });
+// 넓은 PC(3열)에서 1열 · 3열 윗부분 고정 (2026-12-03 · css/group.css 「1열 · 3열 윗부분 고정」): 머리줄 높이를 재어 --g-head-h 로 (글자 크기 · 줄바꿈으로 바뀜) · 예약을 열면 두 열의 스크롤을 맨 위로
+(function(){ const hd=document.querySelector('body > header'); if(!hd) return;
+  const set=()=>document.documentElement.style.setProperty('--g-head-h', Math.round(hd.getBoundingClientRect().height)+'px');
+  set(); try{ new ResizeObserver(set).observe(hd); }catch(_){ addEventListener('resize', set); } })();
+function pinScrollTop(){ ['#form','#taskList'].forEach(s=>{ const el=$(s); if(el) el.scrollTop=0; }); }

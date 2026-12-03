@@ -42,6 +42,20 @@ header .db-time{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(-
 .form-col{order:1}.checks{order:2}.memo-col{order:3}
 @media (max-width:1180px){.layout{grid-template-columns:1fr 1fr}.memo-col{grid-column:1 / -1}}
 @media (max-width:760px){.layout{grid-template-columns:1fr}}
+/* 2026-12-03 넓은 PC(3열)에서 1열 · 3열 윗부분 고정: 1열 = 「예약 내용」 제목 ~ 사전답사 · 견적서 · 거래명세서 줄까지 · 3열 = 「추후 과업」 ~ 직접 추가 줄까지는 머리줄 바로 아래에 붙어 있고,
+   그 아래(예약 칸 #form · 과업 목록 #taskList)만 열 안에서 스크롤. 2열은 예전처럼 화면과 함께 스크롤. 머리줄 높이 --g-head-h 는 js/group/15-lock-popups.js 가 잼.
+   열이 둘 · 하나로 접히는 폭(1180 아래)에서는 예전처럼 화면 전체가 스크롤 */
+@media (min-width:1181px){
+  .layout{--g-pin-top:calc(var(--g-head-h,92px) + 14px)}
+  .layout > .form-col, .layout > .memo-col{position:sticky;top:var(--g-pin-top);max-height:calc(100dvh - var(--g-pin-top) - 24px);box-sizing:border-box;display:flex;flex-direction:column;min-height:0}
+  .layout > .form-col > *{flex:none}
+  .layout > .form-col > #form{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 6px 4px 3px;margin:0 -6px 0 -3px}
+  .layout > .memo-col > .panel{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}
+  .memo-col .memo-wrap{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}
+  .memo-col .memo-wrap > *{flex:none}
+  .memo-col .memo-wrap > #taskList{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 6px 4px 3px;margin:0 -6px 0 -3px}
+  .memo-col .task-add{position:static}
+}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r-10);padding:16px;min-width:0}
 .panel h2{font:600 var(--fs-15) var(--serif);margin:0 0 10px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .panel h2 small{font:400 var(--fs-12) var(--sans);color:var(--muted)}
@@ -311,7 +325,7 @@ textarea.readback.said{min-height:56px;background:var(--bg);color:var(--gray-63a
 .tfiles a:hover{text-decoration:underline}
 .tfiles .up{padding:4px 10px;font-size:var(--fs-12);cursor:pointer}
 .tfiles .up.busy{opacity:.6;cursor:wait}
-.task-add{display:flex;gap:6px;margin:0 0 10px;position:sticky;top:0;z-index:3;background:var(--card);padding:6px 0;box-shadow:var(--shadow-edge)}   /* 과업 추가는 맨 위에 고정 */
+.task-add{display:flex;gap:6px;margin:0 0 10px;position:sticky;top:var(--g-head-h,0px);z-index:3;background:var(--card);padding:6px 0;box-shadow:var(--shadow-edge)}   /* 과업 추가는 맨 위에 고정 */
 .task-add[hidden]{display:none}
 .etc-disc{flex-wrap:wrap;margin-top:8px;justify-content:flex-start !important}
 #etcDisc{text-align:right}
