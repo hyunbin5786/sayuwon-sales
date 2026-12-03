@@ -235,6 +235,19 @@ const im=e.target.closest('.man-body img'); if(im){ const z=document.createEleme
   document.addEventListener('sy-setopen', ()=>open(false));   // 설정 창(SY.settings)이 열리면 메뉴를 접음 — 창이 메뉴에 가리지 않게 (2026-12-03)
   hd.addEventListener('click', e=>{ if(!wrap.hidden && e.target.closest('button')!==btn) open(false); });   // 헤더의 다른 곳도 메뉴 바깥
   window.syMenu = open;
+  // 로그인한 사람 이름: 「나의 할일」 바로 왼쪽 (2026-12-03 운영팀 「누구로 로그인되어 있는지 확인」) — 화면 JS 가 채우는 이름 칸(.me · .sys-me · #whoName)이 비어 있으면(근무일정표 등) 여기서 채움 · 사번은 보이지 않음
+  //  앞의 사람 그림은 이모지 👤(Windows 에서 보라색)가 아니라 흰 선 그림 (헌법 열 · 운영팀 「보라색 아이콘 말고 흰색」) — 화면 JS 가 「👤 이름」을 넣어도 여기서 그림으로 바꿈
+  if(logged){
+    const ME_SVG='<svg class="me-ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>';
+    let meName=''; try{ meName=(JSON.parse(localStorage.getItem('sy_user')||'null')||{}).name||''; }catch(_){}
+    const meFix = el => { if(el.querySelector('.me-ic')) return; const w=document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n, hit=false;
+      while((n=w.nextNode())) if(n.nodeValue.includes('👤')){ n.nodeValue=n.nodeValue.replace(/👤\s*/g,''); hit=true; }
+      if(hit) el.insertAdjacentHTML('afterbegin', ME_SVG); };
+    let meEl=hd.querySelector('#whoName') || hd.querySelector('.me, .sys-me');
+    if(!meEl && meName){ meEl=document.createElement('span'); meEl.className='me'; const my=hd.querySelector('[data-mypop], #myOpenBtn'); if(my) my.before(meEl); else hd.appendChild(meEl); }
+    if(meEl){ if(meName && !meEl.textContent.trim()) meEl.innerHTML=`👤 <b>${esc(meName)}</b>`;
+      meFix(meEl); try{ new MutationObserver(()=>meFix(meEl)).observe(meEl, {childList:true, subtree:true, characterData:true}); }catch(_){} }
+  }
   // 나의 할일: 모든 화면 헤더에 (없는 화면 · 네이버 이관 · 견적서 등은 여기서 버튼과 팝업을 만듦, 2026-11-18). 메뉴에서는 뺌
   if(logged && !hd.querySelector('[data-mypop], #myOpenBtn')){
     const mb=document.createElement('button'); mb.type='button'; mb.className='smenu-my'; mb.textContent='나의 할일'; mb.title='단체 예약 · 개인고객 통화 · 기타 개인 업무의 할일을 한눈에 (팝업)';
