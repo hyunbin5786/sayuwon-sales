@@ -244,18 +244,42 @@
   $('#attMine').addEventListener('click', async e => { const b=e.target.closest('[data-punch]'); if(!b || !window.syAtt) return; const k=b.dataset.punch;
     if(k==='fix'){ window.syAtt.open(me, today); return; }
     b.disabled=true; try{ await window.syAtt.punch(k); } catch(er){ toast(errMsg(er)); } finally{ b.disabled=false; } });
-  //  캘린더 엑셀 내려받기 (2026-12-02 운영팀 「캘린더 화면을 엑셀로 다운받을 수 있도록」) — 화면의 표 모양 그대로: 주마다 날짜 줄 · 구분 줄 · 휴무 줄
-  $('#gridXl').onclick = async () => { if(!W) return; const b=$('#gridXl'); b.disabled=true;
-    try{ await loadX(); const v=ym, P=mpos(), L=opsLeaves(items), days=monthDays(v), first=new Date(days[0]+'T00:00'), start=new Date(first); start.setDate(start.getDate()-first.getDay());
-      const weeks=[]; for(let d=new Date(start); ; ){ const wk=[]; for(let i=0;i<7;i++){ const s=opsYmd(d); wk.push(s.slice(0,7)===v ? s : ''); d.setDate(d.getDate()+1); } weeks.push(wk); if(opsYmd(d)>days[days.length-1]) break; }
-      const nm = (d, x) => { const lv=opsLeaveOn(L, x.s, d); return `${show(x.s)}${x.m ? `(${x.m})` : ''}${lv ? ` ${lv.kind}` : ''}`; };
-      const A=[[`${ymLab(v)} 근무일정표`], ['구분', ...CDOWS.map(w=>DN[w])]];
-      weeks.forEach(wk=>{ A.push(['', ...wk.map(d=>{ if(!d) return ''; const D=(W.days||{})[d]||{}; return `${+d.slice(8)}${D.label ? ` (${D.label})` : ''}`; })]);
-        P.forEach(p=>A.push([p.name, ...wk.map(d=>d ? (cellsOf(d)[p.id]||[]).filter(x=>x && x.s).map(x=>nm(d, x)).join(', ') : '')]));
-        A.push(['휴무', ...wk.map(d=>d ? offOf(d).map(n=>nm(d, {s:n})).join(', ') : '')]); });
-      const wb=XLSX.utils.book_new(), ws=XLSX.utils.aoa_to_sheet(A); ws['!cols']=[12, ...CDOWS.map(()=>22)].map(wch=>({wch}));
-      XLSX.utils.book_append_sheet(wb, ws, '근무일정표'); XLSX.writeFile(wb, `근무일정표_${v}.xlsx`); }
-    catch(e){ toast('엑셀을 만들지 못했습니다'); } finally{ b.disabled=false; } };
+  //  캘린더 내려받기 = 엑셀(화면처럼 색 · 테두리) + 이미지(화면의 표 그대로) 두 파일 (2026-12-02 「캘린더 화면을 엑셀로」 → 2026-12-03 「화면에 보이는 것처럼 칼라 · 내려받기 버튼으로 엑셀과 이미지를 동시에」)
+  //  색은 css/tokens.css 의 이름을 그때 읽어 씀 (엑셀 · 그림은 CSS 이름을 못 읽음) · 엑셀 = ExcelJS(다음날 준비 화면과 같은 것) · 그림 = html2canvas
+  const loadJs = (ok, src) => ok() ? Promise.resolve() : new Promise((res, no)=>{ const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=()=>no(new Error('도구를 불러오지 못했습니다')); document.head.appendChild(s); });
+  const tok = n => { let v=getComputedStyle(document.documentElement).getPropertyValue(n).trim(); const m=v.match(/^rgba?\(\s*(\d+)\D+(\d+)\D+(\d+)/); if(m) v='#'+[m[1],m[2],m[3]].map(x=>(+x).toString(16).padStart(2,'0')).join('');
+    if(/^#[0-9a-f]{3}$/i.test(v)) v='#'+v.slice(1).split('').map(c=>c+c).join(''); return /^#[0-9a-f]{6}$/i.test(v) ? v : '#ffffff'; };
+  const argb = n => 'FF'+tok(n).slice(1).toUpperCase();
+  const saveBlob = (blob, name) => { const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 3000); };
+  async function gridBook(v){ const P=mpos(), L=opsLeaves(items), days=monthDays(v), first=new Date(days[0]+'T00:00'), start=new Date(first); start.setDate(start.getDate()-first.getDay());
+    const weeks=[]; for(let d=new Date(start); ; ){ const wk=[]; for(let i=0;i<7;i++){ const s=opsYmd(d); wk.push(s.slice(0,7)===v ? s : ''); d.setDate(d.getDate()+1); } weeks.push(wk); if(opsYmd(d)>days[days.length-1]) break; }
+    const wb=new ExcelJS.Workbook(), ws=wb.addWorksheet('근무일정표', {views:[{state:'frozen', ySplit:2, xSplit:1}]});
+    ws.columns=[{width:12}, ...CDOWS.map(()=>({width:18}))]; ws.pageSetup={orientation:'landscape', fitToPage:true, fitToWidth:1, fitToHeight:0, paperSize:9};
+    const fill = n => ({type:'pattern', pattern:'solid', fgColor:{argb:argb(n)}}), thin={style:'thin', color:{argb:argb('--gray-80')}}, thick={style:'medium', color:{argb:argb('--pine')}};
+    const box = (c, bg, font) => { c.fill=fill(bg); c.border={top:thin, left:thin, bottom:thin, right:thin}; c.alignment={horizontal:'center', vertical:'middle', wrapText:true}; c.font={name:'맑은 고딕', size:10, color:{argb:argb('--ink')}, ...(font||{})}; };
+    const names = (d, list) => { const rt=[]; list.forEach((x, i)=>{ const lv=opsLeaveOn(L, x.s, d); if(i) rt.push({text:'\n'});
+      rt.push({text:`${show(x.s)}${x.m ? `(${x.m})` : ''}${lv ? ` ${lv.kind}` : ''}`, font:{name:'맑은 고딕', size:10, bold:!!lv, color:{argb:argb(lv ? '--gray-30' : '--ink')}}}); }); return rt.length ? {richText:rt} : ''; };
+    const t=ws.addRow([`${ymLab(v)} 근무일정표`]); ws.mergeCells(t.number, 1, t.number, 8); t.height=26; t.getCell(1).font={name:'맑은 고딕', size:14, bold:true, color:{argb:argb('--pine')}}; t.getCell(1).alignment={vertical:'middle'};
+    const h=ws.addRow(['구분', ...CDOWS.map(w=>DN[w])]); h.eachCell((c, i)=>{ const w=CDOWS[i-2]; box(c, w===6 ? '--blue-85' : w===0 ? '--red-84' : '--gray-80', {bold:true}); });
+    const edge = (c, d, top, bot) => { if(d!==today) return; c.border={...c.border, left:thick, right:thick, ...(top ? {top:thick} : {}), ...(bot ? {bottom:thick} : {})}; };
+    weeks.forEach(wk=>{ const dr=ws.addRow(['', ...wk.map(d=>{ if(!d) return ''; const D=(W.days||{})[d]||{}; return `${+d.slice(8)}${D.label ? ` ${D.label}` : ''}`; })]); dr.height=20;
+      dr.eachCell({includeEmpty:true}, (c, i)=>{ if(i===1){ box(c, '--gray-90', {bold:true}); return; } const d=wk[i-2], w=dowOf(d||days[0]), D=(W.days||{})[d]||{};
+        box(c, !d ? '--gray-94' : d===today ? '--pine' : (w===0 || D.hol) ? '--red-84' : w===6 ? '--blue-88' : '--gray-90', {bold:true, ...(d===today ? {color:{argb:argb('--white')}} : {})}); edge(c, d, true, false); });
+      P.forEach(p=>{ const r=ws.addRow([p.name, ...wk.map(d=>d ? names(d, (cellsOf(d)[p.id]||[]).filter(x=>x && x.s)) : '')]);
+        r.eachCell({includeEmpty:true}, (c, i)=>{ if(i===1){ box(c, '--gray-96', {bold:true}); return; } const d=wk[i-2]; box(c, !d ? '--gray-97' : d===today ? '--green-96' : '--white'); edge(c, d, false, false); }); });
+      const o=ws.addRow(['휴무', ...wk.map(d=>d ? names(d, offOf(d).map(n=>({s:n}))) : '')]);
+      o.eachCell({includeEmpty:true}, (c, i)=>{ if(i===1){ box(c, '--gray-94', {bold:true, color:{argb:argb('--muted')}}); return; } const d=wk[i-2]; box(c, !d ? '--gray-97' : d===today ? '--green-96' : '--card-2'); edge(c, d, false, true); }); });
+    return wb; }
+  $('#gridXl').onclick = async () => { if(!W) return; const b=$('#gridXl'), v=ym; b.disabled=true;
+    try{ await Promise.all([loadJs(()=>window.ExcelJS, 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js'), loadJs(()=>window.html2canvas, 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js')]);
+      const wb=await gridBook(v); saveBlob(new Blob([await wb.xlsx.writeBuffer()], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), `근무일정표_${v}.xlsx`);
+      const el=document.querySelector('.wk-gw'); if(el){
+        const cv=await html2canvas(el, {scale:2, backgroundColor:tok('--white'), windowWidth:Math.max(document.documentElement.clientWidth, el.scrollWidth),
+          onclone:doc=>{ const g=doc.querySelector('.wk-gw'); if(!g) return; g.style.overflow='visible'; g.style.maxHeight='none'; doc.querySelectorAll('.wk-g thead th').forEach(th=>{ th.style.position='static'; }); doc.querySelectorAll('.wk-g .wk-chip').forEach(c=>{ c.style.display='inline-block'; c.style.whiteSpace='nowrap'; });   // 그림 도구가 inline-flex 이름표 안의 작은 글자를 빠뜨림
+            const cap=doc.createElement('div'); cap.className='wk-shotcap'; cap.textContent=`${ymLab(v)} 근무일정표`; g.prepend(cap); } });
+        saveBlob(await new Promise(ok=>cv.toBlob(ok, 'image/png')), `근무일정표_${v}.png`); }
+      toast('엑셀과 이미지를 내려받았습니다'); }
+    catch(e){ toast('내려받지 못했습니다'); } finally{ b.disabled=false; } };
 
   // ---------- 휴가 신청 (2026-12-02 밤 운영팀 「개인이 미리 연차나 반차 신청한 게 뜨게 · 모두에게 공유 · 캘린더에도」) ----------
   //  신청 하나 = calls 한 줄 lv{…} (통화 구분 「휴가」 · js/opslib.js opsLeaves) · 취소 = cancel 에 적음(줄은 남음) · 취소는 본인 · 신청한 사람 · 근태 관리자

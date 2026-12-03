@@ -337,3 +337,4 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-g td.today{border-left:2px solid var(--pine);border-right:2px solid var(--pine)}
 .wk-g tr.wk-dr td.today{border-top:2px solid var(--pine)}
 .wk-g tr.wk-or td.today{border-bottom:2px solid var(--pine)}
+.wk-shotcap{padding:4px 2px 10px;font:700 var(--fs-16) var(--serif);color:var(--pine)}
