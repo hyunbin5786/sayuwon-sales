@@ -5287,8 +5287,7 @@ function etcEditHTML(){
 const ETC_NOCAT='구분 없음';
 const etcCatRec = () => { const me=savedOwner(); return (cache||[]).find(r=>r.callType==='개인업무목록' && (r.owner||r.takenBy)===me) || null; };
 function etcCats(){ let saved=[]; try{ saved=(JSON.parse((etcCatRec()||{}).history||'{}').lists)||[]; }catch(_){}
-  const used=etcMine().map(o=>o.d.list).filter(Boolean), att=typeof opsAttTasks==='function' && opsAttTasks(cache, savedOwner()||'', opsToday()).length ? [OPS_ATT_CAT] : [];   // 퇴근 찍기가 있으면 「근태」 구분도 (2026-12-03)
-  return [...new Set([...saved, ...used, ...att])].filter(c=>c && c!=='작업' && !/^@/.test(c)); }   // @personal · @group (개인예약 · 단체예약에 넣은 업무)은 내 구분이 아님
+  const used=etcMine().map(o=>o.d.list).filter(Boolean); return [...new Set([...saved, ...used])].filter(c=>c && c!=='작업' && !/^@/.test(c)); }   // @personal · @group (개인예약 · 단체예약에 넣은 업무)은 내 구분이 아님
 async function etcSaveCats(lists, order, what){ const me=savedOwner()||'', now=new Date().toISOString(), old=etcCatRec();   // what (2026-11-30): 수정 기록(log)에 남길 말
   let prev={}; try{ prev=JSON.parse((old||{}).history||'{}')||{}; }catch(_){}
   const log = what ? [...(prev.log||[]), {at:now, by:me, what}].slice(-60) : prev.log;
@@ -5591,7 +5590,7 @@ function etcCatAllHTML(c){
   const late=list.filter(o=>o.day<today).length, doneToday=mine.filter(o=>(o.d.done||{})[today]);
   return `<h3 class="my-h">${esc(c ? catLabel(c) : ETC_NOCAT)} <small>할 일 ${list.length}개${late?` · <b class="late">밀린 것 ${late}개</b>`:''}</small></h3>`
     + etcAddHTML(c) + '<!--fx-->'   /* 여기까지(제목 · 입력 상자)는 고정, 아래 목록만 스크롤 (2026-11-27 · js/group/14-task-sim.js fxCol) */
-    + ((L=>L.length ? tkListHTML(L) : '<p class="hint">할 업무가 없습니다.</p>')([...(typeof opsAttTasks==='function' && c===OPS_ATT_CAT ? opsAttTasks(cache, savedOwner()||'', today) : []), ...list.map(o=>tkFromE(o, o.day, {before:o.before}))]))   /* 「근태」 구분 = 퇴근 찍기도 (2026-12-03 운영팀 「퇴근 찍기도 근태라는 구분으로」) */
+    + (list.length ? tkListHTML(list.map(o=>tkFromE(o, o.day, {before:o.before}))) : '<p class="hint">할 업무가 없습니다.</p>')
     + etcLaterHTML(mine.filter(o=>o.d.repeat==='later'))
     + (doneToday.length ? `<details class="etc-more"${etcOpenDone?' open':''} data-etcfold="done"><summary>오늘 완료한 것 ${doneToday.length}개</summary>${tkListHTML(doneToday.map(o=>({...tkFromE(o, today), done:true})))}</details>` : '');
 }
