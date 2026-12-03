@@ -47,7 +47,6 @@ main.wk-main{display:block;max-width:none}
 /* 창 */
 .pmodal .panel.wk-win{max-width:560px;outline:none}
 .pmodal .panel.wk-rulewin{max-width:820px}
-.pmodal .panel.wk-cfgwin{max-width:720px}
 .pmodal .panel.wk-logwin{max-width:860px}
 .pmodal .panel.wk-fixwin{max-width:960px}
 .wk-fixf{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
@@ -288,20 +287,14 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-clk-io.done span,.wk-clk-io.done b{color:var(--pine)}
 .wk-clk-go{display:flex;gap:8px}
 .wk-clk-go .btn{flex:1}
-/* 설정 창 (2026-12-03 운영팀 「설정이랑 기본 설정 통합 · 맨 위에 기본 설정 · 가로로 너무 길어 가독성 좋게」): 덩어리마다 선으로 나눔 · 맨 위 기본 근무 시각 · 구분과 변경 사유는 PC 에서 나란히 · 칸은 내용만큼 */
-.wk-cfgsec h3,.wk-win .wk-cfgsec h3:first-of-type{margin:0 0 8px}
-.wk-cfgsec+.wk-cfgsec,.wk-cfgsec+.wk-cfgcols{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+/* 설정 창 (2026-12-03 운영팀 「설정이랑 기본 설정 통합」 → 같은 날 공통 설정 창 SY 사이드바(헌법 열둘)로: 기본 근무 시각 · 근무자 · 구분 · 변경 사유가 사이드바 항목 · 여기는 칸 자리 · 너비만) */
 .wk-deftime{display:flex;flex-wrap:wrap;gap:8px 20px}
 .wk-deftime label{display:flex;align-items:center;gap:8px;font-size:var(--fs-13);color:var(--muted)}
 .wk-deftime input{box-sizing:border-box;width:88px;height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-7);background:var(--white);padding:0 8px;font:var(--fs-13) var(--sans);color:var(--ink);text-align:center}
 .wk-cfgwin #cfgStaff{width:auto}
 .wk-cfgwin #cfgStaff input{width:150px;min-width:0}
 .wk-cfgwin #cfgStaff select{width:130px}
-.wk-cfgcols{display:grid;grid-template-columns:1fr 1fr;gap:24px}
-.wk-cfgcols .wk-cfgsec+.wk-cfgsec{margin-top:0;padding-top:0;border-top:0}
 @media (max-width:700px){
-  .wk-cfgcols{grid-template-columns:1fr;gap:0}
-  .wk-cfgcols .wk-cfgsec+.wk-cfgsec{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
   .wk-deftime label{flex:1}
   .wk-deftime input{flex:1;width:auto;min-width:0}
   .wk-cfgwin #cfgStaff{width:100%}

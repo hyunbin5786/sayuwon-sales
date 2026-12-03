@@ -262,19 +262,17 @@ function tcfgItems(){ const d=tcfgDraft; if(!d) return [];
 const tcfgName = it => String(it.c.title||'').trim() || (it.builtin ? TCFG_BASE_TITLES[it.id] : '(이름 없는 과업)');
 const tcfgChanged = it => it.builtin && Object.keys(tcfgPack(it.id, it.c)).length>0;
 function tcfgModal(){ let m=$('#tcfgModal'); if(m) return m;
-  m=document.createElement('div'); m.className='modal'; m.id='tcfgModal'; m.hidden=true;
-  m.innerHTML=`<style>${TCFG_CSS}</style><section class="panel tcfg-pop" role="dialog" aria-modal="true" aria-labelledby="tcfgTitle">
-    <div class="tcfg-head"><h2 id="tcfgTitle">추후과업 메시지 관리</h2>
-      <span class="seg tcfg-seg"><button type="button" data-tcview="table" title="모든 과업을 한 표로 보기 · 다시 누르면 과업 편집으로">한눈에 보기</button></span>
-      <small class="hint" id="tcfgMsg"></small><button type="button" class="win-x in-row" data-tcfgclose title="닫기 (Esc)" aria-label="닫기">×</button></div>
-    <div class="tcfg-main" id="tcfgMain">
-      <aside class="tcfg-side"><input id="tcfgQ" class="tcfg-q" type="search" placeholder="과업 찾기 (이름 · 조건 · 담당)" data-ime="ko" autocomplete="off"><div id="tcfgList" class="tcfg-items"></div><button type="button" class="btn primary" data-tcfgadd>＋ 새 과업 추가</button></aside>
-      <div class="tcfg-pane" id="tcfgBody"></div>
-    </div>
-    <div class="tcfg-foot"><small class="hint" id="tcfgDirty"></small><span class="sp"></span><button type="button" class="btn primary" data-tcfgsave data-tcfoot>저장</button></div>
+  // 2026-12-03 공통 설정 창(css/menu.css 「설정 창」 · 헌법 열둘): 사이드바 = 찾기 칸 · 「한눈에 보기」 · 과업 목록 / 오른쪽 = 고른 과업의 칸(또는 표) / × 왼쪽 = 마지막 저장 · ＋ 새 과업 · 저장(노란 점)
+  m=document.createElement('div'); m.className='sy-set'; m.id='tcfgModal'; m.hidden=true;
+  m.innerHTML=`<style>${TCFG_CSS}</style><section class="sy-setwin tcfg-win" role="dialog" aria-modal="true" aria-labelledby="tcfgTitle" tabindex="-1">
+    <h2 class="sy-setttl" id="tcfgTitle">추후과업 메시지 관리</h2>
+    <div class="sy-settop"><small class="hint" id="tcfgMsg"></small><button type="button" class="btn" data-tcfgadd>＋ 새 과업</button><button type="button" class="btn primary" data-tcfgsave>저장</button></div>
+    <button type="button" class="win-x" data-tcfgclose title="닫기 (Esc)" aria-label="닫기">×</button>
+    <div class="sy-setbody" id="tcfgBody"></div>
   </section>`;
   document.body.appendChild(m);
-  m.addEventListener('mousedown', e=>{ if(e.target===m) tcfgClose(); });
+  SY.setWin(m, {navTop:`<input id="tcfgQ" class="tcfg-q" type="search" placeholder="과업 찾기 (이름 · 조건 · 담당)" data-ime="ko" autocomplete="off" aria-label="과업 찾기">`,
+    onShow:k=>{ tcfgPendSubs(); if(k==='table') tcfgView='table'; else { tcfgView='edit'; tcfgOpenId=k; } tcfgPaint(); }});
   m.addEventListener('focusin', e=>{ if(e.target.matches?.('textarea.tcfg-in, input.tcfg-in[data-tf]')) tcfgLastIn=e.target; });
   m.addEventListener('input', e=>{ if(e.target.id==='tcfgQ'){ tcfgQ=e.target.value.trim(); tcfgPaintList(); } });
   return m; }
@@ -285,7 +283,7 @@ function tcfgOpen(){ tcfgApply();
   tcfgOpenId = tcfgOpenId && tcfgTarget(tcfgOpenId) ? tcfgOpenId : (tcfgItems()[0]||{}).T || ''; tcfgLastIn=null; tcfgQ=''; const m=tcfgModal(); $('#tcfgQ').value='';
   if(typeof loadMemberNames==='function') loadMemberNames().then(()=>{ if(tcfgDraft) tcfgPaint(); });   // 담당 고르기 = 멤버관리의 사람
   const j=tcfgRead(); $('#tcfgMsg').textContent = j.at ? `마지막 저장 ${fmt(j.at)}${j.by?' · '+j.by:''}` : '';
-  tcfgPaint(); m.hidden=false; }
+  tcfgPaint(); m.hidden=false; m.querySelector('.sy-setwin').focus(); document.dispatchEvent(new Event('sy-setopen')); }
 let tcfgSaved='';   // 열었을 때 초안 (고친 것이 있는지)
 function tcfgClose(){ const m=$('#tcfgModal'); if(m) m.hidden=true; tcfgDraft=null; }
 function tcfgTarget(T){ const d=tcfgDraft; if(!d || !T) return null; return T.startsWith('b:') ? d.b[T.slice(2)]||null : d.c[+T.slice(2)]||null; }
@@ -312,7 +310,7 @@ function tcfgEdHTML(T, c, builtin, id){
   return `<div class="tcfg-ed">
     <div class="tcfg-card tcfg-top">
       <div class="tcfg-name"><input class="tcfg-in tcfg-title" data-tf="${T}|title" data-ime="ko" value="${esc(c.title||'')}" placeholder="${esc(builtin ? TCFG_BASE_TITLES[id] : '과업 이름')}" aria-label="과업 이름">
-        ${c.off ? `<label class="chk tcfg-onoff"><input type="checkbox" data-tf="${T}|off" checked> 꺼져 있음 (체크를 빼면 다시 켜짐)</label>` : ''}<button type="button" class="btn primary" data-tcfgsave>저장</button></div>   <!-- 2026-11-26: 끄기 · 원래대로 되돌리기 · 취소를 없애고 저장 버튼을 이 자리에 (이미 꺼 둔 과업만 다시 켤 수 있게 체크를 보임) -->
+        ${c.off ? `<label class="chk tcfg-onoff"><input type="checkbox" data-tf="${T}|off" checked> 꺼져 있음 (체크를 빼면 다시 켜짐)</label>` : ''}</div>   <!-- 2026-11-26: 끄기 · 원래대로 되돌리기 · 취소를 없앰 (이미 꺼 둔 과업만 다시 켤 수 있게 체크를 보임) · 2026-12-03 저장은 창 오른쪽 위 하나(공통 설정 창) -->
       <div class="tcfg-meta">${builtin && TCFG_BASE_TITLES[id] && String(c.title||'').trim() && String(c.title).trim()!==TCFG_BASE_TITLES[id] ? `<span class="hint">처음 이름: ${esc(TCFG_BASE_TITLES[id])}</span>` : ''}<span class="sp"></span>${builtin ? '' : `<button type="button" class="btn primary sm" data-tcdel="${T}">이 과업 삭제</button>`}</div>
     </div>
     <div class="tcfg-card"><h4>세부 과업 <button type="button" class="tcfg-help${tcfgDoneOpen?' on':''}" data-tcdone title="이 과업과 세부 과업이 언제 (자동으로) 체크되는지 보기" aria-expanded="${tcfgDoneOpen}">?</button></h4>
@@ -379,17 +377,13 @@ function tcfgVarsHTML(){
     <div class="tcfg-chips">${TCFG_VAR_SHOW.map(v=>`<button type="button" class="tcfg-chip${v[0]===tcfgVarOpen?' on':''}" data-tvar="${esc(v[0])}" aria-expanded="${v[0]===tcfgVarOpen}">{${esc(v[0])}}</button>`).join('')}</div>
     ${o ? `<div class="tcfg-varbox"><b>{${esc(o[0])}}</b> — ${esc(o[1])}<div class="tcfg-vex">예: <span>${esc(o[2])}</span></div>${now ? `<div class="tcfg-vex">지금 열어 둔 예약에서: <span>${esc(now)}</span></div>` : ''}</div>` : ''}
   </div>`; }
-// 왼쪽 목록
-function tcfgPaintList(){ const box=$('#tcfgList'); if(!box || !tcfgDraft) return; const st=box.scrollTop, q=tcfgQ.toLowerCase();
-  const row = it => { const name=tcfgName(it), when=tcfgWhenTxt(it), sub=`${when} · 마감 ${tcfgDueTxt(it.c.due||{base:'visit',n:3})} · ${tcfgWhoTxt(it.id, it.c)}`;
-    if(q && !(name+' '+sub).toLowerCase().includes(q)) return '';
-    const n=tcfgSubsClean(it.c.subs).length;
-    const tags=(it.c.off?'<span class="tag off">끔</span>':'')+(tcfgChanged(it)?'<span class="tag chg">고침</span>':'')+(n?`<span class="tag">세부 ${n}</span>`:'')+(tcfgHasAuto(it)?'<span class="tag auto">자동 체크</span>':'')+(String(it.c.who||'').trim()?`<span class="tag who">${esc(it.c.who)}</span>`:'');
-    return `<button type="button" class="tcfg-item${it.T===tcfgOpenId?' on':''}${it.c.off?' off':''}" data-tcfgopen="${esc(it.T)}"><span class="nm">${esc(name)}</span>${tags?`<span class="tg">${tags}</span>`:''}</button>`; };
-  const items=tcfgItems(), R=items.map(row).join('');   // 2026-11-26: 「원래 있는 과업 / 새 과업」 구분 없이 한 목록으로
-  box.innerHTML = `<div class="tcfg-sec">과업 <small>${items.length}</small></div>${R || '<p class="hint">찾는 과업이 없습니다.</p>'}`;
-  box.scrollTop=st;
-  const dirty = tcfgSaved && JSON.stringify(tcfgDraft)!==tcfgSaved; const dm=$('#tcfgDirty'); if(dm) dm.textContent = dirty ? '저장하지 않은 고친 내용이 있습니다' : ''; }
+// 사이드바(공통 설정 창의 항목 목록 · 2026-12-03): 과업 이름(꺼 둔 과업은 「· 끔」) · 찾기 칸에 맞지 않는 과업은 숨김 · 칸을 고치는 동안에는 글자만 바꿈(다시 그리지 않음 — 적던 칸이 그대로)
+const tcfgLabel = it => tcfgName(it)+(it.c.off?' · 끔':'');
+const tcfgMatch = it => { const q=tcfgQ.toLowerCase(); if(!q) return true; const sub=`${tcfgWhenTxt(it)} · 마감 ${tcfgDueTxt(it.c.due||{base:'visit',n:3})} · ${tcfgWhoTxt(it.id, it.c)}`; return (tcfgName(it)+' '+sub).toLowerCase().includes(q); };
+function tcfgPaintList(){ const m=$('#tcfgModal'); if(!m || !tcfgDraft) return;
+  tcfgItems().forEach(it=>{ const b=m.querySelector(`.sy-setnav [data-setgo="${CSS.escape(it.T)}"]`), s=m.querySelector(`.sy-setsec[data-sec="${CSS.escape(it.T)}"]`), lab=tcfgLabel(it), hide=!tcfgMatch(it) && it.T!==tcfgOpenId;
+    if(b){ if(b.textContent!==lab) b.textContent=lab; b.hidden=hide; } if(s){ s.dataset.label=lab; if(hide) s.dataset.hide='1'; else delete s.dataset.hide; const h=s.querySelector(':scope > .sy-setsec-h'); if(h && h.textContent!==lab) h.textContent=lab; } });
+  const sv=m.querySelector('.sy-settop [data-tcfgsave]'); if(sv) sv.classList.toggle('dirty', !!tcfgSaved && JSON.stringify(tcfgDraft)!==tcfgSaved); }   // 저장 안 한 수정 = 「저장」에 노란 점 (헌법 여섯)
 // 한눈에 보기: 모든 과업을 한 표로 (줄을 누르면 그 과업 편집)
 function tcfgTableHTML(){
   const cut=(s,n)=>{ s=String(s||'').replace(/\s+/g,' ').trim(); return s.length>n ? s.slice(0,n)+'…' : s; };
@@ -402,14 +396,12 @@ function tcfgTableHTML(){
       <td class="au">${tcfgAutoCell(it)}</td>
       <td class="tx">${esc(cut(c.desc, 60))}</td><td class="tx">${esc(cut(c.note, 80))}</td></tr>`; }).join('');
   return `<div class="tcfg-tablewrap"><table class="tcfg-table"><thead><tr><th>과업</th><th>상태</th><th>언제 생길지</th><th>마감</th><th>담당</th><th>세부 과업</th><th>자동 체크</th><th>과업 보조 설명</th><th>복사 멘트</th></tr></thead><tbody>${rows}</tbody></table></div>`; }
-function tcfgPaint(){ const d=tcfgDraft; if(!d) return; const body=$('#tcfgBody'), main=$('#tcfgMain');
-  document.querySelectorAll('#tcfgModal [data-tcview]').forEach(b=>b.classList.toggle('on', b.dataset.tcview===tcfgView));
-  main.classList.toggle('table', tcfgView==='table');
-  { const fb=document.querySelector('#tcfgModal [data-tcfoot]'); if(fb) fb.style.display = tcfgView==='table' ? '' : 'none'; }   // 아래 저장 버튼은 한눈에 보기에서만 (과업 편집에서는 과업 이름 옆 저장)
-  if(tcfgView==='table'){ body.innerHTML=tcfgTableHTML(); tcfgPaintList(); return; }
-  const st=body.scrollTop, it=tcfgItems().find(i=>i.T===tcfgOpenId);
-  body.innerHTML = it ? tcfgEdHTML(it.T, it.c, it.builtin, it.id) : '<p class="hint" style="padding:20px">왼쪽에서 과업을 고르세요.</p>';
-  if(body.dataset.T===tcfgOpenId) body.scrollTop=st; else body.scrollTop=0; body.dataset.T=tcfgOpenId;
+function tcfgPaint(){ const d=tcfgDraft; if(!d) return; const m=$('#tcfgModal'), body=$('#tcfgBody'), on = tcfgView==='table' ? 'table' : tcfgOpenId;
+  const st=body.scrollTop, items=tcfgItems();
+  body.innerHTML = `<section class="sy-setsec" data-sec="table" data-label="한눈에 보기" data-group="보기">${on==='table' ? tcfgTableHTML() : ''}</section>`
+    + items.map(it=>`<section class="sy-setsec" data-sec="${esc(it.T)}" data-label="${esc(tcfgLabel(it))}" data-group="과업 ${items.length}"${!tcfgMatch(it) && it.T!==on ? ' data-hide="1"' : ''}>${it.T===on ? tcfgEdHTML(it.T, it.c, it.builtin, it.id) : ''}</section>`).join('');
+  m.querySelector('.sy-setwin').dataset.setOn = on; SY.setWin(m);
+  if(body.dataset.T===on) body.scrollTop=st; else body.scrollTop=0; body.dataset.T=on;
   tcfgPaintList(); }
 // 칸 값 → 초안. 돌려주는 값이 true 면 다시 그림
 function tcfgSet(el){ if(!tcfgDraft) return false;

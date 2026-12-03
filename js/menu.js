@@ -141,23 +141,27 @@ window.syMyPop = (function(){
       const c=cfgParse(j), s=JSON.stringify(c); if(s!==JSON.stringify(cfg)){ cfg=c; try{ localStorage.setItem('sy_menu_cfg', s); }catch(_){} draw(); } return true; }).catch(()=>false);
   cfgPull();
   // 메뉴 설정 창: 묶음마다 항목 · PC ☐ · 모바일 ☐ · 로그인 없이 ☐ (체크 = 보임). 「저장」을 눌러야 모두에게 적용. 「로그인 없이」 칸은 모두 고칠 수 있음 (2026-12-01 · 예전에는 로그인해야 열리는 화면의 칸을 잠갔음)
-  let mc=null;
+  //  2026-12-03 공통 설정 창(SY.settings · 헌법 열둘): 사이드바 = 메뉴 묶음(맨 위 · 예약보조 · 운영보조 …) · 오른쪽 = 그 묶음의 항목 표 · 「저장」 = × 왼쪽 · 「취소」 없앰(× · Esc)
+  let mc=null, mcApi=null;
   const mcRows = () => [{t:'맨 위', items:[{key:'my', b:'나의 할일'}]}].concat(G.map(g=>({t:g.t, items:g.items.filter(isItem).map(it=>({key:it.key, b:it.b}))})).filter(g=>g.items.length));
+  const mcTable = rows => `<table class="smc-t"><thead><tr><th>메뉴</th><th>PC</th><th>모바일</th><th>로그인 없이</th></tr></thead><tbody>${rows}</tbody></table>`;
   async function mcOpen(){
-    if(!mc){ mc=document.createElement('div'); mc.className='smc-wrap'; mc.hidden=true; document.body.appendChild(mc);
-      mc.addEventListener('click', e=>{ if(e.target===mc || e.target.closest('[data-smcx]')){ mc.hidden=true; return; } if(e.target.closest('[data-smcsave]')) mcSave(); }); mc.addEventListener('change', e=>{ if(e.target.matches('[data-smck]')) mcDirty(); }); }
+    const first=!mcApi;
     // 받는 동안: 창을 먼저 띄우고 표 자리에 스켈레톤 (2026-11-27 · 예전에는 받을 때까지 아무것도 안 떴음) — 그사이 닫았으면 다시 띄우지 않음
-    mc.innerHTML = `<section class="smc-panel" role="dialog" aria-modal="true" aria-label="메뉴 설정"><h2>메뉴 설정</h2><div class="smc-body"><table class="smc-t"><thead><tr><th>메뉴</th><th>PC</th><th>모바일</th><th>로그인 없이</th></tr></thead><tbody>${SY.skel('table', 8, {cols:4, label:'메뉴 설정을 불러오는 중'})}</tbody></table></div><div class="smc-btns"><button type="button" class="smc-b" data-smcx>취소</button></div></section>`;
-    mc.hidden=false;
+    mcApi = SY.settings({id:'smcSet', title:'메뉴 설정', top:'<span class="smc-err" id="smcErr"></span><button type="button" class="smc-b" data-smcsave disabled>저장</button>',
+      sections:[{key:'load', label:'불러오는 중', html:mcTable(SY.skel('table', 8, {cols:4, label:'메뉴 설정을 불러오는 중'}))}]});
+    mc=mcApi.root;
+    if(first){ mc.classList.add('smc-wrap');
+      mc.addEventListener('click', e=>{ if(e.target.closest('[data-smcsave]')) mcSave(); }); mc.addEventListener('change', e=>{ if(e.target.matches('[data-smck]')) mcDirty(); }); }
+    mcApi.open();
     const fresh=await cfgPull();   // 다른 사람이 방금 바꾼 것 위에 덮어쓰지 않게 최신부터
     if(mc.hidden) return;
-    mc.innerHTML = `<section class="smc-panel" role="dialog" aria-modal="true" aria-label="메뉴 설정"><h2>메뉴 설정</h2>`
-      + `<div class="smc-body"><table class="smc-t"><thead><tr><th>메뉴</th><th>PC</th><th>모바일</th><th>로그인 없이</th></tr></thead><tbody>`
-      + mcRows().map(g=>`<tr class="smc-g"><td colspan="4">${esc(g.t)}</td></tr>` + g.items.map(it=>`<tr><td>${esc(it.b)}</td>`
+    SY.settings({id:'smcSet', sections: mcRows().map((g,i)=>({key:'g'+i, label:g.t, html: mcTable(g.items.map(it=>`<tr><td>${esc(it.b)}</td>`
           + ['pc','m'].map(f=>{ const lock=it.key==='menucfg' && f==='pc'; return `<td><input type="checkbox" data-smck="${esc(it.key)}|${f}" aria-label="${esc(it.b)} ${f==='pc'?'PC':'모바일'}"${lock || cfgOf(it.key, f) ? ' checked' : ''}${lock ? ' disabled title="메뉴 설정은 PC 에서 늘 보입니다"' : ''}></td>`; }).join('')
-          + `<td><input type="checkbox" data-smck="${esc(it.key)}|g" aria-label="${esc(it.b)} 로그인 없이"${cfgOf(it.key, 'g') ? ' checked' : ''}></td></tr>`).join('')).join('')
-      + `</tbody></table></div><p class="smc-err" id="smcErr">${fresh ? '' : '서버(Cloudflare)가 아직 예전 코드라 설정을 불러오지 못했습니다 — 저장해도 로그인하지 않은 화면에는 적용되지 않을 수 있습니다.'}</p><div class="smc-btns"><button type="button" class="smc-b" data-smcx>취소</button><button type="button" class="smc-b" data-smcsave>저장</button></div></section>`;
-    mc.hidden=false; mc.querySelectorAll('[data-smck]').forEach(c=>{ c.dataset.was=c.checked?'1':''; }); }
+          + `<td><input type="checkbox" data-smck="${esc(it.key)}|g" aria-label="${esc(it.b)} 로그인 없이"${cfgOf(it.key, 'g') ? ' checked' : ''}></td></tr>`).join(''))}))});
+    mc.querySelector('#smcErr').textContent = fresh ? '' : '서버(Cloudflare)가 아직 예전 코드라 설정을 불러오지 못했습니다 — 저장해도 로그인하지 않은 화면에는 적용되지 않을 수 있습니다.';
+    const sv=mc.querySelector('[data-smcsave]'); sv.disabled=false; sv.classList.remove('dirty');
+    mc.querySelectorAll('[data-smck]').forEach(c=>{ c.dataset.was=c.checked?'1':''; }); }
   const mcDirty = () => { const sv=mc && mc.querySelector('[data-smcsave]'); if(sv) sv.classList.toggle('dirty', [...mc.querySelectorAll('[data-smck]')].some(c=>c.checked!==!!c.dataset.was)); };   // 저장하지 않은 수정 = 「저장」에 노란 점 (헌법 여섯)
   async function mcSave(){
     const next={...cfg}; mc.querySelectorAll('[data-smck]').forEach(c=>{ const [k,f]=c.dataset.smck.split('|'); (next[k] = {...(next[k]||{})})[f]=c.checked; });   // 이 화면에 없는 항목(다른 사이트에만 있는 것)의 설정은 그대로 둠
@@ -228,6 +232,7 @@ const im=e.target.closest('.man-body img'); if(im){ const z=document.createEleme
   const setTop = () => document.documentElement.style.setProperty('--sm-top', Math.max(0, Math.round(hd.getBoundingClientRect().bottom))+'px');
   const open = v => { if(v) setTop(); wrap.hidden=!v; document.documentElement.classList.toggle('smenu-open', v); btn.classList.toggle('on', v); };
   window.addEventListener('resize', ()=>{ if(!wrap.hidden) setTop(); });
+  document.addEventListener('sy-setopen', ()=>open(false));   // 설정 창(SY.settings)이 열리면 메뉴를 접음 — 창이 메뉴에 가리지 않게 (2026-12-03)
   hd.addEventListener('click', e=>{ if(!wrap.hidden && e.target.closest('button')!==btn) open(false); });   // 헤더의 다른 곳도 메뉴 바깥
   window.syMenu = open;
   // 나의 할일: 모든 화면 헤더에 (없는 화면 · 네이버 이관 · 견적서 등은 여기서 버튼과 팝업을 만듦, 2026-11-18). 메뉴에서는 뺌

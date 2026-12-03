@@ -211,7 +211,7 @@
   const alClose = () => { AL.hidden=true; };
   $('#alBtn').onclick = async () => { const b=$('#alBtn'); b.disabled=true; try{ alItems=(await SY.list()).items||[]; }catch(_){} b.disabled=false;
     const R=alRule(alHist()); $('#alOn').checked=R.on!==false; const M0=alParse(R.months||'2, 1').slice(0,4); $('#alCnt').value=String(M0.length||1); alPaintMos(M0.length ? M0 : [1]); alOwn=String(R.owner||'');
-    alPaintOwn(); alErr(''); alBase=alSnap(); alDirty(); alList(); alBtnText(); AL.hidden=false; AL.querySelector('.sy-alwin').focus(); };
+    alPaintOwn(); alErr(''); alBase=alSnap(); alDirty(); alList(); alBtnText(); SY.setWin(AL); SY.setShow(AL, 'set'); AL.hidden=false; AL.querySelector('.sy-alwin').focus(); };   // 사이드바 설정 창 (헌법 열둘)
   AL.querySelector('.win-x').onclick = alClose;
   AL.addEventListener('keydown', e=>{ if(e.key==='Escape') alClose(); });
   $('#alOn').addEventListener('change', ()=>{ alDirty(); alList(); });

@@ -341,7 +341,7 @@ function spBtnHTML(k){ const v=ispOf(k), on=!ispEmpty(v);
   const t = on ? [...Object.entries(v.sp).map(([a,n])=>`${SPECIAL_LABEL[a].replace(/ 할인$/,'')} ${n}명`), (v.tf||v.tx) && `기타 -${wonTxt(v.tf+v.tx)}원`].filter(Boolean).join(' · ') : '';
   return `<span class="spwrap" data-spwrap="${esc(k)}"><button type="button" class="spbtn${on?' on':''}" data-spopen="${esc(k)}" title="이 품목에 특별 할인(간송 · 국가유공자 · 군위 주민 · 대구대교구 · 직원) · 기타 할인 넣기">특별할인${t?` <b>${esc(t)}</b>`:''}</button></span>`; }
 let spKey=null;
-function openSp(k){ spKey=k; ispMigrate(k); $('#spEdit').hidden=true; $('#spMain').hidden=false; $('#spEditBtn').hidden=false; document.querySelectorAll('#itemsBox [data-spwrap]').forEach(b=>{ b.outerHTML=spBtnHTML(b.dataset.spwrap); });   // 예전 기록이면 그 할인이 들어간 줄에 먼저 표시
+function openSp(k){ spKey=k; ispMigrate(k); $('#spMain').hidden=false; $('#spEditBtn').hidden=false; document.querySelectorAll('#itemsBox [data-spwrap]').forEach(b=>{ b.outerHTML=spBtnHTML(b.dataset.spwrap); });   // 예전 기록이면 그 할인이 들어간 줄에 먼저 표시
   const v=ispOf(k) || {sp:{}, tf:0, tx:0, why:''};
   $('#spTitle').textContent = `특별 할인 · ${itemName(k)}`;
   $('#spPeople').innerHTML = SPECIAL.filter(s=>!s.off || v.sp[s.k]).map(s=>`<label title="${esc(s.name)} · ${s.rate===1?'무료':Math.round(s.rate*100)+'%'}${s.proof?" · 지참: "+esc(s.proof):""}">${esc(s.short)} <small>${s.rate===1?'무료':Math.round(s.rate*100)+'%'}</small><input data-spk="${s.k}" inputmode="numeric" data-ime="num" maxlength="3" autocomplete="off" value="${v.sp[s.k]||''}">명</label>`).join('');
@@ -360,7 +360,7 @@ document.addEventListener('click', e=>{ const b=e.target.closest?.('#itemsBox [d
   else if(e.target.id==='spClear' && spKey!=null){ setItemSp(spKey, null); $('#spModal').hidden=true; spKey=null; itemChanged(false, true); renderSide(); startTimer(); } });
 document.addEventListener('input', e=>{ const el=e.target; if(!el.closest?.('#spMain') || el.id==='spWhy') return; const c=el.value.replace(/[^\d,]/g,''); if(c!==el.value) el.value=c; });
 document.addEventListener('focusout', e=>{ const el=e.target; if(el.id==='spTf' || el.id==='spTx'){ const n=parseInt(el.value.replace(/\D/g,''))||0; el.value = n ? wonTxt(n) : ''; } });
-document.addEventListener('keydown', e=>{ if($('#spModal').hidden) return; if(!$('#spEdit').hidden){ if(e.key==='Escape'){ e.preventDefault(); e.stopImmediatePropagation(); closeSpd(); } else if(e.key==='Enter' && !e.isComposing && e.target.tagName==='INPUT'){ e.preventDefault(); } return; } if(e.key==='Escape'){ e.preventDefault(); e.stopImmediatePropagation(); $('#spModal').hidden=true; spKey=null; } else if(e.key==='Enter' && e.target.closest?.('#spModal')){ e.preventDefault(); spApply(); } }, true);
+document.addEventListener('keydown', e=>{ if($('#spModal').hidden) return; if(!$('#spdModal').hidden){ if(e.key==='Escape'){ e.preventDefault(); e.stopImmediatePropagation(); closeSpd(); } else if(e.key==='Enter' && !e.isComposing && e.target.tagName==='INPUT'){ e.preventDefault(); } return; } if(e.key==='Escape'){ e.preventDefault(); e.stopImmediatePropagation(); $('#spModal').hidden=true; spKey=null; } else if(e.key==='Enter' && e.target.closest?.('#spModal')){ e.preventDefault(); spApply(); } }, true);
 function setItemNote(k, v){ const m=inotesMap(); v=String(v||'').replace(/[;=]/g,',').trim(); if(v) m[k]=v; else delete m[k]; rec.inotes=Object.entries(m).map(([a,b])=>`${a}=${b}`).join('; '); touched.add('inotes'); }
 const itemName = k => k==='view' ? '관람' : /^v:/.test(k) ? itemLabel(daySrc(k.slice(2), rec)) : k==='mb' ? '몽몽마방 '+(rec.mabangMenu||'') : /^g:/.test(k) ? goodsName(k.slice(2)) : (SADAM_ITEMS.find(x=>x[0]===k)||[])[1] || LABEL[k] || k;
 const itemNotesText = () => Object.entries(inotesMap()).filter(([k])=>itemKeysFromRec().includes(k) || (k==='seminar2' && rec.seminar && sem2On(rec)) || semXKeys(rec).includes(k)).map(([k,v])=>`${isSemX(k) ? '세미나 도슨트' : itemName(k)}: ${v}`);   // 비고가 있는 항목만
@@ -3393,15 +3393,21 @@ function applySpd(){ try{
   const list=spdList(), sig=JSON.stringify(list); if(sig===spdSig) return false; spdSig=sig;
   SPECIAL.splice(0, SPECIAL.length, ...list.filter(s=>s && s.k && (s.short||s.name)).map(s=>({k:s.k, name:String(s.name||s.short), short:String(s.short||s.name), rate:Math.min(1, Math.max(0, +s.rate||0)), proof:String(s.proof||''), off:!!s.off, olds:Array.isArray(s.olds)?s.olds:[]})));
   SPECIAL.forEach(s=>{ const b=SPECIAL_BASE.find(x=>x.k===s.k); SPECIAL_LABEL[s.k] = b && b.short===s.short ? SPECIAL_LABEL_BASE[s.k] : s.short+' 할인'; LABEL[s.k]=SPECIAL_LABEL[s.k]; if(!SP_KEYS.includes(s.k)) SP_KEYS.push(s.k); });
-  if(typeof spKey!=='undefined' && spKey!=null && !$('#spModal').hidden && $('#spEdit').hidden) openSp(spKey);   // 다른 직원이 바꾼 목록을 받으면 열린 팝업도
+  if(typeof spKey!=='undefined' && spKey!=null && !$('#spModal').hidden && $('#spdModal').hidden) openSp(spKey);   // 다른 직원이 바꾼 목록을 받으면 열린 팝업도
   return true; }catch(_){ return false; } }
 function spdRowHTML(s){ return `<tr data-spdk="${esc(s.k)}"${s.off?' class="off"':''}><td><input class="spd-short" value="${esc(s.short)}" data-ime="ko" maxlength="20"></td>`
   + `<td><input class="spd-rate" value="${s.rate>=1?100:Math.round((s.rate||0)*100)||''}" inputmode="numeric" maxlength="3" placeholder="30">%</td>`
   + `<td><input class="spd-proof" value="${esc(s.proof)}" data-ime="ko" placeholder="방문 때 지참"></td>`
   + `<td><label class="spd-off" title="빼면 팝업에 안 보임 (이미 넣은 예약은 그대로)"><input type="checkbox" class="spd-offck"${s.off?' checked':''}> 빼기</label></td></tr>`; }
-function openSpd(){ $('#spEditBody').innerHTML = SPECIAL.map(spdRowHTML).join(''); $('#spEdit').hidden=false; $('#spMain').hidden=true; $('#spEditBtn').hidden=true;
+// 2026-12-03: 특별 할인 팝업 안에서 화면을 바꾸던 것 → 그 위에 뜨는 공통 설정 창 #spdModal (사이드바 · × · 「저장」 = × 왼쪽 · 저장 안 한 수정은 노란 점 · 헌법 열둘 · 여섯)
+let spdBase='';
+const spdSnap = () => [...document.querySelectorAll('#spEditBody tr')].map(tr=>[tr.querySelector('.spd-short').value, tr.querySelector('.spd-rate').value, tr.querySelector('.spd-proof').value, tr.querySelector('.spd-offck').checked].join('|')).join('\n');
+const spdDirty = () => $('#spEditSave').classList.toggle('dirty', spdSnap()!==spdBase);
+function openSpd(){ $('#spEditBody').innerHTML = SPECIAL.map(spdRowHTML).join(''); spdBase=spdSnap(); spdDirty(); SY.setWin($('#spdModal')); $('#spdModal').hidden=false; $('#spdModal .sy-setwin').focus();
   $('#spEditMsg').textContent = (()=>{ const r=(cache||[]).find(x=>x.id===SPD_ID); let j={}; try{ j=JSON.parse((r&&r.history)||'{}')||{}; }catch(_){} return j.at ? `마지막 수정 ${fmt(j.at)}${j.by?' · '+j.by:''}` : ''; })(); }
-function closeSpd(){ $('#spEdit').hidden=true; $('#spMain').hidden=false; $('#spEditBtn').hidden=false; }
+function closeSpd(){ $('#spdModal').hidden=true; }
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#spdModal').hidden){ e.preventDefault(); e.stopImmediatePropagation(); closeSpd(); } }, true);   // 위에 뜬 설정 창부터 닫힘 (아래 특별 할인 팝업은 그대로)
+document.addEventListener('input', e=>{ if(e.target.closest?.('#spdModal')) spdDirty(); });
 async function saveSpd(){
   const rows=[...document.querySelectorAll('#spEditBody tr')], prev=Object.fromEntries(SPECIAL.map(s=>[s.k,s])), list=[];
   for(const tr of rows){ const short=tr.querySelector('.spd-short').value.trim(), rv=tr.querySelector('.spd-rate').value.replace(/\D/g,''), proof=tr.querySelector('.spd-proof').value.trim(), off=tr.querySelector('.spd-offck').checked, k=tr.dataset.spdk;
@@ -3422,9 +3428,9 @@ document.addEventListener('click', e=>{
   if(e.target.id==='spEditBtn'){ openSpd(); return; }
   if(e.target.id==='spEditCancel'){ closeSpd(); return; }
   if(e.target.id==='spEditSave'){ saveSpd(); return; }
-  if(e.target.id==='spEditAdd'){ $('#spEditBody').insertAdjacentHTML('beforeend', spdRowHTML({k:'dx'+Date.now().toString(36), short:'', rate:0, proof:''})); $('#spEditBody tr:last-child .spd-short').focus(); return; }
+  if(e.target.id==='spEditAdd'){ $('#spEditBody').insertAdjacentHTML('beforeend', spdRowHTML({k:'dx'+Date.now().toString(36), short:'', rate:0, proof:''})); $('#spEditBody tr:last-child .spd-short').focus(); spdDirty(); return; }
 });
-document.addEventListener('change', e=>{ if(e.target.classList?.contains('spd-offck')) e.target.closest('tr').classList.toggle('off', e.target.checked); });
+document.addEventListener('change', e=>{ if(e.target.classList?.contains('spd-offck')){ e.target.closest('tr').classList.toggle('off', e.target.checked); spdDirty(); } });
 applySpd();
 function groupRate(n){ return !n ? 0 : n>=20 ? .10 : .05; }   // 인원 0 = 0% · 1~19명 사전예약 5% · 20명부터 단체예약 10% (2026-11-17, 견적서와 같게). n 은 전체 인원이 아니라 「그 품목 줄의 인원」 (2026-11-21 · 부르는 곳: 12-quote-stage-list.js quoteBlocks · 05-item-rows.js followDiscBand). 견적서 화면에는 같은 규칙이 따로 있음: document/js/document.js autoRate — 바꾸면 둘 다
 function specialCounts(r){ return SPECIAL.map(s=>({...s, n: Math.max(0, parseInt(r[s.k])||0)})).filter(s=>s.n>0); }
@@ -4451,9 +4457,10 @@ function mergedTasksHTML(recs, c, _recLi, emptyMsg){
 // 전체 화면으로 보기 (× 옆, 2026-11-19): 다음 탭에 나의 할일 한 페이지 (group.html?my=1)
 // (「전체 보기」 버튼 · 나의 할일 한 페이지는 2026-11-24에 없앰 — 나의 할일은 팝업으로만. group.html?my=1 을 주소로 열면 첫 화면의 팝업으로 넘어감)
 let mySetOpen=false;
-function paintMySet(){ const m=$('#mySetModal'), b=$('#mySet'); if(!m || !b) return; m.hidden=!mySetOpen; $('#mySetBtn')?.classList.toggle('on', mySetOpen); if(mySetOpen) b.innerHTML = `<div class="set-cols"><div class="set-col">${catManageHTML()}</div><div class="set-col">${alertSetHTML()}</div></div>`; }   /* 2026-11-25: 왼쪽 구분 · 오른쪽 과업 알림 (2열) */   // 설정 = 팝업 (2026-11-19)
+//  2026-12-03 공통 설정 창(사이드바 · 헌법 열둘): 사이드바 = 구분 · 과업 알림 (예전 2열) · 누르는 대로 바로 저장이라 「저장」 단추 없음 · 바깥을 눌러도 닫히지 않음(× · Esc)
+function paintMySet(){ const m=$('#mySetModal'), b=$('#mySet'); if(!m || !b) return; m.hidden=!mySetOpen; $('#mySetBtn')?.classList.toggle('on', mySetOpen);
+  if(mySetOpen){ b.innerHTML = `<section class="sy-setsec" data-sec="cat" data-label="구분">${catManageHTML()}</section><section class="sy-setsec" data-sec="alert" data-label="과업 알림">${alertSetHTML()}</section>`; SY.setWin(m); } }   // 설정 = 팝업 (2026-11-19)
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && mySetOpen){ e.stopImmediatePropagation(); mySetOpen=false; paintMySet(); } }, true);
-document.addEventListener('mousedown', e=>{ if(e.target.id==='mySetModal'){ mySetOpen=false; paintMySet(); } });
 document.addEventListener('click', e=>{ if(e.target.closest?.('#mySetBtn')){ mySetOpen=!mySetOpen; paintMySet(); return; } if(e.target.closest?.('[data-mysetclose]')){ mySetOpen=false; paintMySet(); } });
 // 나의 할일의 개인예약 · 단체예약 과업을 그 자리에서 체크해 완료 (2026-11-19) — 전산 내역을 붙여넣거나 칸을 채워야 끝나는 과업은 체크 대신 「열기」 안내
 // 메인 1열 개인 업무 입력 아래: 오늘 마감인 과업 모두 (단체예약 · 개인예약 · 기타 업무) — 그 자리에서 체크해 완료 (2026-11-19)
@@ -5317,7 +5324,7 @@ function alertSetHTML(){ const L=SY_ALERT.times(), n=L.length;
       + `<select class="sy-sel" data-alh="${i}" aria-label="${i+1}번째 알림 시">${[12,1,2,3,4,5,6,7,8,9,10,11].map(x=>`<option value="${x}"${x===h12?' selected':''}>${x}시</option>`).join('')}</select>`
       + `<select class="sy-sel" data-alm="${i}" aria-label="${i+1}번째 알림 분">${[0,10,20,30,40,50].map(x=>`<option value="${x}"${x===m10?' selected':''}>${x ? x+'분' : '정각'}</option>`).join('')}</select>`
       + `<button type="button" class="btn primary" data-aldel="${i}" title="이 시각 빼기">빼기</button></li>`; };
-  return `<div class="al-set"><b>과업 알림</b>`   // 2026-11-27: 제목 아래 안내 글(「마감이 오늘이거나 지난 내 할 일을 …」)은 없앰
+  return `<div class="al-set">`   // 2026-12-03 제목 「과업 알림」은 설정 창 사이드바 · 항목 제목으로 (헌법 열둘) · 2026-11-27: 제목 아래 안내 글(「마감이 오늘이거나 지난 내 할 일을 …」)은 없앰
     + `<div class="al-count"><span>하루에 몇 번 알릴까요?</span><span class="al-step"><button type="button" class="btn primary" data-alminus${n?'':' disabled'} title="한 번 줄이기 (맨 뒤 시각을 뺌)" aria-label="알림 횟수 줄이기">−</button><b>${n ? n+'번' : '끔'}</b><button type="button" class="btn primary" data-aladd${n>=AL_MAX?' disabled':''} title="한 번 늘리기" aria-label="알림 횟수 늘리기">＋</button></span></div>`
     + (n ? `<ul class="al-list">${L.map(row).join('')}</ul>` : `<p class="hint al-say">알림을 끈 상태입니다.</p>`)
     // 시각을 넣은 과업의 알림 (2026-12-01 · 운영팀 「직접 지정 · 통합으로 · 설정에서」): 그 시각 몇 분 전 — 모든 과업에 하나
@@ -5350,7 +5357,7 @@ const catTab = c => c===CAT_P ? 'personal' : c===CAT_G ? 'group' : 'cat:'+(c===C
 const tabCat = t => t==='personal' ? CAT_P : t==='group' ? CAT_G : /^cat:/.test(t) ? (t.slice(4) || CAT_N) : '';
 // 구분 순서 · 추가 · 삭제 (나의 할일 설정 · 2026-11-30: ▲▼ 대신 ⠿ 를 잡고 끌어서 순서 바꿈 — 마우스 · 손가락 모두(포인터 이벤트) · 내가 만든 구분만 × 로 삭제)
 function catManageHTML(){ const o=catOrder(), mine=etcCats();
-  return `<div class="cat-manage"><b>구분</b><ul class="cat-ord" id="catOrd">${o.map(c=>`<li data-cat="${esc(c)}"><span class="cat-drag" title="끌어서 순서 바꾸기" aria-hidden="true">⠿</span><span class="cat-nm">${esc(catLabel(c))}</span>${mine.includes(c)?`<button type="button" class="cat-x" data-catdel="${esc(c)}" title="이 구분 삭제" aria-label="${esc(c)} 구분 삭제">×</button>`:''}</li>`).join('')}</ul>`
+  return `<div class="cat-manage"><ul class="cat-ord" id="catOrd">${o.map(c=>`<li data-cat="${esc(c)}"><span class="cat-drag" title="끌어서 순서 바꾸기" aria-hidden="true">⠿</span><span class="cat-nm">${esc(catLabel(c))}</span>${mine.includes(c)?`<button type="button" class="cat-x" data-catdel="${esc(c)}" title="이 구분 삭제" aria-label="${esc(c)} 구분 삭제">×</button>`:''}</li>`).join('')}</ul>`
     + (etcCatAdding ? `<div class="cat-addrow"><input id="etcCatIn" class="etc-catin" data-ime="ko" placeholder="새 구분 이름" autocomplete="off"><button type="button" class="btn primary" data-catok>추가</button></div>` : `<button type="button" class="btn cat-addbtn" data-etccatadd>＋ 구분 추가</button>`) + `</div>`; }   // 추가 버튼도 · 위 구분 줄과 같은 너비 · 높이 (2026-11-19)
 // 끌기: ⠿ 를 누르면 그 줄이 손가락 · 마우스를 따라 자리를 옮기고, 놓으면 그 순서를 저장 (탭 · 업무 고르는 칸 · 목록이 이 순서 catOrder 를 씀)
 let catDrag=null;

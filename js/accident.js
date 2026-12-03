@@ -439,10 +439,9 @@ const accOwnerTask = (x, who) => accFire('owner', x, who);
 let accTc={list:[], sel:'', dirty:false};
 const accTcCur = () => accTc.list.find(r=>r.id===accTc.sel) || null;
 function accTcOpen(on){ const m=document.getElementById('accTcfgModal'); if(!m) return; if(!on){ m.hidden=true; return; }
-  accTc={list:accRules().map(r=>({...r, subs:r.subs.slice()})), sel:'', dirty:false}; accTc.sel=accTc.list[0] ? accTc.list[0].id : ''; m.hidden=false; accTcPaint(); }
+  accTc={list:accRules().map(r=>({...r, subs:r.subs.slice()})), sel:'', dirty:false}; const wi=k=>ACC_WHENS.findIndex(w=>w[0]===k), first=[...accTc.list].sort((a,b)=>wi(a.when)-wi(b.when))[0]; accTc.sel=first ? first.id : ''; m.hidden=false; accTcPaint(); m.querySelector('.sy-setwin').focus(); }
 const accWhenLabel = k => (ACC_WHENS.find(w=>w[0]===k)||['',''])[1];
 function accTcPaint(){ const r=accTcCur();
-  const side=`<aside class="atc-side"><div class="atc-items">${accTc.list.map(x=>`<button type="button" class="atc-it${x.id===accTc.sel?' on':''}${x.off?' off':''}" data-atcsel="${esc(x.id)}"><b>${esc(x.title||'(이름 없음)')}</b><small>${esc(accWhenLabel(x.when))}${x.off?' · 꺼짐':''}</small></button>`).join('')}</div><button type="button" class="btn" id="atcAdd">＋ 과업 추가</button></aside>`;
   const pane = !r ? `<p class="empty">과업이 없습니다.</p>`
     : `<div class="ef"><label for="atcTitle">과업 이름</label><input id="atcTitle" data-ime="ko" autocomplete="off" value="${esc(r.title)}"></div>`
     + `<div class="atc-two"><div class="ef"><label for="atcWhen">언제</label>${r.base ? `<input id="atcWhen" value="${esc(accWhenLabel(r.when))}" disabled>` : `<select class="sy-sel" id="atcWhen">${ACC_WHENS.map(w=>`<option value="${w[0]}"${w[0]===r.when?' selected':''}>${esc(w[1])}</option>`).join('')}</select>`}</div>`
@@ -451,7 +450,12 @@ function accTcPaint(){ const r=accTcCur();
     + `<div class="ef atc-offbox"><label class="acc-same"><input type="checkbox" id="atcOff"${r.off?' checked':''}> 끄기</label></div></div>`
     + `<div class="ef"><label for="atcSubIn">세부 과업</label><ul class="esubs">${r.subs.map((s,i)=>`<li><span>${esc(s)}</span><button type="button" class="x" data-atcsubx="${i}" title="빼기">×</button></li>`).join('')}</ul><div class="esub-add"><input id="atcSubIn" data-ime="ko" placeholder="세부 과업 (적고 Enter)" autocomplete="off"><button type="button" class="btn sm" id="atcSubAdd">추가</button></div></div>`
     + `<div class="row-btns">${r.base ? `<button type="button" class="btn" id="atcReset">처음으로</button>` : `<button type="button" class="btn" id="atcDel">이 과업 빼기</button>`}</div>`;
-  document.getElementById('accTcfgBody').innerHTML=`<div class="atc-main">${side}<div class="atc-pane">${pane}</div></div>`;
+  // 2026-12-03 공통 설정 창(헌법 열둘): 사이드바 = 과업 목록(고른 과업만 오른쪽에 칸) · 「＋ 과업 추가」 · 「저장」 = × 왼쪽
+  const m=document.getElementById('accTcfgModal'), wi=k=>ACC_WHENS.findIndex(w=>w[0]===k);
+  document.getElementById('accTcfgBody').innerHTML = accTc.list.length ? [...accTc.list].sort((a,b)=>wi(a.when)-wi(b.when)).map(x=>`<section class="sy-setsec" data-sec="${esc(x.id)}" data-label="${esc((x.title||'(이름 없음)')+(x.off?' · 꺼짐':''))}" data-group="${esc(accWhenLabel(x.when))}">${x.id===accTc.sel ? `<div class="atc-pane">${pane}</div>` : ''}</section>`).join('')
+    : `<section class="sy-setsec" data-sec="none" data-label="과업 없음">${pane}</section>`;
+  m.querySelector('.sy-setwin').dataset.setOn = accTc.sel || 'none';
+  SY.setWin(m, {onShow:k=>{ if(k===accTc.sel || !accTc.list.some(x=>x.id===k)) return; accTc.sel=k; accTcPaint(); }});
   document.getElementById('atcSave').classList.toggle('dirty', accTc.dirty); }
 const accTcTouch = () => { accTc.dirty=true; document.getElementById('atcSave').classList.add('dirty'); };
 async function accTcSave(){ if(accTc.list.some(r=>!String(r.title||'').trim())){ toast('과업 이름을 넣어 주세요.'); return; }
@@ -477,9 +481,9 @@ document.addEventListener('click', e=>{ const t=e.target; if(!t.closest) return;
   if(t.id==='atcSubAdd'){ const v=(document.getElementById('atcSubIn').value||'').trim(); if(v){ r.subs.push(v); accTcTouch(); accTcPaint(); document.getElementById('atcSubIn')?.focus(); } return; }
   if(t.dataset.atcsubx!=null){ r.subs.splice(+t.dataset.atcsubx, 1); accTcTouch(); accTcPaint(); } });
 document.addEventListener('input', e=>{ const r=accTcCur(); if(!r || e.target.id!=='atcTitle') return; r.title=e.target.value; accTcTouch();
-  const b=document.querySelector(`[data-atcsel="${CSS.escape(r.id)}"] b`); if(b) b.textContent=r.title||'(이름 없음)'; });
+  const lab=(r.title||'(이름 없음)')+(r.off?' · 꺼짐':''), M=document.getElementById('accTcfgModal'), b=M.querySelector(`.sy-setnav [data-setgo="${CSS.escape(r.id)}"]`), h=M.querySelector(`.sy-setsec[data-sec="${CSS.escape(r.id)}"] > .sy-setsec-h`);
+  if(b) b.textContent=lab; if(h) h.textContent=lab; });
 document.addEventListener('change', e=>{ const r=accTcCur(), t=e.target; if(!r) return;
   if(t.id==='atcWhen'){ r.when=t.value; accTcTouch(); accTcPaint(); } else if(t.id==='atcDue'){ r.due=+t.value||0; accTcTouch(); } else if(t.id==='atcOff'){ r.off=t.checked; accTcTouch(); accTcPaint(); } });
-document.addEventListener('mousedown', e=>{ if(e.target.id==='accTcfgModal') accTcOpen(false); });
 document.addEventListener('keydown', e=>{ const m=document.getElementById('accTcfgModal'); if(!m || m.hidden) return;
   if(e.key==='Escape'){ e.stopPropagation(); accTcOpen(false); } else if(e.key==='Enter' && !e.isComposing && e.target.id==='atcSubIn'){ e.preventDefault(); document.getElementById('atcSubAdd').click(); } }, true);

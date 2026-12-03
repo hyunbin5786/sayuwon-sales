@@ -671,7 +671,7 @@
     const DF=attDef();
     cd={attIn:DF.in, attOut:DF.out, staff:roster().map(n=>({name:n, show:def(n).show||'', pos:toM(def(n).pos), t:String(def(n).t||'')})), out:(cfg.out||[]).filter(n=>memNames.includes(n)), pos:P, reasons:reasons().slice()};
     $('#defIn').value=DF.in; $('#defOut').value=DF.out;
-    cfgBase=cfgSnap(); cfgDraw(); showErr('#cfgErr', ''); openM('#cfgModal'); }
+    cfgBase=cfgSnap(); cfgDraw(); showErr('#cfgErr', ''); SY.setWin($('#cfgModal')); SY.setShow($('#cfgModal'), 'time'); openM('#cfgModal'); }   // 사이드바 설정 창 (헌법 열둘)
   const upBtn = (k, i) => i ? `<button type="button" class="wk-x" data-up="${k}" data-i="${i}" title="위로" aria-label="위로">↑</button>` : `<span class="wk-x"></span>`;
   function cfgDraw(){ const P=cd.pos;
     $('#cfgStaff').innerHTML = `<thead><tr><th>근무자</th><th>표시 이름</th><th>구분</th><th></th></tr></thead><tbody>`
@@ -752,7 +752,7 @@
   $('#alBtn').onclick = async () => { const b=$('#alBtn'); b.disabled=true; try{ const j=await SY.list(); items=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]); cfg=hist(CFG)||cfg; }catch(_){} b.disabled=false;
     const R=cmRuleOf(); $('#alOn').checked=R.on!==false; alOwn=String(R.owner||''); alPaintOwn();
     lvtD=lvtOf().map(x=>({...x})); attOn=cfg.attOutTask!==false; $('#lvtKind').innerHTML=OPS_LV_KINDS.map(k=>`<option>${esc(k)}</option>`).join(''); $('#lvtTitle').value=''; $('#lvtDue').value='reg'; lvtDraw();
-    showErr('#alErr', ''); alBase=alSnap(); alDirty(); alList(); openM('#alModal'); };
+    showErr('#alErr', ''); alBase=alSnap(); alDirty(); alList(); SY.setWin($('#alModal')); SY.setShow($('#alModal'), 'set'); openM('#alModal'); };   // 사이드바 설정 창 (헌법 열둘)
   $('#alOn').addEventListener('change', ()=>{ alDirty(); alList(); });
   $('#lvtTbl').addEventListener('input', e=>{ const d=e.target.dataset; if(d.lvtt!=null){ lvtD[+d.lvtt].t=e.target.value; alDirty(); } });
   $('#lvtTbl').addEventListener('change', e=>{ const t=e.target, d=t.dataset; if(d.lvtd!=null) lvtD[+d.lvtd].due=t.value; else if(t.id==='lvtAtt') attOn=t.checked; else return; alDirty(); });

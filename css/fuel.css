@@ -33,8 +33,8 @@ main.fl-main{display:flex;flex-direction:column;align-items:stretch;max-width:15
 /* 더하기 · 고치기 창 */
 #editModal,#effModal{overflow:auto;padding-top:40px}
 .pmodal .panel.fl-edit{max-width:600px;position:relative;outline:none}
-.pmodal .panel.fl-eff{max-width:340px;position:relative;outline:none}
-.fl-edit h2,.fl-eff h2{padding-right:40px}
+.fl-eff{outline:none}   /* 2026-12-03 공통 설정 창(.sy-setwin · 헌법 열둘) */
+.fl-edit h2{padding-right:40px}
 .fl-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
 .ef{display:flex;flex-direction:column;gap:4px;margin:0;font-size:var(--fs-12-5);color:var(--muted);min-width:0}
 .ef i{color:var(--alert);font-style:normal}
@@ -48,7 +48,7 @@ main.fl-main{display:flex;flex-direction:column;align-items:stretch;max-width:15
 .fl-dist input{flex:1;min-width:0}
 .fl-chk{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:var(--ink);font-size:var(--fs-13);cursor:pointer}
 .fl-out{display:flex;align-items:center;min-height:var(--field-h);padding:0 10px;box-sizing:border-box;border-radius:var(--r-7);background:var(--card-2);color:var(--ink);font:600 var(--fs-14) var(--sans);font-variant-numeric:tabular-nums}
-.fl-eff .ef{margin-bottom:4px}
+.fl-eff .ef{display:flex;flex-direction:column;gap:4px;max-width:240px;margin-bottom:4px}
 
 /* 휴대폰: 한 줄 = 카드 한 장 · 칸 이름을 앞에 · 위 덩어리들은 화면 폭을 꽉 채움 (헌법 다섯) */
 @media (max-width:700px){

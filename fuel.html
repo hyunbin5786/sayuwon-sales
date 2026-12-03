@@ -6,10 +6,10 @@
 <title>유류비 지불증 · 사유원 운영 보조 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261203zt">
-<link rel="stylesheet" href="css/prep.css?v=20261203zt">
-<link rel="stylesheet" href="css/fuel.css?v=20261203zt">
-<link rel="stylesheet" href="css/menu.css?v=20261203zt">
+<link rel="stylesheet" href="css/tokens.css?v=20261203zv">
+<link rel="stylesheet" href="css/prep.css?v=20261203zv">
+<link rel="stylesheet" href="css/fuel.css?v=20261203zv">
+<link rel="stylesheet" href="css/menu.css?v=20261203zv">
 </head>
 <body>
 <!-- 운영보조 › 유류비 지불증 (2026-12-03 · 테스트에만): 개인 차량 운행 한 줄 = 출장일 · 사용자 · 출발지 · 목적지 · 편도 · 이동거리 · 경비(주유 L) · 주유일 · 사용량 · 잔여량. 사람별 잔여량 · 엑셀 내려받기 — js/fuel.js · docs/화면/48-유류비-지불증.md -->
@@ -57,12 +57,14 @@
 </div>
 <!-- 이동 기준 (연비) -->
 <div class="pmodal" id="effModal" hidden>
-  <section class="panel fl-eff" role="dialog" aria-modal="true" aria-labelledby="effTitle" tabindex="-1">
-    <h2 id="effTitle">이동 기준</h2>
+  <section class="sy-setwin fl-eff" role="dialog" aria-modal="true" aria-labelledby="effTitle" tabindex="-1">
+    <h2 class="sy-setttl" id="effTitle">유류비 설정</h2>
+    <div class="sy-settop"><button type="button" class="btn primary" id="effOk">저장</button></div>
     <button type="button" class="win-x" id="effX" title="닫기" aria-label="닫기">×</button>
+    <div class="sy-setbody"><section class="sy-setsec" data-sec="eff" data-label="이동 기준">
     <label class="ef">연비 (km/L)<input id="effIn" type="number" min="1" step="0.1" inputmode="decimal"></label>
     <p class="err" id="effErr"></p>
-    <div class="dm-btns win-top"><button type="button" class="btn primary" id="effOk">저장</button></div>
+    </section></div>
   </section>
 </div>
 <!-- 확인 -->
@@ -75,10 +77,10 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="js/common.js?v=20261203zt"></script>
-<script src="document/js/datebox.js?v=20261203zt"></script>
-<script src="js/fuel.js?v=20261203zt"></script>
-<script src="js/ime.js?v=20261203zt"></script>
-<script src="js/menu.js?v=20261203zt"></script>
+<script src="js/common.js?v=20261203zv"></script>
+<script src="document/js/datebox.js?v=20261203zv"></script>
+<script src="js/fuel.js?v=20261203zv"></script>
+<script src="js/ime.js?v=20261203zv"></script>
+<script src="js/menu.js?v=20261203zv"></script>
 </body>
 </html>

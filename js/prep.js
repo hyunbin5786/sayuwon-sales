@@ -354,12 +354,15 @@ function paintAg(){ $('#agBody').innerHTML = agEdit.map((a,i)=>`<tr><td><input d
   + `<td class="ag-veh"><label>버스<input data-ag="${i}|bus" value="${esc(a.bus||'')}" inputmode="numeric" placeholder="-">대</label><label>승용<input data-ag="${i}|car" value="${esc(a.car||'')}" inputmode="numeric" placeholder="-">대</label></td>`
   + `<td><input data-ag="${i}|memo" data-ime="ko" value="${esc(a.memo||'')}" placeholder="메모"></td><td><button type="button" class="btn sm" data-agdel="${i}" title="빼기">×</button></td></tr>`).join('')
   || '<tr><td colspan="6" class="hint">등록한 여행사가 없습니다. 「＋ 추가」를 눌러 주세요.</td></tr>'; }
-$('#agBtn').onclick=()=>{ agEdit=agencies.map(a=>({...a})); if(!agEdit.length) agEdit.push({name:'', gate:'', memo:''}); paintAg(); $('#agModal').hidden=false; setTimeout(()=>$('#agBody input')?.focus(), 0); };
-$('#agAdd').onclick=()=>{ agEdit.push({name:'', gate:'', memo:''}); paintAg(); const ins=document.querySelectorAll('#agBody input[data-ag$="|name"]'); ins[ins.length-1]?.focus(); };
+// 2026-12-03 공통 설정 창(사이드바 · 헌법 열둘): 「취소」 → 오른쪽 위 × · 「저장」 = × 왼쪽 · 저장 안 한 수정은 「저장」에 노란 점(헌법 여섯)
+let agBase='';
+const agDirty = () => $('#agOk').classList.toggle('dirty', JSON.stringify(agEdit)!==agBase);
+$('#agBtn').onclick=()=>{ agEdit=agencies.map(a=>({...a})); if(!agEdit.length) agEdit.push({name:'', gate:'', memo:''}); agBase=JSON.stringify(agEdit); paintAg(); agDirty(); SY.setWin($('#agModal')); $('#agModal').hidden=false; setTimeout(()=>$('#agBody input')?.focus(), 0); };
+$('#agAdd').onclick=()=>{ agEdit.push({name:'', gate:'', memo:''}); paintAg(); agDirty(); const ins=document.querySelectorAll('#agBody input[data-ag$="|name"]'); ins[ins.length-1]?.focus(); };
 $('#agNo').onclick=()=>{ $('#agModal').hidden=true; };
-document.addEventListener('input', e=>{ const m=e.target.dataset && e.target.dataset.ag; if(!m) return; const [i,f]=m.split('|'); agEdit[+i][f]=e.target.value; });
-document.addEventListener('change', e=>{ const m=e.target.dataset && e.target.dataset.ag; if(!m) return; const [i,f]=m.split('|'); agEdit[+i][f]=e.target.value; });
-document.addEventListener('click', e=>{ const d=e.target.closest && e.target.closest('[data-agdel]'); if(d){ agEdit.splice(+d.dataset.agdel,1); paintAg(); } });
+document.addEventListener('input', e=>{ const m=e.target.dataset && e.target.dataset.ag; if(!m) return; const [i,f]=m.split('|'); agEdit[+i][f]=e.target.value; agDirty(); });
+document.addEventListener('change', e=>{ const m=e.target.dataset && e.target.dataset.ag; if(!m) return; const [i,f]=m.split('|'); agEdit[+i][f]=e.target.value; agDirty(); });
+document.addEventListener('click', e=>{ const d=e.target.closest && e.target.closest('[data-agdel]'); if(d){ agEdit.splice(+d.dataset.agdel,1); paintAg(); agDirty(); } });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#agModal').hidden) $('#agModal').hidden=true; });
 $('#agOk').onclick=async()=>{
   const num=v=>{ const n=String(v||'').replace(/\D/g,''); return n && +n ? String(+n) : ''; };   // 차량 대수: 숫자만 · 0은 빈칸

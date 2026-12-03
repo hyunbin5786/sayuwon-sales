@@ -7,9 +7,9 @@
 <script>/* 불러오는 중 화면 (2026-11-21): 단체 화면을 열면 예약 정보가 준비될 때까지 빈 새 통화 화면 대신 「불러오는 중」 (예약 현황 공유 · 나의 할일 · 과업 계산 창은 빼고) */ (function(){ if(!/[?&](book|my|engine)=/.test(location.search)) document.documentElement.classList.add('g-loading'); })();</script>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); var bk=/[?&]book=/.test(location.search), ok=u && u.name && u.emp; if(bk){ document.documentElement.classList.add("book-only"); if(!ok) document.documentElement.classList.add("book-guest"); } if(!ok && !bk) location.replace("./"); else if(ok) localStorage.setItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sayuwon_owner"), u.name); }catch(e){} /* 예약 현황 공유(?book=) 는 로그인 없이 보기만 */ if(/[?&]my=1/.test(location.search) && !/[?&]embed=1/.test(location.search)){ location.replace("./#mypop"); return; }   /* 2026-11-24: 나의 할일 한 페이지는 없앰 — 첫 화면의 팝업으로 (팝업 안 · 과업 계산 창은 embed=1 이라 그대로) */ if(/[?&]my=1/.test(location.search)) document.documentElement.classList.add("my-only"); if(/[?&]embed=1/.test(location.search) && window.parent!==window) document.documentElement.classList.add("my-embed"); /* 나의 할일 단독 페이지 · 팝업 */ })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261203zt">
-<link rel="stylesheet" href="css/group.css?v=20261203zt">
-<link rel="stylesheet" href="css/menu.css?v=20261203zt">
+<link rel="stylesheet" href="css/tokens.css?v=20261203zv">
+<link rel="stylesheet" href="css/group.css?v=20261203zv">
+<link rel="stylesheet" href="css/menu.css?v=20261203zv">
 </head>
 <body>
 <header>
@@ -37,8 +37,8 @@
   </div>
 </div>
 <!-- 나의 할일: 내가 영업 담당인 예약 -->
-<!-- 나의 할일 설정 팝업 (2026-11-19): 구분 순서 ▲▼ · ＋ 구분 추가 -->
-<div class="modal" id="mySetModal" hidden><section class="panel set-pop" role="dialog" aria-modal="true" aria-labelledby="mySetTitle"><h2 id="mySetTitle">나의 할일 설정</h2><button type="button" class="win-x" data-mysetclose title="닫기" aria-label="닫기">×</button><div id="mySet"></div></section></div>
+<!-- 나의 할일 설정 팝업 (2026-11-19): 구분 순서 · ＋ 구분 추가 · 과업 알림 — 2026-12-03 공통 설정 창(사이드바 · css/menu.css 「설정 창」 · 헌법 열둘) -->
+<div class="modal" id="mySetModal" hidden><section class="sy-setwin set-pop" role="dialog" aria-modal="true" aria-labelledby="mySetTitle" tabindex="-1"><h2 class="sy-setttl" id="mySetTitle">나의 할일 설정</h2><div class="sy-settop"></div><button type="button" class="win-x" data-mysetclose title="닫기" aria-label="닫기">×</button><div class="sy-setbody" id="mySet"></div></section></div>
 <div class="modal" id="myModal" hidden>
   <section class="list panel" role="dialog" aria-modal="true" aria-labelledby="myTitle">
     <h2><span id="myTitle">나의 할일</span> <span class="seg my-tabs" id="myTabs"></span><label class="my-tabsel"><span>구분</span><select id="myTabSel" aria-label="구분"></select></label><small id="mySum"></small>
@@ -154,11 +154,18 @@
       </div></div>
     <div class="row-btns" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn" id="spClear">이 품목 특별 할인 없애기</button><button type="button" class="btn" id="spCancel">취소</button><button type="button" class="btn primary" id="spOk">넣기</button></div>
     </div>
-    <div id="spEdit" hidden>
+  </section>
+</div>
+<!-- 특별 할인 종류 편집 (특별 할인 팝업의 「편집」 · 2026-12-03 팝업 안 화면 바꾸기 → 공통 설정 창(사이드바 · css/menu.css 「설정 창」 · 헌법 열둘)) -->
+<div class="modal" id="spdModal" hidden>
+  <section class="sy-setwin spd-win" role="dialog" aria-modal="true" aria-labelledby="spdTitle" tabindex="-1">
+    <h2 class="sy-setttl" id="spdTitle">특별 할인 설정</h2>
+    <div class="sy-settop"><small class="hint" id="spEditMsg"></small><button type="button" class="btn primary" id="spEditSave">저장</button></div>
+    <button type="button" class="win-x" id="spEditCancel" title="닫기" aria-label="닫기">×</button>
+    <div class="sy-setbody"><section class="sy-setsec" data-sec="kinds" data-label="특별 할인 종류">
       <table class="spd-tbl"><thead><tr><th>이름</th><th>할인율</th><th>방문 때 지참 (증빙)</th><th></th></tr></thead><tbody id="spEditBody"></tbody></table>
-      <div class="row-btns" style="margin-top:8px"><button type="button" class="btn" id="spEditAdd">＋ 할인 추가</button><small class="hint" id="spEditMsg" style="margin:0 0 0 auto"></small></div>
-      <div class="row-btns" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn" id="spEditCancel">취소</button><button type="button" class="btn primary" id="spEditSave">저장</button></div>
-    </div>
+      <div class="sy-setrow"><button type="button" class="btn" id="spEditAdd">＋ 할인 추가</button></div>
+    </section></div>
   </section>
 </div>
 <!-- 마감이 된 추후 과업: 해결할 때까지 계속 (다음 알림 시각에 다시) · 따로 뜨는 알림 창(?alert=1)에서는 × 를 숨김 — 브라우저 창의 닫기로 닫음 (2026-11-27) -->
@@ -420,14 +427,14 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/hangul-js@0.2.6/hangul.min.js"></script>
-<script src="js/common.js?v=20261203zt"></script>
-<script src="js/opslib.js?v=20261203zt"></script>
-<script src="js/group.js?v=20261203zt"></script>
-<script src="js/taskcfg.js?v=20261203zt"></script>
-<script src="js/mytask.js?v=20261203zt"></script>
-<script src="js/ime.js?v=20261203zt"></script>
-<script src="js/keepsize.js?v=20261203zt"></script>
-<script src="js/menu.js?v=20261203zt"></script>
-<script src="js/timepick.js?v=20261203zt"></script>
+<script src="js/common.js?v=20261203zv"></script>
+<script src="js/opslib.js?v=20261203zv"></script>
+<script src="js/group.js?v=20261203zv"></script>
+<script src="js/taskcfg.js?v=20261203zv"></script>
+<script src="js/mytask.js?v=20261203zv"></script>
+<script src="js/ime.js?v=20261203zv"></script>
+<script src="js/keepsize.js?v=20261203zv"></script>
+<script src="js/menu.js?v=20261203zv"></script>
+<script src="js/timepick.js?v=20261203zv"></script>
 </body>
 </html>
