@@ -91,7 +91,7 @@
     const rows=(j.here||[]).map(o=>{ const [w,n]=kmaWx(o.sky, o.pty); return {h:o.h, t:o.t, f:feels(o.t, o.rh, o.ws), rh:o.rh, p:o.p||0, pd:/미만/.test(o.pt||'') ? '<1' : (o.p>0 ? mm(o.p) : ''), w, n, ws:o.ws, wd:o.wd}; });
     if(!rows.length) throw new Error('empty');
     const nat = j.nat ? j.nat.filter(n=>!n.err).map(n=>{ const [w,nm]=kmaWx(n.sky, n.pty); return {k:n.k, p:n.p||0, pd:n.p>0 ? mm(n.p)+'mm' : '', w, n:nm, hi:n.hi, lo:n.lo}; }) : null;
-    return {at:Date.now(), day:todayYmd(), rows, nat, src:'kma'};
+    return {at:Date.now(), day:todayYmd(), rows, nat, warn:Array.isArray(j.warn) ? j.warn : null, src:'kma'};   // warn = 군위에 걸린 기상특보 이름들 (서버 api 20 · 못 받으면 null)
   }
   const OM = 'https://api.open-meteo.com/v1/forecast';
   const omUrl = (lat, lon, vars) => `${OM}?latitude=${lat}&longitude=${lon}&hourly=${vars}&wind_speed_unit=ms&timezone=Asia%2FSeoul&forecast_days=1`;
@@ -127,12 +127,16 @@
     return s+'</svg>';
   }
   const legend = () => `<div class="wx-lg"><span><i class="l1"></i>1mm 아래</span><span><i class="l2"></i>1~5</span><span><i class="l3"></i>5~10</span><span><i class="l4"></i>10 이상</span><span><i class="ls"></i>눈</span><span><i class="sy"></i>사유원</span></div>`;
+  // 기상특보 한 줄 (군위에 발효 중인 것 · 경보는 빨강 · 주의보는 주황 · 누르면 기상청 특보 화면)
+  const WARN_IC = '<svg class="wx-wic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17h.01"/></svg>';
+  const warnHTML = w => !w || !w.length ? '' : `<a class="wx-warn${w.some(k=>/경보$/.test(k))?' hi':''}" href="https://www.weather.go.kr/w/special-report/overall.do" target="_blank" rel="noopener" title="기상청 특보 보기">${WARN_IC}<span>기상특보</span>${w.map(k=>`<b class="${/경보$/.test(k)?'hi':''}">${esc(k)}</b>`).join('')}</a>`;
   function boxHTML(){
     if(!data) return state==='err' ? `<p class="err wx-err">날씨를 불러오지 못했습니다.</p>` : SY.skel('list', 3, {lines:1, label:'날씨 불러오는 중'});
     const R=data.rows, now=+new Date(Date.now()+9*36e5).toISOString().slice(11,13), T=R.map(r=>r.t), P=R.reduce((s,r)=>s+r.p,0);
     const cell = (r, inner, title) => `<td class="${r.h===now?'now':r.h<now?'past':''}"${title?` title="${esc(title)}"`:''}>${inner}</td>`;
     const row = (lab, f, tf) => `<tr><th scope="row">${lab}</th>${R.map(r=>cell(r, f(r), tf && tf(r))).join('')}</tr>`;
     let h=`<div class="wx-h"><b>${PLACE} 날씨 · ${todayLabel()}</b><span class="wx-sum">${deg(Math.min(...T))} ~ ${deg(Math.max(...T))}${P>0?` · 강수 ${mm(P)}mm`:''}</span></div>`
+      + warnHTML(data.warn)
       + `<div class="wx-tw"><table class="wx-t"><thead><tr><th scope="col">시</th>${R.map(r=>`<th scope="col" class="${r.h===now?'now':r.h<now?'past':''}">${r.h}</th>`).join('')}</tr></thead><tbody>`
       + row("날씨", r=>icon(r.w), r=>`${r.h}시 ${r.n}`)
       + row('기온', r=>deg(r.t), r=>`${r.h}시 기온 ${r.t}°`)

@@ -731,10 +731,34 @@ function wxHours(items, day, out) {   // 그날 8~18시만 · 시간마다 {h, t
     else if (c === 'SKY') o.sky = +v; else if (c === 'PTY') o.pty = +v; else if (c === 'PCP') { o.p = wxPcp(v); o.pt = String(v); } }
   return out;
 }
+// 기상특보 (2026-12-03 · 운영팀 「기상특보가 있는 날에는 기상특보도」) — 기상청 기상특보 조회서비스 getPwnStatus(지금 발효 중인 특보 전체 글) 에서 군위가 든 줄만
+//  같은 열쇠 KMA_KEY 로 부름(공공데이터포털에서 「기상청_기상특보 조회서비스」도 활용신청해야 함 · 안 돼 있으면 특보 없이 날씨만)
+//  글 모양: 「o 한파주의보 : 대구, 경상북도(구미, 칠곡, …)」 한 줄에 한 특보 — 지역에 「군위」가 있거나 「대구」 전체(괄호 없이)면 사유원에 걸린 특보
+function wxWarnParse(t) {
+  const out = [];
+  for (const line of String(t || '').split(/\r?\n/)) {
+    const m = line.match(/^\s*o\s*([^:：]+?)\s*[:：]\s*(.+)$/); if (!m) continue;
+    const kind = m[1].replace(/\s+/g, ''), reg = m[2];
+    if (!/(주의보|경보)$/.test(kind)) continue;
+    if (/군위/.test(reg) || /(^|[\s,·])대구(?!\s*\()/.test(reg)) { if (!out.includes(kind)) out.push(kind); }
+  }
+  return out;
+}
+async function wxWarn(env) {   // [특보 이름 …] · 못 받으면 null (날씨는 그대로)
+  try {
+    const k = String(env.KMA_KEY).trim(), key = k.includes('%') ? k : encodeURIComponent(k);
+    const r = await fetch(`https://apis.data.go.kr/1360000/WthrWrnInfoService/getPwnStatus?serviceKey=${key}&pageNo=1&numOfRows=10&dataType=JSON`);
+    const j = JSON.parse(await r.text()), h = j && j.response && j.response.header;
+    if (!h) return null; if (h.resultCode === '03') return [];   // 03 = 자료 없음(발효 중인 특보 없음)
+    if (h.resultCode !== '00') return null;
+    const it = (((j.response.body || {}).items || {}).item) || [];
+    return wxWarnParse((it[0] || {}).t6);
+  } catch (e) { return null; }
+}
 async function weather(env) {
-  if (!env.KMA_KEY) return { ok: false, error: 'no_key', api: 19 };
+  if (!env.KMA_KEY) return { ok: false, error: 'no_key', api: 20 };
   const day = wxYmd(wxKst());
-  try { const c = JSON.parse((await kvGet(env, 'wx')) || 'null'); if (c && c.day === day && Date.now() - c.at < 30 * 60 * 1000) return { ok: true, ...c, cached: true, api: 19 }; } catch (x) { /* 다시 받음 */ }
+  try { const c = JSON.parse((await kvGet(env, 'wx')) || 'null'); if (c && c.day === day && Date.now() - c.at < 30 * 60 * 1000) return { ok: true, ...c, cached: true, api: 20 }; } catch (x) { /* 다시 받음 */ }
   const bases = wxBases(), [nx, ny] = wxGrid(WX_HERE[0], WX_HERE[1]);
   const hrs = wxHours(await wxFetch(env, bases[0], nx, ny, 300), day);
   if (bases[1]) wxHours(await wxFetch(env, bases[1], nx, ny, 160), day, hrs);   // 최근 발표가 덮어씀 (지난 시각은 앞 발표 그대로)
@@ -748,9 +772,10 @@ async function weather(env) {
       return { k, p: +rs.reduce((s, o) => s + (o.p || 0), 0).toFixed(1), pty, sky: Math.max(0, ...rs.map(o => o.sky || 0)), hi: T.length ? Math.max(...T) : null, lo: T.length ? Math.min(...T) : null };
     } catch (e) { return { k, err: 1 }; } }));
   }
-  const out = { at: Date.now(), day, base: bases.map(b => b.date + b.time), here, nat, src: 'kma' };
+  const warn = await wxWarn(env);   // 군위에 걸린 기상특보 (못 받으면 null)
+  const out = { at: Date.now(), day, base: bases.map(b => b.date + b.time), here, nat, warn, src: 'kma' };
   await kvSet(env, 'wx', JSON.stringify(out));
-  return { ok: true, ...out, api: 19 };
+  return { ok: true, ...out, api: 20 };
 }
 
 // ---------- 요청 하나 처리 (예전 Apps Script 의 doPost 와 같은 순서) ----------
@@ -774,7 +799,7 @@ export async function api(req, env, origin = '', ip = '') {
   if (a === 'quoteReqAdd') { try { const id = await quoteReqAdd(env, req.item || {}); await bumpRev(env); return { ok: true, id, api: 7 }; } catch (e) { return err('', e); } }   // 고객 견적 요청 넣기 (고객이 로그인 없이)
   if (a === 'import') { try { return { ok: true, imported: await importData(env, req) }; } catch (e) { return err('', e); } }   // 백업에서 되살리기 (서버에 MIGRATE_KEY 가 있을 때만)
   if (a === 'mirror') { try { return { ok: true, ...(await mirror(env, req)) }; } catch (e) { return err('', e); } }   // 테스트 서버에서만 (TEST_SYNC_KEY)
-  if (a === 'weather') { try { return await weather(env); } catch (e) { return { ok: false, error: String((e && e.message) || e), api: 19 }; } }   // 첫 화면 「군위 날씨」 (기상청 · 비밀 값 KMA_KEY · 30분 기억 · 2026-12-03 · api 19)
+  if (a === 'weather') { try { return await weather(env); } catch (e) { return { ok: false, error: String((e && e.message) || e), api: 20 }; } }   // 첫 화면 「군위 날씨」 (기상청 · 비밀 값 KMA_KEY · 30분 기억 · 2026-12-03 · api 19)
   // 여기부터 로그인(멤버)만
   if (req.who && isBlocked(await failState(env, ip))) return { ok: false, error: 'too_many' };
   if (!(await authOk(env, req))) { if (req.who) await noteFail(env, ip, req.who.name, req.who.emp); return { ok: false, error: 'bad_key' }; }
@@ -834,7 +859,7 @@ export default {
     if (request.method === 'GET') {
       // 2026-11-23: /file/<id>/<보이는 이름> 도 받음 — 브라우저는 탭 제목 · 저장 이름을 주소 끝에서 가져가므로 화면에 보이는 이름을 주소 끝에 붙임 (뒤 이름은 무시하고 id 로 찾음)
       const m = url.pathname.match(/^\/file\/([a-zA-Z0-9_-]{8,80})(?:\/[^/]*)?$/);
-      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 19, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}), ...(env.KMA_KEY ? { kma: true } : {}) });   // api 19 = 첫 화면 날씨(weather · 기상청 · 로그인 없이 · 2026-12-03 · kma 는 기상청 열쇠가 들어 있을 때만 보임) / api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
+      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 20, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}), ...(env.KMA_KEY ? { kma: true } : {}) });   // api 20 = 날씨에 기상특보(warn) · api 19 = 첫 화면 날씨(weather · 기상청 · 로그인 없이 · 2026-12-03 · kma 는 기상청 열쇠가 들어 있을 때만 보임) / api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
       const f = await readFile(env, m[1]);
       if (!f || f.kind !== 'doc') return new Response('파일이 없습니다', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
       const bin = atob(f.data), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
