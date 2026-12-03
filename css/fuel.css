@@ -69,3 +69,18 @@ main.fl-main{display:flex;flex-direction:column;align-items:stretch;max-width:15
   .fl-t tbody tr td.empty{grid-column:1/-1;justify-content:center}
   .fl-grid{grid-template-columns:1fr}
 }
+
+/* 넓은 PC (2026-12-03 운영팀 「유류비 잔여량은 2열에 작게 · 스크롤 아예 안 되게 · 지불증은 1열에 · 표 머리줄까지는 스크롤 안 되게」):
+   페이지는 움직이지 않음 — 1열 = 지불증(제목 · 찾기 줄 · 표 머리줄은 그대로, 표의 줄만 그 상자 안에서 스크롤) · 2열 = 잔여량(작게 · 움직이지 않음)
+   --fl-hd = 머리줄(초록 띠) 높이 (js/fuel.js 가 넣음) */
+@media (min-width:1100px){
+  main.fl-main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:stretch;max-width:none;box-sizing:border-box;height:calc(100vh - var(--fl-hd,0px));overflow:hidden}
+  .fl-list-box{grid-column:1;grid-row:1;min-height:0;display:flex;flex-direction:column;box-sizing:border-box}
+  .fl-list-box .tw{flex:1;min-height:0;overflow:auto}
+  .fl-t thead th{position:sticky;top:0;z-index:1}
+  .fl-sum-box{grid-column:2;grid-row:1;align-self:start;max-height:100%;overflow:hidden;box-sizing:border-box;padding:12px}
+  .fl-sum-box h2{font-size:var(--fs-14);margin-bottom:8px}
+  .fl-sum-box .tw{overflow:hidden}
+  .fl-s{width:100%;min-width:0;font-size:var(--fs-12)}
+  .fl-s th,.fl-s td{padding:5px 6px}
+}

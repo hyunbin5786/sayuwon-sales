@@ -210,6 +210,9 @@
   $('#sum').addEventListener('click', e=>{ const tr=e.target.closest('tr[data-who]'); if(!tr) return; const s=$('#fWho'); s.value = s.value===tr.dataset.who ? '' : tr.dataset.who; render(); });
   $('#fWho').addEventListener('change', render); $('#q').addEventListener('input', render);
   try{ SY.live.onRev(()=>{ if($('#editModal').hidden && !busy) load(); }); }catch(_){}
+  // 머리줄(초록 띠) 높이 → --fl-hd: 넓은 PC 에서 본문이 그 아래 화면 높이에 딱 맞게 (css/fuel.css · 글자 크기 · 폭이 바뀌어도)
+  { const hd=document.querySelector('body > header'), set=()=>document.documentElement.style.setProperty('--fl-hd', (hd ? hd.offsetHeight : 0)+'px');
+    set(); addEventListener('resize', set); try{ if(hd) new ResizeObserver(set).observe(hd); }catch(_){} }
 
   render();
   Promise.all([load(), loadMembers()]).then(([ok])=>{ if(!ok) return; const p=new URLSearchParams(location.search), open=p.get('open'); if(!open) return;
