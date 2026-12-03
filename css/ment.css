@@ -108,3 +108,16 @@ main{max-width:1760px}
 .fill-box .err{margin:4px 0 0;color:var(--alert);font-size:var(--fs-13)}
 @media (max-width:700px){ .fill-box .row-btns{margin-top:12px} .fill-box .row-btns .btn{flex:1} }.fill-box .row-btns{display:flex;gap:6px;justify-content:flex-end}
 @media (max-width:700px){ .fill-box h2{padding-right:40px} }
+
+/* 바로 고치기 (2026-12-03 · 컴퓨터 2열 · 로그인한 사람): 보기와 같은 모양에서 이름 · 글을 바로 고침 · 머리줄에 유효기간 · 복사 · 저장 */
+.ment.m-live{border-color:var(--line);box-shadow:none}
+.ment.m-live.fav{border-color:var(--yellow-84a)}
+.m-live .m-head .m-title{flex:1 1 160px;min-width:0;width:auto;border:1px solid transparent;border-radius:var(--r-6);padding:3px 6px;margin-left:-6px;font:700 var(--fs-14) var(--sans);color:var(--pine);background:transparent}
+.m-live .m-head .m-title:hover{border-color:var(--line)}
+.m-live .m-head .m-title:focus{outline:none;border-color:var(--pine);background:var(--white)}
+.m-live .m-body{display:block;width:100%;box-sizing:border-box;min-height:260px;resize:vertical;border:1px solid transparent;border-radius:var(--r-8);padding:10px 12px;font:var(--fs-13-5)/1.65 var(--sans);color:var(--ink);background:var(--card-2)}
+.m-live .m-body:hover{border-color:var(--line)}
+.m-live .m-body:focus{outline:none;border-color:var(--pine);background:var(--white)}
+.m-live .m-head .m-until-f{gap:5px;font-size:var(--fs-12)}
+.m-live .m-head .m-until-f .dtxt{height:var(--btn-sm-h);width:128px;padding:0 8px;font-size:var(--fs-12)}
+.m-live .row-btns{justify-content:flex-start}.m-until-f.over .dtxt{color:var(--alert);font-weight:700}
