@@ -565,9 +565,7 @@ html.my-only .my-col{max-height:calc(100vh - 150px)}
 .pc-list li.edited{border-color:var(--blue-82);background:var(--gray-97)}   /* 남이 고친 기록 */
 .list-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 .list-bar #pastBar{margin-left:auto}   /* 기간 · 정렬은 오른쪽 */
-#trashSeg .trash-ic{display:inline-flex;align-items:center;justify-content:center;padding:0 7px;color:var(--ink)}   /* 삭제한 예약 보기 (휴지통 · 2026-11-26): 표 · 캘린더 버튼과 같은 틀(.seg) · 같은 높이, 그림은 글자색 선 그림 */
-#trashSeg .trash-ic:hover,#trashSeg .trash-ic:focus-visible{outline:none;background:var(--pine);color:var(--white)}
-#trashSeg{align-self:stretch}
+#trashSeg{display:inline-flex;align-items:center}   /* 삭제한 예약 보기 (휴지통 · 2026-11-26 · 2026-12-03 부터 틀 없는 큰 아이콘 = css/menu.css .ic-btn) */
 #stageFilter button{border:0;background:transparent;padding:5px 12px;border-radius:var(--r-6);font:500 var(--fs-13) var(--sans);color:var(--muted);cursor:pointer}
 #stageFilter button.on{background:var(--pine);color:var(--white)}
 #stageFilter button.dim{opacity:.45}   /* 검색 중에는 탭 대신 전체에서 찾음 */
@@ -1209,10 +1207,6 @@ select.twho option{color:var(--ink);background:var(--white);font-weight:400}
 .note-file:hover{text-decoration:underline}
 .note-it.del .note-file{background:var(--card-2);color:var(--muted);text-decoration:line-through}
 .note-it.del .note-file span{text-decoration:line-through}
-.memo-att{flex:none;display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:var(--r-8);color:var(--muted);font-size:var(--fs-16);cursor:pointer}
-.memo-att .clip-ic{width:22px;height:22px}
-.memo-att:hover{background:var(--bg);color:var(--ink)}
-.memo-att:has(input:focus-visible){outline:2px solid var(--pine)}
 .memo-att.busy{opacity:.5;cursor:wait;pointer-events:none}
 .note-edit{display:block;width:100%;min-height:60px;max-height:200px;margin-top:4px;resize:vertical;border:1px solid var(--pine);border-radius:var(--r-6);padding:6px 8px;font:var(--fs-15)/1.6 var(--sans);color:var(--ink);background:var(--white)}
 .note-edit-btns{display:flex;gap:6px;margin-top:6px}
@@ -1564,8 +1558,6 @@ html.g-start #startBox{display:flex;flex-direction:column;justify-content:center
   .memo-panel .note-edit{font-size:var(--fs-16)}
   .memo-panel .note-btn{padding:6px 8px;font-size:var(--fs-13)}
   .memo-panel .memo-save{height:38px;padding:0 16px;font-size:var(--fs-15)}
-  .memo-panel .memo-att{width:38px;height:38px}
-  .memo-panel .memo-att .clip-ic{width:24px;height:24px}
   /* 추후 과업 한 줄: 좁은 폭에서 제목이 눌려 안 보이던 것 → 제목을 첫 줄 가득, 마감 · 저장 · × 는 다음 줄 */
   #taskList .task-h{flex-wrap:wrap;row-gap:6px}
   #taskList .task-h > .task-c{flex:1 1 calc(100% - 34px);min-width:0}
