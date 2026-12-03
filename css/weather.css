@@ -16,7 +16,6 @@
 .wx-ic.wx-sun,.wx-ic.wx-part{color:var(--amber)}
 .wx-ic.wx-rain,.wx-ic.wx-storm{color:var(--blue-38)}
 .wx-ic.wx-snow{color:var(--purple-42)}
-.wx-ar{width:8px;height:8px;vertical-align:0;margin-right:1px}
 .wx-err{margin:4px 2px}
 .wx-src{position:absolute;right:8px;bottom:2px;font-size:var(--fs-9-5);color:var(--muted);text-decoration:none}
 .wx-src:hover{text-decoration:underline}
