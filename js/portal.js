@@ -77,10 +77,21 @@ $('#brand').addEventListener('click', e=>{ if(!getUser()) return; e.preventDefau
 
 // ===================== 멤버관리 (로그인으로 확인, 2026-11-21) =====================
 let members=[], roles=null;   // roles = {quote:[사번…]} 견적서 · 거래명세서 담당 (2026-11-23 · 서버가 예전 것이면 null)
+//  팀별 보기 · 찾기 (2026-12-03 운영팀 「팀별로 볼 수 있도록 · 전체를 기본 · ㄱㄴㄷ 순 · 검색창 · 내가 속한 팀을 디폴트」): 처음 = 내 팀(팀이 없으면 전체) · 늘 가나다 순 · 찾기 = 이름 · 사번 · 연락처(숫자만도)
+let mTF=null;   // '' 전체 · '__none' 팀 없음 · 팀 id
+function mFilterPaint(){ const s=$('#mTeamF'); if(!s) return; const T=opsTeams(teamH);
+  if(mTF==null && teamH!==null){ mTF=opsTeamOf(teamH, (getUser()||{}).name||'') || ''; }
+  if(mTF && mTF!=='__none' && !T.some(t=>t.id===mTF)) mTF='';
+  s.innerHTML=`<option value="">전체</option>${T.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}<option value="__none">팀 없음</option>`; s.value=mTF||''; }
 function paintMembers(){
-  const u=getUser()||{};
-  $('#memberHint').textContent = members.length ? `${members.length}명` : '';
-  $('#memberList').innerHTML = members.map(m=>`<tr class="${m.emp===u.emp?'me':''}"><td>${esc(m.name)}</td><td>${/^NEW-/.test(m.emp) ? `<input class="mphone memp" data-memp="${esc(m.emp)}" placeholder="사번 입력" maxlength="20" title="담당 고르기에서 이름만 만든 멤버 · 사번을 넣고 Enter (같은 이름 · 연락처로 사번만 바뀜)"><small class="hint" style="display:block">사번 미입력</small>` : esc(m.emp)}</td><td>${teamSel(m.name)}</td><td><input class="mphone" type="tel" data-tel data-mphone="${esc(m.emp)}" value="${esc(m.phone||'')}" inputmode="tel" placeholder="010-0000-0000" maxlength="20" title="고치고 Enter 또는 다른 곳을 누르면 저장"></td><td class="hint">${esc(m.added||'')}${m.by?` · ${esc(m.by)}`:''}</td><td class="r"><button type="button" class="btn-sm del" data-mdel="${esc(m.emp)}" data-mname="${esc(m.name)}">빼기</button></td></tr>`).join('')
+  const u=getUser()||{}; mFilterPaint();
+  const q=(($('#mQ')||{}).value||'').trim().toLowerCase(), qd=q.replace(/\D/g,''), lead=new Set(opsTeams(teamH).map(t=>t.lead).filter(Boolean));
+  const L=members.filter(m=>{ const t=opsTeamOf(teamH, m.name); if(mTF==='__none' ? t : (mTF && t!==mTF)) return false;
+      return !q || String(m.name||'').toLowerCase().includes(q) || String(m.emp||'').toLowerCase().includes(q) || (qd.length>=3 && String(m.phone||'').replace(/\D/g,'').includes(qd)); })
+    .sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''), 'ko'));
+  $('#memberHint').textContent = members.length ? (L.length===members.length ? `${members.length}명` : `${L.length} / ${members.length}명`) : '';
+  if(members.length && !L.length){ $('#memberList').innerHTML='<tr><td colspan="6" class="hint">맞는 멤버가 없습니다.</td></tr>'; return; }
+  $('#memberList').innerHTML = L.map(m=>`<tr class="${m.emp===u.emp?'me':''}"><td>${esc(m.name)}${lead.has(m.name) ? ' <span class="mlead">팀장</span>' : ''}</td><td>${/^NEW-/.test(m.emp) ? `<input class="mphone memp" data-memp="${esc(m.emp)}" placeholder="사번 입력" maxlength="20" title="담당 고르기에서 이름만 만든 멤버 · 사번을 넣고 Enter (같은 이름 · 연락처로 사번만 바뀜)"><small class="hint" style="display:block">사번 미입력</small>` : esc(m.emp)}</td><td>${teamSel(m.name)}</td><td><input class="mphone" type="tel" data-tel data-mphone="${esc(m.emp)}" value="${esc(m.phone||'')}" inputmode="tel" placeholder="010-0000-0000" maxlength="20" title="고치고 Enter 또는 다른 곳을 누르면 저장"></td><td class="hint">${esc(m.added||'')}${m.by?` · ${esc(m.by)}`:''}</td><td class="r"><button type="button" class="btn-sm del" data-mdel="${esc(m.emp)}" data-mname="${esc(m.name)}">빼기</button></td></tr>`).join('')
     || '<tr><td colspan="6" class="hint">아직 멤버가 없습니다. 위에서 추가하면 그때부터 로그인할 때 이름 · 사번을 확인합니다.</td></tr>';
 }
 // ===================== 팀 (2026-12-03 운영팀 「멤버관리에서 팀을 추가 · 팀별로 근무 일정표 · 팀은 바뀔 수 있어 설정 버튼」) =====================
@@ -105,17 +116,21 @@ document.addEventListener('change', async e=>{ const s=e.target.closest && e.tar
   catch(err){ teamMsg(err && err.code==='bad_key' ? SY.authFail() : '팀을 저장하지 못했습니다. 다시 골라 주세요.'); }
   finally{ s.disabled=false; paintMembers(); } });
 //  설정 창 — 팀 목록
-let tmD=null;   // {teams:[{id, name}], was}
-const tmSnap = () => JSON.stringify((tmD && tmD.teams || []).map(t=>[t.id, t.name.trim()]));
+let tmD=null;   // {teams:[{id, name, lead}], was} · lead = 팀장 이름 (2026-12-03 운영팀 「팀마다 팀장 지정 · 권한은 나중에」 — 지정만)
+const tmSnap = () => JSON.stringify((tmD && tmD.teams || []).map(t=>[t.id, t.name.trim(), t.lead||'']));
 const tmNewId = () => 't'+Math.random().toString(36).slice(2,8).replace(/[^a-z0-9]/g,'0').padEnd(6,'0');
 function tmPaint(){ if(!tmD) return; const cnt = id => members.filter(m=>opsTeamOf(teamH, m.name)===id).length;
   const S=SY.settings({id:'teamSet', sections:[{key:'team', label:'팀', html:
-    `<div class="tm-list">${tmD.teams.map((t,i)=>`<div class="tm-row"><input class="tm-name" data-tmi="${i}" value="${esc(t.name)}" maxlength="20" placeholder="팀 이름" aria-label="팀 이름"><span class="tm-cnt">${cnt(t.id)}명</span>`
+    `<div class="tm-list">${tmD.teams.map((t,i)=>`<div class="tm-row"><input class="tm-name" data-tmi="${i}" value="${esc(t.name)}" maxlength="20" placeholder="팀 이름" aria-label="팀 이름">${tmLeadSel(t, i)}<span class="tm-cnt">${cnt(t.id)}명</span>`
       + `<button type="button" class="btn-sm primary" data-tmup="${i}" title="위로"${i?'':' disabled'}>위로</button><button type="button" class="tm-x" data-tmx="${i}" title="이 팀 빼기" aria-label="${esc(t.name||'팀')} 빼기">×</button></div>`).join('') || '<p class="hint">팀이 없습니다.</p>'}</div>`
     + `<div class="sy-setrow"><button type="button" class="btn-sm primary" id="tmAdd">＋ 팀 추가</button></div><p class="err" id="tmErr"></p>`}]});
   tmDirty(); return S; }
 const tmDirty = () => { const b=$('#tmSave'); if(b && tmD) b.classList.toggle('dirty', tmSnap()!==tmD.was); };
-function tmOpen(){ tmD={teams:opsTeams(teamH).map(t=>({id:t.id, name:t.name}))}; tmD.was=tmSnap();
+//  팀장 고르기 = 그 팀 멤버 (가나다) · 예전에 정한 사람이 그 팀에서 빠졌어도 그 이름 한 줄
+const tmLeadSel = (t, i) => { const N=members.filter(m=>opsTeamOf(teamH, m.name)===t.id).map(m=>String(m.name||'')).sort((a,b)=>a.localeCompare(b,'ko')); if(t.lead && !N.includes(t.lead)) N.unshift(t.lead);
+  return `<select class="sy-sel tm-lead" data-tml="${i}" aria-label="${esc(t.name||'팀')} 팀장"><option value="">팀장 없음</option>${N.map(n=>`<option value="${esc(n)}"${n===t.lead?' selected':''}>${esc(n)}</option>`).join('')}</select>`; };
+document.addEventListener('change', e=>{ const i=e.target.dataset && e.target.dataset.tml; if(i==null || !tmD) return; tmD.teams[+i].lead=e.target.value; tmDirty(); });
+function tmOpen(){ tmD={teams:opsTeams(teamH).map(t=>({id:t.id, name:t.name, lead:t.lead||''}))}; tmD.was=tmSnap();
   SY.settings({id:'teamSet', title:'멤버 설정', top:'<button type="button" class="btn-sm primary" id="tmSave">저장</button>', active:'team',
     onClose:()=>{ if(tmD && tmSnap()!==tmD.was && !confirm('저장하지 않은 수정이 있습니다. 닫을까요?')) return false; tmD=null; }});
   tmPaint().open('team'); }
@@ -127,12 +142,14 @@ document.addEventListener('click', e=>{ if(!tmD || !e.target.closest('#teamSet')
   if(up){ const i=+up.dataset.tmup; if(i>0){ const T=tmD.teams; [T[i-1], T[i]]=[T[i], T[i-1]]; tmPaint(); } return; }
   if(x){ tmD.teams.splice(+x.dataset.tmx, 1); tmPaint(); return; }
   if(e.target.closest('#tmSave')) tmSave(); });
-async function tmSave(){ if(!tmD) return; const err=$('#tmErr'), T=tmD.teams.map(t=>({id:t.id, name:t.name.trim().replace(/\s+/g,' ')})).filter(t=>t.name);
+$('#mTeamF').addEventListener('change', e=>{ mTF=e.target.value; paintMembers(); });
+$('#mQ').addEventListener('input', ()=>paintMembers());
+async function tmSave(){ if(!tmD) return; const err=$('#tmErr'), T=tmD.teams.map(t=>({id:t.id, name:t.name.trim().replace(/\s+/g,' '), ...(t.lead ? {lead:t.lead} : {})})).filter(t=>t.name);
   const dup=T.find((t,i)=>T.findIndex(z=>z.name===t.name)!==i); if(dup){ err.textContent=`「${dup.name}」 팀이 둘 있습니다.`; return; }
   const gone=opsTeams(teamH).filter(t=>!T.some(z=>z.id===t.id)), n=members.filter(m=>gone.some(t=>t.id===opsTeamOf(teamH, m.name))).length;
   if(n && !confirm(`${gone.map(t=>`「${t.name}」`).join(' · ')} 팀을 빼면 그 팀 멤버 ${n}명은 「팀 없음」이 됩니다. 저장할까요?`)) return;
   const b=$('#tmSave'); b.disabled=true; err.textContent='';
-  try{ const was=opsTeams(teamH), what=[...T.filter(t=>!was.some(z=>z.id===t.id)).map(t=>`더함 ${t.name}`), ...gone.map(t=>`뺌 ${t.name}`), ...T.filter(t=>{ const o=was.find(z=>z.id===t.id); return o && o.name!==t.name; }).map(t=>`이름 ${opsTeamName(teamH, t.id)} → ${t.name}`)].join(' · ') || '순서';
+  try{ const was=opsTeams(teamH), what=[...T.filter(t=>!was.some(z=>z.id===t.id)).map(t=>`더함 ${t.name}`), ...gone.map(t=>`뺌 ${t.name}`), ...T.filter(t=>{ const o=was.find(z=>z.id===t.id); return o && o.name!==t.name; }).map(t=>`이름 ${opsTeamName(teamH, t.id)} → ${t.name}`), ...T.filter(t=>{ const o=was.find(z=>z.id===t.id); return o && (o.lead||'')!==(t.lead||''); }).map(t=>`팀장 ${t.name} ${t.lead||'없음'}`)].join(' · ') || '순서';
     await teamPut(h=>{ h.teams=T; }, '팀 목록 · '+what); tmD.teams=T; tmD.was=tmSnap(); tmPaint(); paintMembers(); const ok=$('#tmErr'); ok.textContent='저장했습니다.'; ok.style.color='var(--pine)'; }
   catch(e){ err.textContent = e && e.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+((e && (e.code||e.message))||''); }
   finally{ b.disabled=false; } }
