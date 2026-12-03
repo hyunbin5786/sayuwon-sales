@@ -48,7 +48,7 @@ window.syMyPop = (function(){
       if(!document.querySelector('link[href*="mypop.css"]')){ const l=document.createElement('link'); l.rel='stylesheet'; l.href=base+'css/mypop.css?v='+VER; document.head.appendChild(l); }
       pop=document.createElement('div'); pop.className='mypop'; pop.hidden=true; pop.innerHTML='<div class="box"><iframe title="나의 할일"></iframe></div>'; document.body.appendChild(pop); }
     const fr=pop.querySelector('iframe'), close=()=>{ pop.hidden=true; fr.src='about:blank'; };
-    window.openMyPop = () => { fr.src=base+'group.html?my=1&embed=1&t='+Date.now(); pop.hidden=false; };   // 어디서든 메인부터 (2026-11-19)
+    window.openMyPop = () => { fr.src=base+'group.html?my=1&embed=1&t='+Date.now(); pop.hidden=false; };   // 어디서든 메인부터 (2026-11-19) · 휴대폰은 머리줄 아래부터(css/mypop.css · --sy-hd-h)
     window.addEventListener('message', e=>{ if(!e.data || e.data.type!=='sy-my' || e.source!==fr.contentWindow) return; if(e.data.ev==='close') close();
       if(e.data.ev==='go' && e.data.url==='index.html#att' && window.syAtt){ close(); window.syAtt.open(); return; }   // 근태 (2026-12-01): 이 화면에서 근태 창
       if(e.data.ev==='go' && (/^(?:[a-z][a-z0-9-]*\.html|document\/)(?:[?#].*)?$/.test(e.data.url||''))){ close(); location.href=base+e.data.url; } });   // 과업 줄 → 그 화면으로 (2026-11-30 다른 화면에서 생긴 과업도 — js/opslib.js OPS_LINK_OK 와 같은 모양만)
@@ -209,6 +209,9 @@ window.syMyPop = (function(){
     if(hr.right-pr-last.getBoundingClientRect().right > 4) fw.style.marginLeft='auto'; };
   requestAnimationFrame(manPlace); window.addEventListener('load', manPlace);
   try{ new ResizeObserver(()=>requestAnimationFrame(manPlace)).observe(hd); new MutationObserver(ms=>{ if(ms.some(m=>m.target!==mbk && !mbk.contains(m.target) && m.target!==fw && !fw.contains(m.target))) requestAnimationFrame(manPlace); }).observe(hd, {subtree:true, attributes:true, attributeFilter:['hidden','style','class'], childList:true}); }catch(_){}
+  //  머리줄 높이 → --sy-hd-h (2026-12-03): 휴대폰에서 나의 할일을 머리줄 바로 아래부터 채워 ☰ 메뉴가 늘 보이게 (css/mypop.css · css/group.css #myModal)
+  const hdH = () => document.documentElement.style.setProperty('--sy-hd-h', Math.round(hd.getBoundingClientRect().height)+'px');
+  hdH(); try{ new ResizeObserver(hdH).observe(hd); }catch(_){}
   const MAN_TABS = MAN_KEY==='index';   // 매뉴얼 두 종류 (2026-12-03): 첫 화면 매뉴얼만 탭 — 사용법 · UI 용어
   // 닫기 (2026-12-03 운영팀 「닫기 버튼 필요 없어 · 매뉴얼이 아닌 쪽을 누르면 사라지게」): × 없음 — 창 바깥(어두운 곳) · 머리줄 「매뉴얼」 단추 · Esc
   const man=document.createElement('div'); man.className='man-wrap'; man.hidden=true;

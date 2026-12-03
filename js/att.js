@@ -93,10 +93,15 @@ header .att-hbtn.done{background:none;border-color:var(--white-a25);font-weight:
 .att-btns{display:flex;justify-content:flex-end;margin-top:14px}
 .att-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:1700;background:var(--gray-25);color:var(--white);border-radius:var(--r-9);padding:9px 16px;font:var(--fs-13-5) var(--sans);box-shadow:var(--shadow-3)}
 .att-toast[hidden]{display:none}
+.att-mbar{display:none}
 @media (max-width:700px){ .att-modal{padding:12px 8px} .att-win{max-width:none} .att-btns .btn{flex:1}
-  header > .att-hd{margin-left:auto}
-  header .att-hin{display:none}
-  header .att-hbtn{height:var(--btn-h);padding:0 14px}
+  header .att-hd{display:none}
+  .att-mbar{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:8px 8px 8px 12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-10);box-sizing:border-box;width:100%}
+  .att-mt{flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;background:none;border:0;padding:0;text-align:left;color:var(--ink);font:var(--fs-14) var(--sans);cursor:pointer;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
+  .att-mt span{color:var(--muted);font-size:var(--fs-13)}
+  .att-mt b{font-weight:700;color:var(--pine)}
+  .att-mbar .btn{flex:none}
+  .att-mbar .btn[hidden]{display:none}
   .att-nav button{width:var(--btn-h);height:var(--btn-h)}
   .att-io input{height:var(--btn-h)} }`;
   document.head.appendChild(st);
@@ -108,14 +113,19 @@ header .att-hbtn.done{background:none;border-color:var(--white-a25);font-weight:
   const hd=document.querySelector('header'), hw=document.createElement('span'); hw.className='att-hd';
   hw.innerHTML='<button type="button" class="att-hin" hidden></button><button type="button" class="att-hbtn">퇴근 찍기</button>';
   const hin=hw.querySelector('.att-hin'), hb=hw.querySelector('.att-hbtn');
-  //  휴대폰(폭 700 아래 · 2026-12-03 운영팀 「출근찍기랑 퇴근찍기는 모바일에서도」): 「나의 할일」 · 이름 칸은 휴대폰 머리줄에서 숨겨지므로(css/menu.css) 그 안에 두면 같이 숨음 → 머리줄 첫 줄 오른쪽 끝(「사유원 운영 보조 시스템」 바로 뒤 · 화면 이름 등은 다음 줄로)으로 옮김 · PC 로 넓히면 도로 「나의 할일」 바로 뒤
-  const MQ=matchMedia('(max-width:700px)');
-  const place=()=>{ if(!hd) return; if(MQ.matches){ const br=hd.querySelector(':scope > .sys-brand'); if(br){ if(br.nextElementSibling!==hw) br.after(hw); } else if(hw.parentElement!==hd || hw.nextElementSibling) hd.appendChild(hw); return; }
-    const after=['.smenu-my', '[data-mypop]', '#myOpenBtn', '.me', '.sys-me'].map(s=>hd.querySelector(s)).find(Boolean); if(after){ if(after.nextElementSibling!==hw) after.after(hw); } else if(hw.parentElement!==hd) hd.appendChild(hw); };   // 「나의 할일」 바로 뒤
-  place(); try{ MQ.addEventListener('change', place); }catch(_){}
+  if(hd){ const after=['.smenu-my', '[data-mypop]', '#myOpenBtn', '.me', '.sys-me'].map(s=>hd.querySelector(s)).find(Boolean); if(after) after.after(hw); else hd.appendChild(hw); }   // 「나의 할일」 바로 뒤 (휴대폰 머리줄에서는 숨김 — 아래 첫 화면 캘린더 위 줄)
+  //  휴대폰(폭 700 아래 · 2026-12-03 운영팀 「출근찍기랑 퇴근찍기는 모바일에서도 · 퇴근찍기는 캘린더 위에 배치 · 헤더에 넣지 말고」): 첫 화면 캘린더 위에 한 줄 — 「출근 08:00」(누르면 근태 창) + 출근 찍기(출근 · 퇴근이 없을 때) + 퇴근 찍기(찍었으면 「퇴근 18:02」 · 누르면 근태 창)
+  const dash=document.getElementById('dash'), mb=document.createElement('div'); mb.className='att-mbar';
+  mb.innerHTML='<button type="button" class="att-mt" data-attm="open"></button><button type="button" class="btn primary" data-attm="in">출근 찍기</button><button type="button" class="btn primary" data-attm="out">퇴근 찍기</button>';
+  if(dash && !document.documentElement.classList.contains('cal-only')) dash.prepend(mb);
+  mb.addEventListener('click', async e=>{ const b=e.target.closest('[data-attm]'); if(!b) return; const k=b.dataset.attm, r=recOf(ME, seoul().d);
+    if(k==='open' || (k==='out' && r.out)){ open(ME, seoul().d); return; }
+    b.disabled=true; try{ await (k==='in' ? punchIn() : punchOut()); } catch(e2){ toast(e2 && e2.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다'); } finally{ b.disabled=false; } });
   function paint(){ const n=seoul(), r=recOf(ME, n.d); hb.textContent = r.out ? `퇴근 ${r.out}` : '퇴근 찍기'; hb.classList.toggle('done', !!r.out);
     hb.title = `오늘 근태 · 출근 ${r.in||'-'} · 퇴근 ${r.out||'-'}`; hin.title=hb.title;
-    hin.hidden=!r.in; hin.innerHTML = r.in ? `출근<b>${esc(r.in)}</b>` : ''; }
+    hin.hidden=!r.in; hin.innerHTML = r.in ? `출근<b>${esc(r.in)}</b>` : '';
+    const mo=mb.querySelector('[data-attm="out"]'); mb.querySelector('.att-mt').innerHTML=`<span>오늘 근태</span>출근 <b>${esc(r.in||'-')}</b>`; mb.querySelector('.att-mt').title=hb.title;
+    mb.querySelector('[data-attm="in"]').hidden = !!(r.in || r.out); mo.textContent = r.out ? `퇴근 ${r.out}` : '퇴근 찍기'; mo.classList.toggle('primary', !r.out); }
   hw.addEventListener('click', e=>{ if(e.target.closest('button')) open(ME, seoul().d); });
 
   // ---------- 창 (그날 출근 · 퇴근 · 고치기) ----------
