@@ -329,6 +329,7 @@ header .sy-albtn:hover{background:var(--white-a25)}
 header .sy-albtn.off{opacity:.7}
 header .sy-albtn:focus-visible{outline:2px solid var(--white);outline-offset:1px}
 header .sy-albtn[hidden]{display:none}
+header .sy-albtn + .sy-albtn{margin-left:6px}   /* 「담당 · 이름 ▾」 + 「알림 관리」 처럼 둘이 나란히 (2026-12-04 · js/dailyguard.js) */
 header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 화면이나 머리줄 오른쪽 「가가」 바로 왼쪽 (이름이 오른쪽으로 미는 화면도 그 몫을 단추가 가짐) */
 .sy-alform .whopick{min-width:180px}
 .sy-alwin{outline:none}   /* 2026-12-03 부터 설정 창(.sy-setwin) 안 — 「알림 설정」 · 「알림 일정」 두 항목 */
