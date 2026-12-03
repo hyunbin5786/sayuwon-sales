@@ -154,6 +154,7 @@ const OPS_LV_HALF = ['오전 반차', '오후 반차', '반반차'];   // 하루
 function opsLeaves(items){ return (items||[]).filter(it=>!it.deleted && it.callType==='휴가').map(it=>{ let h=null; try{ h=JSON.parse(it.history||'null'); }catch(_){}
   return h && !h.cancel && h.name && h.d1 ? {...h, id:it.id, d2:(h.d2 && h.d2>=h.d1) ? h.d2 : h.d1} : null; }).filter(Boolean).sort((a,b)=>a.d1.localeCompare(b.d1) || String(a.name).localeCompare(String(b.name), 'ko')); }
 const opsLeaveOn = (L, name, d) => (L||[]).find(x=>x.name===name && x.d1<=d && d<=x.d2) || null;
+const OPS_ATT_CAT = '근태';   // 나의 할일 구분 — 퇴근 찍기 · 휴가 과업(승인신청서 · 출장 신청서 …) (2026-12-03 운영팀 「구분은 근태로」 · js/work.js ATT_CAT 과 같게)
 const OPS_ATT_IN = '08:00';   // 출근 = 그날 처음 접속(로그인) 때 이 시각으로 · 실제 시각은 login (2026-12-02 운영팀 「8시 출근이어서 8시로 우선은」 · js/att.js ATT_IN 과 같게)
 //  기본 출근 · 퇴근 시각 = 근무일정표 「기본 설정」(workcfg 의 attIn · attOut · 2026-12-03) — 없으면 08:00 · 18:00
 const opsAttDef = items => { const h=opsAttHist(items, 'workcfg')||{}, ok=t=>/^\d{2}:\d{2}$/.test(String(t||'')) ? t : ''; return {in:ok(h.attIn)||OPS_ATT_IN, out:ok(h.attOut)||'18:00'}; };
@@ -164,9 +165,10 @@ const opsAttRec = (items, name, d) => { const h=opsAttHist(items, opsAttId(name,
 function opsAttWork(items, name, d){ const W=opsAttHist(items, opsWorkId(String(d).slice(0,7))); if(!W || !(W.staff||[]).includes(name)) return true;
   return Object.values((W.cells||{})[d]||{}).some(L=>(L||[]).some(x=>x && x.s===name)); }
 function opsAttTasks(items, name, d){ if(!name || (typeof SY_DEV!=='undefined' && SY_DEV.off('work.html'))) return [];
+  if((opsAttHist(items, 'workcfg')||{}).attOutTask===false) return [];   // 근무일정표 「알림」 의 퇴근 찍기 켜기 (2026-12-03)
   if(!opsAttWork(items, name, d) && !opsAttRec(items, name, d).in) return [];
   { const lv=opsLeaveOn(opsLeaves(items), name, d); if(lv && !OPS_LV_HALF.includes(lv.kind) && !opsAttRec(items, name, d).in) return []; }   // 하루 휴가(연차 등)인 날은 퇴근 찍기 없음 (2026-12-02)   // 2026-12-02 운영팀 「퇴근찍기는 왜 나의 할일에 안 떠」: 근무표에 그날 근무가 아니어도 출근이 찍혀 있으면 퇴근 찍기를 냄
-  const r=opsAttRec(items, name, d), T=(tid, title)=>({kind:'a', rid:'att', tid, day:d, title, due:d, done:false, memo:'', subs:[], src:'근태', srcAttr:'data-goopen="index.html#att"', link:1, canDel:false, _r:{}, _t:{}});   // 「근태」 단추 = 근태 창 (index.html#att · js/att.js)
+  const r=opsAttRec(items, name, d), T=(tid, title)=>({kind:'a', rid:'att', tid, day:d, title, due:d, list:OPS_ATT_CAT, done:false, memo:'', subs:[], src:'근태', srcAttr:'data-goopen="index.html#att"', link:1, canDel:false, _r:{}, _t:{}});   // 「근태」 단추 = 근태 창 (index.html#att · js/att.js)
   return !r.out ? [T('out', '퇴근 찍기')] : []; }   // 「출근 찍기」 과업은 뺌 (2026-12-01 저녁 — 출근은 로그인 · 그날 첫 접속 때 저절로)
 //  지금 시각으로 찍기 (tid 'in' = 출근 · 이미 있으면 그대로 / 'out' = 퇴근) → 저장한 줄(item)
 async function opsAttPunch(name, tid, from){ const o={}; new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false}).formatToParts(new Date()).forEach(p=>{ o[p.type]=p.value; });

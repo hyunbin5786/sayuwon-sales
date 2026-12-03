@@ -330,22 +330,24 @@
     const d2=d2v||d1, same=opsLeaves(items).find(x=>x.name===name && x.d1<=d2 && d1<=x.d2);
     if(same && !(await ask(`${show(name)} 님은 ${md2(same)} 에 이미 「${same.kind}」 신청이 있습니다. 그래도 신청할까요?`, '신청'))) return;
     const b=$('#lvSave'); b.disabled=true; showErr('#lvErr', '');
-    try{ const at=new Date().toISOString(), id='lv'+opsId(), task='lvt'+opsId();
-      await putRow(id, LVT, ()=>({name, kind, d1, d2, memo, at, by:me, cancel:null, task, log:[{at, by:me, what:`신청 ${kind} ${md2({d1, d2})}${memo ? ` · ${memo}` : ''}`}]}), `휴가 ${name} ${kind} ${d1}`);
-      //  나의 할일 「승인신청서(근태)」 — 휴가를 쓰는 사람에게 · 신청한 날 마감 · 누르면 이 휴가 (2026-12-02 운영팀 「나의 할일로 승인신청서(근태)를 넣어줘 · 그날 마감으로」 · 헌법 여덟)
-      try{ const d=SY.setOwners({title:`승인신청서(근태) · ${kind} ${md2({d1, d2})}`, repeat:'none', due:today, memo:'', subs:[], link:{href:`work.html?open=${id}`, src:'근무일정표'}, lv:id}, [name]);
-        const item={id:task, callType:OPS_TYPES.task, saved:at, takenBy:me, owner:name, summary:d.title.slice(0,120), history:JSON.stringify({kind:'task', d, log:[{at, by:me, what:'근무일정표 휴가 신청에서 만듦'}]})};
-        await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item}); items.push(item); }
-      catch(_){ toast('신청했습니다 · 할일을 만들지 못했습니다'); }
-      closeM('#lvModal'); render(); toast('신청했습니다'); }
+    try{ const at=new Date().toISOString(), id='lv'+opsId(), TL=lvtOf().filter(x=>x.kind===kind && String(x.t||'').trim()), tids=TL.map(()=>'lvt'+opsId());
+      await putRow(id, LVT, ()=>({name, kind, d1, d2, memo, at, by:me, cancel:null, task:tids[0]||'', tasks:tids, log:[{at, by:me, what:`신청 ${kind} ${md2({d1, d2})}${memo ? ` · ${memo}` : ''}`}]}), `휴가 ${name} ${kind} ${d1}`);
+      //  나의 할일 과업 — 알림 「휴가 · 근태 과업」(cfg.lvTasks · 정하지 않았으면 LVT_DEF)에 그 종류가 있으면 휴가를 쓰는 사람에게 · 구분 「근태」 · 누르면 이 휴가 (2026-12-02 「승인신청서(근태) · 그날 마감」 → 2026-12-03 「연차 · 대체휴무 → 승인신청서 · 출장 → 출장 신청서(넣은 날) · 출장 품의서(끝난 날) · 구분은 근태 · 알림에서 관리」 · 헌법 여덟)
+      let bad=0;
+      for(let i=0; i<TL.length; i++){ const x=TL[i], due = x.due==='d1' ? d1 : x.due==='d2' ? d2 : today;
+        try{ const d=SY.setOwners({title:`${String(x.t).trim()} · ${kind} ${md2({d1, d2})}`, repeat:'none', due, memo:'', subs:[], list:ATT_CAT, link:{href:`work.html?open=${id}`, src:'근무일정표'}, lv:id}, [name]);
+          const item={id:tids[i], callType:OPS_TYPES.task, saved:at, takenBy:me, owner:name, summary:d.title.slice(0,120), history:JSON.stringify({kind:'task', d, log:[{at, by:me, what:'근무일정표 휴가 신청에서 만듦'}]})};
+          await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item}); items.push(item); }
+        catch(_){ bad++; } }
+      closeM('#lvModal'); render(); toast(bad ? '신청했습니다 · 할일을 만들지 못했습니다' : '신청했습니다'); }
     catch(e){ showErr('#lvErr', errMsg(e)); } finally{ b.disabled=false; } };
   document.addEventListener('click', async e=>{ const c=e.target.closest && e.target.closest('[data-lvcx]'); if(!c) return;
     const x=opsLeaves(items).find(y=>y.id===c.dataset.lvcx); if(!x) return;
     if(!(await ask(`${show(x.name)} · ${md2(x)} · ${x.kind} 신청을 취소합니다.`, '취소하기'))) return;
     try{ const at=new Date().toISOString(); await putRow(x.id, LVT, h=>{ if(!h || h.cancel) return null; return {...h, cancel:{at, by:me}, log:[...(h.log||[]), {at, by:me, what:'취소'}]}; }, `휴가 ${x.name} ${x.kind} ${x.d1} (취소)`);
-      //  아직 끝내지 않은 「승인신청서(근태)」 할일은 지움(지워진 기록에 남음) · 끝낸 것은 그대로
-      const t=x.task && items.find(y=>y.id===x.task && !y.deleted); let tj=null; try{ tj=JSON.parse((t && t.history)||'null'); }catch(_){}
-      if(t && !(tj && tj.d && tj.d.done && Object.keys(tj.d.done).length)){ await SY.call({action:'del', id:t.id}).catch(()=>{}); if(SY.live && SY.live.post) SY.live.post({t:'del', id:t.id}); items=items.filter(y=>y.id!==t.id); }
+      //  아직 끝내지 않은 휴가 과업(승인신청서 · 출장 신청서 …)은 지움(지워진 기록에 남음) · 끝낸 것은 그대로
+      for(const tid of [...new Set([x.task, ...(x.tasks||[])].filter(Boolean))]){ const t=items.find(y=>y.id===tid && !y.deleted); let tj=null; try{ tj=JSON.parse((t && t.history)||'null'); }catch(_){}
+        if(t && !(tj && tj.d && tj.d.done && Object.keys(tj.d.done).length)){ await SY.call({action:'del', id:t.id}).catch(()=>{}); if(SY.live && SY.live.post) SY.live.post({t:'del', id:t.id}); items=items.filter(y=>y.id!==t.id); } }
       render(); toast('취소했습니다'); }
     catch(er){ toast(errMsg(er)); } });
 
@@ -709,26 +711,48 @@
     finally{ b.disabled=false; } };
 
   // ---------- 알림 (공통 업무 설정 줄 commondb · rules id 'work' {on, owner} — js/promo.js 「만료 알림」과 같은 방식) ----------
-  let alOwn='', alBase='';
+  //  + 휴가 · 근태 과업 (2026-12-03 운영팀 「알림에 더 추가 · 연차 · 대체휴무를 누르면 승인신청서(근태) · 출장을 누르면 출장 신청서 작성(넣은 날 마감) · 출장 품의서 작성(끝난 날 마감) · 구분은 근태 · 퇴근 찍기도 근태 구분 · 이 모든 내용은 꼭 알림에서 관리」)
+  //   설정 줄 workcfg 의 lvTasks [{kind, t, due:'reg' 신청한 날 | 'd1' 시작 날 | 'd2' 끝난 날}] (정하지 않았으면 LVT_DEF) · attOutTask (퇴근 찍기 과업 · false 면 끔 — js/opslib.js opsAttTasks 가 읽음)
+  const ATT_CAT='근태';   // 나의 할일 구분 (d.list) — 퇴근 찍기도 이 구분 탭에 (js/group/16-etc-tasks.js etcCatAllHTML)
+  const LVT_DEF=[{kind:'연차', t:'승인신청서(근태)', due:'reg'}, {kind:'대체 휴무', t:'승인신청서(근태)', due:'reg'}, {kind:'출장', t:'출장 신청서 작성', due:'reg'}, {kind:'출장', t:'출장 품의서 작성', due:'d2'}];
+  const LVT_DUE={reg:'신청한 날', d1:'시작 날', d2:'끝난 날'};
+  const lvtOf = () => Array.isArray(cfg.lvTasks) ? cfg.lvTasks : LVT_DEF;
+  let alOwn='', alBase='', lvtD=[], attOn=true;
   const cmHistOf = () => hist(CMID)||{};
   const cmRuleOf = () => ((cmHistOf().rules||[]).find(r=>r.id==='work')) || {};
-  const alSnap = () => JSON.stringify([$('#alOn').checked, SY.names(alOwn).join(',')]);
+  const lvtClean = () => lvtD.map(x=>({kind:x.kind, t:String(x.t||'').trim(), due:x.due})).filter(x=>x.t);
+  const alSnap = () => JSON.stringify([$('#alOn').checked, SY.names(alOwn).join(','), lvtClean(), attOn]);
   const alDirty = () => $('#alSave').classList.toggle('dirty', alSnap()!==alBase);
   const alPaintOwn = () => { $('#alOwnBox').innerHTML=SY.whoBtn({sel:SY.names(alOwn), names:memNames, def:'없음 (공통 업무)', attrs:'data-alown="1"', cls:'wk-who'}); };
+  const lvtDraw = () => { $('#lvtTbl').innerHTML = `<colgroup><col class="k"><col><col class="d"><col class="x"></colgroup><thead><tr><th>휴가 종류</th><th>과업</th><th>마감</th><th></th></tr></thead><tbody>`
+    + `<tr><td>근무일</td><td>퇴근 찍기</td><td>그날</td><td><label class="wk-lvton" title="퇴근 찍기 과업 켜기"><input type="checkbox" id="lvtAtt"${attOn ? ' checked' : ''}></label></td></tr>`
+    + lvtD.map((x, i)=>`<tr><td>${esc(x.kind)}</td><td><input data-lvtt="${i}" value="${esc(x.t)}" maxlength="40" data-ime="ko" aria-label="과업 이름"></td><td><select data-lvtd="${i}" aria-label="마감">${Object.entries(LVT_DUE).map(([k, l])=>`<option value="${k}"${k===x.due ? ' selected' : ''}>${l}</option>`).join('')}</select></td><td><button type="button" class="wk-x" data-lvtx="${i}" title="빼기" aria-label="빼기">×</button></td></tr>`).join('')
+    + `</tbody>`; };
   function alBtnText(){ const R=cmRuleOf(); $('#alBtn').textContent = R.on===false ? '알림 꺼짐' : '알림'; $('#alBtn').title = R.on===false ? '다음 달 근무표 만들기 알림 (꺼짐)' : `다음 달 근무표 만들기 알림 · 매월 마지막 주 월요일${SY.names(R.owner).length ? ' · 담당 '+SY.names(R.owner).join(', ') : ''}`; }
   function alList(){ const on=$('#alOn').checked, done=(cmHistOf().done||{}).work||{}, base=today.slice(0,7);
     const L=on ? [0,1,2].map(k=>{ const m=opsYmAdd(base, k), due=opsWorkLastMon(m), nx=opsYmAdd(m, 1), Wn=hist(opsWorkId(nx)), d=done[nx]; return {due, nx, st: Wn && Wn.fixed ? '확정됨' : d ? (d.to ? '배정' : '끝냄') : due<=today ? '나감' : '예정', to: d && d.to ? d.to : (SY.names(alOwn).join(', ') || '공통 업무')}; }) : [];
     $('#alList').innerHTML = `<thead><tr><th>알림 날짜</th><th>근무표</th><th>받는 곳</th></tr></thead><tbody>`
       + (L.length ? L.map(a=>`<tr><td>${esc(SY.dateDisp(a.due))}</td><td>${esc(ymLab(a.nx))}</td><td>${esc(a.to)}<small>${a.st}</small></td></tr>`).join('') : `<tr><td colspan="3" class="empty">알림이 꺼져 있습니다.</td></tr>`) + `</tbody>`; }
-  $('#alBtn').onclick = async () => { const b=$('#alBtn'); b.disabled=true; try{ const j=await SY.list(); items=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]); }catch(_){} b.disabled=false;
-    const R=cmRuleOf(); $('#alOn').checked=R.on!==false; alOwn=String(R.owner||''); alPaintOwn(); showErr('#alErr', ''); alBase=alSnap(); alDirty(); alList(); openM('#alModal'); };
+  $('#alBtn').onclick = async () => { const b=$('#alBtn'); b.disabled=true; try{ const j=await SY.list(); items=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]); cfg=hist(CFG)||cfg; }catch(_){} b.disabled=false;
+    const R=cmRuleOf(); $('#alOn').checked=R.on!==false; alOwn=String(R.owner||''); alPaintOwn();
+    lvtD=lvtOf().map(x=>({...x})); attOn=cfg.attOutTask!==false; $('#lvtKind').innerHTML=OPS_LV_KINDS.map(k=>`<option>${esc(k)}</option>`).join(''); $('#lvtTitle').value=''; $('#lvtDue').value='reg'; lvtDraw();
+    showErr('#alErr', ''); alBase=alSnap(); alDirty(); alList(); openM('#alModal'); };
   $('#alOn').addEventListener('change', ()=>{ alDirty(); alList(); });
+  $('#lvtTbl').addEventListener('input', e=>{ const d=e.target.dataset; if(d.lvtt!=null){ lvtD[+d.lvtt].t=e.target.value; alDirty(); } });
+  $('#lvtTbl').addEventListener('change', e=>{ const t=e.target, d=t.dataset; if(d.lvtd!=null) lvtD[+d.lvtd].due=t.value; else if(t.id==='lvtAtt') attOn=t.checked; else return; alDirty(); });
+  $('#lvtTbl').addEventListener('click', e=>{ const b=e.target.closest('[data-lvtx]'); if(!b) return; lvtD.splice(+b.dataset.lvtx, 1); lvtDraw(); alDirty(); });
+  const lvtAddNow = () => { const t=$('#lvtTitle').value.trim(); if(!t){ showErr('#alErr', '과업 이름을 적어 주세요.'); $('#lvtTitle').focus(); return; }
+    lvtD.push({kind:$('#lvtKind').value, t, due:$('#lvtDue').value}); $('#lvtTitle').value=''; showErr('#alErr', ''); lvtDraw(); alDirty(); };
+  $('#lvtAdd').onclick = lvtAddNow;
+  $('#lvtTitle').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); lvtAddNow(); } });
   document.addEventListener('sy-who', e=>{ if(e.detail.ds.attadm==null || !cd || $('#cfgModal').hidden) return; cd.adm=e.detail.list.slice(); cfgDraw(); });   // 설정 「근태 관리자」
   document.addEventListener('sy-who', e=>{ if(e.detail.ds.alown==null || $('#alModal').hidden) return; alOwn=e.detail.list.join(', '); alPaintOwn(); alDirty(); alList(); });
-  $('#alSave').onclick = async () => { if(alSnap()===alBase){ closeM('#alModal'); return; } const on=$('#alOn').checked, owner=SY.names(alOwn).join(', '), b=$('#alSave'); b.disabled=true;
-    try{ const what=`다음 달 근무표 만들기 알림 ${on?'켜짐':'꺼짐'} · 담당 ${owner||'없음'} (근무일정표 화면)`;
-      await putRow(CMID, CMTYPE, h=>{ h=h||{}; const rules=(Array.isArray(h.rules)?h.rules:[]).map(r=>({...r})), i=rules.findIndex(r=>r.id==='work'), nr={...(i>=0 ? rules[i] : {id:'work', sys:1}), on, owner};
-        if(i>=0) rules[i]=nr; else rules.push(nr); return {...h, rules, log:[...(h.log||[]), {at:new Date().toISOString(), by:me, what}].slice(-200)}; }, `공통 업무 알림 · 다음 달 근무표 만들기 알림 ${on?'켜짐':'꺼짐'}`);
+  $('#alSave').onclick = async () => { if(alSnap()===alBase){ closeM('#alModal'); return; } const B=JSON.parse(alBase), on=$('#alOn').checked, owner=SY.names(alOwn).join(', '), L=lvtClean(), b=$('#alSave'); b.disabled=true;
+    try{ if(on!==B[0] || SY.names(alOwn).join(',')!==B[1]){ const what=`다음 달 근무표 만들기 알림 ${on?'켜짐':'꺼짐'} · 담당 ${owner||'없음'} (근무일정표 화면)`;
+        await putRow(CMID, CMTYPE, h=>{ h=h||{}; const rules=(Array.isArray(h.rules)?h.rules:[]).map(r=>({...r})), i=rules.findIndex(r=>r.id==='work'), nr={...(i>=0 ? rules[i] : {id:'work', sys:1}), on, owner};
+          if(i>=0) rules[i]=nr; else rules.push(nr); return {...h, rules, log:[...(h.log||[]), {at:new Date().toISOString(), by:me, what}].slice(-200)}; }, `공통 업무 알림 · 다음 달 근무표 만들기 알림 ${on?'켜짐':'꺼짐'}`); }
+      if(JSON.stringify([L, attOn])!==JSON.stringify([B[2], B[3]])){ const what=`휴가 · 근태 과업: ${L.map(x=>`${x.kind} ${x.t}(${LVT_DUE[x.due]})`).join(' · ') || '없음'} · 퇴근 찍기 ${attOn ? '켜짐' : '꺼짐'}`;
+        const next=await putRow(CFG, CFGT, h=>{ h=h||{}; return {...h, lvTasks:L, attOutTask:attOn, log:[...(h.log||[]), {at:new Date().toISOString(), by:me, what}].slice(-200)}; }, '근무일정표 설정 · 휴가 · 근태 과업'); if(next) cfg=next; }
       closeM('#alModal', true); alBtnText(); render(); toast('저장했습니다.'); }
     catch(e){ showErr('#alErr', errMsg(e)); }
     finally{ b.disabled=false; } };
