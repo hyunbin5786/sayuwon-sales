@@ -509,7 +509,11 @@ const SY_ALERT = (function(){
   //  2026-12-02: 누르기를 기다리는 동안 다음 알림 시각 · 다른 시각 과업이 오면 기다리던 것에 합침 (예전엔 앞 알림을 누를 때까지 뒤 알림을 아예 안 셈) — 누르면 모두 본 것으로
   const onlyOf = q => { const m=/[?&]only=([^&]*)/.exec(q||''); return m ? decodeURIComponent(m[1]).split(',').filter(Boolean) : null; };
   let pend=null;   // 누르기를 기다리는 알림 {keys, only(null = 전체), fallback}
+  //  2026-12-03 휴대폰(폭 700 아래 · 손가락으로 쓰는 기기)에서는 저절로 띄우지 않음 — 운영팀 「다른 탭으로 열리니까 불편해」 (휴대폰 브라우저는 알림 창을 새 탭으로 엶)
+  //  창 · 화면 안 팝업 · 「처음 누를 때 열기」 모두 안 함 · 본 것으로도 적지 않음(PC 는 그대로) · 나의 할일은 사람이 직접 열면 그대로 · 판단은 화면 아래 팝업 안내 줄과 같은 기준(맨 바깥 창의 폭)
+  const mobile = () => { try{ return navigator.maxTouchPoints>0 && topWin().innerWidth<700; }catch(_){ return false; } };
   const show = (fallback, count, key, text, q) => {   // q = 알림 창 주소에 덧붙임 (2026-12-02 · 시각 알림은 '&only=그 과업들' — 그 과업만 보임)
+    if(mobile()) return;
     const k=key||keyNow(); if(!k || seen(k) || (pend && pend.keys.includes(k))) return;
     const quiet=!userActive();   // 사람이 누르지 않은 때 연 결과만 「팝업 허용 여부」로 적음
     if(openWin(null, pend ? '' : q)){ if(quiet) setPop(true); mark(k); if(pend){ pend.keys.forEach(mark); disarm(); } return; }
