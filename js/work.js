@@ -79,7 +79,7 @@
     const st=$('#state'), R=cmRuleOf(), own=SY.names(R.owner);
     st.innerHTML = (W ? (W.fixed ? `<span class="wk-tag ok">확정</span><small>${esc(SY.dateDisp(String(W.fixed.at||'').slice(0,10)))} · ${esc(W.fixed.by||'')}</small>` : `<span class="wk-tag">작성 중</span>`) : '')
       + (own.length ? `<small>담당 ${esc(own.join(', '))}</small>` : '');
-    $('#fixBtn').hidden = !W || !!W.fixed; $('#ruleBtn').hidden = !W; $('#logBtn').hidden = !W; $('#gridXl').hidden = !W; $('#sumBtn').hidden = !isAdm(); $('#admPick').hidden = !isAdm(); admPaint();
+    $('#fixBtn').hidden = !W || !!W.fixed; $('#ruleBtn').hidden = !W; $('#logBtn').hidden = !W; $('#gridXl').hidden = !W; $('#sumBtn').classList.toggle('wk-deny', !isAdm()); admPaint();
     if(!selDay || selDay.slice(0,7)!==ym) selDay = today.slice(0,7)===ym ? today : `${ym}-01`;
     LVA=opsLeaves(items); attPaint(); minePaint(); lvPaint(); sumPaint();
     if(!loaded){ $('#body').innerHTML=SY.skel('list', 6, {label:'근무표를 불러오는 중'}); return; }
@@ -227,8 +227,8 @@
   //   고르기 = 머리줄 「근무 집계」 왼쪽 드롭다운 하나 (2026-12-03 운영팀 「근태 관리자 버튼을 없애고 그냥 근무 집계 좌측에 드롭다운만 · 지난번과 같은 형식으로」 · SY.whoBtn · 고르면 바로 저장)
   let admThenSum=false;
   const admPaint = () => { const box=$('#admPick'); if(!box) return; const A=attAdm();
-    box.innerHTML = SY.whoBtn({sel:A, names:memNames, def:'근태 관리자', need:1, attrs:'data-admfirst="1"', cls:'sy-sel wk-admpick', title:'근태 관리자'+(A.length ? ': '+A.map(show).join(', ') : '')});
-    const b=box.firstElementChild; if(b && A.length) b.textContent=`근태 관리자 · ${show(A[0])}${A.length>1 ? ` 외 ${A.length-1}` : ''}`; };
+    box.innerHTML = SY.whoBtn({sel:A, names:memNames, def:'선택', need:1, attrs:'data-admfirst="1" aria-label="근태 관리자"'+(isAdm() ? '' : ' disabled'), cls:'sy-sel wk-admpick', title:A.length ? A.map(show).join(', ') : '근태 관리자 선택'});
+    const b=box.firstElementChild; if(b && A.length) b.textContent=`${show(A[0])}${A.length>1 ? ` 외 ${A.length-1}` : ''}`; };
   document.addEventListener('sy-who', async e=>{ if(e.detail.ds.admfirst==null) return; const L=e.detail.list.slice(); if(!L.length) return;
     try{ const next=await putRow(CFG, CFGT, h=>{ h=h||{}; const A=SY.names(h.attAdmins||''); if(A.length && !A.includes(me)) return null;   // 그사이 다른 사람이 정해 나는 관리자가 아니면 그대로
         return {...h, attAdmins:L.join(', '), log:[...(h.log||[]), {at:new Date().toISOString(), by:me, what:`근태 관리자 ${L.join(', ')}`}].slice(-200)}; }, '근무일정표 설정 · 근태 관리자');
@@ -237,7 +237,7 @@
       toast('저장했습니다'); if(admThenSum && isAdm()){ admThenSum=false; sumPaint(); openM('#sumModal'); } }
     catch(err){ toast(errMsg(err)); render(); } });
   $('#sumBtn').onclick = async () => { if(!attAdm().length){ await memP; admPaint(); admThenSum=true; toast('근태 관리자를 먼저 골라 주세요'); const b=$('#admPick .whopick'); if(b && b.offsetParent) b.click(); return; }
-    if(!isAdm()) return; sumPaint(); openM('#sumModal'); };
+    if(!isAdm()){ openM('#denyModal'); return; } sumPaint(); openM('#sumModal'); };
 
   // ---------- 기본 설정 (2026-12-03 운영팀 「헤더에 기본 설정 버튼 · 지금은 8시 출근 6시 퇴근」) — cfg.attIn · cfg.attOut ----------
   let defBase='';

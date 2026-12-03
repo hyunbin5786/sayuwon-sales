@@ -341,6 +341,11 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-lvton{display:flex;justify-content:center;cursor:pointer}
 .wk-lvtadd select{flex:none}
 @media (max-width:700px){ .wk-lvtadd{flex-wrap:wrap} .wk-lvtadd input{flex-basis:100%;order:-1} .wk-lvtadd select{flex:1} .wk-lvt col.k{width:64px} .wk-lvt col.d{width:88px} }
-#admPick:empty{display:none}
-@media (max-width:700px){ .wk-title .right #admPick{display:none} }
+.wk-adm{display:inline-flex;align-items:center;gap:6px}
+.wk-admlab{color:var(--muted);font-size:var(--fs-13);white-space:nowrap}
+.wk-admpick{min-width:90px}
+.wk-admpick:disabled{cursor:not-allowed}
+#sumBtn.wk-deny{cursor:not-allowed}
+.wk-deny-msg{margin:4px 0 6px;font-size:var(--fs-13)}
+@media (max-width:700px){ .wk-title .right #admBox{display:none} }
 #alOwnBox .sy-sel{width:100%}
