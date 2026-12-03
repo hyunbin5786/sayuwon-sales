@@ -1,4 +1,4 @@
-/* 첫 화면 공지사항의 맨 위 고정 공지 「군위 날씨 · 날짜」 · 전국 지도 창 (2026-12-03 · js/weather.js · index.html 만 읽음) — 색 · 크기는 css/tokens.css 이름만 */
+/* 첫 화면 공지사항의 맨 위 고정 공지 「경북 군위 부계면 날씨 · 날짜」 · 전국 지도 창 (2026-12-03 · js/weather.js · index.html 만 읽음) — 색 · 크기는 css/tokens.css 이름만 */
 .wx-box{flex:none;position:relative;margin:0;padding:7px 8px 14px;background:var(--white);border-bottom:1px solid var(--line)}   /* 공지 한 줄과 같은 여백 · 아래 줄로 직접 올린 공지와 나눔 */
 .wx-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 6px;padding:0 0 4px}
 .wx-h b{white-space:nowrap;font-weight:700;font-size:var(--fs-13-5);color:var(--ink)}   /* 공지 제목(.nt-t)과 같은 모양 */
