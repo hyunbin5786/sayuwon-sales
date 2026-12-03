@@ -152,7 +152,7 @@
     const imgBtns = m => !(m.imgs||[]).length ? '' : isMobile() ? `<button type="button" class="btn sm" data-imgsave title="그림을 모두 갤러리에 저장">이미지 저장${m.imgs.length>1?` (${m.imgs.length})`:''}</button>` : (m.imgs||[]).map((x,i,a)=>`<button type="button" class="btn sm" data-imgcopy="${esc(x.id)}" title="${esc(x.name||'이미지')} · 그림을 복사 → 카톡에 Ctrl+V">이미지${a.length>1?(i+1):''}<span class="cp"> 복사</span></button>`).join('');
     const imgsHTML = () => '';
     const card = m => edit===m.id ? form(m) : `<div class="ment${isFav(m)?' fav':''}" data-id="${esc(m.id)}"><div class="m-head"><button type="button" class="m-star${isFav(m)?' on':''}" data-mfav title="${isFav(m)?'즐겨찾기 빼기':'즐겨찾기 (위로)'}" aria-pressed="${isFav(m)}">${isFav(m)?'★':'☆'}</button>${canEdit()?'<span class="m-grip" draggable="true" data-mgrip title="끌어서 다른 멘트 위에 놓으면 그 자리로 (순서 바꾸기)" aria-label="순서 바꾸기">⠿</span>':''}<b>${esc(ttl(m)||'멘트')}</b>${untilTag(m)}<span class="sp"></span>`
-      + `<button type="button" class="btn primary sm" data-mcopy title="제목과 글을 복사">${(m.imgs||[]).length?'글 복사':'복사'}</button>${imgBtns(m)}${canEdit()?'<button type="button" class="btn sm" data-medit>수정</button>':''}</div><div class="m-body-v">${esc(m.body)}</div>${imgsHTML(m)}</div>`;
+      + `<button type="button" class="btn primary sm" data-mcopy title="제목과 글을 복사">${(m.imgs||[]).length?'글 복사':'복사'}</button>${imgBtns(m)}${canEdit()?'<button type="button" class="btn sm" data-medit>수정</button>':''}</div><div class="m-body-v">${holeHTML(m.body)}</div>${imgsHTML(m)}</div>`;
     const two = !isMobile(); $('#list').classList.toggle('md', two);
     if(two){
       // 컴퓨터 (2026-11-23): 1열 = 제목만 순서대로 (★ 즐겨찾기 · ⠿ 순서 바꾸기) → 누르면 2열에 그 멘트의 글 전체 + 올린 이미지 + 복사 · 수정
@@ -161,7 +161,7 @@
       const nav = list.length ? list.map((m,i)=>`<div class="ment m-item${isFav(m)?' fav':''}${m.id===sel && edit!=='new'?' on':''}${logged && over(m)?' over':''}" data-id="${esc(m.id)}" title="${esc(ttl(m)||'멘트')}"><button type="button" class="m-star${isFav(m)?' on':''}" data-mfav title="${isFav(m)?'즐겨찾기 빼기':'즐겨찾기 (위로)'}" aria-pressed="${isFav(m)}">${isFav(m)?'★':'☆'}</button>${canEdit()?'<span class="m-grip" draggable="true" data-mgrip title="끌어서 다른 멘트 위에 놓으면 그 자리로 (순서 바꾸기)" aria-label="순서 바꾸기">⠿</span>':''}<span class="m-no">${i+1}</span><b>${esc(ttl(m)||'멘트')}</b>${(m.imgs||[]).length?`<span class="m-hasimg" title="이미지 ${m.imgs.length}장">🖼</span>`:''}${logged && over(m)?'<span class="m-chk" title="유효기간이 되어 점검할 멘트">점검</span>':''}</div>`).join('')
         : `<p class="hint">${q?'찾은 멘트가 없습니다.':'멘트가 없습니다.'}</p>`;
       const view = m => `<div class="ment m-view${isFav(m)?' fav':''}" data-id="${esc(m.id)}"><div class="m-head"><b>${esc(ttl(m)||'멘트')}</b>${untilTag(m)}<span class="sp"></span>`
-        + `<button type="button" class="btn primary sm" data-mcopy title="제목과 글을 복사">${(m.imgs||[]).length?'글 복사':'복사'}</button>${imgBtns(m)}${canEdit()?'<button type="button" class="btn sm" data-medit>수정</button>':''}</div><div class="m-body-v">${esc(m.body)}</div>`
+        + `<button type="button" class="btn primary sm" data-mcopy title="제목과 글을 복사">${(m.imgs||[]).length?'글 복사':'복사'}</button>${imgBtns(m)}${canEdit()?'<button type="button" class="btn sm" data-medit>수정</button>':''}</div><div class="m-body-v">${holeHTML(m.body)}</div>`
         + ((m.imgs||[]).length ? `<div class="m-imgs view">${m.imgs.map(x=>`<span class="m-img"><img data-imgid="${esc(x.id)}" alt="${esc(x.name||'이미지')}" title="누르면 크게"></span>`).join('')}</div>` : '') + `</div>`;
       const detail = edit==='new' ? form({id:'new', title:'', body:''}) : !cur ? '<p class="hint">왼쪽에서 멘트를 고르세요.</p>' : edit===cur.id ? form(cur) : view(cur);
       $('#list').innerHTML = `<div class="m-nav">${nav}</div><div class="m-detail">${detail}</div>`;
@@ -191,6 +191,27 @@
     $('#q').value=''; sel=m.id; render();
     const b=document.querySelector(`#list .ment[data-id="${CSS.escape(m.id)}"]:not(.m-view)`) || document.querySelector(`#list .ment[data-id="${CSS.escape(m.id)}"]`);
     if(b){ b.scrollIntoView?.({block:'center'}); b.classList.add('m-hit'); setTimeout(()=>b.classList.remove('m-hit'), 2500); } }
+  const copied = m => toast((m.imgs||[]).length ? (isMobile() ? `「${ttl(m)}」 글을 복사했습니다. 그림은 「이미지 저장」으로 저장해 보내세요.` : `「${ttl(m)}」 글을 복사했습니다. 붙여 넣은 뒤 「이미지 복사」로 그림도 붙여 넣으세요.`) : `「${ttl(m)}」 멘트를 제목과 함께 복사했습니다.`, 3200);   // 제목도 함께
+  // 채울 곳 (2026-12-03 · 운영팀 「그대로 복사하지 않고 상황에 맞게 특정 내용을 더 넣어야 하는 멘트 · 기호로 적으면 복사할 때 팝업으로 그것만 물어봄」)
+  //  멘트 글(· 제목)에 {방문일} 처럼 중괄호로 적은 곳 = 채울 곳. 「복사」를 누르면 창에 그 이름마다 칸 하나(같은 이름은 한 번만) → 「복사」 = 채운 글. 다 채워야 복사
+  const HOLE=/\{([^{}\n]{1,30})\}/g;
+  const holes = m => [...new Set([...`${ttl(m)}\n${(m&&m.body)||''}`.matchAll(HOLE)].map(x=>x[1].trim()).filter(Boolean))];
+  const fillIn = (s, v) => String(s||'').replace(HOLE, (all, k) => Object.prototype.hasOwnProperty.call(v, k.trim()) ? v[k.trim()] : all);
+  const holeHTML = s => esc(s).replace(/\{([^{}\n]{1,30})\}/g, '<span class="m-ph">{$1}</span>');   // 보기 칸에서 채울 곳을 표시
+  let fillM=null;
+  function fillAsk(m){ fillM=m; const H=holes(m);
+    $('#fillTitle').textContent=ttl(m)||'멘트'; $('#fillErr').textContent='';
+    $('#fillF').innerHTML=H.map((k,i)=>`<label class="ef"><span>${esc(k)}</span><input type="text" data-ime="ko" data-hole="${esc(k)}" autocomplete="off"${i===0?' autofocus':''}></label>`).join('');
+    $('#fillModal').hidden=false; $('#fillF input')?.focus(); }
+  const fillClose = () => { $('#fillModal').hidden=true; $('#fillF').innerHTML=''; fillM=null; };
+  async function fillOk(){ const m=fillM; if(!m) return; const v={}, miss=[];
+    $('#fillF').querySelectorAll('[data-hole]').forEach(x=>{ const t=x.value.trim(); v[x.dataset.hole]=t; if(!t) miss.push(x.dataset.hole); });
+    if(miss.length){ $('#fillErr').textContent=`채우지 않은 칸: ${miss.join(' · ')}`; $(`#fillF [data-hole="${CSS.escape(miss[0])}"]`)?.focus(); return; }
+    await copy(`${PFX} ${fillIn(ttl(m), v)}\n${fillIn(m.body, v)}`); fillClose(); copied(m); }
+  $('#fillOk').onclick=fillOk; $('#fillX').onclick=fillClose;
+  $('#fillModal').addEventListener('click', e=>{ if(e.target.id==='fillModal') fillClose(); });
+  $('#fillModal').addEventListener('keydown', e=>{ if(e.key==='Escape'){ e.preventDefault(); fillClose(); return; }
+    if(e.key==='Enter' && e.target.matches('[data-hole]') && !e.isComposing){ e.preventDefault(); const L=[...$('#fillF').querySelectorAll('[data-hole]')], i=L.indexOf(e.target); if(i<L.length-1) L[i+1].focus(); else fillOk(); } });
   async function copy(text){
     try{ await navigator.clipboard.writeText(text); }
     catch(_){ const t=document.createElement('textarea'); t.value=text; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.select(); try{ document.execCommand('copy'); }catch(__){} t.remove(); }
@@ -199,7 +220,7 @@
     const box=e.target.closest('.ment'); if(!box) return; const id=box.dataset.id, m=items.find(x=>x.id===id);
     if(box.classList.contains('m-item') && !e.target.closest('[data-mfav],[data-mgrip]')){   // 왼쪽 제목을 누름 → 오른쪽에 그 멘트
       if(edit){ toast('고치던 멘트를 먼저 저장하거나 취소해 주세요.'); return; } sel=id; render(); return; }
-    if(e.target.closest('[data-mcopy]') && m){ await copy(`${PFX} ${ttl(m)}\n${m.body}`); toast((m.imgs||[]).length ? (isMobile() ? `「${ttl(m)}」 글을 복사했습니다. 그림은 「이미지 저장」으로 저장해 보내세요.` : `「${ttl(m)}」 글을 복사했습니다. 붙여 넣은 뒤 「이미지 복사」로 그림도 붙여 넣으세요.`) : `「${ttl(m)}」 멘트를 제목과 함께 복사했습니다.`, 3200); return; }   // 제목도 함께
+    if(e.target.closest('[data-mcopy]') && m){ if(holes(m).length){ fillAsk(m); return; } await copy(`${PFX} ${ttl(m)}\n${m.body}`); copied(m); return; }
     if(e.target.closest('[data-imgsave]') && m){   // 휴대폰: 그림 모두 저장
       try{ const how=await saveImgs(m), n=(m.imgs||[]).length; toast(how==='share' ? '「이미지 저장」을 고르면 사진 앱에 저장됩니다.' : `그림 ${n}장을 저장했습니다 (갤러리 · Download 폴더).`, 3200); }
       catch(err){ if(err && err.name==='AbortError') return; toast(needDeploy(err) || '그림을 저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요 (그림을 받는 중일 수 있습니다).', 4000); } return; }

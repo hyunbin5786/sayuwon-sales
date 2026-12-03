@@ -99,3 +99,12 @@ main{max-width:1760px}
 .m-chk{flex:none;font-size:var(--fs-11);font-weight:700;color:var(--alert);background:var(--red-soft);border-radius:var(--r-pill);padding:1px 7px}
 .ment.m-hit{box-shadow:0 0 0 3px var(--pine-soft);border-color:var(--pine)}
 @media (max-width:700px){ .m-head .m-until{display:none} }
+/* 채울 곳 (2026-12-03): 멘트 글의 {이름} 표시 · 복사할 때 묻는 창 */
+.m-ph{background:var(--amber-soft);color:var(--amber);border-radius:var(--r-4);padding:0 3px;font-weight:700}
+.fill-box{position:relative}
+.fill-f{display:flex;flex-direction:column;gap:10px;margin-bottom:6px}
+.fill-f .ef > span{font-size:var(--fs-13);color:var(--muted)}
+.fill-box .err:empty{display:none}
+.fill-box .err{margin:4px 0 0;color:var(--alert);font-size:var(--fs-13)}
+@media (max-width:700px){ .fill-box .row-btns{margin-top:12px} .fill-box .row-btns .btn{flex:1} }.fill-box .row-btns{display:flex;gap:6px;justify-content:flex-end}
+@media (max-width:700px){ .fill-box h2{padding-right:40px} }
