@@ -170,7 +170,7 @@ function openEdit(row, preset){   // preset: 새로 넣을 때 먼저 채울 값
   if(B.normalize) B.normalize(form);   // 예전 기록 값을 지금 규칙으로 (분실물 상태)
   roBy = row && B.lockBy ? (B.lockBy(row)||'') : '';   // 담당자가 아니면 보기만 (그 화면이 정함 · 사고현황)
   $('#eTitle').textContent = row ? `${B.title} · ${roBy?'보기':'고치기'}` : B.add;
-  $('#eSave').hidden = !!roBy; if($('#eCancel')) $('#eCancel').hidden = !!roBy;
+  $('#eSave').hidden = !!roBy;   // 닫기 × (#eCancel) 는 보기만일 때도 보임 (2026-12-03 「취소」 → ×)
   $('#eDel').hidden = !row || !!roBy; $('#eErr').textContent=''; paintForm(); $('#editModal').hidden=false;
   setTimeout(()=>$('#eFields input:not([type=hidden]):not([readonly]), #eFields textarea')?.focus(), 0);
 }
@@ -383,7 +383,7 @@ async function shipDoImport(){
 if(P==='ship'){
   const tools=document.querySelector('.b-tools');
   tools.insertAdjacentHTML('afterbegin', `<label class="btn" title="스마트스토어 발송내역 엑셀 (달마다 시트)">엑셀 불러오기<input type="file" id="shipFile" accept=".xlsx,.xls" hidden></label>`);
-  document.body.insertAdjacentHTML('beforeend', `<div class="modal" id="shipImpModal" hidden><section class="panel edit-box" role="dialog" aria-modal="true"><h2>엑셀 불러오기</h2><div id="shipImpBody"></div><div class="row-btns"><span class="sp"></span><button type="button" class="btn" id="shipImpNo">취소</button><button type="button" class="btn primary" id="shipImpGo">올리기</button></div></section></div>`);
+  document.body.insertAdjacentHTML('beforeend', `<div class="modal" id="shipImpModal" hidden><section class="panel edit-box" role="dialog" aria-modal="true"><h2>엑셀 불러오기</h2><button type="button" class="win-x" id="shipImpNo" title="닫기" aria-label="닫기">×</button><div id="shipImpBody"></div><div class="row-btns win-top"><span class="sp"></span><button type="button" class="btn primary" id="shipImpGo">올리기</button></div></section></div>`);
   $('#shipFile').addEventListener('change', e=>{ const f=e.target.files[0]; e.target.value=''; if(f) shipOpenFile(f); });
   document.addEventListener('change', e=>{ const c=e.target.dataset?.shsh; if(c==null || !shipImport) return; e.target.checked ? shipImport.pick.add(c) : shipImport.pick.delete(c); paintShipImport(); });
   $('#shipImpNo').onclick=()=>{ $('#shipImpModal').hidden=true; shipImport=null; };

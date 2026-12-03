@@ -181,7 +181,7 @@
   // ---------- 기록 창 (붕정 기록 · 차방 기록 · 재고조사 · 엑셀 불러오기) ----------
   let mvKind='', mvLoc='wh', xlData=null;
   function modal(){ let m=document.getElementById('skModal'); if(m) return m;
-    m=document.createElement('div'); m.className='modal'; m.id='skModal'; m.hidden=true; m.innerHTML='<section class="panel edit-box sk-box" role="dialog" aria-modal="true"><h2 id="skTitle"></h2><div id="skBody"></div><p class="err" id="skErr"></p><div class="row-btns"><span class="sp"></span><button type="button" class="btn" id="skNo">취소</button><button type="button" class="btn primary" id="skOk">기록하기</button></div></section>';
+    m=document.createElement('div'); m.className='modal'; m.id='skModal'; m.hidden=true; m.innerHTML='<section class="panel edit-box sk-box" role="dialog" aria-modal="true"><h2 id="skTitle"></h2><button type="button" class="win-x" id="skNo" title="닫기" aria-label="닫기">×</button><div id="skBody"></div><p class="err" id="skErr"></p><div class="row-btns win-top"><span class="sp"></span><button type="button" class="btn primary" id="skOk">기록하기</button></div></section>';
     document.body.appendChild(m);
     m.addEventListener('mousedown', e=>{ if(e.target===m) m.hidden=true; });
     m.querySelector('#skNo').onclick=()=>{ m.hidden=true; };
