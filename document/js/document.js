@@ -353,7 +353,8 @@
       footnote: "", rows: [], docType: "quote", payMode: "online",   // 기본: 견적서 · 인터넷 결제
       docUse: "real", swaps: {},   // 외부용: 행 key → [{pid, qty}] 바꿀 품목
       fakeOrder: [],  // 외부용 문서의 품목 순서 (외부용 줄 열쇠 목록)
-      fakeQty: {}     // 외부용에서만 다른 수량(인원수): 행 key → 수량. 늘거나 준 금액은 외부용 '할인' 한 줄에서 맞춘다
+      fakeQty: {},    // 외부용에서만 다른 수량(인원수): 행 key → 수량. 늘거나 준 금액은 외부용 '할인' 한 줄에서 맞춘다
+      fakeRate: {}    // 외부용에서만 다른 할인율(%): 행 key → 할인율. 내부용 할인율과 따로 (2026-12-03) · 금액 차이는 수량과 같은 규칙
     };
   }
   function loadSender(){
@@ -563,6 +564,20 @@
     v = Number(v);
     return isFinite(v) && v >= 0 && v !== (Number(r.qty) || 0) ? v : null;
   }
+  // 외부용에서만 다르게 정한 할인율 (없거나 내부용과 같으면 null) — 2026-12-03
+  function fakeRateOf(r){
+    var v = state.fakeRate && state.fakeRate[r.key];
+    if(v === undefined || v === null || v === "") return null;
+    v = Number(v);
+    return isFinite(v) && v >= 0 && v <= 100 && v !== (Number(r.rate) || 0) ? v : null;
+  }
+  // 외부용 문서에 들어갈 그 줄 (외부용 수량 · 할인율을 따로 정했으면 그것으로)
+  function fakeCopy(r){
+    var cp = Object.assign({}, r), fq = fakeQtyOf(r), fr = fakeRateOf(r);
+    if(fq != null) cp.qty = fq;
+    if(fr != null){ cp.rate = fr; cp.note = autoNote(fr); }
+    return cp;
+  }
   // 내부용 행 → 외부용 행. 관람은 그대로, 바꾼 품목은 정가로 넣고 늘어난 금액은 양식별 '할인' 한 줄로
   function fakeRows(){
     // pre: 예약에서 이미 받은 금액 할인(기타할인 등). 외부용에서는 늘어난 금액과 합쳐 '할인' 한 줄로
@@ -580,11 +595,11 @@
       // 할인 줄(예약의 금액 할인 · 직접 넣은 마이너스 줄)은 외부용에서 늘어난 금액과 합쳐 '할인' 한 줄로. 비고(내부용 메모)는 외부용에 안 나옴
       if(r.isDiscount || (!isViewRow(r) && (Number(r.price) || 0) < 0 && !(lines && lines.length))){ pre[formOf(r)] -= amount(r); return; }
       if(isViewRow(r) || !lines || !lines.length){
-        var cp = Object.assign({}, r), fq = fakeQtyOf(r);
-        // 외부용에서만 수량(인원수)을 바꿨으면, 달라진 금액은 할인 한 줄에서 맞춘다
-        if(fq != null){ cp.qty = fq; addDiff(diff, cp, 1); addDiff(diff, r, -1); }
+        var cp = fakeCopy(r);
+        // 외부용에서만 수량(인원수) · 할인율을 바꿨으면, 달라진 금액은 할인 한 줄에서 맞춘다
+        if(fakeQtyOf(r) != null || fakeRateOf(r) != null){ addDiff(diff, cp, 1); addDiff(diff, r, -1); }
         // 할인 없는 기존 품목은 바꾼 품목과 합칠 수 있도록 복사해서 넣는다
-        if(!isViewRow(r) && !Number(r.rate) && r.pid && r.pid.indexOf("etc_") !== 0) pushMerged(cp);
+        if(!isViewRow(r) && !Number(cp.rate) && r.pid && r.pid.indexOf("etc_") !== 0) pushMerged(cp);
         else out.push(Object.assign(cp, { ok: "r:" + r.key }));
         return;
       }
@@ -676,6 +691,8 @@
     var live = {}; state.rows.forEach(function(r){ live[r.key] = true; });
     state.fakeQty = state.fakeQty || {};
     Object.keys(state.fakeQty).forEach(function(k){ if(!live[k]) delete state.fakeQty[k]; });   // 지운 행의 외부용 수량
+    state.fakeRate = state.fakeRate || {};
+    Object.keys(state.fakeRate).forEach(function(k){ if(!live[k]) delete state.fakeRate[k]; });   // 지운 행의 외부용 할인율
     Object.keys(state.swaps).forEach(function(k){
       state.swaps[k].forEach(function(l){ var cap = maxQtyOf(l.pid); if((Number(l.qty) || 0) > cap) l.qty = cap; });
     });
@@ -697,15 +714,29 @@
     '</div>';
   }
   // 외부용 수량(인원수): 비우면 내부용과 같음. 바꾸면 늘거나 준 금액은 외부용 할인 한 줄에서 맞춘다
+  // 외부용 할인율(%)도 같은 모양으로 한 줄 더 (2026-12-03). 금액은 수량 줄에, 단가는 할인율 줄에
   function fakeQtyHTML(r){
-    var fq = fakeQtyOf(r), q = Number(r.qty) || 0;
-    var cp = Object.assign({}, r, { qty: fq == null ? q : fq });
+    var fq = fakeQtyOf(r), fr = fakeRateOf(r), q = Number(r.qty) || 0, rt = Number(r.rate) || 0;
+    var t = fakeLineTexts(r);
     return '<div class="fqline">' +
       '<label>외부용 수량</label>' +
       '<input type="number" min="0" step="1" inputmode="numeric" data-fq' + (fq != null ? ' class="fixed"' : '') +
         ' value="' + (fq != null ? fq : "") + '" placeholder="' + won(q) + '" title="비우면 내부용과 같음" aria-label="외부용 수량">' +
-      '<span class="lamt">' + (fq != null ? won(fq) + ' × ' + won(discPrice(r)) + ' = ' + won(amount(cp)) + '원' : '') + '</span>' +
+      '<span class="lamt" data-fqamt>' + t.amt + '</span>' +
+    '</div>' +
+    '<div class="fqline">' +
+      '<label>외부용 할인율 %</label>' +
+      '<input type="number" min="0" max="100" step="1" inputmode="numeric" data-fr' + (fr != null ? ' class="fixed"' : '') +
+        ' value="' + (fr != null ? fr : "") + '" placeholder="' + rt + '" title="비우면 내부용과 같음" aria-label="외부용 할인율">' +
+      '<span class="lamt" data-framt>' + t.unit + '</span>' +
     '</div>';
+  }
+  function fakeLineTexts(r){
+    var fq = fakeQtyOf(r), fr = fakeRateOf(r), cp = fakeCopy(r);
+    return {
+      amt: fq != null || fr != null ? won(cp.qty) + ' × ' + won(discPrice(cp)) + ' = ' + won(amount(cp)) + '원' : '',
+      unit: fr != null ? '단가 ' + won(discPrice(cp)) + '원' : ''
+    };
   }
   function renderFakePanel(){
     var panel = document.getElementById("fakepanel");
@@ -718,7 +749,7 @@
         won(r.qty) + ' × ' + won(discPrice(r)) + ' = ' + won(amount(r)) + '원</span></div>';
       if(r.isDiscount || isDiscRow(r)) return '';   // 할인 줄은 바꾸지 않음 (외부용에서는 할인 한 줄에 합쳐짐)
       if(isViewRow(r)) return '<div class="swapcard" data-key="' + r.key + '">' + head + fakeQtyHTML(r) +
-        '<div class="swaplock">관람은 품목을 바꿀 수 없고, 외부용 수량(인원수)만 따로 정할 수 있습니다 (비우면 내부용과 같음 · 달라진 금액은 할인 줄에서 맞춤)</div></div>';
+        '<div class="swaplock">관람은 품목을 바꿀 수 없고, 외부용 수량(인원수) · 할인율만 따로 정할 수 있습니다 (비우면 내부용과 같음 · 달라진 금액은 할인 줄에서 맞춤)</div></div>';
       var lines = state.swaps[r.key] || [];
       return '<div class="swapcard" data-key="' + r.key + '">' + head +
         (lines.length ? lines.map(swapLineHTML).join("") : fakeQtyHTML(r) + '<div class="swaplock">품목은 그대로 사용</div>') +
@@ -914,13 +945,20 @@
       renderFakePanel(); renderDoc();
     });
     list.addEventListener("input", function(e){
-      if(e.target.hasAttribute("data-fq")){
+      if(e.target.hasAttribute("data-fq") || e.target.hasAttribute("data-fr")){
         var cr = ctx(e.target).r; if(!cr) return;
-        state.fakeQty = state.fakeQty || {};
-        if(e.target.value === "") delete state.fakeQty[cr.key]; else state.fakeQty[cr.key] = Math.max(0, Math.floor(Number(e.target.value) || 0));
-        var fq = fakeQtyOf(cr), cp = Object.assign({}, cr, { qty: fq });
-        e.target.classList.toggle("fixed", fq != null);
-        e.target.closest(".fqline").querySelector(".lamt").textContent = fq != null ? won(fq) + ' × ' + won(discPrice(cr)) + ' = ' + won(amount(cp)) + '원' : '';
+        if(e.target.hasAttribute("data-fq")){
+          state.fakeQty = state.fakeQty || {};
+          if(e.target.value === "") delete state.fakeQty[cr.key]; else state.fakeQty[cr.key] = Math.max(0, Math.floor(Number(e.target.value) || 0));
+          e.target.classList.toggle("fixed", fakeQtyOf(cr) != null);
+        } else {   // 외부용 할인율 (0~100 · 비우면 내부용과 같음)
+          state.fakeRate = state.fakeRate || {};
+          if(e.target.value === "") delete state.fakeRate[cr.key]; else state.fakeRate[cr.key] = Math.min(100, Math.max(0, Number(e.target.value) || 0));
+          e.target.classList.toggle("fixed", fakeRateOf(cr) != null);
+        }
+        var card = e.target.closest(".swapcard"), t = fakeLineTexts(cr);
+        card.querySelector("[data-fqamt]").textContent = t.amt;
+        card.querySelector("[data-framt]").textContent = t.unit;
         renderSwapSum(); renderDoc();
         return;
       }
@@ -2632,7 +2670,7 @@
     newRows.forEach(function(n){ if(!used[n.key]) changes.push({ name: n.name, was: "", now: qr(n), tag: "새로 생김" }); });
     // 외부용: 바꾼 품목 · 외부용 수량 · 외부용 순서를 새 줄로 옮김
     var swapNotes = [], lost = [];
-    state.swaps = {}; state.fakeQty = {}; state.fakeOrder = [];
+    state.swaps = {}; state.fakeQty = {}; state.fakeRate = {}; state.fakeOrder = [];
     if(state.docUse !== "real"){
       Object.keys(old.swaps || {}).forEach(function(k){
         var lines = old.swaps[k] || []; if(!lines.length) return;
@@ -2646,6 +2684,11 @@
         var o = oldRows.filter(function(r){ return String(r.key) === String(k); })[0], n = o && map[o.key]; if(!n) return;
         if((Number(n.qty) || 0) === (Number(o.qty) || 0)) state.fakeQty[n.key] = old.fakeQty[k];
         else lost.push(o.name + " 외부용 수량 " + won(Number(old.fakeQty[k]) || 0) + " : 내부용 수량이 " + won(Number(o.qty) || 0) + " → " + won(Number(n.qty) || 0) + "로 바뀌어 넣지 않았습니다. 다시 확인해 주세요");
+      });
+      Object.keys(old.fakeRate || {}).forEach(function(k){   // 외부용 할인율: 내부용 할인율이 그대로면 이어받음 (2026-12-03)
+        var o = oldRows.filter(function(r){ return String(r.key) === String(k); })[0], n = o && map[o.key]; if(!n) return;
+        if((Number(n.rate) || 0) === (Number(o.rate) || 0)) state.fakeRate[n.key] = old.fakeRate[k];
+        else lost.push(o.name + " 외부용 할인율 " + old.fakeRate[k] + "% : 내부용 할인율이 " + (Number(o.rate) || 0) + "% → " + (Number(n.rate) || 0) + "%로 바뀌어 넣지 않았습니다. 다시 확인해 주세요");
       });
       state.fakeOrder = (old.fakeOrder || []).map(function(x){ var m = String(x).match(/^r:(.+)$/); if(!m) return x;
         var o = oldRows.filter(function(r){ return String(r.key) === m[1]; })[0], n = o && map[o.key]; return n ? "r:" + n.key : null; }).filter(Boolean);
@@ -2732,6 +2775,8 @@
         if(was || nowS) swapRows.push({ name: o.name, was: was, now: nowS || (!n ? "지금은 이 품목이 없음" : !nowFake ? "지금은 내부용만" : "바꾸지 않음") });
         var fq = (old.fakeQty || {})[o.key], nq = n && nowFake ? state.fakeQty[n.key] : null;
         if(fq != null && fq !== "") swapRows.push({ name: o.name, tag: "외부용 수량", was: won(Number(fq) || 0) + " (내부용 " + won(Number(o.qty) || 0) + ")", now: nq != null && nq !== "" ? won(Number(nq) || 0) + " (내부용 " + won(Number(n.qty) || 0) + ")" : (!n ? "지금은 이 품목이 없음" : !nowFake ? "지금은 내부용만" : "따로 정하지 않음") });
+        var fr = (old.fakeRate || {})[o.key], nr = n && nowFake ? (state.fakeRate || {})[n.key] : null;   // 외부용 할인율 (2026-12-03)
+        if(fr != null && fr !== "") swapRows.push({ name: o.name, tag: "외부용 할인율", was: fr + "% (내부용 " + (Number(o.rate) || 0) + "%)", now: nr != null && nr !== "" ? nr + "% (내부용 " + (Number(n.rate) || 0) + "%)" : (!n ? "지금은 이 품목이 없음" : !nowFake ? "지금은 내부용만" : "따로 정하지 않음") });
       });
       var hadSwap = {};   // 그 문서에서 바꿨던 줄(지금 줄 열쇠)
       Object.keys(map).forEach(function(k){ if(swapTxt((old.swaps || {})[k])) hadSwap[map[k].key] = true; });
@@ -2784,7 +2829,7 @@
     var s = JSON.parse(JSON.stringify(h.snapshot));
     defaultState();
     Object.keys(s).forEach(function(k){ state[k] = s[k]; });
-    state.rows = state.rows || []; state.swaps = state.swaps || {}; state.fakeQty = state.fakeQty || {};
+    state.rows = state.rows || []; state.swaps = state.swaps || {}; state.fakeQty = state.fakeQty || {}; state.fakeRate = state.fakeRate || {};   // 예전 발급에는 외부용 할인율 칸이 없음
     state.docBoth = false;   // 불러온 발급은 그 문서 종류 하나만 (둘 다 발급은 다시 골라야 함)
     state.rows.forEach(function(r){ if(Number(r.key) >= uid) uid = Number(r.key) + 1; });
     editMode = "edit";
