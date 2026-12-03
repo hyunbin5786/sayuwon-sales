@@ -273,12 +273,21 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-g .wk-chip.lv .wk-ct.lv,.wk-mn .wk-chip.lv .wk-ct.lv{color:var(--steel)}
 .pmodal .panel.wk-nomvwin{max-width:420px}
 /* 2열 맨 위 내 출근 · 퇴근 찍기 (2026-12-03) */
-.wk-punch{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:0 0 12px;padding:8px 10px;background:var(--card-2);border:1px solid var(--line);border-radius:var(--r-8);font-size:var(--fs-13)}
+/*  2026-12-03 운영팀 「시계처럼 조금 더 이쁘게」: 날짜 · 고치기 / 지금 시각 크게 / 출근 · 퇴근 두 칸(찍었으면 초록) / 찍기 단추 가로로 꽉 */
+.wk-punch{display:flex;flex-direction:column;gap:10px;margin:0 0 14px;padding:12px 14px 14px;background:var(--card-2);border:1px solid var(--line);border-radius:var(--r-8);font-size:var(--fs-13)}
 .wk-punch[hidden]{display:none}
-.wk-punch .wk-pl1{font-weight:600}
-.wk-punch b{font-variant-numeric:tabular-nums}
-.wk-punch .wk-pbt{margin-left:auto;display:flex;gap:6px}
-@media (max-width:700px){ .wk-punch .wk-pbt{margin-left:0;width:100%} .wk-punch .wk-pbt .btn{flex:1} }
+.wk-clk-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.wk-clk-date{font:600 var(--fs-14) var(--sans);color:var(--ink)}
+.wk-clk-now{text-align:center;font:700 var(--fs-34) var(--sans);color:var(--pine);font-variant-numeric:tabular-nums;letter-spacing:1px;line-height:1.1}
+.wk-clk-now small{font-size:var(--fs-18);font-weight:600;color:var(--muted);margin-left:2px}
+.wk-clk-ios{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wk-clk-io{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-8)}
+.wk-clk-io span{font-size:var(--fs-12);color:var(--muted)}
+.wk-clk-io b{font:700 var(--fs-20) var(--sans);color:var(--muted);font-variant-numeric:tabular-nums}
+.wk-clk-io.done{background:var(--pine-soft);border-color:var(--pine-soft)}
+.wk-clk-io.done span,.wk-clk-io.done b{color:var(--pine)}
+.wk-clk-go{display:flex;gap:8px}
+.wk-clk-go .btn{flex:1}
 /* 설정 창 (2026-12-03 운영팀 「설정이랑 기본 설정 통합 · 맨 위에 기본 설정 · 가로로 너무 길어 가독성 좋게」): 덩어리마다 선으로 나눔 · 맨 위 기본 근무 시각 · 구분과 변경 사유는 PC 에서 나란히 · 칸은 내용만큼 */
 .wk-cfgsec h3,.wk-win .wk-cfgsec h3:first-of-type{margin:0 0 8px}
 .wk-cfgsec+.wk-cfgsec,.wk-cfgsec+.wk-cfgcols{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}

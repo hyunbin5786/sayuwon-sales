@@ -246,8 +246,15 @@
   function minePaint(){ const box=$('#attMine'); if(!me || !window.syAtt || !loaded){ box.hidden=true; return; }
     const r=(attMonth(today.slice(0,7))[me]||{})[today]||{};
     box.hidden=false;
-    box.innerHTML = `<span class="wk-pl1">오늘 ${+today.slice(5,7)}/${+today.slice(8)}(${DN[dowOf(today)]})</span><span>출근 <b>${esc(r.in||'-')}</b></span><span>퇴근 <b>${esc(r.out||'-')}</b></span>`
-      + `<span class="wk-pbt">${!r.in && !r.out ? '<button type="button" class="btn sm" data-punch="in">출근 찍기</button>' : ''}${!r.out ? '<button type="button" class="btn sm primary" data-punch="out">퇴근 찍기</button>' : ''}<button type="button" class="btn sm" data-punch="fix">고치기</button></span>`; }
+    //  2026-12-03 운영팀 「2열의 오늘 출근 찍기 · 퇴근 찍기가 두 줄로 되어 별로 · 시계처럼 조금 더 이쁘게 · 어차피 나의 출퇴근을 보는 거니까」: 날짜 · 고치기 / 지금 시각(크게 · 초마다) / 출근 · 퇴근 두 칸 / 찍기 단추(가로로 꽉)
+    const slot = (k, lab, v) => `<div class="wk-clk-io${v ? ' done' : ''}"><span>${lab}</span><b>${esc(v||'--:--')}</b></div>`;
+    const go = [!r.in && !r.out ? `<button type="button" class="btn primary" data-punch="in">출근 찍기</button>` : '', !r.out ? `<button type="button" class="btn${r.in ? ' primary' : ''}" data-punch="out">퇴근 찍기</button>` : ''].filter(Boolean);
+    box.innerHTML = `<div class="wk-clk-top"><span class="wk-clk-date">${+today.slice(5,7)}월 ${+today.slice(8)}일 (${DN[dowOf(today)]})</span><button type="button" class="btn sm" data-punch="fix">고치기</button></div>`
+      + `<div class="wk-clk-now" id="clkNow">${clkNow()}</div>`
+      + `<div class="wk-clk-ios">${slot('in', '출근', r.in)}${slot('out', '퇴근', r.out)}</div>`
+      + (go.length ? `<div class="wk-clk-go">${go.join('')}</div>` : ''); }
+  const clkNow = () => { const t=new Date(), p=n=>String(n).padStart(2,'0'); return `${p(t.getHours())}:${p(t.getMinutes())}<small>:${p(t.getSeconds())}</small>`; };
+  setInterval(()=>{ const c=document.getElementById('clkNow'); if(c && c.offsetParent) c.innerHTML=clkNow(); }, 1000);
   $('#attMine').addEventListener('click', async e => { const b=e.target.closest('[data-punch]'); if(!b || !window.syAtt) return; const k=b.dataset.punch;
     if(k==='fix'){ window.syAtt.open(me, today); return; }
     b.disabled=true; try{ await window.syAtt.punch(k); } catch(er){ toast(errMsg(er)); } finally{ b.disabled=false; } });
