@@ -21,8 +21,10 @@
   //  기본 출근 · 퇴근 시각 = 근무일정표 「기본 설정」(calls 줄 workcfg 의 attIn · attOut · 2026-12-03 운영팀 「기본을 8시 출근 6시 퇴근으로」) — 자동 출근 · 퇴근만 넣을 때의 출근 · 퇴근 사유 판단
   const tm=t=>+String(t).slice(0,2)*60 + +String(t).slice(3,5);
   const DEF=()=>{ const c=hist('workcfg')||{}; return {in:normT(c.attIn)||'08:00', out:normT(c.attOut)||'18:00'}; };
-  //  출근으로 적을 시각 (2026-12-03 운영팀 「9시 넘어서 출근찍기를 하면 현재 시간으로」): 기본 출근 + 1시간(처음 08:00 → 9:00)까지는 기본 출근 · 그 뒤면 지금 시각 — 출근 찍기 · 자동 출근 · js/opslib.js opsAttInAt 과 같은 셈
-  const inAt=t=>{ const D=DEF().in; return tm(t) > tm(D)+60 ? t : D; };
+  //  출근으로 적을 시각 (2026-12-04 운영팀 「7시반~8시반 사이에 접속하면 그냥 8시 · 그 이후면 8시인지 그 이후인지 묻는 팝업 · 8시 이후면 사유를 꼭」 · 예전 2026-12-03 「9시 넘으면 지금 시각」을 바꿈):
+  //   기본 출근 + 30분(처음 08:30)까지는 기본 출근 시각(그 전도 지금처럼 기본 출근) · 그 뒤면 null → 묻는 창(askIn) — 출근 찍기 · 자동 출근 · js/opslib.js opsAttInAt 과 같은 셈
+  const inLate=t=>tm(t) > tm(DEF().in)+30;
+  const inAt=t=>inLate(t) ? null : DEF().in;
   const band=t=>{ const o=tm(DEF().out), m=tm(t); return m<o-60 ? 'early' : m>o+60 ? 'late' : ''; };
   const seoul=()=>{ const o={}; new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false}).formatToParts(new Date()).forEach(p=>{ o[p.type]=p.value; });
     const h=+o.hour%24; return {d:`${o.year}-${o.month}-${o.day}`, t:`${String(h).padStart(2,'0')}:${o.minute}`, h}; };
@@ -95,6 +97,8 @@ header .att-hbtn.done:hover{background:var(--green-86)}
 .att-err{color:var(--alert);font-size:var(--fs-13);margin:8px 0 0}
 .att-err:empty{display:none}
 .att-btns{display:flex;justify-content:flex-end;margin-top:14px}
+.att-btns[hidden]{display:none}
+.att-go .btn.off{background:var(--white);color:var(--ink);border-color:var(--line);font-weight:500}
 .att-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:1700;background:var(--gray-25);color:var(--white);border-radius:var(--r-9);padding:9px 16px;font:var(--fs-13-5) var(--sans);box-shadow:var(--shadow-3)}
 .att-toast[hidden]{display:none}
 .att-mbar{display:none}
@@ -165,7 +169,7 @@ header .att-hbtn.done:hover{background:var(--green-86)}
   //  「?」 설명 — 지금 설정 값(근무일정표 설정의 기본 출근 · 퇴근)으로 씀
   const hm=m=>`${String(Math.floor(((m%1440)+1440)%1440/60)).padStart(2,'0')}:${String(((m%60)+60)%60).padStart(2,'0')}`;
   const helpText=()=>{ const D=DEF(), i=tm(D.in), o=tm(D.out);
-    return `<p><b>출근</b></p><ul><li>그날 처음 보조시스템을 열면 저절로 찍힙니다 (어느 화면이든 · 새벽 4시부터).</li><li>${hm(i+60)}까지 들어오면 기본 출근 ${D.in}, 그 뒤면 들어온 시각으로 찍힙니다. 「출근 찍기」 단추도 같습니다.</li><li>근무표에서 쉬는 날 · 하루 휴가인 날은 찍히지 않습니다.</li></ul>`
+    return `<p><b>출근</b></p><ul><li>그날 처음 보조시스템을 열면 저절로 찍힙니다 (어느 화면이든 · 새벽 4시부터).</li><li>${hm(i+30)}까지 들어오면 기본 출근 ${D.in}으로 찍힙니다.</li><li>그 뒤면 ${D.in} 출근인지 묻습니다. 「${D.in} 이후 출근」을 고르면 출근 시각과 사유를 꼭 적어야 저장됩니다.</li><li>「출근 찍기」 단추도 같습니다.</li><li>근무표에서 쉬는 날 · 하루 휴가인 날은 찍히지 않습니다.</li></ul>`
       + `<p><b>퇴근</b></p><ul><li>「퇴근 찍기」를 누른 시각으로 찍힙니다.</li><li>${hm(o-60)} 전 · ${hm(o+60)} 뒤에 누르면 사유를 고릅니다.</li><li>출근 없이 퇴근을 찍으면 출근은 ${D.in}으로 들어갑니다.</li><li>퇴근을 찍지 않은 날은 다음에 처음 들어올 때 모아서 ${D.out} 퇴근으로 처리할지 묻습니다.</li></ul>`
       + `<p><b>고치기</b></p><ul><li>출근 · 퇴근 칸을 누르면 시각을 고를 수 있고, 고치거나 퇴근을 초기화하면 사유를 골라 저장합니다. 모두 수정 기록에 남습니다.</li></ul>`; };
   SY.help(q('#attHelpBtn'), helpText);   // ? 에 올리면 · 누르면 공통 말풍선 (헌법 열하나)
@@ -176,13 +180,13 @@ header .att-hbtn.done:hover{background:var(--green-86)}
     q('#attInNow').hidden = !now || !!r.in || !!r.out; q('#attOutNow').hidden = !now || !!r.out;   // 이미 찍은 퇴근은 다시 찍지 않고 퇴근 칸에서 사유와 함께 고침 (2026-12-02)
     q('#attOutNow').classList.toggle('primary', !!r.in); q('#attGo').hidden = q('#attInNow').hidden && q('#attOutNow').hidden;
     base=snap(); dirty(); }
-  async function open(name, d){ cur={name:String(name||ME), d:d||seoul().d}; M.hidden=false; fill(); q('.att-win').focus();
-    if(!window.syTimePick && !document.querySelector('script[src*="js/timepick.js"]')){ const s=document.createElement('script'); s.src=((/\/document\//.test(location.pathname)) ? '../' : '')+'js/timepick.js?v='+(((document.querySelector('script[src*="js/menu.js"]')||{}).src||'').match(/[?&]v=([\w-]+)/)||[])[1]; document.body.appendChild(s); }
+  const tpLoad=()=>{ if(!window.syTimePick && !document.querySelector('script[src*="js/timepick.js"]')){ const s=document.createElement('script'); s.src=((/\/document\//.test(location.pathname)) ? '../' : '')+'js/timepick.js?v='+(((document.querySelector('script[src*="js/menu.js"]')||{}).src||'').match(/[?&]v=([\w-]+)/)||[])[1]; document.body.appendChild(s); } };
+  async function open(name, d){ cur={name:String(name||ME), d:d||seoul().d}; M.hidden=false; fill(); q('.att-win').focus(); tpLoad();
     try{ await pull(); if(!M.hidden){ const keep=snap()!==base; if(!keep) fill(); } }catch(_){} }
   const close=()=>{ M.hidden=true; };
   q('.win-x').onclick=close;
   M.addEventListener('mousedown', e=>{ if(e.target===M) close(); });
-  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !M.hidden && !document.querySelector('.tp-pop:not([hidden])')){ e.preventDefault(); close(); } });
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && MI.hidden && !M.hidden && !document.querySelector('.tp-pop:not([hidden])')){ e.preventDefault(); close(); } });
   //  퇴근만 넣어도 출근은 08:00 (2026-12-02 운영팀 「퇴근 시간만 입력해도 우선 출근 시간은 자동을 8시로」)
   const autoIn=()=>{ const i=q('#attIn'); if(q('#attOut').value.trim() && !i.value.trim()) i.value=DEF().in; };
   q('#attOut').addEventListener('change', autoIn); q('#attOut').addEventListener('blur', ()=>{ autoIn(); dirty(); });
@@ -199,11 +203,55 @@ header .att-hbtn.done:hover{background:var(--green-86)}
     const IN=DEF().in, x=await save(ME, n.d, y=>{ if(y.out) return false; y.out=n.t; if(!y.in){ y.in=IN; y.auto=1; } }, `퇴근 ${n.t}`);
     if(x){ close(); toast(`퇴근 ${n.t} 찍었습니다`); } else { open(ME, n.d); }
     return x; }
-  //  출근 찍기 = 기본 출근 시각(실제 시각은 login) · 이미 있으면 창
+  //  출근 찍기 = 기본 출근 시각(실제 시각은 login) · 이미 있으면 창 · 기본 출근 + 30분 뒤면 묻는 창(askIn)
   async function punchIn(){ const n=seoul(); try{ await pull(); }catch(_){}
     const r=recOf(ME, n.d); if(r.in || r.out){ open(ME, n.d); return null; }
-    const IN=inAt(n.t), x=await save(ME, n.d, y=>{ if(y.in || y.out) return false; y.in=IN; y.login=n.t; }, `출근 ${IN} (찍은 때 ${n.t})`);
+    const IN=inAt(n.t); if(!IN){ askIn(n); return null; }
+    const x=await save(ME, n.d, y=>{ if(y.in || y.out) return false; y.in=IN; y.login=n.t; }, `출근 ${IN} (찍은 때 ${n.t})`);
     if(x) toast(`출근 ${IN} 으로 찍었습니다`); return x; }
+
+  // ---------- 늦은 출근 묻기 (2026-12-04 운영팀 「그 이후의 경우 출근시간이 8시인지 아니면 그 이후인지 물어보는 팝업 · 8시 이후를 선택하면 사유를 꼭」) ----------
+  //  「08:00 출근」 = 기본 출근 시각으로 바로 저장 / 「08:00 이후 출근」 = 시각(처음은 지금) + 사유(꼭) → 「저장」
+  //  사유는 그날 기록 fix · 수정 기록 log 의 fix(kind 「늦은 출근」)에 남김 → 근무일정표 「고침 사유」 · 근무 집계에서 보임
+  const MI=document.createElement('div'); MI.className='att-modal'; MI.hidden=true;
+  MI.innerHTML=`<section class="att-win" style="--win-top-w:70px" role="dialog" aria-modal="true" aria-labelledby="attInT" tabindex="-1"><h2 id="attInT">출근</h2><button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
+    <p class="att-msq" id="attInQ"></p>
+    <div class="att-go"><button type="button" class="btn primary" id="attInDef"></button><button type="button" class="btn primary" id="attInLate"></button></div>
+    <div class="att-row" id="attLtRow" hidden><span>출근</span><input id="attLt" data-tp="1" inputmode="numeric" placeholder="--:--" autocomplete="off" aria-label="출근 시각"></div>
+    <div class="att-row" id="attLwRow" hidden><span>사유 *</span><input id="attLw" maxlength="60" placeholder="사유를 적어 주세요" data-ime="ko" autocomplete="off" aria-label="늦은 출근 사유"></div>
+    <p class="att-err" id="attInErr"></p>
+    <div class="att-btns win-top" id="attLsBox" hidden><button type="button" class="btn primary" id="attLs">저장</button></div></section>`;
+  document.body.appendChild(MI);
+  const qi=s=>MI.querySelector(s); let ask={d:'', login:'', auto:false, t0:''};
+  const inErr=m=>{ qi('#attInErr').textContent=m||''; };
+  const inDirty=()=>{ qi('#attLs').classList.toggle('dirty', !qi('#attLsBox').hidden && (!!qi('#attLw').value.trim() || qi('#attLt').value.trim()!==ask.t0)); };
+  function askIn(n, auto){ const D=DEF().in; ask={d:n.d, login:n.t, auto:!!auto, t0:n.t};
+    qi('#attInQ').textContent=`지금 ${n.t} 입니다. 출근이 ${D} 인가요?`;
+    qi('#attInDef').textContent=`${D} 출근`; qi('#attInLate').textContent=`${D} 이후 출근`;
+    qi('#attInDef').classList.remove('off'); qi('#attInLate').classList.remove('off');
+    qi('#attLt').value=n.t; qi('#attLw').value=''; ['#attLtRow', '#attLwRow', '#attLsBox'].forEach(s=>{ qi(s).hidden=true; }); inErr(''); inDirty();
+    MI.hidden=false; qi('.att-win').focus(); tpLoad(); }
+  const inClose=()=>{ MI.hidden=true; };
+  qi('.win-x').onclick=inClose;
+  MI.addEventListener('mousedown', e=>{ if(e.target===MI) inClose(); });
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !MI.hidden && !document.querySelector('.tp-pop:not([hidden])')){ e.preventDefault(); inClose(); } });
+  MI.addEventListener('input', inDirty); MI.addEventListener('change', inDirty);
+  async function inSave(t, why, b){ b.disabled=true; inErr(''); const A={...ask};
+    try{ const x=await save(ME, A.d, y=>{ if(y.in || y.out) return false; y.in=t; y.login=A.login; if(A.auto) y.auto=1;
+          if(why) y.fix={by:ME, at:new Date().toISOString(), was:'- → -', why}; },
+        why ? `출근 ${t} (${A.auto ? '처음 접속' : '찍은 때'} ${A.login}) · 늦은 출근 · 사유 ${why}` : `출근 ${t} (${A.auto ? '처음 접속' : '찍은 때'} ${A.login})`,
+        why ? {fix:{d:A.d, name:ME, was:{in:'', out:''}, now:{in:t, out:''}, why, kind:'늦은 출근'}} : null);
+      inClose(); if(x){ toast(`출근 ${t} 으로 찍었습니다`); if(!M.hidden) fill(); } else open(ME, A.d); }
+    catch(e){ inErr(e && e.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+((e && (e.code||e.message))||'')); }
+    finally{ b.disabled=false; } }
+  qi('#attInDef').onclick=()=>inSave(DEF().in, '', qi('#attInDef'));
+  qi('#attInLate').onclick=()=>{ qi('#attInDef').classList.add('off'); ['#attLtRow', '#attLwRow', '#attLsBox'].forEach(s=>{ qi(s).hidden=false; }); inErr(''); inDirty(); qi('#attLw').focus(); };
+  qi('#attLs').onclick=()=>{ const D=DEF().in, t=normT(qi('#attLt').value), why=qi('#attLw').value.trim();
+    if(!t){ inErr('시각은 09:10 처럼 적어 주세요.'); qi('#attLt').focus(); return; }
+    if(tm(t)<=tm(D)){ inErr(`${D} 보다 늦은 시각을 적어 주세요.`); qi('#attLt').focus(); return; }
+    if(!why){ inErr('늦은 출근은 사유를 꼭 적어 주세요.'); qi('#attLw').focus(); return; }
+    inSave(t, why, qi('#attLs')); };
+  qi('#attLw').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); qi('#attLs').click(); } });
   q('#attOutNow').onclick=async()=>{ const b=q('#attOutNow'); b.disabled=true; err('');
     try{ await punchOut(); } catch(e){ fail(e); } finally{ b.disabled=false; } };
   q('#attInNow').onclick=async()=>{ const b=q('#attInNow'); b.disabled=true; err('');
@@ -265,7 +313,8 @@ header .att-hbtn.done:hover{background:var(--green-86)}
     const mark=()=>{ try{ localStorage.setItem(K, tag); }catch(_){} }, r=recOf(ME, n.d);
     if(r.in || r.out || !workToday(n.d)){ mark(); return; }
     //  2026-12-02 운영팀 「출근찍기는 로그인한 것을 기준으로 하되 8시 출근이어서 8시로 우선 설정 · 바꿀 때에는 사유」: 출근 = 정해진 시각(ATT_IN) · 실제로 들어온 시각은 login 에
-    const IN=inAt(n.t), done=await save(ME, n.d, x=>{ if(x.in || x.out) return false; x.in=IN; x.login=n.t; x.auto=1; }, `출근 ${IN} (처음 접속 ${n.t} · 자동)`); mark();
+    const IN=inAt(n.t); if(!IN){ mark(); if(MI.hidden) askIn(n, true); return; }   // 기본 출근 + 30분 뒤 첫 접속 = 묻는 창 (× 로 닫으면 그날은 다시 안 물음 · 「출근 찍기」로 다시)
+    const done=await save(ME, n.d, x=>{ if(x.in || x.out) return false; x.in=IN; x.login=n.t; x.auto=1; }, `출근 ${IN} (처음 접속 ${n.t} · 자동)`); mark();
     if(done) toast(`출근 ${IN} 으로 찍었습니다`); }
   window.syAtt={open, rec:recOf, idOf, pull, def:DEF, band, WHY:ATT_WHY, ETC:ATT_ETC, punch:k=>k==='in' ? punchIn() : punchOut(), get IN(){ return DEF().in; }};
   //  나의 할일 · 첫 화면 오늘까지 · 과업 알림의 「출근 찍기」 · 「퇴근 찍기」 (js/opslib.js opsAttTasks · 2026-12-01): 이름 · 「열기」 = 이 창 / 거기서 찍으면 머리줄도 바로
