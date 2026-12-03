@@ -175,6 +175,54 @@ const SY = Object.freeze({
       g('askYes').onclick = () => { g('askModal').hidden=true; const f=fn; fn=null; if(f) f(); }; };
     if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', wire); else setTimeout(wire, 0);
     return (html, f, yes) => { wire(); g('askMsg').innerHTML=html; g('askYes').textContent=yes||'삭제'; fn=f; g('askModal').hidden=false; }; })(),
+  // ===== 설정 창 (2026-12-03 운영팀 「설정 ui 를 하나로 · 사이드바」 · 헌법 열둘 · 모양 css/menu.css 「설정 창」) =====
+  //  settings({id, title, sections:[{key, label, html, group}], top:'창 단추 HTML', active, onShow(key, 칸), onClose()}) → 창을 만들거나(같은 id 면 다시 씀) 내용을 바꿈 → {root, win, body, sec(key), show(key), open(key), close(), refresh()}
+  //   onClose 가 false 를 돌려주면 닫지 않음(저장 안 한 수정 확인 등) · × · Esc 로 닫힘 (바깥을 눌러도 닫히지 않음 — 적던 것이 날아가지 않게)
+  //  setWin(창 상자 .sy-setwin, {active, onShow}) = HTML 에 적어 둔 창 · 내용을 다시 그린 창의 사이드바를 (다시) 만듦 — 고른 항목은 그대로 · 항목 = .sy-setbody 바로 아래 .sy-setsec[data-sec][data-label] (data-group = 사이드바 묶음 이름)
+  //  setShow(창, key) = 그 항목으로 옮김
+  setWin: (win, o) => { if(!win) return null; if(!win.classList.contains('sy-setwin')) win = win.querySelector('.sy-setwin'); if(!win) return null;
+    win._setO = {...(win._setO||{}), ...(o||{})};
+    const body = win.querySelector('.sy-setbody'); if(!body) return win;
+    let grid = win.querySelector(':scope > .sy-setgrid'); if(!grid){ grid=document.createElement('div'); grid.className='sy-setgrid'; body.before(grid); grid.appendChild(body); }
+    let nav = grid.querySelector(':scope > .sy-setnav'); if(!nav){ nav=document.createElement('nav'); nav.className='sy-setnav'; nav.setAttribute('aria-label','설정 항목'); grid.prepend(nav);
+      nav.addEventListener('click', e=>{ const b=e.target.closest('[data-setgo]'); if(b) SY.setShow(win, b.dataset.setgo); }); }
+    let top = nav.querySelector(':scope > .sy-setnavtop');   // 사이드바 맨 위 칸(찾기 등 · navTop) — 사이드바를 다시 그려도 그대로 둠(적던 글자 · 초점 유지)
+    if(!top && win._setO.navTop){ top=document.createElement('div'); top.className='sy-setnavtop'; top.innerHTML=win._setO.navTop; nav.prepend(top); }
+    [...nav.children].forEach(n=>{ if(n!==top) n.remove(); });
+    const secs = [...body.querySelectorAll(':scope > .sy-setsec[data-sec]')]; let grp = null;
+    nav.insertAdjacentHTML('beforeend', secs.map(s=>{ if(!s.querySelector(':scope > .sy-setsec-h')) s.insertAdjacentHTML('afterbegin', `<h3 class="sy-setsec-h">${SY.esc(s.dataset.label||'')}</h3>`);
+      const g = s.dataset.group||'', head = g && g!==grp ? `<div class="sy-setgrp">${SY.esc(g)}</div>` : ''; grp = g;
+      return head+`<button type="button" data-setgo="${SY.esc(s.dataset.sec)}"${s.dataset.hide?' hidden':''}>${SY.esc(s.dataset.label||s.dataset.sec)}</button>`; }).join(''));
+    const want = win._setO.active && !win.dataset.setOn ? win._setO.active : win.dataset.setOn;
+    SY.setShow(win, secs.some(s=>s.dataset.sec===want) ? want : (secs[0] ? secs[0].dataset.sec : ''), 1);
+    return win; },
+  setShow: (win, key, keep) => { if(!win) return; if(!win.classList.contains('sy-setwin')) win = win.querySelector('.sy-setwin'); if(!win) return;
+    const body = win.querySelector('.sy-setbody'); if(!body) return; let on = null;
+    body.querySelectorAll(':scope > .sy-setsec[data-sec]').forEach(s=>{ const y = s.dataset.sec===key; s.hidden = !y; if(y) on = s; });
+    win.querySelectorAll('.sy-setnav > [data-setgo]').forEach(b=>{ const y = b.dataset.setgo===key; b.classList.toggle('on', y); if(y) b.setAttribute('aria-current','true'); else b.removeAttribute('aria-current'); });
+    const changed = win.dataset.setOn!==key; win.dataset.setOn = key||'';
+    if(changed && !keep){ body.scrollTop = 0; const g = win.querySelector('.sy-setgrid'); if(g && matchMedia('(max-width:700px)').matches) g.scrollTop = 0; }
+    const f = (win._setO||{}).onShow; if(f && on && changed) f(key, on); },
+  settings: o => { o = o||{}; let root = o.id && document.getElementById(o.id);
+    if(!root){ root=document.createElement('div'); root.className='sy-set'; if(o.id) root.id=o.id; root.hidden=true;
+      root.innerHTML = '<section class="sy-setwin" role="dialog" aria-modal="true" tabindex="-1"><h2 class="sy-setttl"></h2><div class="sy-settop"></div><button type="button" class="win-x" title="닫기" aria-label="닫기">×</button><div class="sy-setbody"></div></section>';
+      document.body.appendChild(root); }
+    const win = root.querySelector('.sy-setwin'), body = win.querySelector('.sy-setbody'), ttl = win.querySelector('.sy-setttl');
+    if(o.title!=null){ ttl.textContent = o.title; if(!ttl.id) ttl.id = (root.id||'sySet')+'Ttl'; win.setAttribute('aria-labelledby', ttl.id); }
+    if(o.top!=null) win.querySelector('.sy-settop').innerHTML = o.top;
+    if(o.sections) body.innerHTML = o.sections.map(s=>`<section class="sy-setsec" data-sec="${SY.esc(s.key)}" data-label="${SY.esc(s.label)}"${s.group?` data-group="${SY.esc(s.group)}"`:''}>${s.html||''}</section>`).join('');
+    const api = root._setApi || (root._setApi = { root, win, body,
+      sec: k => body.querySelector(`:scope > .sy-setsec[data-sec="${CSS.escape(k)}"]`),
+      show: k => SY.setShow(win, k),
+      open: k => { root.hidden = false; if(k) SY.setShow(win, k); win.focus({preventScroll:true}); document.dispatchEvent(new Event('sy-setopen')); },   // sy-setopen → 메뉴(js/menu.js)가 접힘
+      close: () => { const f = (win._setO||{}).onClose; if(f && f()===false) return; root.hidden = true; },
+      refresh: () => SY.setWin(win) });
+    if(!root._setWired){ root._setWired = 1;
+      win.querySelector(':scope > .win-x').addEventListener('click', ()=>api.close());
+      root.addEventListener('keydown', e=>{ if(e.key==='Escape' && !root.hidden && !(e.target.dataset && e.target.dataset.editing)){ e.stopPropagation(); api.close(); } }); }   // 날짜를 직접 치는 중(data-editing)의 Esc 는 그 칸 것
+    SY.setWin(win, {active:o.active, onShow:o.onShow, onClose:o.onClose});
+    if(o.active) SY.setShow(win, o.active);
+    return api; },
   //  copy(글): 클립보드에 넣음 (막혀 있으면 옛 방식으로) → true / false
   copy: async s => { s=String(s==null?'':s); try{ await navigator.clipboard.writeText(s); return true; }catch(_){}
     const t=document.createElement('textarea'); t.value=s; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.select(); let ok=false; try{ ok=document.execCommand('copy'); }catch(_){} t.remove(); return ok; },

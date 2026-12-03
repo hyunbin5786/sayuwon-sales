@@ -272,21 +272,11 @@ header #accNewBtn:hover{background:var(--gray-97a)}
 .acc-tbl tr.acc-row:focus-visible{outline:2px solid var(--muted);outline-offset:-2px}
 .acc-bulk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:8px 10px;border-radius:var(--r-8);background:var(--pine-soft);font-size:var(--fs-13)}
 
-/* 2026-11-28 추후과업 관리 창 */
-#accTcfgModal .acc-tcfg{width:min(900px,100%)}
-@media (max-width:700px){ body.pg-acc #accTcfgModal{padding:0} body.pg-acc #accTcfgModal .acc-tcfg{width:100%;min-height:100%;border-radius:0;box-sizing:border-box} }
-/* 추후과업 관리 창: 왼쪽 과업 목록 · 오른쪽 고른 과업의 칸 (단체 화면의 추후과업 메시지 관리 짜임) */
-.atc-main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;align-items:start}
-.atc-side{display:flex;flex-direction:column;gap:8px;min-width:0}
-.atc-items{display:flex;flex-direction:column;gap:6px;max-height:52vh;overflow:auto}
-.atc-it{display:flex;flex-direction:column;gap:2px;text-align:left;border:1px solid var(--line);border-radius:var(--r-8);background:var(--white);padding:8px 10px;font:var(--fs-14) var(--sans);color:var(--ink);cursor:pointer}
-.atc-it small{font-size:var(--fs-12);color:var(--muted)}
-.atc-it.on{border-color:var(--pine);background:var(--pine-soft)}
-.atc-it.off b{color:var(--muted);text-decoration:line-through}
+/* 2026-11-28 추후과업 관리 창 → 2026-12-03 공통 설정 창(.sy-setwin · 사이드바 = 과업 목록 · 헌법 열둘) — 여기는 오른쪽 칸 자리만 */
 .atc-pane{display:flex;flex-direction:column;gap:10px;min-width:0}
 .atc-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .atc-offbox{justify-content:flex-end}
-@media (max-width:700px){ .atc-main{grid-template-columns:minmax(0,1fr)} .atc-items{max-height:none} .atc-two{grid-template-columns:minmax(0,1fr)} }
+@media (max-width:700px){ .atc-two{grid-template-columns:minmax(0,1fr)} }
 
 /* 2026-11-28 「담당자 ○○ · 보기와 메모만 됩니다」 = 제목과 같은 줄(제목 바로 옆) — 따로 한 줄을 차지하지 않게 */
 .acc-head .acc-lock{margin:0;padding:4px 10px;font-size:var(--fs-12-5);white-space:nowrap}

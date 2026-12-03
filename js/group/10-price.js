@@ -133,15 +133,21 @@ function applySpd(){ try{
   const list=spdList(), sig=JSON.stringify(list); if(sig===spdSig) return false; spdSig=sig;
   SPECIAL.splice(0, SPECIAL.length, ...list.filter(s=>s && s.k && (s.short||s.name)).map(s=>({k:s.k, name:String(s.name||s.short), short:String(s.short||s.name), rate:Math.min(1, Math.max(0, +s.rate||0)), proof:String(s.proof||''), off:!!s.off, olds:Array.isArray(s.olds)?s.olds:[]})));
   SPECIAL.forEach(s=>{ const b=SPECIAL_BASE.find(x=>x.k===s.k); SPECIAL_LABEL[s.k] = b && b.short===s.short ? SPECIAL_LABEL_BASE[s.k] : s.short+' 할인'; LABEL[s.k]=SPECIAL_LABEL[s.k]; if(!SP_KEYS.includes(s.k)) SP_KEYS.push(s.k); });
-  if(typeof spKey!=='undefined' && spKey!=null && !$('#spModal').hidden && $('#spEdit').hidden) openSp(spKey);   // 다른 직원이 바꾼 목록을 받으면 열린 팝업도
+  if(typeof spKey!=='undefined' && spKey!=null && !$('#spModal').hidden && $('#spdModal').hidden) openSp(spKey);   // 다른 직원이 바꾼 목록을 받으면 열린 팝업도
   return true; }catch(_){ return false; } }
 function spdRowHTML(s){ return `<tr data-spdk="${esc(s.k)}"${s.off?' class="off"':''}><td><input class="spd-short" value="${esc(s.short)}" data-ime="ko" maxlength="20"></td>`
   + `<td><input class="spd-rate" value="${s.rate>=1?100:Math.round((s.rate||0)*100)||''}" inputmode="numeric" maxlength="3" placeholder="30">%</td>`
   + `<td><input class="spd-proof" value="${esc(s.proof)}" data-ime="ko" placeholder="방문 때 지참"></td>`
   + `<td><label class="spd-off" title="빼면 팝업에 안 보임 (이미 넣은 예약은 그대로)"><input type="checkbox" class="spd-offck"${s.off?' checked':''}> 빼기</label></td></tr>`; }
-function openSpd(){ $('#spEditBody').innerHTML = SPECIAL.map(spdRowHTML).join(''); $('#spEdit').hidden=false; $('#spMain').hidden=true; $('#spEditBtn').hidden=true;
+// 2026-12-03: 특별 할인 팝업 안에서 화면을 바꾸던 것 → 그 위에 뜨는 공통 설정 창 #spdModal (사이드바 · × · 「저장」 = × 왼쪽 · 저장 안 한 수정은 노란 점 · 헌법 열둘 · 여섯)
+let spdBase='';
+const spdSnap = () => [...document.querySelectorAll('#spEditBody tr')].map(tr=>[tr.querySelector('.spd-short').value, tr.querySelector('.spd-rate').value, tr.querySelector('.spd-proof').value, tr.querySelector('.spd-offck').checked].join('|')).join('\n');
+const spdDirty = () => $('#spEditSave').classList.toggle('dirty', spdSnap()!==spdBase);
+function openSpd(){ $('#spEditBody').innerHTML = SPECIAL.map(spdRowHTML).join(''); spdBase=spdSnap(); spdDirty(); SY.setWin($('#spdModal')); $('#spdModal').hidden=false; $('#spdModal .sy-setwin').focus();
   $('#spEditMsg').textContent = (()=>{ const r=(cache||[]).find(x=>x.id===SPD_ID); let j={}; try{ j=JSON.parse((r&&r.history)||'{}')||{}; }catch(_){} return j.at ? `마지막 수정 ${fmt(j.at)}${j.by?' · '+j.by:''}` : ''; })(); }
-function closeSpd(){ $('#spEdit').hidden=true; $('#spMain').hidden=false; $('#spEditBtn').hidden=false; }
+function closeSpd(){ $('#spdModal').hidden=true; }
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#spdModal').hidden){ e.preventDefault(); e.stopImmediatePropagation(); closeSpd(); } }, true);   // 위에 뜬 설정 창부터 닫힘 (아래 특별 할인 팝업은 그대로)
+document.addEventListener('input', e=>{ if(e.target.closest?.('#spdModal')) spdDirty(); });
 async function saveSpd(){
   const rows=[...document.querySelectorAll('#spEditBody tr')], prev=Object.fromEntries(SPECIAL.map(s=>[s.k,s])), list=[];
   for(const tr of rows){ const short=tr.querySelector('.spd-short').value.trim(), rv=tr.querySelector('.spd-rate').value.replace(/\D/g,''), proof=tr.querySelector('.spd-proof').value.trim(), off=tr.querySelector('.spd-offck').checked, k=tr.dataset.spdk;
@@ -162,9 +168,9 @@ document.addEventListener('click', e=>{
   if(e.target.id==='spEditBtn'){ openSpd(); return; }
   if(e.target.id==='spEditCancel'){ closeSpd(); return; }
   if(e.target.id==='spEditSave'){ saveSpd(); return; }
-  if(e.target.id==='spEditAdd'){ $('#spEditBody').insertAdjacentHTML('beforeend', spdRowHTML({k:'dx'+Date.now().toString(36), short:'', rate:0, proof:''})); $('#spEditBody tr:last-child .spd-short').focus(); return; }
+  if(e.target.id==='spEditAdd'){ $('#spEditBody').insertAdjacentHTML('beforeend', spdRowHTML({k:'dx'+Date.now().toString(36), short:'', rate:0, proof:''})); $('#spEditBody tr:last-child .spd-short').focus(); spdDirty(); return; }
 });
-document.addEventListener('change', e=>{ if(e.target.classList?.contains('spd-offck')) e.target.closest('tr').classList.toggle('off', e.target.checked); });
+document.addEventListener('change', e=>{ if(e.target.classList?.contains('spd-offck')){ e.target.closest('tr').classList.toggle('off', e.target.checked); spdDirty(); } });
 applySpd();
 function groupRate(n){ return !n ? 0 : n>=20 ? .10 : .05; }   // 인원 0 = 0% · 1~19명 사전예약 5% · 20명부터 단체예약 10% (2026-11-17, 견적서와 같게). n 은 전체 인원이 아니라 「그 품목 줄의 인원」 (2026-11-21 · 부르는 곳: 12-quote-stage-list.js quoteBlocks · 05-item-rows.js followDiscBand). 견적서 화면에는 같은 규칙이 따로 있음: document/js/document.js autoRate — 바꾸면 둘 다
 function specialCounts(r){ return SPECIAL.map(s=>({...s, n: Math.max(0, parseInt(r[s.k])||0)})).filter(s=>s.n>0); }

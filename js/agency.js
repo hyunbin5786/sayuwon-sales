@@ -408,7 +408,7 @@
   const alClose = () => { AW.hidden=true; };
   $('#alertBtn').onclick = async () => { const b=$('#alertBtn'); b.disabled=true; try{ alItems=(await SY.list()).items||[]; }catch(_){} b.disabled=false;
     const R=alRule(alHist()); $('#alOn').checked=R.on!==false; const M0=opsAgMonths(R.months).slice(0,4); $('#alCnt').value=String(M0.length||1); alPaintMos(M0.length ? M0 : [1]); alOwn=String(R.owner||'');
-    $('#alTitle').textContent=`알림 관리 · 협업 여행사 만료 · ${Y}년`; alPaintOwn(); alErr(''); alBase=alSnap(); alDirty(); alList(); alBtnText(); AW.hidden=false; AW.querySelector('.sy-alwin').focus(); };
+    $('#alTitle').textContent=`알림 관리 · 협업 여행사 만료 · ${Y}년`; alPaintOwn(); alErr(''); alBase=alSnap(); alDirty(); alList(); alBtnText(); SY.setWin(AW); SY.setShow(AW, 'set'); AW.hidden=false; AW.querySelector('.sy-alwin').focus(); };   // 사이드바 설정 창 (헌법 열둘)
   AW.querySelector('.win-x').onclick = alClose;
   AW.addEventListener('keydown', e=>{ if(e.key==='Escape'){ e.stopPropagation(); alClose(); } });
   $('#alOn').addEventListener('change', ()=>{ alDirty(); alList(); });

@@ -6,10 +6,10 @@
 <title>다음날 고객 응대 준비 · 사유원 운영 보조 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261203zw">
-<link rel="stylesheet" href="css/prep.css?v=20261203zw">
-<link rel="stylesheet" href="css/mypop.css?v=20261203zw">
-<link rel="stylesheet" href="css/menu.css?v=20261203zw">
+<link rel="stylesheet" href="css/tokens.css?v=20261203zx">
+<link rel="stylesheet" href="css/prep.css?v=20261203zx">
+<link rel="stylesheet" href="css/mypop.css?v=20261203zx">
+<link rel="stylesheet" href="css/menu.css?v=20261203zx">
 </head>
 <body>
 <header>
@@ -64,10 +64,14 @@
 </div>
 <!-- 여행사 등록 (2026-11-19 · 팀 공유) -->
 <div class="pmodal" id="agModal" hidden>
-  <section class="panel" role="dialog" aria-modal="true" aria-labelledby="agTitle" style="max-width:820px">
-    <h2 id="agTitle">여행사 등록</h2>
+  <section class="sy-setwin" role="dialog" aria-modal="true" aria-labelledby="agTitle" tabindex="-1">
+    <h2 class="sy-setttl" id="agTitle">다음날 고객 응대 준비 설정</h2>
+    <div class="sy-settop"><button class="btn primary" id="agOk" type="button">저장</button></div>
+    <button type="button" class="win-x" id="agNo" title="닫기" aria-label="닫기">×</button>
+    <div class="sy-setbody"><section class="sy-setsec" data-sec="ag" data-label="여행사 등록">
     <table class="ag-t"><thead><tr><th>단체명</th><th>입장문</th><th>도착시간</th><th>차량</th><th>메모</th><th></th></tr></thead><tbody id="agBody"></tbody></table>
-    <div class="dm-btns"><button class="btn sm" id="agAdd" type="button">＋ 추가</button><span class="sp"></span><button class="btn" id="agNo" type="button">취소</button><button class="btn primary" id="agOk" type="button">저장</button></div>
+    <div class="sy-setrow"><button class="btn sm" id="agAdd" type="button">＋ 추가</button></div>
+    </section></div>
   </section>
 </div>
 <!-- 지우기 확인 (2026-11-19 · 팀이 함께 쓰는 내용) -->
@@ -84,9 +88,9 @@
 
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="js/common.js?v=20261203zw"></script>
-<script src="js/prep.js?v=20261203zw"></script>
-<script src="js/menu.js?v=20261203zw"></script>
-<script src="js/timepick.js?v=20261203zw"></script>
+<script src="js/common.js?v=20261203zx"></script>
+<script src="js/prep.js?v=20261203zx"></script>
+<script src="js/menu.js?v=20261203zx"></script>
+<script src="js/timepick.js?v=20261203zx"></script>
 </body>
 </html>

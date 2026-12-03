@@ -144,12 +144,9 @@ header:has(> .smenu-btn) #logoutBtn{display:none !important}
    맨 위 「나의 할일」(.sm-m)은 설정에서 켠 곳에서만 그려지므로 (기본 = 모바일만) 여기서는 늘 보이게 둠 */
 .smenu .sm-m{display:flex;flex-direction:column;gap:10px;flex:none}
 .smenu .sm-my{display:flex;align-items:center;justify-content:center;height:48px;border:1px solid var(--green-84);border-radius:var(--r-12);background:var(--pine-soft);color:var(--pine);font:700 var(--fs-15) var(--sans);cursor:pointer}
-.smc-wrap{position:fixed;inset:0;z-index:1700;background:var(--overlay);display:flex;align-items:center;justify-content:center;padding:20px;--sy-fz:1}
-.smc-wrap[hidden]{display:none}
-.smc-panel{width:min(520px,100%);max-height:100%;display:flex;flex-direction:column;background:var(--card);border-radius:var(--r-14);box-shadow:var(--shadow-5);padding:20px 22px 16px;box-sizing:border-box;color:var(--ink);font:var(--fs-14)/1.6 var(--sans)}
-.smc-panel h2{margin:0 0 12px;font:600 var(--fs-19) var(--serif)}
-.smc-body{flex:1;min-height:0;overflow-y:auto;border:1px solid var(--line);border-radius:var(--r-10)}
-.smc-t{width:100%;border-collapse:collapse}
+/* 메뉴 설정 (2026-12-03 부터 공통 설정 창 SY.settings 안 · 창 모양은 아래 「설정 창」 묶음) — 메뉴(1000) 위에 뜨고 글자 크기 조절을 받지 않음 */
+.sy-set.smc-wrap{z-index:1700;--sy-fz:1}
+.smc-t{width:100%;border-collapse:collapse;border:1px solid var(--line)}
 .smc-t th{position:sticky;top:0;z-index:1;background:var(--pine);color:var(--bg);font-weight:600;font-size:var(--fs-13);padding:8px 10px;text-align:center}
 .smc-t th:first-child{text-align:left}
 .smc-t th + th{white-space:nowrap}   /* 「로그인 없이」가 두 줄로 꺾이지 않게 (2026-11-27) */
@@ -158,12 +155,11 @@ header:has(> .smenu-btn) #logoutBtn{display:none !important}
 .smc-t tr.smc-g td{background:var(--bg);color:var(--pine);font-weight:800;font-size:var(--fs-12-5);padding:6px 10px}
 .smc-t input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--pine);cursor:pointer;vertical-align:middle}
 .smc-t input[type=checkbox]:disabled{cursor:default;opacity:.55}
-.smc-err{margin:8px 0 0;min-height:1.2em;color:var(--red-44);font-size:var(--fs-12-5)}
-.smc-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+.smc-err{color:var(--red-44);font-size:var(--fs-12-5)}
 .smc-b{border:0;background:var(--pine);color:var(--white);font:700 var(--fs-13) var(--sans);cursor:pointer}
 .smc-b:hover{background:var(--green-27)}
 .smc-b:disabled{opacity:.5;cursor:default}
-@media (max-width:700px){ .smenu .sm-my{height:52px;font-size:var(--fs-16)} .smc-wrap{padding:0} .smc-panel{width:100%;height:100%;border-radius:0} }
+@media (max-width:700px){ .smenu .sm-my{height:52px;font-size:var(--fs-16)} }
 /* 메뉴 맨 위 「메뉴」 글자 · × 버튼 없앰 (2026-11-26 · js/menu.js navHTML) → 윗줄이 하던 위쪽 여백을 패널이 가짐 */
 .smenu .sm-panel{padding-top:12px}
 /* ===== 버튼 크기 (2026-11-28 · 모든 화면 공통 모듈) =====
@@ -326,7 +322,7 @@ header .sy-albtn:focus-visible{outline:2px solid var(--white);outline-offset:1px
 header .sy-albtn[hidden]{display:none}
 header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 화면이나 머리줄 오른쪽 「가가」 바로 왼쪽 (이름이 오른쪽으로 미는 화면도 그 몫을 단추가 가짐) */
 .sy-alform .whopick{min-width:180px}
-.panel.sy-alwin{box-sizing:border-box;width:min(640px,100%);max-width:640px;outline:none}
+.sy-alwin{outline:none}   /* 2026-12-03 부터 설정 창(.sy-setwin) 안 — 「알림 설정」 · 「알림 일정」 두 항목 */
 .sy-alwin h3{margin:18px 0 8px;font:600 var(--fs-14) var(--sans);color:var(--pine)}
 .sy-alwin h3:first-of-type{margin-top:4px}
 .sy-alform{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 14px}
@@ -336,7 +332,7 @@ header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 �
 .sy-almos{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px 12px}
 .sy-almos label{flex:1 1 140px;display:flex;flex-direction:column;gap:4px;font:var(--fs-12) var(--sans);color:var(--muted)}
 .sy-alwin .err:not([hidden]){margin:10px 0 0}
-.sy-allist{margin-top:14px;max-height:50vh;overflow:auto;border:1px solid var(--line);border-radius:var(--r-7)}
+.sy-allist{margin-top:0;max-height:none;overflow:auto;border:1px solid var(--line);border-radius:var(--r-7)}
 .sy-alt{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
 .sy-alt th{position:sticky;top:0;background:var(--card-2);color:var(--muted);font-weight:600;text-align:left;padding:6px 10px;white-space:nowrap;border-bottom:1px solid var(--line)}
 .sy-alt td{padding:7px 10px;border-bottom:1px solid var(--gray-92);vertical-align:top}
@@ -350,4 +346,61 @@ header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 �
   .sy-alform>label{flex:1 1 100%}
   .sy-alt th,.sy-alt td{padding-left:8px;padding-right:8px}
   .sy-alt td:first-child{white-space:nowrap}
+}
+/* ===== 설정 창 (2026-12-03 운영팀 「설정 ui 가 설정별로 너무 달라서 하나로 · 사이드바 레이아웃」 · 헌법 열둘): 모든 화면의 「설정」 · 「관리」 창은 이 모양 하나 =====
+   왼쪽 = 설정 항목 목록(사이드바) · 오른쪽 = 고른 항목의 내용 · 오른쪽 위 × · 창 전체의 주된 단추(「저장」 등)는 × 바로 왼쪽(.sy-settop).
+   휴대폰(폭 700 아래) = 화면 가득 · 항목은 위쪽 이름표 줄(여러 줄로 꺾임 · 옆 스크롤 없음) · 창 단추는 맨 아래 꽉 차게.
+   만드는 법: JS 로 SY.settings({id, title, sections:[{key, label, html}], top:'<button class="btn primary">저장</button>'}) (js/common.js) —
+   HTML 에 적어 두는 창은 <div class="sy-set" id hidden><section class="sy-setwin" role="dialog" aria-modal="true" tabindex="-1"><h2 class="sy-setttl">제목</h2><div class="sy-settop">…</div>
+   <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button><div class="sy-setbody"><section class="sy-setsec" data-sec="열쇠" data-label="항목 이름">…</section>…</div></section></div>
+   → 그린 뒤 SY.setWin(창) 이 사이드바를 만든다. 항목 제목(h3.sy-setsec-h)은 저절로 붙는다(「?」 토글이 필요하면 그 항목에 직접 <h3 class="sy-setsec-h sy-ttl">…).
+   창 바깥 가림을 화면의 .modal 로 쓰는 창은 그 안에 .sy-setwin 만 두면 된다. 색 · 크기는 여기 한 곳에서만 — 화면 CSS 에는 항목 안의 칸 자리 · 너비만 적는다. */
+.sy-set{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:24px 16px;box-sizing:border-box;background:var(--overlay)}
+.sy-set[hidden],.sy-setwin[hidden]{display:none}
+.sy-setwin{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"ttl top" "main main";box-sizing:border-box;width:min(var(--set-w,920px),100%);max-width:none;height:min(var(--set-h,680px),calc(100vh - 48px));margin:0 auto;padding:0;background:var(--card);color:var(--ink);border:0;border-radius:var(--r-10);box-shadow:var(--shadow-5);overflow:hidden;outline:none;font:var(--fs-13)/1.5 var(--sans);text-align:left}
+:is(.modal,.pmodal) > .sy-setwin{align-self:center;margin:auto}
+.sy-setwin > .sy-setttl{grid-area:ttl;display:flex;align-items:center;gap:8px;min-width:0;min-height:30px;margin:0;padding:12px 12px 12px 20px !important;font:700 var(--fs-17)/1.3 var(--serif);color:var(--ink);border:0}
+.sy-setwin > .sy-settop{grid-area:top;display:flex;align-items:center;justify-content:flex-end;gap:6px;margin:0;padding:0 52px 0 0}
+.sy-setwin > .sy-settop:empty{padding-left:0}
+.sy-setwin > .sy-settop > .hint,.sy-setwin > .sy-settop > .save-st{margin:0;font-size:var(--fs-12);color:var(--muted)}
+.sy-setwin > .sy-settop > .err{margin:0;min-height:0;font-size:var(--fs-12-5);color:var(--alert)}
+.sy-setwin > .win-x{top:9px}
+.sy-setgrid{grid-area:main;display:flex;min-height:0;border-top:1px solid var(--line)}
+.sy-setnav{flex:none;display:flex;flex-direction:column;gap:2px;width:200px;box-sizing:border-box;padding:10px 8px;overflow:auto;background:var(--card-2);border-right:1px solid var(--line)}
+.sy-setnav > .sy-setgrp{padding:12px 12px 4px;font:600 var(--fs-11-5)/1.3 var(--sans);color:var(--muted)}
+.sy-setnav > .sy-setgrp:first-child{padding-top:4px}
+.sy-setnav > button{display:block;box-sizing:border-box;width:100%;min-height:36px;margin:0;padding:7px 12px;border:0;border-radius:var(--r-7);background:none;box-shadow:none;color:var(--ink);font:500 var(--fs-13)/1.35 var(--sans);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sy-setnav > button[hidden]{display:none}
+.sy-setnav > button:hover{background:var(--gray-92)}
+.sy-setnav > .sy-setnavtop{margin:0 0 6px}
+.sy-setnav > .sy-setnavtop input{box-sizing:border-box;width:100%;height:var(--field-h);margin:0;padding:0 10px;border:1px solid var(--line);border-radius:var(--r-7);background:var(--white);font:var(--fs-13) var(--sans);color:var(--ink)}
+.sy-setnav > button.on{background:var(--pine-soft);color:var(--pine);font-weight:700}
+.sy-setnav > button:focus{outline:none}
+.sy-setnav > button:focus-visible{outline:2px solid var(--pine);outline-offset:-2px}
+.sy-setbody{flex:1;min-width:0;box-sizing:border-box;padding:18px 22px 24px;overflow:auto}
+.sy-setsec[hidden]{display:none}
+.sy-setsec > .sy-setsec-h{display:flex;align-items:center;gap:8px;margin:0 0 14px;padding:0;font:700 var(--fs-15)/1.35 var(--sans);color:var(--ink);border:0}
+.sy-setsec h4{margin:18px 0 8px;font:600 var(--fs-13-5)/1.35 var(--sans);color:var(--pine)}
+.sy-setsec > :last-child{margin-bottom:0}
+.sy-setsec .sy-setrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 10px}
+.sy-setsec :is(table,.sy-allist,ul,.cm-list) + .sy-setrow{margin:10px 0 0}
+.sy-setsec .sy-setfoot{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-top:16px}
+@media (max-width:700px){
+  .sy-set{padding:0;align-items:stretch}
+  :is(.modal,.pmodal):has(> .sy-setwin){padding:0 !important;align-items:stretch}
+  .sy-setwin{width:100%;height:100%;max-height:none;border-radius:0;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"ttl" "main" "top"}
+  .sy-setwin > .sy-setttl{padding:12px 52px 12px 16px !important;font-size:var(--fs-16)}
+  .sy-setwin > .sy-settop{padding:10px 16px;border-top:1px solid var(--line);background:var(--card)}
+  .sy-setwin > .sy-settop:empty{display:none}
+  .sy-setwin > .sy-settop{flex-wrap:wrap}
+  .sy-setwin > .sy-settop > button{flex:1 1 0;white-space:nowrap}
+  .sy-setwin > .sy-settop > :not(button){flex:1 1 100%}
+  .sy-setwin > .sy-settop > :not(button):empty{display:none}
+  .sy-setgrid{flex-direction:column;overflow:auto}
+  .sy-setnav{flex-direction:row;flex-wrap:wrap;gap:6px;width:auto;padding:10px 16px;overflow:visible;border-right:0;border-bottom:1px solid var(--line)}
+  .sy-setnav > .sy-setgrp{display:none}
+  .sy-setnav > .sy-setnavtop{flex:1 1 100%;margin:0}
+  .sy-setnav > button{flex:1 1 auto;width:auto;min-height:34px;padding:5px 12px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--card);text-align:center}
+  .sy-setnav > button.on{border-color:var(--pine)}
+  .sy-setbody{flex:none;padding:14px 16px 20px;overflow:visible}
 }

@@ -140,10 +140,10 @@
 
   // ---------- 이동 기준 (연비) ----------
   let effBase='';
-  $('#effBtn').onclick = () => { $('#effIn').value=cfg.eff; effBase=$('#effIn').value; $('#effErr').textContent=''; $('#effOk').classList.remove('dirty'); $('#effModal').hidden=false; $('#effIn').focus(); };
+  $('#effBtn').onclick = () => { $('#effIn').value=cfg.eff; effBase=$('#effIn').value; $('#effErr').textContent=''; $('#effOk').classList.remove('dirty'); SY.setWin($('#effModal')); $('#effModal').hidden=false; $('#effIn').focus(); };   // 사이드바 설정 창 (헌법 열둘)
   $('#effIn').addEventListener('input', ()=>$('#effOk').classList.toggle('dirty', $('#effIn').value!==effBase));
   const effClose = () => { $('#effModal').hidden=true; };
-  $('#effX').onclick = effClose; $('#effModal').addEventListener('mousedown', e=>{ if(e.target.id==='effModal') effClose(); });
+  $('#effX').onclick = effClose;   // 설정 창은 바깥을 눌러도 닫히지 않음 (헌법 열둘 · × · Esc)
   $('#effOk').onclick = async () => { const v=num($('#effIn').value); if(!(v>0)) return void ($('#effErr').textContent='연비를 넣어 주세요');
     if(busy) return; busy=true; st('저장 중…','wait');
     try{ const cur=await fetchNow(), now=new Date().toISOString(), log=[...cur.cfg.log, {at:now, by:user.name||'', what:`연비 ${fmt(cur.cfg.eff)} → ${fmt(v)}`}].slice(-60);

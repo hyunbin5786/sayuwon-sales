@@ -657,6 +657,7 @@ html.book-guest #bookBody tr{cursor:default}
 .spd-tbl td:nth-child(3){width:100%}
 .spd-tbl .spd-off{display:flex;align-items:center;gap:3px;font-size:var(--fs-12);color:var(--muted);cursor:pointer}
 .spd-tbl tr.off input:not([type=checkbox]){opacity:.45;text-decoration:line-through}
+@media (max-width:700px){.spd-tbl .spd-short{width:84px}.spd-tbl .spd-proof{min-width:0}}
 .sp-pop{width:min(640px,94vw)}
 /* 사전답사 팝업 */
 .tour-box{width:min(560px,100%)}
@@ -916,11 +917,9 @@ html.my-only #myFullBtn{display:none}
 .my-ck.self input{accent-color:var(--yellow-71)}.done-today{margin-top:8px}.done-today li.done s{color:var(--muted)}
 /* 나의 할일 설정 팝업 (2026-11-19) */
 #mySetModal{z-index:26}
-#mySetModal .set-pop{width:min(760px,100%);margin-top:8vh;position:relative}
+#mySetModal .set-pop{--set-w:760px;--set-h:560px}   /* 2026-12-03 공통 설정 창(.sy-setwin · 사이드바 = 구분 · 과업 알림) */
 /* 나의 할일 설정의 닫기 × = 공통 모양 (css/menu.css .win-x · 2026-11-27) */
-#mySetModal .set-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
 #mySetModal .al-set{margin:0;padding:0;border:0}
-@media (max-width:620px){ #mySetModal .set-cols{grid-template-columns:1fr} #mySetModal .set-col + .set-col{border-top:1px solid var(--line);padding-top:12px} }
 #mySetModal .cat-manage{margin:0;border:0;padding:0}
 /* 설정 › 구분 추가: 추가 버튼 · 위 구분 줄과 같은 너비 · 높이 (2026-11-19) */
 .cat-ord li{height:36px;box-sizing:border-box}
@@ -932,9 +931,6 @@ html.my-only #myFullBtn{display:none}
 .wk-due{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-12);color:var(--muted)}.wk-due .dbox .dtxt{height:26px;width:122px;font-size:var(--fs-12)}
 .my-extra .etc-ttl{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}.my-extra .etc-ttl:hover{color:var(--pine)}
 /* 추후과업 메시지 관리 (2026-11-20, js/taskcfg.js) */
-.tcfg-pop{margin:0;width:min(820px,100%);max-height:calc(100vh - 80px);display:flex;flex-direction:column}
-.tcfg-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.tcfg-head h2{margin:0}
 .tcfg-body{overflow:auto;flex:1 1 auto;min-height:0;padding-right:4px}
 .tcfg-body code{font-size:var(--fs-11-5)}
 #tcfgVars code{background:var(--bg);border-radius:var(--r-4);padding:0 4px;margin-right:2px}
@@ -1383,33 +1379,13 @@ html.book-guest #bookAll tr{cursor:default}
 #fakeBar b{color:var(--blue-39)}
 #fakeBar .btn{min-height:var(--btn-sm-h,28px);padding:2px var(--btn-sm-px,10px);font-size:var(--fs-12)}
 /* ===== 추후과업 메시지 관리 (2026-11-25 다시): 넓은 창 · 왼쪽 과업 목록 · 오른쪽 그 과업의 칸들(카드) · 「한눈에 보기」 표 ===== */
-#tcfgModal{padding:16px !important;align-items:center}
-#tcfgModal .tcfg-pop{width:min(1320px,100%);height:calc(100vh - 32px);max-height:none;margin:0 auto;display:flex;flex-direction:column;gap:8px;padding:14px 16px}
-#tcfgModal .tcfg-head{display:flex;align-items:center;gap:12px}
-#tcfgModal .tcfg-head h2{margin:0;font-size:var(--fs-20)}
-#tcfgModal .tcfg-head #tcfgMsg{margin:0 0 0 auto}
-#tcfgModal .tcfg-seg button{min-width:96px}
+#tcfgModal .tcfg-win{--set-w:1320px;--set-h:2000px}   /* 2026-12-03 공통 설정 창(.sy-setwin · 헌법 열둘) — 표가 넓어 창을 크게 · 사이드바 · 머리줄 모양은 css/menu.css */
 #tcfgModal .tcfg-lead{margin:0}
-#tcfgModal .tcfg-main{flex:1;min-height:0;display:grid;grid-template-columns:320px minmax(0,1fr);gap:14px}
-#tcfgModal .tcfg-main.table{grid-template-columns:minmax(0,1fr)}
-#tcfgModal .tcfg-main.table .tcfg-side{display:none}
-#tcfgModal .tcfg-side{display:flex;flex-direction:column;gap:8px;min-height:0;background:var(--bg);border:1px solid var(--line);border-radius:var(--r-12);padding:10px}
-#tcfgModal .tcfg-q{height:34px;border:1px solid var(--line);border-radius:var(--r-8);padding:0 10px;font:var(--fs-13) var(--sans);background:var(--white)}
-#tcfgModal .tcfg-items{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:3px;padding-right:2px}
-#tcfgModal .tcfg-items .tcfg-sec{font-size:var(--fs-12);font-weight:700;color:var(--muted);margin:8px 4px 2px}
-#tcfgModal .tcfg-items .tcfg-sec:first-child{margin-top:0}
-#tcfgModal .tcfg-item{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;text-align:left;width:100%;border:1px solid transparent;background:var(--white);border-radius:var(--r-9);padding:8px 10px;cursor:pointer;font:inherit;color:var(--ink)}
-#tcfgModal .tcfg-item:hover{border-color:var(--green-86)}
-#tcfgModal .tcfg-item.on{background:var(--green-93a);border-color:var(--pine)}
-#tcfgModal .tcfg-item .nm{font-weight:700;font-size:var(--fs-13-5)}
-#tcfgModal .tcfg-item.off .nm{color:var(--muted);text-decoration:line-through}
-#tcfgModal .tcfg-item .tg{display:inline-flex;gap:3px;flex-wrap:wrap}
 #tcfgModal .tag.off{background:var(--gray-92);color:var(--yellow-56)}
 #tcfgModal .tag.chg{background:var(--yellow-96b);color:var(--yellow-42)}
 #tcfgModal .tag.new{background:var(--gok);color:var(--blue-39a)}
 #tcfgModal .tag.who{background:var(--green-93a);color:var(--pine)}
 #tcfgModal .tag.on{background:var(--green-93a);color:var(--pine)}
-#tcfgModal .tcfg-pane{min-height:0;overflow:auto;padding-right:4px}
 #tcfgModal .tcfg-ed{display:flex;flex-direction:column;gap:10px;padding:0;border:0}
 #tcfgModal .tcfg-card{border:1px solid var(--line);border-radius:var(--r-12);background:var(--white);padding:12px 14px}
 #tcfgModal .tcfg-card h4{margin:0 0 8px;font-size:var(--fs-14);color:var(--pine);display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
@@ -1433,9 +1409,6 @@ html.book-guest #bookAll tr{cursor:default}
 #tcfgModal .tcfg-two{grid-template-columns:1fr 1fr;gap:10px}
 #tcfgModal .tcfg-two textarea.tcfg-in{height:120px;max-height:320px}
 #tcfgModal .tcfg-vars{margin:10px 0 0}
-#tcfgModal .tcfg-foot{display:flex;align-items:center;gap:8px;padding-top:4px}
-#tcfgModal .tcfg-foot .sp{flex:1}
-#tcfgModal #tcfgDirty{margin:0;color:var(--yellow-42);font-weight:700}
 #tcfgModal .tcfg-tablewrap{overflow:auto;border:1px solid var(--line);border-radius:var(--r-12);background:var(--white)}
 #tcfgModal .tcfg-table{width:100%;border-collapse:collapse;font-size:var(--fs-12-5)}
 #tcfgModal .tcfg-table th{position:sticky;top:0;background:var(--gray-97a);color:var(--pine);text-align:left;padding:8px;font-size:var(--fs-12);white-space:nowrap;z-index:1}
@@ -1447,10 +1420,9 @@ html.book-guest #bookAll tr{cursor:default}
 #tcfgModal .tcfg-table td.tx{max-width:220px;white-space:pre-wrap;color:var(--gray-30)}
 #tcfgModal .tcfg-table ol{margin:0;padding-left:16px}
 @media (max-width:900px){
-  #tcfgModal .tcfg-main{grid-template-columns:1fr;grid-template-rows:200px minmax(0,1fr)}
   #tcfgModal .tcfg-grid,#tcfgModal .tcfg-two{grid-template-columns:1fr}
 }
-body:has(.modal:not([hidden])) #fakeBar{display:none}   /* 팝업이 떠 있으면 가짜 예약 버튼은 숨김 (팝업 저장 버튼을 가리지 않게) */
+body:has(.modal:not([hidden]),.sy-set:not([hidden])) #fakeBar{display:none}   /* 팝업이 떠 있으면 가짜 예약 버튼은 숨김 (팝업 저장 버튼을 가리지 않게) */
 #tcfgModal .tcfg-table .tag{white-space:nowrap}
 /* 추후과업 메시지 관리 (2026-11-25 고침): 조건 상자가 카드 밖으로 넘치던 것 · 언제 생길지 + 마감 한 카드 · 문구 ? 도움말 */
 #tcfgModal .tcfg-conds{min-width:0;align-items:stretch;flex-wrap:nowrap}
