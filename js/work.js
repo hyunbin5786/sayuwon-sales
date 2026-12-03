@@ -423,26 +423,28 @@
     edit(h=>mvApply(h, from, to, from.s, copy), mvWhat(from, to, copy)); }
 
   // ---------- 끌어 놓기 확인 창 (2026-12-01 운영팀 「드래그앤드롭을 하면 팝업 · 맞다고 누르면 사유 · 트레이드와 그냥 배정 옮기기를 나눠서 · 트레이드는 그 사람도 옮김」) ----------
-  //  「그냥 옮기기」 = 끈 사람만 · 「맞바꾸기」 = 놓은 칸의 사람(휴무 줄에 놓으면 그날 쉬는 사람) 가운데 고른 사람이 끈 사람의 원래 자리로
+  //  「옮기기」 = 끈 사람만 · 「맞바꾸기」 = 놓은 칸의 사람(휴무 줄에 놓으면 그날 쉬는 사람) 가운데 고른 사람이 끈 사람의 원래 자리로
   //  사유: 확정 뒤에는 꼭(이 창에서 고름 · 처음 정한 대로 짜는 동안은 묻지 않음) · Alt(Ctrl) 복사는 맞바꾸기 없음
   let mv=null;
   const mvCands = (from, to) => (to.pos ? (cellsOf(to.day)[to.pos]||[]).filter(x=>x && x.s).map(x=>x.s) : offOf(to.day)).filter(s=>s!==from.s);
   function moveAsk(from, to, copy){ const bad=mvCheck(from, to, copy); if(bad){ if(bad!=='-') toast(bad); return; }
     const cands = copy ? [] : mvCands(from, to); mv={from, to, copy, cands};
     $('#mvWhat').textContent=mvWhat(from, to, copy);
-    $('#mvKind').innerHTML = `<label class="wk-ck"><input type="radio" name="mvk" value="move" checked><span>그냥 옮기기</span></label>`
-      + (cands.length ? `<label class="wk-ck"><input type="radio" name="mvk" value="trade"><span>맞바꾸기</span></label>` : '');
+    //  2026-12-03 운영팀 「그냥 옮기기는 없애줘 · 무조건 다 사유를 골라야 해서」 · 「항상 2개가 다 뜨게」: 이름을 「옮기기」로 · 「맞바꾸기」도 늘 보임 (맞바꿀 사람이 없는 칸이면 흐리게 · 못 고름)
+    $('#mvKind').innerHTML = `<label class="wk-ck"><input type="radio" name="mvk" value="move" checked><span>옮기기</span></label>`
+      + `<label class="wk-ck${cands.length ? '' : ' off'}"${cands.length ? '' : ' title="그 칸에 맞바꿀 사람이 없습니다"'}><input type="radio" name="mvk" value="trade" id="mvTrade"${cands.length ? '' : ' disabled'}><span>맞바꾸기</span></label>`;
     $('#mvWho').innerHTML = cands.map(s=>`<option value="${esc(s)}">${esc(show(s))}</option>`).join(''); $('#mvWhoL').hidden=true;
     $('#mvWhyBox').hidden=false;   // 사유는 늘 (2026-12-01 저녁 운영팀 「단체예약처럼 드롭다운으로 사유 · 입력창으로 상세 사유 · 드롭다운은 필수」 — 작성 중인 달도)
     $('#mvWhy').innerHTML=`<option value="">고르기</option>`+reasons().map(r=>`<option>${esc(r)}</option>`).join(''); $('#mvEtc').value='';
     mvTrade(); showErr('#mvErr', ''); openM('#mvModal'); }
   //  맞바꿀 사람이 정해지면 그 사람이 어디로 가는지 글로
-  function mvTrade(){ if(!mv) return; const tr=($('#mvModal input[name="mvk"]:checked')||{}).value==='trade', b=$('#mvWho').value;
+  const mvIsTrade = () => !!($('#mvTrade') && $('#mvTrade').checked);
+  function mvTrade(){ if(!mv) return; const tr=mvIsTrade(), b=$('#mvWho').value;
     $('#mvWhoL').hidden=!tr; $('#mvOk').textContent = tr ? '맞바꾸기' : '옮기기';
     $('#mvTr').textContent = tr && b ? `${show(b)} · ${spot(mv.to.day, mv.to.pos)} → ${spot(mv.from.day, mv.from.pos, mv.to.day)}` : ''; }
   $('#mvModal').addEventListener('change', e=>{ if(e.target.name==='mvk' || e.target.id==='mvWho') mvTrade();
     if(e.target.id==='mvWhy'){ showErr('#mvErr', ''); if(isEtc(e.target.value)) $('#mvEtc').focus(); } });
-  $('#mvOk').onclick = () => { const M=mv; if(!M) return; const tr=($('#mvModal input[name="mvk"]:checked')||{}).value==='trade', b=$('#mvWho').value;
+  $('#mvOk').onclick = () => { const M=mv; if(!M) return; const tr=mvIsTrade(), b=$('#mvWho').value;
     if(tr && !b){ showErr('#mvErr', '맞바꿀 사람을 골라 주세요.'); return; }
     let reason='';
     { const r=$('#mvWhy').value, t=$('#mvEtc').value.trim();

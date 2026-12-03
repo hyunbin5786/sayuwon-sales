@@ -150,9 +150,10 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .pmodal .panel.wk-poswin{max-width:420px}
 #posModal{overflow:auto;padding-top:60px}
 @media (max-width:700px){ .wk-title .right #gridXl{display:none} .wk-gfoot{display:none} #posModal{padding:12px 6px} }
-/* 끌어 놓기 확인 창 (2026-12-01 · 그냥 옮기기 / 맞바꾸기 · 사유) */
+/* 끌어 놓기 확인 창 (2026-12-01 · 옮기기 / 맞바꾸기 · 사유 · 2026-12-03 두 개 늘 보임 · 맞바꿀 사람이 없으면 흐리게) */
 .pmodal .panel.wk-mvwin{max-width:440px}
 .wk-mvk{display:flex;gap:16px;flex-wrap:wrap}
+.wk-mvk label.wk-ck.off{color:var(--muted);cursor:not-allowed}
 .wk-tr{margin:0 !important;font-size:var(--fs-13);color:var(--pine);font-weight:600}
 .wk-tr:empty{display:none}
 #mvWhyBox[hidden]{display:none}
