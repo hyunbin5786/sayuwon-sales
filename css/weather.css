@@ -21,7 +21,9 @@
 .wx-src:hover{text-decoration:underline}
 /* 비 · 눈 오는 날: 작은 지도 + 비 · 눈 오는 시 · 도 */
 .wx-nat{display:flex;gap:8px;align-items:flex-start;margin-top:6px}
-.wx-mapbtn{flex:none;width:76px;padding:0;border:0;background:none;cursor:zoom-in;border-radius:var(--r-6)}
+.wx-mapcol{flex:none;width:86px;display:flex;flex-direction:column;gap:4px}   /* 작은 지도 + 「자세히 보기」 (2026-12-03) */
+.wx-more{width:100%;min-height:var(--btn-sm-h);padding:2px var(--btn-sm-px);font-size:var(--fs-12);border-radius:var(--r-7)}   /* 첫 화면의 초록 단추(btn-sm primary)를 작은 크기로 */
+.wx-mapbtn{flex:none;width:100%;padding:0;border:0;background:none;cursor:zoom-in;border-radius:var(--r-6)}
 .wx-mapbtn:focus-visible{outline:2px solid var(--pine)}
 .wx-map{display:block;width:100%;height:auto}
 .wx-natl{flex:1;min-width:0;font-size:var(--fs-11-5)}
@@ -63,3 +65,6 @@
 .wx-warn b{font-weight:700;color:var(--amber)}
 .wx-warn b.hi{color:var(--red)}
 .wx-wic{width:15px;height:15px;flex:none}
+.wx-lg.mini{gap:2px 6px;margin:6px 0 6px;font-size:var(--fs-10-5)}   /* 작은 지도의 범례 (2026-12-03) — 공지 칸 폭에 맞춰 작게 */
+.wx-lg.mini span{gap:3px}
+.wx-lg.mini i{width:9px;height:9px}
