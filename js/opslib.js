@@ -94,7 +94,7 @@ function opsCxRows(items){ const ps=(items||[]).filter(x=>!x.deleted && x.callTy
 //  ① d.link = {href, src} — 새로 만드는 자동 과업은 이것을 넣는다 ② d.acc = 사고 id(사고현황 접수) ③ d.cm = 공통 업무에서 배정 · 담당 자동 배정 · 예약 취소 요청(d.cm.href)
 //  href 는 저장소 맨 위 화면 이름으로 시작하는 상대 주소만 (js/mypop.js · js/menu.js 가 같은 모양만 받아 옮겨 감)
 const OPS_LINK_OK = /^(?:[a-z][a-z0-9-]*\.html|document\/)(?:[?#].*)?$/;
-const OPS_CM_SRC = {quote:'고객 견적 요청', stock:'재고관리', promo:'기업 프로모션', agency:'협업 여행사', agyear:'협업 여행사', lost:'분실물', cancel:'예약 취소 요청', bookadd:'예약 현황', work:'근무일정표', newmem:'멤버관리'};
+const OPS_CM_SRC = {quote:'고객 견적 요청', stock:'재고관리', promo:'기업 프로모션', agency:'협업 여행사', agyear:'협업 여행사', lost:'분실물', cancel:'예약 취소 요청', bookadd:'예약 현황', work:'근무일정표', newmem:'멤버관리', ment:'전화 멘트'};
 function opsTaskLink(d){ if(!d) return null;
   const ok = h => OPS_LINK_OK.test(String(h||''));
   if(d.link && ok(d.link.href)) return {href:d.link.href, src:String(d.link.src||'바로가기')};
@@ -111,6 +111,7 @@ function opsCmEnded(d, items, today=opsToday()){ const c=d && d.cm; if(!c || !c.
     if(c.id==='agency'){ const A=H('agencydb'); return !!A && keys.every(k=>{ const p=opsAggOfLabel(k); return p ? opsAggHas(A, p) : (A.records||[]).some(r=>r.label===k); }); }
     if(c.id==='cancel'){ const R=opsCxRows(items); return keys.every(k=>{ const r=R.find(x=>x.id===k); return !r || !!r.done; }); }   // 예약 취소 요청이 처리 완료(또는 없어짐) — 2026-11-30
     if(c.id==='work') return keys.every(k=>{ const W=H(opsWorkId(k)); return !!(W && W.fixed); });   // 다음 달 근무표가 확정되면 (2026-12-01 · js/work.js)
+    if(c.id==='ment'){ const L=((H('mentdb')||{}).items)||[]; return keys.every(k=>{ const i=String(k).lastIndexOf('|'), m=L.find(x=>x.id===String(k).slice(0,i)); return !m || String(m.until||'')!==String(k).slice(i+1); }); }   // 통화멘트 점검: 그 멘트가 없어졌거나 유효기간을 고침 (2026-12-03 · js/ment.js)
     if(c.id==='stock'){ const S=H('stockcfg'); return !!(S && S.d && S.d.next) && keys.every(k=>S.d.next!==k); }
   }catch(_){}
   return false; }
