@@ -143,7 +143,7 @@ document.addEventListener('change', e=>{
     tkMut(K, ()=>false, d=>{ d.repeat=v; if(v==='weekly' && !(d.dows||[]).length) d.dows=[new Date().getDay()]; if(v==='monthly' && !d.dom) d.dom=String(new Date().getDate()); if(v!=='none' && v!=='later' && !d.start) d.start=todayYmd(); if(v==='none' && !d.due) d.due=d.start||todayYmd(); }, `반복 → ${(REP_OPTS.find(o=>o[0]===v)||[])[1]||v}`); return; }
 });
 
-// 사고 과업의 바로가기 (2026-11-28): 그 사고를 사고현황 접수 화면에서 엶 — 팝업(다른 화면에 떠 있는 나의 할일) 안에서는 바깥 화면이 옮겨 감 (js/mypop.js · js/menu.js)
+// 사고 과업의 바로가기 (2026-11-28): 그 사고를 사고현황 접수 화면에서 엶 — 팝업(다른 화면에 떠 있는 나의 할일) 안에서는 바깥 화면이 옮겨 감 (js/menu.js 의 나의 할일 팝업)
 //  2026-11-30: 다른 화면에서 생긴 과업의 단추(data-goopen = 그 화면 주소 · js/opslib.js opsTaskLink)도 같은 길로
 document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('[data-accopen],[data-goopen]'); if(!b || !/(^|\/)group\.html$/.test(location.pathname)) return; e.preventDefault(); e.stopPropagation();
   const url = b.dataset.goopen!=null ? b.dataset.goopen : 'accident.html?open='+encodeURIComponent(b.dataset.accopen); if(typeof OPS_LINK_OK!=='undefined' && !OPS_LINK_OK.test(url)) return;

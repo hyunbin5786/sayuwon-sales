@@ -34,6 +34,30 @@ window.syFont = (function(){
   if(get()!==1) apply();
   return {MIN, MAX, get, set, apply};
 })();
+// ===== 나의 할일 팝업 — 모든 화면이 이것 하나를 씀 (2026-12-03 리팩토링: 예전 js/mypop.js 와 아래 메뉴 안의 같은 코드를 합침) =====
+//  팝업 틀(<div class="mypop" id="myPop">)이 HTML 에 있는 화면(첫 화면 · 개인고객 · 다음날 준비 · 운영보조 4개)은 그 틀과 [data-mypop] 버튼을 바로 이음.
+//  틀이 없는 화면은 아래 메뉴가 머리줄에 「나의 할일」 버튼을 붙일 때 window.syMyPop() 으로 틀을 만듦. 팝업 안(iframe)의 화면에서도 돎(예전 js/mypop.js 처럼).
+window.syMyPop = (function(){
+  const base = /\/document\//.test(location.pathname) ? '../' : '';
+  const VER = (((document.currentScript||{}).src||'').match(/[?&]v=([\w-]+)/)||[])[1] || '';
+  let done = false;
+  const setup = () => {
+    if(done || typeof window.openMyPop==='function') return; done = true;
+    let pop = document.getElementById('myPop');
+    if(!pop){
+      if(!document.querySelector('link[href*="mypop.css"]')){ const l=document.createElement('link'); l.rel='stylesheet'; l.href=base+'css/mypop.css?v='+VER; document.head.appendChild(l); }
+      pop=document.createElement('div'); pop.className='mypop'; pop.hidden=true; pop.innerHTML='<div class="box"><iframe title="나의 할일"></iframe></div>'; document.body.appendChild(pop); }
+    const fr=pop.querySelector('iframe'), close=()=>{ pop.hidden=true; fr.src='about:blank'; };
+    window.openMyPop = () => { fr.src=base+'group.html?my=1&embed=1&t='+Date.now(); pop.hidden=false; };   // 어디서든 메인부터 (2026-11-19)
+    window.addEventListener('message', e=>{ if(!e.data || e.data.type!=='sy-my' || e.source!==fr.contentWindow) return; if(e.data.ev==='close') close();
+      if(e.data.ev==='go' && e.data.url==='index.html#att' && window.syAtt){ close(); window.syAtt.open(); return; }   // 근태 (2026-12-01): 이 화면에서 근태 창
+      if(e.data.ev==='go' && (/^(?:[a-z][a-z0-9-]*\.html|document\/)(?:[?#].*)?$/.test(e.data.url||''))){ close(); location.href=base+e.data.url; } });   // 과업 줄 → 그 화면으로 (2026-11-30 다른 화면에서 생긴 과업도 — js/opslib.js OPS_LINK_OK 와 같은 모양만)
+    pop.addEventListener('click', e=>{ if(e.target===pop) close(); });
+    document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !pop.hidden){ e.preventDefault(); close(); } });
+  };
+  if(document.getElementById('myPop')){ setup(); document.addEventListener('click', e=>{ const b=e.target.closest('[data-mypop]'); if(b){ e.preventDefault(); window.openMyPop(); } }); }
+  return setup;
+})();
 (function(){
   if(window.parent!==window) return;   // 팝업 안(나의 할일 · 품목관리 등)에서는 안 띄움
   const hd=document.querySelector('header'); if(!hd) return;
@@ -204,17 +228,7 @@ window.syFont = (function(){
   if(logged && !hd.querySelector('[data-mypop], #myOpenBtn')){
     const mb=document.createElement('button'); mb.type='button'; mb.className='smenu-my'; mb.textContent='나의 할일'; mb.title='단체 예약 · 개인고객 통화 · 기타 개인 업무의 할일을 한눈에 (팝업)';
     const meEl=hd.querySelector('.me, .sys-me'); if(meEl) meEl.after(mb); else hd.appendChild(mb);   // 이름 바로 뒤 (헤더 왼쪽: ☰ 메뉴 · 시스템 이름 › 화면 · 이름 · 나의 할일)
-    if(typeof window.openMyPop!=='function'){
-      if(!document.querySelector('link[href*="mypop.css"]')){ const l=document.createElement('link'); l.rel='stylesheet'; l.href=base+'css/mypop.css?v='+VER; document.head.appendChild(l); }
-      const pop=document.createElement('div'); pop.className='mypop'; pop.hidden=true; pop.innerHTML='<div class="box"><iframe title="나의 할일"></iframe></div>'; document.body.appendChild(pop);
-      const fr=pop.querySelector('iframe'), closeP=()=>{ pop.hidden=true; fr.src='about:blank'; };
-      window.openMyPop = () => { fr.src=base+'group.html?my=1&embed=1&t='+Date.now(); pop.hidden=false; };
-      window.addEventListener('message', e=>{ if(!e.data || e.data.type!=='sy-my' || e.source!==fr.contentWindow) return; if(e.data.ev==='close') closeP();
-        if(e.data.ev==='go' && e.data.url==='index.html#att' && window.syAtt){ closeP(); window.syAtt.open(); return; }   // 근태 (2026-12-01): 이 화면에서 근태 창
-        if(e.data.ev==='go' && (/^(?:[a-z][a-z0-9-]*\.html|document\/)(?:[?#].*)?$/.test(e.data.url||''))){ closeP(); location.href=base+e.data.url; } });   // 2026-11-30: 다른 화면에서 생긴 과업도 (js/opslib.js OPS_LINK_OK 와 같은 모양)
-      pop.addEventListener('click', e=>{ if(e.target===pop) closeP(); });
-      document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !pop.hidden){ e.preventDefault(); closeP(); } });
-    }
+    window.syMyPop();   // 팝업 틀을 만들어 붙임 (위 「나의 할일 팝업」 하나)
     mb.addEventListener('click', ()=>window.openMyPop());
   }
   btn.addEventListener('click', ()=>open(wrap.hidden));
