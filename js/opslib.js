@@ -185,6 +185,7 @@ function opsAttTasks(items, name, d){ if(!name || (typeof SY_DEV!=='undefined' &
   if((opsAttHist(items, 'workcfg')||{}).attOutTask===false) return [];   // 근무일정표 「알림」 의 퇴근 찍기 켜기 (2026-12-03)
   if(!opsAttWork(items, name, d) && !opsAttRec(items, name, d).in) return [];
   { const lv=opsLeaveOn(opsLeaves(items), name, d); if(lv && !OPS_LV_HALF.includes(lv.kind) && !opsAttRec(items, name, d).in) return []; }   // 하루 휴가(연차 등)인 날은 퇴근 찍기 없음 (2026-12-02)   // 2026-12-02 운영팀 「퇴근찍기는 왜 나의 할일에 안 떠」: 근무표에 그날 근무가 아니어도 출근이 찍혀 있으면 퇴근 찍기를 냄
+  if(opsAttRec(items, name, d).none) return [];   // 「출근 안 함」 한 날 (2026-12-04 · js/att.js) = 퇴근 찍기 없음
   const r=opsAttRec(items, name, d), T=(tid, title)=>({kind:'a', rid:'att', tid, day:d, title, due:d, time:opsAttDef(items).out, list:OPS_ATT_CAT, done:false, memo:'', subs:[], src:'근태', srcAttr:'data-goopen="index.html#att"', link:1, canDel:false, _r:{}, _t:{}});   // 「근태」 단추 = 근태 창 (index.html#att · js/att.js)
   return !r.out ? [T('out', '퇴근 찍기')] : []; }   // 퇴근 찍기 = 알림 시각 기본 퇴근 시각(근무일정표 「기본 설정」 · 처음 18:00) — 나의 할일에 「18:00」 · 그 시각에 과업 알림(시각 알림 · js/group/15-lock-popups.js checkTimed) (2026-12-03 운영팀)   // 「출근 찍기」 과업은 뺌 (2026-12-01 저녁 — 출근은 로그인 · 그날 첫 접속 때 저절로)
 //  지금 시각으로 찍기 (tid 'in' = 출근 · 이미 있으면 그대로 / 'out' = 퇴근) → 저장한 줄(item)
@@ -193,9 +194,9 @@ async function opsAttPunch(name, tid, from){ const o={}; new Intl.DateTimeFormat
   const j=await SY.list(), items=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]), id=opsAttId(name, d), it=items.find(x=>x.id===id && !x.deleted);
   const h=opsAttHist(items, id)||{name, ym:d.slice(0,7), days:{}, log:[]}; h.days=h.days||{}; const r={...(h.days[d]||{})}, DF=opsAttDef(items);
   if(tid==="out" && !r.out && name===me && window.syAtt && window.syAtt.band && window.syAtt.band(t)) return window.syAtt.punch("out");   // 기본 퇴근 ±1시간 밖이면 근태 창에서 사유를 고르게 (2026-12-03 · 저장은 그 창에서)
-  if(tid==='in'){ if(r.in) return it; const v=opsAttInAt(DF.in, t);
+  if(tid==='in'){ if(r.in || r.none) return it;   // 「출근 안 함」 한 날은 로그인해도 출근을 찍지 않음 (2026-12-04) const v=opsAttInAt(DF.in, t);
     if(!v) return name===me && window.syAtt && window.syAtt.punch ? window.syAtt.punch('in') : it;   // 기본 출근 + 30분 뒤 = 저장하지 않고 근태의 묻는 창 (로그인 때는 화면을 다시 연 뒤 js/att.js 자동 출근이 물음)
-    r.in=v; r.login=t; } else { if(r.out) return it; r.out=t; if(!r.in){ r.in=DF.in; r.auto=1; } } h.days[d]=r;   // 이미 찍은 퇴근은 덮지 않음 — 고치기는 근태 창에서 사유와 함께 (2026-12-02)
+    r.in=v; r.login=t; } else { if(r.out) return it; r.out=t; delete r.none; if(!r.in){ r.in=DF.in; r.auto=1; } } h.days[d]=r;   // 이미 찍은 퇴근은 덮지 않음 — 고치기는 근태 창에서 사유와 함께 (2026-12-02)
   const at=new Date().toISOString(); h.log=[...(h.log||[]), {at, by:me, what:`${+d.slice(5,7)}/${+d.slice(8)} ${tid==='in' ? `출근 ${r.in} (접속 ${t})` : `퇴근 ${t}`} (${from||'나의 할일'})`}].slice(-300);
   const item={...(it||{}), id, callType:'근태', saved:(it && it.saved)||at, takenBy:(it && it.takenBy)||me, owner:'', summary:`근태 ${name} ${d.slice(0,7)}`, history:JSON.stringify(h)}; delete item.date; delete item.org;
   await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item}); try{ document.dispatchEvent(new CustomEvent('sy-att', {detail:{name, d}})); }catch(_){}
