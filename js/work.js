@@ -169,7 +169,7 @@
         + L.map(o=>`<span class="wk-sk ${o.x.k}${o.n===me ? ' me' : ''}" title="${esc(tip(o.n, o.x))}">${esc(show(o.n))}</span>`).join('') + `</div>`; };
     return `<div class="wk-slg">${Object.keys(ST).map(k=>`<span class="wk-sk ${k}">${ST[k]}</span>`).join('')}</div>`
       + `<div class="wk-scal">${CDOWS.map(w=>`<span class="wk-sch${w===6 ? ' sat' : w===0 ? ' sun' : ''}">${DN[w]}</span>`).join('')}${'<span class="wk-sce"></span>'.repeat(pad)}${days.map(cell).join('')}</div>`; }
-  function sumPaint(){ const v=ym; $('#sumTitle').textContent=`${+v.slice(5)}월 근무 집계`;
+  function sumPaint(){ const v=ym; $('#sumTitleT').textContent=`${+v.slice(5)}월 근무 집계`;
     if(!loaded){ $('#sumBody').innerHTML=SY.skel('list', 4, {label:'집계를 불러오는 중'}); return; }
     const P=monthRows(v); $('#sumXl').hidden=!P.length; $('#fixListBtn').hidden=!isAdm(); if(!$('#sumHelp').hidden) $('#sumHelp').innerHTML=sumHelp();
     if(!P.length){ $('#sumBody').innerHTML='<p class="wk-none wk-sume">이 달 근무 기록이 없습니다.</p>'; return; }
@@ -225,12 +225,18 @@
   //  근태 관리자 (2026-12-03 운영팀 「근태 관리자를 처음에 지정할 수 있게 · 근무 집계는 그 담당자만」 → 「설정이 아니라 설정 버튼 밖에」): 머리줄 「근태 관리자」 단추 → 창 · 정하지 않았으면 누구나 · 정한 뒤에는 근태 관리자만 바꿈(그 밖의 사람에게는 단추가 안 보임)
   //   근무 집계 = 근태 관리자만 · 아직 정하지 않았으면 「근무 집계」를 누를 때 이 창부터
   let admSel=[], admBase='[]', admThenSum=false;
-  const admPaint = () => { $('#admWho').innerHTML=SY.whoBtn({sel:admSel, names:memNames, def:'고르기', attrs:'data-admfirst="1"', cls:'wk-who sy-sel'}); $('#admSave').classList.toggle('dirty', JSON.stringify(admSel)!==admBase); };
-  const admOpen = sum => { admThenSum=!!sum; admSel=attAdm().slice(); admBase=JSON.stringify(admSel); showErr('#admErr', ''); admPaint(); openM('#admModal'); };
-  document.addEventListener('sy-who', e=>{ if(e.detail.ds.admfirst==null || $('#admModal').hidden) return; admSel=e.detail.list.slice(); admPaint(); showErr('#admErr', ''); });
+  //   고르기 = 창 안에 멤버 체크 목록을 바로 펼쳐 둠 (2026-12-03 운영팀 「누르면 되도록 하지 말고 그냥 밖에 띄워줘」 · 예전 SY.whoBtn 펼침 단추)
+  const admKey = L => JSON.stringify(L.slice().sort());
+  const admDirty = () => $('#admSave').classList.toggle('dirty', admKey(admSel)!==admBase);
+  const admPaint = () => { const all=[...memNames, ...admSel.filter(n=>!memNames.includes(n))];
+    $('#admWho').innerHTML = all.length ? all.map(n=>`<label><input type="checkbox" data-admn="${esc(n)}"${admSel.includes(n) ? ' checked' : ''}><span>${esc(show(n))}${memNames.includes(n) ? '' : ' (멤버 아님)'}</span></label>`).join('') : '<p class="wk-admnone">멤버가 없습니다</p>';
+    admDirty(); };
+  const admOpen = sum => { admThenSum=!!sum; admSel=attAdm().slice(); admBase=admKey(admSel); showErr('#admErr', ''); admPaint(); openM('#admModal'); };
+  $('#admWho').addEventListener('change', e=>{ const c=e.target.closest('[data-admn]'); if(!c) return; const n=c.dataset.admn;
+    admSel = c.checked ? [...admSel.filter(x=>x!==n), n] : admSel.filter(x=>x!==n); admDirty(); showErr('#admErr', ''); });
   $('#admBtn').onclick = async () => { await memP; admOpen(false); };
   $('#admSave').onclick = async () => { if(!admSel.length){ showErr('#admErr', '근태 관리자를 골라 주세요.'); return; }
-    if(JSON.stringify(admSel)===admBase){ closeM('#admModal'); return; }
+    if(admKey(admSel)===admBase){ closeM('#admModal'); return; }
     const b=$('#admSave'); b.disabled=true; showErr('#admErr', '');
     try{ const next=await putRow(CFG, CFGT, h=>{ h=h||{}; const A=SY.names(h.attAdmins||''); if(A.length && !A.includes(me)) return null;   // 그사이 다른 사람이 정해 나는 관리자가 아니면 그대로
         return {...h, attAdmins:admSel.join(', '), log:[...(h.log||[]), {at:new Date().toISOString(), by:me, what:`근태 관리자 ${admSel.join(', ')}`}].slice(-200)}; }, '근무일정표 설정 · 근태 관리자');

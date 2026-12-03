@@ -283,12 +283,6 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-defwin .wk-form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 /* 근무 집계: 세는 법 ? · 달력 · 상태 색 (2026-12-03 운영팀 「달력처럼 · 색깔로 각 경우를 구분해 한눈에」) */
 .wk-sumbar{align-items:center}
-.wk-help{width:26px;height:26px;margin-right:auto;border:1px solid var(--line);border-radius:var(--r-circle);background:var(--card);color:var(--muted);font:600 var(--fs-13) var(--sans);cursor:pointer}
-.wk-help.on{background:var(--pine-soft);color:var(--pine);border-color:var(--pine)}
-.wk-sumhelp{margin:0 0 12px;padding:10px 12px;background:var(--card-2);border:1px solid var(--line);border-radius:var(--r-8);font-size:var(--fs-12-5);line-height:1.6}
-.wk-sumhelp[hidden]{display:none}
-.wk-sumhelp p{margin:0 0 4px}
-.wk-sumhelp ul{margin:0;padding-left:18px}
 .wk-slg{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px}
 .wk-scal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:0 0 14px}
 .wk-sch{text-align:center;font-size:var(--fs-12);font-weight:600;color:var(--muted);padding:2px 0}
@@ -350,4 +344,9 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-lvtadd select{flex:none}
 @media (max-width:700px){ .wk-lvtadd{flex-wrap:wrap} .wk-lvtadd input{flex-basis:100%;order:-1} .wk-lvtadd select{flex:1} .wk-lvt col.k{width:64px} .wk-lvt col.d{width:88px} }
 @media (max-width:700px){ .wk-title .right #admBtn{display:none} }
-#admWho .sy-sel,#alOwnBox .sy-sel{width:100%}
+#alOwnBox .sy-sel{width:100%}
+#admWho{display:block;max-height:300px;overflow:auto;margin:0 0 4px;padding:4px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--white)}
+#admWho label{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:var(--r-6);cursor:pointer;font-size:var(--fs-13)}
+#admWho label:hover{background:var(--pine-soft)}
+#admWho input{width:15px;height:15px;margin:0;accent-color:var(--pine);flex:none}
+.wk-admnone{margin:6px;color:var(--muted);font-size:var(--fs-13)}

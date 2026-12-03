@@ -298,3 +298,15 @@ button.ic-btn:hover,label.ic-btn:hover,.ic-btn:hover{background:var(--bg);color:
 :where(.sy-sel):hover{border-color:var(--gray-63)}
 :where(.sy-sel):focus-visible{outline:2px solid var(--pine);outline-offset:1px}
 :where(.sy-sel:disabled){background:var(--card-2);color:var(--muted);cursor:not-allowed}
+/* ===== 기능 설명 ? 토글 (2026-12-03 운영팀 · 헌법 열하나): 특정 로직이 걸리는 곳은 제목 바로 오른쪽 ? → 눌러야 설명이 펼쳐짐 =====
+   <h2 class="sy-ttl"><span>제목</span><button type="button" class="sy-help" aria-expanded="false" aria-controls="X" title="설명" aria-label="설명">?</button></h2> · <div class="sy-helpbox" id="X" hidden>…</div>
+   누르면 그 화면 JS 가 상자의 hidden 을 바꾸고 단추에 .on · aria-expanded 를 맞춘다 */
+:where(.sy-ttl){display:flex;align-items:center;gap:8px}
+:where(.sy-help){flex:none;box-sizing:border-box;width:24px;height:24px;margin:0;padding:0;border:1px solid var(--line);border-radius:var(--r-circle);background:var(--card);color:var(--muted);font:600 var(--fs-13)/1 var(--sans);cursor:pointer}
+:where(.sy-help):hover{color:var(--ink);border-color:var(--gray-63)}
+:where(.sy-help.on){background:var(--pine-soft);color:var(--pine);border-color:var(--pine)}
+:where(.sy-help):focus-visible{outline:2px solid var(--pine);outline-offset:1px}
+:where(.sy-helpbox){margin:0 0 12px;padding:10px 12px;background:var(--card-2);border:1px solid var(--line);border-radius:var(--r-8);font-size:var(--fs-12-5);line-height:1.6;color:var(--ink)}
+:where(.sy-helpbox)[hidden]{display:none}
+:where(.sy-helpbox) p{margin:0 0 4px}
+:where(.sy-helpbox) ul{margin:0;padding-left:18px}
