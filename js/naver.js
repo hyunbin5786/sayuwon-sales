@@ -25,7 +25,7 @@ function askConfirm(message, okLabel = '확인'){
     wrap.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true">
       <p style="white-space:pre-line;margin:0 0 16px">${esc(message)}</p>
       <div class="row" style="justify-content:flex-end;margin:0">
-        <button class="btn ghost" data-a="no">취소</button><button class="btn" data-a="yes">${esc(okLabel)}</button>
+        <button class="btn" data-a="no">취소</button><button class="btn primary" data-a="yes">${esc(okLabel)}</button>
       </div></div>`;
     const done = v => { wrap.remove(); document.removeEventListener('keydown', onKey); resolve(v); };
     const onKey = e => { if (e.key === 'Escape') done(false); }; // Enter는 포커스된 버튼이 처리
@@ -621,11 +621,11 @@ function excelRows(qtyCols, vNameCol, vPhoneCol){
 function renderSrc2(){
   const box = $('src2'); if (!box) return;
   if (state.source === 'text') {
-    box.innerHTML = `<p class="hint" style="margin:10px 0 0"><span class="tag yellow">텍스트 명단</span> 1단계에서 정리한 명단 ${state.rows.length}건을 씁니다${body2.length ? ' · 엑셀은 환불 반영과 점검에만' : ''}. <button type="button" class="btn ghost" id="backToExcel">엑셀로 명단 다시 만들기</button></p>`;
+    box.innerHTML = `<p class="hint" style="margin:10px 0 0"><span class="tag yellow">텍스트 명단</span> 1단계에서 정리한 명단 ${state.rows.length}건을 씁니다${body2.length ? ' · 엑셀은 환불 반영과 점검에만' : ''}. <button type="button" class="btn" id="backToExcel">엑셀로 명단 다시 만들기</button></p>`;
   } else if (state.source === 'excel') {
     const x = state.excelInfo || { rows: [], problems: [], cancelled: 0 };
     box.innerHTML = `<p class="hint" style="margin:10px 0 0"><span class="tag ok">엑셀 명단</span> 네이버 엑셀에서 예약 ${x.rows.length}건${x.cancelled ? ` (전액환불 · 취소 ${x.cancelled}건 뺌)` : ''}으로 명단을 만들었습니다.</p>`
-      + (x.problems.length ? `<div class="hint" style="margin:8px 0 0;color:var(--red)"><span class="tag bad">엑셀로 안 되는 것 ${x.problems.length}</span> ${x.problems.map(esc).join(' · ')}<br>표에서 직접 고치거나, 1단계에서 텍스트로 명단을 만드세요 <button type="button" class="btn ghost" id="goText2">← 1단계(텍스트)로</button></div>` : '');
+      + (x.problems.length ? `<div class="hint" style="margin:8px 0 0;color:var(--red)"><span class="tag bad">엑셀로 안 되는 것 ${x.problems.length}</span> ${x.problems.map(esc).join(' · ')}<br>표에서 직접 고치거나, 1단계에서 텍스트로 명단을 만드세요 <button type="button" class="btn" id="goText2">← 1단계(텍스트)로</button></div>` : '');
   } else box.innerHTML = '';
   const b = $('backToExcel'); if (b) b.onclick = () => { state.source = null; state.manual = false; if (body2.length) compute2(); else renderSrc2(); toast('엑셀로 명단을 다시 만들었습니다'); };
   const g = $('goText2'); if (g) g.onclick = () => $('btnManual').click();
@@ -833,7 +833,7 @@ function renderBulk(){
       <div style="font-size:var(--fs-17);font-weight:700;margin:0 0 8px">${[g.adult ? `성인 ${g.adult}` : '', g.student ? `학생 ${g.student}` : ''].filter(Boolean).join(' · ')} <span style="color:var(--pine)">· ${g.rows.length}건</span></div>
       ${showSlot ? `<p class="hint" style="margin:-4px 0 8px">${esc(g.slot)}</p>` : ''}
       <textarea class="out" id="bulk${i}" readonly style="min-height:${Math.min(60 + g.rows.length * 20, 240)}px">${esc(toLines(g.rows, ','))}</textarea>
-      <div class="row" style="margin-bottom:0;align-items:center"><button class="btn ghost" data-copy="bulk${i}" data-ckey="${esc(g.key)}">복사</button>${copyCount(g.key)}</div>
+      <div class="row" style="margin-bottom:0;align-items:center"><button class="btn" data-copy="bulk${i}" data-ckey="${esc(g.key)}">복사</button>${copyCount(g.key)}</div>
     </div>`; };
   // 열 제목 옆 인원: 그 관람권의 전체 방문 인원 (대리예약 포함)
   const count = part => {
@@ -893,7 +893,7 @@ function renderReview(){
   const partName = state.filter5 === 'am' ? '오전권 ' : state.filter5 === 'pm' ? '오후권 ' : '';
   const allDone = view.length > 0 && view.every(isDone);
   $('checkAll5').textContent = allDone ? `${partName}전체 해제` : `${partName}전체 등록`;
-  $('checkAll5').className = allDone ? 'btn ghost' : 'btn';
+  $('checkAll5').className = allDone ? 'btn' : 'btn primary';
   $('checkAll5').disabled = !view.length;
   $('checkAll5').onclick = () => { for (const r of view) state.checks[reviewKey(r)] = !allDone; renderReview(); };
 }
@@ -941,7 +941,7 @@ function goStep3(){
       ${['am', 'pm'].map(p => `<label class="chk" style="margin-right:12px">${PART_NAME[p]} <input type="number" min="1" data-newcap="${p}" value="${Math.max(capacity[p], t[p])}" style="width:80px">명</label>`).join('')}
     </div>
     <div class="row" style="justify-content:flex-end;margin:0">
-      <button class="btn ghost" data-a="check">오류 점검</button><button class="btn" data-a="cap">최대 인원 수정</button>
+      <button class="btn" data-a="check">오류 점검</button><button class="btn primary" data-a="cap">최대 인원 수정</button>
     </div></div>`;
   const close = () => { wrap.remove(); document.removeEventListener('keydown', onKey); };
   const onKey = e => { if (e.key === 'Escape') close(); };

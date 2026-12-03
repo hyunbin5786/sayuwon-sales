@@ -433,7 +433,6 @@ body.locked #saveBtn{display:none}
 .ba-row .dbox{width:150px}
 .ba-row .ba-btns{display:flex;gap:6px;margin-left:auto}
 .mbdb-t td.acts{white-space:nowrap;text-align:right}
-.mbdb-t .btn.sm{padding:2px 8px;font-size:var(--fs-12)}
 .mb-prev{font-size:var(--fs-12-5);margin-top:6px}
 .mb-prev ul{margin:4px 0 0;padding-left:18px;max-height:180px;overflow:auto}
 .tag.call{background:var(--red-soft);color:var(--red)}

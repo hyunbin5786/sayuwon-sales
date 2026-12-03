@@ -239,7 +239,7 @@
   function rteHTML(k, val, big){
     return `<div class="rte"><div class="rte-bar" role="toolbar">${RTE_BTNS.map(([c,l])=>c==='|'?'<span class="rte-sep"></span>':`<button type="button" data-rte="${c}" title="${l.replace(/<[^>]+>/g,'')}">${l}</button>`).join('')}`
       + `<span class="rte-pop" hidden>${BOX_COLORS.map(([c,l])=>`<button type="button" data-rbox="${c}" class="call-${c||'none'}">${l}</button>`).join('')}</span>`
-      + `<span class="rte-lpop" hidden><input class="rte-url" placeholder="https://… 링크 주소" inputmode="url"><button type="button" data-rlink="ok">넣기</button></span></div>`
+      + `<span class="rte-lpop" hidden><input class="rte-url" placeholder="https://… 링크 주소" inputmode="url"><button type="button" class="btn sm primary" data-rlink="ok">넣기</button></span></div>`
       + `<div class="rte-ed md${big?' big':''}" contenteditable="true" data-f="${k}" data-ime="ko" spellcheck="false">${md(val)||'<p><br></p>'}</div></div>`;
   }
   const rteEd = el => el && el.closest && el.closest('.rte') ? el.closest('.rte').querySelector('.rte-ed') : null;

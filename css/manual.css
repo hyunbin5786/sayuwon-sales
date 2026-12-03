@@ -211,16 +211,15 @@ main.mn-main{display:block;max-width:none;margin:0;padding:0}
 .rte{border:1px solid var(--line);border-radius:var(--r-9);background:var(--white);overflow:hidden}
 .rte:focus-within{border-color:var(--pine);box-shadow:0 0 0 3px var(--leaf-a14)}
 .rte-bar{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:5px 6px;background:var(--card-2);border-bottom:1px solid var(--line)}
-.rte-bar button{border:1px solid transparent;background:none;border-radius:var(--r-6);padding:3px 8px;font:500 var(--fs-12-5) var(--sans);color:var(--green-24);cursor:pointer;white-space:nowrap}
-.rte-bar button:hover{background:var(--pine-soft);border-color:var(--green-87)}
+.rte-bar button:not(.btn){border:1px solid transparent;background:none;border-radius:var(--r-6);padding:3px 8px;font:500 var(--fs-12-5) var(--sans);color:var(--green-24);cursor:pointer;white-space:nowrap}
+.rte-bar button:not(.btn):hover{background:var(--pine-soft);border-color:var(--green-87)}
 .rte-sep{width:1px;height:18px;background:var(--line);margin:0 4px}
 .rte-pop,.rte-lpop{position:absolute;top:100%;z-index:5;background:var(--white);border:1px solid var(--line);border-radius:var(--r-8);box-shadow:var(--shadow-2);padding:6px;display:flex;gap:4px;flex-wrap:wrap}
 .rte-pop{left:200px}.rte-lpop{right:8px}
 .rte-pop[hidden],.rte-lpop[hidden]{display:none}
 .rte-pop button{border:1px solid var(--line)}
 .rte-pop .call-green{background:var(--green-96)}.rte-pop .call-red{background:var(--gray-96a)}.rte-pop .call-orange{background:var(--yellow-96a)}.rte-pop .call-blue{background:var(--steel-soft)}.rte-pop .call-gray{background:var(--bg)}
-.rte-lpop input{width:260px;height:30px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 8px;font:inherit}
-.rte-lpop button{background:var(--pine);color:var(--white)}
+.rte-lpop input{width:260px;height:var(--btn-sm-h);box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-6);padding:0 8px;font:inherit}
 .rte-ed{min-height:120px;max-height:55vh;overflow:auto;padding:10px 14px;outline:none;color:var(--gray-17);font-size:var(--fs-14)}
 .rte-ed.big{min-height:220px}
 .rte-ed p{margin:4px 0;min-height:1.2em}

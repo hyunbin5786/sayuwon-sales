@@ -227,7 +227,7 @@ window.syMyPop = (function(){
   man.addEventListener('click', e=>{ if(e.target.closest('[data-manclose]')) closeMan();
     const tb=e.target.closest('[data-mantab]'); if(tb){ manTab(tb.dataset.mantab); return; }   // 탭 · 글 안의 「UI 용어」 단추
     const jp=e.target.closest('[data-manjump]'); if(jp){ const t=man.querySelector('#'+CSS.escape(jp.dataset.manjump)); if(t){ t.scrollIntoView({behavior:'smooth', block:'start'}); t.classList.add('flash'); setTimeout(()=>t.classList.remove('flash'), 1200); } return; }   // UI 용어 「한눈에」 이름표 → 그 그림으로 (주소 #… 는 쓰지 않음 — 첫 화면 #att 등과 겹침)
-const im=e.target.closest('.man-body img'); if(im){ const z=document.createElement('div'); z.className='man-zoom'; z.innerHTML='<img alt="">'; z.firstChild.src=im.src; z.onclick=()=>z.remove(); document.body.appendChild(z); } });
+const im=e.target.closest('.man-body img'); if(im){ const z=document.createElement('div'); z.className='man-zoom'; z.innerHTML='<img alt=""><button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>'; z.firstChild.src=im.src; z.onclick=()=>z.remove(); document.body.appendChild(z); } });
   document.addEventListener('keydown', e=>{ if(e.key!=='Escape') return; const z=document.querySelector('.man-zoom'); if(z){ z.remove(); return; } if(!man.hidden) closeMan(); });
   // 메뉴는 어느 화면이든 헤더 아래에 떠서 뒤를 옅게 어둡게 하고, 어두운 곳 · ☰ · Esc 로 닫힘 (2026-11-28 · 첫 화면에서만 왼쪽에 붙여 두던 모양은 없앰 — 품목관리 · 멤버관리에서 바깥을 눌러도 안 닫히고 화면 왼쪽을 가렸음)
   const setTop = () => document.documentElement.style.setProperty('--sm-top', Math.max(0, Math.round(hd.getBoundingClientRect().bottom))+'px');

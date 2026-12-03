@@ -70,6 +70,7 @@ main.st-main > .panel{margin-bottom:14px}
 .ni-pic img{max-height:260px;max-width:260px;border:1px solid var(--line);border-radius:var(--r-6);display:block}
 .ni-tbl{flex:1;min-width:280px}
 .ni-tbl table{margin-top:8px}
+.ni-head{display:flex;align-items:center;justify-content:space-between;gap:8px}   /* 제목 + 닫기 × (2026-12-03 「닫기」 글자 단추 → ×) */
 .ni-tbl input[type=date]{font:var(--fs-13) var(--sans);border:1px solid var(--line);border-radius:var(--r-5);padding:2px 4px}
 .ni-tbl select{margin-left:6px}
 .ni-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}

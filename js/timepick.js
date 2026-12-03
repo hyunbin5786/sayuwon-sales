@@ -2,7 +2,7 @@
 // 시각 칸에 data-tp="1" (한 시각 "13:30") 또는 data-tp="range" (시간대 "12:00~13:00")를 붙이면, 누를 때 아래에 시 · 분 목록이 뜸
 //  - 시(06~19, 사유원 운영 시각 · 2026-11-18) · 분(5분 단위, 이미 적힌 분이 5분 단위가 아니면 그 분도) 를 스크롤해서 누름. 분을 누르면 닫힘 (시간대는 「끝」 분을 누르면)
 //  - 고르면 칸 값을 바꾸고 input · change · focusout 을 보내서, 칸마다 원래 하던 저장 · 끝 시각 자동(+1시간) 등이 그대로 돌아감
-//  - 바깥을 누르거나 Esc 면 닫힘 · 「지우기」로 비움
+//  - 바깥을 누르거나 Esc · 오른쪽 아래 × 면 닫힘 · 「지우기」로 비움 (2026-12-03 「닫기」 글자 단추 → 공통 × · 「지우기」 = 공통 btn)
 (function(){
   const css = `.tp-pop{position:fixed;z-index:2000;background:var(--card);border:1px solid var(--line);border-radius:var(--r-12);box-shadow:0 10px 30px var(--black-a18);padding:10px;display:flex;flex-direction:column;gap:8px;font:var(--fs-13) var(--sans);color:var(--ink)}
 .tp-pop[hidden]{display:none}
@@ -15,9 +15,7 @@
 .tp-col button:hover{background:var(--pine-soft)}
 .tp-col button.on{background:var(--pine);color:var(--white);font-weight:700}
 .tp-col-h{font-size:var(--fs-10-5);color:var(--yellow-62);text-align:center}
-.tp-btns{display:flex;justify-content:space-between;gap:6px}
-.tp-btns button{height:28px;border:1px solid var(--line);background:var(--white);border-radius:var(--r-7);padding:0 10px;font:var(--fs-12) var(--sans);cursor:pointer;color:var(--ink)}
-.tp-btns button.ok{background:var(--pine);border-color:var(--pine);color:var(--white);font-weight:700}
+.tp-btns{display:flex;justify-content:space-between;align-items:center;gap:6px}
 input[data-tp]{cursor:pointer;caret-color:transparent}`;
   const st=document.createElement('style'); st.textContent=css; document.head.appendChild(st);
   const pad = n => String(n).padStart(2,'0');
@@ -48,7 +46,7 @@ input[data-tp]{cursor:pointer;caret-color:transparent}`;
   function paint(){
     const blocks = val.map((v,i)=>`<div class="tp-block">${val.length===2?`<b>${i?'끝':'시작'}</b>`:''}<div class="tp-cols">${colHTML(i,'h',H_MIN,H_MAX,1,v?v[0]:null)}${colHTML(i,'m',0,55,5,v?v[1]:null)}</div></div>`).join('');
     const keep=[...pop.querySelectorAll('.tp-col')].map(c=>[c.dataset.col, c.scrollTop]);
-    pop.innerHTML = `<div class="tp-blocks">${blocks}</div><div class="tp-btns"><button type="button" data-act="clear">지우기</button><button type="button" class="ok" data-act="close">닫기</button></div>`;
+    pop.innerHTML = `<div class="tp-blocks">${blocks}</div><div class="tp-btns"><button type="button" class="btn" data-act="clear">지우기</button><button type="button" class="win-x in-row" data-act="close" title="닫기" aria-label="닫기">×</button></div>`;
     if(keep.length) keep.forEach(([k,t])=>{ const c=pop.querySelector(`[data-col="${k}"]`); if(c) c.scrollTop=t; });
     else pop.querySelectorAll('.tp-col').forEach(c=>{ const on=c.querySelector('.on') || c.querySelector('[data-n="9"]') || c.firstElementChild; if(on) c.scrollTop = on.offsetTop - c.clientHeight/2 + on.offsetHeight/2; });
   }

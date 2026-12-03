@@ -33,12 +33,12 @@ window.syDaily = (function(){
       .dg-box{background:var(--white);border-radius:var(--r-14);max-width:460px;width:100%;padding:22px 22px 18px;box-shadow:0 10px 40px var(--black-a25);font-size:var(--fs-15);line-height:1.6;color:var(--ink)}
       .dg-box h2{margin:0 0 10px;font-size:var(--fs-19);color:var(--alert)}.dg-box ul{margin:8px 0 12px;padding-left:20px}.dg-box p{margin:0 0 8px}
       .dg-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
-      .dg-btns button{height:44px;padding:0 18px;border:0;border-radius:var(--r-10);background:var(--pine);color:var(--white);font:inherit;font-weight:700;cursor:pointer}</style>
+      .dg-btns .btn{background:var(--pine);border:1px solid var(--pine);color:var(--white);font-family:var(--sans);font-weight:700;cursor:pointer}</style>
       <div class="dg-box" role="dialog" aria-modal="true"><h2>⚠ 오늘 이미 다른 분이 한 작업입니다</h2>
       <p><b>${esc(label)}</b>은(는) 하루에 한 번만 해야 합니다 (두 번 하면 중복으로 들어감).</p>
       <p>오늘 한 사람</p><ul>${lines}</ul>
       <p>먼저 그분께 확인해 주세요. 오류가 있어 다시 해야 한다면 「무시하고 시작하기」를 누르세요.</p>
-      <div class="dg-btns"><button type="button" data-dg="menu">메뉴로</button><button type="button" data-dg="go">무시하고 시작하기</button></div></div>`;
+      <div class="dg-btns"><button type="button" class="btn primary" data-dg="menu">메뉴로</button><button type="button" class="btn primary" data-dg="go">무시하고 시작하기</button></div></div>`;
     o.addEventListener('click', e=>{ const b=e.target.closest('[data-dg]'); if(!b) return; if(b.dataset.dg==='menu'){ location.href='./'; return; } o.remove(); });
     document.body.appendChild(o); setTimeout(()=>o.querySelector('[data-dg="menu"]').focus(), 0);
   }
