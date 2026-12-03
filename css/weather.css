@@ -22,7 +22,7 @@
 /* 비 · 눈 오는 날: 작은 지도 + 비 · 눈 오는 시 · 도 */
 .wx-nat{display:flex;gap:8px;align-items:flex-start;margin-top:6px}
 .wx-mapcol{flex:none;width:86px;display:flex;flex-direction:column;gap:4px}   /* 작은 지도 + 「자세히 보기」 (2026-12-03) */
-.wx-more{width:100%;min-height:var(--btn-sm-h);padding:2px var(--btn-sm-px);font-size:var(--fs-12);border-radius:var(--r-7)}   /* 첫 화면의 초록 단추(btn-sm primary)를 작은 크기로 */
+.wx-more{width:100%;min-height:var(--btn-sm-h);padding:2px var(--btn-sm-px);font-size:var(--fs-12);border-radius:var(--r-7)}   /* 첫 화면의 흰 단추(btn-sm)를 작은 크기로 · 흰 바탕은 운영팀이 정함 (2026-12-03 「자세히 보기 버튼은 흰색 배경」) */
 .wx-mapbtn{flex:none;width:100%;padding:0;border:0;background:none;cursor:zoom-in;border-radius:var(--r-6)}
 .wx-mapbtn:focus-visible{outline:2px solid var(--pine)}
 .wx-map{display:block;width:100%;height:auto}

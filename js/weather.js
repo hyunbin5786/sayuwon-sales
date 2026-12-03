@@ -144,7 +144,7 @@
       + row("강수", r=>r.p>0?esc(r.pd):"·", r=>`${r.h}시 강수 ${r.p>0 ? (r.pd==="<1" ? "1mm 미만" : r.pd+"mm") : "없음"}`)
       + `</tbody></table></div>`;
     if(data.nat){ const wet=data.nat.filter(n=>lvl(n)).sort((a,b)=>b.p-a.p), nm=k=>(REG.find(r=>r[0]===k)||[])[2];
-      h+=`<div class="wx-nat"><div class="wx-mapcol"><button type="button" class="wx-mapbtn" data-wxmap title="전국 지도 크게 보기" aria-label="전국 지도 크게 보기">${mapSVG(data.nat)}</button><button type="button" class="btn-sm primary wx-more" data-wxmap>자세히 보기</button></div>`
+      h+=`<div class="wx-nat"><div class="wx-mapcol"><button type="button" class="wx-mapbtn" data-wxmap title="전국 지도 크게 보기" aria-label="전국 지도 크게 보기">${mapSVG(data.nat)}</button><button type="button" class="btn-sm wx-more" data-wxmap>자세히 보기</button></div>`
         + `<div class="wx-natl"><b>전국</b>${wet.length ? `<ul>${wet.map(n=>`<li><span>${esc(nm(n.k))}</span><em>${n.p>0?esc(n.pd):esc(n.n||"")}</em></li>`).join('')}</ul>` : `<p class="wx-none">비 · 눈 없음</p>`}</div></div>` + legend(true);   // 작은 지도 아래 「자세히 보기」(큰 지도 창) · 범례는 작은 지도에도 (2026-12-03 운영팀)
     }
     return h + (data.src==="kma" ? `<a class="wx-src" href="https://www.weather.go.kr/" target="_blank" rel="noopener">기상청</a>` : `<a class="wx-src" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>`);
