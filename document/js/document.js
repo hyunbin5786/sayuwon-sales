@@ -3058,7 +3058,7 @@
   }
   function loadReqs(){
     var box = document.getElementById("req-list");
-    if(reqItems === null) box.innerHTML = SY.skel("list", 4, { label: "고객 견적 요청을 불러오는 중" });   // 받는 동안 스켈레톤 (2026-11-27)
+    if(reqItems === null) box.innerHTML = SY.skel("list", 1, { lines: 1, label: "고객 견적 요청을 불러오는 중" });   // 받는 동안 스켈레톤 — 한 줄만 (2026-12-03 · 네 줄이면 시작 창이 길어졌다 줄며 화면이 흔들렸음)
     return SY.call({ action:"quoteReqList" }).then(function(j){ reqItems = j.items || []; renderReqList(); })
       .catch(function(e){ box.innerHTML = '<div class="reqempty">' + esc(reqErrText(e)) + '</div>'; });
   }
