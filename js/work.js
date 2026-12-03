@@ -16,8 +16,10 @@
   const MOB=matchMedia('(max-width:700px)');
   const today=opsToday();
   const qs=new URLSearchParams(location.search), qym=String(qs.get('open')||qs.get('ym')||'');
-  let ym = /^\d{4}-\d{2}$/.test(qym) ? qym : today.slice(0,7), qlv = /^lv[a-z0-9]+$/.test(qym) ? qym : '';
-  let items=[], cfg={}, W=null, memNames=[], selDay='', medit=false, loaded=false, askOpen=!!/^\d{4}-\d{2}$/.test(qym);
+  //  ?open=YYYY-MM-DD = 그 달 · 그날을 고른 채로 (2026-12-04 · 나의 할일 「근무표 변경」 — js/att.js 쉬는 날 출근 확인)
+  const qday = /^\d{4}-\d{2}-\d{2}$/.test(qym) ? qym : '';
+  let ym = /^\d{4}-\d{2}$/.test(qym) ? qym : qday ? qday.slice(0,7) : today.slice(0,7), qlv = /^lv[a-z0-9]+$/.test(qym) ? qym : '';
+  let items=[], cfg={}, W=null, memNames=[], selDay=qday, medit=false, loaded=false, askOpen=!!/^\d{4}-\d{2}$/.test(qym);
   //  팀 (2026-12-03 운영팀 「팀별로 근무 일정표 · 만들 때 팀을 고름」): 팀 목록 · 멤버의 팀 = 설정 줄 teamdb (멤버관리 · js/opslib.js 「팀」) · 근무표 = 팀마다 달 줄 opsWorkId(ym, 팀 id)
   //   team '' = 팀 없음(예전 줄 workYYYYMM · 팀을 정하기 전에 만든 근무표 — 그대로 열림) · 처음 보일 팀 = pickTeam (이 달에 내가 든 근무표 → 내 팀 → 근무표가 있는 팀 → 첫 팀)
   let team = /^t[a-z0-9]+$/.test(String(qs.get('team')||'')) ? String(qs.get('team')) : null, teamH=null;

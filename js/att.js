@@ -259,7 +259,7 @@ header .att-hbtn.done:hover{background:var(--green-86)}
 
   // ---------- 출근 안 함 · 쉬는 날 출근 확인 (2026-12-04 운영팀 「출근을 안 한건데 찍혔을 수도 · 출근 안함 버튼」 · 「근태 스케줄에는 휴무인데 출근찍기가 된 사람에게 출근한게 맞는지 확인하는 팝업 · 출근 안함인데 사이트를 확인한건지 아니면 출근을 했는데 아직 근태스케줄을 못 바꾼건지」) ----------
   //  출근 안 함 = 그날 출근(in · login · auto)을 지우고 none{by, at, was} 를 남김 → 그날 자동 출근 · 로그인 출근 · 퇴근 찍기 과업이 다시 생기지 않음 · 나중에 출근 · 퇴근을 찍으면 none 은 빠짐
-  //  쉬는 날 출근 확인 = 근무표에 그날 근무가 없거나 하루 휴가인데 내 출근이 찍혀 있으면(퇴근 전 · 아직 답하지 않음) 묻는 창 — 「출근함」 = offOk 표시(다시 안 물음) / 「출근 안 함」 = 위와 같음 · × = 이 브라우저에서 그날 다시 안 물음
+  //  쉬는 날 출근 확인 = 근무표에 그날 근무가 없거나 하루 휴가인데 내 출근이 찍혀 있으면(퇴근 전 · 아직 답하지 않음) 묻는 창 — 「출근함」 = 나의 할일 「근무표 변경」 과업(아래 · 다시 안 물음) / 「출근 안 함」 = 위와 같음 · × = 이 브라우저에서 그날 다시 안 물음
   const MN=document.createElement('div'); MN.className='att-modal'; MN.hidden=true;
   MN.innerHTML=`<section class="att-win" style="--win-top-w:110px" role="dialog" aria-modal="true" aria-labelledby="attNT" tabindex="-1"><h2 id="attNT"></h2><button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
     <p class="att-msq" id="attNQ"></p>
@@ -285,9 +285,19 @@ header .att-hbtn.done:hover{background:var(--green-86)}
   const noneGo=b=>{ const r=recOf(nCur.name, nCur.d); nRun(noneFn, `출근 안 함 (찍혔던 출근 ${r.in||'-'}${nCur.off ? ` · 근무표 ${nCur.off} · 사이트만 봄` : ''})${nCur.name!==ME ? ` (${nCur.name})` : ''}`, '출근 안 함으로 두었습니다', b); };
   qn('#attNGo').onclick=()=>noneGo(qn('#attNGo'));
   qn('#attNNo').onclick=()=>noneGo(qn('#attNNo'));
-  qn('#attNYes').onclick=()=>nRun(y=>{ if(!y.in) return false; y.offOk=1; }, `출근 확인 (근무표 ${nCur.off} · 근무표를 아직 못 바꿈)`, '출근으로 두었습니다. 근무표도 바꿔 주세요', qn('#attNYes'));
+  //  「출근함 · 근무표를 아직 못 바꿈」 = 근태 기록은 그대로 · 그 사람 나의 할일에 「근무표 변경」 과업(구분 근태 · 오늘 마감 · 단추 「근무일정표」 = 그날을 고른 근무일정표 work.html?open=날짜 · 헌법 여덟) — 자기 구분(자리)에 맞게 근무표를 고치고 체크 (2026-12-04 운영팀 「표시를 붙이지 말고 할일에 근무표 변경을 넣어 · 그 사람이 자신의 구분에 맞게 수정」)
+  //   과업 id = attsch + 날짜 + 이름 해시 (하루 하나 · 이 과업이 있으면 그날 다시 묻지 않음 — offCheck)
+  const schId=(name, d)=>'attsch'+String(d).replace(/-/g, '')+hash(name);
+  qn('#attNYes').onclick=async()=>{ const b=qn('#attNYes'), C={...nCur}, id=schId(C.name, C.d); b.disabled=true; qn('#attNErr').textContent='';
+    try{ await pull(); if(!items.some(x=>x.id===id && !x.deleted)){ const at=new Date().toISOString();
+        const d=SY.setOwners({title:`근무표 변경 · ${dlab(C.d)} 출근`, repeat:'none', due:C.d, memo:'', subs:[], list:'근태', link:{href:`work.html?open=${C.d}`, src:'근무일정표'}, attSched:C.d}, [C.name]);
+        const item={id, callType:typeof OPS_TYPES!=='undefined' ? OPS_TYPES.task : '개인업무', saved:at, takenBy:ME, owner:C.name, summary:d.title.slice(0,120), history:JSON.stringify({kind:'task', d, log:[{at, by:ME, what:`근태 「출근 확인」에서 만듦 (근무표 ${C.off} · 출근함)`}]})};
+        await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item}); items.push(item); }
+      MN.hidden=true; toast('나의 할일에 「근무표 변경」을 넣었습니다'); document.dispatchEvent(new CustomEvent('sy-att', {detail:{name:C.name, d:C.d}})); }
+    catch(e){ qn('#attNErr').textContent = e && e.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+((e && (e.code||e.message))||''); }
+    finally{ b.disabled=false; } };
   q('#attNone').onclick=()=>nShow(cur.name, cur.d, '');
-  function offCheck(){ const n=seoul(), r=recOf(ME, n.d); if(!r.in || r.out || r.none || r.offOk || !MN.hidden || !MI.hidden) return;
+  function offCheck(){ const n=seoul(), r=recOf(ME, n.d); if(!r.in || r.out || r.none || !MN.hidden || !MI.hidden || items.some(x=>x.id===schId(ME, n.d) && !x.deleted)) return;
     let v=''; try{ v=localStorage.getItem('sy_att_off')||''; }catch(_){} if(v===n.d+'|'+ME || /[?&]alert=1/.test(location.search)) return;
     const why=offWhy(n.d); if(why) nShow(ME, n.d, why); }
   q('#attOutNow').onclick=async()=>{ const b=q('#attOutNow'); b.disabled=true; err('');
