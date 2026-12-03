@@ -710,8 +710,12 @@ const LIST_SHOW_DEF = {'예약상담':false, '가예약':true, '예약확정':tr
 let listShow = {...LIST_SHOW_DEF, ...SY.readJSON('sayuwon_list_show', {})};
 let listSort = (()=>{ try{ return localStorage.getItem('sayuwon_list_sort')||'date'; }catch(_){ return 'date'; } })();   // 기본 방문일 순
 document.addEventListener('click', e=>{ const b=e.target.closest('#sortSeg button'); if(b){ listSort=b.dataset.o; try{ localStorage.setItem('sayuwon_list_sort', listSort); }catch(_){} renderList(); } });
-// 정렬: 방문일 순(가까운 날부터, 날짜 없으면 뒤) · 접수 순(최근 접수부터)
-const listOrder = (a,b) => listSort==='saved' ? String(b.saved||'').localeCompare(String(a.saved||'')) : ((a.date||'9999')).localeCompare(b.date||'9999') || String(a.saved||'').localeCompare(String(b.saved||''));
+// 접수 = 수정 기록의 「처음 저장」 시각 (없으면 통화 시작 · 저장 시각) · 마지막 수정 = 저장할 때마다 바뀌는 saved (2026-12-03 · 예전 「접수」 열은 saved 를 보여 사실상 마지막 수정이었음)
+// 「처음 저장」 줄이 없으면(예전 · 관리자 사이트에서 온 예약) 남은 시각(첫 기록 · 통화 시작 · 저장) 중 가장 이른 것
+const recvMemo = new Map();   // id → [saved, 접수] (저장할 때마다 다시 셈)
+const recvAt = r => { const m=recvMemo.get(r.id); if(m && m[0]===r.saved) return m[1]; const h=parseHist(r).h, f=h.find(x=>x&&x.first); const v=String((f&&f.t) || [h[0]&&h[0].t, r.callStart, r.saved].filter(Boolean).map(String).sort()[0] || ''); recvMemo.set(r.id, [r.saved, v]); return v; };
+// 정렬: 방문일 순(가까운 날부터, 날짜 없으면 뒤) · 접수 순(최근 접수부터) · 수정 순(최근 수정부터)
+const listOrder = (a,b) => listSort==='saved' ? recvAt(b).localeCompare(recvAt(a)) : listSort==='mod' ? String(b.saved||'').localeCompare(String(a.saved||'')) :((a.date||'9999')).localeCompare(b.date||'9999') || String(a.saved||'').localeCompare(String(b.saved||''));
 // 담당자: 이름(전화번호), 여러 명이면 쉼표로
 function contactCell(r){ const sp=v=>String(v||'').split(/\s*\/\s*/); const n=sp(r.contact), p=sp(r.phone);
   return n.map((x,i)=>[x.trim(), (p[i]||'').trim()]).filter(([x,y])=>x||y).map(([x,y])=>y ? `${esc(x)}(${esc(y)})` : esc(x)).join(', '); }
@@ -720,7 +724,8 @@ let listSearchT=null; document.addEventListener('input', e=>{ if(e.target.id!=='
 async function renderList(){
   // 예전 기록의 '단체예약'도 함께 (일반 문의·기타는 제외)
   const all=(await store.list()).filter(r=>['단체예약',...STAGES,...Object.keys(OLD_STAGE)].includes(r.callType||'단체예약'));
-  const del=id=>`<span class="row-acts"><button class="btn act-fix" data-fix="${id}" title="목록에 보이는 단계 · 전산 · 견적서 · 거래명세서 · 영업 담당 고치기 (남의 예약은 영업 담당만 · 사유 필수)">수정</button><button class="btn act-del" data-del="${id}" title="이 예약 삭제 (사유를 고른 뒤)">삭제</button></span>`;
+  const SVG=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;   // 수정 · 삭제 = 선 그림 아이콘 단추 (2026-12-03 · 헌법 열 .ic-btn)
+  const del=id=>`<span class="row-acts"><button type="button" class="ic-btn act-fix" data-fix="${id}" title="수정 (단계 · 전산 · 견적서 · 거래명세서 · 영업 담당 — 남의 예약은 영업 담당만 · 사유 필수)" aria-label="수정">${SVG('<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>')}</button><button type="button" class="ic-btn act-del" data-del="${id}" title="삭제 (사유를 고른 뒤)" aria-label="삭제">${SVG('<path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l1 12.5h9l1-12.5"/><path d="M10 11v5.5M14 11v5.5"/>')}</button></span>`;
   const needCall = r => /^자동 등록/.test(r.summary||'');
   const nCall = all.filter(needCall).length;
   // 단계: 시트 '통화 구분' 칸 (예전 이름은 normStage). 예전 '단체예약'은 결제 · 전산으로 판단. 관리자 사이트에서 온 예약은 예약확정
@@ -748,16 +753,17 @@ async function renderList(){
   const order = listSort==='date' && q ? (a,b)=>String(b.date||'').localeCompare(String(a.date||'')) || String(b.saved||'').localeCompare(String(a.saved||'')) : listOrder;
   const sorted=shown.slice().sort(order); listView = { shown:sorted, stageOf, erpOf };   // 엑셀로 내려받기에 씀 (표에 보이는 그대로)
   { const pb=$('#pastBar'); pb.classList.toggle('dim', !!q); $('#pastSum').textContent = `${sorted.length}건`; $('#pastSum').title = q ? '검색 결과 (검색 중에는 기간이 적용되지 않습니다)' : ''; $('#pastTo').min = pf || ''; }
-  $('#listBody').innerHTML=sorted.map(r=>`<tr class="r${isPast(r)?' past':''}${stageOf(r)==='예약취소'?' cancel':''}" data-id="${r.id}"><td class="num">${dateLabel(r.date)}</td><td>${stageTag(r)}</td><td>${needCall(r)?'<span class="tag call">전화 필요</span> ':''}${esc(r.org||(needCall(r)?`예약자 ${r.contact||''}`:''))}${needCall(r)?`<br><small class="hint">${esc((r.summary||'').replace(/^자동 등록 · 전화 필요 · /,''))}</small>`:''}</td><td class="contacts-cell">${contactCell(r)}</td><td class="num">${esc(r.people)}</td><td class="num">${esc((r.tin||'')+(r.tout?'~'+r.tout:''))}</td><td>${esc(mealSum(r))}</td><td>${docTag(r,"quote")}</td><td>${docTag(r,"stmt")}</td><td class="owner">${esc(r.owner||r.takenBy)}</td><td class="num">${fmt(r.saved)}</td><td class="acts">${del(r.id)}</td></tr>`).join('')
-    || `<tr><td colspan="12" class="hint">${q ? `'${esc(q)}'(으)로 찾은 예약이 없습니다.` : !pool.length ? '저장한 단체예약이 없습니다.' : '이 기간 · 보이는 단계에 해당하는 예약이 없습니다. 지난 예약은 기간의 시작 날짜를 앞으로 바꾸세요.'}</td></tr>`;
-  if(!sorted.length && !q && gWaiting()) $('#listBody').innerHTML=SY.skel('table', 8, {cols:12, label:'예약 목록을 불러오는 중'});   // 사본이 없고 처음 받는 중이면 「저장한 단체예약이 없습니다」 대신 스켈레톤 (2026-11-27 · js/group/07-store.js gWaiting)
+  $('#listBody').innerHTML=sorted.map(r=>`<tr class="r${isPast(r)?' past':''}${stageOf(r)==='예약취소'?' cancel':''}" data-id="${r.id}"><td class="num">${dateLabel(r.date)}</td><td>${stageTag(r)}</td><td>${needCall(r)?'<span class="tag call">전화 필요</span> ':''}${esc(r.org||(needCall(r)?`예약자 ${r.contact||''}`:''))}${needCall(r)?`<br><small class="hint">${esc((r.summary||'').replace(/^자동 등록 · 전화 필요 · /,''))}</small>`:''}</td><td class="contacts-cell">${contactCell(r)}</td><td class="num">${esc(r.people)}</td><td class="num">${esc((r.tin||'')+(r.tout?'~'+r.tout:''))}</td><td>${esc(mealSum(r))}</td><td>${docTag(r,"quote")}</td><td>${docTag(r,"stmt")}</td><td class="owner">${esc(r.owner||r.takenBy)}</td><td class="num">${fmt(recvAt(r))}</td><td class="num">${fmt(r.saved)}</td><td class="acts">${del(r.id)}</td></tr>`).join('')
+    || `<tr><td colspan="13" class="hint">${q ? `'${esc(q)}'(으)로 찾은 예약이 없습니다.` : !pool.length ? '저장한 단체예약이 없습니다.' : '이 기간 · 보이는 단계에 해당하는 예약이 없습니다. 지난 예약은 기간의 시작 날짜를 앞으로 바꾸세요.'}</td></tr>`;
+  if(!sorted.length && !q && gWaiting()) $('#listBody').innerHTML=SY.skel('table', 8, {cols:13, label:'예약 목록을 불러오는 중'});   // 사본이 없고 처음 받는 중이면 「저장한 단체예약이 없습니다」 대신 스켈레톤 (2026-11-27 · js/group/07-store.js gWaiting)
   // 캘린더 보기: 같은 단계 버튼 · 검색으로 고른 예약을 달력에. 검색어가 바뀌면 찾은 예약이 있는 달로 (앞으로 있을 가장 가까운 예약 · 없으면 가장 최근에 지난 예약 — 그 뒤 ‹ › 로 넘기는 것은 그대로)
   if(!q) calJumpQ=''; else if(cal && q!==calJumpQ){ calJumpQ=q; const ds=shown.map(r=>r.date).filter(Boolean).sort(), to=ds.find(d=>d>=today) || ds[ds.length-1]; if(to) calMonth=to.slice(0,7); }
   const calList = shown;
   paintListView(); if(cal) renderListCal(calList, stageOf, erpOf, needCall);
   document.querySelectorAll('#listBody tr.r').forEach(tr=>tr.onclick=async e=>{
-    if(e.target.dataset.del){ e.stopPropagation(); openDel(e.target.dataset.del); return; }
-    if(e.target.dataset.fix){ e.stopPropagation(); openFix(e.target.dataset.fix); return; }
+    const ab=e.target.closest('[data-del],[data-fix]');   // 아이콘 단추: 그림(svg)을 눌러도 단추로
+    if(ab && ab.dataset.del){ e.stopPropagation(); openDel(ab.dataset.del); return; }
+    if(ab && ab.dataset.fix){ e.stopPropagation(); openFix(ab.dataset.fix); return; }
     const r=cache.find(x=>x.id===tr.dataset.id); if(!r) return;
     openRecordG(r);
   });

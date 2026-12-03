@@ -110,7 +110,7 @@ header .db-time{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(-
 .cat-frame{width:min(1200px,100%);height:calc(100vh - 48px);background:var(--white);border-radius:var(--r-12);overflow:hidden;box-shadow:var(--shadow-5)}
 .cat-frame iframe{width:100%;height:100%;border:0;display:block}
 .mb-ck:has(input:checked){background:var(--pine-soft);border-color:var(--pine);color:var(--pine);font-weight:700}
-.row-acts{display:inline-flex;gap:4px;white-space:nowrap}
+.row-acts{display:inline-flex;gap:2px;white-space:nowrap}   /* 수정 · 삭제 아이콘 단추 (.ic-btn · 2026-12-03) */
 .btn.danger{background:var(--red);border-color:var(--red);color:var(--white);font-weight:700}
 /* 예약 내용 아래 버튼 줄: 위아래 내용과 떨어진 한 덩어리 */
 .act-bar{display:flex;gap:3px;margin-left:auto;flex:none}   /* 예약 단계와 같은 줄 오른쪽 */
@@ -479,11 +479,6 @@ body.locked #saveBtn{display:none}
 .modal .list .tw{overflow:auto;flex:1;min-height:0}
 .modal .list th.acts,.modal .list td.acts{position:sticky;right:0;background:var(--card);box-shadow:-6px 0 6px -6px var(--black-a25);text-align:center;z-index:1}   /* 수정 · 삭제는 오른쪽 끝에 늘 보이게 */
 .modal .list tr.r:hover td.acts{background:var(--card-2)}
-.row-acts .btn{font-weight:700}
-.row-acts .act-fix{border-color:var(--green-34a);color:var(--green-34a);background:var(--green-96)}
-.row-acts .act-fix:hover{background:var(--green-93a)}
-.row-acts .act-del{border-color:var(--red);color:var(--red);background:var(--red-soft)}
-.row-acts .act-del:hover{background:var(--orange-86)}
 .modal .list h2{flex-wrap:wrap}
 /* 사담·마방·프로그램 접기 */
 .opt-bar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:12px}   /* 5개(사담 · 몽몽마방 · 개별 · 시간 프로그램 · 굿즈)를 한 줄에 */
@@ -1515,6 +1510,7 @@ html.g-start #startBox{display:flex;flex-direction:column;justify-content:center
 .past-bar .dbox input.dtxt{height:30px;width:122px;font-size:var(--fs-13)}
 .past-bar .pb-til{color:var(--muted)}
 .past-bar.dim .dbox,.past-bar.dim #pastClear,.past-bar.dim b,.past-bar.dim .pb-til{opacity:.45}
+@media (max-width:700px){ .list-bar #pastBar{margin-left:0} .past-bar{flex-wrap:wrap;white-space:normal} }   /* 휴대폰: 기간 줄이 목록 상자 밖으로 넘치지 않게 줄바꿈 (2026-12-03) */
 /* 과업 알림의 체크 칸 (2026-11-26 · 나의 할일 「오늘 마감」과 같은 체크 칸을 줄 맨 앞에) */
 #tbdList .my-ck{flex:none;margin-right:2px}
 #tbdList .my-ck input{width:18px;height:18px}
