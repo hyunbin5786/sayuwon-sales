@@ -102,7 +102,7 @@ main{max-width:1400px}
   .login:not(.open){display:none}
   .login.open{position:fixed;z-index:1500;left:16px;right:16px;top:50%;transform:translateY(-50%);max-width:380px;margin:0 auto;box-shadow:var(--shadow-5)}   /* 「로그인」 버튼을 누르면 창으로 */
   .login.open:not([hidden]) ~ .login-bg{display:block;position:fixed;inset:0;z-index:1499;background:var(--overlay)}
-  .login.open button.login-x{display:flex;top:16px;right:14px;width:40px;height:40px}   /* 「로그인」 제목과 같은 줄 오른쪽 끝 · 색 · 굵기 · 초점 표시는 공통 모양(css/menu.css .win-x) */
+  .login.open button.login-x{display:flex;top:19px;right:17px}   /* 「로그인」 제목과 같은 줄 오른쪽 끝 · 자리만 (모양 · 크기는 공통 css/menu.css .win-x) */
 }
 /* 대시보드 4열 (2026-11-18): 개인고객 전화 · 단체고객 전화 · 기타 개인 할일 · 개인 할일 보기 */
 .dcols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:start}
@@ -461,7 +461,7 @@ a.dtd-x{text-decoration:none;display:block}   /* 등록된 곳이 있는 과업 
 .dk-e{background:var(--yellow-91a);color:var(--yellow-41a)}
 /* 예약 팝업 (단체 · 개인고객 화면을 머리줄 없이) */
 .recpop .box{position:relative}
-.recpop button.rp-x{top:6px;right:8px;width:28px;height:28px}   /* 2026-11-27: 「닫기」 글자 버튼 → × · 안의 화면을 덜 가리게 상자만 작게 — 색 · 굵기 · 초점 표시는 공통 모양(css/menu.css .win-x) */
+.recpop button.rp-x{top:8px;right:8px}   /* 2026-11-27: 「닫기」 글자 버튼 → × · 자리만 (모양 · 크기는 공통 css/menu.css .win-x · 2026-12-03) */
 /* 2026-11-25 고침: 단체고객 · 개인고객 이름도 개인 업무와 같은 글자 서식 · 바로가기 = 구분 옆 회색 돋보기 (올리면 「바로가기」) */
 .dtd-name{flex:1;font-size:var(--fs-12-5);font-weight:400}
 /* ===== 캘린더 새 창 (2026-11-25 · ./?cal=1 · 캘린더 옆 ↗ 버튼): 캘린더 상자만 창 가득 · 첫 화면처럼 계속 새로 받음 ===== */
