@@ -52,7 +52,11 @@
 
   // ---------- 모양 (공통 값 이름만 · 버튼은 css/menu.css 의 .btn) ----------
   const st=document.createElement('style');
-  st.textContent=`header .att-hbtn{flex:none;height:30px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--white-a45);background:var(--white-a12);color:var(--bg);border-radius:var(--r-7);font:600 var(--fs-13) var(--sans);cursor:pointer;white-space:nowrap}
+  st.textContent=`header .att-hd{flex:none;display:inline-flex;align-items:center;gap:8px}
+header .att-hin{flex:none;background:none;border:0;padding:0 2px;color:var(--bg);font:500 var(--fs-13) var(--sans);cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}
+header .att-hin b{font-weight:700;margin-left:4px}
+header .att-hin[hidden]{display:none}
+header .att-hbtn{flex:none;height:30px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--white-a45);background:var(--white-a12);color:var(--bg);border-radius:var(--r-7);font:600 var(--fs-13) var(--sans);cursor:pointer;white-space:nowrap}
 header .att-hbtn:hover{background:var(--white-a25)}
 header .att-hbtn.done{background:none;border-color:var(--white-a25);font-weight:500}
 .att-modal{position:fixed;inset:0;z-index:1600;background:var(--overlay);display:flex;align-items:flex-start;justify-content:center;padding:80px 16px;overflow:auto}
@@ -62,7 +66,22 @@ header .att-hbtn.done{background:none;border-color:var(--white-a25);font-weight:
 .att-nav{display:flex;align-items:center;gap:6px;margin-bottom:12px}
 .att-nav b{flex:1;text-align:center;font-size:var(--fs-15)}
 .att-nav button{width:34px;height:34px;border:1px solid var(--line);border-radius:var(--r-7);background:var(--white);color:var(--ink);font:var(--fs-16) var(--sans);cursor:pointer}
-.att-big{width:100%;margin-bottom:12px}
+.att-now{text-align:center;font:700 var(--fs-34) var(--sans);color:var(--pine);font-variant-numeric:tabular-nums;letter-spacing:1px;line-height:1.1;margin:0 0 10px}
+.att-now small{font-size:var(--fs-18);font-weight:600;color:var(--muted);margin-left:2px}
+.att-now[hidden]{display:none}
+.att-ios{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.att-io{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:8px 6px;background:var(--card-2);border:1px solid var(--line);border-radius:var(--r-8)}
+.att-io > span{font-size:var(--fs-12);color:var(--muted)}
+.att-io input{width:100%;max-width:120px;box-sizing:border-box;height:var(--field-h);border:1px solid transparent;border-radius:var(--r-7);background:none;padding:0 4px;text-align:center;font:700 var(--fs-20) var(--sans);color:var(--muted);font-variant-numeric:tabular-nums}
+.att-io input:hover{border-color:var(--line);background:var(--white)}
+.att-io input:focus{outline:none;border-color:var(--pine);background:var(--white)}
+.att-io.done{background:var(--pine-soft);border-color:var(--pine-soft)}
+.att-io.done > span,.att-io.done input{color:var(--pine)}
+.att-io .btn[hidden]{display:none}
+.att-go{display:flex;gap:8px;margin-top:10px}
+.att-go .btn{flex:1}
+.att-go .btn[hidden],.att-go[hidden]{display:none}
+.att-win .sy-helpbox{margin:0 0 12px}
 .att-row{display:flex;align-items:center;gap:8px;margin-top:8px}
 .att-row span{flex:none;width:40px;color:var(--muted);font-size:var(--fs-13)}
 .att-row input{flex:1;min-width:0;box-sizing:border-box;height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-7);background:var(--white);padding:0 10px;font:var(--fs-14) var(--sans);color:var(--ink)}
@@ -75,29 +94,37 @@ header .att-hbtn.done{background:none;border-color:var(--white-a25);font-weight:
 .att-btns{display:flex;justify-content:flex-end;margin-top:14px}
 .att-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:1700;background:var(--gray-25);color:var(--white);border-radius:var(--r-9);padding:9px 16px;font:var(--fs-13-5) var(--sans);box-shadow:var(--shadow-3)}
 .att-toast[hidden]{display:none}
-@media (max-width:700px){ .att-modal{padding:12px 8px} .att-win{max-width:none} }`;
+@media (max-width:700px){ .att-modal{padding:12px 8px} .att-win{max-width:none} .att-btns .btn{flex:1} }`;
   document.head.appendChild(st);
   const toastEl=document.createElement('div'); toastEl.className='att-toast'; toastEl.hidden=true; toastEl.setAttribute('role', 'status'); document.body.appendChild(toastEl);
   const toast=m=>SY.toast(m, 2600, toastEl);   // 공통 알림 (js/common.js) — 이 창 전용 칸
 
   // ---------- 머리줄 단추 ----------
-  const hd=document.querySelector('header'); const hb=document.createElement('button'); hb.type='button'; hb.className='att-hbtn'; hb.textContent='퇴근 찍기';
-  if(hd){ const after=['.smenu-my', '[data-mypop]', '#myOpenBtn', '.me', '.sys-me'].map(s=>hd.querySelector(s)).find(Boolean); if(after) after.after(hb); else hd.appendChild(hb); }   // 「나의 할일」 바로 뒤
+  //  2026-12-03 운영팀 「헤더에 출근 시간을 적어주고 그 옆에 퇴근찍기 버튼 · 근태의 내용도 헤더에」: 「출근 08:00」(출근이 있을 때 · 누르면 근태 창) + 「퇴근 찍기」(찍었으면 「퇴근 18:02」 · 누르면 근태 창)
+  const hd=document.querySelector('header'), hw=document.createElement('span'); hw.className='att-hd';
+  hw.innerHTML='<button type="button" class="att-hin" hidden></button><button type="button" class="att-hbtn">퇴근 찍기</button>';
+  const hin=hw.querySelector('.att-hin'), hb=hw.querySelector('.att-hbtn');
+  if(hd){ const after=['.smenu-my', '[data-mypop]', '#myOpenBtn', '.me', '.sys-me'].map(s=>hd.querySelector(s)).find(Boolean); if(after) after.after(hw); else hd.appendChild(hw); }   // 「나의 할일」 바로 뒤
   function paint(){ const n=seoul(), r=recOf(ME, n.d); hb.textContent = r.out ? `퇴근 ${r.out}` : '퇴근 찍기'; hb.classList.toggle('done', !!r.out);
-    hb.title = `오늘 근태 · 출근 ${r.in||'-'} · 퇴근 ${r.out||'-'}`; }
-  hb.addEventListener('click', ()=>open(ME, seoul().d));
+    hb.title = `오늘 근태 · 출근 ${r.in||'-'} · 퇴근 ${r.out||'-'}`; hin.title=hb.title;
+    hin.hidden=!r.in; hin.innerHTML = r.in ? `출근<b>${esc(r.in)}</b>` : ''; }
+  hw.addEventListener('click', e=>{ if(e.target.closest('button')) open(ME, seoul().d); });
 
   // ---------- 창 (그날 출근 · 퇴근 · 고치기) ----------
   const M=document.createElement('div'); M.className='att-modal'; M.hidden=true;
-  M.innerHTML=`<section class="att-win" role="dialog" aria-modal="true" aria-labelledby="attT" tabindex="-1"><h2 id="attT">근태</h2><button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
+  //  2026-12-03 운영팀 「근무일정표 2열의 출근 퇴근 ui 가 마음에 들어 · 헤더의 퇴근찍기 ui 도 그렇게」: 날짜 / 지금 시각(크게 · 오늘 · 내 것일 때) / 출근 · 퇴근 두 칸(누르면 시각 고르기) / 찍기 단추(가로로 꽉)
+  //  제목 옆 「?」 = 출근 · 퇴근이 찍히는 과정 (헌법 열하나 · 설정의 기본 출근 · 퇴근 시각을 읽어 씀 · helpText)
+  M.innerHTML=`<section class="att-win" style="--win-top-w:70px" role="dialog" aria-modal="true" aria-labelledby="attT" tabindex="-1"><h2 class="sy-ttl"><span id="attT">근태</span><button type="button" class="sy-help" id="attHelpBtn" aria-expanded="false" aria-controls="attHelp" title="출근 · 퇴근이 찍히는 과정" aria-label="출근 · 퇴근이 찍히는 과정">?</button></h2><button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
+    <div class="sy-helpbox" id="attHelp" hidden></div>
     <div class="att-nav"><button type="button" data-attmv="-1" aria-label="전날">‹</button><b id="attD"></b><button type="button" data-attmv="1" aria-label="다음날">›</button></div>
-    <button type="button" class="btn primary lg att-big" id="attOutNow">퇴근 찍기</button>
-    <div class="att-row"><span>출근</span><input id="attIn" data-tp="1" inputmode="numeric" placeholder="--:--" autocomplete="off"></div>
-    <div class="att-row"><span>퇴근</span><input id="attOut" data-tp="1" inputmode="numeric" placeholder="--:--" autocomplete="off"><button type="button" class="btn" id="attOutClr">초기화</button></div>
+    <div class="att-now" id="attNow" hidden></div>
+    <div class="att-ios"><label class="att-io" id="attInBox"><span>출근</span><input id="attIn" data-tp="1" inputmode="numeric" placeholder="--:--" autocomplete="off"></label>
+      <div class="att-io" id="attOutBox"><span>퇴근</span><input id="attOut" data-tp="1" inputmode="numeric" placeholder="--:--" autocomplete="off" aria-label="퇴근"><button type="button" class="btn sm" id="attOutClr">초기화</button></div></div>
+    <div class="att-go" id="attGo"><button type="button" class="btn primary" id="attInNow">출근 찍기</button><button type="button" class="btn primary" id="attOutNow">퇴근 찍기</button></div>
     <div class="att-row" id="attWhyRow" hidden><span>사유 *</span><select class="sy-sel" id="attWhy"></select></div>
     <div class="att-row" id="attEtcRow" hidden><span></span><input id="attEtc" maxlength="60" placeholder="사유를 적어 주세요" data-ime="ko" autocomplete="off"></div>
     <p class="att-err" id="attErr"></p>
-    <div class="att-btns"><button type="button" class="btn primary" id="attSave">저장</button></div></section>`;
+    <div class="att-btns win-top"><button type="button" class="btn primary" id="attSave">저장</button></div></section>`;
   document.body.appendChild(M);
   const q=s=>M.querySelector(s); let cur={name:ME, d:''}, base='', punchT='';
   const snap=()=>JSON.stringify([q('#attIn').value.trim(), q('#attOut').value.trim()]);
@@ -110,11 +137,24 @@ header .att-hbtn.done{background:none;border-color:var(--white-a25);font-weight:
   const dirty=()=>{ const ch=snap()!==base; q('#attSave').classList.toggle('dirty', ch); q('#attWhyRow').hidden=!ch; q('#attOutClr').hidden=!q('#attOut').value.trim();
     const s=q('#attWhy'), L=ch ? whyOpts() : [], v=s.value;
     if(s.dataset.k!==L.join('|')){ s.dataset.k=L.join('|'); s.innerHTML=`<option value="">고르세요</option>${L.map(x=>`<option${x===v ? ' selected' : ''}>${esc(x)}</option>`).join('')}`; }
-    q('#attEtcRow').hidden = !ch || s.value!==ATT_ETC; };
+    q('#attEtcRow').hidden = !ch || s.value!==ATT_ETC;
+    q('#attInBox').classList.toggle('done', !!q('#attIn').value.trim()); q('#attOutBox').classList.toggle('done', !!q('#attOut').value.trim()); };
+  const clk=()=>{ const t=new Date(), p=n=>String(n).padStart(2,'0'); return `${p(t.getHours())}:${p(t.getMinutes())}<small>:${p(t.getSeconds())}</small>`; };
+  setInterval(()=>{ const c=q('#attNow'); if(!M.hidden && !c.hidden) c.innerHTML=clk(); }, 1000);
+  //  「?」 설명 — 지금 설정 값(근무일정표 설정의 기본 출근 · 퇴근)으로 씀
+  const hm=m=>`${String(Math.floor(((m%1440)+1440)%1440/60)).padStart(2,'0')}:${String(((m%60)+60)%60).padStart(2,'0')}`;
+  const helpText=()=>{ const D=DEF(), i=tm(D.in), o=tm(D.out);
+    return `<p><b>출근</b></p><ul><li>그날 처음 보조시스템을 열면 저절로 찍힙니다 (어느 화면이든 · 새벽 4시부터).</li><li>${hm(i+60)}까지 들어오면 기본 출근 ${D.in}, 그 뒤면 들어온 시각으로 찍힙니다. 「출근 찍기」 단추도 같습니다.</li><li>근무표에서 쉬는 날 · 하루 휴가인 날은 찍히지 않습니다.</li></ul>`
+      + `<p><b>퇴근</b></p><ul><li>「퇴근 찍기」를 누른 시각으로 찍힙니다.</li><li>${hm(o-60)} 전 · ${hm(o+60)} 뒤에 누르면 사유를 고릅니다.</li><li>출근 없이 퇴근을 찍으면 출근은 ${D.in}으로 들어갑니다.</li><li>퇴근을 찍지 않은 날은 다음에 처음 들어올 때 모아서 ${D.out} 퇴근으로 처리할지 묻습니다.</li></ul>`
+      + `<p><b>고치기</b></p><ul><li>출근 · 퇴근 칸을 누르면 시각을 고를 수 있고, 고치거나 퇴근을 초기화하면 사유를 골라 저장합니다. 모두 수정 기록에 남습니다.</li></ul>`; };
+  q('#attHelpBtn').onclick=()=>{ const b=q('#attHelpBtn'), h=q('#attHelp'), on=h.hidden; if(on) h.innerHTML=helpText(); h.hidden=!on; b.classList.toggle('on', on); b.setAttribute('aria-expanded', String(on)); };
   function fill(){ const r=recOf(cur.name, cur.d), n=seoul(), mine=cur.name===ME, td=cur.d===n.d;
     q('#attT').textContent = mine ? '근태' : `근태 · ${cur.name}`; q('#attD').textContent=dlab(cur.d)+(td ? ' 오늘' : '');
     q('#attIn').value=r.in||''; q('#attOut').value=r.out||''; q('#attWhy').value=''; q('#attEtc').value=''; q('#attErr').textContent=''; punchT='';
-    const big=q('#attOutNow'); big.hidden = !(td && mine) || !!r.out; big.textContent = `퇴근 찍기 (지금 ${n.t})`;   // 이미 찍은 퇴근은 다시 찍지 않고 아래 칸에서 사유와 함께 고침 (2026-12-02)
+    const now=td && mine; q('#attNow').hidden=!now; if(now) q('#attNow').innerHTML=clk();
+    q('#attInNow').hidden = !now || !!r.in || !!r.out; q('#attOutNow').hidden = !now || !!r.out;   // 이미 찍은 퇴근은 다시 찍지 않고 퇴근 칸에서 사유와 함께 고침 (2026-12-02)
+    q('#attOutNow').classList.toggle('primary', !!r.in); q('#attGo').hidden = q('#attInNow').hidden && q('#attOutNow').hidden;
+    if(!q('#attHelp').hidden) q('#attHelp').innerHTML=helpText();
     base=snap(); dirty(); }
   async function open(name, d){ cur={name:String(name||ME), d:d||seoul().d}; M.hidden=false; fill(); q('.att-win').focus();
     if(!window.syTimePick && !document.querySelector('script[src*="js/timepick.js"]')){ const s=document.createElement('script'); s.src=((/\/document\//.test(location.pathname)) ? '../' : '')+'js/timepick.js?v='+(((document.querySelector('script[src*="js/menu.js"]')||{}).src||'').match(/[?&]v=([\w-]+)/)||[])[1]; document.body.appendChild(s); }
@@ -135,7 +175,7 @@ header .att-hbtn.done{background:none;border-color:var(--white-a25);font-weight:
   async function punchOut(){ const n=seoul(); try{ await pull(); }catch(_){}
     const r=recOf(ME, n.d); if(r.out){ open(ME, n.d); return null; }
     if(band(n.t)){ if(M.hidden || cur.name!==ME || cur.d!==n.d) await open(ME, n.d);
-      punchT=n.t; q('#attOut').value=n.t; autoIn(); q('#attOutNow').hidden=true; dirty(); err(band(n.t)==='early' ? '기본 퇴근 시각보다 이른 퇴근입니다. 사유를 골라 주세요.' : '기본 퇴근 시각보다 늦은 퇴근입니다. 사유를 골라 주세요.'); q('#attWhy').focus(); return null; }
+      punchT=n.t; q('#attOut').value=n.t; autoIn(); q('#attGo').hidden=true; dirty(); err(band(n.t)==='early' ? '기본 퇴근 시각보다 이른 퇴근입니다. 사유를 골라 주세요.' : '기본 퇴근 시각보다 늦은 퇴근입니다. 사유를 골라 주세요.'); q('#attWhy').focus(); return null; }
     const IN=DEF().in, x=await save(ME, n.d, y=>{ if(y.out) return false; y.out=n.t; if(!y.in){ y.in=IN; y.auto=1; } }, `퇴근 ${n.t}`);
     if(x){ close(); toast(`퇴근 ${n.t} 찍었습니다`); } else { open(ME, n.d); }
     return x; }
@@ -146,6 +186,8 @@ header .att-hbtn.done{background:none;border-color:var(--white-a25);font-weight:
     if(x) toast(`출근 ${IN} 으로 찍었습니다`); return x; }
   q('#attOutNow').onclick=async()=>{ const b=q('#attOutNow'); b.disabled=true; err('');
     try{ await punchOut(); } catch(e){ fail(e); } finally{ b.disabled=false; } };
+  q('#attInNow').onclick=async()=>{ const b=q('#attInNow'); b.disabled=true; err('');
+    try{ const x=await punchIn(); if(x && !M.hidden) fill(); } catch(e){ fail(e); } finally{ b.disabled=false; } };
   q('#attOutClr').onclick=()=>{ q('#attOut').value=''; dirty(); q('#attWhy').focus(); };
   q('#attEtc').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); q('#attSave').click(); } });   // 퇴근 초기화 = 퇴근 칸을 비움 → 사유 적고 저장 (그러면 나의 할일 「퇴근 찍기」가 다시 생김)
   q('#attSave').onclick=async()=>{ if(snap()===base){ close(); return; } const vo=q('#attOut').value.trim(), vi=q('#attIn').value.trim() || (vo ? DEF().in : ''), ti=vi ? normT(vi) : '', to=vo ? normT(vo) : '';
