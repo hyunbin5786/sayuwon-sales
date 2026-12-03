@@ -347,7 +347,6 @@ const SY = Object.freeze({
 const SY_DEV = (function(){
   const DEV_PAGES = {
     'stock.html':'재고관리', 'press.html':'홍보 기자 리스트', 'manual.html':'고객 응대 매뉴얼',
-    'work.html':'근무일정표',   // 2026-12-01 만드는 중 (배포 사이트 첫 화면은 이 줄이 있는 동안 예전처럼 공지사항)
     'fuel.html':'유류비 지불증',   // 2026-12-03 첫 판 (운영팀이 나중에 발전시킨 뒤 배포)
   };
   const host=location.hostname, path=location.pathname;

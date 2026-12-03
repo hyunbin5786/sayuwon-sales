@@ -13,6 +13,7 @@
 
 | 날짜 | 화면 | 무엇이 바뀌었나 | 어디까지 |
 |---|---|---|---|
+| 2026-12-03 | 근무일정표 · 근태 · 첫 화면 | **근무일정표를 배포 사이트에도 공개** — 메뉴의 「test에만 보임」 이름표가 빠지고, 배포 사이트에서도 근무일정표 · 머리줄 근태(출근 · 퇴근 찍기) · 첫 화면 캘린더의 그날 근무자 · 「다음 달 근무표 만들기」 공통 업무가 보임 (유류비 지불증은 그대로 테스트에만) | test 에만 |
 | 2026-12-03 | 견적서 시작 창 「고객 견적 요청」 | 불러오는 동안 보이는 회색 줄(스켈레톤)을 **네 줄 → 한 줄**로 — 창이 길어졌다 줄며 화면 가로가 흔들리던 것 | 메인까지 |
 | 2026-12-03 | 첫 화면 | 비 · 눈 오는 날의 작은 전국 지도 아래에 **「자세히 보기」** 단추(흰 바탕 · 누르면 큰 지도)와 **범례**(강수량 색 · 눈 · 사유원) | 메인까지 |
 | 2026-12-03 | 첫 화면 | 날씨 제목 아래에 **기상특보** 한 줄(군위에 특보가 있는 날만 · 주의보 주황 · 경보 빨강 · 누르면 기상청 특보 화면) · **서버 코드도 바뀜** · 공공데이터포털에서 「기상청_기상특보 조회서비스」도 활용신청해야 보임 | 메인까지 |
@@ -52,8 +53,6 @@
 | 2026-12-03 | 첫 화면 캘린더 | 일정 추가: 캘린더에서 날짜를 고르고 ＋ 를 누르면 **그 날짜가 저절로 들어감** · 시간은 날짜 칸 옆 **「시간 입력」 단추**를 눌렀을 때만 받음(기본은 시간 없음 · 고르면 단추에 「10:00~11:00」 · 「하루 종일」을 고르면 다시 빠짐) · 기간 일정에는 단추가 안 보임 | 메인까지 |
 | 2026-12-03 | 근무일정표 | 이름표를 끌어 놓을 때 뜨는 「근무 옮기기」 창: 「그냥 옮기기」를 **「옮기기」**로 · **「옮기기」 · 「맞바꾸기」 두 개가 늘 보임**(맞바꿀 사람이 없는 칸이면 「맞바꾸기」는 흐리게 · 못 고름) · 사유는 늘 골라야 함 | 메인까지 |
 | 2026-12-03 | 근무일정표 | 근무표가 없는 달에 「○년 ○월 근무표가 없습니다」 글을 없애고 **「근무표 만들기」 단추만 1열(달력 칸) 가운데**에 · 휴대폰은 단추가 가로로 꽉 차게 | 메인까지 |
-| 2026-12-03 | 유류비 지불증 | 넓은 PC 에서 **두 칸으로** — 1열 지불증 · 2열 유류비 잔여량(작게) · 페이지는 움직이지 않고 **표의 줄만 스크롤**(제목 · 찾기 줄 · 표 머리줄 · 잔여량은 그대로) · 휴대폰은 예전 그대로 | 메인까지 |
-| 2026-12-03 | 나의 할일 · 과업 알림 · 근태 | **「퇴근 찍기」 과업에 시각 18:00** (근무일정표 「기본 설정」의 퇴근 시각을 따름) — 나의 할일 · 첫 화면 오늘까지에 「18:00」이 보이고, 그 시각이 되면 시각을 넣은 과업처럼 과업 알림 창이 저절로 뜸(「열기」 = 근태 창) | 메인까지 |
 
 ## 처음이라면
 
@@ -86,7 +85,7 @@
 
 | 메뉴 | 화면 | 파일 | 열기 | 상태 |
 |---|---|---|---|---|
-| — | 첫 화면 (로그인 · 대시보드 · 캘린더(고른 날의 근무자 회색 상자 — 테스트에만) · 공지사항) | `index.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/) | 쓰는 중 |
+| — | 첫 화면 (로그인 · 대시보드 · 캘린더(고른 날의 근무자 회색 상자) · 공지사항) | `index.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/) | 쓰는 중 |
 | — | 나의 할일 | `group.html?my=1` | [배포](https://hyunbin5786.github.io/sayuwon-sales/group.html?my=1) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/group.html?my=1) | 쓰는 중 |
 | 예약보조 › 고객 응대 접수 | 개인고객 응대 | `personal.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/personal.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/personal.html) | 쓰는 중 |
 | 예약보조 › 고객 응대 접수 | 단체고객 응대 | `group.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/group.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/group.html) | 쓰는 중 |
@@ -101,8 +100,8 @@
 | 예약보조 › 고객 응대 보조 | 대관 규정 및 상품 | `rent.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/rent.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/rent.html) | 쓰는 중 |
 | 예약보조 › 고객 응대 보조 | 협업 여행사 할인 현황 | `agency.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/agency.html) | 쓰는 중 (로그인 없이는 보기만) |
 | 운영보조 › 예약현황 공유 | 몽몽마방 · 대관 · 도슨트 · 프로그램 · 음료쿠폰 예약 목록 (로그인 없이 보기) | `group.html?book=mb` (`rent` · `docent` · `prog` · `coupon`) | [배포](https://hyunbin5786.github.io/sayuwon-sales/group.html?book=mb) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/group.html?book=mb) | 쓰는 중 |
-| 운영보조 › 운영 참고 자료 | 근무일정표 (PC: 한 달 표 · 끌어 고침 + 오른쪽 그날 출퇴근 / 휴대폰: 달력 + 그날 근무자 · 출퇴근) | `work.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/work.html) | 테스트에만 |
-| 모든 화면 머리줄 | 근태 — 출근 · 퇴근 찍기 (자동 출근 · 「퇴근 찍기」 단추 · 나의 할일 · 캘린더 근무자 이름으로 고치기) | `js/att.js` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/) | 테스트에만 |
+| 운영보조 › 운영 참고 자료 | 근무일정표 (PC: 한 달 표 · 끌어 고침 + 오른쪽 그날 출퇴근 / 휴대폰: 달력 + 그날 근무자 · 출퇴근) | `work.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/work.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/work.html) | 쓰는 중 |
+| 모든 화면 머리줄 | 근태 — 출근 · 퇴근 찍기 (자동 출근 · 「퇴근 찍기」 단추 · 나의 할일 · 캘린더 근무자 이름으로 고치기) | `js/att.js` | [배포](https://hyunbin5786.github.io/sayuwon-sales/) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/) | 쓰는 중 |
 | 운영보조 › 운영 참고 자료 | 분실물 찾기 (접수 · 찾기는 로그인 없이) | `lost.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/lost.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/lost.html) | 쓰는 중 |
 | 운영보조 › 운영 참고 자료 | 사고현황 접수 | `accident.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/accident.html) | 쓰는 중 |
 | 운영보조 › 운영 참고 자료 | 재고관리 | `stock.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/stock.html) | 테스트에만 |
