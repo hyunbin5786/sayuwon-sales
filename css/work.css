@@ -333,3 +333,4 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-fxdel td{color:var(--muted)}
 .wk-fxed{display:flex;gap:4px;align-items:center}
 .wk-fxed input{min-width:0;flex:1;height:var(--btn-sm-h);padding:0 6px;border:1px solid var(--line);border-radius:var(--r-6);font:var(--fs-12-5) var(--sans)}
+.wk-admro{font-size:var(--fs-13)}

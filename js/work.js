@@ -79,7 +79,7 @@
     const st=$('#state'), R=cmRuleOf(), own=SY.names(R.owner);
     st.innerHTML = (W ? (W.fixed ? `<span class="wk-tag ok">확정</span><small>${esc(SY.dateDisp(String(W.fixed.at||'').slice(0,10)))} · ${esc(W.fixed.by||'')}</small>` : `<span class="wk-tag">작성 중</span>`) : '')
       + (own.length ? `<small>담당 ${esc(own.join(', '))}</small>` : '');
-    $('#fixBtn').hidden = !W || !!W.fixed; $('#ruleBtn').hidden = !W; $('#logBtn').hidden = !W; $('#gridXl').hidden = !W;
+    $('#fixBtn').hidden = !W || !!W.fixed; $('#ruleBtn').hidden = !W; $('#logBtn').hidden = !W; $('#gridXl').hidden = !W; $('#sumBtn').hidden = !isAdm();
     if(!selDay || selDay.slice(0,7)!==ym) selDay = today.slice(0,7)===ym ? today : `${ym}-01`;
     LVA=opsLeaves(items); attPaint(); minePaint(); lvPaint(); sumPaint();
     if(!loaded){ $('#body').innerHTML=SY.skel('list', 6, {label:'근무표를 불러오는 중'}); return; }
@@ -188,12 +188,37 @@
         a2.push([d, DN[dowOf(d)], show(p.n), x.pos || '근무표에 없음', x.e.in||'', x.e.out||'', x.min ? hm(x.min) : '', x.late||'', ST[x.k], x.lv ? x.lv.kind : '', x.r.in||'', x.r.out||'', x.r.login||'', (x.r.fix && !x.r.fix.del && x.r.fix.why)||'']); }));
       const wb=XLSX.utils.book_new(), w1=XLSX.utils.aoa_to_sheet(a1), w2=XLSX.utils.aoa_to_sheet(a2);
       w1['!cols']=[12,10,8,16,14,8,8,9,9].map(wch=>({wch})); w2['!cols']=[12,6,12,12,8,8,16,9,12,10,10,10,10,24].map(wch=>({wch}));
+      //  첫 장 「근무표」 = 운영팀 보고 양식 (2026-12-03 「엑셀은 이렇게 정리되도록 · 이게 보고 양식」): 줄 = 날짜(요일 · 일) · 열 = 사람 · 칸 = 출근~퇴근 / 휴 / 휴가 이름(대체 휴무 = 대휴) / - (근무자가 아님)
+      const staff=(W && W.staff)||[], lvName = k => k==='대체 휴무' ? '대휴' : String(k||'').replace(/\s+/g, '');
+      const rcell = (p, x) => { if(!x) return '-';
+        if(['ok','late','dflt','extra'].includes(x.k)) return `${x.e.in}~${x.e.out}`;
+        if(x.k==='on') return `${x.e.in}~`;
+        if(x.k==='half') return x.e.in && x.e.out ? `${x.e.in}~${x.e.out}` : lvName(x.lv.kind);
+        if(x.k==='lv' || x.k==='sub') return lvName(x.lv.kind);
+        if(x.k==='plan') return '';
+        return staff.includes(p.n) ? '휴' : '-'; };
+      const a0=[[`${v.slice(2,4)}년`, `${+v.slice(5)}월`, ...P.map(p=>show(p.n))],
+        ...monthDays(v).map(d=>[DN[dowOf(d)], +d.slice(8), ...P.map(p=>rcell(p, p.days.find(y=>y.d===d)))])];
+      const w0=XLSX.utils.aoa_to_sheet(a0); w0['!cols']=[6, 5, ...P.map(()=>12)].map(wch=>({wch})); w0['!freeze']={xSplit:2, ySplit:1}; XLSX.utils.book_append_sheet(wb, w0, '근무표');
       XLSX.utils.book_append_sheet(wb, w1, '집계'); XLSX.utils.book_append_sheet(wb, w2, '일별 기록');
       XLSX.writeFile(wb, `근태_${v}.xlsx`); }
     catch(e){ toast('엑셀을 만들지 못했습니다'); } finally{ b.disabled=false; } }
   $('#sumXl').onclick = sumXl;
   //  근무 집계 = 창 (2026-12-02 운영팀 「근무 집계는 매일 보여줄 필요가 없고 수정 기록 옆 버튼 → 팝업」)
-  $('#sumBtn').onclick = () => { sumPaint(); openM('#sumModal'); };
+  //  근무 집계 = 근태 관리자만 (2026-12-03 운영팀 「근태 관리자를 처음에 지정할 수 있게 · 근무 집계는 그 담당자만」) — 아직 정하지 않았으면 누를 때 먼저 「근태 관리자」 창
+  let admSel=[], admBase='[]';
+  const admPaint = () => { $('#admWho').innerHTML=SY.whoBtn({sel:admSel, names:memNames, def:'고르기', attrs:'data-admfirst="1"', cls:'wk-who'}); $('#admSave').classList.toggle('dirty', JSON.stringify(admSel)!==admBase); };
+  document.addEventListener('sy-who', e=>{ if(e.detail.ds.admfirst==null || $('#admModal').hidden) return; admSel=e.detail.list.slice(); admPaint(); showErr('#admErr', ''); });
+  $('#admSave').onclick = async () => { if(!admSel.length){ showErr('#admErr', '근태 관리자를 골라 주세요.'); return; }
+    const b=$('#admSave'); b.disabled=true; showErr('#admErr', '');
+    try{ const next=await putRow(CFG, CFGT, h=>{ h=h||{}; if(SY.names(h.attAdmins||'').length) return null;   // 그사이 다른 사람이 정했으면 그대로
+        return {...h, attAdmins:admSel.join(', '), log:[...(h.log||[]), {at:new Date().toISOString(), by:me, what:`근태 관리자 ${admSel.join(', ')}`}].slice(-200)}; }, '근무일정표 설정 · 근태 관리자');
+      cfg=next || hist(CFG) || cfg; closeM('#admModal'); render();
+      if(!next){ toast('그사이 근태 관리자가 정해졌습니다'); return; }
+      toast('저장했습니다'); if(isAdm()){ sumPaint(); openM('#sumModal'); } }
+    catch(e){ showErr('#admErr', errMsg(e)); } finally{ b.disabled=false; } };
+  $('#sumBtn').onclick = () => { if(!attAdm().length){ admSel=[]; admBase='[]'; showErr('#admErr', ''); admPaint(); openM('#admModal'); return; }
+    if(!isAdm()) return; sumPaint(); openM('#sumModal'); };
 
   // ---------- 기본 설정 (2026-12-03 운영팀 「헤더에 기본 설정 버튼 · 지금은 8시 출근 6시 퇴근」) — cfg.attIn · cfg.attOut ----------
   let defBase='';
@@ -610,7 +635,7 @@
     $('#cfgOut').innerHTML = cd.out.length ? `<span class="wk-outl">뺀 사람</span>${cd.out.map((n,i)=>`<button type="button" class="wk-chip off" data-back="${i}" title="다시 근무자로">${esc(n)} ＋</button>`).join('')}` : '';
     $('#cfgPos').innerHTML = P.map((p,i)=>`<li><input data-cp="${i}" value="${esc(p.name)}" data-ime="ko" maxlength="16">${upBtn('pos', i)}<button type="button" class="wk-x" data-del="pos" data-i="${i}" title="빼기" aria-label="${esc(p.name)} 빼기">×</button></li>`).join('');
     $('#cfgWhy').innerHTML = cd.reasons.map((r,i)=>`<li><input data-cw="${i}" value="${esc(r)}" data-ime="ko" maxlength="30">${upBtn('reasons', i)}<button type="button" class="wk-x" data-del="reasons" data-i="${i}" title="빼기" aria-label="${esc(r)} 빼기">×</button></li>`).join('');
-    $('#cfgAdm').innerHTML=SY.whoBtn({sel:cd.adm, names:memNames, def:'정하지 않음 (모두)', attrs:'data-attadm="1"', cls:'wk-who'});   // 근태 관리자 = 「고침 사유」를 보는 사람 (2026-12-02)
+    $('#cfgAdm').innerHTML = attAdm().length && !isAdm() ? `<span class="wk-admro">${esc(cd.adm.join(', '))}</span>` : SY.whoBtn({sel:cd.adm, names:memNames, def:'정하지 않음 (모두)', attrs:'data-attadm="1"', cls:'wk-who'});   // 정해진 뒤에는 근태 관리자만 바꿈 (2026-12-03)   // 근태 관리자 = 「고침 사유」를 보는 사람 (2026-12-02)
     cfgDirty(); }
   $('#cfgModal').addEventListener('input', e=>{ const t=e.target, d=t.dataset; if(!cd) return;
     if(d.cs) cd.staff[+d.i][d.cs]=t.value; else if(d.cp!=null) cd.pos[+d.cp].name=t.value; else if(d.cw!=null) cd.reasons[+d.cw]=t.value; else return; cfgDirty(); });
