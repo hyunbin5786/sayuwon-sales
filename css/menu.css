@@ -31,6 +31,7 @@ header .smenu-btn:hover,header .smenu-btn.on{background:var(--white-a25)}
 /* 로그인 버튼 (2026-11-26): 로그인하지 않았을 때 메뉴 아래 — 누르면 첫 화면(로그인 화면)으로. PC · 휴대폰 모두 메뉴 맨 아래 (margin-top:auto · 휴대폰은 로그아웃 자리) */
 .smenu .sm-in{display:flex;align-items:center;justify-content:center;flex:none;margin-top:auto;height:44px;border-radius:var(--r-12);background:var(--pine);color:var(--white);font:700 var(--fs-15) var(--sans);text-decoration:none}
 .smenu .sm-in:hover{background:var(--green-27)}
+html{scrollbar-gutter:stable}   /* 2026-12-03: 화면 가로를 처음부터 일정하게 — 스크롤 막대 자리를 늘 비워 둠(짧은 화면에서 창 · 메뉴가 열려 html 이 overflow:hidden 이 되면 그 자리만큼 화면이 좁아졌다 넓어졌다 하던 것 · 휴대폰은 막대가 겹쳐 떠서 자리 0) */
 html.smenu-open{overflow:hidden}
 @media (max-width:520px){header .smenu-btn span{display:none}}
 .smenu .sm-g,.smenu .sm-top{flex:none}   /* 묶음이 줄어들어 잘리지 않게 (패널이 스크롤) */
