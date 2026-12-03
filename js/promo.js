@@ -180,7 +180,7 @@
     const r=rowOf(tr.dataset.row); if(r) openWin(r); });
   if(!GUEST) SY.call({action:'members'}).then(j=>{ members=(j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean); if(T) draw(T.data()); }).catch(()=>{});
   // ---- 만료 알림 설정 · 알림이 가는 것 (2026-12-01 · 운영팀 「알림이 가는 것을 헤더 좌측에 알림과 관리할 수 있도록 · 수정해서 알림 주기도 바뀌고」) ----
-  //  제목 옆 「만료 알림」 단추 → 창. 설정은 첫 화면 공통 업무 「관리」와 같은 자리: 공유 기록 commondb(통화 구분 「공통업무설정」) rules[] 의 id 'promo' 줄 {on, months:'2, 1', owner}
+  //  머리줄 「알림 관리」 단추 (2026-12-03 「만료 알림」에서 이름 · 창 모양을 모든 알림과 같게 · css/menu.css .sy-al*) → 창. 설정은 첫 화면 공통 업무 「관리」와 같은 자리: 공유 기록 commondb(통화 구분 「공통업무설정」) rules[] 의 id 'promo' 줄 {on, months:'2, 1', owner}
   //   → 여기서 고치면 「관리」 창 · 첫 화면 알림에 그대로 (js/commonmgr.js cmRule · cmMonths · cmAuto 가 읽음 · 다른 칸(이름 등)은 그대로 둠 · 수정 기록 log 에 한 줄)
   //  아래 목록 = 창의 설정으로 나갈 알림 모두(opsPromoAlerts · 고치는 대로 다시 그림): 알림 날짜 · 업체 · 만료 몇 달 전 · 받는 곳(줄 담당자 → 기본 담당 → 공통 업무) · 상태(예정 · 나감 · 배정 · 끝냄 — commondb done.promo[줄 id|m2])
   const CMID='commondb', CMTYPE='공통업무설정', AL=$('#alModal'), ALS=$('#alSave');
@@ -200,7 +200,7 @@
   const alDirty = () => ALS.classList.toggle('dirty', alSnap()!==alBase);
   const alErr = m => { const p=$('#alErr'); p.textContent=m||''; p.hidden=!m; };
   const alPaintOwn = () => { $('#alOwnBox').innerHTML=SY.whoBtn({sel:SY.names(alOwn), names:[...members].sort((a,b)=>a.localeCompare(b,'ko')), def:'없음', attrs:'data-alown="1"', cls:'sy-sel'}); };
-  function alBtnText(){ const R=alRule(alHist()); $('#alBtn').textContent = R.on===false ? '만료 알림 꺼짐' : '만료 알림'; $('#alBtn').title = R.on===false ? '만료 알림 (꺼짐)' : `만료 알림 · ${alParse(R.months||'2, 1').join(' · ')}달 전`; }   // 머리줄 단추 (2026-12-01 · 협업 여행사 「알림」과 같은 모양 .ag-hbtn)
+  function alBtnText(){ const R=alRule(alHist()); $('#alBtn').textContent = R.on===false ? '알림 관리 · 꺼짐' : '알림 관리'; $('#alBtn').classList.toggle('off', R.on===false); $('#alBtn').title = R.on===false ? '만료 알림 (꺼짐)' : `만료 알림 · ${alParse(R.months||'2, 1').join(' · ')}달 전`; }   // 머리줄 단추 (2026-12-01 · 협업 여행사 「알림」과 같은 모양 .ag-hbtn)
   function alList(){ const h=alHist(), M=alParse(alGetM().join(',')), done=(h.done||{}).promo||{}, td=today(), on=$('#alOn').checked;
     const L=on && M.length && T ? opsPromoAlerts(T.data(), td, M).sort((a,b)=>a.due.localeCompare(b.due)||a.name.localeCompare(b.name,'ko')) : [];
     $('#alList').innerHTML = `<thead><tr><th>알림 날짜</th><th>업체</th><th>알림</th><th>받는 곳</th></tr></thead><tbody>`
@@ -211,7 +211,7 @@
   const alClose = () => { AL.hidden=true; };
   $('#alBtn').onclick = async () => { const b=$('#alBtn'); b.disabled=true; try{ alItems=(await SY.list()).items||[]; }catch(_){} b.disabled=false;
     const R=alRule(alHist()); $('#alOn').checked=R.on!==false; const M0=alParse(R.months||'2, 1').slice(0,4); $('#alCnt').value=String(M0.length||1); alPaintMos(M0.length ? M0 : [1]); alOwn=String(R.owner||'');
-    alPaintOwn(); alErr(''); alBase=alSnap(); alDirty(); alList(); alBtnText(); AL.hidden=false; AL.querySelector('.pm-alwin').focus(); };
+    alPaintOwn(); alErr(''); alBase=alSnap(); alDirty(); alList(); alBtnText(); AL.hidden=false; AL.querySelector('.sy-alwin').focus(); };
   AL.querySelector('.win-x').onclick = alClose;
   AL.addEventListener('keydown', e=>{ if(e.key==='Escape') alClose(); });
   $('#alOn').addEventListener('change', ()=>{ alDirty(); alList(); });

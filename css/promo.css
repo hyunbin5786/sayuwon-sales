@@ -98,29 +98,9 @@
   .pm-win .dm-btns .btn{flex:1}
   .pm-win .pm-editbtns .btn{flex:1 1 auto;white-space:nowrap}
 }
-/* 만료 알림 창 (2026-12-01 · 제목 옆 「만료 알림」 단추 · js/promo.js alList) */
-.pm-almos{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 12px}   /* 횟수만큼 「만료 n달 전」 고르기 칸 */
-.pm-almos label{flex:1 1 140px}
+/* 알림 관리 창 (2026-12-01 「만료 알림」 → 2026-12-03 모양은 모든 알림 창과 같이 css/menu.css .sy-al* · 여기는 창 자리만) */
 #alModal{overflow:auto;padding-top:60px}
-.pmodal .panel.pm-alwin{max-width:640px;outline:none}
-.pm-alform{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);align-items:end}
-.pm-form label.pm-alon{flex-direction:row;align-items:center;gap:6px;height:34px;font-size:var(--fs-13);color:var(--ink);cursor:pointer}
-.pm-form label.pm-alon input{width:auto;height:auto;min-height:0;margin:0}
-.pm-allist{margin-top:14px;max-height:50vh;overflow:auto;border:1px solid var(--line);border-radius:var(--r-7)}
-.pm-alt{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
-.pm-alt th{position:sticky;top:0;background:var(--card-2);color:var(--muted);font-weight:600;text-align:left;padding:6px 10px;white-space:nowrap;border-bottom:1px solid var(--line)}
-.pm-alt td{padding:7px 10px;border-bottom:1px solid var(--gray-92);vertical-align:top}
-.pm-alt td small{display:block;font-size:var(--fs-12);color:var(--muted)}
-.pm-alt tr.now td small{color:var(--alert)}
-.pm-alt tr.done td{color:var(--muted)}
-.pm-alt td.empty{text-align:center;color:var(--muted);padding:20px}
-@media (max-width:700px){
-  #alModal{padding:12px}
-  .pm-alform{grid-template-columns:minmax(0,1fr)}
-  .pm-alt th:nth-child(3),.pm-alt td:nth-child(3){display:none}
-  .pm-alt th,.pm-alt td{padding-left:8px;padding-right:8px}
-  .pm-alt td:first-child,.pm-alt td:last-child{white-space:nowrap}
-}
+@media (max-width:700px){ #alModal{padding:12px} }
 /* 기간 = 시작 · 끝 날짜 칸 (2026-12-01 · 방문일 방식 · document/js/datebox.js 의 .dbox · .dtxt · .dpick) */
 .pm-form .pm-perf{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:var(--fs-12);color:var(--muted)}
 .pm-per{display:flex;align-items:center;gap:6px;min-width:0}
