@@ -444,7 +444,8 @@ function calOpenAdd(row){
   const d=row ? row.d : (calDay||''), isPer=!!(row && row.d2 && row.d2>row.d), d2=isPer ? row.d2 : (d ? calPlus1(d) : ''), tm0=row && !isPer ? (row.tm||'') : '';   // 새 일정 = 고른 날 (2026-12-03 · 12-02 의 「날짜 비워 둠」은 시간 단추를 따로 두어 바꿈)
   const dbox=(id,v,x)=>`<span class="dbox"><input class="dtxt" readonly placeholder="누르면 달력" title="누르면 달력 · 한 번 더 누르면 직접 입력" inputmode="numeric"><input type="date" class="dpick" id="${id}" value="${v}"${x||''}></span>`;
   // 하루 일정만: 「시간 입력」 단추 → 누르면 그 자리에 시간 줄(드롭다운) · 시간이 있던 일정은 처음부터 줄이 펼쳐짐 (2026-12-03 운영팀 「모달 말고 드롭다운으로」)
-  const tmBtn=`<button type="button" class="btn primary" id="calTmBtn" data-tval="${esc(tm0)}"${isPer||tm0?' hidden':''}>시간 입력</button>`;
+  //  단추 모양 = 첫 화면 공통 단추 .btn-sm primary (크기 css/menu.css · 색 css/portal.css — 「추가」 · 「저장」과 같음 · 맨 .btn 은 이 화면에 색이 없어 회색 기본 단추로 보였음)
+  const tmBtn=`<button type="button" class="btn-sm primary" id="calTmBtn" data-tval="${esc(tm0)}"${isPer||tm0?' hidden':''}>시간 입력</button>`;
   const tmRow=`<div class="cal-f" id="calTmRow"${isPer||!tm0?' hidden':''} data-auto="${/~/.test(tm0)?'':'1'}"><span class="cal-fl">시간</span><span class="cal-tm">${calTmSels(tm0)}</span></div>`;
   M.innerHTML = `<div class="cm-panel cal-panel" role="dialog" aria-label="${row?'일정 고치기':'일정 추가'}"><h2>${row?'일정 고치기':'일정 추가'}</h2><button type="button" class="win-x" data-cclose title="닫기 (Esc)" aria-label="닫기">×</button>`
     + `<div class="cal-f"><span class="cal-fl">구분</span><span class="cal-cats">${CAL_CATS.map(c=>`<button type="button" data-ccat="${c[0]}" style="--c:${c[1]}"${c[0]===calAddCat?' class="on"':''}>${c[0]}</button>`).join('')}</span></div>`
