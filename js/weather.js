@@ -11,7 +11,7 @@
   const esc = SY.esc;
   const HERE = {lat:36.06, lon:128.66};   // 사유원 (경북 군위 부계면 · 대략)
   const PLACE = "군위";   // 제목 「군위 날씨 · 12/3 (목)」 (2026-12-03 운영팀 「지역 날씨 날짜」)
-  const H0 = 8, H1 = 18, TTL = 30*60*1000, KEY = "sy_wx2";   // 2026-12-03 기상청으로 바꾸며 기억 칸 이름도 바꿈 (예전 모양의 기억을 읽지 않게)
+  const H0 = 8, H1 = 18, TTL = 30*60*1000, OM_TTL = 5*60*1000, KEY = "sy_wx2";   // 2026-12-03 기상청으로 바꾸며 기억 칸 이름도 바꿈 (예전 모양의 기억을 읽지 않게)
   // 17개 시 · 도: 코드(지도 모양 열쇠) · 이름 · 짧은 이름 · 날씨를 받을 자리(도청 · 시청) · 큰 지도의 이름 자리(lx, ly · 작은 곳은 바다 쪽으로 빼고 선으로 이음)
   const REG = [
     ['11','서울특별시','서울',37.5665,126.9780,198,108],
@@ -156,7 +156,7 @@
     const b=document.createElement('section'); b.className='wx-box'; b.setAttribute("aria-label", PLACE+" 날씨"); b.innerHTML=html||(html=boxHTML()); const hd=n.querySelector(":scope > .dcol-h"); if(hd) hd.after(b); else n.prepend(b); load(); };   // 공지사항 제목 바로 아래 = 공지 목록의 맨 위 (매일의 고정 공지 · 직접 올린 공지는 그 아래)
   let busy=false;
   async function load(force){
-    if(busy || (!force && data && data.day===todayYmd() && Date.now()-data.at<TTL)) return;
+    if(busy || (!force && data && data.day===todayYmd() && Date.now()-data.at<(data.src==="kma" ? TTL : OM_TTL))) return;   // Open-Meteo 로 받은 것은 5분만 — 기상청이 돌아오면 곧 기상청으로 (2026-12-03 서버에 열쇠를 넣은 뒤에도 30분 동안 Open-Meteo 가 보이던 일)
     busy=true;
     try{ data=await fetchAll(); state='ok'; try{ localStorage.setItem(KEY, JSON.stringify(data)); }catch(_){} }
     catch(e){ if(!data) state='err'; }
