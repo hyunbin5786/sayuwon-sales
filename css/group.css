@@ -627,6 +627,25 @@ html.book-guest #bookBody tr{cursor:default}
 
 #noteModal .panel{width:min(640px,100%)}
 #noteModal .note-out{width:100%;box-sizing:border-box;min-height:180px;font:var(--fs-13)/1.55 var(--sans);padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-6);resize:vertical;margin:6px 0}
+/* 참고자료 창 (2026-12-03 · js/group/15-lock-popups.js 「참고자료」) */
+.modal .consult.ref-box{width:min(520px,100%);outline:none}
+.ref-list{list-style:none;margin:8px 0 10px;padding:0;display:flex;flex-direction:column;gap:6px;max-height:min(52vh,420px);overflow:auto}
+.ref-list li{padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--card);min-width:0}
+.ref-list li.gone{background:var(--card-2);color:var(--muted)}
+.ref-list li.gone a{color:var(--muted);text-decoration:line-through}
+.ref-list .rf-top{display:flex;align-items:center;gap:8px;min-width:0}
+.ref-list .rf-top a{flex:1;min-width:0;font-size:var(--fs-13);font-weight:600;color:var(--pine);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ref-list .rf-top a:hover{text-decoration:underline}
+.ref-list small{display:block;margin-top:2px;font-size:var(--fs-12);color:var(--muted)}
+.ref-list .rf-memo{margin-top:4px;font-size:var(--fs-12-5);color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.ref-list .rf-del{flex:none;width:24px;height:24px;padding:0;border:0;background:none;color:var(--muted);font:var(--fs-16) var(--sans);line-height:1;cursor:pointer;border-radius:var(--r-6)}
+.ref-list .rf-del:hover{color:var(--ink);background:var(--card-2)}
+.ref-list .rf-empty{border-style:dashed;background:none;color:var(--muted);font-size:var(--fs-13);text-align:center}
+.ref-add{display:flex;gap:6px;align-items:center}
+.ref-add input{flex:1;min-width:0;height:var(--field-h);box-sizing:border-box;padding:0 10px;border:1px solid var(--line);border-radius:var(--r-7);font:var(--fs-13) var(--sans);background:var(--white);color:var(--ink)}
+.ref-add .btn{flex:none;cursor:pointer;white-space:nowrap}
+.ref-add .btn.busy{opacity:.6;cursor:wait}
+.ref-box .ref-gone{margin-top:8px}
 /* 특별할인 옆 「편집」 (할인을 넣은 줄에만) */
 .it-extra .spwrap{display:inline-flex;gap:4px;align-items:center}
 

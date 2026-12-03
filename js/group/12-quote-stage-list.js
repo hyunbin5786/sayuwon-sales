@@ -361,6 +361,7 @@ async function downloadXlsx(){
 function paintDocBtns(){
   [['ckQuote','wantQuote'],['ckStmt','wantStmt']].forEach(([c,wk])=>{ const el=document.getElementById(c); if(el) el.checked=!!rec[wk]; });   // 버튼 앞 체크 = 과업 요청
   paintTourCk();   // 사전답사 체크 = 답사 정보 있음
+  if(typeof paintRefBtn==='function') paintRefBtn();   // 참고자료: 저장한 예약에만 · 개수 (2026-12-03 · 15-lock-popups.js)
   [['quoteBtn','quote','견적서','quote'],['stmtBtn','stmt','거래명세서','statement']].forEach(([b,id,name,doc])=>{ const el=document.getElementById(b); if(!el) return;
     const hs=typeof issuedDocs==='function' ? issuedDocs(doc) : [], last=hs.map(h=>h.at).sort().pop();   // 발급 내역에 있으면 ✓ (2026-11-21)
     el.classList.toggle('issued', !!hs.length); el.textContent = name;

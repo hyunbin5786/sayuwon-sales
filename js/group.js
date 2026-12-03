@@ -3064,6 +3064,7 @@ let listSearchT=null; document.addEventListener('input', e=>{ if(e.target.id!=='
 async function renderList(){
   // 예전 기록의 '단체예약'도 함께 (일반 문의·기타는 제외)
   const all=(await store.list()).filter(r=>['단체예약',...STAGES,...Object.keys(OLD_STAGE)].includes(r.callType||'단체예약'));
+  if(typeof paintRefBtn==='function') paintRefBtn();   // 참고자료 단추: 처음 저장한 뒤 · 다른 PC 가 올린 것도 (2026-12-03)
   const del=id=>`<span class="row-acts"><button class="btn act-fix" data-fix="${id}" title="목록에 보이는 단계 · 전산 · 견적서 · 거래명세서 · 영업 담당 고치기 (남의 예약은 영업 담당만 · 사유 필수)">수정</button><button class="btn act-del" data-del="${id}" title="이 예약 삭제 (사유를 고른 뒤)">삭제</button></span>`;
   const needCall = r => /^자동 등록/.test(r.summary||'');
   const nCall = all.filter(needCall).length;
@@ -4169,6 +4170,7 @@ async function downloadXlsx(){
 function paintDocBtns(){
   [['ckQuote','wantQuote'],['ckStmt','wantStmt']].forEach(([c,wk])=>{ const el=document.getElementById(c); if(el) el.checked=!!rec[wk]; });   // 버튼 앞 체크 = 과업 요청
   paintTourCk();   // 사전답사 체크 = 답사 정보 있음
+  if(typeof paintRefBtn==='function') paintRefBtn();   // 참고자료: 저장한 예약에만 · 개수 (2026-12-03 · 15-lock-popups.js)
   [['quoteBtn','quote','견적서','quote'],['stmtBtn','stmt','거래명세서','statement']].forEach(([b,id,name,doc])=>{ const el=document.getElementById(b); if(!el) return;
     const hs=typeof issuedDocs==='function' ? issuedDocs(doc) : [], last=hs.map(h=>h.at).sort().pop();   // 발급 내역에 있으면 ✓ (2026-11-21)
     el.classList.toggle('issued', !!hs.length); el.textContent = name;
@@ -5137,6 +5139,61 @@ $('#tourModal').addEventListener('mousedown', e=>{ if(e.target.id==='tourModal')
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#tourModal').hidden){ e.preventDefault(); closeTour(); } });
 $('#tourTime').addEventListener('blur', e=>{ const t=fmtTime(e.target.value); if(t) e.target.value=t; });   // 1000 → 10:00
 $('#tourPhone').addEventListener('blur', e=>{ const p=fmtPhone(e.target.value); if(p) e.target.value=p; });
+
+// ===================== 참고자료 (2026-12-03 · 운영팀 「고객님들에게 보내드리는 자료를 첨부 · 주로는 안 보이고 나중에 팔로업」) =====================
+// 저장한 예약에만 회색 줄 「참고자료」 단추 (파일이 있으면 「참고자료 2」처럼 개수) → 창: 올린 파일 · 올린 날 · 올린 사람 · 메모 · 누르면 열기 · × = 지움 표시
+// 목록은 예약마다 따로 된 기록 한 줄(id = 'gr' + 예약 id · callType 「단체참고자료」 · history = {kind:'grefs', of, files, log}) — 예약 기록(history)을 다시 쓰는 곳이 여러 군데라 거기 두면 빠질 수 있어서
+// 파일은 서버 동작 upload (단체 서류 · 사업자등록증과 같은 길 · 사진 · PDF · 엑셀 xlsx · 10MB · files/file_chunks 표) · 지우기 = 목록에 del(일시) · delBy 만 적음 (파일 · 줄은 남음 · 「지운 자료」로 볼 수 있음)
+var REF_TYPE='단체참고자료', REF_MIME=/^(image\/(jpeg|png|gif|webp|heic|heif)|application\/pdf|application\/vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet)$/;
+function refId(id){ return /^[a-z0-9]{4,38}$/.test(String(id||'')) ? 'gr'+id : ''; }
+function refDb(id){ const rid=refId(id), r=rid && cache.find(x=>x.id===rid && !x.deleted); let j={}; try{ j=JSON.parse((r&&r.history)||'{}')||{}; }catch(_){} return { r, files:Array.isArray(j.files)?j.files:[], log:Array.isArray(j.log)?j.log:[] }; }
+function paintRefBtn(){ const b=$('#refBtn'); if(!b) return; const ok=!!refId(editingId); b.hidden=!ok; if(!ok){ if(!$('#refModal').hidden) closeRef(); return; }
+  const n=refDb(editingId).files.filter(f=>!f.del).length, t=n ? `참고자료 ${n}` : '참고자료'; if(b.textContent!==t) b.textContent=t; paintRefList(); }
+async function refPut(id, fn, what){   // 최신 목록에 바꿔 저장 (그사이 다른 PC 가 올린 것도 남게 cache 의 최신 것 위에)
+  const cur=refDb(id), now=new Date().toISOString(), me=savedOwner()||'', files=fn(cur.files.map(f=>({...f})));
+  const item={...(cur.r||{}), id:refId(id), callType:REF_TYPE, saved:(cur.r&&cur.r.saved)||now, takenBy:(cur.r&&cur.r.takenBy)||me, owner:'', summary:`단체 참고자료 ${files.filter(f=>!f.del).length}개`,
+    history:JSON.stringify({kind:'grefs', of:id, files, log:[...cur.log, {at:now, by:me, what}].slice(-100)})};
+  await store.put(item); cache=merged(); paintRefBtn();
+}
+var refBusy=false, refShowGone=false;   // var · function: 화면을 처음 그릴 때(이 파일보다 먼저) paintRefBtn 이 불려도 되게
+function refSize(n){ return n>=1048576 ? (n/1048576).toFixed(1)+'MB' : Math.max(1, Math.round(n/1024))+'KB'; }
+function refHref(f){ return String(f.url||'') + '/' + encodeURIComponent(f.name||''); }   // 주소 끝 이름 = 탭 제목 (서버는 id 로 찾음 · api 8)
+function paintRefList(){
+  const m=$('#refModal'); if(!m || m.hidden) return;
+  const files=refDb(editingId).files, live=files.filter(f=>!f.del).reverse(), gone=files.filter(f=>f.del).reverse();
+  const li = f => `<li${f.del?' class="gone"':''}><div class="rf-top"><a href="${esc(refHref(f))}" target="_blank" rel="noopener" title="열기">📄 ${esc(f.name)}</a>${f.del?'':`<button type="button" class="rf-del" data-refdel="${esc(f.id)}" title="지우기" aria-label="지우기">×</button>`}</div>
+    <small>${esc(dtLabel(f.at))} · ${esc(f.by||'')}${f.size?` · ${refSize(f.size)}`:''}${f.del?` · 지움 ${esc(dtLabel(f.del))} ${esc(f.delBy||'')}`:''}</small>${f.memo?`<div class="rf-memo">${esc(f.memo)}</div>`:''}</li>`;
+  $('#refList').innerHTML = (live.length ? live.map(li).join('') : '<li class="rf-empty">참고자료가 없습니다</li>') + (refShowGone ? gone.map(li).join('') : '');
+  const g=$('#refGone'); g.hidden=!gone.length; g.textContent = refShowGone ? '지운 자료 숨기기' : `지운 자료 ${gone.length}`;
+  const up=$('#refUp'); up.classList.toggle('busy', refBusy); up.firstChild.textContent = refBusy ? '올리는 중…' : '파일 올리기'; $('#refFile').disabled=refBusy;
+}
+function openRef(){ if(!refId(editingId)) return; refShowGone=false; $('#refModal').hidden=false; paintRefList(); setTimeout(()=>$('#refModal .ref-box').focus(),0); }
+function closeRef(){ $('#refModal').hidden=true; $('#refMemo').value=''; }
+async function refUpload(file){
+  const id=editingId; if(!refId(id) || refBusy) return;
+  if(!getKey()){ toast('공유 기록에 연결된 뒤에 올릴 수 있습니다.'); return; }
+  const ext=(file.name.match(/\.[A-Za-z0-9]{1,5}$/)||[''])[0].toLowerCase();
+  const mime=file.type || ({'.pdf':'application/pdf', '.xlsx':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '.heic':'image/heic'})[ext] || '';
+  if(!REF_MIME.test(mime)){ toast('사진 · PDF · 엑셀(xlsx)만 올릴 수 있습니다.'); return; }
+  if(file.size > 10*1024*1024){ toast('10MB 이하 파일만 올릴 수 있습니다.'); return; }
+  refBusy=true; paintRefList();
+  try{
+    const data = await new Promise((ok,no)=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result).split(',')[1]); fr.onerror=()=>no(fr.error); fr.readAsDataURL(file); });
+    const j = await SY.call({action:'upload', name:file.name, mime, data, org:rec.org||'', date:rec.date||'', kind:file.name.replace(/\.[A-Za-z0-9]{1,5}$/,'')||'참고자료'});
+    const memo=$('#refMemo').value.trim(), at=(j.file&&j.file.at)||new Date().toISOString();
+    await refPut(id, fs=>[...fs, {id:j.file.id, name:file.name, url:j.file.url, mime, size:file.size, at, by:savedOwner()||'', ...(memo?{memo}:{})}], `올림 ${file.name}`);
+    $('#refMemo').value=''; toast('올렸습니다.');
+  }catch(e){ toast('올리지 못했습니다: '+e.message); }
+  refBusy=false; paintRefList();
+}
+$('#refBtn').onclick = openRef;
+$('#refClose').onclick = closeRef;
+$('#refFile').addEventListener('change', e=>{ const f=e.target.files[0]; e.target.value=''; if(f) refUpload(f); });
+$('#refGone').onclick = () => { refShowGone=!refShowGone; paintRefList(); };
+$('#refList').addEventListener('click', e=>{ const b=e.target.closest('[data-refdel]'); if(!b) return; const id=editingId, fid=b.dataset.refdel, f=refDb(id).files.find(x=>x.id===fid); if(!f) return;
+  askDelete(`「${f.name}」 참고자료를 지울까요?`, async()=>{ const now=new Date().toISOString(), me=savedOwner()||''; await refPut(id, fs=>fs.map(x=>x.id===fid ? {...x, del:now, delBy:me} : x), `지움 ${f.name}`); toast('지웠습니다.'); }); });
+$('#refModal').addEventListener('mousedown', e=>{ if(e.target.id==='refModal') closeRef(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#refModal').hidden && $('#askModal').hidden){ e.preventDefault(); closeRef(); } });
 
 // ===== 삭제 확인 팝업 (추후 과업 삭제 등): 「정말로 삭제할 건가요?」 → 삭제 · 취소 (Enter = 삭제, Esc = 취소) =====
 let askOk=null;

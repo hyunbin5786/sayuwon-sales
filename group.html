@@ -7,9 +7,9 @@
 <script>/* 불러오는 중 화면 (2026-11-21): 단체 화면을 열면 예약 정보가 준비될 때까지 빈 새 통화 화면 대신 「불러오는 중」 (예약 현황 공유 · 나의 할일 · 과업 계산 창은 빼고) */ (function(){ if(!/[?&](book|my|engine)=/.test(location.search)) document.documentElement.classList.add('g-loading'); })();</script>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); var bk=/[?&]book=/.test(location.search), ok=u && u.name && u.emp; if(bk){ document.documentElement.classList.add("book-only"); if(!ok) document.documentElement.classList.add("book-guest"); } if(!ok && !bk) location.replace("./"); else if(ok) localStorage.setItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sayuwon_owner"), u.name); }catch(e){} /* 예약 현황 공유(?book=) 는 로그인 없이 보기만 */ if(/[?&]my=1/.test(location.search) && !/[?&]embed=1/.test(location.search)){ location.replace("./#mypop"); return; }   /* 2026-11-24: 나의 할일 한 페이지는 없앰 — 첫 화면의 팝업으로 (팝업 안 · 과업 계산 창은 embed=1 이라 그대로) */ if(/[?&]my=1/.test(location.search)) document.documentElement.classList.add("my-only"); if(/[?&]embed=1/.test(location.search) && window.parent!==window) document.documentElement.classList.add("my-embed"); /* 나의 할일 단독 페이지 · 팝업 */ })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261203e">
-<link rel="stylesheet" href="css/group.css?v=20261203e">
-<link rel="stylesheet" href="css/menu.css?v=20261203e">
+<link rel="stylesheet" href="css/tokens.css?v=20261203f">
+<link rel="stylesheet" href="css/group.css?v=20261203f">
+<link rel="stylesheet" href="css/menu.css?v=20261203f">
 </head>
 <body>
 <header>
@@ -53,6 +53,15 @@
     <h2 id="memoTitle">메모를 확인하세요</h2>
     <ul class="pc-list" id="memoList"></ul>
     <div class="row-btns"><button class="btn" id="memoLater" title="다음에 화면을 열 때 다시">나중에</button></div>
+  </section>
+</div>
+<!-- 참고자료 (2026-12-03): 고객님께 보낸 자료 파일 · 삭제 확인보다 앞에 둠(확인 창이 위에 뜨게) · js/group/15-lock-popups.js 「참고자료」 -->
+<div class="modal" id="refModal" hidden>
+  <section class="panel consult ref-box" role="dialog" aria-modal="true" aria-labelledby="refTitle" tabindex="-1">
+    <h2 id="refTitle">참고자료</h2><button type="button" class="win-x" id="refClose" title="닫기 (Esc)" aria-label="닫기">×</button>
+    <ul class="ref-list" id="refList"></ul>
+    <div class="ref-add"><input id="refMemo" data-ime="ko" lang="ko" placeholder="메모" autocomplete="off" aria-label="메모"><label class="btn primary" id="refUp">파일 올리기<input type="file" id="refFile" accept="image/*,application/pdf,.xlsx" hidden></label></div>
+    <button type="button" class="btn sm ref-gone" id="refGone" hidden></button>
   </section>
 </div>
 <!-- 삭제 확인 (추후 과업 등): 바로 지우지 않고 한 번 더 묻기 -->
@@ -273,6 +282,7 @@
       <span class="doc-pair"><label class="doc-ck" title="체크 = 사전답사 있음 (추후 과업 '사전답사 전산 예약'이 생깁니다) · 풀면 답사 정보를 지움"><input type="checkbox" id="ckTour"></label><button class="btn" id="tourBtn" title="사전답사 정보 (성명 · 연락처 · 일자 · 인원 · 시간)">사전답사</button></span>
       <span class="doc-pair"><label class="doc-ck" title="체크하면 추후 과업에 '견적서 발급'이 생깁니다"><input type="checkbox" id="ckQuote" data-want="wantQuote"></label><button class="btn" id="quoteBtn" title="견적서 발급">견적서</button></span>
       <span class="doc-pair"><label class="doc-ck" title="체크하면 추후 과업에 '거래명세서 발급'이 생깁니다"><input type="checkbox" id="ckStmt" data-want="wantStmt"></label><button class="btn" id="stmtBtn" title="거래명세서 발급">거래명세서</button></span>
+      <button type="button" class="btn lock-ok" id="refBtn" hidden title="고객님께 보낸 참고자료">참고자료</button>
       <button class="btn" id="copyTextBtn" title="내용 텍스트 복사 (카카오톡 보고용)">텍스트 복사</button>
       <button class="btn" id="noteRegenBtn" title="지금 예약 내용으로 전산 비고 멘트를 다시 만들어 보여 줍니다 (복사 가능)">비고멘트</button>
       <button class="btn primary save-r" id="saveBtn">저장<kbd>Ctrl+S</kbd></button>
@@ -419,14 +429,14 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/hangul-js@0.2.6/hangul.min.js"></script>
-<script src="js/common.js?v=20261203e"></script>
-<script src="js/opslib.js?v=20261203e"></script>
-<script src="js/group.js?v=20261203e"></script>
-<script src="js/taskcfg.js?v=20261203e"></script>
-<script src="js/mytask.js?v=20261203e"></script>
-<script src="js/ime.js?v=20261203e"></script>
-<script src="js/keepsize.js?v=20261203e"></script>
-<script src="js/menu.js?v=20261203e"></script>
-<script src="js/timepick.js?v=20261203e"></script>
+<script src="js/common.js?v=20261203f"></script>
+<script src="js/opslib.js?v=20261203f"></script>
+<script src="js/group.js?v=20261203f"></script>
+<script src="js/taskcfg.js?v=20261203f"></script>
+<script src="js/mytask.js?v=20261203f"></script>
+<script src="js/ime.js?v=20261203f"></script>
+<script src="js/keepsize.js?v=20261203f"></script>
+<script src="js/menu.js?v=20261203f"></script>
+<script src="js/timepick.js?v=20261203f"></script>
 </body>
 </html>
