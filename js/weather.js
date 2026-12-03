@@ -126,7 +126,7 @@
       s+=`<text class="wx-lb" x="${lx}" y="${ly}"><tspan class="wx-ln" x="${lx}" dy="-1">${esc(r[2])}</tspan><tspan class="wx-lv" x="${lx}" dy="10">${n.p>0 ? esc(n.pd) : esc(n.n||"")}</tspan></text>`; });
     return s+'</svg>';
   }
-  const legend = () => `<div class="wx-lg"><span><i class="l1"></i>1mm 아래</span><span><i class="l2"></i>1~5</span><span><i class="l3"></i>5~10</span><span><i class="l4"></i>10 이상</span><span><i class="ls"></i>눈</span><span><i class="sy"></i>사유원</span></div>`;
+  const legend = mini => `<div class="wx-lg${mini?" mini":""}"><span><i class="l1"></i>1mm 아래</span><span><i class="l2"></i>1~5</span><span><i class="l3"></i>5~10</span><span><i class="l4"></i>10 이상</span><span><i class="ls"></i>눈</span><span><i class="sy"></i>사유원</span></div>`;
   // 기상특보 한 줄 (군위에 발효 중인 것 · 경보는 빨강 · 주의보는 주황 · 누르면 기상청 특보 화면)
   const WARN_IC = '<svg class="wx-wic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17h.01"/></svg>';
   const warnHTML = w => !w || !w.length ? '' : `<a class="wx-warn${w.some(k=>/경보$/.test(k))?' hi':''}" href="https://www.weather.go.kr/w/special-report/overall.do" target="_blank" rel="noopener" title="기상청 특보 보기">${WARN_IC}<span>기상특보</span>${w.map(k=>`<b class="${/경보$/.test(k)?'hi':''}">${esc(k)}</b>`).join('')}</a>`;
@@ -144,8 +144,8 @@
       + row("강수", r=>r.p>0?esc(r.pd):"·", r=>`${r.h}시 강수 ${r.p>0 ? (r.pd==="<1" ? "1mm 미만" : r.pd+"mm") : "없음"}`)
       + `</tbody></table></div>`;
     if(data.nat){ const wet=data.nat.filter(n=>lvl(n)).sort((a,b)=>b.p-a.p), nm=k=>(REG.find(r=>r[0]===k)||[])[2];
-      h+=`<div class="wx-nat"><button type="button" class="wx-mapbtn" data-wxmap title="전국 지도 크게 보기" aria-label="전국 지도 크게 보기">${mapSVG(data.nat)}</button>`
-        + `<div class="wx-natl"><b>전국</b>${wet.length ? `<ul>${wet.map(n=>`<li><span>${esc(nm(n.k))}</span><em>${n.p>0?esc(n.pd):esc(n.n||"")}</em></li>`).join('')}</ul>` : `<p class="wx-none">비 · 눈 없음</p>`}</div></div>`;
+      h+=`<div class="wx-nat"><div class="wx-mapcol"><button type="button" class="wx-mapbtn" data-wxmap title="전국 지도 크게 보기" aria-label="전국 지도 크게 보기">${mapSVG(data.nat)}</button><button type="button" class="btn-sm primary wx-more" data-wxmap>자세히 보기</button></div>`
+        + `<div class="wx-natl"><b>전국</b>${wet.length ? `<ul>${wet.map(n=>`<li><span>${esc(nm(n.k))}</span><em>${n.p>0?esc(n.pd):esc(n.n||"")}</em></li>`).join('')}</ul>` : `<p class="wx-none">비 · 눈 없음</p>`}</div></div>` + legend(true);   // 작은 지도 아래 「자세히 보기」(큰 지도 창) · 범례는 작은 지도에도 (2026-12-03 운영팀)
     }
     return h + (data.src==="kma" ? `<a class="wx-src" href="https://www.weather.go.kr/" target="_blank" rel="noopener">기상청</a>` : `<a class="wx-src" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>`);
   }
