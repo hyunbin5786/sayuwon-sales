@@ -97,6 +97,40 @@ README 에는 고객 자료 · 직원 이름 · 사번 · 열쇠를 적지 않�
 4. 이것은 8절 「화면에 설명 글을 넣지 않는다」의 **예외 하나**다: 펼쳐 둔 설명 · 칸 아래 안내 줄은 여전히 넣지 않고, 설명이 필요하면 이 「?」 안에만 넣는다. 어느 기능에 「?」를 붙일지 애매하면 사람에게 묻는다.
 5. 지금 들어가 있는 곳: 근무일정표 「근무 집계」 창(`#sumHelpBtn` · 세는 법). 다른 화면은 그 화면을 고칠 때 맞춘다.
 
+**열셋 — 화면(UI)을 새로 짜거나 고칠 때는 공통 모듈을 가져다 짠다 (2026-12-03 운영팀이 정함):**
+
+1. 화면 · 창 · 칸 · 단추를 새로 만들거나 고칠 때는 **먼저 아래 모듈 목록에서 찾아 그것을 불러 쓴다.** 같은 일을 하는 것을 그 화면 안에 따로 만들지 않는다(색 · 크기 · 모양 · 동작 모두).
+2. 목록에 없는 것이 여러 화면에 필요해 보이면, 한 화면 전용으로 만들지 말고 **공통 모듈로 만든다** — 모양은 `css/menu.css` 에 묶음 하나(맨 위 설명 줄에 「만드는 법」) · 동작은 `js/common.js` 의 `SY.이름` · 값은 `css/tokens.css`. 그리고 **이 표와 `README.md` 「공통 모듈 목록」 표에 한 줄씩 더한다.** 모듈을 바꾸거나 없애도 두 표를 같이 고친다.
+3. 모듈을 쓰지 않는 예외(견적서 출력물 · 고객 견적 요청 화면 등 각 모듈 줄에 적힌 것)는 그대로 둔다. 예전 화면은 그 화면을 고칠 때 모듈로 맞춘다.
+4. 리팩토링(README 「코드 리팩토링」)도 이 목록을 기준으로 「모듈이 있는데 따로 만든 곳」을 찾아 바꾼다.
+
+**모듈 목록** (2026-12-03 코드 기준 · 모양 = `css/menu.css` 안의 묶음 이름 · 동작 = `js/common.js` 의 `SY.*` — 자세한 만드는 법은 각 묶음 맨 위 설명 줄과 이 파일의 해당 절)
+
+| 무엇 | 가져다 쓰는 법 | 어디 |
+|---|---|---|
+| 색 · 글자 크기 · 모서리 · 그림자 · 글꼴 · 칸 높이 | `var(--pine)` · `var(--fs-13)` · `var(--r-8)` · `var(--shadow-3)` · `var(--sans)` · `var(--field-h)` | `css/tokens.css` (8절) |
+| 머리줄(초록 띠 · 스크롤해도 맨 위) · ☰ 메뉴 · 나의 할일 · 근태 · 글자 크기 · 매뉴얼 단추 | HTML 은 `<header>` 와 화면 단추만 — 공통 단추는 `js/menu.js` 가 넣음(`syMenu` · `syMyPop` · `syFont`) · 로그인 확인 한 줄은 가까운 화면 HTML 을 본뜸 | `css/menu.css` 「전체 메뉴」 「헤더 왼쪽 통일」 「매뉴얼」 「글자 크기」 「휴대폰 메뉴」 |
+| 버튼 세 등급 | `btn` / `btn primary` · `btn sm` · `btn lg` — 크기를 화면에 적지 않음 | 「버튼 크기」 (8절) |
+| 창 닫기 × · × 옆으로 올린 단추 | `<button class="win-x">×</button>` (줄 안은 `win-x in-row`) · 단추 하나 남은 줄은 `class="win-top"` | `.win-x` · `.win-top` (8절) |
+| 저장 안 한 수정 노란 점 | 「저장」 단추에 `class="dirty"` 붙였다 떼기 | 「저장하지 않은 수정 표시」 (헌법 여섯) |
+| 아이콘 단추 | `<button class="ic-btn">` 안에 선 그림 `<svg stroke="currentColor">` | `.ic-btn` (헌법 열) |
+| 드롭다운 | `<select class="sy-sel">` | `.sy-sel` (8절) |
+| 담당 여러 명 고르기 | `SY.whoBtn({…, cls:'sy-sel'})` → `sy-who` 이벤트 · 읽기 `SY.whoList(t)` · `SY.ownersOf(d,r)` · `SY.names()` · 쓰기 `SY.setWho` · `SY.setOwners` | 「담당 여러 명 고르기」 (8절) |
+| 기능 설명 「?」 토글 | 제목 `sy-ttl` + 단추 `sy-help` + 상자 `sy-helpbox` | 「기능 설명 ? 토글」 (헌법 열하나) |
+| 알림 관리 단추 · 창 | 머리줄 `<button class="sy-albtn">알림 관리</button>` · 창 `section.panel.sy-alwin` · `.sy-alform` · `.sy-allist` | 「알림 관리」 (본보기 `js/promo.js` · `js/agency.js` · `js/ment.js`) |
+| 설정 창(사이드바) | `SY.settings({id, title, sections, top})` · HTML 로 적은 창은 `SY.setWin(창)` | 「설정 창」 (헌법 열둘 — 설정 통합 세션이 넣는 중) |
+| 날짜 칸(방문일 방식) | `<input type="date">` 를 `SY.dateBox(칸)` · 한꺼번에 `SY.enhanceDates(root)` · 글자 `SY.dateDisp` · `SY.ymd` · `SY.parseDateText` | `js/common.js` (8절) |
+| 전화번호 칸 | `<input type="tel" data-tel>` · `SY.fmtPhone` · 빈 값 `SY.telBlank` | `js/common.js` 맨 아래 (8절) |
+| 시각 단추 | `SY.timeBtn(time, attrs, label)` · `SY.timeOk` | `js/common.js` |
+| 서버 부르기 | `SY.call({action:'…'})` (이 길 하나뿐) | `js/common.js` (3절) |
+| 불러오는 동안 · 알림 글 · 저장 상태 · 확인 창 | `SY.skel(kind, n)` · `SY.toast(글)` · `SY.saveSt(글, cls)` · `SY.ask(…)` | `js/common.js` (8절) |
+| 기록 목록 · 바뀜 알림 | `SY.list` · `SY.listCached` · `SY.live` | `js/common.js` |
+| 작은 도구 | `SY.esc` · `SY.copy` · `SY.digits` · `SY.won` · `SY.key` · `SY.newId` · `SY.readJSON` / `SY.writeJSON` · 로그인 `SY.user()` | `js/common.js` |
+| 과업 → 등록된 곳으로 | 과업에 `d.link={href, src}` · 읽기 `opsTaskLink(d)` · 이름 `OPS_CM_SRC` · 나의 할일 한 줄 모양 `js/mytask.js` | `js/opslib.js` (헌법 여덟) |
+| 근태 창 | 주소 `index.html#att` | `js/att.js` |
+| 멤버가 아닌 사람 넣기 | 서버 `memberAdd` + 임시 사번 `NEW-…` (본보기 `newMemberAsk` · `ensureMember`) | 헌법 아홉 |
+| 덜 만든 화면 가리기 | `DEV_PAGES` 에 파일 이름 | `js/common.js` (6절) |
+
 ## 1. 누구와 일하는가
 
 - 요청하는 사람은 예약 · 운영팀 직원이다. 개발자가 아니다. **한국어로, 쉬운 말로** 답한다. `merge` · `commit` 같은 말은 「메인에 합침」 · 「저장(커밋)」처럼 풀어 쓴다.
@@ -232,6 +266,7 @@ README 에는 고객 자료 · 직원 이름 · 사번 · 열쇠를 적지 않�
 
 ## 8. 화면 규칙 (운영팀이 정한 것 · 새 화면에도 똑같이)
 
+- **새 UI 는 공통 모듈을 가져다 짠다** (2026-12-03 · 0절 헌법 열셋): 칸 · 단추 · 창 · 드롭다운 · 날짜 · 전화 · 담당 고르기 · 설정 창 · 알림 관리 등은 헌법 열셋의 「모듈 목록」에서 불러 쓴다. 없으면 공통 모듈로 만들고 그 표와 README 표에 더한다.
 - **버튼은 모두 초록** (`btn primary`). 삭제 확인도 빨간 버튼을 쓰지 않는다. 경고는 글자로만.
 - **창을 닫는 단추는 오른쪽 위 ×** (2026-11-27). 「닫기」 글자 버튼을 쓰지 않는다. 모양은 공통 규칙 하나(`css/menu.css` 의 `.win-x` — 배경 · 테두리 없는 어두운 ×): 창 상자 안 제목 바로 뒤에 `<button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>`, 제목 줄의 다른 단추 옆에 둘 때는 `class="win-x in-row"`. **색 · 크기 · 굵기 · 초점 표시는 `.win-x` 한 곳에서만 정한다** (화면 CSS 에는 자리 · 상자 크기만): 평소 = 보조 글자색 `#77736a` · 올리거나 누르면 = 본문 글자색 `#262620` · 새 색을 만들지 않는다 · 어두운 바탕 위(사진 크게 보기 · 매뉴얼 창의 초록 머리줄)만 밝은 색. 초점 표시는 키보드로 옮겨 갔을 때만(`:focus-visible`) 은은한 둥근 테두리 — **창을 열 때 × 에 초점을 주지 않는다**(창 상자나 첫 입력 칸에 준다 · × 에 주면 열자마자 테두리가 뜬다). 「취소」(적던 것을 버림) · 닫으면서 다른 일도 하는 버튼은 이 규칙이 아니다 — 바꾸기 전에 사람에게 묻는다.
 - **색 · 크기는 공통 값(토큰)으로만 — 화면 CSS · JS · HTML 에 색 코드나 크기 숫자를 새로 적지 않는다** (2026-11-30 · 운영팀 요청 「일일이 지정해서 쓰는 게 아니라 모듈화해서 불러오면서」). 공통 파일 = **`css/tokens.css`** 하나(모든 HTML 이 CSS 가운데 맨 먼저 읽는다 — `document/` 두 화면은 몸통의 `document.css` 앞 · `tools/` 두 쪽도). 화면 CSS 맨 위에 `:root{--bg:…; --pine:…}` 처럼 색을 따로 정의하지 않는다(예전에는 화면마다 따로 있어서 같은 이름의 값이 달랐다 — 모두 지웠다). 이름: ① **뜻 이름 색** `--bg`(바탕) · `--card`(창 · 상자) · `--card-2`(옅은 줄) · `--ink`(본문 글자) · `--muted`(보조 글자) · `--line`(선) · `--pine` / `--pine-soft`(초록) · `--red` / `--red-soft` · `--alert`(경고 글자) · `--amber` / `--amber-soft` · `--fill`(새로 넣은 칸 노랑) · `--dot`(저장 점) · `--white` · `--black` · `--gok…` · `--chi…`(곡신문 · 치허문 이름표) · `--steel…` ② **그 밖의 색은 「계열-밝기」** `--gray-30` · `--green-86` · `--blue-38` · `--yellow-96a`(숫자 = 밝기 0 검정 ~ 100 흰색 · 같은 밝기가 또 있으면 a · b) ③ **반투명** `--white-a40`(흰색 40%) · `--black-a25` · `--overlay`(창 뒤 가림) ④ **글자 크기** `--fs-13` · `--fs-12-5`(=12.5px) ⑤ **모서리** `--r-7` · `--r-pill`(999px) · `--r-circle`(50%) ⑥ **그림자 단계** `--shadow-1`(작은 상자) · `-2`(떠 있는 칸) · `-3`(펼침 메뉴) · `-4`(창) · `-5`(큰 창) · `--shadow-side` · `--shadow-side-l` · `--shadow-edge` ⑦ **버튼 · 칸 높이** `--btn-h` 등(아래 버튼 크기) · `--field-h`(34) ⑧ **글꼴** `--sans`(본문 · 단추 · 칸 = Noto Sans KR) · `--serif`(제목 = Noto Serif KR) — 글꼴 이름("Noto Sans KR" …)을 직접 적지 않는다 · `<button>` · `<input>` 은 브라우저 기본 글꼴을 쓰므로 `font:var(--fs-13) var(--sans)` 나 `font:inherit` 를 준다 · 공통 부품(`css/menu.css` — 화면 CSS 보다 뒤에 읽힘)의 글꼴 기본값은 `:where(.이름){font:inherit}` 로 0 점수로 적어 화면 쪽 이름의 `font` 가 이기게 한다(2026-11-30 담당 고르기 단추가 화면의 글자 크기 · 굵기를 덮었던 일). 새 화면 예: `.x{color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:var(--r-8);font-size:var(--fs-13);box-shadow:var(--shadow-3)}` · JS 안의 style 도 `style="color:var(--alert)"`. **목록에 없는 색이 꼭 필요하면** 가까운 이름(눈 차이가 거의 없는 것)을 쓰고, 정말 새 색이면 `css/tokens.css` 에 「계열-밝기」 이름으로 더한 뒤 쓴다(화면 CSS 에 숫자로 적지 않는다). 글자 크기 슬라이더(`js/menu.js` `syFont`)는 `font-size:var(--fs-…)` 와 `font:` 줄 안의 `var(--fs-…)` 를 찾아 키운다 — 글자 크기를 `calc()` 로 감싸거나 다른 이름의 변수로 적으면 슬라이더가 못 찾는다. **숫자로 두는 것**: 여백 · 간격 · 너비 · 자리(`padding` · `margin` · `gap` · `width` · `top` …) — 화면마다 자리를 맞춘 값이라 이름으로 모으지 않기로 운영팀이 정함(2026-11-30) · 선 굵기 · `em` 크기 · 그림판(canvas)으로 그리는 이미지의 색 · 글자(그림판은 CSS 이름을 못 읽음 — 예약 현황 · 할일 이미지 · 사진 줄이기 · `html2canvas` 바탕색) · 견적서 `document/index.html` 머리 부분 · `document/css/document.css` 의 #f1f5ee 한 곳(같은 이름이 없고 견적서 쪽이라 모으지 않음). **견적서 · 거래명세서 출력물 · 이미지 · 고객 견적 요청 화면이 읽는 `document/css/document.css` 는 값이 똑같은 이름만 쓴다**(고객에게 나가는 문서라 값 하나도 바뀌면 안 됨).
