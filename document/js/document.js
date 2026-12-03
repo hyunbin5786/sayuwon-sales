@@ -2247,10 +2247,57 @@
     document.getElementById("start-err").innerHTML = "";
     curReq = null; intakeMail = ""; paintReqPick(); paintReqInfo(); document.getElementById("mail-to").value = "";   // 새 문서: 고른 고객 요청 · 넘어온 이메일도 비움
     if(reqItems !== null){ renderReqList(); loadReqs(); }
+    document.getElementById("sh-search").value = ""; renderStartHist();   // 발급 내역에서 찾기: 이 브라우저의 사본으로 먼저 · 서버에서 받으면 다시 (2026-12-03)
+    flushHistory().then(loadHistory);
     elStart.hidden = false; paintSteps();
     document.getElementById("f-raw").focus();
   }
   function closeStart(){ elStart.hidden = true; paintSteps(); }
+  // ---------- 시작 창 「발급 내역에서 찾기」 (2026-12-03) ----------
+  // 단체 한 건의 문서 종류마다 한 줄 = 발급 취소하지 않은 가장 최근 판. 누르면 그 판의 「수정발행」 (발급 내역 창과 같은 useIssue)
+  var SH_MAX = 30;
+  function startHistItems(){
+    var out = [];
+    groupCases(effHistory(allHistory())).forEach(function(g){
+      var seen = {};
+      g.versions.forEach(function(h){   // 최근 것부터
+        var d = h.doc || "문서";
+        if(seen[d] || h.canceled || !h.snapshot) return;
+        seen[d] = true; out.push(h);
+      });
+    });
+    return out;
+  }
+  function renderStartHist(){
+    var box = document.getElementById("sh-list"); if(!box) return;
+    var q = document.getElementById("sh-search").value.trim().toLowerCase().replace(/\s+/g, " ");
+    var all = startHistItems();
+    var hits = q ? all.filter(function(h){
+      var s = h.snapshot || {}, ud = dateOnly(s.useDate || h.useDate);
+      return [h.client, s.clientMgr, h.sender, h.doc, fmtDate(ud, true), ud, s.useDateText, fmtAt(h.at)].join(" ").toLowerCase().indexOf(q) >= 0;
+    }) : all;
+    document.getElementById("sh-count").textContent = all.length ? "· " + (q ? hits.length + " / " : "") + all.length + "건" : "";
+    if(!hits.length){
+      box.innerHTML = !all.length && histServer === null && !histFailed ? SY.skel("list", 3, { label: "발급 내역을 불러오는 중" })
+        : '<div class="reqempty">' + (q ? "찾는 내역이 없습니다." : histFailed ? "발급 내역을 불러오지 못했습니다." : "아직 발급 내역이 없습니다.") + '</div>';
+      return;
+    }
+    box.innerHTML = hits.slice(0, SH_MAX).map(function(h){
+      var s = h.snapshot || {}, ud = dateOnly(s.useDate || h.useDate);
+      return '<button type="button" class="reqitem" data-sh="' + esc(h.id) + '" title="눌러서 수정발행">' +
+        '<span class="reqbadge out">' + esc(h.doc || "문서") + '</span>' +
+        '<span class="rq-main">' + esc(h.client || "(수신 없음)") + '</span>' +
+        '<span>' + esc(ud ? fmtDate(ud, true) : (s.useDateText || "")) + '</span>' +
+        '<span class="rq-sub">발급 ' + esc(fmtAt(h.at)) + ' · ' + won(h.total) + '원' + (h.use === "fake" ? " · 내부용 + 외부용" : "") + (h.sender ? " · " + esc(h.sender) : "") + '</span></button>';
+    }).join("") + (hits.length > SH_MAX ? '<div class="reqempty">' + won(hits.length - SH_MAX) + '건 더 있음 · 검색어를 더 적어 주세요</div>' : "");
+  }
+  document.getElementById("sh-search").addEventListener("input", renderStartHist);
+  document.getElementById("sh-list").addEventListener("click", function(e){
+    var b = e.target.closest("[data-sh]"); if(!b) return;
+    var id = b.getAttribute("data-sh");
+    var h = allHistory().filter(function(x){ return x.id === id; })[0]; if(!h) return;
+    useIssue(h, "revise", true);   // 시작 창을 열 때 이미 물었음
+  });
   function startBlank(){
     curReq = null; paintReqInfo();
     defaultState();
@@ -2485,8 +2532,8 @@
       .then(function(res){
         if(res && Array.isArray(res.history)){ histServer = true; histList = res.history; writeArr(HIST_CACHE, histList.slice(0, 300)); }
         else histServer = false;
-        histFailed = false; if(!elHist.hidden) renderHistory();
-      }).catch(function(){ histFailed = true; if(!elHist.hidden) renderHistory(); });   // 못 받았으면 「불러오는 중」 · 스켈레톤이 남지 않게 (2026-11-27)
+        histFailed = false; if(!elHist.hidden) renderHistory(); if(!elStart.hidden) renderStartHist();
+      }).catch(function(){ histFailed = true; if(!elHist.hidden) renderHistory(); if(!elStart.hidden) renderStartHist(); });   // 못 받았으면 「불러오는 중」 · 스켈레톤이 남지 않게 (2026-11-27)
   }
   function allHistory(){
     var have = {}; histList.forEach(function(h){ have[h.id] = true; });
@@ -2863,12 +2910,17 @@
     var id = b.closest("tr").getAttribute("data-id"), act = b.getAttribute("data-h");
     var h = allHistory().filter(function(x){ return x.id === id; })[0]; if(!h) return;
     if(act === "cancel" || act === "uncancel"){ setCanceled(h, act === "cancel"); return; }
-    if(!h.snapshot) return;
-    if(hasWork() && !confirm("지금 작성 중인 내용 대신 이 내역을 불러올까요?")) return;
+    useIssue(h, act);
+  });
+  // 발급 내역의 한 줄로 재발행 · 수정발행 (발급 내역 창 · 시작 창 「발급 내역에서 찾기」가 같이 씀 · 2026-12-03)
+  // asked: 시작 창을 열 때 이미 「지금 작성 중인 내용을 지울까요」를 물었으면 true
+  function useIssue(h, act, asked){
+    if(!h || !h.snapshot) return;
+    if(!asked && hasWork() && !confirm("지금 작성 중인 내용 대신 이 내역을 불러올까요?")) return;
     // 단체 화면에서 누른 문서를 아직 낸 적이 없고 이 줄이 그 예약의 다른 종류 문서면: 이 줄의 내용 · 설정 · 외부용을 이어받아 그 종류로 만든다 (2026-11-26)
     var cross = act === "revise" && intakeWant && wantHit(h) ? wantNew() : "";
     if(cross && h.doc === DOC_NAME[cross]) cross = "";
-    if(b.getAttribute("data-h") === "revise" && freshFor(h) && reviseFresh(h, cross)) return;   // 단체 화면에서 넘어온 예약이 바뀌었으면 새 예약 내용으로 수정발행 (2026-11-25)
+    if(act === "revise" && freshFor(h) && reviseFresh(h, cross)){ closeStart(); return; }   // 단체 화면에서 넘어온 예약이 바뀌었으면 새 예약 내용으로 수정발행 (2026-11-25)
     restoreIssue(h);
     if(cross){   // 예약 내용이 그때와 같음: 그 문서 그대로(외부용 포함) 불러와 문서 종류만 바꿈. 외부용을 어떻게 넣었는지는 왼쪽 위 상자(paintOther)에
       state.docType = cross; paint();
@@ -2877,14 +2929,14 @@
       status("앞서 발급한 " + (h.doc || "문서") + "의 내용 · 설정을 이어받아 " + DOC_NAME[cross] + "를 만듭니다 · 결제 " + payKo(state.payMode) + " · " + (state.docUse === "real" ? "내부용만" : "내부용 + 외부용"));
       return;
     }
-    if(b.getAttribute("data-h") === "reissue"){
+    if(act === "reissue"){
       setIssueMeta({ kind:"reissue", parent: h.id, label: histLabel(h), doc: h.doc });
       makeOutput();   // 그대로 다시 출력
     } else {
       setIssueMeta({ kind:"revise", parent: h.id, label: histLabel(h), doc: h.doc });
       setEditOpen(true);
     }
-  });
+  }
   // 버전 고르기: 그 판의 내용 · 버튼으로 바꿔 보여 준다
   document.getElementById("hist-body").addEventListener("change", function(e){
     var sel = e.target.closest(".versel"); if(!sel) return;

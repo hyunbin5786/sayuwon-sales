@@ -1,11 +1,11 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="stylesheet" href="../css/menu.css?v=20261203zzg">
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="stylesheet" href="../css/menu.css?v=20261203zzh">
 </head><body>
 <title>사유원 견적서&amp;거래명세서 발행기</title>
 <script>/* 사유원 운영 보조 시스템: 로그인(이름 + 사번)을 안 했으면 첫 화면으로 (품목 관리 창으로 띄운 경우는 그대로) */ (function(){ try{ if(/[?&]catalog=1/.test(location.search)) return; var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("../"); }catch(e){} })();</script>
 <!-- 이 페이지(sayuwon-sales/document/)는 견적서&거래명세서 발행기(hyunbin5786/sayuwon-invoice-quotation)를 사유원 운영 보조 시스템 안으로 옮긴 것. 예전 주소도 그대로 둠 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@600;700&display=swap">
-<link rel="stylesheet" href="../css/tokens.css?v=20261203zzg">
-<link rel="stylesheet" href="css/document.css?v=20261203zzg">
+<link rel="stylesheet" href="../css/tokens.css?v=20261203zzh">
+<link rel="stylesheet" href="css/document.css?v=20261203zzh">
 
 <!-- 사유원 운영 보조 시스템 공통 헤더: 시스템 이름(누르면 메뉴) › 화면 이름 · 버튼 · 로그인한 이름 -->
 <header class="sys-hd">
@@ -171,18 +171,22 @@
       <h2 id="start-title">어떻게 만들까요?</h2>
       <button class="iconbtn" type="button" id="start-close" aria-label="닫기">✕</button>
     </div>
+    <!-- 2026-12-03: 네 갈래 — 왼쪽 = 예약 정보 붙여넣기 · 직접 생성하기 / 오른쪽 = 고객 견적 요청 · 발급 내역에서 찾기(수정발행). 좁은 화면은 한 줄로 (요청 → 붙여넣기 → 발급 내역 → 직접 생성) -->
     <div class="startbody">
-      <section class="startcard">
+      <div class="startcol">
+      <section class="startcard pastecard">
         <h3>예약 정보 붙여넣기</h3>
         <div class="reqpick" id="req-pick"></div>
         <textarea id="f-raw" placeholder="예약 시스템의 '상품 정보'를 그대로 붙여넣으세요&#10;방문일자(순번)	2026.11.09 (24)&#10;상품정보	평일 관람(13:00~18:00)&#10;예약인원	18명(어른 : 18명)&#10;..."></textarea>
         <div id="start-err"></div>
         <button class="btn primary block" type="button" id="parse">자동 채우기</button>
       </section>
-      <section class="startcard">
+      <section class="startcard blankcard">
         <h3>직접 생성하기</h3>
-        <button class="btn block" type="button" id="start-blank" style="margin-top:auto">직접 생성하기</button>
+        <button class="btn" type="button" id="start-blank">빈 문서로 시작</button>
       </section>
+      </div>
+      <div class="startcol">
       <!-- 고객 견적 요청 (2026-11-21): 고객이 request.html 에서 남긴 요청 → 누르면 선택 → 예약 정보를 붙여넣고 자동 채우기 (「붙여넣기 없이 초안으로 시작」은 2026-11-23에 없앰) -->
       <section class="startcard reqcard">
         <div class="reqtools">
@@ -198,6 +202,15 @@
           <button class="btn primary small" type="button" id="req-del">요청 지우기</button>
         </div>
       </section>
+      <!-- 발급 내역에서 찾기 (2026-12-03): 앞서 낸 견적서 · 거래명세서를 찾아 누르면 그 문서의 「수정발행」 (발급 내역 창의 수정발행과 같음) -->
+      <section class="startcard histcard">
+        <div class="reqtools">
+          <h3 class="grow">발급 내역에서 찾기 <span id="sh-count" class="catcount"></span></h3>
+        </div>
+        <input id="sh-search" class="shsearch" type="search" placeholder="수신 · 이용일 · 담당 검색" aria-label="발급 내역 검색">
+        <div class="reqlist" id="sh-list"></div>
+      </section>
+      </div>
     </div>
   </div>
 </div>
@@ -322,10 +335,10 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/hangul-js@0.2.6/hangul.min.js"></script>
-<script src="../js/common.js?v=20261203zzg"></script>
-<script src="js/document.js?v=20261203zzg"></script>
+<script src="../js/common.js?v=20261203zzh"></script>
+<script src="js/document.js?v=20261203zzh"></script>
 
 <!-- 날짜 칸 (사유원 운영 보조 시스템 공통: 단체 방문일과 같은 방식 · 칸 안에 날짜 (요일) · 누르면 달력 · 한 번 더 누르면 직접 입력) -->
-<script src="js/datebox.js?v=20261203zzg"></script>
-<script src="../js/menu.js?v=20261203zzg"></script>
+<script src="js/datebox.js?v=20261203zzh"></script>
+<script src="../js/menu.js?v=20261203zzh"></script>
 </body></html>

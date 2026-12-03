@@ -238,9 +238,24 @@ header.top{display:flex; align-items:flex-end; justify-content:space-between; ga
 .step.on b{background:var(--pine); color:var(--white)}
 .steparrow{color:var(--yellow-58)}
 #parseinfo:not(:empty){margin-bottom:16px}
-.startbox{width:min(1240px,100%)}
-.startbody{display:grid; grid-template-columns:1.25fr 1.25fr .8fr; gap:14px; padding:16px; overflow:auto}   /* 1행 3열: 고객 견적 요청 · 붙여넣기 · 직접 생성 (2026-11-23) */
-@media (max-width:960px){ .startbody{grid-template-columns:1fr} }
+.startbox{width:min(1120px,100%)}
+/* 2열 (2026-12-03): 왼쪽 = 붙여넣기(늘어남) · 직접 생성(한 줄) / 오른쪽 = 고객 견적 요청 · 발급 내역에서 찾기 */
+.startbody{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; padding:16px; overflow:auto}
+.startcol{display:flex; flex-direction:column; gap:14px; min-width:0}
+.startcard.pastecard{flex:1}
+.startcard.pastecard textarea{flex:1}
+.startcard.blankcard{flex-direction:row; align-items:center; justify-content:space-between}
+.startcard.histcard{min-width:0}
+.shsearch{width:100%; min-height:var(--field-h); padding:6px 10px; border:1px solid var(--yellow-79); border-radius:var(--r-6); background:var(--card); font:inherit; font-size:var(--fs-13)}
+.shsearch:focus{outline:none; border-color:var(--pine); box-shadow:0 0 0 3px var(--pine-soft)}
+.histcard .reqlist{max-height:260px}
+.reqcard .reqlist{max-height:260px}
+/* 좁은 화면: 한 줄로 · 고객 요청 → 붙여넣기 → 발급 내역 → 직접 생성 */
+@media (max-width:960px){
+  .startbody{grid-template-columns:1fr}
+  .startcol{display:contents}
+  .startcard.reqcard{order:1} .startcard.pastecard{order:2} .startcard.histcard{order:3} .startcard.blankcard{order:4}
+}
 .startcard{border:1px solid var(--line); border-radius:var(--r-10); padding:16px; display:flex; flex-direction:column; gap:10px; background:var(--card-2)}
 .startcard h3{margin:0; font-size:var(--fs-15)}
 .startcard textarea{min-height:170px; font-size:var(--fs-12-5); width:100%; padding:8px 10px; border:1px solid var(--yellow-79); border-radius:var(--r-6); background:var(--card); resize:vertical}
@@ -357,7 +372,7 @@ html.cat-page #cat-close{display:none !important}
 #q-err:empty{display:none}
 .reqpage .btn.block{padding:14px; font-size:var(--fs-15)}
 /* 직원: 견적서 1단계 「고객 견적 요청」 목록 */
-.startcard.reqcard{order:-1; min-width:0}   /* 새 요청이 먼저 보이게 맨 왼쪽 (좁은 화면에서는 맨 위) */
+.startcard.reqcard{min-width:0}   /* 새 요청이 먼저 보이게 오른쪽 맨 위 (좁은 화면에서는 맨 위 · 2026-12-03) */
 .reqtools{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
 .reqtools .grow{margin-right:auto}
 .reqtools .reqicon{font-size:var(--fs-17); line-height:1; padding:4px 9px}   /* 새로고침 = 도는 화살표 */
