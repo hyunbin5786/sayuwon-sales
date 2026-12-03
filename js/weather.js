@@ -79,9 +79,6 @@
     storm:`<path d="${CL}"/><path d="M12.5 15.5l-2 3.5h3l-2 3.5"/>`
   };
   const icon = w => `<svg class="wx-ic wx-${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[w]||ICON.cloud}</svg>`;
-  const DIR = ['북','북동','동','남동','남','남서','서','북서'];
-  const dirName = d => DIR[Math.round(((d%360)+360)%360/45)%8]+'풍';
-  const arrow = d => `<svg class="wx-ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform:rotate(${Math.round(d)}deg)"><path d="M12 4v16M6 14l6 6 6-6"/></svg>`;
   const mm = v => v>=10 ? v.toFixed(0) : v.toFixed(1);
   const deg = v => `${Math.round(v)}°`;
 
@@ -140,8 +137,6 @@
       + row("날씨", r=>icon(r.w), r=>`${r.h}시 ${r.n}`)
       + row('기온', r=>deg(r.t), r=>`${r.h}시 기온 ${r.t}°`)
       + row("체감", r=>r.f==null?"":deg(r.f), r=>`${r.h}시 체감 ${r.f}°`)
-      + row("습도", r=>r.rh==null?"":Math.round(r.rh), r=>`${r.h}시 습도 ${r.rh}%`)
-      + row("바람", r=>r.ws==null?"":`${r.wd==null?"":arrow(r.wd)}${Math.round(r.ws)}`, r=>`${r.h}시 ${dirName(r.wd)} ${r.ws}m/s`)
       + row("강수", r=>r.p>0?esc(r.pd):"·", r=>`${r.h}시 강수 ${r.p>0 ? (r.pd==="<1" ? "1mm 미만" : r.pd+"mm") : "없음"}`)
       + `</tbody></table></div>`;
     if(data.nat){ const wet=data.nat.filter(n=>lvl(n)).sort((a,b)=>b.p-a.p), nm=k=>(REG.find(r=>r[0]===k)||[])[2];
