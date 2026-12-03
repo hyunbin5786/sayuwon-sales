@@ -513,3 +513,16 @@ html.cal-only .cal-r ul{max-height:none!important}
 .cal-r > .cal-wk{flex:none;margin-top:auto}   /* 2026-12-02 「캘린더에서 2열로 · 박스 가장 아래」: 오른쪽 그날 목록 칸의 맨 아래 · 목록이 길면 목록만 스크롤 */
 .cal-r > :is(ul,.hint):has(+ .cal-wk){margin-bottom:6px}
 .cal-r > ul:has(+ .cal-wk){flex:0 1 auto;min-height:0;overflow-y:auto}
+/* ===== 멤버관리 팀 (2026-12-03 · js/portal.js 「팀」 · 설정 창은 공통 SY.settings — 여기는 칸 자리만) ===== */
+.mhead #teamBtn{margin-left:auto}
+.mtable .mteam{min-width:110px}
+.tm-list{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.tm-row{display:flex;align-items:center;gap:8px}
+.tm-name{flex:1;min-width:0;height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-6);padding:0 10px;font:var(--fs-13) var(--sans);background:var(--white)}
+.tm-name:focus{border-color:var(--pine);outline:none}
+.tm-cnt{color:var(--muted);font-size:var(--fs-12);min-width:34px;text-align:right}
+.tm-x{border:0;background:none;color:var(--muted);font-size:var(--fs-18);line-height:1;cursor:pointer;width:30px;height:30px;border-radius:var(--r-6)}
+.tm-x:hover{color:var(--red)}
+#teamSet .sy-setwin{--set-w:660px;--set-h:480px}
+@media (max-width:700px){ .mtable .mteam{min-width:0;width:100%;padding:0 4px} .mtable .mphone{width:100%;min-width:0} .mtable th,.mtable td{padding:8px 3px} .mtable tr > :nth-child(5){display:none} .mtable tr > :nth-child(3){width:28%} .mtable [data-mdel],.mtable td:first-child{white-space:nowrap} }   /* 휴대폰: 팀 칸이 늘어 표가 화면 밖으로 밀리지 않게 (헌법 다섯) */
+.tm-row .btn-sm{min-height:var(--btn-sm-h,28px);padding:2px var(--btn-sm-px,10px);font-size:var(--fs-12)}

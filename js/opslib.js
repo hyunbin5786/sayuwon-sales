@@ -110,7 +110,7 @@ function opsCmEnded(d, items, today=opsToday()){ const c=d && d.cm; if(!c || !c.
     if(c.id==='promo'){ const P=H('promodb'); return keys.every(k=>{ const kind=String(k).split('|').pop(), n=+kind.slice(1)||0; return !opsPromoAlerts(P, today, n ? [n] : null).some(a=>a.id+'|'+a.kind===k); }); }
     if(c.id==='agency'){ const A=H('agencydb'); return !!A && keys.every(k=>{ const p=opsAggOfLabel(k); return p ? opsAggHas(A, p) : (A.records||[]).some(r=>r.label===k); }); }
     if(c.id==='cancel'){ const R=opsCxRows(items); return keys.every(k=>{ const r=R.find(x=>x.id===k); return !r || !!r.done; }); }   // 예약 취소 요청이 처리 완료(또는 없어짐) — 2026-11-30
-    if(c.id==='work') return keys.every(k=>{ const W=H(opsWorkId(k)); return !!(W && W.fixed); });   // 다음 달 근무표가 확정되면 (2026-12-01 · js/work.js)
+    if(c.id==='work') return keys.every(k=>opsWorkAllFixed(items, k));   // 팀마다 있으면 모두 (2026-12-03)   // 다음 달 근무표가 확정되면 (2026-12-01 · js/work.js)
     if(c.id==='ment'){ const L=((H('mentdb')||{}).items)||[]; return keys.every(k=>{ const i=String(k).lastIndexOf('|'), m=L.find(x=>x.id===String(k).slice(0,i)); return !m || String(m.until||'')!==String(k).slice(i+1); }); }   // 통화멘트 점검: 그 멘트가 없어졌거나 유효기간을 고침 (2026-12-03 · js/ment.js)
     if(c.id==='stock'){ const S=H('stockcfg'); return !!(S && S.d && S.d.next) && keys.every(k=>S.d.next!==k); }
   }catch(_){}
@@ -140,7 +140,22 @@ function opsWorkNorm(W, cfg){ if(!W) return W;
 function opsWorkDay(W, cfg, day){ W=opsWorkNorm(W, cfg); const C=(W && W.cells && W.cells[day]) || {}, P=(W && Array.isArray(W.pos) && W.pos.length) ? W.pos : opsWorkPos(cfg);   // 구분은 달마다 (W.pos · 2026-12-01) · 없으면 설정
   return P.map(p=>({pos:p, list:(C[p.id]||[]).filter(x=>x && x.s)})).filter(x=>x.list.length); }
 const opsWorkShow = (cfg, name) => { const s=((cfg && cfg.staff)||[]).find(x=>x.name===name); return (s && String(s.show||'').trim()) || name; };
-const opsWorkId = ym => 'work'+String(ym).replace('-','');   // 달 줄 id (서버는 id 에 영문 소문자 · 숫자만 받음)
+const opsWorkId = (ym, team) => 'work'+String(ym).replace('-','')+(team||'');   // 달 줄 id (서버는 id 에 영문 소문자 · 숫자만 받음) · 팀 근무표면 뒤에 팀 id (2026-12-03 · work202612tab12cd) · 팀 없음(예전 줄) = 뒤에 없음
+// ===== 팀 (2026-12-03 운영팀 「멤버관리에서 팀을 추가 · 팀별로 근무 일정표 · 팀은 바뀔 수 있어 설정 버튼」) =====
+//  설정 줄 teamdb (통화 구분 「팀설정」 · 서버 코드는 그대로) {teams:[{id:'t'+영문 소문자 · 숫자, name}], of:{멤버 이름:팀 id}, log}
+//  멤버관리(index.html#members · js/portal.js)에서 멤버마다 팀을 고르고 「설정」 창에서 팀 목록을 고침 · 팀을 빼면 그 팀이던 멤버는 「팀 없음」(of 는 남지만 읽지 않음)
+//  근무일정표(js/work.js)는 팀마다 달 줄 opsWorkId(ym, 팀 id) · 첫 화면 캘린더 「근무」 · 자동 출근 · 다음 달 근무표 알림은 그 달의 줄을 모두 읽음(opsWorkRows)
+const OPS_TEAM_ID = 'teamdb';
+const opsTeams = h => (h && Array.isArray(h.teams)) ? h.teams.filter(t=>t && /^t[a-z0-9]{2,12}$/.test(String(t.id||'')) && String(t.name||'').trim()) : [];
+const opsTeamOf = (h, name) => { const id=((h && h.of)||{})[name]||''; return opsTeams(h).some(t=>t.id===id) ? id : ''; };
+const opsTeamName = (h, id) => (opsTeams(h).find(t=>t.id===id)||{}).name || '';
+//  그 달의 근무표 줄 모두 [{team, W}] (team '' = 팀 없음 · 예전 줄) — items = calls 목록
+function opsWorkRows(items, ym){ const pre='work'+String(ym).replace('-',''), out=[];
+  (items||[]).forEach(it=>{ if(!it || it.deleted) return; const id=String(it.id||''); if(!id.startsWith(pre)) return; const team=id.slice(pre.length); if(team && !/^t[a-z0-9]+$/.test(team)) return;
+    let W=null; try{ W=JSON.parse(it.history||'null'); }catch(_){} if(W) out.push({team, W}); });
+  return out; }
+//  그 달 근무표가 모두 확정됐나 (하나라도 있고 · 있는 것이 모두 확정) — 다음 달 근무표 만들기 알림이 빠지는 때
+const opsWorkAllFixed = (items, ym) => { const R=opsWorkRows(items, ym); return !!R.length && R.every(r=>!!(r.W && r.W.fixed)); };
 // ===== 근태 공통 (2026-12-01 · js/att.js 와 같은 줄 att{YYYYMM}{이름 해시} — 해시는 js/att.js 의 hash 와 같아야 함) =====
 //  나의 할일 「출근 찍기」 · 「퇴근 찍기」 (운영팀 「출근찍기랑 퇴근 찍기에 대한 나의 할일을 모두에게 오늘 마감 할일로 · 다들 까먹지 않게」):
 //   그날 근무인 사람(근무일정표 · 자동 출근과 같은 기준)에게 오늘 마감 과업 「퇴근 찍기」(퇴근이 없으면) · 찍으면 저절로 빠짐 · 체크 = 지금 시각으로 찍기 — 「출근 찍기」는 같은 날 저녁에 뺌(출근은 로그인할 때 · 그날 첫 접속 때 저절로)
@@ -164,8 +179,8 @@ const opsAttHash = s => { let h=5381; for(const c of String(s)) h=((h*33)^c.code
 const opsAttId = (name, d) => 'att'+String(d).slice(0,7).replace('-','')+opsAttHash(name);
 const opsAttHist = (items, id) => { const it=(items||[]).find(x=>x.id===id && !x.deleted); try{ return JSON.parse((it && it.history)||'null'); }catch(_){ return null; } };
 const opsAttRec = (items, name, d) => { const h=opsAttHist(items, opsAttId(name, d)); return (h && h.days && h.days[d]) || {}; };
-function opsAttWork(items, name, d){ const W=opsAttHist(items, opsWorkId(String(d).slice(0,7))); if(!W || !(W.staff||[]).includes(name)) return true;
-  return Object.values((W.cells||{})[d]||{}).some(L=>(L||[]).some(x=>x && x.s===name)); }
+function opsAttWork(items, name, d){ const R=opsWorkRows(items, String(d).slice(0,7)).filter(r=>(r.W.staff||[]).includes(name)); if(!R.length) return true;   // 그 사람이 든 근무표(팀마다 · 2026-12-03)
+  return R.some(r=>Object.values((r.W.cells||{})[d]||{}).some(L=>(L||[]).some(x=>x && x.s===name))); }
 function opsAttTasks(items, name, d){ if(!name || (typeof SY_DEV!=='undefined' && SY_DEV.off('work.html'))) return [];
   if((opsAttHist(items, 'workcfg')||{}).attOutTask===false) return [];   // 근무일정표 「알림」 의 퇴근 찍기 켜기 (2026-12-03)
   if(!opsAttWork(items, name, d) && !opsAttRec(items, name, d).in) return [];

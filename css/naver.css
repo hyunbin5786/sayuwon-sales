@@ -28,8 +28,8 @@ section.on{display:block}
 textarea{width:100%;min-height:180px;border:1px solid var(--line);border-radius:var(--r-8);padding:10px;font:var(--fs-13)/1.5 ui-monospace,Consolas,monospace;background:var(--bg);color:var(--ink);resize:vertical}
 textarea.out{min-height:120px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
-.btn{border:1px solid var(--pine);background:var(--pine);color:var(--white);cursor:pointer;font:inherit}
-.btn.ghost{background:transparent;color:var(--pine)}
+.btn{border:1px solid var(--line);background:var(--white);color:var(--ink);cursor:pointer;font:inherit}
+.btn.primary{background:var(--pine);border-color:var(--pine);color:var(--white)}   /* 2026-12-03 공통 뜻에 맞춤: btn = 흰 단추 · btn primary = 초록 (예전 이 화면만 btn = 초록 · btn ghost = 흰) */
 .btn:disabled{opacity:.5;cursor:default}
 input[type=text],input[type=number]{border:1px solid var(--line);border-radius:var(--r-6);padding:6px 8px;background:var(--card);color:var(--ink);font:inherit;font-size:var(--fs-14)}
 label.chk{display:inline-flex;gap:6px;align-items:center;font-size:var(--fs-14)}
@@ -61,8 +61,7 @@ img.preview{max-width:100%;max-height:320px;border-radius:var(--r-8);margin-top:
 /* 누를 수 있는 것은 마우스를 올리면 모양이 바뀜 */
 .btn,#nav button,button.stat,.sortbtn,.drop{transition:background .12s,box-shadow .12s,border-color .12s,transform .12s}
 .btn:not(:disabled):hover{box-shadow:var(--shadow-2);transform:translateY(-1px)}
-.btn:not(.ghost):not(:disabled):hover{filter:brightness(1.12)}
-.btn.ghost:not(:disabled):hover{background:var(--pine-soft)}
+.btn.primary:not(:disabled):hover{filter:brightness(1.12)}
 #nav button:hover{border-color:var(--pine);box-shadow:var(--shadow-2)}
 button.stat:hover{box-shadow:0 0 0 2px var(--pine) inset;background:var(--pine-soft)}
 .drop:hover{border-color:var(--pine);background:var(--pine-soft)}
@@ -85,9 +84,9 @@ body{font:var(--fs-14)/1.6 var(--sans)}
 .hint{font-size:var(--fs-12-5)}
 #nav button{padding:6px 14px;font-size:var(--fs-13-5);background:var(--white)}
 #nav button.on{font-weight:700}
-.btn{font:700 var(--fs-13) var(--sans)}
-.btn.ghost{background:var(--white);border-color:var(--line);color:var(--ink)}
-.btn.ghost:not(:disabled):hover{border-color:var(--pine);color:var(--pine);background:var(--white)}
+.btn{font:500 var(--fs-13) var(--sans)}
+.btn.primary{font-weight:700}
+.btn:not(.primary):not(:disabled):hover{border-color:var(--pine);color:var(--pine);background:var(--white)}
 .btn:not(:disabled):hover{box-shadow:none;transform:none}
 #nav button:hover{box-shadow:none}
 input[type=text],input[type=number],input[type=date]{height:34px;border-radius:var(--r-6);font:var(--fs-14) var(--sans);background:var(--white)}

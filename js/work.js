@@ -18,6 +18,9 @@
   const qs=new URLSearchParams(location.search), qym=String(qs.get('open')||qs.get('ym')||'');
   let ym = /^\d{4}-\d{2}$/.test(qym) ? qym : today.slice(0,7), qlv = /^lv[a-z0-9]+$/.test(qym) ? qym : '';
   let items=[], cfg={}, W=null, memNames=[], selDay='', medit=false, loaded=false, askOpen=!!/^\d{4}-\d{2}$/.test(qym);
+  //  팀 (2026-12-03 운영팀 「팀별로 근무 일정표 · 만들 때 팀을 고름」): 팀 목록 · 멤버의 팀 = 설정 줄 teamdb (멤버관리 · js/opslib.js 「팀」) · 근무표 = 팀마다 달 줄 opsWorkId(ym, 팀 id)
+  //   team '' = 팀 없음(예전 줄 workYYYYMM · 팀을 정하기 전에 만든 근무표 — 그대로 열림) · 처음 보일 팀 = pickTeam (이 달에 내가 든 근무표 → 내 팀 → 근무표가 있는 팀 → 첫 팀)
+  let team = /^t[a-z0-9]+$/.test(String(qs.get('team')||'')) ? String(qs.get('team')) : null, teamH=null;
 
   // ---------- 도구 ----------
   const hist = id => { const it=items.find(x=>x.id===id && !x.deleted); try{ return JSON.parse((it && it.history)||'null'); }catch(_){ return null; } };
@@ -27,7 +30,21 @@
   const reasons = () => (Array.isArray(cfg.reasons) && cfg.reasons.length) ? cfg.reasons : OPS_WORK_REASONS;
   const show = n => opsWorkShow(cfg, n);
   //  근무자 명단 = 멤버 모두에서 「뺀 사람」(설정 cfg.out)을 뺀 것 (2026-12-01 운영팀 「멤버인 사람을 우선 다 등록해 두고 필요 없는 사람을 빼는 방식」) · 새 멤버는 저절로 들어옴 · 순서는 설정에서 정한 것(cfg.staff) 먼저, 나머지는 가나다
-  const roster = () => { const out=new Set(cfg.out||[]), L=memNames.filter(n=>!out.has(n)), order=(cfg.staff||[]).map(s=>s.name).filter(n=>L.includes(n));
+  //   팀 근무표면 그 팀 멤버만 (멤버관리의 팀 · 2026-12-03)
+  const TEAMS = () => opsTeams(teamH);
+  const inTeam = (n, t) => !t || opsTeamOf(teamH, n)===t;   // t 가 비면(팀 없음) 모두
+  const rowsOf = v => opsWorkRows(items, v);
+  const teamLab = t => t ? (opsTeamName(teamH, t) || ((((rowsOf(ym).find(r=>r.team===t))||{}).W)||{}).teamName || '지운 팀') : '팀 없음';
+  //  이 달에 고를 수 있는 팀 = 팀 목록 + 근무표가 남은 지운 팀 + 팀 없음(그 줄이 있거나 팀을 하나도 정하지 않았으면)
+  const teamIds = () => { const R=rowsOf(ym), T=TEAMS().map(t=>t.id); R.forEach(r=>{ if(r.team && !T.includes(r.team)) T.push(r.team); }); if(R.some(r=>!r.team) || !TEAMS().length) T.unshift(''); return T; };
+  function pickTeam(){ const T=teamIds(), R=rowsOf(ym); if(team!=null && T.includes(team)) return team;
+    const mine=opsTeamOf(teamH, me), withMe=R.filter(r=>(r.W.staff||[]).includes(me)); if(withMe.length) return (withMe.find(r=>r.team===mine)||withMe[0]).team;
+    if(mine) return mine; const has=T.find(t=>R.some(r=>r.team===t)); return has!=null ? has : (T[0]||''); }
+  const teamPaint = () => { const s=$('#teamSel'), T=teamIds(); s.innerHTML=T.map(t=>`<option value="${esc(t)}"${t===team?' selected':''}>${esc(teamLab(t))}</option>`).join(''); s.hidden = !TEAMS().length && T.length<2; };
+  const urlSet = () => history.replaceState(null, '', location.pathname+'?ym='+ym+(team ? '&team='+team : ''));
+  const wOf = () => opsWorkNorm(hist(opsWorkId(ym, team)), cfg);
+  const tLab = () => team ? ' '+teamLab(team) : '';   // 제목 · 파일 이름에 붙는 팀 이름
+  const roster = t => { const out=new Set(cfg.out||[]), L=memNames.filter(n=>!out.has(n) && inTeam(n, t)), order=(cfg.staff||[]).map(s=>s.name).filter(n=>L.includes(n));
     return [...order, ...L.filter(n=>!order.includes(n))]; };
   const md = d => `${+d.slice(5,7)}/${+d.slice(8)}(${DN[new Date(d+'T00:00').getDay()]})`;
   const ymLab = v => `${+v.slice(0,4)}년 ${+v.slice(5)}월`;
@@ -52,7 +69,7 @@
     catch(e){ if(!loaded){ $('#body').innerHTML=`<p class="err">${e.code==='bad_key' ? esc(SY.authFail()) : '불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'}</p>`; } return; }
     //  ?open=lv… = 그 휴가 (나의 할일 「승인신청서(근태)」에서 · 그 달 · 그날을 고르고 목록에서 표시)
     const lvQ = qlv && opsLeaves(items).find(x=>x.id===qlv); if(lvQ){ ym=lvQ.d1.slice(0,7); selDay=lvQ.d1; }
-    loaded=true; cfg=hist(CFG)||{}; W=opsWorkNorm(hist(opsWorkId(ym)), cfg); render(); alBtnText();
+    loaded=true; cfg=hist(CFG)||{}; teamH=hist(OPS_TEAM_ID); team=pickTeam(); W=wOf(); render(); alBtnText();
     if(qlv){ const li=document.querySelector(`#lvBody [data-lv="${qlv}"]`); qlv=''; if(li){ li.classList.add('hit'); li.scrollIntoView({block:'center'}); } }
     if(askOpen){ askOpen=false; if(!W) ruleOpen(); } }
   //  최신 목록을 받아 그 줄의 수정 기록(JSON)을 fn 으로 바꿔 저장 (fn 이 null/false 를 돌려주면 저장하지 않음)
@@ -65,7 +82,7 @@
     await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item});
     const i=items.findIndex(x=>x.id===id); if(i>=0) items[i]=item; else items.push(item); return next; }
   async function mchange(fn, what, reason){ setSt('저장 중…');
-    try{ const next=await putRow(opsWorkId(ym), MT, h0=>{ if(!h0) return null; const h=opsWorkNorm(h0, cfg); if(fn(h)===false) return null;
+    try{ const next=await putRow(opsWorkId(ym, team), MT, h0=>{ if(!h0) return null; const h=opsWorkNorm(h0, cfg); if(fn(h)===false) return null;
         h.log=[...(h.log||[]), {at:new Date().toISOString(), by:me, what, ...(reason ? {reason} : {})}].slice(-300); return h; }, `근무일정표 ${ym} · ${what}`);
       if(next){ W=opsWorkNorm(next, cfg); setSt('저장됨'); setTimeout(()=>setSt(''), 1500); } else setSt('');
       render(); }
@@ -74,8 +91,11 @@
   async function edit(fn, what){ if(W && W.fixed){ const r=await askWhy(what); if(!r) return; return mchange(fn, what, r); } return mchange(fn, what); }
 
   // ---------- 그리기 ----------
+  //  팀 바꿔 보기 · 만들 때 팀 고르기 (2026-12-03)
+  $('#teamSel').addEventListener('change', e=>{ team=e.target.value; W=wOf(); medit=false; urlSet(); render(); });
+  $('#ruleTeam').addEventListener('change', e=>{ if(!W) ruleOpen(e.target.value); });
   function render(){
-    $('#ymLabel').textContent=ymLab(ym);
+    $('#ymLabel').textContent=ymLab(ym); teamPaint();
     const st=$('#state'), R=cmRuleOf(), own=SY.names(R.owner);
     st.innerHTML = (W ? (W.fixed ? `<span class="wk-tag ok">확정</span><small>${esc(SY.dateDisp(String(W.fixed.at||'').slice(0,10)))} · ${esc(W.fixed.by||'')}</small>` : `<span class="wk-tag">작성 중</span>`) : '')
       + (own.length ? `<small>담당 ${esc(own.join(', '))}</small>` : '');
@@ -113,7 +133,7 @@
     if(!loaded){ $('#attBody').innerHTML=SY.skel('list', 5, {label:'출퇴근 기록을 불러오는 중'}); return; }
     const A=attMonth(d.slice(0,7)), LV=opsLeaves(items), lvOf=n=>opsLeaveOn(LV, n, d), rec=n=>((A[n]||{})[d])||{}, S=W ? schedOf(d) : [], on=new Set(S.map(o=>o.n)), staff=(W && W.staff)||[];
     const rows=S.map(o=>({...o, st:startOf(o.x, o.n), me:o.n===me}));
-    const extra=Object.keys(A).filter(n=>!on.has(n) && (rec(n).in || rec(n).out)).sort((a,b)=>{ const i=staff.indexOf(a), j=staff.indexOf(b); return (i<0?999:i)-(j<0?999:j) || a.localeCompare(b,'ko'); })
+    const extra=Object.keys(A).filter(n=>!on.has(n) && (rec(n).in || rec(n).out) && (staff.includes(n) || inTeam(n, team))).sort((a,b)=>{ const i=staff.indexOf(a), j=staff.indexOf(b); return (i<0?999:i)-(j<0?999:j) || a.localeCompare(b,'ko'); })
       .map(n=>({n, pos: staff.includes(n) ? '휴무' : '근무표에 없음', st:'', me:n===me}));
     const offs=staff.filter(n=>!on.has(n) && !extra.some(o=>o.n===n));
     const past=d<today, fut=d>today, cnt=f=>rows.filter(f).length;
@@ -149,7 +169,7 @@
     const sched = !!S && !sub, came = d<=today && (k==='extra' || (sched && ['ok','late','dflt','on','lv','half'].includes(k)));
     return {d, pos:S ? S.pos : '', st, r, e, fill, k, late, lv, sched, came, min: ['ok','late','dflt','extra','half'].includes(k) ? durMin(e) : 0}; }
   //  그 달 사람마다 하루하루 — 집계 · 달력 · 엑셀이 같이 씀 (근무표 · 근태 기록 · 휴가를 그때그때 합침 → 근무표를 바꾸면 바로 반영)
-  function monthRows(v){ const A=attMonth(v), LV=opsLeaves(items), DF=attDef(), days=monthDays(v), staff=(W && W.staff)||[], names=[...staff, ...Object.keys(A).filter(n=>!staff.includes(n)).sort((a,b)=>a.localeCompare(b,'ko'))];
+  function monthRows(v){ const A=attMonth(v), LV=opsLeaves(items), DF=attDef(), days=monthDays(v), staff=(W && W.staff)||[], names=[...staff, ...Object.keys(A).filter(n=>!staff.includes(n) && inTeam(n, team)).sort((a,b)=>a.localeCompare(b,'ko'))];
     return names.map(n=>({n, days:days.map(d=>dayOf(n, d, A, LV, DF))})).filter(p=>p.days.some(x=>x.k)); }
   const lvDays = x => x.lv && x.k!=='sub' && (x.sched || x.k==='lv') ? (OPS_LV_HALF.includes(x.lv.kind) ? (x.lv.kind==='반반차' ? .25 : .5) : 1) : 0;
   function sumOf(p){ const L=p.days;
@@ -273,7 +293,7 @@
     const box = (c, bg, font) => { c.fill=fill(bg); c.border={top:thin, left:thin, bottom:thin, right:thin}; c.alignment={horizontal:'center', vertical:'middle', wrapText:true}; c.font={name:'맑은 고딕', size:10, color:{argb:argb('--ink')}, ...(font||{})}; };
     const names = (d, list) => { const rt=[]; list.forEach((x, i)=>{ const lv=opsLeaveOn(L, x.s, d); if(i) rt.push({text:'\n'});
       rt.push({text:`${show(x.s)}${x.m ? `(${x.m})` : ''}${lv ? ` ${lv.kind}` : ''}`, font:{name:'맑은 고딕', size:10, bold:!!lv, color:{argb:argb(lv ? '--gray-30' : '--ink')}}}); }); return rt.length ? {richText:rt} : ''; };
-    const t=ws.addRow([`${ymLab(v)} 근무일정표`]); ws.mergeCells(t.number, 1, t.number, 8); t.height=26; t.getCell(1).font={name:'맑은 고딕', size:14, bold:true, color:{argb:argb('--pine')}}; t.getCell(1).alignment={vertical:'middle'};
+    const t=ws.addRow([`${ymLab(v)}${tLab()} 근무일정표`]); ws.mergeCells(t.number, 1, t.number, 8); t.height=26; t.getCell(1).font={name:'맑은 고딕', size:14, bold:true, color:{argb:argb('--pine')}}; t.getCell(1).alignment={vertical:'middle'};
     const h=ws.addRow(['구분', ...CDOWS.map(w=>DN[w])]); h.eachCell((c, i)=>{ const w=CDOWS[i-2]; box(c, w===6 ? '--blue-85' : w===0 ? '--red-84' : '--gray-80', {bold:true}); });
     weeks.forEach(wk=>{ const dr=ws.addRow(['', ...wk.map(d=>{ if(!d) return ''; const D=(W.days||{})[d]||{}; return `${+d.slice(8)}${D.label ? ` ${D.label}` : ''}`; })]); dr.height=20;
       dr.eachCell({includeEmpty:true}, (c, i)=>{ if(i===1){ box(c, '--gray-90', {bold:true}); return; } const d=wk[i-2], w=dowOf(d||days[0]), D=(W.days||{})[d]||{};
@@ -285,13 +305,13 @@
     return wb; }
   $('#gridXl').onclick = async () => { if(!W) return; const b=$('#gridXl'), v=ym; b.disabled=true;
     try{ await Promise.all([loadJs(()=>window.ExcelJS, 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js'), loadJs(()=>window.html2canvas, 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js')]);
-      const wb=await gridBook(v); saveBlob(new Blob([await wb.xlsx.writeBuffer()], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), `근무일정표_${v}.xlsx`);
+      const wb=await gridBook(v); saveBlob(new Blob([await wb.xlsx.writeBuffer()], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), `근무일정표_${v}${tLab().replace(/ /g,'_')}.xlsx`);
       const el=document.querySelector('.wk-gw'); if(el){
         const cv=await html2canvas(el, {scale:2, backgroundColor:tok('--white'), windowWidth:Math.max(document.documentElement.clientWidth, el.scrollWidth),
           onclone:doc=>{ const g=doc.querySelector('.wk-gw'); if(!g) return; g.style.overflow='visible'; g.style.maxHeight='none'; doc.querySelectorAll('.wk-g thead th').forEach(th=>{ th.style.position='static'; }); doc.querySelectorAll('.wk-g .wk-chip').forEach(c=>{ c.style.display='inline-block'; c.style.whiteSpace='nowrap'; });
             doc.querySelectorAll('.wk-g .today, .wk-g .sel').forEach(x=>x.classList.remove('today', 'sel'));   // 오늘 · 고른 날 표시 없이 (2026-12-03 운영팀 「오늘 날짜가 선택되지는 않아도 돼 · 사람들에게 공유하려고 이미지 보내는 것」)   // 그림 도구가 inline-flex 이름표 안의 작은 글자를 빠뜨림
-            const cap=doc.createElement('div'); cap.className='wk-shotcap'; cap.textContent=`${ymLab(v)} 근무일정표`; g.prepend(cap); } });
-        saveBlob(await new Promise(ok=>cv.toBlob(ok, 'image/png')), `근무일정표_${v}.png`); }
+            const cap=doc.createElement('div'); cap.className='wk-shotcap'; cap.textContent=`${ymLab(v)}${tLab()} 근무일정표`; g.prepend(cap); } });
+        saveBlob(await new Promise(ok=>cv.toBlob(ok, 'image/png')), `근무일정표_${v}${tLab().replace(/ /g,'_')}.png`); }
       toast('엑셀과 이미지를 내려받았습니다'); }
     catch(e){ toast('내려받지 못했습니다'); } finally{ b.disabled=false; } };
 
@@ -504,13 +524,18 @@
   const ruleAll = by => { const s=[...new Set(DOWS.map(w=>by[w]||'').filter(Boolean))]; return s.length===1 ? s[0] : s.length ? '__' : ''; };   // 「모든 요일」 칸의 값 (휴무는 빼고 봄)
   const mainPos = by =>{ const c={}; Object.values(by||{}).forEach(v=>{ if(v) c[v]=(c[v]||0)+1; }); return (Object.entries(c).sort((a,b)=>b[1]-a[1])[0]||[''])[0]; };
   //  새 달은 지난달 것을 그대로 받아옴 (2026-12-01 운영팀 「우선 전달에 있는 것을 그대로」): 지난달의 근무자 · 근무 규칙 · 구분 → 지난달에 없던 새 멤버(뺀 사람 말고)는 뒤에 · 지난달이 없으면 설정
-  async function ruleOpen(){ if(!W) await memP; const prev=opsWorkNorm(hist(opsWorkId(opsYmAdd(ym,-1))), cfg), out=new Set(cfg.out||[]);
-    const staff = W ? (W.staff||[]) : prev && (prev.staff||[]).length ? [...prev.staff.filter(n=>memNames.includes(n) && !out.has(n)), ...roster().filter(n=>!prev.staff.includes(n))] : roster();
+  //  팀 (2026-12-03): 만들 때 창 위 「팀」에서 고름(rteam · 그 달에 아직 근무표가 없는 팀만) · 근무자 = 그 팀의 지난달 근무자 + 그 팀 멤버(멤버관리의 팀) — 그 팀의 지난달이 없으면 그 팀 멤버 모두 (구분 · 규칙은 팀 없음의 지난달을 빌려 옴)
+  let rteam='';
+  async function ruleOpen(t){ if(!W) await memP; if(!W) rteam = t!=null ? t : (team||''); const tm=W ? (team||'') : rteam, pv=opsYmAdd(ym,-1), P0=hist(opsWorkId(pv, tm)), P1=!P0 && tm ? hist(opsWorkId(pv)) : null;
+    const prev=opsWorkNorm(P0||P1, cfg), out=new Set(cfg.out||[]);
+    const staff = W ? (W.staff||[]) : P0 && (P0.staff||[]).length ? [...P0.staff.filter(n=>memNames.includes(n) && !out.has(n)), ...roster(tm).filter(n=>!P0.staff.includes(n))] : roster(tm);
+    const TR=$('#ruleTeamRow'), TL=TEAMS().filter(x=>x.id===rteam || !rowsOf(ym).some(r=>r.team===x.id)); TR.hidden = !!W || !TL.length;
+    if(!W && TL.length) $('#ruleTeam').innerHTML = (rteam && !TL.some(x=>x.id===rteam) ? `<option value="${esc(rteam)}" selected>${esc(teamLab(rteam))}</option>` : '') + TL.map(x=>`<option value="${esc(x.id)}"${x.id===rteam?' selected':''}>${esc(x.name)}</option>`).join('');
     rpos = W ? mpos() : prev && Array.isArray(prev.pos) && prev.pos.length ? clone(prev.pos) : clone(posList());
     const ok = id => rpos.some(p=>p.id===id);
     rrows = staff.map(n=>{ const base=(cfg.staff||[]).find(s=>s.name===n)||{}, r=(W && (W.rules||{})[n]) || (prev && (prev.rules||{})[n]) || {pos:base.pos||''};
       return {name:n, by:byOf(r, ok)}; });
-    $('#ruleTitle').textContent=`${ymLab(ym)} 근무 규칙`;
+    $('#ruleTitle').textContent=`${ymLab(ym)}${tm || TEAMS().length ? ' '+teamLab(tm) : ''} 근무 규칙`;
     $('#ruleSave').textContent = W ? '규칙대로 다시 채우기' : '만들기';
     const keep=$('#ruleKeep'); if(keep) keep.remove();
     if(W) $('#ruleSave').insertAdjacentHTML('beforebegin', `<button type="button" class="btn" id="ruleKeep">규칙만 저장</button>`);
@@ -560,9 +585,10 @@
     b.disabled=true; showErr('#ruleErr', '');
     try{ const now=new Date().toISOString(), [y,m]=ym.split('-'), days={};
       monthDays(ym).forEach(d=>{ const h=HOL[d.slice(5)]; if(h) days[d]={label:h, hol:1}; });
-      const next=await putRow(opsWorkId(ym), MT, h=>{ if(h) return null; return {ym, staff, rules, pos:clone(rpos), cells:fillCells(rules, staff), days, made:{at:now, by:me}, fixed:null, log:[{at:now, by:me, what:'근무표 만들기 (근무 규칙대로 채움)'}]}; }, `근무일정표 ${ym} · 만들기`);
-      if(!next){ showErr('#ruleErr', '그사이 다른 사람이 이 달 근무표를 만들었습니다.'); load(); return; }
-      W=opsWorkNorm(next, cfg); closeM('#ruleModal'); render(); toast(`${ymLab(ym)} 근무표를 만들었습니다.`); cfgStaffSync().catch(()=>{}); }
+      const tn=rteam ? teamLab(rteam) : '', tw=rteam ? {team:rteam, teamName:tn} : {};   // 팀 근무표 = 줄 id 뒤에 팀 id · 팀 이름도 적어 둠(팀을 지워도 이름이 보이게)
+      const next=await putRow(opsWorkId(ym, rteam), MT, h=>{ if(h) return null; return {ym, ...tw, staff, rules, pos:clone(rpos), cells:fillCells(rules, staff), days, made:{at:now, by:me}, fixed:null, log:[{at:now, by:me, what:`근무표 만들기${tn ? ' · '+tn : ''} (근무 규칙대로 채움)`}]}; }, `근무일정표 ${ym}${tn ? ' '+tn : ''} · 만들기`);
+      if(!next){ showErr('#ruleErr', `그사이 다른 사람이 이 달 ${tn ? tn+' ' : ''}근무표를 만들었습니다.`); load(); return; }
+      team=rteam; urlSet(); W=opsWorkNorm(next, cfg); closeM('#ruleModal'); render(); toast(`${ymLab(ym)} ${tn ? tn+' ' : ''}근무표를 만들었습니다.`); cfgStaffSync().catch(()=>{}); }
     catch(e){ showErr('#ruleErr', errMsg(e)); }
     finally{ b.disabled=false; } };
   document.addEventListener('click', async e=>{ if(!e.target.closest('#ruleKeep')) return; const rules=rulesObj(), staff=rrows.map(r=>r.name); closeM('#ruleModal');
@@ -600,7 +626,7 @@
 
   // ---------- 확정 ----------
   $('#fixBtn').onclick = async () => { if(!W || W.fixed) return;
-    if(!(await ask(`${ymLab(ym)} 근무표를 확정합니다. 확정한 뒤의 변경은 사유를 골라야 합니다.`, '확정'))) return;
+    if(!(await ask(`${ymLab(ym)}${tLab()} 근무표를 확정합니다. 확정한 뒤의 변경은 사유를 골라야 합니다.`, '확정'))) return;
     mchange(h=>{ if(h.fixed) return false; h.fixed={at:new Date().toISOString(), by:me}; }, '확정'); };
 
   // ---------- 근태 고침 사유 모아 보기 (2026-12-02 운영팀 「수정을 하면 사유를 입력하잖아 · 관리자가 모아서 다 볼 수 있도록」) ----------
@@ -746,7 +772,7 @@
     + `</tbody>`; };
   function alBtnText(){ const R=cmRuleOf(); $('#alBtn').textContent = R.on===false ? '알림 관리 · 꺼짐' : '알림 관리'; $('#alBtn').classList.toggle('off', R.on===false); $('#alBtn').title = R.on===false ? '다음 달 근무표 만들기 알림 (꺼짐)' : `다음 달 근무표 만들기 알림 · 매월 마지막 주 월요일${SY.names(R.owner).length ? ' · 담당 '+SY.names(R.owner).join(', ') : ''}`; }
   function alList(){ const on=$('#alOn').checked, done=(cmHistOf().done||{}).work||{}, base=today.slice(0,7);
-    const L=on ? [0,1,2].map(k=>{ const m=opsYmAdd(base, k), due=opsWorkLastMon(m), nx=opsYmAdd(m, 1), Wn=hist(opsWorkId(nx)), d=done[nx]; return {due, nx, st: Wn && Wn.fixed ? '확정됨' : d ? (d.to ? '배정' : '끝냄') : due<=today ? '나감' : '예정', to: d && d.to ? d.to : (SY.names(alOwn).join(', ') || '공통 업무')}; }) : [];
+    const L=on ? [0,1,2].map(k=>{ const m=opsYmAdd(base, k), due=opsWorkLastMon(m), nx=opsYmAdd(m, 1), d=done[nx]; return {due, nx, st: opsWorkAllFixed(items, nx) ? '확정됨' : d ? (d.to ? '배정' : '끝냄') : due<=today ? '나감' : '예정', to: d && d.to ? d.to : (SY.names(alOwn).join(', ') || '공통 업무')}; }) : [];
     $('#alList').innerHTML = `<thead><tr><th>알림 날짜</th><th>근무표</th><th>받는 곳</th></tr></thead><tbody>`
       + (L.length ? L.map(a=>`<tr><td>${esc(SY.dateDisp(a.due))}</td><td>${esc(ymLab(a.nx))}</td><td>${esc(a.to)}<small>${a.st}</small></td></tr>`).join('') : `<tr><td colspan="3" class="empty">알림이 꺼져 있습니다.</td></tr>`) + `</tbody>`; }
   $('#alBtn').onclick = async () => { const b=$('#alBtn'); b.disabled=true; try{ const j=await SY.list(); items=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]); cfg=hist(CFG)||cfg; }catch(_){} b.disabled=false;
@@ -790,7 +816,7 @@
   document.addEventListener('click', e=>{ const t=e.target;
     if(t.closest('#makeBtn') || t.closest('#ruleBtn')){ ruleOpen(); return; }
     if(t.closest('#cfgBtn')){ cfgOpen(); return; }
-    if(t.closest('#prevM') || t.closest('#nextM')){ ym=opsYmAdd(ym, t.closest('#prevM') ? -1 : 1); W=opsWorkNorm(hist(opsWorkId(ym)), cfg); medit=false; selDay=''; history.replaceState(null, '', location.pathname+'?ym='+ym); render(); load(); return; }
+    if(t.closest('#prevM') || t.closest('#nextM')){ ym=opsYmAdd(ym, t.closest('#prevM') ? -1 : 1); if(loaded) team=pickTeam(); W=wOf(); medit=false; selDay=''; urlSet(); render(); load(); return; }
     const pe=t.closest('[data-posedit]'); if(pe){ pgOpen(+pe.dataset.posedit); return; }
     if(t.closest('#posAddG')){ pgOpen(null); return; }
     const de=t.closest('[data-dayedit]'); if(de){ dayOpen(de.dataset.dayedit); return; }

@@ -370,3 +370,8 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-deny-msg{margin:4px 0 6px;font-size:var(--fs-13)}
 @media (max-width:700px){ .wk-title .right #admBox{display:none} }
 #alOwnBox .sy-sel{width:100%}
+/* 팀 (2026-12-03 · 모양은 공통 .sy-sel — 자리만) */
+.wk-title .wk-team{min-width:110px}
+.wk-rteam{align-items:center;margin:0 0 10px}
+.wk-rteam label{font-size:var(--fs-13);color:var(--muted)}
+.wk-rteam select{min-width:160px}

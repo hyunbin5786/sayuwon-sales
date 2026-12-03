@@ -80,9 +80,62 @@ let members=[], roles=null;   // roles = {quote:[사번…]} 견적서 · 거래
 function paintMembers(){
   const u=getUser()||{};
   $('#memberHint').textContent = members.length ? `${members.length}명` : '';
-  $('#memberList').innerHTML = members.map(m=>`<tr class="${m.emp===u.emp?'me':''}"><td>${esc(m.name)}</td><td>${/^NEW-/.test(m.emp) ? `<input class="mphone memp" data-memp="${esc(m.emp)}" placeholder="사번 입력" maxlength="20" title="담당 고르기에서 이름만 만든 멤버 · 사번을 넣고 Enter (같은 이름 · 연락처로 사번만 바뀜)"><small class="hint" style="display:block">사번 미입력</small>` : esc(m.emp)}</td><td><input class="mphone" data-mphone="${esc(m.emp)}" value="${esc(m.phone||'')}" inputmode="tel" placeholder="010-0000-0000" maxlength="20" title="고치고 Enter 또는 다른 곳을 누르면 저장"></td><td class="hint">${esc(m.added||'')}${m.by?` · ${esc(m.by)}`:''}</td><td class="r"><button type="button" class="btn-sm del" data-mdel="${esc(m.emp)}" data-mname="${esc(m.name)}">빼기</button></td></tr>`).join('')
-    || '<tr><td colspan="5" class="hint">아직 멤버가 없습니다. 위에서 추가하면 그때부터 로그인할 때 이름 · 사번을 확인합니다.</td></tr>';
+  $('#memberList').innerHTML = members.map(m=>`<tr class="${m.emp===u.emp?'me':''}"><td>${esc(m.name)}</td><td>${/^NEW-/.test(m.emp) ? `<input class="mphone memp" data-memp="${esc(m.emp)}" placeholder="사번 입력" maxlength="20" title="담당 고르기에서 이름만 만든 멤버 · 사번을 넣고 Enter (같은 이름 · 연락처로 사번만 바뀜)"><small class="hint" style="display:block">사번 미입력</small>` : esc(m.emp)}</td><td>${teamSel(m.name)}</td><td><input class="mphone" data-mphone="${esc(m.emp)}" value="${esc(m.phone||'')}" inputmode="tel" placeholder="010-0000-0000" maxlength="20" title="고치고 Enter 또는 다른 곳을 누르면 저장"></td><td class="hint">${esc(m.added||'')}${m.by?` · ${esc(m.by)}`:''}</td><td class="r"><button type="button" class="btn-sm del" data-mdel="${esc(m.emp)}" data-mname="${esc(m.name)}">빼기</button></td></tr>`).join('')
+    || '<tr><td colspan="6" class="hint">아직 멤버가 없습니다. 위에서 추가하면 그때부터 로그인할 때 이름 · 사번을 확인합니다.</td></tr>';
 }
+// ===================== 팀 (2026-12-03 운영팀 「멤버관리에서 팀을 추가 · 팀별로 근무 일정표 · 팀은 바뀔 수 있어 설정 버튼」) =====================
+//  저장 = calls 설정 줄 teamdb {teams:[{id, name}], of:{이름:팀 id}, log} (모양 js/opslib.js 「팀」 · 서버 코드는 그대로)
+//  표의 「팀」 칸을 고르면 바로 저장 · 머리 「설정」 = 팀 목록(더하기 · 이름 고치기 · 순서 · 빼기) 설정 창(SY.settings · 「저장」 노란 점)
+let teamH=null;
+const teamSel = name => { const T=opsTeams(teamH), v=opsTeamOf(teamH, name);
+  return `<select class="sy-sel mteam" data-mteam="${esc(name)}" aria-label="${esc(name)} 팀"><option value="">팀 없음</option>${T.map(t=>`<option value="${esc(t.id)}"${t.id===v?' selected':''}>${esc(t.name)}</option>`).join('')}</select>`; };
+async function teamLoad(){ try{ const j=await SY.list(), L=SY.live.apply(j.items||[]), it=L.find(x=>x.id===OPS_TEAM_ID && !x.deleted); teamH=JSON.parse((it && it.history)||'null'); }catch(_){ return; } paintMembers(); }
+//  최신 줄을 받아 fn 으로 고쳐 저장 (fn 이 false 면 저장하지 않음)
+async function teamPut(fn, what){ const j=await SY.list(), L=SY.live.apply(j.items||[]), it=L.find(x=>x.id===OPS_TEAM_ID && !x.deleted);
+  let h=null; try{ h=JSON.parse((it && it.history)||'null'); }catch(_){} h=h||{}; h.teams=Array.isArray(h.teams) ? h.teams : []; h.of=h.of||{};
+  if(fn(h)===false) return null; const now=new Date().toISOString(), me=(getUser()||{}).name||'';
+  h.log=[...(h.log||[]), {at:now, by:me, what}].slice(-200);
+  const item={...(it||{}), id:OPS_TEAM_ID, callType:(it && it.callType)||'팀설정', saved:(it && it.saved)||now, takenBy:(it && it.takenBy)||me, owner:'', summary:('팀 · '+what).slice(0,120), history:JSON.stringify(h)};
+  delete item.date; delete item.org;
+  await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item}); teamH=h; return h; }
+const teamMsg = (t, ok) => { const e=$('#memberErr'); e.textContent=t; e.style.color = ok ? 'var(--pine)' : ''; if(ok) setTimeout(()=>{ e.style.color=''; }, 3000); };
+document.addEventListener('change', async e=>{ const s=e.target.closest && e.target.closest('select[data-mteam]'); if(!s) return;
+  const name=s.dataset.mteam, v=s.value, tn=v ? opsTeamName(teamH, v) : '팀 없음'; s.disabled=true;
+  try{ await teamPut(h=>{ if(v) h.of[name]=v; else delete h.of[name]; }, `${name} → ${tn}`); teamMsg(`${name} 님을 「${tn}」(으)로 정했습니다.`, true); }
+  catch(err){ teamMsg(err && err.code==='bad_key' ? SY.authFail() : '팀을 저장하지 못했습니다. 다시 골라 주세요.'); }
+  finally{ s.disabled=false; paintMembers(); } });
+//  설정 창 — 팀 목록
+let tmD=null;   // {teams:[{id, name}], was}
+const tmSnap = () => JSON.stringify((tmD && tmD.teams || []).map(t=>[t.id, t.name.trim()]));
+const tmNewId = () => 't'+Math.random().toString(36).slice(2,8).replace(/[^a-z0-9]/g,'0').padEnd(6,'0');
+function tmPaint(){ if(!tmD) return; const cnt = id => members.filter(m=>opsTeamOf(teamH, m.name)===id).length;
+  const S=SY.settings({id:'teamSet', sections:[{key:'team', label:'팀', html:
+    `<div class="tm-list">${tmD.teams.map((t,i)=>`<div class="tm-row"><input class="tm-name" data-tmi="${i}" value="${esc(t.name)}" maxlength="20" placeholder="팀 이름" aria-label="팀 이름"><span class="tm-cnt">${cnt(t.id)}명</span>`
+      + `<button type="button" class="btn-sm primary" data-tmup="${i}" title="위로"${i?'':' disabled'}>위로</button><button type="button" class="tm-x" data-tmx="${i}" title="이 팀 빼기" aria-label="${esc(t.name||'팀')} 빼기">×</button></div>`).join('') || '<p class="hint">팀이 없습니다.</p>'}</div>`
+    + `<div class="sy-setrow"><button type="button" class="btn-sm primary" id="tmAdd">＋ 팀 추가</button></div><p class="err" id="tmErr"></p>`}]});
+  tmDirty(); return S; }
+const tmDirty = () => { const b=$('#tmSave'); if(b && tmD) b.classList.toggle('dirty', tmSnap()!==tmD.was); };
+function tmOpen(){ tmD={teams:opsTeams(teamH).map(t=>({id:t.id, name:t.name}))}; tmD.was=tmSnap();
+  SY.settings({id:'teamSet', title:'멤버 설정', top:'<button type="button" class="btn-sm primary" id="tmSave">저장</button>', active:'team',
+    onClose:()=>{ if(tmD && tmSnap()!==tmD.was && !confirm('저장하지 않은 수정이 있습니다. 닫을까요?')) return false; tmD=null; }});
+  tmPaint().open('team'); }
+$('#teamBtn').addEventListener('click', async ()=>{ if(!teamH) await teamLoad(); tmOpen(); });
+document.addEventListener('input', e=>{ const i=e.target.dataset && e.target.dataset.tmi; if(i==null || !tmD) return; tmD.teams[+i].name=e.target.value; tmDirty(); });
+document.addEventListener('click', e=>{ if(!tmD || !e.target.closest('#teamSet')) return;
+  const up=e.target.closest('[data-tmup]'), x=e.target.closest('[data-tmx]');
+  if(e.target.closest('#tmAdd')){ tmD.teams.push({id:tmNewId(), name:''}); tmPaint(); const L=document.querySelectorAll('#teamSet .tm-name'); if(L.length) L[L.length-1].focus(); return; }
+  if(up){ const i=+up.dataset.tmup; if(i>0){ const T=tmD.teams; [T[i-1], T[i]]=[T[i], T[i-1]]; tmPaint(); } return; }
+  if(x){ tmD.teams.splice(+x.dataset.tmx, 1); tmPaint(); return; }
+  if(e.target.closest('#tmSave')) tmSave(); });
+async function tmSave(){ if(!tmD) return; const err=$('#tmErr'), T=tmD.teams.map(t=>({id:t.id, name:t.name.trim().replace(/\s+/g,' ')})).filter(t=>t.name);
+  const dup=T.find((t,i)=>T.findIndex(z=>z.name===t.name)!==i); if(dup){ err.textContent=`「${dup.name}」 팀이 둘 있습니다.`; return; }
+  const gone=opsTeams(teamH).filter(t=>!T.some(z=>z.id===t.id)), n=members.filter(m=>gone.some(t=>t.id===opsTeamOf(teamH, m.name))).length;
+  if(n && !confirm(`${gone.map(t=>`「${t.name}」`).join(' · ')} 팀을 빼면 그 팀 멤버 ${n}명은 「팀 없음」이 됩니다. 저장할까요?`)) return;
+  const b=$('#tmSave'); b.disabled=true; err.textContent='';
+  try{ const was=opsTeams(teamH), what=[...T.filter(t=>!was.some(z=>z.id===t.id)).map(t=>`더함 ${t.name}`), ...gone.map(t=>`뺌 ${t.name}`), ...T.filter(t=>{ const o=was.find(z=>z.id===t.id); return o && o.name!==t.name; }).map(t=>`이름 ${opsTeamName(teamH, t.id)} → ${t.name}`)].join(' · ') || '순서';
+    await teamPut(h=>{ h.teams=T; }, '팀 목록 · '+what); tmD.teams=T; tmD.was=tmSnap(); tmPaint(); paintMembers(); const ok=$('#tmErr'); ok.textContent='저장했습니다.'; ok.style.color='var(--pine)'; }
+  catch(e){ err.textContent = e && e.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+((e && (e.code||e.message))||''); }
+  finally{ b.disabled=false; } }
 async function memberCall(body){
   $('#memberErr').textContent='';
   let j=null; try{ j=await SY.callRaw(body); }catch(_){}
@@ -96,7 +149,7 @@ async function memberCall(body){
 }
 const loadMembers = () => { if(!getKey()){ $('#memberKey').hidden=false; $('#memberBody').hidden=true; return; }
   if(!members.length && $('#memberBody').hidden && !$('#memberSkel')) $('#memberBody').insertAdjacentHTML('beforebegin', `<div id="memberSkel">${SY.skel('list', 5, {lines:1, label:'멤버 목록을 불러오는 중'})}</div>`);   // 처음 받는 동안 (2026-11-27)
-  memberCall({action:'members'}); };
+  memberCall({action:'members'}); teamLoad(); };
 // (멤버관리 팀 비밀번호 칸은 없앰 · 2026-11-21 — 로그인으로 확인)
 // "이름 사번" 줄들 → [{name, emp}]
 //  끝에 연락처를 붙여도 됨 "이름 사번 010-1234-5678" (2026-11-24)
@@ -340,8 +393,8 @@ function commonExtra(today){ const out=[];
       out.push({kind:'공통', owner:'', cm:'cancel', cmKeys:[r.id], made, name:`${RC.title||'예약 취소 요청'} · ${r.name||r.no||'(이름 없음)'}`, q:[RC.title, r.name, r.no, r.phone, who, '예약 취소 요청'].join(' '), href:'cancel.html?open='+encodeURIComponent(r.id),
         tasks:[{title:`${r.date ? opsDateLabel(r.date)+' 방문 · ' : ''}${who ? who+' (멤버 아님) · ' : ''}${RC.text||'담당자를 정해 취소 처리'}`, due:made}]}); }); }
   // 다음 달 근무표 만들기 (2026-12-01 · 운영팀 요청 「매월 마지막 주 월요일」): 이번 달 마지막 월요일부터 · 다음 달 근무표(workYYYYMM)를 「확정」하면 빠짐 · 담당(rules 의 work.owner · 근무일정표 머리줄 「알림」)이 있으면 그 사람의 개인 업무(cmAuto) · 누르면 그 달 근무표(work.html?open=)
-  if(cmOn('work') && !devOff('work.html')){ const RW=cmRule('work'), ym=today.slice(0,7), lm=opsWorkLastMon(ym), nx=opsYmAdd(ym, 1), W=histOf(opsWorkId(nx));
-    if(today>=lm && !(W && W.fixed)) out.push({kind:'공통', owner:'', cm:'work', cmKeys:[nx], made:lm, name:`${RW.title||'다음 달 근무표 만들기'} · ${+nx.slice(0,4)}년 ${+nx.slice(5)}월`, q:'근무표 근무일정표 '+(RW.title||''), href:'work.html?open='+nx,
+  if(cmOn('work') && !devOff('work.html')){ const RW=cmRule('work'), ym=today.slice(0,7), lm=opsWorkLastMon(ym), nx=opsYmAdd(ym, 1);
+    if(today>=lm && !opsWorkAllFixed(lastItems, nx)) out.push({kind:'공통', owner:'', cm:'work', cmKeys:[nx], made:lm, name:`${RW.title||'다음 달 근무표 만들기'} · ${+nx.slice(0,4)}년 ${+nx.slice(5)}월`, q:'근무표 근무일정표 '+(RW.title||''), href:'work.html?open='+nx,
       tasks:[{title:RW.text||'', due:lm}]}); }
   // 사번 입력 (2026-12-01 · 운영팀 요청 「보조시스템에 없는 사람은 이름만 넣어 두고 사번을 넣으라는 공통 업무」): 임시 사번(NEW-…)인 멤버 한 사람 = 공통 업무 하나 · 멤버관리에서 사번을 넣으면 그 멤버가 바뀌어 빠짐 · 누르면 멤버관리(index.html#members)
   if(cmOn('newmem')){ const RN=cmRule('newmem');
@@ -638,10 +691,10 @@ document.addEventListener('click', e=>{
 //  캘린더 오른쪽(휴대폰은 아래) 그날 일정 목록 밑의 회색 상자: 근무일정표(work.html · 달 줄 workYYYYMM · 구분 이름은 workcfg)의 그날 구분별 근무자 · 내 이름 강조 · 근무표가 없는 달이면 안 보임
 //  오늘이면 이름을 누르면 그 사람의 근태 창(js/att.js — 출근 · 퇴근 시각 · 누구의 것이든 고침 · 말풍선에 출근 → 퇴근)
 //  예전(같은 날 오전)에는 공지사항 자리에 「오늘 · 내일 근무자」 · 「오늘 근태」 칸을 두었다가 이것으로 옮김 · 배포 사이트에서는 근무일정표를 가리는 동안 안 보임
-function calWorkHTML(d, today, me){ if(devOff('work.html')) return ''; const cfg=histOf('workcfg'), W=histOf(opsWorkId(String(d).slice(0,7)));
+function calWorkHTML(d, today, me){ if(devOff('work.html')) return ''; const cfg=histOf('workcfg'), R=opsWorkRows(lastItems, String(d).slice(0,7));   // 그 달 근무표 줄 모두 (팀마다 · 2026-12-03)
   const LV=(typeof opsLeaves==='function' ? opsLeaves(lastItems) : []).filter(x=>x.d1<=d && d<=x.d2);   // 그날 휴가 신청 (2026-12-02 밤 운영팀 「연차 · 반차 신청한 게 · 캘린더에도」 · js/opslib.js)
-  if(!W && !LV.length) return '';
-  const L=W ? opsWorkDay(W, cfg, d) : [], off=new Set(LV.filter(x=>!OPS_LV_HALF.includes(x.kind)).map(x=>x.name));
+  if(!R.length && !LV.length) return '';
+  const L=R.flatMap(r=>opsWorkDay(r.W, cfg, d)), off=new Set(LV.filter(x=>!OPS_LV_HALF.includes(x.kind)).map(x=>x.name));
   //  이름은 글자만 (2026-12-02 밤 운영팀 「사람 이름을 누르면 팝업이 뜨는데 그 기능은 의미없는 것 같아」 — 예전엔 오늘 이름을 누르면 근태 창)
   const nm = s => `<span class="cwk-n${me && s===me ? ' me' : ''}">${esc(opsWorkShow(cfg, s))}</span>`;
   //  2026-12-02 운영팀 「이름만 · 나를 제외한 근무자만 · 더 작은 글씨로 더 작게 · 궁금하면 그 날 확인할 수 있는 정도로」: 구분 · 작성 중 표시를 빼고 한 줄(「근무」 = 근무일정표 링크 + 이름들) · 같은 사람은 한 번 · 하루 휴가인 사람은 근무에서 빼고 「휴가」에

@@ -6,11 +6,11 @@
 <title>근무일정표 · 사유원 운영 보조 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261203zzzf">
-<link rel="stylesheet" href="css/prep.css?v=20261203zzzf">
-<link rel="stylesheet" href="css/stable.css?v=20261203zzzf">
-<link rel="stylesheet" href="css/work.css?v=20261203zzzf">
-<link rel="stylesheet" href="css/menu.css?v=20261203zzzf">
+<link rel="stylesheet" href="css/tokens.css?v=20261203zzzg">
+<link rel="stylesheet" href="css/prep.css?v=20261203zzzg">
+<link rel="stylesheet" href="css/stable.css?v=20261203zzzg">
+<link rel="stylesheet" href="css/work.css?v=20261203zzzg">
+<link rel="stylesheet" href="css/menu.css?v=20261203zzzg">
 </head>
 <body>
 <!-- 운영보조 › 운영 참고 자료 › 근무일정표 (2026-12-01): 한 달 근무표 — 달마다 휴무 규칙을 묻고 기본 자리로 채운 뒤 이름표를 끌어 고침 · 확정 뒤 변경은 사유 · 수정 기록 · 머리줄 「알림」(매월 마지막 주 월요일 · 담당) — js/work.js -->
@@ -20,7 +20,7 @@
 </header>
 <main class="wk-main">
   <section class="panel wk-panel">
-    <h2 class="wk-title"><span class="wk-nav"><button type="button" class="wk-mv" id="prevM" title="지난달" aria-label="지난달">‹</button><span id="ymLabel"></span><button type="button" class="wk-mv" id="nextM" title="다음 달" aria-label="다음 달">›</button></span><span class="wk-state" id="state"></span>
+    <h2 class="wk-title"><span class="wk-nav"><button type="button" class="wk-mv" id="prevM" title="지난달" aria-label="지난달">‹</button><span id="ymLabel"></span><button type="button" class="wk-mv" id="nextM" title="다음 달" aria-label="다음 달">›</button></span><select class="sy-sel wk-team" id="teamSel" aria-label="팀" hidden></select><span class="wk-state" id="state"></span>
       <span class="right"><span class="save-st" id="st"></span><button type="button" class="btn" id="logBtn">수정 기록</button><span class="wk-adm" id="admBox"><span class="wk-admlab">근태 관리자</span><span id="admPick"></span></span><button type="button" class="btn" id="sumBtn">근무 집계</button><button type="button" class="btn" id="ruleBtn">근무 규칙</button><button type="button" class="btn" id="gridXl" title="엑셀 · 이미지">내려받기</button><button type="button" class="btn" id="cfgBtn">설정</button><button type="button" class="btn primary" id="fixBtn" hidden>확정</button></span></h2>
     <div id="body"></div>
   </section>
@@ -43,6 +43,7 @@
 <div class="pmodal" id="ruleModal" hidden>
   <section class="panel wk-win wk-rulewin" role="dialog" aria-modal="true" aria-labelledby="ruleTitle" tabindex="-1">
     <h2 id="ruleTitle">근무 규칙</h2>
+    <div class="wk-addrow wk-rteam" id="ruleTeamRow" hidden><label for="ruleTeam">팀</label><select class="sy-sel" id="ruleTeam"></select></div>
     <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
     <div class="wk-tw"><table class="wk-rt" id="ruleTbl"></table></div>
     <div class="wk-addrow"><input id="ruleAdd" list="memList" placeholder="근무자 이름" data-ime="ko" autocomplete="off"><button type="button" class="btn" id="ruleAddBtn">＋ 근무자</button></div>
@@ -195,10 +196,10 @@
 </div>
 <datalist id="memList"></datalist>
 <div class="toast" id="toast"></div>
-<script src="js/common.js?v=20261203zzzf"></script>
-<script src="js/opslib.js?v=20261203zzzf"></script>
-<script src="document/js/datebox.js?v=20261203zzzf"></script>
-<script src="js/work.js?v=20261203zzzf"></script>
-<script src="js/menu.js?v=20261203zzzf"></script>
+<script src="js/common.js?v=20261203zzzg"></script>
+<script src="js/opslib.js?v=20261203zzzg"></script>
+<script src="document/js/datebox.js?v=20261203zzzg"></script>
+<script src="js/work.js?v=20261203zzzg"></script>
+<script src="js/menu.js?v=20261203zzzg"></script>
 </body>
 </html>
