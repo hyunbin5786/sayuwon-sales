@@ -1203,10 +1203,14 @@ select.twho option{color:var(--ink);background:var(--white);font-weight:400}
 .note-it.del .note-tx{color:var(--muted);text-decoration:line-through}
 /* 메모 첨부 (2026-12-03): 기록의 파일 링크 · 적는 줄 왼쪽 📎 */
 .note-files{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:4px}
-.note-file{max-width:100%;padding:3px 8px;border-radius:var(--r-6);background:var(--pine-soft);color:var(--pine);font:600 var(--fs-13) var(--sans);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.note-file{display:inline-flex;align-items:center;gap:4px;max-width:100%;min-width:0;padding:3px 8px;border-radius:var(--r-6);background:var(--pine-soft);color:var(--pine);font:600 var(--fs-13) var(--sans);text-decoration:none}
+.note-file .clip-ic{flex:none;width:15px;height:15px}
+.note-file span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .note-file:hover{text-decoration:underline}
 .note-it.del .note-file{background:var(--card-2);color:var(--muted);text-decoration:line-through}
+.note-it.del .note-file span{text-decoration:line-through}
 .memo-att{flex:none;display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:var(--r-8);color:var(--muted);font-size:var(--fs-16);cursor:pointer}
+.memo-att .clip-ic{width:22px;height:22px}
 .memo-att:hover{background:var(--bg);color:var(--ink)}
 .memo-att:has(input:focus-visible){outline:2px solid var(--pine)}
 .memo-att.busy{opacity:.5;cursor:wait;pointer-events:none}
@@ -1561,6 +1565,7 @@ html.g-start #startBox{display:flex;flex-direction:column;justify-content:center
   .memo-panel .note-btn{padding:6px 8px;font-size:var(--fs-13)}
   .memo-panel .memo-save{height:38px;padding:0 16px;font-size:var(--fs-15)}
   .memo-panel .memo-att{width:38px;height:38px}
+  .memo-panel .memo-att .clip-ic{width:24px;height:24px}
   /* 추후 과업 한 줄: 좁은 폭에서 제목이 눌려 안 보이던 것 → 제목을 첫 줄 가득, 마감 · 저장 · × 는 다음 줄 */
   #taskList .task-h{flex-wrap:wrap;row-gap:6px}
   #taskList .task-h > .task-c{flex:1 1 calc(100% - 34px);min-width:0}

@@ -2133,11 +2133,12 @@ function noteDraft(){ const text=String($('#memoBox').value||'').trim(); if(!tex
 // 메모에 붙인 파일 (2026-12-03 · 운영팀 「참고자료는 통화메모에 넣을 수 있도록 · 자료도 첨부하고 그에 대한 설명도」): 적는 줄의 📎 로 고르면 바로 올리고(서버 동작 upload · 사진 · PDF · 엑셀 · 10MB)
 //  적는 자리에 「📎 파일이름」 줄이 들어감 → 그 줄이 남아 있는 파일만 기록의 files:[{id, name, url, mime, size}] 로 (줄을 지우면 첨부도 빠짐) · 설명은 같은 기록의 글
 //  기록 글(text)에도 「📎 파일이름」 줄이 남으므로 note(글 한 덩어리) · 보고 글 · 엑셀에도 파일 이름이 나옴. 화면에서는 그 줄 대신 누르면 열리는 링크로 (15-lock-popups.js 「메모 첨부」)
-const NOTE_CLIP = '📎 ';
+const NOTE_CLIP = '[첨부] ', NOTE_CLIP_OLD = '\u{1F4CE} ';   // 적는 자리 · 기록 글의 표시 (처음엔 📎 이모지 — Windows 글꼴이 눈 달린 클립으로 그려서 글자로 · 같은 날)
+const NOTE_CLIP_SVG = '<svg class="clip-ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>';   // 클립 그림 (선 · 글자색) — 📎 단추 · 파일 이름표
 function noteFilesIn(text){ const L=new Set(String(text||'').split('\n').map(s=>s.trim())); const seen=new Set(); return noteFiles.filter(f=>L.has(NOTE_CLIP+f.name) && !seen.has(f.id) && seen.add(f.id)); }
 const noteFileHref = f => String(f.url||'') + '/' + encodeURIComponent(f.name||'');   // 주소 끝 이름 = 탭 제목 (서버는 id 로 찾음 · api 8)
-function noteTxtOf(n){ const fs=Array.isArray(n.files)?n.files:[]; if(!fs.length) return String(n.text||''); const names=new Set(fs.map(f=>NOTE_CLIP+f.name)); return String(n.text||'').split('\n').filter(s=>!names.has(s.trim())).join('\n').trim(); }
-function noteFilesHTML(n){ const fs=Array.isArray(n.files)?n.files:[]; return fs.length ? `<div class="note-files">${fs.map(f=>`<a class="note-file" href="${esc(noteFileHref(f))}" target="_blank" rel="noopener" title="열기">📎 ${esc(f.name)}</a>`).join('')}</div>` : ''; }
+function noteTxtOf(n){ const fs=Array.isArray(n.files)?n.files:[]; if(!fs.length) return String(n.text||''); const names=new Set(fs.flatMap(f=>[NOTE_CLIP+f.name, NOTE_CLIP_OLD+f.name])); return String(n.text||'').split('\n').filter(s=>!names.has(s.trim())).join('\n').trim(); }
+function noteFilesHTML(n){ const fs=Array.isArray(n.files)?n.files:[]; return fs.length ? `<div class="note-files">${fs.map(f=>`<a class="note-file" href="${esc(noteFileHref(f))}" target="_blank" rel="noopener" title="열기">${NOTE_CLIP_SVG}<span>${esc(f.name)}</span></a>`).join('')}</div>` : ''; }
 const noteLive = () => { const d=noteDraft(); return d ? [...notes.filter(n=>n.id!==d.id), d] : notes.slice(); };
 const noteFull = () => noteJoin(noteLive());
 function noteMerge(theirs, mine){   // theirs = 지금 저장돼 있는 기록 · mine = 이 화면의 기록
@@ -5290,7 +5291,8 @@ function etcEditHTML(){
 const ETC_NOCAT='구분 없음';
 const etcCatRec = () => { const me=savedOwner(); return (cache||[]).find(r=>r.callType==='개인업무목록' && (r.owner||r.takenBy)===me) || null; };
 function etcCats(){ let saved=[]; try{ saved=(JSON.parse((etcCatRec()||{}).history||'{}').lists)||[]; }catch(_){}
-  const used=etcMine().map(o=>o.d.list).filter(Boolean); return [...new Set([...saved, ...used])].filter(c=>c && c!=='작업' && !/^@/.test(c)); }   // @personal · @group (개인예약 · 단체예약에 넣은 업무)은 내 구분이 아님
+  const used=etcMine().map(o=>o.d.list).filter(Boolean), att=typeof opsAttTasks==='function' && opsAttTasks(cache, savedOwner()||'', opsToday()).length ? [OPS_ATT_CAT] : [];   // 퇴근 찍기가 있으면 「근태」 구분도 (2026-12-03)
+  return [...new Set([...saved, ...used, ...att])].filter(c=>c && c!=='작업' && !/^@/.test(c)); }   // @personal · @group (개인예약 · 단체예약에 넣은 업무)은 내 구분이 아님
 async function etcSaveCats(lists, order, what){ const me=savedOwner()||'', now=new Date().toISOString(), old=etcCatRec();   // what (2026-11-30): 수정 기록(log)에 남길 말
   let prev={}; try{ prev=JSON.parse((old||{}).history||'{}')||{}; }catch(_){}
   const log = what ? [...(prev.log||[]), {at:now, by:me, what}].slice(-60) : prev.log;
@@ -5599,7 +5601,7 @@ function etcCatAllHTML(c){
   const late=list.filter(o=>o.day<today).length, doneToday=mine.filter(o=>(o.d.done||{})[today]);
   return `<h3 class="my-h">${esc(c ? catLabel(c) : ETC_NOCAT)} <small>할 일 ${list.length}개${late?` · <b class="late">밀린 것 ${late}개</b>`:''}</small></h3>`
     + etcAddHTML(c) + '<!--fx-->'   /* 여기까지(제목 · 입력 상자)는 고정, 아래 목록만 스크롤 (2026-11-27 · js/group/14-task-sim.js fxCol) */
-    + (list.length ? tkListHTML(list.map(o=>tkFromE(o, o.day, {before:o.before}))) : '<p class="hint">할 업무가 없습니다.</p>')
+    + ((L=>L.length ? tkListHTML(L) : '<p class="hint">할 업무가 없습니다.</p>')([...(typeof opsAttTasks==='function' && c===OPS_ATT_CAT ? opsAttTasks(cache, savedOwner()||'', today) : []), ...list.map(o=>tkFromE(o, o.day, {before:o.before}))]))   /* 「근태」 구분 = 퇴근 찍기도 (2026-12-03 운영팀 「퇴근 찍기도 근태라는 구분으로」) */
     + etcLaterHTML(mine.filter(o=>o.d.repeat==='later'))
     + (doneToday.length ? `<details class="etc-more"${etcOpenDone?' open':''} data-etcfold="done"><summary>오늘 완료한 것 ${doneToday.length}개</summary>${tkListHTML(doneToday.map(o=>({...tkFromE(o, today), done:true})))}</details>` : '');
 }
