@@ -526,7 +526,9 @@ html.cal-only .cal-r ul{max-height:none!important}
 @media (max-width:700px){ .mtable .mteam{min-width:0;width:100%;padding:0 4px} .mtable .mphone{width:100%;min-width:0} .mtable th,.mtable td{padding:8px 3px} .mtable tr > :nth-child(5){display:none} .mtable tr > :nth-child(3){width:28%} .mtable [data-mdel],.mtable td:first-child{white-space:nowrap} }   /* 휴대폰: 팀 칸이 늘어 표가 화면 밖으로 밀리지 않게 (헌법 다섯) */
 .tm-row .btn-sm{min-height:var(--btn-sm-h,28px);padding:2px var(--btn-sm-px,10px);font-size:var(--fs-12)}
 /* 멤버관리 팀별 보기 · 찾기 · 팀장 (2026-12-03 · 모양은 공통 .sy-sel — 자리만) */
-.mbar{display:flex;gap:8px;align-items:center;margin-top:12px}
+.mbar{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin:0 0 8px}   /* 팀 · 찾기 = 오른쪽 (2026-12-03) */
+#memberErr:empty{display:none}   /* 글이 없을 때 찾기 줄 위 빈칸 없앰 */
+#memberErr{margin:0 0 8px}
 .mbar #mTeamF{min-width:140px}
 .mbar #mQ{flex:1;min-width:0;max-width:320px;box-sizing:border-box;height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;font:var(--fs-13) var(--sans);background:var(--white);color:var(--ink)}
 .mbar #mQ:focus{border-color:var(--pine);outline:none}
