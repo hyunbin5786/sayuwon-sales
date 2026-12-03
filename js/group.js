@@ -4122,6 +4122,7 @@ $('#consultCloseBtn').onclick=closeConsult;
 $('#consultModal').addEventListener('mousedown', e=>{ if(e.target.id==='consultModal') closeConsult(); });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#consultModal').hidden){ e.preventDefault(); closeConsult(); } });
 $('#consultApplyBtn').onclick=()=>{
+  if((lockOwner || editLockBy) && (!$('#consultNew').checked || isErpText($('#consultBox').value))){ closeConsult(); lockPopup(); return; }   // 남이 담당인 예약 · 다른 PC 에서 고치는 중: 지금 연 예약에 채우지 않음 (「새 통화로」는 됨 · 전산 내역은 안 됨 · 2026-12-03)
   if(isErpText($('#consultBox').value) && parseErp($('#consultBox').value).length){ const v=$('#consultBox').value; closeConsult(); $('#consultBox').value=''; erpPendingTask=null; takeErpText(v); return; }   // 전산 상품 정보를 여기에 붙여넣어도 전산 내역으로 (예약 칸도 채움)
   const {fields, extra} = parseConsult($('#consultBox').value);
   const n=Object.keys(fields).length;
@@ -5094,7 +5095,7 @@ document.addEventListener('click', e=>{ if(e.target.id==='consultApplyBtn') setT
   $('#noteRegenBtn').onclick = () => {
     if(!rec || (!rec.org && !rec.date)){ toast('업체나 방문일을 먼저 입력하세요.'); return; }
     $('#noteOut').value = erpNote(rec);
-    const ed = erpTasks(); $('#noteApply').hidden = !ed.length;
+    const ed = (lockOwner || editLockBy) ? [] : erpTasks(); $('#noteApply').hidden = !ed.length;   // 남이 담당인 예약 · 다른 PC 에서 고치는 중: 보기 · 복사만 (과업 문구 바꾸기는 없음 · 2026-12-03)
     $('#noteHint').textContent = ed.length ? '추후 과업 「전산 예약」의 비고 문구는 직접 고친 것이라 예약 내용이 바뀌어도 그대로입니다. 이 멘트로 바꾸려면 「과업 문구도 이걸로 바꾸기」.' : '';
     $('#noteModal').hidden = false; $('#noteOut').focus(); $('#noteOut').setSelectionRange(0,0); $('#noteOut').scrollTop=0;
   };
