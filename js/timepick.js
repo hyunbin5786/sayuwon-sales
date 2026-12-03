@@ -4,7 +4,7 @@
 //  - 고르면 칸 값을 바꾸고 input · change · focusout 을 보내서, 칸마다 원래 하던 저장 · 끝 시각 자동(+1시간) 등이 그대로 돌아감
 //  - 바깥을 누르거나 Esc 면 닫힘 · 「지우기」로 비움
 (function(){
-  const css = `.tp-pop{position:fixed;z-index:2000;background:var(--card);border:1px solid var(--line);border-radius:var(--r-12);box-shadow:0 10px 30px rgba(0,0,0,.18);padding:10px;display:flex;flex-direction:column;gap:8px;font:var(--fs-13) var(--sans);color:var(--ink)}
+  const css = `.tp-pop{position:fixed;z-index:2000;background:var(--card);border:1px solid var(--line);border-radius:var(--r-12);box-shadow:0 10px 30px var(--black-a18);padding:10px;display:flex;flex-direction:column;gap:8px;font:var(--fs-13) var(--sans);color:var(--ink)}
 .tp-pop[hidden]{display:none}
 .tp-blocks{display:flex;gap:12px}
 .tp-block{display:flex;flex-direction:column;gap:4px}

@@ -29,8 +29,8 @@ window.syDaily = (function(){
     const byName={}; others.forEach(x=>{ (byName[x.name||'(이름 없음)'] ||= []).push(x); });
     const lines=Object.entries(byName).map(([n, xs])=>`<li><b>${esc(n)}</b> 님 · ${xs.map(x=>esc(hm(x.at))+(x.what?` (${esc(x.what)})`:'')).join(' · ')}</li>`).join('');
     const o=document.createElement('div'); o.className='dg-wrap';
-    o.innerHTML=`<style>.dg-wrap{position:fixed;inset:0;z-index:200;background:rgba(30,30,25,.55);display:flex;align-items:center;justify-content:center;padding:16px}
-      .dg-box{background:var(--white);border-radius:var(--r-14);max-width:460px;width:100%;padding:22px 22px 18px;box-shadow:0 10px 40px rgba(0,0,0,.25);font-size:var(--fs-15);line-height:1.6;color:var(--ink)}
+    o.innerHTML=`<style>.dg-wrap{position:fixed;inset:0;z-index:200;background:var(--overlay-55);display:flex;align-items:center;justify-content:center;padding:16px}
+      .dg-box{background:var(--white);border-radius:var(--r-14);max-width:460px;width:100%;padding:22px 22px 18px;box-shadow:0 10px 40px var(--black-a25);font-size:var(--fs-15);line-height:1.6;color:var(--ink)}
       .dg-box h2{margin:0 0 10px;font-size:var(--fs-19);color:var(--alert)}.dg-box ul{margin:8px 0 12px;padding-left:20px}.dg-box p{margin:0 0 8px}
       .dg-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
       .dg-btns button{height:44px;padding:0 18px;border:0;border-radius:var(--r-10);background:var(--pine);color:var(--white);font:inherit;font-weight:700;cursor:pointer}</style>
