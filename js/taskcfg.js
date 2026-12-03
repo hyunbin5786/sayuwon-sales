@@ -19,7 +19,7 @@ const TCFG_VARS = [
   ['굿즈', r=>goodsText(r)||'없음'], ['빈담당', (r,t)=>((t&&t.missing)||[]).join(' · ')], ['바뀐내용', (r,t)=>(t && t.id==='pplchk' && typeof pplChanges==='function' ? pplChanges(t) : ((t&&t.changes)||[])).join(' · ')],
   ['몽몽마방인원', r=>r.mabangL ? r.mabangL+'명' : '인원 미정'], ['몽몽마방시간', r=>r.mabangTime||'(시간 미입력)'], ['몽몽마방메뉴', ()=>mbMenus().map(m=>m.name).join(' · ')], ['마방보고', r=>mbReport(r)],   // 마방보고 = 몽몽마방 관련 과업의 복사 멘트 (2026-11-27)
   ['결제링크전송', r=>r.linkSent ? dtLabel(r.linkSent) : '(아직 안 보냄)'],
-  ['메모고친사람', (r,t)=>(t && t.memoBy)||''],   // 통화 메모 확인: 통화 메모를 고치거나 메모를 남긴 사람 (2026-11-24)
+  ['메모고친사람', (r,t)=>(t && t.memoBy)||''],   // 예약 메모 확인: 예약 메모를 고치거나 메모를 남긴 사람 (2026-11-24)
   ['전산비고', r=>erpNote(r)], ['답사비고', r=>tourNote(r)],
   ['사유원금액', r=>{ const m=moneySplit(r); return m ? won(m.saw) : ''; }], ['신라금액', r=>{ const m=moneySplit(r); return m ? won(m.shilla) : ''; }],
   ['이메일', r=>(contactsOf(r).find(c=>c.email)||{}).email||''], ['방문일점', r=>r.date ? r.date.replace(/-/g,'.')+' '+dowTag(r.date) : '']];
@@ -48,7 +48,7 @@ const TCFG_CONDS = [
   ['erpChanged','전산 등록 뒤 예약 내용이 바뀌면', (r,ctx)=>!!(ctx && ctx.orig && ctx.orig.has('erpfix'))],
   ['pplChanged','저장한 예약의 관람 인원이 바뀌면 (단체 화면 · 다음날 고객 응대 준비 · 이 과업 전용)', (r,ctx)=>!!(ctx && ctx.orig && ctx.orig.has('pplchk'))],
   ['erpKeep','전산 내역을 붙여넣고 「예약 내용 그대로」를 고르면 (이 과업 전용)', (r,ctx)=>!!(ctx && ctx.orig && ctx.orig.has('erpkeep'))],
-  ['memoNew','영업 담당이 아닌 사람이 통화 메모를 고쳐 저장하면 (원래 메모가 있었든 없었든 · 예약 단계와 상관없이 · 안 읽은 메모가 있는 동안)', ()=>typeof memoNew==='function' && memoNew().length>0],   // 통화 메모 확인 (2026-11-24)
+  ['memoNew','영업 담당이 아닌 사람이 예약 메모를 고쳐 저장하면 (원래 메모가 있었든 없었든 · 예약 단계와 상관없이 · 안 읽은 메모가 있는 동안)', ()=>typeof memoNew==='function' && memoNew().length>0],   // 예약 메모 확인 (2026-11-24)
   ['weekend','주말 · 공휴일 방문이면', r=>!!(r.date && isRedDay(r.date))],
   ['pplMin', '관람 인원이 ○명 이상이면', r=>numOf(r.people), 'num'],
   ['pplMax', '관람 인원이 ○명 이하이면', r=>numOf(r.people), 'num'],
@@ -61,7 +61,7 @@ const TCFG_DEF_WHEN = { tour:[C_('tour')], clergy:[C_('clergy')], tbdcall:[C_('t
 
   progstaff:[C_('staffMiss')], staffbrief:[C_('date'),C_('progGoods')], goodsprep:[C_('goods')], erp:[C_('booked')], erpcheck:[C_('booked')], erpfix:[C_('erpChanged')],
   prep:[C_('progGoods')],   // 단체 준비 (담당자마다 · 2026-11-24)
-  memocheck:[C_('memoNew')],   // 통화 메모 확인 (2026-11-24)
+  memocheck:[C_('memoNew')],   // 예약 메모 확인 (2026-11-24)
   quote:[C_('wantQuote')], stmt:[C_('wantStmt')], tax:[C_('pay','세금계산서')], linksend:[C_('pay','결제링크')], paycheck:[C_('pay','결제링크')], pplchk:[C_('pplChanged')], erpkeep:[C_('erpKeep')] };
 const TCFG_DEF_DUE = { tbdcall:{base:'tbdDate'}, onsitecall:{base:'prevThu'}, wkcheck:{base:'prevThu'}, paycheck:{base:'linkNext'}, staffbrief:{base:'prevFri'}, goodsprep:{base:'visit', n:1}, prep:{base:'visit', n:1} };
 const tcfgDefDue = id => TCFG_DEF_DUE[id] || {base:'made', n:0};
@@ -188,7 +188,7 @@ const tcfgWhoTxt = (id, c) => TCFG_WHO_FIXED[id] ? '프로그램 · 굿즈 담�
 // ===== 자동 체크 조건 (2026-11-26 · 화면에 보여 주기만) =====
 // 과업마다: done = 과업 자체가 저절로 끝난 것으로 체크되는 때 · hand = 직접 체크할 때 · back = 다시 열리는 때 · subs = 세부 과업이 저절로 체크되는 때 (원래 키 → 글) · short = 한눈에 보기 표에 쓰는 짧은 글
 // 조건은 설정 값이 아니라 코드에 과업마다 정해져 있음 (예약내역&전산 확인의 켜고 끄기 하나만 설정) — 그 규칙을 바꾸면 이 글도 같이:
-//   js/group/09-tasks.js syncAutoTasks(전산 예약 · 전산 내역 대조 · 전산 예약 수정 · 담당 입력 · 메뉴 선택 · 결제링크 · 입금 확인 · 예약내역&전산 확인 · 통화 메모 확인 · 세부 과업을 모두 체크하면 완료) · takeDocs(견적서 · 거래명세서 「생성」)
+//   js/group/09-tasks.js syncAutoTasks(전산 예약 · 전산 내역 대조 · 전산 예약 수정 · 담당 입력 · 메뉴 선택 · 결제링크 · 입금 확인 · 예약내역&전산 확인 · 예약 메모 확인 · 세부 과업을 모두 체크하면 완료) · takeDocs(견적서 · 거래명세서 「생성」)
 //   js/group/11-erp-paste.js applyErpList(전산 내역을 붙여 넣으면 완료) · js/group/13-start-my.js settleTasks(열지 않은 예약) · js/group/12-quote-stage-list.js pplTask(다시 열림)
 const TCFG_AUTO = {
   erp: { short:'전산 내역을 붙여 넣으면', done:['과업을 체크하면 전산 내역 붙여넣기 창이 열리고, 전산 내역을 붙여 넣으면 완료 (전산 등록일이 기록됨)', '관리자 사이트에서 가져온 예약은 이미 전산에 있는 예약이라 처음부터 완료'],
@@ -204,7 +204,7 @@ const TCFG_AUTO = {
   paycheck: { short:'「입금 확인」을 누르면', done:['예약 내용 결제 칸 아래 「입금 확인」을 누르면 완료 (누른 일시가 기록됨)', '결제링크를 보낸 다음날부터 뜨는 결제 확인 알림에서 「입금 확인함」을 눌러도 완료'],
     hand:'과업을 직접 체크해도 같음 · 결제링크 전송을 먼저 끝내야 체크할 수 있음', back:'결제링크 전송을 풀면 입금 확인도 함께 풀려 다시 열림' },
   pplchk: { short:'가장 최근 전산 내역과 예약 내역이 같으면', done:['가장 최근에 붙여 넣은 전산 내역과 지금 예약 내역의 총 금액 · 할인이 같으면 완료 (바뀐 내용이 이미 전산에 반영된 것 · 아래 체크로 끌 수 있음)'], back:'완료한 뒤 관람 인원이 또 바뀌면 다시 열림' },
-  memocheck: { short:'안 읽은 메모가 없어지면', done:['안 읽은 메모가 하나도 남지 않으면 완료'], hand:'과업을 직접 체크하면 안 읽은 메모가 모두 「확인함」으로 바뀌고 완료', back:'완료한 뒤(과업을 지운 뒤에도) 영업 담당이 아닌 사람이 통화 메모를 또 고치면 다시 열림 (마감 = 그날)' },
+  memocheck: { short:'안 읽은 메모가 없어지면', done:['안 읽은 메모가 하나도 남지 않으면 완료'], hand:'과업을 직접 체크하면 안 읽은 메모가 모두 「확인함」으로 바뀌고 완료', back:'완료한 뒤(과업을 지운 뒤에도) 영업 담당이 아닌 사람이 예약 메모를 또 고치면 다시 열림 (마감 = 그날)' },
   wkcheck: { short:'예전 한 줄 점검에서 이미 체크해 둔 예약이면', done:['예전 「다음주 예약 점검」 한 줄(나의 할일)에서 이미 체크해 둔 예약은 처음부터 완료'], back:'완료한 뒤 미정 · 미입력 항목이 새로 생기거나 현장 결제로 바뀌면 다시 열림' },
   staffbrief: { back:'새 담당자가 생기면 그 사람 줄이 더해지고 다시 열림' },
   erpkeep: { back:'완료한 뒤 전산 내역을 다시 붙여 넣고 「예약 내용 그대로」를 또 고르면 다시 열림' },
@@ -307,7 +307,7 @@ function tcfgEdHTML(T, c, builtin, id){
     : builtin && id==='progstaff' && typeof PROGSTAFF_RULES!=='undefined' ? ['프로그램 · 굿즈 담당 입력 과업 규칙', PROGSTAFF_RULES]
     : builtin && id==='mabang' && typeof MABANG_RULES!=='undefined' ? ['몽몽마방 관련 과업 규칙', MABANG_RULES]
     : builtin && id==='prep' && typeof PREP_RULES!=='undefined' ? ['단체 준비 과업 규칙', PREP_RULES]
-    : builtin && id==='memocheck' && typeof MEMOCHECK_RULES!=='undefined' ? ['통화 메모 확인 과업 규칙', MEMOCHECK_RULES]
+    : builtin && id==='memocheck' && typeof MEMOCHECK_RULES!=='undefined' ? ['예약 메모 확인 과업 규칙', MEMOCHECK_RULES]
     : builtin && id==='pplchk' && typeof PPLCHK_RULES!=='undefined' ? ['예약내역&전산 확인 과업 규칙', PPLCHK_RULES] : null;
   return `<div class="tcfg-ed">
     <div class="tcfg-card tcfg-top">
@@ -364,7 +364,7 @@ const TCFG_VAR_SHOW = [
   ['방문일점','방문일을 점 날짜로 (세금계산서 요청 글)','2026.11.28 (토)'],
   ['입장시간','입장 시각','10:00'],
   ['바뀐내용','예약에서 바뀐 것 (예약내역&전산 확인 · 전산 예약 수정) — 바뀐 것이 없으면 그 줄은 안 보임','관람 인원 20 → 25 · 입장 10:00 → 11:00'],
-  ['메모고친사람','통화 메모를 고치거나 메모를 남긴 사람 (통화 메모 확인)','김수정'],
+  ['메모고친사람','예약 메모를 고치거나 메모를 남긴 사람 (예약 메모 확인)','김수정'],
   ['전산비고','전산 예약 비고에 넣을 글 — 규칙대로 자동 (📋 전산 비고 규칙)','현장 결제 필요 / 10시 입장 / 12시 몽몽마방(사유의 밥상 20명) (김영업)'],
   ['답사비고','사전답사 전산 예약 비고','중앙교육연수원 사전답사/2명 현장 결제 필요'],
   ['마방보고','몽몽마방 식당에 보고할 글 — 방문일 · 시작 시각 · 단체명 · 인원 · 메뉴 중 넣은 것 + 「있습니다」 (📋 몽몽마방 관련 과업 규칙)','12/5(토) 12:00 중앙교육연수원 10명 사유의 밥상 있습니다'],

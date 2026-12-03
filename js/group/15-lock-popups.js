@@ -1,9 +1,9 @@
-// ▣ js/group/15-lock-popups.js — 남이 담당인 예약(잠금 · 통화 메모만 고침) · 두 PC 동시 수정 막기(고치는 중) · 마감 알림 · 미정 기한 알림 · 보던 화면 기억
+// ▣ js/group/15-lock-popups.js — 남이 담당인 예약(잠금 · 예약 메모만 고침) · 두 PC 동시 수정 막기(고치는 중) · 마감 알림 · 미정 기한 알림 · 보던 화면 기억
 // ===================== 남이 담당인 예약: 잠금 + 담당자에게 메모 =====================
 // 영업 담당이 다른 사람인 예약을 열면 아무것도 고칠 수 없음(저장 · 과업 · 수정 · 삭제 모두). 바꿀 내용은 위쪽 메모로 → 담당자 화면에 '메모를 확인하세요' 팝업
 const mergeMemos = (a, b) => { const m=new Map(); [...(b||[]), ...(a||[])].forEach(x=>{ if(!x||!x.id) return; const o=m.get(x.id); m.set(x.id, o ? {...x, ...o, seen: !!(o.seen||x.seen), seenAt:o.seenAt||x.seenAt||''} : x); }); return [...m.values()].sort((x,y)=>String(x.t).localeCompare(String(y.t))); };
 function notMineMsg(r){ const o=ownerOf(r), me=savedOwner(); if(o && me && o!==me){ toast(`${o}님 담당 예약이라 고치거나 지울 수 없습니다. 예약을 열어 메모로 남겨 주세요.`); return true; } return false; }
-const memoLi = (m, own) => `<li class="${own && !m.seen ? 'new' : ''}"><small>${esc(fmt(m.t))} · <b>${esc(m.by||'')}</b>${own ? (m.seen ? ' · 확인함' : ' · <b style="color:var(--red)">새 메모</b>') : ''}</small><br>${esc(String(m.text||'').replace(/^통화 메모를 남겼습니다 —\n/,'')).replace(/\n/g,'<br>')}</li>`;   // 「통화 메모를 남겼습니다 —」 멘트는 뺌 (2026-11-27 운영팀 · 새로 남기는 메모에는 안 붙이고, 앞서 저장된 것은 보일 때만 뗌)
+const memoLi = (m, own) => `<li class="${own && !m.seen ? 'new' : ''}"><small>${esc(fmt(m.t))} · <b>${esc(m.by||'')}</b>${own ? (m.seen ? ' · 확인함' : ' · <b style="color:var(--red)">새 메모</b>') : ''}</small><br>${esc(String(m.text||'').replace(/^(?:통화|예약) 메모를 남겼습니다 —\n/,'')).replace(/\n/g,'<br>')}</li>`;   // 「예약 메모를 남겼습니다 —」 멘트는 뺌 (2026-11-27 운영팀 · 새로 남기는 메모에는 안 붙이고, 앞서 저장된 것은 보일 때만 뗌)
 // ===================== 같은 예약을 두 PC(창)에서 동시에 고치지 않기 =====================
 // 예약을 열면 서버에 '고치는 중'(lock)을 잡고 1분마다 연장. 이미 다른 창이 잡고 있으면 읽기 전용(editLockBy)으로 열고 30초마다 다시 확인
 // → 풀리면 최신 기록을 받아 다시 열어 고칠 수 있게. 다른 예약을 열거나 새 통화 · 화면을 닫으면 풀어 줌. 서버가 예전 버전이면 아무것도 막지 않음
@@ -31,9 +31,9 @@ setInterval(()=>{ if(editHeld && editHeld===editingId) acquireEdit(editHeld); },
 window.addEventListener('pagehide', ()=>releaseEdit(true));
 function paintLock(){
   document.body.classList.toggle('locked', !!(lockOwner || editLockBy));
-  { const h=$('#memoLockHint'), mb=$('#memoBox');   // 영업 담당이 아니면 통화 메모 위에 흐린 안내 · 빈 칸 안내 글 (2026-11-24)
-    if(h){ h.hidden=!lockOwner; h.textContent = lockOwner ? `수정 사안이 있다면 통화 메모에 남겨 두세요. 저장하면 ${lockOwner}님께 「통화 메모 확인」 과업이 갑니다.` : ''; }
-    if(mb) mb.placeholder = lockOwner ? '수정 사안이 있다면 통화 메모에 남겨 두세요.' : '메모 입력 (Enter 저장 · Shift+Enter 줄바꿈)';
+  { const h=$('#memoLockHint'), mb=$('#memoBox');   // 영업 담당이 아니면 예약 메모 위에 흐린 안내 · 빈 칸 안내 글 (2026-11-24)
+    if(h){ h.hidden=!lockOwner; h.textContent = lockOwner ? `수정 사안이 있다면 예약 메모에 남겨 두세요. 저장하면 ${lockOwner}님께 「예약 메모 확인」 과업이 갑니다.` : ''; }
+    if(mb) mb.placeholder = lockOwner ? '수정 사안이 있다면 예약 메모에 남겨 두세요.' : '메모 입력 (Enter 저장 · Shift+Enter 줄바꿈)';
     if(typeof renderNotes==='function') renderNotes(); }   // 고치기 · 지우기 버튼은 담당 · 「고치는 중」에 따라 달라짐
   const box=$('#ownerMemo'); if(!box) return;
   const me=savedOwner(), list=[...memos].reverse();
@@ -42,9 +42,9 @@ function paintLock(){
     box.innerHTML = `<div class="om-h">🔒 ${esc(editLockBy)}님이 다른 PC(창)에서 이 예약을 고치는 중입니다</div><div class="hint" style="margin:0">같은 예약을 두 곳에서 고치지 않도록 지금은 볼 수만 있습니다. 그쪽에서 다른 예약을 열거나 화면을 닫으면 30초 안에 자동으로 최신 내용을 불러와 고칠 수 있게 됩니다.</div>`;
     return;
   }
-  if(lockOwner){   // 남이 담당인 예약 (2026-11-24): 위쪽 안내 · 「메모 남기기」 상자는 없앰 — 전할 말은 통화 메모에 적으면 영업 담당에게 「메모를 확인하세요」 알림 (고치려 하면 팝업으로 안내)
+  if(lockOwner){   // 남이 담당인 예약 (2026-11-24): 위쪽 안내 · 「메모 남기기」 상자는 없앰 — 전할 말은 예약 메모에 적으면 영업 담당에게 「메모를 확인하세요」 알림 (고치려 하면 팝업으로 안내)
     box.hidden=true; box.innerHTML='';
-  } else { box.hidden=true; box.innerHTML=''; }   // 내 예약: 위쪽 「다른 사람이 남긴 메모」 상자는 없앰 (2026-11-24) — 메모는 추후 과업 「통화 메모 확인」 안에 모두 나옴
+  } else { box.hidden=true; box.innerHTML=''; }   // 내 예약: 위쪽 「다른 사람이 남긴 메모」 상자는 없앰 (2026-11-24) — 메모는 추후 과업 「예약 메모 확인」 안에 모두 나옴
 }
 async function saveMemos(id, fn){   // 공유 기록의 최신 예약에 메모를 바꿔 저장 (다른 칸은 건드리지 않음)
   const r=cache.find(x=>x.id===id); if(!r) return null;
@@ -63,12 +63,12 @@ document.addEventListener('click', async e=>{
 });
 // 잠긴 예약 (2026-11-24 바꿈): 예약 내용 · 예약 현황 · 수정 기록 · 추후 과업은 모두 읽을 수 있음 (흐리게 하지 않음 · 펼치기 · 스크롤 · 복사 됨)
 //  고치는 칸 · 버튼(입력 · 고르기 · 체크 · 버튼)을 누르면 막고 「영업 담당자가 아니어서 편집할 수 없습니다」 팝업
-//  남이 담당인 예약(lockOwner)에서도 고칠 수 있는 것: ① 통화 메모 (고치면 영업 담당에게 「메모를 확인하세요」 알림) ② 내가 담당자인 추후 과업(단체 준비 등 t.who === 나)
-//  다른 PC(창)에서 고치는 중(editLockBy)이면 통화 메모 · 과업도 막음 (같은 예약을 두 곳에서 고치지 않게)
+//  남이 담당인 예약(lockOwner)에서도 고칠 수 있는 것: ① 예약 메모 (고치면 영업 담당에게 「메모를 확인하세요」 알림) ② 내가 담당자인 추후 과업(단체 준비 등 t.who === 나)
+//  다른 PC(창)에서 고치는 중(editLockBy)이면 예약 메모 · 과업도 막음 (같은 예약을 두 곳에서 고치지 않게)
 const LOCK_EDIT_SEL = 'input, select, textarea, button, label, [contenteditable="true"], [data-idel], [data-tmv], .tdrag';
 const myLockTask = el => { const li=el.closest && el.closest('#taskList .task'); if(!li) return false; const t=tasks.find(x=>x.id===li.dataset.id); return !!(t && SY.whoList(t).includes(savedOwner())); };
 const lockAllowed = el => !!el.closest('.lock-ok, [data-mbdb], [data-book], #copyTextBtn, #copyReadBtn, #noteRegenBtn, #noteModal, summary, [data-texp], [data-tcopy], #lockPop, #memoSave')
-  || (!editLockBy && (el.closest('#memoBox, #noteList') || myLockTask(el)));   // #noteList = 통화 메모 기록 (내가 적은 기록에만 고치기 · 지우기 버튼이 있음 · 2026-11-27)
+  || (!editLockBy && (el.closest('#memoBox, #noteList, .memo-att') || myLockTask(el)));   // #noteList = 예약 메모 기록 (내가 적은 기록에만 고치기 · 지우기 버튼이 있음 · 2026-11-27)
 const lockBlocked = t => !!(lockOwner || editLockBy) && t && t.closest && !!t.closest('.layout') && !!t.closest(LOCK_EDIT_SEL) && !lockAllowed(t);
 let lockNudgeT=0;
 function lockPopup(){ if(Date.now()-lockNudgeT<800) return; lockNudgeT=Date.now();
@@ -78,14 +78,14 @@ function lockPopup(){ if(Date.now()-lockNudgeT<800) return; lockNudgeT=Date.now(
     document.body.appendChild(m); m.addEventListener('mousedown', e=>{ if(e.target===m) m.hidden=true; }); m.querySelector('#lockPopOk').onclick=()=>{ m.hidden=true; }; }
   m.querySelector('#lockPopMsg').innerHTML = editLockBy
     ? `<b>${esc(editLockBy)}</b>님이 다른 PC(창)에서 이 예약을 고치는 중이라 지금은 볼 수만 있습니다. 그쪽에서 닫으면 30초 안에 고칠 수 있게 됩니다.`
-    : `<b>영업 담당자가 아니어서 편집할 수 없습니다.</b><br>이 예약은 <b>${esc(lockOwner)}</b>님 담당입니다. 예약 내용 · 예약 현황 · 수정 기록은 볼 수 있습니다.<br><b>통화 메모</b>는 고칠 수 있고(고치면 ${esc(lockOwner)}님께 「통화 메모 확인」 추후 과업), <b>내가 담당자인 추후 과업</b>은 체크할 수 있습니다.`;
+    : `<b>영업 담당자가 아니어서 편집할 수 없습니다.</b><br>이 예약은 <b>${esc(lockOwner)}</b>님 담당입니다. 예약 내용 · 예약 현황 · 수정 기록은 볼 수 있습니다.<br><b>예약 메모</b>는 고칠 수 있고(고치면 ${esc(lockOwner)}님께 「예약 메모 확인」 추후 과업), <b>내가 담당자인 추후 과업</b>은 체크할 수 있습니다.`;
   m.hidden=false; setTimeout(()=>m.querySelector('#lockPopOk').focus(), 0); }
 ['mousedown','click','dblclick','beforeinput','paste','drop','dragstart','change','input','focusin'].forEach(ev=>document.addEventListener(ev, e=>{
   if(!lockBlocked(e.target)) return; e.preventDefault(); e.stopImmediatePropagation();
   if(ev==='mousedown' || ev==='focusin'){ if(ev==='focusin' && e.target.blur) e.target.blur(); lockPopup(); }
 }, true));
 document.addEventListener('keydown', e=>{ if(!lockBlocked(e.target)) return; if(['Tab','Escape','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key) || ((e.ctrlKey||e.metaKey) && /^[ca]$/i.test(e.key))) return; e.preventDefault(); e.stopImmediatePropagation(); lockPopup(); }, true);
-// 남이 담당인 예약에서 고친 것 저장 (2026-11-24): 예약 전체가 아니라 통화 메모 · 내가 담당자인 과업만 최신 기록 위에 덮어씀 (save 가 lockOwner 일 때 부름)
+// 남이 담당인 예약에서 고친 것 저장 (2026-11-24): 예약 전체가 아니라 예약 메모 · 내가 담당자인 과업만 최신 기록 위에 덮어씀 (save 가 lockOwner 일 때 부름)
 let lockSaving=false;
 async function saveLockedParts(){
   if(!lockOwner || editLockBy || lockSaving || !editingId) return;
@@ -96,17 +96,17 @@ async function saveLockedParts(){
   if(!noteChanged && !taskChanged) return true;
   lockSaving=true;
   try{ await pull(true); if(editingId===id) taskSync(); const r=cache.find(x=>x.id===id); if(!r) return; const ph=parseHist(r), now=new Date().toISOString();
-    const nl=noteMerge(notesOf(r), live), note=noteJoin(nl);   // 통화 메모 기록: 방금 받은 최신 기록 위에 내 것만 더함 (2026-11-27)
+    const nl=noteMerge(notesOf(r), live), note=noteJoin(nl);   // 예약 메모 기록: 방금 받은 최신 기록 위에 내 것만 더함 (2026-11-27)
     mine.forEach(t=>{ const i=ph.tasks.findIndex(x=>x.id===t.id); if(i>=0) ph.tasks[i]={...t}; else ph.tasks.push({...t}); });
-    if(noteChanged){   // 영업 담당에게 알림: 아직 안 읽은 내 「통화 메모를 고쳤습니다」가 있으면 그 줄을 새로 (여러 번 고쳐도 알림 한 줄)
-      const txt = draft ? draft.text.slice(-400) :`통화 메모 기록을 고쳤습니다 —\n${note.trim().slice(-400)}`, i=(ph.memos||[]).findIndex(m=>m.by===me && !m.seen && m.kind==='note');
+    if(noteChanged){   // 영업 담당에게 알림: 아직 안 읽은 내 「예약 메모를 고쳤습니다」가 있으면 그 줄을 새로 (여러 번 고쳐도 알림 한 줄)
+      const txt = draft ? draft.text.slice(-400) :`예약 메모 기록을 고쳤습니다 —\n${note.trim().slice(-400)}`, i=(ph.memos||[]).findIndex(m=>m.by===me && !m.seen && m.kind==='note');
       if(i>=0) ph.memos[i]={...ph.memos[i], t:now, text:txt}; else ph.memos=[...(ph.memos||[]), {id:'m'+Date.now().toString(36), t:now, by:me, kind:'note', text:txt, seen:false}]; }
-    ph.h.push({t:now, by:me, what: [noteChanged ? (draft ? '[통화 메모] 기록 더함 (담당 아님)' : '[통화 메모] 기록 고침 (담당 아님)') + live.filter(n=>n.del && noteOwn.has(n.id) && n.del.t>(r0.updated||r0.saved||'')).map(n=>` · 지운 기록: ${String(n.text||'').slice(0,80)}`).join('') : '', ...mine.filter(t=>JSON.stringify(ph0.tasks.find(x=>x.id===t.id)||null)!==JSON.stringify(t)).map(t=>`[과업] ${t.title} ${t.done?'완료':'고침'}`)].filter(Boolean).join(' · ')});
+    ph.h.push({t:now, by:me, what: [noteChanged ? (draft ? '[예약 메모] 기록 더함 (담당 아님)' : '[예약 메모] 기록 고침 (담당 아님)') + live.filter(n=>n.del && noteOwn.has(n.id) && n.del.t>(r0.updated||r0.saved||'')).map(n=>` · 지운 기록: ${String(n.text||'').slice(0,80)}`).join('') : '', ...mine.filter(t=>JSON.stringify(ph0.tasks.find(x=>x.id===t.id)||null)!==JSON.stringify(t)).map(t=>`[과업] ${t.title} ${t.done?'완료':'고침'}`)].filter(Boolean).join(' · ')});
     if(noteChanged) ph.notes=nl;
     const item={...r, ...(noteChanged ? {note} : {}), history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes})};
     await store.put(item); const ci=cache.findIndex(x=>x.id===id); if(ci>=0) cache[ci]=item;
     if(noteChanged && editingId===id){ const did=noteDraftId; notes=nl.filter(n=>n.id!==did || !String($('#memoBox').value||'').trim()); if(!noteEditId) renderNotes(); }   // 적는 자리의 글은 그대로 (「저장」을 눌러야 기록으로 쌓임 — saveLockedCommit)
-    memos=ph.memos; paintLock(); status(`저장됨 ${new Date().toTimeString().slice(0,5)} · ${noteChanged?'통화 메모':'과업'}`);
+    memos=ph.memos; paintLock(); status(`저장됨 ${new Date().toTimeString().slice(0,5)} · ${noteChanged?'예약 메모':'과업'}`);
     if(noteChanged){ const ms=$('#memoSt'); if(ms){ ms.textContent=`저장됨 ${new Date().toTimeString().slice(0,5)}`; ms.className='memo-st ok'; } }
     try{ baseSnap=snap(); paintDirty(); }catch(_){}   // 저장한 뒤에는 「저장 안 함」으로 보지 않게 (창을 닫을 때 경고 없음)
     return $('#memoBox').value===typed0;   // 저장하는 사이 더 적었으면 아직 기록으로 쌓지 않음
@@ -122,7 +122,7 @@ let memoShown=new Set();
 function myNewMemos(){ const me=savedOwner(); if(!me) return []; const out=[]; (cache||[]).filter(r=>isGroupRec(r) && ownerOf(r)===me).forEach(r=>parseHist(r).memos.forEach(m=>{ if(!m.seen && m.by!==me) out.push({r, m}); })); return out.sort((a,b)=>String(b.m.t).localeCompare(String(a.m.t))); }
 function paintMemoCount(){ if(typeof paintMyCount==='function') paintMyCount(); }
 function checkMemoPopup(){
-  return;   // 「메모를 확인하세요」 팝업은 안 띄움 (2026-11-24) — 메모는 추후 과업 「통화 메모 확인」 안에서 봄
+  return;   // 「메모를 확인하세요」 팝업은 안 띄움 (2026-11-24) — 메모는 추후 과업 「예약 메모 확인」 안에서 봄
   if(BOOK_ONLY) return;   // 예약 현황 공유 페이지에서는 안 함
   if(MY_EMBED) return;
   const list=myNewMemos(); if(!list.length || list.every(o=>memoShown.has(o.m.id))) return;
@@ -254,7 +254,7 @@ async function doneTask(id, tid){
   };
   if(editingId===id){ let t=tasks.find(x=>x.id===tid); if(!t){ t={...base}; tasks.push(t); } mark(t); if(tid==='memocheck'){ const me=savedOwner()||''; memos=memos.map(m=>!m.seen && m.by!==me ? {...m, seen:true, seenAt:now} : m); paintLock(); } if(t.subs) Object.keys(t.subs).forEach(k=>t.subs[k]=true); (t.xsubs||[]).forEach(x=>x.done=true); renderTasks(); await save({auto:true}); return; }
   const ph=parseHist(r); let t=ph.tasks.find(x=>x.id===tid); if(!t){ t={...base, memo:'', at:now}; ph.tasks.push(t); }
-  if(tid==='memocheck'){ const me=savedOwner()||''; ph.memos=(ph.memos||[]).map(m=>!m.seen && m.by!==me ? {...m, seen:true, seenAt:now} : m); }   // 나의 할일에서 통화 메모 확인을 체크 = 안 읽은 메모를 읽음으로 (2026-11-24)
+  if(tid==='memocheck'){ const me=savedOwner()||''; ph.memos=(ph.memos||[]).map(m=>!m.seen && m.by!==me ? {...m, seen:true, seenAt:now} : m); }   // 나의 할일에서 예약 메모 확인을 체크 = 안 읽은 메모를 읽음으로 (2026-11-24)
   mark(t); if(DOC_SUBS[t.id]) t.subs=Object.fromEntries(DOC_SUBS[t.id].map(([k])=>[k,true])); (t.xsubs||[]).forEach(x=>x.done=true); ph.h.push({t:now, by:savedOwner()||'', what:`[과업] ${t.title} 완료`});
   const item={...r, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now}; await store.put(item);
   const ci=cache.findIndex(x=>x.id===id); if(ci>=0) cache[ci]=item;   // 공유 기록에서 다시 받기 전에도 바로 반영
@@ -321,7 +321,7 @@ function saveView(){
     const dirty=isDirty();
     const v={ id:editingId||'', dirty, opt:[...optOpen], y:Math.round(window.scrollY),
       modal: !$('#listModal').hidden ? 'list' : '', at:Date.now() };   // 나의 할일 팝업은 기억하지 않음 (단체 화면은 늘 입력 화면부터)
-    if(dirty){ v.rec=rec; v.memo=$('#memoBox').value; v.notes=notes; v.nd=[noteDraftId, noteDraftT]; v.nown=[...noteOwn]; v.tasks=tasks; v.nc=nContacts; v.tbdAuto=tbdAuto; }   // 저장 안 한 입력은 통째로
+    if(dirty){ v.rec=rec; v.memo=$('#memoBox').value; v.notes=notes; v.nd=[noteDraftId, noteDraftT]; v.nf=noteFiles; v.nown=[...noteOwn]; v.tasks=tasks; v.nc=nContacts; v.tbdAuto=tbdAuto; }   // 저장 안 한 입력은 통째로
     localStorage.setItem(VIEW_LS, JSON.stringify(v));
   }catch(_){}
 }
@@ -346,7 +346,7 @@ async function restoreView(){
     if(r) openRecord(r);
     if(v.dirty && v.rec && (r || !v.id)){   // 저장 안 한 입력 되살리기 (저장된 예약이면 그 위에)
       Object.assign(rec, v.rec); Object.keys(v.rec).forEach(k=>{ if(v.rec[k]) touched.add(k); });
-      if(Array.isArray(v.nd)){ if(Array.isArray(v.notes)){ notes=v.notes; noteOwn=new Set(v.nown||[]); } noteDraftId=v.nd[0]||''; noteDraftT=v.nd[1]||''; notes=notes.filter(n=>n.id!==noteDraftId); $('#memoBox').value = v.memo||''; renderNotes(true); }   // 통화 메모: 적던 글 · 손댄 기록 (2026-11-27)
+      if(Array.isArray(v.nd)){ if(Array.isArray(v.notes)){ notes=v.notes; noteOwn=new Set(v.nown||[]); } noteDraftId=v.nd[0]||''; noteDraftT=v.nd[1]||''; noteFiles=Array.isArray(v.nf) ? v.nf : []; notes=notes.filter(n=>n.id!==noteDraftId); $('#memoBox').value = v.memo||''; renderNotes(true); }   // 예약 메모: 적던 글 · 손댄 기록 (2026-11-27)
       else if(!r) $('#memoBox').value = v.memo||'';   // 예전 모양으로 기억해 둔 것: 저장된 예약이면 메모 전체가 들어 있어 넣지 않음(기록이 겹쳐 쌓이지 않게)
       if(Array.isArray(v.tasks)) tasks=v.tasks; tbdAuto=!!v.tbdAuto;
       nContacts=Math.max(1, v.nc||nContactsOf(rec)); renderContacts(); renderForm(); renderTasks();
@@ -416,8 +416,8 @@ $('#startQ').addEventListener('keydown', e=>{ if(e.key!=='Enter' || e.isComposin
   const f=$('#startList .start-it'); if(f) f.focus(); toast(`이미 있는 예약이 ${L.length}건입니다 · 골라 주세요 (새로 받는 예약이면 아래 버튼)`); });
 $('#startList').addEventListener('click', e=>{ const b=e.target.closest('[data-sid]'); if(b) startOpen(b.dataset.sid); });
 $('#startNew').onclick=()=>startNew($('#startQ').value.trim());
-// ===== 휴대폰(너비 700px 아래 · 2026-11-27): 통화 메모 · 추후 과업만 보임 (예약 내용 · 가격표 · 수정 기록 · 머리줄의 편집 버튼은 css/group.css 맨 끝에서 숨김) =====
-//  새 통화: 첫 화면에서 단체명을 적고 시작 (이름 없이는 안 됨) → 통화 메모 「저장」 때 예약상담으로 처음 저장 · 나머지 칸은 PC 에서
+// ===== 휴대폰(너비 700px 아래 · 2026-11-27): 예약 메모 · 추후 과업만 보임 (예약 내용 · 가격표 · 수정 기록 · 머리줄의 편집 버튼은 css/group.css 맨 끝에서 숨김) =====
+//  새 통화: 첫 화면에서 단체명을 적고 시작 (이름 없이는 안 됨) → 예약 메모 「저장」 때 예약상담으로 처음 저장 · 나머지 칸은 PC 에서
 //  맨 위 제목 줄(#mobHead)은 어느 예약인지 읽기만 · 「다른 단체 찾기」 = 첫 화면(단체명으로 찾기)으로. 맨 아래 안내 글(#mobNote)은 group.html
 //  과업 체크는 휴대폰에서 바로 저장 (PC 는 그대로: 과업의 「저장」 · 맨 위 저장 · 30초 자동 저장 — 휴대폰에는 맨 위 저장 버튼이 안 보여서)
 function isMobG(){ return window.matchMedia('(max-width:700px)').matches; }
@@ -486,61 +486,6 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#tourModal'
 $('#tourTime').addEventListener('blur', e=>{ const t=fmtTime(e.target.value); if(t) e.target.value=t; });   // 1000 → 10:00
 $('#tourPhone').addEventListener('blur', e=>{ const p=fmtPhone(e.target.value); if(p) e.target.value=p; });
 
-// ===================== 참고자료 (2026-12-03 · 운영팀 「고객님들에게 보내드리는 자료를 첨부 · 주로는 안 보이고 나중에 팔로업」) =====================
-// 저장한 예약에만 회색 줄 「참고자료」 단추 (파일이 있으면 「참고자료 2」처럼 개수) → 창: 올린 파일 · 올린 날 · 올린 사람 · 메모 · 누르면 열기 · × = 지움 표시
-// 목록은 예약마다 따로 된 기록 한 줄(id = 'gr' + 예약 id · callType 「단체참고자료」 · history = {kind:'grefs', of, files, log}) — 예약 기록(history)을 다시 쓰는 곳이 여러 군데라 거기 두면 빠질 수 있어서
-// 파일은 서버 동작 upload (단체 서류 · 사업자등록증과 같은 길 · 사진 · PDF · 엑셀 xlsx · 10MB · files/file_chunks 표) · 지우기 = 목록에 del(일시) · delBy 만 적음 (파일 · 줄은 남음 · 「지운 자료」로 볼 수 있음)
-var REF_TYPE='단체참고자료', REF_MIME=/^(image\/(jpeg|png|gif|webp|heic|heif)|application\/pdf|application\/vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet)$/;
-function refId(id){ return /^[a-z0-9]{4,38}$/.test(String(id||'')) ? 'gr'+id : ''; }
-function refDb(id){ const rid=refId(id), r=rid && cache.find(x=>x.id===rid && !x.deleted); let j={}; try{ j=JSON.parse((r&&r.history)||'{}')||{}; }catch(_){} return { r, files:Array.isArray(j.files)?j.files:[], log:Array.isArray(j.log)?j.log:[] }; }
-function paintRefBtn(){ const b=$('#refBtn'); if(!b) return; const ok=!!refId(editingId); b.hidden=!ok; if(!ok){ if(!$('#refModal').hidden) closeRef(); return; }
-  const n=refDb(editingId).files.filter(f=>!f.del).length, t=n ? `참고자료 ${n}` : '참고자료'; if(b.textContent!==t) b.textContent=t; paintRefList(); }
-async function refPut(id, fn, what){   // 최신 목록에 바꿔 저장 (그사이 다른 PC 가 올린 것도 남게 cache 의 최신 것 위에)
-  const cur=refDb(id), now=new Date().toISOString(), me=savedOwner()||'', files=fn(cur.files.map(f=>({...f})));
-  const item={...(cur.r||{}), id:refId(id), callType:REF_TYPE, saved:(cur.r&&cur.r.saved)||now, takenBy:(cur.r&&cur.r.takenBy)||me, owner:'', summary:`단체 참고자료 ${files.filter(f=>!f.del).length}개`,
-    history:JSON.stringify({kind:'grefs', of:id, files, log:[...cur.log, {at:now, by:me, what}].slice(-100)})};
-  await store.put(item); cache=merged(); paintRefBtn();
-}
-var refBusy=false, refShowGone=false;   // var · function: 화면을 처음 그릴 때(이 파일보다 먼저) paintRefBtn 이 불려도 되게
-function refSize(n){ return n>=1048576 ? (n/1048576).toFixed(1)+'MB' : Math.max(1, Math.round(n/1024))+'KB'; }
-function refHref(f){ return String(f.url||'') + '/' + encodeURIComponent(f.name||''); }   // 주소 끝 이름 = 탭 제목 (서버는 id 로 찾음 · api 8)
-function paintRefList(){
-  const m=$('#refModal'); if(!m || m.hidden) return;
-  const files=refDb(editingId).files, live=files.filter(f=>!f.del).reverse(), gone=files.filter(f=>f.del).reverse();
-  const li = f => `<li${f.del?' class="gone"':''}><div class="rf-top"><a href="${esc(refHref(f))}" target="_blank" rel="noopener" title="열기">📄 ${esc(f.name)}</a>${f.del?'':`<button type="button" class="rf-del" data-refdel="${esc(f.id)}" title="지우기" aria-label="지우기">×</button>`}</div>
-    <small>${esc(dtLabel(f.at))} · ${esc(f.by||'')}${f.size?` · ${refSize(f.size)}`:''}${f.del?` · 지움 ${esc(dtLabel(f.del))} ${esc(f.delBy||'')}`:''}</small>${f.memo?`<div class="rf-memo">${esc(f.memo)}</div>`:''}</li>`;
-  $('#refList').innerHTML = (live.length ? live.map(li).join('') : '<li class="rf-empty">참고자료가 없습니다</li>') + (refShowGone ? gone.map(li).join('') : '');
-  const g=$('#refGone'); g.hidden=!gone.length; g.textContent = refShowGone ? '지운 자료 숨기기' : `지운 자료 ${gone.length}`;
-  const up=$('#refUp'); up.classList.toggle('busy', refBusy); up.firstChild.textContent = refBusy ? '올리는 중…' : '파일 올리기'; $('#refFile').disabled=refBusy;
-}
-function openRef(){ if(!refId(editingId)) return; refShowGone=false; $('#refModal').hidden=false; paintRefList(); setTimeout(()=>$('#refModal .ref-box').focus(),0); }
-function closeRef(){ $('#refModal').hidden=true; $('#refMemo').value=''; }
-async function refUpload(file){
-  const id=editingId; if(!refId(id) || refBusy) return;
-  if(!getKey()){ toast('공유 기록에 연결된 뒤에 올릴 수 있습니다.'); return; }
-  const ext=(file.name.match(/\.[A-Za-z0-9]{1,5}$/)||[''])[0].toLowerCase();
-  const mime=file.type || ({'.pdf':'application/pdf', '.xlsx':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '.heic':'image/heic'})[ext] || '';
-  if(!REF_MIME.test(mime)){ toast('사진 · PDF · 엑셀(xlsx)만 올릴 수 있습니다.'); return; }
-  if(file.size > 10*1024*1024){ toast('10MB 이하 파일만 올릴 수 있습니다.'); return; }
-  refBusy=true; paintRefList();
-  try{
-    const data = await new Promise((ok,no)=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result).split(',')[1]); fr.onerror=()=>no(fr.error); fr.readAsDataURL(file); });
-    const j = await SY.call({action:'upload', name:file.name, mime, data, org:rec.org||'', date:rec.date||'', kind:file.name.replace(/\.[A-Za-z0-9]{1,5}$/,'')||'참고자료'});
-    const memo=$('#refMemo').value.trim(), at=(j.file&&j.file.at)||new Date().toISOString();
-    await refPut(id, fs=>[...fs, {id:j.file.id, name:file.name, url:j.file.url, mime, size:file.size, at, by:savedOwner()||'', ...(memo?{memo}:{})}], `올림 ${file.name}`);
-    $('#refMemo').value=''; toast('올렸습니다.');
-  }catch(e){ toast('올리지 못했습니다: '+e.message); }
-  refBusy=false; paintRefList();
-}
-$('#refBtn').onclick = openRef;
-$('#refClose').onclick = closeRef;
-$('#refFile').addEventListener('change', e=>{ const f=e.target.files[0]; e.target.value=''; if(f) refUpload(f); });
-$('#refGone').onclick = () => { refShowGone=!refShowGone; paintRefList(); };
-$('#refList').addEventListener('click', e=>{ const b=e.target.closest('[data-refdel]'); if(!b) return; const id=editingId, fid=b.dataset.refdel, f=refDb(id).files.find(x=>x.id===fid); if(!f) return;
-  askDelete(`「${f.name}」 참고자료를 지울까요?`, async()=>{ const now=new Date().toISOString(), me=savedOwner()||''; await refPut(id, fs=>fs.map(x=>x.id===fid ? {...x, del:now, delBy:me} : x), `지움 ${f.name}`); toast('지웠습니다.'); }); });
-$('#refModal').addEventListener('mousedown', e=>{ if(e.target.id==='refModal') closeRef(); });
-document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#refModal').hidden && $('#askModal').hidden){ e.preventDefault(); closeRef(); } });
-
 // ===== 삭제 확인 팝업 (추후 과업 삭제 등): 「정말로 삭제할 건가요?」 → 삭제 · 취소 (Enter = 삭제, Esc = 취소) =====
 let askOk=null;
 function askDelete(msg, ok){ askOk=ok; document.getElementById('askMsg').textContent=msg; document.getElementById('askModal').hidden=false; setTimeout(()=>document.getElementById('askNo').focus(),0); }
@@ -552,11 +497,11 @@ document.addEventListener('keydown', e=>{ if(document.getElementById('askModal')
 // 과업의 하위 과업(견적서 생성 · 전송 · NAS 등) · 직접 추가한 세부 과제가 모두 체크됐는지 (없으면 true)
 function taskSubsDone(t){ const ds=DOC_SUBS[t.id]; return (!ds || !t.subs || ds.every(([k])=>t.subs[k])) && (t.xsubs||[]).every(x=>x.done); }
 
-// 통화 메모 저장 (2026-11-24): 「저장」 버튼 · 영업 담당이 아니면 쓰고 1.5초 뒤 · 칸을 나가면 바로 저장 (예전엔 30초 자동 저장만이라 그 전에 나가면 안 남았음)
+// 예약 메모 저장 (2026-11-24): 「저장」 버튼 · 영업 담당이 아니면 쓰고 1.5초 뒤 · 칸을 나가면 바로 저장 (예전엔 30초 자동 저장만이라 그 전에 나가면 안 남았음)
 let memoLockT=0;
 $('#memoBox').addEventListener('input', ()=>{ if(!lockOwner || editLockBy) return; clearTimeout(memoLockT); const ms=$('#memoSt'); if(ms){ ms.textContent='저장 안 함'; ms.className='memo-st'; } memoLockT=setTimeout(()=>saveLockedParts(), 1500); });
 $('#memoBox').addEventListener('blur', ()=>{ if(!lockOwner || editLockBy) return; clearTimeout(memoLockT); saveLockedParts(); });
-// 통화 메모 기록 고치기 · 지우기 · 되살리기 (2026-11-27): 줄을 없애지 않고 표시만 남김 (ed = 고침 · del = 지움) · 영업 담당은 모두, 담당이 아니면 내가 적은 기록만 (noteCan)
+// 예약 메모 기록 고치기 · 지우기 · 되살리기 (2026-11-27): 줄을 없애지 않고 표시만 남김 (ed = 고침 · del = 지움) · 영업 담당은 모두, 담당이 아니면 내가 적은 기록만 (noteCan)
 function noteTouched(){ renderNotes();
   if(lockOwner){ clearTimeout(memoLockT); const ms=$('#memoSt'); if(ms){ ms.textContent='저장 안 함'; ms.className='memo-st'; } memoLockT=setTimeout(()=>saveLockedParts(), 1500); }
   else { renderTasks(); if(window.__autoReady){ scheduleAuto(); saveViewSoon(); } } }
@@ -570,11 +515,11 @@ $('#noteList').addEventListener('click', e=>{
   if(b.dataset.nok){ const ta=b.closest('li').querySelector('.note-edit'), v=String(ta.value||'').trim();
     if(!v){ toast('빈 글로는 고칠 수 없습니다. 없애려면 「지우기」를 눌러 주세요.'); return; }
     noteEditId=''; if(v!==String(n.text||'').trim()){ set({...n, text:v, ed:{t:now, by:me}, eds:[...(n.eds||[]), {t:now, by:me, from:String(n.text||'')}].slice(-20)}); noteTouched(); } else renderNotes(); return; }   // eds = 고치기 전 글(수정 기록 창에서 봄)
-  if(b.dataset.ndel){ askDelete('이 통화 메모를 지울까요? 통화 메모 칸에서는 사라지고, 「수정 기록」 버튼에서 내용을 다시 보거나 되살릴 수 있습니다.', ()=>{ const x=notes.find(q=>q.id===id); if(!x) return; set({...x, del:{t:now, by:me}}); noteTouched(); }); return; }
+  if(b.dataset.ndel){ askDelete('이 예약 메모를 지울까요? 예약 메모 칸에서는 사라지고, 「수정 기록」 버튼에서 내용을 다시 보거나 되살릴 수 있습니다.', ()=>{ const x=notes.find(q=>q.id===id); if(!x) return; set({...x, del:{t:now, by:me}}); noteTouched(); }); return; }
   if(b.dataset.nback){ const o={...n}; delete o.del; set(o); noteTouched(); }
 });
 $('#noteList').addEventListener('keydown', e=>{ if(!e.target.closest('.note-edit')) return; if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); noteEditId=''; renderNotes(); } else if(e.key==='Enter' && (e.ctrlKey||e.metaKey)){ e.preventDefault(); const ok=e.target.closest('li').querySelector('[data-nok]'); if(ok) ok.click(); } });
-// 통화 메모 수정 기록 창 (같은 날 다섯 번째 · 운영팀: 통화 메모 칸에는 지금 유효한 메모만 · 고친 것 · 지운 것은 「수정 기록」 버튼에서)
+// 예약 메모 수정 기록 창 (같은 날 다섯 번째 · 운영팀: 예약 메모 칸에는 지금 유효한 메모만 · 고친 것 · 지운 것은 「수정 기록」 버튼에서)
 //  지운 메모(del) = 내용 · 누가 언제 지웠는지 · 되살리기 / 고친 메모(eds · 예전 것은 ed 만) = 고치기 전 글과 고친 뒤 글. 최근 것부터.
 function noteHistRender(){
   const m=document.getElementById('noteHistModal'); if(!m) return; const ev=[], who=n=>`${n.t?esc(dtLabel(n.t)):'예전 메모'}${n.by?` · ${esc(n.by)}`:''}`;
@@ -583,11 +528,11 @@ function noteHistRender(){
     if(n.ed && !E.length) ev.push({t:n.ed.t, html:`<div class="nh-h"><b>고침</b><span>${esc(dtLabel(n.ed.t))}${n.ed.by?` · ${esc(n.ed.by)}`:''}</span><span>(적은 것 ${who(n)})</span></div><div class="nh-tx"><small>고친 뒤 (고치기 전 글은 남아 있지 않습니다)</small>${esc(n.text)}</div>`});
     if(n.del) ev.push({t:n.del.t||'~', html:`<div class="nh-h"><b>지움</b><span>${n.del.t?esc(dtLabel(n.del.t)):''}${n.del.by?` · ${esc(n.del.by)}`:''}</span><span>(적은 것 ${who(n)})</span>${noteCan(n)?`<button type="button" class="btn primary" data-nhback="${esc(n.id)}">되살리기</button>`:''}</div><div class="nh-tx">${esc(n.text)}</div>`}); });
   ev.sort((a,b)=>String(b.t).localeCompare(String(a.t)));
-  m.querySelector('#noteHistBody').innerHTML = ev.length ? `<ul class="nh-list">${ev.map(e=>`<li>${e.html}</li>`).join('')}</ul>` : '<p class="nh-none">고치거나 지운 통화 메모가 없습니다.</p>'; }
+  m.querySelector('#noteHistBody').innerHTML = ev.length ? `<ul class="nh-list">${ev.map(e=>`<li>${e.html}</li>`).join('')}</ul>` : '<p class="nh-none">고치거나 지운 예약 메모가 없습니다.</p>'; }
 function noteHistOpen(){
   let m=document.getElementById('noteHistModal');
   if(!m){ m=document.createElement('div'); m.id='noteHistModal'; m.className='modal'; m.hidden=true;
-    m.innerHTML='<section class="panel note-hist" role="dialog" aria-modal="true" aria-labelledby="noteHistT" tabindex="-1"><h2 id="noteHistT">통화 메모 수정 기록</h2><button type="button" class="win-x" id="noteHistX" title="닫기 (Esc)" aria-label="닫기">×</button><div id="noteHistBody" style="display:flex;flex-direction:column;min-height:0"></div></section>';
+    m.innerHTML='<section class="panel note-hist" role="dialog" aria-modal="true" aria-labelledby="noteHistT" tabindex="-1"><h2 id="noteHistT">예약 메모 수정 기록</h2><button type="button" class="win-x" id="noteHistX" title="닫기 (Esc)" aria-label="닫기">×</button><div id="noteHistBody" style="display:flex;flex-direction:column;min-height:0"></div></section>';
     document.body.appendChild(m);
     m.addEventListener('mousedown', e=>{ if(e.target===m) m.hidden=true; }); m.querySelector('#noteHistX').onclick=()=>{ m.hidden=true; };
     m.addEventListener('click', e=>{ const b=e.target.closest('[data-nhback]'); if(!b) return; const id=b.dataset.nhback, n=notes.find(x=>x.id===id); if(!n || !noteCan(n)) return;
@@ -598,10 +543,37 @@ $('#memoHistBtn').addEventListener('click', noteHistOpen);
 // 적는 자리의 Enter (같은 날 네 번째 · 채팅 입력창처럼): Enter = 저장(기록으로 쌓기) · Shift+Enter = 줄바꿈 · Ctrl+Enter 도 저장 · 한글을 조합하는 중의 Enter 는 그대로 둠
 $('#memoBox').addEventListener('keydown', e=>{ if(e.key!=='Enter' || e.shiftKey || e.altKey || e.isComposing || e.keyCode===229) return; e.preventDefault(); if(String($('#memoBox').value||'').trim()) $('#memoSave').click(); });
 // 아직 저장한 적 없는 새 통화(PC): 예약을 저장할 수 없으니 적은 글을 화면의 기록으로만 쌓아 둠 — 맨 위 「저장」 · 자동 저장 때 함께 저장됨
-function noteStackLocal(){ const d=noteDraft(); if(!d) return false; notes=noteSort([...notes.filter(n=>n.id!==d.id), d]); $('#memoBox').value=''; noteDraftId=''; noteDraftT=''; renderNotes(true); renderTasks(); if(window.__autoReady){ scheduleAuto(); saveViewSoon(); } return true; }
+function noteStackLocal(){ const d=noteDraft(); if(!d) return false; notes=noteSort([...notes.filter(n=>n.id!==d.id), d]); $('#memoBox').value=''; noteDraftId=''; noteDraftT=''; noteFiles=[]; renderNotes(true); renderTasks(); if(window.__autoReady){ scheduleAuto(); saveViewSoon(); } return true; }
 $('#memoSave').addEventListener('click', async ()=>{
   if(!editingId && !(isMobG() && canSave() && !lockOwner)){ if(noteStackLocal()){ const ms=$('#memoSt'); if(ms){ ms.textContent='저장 안 함'; ms.className='memo-st'; } if(!canSave()) toast('메모를 쌓아 두었습니다. 업체나 방문일을 넣고 맨 위 「저장」을 누르면 함께 저장됩니다.'); } $('#memoBox').focus(); return; }   // 휴대폰의 새 통화(단체명만 있음)는 여기서 처음 저장 (휴대폰에는 맨 위 저장 버튼이 없어서 · 2026-11-27)
   if(editLockBy){ lockPopup(); return; }
   clearTimeout(memoLockT); const ms=$('#memoSt');
   if(lockOwner){ await saveLockedCommit(); if(ms && ms.textContent==='저장 안 함'){ ms.textContent='바뀐 것 없음'; } return; }
   await save(); if(ms){ ms.textContent=`저장됨 ${new Date().toTimeString().slice(0,5)}`; ms.className='memo-st ok'; } });
+
+// ===================== 메모 첨부 (2026-12-03 · 운영팀 「참고자료는 메모에 넣을 수 있도록 · 자료도 첨부하고 그에 대한 설명도」) =====================
+// 적는 줄 왼쪽 📎 → 파일을 고르면 바로 서버에 올림(서버 동작 upload · 사업자등록증과 같은 길) → 적는 자리에 「📎 파일이름」 줄 · 그 위에 설명을 적고 「저장」
+// 기록의 files 로 남고 화면에서는 누르면 열리는 링크 (08-history-save.js noteFilesIn · noteFilesHTML). 영업 담당이 아니어도 메모처럼 붙일 수 있음
+var memoUpBusy=false;
+const MEMO_MIME=/^(image\/(jpeg|png|gif|webp|heic|heif)|application\/pdf|application\/vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet)$/;
+async function memoAttach(file){
+  if(memoUpBusy) return; if(editLockBy){ lockPopup(); return; }
+  if(!getKey()){ toast('공유 기록에 연결된 뒤에 올릴 수 있습니다.'); return; }
+  const ext=(file.name.match(/\.[A-Za-z0-9]{1,5}$/)||[''])[0].toLowerCase();
+  const mime=file.type || ({'.pdf':'application/pdf', '.xlsx':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '.heic':'image/heic'})[ext] || '';
+  if(!MEMO_MIME.test(mime)){ toast('사진 · PDF · 엑셀(xlsx)만 붙일 수 있습니다.'); return; }
+  if(file.size > 10*1024*1024){ toast('10MB 이하 파일만 붙일 수 있습니다.'); return; }
+  const lab=$('#memoAtt'); memoUpBusy=true; lab.classList.add('busy'); lab.title='올리는 중…';
+  try{
+    const data = await new Promise((ok,no)=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result).split(',')[1]); fr.onerror=()=>no(fr.error); fr.readAsDataURL(file); });
+    const j = await SY.call({action:'upload', name:file.name, mime, data, org:rec.org||'', date:rec.date||'', kind:file.name.replace(/\.[A-Za-z0-9]{1,5}$/,'')||'메모 첨부'});
+    const name=String(file.name).replace(/[\r\n]+/g,' ').trim();
+    noteFiles.push({id:j.file.id, name, url:j.file.url, mime, size:file.size});
+    const mb=$('#memoBox'), was=String(mb.value||''), line=NOTE_CLIP+name;
+    mb.value = was.trim() ? was.replace(/\s+$/,'')+'\n'+line : '\n'+line;   // 비어 있으면 첫 줄을 비워 두고 커서를 거기에 = 바로 설명을 적게
+    mb.focus(); const at = was.trim() ? mb.value.length : 0; mb.setSelectionRange(at, at);
+    mb.dispatchEvent(new Event('input', {bubbles:true})); noteGrow();
+  }catch(e){ toast('올리지 못했습니다: '+e.message); }
+  memoUpBusy=false; lab.classList.remove('busy'); lab.title='파일 첨부 (사진 · PDF · 엑셀 · 10MB)';
+}
+$('#memoFile').addEventListener('change', e=>{ const f=e.target.files[0]; e.target.value=''; if(f) memoAttach(f); });

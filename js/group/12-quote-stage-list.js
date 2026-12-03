@@ -236,7 +236,7 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#cancelModa
 LABEL.stage='예약 단계'; LABEL.erp='전산 등록';
 
 // ===================== 단체상담 입력: "항목<탭>값" 줄을 칸으로 =====================
-// 머리말이 달라도 알아듣도록 비슷한 이름을 같이 둔다. 모르는 항목은 통화 메모에 "항목: 값" 으로 남김
+// 머리말이 달라도 알아듣도록 비슷한 이름을 같이 둔다. 모르는 항목은 예약 메모에 "항목: 값" 으로 남김
 const CONSULT_KEYS = [
   [/^(신청\s*번호|상담\s*번호|접수\s*번호)$/, 'consultNo'],
   [/^(상품|상품명|프로그램)$/, 'product'],
@@ -253,7 +253,7 @@ const CONSULT_KEYS = [
   [/^(출발지|출발\s*지역)$/, 'origin'],
 ];
 function parseConsult(text){
-  const got={}, extra=[]; let sect='';   // sect: '답사' 이면 '답사 요청 정보' 아래 줄 (예약 칸을 덮지 않고 통화 메모로)
+  const got={}, extra=[]; let sect='';   // sect: '답사' 이면 '답사 요청 정보' 아래 줄 (예약 칸을 덮지 않고 예약 메모로)
   String(text||'').split(/\r?\n/).forEach(line=>{
     const bare=line.replace(/[\t:：]+\s*$/,'').trim();   // 표에서 복사하면 제목 줄 끝에 탭이 붙기도 함
     if(/(요청\s*정보|상담\s*정보|답사\s*정보)$/.test(bare) && !/\t/.test(bare)){ sect = /답사/.test(bare) ? '답사' : ''; return; }   // 구역 제목 줄
@@ -286,7 +286,7 @@ function parseConsult(text){
     if(/해오름/.test(p)) o.haeorum=ppl;
     extra.unshift(`상품: ${got.product}`);   // 원래 상품명도 메모에
   }
-  if(got.origin) extra.unshift(`출발지: ${got.origin}`);   // 출발지는 통화 메모에
+  if(got.origin) extra.unshift(`출발지: ${got.origin}`);   // 출발지는 예약 메모에
   if(got.name) o.c0_name = got.title ? `${got.name} ${got.title}` : got.name;
   if(got.phone) o.c0_phone = fmtPhone(got.phone);
   if(got.email) o.c0_email = got.email.toLowerCase();
@@ -318,7 +318,7 @@ $('#consultApplyBtn').onclick=()=>{
   if(extra.length){ const box=$('#memoBox'); box.value = (box.value ? box.value.replace(/\s*$/,'\n') : '') + extra.join('\n'); }
   nContacts=Math.max(nContacts, nContactsOf(rec)); renderContacts(); startTimer(); renderForm();
   closeConsult(); $('#consultBox').value='';
-  toast(`${n}개 항목을 채웠습니다${extra.length?` · ${extra.length}줄은 통화 메모에`:''}`);
+  toast(`${n}개 항목을 채웠습니다${extra.length?` · ${extra.length}줄은 예약 메모에`:''}`);
 };
 
 // ===================== 단체예약 목록 엑셀로 내려받기 (2026-11-26 되살림 · 목록 창 머리줄의 버튼): 표에 보이는 예약 그대로 · 같은 순서 =====================
@@ -335,7 +335,7 @@ async function downloadXlsx(){
     const rows = listView.shown.slice();   // 표에 보이는 것 그대로 (같은 순서 · renderList 가 정렬해 둠)
     const COLS = [['방문일',12],['단계',9],['전산',8],['업체',22],['영업 담당',9],['결제',16],['차량',10],['입장',7],['입장문',8],['퇴장',7],['관람',8],
       ['사담 1부',8],['사담 2부',8],['사담 디너',9],['마방 시간',12],['마방 인원',9],['마방 메뉴',22],['마방 단가',10],['마방 결제',9],['마방 비고',16],...PROG_KEYS().map(k=>[LABEL[k]+(UNIT(k)==='시간'?' (시간)':''),11]),['기타 프로그램',14],
-      ['견적서',10],['거래명세서',10],['담당자',14],['연락처',16],['이메일',24],['인원 변경',9],['현장 재결제',10],['미정 항목',16],['특별 할인',16],['통화 메모',40],['접수',16]];
+      ['견적서',10],['거래명세서',10],['담당자',14],['연락처',16],['이메일',24],['인원 변경',9],['현장 재결제',10],['미정 항목',16],['특별 할인',16],['예약 메모',40],['접수',16]];
     const wb = new ExcelJS.Workbook(); wb.creator='사유원 단체 예약 도우미'; wb.created=new Date();
     const ws = wb.addWorksheet('단체예약 현황', { views:[{ state:'frozen', ySplit:1 }] });
     ws.columns = COLS.map(([h,w])=>({ header:h, width:w }));
@@ -361,7 +361,6 @@ async function downloadXlsx(){
 function paintDocBtns(){
   [['ckQuote','wantQuote'],['ckStmt','wantStmt']].forEach(([c,wk])=>{ const el=document.getElementById(c); if(el) el.checked=!!rec[wk]; });   // 버튼 앞 체크 = 과업 요청
   paintTourCk();   // 사전답사 체크 = 답사 정보 있음
-  if(typeof paintRefBtn==='function') paintRefBtn();   // 참고자료: 저장한 예약에만 · 개수 (2026-12-03 · 15-lock-popups.js)
   [['quoteBtn','quote','견적서','quote'],['stmtBtn','stmt','거래명세서','statement']].forEach(([b,id,name,doc])=>{ const el=document.getElementById(b); if(!el) return;
     const hs=typeof issuedDocs==='function' ? issuedDocs(doc) : [], last=hs.map(h=>h.at).sort().pop();   // 발급 내역에 있으면 ✓ (2026-11-21)
     el.classList.toggle('issued', !!hs.length); el.textContent = name;
