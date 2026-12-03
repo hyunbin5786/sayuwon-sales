@@ -6,4 +6,5 @@
 /* 휴대폰 (2026-11-26 · 너비 700px 아래): 팝업을 화면 가득 */
 /* 2026-12-04 운영팀 「화면을 위아래 옆을 다 채우지 말고 좀 여백을 둬서 모달인 것처럼」: 휴대폰도 뒤 화면을 어둡게 가린 창 — 위 · 아래 12 · 옆 8 여백(근태 창과 같게) · 안쪽만 스크롤
    (2026-12-03 의 「머리줄 아래부터 채움 · ☰ 메뉴가 늘 보임」을 바꿈 — 창을 닫으면 메뉴) · 휴대폰의 과업 알림도 이 창으로 뜸(SY_ALERT.show · js/common.js) */
-@media (max-width:700px){ .mypop{padding:calc(12px + env(safe-area-inset-top,0px)) 8px calc(12px + env(safe-area-inset-bottom,0px))} .mypop .box{width:100%;height:100%;border-radius:var(--r-10);box-shadow:var(--shadow-4)} }
+/* 2026-12-04 같은 날 운영팀 「여백을 더 늘리기 · 스크롤을 많이 하는 것이 더 나아 · 2배」: 위 · 아래 24 · 옆 16 */
+@media (max-width:700px){ .mypop{padding:calc(24px + env(safe-area-inset-top,0px)) 16px calc(24px + env(safe-area-inset-bottom,0px))} .mypop .box{width:100%;height:100%;border-radius:var(--r-10);box-shadow:var(--shadow-4)} }
