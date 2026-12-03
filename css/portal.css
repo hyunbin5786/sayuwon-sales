@@ -42,14 +42,11 @@ main{max-width:1280px;margin:0 auto;padding:40px 16px}
 .hint{font-size:var(--fs-12-5);color:var(--muted)}
 .inline{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .inline input{height:38px;border:1px solid var(--line);border-radius:var(--r-8);padding:0 10px;font:var(--fs-14) var(--sans);background:var(--white);color:var(--ink);min-width:0;flex:1 1 140px}
-.inline input:focus,.bulk textarea:focus{outline:none;border-color:var(--pine)}
+.inline input:focus{outline:none;border-color:var(--pine)}
 .btn-sm{border:1px solid var(--line);background:var(--white);font:500 var(--fs-13) var(--sans);cursor:pointer;color:var(--ink)}
 .btn-sm.primary{background:var(--pine);border-color:var(--pine);color:var(--white)}
 .btn-sm.del{min-height:var(--btn-sm-h,28px);padding:2px var(--btn-sm-px,10px);font-size:var(--fs-12);color:var(--red);border-color:var(--red);font-weight:500}
 .keybox p{margin:0 0 8px;font-size:var(--fs-13)}
-.bulk{margin:12px 0}
-.bulk summary{cursor:pointer;font-size:var(--fs-13);color:var(--pine);font-weight:700}
-.bulk textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:var(--r-8);padding:8px 10px;font:var(--fs-14)/1.6 var(--sans);margin:6px 0}
 .mtable{width:100%;border-collapse:collapse;margin-top:8px;font-size:var(--fs-14)}
 .mtable th,.mtable td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left}
 .mtable th{font-size:var(--fs-12);color:var(--muted);font-weight:500}

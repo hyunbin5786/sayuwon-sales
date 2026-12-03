@@ -168,11 +168,6 @@ const loadMembers = () => { if(!getKey()){ $('#memberKey').hidden=false; $('#mem
   if(!members.length && $('#memberBody').hidden && !$('#memberSkel')) $('#memberBody').insertAdjacentHTML('beforebegin', `<div id="memberSkel">${SY.skel('list', 5, {lines:1, label:'멤버 목록을 불러오는 중'})}</div>`);   // 처음 받는 동안 (2026-11-27)
   memberCall({action:'members'}); teamLoad(); };
 // (멤버관리 팀 비밀번호 칸은 없앰 · 2026-11-21 — 로그인으로 확인)
-// "이름 사번" 줄들 → [{name, emp}]
-//  끝에 연락처를 붙여도 됨 "이름 사번 010-1234-5678" (2026-11-24)
-const parseLines = t => String(t||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{
-  const p=l.match(/^(.+?)[\s,\t]+(01\d[-\s.]?\d{3,4}[-\s.]?\d{4})$/), body=p ? p[1].trim() : l, phone=p ? SY.fmtPhone(p[2].replace(/[\s.]/g,'')) : '';
-  const m=body.match(/^(.+?)[\s,\t]+([0-9A-Za-z-]{2,20})$/); return m ? {name:m[1].replace(/[,\t]/g,'').trim(), emp:m[2], phone} : {bad:l}; });
 async function addList(list){
   const bad=list.filter(x=>x.bad), ok=list.filter(x=>!x.bad);
   if(!ok.length){ $('#memberErr').textContent = bad.length ? `읽지 못한 줄: ${bad.map(b=>b.bad).join(' / ')}` : '이름과 사번을 넣어 주세요.'; return false; }
@@ -194,7 +189,6 @@ document.addEventListener('change', async e=>{ const p=e.target.closest && e.tar
   const j=await memberCall({action:'memberPhone', emp, phone});
   if(!j){ if($('#memberErr').textContent.includes('bad_action')) $('#memberErr').textContent='연락처 저장은 서버(Cloudflare Worker)를 새 코드로 바꾼 뒤부터 됩니다.'; p.value=cur; return; }
   $('#memberErr').textContent=`${(members.find(m=>m.emp===emp)||{}).name||''} 님 연락처를 저장했습니다.`; $('#memberErr').style.color='var(--pine)'; setTimeout(()=>{ $('#memberErr').style.color=''; }, 3000); });
-$('#mBulkBtn').onclick=async()=>{ if(await addList(parseLines($('#mBulk').value))) $('#mBulk').value=''; };
 document.addEventListener('click', async e=>{ const b=e.target.closest('[data-mdel]'); if(!b) return;
   const u=getUser()||{}, self=b.dataset.mdel===u.emp;
   if(!confirm(`${b.dataset.mname}(${b.dataset.mdel}) 님을 멤버에서 뺄까요?${self?'\n본인입니다. 빼면 다음 로그인부터 들어올 수 없습니다.':''}`)) return;
