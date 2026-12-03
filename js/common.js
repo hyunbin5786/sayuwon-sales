@@ -713,3 +713,47 @@ const SY_ALERT = (function(){
     else { try{ el.setRangeText(t, el.selectionStart, el.selectionEnd, 'end'); }catch(_){ el.value=t; } }   // number · email 은 커서 자리를 못 읽음 → 칸 전체
     el.dispatchEvent(new Event('input', {bubbles:true})); });
 })();
+// ===== 말풍선 (2026-12-03 · 헌법 열다섯): title="글" 이 있는 모든 요소에 저절로 — 화면에서 따로 할 일 없음 · 모양은 css/menu.css 「말풍선」 =====
+//  마우스를 올리면(키보드 초점도) 0.3초 뒤 공통 말풍선 · 올린 동안만 title 을 data-sy-title 로 잠시 옮겨 브라우저 기본 말풍선이 겹치지 않게 · 떠나면 되돌림
+//  올린 동안 화면이 title 을 바꾸면(상태에 따라 바뀌는 단추) 그 글로 바뀜 · 비우면 사라짐 · aria-label 은 건드리지 않음 · 이벤트는 document 에 하나씩
+//  터치(휴대폰)는 띄우지 않음 · 빼려면 data-notip (브라우저 기본 그대로) · css/menu.css 를 안 읽는 화면(고객 견적 요청)은 저절로 꺼짐
+(function(){ if(typeof document==='undefined') return;
+  let tip=null, cur=null, timer=0, poll=0, mo=null, off=false, viaKey=false;
+  const make = () => { if(tip || off) return tip; if(!document.body) return null;
+    tip=document.createElement('div'); tip.className='sy-tip'; tip.hidden=true; tip.setAttribute('role','tooltip'); tip.setAttribute('data-html2canvas-ignore','');
+    document.body.appendChild(tip); if(getComputedStyle(tip).position!=='fixed'){ tip.remove(); tip=null; off=true; } return tip; };
+  const textOf = el => el.getAttribute('data-sy-title') || '';
+  const restore = el => { if(!el) return; if(el.hasAttribute('data-sy-title')){ if(!el.hasAttribute('title')) el.setAttribute('title', el.getAttribute('data-sy-title')); el.removeAttribute('data-sy-title'); }
+    if(el.hasAttribute('data-sy-al')){ el.removeAttribute(el.getAttribute('data-sy-al')); el.removeAttribute('data-sy-al'); } };
+  const keepName = (el, t) => {   // title 을 빼 둔 동안에도 화면 읽기 프로그램이 같은 이름 · 설명을 읽게 (글자 없는 단추 = 이름 · 글자 있는 단추 = 설명)
+    if(el.hasAttribute('aria-label') || el.hasAttribute('aria-labelledby')) return; const a=el.textContent.trim() ? 'aria-description' : 'aria-label';
+    if(el.hasAttribute(a)) return; el.setAttribute(a, t); el.setAttribute('data-sy-al', a); };
+  const place = () => { if(!tip || !cur) return; const r=cur.getBoundingClientRect(), W=innerWidth, H=innerHeight, M=8, G=8;
+    tip.style.left='0px'; tip.style.top='0px'; tip.style.width=''; const w=Math.ceil(tip.getBoundingClientRect().width), h=tip.offsetHeight, cx=r.left+r.width/2;
+    tip.style.width=w+'px';   // 오른쪽으로 옮겨도 폭이 줄어 줄이 꺾이지 않게
+    let x=Math.round(Math.min(Math.max(cx-w/2, M), Math.max(M, W-w-M))), below=r.top-h-G < M, y=below ? r.bottom+G : r.top-h-G;
+    if(below && y+h > H-M) y=Math.max(M, H-h-M);
+    tip.classList.toggle('below', below); tip.style.left=x+'px'; tip.style.top=Math.round(y)+'px';
+    tip.style.setProperty('--tip-x', Math.round(Math.min(Math.max(cx-x, 10), w-10))+'px'); };
+  const fade = () => { clearTimeout(timer); if(tip){ tip.classList.remove('on'); tip.hidden=true; } };   // 보이는 것만 숨김 — title 은 떠날 때까지 옮겨 둔 채(누른 뒤 기본 말풍선이 다시 뜨지 않게)
+  const hide = () => { fade(); clearInterval(poll); if(mo){ mo.disconnect(); mo=null; } restore(cur); cur=null; };
+  const show = () => { if(!cur || !cur.isConnected || !make()) return hide(); const t=textOf(cur); if(!t.trim()) return;
+    tip.textContent=t; tip.hidden=false; place(); tip.classList.add('on'); };
+  const start = (el, key) => { if(el===cur){ if(key) viaKey=true; return; } hide(); if(off) return;
+    const t=el.getAttribute('title') || el.getAttribute('data-sy-title'); if(!t || !t.trim()) return;   // 옮겨 둔 채 복사돼 다시 그려진 요소도
+    cur=el; viaKey=key; el.setAttribute('data-sy-title', t); el.removeAttribute('title'); keepName(el, t);
+    mo=new MutationObserver(()=>{ if(!cur || !cur.hasAttribute('title')) return; const n=cur.getAttribute('title'); cur.removeAttribute('title');
+      if(!n.trim()){ cur.removeAttribute('data-sy-title'); const e=cur; hide(); e.setAttribute('title', n); return; }
+      cur.setAttribute('data-sy-title', n); if(cur.hasAttribute('data-sy-al')) cur.setAttribute(cur.getAttribute('data-sy-al'), n); if(!tip || tip.hidden) return; tip.textContent=n; place(); });
+    mo.observe(el, {attributes:true, attributeFilter:['title']});
+    poll=setInterval(()=>{ if(!cur || !cur.isConnected || !(cur.matches(':hover') || (viaKey && cur===document.activeElement))) hide(); else if(tip && !tip.hidden) place(); }, 400);   // 다시 그려져 없어진 요소 · 놓친 떠남
+    timer=setTimeout(show, 300); };
+  const find = n => { const el=n && n.closest ? n.closest('[title],[data-sy-title]') : null; return el && el!==document.documentElement && el!==document.body && !el.closest('[data-notip]') ? el : null; };
+  document.addEventListener('pointerover', e=>{ if(e.pointerType==='touch') return; const el=find(e.target); if(el) start(el, false); else if(cur && !viaKey && !cur.contains(e.target)) hide(); }, true);
+  document.addEventListener('pointerout', e=>{ if(cur && !viaKey && (!e.relatedTarget || !cur.contains(e.relatedTarget))) hide(); }, true);
+  document.addEventListener('focusin', e=>{ const el=find(e.target); if(el && el===e.target && el.matches(':focus-visible')) start(el, true); else if(cur && viaKey) hide(); });
+  document.addEventListener('focusout', e=>{ if(cur && viaKey && e.target===cur) hide(); });
+  document.addEventListener('pointerdown', ()=>{ if(cur) fade(); }, true);
+  document.addEventListener('keydown', e=>{ if(cur && tip && !tip.hidden && (e.key==='Escape' || viaKey && e.key!=='Tab')) fade(); }, true);
+  addEventListener('scroll', ()=>{ if(cur) fade(); }, true); addEventListener('blur', ()=>{ if(cur) hide(); });
+})();

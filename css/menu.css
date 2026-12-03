@@ -405,3 +405,13 @@ header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 �
   .sy-setnav > button.on{border-color:var(--pine)}
   .sy-setbody{flex:none;padding:14px 16px 20px;overflow:visible}
 }
+/* ===== 말풍선 (2026-12-03 운영팀 「툴팁 서식도 만들자 · 서식을 만들고 있는 곳에 모두 적용」 · 헌법 열다섯): 마우스를 올리면 뜨는 작은 설명 =====
+   만드는 법: 요소에 title="글" 만 적는다 → js/common.js 「말풍선」 공통 처리가 0.3초 뒤 이 모양으로 띄움(브라우저 기본 말풍선 대신 · 줄바꿈 \n 그대로)
+   키보드로 옮겨 간 초점(:focus-visible)에도 뜸 · 휴대폰(터치)에서는 띄우지 않음 · 빼려면 그 요소(나 감싼 상자)에 data-notip — 그러면 브라우저 기본 말풍선
+   모양 · 색 · 크기는 여기 한 곳에서만 — 짙은 바탕 · 흰 글씨 · 작은 꼬리 · 맨 앞(창 · 설정 창 · 머리줄 위) · 인쇄에 찍히지 않음 */
+.sy-tip{position:fixed;left:0;top:0;z-index:2147483600;box-sizing:border-box;max-width:min(300px, calc(100vw - 16px));padding:6px 10px;border-radius:var(--r-6);background:var(--gray-17);color:var(--white);font:500 var(--fs-12)/1.5 var(--sans);letter-spacing:0;text-align:left;white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere;box-shadow:var(--shadow-3);pointer-events:none;opacity:0;transition:opacity .08s}
+.sy-tip.on{opacity:1}
+.sy-tip[hidden]{display:none}
+.sy-tip::after{content:"";position:absolute;left:var(--tip-x, 50%);top:100%;margin-left:-5px;border:5px solid transparent;border-top-color:var(--gray-17)}
+.sy-tip.below::after{top:auto;bottom:100%;border-top-color:transparent;border-bottom-color:var(--gray-17)}
+@media print{ .sy-tip{display:none !important} }
