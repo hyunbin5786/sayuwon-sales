@@ -181,25 +181,24 @@ header:has(> .smenu-btn) #logoutBtn{display:none !important}
    × 가 있는 창에는 「취소」 버튼을 두지 않는다 (× · Esc 가 같은 일을 한다). 버튼이 둘 이상 남는 줄(삭제 + 저장)은 아래에 그대로 둔다.
    휴대폰(폭 700 아래)에서는 옮기지 않는다 — 손가락이 닿는 아래쪽에 큰 버튼으로 남긴다. 제목이 버튼과 겹치지 않게 제목 오른쪽을 비운다(더 긴 버튼이면 창에 --win-top-w 를 준다) */
 @media (min-width:701px){
-  .win-top{position:absolute;top:9px;right:50px;z-index:3;margin:0 !important;display:flex;align-items:center;gap:6px;width:auto}
+  .win-top{position:absolute;top:9px;right:calc(var(--btn-h) + 20px);z-index:3;margin:0 !important;display:flex;align-items:center;gap:6px;width:auto}
   .win-top > .hint:empty{display:none}
   h2:has(~ .win-top){padding-right:var(--win-top-w,170px) !important;min-height:30px;box-sizing:content-box}
 }
 /* 창을 닫는 단추 (2026-11-27 · 2026-12-03 모양을 견적서 첫 창의 × 로 · 모든 화면 공통): 창 오른쪽 위의 × — 옅은 선 테두리의 작은 둥근 네모(흰 바탕) 안에 가는 회색 ✕. 「닫기」 글자 버튼을 쓰지 않는다.
-   색 · 크기 · 테두리 · 굵기는 여기 한 곳에서만 정한다 (화면 CSS 는 자리만): 30px 네모 · 선 --yellow-79 · 바탕 --card · 모서리 --r-6 · ✕ 14px 보조 글자색 · 올리면 ✕ 와 선이 빨강(--red) · 휴대폰(폭 700 아래)은 34px.
+   색 · 크기 · 테두리 · 굵기는 여기 한 곳에서만 정한다 (화면 CSS 는 자리만): 보통 버튼과 같은 높이의 네모(--btn-h · 34 · 휴대폰 폭 700 아래 40 — 옆의 「저장」 단추와 높이가 같게 · 2026-12-03) · 선 --yellow-79 · 바탕 --card · 모서리 --r-6 · ✕ 14px 보조 글자색 · 올리면 ✕ 와 선이 빨강(--red).
    단추 안 글자(× · ✕ 어느 것이든)는 숨기고 ✕ 를 그려 넣는다 — 어느 화면이든 같은 모양. 어두운 바탕 위(사진 크게 보기 · 매뉴얼 창의 초록 머리줄)도 같은 흰 네모.
    초점 표시는 키보드로 옮겨 갔을 때만(:focus-visible) 초록 테두리 — 마우스로 누르거나 창이 열릴 때는 뜨지 않는다. 창을 열 때 × 에 초점을 주지 않는다(창 상자에 준다).
    창 상자의 바로 아래(제목 바로 뒤)에 <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button> · 제목 줄 안의 다른 단추 옆에 둘 때는 class="win-x in-row" */
-button.win-x{position:absolute;top:11px;right:11px;z-index:3;width:30px;height:30px;min-width:0;min-height:0;margin:0;padding:0;border:1px solid var(--yellow-79);border-radius:var(--r-6);background:var(--card);box-shadow:none;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent;color:var(--muted);font:400 0/1 var(--sans);cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;outline:none;box-sizing:border-box;opacity:1}
+button.win-x{position:absolute;top:9px;right:11px;z-index:3;width:var(--btn-h);height:var(--btn-h);min-width:0;min-height:0;margin:0;padding:0;border:1px solid var(--yellow-79);border-radius:var(--r-6);background:var(--card);box-shadow:none;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent;color:var(--muted);font:400 0/1 var(--sans);cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;outline:none;box-sizing:border-box;opacity:1}
 button.win-x::before{content:"\2715";font:400 var(--fs-14)/1 var(--sans)}
 button.win-x:hover,button.win-x:active{color:var(--red);border-color:var(--red);background:var(--card)}
 button.win-x:focus{outline:none}
 button.win-x:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
 button.win-x[hidden]{display:none}
-button.win-x.in-row{position:static;width:30px;height:30px}
+button.win-x.in-row{position:static}
 @media (max-width:700px){
-  button.win-x,button.win-x.in-row{width:34px;height:34px}
-  button.win-x:not(.in-row){top:9px;right:9px}
+  button.win-x:not(.in-row){top:6px;right:9px}
 }
 /* 팝업이 막혀 있으면 화면 아래 가운데 안내 줄 (2026-12-02 · js/common.js 「팝업이 막혀 있으면」 · 클로드 앱처럼) */
 .sy-popbar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:900;display:flex;align-items:flex-start;gap:10px;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;padding:12px 8px 12px 14px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-10);box-shadow:var(--shadow-4);font:var(--fs-13)/1.5 var(--sans)}
@@ -225,12 +224,12 @@ button.win-x.in-row{position:static;width:30px;height:30px}
 .sy-pg .pg-say.on{color:var(--pine)}
 .sy-pg .pg-say.off{color:var(--alert)}
 :where(:has(> .win-x:not(.in-row))){position:relative}
-h2:has(+ .win-x){padding-right:32px}
+h2:has(+ .win-x){padding-right:calc(var(--btn-h) + 2px)}
 /* 휴대폰 폭: 제목 줄의 단추들이 다음 줄로 넘어가도 × 는 창 오른쪽 위에 남게 */
 @media (max-width:700px){
-  section > h2 button.win-x.in-row{position:absolute;top:9px;right:9px}
+  section > h2 button.win-x.in-row{position:absolute;top:6px;right:9px}
   :where(section:has(> h2 .win-x.in-row)){position:relative}
-  section > h2:has(.win-x.in-row){padding-right:40px}
+  section > h2:has(.win-x.in-row){padding-right:calc(var(--btn-h) + 6px)}
 }
 
 /* ===== 저장하지 않은 수정 표시 (공통 · 2026-11-28 · CLAUDE.md 0절 헌법 여섯) =====
@@ -358,11 +357,11 @@ header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 �
 .sy-setwin{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"ttl top" "main main";box-sizing:border-box;width:min(var(--set-w,920px),100%);max-width:none;height:min(var(--set-h,680px),calc(100vh - 48px));margin:0 auto;padding:0;background:var(--card);color:var(--ink);border:0;border-radius:var(--r-10);box-shadow:var(--shadow-5);overflow:hidden;outline:none;font:var(--fs-13)/1.5 var(--sans);text-align:left}
 :is(.modal,.pmodal) > .sy-setwin{align-self:center;margin:auto}
 .sy-setwin > .sy-setttl{grid-area:ttl;display:flex;align-items:center;gap:8px;min-width:0;min-height:30px;margin:0;padding:12px 12px 12px 20px !important;font:700 var(--fs-17)/1.3 var(--serif);color:var(--ink);border:0}
-.sy-setwin > .sy-settop{grid-area:top;display:flex;align-items:center;justify-content:flex-end;gap:6px;margin:0;padding:0 52px 0 0}
+.sy-setwin > .sy-settop{grid-area:top;display:flex;align-items:center;justify-content:flex-end;gap:6px;margin:0;padding:0 calc(var(--btn-h) + 22px) 0 0}
 .sy-setwin > .sy-settop:empty{padding-left:0}
 .sy-setwin > .sy-settop > .hint,.sy-setwin > .sy-settop > .save-st{margin:0;font-size:var(--fs-12);color:var(--muted)}
 .sy-setwin > .sy-settop > .err{margin:0;min-height:0;font-size:var(--fs-12-5);color:var(--alert)}
-.sy-setwin > .win-x{top:12px}
+.sy-setwin > .win-x{top:6px}   /* 제목 줄 가운데 = 옆 「저장」 단추와 같은 줄 */
 .sy-setgrid{grid-area:main;display:flex;min-height:0;border-top:1px solid var(--line)}
 .sy-setnav{flex:none;display:flex;flex-direction:column;gap:2px;width:200px;box-sizing:border-box;padding:10px 8px;overflow:auto;background:var(--card-2);border-right:1px solid var(--line)}
 .sy-setnav > .sy-setgrp{padding:12px 12px 4px;font:600 var(--fs-11-5)/1.3 var(--sans);color:var(--muted)}
@@ -388,7 +387,8 @@ header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 �
   .sy-set{padding:0;align-items:stretch}
   :is(.modal,.pmodal):has(> .sy-setwin){padding:0 !important;align-items:stretch}
   .sy-setwin{width:100%;height:100%;max-height:none;border-radius:0;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"ttl" "main" "top"}
-  .sy-setwin > .sy-setttl{padding:12px 52px 12px 16px !important;font-size:var(--fs-16)}
+  .sy-setwin > .sy-setttl{padding:12px calc(var(--btn-h) + 18px) 12px 16px !important;font-size:var(--fs-16)}
+  .sy-setwin > button.win-x{top:3px}   /* 제목 줄 가운데 */
   .sy-setwin > .sy-settop{padding:10px 16px;border-top:1px solid var(--line);background:var(--card)}
   .sy-setwin > .sy-settop:empty{display:none}
   .sy-setwin > .sy-settop{flex-wrap:wrap}
