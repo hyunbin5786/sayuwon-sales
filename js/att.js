@@ -52,13 +52,17 @@
 
   // ---------- 모양 (공통 값 이름만 · 버튼은 css/menu.css 의 .btn) ----------
   const st=document.createElement('style');
-  st.textContent=`header .att-hd{flex:none;display:inline-flex;align-items:center;gap:8px}
-header .att-hin{flex:none;background:none;border:0;padding:0 2px;color:var(--bg);font:500 var(--fs-13) var(--sans);cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}
-header .att-hin b{font-weight:700;margin-left:4px}
+  //  PC 머리줄 (2026-12-03 운영팀 「출근 퇴근 찍기는 분류가 되어야 하니 분리되게 · 둥근 흰 상자 같은」): 출근 · 퇴근을 흰 상자 하나로 묶음(다른 머리줄 단추는 반투명 선 단추라 한눈에 갈림) — 상자 높이 = 머리줄 단추(30) · 안의 「퇴근 찍기」는 초록 · 찍었으면 옅은 초록 「퇴근 18:02」
+  st.textContent=`header .att-hd{flex:none;display:inline-flex;align-items:center;gap:8px;height:30px;box-sizing:border-box;margin-left:6px;padding:0 3px 0 10px;background:var(--card);border-radius:var(--r-8);box-shadow:var(--shadow-1)}
+header .att-hd:has(> .att-hin[hidden]){padding-left:3px}
+header .att-hin{flex:none;background:none;border:0;padding:0;color:var(--muted);font:500 var(--fs-13) var(--sans);cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}
+header .att-hin b{font-weight:700;margin-left:4px;color:var(--pine)}
+header .att-hin:hover b{text-decoration:underline}
 header .att-hin[hidden]{display:none}
-header .att-hbtn{flex:none;height:30px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--white-a45);background:var(--white-a12);color:var(--bg);border-radius:var(--r-7);font:600 var(--fs-13) var(--sans);cursor:pointer;white-space:nowrap}
-header .att-hbtn:hover{background:var(--white-a25)}
-header .att-hbtn.done{background:none;border-color:var(--white-a25);font-weight:500}
+header .att-hbtn{flex:none;height:24px;display:inline-flex;align-items:center;padding:0 10px;border:0;background:var(--pine);color:var(--white);border-radius:var(--r-6);font:700 var(--fs-13) var(--sans);cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}
+header .att-hbtn:hover{background:var(--green-27)}
+header .att-hbtn.done{background:var(--pine-soft);color:var(--pine);font-weight:600}
+header .att-hbtn.done:hover{background:var(--green-86)}
 .att-modal{position:fixed;inset:0;z-index:1600;background:var(--overlay);display:flex;align-items:flex-start;justify-content:center;padding:80px 16px;overflow:auto}
 .att-modal[hidden]{display:none}
 .att-win{position:relative;width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-10);padding:16px;box-shadow:var(--shadow-4);outline:none;font:var(--fs-14) var(--sans);color:var(--ink)}
