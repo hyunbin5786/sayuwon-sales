@@ -67,6 +67,11 @@ header .man-btn svg{flex:none}
 .man-panel{position:relative;width:min(860px,100%);height:100%;background:var(--card);box-shadow:var(--shadow-side);display:flex;flex-direction:column}
 .man-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 20px;background:var(--pine);color:var(--bg);font:600 var(--fs-17) var(--sans)}
 .man-x{border:0;background:none;color:var(--bg);font-size:var(--fs-28);line-height:1;cursor:pointer;padding:0 6px}
+.man-tabs{display:flex;gap:4px;padding:8px 20px 0;background:var(--card-2);border-bottom:1px solid var(--line);flex:none}   /* 매뉴얼 두 종류 탭 (2026-12-03 · 첫 화면) */
+.man-tabs button{display:inline-flex;align-items:center;gap:7px;padding:9px 18px;margin-bottom:-1px;border:1px solid transparent;border-bottom:0;border-radius:var(--r-10) var(--r-10) 0 0;background:none;color:var(--muted);font:600 var(--fs-15) var(--sans);cursor:pointer}
+.man-tabs button:hover{color:var(--ink)}
+.man-tabs button.on{background:var(--card);color:var(--pine);border-color:var(--line);box-shadow:inset 0 3px 0 var(--pine)}
+.man-tabs button:focus-visible{outline:2px solid var(--pine);outline-offset:-2px}
 .man-body{flex:1;overflow-y:auto;padding:20px 26px 60px;font:var(--fs-15)/1.75 var(--sans);color:var(--ink)}
 .man-body h1{font:700 var(--fs-22) var(--sans);margin:0 0 6px}
 .man-body .man-lead{color:var(--muted);margin:0 0 18px}

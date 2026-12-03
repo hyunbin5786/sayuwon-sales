@@ -1,0 +1,355 @@
+<!-- 첫 화면 매뉴얼의 「UI 용어」 탭 (2026-12-03) — 화면 부품 24가지의 이름을 그림으로. js/menu.js 가 「UI 용어」 탭을 누를 때 읽어 넣음 (스크립트는 돌지 않으므로 움직임 · 누르기는 CSS 로만). 용어 목록은 유튜브 「바이브코더가 반드시 알아야 할 필수 용어 24가지」(코드깎는노인)를 보고 우리 말로 다시 쓰고 그림은 새로 그림. 색 · 글자 크기는 css/tokens.css 이름만 -->
+<style>
+.uiw{--uf:var(--card-2)}
+.uiw .ui-lead{color:var(--muted);margin:0 0 14px}
+.uiw .ui-src{font-size:var(--fs-12-5);color:var(--muted);margin:0 0 18px}
+.uiw .ui-src a{color:var(--muted)}
+/* 부탁하는 공식 */
+.uiw .ui-formula{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:0 0 8px}
+.uiw .ui-fm{flex:1 1 150px;border-radius:var(--r-10);padding:10px 12px;background:var(--pine-soft);color:var(--pine);font-weight:700;font-size:var(--fs-15);display:flex;flex-direction:column;gap:2px}
+.uiw .ui-fm span{font-weight:500;font-size:var(--fs-13);color:var(--ink)}
+.uiw .ui-fm.b{background:var(--blue-94);color:var(--blue-38)}
+.uiw .ui-fm.a{background:var(--amber-soft);color:var(--orange-36)}
+.uiw .ui-plus{display:flex;align-items:center;font:700 var(--fs-20) var(--sans);color:var(--muted)}
+/* 한눈에 */
+.uiw .ui-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.uiw .ui-chips button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:var(--r-pill);padding:3px 11px;font:500 var(--fs-13) var(--sans);cursor:pointer}
+.uiw .ui-chips button:hover{border-color:var(--pine);color:var(--pine)}
+.uiw .ui-chips em{font-style:normal;color:var(--muted);font-size:var(--fs-11-5);margin-left:3px}
+.uiw .ui-chips .ui-cat{border:0;background:none;color:var(--muted);font-weight:700;cursor:default;padding-left:0}
+/* 카드 */
+.uiw .ui-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin:12px 0 6px}
+.uiw .ui-c{border:1px solid var(--line);border-radius:var(--r-12);background:var(--card);overflow:hidden;display:flex;flex-direction:column;scroll-margin-top:12px}
+.uiw .ui-c.flash{outline:3px solid var(--pine);outline-offset:-1px}
+.uiw .ui-fig{background:var(--uf);padding:14px;border-bottom:1px solid var(--line)}
+.uiw .ui-tx{padding:10px 14px 12px}
+.uiw .ui-tx h3{margin:0;font:700 var(--fs-17) var(--sans);color:var(--ink)}
+.uiw .ui-tx h3 small{font:500 var(--fs-13) var(--sans);color:var(--muted);margin-left:6px}
+.uiw .ui-tx p{margin:3px 0 0;font-size:var(--fs-14);line-height:1.55}
+.uiw .ui-our{display:inline-block;margin-top:7px!important;background:var(--pine-soft);color:var(--pine);border-radius:var(--r-6);padding:2px 8px;font-size:var(--fs-12-5)!important}
+.uiw .ui-say{margin-top:6px!important;color:var(--muted);font-size:var(--fs-13)!important}
+/* 그림 공통: 작은 화면 */
+.uiw .ui-scr{position:relative;height:150px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--white);overflow:hidden}
+.uiw .ui-b{display:block;height:8px;border-radius:var(--r-4);background:var(--gray-88);margin:5px 0}
+.uiw .ui-b.d{background:var(--gray-63)} .uiw .ui-b.g{background:var(--pine)} .uiw .ui-b.t{height:12px}
+.uiw .ui-box{border-radius:var(--r-6);background:var(--gray-94)}
+.uiw .ui-pic{border-radius:var(--r-6);background:var(--green-84);display:flex;align-items:center;justify-content:center;color:var(--pine)}
+.uiw .ui-pic svg{width:34px;height:34px}
+.uiw .ui-tag{position:absolute;font:700 var(--fs-11) var(--sans);color:var(--white);background:var(--red-48);border-radius:var(--r-pill);padding:1px 7px;white-space:nowrap;z-index:5}
+.uiw .ui-nav{display:flex;align-items:center;gap:6px;height:22px;padding:0 8px;background:var(--pine)}
+.uiw .ui-nav i{display:block;width:22px;height:5px;border-radius:var(--r-4);background:var(--white-a60)}
+.uiw .ui-nav i:first-child{width:34px;background:var(--white);margin-right:auto}
+.uiw .ui-cta{display:inline-block;background:var(--pine);color:var(--white);border-radius:var(--r-pill);font:700 var(--fs-11) var(--sans);padding:4px 12px}
+.uiw .ui-mini{font:600 var(--fs-11) var(--sans);color:var(--muted);text-align:center;margin-top:4px;white-space:nowrap}
+/* 1 히어로 */
+.uiw .ui-hero{display:grid;grid-template-columns:1.2fr 1fr;gap:10px;padding:14px 12px;height:calc(100% - 22px);box-sizing:border-box;background:var(--green-96)}
+.uiw .ui-hero .ui-b.t{height:16px;width:90%;background:var(--ink)}
+/* 2 반응형 */
+.uiw .ui-dev{display:flex;align-items:flex-end;justify-content:center;gap:8px;height:150px}
+.uiw .ui-dv{border:2px solid var(--gray-50);border-radius:var(--r-6);background:var(--white);padding:6px;display:grid;gap:4px;align-content:start;box-sizing:border-box}
+.uiw .ui-dv i{display:block;height:18px;border-radius:var(--r-3);background:var(--green-84)}
+.uiw .ui-dv.pc{width:100px;height:72px;grid-template-columns:repeat(3,1fr)}
+.uiw .ui-dv.tb{width:60px;height:86px;grid-template-columns:repeat(2,1fr)}
+.uiw .ui-dv.ph{width:38px;height:68px;grid-template-columns:1fr;border-radius:var(--r-8)}
+.uiw .ui-dv.ph i{height:14px}
+/* 3 카드 · 4 벤토 */
+.uiw .ui-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px}
+.uiw .ui-card{border:1px solid var(--line);border-radius:var(--r-8);padding:8px;background:var(--white);box-shadow:var(--shadow-1)}
+.uiw .ui-card .ic{width:22px;height:22px;border-radius:var(--r-circle);background:var(--pine-soft);margin-bottom:6px}
+.uiw .ui-bento{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr);gap:6px;padding:10px;height:100%;box-sizing:border-box}
+.uiw .ui-bento i{display:block;border-radius:var(--r-8);background:var(--green-86)}
+.uiw .ui-bento i.big{grid-column:span 2;grid-row:span 2;background:var(--pine)}
+.uiw .ui-bento i.wide{grid-column:span 2;background:var(--blue-88)}
+.uiw .ui-bento i.y{background:var(--amber-soft)}
+/* 5 사이드바 */
+.uiw .ui-side{display:grid;grid-template-columns:70px 1fr;height:100%}
+.uiw .ui-side .sb{background:var(--pine);padding:10px 8px}
+.uiw .ui-side .sb .ui-b{background:var(--white-a40)} .uiw .ui-side .sb .ui-b.on{background:var(--white)}
+.uiw .ui-side .mn{padding:10px}
+/* 6 고정 머리줄 */
+.uiw .ui-sticky .ui-nav{position:absolute;top:0;left:0;right:0;z-index:2;height:24px;box-shadow:var(--shadow-2)}
+.uiw .ui-sticky .flow{padding:32px 10px 0;animation:ui-scroll 5s ease-in-out infinite alternate}
+.uiw .ui-sticky .flow .ui-box{height:46px;margin-bottom:8px}
+@keyframes ui-scroll{0%,10%{transform:translateY(0)}90%,100%{transform:translateY(-150px)}}
+/* 7 나눔 */
+.uiw .ui-split{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px;height:100%;box-sizing:border-box;position:relative}
+.uiw .ui-split .ui-pic{height:100%}
+.uiw .ui-split .tx{display:flex;flex-direction:column;justify-content:center}
+.uiw .ui-split::after{content:"";position:absolute;left:50%;top:8px;bottom:8px;border-left:2px dashed var(--red-72)}
+/* 8 탭 */
+.uiw .ui-tabs{position:relative}
+.uiw .ui-tabs input{position:absolute;opacity:0;pointer-events:none}
+.uiw .ui-tabbar{display:flex;border-bottom:1px solid var(--line);padding:0 8px;background:var(--white)}
+.uiw .ui-tabbar label{padding:8px 12px;font:600 var(--fs-13) var(--sans);color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
+.uiw .ui-tp{display:none;padding:12px}
+.uiw #uiT1:checked ~ .ui-tabbar [for=uiT1],.uiw #uiT2:checked ~ .ui-tabbar [for=uiT2],.uiw #uiT3:checked ~ .ui-tabbar [for=uiT3]{color:var(--pine);border-bottom-color:var(--pine)}
+.uiw #uiT1:checked ~ .p1,.uiw #uiT2:checked ~ .p2,.uiw #uiT3:checked ~ .p3{display:block}
+/* 9 아코디언 */
+.uiw .ui-acc details{border:0;border-bottom:1px solid var(--line);border-radius:0;margin:0;padding:0;background:var(--white)}
+.uiw .ui-acc details[open]{background:var(--white)}
+.uiw .ui-acc summary{list-style:none;display:flex;justify-content:space-between;align-items:center;padding:8px 10px;font:600 var(--fs-13) var(--sans)}
+.uiw .ui-acc summary::-webkit-details-marker{display:none}
+.uiw .ui-acc summary::after{content:"";width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .2s}
+.uiw .ui-acc details[open] summary::after{transform:rotate(-135deg)}
+.uiw .ui-acc .ans{padding:0 10px 8px}
+/* 10 모달 */
+.uiw .ui-ov{position:absolute;inset:0;background:var(--overlay);display:flex;align-items:center;justify-content:center}
+.uiw .ui-dlg{position:relative;width:62%;background:var(--white);border-radius:var(--r-10);padding:12px;box-shadow:var(--shadow-4)}
+.uiw .ui-dlg .x{position:absolute;top:4px;right:8px;font:400 var(--fs-18)/1 var(--sans);color:var(--muted)}
+.uiw .ui-dlg .bt{display:flex;justify-content:flex-end;gap:6px;margin-top:10px}
+.uiw .ui-dlg .bt i{display:block;width:34px;height:14px;border-radius:var(--r-4);background:var(--pine)}
+/* 11 드로어 */
+.uiw .ui-drw .ov{position:absolute;inset:0;background:var(--overlay);animation:ui-fade 5s ease-in-out infinite}
+.uiw .ui-drw .pn{position:absolute;top:0;right:0;bottom:0;width:48%;background:var(--white);padding:10px;box-shadow:var(--shadow-side);animation:ui-slide 5s ease-in-out infinite}
+.uiw .ui-drw .pn .hd{height:16px;border-radius:var(--r-4);background:var(--pine);margin-bottom:8px}
+@keyframes ui-slide{0%,15%{transform:translateX(105%)}35%,80%{transform:translateX(0)}95%,100%{transform:translateX(105%)}}
+@keyframes ui-fade{0%,15%{opacity:0}35%,80%{opacity:1}95%,100%{opacity:0}}
+/* 12 드롭다운 */
+.uiw .ui-dd{position:relative;width:150px;margin:6px auto 0}
+.uiw .ui-dd .bt{display:flex;justify-content:space-between;align-items:center;height:30px;padding:0 10px;border:1px solid var(--pine);border-radius:var(--r-7);background:var(--white);font:var(--fs-13) var(--sans)}
+.uiw .ui-dd .bt svg{width:14px;height:14px}
+.uiw .ui-dd ul{list-style:none;margin:4px 0 0;padding:4px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--white);box-shadow:var(--shadow-3)}
+.uiw .ui-dd li{margin:0;padding:4px 8px;border-radius:var(--r-5);font:var(--fs-13) var(--sans)}
+.uiw .ui-dd li.on{background:var(--pine-soft);color:var(--pine);font-weight:600}
+/* 13 툴팁 */
+.uiw .ui-tipw{display:flex;align-items:flex-end;justify-content:center;height:150px;gap:10px;padding-bottom:30px;box-sizing:border-box}
+.uiw .ui-tipb{position:relative}
+.uiw .ui-tipb .tip{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:var(--gray-25);color:var(--white);font:500 var(--fs-12) var(--sans);padding:4px 9px;border-radius:var(--r-5);white-space:nowrap}
+.uiw .ui-tipb .tip::after{content:"";position:absolute;top:100%;left:50%;margin-left:-5px;border:5px solid transparent;border-top-color:var(--gray-25)}
+.uiw .ui-cur{position:absolute;width:18px;height:18px;left:24px;top:20px;color:var(--ink)}
+/* 14 토스트 */
+.uiw .ui-toast{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:var(--gray-25);color:var(--white);font:500 var(--fs-12-5) var(--sans);padding:6px 14px;border-radius:var(--r-pill);white-space:nowrap;animation:ui-toast 4s ease-in-out infinite}
+.uiw .ui-toast svg{width:14px;height:14px;color:var(--green-71)}
+@keyframes ui-toast{0%,15%{opacity:0;transform:translate(-50%,16px)}25%,70%{opacity:1;transform:translate(-50%,0)}82%,100%{opacity:0;transform:translate(-50%,16px)}}
+/* 15 캐러셀 · 23 스크롤 스냅 */
+.uiw .ui-car{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px 12% 6px;height:112px;box-sizing:border-box;scrollbar-width:none}
+.uiw .ui-car::-webkit-scrollbar{display:none}
+.uiw .ui-car > div{flex:0 0 76%;scroll-snap-align:center;border-radius:var(--r-8);display:flex;align-items:center;justify-content:center;font:700 var(--fs-20) var(--sans);color:var(--white)}
+.uiw .ui-dots{display:flex;justify-content:center;gap:5px}
+.uiw .ui-dots i{width:6px;height:6px;border-radius:var(--r-circle);background:var(--gray-80)} .uiw .ui-dots i.on{background:var(--pine)}
+.uiw .ui-arr{position:absolute;top:44px;width:24px;height:24px;border-radius:var(--r-circle);background:var(--white);box-shadow:var(--shadow-2);display:flex;align-items:center;justify-content:center;z-index:2;color:var(--ink)}
+.uiw .ui-arr svg{width:14px;height:14px}
+.uiw .ui-snap{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:thin}
+.uiw .ui-snap > div{height:100%;scroll-snap-align:start;display:flex;align-items:center;justify-content:center;font:700 var(--fs-22) var(--sans);color:var(--white)}
+.uiw .c1{background:var(--pine)} .uiw .c2{background:var(--blue-50)} .uiw .c3{background:var(--orange-55)}
+/* 16 스켈레톤 */
+.uiw .ui-skel .sy-skel{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:10px}
+.uiw .ui-skel .sy-skel-card{height:auto;min-height:0;padding:9px}
+/* 17 호버 */
+.uiw .ui-hov{display:flex;align-items:center;justify-content:center;height:150px;position:relative}
+.uiw .ui-hov .ui-card{width:120px;animation:ui-lift 3.2s ease-in-out infinite;transition:transform .2s,box-shadow .2s}
+.uiw .ui-hov .ui-cur{left:auto;top:auto;animation:ui-curm 3.2s ease-in-out infinite}
+@keyframes ui-lift{0%,35%{transform:none;box-shadow:var(--shadow-1)}50%,85%{transform:translateY(-8px);box-shadow:var(--shadow-4)}100%{transform:none;box-shadow:var(--shadow-1)}}
+@keyframes ui-curm{0%{transform:translate(90px,60px)}40%,85%{transform:translate(20px,10px)}100%{transform:translate(90px,60px)}}
+/* 18 스크롤 리빌 · 19 스태거 */
+.uiw .ui-rv .flow{padding:10px;animation:ui-scroll2 6s linear infinite}
+.uiw .ui-rv .flow > div{height:44px;margin-bottom:10px;border-radius:var(--r-6);background:var(--green-86);animation:ui-reveal 6s ease-out infinite}
+.uiw .ui-rv .flow > div:nth-child(2){animation-name:ui-reveal2} .uiw .ui-rv .flow > div:nth-child(3){animation-name:ui-reveal3} .uiw .ui-rv .flow > div:nth-child(4){animation-name:ui-reveal4}
+@keyframes ui-scroll2{0%,8%{transform:translateY(0)}92%,100%{transform:translateY(-110px)}}
+@keyframes ui-reveal{0%,100%{opacity:1;transform:none}}
+@keyframes ui-reveal2{0%,5%{opacity:0;transform:translateY(18px)}18%,95%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes ui-reveal3{0%,35%{opacity:0;transform:translateY(18px)}50%,95%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes ui-reveal4{0%,65%{opacity:0;transform:translateY(18px)}80%,95%{opacity:1;transform:none}100%{opacity:0}}
+.uiw .ui-stg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:16px 12px}
+.uiw .ui-stg i{display:block;height:100px;border-radius:var(--r-8);background:var(--green-86);animation:ui-pop 3.6s ease-out infinite}
+.uiw .ui-stg i:nth-child(2){animation-delay:.25s} .uiw .ui-stg i:nth-child(3){animation-delay:.5s} .uiw .ui-stg i:nth-child(4){animation-delay:.75s}
+@keyframes ui-pop{0%,8%{opacity:0;transform:translateY(16px)}22%,80%{opacity:1;transform:none}92%,100%{opacity:0}}
+/* 20 부드러운 전환 */
+.uiw .ui-trw{display:flex;flex-direction:column;justify-content:center;gap:18px;height:150px;padding:0 12px;box-sizing:border-box}
+.uiw .ui-tr{display:flex;align-items:center;gap:12px;font:600 var(--fs-13) var(--sans)}
+.uiw .ui-tr span{width:62px;color:var(--muted)}
+.uiw .ui-sw{position:relative;width:54px;height:28px;border-radius:var(--r-pill);background:var(--gray-80)}
+.uiw .ui-sw i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:var(--r-circle);background:var(--white);box-shadow:var(--shadow-1)}
+.uiw .ui-sw.hard{animation:ui-bg 2.4s steps(1,end) infinite} .uiw .ui-sw.hard i{animation:ui-knob 2.4s steps(1,end) infinite}
+.uiw .ui-sw.soft{animation:ui-bg 2.4s ease-in-out infinite} .uiw .ui-sw.soft i{animation:ui-knob 2.4s ease-in-out infinite}
+@keyframes ui-knob{0%,40%{transform:none}50%,90%{transform:translateX(26px)}100%{transform:none}}
+@keyframes ui-bg{0%,40%{background:var(--gray-80)}50%,90%{background:var(--pine)}100%{background:var(--gray-80)}}
+/* 21 유리 */
+.uiw .ui-glass{position:relative;height:150px;border-radius:var(--r-8);overflow:hidden;background:var(--blue-89)}
+.uiw .ui-glass .bl{position:absolute;border-radius:var(--r-circle)}
+.uiw .ui-glass .g{width:90px;height:90px;background:var(--green-66);left:14%;top:12px}
+.uiw .ui-glass .o{width:70px;height:70px;background:var(--orange-60);right:16%;top:54px}
+.uiw .ui-glass .y{width:50px;height:50px;background:var(--yellow-80);left:44%;top:8px}
+.uiw .ui-glass .pane{position:absolute;inset:26px 16%;border-radius:var(--r-12);background:var(--white-a40);border:1px solid var(--white-a60);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);padding:12px;box-shadow:var(--shadow-3)}
+/* 22 패럴랙스 */
+.uiw .ui-plx{position:relative;height:150px;border-radius:var(--r-8);overflow:hidden;background:var(--blue-94)}
+.uiw .ui-plx .ly{position:absolute;left:0;bottom:0;width:200%;display:flex;align-items:flex-end}
+.uiw .ui-plx .ly i{display:block;flex:none;border-radius:50% 50% 0 0}
+.uiw .ui-plx .far{animation:ui-px 6s ease-in-out infinite alternate} .uiw .ui-plx .far i{width:120px;height:90px;margin-right:-30px;background:var(--green-84)}
+.uiw .ui-plx .near{animation:ui-px2 6s ease-in-out infinite alternate} .uiw .ui-plx .near i{width:90px;height:50px;margin-right:-10px;background:var(--green-51)}
+.uiw .ui-plx .sun{position:absolute;right:22px;top:16px;width:26px;height:26px;border-radius:var(--r-circle);background:var(--yellow-80)}
+@keyframes ui-px{to{transform:translateX(-30px)}} @keyframes ui-px2{to{transform:translateX(-120px)}}
+.uiw .ui-plx .lb{position:absolute;font:700 var(--fs-11) var(--sans);color:var(--ink);background:var(--white-a75);border-radius:var(--r-pill);padding:1px 7px}
+/* 24 마이크로 인터랙션 */
+.uiw .ui-micro{display:flex;align-items:center;justify-content:center;gap:28px;height:150px}
+.uiw .ui-heart{cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font:600 var(--fs-11) var(--sans);color:var(--muted)}
+.uiw .ui-heart input{position:absolute;opacity:0;pointer-events:none}
+.uiw .ui-heart svg{width:40px;height:40px;color:var(--gray-63);transition:color .15s}
+.uiw .ui-heart input:checked + svg{color:var(--red-48);fill:var(--red-48);animation:ui-beat .35s ease-out}
+.uiw .ui-heart input:focus-visible + svg{outline:2px solid var(--pine);outline-offset:3px;border-radius:var(--r-6)}
+@keyframes ui-beat{0%{transform:scale(1)}50%{transform:scale(1.35)}100%{transform:scale(1)}}
+.uiw .ui-save{position:relative;width:86px;height:34px;border-radius:var(--r-7);background:var(--pine);color:var(--white);font:700 var(--fs-13) var(--sans);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.uiw .ui-save > *{position:absolute;display:flex;align-items:center;gap:4px}
+.uiw .ui-save .s1{animation:ui-s1 3s infinite} .uiw .ui-save .s2{animation:ui-s2 3s infinite} .uiw .ui-save .s3{animation:ui-s3 3s infinite}
+.uiw .ui-save .s2 i{width:14px;height:14px;border:2px solid var(--white-a40);border-top-color:var(--white);border-radius:var(--r-circle);animation:ui-spin .7s linear infinite}
+.uiw .ui-save svg{width:18px;height:18px}
+@keyframes ui-s1{0%,30%{opacity:1}33%,96%{opacity:0}100%{opacity:1}}
+@keyframes ui-s2{0%,30%{opacity:0}33%,60%{opacity:1}63%,100%{opacity:0}}
+@keyframes ui-s3{0%,60%{opacity:0;transform:scale(.6)}66%,96%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes ui-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){ .uiw *{animation:none!important} .uiw .ui-save .s1,.uiw .ui-save .s2{opacity:0} }
+@media (max-width:760px){ .uiw .ui-grid{grid-template-columns:1fr} }
+</style>
+<div class="uiw">
+<h1>UI 용어 — 화면 부품의 이름</h1>
+<p class="ui-lead">이름으로 말하면 Claude 가 한 번에 알아듣습니다. 그림을 보고 「아, 이거」를 찾으세요.</p>
+
+<div class="ui-formula" aria-label="부탁하는 공식">
+  <div class="ui-fm">UI 용어<span>드로어</span></div><div class="ui-plus">+</div>
+  <div class="ui-fm b">어떻게 움직이나<span>오른쪽에서 열림</span></div><div class="ui-plus">+</div>
+  <div class="ui-fm a">언제 · 어떤 조건<span>설정을 누르면 · Esc 로 닫힘</span></div>
+</div>
+<p class="ui-src">용어 목록: 유튜브 <a href="https://www.youtube.com/watch?v=mlhKEy-2bgI" target="_blank" rel="noopener">「바이브코더가 반드시 알아야 할 필수 용어 24가지」 (코드깎는노인)</a> — 그림은 우리 시스템 모양으로 새로 그림</p>
+
+<div class="ui-chips">
+  <button type="button" class="ui-cat" tabindex="-1">뼈대</button>
+  <button type="button" data-manjump="ui-hero">히어로<em>Hero</em></button><button type="button" data-manjump="ui-resp">반응형<em>Responsive</em></button><button type="button" data-manjump="ui-card">카드<em>Card</em></button><button type="button" data-manjump="ui-bento">벤토<em>Bento</em></button><button type="button" data-manjump="ui-side">사이드바<em>Sidebar</em></button><button type="button" data-manjump="ui-sticky">스티키 헤더<em>Sticky</em></button><button type="button" data-manjump="ui-split">스플릿<em>Split</em></button>
+</div>
+<div class="ui-chips">
+  <button type="button" class="ui-cat" tabindex="-1">부품</button>
+  <button type="button" data-manjump="ui-tabs">탭<em>Tabs</em></button><button type="button" data-manjump="ui-acc">아코디언<em>Accordion</em></button><button type="button" data-manjump="ui-modal">모달<em>Modal</em></button><button type="button" data-manjump="ui-drawer">드로어<em>Drawer</em></button><button type="button" data-manjump="ui-dd">드롭다운<em>Dropdown</em></button><button type="button" data-manjump="ui-tip">툴팁<em>Tooltip</em></button><button type="button" data-manjump="ui-toast">토스트<em>Toast</em></button><button type="button" data-manjump="ui-car">캐러셀<em>Carousel</em></button><button type="button" data-manjump="ui-skel">스켈레톤<em>Skeleton</em></button>
+</div>
+<div class="ui-chips">
+  <button type="button" class="ui-cat" tabindex="-1">움직임</button>
+  <button type="button" data-manjump="ui-hover">호버<em>Hover</em></button><button type="button" data-manjump="ui-reveal">스크롤 리빌<em>Reveal</em></button><button type="button" data-manjump="ui-stagger">스태거<em>Stagger</em></button><button type="button" data-manjump="ui-trans">트랜지션<em>Transition</em></button><button type="button" data-manjump="ui-glass">글래스모피즘<em>Glass</em></button><button type="button" data-manjump="ui-plx">패럴랙스<em>Parallax</em></button><button type="button" data-manjump="ui-snap">스크롤 스냅<em>Snap</em></button><button type="button" data-manjump="ui-micro">마이크로 인터랙션<em>Micro</em></button>
+</div>
+
+<h2>[1] 뼈대 — 화면을 어떻게 나누나 (레이아웃)</h2>
+<div class="ui-grid">
+  <article class="ui-c" id="ui-hero"><div class="ui-fig"><div class="ui-scr"><div class="ui-nav"><i></i><i></i><i></i></div>
+    <div class="ui-hero"><div><span class="ui-b t"></span><span class="ui-b" style="width:80%"></span><span class="ui-b" style="width:60%"></span><span class="ui-cta" style="margin-top:8px">시작하기</span></div>
+    <div class="ui-pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg></div></div>
+    <span class="ui-tag" style="right:8px;bottom:8px">CTA = 눌러 주길 바라는 단추</span></div></div>
+    <div class="ui-tx"><h3>히어로 섹션<small>Hero Section</small></h3><p>들어오자마자 보이는 맨 위 큰 소개 칸.</p><p class="ui-our">우리: 첫 화면 「시작하기」 큰 단추 = CTA</p></div></article>
+
+  <article class="ui-c" id="ui-resp"><div class="ui-fig"><div class="ui-dev">
+    <div><div class="ui-dv pc"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="ui-mini">PC 3열</div></div>
+    <div><div class="ui-dv tb"><i></i><i></i><i></i><i></i></div><div class="ui-mini">태블릿 2열</div></div>
+    <div><div class="ui-dv ph"><i></i><i></i><i></i></div><div class="ui-mini">휴대폰 1열</div></div></div></div>
+    <div class="ui-tx"><h3>반응형 레이아웃<small>Responsive</small></h3><p>화면 폭에 맞춰 배치가 바뀜.</p><p class="ui-our">우리: 폭 700 아래 = 휴대폰 모양 · 가로로 꽉 차게</p></div></article>
+
+  <article class="ui-c" id="ui-card"><div class="ui-fig"><div class="ui-scr"><div class="ui-cards">
+    <div class="ui-card"><div class="ic"></div><span class="ui-b d" style="width:70%"></span><span class="ui-b"></span><span class="ui-b" style="width:60%"></span></div>
+    <div class="ui-card"><div class="ic"></div><span class="ui-b d" style="width:60%"></span><span class="ui-b"></span><span class="ui-b" style="width:70%"></span></div>
+    <div class="ui-card"><div class="ic"></div><span class="ui-b d" style="width:80%"></span><span class="ui-b"></span><span class="ui-b" style="width:50%"></span></div></div></div></div>
+    <div class="ui-tx"><h3>카드 레이아웃<small>Card Layout</small></h3><p>같은 모양 상자를 나란히 — 상품 · 글 목록.</p></div></article>
+
+  <article class="ui-c" id="ui-bento"><div class="ui-fig"><div class="ui-scr"><div class="ui-bento"><i class="big"></i><i class="wide"></i><i></i><i class="y"></i></div></div></div>
+    <div class="ui-tx"><h3>벤토 그리드<small>Bento Grid</small></h3><p>도시락처럼 — 중요한 칸은 크게, 나머지는 작게.</p></div></article>
+
+  <article class="ui-c" id="ui-side"><div class="ui-fig"><div class="ui-scr"><div class="ui-side">
+    <div class="sb"><span class="ui-b on" style="width:80%"></span><span class="ui-b"></span><span class="ui-b" style="width:70%"></span><span class="ui-b"></span><span class="ui-b" style="width:60%"></span></div>
+    <div class="mn"><span class="ui-b d t" style="width:50%"></span><div class="ui-box" style="height:96px;margin-top:8px"></div></div></div></div></div>
+    <div class="ui-tx"><h3>사이드바 레이아웃<small>Sidebar</small></h3><p>왼쪽 메뉴 · 오른쪽 작업 칸. 바뀌는 건 오른쪽뿐.</p><p class="ui-our">우리: 첫 화면 왼쪽 ☰ 메뉴 (PC)</p></div></article>
+
+  <article class="ui-c" id="ui-sticky"><div class="ui-fig"><div class="ui-scr ui-sticky"><div class="ui-nav"><i></i><i></i><i></i></div>
+    <div class="flow"><div class="ui-box"></div><div class="ui-box"></div><div class="ui-box"></div><div class="ui-box"></div><div class="ui-box"></div></div>
+    <span class="ui-tag" style="right:8px;top:30px">내려도 그대로</span></div></div>
+    <div class="ui-tx"><h3>스티키 헤더<small>Sticky Header</small></h3><p>아래로 내려도 맨 위에 붙어 있는 머리줄.</p><p class="ui-our">우리: 모든 화면의 초록 머리줄</p></div></article>
+
+  <article class="ui-c" id="ui-split"><div class="ui-fig"><div class="ui-scr"><div class="ui-split">
+    <div class="ui-pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg></div>
+    <div class="tx"><span class="ui-b d t" style="width:80%"></span><span class="ui-b"></span><span class="ui-b" style="width:85%"></span><span class="ui-b" style="width:60%"></span></div></div></div></div>
+    <div class="ui-tx"><h3>스플릿 레이아웃<small>Split</small></h3><p>그림과 글을 좌우 반반. 휴대폰에선 위아래로.</p></div></article>
+</div>
+
+<h2>[2] 부품 — 누르고 고르는 것 (컴포넌트)</h2>
+<div class="ui-grid">
+  <article class="ui-c" id="ui-tabs"><div class="ui-fig"><div class="ui-scr ui-tabs">
+    <input type="radio" name="uiT" id="uiT1" checked><input type="radio" name="uiT" id="uiT2"><input type="radio" name="uiT" id="uiT3">
+    <div class="ui-tabbar"><label for="uiT1">개요</label><label for="uiT2">기능</label><label for="uiT3">요금</label></div>
+    <div class="ui-tp p1"><span class="ui-b d t" style="width:40%"></span><span class="ui-b"></span><span class="ui-b" style="width:70%"></span></div>
+    <div class="ui-tp p2"><div class="ui-cards" style="padding:0"><div class="ui-card"><div class="ic"></div></div><div class="ui-card"><div class="ic"></div></div><div class="ui-card"><div class="ic"></div></div></div></div>
+    <div class="ui-tp p3"><span class="ui-b g t" style="width:30%"></span><span class="ui-b" style="width:55%"></span><span class="ui-b" style="width:45%"></span></div></div></div>
+    <div class="ui-tx"><h3>탭<small>Tabs</small></h3><p>한 칸 안에서 내용만 바꿔 보기 (옆으로). 눌러 보세요.</p><p class="ui-our">우리: 이 매뉴얼 위 「사용법 · UI 용어」</p></div></article>
+
+  <article class="ui-c" id="ui-acc"><div class="ui-fig"><div class="ui-scr ui-acc">
+    <details open><summary>주차는 어디에?</summary><div class="ans"><span class="ui-b" style="width:80%"></span><span class="ui-b" style="width:55%"></span></div></details>
+    <details><summary>단체 할인은?</summary><div class="ans"><span class="ui-b" style="width:70%"></span></div></details>
+    <details><summary>취소는 언제까지?</summary><div class="ans"><span class="ui-b" style="width:60%"></span></div></details></div></div>
+    <div class="ui-tx"><h3>아코디언<small>Accordion</small></h3><p>누르면 아래로 펼치고 다시 누르면 접기. 눌러 보세요.</p><p class="ui-our">우리: 제목 옆 「?」 설명 · 매뉴얼의 접는 칸</p></div></article>
+
+  <article class="ui-c" id="ui-modal"><div class="ui-fig"><div class="ui-scr"><div style="padding:10px"><span class="ui-b d t" style="width:40%"></span><span class="ui-b"></span><span class="ui-b"></span><span class="ui-b" style="width:70%"></span></div>
+    <div class="ui-ov"><div class="ui-dlg"><span class="x">×</span><span class="ui-b d" style="width:55%"></span><span class="ui-b" style="width:85%"></span><div class="bt"><i></i></div></div></div>
+    <span class="ui-tag" style="left:8px;bottom:8px">오버레이 (뒤를 어둡게)</span></div></div>
+    <div class="ui-tx"><h3>모달 · 다이얼로그<small>Modal</small></h3><p>가운데 창을 띄워 이것부터 처리하게 함.</p><p class="ui-our">우리: 모든 창 · 오른쪽 위 × 로 닫기</p></div></article>
+
+  <article class="ui-c" id="ui-drawer"><div class="ui-fig"><div class="ui-scr ui-drw"><div style="padding:10px"><span class="ui-b d t" style="width:40%"></span><span class="ui-b"></span><span class="ui-b"></span><span class="ui-b" style="width:70%"></span><span class="ui-b"></span></div>
+    <div class="ov"></div><div class="pn"><div class="hd"></div><span class="ui-b"></span><span class="ui-b" style="width:70%"></span><span class="ui-b"></span></div></div></div>
+    <div class="ui-tx"><h3>드로어<small>Drawer</small></h3><p>옆에서 서랍처럼 밀려 나오는 칸.</p><p class="ui-our">우리: 지금 보고 있는 이 매뉴얼 창</p></div></article>
+
+  <article class="ui-c" id="ui-dd"><div class="ui-fig"><div class="ui-scr"><div class="ui-dd">
+    <div class="bt">최신순<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
+    <ul><li class="on">최신순</li><li>인기순</li><li>이름순</li></ul></div></div></div>
+    <div class="ui-tx"><h3>드롭다운<small>Dropdown</small></h3><p>단추 아래로 고를 목록이 펼쳐짐.</p><p class="ui-our">우리: 고르기 칸 공통 모양 sy-sel</p></div></article>
+
+  <article class="ui-c" id="ui-tip"><div class="ui-fig"><div class="ui-scr"><div class="ui-tipw">
+    <div class="ui-tipb"><span class="tip">휴지통 열기</span><span class="ic-btn" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></span></div>
+    <span class="ic-btn" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.6-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></span></div></div></div>
+    <div class="ui-tx"><h3>툴팁<small>Tooltip</small></h3><p>마우스를 올리면 뜨는 작은 말풍선.</p><p class="ui-our">우리: 그림 단추(클립 · 휴지통)에 올리면 뜨는 말</p></div></article>
+
+  <article class="ui-c" id="ui-toast"><div class="ui-fig"><div class="ui-scr"><div style="padding:10px"><span class="ui-b d t" style="width:40%"></span><span class="ui-b"></span><span class="ui-b" style="width:70%"></span></div>
+    <div class="ui-toast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>저장되었습니다</div></div></div>
+    <div class="ui-tx"><h3>토스트 · 스낵바<small>Toast</small></h3><p>아래에 잠깐 떴다가 저절로 사라지는 알림.</p><p class="ui-our">우리: 저장 뒤 「저장됨」 알림</p></div></article>
+
+  <article class="ui-c" id="ui-car"><div class="ui-fig"><div class="ui-scr">
+    <span class="ui-arr" style="left:6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></span>
+    <span class="ui-arr" style="right:6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span>
+    <div class="ui-car" tabindex="0" aria-label="옆으로 넘겨 보기"><div class="c1">1</div><div class="c2">2</div><div class="c3">3</div></div>
+    <div class="ui-dots"><i class="on"></i><i></i><i></i></div></div></div>
+    <div class="ui-tx"><h3>캐러셀<small>Carousel</small></h3><p>여러 장을 옆으로 넘겨 보기. 밀어 보세요.</p></div></article>
+
+  <article class="ui-c" id="ui-skel"><div class="ui-fig"><div class="ui-scr ui-skel"><div class="sy-skel" aria-hidden="true">
+    <div class="sy-skel-card"><span class="sy-skel-b lg" style="width:40%"></span><span class="sy-skel-b" style="width:80%"></span><span class="sy-skel-b" style="width:55%"></span></div>
+    <div class="sy-skel-card"><span class="sy-skel-b lg" style="width:50%"></span><span class="sy-skel-b" style="width:70%"></span><span class="sy-skel-b" style="width:60%"></span></div>
+    <div class="sy-skel-card"><span class="sy-skel-b lg" style="width:35%"></span><span class="sy-skel-b" style="width:75%"></span><span class="sy-skel-b" style="width:50%"></span></div>
+    <div class="sy-skel-card"><span class="sy-skel-b lg" style="width:45%"></span><span class="sy-skel-b" style="width:65%"></span><span class="sy-skel-b" style="width:58%"></span></div></div></div></div>
+    <div class="ui-tx"><h3>스켈레톤 로딩<small>Skeleton</small></h3><p>불러오는 동안 빈 화면 대신 회색 윤곽.</p><p class="ui-our">우리: 서버에서 받는 동안의 회색 덩어리 (SY.skel)</p></div></article>
+</div>
+
+<h2>[3] 움직임 — 더 매끄럽게 (효과 · 인터랙션)</h2>
+<div class="ui-grid">
+  <article class="ui-c" id="ui-hover"><div class="ui-fig"><div class="ui-scr ui-hov"><div class="ui-card"><div class="ic"></div><span class="ui-b d" style="width:70%"></span><span class="ui-b"></span></div>
+    <svg class="ui-cur" viewBox="0 0 24 24" style="fill:var(--white)" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 8-6 1.5L10 19z"/></svg></div></div>
+    <div class="ui-tx"><h3>호버 효과<small>Hover Effect</small></h3><p>마우스를 올리면 색 · 크기 · 그림자가 바뀜 → 「누를 수 있다」.</p><p class="ui-our">우리: 단추에 올리면 진해짐</p></div></article>
+
+  <article class="ui-c" id="ui-reveal"><div class="ui-fig"><div class="ui-scr ui-rv"><div class="flow"><div></div><div></div><div></div><div></div></div></div></div>
+    <div class="ui-tx"><h3>스크롤 리빌<small>Scroll Reveal</small></h3><p>내리다 보면 칸이 아래에서 스르르 나타남.</p></div></article>
+
+  <article class="ui-c" id="ui-stagger"><div class="ui-fig"><div class="ui-scr ui-stg"><i></i><i></i><i></i><i></i></div></div>
+    <div class="ui-tx"><h3>스태거 애니메이션<small>Stagger</small></h3><p>한꺼번에가 아니라 하나씩 차례로 등장.</p></div></article>
+
+  <article class="ui-c" id="ui-trans"><div class="ui-fig"><div class="ui-scr ui-trw">
+    <div class="ui-tr"><span>뚝</span><div class="ui-sw hard"><i></i></div></div>
+    <div class="ui-tr"><span>부드럽게</span><div class="ui-sw soft"><i></i></div></div></div></div>
+    <div class="ui-tx"><h3>스무스 트랜지션<small>Transition</small></h3><p>바뀔 때 끊기지 않고 0.2초쯤 스르르.</p></div></article>
+
+  <article class="ui-c" id="ui-glass"><div class="ui-fig"><div class="ui-glass"><i class="bl g"></i><i class="bl y"></i><i class="bl o"></i>
+    <div class="pane"><span class="ui-b d t" style="width:50%"></span><span class="ui-b" style="width:80%;background:var(--white-a60)"></span><span class="ui-b" style="width:60%;background:var(--white-a60)"></span></div></div></div>
+    <div class="ui-tx"><h3>글래스모피즘<small>Glassmorphism</small></h3><p>뒤가 흐릿하게 비치는 젖빛 유리. 글자가 잘 읽히게.</p></div></article>
+
+  <article class="ui-c" id="ui-plx"><div class="ui-fig"><div class="ui-plx"><i class="sun"></i>
+    <div class="ly far"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="ly near"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <span class="lb" style="left:8px;top:8px">먼 산 = 천천히</span><span class="lb" style="left:8px;bottom:8px">가까운 언덕 = 빨리</span></div></div>
+    <div class="ui-tx"><h3>패럴랙스 스크롤링<small>Parallax</small></h3><p>앞과 뒤가 다른 속도로 움직여 깊이가 생김. 약하게.</p><p class="ui-say">휴대폰의 「동작 줄이기」 설정이면 끄기</p></div></article>
+
+  <article class="ui-c" id="ui-snap"><div class="ui-fig"><div class="ui-scr"><div class="ui-snap" tabindex="0" aria-label="위아래로 넘겨 보기"><div class="c1">1</div><div class="c2">2</div><div class="c3">3</div></div></div></div>
+    <div class="ui-tx"><h3>스크롤 스냅<small>Scroll Snap</small></h3><p>스크롤을 놓으면 칸 하나에 딱 맞춰 멈춤. 굴려 보세요.</p></div></article>
+
+  <article class="ui-c" id="ui-micro"><div class="ui-fig"><div class="ui-scr ui-micro">
+    <label class="ui-heart"><input type="checkbox" aria-label="좋아요"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.4-9.3-9A5.2 5.2 0 0 1 12 6.4 5.2 5.2 0 0 1 21.3 12C19 16.6 12 21 12 21z"/></svg>눌러 보기</label>
+    <div class="ui-save" aria-hidden="true"><span class="s1">저장</span><span class="s2"><i></i></span><span class="s3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span></div></div></div>
+    <div class="ui-tx"><h3>마이크로 인터랙션<small>Micro-interaction</small></h3><p>누르자마자 돌아오는 작은 반응 (톡 튀는 하트 · 체크로 바뀌는 저장).</p><p class="ui-our">우리: 「저장」 단추의 노란 점 (저장 안 한 수정)</p></div></article>
+</div>
+</div>

@@ -205,18 +205,24 @@ window.syMyPop = (function(){
     if(hr.right-pr-last.getBoundingClientRect().right > 4) fw.style.marginLeft='auto'; };
   requestAnimationFrame(manPlace); window.addEventListener('load', manPlace);
   try{ new ResizeObserver(()=>requestAnimationFrame(manPlace)).observe(hd); new MutationObserver(ms=>{ if(ms.some(m=>m.target!==mbk && !mbk.contains(m.target) && m.target!==fw && !fw.contains(m.target))) requestAnimationFrame(manPlace); }).observe(hd, {subtree:true, attributes:true, attributeFilter:['hidden','style','class'], childList:true}); }catch(_){}
+  const MAN_TABS = MAN_KEY==='index';   // 매뉴얼 두 종류 (2026-12-03): 첫 화면 매뉴얼만 탭 — 사용법 · UI 용어
   const man=document.createElement('div'); man.className='man-wrap'; man.hidden=true;
-  man.innerHTML=`<div class="man-bg" data-manclose></div><section class="man-panel" role="dialog" aria-modal="true" aria-label="매뉴얼"><div class="man-top"><b>📖 ${esc(MAN_NAME)} 매뉴얼</b><button type="button" class="man-x" data-manclose title="닫기 (Esc)" aria-label="매뉴얼 닫기">×</button></div><div class="man-body" id="manBody">${SY.skel('text', 9, {label:'매뉴얼을 불러오는 중'})}</div></section>`;   // 받는 동안 글 자리 스켈레톤 (2026-11-27 · js/common.js SY.skel)
+  man.innerHTML=`<div class="man-bg" data-manclose></div><section class="man-panel" role="dialog" aria-modal="true" aria-label="매뉴얼"><div class="man-top"><b>📖 ${esc(MAN_NAME)} 매뉴얼</b><button type="button" class="man-x" data-manclose title="닫기 (Esc)" aria-label="매뉴얼 닫기">×</button></div>${MAN_TABS ? `<div class="man-tabs" role="tablist" aria-label="매뉴얼 종류"><button type="button" role="tab" class="on" aria-selected="true" data-mantab="${MAN_KEY}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.2 5 7.6 4.3 4 4.5v13c3.6-.2 6.2.5 8 2 1.8-1.5 4.4-2.2 8-2v-13c-3.6-.2-6.2.5-8 2Zm0 0v13"/></svg>사용법</button><button type="button" role="tab" aria-selected="false" data-mantab="ui"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>UI 용어</button></div>` : ''}<div class="man-body" id="manBody" data-manpage="${MAN_KEY}">${SY.skel('text', 9, {label:'매뉴얼을 불러오는 중'})}</div>${MAN_TABS ? `<div class="man-body" id="manBodyUi" data-manpage="ui" hidden>${SY.skel('cards', 6, {label:'UI 용어를 불러오는 중', h:'180px'})}</div>` : ''}</section>`;   // 받는 동안 글 자리 스켈레톤 (2026-11-27 · js/common.js SY.skel) · 첫 화면은 탭 둘: 「사용법」(manual/index.html) · 「UI 용어」(manual/ui.html — 화면 부품 이름 그림 사전, 2026-12-03)
   document.body.appendChild(man);
-  let manLoaded=false;
-  async function openMan(){ man.hidden=false; document.documentElement.classList.add('man-open'); if(manLoaded) return;
-    const body=man.querySelector('#manBody');
-    try{ const r=await fetch(`${base}manual/${MAN_KEY}.html?t=${Date.now()}`); if(!r.ok) throw 0; const h=await r.text();
-      body.innerHTML = h.replace(/(src|href)="img\//g, `$1="${base}manual/img/`); manLoaded=true; }
-    catch(_){ body.innerHTML=`<p class="man-wait">이 페이지의 매뉴얼은 준비 중입니다.</p>`; } }
+  const manLoaded={};
+  async function manLoad(body){ const key=body.dataset.manpage; if(manLoaded[key]) return; manLoaded[key]=true;
+    try{ const r=await fetch(`${base}manual/${key}.html?t=${Date.now()}`); if(!r.ok) throw 0; const h=await r.text();
+      body.innerHTML = h.replace(/(src|href)="img\//g, `$1="${base}manual/img/`); }
+    catch(_){ manLoaded[key]=false; body.innerHTML=`<p class="man-wait">이 페이지의 매뉴얼은 준비 중입니다.</p>`; } }
+  const manTab = key => { man.querySelectorAll('[data-mantab]').forEach(b=>{ const on=b.dataset.mantab===key; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+    let cur=null; man.querySelectorAll('.man-body').forEach(b=>{ b.hidden = b.dataset.manpage!==key; if(!b.hidden) cur=b; }); if(cur) manLoad(cur); };
+  function openMan(){ man.hidden=false; document.documentElement.classList.add('man-open'); const cur=man.querySelector('.man-body:not([hidden])'); if(cur) manLoad(cur); }
   const closeMan = () => { man.hidden=true; document.documentElement.classList.remove('man-open'); };
   mbk.addEventListener('click', ()=>man.hidden ? openMan() : closeMan());
-  man.addEventListener('click', e=>{ if(e.target.closest('[data-manclose]')) closeMan(); const im=e.target.closest('.man-body img'); if(im){ const z=document.createElement('div'); z.className='man-zoom'; z.innerHTML='<img alt="">'; z.firstChild.src=im.src; z.onclick=()=>z.remove(); document.body.appendChild(z); } });
+  man.addEventListener('click', e=>{ if(e.target.closest('[data-manclose]')) closeMan();
+    const tb=e.target.closest('[data-mantab]'); if(tb){ manTab(tb.dataset.mantab); return; }   // 탭 · 글 안의 「UI 용어」 단추
+    const jp=e.target.closest('[data-manjump]'); if(jp){ const t=man.querySelector('#'+CSS.escape(jp.dataset.manjump)); if(t){ t.scrollIntoView({behavior:'smooth', block:'start'}); t.classList.add('flash'); setTimeout(()=>t.classList.remove('flash'), 1200); } return; }   // UI 용어 「한눈에」 이름표 → 그 그림으로 (주소 #… 는 쓰지 않음 — 첫 화면 #att 등과 겹침)
+const im=e.target.closest('.man-body img'); if(im){ const z=document.createElement('div'); z.className='man-zoom'; z.innerHTML='<img alt="">'; z.firstChild.src=im.src; z.onclick=()=>z.remove(); document.body.appendChild(z); } });
   document.addEventListener('keydown', e=>{ if(e.key!=='Escape') return; const z=document.querySelector('.man-zoom'); if(z){ z.remove(); return; } if(!man.hidden) closeMan(); });
   // 메뉴는 어느 화면이든 헤더 아래에 떠서 뒤를 옅게 어둡게 하고, 어두운 곳 · ☰ · Esc 로 닫힘 (2026-11-28 · 첫 화면에서만 왼쪽에 붙여 두던 모양은 없앰 — 품목관리 · 멤버관리에서 바깥을 눌러도 안 닫히고 화면 왼쪽을 가렸음)
   const setTop = () => document.documentElement.style.setProperty('--sm-top', Math.max(0, Math.round(hd.getBoundingClientRect().bottom))+'px');
