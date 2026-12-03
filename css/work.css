@@ -11,8 +11,8 @@ main.wk-main{display:block;max-width:none}
 .wk-tag{padding:1px 9px;border-radius:var(--r-pill);background:var(--amber-soft);color:var(--amber);font-weight:600;font-size:var(--fs-12)}
 .wk-tag.ok{background:var(--pine-soft);color:var(--pine)}
 .wk-title .right{margin-left:auto;display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font:400 var(--fs-13) var(--sans)}
-.wk-empty{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:24px 4px}
-.wk-empty .hint{margin:0}
+/* 근무표가 없는 달: 「근무표 만들기」 단추만 1열 가운데 (2026-12-03 운영팀 「글 삭제 · 단추는 1열 중앙」) · 휴대폰 폭은 단추가 가로로 꽉 차게 */
+.wk-empty{display:flex;align-items:center;justify-content:center;box-sizing:border-box;height:100%;min-height:240px;padding:24px 0}
 /* PC 달력 표 */
 .wk-gw{overflow:visible}   /* 2026-12-02: 요일 머리 줄(thead)이 화면에 따라붙게 — 옆 스크롤 틀이 있으면 따라붙지 못해서 뺌 · 칸은 폭에 맞춰 줄어듦 */
 .wk-g{width:100%;min-width:0;border-collapse:collapse;table-layout:fixed;font-size:var(--fs-13)}
@@ -94,6 +94,7 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 /* 휴대폰 (폭 700 아래): 달력 + 고른 날 */
 @media (max-width:700px){
   main.wk-main{padding:10px 0}
+  .wk-empty #makeBtn{width:100%}
   .wk-panel{border-radius:0;border-left:0;border-right:0;padding:12px 16px}
   .wk-panel h2.wk-title{gap:8px}
   .wk-title .right{margin-left:0;width:100%}
