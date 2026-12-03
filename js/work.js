@@ -79,7 +79,7 @@
     const st=$('#state'), R=cmRuleOf(), own=SY.names(R.owner);
     st.innerHTML = (W ? (W.fixed ? `<span class="wk-tag ok">확정</span><small>${esc(SY.dateDisp(String(W.fixed.at||'').slice(0,10)))} · ${esc(W.fixed.by||'')}</small>` : `<span class="wk-tag">작성 중</span>`) : '')
       + (own.length ? `<small>담당 ${esc(own.join(', '))}</small>` : '');
-    $('#fixBtn').hidden = !W || !!W.fixed; $('#ruleBtn').hidden = !W; $('#logBtn').hidden = !W; $('#gridXl').hidden = !W; $('#sumBtn').hidden = !isAdm(); $('#admBtn').hidden = !isAdm();
+    $('#fixBtn').hidden = !W || !!W.fixed; $('#ruleBtn').hidden = !W; $('#logBtn').hidden = !W; $('#gridXl').hidden = !W; $('#sumBtn').hidden = !isAdm(); $('#admPick').hidden = !isAdm(); admPaint();
     if(!selDay || selDay.slice(0,7)!==ym) selDay = today.slice(0,7)===ym ? today : `${ym}-01`;
     LVA=opsLeaves(items); attPaint(); minePaint(); lvPaint(); sumPaint();
     if(!loaded){ $('#body').innerHTML=SY.skel('list', 6, {label:'근무표를 불러오는 중'}); return; }
@@ -224,27 +224,19 @@
   //  근무 집계 = 창 (2026-12-02 운영팀 「근무 집계는 매일 보여줄 필요가 없고 수정 기록 옆 버튼 → 팝업」)
   //  근태 관리자 (2026-12-03 운영팀 「근태 관리자를 처음에 지정할 수 있게 · 근무 집계는 그 담당자만」 → 「설정이 아니라 설정 버튼 밖에」): 머리줄 「근태 관리자」 단추 → 창 · 정하지 않았으면 누구나 · 정한 뒤에는 근태 관리자만 바꿈(그 밖의 사람에게는 단추가 안 보임)
   //   근무 집계 = 근태 관리자만 · 아직 정하지 않았으면 「근무 집계」를 누를 때 이 창부터
-  let admSel=[], admBase='[]', admThenSum=false;
-  //   고르기 = 창 안에 멤버 체크 목록을 바로 펼쳐 둠 (2026-12-03 운영팀 「누르면 되도록 하지 말고 그냥 밖에 띄워줘」 · 예전 SY.whoBtn 펼침 단추)
-  const admKey = L => JSON.stringify(L.slice().sort());
-  const admDirty = () => $('#admSave').classList.toggle('dirty', admKey(admSel)!==admBase);
-  const admPaint = () => { const all=[...memNames, ...admSel.filter(n=>!memNames.includes(n))];
-    $('#admWho').innerHTML = all.length ? all.map(n=>`<label><input type="checkbox" data-admn="${esc(n)}"${admSel.includes(n) ? ' checked' : ''}><span>${esc(show(n))}${memNames.includes(n) ? '' : ' (멤버 아님)'}</span></label>`).join('') : '<p class="wk-admnone">멤버가 없습니다</p>';
-    admDirty(); };
-  const admOpen = sum => { admThenSum=!!sum; admSel=attAdm().slice(); admBase=admKey(admSel); showErr('#admErr', ''); admPaint(); openM('#admModal'); };
-  $('#admWho').addEventListener('change', e=>{ const c=e.target.closest('[data-admn]'); if(!c) return; const n=c.dataset.admn;
-    admSel = c.checked ? [...admSel.filter(x=>x!==n), n] : admSel.filter(x=>x!==n); admDirty(); showErr('#admErr', ''); });
-  $('#admBtn').onclick = async () => { await memP; admOpen(false); };
-  $('#admSave').onclick = async () => { if(!admSel.length){ showErr('#admErr', '근태 관리자를 골라 주세요.'); return; }
-    if(admKey(admSel)===admBase){ closeM('#admModal'); return; }
-    const b=$('#admSave'); b.disabled=true; showErr('#admErr', '');
+  //   고르기 = 머리줄 「근무 집계」 왼쪽 드롭다운 하나 (2026-12-03 운영팀 「근태 관리자 버튼을 없애고 그냥 근무 집계 좌측에 드롭다운만 · 지난번과 같은 형식으로」 · SY.whoBtn · 고르면 바로 저장)
+  let admThenSum=false;
+  const admPaint = () => { const box=$('#admPick'); if(!box) return; const A=attAdm();
+    box.innerHTML = SY.whoBtn({sel:A, names:memNames, def:'근태 관리자', need:1, attrs:'data-admfirst="1"', cls:'sy-sel wk-admpick', title:'근태 관리자'+(A.length ? ': '+A.map(show).join(', ') : '')});
+    const b=box.firstElementChild; if(b && A.length) b.textContent=`근태 관리자 · ${show(A[0])}${A.length>1 ? ` 외 ${A.length-1}` : ''}`; };
+  document.addEventListener('sy-who', async e=>{ if(e.detail.ds.admfirst==null) return; const L=e.detail.list.slice(); if(!L.length) return;
     try{ const next=await putRow(CFG, CFGT, h=>{ h=h||{}; const A=SY.names(h.attAdmins||''); if(A.length && !A.includes(me)) return null;   // 그사이 다른 사람이 정해 나는 관리자가 아니면 그대로
-        return {...h, attAdmins:admSel.join(', '), log:[...(h.log||[]), {at:new Date().toISOString(), by:me, what:`근태 관리자 ${admSel.join(', ')}`}].slice(-200)}; }, '근무일정표 설정 · 근태 관리자');
-      cfg=next || hist(CFG) || cfg; closeM('#admModal'); render();
-      if(!next){ toast('근태 관리자만 바꿀 수 있습니다'); return; }
-      toast('저장했습니다'); if(admThenSum && isAdm()){ sumPaint(); openM('#sumModal'); } }
-    catch(e){ showErr('#admErr', errMsg(e)); } finally{ b.disabled=false; } };
-  $('#sumBtn').onclick = async () => { if(!attAdm().length){ await memP; admOpen(true); return; }
+        return {...h, attAdmins:L.join(', '), log:[...(h.log||[]), {at:new Date().toISOString(), by:me, what:`근태 관리자 ${L.join(', ')}`}].slice(-200)}; }, '근무일정표 설정 · 근태 관리자');
+      cfg=next || hist(CFG) || cfg; render();
+      if(!next){ toast('근태 관리자만 바꿀 수 있습니다'); admThenSum=false; return; }
+      toast('저장했습니다'); if(admThenSum && isAdm()){ admThenSum=false; sumPaint(); openM('#sumModal'); } }
+    catch(err){ toast(errMsg(err)); render(); } });
+  $('#sumBtn').onclick = async () => { if(!attAdm().length){ await memP; admPaint(); admThenSum=true; toast('근태 관리자를 먼저 골라 주세요'); const b=$('#admPick .whopick'); if(b && b.offsetParent) b.click(); return; }
     if(!isAdm()) return; sumPaint(); openM('#sumModal'); };
 
   // ---------- 기본 설정 (2026-12-03 운영팀 「헤더에 기본 설정 버튼 · 지금은 8시 출근 6시 퇴근」) — cfg.attIn · cfg.attOut ----------
@@ -805,6 +797,7 @@
   // ---------- 시작 ----------
   const paintMemList = () => { $('#memList').innerHTML=memNames.map(n=>`<option value="${esc(n)}">`).join(''); };
   const memP = SY.call({action:'members'}).then(j=>{ memNames=[...new Set((j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko')); paintMemList(); }).catch(()=>{});
+  memP.then(()=>admPaint());   // 근태 관리자 드롭다운에 멤버 목록
   render(); load();
   //  머리줄(초록 띠) 높이 → --wk-hd: 캘린더 요일 줄 · 2열 상자가 그 바로 아래에 따라붙음 (2026-12-02 · 글자 크기 · 폭이 바뀌어도)
   //  + 캘린더 제목 줄(달 이동 · 단추) 높이 → --wk-th: 요일 줄이 그 아래에 (PC 만 · 휴대폰은 제목 줄이 붙지 않음)

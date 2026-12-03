@@ -341,10 +341,6 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-lvton{display:flex;justify-content:center;cursor:pointer}
 .wk-lvtadd select{flex:none}
 @media (max-width:700px){ .wk-lvtadd{flex-wrap:wrap} .wk-lvtadd input{flex-basis:100%;order:-1} .wk-lvtadd select{flex:1} .wk-lvt col.k{width:64px} .wk-lvt col.d{width:88px} }
-@media (max-width:700px){ .wk-title .right #admBtn{display:none} }
+#admPick:empty{display:none}
+@media (max-width:700px){ .wk-title .right #admPick{display:none} }
 #alOwnBox .sy-sel{width:100%}
-#admWho{display:block;max-height:300px;overflow:auto;margin:0 0 4px;padding:4px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--white)}
-#admWho label{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:var(--r-6);cursor:pointer;font-size:var(--fs-13)}
-#admWho label:hover{background:var(--pine-soft)}
-#admWho input{width:15px;height:15px;margin:0;accent-color:var(--pine);flex:none}
-.wk-admnone{margin:6px;color:var(--muted);font-size:var(--fs-13)}
