@@ -21,6 +21,8 @@
   //  기본 출근 · 퇴근 시각 = 근무일정표 「기본 설정」(calls 줄 workcfg 의 attIn · attOut · 2026-12-03 운영팀 「기본을 8시 출근 6시 퇴근으로」) — 자동 출근 · 퇴근만 넣을 때의 출근 · 퇴근 사유 판단
   const tm=t=>+String(t).slice(0,2)*60 + +String(t).slice(3,5);
   const DEF=()=>{ const c=hist('workcfg')||{}; return {in:normT(c.attIn)||'08:00', out:normT(c.attOut)||'18:00'}; };
+  //  출근으로 적을 시각 (2026-12-03 운영팀 「9시 넘어서 출근찍기를 하면 현재 시간으로」): 기본 출근 + 1시간(처음 08:00 → 9:00)까지는 기본 출근 · 그 뒤면 지금 시각 — 출근 찍기 · 자동 출근 · js/opslib.js opsAttInAt 과 같은 셈
+  const inAt=t=>{ const D=DEF().in; return tm(t) > tm(D)+60 ? t : D; };
   const band=t=>{ const o=tm(DEF().out), m=tm(t); return m<o-60 ? 'early' : m>o+60 ? 'late' : ''; };
   const seoul=()=>{ const o={}; new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false}).formatToParts(new Date()).forEach(p=>{ o[p.type]=p.value; });
     const h=+o.hour%24; return {d:`${o.year}-${o.month}-${o.day}`, t:`${String(h).padStart(2,'0')}:${o.minute}`, h}; };
@@ -140,7 +142,7 @@ header .att-hbtn.done{background:none;border-color:var(--white-a25);font-weight:
   //  출근 찍기 = 기본 출근 시각(실제 시각은 login) · 이미 있으면 창
   async function punchIn(){ const n=seoul(); try{ await pull(); }catch(_){}
     const r=recOf(ME, n.d); if(r.in || r.out){ open(ME, n.d); return null; }
-    const IN=DEF().in, x=await save(ME, n.d, y=>{ if(y.in || y.out) return false; y.in=IN; y.login=n.t; }, `출근 ${IN} (찍은 때 ${n.t})`);
+    const IN=inAt(n.t), x=await save(ME, n.d, y=>{ if(y.in || y.out) return false; y.in=IN; y.login=n.t; }, `출근 ${IN} (찍은 때 ${n.t})`);
     if(x) toast(`출근 ${IN} 으로 찍었습니다`); return x; }
   q('#attOutNow').onclick=async()=>{ const b=q('#attOutNow'); b.disabled=true; err('');
     try{ await punchOut(); } catch(e){ fail(e); } finally{ b.disabled=false; } };
@@ -165,7 +167,7 @@ header .att-hbtn.done{background:none;border-color:var(--white-a25);font-weight:
     const mark=()=>{ try{ localStorage.setItem(K, tag); }catch(_){} }, r=recOf(ME, n.d);
     if(r.in || r.out || !workToday(n.d)){ mark(); return; }
     //  2026-12-02 운영팀 「출근찍기는 로그인한 것을 기준으로 하되 8시 출근이어서 8시로 우선 설정 · 바꿀 때에는 사유」: 출근 = 정해진 시각(ATT_IN) · 실제로 들어온 시각은 login 에
-    const IN=DEF().in, done=await save(ME, n.d, x=>{ if(x.in || x.out) return false; x.in=IN; x.login=n.t; x.auto=1; }, `출근 ${IN} (처음 접속 ${n.t} · 자동)`); mark();
+    const IN=inAt(n.t), done=await save(ME, n.d, x=>{ if(x.in || x.out) return false; x.in=IN; x.login=n.t; x.auto=1; }, `출근 ${IN} (처음 접속 ${n.t} · 자동)`); mark();
     if(done) toast(`출근 ${IN} 으로 찍었습니다`); }
   window.syAtt={open, rec:recOf, idOf, pull, def:DEF, band, WHY:ATT_WHY, ETC:ATT_ETC, punch:k=>k==='in' ? punchIn() : punchOut(), get IN(){ return DEF().in; }};
   //  나의 할일 · 첫 화면 오늘까지 · 과업 알림의 「출근 찍기」 · 「퇴근 찍기」 (js/opslib.js opsAttTasks · 2026-12-01): 이름 · 「열기」 = 이 창 / 거기서 찍으면 머리줄도 바로
