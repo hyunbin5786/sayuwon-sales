@@ -33,6 +33,8 @@ header .smenu-btn:hover,header .smenu-btn.on{background:var(--white-a25)}
 .smenu .sm-in:hover{background:var(--green-27)}
 html{scrollbar-gutter:stable}   /* 2026-12-03: 화면 가로를 처음부터 일정하게 — 스크롤 막대 자리를 늘 비워 둠(짧은 화면에서 창 · 메뉴가 열려 html 이 overflow:hidden 이 되면 그 자리만큼 화면이 좁아졌다 넓어졌다 하던 것 · 휴대폰은 막대가 겹쳐 떠서 자리 0) */
 html.smenu-open{overflow:hidden}
+/* 휴대폰 좌우 밀림 막기 (2026-12-03 · 헌법 다섯 「좌우 스크롤 절대 없음」): ① 띄어쓰기 없는 긴 글(주소 · 메일 · 긴 숫자)은 칸 끝에서 줄을 바꿈(넘칠 때만 · 보통 글은 그대로) ② 그래도 넘치는 것이 생기면 마지막 안전장치로 화면 폭 밖을 잘라 냄 — clip 은 스크롤 상자를 만들지 않아 머리줄(sticky)이 그대로 붙어 있음(hidden 은 깨짐) · 넓은 표는 각 화면의 .tw 상자 안에서만 옆으로 넘김 · 핀치 확대는 그대로 */
+@media (max-width:700px){ html,body{overflow-x:clip} body{overflow-wrap:break-word} }
 @media (max-width:520px){header .smenu-btn span{display:none}}
 .smenu .sm-g,.smenu .sm-top{flex:none}   /* 묶음이 줄어들어 잘리지 않게 (패널이 스크롤) */
 /* 나의 할일 버튼 (헤더에 없던 화면에 menu.js가 붙임) */

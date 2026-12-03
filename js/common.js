@@ -770,3 +770,13 @@ const SY_ALERT = (function(){
   document.addEventListener('keydown', e=>{ if(!cur || !tip || tip.hidden) return; if(e.key==='Escape'){ if(pinned){ e.preventDefault(); e.stopPropagation(); hide(); } else fade(); } else if(viaKey && !pinned && e.key!=='Tab' && e.key!=='Enter' && e.key!==' ') fade(); }, true);
   addEventListener('scroll', ()=>{ if(!cur) return; if(pinned) place(); else fade(); }, true); addEventListener('blur', ()=>{ if(cur) hide(); });
 })();
+
+// ===== 아이폰 입력 칸 확대 막기 (2026-12-03 · 헌법 다섯 「좌우 스크롤 절대 없음」) =====
+//  아이폰(사파리)은 글자가 16px 보다 작은 칸을 누르면 화면을 저절로 확대하고, 그 뒤로 화면이 좌우로 밀린다.
+//  아이폰에서만 viewport 에 maximum-scale=1 을 더해 이 저절로 확대를 막는다 — 아이폰은 이 값이 있어도 손가락 핀치 확대는 그대로 된다.
+//  안드로이드는 칸을 눌러도 확대하지 않고, 이 값을 넣으면 핀치 확대가 막히므로 건드리지 않는다.
+(function(){ try{
+  const ios = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+  if(!ios) return; const m=document.querySelector('meta[name=viewport]'); if(!m || /maximum-scale/.test(m.content)) return;
+  m.content = m.content + ', maximum-scale=1';
+}catch(_){} })();
