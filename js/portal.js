@@ -422,7 +422,9 @@ function calHTML(today){
 function calRestore(){}   // 예전 칸 안 입력(제목 · 시간 · 끝나는 날)은 없앰 (2026-11-24) — 「+」 팝업으로
 // ===== 일정 추가 · 고치기 팝업 (2026-11-24) =====
 //  「캘린더」 옆 + = 추가 · 아래 일정 상자를 누르면 같은 팝업으로 고치기 + 「삭제」
-//  하루 일정 = 날짜 하나 + 시간(선택 · 비우면 하루 종일) / 기간 일정 = 시작하는 날 ~ 끝나는 날 (시간 없음) · 새 일정은 날짜 비움 (2026-12-02 · 예전 기본 오늘)
+//  하루 일정 = 날짜 하나 + 시간(선택 · 비우면 하루 종일) / 기간 일정 = 시작하는 날 ~ 끝나는 날 (시간 없음)
+//  2026-12-03 운영팀 「캘린더에서 날짜를 누르고 + 를 누르면 그 날로 입력 · 시간은 따로 받는 단추(캘린더만의 예외) · 기본은 시간 없음」:
+//   새 일정의 날짜 = 캘린더에서 고른 날(calDay) · 날짜 칸은 달력만 · 옆 「시간 입력」(.timepick · js/common.js 시각만 고르는 창) — 고르면 그 단추에 「10:00~11:00」 · 「하루 종일」을 고르면 다시 「시간 입력」
 function calDateBox(pick, errId){   // 단체 방문일과 같은 날짜 칸 (칸 안에 「날짜 (요일)」 · 누르면 달력 · 한 번 더 누르거나 숫자를 치면 직접 입력)
   const txt=pick.parentElement.querySelector('.dtxt');
   const paint=()=>{ if(txt.dataset.editing) return; const t=pick.dataset.timeok!=null && pick.value ? (pick.dataset.tval||'') : ''; txt.value=SY.dateDisp(pick.value)+(t ? '  '+t : ''); txt.classList.toggle('wide', !!t); };   // 하루 일정이면 칸 안에 시간도 (2026-12-02)
@@ -439,26 +441,25 @@ const calPlus1 = d => { const x=new Date(d+'T00:00'); x.setDate(x.getDate()+1); 
 function calOpenAdd(row){
   let M=$('#calModal'); if(!M){ M=document.createElement('div'); M.id='calModal'; M.className='cm-modal'; document.body.appendChild(M); }
   calEditId=row ? row.id : ''; calAddCat=row ? calCat(row)[0] : '행사';   // 새 일정은 늘 「행사」부터
-  const d=row ? row.d : '', isPer=!!(row && row.d2 && row.d2>row.d), d2=isPer ? row.d2 : (d ? calPlus1(d) : ''), tm0=row && !isPer ? (row.tm||'') : '';   // 새 일정은 날짜를 비워 둠 (2026-12-02 운영팀 「날짜가 이미 있으면 눌러 보지 않아서 시간을 못 넣음」)
-  // 하루 일정의 날짜 칸 = 나의 할일 마감 칸과 같은 창(js/common.js 「마감 날짜 + 알림 시각 고르기」) — 달력 + 시작 · 끝 시각 (2026-12-02 · 예전 「하루 종일」 체크 + 시간 칸을 바꿈) · 기간 일정이면 data-timeok 를 떼어 예전 달력
+  const d=row ? row.d : (calDay||''), isPer=!!(row && row.d2 && row.d2>row.d), d2=isPer ? row.d2 : (d ? calPlus1(d) : ''), tm0=row && !isPer ? (row.tm||'') : '';   // 새 일정 = 고른 날 (2026-12-03 · 12-02 의 「날짜 비워 둠」은 시간 단추를 따로 두어 바꿈)
   const dbox=(id,v,x)=>`<span class="dbox"><input class="dtxt" readonly placeholder="누르면 달력" title="누르면 달력 · 한 번 더 누르면 직접 입력" inputmode="numeric"><input type="date" class="dpick" id="${id}" value="${v}"${x||''}></span>`;
-  const tmAttr=` data-trange="1" data-ttitle="날짜 · 시간" data-caltm="1" data-tval="${esc(tm0)}"${isPer?'':' data-timeok="1"'}`;
+  const tmBtn=`<button type="button" class="timepick cal-tmb${tm0?' on':''}" id="calTmBtn" data-trange="1" data-ttitle="시간" data-caltm="1" data-tval="${esc(tm0)}"${isPer?' hidden':''}>${tm0?esc(tm0):'시간 입력'}</button>`;   // 하루 일정만
   M.innerHTML = `<div class="cm-panel cal-panel" role="dialog" aria-label="${row?'일정 고치기':'일정 추가'}"><h2>${row?'일정 고치기':'일정 추가'}</h2><button type="button" class="win-x" data-cclose title="닫기 (Esc)" aria-label="닫기">×</button>`
     + `<div class="cal-f"><span class="cal-fl">구분</span><span class="cal-cats">${CAL_CATS.map(c=>`<button type="button" data-ccat="${c[0]}" style="--c:${c[1]}"${c[0]===calAddCat?' class="on"':''}>${c[0]}</button>`).join('')}</span></div>`
     + `<div class="cal-f"><span class="cal-fl">제목</span><input id="calNTitle" placeholder="예: 정기 점검 · 직원 교육 · 겨울 휴관" data-ime="ko" maxlength="60" autocomplete="off" value="${esc(row?row.title:'')}"></div>`
     + `<div class="cal-f"><span class="cal-fl">일정</span><span class="cal-kind"><button type="button" data-ckind="day"${isPer?'':' class="on"'}>하루 일정</button><button type="button" data-ckind="per"${isPer?' class="on"':''}>기간 일정</button></span></div>`
-    + `<div class="cal-f"><span class="cal-fl" id="calDLabel">${isPer?'기간':'날짜/시간'}</span><span class="cal-per">${dbox('calNFrom', d, tmAttr)}<span class="cal-to"${isPer?'':' hidden'}>~</span><span class="cal-to"${isPer?'':' hidden'}>${dbox('calNTo', d2)}</span></span></div>`
+    + `<div class="cal-f"><span class="cal-fl" id="calDLabel">${isPer?'기간':'날짜'}</span><span class="cal-per">${dbox('calNFrom', d)}${tmBtn}<span class="cal-to"${isPer?'':' hidden'}>~</span><span class="cal-to"${isPer?'':' hidden'}>${dbox('calNTo', d2)}</span></span></div>`
     + `<p class="err" id="calErr"></p><div class="cm-btns${row?"":" win-top"}">${row?'<button type="button" class="btn-sm primary" id="calNDel">삭제</button>':''}<span class="hint"></span><button type="button" class="btn-sm primary" id="calNSave">${row?'저장':'추가'}</button></div></div>`;
   M.hidden=false; M.querySelectorAll('.dpick').forEach(p=>calDateBox(p)); calSnap=row ? calState() : ''; setTimeout(()=>{ const t=$('#calNTitle'); t.focus(); const n=t.value.length; try{ t.setSelectionRange(n,n); }catch(_){} }, 0);
 }
 // 고치기 창: 처음과 달라졌으면 「저장」에 노란 점 (CLAUDE.md 헌법 여섯 · css/menu.css .dirty)
 let calSnap='';
-const calState = () => JSON.stringify([calAddCat, ($('#calNTitle')||{}).value, calIsPer(), ($('#calNFrom')||{}).value, calIsPer() ? ($('#calNTo')||{}).value : '', calIsPer() ? '' : (($('#calNFrom')||{dataset:{}}).dataset.tval||'')]);
+const calState = () => JSON.stringify([calAddCat, ($('#calNTitle')||{}).value, calIsPer(), ($('#calNFrom')||{}).value, calIsPer() ? ($('#calNTo')||{}).value : '', calIsPer() ? '' : (($('#calTmBtn')||{dataset:{}}).dataset.tval||'')]);
 const calDirty = () => { const b=$('#calNSave'); if(b && calSnap) b.classList.toggle('dirty', calState()!==calSnap); };
 document.addEventListener('input', e=>{ if(e.target.closest && e.target.closest('#calModal')) calDirty(); });
-// 시각을 고르면 (js/common.js 'sy-time' · ds.caltm): 날짜 칸의 data-tval 에 두고 옆 단추에 「10:00~11:00」 · 없으면 「하루 종일」
-document.addEventListener('sy-time', e=>{ if(e.detail.ds.caltm==null) return; const p=$('#calNFrom'); if(!p) return;
-  p.dataset.tval=e.detail.time||''; p.dispatchEvent(new Event('change')); calDirty(); });   // 날짜 칸 안에 「날짜 (요일)  10:00~11:00」 (2026-12-02 · 옆 단추는 없앰)
+// 시각을 고르면 (js/common.js 'sy-time' · ds.caltm): 「시간 입력」 단추의 data-tval 에 두고 단추 글자 = 「10:00~11:00」 · 하루 종일이면 다시 「시간 입력」 (2026-12-03)
+document.addEventListener('sy-time', e=>{ if(e.detail.ds.caltm==null) return; const b=$('#calTmBtn'); if(!b) return; const t=e.detail.time||'';
+  b.dataset.tval=t; b.textContent=t||'시간 입력'; b.classList.toggle('on', !!t); calDirty(); });
 function calCloseAdd(){ const M=$('#calModal'); if(M){ M.hidden=true; M.innerHTML=''; } calEditId=''; }
 const calIsPer = () => !!document.querySelector('#calModal [data-ckind="per"].on');
 document.addEventListener('change', e=>{
@@ -475,13 +476,12 @@ document.addEventListener('click', e=>{
   if(e.target===M || e.target.closest('[data-cclose]')){ calCloseAdd(); return; }
   const c=e.target.closest('[data-ccat]'); if(c){ calAddCat=c.dataset.ccat; M.querySelectorAll('[data-ccat]').forEach(b=>b.classList.toggle('on', b===c)); calDirty(); return; }
   const k=e.target.closest('[data-ckind]'); if(k){ const per=k.dataset.ckind==='per', f=$('#calNFrom'); M.querySelectorAll('[data-ckind]').forEach(b=>b.classList.toggle('on', b===k));
-    M.querySelectorAll('.cal-to').forEach(x=>x.hidden=!per); $('#calDLabel').textContent=per?'기간':'날짜/시간';
-    if(per) delete f.dataset.timeok; else f.dataset.timeok='1'; f.dispatchEvent(new Event('input'));   // 칸의 시간 글자도 맞춤   // 기간 일정 = 시간 없이 예전 달력
+    M.querySelectorAll('.cal-to').forEach(x=>x.hidden=!per); $('#calDLabel').textContent=per?'기간':'날짜'; $('#calTmBtn').hidden=per;   // 기간 일정 = 시간 없음
     if(per && f.value){ const t=$('#calNTo'); if(!t.value || t.value<=f.value){ t.value=calPlus1(f.value); t.dispatchEvent(new Event('change')); } } calDirty(); return; }
   if(e.target.id==='calNDel'){ const id=calEditId, r=calRows(lastItems).find(x=>x.id===id); if(!id || !confirm(`「${r?r.title:'이 일정'}」을(를) 삭제할까요?`)) return;
     e.target.disabled=true; calSave(rows=>rows.filter(x=>x.id!==id), '삭제').then(()=>calCloseAdd()).catch(er=>{ e.target.disabled=false; $('#calErr').textContent='삭제하지 못했습니다: '+(er.code||er.message); }); return; }
   if(e.target.id==='calNSave'){
-    const err=$('#calErr'), title=$('#calNTitle').value.trim(), per=calIsPer(), d=$('#calNFrom').value, d2=per ? $('#calNTo').value : '', tm=per ? '' : ($('#calNFrom').dataset.tval||'').trim();
+    const err=$('#calErr'), title=$('#calNTitle').value.trim(), per=calIsPer(), d=$('#calNFrom').value, d2=per ? $('#calNTo').value : '', tm=per ? '' : ($('#calTmBtn').dataset.tval||'').trim();
     err.textContent='';
     if(!title){ err.textContent='제목을 적어 주세요.'; $('#calNTitle').focus(); return; }
     if(!d){ err.textContent=per?'시작하는 날을 넣어 주세요.':'날짜를 넣어 주세요.'; return; }
