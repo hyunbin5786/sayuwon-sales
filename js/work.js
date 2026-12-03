@@ -179,29 +179,46 @@
     $('#sumBody').innerHTML = sumCal(v, P) + `<div class="wk-tw"><table class="wk-sum"><colgroup><col><col class="c1"><col class="c2"><col class="c3"><col class="c3"><col class="c3"><col class="c3"></colgroup>`
       + `<thead><tr><th>근무자</th><th title="출근한 날 / 근무일">출근</th><th title="출근부터 퇴근까지 · 시:분">근무 시간</th><th>늦음</th><th>기본값</th><th>휴가</th><th>대체 휴무</th></tr></thead>`
       + `<tbody>${S.map(s=>row(s)).join('')}</tbody><tfoot>${row(T, 1)}</tfoot></table></div>`; }
-  //  엑셀 = 「집계」 · 「일별 기록」 두 장
+  //  엑셀 = 「근무표」(보고 양식) · 「집계」 · 「일별 기록」 세 장 — 화면처럼 색 (2026-12-03 운영팀 「근무 집계 엑셀에도 색」 · ExcelJS · 색은 css/tokens.css 이름을 그때 읽음 = 캘린더 내려받기의 tok · argb)
+  const SK = {ok:['--pine-soft','--pine'], late:['--amber-soft','--amber'], dflt:['--fill','--yellow-34'], on:['--white','--pine'], plan:['--white','--muted'], lv:['--gray-30','--white'], half:['--blue-94','--blue-38'], sub:['--purple-92','--purple-33'], extra:['--teal-93','--teal-40'], off:['--card-2','--muted'], none:['--white','--muted']};
   async function sumXl(){ const b=$('#sumXl'); b.disabled=true;
-    try{ await loadX(); const v=ym, P=monthRows(v), S=P.map(p=>({n:p.n, ...sumOf(p)}));
-      const a1=[['근무자', '출근한 날', '근무일', '근무 시간(시:분)', '근무 시간(분)', '늦음', '기본값', '휴가(일)', '대체 휴무'], ...S.map(s=>[show(s.n), s.came, s.sched, hm(s.min), s.min, s.late, s.dflt, s.lv, s.sub])];
-      const a2=[['날짜', '요일', '근무자', '구분', '출근', '퇴근', '근무 시간(시:분)', '늦음(분)', '상태', '휴가', '찍은 출근', '찍은 퇴근', '처음 접속', '고침 사유']];
-      monthDays(v).forEach(d=>P.forEach(p=>{ const x=p.days.find(y=>y.d===d); if(!x || !x.k || (x.k==='plan' && d>today)) return;   // 앞날의 근무 예정은 빼고 오늘까지
-        a2.push([d, DN[dowOf(d)], show(p.n), x.pos || '근무표에 없음', x.e.in||'', x.e.out||'', x.min ? hm(x.min) : '', x.late||'', ST[x.k], x.lv ? x.lv.kind : '', x.r.in||'', x.r.out||'', x.r.login||'', (x.r.fix && !x.r.fix.del && x.r.fix.why)||'']); }));
-      const wb=XLSX.utils.book_new(), w1=XLSX.utils.aoa_to_sheet(a1), w2=XLSX.utils.aoa_to_sheet(a2);
-      w1['!cols']=[12,10,8,16,14,8,8,9,9].map(wch=>({wch})); w2['!cols']=[12,6,12,12,8,8,16,9,12,10,10,10,10,24].map(wch=>({wch}));
-      //  첫 장 「근무표」 = 운영팀 보고 양식 (2026-12-03 「엑셀은 이렇게 정리되도록 · 이게 보고 양식」): 줄 = 날짜(요일 · 일) · 열 = 사람 · 칸 = 출근~퇴근 / 휴 / 휴가 이름(대체 휴무 = 대휴) / - (근무자가 아님)
+    try{ await loadJs(()=>window.ExcelJS, 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js');
+      const v=ym, P=monthRows(v), S=P.map(p=>({n:p.n, ...sumOf(p)})), wb=new ExcelJS.Workbook();
+      const fill = n => ({type:'pattern', pattern:'solid', fgColor:{argb:argb(n)}}), thin={style:'thin', color:{argb:argb('--gray-80')}};
+      const box = (c, bg, fc, bold) => { c.fill=fill(bg); c.border={top:thin, left:thin, bottom:thin, right:thin}; c.alignment={horizontal:'center', vertical:'middle'}; c.font={name:'맑은 고딕', size:10, bold:!!bold, color:{argb:argb(fc||'--ink')}}; };
+      const head = r => r.eachCell(c=>box(c, '--gray-80', '--ink', true));
+      //  첫 장 「근무표」 = 운영팀 보고 양식 (2026-12-03 「엑셀은 이렇게 정리되도록 · 이게 보고 양식」): 줄 = 날짜(요일 · 일) · 열 = 사람 · 칸 = 출근~퇴근 / 휴 / 휴가 이름(대체 휴무 = 대휴) / - (근무자가 아님) · 칸 색 = 근무 집계 달력의 상태 색
       const staff=(W && W.staff)||[], lvName = k => k==='대체 휴무' ? '대휴' : String(k||'').replace(/\s+/g, '');
-      const rcell = (p, x) => { if(!x) return '-';
-        if(['ok','late','dflt','extra'].includes(x.k)) return `${x.e.in}~${x.e.out}`;
-        if(x.k==='on') return `${x.e.in}~`;
-        if(x.k==='half') return x.e.in && x.e.out ? `${x.e.in}~${x.e.out}` : lvName(x.lv.kind);
-        if(x.k==='lv' || x.k==='sub') return lvName(x.lv.kind);
-        if(x.k==='plan') return '';
-        return staff.includes(p.n) ? '휴' : '-'; };
-      const a0=[[`${v.slice(2,4)}년`, `${+v.slice(5)}월`, ...P.map(p=>show(p.n))],
-        ...monthDays(v).map(d=>[DN[dowOf(d)], +d.slice(8), ...P.map(p=>rcell(p, p.days.find(y=>y.d===d)))])];
-      const w0=XLSX.utils.aoa_to_sheet(a0); w0['!cols']=[6, 5, ...P.map(()=>12)].map(wch=>({wch})); w0['!freeze']={xSplit:2, ySplit:1}; XLSX.utils.book_append_sheet(wb, w0, '근무표');
-      XLSX.utils.book_append_sheet(wb, w1, '집계'); XLSX.utils.book_append_sheet(wb, w2, '일별 기록');
-      XLSX.writeFile(wb, `근태_${v}.xlsx`); }
+      const rcell = (p, x) => { if(!x) return ['-', 'none'];
+        if(['ok','late','dflt','extra'].includes(x.k)) return [`${x.e.in}~${x.e.out}`, x.k];
+        if(x.k==='on') return [`${x.e.in}~`, 'on'];
+        if(x.k==='half') return [x.e.in && x.e.out ? `${x.e.in}~${x.e.out}` : lvName(x.lv.kind), 'half'];
+        if(x.k==='lv' || x.k==='sub') return [lvName(x.lv.kind), x.k];
+        if(x.k==='plan') return ['', 'plan'];
+        return staff.includes(p.n) ? ['휴', 'off'] : ['-', 'none']; };
+      const w0=wb.addWorksheet('근무표', {views:[{state:'frozen', xSplit:2, ySplit:1}]}); w0.columns=[{width:6}, {width:5}, ...P.map(()=>({width:13}))];
+      head(w0.addRow([`${v.slice(2,4)}년`, `${+v.slice(5)}월`, ...P.map(p=>show(p.n))]));
+      monthDays(v).forEach(d=>{ const w=dowOf(d), D=((W && W.days)||{})[d]||{}, C=P.map(p=>rcell(p, p.days.find(y=>y.d===d)));
+        const r=w0.addRow([DN[w], +d.slice(8), ...C.map(c=>c[0])]), dbg = d===today ? '--pine' : (w===0 || D.hol) ? '--red-84' : w===6 ? '--blue-88' : '--gray-90';
+        [1,2].forEach(i=>box(r.getCell(i), dbg, d===today ? '--white' : '--ink', true));
+        C.forEach((c, i)=>{ const k=SK[c[1]]; box(r.getCell(i+3), k[0], k[1], c[1]==='lv' || c[1]==='sub'); }); });
+      w0.addRow([]); const lg=w0.addRow(['', '', ...['ok','late','dflt','on','lv','half','sub','extra'].map(k=>ST[k])]);
+      ['ok','late','dflt','on','lv','half','sub','extra'].forEach((k, i)=>box(lg.getCell(i+3), SK[k][0], SK[k][1], k==='lv' || k==='sub'));
+      //  「집계」
+      const w1=wb.addWorksheet('집계', {views:[{state:'frozen', ySplit:1}]}); w1.columns=[12,10,8,16,14,8,8,9,9].map(width=>({width}));
+      head(w1.addRow(['근무자', '출근한 날', '근무일', '근무 시간(시:분)', '근무 시간(분)', '늦음', '기본값', '휴가(일)', '대체 휴무']));
+      const T={}; S.forEach(s=>{ ['came','sched','min','late','dflt','lv','sub'].forEach(k=>{ T[k]=(T[k]||0)+s[k]; });
+        const r=w1.addRow([show(s.n), s.came, s.sched, hm(s.min), s.min, s.late, s.dflt, s.lv, s.sub]); r.eachCell({includeEmpty:true}, (c, i)=>box(c, i===1 ? '--gray-96' : '--white', '--ink', i===1));
+        if(s.late) box(r.getCell(6), SK.late[0], SK.late[1], true); if(s.dflt) box(r.getCell(7), SK.dflt[0], SK.dflt[1], true); if(s.sub) box(r.getCell(9), SK.sub[0], SK.sub[1], true); });
+      if(S.length){ const r=w1.addRow(['합계', T.came, T.sched, hm(T.min), T.min, T.late, T.dflt, T.lv, T.sub]); r.eachCell({includeEmpty:true}, c=>box(c, '--gray-90', '--ink', true)); }
+      //  「일별 기록」
+      const w2=wb.addWorksheet('일별 기록', {views:[{state:'frozen', ySplit:1}]}); w2.columns=[12,6,12,12,8,8,16,9,12,10,10,10,10,24].map(width=>({width}));
+      head(w2.addRow(['날짜', '요일', '근무자', '구분', '출근', '퇴근', '근무 시간(시:분)', '늦음(분)', '상태', '휴가', '찍은 출근', '찍은 퇴근', '처음 접속', '고침 사유']));
+      monthDays(v).forEach(d=>P.forEach(p=>{ const x=p.days.find(y=>y.d===d); if(!x || !x.k || (x.k==='plan' && d>today)) return;   // 앞날의 근무 예정은 빼고 오늘까지
+        const w=dowOf(d), r=w2.addRow([d, DN[w], show(p.n), x.pos || '근무표에 없음', x.e.in||'', x.e.out||'', x.min ? hm(x.min) : '', x.late||'', ST[x.k], x.lv ? x.lv.kind : '', x.r.in||'', x.r.out||'', x.r.login||'', (x.r.fix && !x.r.fix.del && x.r.fix.why)||'']);
+        r.eachCell({includeEmpty:true}, (c, i)=>box(c, i<=2 ? (w===0 ? '--red-84' : w===6 ? '--blue-88' : '--white') : '--white'));
+        const k=SK[x.k]; box(r.getCell(9), k[0], k[1], true); r.getCell(14).alignment={horizontal:'left', vertical:'middle'}; }));
+      saveBlob(new Blob([await wb.xlsx.writeBuffer()], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), `근태_${v}.xlsx`); }
     catch(e){ toast('엑셀을 만들지 못했습니다'); } finally{ b.disabled=false; } }
   $('#sumXl').onclick = sumXl;
   //  근무 집계 = 창 (2026-12-02 운영팀 「근무 집계는 매일 보여줄 필요가 없고 수정 기록 옆 버튼 → 팝업」)
@@ -574,8 +591,6 @@
     if(!(await ask(`「${G.name}」 구분${G.ids.length>1 ? `(${G.ids.length}줄)` : ''}을 이 달 표에서 지웁니다.${c ? ` 든 이름 ${c}개도 표에서 빠집니다.` : ''}`, '삭제'))) return;
     closeM('#posModal'); edit(h=>{ const P=posBase(h); if(P.length<=G.ids.length) return false; h.pos=P.filter(p=>!G.ids.includes(p.id)); }, `구분 삭제 · ${G.name}`); };
 
-  // ---------- 엑셀 읽기 · 쓰기 도구 (불러오기는 2026-12-02 운영팀 「엑셀 불러오기 기능을 없애고」로 없앰 · 내려받기만) ----------
-  const loadX = () => window.XLSX ? Promise.resolve() : new Promise((ok, no)=>{ const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload=ok; s.onerror=()=>no(new Error('엑셀 읽기 도구를 불러오지 못했습니다')); document.head.appendChild(s); });
 
   // ---------- 확정 ----------
   $('#fixBtn').onclick = async () => { if(!W || W.fixed) return;
