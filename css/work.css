@@ -349,3 +349,5 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-lvton{display:flex;justify-content:center;cursor:pointer}
 .wk-lvtadd select{flex:none}
 @media (max-width:700px){ .wk-lvtadd{flex-wrap:wrap} .wk-lvtadd input{flex-basis:100%;order:-1} .wk-lvtadd select{flex:1} .wk-lvt col.k{width:64px} .wk-lvt col.d{width:88px} }
+@media (max-width:700px){ .wk-title .right #admBtn{display:none} }
+#admWho .sy-sel,#alOwnBox .sy-sel{width:100%}

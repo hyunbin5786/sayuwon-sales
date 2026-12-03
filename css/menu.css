@@ -291,3 +291,10 @@ button.ic-btn,label.ic-btn,.ic-btn{display:inline-flex;align-items:center;justif
 button.ic-btn:hover,label.ic-btn:hover,.ic-btn:hover{background:var(--bg);color:var(--ink)}
 .ic-btn:focus-visible,.ic-btn:has(input:focus-visible){outline:2px solid var(--pine);outline-offset:1px}
 @media (max-width:700px){ button.ic-btn,label.ic-btn,.ic-btn{width:38px;height:38px} .ic-btn svg{width:24px;height:24px} }
+/* 드롭다운 공통 모양 (2026-12-03 운영팀 「우리가 계속 사용하던 드롭다운 서식을 모듈로 만들어서 끌어오게」) — 흰 바탕 · 얇은 선 · 둥근 모서리 · 글자 13 · 높이 34(입력 칸 · 보통 버튼과 같음)
+   쓰는 법: <select class="sy-sel"> · 담당 고르기 단추 SY.whoBtn({…, cls:'sy-sel'}) — 화면 CSS 에서 너비 · 자리만 정한다 · 0 점수(:where)라 화면 쪽 규칙이 이긴다 */
+:where(.sy-sel){box-sizing:border-box;min-height:var(--field-h);max-width:100%;margin:0;padding:0 8px;border:1px solid var(--line);border-radius:var(--r-7);background:var(--white);color:var(--ink);font:var(--fs-13) var(--sans);box-shadow:none}
+:where(button.sy-sel){display:inline-flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;cursor:pointer}
+:where(.sy-sel):hover{border-color:var(--gray-63)}
+:where(.sy-sel):focus-visible{outline:2px solid var(--pine);outline-offset:1px}
+:where(.sy-sel:disabled){background:var(--card-2);color:var(--muted);cursor:not-allowed}
