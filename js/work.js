@@ -345,7 +345,7 @@
       //  나의 할일 과업 — 알림 「휴가 · 근태 과업」(cfg.lvTasks · 정하지 않았으면 LVT_DEF)에 그 종류가 있으면 휴가를 쓰는 사람에게 · 구분 「근태」 · 누르면 이 휴가 (2026-12-02 「승인신청서(근태) · 그날 마감」 → 2026-12-03 「연차 · 대체휴무 → 승인신청서 · 출장 → 출장 신청서(넣은 날) · 출장 품의서(끝난 날) · 구분은 근태 · 알림에서 관리」 · 헌법 여덟)
       let bad=0;
       for(let i=0; i<TL.length; i++){ const x=TL[i], due = x.due==='d1' ? d1 : x.due==='d2' ? d2 : today;
-        try{ const d=SY.setOwners({title:`${String(x.t).trim()} · ${kind} ${md2({d1, d2})}`, repeat:'none', due, memo:'', subs:[], list:ATT_CAT, link: LVT_GO[lvtGo(x)] ? {href:LVT_GO[lvtGo(x)].href(id), src:LVT_GO[lvtGo(x)].src} : {href:`work.html?open=${id}`, src:'근무일정표'}, lv:id}, [name]);
+        try{ const d=SY.setOwners({title:`${String(x.t).trim()} · ${kind} ${md2({d1, d2})}`, repeat:'none', due, memo:'', subs:[], list:ATT_CAT, link: LVT_GO[lvtGo(x)] ? {href:LVT_GO[lvtGo(x)].href({id, name, d2}), src:LVT_GO[lvtGo(x)].src} : {href:`work.html?open=${id}`, src:'근무일정표'}, lv:id}, [name]);
           const item={id:tids[i], callType:OPS_TYPES.task, saved:at, takenBy:me, owner:name, summary:d.title.slice(0,120), history:JSON.stringify({kind:'task', d, log:[{at, by:me, what:'근무일정표 휴가 신청에서 만듦'}]})};
           await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item}); items.push(item); }
         catch(_){ bad++; } }
@@ -725,9 +725,10 @@
   const ATT_CAT='근태';   // 나의 할일 구분 (d.list) — 퇴근 찍기도 이 구분 탭에 (js/group/16-etc-tasks.js etcCatAllHTML)
   const LVT_DEF=[{kind:'연차', t:'승인신청서(근태)', due:'reg'}, {kind:'대체 휴무', t:'승인신청서(근태)', due:'reg'}, {kind:'출장', t:'출장 신청서 작성', due:'reg'}, {kind:'출장', t:'출장 품의서 작성', due:'d2'}, {kind:'출장', t:'유류비 지불증', due:'d2', go:'fuel'}];
   //  과업이 이어지는 곳 (go · 없으면 그 휴가 = work.html?open=) — 유류비 지불증 = 운영보조 「유류비 지불증」 화면 (2026-12-03 운영팀 「출장인 경우 유류비 지불증도 출장 마지막 날에 · 국내 출장에서는 당연히 필요」 · 휴가 신청에 국내 · 해외 구분이 없어 출장 모두) · 그 화면이 배포 사이트에서 가려져 있으면 과업을 만들지 않음
-  const LVT_GO={fuel:{href:id=>'fuel.html', src:'유류비'}};
+  //   유류비 = 그 사람 · 출장 끝난 날로 채운 새 운행 줄 (같은 trip 으로 저장한 줄이 있으면 그 줄을 엶 · 유류비 화면 세션이 정한 주소 2026-12-03)
+  const LVT_GO={fuel:{page:'fuel.html', href:c=>`fuel.html?open=new&who=${encodeURIComponent(c.name)}&date=${c.d2}&trip=${encodeURIComponent(c.id)}`, src:'유류비'}};
   const lvtGo = x => x && (LVT_GO[x.go] ? x.go : /유류비/.test(String(x.t||'')) ? 'fuel' : '');   //  표에서 손으로 넣은 「유류비 …」 줄도 그 화면으로
-  const lvtGoOff = x => { const g=LVT_GO[lvtGo(x)]; return !!g && typeof SY_DEV!=='undefined' && SY_DEV.off(g.href('')); };
+  const lvtGoOff = x => { const g=LVT_GO[lvtGo(x)]; return !!g && typeof SY_DEV!=='undefined' && SY_DEV.off(g.page); };
   const LVT_DUE={reg:'신청한 날', d1:'시작 날', d2:'끝난 날'};
   //  이미 표를 저장해 둔 곳에는 나중에 더한 처음 값(유류비 지불증)이 없으므로 한 번 더해 보임 — 알림에서 저장하면 lvtFuel 이 남아 뺀 것도 그대로 (2026-12-03)
   const lvtOf = () => !Array.isArray(cfg.lvTasks) ? LVT_DEF : cfg.lvtFuel || cfg.lvTasks.some(x=>lvtGo(x)==='fuel') ? cfg.lvTasks : [...cfg.lvTasks, ...LVT_DEF.filter(x=>x.go==='fuel')];
