@@ -76,7 +76,7 @@ function cmxAsk(inp){ let keys=[]; try{ keys=JSON.parse(inp.dataset.keys||'[]');
   M.innerHTML = `<div class="cm-panel cmx-panel" role="dialog" aria-modal="true" aria-labelledby="cmxT" tabindex="-1"><h2 id="cmxT">이 공통 업무를 없앨까요?</h2><button type="button" class="win-x" data-cmxno title="닫기 (Esc)" aria-label="닫기">×</button>`
     + `<p class="cmx-what"><b>${cmEsc(cmxPick.name)}</b><span>생성일 ${cmEsc(SY.dateDisp(cmxPick.made))}</span></p>`
     + `<p class="hint">공통 업무는 모두가 함께 보는 것이라, 없애면 <b>모든 사람의 화면에서 사라집니다.</b> 잘못 없앴으면 「관리」 창 아래 「없앤 공통 업무」에서 되살릴 수 있습니다.</p>`
-    + `<p class="err" id="cmxErr"></p><div class="cm-btns win-top"><button type="button" class="btn-sm primary" id="cmxOk">없애기</button></div></div>`;
+    + `<p class="err" id="cmxErr"></p><div class="cm-btns win-top"><button type="button" class="btn-sm" id="cmxOk">없애기</button></div></div>`;
   M.hidden=false; M.querySelector('.cmx-panel').focus(); }   // × 가 아니라 창 상자에 초점
 document.addEventListener('change', e=>{ const t=e.target; if(t.matches && t.matches('[data-cmx]')){ if(t.checked) cmxAsk(t); } });
 document.addEventListener('keydown', e=>{ const M=document.getElementById('cmxModal'); if(e.key==='Escape' && M && !M.hidden){ e.preventDefault(); cmxClose(); } });
@@ -138,7 +138,7 @@ async function cmUnassign(g){
   cmRefresh(); }
 // 화면 아래 잠깐 뜨는 알림 (되돌리기 단추 하나)
 function cmToast(msg, undo){ let T=document.getElementById('cmToast'); if(!T){ T=document.createElement('div'); T.id='cmToast'; T.className='cm-toast'; T.setAttribute('role','status'); document.body.appendChild(T); }
-  T.innerHTML=`<span>${cmEsc(msg)}</span>${undo ? '<button type="button" class="btn-sm primary">되돌리기</button>' : ''}`; T.hidden=false; clearTimeout(cmToast.t); cmToast.t=setTimeout(()=>{ T.hidden=true; }, undo ? 8000 : 3000);
+  T.innerHTML=`<span>${cmEsc(msg)}</span>${undo ? '<button type="button" class="btn-sm">되돌리기</button>' : ''}`; T.hidden=false; clearTimeout(cmToast.t); cmToast.t=setTimeout(()=>{ T.hidden=true; }, undo ? 8000 : 3000);
   const b=T.querySelector('button'); if(b) b.onclick=async()=>{ b.disabled=true; clearTimeout(cmToast.t); try{ await undo(); cmToast('되돌렸습니다'); }catch(er){ cmToast('되돌리지 못했습니다: '+(er.code||er.message)); } }; }
 
 // ---------- 알림마다 담당 → 저절로 그 사람의 개인 업무로 (2026-11-30 · 운영팀 요청) ----------
@@ -268,14 +268,14 @@ function cmPaint(){
       + `<div class="cm-main"><div class="cm-l1"><input data-cf="title" data-rid="${cmEsc(r.id)}" value="${cmEsc(r.title)}" placeholder="이름 (예: 소방 점검)" data-ime="ko" class="cm-title">`
       + (r.noText ? '' : `<input data-cf="text" data-rid="${cmEsc(r.id)}" value="${cmEsc(r.text)}" placeholder="할 일 (예: 소화기 압력 확인)" data-ime="ko" class="cm-text">`) + `</div>`
       + `<div class="cm-l2">${r.sys ? `<span class="cm-tag">기본</span><span class="cm-when">${cmEsc(r.when)}</span>${cmSysSet(r)}${cmOwnSel(r)}` : `<span class="cm-tag new">추가</span>${cmCustSet(r)}<label>누르면 갈 화면 <input data-cf="href" data-rid="${cmEsc(r.id)}" value="${cmEsc(r.href)}" placeholder="(없어도 됨) 예: stock.html" class="cm-href"></label>${cmOwnSel(r)}`}</div></div>`
-      + (dz ? `<button type="button" class="btn-sm primary" data-cmundo="${cmEsc(r.id)}">되돌리기</button>` : `<button type="button" class="cm-x" data-cmdel="${cmEsc(r.id)}" title="${r.sys?'지우기 (아래 「지운 기본 알림」에서 되살릴 수 있음)':'지우기'}">×</button>`)
+      + (dz ? `<button type="button" class="btn-sm" data-cmundo="${cmEsc(r.id)}">되돌리기</button>` : `<button type="button" class="cm-x" data-cmdel="${cmEsc(r.id)}" title="${r.sys?'지우기 (아래 「지운 기본 알림」에서 되살릴 수 있음)':'지우기'}">×</button>`)
       + `</div>`; };
   const sys=live.filter(r=>r.sys), cust=live.filter(r=>!r.sys), lg=cmLastLog();
   SY.settings({id:'cmModal', sections:[
     {key:'sys', label:'기본 알림', html:`<div class="cm-list">${sys.map(row).join('') || '<p class="hint">기본 알림이 없습니다.</p>'}</div>${lg ? `<p class="hint" id="cmLog">${lg}</p>` : ''}`},
     {key:'cust', label:'추가한 업무', html:`<div class="sy-setrow"><button type="button" class="btn-sm primary" id="cmAdd">＋ 새 공통 업무</button></div><div class="cm-list">${cust.map(row).join('') || '<p class="hint">추가한 업무가 없습니다.</p>'}</div>`},
     {key:'gone', label:'지운 · 배정한 업무', html:`<div class="sy-setrow cm-hb">${cmListBtns()}</div>`
-      + (gone.length ? `<h4>지운 기본 알림 ${gone.length}개</h4>${gone.map(r=>`<div class="cm-g1"><b>${cmEsc(r.title)}</b> <span class="hint">${cmEsc(r.when)}</span><button type="button" class="btn-sm primary" data-cmback="${cmEsc(r.id)}">되살리기</button></div>`).join('')}` : '')
+      + (gone.length ? `<h4>지운 기본 알림 ${gone.length}개</h4>${gone.map(r=>`<div class="cm-g1"><b>${cmEsc(r.title)}</b> <span class="hint">${cmEsc(r.when)}</span><button type="button" class="btn-sm" data-cmback="${cmEsc(r.id)}">되살리기</button></div>`).join('')}` : '')
       + (!gone.length && !cmListBtns() ? '<p class="hint">지운 업무 · 배정한 업무가 없습니다.</p>' : '')}]});
   m.querySelectorAll('.dpick').forEach(p=>cmDateBox(p));
   cmDirtyMark();
@@ -318,7 +318,7 @@ document.addEventListener('keydown', e=>{ const m=document.getElementById('cmMod
 //  되살리기 · 배정 되돌리기는 누르는 대로 바로 저장 (예전과 같음) → 목록 창과 제목 줄의 개수를 다시 그림
 const CML = {back:{t:'없앤 공통 업무', b:'없앤 업무'}, asg:{t:'배정한 공통 업무', b:'배정한 업무'}};
 const cmlRows = k => cmGoneList(k==='asg' ? 1 : 0);
-function cmListBtns(){ return Object.keys(CML).map(k=>{ const n=cmlRows(k).length; return n ? `<button type="button" class="btn-sm primary" data-cmlist="${k}">${CML[k].b} ${n}</button>` : ''; }).join(''); }
+function cmListBtns(){ return Object.keys(CML).map(k=>{ const n=cmlRows(k).length; return n ? `<button type="button" class="btn-sm" data-cmlist="${k}">${CML[k].b} ${n}</button>` : ''; }).join(''); }
 let cmlKey=null;
 const cmlIsOpen = () => { const M=document.getElementById('cmlModal'); return !!(M && !M.hidden); };
 function cmlClose(){ const M=document.getElementById('cmlModal'); if(M){ M.hidden=true; M.innerHTML=''; } cmlKey=null; }
@@ -330,7 +330,7 @@ function cmlPaint(){ const M=document.getElementById('cmlModal'); if(!M || !cmlK
   const head = ['업무','생성일', A?'배정한 날':'없앤 날', A?'배정한 사람':'없앤 사람'].concat(A?['담당']:[]).map(h=>`<th>${h}</th>`).join('') + '<th></th>';
   const one = (g,i) => `<tr>${td('업무', `<b>${cmEsc(g.what)}</b>`, 'cml-what')}${td('생성일', cmEsc(SY.dateDisp(g.made)))}${td(A?'배정한 날':'없앤 날', cmEsc(SY.dateDisp(opsYmd(g.at))))}${td(A?'배정한 사람':'없앤 사람', cmEsc(g.by))}`
     + (A ? td('담당', cmEsc(g.to)) : '')
-    + `<td class="cml-act">${A ? (cmTaskDone(g.task) ? '<span class="cml-done">끝냄</span>' : `<button type="button" class="btn-sm primary" data-cmunassign="${i}">되돌리기</button>`) : `<button type="button" class="btn-sm primary" data-cmrestore="${i}">되살리기</button>`}</td></tr>`;
+    + `<td class="cml-act">${A ? (cmTaskDone(g.task) ? '<span class="cml-done">끝냄</span>' : `<button type="button" class="btn-sm" data-cmunassign="${i}">되돌리기</button>`) : `<button type="button" class="btn-sm" data-cmrestore="${i}">되살리기</button>`}</td></tr>`;
   M.innerHTML = `<div class="cm-panel cmx-panel cml-panel" role="dialog" aria-modal="true" aria-labelledby="cmlT" tabindex="-1"><h2 id="cmlT">${CML[k].t} ${L.length}개</h2><button type="button" class="win-x" data-cmlno title="닫기 (Esc)" aria-label="닫기">×</button>`
     + `<div class="cml-list">${L.length ? `<table class="cml-tb"><thead><tr>${head}</tr></thead><tbody>${L.map(one).join('')}</tbody></table>` : `<p class="hint">${CML[k].t}가 없습니다.</p>`}</div><p class="err" id="cmlErr"></p></div>`;
   const H=document.querySelector('#cmModal .cm-hb'); if(H){ H.querySelectorAll('[data-cmlist]').forEach(b=>b.remove()); H.insertAdjacentHTML('beforeend', cmListBtns()); } }

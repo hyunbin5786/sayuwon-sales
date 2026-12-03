@@ -489,7 +489,7 @@ function renderAll(){
   $('#allFltHint').textContent = q ? '검색은 모든 통화에서 찾습니다' : `${allPast?'모든 날짜':'오늘'} 통화`;
   $('#allCount').textContent = q ? `전체 ${all.length}건 · 찾은 ${list.length}건` : `${list.length}건 (전체 ${all.length}건)`;
   const row = r => { const left=tasksOfItem(r).filter(t=>!t.done).length, d=String(r.date||'').slice(0,10);
-    return `<tr data-id="${esc(r.id)}"><td>${esc(dtLabel(r.saved))}</td><td>${(c=>c?`<span class="tag">${esc(c)}</span>`:'')(fromItem(r).cat)}<b>${esc(r.contact||'(이름 없음)')}</b></td><td class="owner">${invHtml(r)}</td><td>${esc(r.phone||'')}</td><td>${d?esc(dLabel(d)):''}</td><td>${esc(r.people||'')}</td><td class="note">${esc(String(r.note||'').split(/\n/)[0].slice(0,80))}</td><td>${left?`<span class="tag cb">${left}개</span>`:''}</td><td class="acts"><button type="button" class="btn primary pdel" data-pdel="${esc(r.id)}" title="이 개인 고객 응대 기록 삭제 (사유 필수)">삭제</button></td></tr>`; };   // 관여한 사람은 고객 바로 옆 (2026-11-30 · 좁은 두 열에서도 보이게)
+    return `<tr data-id="${esc(r.id)}"><td>${esc(dtLabel(r.saved))}</td><td>${(c=>c?`<span class="tag">${esc(c)}</span>`:'')(fromItem(r).cat)}<b>${esc(r.contact||'(이름 없음)')}</b></td><td class="owner">${invHtml(r)}</td><td>${esc(r.phone||'')}</td><td>${d?esc(dLabel(d)):''}</td><td>${esc(r.people||'')}</td><td class="note">${esc(String(r.note||'').split(/\n/)[0].slice(0,80))}</td><td>${left?`<span class="tag cb">${left}개</span>`:''}</td><td class="acts"><button type="button" class="btn pdel" data-pdel="${esc(r.id)}" title="이 개인 고객 응대 기록 삭제 (사유 필수)">삭제</button></td></tr>`; };   // 관여한 사람은 고객 바로 옆 (2026-11-30 · 좁은 두 열에서도 보이게)
   const none = who => `<tr><td colspan="9" class="empty">${q?'찾은 통화가 없습니다.':allPast?`${who} 통화가 없습니다.`:`오늘 ${who} 통화가 없습니다. 「지난 통화 보기」로 더 볼 수 있습니다.`}</td></tr>`;
   $('#allMineN').textContent=mine.length; $('#allOtherN').textContent=others.length;
   $('#allMine').innerHTML = mine.map(row).join('') || none('내가 받은');
@@ -578,7 +578,7 @@ function checkDue(){
 function paintDue(){ const due=dueNow(), extra=dueExtra(), today=todayYmd(); if(!due.length && !extra) return;
   $('#dueList').innerHTML = due.map(({r,t,personal})=>{ const late=t.due<today;
     return `<li class="${late?'late':'today'}"><span class="who"><span class="tag">${personal?'개인':'단체'}</span> <b>${esc(personal ? (r.contact||'(이름 없음)') : (r.org||r.contact||'(업체 미정)'))}</b>${personal&&r.phone?` · ${esc(r.phone)}`:''}${!personal&&r.date?` · 방문 ${esc(dLabel(r.date))}`:''}<br><b class="t">${esc(t.title)}</b> <small class="hint" style="display:inline">마감 ${esc(dLabel(t.due))} ${late?'(지남)':'(오늘)'}</small></span>`
-      + (personal ? `<button class="btn primary" data-dopen="${esc(r.id)}">열기</button>` : `<button class="btn primary" data-gopen="${esc(r.id)}">열기</button>`) + `</li>`; }).join('')
+      + (personal ? `<button class="btn" data-dopen="${esc(r.id)}">열기</button>` : `<button class="btn" data-gopen="${esc(r.id)}">열기</button>`) + `</li>`; }).join('')
     + (extra ? `<li class="today"><span class="who"><span class="tag">업무</span> <b>직접 넣은 업무 · 견적 요청 ${extra}개</b></span></li>` : '');
   $('#dueTitle').innerHTML = `과업 알림 <small><b class="cnt-late">지남 ${due.filter(o=>o.t.due<today).length}</b> · <b class="cnt-today">오늘 ${due.filter(o=>o.t.due>=today).length}</b></small>`;
   $('#dueModal').hidden=false;

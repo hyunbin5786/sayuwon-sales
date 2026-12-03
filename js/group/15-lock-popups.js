@@ -198,7 +198,7 @@ function alertRowHTML(T, today){
     : T.kind==='g' && SELF_DONE.has(T.tid) ? `<label class="my-ck self" title="예약을 열어 처리하면 완료됩니다 (체크하면 그 예약을 엶)"><input type="checkbox" data-ackopen="${esc(T.rid)}"></label>`
     : `<label class="my-ck" title="체크하면 완료"><input type="checkbox" data-ack="${esc([T.kind, T.rid, T.tid||'', T.day||''].join('|'))}"></label>`;
   const row = (tag, who, sub, open) => `<li class="${late?'late':'today'}">${ck}<span class="who"><span class="tag">${tag}</span> ${who}<br>`
-    + `${T.time?`<b class="tk-time">${esc(T.time)}</b> `:''}<b class="${late?'late':''}">${esc(T.title||'')}</b> <small class="hint" style="margin:0">${sub}</small></span><button class="btn primary" ${open}>열기</button></li>`;
+    + `${T.time?`<b class="tk-time">${esc(T.time)}</b> `:''}<b class="${late?'late':''}">${esc(T.title||'')}</b> <small class="hint" style="margin:0">${sub}</small></span><button class="btn" ${open}>열기</button></li>`;
   if(T.kind==='q'){ const q=T.q; return row('견적', `<b>${esc(q.org||'(업체 미정)')}</b>${q.name?` · ${esc(q.name)}님`:''}${q.date?` · 방문 ${esc(dateLabel(String(q.date).slice(0,10)))}`:''}${q.pax?` · ${esc(q.pax)}명`:''}`, `접수 ${esc(fmt(q.at))} ${when}`, 'data-aopen="quote"'); }
   if(T.kind==='a') return row('근태', '<b>오늘</b>', `마감 ${esc(mdLabel(T.due))} ${when}`, 'data-attgo="1"');   // 근태 출근 · 퇴근 찍기 (2026-12-01 · 「열기」 = 근태 창 js/att.js)
   if(T.kind==='e') return row('업무', `<b>${esc(catLabel(etcCatOf(T.d))||ETC_NOCAT)}</b>${T.rep && T.rep!=='none' ? ` · ${esc(opsRepeatLabel(T.d))}` : ''}`, `마감 ${esc(mdLabel(T.due))} ${when}${T.before&&T.before.length?` · 안 한 지난 날 ${T.before.length}일 더`:''}`, T.link ? `data-aopen="go" data-gourl="${esc(T.d.acc ? 'accident.html?open='+encodeURIComponent(T.d.acc) : ((opsTaskLink(T.d)||{}).href||''))}"` : 'data-aopen="my"');   // 다른 곳과 이어진 업무의 「열기」 = 그 곳 (2026-12-01 · 헌법 여덟)
@@ -529,7 +529,7 @@ function noteHistRender(){
   notes.forEach(n=>{ const E=n.eds||[];
     E.forEach((e,i)=>ev.push({t:e.t, html:`<div class="nh-h"><b>고침</b><span>${esc(dtLabel(e.t))}${e.by?` · ${esc(e.by)}`:''}</span><span>(적은 것 ${who(n)})</span></div><div class="nh-tx old"><small>고치기 전</small>${esc(e.from)}</div><div class="nh-tx"><small>고친 뒤</small>${esc(i<E.length-1 ? E[i+1].from : n.text)}</div>`}));
     if(n.ed && !E.length) ev.push({t:n.ed.t, html:`<div class="nh-h"><b>고침</b><span>${esc(dtLabel(n.ed.t))}${n.ed.by?` · ${esc(n.ed.by)}`:''}</span><span>(적은 것 ${who(n)})</span></div><div class="nh-tx"><small>고친 뒤 (고치기 전 글은 남아 있지 않습니다)</small>${esc(n.text)}</div>`});
-    if(n.del) ev.push({t:n.del.t||'~', html:`<div class="nh-h"><b>지움</b><span>${n.del.t?esc(dtLabel(n.del.t)):''}${n.del.by?` · ${esc(n.del.by)}`:''}</span><span>(적은 것 ${who(n)})</span>${noteCan(n)?`<button type="button" class="btn primary" data-nhback="${esc(n.id)}">되살리기</button>`:''}</div><div class="nh-tx">${esc(n.text)}</div>`}); });
+    if(n.del) ev.push({t:n.del.t||'~', html:`<div class="nh-h"><b>지움</b><span>${n.del.t?esc(dtLabel(n.del.t)):''}${n.del.by?` · ${esc(n.del.by)}`:''}</span><span>(적은 것 ${who(n)})</span>${noteCan(n)?`<button type="button" class="btn" data-nhback="${esc(n.id)}">되살리기</button>`:''}</div><div class="nh-tx">${esc(n.text)}</div>`}); });
   ev.sort((a,b)=>String(b.t).localeCompare(String(a.t)));
   m.querySelector('#noteHistBody').innerHTML = ev.length ? `<ul class="nh-list">${ev.map(e=>`<li>${e.html}</li>`).join('')}</ul>` : '<p class="nh-none">고치거나 지운 예약 메모가 없습니다.</p>'; }
 function noteHistOpen(){

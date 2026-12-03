@@ -170,8 +170,13 @@ header:has(> .smenu-btn) #logoutBtn{display:none !important}
           휴대폰(폭 700 아래) = 보통 버튼만 높이 40
    높이는 min-height 라서 글자 크기를 키우면(--sy-fz) 버튼도 같이 커진다 — height 로 고정하지 않는다.
    화면 CSS 의 좁은 자리 규칙이 작은 크기를 써야 하면 값 대신 변수를 쓴다: min-height:var(--btn-sm-h,28px)
-   :where() 로 감싸 화면 CSS 의 색 규칙을 이기지 않게 했다 (크기만 준다). 옛 이름 .btn-sm(첫 화면) · .smc-b(메뉴 설정)도 보통 크기다 — 이름은 JS 가 쓰고 있어 바꾸지 않는다 */
+   :where() 로 감싸 화면 CSS 의 색 규칙을 이기지 않게 했다 (크기만 준다). 옛 이름 .btn-sm(첫 화면) · .smc-b(메뉴 설정)도 보통 크기다 — 이름은 JS 가 쓰고 있어 바꾸지 않는다
+   색 (2026-12-03 운영팀 「중요한 버튼은 초록 · 나머지는 다 흰색」): 그 창 · 그 줄에서 일을 끝내는 주된 단추 하나만 초록(primary — 저장 · 넣기 · 추가 · 확인 · 보내기 · 다음 단계로 · 확인 창의 실행 단추),
+   나머지(취소 · 삭제 · 빼기 · 되돌리기 · 되살리기 · 복사 · 열기 · 고치기 · 위로 · 초기화 · 내려받기 · 목록의 줄마다 있는 단추 등)는 흰 단추(btn). 흰 바탕 · 얇은 선이 기본 색 — 화면 CSS 가 따로 정하면 그것이 이긴다(0 점수) */
 :where(.btn,.btn-sm,.smc-b){box-sizing:border-box;min-height:var(--btn-h);padding:5px var(--btn-px);border-radius:var(--btn-r);font-size:var(--fs-13);font-weight:500}
+:where(.btn,.btn-sm){background:var(--card);border:1px solid var(--line);color:var(--ink);font-family:var(--sans);cursor:pointer}
+:where(.btn.primary,.btn-sm.primary){background:var(--pine);border-color:var(--pine);color:var(--white)}
+:where(.btn:disabled,.btn-sm:disabled){opacity:.5;cursor:default}
 :where(a.btn,label.btn):where(:not([hidden])){display:inline-flex;align-items:center;justify-content:center}
 .btn.primary,.btn-sm.primary,.smc-b{font-weight:700}
 .btn.sm{min-height:var(--btn-sm-h);padding:2px var(--btn-sm-px);font-size:var(--fs-12);font-weight:500}

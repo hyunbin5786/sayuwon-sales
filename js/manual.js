@@ -113,7 +113,7 @@
   function chapter(k, solo){   // solo: 묶음에 장이 하나뿐 → 장 이름은 묶음 제목과 같아서 안 씀
     const name=solo ? '' : CH_NAME[k], secs=secBlocks(k);
     let h=`<section class="mn-sec" id="ch-${k}"><h2>${esc(name)}<span class="sp"></span><button type="button" class="btn primary sm" data-add="sec" data-cat="${k}">＋ 글 더하기</button>`
-      + (k==='prod'?`<button type="button" class="btn primary sm" data-add="prod">＋ 상품 더하기</button>`:k==='faq'?`<button type="button" class="btn primary sm" data-add="faq">＋ FAQ 더하기</button>`:k==='proc'?`<button type="button" class="btn primary sm" data-add="proc">＋ 절차 더하기</button>`:'')
+      + (k==='prod'?`<button type="button" class="btn sm" data-add="prod">＋ 상품 더하기</button>`:k==='faq'?`<button type="button" class="btn sm" data-add="faq">＋ FAQ 더하기</button>`:k==='proc'?`<button type="button" class="btn sm" data-add="proc">＋ 절차 더하기</button>`:'')
       + `</h2>${secs.map(blockHTML).join('')}`;
     if(k==='prod') h+=prodHTML(); if(k==='faq') h+=faqHTML(); if(k==='proc') h+=procHTML();
     if(!secs.length && !['prod','faq','proc'].includes(k)) h+='<p class="hint">아직 글이 없습니다. 「＋ 글 더하기」로 적어 주세요.</p>';
@@ -168,7 +168,7 @@
     else body=`<div class="md">${md(d.body)}</div>`;
     const H=(d.hist||[]).slice().reverse();
     P.innerHTML=`<div class="ph"><h2>${esc(r.title||CH_NAME[r.cat]||'')}</h2><button type="button" class="win-x in-row" data-close title="닫기 (Esc)" aria-label="닫기">×</button></div><div>${r.cat&&r.kind!=='sec'?`<span class="tag ${catCls(r.cat)}">${esc(r.cat)}</span> `:''}${perTag(r)} ${r.kind==='faq'&&d.boss?'<span class="tag boss">상급자 확인 필요</span>':''}</div>${body}`
-      + `<div class="acts"><button type="button" class="btn primary sm" data-edit="${esc(r.id)}">고치기</button><button type="button" class="btn primary sm" data-del="${esc(r.id)}">지우기</button><span class="hint" style="margin-left:auto">${r.by?esc(r.by)+' · ':''}${esc(String(r.updated||'').slice(0,16).replace('T',' '))}</span></div>`
+      + `<div class="acts"><button type="button" class="btn primary sm" data-edit="${esc(r.id)}">고치기</button><button type="button" class="btn sm" data-del="${esc(r.id)}">지우기</button><span class="hint" style="margin-left:auto">${r.by?esc(r.by)+' · ':''}${esc(String(r.updated||'').slice(0,16).replace('T',' '))}</span></div>`
       + (H.length?`<details class="hist"><summary>고친 이력 ${H.length}개 (예전 내용 보기 · 되돌리기)</summary><ul>${H.map((h,i)=>`<li>${esc(new Date(h.at).toLocaleString('ko-KR'))} · ${esc(h.by||'')} 고치기 전 <button type="button" class="ed" style="opacity:1" data-hview="${esc(r.id)}" data-hi="${H.length-1-i}">보기</button> <button type="button" class="ed" style="opacity:1" data-hback="${esc(r.id)}" data-hi="${H.length-1-i}">이 내용으로 되돌리기</button></li>`).join('')}</ul></details>`:'');
     P.hidden=false; markIn(P, $('#q').value.trim() ? lastTerms : []);
   }
@@ -432,7 +432,7 @@
       + `<section class="mn-sec"><h2>반영 제안 <small>검토 대기 ${wait.length}개</small></h2>${P.length ? P.sort((a,b)=>(pst(a)==='검토 대기'?0:1)-(pst(b)==='검토 대기'?0:1) || String(b.updated).localeCompare(String(a.updated))).map(propHTML).join('') : '<p class="hint">아직 없습니다.</p>'}</section>`
       + `<section class="mn-sec"><h2>올린 안내문 <small>${N.length}개</small></h2>${N.length ? N.map(n=>`<div class="nt"><div class="h"><b>${esc(n.title||'(제목 없음)')}</b><span class="st-tag${nst(n)==='반영됨'?' done':nst(n)==='보류'?' hold':''}">${esc(nst(n))}</span><span class="hint">${esc(n.by||'')} · ${esc(String(n.updated||'').slice(0,10))}</span></div>`
           + `<div class="files">${(n.data.files||[]).map(f=>`<button type="button" data-file="${esc(f.id)}" data-fname="${esc(f.name)}">${fileIcon(f.mime)} ${esc(f.name)}</button>`).join('')}</div>${n.data.memo?`<div class="memo">${esc(n.data.memo)}</div>`:''}`
-          + `<div class="pp-acts" style="display:flex;gap:6px;justify-content:flex-end;margin-top:6px">${propOf(n).length?`<span class="hint">제안 ${propOf(n).length}개</span>`:''}<button type="button" class="btn primary sm" data-nself="${esc(n.id)}">직접 정리 (상품으로)</button><button type="button" class="btn primary sm" data-nselff="${esc(n.id)}">직접 정리 (FAQ로)</button><button type="button" class="btn primary sm" data-nhold="${esc(n.id)}">${nst(n)==='보류'?'보류 풀기':'보류'}</button><button type="button" class="btn primary sm" data-del="${esc(n.id)}">지우기</button></div></div>`).join('') : '<p class="hint">아직 올린 안내문이 없습니다.</p>'}</section>`;
+          + `<div class="pp-acts" style="display:flex;gap:6px;justify-content:flex-end;margin-top:6px">${propOf(n).length?`<span class="hint">제안 ${propOf(n).length}개</span>`:''}<button type="button" class="btn primary sm" data-nself="${esc(n.id)}">직접 정리 (상품으로)</button><button type="button" class="btn primary sm" data-nselff="${esc(n.id)}">직접 정리 (FAQ로)</button><button type="button" class="btn sm" data-nhold="${esc(n.id)}">${nst(n)==='보류'?'보류 풀기':'보류'}</button><button type="button" class="btn sm" data-del="${esc(n.id)}">지우기</button></div></div>`).join('') : '<p class="hint">아직 올린 안내문이 없습니다.</p>'}</section>`;
   }
   const FIELD_L = {title:'이름 · 질문', cat:'구분', start:'시작', end:'끝', days:'운영일', time:'이용 시간', pWeek:'평일', pEnd:'주말·공휴일', cap:'정원', deadline:'예약 마감', caution:'응대 주의사항', link:'상세 링크', body:'자세한 내용', a:'답변', boss:'상급자 확인', when:'언제 쓰나', screen:'사용 화면', owner:'담당 · 보고'};
   const flat = r => r ? {title:r.title, cat:r.cat, start:r.start, end:r.end, ...Object.fromEntries(Object.entries(r.data||{}).filter(([k])=>!['hist','catAI'].includes(k)))} : {};
@@ -443,7 +443,7 @@
         + `<table>${keys.map(k=>`<tr><th>${FIELD_L[k]}</th>${c.op==='edit'?`<td class="old">${esc(fmtV(k,a[k]))}</td>`:''}<td class="new">${esc(fmtV(k,b[k]))}</td></tr>`).join('') || '<tr><td class="hint">바뀌는 칸 없음</td></tr>'}</table></div>`; }).join('');
     return `<div class="pp${s==='반영됨'?' done':s==='보류'?' hold':''}"><div class="h"><b>${esc(p.title||'반영 제안')}</b><span class="st-tag${s==='반영됨'?' done':s==='보류'?' hold':''}">${esc(s)}</span><span class="hint">${esc(d.src||'')} · ${esc(p.by||'')} · ${esc(String(p.updated||'').slice(0,10))}${d.doneBy?` · ${esc(s)}: ${esc(d.doneBy)}`:''}</span></div>`
       + (d.note?`<div class="md">${md(d.note)}</div>`:'') + chs
-      + (open?`<div class="acts"><button type="button" class="btn primary sm" data-padd="${esc(p.id)}">＋ 이 제안에 상품 더하기</button><button type="button" class="btn primary sm" data-phold="${esc(p.id)}">보류</button><button type="button" class="btn primary" data-papply="${esc(p.id)}">체크한 것 반영</button></div>`:'') + `</div>`; }
+      + (open?`<div class="acts"><button type="button" class="btn sm" data-padd="${esc(p.id)}">＋ 이 제안에 상품 더하기</button><button type="button" class="btn sm" data-phold="${esc(p.id)}">보류</button><button type="button" class="btn primary" data-papply="${esc(p.id)}">체크한 것 반영</button></div>`:'') + `</div>`; }
   const fmtV = (k,v) => v==null||v==='' ? '(비움)' : (k==='pWeek'||k==='pEnd') ? won(v) : k==='boss' ? (v?'예':'아니오') : String(v);
   async function applyProp(pid){ const p=rows.find(x=>x.id===pid); if(!p || !canApprove()) return;
     const picks=[...document.querySelectorAll(`[data-pch="${CSS.escape(pid)}"]`)].filter(x=>x.checked).map(x=>+x.dataset.i);

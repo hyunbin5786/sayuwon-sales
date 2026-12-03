@@ -122,7 +122,7 @@ const tmNewId = () => 't'+Math.random().toString(36).slice(2,8).replace(/[^a-z0-
 function tmPaint(){ if(!tmD) return; const cnt = id => members.filter(m=>opsTeamOf(teamH, m.name)===id).length;
   const S=SY.settings({id:'teamSet', sections:[{key:'team', label:'팀', html:
     `<div class="tm-list">${tmD.teams.map((t,i)=>`<div class="tm-row"><input class="tm-name" data-tmi="${i}" value="${esc(t.name)}" maxlength="20" placeholder="팀 이름" aria-label="팀 이름">${tmLeadSel(t, i)}<span class="tm-cnt">${cnt(t.id)}명</span>`
-      + `<button type="button" class="btn-sm primary" data-tmup="${i}" title="위로"${i?'':' disabled'}>위로</button><button type="button" class="tm-x" data-tmx="${i}" title="이 팀 빼기" aria-label="${esc(t.name||'팀')} 빼기">×</button></div>`).join('') || '<p class="hint">팀이 없습니다.</p>'}</div>`
+      + `<button type="button" class="btn-sm" data-tmup="${i}" title="위로"${i?'':' disabled'}>위로</button><button type="button" class="tm-x" data-tmx="${i}" title="이 팀 빼기" aria-label="${esc(t.name||'팀')} 빼기">×</button></div>`).join('') || '<p class="hint">팀이 없습니다.</p>'}</div>`
     + `<div class="sy-setrow"><button type="button" class="btn-sm primary" id="tmAdd">＋ 팀 추가</button></div><p class="err" id="tmErr"></p>`}]});
   tmDirty(); return S; }
 const tmDirty = () => { const b=$('#tmSave'); if(b && tmD) b.classList.toggle('dirty', tmSnap()!==tmD.was); };
@@ -532,7 +532,7 @@ function calOpenAdd(row){
     + `<div class="cal-f"><span class="cal-fl">제목</span><input id="calNTitle" placeholder="예: 정기 점검 · 직원 교육 · 겨울 휴관" data-ime="ko" maxlength="60" autocomplete="off" value="${esc(row?row.title:'')}"></div>`
     + `<div class="cal-f"><span class="cal-fl">일정</span><span class="cal-kind"><button type="button" data-ckind="day"${isPer?'':' class="on"'}>하루 일정</button><button type="button" data-ckind="per"${isPer?' class="on"':''}>기간 일정</button></span></div>`
     + `<div class="cal-f"><span class="cal-fl" id="calDLabel">${isPer?'기간':'날짜'}</span><span class="cal-per">${dbox('calNFrom', d)}${tmBtn}<span class="cal-to"${isPer?'':' hidden'}>~</span><span class="cal-to"${isPer?'':' hidden'}>${dbox('calNTo', d2)}</span></span></div>` + tmRow
-    + `<p class="err" id="calErr"></p><div class="cm-btns${row?"":" win-top"}">${row?'<button type="button" class="btn-sm primary" id="calNDel">삭제</button>':''}<span class="hint"></span><button type="button" class="btn-sm primary" id="calNSave">${row?'저장':'추가'}</button></div></div>`;
+    + `<p class="err" id="calErr"></p><div class="cm-btns${row?"":" win-top"}">${row?'<button type="button" class="btn-sm" id="calNDel">삭제</button>':''}<span class="hint"></span><button type="button" class="btn-sm primary" id="calNSave">${row?'저장':'추가'}</button></div></div>`;
   M.hidden=false; M.querySelectorAll('.dpick').forEach(p=>calDateBox(p)); calSnap=row ? calState() : ''; setTimeout(()=>{ const t=$('#calNTitle'); t.focus(); const n=t.value.length; try{ t.setSelectionRange(n,n); }catch(_){} }, 0);
 }
 // 고치기 창: 처음과 달라졌으면 「저장」에 노란 점 (CLAUDE.md 헌법 여섯 · css/menu.css .dirty)
@@ -679,7 +679,7 @@ function ntOpenView(r){
   M.innerHTML = `<div class="cm-panel nt-panel" role="dialog" aria-label="공지사항"><h2>${esc(r.title)}</h2><button type="button" class="win-x" data-ntclose title="닫기 (Esc)" aria-label="닫기">×</button>`
     + `<p class="nt-meta">${esc(r.by||'')} · ${esc(ntDay(r.at))}${r.editAt?` · 고침 ${esc(r.editBy||'')} ${esc(ntDay(r.editAt))}`:''} · 게시 ${esc(ntPer(r))}${ntState(r,opsToday())==='sched'?' (예약)':ntState(r,opsToday())==='past'?' (지남)':''}</p>`
     + `<div class="nt-body">${esc(r.body||'').replace(/\n/g,'<br>')||'<span class="hint">(내용 없음)</span>'}</div>`
-    + `<p class="err" id="ntErr"></p><div class="cm-btns"><button type="button" class="btn-sm primary" id="ntDelBtn">삭제</button><span class="hint"></span><button type="button" class="btn-sm primary" id="ntEditBtn">고치기</button></div></div>`;
+    + `<p class="err" id="ntErr"></p><div class="cm-btns"><button type="button" class="btn-sm" id="ntDelBtn">삭제</button><span class="hint"></span><button type="button" class="btn-sm primary" id="ntEditBtn">고치기</button></div></div>`;
   M.hidden=false;
 }
 document.addEventListener('keydown', e=>{ if(e.key!=='Escape') return; const M=$('#ntModal'), A=$('#ntArc'); if(M && !M.hidden) ntClose(); else if(A && !A.hidden) ntArcClose(); });   // 위에 뜬 창부터

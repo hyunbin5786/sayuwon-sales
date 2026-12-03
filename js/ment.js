@@ -170,7 +170,7 @@
       // 바로 고치기 (2026-12-03 · 운영팀 「수정을 안 누르고 텍스트를 클릭하면 수정 · 저장 버튼 · 유효기간은 복사 버튼 옆」): 컴퓨터에서 로그인한 사람은 2열이 늘 고치는 칸
       //  이름 · 글을 바로 고침 · 머리줄 = 이름 | 유효기간 · 복사 · 이미지 복사 · 저장(고친 것이 있으면 노란 점) · 아래 = 이미지(× · ＋) · 삭제. 복사는 지금 칸의 글로
       const live = m => `<div class="ment m-view ment-edit m-live${isFav(m)?' fav':''}" data-id="${esc(m.id)}"><div class="m-head"><input class="m-title" data-ime="ko" placeholder="멘트 이름" value="${esc(ttl(m))}" aria-label="멘트 이름"><span class="sp"></span>${untilField(m)}`
-        + `<button type="button" class="btn primary sm" data-mcopy title="제목과 글을 복사">${(m.imgs||[]).length?'글 복사':'복사'}</button>${imgBtns(m)}<button type="button" class="btn primary sm" data-msave>저장</button></div>`
+        + `<button type="button" class="btn sm" data-mcopy title="제목과 글을 복사">${(m.imgs||[]).length?'글 복사':'복사'}</button>${imgBtns(m)}<button type="button" class="btn primary sm" data-msave>저장</button></div>`
         + `<textarea class="m-body" data-ime="ko" placeholder="멘트 내용" aria-label="멘트 내용">${esc(m.body)}</textarea><div class="m-imgs view"></div>`
         + `<div class="row-btns"><button type="button" class="btn sm" data-mdel>삭제</button></div></div>`;
       const isLive = cur && edit!=='new' && edit!==cur.id && canEdit();

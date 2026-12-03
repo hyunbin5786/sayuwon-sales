@@ -311,7 +311,7 @@ function tcfgEdHTML(T, c, builtin, id){
     <div class="tcfg-card tcfg-top">
       <div class="tcfg-name"><input class="tcfg-in tcfg-title" data-tf="${T}|title" data-ime="ko" value="${esc(c.title||'')}" placeholder="${esc(builtin ? TCFG_BASE_TITLES[id] : '과업 이름')}" aria-label="과업 이름">
         ${c.off ? `<label class="chk tcfg-onoff"><input type="checkbox" data-tf="${T}|off" checked> 꺼져 있음 (체크를 빼면 다시 켜짐)</label>` : ''}</div>   <!-- 2026-11-26: 끄기 · 원래대로 되돌리기 · 취소를 없앰 (이미 꺼 둔 과업만 다시 켤 수 있게 체크를 보임) · 2026-12-03 저장은 창 오른쪽 위 하나(공통 설정 창) -->
-      <div class="tcfg-meta">${builtin && TCFG_BASE_TITLES[id] && String(c.title||'').trim() && String(c.title).trim()!==TCFG_BASE_TITLES[id] ? `<span class="hint">처음 이름: ${esc(TCFG_BASE_TITLES[id])}</span>` : ''}<span class="sp"></span>${builtin ? '' : `<button type="button" class="btn primary sm" data-tcdel="${T}">이 과업 삭제</button>`}</div>
+      <div class="tcfg-meta">${builtin && TCFG_BASE_TITLES[id] && String(c.title||'').trim() && String(c.title).trim()!==TCFG_BASE_TITLES[id] ? `<span class="hint">처음 이름: ${esc(TCFG_BASE_TITLES[id])}</span>` : ''}<span class="sp"></span>${builtin ? '' : `<button type="button" class="btn sm" data-tcdel="${T}">이 과업 삭제</button>`}</div>
     </div>
     <div class="tcfg-card"><h4>세부 과업 <button type="button" class="tcfg-help${tcfgDoneOpen?' on':''}" data-tcdone title="이 과업과 세부 과업이 언제 (자동으로) 체크되는지 보기" aria-expanded="${tcfgDoneOpen}">?</button></h4>
       ${tcfgDoneOpen ? tcfgDoneHTML(T, c, builtin, id) : ''}
@@ -323,7 +323,7 @@ function tcfgEdHTML(T, c, builtin, id){
     </div>
     <div class="tcfg-card"><h4>언제 생기고 · 언제까지 · 누구에게</h4>
       <div class="tcfg-when">
-        <div class="tcfg-wl"><div class="tcfg-lab">언제 생길지</div><div class="tcfg-conds">${conds.map(condRow).join('') || `<span class="hint">모든 예약</span>`}</div><button type="button" class="btn primary sm" data-tccadd="${T}">＋ 조건 더하기</button></div>
+        <div class="tcfg-wl"><div class="tcfg-lab">언제 생길지</div><div class="tcfg-conds">${conds.map(condRow).join('') || `<span class="hint">모든 예약</span>`}</div><button type="button" class="btn sm" data-tccadd="${T}">＋ 조건 더하기</button></div>
         <div class="tcfg-wr"><div class="tcfg-lab">마감</div><div class="tcfg-due"><select class="sy-sel" data-tf="${T}|dueBase">${TCFG_DUE.map(([k,l])=>`<option value="${k}"${k===due.base?' selected':''}>${esc(l)}</option>`).join('')}</select>${TCFG_N_DUE.has(due.base)?`<input data-tf="${T}|dueN" inputmode="numeric" data-ime="num" value="${esc(due.n??0)}" style="width:56px"> 일`:''}</div></div>
         <div class="tcfg-wh"><div class="tcfg-lab">담당</div>${whoHTML}</div>
       </div>

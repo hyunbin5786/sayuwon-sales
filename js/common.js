@@ -630,7 +630,7 @@ const SY_ALERT = (function(){
     const two = pick && pick.dataset.nodue!=null;   // 버튼이 하나(확인)면 × 옆으로 (CLAUDE.md 8절 · .win-top — 휴대폰은 아래 그대로)
     box.innerHTML = `<h2 class="cp-title">${SY.esc(title)}</h2><button type="button" class="win-x" title="닫기" aria-label="닫기" data-cpx>×</button>`
       + (pick ? `<div class="cp-cal">${gridHTML()}</div>` : '') + timeHTML(cur, range)
-      + `<div class="cp-foot row-btns${two?'':' win-top'}">${two ? '<button type="button" class="btn primary" data-cpnone>마감 없음</button>' : ''}<button type="button" class="btn primary" data-cpok>확인</button></div>`;
+      + `<div class="cp-foot row-btns${two?'':' win-top'}">${two ? '<button type="button" class="btn" data-cpnone>마감 없음</button>' : ''}<button type="button" class="btn primary" data-cpok>확인</button></div>`;
     wrap.appendChild(box); document.body.appendChild(wrap);
     (box.querySelector('.cp-d.on') || box.querySelector('[data-cph]') || box).focus(); };
   const findPick = b => { const ok = x => x && x.dataset.timeok!=null ? x : null;
