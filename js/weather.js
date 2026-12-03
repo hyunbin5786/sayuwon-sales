@@ -1,16 +1,17 @@
-// ===== 첫 화면 공지사항의 맨 위 고정 공지 「오늘 날씨」 (2026-12-03 · index.html 만 읽음 · 모양은 css/weather.css) =====
-//  자료: Open-Meteo (열쇠 없이 브라우저에서 바로 부름 · 시간별 기온 · 체감 · 습도 · 바람 · 강수 · 날씨 코드) — 상자 오른쪽 아래에 출처 표시(사용 조건)
+// ===== 첫 화면 공지사항의 맨 위 고정 공지 「군위 날씨 · 날짜」 (2026-12-03 · index.html 만 읽음 · 모양은 css/weather.css) =====
+//  자료: 기상청 단기예보 — 서버 동작 weather(cloudflare/worker.js · 열쇠는 서버 비밀 값 KMA_KEY · 30분 기억) · 체감온도는 기상청 셈법으로 여기서 셈
+//        기상청을 못 받으면(서버에 열쇠가 없음 · 기상청 오류) Open-Meteo(열쇠 없이 브라우저에서 바로)로 · 상자 오른쪽 아래 출처 글자가 「기상청」 / 「Open-Meteo」
 //  사유원 = 경북 군위 부계면의 대략 좌표(공개 장소) · 오늘 8시 ~ 18시 한 시간마다
 //  그 시간대에 비 · 눈이 있으면 전국 17개 시 · 도(도청 · 시청 자리 한 곳씩)를 한 번에 받아 작은 지도로 · 지도를 누르면 크게(이름 · 강수량)
 //  지도 경계: Natural Earth 1:10m 시 · 도 경계(저작권 없음 · public domain)를 줄여 아래 WX_SHAPE 에 둠 (제주는 위로 당겨 그림 · 울릉 · 서해 먼 섬은 뺌)
-//  같은 자료는 이 브라우저에 30분 동안 기억(localStorage sy_wx) · 화면을 열어 둔 동안 30분마다 다시 받음
+//  같은 자료는 이 브라우저에 30분 동안 기억(localStorage sy_wx2) · 화면을 열어 둔 동안 30분마다 다시 받음
 //  자리: js/portal.js renderDash 가 대시보드를 다시 그릴 때마다 .dnotice 의 「공지사항」 제목 바로 아래(공지 목록 맨 위 · 매일의 고정 공지)에 다시 끼움(MutationObserver) — portal.js 는 고치지 않음
 (function(){
   if(!document.getElementById('dashBody')) return;
   const esc = SY.esc;
   const HERE = {lat:36.06, lon:128.66};   // 사유원 (경북 군위 부계면 · 대략)
-  const H0 = 8, H1 = 18, TTL = 30*60*1000, KEY = 'sy_wx';
-  const API = 'https://api.open-meteo.com/v1/forecast';
+  const PLACE = "군위";   // 제목 「군위 날씨 · 12/3 (목)」 (2026-12-03 운영팀 「지역 날씨 날짜」)
+  const H0 = 8, H1 = 18, TTL = 30*60*1000, KEY = "sy_wx2";   // 2026-12-03 기상청으로 바꾸며 기억 칸 이름도 바꿈 (예전 모양의 기억을 읽지 않게)
   // 17개 시 · 도: 코드(지도 모양 열쇠) · 이름 · 짧은 이름 · 날씨를 받을 자리(도청 · 시청) · 큰 지도의 이름 자리(lx, ly · 작은 곳은 바다 쪽으로 빼고 선으로 이음)
   const REG = [
     ['11','서울특별시','서울',37.5665,126.9780,198,108],
@@ -54,12 +55,19 @@
   const SAYU = [332, 259];   // 사유원 자리 (지도 좌표 · 경위도에서 같은 셈으로)
   const VB = '104 0 336 480';
 
-  // 날씨 코드(WMO) → 이름 · 그림 종류
-  const wxName = c => c===0?'맑음': c===1?'대체로 맑음': c===2?'구름 조금': c===3?'흐림': c===45||c===48?'안개'
+  // 날씨 이름 · 그림 종류(w: sun · part · cloud · fog · rain · snow · storm) — 기상청 하늘 · 강수 형태 / Open-Meteo 날씨 코드(WMO)
+  const kmaWx = (sky, pty) => pty===1?['rain','비']: pty===2?['rain','비/눈']: pty===3?['snow','눈']: pty===4?['rain','소나기']
+    : sky===1?['sun','맑음']: sky===3?['part','구름많음']: sky===4?['cloud','흐림']: ['cloud',''];
+  const wmoName = c => c===0?'맑음': c===1?'대체로 맑음': c===2?'구름 조금': c===3?'흐림': c===45||c===48?'안개'
     : c>=51&&c<=55?'이슬비': c===56||c===57?'어는 이슬비': c===61?'약한 비': c===63?'비': c===65?'강한 비': c===66||c===67?'어는 비'
     : c===71?'약한 눈': c===73?'눈': c===75?'많은 눈': c===77?'싸락눈': c>=80&&c<=82?'소나기': c===85||c===86?'소낙눈': c>=95?'뇌우':'';
-  const wxKind = c => c<=1?'sun': c===2?'part': c===3?'cloud': c<=48?'fog': (c>=71&&c<=77)||c===85||c===86?'snow': c>=95?'storm':'rain';
-  const isWet = c => c>=51 && !(c===45||c===48);
+  const wmoKind = c => c<=1?'sun': c===2?'part': c===3?'cloud': c<=48?'fog': (c>=71&&c<=77)||c===85||c===86?'snow': c>=95?'storm':'rain';
+  const wmoWet = c => c>=51;
+  // 체감온도 — 기상청 셈법: 10 ~ 4월 = 겨울(기온 10° 이하 · 바람 4.8km/h 이상일 때 바람 냉각) · 5 ~ 9월 = 여름(습구온도로)
+  const feels = (t, rh, ws) => { if(t==null) return null; const mo=new Date(Date.now()+9*36e5).getUTCMonth()+1;
+    if(mo>=5 && mo<=9){ if(rh==null) return t; const tw=t*Math.atan(0.151977*Math.sqrt(rh+8.313659))+Math.atan(t+rh)-Math.atan(rh-1.67633)+0.00391838*Math.pow(rh,1.5)*Math.atan(0.023101*rh)-4.686035;
+      return +(-0.2442+0.55399*tw+0.45535*t-0.0022*tw*tw+0.00278*tw*t+3.0).toFixed(1); }
+    const v=(ws||0)*3.6; if(t>10 || v<4.8) return t; const p=Math.pow(v,0.16); return +(13.12+0.6215*t-11.37*p+0.3965*p*t).toFixed(1); };
   const CL = 'M16.5 14H7.5a3.5 3.5 0 1 1 1-6.85A4.6 4.6 0 0 1 17.4 8.1 3 3 0 0 1 16.5 14z';   // 위쪽 구름 (비 · 눈 · 뇌우)
   const ICON = {
     sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
@@ -70,49 +78,55 @@
     snow:`<path d="${CL}"/><path d="M8 18.5h.01M12 20.5h.01M16 18.5h.01M10 17h.01M14 17h.01"/>`,
     storm:`<path d="${CL}"/><path d="M12.5 15.5l-2 3.5h3l-2 3.5"/>`
   };
-  const icon = c => `<svg class="wx-ic wx-${wxKind(c)}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[wxKind(c)]}</svg>`;
+  const icon = w => `<svg class="wx-ic wx-${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[w]||ICON.cloud}</svg>`;
   const DIR = ['북','북동','동','남동','남','남서','서','북서'];
   const dirName = d => DIR[Math.round(((d%360)+360)%360/45)%8]+'풍';
   const arrow = d => `<svg class="wx-ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform:rotate(${Math.round(d)}deg)"><path d="M12 4v16M6 14l6 6 6-6"/></svg>`;
   const mm = v => v>=10 ? v.toFixed(0) : v.toFixed(1);
   const deg = v => `${Math.round(v)}°`;
 
-  // ---- 받기 ----
+  // ---- 받기: 기상청(서버 동작 weather · 열쇠는 서버의 비밀 값) → 못 받으면 Open-Meteo ----
   const todayYmd = () => { const d=new Date(Date.now()+9*36e5); return d.toISOString().slice(0,10); };   // 한국 날짜
   const todayLabel = () => { const d=new Date(Date.now()+9*36e5); return `${d.getUTCMonth()+1}/${d.getUTCDate()} (${"일월화수목금토"[d.getUTCDay()]})`; };
-  const url = (lat, lon, vars) => `${API}?latitude=${lat}&longitude=${lon}&hourly=${vars}&wind_speed_unit=ms&timezone=Asia%2FSeoul&forecast_days=1`;
-  const getJ = async u => { const r=await fetch(u); if(!r.ok) throw new Error('http '+r.status); return r.json(); };
-  // 오늘 8~18시 줄만
-  const pick = (h, keys) => { const out=[]; (h.time||[]).forEach((t,i)=>{ const hh=+t.slice(11,13); if(hh>=H0 && hh<=H1){ const o={h:hh}; keys.forEach(k=>o[k]=h[k][i]); out.push(o); } }); return out; };
-  async function fetchAll(){
-    const j=await getJ(url(HERE.lat, HERE.lon, 'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m'));
-    const rows=pick(j.hourly, ['temperature_2m','apparent_temperature','relative_humidity_2m','precipitation','weather_code','wind_speed_10m','wind_direction_10m'])
-      .map(o=>({h:o.h, t:o.temperature_2m, f:o.apparent_temperature, rh:o.relative_humidity_2m, p:o.precipitation||0, c:o.weather_code, ws:o.wind_speed_10m, wd:o.wind_direction_10m}));
+  // 시간마다 {h, t 기온, f 체감, rh 습도, p 강수 수, pd 강수 글자, w 그림 종류, n 날씨 이름, ws 풍속, wd 풍향} · 시 · 도마다 {k, p, pd, w, n, hi, lo}
+  async function fetchKma(){
+    const j=await SY.call({action:'weather'});
+    const rows=(j.here||[]).map(o=>{ const [w,n]=kmaWx(o.sky, o.pty); return {h:o.h, t:o.t, f:feels(o.t, o.rh, o.ws), rh:o.rh, p:o.p||0, pd:/미만/.test(o.pt||'') ? '<1' : (o.p>0 ? mm(o.p) : ''), w, n, ws:o.ws, wd:o.wd}; });
     if(!rows.length) throw new Error('empty');
-    const data={at:Date.now(), day:todayYmd(), rows, nat:null};
-    if(rows.some(r=>r.p>0 || isWet(r.c))) data.nat=await fetchNat();
-    return data;
+    const nat = j.nat ? j.nat.filter(n=>!n.err).map(n=>{ const [w,nm]=kmaWx(n.sky, n.pty); return {k:n.k, p:n.p||0, pd:n.p>0 ? mm(n.p)+'mm' : '', w, n:nm, hi:n.hi, lo:n.lo}; }) : null;
+    return {at:Date.now(), day:todayYmd(), rows, nat, src:'kma'};
   }
-  async function fetchNat(){
-    const J=await getJ(url(REG.map(r=>r[3]).join(','), REG.map(r=>r[4]).join(','), 'temperature_2m,precipitation,weather_code'));
-    const A=Array.isArray(J) ? J : [J];
-    return REG.map((r,i)=>{ const rows=pick((A[i]||{}).hourly||{time:[]}, ['temperature_2m','precipitation','weather_code']);
-      const T=rows.map(x=>x.temperature_2m), C=rows.map(x=>x.weather_code);
-      return {k:r[0], p:+rows.reduce((s,x)=>s+(x.precipitation||0),0).toFixed(1), c:C.length?Math.max(...C):0, hi:T.length?Math.max(...T):null, lo:T.length?Math.min(...T):null}; });
+  const OM = 'https://api.open-meteo.com/v1/forecast';
+  const omUrl = (lat, lon, vars) => `${OM}?latitude=${lat}&longitude=${lon}&hourly=${vars}&wind_speed_unit=ms&timezone=Asia%2FSeoul&forecast_days=1`;
+  const getJ = async u => { const r=await fetch(u); if(!r.ok) throw new Error('http '+r.status); return r.json(); };
+  const pick = (h, keys) => { const out=[]; (h.time||[]).forEach((t,i)=>{ const hh=+t.slice(11,13); if(hh>=H0 && hh<=H1){ const o={h:hh}; keys.forEach(k=>o[k]=h[k][i]); out.push(o); } }); return out; };
+  async function fetchOm(){
+    const j=await getJ(omUrl(HERE.lat, HERE.lon, 'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m'));
+    const rows=pick(j.hourly, ['temperature_2m','apparent_temperature','relative_humidity_2m','precipitation','weather_code','wind_speed_10m','wind_direction_10m'])
+      .map(o=>({h:o.h, t:o.temperature_2m, f:o.apparent_temperature, rh:o.relative_humidity_2m, p:o.precipitation||0, pd:o.precipitation>0 ? mm(o.precipitation) : '', w:wmoKind(o.weather_code), n:wmoName(o.weather_code), ws:o.wind_speed_10m, wd:o.wind_direction_10m, c:o.weather_code}));
+    if(!rows.length) throw new Error('empty');
+    let nat=null;
+    if(rows.some(r=>r.p>0 || wmoWet(r.c))){
+      const J=await getJ(omUrl(REG.map(r=>r[3]).join(','), REG.map(r=>r[4]).join(','), 'temperature_2m,precipitation,weather_code')), A=Array.isArray(J) ? J : [J];
+      nat=REG.map((r,i)=>{ const rs=pick((A[i]||{}).hourly||{time:[]}, ['temperature_2m','precipitation','weather_code']), T=rs.map(x=>x.temperature_2m), c=rs.length ? Math.max(...rs.map(x=>x.weather_code)) : 0, p=+rs.reduce((s,x)=>s+(x.precipitation||0),0).toFixed(1);
+        return {k:r[0], p, pd:p>0 ? mm(p)+'mm' : '', w:wmoKind(c), n:wmoName(c), hi:T.length?Math.max(...T):null, lo:T.length?Math.min(...T):null}; });
+    }
+    return {at:Date.now(), day:todayYmd(), rows, nat, src:'om'};
   }
+  const fetchAll = async () => { try{ return await fetchKma(); }catch(e){ return await fetchOm(); } };   // 기상청을 못 받으면(서버에 열쇠가 아직 없음 · 기상청 오류) Open-Meteo 로 · 상자 오른쪽 아래 출처 글자가 바뀜
 
   // ---- 그리기 ----
   let data=null, state='load';
-  try{ const s=JSON.parse(localStorage.getItem(KEY)||'null'); if(s && s.day===todayYmd() && Array.isArray(s.rows)) data=s; }catch(_){}
-  const lvl = n => !n || !(n.p>0 || isWet(n.c)) ? 0 : wxKind(n.c)==='snow' ? 's' : n.p>=10 ? 4 : n.p>=5 ? 3 : n.p>=1 ? 2 : 1;
+  try{ const s=JSON.parse(localStorage.getItem(KEY)||'null'); if(s && s.day===todayYmd() && Array.isArray(s.rows) && (!s.rows.length || s.rows[0].w)) data=s; }catch(_){}
+  const lvl = n => !n || !(n.p>0 || ["rain","snow","storm"].includes(n.w)) ? 0 : n.w==="snow" ? "s" : n.p>=10 ? 4 : n.p>=5 ? 3 : n.p>=1 ? 2 : 1;
   function mapSVG(nat, big){
     const by={}; nat.forEach(n=>by[n.k]=n);
     let s=`<svg class="wx-map${big?' big':''}" viewBox="${VB}" role="img" aria-label="전국 시 · 도 날씨 지도">`;
-    REG.forEach(r=>{ const n=by[r[0]]||{}; s+=`<path class="wx-rg l${lvl(n)}" d="${WX_SHAPE[r[0]]}"><title>${esc(r[1])} · ${esc(wxName(n.c)||'')}${n.p>0?` · 강수 ${mm(n.p)}mm`:''}${n.hi!=null?` · ${deg(n.lo)} ~ ${deg(n.hi)}`:''}</title></path>`; });
+    REG.forEach(r=>{ const n=by[r[0]]||{}; s+=`<path class="wx-rg l${lvl(n)}" d="${WX_SHAPE[r[0]]}"><title>${esc(r[1])} · ${esc(n.n||"")}${n.p>0?` · 강수 ${n.pd||mm(n.p)+"mm"}`:""}${n.hi!=null?` · ${deg(n.lo)} ~ ${deg(n.hi)}`:''}</title></path>`; });
     s+=`<circle class="wx-sayu" cx="${SAYU[0]}" cy="${SAYU[1]}" r="${big?4:6}"><title>사유원</title></circle>`;
     if(big) REG.forEach(r=>{ const n=by[r[0]]||{}, [lx,ly]=[r[5],r[6]], d=DOT[r[0]];
       if(d) s+=`<path class="wx-lead" d="M${d[0]} ${d[1]}L${lx} ${ly}"/>`;
-      s+=`<text class="wx-lb" x="${lx}" y="${ly}"><tspan class="wx-ln" x="${lx}" dy="-1">${esc(r[2])}</tspan><tspan class="wx-lv" x="${lx}" dy="10">${n.p>0 ? mm(n.p)+'mm' : esc(wxName(n.c))}</tspan></text>`; });
+      s+=`<text class="wx-lb" x="${lx}" y="${ly}"><tspan class="wx-ln" x="${lx}" dy="-1">${esc(r[2])}</tspan><tspan class="wx-lv" x="${lx}" dy="10">${n.p>0 ? esc(n.pd) : esc(n.n||"")}</tspan></text>`; });
     return s+'</svg>';
   }
   const legend = () => `<div class="wx-lg"><span><i class="l1"></i>1mm 아래</span><span><i class="l2"></i>1~5</span><span><i class="l3"></i>5~10</span><span><i class="l4"></i>10 이상</span><span><i class="ls"></i>눈</span><span><i class="sy"></i>사유원</span></div>`;
@@ -121,25 +135,25 @@
     const R=data.rows, now=+new Date(Date.now()+9*36e5).toISOString().slice(11,13), T=R.map(r=>r.t), P=R.reduce((s,r)=>s+r.p,0);
     const cell = (r, inner, title) => `<td class="${r.h===now?'now':r.h<now?'past':''}"${title?` title="${esc(title)}"`:''}>${inner}</td>`;
     const row = (lab, f, tf) => `<tr><th scope="row">${lab}</th>${R.map(r=>cell(r, f(r), tf && tf(r))).join('')}</tr>`;
-    let h=`<div class="wx-h"><b>오늘 날씨 · ${todayLabel()}</b><span class="wx-sum">${deg(Math.min(...T))} ~ ${deg(Math.max(...T))}${P>0?` · 강수 ${mm(P)}mm`:''}</span></div>`
+    let h=`<div class="wx-h"><b>${PLACE} 날씨 · ${todayLabel()}</b><span class="wx-sum">${deg(Math.min(...T))} ~ ${deg(Math.max(...T))}${P>0?` · 강수 ${mm(P)}mm`:''}</span></div>`
       + `<div class="wx-tw"><table class="wx-t"><thead><tr><th scope="col">시</th>${R.map(r=>`<th scope="col" class="${r.h===now?'now':r.h<now?'past':''}">${r.h}</th>`).join('')}</tr></thead><tbody>`
-      + row('날씨', r=>icon(r.c), r=>`${r.h}시 ${wxName(r.c)}`)
+      + row("날씨", r=>icon(r.w), r=>`${r.h}시 ${r.n}`)
       + row('기온', r=>deg(r.t), r=>`${r.h}시 기온 ${r.t}°`)
-      + row('체감', r=>deg(r.f), r=>`${r.h}시 체감 ${r.f}°`)
-      + row('습도', r=>Math.round(r.rh), r=>`${r.h}시 습도 ${r.rh}%`)
-      + row('바람', r=>`${arrow(r.wd)}${Math.round(r.ws)}`, r=>`${r.h}시 ${dirName(r.wd)} ${r.ws}m/s`)
-      + row('강수', r=>r.p>0?mm(r.p):'·', r=>`${r.h}시 강수 ${r.p}mm`)
+      + row("체감", r=>r.f==null?"":deg(r.f), r=>`${r.h}시 체감 ${r.f}°`)
+      + row("습도", r=>r.rh==null?"":Math.round(r.rh), r=>`${r.h}시 습도 ${r.rh}%`)
+      + row("바람", r=>r.ws==null?"":`${r.wd==null?"":arrow(r.wd)}${Math.round(r.ws)}`, r=>`${r.h}시 ${dirName(r.wd)} ${r.ws}m/s`)
+      + row("강수", r=>r.p>0?esc(r.pd):"·", r=>`${r.h}시 강수 ${r.p>0 ? (r.pd==="<1" ? "1mm 미만" : r.pd+"mm") : "없음"}`)
       + `</tbody></table></div>`;
     if(data.nat){ const wet=data.nat.filter(n=>lvl(n)).sort((a,b)=>b.p-a.p), nm=k=>(REG.find(r=>r[0]===k)||[])[2];
       h+=`<div class="wx-nat"><button type="button" class="wx-mapbtn" data-wxmap title="전국 지도 크게 보기" aria-label="전국 지도 크게 보기">${mapSVG(data.nat)}</button>`
-        + `<div class="wx-natl"><b>전국</b>${wet.length ? `<ul>${wet.map(n=>`<li><span>${esc(nm(n.k))}</span><em>${n.p>0?mm(n.p)+'mm':esc(wxName(n.c))}</em></li>`).join('')}</ul>` : `<p class="wx-none">비 · 눈 없음</p>`}</div></div>`;
+        + `<div class="wx-natl"><b>전국</b>${wet.length ? `<ul>${wet.map(n=>`<li><span>${esc(nm(n.k))}</span><em>${n.p>0?esc(n.pd):esc(n.n||"")}</em></li>`).join('')}</ul>` : `<p class="wx-none">비 · 눈 없음</p>`}</div></div>`;
     }
-    return h + `<a class="wx-src" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>`;
+    return h + (data.src==="kma" ? `<a class="wx-src" href="https://www.weather.go.kr/" target="_blank" rel="noopener">기상청</a>` : `<a class="wx-src" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>`);
   }
   let html='';
   const paint = () => { html=boxHTML(); document.querySelectorAll('.wx-box').forEach(b=>{ b.innerHTML=html; }); };
   const mount = () => { const n=document.querySelector('#dashBody .dnotice'); if(!n || n.querySelector(':scope > .wx-box')) return;
-    const b=document.createElement('section'); b.className='wx-box'; b.setAttribute('aria-label','오늘 날씨'); b.innerHTML=html||(html=boxHTML()); const hd=n.querySelector(":scope > .dcol-h"); if(hd) hd.after(b); else n.prepend(b); load(); };   // 공지사항 제목 바로 아래 = 공지 목록의 맨 위 (매일의 고정 공지 · 직접 올린 공지는 그 아래)
+    const b=document.createElement('section'); b.className='wx-box'; b.setAttribute("aria-label", PLACE+" 날씨"); b.innerHTML=html||(html=boxHTML()); const hd=n.querySelector(":scope > .dcol-h"); if(hd) hd.after(b); else n.prepend(b); load(); };   // 공지사항 제목 바로 아래 = 공지 목록의 맨 위 (매일의 고정 공지 · 직접 올린 공지는 그 아래)
   let busy=false;
   async function load(force){
     if(busy || (!force && data && data.day===todayYmd() && Date.now()-data.at<TTL)) return;
