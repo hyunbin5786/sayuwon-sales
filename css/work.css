@@ -91,8 +91,6 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-form .whopick.def{color:var(--muted)}
 .wk-what{margin:0 0 10px !important;font-weight:700}
 .wk-win .err{margin:8px 0 0}
-.wk-alwin .wk-tw{margin-top:14px}
-#alList td small{display:inline;margin-left:6px}
 /* 휴대폰 (폭 700 아래): 달력 + 고른 날 */
 @media (max-width:700px){
   main.wk-main{padding:10px 0}

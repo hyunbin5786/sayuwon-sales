@@ -310,3 +310,39 @@ button.ic-btn:hover,label.ic-btn:hover,.ic-btn:hover{background:var(--bg);color:
 :where(.sy-helpbox)[hidden]{display:none}
 :where(.sy-helpbox) p{margin:0 0 4px}
 :where(.sy-helpbox) ul{margin:0;padding-left:18px}
+/* ===== 알림 관리 (2026-12-03 운영팀 「알림 버튼 이름이 다 다름 · 하나로 · 알림을 준다는 목적은 같으니 ui 도 통일」): 첫 화면 공통 업무로 알림이 나가는 화면의 머리줄 단추 + 창 =====
+   단추: 머리줄에 <button type="button" class="sy-albtn" id="alBtn">알림 관리</button> — 알림이 꺼져 있으면 JS 가 .off 를 붙이고 글자를 「알림 관리 · 꺼짐」으로
+   창: <section class="panel sy-alwin"> 제목 「알림 관리 · 무엇」 + × · <div class="sy-alform"> 「알림 켜기」(label.sy-alon) · 그 화면만의 칸(횟수 · 몇 달 전 .sy-almos) · 담당 </div> · 오류 · 「저장」(.win-top · 노란 점)
+        · <div class="sy-allist"><table class="sy-alt"> 알림 날짜 · 무엇 · 받는 곳(아래 작게 예정 · 나감 · 배정 · 끝냄 — tr.now 나간 것 · tr.done 끝난 것) — 그 화면만의 설정은 그 아래 <h3> 묶음으로 */
+header .sy-albtn{flex:none;box-sizing:border-box;margin-left:auto;height:30px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--white-a45);background:var(--white-a12);color:var(--bg);border-radius:var(--r-7);font:600 var(--fs-13) var(--sans);white-space:nowrap;cursor:pointer}
+header .sy-albtn:hover{background:var(--white-a25)}
+header .sy-albtn.off{opacity:.7}
+header .sy-albtn:focus-visible{outline:2px solid var(--white);outline-offset:1px}
+header .sy-albtn[hidden]{display:none}
+header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 화면이나 머리줄 오른쪽 「가가」 바로 왼쪽 (이름이 오른쪽으로 미는 화면도 그 몫을 단추가 가짐) */
+.sy-alform .whopick{min-width:180px}
+.panel.sy-alwin{box-sizing:border-box;width:min(640px,100%);max-width:640px;outline:none}
+.sy-alwin h3{margin:18px 0 8px;font:600 var(--fs-14) var(--sans);color:var(--pine)}
+.sy-alwin h3:first-of-type{margin-top:4px}
+.sy-alform{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 14px}
+.sy-alform>label{display:flex;flex-direction:column;gap:4px;min-width:0;font:var(--fs-12) var(--sans);color:var(--muted)}
+.sy-alform>label.sy-alon{flex-direction:row;align-items:center;gap:6px;min-height:var(--field-h);font-size:var(--fs-13);color:var(--ink);cursor:pointer}
+.sy-alform>label.sy-alon input{width:auto;height:auto;min-height:0;margin:0;accent-color:var(--pine)}
+.sy-almos{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px 12px}
+.sy-almos label{flex:1 1 140px;display:flex;flex-direction:column;gap:4px;font:var(--fs-12) var(--sans);color:var(--muted)}
+.sy-alwin .err:not([hidden]){margin:10px 0 0}
+.sy-allist{margin-top:14px;max-height:50vh;overflow:auto;border:1px solid var(--line);border-radius:var(--r-7)}
+.sy-alt{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
+.sy-alt th{position:sticky;top:0;background:var(--card-2);color:var(--muted);font-weight:600;text-align:left;padding:6px 10px;white-space:nowrap;border-bottom:1px solid var(--line)}
+.sy-alt td{padding:7px 10px;border-bottom:1px solid var(--gray-92);vertical-align:top}
+.sy-alt tr:last-child td{border-bottom:0}
+.sy-alt td small{display:block;font-size:var(--fs-12);color:var(--muted)}
+.sy-alt tr.now td small{color:var(--alert)}
+.sy-alt tr.done td{color:var(--muted)}
+.sy-alt td.empty{text-align:center;color:var(--muted);padding:20px}
+@media (max-width:700px){
+  header:has(> .smenu-btn) .sy-albtn{display:none}   /* 휴대폰 머리줄에서는 이름 · 나의 할일처럼 숨김 (알림 설정은 컴퓨터에서) */
+  .sy-alform>label{flex:1 1 100%}
+  .sy-alt th,.sy-alt td{padding-left:8px;padding-right:8px}
+  .sy-alt td:first-child{white-space:nowrap}
+}

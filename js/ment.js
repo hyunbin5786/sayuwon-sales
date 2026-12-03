@@ -309,5 +309,47 @@
   // (팀 비밀번호 입력 칸은 없앰 · 2026-11-21 — 서버는 로그인으로 확인)
   window.addEventListener('focus', ()=>{ if(!edit) pull(); });
   matchMedia('(max-width:700px)').addEventListener?.('change', ()=>{ if(!busy()) render(); });
+  // ---- 알림 관리 (2026-12-03 운영팀 「전화응대에서도 알림이 뜨니까 알림 관리도 헤더에 · 알림 단추 이름 · 창 모양 하나로」) ----
+  //  머리줄 「알림 관리」(로그인한 컴퓨터만 · 꺼져 있으면 「알림 관리 · 꺼짐」) → 창: 알림 켜기 · 담당 · 아래에 나갈 알림(유효기간이 있는 멘트) — 모양은 css/menu.css .sy-al* (기업 프로모션 · 협업 여행사 · 근무일정표와 같음)
+  //  설정 = 공통 업무 설정 줄 commondb(통화 구분 「공통업무설정」) rules[] 의 id 'ment' {on, owner} — 첫 화면 공통 업무 「관리」와 같은 자리 (js/commonmgr.js cmOn · cmAuto 가 읽음 · 다른 칸은 그대로 · 수정 기록 log 에 한 줄)
+  //  받는 곳 = 배정된 사람(done.ment[「멘트 id|유효기간」].to) → 담당 → 공통 업무 · 상태 = 예정 · 나감(그날이 됨) · 배정 · 끝냄
+  const CMID='commondb', CMTYPE='공통업무설정', AL=$('#alModal'), ALS=$('#alSave');
+  let cmItem=null, alOwn='', alBase='', members=[];
+  const cmHist = () => { try{ return JSON.parse((cmItem&&cmItem.history)||'{}')||{}; }catch(_){ return {}; } };
+  const alRule = () => ((cmHist().rules||[]).find(r=>r.id==='ment')) || {};
+  const alSnap = () => JSON.stringify([$('#alOn').checked, SY.names(alOwn).join(',')]);
+  const alDirty = () => ALS.classList.toggle('dirty', alSnap()!==alBase);
+  const alErr = m => { const p=$('#alErr'); p.textContent=m||''; p.hidden=!m; };
+  const alPaintOwn = () => { $('#alOwnBox').innerHTML=SY.whoBtn({sel:SY.names(alOwn), names:[...members].sort((a,b)=>a.localeCompare(b,'ko')), def:'없음 (공통 업무)', attrs:'data-alown="1"', cls:'sy-sel'}); };
+  function alBtnText(){ const off=alRule().on===false, b=$('#alBtn'); b.textContent = off ? '알림 관리 · 꺼짐' : '알림 관리'; b.classList.toggle('off', off); b.title = off ? '통화멘트 점검 알림 (꺼짐)' : '통화멘트 점검 알림 · 유효기간이 된 날'; }
+  async function alLoad(){ try{ const j=await SY.call({action:'list'}); cmItem=(j.items||[]).find(x=>x.id===CMID && !x.deleted)||null; }catch(_){} }
+  function alList(){ const on=$('#alOn').checked, done=(cmHist().done||{}).ment||{}, td=today(), own=SY.names(alOwn);
+    const L=on ? items.filter(m=>untilOf(m)).sort((a,b)=>untilOf(a).localeCompare(untilOf(b)) || ttl(a).localeCompare(ttl(b),'ko')) : [];
+    $('#alList').innerHTML = `<thead><tr><th>알림 날짜</th><th>멘트</th><th>받는 곳</th></tr></thead><tbody>`
+      + (L.length ? L.map(m=>{ const u=untilOf(m), d=done[m.id+'|'+u], who = d ? esc(d.to||'') : (own.length ? esc(own.join(', ')) : '공통 업무'), st = d ? (d.to ? '배정' : '끝냄') : u<=td ? '나감' : '예정';
+          return `<tr class="${d?'done':u<=td?'now':''}"><td>${esc(SY.dateDisp(u))}</td><td>${esc(ttl(m))}</td><td>${who}<small>${st}</small></td></tr>`; }).join('')
+        : `<tr><td colspan="3" class="empty">${on?'유효기간을 넣은 멘트가 없습니다.':'알림이 꺼져 있습니다.'}</td></tr>`) + `</tbody>`; }
+  const alClose = () => { AL.hidden=true; };
+  if(logged){ $('#alBtn').hidden=false; alLoad().then(alBtnText);
+    SY.call({action:'members'}).then(j=>{ members=(j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean); if(!AL.hidden) alPaintOwn(); }).catch(()=>{}); }
+  $('#alBtn').onclick = async () => { const b=$('#alBtn'); b.disabled=true; await alLoad(); b.disabled=false;
+    const R=alRule(); $('#alOn').checked=R.on!==false; alOwn=String(R.owner||''); alPaintOwn(); alErr(''); alBase=alSnap(); alDirty(); alList(); alBtnText(); AL.hidden=false; AL.querySelector('.sy-alwin').focus(); };
+  $('#alX').onclick = alClose;
+  AL.addEventListener('keydown', e=>{ if(e.key==='Escape') alClose(); });
+  $('#alOn').addEventListener('change', ()=>{ alDirty(); alList(); });
+  document.addEventListener('sy-who', e=>{ if(e.detail.ds.alown==null || AL.hidden) return; alOwn=e.detail.list.join(', '); alPaintOwn(); alDirty(); alList(); });
+  ALS.onclick = async () => { if(alSnap()===alBase){ alClose(); return; }
+    ALS.disabled=true;
+    try{ await alLoad(); const it=cmItem, h=cmHist(), now=new Date().toISOString(), me=user.name||'', on=$('#alOn').checked, owner=SY.names(alOwn).join(', ');
+      const rules=(Array.isArray(h.rules)?h.rules:[]).map(r=>({...r})), i=rules.findIndex(r=>r.id==='ment'), nr={...(i>=0 ? rules[i] : {id:'ment', sys:1}), on, owner}; if(i>=0) rules[i]=nr; else rules.push(nr);
+      const what=`통화멘트 점검 알림 ${on?'켜짐':'꺼짐'} · 담당 ${owner||'없음'} (전화응대 멘트 화면)`;
+      const item={...(it||{}), id:CMID, callType:(it&&it.callType)||CMTYPE, saved:(it&&it.saved)||now, takenBy:(it&&it.takenBy)||me, owner:'', summary:`공통 업무 알림 · ${what}`.slice(0,120),
+        history:JSON.stringify({...h, rules, log:[...(h.log||[]), {at:now, by:me, what}].slice(-200)})};
+      delete item.date; delete item.org;
+      await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item}); cmItem=item;
+      alClose(); alBtnText(); toast('저장했습니다.'); }
+    catch(e){ alErr(e.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+(e.code||e.message)); }
+    finally{ ALS.disabled=false; } };
+
   render(); if(loaded) goOpen(); pull();
 })();
