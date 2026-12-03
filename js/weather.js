@@ -1,10 +1,10 @@
-// ===== 첫 화면 공지사항 맨 위 「오늘 날씨」 상자 (2026-12-03 · index.html 만 읽음 · 모양은 css/weather.css) =====
+// ===== 첫 화면 공지사항의 맨 위 고정 공지 「오늘 날씨」 (2026-12-03 · index.html 만 읽음 · 모양은 css/weather.css) =====
 //  자료: Open-Meteo (열쇠 없이 브라우저에서 바로 부름 · 시간별 기온 · 체감 · 습도 · 바람 · 강수 · 날씨 코드) — 상자 오른쪽 아래에 출처 표시(사용 조건)
 //  사유원 = 경북 군위 부계면의 대략 좌표(공개 장소) · 오늘 8시 ~ 18시 한 시간마다
 //  그 시간대에 비 · 눈이 있으면 전국 17개 시 · 도(도청 · 시청 자리 한 곳씩)를 한 번에 받아 작은 지도로 · 지도를 누르면 크게(이름 · 강수량)
 //  지도 경계: Natural Earth 1:10m 시 · 도 경계(저작권 없음 · public domain)를 줄여 아래 WX_SHAPE 에 둠 (제주는 위로 당겨 그림 · 울릉 · 서해 먼 섬은 뺌)
 //  같은 자료는 이 브라우저에 30분 동안 기억(localStorage sy_wx) · 화면을 열어 둔 동안 30분마다 다시 받음
-//  자리: js/portal.js renderDash 가 대시보드를 다시 그릴 때마다 .dnotice 맨 위에 다시 끼움(MutationObserver) — portal.js 는 고치지 않음
+//  자리: js/portal.js renderDash 가 대시보드를 다시 그릴 때마다 .dnotice 의 「공지사항」 제목 바로 아래(공지 목록 맨 위 · 매일의 고정 공지)에 다시 끼움(MutationObserver) — portal.js 는 고치지 않음
 (function(){
   if(!document.getElementById('dashBody')) return;
   const esc = SY.esc;
@@ -79,6 +79,7 @@
 
   // ---- 받기 ----
   const todayYmd = () => { const d=new Date(Date.now()+9*36e5); return d.toISOString().slice(0,10); };   // 한국 날짜
+  const todayLabel = () => { const d=new Date(Date.now()+9*36e5); return `${d.getUTCMonth()+1}/${d.getUTCDate()} (${"일월화수목금토"[d.getUTCDay()]})`; };
   const url = (lat, lon, vars) => `${API}?latitude=${lat}&longitude=${lon}&hourly=${vars}&wind_speed_unit=ms&timezone=Asia%2FSeoul&forecast_days=1`;
   const getJ = async u => { const r=await fetch(u); if(!r.ok) throw new Error('http '+r.status); return r.json(); };
   // 오늘 8~18시 줄만
@@ -120,7 +121,7 @@
     const R=data.rows, now=+new Date(Date.now()+9*36e5).toISOString().slice(11,13), T=R.map(r=>r.t), P=R.reduce((s,r)=>s+r.p,0);
     const cell = (r, inner, title) => `<td class="${r.h===now?'now':r.h<now?'past':''}"${title?` title="${esc(title)}"`:''}>${inner}</td>`;
     const row = (lab, f, tf) => `<tr><th scope="row">${lab}</th>${R.map(r=>cell(r, f(r), tf && tf(r))).join('')}</tr>`;
-    let h=`<div class="wx-h"><b>오늘 날씨</b><span class="wx-sum">${deg(Math.min(...T))} ~ ${deg(Math.max(...T))}${P>0?` · 강수 ${mm(P)}mm`:''}</span></div>`
+    let h=`<div class="wx-h"><b>오늘 날씨 · ${todayLabel()}</b><span class="wx-sum">${deg(Math.min(...T))} ~ ${deg(Math.max(...T))}${P>0?` · 강수 ${mm(P)}mm`:''}</span></div>`
       + `<div class="wx-tw"><table class="wx-t"><thead><tr><th scope="col">시</th>${R.map(r=>`<th scope="col" class="${r.h===now?'now':r.h<now?'past':''}">${r.h}</th>`).join('')}</tr></thead><tbody>`
       + row('날씨', r=>icon(r.c), r=>`${r.h}시 ${wxName(r.c)}`)
       + row('기온', r=>deg(r.t), r=>`${r.h}시 기온 ${r.t}°`)
@@ -138,7 +139,7 @@
   let html='';
   const paint = () => { html=boxHTML(); document.querySelectorAll('.wx-box').forEach(b=>{ b.innerHTML=html; }); };
   const mount = () => { const n=document.querySelector('#dashBody .dnotice'); if(!n || n.querySelector(':scope > .wx-box')) return;
-    const b=document.createElement('section'); b.className='wx-box'; b.setAttribute('aria-label','오늘 날씨'); b.innerHTML=html||(html=boxHTML()); n.prepend(b); load(); };
+    const b=document.createElement('section'); b.className='wx-box'; b.setAttribute('aria-label','오늘 날씨'); b.innerHTML=html||(html=boxHTML()); const hd=n.querySelector(":scope > .dcol-h"); if(hd) hd.after(b); else n.prepend(b); load(); };   // 공지사항 제목 바로 아래 = 공지 목록의 맨 위 (매일의 고정 공지 · 직접 올린 공지는 그 아래)
   let busy=false;
   async function load(force){
     if(busy || (!force && data && data.day===todayYmd() && Date.now()-data.at<TTL)) return;

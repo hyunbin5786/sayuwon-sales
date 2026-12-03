@@ -1,7 +1,7 @@
-/* 첫 화면 공지사항 맨 위 「오늘 날씨」 상자 · 전국 지도 창 (2026-12-03 · js/weather.js · index.html 만 읽음) — 색 · 크기는 css/tokens.css 이름만 */
-.wx-box{flex:none;position:relative;margin:0 0 10px;padding:0 0 8px;border-bottom:1px solid var(--line)}
-.wx-h{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:0 2px 4px}
-.wx-h b{font:600 var(--fs-14) var(--serif);color:var(--pine)}
+/* 첫 화면 공지사항의 맨 위 고정 공지 「오늘 날씨」 · 전국 지도 창 (2026-12-03 · js/weather.js · index.html 만 읽음) — 색 · 크기는 css/tokens.css 이름만 */
+.wx-box{flex:none;position:relative;margin:0;padding:7px 8px 14px;background:var(--white);border-bottom:1px solid var(--line)}   /* 공지 한 줄과 같은 여백 · 아래 줄로 직접 올린 공지와 나눔 */
+.wx-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 6px;padding:0 0 4px}
+.wx-h b{white-space:nowrap;font-weight:700;font-size:var(--fs-13-5);color:var(--ink)}   /* 공지 제목(.nt-t)과 같은 모양 */
 .wx-sum{font-size:var(--fs-12);color:var(--muted);white-space:nowrap}
 .wx-tw{overflow-x:auto}
 .wx-t{width:100%;border-collapse:collapse;table-layout:fixed;font-size:var(--fs-11);line-height:1.25;color:var(--ink)}
@@ -18,7 +18,7 @@
 .wx-ic.wx-snow{color:var(--purple-42)}
 .wx-ar{width:8px;height:8px;vertical-align:0;margin-right:1px}
 .wx-err{margin:4px 2px}
-.wx-src{position:absolute;right:2px;bottom:-2px;font-size:var(--fs-9-5);color:var(--muted);text-decoration:none}
+.wx-src{position:absolute;right:8px;bottom:2px;font-size:var(--fs-9-5);color:var(--muted);text-decoration:none}
 .wx-src:hover{text-decoration:underline}
 /* 비 · 눈 오는 날: 작은 지도 + 비 · 눈 오는 시 · 도 */
 .wx-nat{display:flex;gap:8px;align-items:flex-start;margin-top:6px}
@@ -31,6 +31,7 @@
 .wx-natl li{display:flex;justify-content:space-between;gap:4px}
 .wx-natl em{font-style:normal;color:var(--blue-38);white-space:nowrap}
 .wx-none{margin:0;color:var(--muted)}
+.wx-box ~ .dempty{display:none}   /* 날씨가 늘 있는 공지라 「공지사항이 없습니다」 글은 숨김 (직접 올린 공지는 날씨 아래에 그대로) */
 /* 지도 색: 강수량 단계 · 눈 */
 .wx-rg{fill:var(--gray-92);stroke:var(--white);stroke-width:1;stroke-linejoin:round}
 .wx-rg.l1,.wx-lg i.l1{fill:var(--blue-88);background:var(--blue-88)}
