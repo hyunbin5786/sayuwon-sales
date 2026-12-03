@@ -290,17 +290,17 @@ header.top{display:flex; align-items:flex-end; justify-content:space-between; ga
 .swapline input{text-align:right}
 .swapline .lamt{text-align:right; font-size:var(--fs-12-5); font-variant-numeric:tabular-nums}
 .swaplock{font-size:var(--fs-12); color:var(--yellow-58)}
-.fqline{display:grid; grid-template-columns:8em 76px minmax(0,1fr); gap:8px; align-items:center; font-size:var(--fs-12-5)}
+.fqline{display:grid; grid-template-columns:auto 64px auto 56px minmax(0,1fr); gap:8px; align-items:center; font-size:var(--fs-12-5)}
 .fqline label{color:var(--muted)}
 .fqline input{width:100%; padding:6px 7px; border:1px solid var(--yellow-79); border-radius:var(--r-6); background:var(--card); font-size:var(--fs-12-5); text-align:right}
 .fqline input.fixed{border-color:var(--pine); background:var(--pine-soft)}
-.fqline .lamt{text-align:right; font-variant-numeric:tabular-nums}
+.fqline .lamt{text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap}
 #fakepanel{overflow:visible}
 #fakepanel > h2{border-radius:var(--r-10) var(--r-10) 0 0}
 .info{position:relative; display:inline-flex}
 .infobtn{
   width:20px; height:20px; border-radius:var(--r-circle); border:1px solid var(--yellow-79); background:var(--card);
-  font:italic 700 var(--fs-12)/1 Georgia, serif; color:var(--muted); cursor:help; padding:0;
+  font:600 var(--fs-12)/1 var(--sans); color:var(--muted); cursor:help; padding:0;
   display:inline-flex; align-items:center; justify-content:center; letter-spacing:0;
 }
 .infobtn:hover, .infobtn:focus-visible{color:var(--pine); border-color:var(--pine); outline:none}

@@ -714,29 +714,24 @@
     '</div>';
   }
   // 외부용 수량(인원수): 비우면 내부용과 같음. 바꾸면 늘거나 준 금액은 외부용 할인 한 줄에서 맞춘다
-  // 외부용 할인율(%)도 같은 모양으로 한 줄 더 (2026-12-03). 금액은 수량 줄에, 단가는 할인율 줄에
+  // 외부용 할인율(%)도 같은 줄에 (2026-12-03 · 한 줄: 외부용 수량 · 할인율 · 외부용 금액)
   function fakeQtyHTML(r){
     var fq = fakeQtyOf(r), fr = fakeRateOf(r), q = Number(r.qty) || 0, rt = Number(r.rate) || 0;
-    var t = fakeLineTexts(r);
     return '<div class="fqline">' +
       '<label>외부용 수량</label>' +
       '<input type="number" min="0" step="1" inputmode="numeric" data-fq' + (fq != null ? ' class="fixed"' : '') +
         ' value="' + (fq != null ? fq : "") + '" placeholder="' + won(q) + '" title="비우면 내부용과 같음" aria-label="외부용 수량">' +
-      '<span class="lamt" data-fqamt>' + t.amt + '</span>' +
-    '</div>' +
-    '<div class="fqline">' +
-      '<label>외부용 할인율 %</label>' +
+      '<label>할인율 %</label>' +
       '<input type="number" min="0" max="100" step="1" inputmode="numeric" data-fr' + (fr != null ? ' class="fixed"' : '') +
         ' value="' + (fr != null ? fr : "") + '" placeholder="' + rt + '" title="비우면 내부용과 같음" aria-label="외부용 할인율">' +
-      '<span class="lamt" data-framt>' + t.unit + '</span>' +
+      '<span class="lamt" data-fqamt>' + fakeLineAmt(r) + '</span>' +
     '</div>';
   }
-  function fakeLineTexts(r){
-    var fq = fakeQtyOf(r), fr = fakeRateOf(r), cp = fakeCopy(r);
-    return {
-      amt: fq != null || fr != null ? won(cp.qty) + ' × ' + won(discPrice(cp)) + ' = ' + won(amount(cp)) + '원' : '',
-      unit: fr != null ? '단가 ' + won(discPrice(cp)) + '원' : ''
-    };
+  // 외부용 금액 (한 줄이라 금액만 · 셈은 말풍선)
+  function fakeLineAmt(r){
+    var cp = fakeCopy(r);
+    if(fakeQtyOf(r) == null && fakeRateOf(r) == null) return '';
+    return '<span title="' + won(cp.qty) + ' × ' + won(discPrice(cp)) + '원">' + won(amount(cp)) + '원</span>';
   }
   function renderFakePanel(){
     var panel = document.getElementById("fakepanel");
@@ -748,8 +743,7 @@
       var head = '<div class="swaphead"><b>' + esc(r.name || "(품명 없음)") + '</b><span class="amt">' +
         won(r.qty) + ' × ' + won(discPrice(r)) + ' = ' + won(amount(r)) + '원</span></div>';
       if(r.isDiscount || isDiscRow(r)) return '';   // 할인 줄은 바꾸지 않음 (외부용에서는 할인 한 줄에 합쳐짐)
-      if(isViewRow(r)) return '<div class="swapcard" data-key="' + r.key + '">' + head + fakeQtyHTML(r) +
-        '<div class="swaplock">관람은 품목을 바꿀 수 없고, 외부용 수량(인원수) · 할인율만 따로 정할 수 있습니다 (비우면 내부용과 같음 · 달라진 금액은 할인 줄에서 맞춤)</div></div>';
+      if(isViewRow(r)) return '<div class="swapcard" data-key="' + r.key + '">' + head + fakeQtyHTML(r) + '</div>';   // 관람 안내 글은 「외부용 품목 바꾸기」 ⓘ 설명으로 (2026-12-03)
       var lines = state.swaps[r.key] || [];
       return '<div class="swapcard" data-key="' + r.key + '">' + head +
         (lines.length ? lines.map(swapLineHTML).join("") : fakeQtyHTML(r) + '<div class="swaplock">품목은 그대로 사용</div>') +
@@ -956,9 +950,7 @@
           if(e.target.value === "") delete state.fakeRate[cr.key]; else state.fakeRate[cr.key] = Math.min(100, Math.max(0, Number(e.target.value) || 0));
           e.target.classList.toggle("fixed", fakeRateOf(cr) != null);
         }
-        var card = e.target.closest(".swapcard"), t = fakeLineTexts(cr);
-        card.querySelector("[data-fqamt]").textContent = t.amt;
-        card.querySelector("[data-framt]").textContent = t.unit;
+        e.target.closest(".swapcard").querySelector("[data-fqamt]").innerHTML = fakeLineAmt(cr);
         renderSwapSum(); renderDoc();
         return;
       }
