@@ -178,9 +178,26 @@ async function addList(list){
   if(before===0 && j.added){ const u=getUser(); if(u && u.setup==='empty'){ u.setup=''; setLS(USER_KEY, JSON.stringify(u)); $('#setupBar').hidden=true; } }
   return true;
 }
-$('#memberAdd').addEventListener('submit', async e=>{ e.preventDefault(); const name=$('#mName').value.trim(), emp=$('#mEmp').value.trim(), phone=SY.telBlank($('#mPhone').value) ? '' : SY.fmtPhone($('#mPhone').value.trim());
-  if(!name || !/^[0-9A-Za-z-]{2,20}$/.test(emp)){ $('#memberErr').textContent='이름과 사번(숫자 · 영문)을 넣어 주세요.'; return; }
-  if(await addList([{name, emp, phone}])){ $('#mName').value=''; $('#mEmp').value=''; $('#mPhone').value=''; $('#mName').focus(); } });
+// 멤버 추가 창 (2026-12-03 운영팀 「추가랑 검색이 잘 구분이 안 돼 · 추가는 모달로」): 제목 줄 「추가」 → 이름 · 사번 · 연락처 · 팀 → 「추가」
+//  팀 = 지금 보고 있는 팀이 처음 값 (넣고 나서 목록에서 바로 보이게)
+function mAddOpen(){ const T=opsTeams(teamH||{}), s=$('#mAddTeam');
+  s.innerHTML=`<option value="">팀 없음</option>${T.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}`;
+  s.value = mTF && mTF!=='__none' && T.some(t=>t.id===mTF) ? mTF : ''; s.closest('.cal-f').hidden = !T.length;
+  ['#mName','#mEmp','#mPhone'].forEach(k=>{ $(k).value=''; }); $('#mAddErr').textContent=''; $('#mAddModal').hidden=false; setTimeout(()=>$('#mName').focus(), 0); }
+const mAddClose = () => { $('#mAddModal').hidden=true; };
+$('#mAddBtn').onclick=mAddOpen;
+$('#mAddModal').addEventListener('click', e=>{ if(e.target===e.currentTarget || e.target.closest('[data-maddx]')) mAddClose(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#mAddModal').hidden) mAddClose(); });
+$('#memberAdd').addEventListener('submit', async e=>{ e.preventDefault(); const er=$('#mAddErr'), btn=e.target.querySelector('[type=submit]');
+  const name=$('#mName').value.trim(), emp=$('#mEmp').value.trim(), phone=SY.telBlank($('#mPhone').value) ? '' : SY.fmtPhone($('#mPhone').value.trim()), tv=$('#mAddTeam').value;
+  if(!name || !/^[0-9A-Za-z-]{2,20}$/.test(emp)){ er.textContent='이름과 사번(숫자 · 영문)을 넣어 주세요.'; return; }
+  if(members.some(m=>m.emp===emp)){ er.textContent='이미 있는 사번입니다.'; return; }
+  er.textContent=''; btn.disabled=true;
+  try{
+    if(!await addList([{name, emp, phone}])){ er.textContent=$('#memberErr').textContent || '추가하지 못했습니다.'; return; }
+    if(tv){ try{ await teamPut(h=>{ h.of[name]=tv; }, `${name} → ${opsTeamName(teamH, tv)}`); }catch(_){ teamMsg(`${name} 님은 추가했지만 팀을 저장하지 못했습니다. 표에서 팀을 골라 주세요.`); } }
+    mAddClose(); paintMembers();
+  } finally { btn.disabled=false; } });
 // 멤버 연락처 고치기 (2026-11-24): 표의 칸을 고치고 Enter 또는 다른 곳을 누르면 저장 (분실물 습득 접수 때 습득자 연락처로 자동)
 document.addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.matches && e.target.matches('input[data-mphone]')){ e.preventDefault(); e.target.blur(); } });
 document.addEventListener('change', async e=>{ const p=e.target.closest && e.target.closest('input[data-mphone]'); if(!p) return;
