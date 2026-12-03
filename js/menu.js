@@ -262,6 +262,8 @@ const im=e.target.closest('.man-body img'); if(im){ const z=document.createEleme
   btn.addEventListener('click', ()=>open(wrap.hidden));
   if(logged && typeof SY!=='undefined' && !(typeof SY_DEV!=='undefined' && SY_DEV.off('work.html')) && !document.querySelector('script[src*="js/att.js"]')){   // 배포 사이트에서는 근무일정표(DEV_PAGES)를 풀 때 같이 보임
     const s=document.createElement('script'); s.src=base+'js/att.js?v='+VER; document.body.appendChild(s); }   // 근태 — 자동 출근 · 머리줄 「퇴근 찍기」 (2026-12-01 · js/att.js)
+  if(logged && typeof SY!=='undefined' && !window.syDaily && !document.querySelector('script[src*="js/dailyguard.js"]')){
+    const s=document.createElement('script'); s.src=base+'js/dailyguard.js?v='+VER; document.body.appendChild(s); }   // 예약 현황 공유 · 네이버 이관 마감 팝업 — 어느 화면을 열어 두어도 (2026-12-04 · js/dailyguard.js tick)
   if(isHomePg && logged && !location.hash && !matchMedia('(max-width:700px)').matches) open(true);   // 휴대폰에서는 펼쳐 두지 않음 — 첫 화면에 캘린더만 (2026-11-26)
   wrap.addEventListener('click', e=>{ if(!logged && e.target.closest('[data-smmy],[data-smcfg]')){ e.preventDefault(); location.href=base+'index.html'; return; }   // 로그인 안 한 사람 → 첫 화면(로그인)
     if(e.target.closest('[data-smmy]')){ open(false); const b=hd.querySelector('[data-mypop], #myOpenBtn, .smenu-my'); if(b) b.click(); else if(typeof window.openMyPop==='function') window.openMyPop(); return; }

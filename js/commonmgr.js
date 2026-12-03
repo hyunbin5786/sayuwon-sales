@@ -20,6 +20,8 @@ const CM_SYS = [
   {id:'work',    title:'다음 달 근무표 만들기', text:'근무일정표에서 휴무 규칙을 넣고 근무표를 짜서 확정', when:'매월 마지막 주 월요일 · 다음 달 근무표를 「확정」하면 빠짐 (담당이 있으면 그 사람의 개인 업무로 · 근무일정표 화면 머리줄 「알림」에서도 켜기 · 담당을 고침)', href:'work.html'},   // 2026-12-01 · js/portal.js commonExtra · js/work.js
   {id:'newmem',  title:'사번 입력', text:'멤버관리에서 사번을 넣기', when:'이름만 넣어 만든 멤버(단체 예약 담당 고르기 · 근무일정표 근무자 추가 등 · 임시 사번 NEW-…)가 있으면 한 사람마다 · 멤버관리에서 사번을 넣으면 빠짐', href:'index.html#members'},   // 2026-12-01 운영팀 요청 · js/portal.js commonExtra
   {id:'ment',    title:'통화멘트 점검', text:'', when:'전화응대 멘트에 넣은 유효기간이 된 날부터 · 멘트마다 (생성일 = 유효기간 · 누르면 그 멘트가 열림 · 멘트를 고쳐 유효기간을 새로 넣거나 비우면 · 멘트를 삭제하거나 · 체크해 없애면 빠짐 · 담당이 있으면 그 사람의 개인 업무로)', href:'ment.html', noText:1},   // 2026-12-03 · js/portal.js commonExtra · js/ment.js
+  {id:'dstatus', title:'예약 현황 공유', text:'', when:'매일 아침 · 공통 업무에 띄울 시각(처음 08:30)까지 아무도 안 했으면 · 마감 그날 09:00 (그 화면에서 엑셀을 넣으면 빠짐 · 마감까지 안 하면 담당에게(없으면 모두에게) 팝업 · 시각 · 팝업 · 담당은 예약 현황 공유 화면 머리줄 「알림 관리」에서도 고침)', href:'status.html', noText:1},   // 2026-12-04 · js/dailyguard.js · js/portal.js commonExtra
+  {id:'dnaver',  title:'네이버 → 사유원 전산 이관', text:'', when:'매일 아침 · 공통 업무에 띄울 시각(처음 08:30)까지 아무도 안 했으면 · 마감 그날 09:00 (그 화면에서 엑셀을 넣거나 텍스트를 정리하면 빠짐 · 마감까지 안 하면 담당에게(없으면 모두에게) 팝업 · 시각 · 팝업 · 담당은 네이버 이관 화면 머리줄 「알림 관리」에서도 고침)', href:'naver.html', noText:1},   // 2026-12-04 · js/dailyguard.js · js/portal.js commonExtra
   {id:'bookadd', title:'예약 현황 직접 추가', text:'내용을 확인', when:'예약 현황 공유(몽몽마방 · 대관 · 도슨트 · 프로그램 · 음료쿠폰)에 예약을 직접 추가하면 (생성일 = 추가한 날 · 체크해 없애거나 그 예약을 목록에서 빼면 빠짐)', href:'group.html?book=mb'},   // 2026-11-28 · js/portal.js commonExtra
 ];
 const CM_REPEAT = [['none','한 번'],['daily','매일'],['weekly','매주'],['monthly','매달'],['months','몇 달마다'],['yearly','매년']];
@@ -150,7 +152,8 @@ const CM_NO_OWNER = ['quote','noowner','cancel'];
 const cmHash = s => { let h=5381; for(const c of String(s)) h=((h*33) ^ c.codePointAt(0))>>>0; return h.toString(36); };
 const cmAutoId = r => 'cma'+cmHash(r.cm+'|'+(r.cmKeys||[]).join(','));
 //  2026-11-30 여러 명: 담당은 쉼표 글(「A, B」) → 멤버인 사람들만 · 개인 업무 하나에 모두(d.owners)
-function cmAutoTo(r, names){ if(!r.cm || CM_NO_OWNER.includes(r.cm)) return [];
+const CM_DAILY = ['dstatus','dnaver'];   // 아침 하루 작업 (2026-12-04 · js/dailyguard.js): 담당 = 마감 팝업을 받을 사람 — 개인 업무로 옮기지 않고 공통 업무에 남음 (하면 저절로 빠지게)
+function cmAutoTo(r, names){ if(!r.cm || CM_NO_OWNER.includes(r.cm) || CM_DAILY.includes(r.cm)) return [];
   const na=cmHist().noauto||{}; if((r.cmKeys||[]).some(k=>na[r.cm+'|'+k])) return [];
   for(const t of [r.to, cmRule(r.cm).owner]){ const L=SY.names(t).filter(n=>names.includes(n)); if(L.length) return L; } return []; }
 const cmAutoBusy=new Set();
@@ -354,7 +357,7 @@ async function cmSave(){
   }
   if(cmOn('stock') && D.stock.cycle && !(+D.stock.cycle>0)){ err.textContent='재고조사 주기는 1 이상의 숫자로 적어 주세요.'; return; }
   const pick=(r,ks)=>Object.fromEntries(ks.filter(k=>r[k]!==undefined).map(k=>[k, typeof r[k]==='string' ? r[k].trim() : r[k]]));
-  const rules=keep.map(r=>r.sys ? {id:r.id, sys:1, ...pick(r,['title','text','months','on','removed','owner'])} : pick(r,['id','title','text','href','repeat','start','dows','dom','n','stop','on','owner']));
+  const rules=keep.map(r=>r.sys ? {id:r.id, sys:1, ...pick(r,['title','text','months','on','removed','owner','from','due','pop'])} : pick(r,['id','title','text','href','repeat','start','dows','dom','n','stop','on','owner']));
   ok.disabled=true; ok.textContent='저장 중…';
   try{
     await cmPut(CM_ID, CM_TYPE, h=>({...h, rules}), `알림 ${keep.filter(r=>!r.removed).length}개${D.del.size?` · 지움 ${D.del.size}개`:''}`);
