@@ -91,6 +91,8 @@
   --shadow-edge:0 6px 6px -6px rgba(0,0,0,.08);
   /* 버튼 · 입력 칸 높이 (CLAUDE.md 8절 버튼 크기) */
   --btn-h:34px; --btn-px:14px; --btn-r:7px; --btn-sm-h:28px; --btn-sm-px:10px; --btn-lg-h:44px; --field-h:34px;
+  /* 칸 제목 줄 안의 작은 단추 · 드롭다운 높이 (첫 화면 「관리」 · 「+」 · 개인 업무 드롭다운 · 2026-12-03) */
+  --head-ctl-h:24px;
 }
 /* 휴대폰(폭 700 아래): 보통 버튼만 높이 40 */
 @media (max-width:700px){ :root{--btn-h:40px} }

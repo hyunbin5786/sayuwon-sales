@@ -293,12 +293,14 @@ button.ic-btn:hover,label.ic-btn:hover,.ic-btn:hover{background:var(--bg);color:
 .ic-btn:focus-visible,.ic-btn:has(input:focus-visible){outline:2px solid var(--pine);outline-offset:1px}
 @media (max-width:700px){ button.ic-btn,label.ic-btn,.ic-btn{width:38px;height:38px} .ic-btn svg{width:24px;height:24px} }
 /* 드롭다운 공통 모양 (2026-12-03 운영팀 「우리가 계속 사용하던 드롭다운 서식을 모듈로 만들어서 끌어오게」) — 흰 바탕 · 얇은 선 · 둥근 모서리 · 글자 13 · 높이 34(입력 칸 · 보통 버튼과 같음)
-   쓰는 법: <select class="sy-sel"> · 담당 고르기 단추 SY.whoBtn({…, cls:'sy-sel'}) — 화면 CSS 에서 너비 · 자리만 정한다 · 0 점수(:where)라 화면 쪽 규칙이 이긴다 */
+   쓰는 법: <select class="sy-sel"> · 담당 고르기 단추 SY.whoBtn({…, cls:'sy-sel'}) — 화면 CSS 에서 너비 · 자리만 정한다 · 0 점수(:where)라 화면 쪽 규칙이 이긴다
+   제목 줄 안(칸 제목 바로 옆)의 드롭다운 = class="sy-sel in-head" — 그 줄의 작은 단추와 같은 높이(--head-ctl-h 24) · 글자 12 · 폭은 고른 글자만큼(field-sizing) (2026-12-03 첫 화면 개인 업무) */
 :where(.sy-sel){box-sizing:border-box;min-height:var(--field-h);max-width:100%;margin:0;padding:0 8px;border:1px solid var(--line);border-radius:var(--r-7);background:var(--white);color:var(--ink);font:var(--fs-13) var(--sans);box-shadow:none}
 :where(button.sy-sel){display:inline-flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;cursor:pointer}
 :where(.sy-sel):hover{border-color:var(--gray-63)}
 :where(.sy-sel):focus-visible{outline:2px solid var(--pine);outline-offset:1px}
 :where(.sy-sel:disabled){background:var(--card-2);color:var(--muted);cursor:not-allowed}
+:where(.sy-sel.in-head){min-height:0;height:var(--head-ctl-h);width:auto;field-sizing:content;padding:0 4px 0 6px;border-radius:var(--r-6);font-size:var(--fs-12);line-height:1}
 /* ===== 기능 설명 ? (2026-12-03 운영팀 · 헌법 열하나 · 같은 날 「마우스를 올리면 내용이 뜨는 형식으로」): 특정 로직이 걸리는 곳은 제목 바로 오른쪽 작은 ? =====
    마우스를 올리면(키보드 초점도) 설명이 공통 말풍선(아래 「말풍선」 .sy-tip.rich)으로 뜸 · 누르면(휴대폰은 누를 때만) 말풍선이 붙어 있고 다시 누르거나 바깥을 누르면 닫힘
    <h2 class="sy-ttl"><span>제목</span><button type="button" class="sy-help" aria-label="설명 이름">?</button></h2> + 그 화면 JS 에서 SY.help(단추, () => '<p>…</p><ul><li>…</li></ul>')

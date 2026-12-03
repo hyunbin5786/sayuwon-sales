@@ -198,7 +198,7 @@ main:has(#menuView:not([hidden]):not(.guest)){max-width:none;padding:10px 12px}
 .dmy-btn{display:inline-flex;align-items:center;text-decoration:none}
 .dmy-btn:hover{filter:brightness(1.1)}
 #menuView:not(.guest) .dcols.d2 > .dcal-col{overflow:visible}
-.dcol-h .dmem{margin-left:auto;margin-right:6px;max-width:110px}
+.dcol-h .dmem{margin-left:auto;margin-right:6px;max-width:96px}
 /* 캘린더 */
 .cal-nav{display:flex;align-items:center;gap:6px;font-size:var(--fs-13);font-weight:700;color:var(--ink)}
 .cal-nav button{border:1px solid var(--line);background:var(--white);border-radius:var(--r-6);width:24px;height:24px;cursor:pointer;font:inherit;line-height:1}
@@ -265,7 +265,7 @@ main:has(#menuView:not([hidden]):not(.guest)){max-width:none;padding:10px 12px}
 .cal-day li.cp-i{background:var(--yellow-95)}
 .cal-day li.cp-i a{color:var(--ink);text-decoration:none;flex:1}
 /* 공통 업무 알림 관리 (2026-11-24 · js/commonmgr.js) */
-.cm-btn{margin-left:auto;margin-right:6px;height:24px;border:1px solid var(--pine);background:var(--pine);color:var(--white);border-radius:var(--r-6);padding:0 10px;font:600 var(--fs-12) var(--sans);cursor:pointer}
+.cm-btn{margin-left:auto;margin-right:6px;height:var(--head-ctl-h);border:1px solid var(--pine);background:var(--pine);color:var(--white);border-radius:var(--r-6);padding:0 10px;font:600 var(--fs-12) var(--sans);cursor:pointer}
 .drec.cm{position:relative}
 .drec .dnolink{display:block;padding:inherit;color:inherit}
 .cm-done{position:absolute;right:6px;top:6px;height:22px;border:1px solid var(--pine);background:var(--pine);color:var(--white);border-radius:var(--r-5);padding:0 8px;font:600 var(--fs-11-5) var(--sans);cursor:pointer}
@@ -396,7 +396,7 @@ main:has(#menuView:not([hidden]):not(.guest)){max-width:none;padding:10px 12px}
 /* 캘린더 + 버튼 · 일정 고치기 · 하루 / 기간 (2026-11-24) */
 .dcal-col .dcol-h{align-items:center}
 .dcal-col .dcol-h .cal-nav{margin-left:auto}
-.cal-plus{width:28px;height:24px;border:1px solid var(--pine);background:var(--pine);color:var(--white);border-radius:var(--r-6);font:700 var(--fs-16)/1 var(--sans);cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.cal-plus{width:28px;height:var(--head-ctl-h);border:1px solid var(--pine);background:var(--pine);color:var(--white);border-radius:var(--r-6);font:700 var(--fs-16)/1 var(--sans);cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center}
 .cal-plus:hover{filter:brightness(1.1)}   /* 공통 업무 「관리」(.cm-btn)처럼 초록 채움 (2026-11-24) */
 .cal-day li.ce-i{cursor:pointer}
 .cal-day li.ce-i:hover{filter:brightness(.96)}
