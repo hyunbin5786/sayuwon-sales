@@ -436,6 +436,7 @@ main:has(#menuView:not([hidden]):not(.guest)){max-width:none;padding:10px 12px}
 .cal-r{contain:size;overflow-y:auto;padding-top:0;display:flex;flex-direction:column}
 .cal-r ul{max-height:none;margin-top:6px}
 .cal-dh{font-size:var(--fs-13);color:var(--ink)}
+.cal-dh .cal-hn{color:var(--alert)}   /* 공휴일 이름 (2026-12-03 · 달력의 빨간 날과 같은 색) */
 @media (max-width:1100px){ .cal-body{grid-template-columns:1fr;gap:0} .cal-r{contain:none;padding-top:6px} .cal-r ul{max-height:240px} }
 /* ===== 오늘 마감 (2026-11-25): 구분 표시 · 체크 칸 · 누르면 예약 팝업 · 바로가기 ===== */
 .dtd-list{gap:0}
