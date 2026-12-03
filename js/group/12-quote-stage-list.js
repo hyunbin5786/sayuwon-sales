@@ -306,6 +306,7 @@ $('#consultCloseBtn').onclick=closeConsult;
 $('#consultModal').addEventListener('mousedown', e=>{ if(e.target.id==='consultModal') closeConsult(); });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#consultModal').hidden){ e.preventDefault(); closeConsult(); } });
 $('#consultApplyBtn').onclick=()=>{
+  if((lockOwner || editLockBy) && (!$('#consultNew').checked || isErpText($('#consultBox').value))){ closeConsult(); lockPopup(); return; }   // 남이 담당인 예약 · 다른 PC 에서 고치는 중: 지금 연 예약에 채우지 않음 (「새 통화로」는 됨 · 전산 내역은 안 됨 · 2026-12-03)
   if(isErpText($('#consultBox').value) && parseErp($('#consultBox').value).length){ const v=$('#consultBox').value; closeConsult(); $('#consultBox').value=''; erpPendingTask=null; takeErpText(v); return; }   // 전산 상품 정보를 여기에 붙여넣어도 전산 내역으로 (예약 칸도 채움)
   const {fields, extra} = parseConsult($('#consultBox').value);
   const n=Object.keys(fields).length;
