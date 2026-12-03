@@ -98,7 +98,7 @@ header .att-hbtn.done:hover{background:var(--green-86)}
 .att-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:1700;background:var(--gray-25);color:var(--white);border-radius:var(--r-9);padding:9px 16px;font:var(--fs-13-5) var(--sans);box-shadow:var(--shadow-3)}
 .att-toast[hidden]{display:none}
 .att-mbar{display:none}
-@media (max-width:700px){ .att-modal{padding:12px 8px} .att-win{max-width:none} .att-btns .btn{flex:1}
+@media (max-width:700px){ .att-modal{padding:12px 8px;align-items:center;align-items:safe center} .att-win{max-width:none} .att-btns .btn{flex:1}
   header .att-hd{display:none}
   .att-mbar{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:8px 8px 8px 12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-10);box-sizing:border-box;width:100%}
   .att-mt{flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;background:none;border:0;padding:0;text-align:left;color:var(--ink);font:var(--fs-14) var(--sans);cursor:pointer;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
