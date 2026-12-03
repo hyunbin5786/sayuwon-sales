@@ -55,3 +55,11 @@
 .wx-lg i{display:inline-block;width:12px;height:12px;border-radius:var(--r-3);border:1px solid var(--line)}
 .wx-lg i.sy{border:0;border-radius:var(--r-circle);background:var(--pine)}
 @media (max-width:700px){ .wx-pop{padding:16px} .wx-pop-box{padding:14px 16px} }
+/* 기상특보 한 줄 (2026-12-03 · 군위에 발효 중인 특보가 있을 때만 · 경보는 빨강 · 주의보는 주황) */
+.wx-warn{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px;margin:0 0 5px;padding:4px 7px;border-radius:var(--r-6);background:var(--amber-soft);color:var(--amber);font-size:var(--fs-12);text-decoration:none}
+.wx-warn.hi{background:var(--red-soft);color:var(--red)}
+.wx-warn:hover span{text-decoration:underline}
+.wx-warn span{font-weight:700}
+.wx-warn b{font-weight:700;color:var(--amber)}
+.wx-warn b.hi{color:var(--red)}
+.wx-wic{width:15px;height:15px;flex:none}
