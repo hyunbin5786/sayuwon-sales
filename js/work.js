@@ -158,7 +158,7 @@
   const sumHelp = () => { const DF=attDef(); return `<p><b>출근</b> = 출근한 날 / 근무일</p><ul>`
     + `<li>근무일 = 이 달 근무표에 근무로 잡힌 날 · 대체 휴무인 날은 뺌</li>`
     + `<li>출근한 날 = 오늘까지 출근이나 퇴근을 찍은 날 + 찍지 않아 기본 시각으로 채운 날 + 근무일에 쓴 휴가(연차 · 반차 · 경조 휴가 · 병가 · 출장 · 기타)</li>`
-    + `<li>기본값 = 근무일인데 출근이나 퇴근을 찍지 않은 지난 날 — 기본 설정(출근 ${esc(DF.in)} · 퇴근 ${esc(DF.out)})으로 채워 근무 시간에 넣음</li>`
+    + `<li>기본값 = 근무일인데 출근이나 퇴근을 찍지 않은 지난 날 — 설정의 기본 근무 시각(출근 ${esc(DF.in)} · 퇴근 ${esc(DF.out)})으로 채워 근무 시간에 넣음</li>`
     + `<li>연차 같은 유급 휴가를 쓴 날은 출근한 것으로 봄(연차 출근율을 셀 때 유급 휴가 쓴 날은 출근으로 보는 고용노동부 해석) · 대체 휴무는 그날이 휴일로 바뀐 것이라 근무일이 아님 · 경조 휴가 · 병가는 회사 규정에 따름 — 노무 담당 확인 필요</li></ul>`; };
   $('#sumHelpBtn').onclick = () => { const b=$('#sumHelpBtn'), h=$('#sumHelp'), on=h.hidden; if(on) h.innerHTML=sumHelp(); h.hidden=!on; b.setAttribute('aria-expanded', String(on)); b.classList.toggle('on', on); };
   //  달력: 일요일부터 · 날마다 그날 사람 이름표(상태 색) · 이름표에 올리면 출근 → 퇴근 · 상태
@@ -239,20 +239,8 @@
   $('#sumBtn').onclick = async () => { if(!attAdm().length){ await memP; admPaint(); admThenSum=true; toast('근태 관리자를 먼저 골라 주세요'); const b=$('#admPick .whopick'); if(b && b.offsetParent) b.click(); return; }
     if(!isAdm()){ openM('#denyModal'); return; } sumPaint(); openM('#sumModal'); };
 
-  // ---------- 기본 설정 (2026-12-03 운영팀 「헤더에 기본 설정 버튼 · 지금은 8시 출근 6시 퇴근」) — cfg.attIn · cfg.attOut ----------
-  let defBase='';
-  const defSnap = () => JSON.stringify([$('#defIn').value.trim(), $('#defOut').value.trim()]);
+  //  기본 근무 시각 (cfg.attIn · cfg.attOut · 2026-12-03 「8시 출근 6시 퇴근」) = 「설정」 창 맨 위 (2026-12-03 운영팀 「설정이랑 기본 설정 버튼 통합 · 설정의 가장 상단에」 · 예전 「기본 설정」 단추 · 창은 뺌)
   const normHM = v => { const m=String(v||'').trim().match(/^(\d{1,2})\s*[:시.]?\s*(\d{2})?\s*분?$/); if(!m) return null; const h=+m[1], mi=+(m[2]||0); return h<24 && mi<60 ? `${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}` : null; };
-  $('#defBtn').onclick = () => { const DF=attDef(); $('#defIn').value=DF.in; $('#defOut').value=DF.out; defBase=defSnap(); $('#defSave').classList.remove('dirty'); showErr('#defErr', ''); openM('#defModal'); };
-  $('#defModal').addEventListener('input', () => { $('#defSave').classList.toggle('dirty', defSnap()!==defBase); });
-  $('#defSave').onclick = async () => { const a=normHM($('#defIn').value), o=normHM($('#defOut').value);
-    if(!a || !o){ showErr('#defErr', '시각은 08:00 처럼 적어 주세요.'); return; }
-    if(tMin(o)<=tMin(a)){ showErr('#defErr', '퇴근 시각이 출근 시각보다 앞입니다.'); return; }
-    if(defSnap()===defBase && a===attDef().in && o===attDef().out){ closeM('#defModal'); return; }
-    const b=$('#defSave'); b.disabled=true; showErr('#defErr', '');
-    try{ const next=await putRow(CFG, CFGT, h=>{ h=h||{}; return {...h, attIn:a, attOut:o, log:[...(h.log||[]), {at:new Date().toISOString(), by:me, what:`기본 설정 출근 ${a} · 퇴근 ${o}`}].slice(-200)}; }, '근무일정표 설정 · 기본 설정');
-      if(next) cfg=next; closeM('#defModal'); render(); toast('저장했습니다'); if(window.syAtt && window.syAtt.pull) window.syAtt.pull().catch(()=>{}); }
-    catch(e){ showErr('#defErr', errMsg(e)); } finally{ b.disabled=false; } };
 
   // ---------- 2열 맨 위: 내 출근 · 퇴근 찍기 (2026-12-03 운영팀 「근무일정표 2열에 출근찍기랑 퇴근찍기 지금 팝업으로 뜨게 하는 것을 올려줘」) — js/att.js window.syAtt.punch ----------
   function minePaint(){ const box=$('#attMine'); if(!me || !window.syAtt || !loaded){ box.hidden=true; return; }
@@ -668,7 +656,9 @@
   async function cfgOpen(){ await memP; const def = n => (cfg.staff||[]).find(s=>s.name===n)||{};
     //  구분 = 지금 보고 있는 달의 구분 (2026-12-02 운영팀 「설정에서 구분을 변경했을 때 캘린더에 바로바로」) · 근무자의 구분은 이름이 같은 그 달 구분으로 맞춤
     const P=clone(W ? mpos() : posList()), toM = id => { if(!id || P.some(p=>p.id===id)) return id||''; const nm=(posList().find(p=>p.id===id)||{}).name; return (P.find(p=>p.name===nm)||{}).id || id; };
-    cd={staff:roster().map(n=>({name:n, show:def(n).show||'', pos:toM(def(n).pos), t:String(def(n).t||'')})), out:(cfg.out||[]).filter(n=>memNames.includes(n)), pos:P, reasons:reasons().slice()};
+    const DF=attDef();
+    cd={attIn:DF.in, attOut:DF.out, staff:roster().map(n=>({name:n, show:def(n).show||'', pos:toM(def(n).pos), t:String(def(n).t||'')})), out:(cfg.out||[]).filter(n=>memNames.includes(n)), pos:P, reasons:reasons().slice()};
+    $('#defIn').value=DF.in; $('#defOut').value=DF.out;
     cfgBase=cfgSnap(); cfgDraw(); showErr('#cfgErr', ''); openM('#cfgModal'); }
   const upBtn = (k, i) => i ? `<button type="button" class="wk-x" data-up="${k}" data-i="${i}" title="위로" aria-label="위로">↑</button>` : `<span class="wk-x"></span>`;
   function cfgDraw(){ const P=cd.pos;
@@ -682,7 +672,7 @@
     $('#cfgWhy').innerHTML = cd.reasons.map((r,i)=>`<li><input data-cw="${i}" value="${esc(r)}" data-ime="ko" maxlength="30">${upBtn('reasons', i)}<button type="button" class="wk-x" data-del="reasons" data-i="${i}" title="빼기" aria-label="${esc(r)} 빼기">×</button></li>`).join('');
     cfgDirty(); }
   $('#cfgModal').addEventListener('input', e=>{ const t=e.target, d=t.dataset; if(!cd) return;
-    if(d.cs) cd.staff[+d.i][d.cs]=t.value; else if(d.cp!=null) cd.pos[+d.cp].name=t.value; else if(d.cw!=null) cd.reasons[+d.cw]=t.value; else return; cfgDirty(); });
+    if(t.id==='defIn') cd.attIn=t.value; else if(t.id==='defOut') cd.attOut=t.value; else if(d.cs) cd.staff[+d.i][d.cs]=t.value; else if(d.cp!=null) cd.pos[+d.cp].name=t.value; else if(d.cw!=null) cd.reasons[+d.cw]=t.value; else return; cfgDirty(); });
   $('#cfgModal').addEventListener('change', e=>{ const t=e.target, d=t.dataset; if(cd && d.cs){ cd.staff[+d.i][d.cs]=t.value; cfgDirty(); } });
   $('#cfgModal').addEventListener('click', e=>{ const u=e.target.closest('[data-up]'), x=e.target.closest('[data-del]'); if(!cd) return;
     if(u){ const L=cd[u.dataset.up], i=+u.dataset.i; [L[i-1], L[i]]=[L[i], L[i-1]]; cfgDraw(); }
@@ -696,6 +686,10 @@
   $('#whyAddBtn').onclick = () => { const v=$('#whyAdd').value.trim(); if(!v) return; if(!cd.reasons.includes(v)) cd.reasons.push(v); $('#whyAdd').value=''; cfgDraw(); };
   $('#whyAdd').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); $('#whyAddBtn').click(); } });
   $('#cfgSave').onclick = async () => { if(cfgSnap()===cfgBase){ closeM('#cfgModal'); return; }
+    const ai=normHM(cd.attIn), ao=normHM(cd.attOut);
+    if(!ai || !ao){ showErr('#cfgErr', '시각은 08:00 처럼 적어 주세요.'); $(ai ? '#defOut' : '#defIn').focus(); return; }
+    if(tMin(ao)<=tMin(ai)){ showErr('#cfgErr', '퇴근 시각이 출근 시각보다 앞입니다.'); $('#defOut').focus(); return; }
+    const D0=attDef(), defCh = ai!==D0.in || ao!==D0.out;
     const pos=cd.pos.map(p=>({id:p.id, name:p.name.trim()})).filter(p=>p.name), why=[...new Set(cd.reasons.map(r=>r.trim()).filter(Boolean))];
     if(!pos.length){ showErr('#cfgErr', '구분을 하나 이상 두어 주세요.'); return; }
     if(new Set(pos.map(p=>p.name)).size!==pos.length){ showErr('#cfgErr', '같은 이름의 구분이 둘 있습니다.'); return; }
@@ -706,8 +700,9 @@
     if(posCh){ const gone=M0.filter(p=>!pos.some(q=>q.id===p.id)), c=namesIn(gone.map(p=>p.id));
       if(c && !(await ask(`「${gone.map(p=>p.name).join('」 · 「')}」 구분을 ${ymLab(ym)} 표에서 지웁니다. 든 이름 ${c}개도 표에서 빠집니다.`, '저장'))) return; }
     const b=$('#cfgSave'); b.disabled=true;
-    try{ const next=await putRow(CFG, CFGT, h=>{ h=h||{}; return {...h, staff, out, pos, reasons:why, log:[...(h.log||[]), {at:new Date().toISOString(), by:me, what:`설정 저장 (근무자 ${staff.length} · 자리 ${pos.length} · 사유 ${why.length})`}].slice(-200)}; }, '근무일정표 설정');
+    try{ const next=await putRow(CFG, CFGT, h=>{ h=h||{}; return {...h, staff, out, pos, reasons:why, attIn:ai, attOut:ao, log:[...(h.log||[]), {at:new Date().toISOString(), by:me, what:`설정 저장 (근무자 ${staff.length} · 자리 ${pos.length} · 사유 ${why.length}${defCh ? ` · 기본 출근 ${ai} · 퇴근 ${ao}` : ''})`}].slice(-200)}; }, '근무일정표 설정');
       cfg=next||cfg; closeM('#cfgModal', true); render(); toast('저장했습니다.');
+      if(defCh && window.syAtt && window.syAtt.pull) window.syAtt.pull().catch(()=>{});
       if(posCh){ const what=[...M0.filter(p=>!pos.some(q=>q.id===p.id)).map(p=>`삭제 ${p.name}`), ...pos.filter(p=>!M0.some(q=>q.id===p.id)).map(p=>`추가 ${p.name}`), ...pos.filter(p=>M0.some(q=>q.id===p.id && q.name!==p.name)).map(p=>`${M0.find(q=>q.id===p.id).name} → ${p.name}`)];
         edit(h=>{ h.pos=clone(pos); }, `구분 (설정) · ${what.join(' · ') || '순서'}`); } }
     catch(e){ showErr('#cfgErr', errMsg(e)); }

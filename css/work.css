@@ -277,10 +277,26 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-punch .wk-pl1{font-weight:600}
 .wk-punch b{font-variant-numeric:tabular-nums}
 .wk-punch .wk-pbt{margin-left:auto;display:flex;gap:6px}
-@media (max-width:700px){ .wk-punch .wk-pbt{margin-left:0;width:100%} .wk-punch .wk-pbt .btn{flex:1} .wk-title .right #defBtn{display:none} }
-/* 기본 설정 창 */
-.pmodal .panel.wk-defwin{max-width:360px}
-.wk-defwin .wk-form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:700px){ .wk-punch .wk-pbt{margin-left:0;width:100%} .wk-punch .wk-pbt .btn{flex:1} }
+/* 설정 창 (2026-12-03 운영팀 「설정이랑 기본 설정 통합 · 맨 위에 기본 설정 · 가로로 너무 길어 가독성 좋게」): 덩어리마다 선으로 나눔 · 맨 위 기본 근무 시각 · 구분과 변경 사유는 PC 에서 나란히 · 칸은 내용만큼 */
+.wk-cfgsec h3,.wk-win .wk-cfgsec h3:first-of-type{margin:0 0 8px}
+.wk-cfgsec+.wk-cfgsec,.wk-cfgsec+.wk-cfgcols{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.wk-deftime{display:flex;flex-wrap:wrap;gap:8px 20px}
+.wk-deftime label{display:flex;align-items:center;gap:8px;font-size:var(--fs-13);color:var(--muted)}
+.wk-deftime input{box-sizing:border-box;width:88px;height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-7);background:var(--white);padding:0 8px;font:var(--fs-13) var(--sans);color:var(--ink);text-align:center}
+.wk-cfgwin #cfgStaff{width:auto}
+.wk-cfgwin #cfgStaff input{width:150px;min-width:0}
+.wk-cfgwin #cfgStaff select{width:130px}
+.wk-cfgcols{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.wk-cfgcols .wk-cfgsec+.wk-cfgsec{margin-top:0;padding-top:0;border-top:0}
+@media (max-width:700px){
+  .wk-cfgcols{grid-template-columns:1fr;gap:0}
+  .wk-cfgcols .wk-cfgsec+.wk-cfgsec{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+  .wk-deftime label{flex:1}
+  .wk-deftime input{flex:1;width:auto;min-width:0}
+  .wk-cfgwin #cfgStaff{width:100%}
+  .wk-cfgwin #cfgStaff input,.wk-cfgwin #cfgStaff select{width:100%}
+}
 /* 근무 집계: 세는 법 ? · 달력 · 상태 색 (2026-12-03 운영팀 「달력처럼 · 색깔로 각 경우를 구분해 한눈에」) */
 .wk-sumbar{align-items:center}
 .wk-slg{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px}
