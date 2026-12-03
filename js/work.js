@@ -180,7 +180,7 @@
       + `<thead><tr><th>근무자</th><th title="출근한 날 / 근무일">출근</th><th title="출근부터 퇴근까지 · 시:분">근무 시간</th><th>늦음</th><th>기본값</th><th>휴가</th><th>대체 휴무</th></tr></thead>`
       + `<tbody>${S.map(s=>row(s)).join('')}</tbody><tfoot>${row(T, 1)}</tfoot></table></div>`; }
   //  엑셀 = 「근무표」(보고 양식) · 「집계」 · 「일별 기록」 세 장 — 화면처럼 색 (2026-12-03 운영팀 「근무 집계 엑셀에도 색」 · ExcelJS · 색은 css/tokens.css 이름을 그때 읽음 = 캘린더 내려받기의 tok · argb)
-  const SK = {ok:['--pine-soft','--pine'], late:['--amber-soft','--amber'], dflt:['--fill','--yellow-34'], on:['--white','--pine'], plan:['--white','--muted'], lv:['--gray-30','--white'], half:['--blue-94','--blue-38'], sub:['--purple-92','--purple-33'], extra:['--teal-93','--teal-40'], off:['--card-2','--muted'], none:['--white','--muted']};
+  const SK = {ok:['--pine-soft','--pine'], late:['--amber-soft','--amber'], dflt:['--fill','--yellow-34'], on:['--white','--pine'], plan:['--white','--muted'], lv:['--steel-soft','--steel'], half:['--blue-94','--blue-38'], sub:['--purple-92','--purple-33'], extra:['--teal-93','--teal-40'], off:['--card-2','--muted'], none:['--white','--muted']};
   async function sumXl(){ const b=$('#sumXl'); b.disabled=true;
     try{ await loadJs(()=>window.ExcelJS, 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js');
       const v=ym, P=monthRows(v), S=P.map(p=>({n:p.n, ...sumOf(p)})), wb=new ExcelJS.Workbook();
@@ -407,15 +407,20 @@
   function mvCheck(from, to, copy){ if(from.day===to.day && from.pos===to.pos) return '-'; if(!from.pos && !to.pos) return '-';
     if(to.pos && (cellsOf(to.day)[to.pos]||[]).some(x=>x && x.s===from.s) && !(from.pos && from.day===to.day && !copy)) return `${show(from.s)} 님은 이미 그 자리에 있습니다.`; return ''; }
   //  이름표 창 「빼기」 · 휴대폰 「고치기」의 × · ＋ — 바로 (확정 뒤면 사유)
-  function moveChip(from, to, copy){ const bad=mvCheck(from, to, copy); if(bad){ if(bad!=='-') toast(bad); return; }
+  //  휴가가 있는 날의 근무는 옮기지 않음 (2026-12-03 운영팀 「휴가를 넣은 경우에는 다른 곳으로 근무 일정이 변경되지 않게 · 모달로 알려주고」) — 끈 날 · 놓는 날 어느 쪽이든 그 사람의 휴가(반차 포함)가 있으면 막고 창으로 알림
+  //   끌어 놓기 · 이름표 창 「빼기」 · 휴대폰 「고치기」의 × · ＋ 모두 · 맞바꿀 사람 목록에서도 그날 휴가인 사람은 뺌
+  const lvOn = (s, days) => { for(const d of days){ const x=opsLeaveOn(LVA, s, d); if(x) return {d, x}; } return null; };
+  function lvStop(s, days){ const b=lvOn(s, [...new Set(days)]); if(!b) return false;
+    $('#noMvMsg').textContent=`${show(s)} 님은 ${md(b.d)} 「${b.x.kind}」 휴가가 있어 근무를 옮길 수 없습니다. 휴가를 취소한 뒤에 옮겨 주세요.`; openM('#noMvModal'); return true; }
+  function moveChip(from, to, copy){ const bad=mvCheck(from, to, copy); if(bad){ if(bad!=='-') toast(bad); return; } if(lvStop(from.s, [from.day, to.day])) return;
     edit(h=>mvApply(h, from, to, from.s, copy), mvWhat(from, to, copy)); }
 
   // ---------- 끌어 놓기 확인 창 (2026-12-01 운영팀 「드래그앤드롭을 하면 팝업 · 맞다고 누르면 사유 · 트레이드와 그냥 배정 옮기기를 나눠서 · 트레이드는 그 사람도 옮김」) ----------
   //  「옮기기」 = 끈 사람만 · 「맞바꾸기」 = 놓은 칸의 사람(휴무 줄에 놓으면 그날 쉬는 사람) 가운데 고른 사람이 끈 사람의 원래 자리로
   //  사유: 확정 뒤에는 꼭(이 창에서 고름 · 처음 정한 대로 짜는 동안은 묻지 않음) · Alt(Ctrl) 복사는 맞바꾸기 없음
   let mv=null;
-  const mvCands = (from, to) => (to.pos ? (cellsOf(to.day)[to.pos]||[]).filter(x=>x && x.s).map(x=>x.s) : offOf(to.day)).filter(s=>s!==from.s);
-  function moveAsk(from, to, copy){ const bad=mvCheck(from, to, copy); if(bad){ if(bad!=='-') toast(bad); return; }
+  const mvCands = (from, to) => (to.pos ? (cellsOf(to.day)[to.pos]||[]).filter(x=>x && x.s).map(x=>x.s) : offOf(to.day)).filter(s=>s!==from.s && !lvOn(s, [from.day, to.day]));
+  function moveAsk(from, to, copy){ const bad=mvCheck(from, to, copy); if(bad){ if(bad!=='-') toast(bad); return; } if(lvStop(from.s, [from.day, to.day])) return;
     const cands = copy ? [] : mvCands(from, to); mv={from, to, copy, cands};
     $('#mvWhat').textContent=mvWhat(from, to, copy);
     //  2026-12-03 운영팀 「그냥 옮기기는 없애줘 · 무조건 다 사유를 골라야 해서」 · 「항상 2개가 다 뜨게」: 이름을 「옮기기」로 · 「맞바꾸기」도 늘 보임 (맞바꿀 사람이 없는 칸이면 흐리게 · 못 고름)
