@@ -6,9 +6,7 @@
   const $ = s => document.querySelector(s), esc = SY.esc;
   const GUEST = !SY.user();   // 로그인 없이 = 보기만 (2026-12-01 · 표는 js/stable.js 가 서버 shareGet 으로 받음 · 담당자 · 관련 문서 · 수정 창 · 만료 알림 · ＋ 추가 없음 — 단추는 css/promo.css html.guest)
   const user = SY.user() || {}; $('#me').innerHTML = user.name ? `👤 <b>${esc(user.name)}</b>` : '';
-  let toastT; const toast = (m, ms=2800) => { const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'), ms); };
-  let askFn=null; const ask=(html, fn, yes='삭제')=>{ $('#askMsg').innerHTML=html; $('#askYes').textContent=yes; askFn=fn; $('#askModal').hidden=false; };
-  $('#askNo').onclick=()=>{ $('#askModal').hidden=true; askFn=null; }; $('#askYes').onclick=()=>{ $('#askModal').hidden=true; const f=askFn; askFn=null; if(f) f(); };
+  const toast = (m, ms=2800) => SY.toast(m, ms), ask = SY.ask;   // 알림 · 확인 창 #askModal = 공통 (js/common.js)
   const R = (id, tag, name, target, code, proof, ppl, period, view, food, cha, ma, gaga, corp, etc) => ({id, tag, name, target, code, proof, ppl, period, view, food, cha, ma, gaga, corp, etc});
   // 처음 내용 (2026-11-24 받은 표)
   const SEED = [

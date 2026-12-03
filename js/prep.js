@@ -6,11 +6,10 @@ const $ = s => document.querySelector(s);
 const esc = SY.esc;   // 공통 도구 (js/common.js)
 let user={}; try{ user=JSON.parse(localStorage.getItem('sy_user')||'{}')||{}; }catch(_){}
 $('#me').innerHTML = user.name ? `👤 <b>${esc(user.name)}</b>` : '';
-let toastT; function toast(m, ms=2600){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'), ms); }
+function toast(m, ms=2600){ SY.toast(m, ms); }   // 공통 (js/common.js)
 const DOW = SY.DOW;
 const dLab = d => { const t=new Date(d+'T00:00'); return isNaN(t)?d:`${t.getMonth()+1}/${t.getDate()}(${DOW[t.getDay()]})`; };
-const digits = s => String(s||'').replace(/\D/g,'');
-const norm = s => String(s||'').replace(/\s/g,'').toLowerCase();
+const digits = SY.digits, norm = SY.key;   // 공통 (js/common.js)
 
 // ===================== 공유 기록 (단체예약) =====================
 const GROUP_CACHE_LS='sayuwon_intake_cache';

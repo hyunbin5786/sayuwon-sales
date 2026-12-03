@@ -76,7 +76,7 @@ header .att-hbtn.done{background:none;border-color:var(--white-a25);font-weight:
 @media (max-width:700px){ .att-modal{padding:12px 8px} .att-win{max-width:none} }`;
   document.head.appendChild(st);
   const toastEl=document.createElement('div'); toastEl.className='att-toast'; toastEl.hidden=true; toastEl.setAttribute('role', 'status'); document.body.appendChild(toastEl);
-  const toast=m=>{ toastEl.textContent=m; toastEl.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>{ toastEl.hidden=true; }, 2600); };
+  const toast=m=>SY.toast(m, 2600, toastEl);   // 공통 알림 (js/common.js) — 이 창 전용 칸
 
   // ---------- 머리줄 단추 ----------
   const hd=document.querySelector('header'); const hb=document.createElement('button'); hb.type='button'; hb.className='att-hbtn'; hb.textContent='퇴근 찍기';

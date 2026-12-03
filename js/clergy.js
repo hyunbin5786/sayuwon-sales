@@ -10,10 +10,8 @@
 (function(){
   const $ = s => document.querySelector(s), esc = SY.esc;
   const user = SY.user() || {}; $('#me').innerHTML = user.name ? `👤 <b>${esc(user.name)}</b>` : '';
-  let toastT; const toast = (m, ms=2600) => { const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'), ms); };
-  const st = (txt, cls) => { const el=$('#st'); el.textContent=txt; el.className='save-st '+(cls||''); };
+  const toast = (m, ms=2600) => SY.toast(m, ms), st = SY.saveSt, digits = SY.digits;   // 알림 · 저장 상태 · 숫자만 = 공통 (js/common.js)
   const TYPE='무료입장명부';
-  const digits = s => String(s||'').replace(/\D/g,'');
   let rows=[], loaded=false, busy=false, oldServer=false;
 
   // ---------- 받기 · 저장 ----------
@@ -105,20 +103,7 @@
     return w;
   }
   // 날짜 칸: 단체 방문일과 같은 방식 (칸 안에 「날짜 (요일)」 · 누르면 달력 · 한 번 더 누르거나 숫자를 치면 직접 입력)
-  function makeDateBox(pick){
-    const box=document.createElement('span'); box.className='dbox'; pick.parentNode.insertBefore(box, pick);
-    const txt=document.createElement('input'); txt.className='dtxt'; txt.readOnly=true; txt.placeholder='누르면 달력'; txt.title='누르면 달력 · 한 번 더 누르면 직접 입력'; txt.setAttribute('inputmode','numeric');
-    box.appendChild(txt); box.appendChild(pick); pick.classList.add('dpick'); pick.tabIndex=-1;
-    const paint=()=>{ if(!txt.dataset.editing) txt.value=SY.dateDisp(pick.value); };
-    const openPick=()=>{ try{ pick.showPicker(); }catch(_){ pick.focus(); } };
-    const startEdit=blank=>{ txt.dataset.editing='1'; txt.readOnly=false; txt.value=blank?'':pick.value; txt.focus(); if(!blank) txt.select(); };
-    txt.addEventListener('mousedown', e=>{ if(txt.dataset.editing) return; if(Date.now()-(+txt.dataset.pickAt||0)<20000){ e.preventDefault(); txt.dataset.pickAt=''; startEdit(false); return; } txt.dataset.pickAt=String(Date.now()); setTimeout(openPick,0); });
-    txt.addEventListener('keydown', e=>{ if(!txt.dataset.editing && /^\d$/.test(e.key)) startEdit(true); else if(!txt.dataset.editing && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); openPick(); } else if(txt.dataset.editing && e.key==='Enter'){ e.preventDefault(); txt.blur(); } });
-    txt.addEventListener('blur', ()=>{ if(!txt.dataset.editing) return; const d=SY.parseDateText(txt.value); delete txt.dataset.editing; txt.readOnly=true;
-      if(d===null){ toast('날짜를 알아볼 수 없습니다. 2026-12-05 · 12/5 처럼 적어 주세요.'); paint(); return; }
-      if(d!==pick.value){ pick.value=d; pick.dispatchEvent(new Event('input',{bubbles:true})); } paint(); });
-    pick.addEventListener('input', paint); pick.addEventListener('change', paint); paint();
-  }
+  const makeDateBox = pick => SY.dateBox(pick, {bad:toast});   // 공통 (js/common.js SY.dateBox)
   // 1열 「새로 추가」 칸은 늘 열려 있음 (2026-11-23 · 2열이 명부 표). 저장하면 방문일 · 직책은 두고 소속 · 이름 · 연락처를 비움
   // 무료 단독 / 일행 있음 (2026-12-01): 일행을 고르면 「비고」 칸이 생기고 적은 글이 그 줄의 비고로 들어감 (2026-12-01 칸 이름 일행 → 비고 · 앞에 「일행:」 붙이지 않음) (서버 표에 칸을 더하지 않음)
   const withGrp = () => !!document.querySelector('input[name=aWith][value=grp]:checked');

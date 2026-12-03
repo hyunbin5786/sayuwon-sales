@@ -8,7 +8,7 @@
 (function(){
   const $=s=>document.querySelector(s), esc=SY.esc, DOW=SY.DOW;
   const user=SY.user()||{}; $('#me').innerHTML = user.name ? `👤 <b>${esc(user.name)}</b>` : '';
-  let toastT; const toast = m => { const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'), 2600); };
+  const toast = m => SY.toast(m, 2600);   // 공통 (js/common.js)
   const LS='sy_status_v1', FOOT_DEF='집계 기준 | 홈페이지 예약 + 네이버 확정 인원 · 사유의 밥상(단체) 제외 · 단체 예약 인원은 해당 상품 인원에 포함';
   const TITLE='사유원 예약 현황';   // 제목은 고정 (2026-11-19 · 제목 칸 없앰)
   let st = SY.readJSON(LS, null) || { title:TITLE, foot:FOOT_DEF, days:[] };
@@ -30,7 +30,7 @@
     catch(_){} }
   const hm = iso => { const x=new Date(iso||''); return isNaN(x) ? '' : `${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`; };   // 이 컴퓨터 시각
   function paintShare(t, bad){ const el=document.getElementById('shareSt'); if(el){ el.textContent=t; el.className='share-st'+(bad?' bad':''); } }
-  const digits = s => String(s||'').replace(/\D/g,''), norm = s => String(s||'').replace(/\s/g,'').toLowerCase();
+  const digits = SY.digits, norm = SY.key;   // 공통 (js/common.js)
   const dLab = d => { const t=new Date(d+'T00:00'); return isNaN(t) ? d : `${t.getMonth()+1}/${t.getDate()}(${DOW[t.getDay()]})`; };
   const dLong = d => { const t=new Date(d+'T00:00'); return isNaN(t) ? d : `${t.getFullYear()}. ${t.getMonth()+1}. ${t.getDate()}.(${DOW[t.getDay()]})`; };
 

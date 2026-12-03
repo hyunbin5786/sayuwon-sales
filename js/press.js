@@ -9,11 +9,10 @@
 (function(){
   const $ = s => document.querySelector(s), esc = SY.esc;
   const user = SY.user() || {}; $('#me').innerHTML = user.name ? `👤 <b>${esc(user.name)}</b>` : '';
-  let toastT; const toast = (m, ms=2600) => { const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'), ms); };
-  const st = (txt, cls) => { const el=$('#st'); el.textContent=txt; el.className='save-st '+(cls||''); };
+  const toast = (m, ms=2600) => SY.toast(m, ms), st = SY.saveSt;   // 알림 · 저장 상태 = 공통 (js/common.js)
   const COLS = [['list','리스트'],['cat','구분'],['media','매체'],['name','이름'],['pos','직위 · 소속'],['phone','휴대폰'],['email','이메일'],['memo','메모']];
   const EMAIL_RE = /[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/g;
-  const nsK = s => String(s||'').replace(/\s/g,'').toLowerCase();
+  const nsK = SY.key;
   const emailOf = r => (String(r.email||'').match(EMAIL_RE)||[]).map(e=>e.toLowerCase());
   let rows=[], loaded=false, listSel=(()=>{ try{ return localStorage.getItem('sy_press_list')||''; }catch(_){ return ''; } })(), limit=400;
   const checked=new Set();

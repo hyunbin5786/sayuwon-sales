@@ -159,6 +159,56 @@ const SY = Object.freeze({
   timeBtn: (time, attrs, label) => { const t=SY.timeOk(time); if(!t && !label) return '';
     return `<button type="button" class="timepick${t?' on':''}${label?' lab':''}" ${attrs||''} data-tval="${t}" title="${t ? '알림 시각 '+t+' · 눌러서 바꾸기 · 빼기' : '알림 시각 넣기'}" aria-haspopup="true">${label ? label+(t?` <b>${t}</b>`:'') : t}</button>`; },
   telBlank: v => /^010-?$/.test(String(v||'').trim()),   // 저절로 넣은 010- 만 든 값 = 빈 것 (2026-11-28 · 맨 아래 「전화번호 · 연락처 칸 공통」)
+  // ===== 화면마다 따로 있던 작은 도구 (2026-12-03 리팩토링 · 운영팀 「모든 것을 최대한 모듈로 불러와서」) =====
+  // 아래 알림 · 저장 상태 · 확인 창은 그 화면 HTML 의 칸(#toast · #st · #askModal)을 그대로 씀 — 모양(CSS)은 화면 것 그대로
+  //  toast(글, ms, 칸): 화면 아래 잠깐 뜨는 알림. 칸이 처음에 hidden 이면 hidden 으로, 아니면 class="on" 으로 보였다 숨김
+  toast: (m, ms, el) => { el = el || document.getElementById('toast'); if(!el) return;
+    if(!el._syMode) el._syMode = el.hasAttribute('hidden') ? 'hidden' : 'on';
+    const show = v => { if(el._syMode==='hidden') el.hidden=!v; else el.classList.toggle('on', v); };
+    el.textContent = m; show(true); clearTimeout(el._syT); el._syT = setTimeout(()=>show(false), ms||2600); },
+  //  saveSt(글, 이름표, 칸, 기본 class): 「저장 중… · 저장됨」 같은 상태 글 (#st · class save-st)
+  saveSt: (txt, cls, el, base) => { el = el || document.getElementById('st'); if(!el) return; el.textContent = txt; el.className = (base||'save-st')+' '+(cls||''); },
+  //  ask(HTML, 「예」 때 할 일, 「예」 단추 글자): 화면의 확인 창 #askModal(#askMsg · #askYes · #askNo)
+  ask: (() => { let fn=null, wired=false; const g=id=>document.getElementById(id);
+    const wire = () => { if(wired || !g('askModal')) return; wired=true;
+      g('askNo').onclick = () => { g('askModal').hidden=true; fn=null; };
+      g('askYes').onclick = () => { g('askModal').hidden=true; const f=fn; fn=null; if(f) f(); }; };
+    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', wire); else setTimeout(wire, 0);
+    return (html, f, yes) => { wire(); g('askMsg').innerHTML=html; g('askYes').textContent=yes||'삭제'; fn=f; g('askModal').hidden=false; }; })(),
+  //  copy(글): 클립보드에 넣음 (막혀 있으면 옛 방식으로) → true / false
+  copy: async s => { s=String(s==null?'':s); try{ await navigator.clipboard.writeText(s); return true; }catch(_){}
+    const t=document.createElement('textarea'); t.value=s; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.select(); let ok=false; try{ ok=document.execCommand('copy'); }catch(_){} t.remove(); return ok; },
+  digits: s => String(s==null?'':s).replace(/\D/g,''),              // 숫자만 (전화번호 · 예약번호 견주기)
+  key: s => String(s==null?'':s).replace(/\s/g,'').toLowerCase(),    // 견주기용 글자 (빈칸 없애고 소문자)
+  won: n => Math.round(+n||0).toLocaleString('ko-KR'),               // 금액 글자 12,345 (원 단위 반올림)
+  newId: (p, n) => (p||'')+Date.now().toString(36)+Math.random().toString(36).slice(2, 2+(n||4)),   // 새 기록 id (앞 글자 + 시각 + 무작위)
+  // ===== 날짜 칸 「방문일 방식」 (2026-12-03 · 개인고객 · 취소 요청 · 무료입장명부 · 고객 응대 매뉴얼 · document/js/datebox.js 에 따로 있던 것을 하나로 · CLAUDE.md 8절) =====
+  //  dateBox(<input type="date">, o): 칸 안에 「2026-12-05 (토)」 · 누르면 달력 · 한 번 더 누르거나 숫자를 치면 직접 입력 (12/5 · 1205). 원래 칸은 숨긴 달력으로 남아 값 · 이벤트(input · change)는 그대로
+  //   o.bad(글): 알아볼 수 없는 날짜일 때 (기본 alert) · o.clearKey: 직접 입력 아닐 때 Backspace · Delete 로 비움 · o.ph: 빈 칸 글자
+  //   칸 옆에 이미 .dtxt 가 있으면(HTML 로 그려 둔 것) 그것을 씀
+  dateBox: (pick, o) => { o=o||{}; if(!pick || pick.dataset.dbox) return; pick.dataset.dbox='1';
+    let txt = pick.parentElement && pick.parentElement.classList.contains('dbox') ? pick.parentElement.querySelector('.dtxt') : null;
+    if(!txt){ const box=document.createElement('span'); box.className='dbox'; pick.parentNode.insertBefore(box, pick);
+      txt=document.createElement('input'); txt.className='dtxt'; txt.readOnly=true; txt.placeholder=o.ph||pick.dataset.ph||'누르면 달력'; txt.title='누르면 달력 · 한 번 더 누르면 직접 입력'; txt.setAttribute('inputmode','numeric');
+      box.appendChild(txt); box.appendChild(pick); pick.classList.add('dpick'); pick.tabIndex=-1; }
+    const bad = o.bad || (m=>alert(m));
+    const paint=()=>{ if(!txt.dataset.editing) txt.value=SY.dateDisp(pick.value); };
+    const set=v=>{ pick.value=v; pick.dispatchEvent(new Event('input',{bubbles:true})); pick.dispatchEvent(new Event('change',{bubbles:true})); paint(); };
+    const openPick=()=>{ try{ pick.showPicker(); }catch(_){ pick.focus(); } };
+    const startEdit=blank=>{ txt.dataset.editing='1'; txt.readOnly=false; txt.value = blank ? '' : pick.value; txt.focus(); if(!blank) txt.select(); };
+    txt.addEventListener('mousedown', e=>{ if(txt.dataset.editing) return;
+      if(Date.now()-(+txt.dataset.pickAt||0) < 20000){ e.preventDefault(); txt.dataset.pickAt=''; startEdit(false); return; }   // 두 번째 누름 = 직접 입력
+      txt.dataset.pickAt=String(Date.now()); setTimeout(openPick,0); });
+    txt.addEventListener('keydown', e=>{ if(!txt.dataset.editing && /^\d$/.test(e.key)) startEdit(true); else if(!txt.dataset.editing && (e.key==='Enter' || e.key===' ')){ e.preventDefault(); openPick(); } else if(txt.dataset.editing && e.key==='Enter'){ e.preventDefault(); txt.blur(); }
+      else if(o.clearKey && !txt.dataset.editing && (e.key==='Backspace' || e.key==='Delete') && pick.value) set(''); });
+    txt.addEventListener('blur', ()=>{ if(!txt.dataset.editing) return; const d=SY.parseDateText(txt.value);
+      delete txt.dataset.editing; txt.readOnly=true;
+      if(d===null){ bad('날짜를 알아볼 수 없습니다. 예) 2026-12-05, 12/5'); paint(); return; }
+      if(d!==pick.value) set(d); else paint(); });
+    pick.addEventListener('input', paint); pick.addEventListener('change', paint);
+    pick.__paintBox = paint; paint(); },
+  enhanceDates: (root, o) => (root||document).querySelectorAll('input[type=date]:not([data-dbox])').forEach(p=>SY.dateBox(p, o)),
+  syncDates: root => (root||document).querySelectorAll('input[type=date][data-dbox]').forEach(p=>p.__paintBox && p.__paintBox()),   // 코드로 값을 바꾼 뒤 칸 글자 맞춤
   // 큰 사본 저장소 (2026-11-21): 브라우저 저장소(localStorage)는 사이트마다 약 5MB 라 단체 기록 사본이 커지면 조용히 못 씀 →
   // IndexedDB(수백 MB) 에 키 하나 = 값 하나. 막혀 있으면 null · 조용히 넘어감
   idb: (()=>{ let p=null; const open = () => p || (p = new Promise((ok, no)=>{ try{ const r=indexedDB.open('sayuwon', 1); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); }catch(e){ no(e); } }));

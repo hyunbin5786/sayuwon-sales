@@ -10,7 +10,7 @@ const DOW = SY.DOW;
 const dLabel = d => { const t=new Date(String(d).slice(0,10)+'T00:00'); return isNaN(t)?'':`${t.getMonth()+1}/${t.getDate()}(${DOW[t.getDay()]})`; };
 const dtLabel = s => { const t=new Date(s); return isNaN(t)?'':`${t.getMonth()+1}/${t.getDate()}(${DOW[t.getDay()]}) ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`; };
 const ymd = SY.ymd;
-let toastT; function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'), 2600); }
+function toast(m){ SY.toast(m, 2600); }   // 공통 (js/common.js)
 const user = readJSON('sy_user', {}) || {};
 $('#me').innerHTML = user.name ? `👤 <b>${esc(user.name)}</b>` : '';
 
@@ -82,28 +82,9 @@ SY.live.on(m=>{ try{
 // 원래 <input type="date"> 는 숨긴 달력으로 그대로 두어 값 · 이벤트(input · change)는 예전 그대로
 const dateDisp = SY.dateDisp;   // 공통 (js/common.js)
 function parseDateText(s){ return SY.parseDateText(s); }   // 공통 (js/common.js)
-function makeDateBox(pick){
-  if(!pick || pick.dataset.dbox) return; pick.dataset.dbox='1';
-  const box=document.createElement('span'); box.className='dbox'; pick.parentNode.insertBefore(box, pick);
-  const txt=document.createElement('input'); txt.className='dtxt'; txt.readOnly=true; txt.placeholder=pick.dataset.ph||'누르면 달력'; txt.title='누르면 달력 · 한 번 더 누르면 직접 입력'; txt.setAttribute('inputmode','numeric');
-  box.appendChild(txt); box.appendChild(pick); pick.classList.add('dpick'); pick.tabIndex=-1;
-  const paint=()=>{ if(!txt.dataset.editing) txt.value=dateDisp(pick.value); };
-  const set=v=>{ pick.value=v; pick.dispatchEvent(new Event('input',{bubbles:true})); pick.dispatchEvent(new Event('change',{bubbles:true})); paint(); };
-  const openPick=()=>{ try{ pick.showPicker(); }catch(_){ pick.focus(); } };
-  const startEdit=blank=>{ txt.dataset.editing='1'; txt.readOnly=false; txt.value = blank ? '' : pick.value; txt.focus(); if(!blank) txt.select(); };
-  txt.addEventListener('mousedown', e=>{ if(txt.dataset.editing) return;
-    if(Date.now()-(+txt.dataset.pickAt||0) < 20000){ e.preventDefault(); txt.dataset.pickAt=''; startEdit(false); return; }   // 두 번째 누름 = 직접 입력
-    txt.dataset.pickAt=String(Date.now()); setTimeout(openPick,0); });
-  txt.addEventListener('keydown', e=>{ if(!txt.dataset.editing && /^\d$/.test(e.key)) startEdit(true); else if(!txt.dataset.editing && (e.key==='Enter' || e.key===' ')){ e.preventDefault(); openPick(); } else if(txt.dataset.editing && e.key==='Enter'){ e.preventDefault(); txt.blur(); } });
-  txt.addEventListener('blur', ()=>{ if(!txt.dataset.editing) return; const d=parseDateText(txt.value);
-    delete txt.dataset.editing; txt.readOnly=true;
-    if(d===null){ toast('날짜를 알아볼 수 없습니다. 예) 2026-12-05, 12/5'); paint(); return; }
-    if(d!==pick.value) set(d); else paint(); });
-  pick.addEventListener('input', paint); pick.addEventListener('change', paint);
-  pick.__paintBox = paint; paint();
-}
-const enhanceDates = root => (root||document).querySelectorAll('input[type=date]:not([data-dbox])').forEach(makeDateBox);
-const syncDates = () => document.querySelectorAll('input[type=date][data-dbox]').forEach(p=>p.__paintBox && p.__paintBox());   // 코드로 값을 바꾼 뒤 칸 글자 맞춤
+function makeDateBox(pick){ SY.dateBox(pick, {bad:toast}); }   // 공통 날짜 칸 (js/common.js SY.dateBox)
+const enhanceDates = root => SY.enhanceDates(root, {bad:toast});
+const syncDates = () => SY.syncDates();   // 코드로 값을 바꾼 뒤 칸 글자 맞춤
 // ===================== 통화 기록 =====================
 // 시트 칸: 고객 이름 → 고객 담당자, 연락처, 방문 희망일 / 예약일 → 방문일, 인원 → 관람, 문의 내용 → 통화 메모, 추후 과업 → 수정 기록 칸 JSON {h:[], tasks:[…]} (단체 화면과 같은 방식)
 let reportShown='';   // 이 통화에서 보고 글자 팝업을 띄운 보고전달자 (저장할 때 보고전달자가 새로 정해졌으면 팝업)
@@ -345,7 +326,7 @@ function reportText(){ const f=form, who=(cur && cur.takenBy) || user.name || ''
     f.channel && `채널 : ${f.channel}`,   // 채널 (2026-11-24)
     f.name && `고객 이름 : ${f.name}`, phone && `연락처 : ${phone}`, String(f.email||'').trim() && `이메일 : ${String(f.email).trim()}`, f.date && `일시 : ${dLabel(f.date)}`,
     f.people && `인원 : ${f.people}${/^\d+$/.test(f.people)?'명':''}`, String(f.product||'').trim() && `상품 : ${f.product}`, String(f.note||'').trim() && `문의내용 : ${f.note}`].filter(Boolean).join('\n'); }
-async function copyText(s){ try{ await navigator.clipboard.writeText(s); return true; }catch(_){ const t=document.createElement('textarea'); t.value=s; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.select(); let ok=false; try{ ok=document.execCommand('copy'); }catch(__){} t.remove(); return ok; } }
+const copyText = SY.copy;   // 공통 (js/common.js)
 // 보고 글자 복사 → 미리보기 팝업 (글자를 고칠 수 있음) → 「복사하기」로 복사. 고친 글자는 이 팝업에서만 (통화 기록은 그대로)
 const closeCopy = () => { $('#copyModal').hidden=true; };
 $('#copyBtn').onclick=()=>{ $('#copyOut').value=reportText(); $('#copyModal').hidden=false; setTimeout(()=>{ const t=$('#copyOut'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); },0); };

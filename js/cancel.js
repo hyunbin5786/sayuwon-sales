@@ -8,11 +8,9 @@
 (function(){
   const $ = s => document.querySelector(s), esc = SY.esc;
   const user = SY.user() || {}; $('#me').innerHTML = user.name ? `👤 <b>${esc(user.name)}</b>` : '';
-  let toastT; const toast = (m, ms=2600) => { const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'), ms); };
-  const st = (txt, cls) => { const el=$('#st'); el.textContent=txt; el.className='save-st '+(cls||''); };
+  const toast = (m, ms=2600) => SY.toast(m, ms), st = SY.saveSt, digits = SY.digits;   // 알림 · 저장 상태 · 숫자만 = 공통 (js/common.js)
   const TYPE='취소요청', PART=i=>'cxreq'+i, MAXC=40000;
-  const digits = s => String(s||'').replace(/\D/g,'');
-  const newId = () => 'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const newId = () => SY.newId('x');
   const atLab = iso => { const x=new Date(iso||''); return isNaN(x) ? '' : `${x.getMonth()+1}/${x.getDate()}(${SY.DOW[x.getDay()]}) ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`; };
   const dLab = d => /^\d{4}-\d{2}-\d{2}$/.test(d||'') ? SY.dateDisp(d) : (d||'');
   let reqs=[], loaded=false, busy=false, tab='req', flt='open';
@@ -174,20 +172,7 @@
   function syncPay(){ const p=segVal('fPay'); $('#fAccBox').hidden = p==='신용카드'; $('#fAccBox').querySelector('.cx-req').hidden = !p; }
 
   // 날짜 칸: 단체 방문일과 같은 방식 (칸 안에 「날짜 (요일)」 · 누르면 달력 · 한 번 더 누르거나 숫자를 치면 직접 입력)
-  function makeDateBox(pick){
-    const box=document.createElement('span'); box.className='dbox'; pick.parentNode.insertBefore(box, pick);
-    const txt=document.createElement('input'); txt.className='dtxt'; txt.readOnly=true; txt.placeholder='누르면 달력'; txt.title='누르면 달력 · 한 번 더 누르면 직접 입력'; txt.setAttribute('inputmode','numeric');
-    box.appendChild(txt); box.appendChild(pick); pick.classList.add('dpick'); pick.tabIndex=-1;
-    const paint=()=>{ if(!txt.dataset.editing) txt.value=SY.dateDisp(pick.value); };
-    const openPick=()=>{ try{ pick.showPicker(); }catch(_){ pick.focus(); } };
-    const startEdit=blank=>{ txt.dataset.editing='1'; txt.readOnly=false; txt.value=blank?'':pick.value; txt.focus(); if(!blank) txt.select(); };
-    txt.addEventListener('mousedown', e=>{ if(txt.dataset.editing) return; if(Date.now()-(+txt.dataset.pickAt||0)<20000){ e.preventDefault(); txt.dataset.pickAt=''; startEdit(false); return; } txt.dataset.pickAt=String(Date.now()); setTimeout(openPick,0); });
-    txt.addEventListener('keydown', e=>{ if(!txt.dataset.editing && /^\d$/.test(e.key)) startEdit(true); else if(!txt.dataset.editing && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); openPick(); } else if(txt.dataset.editing && e.key==='Enter'){ e.preventDefault(); txt.blur(); } });
-    txt.addEventListener('blur', ()=>{ if(!txt.dataset.editing) return; const d=SY.parseDateText(txt.value); delete txt.dataset.editing; txt.readOnly=true;
-      if(d===null){ toast('날짜를 알아볼 수 없습니다. 2026-12-05 · 12/5 처럼 적어 주세요.'); paint(); return; }
-      if(d!==pick.value){ pick.value=d; pick.dispatchEvent(new Event('input',{bubbles:true})); } paint(); });
-    pick.addEventListener('input', paint); pick.addEventListener('change', paint); paint();
-  }
+  const makeDateBox = pick => SY.dateBox(pick, {bad:toast});   // 공통 (js/common.js SY.dateBox)
   makeDateBox($('#fDate'));
   const setDate = v => { $('#fDate').value=v||''; $('#fDate').dispatchEvent(new Event('input')); };
 

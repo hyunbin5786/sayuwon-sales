@@ -1906,8 +1906,8 @@ function startTimer(){ if(startedAt) return; startedAt=new Date(); }   // 통화
 function tick(){ $('#timer').textContent=''; }   // 통화 시간 표시는 없앰 (칸은 헤더 간격용으로 비워 둠)
 
 // ===================== 복사 =====================
-function toast(s){ const t=$('#toast'); t.textContent=s; t.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('on'),1800); }
-async function copy(text,msg){ try{ await navigator.clipboard.writeText(text); }catch(_){ const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); } toast(msg); }
+function toast(s){ SY.toast(s, 1800); }   // 공통 (js/common.js)
+async function copy(text,msg){ await SY.copy(text); toast(msg); }
 // 카카오톡 보고용: 기록된 예약 정보를 모두
 function reportText(r){
   const cnt = v => /^\d+(\+\d+)*$/.test(String(v)) ? `${v}명` : v;

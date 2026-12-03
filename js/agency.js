@@ -14,10 +14,7 @@
   const $ = s => document.querySelector(s), esc = SY.esc;
   const GUEST = !SY.user();   // 로그인 없이 = 보기만 (2026-12-01 · 명단은 js/stable.js 가 서버 shareGet 으로 받음 — 집계(인원 · 매출) · 담당자 · 수정 창 · 명단 만들기 · 만료 알림 · ＋ 추가 없음 · 숨김은 css/stable.css html.guest)
   const user = SY.user() || {}; $('#me').innerHTML = user.name ? `👤 <b>${esc(user.name)}</b>` : '';
-  let toastT; const toast = (m, ms=2800) => { const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'), ms); };
-  let askFn=null; const ask=(html, fn, yes='삭제')=>{ $('#askMsg').innerHTML=html; $('#askYes').textContent=yes; askFn=fn; $('#askModal').hidden=false; };
-  $('#askNo').onclick=()=>{ $('#askModal').hidden=true; askFn=null; }; $('#askYes').onclick=()=>{ $('#askModal').hidden=true; const f=askFn; askFn=null; if(f) f(); };
-  const won = n => Math.round(+n||0).toLocaleString('ko-KR');
+  const toast = (m, ms=2800) => SY.toast(m, ms), ask = SY.ask, won = SY.won;   // 알림 · 확인 창 #askModal · 금액 글자 = 공통 (js/common.js)
   const {CATS, SEED, catOf, ns, line1, shares, sum3} = AG;   // 처음 내용 · 구분 읽기 · 여행사 찾기 · 비중은 js/agencyagg.js (예약 현황 공유의 당일 누적과 같이 씀)
   const catRank = r => { const i=CATS.indexOf(catOf(r.cat)); return i<0 ? CATS.length : i; };
   const catTag = c => c ? `<span class="tag ag-c${CATS.indexOf(c)}">${esc(c)}</span>` : '';

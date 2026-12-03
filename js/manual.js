@@ -15,8 +15,7 @@
   const $ = s => document.querySelector(s), esc = SY.esc, user = SY.user() || {};
   const today = () => opsToday();
   let rows = [], loaded = false, view = location.hash.slice(1) || 'home', showPast = false, prodCat = '', faqCat = '', busy = false;
-  let toastT; const toast = (m, ms=2800) => { const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'), ms); };
-  const st = (t, c) => { const el=$('#st'); el.textContent=t; el.className='mn-st '+(c||''); };
+  const toast = (m, ms=2800) => SY.toast(m, ms), st = (t, c) => SY.saveSt(t, c, null, 'mn-st');   // 알림 · 저장 상태 = 공통 (js/common.js)
   const canApprove = () => true;   // TODO(멤버 권한): 관리자만 「반영」 — docs 35절
   if($('#me')) $('#me').textContent = user.name ? `${user.name} 님` : '';
 
@@ -204,17 +203,7 @@
     try{ document.execCommand('defaultParagraphSeparator', false, 'p'); }catch(_){}
   }
   const dateBox = (k, v) => `<span class="dbox"><input class="dtxt" readonly placeholder="누르면 달력" title="누르면 달력 · 한 번 더 누르면 직접 입력 · 지우려면 직접 입력에서 비우기" inputmode="numeric"><input type="date" class="dpick" data-f="${k}" value="${esc(v||'')}" tabindex="-1" aria-hidden="true"></span>`;
-  function makeDateBox(pick){   // 단체 방문일과 같은 날짜 칸 (칸 안에 「날짜 (요일)」 · 누르면 달력 · 한 번 더 누르거나 숫자를 치면 직접 입력)
-    const txt=pick.parentElement.querySelector('.dtxt');
-    const paint=()=>{ if(!txt.dataset.editing) txt.value=SY.dateDisp(pick.value); };
-    const openPick=()=>{ try{ pick.showPicker(); }catch(_){ pick.focus(); } };
-    const startEdit=blank=>{ txt.dataset.editing='1'; txt.readOnly=false; txt.value=blank?'':pick.value; txt.focus(); if(!blank) txt.select(); };
-    txt.addEventListener('mousedown', e=>{ if(txt.dataset.editing) return; if(Date.now()-(+txt.dataset.pickAt||0)<20000){ e.preventDefault(); txt.dataset.pickAt=''; startEdit(false); return; } txt.dataset.pickAt=String(Date.now()); setTimeout(openPick,0); });
-    txt.addEventListener('keydown', e=>{ if(!txt.dataset.editing && /^\d$/.test(e.key)) startEdit(true); else if(!txt.dataset.editing && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); openPick(); } else if(txt.dataset.editing && e.key==='Enter'){ e.preventDefault(); txt.blur(); } else if(!txt.dataset.editing && (e.key==='Backspace'||e.key==='Delete')){ pick.value=''; paint(); } });
-    txt.addEventListener('blur', ()=>{ if(!txt.dataset.editing) return; const raw=txt.value.trim(), d=raw==='' ? '' : SY.parseDateText(raw); delete txt.dataset.editing; txt.readOnly=true;
-      if(d===null){ toast('날짜를 알아볼 수 없습니다. 2026-12-05 · 12/5 처럼 적어 주세요.'); paint(); return; } pick.value=d; paint(); });
-    pick.addEventListener('input', paint); pick.addEventListener('change', paint); paint();
-  }
+  function makeDateBox(pick){ SY.dateBox(pick, {bad:toast, clearKey:true}); }   // 공통 날짜 칸 (js/common.js SY.dateBox · 위 dateBox 가 그려 둔 .dtxt 를 씀 · Backspace 로 비움)
   function formRow(){
     const M=$('#modal'), g=k=>{ const el=M.querySelector(`[data-f="${k}"]`); return !el ? undefined : el.classList.contains('rte-ed') ? h2m(el) : el.type==='checkbox' ? el.checked : String(el.value).replace(/\r/g,'').trim(); };
     const kind=form.kind, data={};

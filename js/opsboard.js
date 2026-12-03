@@ -9,8 +9,8 @@ const $ = s => document.querySelector(s);
 const esc = SY.esc;   // 공통 도구 (js/common.js)
 const user = opsUser();
 const P = OPS_PAGE.key;   // 이 페이지 (공유 기록 통화 구분 · 브라우저 사본 이름에 씀)
-const won = n => (Math.round(+n||0)).toLocaleString('ko-KR');
-function toast(m){ const t=$('#toast'); t.textContent=m; t.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>t.hidden=true, 2600); }
+const won = SY.won;   // 공통 (js/common.js)
+function toast(m){ SY.toast(m, 2600); }   // 공통 (js/common.js)
 
 const B = OPS_PAGE;   // 이 페이지의 칸 · 목록 열 (js/lost.js 등 페이지 파일이 먼저 만들어 둠)
 document.title = `${B.title} · 사유원 운영 보조 시스템`;
