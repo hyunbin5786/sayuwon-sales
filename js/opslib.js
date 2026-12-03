@@ -148,7 +148,7 @@ const opsWorkId = ym => 'work'+String(ym).replace('-','');   // 달 줄 id (서�
 // ===== 휴가 신청 (2026-12-02 운영팀 「개인이 미리 연차나 반차 신청한 게 뜨게 · 모두에게 공유 · 캘린더에도」) =====
 //  공유 기록(calls) 신청 하나 = 한 줄 id lv{…} (통화 구분 「휴가」) {name, kind, d1, d2, memo, at, by, cancel:{at, by}|null, log:[]} — 취소는 지우지 않고 cancel 에 적음
 //  신청 · 목록 · 취소 = 근무일정표 (js/work.js lv…) · 근무일정표 캘린더 이름표 · 첫 화면 캘린더 「근무」 줄(js/portal.js calWorkHTML)이 읽음
-const OPS_LV_KINDS = ['연차', '오전 반차', '오후 반차', '반반차', '대체 휴무', '병가', '경조 휴가', '기타'];
+const OPS_LV_KINDS = ['연차', '오전 반차', '오후 반차', '반반차', '대체 휴무', '병가', '경조 휴가', '출장', '기타'];   // 출장 = 2026-12-03 운영팀 보고 양식에 있음 · 하루 휴가처럼 휴무 줄로 · 출근으로 셈
 const OPS_LV_HALF = ['오전 반차', '오후 반차', '반반차'];   // 하루 안 (끝 날짜 없음)
 function opsLeaves(items){ return (items||[]).filter(it=>!it.deleted && it.callType==='휴가').map(it=>{ let h=null; try{ h=JSON.parse(it.history||'null'); }catch(_){}
   return h && !h.cancel && h.name && h.d1 ? {...h, id:it.id, d2:(h.d2 && h.d2>=h.d1) ? h.d2 : h.d1} : null; }).filter(Boolean).sort((a,b)=>a.d1.localeCompare(b.d1) || String(a.name).localeCompare(String(b.name), 'ko')); }

@@ -157,7 +157,7 @@
       dflt:L.filter(x=>x.k==='dflt').length, lv:L.reduce((s,x)=>s+lvDays(x), 0), sub:L.filter(x=>x.k==='sub').length}; }
   const sumHelp = () => { const DF=attDef(); return `<p><b>출근</b> = 출근한 날 / 근무일</p><ul>`
     + `<li>근무일 = 이 달 근무표에 근무로 잡힌 날 · 대체 휴무인 날은 뺌</li>`
-    + `<li>출근한 날 = 오늘까지 출근이나 퇴근을 찍은 날 + 찍지 않아 기본 시각으로 채운 날 + 근무일에 쓴 휴가(연차 · 반차 · 경조 휴가 · 병가 · 기타)</li>`
+    + `<li>출근한 날 = 오늘까지 출근이나 퇴근을 찍은 날 + 찍지 않아 기본 시각으로 채운 날 + 근무일에 쓴 휴가(연차 · 반차 · 경조 휴가 · 병가 · 출장 · 기타)</li>`
     + `<li>기본값 = 근무일인데 출근이나 퇴근을 찍지 않은 지난 날 — 기본 설정(출근 ${esc(DF.in)} · 퇴근 ${esc(DF.out)})으로 채워 근무 시간에 넣음</li>`
     + `<li>연차 같은 유급 휴가를 쓴 날은 출근한 것으로 봄(연차 출근율을 셀 때 유급 휴가 쓴 날은 출근으로 보는 고용노동부 해석) · 대체 휴무는 그날이 휴일로 바뀐 것이라 근무일이 아님 · 경조 휴가 · 병가는 회사 규정에 따름 — 노무 담당 확인 필요</li></ul>`; };
   $('#sumHelpBtn').onclick = () => { const b=$('#sumHelpBtn'), h=$('#sumHelp'), on=h.hidden; if(on) h.innerHTML=sumHelp(); h.hidden=!on; b.setAttribute('aria-expanded', String(on)); b.classList.toggle('on', on); };
