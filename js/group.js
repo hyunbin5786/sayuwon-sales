@@ -4907,8 +4907,12 @@ function checkTbdPopup(force){
 //  「이 시각의 알림을 봤다」는 기록은 알림을 띄울 때 이미 적으므로(SY_ALERT.mark · js/common.js) 닫을 때 따로 할 일은 없음 — 어떻게 닫아도 다음 알림 시각까지 다시 뜨지 않음
 //  휴대폰 (2026-11-27 오후): 휴대폰 브라우저는 알림 창을 작은 창이 아니라 「새 탭」으로 열어 창 자체의 닫는 단추가 없다 → 휴대폰(폭 700px 아래 · 손가락으로 쓰는 기기)에서만 오른쪽 위 × 를 보임. PC 의 작은 알림 창은 그대로(× 없음)
 //  × = ① 이 시각의 알림을 본 것으로 적고(주소로 직접 연 알림도 닫으면 다음 알림 시각까지 다시 안 뜸) ② 탭을 닫음(알림이 연 탭이면 닫히고 보던 탭이 다시 보임) ③ 안 닫히면 뒤로 가기 ④ 돌아갈 곳이 없으면 첫 화면
+//  2026-12-04 휴대폰은 알림을 새 탭이 아니라 그 화면 위 창(나의 할일 창 · js/menu.js openMyPop)에 넣어 띄움(SY_ALERT.show) → 그 안이면(ALERT_IN) × · Esc = 바깥 화면이 창을 닫음 · 「열기」 = 바깥 화면이 그 곳으로
+const ALERT_IN = ALERT_WIN && window.parent!==window;
+const alertUp = (ev, url) => { try{ window.parent.postMessage(url ? {type:'sy-my', ev, url} : {type:'sy-my', ev}, location.origin); }catch(_){} };
 function alertWinClose(){
   try{ const k=SY_ALERT.keyNow(); if(k) SY_ALERT.mark(k); }catch(_){}
+  if(ALERT_IN){ alertUp('close'); return; }
   try{ window.close(); }catch(_){}
   setTimeout(()=>{ if(window.closed) return;   // 닫혔으면 여기까지 오지 않거나 closed
     const home=()=>{ location.replace('index.html'); };
@@ -4916,8 +4920,9 @@ function alertWinClose(){
 }
 $('#tbdLater').onclick=()=>{ if(ALERT_WIN){ alertWinClose(); return; } $('#tbdModal').hidden=true; };
 if(ALERT_WIN){ document.title='과업 알림 · 사유원';
-  { const mq=matchMedia('(max-width:700px),(pointer:coarse)'), px=()=>{ $('#tbdLater').hidden=!mq.matches; }; px(); try{ mq.addEventListener('change', px); }catch(_){} }
-  document.addEventListener('keydown', e=>{ if(e.key==='Escape') window.close(); });
+  { const mq=matchMedia('(max-width:700px),(pointer:coarse)'), px=()=>{ $('#tbdLater').hidden=!ALERT_IN && !mq.matches; }; px(); try{ mq.addEventListener('change', px); }catch(_){} }
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ if(ALERT_IN) alertUp('close'); else window.close(); } });
+  if(ALERT_IN) document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest('[data-attgo]')){ e.preventDefault(); e.stopImmediatePropagation(); alertUp('go', 'index.html#att'); } }, true);   // 근태 「열기」 = 바깥 화면의 근태 창
   setInterval(()=>{ if(window.__tasksReady) checkTbdPopup(true); }, 60000);   // 열어 둔 알림 창은 1분마다 새로 (다른 화면에서 끝낸 것은 사라짐)
   let aT=0; SY.live.on(()=>{ clearTimeout(aT); aT=setTimeout(()=>{ if(window.__tasksReady && !document.querySelector('#tbdList input:disabled')) checkTbdPopup(true); }, 150); }); }   // 2026-11-27: 다른 화면에서 과업을 끝내거나 다시 열면 1분을 기다리지 않고 바로 (알림 창의 줄 수가 나의 할일과 어긋나 보이지 않게 · 이 창에서 체크해 저장 중이면 그 저장이 끝난 뒤 다시 그림)
 // 과업 하나 완료 (열어 둔 예약이면 화면의 과업, 아니면 저장된 기록을 고쳐 저장)
@@ -4957,6 +4962,7 @@ $('#tbdList').addEventListener('click', e=>{
   // 「열기」만 있음 (2026-11-26: 「완료」 버튼은 없앰). 단체 = 그 예약 · 개인 = 개인고객 화면의 그 통화 · 업무 = 나의 할일 · 견적 = 견적서 화면
   const d=e.target.dataset, kind = d.tbdopen ? 'g' : d.popen2 ? 'p' : d.aopen; if(!kind) return;
   const url = kind==='go' && OPS_LINK_OK.test(d.gourl||'') ? d.gourl : kind==='g' ? 'group.html?open='+encodeURIComponent(d.tbdopen) : kind==='p' ? 'personal.html?open='+encodeURIComponent(d.popen2) : kind==='quote' ? 'document/index.html' : './#mypop';   // go = 이어진 곳 (2026-12-01)
+  if(ALERT_IN){ if(kind==='my') location.href='group.html?my=1&embed=1&t='+Date.now(); else alertUp('go', url); return; }   // 휴대폰 화면 위 창 안 (2026-12-04): 업무 = 같은 창에서 나의 할일 · 나머지 = 바깥 화면이 그 곳으로
   if(ALERT_WIN){ window.open(url, '_blank'); return; }   // 알림 창: 새 탭에서 엶 (알림 창은 그대로)
   $('#tbdModal').hidden=true;
   if(kind==='g'){ const r=cache.find(x=>x.id===d.tbdopen); if(r) openRecordG(r); return; }

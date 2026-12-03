@@ -1464,9 +1464,10 @@ body:has(.modal:not([hidden]),.sy-set:not([hidden])) #fakeBar{display:none}   /*
 .my-tabsel{display:none}   /* 구분 드롭다운은 휴대폰에서만 (아래) */
 /* ===== 나의 할일 · 휴대폰 (2026-11-26 · 너비 700px 아래): 한 줄(1열)로 · 탭은 제목 아래 한 줄 가득 · 체크 칸과 글자를 키움. 메뉴 맨 위 「나의 할일」로 엶 (js/menu.js) ===== */
 @media (max-width:700px){
-  /* 2026-12-03 운영팀 「나의 할일을 눌러도 메뉴가 뜨도록 · 그냥 하나의 메뉴처럼」: 단체 화면에서 연 나의 할일도 머리줄 바로 아래부터(--sy-hd-h · js/menu.js) · 머리줄이 위 → ☰ 메뉴가 늘 눌림 (다른 화면은 css/mypop.css) */
-  html:not(.my-only):not(.my-embed) #myModal{top:var(--sy-hd-h,0px);background:var(--bg)}
-  html:not(.my-only):not(.my-embed):has(#myModal:not([hidden])) body > header:first-of-type{z-index:21}
+  /* 2026-12-04 운영팀 「위아래 옆을 다 채우지 말고 좀 여백을 둬서 모달인 것처럼」: 단체 화면에서 연 나의 할일도 다른 화면(css/mypop.css)과 같은 여백 있는 창 — 위 · 아래 12 · 옆 8 · 창 안에서만 스크롤
+     (2026-12-03 의 「머리줄 아래부터 채움 · ☰ 메뉴가 늘 눌림」을 바꿈) */
+  html:not(.my-only):not(.my-embed) #myModal{align-items:stretch;overflow:hidden;padding:calc(12px + env(safe-area-inset-top,0px)) 8px calc(12px + env(safe-area-inset-bottom,0px))}
+  html:not(.my-only):not(.my-embed) #myModal > section{width:100%;max-height:none;margin:0;box-sizing:border-box;border-radius:var(--r-10);box-shadow:var(--shadow-4);overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
   html.my-only #myModal{padding:10px 10px 24px}
   #myModal > section > h2{flex-wrap:wrap;gap:8px;align-items:center}
   #myModal > section > h2 > .row-btns{margin-left:auto}

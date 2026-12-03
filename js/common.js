@@ -511,9 +511,20 @@ const SY_ALERT = (function(){
   let pend=null;   // 누르기를 기다리는 알림 {keys, only(null = 전체), fallback}
   //  2026-12-03 휴대폰(폭 700 아래 · 손가락으로 쓰는 기기)에서는 저절로 띄우지 않음 — 운영팀 「다른 탭으로 열리니까 불편해」 (휴대폰 브라우저는 알림 창을 새 탭으로 엶)
   //  창 · 화면 안 팝업 · 「처음 누를 때 열기」 모두 안 함 · 본 것으로도 적지 않음(PC 는 그대로) · 나의 할일은 사람이 직접 열면 그대로 · 판단은 화면 아래 팝업 안내 줄과 같은 기준(맨 바깥 창의 폭)
+  //  2026-12-04 바뀜 — 운영팀 「다른 탭으로 넘어가지 말고 그냥 그 화면에서 모달 · 여백을 둬서 모달인 것처럼」: 휴대폰은 새 창을 열어 보지 않고 지금 화면(맨 바깥) 위의 창으로 바로 띄움
+  //  = 나의 할일 창(.mypop · js/menu.js openMyPop · 휴대폰 모양 css/mypop.css)에 알림 창(group.html?alert=1)을 넣어 보임 · 나의 할일 · 근태 창이 떠 있으면 닫을 때까지 기다림(1분마다 다시 봄)
+  //  창 틀이 없는 화면이면 그 화면 안 팝업(fallback) · 그것도 없으면 다음에 (본 것으로 적지 않음)
   const mobile = () => { try{ return navigator.maxTouchPoints>0 && topWin().innerWidth<700; }catch(_){ return false; } };
+  let domWait=false;
+  const inPage = (fallback, q) => { try{ const T=topWin(), D=T.document;
+    if((typeof T.myPopOpen==='function' && T.myPopOpen()) || D.querySelector('.att-modal:not([hidden]),#syPopGuide')) return false;
+    if(typeof T.openMyPop!=='function' && typeof T.syMyPop==='function') T.syMyPop();
+    if(typeof T.openMyPop==='function'){ T.openMyPop('group.html?alert=1'+(q||'')); return true; }
+    if(fallback){ fallback(); return true; } }catch(_){} return false; };
   const show = (fallback, count, key, text, q) => {   // q = 알림 창 주소에 덧붙임 (2026-12-02 · 시각 알림은 '&only=그 과업들' — 그 과업만 보임)
-    if(mobile()) return;
+    if(mobile()){ const k=key||keyNow(); if(!k || seen(k)) return;
+      try{ const D=topWin().document; if(D.readyState==='loading'){ if(!domWait){ domWait=true; D.addEventListener('DOMContentLoaded', ()=>{ domWait=false; show(fallback, count, key, text, q); }, {once:true}); } return; } }catch(_){}   // 창 틀(js/menu.js)은 화면 맨 끝에 읽힘 — 다 읽은 뒤에
+      if(inPage(fallback, q)) mark(k); return; }
     const k=key||keyNow(); if(!k || seen(k) || (pend && pend.keys.includes(k))) return;
     const quiet=!userActive();   // 사람이 누르지 않은 때 연 결과만 「팝업 허용 여부」로 적음
     if(openWin(null, pend ? '' : q)){ if(quiet) setPop(true); mark(k); if(pend){ pend.keys.forEach(mark); disarm(); } return; }

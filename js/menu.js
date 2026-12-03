@@ -48,7 +48,8 @@ window.syMyPop = (function(){
       if(!document.querySelector('link[href*="mypop.css"]')){ const l=document.createElement('link'); l.rel='stylesheet'; l.href=base+'css/mypop.css?v='+VER; document.head.appendChild(l); }
       pop=document.createElement('div'); pop.className='mypop'; pop.hidden=true; pop.innerHTML='<div class="box"><iframe title="나의 할일"></iframe></div>'; document.body.appendChild(pop); }
     const fr=pop.querySelector('iframe'), close=()=>{ pop.hidden=true; fr.src='about:blank'; };
-    window.openMyPop = () => { fr.src=base+'group.html?my=1&embed=1&t='+Date.now(); pop.hidden=false; };   // 어디서든 메인부터 (2026-11-19) · 휴대폰은 머리줄 아래부터(css/mypop.css · --sy-hd-h)
+    window.openMyPop = path => { fr.src=base+(typeof path==='string' && path ? path : 'group.html?my=1&embed=1')+'&t='+Date.now(); fr.title = /[?&]alert=1/.test(path||'') ? '과업 알림' : '나의 할일'; pop.hidden=false; };   // 어디서든 메인부터 (2026-11-19) · path = 휴대폰 과업 알림(group.html?alert=1 · 2026-12-04 SY_ALERT.show)
+    window.myPopOpen = () => !pop.hidden;
     window.addEventListener('message', e=>{ if(!e.data || e.data.type!=='sy-my' || e.source!==fr.contentWindow) return; if(e.data.ev==='close') close();
       if(e.data.ev==='go' && e.data.url==='index.html#att' && window.syAtt){ close(); window.syAtt.open(); return; }   // 근태 (2026-12-01): 이 화면에서 근태 창
       if(e.data.ev==='go' && (/^(?:[a-z][a-z0-9-]*\.html|document\/)(?:[?#].*)?$/.test(e.data.url||''))){ close(); location.href=base+e.data.url; } });   // 과업 줄 → 그 화면으로 (2026-11-30 다른 화면에서 생긴 과업도 — js/opslib.js OPS_LINK_OK 와 같은 모양만)
