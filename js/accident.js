@@ -452,7 +452,7 @@ function accTcPaint(){ const r=accTcCur();
     + `<div class="row-btns">${r.base ? `<button type="button" class="btn" id="atcReset">처음으로</button>` : `<button type="button" class="btn" id="atcDel">이 과업 빼기</button>`}</div>`;
   // 2026-12-03 공통 설정 창(헌법 열둘): 사이드바 = 과업 목록(고른 과업만 오른쪽에 칸) · 「＋ 과업 추가」 · 「저장」 = × 왼쪽
   const m=document.getElementById('accTcfgModal'), wi=k=>ACC_WHENS.findIndex(w=>w[0]===k);
-  document.getElementById('accTcfgBody').innerHTML = accTc.list.length ? [...accTc.list].sort((a,b)=>wi(a.when)-wi(b.when)).map(x=>`<section class="sy-setsec" data-sec="${esc(x.id)}" data-label="${esc((x.title||'(이름 없음)')+(x.off?' · 꺼짐':''))}" data-group="${esc(accWhenLabel(x.when))}">${x.id===accTc.sel ? `<div class="atc-pane">${pane}</div>` : ''}</section>`).join('')
+  document.getElementById('accTcfgBody').innerHTML = accTc.list.length ? [...accTc.list].sort((a,b)=>wi(a.when)-wi(b.when)).map(x=>`<section class="sy-setsec" data-nohead data-sec="${esc(x.id)}" data-label="${esc((x.title||'(이름 없음)')+(x.off?' · 꺼짐':''))}" data-group="${esc(accWhenLabel(x.when))}">${x.id===accTc.sel ? `<div class="atc-pane">${pane}</div>` : ''}</section>`).join('')
     : `<section class="sy-setsec" data-sec="none" data-label="과업 없음">${pane}</section>`;
   m.querySelector('.sy-setwin').dataset.setOn = accTc.sel || 'none';
   SY.setWin(m, {onShow:k=>{ if(k===accTc.sel || !accTc.list.some(x=>x.id===k)) return; accTc.sel=k; accTcPaint(); }});

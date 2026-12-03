@@ -1563,7 +1563,7 @@ html.alert-only #tbdList{flex:1 1 auto;min-height:0;margin-bottom:0;overflow-x:h
 html.alert-only #tbdList > li{flex:none}
 html.alert-only #tbdList li .who{min-width:0;overflow-wrap:anywhere}
 @media (max-width:700px){
-  html.alert-only #tbdModal button.win-x{top:4px;right:4px;width:44px;height:44px}   /* 손가락으로 누르기 쉬운 크기 (색 · 굵기는 공통 모양 css/menu.css .win-x) */
+  html.alert-only #tbdModal button.win-x{top:6px;right:6px}   /* 자리만 (모양 · 크기는 공통 css/menu.css .win-x) */
   html.alert-only #tbdModal .panel > h2{padding-right:40px}
   #tbdList .my-ck{padding:12px 10px;margin:-12px -6px -12px -10px}   /* 체크 칸 둘레까지 눌림 (보이는 크기 · 자리는 그대로에 가깝게) */
 }

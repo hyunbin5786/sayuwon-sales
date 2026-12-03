@@ -399,7 +399,7 @@ function tcfgTableHTML(){
 function tcfgPaint(){ const d=tcfgDraft; if(!d) return; const m=$('#tcfgModal'), body=$('#tcfgBody'), on = tcfgView==='table' ? 'table' : tcfgOpenId;
   const st=body.scrollTop, items=tcfgItems();
   body.innerHTML = `<section class="sy-setsec" data-sec="table" data-label="한눈에 보기" data-group="보기">${on==='table' ? tcfgTableHTML() : ''}</section>`
-    + items.map(it=>`<section class="sy-setsec" data-sec="${esc(it.T)}" data-label="${esc(tcfgLabel(it))}" data-group="과업 ${items.length}"${!tcfgMatch(it) && it.T!==on ? ' data-hide="1"' : ''}>${it.T===on ? tcfgEdHTML(it.T, it.c, it.builtin, it.id) : ''}</section>`).join('');
+    + items.map(it=>`<section class="sy-setsec" data-sec="${esc(it.T)}" data-label="${esc(tcfgLabel(it))}" data-group="과업 ${items.length}" data-nohead${!tcfgMatch(it) && it.T!==on ? ' data-hide="1"' : ''}>${it.T===on ? tcfgEdHTML(it.T, it.c, it.builtin, it.id) : ''}</section>`).join('');
   m.querySelector('.sy-setwin').dataset.setOn = on; SY.setWin(m);
   if(body.dataset.T===on) body.scrollTop=st; else body.scrollTop=0; body.dataset.T=on;
   tcfgPaintList(); }

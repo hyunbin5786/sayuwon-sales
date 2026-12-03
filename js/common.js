@@ -178,7 +178,7 @@ const SY = Object.freeze({
   // ===== 설정 창 (2026-12-03 운영팀 「설정 ui 를 하나로 · 사이드바」 · 헌법 열둘 · 모양 css/menu.css 「설정 창」) =====
   //  settings({id, title, sections:[{key, label, html, group}], top:'창 단추 HTML', active, onShow(key, 칸), onClose()}) → 창을 만들거나(같은 id 면 다시 씀) 내용을 바꿈 → {root, win, body, sec(key), show(key), open(key), close(), refresh()}
   //   onClose 가 false 를 돌려주면 닫지 않음(저장 안 한 수정 확인 등) · × · Esc 로 닫힘 (바깥을 눌러도 닫히지 않음 — 적던 것이 날아가지 않게)
-  //  setWin(창 상자 .sy-setwin, {active, onShow}) = HTML 에 적어 둔 창 · 내용을 다시 그린 창의 사이드바를 (다시) 만듦 — 고른 항목은 그대로 · 항목 = .sy-setbody 바로 아래 .sy-setsec[data-sec][data-label] (data-group = 사이드바 묶음 이름)
+  //  setWin(창 상자 .sy-setwin, {active, onShow}) = HTML 에 적어 둔 창 · 내용을 다시 그린 창의 사이드바를 (다시) 만듦 — 고른 항목은 그대로 · 항목 = .sy-setbody 바로 아래 .sy-setsec[data-sec][data-label] (data-group = 사이드바 묶음 이름 · data-nohead = 항목 제목을 붙이지 않음 — 내용 맨 위에 이름 칸이 있는 항목)
   //  setShow(창, key) = 그 항목으로 옮김
   setWin: (win, o) => { if(!win) return null; if(!win.classList.contains('sy-setwin')) win = win.querySelector('.sy-setwin'); if(!win) return null;
     win._setO = {...(win._setO||{}), ...(o||{})};
@@ -190,7 +190,7 @@ const SY = Object.freeze({
     if(!top && win._setO.navTop){ top=document.createElement('div'); top.className='sy-setnavtop'; top.innerHTML=win._setO.navTop; nav.prepend(top); }
     [...nav.children].forEach(n=>{ if(n!==top) n.remove(); });
     const secs = [...body.querySelectorAll(':scope > .sy-setsec[data-sec]')]; let grp = null;
-    nav.insertAdjacentHTML('beforeend', secs.map(s=>{ if(!s.querySelector(':scope > .sy-setsec-h')) s.insertAdjacentHTML('afterbegin', `<h3 class="sy-setsec-h">${SY.esc(s.dataset.label||'')}</h3>`);
+    nav.insertAdjacentHTML('beforeend', secs.map(s=>{ if(!s.hasAttribute('data-nohead') && !s.querySelector(':scope > .sy-setsec-h')) s.insertAdjacentHTML('afterbegin', `<h3 class="sy-setsec-h">${SY.esc(s.dataset.label||'')}</h3>`);
       const g = s.dataset.group||'', head = g && g!==grp ? `<div class="sy-setgrp">${SY.esc(g)}</div>` : ''; grp = g;
       return head+`<button type="button" data-setgo="${SY.esc(s.dataset.sec)}"${s.dataset.hide?' hidden':''}>${SY.esc(s.dataset.label||s.dataset.sec)}</button>`; }).join(''));
     const want = win._setO.active && !win.dataset.setOn ? win._setO.active : win.dataset.setOn;
