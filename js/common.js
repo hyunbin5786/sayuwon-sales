@@ -227,6 +227,7 @@ const SY = Object.freeze({
   copy: async s => { s=String(s==null?'':s); try{ await navigator.clipboard.writeText(s); return true; }catch(_){}
     const t=document.createElement('textarea'); t.value=s; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.select(); let ok=false; try{ ok=document.execCommand('copy'); }catch(_){} t.remove(); return ok; },
   digits: s => String(s==null?'':s).replace(/\D/g,''),              // 숫자만 (전화번호 · 예약번호 견주기)
+  trimEdge: s => String(s==null?'':s).replace(/^[\s​-‍⁠﻿]+|[\s​-‍⁠﻿]+$/g,''),   // 맨 앞 · 맨 뒤 빈칸만 뺌 (띄어쓰기 · 탭 · 줄바꿈 · 전각 빈칸 · 폭 없는 빈칸 · BOM) · 가운데는 그대로 (헌법 열넷)
   key: s => String(s==null?'':s).replace(/\s/g,'').toLowerCase(),    // 견주기용 글자 (빈칸 없애고 소문자)
   won: n => Math.round(+n||0).toLocaleString('ko-KR'),               // 금액 글자 12,345 (원 단위 반올림)
   newId: (p, n) => (p||'')+Date.now().toString(36)+Math.random().toString(36).slice(2, 2+(n||4)),   // 새 기록 id (앞 글자 + 시각 + 무작위)
@@ -694,4 +695,21 @@ const SY_ALERT = (function(){
   document.addEventListener('click', e=>{ if(P && e.target.closest && e.target.closest('.whopop [data-wok]')){ e.preventDefault(); close(true); } });
   document.addEventListener('keydown', e=>{ if(P && e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); close(false); } }, true);
   addEventListener('scroll', e=>{ if(P && !P.box.contains(e.target)) close(true); }, true); addEventListener('resize', ()=>close(true));
+})();
+// ===== 붙여 넣을 때 앞뒤 빈칸 없애기 (2026-12-03 · 헌법 열넷): 모든 글자 칸에 저절로 — 화면에서 따로 할 일 없음 =====
+//  대상 = input(text · search · tel · email · url · number · type 없음) · textarea · contenteditable — 읽기 전용 · 꺼진 칸 · 비밀번호 · 파일 칸은 뺌
+//  다른 곳(전산 · 엑셀 · 메일)에서 복사한 글의 맨 앞 · 맨 뒤 빈칸만 SY.trimEdge 로 빼고 커서 자리에 넣음 · 가운데 빈칸 · 줄바꿈은 그대로 · 빼낼 것이 없으면 브라우저에 맡김
+//  execCommand('insertText') = 되돌리기(Ctrl+Z) 되고 input 이벤트가 나감(저장 · 노란 점 · 전화 모양) · 안 되면 setRangeText + input 이벤트
+//  빼려면 칸(이나 감싼 상자)에 data-notrim · 화면이 먼저 처리한 붙여넣기(사진 붙여넣기 등 preventDefault)는 건드리지 않음 — 그래서 window 에서 맨 나중에 받음
+(function(){ const TXT=/^(text|search|tel|email|url|number)$/;
+  const target = el => { if(!el || el.nodeType!==1 || el.readOnly || el.disabled || el.closest('[data-notrim]')) return null;
+    if(el.tagName==='TEXTAREA') return el; if(el.tagName==='INPUT') return TXT.test(el.type) ? el : null;
+    const ce=el.closest('[contenteditable]'); return ce && ce.isContentEditable ? ce : null; };
+  addEventListener('paste', e=>{ if(e.defaultPrevented || !e.clipboardData) return; const el=target(e.target); if(!el) return;
+    const raw=e.clipboardData.getData('text/plain'); if(!raw) return; const t=SY.trimEdge(raw); if(t===raw) return;
+    e.preventDefault(); if(!t) return; let ok=false; try{ ok=document.execCommand('insertText', false, t); }catch(_){}
+    if(ok) return;
+    if(el.isContentEditable){ const s=getSelection(); if(!s.rangeCount) return; const r=s.getRangeAt(0); r.deleteContents(); const n=document.createTextNode(t); r.insertNode(n); r.setStartAfter(n); r.collapse(true); s.removeAllRanges(); s.addRange(r); }
+    else { try{ el.setRangeText(t, el.selectionStart, el.selectionEnd, 'end'); }catch(_){ el.value=t; } }   // number · email 은 커서 자리를 못 읽음 → 칸 전체
+    el.dispatchEvent(new Event('input', {bubbles:true})); });
 })();
