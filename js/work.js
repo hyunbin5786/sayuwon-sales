@@ -35,12 +35,19 @@
   const inTeam = (n, t) => !t || opsTeamOf(teamH, n)===t;   // t 가 비면(팀 없음) 모두
   const rowsOf = v => opsWorkRows(items, v);
   const teamLab = t => t ? (opsTeamName(teamH, t) || ((((rowsOf(ym).find(r=>r.team===t))||{}).W)||{}).teamName || '지운 팀') : '팀 없음';
-  //  이 달에 고를 수 있는 팀 = 팀 목록 + 근무표가 남은 지운 팀 + 팀 없음(그 줄이 있거나 팀을 하나도 정하지 않았으면)
-  const teamIds = () => { const R=rowsOf(ym), T=TEAMS().map(t=>t.id); R.forEach(r=>{ if(r.team && !T.includes(r.team)) T.push(r.team); }); if(R.some(r=>!r.team) || !TEAMS().length) T.unshift(''); return T; };
+  //  근무표를 쓰는 팀 = 어느 달이든 근무표를 만든 적이 있는 팀 (2026-12-03 운영팀 「모든 팀에 대해서 다 근무 일정표를 넣지는 않을거야」 — 드롭다운에는 이 팀들만 · 새 팀은 「＋ 팀 근무표 만들기」)
+  const usedTeams = () => { const S=new Set(); items.forEach(it=>{ const m=!it.deleted && String(it.id||'').match(/^work\d{6}(t[a-z0-9]+)$/); if(m) S.add(m[1]); }); return S; };
+  //  이 달 드롭다운의 팀 = 근무표를 쓰는 팀(팀 목록 순서) + 이 달 근무표가 남은 지운 팀 + 팀 없음(이 달에 그 줄이 있거나 팀을 하나도 정하지 않았으면)
+  const teamIds = () => { const R=rowsOf(ym), U=usedTeams(), T=TEAMS().map(t=>t.id).filter(id=>U.has(id)); R.forEach(r=>{ if(r.team && !T.includes(r.team)) T.push(r.team); }); if(R.some(r=>!r.team) || !TEAMS().length) T.unshift(''); return T; };
+  //  이 달에 아직 근무표가 없는 팀 (만들기 창의 팀 고르기)
+  const freeTeams = () => { const R=rowsOf(ym); return TEAMS().filter(x=>!R.some(r=>r.team===x.id)); };
   function pickTeam(){ const T=teamIds(), R=rowsOf(ym); if(team!=null && T.includes(team)) return team;
     const mine=opsTeamOf(teamH, me), withMe=R.filter(r=>(r.W.staff||[]).includes(me)); if(withMe.length) return (withMe.find(r=>r.team===mine)||withMe[0]).team;
-    if(mine) return mine; const has=T.find(t=>R.some(r=>r.team===t)); return has!=null ? has : (T[0]||''); }
-  const teamPaint = () => { const s=$('#teamSel'), T=teamIds(); s.innerHTML=T.map(t=>`<option value="${esc(t)}"${t===team?' selected':''}>${esc(teamLab(t))}</option>`).join(''); s.hidden = !TEAMS().length && T.length<2; };
+    if(mine && T.includes(mine)) return mine; const has=T.find(t=>R.some(r=>r.team===t)); if(has!=null) return has;
+    return T.length ? T[0] : (mine || (TEAMS()[0]||{}).id || ''); }
+  const teamPaint = () => { const s=$('#teamSel'), T=teamIds(); if(team!=null && !T.includes(team)) T.push(team);
+    s.innerHTML=T.map(t=>`<option value="${esc(t)}"${t===team?' selected':''}>${esc(teamLab(t))}</option>`).join('') + (loaded && freeTeams().length ? '<option value="__new">＋ 팀 근무표 만들기</option>' : '');
+    s.hidden = !TEAMS().length && T.length<2; };
   const urlSet = () => history.replaceState(null, '', location.pathname+'?ym='+ym+(team ? '&team='+team : ''));
   const wOf = () => opsWorkNorm(hist(opsWorkId(ym, team)), cfg);
   const tLab = () => team ? ' '+teamLab(team) : '';   // 제목 · 파일 이름에 붙는 팀 이름
@@ -92,7 +99,9 @@
 
   // ---------- 그리기 ----------
   //  팀 바꿔 보기 · 만들 때 팀 고르기 (2026-12-03)
-  $('#teamSel').addEventListener('change', e=>{ team=e.target.value; W=wOf(); medit=false; urlSet(); render(); });
+  $('#teamSel').addEventListener('change', e=>{ let v=e.target.value;
+    if(v==='__new'){ const F=freeTeams(), mine=opsTeamOf(teamH, me); if(!F.length){ teamPaint(); return; } v=(F.find(x=>x.id===mine)||F[0]).id; team=v; W=wOf(); medit=false; urlSet(); render(); ruleOpen(v); return; }   // 「＋ 팀 근무표 만들기」 = 이 달에 근무표가 없는 팀(내 팀 먼저)으로 옮겨 만들기 창
+    team=v; W=wOf(); medit=false; urlSet(); render(); });
   $('#ruleTeam').addEventListener('change', e=>{ if(!W) ruleOpen(e.target.value); });
   function render(){
     $('#ymLabel').textContent=ymLab(ym); teamPaint();
@@ -250,8 +259,10 @@
     box.innerHTML = SY.whoBtn({sel:A, names:memNames, def:'선택', need:1, attrs:'data-admfirst="1" aria-label="근태 관리자"'+(isAdm() ? '' : ' disabled'), cls:'sy-sel wk-admpick', title:A.length ? A.map(show).join(', ') : '근태 관리자 선택'});
     const b=box.firstElementChild; if(b && A.length) b.textContent=`${show(A[0])}${A.length>1 ? ` 외 ${A.length-1}` : ''}`; };
   document.addEventListener('sy-who', async e=>{ if(e.detail.ds.admfirst==null) return; const L=e.detail.list.slice(); if(!L.length) return;
-    try{ const next=await putRow(CFG, CFGT, h=>{ h=h||{}; const A=SY.names(h.attAdmins||''); if(A.length && !A.includes(me)) return null;   // 그사이 다른 사람이 정해 나는 관리자가 아니면 그대로
-        return {...h, attAdmins:L.join(', '), log:[...(h.log||[]), {at:new Date().toISOString(), by:me, what:`근태 관리자 ${L.join(', ')}`}].slice(-200)}; }, '근무일정표 설정 · 근태 관리자');
+    const t=team||'', tn=t ? teamLab(t)+' ' : '';   // 보고 있는 팀의 근태 관리자 (팀 없음 = 예전 attAdmins)
+    try{ const next=await putRow(CFG, CFGT, h=>{ h=h||{}; const A=SY.names(t ? ((h.attAdminsBy||{})[t]||'') : (h.attAdmins||'')); if(A.length && !A.includes(me)) return null;   // 그사이 다른 사람이 정해 나는 관리자가 아니면 그대로
+        const up = t ? {attAdminsBy:{...(h.attAdminsBy||{}), [t]:L.join(', ')}} : {attAdmins:L.join(', ')};
+        return {...h, ...up, log:[...(h.log||[]), {at:new Date().toISOString(), by:me, what:`${tn}근태 관리자 ${L.join(', ')}`}].slice(-200)}; }, '근무일정표 설정 · 근태 관리자');
       cfg=next || hist(CFG) || cfg; render();
       if(!next){ toast('근태 관리자만 바꿀 수 있습니다'); admThenSum=false; return; }
       toast('저장했습니다'); if(admThenSum && isAdm()){ admThenSum=false; sumPaint(); openM('#sumModal'); } }
@@ -320,8 +331,8 @@
   const LVT='휴가', md2 = x => x.d2 && x.d2!==x.d1 ? `${md(x.d1)} ~ ${md(x.d2)}` : md(x.d1);
   function lvPaint(){ const v=ym; $('#lvTitle').textContent=`${+v.slice(5)}월 휴가`;
     if(!loaded){ $('#lvBody').innerHTML=''; return; }
-    const L=opsLeaves(items).filter(x=>x.d1.slice(0,7)<=v && x.d2.slice(0,7)>=v), A=attAdm();
-    $('#lvBody').innerHTML = L.length ? `<ul class="wk-lvl">${L.map(x=>{ const can = x.name===me || x.by===me || (A.length && A.includes(me));
+    const L=opsLeaves(items).filter(x=>x.d1.slice(0,7)<=v && x.d2.slice(0,7)>=v);
+    $('#lvBody').innerHTML = L.length ? `<ul class="wk-lvl">${L.map(x=>{ const A=admOf(opsTeamOf(teamH, x.name)), can = x.name===me || x.by===me || (A.length && A.includes(me));   // 취소 = 본인 · 신청한 사람 · 그 사람 팀의 근태 관리자
         return `<li data-lv="${esc(x.id)}" class="${x.name===me ? 'me' : ''}${x.d2<today ? ' past' : ''}"><span class="wk-lvdt">${esc(md2(x))}</span><b>${esc(show(x.name))}</b><span class="wk-at lv">${esc(x.kind)}</span>${x.memo ? `<small>${esc(x.memo)}</small>` : ''}`
           + (can ? `<button type="button" class="btn sm" data-lvcx="${esc(x.id)}">취소</button>` : '') + `</li>`; }).join('')}</ul>`
       : '<p class="wk-none wk-sume">신청한 휴가가 없습니다.</p>'; }
@@ -526,7 +537,9 @@
   //  새 달은 지난달 것을 그대로 받아옴 (2026-12-01 운영팀 「우선 전달에 있는 것을 그대로」): 지난달의 근무자 · 근무 규칙 · 구분 → 지난달에 없던 새 멤버(뺀 사람 말고)는 뒤에 · 지난달이 없으면 설정
   //  팀 (2026-12-03): 만들 때 창 위 「팀」에서 고름(rteam · 그 달에 아직 근무표가 없는 팀만) · 근무자 = 그 팀의 지난달 근무자 + 그 팀 멤버(멤버관리의 팀) — 그 팀의 지난달이 없으면 그 팀 멤버 모두 (구분 · 규칙은 팀 없음의 지난달을 빌려 옴)
   let rteam='';
-  async function ruleOpen(t){ if(!W) await memP; if(!W) rteam = t!=null ? t : (team||''); const tm=W ? (team||'') : rteam, pv=opsYmAdd(ym,-1), P0=hist(opsWorkId(pv, tm)), P1=!P0 && tm ? hist(opsWorkId(pv)) : null;
+  async function ruleOpen(t){ if(!W) await memP;
+    if(!W){ rteam = t!=null ? t : (team||''); const F=freeTeams(); if(!rteam && F.length){ const mine=opsTeamOf(teamH, me); rteam = (F.find(x=>x.id===mine)||F[0]).id; } }   // 팀이 있으면 팀 없음 근무표는 새로 만들지 않음
+    const tm=W ? (team||'') : rteam, pv=opsYmAdd(ym,-1), P0=hist(opsWorkId(pv, tm)), P1=!P0 && tm ? hist(opsWorkId(pv)) : null;
     const prev=opsWorkNorm(P0||P1, cfg), out=new Set(cfg.out||[]);
     const staff = W ? (W.staff||[]) : P0 && (P0.staff||[]).length ? [...P0.staff.filter(n=>memNames.includes(n) && !out.has(n)), ...roster(tm).filter(n=>!P0.staff.includes(n))] : roster(tm);
     const TR=$('#ruleTeamRow'), TL=TEAMS().filter(x=>x.id===rteam || !rowsOf(ym).some(r=>r.team===x.id)); TR.hidden = !!W || !TL.length;
@@ -632,7 +645,9 @@
   // ---------- 근태 고침 사유 모아 보기 (2026-12-02 운영팀 「수정을 하면 사유를 입력하잖아 · 관리자가 모아서 다 볼 수 있도록」) ----------
   //  근태 줄 att{YYYYMM}… 의 수정 기록(log) 가운데 고친 것 — js/att.js 가 log 에 fix:{d, name, was:{in,out}, now:{in,out}, why, kind} 로 남김 · 그 전 것은 글(what)만
   //  보는 사람 = 설정 「근태 관리자」(cfg.attAdmins · 「A, B」) · 정하지 않았으면 모두
-  const attAdm = () => SY.names(cfg.attAdmins||'');
+  //   팀마다 따로 (2026-12-03 운영팀 「팀별 근태관리자는 달라 · 팀을 선택할 때 근태관리자도 같이」): cfg.attAdminsBy {팀 id:「A, B」} · 팀 없음(예전 근무표 · 팀이 없는 사람) = 예전 그대로 cfg.attAdmins
+  const admOf = t => SY.names(t ? ((cfg.attAdminsBy||{})[t]||'') : (cfg.attAdmins||''));
+  const attAdm = () => admOf(team||'');
   const isAdm = () => { const A=attAdm(); return !A.length || A.includes(me); };
   const stamp = at => { const t=new Date(at); return isNaN(t) ? String(at||'') : `${opsYmd(t).slice(5).replace('-','/')} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`; };
   //  2026-12-03 운영팀 「고침 사유를 수정 및 삭제를 할 수도 있으니」 → 근태 관리자가 사유 고치기 · 지우기 — 지우기는 줄을 남기고 「지움」 표시(fix.del) · 근태 줄의 log 에 한 줄 더 남김
