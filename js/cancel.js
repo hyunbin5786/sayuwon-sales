@@ -44,7 +44,7 @@
     const old=T.find(t=>t.it.id===tid), od=old ? old.j.d : null;
     if(od && od.owner===want && od.title===title) return;
     const same=od && od.owner===want, due=same ? (od.due||ymdNow()) : ymdNow();
-    const d={...(od||{}), title, repeat:'none', due, owner:want, memo:(od&&od.memo)||'', subs:[], done: same ? (od.done||{}) : {}, cm:{id:'cancel', keys:[r.id], made:String(r.at||at).slice(0,10), href:'cancel.html?open='+encodeURIComponent(r.id), by:me, at}};
+    const d={...(od||{}), title, repeat:'none', due, owner:want, memo:(od&&od.memo)||'', subs:[], list:SY_AUTO.listOf('cxtask'), done: same ? (od.done||{}) : {}, cm:{id:'cancel', keys:[r.id], made:String(r.at||at).slice(0,10), href:'cancel.html?open='+encodeURIComponent(r.id), by:me, at}};
     const log=[...((old && old.j.log)||[]), {at, by:me, what: !od ? `예약 취소 요청 담당 ${want}` : same ? '요청 내용 바뀜' : `담당 바꿈 ${od.owner||''} → ${want}`}].slice(-60);
     const item={id:tid, callType:TASK_TYPE, saved:(old && old.it.saved)||at, takenBy:me, owner:want, summary:`${title} · 반복 없음`.slice(0,120), history:JSON.stringify({kind:'task', d, log})};
     await SY.call({action:'put', item}); if(SY.live) SY.live.post({t:'put', item});

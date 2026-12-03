@@ -290,7 +290,7 @@ header .att-hbtn.done:hover{background:var(--green-86)}
   const schId=(name, d)=>'attsch'+String(d).replace(/-/g, '')+hash(name);
   qn('#attNYes').onclick=async()=>{ const b=qn('#attNYes'), C={...nCur}, id=schId(C.name, C.d); b.disabled=true; qn('#attNErr').textContent='';
     try{ await pull(); if(!items.some(x=>x.id===id && !x.deleted)){ const at=new Date().toISOString();
-        const d=SY.setOwners({title:`근무표 변경 · ${dlab(C.d)} 출근`, repeat:'none', due:C.d, memo:'', subs:[], list:'근태', link:{href:`work.html?open=${C.d}`, src:'근무일정표'}, attSched:C.d}, [C.name]);
+        const d=SY.setOwners({title:`근무표 변경 · ${dlab(C.d)} 출근`, repeat:'none', due:C.d, memo:'', subs:[], list:SY_AUTO.listOf('attsch'), link:{href:`work.html?open=${C.d}`, src:'근무일정표'}, attSched:C.d}, [C.name]);
         const item={id, callType:typeof OPS_TYPES!=='undefined' ? OPS_TYPES.task : '개인업무', saved:at, takenBy:ME, owner:C.name, summary:d.title.slice(0,120), history:JSON.stringify({kind:'task', d, log:[{at, by:ME, what:`근태 「출근 확인」에서 만듦 (근무표 ${C.off} · 출근함)`}]})};
         await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item}); items.push(item); }
       MN.hidden=true; toast('나의 할일에 「근무표 변경」을 넣었습니다'); document.dispatchEvent(new CustomEvent('sy-att', {detail:{name:C.name, d:C.d}})); }

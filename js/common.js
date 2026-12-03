@@ -178,7 +178,7 @@ const SY = Object.freeze({
   // ===== 설정 창 (2026-12-03 운영팀 「설정 ui 를 하나로 · 사이드바」 · 헌법 열둘 · 모양 css/menu.css 「설정 창」) =====
   //  settings({id, title, sections:[{key, label, html, group}], top:'창 단추 HTML', active, onShow(key, 칸), onClose()}) → 창을 만들거나(같은 id 면 다시 씀) 내용을 바꿈 → {root, win, body, sec(key), show(key), open(key), close(), refresh()}
   //   onClose 가 false 를 돌려주면 닫지 않음(저장 안 한 수정 확인 등) · × · Esc 로 닫힘 (바깥을 눌러도 닫히지 않음 — 적던 것이 날아가지 않게)
-  //  setWin(창 상자 .sy-setwin, {active, onShow}) = HTML 에 적어 둔 창 · 내용을 다시 그린 창의 사이드바를 (다시) 만듦 — 고른 항목은 그대로 · 항목 = .sy-setbody 바로 아래 .sy-setsec[data-sec][data-label] (data-group = 사이드바 묶음 이름 · data-nohead = 항목 제목을 붙이지 않음 — 내용 맨 위에 이름 칸이 있는 항목)
+  //  setWin(창 상자 .sy-setwin, {active, onShow, alerts}) = HTML 에 적어 둔 창 · 내용을 다시 그린 창의 사이드바를 (다시) 만듦 — 고른 항목은 그대로 · 항목 = .sy-setbody 바로 아래 .sy-setsec[data-sec][data-label] (data-group = 사이드바 묶음 이름 · data-nohead = 항목 제목을 붙이지 않음 — 내용 맨 위에 이름 칸이 있는 항목)
   //  setShow(창, key) = 그 항목으로 옮김
   setWin: (win, o) => { if(!win) return null; if(!win.classList.contains('sy-setwin')) win = win.querySelector('.sy-setwin'); if(!win) return null;
     win._setO = {...(win._setO||{}), ...(o||{})};
@@ -195,6 +195,7 @@ const SY = Object.freeze({
       return head+`<button type="button" data-setgo="${SY.esc(s.dataset.sec)}"${s.dataset.hide?' hidden':''}>${SY.esc(s.dataset.label||s.dataset.sec)}</button>`; }).join(''));
     const want = win._setO.active && !win.dataset.setOn ? win._setO.active : win.dataset.setOn;
     SY.setShow(win, secs.some(s=>s.dataset.sec===want) ? want : (secs[0] ? secs[0].dataset.sec : ''), 1);
+    if(typeof SY_AUTO!=='undefined') SY_AUTO.decorate(win);   // {alerts:'id'} 를 주면 제목 옆에 구분 이름표 (2026-12-04 · 아래 SY_AUTO · 헌법 열여섯)
     return win; },
   setShow: (win, key, keep) => { if(!win) return; if(!win.classList.contains('sy-setwin')) win = win.querySelector('.sy-setwin'); if(!win) return;
     const body = win.querySelector('.sy-setbody'); if(!body) return; let on = null;
@@ -220,7 +221,7 @@ const SY = Object.freeze({
     if(!root._setWired){ root._setWired = 1;
       win.querySelector(':scope > .win-x').addEventListener('click', ()=>api.close());
       root.addEventListener('keydown', e=>{ if(e.key==='Escape' && !root.hidden && !(e.target.dataset && e.target.dataset.editing)){ e.stopPropagation(); api.close(); } }); }   // 날짜를 직접 치는 중(data-editing)의 Esc 는 그 칸 것
-    SY.setWin(win, {active:o.active, onShow:o.onShow, onClose:o.onClose});
+    SY.setWin(win, {active:o.active, onShow:o.onShow, onClose:o.onClose, ...(o.alerts ? {alerts:o.alerts} : {})});   // alerts = 자동 알림 목록 id → 제목 옆 구분 이름표 (SY_AUTO)
     if(o.active) SY.setShow(win, o.active);
     return api; },
   //  copy(글): 클립보드에 넣음 (막혀 있으면 옛 방식으로) → true / false
@@ -447,6 +448,136 @@ const SY_TASK = (function(){
 //  2026-11-26: 브라우저는 「누르지도 않았는데 뜨는 새 창」을 막는다(팝업 허용을 해 둔 브라우저만 됨) → 막히면 그 시각 뒤 화면을 처음 누를 때 연다
 //  (누를 때 여는 창은 캘린더 ↗ 버튼처럼 팝업 허용 없이 열린다). 그래도 안 열리면 그 화면 안 팝업(fallback)으로.
 //  한 시각에 한 번: 본 시각을 이 브라우저(sayuwon_task_slot)에 적어 두어 다른 화면 · 다른 탭으로 옮겨도 다시 뜨지 않는다.
+// ===== 자동 알림 · 과업 목록 SY_AUTO (2026-12-04 운영팀 「알림 설정을 하나로 모아 · 하나의 api 로 여러 곳에」 · 헌법 열여섯) =====
+//  사이트가 저절로 만드는 알림 · 과업 · 공통 업무 · 팝업을 이 목록 한 곳에 적는다. 아래 곳들이 모두 이 목록을 읽는다 — 고칠 때는 이 줄 하나만:
+//   ① 첫 화면 머리줄 「알림」 단추(매뉴얼 왼쪽) → 모아보기 창 SY_AUTO.open() — 구분별 · 말풍선 · 「자세히 보기」(그림 SY_AUTO.wf) · 「설정 열기」
+//   ② 각 화면의 알림 관리 · 추후과업 관리 창의 제목 옆 구분 이름표 — SY.setWin(창, {alerts:'id'}) 또는 SY_AUTO.tag(id)
+//   ③ 첫 화면 공통 업무 「관리」의 기본 알림 목록(js/commonmgr.js CM_SYS = SY_AUTO.cmSys()) · 나의 할일 「구분」(SY_AUTO.listOf · ofTask)
+//  구분은 넷 뿐: 근태 · 운영 · 개인예약 · 단체예약 (나의 할일 구분 값: 근태 · 운영 · @personal · @group) — 새 자동 과업을 만들 때 d.list = SY_AUTO.listOf('id')
+//  한 줄 = {id, cat, name, kind(task 나의 할일 · common 첫 화면 공통 업무 · popup 저절로 뜨는 창), where(생기는 화면), when · due · who(짧은 말),
+//           go:{label, href}(설정이 있는 곳 · href 끝 #sy-alerts = 그 화면 머리줄 「알림 관리」를 엶 · #sy-open=단추id = 그 단추를 누름), wf:{from, act, to, row}(그림), cm:{…}(공통 업무 관리의 기본 알림)}
+const SY_AUTO = (function(){
+  const CATS = ['근태', '운영', '개인예약', '단체예약'];
+  const LIST_OF = {'근태':'근태', '운영':'운영', '개인예약':'@personal', '단체예약':'@group'};
+  const CM = '첫 화면 공통 업무 › 관리', CMGO = 'index.html#sy-open=cmMgrBtn', TC = '단체고객 응대 › 추후과업 메시지 관리', TCGO = 'group.html#sy-open=tcfgBtn', MYSET = '나의 할일 › 설정';
+  const L = [
+    // ---------- 근태 ----------
+    {id:'attout', cat:'근태', kind:'task', name:'퇴근 찍기', where:'근태', when:'근무하는 날 출근은 찍혔는데 퇴근을 아직 안 찍었으면', due:'오늘 · 기본 퇴근 시각', who:'본인', go:{label:'근무일정표 › 알림 관리', href:'work.html#sy-alerts'}, wf:{from:'첫 화면', act:'출근 찍힘 · 퇴근 아직', to:'task', row:'퇴근 찍기', src:'근태'}},
+    {id:'lvt', cat:'근태', kind:'task', name:'휴가 · 근태 과업 (승인신청서 · 출장 신청서 · 품의서 · 유류비 지불증)', where:'근무일정표', when:'근무일정표에서 휴가 · 출장을 신청하면 그 종류에 맞는 과업', due:'신청한 날 · 시작일 · 끝날 (종류마다)', who:'휴가 · 출장 낸 사람', go:{label:'근무일정표 › 알림 관리', href:'work.html#sy-alerts'}, wf:{from:'근무일정표', act:'휴가 신청 저장', to:'task', row:'승인신청서 · 연차', src:'근무일정표'}},
+    {id:'attsch', cat:'근태', kind:'task', name:'근무표 변경', where:'근태', when:'쉬는 날 출근이 찍혀 「출근함 · 근무표를 아직 못 바꿈」을 고르면', due:'그날', who:'본인', wf:{from:'근태 창', act:'출근함 · 근무표 못 바꿈', to:'task', row:'근무표 변경 · 출근', src:'근무일정표'}},
+    {id:'work', cat:'근태', kind:'common', name:'다음 달 근무표 만들기', where:'근무일정표', when:'매월 마지막 주 월요일부터 · 다음 달 근무표를 확정하면 빠짐', due:'마지막 주 월요일', who:'모두 (담당이 있으면 그 사람 나의 할일)', go:{label:'근무일정표 › 알림 관리', href:'work.html#sy-alerts'}, wf:{from:'달력', act:'마지막 주 월요일', to:'common', row:'다음 달 근무표 만들기'},
+      cm:{title:'다음 달 근무표 만들기', text:'근무일정표에서 휴무 규칙을 넣고 근무표를 짜서 확정', when:'매월 마지막 주 월요일 · 다음 달 근무표를 「확정」하면 빠짐 (담당이 있으면 그 사람의 개인 업무로 · 근무일정표 화면 머리줄 「알림」에서도 켜기 · 담당을 고침)', href:'work.html'}},
+    {id:'attin', cat:'근태', kind:'popup', name:'출근 찍기 (저절로)', where:'모든 화면', when:'그날 처음 사이트를 열면 출근이 찍힘 · 기본 출근 30분 뒤부터는 출근 시각을 묻는 창', due:'그날 처음 열 때', who:'본인', go:{label:'근무일정표 › 설정 (기본 출근 · 퇴근)', href:'work.html'}, wf:{from:'아침', act:'사이트 처음 열기', to:'popup', row:'출근 08:00 · 이후 출근?'}},
+    {id:'attmiss', cat:'근태', kind:'popup', name:'퇴근 안 찍은 날', where:'모든 화면', when:'이번 달 · 지난달에 출근만 있고 퇴근이 없는 날이 있으면', due:'사이트를 열 때', who:'본인', wf:{from:'지난 날', act:'퇴근 기록 없음', to:'popup', row:'퇴근을 찍지 않은 날'}},
+    {id:'attoff', cat:'근태', kind:'popup', name:'쉬는 날 출근 확인', where:'모든 화면', when:'근무표에 쉬는 날 · 휴가인데 출근이 찍히면', due:'출근이 찍힐 때', who:'본인', wf:{from:'근무표', act:'쉬는 날 출근 찍힘', to:'popup', row:'출근 안 함 / 출근함'}},
+    // ---------- 운영 ----------
+    {id:'dstatus', cat:'운영', kind:'common', name:'예약 현황 공유 (매일 아침)', where:'예약 현황 공유', when:'08:30 까지 아무도 안 했으면 공통 업무 · 09:00 지나면 마감 팝업', due:'매일 09:00', who:'모두 · 담당이 있으면 담당 나의 할일', go:{label:'예약 현황 공유 › 알림 관리', href:'status.html#sy-alerts'}, wf:{from:'예약 현황 공유', act:'08:30 · 엑셀 아직', to:'common', row:'예약 현황 공유 · 09:00 마감'},
+      cm:{title:'예약 현황 공유', text:'', when:'매일 아침 · 공통 업무에 띄울 시각(처음 08:30)까지 아무도 안 했으면 · 마감 그날 09:00 (그 화면에서 엑셀을 넣으면 빠짐 · 마감까지 안 하면 담당에게(없으면 모두에게) 팝업 · 시각 · 팝업 · 담당은 예약 현황 공유 화면 머리줄 「알림 관리」에서도 고침)', href:'status.html', noText:1}},
+    {id:'dnaver', cat:'운영', kind:'common', name:'네이버 → 사유원 전산 이관 (매일 아침)', where:'네이버 이관', when:'08:30 까지 아무도 안 했으면 공통 업무 · 09:00 지나면 마감 팝업', due:'매일 09:00', who:'모두 · 담당이 있으면 담당 나의 할일', go:{label:'네이버 이관 › 알림 관리', href:'naver.html#sy-alerts'}, wf:{from:'네이버 이관', act:'08:30 · 이관 아직', to:'common', row:'네이버 이관 · 09:00 마감'},
+      cm:{title:'네이버 → 사유원 전산 이관', text:'', when:'매일 아침 · 공통 업무에 띄울 시각(처음 08:30)까지 아무도 안 했으면 · 마감 그날 09:00 (그 화면에서 엑셀을 넣거나 텍스트를 정리하면 빠짐 · 마감까지 안 하면 담당에게(없으면 모두에게) 팝업 · 시각 · 팝업 · 담당은 네이버 이관 화면 머리줄 「알림 관리」에서도 고침)', href:'naver.html', noText:1}},
+    {id:'ddue', cat:'운영', kind:'popup', name:'마감 시각이 지났습니다 (예약 현황 공유 · 네이버 이관)', where:'모든 화면', when:'09:00 마감까지 아무도 안 했으면 하루 한 번', due:'09:00 뒤 처음 열 때', who:'담당 (없으면 모두)', go:{label:'예약 현황 공유 › 알림 관리', href:'status.html#sy-alerts'}, wf:{from:'09:00', act:'아무도 안 함', to:'popup', row:'마감 시각이 지났습니다'}},
+    {id:'ddup', cat:'운영', kind:'popup', name:'오늘 이미 한 작업', where:'예약 현황 공유 · 네이버 이관', when:'오늘 다른 사람이 이미 한 작업을 또 하려 하면', due:'그 화면을 열 때', who:'여는 사람', wf:{from:'네이버 이관', act:'오늘 이미 함', to:'popup', row:'오늘 이미 한 작업입니다'}},
+    {id:'quote', cat:'운영', kind:'common', name:'고객 견적 요청', where:'고객 견적 요청', when:'고객이 견적을 요청하고 아직 「접수」인 동안', due:'요청한 날', who:'견적 담당 (없으면 모두)', go:{label:CM, href:CMGO}, wf:{from:'고객 휴대폰', act:'견적 요청 보냄', to:'common', row:'고객 견적 요청 · ○○님'},
+      cm:{title:'고객 견적 요청', text:'견적서 · 거래명세서 발급', when:'고객이 견적을 요청하고 아직 「접수」인 동안 (생성일 = 요청한 날)', href:'document/'}},
+    {id:'noowner', cat:'운영', kind:'common', name:'담당 없는 예약 과업', where:'단체 · 개인고객', when:'단체 · 개인 예약의 과업 중 담당이 정해지지 않은 것', due:'그 과업의 마감', who:'모두', go:{label:CM, href:CMGO}, wf:{from:'단체 예약', act:'과업 담당 없음', to:'common', row:'담당 없는 예약 과업'},
+      cm:{title:'담당 없는 예약 과업', text:'', when:'단체 · 개인 예약의 과업 중 담당이 정해지지 않은 것', noText:1}},
+    {id:'stock', cat:'운영', kind:'common', name:'정기 재고조사', where:'재고관리', when:'재고관리의 다음 조사일이 되면', due:'다음 조사일', who:'모두', go:{label:CM, href:CMGO}, wf:{from:'재고관리', act:'다음 조사일', to:'common', row:'정기 재고조사'},
+      cm:{title:'📋 정기 재고조사', text:'붕정 · 차방을 세어 재고관리에 기록', when:'재고관리의 다음 조사일이 되면 (두 곳 모두 세면 다음 주기로)', href:'stock.html'}},
+    {id:'promo', cat:'운영', kind:'common', name:'기업 프로모션 만료', where:'기업 프로모션', when:'할인 표의 기간 끝 몇 달 전 (처음 2달 · 1달 전)', due:'만료 n달 전', who:'모두 · 담당이 있으면 그 사람 나의 할일', go:{label:'기업 프로모션 › 알림 관리', href:'promo.html#sy-alerts'}, wf:{from:'기업 프로모션', act:'만료 2달 전', to:'common', row:'기업 프로모션 만료 · ○○'},
+      cm:{title:'기업 프로모션', text:'', when:'기업 프로모션 할인 표의 기간 끝(만료) 몇 달 전', months:'2, 1', href:'promo.html', noText:1}},
+    {id:'agency', cat:'운영', kind:'common', name:'협업 여행사 집계기록 넣기', where:'협업 여행사', when:'집계 기간(반기 · 분기)이 끝났는데 그 기간 기록이 없으면', due:'다음 기간 첫날', who:'모두', go:{label:CM, href:CMGO}, wf:{from:'협업 여행사', act:'반기 끝 · 기록 없음', to:'common', row:'협업 여행사 집계기록 넣기'},
+      cm:{title:'협업 여행사 집계기록 넣기', text:'방문기록 엑셀을 넣어 여행사별 집계', when:'집계 기간(반기 · 분기)이 끝났는데 그 기간 기록이 없으면', href:'agency.html'}},
+    {id:'agyear', cat:'운영', kind:'common', name:'협업 여행사 점검 (협업 만료)', where:'협업 여행사', when:'협업 끝(12월 31일) 몇 달 전 · 여행사마다', due:'만료 n달 전', who:'모두 · 담당자가 있으면 그 사람 나의 할일', go:{label:'협업 여행사 › 알림 관리', href:'agency.html#sy-alerts'}, wf:{from:'협업 여행사', act:'12/31 두 달 전', to:'common', row:'협업 여행사 점검 · ○○'},
+      cm:{title:'협업 여행사 점검', text:'', when:'협업 끝(그 해 12월 31일) 몇 달 전 · 명단의 여행사마다 (담당자가 있으면 그 사람에게 · 공통 업무에서 배정하면 그 사람이 담당자로)', months:'2, 1', href:'agency.html', noText:1}},
+    {id:'lost', cat:'운영', kind:'common', name:'분실물 신고', where:'분실물', when:'분실물 신고가 접수되고 「찾는 중」인 동안', due:'접수한 날', who:'모두', go:{label:CM, href:CMGO}, wf:{from:'분실물', act:'분실 신고 접수', to:'common', row:'분실물 신고 · 우산'},
+      cm:{title:'분실물 신고', text:'찾아보고 신고자에게 안내', when:'분실물 신고가 새로 접수되고 「찾는 중」인 동안 (생성일 = 접수일 · 분실물 찾기에서 「처리완료」로 바꾸거나 체크해 없애면 빠짐)', href:'lost.html'}},
+    {id:'acc', cat:'운영', kind:'common', name:'사고 접수 (담당자 없음)', where:'사고현황 접수', when:'로그인 없이(휴대폰) 사고가 접수되고 아직 담당자가 없는 동안', due:'접수한 날', who:'모두', go:{label:CM, href:CMGO}, wf:{from:'휴대폰 사고 접수', act:'담당자 없이 접수', to:'common', row:'사고 접수 · 장소'},
+      cm:{title:'사고 접수', text:'담당자를 정해 사고 처리', when:'로그인 없이(휴대폰) 사고가 접수되고 아직 담당자가 없는 동안 (생성일 = 접수일 · 사고현황 접수에서 그 사고를 열어 저장하면(담당자가 정해짐) · 처리 완료 · 삭제 · 체크해 없애면 빠짐)', href:'accident.html'}},
+    {id:'acctask', cat:'운영', kind:'task', name:'사고 추후과업', where:'사고현황 접수', when:'사고를 접수 · 담당자 지정 · 단계 바꿈 · 남이 메모를 남기면 (추후과업 관리의 규칙대로)', due:'규칙의 마감 (며칠 뒤)', who:'그 사고의 담당자', go:{label:'사고현황 접수 › 추후과업 관리', href:'accident.html#sy-open=accTcfgBtn'}, wf:{from:'사고현황 접수', act:'담당자 지정', to:'task', row:'담당자로 지정됨 · 내용 확인', src:'사고'}},
+    {id:'cancel', cat:'운영', kind:'common', name:'예약 취소 요청 (담당자 없음)', where:'예약 취소 요청', when:'예약 취소 요청을 담당자 없이 보냈으면', due:'보낸 날', who:'모두', go:{label:CM, href:CMGO}, wf:{from:'예약 취소 요청', act:'담당자 없이 보냄', to:'common', row:'예약 취소 요청 · 이름'},
+      cm:{title:'예약 취소 요청', text:'담당자를 정해 취소 처리', when:'예약 취소 요청을 담당자 없이 보냈거나 · 고른 담당자가 멤버에서 빠진 사람이면 (생성일 = 보낸 날 · 처리 완료하거나 체크해 없애거나 담당자에게 배정하면 빠짐 · 담당자를 골라 보낸 요청은 그 사람의 나의 할일에 바로 뜨고 처리 완료하면 함께 빠짐)', href:'cancel.html'}},
+    {id:'cxtask', cat:'운영', kind:'task', name:'예약 취소 요청 (담당자 과업)', where:'예약 취소 요청', when:'예약 취소 요청을 담당자를 골라 보내면 · 처리 완료하면 빠짐', due:'보낸 날', who:'고른 담당자', wf:{from:'예약 취소 요청', act:'담당자 골라 보냄', to:'task', row:'예약 취소 요청 · 이름', src:'예약 취소 요청'}},
+    {id:'newmem', cat:'운영', kind:'common', name:'사번 입력', where:'멤버관리', when:'이름만 넣어 만든 멤버(임시 사번)가 있으면 한 사람마다', due:'멤버를 만든 날', who:'모두', go:{label:CM, href:CMGO}, wf:{from:'담당 고르기', act:'＋ 새 멤버 (이름만)', to:'common', row:'사번 입력 · 이름'},
+      cm:{title:'사번 입력', text:'멤버관리에서 사번을 넣기', when:'이름만 넣어 만든 멤버(단체 예약 담당 고르기 · 근무일정표 근무자 추가 등 · 임시 사번 NEW-…)가 있으면 한 사람마다 · 멤버관리에서 사번을 넣으면 빠짐', href:'index.html#members'}},
+    {id:'ment', cat:'운영', kind:'common', name:'통화멘트 점검', where:'전화응대 멘트', when:'멘트에 넣은 유효기간이 된 날부터 · 멘트마다', due:'유효기간', who:'모두 · 담당이 있으면 그 사람 나의 할일', go:{label:'전화응대 멘트 › 알림 관리', href:'ment.html#sy-alerts'}, wf:{from:'전화응대 멘트', act:'유효기간이 됨', to:'common', row:'통화멘트 점검 · 제목'},
+      cm:{title:'통화멘트 점검', text:'', when:'전화응대 멘트에 넣은 유효기간이 된 날부터 · 멘트마다 (생성일 = 유효기간 · 누르면 그 멘트가 열림 · 멘트를 고쳐 유효기간을 새로 넣거나 비우면 · 멘트를 삭제하거나 · 체크해 없애면 빠짐 · 담당이 있으면 그 사람의 개인 업무로)', href:'ment.html', noText:1}},
+    {id:'bookadd', cat:'운영', kind:'common', name:'예약 현황 직접 추가', where:'예약 현황 공유', when:'몽몽마방 · 대관 · 도슨트 · 프로그램 · 음료쿠폰 현황에 예약을 직접 추가하면', due:'추가한 날', who:'모두', go:{label:CM, href:CMGO}, wf:{from:'예약 현황', act:'직접 추가', to:'common', row:'예약 현황 직접 추가 · 대관'},
+      cm:{title:'예약 현황 직접 추가', text:'내용을 확인', when:'예약 현황 공유(몽몽마방 · 대관 · 도슨트 · 프로그램 · 음료쿠폰)에 예약을 직접 추가하면 (생성일 = 추가한 날 · 체크해 없애거나 그 예약을 목록에서 빼면 빠짐)', href:'group.html?book=mb'}},
+    {id:'cmtask', cat:'운영', kind:'task', name:'공통 업무 배정 · 담당 과업', where:'첫 화면 공통 업무', when:'공통 업무 줄에서 담당을 고르거나 · 그 알림에 담당이 정해져 있으면 그 사람 나의 할일로', due:'고른 날 · 생긴 날', who:'고른 담당', go:{label:CM, href:CMGO}, wf:{from:'첫 화면 공통 업무', act:'담당 고르기', to:'task', row:'분실물 신고 · 우산', src:'분실물'}},
+    {id:'cmcustom', cat:'운영', kind:'common', name:'직접 더한 공통 업무', where:'첫 화면 공통 업무', when:'「관리」에서 더한 업무의 반복(한 번 · 매일 · 매주 · 매달 …)대로', due:'정한 날', who:'모두', go:{label:CM, href:CMGO}, wf:{from:'공통 업무 관리', act:'＋ 새 공통 업무', to:'common', row:'직접 더한 업무'}},
+    {id:'talert', cat:'운영', kind:'popup', name:'과업 알림 창', where:'모든 화면 (PC · 휴대폰)', when:'정한 시각(처음 08:00 · 11:00 · 13:00 · 17:00)에 오늘 마감 · 지난 과업이 있으면 · 시각을 넣은 과업은 그 몇 분 전', due:'정한 시각', who:'본인', go:{label:MYSET+' › 과업 알림'}, wf:{from:'11:00', act:'오늘 마감 과업 있음', to:'popup', row:'오늘 마감 · 지난 과업'}},
+    // ---------- 개인예약 ----------
+    {id:'pcask', cat:'개인예약', kind:'task', name:'개인고객 과업 (문의 처리 현황 점검 등)', where:'개인고객 응대', when:'개인고객 통화를 처음 저장하면 · 과업을 넣으면', due:'그날 · 정한 날', who:'통화를 받은 사람 · 고른 담당', wf:{from:'개인고객 응대', act:'통화 저장', to:'task', row:'문의 처리 현황 점검'}},
+    // ---------- 단체예약 (단체고객 응대의 자동 추후 과업 — 이름 · 조건 · 마감 · 끄기는 추후과업 메시지 관리) ----------
+    {id:'g:wkcheck', cat:'단체예약', kind:'task', name:'다음주 예약 점검', where:'단체고객 응대', when:'방문일이 있는 예약마다 · 미정 항목 · 안 넣은 칸 · 현장 결제 인원 확인은 세부 과업', due:'방문 전주 목요일 (답변일이 더 이르면 답변일)', who:'영업 담당', go:{label:TC, href:TCGO}, wf:{from:'단체 예약', act:'방문일 저장', to:'task', row:'다음주 예약 점검'}},
+    {id:'g:erp', cat:'단체예약', kind:'task', name:'전산 예약 · 전산 내역 대조', where:'단체고객 응대', when:'가예약 · 예약확정이 되어 전산에 넣어야 하면', due:'그날', who:'영업 담당', go:{label:TC, href:TCGO}, wf:{from:'단체 예약', act:'예약확정', to:'task', row:'전산 예약'}},
+    {id:'g:erpfix', cat:'단체예약', kind:'task', name:'전산 예약 수정', where:'단체고객 응대', when:'전산에 넣은 뒤 인원 · 날짜 · 식사 등이 바뀌면', due:'바뀐 날', who:'영업 담당', go:{label:TC, href:TCGO}, wf:{from:'단체 예약', act:'인원 바꿈', to:'task', row:'전산 예약 수정'}},
+    {id:'g:pay', cat:'단체예약', kind:'task', name:'세금계산서 · 결제링크 전송 · 입금 확인', where:'단체고객 응대', when:'결제 방식이 세금계산서 · 결제링크이면', due:'그날 · 입금 확인은 보낸 다음날', who:'영업 담당', go:{label:TC, href:TCGO}, wf:{from:'단체 예약', act:'결제링크 고름', to:'task', row:'결제링크 전송'}},
+    {id:'g:doc', cat:'단체예약', kind:'task', name:'견적서 · 거래명세서 발급', where:'단체고객 응대', when:'예약에서 견적서 · 거래명세서를 원한다고 체크하면', due:'그날', who:'영업 담당', go:{label:TC, href:TCGO}, wf:{from:'단체 예약', act:'견적서 원함 체크', to:'task', row:'견적서 발급'}},
+    {id:'g:staff', cat:'단체예약', kind:'task', name:'프로그램 · 굿즈 담당 입력 · 담당자에게 일정 전달 · 굿즈 준비', where:'단체고객 응대', when:'프로그램 · 굿즈가 들어가면 (담당이 비면 입력부터)', due:'방문 전주 금요일 · 굿즈는 방문 전날', who:'영업 담당', go:{label:TC, href:TCGO}, wf:{from:'단체 예약', act:'프로그램 넣음', to:'task', row:'담당자에게 일정 전달'}},
+    {id:'g:prep', cat:'단체예약', kind:'task', name:'단체 준비 (담당자마다)', where:'단체고객 응대', when:'프로그램 · 굿즈 담당으로 고른 사람마다', due:'방문 전날', who:'고른 담당자', go:{label:TC, href:TCGO}, wf:{from:'단체 예약', act:'담당자 고름', to:'task', row:'단체 준비 : 동행 도슨트'}},
+    {id:'g:memocheck', cat:'단체예약', kind:'task', name:'예약 메모 확인', where:'단체고객 응대', when:'영업 담당이 아닌 사람이 예약 메모를 고치거나 남기면', due:'그날', who:'영업 담당', go:{label:TC, href:TCGO}, wf:{from:'단체 예약', act:'남이 메모 고침', to:'task', row:'예약 메모 확인'}},
+    {id:'g:etc', cat:'단체예약', kind:'task', name:'몽몽마방 · 사전답사 · 대구대교구 · 예약내역 확인 등', where:'단체고객 응대', when:'몽몽마방 · 사전답사 · 대구대교구 할인 · 전날 바뀐 내용 등이 들어가면 · 직원이 더한 과업은 그 조건대로', due:'그날 (과업마다)', who:'영업 담당', go:{label:TC, href:TCGO}, wf:{from:'단체 예약', act:'몽몽마방 넣음', to:'task', row:'몽몽마방 관련 과업'}},
+  ];
+  const byId = Object.fromEntries(L.map(x=>[x.id, x]));
+  const get = id => byId[id] || null;
+  const cat = id => (byId[id] || {}).cat || '운영';
+  const listOf = idOrCat => LIST_OF[CATS.includes(idOrCat) ? idOrCat : cat(idOrCat)];
+  const catOfList = v => Object.keys(LIST_OF).find(k=>LIST_OF[k]===v) || '';
+  // 저장된 과업 d 의 나의 할일 구분 — d.list 가 없으면(예전에 구분 없이 만든 과업) 어디서 왔는지로: 사고 → 사고 추후과업 · 공통 업무 배정 → 그 공통 업무
+  const ofTask = d => { if(!d) return ''; if(d.list && d.list!=='작업') return d.list;
+    if(d.acc) return listOf('acctask'); if(d.cm && d.cm.id) return listOf(byId[d.cm.id] ? d.cm.id : 'cmtask'); return ''; };
+  const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+  const tip = x => `${x.name}\n언제: ${x.when}\n마감: ${x.due}\n누구에게: ${x.who}\n구분: ${x.cat}${x.go ? '\n설정: '+x.go.label : ''}`;
+  // 구분 이름표 (모양 css/menu.css 「자동 알림 목록」 .sy-acat) — id 나 구분 이름
+  const tag = idOrCat => { const c = CATS.includes(idOrCat) ? idOrCat : cat(idOrCat), x = byId[idOrCat];
+    return `<span class="sy-acat" data-acat="${esc(c)}"${x ? ` title="${esc(tip(x))}"` : ` title="나의 할일 구분: ${esc(c)}"`}>${esc(c)}</span>`; };
+  // 첫 화면 공통 업무 관리의 기본 알림 (예전 js/commonmgr.js CM_SYS 그대로의 모양)
+  const CM_ORDER = ['quote','noowner','stock','promo','agency','agyear','lost','acc','cancel','work','newmem','ment','dstatus','dnaver','bookadd'];   // 관리 창에 보이던 순서 그대로 (새 것은 맨 뒤)
+  const cmSys = () => L.filter(x=>x.cm).map(x=>({id:x.id, ...x.cm})).sort((a, b)=>((CM_ORDER.indexOf(a.id)+1)||99)-((CM_ORDER.indexOf(b.id)+1)||99));
+  // ---------- 그림 (와이어프레임) : 왼쪽 = 무슨 일이 생기면 · 오른쪽 = 어디에 뜨는지 ----------
+  const cut = (s, n) => { s=String(s||''); return s.length>n ? s.slice(0, n-1)+'…' : s; };
+  const T = (x, y, s, o) => `<text x="${x}" y="${y}" style="font:${(o&&o.w)||400} ${(o&&o.fs)||9}px var(--sans);fill:var(${(o&&o.c)||'--ink'})"${o&&o.mid?' text-anchor="middle"':''}>${esc(s)}</text>`;
+  const R = (x, y, w, h, f, s, r) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r==null?3:r}" style="fill:var(${f})${s?`;stroke:var(${s})`:''}"/>`;
+  const frame = (x, title) => R(x, 4, 150, 140, '--white', '--line', 6) + `<path d="M${x} 10a6 6 0 0 1 6-6h138a6 6 0 0 1 6 6v12H${x}z" style="fill:var(--pine)"/>` + T(x+8, 17, cut(title, 18), {c:'--white', w:600, fs:8.5});
+  const lines = (x, y, n, w) => Array.from({length:n}, (_, i)=>R(x, y+i*11, (w||110)-(i%2)*24, 5, '--gray-92', '', 2)).join('');
+  const hl = (x, y, w, s, o) => R(x, y, w, 20, (o&&o.f)||'--amber-soft', (o&&o.s)||'--amber', 4) + T(x+6, y+13.5, cut(s, (o&&o.n)||19), {fs:8.5, w:600, c:(o&&o.c)||'--ink'});
+  function right(x, w){ const to=w.to, row=w.row;
+    if(to==='common') return frame(x, '첫 화면') + Array.from({length:12}, (_, i)=>R(x+8+(i%3)*16, 32+Math.floor(i/3)*16, 13, 13, '--card-2', '--line', 2)).join('')
+      + T(x+62, 38, '공통 업무', {fs:8, w:700, c:'--pine'}) + lines(x+62, 46, 2, 80) + hl(x+60, 70, 86, row, {f:'--pine-soft', s:'--pine', n:14}) + lines(x+62, 98, 3, 80);
+    if(to==='task') return frame(x, '나의 할일') + CATS.map((c, i)=>{ const on=c===w.cat, cx=x+8+i*35; return R(cx, 28, 32, 13, on?'--pine':'--card-2', on?'':'--line', 6.5) + T(cx+16, 37.5, c.slice(0, 2), {fs:7, mid:1, w:on?700:400, c:on?'--white':'--muted'}); }).join('')
+      + lines(x+10, 52, 2, 120) + R(x+8, 72, 134, 34, '--pine-soft', '--pine', 4) + R(x+14, 78, 9, 9, '--white', '--pine', 2) + T(x+28, 86, cut(row, 19), {fs:8.5, w:600})
+      + (w.src ? R(x+28, 91, Math.min(100, 12+w.src.length*8), 11, '--pine', '', 5.5) + T(x+34, 99, cut(w.src, 11), {fs:7, w:600, c:'--white'}) : T(x+28, 99, '마감 오늘', {fs:7, c:'--muted'})) + lines(x+10, 114, 2, 120);
+    // popup
+    return frame(x, '화면') + lines(x+10, 32, 9, 120) + R(x, 22, 150, 122, '--overlay', '', 0) + R(x+14, 46, 122, 66, '--white', '--line', 5)
+      + T(x+22, 62, cut(row, 19), {fs:8.5, w:700}) + lines(x+22, 70, 2, 90) + R(x+92, 92, 38, 14, '--pine', '', 4) + T(x+111, 101.5, '열기', {fs:7.5, w:600, c:'--white', mid:1}); }
+  const wf = x => { const w={...(x.wf||{}), cat:x.cat}; return `<svg class="sy-awf" viewBox="0 0 334 148" role="img" aria-label="${esc((w.from||'')+' · '+(w.act||'')+' → '+(w.row||''))}">`
+    + frame(4, w.from||x.where) + lines(14, 32, 3, 120) + hl(12, 70, 134, w.act||x.when) + lines(14, 100, 3, 120)
+    + `<path d="M158 80h12" style="stroke:var(--pine);stroke-width:2.2;fill:none"/><path d="M168 74l7 6-7 6z" style="fill:var(--pine)"/>`
+    + right(180, w) + `</svg>`; };
+  // ---------- 모아보기 창 (첫 화면 머리줄 「알림」 · SY.settings 모듈) — 구분마다 항목 하나 · 줄마다 이름표 · 말풍선 · 자세히 보기 · 설정 열기 ----------
+  const KIND = {task:'나의 할일', common:'공통 업무', popup:'저절로 뜨는 창'};
+  const rowHTML = x => `<li class="sy-arow" data-aid="${esc(x.id)}"><div class="sy-ahead">${tag(x.id)}<b class="sy-aname" title="${esc(tip(x))}">${esc(x.name)}</b><span class="sy-akind">${esc(KIND[x.kind]||'')}</span>`
+    + `<span class="sy-abtns"><button type="button" class="btn sm" data-adet aria-expanded="false">자세히 보기</button>${x.go && x.go.href ? `<a class="btn sm" href="${esc(x.go.href)}" title="${esc(x.go.label)}">설정 열기</a>` : ''}</span></div>`
+    + `<div class="sy-adet" hidden>${wf(x)}<dl><dt>언제</dt><dd>${esc(x.when)}</dd><dt>마감</dt><dd>${esc(x.due)}</dd><dt>누구에게</dt><dd>${esc(x.who)}</dd><dt>설정</dt><dd>${esc(x.go ? x.go.label : '따로 없음')}</dd></dl></div></li>`;
+  let win = null;
+  function open(c){ const sections=[{key:'all', label:`전체 (${L.length})`, html:`<ul class="sy-alist">${L.map(rowHTML).join('')}</ul>`},
+      ...CATS.map(k=>({key:k, label:`${k} (${L.filter(x=>x.cat===k).length})`, group:'구분', html:`<ul class="sy-alist">${L.filter(x=>x.cat===k).map(rowHTML).join('')}</ul>`}))];
+    win = SY.settings({id:'syAutoWin', title:'자동 알림 모아보기', sections, active:c||'all'}); win.root.classList.add('sy-autowin');
+    if(!win.root._adet){ win.root._adet=1; win.root.addEventListener('click', e=>{ const b=e.target.closest('[data-adet]'); if(!b) return; const d=b.closest('.sy-arow').querySelector('.sy-adet'), v=d.hidden; d.hidden=!v; b.setAttribute('aria-expanded', String(v)); b.textContent = v ? '접기' : '자세히 보기'; }); }
+    win.open(c||'all'); return win; }
+  // 각 화면 알림 관리 창 제목 옆 구분 이름표 (SY.setWin(창, {alerts:'id' | ['id', …]}) 이 부름)
+  function decorate(w){ const ids=[].concat((w._setO||{}).alerts||[]).filter(Boolean); if(!ids.length) return; const h=w.querySelector(':scope > .sy-setttl'); if(!h) return;
+    const cs=[...new Set(ids.map(i=>CATS.includes(i) ? i : cat(i)))]; let box=h.querySelector(':scope > .sy-acats');
+    if(!box){ box=document.createElement('span'); box.className='sy-acats'; h.appendChild(box); }
+    const html=cs.map(c=>tag(ids.length===1 && !CATS.includes(ids[0]) ? ids[0] : c)).join(''); if(box.innerHTML!==html) box.innerHTML=html; }
+  // 주소 끝 #sy-alerts = 머리줄 「알림 관리」를 엶 · #sy-open=단추id = 그 단추를 누름 (모아보기의 「설정 열기」)
+  (function(){ const h=decodeURIComponent(location.hash||''); if(!/^#sy-(alerts|open=)/.test(h)) return; const t0=Date.now();
+    const find = () => h==='#sy-alerts' ? [...document.querySelectorAll('header .sy-albtn')].find(b=>/^알림 관리/.test(b.textContent.trim()) && b.offsetParent) : document.getElementById(h.slice(9));
+    const tick = () => { const b=find(); if(b && !b.disabled){ try{ history.replaceState(null, '', location.pathname+location.search); }catch(_){} setTimeout(()=>b.click(), 150); return; } if(Date.now()-t0<10000) setTimeout(tick, 300); };
+    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', ()=>setTimeout(tick, 400)); else setTimeout(tick, 400); })();
+  return Object.freeze({CATS, LIST:L, get, cat, listOf, catOfList, ofTask, tag, tip, cmSys, wf, open, decorate});
+})();
 const SY_ALERT = (function(){
   const SLOT_LS='sayuwon_task_slot';
   const keyNow = () => { const d=new Date(), s=slot(d); return s==null ? '' : `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}|${s}`; };

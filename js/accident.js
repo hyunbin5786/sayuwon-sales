@@ -43,7 +43,7 @@ async function accTaskPut(r, j, d, what){ const now=new Date().toISOString();
   return item; }
 function accTaskNew(x, title, who, tag, opt){ const d=x.d, now=new Date().toISOString();
   return accTaskPut({id:opsId(), callType:OPS_TYPES.task, saved:now, takenBy:accMe(), owner:who}, {kind:'task', log:[]},
-    {title:`[사고] ${d.place||'장소 없음'} · ${d.type||''} — ${title}`, repeat:'none', due:(opt && opt.due) || opsToday(), owner:who, memo:'', subs:(opt && opt.subs) || [], acc:x.r.id, accTag:tag||'', accPlace:d.place||'', accDate:d.date||''}, '사고현황 접수에서 만듦'); }
+    {title:`[사고] ${d.place||'장소 없음'} · ${d.type||''} — ${title}`, repeat:'none', due:(opt && opt.due) || opsToday(), owner:who, memo:'', subs:(opt && opt.subs) || [], list:SY_AUTO.listOf('acctask'), acc:x.r.id, accTag:tag||'', accPlace:d.place||'', accDate:d.date||''}, '사고현황 접수에서 만듦'); }
 async function accTaskCheck(t, on){ const d={...t.d, done:{...(t.d.done||{})}}, day=accTaskDay(d) || opsToday(); if(!d.due && !d.start) d.due=day;
   if(on) d.done[day]={at:new Date().toISOString(), by:accMe()}; else delete d.done[day];
   await accTaskPut(t.r, t.j, d, on?'완료':'완료 취소'); }
@@ -455,7 +455,7 @@ function accTcPaint(){ const r=accTcCur();
   document.getElementById('accTcfgBody').innerHTML = accTc.list.length ? [...accTc.list].sort((a,b)=>wi(a.when)-wi(b.when)).map(x=>`<section class="sy-setsec" data-nohead data-sec="${esc(x.id)}" data-label="${esc((x.title||'(이름 없음)')+(x.off?' · 꺼짐':''))}" data-group="${esc(accWhenLabel(x.when))}">${x.id===accTc.sel ? `<div class="atc-pane">${pane}</div>` : ''}</section>`).join('')
     : `<section class="sy-setsec" data-sec="none" data-label="과업 없음">${pane}</section>`;
   m.querySelector('.sy-setwin').dataset.setOn = accTc.sel || 'none';
-  SY.setWin(m, {onShow:k=>{ if(k===accTc.sel || !accTc.list.some(x=>x.id===k)) return; accTc.sel=k; accTcPaint(); }});
+  SY.setWin(m, {alerts:'acctask', onShow:k=>{ if(k===accTc.sel || !accTc.list.some(x=>x.id===k)) return; accTc.sel=k; accTcPaint(); }});
   document.getElementById('atcSave').classList.toggle('dirty', accTc.dirty); }
 const accTcTouch = () => { accTc.dirty=true; document.getElementById('atcSave').classList.add('dirty'); };
 async function accTcSave(){ if(accTc.list.some(r=>!String(r.title||'').trim())){ toast('과업 이름을 넣어 주세요.'); return; }

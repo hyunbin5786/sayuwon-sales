@@ -204,6 +204,10 @@ window.syMyPop = (function(){
   // 2026-11-24: 매뉴얼 버튼은 첫 화면에만 (다른 화면의 매뉴얼 버튼은 모두 없앰 — 요청). 첫 화면의 버튼은 지우면 안 됨
   const manOn = isHomePg;
   if(manOn) hd.appendChild(mbk);
+  // 자동 알림 모아보기 (2026-12-04 운영팀 「알림 설정을 하나로 모아 매뉴얼 버튼 좌측에」 · 헌법 열여섯): 첫 화면 「매뉴얼」 바로 왼쪽 「알림」 → js/common.js SY_AUTO.open() (휴대폰은 그림만)
+  if(manOn && typeof SY_AUTO!=='undefined' && SY.user && SY.user()){ const ab=document.createElement('button'); ab.type='button'; ab.className='smenu-btn sy-autobtn'; ab.title='사이트가 저절로 만드는 알림 · 과업을 한 번에 보기'; ab.setAttribute('aria-label','자동 알림 모아보기');
+    ab.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9Z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg><span>알림</span>';
+    mbk.before(ab); ab.addEventListener('click', ()=>SY_AUTO.open()); }
   // 2026-11-26: 글자 크기 버튼(fw)이 모든 화면의 오른쪽 끝에 생김 → 밀어 붙이는 것은 fw, 매뉴얼 버튼은 그 바로 뒤
   if(manOn) mbk.style.marginLeft='0';
   const manPlace = () => { fw.style.marginLeft='8px'; const hr=hd.getBoundingClientRect(), pr=parseFloat(getComputedStyle(hd).paddingRight)||0, last=(manOn && mbk.offsetParent) ? mbk : fw;

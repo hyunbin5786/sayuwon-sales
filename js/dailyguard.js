@@ -114,7 +114,7 @@ window.syDaily = (function(){
   //  그날 한 줄: id 'dly'+일+YYYYMMDD · 통화 구분 「개인업무」 · d = {title, repeat:'none', due:오늘, owner(s), list:'운영', link:{href, src}} → 나의 할일 「운영」 구분 · 그 화면 이름 초록 단추(헌법 여덟 · js/mytask.js)
   //  켜져 있고 담당이 있으면 만듦(담당 본인 브라우저 · 머리줄에서 담당을 고른 때) · 담당 · 마감이 바뀌면 고침 · 그날 누가 하면(mark) 완료 · 꺼지거나 담당을 빼면(아직 안 끝났을 때) 지움 표시
   //  만든 줄을 담당이 나의 할일에서 지우면 그 브라우저는 그날 다시 만들지 않음(localStorage sy_dtask)
-  const CAT='운영', SRC={status:'예약 현황 공유', naver:'네이버 이관'}, MADE='sy_dtask';
+  const CAT=SY_AUTO.listOf('dstatus'), SRC={status:'예약 현황 공유', naver:'네이버 이관'}, MADE='sy_dtask';
   const taskId = (task, day) => `dly${task}${day.replace(/-/g,'')}`;
   const madeHas = k => !!SY.readJSON(MADE, {})[k];
   const madePut = k => { const o=SY.readJSON(MADE, {}), day=k.split('|')[0]; Object.keys(o).forEach(x=>{ if(x.split('|')[0]!==day) delete o[x]; }); o[k]=1; SY.writeJSON(MADE, o); };
@@ -178,10 +178,10 @@ window.syDaily = (function(){
       return `<p><b>${esc(J.label)}</b>은(는) 매일 아침 한 사람이 합니다.</p><ul><li><b>${esc(R.from)}</b>이 되도록 아무도 안 했으면 첫 화면 「공통 업무」에 뜹니다 (마감 그날 ${esc(R.due)}).</li>`
         + `<li>누가 이 화면에서 엑셀을 넣거나 정리하면 「했다」로 보고 공통 업무에서 빠집니다.</li><li><b>${esc(R.due)}</b>까지 아무도 안 했으면 팝업이 뜹니다 — 담당이 있으면 담당에게, 없으면 그때 화면을 연 모두에게 (하루 한 번).</li>`
         + `<li>담당은 머리줄 「담당」에서 고릅니다. 담당이 있으면 그날 담당의 나의 할일 「${CAT}」 구분에 들어가고, 누가 하면 완료됩니다.</li></ul>`; };
-    W = SY.settings({id:'dgAlWin', title:`알림 관리 · ${J.label}`, top:'<button type="button" class="btn primary" id="dgSave">저장</button>',
+    W = SY.settings({id:'dgAlWin', alerts:'d'+task, title:`알림 관리 · ${J.label}`, top:'<button type="button" class="btn primary" id="dgSave">저장</button>',
       sections:[{key:'set', label:'아침 알림', html:`<style>#dgAlWin .sy-setwin{--set-w:520px;--set-h:auto}.dga-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:var(--field-h);margin:0 0 10px;font-size:var(--fs-13)}
         .dga-k{min-width:64px;color:var(--muted)}.dga-v{color:var(--muted)}.dga-row .timepick{min-height:var(--field-h)}.dga-err{color:var(--alert);font-size:var(--fs-13);margin:6px 0 0}</style><div data-dg="body"></div>`}]});
-    { const t=W.win.querySelector('.sy-setttl'); t.classList.add('sy-ttl'); t.innerHTML=`<span>${esc(`알림 관리 · ${J.label}`)}</span><button type="button" class="sy-help" aria-label="아침 알림 설명">?</button>`; SY.help(t.querySelector('.sy-help'), help); }
+    { const t=W.win.querySelector('.sy-setttl'); t.classList.add('sy-ttl'); t.innerHTML=`<span>${esc(`알림 관리 · ${J.label}`)}</span><button type="button" class="sy-help" aria-label="아침 알림 설명">?</button><span class="sy-acats">${SY_AUTO.tag('d'+task)}</span>`; SY.help(t.querySelector('.sy-help'), help); }
     W.body.addEventListener('change', e=>{ const f=e.target.dataset.dgf; if(!f || !D) return; D[f]=e.target.checked; dirty(); });
     document.addEventListener('sy-time', e=>{ const k=e.detail.ds && e.detail.ds.dgt; if(!k || !D) return; D[k]=SY.timeOk(e.detail.time)||DEF[k]; if(D.from>D.due) D.from=D.due; paint(); });
     W.root.addEventListener('click', async e=>{ if(!e.target.closest('#dgSave') || !D) return; const s=e.target.closest('#dgSave'), er=W.body.querySelector('[data-dg="err"]');

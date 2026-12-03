@@ -94,7 +94,7 @@ function opsCxRows(items){ const ps=(items||[]).filter(x=>!x.deleted && x.callTy
 //  ① d.link = {href, src} — 새로 만드는 자동 과업은 이것을 넣는다 ② d.acc = 사고 id(사고현황 접수) ③ d.cm = 공통 업무에서 배정 · 담당 자동 배정 · 예약 취소 요청(d.cm.href)
 //  href 는 저장소 맨 위 화면 이름으로 시작하는 상대 주소만 (js/menu.js 의 나의 할일 팝업이 같은 모양만 받아 옮겨 감)
 const OPS_LINK_OK = /^(?:[a-z][a-z0-9-]*\.html|document\/)(?:[?#].*)?$/;
-const OPS_CM_SRC = {quote:'고객 견적 요청', stock:'재고관리', promo:'기업 프로모션', agency:'협업 여행사', agyear:'협업 여행사', lost:'분실물', cancel:'예약 취소 요청', bookadd:'예약 현황', work:'근무일정표', newmem:'멤버관리', ment:'전화 멘트', fuel:'유류비'};
+const OPS_CM_SRC = {quote:'고객 견적 요청', acc:'사고현황 접수', stock:'재고관리', promo:'기업 프로모션', agency:'협업 여행사', agyear:'협업 여행사', lost:'분실물', cancel:'예약 취소 요청', bookadd:'예약 현황', work:'근무일정표', newmem:'멤버관리', ment:'전화 멘트', fuel:'유류비'};
 function opsTaskLink(d){ if(!d) return null;
   const ok = h => OPS_LINK_OK.test(String(h||''));
   if(d.link && ok(d.link.href)) return {href:d.link.href, src:String(d.link.src||'바로가기')};
@@ -169,7 +169,7 @@ const OPS_LV_HALF = ['오전 반차', '오후 반차', '반반차'];   // 하루
 function opsLeaves(items){ return (items||[]).filter(it=>!it.deleted && it.callType==='휴가').map(it=>{ let h=null; try{ h=JSON.parse(it.history||'null'); }catch(_){}
   return h && !h.cancel && h.name && h.d1 ? {...h, id:it.id, d2:(h.d2 && h.d2>=h.d1) ? h.d2 : h.d1} : null; }).filter(Boolean).sort((a,b)=>a.d1.localeCompare(b.d1) || String(a.name).localeCompare(String(b.name), 'ko')); }
 const opsLeaveOn = (L, name, d) => (L||[]).find(x=>x.name===name && x.d1<=d && d<=x.d2) || null;
-const OPS_ATT_CAT = '근태';   // 나의 할일 구분 — 퇴근 찍기 · 휴가 과업(승인신청서 · 출장 신청서 …) (2026-12-03 운영팀 「구분은 근태로」 · js/work.js ATT_CAT 과 같게)
+const OPS_ATT_CAT = SY_AUTO.listOf('attout');   // 나의 할일 구분 — 퇴근 찍기 · 휴가 과업(승인신청서 · 출장 신청서 …) (2026-12-03 운영팀 「구분은 근태로」 · js/work.js ATT_CAT 과 같게)
 const OPS_ATT_IN = '08:00';   // 출근 = 그날 처음 접속(로그인) 때 이 시각으로 · 실제 시각은 login (2026-12-02 운영팀 「8시 출근이어서 8시로 우선은」 · js/att.js ATT_IN 과 같게)
 //  기본 출근 · 퇴근 시각 = 근무일정표 「기본 설정」(workcfg 의 attIn · attOut · 2026-12-03) — 없으면 08:00 · 18:00
 const opsAttDef = items => { const h=opsAttHist(items, 'workcfg')||{}, ok=t=>/^\d{2}:\d{2}$/.test(String(t||'')) ? t : ''; return {in:ok(h.attIn)||OPS_ATT_IN, out:ok(h.attOut)||'18:00'}; };

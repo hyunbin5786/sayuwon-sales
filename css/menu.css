@@ -357,6 +357,36 @@ header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 �
   .sy-alt th,.sy-alt td{padding-left:8px;padding-right:8px}
   .sy-alt td:first-child{white-space:nowrap}
 }
+/* ===== 자동 알림 목록 (2026-12-04 운영팀 「알림 설정을 하나로 모아 · 하나의 api 로」 · 헌법 열여섯 · 동작 js/common.js SY_AUTO) =====
+   만드는 법: 구분 이름표 = SY_AUTO.tag('알림 id' 또는 '근태') → <span class="sy-acat" data-acat="근태">근태</span> · 알림 관리 창 제목 옆 이름표 = SY.setWin(창, {alerts:'id'}) 또는 SY.settings({…, alerts:'id'})
+   모아보기 창 = SY_AUTO.open() (첫 화면 머리줄 「알림」 단추 · js/menu.js). 구분 색: 근태 보라 · 운영 청회색 · 개인예약 주황 · 단체예약 초록 — 여기 한 곳에서만 */
+.sy-acat{display:inline-flex;align-items:center;flex:none;height:20px;padding:0 8px;border-radius:var(--r-pill);font:600 var(--fs-11-5)/1 var(--sans);white-space:nowrap;background:var(--pine-soft);color:var(--pine);vertical-align:middle}
+.sy-acat[data-acat="근태"]{background:var(--purple-92);color:var(--purple-34)}
+.sy-acat[data-acat="운영"]{background:var(--steel-soft);color:var(--steel)}
+.sy-acat[data-acat="개인예약"]{background:var(--orange-95);color:var(--orange-39)}
+.sy-acats{display:inline-flex;flex-wrap:wrap;gap:4px;margin-left:2px}
+header .sy-autobtn svg{flex:none}
+.sy-autowin .sy-setwin{--set-w:980px;--set-h:760px}
+.sy-alist{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:var(--r-7)}
+.sy-arow{padding:9px 12px;border-bottom:1px solid var(--gray-92)}
+.sy-arow:last-child{border-bottom:0}
+.sy-ahead{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0}
+.sy-aname{flex:1 1 220px;min-width:0;font:600 var(--fs-13)/1.4 var(--sans);color:var(--ink)}
+.sy-akind{flex:none;font:var(--fs-12) var(--sans);color:var(--muted)}
+.sy-abtns{flex:none;display:flex;gap:6px;margin-left:auto}
+.sy-abtns a.btn{text-decoration:none;display:inline-flex;align-items:center}
+.sy-adet{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-start;margin:10px 0 2px}
+.sy-adet[hidden]{display:none}
+.sy-awf{flex:none;width:440px;max-width:100%;height:auto;border-radius:var(--r-7);background:var(--card-2)}
+.sy-adet dl{flex:1 1 220px;min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;margin:0;font:var(--fs-12-5)/1.5 var(--sans)}
+.sy-adet dt{color:var(--muted)}
+.sy-adet dd{margin:0;color:var(--ink)}
+@media (max-width:700px){
+  .sy-arow{padding:9px 10px}
+  .sy-abtns{margin-left:0;flex:1 1 100%}
+  .sy-abtns > .btn{flex:1 1 0;justify-content:center}
+  .sy-awf{width:100%}
+}
 /* ===== 설정 창 (2026-12-03 운영팀 「설정 ui 가 설정별로 너무 달라서 하나로 · 사이드바 레이아웃」 · 헌법 열둘): 모든 화면의 「설정」 · 「관리」 창은 이 모양 하나 =====
    왼쪽 = 설정 항목 목록(사이드바) · 오른쪽 = 고른 항목의 내용 · 오른쪽 위 × · 창 전체의 주된 단추(「저장」 등)는 × 바로 왼쪽(.sy-settop).
    휴대폰(폭 700 아래) = 화면 가득 · 항목은 위쪽 이름표 줄(여러 줄로 꺾임 · 옆 스크롤 없음) · 창 단추는 맨 아래 꽉 차게.

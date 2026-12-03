@@ -5314,10 +5314,11 @@ function etcEditHTML(){
 // ===== 기타 개인 업무 구분 (2026-11-19): 사람마다 구분 목록(공유 기록 한 줄 · 통화 구분 「개인업무목록」, 예전 할 일 목록 화면의 목록 이름도 그대로) · 업무 d.list = 구분 =====
 //  기타 탭: 「＋ 구분 추가」 · 추가 · 고치기 칸에서 구분 고르기 · 오늘 할 일을 구분별로 묶어 보기 / 전체 탭: 구분 고르기(그 구분만)
 const ETC_NOCAT='구분 없음';
+const CAT_BASE = ['근태', '운영'];   // 모두에게 기본으로 있는 구분 (2026-12-04 운영팀 「자동으로 들어가는 것은 근태 · 운영 · 개인예약 · 단체예약」) — 지울 수 없음
 const etcCatRec = () => { const me=savedOwner(); return (cache||[]).find(r=>r.callType==='개인업무목록' && (r.owner||r.takenBy)===me) || null; };
 function etcCats(){ let saved=[]; try{ saved=(JSON.parse((etcCatRec()||{}).history||'{}').lists)||[]; }catch(_){}
   const used=etcMine().map(o=>o.d.list).filter(Boolean), att=typeof opsAttTasks==='function' && opsAttTasks(cache, savedOwner()||'', opsToday()).length ? [OPS_ATT_CAT] : [];   // 퇴근 찍기가 있으면 「근태」 구분도 (2026-12-03)
-  return [...new Set([...saved, ...used, ...att])].filter(c=>c && c!=='작업' && !/^@/.test(c)); }   // @personal · @group (개인예약 · 단체예약에 넣은 업무)은 내 구분이 아님
+  return [...new Set([...CAT_BASE, ...saved, ...used, ...att])].filter(c=>c && c!=='작업' && !/^@/.test(c)); }   // 근태 · 운영 = 모두에게 늘 있는 기본 구분 (2026-12-04 · 자동 과업은 근태 · 운영 · 개인예약 · 단체예약 넷 중 하나 — js/common.js SY_AUTO)   // @personal · @group (개인예약 · 단체예약에 넣은 업무)은 내 구분이 아님
 async function etcSaveCats(lists, order, what){ const me=savedOwner()||'', now=new Date().toISOString(), old=etcCatRec();   // what (2026-11-30): 수정 기록(log)에 남길 말
   let prev={}; try{ prev=JSON.parse((old||{}).history||'{}')||{}; }catch(_){}
   const log = what ? [...(prev.log||[]), {at:now, by:me, what}].slice(-60) : prev.log;
@@ -5369,7 +5370,7 @@ function catOrder(){ let o=[]; try{ o=(JSON.parse((etcCatRec()||{}).history||'{}
 const catTab = c => c===CAT_P ? 'personal' : c===CAT_G ? 'group' : 'cat:'+(c===CAT_N ? '' : c);
 const tabCat = t => t==='personal' ? CAT_P : t==='group' ? CAT_G : /^cat:/.test(t) ? (t.slice(4) || CAT_N) : '';
 // 구분 순서 · 추가 · 삭제 (나의 할일 설정 · 2026-11-30: ▲▼ 대신 ⠿ 를 잡고 끌어서 순서 바꿈 — 마우스 · 손가락 모두(포인터 이벤트) · 내가 만든 구분만 × 로 삭제)
-function catManageHTML(){ const o=catOrder(), mine=etcCats();
+function catManageHTML(){ const o=catOrder(), mine=etcCats().filter(c=>!CAT_BASE.includes(c));   // 기본 구분(근태 · 운영)은 × 없음
   return `<div class="cat-manage"><ul class="cat-ord" id="catOrd">${o.map(c=>`<li data-cat="${esc(c)}"><span class="cat-drag" title="끌어서 순서 바꾸기" aria-hidden="true">⠿</span><span class="cat-nm">${esc(catLabel(c))}</span>${mine.includes(c)?`<button type="button" class="cat-x" data-catdel="${esc(c)}" title="이 구분 삭제" aria-label="${esc(c)} 구분 삭제">×</button>`:''}</li>`).join('')}</ul>`
     + (etcCatAdding ? `<div class="cat-addrow"><input id="etcCatIn" class="etc-catin" data-ime="ko" placeholder="새 구분 이름" autocomplete="off"><button type="button" class="btn primary" data-catok>추가</button></div>` : `<button type="button" class="btn cat-addbtn" data-etccatadd>＋ 구분 추가</button>`) + `</div>`; }   // 추가 버튼도 · 위 구분 줄과 같은 너비 · 높이 (2026-11-19)
 // 끌기: ⠿ 를 누르면 그 줄이 손가락 · 마우스를 따라 자리를 옮기고, 놓으면 그 순서를 저장 (탭 · 업무 고르는 칸 · 목록이 이 순서 catOrder 를 씀)
@@ -5392,7 +5393,7 @@ document.addEventListener('click', e=>{ const b=e.target.closest?.('[data-catdel
       if(etcForm.cat===c) etcForm.cat=''; if(etcCatFilter===c){ etcCatFilter=''; try{ localStorage.setItem('sy_etc_cat', ''); }catch(_){} }
       renderMy(); if(typeof paintMySet==='function') paintMySet(); toast(`구분 「${c}」을 삭제했습니다.`); }
     catch(err){ toast('삭제하지 못했습니다: '+(err.code||err.message)); renderMy(); } }); });
-const etcCatOf = d => (d.list && d.list!=='작업') ? d.list : '';
+const etcCatOf = d => (d.list && d.list!=='작업') ? d.list : (typeof SY_AUTO!=='undefined' ? SY_AUTO.ofTask(d) : '');   // 구분 없이 만든 예전 자동 과업(사고 · 공통 업무 배정 · 취소 요청)은 어디서 왔는지로 (2026-12-04 · SY_AUTO.ofTask)
 let etcCatFilter = (()=>{ try{ return localStorage.getItem('sy_etc_cat')||''; }catch(_){ return ''; } })(), etcCatAdding=false;   // 전체 탭에서 고른 구분 ('' = 모두)
 const etcCatSelHTML = (id, v) => `<select id="${id}" class="etc-cat sy-sel" title="구분 (안 고르면 구분 없음)"><option value="">${ETC_NOCAT}</option>${catOrder().filter(c=>c!==CAT_N).map(c=>`<option value="${esc(c)}"${c===v?' selected':''}>${esc(catLabel(c))}</option>`).join('')}</select>`;   // 개인예약 · 단체예약도 고를 수 있음 (2026-11-19)
 document.addEventListener('change', e=>{
@@ -5417,15 +5418,16 @@ function etcSection(full, oneCat){   // oneCat (2026-11-19 · 나의 할일 구�
   const doneToday=mine.filter(o=>(o.d.done||{})[today]);
   const item = o => tkHTML(tkFromE(o, o.day, {before:o.before}));   // 과업 줄 모양은 모두 같음 · 줄 안에서 바로 고침 (js/mytask.js, 2026-11-21)
   const shownIds=new Set(list.map(o=>o.r.id));
+  const att = one && oneCat===OPS_ATT_CAT && typeof opsAttTasks==='function' ? opsAttTasks(cache, savedOwner()||'', today) : [];   // 메인 열에 「근태」를 골라도 퇴근 찍기가 보이게 (2026-12-04 · 근태 탭 etcCatAllHTML 과 같게)
   // 구분별로 묶기 (기타 탭): 구분 순서대로, 구분 없음은 맨 아래 (2026-11-19)
   const grouped = () => { const keys=[...cats, '']; const parts=keys.map(c=>({c, a:list.filter(o=>etcCatOf(o.d)===c)})).filter(g=>g.a.length || (g.c && full));
     return parts.map(g=>`<div class="etc-cat-h">${esc(g.c||ETC_NOCAT)} <small>${g.a.length}개</small></div>` + (g.a.length ? `<ul class="pc-list tk-list">${g.a.map(item).join('')}</ul>` : '<p class="hint etc-cat-empty">오늘 할 업무 없음</p>')).join(''); };
   const catBar = full
     ? `<div class="etc-catbar">${cats.map(c=>`<span class="etc-chip">${esc(c)}</span>`).join('')}${etcCatAdding ? `<input id="etcCatIn" class="etc-catin" data-ime="ko" placeholder="새 구분 이름 (Enter)" autocomplete="off">` : `<button type="button" class="btn sm" data-etccatadd>＋ 구분 추가</button>`}</div>`
     : (cats.length ? `<label class="etc-catpick">구분 <select class="sy-sel" id="etcCatFilter"><option value="">모두</option>${cats.map(c=>`<option${c===cf?' selected':''}>${esc(c)}</option>`).join('')}<option value="__none"${cf==='__none'?' selected':''}>${ETC_NOCAT}</option></select></label>` : '');
-  return `<h3 class="my-h">${one ? esc(oneCat ? catLabel(oneCat) : ETC_NOCAT) : '기타 개인 업무'} <small>할 일 ${list.length}개${late?` · <b class="late">밀린 것 ${late}개</b>`:''}</small></h3>`
+  return `<h3 class="my-h">${one ? esc(oneCat ? catLabel(oneCat) : ETC_NOCAT) : '기타 개인 업무'} <small>할 일 ${list.length+att.length}개${late?` · <b class="late">밀린 것 ${late}개</b>`:''}</small></h3>`
     + (one ? (full ? etcAddHTML(oneCat) : '') : catBar + etcAddHTML())
-    + (list.length || (!one && full && cats.length) ? (!one && full && cats.length ? grouped() : `<ul class="pc-list tk-list">${list.map(item).join('')}</ul>`) : '<p class="hint">오늘 할 업무가 없습니다.</p>')
+    + (list.length || att.length || (!one && full && cats.length) ? (!one && full && cats.length ? grouped() : `<ul class="pc-list tk-list">${att.map(t=>tkHTML(t)).join('')}${list.map(item).join('')}</ul>`) : '<p class="hint">오늘 할 업무가 없습니다.</p>')
     + etcLaterHTML(mine.filter(o=>o.d.repeat==='later' && !/^@/.test(etcCatOf(o.d)||'')), !one)
     + (doneToday.length ? `<details class="etc-more"${etcOpenDone?' open':''} data-etcfold="done"><summary>오늘 완료한 것 ${doneToday.length}개</summary>${tkListHTML(doneToday.map(o=>({...tkFromE(o, today), done:true})))}</details>` : '')
     + `<details class="etc-more"${etcOpenAll?' open':''} data-etcfold="all"><summary>내 업무 전체 ${mine.length}개</summary>`

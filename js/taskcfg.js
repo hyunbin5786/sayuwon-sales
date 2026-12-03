@@ -271,7 +271,7 @@ function tcfgModal(){ let m=$('#tcfgModal'); if(m) return m;
     <div class="sy-setbody" id="tcfgBody"></div>
   </section>`;
   document.body.appendChild(m);
-  SY.setWin(m, {navTop:`<input id="tcfgQ" class="tcfg-q" type="search" placeholder="과업 찾기 (이름 · 조건 · 담당)" data-ime="ko" autocomplete="off" aria-label="과업 찾기">`,
+  SY.setWin(m, {alerts:'단체예약', navTop:`<input id="tcfgQ" class="tcfg-q" type="search" placeholder="과업 찾기 (이름 · 조건 · 담당)" data-ime="ko" autocomplete="off" aria-label="과업 찾기">`,
     onShow:k=>{ tcfgPendSubs(); if(k==='table') tcfgView='table'; else { tcfgView='edit'; tcfgOpenId=k; } tcfgPaint(); }});
   m.addEventListener('focusin', e=>{ if(e.target.matches?.('textarea.tcfg-in, input.tcfg-in[data-tf]')) tcfgLastIn=e.target; });
   m.addEventListener('input', e=>{ if(e.target.id==='tcfgQ'){ tcfgQ=e.target.value.trim(); tcfgPaintList(); } });
