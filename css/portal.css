@@ -2,7 +2,9 @@
 /* 사유원 운영 보조 시스템: 첫 화면(이름 + 사번 로그인) → 메뉴 4개
    로그인은 이 브라우저에만 기억하는 '누가 쓰는지' 표시입니다 (보안 인증 아님 · 공유 기록은 팀 비밀번호로 지킴) */
 *{box-sizing:border-box}
-html,body{margin:0;height:100%}
+html,body{margin:0}
+html{height:100%}
+body{min-height:100%}   /* height 로 묶으면 내용이 창보다 길 때 머리줄(sticky)이 같이 올라가 사라진다 (2026-12-03) */
 body{background:var(--bg);color:var(--ink);font:var(--fs-14)/1.6 var(--sans)}
 header{background:var(--pine);color:var(--bg);padding:12px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 header h1{margin:0;font:600 var(--fs-18) var(--serif);letter-spacing:.02em}
