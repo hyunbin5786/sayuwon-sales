@@ -81,7 +81,6 @@ header .att-hbtn.done{background:none;border-color:var(--white-a25);font-weight:
 .att-go{display:flex;gap:8px;margin-top:10px}
 .att-go .btn{flex:1}
 .att-go .btn[hidden],.att-go[hidden]{display:none}
-.att-win .sy-helpbox{margin:0 0 12px}
 .att-row{display:flex;align-items:center;gap:8px;margin-top:8px}
 .att-row span{flex:none;width:40px;color:var(--muted);font-size:var(--fs-13)}
 .att-row input{flex:1;min-width:0;box-sizing:border-box;height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-7);background:var(--white);padding:0 10px;font:var(--fs-14) var(--sans);color:var(--ink)}
@@ -114,8 +113,7 @@ header .att-hbtn.done{background:none;border-color:var(--white-a25);font-weight:
   const M=document.createElement('div'); M.className='att-modal'; M.hidden=true;
   //  2026-12-03 운영팀 「근무일정표 2열의 출근 퇴근 ui 가 마음에 들어 · 헤더의 퇴근찍기 ui 도 그렇게」: 날짜 / 지금 시각(크게 · 오늘 · 내 것일 때) / 출근 · 퇴근 두 칸(누르면 시각 고르기) / 찍기 단추(가로로 꽉)
   //  제목 옆 「?」 = 출근 · 퇴근이 찍히는 과정 (헌법 열하나 · 설정의 기본 출근 · 퇴근 시각을 읽어 씀 · helpText)
-  M.innerHTML=`<section class="att-win" style="--win-top-w:70px" role="dialog" aria-modal="true" aria-labelledby="attT" tabindex="-1"><h2 class="sy-ttl"><span id="attT">근태</span><button type="button" class="sy-help" id="attHelpBtn" aria-expanded="false" aria-controls="attHelp" title="출근 · 퇴근이 찍히는 과정" aria-label="출근 · 퇴근이 찍히는 과정">?</button></h2><button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
-    <div class="sy-helpbox" id="attHelp" hidden></div>
+  M.innerHTML=`<section class="att-win" style="--win-top-w:70px" role="dialog" aria-modal="true" aria-labelledby="attT" tabindex="-1"><h2 class="sy-ttl"><span id="attT">근태</span><button type="button" class="sy-help" id="attHelpBtn" aria-label="출근 · 퇴근이 찍히는 과정">?</button></h2><button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
     <div class="att-nav"><button type="button" data-attmv="-1" aria-label="전날">‹</button><b id="attD"></b><button type="button" data-attmv="1" aria-label="다음날">›</button></div>
     <div class="att-now" id="attNow" hidden></div>
     <div class="att-ios"><label class="att-io" id="attInBox"><span>출근</span><input id="attIn" data-tp="1" inputmode="numeric" placeholder="--:--" autocomplete="off"></label>
@@ -147,14 +145,13 @@ header .att-hbtn.done{background:none;border-color:var(--white-a25);font-weight:
     return `<p><b>출근</b></p><ul><li>그날 처음 보조시스템을 열면 저절로 찍힙니다 (어느 화면이든 · 새벽 4시부터).</li><li>${hm(i+60)}까지 들어오면 기본 출근 ${D.in}, 그 뒤면 들어온 시각으로 찍힙니다. 「출근 찍기」 단추도 같습니다.</li><li>근무표에서 쉬는 날 · 하루 휴가인 날은 찍히지 않습니다.</li></ul>`
       + `<p><b>퇴근</b></p><ul><li>「퇴근 찍기」를 누른 시각으로 찍힙니다.</li><li>${hm(o-60)} 전 · ${hm(o+60)} 뒤에 누르면 사유를 고릅니다.</li><li>출근 없이 퇴근을 찍으면 출근은 ${D.in}으로 들어갑니다.</li><li>퇴근을 찍지 않은 날은 다음에 처음 들어올 때 모아서 ${D.out} 퇴근으로 처리할지 묻습니다.</li></ul>`
       + `<p><b>고치기</b></p><ul><li>출근 · 퇴근 칸을 누르면 시각을 고를 수 있고, 고치거나 퇴근을 초기화하면 사유를 골라 저장합니다. 모두 수정 기록에 남습니다.</li></ul>`; };
-  q('#attHelpBtn').onclick=()=>{ const b=q('#attHelpBtn'), h=q('#attHelp'), on=h.hidden; if(on) h.innerHTML=helpText(); h.hidden=!on; b.classList.toggle('on', on); b.setAttribute('aria-expanded', String(on)); };
+  SY.help(q('#attHelpBtn'), helpText);   // ? 에 올리면 · 누르면 공통 말풍선 (헌법 열하나)
   function fill(){ const r=recOf(cur.name, cur.d), n=seoul(), mine=cur.name===ME, td=cur.d===n.d;
     q('#attT').textContent = mine ? '근태' : `근태 · ${cur.name}`; q('#attD').textContent=dlab(cur.d)+(td ? ' 오늘' : '');
     q('#attIn').value=r.in||''; q('#attOut').value=r.out||''; q('#attWhy').value=''; q('#attEtc').value=''; q('#attErr').textContent=''; punchT='';
     const now=td && mine; q('#attNow').hidden=!now; if(now) q('#attNow').innerHTML=clk();
     q('#attInNow').hidden = !now || !!r.in || !!r.out; q('#attOutNow').hidden = !now || !!r.out;   // 이미 찍은 퇴근은 다시 찍지 않고 퇴근 칸에서 사유와 함께 고침 (2026-12-02)
     q('#attOutNow').classList.toggle('primary', !!r.in); q('#attGo').hidden = q('#attInNow').hidden && q('#attOutNow').hidden;
-    if(!q('#attHelp').hidden) q('#attHelp').innerHTML=helpText();
     base=snap(); dirty(); }
   async function open(name, d){ cur={name:String(name||ME), d:d||seoul().d}; M.hidden=false; fill(); q('.att-win').focus();
     if(!window.syTimePick && !document.querySelector('script[src*="js/timepick.js"]')){ const s=document.createElement('script'); s.src=((/\/document\//.test(location.pathname)) ? '../' : '')+'js/timepick.js?v='+(((document.querySelector('script[src*="js/menu.js"]')||{}).src||'').match(/[?&]v=([\w-]+)/)||[])[1]; document.body.appendChild(s); }

@@ -160,7 +160,7 @@
     + `<li>출근한 날 = 오늘까지 출근이나 퇴근을 찍은 날 + 찍지 않아 기본 시각으로 채운 날 + 근무일에 쓴 휴가(연차 · 반차 · 경조 휴가 · 병가 · 출장 · 기타)</li>`
     + `<li>기본값 = 근무일인데 출근이나 퇴근을 찍지 않은 지난 날 — 설정의 기본 근무 시각(출근 ${esc(DF.in)} · 퇴근 ${esc(DF.out)})으로 채워 근무 시간에 넣음</li>`
     + `<li>연차 같은 유급 휴가를 쓴 날은 출근한 것으로 봄(연차 출근율을 셀 때 유급 휴가 쓴 날은 출근으로 보는 고용노동부 해석) · 대체 휴무는 그날이 휴일로 바뀐 것이라 근무일이 아님 · 경조 휴가 · 병가는 회사 규정에 따름 — 노무 담당 확인 필요</li></ul>`; };
-  $('#sumHelpBtn').onclick = () => { const b=$('#sumHelpBtn'), h=$('#sumHelp'), on=h.hidden; if(on) h.innerHTML=sumHelp(); h.hidden=!on; b.setAttribute('aria-expanded', String(on)); b.classList.toggle('on', on); };
+  SY.help($('#sumHelpBtn'), sumHelp);   // ? 에 올리면 · 누르면 공통 말풍선 (헌법 열하나)
   //  달력: 일요일부터 · 날마다 그날 사람 이름표(상태 색) · 이름표에 올리면 출근 → 퇴근 · 상태
   function sumCal(v, P){ const days=monthDays(v), pad=dowOf(days[0]);
     const tip = (n, x) => `${show(n)} · ${ST[x.k]}${x.lv ? ` (${x.lv.kind})` : ''}${x.e.in || x.e.out ? ` · ${x.e.in||'-'} → ${x.e.out||'-'}` : ''}${x.fill ? ' · 기본 시각으로 채움' : ''}${x.late ? ` · ${x.late}분 늦음` : ''}${x.pos ? ` · ${x.pos}` : ''}`;
@@ -171,7 +171,7 @@
       + `<div class="wk-scal">${CDOWS.map(w=>`<span class="wk-sch${w===6 ? ' sat' : w===0 ? ' sun' : ''}">${DN[w]}</span>`).join('')}${'<span class="wk-sce"></span>'.repeat(pad)}${days.map(cell).join('')}</div>`; }
   function sumPaint(){ const v=ym; $('#sumTitleT').textContent=`${+v.slice(5)}월 근무 집계`;
     if(!loaded){ $('#sumBody').innerHTML=SY.skel('list', 4, {label:'집계를 불러오는 중'}); return; }
-    const P=monthRows(v); $('#sumXl').hidden=!P.length; $('#fixListBtn').hidden=!isAdm(); if(!$('#sumHelp').hidden) $('#sumHelp').innerHTML=sumHelp();
+    const P=monthRows(v); $('#sumXl').hidden=!P.length; $('#fixListBtn').hidden=!isAdm();
     if(!P.length){ $('#sumBody').innerHTML='<p class="wk-none wk-sume">이 달 근무 기록이 없습니다.</p>'; return; }
     const S=P.map(p=>({n:p.n, ...sumOf(p)})), T=S.reduce((a,s)=>{ ['sched','came','min','late','dflt','lv','sub'].forEach(k=>{ a[k]=(a[k]||0)+s[k]; }); return a; }, {});
     const num = (v, c) => v ? `<b${c ? ` class="${c}"` : ''}>${v}</b>` : '<span class="wk-none">-</span>';

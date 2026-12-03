@@ -299,18 +299,15 @@ button.ic-btn:hover,label.ic-btn:hover,.ic-btn:hover{background:var(--bg);color:
 :where(.sy-sel):hover{border-color:var(--gray-63)}
 :where(.sy-sel):focus-visible{outline:2px solid var(--pine);outline-offset:1px}
 :where(.sy-sel:disabled){background:var(--card-2);color:var(--muted);cursor:not-allowed}
-/* ===== 기능 설명 ? 토글 (2026-12-03 운영팀 · 헌법 열하나): 특정 로직이 걸리는 곳은 제목 바로 오른쪽 ? → 눌러야 설명이 펼쳐짐 =====
-   <h2 class="sy-ttl"><span>제목</span><button type="button" class="sy-help" aria-expanded="false" aria-controls="X" title="설명" aria-label="설명">?</button></h2> · <div class="sy-helpbox" id="X" hidden>…</div>
-   누르면 그 화면 JS 가 상자의 hidden 을 바꾸고 단추에 .on · aria-expanded 를 맞춘다 */
-:where(.sy-ttl){display:flex;align-items:center;gap:8px}
-:where(.sy-help){flex:none;box-sizing:border-box;width:24px;height:24px;margin:0;padding:0;border:1px solid var(--line);border-radius:var(--r-circle);background:var(--card);color:var(--muted);font:600 var(--fs-13)/1 var(--sans);cursor:pointer}
-:where(.sy-help):hover{color:var(--ink);border-color:var(--gray-63)}
-:where(.sy-help.on){background:var(--pine-soft);color:var(--pine);border-color:var(--pine)}
+/* ===== 기능 설명 ? (2026-12-03 운영팀 · 헌법 열하나 · 같은 날 「마우스를 올리면 내용이 뜨는 형식으로」): 특정 로직이 걸리는 곳은 제목 바로 오른쪽 작은 ? =====
+   마우스를 올리면(키보드 초점도) 설명이 공통 말풍선(아래 「말풍선」 .sy-tip.rich)으로 뜸 · 누르면(휴대폰은 누를 때만) 말풍선이 붙어 있고 다시 누르거나 바깥을 누르면 닫힘
+   <h2 class="sy-ttl"><span>제목</span><button type="button" class="sy-help" aria-label="설명 이름">?</button></h2> + 그 화면 JS 에서 SY.help(단추, () => '<p>…</p><ul><li>…</li></ul>')
+   설명은 뜰 때마다 그 함수를 불러 지금 설정 값으로 만든다 · title 은 적지 않는다(설명이 말풍선) · 단추처럼 보이지 않게 작은 동그라미 ? 하나 */
+:where(.sy-ttl){display:flex;align-items:center;gap:6px}
+:where(.sy-help){flex:none;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;min-height:0;margin:0;padding:0;border:1px solid var(--line);border-radius:var(--r-circle);background:none;color:var(--muted);font:600 var(--fs-11)/1 var(--sans);letter-spacing:0;cursor:help;box-shadow:none}
+:where(.sy-help):hover,:where(.sy-help.on){color:var(--ink);border-color:var(--gray-63)}
 :where(.sy-help):focus-visible{outline:2px solid var(--pine);outline-offset:1px}
-:where(.sy-helpbox){margin:0 0 12px;padding:10px 12px;background:var(--card-2);border:1px solid var(--line);border-radius:var(--r-8);font-size:var(--fs-12-5);line-height:1.6;color:var(--ink)}
-:where(.sy-helpbox)[hidden]{display:none}
-:where(.sy-helpbox) p{margin:0 0 4px}
-:where(.sy-helpbox) ul{margin:0;padding-left:18px}
+@media (max-width:700px){ :where(.sy-help){width:22px;height:22px} }
 /* ===== 알림 관리 (2026-12-03 운영팀 「알림 버튼 이름이 다 다름 · 하나로 · 알림을 준다는 목적은 같으니 ui 도 통일」): 첫 화면 공통 업무로 알림이 나가는 화면의 머리줄 단추 + 창 =====
    단추: 머리줄에 <button type="button" class="sy-albtn" id="alBtn">알림 관리</button> — 알림이 꺼져 있으면 JS 가 .off 를 붙이고 글자를 「알림 관리 · 꺼짐」으로
    창: <section class="panel sy-alwin"> 제목 「알림 관리 · 무엇」 + × · <div class="sy-alform"> 「알림 켜기」(label.sy-alon) · 그 화면만의 칸(횟수 · 몇 달 전 .sy-almos) · 담당 </div> · 오류 · 「저장」(.win-top · 노란 점)
@@ -414,4 +411,10 @@ header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 �
 .sy-tip[hidden]{display:none}
 .sy-tip::after{content:"";position:absolute;left:var(--tip-x, 50%);top:100%;margin-left:-5px;border:5px solid transparent;border-top-color:var(--gray-17)}
 .sy-tip.below::after{top:auto;bottom:100%;border-top-color:transparent;border-bottom-color:var(--gray-17)}
+/* 기능 설명 ? 의 말풍선(SY.help): 문단 · 목록이 든 긴 설명 — 조금 넓게 · 줄바꿈은 글 흐름대로 */
+.sy-tip.rich{max-width:min(380px, calc(100vw - 16px));padding:10px 13px;font:400 var(--fs-12-5)/1.6 var(--sans);white-space:normal}
+.sy-tip.rich p{margin:0 0 3px}
+.sy-tip.rich ul{margin:0 0 6px;padding-left:17px}
+.sy-tip.rich ul:last-child,.sy-tip.rich p:last-child{margin-bottom:0}
+.sy-tip.rich b{font-weight:700}
 @media print{ .sy-tip{display:none !important} }

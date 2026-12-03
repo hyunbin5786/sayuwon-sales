@@ -228,6 +228,7 @@ const SY = Object.freeze({
     const t=document.createElement('textarea'); t.value=s; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.select(); let ok=false; try{ ok=document.execCommand('copy'); }catch(_){} t.remove(); return ok; },
   digits: s => String(s==null?'':s).replace(/\D/g,''),              // 숫자만 (전화번호 · 예약번호 견주기)
   trimEdge: s => String(s==null?'':s).replace(/^[\s​-‍⁠﻿]+|[\s​-‍⁠﻿]+$/g,''),   // 맨 앞 · 맨 뒤 빈칸만 뺌 (띄어쓰기 · 탭 · 줄바꿈 · 전각 빈칸 · 폭 없는 빈칸 · BOM) · 가운데는 그대로 (헌법 열넷)
+  help: (btn, fn) => { if(btn) btn._syHelp = fn; },   // 기능 설명 ? 단추에 설명 글을 만드는 함수를 건다 — 올리면 · 누르면 공통 말풍선으로 (헌법 열하나 · 맨 아래 「말풍선」)
   key: s => String(s==null?'':s).replace(/\s/g,'').toLowerCase(),    // 견주기용 글자 (빈칸 없애고 소문자)
   won: n => Math.round(+n||0).toLocaleString('ko-KR'),               // 금액 글자 12,345 (원 단위 반올림)
   newId: (p, n) => (p||'')+Date.now().toString(36)+Math.random().toString(36).slice(2, 2+(n||4)),   // 새 기록 id (앞 글자 + 시각 + 무작위)
@@ -718,7 +719,7 @@ const SY_ALERT = (function(){
 //  올린 동안 화면이 title 을 바꾸면(상태에 따라 바뀌는 단추) 그 글로 바뀜 · 비우면 사라짐 · aria-label 은 건드리지 않음 · 이벤트는 document 에 하나씩
 //  터치(휴대폰)는 띄우지 않음 · 빼려면 data-notip (브라우저 기본 그대로) · css/menu.css 를 안 읽는 화면(고객 견적 요청)은 저절로 꺼짐
 (function(){ if(typeof document==='undefined') return;
-  let tip=null, cur=null, timer=0, poll=0, mo=null, off=false, viaKey=false;
+  let tip=null, cur=null, timer=0, poll=0, mo=null, off=false, viaKey=false, pinned=false;
   const make = () => { if(tip || off) return tip; if(!document.body) return null;
     tip=document.createElement('div'); tip.className='sy-tip'; tip.hidden=true; tip.setAttribute('role','tooltip'); tip.setAttribute('data-html2canvas-ignore','');
     document.body.appendChild(tip); if(getComputedStyle(tip).position!=='fixed'){ tip.remove(); tip=null; off=true; } return tip; };
@@ -736,24 +737,33 @@ const SY_ALERT = (function(){
     tip.classList.toggle('below', below); tip.style.left=x+'px'; tip.style.top=Math.round(y)+'px';
     tip.style.setProperty('--tip-x', Math.round(Math.min(Math.max(cx-x, 10), w-10))+'px'); };
   const fade = () => { clearTimeout(timer); if(tip){ tip.classList.remove('on'); tip.hidden=true; } };   // 보이는 것만 숨김 — title 은 떠날 때까지 옮겨 둔 채(누른 뒤 기본 말풍선이 다시 뜨지 않게)
-  const hide = () => { fade(); clearInterval(poll); if(mo){ mo.disconnect(); mo=null; } restore(cur); cur=null; };
-  const show = () => { if(!cur || !cur.isConnected || !make()) return hide(); const t=textOf(cur); if(!t.trim()) return;
-    tip.textContent=t; tip.hidden=false; place(); tip.classList.add('on'); };
+  const isHelp = el => !!(el && el.classList && el.classList.contains('sy-help'));   // 기능 설명 ? (헌법 열하나) — 설명은 SY.help 로 건 함수가 그때그때 만든 글(문단 · 목록)
+  const helpHtml = el => { try{ return typeof el._syHelp==='function' ? String(el._syHelp()||'') : ''; }catch(_){ return ''; } };
+  const mark = on => { if(isHelp(cur)){ cur.classList.toggle('on', on); cur.setAttribute('aria-expanded', String(on)); } };
+  const hide = () => { fade(); clearInterval(poll); if(mo){ mo.disconnect(); mo=null; } mark(false); pinned=false; restore(cur); cur=null; };
+  const show = () => { if(!cur || !cur.isConnected || !make()) return hide();
+    if(isHelp(cur)){ const h=helpHtml(cur); if(!h.trim()) return; tip.innerHTML=h; tip.classList.add('rich'); }
+    else { const t=textOf(cur); if(!t.trim()) return; tip.textContent=t; tip.classList.remove('rich'); }
+    tip.hidden=false; place(); tip.classList.add('on'); };
+  const watch = () => { clearInterval(poll); poll=setInterval(()=>{ if(!cur || !cur.isConnected || !cur.getClientRects().length || (!pinned && !(cur.matches(':hover') || (viaKey && cur===document.activeElement)))) hide(); else if(tip && !tip.hidden) place(); }, 400); };   // 다시 그려져 없어진 요소 · 닫힌 창 · 놓친 떠남
   const start = (el, key) => { if(el===cur){ if(key) viaKey=true; return; } hide(); if(off) return;
+    if(isHelp(el)){ cur=el; viaKey=key; if(el.hasAttribute('title')) el.removeAttribute('title'); watch(); timer=setTimeout(show, 300); return; }
     const t=el.getAttribute('title') || el.getAttribute('data-sy-title'); if(!t || !t.trim()) return;   // 옮겨 둔 채 복사돼 다시 그려진 요소도
     cur=el; viaKey=key; el.setAttribute('data-sy-title', t); el.removeAttribute('title'); keepName(el, t);
     mo=new MutationObserver(()=>{ if(!cur || !cur.hasAttribute('title')) return; const n=cur.getAttribute('title'); cur.removeAttribute('title');
       if(!n.trim()){ cur.removeAttribute('data-sy-title'); const e=cur; hide(); e.setAttribute('title', n); return; }
       cur.setAttribute('data-sy-title', n); if(cur.hasAttribute('data-sy-al')) cur.setAttribute(cur.getAttribute('data-sy-al'), n); if(!tip || tip.hidden) return; tip.textContent=n; place(); });
     mo.observe(el, {attributes:true, attributeFilter:['title']});
-    poll=setInterval(()=>{ if(!cur || !cur.isConnected || !(cur.matches(':hover') || (viaKey && cur===document.activeElement))) hide(); else if(tip && !tip.hidden) place(); }, 400);   // 다시 그려져 없어진 요소 · 놓친 떠남
-    timer=setTimeout(show, 300); };
-  const find = n => { const el=n && n.closest ? n.closest('[title],[data-sy-title]') : null; return el && el!==document.documentElement && el!==document.body && !el.closest('[data-notip]') ? el : null; };
-  document.addEventListener('pointerover', e=>{ if(e.pointerType==='touch') return; const el=find(e.target); if(el) start(el, false); else if(cur && !viaKey && !cur.contains(e.target)) hide(); }, true);
-  document.addEventListener('pointerout', e=>{ if(cur && !viaKey && (!e.relatedTarget || !cur.contains(e.relatedTarget))) hide(); }, true);
-  document.addEventListener('focusin', e=>{ const el=find(e.target); if(el && el===e.target && el.matches(':focus-visible')) start(el, true); else if(cur && viaKey) hide(); });
-  document.addEventListener('focusout', e=>{ if(cur && viaKey && e.target===cur) hide(); });
-  document.addEventListener('pointerdown', ()=>{ if(cur) fade(); }, true);
-  document.addEventListener('keydown', e=>{ if(cur && tip && !tip.hidden && (e.key==='Escape' || viaKey && e.key!=='Tab')) fade(); }, true);
-  addEventListener('scroll', ()=>{ if(cur) fade(); }, true); addEventListener('blur', ()=>{ if(cur) hide(); });
+    watch(); timer=setTimeout(show, 300); };
+  const find = n => { if(!n || !n.closest) return null; const h=n.closest('.sy-help'); if(h) return h;
+    const el=n.closest('[title],[data-sy-title]'); return el && el!==document.documentElement && el!==document.body && !el.closest('[data-notip]') ? el : null; };
+  document.addEventListener('pointerover', e=>{ if(e.pointerType==='touch' || pinned) return; const el=find(e.target); if(el) start(el, false); else if(cur && !viaKey && !cur.contains(e.target)) hide(); }, true);
+  document.addEventListener('pointerout', e=>{ if(cur && !viaKey && !pinned && (!e.relatedTarget || !cur.contains(e.relatedTarget))) hide(); }, true);
+  document.addEventListener('focusin', e=>{ if(pinned) return; const el=find(e.target); if(el && el===e.target && el.matches(':focus-visible')) start(el, true); else if(cur && viaKey) hide(); });
+  document.addEventListener('focusout', e=>{ if(cur && viaKey && !pinned && e.target===cur) hide(); });
+  document.addEventListener('pointerdown', e=>{ if(!cur) return; if(pinned && !cur.contains(e.target)) hide(); else fade(); }, true);
+  document.addEventListener('click', e=>{ const b=e.target && e.target.closest ? e.target.closest('.sy-help') : null; if(!b) return;   // ? 를 누르면 말풍선이 붙어 있음(휴대폰은 이것뿐) · 다시 누르면 닫힘
+    e.preventDefault(); if(pinned && cur===b){ hide(); return; } hide(); if(off) return; cur=b; pinned=true; mark(true); watch(); show(); });
+  document.addEventListener('keydown', e=>{ if(!cur || !tip || tip.hidden) return; if(e.key==='Escape'){ if(pinned){ e.preventDefault(); e.stopPropagation(); hide(); } else fade(); } else if(viaKey && !pinned && e.key!=='Tab' && e.key!=='Enter' && e.key!==' ') fade(); }, true);
+  addEventListener('scroll', ()=>{ if(!cur) return; if(pinned) place(); else fade(); }, true); addEventListener('blur', ()=>{ if(cur) hide(); });
 })();
