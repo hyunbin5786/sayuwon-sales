@@ -1,5 +1,5 @@
 // ▣ js/group/08-history-save.js — 수정 기록(무엇이 바뀌었나 · 되돌리기) · 저장(save) · 30초 자동 저장 · 저장 안 한 표시 · 나갈 때 확인
-// ===================== 통화 메모 = 쌓이는 기록 (2026-11-27) =====================
+// ===================== 예약 메모 = 쌓이는 기록 (2026-11-27) =====================
 // 예약 기록의 수정 기록 칸(history JSON · 서버는 정해진 칸만 받으므로 과업 · 메모 알림처럼 여기에)의 notes:[{id, t(적은 시각), by(적은 사람), text, ed:{t,by}(고침), del:{t,by}(지움 — 줄은 남김)}] 가 기록 목록이고,
 //  note(글 한 덩어리 · 예전부터 있던 값)에는 지우지 않은 기록을 「[2026-11-27 14:20 이름] 내용」 줄로 이어 함께 넣는다 — 보고 글자 · 엑셀 · 다음날 준비 · 예전 화면이 note 를 읽으므로.
 //  - 예전 예약(notes 없음 · note 만): 그 글을 「예전 메모」 기록 하나로 보임 (저장된 자료를 한꺼번에 바꾸지 않음 — 열어서 저장할 때 notes 가 더해짐)
@@ -33,25 +33,33 @@ function notesOf(r){ r=r||{}; const hn=parseHist(r).notes, L=Array.isArray(hn) ?
   return noteJoin(L).trim()===note.trim() ? L : noteFromText(note, L); }
 function noteDraft(){ const text=String($('#memoBox').value||'').trim(); if(!text) return null;
   if(!noteDraftId){ noteDraftId=noteNewId(); noteDraftT=new Date().toISOString(); noteOwn.add(noteDraftId); }
-  return {id:noteDraftId, t:noteDraftT, by:savedOwner()||rec.owner||'', text}; }
+  const files=noteFilesIn(text); return {id:noteDraftId, t:noteDraftT, by:savedOwner()||rec.owner||'', text, ...(files.length ? {files} : {})}; }
+// 메모에 붙인 파일 (2026-12-03 · 운영팀 「참고자료는 통화메모에 넣을 수 있도록 · 자료도 첨부하고 그에 대한 설명도」): 적는 줄의 📎 로 고르면 바로 올리고(서버 동작 upload · 사진 · PDF · 엑셀 · 10MB)
+//  적는 자리에 「📎 파일이름」 줄이 들어감 → 그 줄이 남아 있는 파일만 기록의 files:[{id, name, url, mime, size}] 로 (줄을 지우면 첨부도 빠짐) · 설명은 같은 기록의 글
+//  기록 글(text)에도 「📎 파일이름」 줄이 남으므로 note(글 한 덩어리) · 보고 글 · 엑셀에도 파일 이름이 나옴. 화면에서는 그 줄 대신 누르면 열리는 링크로 (15-lock-popups.js 「메모 첨부」)
+const NOTE_CLIP = '📎 ';
+function noteFilesIn(text){ const L=new Set(String(text||'').split('\n').map(s=>s.trim())); const seen=new Set(); return noteFiles.filter(f=>L.has(NOTE_CLIP+f.name) && !seen.has(f.id) && seen.add(f.id)); }
+const noteFileHref = f => String(f.url||'') + '/' + encodeURIComponent(f.name||'');   // 주소 끝 이름 = 탭 제목 (서버는 id 로 찾음 · api 8)
+function noteTxtOf(n){ const fs=Array.isArray(n.files)?n.files:[]; if(!fs.length) return String(n.text||''); const names=new Set(fs.map(f=>NOTE_CLIP+f.name)); return String(n.text||'').split('\n').filter(s=>!names.has(s.trim())).join('\n').trim(); }
+function noteFilesHTML(n){ const fs=Array.isArray(n.files)?n.files:[]; return fs.length ? `<div class="note-files">${fs.map(f=>`<a class="note-file" href="${esc(noteFileHref(f))}" target="_blank" rel="noopener" title="열기">📎 ${esc(f.name)}</a>`).join('')}</div>` : ''; }
 const noteLive = () => { const d=noteDraft(); return d ? [...notes.filter(n=>n.id!==d.id), d] : notes.slice(); };
 const noteFull = () => noteJoin(noteLive());
 function noteMerge(theirs, mine){   // theirs = 지금 저장돼 있는 기록 · mine = 이 화면의 기록
   const T=(theirs||[]).filter(n=>n && n.id), tm=new Map(T.map(n=>[n.id,n])), ids=new Set(mine.map(n=>n.id)), same=new Set(mine.map(n=>noteKey(n)+'|'+String(n.text||'').trim()));
   return noteSort([...mine.map(n=>noteOwn.has(n.id) ? n : (tm.get(n.id)||n)), ...T.filter(n=>!ids.has(n.id) && !noteOwn.has(n.id) && !same.has(noteKey(n)+'|'+String(n.text||'').trim()))]); }
-function noteLoad(r){ notes = r ? noteSort(notesOf(r)) : []; noteDraftId=''; noteDraftT=''; noteOwn=new Set(); noteEditId=''; noteShown=new Set(); $('#memoBox').value=''; renderNotes(true); }
+function noteLoad(r){ notes = r ? noteSort(notesOf(r)) : []; noteDraftId=''; noteDraftT=''; noteOwn=new Set(); noteEditId=''; noteShown=new Set(); noteFiles=[]; $('#memoBox').value=''; renderNotes(true); }
 function noteCommit(){   // 적는 자리의 글을 기록으로 쌓음 (저장이 끝난 뒤에 부름)
   const d=noteDraft(); if(d) notes=noteSort([...notes.filter(n=>n.id!==d.id), d]);
-  $('#memoBox').value=''; noteDraftId=''; noteDraftT=''; noteOwn=new Set(); renderNotes(true); }
+  $('#memoBox').value=''; noteDraftId=''; noteDraftT=''; noteOwn=new Set(); noteFiles=[]; renderNotes(true); }
 const noteCan = n => !editLockBy && (!lockOwner || (!!n.by && n.by===savedOwner()));   // 고치기 · 지우기: 영업 담당은 모두 · 담당이 아니면 내가 적은 기록만
 function renderNotes(toEnd){
   const box=$('#noteList'); if(!box) return; const did=noteDraftId && String($('#memoBox').value||'').trim() ? noteDraftId : '';
   const L=noteSort(notes).filter(n=>n.id!==did && !n.del && String(n.text||'').trim()), y=box.scrollTop;
   box.hidden=false;   // 채팅처럼: 기록 자리는 늘 보이고 위에서부터 쌓임 · 적는 자리는 맨 아래 (같은 날 다시 · 운영팀 요청)
   box.innerHTML=L.map(n=>{ const can=noteCan(n), id=esc(n.id), when = n.t ? `<b class="note-when num">${esc(dtLabel(n.t))}</b>${n.by?`<span class="note-by">${esc(n.by)}</span>`:''}` : '<b class="note-when">예전 메모</b>';
-    if(n.del) return `<li class="note-it del" data-nid="${id}"><div class="note-h">${when}<span class="note-ed">지운 기록${n.del.by?` · ${esc(n.del.by)}`:''}${n.del.t?` ${esc(dtLabel(n.del.t))}`:''}</span><span class="note-acts"><button type="button" class="note-btn" data-nshow="${id}">${noteShown.has(n.id)?'내용 접기':'내용 보기'}</button>${can?`<button type="button" class="note-btn" data-nback="${id}">되살리기</button>`:''}</span></div>${noteShown.has(n.id)?`<div class="note-tx">${esc(n.text)}</div>`:''}</li>`;
+    if(n.del) return `<li class="note-it del" data-nid="${id}"><div class="note-h">${when}<span class="note-ed">지운 기록${n.del.by?` · ${esc(n.del.by)}`:''}${n.del.t?` ${esc(dtLabel(n.del.t))}`:''}</span><span class="note-acts"><button type="button" class="note-btn" data-nshow="${id}">${noteShown.has(n.id)?'내용 접기':'내용 보기'}</button>${can?`<button type="button" class="note-btn" data-nback="${id}">되살리기</button>`:''}</span></div>${noteShown.has(n.id)?`${noteTxtOf(n)?`<div class="note-tx">${esc(noteTxtOf(n))}</div>`:''}${noteFilesHTML(n)}`:''}</li>`;
     if(noteEditId===n.id) return `<li class="note-it editing" data-nid="${id}"><div class="note-h">${when}</div><textarea class="note-edit" data-ime="ko" lang="ko" spellcheck="false">${esc(n.text)}</textarea><div class="note-edit-btns"><button type="button" class="btn primary" data-nok="${id}">고친 내용 넣기</button><button type="button" class="btn" data-ncancel="${id}">취소</button></div></li>`;
-    return `<li class="note-it" data-nid="${id}"><div class="note-h">${when}${n.ed?`<span class="note-ed" title="${esc([n.ed.by, n.ed.t?dtLabel(n.ed.t):''].filter(Boolean).join(' · '))} 고침 — 고치기 전 글은 「수정 기록」에서">고침</span>`:''}${can?`<span class="note-acts"><button type="button" class="note-btn" data-nedit="${id}">고치기</button><button type="button" class="note-btn" data-ndel="${id}">지우기</button></span>`:''}</div><div class="note-tx">${esc(n.text)}</div></li>`; }).join('');
+    return `<li class="note-it" data-nid="${id}"><div class="note-h">${when}${n.ed?`<span class="note-ed" title="${esc([n.ed.by, n.ed.t?dtLabel(n.ed.t):''].filter(Boolean).join(' · '))} 고침 — 고치기 전 글은 「수정 기록」에서">고침</span>`:''}${can?`<span class="note-acts"><button type="button" class="note-btn" data-nedit="${id}">고치기</button><button type="button" class="note-btn" data-ndel="${id}">지우기</button></span>`:''}</div>${noteTxtOf(n)?`<div class="note-tx">${esc(noteTxtOf(n))}</div>`:''}${noteFilesHTML(n)}</li>`; }).join('');
   noteGrow(); box.scrollTop = toEnd ? box.scrollHeight : y;
 }
 // 적는 자리 높이: 평소 한두 줄(css) · 길게 적으면 칸의 27% 까지 늘어남(처음 55% 의 절반 · 넘으면 그 안에서 스크롤) · 비우면 도로 (채팅 입력창처럼)
@@ -62,7 +70,7 @@ $('#memoBox').addEventListener('input', noteGrow);
 // ===================== 수정 기록 =====================
 // 저장할 때마다 바뀐 항목을 시각·영업 담당과 함께 남긴다 (시트 '수정 기록' 칸에 JSON)
 const mealSum = r => [r.sadam1&&`사담1부 ${r.sadam1}`, r.sadam2&&`사담2부 ${r.sadam2}`, r.sadamD&&`사담디너 ${r.sadamD}`, r.mabangL&&`마방 ${r.mabangTime?r.mabangTime+' ':''}${r.mabangL}`, r.mabangD&&`마방디너 ${r.mabangD}`].filter(Boolean).join(" · ") || r.meal || "";
-Object.assign(LABEL, { etcDisc:'기타 할인', etcDiscTo:'기타 할인 대상', etcDiscWhy:'기타 할인 사유', etcDiscTx:'기타 할인 과세(신라)', etcDiscTf:'기타 할인 비과세(사유원)', erpList:'전산 내역', tour:'사전 답사', tbd:'미정 체크', tbdLate:'답변일 늦춘 사유', stage:'예약 단계', erp:'전산 등록', note:'통화 메모' });
+Object.assign(LABEL, { etcDisc:'기타 할인', etcDiscTo:'기타 할인 대상', etcDiscWhy:'기타 할인 사유', etcDiscTx:'기타 할인 과세(신라)', etcDiscTf:'기타 할인 비과세(사유원)', erpList:'전산 내역', tour:'사전 답사', tbd:'미정 체크', tbdLate:'답변일 늦춘 사유', stage:'예약 단계', erp:'전산 등록', note:'예약 메모' });
 function snap(){
   const o={}; allKeys().forEach(k=>{ if(k!=='owner') o[k]=rec[k]||''; });
   o.tbd=rec.tbd||''; o.tbdLate=rec.tbdLate||''; if(typeof SPECIAL!=='undefined') SPECIAL.forEach(s=>o[s.k]=rec[s.k]||'');
@@ -79,7 +87,7 @@ function diffSnap(a,b){
   const out=[];
   new Set([...Object.keys(a),...Object.keys(b)]).forEach(k=>{
     const x=a[k]||'', y=b[k]||''; if(x===y) return;
-    if(k==='note'){ out.push(y.length>x.length && y.startsWith(x) ? '통화 메모 기록 더함' : '통화 메모 수정'); return; }
+    if(k==='note'){ out.push(y.length>x.length && y.startsWith(x) ? '예약 메모 기록 더함' : '예약 메모 수정'); return; }
     if(k==='taskOrder'){ out.push('과업 순서 바꿈'); return; }
     if(k==='readDone'){ out.push(y ? '고객님께 확인 멘트 말씀드림' : '고객님께 확인 멘트 말씀드림 취소'); return; }
     const tm=k.match(/^(task|tmemo|tadd|tfile|tsub|tnote|tdue|tttl|twho|ttime):(.+)$/);
@@ -96,7 +104,7 @@ function parseHist(r){ try{ const j=JSON.parse(r.history||'[]'); return Array.is
 const fmtTime_ = t => dtLabel(t);
 function chText(k, c){
   const x=c[0]||'', y=c[c.length-1]||'';
-  if(k==='note') return y.length>x.length && y.startsWith(x) ? '통화 메모 기록 더함' : '통화 메모 수정';
+  if(k==='note') return y.length>x.length && y.startsWith(x) ? '예약 메모 기록 더함' : '예약 메모 수정';
   if(k==='taskOrder') return '과업 순서 바꿈';
   if(k==='erpList') return '전산 내역 붙여넣음';
   if(k==='readDone') return y ? '고객님께 확인 멘트 말씀드림' : '고객님께 확인 멘트 말씀드림 취소';
@@ -151,7 +159,7 @@ async function save(opt){
   if(saving){ if(auto){ clearTimeout(autoT); autoT=setTimeout(()=>save(opt), 3000); return; }   // 자동 저장 중이면: 자동은 잠시 뒤, 저장 버튼은 끝나기를 기다렸다가
     await new Promise(ok=>{ const iv=setInterval(()=>{ if(!saving){ clearInterval(iv); ok(); } }, 50); }); return save(opt); }
   if(editLockBy){ if(!auto) toast(`${editLockBy}님이 다른 PC(창)에서 이 예약을 고치는 중이라 저장할 수 없습니다.`); return; }   // 같은 예약을 두 곳에서 고치지 않게
-  if(lockOwner) return auto ? saveLockedParts() : saveLockedCommit();   // 남이 담당인 예약: 예약 전체는 저장 안 함 — 통화 메모 · 내가 담당자인 과업만 (2026-11-24 · 15-lock-popups.js)
+  if(lockOwner) return auto ? saveLockedParts() : saveLockedCommit();   // 남이 담당인 예약: 예약 전체는 저장 안 함 — 예약 메모 · 내가 담당자인 과업만 (2026-11-24 · 15-lock-popups.js)
   if(!canSave()){ if(!auto) toast('업체나 방문일을 먼저 입력하세요.'); return; }
   if(typeof tbdIsLate==='function' && tbdIsLate(rec) && !rec.tbdLate){ if(!auto) openLate(()=>save(opt)); return; }   // 입력 기한을 전주 목요일보다 늦게 잡았으면 사유부터 (자동 저장은 기다림)
   if(auto && !isDirty()) return;
@@ -169,7 +177,7 @@ async function save(opt){
   const changes = row && row.ch ? Object.keys(row.ch) : row ? ['처음 저장'] : [];
   let newHist = row ? [...(open ? hist.slice(0,-1) : hist), row].slice(-200) : hist;
   const j=joinContacts(rec);
-  const typed0=$('#memoBox').value, nl=noteMerge(editingId ? notesOf(cache.find(x=>x.id===editingId)||{}) : [], noteLive());   // 통화 메모 기록: 그사이 남이 더한 것까지 합침 (2026-11-27)
+  const typed0=$('#memoBox').value, nl=noteMerge(editingId ? notesOf(cache.find(x=>x.id===editingId)||{}) : [], noteLive());   // 예약 메모 기록: 그사이 남이 더한 것까지 합침 (2026-11-27)
   const item={...rec, ...j, ...packExtra(rec), callType:effStage(rec), summary:autoSummary(), note:noteJoin(nl), takenBy:rec.owner,
     callStart:startedAt?startedAt.toISOString():'', id:editingId||(Date.now().toString(36)+Math.random().toString(36).slice(2,5)), saved:now, history:JSON.stringify({h:newHist, tasks, erp:erpList, memos:mergeMemos(memos, parseHist(cache.find(x=>x.id===editingId)||{}).memos), notes:nl})};   // 메모: 그사이 남이 남긴 것까지 합침
   // 구글 시트 칸 하나에는 5만 자까지만 들어감 → 수정 기록이 너무 길면 처음 저장 줄은 두고 오래된 기록부터 덜어 냄 (넘으면 저장이 계속 실패함)
@@ -178,8 +186,8 @@ async function save(opt){
   delete item.tbd; delete item.stage; delete item.erp; delete item.tbdDate; delete item.tbdLate; delete item.payContact;
   saving=true;
   try{ await store.put(item); editingId=item.id; tasksBase=tkCopy(tasks); openedRaw=rawPick(item); openedObj=liveVals(item); hist=newHist; baseSnap=cur;
-    { const did=noteDraftId, same=$('#memoBox').value===typed0;   // 통화 메모: 저장 버튼 · Ctrl+S = 적은 글을 기록으로 쌓고 적는 자리를 비움 · 자동 저장 = 적는 자리는 그대로 (저장하는 사이 더 적었으면 그대로 둠)
-      if(!auto && same){ notes=nl; $('#memoBox').value=''; noteDraftId=''; noteDraftT=''; noteOwn=new Set(); } else notes=nl.filter(n=>n.id!==did || !String($('#memoBox').value||'').trim());
+    { const did=noteDraftId, same=$('#memoBox').value===typed0;   // 예약 메모: 저장 버튼 · Ctrl+S = 적은 글을 기록으로 쌓고 적는 자리를 비움 · 자동 저장 = 적는 자리는 그대로 (저장하는 사이 더 적었으면 그대로 둠)
+      if(!auto && same){ notes=nl; $('#memoBox').value=''; noteDraftId=''; noteDraftT=''; noteOwn=new Set(); noteFiles=[]; } else notes=nl.filter(n=>n.id!==did || !String($('#memoBox').value||'').trim());
       renderNotes(!auto && same); if(same) baseSnap.note=noteFull().trim(); }
     if(auto) lastAuto=now; renderHist(); paintDirty(); await renderList();
     if(!auto) toast(quiet ? `저장했습니다.` : `${item.callType}으로 저장했습니다.${changes.length?' 수정 기록에 반영했습니다.':' (바뀐 내용 없음)'}${needsErp(rec)&&!rec.erp?' 전산 등록을 잊지 마세요.':''}`);
@@ -231,7 +239,7 @@ $('#revOk').onclick=async()=>{
   if(!revTarget) return; const {target, label}=revTarget; closeRev();
   const lr=hist[hist.length-1]; if(isDirty() || (lr && lr.o && lr.s===SID)) await save();   // 지금까지 고친 것은 먼저 한 줄로 확정
   Object.entries(target).forEach(([k,v])=>{ if(REVERT_SKIP.test(k) || k==='stage') return;
-    if(k==='note'){ notes=noteSort(noteFromText(v, notes, {t:new Date().toISOString(), by:savedOwner()||''})); $('#memoBox').value=''; noteDraftId=''; noteDraftT=''; notes.forEach(n=>noteOwn.add(n.id)); renderNotes(true); return; }   // 통화 메모: 그 버전의 글에 있던 기록만 남기고 뒤에 더한 기록은 지움 표시로 (2026-11-27)
+    if(k==='note'){ notes=noteSort(noteFromText(v, notes, {t:new Date().toISOString(), by:savedOwner()||''})); $('#memoBox').value=''; noteDraftId=''; noteDraftT=''; notes.forEach(n=>noteOwn.add(n.id)); renderNotes(true); return; }   // 예약 메모: 그 버전의 글에 있던 기록만 남기고 뒤에 더한 기록은 지움 표시로 (2026-11-27)
     rec[k]=v; if(v) touched.add(k); });
   rec.stage = target.stage && target.stage!==stageAuto(rec) ? target.stage : '';   // 결제로 정해지는 단계와 다를 때만 직접 고른 단계
   nContacts=Math.max(1,nContactsOf(rec)); renderContacts(); renderForm();

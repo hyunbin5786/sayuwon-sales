@@ -1,5 +1,5 @@
 /* ===== 단체고객 응대 (group.html) ===== */
-/* 왼쪽: 통화 메모(대충 쳐도 됨) · 가운데: 엑셀 형식 칸 · 오른쪽: 물어볼 것/복창 */
+/* 왼쪽: 예약 메모(대충 쳐도 됨) · 가운데: 엑셀 형식 칸 · 오른쪽: 물어볼 것/복창 */
 *{box-sizing:border-box}
 [hidden]{display:none!important}   /* 숨긴 요소는 자기 display 스타일이 있어도 숨김 (비밀번호 칸·전화 필요 표시) */
 body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs-14)/1.55 var(--sans)}
@@ -38,7 +38,7 @@ header .sync.ok{background:var(--green-88);color:var(--pine)}
 header .sync.warn{background:var(--yellow-88);color:var(--yellow-33)}
 header .db-time{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--green-93a)}   /* 서버 DB 에 마지막으로 저장된 시각 */
 #keyMsg{color:var(--red)}
-/* 순서: 예약 내용 · 통화 중 확인 · 통화 메모 */
+/* 순서: 예약 내용 · 통화 중 확인 · 예약 메모 */
 .layout{display:grid;grid-template-columns:minmax(420px,1.35fr) minmax(280px,.9fr) minmax(300px,1fr);gap:14px;padding:14px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px));align-items:start}
 .form-col{order:1}.checks{order:2}.memo-col{order:3}
 @media (max-width:1180px){.layout{grid-template-columns:1fr 1fr}.memo-col{grid-column:1 / -1}}
@@ -321,7 +321,7 @@ textarea.readback.said{min-height:56px;background:var(--bg);color:var(--gray-63a
 .ptable .etc-row td{color:var(--red)}
 #erpBox{margin-top:12px}
 .task-add input{flex:1;height:34px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 8px;font:var(--fs-13) var(--sans)}
-#memoBox{min-height:300px}   /* 통화 메모: 예전 120px의 2.5배 */
+#memoBox{min-height:300px}   /* 예약 메모: 예전 120px의 2.5배 */
 .pc-list{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:8px}
 .pc-list li{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:var(--r-8);padding:8px 10px;background:var(--white);flex-wrap:wrap}
 .pc-list li .who{flex:1;min-width:160px}
@@ -383,14 +383,14 @@ textarea.readback.said{min-height:56px;background:var(--bg);color:var(--gray-63a
 .owner-memo li{background:var(--white);border:1px solid var(--line);border-radius:var(--r-6);padding:6px 8px}
 .owner-memo li.new{border-color:var(--red)}
 .owner-memo li small{color:var(--muted)}
-.tk-memos{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}   /* 통화 메모 확인 과업 안의 메모 (2026-11-24) */
+.tk-memos{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}   /* 예약 메모 확인 과업 안의 메모 (2026-11-24) */
 .tk-memos li{background:var(--white);border:1px solid var(--line);border-radius:var(--r-6);padding:6px 8px;font-size:var(--fs-13);line-height:1.5}
 .tk-memos li.new{background:var(--gray-96a);border-color:var(--red-83)}
 .tk-memos li small{color:var(--muted)}
 .owner-memo .om-add{display:flex;gap:6px;margin-top:6px}
 .owner-memo textarea{flex:1;min-height:48px;resize:vertical;border:1px solid var(--line);border-radius:var(--r-6);padding:6px 8px;font:var(--fs-13)/1.5 var(--sans)}
 body.locked .layout :is(input,select,textarea,button,label):not(#memoBox){cursor:not-allowed}   /* 남이 담당인 예약 (2026-11-24): 흐리게 하지 않음 · 고치는 칸만 막음 (js/group/15-lock-popups.js) */
-body.locked .layout .memo-panel :is(button,label):not(#memoBox){cursor:pointer}   /* 통화 메모는 영업 담당이 아니어도 고칠 수 있으니 마우스 원래대로 (2026-11-24) */
+body.locked .layout .memo-panel :is(button,label):not(#memoBox){cursor:pointer}   /* 예약 메모는 영업 담당이 아니어도 고칠 수 있으니 마우스 원래대로 (2026-11-24) */
 body.locked .layout .memo-panel textarea{cursor:text}
 body.locked #taskList .task.tk-mine :is(input,select,button,label){cursor:pointer}   /* 남의 예약이라도 나에게 맡겨진 과업은 고칠 수 있으니 마우스도 원래대로 (2026-11-24) */
 body.locked #taskList .task.tk-mine :is(textarea,input[type=text],input:not([type])){cursor:text}
@@ -627,25 +627,6 @@ html.book-guest #bookBody tr{cursor:default}
 
 #noteModal .panel{width:min(640px,100%)}
 #noteModal .note-out{width:100%;box-sizing:border-box;min-height:180px;font:var(--fs-13)/1.55 var(--sans);padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-6);resize:vertical;margin:6px 0}
-/* 참고자료 창 (2026-12-03 · js/group/15-lock-popups.js 「참고자료」) */
-.modal .consult.ref-box{width:min(520px,100%);outline:none}
-.ref-list{list-style:none;margin:8px 0 10px;padding:0;display:flex;flex-direction:column;gap:6px;max-height:min(52vh,420px);overflow:auto}
-.ref-list li{padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--card);min-width:0}
-.ref-list li.gone{background:var(--card-2);color:var(--muted)}
-.ref-list li.gone a{color:var(--muted);text-decoration:line-through}
-.ref-list .rf-top{display:flex;align-items:center;gap:8px;min-width:0}
-.ref-list .rf-top a{flex:1;min-width:0;font-size:var(--fs-13);font-weight:600;color:var(--pine);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ref-list .rf-top a:hover{text-decoration:underline}
-.ref-list small{display:block;margin-top:2px;font-size:var(--fs-12);color:var(--muted)}
-.ref-list .rf-memo{margin-top:4px;font-size:var(--fs-12-5);color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
-.ref-list .rf-del{flex:none;width:24px;height:24px;padding:0;border:0;background:none;color:var(--muted);font:var(--fs-16) var(--sans);line-height:1;cursor:pointer;border-radius:var(--r-6)}
-.ref-list .rf-del:hover{color:var(--ink);background:var(--card-2)}
-.ref-list .rf-empty{border-style:dashed;background:none;color:var(--muted);font-size:var(--fs-13);text-align:center}
-.ref-add{display:flex;gap:6px;align-items:center}
-.ref-add input{flex:1;min-width:0;height:var(--field-h);box-sizing:border-box;padding:0 10px;border:1px solid var(--line);border-radius:var(--r-7);font:var(--fs-13) var(--sans);background:var(--white);color:var(--ink)}
-.ref-add .btn{flex:none;cursor:pointer;white-space:nowrap}
-.ref-add .btn.busy{opacity:.6;cursor:wait}
-.ref-box .ref-gone{margin-top:8px}
 /* 특별할인 옆 「편집」 (할인을 넣은 줄에만) */
 .it-extra .spwrap{display:inline-flex;gap:4px;align-items:center}
 
@@ -1186,13 +1167,13 @@ select.twho option{color:var(--ink);background:var(--white);font-weight:400}
 /* 내가 영업 담당은 아니지만 나에게 맡겨진 추후 과업 (2026-11-24): 초록 테두리로 바로 보이게 */
 #taskList .task.tk-mine{border:2px solid var(--pine);background:var(--gray-97a);box-shadow:0 0 0 3px var(--pine-a12)}
 #taskList .task.tk-mine .tk-whotag{color:var(--white);background:var(--pine);border-color:var(--pine)}
-/* 통화 메모 저장 버튼 · 영업 담당이 아닐 때 흐린 안내 (2026-11-24) */
+/* 예약 메모 저장 버튼 · 영업 담당이 아닐 때 흐린 안내 (2026-11-24) */
 .memo-panel h2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .memo-panel .memo-save{flex:none;height:34px;padding:0 14px;font-size:var(--fs-13)}
 .memo-panel .memo-st{font:400 var(--fs-12) var(--sans);color:var(--muted)}
 .memo-panel .memo-st.ok{color:var(--pine)}
 .memo-lock-hint{margin:-2px 0 6px;color:var(--yellow-62);font-size:var(--fs-12-5)}
-/* 통화 메모 = 쌓이는 기록 (2026-11-27): 칸 크기는 예전 글 상자(300px)와 같고, 지난 기록이 많아지면 칸 안에서만 스크롤 — 아래 내용을 밀어내지 않음.
+/* 예약 메모 = 쌓이는 기록 (2026-11-27): 칸 크기는 예전 글 상자(300px)와 같고, 지난 기록이 많아지면 칸 안에서만 스크롤 — 아래 내용을 밀어내지 않음.
    위 = 지난 기록(.note-list · 적는 자리 96px 은 늘 남김) · 아래 = 새 메모 적는 자리(#memoBox · 기록이 없으면 칸 전체). 기록 구분은 옅은 선 · 배경색으로 (왼쪽 색 띠 없음) */
 .memo-stack{display:flex;flex-direction:column;height:300px;min-height:200px;resize:vertical;overflow:hidden;border:1px solid var(--line);border-radius:var(--r-8);background:var(--white)}
 .memo-stack:focus-within{border-color:var(--pine)}
@@ -1219,6 +1200,15 @@ select.twho option{color:var(--ink);background:var(--white);font-weight:400}
 .note-tx{margin-top:3px;font:var(--fs-15)/1.6 var(--sans);color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
 .note-it.del .note-when, .note-it.del .note-by{opacity:.6}
 .note-it.del .note-tx{color:var(--muted);text-decoration:line-through}
+/* 메모 첨부 (2026-12-03): 기록의 파일 링크 · 적는 줄 왼쪽 📎 */
+.note-files{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:4px}
+.note-file{max-width:100%;padding:3px 8px;border-radius:var(--r-6);background:var(--pine-soft);color:var(--pine);font:600 var(--fs-13) var(--sans);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.note-file:hover{text-decoration:underline}
+.note-it.del .note-file{background:var(--card-2);color:var(--muted);text-decoration:line-through}
+.memo-att{flex:none;display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:var(--r-8);color:var(--muted);font-size:var(--fs-16);cursor:pointer}
+.memo-att:hover{background:var(--bg);color:var(--ink)}
+.memo-att:has(input:focus-visible){outline:2px solid var(--pine)}
+.memo-att.busy{opacity:.5;cursor:wait;pointer-events:none}
 .note-edit{display:block;width:100%;min-height:60px;max-height:200px;margin-top:4px;resize:vertical;border:1px solid var(--pine);border-radius:var(--r-6);padding:6px 8px;font:var(--fs-15)/1.6 var(--sans);color:var(--ink);background:var(--white)}
 .note-edit-btns{display:flex;gap:6px;margin-top:6px}
 .note-edit-btns .btn{min-height:var(--btn-sm-h,28px);padding:2px var(--btn-sm-px,10px);font-size:var(--fs-12)}
@@ -1547,9 +1537,9 @@ html.g-start #startBox{display:flex;flex-direction:column;justify-content:center
 #tbdList .my-ck{flex:none;margin-right:2px}
 #tbdList .my-ck input{width:18px;height:18px}
 #tbdList .my-ck.no{width:18px}
-/* ===== 단체고객 응대 · 휴대폰 (2026-11-27 · 너비 700px 아래): 통화 메모 · 추후 과업만 =====
+/* ===== 단체고객 응대 · 휴대폰 (2026-11-27 · 너비 700px 아래): 예약 메모 · 추후 과업만 =====
    숨기는 것: 예약 내용(업체 · 방문일 · 인원 · 품목 · 예약 단계 · 견적서 등 버튼) · 가격표 · 수정 기록 · 머리줄의 새 통화 버튼 / 추후과업 메시지 관리 / 단체상담 입력 / 단체예약 목록 / 품목 관리.
-   보이는 것: 맨 위 제목 줄(#mobHead · 읽기만) → 통화 메모 → 추후 과업 → 맨 아래 안내 글(#mobNote). 예약은 첫 화면의 단체명 찾기로 고름 (새 통화는 단체명을 적어야 시작).
+   보이는 것: 맨 위 제목 줄(#mobHead · 읽기만) → 예약 메모 → 추후 과업 → 맨 아래 안내 글(#mobNote). 예약은 첫 화면의 단체명 찾기로 고름 (새 통화는 단체명을 적어야 시작).
    나의 할일(html.my-only) · 예약현황 공유(html.book-only) · 과업 알림 창(html.alert-only)은 .layout 을 통째로 숨기므로 이 규칙과 상관없음. PC 폭에서는 아래 두 줄(숨김)만 걸림 */
 .mob-head,.mob-note{display:none}
 @media (max-width:700px){
@@ -1569,6 +1559,7 @@ html.g-start #startBox{display:flex;flex-direction:column;justify-content:center
   .memo-panel .note-edit{font-size:var(--fs-16)}
   .memo-panel .note-btn{padding:6px 8px;font-size:var(--fs-13)}
   .memo-panel .memo-save{height:38px;padding:0 16px;font-size:var(--fs-15)}
+  .memo-panel .memo-att{width:38px;height:38px}
   /* 추후 과업 한 줄: 좁은 폭에서 제목이 눌려 안 보이던 것 → 제목을 첫 줄 가득, 마감 · 저장 · × 는 다음 줄 */
   #taskList .task-h{flex-wrap:wrap;row-gap:6px}
   #taskList .task-h > .task-c{flex:1 1 calc(100% - 34px);min-width:0}
@@ -1604,7 +1595,7 @@ html.alert-only #tbdModal button.win-x{top:calc(4px + env(safe-area-inset-top,0p
 @media (max-width:700px){
   html.alert-only #tbdModal .panel{padding-top:calc(16px + env(safe-area-inset-top,0px))}   /* 제목 줄을 44px × 의 가운데 높이에 */
 }
-/* 통화 메모 수정 기록 창 (2026-11-27 · 같은 날 다섯 번째): 통화 메모 칸에는 지금 유효한 메모만 보이고, 고친 것 · 지운 것은 제목 줄의 「수정 기록」 버튼으로 여는 이 창에서 봄 (js/group/15-lock-popups.js noteHistOpen) */
+/* 예약 메모 수정 기록 창 (2026-11-27 · 같은 날 다섯 번째): 예약 메모 칸에는 지금 유효한 메모만 보이고, 고친 것 · 지운 것은 제목 줄의 「수정 기록」 버튼으로 여는 이 창에서 봄 (js/group/15-lock-popups.js noteHistOpen) */
 .modal .note-hist{position:relative;margin:0;width:min(560px,100%);max-height:calc(100vh - 80px);display:flex;flex-direction:column}
 .note-hist h2{flex:none;padding-right:36px}
 .nh-list{flex:1 1 auto;min-height:0;overflow:auto;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
