@@ -161,8 +161,44 @@ header .att-hbtn.done{background:none;border-color:var(--white-a25);font-weight:
     catch(e){ fail(e); } finally{ b.disabled=false; } };
 
   // ---------- 자동 출근 ----------
+  // ---------- 퇴근을 안 찍은 날 한꺼번에 (2026-12-03 운영팀 「퇴근찍기를 안 하고 퇴근한 경우 첫 로그인을 했을 때 그동안 퇴근 찍기를 안 한 경우들을 일괄적으로 18시 퇴근으로 처리 · 괜찮은지 모달을 로그인했을 때 바로」) ----------
+  //  그날 처음 들어왔을 때(어느 화면이든 · 한 브라우저에서 하루 한 번 · × 로 닫아도 그날은 다시 안 물음) 이번 달 · 지난달의 내 기록에서 오늘 전인데 출근만 있고 퇴근이 없는 날을 모아 창으로 물음
+  //  「모두 18:00 퇴근」 = 기본 퇴근 시각(근무일정표 설정 · 처음 18:00)으로 퇴근을 채움(outAuto 표시 · 수정 기록에 「퇴근 … 안 찍은 날 한꺼번에」) · 하나씩 고치려면 × 로 닫고 근태 창에서
+  const MS=document.createElement('div'); MS.className='att-modal'; MS.hidden=true;
+  MS.innerHTML=`<section class="att-win" style="--win-top-w:150px" role="dialog" aria-modal="true" aria-labelledby="attMsT" tabindex="-1"><h2 id="attMsT">퇴근을 찍지 않은 날</h2><button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
+    <p class="att-msq" id="attMsQ"></p><ul class="att-msl" id="attMsL"></ul><p class="att-err" id="attMsErr"></p>
+    <div class="att-btns win-top"><button type="button" class="btn primary" id="attMsOk">처리</button></div></section>`;
+  document.body.appendChild(MS);
+  const st2=document.createElement('style'); st2.textContent=`.att-msq{margin:0 0 8px;font-size:var(--fs-14);line-height:1.6}.att-msl{list-style:none;margin:0;padding:0;max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:var(--r-8)}.att-msl li{display:flex;justify-content:space-between;gap:8px;padding:7px 10px;font-size:var(--fs-13);border-top:1px solid var(--gray-92)}.att-msl li:first-child{border-top:0}.att-msl li span{color:var(--muted)}`; document.head.appendChild(st2);
+  let msList=[];
+  const missDays=today=>{ const ym=today.slice(0,7), [y,m]=ym.split('-').map(Number), pv=m===1 ? `${y-1}-12` : `${y}-${String(m-1).padStart(2,'0')}`, L=[];
+    [pv, ym].forEach(v=>{ const h=hist(idOf(ME, v+'-01')); Object.entries((h && h.days)||{}).forEach(([d, r])=>{ if(d<today && r && r.in && !r.out) L.push({d, in:r.in}); }); });
+    return L.sort((a,b)=>a.d.localeCompare(b.d)); };
+  const msTag=()=>{ const n=seoul(); return n.d+'|'+ME; }, msMark=()=>{ try{ localStorage.setItem('sy_att_miss', msTag()); }catch(_){} };   // 답했을 때(× · 처리)만 그날 다시 안 물음 — 답하기 전에 다른 화면으로 가면 거기서 다시
+  const msClose=()=>{ if(!MS.hidden) msMark(); MS.hidden=true; };
+  MS.querySelector('.win-x').onclick=msClose;
+  MS.addEventListener('mousedown', e=>{ if(e.target===MS) msClose(); });
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !MS.hidden){ e.preventDefault(); msClose(); } });
+  function missAsk(){ const n=seoul(); let v=''; try{ v=localStorage.getItem('sy_att_miss')||''; }catch(_){}
+    if(v===msTag() || n.h<4 || /[?&]alert=1/.test(location.search) || !MS.hidden) return;   // 과업 알림 작은 창(group.html?alert=1)에서는 안 물음
+    msList=missDays(n.d); if(!msList.length){ msMark(); return; } const OUT=DEF().out;
+    MS.querySelector('#attMsQ').textContent=`퇴근을 찍지 않은 날이 ${msList.length}일 있습니다. 모두 ${OUT} 퇴근으로 처리할까요?`;
+    MS.querySelector('#attMsL').innerHTML=msList.map(x=>`<li><b>${esc(dlab(x.d))}</b><span>출근 ${esc(x.in)} → 퇴근 ${esc(OUT)}</span></li>`).join('');
+    MS.querySelector('#attMsOk').textContent=`모두 ${OUT} 퇴근`; MS.querySelector('#attMsErr').textContent=''; MS.hidden=false; MS.querySelector('.att-win').focus(); }
+  MS.querySelector('#attMsOk').onclick=async()=>{ const b=MS.querySelector('#attMsOk'), OUT=DEF().out, by={}; b.disabled=true; MS.querySelector('#attMsErr').textContent='';
+    msList.forEach(x=>{ (by[x.d.slice(0,7)]=by[x.d.slice(0,7)]||[]).push(x.d); });
+    try{ let n=0; for(const ym of Object.keys(by)){ await pull(); const id=idOf(ME, ym+'-01'), it=items.find(x=>x.id===id && !x.deleted), h=hist(id); if(!h || !h.days) continue;
+        const done=by[ym].filter(d=>{ const r=h.days[d]; if(!r || !r.in || r.out) return false; r.out=OUT; r.outAuto=1; return true; }); if(!done.length) continue; n+=done.length;
+        h.log=[...(h.log||[]), {at:new Date().toISOString(), by:ME, what:`퇴근 ${OUT} · 안 찍은 날 한꺼번에 (${done.map(dlab).join(' · ')})`}].slice(-300);
+        const item={...it, history:JSON.stringify(h)}; delete item.date; delete item.org;
+        await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item});
+        const i=items.findIndex(x=>x.id===id); if(i>=0) items[i]=item; }
+      msClose(); paint(); document.dispatchEvent(new CustomEvent('sy-att', {detail:{name:ME}})); toast(`${n}일을 퇴근 ${OUT} 으로 처리했습니다`); }
+    catch(e){ MS.querySelector('#attMsErr').textContent = e && e.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+((e && (e.code||e.message))||''); }
+    finally{ b.disabled=false; } };
+
   async function auto(){ const n=seoul(), K='sy_att_auto', tag=n.d+'|'+ME; let v=''; try{ v=localStorage.getItem(K)||''; }catch(_){}
-    await pull(); paint();
+    await pull(); paint(); missAsk();
     if(v===tag || n.h<4) return;   // 2026-12-01 밤: 낮 12시 제한 없앰 (운영팀 「그날 처음 로그인했을 때 출근 · 이미 찍혀 있으면 그대로」 — 로그인해 둔 채 들어와도 그날 첫 접속이면)
     const mark=()=>{ try{ localStorage.setItem(K, tag); }catch(_){} }, r=recOf(ME, n.d);
     if(r.in || r.out || !workToday(n.d)){ mark(); return; }
