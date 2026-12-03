@@ -371,6 +371,12 @@ const CAL_HOLI_NM = {'2026-01-01':'신정','2026-02-16':'설날 연휴','2026-02
   '2027-01-01':'신정','2027-02-08':'설날 연휴','2027-02-09':'대체공휴일(설날)','2027-03-01':'삼일절','2027-05-03':'대체공휴일(노동절)','2027-05-05':'어린이날','2027-05-13':'부처님오신날','2027-07-19':'대체공휴일(제헌절)',
   '2027-08-16':'대체공휴일(광복절)','2027-09-14':'추석 연휴','2027-09-15':'추석','2027-09-16':'추석 연휴','2027-10-04':'대체공휴일(개천절)','2027-10-11':'대체공휴일(한글날)','2027-12-27':'대체공휴일(성탄절)'};
 const CAL_HOLI = new Set(Object.keys(CAL_HOLI_NM));
+// 24절기 (2026-12-03 운영팀 「24절기도 · 성탄절 쓰는 그 위치에」) — 한국 시각 기준 날짜 · 공휴일 이름 뒤에 보조 글자색 · 해마다 더함
+const CAL_TERM = {'2026-01-05':'소한','2026-01-20':'대한','2026-02-04':'입춘','2026-02-19':'우수','2026-03-05':'경칩','2026-03-20':'춘분','2026-04-05':'청명','2026-04-20':'곡우','2026-05-05':'입하','2026-05-21':'소만','2026-06-06':'망종','2026-06-21':'하지',
+  '2026-07-07':'소서','2026-07-23':'대서','2026-08-07':'입추','2026-08-23':'처서','2026-09-08':'백로','2026-09-23':'추분','2026-10-08':'한로','2026-10-23':'상강','2026-11-07':'입동','2026-11-22':'소설','2026-12-07':'대설','2026-12-22':'동지',
+  '2027-01-05':'소한','2027-01-20':'대한','2027-02-04':'입춘','2027-02-19':'우수','2027-03-06':'경칩','2027-03-21':'춘분','2027-04-05':'청명','2027-04-20':'곡우','2027-05-06':'입하','2027-05-21':'소만','2027-06-06':'망종','2027-06-21':'하지',
+  '2027-07-07':'소서','2027-07-23':'대서','2027-08-08':'입추','2027-08-23':'처서','2027-09-08':'백로','2027-09-23':'추분','2027-10-08':'한로','2027-10-24':'상강','2027-11-08':'입동','2027-11-22':'소설','2027-12-07':'대설','2027-12-22':'동지'};
+const calDayNames = ds => (CAL_HOLI_NM[ds] ? ` <span class="cal-hn">${esc(CAL_HOLI_NM[ds])}</span>` : '') + (CAL_TERM[ds] ? ` <span class="cal-tn">${esc(CAL_TERM[ds])}</span>` : '');   // 그날 목록 머리 날짜 옆
 let calMonth=opsToday().slice(0,7), calDay=opsToday(), calDraft={title:'', tm:'', end:''}, calFocus='';
 const calRows = items => { const it=(items||[]).find(x=>x.id===CAL_ID && !x.deleted); let h={}; try{ h=JSON.parse((it||{}).history||'{}')||{}; }catch(_){} return Array.isArray(h.rows) ? h.rows : []; };
 const calVisits = () => (lastItems||[]).filter(r=>!r.deleted && GROUP_TYPES.includes(r.callType||'단체예약') && !['예약상담','상담'].includes(r.callType) && /^\d{4}-\d{2}-\d{2}/.test(r.date||''))
@@ -409,7 +415,7 @@ function calHTML(today){
   const bars = (ds, dow) => E.filter(x=>isPer(x) && on(x,ds) && lane[x.id]<3).map(x=>`<span class="cbar${ds===x.d?' s':''}${ds===x.d2?' e':''}${dow===0?' w0':dow===6?' w6':''}" style="--ln:${lane[x.id]};background:${calCat(x)[1]}" title="${esc(x.title)}"></span>`).join('');
   let cells=''; for(let i=0;i<start;i++) cells+='<span class="cd e"></span>';
   for(let d=1; d<=days; d++){ const ds=`${calMonth}-${String(d).padStart(2,'0')}`, dow=(start+d-1)%7, eD=E.filter(x=>on(x,ds));
-    cells+=`<button type="button" class="cd${ds===today?' today':''}${ds===calDay?' on':''}${dow===0 || CAL_HOLI.has(ds)?' sun':dow===6?' sat':''}" data-cday="${ds}"${CAL_HOLI.has(ds)?` title="${esc(CAL_HOLI_NM[ds])}"`:''}><i>${d}</i>`
+    cells+=`<button type="button" class="cd${ds===today?' today':''}${ds===calDay?' on':''}${dow===0 || CAL_HOLI.has(ds)?' sun':dow===6?' sat':''}" data-cday="${ds}"${CAL_HOLI.has(ds)||CAL_TERM[ds]?` title="${esc([CAL_HOLI_NM[ds], CAL_TERM[ds]].filter(Boolean).join(' · '))}"`:''}><i>${d}</i>`
       + badge(CAL_GRP, cnt(V,ds)) + CAL_CATS.map(c=>badge(c, eD.filter(x=>!isPer(x) && calCat(x)===c).length)).join('') + bars(ds, dow) + `</button>`; }
   const dv=V.filter(x=>x.d===calDay).sort((a,b)=>String(a.tm).localeCompare(String(b.tm))), de=E.filter(x=>on(x,calDay)).sort((a,b)=>(a.tm?1:0)-(b.tm?1:0) || String(a.tm||'').localeCompare(String(b.tm||'')) || String(a.d).localeCompare(String(b.d)));   // 하루 종일(기간 포함) 먼저 · 그다음 시각 순 (2026-12-02)
   const per = x => x.d2 && x.d2>x.d ? `<b class="per">${esc(opsDateLabel(x.d))} ~ ${esc(opsDateLabel(x.d2))}</b> ` : '';
@@ -417,7 +423,7 @@ function calHTML(today){
   return `<div class="dcol-h"><b>캘린더</b><button type="button" class="cal-plus" id="calAddBtn" title="일정 추가" aria-label="일정 추가">+</button><button type="button" class="cal-plus cal-pop" id="calPopBtn" title="캘린더를 새 창으로 띄우기" aria-label="캘린더를 새 창으로"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M9 2.5h4.5V7M13.5 2.5 7.5 8.5M12 9.5v3.5a.5.5 0 0 1-.5.5h-8.5a.5.5 0 0 1-.5-.5V4.5a.5.5 0 0 1 .5-.5H7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="cal-nav"><button type="button" data-cmon="-1" title="이전 달">‹</button><span>${y}년 ${m}월</span><button type="button" data-cmon="1" title="다음 달">›</button></span></div>`
     + `<div class="cal-body"><div class="cal-l"><div class="cal-g"><span class="cw">일</span><span class="cw">월</span><span class="cw">화</span><span class="cw">수</span><span class="cw">목</span><span class="cw">금</span><span class="cw">토</span>${cells}</div>`
     + legend + `</div>`
-    + `<div class="cal-day cal-r"><b class="cal-dh">${esc(opsDateLabel(calDay))}${CAL_HOLI_NM[calDay]?` <span class="cal-hn">${esc(CAL_HOLI_NM[calDay])}</span>`:''}</b>`
+    + `<div class="cal-day cal-r"><b class="cal-dh">${esc(opsDateLabel(calDay))}${calDayNames(calDay)}</b>`
     + (dv.length||de.length ? `<ul>${dv.map(x=>`<li class="cv-i"><span class="cv-l">${calTag(CAL_GRP)} <a class="cv-org" href="group.html?open=${encodeURIComponent(x.id)}" title="이 단체예약 열기">${esc(x.org)}</a>${x.n?` ${esc(x.n)}명`:''}${x.tm?` · ${esc(x.tm)}`:''}${x.st==='가예약'?' <small>(가예약)</small>':''}</span>${x.items.length?`<div class="cv-items">${x.items.map(i=>`<span>${esc(i.t)}${i.s?`<em>담당 ${esc(i.s)}</em>`:''}</span>`).join('')}</div>`:''}</li>`).join('')}`
         + `${de.map(x=>{ const c=calCat(x); return `<li class="ce-i" style="background:${c[2]}" data-cedit="${esc(x.id)}" title="누르면 고치기 · 삭제"><span>${calTag(c)} ${per(x)}${x.tm?`<b class="ctm">${esc(x.tm)}</b> · `:''}<b class="ce-t" style="color:${c[1]}">${esc(x.title)}</b></span></li>`; }).join('')}</ul>` : '<p class="hint">이날 단체 방문 · 일정이 없습니다.</p>')
     + calWorkHTML(calDay, today, (getUser()||{}).name||'')   // 그날 근무자 한 줄 (2026-12-01 · 근무일정표) — 2026-12-02 운영팀 「캘린더에서 2열로 · 박스 가장 아래」: 오른쪽 그날 목록 칸의 맨 아래 (css/portal.css .cal-r > .cal-wk)
