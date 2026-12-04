@@ -94,7 +94,7 @@ const mbUnit = r => (mbMenuOf(r)||{}).price || Number(r.mabangPrice) || 0;   // 
 const mbNeedsMenu = r => !!(r.mabangL || r.mabangTime) && !mbMenuOf(r);
 const wonTxt = n => Number(n||0).toLocaleString('ko-KR');
 // 굿즈 구매: 견적서 품목 리스트에서 구분이 '굿즈'인 품목. 값은 "고추장 x2 · 모과청(new) x1" (예약 상품명 기준)
-const goodsItems = () => { try{ return quoteCat ? catalogItems().filter(it=>it.kind==='goods' && it.price!=null).sort((a,b)=>String(a.src).localeCompare(String(b.src),'ko')) : []; }catch(_){ return []; } };
+const goodsItems = () => { try{ return quoteCat ? catalogItems().filter(it=>(it.kind==='goods' || it.kind==='coupon') && it.price!=null).sort((a,b)=>String(a.src).localeCompare(String(b.src),'ko')) : []; }catch(_){ return []; } };
 const goodsParse = v => String(v||'').split(/\s*·\s*/).map(s=>s.match(/^(.+) x(\d+)$/)).filter(Boolean).map(m=>({src:m[1].trim(), qty:+m[2]}));
 const goodsJoin = arr => arr.filter(g=>g.qty>0).map(g=>`${g.src} x${g.qty}`).join(' · ');
 const goodsName = src => { const it=goodsItems().find(x=>normSrc(x.src)===normSrc(src)); return (it && String(it.name||'').trim()) || src; };

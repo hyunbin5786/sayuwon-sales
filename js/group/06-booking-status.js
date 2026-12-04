@@ -311,6 +311,8 @@ function bookAddClose(){ $('#bookAddModal').hidden=true; bookEdit=null; bookImp=
 const PLACE_OPTS=['몽몽차방','당두봉갈'], KIND_OPTS=['동행','PPT'], COUPON_OPTS=['음료쿠폰(가가빈빈)','음료쿠폰(몽몽차방)'];
 // 프로그램 예약 직접 추가의 「프로그램 항목」 = 고르는 칸 (2026-11-28 · 운영팀 요청): 품목관리의 단체(개별) 품목 — 단체 화면 예약 내역의 「프로그램(개별)」 줄과 같은 목록 · 같은 이름
 //  (FIELDS 의 기본 항목 + 품목관리에 새로 넣은 단체(개별) 품목 = addCatalogProgs · 음료쿠폰처럼 다른 목록으로 가는 것은 뺌 · 예전에 손으로 적어 둔 이름은 고칠 때 그대로 남음)
+// 음료쿠폰 직접 추가의 「쿠폰 종류」 (2026-12-04): 예전 두 가지 + 품목 관리의 음료쿠폰 품목(구분 「음료쿠폰」 · 이름이 음료쿠폰인 굿즈 — 단체 예약에서 온 줄과 같은 이름)
+function bookCouponOpts(){ let L=[]; try{ L=goodsItems().filter(it=>isDrinkSrc(it.src)).map(it=>goodsName(it.src)); }catch(_){} return [...new Set([...COUPON_OPTS, ...L].filter(Boolean))]; }
 function bookProgOpts(){ try{ return [...new Set(FIELDS.filter(f=>f[0]==='프로그램(개별)' && !isSub(f[1]) && bookCat(f[1])==='prog').map(f=>LABEL[f[1]]||f[2]).filter(Boolean))]; }catch(_){ return []; } }
 function paintBookAdd(){
   const c=bookCatNow, box=$('#bookAdd'); if(!box) return;
@@ -324,7 +326,7 @@ function paintBookAdd(){
   const f = c==='mb'
     ? [`<label>시간 ${inp('baTm','',x.tm,'t')}</label>`, `<label><span>예약자${req}</span> ${inp('baOrg','',x.org)}</label>`, `<label><span>인원${req}</span> ${inp('baPpl','명',x.ppl,'n')}</label>`, `<label>메뉴 ${sel('baItem', mbMenus().map(m=>m.name), x.item||'')}</label>`]
     : [`<label><span>업체${req}</span> ${inp('baOrg','',x.org)}</label>`, `<label>${c==='coupon'?'매수':'인원'} ${inp('baPpl',c==='coupon'?'장':'명',x.ppl,'n')}</label>`, `<label>시간 ${inp('baTm','',x.tm,'t')}</label>`,
-       c==='rent' ? `<label>장소 ${sel('baPlace', PLACE_OPTS, x.place||'')}</label>` : c==='docent' ? `<label>종류 ${sel('baKind', KIND_OPTS, x.kind||'')}</label>` : c==='coupon' ? `<label>쿠폰 종류 ${sel('baItem', COUPON_OPTS, x.item||'')}</label>` : `<label>프로그램 항목 ${sel('baItem', ['', ...bookProgOpts()], x.item||'')}</label>`,
+       c==='rent' ? `<label>장소 ${sel('baPlace', PLACE_OPTS, x.place||'')}</label>` : c==='docent' ? `<label>종류 ${sel('baKind', KIND_OPTS, x.kind||'')}</label>` : c==='coupon' ? `<label>쿠폰 종류 ${sel('baItem', bookCouponOpts(), x.item||'')}</label>` : `<label>프로그램 항목 ${sel('baItem', ['', ...bookProgOpts()], x.item||'')}</label>`,
        `<label>담당자 이름 ${inp('baStaff','',x.staff)}</label>`, `<label class="wide">비고사항 ${inp('baNote','',x.note)}</label>`];
   box.innerHTML = `<div class="ba-h"><b>${c==='mb'?'몽몽마방':BOOK_CATS[c]} ${bookEdit?'예약 고치기':'예약 직접 추가'}</b></div>`
     + `<div class="ba-row"><label><span>날짜${req}</span> ${dboxHTML('id="baDate"', x.d||rec.date||'')}</label>${f.join('')}</div>`

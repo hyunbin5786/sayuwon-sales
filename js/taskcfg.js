@@ -17,7 +17,7 @@ const TCFG_VARS = [
   ['입장시간', r=>r.tin||''], ['인원', r=>r.people ? r.people+'명' : ''], ['영업담당', r=>r.owner||''], ['결제방식', r=>r.pay||''], ['미정항목', r=>r.tbd||''], ['답변일', r=>r.tbdDate ? mdLabel(r.tbdDate) : ''], ['입장문', r=>r.gate||''],
   ['마감', (r,t)=>t ? mdLabel(taskDue(t)) : ''], ['마감기준', (r,t)=>!r.date ? '방문일 미정' : t && t.dueSet ? '직접 정한 날' : t && t.id==='staffbrief' ? staffFriName(r.date) : tbdLimitName(r.date)],
   ['굿즈', r=>goodsText(r)||'없음'], ['빈담당', (r,t)=>((t&&t.missing)||[]).join(' · ')], ['바뀐내용', (r,t)=>(t && t.id==='pplchk' && typeof pplChanges==='function' ? pplChanges(t) : ((t&&t.changes)||[])).join(' · ')],
-  ['몽몽마방인원', r=>r.mabangL ? r.mabangL+'명' : '인원 미정'], ['몽몽마방시간', r=>r.mabangTime||'(시간 미입력)'], ['몽몽마방메뉴', ()=>mbMenus().map(m=>m.name).join(' · ')], ['마방보고', r=>mbReport(r)],   // 마방보고 = 몽몽마방 관련 과업의 복사 멘트 (2026-11-27)
+  ['몽몽마방인원', r=>r.mabangL ? r.mabangL+'명' : '인원 미정'], ['몽몽마방시간', r=>r.mabangTime||'(시간 미입력)'], ['몽몽마방메뉴', ()=>mbMenus().map(m=>m.name).join(' · ')], ['마방보고', r=>mbReport(r)], ['쿠폰보고', r=>typeof cpReport==='function' ? cpReport(r) : ''],   // 쿠폰보고 = 음료쿠폰 관련 과업의 복사 멘트 (2026-12-04)   // 마방보고 = 몽몽마방 관련 과업의 복사 멘트 (2026-11-27)
   ['결제링크전송', r=>r.linkSent ? dtLabel(r.linkSent) : '(아직 안 보냄)'],
   ['메모고친사람', (r,t)=>(t && t.memoBy)||''],   // 예약 메모 확인: 예약 메모를 고치거나 메모를 남긴 사람 (2026-11-24)
   ['전산비고', r=>erpNote(r)], ['답사비고', r=>tourNote(r)],
@@ -37,6 +37,7 @@ const TCFG_CONDS = [
   ['sadam',  '사담 식사가 있으면', r=>!!(r.sadam1||r.sadam2||r.sadamD) || viewsParse(r.views).some(v=>/\(관람,\s*사담/.test(v.src))],
   ['prog',   '프로그램이 있으면', r=>PROG_KEYS().some(k=>r[k])],
   ['goods',  '굿즈가 있으면', r=>!!r.goods],
+  ['coupon', '음료쿠폰이 있으면', r=>typeof couponList==='function' && couponList(r).length>0],   // 2026-12-04 음료쿠폰 관련 과업
   ['progGoods','프로그램 · 굿즈가 있으면', r=>STAFF_BASES().some(k=>r[k])],
   ['staffMiss','프로그램 · 굿즈 담당이 비었으면', r=>missingStaff(r).length>0],
   ['stu',    '학생이 있으면', r=>!!String(r.istu||'').trim() || viewsParse(r.views).some(v=>/학생/.test(v.src))],
@@ -57,7 +58,7 @@ const TCFG_DUE = [['made','과업이 생긴 날 ○일 뒤'],['visit','방문일
 const TCFG_N_DUE = new Set(['made','visit']);
 // ----- 원래 과업의 기본값 (코드 규칙과 같음 · 편집 칸에 미리 채워 둠) -----
 const C_ = (k,v) => ({k, v:v||''});
-const TCFG_DEF_WHEN = { tour:[C_('tour')], clergy:[C_('clergy')], tbdcall:[C_('tbdMiss')], onsitecall:[C_('pay','현장 결제'),C_('date')], wkcheck:[C_('date')], mabang:[C_('mbTime')],   // 몽몽마방 관련 과업 (2026-11-27 · 예전 mbcall · mbmenu 를 하나로)
+const TCFG_DEF_WHEN = { tour:[C_('tour')], clergy:[C_('clergy')], tbdcall:[C_('tbdMiss')], onsitecall:[C_('pay','현장 결제'),C_('date')], wkcheck:[C_('date')], mabang:[C_('mbTime')], coupon:[C_('coupon')],   // 음료쿠폰 관련 과업 (2026-12-04) · 몽몽마방 관련 과업 (2026-11-27 · 예전 mbcall · mbmenu 를 하나로)
 
   progstaff:[C_('staffMiss')], staffbrief:[C_('date'),C_('progGoods')], goodsprep:[C_('goods')], erp:[C_('booked')], erpcheck:[C_('booked')], erpfix:[C_('erpChanged')],
   prep:[C_('progGoods')],   // 단체 준비 (담당자마다 · 2026-11-24)
@@ -65,7 +66,7 @@ const TCFG_DEF_WHEN = { tour:[C_('tour')], clergy:[C_('clergy')], tbdcall:[C_('t
   quote:[C_('wantQuote')], stmt:[C_('wantStmt')], tax:[C_('pay','세금계산서')], linksend:[C_('pay','결제링크')], paycheck:[C_('pay','결제링크')], pplchk:[C_('pplChanged')], erpkeep:[C_('erpKeep')] };
 const TCFG_DEF_DUE = { tbdcall:{base:'tbdDate'}, onsitecall:{base:'prevThu'}, wkcheck:{base:'prevThu'}, paycheck:{base:'linkNext'}, staffbrief:{base:'prevFri'}, goodsprep:{base:'visit', n:1}, prep:{base:'visit', n:1} };
 const tcfgDefDue = id => TCFG_DEF_DUE[id] || {base:'made', n:0};
-const TCFG_DEF_NOTE = { erp:'{전산비고}', erpfix:'{전산비고}', tour:'{답사비고}', mabang:'{마방보고}',
+const TCFG_DEF_NOTE = { erp:'{전산비고}', erpfix:'{전산비고}', tour:'{답사비고}', mabang:'{마방보고}', coupon:'{쿠폰보고}',
   tax:'[세금계산서] {단체명}\n1. 금액\n- 사유원 : {사유원금액}원\n- 신라 : {신라금액}원\n2. 사업자 등록증 : 파일 첨부\n3. 이메일 : {이메일}\n4. 발행일 : {방문일점}\n5. 실제 방문일 : {방문일점}\n감사합니다~' };
 // 과업 아래 안내 줄의 원래 틀 (과업 제목 아래에 자동으로 붙는 글). 지금 자동으로 붙는 것은 「전날 확인 변경 → 예약내역&전산 확인」의 바뀐 내용 하나
 const TCFG_DEF_DESC = { pplchk:'바뀐 내용: {바뀐내용}', progstaff:'담당이 비어 있는 칸: {빈담당}' };   // 몽몽마방 관련 과업(mabang)의 안내 두 줄은 없앰 (2026-11-27 · 쓰는 법은 메시지 관리의 「📋 몽몽마방 관련 과업 규칙」에)   // progstaff: 어느 품목의 담당이 비었는지 (2026-11-27 · 예전엔 과업 이름만 보였음)   // memocheck 안내 줄 「고친 사람: ○○」은 없앰 (2026-11-24 · 과업 안 메모 목록에 이름이 나옴)
@@ -287,6 +288,7 @@ function tcfgEdHTML(T, c, builtin, id){
   const rule = builtin && (id==='erp' || id==='erpfix') && typeof ERP_NOTE_RULES!=='undefined' ? ['전산 비고 {전산비고} 가 만들어지는 규칙', ERP_NOTE_RULES]
     : builtin && id==='progstaff' && typeof PROGSTAFF_RULES!=='undefined' ? ['프로그램 · 굿즈 담당 입력 과업 규칙', PROGSTAFF_RULES]
     : builtin && id==='mabang' && typeof MABANG_RULES!=='undefined' ? ['몽몽마방 관련 과업 규칙', MABANG_RULES]
+    : builtin && id==='coupon' && typeof COUPON_RULES!=='undefined' ? ['음료쿠폰 관련 과업 규칙', COUPON_RULES]
     : builtin && id==='prep' && typeof PREP_RULES!=='undefined' ? ['단체 준비 과업 규칙', PREP_RULES]
     : builtin && id==='memocheck' && typeof MEMOCHECK_RULES!=='undefined' ? ['예약 메모 확인 과업 규칙', MEMOCHECK_RULES]
     : builtin && id==='pplchk' && typeof PPLCHK_RULES!=='undefined' ? ['예약내역&전산 확인 과업 규칙', PPLCHK_RULES] : null;
@@ -331,6 +333,7 @@ const TCFG_VAR_SHOW = [
   ['전산비고','전산 예약 비고에 넣을 글 — 규칙대로 자동 (📋 전산 비고 규칙)','현장 결제 필요 / 10시 입장 / 12시 몽몽마방(사유의 밥상 20명) (김영업)'],
   ['답사비고','사전답사 전산 예약 비고','중앙교육연수원 사전답사/2명 현장 결제 필요'],
   ['마방보고','몽몽마방 식당에 보고할 글 — 방문일 · 시작 시각 · 단체명 · 인원 · 메뉴 중 넣은 것 + 「있습니다」 (📋 몽몽마방 관련 과업 규칙)','12/5(토) 12:00 중앙교육연수원 10명 사유의 밥상 있습니다'],
+  ['쿠폰보고','음료쿠폰 담당자에게 보낼 글 — 방문일 · 단체명 · 쿠폰 종류 · 매수(비고) 중 넣은 것 + 「있습니다」 (📋 음료쿠폰 관련 과업 규칙)','12/5(토) 중앙교육연수원 음료쿠폰(가가빈빈) 40장 있습니다'],
   ['사유원금액','결제 금액 중 ㈜사유원(비과세 · 입장료) 몫','900,000'],
   ['신라금액','결제 금액 중 신라(과세 · 식사 · 프로그램 · 대관) 몫','1,440,000'],
   ['이메일','담당자 이메일 중 맨 위','sample@example.com']];

@@ -13,7 +13,7 @@ function tourWithDefaults(r, s){ const o=tourParse(s), c=contactsOf(r)[0]||{}, o
 const tourPeople = r => numOf(tourParse(r.tour).people);
 const tourNote = r => { const pay=tourPeople(r)-1; return `${String(r.org||'').trim()||'단체명'} 사전답사${pay>=1?`/${pay}명 현장 결제 필요`:''}`; };   // 답사 1명은 무료 → 2명 이상이면 (인원 − 1)명 현장 결제 필요 (2026-11-17)
 const tourMemo = r => String(r.tour||'').split(/\s*,\s*/).filter(Boolean).join('\n');
-const AUTO_TASKS = { erpcheck:'전산 내역 대조 (총 금액 · 할인)', tour:'사전답사 전산 예약', onsitecall:'현장 결제 인원 확인 연락', wkcheck:'다음주 예약 점검', mabang:'몽몽마방 관련 과업',progstaff:'프로그램 · 굿즈 담당 입력', staffbrief:'담당자에게 일정 전달', goodsprep:'굿즈 준비', erp:'전산 예약', erpfix:'전산 예약 수정', quote:'견적서 발급', stmt:'거래명세서 발급', tax:'세금계산서 발행', linksend:'결제링크 전송', paycheck:'입금 확인', clergy:'대구대교구 정보 기입',
+const AUTO_TASKS = { erpcheck:'전산 내역 대조 (총 금액 · 할인)', tour:'사전답사 전산 예약', onsitecall:'현장 결제 인원 확인 연락', wkcheck:'다음주 예약 점검', mabang:'몽몽마방 관련 과업', coupon:'음료쿠폰 관련 과업', progstaff:'프로그램 · 굿즈 담당 입력', staffbrief:'담당자에게 일정 전달', goodsprep:'굿즈 준비', erp:'전산 예약', erpfix:'전산 예약 수정', quote:'견적서 발급', stmt:'거래명세서 발급', tax:'세금계산서 발행', linksend:'결제링크 전송', paycheck:'입금 확인', clergy:'대구대교구 정보 기입',
   pplchk:PPL_TITLE, erpkeep:'전산 예약을 예약 내용대로 수정', prep:'단체 준비', memocheck:'예약 메모 확인' };   // memocheck = 영업 담당이 아닌 사람이 예약 메모를 고치거나 메모를 남기면 영업 담당에게 (2026-11-24)   // prep = 담당자마다 생기는 「단체 준비 : 동행 도슨트」 (실제 id 는 prep:이름 · 추후과업 메시지 관리의 「단체 준비」 하나로 이름 · 끄기 · 조건 · 마감 · 세부 과업을 정함, 2026-11-24)   // 2026-11-23: 조건이 아니라 「일이 생겼을 때」 만들어지는 자동 과업 두 개도 추후과업 메시지 관리 목록에 (이름 · 마감 · 세부 과업 · 문구 · 끄기)
 // ===== 과업이 끝났는지 (2026-11-23 정리) =====
 //  - 보통 과업: 사람이 체크하면 끝 (어느 화면에서든 · t.done + t.manualDone)
@@ -236,15 +236,20 @@ const mbReport = r => [r.date && dateLabel(r.date), String(r.mabangTime||'').spl
 //  자료 = 예약 현황의 몽몽마방 목록과 같음 (mbAllRows — 단체 예약의 몽몽마방 식사 + 직접 넣은 것) · 지금 열어 둔 예약(이번에 보고하는 것)은 줄 바탕만 노랗게 (2026-11-28: 「새 예약」 이름표 · 굵은 갈색 글자는 없앰 — 운영팀 요청 「배경만」 · 오른쪽 위 범례는 그대로)
 async function mbListImg(){
   const today=todayYmd(), rows=mbAllRows().filter(x=>x.d && x.d>=today).sort((a,b)=>(a.d+String(a.t)).localeCompare(b.d+String(b.t)));
-  const W=760, PAD=24, FONT=getComputedStyle(document.body).fontFamily || 'sans-serif', f=(px,b)=>`${b?'700 ':''}${px}px ${FONT}`;
   //  2026-12-04 운영팀 「카카오톡에 넣으니 가로가 짤려 · 구분은 몽몽마방측에 전달할 필요가 없어서」 → 「구분」 열(단체예약 / 직접 추가 · 2026-11-28)을 빼고 폭 1020 → 760
-  const COLS=[['일자',120,'c'],['시간',140,'c'],['단체',0,'l'],['인원',70,'c'],['메뉴',180,'l']], TW=W-PAD*2; COLS[2][1]=TW-COLS.reduce((s,c)=>s+c[1],0);
+  return listTableImg({ title:'몽몽마방 예약 목록', rows, empty:'앞으로 있을 몽몽마방 예약이 없습니다',
+    cols:[['일자',120,'c',x=>({t:dateLabel(x.d), red:isRedDay(x.d)})], ['시간',140,'c',x=>({t:x.t||'미정', red:!x.t})], ['단체',0,'l',x=>({t:x.n, px:21, b:1})], ['인원',70,'c',x=>({t:x.p ? x.p+'명' : '-'})], ['메뉴',180,'l',x=>({t:x.m||''})]] }); }
+// 예약 목록 표 이미지 (몽몽마방 · 음료쿠폰 같이 씀 · 2026-12-04 mbListImg 에서 떼어 냄 — 모양은 그대로): 폭 760(카카오톡에서 안 잘림) · 제목 · 「○ 기준 · 앞으로 있을 예약 n건」 · 이번 예약(x.cur) 줄 바탕 노랑
+//  cols = [[열 이름, 폭(0 = 나머지), 'c'|'l', x => {t:글, red, px, b}]] · 칸보다 긴 글은 끝에 「…」
+async function listTableImg({title, rows, cols, empty}){
+  const today=todayYmd(), W=760, PAD=24, FONT=getComputedStyle(document.body).fontFamily || 'sans-serif', f=(px,b)=>`${b?'700 ':''}${px}px ${FONT}`;
+  const COLS=cols.map(c=>c.slice()), TW=W-PAD*2; { const fl=COLS.find(c=>!c[1]); if(fl) fl[1]=TW-COLS.reduce((s,c)=>s+c[1],0); }
   const probe=document.createElement('canvas').getContext('2d');
   const cut=(text,w,px,b)=>{ probe.font=f(px,b); let s=String(text||''); if(probe.measureText(s).width<=w) return s; while(s && probe.measureText(s+'…').width>w) s=s.slice(0,-1); return s+'…'; };
   const RH=56, HEAD=118, TH=52, FOOT=24, body=(rows.length||1)*RH, H=HEAD+TH+body+FOOT;
   const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const ctx=cv.getContext('2d'); ctx.textBaseline='middle';
   ctx.fillStyle='#f5f3ee'; ctx.fillRect(0,0,W,H);
-  ctx.fillStyle='#2b2a26'; ctx.font=f(32,1); ctx.fillText('몽몽마방 예약 목록', PAD, 44);
+  ctx.fillStyle='#2b2a26'; ctx.font=f(32,1); ctx.fillText(title, PAD, 44);
   ctx.fillStyle='#7a766b'; ctx.font=f(18); ctx.fillText(`${dateLabel(today)} 기준 · 앞으로 있을 예약 ${rows.length}건`, PAD, 86);
   if(rows.some(x=>x.cur)){ const lx=W-PAD-250; ctx.fillStyle='#ffe9b0'; ctx.fillRect(lx, 74, 26, 24); ctx.fillStyle='#8a5a00'; ctx.font=f(18,1); ctx.fillText('이번에 추가된 예약', lx+36, 86); }
   const tx=PAD, ty=HEAD;
@@ -253,21 +258,57 @@ async function mbListImg(){
   let y=ty+TH;
   rows.forEach((x,i)=>{ const cur=!!x.cur; ctx.fillStyle = cur ? '#ffe9b0' : i%2 ? '#faf8f3' : '#fff'; ctx.fillRect(tx,y,TW,RH); if(i){ ctx.fillStyle='#ebe7dd'; ctx.fillRect(tx,y,TW,1); }
     let cx=tx; const mid=y+RH/2, ink='#2b2a26';
-    ctx.textAlign='center'; ctx.font=f(20); ctx.fillStyle = isRedDay(x.d) ? '#b3412e' : ink; ctx.fillText(dateLabel(x.d), cx+COLS[0][1]/2, mid); cx+=COLS[0][1];
-    ctx.fillStyle = x.t ? ink : '#b3412e'; ctx.fillText(cut(x.t||'미정', COLS[1][1]-12, 20), cx+COLS[1][1]/2, mid); cx+=COLS[1][1];
-    ctx.textAlign='left'; ctx.fillStyle=ink; ctx.font=f(21,1);
-    ctx.fillText(cut(x.n, COLS[2][1]-22, 21, 1), cx+14, mid); cx+=COLS[2][1];
-    ctx.textAlign='center'; ctx.font=f(20); ctx.fillText(x.p ? x.p+'명' : '-', cx+COLS[3][1]/2, mid); cx+=COLS[3][1];
-    ctx.textAlign='left'; ctx.fillText(cut(x.m||'', COLS[4][1]-22, 20), cx+14, mid); y+=RH; });
-  if(!rows.length){ ctx.fillStyle='#fff'; ctx.fillRect(tx,y,TW,RH); ctx.textAlign='center'; ctx.font=f(19); ctx.fillStyle='#7a766b'; ctx.fillText('앞으로 있을 몽몽마방 예약이 없습니다', tx+TW/2, y+RH/2); ctx.textAlign='left'; }
+    COLS.forEach(([,w,al,get])=>{ const v=get(x)||{}, px=v.px||20; ctx.font=f(px, v.b); ctx.fillStyle = v.red ? '#b3412e' : ink;
+      if(al==='c'){ ctx.textAlign='center'; ctx.fillText(cut(v.t, w-12, px, v.b), cx+w/2, mid); } else { ctx.textAlign='left'; ctx.fillText(cut(v.t, w-22, px, v.b), cx+14, mid); }
+      cx+=w; });
+    y+=RH; });
+  ctx.textAlign='left';
+  if(!rows.length){ ctx.fillStyle='#fff'; ctx.fillRect(tx,y,TW,RH); ctx.textAlign='center'; ctx.font=f(19); ctx.fillStyle='#7a766b'; ctx.fillText(empty, tx+TW/2, y+RH/2); ctx.textAlign='left'; }
   window.__mbImgCanvas=cv;   // 마지막으로 만든 이미지 (확인용)
   return { blob: await new Promise(r=>cv.toBlob(r, 'image/png')), n:rows.length, cur:rows.filter(x=>x.cur).length }; }
-async function mbListImgCopy(btn){ const txt=btn.textContent; btn.disabled=true; btn.textContent='만드는 중…';
-  try{ const r=await mbListImg(); if(!r.blob){ toast('이미지를 만들지 못했습니다.'); return; }
-    try{ await navigator.clipboard.write([new ClipboardItem({'image/png': r.blob})]); toast(`몽몽마방 예약 ${r.n}건을 이미지로 복사했습니다. 보낼 곳에 붙여넣으세요 (Ctrl+V).`, 3600); }
-    catch(_){ bkDownload(r.blob, `몽몽마방-예약목록-${todayYmd()}.png`); toast('이미지를 복사하지 못해 파일로 내려받았습니다. 내려받은 파일을 붙여 보내 주세요.', 4200); } }
+// 이미지를 만들어 클립보드로 (안 되면 파일로 내려받음) · make = mbListImg | cpListImg · what = 알림 글의 이름 「몽몽마방」 · 「음료쿠폰」
+async function listImgCopy(btn, make, what){ const txt=btn.textContent; btn.disabled=true; btn.textContent='만드는 중…';
+  try{ const r=await make(); if(!r.blob){ toast('이미지를 만들지 못했습니다.'); return; }
+    try{ await navigator.clipboard.write([new ClipboardItem({'image/png': r.blob})]); toast(`${what} 예약 ${r.n}건을 이미지로 복사했습니다. 보낼 곳에 붙여넣으세요 (Ctrl+V).`, 3600); }
+    catch(_){ bkDownload(r.blob, `${what}-예약목록-${todayYmd()}.png`); toast('이미지를 복사하지 못해 파일로 내려받았습니다. 내려받은 파일을 붙여 보내 주세요.', 4200); } }
   finally{ btn.disabled=false; btn.textContent=txt; } }
+const mbListImgCopy = btn => listImgCopy(btn, mbListImg, '몽몽마방');
 document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('#taskList [data-mbimg]'); if(b) mbListImgCopy(b); });
+// ===== 음료쿠폰 관련 과업 (2026-12-04 · 운영팀 「음료쿠폰도 몽몽마방처럼 이미지 복사 · 텍스트 복사 · 담당자에게 알려야 하거든」) =====
+// 예약 내역에 음료쿠폰(품목 관리 구분 「음료쿠폰」 · 이름이 음료쿠폰인 굿즈 · 예전 칸 gaga)이 들어가면 과업 하나(id coupon) — 문구 · 예약 목록 이미지를 복사해 담당자에게 보냄
+// 규칙 (추후과업 메시지 관리 「음료쿠폰 관련 과업」을 열면 보임 · js/taskcfg.js) — 규칙을 바꾸면 이 글도 같이
+const COUPON_RULES = `■ 무엇
+  예약 내역에 음료쿠폰이 들어가면 과업 「음료쿠폰 관련 과업」 하나가 생김
+  음료쿠폰 = 품목 관리에서 구분이 「음료쿠폰」인 품목 · 이름에 「음료쿠폰」 · 「(몽몽차방)」 · 「(가가빈빈)」이 든 굿즈 (예전 방식 그대로)
+  과업 안의 글(복사 멘트)과 예약 목록 이미지를 복사해 음료쿠폰 담당자에게 보내고 체크하면 끝
+
+■ 누구에게 · 언제
+  그 예약의 영업 담당에게 (아래 담당 칸에서 바꿀 수 있음) — 나의 할일 · 첫 화면 · 과업 알림에 과업 하나로 셈
+  가예약 · 예약확정 단계에서 생김 · 마감 = 과업이 생긴 날 (아래 마감 칸에서 바꿀 수 있음) · 방문일이 지난 예약에는 새로 생기지 않음
+  음료쿠폰을 빼면: 손대지 않은 과업은 목록에서 빠지고, 직접 체크했거나 메모를 적은 과업은 남음
+
+■ 복사 멘트 (담당자에게 보낼 글)
+  기본 {쿠폰보고} = 방문일 단체명 쿠폰 종류 매수(비고) + 「있습니다」 — 넣은 것만 · 예약 내용이 바뀌면 글도 바뀜
+  예) 12/5(토) 중앙교육연수원 음료쿠폰(가가빈빈) 40장 있습니다
+  「예약 목록 이미지 복사」 (컴퓨터에서만 보임): 오늘부터 앞으로 있는 음료쿠폰 예약을 모두 표 이미지로 복사 (예약 현황 「음료쿠폰」 목록과 같은 자료 · 일자 · 단체 · 쿠폰 종류 · 매수)
+    · 이번에 보내는 예약(지금 열어 둔 예약)은 줄 바탕이 노란색 · 복사가 안 되는 브라우저에서는 파일로 내려받음
+  과업에서 글을 직접 고칠 수도 있음 (고친 뒤 「다시 만들기」를 누르면 예약 내용으로)
+
+■ 다른 과업과 겹치는 것
+  음료쿠폰의 담당은 「프로그램 · 굿즈 담당 입력」 · 「담당자에게 일정 전달」 · 「단체 준비」에도 그대로 들어감 (굿즈와 같은 담당)`;
+// 이 예약의 음료쿠폰: [{name, qty(매수 글), note}] — 예전 칸 gaga(음료쿠폰(가가빈빈)) + 굿즈 중 음료쿠폰
+function couponList(r){ const out=[], notes=Object.fromEntries(String(r.inotes||'').split(/\s*;\s*/).map(s=>{ const i=s.indexOf('='); return i>0 ? [s.slice(0,i).trim(), s.slice(i+1).trim()] : null; }).filter(Boolean));
+  const g=String(r.gaga||'').trim(); if(g && g!=='0') out.push({name:LABEL.gaga||PROG_SRC.gaga, qty:/^\d+$/.test(g) ? g+'장' : g, note:notes.gaga||''});
+  goodsParse(r.goods).filter(x=>isDrinkSrc(x.src) && x.qty).forEach(x=>out.push({name:goodsName(x.src), qty:x.qty+'장', note:notes['g:'+x.src]||''}));
+  return out; }
+// 담당자에게 보낼 글 (복사 멘트 {쿠폰보고}): 「12/5(토) 중앙교육연수원 음료쿠폰(가가빈빈) 40장 있습니다」 · 쿠폰이 여럿이면 쉼표로 · 비고가 있으면 매수 뒤 괄호
+const cpReport = r => [r.date && dateLabel(r.date), String(r.org||'').trim(), couponList(r).map(c=>`${c.name} ${c.qty}${c.note?`(${c.note})`:''}`).join(', '), '있습니다'].filter(Boolean).join(' ');
+// 음료쿠폰 예약 목록 이미지: 자료 = 예약 현황 「음료쿠폰」 목록과 같음 (단체 예약에서 온 것 + 직접 추가) · 담당자에게 필요한 열만 (구분 · 담당 · 비고는 뺌)
+function cpListImg(){
+  const today=todayYmd(), rows=[...bookRows(true), ...manualRows()].filter(x=>x.cat==='coupon' && x.d && x.d>=today).map(x=>({...x, cur:!!x.me})).sort((a,b)=>(a.d+(a.tm||'99')).localeCompare(b.d+(b.tm||'99')));
+  return listTableImg({ title:'음료쿠폰 예약 목록', rows, empty:'앞으로 있을 음료쿠폰 예약이 없습니다',
+    cols:[['일자',120,'c',x=>({t:dateLabel(x.d), red:isRedDay(x.d)})], ['단체',0,'l',x=>({t:x.org, px:21, b:1})], ['쿠폰 종류',220,'l',x=>({t:x.item||'음료쿠폰'})], ['매수',90,'c',x=>({t:x.ppl ? x.ppl+'장' : '-'})]] }); }
+document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('#taskList [data-cpimg]'); if(b) listImgCopy(b, cpListImg, '음료쿠폰'); });
 // 예전 과업 옮기기: 저장된 예약의 mbcall(시간 확인) · mbmenu(메뉴 선택) → mabang. 예약을 열 때 · 열지 않은 예약을 셀 때(simTasks) 돌고, 저장하면 그 모양으로 남음 (자료를 한꺼번에 고치지 않음)
 //  - 묶음이 아직 없으면 예전 과업을 그 자리에서 묶음으로 바꿈 (메모 · 마감 · 순서 · 파일 · 세부 과제 · 지운 표시 그대로) · 직접 고친 제목은 메모로
 //  - 시간 확인을 끝낸 예약은 묶음도 끝난 것으로 (끝난 과업에 세부 과업이 더해지면 모두 체크 — syncAutoTasks 의 원래 규칙) · 사람이 끝낸 것이라 manualDone
@@ -323,7 +364,7 @@ function staffBy(r){
   return by;
 }
 const taskAuto = t => { const base=taskAutoBase(t); return typeof tcfgNote==='function' ? tcfgNote(t, base) : base; };   // 추후과업 메시지 관리에서 고친 문구 틀이 있으면 그것 (js/taskcfg.js, 2026-11-20)
-const taskAutoBase = t => t.id==='erp' ? erpNote(rec) : t.id==='erpfix' ? erpNote(rec, true) : t.id==='tax' ? taxMsg(rec) : t.id==='tour' ? tourNote(rec) : t.id==='mabang' ? mbReport(rec) : '';   // 몽몽마방 관련 과업: 마방측에 보고할 글 (2026-11-27)   // 단체 준비(prep:이름)는 문구 없음 (2026-11-24 · 예전 [단체예약 준비] 문구는 없앰)   // 사전답사 전산 예약: 전산 비고 <단체명> 사전답사(/n명 현장 결제 필요)   // 자동으로 만든 문구
+const taskAutoBase = t => t.id==='erp' ? erpNote(rec) : t.id==='erpfix' ? erpNote(rec, true) : t.id==='tax' ? taxMsg(rec) : t.id==='tour' ? tourNote(rec) : t.id==='mabang' ? mbReport(rec) : t.id==='coupon' ? cpReport(rec) : '';   // 음료쿠폰 관련 과업: 담당자에게 보낼 글 (2026-12-04)   // 몽몽마방 관련 과업: 마방측에 보고할 글 (2026-11-27)   // 단체 준비(prep:이름)는 문구 없음 (2026-11-24 · 예전 [단체예약 준비] 문구는 없앰)   // 사전답사 전산 예약: 전산 비고 <단체명> 사전답사(/n명 현장 결제 필요)   // 자동으로 만든 문구
 const taskText = t => taskAuto(t) ? (t.noteEdit || taskAuto(t)) : '';   // 직접 고쳤으면 그 글 (전산 비고 등)
 // 과업 기한(due): 생기면 그날이 기본, 각자 바꿀 수 있음(dueSet). 미정 항목 연락 = 답변일, 현장 결제 인원 확인 = 전주 목요일(지났으면 전날), 결제 확인 = 다음날
 const todayYmd = () => ymd(new Date());
@@ -375,6 +416,7 @@ function syncAutoTasks(){
     else { if(!t.whoSet) t.who=w; if(!t.titleSet) t.title=prepTitle(rec, w); t.memo=''; delete t.noteEdit; } });
   if(memoNew().length) want.push('memocheck');   // 예약 메모 확인 (2026-11-24 · 아래 memocheck)
   if(rec.mabangL || rec.mabangTime) want.push('mabang');   // 몽몽마방이 들어가면 「몽몽마방 관련 과업」 하나 (세부 과업: 시간 확인 · 결제방식 정하기 · 마방측에 내용 보고하기 · 메뉴 선택 — 2026-11-27 · 예전엔 따로 과업 mbcall · mbmenu)
+  if(couponList(rec).length && (!rec.date || rec.date>=todayYmd() || tasks.some(t=>t.id==='coupon'))) want.push('coupon');   // 음료쿠폰이 들어가면 「음료쿠폰 관련 과업」 하나 (2026-12-04 · 문구 · 예약 목록 이미지를 담당자에게 · 방문일이 지난 예약은 새로 만들지 않음)
   if((parseInt(rec.dClergy)||0)>0) want.push('clergy');   // 대구대교구 특별 할인 → 대구대교구 정보 기입 (예약자에게 정보 요청 · 대구대교구 시트 기입)
   // 전산 예약 수정: 전산 등록을 마친 뒤 인원 · 날짜 · 식사 등이 바뀌면 생김
   const e0=tasks.find(t=>t.id==='erp');
@@ -454,7 +496,7 @@ function syncAutoTasks(){
   { const ls=tasks.find(t=>t.id==='linksend'); if(ls){ if(!rec.linkSent && ls.done && ls.manualDone){ rec.linkSent=ls.doneAt||new Date().toISOString(); touched.add('linkSent'); }   // 나의 할일 · 알림에서 체크한 것 → 전송 일시로
       ls.done=!!rec.linkSent; ls.doneAt=rec.linkSent||''; }   // 결제링크 전송 = 버튼을 누른 일시
     const pc=tasks.find(t=>t.id==='paycheck'); if(pc){ if(rec.paidAt){ pc.done=true; pc.doneAt=rec.paidAt; } else if(pc.done){ rec.paidAt=pc.doneAt||new Date().toISOString(); touched.add('paidAt'); } } }   // 입금 확인 (알림 팝업에서 완료한 것도 일시로)
-  const ORDER=['tour','clergy','onsitecall','wkcheck','mabang','progstaff','staffbrief','goodsprep','erp','erpcheck','erpfix','quote','stmt','tax','linksend','paycheck'];
+  const ORDER=['tour','clergy','onsitecall','wkcheck','mabang','coupon','progstaff','staffbrief','goodsprep','erp','erpcheck','erpfix','quote','stmt','tax','linksend','paycheck'];
   // 순서: 마감일이 빠른 순, 마감일이 같으면 최근에 추가된 것이 위. 직접 옮긴 과업(ordSet)은 그 순서 그대로 두고,
   // 옮기지 않은 과업은 그 사이에 마감일에 맞게 끼워 넣음 (같은 마감일이면 직접 옮긴 것보다 위). 끝난 과업은 맨 아래
   const byNew=(a,b)=>taskDue(a).localeCompare(taskDue(b)) || String(b.at||'').localeCompare(String(a.at||''));
@@ -547,7 +589,7 @@ function renderTasks(){
       <div class="task-h">${t.done?'':`<span class="tdrag" title="끌어서 순서 바꾸기">⠿</span>`}<span class="task-c"><input type="checkbox" data-tk="${esc(t.id)}"${t.done?' checked':''} title="체크하면 완료"><input class="ttl" data-tttl="${esc(t.id)}" value="${esc(t.title)}" data-ime="ko" spellcheck="false" autocomplete="off" title="눌러서 제목 고치기 (Enter로 확정)"></span>${t.done && subsDone?`<button type="button" class="texp" data-texp="${esc(t.id)}">${fold?'자세히 ▾':'접기 ▴'}</button>`:''}<span class="tctl">${tWhoSel(t)}
         <label class="tdue" title="마감일 · 바꿀 수 있음">${late?'기한 지남 ':due==='9999-12-31'?'마감 없음 ':'마감 '}${dboxHTML(t.done ? `data-tdue="${esc(t.id)}"` : SY.timeAttrs(t.time, `data-tdue="${esc(t.id)}" data-nodue data-ttime="${esc(t.id)}"`), due==="9999-12-31" ? "" : due)}</label>${!t.done && due!=="9999-12-31" ? SY.timeBtn(t.time, `data-ttime="${esc(t.id)}"`) : ""}<button type="button" class="tsave" data-tsave="${esc(t.id)}" title="이 과업의 고친 내용(체크 · 제목 · 마감일 · 메모 · 세부 과제)을 지금 저장">저장</button><button type="button" class="del" data-tdel="${esc(t.id)}" title="이 과업 삭제 (확인 뒤)" aria-label="과업 삭제">×</button></span></div>
       ${typeof tcfgDescHTML==='function' ? tcfgDescHTML(t) : (t.id==='pplchk' && pplChanges(t).length ? `<div class="tk-chg tchg-line">바뀐 내용: ${pplChanges(t).map(esc).join(' · ')}</div>` : '')}${t.id==='memocheck'?memoTaskList():''}${subsHTML(t)}${docBtn}${files}
-      ${txt?`<textarea class="tnote${t.noteEdit?' edited':''}" id="tpre_${esc(t.id)}" data-tnote="${esc(t.id)}" spellcheck="false" title="자동으로 만든 문구 · 직접 고칠 수 있음">${esc(txt)}</textarea><div class="tbtn">${t.id==='mabang' && innerWidth>=700 && !matchMedia('(pointer:coarse)').matches ? `<button type="button" class="btn" data-mbimg="1" title="오늘부터 앞으로 있는 몽몽마방 예약을 모두 표 이미지로 복사합니다 (이 예약은 다른 색) · 메신저에 Ctrl+V 로 붙여넣기">예약 목록 이미지 복사</button>` : ''}<button type="button" class="btn" data-tcopy="${esc(t.id)}">${t.id.startsWith('erp')||t.id==='tour'?'비고 문구 복사':'문구 복사'}</button>${t.noteEdit?`<button type="button" class="btn" data-tregen="${esc(t.id)}" title="고친 내용을 버리고 예약 내용으로 다시 만들기">다시 만들기</button><span class="hint" style="margin:0">직접 고친 문구</span>`:''}<span id="tchg_${esc(t.id)}">${changeTag(t)}</span></div>`:''}
+      ${txt?`<textarea class="tnote${t.noteEdit?' edited':''}" id="tpre_${esc(t.id)}" data-tnote="${esc(t.id)}" spellcheck="false" title="자동으로 만든 문구 · 직접 고칠 수 있음">${esc(txt)}</textarea><div class="tbtn">${t.id==='mabang' && innerWidth>=700 && !matchMedia('(pointer:coarse)').matches ? `<button type="button" class="btn" data-mbimg="1" title="오늘부터 앞으로 있는 몽몽마방 예약을 모두 표 이미지로 복사합니다 (이 예약은 다른 색) · 메신저에 Ctrl+V 로 붙여넣기">예약 목록 이미지 복사</button>` : ''}${t.id==='coupon' && innerWidth>=700 && !matchMedia('(pointer:coarse)').matches ? `<button type="button" class="btn" data-cpimg="1" title="오늘부터 앞으로 있는 음료쿠폰 예약을 모두 표 이미지로 복사합니다 (이 예약은 다른 색) · 메신저에 Ctrl+V 로 붙여넣기">예약 목록 이미지 복사</button>` : ''}<button type="button" class="btn" data-tcopy="${esc(t.id)}">${t.id.startsWith('erp')||t.id==='tour'?'비고 문구 복사':'문구 복사'}</button>${t.noteEdit?`<button type="button" class="btn" data-tregen="${esc(t.id)}" title="고친 내용을 버리고 예약 내용으로 다시 만들기">다시 만들기</button><span class="hint" style="margin:0">직접 고친 문구</span>`:''}<span id="tchg_${esc(t.id)}">${changeTag(t)}</span></div>`:''}
       ${t.id==='tax' ? `<div class="tfiles">${(t.files||[]).map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener">📄 ${esc(f.name)}</a>`).join('')}
         <label class="btn up${upBusy?' busy':''}">${upBusy?'올리는 중…':(t.files||[]).length?'사업자등록증 추가로 올리기':'사업자등록증 올리기'}<input type="file" data-tup="${esc(t.id)}" accept="image/*,application/pdf" hidden${upBusy?' disabled':''}></label>
         <span class="hint" style="margin:0">사진 · PDF, 10MB 이하</span></div>` : ''}

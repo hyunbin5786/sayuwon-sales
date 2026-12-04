@@ -51,9 +51,9 @@
     const ns = s => String(s || '').replace(/\s/g, ''), sets = { gtime: list('GROUP_TIME').map(ns), geach: list('GROUP_EACH').map(ns), goods: list('GOODS').map(ns) };
     const d = (shared && shared.data) || {}, edits = d.edits || {}, out = [], seen = {};
     raw.forEach(line => { const [src, price] = line.split('|'); if(seen[ns(src)]) return; seen[ns(src)] = 1; const e = edits[src] || {}; if(e.hidden) return;
-      const kind = e.kind || Object.keys(sets).find(k => sets[k].includes(ns(src))) || ''; if(!KIND[kind]) return;
+      const kind = (e.kind === 'coupon' ? 'goods' : e.kind) || Object.keys(sets).find(k => sets[k].includes(ns(src))) || ''; if(!KIND[kind]) return;
       out.push({ kind, name: String(e.name || src).replace(/\(수정\)$/, '').trim(), price: e.price != null ? Number(e.price) : (price ? Number(price) : null) }); });
-    (d.added || []).forEach(a => { if(a.hidden || !KIND[a.kind]) return; out.push({ kind: a.kind, name: String(a.name || a.src || '').trim(), price: a.price != null ? Number(a.price) : null }); });
+    (d.added || []).forEach(a => { const ak = a.kind === 'coupon' ? 'goods' : a.kind; if(a.hidden || !KIND[ak]) return; out.push({ kind: ak, name: String(a.name || a.src || '').trim(), price: a.price != null ? Number(a.price) : null }); });
     return (catalog = out.filter(x => x.name));
   }
   function paintExpSum(){

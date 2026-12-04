@@ -134,8 +134,8 @@
   var MABANG_NAME = {"사유의 밥상(단체)":"사유의 밥상","몽몽마방 런치":"비빔밥+녹두전+매실차","몽몽마방 단품":"더덕비빔밥"};
   ["사유의 밥상(단체)","몽몽마방 런치","몽몽마방 단품"].forEach(function(n){ MABANG[n] = true; });
   // 2026-11-14: 순서 관람 → 관람+식사 → 식사 → 단체(시간) → 단체(개별) → 굿즈. 몽몽마방 메뉴는 화면에서 따로 구분하지 않고 식사로 (안에서는 mabang 으로 남겨 단체 화면 몽몽마방 메뉴 고르기에 씀)
-  var KIND_LABEL = { view:"관람", package:"관람+식사", food:"식사", gtime:"단체(시간)", geach:"단체(개별)", goods:"굿즈", mabang:"식사(몽몽마방)" };
-  var KIND_ORDER = { view:0, package:1, food:2, mabang:2.5, gtime:3, geach:4, goods:5 };
+  var KIND_LABEL = { view:"관람", package:"관람+식사", food:"식사", gtime:"단체(시간)", geach:"단체(개별)", goods:"굿즈", mabang:"식사(몽몽마방)", coupon:"음료쿠폰" };   // 2026-12-04: 구분 「음료쿠폰」 — 단체 예약의 굿즈 묶음 맨 위 · 예약 현황 「음료쿠폰」 · 음료쿠폰 관련 과업 (단체 화면이 굿즈처럼 씀)
+  var KIND_ORDER = { view:0, package:1, food:2, mabang:2.5, gtime:3, geach:4, coupon:4.5, goods:5 };
   var kindView = function(k){ return k; };   // 2026-12-04: 몽몽마방 메뉴는 구분 「식사(몽몽마방)」 로 따로 보임 (단체 화면 몽몽마방 메뉴 = 이 구분의 품목)
   function byKind(a, b){
     return (KIND_ORDER[a.kind] - KIND_ORDER[b.kind]) || String(a.src).localeCompare(String(b.src), "ko");
