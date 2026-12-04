@@ -238,6 +238,16 @@ const SY = Object.freeze({
   openIcon: (attrs, o) => { o=o||{}; const L=SY.esc(o.label||'열기'), cls='ic-btn ic-go'+(o.sm?' sm':'');
     const svg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" pointer-events="none"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>';
     return o.href!=null ? `<a class="${cls}" href="${SY.esc(o.href)}" title="${L}" aria-label="${L}" ${attrs||''}>${svg}</a>` : `<button type="button" class="${cls}" title="${L}" aria-label="${L}" ${attrs||''}>${svg}</button>`; },
+  //  bell(단추, {label, off, title, aria}) = 머리줄 종 아이콘 「알림」 단추를 그리거나 상태를 고침 (2026-12-04 운영팀 「각 페이지의 알림을 모두 종 아이콘 알림으로 · 모듈로」 · 헌법 스물둘 · 모양 css/menu.css 「알림 단추」 .sy-bell)
+  //   label 기본 「알림」 · off = 알림이 꺼져 있음(「알림 · 꺼짐」 · 옅게) · 다시 부를 때 준 것만 바뀜 · HTML 에 적은 <button class="sy-bell"> 은 저절로 그려짐(아래 맨 끝)
+  //  bellBtn({id, cls, label, off, title, aria, onClick}) = 새 단추를 만들어 돌려줌 (넣을 자리는 부르는 쪽이)
+  bell: (b, o) => { if(!b) return b; o=o||{}; b.classList.add('sy-bell'); if(o.label!=null) b.dataset.bell=o.label;
+    if(o.off!=null) b.classList.toggle('off', !!o.off); if(o.title!=null) b.title=o.title; if(o.aria) b.setAttribute('aria-label', o.aria);
+    const lab=b.dataset.bell||'알림', off=b.classList.contains('off');
+    b.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" pointer-events="none"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9Z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>'
+      +`<span>${SY.esc(lab)}${off ? ' · 꺼짐' : ''}</span>`; return b; },
+  bellBtn: o => { o=o||{}; const b=document.createElement('button'); b.type='button'; b.className=('sy-bell '+(o.cls||'')).trim(); if(o.id) b.id=o.id;
+    SY.bell(b, o); if(o.onClick) b.addEventListener('click', o.onClick); return b; },
   help: (btn, fn) => { if(btn) btn._syHelp = fn; },   // 기능 설명 ? 단추에 설명 글을 만드는 함수를 건다 — 올리면 · 누르면 공통 말풍선으로 (헌법 열하나 · 맨 아래 「말풍선」)
   key: s => String(s==null?'':s).replace(/\s/g,'').toLowerCase(),    // 견주기용 글자 (빈칸 없애고 소문자)
   won: n => Math.round(+n||0).toLocaleString('ko-KR'),               // 금액 글자 12,345 (원 단위 반올림)
@@ -517,41 +527,41 @@ const SY_TASK = (function(){
 //   ③ 첫 화면 공통 업무 「관리」의 기본 알림 목록(js/commonmgr.js CM_SYS = SY_AUTO.cmSys()) · 나의 할일 「구분」(SY_AUTO.listOf · ofTask)
 //  구분은 넷 뿐: 근태 · 운영 · 개인예약 · 단체예약 (나의 할일 구분 값: 근태 · 운영 · @personal · @group) — 새 자동 과업을 만들 때 d.list = SY_AUTO.listOf('id')
 //  한 줄 = {id, cat, name, kind(task 나의 할일 · common 첫 화면 공통 업무 · popup 저절로 뜨는 창), where(생기는 화면), when · due · who(짧은 말),
-//           go:{label, href}(설정이 있는 곳 · href 끝 #sy-alerts = 그 화면 머리줄 「알림 관리」를 엶 · #sy-open=단추id = 그 단추를 누름), wf:{from, act, to, row}(그림), cm:{…}(공통 업무 관리의 기본 알림)}
+//           go:{label, href}(설정이 있는 곳 · href 끝 #sy-alerts = 그 화면 머리줄 종 아이콘 「알림」을 엶 · #sy-open=단추id = 그 단추를 누름), wf:{from, act, to, row}(그림), cm:{…}(공통 업무 관리의 기본 알림)}
 const SY_AUTO = (function(){
   const CATS = ['근태', '운영', '개인예약', '단체예약'];
   const LIST_OF = {'근태':'근태', '운영':'운영', '개인예약':'@personal', '단체예약':'@group'};
   const CM = '첫 화면 공통 업무 › 관리', CMGO = 'index.html#sy-open=cmMgrBtn', TC = '단체고객 응대 › 추후과업 메시지 관리', TCGO = 'group.html#sy-open=tcfgBtn', MYSET = '나의 할일 › 설정';
   const L = [
     // ---------- 근태 ----------
-    {id:'attout', cat:'근태', kind:'task', name:'퇴근 찍기', where:'근태', when:'근무하는 날 출근은 찍혔는데 퇴근을 아직 안 찍었으면', due:'오늘 · 기본 퇴근 시각', who:'본인', go:{label:'근무일정표 › 알림 관리', href:'work.html#sy-alerts'}, wf:{from:'첫 화면', act:'출근 찍힘 · 퇴근 아직', to:'task', row:'퇴근 찍기', src:'근태'}},
-    {id:'lvt', cat:'근태', kind:'task', name:'휴가 · 근태 과업 (승인신청서 · 출장 신청서 · 품의서 · 유류비 지불증)', where:'근무일정표', when:'근무일정표에서 휴가 · 출장을 신청하면 그 종류에 맞는 과업', due:'신청한 날 · 시작일 · 끝날 (종류마다)', who:'휴가 · 출장 낸 사람', go:{label:'근무일정표 › 알림 관리', href:'work.html#sy-alerts'}, wf:{from:'근무일정표', act:'휴가 신청 저장', to:'task', row:'승인신청서 · 연차', src:'근무일정표'}},
-    {id:'attsch', cat:'근태', kind:'task', name:'근무표 변경', where:'근태', when:'쉬는 날 출근이 찍혀 「출근함 · 근무표를 아직 못 바꿈」을 고르면', due:'그날', who:'본인', go:{label:'근무일정표 › 알림 관리 › 근태 알림', href:'work.html#sy-alerts'}, wf:{from:'근태 창', act:'출근함 · 근무표 못 바꿈', to:'task', row:'근무표 변경 · 출근', src:'근무일정표'}},
-    {id:'work', cat:'근태', kind:'common', name:'다음 달 근무표 만들기', where:'근무일정표', when:'매월 마지막 주 월요일부터 · 다음 달 근무표를 확정하면 빠짐', due:'마지막 주 월요일', who:'모두 (담당이 있으면 그 사람 나의 할일)', go:{label:'근무일정표 › 알림 관리', href:'work.html#sy-alerts'}, wf:{from:'달력', act:'마지막 주 월요일', to:'common', row:'다음 달 근무표 만들기'},
+    {id:'attout', cat:'근태', kind:'task', name:'퇴근 찍기', where:'근태', when:'근무하는 날 출근은 찍혔는데 퇴근을 아직 안 찍었으면', due:'오늘 · 기본 퇴근 시각', who:'본인', go:{label:'근무일정표 › 알림', href:'work.html#sy-alerts'}, wf:{from:'첫 화면', act:'출근 찍힘 · 퇴근 아직', to:'task', row:'퇴근 찍기', src:'근태'}},
+    {id:'lvt', cat:'근태', kind:'task', name:'휴가 · 근태 과업 (승인신청서 · 출장 신청서 · 품의서 · 유류비 지불증)', where:'근무일정표', when:'근무일정표에서 휴가 · 출장을 신청하면 그 종류에 맞는 과업', due:'신청한 날 · 시작일 · 끝날 (종류마다)', who:'휴가 · 출장 낸 사람', go:{label:'근무일정표 › 알림', href:'work.html#sy-alerts'}, wf:{from:'근무일정표', act:'휴가 신청 저장', to:'task', row:'승인신청서 · 연차', src:'근무일정표'}},
+    {id:'attsch', cat:'근태', kind:'task', name:'근무표 변경', where:'근태', when:'쉬는 날 출근이 찍혀 「출근함 · 근무표를 아직 못 바꿈」을 고르면', due:'그날', who:'본인', go:{label:'근무일정표 › 알림 › 근태 알림', href:'work.html#sy-alerts'}, wf:{from:'근태 창', act:'출근함 · 근무표 못 바꿈', to:'task', row:'근무표 변경 · 출근', src:'근무일정표'}},
+    {id:'work', cat:'근태', kind:'common', name:'다음 달 근무표 만들기', where:'근무일정표', when:'매월 마지막 주 월요일부터 · 다음 달 근무표를 확정하면 빠짐', due:'마지막 주 월요일', who:'모두 (담당이 있으면 그 사람 나의 할일)', go:{label:'근무일정표 › 알림', href:'work.html#sy-alerts'}, wf:{from:'달력', act:'마지막 주 월요일', to:'common', row:'다음 달 근무표 만들기'},
       cm:{title:'다음 달 근무표 만들기', text:'근무일정표에서 휴무 규칙을 넣고 근무표를 짜서 확정', when:'매월 마지막 주 월요일 · 다음 달 근무표를 「확정」하면 빠짐 (담당이 있으면 그 사람의 개인 업무로 · 근무일정표 화면 머리줄 「알림」에서도 켜기 · 담당을 고침)', href:'work.html'}},
     {id:'attin', cat:'근태', kind:'popup', name:'출근 찍기 (저절로)', where:'모든 화면', when:'그날 처음 사이트를 열면 출근이 찍힘 · 기본 출근 30분 뒤부터는 출근 시각을 묻는 창', due:'그날 처음 열 때', who:'본인', go:{label:'근무일정표 › 설정 (기본 출근 · 퇴근)', href:'work.html'}, wf:{from:'아침', act:'사이트 처음 열기', to:'popup', row:'출근 08:00 · 이후 출근?'}},
-    {id:'attmiss', cat:'근태', kind:'popup', name:'퇴근 안 찍은 날', where:'모든 화면', when:'이번 달 · 지난달에 출근만 있고 퇴근이 없는 날이 있으면', due:'사이트를 열 때', who:'본인', go:{label:'근무일정표 › 알림 관리 › 근태 알림', href:'work.html#sy-alerts'}, wf:{from:'지난 날', act:'퇴근 기록 없음', to:'popup', row:'퇴근을 찍지 않은 날'}},
-    {id:'attoff', cat:'근태', kind:'popup', name:'쉬는 날 출근 확인', where:'모든 화면', when:'근무표에 쉬는 날 · 하루 휴가인 날 그날 처음 사이트를 열면(저절로 찍지 않고 물음) · 그런 날 출근이 찍혀 있어도 · 「출근함」이면 출근 찍기(08:30 뒤는 출근 시각 묻기) + 근무표 변경 과업', due:'그날 처음 열 때', who:'본인', go:{label:'근무일정표 › 알림 관리 › 근태 알림', href:'work.html#sy-alerts'}, wf:{from:'근무표', act:'쉬는 날 사이트 열기', to:'popup', row:'출근 안 함 / 출근함'}},
+    {id:'attmiss', cat:'근태', kind:'popup', name:'퇴근 안 찍은 날', where:'모든 화면', when:'이번 달 · 지난달에 출근만 있고 퇴근이 없는 날이 있으면', due:'사이트를 열 때', who:'본인', go:{label:'근무일정표 › 알림 › 근태 알림', href:'work.html#sy-alerts'}, wf:{from:'지난 날', act:'퇴근 기록 없음', to:'popup', row:'퇴근을 찍지 않은 날'}},
+    {id:'attoff', cat:'근태', kind:'popup', name:'쉬는 날 출근 확인', where:'모든 화면', when:'근무표에 쉬는 날 · 하루 휴가인 날 그날 처음 사이트를 열면(저절로 찍지 않고 물음) · 그런 날 출근이 찍혀 있어도 · 「출근함」이면 출근 찍기(08:30 뒤는 출근 시각 묻기) + 근무표 변경 과업', due:'그날 처음 열 때', who:'본인', go:{label:'근무일정표 › 알림 › 근태 알림', href:'work.html#sy-alerts'}, wf:{from:'근무표', act:'쉬는 날 사이트 열기', to:'popup', row:'출근 안 함 / 출근함'}},
     // ---------- 운영 ----------
-    {id:'dstatus', cat:'운영', kind:'common', name:'예약 현황 공유 (매일 아침)', where:'예약 현황 공유', when:'08:30 까지 아무도 안 했으면 공통 업무 · 담당이 있으면 담당 나의 할일 「운영」(08:30 시각 알림)', due:'그날', who:'모두 · 담당이 있으면 담당 나의 할일', go:{label:'예약 현황 공유 › 알림 관리', href:'status.html#sy-alerts'}, wf:{from:'예약 현황 공유', act:'08:30 · 엑셀 아직', to:'common', row:'예약 현황 공유'},
-      cm:{title:'예약 현황 공유', text:'', when:'매일 아침 · 공통 업무에 띄울 시각(처음 08:30)까지 아무도 안 했으면 · 마감 그날 09:00 (그 화면에서 엑셀을 넣으면 빠짐 · 마감까지 안 하면 담당에게(없으면 모두에게) 팝업 · 시각 · 팝업 · 담당은 예약 현황 공유 화면 머리줄 「알림 관리」에서도 고침)', href:'status.html', noText:1}},
-    {id:'dnaver', cat:'운영', kind:'common', name:'네이버 → 사유원 전산 이관 (매일 아침)', where:'네이버 이관', when:'08:30 까지 아무도 안 했으면 공통 업무 · 담당이 있으면 담당 나의 할일 「운영」(08:30 시각 알림)', due:'그날', who:'모두 · 담당이 있으면 담당 나의 할일', go:{label:'네이버 이관 › 알림 관리', href:'naver.html#sy-alerts'}, wf:{from:'네이버 이관', act:'08:30 · 이관 아직', to:'common', row:'네이버 이관'},
-      cm:{title:'네이버 → 사유원 전산 이관', text:'', when:'매일 아침 · 공통 업무에 띄울 시각(처음 08:30)까지 아무도 안 했으면 · 마감 그날 09:00 (그 화면에서 엑셀을 넣거나 텍스트를 정리하면 빠짐 · 마감까지 안 하면 담당에게(없으면 모두에게) 팝업 · 시각 · 팝업 · 담당은 네이버 이관 화면 머리줄 「알림 관리」에서도 고침)', href:'naver.html', noText:1}},
-    {id:'dprep', cat:'운영', kind:'common', name:'다음날 고객 응대 준비 (매일 오후)', where:'다음날 준비', when:'16:00 까지 아무도 방문자내역 엑셀을 안 넣었으면 공통 업무 · 담당이 있으면 담당 나의 할일 「운영」(16:00 시각 알림)', due:'그날', who:'모두 · 담당이 있으면 담당 나의 할일', go:{label:'다음날 준비 › 알림 관리', href:'prep.html#sy-alerts'}, wf:{from:'다음날 준비', act:'16:00 · 엑셀 아직', to:'common', row:'다음날 고객 응대 준비'},
-      cm:{title:'다음날 고객 응대 준비', text:'', when:'매일 오후 · 공통 업무에 띄울 시각(처음 16:00)까지 아무도 안 했으면 (그 화면에서 방문자내역 엑셀을 넣으면 빠짐 · 시각 · 담당은 다음날 준비 화면 머리줄 「담당」 · 「알림 관리」에서도 고침)', href:'prep.html', noText:1}},
-    {id:'ddue', cat:'운영', kind:'popup', name:'마감 시각이 지났습니다 (예약 현황 공유 · 네이버 이관)', where:'모든 화면', when:'09:00 마감까지 아무도 안 했으면 하루 한 번', due:'09:00 뒤 처음 열 때', who:'담당 (없으면 모두)', go:{label:'예약 현황 공유 › 알림 관리', href:'status.html#sy-alerts'}, wf:{from:'09:00', act:'아무도 안 함', to:'popup', row:'마감 시각이 지났습니다'}},
-    {id:'ddup', cat:'운영', kind:'popup', name:'오늘 이미 한 작업', where:'예약 현황 공유 · 네이버 이관', when:'오늘 다른 사람이 이미 한 작업을 또 하려 하면', due:'그 화면을 열 때', who:'여는 사람', go:{label:'예약 현황 공유 · 네이버 이관 › 알림 관리', href:'status.html#sy-alerts'}, wf:{from:'네이버 이관', act:'오늘 이미 함', to:'popup', row:'오늘 이미 한 작업입니다'}},
+    {id:'dstatus', cat:'운영', kind:'common', name:'예약 현황 공유 (매일 아침)', where:'예약 현황 공유', when:'08:30 까지 아무도 안 했으면 공통 업무 · 담당이 있으면 담당 나의 할일 「운영」(08:30 시각 알림)', due:'그날', who:'모두 · 담당이 있으면 담당 나의 할일', go:{label:'예약 현황 공유 › 알림', href:'status.html#sy-alerts'}, wf:{from:'예약 현황 공유', act:'08:30 · 엑셀 아직', to:'common', row:'예약 현황 공유'},
+      cm:{title:'예약 현황 공유', text:'', when:'매일 아침 · 공통 업무에 띄울 시각(처음 08:30)까지 아무도 안 했으면 · 마감 그날 09:00 (그 화면에서 엑셀을 넣으면 빠짐 · 마감까지 안 하면 담당에게(없으면 모두에게) 팝업 · 시각 · 팝업 · 담당은 예약 현황 공유 화면 머리줄 「알림」에서도 고침)', href:'status.html', noText:1}},
+    {id:'dnaver', cat:'운영', kind:'common', name:'네이버 → 사유원 전산 이관 (매일 아침)', where:'네이버 이관', when:'08:30 까지 아무도 안 했으면 공통 업무 · 담당이 있으면 담당 나의 할일 「운영」(08:30 시각 알림)', due:'그날', who:'모두 · 담당이 있으면 담당 나의 할일', go:{label:'네이버 이관 › 알림', href:'naver.html#sy-alerts'}, wf:{from:'네이버 이관', act:'08:30 · 이관 아직', to:'common', row:'네이버 이관'},
+      cm:{title:'네이버 → 사유원 전산 이관', text:'', when:'매일 아침 · 공통 업무에 띄울 시각(처음 08:30)까지 아무도 안 했으면 · 마감 그날 09:00 (그 화면에서 엑셀을 넣거나 텍스트를 정리하면 빠짐 · 마감까지 안 하면 담당에게(없으면 모두에게) 팝업 · 시각 · 팝업 · 담당은 네이버 이관 화면 머리줄 「알림」에서도 고침)', href:'naver.html', noText:1}},
+    {id:'dprep', cat:'운영', kind:'common', name:'다음날 고객 응대 준비 (매일 오후)', where:'다음날 준비', when:'16:00 까지 아무도 방문자내역 엑셀을 안 넣었으면 공통 업무 · 담당이 있으면 담당 나의 할일 「운영」(16:00 시각 알림)', due:'그날', who:'모두 · 담당이 있으면 담당 나의 할일', go:{label:'다음날 준비 › 알림', href:'prep.html#sy-alerts'}, wf:{from:'다음날 준비', act:'16:00 · 엑셀 아직', to:'common', row:'다음날 고객 응대 준비'},
+      cm:{title:'다음날 고객 응대 준비', text:'', when:'매일 오후 · 공통 업무에 띄울 시각(처음 16:00)까지 아무도 안 했으면 (그 화면에서 방문자내역 엑셀을 넣으면 빠짐 · 시각 · 담당은 다음날 준비 화면 머리줄 「담당」 · 「알림」에서도 고침)', href:'prep.html', noText:1}},
+    {id:'ddue', cat:'운영', kind:'popup', name:'마감 시각이 지났습니다 (예약 현황 공유 · 네이버 이관)', where:'모든 화면', when:'09:00 마감까지 아무도 안 했으면 하루 한 번', due:'09:00 뒤 처음 열 때', who:'담당 (없으면 모두)', go:{label:'예약 현황 공유 › 알림', href:'status.html#sy-alerts'}, wf:{from:'09:00', act:'아무도 안 함', to:'popup', row:'마감 시각이 지났습니다'}},
+    {id:'ddup', cat:'운영', kind:'popup', name:'오늘 이미 한 작업', where:'예약 현황 공유 · 네이버 이관', when:'오늘 다른 사람이 이미 한 작업을 또 하려 하면', due:'그 화면을 열 때', who:'여는 사람', go:{label:'예약 현황 공유 · 네이버 이관 › 알림', href:'status.html#sy-alerts'}, wf:{from:'네이버 이관', act:'오늘 이미 함', to:'popup', row:'오늘 이미 한 작업입니다'}},
     {id:'quote', cat:'운영', kind:'common', name:'고객 견적 요청', where:'고객 견적 요청', when:'고객이 견적을 요청하고 아직 「접수」인 동안', due:'요청한 날', who:'견적 담당 (없으면 모두)', go:{label:CM, href:CMGO}, wf:{from:'고객 휴대폰', act:'견적 요청 보냄', to:'common', row:'고객 견적 요청 · ○○님'},
       cm:{title:'고객 견적 요청', text:'견적서 · 거래명세서 발급', when:'고객이 견적을 요청하고 아직 「접수」인 동안 (생성일 = 요청한 날)', href:'document/'}},
     {id:'noowner', cat:'운영', kind:'common', name:'담당 없는 예약 과업', where:'단체 · 개인고객', when:'단체 · 개인 예약의 과업 중 담당이 정해지지 않은 것', due:'그 과업의 마감', who:'모두', go:{label:CM, href:CMGO}, wf:{from:'단체 예약', act:'과업 담당 없음', to:'common', row:'담당 없는 예약 과업'},
       cm:{title:'담당 없는 예약 과업', text:'', when:'단체 · 개인 예약의 과업 중 담당이 정해지지 않은 것', noText:1}},
     {id:'stock', cat:'운영', kind:'common', name:'정기 재고조사', where:'재고관리', when:'재고관리의 다음 조사일이 되면', due:'다음 조사일', who:'모두', go:{label:CM, href:CMGO}, wf:{from:'재고관리', act:'다음 조사일', to:'common', row:'정기 재고조사'},
       cm:{title:'📋 정기 재고조사', text:'붕정 · 차방을 세어 재고관리에 기록', when:'재고관리의 다음 조사일이 되면 (두 곳 모두 세면 다음 주기로)', href:'stock.html'}},
-    {id:'promo', cat:'운영', kind:'common', name:'기업 프로모션 만료', where:'기업 프로모션', when:'할인 표의 기간 끝 몇 달 전 (처음 2달 · 1달 전)', due:'만료 n달 전', who:'모두 · 담당이 있으면 그 사람 나의 할일', go:{label:'기업 프로모션 › 알림 관리', href:'promo.html#sy-alerts'}, wf:{from:'기업 프로모션', act:'만료 2달 전', to:'common', row:'기업 프로모션 만료 · ○○'},
+    {id:'promo', cat:'운영', kind:'common', name:'기업 프로모션 만료', where:'기업 프로모션', when:'할인 표의 기간 끝 몇 달 전 (처음 2달 · 1달 전)', due:'만료 n달 전', who:'모두 · 담당이 있으면 그 사람 나의 할일', go:{label:'기업 프로모션 › 알림', href:'promo.html#sy-alerts'}, wf:{from:'기업 프로모션', act:'만료 2달 전', to:'common', row:'기업 프로모션 만료 · ○○'},
       cm:{title:'기업 프로모션', text:'', when:'기업 프로모션 할인 표의 기간 끝(만료) 몇 달 전', months:'2, 1', href:'promo.html', noText:1}},
     {id:'agency', cat:'운영', kind:'common', name:'협업 여행사 집계기록 넣기', where:'협업 여행사', when:'집계 기간(반기 · 분기)이 끝났는데 그 기간 기록이 없으면', due:'다음 기간 첫날', who:'모두', go:{label:CM, href:CMGO}, wf:{from:'협업 여행사', act:'반기 끝 · 기록 없음', to:'common', row:'협업 여행사 집계기록 넣기'},
       cm:{title:'협업 여행사 집계기록 넣기', text:'방문기록 엑셀을 넣어 여행사별 집계', when:'집계 기간(반기 · 분기)이 끝났는데 그 기간 기록이 없으면', href:'agency.html'}},
-    {id:'agyear', cat:'운영', kind:'common', name:'협업 여행사 점검 (협업 만료)', where:'협업 여행사', when:'협업 끝(12월 31일) 몇 달 전 · 여행사마다', due:'만료 n달 전', who:'모두 · 담당자가 있으면 그 사람 나의 할일', go:{label:'협업 여행사 › 알림 관리', href:'agency.html#sy-alerts'}, wf:{from:'협업 여행사', act:'12/31 두 달 전', to:'common', row:'협업 여행사 점검 · ○○'},
+    {id:'agyear', cat:'운영', kind:'common', name:'협업 여행사 점검 (협업 만료)', where:'협업 여행사', when:'협업 끝(12월 31일) 몇 달 전 · 여행사마다', due:'만료 n달 전', who:'모두 · 담당자가 있으면 그 사람 나의 할일', go:{label:'협업 여행사 › 알림', href:'agency.html#sy-alerts'}, wf:{from:'협업 여행사', act:'12/31 두 달 전', to:'common', row:'협업 여행사 점검 · ○○'},
       cm:{title:'협업 여행사 점검', text:'', when:'협업 끝(그 해 12월 31일) 몇 달 전 · 명단의 여행사마다 (담당자가 있으면 그 사람에게 · 공통 업무에서 배정하면 그 사람이 담당자로)', months:'2, 1', href:'agency.html', noText:1}},
     {id:'lost', cat:'운영', kind:'common', name:'분실물 신고', where:'분실물', when:'분실물 신고가 접수되고 「찾는 중」인 동안', due:'접수한 날', who:'모두', go:{label:CM, href:CMGO}, wf:{from:'분실물', act:'분실 신고 접수', to:'common', row:'분실물 신고 · 우산'},
       cm:{title:'분실물 신고', text:'찾아보고 신고자에게 안내', when:'분실물 신고가 새로 접수되고 「찾는 중」인 동안 (생성일 = 접수일 · 분실물 찾기에서 「처리완료」로 바꾸거나 체크해 없애면 빠짐)', href:'lost.html'}},
@@ -560,10 +570,10 @@ const SY_AUTO = (function(){
     {id:'acctask', cat:'운영', kind:'task', name:'사고 추후과업', where:'사고현황 접수', when:'사고를 접수 · 담당자 지정 · 단계 바꿈 · 남이 메모를 남기면 (추후과업 관리의 규칙대로)', due:'규칙의 마감 (며칠 뒤)', who:'그 사고의 담당자', go:{label:'사고현황 접수 › 추후과업 관리', href:'accident.html#sy-open=accTcfgBtn'}, wf:{from:'사고현황 접수', act:'담당자 지정', to:'task', row:'담당자로 지정됨 · 내용 확인', src:'사고'}},
     {id:'cancel', cat:'운영', kind:'common', name:'예약 취소 요청 (담당자 없음)', where:'예약 취소 요청', when:'예약 취소 요청을 담당자 없이 보냈으면', due:'보낸 날', who:'모두', go:{label:CM, href:CMGO}, wf:{from:'예약 취소 요청', act:'담당자 없이 보냄', to:'common', row:'예약 취소 요청 · 이름'},
       cm:{title:'예약 취소 요청', text:'담당자를 정해 취소 처리', when:'예약 취소 요청을 담당자 없이 보냈거나 · 고른 담당자가 멤버에서 빠진 사람이면 (생성일 = 보낸 날 · 처리 완료하거나 체크해 없애거나 담당자에게 배정하면 빠짐 · 담당자를 골라 보낸 요청은 그 사람의 나의 할일에 바로 뜨고 처리 완료하면 함께 빠짐)', href:'cancel.html'}},
-    {id:'cxtask', cat:'운영', kind:'task', name:'예약 취소 요청 (담당자 과업)', where:'예약 취소 요청', when:'예약 취소 요청을 담당자를 골라 보내면 · 처리 완료하면 빠짐', due:'보낸 날', who:'고른 담당자', go:{label:'예약 취소 요청 › 알림 관리', href:'cancel.html#sy-alerts'}, wf:{from:'예약 취소 요청', act:'담당자 골라 보냄', to:'task', row:'예약 취소 요청 · 이름', src:'예약 취소 요청'}},
+    {id:'cxtask', cat:'운영', kind:'task', name:'예약 취소 요청 (담당자 과업)', where:'예약 취소 요청', when:'예약 취소 요청을 담당자를 골라 보내면 · 처리 완료하면 빠짐', due:'보낸 날', who:'고른 담당자', go:{label:'예약 취소 요청 › 알림', href:'cancel.html#sy-alerts'}, wf:{from:'예약 취소 요청', act:'담당자 골라 보냄', to:'task', row:'예약 취소 요청 · 이름', src:'예약 취소 요청'}},
     {id:'newmem', cat:'운영', kind:'common', name:'사번 입력', where:'멤버관리', when:'이름만 넣어 만든 멤버(임시 사번)가 있으면 한 사람마다', due:'멤버를 만든 날', who:'모두', go:{label:CM, href:CMGO}, wf:{from:'담당 고르기', act:'＋ 새 멤버 (이름만)', to:'common', row:'사번 입력 · 이름'},
       cm:{title:'사번 입력', text:'멤버관리에서 사번을 넣기', when:'이름만 넣어 만든 멤버(단체 예약 담당 고르기 · 근무일정표 근무자 추가 등 · 임시 사번 NEW-…)가 있으면 한 사람마다 · 멤버관리에서 사번을 넣으면 빠짐', href:'index.html#members'}},
-    {id:'ment', cat:'운영', kind:'common', name:'통화멘트 점검', where:'전화응대 멘트', when:'멘트에 넣은 유효기간이 된 날부터 · 멘트마다', due:'유효기간', who:'모두 · 담당이 있으면 그 사람 나의 할일', go:{label:'전화응대 멘트 › 알림 관리', href:'ment.html#sy-alerts'}, wf:{from:'전화응대 멘트', act:'유효기간이 됨', to:'common', row:'통화멘트 점검 · 제목'},
+    {id:'ment', cat:'운영', kind:'common', name:'통화멘트 점검', where:'전화응대 멘트', when:'멘트에 넣은 유효기간이 된 날부터 · 멘트마다', due:'유효기간', who:'모두 · 담당이 있으면 그 사람 나의 할일', go:{label:'전화응대 멘트 › 알림', href:'ment.html#sy-alerts'}, wf:{from:'전화응대 멘트', act:'유효기간이 됨', to:'common', row:'통화멘트 점검 · 제목'},
       cm:{title:'통화멘트 점검', text:'', when:'전화응대 멘트에 넣은 유효기간이 된 날부터 · 멘트마다 (생성일 = 유효기간 · 누르면 그 멘트가 열림 · 멘트를 고쳐 유효기간을 새로 넣거나 비우면 · 멘트를 삭제하거나 · 체크해 없애면 빠짐 · 담당이 있으면 그 사람의 개인 업무로)', href:'ment.html', noText:1}},
     {id:'bookadd', cat:'운영', kind:'common', name:'예약 현황 직접 추가', where:'예약 현황 공유', when:'몽몽마방 · 대관 · 도슨트 · 프로그램 · 음료쿠폰 현황에 예약을 직접 추가하면', due:'추가한 날', who:'모두', go:{label:CM, href:CMGO}, wf:{from:'예약 현황', act:'직접 추가', to:'common', row:'예약 현황 직접 추가 · 대관'},
       cm:{title:'예약 현황 직접 추가', text:'내용을 확인', when:'예약 현황 공유(몽몽마방 · 대관 · 도슨트 · 프로그램 · 음료쿠폰)에 예약을 직접 추가하면 (생성일 = 추가한 날 · 체크해 없애거나 그 예약을 목록에서 빼면 빠짐)', href:'group.html?book=mb'}},
@@ -571,7 +581,7 @@ const SY_AUTO = (function(){
     {id:'cmcustom', cat:'운영', kind:'common', name:'직접 더한 공통 업무', where:'첫 화면 공통 업무', when:'「관리」에서 더한 업무의 반복(한 번 · 매일 · 매주 · 매달 …)대로', due:'정한 날', who:'모두', go:{label:CM, href:CMGO}, wf:{from:'공통 업무 관리', act:'＋ 새 공통 업무', to:'common', row:'직접 더한 업무'}},
     {id:'talert', cat:'운영', kind:'popup', name:'과업 알림 창', where:'모든 화면 (PC · 휴대폰)', when:'정한 시각(처음 08:00 · 11:00 · 13:00 · 17:00)에 오늘 마감 · 지난 과업이 있으면 · 시각을 넣은 과업은 그 몇 분 전 · 시각이 지나도 안 끝냈으면 정한 간격(처음 10분)마다 다시', due:'정한 시각', who:'본인', go:{label:MYSET+' › 과업 알림', href:'index.html#sy-myset'}, wf:{from:'11:00', act:'오늘 마감 과업 있음', to:'popup', row:'오늘 마감 · 지난 과업'}},
     // ---------- 개인예약 ----------
-    {id:'pcask', cat:'개인예약', kind:'task', name:'개인고객 과업 (문의 처리 현황 점검 등)', where:'개인고객 응대', when:'개인고객 통화를 처음 저장하면 · 과업을 넣으면', due:'그날 · 정한 날', who:'통화를 받은 사람 · 고른 담당', go:{label:'개인고객 응대 › 알림 관리', href:'personal.html#sy-alerts'}, wf:{from:'개인고객 응대', act:'통화 저장', to:'task', row:'문의 처리 현황 점검'}},
+    {id:'pcask', cat:'개인예약', kind:'task', name:'개인고객 과업 (문의 처리 현황 점검 등)', where:'개인고객 응대', when:'개인고객 통화를 처음 저장하면 · 과업을 넣으면', due:'그날 · 정한 날', who:'통화를 받은 사람 · 고른 담당', go:{label:'개인고객 응대 › 알림', href:'personal.html#sy-alerts'}, wf:{from:'개인고객 응대', act:'통화 저장', to:'task', row:'문의 처리 현황 점검'}},
     // ---------- 단체예약 (단체고객 응대의 자동 추후 과업 하나하나 — 2026-12-04 운영팀 「추후과업 메시지 관리 내용도 모아보기에 모두」)
     //  id = 'g:' + 과업 id (js/group/09-tasks.js AUTO_TASKS) · 이름 · 조건 · 마감 · 담당 · 켜기 · 끄기는 추후과업 메시지 관리(js/taskcfg.js)에서 고침 — 여기 글은 처음 규칙
     //  「설정 열기」 = 메시지 관리를 열고 그 과업 항목으로 (#sy-open=tcfgBtn@b:과업id) · 직원이 더한 과업은 모아보기를 열 때 그 설정 줄에서 읽어 더함(extra)
@@ -624,7 +634,7 @@ const SY_AUTO = (function(){
   //  설정이 따로 없던 알림(근무표 변경 · 퇴근 안 찍은 날 · 쉬는 날 출근 확인 · 오늘 이미 한 작업 · 취소 요청 담당 과업 · 개인고객 과업)의 켜기 · 끄기 한 곳
   //  저장 = 공통 업무 설정 줄 commondb 의 autoOff {알림 id: true(꺼짐)} — 없으면 켜짐 · 다른 설정(rules · done …)은 그대로 둠
   //  읽기 isOn(id, items?) (items 를 주면 거기서 · 없으면 마지막으로 읽은 값 · 처음에는 이 브라우저 사본) · 창 안 칸 switchHTML(ids, items) · 저장 switchSave(창, '어느 화면')
-  //  각 화면 「알림 관리」 창에 칸을 두고(근무일정표 · 예약 현황 공유 · 네이버 이관) · 창이 없던 화면은 머리줄 「알림 관리」를 만듦(headBtn — 예약 취소 요청 · 개인고객 응대)
+  //  각 화면 「알림 관리」 창에 칸을 두고(근무일정표 · 예약 현황 공유 · 네이버 이관) · 창이 없던 화면은 머리줄 「알림」을 만듦(headBtn — 예약 취소 요청 · 개인고객 응대)
   const CMROW = 'commondb', CMT = '공통업무설정';
   let OFF = null;
   const histOfCm = items => { const it=(items||[]).find(x=>x && x.id===CMROW && !x.deleted); if(!it) return null; try{ return JSON.parse(it.history||'null')||{}; }catch(_){ return {}; } };
@@ -645,9 +655,9 @@ const SY_AUTO = (function(){
     delete item.date; delete item.org;
     await SY.call({action:'put', item}); try{ SY.live.post({t:'put', item}); }catch(_){}
     OFF=off; return true; }
-  //  창이 없던 화면의 머리줄 「알림 관리」 (모양 css/menu.css header .sy-albtn · 휴대폰에서는 숨김) → 켜기 · 끄기 창 하나
+  //  창이 없던 화면의 머리줄 종 아이콘 「알림」 (공통 단추 SY.bellBtn · 헌법 스물둘 · 휴대폰에서는 숨김) → 켜기 · 끄기 창 하나
   function headBtn(ids, where){ const hd=document.querySelector('header'); if(!hd || hd.querySelector('.sy-albtn.sy-aswbtn')) return null;
-    const b=document.createElement('button'); b.type='button'; b.className='sy-albtn sy-aswbtn'; b.textContent='알림 관리'; b.title=`${where} 알림 켜기 · 끄기`;
+    const b=SY.bellBtn({cls:'sy-albtn sy-aswbtn', title:`${where} 알림 켜기 · 끄기`});
     const me=hd.querySelector('.me'); if(me) me.after(b); else hd.appendChild(b);
     let W=null, base='';
     b.onclick = async () => { b.disabled=true; let items=null; try{ const j=await SY.list(); items=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]); }catch(_){} b.disabled=false;
@@ -709,12 +719,12 @@ const SY_AUTO = (function(){
     const cs=[...new Set(ids.map(i=>CATS.includes(i) ? i : cat(i)))], ks=KINDS.filter(k=>ids.some(i=>shows(byId[i]).includes(k))); let box=h.querySelector(':scope > .sy-acats');
     if(!box){ box=document.createElement('span'); box.className='sy-acats'; h.appendChild(box); }
     const html=cs.map(c=>tag(ids.length===1 && !CATS.includes(ids[0]) ? ids[0] : c)).join('') + (ks.length ? `<span class="sy-akind">${esc(ks.map(k=>KIND[k]).join(' · '))}</span>` : ''); if(box.innerHTML!==html) box.innerHTML=html; }
-  // 주소 끝 #sy-alerts = 머리줄 「알림 관리」를 엶 · #sy-open=단추id = 그 단추를 누름 · #sy-open=단추id@항목 = 누른 뒤 설정 창의 그 항목으로 (모아보기의 「설정 열기」)
+  // 주소 끝 #sy-alerts = 머리줄 종 아이콘 「알림」(SY.bell · 헌법 스물둘)을 엶 · #sy-open=단추id = 그 단추를 누름 · #sy-open=단추id@항목 = 누른 뒤 설정 창의 그 항목으로 (모아보기의 「설정 열기」)
   (function(){ const h0=decodeURIComponent(location.hash||''); if(!/^#sy-(alerts|open=|myset$)/.test(h0)) return; const t0=Date.now(), at=h0.indexOf('@'), h=at>0 ? h0.slice(0, at) : h0, sec=at>0 ? h0.slice(at+1) : '';
     //  #sy-myset = 나의 할일 창(js/menu.js openMyPop)을 열고 그 안의 「설정」(#mySetBtn) — 과업 알림 시각 (2026-12-04)
     const myset = () => { if(typeof window.openMyPop!=='function') return null; if(!window.myPopOpen || !window.myPopOpen()) window.openMyPop();
       const fr=document.querySelector('#myPop iframe, .mypop iframe'); try{ return fr && fr.contentDocument ? fr.contentDocument.getElementById('mySetBtn') : null; }catch(_){ return null; } };
-    const find = () => h==='#sy-myset' ? myset() : h==='#sy-alerts' ? [...document.querySelectorAll('header .sy-albtn')].find(b=>/^알림 관리/.test(b.textContent.trim()) && b.offsetParent) : document.getElementById(h.slice(9));
+    const find = () => h==='#sy-myset' ? myset() : h==='#sy-alerts' ? [...document.querySelectorAll('header .sy-bell:not(.sy-autobtn)')].find(b=>b.offsetParent) : document.getElementById(h.slice(9));
     const go = (doc, key) => setTimeout(()=>{ const g=doc.querySelector(`.sy-setnav [data-setgo="${CSS.escape(key)}"]`); if(g) g.click(); }, 300);
     const tick = () => { const b=find(); if(b && !b.disabled){ try{ history.replaceState(null, '', location.pathname+location.search); }catch(_){} setTimeout(()=>{ b.click(); if(h==='#sy-myset') go(b.ownerDocument, 'alert'); else if(sec) go(document, sec); }, 150); return; } if(Date.now()-t0<10000) setTimeout(tick, 300); };
     if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', ()=>setTimeout(tick, 400)); else setTimeout(tick, 400); })();
@@ -1107,3 +1117,6 @@ function syPasteText(cd){ if(!cd) return ''; let t=String(cd.getData('text/plain
   document.addEventListener('keydown', e=>{ if(!cur || !tip || tip.hidden) return; if(e.key==='Escape'){ if(pinned){ e.preventDefault(); e.stopPropagation(); hide(); } else fade(); } else if(viaKey && !pinned && e.key!=='Tab' && e.key!=='Enter' && e.key!==' ') fade(); }, true);
   addEventListener('scroll', ()=>{ if(!cur) return; if(pinned) place(); else fade(); }, true); addEventListener('blur', ()=>{ if(cur) hide(); });
 })();
+// ===== 알림 단추 (2026-12-04 · 헌법 스물둘): HTML 에 적어 둔 <button class="sy-bell"> 을 종 아이콘 「알림」으로 그림 — JS 로 만드는 것은 SY.bellBtn · 상태(꺼짐 · 말풍선)는 SY.bell(단추, {off, title}) =====
+(function(){ const run = () => document.querySelectorAll('button.sy-bell').forEach(b=>{ if(!b.querySelector('svg')) SY.bell(b); });
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', run); else run(); })();

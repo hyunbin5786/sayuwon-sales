@@ -200,7 +200,7 @@
   const alDirty = () => ALS.classList.toggle('dirty', alSnap()!==alBase);
   const alErr = m => { const p=$('#alErr'); p.textContent=m||''; p.hidden=!m; };
   const alPaintOwn = () => { $('#alOwnBox').innerHTML=SY.whoBtn({sel:SY.names(alOwn), names:[...members].sort((a,b)=>a.localeCompare(b,'ko')), def:'없음', attrs:'data-alown="1"', cls:'sy-sel'}); };
-  function alBtnText(){ const R=alRule(alHist()); $('#alBtn').textContent = R.on===false ? '알림 관리 · 꺼짐' : '알림 관리'; $('#alBtn').classList.toggle('off', R.on===false); $('#alBtn').title = R.on===false ? '만료 알림 (꺼짐)' : `만료 알림 · ${alParse(R.months||'2, 1').join(' · ')}달 전`; }   // 머리줄 단추 (2026-12-01 · 협업 여행사 「알림」과 같은 모양 .ag-hbtn)
+  function alBtnText(){ const R=alRule(alHist()); SY.bell($('#alBtn'), {off:R.on===false, title:R.on===false ? '만료 알림 (꺼짐)' : `만료 알림 · ${alParse(R.months||'2, 1').join(' · ')}달 전`}); }   // 머리줄 종 아이콘 「알림」 (2026-12-04 공통 단추 SY.bell · 헌법 스물둘)
   function alList(){ const h=alHist(), M=alParse(alGetM().join(',')), done=(h.done||{}).promo||{}, td=today(), on=$('#alOn').checked;
     const L=on && M.length && T ? opsPromoAlerts(T.data(), td, M).sort((a,b)=>a.due.localeCompare(b.due)||a.name.localeCompare(b.name,'ko')) : [];
     $('#alList').innerHTML = `<thead><tr><th>알림 날짜</th><th>업체</th><th>알림</th><th>받는 곳</th></tr></thead><tbody>`

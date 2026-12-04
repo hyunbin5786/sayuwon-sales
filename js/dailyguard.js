@@ -130,7 +130,7 @@ window.syDaily = (function(){
   }
   function alerts(task){
     const J=JOBS[task], hd=document.querySelector('header'); if(!J || !hd || !SY.user()) return;
-    const b=document.createElement('button'); b.type='button'; b.className='sy-albtn'; b.textContent='알림 관리'; b.title=`${J.label} 알림 · 공통 업무 시각`;
+    const b=SY.bellBtn({cls:'sy-albtn', title:`${J.label} 알림 · 공통 업무 시각`});   // 종 아이콘 「알림」 (공통 단추 · 헌법 스물둘)
     const meEl=hd.querySelector('.me, .sys-me'); if(meEl) meEl.after(b); else hd.appendChild(b);
     let D=null, base='', names=[], W=null, own=[];
     // 머리줄 「담당 · 이름 ▾」 — 바로 보이고 바로 고침 (2026-12-04 운영팀 「설정에 넣어두면 모를 듯 · 헤더에서 바로」) · 고르면 곧바로 저장 + 담당의 나의 할일 「운영」을 맞춤

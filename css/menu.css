@@ -333,8 +333,19 @@ button.ic-btn.ic-go.sm,a.ic-btn.ic-go.sm,.ic-btn.ic-go.sm{width:var(--btn-sm-h);
 :where(.sy-help):hover,:where(.sy-help.on){color:var(--ink);border-color:var(--gray-63)}
 :where(.sy-help):focus-visible{outline:2px solid var(--pine);outline-offset:1px}
 @media (max-width:700px){ :where(.sy-help){width:22px;height:22px} }
+/* ===== 알림 단추 (2026-12-04 운영팀 「각 페이지의 알림을 모두 종 아이콘 알림으로 · 첫 화면 알림 버튼을 모듈로 해서 다른 곳도 불러와서」 · 헌법 스물둘 · 동작 js/common.js SY.bell · SY.bellBtn) =====
+   만드는 법: JS 로 = SY.bellBtn({id, cls:'sy-albtn', title, onClick}) → 단추(넣을 자리는 부르는 쪽) / HTML 로 = <button type="button" class="sy-albtn sy-bell" id="alBtn"></button> (js/common.js 가 저절로 그림)
+   꺼짐 · 말풍선 = SY.bell(단추, {off:true|false, title}) → 「알림 · 꺼짐」 · 옅게. 모양은 여기 한 곳 — 머리줄 단추(나의 할일 · 매뉴얼)와 같은 높이 · 선 그림 종 + 「알림」 · 휴대폰(폭 700 아래)에서는 숨김(헌법 열여섯 5)
+   자리: 각 화면은 .sy-albtn(머리줄 오른쪽 「가가」 왼쪽) · 첫 화면 모아보기는 「매뉴얼」 왼쪽(.sy-autobtn · js/menu.js) — 화면 CSS 에 크기 · 색을 적지 않는다 */
+header .sy-bell{flex:none;box-sizing:border-box;height:30px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border:1px solid var(--white-a45);background:var(--white-a12);color:var(--bg);border-radius:var(--r-7);font:600 var(--fs-13) var(--sans);white-space:nowrap;cursor:pointer}
+header .sy-bell svg{flex:none}
+header .sy-bell:hover{background:var(--white-a25)}
+header .sy-bell.off{opacity:.7}
+header .sy-bell:focus-visible{outline:2px solid var(--white);outline-offset:1px}
+header .sy-bell[hidden]{display:none}
+@media (max-width:700px){ header .sy-bell{display:none!important} }
 /* ===== 알림 관리 (2026-12-03 운영팀 「알림 버튼 이름이 다 다름 · 하나로 · 알림을 준다는 목적은 같으니 ui 도 통일」): 첫 화면 공통 업무로 알림이 나가는 화면의 머리줄 단추 + 창 =====
-   단추: 머리줄에 <button type="button" class="sy-albtn" id="alBtn">알림 관리</button> — 알림이 꺼져 있으면 JS 가 .off 를 붙이고 글자를 「알림 관리 · 꺼짐」으로
+   단추: 2026-12-04 부터 위 「알림 단추」(종 아이콘 「알림」 · .sy-bell) — .sy-albtn 은 머리줄 오른쪽 자리와 그 옆 「담당 · 이름 ▾」(js/dailyguard.js)의 모양
    창: <section class="panel sy-alwin"> 제목 「알림 관리 · 무엇」 + × · <div class="sy-alform"> 「알림 켜기」(label.sy-alon) · 그 화면만의 칸(횟수 · 몇 달 전 .sy-almos) · 담당 </div> · 오류 · 「저장」(.win-top · 노란 점)
         · <div class="sy-allist"><table class="sy-alt"> 알림 날짜 · 무엇 · 받는 곳(아래 작게 예정 · 나감 · 배정 · 끝냄 — tr.now 나간 것 · tr.done 끝난 것) — 그 화면만의 설정은 그 아래 <h3> 묶음으로 */
 header .sy-albtn{flex:none;box-sizing:border-box;margin-left:auto;height:30px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--white-a45);background:var(--white-a12);color:var(--bg);border-radius:var(--r-7);font:600 var(--fs-13) var(--sans);white-space:nowrap;cursor:pointer}
@@ -369,7 +380,7 @@ header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 �
 .sy-alt tr.done td{color:var(--muted)}
 .sy-alt td.empty{text-align:center;color:var(--muted);padding:20px}
 @media (max-width:700px){
-  header .sy-albtn, header .sy-autobtn, .sy-abtns a.btn, .sy-abtns a.ic-go{display:none!important}   /* 휴대폰: 알림 설정 단추 숨김 — 각 화면 「알림 관리」(담당 단추 포함) · 첫 화면 「알림」 모아보기 · 모아보기의 「설정 열기」 (2026-12-04 운영팀 「알림 설정은 pc 에서만」 · 헌법 열여섯) */
+  header .sy-albtn, header .sy-bell, .sy-abtns a.btn, .sy-abtns a.ic-go{display:none!important}   /* 휴대폰: 알림 설정 단추 숨김 — 각 화면 종 아이콘 「알림」(담당 단추 포함) · 첫 화면 「알림」 모아보기 · 모아보기의 「설정 열기」 (2026-12-04 운영팀 「알림 설정은 pc 에서만」 · 헌법 열여섯) */
   .sy-alform>label{flex:1 1 100%}
   .sy-alt th,.sy-alt td{padding-left:8px;padding-right:8px}
   .sy-alt td:first-child{white-space:nowrap}
@@ -383,7 +394,6 @@ header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 �
 .sy-acat[data-acat="개인예약"]{background:var(--orange-95);color:var(--orange-39)}
 .sy-acat[data-acat="기타"]{background:var(--gray-92);color:var(--muted)}   /* 사람이 만든 나의 할일 구분 (SY_AUTO.listTag) */
 .sy-acats{display:inline-flex;flex-wrap:wrap;gap:4px;margin-left:2px}
-header .sy-autobtn svg{flex:none}
 .sy-autowin .sy-setwin{--set-w:980px;--set-h:760px}
 .sy-autowin .sy-settop > .sy-afind{width:240px;height:var(--field-h);box-sizing:border-box;padding:0 10px;border:1px solid var(--line);border-radius:var(--r-7);background:var(--card);font:var(--fs-13) var(--sans);color:var(--ink)}   /* 모아보기 찾기 칸 — 창 오른쪽 위(× 왼쪽) · 2026-12-04 */
 .sy-autowin .sy-afind:focus{outline:none;border-color:var(--pine)}

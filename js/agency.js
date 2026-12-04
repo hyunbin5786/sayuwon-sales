@@ -396,7 +396,7 @@
   const alDirty = () => ASv.classList.toggle('dirty', alSnap()!==alBase);
   const alErr = m => { const p=$('#alErr'); p.textContent=m||''; p.hidden=!m; };
   const alPaintOwn = () => { $('#alOwnBox').innerHTML=SY.whoBtn({sel:SY.names(alOwn), names:members, def:'없음', attrs:'data-alown="1"', cls:'sy-sel'}); };
-  function alBtnText(){ const R=alRule(alHist()), b=$('#alertBtn'); b.textContent = R.on===false ? '알림 관리 · 꺼짐' : '알림 관리'; b.classList.toggle('off', R.on===false); b.title = R.on===false ? '만료 알림 (꺼짐)' : `만료 알림 · ${opsAgMonths(R.months).join(' · ')}달 전`; }
+  function alBtnText(){ const R=alRule(alHist()), b=$('#alertBtn'); SY.bell(b, {off:R.on===false, title:R.on===false ? '만료 알림 (꺼짐)' : `만료 알림 · ${opsAgMonths(R.months).join(' · ')}달 전`}); }   // 종 아이콘 「알림」 · 꺼지면 「알림 · 꺼짐」 (공통 단추 · 헌법 스물둘)
   function alList(){ const h=alHist(), M=alParse(alGetM().join(',')), done=(h.done||{}).agyear||{}, td=opsToday(), on=$('#alOn').checked, end=`${Y}-12-31`;
     const due=M.map(n=>({n, due:opsAddMonths(end, -n)})), live=due.filter(a=>a.due<=td).sort((a,b)=>b.due.localeCompare(a.due))[0];   // live = 첫 화면에 나오는 것 (날이 된 것 가운데 가장 늦은 것)
     const L=on ? AG.listOf(T.data(), Y).filter(r=>String(r.name||'').trim()).flatMap(r=>due.map(a=>({r, ...a}))).sort((a,b)=>a.due.localeCompare(b.due) || line1(a.r.name).localeCompare(line1(b.r.name),'ko')) : [];
