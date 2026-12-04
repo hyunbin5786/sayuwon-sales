@@ -60,6 +60,11 @@ main.wk-main{display:block;max-width:none}
 .wk-rt tr.wk-undone td{color:var(--muted)}
 .wk-logt td:nth-child(3){min-width:150px}
 .wk-logt td:nth-child(4){min-width:80px}
+.wk-logb .btn+.btn{margin-left:4px}
+.wk-lvwho{margin-left:8px}
+.wk-lvimp input[type=checkbox]{width:16px;min-width:0;height:16px;padding:0}
+.wk-lvimp td:first-child,.wk-lvimp th:first-child{width:28px;text-align:center}
+.wk-sumh .right.lv .btn+.btn{margin-left:4px}
 .wk-rt{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
 .wk-rt th{background:var(--pine);color:var(--white);font-weight:600;text-align:left;padding:6px 8px;white-space:nowrap;position:sticky;top:0}
 .wk-rt td{padding:5px 8px;border-bottom:1px solid var(--gray-92);vertical-align:middle}

@@ -347,11 +347,55 @@
   const LVT='휴가', md2 = x => x.d2 && x.d2!==x.d1 ? `${md(x.d1)} ~ ${md(x.d2)}` : md(x.d1);
   function lvPaint(){ const v=ym; $('#lvTitle').textContent=`${+v.slice(5)}월 휴가`;
     if(!loaded){ $('#lvBody').innerHTML=''; return; }
-    const L=opsLeaves(items).filter(x=>x.d1.slice(0,7)<=v && x.d2.slice(0,7)>=v);
+    const L0=opsLeaves(items).filter(x=>x.d1.slice(0,7)<=v && x.d2.slice(0,7)>=v);
+    //  사람 고르기 (2026-12-04 운영팀 「각 사람을 볼 수 있도록 드롭다운」) — 그 달 휴가가 있는 사람만 · 「모두」
+    const NM=[...new Set(L0.map(x=>x.name))].sort((a,b)=>show(a).localeCompare(show(b),'ko')), ws=$('#lvWhoSel'); if(lvWho && !NM.includes(lvWho)) lvWho='';
+    ws.innerHTML=`<option value="">모두</option>`+NM.map(n=>`<option value="${esc(n)}"${n===lvWho ? ' selected' : ''}>${esc(show(n))}</option>`).join(''); ws.hidden=!NM.length;
+    const L=lvWho ? L0.filter(x=>x.name===lvWho) : L0;
+    lvImpPaint();
     $('#lvBody').innerHTML = L.length ? `<ul class="wk-lvl">${L.map(x=>{ const A=[...new Set(opsTeamsOf(teamH, x.name).flatMap(admOf).concat(opsTeamsOf(teamH, x.name).length ? [] : admOf('')))], can = x.name===me || x.by===me || (A.length && A.includes(me));   // 취소 = 본인 · 신청한 사람 · 그 사람 팀의 근태 관리자
         return `<li data-lv="${esc(x.id)}" class="${x.name===me ? 'me' : ''}${x.d2<today ? ' past' : ''}"><span class="wk-lvdt">${esc(md2(x))}</span><b>${esc(show(x.name))}</b><span class="wk-at lv">${esc(x.kind)}</span>${x.memo ? `<small>${esc(x.memo)}</small>` : ''}`
           + (can ? `<button type="button" class="btn sm" data-lvcx="${esc(x.id)}">취소</button>` : '') + `</li>`; }).join('')}</ul>`
       : '<p class="wk-none wk-sume">신청한 휴가가 없습니다.</p>'; }
+  let lvWho='';
+  $('#lvTitle').insertAdjacentHTML('afterend', `<select class="sy-sel in-head wk-lvwho" id="lvWhoSel" aria-label="휴가 볼 사람" hidden></select>`);
+  $('#lvWhoSel').addEventListener('change', e=>{ lvWho=e.target.value; lvPaint(); });
+
+  // ---------- 옮김 사유로 휴가 넣기 (관리자 · 2026-12-04 운영팀 「확정짓기 전에 사람들 옮기면서 어떤 사람은 연차로 입력 · 그거 12월 휴가에 추가」) ----------
+  //  수정 기록에서 사유가 휴가 쪽(연차 · 반차 · 병가 · 대체 휴무 · 경조 휴가 · 출장 · 「휴가」)인 옮김 가운데, 그 옮김으로 근무에서 빠진 사람 · 날 → 지금도 그날 근무가 없고 휴가 신청이 없으면 후보
+  //   종류는 사유 글에서 짐작(없으면 연차) · 창에서 고침 · 넣기 = 휴가 신청과 같은 줄(lv…) 하루씩 · 승인신청서 같은 과업은 만들지 않음(이미 지난 옮김이라)
+  const LV_GUESS=['오전 반차', '오후 반차', '반반차', '대체 휴무', '경조 휴가', '병가', '출장', '연차'];
+  const lvReason = r => { r=String(r||''); return LV_GUESS.some(k=>r.includes(k)) || r.includes('휴가'); };
+  function lvImpList(){ if(!W) return []; const LV=opsLeaves(items), out=[], seen=new Set();
+    (W.log||[]).forEach(g=>{ if(g.undone || !lvReason(g.reason)) return; const v=mvOf(g); if(!v) return;
+      const kind=LV_GUESS.find(k=>String(g.reason).includes(k))||'연차', P=[];
+      if(v.fp && !v.c) P.push({s:v.s, d:v.fd}); if(v.b && v.tp) P.push({s:v.b, d:v.td});
+      P.forEach(p=>{ const k=p.s+'|'+p.d; if(seen.has(k) || p.d.slice(0,7)!==ym) return; seen.add(k);
+        if(Object.values((W.cells||{})[p.d]||{}).flat().some(x=>x && x.s===p.s)) return;   // 지금은 그날 근무가 있음
+        if(opsLeaveOn(LV, p.s, p.d)) return;   // 이미 휴가
+        out.push({...p, kind, reason:g.reason}); }); });
+    return out.sort((a,b)=>a.d.localeCompare(b.d) || show(a.s).localeCompare(show(b.s),'ko')); }
+  $('#lvAddBtn').insertAdjacentHTML('beforebegin', `<button type="button" class="btn sm" id="lvImpBtn" hidden>사유로 휴가 넣기</button>`);
+  function lvImpPaint(){ const b=$('#lvImpBtn'); if(!b) return; const n=logAdm() ? lvImpList().length : 0; b.hidden=!n; b.textContent=`사유로 휴가 넣기 ${n}`; }
+  document.body.insertAdjacentHTML('beforeend', `<div class="pmodal" id="lvImpModal" hidden><section class="panel wk-win wk-logwin" role="dialog" aria-modal="true" aria-labelledby="lvImpTitle" tabindex="-1">`
+    + `<h2 id="lvImpTitle">사유로 휴가 넣기</h2><button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>`
+    + `<div class="wk-tw wk-logtw"><table class="wk-rt wk-lvimp" id="lvImpTbl"></table></div><p class="err" id="lvImpErr" hidden></p>`
+    + `<div class="dm-btns win-top"><button type="button" class="btn primary" id="lvImpOk">넣기</button></div></section></div>`);
+  $('#lvImpModal .win-x').onclick = () => closeM('#lvImpModal');
+  let lvImp=[];
+  $('#lvImpBtn').onclick = () => { if(!logAdm()) return; lvImp=lvImpList(); if(!lvImp.length) return;
+    $('#lvImpTbl').innerHTML = `<thead><tr><th><input type="checkbox" id="lvImpAll" checked aria-label="모두"></th><th>날짜</th><th>근무자</th><th>종류</th><th>옮길 때 사유</th></tr></thead><tbody>`
+      + lvImp.map((x,i)=>`<tr><td><input type="checkbox" data-lvi="${i}" checked aria-label="${esc(show(x.s))} ${esc(md(x.d))}"></td><td class="wk-nw">${esc(md(x.d))}</td><td class="wk-nw">${esc(show(x.s))}</td>`
+        + `<td><select class="sy-sel" data-lvk="${i}">${OPS_LV_KINDS.map(k=>`<option${k===x.kind ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select></td><td>${esc(x.reason)}</td></tr>`).join('') + `</tbody>`;
+    showErr('#lvImpErr', ''); openM('#lvImpModal'); };
+  $('#lvImpTbl').addEventListener('change', e=>{ if(e.target.id==='lvImpAll') $('#lvImpTbl').querySelectorAll('[data-lvi]').forEach(c=>c.checked=e.target.checked); });
+  $('#lvImpOk').onclick = async () => { const pick=[...$('#lvImpTbl').querySelectorAll('[data-lvi]:checked')].map(c=>({...lvImp[+c.dataset.lvi], kind:$(`#lvImpTbl [data-lvk="${c.dataset.lvi}"]`).value}));
+    if(!pick.length){ showErr('#lvImpErr', '넣을 휴가를 골라 주세요.'); return; }
+    const b=$('#lvImpOk'); b.disabled=true; showErr('#lvImpErr', ''); let bad=0;
+    for(const x of pick){ try{ const at=new Date().toISOString();
+        await putRow('lv'+opsId(), LVT, ()=>({name:x.s, kind:x.kind, d1:x.d, d2:x.d, memo:'', at, by:me, cancel:null, task:'', tasks:[], log:[{at, by:me, what:`신청 ${x.kind} ${md(x.d)} (근무표 옮김 사유 「${x.reason}」에서)`}]}), `휴가 ${x.s} ${x.kind} ${x.d}`); }
+      catch(_){ bad++; } }
+    b.disabled=false; closeM('#lvImpModal'); render(); toast(bad ? `${pick.length-bad}건 넣음 · ${bad}건 못 넣음` : `휴가 ${pick.length}건을 넣었습니다`); };
   let lvBase='';
   const lvSnap = () => JSON.stringify(['#lvWho', '#lvKind', '#lvD1', '#lvD2', '#lvMemo'].map(s=>$(s).value));
   const lvHalf = () => OPS_LV_HALF.includes($('#lvKind').value);
@@ -752,7 +796,11 @@
     if((m=w.match(new RegExp(`^(.+?) · ${MDR} (.+?) 그대로 \\+ (?:${MDR} )?(.+)에도$`)))){ const fd=dy(m[2], m[3]); return mk(m[1], fd, ps(m[4]), dy(m[5], m[6], fd), ps(m[7]), 1); }
     if((m=w.match(new RegExp(`^(.+?) · ${MDR} (.+?) → (?:${MDR} )?(.+)$`)))){ const fd=dy(m[2], m[3]); return mk(m[1], fd, ps(m[4]), dy(m[5], m[6], fd), ps(m[7])); }
     return null; }
-  const canUndo = g => !!(W && !W.fixed && me && g.by===me && !g.undone && mvOf(g) && undoApply(clone(W), g));   // 지금 되돌릴 수 있을 때만 단추
+  //  관리자(그 팀의 근태 관리자로 정해진 사람)는 모두 — 남의 기록 · 확정한 달도 되돌리기 · 사유 고치기 (2026-12-04 운영팀 「관리자는 그냥 다 수정 · 다른 사람의 사유도」) · 확정한 달을 되돌리면 다른 고침처럼 사유
+  const logAdm = () => !!me && attAdm().includes(me);
+  const mineOk = g => !!(W && me && g.by===me && !W.fixed);
+  const canUndo = g => !!(W && (mineOk(g) || logAdm()) && !g.undone && mvOf(g) && undoApply(clone(W), g));   // 지금 되돌릴 수 있을 때만 단추
+  const canWhy = g => !!(W && (mineOk(g) || logAdm()) && (g.reason || mvOf(g)));   // 사유 고치기 = 사유가 있는 줄 · 옮김 줄
   //  '@이름' 구분 → 그 이름의 구분 id (here = 그 사람이 있어야 하는 쪽이면 있는 것 · 아니면 없는 것)
   function pidOf(h, d, p, s, here){ if(!p || p[0]!=='@') return p; const nm=p.slice(1), L=(h.cells||{})[d]||{};
     const ids=(Array.isArray(h.pos) && h.pos.length ? h.pos : mpos()).filter(q=>q.name===nm).map(q=>q.id);
@@ -768,17 +816,26 @@
     return mvApply(h, {day:v.td, pos:tp}, {day:v.fd, pos:fp}, s, false); }
   function logDraw(){ const L=((W && W.log)||[]).slice().reverse();
     $('#logTbl').innerHTML = `<thead><tr><th>일시</th><th>누가</th><th>무엇</th><th>사유</th><th></th></tr></thead><tbody>`
-      + (L.length ? L.map(g=>`<tr${g.undone ? ' class="wk-undone"' : ''}><td class="wk-nw">${esc(logT(g))}</td><td class="wk-nw">${esc(g.by||'')}</td><td>${esc(g.what||'')}${g.undone ? `<small>되돌림 · ${esc(logT(g.undone))}</small>` : ''}</td><td>${esc(g.reason||'')}</td>`
-          + `<td class="wk-nw">${canUndo(g) ? `<button type="button" class="btn sm" data-undo="${esc(g.at)}">되돌리기</button>` : ''}</td></tr>`).join('')
+      + (L.length ? L.map(g=>{ const k=`data-at="${esc(g.at)}" data-by="${esc(g.by||'')}"`; return `<tr${g.undone ? ' class="wk-undone"' : ''}><td class="wk-nw">${esc(logT(g))}</td><td class="wk-nw">${esc(g.by||'')}</td><td>${esc(g.what||'')}${g.undone ? `<small>되돌림 · ${esc(logT(g.undone))}${g.undone.by && g.undone.by!==g.by ? ` · ${esc(g.undone.by)}` : ''}</small>` : ''}</td>`
+          + `<td>${esc(g.reason||'')}${g.whyEd ? `<small>고침 · ${esc(logT(g.whyEd))} · ${esc(g.whyEd.by||'')}</small>` : ''}</td>`
+          + `<td class="wk-nw wk-logb">${canUndo(g) ? `<button type="button" class="btn sm" data-undo ${k}>되돌리기</button>` : ''}${canWhy(g) ? `<button type="button" class="btn sm" data-why ${k}>사유 고치기</button>` : ''}</td></tr>`; }).join('')
         : `<tr><td colspan="5" class="empty">수정 기록이 없습니다.</td></tr>`) + `</tbody>`; }
   $('#logBtn').onclick = () => { logDraw(); openM('#logModal'); };
-  $('#logTbl').addEventListener('click', e=>{ const b=e.target.closest('[data-undo]'); if(!b || !W) return;
-    const g=(W.log||[]).find(x=>x.at===b.dataset.undo && x.by===me); if(!g || !canUndo(g)) return; const v=mvOf(g);
+  const logRow = b => (W.log||[]).find(x=>x.at===b.dataset.at && (x.by||'')===b.dataset.by);
+  $('#logTbl').addEventListener('click', async e=>{ const b=e.target.closest('[data-undo],[data-why]'); if(!b || !W) return;
+    const g=logRow(b); if(!g) return;
+    const find = h => (h.log||[]).find(x=>x.at===g.at && (x.by||'')===(g.by||''));
+    if(b.hasAttribute('data-why')){ if(!canWhy(g)) return;   // 사유 고치기 — 원래 줄의 사유를 바꾸고(was 는 whyEd 에) · 새 줄 「사유 고침 · …」
+      const r=await askWhy(`${g.what}${g.reason ? ` · 지금 사유: ${g.reason}` : ''}`); if(!r || r===g.reason) return;
+      mchange(h=>{ const G=find(h); if(!G) return false; G.whyEd={at:new Date().toISOString(), by:me, was:G.reason||''}; G.reason=r; }, `사유 고침 · ${g.what} (${g.reason||'없음'} → ${r})`);
+      return; }
+    if(!canUndo(g)) return; const v=mvOf(g);
     if(lvStop(v.s, [v.fd, v.td]) || (v.b && lvStop(v.b, [v.fd, v.td]))) return;
-    SY.ask(`「${esc(g.what)}」을(를) 되돌릴까요?`, () => {
-      mchange(h=>{ if(h.fixed) return false; const G=(h.log||[]).find(x=>x.at===g.at && x.by===me); if(!G || G.undone) return false;
-          if(!undoApply(h, G)){ toast('그 뒤에 다시 옮겨져 되돌릴 수 없습니다. 표에서 직접 옮겨 주세요.'); return false; }
-          G.undone={at:new Date().toISOString(), by:me}; }, `되돌림 · ${g.what}`); }, '되돌리기'); });
+    const go = reason => mchange(h=>{ if(h.fixed && !logAdm()) return false; const G=find(h); if(!G || G.undone) return false;
+        if(!undoApply(h, G)){ toast('그 뒤에 다시 옮겨져 되돌릴 수 없습니다. 표에서 직접 옮겨 주세요.'); return false; }
+        G.undone={at:new Date().toISOString(), by:me}; }, `되돌림 · ${g.what}`, reason||'');
+    if(W.fixed){ const r=await askWhy(`되돌림 · ${g.what}`); if(r) go(r); return; }   // 확정한 달(관리자만) = 다른 고침처럼 사유
+    SY.ask(`「${esc(g.what)}」을(를) 되돌릴까요?`, () => go(''), '되돌리기'); });
 
   // ---------- 설정 (근무자 · 근무 자리 · 변경 사유) ----------
   let cd=null, cfgBase='';
