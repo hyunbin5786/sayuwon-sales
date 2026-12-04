@@ -141,7 +141,17 @@
     return 'download';
   }
 
-  function render(){
+  // 다시 그려도 보던 자리 그대로 (2026-12-04 · 운영팀 「클릭하면 갑자기 처음으로 스크롤이 돼 · 그 위치에 그대로」): 목록(#list)을 통째로 다시 그려
+  //  컴퓨터 왼쪽 멘트 목록(.m-nav · 칸 안에서 스크롤)이 누를 때마다 맨 위로 가던 것 → 왼쪽 목록 · 페이지 스크롤을 다시 그리기 전 값으로 되돌림
+  //  다른 멘트를 고르거나 「＋ 멘트 추가」로 오른쪽 내용이 바뀐 때만: 내용의 맨 위가 가려져 있으면 그만큼만 올림 (왼쪽 목록은 머리줄 아래 붙어 있어 제자리)
+  let drawnSel, drawnEdit;
+  function render(){ const nv=$('#list .m-nav'), navTop=nv ? nv.scrollTop : 0, y=scrollY, picked = drawnSel!==undefined && (sel!==drawnSel || (edit==='new' && drawnEdit!=='new'));
+    draw(); drawnSel=sel; drawnEdit=edit;
+    const nv2=$('#list .m-nav'); if(nv2) nv2.scrollTop=navTop;
+    let to=y; const d=$('#list .m-detail');
+    if(picked && nv2 && d){ const top=d.getBoundingClientRect().top+scrollY-(parseFloat(getComputedStyle(nv2).top)||0); if(to>top) to=Math.max(0, top); }
+    if(Math.abs(scrollY-to)>1) scrollTo(0, to); }
+  function draw(){
     // 이 기기에서 아직 멘트를 못 받았으면 예전 기본 멘트 대신 「불러오는 중」 · 「불러오지 못함」 (팀 비밀번호는 필요 없음, 2026-11-18)
     if(!loaded && !edit){ $('#sum').textContent=''; $('#list').innerHTML = failed ? '<p class="need-key">멘트를 불러오지 못했습니다. 인터넷 연결을 확인하고 잠시 뒤 다시 열어 주세요.</p>' : SY.skel('list', 6, {label:'멘트를 불러오는 중'}); return; }   // 받는 동안 스켈레톤 (2026-11-27)
     const q=$('#q').value.trim().replace(/\s/g,'').toLowerCase();
