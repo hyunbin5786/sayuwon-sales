@@ -543,19 +543,28 @@
     if(!W){ rteam = t!=null ? t : (team||''); const F=freeTeams(); if(!rteam && F.length){ const mineL=opsTeamsOf(teamH, me); rteam = (F.find(x=>mineL.includes(x.id))||F[0]).id; } }   // 팀이 있으면 팀 없음 근무표는 새로 만들지 않음
     const tm=W ? (team||'') : rteam, pv=opsYmAdd(ym,-1), P0=hist(opsWorkId(pv, tm)), P1=!P0 && tm ? hist(opsWorkId(pv)) : null;
     const prev=opsWorkNorm(P0||P1, cfg), out=new Set(cfg.out||[]);
-    const staff = W ? (W.staff||[]) : P0 && (P0.staff||[]).length ? [...P0.staff.filter(n=>memNames.includes(n) && !out.has(n)), ...roster(tm).filter(n=>!P0.staff.includes(n))] : roster(tm);
+    //  팀 근무표는 멤버관리의 팀에 맞춤 (2026-12-04 운영팀 「팀 변경 · 근무규칙을 누르면 이 사람들이 추가되게」): 그 팀에 새로 든 사람은 뒤에 더하고 · 팀에서 빠진 사람은 뺌 — 「저장」해야 그 달에 들어감 (멤버 목록 · 팀을 못 받았으면 그대로)
+    const sync = !!(tm && teamH && memNames.length), inT = n => !sync || inTeam(n, tm);
+    const wStaff = W ? (W.staff||[]) : [];
+    const staff = W ? (sync ? [...wStaff.filter(inT), ...roster(tm).filter(n=>!wStaff.includes(n))] : wStaff) : P0 && (P0.staff||[]).length ? [...P0.staff.filter(n=>memNames.includes(n) && !out.has(n) && inT(n)), ...roster(tm).filter(n=>!P0.staff.includes(n))] : roster(tm);
     const TR=$('#ruleTeamRow'), TL=TEAMS().filter(x=>x.id===rteam || !rowsOf(ym).some(r=>r.team===x.id)); TR.hidden = !!W || !TL.length;
     if(!W && TL.length) $('#ruleTeam').innerHTML = (rteam && !TL.some(x=>x.id===rteam) ? `<option value="${esc(rteam)}" selected>${esc(teamLab(rteam))}</option>` : '') + TL.map(x=>`<option value="${esc(x.id)}"${x.id===rteam?' selected':''}>${esc(x.name)}</option>`).join('');
     rpos = W ? mpos() : prev && Array.isArray(prev.pos) && prev.pos.length ? clone(prev.pos) : clone(posList());
     const ok = id => rpos.some(p=>p.id===id);
-    rrows = staff.map(n=>{ const base=(cfg.staff||[]).find(s=>s.name===n)||{}, r=(W && (W.rules||{})[n]) || (prev && (prev.rules||{})[n]) || {pos:base.pos||''};
-      return {name:n, by:byOf(r, ok)}; });
+    const rowOf = n => { const base=(cfg.staff||[]).find(s=>s.name===n)||{}, r=(W && (W.rules||{})[n]) || (prev && (prev.rules||{})[n]) || {pos:base.pos||''};
+      return {name:n, by:byOf(r, ok)}; };
+    rrows = staff.map(rowOf);
+    rBase = W ? JSON.stringify(wStaff.map(rowOf)) : '';   // 저장된 그 달 규칙 — 다르면 「저장」에 노란 점 (헌법 여섯)
+    if(W){ const add=staff.filter(n=>!wStaff.includes(n)).length, del=wStaff.filter(n=>!staff.includes(n)).length;
+      if(add || del) toast(`멤버관리 팀에 맞춰 ${[add ? add+'명 더함' : '', del ? del+'명 뺌' : ''].filter(Boolean).join(' · ')}`); }
     $('#ruleTitle').textContent=`${ymLab(ym)}${tm || TEAMS().length ? ' '+teamLab(tm) : ''} 근무 규칙`;
     $('#ruleSave').textContent = W ? '규칙대로 다시 채우기' : '만들기';
     const keep=$('#ruleKeep'); if(keep) keep.remove();
     if(W) $('#ruleSave').insertAdjacentHTML('beforebegin', `<button type="button" class="btn" id="ruleKeep">규칙만 저장</button>`);
     ruleDraw(); showErr('#ruleErr', ''); $('#ruleAdd').value=''; openM('#ruleModal'); }
-  function ruleDraw(){ const P=rpos, opt = (v, first) => `${first}${P.map(p=>`<option value="${esc(p.id)}"${p.id===v?' selected':''}>${esc(p.name)}</option>`).join('')}`;
+  let rBase='';
+  const ruleDirty = () => { const on = !!W && !!rBase && JSON.stringify(rrows)!==rBase; ['#ruleKeep', '#ruleSave'].forEach(s=>{ const b=$(s); if(b) b.classList.toggle('dirty', on); }); };
+  function ruleDraw(){ ruleDirty(); const P=rpos, opt = (v, first) => `${first}${P.map(p=>`<option value="${esc(p.id)}"${p.id===v?' selected':''}>${esc(p.name)}</option>`).join('')}`;
     $('#ruleTbl').innerHTML = `<thead><tr><th>근무자</th><th>모든 요일</th>${DOWS.map(w=>`<th class="wk-rdh${w===6?' sat':w===0?' sun':''}">${DN[w]}</th>`).join('')}<th></th></tr></thead><tbody>`
       + (rrows.length ? rrows.map((r,i)=>`<tr><td class="wk-rn">${esc(show(r.name))}${show(r.name)!==r.name?`<small>${esc(r.name)}</small>`:''}</td>`
         + (()=>{ const same=ruleAll(r.by);   // 휴무를 빼고 일하는 요일이 모두 한 구분이면 그 구분 · 모두 휴무면 휴무 · 여러 구분에서 일하면 「—」 (2026-12-01 밤)
@@ -565,7 +574,7 @@
         : `<tr><td colspan="10" class="empty">근무자가 없습니다.</td></tr>`) + `</tbody>`; }
   $('#ruleTbl').addEventListener('change', e=>{ const t=e.target, d=t.dataset;
     if(d.rb!=null){ const [i, w]=d.rb.split('|').map(Number); rrows[i].by[w]=t.value; t.classList.toggle('off', !t.value);
-      const all=t.closest('tr').querySelector('[data-rall]'); if(all) all.value=ruleAll(rrows[i].by); }   // 「모든 요일」 칸도 맞춤
+      const all=t.closest('tr').querySelector('[data-rall]'); if(all) all.value=ruleAll(rrows[i].by); ruleDirty(); }   // 「모든 요일」 칸도 맞춤
     //  「모든 요일」에서 구분을 고르면 일하는 요일만 그 구분으로(휴무 요일은 그대로 · 모두 휴무였으면 모든 요일) · 「휴무」를 고르면 모든 요일 휴무
     if(d.rall!=null && t.value!=='__'){ const r=rrows[+d.rall], work=DOWS.filter(w=>r.by[w]); (t.value && work.length ? work : DOWS).forEach(w=>{ r.by[w]=t.value; }); ruleDraw(); } });
   $('#ruleTbl').addEventListener('click', e=>{ const b=e.target.closest('[data-rx]'); if(!b) return; rrows.splice(+b.dataset.rx, 1); ruleDraw(); });

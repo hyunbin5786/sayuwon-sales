@@ -374,5 +374,6 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 /* 팀 (2026-12-03 · 모양은 공통 .sy-sel — 자리만) */
 .wk-title .wk-team{min-width:110px}
 .wk-rteam{align-items:center;margin:0 0 10px}
+.wk-rteam[hidden]{display:none}   /* 이미 만든 달의 근무 규칙 창에서는 팀 고르기를 숨김 (2026-12-04 · .wk-addrow 의 flex 가 hidden 을 덮던 것) */
 .wk-rteam label{font-size:var(--fs-13);color:var(--muted)}
 .wk-rteam select{min-width:160px}
