@@ -410,3 +410,14 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 /* 2열 출퇴근 표: 그날 휴무인 사람도 한 줄 · 출근 · 퇴근 · 근무 칸에 「휴무」(휴가면 휴가 종류 — .wk-at.lv) (2026-12-04 · js/work.js offRow) */
 .wk-at.off{background:var(--card-2);color:var(--muted)}
 .wk-att tr.wk-atoff td.wk-atn b{color:var(--muted)}
+
+/* 불러오는 동안 (2026-12-05 운영팀 「로딩 스켈레톤이 화면이랑 안 맞음」) — js/work.js skGrid · skMob · skMine · skAtt: 실제 달력 · 출퇴근 표 모양 그대로 · 이름표 · 숫자 자리만 공통 회색 막대(.sy-skel-b) */
+.wk-skl .wk-sk-chip{display:inline-flex;align-items:center;width:52px;height:21px;margin:1px 2px;padding:0 7px;box-sizing:border-box;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--white);vertical-align:middle}
+.wk-skl .wk-dl{cursor:default}
+.wk-skl .wk-sk-sc{width:58px;align-items:center;box-sizing:border-box;height:24px}
+.wk-skl .wk-sk-now{display:flex;justify-content:center;align-items:center;height:1.1em}
+.wk-skl .wk-sk-now .sy-skel-b{height:.8em}
+.wk-skl .wk-clk-go .sy-skel-b{height:var(--btn-h);border-radius:var(--btn-r)}
+.wk-skl .wk-cd{cursor:default}
+.wk-skl .wk-cd .sy-skel-b{margin:3px auto 0}
+.wk-skl .wk-mdh .sy-skel-b{flex:none}
