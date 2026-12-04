@@ -805,7 +805,8 @@ const SY_ALERT = (function(){
   //  2026-12-04 바뀜 — 운영팀 「다른 탭으로 넘어가지 말고 그냥 그 화면에서 모달 · 여백을 둬서 모달인 것처럼」: 휴대폰은 새 창을 열어 보지 않고 지금 화면(맨 바깥) 위의 창으로 바로 띄움
   //  = 나의 할일 창(.mypop · js/menu.js openMyPop · 휴대폰 모양 css/mypop.css)에 알림 창(group.html?alert=1)을 넣어 보임 · 나의 할일 · 근태 창이 떠 있으면 닫을 때까지 기다림(1분마다 다시 봄)
   //  창 틀이 없는 화면이면 그 화면 안 팝업(fallback) · 그것도 없으면 다음에 (본 것으로 적지 않음)
-  const mobile = () => { try{ return navigator.maxTouchPoints>0 && topWin().innerWidth<700; }catch(_){ return false; } };
+  //  2026-12-04 휴대폰이 처음 열 때 화면 폭을 넓게 잡는 일이 있어(헌법 다섯 4) 기기 화면 폭(screen.width)도 같이 봄 — 둘 중 좁은 쪽이 700 아래면 휴대폰 · 화면 아래 팝업 안내 줄도 이 판단을 씀(SY_ALERT.mobile)
+  const mobile = () => { try{ const T=topWin(); return navigator.maxTouchPoints>0 && Math.min(T.innerWidth, (T.screen && T.screen.width) || T.innerWidth)<700; }catch(_){ return false; } };
   let domWait=false;
   const inPage = (fallback, q) => { try{ const T=topWin(), D=T.document;
     if((typeof T.myPopOpen==='function' && T.myPopOpen()) || D.querySelector('.att-modal:not([hidden]),#syPopGuide')) return false;
@@ -859,7 +860,7 @@ const SY_ALERT = (function(){
   const openWin = (from, q) => { let w=null; try{ w=(from||window).open(new URL('group.html?alert=1'+(q||''), location.href).href, 'sy_alert', 'width=760,height=560,resizable=yes,scrollbars=yes'); }catch(_){} if(w){ try{ w.focus(); }catch(_){} } return !!w; };
   // 내가 맡은 고객 견적 요청 (나의 할일 메인의 「고객 견적 요청」과 같은 기준 · 단체 화면이 받아 이 브라우저에 적어 둔 것 sy_my_quotereq)
   const quoteReqs = me => { try{ const q=JSON.parse(localStorage.getItem('sy_my_quotereq')||'null')||{}; return me && (!(q.owners||[]).length || q.owners.includes(me)) ? (q.items||[]) : []; }catch(_){ return []; } };
-  return Object.freeze({ DEF, times, set, hm, say, label, slot, openWin, show, keyNow, seen, mark, quoteReqs, guide, popState, popCheck, popCheckSoon, LEADS, lead, setLead, leadSay, timedDue, AGAINS, again, setAgain, againSay, timedRep });
+  return Object.freeze({ DEF, times, set, hm, say, label, slot, openWin, show, keyNow, seen, mark, quoteReqs, guide, mobile, popState, popCheck, popCheckSoon, LEADS, lead, setLead, leadSay, timedDue, AGAINS, again, setAgain, againSay, timedRep });
 })();
 // ===== 팝업이 막혀 있으면 화면 아래 가운데 안내 줄 (2026-12-02 · 운영팀 「클로드처럼 하단에」 · 「팝업이 잘 뜨면 · 허용했는지 체크 · 안 됐으면 안내」) =====
 //  로그인한 사람 · PC(휴대폰 폭 아님) · 맨 바깥 화면(팝업 · 계산 창 안 아님) · 알림 창 · 예약 현황 공유 · 고객 견적 요청 화면 아님 · 이 브라우저의 팝업이 막혀 있을 때(SY_ALERT.popState)
@@ -867,7 +868,8 @@ const SY_ALERT = (function(){
 //  「허용 방법」 = 크롬 · 엣지 안내 창(SY_ALERT.guide) · × = 오늘은 그만 (sy_popbar_day)
 (function(){
   const DAY_LS='sy_popbar_day', today=()=>{ const d=new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; };
-  const place = () => { try{ return window.top===window && !/[?&](alert|book|embed|engine)=/.test(location.search) && !/\/document\/request\.html$/.test(location.pathname) && !(navigator.maxTouchPoints>0 && innerWidth<700); }catch(_){ return false; } };
+  //  2026-12-04 운영팀 「이 안내는 PC 에서만 · 휴대폰은 팝업이 아니라 화면 안 모달」: 휴대폰(SY_ALERT.mobile — 과업 알림을 모달로 띄우는 것과 같은 판단) · 좁은 창(폭 700 아래 = 휴대폰 모양)이면 안내도 · 팝업 검사(창을 열어 봄)도 안 함
+  const place = () => { try{ return window.top===window && !/[?&](alert|book|embed|engine)=/.test(location.search) && !/\/document\/request\.html$/.test(location.pathname) && !SY_ALERT.mobile() && innerWidth>=700; }catch(_){ return false; } };
   const want = () => { try{ return place() && !!SY.user() && SY_ALERT.popState()==='no' && localStorage.getItem(DAY_LS)!==today(); }catch(_){ return false; } };
   let bar=null;
   const hide = () => { if(bar){ bar.remove(); bar=null; } };
@@ -885,7 +887,7 @@ const SY_ALERT = (function(){
     addEventListener('sy-popup', paint);
     addEventListener('storage', e=>{ if(e.key==null || /sy_user|sy_popup_ok|sy_popbar_day/.test(e.key)) paint(); });   // 다른 탭에서 재거나 로그인 · ×
     let n=0; const t=setInterval(()=>{ n++; if(n>60){ clearInterval(t); return; } if(!SY.user() || SY_ALERT.popState()==='yes'){ if(SY_ALERT.popState()==='yes') clearInterval(t); return; }   // 로그인하면 · 아직 모르거나 막혀 있으면 한 번 재어 봄
-      if(document.hidden) return; const r=SY_ALERT.popCheck(); if(r!=null){ clearInterval(t); paint(); } }, 2000); };
+      if(document.hidden || !place()) return; const r=SY_ALERT.popCheck(); if(r!=null){ clearInterval(t); paint(); } }, 2000); };
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', ()=>setTimeout(start, 1500)); else setTimeout(start, 1500);
 })();
 // ===== 전화번호 · 연락처 칸 공통 (2026-11-28 · 운영팀이 정한 화면 규칙 — CLAUDE.md 8절): 입력 칸에 data-tel 만 붙이면 됨 =====
