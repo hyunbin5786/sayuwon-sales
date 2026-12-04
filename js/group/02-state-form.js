@@ -86,7 +86,7 @@ function mbMenus(){
   const items = quoteCat ? catalogItems().filter(it=>it.kind==='mabang' && it.price!=null) : [];
   if(!items.length) return MB_DEF.map(([src,name,price])=>({src,name,price}));
   const defName = Object.fromEntries(MB_DEF.map(([s,n])=>[s,n]));
-  return items.map(it=>({ src:it.src, name: String(it.name||'').trim() || (quoteCat.mbName||{})[it.src] || defName[it.src] || it.src, price:it.price })).sort((a,b)=>b.price-a.price);   // 비싼 것부터
+  return items.map(it=>({ src:it.src, name: String(it.name||'').trim() || (quoteCat.mbName||{})[it.orig||it.src] || defName[it.orig||it.src] || it.src, price:it.price })).sort((a,b)=>b.price-a.price);   // 비싼 것부터
 }
 // 고른 메뉴 (예전 기록의 자유 메뉴는 null → 메뉴 선택 과업)
 const mbMenuOf = r => { const v=String(r.mabangMenu||'').trim(); return v ? mbMenus().find(m=>m.name===v || normSrc(m.src)===normSrc(v)) || null : null; };

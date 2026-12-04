@@ -160,7 +160,7 @@
     syncState = s;
     var el = document.getElementById("cat-sync"); if(el){ el.textContent = syncText(); el.parentNode.hidden = !el.textContent; }   // 보일 글이 없으면 줄째 숨김
     var b = document.getElementById("cat-save");
-    if(b){ b.hidden = false; b.disabled = syncBusy || !catDirty(); b.textContent = syncBusy ? "저장 중…" : "저장"; }
+    if(b){ b.hidden = false; b.disabled = syncBusy || !catDirty(); b.textContent = syncBusy ? "저장 중…" : "저장"; b.classList.toggle("dirty", catDirty()); }   // 저장 안 한 수정 노란 점 (헌법 여섯)
   }
   function syncText(){
     if(syncState === "saving") return "공유 목록에 저장 중…";
@@ -256,6 +256,8 @@
       if(edits[src]) Object.assign(it, edits[src]);
       if(MABANG[src] && it.kind === "food") it.kind = "mabang";   // 예전에 '식사'로 바꿔 둔 기본 몽몽마방 메뉴 (사유의 밥상)
       if(!String(it.name || "").trim()) it.name = base;   // 품명을 비워 두면 기본 품명
+      it.orig = src;   // 처음 예약 상품명 (고친 값의 열쇠 · id 도 이것)
+      it.src = String(it.src || "").trim() || src;   // 예약 상품명을 고쳤으면 그 이름으로 찾음 · 비우면 처음 이름 (2026-12-04)
       list.push(it);
     });
     (catEdits.added || []).forEach(function(a){ list.push(Object.assign({ id:"u:" + a.uid }, a)); });
@@ -292,7 +294,8 @@
     return hiddenHit;
   }
   function baseView(weekend){
-    return findBySrc(weekend ? "주말/공휴일(관람)" : "평일(관람)") || product("etc_view");
+    var s = weekend ? "주말/공휴일(관람)" : "평일(관람)";
+    return findBySrc(s) || CATALOG.filter(function(it){ return it.orig === s; })[0] || product("etc_view");   // 예약 상품명을 고친 기본 품목도 처음 이름으로
   }
   // 품목을 골랐을 때 들어갈 단가. 패키지는 관람료를 뺀 식사 부분
   function unitPrice(p){
@@ -1910,7 +1913,7 @@
       (catEdits.added || []).forEach(function(a){ if(String(a.uid) === uid) a[field] = value; });
       queueOp({ op:"setAdded", uid: uid, field: field, value: value });
     } else {
-      var src = product(id).src;
+      var src = id.slice(2);   // 기본 품목은 처음 예약 상품명이 열쇠 (예약 상품명을 고쳐도 같음)
       catEdits.edits = catEdits.edits || {};
       catEdits.edits[src] = catEdits.edits[src] || {};
       catEdits.edits[src][field] = value;
@@ -1962,7 +1965,7 @@
     }).join("") + '</select>';
     return '<tr data-id="' + esc(it.id) + '">' +
       '<td style="text-align:center"><input type="checkbox" class="pick" aria-label="선택"' + (picked[it.id] ? ' checked' : '') + '></td>' +
-      '<td class="src">' + (it.def ? esc(it.src) : '<input type="text" data-f="src" value="' + esc(it.src) + '" placeholder="예약 시스템 상품명">') + '</td>' +
+      '<td class="src">' + '<input type="text" data-f="src" value="' + esc(it.src) + '" placeholder="' + (it.def ? esc(it.orig) : '예약 시스템 상품명') + '"' + (it.def && it.src !== it.orig ? ' title="처음 이름: ' + esc(it.orig) + '"' : '') + '>' + '</td>' +
       '<td><input type="text" data-f="name" value="' + esc(it.name) + '">' + (u != null ? '<span class="sub">식사 단가 ' + won(u) + '원</span>' : '') +
         ((it.kind === "view" || it.kind === "package") && it.sprice == null ? '<button class="btn small stu-add" type="button" data-act="addstu" title="학생 가격이 성인과 다르면 학생 행을 추가">＋ 학생</button>' : '') + '</td>' +
       '<td>' + kindSel + '</td>' +

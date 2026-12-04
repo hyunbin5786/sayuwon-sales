@@ -29,7 +29,7 @@ function opsGoodsFrom(qc){
   if(!qc || !qc.raw) return [];
   const ns=s=>String(s||'').replace(/\s/g,''), isG=src=>(qc.goods||[]).some(x=>ns(x)===ns(src)), out=[], seen={};
   qc.raw.forEach(line=>{ const [src, price]=line.split('|'); if(seen[ns(src)]) return; seen[ns(src)]=1; const e=(qc.edits||{})[src]||{}; if(e.hidden) return;
-    if((e.kind || (isG(src)?'goods':''))!=='goods') return; out.push({src, name:String(e.name||src).trim(), price: e.price!=null ? Number(e.price) : (price ? Number(price) : null)}); });
+    if((e.kind || (isG(src)?'goods':''))!=='goods') return; out.push({src:String(e.src||'').trim()||src, name:String(e.name||src).trim(), price: e.price!=null ? Number(e.price) : (price ? Number(price) : null)}); });
   (qc.added||[]).forEach(a=>{ if(a.hidden || a.kind!=='goods') return; out.push({src:a.src||a.name, name:String(a.name||a.src).trim(), price: a.price!=null ? Number(a.price) : null}); });
   return out.sort((a,b)=>a.name.localeCompare(b.name,'ko'));
 }
