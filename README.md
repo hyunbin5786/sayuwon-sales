@@ -12,6 +12,7 @@
 **개발을 시작할 때 읽고(마지막으로 올린 곳이 다른 PC 였을 때 — 이 PC 가 올린 것이 맨 끝이면 건너뜀), 개발이 끝나면 꼭 한 줄 적습니다** (운영팀이 정한 「헌법」 — [CLAUDE.md](CLAUDE.md) 0절). 여러 사람이 같이 고치므로, 남이 무엇을 바꿨는지 여기서 압니다. 새 것을 맨 위에 적습니다. 더 자세한 기록은 [docs/바뀐-것-기록.md](docs/바뀐-것-기록.md).
 
 | 날짜 | 화면 | 무엇이 바뀌었나 | 어디까지 |
+| 2026-12-04 | 멤버 조회(새 화면) · ☰ 메뉴 · 첫 화면 로그인 전 바로가기 | **멤버 조회 — 로그인 없이 휴대폰에서 보기만** — 운영보조 › 운영 참고 자료 맨 아래 「멤버 조회」(`memberview.html` · ☰ 메뉴 기본은 모바일만 · 로그인 전 첫 화면에도). 이름 · 팀 · 연락처만(연락처를 누르면 전화) · 팀별 보기 · 찾기(이름 · 연락처) · 고치기 · 추가 · 빼기 없음. **사번은 화면에도 서버 응답에도 없음.** 연락처까지 로그인 없이 보이는 것은 운영팀이 골랐음(주소를 알면 외부인도 봄). 서버 새 동작 `memberDir` (api 21 — 테스트 서버에 붙여 넣어야 됨) | test 에만 |
 | 2026-12-04 | 다음날 고객 응대 준비 · 첫 화면 공통 업무 · 나의 할일 「운영」 | **다음날 준비도 매일 과업** — 매일 **오후 4시(16:00)** 까지 그날 아무도 방문자내역 엑셀을 안 넣었으면 첫 화면 「공통 업무」에 「다음날 고객 응대 준비」가 뜨고(누르면 그 화면) · 엑셀을 넣으면 빠짐. 머리줄 「담당 · 이름 ▾」(여러 명 · 바로 저장 · 담당의 나의 할일 「운영」에 16:00 업무 · 「다음날 준비」 단추) · 「알림 관리」(켜기 · 시각 · ? 설명 · PC 만). 예약 현황 공유 · 네이버 이관과 같은 방식 · 자동 알림 모아보기에도 | test 에만 |
 | 2026-12-04 | 멤버관리 | **빈 사번 · 연락처 칸을 빨간 바탕으로** — 칸 아래 「사번 미입력」 글자를 없애고, 사번이 아직 없는 멤버(임시 사번)의 사번 칸 · 비어 있는 연락처 칸을 단체 예약의 빈 칸처럼 빨간 점선 · 옅은 빨간 바탕으로. 치는 대로 바로 없어짐(연락처는 `010-` 만 있으면 빈 것으로 봄) | test 에만 |
 |---|---|---|---|
@@ -105,6 +106,7 @@
 | 운영보조 › 운영 참고 자료 | 근무일정표 (PC: 한 달 표 · 끌어 고침 + 오른쪽 그날 출퇴근 / 휴대폰: 달력 + 그날 근무자 · 출퇴근) | `work.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/work.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/work.html) | 쓰는 중 |
 | 모든 화면 머리줄 | 근태 — 출근 · 퇴근 찍기 (자동 출근 · 「퇴근 찍기」 단추 · 나의 할일 · 캘린더 근무자 이름으로 고치기) | `js/att.js` | [배포](https://hyunbin5786.github.io/sayuwon-sales/) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/) | 쓰는 중 |
 | 운영보조 › 운영 참고 자료 | 분실물 찾기 (접수 · 찾기는 로그인 없이) | `lost.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/lost.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/lost.html) | 쓰는 중 |
+| 운영보조 › 운영 참고 자료 | 멤버 조회 (보기만 · 로그인 없이 · 이름 · 팀 · 연락처 · 메뉴 기본 모바일만) | `memberview.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/memberview.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/memberview.html) | 테스트에만 |
 | 운영보조 › 운영 참고 자료 | 사고현황 접수 | `accident.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/accident.html) | 쓰는 중 |
 | 운영보조 › 운영 참고 자료 | 재고관리 | `stock.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/stock.html) | 테스트에만 |
 | 운영보조 › 운영 참고 자료 | 유류비 지불증 (운행 · 주유 기록 · 사람별 잔여량 · 엑셀 내려받기) | `fuel.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/fuel.html) | 테스트에만 |

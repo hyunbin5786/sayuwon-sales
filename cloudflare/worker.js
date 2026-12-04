@@ -104,6 +104,20 @@ async function readMembers(env) {
   await ensureMemberPhone(env);
   return (await rows(env, "SELECT name, emp, phone, added, \"by\" FROM members WHERE deleted='' AND name<>'' AND emp<>'' ORDER BY rowid"));
 }
+//  멤버 조회 (로그인 없이 · 휴대폰 memberview.html · 2026-12-04 · api 21): 이름 · 팀 · 연락처만 — 사번 · 추가 일시 · 추가한 사람은 절대 넣지 않음 · 빠진 멤버 뺌
+//   팀 = calls 설정 줄 teamdb {teams:[{id, name}], of:{이름:팀 id}, ofs:{이름:[팀 id]}} (읽는 법은 js/common.js SY_TEAM.of 와 같게)
+async function memberDir(env) {
+  await ensureMemberPhone(env);
+  const M = await rows(env, "SELECT name, phone FROM members WHERE deleted='' AND name<>'' AND emp<>'' ORDER BY rowid");
+  let h = null; try { const o = await getItem(env, 'teamdb'); h = o && !o.deleted ? JSON.parse(o.history || 'null') : null; } catch (x) { h = null; }
+  const okId = id => /^t[a-z0-9]{2,12}$/.test(String(id || ''));
+  const teams = (h && Array.isArray(h.teams) ? h.teams : []).filter(t => t && okId(t.id) && String(t.name || '').trim()).map(t => ({ id: String(t.id), name: String(t.name).trim() }));
+  const V = new Set(teams.map(t => t.id)), of = (h && h.of) || {}, ofs = (h && h.ofs) || {};
+  const teamsOf = name => { const one = String(of[name] || ''), many = ofs[name]; const L = Array.isArray(many) && many.length && many[0] === one ? many : (one ? [one] : []); return [...new Set(L.map(String))].filter(id => V.has(id)); };
+  const seen = new Set(), members = [];
+  M.forEach(m => { const name = String(m.name || '').trim(); if (!name || seen.has(name)) return; seen.add(name); members.push({ name, phone: memPhone(m.phone), teams: teamsOf(name) }); });
+  return { teams, members };
+}
 async function setMemberPhone(env, emp, phone) {
   await ensureMemberPhone(env);
   const e = normEmp(emp); if (!e) throw fail('bad_emp');
@@ -800,6 +814,7 @@ export async function api(req, env, origin = '', ip = '') {
   if (a === 'import') { try { return { ok: true, imported: await importData(env, req) }; } catch (e) { return err('', e); } }   // 백업에서 되살리기 (서버에 MIGRATE_KEY 가 있을 때만)
   if (a === 'mirror') { try { return { ok: true, ...(await mirror(env, req)) }; } catch (e) { return err('', e); } }   // 테스트 서버에서만 (TEST_SYNC_KEY)
   if (a === 'weather') { try { return await weather(env); } catch (e) { return { ok: false, error: String((e && e.message) || e), api: 20 }; } }   // 첫 화면 「군위 날씨」 (기상청 · 비밀 값 KMA_KEY · 30분 기억 · 2026-12-03 · api 19)
+  if (a === 'memberDir') { try { return { ok: true, ...(await memberDir(env)), api: 21 }; } catch (e) { return err('', e); } }   // 멤버 조회 (로그인 없이 · 휴대폰 · 이름 · 팀 · 연락처만 · 사번 없음 · 2026-12-04 · api 21)
   // 여기부터 로그인(멤버)만
   if (req.who && isBlocked(await failState(env, ip))) return { ok: false, error: 'too_many' };
   if (!(await authOk(env, req))) { if (req.who) await noteFail(env, ip, req.who.name, req.who.emp); return { ok: false, error: 'bad_key' }; }
@@ -859,7 +874,7 @@ export default {
     if (request.method === 'GET') {
       // 2026-11-23: /file/<id>/<보이는 이름> 도 받음 — 브라우저는 탭 제목 · 저장 이름을 주소 끝에서 가져가므로 화면에 보이는 이름을 주소 끝에 붙임 (뒤 이름은 무시하고 id 로 찾음)
       const m = url.pathname.match(/^\/file\/([a-zA-Z0-9_-]{8,80})(?:\/[^/]*)?$/);
-      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 20, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}), ...(env.KMA_KEY ? { kma: true } : {}) });   // api 20 = 날씨에 기상특보(warn) · api 19 = 첫 화면 날씨(weather · 기상청 · 로그인 없이 · 2026-12-03 · kma 는 기상청 열쇠가 들어 있을 때만 보임) / api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
+      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 21, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}), ...(env.KMA_KEY ? { kma: true } : {}) });   // api 21 = 멤버 조회(memberDir · 로그인 없이 · 사번 없음) · api 20 = 날씨에 기상특보(warn) · api 19 = 첫 화면 날씨(weather · 기상청 · 로그인 없이 · 2026-12-03 · kma 는 기상청 열쇠가 들어 있을 때만 보임) / api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
       const f = await readFile(env, m[1]);
       if (!f || f.kind !== 'doc') return new Response('파일이 없습니다', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
       const bin = atob(f.data), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);

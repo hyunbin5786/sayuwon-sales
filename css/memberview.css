@@ -1,0 +1,26 @@
+/* 멤버 조회 (memberview.html · js/memberview.js · 2026-12-04): 이름 · 팀 · 연락처 보기만 — 머리줄 · 칸 · 버튼 모양은 css/prep.css · css/menu.css 공통 그대로, 여기는 자리만 */
+main.mv-main{display:block;max-width:640px}
+.mv-panel{display:flex;flex-direction:column;gap:10px}
+.mv-panel .mv-h{margin:0}
+.mv-bar{display:flex;gap:8px;min-width:0}
+.mv-bar .sy-sel{flex:0 0 auto;max-width:45%}
+.mv-bar input[type=search]{flex:1 1 auto;min-width:0;height:var(--field-h);box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;font:var(--fs-13) var(--sans);background:var(--card);color:var(--ink)}
+.mv-panel .err{margin:0;color:var(--alert);font-size:var(--fs-13)}
+#mvList{display:flex;flex-direction:column}
+.mv-row{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line);min-width:0}
+.mv-row:last-child{border-bottom:0}
+.mv-who{flex:1 1 auto;min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px}
+.mv-who b{font-size:var(--fs-15);font-weight:600}
+.mv-team{font-size:var(--fs-12);color:var(--pine);background:var(--pine-soft);border-radius:var(--r-pill);padding:1px 8px;white-space:nowrap}
+.mv-ph{flex:0 0 auto;font-size:var(--fs-14);color:var(--ink);text-decoration:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+a.mv-ph{color:var(--pine);font-weight:600}
+.mv-ph.none{color:var(--muted);font-size:var(--fs-12)}
+.mv-empty{text-align:center;color:var(--muted);padding:24px 0;margin:0}
+@media (max-width:700px){
+  main.mv-main{padding:10px 12px}
+  .mv-panel{padding:12px}
+  .mv-bar input[type=search]{height:44px;font-size:var(--fs-16)}
+  .mv-bar .sy-sel{height:44px}
+  .mv-row{padding:12px 2px}
+  a.mv-ph{font-size:var(--fs-15);padding:6px 0}
+}
