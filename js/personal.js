@@ -327,10 +327,12 @@ setTimeout(loadMembers, 500); setInterval(loadMembers, 2*60e3); window.addEventL
 function reportText(){ const f=form, who=(cur && cur.takenBy) || user.name || '';
   // 비어 있는 항목은 줄째 빼고 (첫 줄은 늘)
   const phone = /^010-?$/.test(String(f.phone||'').trim()) ? '' : f.phone;
+  // 메일 (2026-12-04 운영팀 「이메일은 문의 내용이 아니라 메일 제목으로 · 메일 포워딩은 채널 : 메일을 넣을 필요 없어」)
+  const fwd = String(f.cat||'').replace(/\s/g,'')==='메일포워딩', mail = fwd || isMailCh(f.channel);
   return [`[${f.cat||CAT_DEFAULT}]`,   // 첫 줄은 [구분]만 (받은 사람 이름 · 보고전달자는 넣지 않음, 2026-11-18)
-    f.channel && `채널 : ${f.channel}`,   // 채널 (2026-11-24)
+    f.channel && !(fwd && isMailCh(f.channel)) && `채널 : ${f.channel}`,   // 채널 (2026-11-24) · 구분 메일포워딩 + 채널 메일이면 뺌
     f.name && `고객 이름 : ${f.name}`, phone && `연락처 : ${phone}`, String(f.email||'').trim() && `이메일 : ${String(f.email).trim()}`, f.date && `일시 : ${dLabel(f.date)}`,
-    f.people && `인원 : ${f.people}${/^\d+$/.test(f.people)?'명':''}`, String(f.product||'').trim() && `상품 : ${f.product}`, String(f.note||'').trim() && `문의내용 : ${f.note}`].filter(Boolean).join('\n'); }
+    f.people && `인원 : ${f.people}${/^\d+$/.test(f.people)?'명':''}`, String(f.product||'').trim() && `상품 : ${f.product}`, String(f.note||'').trim() && `${mail?'메일 제목':'문의내용'} : ${f.note}`].filter(Boolean).join('\n'); }
 const copyText = SY.copy;   // 공통 (js/common.js)
 // 보고 글자 복사 → 미리보기 팝업 (글자를 고칠 수 있음) → 「복사하기」로 복사. 고친 글자는 이 팝업에서만 (통화 기록은 그대로)
 const closeCopy = () => { $('#copyModal').hidden=true; };
