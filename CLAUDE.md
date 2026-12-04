@@ -125,7 +125,7 @@ README 에는 고객 자료 · 직원 이름 · 사번 · 열쇠를 적지 않�
 | 드롭다운 | `<select class="sy-sel">` · 칸 제목 바로 옆(제목 줄 안)은 `sy-sel in-head` = 그 줄 작은 단추와 같은 높이 `--head-ctl-h`(24) · 폭은 고른 글자만큼 | `.sy-sel` · `.sy-sel.in-head` (8절) |
 | 담당 여러 명 고르기 | `SY.whoBtn({…, cls:'sy-sel'})` → `sy-who` 이벤트 · 읽기 `SY.whoList(t)` · `SY.ownersOf(d,r)` · `SY.names()` · 쓰기 `SY.setWho` · `SY.setOwners` | 「담당 여러 명 고르기」 (8절) |
 | 기능 설명 「?」 (올리면 말풍선) | 제목 `sy-ttl` + 단추 `sy-help` + `SY.help(단추, () => '설명 HTML')` | `.sy-help` · `.sy-tip.rich` · `js/common.js` 「말풍선」 (헌법 열하나) |
-| 알림 관리 단추 · 창 | 머리줄 `<button class="sy-albtn">알림 관리</button>` · 창 `section.panel.sy-alwin` · `.sy-alform` · `.sy-allist` | 「알림 관리」 (본보기 `js/promo.js` · `js/agency.js` · `js/ment.js`) |
+| 알림 관리 단추 · 창 | (휴대폰에서는 숨김 · 알림 설정은 PC 에서만) 머리줄 `<button class="sy-albtn">알림 관리</button>` · 창 `section.panel.sy-alwin` · `.sy-alform` · `.sy-allist` | 「알림 관리」 (본보기 `js/promo.js` · `js/agency.js` · `js/ment.js`) |
 | 설정 창(사이드바) | `SY.settings({id, title, sections, top})` · HTML 로 적은 창은 `SY.setWin(창)` | 「설정 창」 (헌법 열둘) |
 | 접히는 긴 글(긴 메모 3줄 + 「자세히 ▾」) | `<textarea data-fold="3">` (숫자 = 접었을 때 줄 수 · 짧으면 단추 없이 자동 높이 그대로) | `js/keepsize.js` (그 파일을 읽는 화면 · 본보기 개인고객 과업 메모 · `js/mytask.js` 메모) |
 | 날짜 칸(방문일 방식) | `<input type="date">` 를 `SY.dateBox(칸)` · 한꺼번에 `SY.enhanceDates(root)` · 글자 `SY.dateDisp` · `SY.ymd` · `SY.parseDateText` | `js/common.js` (8절) |
@@ -169,7 +169,7 @@ README 에는 고객 자료 · 직원 이름 · 사번 · 열쇠를 적지 않�
    ④ 나의 할일 **구분**: 자동 과업을 만들 때 `d.list = SY_AUTO.listOf('id')` · 구분 없이 만든 예전 과업은 `SY_AUTO.ofTask(d)`(사고 `d.acc` · 공통 업무 `d.cm.id`)로 읽음 — 자료는 고치지 않는다.
 3. **구분은 넷 뿐**: **근태 · 운영 · 개인예약 · 단체예약** (나의 할일 값 `근태` · `운영` · `@personal` · `@group`). 근태 · 운영은 개인예약 · 단체예약처럼 **모두에게 기본으로 있는 구분**이다(`js/group/16-etc-tasks.js` `CAT_BASE` · 지울 수 없음). 「구분 없음」으로 들어가는 자동 과업을 만들지 않는다 — 근태(출퇴근 · 근무표 · 휴가)가 아니면 운영.
 4. **새 자동 알림 · 과업을 만들면 반드시 넷 다**: ① 그 화면의 알림 설정(알림 관리 창이 있으면 거기에 · 창에 `{alerts:'id'}`) ② `SY_AUTO` 에 한 줄 — 그러면 머리줄 「알림」 모아보기에 저절로 나온다(설정 창이 있는 화면이면 `go.href` 끝에 `#sy-alerts`(머리줄 「알림 관리」를 엶) 또는 `#sy-open=단추id`) ③ `README.md` 「자동 알림 목록」 표 ④ 이 절의 「지금 들어가 있는 알림」. 하나라도 빠지면 끝난 개발이 아니다. 단체 추후 과업은 「추후과업 메시지 관리」에도(8절).
-5. 모양은 `css/menu.css` 「자동 알림 목록」 한 곳(구분 색: 근태 보라 · 운영 청회색 · 개인예약 주황 · 단체예약 초록). 모아보기의 그림 · 짧은 말은 사람이 시킨 것이라 넣었다 — 다른 화면에는 여전히 설명 글을 넣지 않는다(8절).
+5. 모양은 `css/menu.css` 「자동 알림 목록」 한 곳(구분 색: 근태 보라 · 운영 청회색 · 개인예약 주황 · 단체예약 초록). 모아보기의 그림 · 짧은 말은 사람이 시킨 것이라 넣었다 — 다른 화면에는 여전히 설명 글을 넣지 않는다(8절). **휴대폰(폭 700 아래)에서는 알림 설정 단추를 숨긴다 — 알림 설정은 PC 에서만** (2026-12-04 운영팀 「모바일에서는 헤더에 있는 알림 설정 버튼을 없애줘」): 머리줄 「알림 관리」(`sy-albtn`) · 첫 화면 「알림」(`sy-autobtn`) · 모아보기의 「설정 열기」 — `css/menu.css` 한 줄이라 새 화면도 저절로.
 6. **지금 들어가 있는 알림** (2026-12-04 · 38가지 · id): 근태 — `attout` 퇴근 찍기 · `lvt` 휴가 · 근태 과업 · `attsch` 근무표 변경 · `work` 다음 달 근무표 · `attin` 출근 찍기(저절로) · `attmiss` 퇴근 안 찍은 날 · `attoff` 쉬는 날 출근 확인 / 운영 — `dstatus` 예약 현황 공유 · `dnaver` 네이버 이관 · `ddue` 마감 팝업 · `ddup` 오늘 이미 한 작업 · `quote` 고객 견적 요청 · `noowner` 담당 없는 예약 과업 · `stock` 정기 재고조사 · `promo` 기업 프로모션 만료 · `agency` 여행사 집계기록 · `agyear` 여행사 점검 · `lost` 분실물 신고 · `acc` 사고 접수 · `acctask` 사고 추후과업 · `cancel` 취소 요청(담당 없음) · `cxtask` 취소 요청 담당 과업 · `newmem` 사번 입력 · `ment` 통화멘트 점검 · `bookadd` 예약 현황 직접 추가 · `cmtask` 공통 업무 배정 과업 · `cmcustom` 직접 더한 공통 업무 · `talert` 과업 알림 창 / 개인예약 — `pcask` 개인고객 과업 / 단체예약 — `g:wkcheck` · `g:erp` · `g:erpfix` · `g:pay` · `g:doc` · `g:staff` · `g:prep` · `g:memocheck` · `g:etc` (단체 추후 과업 묶음).
 
 ## 1. 누구와 일하는가

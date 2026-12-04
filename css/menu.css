@@ -356,7 +356,7 @@ header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 �
 .sy-alt tr.done td{color:var(--muted)}
 .sy-alt td.empty{text-align:center;color:var(--muted);padding:20px}
 @media (max-width:700px){
-  header:has(> .smenu-btn) .sy-albtn{display:none}   /* 휴대폰 머리줄에서는 이름 · 나의 할일처럼 숨김 (알림 설정은 컴퓨터에서) */
+  header .sy-albtn, header .sy-autobtn, .sy-abtns a.btn{display:none!important}   /* 휴대폰: 알림 설정 단추 숨김 — 각 화면 「알림 관리」(담당 단추 포함) · 첫 화면 「알림」 모아보기 · 모아보기의 「설정 열기」 (2026-12-04 운영팀 「알림 설정은 pc 에서만」 · 헌법 열여섯) */
   .sy-alform>label{flex:1 1 100%}
   .sy-alt th,.sy-alt td{padding-left:8px;padding-right:8px}
   .sy-alt td:first-child{white-space:nowrap}
