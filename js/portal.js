@@ -91,7 +91,7 @@ function paintMembers(){
     .sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''), 'ko'));
   $('#memberHint').textContent = members.length ? (L.length===members.length ? `${members.length}명` : `${L.length} / ${members.length}명`) : '';
   if(members.length && !L.length){ $('#memberList').innerHTML='<tr><td colspan="6" class="hint">맞는 멤버가 없습니다.</td></tr>'; return; }
-  $('#memberList').innerHTML = L.map(m=>`<tr class="${m.emp===u.emp?'me':''}"><td>${esc(m.name)}${lead.has(m.name) ? ' <span class="mlead">팀장</span>' : ''}</td><td>${/^NEW-/.test(m.emp) ? `<input class="mphone memp" data-memp="${esc(m.emp)}" placeholder="사번 입력" maxlength="20" title="담당 고르기에서 이름만 만든 멤버 · 사번을 넣고 Enter (같은 이름 · 연락처로 사번만 바뀜)"><small class="hint" style="display:block">사번 미입력</small>` : esc(m.emp)}</td><td>${teamSel(m.name)}</td><td><input class="mphone" type="tel" data-tel data-mphone="${esc(m.emp)}" value="${esc(m.phone||'')}" inputmode="tel" placeholder="010-0000-0000" maxlength="20" title="고치고 Enter 또는 다른 곳을 누르면 저장"></td><td class="hint">${esc(m.added||'')}${m.by?` · ${esc(m.by)}`:''}</td><td class="r"><button type="button" class="btn-sm del" data-mdel="${esc(m.emp)}" data-mname="${esc(m.name)}">빼기</button></td></tr>`).join('')
+  $('#memberList').innerHTML = L.map(m=>`<tr class="${m.emp===u.emp?'me':''}"><td>${esc(m.name)}${lead.has(m.name) ? ' <span class="mlead">팀장</span>' : ''}</td><td>${/^NEW-/.test(m.emp) ? `<input class="mphone memp miss" data-memp="${esc(m.emp)}" placeholder="사번 입력" maxlength="20" title="담당 고르기에서 이름만 만든 멤버 · 사번을 넣고 Enter (같은 이름 · 연락처로 사번만 바뀜)">` : esc(m.emp)}</td><td>${teamSel(m.name)}</td><td><input class="mphone${SY.telBlank(m.phone) || !String(m.phone||'').trim() ? ' miss' : ''}" type="tel" data-tel data-mphone="${esc(m.emp)}" value="${esc(m.phone||'')}" inputmode="tel" placeholder="010-0000-0000" maxlength="20" title="고치고 Enter 또는 다른 곳을 누르면 저장"></td><td class="hint">${esc(m.added||'')}${m.by?` · ${esc(m.by)}`:''}</td><td class="r"><button type="button" class="btn-sm del" data-mdel="${esc(m.emp)}" data-mname="${esc(m.name)}">빼기</button></td></tr>`).join('')
     || '<tr><td colspan="6" class="hint">아직 멤버가 없습니다. 위에서 추가하면 그때부터 로그인할 때 이름 · 사번을 확인합니다.</td></tr>';
 }
 // ===================== 팀 (2026-12-03 운영팀 「멤버관리에서 팀을 추가 · 팀별로 근무 일정표 · 팀은 바뀔 수 있어 설정 버튼」) =====================
@@ -202,6 +202,9 @@ $('#memberAdd').addEventListener('submit', async e=>{ e.preventDefault(); const 
   } finally { btn.disabled=false; } });
 // 멤버 연락처 고치기 (2026-11-24): 표의 칸을 고치고 Enter 또는 다른 곳을 누르면 저장 (분실물 습득 접수 때 습득자 연락처로 자동)
 document.addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.matches && e.target.matches('input[data-mphone]')){ e.preventDefault(); e.target.blur(); } });
+//  빈 사번 · 연락처 칸 = 빨간 바탕(.miss · 단체 예약의 빈 칸과 같은 모양 · css/portal.css) — 치는 대로 바로 없어짐 · 010- 만 든 값은 빈 것 (2026-12-04 운영팀 「밑에 글씨로 쓰지 말고 입력칸을 단체예약처럼 빨간색 배경으로」)
+document.addEventListener('input', e=>{ const p=e.target; if(!p.matches || !p.matches('#memberList input[data-mphone], #memberList input[data-memp]')) return;
+  const v=String(p.value||'').trim(); p.classList.toggle('miss', !v || (p.dataset.mphone!=null && SY.telBlank(v))); });
 document.addEventListener('change', async e=>{ const p=e.target.closest && e.target.closest('input[data-mphone]'); if(!p) return;
   const emp=p.dataset.mphone, phone=SY.telBlank(p.value) ? '' : SY.fmtPhone(p.value.trim()), cur=(members.find(m=>m.emp===emp)||{}).phone||'';
   if(phone===cur){ p.value=phone; return; }

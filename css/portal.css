@@ -178,6 +178,8 @@ main:has(#menuView:not([hidden]):not(.guest)){max-width:none;padding:10px 12px}
 /* 멤버 연락처 (2026-11-24) */
 .mtable .mphone{width:140px;height:30px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 8px;font:inherit;font-size:var(--fs-13-5);background:var(--white)}
 .mtable .mphone:focus{border-color:var(--pine);outline:none}
+.mtable .mphone.miss{border:1.5px dashed var(--red);background:var(--red-soft);color:var(--red)}   /* 빈 사번 · 연락처 (2026-12-04 · 단체 예약 .it-s.missing 과 같은 모양 · js/portal.js) */
+.mtable .mphone.miss::placeholder{color:var(--red)}
 .cm-panel.madd-panel{position:relative;max-width:420px}   /* 멤버 추가 창 (2026-12-03) */
 .madd-panel .cal-f > .sy-sel{flex:1;min-width:0}
 @media (max-width:700px){ .madd-panel .cm-btns > .btn-sm{flex:1} }   /* 휴대폰: 「추가」 칸 폭 꽉 (헌법 다섯) */
