@@ -174,6 +174,11 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-rt select.wk-rb,.wk-rt select.wk-rall{width:84px;padding:0 4px;font-size:var(--fs-12-5)}
 .wk-rt select.wk-rb.off{color:var(--muted);background:var(--card-2)}
 .wk-rulewin .wk-rt td{padding:4px 4px}
+/* 근무 기간 (2026-12-04 · js/work.js spanOpen) — 표의 「기간」 단추 · 정한 사람은 초록 글자 · 창 */
+.wk-rt .wk-rspan{white-space:nowrap}
+.wk-rt .wk-rspan.on{color:var(--pine);font-weight:700}
+.pmodal .panel.wk-spwin{max-width:420px}
+#askMsg{white-space:pre-line}
 /* 2열: 고른 날 출퇴근 (2026-12-02 · js/work.js attPaint) — PC 넓은 폭은 캘린더 오른쪽 · 그보다 좁으면 캘린더 아래 */
 .wk-attp{margin-top:14px}
 @media (min-width:1280px){
