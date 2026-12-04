@@ -122,6 +122,7 @@ README 에는 고객 자료 · 직원 이름 · 사번 · 열쇠를 적지 않�
 | 창 닫기 × · × 옆으로 올린 단추 | `<button class="win-x">×</button>` (줄 안은 `win-x in-row`) — 모양은 견적서 첫 창의 × (테두리 있는 둥근 네모 · 2026-12-03) · 크기 = 보통 버튼 높이 `--btn-h` · 단추 하나 남은 줄은 `class="win-top"` | `.win-x` · `.win-top` (8절) |
 | 저장 안 한 수정 노란 점 | 「저장」 단추에 `class="dirty"` 붙였다 떼기 | 「저장하지 않은 수정 표시」 (헌법 여섯) |
 | 아이콘 단추 | `<button class="ic-btn">` 안에 선 그림 `<svg stroke="currentColor">` | `.ic-btn` (헌법 열) |
+| 머리줄 「나의 할일」 과업 수 「과업 n」 | 할 일 없음 — `js/menu.js` 가 머리줄 나의 할일(`[data-mypop]` · `.smenu-my`) 안에 `<span class="sy-mycnt">` 를 넣고 과업 계산 창(`group.html?…&engine=1` · 첫 화면은 `#dashEngine`)이 보내는 수(`myDueList` 길이)로 채움 · 단체 · 개인고객은 예전 `#myCount` 그대로 | `css/menu.css` `.sy-mycnt` · `js/menu.js` 「나의 할일 옆 과업 수」 (2026-12-04) |
 | 그 곳으로 가는 단추 · 「열기」 단추(늘 윤곽선 있는 ↗) | `SY.openIcon(속성, {label, href, sm})` → 단추 HTML(href 를 주면 링크 · 말풍선 기본 「열기」 · 「btn sm」 줄 안이면 `{sm:1}`) | `js/common.js` `SY.openIcon` · `css/menu.css` `.ic-btn.ic-go`(흰 단추처럼 윤곽선 · 정사각형 34 · 휴대폰 40 · `sm` 28) (헌법 스물) |
 | 드롭다운 | `<select class="sy-sel">` · 칸 제목 바로 옆(제목 줄 안)은 `sy-sel in-head` = 그 줄 작은 단추와 같은 높이 `--head-ctl-h`(24) · 폭은 고른 글자만큼 | `.sy-sel` · `.sy-sel.in-head` (8절) |
 | 담당 여러 명 고르기 | `SY.whoBtn({…, cls:'sy-sel'})` → `sy-who` 이벤트 · 한 명만 `one:1` · 그 메뉴의 볼 수 있는 팀 소속만 `team:1`(또는 메뉴 열쇠 · 팀 밖은 `.whopick.out` · 후보 `SY_TEAM.pool`) · 읽기 `SY.whoList(t)` · `SY.ownersOf(d,r)` · `SY.names()` · 쓰기 `SY.setWho` · `SY.setOwners` | 「담당 여러 명 고르기」 (8절) |

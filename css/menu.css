@@ -52,6 +52,10 @@ header:has(> .smenu-btn) .me,header:has(> .smenu-btn) .sys-me,header:has(> .smen
 header:has(> .smenu-btn) .who{margin-left:0 !important}
 header:has(> .smenu-btn) [data-mypop],header:has(> .smenu-btn) #myOpenBtn,header:has(> .smenu-btn) .smenu-my{margin-left:0 !important;height:30px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border:1px solid var(--white-a45);background:var(--white-a12);color:var(--bg);border-radius:var(--r-7);font:600 var(--fs-13) var(--sans);cursor:pointer}
 header:has(> .smenu-btn) [data-mypop]:hover,header:has(> .smenu-btn) #myOpenBtn:hover,header:has(> .smenu-btn) .smenu-my:hover{background:var(--white-a25)}
+/* 나의 할일 과업 수 (2026-12-04 · 만드는 법: 화면에서 할 일 없음 — js/menu.js 가 머리줄 「나의 할일」 안에 <span class="sy-mycnt">과업 n</span> 을 넣음 · 단체 · 개인고객 화면의 #myCount(.tag.call)와 같은 모양) */
+.sy-mycnt{display:inline-block;font:700 var(--fs-11) var(--sans);padding:1px 7px;border-radius:var(--r-pill);background:var(--red-soft);color:var(--red);line-height:1.5;margin-left:6px}
+header:has(> .smenu-btn) .sy-mycnt{margin-left:0}
+.sy-mycnt[hidden]{display:none}
 /* 메뉴 위 제목 없앰 (2026-11-18): 맨 위 줄은 × 만 오른쪽에 */
 .smenu .sm-top{justify-content:flex-end;background:var(--bg);padding:8px 10px 0}
 .smenu .sm-x{color:var(--muted)}

@@ -288,6 +288,26 @@ const im=e.target.closest('.man-body img'); if(im){ const z=document.createEleme
       if(me && my && me.parentNode===my.parentNode && me.nextElementSibling!==my) me.after(my); };
     pinMy(); try{ new MutationObserver(pinMy).observe(hd, {childList:true}); }catch(_){}
   }
+  // 「나의 할일」 옆 과업 수 (2026-12-04 운영팀 「근무일정표에서 오늘 마감 과업이 있는데 안 세진다 · 숫자 붙여 줘」): 모든 화면 머리줄에 단체 · 개인고객 화면과 같은 「과업 n」
+  //  숫자 = 나의 할일 「오늘까지 n개」 그대로 — 보이지 않는 과업 계산 창(group.html?my=1&embed=1&engine=1 · js/group/14-task-sim.js paintMyCount)이 목록이 바뀔 때마다 보내는 n
+  //  첫 화면은 이미 있는 계산 창(#dashEngine)의 알림을 받고, 그 밖의 화면은 여기서 계산 창을 하나 띄움 · 단체 · 개인고객 화면은 자기 숫자(#myCount)가 있어 그대로 · 모양 = css/menu.css 「나의 할일 과업 수」 .sy-mycnt
+  if(logged && window.top===window && !/[?&](embed|engine|alert|book)=/.test(location.search)){
+    const myB = () => hd.querySelector('[data-mypop], #myOpenBtn, .smenu-my');
+    const b0=myB();
+    if(b0 && !b0.querySelector('#myCount')){
+      let n=-1;
+      const paint = () => { const b=myB(); if(!b || n<0) return; let c=b.querySelector('.sy-mycnt');
+        if(!c){ c=document.createElement('span'); c.className='sy-mycnt'; b.appendChild(c); }
+        c.hidden=!n; c.textContent = n ? `과업 ${n}` : ''; b.setAttribute('aria-label', n ? `나의 할일 · 오늘까지 과업 ${n}개` : '나의 할일'); };
+      window.addEventListener('message', e=>{ const d=e.data; if(e.origin!==location.origin || !d || d.type!=='sy-my' || d.ev!=='due' || !(+d.n>=0)) return;
+        if(![...document.querySelectorAll('iframe')].some(f=>f.contentWindow===e.source && /[?&]engine=1/.test(f.getAttribute('src')||''))) return;   // 계산 창이 보낸 것만
+        n=+d.n; paint(); });
+      if(!document.getElementById('dashEngine')){   // 첫 화면이 아닌 화면: 계산 창 하나 (화면이 다 그려진 뒤 · 개인고객 화면 startMyEngine 과 같은 방식)
+        const go = () => { if(document.querySelector('iframe[src*="engine=1"]')) return; const f=document.createElement('iframe'); f.hidden=true; f.style.display='none'; f.title='과업 계산'; f.setAttribute('aria-hidden','true'); f.tabIndex=-1;
+          f.src=base+'group.html?my=1&embed=1&engine=1&t='+Date.now(); document.body.appendChild(f); };
+        if(document.readyState==='complete') setTimeout(go, 1500); else window.addEventListener('load', ()=>setTimeout(go, 1500)); }
+    }
+  }
   btn.addEventListener('click', ()=>open(wrap.hidden));
   if(logged && typeof SY!=='undefined' && !(typeof SY_DEV!=='undefined' && SY_DEV.off('work.html')) && !document.querySelector('script[src*="js/att.js"]')){   // 배포 사이트에서는 근무일정표(DEV_PAGES)를 풀 때 같이 보임
     const s=document.createElement('script'); s.src=base+'js/att.js?v='+VER; document.body.appendChild(s); }   // 근태 — 자동 출근 · 머리줄 「퇴근 찍기」 (2026-12-01 · js/att.js)
