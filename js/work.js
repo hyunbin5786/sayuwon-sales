@@ -814,7 +814,16 @@
     if(v.b){ const bf=pidOf(h, v.fd, v.fp, v.b, true), bt=pidOf(h, v.td, v.tp, v.b, false); if(bf===null || bt===null || (bf && !inPos(h, v.fd, bf, v.b))) return false;
       const a=mvApply(h, {day:v.td, pos:tp}, {day:v.fd, pos:fp}, s, false), c=mvApply(h, {day:v.fd, pos:bf}, {day:v.td, pos:bt}, v.b, false); return a || c; }
     return mvApply(h, {day:v.td, pos:tp}, {day:v.fd, pos:fp}, s, false); }
-  function logDraw(){ const L=((W && W.log)||[]).slice().reverse();
+  //  사람 고르기 (2026-12-04 운영팀 「각 사람을 볼 수 있도록 드롭다운」) — 그 사람이 고친 줄 + 그 사람이 옮겨진 줄(맞바꿈 포함) · 「모두」
+  let logWho='';
+  $('#logTitle').insertAdjacentHTML('beforeend', `<select class="sy-sel in-head wk-lvwho" id="logWhoSel" aria-label="수정 기록 볼 사람"></select>`);
+  $('#logWhoSel').addEventListener('change', e=>{ logWho=e.target.value; logDraw(); });
+  const logHas = (g, n) => { if(g.by===n) return true; const v=mvOf(g); if(v) return v.s===n || v.b===n; return String(g.what||'').startsWith(show(n)+' ·'); };
+  function logDraw(){ const L0=((W && W.log)||[]).slice().reverse();
+    const NM=[...new Set([...L0.map(g=>g.by), ...L0.flatMap(g=>{ const v=mvOf(g); return v ? [v.s, v.b] : []; })].filter(Boolean))].sort((a,b)=>show(a).localeCompare(show(b),'ko'));
+    if(logWho && !NM.includes(logWho)) logWho='';
+    $('#logWhoSel').innerHTML=`<option value="">모두</option>`+NM.map(n=>`<option value="${esc(n)}"${n===logWho ? ' selected' : ''}>${esc(show(n))}</option>`).join('');
+    const L=logWho ? L0.filter(g=>logHas(g, logWho)) : L0;
     $('#logTbl').innerHTML = `<thead><tr><th>일시</th><th>누가</th><th>무엇</th><th>사유</th><th></th></tr></thead><tbody>`
       + (L.length ? L.map(g=>{ const k=`data-at="${esc(g.at)}" data-by="${esc(g.by||'')}"`; return `<tr${g.undone ? ' class="wk-undone"' : ''}><td class="wk-nw">${esc(logT(g))}</td><td class="wk-nw">${esc(g.by||'')}</td><td>${esc(g.what||'')}${g.undone ? `<small>되돌림 · ${esc(logT(g.undone))}${g.undone.by && g.undone.by!==g.by ? ` · ${esc(g.undone.by)}` : ''}</small>` : ''}</td>`
           + `<td>${esc(g.reason||'')}${g.whyEd ? `<small>고침 · ${esc(logT(g.whyEd))} · ${esc(g.whyEd.by||'')}</small>` : ''}</td>`
