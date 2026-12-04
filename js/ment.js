@@ -149,14 +149,14 @@
       .map((m,i)=>({m,i})).sort((a,b)=>(isFav(b.m)-isFav(a.m)) || a.i-b.i).map(o=>o.m);   // 즐겨찾기한 멘트가 위로 (그 안에서는 원래 순서)
     $('#sum').textContent = `${items.length}개${q?` · 찾은 ${list.length}개`:''}`;
     const form = m => `<div class="ment ment-edit" data-id="${esc(m.id)}"><input class="m-title" data-ime="ko" placeholder="멘트 이름" value="${esc(ttl(m))}">`
-      + `<textarea class="m-body" data-ime="ko" rows="8" placeholder="멘트 내용">${esc(m.body)}</textarea>`
+      + `<textarea class="m-body" data-ime="ko" rows="8" placeholder="멘트 내용">${esc(m.body)}</textarea><div class="m-holes"></div>`
       + `<div class="m-imgs"></div>` + untilField(m)
       + `<div class="row-btns">${m.id==='new'?'':'<button type="button" class="btn" data-mdel>삭제</button>'}<span class="sp"></span><button type="button" class="btn" data-mcancel>취소</button><button type="button" class="btn primary" data-msave>저장</button></div></div>`;
     // 카드에는 그림 미리보기 없이 「글 복사」 옆에 「이미지 복사」 버튼만 (여러 장이면 이미지 1 · 2 …, 2026-11-18)
     const imgBtns = m => !(m.imgs||[]).length ? '' : isMobile() ? `<button type="button" class="btn sm" data-imgsave title="그림을 모두 갤러리에 저장">이미지 저장${m.imgs.length>1?` (${m.imgs.length})`:''}</button>` : (m.imgs||[]).map((x,i,a)=>`<button type="button" class="btn sm" data-imgcopy="${esc(x.id)}" title="${esc(x.name||'이미지')} · 그림을 복사 → 카톡에 Ctrl+V">이미지${a.length>1?(i+1):''}<span class="cp"> 복사</span></button>`).join('');
     const imgsHTML = () => '';
     const card = m => edit===m.id ? form(m) : `<div class="ment${isFav(m)?' fav':''}" data-id="${esc(m.id)}"><div class="m-head"><button type="button" class="m-star ic-btn${isFav(m)?' on':''}" data-mfav title="${isFav(m)?'즐겨찾기 빼기':'즐겨찾기 (위로)'}" aria-pressed="${isFav(m)}" aria-label="즐겨찾기">${IC_STAR}</button>${canEdit()?'<span class="m-grip ic-btn" draggable="true" data-mgrip title="끌어서 다른 멘트 위에 놓으면 그 자리로 (순서 바꾸기)" aria-label="순서 바꾸기">'+IC_GRIP+'</span>':''}<b>${esc(ttl(m)||'멘트')}</b>${untilTag(m)}<span class="sp"></span>`
-      + `<button type="button" class="btn primary sm" data-mcopy title="제목과 글을 복사">${(m.imgs||[]).length?'글 복사':'복사'}</button>${imgBtns(m)}${canEdit()?'<button type="button" class="btn sm" data-medit>수정</button>':''}</div><div class="m-body-v">${holeHTML(m.body)}</div>${imgsHTML(m)}</div>`;
+      + `<button type="button" class="btn primary sm" data-mcopy title="제목과 글을 복사">${(m.imgs||[]).length?'글 복사':'복사'}</button>${imgBtns(m)}${canEdit()?'<button type="button" class="btn sm" data-medit>수정</button>':''}</div><div class="m-body-v">${holeHTML(m.body, m)}</div>${imgsHTML(m)}</div>`;
     const two = !isMobile(); $('#list').classList.toggle('md', two);
     if(two){
       // 컴퓨터 (2026-11-23): 1열 = 제목만 순서대로 (★ 즐겨찾기 · ⠿ 순서 바꾸기) → 누르면 2열에 그 멘트의 글 전체 + 올린 이미지 + 복사 · 수정
@@ -165,23 +165,23 @@
       const nav = list.length ? list.map((m,i)=>`<div class="ment m-item${isFav(m)?' fav':''}${m.id===sel && edit!=='new'?' on':''}${logged && over(m)?' over':''}" data-id="${esc(m.id)}" title="${esc(ttl(m)||'멘트')}"><button type="button" class="m-star ic-btn${isFav(m)?' on':''}" data-mfav title="${isFav(m)?'즐겨찾기 빼기':'즐겨찾기 (위로)'}" aria-pressed="${isFav(m)}" aria-label="즐겨찾기">${IC_STAR}</button>${canEdit()?'<span class="m-grip ic-btn" draggable="true" data-mgrip title="끌어서 다른 멘트 위에 놓으면 그 자리로 (순서 바꾸기)" aria-label="순서 바꾸기">'+IC_GRIP+'</span>':''}<span class="m-no">${i+1}</span><b>${esc(ttl(m)||'멘트')}</b>${(m.imgs||[]).length?`<span class="m-hasimg" title="이미지 ${m.imgs.length}장" aria-label="이미지 ${m.imgs.length}장">${IC_IMG}</span>`:''}${logged && over(m)?'<span class="m-chk" title="유효기간이 되어 점검할 멘트">점검</span>':''}</div>`).join('')
         : `<p class="hint">${q?'찾은 멘트가 없습니다.':'멘트가 없습니다.'}</p>`;
       const view = m => `<div class="ment m-view${isFav(m)?' fav':''}" data-id="${esc(m.id)}"><div class="m-head"><b>${esc(ttl(m)||'멘트')}</b><span class="sp"></span>${untilTag(m)}`
-        + `<button type="button" class="btn primary sm" data-mcopy title="제목과 글을 복사">${(m.imgs||[]).length?'글 복사':'복사'}</button>${imgBtns(m)}${canEdit()?'<button type="button" class="btn sm" data-medit>수정</button>':''}</div><div class="m-body-v">${holeHTML(m.body)}</div>`
+        + `<button type="button" class="btn primary sm" data-mcopy title="제목과 글을 복사">${(m.imgs||[]).length?'글 복사':'복사'}</button>${imgBtns(m)}${canEdit()?'<button type="button" class="btn sm" data-medit>수정</button>':''}</div><div class="m-body-v">${holeHTML(m.body, m)}</div>`
         + ((m.imgs||[]).length ? `<div class="m-imgs view">${m.imgs.map(x=>`<span class="m-img"><img data-imgid="${esc(x.id)}" alt="${esc(x.name||'이미지')}" title="누르면 크게"></span>`).join('')}</div>` : '') + `</div>`;
       // 바로 고치기 (2026-12-03 · 운영팀 「수정을 안 누르고 텍스트를 클릭하면 수정 · 저장 버튼 · 유효기간은 복사 버튼 옆」): 컴퓨터에서 로그인한 사람은 2열이 늘 고치는 칸
       //  이름 · 글을 바로 고침 · 머리줄 = 이름 | 유효기간 · 복사 · 이미지 복사 · 저장(고친 것이 있으면 노란 점) · 아래 = 이미지(× · ＋) · 삭제. 복사는 지금 칸의 글로
       const live = m => `<div class="ment m-view ment-edit m-live${isFav(m)?' fav':''}" data-id="${esc(m.id)}"><div class="m-head"><input class="m-title" data-ime="ko" placeholder="멘트 이름" value="${esc(ttl(m))}" aria-label="멘트 이름"><span class="sp"></span>${untilField(m)}`
         + `<button type="button" class="btn sm" data-mcopy title="제목과 글을 복사">${(m.imgs||[]).length?'글 복사':'복사'}</button>${imgBtns(m)}<button type="button" class="btn primary sm" data-msave>저장</button></div>`
-        + `<textarea class="m-body" data-ime="ko" placeholder="멘트 내용" aria-label="멘트 내용">${esc(m.body)}</textarea><div class="m-imgs view"></div>`
+        + `<textarea class="m-body" data-ime="ko" placeholder="멘트 내용" aria-label="멘트 내용">${esc(m.body)}</textarea><div class="m-holes"></div><div class="m-imgs view"></div>`
         + `<div class="row-btns"><button type="button" class="btn sm" data-mdel>삭제</button></div></div>`;
       const isLive = cur && edit!=='new' && edit!==cur.id && canEdit();
-      if(isLive) draftImgs=[...(cur.imgs||[])];
+      if(isLive){ draftImgs=[...(cur.imgs||[])]; draftHoles={...(cur.holes||{})}; }
       const detail = edit==='new' ? form({id:'new', title:'', body:''}) : !cur ? '<p class="hint">왼쪽에서 멘트를 고르세요.</p>' : edit===cur.id ? form(cur) : isLive ? live(cur) : view(cur);
       $('#list').innerHTML = `<div class="m-nav">${nav}</div><div class="m-detail">${detail}</div>`;
     } else
     $('#list').innerHTML = (edit==='new' ? form({id:'new', title:'', body:''}) : '')
       + (list.length ? list.map(card).join('') : `<p class="hint">${q?'찾은 멘트가 없습니다.':'멘트가 없습니다.'}</p>`);
     paintDraft(); paintImgs(); preloadImgs();   // 이미지 복사 · 보내기를 누르는 순간 바로 되게 그림을 미리 받아 둠
-    const fe=$('#list .ment-edit'); if(fe){ fe.querySelectorAll('.dpick').forEach(dateBox); fe.dataset.snap=formSnap(fe); markDirty(); }
+    const fe=$('#list .ment-edit'); if(fe){ fe.querySelectorAll('.dpick').forEach(dateBox); paintHoles(); fe.dataset.snap=formSnap(fe); markDirty(); }
     const f=$('#list .ment-edit .m-title'); if(f && !f.value) f.focus();
   }
   function untilField(m){ return `<label class="m-until-f${m.id!=='new' && over(m)?' over':''}">유효기간 <span class="dbox"><input class="dtxt" readonly value="${esc(SY.dateDisp(untilOf(m)))}" placeholder="없음" title="누르면 달력 · 한 번 더 누르거나 숫자를 치면 직접 입력 · 지우면 없음" inputmode="numeric"><input type="date" class="dpick m-until-in" value="${esc(untilOf(m))}" tabindex="-1" aria-hidden="true"></span></label>`; }
@@ -193,7 +193,7 @@
     $('#askYes').onclick=()=>{ $('#askModal').hidden=true; go(); }; }
   window.addEventListener('beforeunload', e=>{ if(liveDirty()){ e.preventDefault(); e.returnValue=''; } });
   // 고치는 칸의 지금 값 (저장 단추의 노란 점 · CLAUDE.md 0절 헌법 여섯)
-  const formSnap = fe => JSON.stringify([fe.querySelector('.m-title').value, fe.querySelector('.m-body').value, fe.querySelector('.m-until-in').value, draftImgs.map(x=>x.id)]);
+  const formSnap = fe => JSON.stringify([fe.querySelector('.m-title').value, fe.querySelector('.m-body').value, fe.querySelector('.m-until-in').value, draftImgs.map(x=>x.id), holesOf(fe)]);
   function markDirty(){ const fe=$('#list .ment-edit'); if(!fe) return; fe.querySelector('[data-msave]')?.classList.toggle('dirty', formSnap(fe)!==fe.dataset.snap); }
   // 날짜 칸: 단체 방문일과 같은 방식 (칸 안에 「날짜 (요일)」 · 누르면 달력 · 한 번 더 누르거나 숫자를 치면 직접 입력 · 비우면 없음) — js/commonmgr.js cmDateBox 와 같음
   function dateBox(pick){ const txt=pick.parentElement.querySelector('.dtxt'); if(!txt || txt.dataset.ready) return; txt.dataset.ready='1';
@@ -217,21 +217,83 @@
   const HOLE=/\{([^{}\n]{1,30})\}/g;
   const holes = m => [...new Set([...`${ttl(m)}\n${(m&&m.body)||''}`.matchAll(HOLE)].map(x=>x[1].trim()).filter(Boolean))];
   const fillIn = (s, v) => String(s||'').replace(HOLE, (all, k) => Object.prototype.hasOwnProperty.call(v, k.trim()) ? v[k.trim()] : all);
-  const holeHTML = s => esc(s).replace(/\{([^{}\n]{1,30})\}/g, '<span class="m-ph">{$1}</span>');   // 보기 칸에서 채울 곳을 표시
+  // 빈칸 형식 (2026-12-04 · 운영팀 「{시간} 처럼 넣고 어떤 형식인지 지정 · 복사하면 팝업으로 11:00 처럼 입력 · 한 멘트에 여럿」)
+  //  멘트에 holes:{이름: 'time'|'date'|'num'|'won'|'tel'} 로 저장 (글자는 적지 않음 · 칸이 없는 예전 멘트 · 글에 직접 친 {…} = 글자)
+  const HTYPES=[['text','글자'],['time','시간'],['date','날짜'],['num','숫자'],['won','금액'],['tel','전화번호']];
+  const HLABEL=Object.fromEntries(HTYPES);
+  const htype = (m, k) => { const t=((m&&m.holes)||{})[k]; return HLABEL[t] ? t : 'text'; };
+  const holeHTML = (s, m) => { s=String(s||''); let out='', i=0;   // 보기 칸에서 채울 곳을 표시 (형식은 말풍선)
+    s.replace(HOLE, (all, k, at) => { const t=htype(m, k.trim()); out+=esc(s.slice(i, at))+`<span class="m-ph"${t!=='text'?` title="${HLABEL[t]}"`:''}>{${esc(k)}}</span>`; i=at+all.length; return all; });
+    return out+esc(s.slice(i)); };
+  let draftHoles={};   // 고치는 칸의 빈칸 형식 (저장 전)
+  const formHoles = fe => holes({title:fe.querySelector('.m-title').value, body:fe.querySelector('.m-body').value});
+  const holesOf = fe => { const o={}; formHoles(fe).forEach(k=>{ const t=draftHoles[k]; if(HLABEL[t] && t!=='text') o[k]=t; }); return o; };   // 저장할 형식 (글에 있는 빈칸만)
+  // 고치는 칸의 글 아래 한 줄: 글에 있는 빈칸마다 {이름} + 형식 고르기 · 「＋ 빈칸 넣기」
+  function paintHoles(){ const fe=$('#list .ment-edit'), box=fe && fe.querySelector('.m-holes'); if(!box) return;
+    const H=formHoles(fe), k=H.map(x=>x+'='+(draftHoles[x]||'text')).join('\n'); if(box.dataset.k===k && box.innerHTML) return; box.dataset.k=k;
+    box.innerHTML = H.map(x=>`<span class="m-hole"><span class="m-ph">{${esc(x)}}</span><select class="sy-sel" data-htype="${esc(x)}" aria-label="${esc(x)} 형식" title="복사할 때 넣는 칸의 형식">${HTYPES.map(([v,l])=>`<option value="${v}"${(draftHoles[x]||'text')===v?' selected':''}>${l}</option>`).join('')}</select></span>`).join('')
+      + `<button type="button" class="btn" data-holeadd title="글의 커서 자리에 {이름} 빈칸 넣기">＋ 빈칸 넣기</button>`; }
+  // 빈칸 넣기 창: 형식 · 이름 → 글 칸의 커서 자리에 {이름} (이름을 비우면 형식 이름)
+  const HM=$('#holeModal'); let holeFe=null, holeAt=[0,0];
+  $('#holeType').innerHTML=HTYPES.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
+  function holeOpen(fe){ holeFe=fe; const ta=fe.querySelector('.m-body'); holeAt = fe.dataset.bodyAt ? [ta.selectionStart, ta.selectionEnd] : [ta.value.length, ta.value.length];
+    $('#holeType').value='time'; $('#holeName').value=''; $('#holeName').placeholder=HLABEL.time; $('#holeErr').textContent=''; HM.hidden=false; $('#holeType').focus(); }
+  const holeClose = () => { HM.hidden=true; holeFe=null; };
+  function holeOk(){ const fe=holeFe; if(!fe || !fe.isConnected){ holeClose(); return; }
+    const t=$('#holeType').value, name=($('#holeName').value.trim()||HLABEL[t]).replace(/\s+/g,' ');
+    if(/[{}]/.test(name) || name.length>30){ $('#holeErr').textContent='이름에는 { } 를 넣을 수 없고 30자까지입니다.'; $('#holeName').focus(); return; }
+    const ta=fe.querySelector('.m-body'), ins=`{${name}}`; holeClose(); draftHoles[name]=t;
+    ta.focus(); ta.setSelectionRange(holeAt[0], holeAt[1]); let ok=false; try{ ok=document.execCommand('insertText', false, ins); }catch(_){}   // 되돌리기(Ctrl+Z) 되게
+    if(!ok){ ta.setRangeText(ins, holeAt[0], holeAt[1], 'end'); ta.dispatchEvent(new Event('input', {bubbles:true})); }
+    fe.dataset.bodyAt='1'; paintHoles(); markDirty(); }
+  $('#holeOk').onclick=holeOk; $('#holeX').onclick=holeClose;
+  $('#holeType').addEventListener('change', ()=>{ $('#holeName').placeholder=HLABEL[$('#holeType').value]; });
+  HM.addEventListener('keydown', e=>{ if(e.key==='Escape'){ e.preventDefault(); holeClose(); return; } if(e.key==='Enter' && !e.isComposing && e.target.id==='holeName'){ e.preventDefault(); holeOk(); } });
+  // 복사할 때 묻는 창: 빈칸마다 형식에 맞는 칸 (시간 11:00 · 1100 · 11 · 11시 30분 / 날짜 = 방문일 방식 → 「12월 5일(토)」 / 금액 쉼표 / 전화번호 / 글자)
+  const pad2 = n => String(n).padStart(2,'0');
+  const parseTime = s => { s=String(s||'').replace(/\s/g,'').replace(/시(\d)/,':$1').replace(/[시분]$/,''); let m, h, mi;
+    if((m=s.match(/^(\d{1,2})[:.](\d{2})$/))) [h,mi]=[m[1],m[2]]; else if((m=s.match(/^(\d{1,2})$/))) [h,mi]=[m[1],'00']; else if((m=s.match(/^(\d{1,2})(\d{2})$/))) [h,mi]=[m[1],m[2]]; else return '';
+    return SY.timeOk(`${pad2(+h)}:${mi}`); };
+  const dateOut = v => { const d=new Date(v+'T00:00:00'); return isNaN(d) ? '' : `${d.getMonth()+1}월 ${d.getDate()}일(${'일월화수목금토'[d.getDay()]})`; };
+  function holeField(k, t){ const a=`data-hole="${esc(k)}" data-ht="${t}" autocomplete="off"`, L=`<span>${esc(k)}</span>`;
+    if(t==='date') return `<div class="ef">${L}<input type="date" ${a}></div>`;
+    if(t==='time') return `<label class="ef">${L}<input type="text" inputmode="numeric" placeholder="11:00" ${a}></label>`;
+    if(t==='num' || t==='won') return `<label class="ef">${L}<input type="text" inputmode="numeric" ${a}></label>`;
+    if(t==='tel') return `<label class="ef">${L}<input type="tel" data-tel placeholder="010-0000-0000" ${a}></label>`;
+    return `<label class="ef">${L}<input type="text" data-ime="ko" ${a}></label>`; }
+  const fillFocus = x => x.type==='date' ? (x.parentElement.querySelector('.dtxt')||x) : x;   // 날짜 칸은 보이는 글자 칸
+  const fillFields = () => [...$('#fillF').querySelectorAll('[data-hole]')];
   let fillM=null;
   function fillAsk(m){ fillM=m; const H=holes(m);
     $('#fillTitle').textContent=ttl(m)||'멘트'; $('#fillErr').textContent='';
-    $('#fillF').innerHTML=H.map((k,i)=>`<label class="ef"><span>${esc(k)}</span><input type="text" data-ime="ko" data-hole="${esc(k)}" autocomplete="off"${i===0?' autofocus':''}></label>`).join('');
-    $('#fillModal').hidden=false; $('#fillF input')?.focus(); }
+    $('#fillF').innerHTML=H.map(k=>holeField(k, htype(m, k))).join('');
+    SY.enhanceDates($('#fillF'), {bad: t=>{ $('#fillErr').textContent=t; }, ph:'누르면 달력'});
+    $('#fillModal').hidden=false; const f=fillFields()[0]; if(f) fillFocus(f).focus(); }
   const fillClose = () => { $('#fillModal').hidden=true; $('#fillF').innerHTML=''; fillM=null; };
-  async function fillOk(){ const m=fillM; if(!m) return; const v={}, miss=[];
-    $('#fillF').querySelectorAll('[data-hole]').forEach(x=>{ const t=x.value.trim(); v[x.dataset.hole]=t; if(!t) miss.push(x.dataset.hole); });
-    if(miss.length){ $('#fillErr').textContent=`채우지 않은 칸: ${miss.join(' · ')}`; $(`#fillF [data-hole="${CSS.escape(miss[0])}"]`)?.focus(); return; }
+  function holeVal(x){ const t=x.dataset.ht, s=x.value.trim();   // 넣을 글 · 비었으면 '' · 알아볼 수 없으면 null
+    if(t==='time') return !s ? '' : parseTime(s)||null;
+    if(t==='date') return !s ? '' : dateOut(s)||null;
+    if(t==='num' || t==='won'){ const d=SY.digits(s); return !d ? '' : t==='won' ? SY.won(d) : String(+d); }
+    if(t==='tel') return SY.telBlank(s) ? '' : s;
+    return s; }
+  async function fillOk(){ const m=fillM; if(!m) return; const v={}, miss=[], bad=[];
+    fillFields().forEach(x=>{ const r=holeVal(x), k=x.dataset.hole; fillFocus(x).classList.toggle('bad', r==='' || r===null); if(r==='') miss.push(k); else if(r===null) bad.push(k); else v[k]=r; });
+    if(miss.length || bad.length){ $('#fillErr').textContent=[miss.length?`채우지 않은 칸: ${miss.join(' · ')}`:'', bad.length?`알아볼 수 없는 값: ${bad.join(' · ')}`:''].filter(Boolean).join(' / ');
+      const x=fillFields().find(y=>y.dataset.hole===(miss[0]||bad[0])); if(x) fillFocus(x).focus(); return; }
     await copy(`${PFX} ${fillIn(ttl(m), v)}\n${fillIn(m.body, v)}`); fillClose(); copied(m); }
   $('#fillOk').onclick=fillOk; $('#fillX').onclick=fillClose;
   $('#fillModal').addEventListener('click', e=>{ if(e.target.id==='fillModal') fillClose(); });
-  $('#fillModal').addEventListener('keydown', e=>{ if(e.key==='Escape'){ e.preventDefault(); fillClose(); return; }
-    if(e.key==='Enter' && e.target.matches('[data-hole]') && !e.isComposing){ e.preventDefault(); const L=[...$('#fillF').querySelectorAll('[data-hole]')], i=L.indexOf(e.target); if(i<L.length-1) L[i+1].focus(); else fillOk(); } });
+  const fillNext = x => { const L=fillFields(), i=L.indexOf(x); if(i>=0 && i<L.length-1) fillFocus(L[i+1]).focus(); else fillOk(); };
+  // 쓰는 동안 모양 맞추기 (금액 = 쉼표 · 숫자 = 숫자만) · 시간은 칸을 나갈 때 11:00 으로
+  $('#fillF').addEventListener('input', e=>{ const x=e.target, t=x.dataset && x.dataset.ht; x.classList.remove('bad'); if(t==='date') fillFocus(x).classList.remove('bad');
+    if(t==='won' || t==='num'){ const d=SY.digits(x.value).replace(/^0+(?=\d)/,''), f = t==='won' && d ? SY.won(d) : d; if(f!==x.value){ x.value=f; try{ x.setSelectionRange(f.length, f.length); }catch(_){} } } });
+  $('#fillF').addEventListener('focusout', e=>{ const x=e.target; if(x.dataset && x.dataset.ht==='time'){ const t=parseTime(x.value); if(t) x.value=t; } });
+  // 날짜 칸의 Enter: 직접 치는 중이면 그 날짜를 넣고 · 날짜가 있으면 다음 칸 · 없으면 달력 (공통 날짜 칸보다 먼저 받음)
+  $('#fillModal').addEventListener('keydown', e=>{ if(e.key!=='Enter' || e.isComposing || !e.target.matches('#fillF .dtxt')) return; e.preventDefault(); e.stopPropagation();
+    const txt=e.target, pick=txt.parentElement.querySelector('[data-hole]'); if(txt.dataset.editing) txt.blur();
+    if(pick.value) fillNext(pick); else { txt.focus(); try{ pick.showPicker(); }catch(_){} } }, true);
+  $('#fillModal').addEventListener('keydown', e=>{ if(e.key==='Escape' && !(e.target.dataset && e.target.dataset.editing)){ e.preventDefault(); fillClose(); return; }
+    if(e.key==='Enter' && e.target.matches('#fillF [data-hole]') && !e.isComposing){ e.preventDefault(); fillNext(e.target); } });
   async function copy(text){
     try{ await navigator.clipboard.writeText(text); }
     catch(_){ const t=document.createElement('textarea'); t.value=text; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.select(); try{ document.execCommand('copy'); }catch(__){} t.remove(); }
@@ -240,7 +302,7 @@
     const box=e.target.closest('.ment'); if(!box) return; const id=box.dataset.id, m=items.find(x=>x.id===id);
     if(box.classList.contains('m-item') && !e.target.closest('[data-mfav],[data-mgrip]')){   // 왼쪽 제목을 누름 → 오른쪽에 그 멘트
       if(edit){ toast('고치던 멘트를 먼저 저장하거나 취소해 주세요.'); return; } if(id===sel) return; if(liveDirty()){ askDiscard(()=>{ sel=id; render(); }); return; } sel=id; render(); return; }
-    if(e.target.closest('[data-mcopy]') && m && box.classList.contains('m-live')){ const L={...m, title:box.querySelector('.m-title').value.trim()||m.title, body:box.querySelector('.m-body').value.replace(/\s+$/,'')};   // 바로 고치는 칸: 지금 칸의 글로
+    if(e.target.closest('[data-mcopy]') && m && box.classList.contains('m-live')){ const L={...m, title:box.querySelector('.m-title').value.trim()||m.title, body:box.querySelector('.m-body').value.replace(/\s+$/,''), holes:holesOf(box)};   // 바로 고치는 칸: 지금 칸의 글 · 빈칸 형식으로
       if(holes(L).length){ fillAsk(L); return; } await copy(`${PFX} ${ttl(L)}\n${L.body}`); copied(L); return; }
     if(e.target.closest('[data-mcopy]') && m){ if(holes(m).length){ fillAsk(m); return; } await copy(`${PFX} ${ttl(m)}\n${m.body}`); copied(m); return; }
     if(e.target.closest('[data-imgsave]') && m){   // 휴대폰: 그림 모두 저장
@@ -261,17 +323,19 @@
         const s=(h.items||[]).find(x=>x.id===id); toast(s && !!s.fav===want ? (want ? `「${ttl(m)}」 즐겨찾기 · 휴대폰에도 맨 위에 보입니다.` : `「${ttl(m)}」 즐겨찾기를 뺐습니다 (휴대폰에도).`) : '즐겨찾기가 공유 기록에 저장되지 않았습니다. 잠시 뒤 다시 눌러 주세요.', 3500); }
       catch(_){ toast('저장은 했지만 확인하지 못했습니다. 휴대폰에서 새로고침해 보세요.', 3500); }
       return; }
+    if(e.target.closest('[data-holeadd]')){ holeOpen(box); return; }
     const dl=e.target.closest('[data-imgdel]'); if(dl){ draftImgs.splice(+dl.dataset.imgdel, 1); paintDraft(); return; }
     if((e.target.closest('[data-medit]') || e.target.closest('[data-msave]') || e.target.closest('[data-mdel]')) && !canEdit()){ toast('멘트 추가 · 수정은 컴퓨터에서 할 수 있습니다.'); return; }   // 휴대폰에서는 복사만
-    if(e.target.closest('[data-medit]')){ edit=id; draftImgs=[...((m&&m.imgs)||[])]; render(); box.scrollIntoView?.({block:'nearest'}); return; }
+    if(e.target.closest('[data-medit]')){ edit=id; draftImgs=[...((m&&m.imgs)||[])]; draftHoles={...((m&&m.holes)||{})}; render(); box.scrollIntoView?.({block:'nearest'}); return; }
     if(e.target.closest('[data-mcancel]')){ edit=null; draftImgs=[]; render(); return; }
     if(e.target.closest('[data-msave]')){
       if(uploading){ toast('이미지를 올리는 중입니다. 잠시 뒤 저장하세요.'); return; }
       const title=box.querySelector('.m-title').value.trim(), body=box.querySelector('.m-body').value.replace(/\s+$/,'');
       if(!body.trim() && !draftImgs.length){ toast('멘트 내용이나 이미지를 넣어 주세요.'); box.querySelector('.m-body').focus(); return; }
       const t=ttl({title}).replace(/^\[|\]$/g,'').trim()||body.split('\n')[0].slice(0,20)||'이미지';
-      const imgs=draftImgs.slice(), until=box.querySelector('.m-until-in')?.value||'';
-      const withUntil = x => { const y={...x}; if(/^\d{4}-\d{2}-\d{2}$/.test(until)) y.until=until; else delete y.until; return y; };   // 유효기간 (2026-12-03) · 비우면 칸을 뺌
+      const imgs=draftImgs.slice(), until=box.querySelector('.m-until-in')?.value||'', hs=holesOf(box);
+      const withUntil = x => { const y={...x}; if(/^\d{4}-\d{2}-\d{2}$/.test(until)) y.until=until; else delete y.until;   // 유효기간 (2026-12-03) · 비우면 칸을 뺌
+        if(Object.keys(hs).length) y.holes=hs; else delete y.holes; return y; };   // 빈칸 형식 (2026-12-04) · 모두 글자면 칸을 뺌
       if(id==='new'){ sel=Date.now().toString(36)+Math.random().toString(36).slice(2,6); items=[withUntil({id:sel, title:t, body, imgs}), ...items]; }
       else items=items.map(x=>x.id===id ? withUntil({...x, title:t, body, imgs}) : x);
       edit=null; draftImgs=[]; await push(id==='new' ? `「${t}」 멘트를 추가했습니다.` : `「${t}」 멘트를 고쳤습니다.`); return; }
@@ -280,8 +344,10 @@
       $('#askYes').onclick=async()=>{ $('#askModal').hidden=true; items=items.filter(x=>x.id!==id); edit=null; draftImgs=[]; await push(`「${ttl(m)}」 멘트를 삭제했습니다.`); }; }
   });
   // 이미지 넣기: 고르기 · 붙여넣기 · 끌어다 놓기 (고치는 칸에서만)
-  $('#list').addEventListener('change', e=>{ if(e.target.matches('[data-imgpick]')){ addFiles(e.target.files); e.target.value=''; } markDirty(); });
-  $('#list').addEventListener('input', e=>{ if(e.target.closest('.ment-edit')) markDirty(); });
+  $('#list').addEventListener('change', e=>{ if(e.target.matches('[data-htype]')){ draftHoles[e.target.dataset.htype]=e.target.value; paintHoles(); }
+    if(e.target.matches('[data-imgpick]')){ addFiles(e.target.files); e.target.value=''; } markDirty(); });
+  $('#list').addEventListener('input', e=>{ if(!e.target.closest('.ment-edit')) return; if(e.target.matches('.m-body,.m-title')) paintHoles(); markDirty(); });
+  $('#list').addEventListener('focusin', e=>{ if(e.target.matches('.ment-edit .m-body')) e.target.closest('.ment-edit').dataset.bodyAt='1'; });   // 빈칸 넣기 = 커서 자리 (글 칸을 누르지 않았으면 맨 끝)
   $('#list').addEventListener('paste', e=>{ if(!e.target.closest('.ment-edit')) return; const fs=[...(e.clipboardData?.items||[])].filter(x=>x.kind==='file' && /^image\//.test(x.type)).map(x=>x.getAsFile()).filter(Boolean); if(!fs.length) return; e.preventDefault(); addFiles(fs); });
   $('#list').addEventListener('dragover', e=>{ const b=e.target.closest('.ment-edit'); if(!b) return; e.preventDefault(); b.classList.add('drop'); });
   $('#list').addEventListener('dragleave', e=>{ e.target.closest('.ment-edit')?.classList.remove('drop'); });
@@ -304,7 +370,7 @@
   $('#list').addEventListener('click', e=>{ const im=e.target.closest('.m-imgs.view img'); if(!im || !im.src) return; const z=document.createElement('div'); z.className='m-zoom'; z.innerHTML='<img alt=""><button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>'; z.firstChild.src=im.src; z.onclick=()=>z.remove(); document.body.appendChild(z); });
   document.addEventListener('keydown', e=>{ if(e.key==='Escape') document.querySelector('.m-zoom')?.remove(); });
   $('#askNo').onclick=()=>{ $('#askModal').hidden=true; };
-  $('#addBtn').onclick=()=>{ if(!canEdit()){ toast('멘트 추가는 컴퓨터에서 할 수 있습니다.'); return; } if(liveDirty()){ askDiscard(()=>{ edit='new'; draftImgs=[]; $('#q').value=''; render(); }); return; } edit='new'; draftImgs=[]; $('#q').value=''; render(); };
+  $('#addBtn').onclick=()=>{ if(!canEdit()){ toast('멘트 추가는 컴퓨터에서 할 수 있습니다.'); return; } if(liveDirty()){ askDiscard(()=>{ edit='new'; draftImgs=[]; draftHoles={}; $('#q').value=''; render(); }); return; } edit='new'; draftImgs=[]; draftHoles={}; $('#q').value=''; render(); };
   $('#q').addEventListener('input', ()=>{ if(!busy()) render(); });
   // (팀 비밀번호 입력 칸은 없앰 · 2026-11-21 — 서버는 로그인으로 확인)
   window.addEventListener('focus', ()=>{ if(!edit) pull(); });

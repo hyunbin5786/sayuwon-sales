@@ -123,3 +123,12 @@ main{max-width:1760px}
 .m-live .m-head .m-until-f{gap:5px;font-size:var(--fs-12)}
 .m-live .m-head .m-until-f .dtxt{height:var(--btn-sm-h);width:128px;padding:0 8px;font-size:var(--fs-12)}
 .m-live .row-btns{justify-content:flex-start}.m-until-f.over .dtxt{color:var(--alert);font-weight:700}
+
+/* 빈칸 형식 (2026-12-04): 고치는 칸의 글 아래 한 줄 = 글에 있는 빈칸 {이름} + 형식 고르기 · 「＋ 빈칸 넣기」 / 복사할 때 묻는 창의 형식별 칸 */
+.m-holes{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.m-hole{display:inline-flex;align-items:center;gap:5px}
+.m-hole .sy-sel{width:auto}
+.fill-f .dbox{display:block}
+.fill-f .dtxt{width:100%;box-sizing:border-box}
+.fill-f input.bad{border-color:var(--alert)}
+.fill-f .sy-sel{width:100%}
