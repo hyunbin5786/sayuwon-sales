@@ -90,14 +90,15 @@
     delete item.date; delete item.org;
     await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item});
     const i=items.findIndex(x=>x.id===id); if(i>=0) items[i]=item; else items.push(item); return next; }
-  async function mchange(fn, what, reason){ setSt('저장 중…');
+  //  x = 수정 기록 줄에 더 남길 것 (옮김이면 mv:{s, fd, fp, td, tp, c, b} — 확정 전 본인 「되돌리기」가 읽음 · 2026-12-04)
+  async function mchange(fn, what, reason, x){ setSt('저장 중…');
     try{ const next=await putRow(opsWorkId(ym, team), MT, h0=>{ if(!h0) return null; const h=opsWorkNorm(h0, cfg); if(fn(h)===false) return null;
-        h.log=[...(h.log||[]), {at:new Date().toISOString(), by:me, what, ...(reason ? {reason} : {})}].slice(-300); return h; }, `근무일정표 ${ym} · ${what}`);
+        h.log=[...(h.log||[]), {at:new Date().toISOString(), by:me, what, ...(reason ? {reason} : {}), ...(x||{})}].slice(-300); return h; }, `근무일정표 ${ym} · ${what}`);
       if(next){ W=opsWorkNorm(next, cfg); setSt('저장됨'); setTimeout(()=>setSt(''), 1500); } else setSt('');
-      render(); }
+      render(); if(!$('#logModal').hidden) logDraw(); }
     catch(e){ setSt(''); toast(errMsg(e)); load(); } }
   //  확정 뒤에는 사유를 고른 뒤에만
-  async function edit(fn, what){ if(W && W.fixed){ const r=await askWhy(what); if(!r) return; return mchange(fn, what, r); } return mchange(fn, what); }
+  async function edit(fn, what, x){ if(W && W.fixed){ const r=await askWhy(what); if(!r) return; return mchange(fn, what, r, x); } return mchange(fn, what, '', x); }
 
   // ---------- 그리기 ----------
   //  팀 바꿔 보기 · 만들 때 팀 고르기 (2026-12-03)
@@ -469,7 +470,8 @@
   function lvStop(s, days){ const b=lvOn(s, [...new Set(days)]); if(!b) return false;
     $('#noMvMsg').textContent=`${show(s)} 님은 ${md(b.d)} 「${b.x.kind}」 휴가가 있어 근무를 옮길 수 없습니다. 휴가를 취소한 뒤에 옮겨 주세요.`; openM('#noMvModal'); return true; }
   function moveChip(from, to, copy){ const bad=mvCheck(from, to, copy); if(bad){ if(bad!=='-') toast(bad); return; } if(lvStop(from.s, [from.day, to.day])) return;
-    edit(h=>mvApply(h, from, to, from.s, copy), mvWhat(from, to, copy)); }
+    edit(h=>mvApply(h, from, to, from.s, copy), mvWhat(from, to, copy), {mv:mvRec(from, to, from.s, copy)}); }
+  const mvRec = (from, to, s, copy, b) => ({s, fd:from.day, fp:from.pos||'', td:to.day, tp:to.pos||'', ...(copy ? {c:1} : {}), ...(b ? {b} : {})});
 
   // ---------- 끌어 놓기 확인 창 (2026-12-01 운영팀 「드래그앤드롭을 하면 팝업 · 맞다고 누르면 사유 · 트레이드와 그냥 배정 옮기기를 나눠서 · 트레이드는 그 사람도 옮김」) ----------
   //  「옮기기」 = 끈 사람만 · 「맞바꾸기」 = 놓은 칸의 사람(휴무 줄에 놓으면 그날 쉬는 사람) 가운데 고른 사람이 끈 사람의 원래 자리로
@@ -506,7 +508,7 @@
     mv=null; closeM('#mvModal');
     const back={day:M.to.day, pos:M.to.pos}, home={day:M.from.day, pos:M.from.pos};
     const what = tr ? `맞바꿈 · ${show(M.from.s)} ${md(M.from.day)} ${M.from.pos ? posName(M.from.pos) : '휴무'} ↔ ${show(b)} ${spot(M.to.day, M.to.pos, M.from.day)}` : mvWhat(M.from, M.to, M.copy);
-    mchange(h=>{ const a=mvApply(h, M.from, M.to, M.from.s, M.copy); const c=tr ? mvApply(h, {...back, s:b}, home, b, false) : false; return a || c; }, what, reason); };
+    mchange(h=>{ const a=mvApply(h, M.from, M.to, M.from.s, M.copy); const c=tr ? mvApply(h, {...back, s:b}, home, b, false) : false; return a || c; }, what, reason, {mv:mvRec(M.from, M.to, M.from.s, M.copy, tr ? b : '')}); };
   $('#mvEtc').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); $('#mvOk').click(); } });
   // ---------- 이름표 창 = 그날 출근 · 퇴근 시각 ----------
   //  2026-12-04 운영팀 「출근시간이 매일 달라지는 사람 · 그 사람을 누르면 출근시간을 따로 입력 · 정말 매일 다를 수도」: 근무 자리의 이름표를 누르면(PC 표 · 휴대폰 고른 날 목록) 그날 출근 · 퇴근
@@ -735,11 +737,48 @@
   $('#fixWho').onchange = fixDraw; $('#fixKind').onchange = fixDraw;
 
   // ---------- 수정 기록 ----------
-  $('#logBtn').onclick = () => { const L=((W && W.log)||[]).slice().reverse();
-    $('#logTbl').innerHTML = `<thead><tr><th>일시</th><th>누가</th><th>무엇</th><th>사유</th></tr></thead><tbody>`
-      + (L.length ? L.map(g=>{ const t=new Date(g.at); return `<tr><td class="wk-nw">${isNaN(t) ? esc(g.at||'') : esc(`${opsYmd(t).slice(5).replace('-','/')} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`)}</td><td class="wk-nw">${esc(g.by||'')}</td><td>${esc(g.what||'')}</td><td>${esc(g.reason||'')}</td></tr>`; }).join('')
-        : `<tr><td colspan="4" class="empty">수정 기록이 없습니다.</td></tr>`) + `</tbody>`;
-    openM('#logModal'); };
+  //  확정 전에는 내가 남긴 옮김(옮기기 · 맞바꾸기 · 여기에도 넣기 · 휴대폰 넣고 빼기)을 「되돌리기」 (2026-12-04 운영팀 「확정짓기 전에 옮기는 것들이 잘못 입력했을 수도 · 각 사람은 자신의 수정기록은 수정할 수 있도록」)
+  //   남의 기록 · 확정한 달은 단추 없음 · 되돌리면 그 줄에 undone:{at, by} + 새 줄 「되돌림 · …」 (기록은 지우지 않음) · 그 뒤 다시 옮겨져 그 자리에 없으면 되돌리지 않음
+  //   예전 기록(mv 없음)은 글(what)에서 읽음 — 이름 · 날짜 · 구분 이름을 못 찾으면 단추 없음
+  const MDR='(\\d+)\\/(\\d+)\\([^)]\\)';
+  const logT = g => { const t=new Date(g.at); return isNaN(t) ? String(g.at||'') : `${opsYmd(t).slice(5).replace('-','/')} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`; };
+  function mvOf(g){ if(g.mv) return g.mv; const w=String(g.what||''); let m;
+    const nm = v => { const A=[...new Set([...(W.staff||[]), ...Object.values(W.cells||{}).flatMap(o=>Object.values(o||{}).flat().map(x=>x && x.s))].filter(Boolean))];
+        return A.find(n=>n===v) || A.find(n=>show(n)===v) || ''; },
+      dy = (mo, d, base) => mo ? `${ym.slice(0,4)}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}` : base,
+      ps = v => v==='휴무' ? '' : (mpos().some(p=>p.name===v) ? '@'+v : null);   // '@이름' = 되돌릴 때 그 이름의 구분 가운데 맞는 것으로
+    const mk = (s, fd, fp, td, tp, c, b) => { s=nm(s); if(!s || fp===null || tp===null || (b!==undefined && !(b=nm(b)))) return null; if(fd.slice(0,7)!==ym || td.slice(0,7)!==ym) return null; return {s, fd, fp, td, tp, ...(c ? {c:1} : {}), ...(b ? {b} : {})}; };
+    if((m=w.match(new RegExp(`^맞바꿈 · (.+?) ${MDR} (.+?) ↔ (.+?) (?:${MDR} )?(.+)$`)))){ const fd=dy(m[2], m[3]); return mk(m[1], fd, ps(m[4]), dy(m[6], m[7], fd), ps(m[8]), 0, m[5]); }
+    if((m=w.match(new RegExp(`^(.+?) · ${MDR} (.+?) 그대로 \\+ (?:${MDR} )?(.+)에도$`)))){ const fd=dy(m[2], m[3]); return mk(m[1], fd, ps(m[4]), dy(m[5], m[6], fd), ps(m[7]), 1); }
+    if((m=w.match(new RegExp(`^(.+?) · ${MDR} (.+?) → (?:${MDR} )?(.+)$`)))){ const fd=dy(m[2], m[3]); return mk(m[1], fd, ps(m[4]), dy(m[5], m[6], fd), ps(m[7])); }
+    return null; }
+  const canUndo = g => !!(W && !W.fixed && me && g.by===me && !g.undone && mvOf(g) && undoApply(clone(W), g));   // 지금 되돌릴 수 있을 때만 단추
+  //  '@이름' 구분 → 그 이름의 구분 id (here = 그 사람이 있어야 하는 쪽이면 있는 것 · 아니면 없는 것)
+  function pidOf(h, d, p, s, here){ if(!p || p[0]!=='@') return p; const nm=p.slice(1), L=(h.cells||{})[d]||{};
+    const ids=(Array.isArray(h.pos) && h.pos.length ? h.pos : mpos()).filter(q=>q.name===nm).map(q=>q.id);
+    return ids.find(id=>((L[id]||[]).some(x=>x && x.s===s))===here) || ids[0] || null; }
+  const inPos = (h, d, p, s) => (((h.cells||{})[d]||{})[p]||[]).some(x=>x && x.s===s);
+  //  되돌리기 = 옮긴 것을 거꾸로 (한 번에 한 줄)
+  function undoApply(h, g){ const v=mvOf(g); if(!v) return false; const s=v.s;
+    const tp=pidOf(h, v.td, v.tp, s, true), fp=pidOf(h, v.fd, v.fp, s, false); if(tp===null || fp===null) return false;
+    if(tp && !inPos(h, v.td, tp, s)) return false;
+    if(v.c) return mvApply(h, {day:v.td, pos:tp}, {day:v.td, pos:''}, s, false);
+    if(v.b){ const bf=pidOf(h, v.fd, v.fp, v.b, true), bt=pidOf(h, v.td, v.tp, v.b, false); if(bf===null || bt===null || (bf && !inPos(h, v.fd, bf, v.b))) return false;
+      const a=mvApply(h, {day:v.td, pos:tp}, {day:v.fd, pos:fp}, s, false), c=mvApply(h, {day:v.fd, pos:bf}, {day:v.td, pos:bt}, v.b, false); return a || c; }
+    return mvApply(h, {day:v.td, pos:tp}, {day:v.fd, pos:fp}, s, false); }
+  function logDraw(){ const L=((W && W.log)||[]).slice().reverse();
+    $('#logTbl').innerHTML = `<thead><tr><th>일시</th><th>누가</th><th>무엇</th><th>사유</th><th></th></tr></thead><tbody>`
+      + (L.length ? L.map(g=>`<tr${g.undone ? ' class="wk-undone"' : ''}><td class="wk-nw">${esc(logT(g))}</td><td class="wk-nw">${esc(g.by||'')}</td><td>${esc(g.what||'')}${g.undone ? `<small>되돌림 · ${esc(logT(g.undone))}</small>` : ''}</td><td>${esc(g.reason||'')}</td>`
+          + `<td class="wk-nw">${canUndo(g) ? `<button type="button" class="btn sm" data-undo="${esc(g.at)}">되돌리기</button>` : ''}</td></tr>`).join('')
+        : `<tr><td colspan="5" class="empty">수정 기록이 없습니다.</td></tr>`) + `</tbody>`; }
+  $('#logBtn').onclick = () => { logDraw(); openM('#logModal'); };
+  $('#logTbl').addEventListener('click', e=>{ const b=e.target.closest('[data-undo]'); if(!b || !W) return;
+    const g=(W.log||[]).find(x=>x.at===b.dataset.undo && x.by===me); if(!g || !canUndo(g)) return; const v=mvOf(g);
+    if(lvStop(v.s, [v.fd, v.td]) || (v.b && lvStop(v.b, [v.fd, v.td]))) return;
+    SY.ask(`「${esc(g.what)}」을(를) 되돌릴까요?`, () => {
+      mchange(h=>{ if(h.fixed) return false; const G=(h.log||[]).find(x=>x.at===g.at && x.by===me); if(!G || G.undone) return false;
+          if(!undoApply(h, G)){ toast('그 뒤에 다시 옮겨져 되돌릴 수 없습니다. 표에서 직접 옮겨 주세요.'); return false; }
+          G.undone={at:new Date().toISOString(), by:me}; }, `되돌림 · ${g.what}`); }, '되돌리기'); });
 
   // ---------- 설정 (근무자 · 근무 자리 · 변경 사유) ----------
   let cd=null, cfgBase='';

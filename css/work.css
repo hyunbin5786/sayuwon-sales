@@ -57,6 +57,9 @@ main.wk-main{display:block;max-width:none}
 .wk-win h3:first-of-type{margin-top:4px}
 .wk-tw{overflow-x:auto}
 .wk-logtw{max-height:70vh;overflow:auto}
+.wk-rt tr.wk-undone td{color:var(--muted)}
+.wk-logt td:nth-child(3){min-width:150px}
+.wk-logt td:nth-child(4){min-width:80px}
 .wk-rt{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
 .wk-rt th{background:var(--pine);color:var(--white);font-weight:600;text-align:left;padding:6px 8px;white-space:nowrap;position:sticky;top:0}
 .wk-rt td{padding:5px 8px;border-bottom:1px solid var(--gray-92);vertical-align:middle}
