@@ -457,7 +457,7 @@ document.addEventListener('click', e=>{
 // (헤더의 「전화문의 응대 매뉴얼」 노션 링크 버튼은 2026-11-24에 없앰)
 // ===================== 통화 기록 전체 (모든 직원이 받은 개인고객 통화) =====================
 // 삭제된 통화 (Apps Script 'deleted', 보기 전용): 같은 창에서 「삭제된 통화」 ↔ 「← 통화 기록 전체」
-const ALL_HEAD = '<tr><th>저장</th><th>고객</th><th class="owner">관여한 사람</th><th>연락처</th><th>일시</th><th>인원</th><th>문의 내용</th><th>남은 과업</th><th></th></tr>';
+const ALL_HEAD = '<tr><th class="cust">고객</th><th>문의 내용</th><th>저장</th><th class="owner">관여한 사람</th><th>인원</th><th>일시</th><th>남은 과업</th><th></th></tr>';
 const TRASH_HEAD = '<tr><th>삭제 일시</th><th>삭제한 사람</th><th>사유</th><th>고객</th><th>연락처</th><th>일시</th><th>문의 내용</th><th class="owner">받은 사람</th></tr>';
 let allTrash=false, trashItems=null, trashErr='', allPast=false;   // 통화 기록 전체: 두 열(왼쪽 내가 받은 통화 · 오른쪽 다른 사람이 받은 통화, 2026-11-27) · 기본 = 오늘 통화 · 「지난 통화 보기」
 function renderTrash(q, qd){
@@ -494,12 +494,15 @@ function renderAll(){
   $('#allFltHint').textContent = q ? '검색은 모든 통화에서 찾습니다' : (allPast ? `${dLabel(since)} 전 통화` : `${dLabel(since)}부터 통화`);
   $('#allCount').textContent = q ? `전체 ${all.length}건 · 찾은 ${list.length}건` : `${list.length}건 (전체 ${all.length}건)`;
   const row = r => { const left=tasksOfItem(r).filter(t=>!t.done).length, d=String(r.date||'').slice(0,10);
-    return `<tr data-id="${esc(r.id)}"><td>${esc(dtLabel(r.saved))}</td><td>${(c=>c?`<span class="tag">${esc(c)}</span>`:'')(fromItem(r).cat)}<b>${esc(r.contact||'(이름 없음)')}</b></td><td class="owner">${invHtml(r)}</td><td>${esc(r.phone||'')}</td><td>${d?esc(dLabel(d)):''}</td><td>${esc(r.people||'')}</td><td class="note">${esc(String(r.note||'').split(/\n/)[0].slice(0,80))}</td><td>${left?`<span class="tag cb">${left}개</span>`:''}</td><td class="acts"><button type="button" class="btn pdel" data-pdel="${esc(r.id)}" title="이 개인 고객 응대 기록 삭제 (사유 필수)">삭제</button></td></tr>`; };   // 관여한 사람은 고객 바로 옆 (2026-11-30 · 좁은 두 열에서도 보이게)
-  const none = who => `<tr><td colspan="9" class="empty">${q?'찾은 통화가 없습니다.':allPast?`그 전에 ${who} 통화가 없습니다.`:`지난주부터 ${who} 통화가 없습니다. 「지난 통화 보기」로 더 볼 수 있습니다.`}</td></tr>`;
+    const nm=String(r.contact||'').trim(), ph=String(r.phone||'').trim();
+    const cust = `${(c=>c?`<span class="tag">${esc(c)}</span>`:'')(fromItem(r).cat)}<b${nm?'':' class="ph-only"'}>${esc(nm||ph||'(이름 없음)')}</b>${nm&&ph?`<span class="ph">${esc(ph)}</span>`:''}`;   // 고객 = 이름 + 연락처 (이름이 없으면 연락처만 · 2026-12-04)
+    // 열 순서 (2026-12-04 운영팀): 고객(이름 + 연락처) · 문의 내용 · 저장 · 관여한 사람 · 인원 · 일시 · 남은 과업 · 삭제 — 따로 있던 연락처 열은 고객 열 안으로
+    return `<tr data-id="${esc(r.id)}"><td class="cust">${cust}</td><td class="note">${esc(String(r.note||'').split(/\n/)[0].slice(0,80))}</td><td>${esc(dtLabel(r.saved))}</td><td class="owner">${invHtml(r)}</td><td>${esc(r.people||'')}</td><td>${d?esc(dLabel(d)):''}</td><td>${left?`<span class="tag cb">${left}개</span>`:''}</td><td class="acts"><button type="button" class="btn pdel" data-pdel="${esc(r.id)}" title="이 개인 고객 응대 기록 삭제 (사유 필수)">삭제</button></td></tr>`; };   // 관여한 사람은 고객 바로 옆 (2026-11-30 · 좁은 두 열에서도 보이게)
+  const none = who => `<tr><td colspan="8" class="empty">${q?'찾은 통화가 없습니다.':allPast?`그 전에 ${who} 통화가 없습니다.`:`지난주부터 ${who} 통화가 없습니다. 「지난 통화 보기」로 더 볼 수 있습니다.`}</td></tr>`;
   $('#allMineN').textContent=mine.length; $('#allOtherN').textContent=others.length;
   $('#allMine').innerHTML = mine.map(row).join('') || none('내가 받은');
   $('#allOther').innerHTML = others.map(row).join('') || none('다른 사람이 받은');
-  if(!all.length && !q && pWaiting()){ $('#allMine').innerHTML=SY.skel('table', 5, {cols:8, label:'개인 고객 응대 기록을 불러오는 중'}); $('#allOther').innerHTML=SY.skel('table', 5, {cols:9, label:' '}); }   // 사본이 없고 처음 받는 중 (2026-11-27)
+  if(!all.length && !q && pWaiting()){ $('#allMine').innerHTML=SY.skel('table', 5, {cols:8, label:'개인 고객 응대 기록을 불러오는 중'}); $('#allOther').innerHTML=SY.skel('table', 5, {cols:8, label:' '}); }   // 사본이 없고 처음 받는 중 (2026-11-27)
 }
 // 통화 기록 삭제: 사유를 꼭 적어야 함. 사유는 그 기록의 수정 기록에 남긴 뒤 삭제 (시트에서는 줄을 지우지 않고 '삭제' 칸에 일시)
 let pdelId=null;

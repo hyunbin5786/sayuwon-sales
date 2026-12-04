@@ -219,6 +219,12 @@ table.pt th{color:var(--muted);font-weight:500;font-size:var(--fs-11-5)}
 .pv-n{display:inline-block;padding:0 7px;border-radius:var(--r-pill);background:var(--white);color:var(--ink);font-weight:500;white-space:nowrap}
 .pv-n.own{background:var(--pine);color:var(--white);font-weight:700}
 .all-t td.owner{white-space:normal;min-width:90px}
+/* 고객 열 (2026-12-04 운영팀 「고객 열이 너무 넓어」): 이름 아래 연락처 작게 · 좁게 (긴 이름은 줄바꿈) */
+.all-t td.cust{white-space:normal;width:1%;min-width:84px;max-width:120px;word-break:keep-all;overflow-wrap:normal}
+.all-t td.cust b{display:block}
+.all-t td.cust b.ph-only{white-space:nowrap}
+.all-t td.cust .tag{margin:0 0 2px}
+.all-t td.cust .ph{display:block;font-size:var(--fs-12);color:var(--muted);white-space:nowrap}
 .all-t td.owner .pv-n{margin:1px 3px 1px 0;font-size:var(--fs-12)}
 @media (max-width:700px){
   .all-cols{display:block;overflow:auto}
