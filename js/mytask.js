@@ -11,11 +11,11 @@ const tkDueShow = d => d===TK_NODUE ? '' : (d||'');
 function tkFromG(r, t){
   const ds=DOC_SUBS[t.id], subs=[...(ds ? ds.map(([k,l])=>({id:'d:'+k, title:l, done:!!(t.subs||{})[k], fixed:true})) : []), ...(t.xsubs||[]).map(x=>({id:x.id, title:x.title, done:!!x.done}))];
   const chg = t.id==='pplchk' ? pplChanges(t) : t.id==='erpfix' ? (t.changes||[]) : [];   // 무엇이 바뀌었는지 (예약 내역&전산 내역 확인 · 전산 예약 수정, 2026-11-21)
-  return { kind:'g', rid:r.id, tid:t.id, day:'', title:t.title, due:tkDueShow(t.due), time:SY.timeOk(t.time), done:!!t.done, memo:t.memo||'', subs, chg,
+  return { kind:'g', rid:r.id, tid:t.id, day:'', at:t.at||r.saved||'', title:t.title, due:tkDueShow(t.due), time:SY.timeOk(t.time), done:!!t.done, memo:t.memo||'', subs, chg,
     src:`단체 · ${r.org||r.contact||'(업체 미정)'}${r.date?' · 방문 '+dateLabel(r.date):''}`, srcAttr:`data-myopen="${esc(r.id)}"`, canDel: !!t.custom };
 }
 function tkFromP(r, t){
-  return { kind:'p', rid:r.id, tid:t.id, day:'', title:t.title, due:tkDueShow(t.due), time:SY.timeOk(t.time), done:!!t.done, memo:t.memo||'', subs:(t.xsubs||[]).map(x=>({id:x.id, title:x.title, done:!!x.done})),
+  return { kind:'p', rid:r.id, tid:t.id, day:'', at:t.at||r.saved||'', title:t.title, due:tkDueShow(t.due), time:SY.timeOk(t.time), done:!!t.done, memo:t.memo||'', subs:(t.xsubs||[]).map(x=>({id:x.id, title:x.title, done:!!x.done})),
     src:`개인 · ${r.contact||'(이름 없음)'}${r.date?' · '+dateLabel(String(r.date).slice(0,10)):''}`, srcAttr:`data-popen="${esc(r.id)}"`, canDel:false };
 }
 function tkFromE(o, day, extra){
@@ -23,13 +23,21 @@ function tkFromE(o, day, extra){
   const acc = d.acc ? accTkSrc(d) : null;   // 사고현황 접수에서 만든 과업 (2026-11-28): 단체 과업 줄처럼 — 이름은 과업 글만 · 「사고 · 장소 · 사고일」 단추(누르면 그 사고) · 구분 · 반복 칸 없이 마감만
   //  2026-11-30: 다른 화면에서 생긴 과업도 모두 같게 (js/opslib.js opsTaskLink — 공통 업무 배정 · 담당 자동 배정 · 예약 취소 요청 · d.link) — 「분실물」 · 「기업 프로모션」 … 단추(누르면 그 화면)
   const lk = !acc && typeof opsTaskLink==='function' ? opsTaskLink(d) : null;
-  return { kind:'e', rid:o.r.id, tid:'', day:day||'', title: acc ? acc.title : d.title, ...(acc ? {src:acc.src, srcAttr:`data-accopen="${esc(d.acc)}"`, link:1} : lk ? {src:lk.src, srcAttr:`data-goopen="${esc(lk.href)}"`, link:1} : {}), due: rep==='later' ? '' : (day||''), time:SY.timeOk(d.time), done:false, memo: acc && /^사고현황 접수 › /.test(d.memo||'') ? '' : (d.memo||''), d, rep,
+  return { kind:'e', rid:o.r.id, tid:'', day:day||'', at:o.r.saved||'', title: acc ? acc.title : d.title, ...(acc ? {src:acc.src, srcAttr:`data-accopen="${esc(d.acc)}"`, link:1} : lk ? {src:lk.src, srcAttr:`data-goopen="${esc(lk.href)}"`, link:1} : {}), due: rep==='later' ? '' : (day||''), time:SY.timeOk(d.time), done:false, memo: acc && /^사고현황 접수 › /.test(d.memo||'') ? '' : (d.memo||''), d, rep,
     subs:(d.subs||[]).map(s=>({id:s.id, title:s.title||s.t||'', done:!!sd[s.id]})), canDel:true, ...(extra||{}) };
 }
 // 마감 순 (마감 없음은 맨 뒤)
 //  같은 날이면 시각을 넣은 과업이 먼저 · 이른 시각부터 (2026-12-01)
 const tkTimeKey = T => T.time || '99:99';
-const tkSort = list => list.slice().sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999') || tkTimeKey(a).localeCompare(tkTimeKey(b)) || String(a.title).localeCompare(String(b.title),'ko'));
+//  2026-12-04 운영팀 「시간이 있는 것들을 상단에 알림 시각 기준으로 오름차순 · 그 다음 시간이 없는 것은 등록순 · 최근 등록일수록 상단 · 둘 사이에 선」:
+//  ① 시각이 있는 과업 = 그 날 · 시각이 이른 것부터 ② 시각이 없는 과업 = 등록한 때가 늦은 것부터(tkAt) — 두 묶음 사이 가로선(tkListHTML · 목록에 _split 표시)
+//  등록한 때 = 단체 · 개인고객 과업의 t.at(없으면 그 기록의 saved) · 직접 넣은 업무의 기록 saved(처음 넣은 때 · 고쳐도 그대로) · 근태는 오늘
+const tkAt = T => { const r=T._r||{}, t=T._t||{}; return String(T.at || t.at || r.saved || ''); };
+const tkOrder = (a,b) => { const ta=!!a.time, tb=!!b.time; if(ta!==tb) return ta ? -1 : 1;
+  if(ta) return (a.due||'9999').localeCompare(b.due||'9999') || a.time.localeCompare(b.time) || String(a.title).localeCompare(String(b.title),'ko');
+  return tkAt(b).localeCompare(tkAt(a)) || String(b.rid+b.tid).localeCompare(String(a.rid+a.tid)); };
+const tkSplit = L => { L._split=true; return L; };
+const tkSort = list => tkSplit(list.slice().sort(tkOrder));
 
 // ---------- 줄 그리기 ----------
 function tkDueTxt(due){ const today=ymd(new Date()), n=daysFrom(today, due); return n<0 ? `<b class="late">${-n}일 지남</b>` : n===0 ? '<b class="late">오늘</b>' : `${n}일 남음`; }
@@ -70,7 +78,10 @@ function tkHTML(T){
     + `<textarea class="tk-ctl tk-memoin" data-tkmemoin data-fold="3" data-ime="ko" rows="1" placeholder="메모">${esc(T.memo)}</textarea>`   // 긴 메모(메일 전문 등)는 3줄 · 「자세히」 (2026-12-03 · js/keepsize.js)
     + `</li>`;
 }
-const tkListHTML = (list, empty) => list.length ? `<ul class="pc-list tk-list">${list.map(tkHTML).join('')}</ul>` : (empty ? `<p class="hint">${empty}</p>` : '');
+//  시각 있는 묶음과 없는 묶음 사이 가로선 (2026-12-04 · tkSort 로 정렬한 목록만 · 한쪽이 비면 없음)
+const tkListHTML = (list, empty) => { if(!list.length) return empty ? `<p class="hint">${empty}</p>` : '';
+  const cut = list._split ? list.findIndex(T=>!T.time) : -1;
+  return `<ul class="pc-list tk-list">${list.map((T,i)=>(i && i===cut ? '<li class="tk-sep" role="separator" aria-hidden="true"></li>' : '')+tkHTML(T)).join('')}</ul>`; };
 
 // ---------- 고치기 (줄 안에서 바로 저장) ----------
 const tkKeyOf = el => { const li=el.closest?.('[data-tk]'); if(!li) return null; const [kind,rid,tid,day]=li.dataset.tk.split('|'); return {kind, rid, tid, day, li}; };
