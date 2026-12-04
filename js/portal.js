@@ -20,7 +20,7 @@ function paint(){
     $('#hello').innerHTML = `${esc(u.name)}님, 무엇을 할까요?`;
     if($('#quoteLink')) $('#quoteLink').href = QUOTE;
     $('#setupBar').hidden = !u.setup;
-    $('#setupBar').textContent = u.setup==='empty' ? '아직 등록된 멤버가 없어 누구나 로그인할 수 있습니다. 「관리 › 멤버관리」에서 직원(본인 포함)을 추가하면 그때부터 이름 · 사번을 확인합니다.'
+    $('#setupBar').textContent = u.setup==='empty' ? '아직 등록된 멤버가 없어 누구나 로그인할 수 있습니다. 「관리 › 멤버관리」에서 직원(본인 포함)을 추가하면 그때부터 이름 · 전화번호(또는 사번)를 확인합니다.'
       : '';
     if(location.hash==='#catalog') openCatalog();
     if(view==='members') loadMembers();
@@ -32,7 +32,7 @@ const esc = SY.esc;   // 공통 도구 (js/common.js)
 // ===================== 공유 저장소 (단체 화면과 같은 서버) =====================
 const getKey = SY.getKey;
 
-// ===================== 로그인: 멤버 목록(이름 + 사번)과 맞아야 =====================
+// ===================== 로그인: 멤버 목록(이름 + 전화번호 또는 사번 · 2026-12-04)과 맞아야 =====================
 // 휴대폰: 로그인 전에는 「로그인」 버튼 하나만 → 누르면 로그인 상자가 창(모달)으로 뜸 · 어두운 바탕 · 「닫기」 · Esc 로 닫음 (2026-11-27 · 모양은 css/portal.css .login.open). 로그인 전 바로가기 상자는 PC · 휴대폰 모두 펼친 채로
 { const lf=$('#loginForm'), shut=()=>lf.classList.remove('open');
   $('#loginOpen').addEventListener('click', ()=>{ lf.classList.add('open'); $('#inName').focus(); });
@@ -40,16 +40,18 @@ const getKey = SY.getKey;
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && lf.classList.contains('open')) shut(); }); }
 $('#loginForm').addEventListener('submit', async e=>{
   e.preventDefault();
-  const name=$('#inName').value.trim(), emp=$('#inEmp').value.trim(), err=$('#loginErr'), btn=e.submitter||$('#loginForm button');
-  if(!name || !emp){ err.textContent='이름과 사번을 모두 넣어 주세요.'; return; }
-  if(!/^[0-9A-Za-z-]{2,20}$/.test(emp)){ err.textContent='사번은 숫자 · 영문으로 넣어 주세요.'; return; }
+  //  이름 + 전화번호 (2026-12-04 운영팀 「사번을 모르는 분들도 많을 것 같아」): 칸 하나에 전화번호 또는 사번 → 서버 login 이 맞는 사람의 사번(j.emp)을 돌려줌
+  //   → 예전처럼 sy_user = {name, emp} 로 기억 (다른 화면 · 서버 확인 · 기록은 그대로). 예전 서버(api 21 까지)는 j.emp 를 안 주므로 넣은 값 그대로 = 사번 로그인
+  const name=$('#inName').value.trim(), id=SY.telBlank($('#inEmp').value) ? '' : $('#inEmp').value.trim(), err=$('#loginErr'), btn=e.submitter||$('#loginForm button');
+  if(!name || !id){ err.textContent='이름과 전화번호를 모두 넣어 주세요.'; return; }
+  if(!/^[0-9A-Za-z-]{2,20}$/.test(id)){ err.textContent='전화번호는 숫자로 넣어 주세요.'; return; }
   err.textContent='확인하는 중…'; btn.disabled=true;
-  let j=null; try{ j=await SY.callRaw({action:'login', name, emp}); }catch(_){ j=null; }
+  let j=null; try{ j=await SY.callRaw({action:'login', name, id, emp:id}); }catch(_){ j=null; }
   btn.disabled=false;
   if(!j){ err.textContent='확인하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'; return; }
-  let setup='';
-  if(j.ok && j.member) setup = j.empty ? 'empty' : '';
-  else if(j.ok){ err.textContent='이름과 사번이 맞지 않습니다. 다시 확인해 주세요.'; $('#inEmp').select(); return; }
+  let setup='', emp=id;
+  if(j.ok && j.member){ setup = j.empty ? 'empty' : ''; if(j.emp) emp=String(j.emp); }
+  else if(j.ok){ err.textContent = j.dup ? '같은 이름 · 번호의 멤버가 여럿입니다. 멤버관리에서 확인해 주세요.' : '이름과 전화번호가 맞지 않습니다. 다시 확인해 주세요.'; $('#inEmp').select(); return; }
   else if(j.error==='too_many'){ err.textContent='틀린 로그인이 여러 번 이어져 잠시 막혔습니다. 15분쯤 뒤에 다시 해 주세요.'; return; }
   else { err.textContent='확인하지 못했습니다: '+(j.error||''); return; }
   setLS(USER_KEY, JSON.stringify({name, emp, at:new Date().toISOString(), setup}));
@@ -62,8 +64,8 @@ $('#loginForm').addEventListener('submit', async e=>{
   err.textContent=''; view='menu'; location.reload();   // 메뉴(☰ · 펼친 메뉴)를 로그인한 상태로 다시 그림
 });
 $('#logoutBtn').onclick=()=>{
-  if(!confirm('로그아웃할까요? 다음 사람이 이름과 사번으로 다시 로그인합니다.')) return;
-  [USER_KEY,'sayuwon_owner','sy_sender','sy_dash_cache'].forEach(k=>setLS(k,null));
+  if(!confirm('로그아웃할까요? 다음 사람이 이름과 전화번호로 다시 로그인합니다.')) return;
+  [USER_KEY,'sayuwon_owner','sy_sender','sy_dash_cache','sy_mv_cache'].forEach(k=>setLS(k,null));
   $('#inName').value=''; $('#inEmp').value=''; view='menu'; history.replaceState(null,'',location.pathname); location.reload();   // 메뉴도 로그아웃 상태로
 };
 // 메뉴
@@ -92,7 +94,7 @@ function paintMembers(){
   $('#memberHint').textContent = members.length ? (L.length===members.length ? `${members.length}명` : `${L.length} / ${members.length}명`) : '';
   if(members.length && !L.length){ $('#memberList').innerHTML='<tr><td colspan="6" class="hint">맞는 멤버가 없습니다.</td></tr>'; return; }
   $('#memberList').innerHTML = L.map(m=>`<tr class="${m.emp===u.emp?'me':''}"><td>${esc(m.name)}${lead.has(m.name) ? ' <span class="mlead">팀장</span>' : ''}</td><td>${/^NEW-/.test(m.emp) ? `<input class="mphone memp miss" data-memp="${esc(m.emp)}" placeholder="사번 입력" maxlength="20" title="담당 고르기에서 이름만 만든 멤버 · 사번을 넣고 Enter (같은 이름 · 연락처로 사번만 바뀜)">` : esc(m.emp)}</td><td>${teamSel(m.name)}</td><td><input class="mphone${SY.telBlank(m.phone) || !String(m.phone||'').trim() ? ' miss' : ''}" type="tel" data-tel data-mphone="${esc(m.emp)}" value="${esc(m.phone||'')}" inputmode="tel" placeholder="010-0000-0000" maxlength="20" title="고치고 Enter 또는 다른 곳을 누르면 저장"></td><td class="hint">${esc(m.added||'')}${m.by?` · ${esc(m.by)}`:''}</td><td class="r"><button type="button" class="btn-sm del" data-mdel="${esc(m.emp)}" data-mname="${esc(m.name)}">빼기</button></td></tr>`).join('')
-    || '<tr><td colspan="6" class="hint">아직 멤버가 없습니다. 위에서 추가하면 그때부터 로그인할 때 이름 · 사번을 확인합니다.</td></tr>';
+    || '<tr><td colspan="6" class="hint">아직 멤버가 없습니다. 위에서 추가하면 그때부터 로그인할 때 이름 · 전화번호(또는 사번)를 확인합니다.</td></tr>';
 }
 // ===================== 팀 (2026-12-03 운영팀 「멤버관리에서 팀을 추가 · 팀별로 근무 일정표 · 팀은 바뀔 수 있어 설정 버튼」) =====================
 //  저장 = calls 설정 줄 teamdb {teams:[{id, name}], of:{이름:팀 id}, log} (모양 js/opslib.js 「팀」 · 서버 코드는 그대로)
@@ -231,7 +233,7 @@ paint();
 // 이미 로그인한 브라우저도 첫 화면을 열 때 다시 확인: 멤버에서 빠졌거나 이름 · 사번이 다르면 로그아웃
 (async()=>{ const u=getUser(); if(!u) return; let j=null; try{ j=await SY.callRaw({action:'login', name:u.name, emp:u.emp}); }catch(_){ return; }
   if(!j || !j.ok) return;   // 연결 안 됨 · 예전 버전이면 그대로 둠
-  if(!j.member){ [USER_KEY,'sayuwon_owner','sy_sender','sy_dash_cache'].forEach(k=>setLS(k,null)); view='menu'; paint(); window.syMenu && window.syMenu(false); $('#loginErr').textContent='등록된 멤버가 아니어서 로그아웃했습니다. 이름과 사번을 다시 확인해 주세요.'; return; }
+  if(!j.member){ [USER_KEY,'sayuwon_owner','sy_sender','sy_dash_cache','sy_mv_cache'].forEach(k=>setLS(k,null)); view='menu'; paint(); window.syMenu && window.syMenu(false); $('#loginErr').textContent='등록된 멤버가 아니어서 로그아웃했습니다. 이름과 전화번호로 다시 로그인해 주세요.'; return; }
   const setup = j.empty ? 'empty' : ''; if((u.setup||'')!==setup){ u.setup=setup; setLS(USER_KEY, JSON.stringify(u)); paint(); } })();
 
 

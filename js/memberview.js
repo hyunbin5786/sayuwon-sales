@@ -24,7 +24,8 @@
   async function load(){ const e=$('#mvErr'); let j=null; try{ j=await SY.callRaw({action:'memberDir'}); }catch(_){ j=null; }
     if(j && j.ok && Array.isArray(j.members)){ D={teams:Array.isArray(j.teams) ? j.teams : [], members:j.members.map(m=>({name:String(m.name||''), phone:String(m.phone||''), teams:Array.isArray(m.teams) ? m.teams : []}))};
       SY.writeJSON(CK, D); e.hidden=true; paint(); return; }
-    e.textContent = j && j.error==='bad_action' ? '멤버 조회는 서버를 새 코드로 바꾼 뒤부터 됩니다.' : '멤버 목록을 받지 못했습니다. 인터넷 연결을 확인하고 다시 열어 주세요.'; e.hidden=false;
+    e.textContent = j && j.error==='bad_action' ? '멤버 조회는 서버를 새 코드로 바꾼 뒤부터 됩니다.' : j && j.error==='bad_key' ? SY.authFail() : '멤버 목록을 받지 못했습니다. 인터넷 연결을 확인하고 다시 열어 주세요.'; e.hidden=false;
+    if(j && j.error==='bad_key'){ D=null; SY.writeJSON(CK, null); }   // 로그인이 안 맞으면 기억해 둔 목록도 지움 (2026-12-04 · 로그인한 사람만)
     if(!D) $('#mvList').innerHTML=''; }
   $('#mvTeam').addEventListener('change', e=>{ tf=e.target.value; paint(); });
   $('#mvQ').addEventListener('input', paint);

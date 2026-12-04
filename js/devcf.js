@@ -3,7 +3,7 @@
 //  - cloudflare/worker.js (진짜 서버 코드) 를 그대로 불러와, cloudflare/schema.sql 로 만든 SQLite DB(sql.js) 에 붙여 돌림
 //    → 서버에 올리기 전에 「화면 + 서버 코드 + SQL」이 맞물리는지 확인. Cloudflare D1 의 제한(값 하나 2MB · 묶는 값 100개 · 요청 하나에 쿼리 50번)도 넘으면 오류를 냄
 //  - 이 컴퓨터(localhost)에서만 (2026-11-25 테스트 사이트에서도 켜게 했다가 가짜 예약이 진짜 DB 로 새어 되돌림) · 시험용 모드의 저장소는 「mock:」으로 따로 (js/common.js SY_MOCK_ON)
-//  - DB 는 이 브라우저 localStorage 'sy_cf_db' 에만 (지우기: SY_CF.reset()). 처음엔 멤버 테스트 / T001 · 김영업 / T002 와 가상 예약
+//  - DB 는 이 브라우저 localStorage 'sy_cf_db' 에만 (지우기: SY_CF.reset()). 처음엔 멤버 테스트 / T001 (010-1000-1001) · 김영업 / T002 (010-1000-1002) 와 가상 예약
 //  - 견적서 서버(SY.quote)도 서버 코드의 quoteGet · quotePost 로 감. 틀린 로그인 제한을 시험하려면 콘솔에서 SY_CF_IP='1.2.3.4' (IP 가 없으면 세지 않음)
 (function(){
   const base = document.currentScript.src.replace(/js\/devcf\.js.*$/, ''), CDN = 'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/';
@@ -32,7 +32,7 @@
     const mod = await import(base + 'cloudflare/worker.js?t=' + Date.now());
     if (!db.exec('SELECT count(*) FROM members')[0].values[0][0]) {   // 처음: 시험용 멤버 · 가상 예약
       const who = { name: '테스트', emp: 'T001' }, day = n => { const d = new Date(); d.setDate(d.getDate() + n); return SY.ymd(d); }, now = new Date().toISOString(), h = JSON.stringify({ h: [], tasks: [], erp: [], memos: [] });
-      await mod.api({ action: 'memberAdd', who, by: '시험', list: [who, { name: '김영업', emp: 'T002' }] }, env);
+      await mod.api({ action: 'memberAdd', who, by: '시험', list: [{ ...who, phone: '010-1000-1001' }, { name: '김영업', emp: 'T002', phone: '010-1000-1002' }] }, env);   // 시험용 전화번호 (이름 + 전화번호 로그인 확인용 · 2026-12-04)
       for (const item of [
         { id: 'mock0001', saved: now, callStart: now, takenBy: '테스트', callType: '예약확정', summary: '가상 단체 · 관람 + 사담', date: day(1), org: '가상여행사', owner: '테스트', pay: '현장 결제', vehicle: '버스 1', people: '20', sadam1: '20', contact: '홍길동', phone: '010-0000-0001', email: 'test@example.com', tin: '10:00', tout: '15:00', note: '시험용 예약', history: h },
         { id: 'mock0002', saved: now, callStart: now, takenBy: '김영업', callType: '가예약', summary: '가상 단체 2', date: day(9), org: '가상고등학교', owner: '김영업', people: '35', mabangL: '35', contact: '이선생', phone: '010-0000-0002', tin: '11:00', tout: '16:00', history: h },
