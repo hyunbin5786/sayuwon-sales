@@ -1085,9 +1085,18 @@ function syPasteText(cd){ if(!cd) return ''; let t=String(cd.getData('text/plain
       cur.setAttribute('data-sy-title', n); if(cur.hasAttribute('data-sy-al')) cur.setAttribute(cur.getAttribute('data-sy-al'), n); if(!tip || tip.hidden) return; tip.textContent=n; place(); });
     mo.observe(el, {attributes:true, attributeFilter:['title']});
     watch(); timer=setTimeout(show, 300); };
+  //  2026-12-04 운영팀 「마우스가 금지이면 아예 툴팁도 안되게」: 마우스 모양이 금지(cursor:not-allowed — 막힌 칸 · 꺼진 단추 · 단체 화면의 남이 담당인 예약)인 곳에서는 띄우지 않음
+  const banned = n => { try{ return !!(n && n.nodeType===1 && getComputedStyle(n).cursor==='not-allowed'); }catch(_){ return false; } };
   const find = n => { if(!n || !n.closest) return null; const h=n.closest('.sy-help'); if(h) return h;
-    const el=n.closest('[title],[data-sy-title]'); return el && el!==document.documentElement && el!==document.body && !el.closest('[data-notip]') ? el : null; };
-  document.addEventListener('pointerover', e=>{ if(e.pointerType==='touch' || pinned) return; const el=find(e.target); if(el) start(el, false); else if(cur && !viaKey && !cur.contains(e.target)) hide(); }, true);
+    const el=n.closest('[title],[data-sy-title]'); return el && el!==document.documentElement && el!==document.body && !el.closest('[data-notip]') && !banned(n) && !banned(el) ? el : null; };
+  //  금지 자리에서는 브라우저 기본 말풍선도 안 뜨게: 올린 동안만 title 을 data-sy-mute 로 옮겨 두고, 떠나면 되돌림
+  let muted=null; const unmute = () => { const m=muted; muted=null; if(m && m.hasAttribute('data-sy-mute')){ if(!m.hasAttribute('title')) m.setAttribute('title', m.getAttribute('data-sy-mute')); m.removeAttribute('data-sy-mute'); } };
+  const mute = n => { const el=n && n.closest ? n.closest('[title]') : null; if(el===muted) return; unmute(); if(!el || el===document.documentElement || el===document.body || el.closest('[data-notip]') || el.closest('.sy-help')) return;
+    el.setAttribute('data-sy-mute', el.getAttribute('title')); el.removeAttribute('title'); muted=el; };
+  document.addEventListener('pointerover', e=>{ if(e.pointerType==='touch' || pinned) return; if(muted && !muted.contains(e.target)) unmute();
+    if(banned(e.target)){ if(cur && !viaKey) hide(); mute(e.target); return; }
+    const el=find(e.target); if(el) start(el, false); else if(cur && !viaKey && (!cur.contains(e.target) || banned(e.target))) hide(); }, true);
+  addEventListener('blur', unmute);
   document.addEventListener('pointerout', e=>{ if(cur && !viaKey && !pinned && (!e.relatedTarget || !cur.contains(e.relatedTarget))) hide(); }, true);
   document.addEventListener('focusin', e=>{ if(pinned) return; const el=find(e.target); if(el && el===e.target && el.matches(':focus-visible')) start(el, true); else if(cur && viaKey) hide(); });
   document.addEventListener('focusout', e=>{ if(cur && viaKey && !pinned && e.target===cur) hide(); });
