@@ -13,7 +13,7 @@ const ymd = SY.ymd;
 function toast(m){ SY.toast(m, 2600); }   // 공통 (js/common.js)
 const user = readJSON('sy_user', {}) || {};
 $('#me').innerHTML = user.name ? `👤 <b>${esc(user.name)}</b>` : '';
-if(user.name) SY_AUTO.headBtn(['pcask'], '개인고객 응대');   // 머리줄 「알림 관리」 — 개인고객 과업 켜기 · 끄기 (2026-12-04 · js/common.js SY_AUTO)
+if(user.name) SY_AUTO.headBtn(['pcask', 'mentask'], '개인고객 응대');   // 머리줄 「알림 관리」 — 개인고객 과업 · 전화응대 멘트 과업(2026-12-05) 켜기 · 끄기 (2026-12-04 · js/common.js SY_AUTO)
 
 // ===================== 공유 기록 (단체 화면과 같은 서버 · 로그인 = 이름 + 사번) =====================
 const PEND_LS='sayuwon_personal_pending', CACHE_LS='sayuwon_personal_cache';
@@ -108,7 +108,7 @@ const FIELDS=[['fName','name'],['fPhone','phone'],['fEmail','email'],['fDate','d
 const invHtml = r => SY.involved(r).map(o=>`<span class="pv-n${o.roles.includes('담당')?' own':''}" title="${esc(o.roles.join(' · '))}">${esc(o.name)}</span>`).join('');
 function paintForm(force){
   FIELDS.forEach(([id,k])=>{ const el=$('#'+id); if((force || document.activeElement!==el) && el.value!==(form[k]||'')) el.value=form[k]||''; });   // ||'' = 예전 사본에 없던 칸(이메일 · 2026-11-30)
-  paintTasks(); paintChips(); paintMail();
+  paintTasks(); paintChips(); paintMail(); mentWho();   // 「전화응대」 탭의 과업을 받을 고객 (2026-12-05)
   $('#startedAt').textContent = startedAt ? `통화 시작 ${dtLabel(startedAt.toISOString())}` : '';
   $('#state').textContent = isDirty() ? '저장하지 않은 내용이 있습니다 (30초 뒤 자동 저장)' : (cur ? (lastAuto ? `자동 저장 ${new Date(lastAuto).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}` : '저장됨') : '');
   paintDirtyDots();   // 저장 안 한 변경: 저장 버튼 · 그 과업의 「저장」에 노란 점 (단체 화면과 같음)
@@ -686,3 +686,39 @@ function paintDirtyDots(){
 }
 document.addEventListener('input', e=>{ if(e.target.closest && (e.target.closest('#taskList') || e.target.closest('#callForm'))) setTimeout(paintDirtyDots, 60); });
 setInterval(()=>{ if(!document.hidden) flush(); }, 30000); window.addEventListener('focus', ()=>flush());   // 30초마다 · 이 창으로 돌아오면 최신 기록 (다른 사람 · 다른 창에서 끝낸 과업이 바로 보이게, 2026-11-18)
+// ===== 「전화응대」 탭 (2026-12-05 · 운영팀 「특정 전화응대 멘트를 이 손님에게 붙여 넣으면 자동으로 추후과업 · 개인 고객 응대 화면에서도 전화응대 탭 · 둘은 연동」) =====
+//  탭 = 멘트 화면 그대로(iframe ment.html?embed=1 · 같은 코드 js/ment.js · 같은 자료 mentdb) — 여기서 고쳐도 멘트 화면에 · 멘트 화면에서 고쳐도 여기에 (창으로 돌아오면 다시 읽음)
+//  추후과업을 정해 둔 멘트(m.task · 멘트 고치는 칸의 「추후과업」)를 이 탭에서 복사하면 → 지금 열린 고객(통화)의 추후 과업 하나 (자동 알림 SY_AUTO 'mentask' · 머리줄 「알림」에서 끄기)
+//  과업 = {title(빈칸을 채운 글), due(멘트의 마감: 그날 · n일 뒤 · {날짜} 빈칸 · 그 하루 전), time({시간} 빈칸), who(멘트의 담당 · 없으면 통화 담당), ment:멘트 id, auto:1, list:'@personal'}
+//  이 통화 안의 과업이라 나의 할일 · 첫 화면에서 누르면 이 고객(personal.html?open=통화 id)으로 감 (헌법 여덟 · 개인고객 과업과 같은 길) · 같은 멘트의 안 끝난 과업이 있으면 새로 만들지 않고 마감 · 시각만 고침
+function mentWho(){ const n=String(form.name||'').trim(), p=String(form.phone||'').trim(); $('#mentWho').textContent = n||p ? `고객 ${[n, p].filter(Boolean).join(' · ')}` : '새 응대'; }
+function mentTab(k){ const on=k==='ment';
+  document.querySelectorAll('.p-tab').forEach(b=>{ const s=b.dataset.ptab===k; b.classList.toggle('on', s); b.setAttribute('aria-selected', String(s)); });
+  document.documentElement.classList.toggle('p-mtab', on); $('#mentPane').hidden=!on;
+  const fr=$('#mentFrame'); if(on && !fr.getAttribute('src')) fr.src='ment.html?embed=1';
+  if(on) mentWho(); }
+document.querySelector('.p-tabs').addEventListener('click', e=>{ const b=e.target.closest('[data-ptab]'); if(b) mentTab(b.dataset.ptab); });
+const mentAdd = (ymdS, n) => { const d=new Date(ymdS+'T00:00:00'); d.setDate(d.getDate()+n); return ymd(d); };
+function mentDue(spec, raw){ const s=String(spec||'0'), m=s.match(/^h:(.+?)(\|-1)?$/);
+  if(m){ const d=(raw||{})[m[1]]; return /^\d{4}-\d{2}-\d{2}$/.test(d||'') ? (m[2] ? mentAdd(d, -1) : d) : todayYmd(); }
+  return mentAdd(todayYmd(), Math.max(0, parseInt(s, 10)||0)); }
+function mentUse(d){ const T=d && d.task; if(!T || !String(T.title||'').trim()) return;
+  const nm=String(d.title||'멘트');
+  if(!SY_AUTO.isOn('mentask', items)){ toast(`「${nm}」 복사했습니다. 멘트 과업 알림이 꺼져 있어 과업은 만들지 않았습니다.`); return; }
+  if(startOn()){ toast(`「${nm}」 복사했습니다. 열린 고객이 없어 과업은 만들지 않았습니다.`); return; }
+  const vals=d.vals||{}, raw=d.raw||{};
+  const title=String(T.title).replace(/\{([^{}\n]{1,30})\}/g, (all, k) => Object.prototype.hasOwnProperty.call(vals, k.trim()) ? vals[k.trim()] : all).trim();
+  const due=mentDue(T.due, raw), tm=String(T.time||'').match(/^h:(.+)$/), time=tm && /^\d{2}:\d{2}$/.test(raw[tm[1]]||'') ? raw[tm[1]] : '';
+  let t=form.tasks.find(x=>!x.done && x.ment===d.id && x.title===title), again=!!t;
+  if(!t){ t={id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5), title, done:false, memo:'', at:new Date().toISOString(), due, by:user.name||'', auto:1, ment:d.id, list:SY_AUTO.listOf('mentask')};
+    const who=SY.names((T.who||[]).join(', ')); if(who.length) SY.setWho(t, who);
+    form.tasks.push(t); }
+  else t.due=due;
+  if(time) t.time=time; else if(!again) delete t.time;
+  taskChanged(); mentWho();
+  toast(`「${nm}」 복사 · 과업 「${title}」${again?' 마감을 고쳤습니다':'을 넣었습니다'} (마감 ${dLabel(due)}${time?' '+time:''}).`);
+}
+window.addEventListener('message', e=>{ if(e.origin!==location.origin || !e.data || e.data.sy!=='sy-ment-use') return; mentUse(e.data); });
+function mentFit(){ const fr=$('#mentFrame'); if($('#mentPane').hidden) return; fr.style.height=Math.max(360, Math.round(innerHeight-fr.getBoundingClientRect().top-12))+'px'; }   // 탭 안 멘트 화면 = 창 아래 끝까지
+window.addEventListener('resize', mentFit);
+document.querySelector('.p-tabs').addEventListener('click', ()=>setTimeout(mentFit, 0));
