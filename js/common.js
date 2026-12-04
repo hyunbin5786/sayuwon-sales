@@ -585,6 +585,8 @@ const SY_AUTO = (function(){
   // 구분 이름표 (모양 css/menu.css 「자동 알림 목록」 .sy-acat) — id 나 구분 이름
   const tag = idOrCat => { const c = CATS.includes(idOrCat) ? idOrCat : cat(idOrCat), x = byId[idOrCat];
     return `<span class="sy-acat" data-acat="${esc(c)}"${x ? ` title="${esc(tip(x))}"` : ` title="나의 할일 구분: ${esc(c)}"`}>${esc(c)}</span>`; };
+  // 나의 할일 구분 값(d.list) 그대로의 이름표 — 넷이면 위 tag · 사람이 만든 구분은 회색 · 없으면 빈 글자 (첫 화면 공통 업무 · 개인 업무 줄 · 2026-12-04)
+  const listTag = v => { if(!v) return ''; const c = catOfList(v); return c ? tag(c) : `<span class="sy-acat" data-acat="기타" title="나의 할일 구분: ${esc(v)}">${esc(v)}</span>`; };
   // 첫 화면 공통 업무 관리의 기본 알림 (예전 js/commonmgr.js CM_SYS 그대로의 모양)
   const CM_ORDER = ['quote','noowner','stock','promo','agency','agyear','lost','acc','cancel','work','newmem','ment','dstatus','dnaver','bookadd'];   // 관리 창에 보이던 순서 그대로 (새 것은 맨 뒤)
   const cmSys = () => L.filter(x=>x.cm).map(x=>({id:x.id, ...x.cm})).sort((a, b)=>((CM_ORDER.indexOf(a.id)+1)||99)-((CM_ORDER.indexOf(b.id)+1)||99));
@@ -629,7 +631,7 @@ const SY_AUTO = (function(){
     const find = () => h==='#sy-alerts' ? [...document.querySelectorAll('header .sy-albtn')].find(b=>/^알림 관리/.test(b.textContent.trim()) && b.offsetParent) : document.getElementById(h.slice(9));
     const tick = () => { const b=find(); if(b && !b.disabled){ try{ history.replaceState(null, '', location.pathname+location.search); }catch(_){} setTimeout(()=>b.click(), 150); return; } if(Date.now()-t0<10000) setTimeout(tick, 300); };
     if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', ()=>setTimeout(tick, 400)); else setTimeout(tick, 400); })();
-  return Object.freeze({CATS, LIST:L, get, cat, listOf, catOfList, ofTask, tag, tip, cmSys, wf, open, decorate});
+  return Object.freeze({CATS, LIST:L, get, cat, listOf, catOfList, ofTask, tag, listTag, tip, cmSys, wf, open, decorate});
 })();
 const SY_ALERT = (function(){
   const SLOT_LS='sayuwon_task_slot';

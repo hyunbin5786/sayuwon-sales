@@ -143,7 +143,7 @@ README 에는 고객 자료 · 직원 이름 · 사번 · 열쇠를 적지 않�
 | 붙여넣기 앞뒤 빈칸 없애기 | 할 일 없음 — 모든 글자 칸에 저절로 · 빼려면 `data-notrim` · 붙여넣기를 직접 처리할 때 `SY.trimEdge(글)` | `js/common.js` 맨 아래 (헌법 열넷) |
 | 휴대폰 좌우 밀림 막기 · 아이폰 처음 폭 | 할 일 없음 — `css/menu.css` 를 읽으면 저절로(폭 700 아래 html `hidden` · body `clip` · 긴 낱말 줄바꿈 · 아이폰 입력 칸 글자 16) · 넓은 표는 `.tw` 상자(`overflow-x:auto`) 안에서만 · viewport 에 `maximum-scale` 금지 | `css/menu.css` 「휴대폰 좌우 밀림 막기」 · `document/css/document.css` 맨 아래 (헌법 다섯) |
 | 말풍선(마우스를 올리면 뜨는 설명) | `title="글"` 만 — 공통 말풍선으로 저절로 · 빼려면 `data-notip` | 「말풍선」 `.sy-tip` · `js/common.js` 맨 아래 (헌법 열다섯) |
-| 자동 알림 목록 (모아보기 · 구분 이름표 · 공통 업무 기본 알림 · 나의 할일 구분) | `SY_AUTO` 에 한 줄 · 구분 `d.list = SY_AUTO.listOf('id')` · 이름표 `SY_AUTO.tag('id')` · 창 제목 옆 `SY.setWin(창, {alerts:'id'})` · 모아보기 `SY_AUTO.open()` | `js/common.js` `SY_AUTO` · `css/menu.css` 「자동 알림 목록」 (헌법 열여섯) |
+| 자동 알림 목록 (모아보기 · 구분 이름표 · 공통 업무 기본 알림 · 나의 할일 구분 · 첫 화면 줄 앞 구분) | `SY_AUTO` 에 한 줄 · 구분 `d.list = SY_AUTO.listOf('id')` · 이름표 `SY_AUTO.tag('id')` · 과업의 구분 값으로 `SY_AUTO.listTag(d.list)`(첫 화면 공통 업무 · 개인 업무 줄 앞) · 창 제목 옆 `SY.setWin(창, {alerts:'id'})` · 모아보기 `SY_AUTO.open()` | `js/common.js` `SY_AUTO` · `css/menu.css` 「자동 알림 목록」 (헌법 열여섯) |
 
 **열넷 — 다른 곳에서 붙여 넣은 글의 앞뒤 빈칸은 저절로 없앤다 (2026-12-03 운영팀이 정함 · 「모든 곳에 다 해당」):**
 

@@ -368,6 +368,7 @@ header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 �
 .sy-acat[data-acat="근태"]{background:var(--purple-92);color:var(--purple-34)}
 .sy-acat[data-acat="운영"]{background:var(--steel-soft);color:var(--steel)}
 .sy-acat[data-acat="개인예약"]{background:var(--orange-95);color:var(--orange-39)}
+.sy-acat[data-acat="기타"]{background:var(--gray-92);color:var(--muted)}   /* 사람이 만든 나의 할일 구분 (SY_AUTO.listTag) */
 .sy-acats{display:inline-flex;flex-wrap:wrap;gap:4px;margin-left:2px}
 header .sy-autobtn svg{flex:none}
 .sy-autowin .sy-setwin{--set-w:980px;--set-h:760px}
