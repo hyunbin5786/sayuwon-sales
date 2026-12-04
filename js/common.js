@@ -229,6 +229,11 @@ const SY = Object.freeze({
     const t=document.createElement('textarea'); t.value=s; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.select(); let ok=false; try{ ok=document.execCommand('copy'); }catch(_){} t.remove(); return ok; },
   digits: s => String(s==null?'':s).replace(/\D/g,''),              // 숫자만 (전화번호 · 예약번호 견주기)
   trimEdge: s => String(s==null?'':s).replace(/^[\s​-‍⁠﻿]+|[\s​-‍⁠﻿]+$/g,''),   // 맨 앞 · 맨 뒤 빈칸만 뺌 (띄어쓰기 · 탭 · 줄바꿈 · 전각 빈칸 · 폭 없는 빈칸 · BOM) · 가운데는 그대로 (헌법 열넷)
+  //  openIcon(속성, {label, href, sm}) = 그 곳으로 가는 ↗ 화살표 아이콘 단추 HTML (2026-12-04 운영팀 「열기 버튼을 우측 위로 향하는 화살표로」 · 헌법 스물 · 모양 = .ic-btn 헌법 열)
+  //   label = 말풍선 · 화면 읽기 이름(기본 「열기」) · href 를 주면 <a> · sm = 「btn sm」 줄에 둘 때 그 높이(28) · 그림은 누름을 받지 않음(누르면 단추 자신의 data-… 가 e.target)
+  openIcon: (attrs, o) => { o=o||{}; const L=SY.esc(o.label||'열기'), cls='ic-btn ic-go'+(o.sm?' sm':'');
+    const svg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" pointer-events="none"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>';
+    return o.href!=null ? `<a class="${cls}" href="${SY.esc(o.href)}" title="${L}" aria-label="${L}" ${attrs||''}>${svg}</a>` : `<button type="button" class="${cls}" title="${L}" aria-label="${L}" ${attrs||''}>${svg}</button>`; },
   help: (btn, fn) => { if(btn) btn._syHelp = fn; },   // 기능 설명 ? 단추에 설명 글을 만드는 함수를 건다 — 올리면 · 누르면 공통 말풍선으로 (헌법 열하나 · 맨 아래 「말풍선」)
   key: s => String(s==null?'':s).replace(/\s/g,'').toLowerCase(),    // 견주기용 글자 (빈칸 없애고 소문자)
   won: n => Math.round(+n||0).toLocaleString('ko-KR'),               // 금액 글자 12,345 (원 단위 반올림)
@@ -665,7 +670,7 @@ const SY_AUTO = (function(){
       + (w.src ? R(x+28, 91, Math.min(100, 12+w.src.length*8), 11, '--pine', '', 5.5) + T(x+34, 99, cut(w.src, 11), {fs:7, w:600, c:'--white'}) : T(x+28, 99, '마감 오늘', {fs:7, c:'--muted'})) + lines(x+10, 114, 2, 120);
     // popup
     return frame(x, '화면') + lines(x+10, 32, 9, 120) + R(x, 22, 150, 122, '--overlay', '', 0) + R(x+14, 46, 122, 66, '--white', '--line', 5)
-      + T(x+22, 62, cut(row, 19), {fs:8.5, w:700}) + lines(x+22, 70, 2, 90) + R(x+92, 92, 38, 14, '--pine', '', 4) + T(x+111, 101.5, '열기', {fs:7.5, w:600, c:'--white', mid:1}); }
+      + T(x+22, 62, cut(row, 19), {fs:8.5, w:700}) + lines(x+22, 70, 2, 90) + `<path d="M${x+114} 104 ${x+124} 94M${x+116} 94h8v8" style="stroke:var(--muted);stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round"/>`; }   // 그 곳으로 가는 ↗ (헌법 스물)
   const wf = x => { const w={...(x.wf||{}), cat:x.cat}; return `<svg class="sy-awf" viewBox="0 0 334 148" role="img" aria-label="${esc((w.from||'')+' · '+(w.act||'')+' → '+(w.row||''))}">`
     + frame(4, w.from||x.where) + lines(14, 32, 3, 120) + hl(12, 70, 134, w.act||x.when) + lines(14, 100, 3, 120)
     + `<path d="M158 80h12" style="stroke:var(--pine);stroke-width:2.2;fill:none"/><path d="M168 74l7 6-7 6z" style="fill:var(--pine)"/>`
@@ -681,7 +686,7 @@ const SY_AUTO = (function(){
         go:{label:`${TC} › ${name}`, href:TCGO}, wf:{from:'단체 예약', act:'조건이 맞음', to:'task', row:name}}); });
     return out; }
   const rowHTML = x => `<li class="sy-arow${x.off ? ' off' : ''}" data-aid="${esc(x.id)}" data-aq="${esc([x.name, x.cat, kindTxt(x), x.where, x.when, x.due, x.who, x.go ? x.go.label : '', x.id].join(' ').toLowerCase())}"><div class="sy-ahead">${tag(byId[x.id] ? x.id : x.cat)}<b class="sy-aname" title="${esc(tip(x))}">${esc(x.name)}</b><span class="sy-akind">${esc(kindTxt(x))}${x.off ? ' · 꺼짐' : ''}</span>`
-    + `<span class="sy-abtns"><button type="button" class="btn sm" data-adet aria-expanded="false">자세히 보기</button>${x.go && x.go.href ? `<a class="btn sm" href="${esc(x.go.href)}" title="${esc(x.go.label)}">설정 열기</a>` : ''}</span></div>`
+    + `<span class="sy-abtns"><button type="button" class="btn sm" data-adet aria-expanded="false">자세히 보기</button>${x.go && x.go.href ? SY.openIcon('', {href:x.go.href, label:`설정 열기 · ${x.go.label}`, sm:1}) : ''}</span></div>`
     + `<div class="sy-adet" hidden>${wf(x)}<dl><dt>어디에</dt><dd>${esc(kindTxt(x))}</dd><dt>언제</dt><dd>${esc(x.when)}</dd><dt>마감</dt><dd>${esc(x.due)}</dd><dt>누구에게</dt><dd>${esc(x.who)}</dd><dt>설정</dt><dd>${esc(x.go ? x.go.label : '따로 없음')}</dd></dl></div></li>`;
   const ul = A => `<ul class="sy-alist">${A.map(rowHTML).join('')}</ul><p class="sy-anone" hidden>찾는 알림이 없습니다.</p>`;
   //  찾기 칸 (창 오른쪽 위 · 2026-12-04 운영팀 「각 창에서 검색할 수 있도록 · 오른쪽 정렬」): 이름 · 구분 · 대분류 · 언제 · 누구에게 · 설정 곳에 든 글자로 모든 항목의 줄을 거름

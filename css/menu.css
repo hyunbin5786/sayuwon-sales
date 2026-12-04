@@ -306,6 +306,9 @@ button.ic-btn,label.ic-btn,.ic-btn{display:inline-flex;align-items:center;justif
 button.ic-btn:hover,label.ic-btn:hover,.ic-btn:hover{background:var(--bg);color:var(--ink)}
 .ic-btn:focus-visible,.ic-btn:has(input:focus-visible){outline:2px solid var(--pine);outline-offset:1px}
 @media (max-width:700px){ button.ic-btn,label.ic-btn,.ic-btn{width:38px;height:38px} .ic-btn svg{width:24px;height:24px} }
+/* 그 곳으로 가는 ↗ 화살표 (2026-12-04 · 헌법 스물 · 「열기」 글자 단추 대신) = SY.openIcon(속성) · 「btn sm」 줄 안이면 {sm:1} → 그 줄 높이(28 · 헌법 열여덟) */
+.ic-btn.sm,button.ic-btn.sm{width:var(--btn-sm-h);height:var(--btn-sm-h)} .ic-btn.sm svg{width:18px;height:18px}
+a.ic-btn{text-decoration:none}
 /* 드롭다운 공통 모양 (2026-12-03 운영팀 「우리가 계속 사용하던 드롭다운 서식을 모듈로 만들어서 끌어오게」) — 흰 바탕 · 얇은 선 · 둥근 모서리 · 글자 13 · 높이 34(입력 칸 · 보통 버튼과 같음)
    쓰는 법: <select class="sy-sel"> · 담당 고르기 단추 SY.whoBtn({…, cls:'sy-sel'}) — 화면 CSS 에서 너비 · 자리만 정한다 · 0 점수(:where)라 화면 쪽 규칙이 이긴다
    제목 줄 안(칸 제목 바로 옆)의 드롭다운 = class="sy-sel in-head" — 그 줄의 작은 단추와 같은 높이(--head-ctl-h 24) · 글자 12 · 폭은 고른 글자만큼(field-sizing) (2026-12-03 첫 화면 개인 업무) */
