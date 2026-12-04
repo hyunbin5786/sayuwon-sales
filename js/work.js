@@ -108,7 +108,7 @@
   $('#ruleTeam').addEventListener('change', e=>{ if(!W) ruleOpen(e.target.value); });
   function render(){
     $('#ymLabel').textContent=ymLab(ym); teamPaint();
-    const st=$('#state'), R=cmRuleOf(), own=SY.names(R.owner);
+    const st=$('#state'), R=cmRuleOf(), own=SY.names(ownOf(R, team||''));
     st.innerHTML = (W ? (W.fixed ? `<span class="wk-tag ok">확정</span><small>${esc(SY.dateDisp(String(W.fixed.at||'').slice(0,10)))} · ${esc(W.fixed.by||'')}</small>` : `<span class="wk-tag">작성 중</span>`) : '')
       + (own.length ? `<small>담당 ${esc(own.join(', '))}</small>` : '');
     $('#fixBtn').hidden = !W || !!W.fixed; $('#ruleBtn').hidden = !W; $('#logBtn').hidden = !W; $('#gridXl').hidden = !W; $('#sumBtn').classList.toggle('wk-deny', !isAdm()); admPaint();
@@ -272,7 +272,7 @@
   //   고르기 = 머리줄 「근무 집계」 왼쪽 드롭다운 하나 (2026-12-03 운영팀 「근태 관리자 버튼을 없애고 그냥 근무 집계 좌측에 드롭다운만 · 지난번과 같은 형식으로」 · SY.whoBtn · 고르면 바로 저장)
   let admThenSum=false;
   const admPaint = () => { const box=$('#admPick'); if(!box) return; const A=attAdm();
-    box.innerHTML = SY.whoBtn({sel:A, names:memNames, def:'선택', need:1, attrs:'data-admfirst="1" aria-label="근태 관리자"'+(isAdm() ? '' : ' disabled'), cls:'sy-sel wk-admpick', title:A.length ? A.map(show).join(', ') : '근태 관리자 선택'});
+    box.innerHTML = SY.whoBtn({sel:A, names:memNames, only:memNames.filter(n=>inTeam(n, team||'')), outLab:'이 팀 밖', def:'선택', need:1, attrs:'data-admfirst="1" aria-label="근태 관리자"'+(isAdm() ? '' : ' disabled'), cls:'sy-sel wk-admpick', title:A.length ? A.map(show).join(', ') : '근태 관리자 선택'});
     const b=box.firstElementChild; if(b && A.length) b.textContent=`${show(A[0])}${A.length>1 ? ` 외 ${A.length-1}` : ''}`; };
   document.addEventListener('sy-who', async e=>{ if(e.detail.ds.admfirst==null) return; const L=e.detail.list.slice(); if(!L.length) return;
     const t=team||'', tn=t ? teamLab(t)+' ' : '';   // 보고 있는 팀의 근태 관리자 (팀 없음 = 예전 attAdmins)
@@ -921,22 +921,25 @@
   let alOwn='', alBase='', lvtD=[], attOn=true;
   const cmHistOf = () => hist(CMID)||{};
   const cmRuleOf = () => ((cmHistOf().rules||[]).find(r=>r.id==='work')) || {};
+  //  담당은 근무표 팀마다 따로 (2026-12-04 운영팀 「담당자는 팀마다 달라야 · 그 팀 소속이어야」): rules 'work' 의 ownerBy {팀 id: 이름} · 그 팀 값이 없으면 예전 하나뿐인 owner(팀 없음 근무표도 owner)
+  //   후보 = 보고 있는 근무표 팀의 멤버만 · 한 명 · 다음 달 근무표 만들기 공통 업무도 팀마다 하나(js/portal.js · 열쇠 「YYYY-MM|팀 id」)
+  function ownOf(R, t){ return t && R.ownerBy && Object.prototype.hasOwnProperty.call(R.ownerBy, t) ? String(R.ownerBy[t]||'') : String(R.owner||''); }
   const lvtClean = () => lvtD.map(x=>({kind:x.kind, t:String(x.t||'').trim(), due:x.due, ...(x.go ? {go:x.go} : {})})).filter(x=>x.t);
   const alSnap = () => JSON.stringify([$('#alOn').checked, SY.names(alOwn).join(','), lvtClean(), attOn, SY_AUTO.switchSnap($('#attSwBox'))]);   // 끝 = 「근태 알림」 켜기 · 끄기 (근무표 변경 · 퇴근 안 찍은 날 · 쉬는 날 출근 확인 — SY_AUTO · 2026-12-04)
   const alDirty = () => $('#alSave').classList.toggle('dirty', alSnap()!==alBase);
-  const alPaintOwn = () => { $('#alOwnBox').innerHTML=SY.whoBtn({sel:SY.names(alOwn), names:memNames, def:'없음 (공통 업무)', one:1, team:1, attrs:'data-alown="1"', cls:'wk-who sy-sel'}); };
+  const alPaintOwn = () => { $('#alOwnBox').innerHTML=SY.whoBtn({sel:SY.names(alOwn), names:memNames, only:memNames.filter(n=>inTeam(n, team||'')), outLab:'이 팀 밖', def:'없음 (공통 업무)', one:1, attrs:'data-alown="1"', cls:'wk-who sy-sel'}); };
   const lvtDraw = () => { $('#lvtTbl').innerHTML = `<colgroup><col class="k"><col><col class="d"><col class="x"></colgroup><thead><tr><th>휴가 종류</th><th>과업</th><th>마감</th><th></th></tr></thead><tbody>`
     + `<tr><td>근무일</td><td>퇴근 찍기</td><td>그날</td><td><label class="wk-lvton" title="퇴근 찍기 과업 켜기"><input type="checkbox" id="lvtAtt"${attOn ? ' checked' : ''}></label></td></tr>`
     + lvtD.map((x, i)=>`<tr><td>${esc(x.kind)}</td><td><input data-lvtt="${i}" value="${esc(x.t)}" maxlength="40" data-ime="ko" aria-label="과업 이름"></td><td><select data-lvtd="${i}" aria-label="마감">${Object.entries(LVT_DUE).map(([k, l])=>`<option value="${k}"${k===x.due ? ' selected' : ''}>${l}</option>`).join('')}</select></td><td><button type="button" class="wk-x" data-lvtx="${i}" title="빼기" aria-label="빼기">×</button></td></tr>`).join('')
     + `</tbody>`; };
-  function alBtnText(){ const R=cmRuleOf(); SY.bell($('#alBtn'), {off:R.on===false, title:R.on===false ? '다음 달 근무표 만들기 알림 (꺼짐)' : `다음 달 근무표 만들기 알림 · 매월 마지막 주 월요일${SY.names(R.owner).length ? ' · 담당 '+SY.names(R.owner).join(', ') : ''}`}); }   // 종 아이콘 「알림」 (공통 단추 · 헌법 스물둘)
+  function alBtnText(){ const R=cmRuleOf(); SY.bell($('#alBtn'), {off:R.on===false, title:R.on===false ? '다음 달 근무표 만들기 알림 (꺼짐)' : `다음 달 근무표 만들기 알림 · 매월 마지막 주 월요일${SY.names(ownOf(R, team||'')).length ? ' · 담당 '+SY.names(ownOf(R, team||'')).join(', ') : ''}`}); }   // 종 아이콘 「알림」 (공통 단추 · 헌법 스물둘)
   function alList(){   // 알림 날짜 표 — 「다음 달 근무표 만들기」 항목 안 (2026-12-04 운영팀 「알림 일정은 없애고 하나로」 · 저장하는 값은 그대로 commondb rules 'work')
     const on=$('#alOn').checked, done=(cmHistOf().done||{}).work||{}, base=today.slice(0,7);
     const L=on ? [0,1,2].map(k=>{ const m=opsYmAdd(base, k), due=opsWorkLastMon(m), nx=opsYmAdd(m, 1), d=done[nx]; return {due, nx, st: opsWorkAllFixed(items, nx) ? '확정됨' : d ? (d.to ? '배정' : '끝냄') : due<=today ? '나감' : '예정', to: d && d.to ? d.to : (SY.names(alOwn).join(', ') || '공통 업무')}; }) : [];
     $('#alList').innerHTML = `<thead><tr><th>알림 날짜</th><th>근무표</th><th>받는 곳</th></tr></thead><tbody>`
       + (L.length ? L.map(a=>`<tr><td>${esc(SY.dateDisp(a.due))}</td><td>${esc(ymLab(a.nx))}</td><td>${esc(a.to)}<small>${a.st}</small></td></tr>`).join('') : `<tr><td colspan="3" class="empty">알림이 꺼져 있습니다.</td></tr>`) + `</tbody>`; }
   $('#alBtn').onclick = async () => { const b=$('#alBtn'); b.disabled=true; try{ const j=await SY.list(); items=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]); cfg=hist(CFG)||cfg; }catch(_){} b.disabled=false;
-    const R=cmRuleOf(); $('#alOn').checked=R.on!==false; alOwn=String(R.owner||''); alPaintOwn();
+    const R=cmRuleOf(); $('#alOn').checked=R.on!==false; alOwn=ownOf(R, team||''); alPaintOwn();
     lvtD=lvtOf().map(x=>({...x})); attOn=cfg.attOutTask!==false; $('#lvtKind').innerHTML=OPS_LV_KINDS.map(k=>`<option>${esc(k)}</option>`).join(''); $('#lvtTitle').value=''; $('#lvtDue').value='reg'; lvtDraw();
     $('#attSwBox').innerHTML=SY_AUTO.switchHTML(['attsch','attmiss','attoff'], items);
     showErr('#alErr', ''); alBase=alSnap(); alDirty(); alList(); SY.setWin($('#alModal'), {alerts:['work','lvt','attsch','attmiss','attoff']}); SY.setShow($('#alModal'), 'set'); openM('#alModal'); };   // 사이드바 설정 창 (헌법 열둘)
@@ -951,8 +954,8 @@
   $('#lvtTitle').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); lvtAddNow(); } });
   document.addEventListener('sy-who', e=>{ if(e.detail.ds.alown==null || $('#alModal').hidden) return; alOwn=e.detail.list.join(', '); alPaintOwn(); alDirty(); alList(); });
   $('#alSave').onclick = async () => { if(alSnap()===alBase){ closeM('#alModal'); return; } const B=JSON.parse(alBase), on=$('#alOn').checked, owner=SY.names(alOwn).join(', '), L=lvtClean(), b=$('#alSave'); b.disabled=true;
-    try{ if(on!==B[0] || SY.names(alOwn).join(',')!==B[1]){ const what=`다음 달 근무표 만들기 알림 ${on?'켜짐':'꺼짐'} · 담당 ${owner||'없음'} (근무일정표 화면)`;
-        await putRow(CMID, CMTYPE, h=>{ h=h||{}; const rules=(Array.isArray(h.rules)?h.rules:[]).map(r=>({...r})), i=rules.findIndex(r=>r.id==='work'), nr={...(i>=0 ? rules[i] : {id:'work', sys:1}), on, owner};
+    try{ if(on!==B[0] || SY.names(alOwn).join(',')!==B[1]){ const what=`다음 달 근무표 만들기 알림 ${on?'켜짐':'꺼짐'} · ${team ? teamLab(team)+' ' : ''}담당 ${owner||'없음'} (근무일정표 화면)`; const tt=team||'';
+        await putRow(CMID, CMTYPE, h=>{ h=h||{}; const rules=(Array.isArray(h.rules)?h.rules:[]).map(r=>({...r})), i=rules.findIndex(r=>r.id==='work'), nr={...(i>=0 ? rules[i] : {id:'work', sys:1}), on}; if(tt) nr.ownerBy={...(nr.ownerBy||{}), [tt]:owner}; else nr.owner=owner;
           if(i>=0) rules[i]=nr; else rules.push(nr); return {...h, rules, log:[...(h.log||[]), {at:new Date().toISOString(), by:me, what}].slice(-200)}; }, `공통 업무 알림 · 다음 달 근무표 만들기 알림 ${on?'켜짐':'꺼짐'}`); }
       if(JSON.stringify([L, attOn])!==JSON.stringify([B[2], B[3]])){ const what=`휴가 · 근태 과업: ${L.map(x=>`${x.kind} ${x.t}(${LVT_DUE[x.due]})`).join(' · ') || '없음'} · 퇴근 찍기 ${attOn ? '켜짐' : '꺼짐'}`;
         const next=await putRow(CFG, CFGT, h=>{ h=h||{}; return {...h, lvTasks:L, lvtFuel:true, attOutTask:attOn, log:[...(h.log||[]), {at:new Date().toISOString(), by:me, what}].slice(-200)}; }, '근무일정표 설정 · 휴가 · 근태 과업'); if(next) cfg=next; }

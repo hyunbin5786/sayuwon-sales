@@ -110,7 +110,7 @@ function opsCmEnded(d, items, today=opsToday()){ const c=d && d.cm; if(!c || !c.
     if(c.id==='promo'){ const P=H('promodb'); return keys.every(k=>{ const kind=String(k).split('|').pop(), n=+kind.slice(1)||0; return !opsPromoAlerts(P, today, n ? [n] : null).some(a=>a.id+'|'+a.kind===k); }); }
     if(c.id==='agency'){ const A=H('agencydb'); return !!A && keys.every(k=>{ const p=opsAggOfLabel(k); return p ? opsAggHas(A, p) : (A.records||[]).some(r=>r.label===k); }); }
     if(c.id==='cancel'){ const R=opsCxRows(items); return keys.every(k=>{ const r=R.find(x=>x.id===k); return !r || !!r.done; }); }   // 예약 취소 요청이 처리 완료(또는 없어짐) — 2026-11-30
-    if(c.id==='work') return keys.every(k=>opsWorkAllFixed(items, k));   // 팀마다 있으면 모두 (2026-12-03)   // 다음 달 근무표가 확정되면 (2026-12-01 · js/work.js)
+    if(c.id==='work') return keys.every(k=>{ const [ym, t]=String(k).split('|'); if(!t) return opsWorkAllFixed(items, ym); const r=opsWorkRows(items, ym).find(x=>x.team===t); return !!(r && r.W && r.W.fixed); });   // 「YYYY-MM|팀 id」 = 그 팀 근무표만 (2026-12-04 · 팀마다 담당)   // 팀마다 있으면 모두 (2026-12-03)   // 다음 달 근무표가 확정되면 (2026-12-01 · js/work.js)
     if(c.id==='ment'){ const L=((H('mentdb')||{}).items)||[]; return keys.every(k=>{ const i=String(k).lastIndexOf('|'), m=L.find(x=>x.id===String(k).slice(0,i)); return !m || String(m.until||'')!==String(k).slice(i+1); }); }   // 통화멘트 점검: 그 멘트가 없어졌거나 유효기간을 고침 (2026-12-03 · js/ment.js)
     if(c.id==='stock'){ const S=H('stockcfg'); return !!(S && S.d && S.d.next) && keys.every(k=>S.d.next!==k); }
   }catch(_){}

@@ -428,9 +428,15 @@ function commonExtra(today){ const out=[];
       out.push({kind:'공통', owner:'', cm:'cancel', cmKeys:[r.id], made, at:String(r.at||''), name:`${RC.title||'예약 취소 요청'} · ${r.name||r.no||'(이름 없음)'}`, q:[RC.title, r.name, r.no, r.phone, who, '예약 취소 요청'].join(' '), href:'cancel.html?open='+encodeURIComponent(r.id),
         tasks:[{title:`${r.date ? opsDateLabel(r.date)+' 방문 · ' : ''}${who ? who+' (멤버 아님) · ' : ''}${RC.text||'담당자를 정해 취소 처리'}`, due:made}]}); }); }
   // 다음 달 근무표 만들기 (2026-12-01 · 운영팀 요청 「매월 마지막 주 월요일」): 이번 달 마지막 월요일부터 · 다음 달 근무표(workYYYYMM)를 「확정」하면 빠짐 · 담당(rules 의 work.owner · 근무일정표 머리줄 「알림」)이 있으면 그 사람의 개인 업무(cmAuto) · 누르면 그 달 근무표(work.html?open=)
-  if(cmOn('work') && !devOff('work.html')){ const RW=cmRule('work'), ym=today.slice(0,7), lm=opsWorkLastMon(ym), nx=opsYmAdd(ym, 1);
-    if(today>=lm && !opsWorkAllFixed(lastItems, nx)) out.push({kind:'공통', owner:'', cm:'work', cmKeys:[nx], made:lm, name:`${RW.title||'다음 달 근무표 만들기'} · ${+nx.slice(0,4)}년 ${+nx.slice(5)}월`, q:'근무표 근무일정표 '+(RW.title||''), href:'work.html?open='+nx,
-      tasks:[{title:RW.text||'', due:lm}]}); }
+  //  팀마다 하나 (2026-12-04 운영팀 「담당자는 팀마다 달라야」): 이번 달 · 다음 달에 팀 근무표(work…t…)가 있는 팀마다 열쇠 「YYYY-MM|팀 id」 · 담당 = rules work.ownerBy[팀](없으면 예전 owner · js/work.js 알림 창) · 그 팀 다음 달 근무표를 확정하면 빠짐(opsCmEnded)
+  //   팀 근무표가 하나도 없으면(예전) 전처럼 하나(열쇠 「YYYY-MM」 · 모두 확정되면 빠짐)
+  if(cmOn('work') && !devOff('work.html')){ const RW=cmRule('work'), ym=today.slice(0,7), lm=opsWorkLastMon(ym), nx=opsYmAdd(ym, 1), nm=`${RW.title||'다음 달 근무표 만들기'} · ${+nx.slice(0,4)}년 ${+nx.slice(5)}월`;
+    const TS=[...new Set([...opsWorkRows(lastItems, ym), ...opsWorkRows(lastItems, nx)].map(r=>r.team).filter(Boolean))], TH=histOf('teamdb'), OB=RW.ownerBy||{};
+    if(today>=lm && !TS.length && !opsWorkAllFixed(lastItems, nx)) out.push({kind:'공통', owner:'', cm:'work', cmKeys:[nx], made:lm, name:nm, q:'근무표 근무일정표 '+(RW.title||''), href:'work.html?open='+nx,
+      tasks:[{title:RW.text||'', due:lm}]});
+    if(today>=lm) TS.forEach(t=>{ const r=opsWorkRows(lastItems, nx).find(x=>x.team===t); if(r && r.W && r.W.fixed) return; const tn=opsTeamName(TH, t)||'지운 팀';
+      out.push({kind:'공통', owner:'', cm:'work', cmKeys:[nx+'|'+t], made:lm, name:`${nm} · ${tn}`, q:'근무표 근무일정표 '+tn+' '+(RW.title||''), href:`work.html?open=${nx}&team=${t}`,
+        ...(Object.prototype.hasOwnProperty.call(OB, t) ? {to:String(OB[t]||''), toOnly:1} : {}), tasks:[{title:RW.text||'', due:lm}]}); }); }
   // 사번 입력 (2026-12-01 · 운영팀 요청 「보조시스템에 없는 사람은 이름만 넣어 두고 사번을 넣으라는 공통 업무」): 임시 사번(NEW-…)인 멤버 한 사람 = 공통 업무 하나 · 멤버관리에서 사번을 넣으면 그 멤버가 바뀌어 빠짐 · 누르면 멤버관리(index.html#members)
   if(cmOn('newmem')){ const RN=cmRule('newmem');
     ((typeof dashData!=='undefined' && dashData && dashData.newmem)||[]).forEach(m=>{ const made=/^\d{4}-\d{2}-\d{2}/.test(m.added||'') ? String(m.added).slice(0,10) : today;

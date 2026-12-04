@@ -153,8 +153,11 @@ const SY = Object.freeze({
   //   이미 고른 사람이 팀 밖이면 지우지 않고 단추를 경고 글자색(.whopick.out) · 목록에 「(볼 수 있는 팀 밖)」 — 다시 고르게 · 팀 자료가 늦게 오면 그린 단추도 다시 맞춤(whoTeam)
   whoBtn: o => { const sel=SY.names(o.sel), lab = sel.length ? sel[0]+(sel.length>1 ? ` 외 ${sel.length-1}` : '') : (o.def||'담당 없음');
     const tip = o.title || (sel.length ? (o.what||'담당')+': '+sel.join(', ') : (o.what||'담당')+' 고르기'), tk = o.team===1||o.team===true ? '' : String(o.team||'');
-    const t = o.team ? SY.whoTeam({sel, all:SY.names(o.names), key:tk, tip}) : {names:SY.names(o.names), outs:[], title:tip};
-    return `<button type="button" class="whopick${o.cls?' '+o.cls:''}${sel.length?'':' def'}${t.outs.length?' out':''}" ${o.attrs||''} data-wsel="${SY.esc(JSON.stringify(sel))}" data-wnames="${SY.esc(JSON.stringify(t.names))}" data-wdef="${SY.esc(o.def||'')}"${o.what?` data-wwhat="${SY.esc(o.what)}"`:''}${o.need?' data-wneed="1"':''}${o.one?' data-wone="1"':''}${o.team?` data-wout="볼 수 있는 팀 밖" data-wteam="${SY.esc(tk)}" data-wall="${SY.esc(JSON.stringify(SY.names(o.names)))}" data-wtip="${SY.esc(tip)}"`:''} title="${SY.esc(t.title)}" aria-haspopup="true">${SY.esc(lab)}</button>`; },
+    //  only:[이름] · outLab:'이 팀 밖' = 후보를 화면이 직접 정함(근무일정표 = 보고 있는 근무표의 팀 · 2026-12-04) — 팀 밖 표시는 team 과 같음
+    const ol = o.outLab || '볼 수 있는 팀 밖', t = o.only ? (()=>{ const ok=SY.names(o.only), names=SY.names(o.names).filter(n=>ok.includes(n)), outs=sel.filter(n=>!names.includes(n));
+        return {names, outs, title: outs.length ? tip+' — '+outs.join(', ')+': '+ol+' · 다시 골라 주세요' : tip}; })()
+      : o.team ? SY.whoTeam({sel, all:SY.names(o.names), key:tk, tip}) : {names:SY.names(o.names), outs:[], title:tip};
+    return `<button type="button" class="whopick${o.cls?' '+o.cls:''}${sel.length?'':' def'}${t.outs.length?' out':''}" ${o.attrs||''} data-wsel="${SY.esc(JSON.stringify(sel))}" data-wnames="${SY.esc(JSON.stringify(t.names))}" data-wdef="${SY.esc(o.def||'')}"${o.what?` data-wwhat="${SY.esc(o.what)}"`:''}${o.need?' data-wneed="1"':''}${o.one?' data-wone="1"':''}${o.only?` data-wout="${SY.esc(ol)}"`:''}${o.team && !o.only?` data-wout="볼 수 있는 팀 밖" data-wteam="${SY.esc(tk)}" data-wall="${SY.esc(JSON.stringify(SY.names(o.names)))}" data-wtip="${SY.esc(tip)}"`:''} title="${SY.esc(t.title)}" aria-haspopup="true">${SY.esc(lab)}</button>`; },
   //  팀으로 좁힌 담당 후보 · 팀 밖인 고른 사람 · 말풍선 — x = {sel, all, key, tip} · 단추(.whopick[data-wteam])를 주면 그 단추를 지금 팀 자료로 다시 맞춤
   whoTeam: x => { const el = x && x.nodeType===1 ? x : null; let sel=[], all=[]; if(el){ try{ sel=JSON.parse(el.dataset.wsel||'[]'); all=JSON.parse(el.dataset.wall||'[]'); }catch(_){} }
     const key = el ? el.dataset.wteam||'' : x.key||'', tip = el ? el.dataset.wtip||'' : x.tip||''; if(!el){ sel=x.sel; all=x.all; }

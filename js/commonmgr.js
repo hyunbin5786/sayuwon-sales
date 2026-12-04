@@ -140,7 +140,8 @@ const cmAutoId = r => 'cma'+cmHash(r.cm+'|'+(r.cmKeys||[]).join(','));
 const CM_DAILY = ['dstatus','dnaver','dprep'];   // 아침 하루 작업 (2026-12-04 · js/dailyguard.js): 담당 = 그날 나의 할일 「운영」에 업무가 들어가는 사람 — 개인 업무로 옮기지 않고 공통 업무에 남음 (하면 저절로 빠지게)
 function cmAutoTo(r, names){ if(!r.cm || CM_NO_OWNER.includes(r.cm) || CM_DAILY.includes(r.cm)) return [];
   const na=cmHist().noauto||{}; if((r.cmKeys||[]).some(k=>na[r.cm+'|'+k])) return [];
-  for(const t of [r.to, cmRule(r.cm).owner]){ const L=SY.names(t).filter(n=>names.includes(n)); if(L.length) return L; } return []; }
+  //  toOnly = 그 줄이 담당을 정했음(비었어도 알림 담당으로 넘어가지 않음 · 근무표 팀 담당 2026-12-04)
+  for(const t of r.toOnly ? [r.to] : [r.to, cmRule(r.cm).owner]){ const L=SY.names(t).filter(n=>names.includes(n)); if(L.length) return L; } return []; }
 const cmAutoBusy=new Set();
 async function cmAuto(list, names){
   const L=(list||[]).map(r=>({r, to:cmAutoTo(r, names||[]), k:cmAutoId(r)})).filter(x=>x.to.length && !cmAutoBusy.has(x.k)); if(!L.length) return;
