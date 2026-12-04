@@ -1436,7 +1436,7 @@ body:has(.modal:not([hidden]),.sy-set:not([hidden])) #fakeBar{display:none}   /*
 @media (max-width:700px){
   /* 2026-12-04 운영팀 「위아래 옆을 다 채우지 말고 좀 여백을 둬서 모달인 것처럼」: 단체 화면에서 연 나의 할일도 다른 화면(css/mypop.css)과 같은 여백 있는 창 — 위 · 아래 12 · 옆 8 · 창 안에서만 스크롤
      (2026-12-03 의 「머리줄 아래부터 채움 · ☰ 메뉴가 늘 눌림」을 바꿈) */
-  html:not(.my-only):not(.my-embed) #myModal{align-items:stretch;overflow:hidden;padding:calc(24px + env(safe-area-inset-top,0px)) 16px calc(24px + env(safe-area-inset-bottom,0px))}   /* 같은 날 「2배」: 위 · 아래 24 · 옆 16 */
+  html:not(.my-only):not(.my-embed) #myModal{align-items:stretch;overflow:hidden;padding:calc(72px + env(safe-area-inset-top,0px)) 16px calc(72px + env(safe-area-inset-bottom,0px))}   /* 같은 날 「2배」 → 「위아래 3배」: 위 · 아래 72 · 옆 16 */
   html:not(.my-only):not(.my-embed) #myModal > section{width:100%;max-height:none;margin:0;box-sizing:border-box;border-radius:var(--r-10);box-shadow:var(--shadow-4);overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
   html.my-only #myModal{padding:10px 10px 24px}
   #myModal > section > h2{flex-wrap:wrap;gap:8px;align-items:center}
