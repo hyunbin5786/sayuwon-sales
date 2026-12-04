@@ -1371,7 +1371,7 @@ html.book-guest #bookAll tr{cursor:default}
 #fakeBar b{color:var(--blue-39)}
 #fakeBar .btn{min-height:var(--btn-sm-h,28px);padding:2px var(--btn-sm-px,10px);font-size:var(--fs-12)}
 /* ===== 추후과업 메시지 관리 (2026-11-25 다시): 넓은 창 · 왼쪽 과업 목록 · 오른쪽 그 과업의 칸들(카드) · 「한눈에 보기」 표 ===== */
-#tcfgModal .tcfg-win{--set-w:1320px;--set-h:2000px}   /* 2026-12-03 공통 설정 창(.sy-setwin · 헌법 열둘) — 표가 넓어 창을 크게 · 사이드바 · 머리줄 모양은 css/menu.css */
+#tcfgModal .tcfg-win{--set-w:1320px;--set-h:2000px}   /* 2026-12-03 공통 설정 창(.sy-setwin · 헌법 열둘) · 사이드바 · 머리줄 모양은 css/menu.css */
 #tcfgModal .tcfg-lead{margin:0}
 #tcfgModal .tag.off{background:var(--gray-92);color:var(--yellow-56)}
 #tcfgModal .tag.chg{background:var(--yellow-96b);color:var(--yellow-42)}
@@ -1401,21 +1401,10 @@ html.book-guest #bookAll tr{cursor:default}
 #tcfgModal .tcfg-two{grid-template-columns:1fr 1fr;gap:10px}
 #tcfgModal .tcfg-two textarea.tcfg-in{height:120px;max-height:320px}
 #tcfgModal .tcfg-vars{margin:10px 0 0}
-#tcfgModal .tcfg-tablewrap{overflow:auto;border:1px solid var(--line);border-radius:var(--r-12);background:var(--white)}
-#tcfgModal .tcfg-table{width:100%;border-collapse:collapse;font-size:var(--fs-12-5)}
-#tcfgModal .tcfg-table th{position:sticky;top:0;background:var(--gray-97a);color:var(--pine);text-align:left;padding:8px;font-size:var(--fs-12);white-space:nowrap;z-index:1}
-#tcfgModal .tcfg-table td{padding:8px;border-top:1px solid var(--line);vertical-align:top;line-height:1.5}
-#tcfgModal .tcfg-table tr{cursor:pointer}
-#tcfgModal .tcfg-table tbody tr:hover td{background:var(--gray-97a)}
-#tcfgModal .tcfg-table tr.off td{color:var(--muted)}
-#tcfgModal .tcfg-table td.nm{min-width:170px}
-#tcfgModal .tcfg-table td.tx{max-width:220px;white-space:pre-wrap;color:var(--gray-30)}
-#tcfgModal .tcfg-table ol{margin:0;padding-left:16px}
 @media (max-width:900px){
   #tcfgModal .tcfg-grid,#tcfgModal .tcfg-two{grid-template-columns:1fr}
 }
 body:has(.modal:not([hidden]),.sy-set:not([hidden])) #fakeBar{display:none}   /* 팝업이 떠 있으면 가짜 예약 버튼은 숨김 (팝업 저장 버튼을 가리지 않게) */
-#tcfgModal .tcfg-table .tag{white-space:nowrap}
 /* 추후과업 메시지 관리 (2026-11-25 고침): 조건 상자가 카드 밖으로 넘치던 것 · 언제 생길지 + 마감 한 카드 · 문구 ? 도움말 */
 #tcfgModal .tcfg-conds{min-width:0;align-items:stretch;flex-wrap:nowrap}
 #tcfgModal .tcfg-cond{min-width:0;width:100%;max-width:100%;box-sizing:border-box}
@@ -1426,24 +1415,10 @@ body:has(.modal:not([hidden]),.sy-set:not([hidden])) #fakeBar{display:none}   /*
 #tcfgModal .tcfg-when .tcfg-lab{font-weight:700;color:var(--ink);margin:0 0 6px}
 #tcfgModal .tcfg-due{flex-wrap:wrap}
 #tcfgModal .tcfg-due select{max-width:100%}
-#tcfgModal .tcfg-help{width:22px;height:22px;border-radius:var(--r-circle);border:1.5px solid var(--pine);background:var(--white);color:var(--pine);font-weight:700;font-size:var(--fs-13);line-height:1;cursor:pointer;padding:0}
-#tcfgModal .tcfg-help.on{background:var(--pine);color:var(--white)}
-#tcfgModal .tcfg-helpbox{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;background:var(--gray-97a);border:1px solid var(--green-86);border-radius:var(--r-10);padding:12px 14px;margin:0 0 10px;font-size:var(--fs-13);line-height:1.6}
-#tcfgModal .tcfg-helpbox p{margin:4px 0}
-#tcfgModal .tcfg-hh{font-weight:700;display:flex;align-items:center;gap:6px}
 #tcfgModal .hb{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:var(--r-circle);font-size:var(--fs-11);font-weight:700;color:var(--white);flex:none}
 #tcfgModal .hb.a{background:var(--blue-39a)}
 #tcfgModal .hb.b{background:var(--orange-51)}
-#tcfgModal .tcfg-hdemo{grid-column:1 / -1}
-#tcfgModal .tcfg-mock{background:var(--white);border:1px solid var(--line);border-radius:var(--r-10);padding:10px 12px;max-width:560px}
-#tcfgModal .mk-h{display:flex;align-items:center;gap:8px}
-#tcfgModal .mk-ck{width:16px;height:16px;border:1.5px solid var(--yellow-62);border-radius:var(--r-4);flex:none}
-#tcfgModal .mk-due{margin-left:auto;font-size:var(--fs-12);color:var(--muted)}
-#tcfgModal .mk-desc{display:flex;align-items:center;gap:6px;font-size:var(--fs-12-5);color:var(--yellow-42);background:var(--yellow-96a);border-radius:var(--r-6);padding:3px 8px;margin:6px 0 0 24px}
-#tcfgModal .mk-note{display:flex;align-items:flex-start;gap:6px;font-size:var(--fs-12-5);background:var(--steel-soft);border-radius:var(--r-6);padding:6px 8px;margin:6px 0 0 24px}
-#tcfgModal .mk-btns{display:flex;align-items:center;gap:8px;margin:6px 0 0 24px}
-#tcfgModal .mk-btn{background:var(--pine);color:var(--white);border-radius:var(--r-6);padding:2px 10px;font-size:var(--fs-12);font-weight:700}
-@media (max-width:900px){ #tcfgModal .tcfg-when,#tcfgModal .tcfg-helpbox{grid-template-columns:1fr} }
+@media (max-width:900px){ #tcfgModal .tcfg-when{grid-template-columns:1fr} }
 #tcfgModal .tcfg-lh{display:inline-flex;align-items:center;gap:5px;font-weight:700;color:var(--ink)}
 /* 추후과업 메시지 관리 (2026-11-25): 언제 생길지 · 마감 · 담당 한 칸 / 바꿔 넣는 말 = 문구 제목 아래 · 누르면 설명 · 예시 */
 #tcfgModal .tcfg-when{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr)}
@@ -1451,12 +1426,8 @@ body:has(.modal:not([hidden]),.sy-set:not([hidden])) #fakeBar{display:none}   /*
 #tcfgModal .tcfg-vars{margin:0 0 10px;padding:8px 10px;background:var(--bg);border-radius:var(--r-8)}
 #tcfgModal .tcfg-vh{font-weight:700;font-size:var(--fs-12-5);color:var(--ink)}
 #tcfgModal .tcfg-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
-#tcfgModal .tcfg-chip{border:1px solid var(--line);background:var(--white);border-radius:var(--r-pill);padding:2px 10px;font:var(--fs-12) var(--sans);color:var(--ink);cursor:pointer}
+#tcfgModal .tcfg-chip{border:1px solid var(--line);background:var(--white);border-radius:var(--r-pill);padding:2px 10px;font:var(--fs-12) var(--sans);color:var(--ink);cursor:help}
 #tcfgModal .tcfg-chip:hover{border-color:var(--pine);color:var(--pine)}
-#tcfgModal .tcfg-chip.on{background:var(--pine);border-color:var(--pine);color:var(--white)}
-#tcfgModal .tcfg-varbox{margin-top:8px;background:var(--white);border:1px solid var(--green-86);border-radius:var(--r-8);padding:8px 10px;font-size:var(--fs-13);line-height:1.6}
-#tcfgModal .tcfg-vex{font-size:var(--fs-12-5);color:var(--muted)}
-#tcfgModal .tcfg-vex span{color:var(--ink);background:var(--gray-97a);border-radius:var(--r-4);padding:0 4px}
 @media (max-width:1100px){ #tcfgModal .tcfg-when{grid-template-columns:1fr 1fr} #tcfgModal .tcfg-wl{grid-column:1 / -1} }
 @media (max-width:900px){ #tcfgModal .tcfg-when{grid-template-columns:1fr} }
 .my-tabsel{display:none}   /* 구분 드롭다운은 휴대폰에서만 (아래) */

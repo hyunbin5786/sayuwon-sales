@@ -563,16 +563,29 @@ const SY_AUTO = (function(){
     {id:'talert', cat:'운영', kind:'popup', name:'과업 알림 창', where:'모든 화면 (PC · 휴대폰)', when:'정한 시각(처음 08:00 · 11:00 · 13:00 · 17:00)에 오늘 마감 · 지난 과업이 있으면 · 시각을 넣은 과업은 그 몇 분 전 · 시각이 지나도 안 끝냈으면 정한 간격(처음 10분)마다 다시', due:'정한 시각', who:'본인', go:{label:MYSET+' › 과업 알림', href:'index.html#sy-myset'}, wf:{from:'11:00', act:'오늘 마감 과업 있음', to:'popup', row:'오늘 마감 · 지난 과업'}},
     // ---------- 개인예약 ----------
     {id:'pcask', cat:'개인예약', kind:'task', name:'개인고객 과업 (문의 처리 현황 점검 등)', where:'개인고객 응대', when:'개인고객 통화를 처음 저장하면 · 과업을 넣으면', due:'그날 · 정한 날', who:'통화를 받은 사람 · 고른 담당', go:{label:'개인고객 응대 › 알림 관리', href:'personal.html#sy-alerts'}, wf:{from:'개인고객 응대', act:'통화 저장', to:'task', row:'문의 처리 현황 점검'}},
-    // ---------- 단체예약 (단체고객 응대의 자동 추후 과업 — 이름 · 조건 · 마감 · 끄기는 추후과업 메시지 관리) ----------
-    {id:'g:wkcheck', cat:'단체예약', kind:'task', name:'다음주 예약 점검', where:'단체고객 응대', when:'방문일이 있는 예약마다 · 미정 항목 · 안 넣은 칸 · 현장 결제 인원 확인은 세부 과업', due:'방문 전주 목요일 (답변일이 더 이르면 답변일)', who:'영업 담당', go:{label:TC, href:TCGO}, wf:{from:'단체 예약', act:'방문일 저장', to:'task', row:'다음주 예약 점검'}},
-    {id:'g:erp', cat:'단체예약', kind:'task', name:'전산 예약 · 전산 내역 대조', where:'단체고객 응대', when:'가예약 · 예약확정이 되어 전산에 넣어야 하면', due:'그날', who:'영업 담당', go:{label:TC, href:TCGO}, wf:{from:'단체 예약', act:'예약확정', to:'task', row:'전산 예약'}},
-    {id:'g:erpfix', cat:'단체예약', kind:'task', name:'전산 예약 수정', where:'단체고객 응대', when:'전산에 넣은 뒤 인원 · 날짜 · 식사 등이 바뀌면', due:'바뀐 날', who:'영업 담당', go:{label:TC, href:TCGO}, wf:{from:'단체 예약', act:'인원 바꿈', to:'task', row:'전산 예약 수정'}},
-    {id:'g:pay', cat:'단체예약', kind:'task', name:'세금계산서 · 결제링크 전송 · 입금 확인', where:'단체고객 응대', when:'결제 방식이 세금계산서 · 결제링크이면', due:'그날 · 입금 확인은 보낸 다음날', who:'영업 담당', go:{label:TC, href:TCGO}, wf:{from:'단체 예약', act:'결제링크 고름', to:'task', row:'결제링크 전송'}},
-    {id:'g:doc', cat:'단체예약', kind:'task', name:'견적서 · 거래명세서 발급', where:'단체고객 응대', when:'예약에서 견적서 · 거래명세서를 원한다고 체크하면', due:'그날', who:'영업 담당', go:{label:TC, href:TCGO}, wf:{from:'단체 예약', act:'견적서 원함 체크', to:'task', row:'견적서 발급'}},
-    {id:'g:staff', cat:'단체예약', kind:'task', name:'프로그램 · 굿즈 담당 입력 · 담당자에게 일정 전달 · 굿즈 준비', where:'단체고객 응대', when:'프로그램 · 굿즈가 들어가면 (담당이 비면 입력부터)', due:'방문 전주 금요일 · 굿즈는 방문 전날', who:'영업 담당', go:{label:TC, href:TCGO}, wf:{from:'단체 예약', act:'프로그램 넣음', to:'task', row:'담당자에게 일정 전달'}},
-    {id:'g:prep', cat:'단체예약', kind:'task', name:'단체 준비 (담당자마다)', where:'단체고객 응대', when:'프로그램 · 굿즈 담당으로 고른 사람마다', due:'방문 전날', who:'고른 담당자', go:{label:TC, href:TCGO}, wf:{from:'단체 예약', act:'담당자 고름', to:'task', row:'단체 준비 : 동행 도슨트'}},
-    {id:'g:memocheck', cat:'단체예약', kind:'task', name:'예약 메모 확인', where:'단체고객 응대', when:'영업 담당이 아닌 사람이 예약 메모를 고치거나 남기면', due:'그날', who:'영업 담당', go:{label:TC, href:TCGO}, wf:{from:'단체 예약', act:'남이 메모 고침', to:'task', row:'예약 메모 확인'}},
-    {id:'g:etc', cat:'단체예약', kind:'task', name:'몽몽마방 · 사전답사 · 대구대교구 · 예약내역 확인 등', where:'단체고객 응대', when:'몽몽마방 · 사전답사 · 대구대교구 할인 · 전날 바뀐 내용 등이 들어가면 · 직원이 더한 과업은 그 조건대로', due:'그날 (과업마다)', who:'영업 담당', go:{label:TC, href:TCGO}, wf:{from:'단체 예약', act:'몽몽마방 넣음', to:'task', row:'몽몽마방 관련 과업'}},
+    // ---------- 단체예약 (단체고객 응대의 자동 추후 과업 하나하나 — 2026-12-04 운영팀 「추후과업 메시지 관리 내용도 모아보기에 모두」)
+    //  id = 'g:' + 과업 id (js/group/09-tasks.js AUTO_TASKS) · 이름 · 조건 · 마감 · 담당 · 켜기 · 끄기는 추후과업 메시지 관리(js/taskcfg.js)에서 고침 — 여기 글은 처음 규칙
+    //  「설정 열기」 = 메시지 관리를 열고 그 과업 항목으로 (#sy-open=tcfgBtn@b:과업id) · 직원이 더한 과업은 모아보기를 열 때 그 설정 줄에서 읽어 더함(extra)
+    ...[['wkcheck','다음주 예약 점검','방문일이 있으면 · 미정 항목 · 안 넣은 칸 · 현장 결제 인원 확인은 세부 과업','방문 전주 목요일 (지났으면 전날)','방문일 저장'],
+      ['erp','전산 예약','가예약 · 예약확정이면 (전산 내역을 붙여 넣으면 끝)','그날','예약확정'],
+      ['erpcheck','전산 내역 대조 (총 금액 · 할인)','가예약 · 예약확정이면 (붙여 넣은 전산 내역의 총 금액 · 할인이 같으면 끝)','그날','예약확정'],
+      ['erpfix','전산 예약 수정','전산 등록 뒤 예약 내용(인원 · 날짜 · 품목 등)이 바뀌면','바뀐 날','인원 바꿈'],
+      ['erpkeep','전산 예약을 예약 내용대로 수정','전산 내역을 붙여 넣고 「예약 내용 그대로」를 고르면','그날','예약 내용 그대로'],
+      ['pplchk','전날 확인 변경 → 예약내역&전산 확인','저장한 예약의 관람 인원이 바뀌면 (단체 화면 · 다음날 고객 응대 준비)','그날','관람 인원 바꿈'],
+      ['tour','사전답사 전산 예약','사전 답사가 있으면','그날','사전 답사 넣음'],
+      ['mabang','몽몽마방 관련 과업','몽몽마방 인원 · 시간이 있으면 (결제 · 메뉴는 세부 과업)','그날','몽몽마방 넣음'],
+      ['progstaff','프로그램 · 굿즈 담당 입력','프로그램 · 굿즈 담당 칸이 비었으면','그날','프로그램 넣음'],
+      ['staffbrief','담당자에게 일정 전달','방문일이 있고 프로그램 · 굿즈가 있으면 (담당자마다 세부 과업)','방문 전주 금요일 (지났으면 전날)','프로그램 넣음'],
+      ['goodsprep','굿즈 준비','굿즈가 있으면','방문 전날','굿즈 넣음'],
+      ['prep','단체 준비 (담당자마다)','프로그램 · 굿즈 담당으로 고른 사람마다','방문 전날','담당자 고름','고른 담당자'],
+      ['quote','견적서 발급','견적서 요청을 체크하면','그날','견적서 원함 체크'],
+      ['stmt','거래명세서 발급','거래명세서 요청을 체크하면','그날','명세서 원함 체크'],
+      ['tax','세금계산서 발행','결제 방식이 세금계산서이면','그날','세금계산서 고름'],
+      ['linksend','결제링크 전송','결제 방식이 결제링크이면','그날','결제링크 고름'],
+      ['paycheck','입금 확인','결제 방식이 결제링크이면','결제링크 보낸 다음날','결제링크 보냄'],
+      ['clergy','대구대교구 정보 기입','대구대교구 특별 할인이 있으면','그날','대교구 할인 넣음'],
+      ['memocheck','예약 메모 확인','영업 담당이 아닌 사람이 예약 메모를 고치거나 남기면','그날','남이 메모 고침']]
+      .map(([k, name, when, due, act, who])=>({id:'g:'+k, cat:'단체예약', kind:'task', name, where:'단체고객 응대', when, due, who:who||'영업 담당 (메시지 관리에서 고른 담당)', go:{label:`${TC} › ${name}`, href:`${TCGO}@b:${k}`}, wf:{from:'단체 예약', act, to:'task', row:name}})),
   ];
   const byId = Object.fromEntries(L.map(x=>[x.id, x]));
   const get = id => byId[id] || null;
@@ -583,7 +596,12 @@ const SY_AUTO = (function(){
   const ofTask = d => { if(!d) return ''; if(d.list && d.list!=='작업') return d.list;
     if(d.acc) return listOf('acctask'); if(d.cm && d.cm.id) return listOf(byId[d.cm.id] ? d.cm.id : 'cmtask'); return ''; };
   const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-  const tip = x => `${x.name}\n언제: ${x.when}\n마감: ${x.due}\n누구에게: ${x.who}\n구분: ${x.cat}${x.go ? '\n설정: '+x.go.label : ''}`;
+  // 대분류 = 어디에 뜨나 (2026-12-04 운영팀 「나의 할일에 뜨는 것 · 팝업으로 뜨는 것을 처음 대분류에서」): 나의 할일 과업 · 첫 화면 공통 업무 · 저절로 뜨는 창
+  //  한 알림이 두 곳에 뜨면 둘 다 (공통 업무인데 담당이 있으면 담당 나의 할일에도 — who 에 「나의 할일」이 적힌 것)
+  const KIND = {task:'나의 할일', common:'공통 업무', popup:'팝업'}, KINDS = Object.keys(KIND);
+  const shows = x => !x ? [] : x.kind==='common' && /나의 할일/.test(x.who||'') ? ['common', 'task'] : [x.kind];
+  const kindTxt = x => shows(x).map(k=>KIND[k]).join(' · ');
+  const tip = x => `${x.name}\n어디에: ${kindTxt(x)}\n언제: ${x.when}\n마감: ${x.due}\n누구에게: ${x.who}\n구분: ${x.cat}${x.go ? '\n설정: '+x.go.label : ''}`;
   // 구분 이름표 (모양 css/menu.css 「자동 알림 목록」 .sy-acat) — id 나 구분 이름
   const tag = idOrCat => { const c = CATS.includes(idOrCat) ? idOrCat : cat(idOrCat), x = byId[idOrCat];
     return `<span class="sy-acat" data-acat="${esc(c)}"${x ? ` title="${esc(tip(x))}"` : ` title="나의 할일 구분: ${esc(c)}"`}>${esc(c)}</span>`; };
@@ -604,7 +622,7 @@ const SY_AUTO = (function(){
   const isOn = (id, items) => !offOf(items)[id];
   try{ if(typeof SY!=='undefined' && SY.listCached) setTimeout(()=>SY.listCached().then(I=>{ if(I && !OFF) offOf(I); }).catch(()=>{}), 0); }catch(_){}
   const switchHTML = (ids, items) => `<div class="sy-asw">${[].concat(ids).map(id=>{ const x=byId[id]; if(!x) return '';
-    return `<label class="sy-alon" title="${esc(tip(x))}"><input type="checkbox" data-asw="${esc(id)}"${isOn(id, items) ? ' checked' : ''}><span>${esc(x.name)}</span>${tag(id)}</label>`; }).join('')}</div>`;
+    return `<label class="sy-alon" title="${esc(tip(x))}"><input type="checkbox" data-asw="${esc(id)}"${isOn(id, items) ? ' checked' : ''}><span>${esc(x.name)}</span>${tag(id)}<span class="sy-akind">${esc(kindTxt(x))}</span></label>`; }).join('')}</div>`;
   const switchSnap = root => JSON.stringify([...(root||document).querySelectorAll('[data-asw]')].map(c=>[c.dataset.asw, c.checked]));
   async function switchSave(root, where){ const want=[...(root||document).querySelectorAll('[data-asw]')].map(c=>[c.dataset.asw, c.checked]);
     const j=await SY.list(), items=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]), it=items.find(x=>x.id===CMROW && !x.deleted), h=histOfCm(items)||{};
@@ -652,31 +670,42 @@ const SY_AUTO = (function(){
     + frame(4, w.from||x.where) + lines(14, 32, 3, 120) + hl(12, 70, 134, w.act||x.when) + lines(14, 100, 3, 120)
     + `<path d="M158 80h12" style="stroke:var(--pine);stroke-width:2.2;fill:none"/><path d="M168 74l7 6-7 6z" style="fill:var(--pine)"/>`
     + right(180, w) + `</svg>`; };
-  // ---------- 모아보기 창 (첫 화면 머리줄 「알림」 · SY.settings 모듈) — 구분마다 항목 하나 · 줄마다 이름표 · 말풍선 · 자세히 보기 · 설정 열기 ----------
-  const KIND = {task:'나의 할일', common:'공통 업무', popup:'저절로 뜨는 창'};
-  const rowHTML = x => `<li class="sy-arow" data-aid="${esc(x.id)}"><div class="sy-ahead">${tag(x.id)}<b class="sy-aname" title="${esc(tip(x))}">${esc(x.name)}</b><span class="sy-akind">${esc(KIND[x.kind]||'')}</span>`
+  // ---------- 모아보기 창 (첫 화면 머리줄 「알림」 · SY.settings 모듈) — 대분류(어디에 뜨나) › 구분 항목 · 줄마다 이름표 · 말풍선 · 자세히 보기 · 설정 열기 ----------
+  //  단체 추후과업은 메시지 관리의 설정 줄(taskcfg)을 읽어 바뀐 이름 · 꺼 둔 것을 보이고, 직원이 더한 과업도 한 줄씩 더함 (extra · 저장 자료는 그대로)
+  function extra(items){ let j={}; try{ const r=(items||[]).find(x=>x && x.id==='taskcfg' && !x.deleted); j=JSON.parse((r && r.history)||'{}')||{}; }catch(_){ j={}; }
+    const b=j.b && typeof j.b==='object' ? j.b : {}, cs=Array.isArray(j.c) ? j.c : [];
+    const out=L.map(x=>{ if(!x.id.startsWith('g:')) return {...x, off:!isOn(x.id, items)}; const o=b[x.id.slice(2)]||{}, t=String(o.title||'').trim();
+      return {...x, name:t || x.name, off:!!o.off, wf:{...x.wf, row:t || x.wf.row}}; });
+    cs.forEach(c=>{ if(!c || !c.id) return; const name=String(c.title||'').trim() || '(이름 없는 과업)';
+      out.push({id:'g:'+c.id, cat:'단체예약', kind:'task', name, where:'단체고객 응대', when:'직원이 더한 과업 · 메시지 관리에서 정한 조건이 맞으면', due:'메시지 관리에서 정한 마감', who:String(c.who||'').trim() || '영업 담당', off:!!c.off,
+        go:{label:`${TC} › ${name}`, href:TCGO}, wf:{from:'단체 예약', act:'조건이 맞음', to:'task', row:name}}); });
+    return out; }
+  const rowHTML = x => `<li class="sy-arow${x.off ? ' off' : ''}" data-aid="${esc(x.id)}"><div class="sy-ahead">${tag(byId[x.id] ? x.id : x.cat)}<b class="sy-aname" title="${esc(tip(x))}">${esc(x.name)}</b><span class="sy-akind">${esc(kindTxt(x))}${x.off ? ' · 꺼짐' : ''}</span>`
     + `<span class="sy-abtns"><button type="button" class="btn sm" data-adet aria-expanded="false">자세히 보기</button>${x.go && x.go.href ? `<a class="btn sm" href="${esc(x.go.href)}" title="${esc(x.go.label)}">설정 열기</a>` : ''}</span></div>`
-    + `<div class="sy-adet" hidden>${wf(x)}<dl><dt>언제</dt><dd>${esc(x.when)}</dd><dt>마감</dt><dd>${esc(x.due)}</dd><dt>누구에게</dt><dd>${esc(x.who)}</dd><dt>설정</dt><dd>${esc(x.go ? x.go.label : '따로 없음')}</dd></dl></div></li>`;
+    + `<div class="sy-adet" hidden>${wf(x)}<dl><dt>어디에</dt><dd>${esc(kindTxt(x))}</dd><dt>언제</dt><dd>${esc(x.when)}</dd><dt>마감</dt><dd>${esc(x.due)}</dd><dt>누구에게</dt><dd>${esc(x.who)}</dd><dt>설정</dt><dd>${esc(x.go ? x.go.label : '따로 없음')}</dd></dl></div></li>`;
+  const ul = A => `<ul class="sy-alist">${A.map(rowHTML).join('')}</ul>`;
   let win = null;
-  function open(c){ const sections=[{key:'all', label:`전체 (${L.length})`, html:`<ul class="sy-alist">${L.map(rowHTML).join('')}</ul>`},
-      ...CATS.map(k=>({key:k, label:`${k} (${L.filter(x=>x.cat===k).length})`, group:'구분', html:`<ul class="sy-alist">${L.filter(x=>x.cat===k).map(rowHTML).join('')}</ul>`}))];
+  async function open(c){ let items=null; try{ items=await SY.listCached(); }catch(_){}
+    const A=extra(items), sections=[{key:'all', label:`전체 (${A.length})`, html:ul(A)}];
+    KINDS.forEach(k=>{ const K=A.filter(x=>shows(x).includes(k)); CATS.forEach(ct=>{ const B=K.filter(x=>x.cat===ct); if(B.length) sections.push({key:`${k}:${ct}`, label:`${ct} (${B.length})`, group:`${KIND[k]} (${K.length})`, html:ul(B)}); }); });
     win = SY.settings({id:'syAutoWin', title:'자동 알림 모아보기', sections, active:c||'all'}); win.root.classList.add('sy-autowin');
     if(!win.root._adet){ win.root._adet=1; win.root.addEventListener('click', e=>{ const b=e.target.closest('[data-adet]'); if(!b) return; const d=b.closest('.sy-arow').querySelector('.sy-adet'), v=d.hidden; d.hidden=!v; b.setAttribute('aria-expanded', String(v)); b.textContent = v ? '접기' : '자세히 보기'; }); }
-    win.open(c||'all'); return win; }
-  // 각 화면 알림 관리 창 제목 옆 구분 이름표 (SY.setWin(창, {alerts:'id' | ['id', …]}) 이 부름)
+    win.open(sections.some(s=>s.key===c) ? c : 'all'); return win; }
+  // 각 화면 알림 관리 창 제목 옆 구분 이름표 + 대분류 글자 (SY.setWin(창, {alerts:'id' | ['id', …]}) 이 부름)
   function decorate(w){ const ids=[].concat((w._setO||{}).alerts||[]).filter(Boolean); if(!ids.length) return; const h=w.querySelector(':scope > .sy-setttl'); if(!h) return;
-    const cs=[...new Set(ids.map(i=>CATS.includes(i) ? i : cat(i)))]; let box=h.querySelector(':scope > .sy-acats');
+    const cs=[...new Set(ids.map(i=>CATS.includes(i) ? i : cat(i)))], ks=KINDS.filter(k=>ids.some(i=>shows(byId[i]).includes(k))); let box=h.querySelector(':scope > .sy-acats');
     if(!box){ box=document.createElement('span'); box.className='sy-acats'; h.appendChild(box); }
-    const html=cs.map(c=>tag(ids.length===1 && !CATS.includes(ids[0]) ? ids[0] : c)).join(''); if(box.innerHTML!==html) box.innerHTML=html; }
-  // 주소 끝 #sy-alerts = 머리줄 「알림 관리」를 엶 · #sy-open=단추id = 그 단추를 누름 (모아보기의 「설정 열기」)
-  (function(){ const h=decodeURIComponent(location.hash||''); if(!/^#sy-(alerts|open=|myset$)/.test(h)) return; const t0=Date.now();
+    const html=cs.map(c=>tag(ids.length===1 && !CATS.includes(ids[0]) ? ids[0] : c)).join('') + (ks.length ? `<span class="sy-akind">${esc(ks.map(k=>KIND[k]).join(' · '))}</span>` : ''); if(box.innerHTML!==html) box.innerHTML=html; }
+  // 주소 끝 #sy-alerts = 머리줄 「알림 관리」를 엶 · #sy-open=단추id = 그 단추를 누름 · #sy-open=단추id@항목 = 누른 뒤 설정 창의 그 항목으로 (모아보기의 「설정 열기」)
+  (function(){ const h0=decodeURIComponent(location.hash||''); if(!/^#sy-(alerts|open=|myset$)/.test(h0)) return; const t0=Date.now(), at=h0.indexOf('@'), h=at>0 ? h0.slice(0, at) : h0, sec=at>0 ? h0.slice(at+1) : '';
     //  #sy-myset = 나의 할일 창(js/menu.js openMyPop)을 열고 그 안의 「설정」(#mySetBtn) — 과업 알림 시각 (2026-12-04)
     const myset = () => { if(typeof window.openMyPop!=='function') return null; if(!window.myPopOpen || !window.myPopOpen()) window.openMyPop();
       const fr=document.querySelector('#myPop iframe, .mypop iframe'); try{ return fr && fr.contentDocument ? fr.contentDocument.getElementById('mySetBtn') : null; }catch(_){ return null; } };
     const find = () => h==='#sy-myset' ? myset() : h==='#sy-alerts' ? [...document.querySelectorAll('header .sy-albtn')].find(b=>/^알림 관리/.test(b.textContent.trim()) && b.offsetParent) : document.getElementById(h.slice(9));
-    const tick = () => { const b=find(); if(b && !b.disabled){ try{ history.replaceState(null, '', location.pathname+location.search); }catch(_){} setTimeout(()=>{ b.click(); if(h==='#sy-myset') setTimeout(()=>{ const g=b.ownerDocument.querySelector('[data-setgo="alert"]'); if(g) g.click(); }, 300); }, 150); return; } if(Date.now()-t0<10000) setTimeout(tick, 300); };
+    const go = (doc, key) => setTimeout(()=>{ const g=doc.querySelector(`.sy-setnav [data-setgo="${CSS.escape(key)}"]`); if(g) g.click(); }, 300);
+    const tick = () => { const b=find(); if(b && !b.disabled){ try{ history.replaceState(null, '', location.pathname+location.search); }catch(_){} setTimeout(()=>{ b.click(); if(h==='#sy-myset') go(b.ownerDocument, 'alert'); else if(sec) go(document, sec); }, 150); return; } if(Date.now()-t0<10000) setTimeout(tick, 300); };
     if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', ()=>setTimeout(tick, 400)); else setTimeout(tick, 400); })();
-  return Object.freeze({CATS, LIST:L, get, cat, listOf, catOfList, ofTask, tag, listTag, tip, cmSys, wf, open, decorate, isOn, switchHTML, switchSnap, switchSave, headBtn});
+  return Object.freeze({CATS, KIND, LIST:L, get, cat, shows, listOf, catOfList, ofTask, tag, listTag, tip, cmSys, wf, open, decorate, isOn, switchHTML, switchSnap, switchSave, headBtn});
 })();
 const SY_ALERT = (function(){
   const SLOT_LS='sayuwon_task_slot';
