@@ -281,6 +281,13 @@ const im=e.target.closest('.man-body img'); if(im){ const z=document.createEleme
     window.syMyPop();   // 팝업 틀을 만들어 붙임 (위 「나의 할일 팝업」 하나)
     mb.addEventListener('click', ()=>window.openMyPop());
   }
+  // 「나의 할일」 자리 고정 (2026-12-04 운영팀 「나의 할일은 이름 글씨 옆에 · 모든 헤더에서 공통의 위치에 고정」 · 헌법 열일곱): 늘 이름 바로 뒤
+  //  화면 JS 가 머리줄에 단추를 더 넣어도(알림 관리 · 담당 · 퇴근 찍기 …) 이름과 나의 할일 사이에 끼지 않게 — 머리줄이 바뀔 때마다 나의 할일을 이름 뒤로 옮김(바로 뒤면 그대로)
+  if(logged){
+    const pinMy = () => { const me=hd.querySelector('#whoName') || hd.querySelector('.me, .sys-me'), my=hd.querySelector('[data-mypop], #myOpenBtn, .smenu-my');
+      if(me && my && me.parentNode===my.parentNode && me.nextElementSibling!==my) me.after(my); };
+    pinMy(); try{ new MutationObserver(pinMy).observe(hd, {childList:true}); }catch(_){}
+  }
   btn.addEventListener('click', ()=>open(wrap.hidden));
   if(logged && typeof SY!=='undefined' && !(typeof SY_DEV!=='undefined' && SY_DEV.off('work.html')) && !document.querySelector('script[src*="js/att.js"]')){   // 배포 사이트에서는 근무일정표(DEV_PAGES)를 풀 때 같이 보임
     const s=document.createElement('script'); s.src=base+'js/att.js?v='+VER; document.body.appendChild(s); }   // 근태 — 자동 출근 · 머리줄 「퇴근 찍기」 (2026-12-01 · js/att.js)

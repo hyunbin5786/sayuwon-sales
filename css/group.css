@@ -1035,7 +1035,7 @@ li.tk.has-x .tk-main{padding-right:22px}
   html.book-only #bookTabs button.on{background:var(--pine);border-color:var(--pine);color:var(--white)}
   html.book-only #bookSum{font-size:var(--fs-15);font-weight:400;color:var(--muted)}
   html.book-only #bookModal h2 .row-btns{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin:0}
-  html.book-only #bookAddBtn{height:54px;font-size:var(--fs-19);border-radius:var(--r-12);width:100%}
+  html.book-only #bookAddBtn{width:100%}   /* 높이 · 글자 · 모서리는 공통 버튼 크기 (2026-12-04 · 옆 「이미지 출력」과 같게) */
   html.book-only #bookModal h2 .row-btns label.hint{font-size:var(--fs-17) !important;color:var(--ink);gap:8px !important}
   html.book-only #bookPast{width:24px;height:24px}
   html.book-only #bookModal .hint{font-size:var(--fs-15);line-height:1.6}
@@ -1587,8 +1587,8 @@ html.book-guest .mbdb-t tr[data-bkrow]:hover td,html.book-guest .mbdb-t tr[data-
   html.book-only .mbdb-t td.c-k::before{display:none}
   html.book-only .mbdb-t td.c-d{font-size:var(--fs-16-5);font-weight:700;color:var(--pine);padding:3px 84px 6px 0 !important;border-bottom:1px solid var(--line) !important;margin-bottom:3px}
   html.book-only .mbdb-t td.c-d::before{display:none}
-  /* 「＋ 직접 추가」 · 「수정 기록」: 한 줄에 나란히 (로그인한 사람에게만 보임) */
-  html.book-only #bookModal h2 .row-btns > #bookAddBtn{grid-column:1/-1;height:40px;font-size:var(--fs-15);border-radius:var(--r-10);width:100%}   /* 「수정 기록」 단추는 2026-11-28 없앰 → 한 줄 가득 */
+  /* 「＋ 직접 추가」: 한 줄 가득 (로그인한 사람에게만 보임) · 높이 · 글자는 공통 버튼 크기 = 위 「이미지 출력」과 같음 (2026-12-04) */
+  html.book-only #bookModal h2 .row-btns > #bookAddBtn{grid-column:1/-1;width:100%}
   #bookAddModal .ba-btns{flex-wrap:wrap}
   #bookAddModal .ba-btns .ba-del{flex:1 1 100%;margin:0}
 }
