@@ -1486,7 +1486,7 @@ function paintBook(){
   if($('#bookAddBtn')) $('#bookAddBtn').hidden=BOOK_GUEST && !bookGuestAdd();   // 직접 추가 = 창으로 · 로그인한 사람만 (2026-11-28 되살림 · 로그인 없이는 단추가 없음)
   if($('#bookLogBtn')) $('#bookLogBtn').hidden=BOOK_GUEST;   // 수정 기록 = 로그인한 사람
   if($('#bookMineL')) $('#bookMineL').hidden=isMb;   // 몽몽마방 목록에는 담당 칸이 없음
-  if($('#bookMe')) $('#bookMe').classList.toggle('nomine', isMb && !bkFind().q);   // 휴대폰(출력 단추 없음): 몽몽마방 목록에서는 담당 상자를 통째로 숨김 (css)
+  if($('#bookMe')) $('#bookMe').classList.toggle('nomine', isMb && !bkFind().q);   // 몽몽마방 목록 표시 (2026-12-04: 휴대폰에서 상자를 숨기던 css 는 없앰 · 출력하기를 다시 보임)
   if(bookAddClosed()) paintBookAdd();   // 팝업에 적는 중이면 (새 기록을 받아 다시 그려도) 적던 칸은 그대로
   { const q=$('#bfQ'); if(q && !q.dataset.all){ q.dataset.all='1'; q.placeholder='검색어 (모든 목록에서 찾음)'; q.title='글자를 넣으면 몽몽마방 · 대관 · 도슨트 · 프로그램 · 음료쿠폰 모든 목록에서 찾습니다. 지우면 고른 목록으로 돌아갑니다.'; } }
   const F=bkFind();   // 찾기 (날짜를 고르면 지난 예약도)
@@ -1786,6 +1786,63 @@ async function bookPrintAll(){
     if(await bkSave(files, '담당별 일정')) toast(`담당 ${files.length}명의 일정을 한 장씩 저장했습니다 (${names.join(' · ')}).`, 4200); }
   finally{ btn.disabled=false; btn.textContent=txt; }
 }
+// ===== 이미지 출력 (2026-12-04 운영팀 요청 · 제목 줄 #bookShot): 담당을 고르지 않고 지금 보이는 목록(고른 보기 · 찾기 · 지난 예약 · 이 담당만 보기 그대로)을 표 이미지 한 장으로
+//  화면의 표를 읽어 그림판에 그림 — 보기마다 칸이 같음(BK_COLS) · 모든 목록에서 찾은 결과는 목록마다 묶음 · 휴대폰은 담당 일정과 같은 이미지 보기 창(bkSave)
+function bkShotParts(){
+  const read = tb => [...tb.querySelectorAll('tr:not(.sy-skel-tr)')].filter(tr=>tr.cells.length>1).map(tr=>[...tr.cells].map((td,i)=>{ const t=(i===6 ? td.innerText : td.textContent)||''; return t.replace(/\s*\n\s*/g,' · ').replace(/\s+/g,' ').trim(); }));
+  if(!$('#bookAll').hidden) return [...document.querySelectorAll('#bookAll .bk-all-box')].map(b=>{ const k=(b.querySelector('tbody')||{}).id||''; return { k:k.replace('bkAllB-',''), rows:read(b.querySelector('tbody')) }; });
+  return [{ k:bookCatNow, rows:read(bookCatNow==='mb' ? $('#mbdbBody') : $('#bookBody')) }];
+}
+async function bkShotImg(){
+  const parts=bkShotParts(), n=parts.reduce((s,p)=>s+p.rows.length,0), all=!$('#bookAll').hidden;
+  const W=1600, PAD=48, FONT=getComputedStyle(document.body).fontFamily || 'sans-serif', f=(px,b)=>`${b?'700 ':''}${px}px ${FONT}`;
+  const FIX=[150,170,200,0,110,0,0,0], FLEX=[0,0,0,3,0,3,2,4], TW=W-PAD*2, rest=TW-FIX.reduce((s,v)=>s+v,0), fw=FLEX.reduce((s,v)=>s+v,0), CW=FIX.map((v,i)=>v||Math.floor(rest*FLEX[i]/fw));
+  const AL=['c','c','c','l','c','l','l','l'];
+  const probe=document.createElement('canvas').getContext('2d');
+  const wrap=(text,w,px,b,max)=>{ probe.font=f(px,b); const fits=s=>probe.measureText(s).width<=w, out=[]; let line='';   // 띄어쓰기에서 먼저 줄을 바꾸고, 한 낱말이 칸보다 길면 글자 단위로
+    for(const tok of String(text||'').split(/(?<=\s)/)){ if(fits(line+tok)){ line+=tok; continue; } if(line.trim()){ out.push(line.trim()); line=''; }
+      for(const ch of tok){ if(!fits(line+ch) && line){ out.push(line); line=ch; } else line+=ch; } }
+    if(line.trim()) out.push(line.trim());
+    if(out.length>max){ const k=out.slice(0,max); let l=k[max-1]; while(l && probe.measureText(l+'…').width>w) l=l.slice(0,-1); k[max-1]=l+'…'; return k; } return out; };
+  const LH=36, SEC=all?70:0, TH=72, HEAD=190, FOOT=86;
+  const secs=parts.map(p=>({...p, rows:p.rows.map(c=>{ const lines=c.map((t,i)=>i===0?[t]:wrap(t, CW[i]-28, i===3?27:26, i===3, 6)); return {c, lines, h:Math.max(78, 26+Math.max(...lines.map(l=>l.length))*LH)}; })}));
+  const body=secs.reduce((s,p)=>s+SEC+TH+(p.rows.reduce((a,r)=>a+r.h,0)||110)+(all?24:0),0);
+  const H=HEAD+body+FOOT, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const ctx=cv.getContext('2d'); ctx.textBaseline='top';
+  ctx.fillStyle='#f5f3ee'; ctx.fillRect(0,0,W,H);
+  const title=$('#bookTitle').textContent||'예약 목록', F=bkFind(), me=bkMe(), mine=$('#bookMine').checked && !!me, past=$('#bookPast').checked;
+  ctx.fillStyle='#2b2a26'; ctx.font=f(52,1); ctx.fillText(title, PAD, 48);
+  const cond=[F.from||F.to ? `날짜 ${F.from===F.to||!F.to ? dateLabel(F.from||F.to) : `${dateLabel(F.from)} ~ ${dateLabel(F.to)}`}` : (past?'지난 예약 포함':'오늘부터'), F.q?`찾기 「${$('#bfQ').value.trim()}」`:'', mine?`담당 「${me}」`:'', `${n}건`].filter(Boolean).join(' · ');
+  ctx.fillStyle='#7a766b'; ctx.font=f(28); ctx.fillText(`사유원 예약 현황 · ${cond}`, PAD, 122);
+  let y=HEAD;
+  secs.forEach(p=>{
+    if(all){ const [bg,fg]=(BK_ALL_COLOR[p.k]||[]).map(v=>v.startsWith('var(')?getComputedStyle(document.documentElement).getPropertyValue(v.slice(4,-1)).trim()||'#ddd':v); ctx.font=f(28,1); const nm=`${BK_ALL_NAME[p.k]||''}`, kw=ctx.measureText(nm).width+36; ctx.fillStyle=bg; ctx.fillRect(PAD, y+12, kw, 44); ctx.fillStyle=fg; ctx.fillText(nm, PAD+18, y+20); ctx.fillStyle='#7a766b'; ctx.font=f(24); ctx.fillText(`${p.rows.length}건`, PAD+kw+14, y+24); y+=SEC; }
+    const heads=BK_COLS(p.k), th=TH+(p.rows.reduce((a,r)=>a+r.h,0)||110), R=16;
+    ctx.save(); ctx.beginPath(); ctx.moveTo(PAD+R,y); ctx.arcTo(PAD+TW,y,PAD+TW,y+th,R); ctx.arcTo(PAD+TW,y+th,PAD,y+th,R); ctx.arcTo(PAD,y+th,PAD,y,R); ctx.arcTo(PAD,y,PAD+TW,y,R); ctx.closePath(); ctx.clip();
+    ctx.fillStyle='#fff'; ctx.fillRect(PAD,y,TW,th); ctx.fillStyle='#3f5440'; ctx.fillRect(PAD,y,TW,TH);
+    { let cx=PAD; ctx.font=f(26,1); ctx.fillStyle='#fff'; heads.forEach((h,i)=>{ ctx.textAlign=AL[i]==='c'?'center':'left'; ctx.fillText(h, AL[i]==='c'?cx+CW[i]/2:cx+14, y+22); cx+=CW[i]; }); ctx.textAlign='left'; }
+    let ry=y+TH;
+    p.rows.forEach((r,ri)=>{ ctx.fillStyle=ri%2?'#faf8f3':'#fff'; ctx.fillRect(PAD,ry,TW,r.h); if(ri){ ctx.fillStyle='#ebe7dd'; ctx.fillRect(PAD,ry,TW,2); }
+      let cx=PAD; const mid=ry+r.h/2;
+      r.lines.forEach((ls,i)=>{ if(i===0){ const m=r.c[0]===BK_SRC.m; ctx.textAlign='center'; ctx.font=f(21,1); const kw=ctx.measureText(r.c[0]).width+22; ctx.fillStyle=m?'#f6ecdc':'#e7efe2'; ctx.fillRect(cx+CW[0]/2-kw/2, mid-16, kw, 32); ctx.fillStyle=m?'#8a5a1c':'#4f6b3f'; ctx.fillText(r.c[0], cx+CW[0]/2, mid-11); }
+        else { ctx.font=f(i===3?27:26, i===3); ctx.fillStyle=i===7?'#4a4740':'#2b2a26'; ctx.textAlign=AL[i]==='c'?'center':'left'; let yy=mid-ls.length*LH/2+4; ls.forEach(s=>{ ctx.fillText(s, AL[i]==='c'?cx+CW[i]/2:cx+14, yy); yy+=LH; }); }
+        cx+=CW[i]; });
+      ctx.textAlign='left'; ry+=r.h; });
+    if(!p.rows.length){ ctx.textAlign='center'; ctx.font=f(28); ctx.fillStyle='#7a766b'; ctx.fillText('예약이 없습니다', PAD+TW/2, ry+40); ctx.textAlign='left'; }
+    ctx.restore(); y+=th+(all?24:0); });
+  ctx.fillStyle='#9a968b'; ctx.font=f(22); ctx.fillText(`사유원 예약 현황 · ${dtLabel(new Date().toISOString())} 출력`, PAD, H-FOOT+30);
+  const blob=await new Promise(r=>cv.toBlob(r, 'image/png'));
+  window.__bkPrintCanvas=cv;
+  const nm=all ? '찾기' : (bookCatNow==='mb' ? '몽몽마방' : BOOK_CATS[bookCatNow]);
+  return { blob, n, title, name:`예약현황_${nm}_${todayYmd().replace(/-/g,'')}.png` };
+}
+async function bookShot(){
+  if(document.querySelector('#bookModal .book-pane:not([hidden]) [aria-busy]')){ toast('예약 목록을 불러오는 중입니다. 잠시 뒤에 눌러 주세요.'); return; }
+  const btn=$('#bookShot'); btn.disabled=true;
+  try{ const r=await bkShotImg(); if(!r.blob){ toast('이미지를 만들지 못했습니다.'); return; }
+    if(await bkSave([new File([r.blob], r.name, {type:'image/png'})], r.title)) toast(r.n ? `${r.title} ${r.n}건을 표 이미지로 저장했습니다.` : '보이는 예약이 없습니다 (빈 표를 저장했습니다).', 3000); }
+  finally{ btn.disabled=false; }
+}
+$('#bookShot').addEventListener('click', ()=>bookShot());
 function openBook(c){ bookCatNow=c; bookEdit=null; bookImp=null; $('#bookModal').hidden=false; paintBook(); bookPageSync(); bkMeLoad(); }
 document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('[data-book]'); if(b) openBook(b.dataset.book); const t=e.target.closest && e.target.closest('#bookTabs [data-bt]'); if(t){ bookCatNow=t.dataset.bt; bookEdit=null; { const q=$('#bfQ'); if(q) q.value=''; } paintBook(); bookPageSync(); } });   // 탭을 누르면 검색어(모든 목록에서 찾기)를 지우고 그 목록으로 (2026-11-27)
 $('#bookClose').onclick=bookShut;
