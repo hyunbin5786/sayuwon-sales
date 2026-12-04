@@ -56,13 +56,15 @@ window.syDaily = (function(){
   //   ① 첫 화면 공통 업무: 켜져 있고 오늘 from 이 지났는데 아무도 안 했으면 (js/portal.js commonExtra · state) · 하면 빠짐 · 누르면 그 화면
   //   ② 담당이 있으면 그날 담당의 나의 할일 「운영」 (아래 syncTasks · 시각 = from → 과업 시각 알림 · js/menu.js 가 모든 화면에 이 파일을 읽힘)
   //   ③ 고치는 곳: 그 화면 머리줄 「담당」 · 「알림 관리」(alerts) · 첫 화면 공통 업무 「관리」의 켜기 · 이름
-  const JOBS = { status:{cm:'dstatus', label:'예약 현황 공유', href:'status.html'}, naver:{cm:'dnaver', label:'네이버 → 사유원 전산 이관', href:'naver.html'} };
+  const JOBS = { status:{cm:'dstatus', label:'예약 현황 공유', href:'status.html'}, naver:{cm:'dnaver', label:'네이버 → 사유원 전산 이관', href:'naver.html'},
+    prep:{cm:'dprep', label:'다음날 고객 응대 준비', href:'prep.html', from:'16:00', when:'오후', did:'방문자내역 엑셀을 넣으면', nodup:1} };   // 다음날 준비 (2026-12-04 운영팀 「이것도 매일 해야 하는 과업 · 오후 4시」 · 「했다」 = js/prep.js 가 엑셀을 읽으면 mark('prep') · 오늘 이미 한 작업 경고는 없음 — 여럿이 같이 고치는 화면)
+  const fromOf = task => (JOBS[task] && JOBS[task].from) || DEF.from;   // 처음 시각 — 일마다 (아침 08:30 · 다음날 준비 16:00)
   const DEF = {from:'08:30'}, CMID='commondb', CMTYPE='공통업무설정';
   const histOf = (items, id) => { const it=(items||[]).find(x=>x.id===id && !x.deleted); try{ return JSON.parse((it && it.history)||'null'); }catch(_){ return null; } };
   const ymdLocal = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   const hmLocal = d => `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
   function rule(items, task){ const J=JOBS[task], h=histOf(items, CMID)||{}, r=(Array.isArray(h.rules)?h.rules:[]).find(x=>x && x.id===J.cm)||{};
-    return {on:r.on!==false && !r.removed, owner:SY.names(r.owner).join(', '), from:SY.timeOk(r.from)||DEF.from, title:String(r.title||'').trim()||J.label}; }
+    return {on:r.on!==false && !r.removed, owner:SY.names(r.owner).join(', '), from:SY.timeOk(r.from)||fromOf(task), title:String(r.title||'').trim()||J.label}; }
   function doneOn(items, task, day){ const h=histOf(items, idOf(task)); return !!(h && h.date===day && Array.isArray(h.uses) && h.uses.length); }
   //  state(목록, 'status', 지금) → {show(공통 업무에), done, rule}
   function state(items, task, at){ const d=at||new Date(), day=ymdLocal(d), hm=hmLocal(d), R=rule(items, task), done=doneOn(items, task, day);
@@ -83,7 +85,7 @@ window.syDaily = (function(){
     const J=JOBS[task], j=await SY.list(), items=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]), it=items.find(x=>x.id===CMID && !x.deleted);
     const h=histOf(items, CMID)||{}, rules=(Array.isArray(h.rules)?h.rules:[]).map(r=>({...r})), i=rules.findIndex(r=>r && r.id===J.cm), nr=fn({...(i>=0 ? rules[i] : {id:J.cm, sys:1})});
     if(i>=0) rules[i]=nr; else rules.push(nr);
-    const me=(SY.user()||{}).name||'', now=new Date().toISOString(), what=`${J.label} 알림 ${nr.on!==false?'켜짐':'꺼짐'} · ${nr.from||DEF.from} 공통 업무 · 담당 ${nr.owner||'없음'} (${J.label} 화면)`;
+    const me=(SY.user()||{}).name||'', now=new Date().toISOString(), what=`${J.label} 알림 ${nr.on!==false?'켜짐':'꺼짐'} · ${nr.from||fromOf(task)} 공통 업무 · 담당 ${nr.owner||'없음'} (${J.label} 화면)`;
     const next={...h, rules, log:[...(Array.isArray(h.log)?h.log:[]), {at:now, by:me, what}].slice(-200)};
     const item={...(it||{}), id:CMID, callType:(it && it.callType)||CMTYPE, saved:(it && it.saved)||now, takenBy:(it && it.takenBy)||me, owner:'', summary:`공통 업무 알림 · ${what}`.slice(0,120), history:JSON.stringify(next)};
     await SY.call({action:'put', item}); try{ SY.live.post({t:'put', item}); }catch(_){}
@@ -93,7 +95,7 @@ window.syDaily = (function(){
   //  그날 한 줄: id 'dly'+일+YYYYMMDD · 통화 구분 「개인업무」 · d = {title, repeat:'none', due:오늘, owner(s), list:'운영', link:{href, src}} → 나의 할일 「운영」 구분 · 그 화면 이름 초록 단추(헌법 여덟 · js/mytask.js)
   //  켜져 있고 담당이 있으면 만듦(담당 본인 브라우저 · 머리줄에서 담당을 고른 때) · 담당 · 시각 · 이름이 바뀌면 고침 · 그날 누가 하면(mark) 완료 · 꺼지거나 담당을 빼면(아직 안 끝났을 때) 지움 표시
   //  만든 줄을 담당이 나의 할일에서 지우면 그 브라우저는 그날 다시 만들지 않음(localStorage sy_dtask)
-  const CAT=SY_AUTO.listOf('dstatus'), SRC={status:'예약 현황 공유', naver:'네이버 이관'}, MADE='sy_dtask';
+  const CAT=SY_AUTO.listOf('dstatus'), SRC={status:'예약 현황 공유', naver:'네이버 이관', prep:'다음날 준비'}, MADE='sy_dtask';
   const taskId = (task, day) => `dly${task}${day.replace(/-/g,'')}`;
   const madeHas = k => !!SY.readJSON(MADE, {})[k];
   const madePut = k => { const o=SY.readJSON(MADE, {}), day=k.split('|')[0]; Object.keys(o).forEach(x=>{ if(x.split('|')[0]!==day) delete o[x]; }); o[k]=1; SY.writeJSON(MADE, o); };
@@ -152,16 +154,16 @@ window.syDaily = (function(){
         + `<div class="dga-row"><span class="dga-k">공통 업무</span>${SY.timeBtn(D.from, 'data-dgt="from" data-ttitle="공통 업무에 띄울 시각" title="공통 업무에 띄울 시각" aria-label="공통 업무에 띄울 시각 '+D.from+'"')}<span class="dga-v">부터</span></div>`
         + `<p class="dga-err" data-dg="err" hidden></p>`;
       dirty(); };
-    const help = () => { const R=D||{from:DEF.from};
-      return `<p><b>${esc(J.label)}</b>은(는) 매일 아침 한 사람이 합니다.</p><ul><li><b>${esc(R.from)}</b>이 되도록 아무도 안 했으면 첫 화면 「공통 업무」에 뜹니다.</li>`
-        + `<li>누가 이 화면에서 엑셀을 넣거나 정리하면 「했다」로 보고 공통 업무에서 빠집니다.</li>`
+    const help = () => { const R=D||{from:fromOf(task)};
+      return `<p><b>${esc(J.label)}</b>은(는) 매일 ${esc(J.when||'아침')} 한 사람이 합니다.</p><ul><li><b>${esc(R.from)}</b>이 되도록 아무도 안 했으면 첫 화면 「공통 업무」에 뜹니다.</li>`
+        + `<li>누가 이 화면에서 ${esc(J.did||'엑셀을 넣거나 정리하면')} 「했다」로 보고 공통 업무에서 빠집니다.</li>`
         + `<li>담당은 머리줄 「담당」에서 고릅니다. 담당이 있으면 그날 담당의 나의 할일 「${CAT}」 구분에 <b>${esc(R.from)}</b> 업무로 들어가고(그 시각에 과업 알림), 누가 하면 완료됩니다.</li></ul>`; };
     W = SY.settings({id:'dgAlWin', alerts:'d'+task, title:`알림 관리 · ${J.label}`, top:'<button type="button" class="btn primary" id="dgSave">저장</button>',
-      sections:[{key:'set', label:'아침 알림', html:`<style>#dgAlWin .sy-setwin{--set-w:520px;--set-h:auto}.dga-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:var(--field-h);margin:0 0 10px;font-size:var(--fs-13)}
-        .dga-k{min-width:64px;color:var(--muted)}.dga-v{color:var(--muted)}.dga-row .timepick{min-height:var(--field-h)}.dga-err{color:var(--alert);font-size:var(--fs-13);margin:6px 0 0}</style><div data-dg="body"></div>`}, {key:'dup', label:'오늘 이미 한 작업', html:'<div data-dg="dup"></div>'}]});
-    { const t=W.win.querySelector('.sy-setttl'); t.classList.add('sy-ttl'); t.innerHTML=`<span>${esc(`알림 관리 · ${J.label}`)}</span><button type="button" class="sy-help" aria-label="아침 알림 설명">?</button><span class="sy-acats">${SY_AUTO.tag('d'+task)}</span>`; SY.help(t.querySelector('.sy-help'), help); }
+      sections:[{key:'set', label:`${J.when||'아침'} 알림`, html:`<style>#dgAlWin .sy-setwin{--set-w:520px;--set-h:auto}.dga-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:var(--field-h);margin:0 0 10px;font-size:var(--fs-13)}
+        .dga-k{min-width:64px;color:var(--muted)}.dga-v{color:var(--muted)}.dga-row .timepick{min-height:var(--field-h)}.dga-err{color:var(--alert);font-size:var(--fs-13);margin:6px 0 0}</style><div data-dg="body"></div>`}, ...(J.nodup ? [] : [{key:'dup', label:'오늘 이미 한 작업', html:'<div data-dg="dup"></div>'}])]});
+    { const t=W.win.querySelector('.sy-setttl'); t.classList.add('sy-ttl'); t.innerHTML=`<span>${esc(`알림 관리 · ${J.label}`)}</span><button type="button" class="sy-help" aria-label="${esc(J.when||'아침')} 알림 설명">?</button><span class="sy-acats">${SY_AUTO.tag('d'+task)}</span>`; SY.help(t.querySelector('.sy-help'), help); }
     W.body.addEventListener('change', e=>{ if(e.target.matches('[data-asw]')){ dirty(); return; } const f=e.target.dataset.dgf; if(!f || !D) return; D[f]=e.target.checked; dirty(); });
-    document.addEventListener('sy-time', e=>{ const k=e.detail.ds && e.detail.ds.dgt; if(!k || !D) return; D[k]=SY.timeOk(e.detail.time)||DEF[k]; paint(); });
+    document.addEventListener('sy-time', e=>{ const k=e.detail.ds && e.detail.ds.dgt; if(!k || !D) return; D[k]=SY.timeOk(e.detail.time)||fromOf(task); paint(); });
     W.root.addEventListener('click', async e=>{ if(!e.target.closest('#dgSave') || !D) return; const s=e.target.closest('#dgSave'), er=W.body.querySelector('[data-dg="err"]');
       if(snap()===base){ W.close(); return; } s.disabled=true;
       try{ const v={...D}; await putRule(task, r=>({...r, on:v.on, from:v.from})); await SY_AUTO.switchSave(W.root, J.label+' 화면'); await syncTasks(null); base=snap(); dirty(); W.close(); SY.toast('저장했습니다.'); }
@@ -170,7 +172,7 @@ window.syDaily = (function(){
     b.addEventListener('click', async ()=>{ b.disabled=true;
       try{ const [j, m]=await Promise.all([SY.list(), SY.callRaw({action:'members'}).catch(()=>null)]), items=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]), R=rule(items, task);
         names=m && m.ok ? (m.members||[]).map(x=>String(x.name||'').trim()).filter(Boolean).sort((a,c)=>a.localeCompare(c,'ko')) : [];
-        D={on:R.on, from:R.from}; own=SY.names(R.owner); paintOwn(); W.root.querySelector('[data-dg="dup"]').innerHTML=SY_AUTO.switchHTML(['ddup'], items); base=snap(); paint(); W.open('set'); }
+        D={on:R.on, from:R.from}; own=SY.names(R.owner); paintOwn(); { const dp=W.root.querySelector('[data-dg="dup"]'); if(dp) dp.innerHTML=SY_AUTO.switchHTML(['ddup'], items); } base=snap(); paint(); W.open('set'); }
       catch(x){ SY.toast('불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); }
       finally{ b.disabled=false; } });
   }

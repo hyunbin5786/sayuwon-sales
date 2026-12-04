@@ -528,6 +528,8 @@ const SY_AUTO = (function(){
       cm:{title:'예약 현황 공유', text:'', when:'매일 아침 · 공통 업무에 띄울 시각(처음 08:30)까지 아무도 안 했으면 · 마감 그날 09:00 (그 화면에서 엑셀을 넣으면 빠짐 · 마감까지 안 하면 담당에게(없으면 모두에게) 팝업 · 시각 · 팝업 · 담당은 예약 현황 공유 화면 머리줄 「알림 관리」에서도 고침)', href:'status.html', noText:1}},
     {id:'dnaver', cat:'운영', kind:'common', name:'네이버 → 사유원 전산 이관 (매일 아침)', where:'네이버 이관', when:'08:30 까지 아무도 안 했으면 공통 업무 · 담당이 있으면 담당 나의 할일 「운영」(08:30 시각 알림)', due:'그날', who:'모두 · 담당이 있으면 담당 나의 할일', go:{label:'네이버 이관 › 알림 관리', href:'naver.html#sy-alerts'}, wf:{from:'네이버 이관', act:'08:30 · 이관 아직', to:'common', row:'네이버 이관'},
       cm:{title:'네이버 → 사유원 전산 이관', text:'', when:'매일 아침 · 공통 업무에 띄울 시각(처음 08:30)까지 아무도 안 했으면 · 마감 그날 09:00 (그 화면에서 엑셀을 넣거나 텍스트를 정리하면 빠짐 · 마감까지 안 하면 담당에게(없으면 모두에게) 팝업 · 시각 · 팝업 · 담당은 네이버 이관 화면 머리줄 「알림 관리」에서도 고침)', href:'naver.html', noText:1}},
+    {id:'dprep', cat:'운영', kind:'common', name:'다음날 고객 응대 준비 (매일 오후)', where:'다음날 준비', when:'16:00 까지 아무도 방문자내역 엑셀을 안 넣었으면 공통 업무 · 담당이 있으면 담당 나의 할일 「운영」(16:00 시각 알림)', due:'그날', who:'모두 · 담당이 있으면 담당 나의 할일', go:{label:'다음날 준비 › 알림 관리', href:'prep.html#sy-alerts'}, wf:{from:'다음날 준비', act:'16:00 · 엑셀 아직', to:'common', row:'다음날 고객 응대 준비'},
+      cm:{title:'다음날 고객 응대 준비', text:'', when:'매일 오후 · 공통 업무에 띄울 시각(처음 16:00)까지 아무도 안 했으면 (그 화면에서 방문자내역 엑셀을 넣으면 빠짐 · 시각 · 담당은 다음날 준비 화면 머리줄 「담당」 · 「알림 관리」에서도 고침)', href:'prep.html', noText:1}},
     {id:'ddue', cat:'운영', kind:'popup', name:'마감 시각이 지났습니다 (예약 현황 공유 · 네이버 이관)', where:'모든 화면', when:'09:00 마감까지 아무도 안 했으면 하루 한 번', due:'09:00 뒤 처음 열 때', who:'담당 (없으면 모두)', go:{label:'예약 현황 공유 › 알림 관리', href:'status.html#sy-alerts'}, wf:{from:'09:00', act:'아무도 안 함', to:'popup', row:'마감 시각이 지났습니다'}},
     {id:'ddup', cat:'운영', kind:'popup', name:'오늘 이미 한 작업', where:'예약 현황 공유 · 네이버 이관', when:'오늘 다른 사람이 이미 한 작업을 또 하려 하면', due:'그 화면을 열 때', who:'여는 사람', go:{label:'예약 현황 공유 · 네이버 이관 › 알림 관리', href:'status.html#sy-alerts'}, wf:{from:'네이버 이관', act:'오늘 이미 함', to:'popup', row:'오늘 이미 한 작업입니다'}},
     {id:'quote', cat:'운영', kind:'common', name:'고객 견적 요청', where:'고객 견적 요청', when:'고객이 견적을 요청하고 아직 「접수」인 동안', due:'요청한 날', who:'견적 담당 (없으면 모두)', go:{label:CM, href:CMGO}, wf:{from:'고객 휴대폰', act:'견적 요청 보냄', to:'common', row:'고객 견적 요청 · ○○님'},
@@ -588,7 +590,7 @@ const SY_AUTO = (function(){
   // 나의 할일 구분 값(d.list) 그대로의 이름표 — 넷이면 위 tag · 사람이 만든 구분은 회색 · 없으면 빈 글자 (첫 화면 공통 업무 · 개인 업무 줄 · 2026-12-04)
   const listTag = v => { if(!v) return ''; const c = catOfList(v); return c ? tag(c) : `<span class="sy-acat" data-acat="기타" title="나의 할일 구분: ${esc(v)}">${esc(v)}</span>`; };
   // 첫 화면 공통 업무 관리의 기본 알림 (예전 js/commonmgr.js CM_SYS 그대로의 모양)
-  const CM_ORDER = ['quote','noowner','stock','promo','agency','agyear','lost','acc','cancel','work','newmem','ment','dstatus','dnaver','bookadd'];   // 관리 창에 보이던 순서 그대로 (새 것은 맨 뒤)
+  const CM_ORDER = ['quote','noowner','stock','promo','agency','agyear','lost','acc','cancel','work','newmem','ment','dstatus','dnaver','bookadd','dprep'];   // 관리 창에 보이던 순서 그대로 (새 것은 맨 뒤)
   const cmSys = () => L.filter(x=>x.cm).map(x=>({id:x.id, ...x.cm})).sort((a, b)=>((CM_ORDER.indexOf(a.id)+1)||99)-((CM_ORDER.indexOf(b.id)+1)||99));
   // ---------- 켜기 · 끄기 (2026-12-04 운영팀 「설정 열기가 없는 것도 설정에서 손볼 수 있도록」) ----------
   //  설정이 따로 없던 알림(근무표 변경 · 퇴근 안 찍은 날 · 쉬는 날 출근 확인 · 오늘 이미 한 작업 · 취소 요청 담당 과업 · 개인고객 과업)의 켜기 · 끄기 한 곳

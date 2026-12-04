@@ -137,7 +137,7 @@ const CM_NO_OWNER = ['quote','noowner','cancel'];
 const cmHash = s => { let h=5381; for(const c of String(s)) h=((h*33) ^ c.codePointAt(0))>>>0; return h.toString(36); };
 const cmAutoId = r => 'cma'+cmHash(r.cm+'|'+(r.cmKeys||[]).join(','));
 //  2026-11-30 여러 명: 담당은 쉼표 글(「A, B」) → 멤버인 사람들만 · 개인 업무 하나에 모두(d.owners)
-const CM_DAILY = ['dstatus','dnaver'];   // 아침 하루 작업 (2026-12-04 · js/dailyguard.js): 담당 = 그날 나의 할일 「운영」에 업무가 들어가는 사람 — 개인 업무로 옮기지 않고 공통 업무에 남음 (하면 저절로 빠지게)
+const CM_DAILY = ['dstatus','dnaver','dprep'];   // 아침 하루 작업 (2026-12-04 · js/dailyguard.js): 담당 = 그날 나의 할일 「운영」에 업무가 들어가는 사람 — 개인 업무로 옮기지 않고 공통 업무에 남음 (하면 저절로 빠지게)
 function cmAutoTo(r, names){ if(!r.cm || CM_NO_OWNER.includes(r.cm) || CM_DAILY.includes(r.cm)) return [];
   const na=cmHist().noauto||{}; if((r.cmKeys||[]).some(k=>na[r.cm+'|'+k])) return [];
   for(const t of [r.to, cmRule(r.cm).owner]){ const L=SY.names(t).filter(n=>names.includes(n)); if(L.length) return L; } return []; }

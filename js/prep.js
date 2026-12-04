@@ -72,6 +72,7 @@ async function readFile(f){
     if(!v.rows.length) throw new Error('예약 줄을 찾지 못했습니다.');
     if(v.date && v.date!==prepDate){ showDateModal(`넣은 엑셀의 방문일은 <b>${esc(dLab(v.date))}</b>인데, 준비할 날짜는 <b>${esc(dLab(prepDate))}</b>입니다.<br>${esc(dLab(prepDate))} 방문자내역 엑셀로 바꿔 주세요.`); return; }   // 다음날(준비할 날짜) 파일이 아니면 읽지 않음 (2026-11-18)
     const d=v.date||prepDate;
+    if(window.syDaily) syDaily.mark('prep', '엑셀 넣음');   // 매일 과업 「했다」 = 그날 방문자내역 엑셀을 넣음 (2026-12-04 · js/dailyguard.js · 16:00 공통 업무에서 빠짐)
     if(state && state.date===d && Array.isArray(state.rows) && state.rows.length){   // 같은 날 엑셀을 다시 넣으면: 성명이 같으면 유지 · 없어진 성명은 지움 · 새 성명은 추가 (2026-11-20)
       const m=mergeVisitors(state.rows, v.rows); state.rows=m.rows; state.file=f.name;
       m.gone.forEach(x=>{ delete state.sel[x.id]; delete state.link[x.id]; delete state.edit[x.id]; if(state.saved) delete state.saved[x.id]; });   // 지운 줄의 고른 것 · 연결 · 고친 것도
