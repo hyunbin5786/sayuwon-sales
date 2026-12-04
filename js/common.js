@@ -228,6 +228,7 @@ const SY = Object.freeze({
   copy: async s => { s=String(s==null?'':s); try{ await navigator.clipboard.writeText(s); return true; }catch(_){}
     const t=document.createElement('textarea'); t.value=s; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.select(); let ok=false; try{ ok=document.execCommand('copy'); }catch(_){} t.remove(); return ok; },
   digits: s => String(s==null?'':s).replace(/\D/g,''),              // 숫자만 (전화번호 · 예약번호 견주기)
+  pasteText: cd => syPasteText(cd),   // 붙여 넣을 글(클립보드) — 메일 빈 줄 바로잡기 · \r\n → \n · 앞뒤 빈칸 빼기 (2026-12-04 · 아래 「붙여 넣을 때」 · 헌법 열넷)
   trimEdge: s => String(s==null?'':s).replace(/^[\s​-‍⁠﻿]+|[\s​-‍⁠﻿]+$/g,''),   // 맨 앞 · 맨 뒤 빈칸만 뺌 (띄어쓰기 · 탭 · 줄바꿈 · 전각 빈칸 · 폭 없는 빈칸 · BOM) · 가운데는 그대로 (헌법 열넷)
   //  openIcon(속성, {label, href, sm}) = 그 곳으로 가는 ↗ 화살표 아이콘 단추 HTML (2026-12-04 운영팀 「열기 버튼을 우측 위로 향하는 화살표로」 · 헌법 스물 · 모양 = .ic-btn 헌법 열)
   //   label = 말풍선 · 화면 읽기 이름(기본 「열기」) · href 를 주면 <a> · sm = 「btn sm」 줄에 둘 때 그 높이(28) · 그림은 누름을 받지 않음(누르면 단추 자신의 data-… 가 e.target)
@@ -991,12 +992,49 @@ const SY_ALERT = (function(){
 //  다른 곳(전산 · 엑셀 · 메일)에서 복사한 글의 맨 앞 · 맨 뒤 빈칸만 SY.trimEdge 로 빼고 커서 자리에 넣음 · 가운데 빈칸 · 줄바꿈은 그대로 · 빼낼 것이 없으면 브라우저에 맡김
 //  execCommand('insertText') = 되돌리기(Ctrl+Z) 되고 input 이벤트가 나감(저장 · 노란 점 · 전화 모양) · 안 되면 setRangeText + input 이벤트
 //  빼려면 칸(이나 감싼 상자)에 data-notrim · 화면이 먼저 처리한 붙여넣기(사진 붙여넣기 등 preventDefault)는 건드리지 않음 — 그래서 window 에서 맨 나중에 받음
+  // 메일 글의 빈 줄이 세 배로 들어가는 것 막기 (2026-12-04 운영팀 「메일을 붙여넣을 때 길게 enter 가 쳐져 · 원문은 안 그래」):
+  //  웹 메일은 줄마다 <p>(위아래 여백 0) · 빈 줄은 &nbsp; 만 든 <p> 로 씀 → 브라우저가 글자로 바꿀 때 <p> 마다 빈 줄을 하나 더 넣어 「A ⏎ ⏎ (빈칸) ⏎ ⏎ B」(빈 줄 1 → 3)
+  //  그래서 글자에 빈 줄이 둘 넘게 이어지면(빈칸만 든 줄 포함) 함께 온 HTML 을 화면에 보이는 대로 줄로 바꿔 씀: 여백 없는 <p> · <div> = 줄 하나 · 여백 있는 <p>(보통 문단) = 빈 줄 하나 · <br> = 줄
+  //  HTML 은 스크립트가 돌지 않는 숨은 창(sandbox)에 넣어 모양(<style> 포함)만 읽음 · 그림 · 바깥 주소는 부르지 않음 · 띄어쓰기 · 글자가 원래 글과 하나라도 다르면 원래 글 그대로
+const SY_PASTE_BLANKS=/\n[ \t 　]*\n[ \t 　]*\n/;
+function syHtmlText(html){ try{ let fr=syHtmlText.fr;
+    if(!fr){ fr=syHtmlText.fr=document.createElement('iframe'); fr.setAttribute('sandbox','allow-same-origin'); fr.setAttribute('aria-hidden','true'); fr.tabIndex=-1;
+      fr.style.cssText='position:fixed;left:-10000px;top:0;width:800px;height:10px;border:0;visibility:hidden'; document.body.appendChild(fr); }
+    const doc=fr.contentDocument; if(!doc || !doc.body) return null;
+    const src=new DOMParser().parseFromString(String(html).replace(/url\s*\(/gi,'x-url('), 'text/html');
+    src.querySelectorAll('script,iframe,frame,object,embed,link,img,picture,video,audio,source,meta,base,form,svg,canvas').forEach(n=>n.remove());
+    src.querySelectorAll('*').forEach(n=>[...n.attributes].forEach(a=>{ if(/^on|^(src|srcset|href|action|background)$/i.test(a.name)) n.removeAttribute(a.name); }));
+    doc.head.innerHTML=[...src.querySelectorAll('style')].map(s=>s.outerHTML).join(''); src.querySelectorAll('style').forEach(s=>s.remove());
+    doc.body.innerHTML=src.body ? src.body.innerHTML : ''; const W=fr.contentWindow;
+    const out=[]; let line='';   // out = 글 조각 · 숫자 = 그 자리에 필요한 줄바꿈 수
+    const brk = n => { out.push(line); line=''; out.push(n); };
+    const walk = node => { for(const c of node.childNodes){
+      if(c.nodeType===3){ const cs=W.getComputedStyle(c.parentElement), pre=/^pre/.test(cs.whiteSpace); let s=c.data;
+        if(!pre){ s=s.replace(/[ \t\r\n\f]+/g,' '); if(!line || /[ ]$/.test(line)) s=s.replace(/^ /,''); } else s=s.replace(/\r\n?/g,'\n');
+        if(pre && s.includes('\n')){ const p=s.split('\n'); p.forEach((x,i)=>{ if(i) brk(1); line+=x; }); } else line+=s; continue; }
+      if(c.nodeType!==1) continue; const cs=W.getComputedStyle(c), d=cs.display; if(d==='none') continue;
+      if(c.tagName==='BR'){ brk(1); continue; }
+      if(d==='table-cell'){ if(c.previousElementSibling) line+='\t'; walk(c); continue; }
+      if(/^(inline|contents|ruby)/.test(d)){ walk(c); continue; }   // 글 속 꾸밈(굵게 · 색 · 링크) = 같은 줄
+      const fs=parseFloat(cs.fontSize)||16, gap=x=>parseFloat(x)>=fs*0.5;   // 위아래 여백이 글자 반 이상이면 빈 줄 하나
+      brk(gap(cs.marginTop)?2:1); walk(c); brk(gap(cs.marginBottom)?2:1); } };
+    walk(doc.body); out.push(line); doc.body.innerHTML=''; doc.head.innerHTML='';
+    let txt='', need=0, started=false;
+    for(const x of out){ if(typeof x==='number'){ need=Math.max(need,x); continue; } if(x===''){ continue; }
+      if(started) txt+='\n'.repeat(need); txt+=x; need=0; started=true; }
+    return txt.split('\n').map(l=>{ l=l.replace(/ /g,' '); return /^[ \t　]*$/.test(l) ? '' : l.replace(/[ ]+$/,''); }).join('\n');
+  }catch(_){ return null; } }
+// SY.pasteText(clipboardData) = 붙여 넣을 글 — 메일 빈 줄 바로잡기 → 줄바꿈 \r\n · \r 을 \n 으로 → 맨 앞 · 맨 뒤 빈칸 빼기 (붙여넣기를 직접 처리하는 화면도 이것을 씀)
+function syPasteText(cd){ if(!cd) return ''; let t=String(cd.getData('text/plain')||'').replace(/\r\n?/g,'\n');
+    if(SY_PASTE_BLANKS.test(t)){ const h=cd.getData('text/html'); if(h){ const v=syHtmlText(h), sq=s=>s.replace(/[\s 　​-‍⁠﻿]+/g,'');
+      if(v!=null && sq(v)===sq(t)) t=v; } }   // 글자가 하나라도 다르면 쓰지 않음
+    return SY.trimEdge(t); }
 (function(){ const TXT=/^(text|search|tel|email|url|number)$/;
   const target = el => { if(!el || el.nodeType!==1 || el.readOnly || el.disabled || el.closest('[data-notrim]')) return null;
     if(el.tagName==='TEXTAREA') return el; if(el.tagName==='INPUT') return TXT.test(el.type) ? el : null;
     const ce=el.closest('[contenteditable]'); return ce && ce.isContentEditable ? ce : null; };
   addEventListener('paste', e=>{ if(e.defaultPrevented || !e.clipboardData) return; const el=target(e.target); if(!el) return;
-    const raw=e.clipboardData.getData('text/plain'); if(!raw) return; const t=SY.trimEdge(raw); if(t===raw) return;
+    const raw=e.clipboardData.getData('text/plain'); if(!raw) return; const t=SY.pasteText(e.clipboardData); if(t===raw.replace(/\r\n?/g,'\n')) return;   // 바꿀 것이 없으면 브라우저 그대로 (\r\n 은 브라우저도 줄 하나로 넣음)
     e.preventDefault(); if(!t) return; let ok=false; try{ ok=document.execCommand('insertText', false, t); }catch(_){}
     if(ok) return;
     if(el.isContentEditable){ const s=getSelection(); if(!s.rangeCount) return; const r=s.getRangeAt(0); r.deleteContents(); const n=document.createTextNode(t); r.insertNode(n); r.setStartAfter(n); r.collapse(true); s.removeAllRanges(); s.addRange(r); }

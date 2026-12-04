@@ -141,15 +141,17 @@ README 에는 고객 자료 · 직원 이름 · 사번 · 열쇠를 적지 않�
 | 멤버가 아닌 사람 넣기 | 서버 `memberAdd` + 임시 사번 `NEW-…` (본보기 `newMemberAsk` · `ensureMember`) | 헌법 아홉 |
 | 팀 · 메뉴별 팀 권한 | 팀 읽기 `SY_TEAM.of(h, 이름)`(여럿 · 예전 한 팀 `of` 그대로) · 쓰기 `SY_TEAM.set` · 메뉴 설정 `cfg[열쇠].t` · 볼 수 있나 `SY_TEAM.ok(열쇠)` · 주소로 열면 저절로 막힘 · 늘 보임 `SY_TEAM.EXEMPT` · 팀 고르기 단추 = `SY.whoBtn({…, what:'팀'})` | `js/common.js` `SY_TEAM` · `js/menu.js` |
 | 덜 만든 화면 가리기 | `DEV_PAGES` 에 파일 이름 | `js/common.js` (6절) |
-| 붙여넣기 앞뒤 빈칸 없애기 | 할 일 없음 — 모든 글자 칸에 저절로 · 빼려면 `data-notrim` · 붙여넣기를 직접 처리할 때 `SY.trimEdge(글)` | `js/common.js` 맨 아래 (헌법 열넷) |
+| 붙여넣기 앞뒤 빈칸 없애기 | 할 일 없음 — 모든 글자 칸에 저절로 · 빼려면 `data-notrim` · 붙여넣기를 직접 처리할 때 `SY.pasteText(e.clipboardData)`(메일 빈 줄 · 줄바꿈 맞춤 포함) · 글만 다듬을 때 `SY.trimEdge(글)` | `js/common.js` 맨 아래 (헌법 열넷) |
 | 휴대폰 좌우 밀림 막기 · 아이폰 처음 폭 | 할 일 없음 — `css/menu.css` 를 읽으면 저절로(폭 700 아래 html `hidden` · body `clip` · 긴 낱말 줄바꿈 · 아이폰 입력 칸 글자 16) · 넓은 표는 `.tw` 상자(`overflow-x:auto`) 안에서만 · viewport 에 `maximum-scale` 금지 | `css/menu.css` 「휴대폰 좌우 밀림 막기」 · `document/css/document.css` 맨 아래 (헌법 다섯) |
 | 말풍선(마우스를 올리면 뜨는 설명) | `title="글"` 만 — 공통 말풍선으로 저절로 · 빼려면 `data-notip` | 「말풍선」 `.sy-tip` · `js/common.js` 맨 아래 (헌법 열다섯) |
 | 자동 알림 목록 (모아보기 · 구분 이름표 · 공통 업무 기본 알림 · 나의 할일 구분 · 첫 화면 줄 앞 구분) | `SY_AUTO` 에 한 줄 · 구분 `d.list = SY_AUTO.listOf('id')` · 이름표 `SY_AUTO.tag('id')` · 과업의 구분 값으로 `SY_AUTO.listTag(d.list)`(첫 화면 공통 업무 · 개인 업무 줄 앞) · 대분류(나의 할일 · 공통 업무 · 팝업) `SY_AUTO.shows(줄)` · 창 제목 옆 `SY.setWin(창, {alerts:'id'})`(구분 이름표 + 대분류 글자) · 설정 창의 항목까지 여는 주소 `#sy-open=단추id@항목` · 모아보기 `SY_AUTO.open()` · 켜기 · 끄기 `SY_AUTO.isOn` · `switchHTML` · `switchSave` · 창 없는 화면 `SY_AUTO.headBtn` | `js/common.js` `SY_AUTO` · `css/menu.css` 「자동 알림 목록」 (헌법 열여섯) |
 
 **열넷 — 다른 곳에서 붙여 넣은 글의 앞뒤 빈칸은 저절로 없앤다 (2026-12-03 운영팀이 정함 · 「모든 곳에 다 해당」):**
 
-1. **무엇**: 전산 · 엑셀 · 메일 · 카카오톡에서 복사해 칸에 붙여 넣을 때 따라 들어오는 **맨 앞 · 맨 뒤의 빈칸**(띄어쓰기 · 탭 · 줄바꿈 · 전각 빈칸 `　` · 줄바꿈 없는 빈칸 · 폭 없는 빈칸 · BOM)을 없애고 넣는다 — 찾기 · 견주기가 어긋나지 않게. **가운데 빈칸 · 줄바꿈 · 탭은 그대로**(전산 예약 글 · 엑셀 표 붙여넣기가 깨지지 않게). 커서 · 고른 자리에 들어가고 되돌리기(Ctrl+Z)가 되며 `input` 이벤트가 나간다(저장 · 노란 점 · 전화 모양 맞추기가 그대로 돈다).
-2. **만드는 법**: 화면에서 할 일 없음 — `js/common.js` 맨 아래 공통 처리가 모든 화면의 글자 칸(`input` text · search · tel · email · url · number · type 없음 · `textarea` · `contenteditable`)에 저절로 건다. 글자를 다듬는 함수는 `SY.trimEdge(글)` 하나 — 화면이 붙여넣기를 직접 처리하면(예: 매뉴얼 편집 칸 `js/manual.js`) 그 안에서 이 함수를 쓴다. 새 화면도 `js/common.js` 만 읽으면 된다.
+1. **무엇**: 전산 · 엑셀 · 메일 · 카카오톡에서 복사해 칸에 붙여 넣을 때 따라 들어오는 **맨 앞 · 맨 뒤의 빈칸**(띄어쓰기 · 탭 · 줄바꿈 · 전각 빈칸 `　` · 줄바꿈 없는 빈칸 · 폭 없는 빈칸 · BOM)을 없애고 넣는다 — 찾기 · 견주기가 어긋나지 않게. **가운데 빈칸 · 줄바꿈 · 탭은 그대로**(전산 예약 글 · 엑셀 표 붙여넣기가 깨지지 않게). 줄바꿈 `
+` · `` 은 `
+` 으로 맞추고, 웹 메일에서 복사해 빈 줄이 원문보다 세 배로 늘어난 글(여백 없는 `<p>` 줄 · `&nbsp;` 빈 줄)은 함께 온 HTML 로 원문에 보이는 줄 수 그대로 넣는다(2026-12-04 · 글자가 하나라도 다르면 원래 글 그대로). 커서 · 고른 자리에 들어가고 되돌리기(Ctrl+Z)가 되며 `input` 이벤트가 나간다(저장 · 노란 점 · 전화 모양 맞추기가 그대로 돈다).
+2. **만드는 법**: 화면에서 할 일 없음 — `js/common.js` 맨 아래 공통 처리가 모든 화면의 글자 칸(`input` text · search · tel · email · url · number · type 없음 · `textarea` · `contenteditable`)에 저절로 건다. 글자를 다듬는 함수는 `SY.trimEdge(글)` · 붙여 넣을 글 전체(빈 줄 바로잡기 · 줄바꿈 맞추기 · 앞뒤 빈칸)는 `SY.pasteText(clipboardData)` — 화면이 붙여넣기를 직접 처리하면(예: 매뉴얼 편집 칸 `js/manual.js`) 그 안에서 `SY.pasteText` 를 쓴다. 새 화면도 `js/common.js` 만 읽으면 된다.
 3. **예외**: 비밀번호 · 파일 칸 · 읽기 전용 · 꺼진 칸은 건드리지 않는다. 화면이 먼저 처리한 붙여넣기(사진 붙여넣기 등 `preventDefault`)도 그대로 둔다(공통 처리가 `window` 에서 맨 나중에 받음). 일부러 앞뒤 빈칸을 살려야 하는 칸이 생기면 그 칸(이나 감싼 상자)에 `data-notrim`. 빼낼 빈칸이 없으면 브라우저 기본 붙여넣기 그대로다(서식 있는 칸도).
 4. **지금 들어가 있는 곳**: `js/common.js` 를 읽는 모든 화면(견적서 `document/index.html` · 고객 견적 요청 `document/request.html` 포함) · 매뉴얼 편집 칸(`js/manual.js`). 붙여넣기를 따로 처리하는 곳(사고 · 운영보조 · 멘트 · 예약 현황의 사진 붙여넣기 · 네이버 전체 붙여넣기 · 단체 화면 잠금)과 부딪히지 않음을 확인했다(2026-12-03).
 

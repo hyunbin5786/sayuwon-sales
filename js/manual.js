@@ -280,7 +280,7 @@
     pop.hidden=true; rteCmd(b.dataset.rte, ed); }, true);
   document.addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.classList && e.target.classList.contains('rte-url')){ e.preventDefault(); e.target.nextElementSibling.click(); } });
   document.addEventListener('paste', e=>{ const ed=e.target.closest && e.target.closest('.rte-ed'); if(!ed) return; e.preventDefault();   // 붙여 넣기는 글자만 (다른 곳 모양이 섞이지 않게) · 줄은 그대로 · 앞뒤 빈칸은 뺌 (헌법 열넷 SY.trimEdge)
-    const t=SY.trimEdge((e.clipboardData||window.clipboardData).getData('text/plain')||''); if(t) document.execCommand('insertText', false, t); });
+    const t=SY.pasteText(e.clipboardData||window.clipboardData); if(t) document.execCommand('insertText', false, t); });
   document.addEventListener('keydown', e=>{ const ed=e.target.closest && e.target.closest('.rte-ed'); if(!ed) return;
     if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='b'){ e.preventDefault(); document.execCommand('bold'); } });
   // 화면 글(HTML) → 마크다운 (md() 가 다시 같은 모양으로 그림)
