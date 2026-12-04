@@ -158,6 +158,14 @@ const SY = Object.freeze({
   timeAttrs: (time, attrs) => `data-timeok="1" data-tval="${SY.timeOk(time)}" ${attrs||''}`,
   timeBtn: (time, attrs, label) => { const t=SY.timeOk(time); if(!t && !label) return '';
     return `<button type="button" class="timepick${t?' on':''}${label?' lab':''}" ${attrs||''} data-tval="${t}" title="${t ? '알림 시각 '+t+' · 눌러서 바꾸기 · 빼기' : '알림 시각 넣기'}" aria-haspopup="true">${label ? label+(t?` <b>${t}</b>`:'') : t}</button>`; },
+  //  timeSel(시각, {attrs, none, label}) = 창 없이 칸 안에 놓는 시각 고르기 HTML (2026-12-04 · 운영팀 「시간은 다른 데 시간 선택 모듈이랑 동일하게 드롭다운으로」 · 전화응대 멘트 빈칸)
+  //   캘린더 일정 시각 칸과 같은 [00시 ▾][00분 ▾] (24시간제 · 분 10분 단위 · 아래 「마감 날짜 + 알림 시각 고르기」의 hSel · mSel 모양) · 감싼 span.sy-timesel 에 attrs · 시를 고르면 분이 켜짐 · 모양 css/menu.css 「시각 고르기」
+  //  timeRead(감싼 칸) = '14:30' 또는 '' (시를 안 고름)
+  timeSel: (cur, o) => { o=o||{}; const c=SY.timeOk(cur), lab=o.label||'시각', p=n=>String(n).padStart(2,'0'), h=c ? +c.slice(0,2) : -1, m=c ? +c.slice(3) : 0, mins=[0,10,20,30,40,50];
+    if(c && !mins.includes(m)){ mins.push(m); mins.sort((a,b)=>a-b); }
+    return `<span class="sy-timesel" ${o.attrs||''}><select data-cph aria-label="${lab} 시"><option value="">${o.none||'선택'}</option>${Array.from({length:24},(_,i)=>`<option value="${i}"${i===h?' selected':''}>${p(i)}시</option>`).join('')}</select>`
+      + `<select data-cpm aria-label="${lab} 분"${c?'':' disabled'}>${mins.map(x=>`<option value="${x}"${x===m?' selected':''}>${p(x)}분</option>`).join('')}</select></span>`; },
+  timeRead: box => { const h=box && box.querySelector('[data-cph]'), m=box && box.querySelector('[data-cpm]'); return !h || h.value==='' ? '' : `${String(+h.value).padStart(2,'0')}:${String(+(m&&m.value)||0).padStart(2,'0')}`; },
   telBlank: v => /^010-?$/.test(String(v||'').trim()),   // 저절로 넣은 010- 만 든 값 = 빈 것 (2026-11-28 · 맨 아래 「전화번호 · 연락처 칸 공통」)
   // ===== 화면마다 따로 있던 작은 도구 (2026-12-03 리팩토링 · 운영팀 「모든 것을 최대한 모듈로 불러와서」) =====
   // 아래 알림 · 저장 상태 · 확인 창은 그 화면 HTML 의 칸(#toast · #st · #askModal)을 그대로 씀 — 모양(CSS)은 화면 것 그대로
@@ -918,6 +926,8 @@ const SY_ALERT = (function(){
   const timeHTML = (cur, range) => { if(!range) return rowHTML(cur, '알림', '시각 없음', '', false, false); const [a,b]=rangeOf(cur);
     return `<div class="cp-time cp-range"><span>시간</span>${hSel('', a, '하루 종일', false, '시작')}${mSel('', a, false, '시작')}<i>~</i>${hSel('2', b, '없음', !a, '끝')}${mSel('2', b, !a, '끝')}</div>`; };
   const readOne = (box, k) => { const h=box.querySelector(`[data-cph${k}]`).value; return h==='' ? '' : `${pad(+h)}:${pad(+box.querySelector(`[data-cpm${k}]`).value)}`; };
+  // SY.timeSel 칸(span.sy-timesel): 「시」를 고르면 「분」이 켜짐 (위 SY.timeSel)
+  document.addEventListener('change', e=>{ const t=e.target, b=t.matches && t.matches('.sy-timesel [data-cph]') && t.closest('.sy-timesel'); if(b) b.querySelector('[data-cpm]').disabled = t.value===''; });
   const readTime = (box, range) => { const a=readOne(box, ''); if(!range || !a) return a; const b=readOne(box, '2'); return b && b>a ? `${a}~${b}` : a; };   // 끝이 시작보다 앞이면 끝은 뺌
   const gridHTML = () => { const {ym, sel}=P, today=ymdOf(new Date()), [y,mo]=ym.split('-').map(Number), first=new Date(y, mo-1, 1), start=new Date(y, mo-1, 1-first.getDay());
     let h=`<div class="cp-head"><button type="button" data-cpmv="-1" aria-label="이전 달">‹</button><b>${y}년 ${mo}월</b><button type="button" data-cpmv="1" aria-label="다음 달">›</button></div><div class="cp-grid">`

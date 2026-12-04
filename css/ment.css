@@ -130,5 +130,6 @@ main{max-width:1760px}
 .m-hole .sy-sel{width:auto}
 .fill-f .dbox{display:block}
 .fill-f .dtxt{width:100%;box-sizing:border-box}
-.fill-f input.bad{border-color:var(--alert)}
+.fill-f input.bad,.fill-f select.bad{border-color:var(--alert)}
 .fill-f .sy-sel{width:100%}
+.fill-f .sy-timesel select{height:36px}   /* 시간 빈칸 = 공통 시각 고르기 (SY.timeSel) · 높이는 옆 칸(.ef input 36)과 같게 */

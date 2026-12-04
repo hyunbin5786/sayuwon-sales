@@ -289,8 +289,10 @@ h2:has(+ .win-x){padding-right:calc(var(--btn-h) + 2px)}
 .calpop .cp-time{display:flex;align-items:center;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 .calpop.only-time .cp-time{margin-top:0;padding-top:0;border-top:0}
 .calpop .cp-time span{flex:none;color:var(--muted)}
-.calpop .cp-time select{flex:1;min-width:0;height:var(--field-h);font:var(--fs-14) var(--sans);border:1px solid var(--line);border-radius:var(--r-6);background:var(--card);color:var(--ink);padding:0 4px}
-.calpop .cp-time select:disabled{opacity:.45}
+/* 시각 고르기 (2026-12-04 · SY.timeSel — 창 없이 칸 안에 [00시 ▾][00분 ▾] · 모양은 캘린더 시각 칸과 같음 · 만드는 법: SY.timeSel(시각, {attrs}) · 읽기 SY.timeRead(칸)) */
+.sy-timesel{display:flex;gap:6px;min-width:0}
+.calpop .cp-time select,.sy-timesel select{flex:1;min-width:0;height:var(--field-h);font:var(--fs-14) var(--sans);border:1px solid var(--line);border-radius:var(--r-6);background:var(--card);color:var(--ink);padding:0 4px}
+.calpop .cp-time select:disabled,.sy-timesel select:disabled{opacity:.45}
 .calpop.range{width:380px}   /* 캘린더 일정: 시간 한 줄 「시간 [시][분] ~ [시][분]」 (2026-12-02) */
 .calpop .cp-range{gap:4px}
 .calpop .cp-range select{padding:0 2px}

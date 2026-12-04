@@ -249,19 +249,15 @@
   $('#holeOk').onclick=holeOk; $('#holeX').onclick=holeClose;
   $('#holeType').addEventListener('change', ()=>{ $('#holeName').placeholder=HLABEL[$('#holeType').value]; });
   HM.addEventListener('keydown', e=>{ if(e.key==='Escape'){ e.preventDefault(); holeClose(); return; } if(e.key==='Enter' && !e.isComposing && e.target.id==='holeName'){ e.preventDefault(); holeOk(); } });
-  // 복사할 때 묻는 창: 빈칸마다 형식에 맞는 칸 (시간 11:00 · 1100 · 11 · 11시 30분 / 날짜 = 방문일 방식 → 「12월 5일(토)」 / 금액 쉼표 / 전화번호 / 글자)
-  const pad2 = n => String(n).padStart(2,'0');
-  const parseTime = s => { s=String(s||'').replace(/\s/g,'').replace(/시(\d)/,':$1').replace(/[시분]$/,''); let m, h, mi;
-    if((m=s.match(/^(\d{1,2})[:.](\d{2})$/))) [h,mi]=[m[1],m[2]]; else if((m=s.match(/^(\d{1,2})$/))) [h,mi]=[m[1],'00']; else if((m=s.match(/^(\d{1,2})(\d{2})$/))) [h,mi]=[m[1],m[2]]; else return '';
-    return SY.timeOk(`${pad2(+h)}:${mi}`); };
+  // 복사할 때 묻는 창: 빈칸마다 형식에 맞는 칸 (시간 = 공통 시각 고르기 [00시 ▾][00분 ▾] SY.timeSel → 11:00 / 날짜 = 방문일 방식 → 「12월 5일(토)」 / 금액 쉼표 / 전화번호 / 글자)
   const dateOut = v => { const d=new Date(v+'T00:00:00'); return isNaN(d) ? '' : `${d.getMonth()+1}월 ${d.getDate()}일(${'일월화수목금토'[d.getDay()]})`; };
   function holeField(k, t){ const a=`data-hole="${esc(k)}" data-ht="${t}" autocomplete="off"`, L=`<span>${esc(k)}</span>`;
     if(t==='date') return `<div class="ef">${L}<input type="date" ${a}></div>`;
-    if(t==='time') return `<label class="ef">${L}<input type="text" inputmode="numeric" placeholder="11:00" ${a}></label>`;
+    if(t==='time') return `<div class="ef">${L}${SY.timeSel('', {attrs:`data-hole="${esc(k)}" data-ht="time"`, label:esc(k)})}</div>`;   // 다른 화면의 시각 고르기와 같은 드롭다운 (2026-12-04)
     if(t==='num' || t==='won') return `<label class="ef">${L}<input type="text" inputmode="numeric" ${a}></label>`;
     if(t==='tel') return `<label class="ef">${L}<input type="tel" data-tel placeholder="010-0000-0000" ${a}></label>`;
     return `<label class="ef">${L}<input type="text" data-ime="ko" ${a}></label>`; }
-  const fillFocus = x => x.type==='date' ? (x.parentElement.querySelector('.dtxt')||x) : x;   // 날짜 칸은 보이는 글자 칸
+  const fillFocus = x => x.type==='date' ? (x.parentElement.querySelector('.dtxt')||x) : x.dataset.ht==='time' ? (x.querySelector('[data-cph]')||x) : x;   // 날짜 칸은 보이는 글자 칸 · 시간은 「시」 고르기
   const fillFields = () => [...$('#fillF').querySelectorAll('[data-hole]')];
   let fillM=null;
   function fillAsk(m){ fillM=m; const H=holes(m);
@@ -270,8 +266,8 @@
     SY.enhanceDates($('#fillF'), {bad: t=>{ $('#fillErr').textContent=t; }, ph:'누르면 달력'});
     $('#fillModal').hidden=false; const f=fillFields()[0]; if(f) fillFocus(f).focus(); }
   const fillClose = () => { $('#fillModal').hidden=true; $('#fillF').innerHTML=''; fillM=null; };
-  function holeVal(x){ const t=x.dataset.ht, s=x.value.trim();   // 넣을 글 · 비었으면 '' · 알아볼 수 없으면 null
-    if(t==='time') return !s ? '' : parseTime(s)||null;
+  function holeVal(x){ const t=x.dataset.ht; if(t==='time') return SY.timeRead(x);   // 넣을 글 · 비었으면 '' · 알아볼 수 없으면 null
+    const s=x.value.trim();
     if(t==='date') return !s ? '' : dateOut(s)||null;
     if(t==='num' || t==='won'){ const d=SY.digits(s); return !d ? '' : t==='won' ? SY.won(d) : String(+d); }
     if(t==='tel') return SY.telBlank(s) ? '' : s;
@@ -284,16 +280,15 @@
   $('#fillOk').onclick=fillOk; $('#fillX').onclick=fillClose;
   $('#fillModal').addEventListener('click', e=>{ if(e.target.id==='fillModal') fillClose(); });
   const fillNext = x => { const L=fillFields(), i=L.indexOf(x); if(i>=0 && i<L.length-1) fillFocus(L[i+1]).focus(); else fillOk(); };
-  // 쓰는 동안 모양 맞추기 (금액 = 쉼표 · 숫자 = 숫자만) · 시간은 칸을 나갈 때 11:00 으로
+  // 쓰는 동안 모양 맞추기 (금액 = 쉼표 · 숫자 = 숫자만)
   $('#fillF').addEventListener('input', e=>{ const x=e.target, t=x.dataset && x.dataset.ht; x.classList.remove('bad'); if(t==='date') fillFocus(x).classList.remove('bad');
     if(t==='won' || t==='num'){ const d=SY.digits(x.value).replace(/^0+(?=\d)/,''), f = t==='won' && d ? SY.won(d) : d; if(f!==x.value){ x.value=f; try{ x.setSelectionRange(f.length, f.length); }catch(_){} } } });
-  $('#fillF').addEventListener('focusout', e=>{ const x=e.target; if(x.dataset && x.dataset.ht==='time'){ const t=parseTime(x.value); if(t) x.value=t; } });
   // 날짜 칸의 Enter: 직접 치는 중이면 그 날짜를 넣고 · 날짜가 있으면 다음 칸 · 없으면 달력 (공통 날짜 칸보다 먼저 받음)
   $('#fillModal').addEventListener('keydown', e=>{ if(e.key!=='Enter' || e.isComposing || !e.target.matches('#fillF .dtxt')) return; e.preventDefault(); e.stopPropagation();
     const txt=e.target, pick=txt.parentElement.querySelector('[data-hole]'); if(txt.dataset.editing) txt.blur();
     if(pick.value) fillNext(pick); else { txt.focus(); try{ pick.showPicker(); }catch(_){} } }, true);
   $('#fillModal').addEventListener('keydown', e=>{ if(e.key==='Escape' && !(e.target.dataset && e.target.dataset.editing)){ e.preventDefault(); fillClose(); return; }
-    if(e.key==='Enter' && e.target.matches('#fillF [data-hole]') && !e.isComposing){ e.preventDefault(); fillNext(e.target); } });
+    const h=e.key==='Enter' && !e.isComposing && e.target.closest('#fillF [data-hole]'); if(h){ e.preventDefault(); fillNext(h); } });   // 시간은 「시」 · 「분」 어느 칸에서든
   async function copy(text){
     try{ await navigator.clipboard.writeText(text); }
     catch(_){ const t=document.createElement('textarea'); t.value=text; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.select(); try{ document.execCommand('copy'); }catch(__){} t.remove(); }
