@@ -29,7 +29,10 @@
   const posList = () => opsWorkPos(cfg);
   const mpos = () => (W && Array.isArray(W.pos) && W.pos.length) ? W.pos : posList();   // 그 달의 구분 (달마다 따로 · 2026-12-01 · 예전 달은 설정의 구분)
   const posName = id => (mpos().find(p=>p.id===id) || posList().find(p=>p.id===id) || {}).name || '';
-  const reasons = () => (Array.isArray(cfg.reasons) && cfg.reasons.length) ? cfg.reasons : OPS_WORK_REASONS;
+  //  2026-12-05 운영팀 「변경 사유에 단기인력 출근 조정」: 설정에 저장한 목록(cfg.reasons)에도 「기타」 앞에 한 번 더함 · 설정을 한 번 저장하면(why5) 그 뒤로는 저장한 목록 그대로(빼면 빠짐)
+  const WHY5='단기인력 출근 조정';
+  const reasons = () => { if(!(Array.isArray(cfg.reasons) && cfg.reasons.length)) return OPS_WORK_REASONS; const L=cfg.reasons.slice(); if(cfg.why5 || L.includes(WHY5)) return L;
+    const i=L.findIndex(r=>/^기타/.test(r)); L.splice(i<0 ? L.length : i, 0, WHY5); return L; };
   const show = n => opsWorkShow(cfg, n);
   //  근무자 명단 = 멤버 모두에서 「뺀 사람」(설정 cfg.out)을 뺀 것 (2026-12-01 운영팀 「멤버인 사람을 우선 다 등록해 두고 필요 없는 사람을 빼는 방식」) · 새 멤버는 저절로 들어옴 · 순서는 설정에서 정한 것(cfg.staff) 먼저, 나머지는 가나다
   //   팀 근무표면 그 팀 멤버만 (멤버관리의 팀 · 2026-12-03)
@@ -937,7 +940,7 @@
     if(posCh){ const gone=M0.filter(p=>!pos.some(q=>q.id===p.id)), c=namesIn(gone.map(p=>p.id));
       if(c && !(await ask(`「${gone.map(p=>p.name).join('」 · 「')}」 구분을 ${ymLab(ym)} 표에서 지웁니다. 든 이름 ${c}개도 표에서 빠집니다.`, '저장'))) return; }
     const b=$('#cfgSave'); b.disabled=true;
-    try{ const next=await putRow(CFG, CFGT, h=>{ h=h||{}; return {...h, staff, out, pos, reasons:why, attIn:ai, attOut:ao, log:[...(h.log||[]), {at:new Date().toISOString(), by:me, what:`설정 저장 (근무자 ${staff.length} · 자리 ${pos.length} · 사유 ${why.length}${defCh ? ` · 기본 출근 ${ai} · 퇴근 ${ao}` : ''})`}].slice(-200)}; }, '근무일정표 설정');
+    try{ const next=await putRow(CFG, CFGT, h=>{ h=h||{}; return {...h, staff, out, pos, reasons:why, why5:1, attIn:ai, attOut:ao, log:[...(h.log||[]), {at:new Date().toISOString(), by:me, what:`설정 저장 (근무자 ${staff.length} · 자리 ${pos.length} · 사유 ${why.length}${defCh ? ` · 기본 출근 ${ai} · 퇴근 ${ao}` : ''})`}].slice(-200)}; }, '근무일정표 설정');
       cfg=next||cfg; closeM('#cfgModal', true); render(); toast('저장했습니다.');
       if(defCh && window.syAtt && window.syAtt.pull) window.syAtt.pull().catch(()=>{});
       if(posCh){ const what=[...M0.filter(p=>!pos.some(q=>q.id===p.id)).map(p=>`삭제 ${p.name}`), ...pos.filter(p=>!M0.some(q=>q.id===p.id)).map(p=>`추가 ${p.name}`), ...pos.filter(p=>M0.some(q=>q.id===p.id && q.name!==p.name)).map(p=>`${M0.find(q=>q.id===p.id).name} → ${p.name}`)];

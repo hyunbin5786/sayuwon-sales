@@ -119,7 +119,7 @@ function opsCmEnded(d, items, today=opsToday()){ const c=d && d.cm; if(!c || !c.
 //  설정 줄 workcfg (통화 구분 「근무일정설정」) {staff:[{name, show, pos, t}], pos:[{id, name}], reasons:[…], log}
 //  달마다 한 줄 workYYYYMM (id 는 영문 소문자 · 숫자만 · 통화 구분 「근무일정」) {ym, staff:[이름], rules:{이름:{pos, t, off:[요일 0=일 … 6=토]}}, cells:{날짜:{자리 id:[{s:이름, t:출근 시각, m:짧은 표시}]}}, days:{날짜:{label, hol}}, fixed:{at, by}, made:{at, by}, log:[{at, by, what, reason}]}
 const OPS_WORK_POS = [{id:'walk', name:'일출 산책'}, {id:'bj1', name:'봉정'}, {id:'short', name:'단기'}, {id:'guide', name:'해설/원내'}, {id:'gok', name:'곡신문'}, {id:'chi', name:'치허문'}];
-const OPS_WORK_REASONS = ['개인 사정', '병가', '연차 · 휴가', '근무 교대', '행사 · 단체 응대', '인원 부족 · 충원', '일정 착오 정정', '기타 (직접 입력)'];
+const OPS_WORK_REASONS = ['개인 사정', '병가', '연차 · 휴가', '근무 교대', '행사 · 단체 응대', '인원 부족 · 충원', '단기인력 출근 조정', '일정 착오 정정', '기타 (직접 입력)'];   // 「단기인력 출근 조정」 2026-12-05 운영팀 — 설정에 저장한 목록에도 한 번 더함(js/work.js reasons · why5)
 const opsYmAdd = (ym, n) => { const [y,m]=String(ym).split('-').map(Number), d=new Date(y, m-1+n, 1); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; };
 //  그 달의 마지막 월요일 (다음 달 근무표 만들기 알림 날)
 const opsWorkLastMon = ym => { const [y,m]=String(ym).split('-').map(Number), d=new Date(y, m, 0); while(d.getDay()!==1) d.setDate(d.getDate()-1); return opsYmd(d); };

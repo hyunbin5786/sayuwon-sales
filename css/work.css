@@ -388,7 +388,7 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-rteam select{min-width:160px}
 
 /* 출퇴근 시각 (2026-12-04 · 운영팀 「8시 출근 6시 퇴근이 아닌 사람은 표시 · 누르면 그날 시각」) — 이름표 뒤 시각 = 기본과 다름(주황) · 그날 따로 넣은 것은 굵게 · 이름표 창의 시각 고르기 줄 · 2열 출퇴근 이름 아래 시각 */
-.wk-chip .wk-ct.tm{color:var(--amber);font-variant-numeric:tabular-nums}
+.wk-chip .wk-ct.tm{color:var(--amber);font-variant-numeric:tabular-nums;white-space:normal;min-width:0;overflow-wrap:anywhere}   /* 「9시 30분 출근 · 17시 퇴근」처럼 길면 이름표 안에서 줄바꿈 (2026-12-05) */
 .wk-chip .wk-ct.tm.day{font-weight:700}
 .wk-chip.me .wk-ct.tm{color:var(--white-a75)}
 .wk-mn .wk-chip[data-tm]{cursor:pointer}
