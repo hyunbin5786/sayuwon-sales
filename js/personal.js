@@ -13,6 +13,7 @@ const ymd = SY.ymd;
 function toast(m){ SY.toast(m, 2600); }   // 공통 (js/common.js)
 const user = readJSON('sy_user', {}) || {};
 $('#me').innerHTML = user.name ? `👤 <b>${esc(user.name)}</b>` : '';
+if(user.name) SY_AUTO.headBtn(['pcask'], '개인고객 응대');   // 머리줄 「알림 관리」 — 개인고객 과업 켜기 · 끄기 (2026-12-04 · js/common.js SY_AUTO)
 
 // ===================== 공유 기록 (단체 화면과 같은 서버 · 로그인 = 이름 + 사번) =====================
 const PEND_LS='sayuwon_personal_pending', CACHE_LS='sayuwon_personal_cache';
@@ -388,7 +389,7 @@ function save(auto){
   // 개인고객 문의는 처리가 필요한 것만 남기므로, 처음 저장할 때 추후 과업 하나(마감 오늘, 처리되면 체크). 지우면 다시 저장해도 다시 생기지 않음
   // 과업 이름 = 문의 내용 그대로 (2026-11-18 · 예전: 「문의 처리 현황 점검」 + 메모에 문의 내용). 과업 이름을 직접 고치기 전까지는 문의 내용을 고치면 같이 바뀜
   const inqTitle = () => form.note.trim().replace(/\s*\n+\s*/g,' / ') || '문의 처리 현황 점검';
-  if(!cur && !form.tasks.some(t=>t.id==='inqcheck')) form.tasks.push({id:'inqcheck', title:inqTitle(), done:false, memo:'', titleAuto:1, at:new Date().toISOString(), due:todayYmd(), by:user.name||'', auto:1});
+  if(!cur && SY_AUTO.isOn('pcask', items) && !form.tasks.some(t=>t.id==='inqcheck')) form.tasks.push({id:'inqcheck', title:inqTitle(), done:false, memo:'', titleAuto:1, at:new Date().toISOString(), due:todayYmd(), by:user.name||'', auto:1});
   { const ic=form.tasks.find(t=>t.id==='inqcheck');
     if(ic && ic.memoAuto){ if(ic.memo.trim()===form.note.trim() && !ic.titleSet){ ic.memo=''; ic.titleAuto=1; } delete ic.memoAuto; }   // 예전 모양(메모 = 문의 내용) → 이름 = 문의 내용
     if(ic && ic.titleAuto && !ic.titleSet) ic.title=inqTitle();

@@ -301,7 +301,9 @@ header .att-hbtn.done:hover{background:var(--green-86)}
   //   과업 id = attsch + 날짜 + 이름 해시 (하루 하나 · 이 과업이 있으면 그날 다시 묻지 않음 — offCheck)
   const schId=(name, d)=>'attsch'+String(d).replace(/-/g, '')+hash(name);
   qn('#attNYes').onclick=async()=>{ const b=qn('#attNYes'), C={...nCur}, id=schId(C.name, C.d); b.disabled=true; qn('#attNErr').textContent='';
-    try{ await pull(); if(!items.some(x=>x.id===id && !x.deleted)){ const at=new Date().toISOString();
+    try{ await pull(); const sch=SY_AUTO.isOn('attsch', items);   // 근무표 변경 과업을 꺼 두면(근무일정표 「알림 관리」 · SY_AUTO) 과업 없이 · 그날 다시 묻지 않게 (2026-12-04)
+      if(!sch){ try{ localStorage.setItem('sy_att_off', seoul().d+'|'+ME); }catch(_){} }
+      if(sch && !items.some(x=>x.id===id && !x.deleted)){ const at=new Date().toISOString();
         const d=SY.setOwners({title:`근무표 변경 · ${dlab(C.d)} 출근`, repeat:'none', due:C.d, memo:'', subs:[], list:SY_AUTO.listOf('attsch'), link:{href:`work.html?open=${C.d}`, src:'근무일정표'}, attSched:C.d}, [C.name]);
         const item={id, callType:typeof OPS_TYPES!=='undefined' ? OPS_TYPES.task : '개인업무', saved:at, takenBy:ME, owner:C.name, summary:d.title.slice(0,120), history:JSON.stringify({kind:'task', d, log:[{at, by:ME, what:`근태 「출근 확인」에서 만듦 (근무표 ${C.off} · 출근함)`}]})};
         await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item}); items.push(item); }
@@ -309,17 +311,18 @@ header .att-hbtn.done:hover{background:var(--green-86)}
       //  아직 출근이 안 찍힌 채로 물은 것(pre)이면 이어서 출근 찍기 — 근무일과 같은 셈: 기본 출근 + 30분까지 = 기본 출근 · 그 뒤 = 출근 시각을 묻는 창(askIn)
       if(C.pre){ const n=seoul(), IN=inAt(n.t); if(!IN){ askIn(n, true); return; }
         const x=await save(ME, C.d, y=>{ if(y.in || y.out) return false; y.in=IN; y.login=n.t; y.auto=1; delete y.none; }, `출근 ${IN} (처음 접속 ${n.t} · 근무표 ${C.off} · 출근함)`);
-        toast(x ? `출근 ${IN} 으로 찍었습니다 · 나의 할일에 「근무표 변경」을 넣었습니다` : '나의 할일에 「근무표 변경」을 넣었습니다'); return; }
-      toast('나의 할일에 「근무표 변경」을 넣었습니다'); }
+        const tl = sch ? '나의 할일에 「근무표 변경」을 넣었습니다' : '';
+        toast(x ? `출근 ${IN} 으로 찍었습니다${tl ? ' · '+tl : ''}` : (tl || '출근함으로 두었습니다')); return; }
+      toast(sch ? '나의 할일에 「근무표 변경」을 넣었습니다' : '출근함으로 두었습니다'); }
     catch(e){ qn('#attNErr').textContent = e && e.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+((e && (e.code||e.message))||''); }
     finally{ b.disabled=false; } };
   q('#attNone').onclick=()=>nShow(cur.name, cur.d, '');
-  function offCheck(){ const n=seoul(), r=recOf(ME, n.d); if(!r.in || r.out || r.none || !MN.hidden || !MI.hidden || items.some(x=>x.id===schId(ME, n.d) && !x.deleted)) return;
+  function offCheck(){ const n=seoul(), r=recOf(ME, n.d); if(!SY_AUTO.isOn('attoff', items) || !r.in || r.out || r.none || !MN.hidden || !MI.hidden || items.some(x=>x.id===schId(ME, n.d) && !x.deleted)) return;
     let v=''; try{ v=localStorage.getItem('sy_att_off')||''; }catch(_){} if(v===n.d+'|'+ME || /[?&]alert=1/.test(location.search)) return;
     const why=offWhy(n.d); if(why) nShow(ME, n.d, why); }
   //  쉬는 날 · 하루 휴가인 날 그날 처음 사이트를 열면(출근 · 퇴근 · 출근 안 함이 없을 때) 출근했는지 묻기 — 「출근 안 함 · 사이트만 봄」 / 「출근함 · 근무표를 아직 못 바꿈」(근무표 변경 과업 + 출근 찍기)
   //   × 로 닫으면 이 브라우저에서 그날 다시 안 물음(sy_att_off) · 출근 찍기 단추는 그대로 (2026-12-04 운영팀 「저절로 물어 줘」 · 예전 「쉬는 날은 찍지도 묻지도 않음」을 바꿈)
-  function offAsk(n){ if(!MN.hidden || !MI.hidden || /[?&]alert=1/.test(location.search) || items.some(x=>x.id===schId(ME, n.d) && !x.deleted)) return;
+  function offAsk(n){ if(!SY_AUTO.isOn('attoff', items) || !MN.hidden || !MI.hidden || /[?&]alert=1/.test(location.search) || items.some(x=>x.id===schId(ME, n.d) && !x.deleted)) return;
     let v=''; try{ v=localStorage.getItem('sy_att_off')||''; }catch(_){} if(v===n.d+'|'+ME) return;
     const why=offWhy(n.d); if(why) nShow(ME, n.d, why, true); }
   q('#attOutNow').onclick=async()=>{ const b=q('#attOutNow'); b.disabled=true; err('');
@@ -362,7 +365,7 @@ header .att-hbtn.done:hover{background:var(--green-86)}
   MS.addEventListener('mousedown', e=>{ if(e.target===MS) msClose(); });
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !MS.hidden){ e.preventDefault(); msClose(); } });
   function missAsk(){ const n=seoul(); let v=''; try{ v=localStorage.getItem('sy_att_miss')||''; }catch(_){}
-    if(v===msTag() || n.h<4 || /[?&]alert=1/.test(location.search) || !MS.hidden) return;   // 과업 알림 작은 창(group.html?alert=1)에서는 안 물음
+    if(!SY_AUTO.isOn('attmiss', items) || v===msTag() || n.h<4 || /[?&]alert=1/.test(location.search) || !MS.hidden) return;   // 과업 알림 작은 창(group.html?alert=1)에서는 안 물음
     msList=missDays(n.d); if(!msList.length){ msMark(); return; } const OUT=DEF().out;
     MS.querySelector('#attMsQ').textContent=`퇴근을 찍지 않은 날이 ${msList.length}일 있습니다. 모두 ${OUT} 퇴근으로 처리할까요?`;
     MS.querySelector('#attMsL').innerHTML=msList.map(x=>`<li><b>${esc(dlab(x.d))}</b><span>출근 ${esc(x.in)} → 퇴근 ${esc(OUT)}</span></li>`).join('');

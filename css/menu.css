@@ -342,6 +342,10 @@ header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 �
 .sy-alform{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 14px}
 .sy-alform>label{display:flex;flex-direction:column;gap:4px;min-width:0;font:var(--fs-12) var(--sans);color:var(--muted)}
 .sy-alform>label.sy-alon{flex-direction:row;align-items:center;gap:6px;min-height:var(--field-h);font-size:var(--fs-13);color:var(--ink);cursor:pointer}
+.sy-asw{display:flex;flex-direction:column;align-items:flex-start;gap:8px}   /* 알림 켜기 · 끄기 칸 묶음 (SY_AUTO.switchHTML · 2026-12-04) */
+.sy-asw > .sy-alon{display:flex;align-items:center;gap:6px;min-height:var(--field-h);font-size:var(--fs-13);color:var(--ink);cursor:pointer}
+.sy-asw > .sy-alon input{width:auto;height:auto;min-height:0;margin:0;accent-color:var(--pine)}
+#syAswWin .sy-setwin{--set-w:520px;--set-h:auto}   /* 켜기 · 끄기만 있는 「알림 관리」 창 (SY_AUTO.headBtn) — 작게 */
 .sy-alform>label.sy-alon input{width:auto;height:auto;min-height:0;margin:0;accent-color:var(--pine)}
 .sy-almos{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px 12px}
 .sy-almos label{flex:1 1 140px;display:flex;flex-direction:column;gap:4px;font:var(--fs-12) var(--sans);color:var(--muted)}

@@ -8,6 +8,7 @@
 (function(){
   const $ = s => document.querySelector(s), esc = SY.esc;
   const user = SY.user() || {}; $('#me').innerHTML = user.name ? `👤 <b>${esc(user.name)}</b>` : '';
+  if(user.name) SY_AUTO.headBtn(['cxtask'], '예약 취소 요청');   // 머리줄 「알림 관리」 — 담당 과업 켜기 · 끄기 (2026-12-04 · js/common.js SY_AUTO)
   const toast = (m, ms=2600) => SY.toast(m, ms), st = SY.saveSt, digits = SY.digits;   // 알림 · 저장 상태 · 숫자만 = 공통 (js/common.js)
   const TYPE='취소요청', PART=i=>'cxreq'+i, MAXC=40000;
   const newId = () => SY.newId('x');
@@ -37,7 +38,7 @@
   const ownerOf = r => { const t=cxTasks(r.id)[0]; return t ? t.owner : String(r.owner||'').trim(); };   // 첫 화면에서 배정한 것도 담당으로 봄
   const cxTitle = r => `예약 취소 요청 · ${r.name||r.no||r.phone||'(이름 없음)'}${/^\d{4}-\d{2}-\d{2}$/.test(r.date||'') ? ` (${+r.date.slice(5,7)}/${+r.date.slice(8,10)} 방문)` : ''}`;
   const ymdNow = () => { const x=new Date(); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`; };
-  async function syncTask(r, want){
+  async function syncTask(r, want){ if(want && !SY_AUTO.isOn('cxtask', lastItems)) want='';   // 담당 과업을 꺼 두면(이 화면 「알림 관리」 · SY_AUTO) 과업을 만들지 않음 (2026-12-04)
     const T=cxTasks(r.id), tid='cxt'+r.id, me=user.name||'', at=new Date().toISOString(), title=cxTitle(r);
     for(const t of T) if(t.it.id!==tid || !want){ await SY.call({action:'del', id:t.it.id}); if(SY.live) SY.live.post({t:'del', id:t.it.id}); lastItems=lastItems.filter(x=>x.id!==t.it.id); }   // 다른 담당 업무(첫 화면에서 배정한 것 등)는 삭제 표시 — 한 요청에 하나만
     if(!want) return;

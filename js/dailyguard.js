@@ -45,6 +45,7 @@ window.syDaily = (function(){
   }
   async function guard(task, label){
     if(!SY.user()) return;
+    try{ const j=await SY.list(); if(!SY_AUTO.isOn('ddup', j.items||[])) return; }catch(_){}   // 「오늘 이미 한 작업」을 꺼 두면 묻지 않음 (그 화면 「알림 관리」 · SY_AUTO · 2026-12-04)
     try{ const {uses}=await read(task), my=norm(me().emp), others=uses.filter(x=>norm(x.emp)!==my);
       if(others.length) popup(label, others);
     }catch(e){ console.warn('하루 작업 확인을 못 함', e); }
@@ -143,7 +144,7 @@ window.syDaily = (function(){
       if(next.join(',')===prev.join(',')) return; own=next; paintOwn();
       try{ await putRule(task, r=>({...r, owner:next.join(', ')})); SY.toast(next.length ? `담당: ${next.join(', ')}` : '담당을 뺐습니다.'); await syncTasks(null, task); }
       catch(x){ own=prev; paintOwn(); SY.toast('담당을 저장하지 못했습니다: '+(x.code||x.message||x)); } });
-    const snap = () => JSON.stringify(D);
+    const snap = () => JSON.stringify(D)+(W ? SY_AUTO.switchSnap(W.root) : '');   // + 「오늘 이미 한 작업」 켜기 (SY_AUTO · 2026-12-04)
     const dirty = () => { const s=document.getElementById('dgSave'); if(s) s.classList.toggle('dirty', snap()!==base); };
     const paint = () => { const S=W.sec('set'); if(!S) return;
       S.querySelector('[data-dg="body"]').innerHTML =
@@ -157,19 +158,19 @@ window.syDaily = (function(){
         + `<li>담당은 머리줄 「담당」에서 고릅니다. 담당이 있으면 그날 담당의 나의 할일 「${CAT}」 구분에 <b>${esc(R.from)}</b> 업무로 들어가고(그 시각에 과업 알림), 누가 하면 완료됩니다.</li></ul>`; };
     W = SY.settings({id:'dgAlWin', alerts:'d'+task, title:`알림 관리 · ${J.label}`, top:'<button type="button" class="btn primary" id="dgSave">저장</button>',
       sections:[{key:'set', label:'아침 알림', html:`<style>#dgAlWin .sy-setwin{--set-w:520px;--set-h:auto}.dga-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:var(--field-h);margin:0 0 10px;font-size:var(--fs-13)}
-        .dga-k{min-width:64px;color:var(--muted)}.dga-v{color:var(--muted)}.dga-row .timepick{min-height:var(--field-h)}.dga-err{color:var(--alert);font-size:var(--fs-13);margin:6px 0 0}</style><div data-dg="body"></div>`}]});
+        .dga-k{min-width:64px;color:var(--muted)}.dga-v{color:var(--muted)}.dga-row .timepick{min-height:var(--field-h)}.dga-err{color:var(--alert);font-size:var(--fs-13);margin:6px 0 0}</style><div data-dg="body"></div>`}, {key:'dup', label:'오늘 이미 한 작업', html:'<div data-dg="dup"></div>'}]});
     { const t=W.win.querySelector('.sy-setttl'); t.classList.add('sy-ttl'); t.innerHTML=`<span>${esc(`알림 관리 · ${J.label}`)}</span><button type="button" class="sy-help" aria-label="아침 알림 설명">?</button><span class="sy-acats">${SY_AUTO.tag('d'+task)}</span>`; SY.help(t.querySelector('.sy-help'), help); }
-    W.body.addEventListener('change', e=>{ const f=e.target.dataset.dgf; if(!f || !D) return; D[f]=e.target.checked; dirty(); });
+    W.body.addEventListener('change', e=>{ if(e.target.matches('[data-asw]')){ dirty(); return; } const f=e.target.dataset.dgf; if(!f || !D) return; D[f]=e.target.checked; dirty(); });
     document.addEventListener('sy-time', e=>{ const k=e.detail.ds && e.detail.ds.dgt; if(!k || !D) return; D[k]=SY.timeOk(e.detail.time)||DEF[k]; paint(); });
     W.root.addEventListener('click', async e=>{ if(!e.target.closest('#dgSave') || !D) return; const s=e.target.closest('#dgSave'), er=W.body.querySelector('[data-dg="err"]');
       if(snap()===base){ W.close(); return; } s.disabled=true;
-      try{ const v={...D}; await putRule(task, r=>({...r, on:v.on, from:v.from})); await syncTasks(null); base=snap(); dirty(); W.close(); SY.toast('저장했습니다.'); }
+      try{ const v={...D}; await putRule(task, r=>({...r, on:v.on, from:v.from})); await SY_AUTO.switchSave(W.root, J.label+' 화면'); await syncTasks(null); base=snap(); dirty(); W.close(); SY.toast('저장했습니다.'); }
       catch(x){ if(er){ er.hidden=false; er.textContent='저장하지 못했습니다: '+(x.code||x.message||x); } }
       finally{ s.disabled=false; } });
     b.addEventListener('click', async ()=>{ b.disabled=true;
       try{ const [j, m]=await Promise.all([SY.list(), SY.callRaw({action:'members'}).catch(()=>null)]), items=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]), R=rule(items, task);
         names=m && m.ok ? (m.members||[]).map(x=>String(x.name||'').trim()).filter(Boolean).sort((a,c)=>a.localeCompare(c,'ko')) : [];
-        D={on:R.on, from:R.from}; own=SY.names(R.owner); paintOwn(); base=snap(); paint(); W.open('set'); }
+        D={on:R.on, from:R.from}; own=SY.names(R.owner); paintOwn(); W.root.querySelector('[data-dg="dup"]').innerHTML=SY_AUTO.switchHTML(['ddup'], items); base=snap(); paint(); W.open('set'); }
       catch(x){ SY.toast('불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); }
       finally{ b.disabled=false; } });
   }
