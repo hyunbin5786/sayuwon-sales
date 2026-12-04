@@ -376,6 +376,10 @@ header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 �
 .sy-acats{display:inline-flex;flex-wrap:wrap;gap:4px;margin-left:2px}
 header .sy-autobtn svg{flex:none}
 .sy-autowin .sy-setwin{--set-w:980px;--set-h:760px}
+.sy-autowin .sy-settop > .sy-afind{width:240px;height:var(--field-h);box-sizing:border-box;padding:0 10px;border:1px solid var(--line);border-radius:var(--r-7);background:var(--card);font:var(--fs-13) var(--sans);color:var(--ink)}   /* 모아보기 찾기 칸 — 창 오른쪽 위(× 왼쪽) · 2026-12-04 */
+.sy-autowin .sy-afind:focus{outline:none;border-color:var(--pine)}
+.sy-alist > .sy-arow[hidden]{display:none}
+.sy-anone{margin:0;padding:14px 12px;font-size:var(--fs-13);color:var(--muted)}
 .sy-alist{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:var(--r-7)}
 .sy-arow{padding:9px 12px;border-bottom:1px solid var(--gray-92)}
 .sy-arow:last-child{border-bottom:0}
@@ -419,8 +423,9 @@ header .sy-autobtn svg{flex:none}
 .sy-setwin > .win-x{top:6px}   /* 제목 줄 가운데 = 옆 「저장」 단추와 같은 줄 */
 .sy-setgrid{grid-area:main;display:flex;min-height:0;border-top:1px solid var(--line)}
 .sy-setnav{flex:none;display:flex;flex-direction:column;gap:2px;width:200px;box-sizing:border-box;padding:10px 8px;overflow:auto;background:var(--card-2);border-right:1px solid var(--line)}
-.sy-setnav > .sy-setgrp{padding:12px 12px 4px;font:600 var(--fs-11-5)/1.3 var(--sans);color:var(--muted)}
-.sy-setnav > .sy-setgrp:first-child{padding-top:4px}
+.sy-setnav > .sy-setgrp{margin:12px 0 4px;padding:5px 10px;border-radius:var(--r-6);background:var(--pine-soft);font:700 var(--fs-12)/1.3 var(--sans);color:var(--pine)}   /* 항목 묶음 이름(대분류) — 바탕을 깔아 묶음이 잘 구분되게 (2026-12-04 운영팀 「구분이 잘 안 보여 · 글자에 배경」) */
+.sy-setnav > .sy-setgrp:first-child{margin-top:0}
+.sy-setnav > .sy-setnavtop + .sy-setgrp{margin-top:6px}
 .sy-setnav > button{display:block;box-sizing:border-box;width:100%;min-height:36px;margin:0;padding:7px 12px;border:0;border-radius:var(--r-7);background:none;box-shadow:none;color:var(--ink);font:500 var(--fs-13)/1.35 var(--sans);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .sy-setnav > *{flex:none}   /* 항목이 많아도 줄어들지 않게 — 이름이 두 줄이면 고른 항목의 바탕이 두 줄을 다 덮음 (2026-12-03) */
 .sy-setnav > button[hidden]{display:none}
@@ -453,6 +458,10 @@ header .sy-autobtn svg{flex:none}
   .sy-setgrid{flex-direction:column;overflow:auto}
   .sy-setnav{flex-direction:row;flex-wrap:wrap;gap:6px;width:auto;padding:10px 16px;overflow:visible;border-right:0;border-bottom:1px solid var(--line)}
   .sy-setnav > .sy-setgrp{display:none}
+  .sy-autowin .sy-setnav > .sy-setgrp{display:block;flex:1 1 100%;margin:4px 0 0}   /* 모아보기는 휴대폰에서도 대분류 이름을 한 줄로 */
+  .sy-autowin .sy-setwin{grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"ttl" "top" "main"}   /* 찾기 칸은 휴대폰에서 제목 바로 아래 */
+  .sy-autowin .sy-setwin > .sy-settop{border-top:0}
+  .sy-autowin .sy-setwin > .sy-settop > .sy-afind{display:block;width:100%}   /* 빈 칸 숨김(:empty) 규칙에 걸리지 않게 */
   .sy-setnav > .sy-setnavtop{flex:1 1 100%;margin:0}
   .sy-setnav > button{flex:1 1 auto;width:auto;min-height:34px;padding:5px 12px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--card);text-align:center}
   .sy-setnav > button.on{border-color:var(--pine)}

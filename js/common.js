@@ -680,15 +680,18 @@ const SY_AUTO = (function(){
       out.push({id:'g:'+c.id, cat:'단체예약', kind:'task', name, where:'단체고객 응대', when:'직원이 더한 과업 · 메시지 관리에서 정한 조건이 맞으면', due:'메시지 관리에서 정한 마감', who:String(c.who||'').trim() || '영업 담당', off:!!c.off,
         go:{label:`${TC} › ${name}`, href:TCGO}, wf:{from:'단체 예약', act:'조건이 맞음', to:'task', row:name}}); });
     return out; }
-  const rowHTML = x => `<li class="sy-arow${x.off ? ' off' : ''}" data-aid="${esc(x.id)}"><div class="sy-ahead">${tag(byId[x.id] ? x.id : x.cat)}<b class="sy-aname" title="${esc(tip(x))}">${esc(x.name)}</b><span class="sy-akind">${esc(kindTxt(x))}${x.off ? ' · 꺼짐' : ''}</span>`
+  const rowHTML = x => `<li class="sy-arow${x.off ? ' off' : ''}" data-aid="${esc(x.id)}" data-aq="${esc([x.name, x.cat, kindTxt(x), x.where, x.when, x.due, x.who, x.go ? x.go.label : '', x.id].join(' ').toLowerCase())}"><div class="sy-ahead">${tag(byId[x.id] ? x.id : x.cat)}<b class="sy-aname" title="${esc(tip(x))}">${esc(x.name)}</b><span class="sy-akind">${esc(kindTxt(x))}${x.off ? ' · 꺼짐' : ''}</span>`
     + `<span class="sy-abtns"><button type="button" class="btn sm" data-adet aria-expanded="false">자세히 보기</button>${x.go && x.go.href ? `<a class="btn sm" href="${esc(x.go.href)}" title="${esc(x.go.label)}">설정 열기</a>` : ''}</span></div>`
     + `<div class="sy-adet" hidden>${wf(x)}<dl><dt>어디에</dt><dd>${esc(kindTxt(x))}</dd><dt>언제</dt><dd>${esc(x.when)}</dd><dt>마감</dt><dd>${esc(x.due)}</dd><dt>누구에게</dt><dd>${esc(x.who)}</dd><dt>설정</dt><dd>${esc(x.go ? x.go.label : '따로 없음')}</dd></dl></div></li>`;
-  const ul = A => `<ul class="sy-alist">${A.map(rowHTML).join('')}</ul>`;
+  const ul = A => `<ul class="sy-alist">${A.map(rowHTML).join('')}</ul><p class="sy-anone" hidden>찾는 알림이 없습니다.</p>`;
+  //  찾기 칸 (창 오른쪽 위 · 2026-12-04 운영팀 「각 창에서 검색할 수 있도록 · 오른쪽 정렬」): 이름 · 구분 · 대분류 · 언제 · 누구에게 · 설정 곳에 든 글자로 모든 항목의 줄을 거름
+  const find = (root, q) => { q=String(q||'').trim().toLowerCase(); root.querySelectorAll('.sy-alist').forEach(u=>{ let n=0; u.querySelectorAll(':scope > .sy-arow').forEach(li=>{ const on=!q || li.dataset.aq.includes(q); li.hidden=!on; if(on) n++; }); const e=u.nextElementSibling; if(e && e.classList.contains('sy-anone')) e.hidden=n>0; }); };
   let win = null;
   async function open(c){ let items=null; try{ items=await SY.listCached(); }catch(_){}
     const A=extra(items), sections=[{key:'all', label:`전체 (${A.length})`, html:ul(A)}];
     KINDS.forEach(k=>{ const K=A.filter(x=>shows(x).includes(k)); CATS.forEach(ct=>{ const B=K.filter(x=>x.cat===ct); if(B.length) sections.push({key:`${k}:${ct}`, label:`${ct} (${B.length})`, group:`${KIND[k]} (${K.length})`, html:ul(B)}); }); });
-    win = SY.settings({id:'syAutoWin', title:'자동 알림 모아보기', sections, active:c||'all'}); win.root.classList.add('sy-autowin');
+    win = SY.settings({id:'syAutoWin', title:'자동 알림 모아보기', sections, active:c||'all', top:'<input type="search" class="sy-afind" placeholder="알림 찾기" aria-label="알림 찾기" autocomplete="off">'}); win.root.classList.add('sy-autowin');
+    if(!win.root._afind){ win.root._afind=1; win.root.addEventListener('input', e=>{ if(e.target.matches('.sy-afind')) find(win.root, e.target.value); }); }
     if(!win.root._adet){ win.root._adet=1; win.root.addEventListener('click', e=>{ const b=e.target.closest('[data-adet]'); if(!b) return; const d=b.closest('.sy-arow').querySelector('.sy-adet'), v=d.hidden; d.hidden=!v; b.setAttribute('aria-expanded', String(v)); b.textContent = v ? '접기' : '자세히 보기'; }); }
     win.open(sections.some(s=>s.key===c) ? c : 'all'); return win; }
   // 각 화면 알림 관리 창 제목 옆 구분 이름표 + 대분류 글자 (SY.setWin(창, {alerts:'id' | ['id', …]}) 이 부름)
