@@ -340,7 +340,7 @@ function dashRecs(items){
     }
   });
   // 고객 견적 요청 (2026-11-23 · 2026-11-24 바꿈): 아직 「접수」인 요청 = 담당 없는 공통 업무 (대시보드 4열 2행) · 마감 = 접수한 날
-  (lastReq.items||[]).forEach(r=>{ [''].forEach(o=>recs.push({kind:'기타', owner:o, src:'quote', cm:'quote', cmKeys:[String(r.at||[r.org,r.name,r.date].join('|'))], made:String(r.at||'').slice(0,10)||opsToday(), name:`${(typeof cmRule==='function' && cmRule('quote').title)||'견적 요청'} · ${r.org||''} ${r.name?r.name+'님':''}`.trim(), q:[r.org,r.name,r.phone].join(' '),
+  (lastReq.items||[]).forEach(r=>{ [''].forEach(o=>recs.push({kind:'기타', owner:o, src:'quote', cm:'quote', cmKeys:[String(r.at||[r.org,r.name,r.date].join('|'))], made:String(r.at||'').slice(0,10)||opsToday(), at:String(r.at||''), name:`${(typeof cmRule==='function' && cmRule('quote').title)||'견적 요청'} · ${r.org||''} ${r.name?r.name+'님':''}`.trim(), q:[r.org,r.name,r.phone].join(' '),
     tasks:[{title:((typeof cmRule==='function' && cmRule('quote').text)||'견적서 · 거래명세서 발급')+(r.date?` (방문 ${opsDateLabel(r.date)})`:''), due:String(r.at||'').slice(0,10)||opsToday()}], href:QUOTE})); });   // 이름 · 할 일은 공통 업무 관리(js/commonmgr.js)에서 고침
   return recs;
 }
@@ -398,7 +398,7 @@ function commonExtra(today){ const out=[];
     (lastItems||[]).forEach(r=>{ if(r.deleted || r.callType!==OPS_TYPES.accident || String(r.owner||'').trim()) return;
       const j=opsParse(r), d=j && j.d; if(!d || !d.guest || String(d.owner||'').trim() || /완료|종결/.test(d.status||'')) return;
       const made=/^\d{4}-\d{2}-\d{2}$/.test(d.date||'') ? d.date : opsYmd(r.saved||today);
-      out.push({kind:'공통', owner:'', cm:'acc', cmKeys:[r.id], made, name:`${RA2.title||'사고 접수'} · ${d.place||'(장소 없음)'}`, q:[RA2.title, d.place, d.type, '사고 접수'].join(' '), href:'accident.html?open='+encodeURIComponent(r.id),
+      out.push({kind:'공통', owner:'', cm:'acc', cmKeys:[r.id], made, at:String(r.saved||''), name:`${RA2.title||'사고 접수'} · ${d.place||'(장소 없음)'}`, q:[RA2.title, d.place, d.type, '사고 접수'].join(' '), href:'accident.html?open='+encodeURIComponent(r.id),
         tasks:[{title:`${d.type ? d.type+' · ' : ''}${RA2.text||'담당자를 정해 사고 처리'}`, due:made}]}); }); }
   // 분실물 신고 (2026-11-27): 새로 접수돼 아직 「찾는 중」인 신고 하나 = 공통 업무 하나 · 마감 = 접수일 · 누르면 그 신고가 열림 (lost.html?open=) · 분실물 찾기에서 「처리완료」로 바꾸면(또는 삭제하면) 빠짐.
   //  따로 저장하지 않고 분실물 기록(통화 구분 「분실물」)을 읽어 보임 → 같은 신고가 두 번 생기지 않고, 로그인 없이 접수한 신고도 그대로 나옴. 고객 이름 · 전화번호는 넣지 않음.
@@ -407,7 +407,7 @@ function commonExtra(today){ const out=[];
     (lastItems||[]).forEach(r=>{ if(r.deleted || r.callType!==OPS_TYPES.lost || String(r.saved||'')<LOST_TASK_FROM) return;
       const j=opsParse(r), d=j && j.d; if(!d || d.kind!=='분실 신고' || /반환|폐기|완료/.test(d.status||'')) return;   // 찾는 중만 (js/lost.js lostStatus 와 같은 기준)
       const due=/^\d{4}-\d{2}-\d{2}$/.test(d.date||'') ? d.date : opsYmd(r.saved||today);
-      out.push({kind:'공통', owner:'', cm:'lost', cmKeys:[r.id], made:due, name:`${RL.title||'분실물 신고'} · ${d.item||'(물품 없음)'}`, q:[RL.title, d.item, d.feature, d.place, '분실물 신고'].join(' '), href:'lost.html?open='+encodeURIComponent(r.id),
+      out.push({kind:'공통', owner:'', cm:'lost', cmKeys:[r.id], made:due, at:String(r.saved||''), name:`${RL.title||'분실물 신고'} · ${d.item||'(물품 없음)'}`, q:[RL.title, d.item, d.feature, d.place, '분실물 신고'].join(' '), href:'lost.html?open='+encodeURIComponent(r.id),
         tasks:[{title:`${d.place ? d.place+' · ' : ''}${RL.text||'찾아보고 신고자에게 안내'}`, due}]}); }); }
   // 예약 현황 직접 추가 (2026-11-28 · 운영팀 요청 「분실물 신고 접수처럼」): 예약 현황 공유에 직접 넣은 예약 한 건 = 공통 업무 하나 · 마감 = 넣은 날 · 누르면 그 목록이 열림 (group.html?book=)
   //  따로 저장하지 않고 직접 추가 줄(설정 줄 bookdb · mabangdb 의 rows)을 읽어 보임 — 넣은 일시(at)가 있는 줄만 (이 기능을 넣은 뒤에 추가한 것 · js/group/06-booking-status.js bookAddSave)
@@ -416,7 +416,7 @@ function commonExtra(today){ const out=[];
     const rowsOf = id => { const h=histOf(id); return h && Array.isArray(h.rows) ? h.rows : []; };
     [...rowsOf('mabangdb').map(x=>({at:x.at, c:'mb', d:x.d, tm:x.t, org:x.n, by:x.by})), ...rowsOf('bookdb').map(x=>({at:x.at, c:x.cat, d:x.d, tm:x.tm, org:x.org, by:x.by}))]
       .forEach(x=>{ if(!x.at || dn[x.at] || !CAT[x.c] || !x.d) return;   // 2026-11-28: 예약 날짜가 지나도 빠지지 않음 (없앨 때까지 계속)
-        out.push({kind:'공통', owner:'', name:`${RB.title||'예약 현황 직접 추가'} · ${CAT[x.c]} · ${x.org||'(이름 없음)'}`, q:[RB.title, CAT[x.c], x.org, x.by, '예약 현황 직접 추가'].join(' '), href:'group.html?book='+x.c, cm:'bookadd', cmKeys:[x.at], made:opsYmd(x.at),
+        out.push({kind:'공통', owner:'', name:`${RB.title||'예약 현황 직접 추가'} · ${CAT[x.c]} · ${x.org||'(이름 없음)'}`, q:[RB.title, CAT[x.c], x.org, x.by, '예약 현황 직접 추가'].join(' '), href:'group.html?book='+x.c, cm:'bookadd', cmKeys:[x.at], made:opsYmd(x.at), at:String(x.at||''),
           tasks:[{title:`${opsDateLabel(x.d)}${x.tm?' '+x.tm:''} 예약${x.by?` · ${x.by} 추가`:''} · ${RB.text||'내용을 확인'}`, due:opsYmd(x.at)}]}); }); }
   // 예약 취소 요청 (2026-11-30 · 운영팀 요청 「담당자가 저장이 안 되거나 해지된 상태면 공통 업무에」): 처리 전인 요청 한 건 = 공통 업무 하나 · 생성일 = 보낸 날 · 누르면 그 요청이 열림 (cancel.html?open=)
   //  담당자가 정해진 요청은 그 사람의 개인 업무(통화 구분 「개인업무」 · d.cm.id 'cancel' · js/cancel.js syncTask)로 가므로 여기 안 나옴 — 담당 업무가 없거나 · 그 담당이 멤버에서 빠진 사람이면 여기에.
@@ -425,7 +425,7 @@ function commonExtra(today){ const out=[];
     const owned=new Set(); (lastItems||[]).forEach(x=>{ if(x.deleted || x.callType!==OPS_TYPES.task) return; const j=opsParse(x), d=j && j.d; if(d && d.cm && d.cm.id==='cancel' && act(String(d.owner||x.owner||'').trim())) (d.cm.keys||[]).forEach(k=>owned.add(k)); });
     opsCxRows(lastItems).forEach(r=>{ if(!r || !r.id || r.done || String(r.at||'')<CX_TASK_FROM || owned.has(r.id)) return;
       const made=opsYmd(r.at||today), who=String(r.owner||'').trim();
-      out.push({kind:'공통', owner:'', cm:'cancel', cmKeys:[r.id], made, name:`${RC.title||'예약 취소 요청'} · ${r.name||r.no||'(이름 없음)'}`, q:[RC.title, r.name, r.no, r.phone, who, '예약 취소 요청'].join(' '), href:'cancel.html?open='+encodeURIComponent(r.id),
+      out.push({kind:'공통', owner:'', cm:'cancel', cmKeys:[r.id], made, at:String(r.at||''), name:`${RC.title||'예약 취소 요청'} · ${r.name||r.no||'(이름 없음)'}`, q:[RC.title, r.name, r.no, r.phone, who, '예약 취소 요청'].join(' '), href:'cancel.html?open='+encodeURIComponent(r.id),
         tasks:[{title:`${r.date ? opsDateLabel(r.date)+' 방문 · ' : ''}${who ? who+' (멤버 아님) · ' : ''}${RC.text||'담당자를 정해 취소 처리'}`, due:made}]}); }); }
   // 다음 달 근무표 만들기 (2026-12-01 · 운영팀 요청 「매월 마지막 주 월요일」): 이번 달 마지막 월요일부터 · 다음 달 근무표(workYYYYMM)를 「확정」하면 빠짐 · 담당(rules 의 work.owner · 근무일정표 머리줄 「알림」)이 있으면 그 사람의 개인 업무(cmAuto) · 누르면 그 달 근무표(work.html?open=)
   if(cmOn('work') && !devOff('work.html')){ const RW=cmRule('work'), ym=today.slice(0,7), lm=opsWorkLastMon(ym), nx=opsYmAdd(ym, 1);
@@ -434,7 +434,7 @@ function commonExtra(today){ const out=[];
   // 사번 입력 (2026-12-01 · 운영팀 요청 「보조시스템에 없는 사람은 이름만 넣어 두고 사번을 넣으라는 공통 업무」): 임시 사번(NEW-…)인 멤버 한 사람 = 공통 업무 하나 · 멤버관리에서 사번을 넣으면 그 멤버가 바뀌어 빠짐 · 누르면 멤버관리(index.html#members)
   if(cmOn('newmem')){ const RN=cmRule('newmem');
     ((typeof dashData!=='undefined' && dashData && dashData.newmem)||[]).forEach(m=>{ const made=/^\d{4}-\d{2}-\d{2}/.test(m.added||'') ? String(m.added).slice(0,10) : today;
-      out.push({kind:'공통', owner:'', cm:'newmem', cmKeys:[m.emp], made, name:`${RN.title||'사번 입력'} · ${m.name}`, q:[RN.title, m.name, '사번 입력 멤버'].join(' '), href:'index.html#members', tasks:[{title:RN.text||'멤버관리에서 사번을 넣기', due:made}]}); }); }
+      out.push({kind:'공통', owner:'', cm:'newmem', cmKeys:[m.emp], made, at:String(m.added||''), name:`${RN.title||'사번 입력'} · ${m.name}`, q:[RN.title, m.name, '사번 입력 멤버'].join(' '), href:'index.html#members', tasks:[{title:RN.text||'멤버관리에서 사번을 넣기', due:made}]}); }); }
   // 통화멘트 점검 (2026-12-03 · 운영팀 「시즌에 따라 바뀌어야 하는 멘트 · 유효기간이 되면 공통 업무에」): 유효기간(until)이 오늘이거나 지난 멘트 하나 = 공통 업무 하나 · 생성일 = 유효기간 · 누르면 그 멘트(ment.html?open=)
   //  따로 저장하지 않고 멘트 설정 줄(mentdb)을 읽어 보임 · 열쇠 「멘트 id|유효기간」 → 유효기간을 새로 넣거나 비우면(js/ment.js) · 멘트를 삭제하면 빠짐 · 체크 · 담당(cmAuto)은 다른 공통 업무와 같음
   if(cmOn('ment')){ const RM=cmRule('ment'), M=histOf('mentdb');
@@ -750,13 +750,15 @@ function renderDash(){ if(!dashData) return; paintRange();
   const hit = r => !q || r.q.toLowerCase().includes(q) || (qd.length>=3 && r.q.replace(/\D/g,'').includes(qd));   // 전화번호는 - 없이도
   const all = dashData.recs.filter(hit), mine = all.filter(r=>r.owner), noown = all.filter(r=>!r.owner && r.src!=='quote' && cmOn('noowner'));
   // 공통 업무 (2026-11-28 운영팀 요청 「생성된 날부터 없앨 때까지 계속 · 앞에 체크 칸 · 마감 대신 생성일」): 알림 줄(견적 요청 · 재고조사 · 프로모션 · 여행사 집계 · 분실물 신고 · 예약 현황 직접 추가 · 직접 만든 공통 업무)은
-  //  위 마감 기간 버튼과 상관없이 늘 보임 · 생성일이 오래된 것이 위 · 체크 → 확인 창 → 없앰 표시(공통 업무 설정 줄 done[알림 id][열쇠] = {at, by, what, made} · js/commonmgr.js cmxAsk) · 「관리」 창에서 되살림.
+  //  위 마감 기간 버튼과 상관없이 늘 보임 · 생성일이 최근인 것이 위(2026-12-04 바꿈 · 예전엔 오래된 것이 위) · 체크 → 확인 창 → 없앰 표시(공통 업무 설정 줄 done[알림 id][열쇠] = {at, by, what, made} · js/commonmgr.js cmxAsk) · 「관리」 창에서 되살림.
   //  「담당 없는 예약 과업」(noown)만 예전처럼 마감일 · 마감 기간 버튼을 따름 (예약에 딸린 진짜 과업이라 체크로 없애지 않음 — 그 예약에서 끝내거나 담당을 정하면 빠짐)
   const RS = cmRule('stock'), st = cmOn('stock') && !devOff('stock.html') ? stockDue(today) : '';
   const alerts = [...all.filter(r=>!r.owner && r.src==='quote' && cmOn('quote')).map(r=>r.cm ? r : {...r, cm:'quote', cmKeys:[r.name], made:(r.tasks[0]||{}).due||today}),
       ...(st ? [{cm:'stock', cmKeys:[st], made:st, name:RS.title||'📋 정기 재고조사', q:(RS.title||'')+' 정기 재고조사', href:'stock.html', tasks:[{title:RS.text||'붕정 · 차방을 세어 재고관리에 기록'}]}].filter(hit) : []),
       ...commonExtra(today).filter(hit)]
-    .filter(r=>!(r.cmKeys||[]).every(k=>cmGone(r.cm, k))).sort((a,b)=>String(a.made).localeCompare(String(b.made)) || a.name.localeCompare(b.name));
+    .filter(r=>!(r.cmKeys||[]).every(k=>cmGone(r.cm, k))).sort((a,b)=>String(b.made).localeCompare(String(a.made)) || String(b.at||'').localeCompare(String(a.at||'')) || a.name.localeCompare(b.name, 'ko'));
+  //  2026-12-04 운영팀 「공통업무에서는 등록된 순으로 내림차순 · 그래야 오늘 접수된 것을 확인」: 생성일(made)이 최근인 것이 맨 위 (예전엔 오래된 것이 위) · 같은 날이면 접수 시각(at — 견적 요청 · 분실물 · 사고 · 취소 요청 · 직접 추가 · 사번 입력) 최근 순 · 시각이 없는 줄은 그날 맨 아래
+  //  담당 없는 예약 과업(noown · 생성일이 없고 마감일을 따름)은 이 목록 아래 (아래 commonBox)
   // 담당자 고르기 (2026-11-30 운영팀 요청 「공통 업무에 담당자 배정 → 개인 업무로」): 멤버를 고르면 마감을 정하는 창 → 그 사람의 개인 업무 줄을 만들고 공통 업무에는 배정 표시 (js/commonmgr.js cmwAsk).
   //  고객 견적 요청은 두지 않음 (견적서 담당 지정이 따로 있고 · 요청이 처리됐는지를 나의 할일 쪽에서 알 수 없음) · 담당 없는 예약 과업(noown)은 그 예약에서 담당을 정함
   const memNames = (dashData.names||[]).slice().sort((a,b)=>a.localeCompare(b,'ko'));
@@ -829,7 +831,7 @@ function renderDash(){ if(!dashData) return; paintRange();
       + (L.length ? `<ul class="dlist dtd-list">${L.map(li).join('')}</ul>` : `<p class="hint dempty">${q?'검색에 맞는 것이 없습니다.':'마감인 내 과업이 없습니다.'}</p>`) + `</div>`; };
   const commonBox = () => { const {L}=list(noown), n=L.length+alerts.length;
     return `<div class="dcol dcommon"><div class="dcol-h"><b>공통 업무</b>${cmMgrBtn}<span class="dn">${n}</span></div>`
-      + (n ? `<ul class="dlist">${items(L, true, false, true)}${alerts.map(cmLi).join('')}</ul>` : `<p class="hint dempty">${q?'검색에 맞는 것이 없습니다.':'공통 업무가 없습니다.'}</p>`) + `</div>`; };
+      + (n ? `<ul class="dlist">${alerts.map(cmLi).join('')}${items(L, true, false, true)}</ul>` : `<p class="hint dempty">${q?'검색에 맞는 것이 없습니다.':'공통 업무가 없습니다.'}</p>`) + `</div>`; };
   $('#dashBody').innerHTML = `<div class="dcols d2">`
     // 2026-11-25 배치: 1행 = 캘린더(1 · 2열) · 개인고객 전화(3열) · 개인 업무(4열) / 2행 = 오늘 마감(1열) · 공지사항(2열) · 단체고객 전화(3열) · 공통 업무(4열)
     + `<div class="dcol dcal-col">${calHTML(today)}</div>`
