@@ -502,8 +502,9 @@ $('#tourPhone').addEventListener('blur', e=>{ const p=fmtPhone(e.target.value); 
 let askOk=null;
 function askDelete(msg, ok){ askOk=ok; document.getElementById('askMsg').textContent=msg; document.getElementById('askModal').hidden=false; setTimeout(()=>document.getElementById('askNo').focus(),0); }
 const closeAsk = () => { document.getElementById('askModal').hidden=true; askOk=null; };
-document.getElementById('askNo').onclick = closeAsk;
-document.getElementById('askYes').onclick = () => { const f=askOk; closeAsk(); if(f) f(); };
+// 2026-12-04: onclick 이 아니라 addEventListener — js/common.js 의 SY.ask 가 화면을 연 뒤(DOMContentLoaded) #askYes · #askNo 의 onclick 을 덮어써서 「삭제」를 눌러도 창만 닫히고 지워지지 않았음(예약 메모 지우기 · 과업 삭제 등 · 근무일정표 12-03 과 같은 까닭)
+document.getElementById('askNo').addEventListener('click', closeAsk);
+document.getElementById('askYes').addEventListener('click', () => { const f=askOk; closeAsk(); if(f) f(); });
 document.getElementById('askModal').addEventListener('mousedown', e=>{ if(e.target.id==='askModal') closeAsk(); });
 document.addEventListener('keydown', e=>{ if(document.getElementById('askModal').hidden) return; if(e.key==='Escape'){ e.preventDefault(); e.stopImmediatePropagation(); closeAsk(); } }, true);
 // 과업의 하위 과업(견적서 생성 · 전송 · NAS 등) · 직접 추가한 세부 과제가 모두 체크됐는지 (없으면 true)

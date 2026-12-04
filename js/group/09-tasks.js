@@ -236,8 +236,9 @@ const mbReport = r => [r.date && dateLabel(r.date), String(r.mabangTime||'').spl
 //  자료 = 예약 현황의 몽몽마방 목록과 같음 (mbAllRows — 단체 예약의 몽몽마방 식사 + 직접 넣은 것) · 지금 열어 둔 예약(이번에 보고하는 것)은 줄 바탕만 노랗게 (2026-11-28: 「새 예약」 이름표 · 굵은 갈색 글자는 없앰 — 운영팀 요청 「배경만」 · 오른쪽 위 범례는 그대로)
 async function mbListImg(){
   const today=todayYmd(), rows=mbAllRows().filter(x=>x.d && x.d>=today).sort((a,b)=>(a.d+String(a.t)).localeCompare(b.d+String(b.t)));
-  const W=1020, PAD=36, FONT=getComputedStyle(document.body).fontFamily || 'sans-serif', f=(px,b)=>`${b?'700 ':''}${px}px ${FONT}`;
-  const COLS=[['구분',112,'c'],['일자',130,'c'],['시간',170,'c'],['단체',0,'l'],['인원',90,'c'],['메뉴',220,'l']], TW=W-PAD*2; COLS[3][1]=TW-COLS.reduce((s,c)=>s+c[1],0);   // 「구분」 열 (2026-11-28 · 일자 앞 · 예약 현황 공유 목록과 같게 — 단체예약 / 직접 추가 · 그만큼 이미지를 넓힘)
+  const W=760, PAD=24, FONT=getComputedStyle(document.body).fontFamily || 'sans-serif', f=(px,b)=>`${b?'700 ':''}${px}px ${FONT}`;
+  //  2026-12-04 운영팀 「카카오톡에 넣으니 가로가 짤려 · 구분은 몽몽마방측에 전달할 필요가 없어서」 → 「구분」 열(단체예약 / 직접 추가 · 2026-11-28)을 빼고 폭 1020 → 760
+  const COLS=[['일자',120,'c'],['시간',140,'c'],['단체',0,'l'],['인원',70,'c'],['메뉴',180,'l']], TW=W-PAD*2; COLS[2][1]=TW-COLS.reduce((s,c)=>s+c[1],0);
   const probe=document.createElement('canvas').getContext('2d');
   const cut=(text,w,px,b)=>{ probe.font=f(px,b); let s=String(text||''); if(probe.measureText(s).width<=w) return s; while(s && probe.measureText(s+'…').width>w) s=s.slice(0,-1); return s+'…'; };
   const RH=56, HEAD=118, TH=52, FOOT=24, body=(rows.length||1)*RH, H=HEAD+TH+body+FOOT;
@@ -252,13 +253,12 @@ async function mbListImg(){
   let y=ty+TH;
   rows.forEach((x,i)=>{ const cur=!!x.cur; ctx.fillStyle = cur ? '#ffe9b0' : i%2 ? '#faf8f3' : '#fff'; ctx.fillRect(tx,y,TW,RH); if(i){ ctx.fillStyle='#ebe7dd'; ctx.fillRect(tx,y,TW,1); }
     let cx=tx; const mid=y+RH/2, ink='#2b2a26';
-    { const m=!x.auto, lb=m?'직접 추가':'단체예약'; ctx.textAlign='center'; ctx.font=f(15,1); const kw=ctx.measureText(lb).width+18; ctx.fillStyle=m?'#f6ecdc':'#e7efe2'; ctx.fillRect(cx+COLS[0][1]/2-kw/2, mid-13, kw, 26); ctx.fillStyle=m?'#8a5a1c':'#4f6b3f'; ctx.fillText(lb, cx+COLS[0][1]/2, mid+1); cx+=COLS[0][1]; }   // 구분 (색 이름표)
-    ctx.textAlign='center'; ctx.font=f(20); ctx.fillStyle = isRedDay(x.d) ? '#b3412e' : ink; ctx.fillText(dateLabel(x.d), cx+COLS[1][1]/2, mid); cx+=COLS[1][1];
-    ctx.fillStyle = x.t ? ink : '#b3412e'; ctx.fillText(x.t||'미정', cx+COLS[2][1]/2, mid); cx+=COLS[2][1];
+    ctx.textAlign='center'; ctx.font=f(20); ctx.fillStyle = isRedDay(x.d) ? '#b3412e' : ink; ctx.fillText(dateLabel(x.d), cx+COLS[0][1]/2, mid); cx+=COLS[0][1];
+    ctx.fillStyle = x.t ? ink : '#b3412e'; ctx.fillText(cut(x.t||'미정', COLS[1][1]-12, 20), cx+COLS[1][1]/2, mid); cx+=COLS[1][1];
     ctx.textAlign='left'; ctx.fillStyle=ink; ctx.font=f(21,1);
-    ctx.fillText(cut(x.n, COLS[3][1]-22, 21, 1), cx+14, mid); cx+=COLS[3][1];
-    ctx.textAlign='center'; ctx.font=f(20); ctx.fillText(x.p ? x.p+'명' : '-', cx+COLS[4][1]/2, mid); cx+=COLS[4][1];
-    ctx.textAlign='left'; ctx.fillText(cut(x.m||'', COLS[5][1]-22, 20), cx+14, mid); y+=RH; });
+    ctx.fillText(cut(x.n, COLS[2][1]-22, 21, 1), cx+14, mid); cx+=COLS[2][1];
+    ctx.textAlign='center'; ctx.font=f(20); ctx.fillText(x.p ? x.p+'명' : '-', cx+COLS[3][1]/2, mid); cx+=COLS[3][1];
+    ctx.textAlign='left'; ctx.fillText(cut(x.m||'', COLS[4][1]-22, 20), cx+14, mid); y+=RH; });
   if(!rows.length){ ctx.fillStyle='#fff'; ctx.fillRect(tx,y,TW,RH); ctx.textAlign='center'; ctx.font=f(19); ctx.fillStyle='#7a766b'; ctx.fillText('앞으로 있을 몽몽마방 예약이 없습니다', tx+TW/2, y+RH/2); ctx.textAlign='left'; }
   window.__mbImgCanvas=cv;   // 마지막으로 만든 이미지 (확인용)
   return { blob: await new Promise(r=>cv.toBlob(r, 'image/png')), n:rows.length, cur:rows.filter(x=>x.cur).length }; }
@@ -547,7 +547,7 @@ function renderTasks(){
       <div class="task-h">${t.done?'':`<span class="tdrag" title="끌어서 순서 바꾸기">⠿</span>`}<span class="task-c"><input type="checkbox" data-tk="${esc(t.id)}"${t.done?' checked':''} title="체크하면 완료"><input class="ttl" data-tttl="${esc(t.id)}" value="${esc(t.title)}" data-ime="ko" spellcheck="false" autocomplete="off" title="눌러서 제목 고치기 (Enter로 확정)"></span>${t.done && subsDone?`<button type="button" class="texp" data-texp="${esc(t.id)}">${fold?'자세히 ▾':'접기 ▴'}</button>`:''}<span class="tctl">${tWhoSel(t)}
         <label class="tdue" title="마감일 · 바꿀 수 있음">${late?'기한 지남 ':due==='9999-12-31'?'마감 없음 ':'마감 '}${dboxHTML(t.done ? `data-tdue="${esc(t.id)}"` : SY.timeAttrs(t.time, `data-tdue="${esc(t.id)}" data-nodue data-ttime="${esc(t.id)}"`), due==="9999-12-31" ? "" : due)}</label>${!t.done && due!=="9999-12-31" ? SY.timeBtn(t.time, `data-ttime="${esc(t.id)}"`) : ""}<button type="button" class="tsave" data-tsave="${esc(t.id)}" title="이 과업의 고친 내용(체크 · 제목 · 마감일 · 메모 · 세부 과제)을 지금 저장">저장</button><button type="button" class="del" data-tdel="${esc(t.id)}" title="이 과업 삭제 (확인 뒤)" aria-label="과업 삭제">×</button></span></div>
       ${typeof tcfgDescHTML==='function' ? tcfgDescHTML(t) : (t.id==='pplchk' && pplChanges(t).length ? `<div class="tk-chg tchg-line">바뀐 내용: ${pplChanges(t).map(esc).join(' · ')}</div>` : '')}${t.id==='memocheck'?memoTaskList():''}${subsHTML(t)}${docBtn}${files}
-      ${txt?`<textarea class="tnote${t.noteEdit?' edited':''}" id="tpre_${esc(t.id)}" data-tnote="${esc(t.id)}" spellcheck="false" title="자동으로 만든 문구 · 직접 고칠 수 있음">${esc(txt)}</textarea><div class="tbtn"><button type="button" class="btn" data-tcopy="${esc(t.id)}">${t.id.startsWith('erp')||t.id==='tour'?'비고 문구 복사':'문구 복사'}</button>${t.id==='mabang' && innerWidth>=700 && !matchMedia('(pointer:coarse)').matches ? `<button type="button" class="btn" data-mbimg="1" title="오늘부터 앞으로 있는 몽몽마방 예약을 모두 표 이미지로 복사합니다 (이 예약은 다른 색) · 메신저에 Ctrl+V 로 붙여넣기">예약 목록 이미지 복사</button>` : ''}${t.noteEdit?`<button type="button" class="btn" data-tregen="${esc(t.id)}" title="고친 내용을 버리고 예약 내용으로 다시 만들기">다시 만들기</button><span class="hint" style="margin:0">직접 고친 문구</span>`:''}<span id="tchg_${esc(t.id)}">${changeTag(t)}</span></div>`:''}
+      ${txt?`<textarea class="tnote${t.noteEdit?' edited':''}" id="tpre_${esc(t.id)}" data-tnote="${esc(t.id)}" spellcheck="false" title="자동으로 만든 문구 · 직접 고칠 수 있음">${esc(txt)}</textarea><div class="tbtn">${t.id==='mabang' && innerWidth>=700 && !matchMedia('(pointer:coarse)').matches ? `<button type="button" class="btn" data-mbimg="1" title="오늘부터 앞으로 있는 몽몽마방 예약을 모두 표 이미지로 복사합니다 (이 예약은 다른 색) · 메신저에 Ctrl+V 로 붙여넣기">예약 목록 이미지 복사</button>` : ''}<button type="button" class="btn" data-tcopy="${esc(t.id)}">${t.id.startsWith('erp')||t.id==='tour'?'비고 문구 복사':'문구 복사'}</button>${t.noteEdit?`<button type="button" class="btn" data-tregen="${esc(t.id)}" title="고친 내용을 버리고 예약 내용으로 다시 만들기">다시 만들기</button><span class="hint" style="margin:0">직접 고친 문구</span>`:''}<span id="tchg_${esc(t.id)}">${changeTag(t)}</span></div>`:''}
       ${t.id==='tax' ? `<div class="tfiles">${(t.files||[]).map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener">📄 ${esc(f.name)}</a>`).join('')}
         <label class="btn up${upBusy?' busy':''}">${upBusy?'올리는 중…':(t.files||[]).length?'사업자등록증 추가로 올리기':'사업자등록증 올리기'}<input type="file" data-tup="${esc(t.id)}" accept="image/*,application/pdf" hidden${upBusy?' disabled':''}></label>
         <span class="hint" style="margin:0">사진 · PDF, 10MB 이하</span></div>` : ''}
