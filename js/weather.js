@@ -120,7 +120,7 @@
     const by={}; nat.forEach(n=>by[n.k]=n);
     let s=`<svg class="wx-map${big?' big':''}" viewBox="${VB}" role="img" aria-label="전국 시 · 도 날씨 지도">`;
     REG.forEach(r=>{ const n=by[r[0]]||{}; s+=`<path class="wx-rg l${lvl(n)}" d="${WX_SHAPE[r[0]]}"><title>${esc(r[1])} · ${esc(n.n||"")}${n.p>0?` · 강수 ${n.pd||mm(n.p)+"mm"}`:""}${n.hi!=null?` · ${deg(n.lo)} ~ ${deg(n.hi)}`:''}</title></path>`; });
-    s+=`<circle class="wx-sayu" cx="${SAYU[0]}" cy="${SAYU[1]}" r="${big?4:6}"><title>사유원</title></circle>`;
+    s+=`<circle class="wx-sayu" cx="${SAYU[0]}" cy="${SAYU[1]}" r="6"><title>사유원</title></circle>`;
     if(big) REG.forEach(r=>{ const n=by[r[0]]||{}, [lx,ly]=[r[5],r[6]], d=DOT[r[0]];
       if(d) s+=`<path class="wx-lead" d="M${d[0]} ${d[1]}L${lx} ${ly}"/>`;
       s+=`<text class="wx-lb" x="${lx}" y="${ly}"><tspan class="wx-ln" x="${lx}" dy="-1">${esc(r[2])}</tspan><tspan class="wx-lv" x="${lx}" dy="10">${n.p>0 ? esc(n.pd) : esc(n.n||"")}</tspan></text>`; });

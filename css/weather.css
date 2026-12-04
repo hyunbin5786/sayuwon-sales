@@ -41,7 +41,7 @@
 .wx-rg.l4,.wx-lg i.l4{fill:var(--blue-31);background:var(--blue-31)}
 .wx-rg.ls,.wx-lg i.ls{fill:var(--purple-42);background:var(--purple-42)}
 .wx-map.big .wx-rg{stroke-width:.8}
-.wx-sayu{fill:var(--pine);stroke:var(--white);stroke-width:1.5}
+.wx-sayu{fill:var(--orange-60);stroke:var(--white);stroke-width:2}   /* 사유원 자리: 파랑 · 보라 지도 위에서 잘 보이게 밝은 주황 + 흰 테두리 (2026-12-05 · 예전 초록은 짙은 파랑에 묻힘) */
 .wx-lead{stroke:var(--muted);stroke-width:.6;fill:none}
 .wx-lb{text-anchor:middle;font-family:var(--sans);fill:var(--ink);paint-order:stroke;stroke:var(--white);stroke-width:2.5px;stroke-linejoin:round}
 .wx-ln{font-size:var(--fs-9);font-weight:700}
@@ -55,7 +55,7 @@
 .wx-lg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:var(--fs-12);color:var(--muted)}
 .wx-lg span{display:inline-flex;align-items:center;gap:4px}
 .wx-lg i{display:inline-block;width:12px;height:12px;border-radius:var(--r-3);border:1px solid var(--line)}
-.wx-lg i.sy{border:0;border-radius:var(--r-circle);background:var(--pine)}
+.wx-lg i.sy{border:0;border-radius:var(--r-circle);background:var(--orange-60)}
 @media (max-width:700px){ .wx-pop{padding:16px} .wx-pop-box{padding:14px 16px} }
 /* 기상특보 한 줄 (2026-12-03 · 군위에 발효 중인 특보가 있을 때만 · 경보는 빨강 · 주의보는 주황) */
 .wx-warn{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px;margin:0 0 5px;padding:4px 7px;border-radius:var(--r-6);background:var(--amber-soft);color:var(--amber);font-size:var(--fs-12);text-decoration:none}
