@@ -309,6 +309,12 @@ button.ic-btn:hover,label.ic-btn:hover,.ic-btn:hover{background:var(--bg);color:
 /* 그 곳으로 가는 ↗ 화살표 (2026-12-04 · 헌법 스물 · 「열기」 글자 단추 대신) = SY.openIcon(속성) · 「btn sm」 줄 안이면 {sm:1} → 그 줄 높이(28 · 헌법 열여덟) */
 .ic-btn.sm,button.ic-btn.sm{width:var(--btn-sm-h);height:var(--btn-sm-h)} .ic-btn.sm svg{width:18px;height:18px}
 a.ic-btn{text-decoration:none}
+/*   ↗ 는 다른 아이콘 단추와 달리 흰 단추(btn)처럼 윤곽선이 있다 (2026-12-04 운영팀 「다른 버튼들처럼 윤곽선이 있어야 · 열기 버튼은 앞으로 이걸로」 · 헌법 스물)
+     흰 바탕 · 얇은 선 · 모서리 = 흰 단추와 같음 · 정사각형 높이 = 보통 단추(--btn-h 34 · 휴대폰 40) · {sm:1} 이면 작은 단추(28) · 그림은 단추에 맞게 줄임 */
+button.ic-btn.ic-go,a.ic-btn.ic-go,.ic-btn.ic-go{box-sizing:border-box;width:var(--btn-h);height:var(--btn-h);border:1px solid var(--line);border-radius:var(--btn-r);background:var(--card);color:var(--ink)}
+.ic-btn.ic-go svg{width:18px;height:18px}
+button.ic-btn.ic-go:hover,a.ic-btn.ic-go:hover,.ic-btn.ic-go:hover{background:var(--bg);border-color:var(--muted);color:var(--ink)}
+button.ic-btn.ic-go.sm,a.ic-btn.ic-go.sm,.ic-btn.ic-go.sm{width:var(--btn-sm-h);height:var(--btn-sm-h)} .ic-btn.ic-go.sm svg{width:16px;height:16px}
 /* 드롭다운 공통 모양 (2026-12-03 운영팀 「우리가 계속 사용하던 드롭다운 서식을 모듈로 만들어서 끌어오게」) — 흰 바탕 · 얇은 선 · 둥근 모서리 · 글자 13 · 높이 34(입력 칸 · 보통 버튼과 같음)
    쓰는 법: <select class="sy-sel"> · 담당 고르기 단추 SY.whoBtn({…, cls:'sy-sel'}) — 화면 CSS 에서 너비 · 자리만 정한다 · 0 점수(:where)라 화면 쪽 규칙이 이긴다
    제목 줄 안(칸 제목 바로 옆)의 드롭다운 = class="sy-sel in-head" — 그 줄의 작은 단추와 같은 높이(--head-ctl-h 24) · 글자 12 · 폭은 고른 글자만큼(field-sizing) (2026-12-03 첫 화면 개인 업무) */
@@ -363,7 +369,7 @@ header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 �
 .sy-alt tr.done td{color:var(--muted)}
 .sy-alt td.empty{text-align:center;color:var(--muted);padding:20px}
 @media (max-width:700px){
-  header .sy-albtn, header .sy-autobtn, .sy-abtns a.btn{display:none!important}   /* 휴대폰: 알림 설정 단추 숨김 — 각 화면 「알림 관리」(담당 단추 포함) · 첫 화면 「알림」 모아보기 · 모아보기의 「설정 열기」 (2026-12-04 운영팀 「알림 설정은 pc 에서만」 · 헌법 열여섯) */
+  header .sy-albtn, header .sy-autobtn, .sy-abtns a.btn, .sy-abtns a.ic-go{display:none!important}   /* 휴대폰: 알림 설정 단추 숨김 — 각 화면 「알림 관리」(담당 단추 포함) · 첫 화면 「알림」 모아보기 · 모아보기의 「설정 열기」 (2026-12-04 운영팀 「알림 설정은 pc 에서만」 · 헌법 열여섯) */
   .sy-alform>label{flex:1 1 100%}
   .sy-alt th,.sy-alt td{padding-left:8px;padding-right:8px}
   .sy-alt td:first-child{white-space:nowrap}
@@ -426,7 +432,7 @@ header .sy-autobtn svg{flex:none}
 .sy-setwin > .win-x{top:6px}   /* 제목 줄 가운데 = 옆 「저장」 단추와 같은 줄 */
 .sy-setgrid{grid-area:main;display:flex;min-height:0;border-top:1px solid var(--line)}
 .sy-setnav{flex:none;display:flex;flex-direction:column;gap:2px;width:200px;box-sizing:border-box;padding:10px 8px;overflow:auto;background:var(--card-2);border-right:1px solid var(--line)}
-.sy-setnav > .sy-setgrp{margin:12px 0 4px;padding:5px 10px;border-radius:var(--r-6);background:var(--pine-soft);font:700 var(--fs-12)/1.3 var(--sans);color:var(--pine)}   /* 항목 묶음 이름(대분류) — 바탕을 깔아 묶음이 잘 구분되게 (2026-12-04 운영팀 「구분이 잘 안 보여 · 글자에 배경」) */
+.sy-setnav > .sy-setgrp{margin:12px 0 4px;padding:5px 10px;border-radius:var(--r-6);background:var(--pine);font:700 var(--fs-12)/1.3 var(--sans);color:var(--white)}   /* 항목 묶음 이름(대분류) — 진한 초록 바탕 · 흰 글자: 고른 항목(옅은 초록)과 구분되게 (2026-12-04 운영팀 「구분이 잘 안 보여 · 글자에 배경」 → 같은 날 「소제목은 더 진한 배경으로」) */
 .sy-setnav > .sy-setgrp:first-child{margin-top:0}
 .sy-setnav > .sy-setnavtop + .sy-setgrp{margin-top:6px}
 .sy-setnav > button{display:block;box-sizing:border-box;width:100%;min-height:36px;margin:0;padding:7px 12px;border:0;border-radius:var(--r-7);background:none;box-shadow:none;color:var(--ink);font:500 var(--fs-13)/1.35 var(--sans);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
