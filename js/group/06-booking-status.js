@@ -572,12 +572,12 @@ async function bkShotImg(){
 }
 async function bookShot(){
   if(document.querySelector('#bookModal .book-pane:not([hidden]) [aria-busy]')){ toast('예약 목록을 불러오는 중입니다. 잠시 뒤에 눌러 주세요.'); return; }
-  const btn=$('#bookShot'); btn.disabled=true;
+  const btn=$('#bookShot')||{}; btn.disabled=true;
   try{ const r=await bkShotImg(); if(!r.blob){ toast('이미지를 만들지 못했습니다.'); return; }
     if(await bkSave([new File([r.blob], r.name, {type:'image/png'})], r.title)) toast(r.n ? `${r.title} ${r.n}건을 표 이미지로 저장했습니다.` : '보이는 예약이 없습니다 (빈 표를 저장했습니다).', 3000); }
   finally{ btn.disabled=false; }
 }
-$('#bookShot').addEventListener('click', ()=>bookShot());
+{ const sb=document.getElementById('bookShot'); if(sb) sb.addEventListener('click', ()=>bookShot()); }   // 예전 HTML(단추 없음)이 브라우저에 남아 있어도 화면이 멈추지 않게
 function openBook(c){ bookCatNow=c; bookEdit=null; bookImp=null; $('#bookModal').hidden=false; paintBook(); bookPageSync(); bkMeLoad(); }
 document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('[data-book]'); if(b) openBook(b.dataset.book); const t=e.target.closest && e.target.closest('#bookTabs [data-bt]'); if(t){ bookCatNow=t.dataset.bt; bookEdit=null; { const q=$('#bfQ'); if(q) q.value=''; } paintBook(); bookPageSync(); } });   // 탭을 누르면 검색어(모든 목록에서 찾기)를 지우고 그 목록으로 (2026-11-27)
 $('#bookClose').onclick=bookShut;
