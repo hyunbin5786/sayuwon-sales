@@ -129,7 +129,7 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;
 .tag.cb{background:var(--amber-soft);color:var(--amber);font-weight:700}
 .tag.late{background:var(--red-soft);color:var(--red);font-weight:700}
 .tag.done{background:var(--pine-soft);color:var(--pine)}
-.search{width:100%;height:34px;border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;font:var(--fs-13) var(--sans);margin-bottom:6px}
+.search{width:100%;height:44px;border:1px solid var(--line);border-radius:var(--r-8);padding:0 14px;font:var(--fs-15) var(--sans);margin-bottom:6px}
 .empty{color:var(--muted);font-size:var(--fs-12-5);padding:6px 2px}
 /* 가격 · 현황 */
 table.pt{width:100%;border-collapse:collapse;font-size:var(--fs-12-5)}
@@ -197,12 +197,8 @@ table.pt th{color:var(--muted);font-weight:500;font-size:var(--fs-11-5)}
 #dueTitle .cnt-late{color:var(--alert)}#dueTitle .cnt-today{color:var(--yellow-55)}
 #dueList li.late,#dueList li.today{padding-left:10px;border-radius:var(--r-6);margin-bottom:4px}
 /* 통화 기록 전체: 내 통화 · 오늘 기본 (2026-11-19) */
-.all-flt{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 4px;font-size:var(--fs-13)}
-.all-flt[hidden]{display:none}
-.all-flt label{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
 #allPast.on{background:var(--pine);border-color:var(--pine);color:var(--white)}
 #allPast[hidden]{display:none}
-.all-flt .hint{margin:0 0 0 auto}
 /* 통화 기록 전체 두 열 (2026-11-27): 왼쪽 내가 받은 통화 · 오른쪽 다른 사람이 받은 통화 — 열마다 따로 스크롤 · 휴대폰(700px 아래)은 위아래로 쌓고 함께 스크롤 */
 #allModal .panel.wide{width:min(1640px,100%)}
 #allModal{padding-left:10px;padding-right:10px}

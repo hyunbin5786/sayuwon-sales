@@ -472,7 +472,7 @@ function renderTrash(q, qd){
 }
 async function setAllTrash(on){
   allTrash=on; $('#allName').textContent = on ? '삭제된 개인고객 통화' : '고객 응대 목록'; $('#allTrash').textContent = on ? '← 고객 응대 목록' : '삭제된 통화';
-  $('#allHead').innerHTML = on ? TRASH_HEAD : ALL_HEAD; $('#allSearch').value=''; $('#allFlt').hidden=on; $('#allPast').hidden=on; $('#allTrash').style.marginLeft = on ? 'auto' : ''; $('#allCols').hidden=on; $('#allTw').hidden=!on; renderAll();
+  $('#allHead').innerHTML = on ? TRASH_HEAD : ALL_HEAD; $('#allSearch').value=''; $('#allPast').hidden=on; $('#allTrash').style.marginLeft = on ? 'auto' : ''; $('#allCols').hidden=on; $('#allTw').hidden=!on; renderAll();
   if(on){ trashItems=null; trashErr=''; renderAll();
     try{ const j=await SY.call({action:'deleted'}); trashItems=j.items||[]; }
     catch(e){ trashErr = '불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'; }
@@ -491,7 +491,6 @@ function renderAll(){
   const since = (d => { d.setDate(d.getDate()-(d.getDay()+6)%7-7); return ymd(d); })(new Date());   // 지난주 월요일
   const list = q ? all.filter(hit) : all.filter(r => allPast ? dayOf(r)<since : dayOf(r)>=since), mine=list.filter(mineOf), others=list.filter(r=>!mineOf(r));
   $('#allPast').textContent = allPast ? '최근 통화 보기' : '지난 통화 보기'; $('#allPast').setAttribute('aria-pressed', allPast); $('#allPast').classList.toggle('on', allPast);
-  $('#allFltHint').textContent = q ? '검색은 모든 통화에서 찾습니다' : (allPast ? `${dLabel(since)} 전 통화` : `${dLabel(since)}부터 통화`);
   $('#allCount').textContent = q ? `전체 ${all.length}건 · 찾은 ${list.length}건` : `${list.length}건 (전체 ${all.length}건)`;
   const row = r => { const left=tasksOfItem(r).filter(t=>!t.done).length, d=String(r.date||'').slice(0,10);
     const nm=String(r.contact||'').trim(), ph=String(r.phone||'').trim();
