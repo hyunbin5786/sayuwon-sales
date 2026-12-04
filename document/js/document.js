@@ -134,9 +134,9 @@
   var MABANG_NAME = {"사유의 밥상(단체)":"사유의 밥상","몽몽마방 런치":"비빔밥+녹두전+매실차","몽몽마방 단품":"더덕비빔밥"};
   ["사유의 밥상(단체)","몽몽마방 런치","몽몽마방 단품"].forEach(function(n){ MABANG[n] = true; });
   // 2026-11-14: 순서 관람 → 관람+식사 → 식사 → 단체(시간) → 단체(개별) → 굿즈. 몽몽마방 메뉴는 화면에서 따로 구분하지 않고 식사로 (안에서는 mabang 으로 남겨 단체 화면 몽몽마방 메뉴 고르기에 씀)
-  var KIND_LABEL = { view:"관람", package:"관람+식사", food:"식사", gtime:"단체(시간)", geach:"단체(개별)", goods:"굿즈", mabang:"식사" };
-  var KIND_ORDER = { view:0, package:1, food:2, mabang:2, gtime:3, geach:4, goods:5 };
-  var kindView = function(k){ return k === "mabang" ? "food" : k; };   // 화면에 보이는 구분 (몽몽마방 메뉴 = 식사)
+  var KIND_LABEL = { view:"관람", package:"관람+식사", food:"식사", gtime:"단체(시간)", geach:"단체(개별)", goods:"굿즈", mabang:"식사(몽몽마방)" };
+  var KIND_ORDER = { view:0, package:1, food:2, mabang:2.5, gtime:3, geach:4, goods:5 };
+  var kindView = function(k){ return k; };   // 2026-12-04: 몽몽마방 메뉴는 구분 「식사(몽몽마방)」 로 따로 보임 (단체 화면 몽몽마방 메뉴 = 이 구분의 품목)
   function byKind(a, b){
     return (KIND_ORDER[a.kind] - KIND_ORDER[b.kind]) || String(a.src).localeCompare(String(b.src), "ko");
   }
@@ -263,6 +263,7 @@
     (catEdits.added || []).forEach(function(a){ list.push(Object.assign({ id:"u:" + a.uid }, a)); });
     list.forEach(function(it){
       if(!KIND_LABEL[it.kind]) it.kind = classify(it.src || "").kind;   // 예전 '일반' 구분
+      if(it.kind === "food" && /^몽몽마방\s/.test(String(it.src || ""))) it.kind = "mabang";   // 예약 상품명이 「몽몽마방 」으로 시작하는 식사 = 식사(몽몽마방) (단체 화면 mbKind 와 같음)
       if(it.kind === "view") it.form = "sayuwon";
       if(it.kind === "package") it.form = "shilla";
       // 구분을 '관람+식사'로 바꾼 품목(예: 새벽 해오름 산책(주말))도 이름으로 평일/주말을 정한다 → 식사 단가 = 가격 − 그날 입장료
@@ -1955,18 +1956,17 @@
       '<td><button class="btn small" type="button" data-act="delstu">학생 빼기</button></td></tr>';
   }
   function catRowHTML(it){
-    var u = it.kind === "package" ? unitPrice(it) : null;
     var fixedForm = it.kind === "view" || it.kind === "package";
     var formSel = '<select data-f="form"' + (fixedForm ? ' disabled' : '') + '>' +
       '<option value="sayuwon"' + (it.form === "sayuwon" ? ' selected' : '') + '>사유원</option>' +
       '<option value="shilla"' + (it.form === "shilla" ? ' selected' : '') + '>신라철강</option></select>';
-    var kindSel = '<select data-f="kind">' + Object.keys(KIND_LABEL).filter(function(k){ return k !== "mabang"; }).map(function(k){
+    var kindSel = '<select data-f="kind">' + Object.keys(KIND_LABEL).sort(function(a, b){ return KIND_ORDER[a] - KIND_ORDER[b]; }).map(function(k){
       return '<option value="' + k + '"' + (kindView(it.kind) === k ? ' selected' : '') + '>' + KIND_LABEL[k] + '</option>';
     }).join("") + '</select>';
     return '<tr data-id="' + esc(it.id) + '">' +
       '<td style="text-align:center"><input type="checkbox" class="pick" aria-label="선택"' + (picked[it.id] ? ' checked' : '') + '></td>' +
       '<td class="src">' + '<input type="text" data-f="src" value="' + esc(it.src) + '" placeholder="' + (it.def ? esc(it.orig) : '예약 시스템 상품명') + '"' + (it.def && it.src !== it.orig ? ' title="처음 이름: ' + esc(it.orig) + '"' : '') + '>' + '</td>' +
-      '<td><input type="text" data-f="name" value="' + esc(it.name) + '">' + (u != null ? '<span class="sub">식사 단가 ' + won(u) + '원</span>' : '') +
+      '<td><input type="text" data-f="name" value="' + esc(it.name) + '">' +   // 「식사 단가 …원」 글자는 없앰 (2026-12-04 운영팀)
         ((it.kind === "view" || it.kind === "package") && it.sprice == null ? '<button class="btn small stu-add" type="button" data-act="addstu" title="학생 가격이 성인과 다르면 학생 행을 추가">＋ 학생</button>' : '') + '</td>' +
       '<td>' + kindSel + '</td>' +
       '<td>' + formSel + '</td>' +
@@ -1998,7 +1998,7 @@
   function paintCatKinds(){
     var all = CATALOG.filter(function(it){ return !it.sys && !it.hidden; }), cnt = {};
     all.forEach(function(it){ var k = kindView(it.kind); cnt[k] = (cnt[k] || 0) + 1; });
-    var kinds = Object.keys(KIND_ORDER).filter(function(k){ return k !== "mabang"; }).sort(function(a, b){ return KIND_ORDER[a] - KIND_ORDER[b]; }).filter(function(k){ return cnt[k] || k === catKind; });   // 지금 정렬 순서대로
+    var kinds = Object.keys(KIND_ORDER).sort(function(a, b){ return KIND_ORDER[a] - KIND_ORDER[b]; }).filter(function(k){ return cnt[k] || k === catKind; });   // 지금 정렬 순서대로
     document.getElementById("cat-kinds").innerHTML = [["all", "전체", all.length]].concat(kinds.map(function(k){ return [k, KIND_LABEL[k] || k, cnt[k] || 0]; }))
       .map(function(x){ return '<button type="button" data-kind="' + x[0] + '"' + (catKind === x[0] ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + esc(x[1]) + '<small>' + x[2] + '</small></button>'; }).join("");
   }
@@ -2035,9 +2035,8 @@
       if(old) old.remove();
       cell.insertAdjacentHTML("beforeend", taxSplitNote(product(id), stu));
     }
-    // 구분이 바뀌면 다시 그림(학생 행 · 「＋ 학생」 버튼도) · 관람+식사 가격이 바뀌면 식사 단가 표시
+    // 구분이 바뀌면 다시 그림(학생 행 · 「＋ 학생」 버튼도)
     if(f === "kind" && e.type === "change"){ renderCatalog(); return; }
-    if(f === "price" && product(id).kind === "package"){ var sub = tr.querySelector(".sub"); if(sub) sub.textContent = "식사 단가 " + won(unitPrice(product(id))) + "원"; }
   }
   document.getElementById("cat-body").addEventListener("change", function(e){
     if(e.target.classList.contains("pick")){
