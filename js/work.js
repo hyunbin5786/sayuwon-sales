@@ -165,7 +165,8 @@
   const attDef = () => { const ok=t=>/^\d{2}:\d{2}$/.test(String(t||'')) ? t : ''; return {in:ok(cfg.attIn)||'08:00', out:ok(cfg.attOut)||'18:00'}; };
   const SUBLV = '대체 휴무';
   //  근무표 그대로의 그날 자리 (cellsOf 는 하루 휴가인 사람을 빼므로 여기서는 W.cells 를 바로 읽음)
-  const posRaw = (d, n) => { const C=(W && W.cells && W.cells[d])||{}, p=mpos().find(q=>(C[q.id]||[]).some(x=>x && x.s===n)); return p ? {pos:p.name, x:(C[p.id]||[]).find(x=>x && x.s===n)} : null; };
+  //   한 사람이 같은 날 구분 둘이면 이름을 「봉정 · 치허문」으로 (그날 근무는 한 번 · 2026-12-04)
+  const posRaw = (d, n) => { const C=(W && W.cells && W.cells[d])||{}, P=mpos().filter(q=>(C[q.id]||[]).some(x=>x && x.s===n)), p=P[0]; return p ? {pos:P.map(q=>q.name).join(' · '), x:(C[p.id]||[]).find(x=>x && x.s===n)} : null; };
   //  하루의 상태 k (색): ok 정상 · late 늦음 · dflt 기본값으로 채움 · on 근무 중 · plan 예정 · lv 휴가 · half 반차 · sub 대체 휴무 · extra 근무표 밖 출근
   const ST = {ok:'정상', late:'늦음', dflt:'기본값', on:'근무 중', plan:'예정', lv:'휴가', half:'반차', sub:'대체 휴무', extra:'근무표 밖 출근'};
   function dayOf(n, d, A, LV, DF){ const S=W ? posRaw(d, n) : null, r=(A[n]||{})[d]||{}, lv=opsLeaveOn(LV, n, d), half=!!lv && OPS_LV_HALF.includes(lv.kind), sub=!!lv && lv.kind===SUBLV;
@@ -442,7 +443,7 @@
     if(to.pos && !(h.staff||[]).includes(s)) h.staff=[...(h.staff||[]), s];
     return did; }
   const spot = (d, p, base) => `${base && d===base ? '' : md(d)+' '}${p ? posName(p) : '휴무'}`;
-  const mvWhat = (from, to, copy) => `${show(from.s)} · ${md(from.day)} ${from.pos ? posName(from.pos) : '휴무'} → ${spot(to.day, to.pos, from.day)}${copy ? ' (복사)' : ''}`;
+  const mvWhat = (from, to, copy) => copy ? `${show(from.s)} · ${md(from.day)} ${posName(from.pos)} 그대로 + ${spot(to.day, to.pos, from.day)}에도` : `${show(from.s)} · ${md(from.day)} ${from.pos ? posName(from.pos) : '휴무'} → ${spot(to.day, to.pos, from.day)}`;
   //  옮겨도 되는지 (안 되면 이유)
   function mvCheck(from, to, copy){ if(from.day===to.day && from.pos===to.pos) return '-'; if(!from.pos && !to.pos) return '-';
     if(to.pos && (cellsOf(to.day)[to.pos]||[]).some(x=>x && x.s===from.s) && !(from.pos && from.day===to.day && !copy)) return `${show(from.s)} 님은 이미 그 자리에 있습니다.`; return ''; }
@@ -461,23 +462,26 @@
   let mv=null;
   const mvCands = (from, to) => (to.pos ? (cellsOf(to.day)[to.pos]||[]).filter(x=>x && x.s).map(x=>x.s) : offOf(to.day)).filter(s=>s!==from.s && !lvOn(s, [from.day, to.day]));
   function moveAsk(from, to, copy){ const bad=mvCheck(from, to, copy); if(bad){ if(bad!=='-') toast(bad); return; } if(lvStop(from.s, [from.day, to.day])) return;
-    const cands = copy ? [] : mvCands(from, to); mv={from, to, copy, cands};
-    $('#mvWhat').textContent=mvWhat(from, to, copy);
+    const cands = mvCands(from, to), canAdd = !!(from.pos && to.pos); mv={from, to, copy, cands, canAdd};
     //  2026-12-03 운영팀 「그냥 옮기기는 없애줘 · 무조건 다 사유를 골라야 해서」 · 「항상 2개가 다 뜨게」: 이름을 「옮기기」로 · 「맞바꾸기」도 늘 보임 (맞바꿀 사람이 없는 칸이면 흐리게 · 못 고름)
-    $('#mvKind').innerHTML = `<label class="wk-ck"><input type="radio" name="mvk" value="move" checked><span>옮기기</span></label>`
-      + `<label class="wk-ck${cands.length ? '' : ' off'}"${cands.length ? '' : ' title="그 칸에 맞바꿀 사람이 없습니다"'}><input type="radio" name="mvk" value="trade" id="mvTrade"${cands.length ? '' : ' disabled'}><span>맞바꾸기</span></label>`;
+    //  2026-12-04 운영팀 「드롭다운할 때 한 사람이 같은 날 2개의 구분에 있게」: 구분 → 구분으로 끌면 「여기에도 넣기」 = 원래 구분에 남기고 놓은 구분에도 (예전 Alt · Ctrl 끌기 복사와 같음 · 그렇게 끌면 처음부터 골라 둠) · 근무 규칙은 그대로(요일마다 구분 하나)
+    $('#mvKind').innerHTML = `<label class="wk-ck"><input type="radio" name="mvk" value="move"${copy ? '' : ' checked'}><span>옮기기</span></label>`
+      + `<label class="wk-ck${cands.length ? '' : ' off'}"${cands.length ? '' : ' title="그 칸에 맞바꿀 사람이 없습니다"'}><input type="radio" name="mvk" value="trade" id="mvTrade"${cands.length ? '' : ' disabled'}><span>맞바꾸기</span></label>`
+      + (canAdd ? `<label class="wk-ck"><input type="radio" name="mvk" value="add" id="mvAdd"${copy ? ' checked' : ''}><span>여기에도 넣기</span></label>` : '');
     $('#mvWho').innerHTML = cands.map(s=>`<option value="${esc(s)}">${esc(show(s))}</option>`).join(''); $('#mvWhoL').hidden=true;
     $('#mvWhyBox').hidden=false;   // 사유는 늘 (2026-12-01 저녁 운영팀 「단체예약처럼 드롭다운으로 사유 · 입력창으로 상세 사유 · 드롭다운은 필수」 — 작성 중인 달도)
     $('#mvWhy').innerHTML=`<option value="">고르기</option>`+reasons().map(r=>`<option>${esc(r)}</option>`).join(''); $('#mvEtc').value='';
     mvTrade(); showErr('#mvErr', ''); openM('#mvModal'); }
   //  맞바꿀 사람이 정해지면 그 사람이 어디로 가는지 글로
   const mvIsTrade = () => !!($('#mvTrade') && $('#mvTrade').checked);
-  function mvTrade(){ if(!mv) return; const tr=mvIsTrade(), b=$('#mvWho').value;
-    $('#mvWhoL').hidden=!tr; $('#mvOk').textContent = tr ? '맞바꾸기' : '옮기기';
+  const mvIsAdd = () => !!($('#mvAdd') && $('#mvAdd').checked);
+  function mvTrade(){ if(!mv) return; const tr=mvIsTrade(), add=mvIsAdd(), b=$('#mvWho').value;
+    $('#mvWhat').textContent=mvWhat(mv.from, mv.to, add);
+    $('#mvWhoL').hidden=!tr; $('#mvOk').textContent = tr ? '맞바꾸기' : add ? '넣기' : '옮기기';
     $('#mvTr').textContent = tr && b ? `${show(b)} · ${spot(mv.to.day, mv.to.pos)} → ${spot(mv.from.day, mv.from.pos, mv.to.day)}` : ''; }
   $('#mvModal').addEventListener('change', e=>{ if(e.target.name==='mvk' || e.target.id==='mvWho') mvTrade();
     if(e.target.id==='mvWhy'){ showErr('#mvErr', ''); if(isEtc(e.target.value)) $('#mvEtc').focus(); } });
-  $('#mvOk').onclick = () => { const M=mv; if(!M) return; const tr=mvIsTrade(), b=$('#mvWho').value;
+  $('#mvOk').onclick = () => { const M0=mv; if(!M0) return; const tr=mvIsTrade(), b=$('#mvWho').value, M={...M0, copy:M0.canAdd && mvIsAdd()};
     if(tr && !b){ showErr('#mvErr', '맞바꿀 사람을 골라 주세요.'); return; }
     let reason='';
     { const r=$('#mvWhy').value, t=$('#mvEtc').value.trim();
