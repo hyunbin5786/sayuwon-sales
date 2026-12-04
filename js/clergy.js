@@ -20,9 +20,11 @@
     const ps=(items||[]).filter(x=>x.callType===TYPE && /^clergy\d+$/.test(x.id||'')).map(x=>{ let j=null; try{ j=JSON.parse(x.history||'null'); }catch(_){} return j && Array.isArray(j.rows) ? {...j, id:x.id} : null; }).filter(Boolean);
     if(!ps.length) return {rows:[], parts:[]};
     const at=ps.map(p=>String(p.at||'')).sort().pop(), cur=ps.filter(p=>String(p.at||'')===at).sort((a,b)=>a.part-b.part);   // 마지막으로 저장한 묶음만
-    return { rows: cur.flatMap(p=>p.rows).map(a=>({id:a[0], date:a[1]||'', org:a[2]||'', name:a[3]||'', pos:a[4]||'', phone:a[5]||'', note:a[6]||'', turn:a[7]||''})), parts: ps.map(p=>p.id) };
+    return { rows: cur.flatMap(p=>p.rows).map(a=>({id:a[0], date:a[1]||'', org:a[2]||'', name:a[3]||'', pos:a[4]||'', phone:a[5]||'', note:cleanNote(a[6]), turn:a[7]||''})), parts: ps.map(p=>p.id) };
   }
-  const fetchAll = async () => (await SY.call({action:'clergyList'})).items || [];
+  // 비고의 「무료 단독」은 보이지 않게 (2026-12-04 운영팀 「무료단독인 경우는 비고를 아예 안 남기기 · 기존에 적혀 있는 것 없애기」) — 받을 때 비고 글에서 빼므로 표 · 찾기 · 수정 창에 안 보이고, 그 줄을 고쳐 저장하면 DB 에서도 빠짐(자료를 한꺼번에 고치지 않음)
+  const cleanNote = s => String(s||'').replace(/[(（]?\s*무료\s*단독\s*[)）]?/g, ' ').split(/\s*[·,\/]\s*/).map(x=>x.trim()).filter(Boolean).join(' · ');
+  const fetchAll = async () => ((await SY.call({action:'clergyList'})).items || []).map(x=>({...x, note:cleanNote(x.note)}));
   const setRO = on => { oldServer=on; $('#aOk').disabled=on; };
   async function moveOld(){   // 예전 묶음 → DB (한 번)
     const old=fromItems((await SY.list()).items); if(!old.rows.length && !old.parts.length) return 0;
@@ -37,7 +39,7 @@
     try{
       let j=await SY.call({action:'clergyList'});
       if(!j.moved){ const n=await moveOld(); if(n){ toast(`예전 명부 ${n}명을 DB 로 옮겼습니다.`); j=await SY.call({action:'clergyList'}); } }
-      rows=j.items||[]; loaded=true; setRO(false); $('#keyBox').hidden=true; st('', ''); render();
+      rows=(j.items||[]).map(x=>({...x, note:cleanNote(x.note)})); loaded=true; setRO(false); $('#keyBox').hidden=true; st('', ''); render();
     }catch(e){
       if(!loaded) $('#body').innerHTML='';   // 못 받았으면 스켈레톤을 걷음 (위쪽 글이 알림)
       if(e.code==='bad_key'){ $('#keyBox').hidden=false; toast(SY.authFail()); st('불러오지 못함', 'bad'); return; }
@@ -121,8 +123,9 @@
   const grpNote = () => withGrp() && $('#aGrp').value.trim() ? $('#aGrp').value.trim() : '';
   const formRow = () => ({date:$('#aDate').value, org:$('#aOrg').value.trim(), name:$('#aName').value.trim(), pos:$('#aPos').value.trim(), phone:(v=>SY.telBlank(v)?'':v)($('#aPhone').value.trim()), note:grpNote(), turn:''});
   function turnHint(){ if(!$('#aHint')) return; const r=formRow(); if(!r.name && !r.org){ $('#aHint').textContent=''; return; }
-    const out=[]; if(r.name && /^\d{4}/.test(r.date)){ const c=visitsIn(rows, r); out.push(c>=2 ? `<b class="bad">${r.date.slice(0,4)}년에 이미 ${c}회 방문 — ${c+1}회차 (연 2회 넘음)</b>` : `${r.date.slice(0,4)}년 <b>${c+1}회차</b>`); }
-    if(r.org){ const f=orgFind(r.org, rows); out.push(f ? `<b class="ok">✓ ${esc(f)}</b>` : '<b class="bad">대구대교구에서 찾지 못함 — 저장할 때 관리자 승인</b>'); }
+    //  멘트는 그해 2회차부터이거나 소속을 대구대교구에서 찾지 못할 때만 (2026-12-04 운영팀 · 「1회차 · ✓ 소속」은 띄우지 않음)
+    const out=[]; if(r.name && /^\d{4}/.test(r.date)){ const c=visitsIn(rows, r); if(c>=2) out.push(`<b class="bad">${r.date.slice(0,4)}년에 이미 ${c}회 방문 — ${c+1}회차 (연 2회 넘음)</b>`); else if(c>=1) out.push(`${r.date.slice(0,4)}년 <b>${c+1}회차</b>`); }
+    if(r.org && !orgFind(r.org, rows)) out.push('<b class="bad">대구대교구에서 찾지 못함 — 저장할 때 관리자 승인</b>');
     $('#aHint').innerHTML = out.join(' · '); }
   document.addEventListener('input', e=>{ if(['aName','aPhone','aOrg','aDate'].includes(e.target.id)) turnHint(); });   // 연락처의 010- · - 서식은 공통 처리(data-tel · js/common.js 맨 아래)
   buildAdd();
