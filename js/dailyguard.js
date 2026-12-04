@@ -137,6 +137,7 @@ window.syDaily = (function(){
     const me=(SY.user()||{}).name||'';
     if(!it && (doneOn(items, task, day) || (!force && (!own.includes(me) || madeHas(`${day}|${task}`))))) return null;
     const nd={...d, title:`${R.title} · ${R.due} 마감`, repeat:'none', due:day, list:CAT, link:{href:J.href, src:SRC[task]}, memo:d.memo||'', subs:Array.isArray(d.subs)?d.subs:[]};
+    if(d.autoTime==null || (d.time||"")===d.autoTime){ nd.time=R.from; nd.autoTime=R.from; }   // 시각 = 알림 관리의 「공통 업무」 시각(처음 08:30 · 2026-12-04 운영팀 「나의 할일에 들어갈 때 8시 30분이라고 시간이 입력되게」) · 담당이 나의 할일에서 시각을 바꾸거나 뺐으면 그대로 둠(autoTime 과 다를 때)
     SY.setOwners(nd, own);
     if(!dn && doneOn(items, task, day)){ const u=(histOf(items, idOf(task)).uses||[])[0]||{}; nd.done={...(d.done||{}), [day]:{at:u.at||new Date().toISOString(), by:u.name||''}}; }
     if(it && JSON.stringify(nd)===JSON.stringify(d)) return null;

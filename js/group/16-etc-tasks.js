@@ -77,11 +77,18 @@ function alertSetHTML(){ const L=SY_ALERT.times(), n=L.length;
     + (n ? `<ul class="al-list">${L.map(row).join('')}</ul>` : `<p class="hint al-say">알림을 끈 상태입니다.</p>`)
     // 시각을 넣은 과업의 알림 (2026-12-01 · 운영팀 「직접 지정 · 통합으로 · 설정에서」): 그 시각 몇 분 전 — 모든 과업에 하나
     + `<div class="al-count al-lead"><span>시각을 넣은 과업</span><select class="sy-sel" data-allead aria-label="시각을 넣은 과업 알림">${SY_ALERT.LEADS.map(v=>`<option value="${v}"${v===SY_ALERT.lead()?' selected':''}>${SY_ALERT.leadSay(v)}</option>`).join('')}</select></div>`
+    // 시각이 지난 뒤 다시 (2026-12-04 · 운영팀 「알림 시각이 지난 후에는 10분 단위로 · 개인이 설정」): 안 끝낸 과업을 몇 분마다 다시 알릴지
+    + `<div class="al-count al-lead"><span>시각이 지난 뒤</span><select class="sy-sel" data-alagain aria-label="시각이 지난 뒤 다시 알림">${SY_ALERT.AGAINS.map(v=>`<option value="${v}"${v===SY_ALERT.again()?' selected':''}>${SY_ALERT.againSay(v)}</option>`).join('')}</select></div>`
     + `</div>`; }   // 2026-12-02: 맨 아래 「알림 팝업 창」(허용됨 · 막힘) 줄은 운영팀 요청으로 뺌 — 막혀 있으면 화면 아래 안내 줄(js/common.js 「팝업이 막혀 있으면」)만
 async function etcSaveLead(v){ v=SY_ALERT.setLead(v); const me=savedOwner()||'', now=new Date().toISOString(), old=etcCatRec();
   let prev={}; try{ prev=JSON.parse((old||{}).history||'{}')||{}; }catch(_){}
   const item={...(old||{}), id: old ? old.id : 'el'+tdHash(me), callType:'개인업무목록', saved:(old&&old.saved)||now, takenBy:me, owner:me, summary:(old&&old.summary)||'나의 할일 설정', history:JSON.stringify({...prev, lists: prev.lists || etcCats(), order: prev.order || [], alertLead:v})};
   await store.put(item); const i=cache.findIndex(x=>x.id===item.id); if(i>=0) cache[i]=item; else cache.push(item); }
+async function etcSaveAgain(v){ v=SY_ALERT.setAgain(v); const me=savedOwner()||'', now=new Date().toISOString(), old=etcCatRec();   // 2026-12-04 시각이 지난 뒤 다시 알림 간격 (내 개인업무목록 줄의 alertAgain)
+  let prev={}; try{ prev=JSON.parse((old||{}).history||'{}')||{}; }catch(_){}
+  const item={...(old||{}), id: old ? old.id : 'el'+tdHash(me), callType:'개인업무목록', saved:(old&&old.saved)||now, takenBy:me, owner:me, summary:(old&&old.summary)||'나의 할일 설정', history:JSON.stringify({...prev, lists: prev.lists || etcCats(), order: prev.order || [], alertAgain:v})};
+  await store.put(item); const i=cache.findIndex(x=>x.id===item.id); if(i>=0) cache[i]=item; else cache.push(item); }
+document.addEventListener('change', async e=>{ if(e.target.dataset?.alagain==null) return; await etcSaveAgain(e.target.value); alRepaint(); toast(`시각이 지난 뒤: ${SY_ALERT.againSay(SY_ALERT.again())}`); });
 document.addEventListener('change', async e=>{ if(e.target.dataset?.allead==null) return; await etcSaveLead(e.target.value); alRepaint(); toast(`시각을 넣은 과업: ${SY_ALERT.leadSay(SY_ALERT.lead())} 알림`); });
 const alRepaint = () => { if(typeof paintMySet==='function') paintMySet(); };
 document.addEventListener('change', async e=>{ const d=e.target.dataset||{}, i = d.alp ?? d.alh ?? d.alm; if(i==null) return; const li=e.target.closest('li'); if(!li) return;
