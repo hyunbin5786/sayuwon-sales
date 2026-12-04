@@ -138,6 +138,7 @@ README 에는 고객 자료 · 직원 이름 · 사번 · 열쇠를 적지 않�
 | 과업 → 등록된 곳으로 | 과업에 `d.link={href, src}` · 읽기 `opsTaskLink(d)` · 이름 `OPS_CM_SRC` · 나의 할일 한 줄 모양 `js/mytask.js` | `js/opslib.js` (헌법 여덟) |
 | 근태 창 | 주소 `index.html#att` | `js/att.js` |
 | 멤버가 아닌 사람 넣기 | 서버 `memberAdd` + 임시 사번 `NEW-…` (본보기 `newMemberAsk` · `ensureMember`) | 헌법 아홉 |
+| 팀 · 메뉴별 팀 권한 | 팀 읽기 `SY_TEAM.of(h, 이름)`(여럿 · 예전 한 팀 `of` 그대로) · 쓰기 `SY_TEAM.set` · 메뉴 설정 `cfg[열쇠].t` · 볼 수 있나 `SY_TEAM.ok(열쇠)` · 주소로 열면 저절로 막힘 · 늘 보임 `SY_TEAM.EXEMPT` · 팀 고르기 단추 = `SY.whoBtn({…, what:'팀'})` | `js/common.js` `SY_TEAM` · `js/menu.js` |
 | 덜 만든 화면 가리기 | `DEV_PAGES` 에 파일 이름 | `js/common.js` (6절) |
 | 붙여넣기 앞뒤 빈칸 없애기 | 할 일 없음 — 모든 글자 칸에 저절로 · 빼려면 `data-notrim` · 붙여넣기를 직접 처리할 때 `SY.trimEdge(글)` | `js/common.js` 맨 아래 (헌법 열넷) |
 | 휴대폰 좌우 밀림 막기 · 아이폰 처음 폭 | 할 일 없음 — `css/menu.css` 를 읽으면 저절로(폭 700 아래 html `hidden` · body `clip` · 긴 낱말 줄바꿈 · 아이폰 입력 칸 글자 16) · 넓은 표는 `.tw` 상자(`overflow-x:auto`) 안에서만 · viewport 에 `maximum-scale` 금지 | `css/menu.css` 「휴대폰 좌우 밀림 막기」 · `document/css/document.css` 맨 아래 (헌법 다섯) |

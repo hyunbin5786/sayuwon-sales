@@ -147,7 +147,9 @@ const opsWorkId = (ym, team) => 'work'+String(ym).replace('-','')+(team||'');   
 //  근무일정표(js/work.js)는 팀마다 달 줄 opsWorkId(ym, 팀 id) · 첫 화면 캘린더 「근무」 · 자동 출근 · 다음 달 근무표 알림은 그 달의 줄을 모두 읽음(opsWorkRows)
 const OPS_TEAM_ID = 'teamdb';
 const opsTeams = h => (h && Array.isArray(h.teams)) ? h.teams.filter(t=>t && /^t[a-z0-9]{2,12}$/.test(String(t.id||'')) && String(t.name||'').trim()) : [];
-const opsTeamOf = (h, name) => { const id=((h && h.of)||{})[name]||''; return opsTeams(h).some(t=>t.id===id) ? id : ''; };
+//  한 사람이 팀 여럿 (2026-12-04 운영팀 「한 사람이 2개의 팀에 소속」): 읽기 · 쓰기는 js/common.js SY_TEAM (of = 첫 팀 · ofs = 모두) — opsTeamsOf = 그 사람의 팀 모두 · opsTeamOf = 첫 팀
+const opsTeamsOf = (h, name) => SY_TEAM.of(h, name);
+const opsTeamOf = (h, name) => opsTeamsOf(h, name)[0] || '';
 const opsTeamName = (h, id) => (opsTeams(h).find(t=>t.id===id)||{}).name || '';
 //  그 달의 근무표 줄 모두 [{team, W}] (team '' = 팀 없음 · 예전 줄) — items = calls 목록
 function opsWorkRows(items, ym){ const pre='work'+String(ym).replace('-',''), out=[];

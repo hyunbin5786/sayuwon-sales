@@ -105,7 +105,9 @@ window.syMyPop = (function(){
   const shown = k => (k==='menucfg' && !MQ.matches) ? true : cfgOf(k, MQ.matches ? 'm' : 'pc');
   const isItem = it => !!(it.href || it.chips || it.cfgBtn);
   const guestOk = k => cfgOf(k, 'g');   // 로그인하지 않은 사람에게 보일지: 「로그인 없이」가 체크돼 있을 때 (기본값 DEF = 로그인 없이 열리는 화면만 체크)
-  const vis = it => isItem(it) && shown(it.key) && (logged || guestOk(it.key));
+  //  팀 권한 (2026-12-04 운영팀 「메뉴별로 팀별 권한 · 그 팀에 속한 사람만 이 보드를 볼 수 있도록 · 메뉴 설정에서」): 설정 값 t = [팀 id] · 로그인한 사람은 그 팀일 때만 보임 — 판단은 js/common.js SY_TEAM.ok 한 곳(주소로 연 화면 막기도 같은 것)
+  const teamOk = k => !logged || typeof SY_TEAM==='undefined' || SY_TEAM.ok(k);
+  const vis = it => isItem(it) && shown(it.key) && (logged || guestOk(it.key)) && teamOk(it.key);
   //  첫 화면의 로그인 전 바로가기 (2026-12-01 · 운영팀 「로그인 없이를 체크했는데 로그인 없는 메뉴에 안 들어감」): 예전에는 index.html 에 넷(멘트 · 예약현황 · 분실물 · 사고)만 적혀 있어 켜고 끄기만 됐음
   //   → 이제 위 G 에서 「로그인 없이」가 체크된 항목을 묶음 · 소제목 · 순서 그대로 그려 넣음 (모양은 css/portal.css .gs-* 그대로 · 다 빠지면 상자도 숨김)
   const gsItem = it => it.chips ? `<div class="acc-chips">${it.chips.map(([k,l])=>`<a class="acc-chip" data-go="book" href="${base}group.html?book=${k}">${esc(l)}</a>`).join('')}</div>`
@@ -139,13 +141,25 @@ window.syMyPop = (function(){
   try{ MQ.addEventListener('change', draw); }catch(_){}   // 창 너비가 PC ↔ 모바일로 바뀌면 다시
   const cfgParse = j => { try{ const c=(JSON.parse(((j && j.menu) || {}).history || '{}') || {}).cfg; return c && typeof c==='object' ? c : {}; }catch(_){ return {}; } };
   const cfgPull = () => (typeof SY==='undefined' ? Promise.resolve(null) : SY.callRaw({action:'menuGet'})).then(j=>{ if(!j || !j.ok) return false;
-      const c=cfgParse(j), s=JSON.stringify(c); if(s!==JSON.stringify(cfg)){ cfg=c; try{ localStorage.setItem('sy_menu_cfg', s); }catch(_){} draw(); } return true; }).catch(()=>false);
+      const c=cfgParse(j), s=JSON.stringify(c); if(s!==JSON.stringify(cfg)){ cfg=c; try{ localStorage.setItem('sy_menu_cfg', s); }catch(_){} draw(); document.dispatchEvent(new Event('sy-menucfg')); } return true; }).catch(()=>false);   // sy-menucfg = 주소로 연 화면의 팀 권한 막기를 다시 봄 (SY_TEAM.check)
+  document.addEventListener('sy-teams', draw);   // 내 팀을 새로 알게 되면 메뉴를 다시 그림 (팀 권한 · 2026-12-04)
   cfgPull();
   // 메뉴 설정 창: 묶음마다 항목 · PC ☐ · 모바일 ☐ · 로그인 없이 ☐ (체크 = 보임). 「저장」을 눌러야 모두에게 적용. 「로그인 없이」 칸은 모두 고칠 수 있음 (2026-12-01 · 예전에는 로그인해야 열리는 화면의 칸을 잠갔음)
   //  2026-12-03 공통 설정 창(SY.settings · 헌법 열둘): 사이드바 = 메뉴 묶음(맨 위 · 예약보조 · 운영보조 …) · 오른쪽 = 그 묶음의 항목 표 · 「저장」 = × 왼쪽 · 「취소」 없앰(× · Esc)
   let mc=null, mcApi=null;
   const mcRows = () => [{t:'맨 위', items:[{key:'my', b:'나의 할일'}]}].concat(G.map(g=>({t:g.t, items:g.items.filter(isItem).map(it=>({key:it.key, b:it.b}))})).filter(g=>g.items.length));
-  const mcTable = rows => `<table class="smc-t"><thead><tr><th>메뉴</th><th>PC</th><th>모바일</th><th>로그인 없이</th></tr></thead><tbody>${rows}</tbody></table>`;
+  const mcTable = rows => `<table class="smc-t"><thead><tr><th>메뉴</th><th>PC</th><th>모바일</th><th>로그인 없이</th><th class="smc-team"><span class="sy-ttl"><span>볼 수 있는 팀</span><button type="button" class="sy-help" aria-label="볼 수 있는 팀 설명">?</button></span></th></tr></thead><tbody>${rows}</tbody></table>`;
+  //  볼 수 있는 팀 (2026-12-04 · 팀 권한): 줄마다 팀 체크 단추(SY.whoBtn · what 팀 · 기본 「모두」) — 고른 팀 id 는 단추의 data-ids · 처음 값 data-was · 팀 목록 = 공유 기록 teamdb (SY_TEAM.list)
+  //   늘 보이는 항목(SY_TEAM.EXEMPT — 첫 화면 · 멤버관리 · 품목관리 · 메뉴 설정 · 나의 할일)은 단추 없이 「모두」
+  let mcTeams=[];
+  const mcTeamIds = k => { const c=cfg[k], V=new Set(mcTeams.map(t=>t.id)); return (c && Array.isArray(c.t) ? c.t : []).filter(id=>V.has(id)); };
+  const mcTeamBtn = (k, label, ids, was) => SY.whoBtn({sel:ids.map(id=>(mcTeams.find(t=>t.id===id)||{}).name).filter(Boolean), names:mcTeams.map(t=>t.name), def:'모두', what:'팀', cls:'sy-sel smc-tb',
+    attrs:`data-smteam="${esc(k)}" data-ids="${esc(ids.join(','))}" data-was="${esc(was==null ? ids.join(',') : was)}" aria-label="${esc(label)} 볼 수 있는 팀"`});
+  const mcTeamTd = it => `<td class="smc-team">${typeof SY_TEAM!=='undefined' && SY_TEAM.EXEMPT[it.key] ? '<span class="smc-all">모두</span>' : mcTeams.length ? mcTeamBtn(it.key, it.b, mcTeamIds(it.key)) : '<span class="smc-all">모두</span>'}</td>`;
+  const mcHelp = () => `<p>팀을 고르면 그 팀 멤버(로그인한 사람)에게만 메뉴에 보이고, 주소로 열어도 막힙니다.</p><ul><li>아무 팀도 고르지 않으면 모두에게 보입니다.</li><li>한 사람이 여러 팀이면 그 팀 가운데 하나만 맞아도 보입니다.</li><li>로그인하지 않은 사람에게는 「로그인 없이」 칸대로 보입니다.</li><li>첫 화면 · 멤버관리 · 품목관리 · 메뉴 설정 · 나의 할일은 늘 모두에게 보입니다.</li><li>화면만 가립니다 — 다른 화면에서 쓰는 자료는 그대로입니다.</li></ul>`;
+  document.addEventListener('sy-who', e=>{ const d=e.detail||{}, k=d.ds && d.ds.smteam; if(k==null || !mc || !d.el) return;
+    const ids=(d.list||[]).map(n=>(mcTeams.find(t=>t.name===n)||{}).id).filter(Boolean), td=d.el.closest('td'); if(!td) return;
+    td.innerHTML=mcTeamBtn(k, (d.el.getAttribute('aria-label')||'').replace(/ 볼 수 있는 팀$/,''), ids, d.ds.was||''); mcDirty(); });
   async function mcOpen(){
     const first=!mcApi;
     // 받는 동안: 창을 먼저 띄우고 표 자리에 스켈레톤 (2026-11-27 · 예전에는 받을 때까지 아무것도 안 떴음) — 그사이 닫았으면 다시 띄우지 않음
@@ -156,20 +170,23 @@ window.syMyPop = (function(){
       mc.addEventListener('click', e=>{ if(e.target.closest('[data-smcsave]')) mcSave(); }); mc.addEventListener('change', e=>{ if(e.target.matches('[data-smck]')) mcDirty(); }); }
     mcApi.open();
     const fresh=await cfgPull();   // 다른 사람이 방금 바꾼 것 위에 덮어쓰지 않게 최신부터
+    try{ const j=await SY.list(), it=(j.items||[]).find(x=>x && x.id===SY_TEAM.ID && !x.deleted); mcTeams=SY_TEAM.list(JSON.parse((it && it.history)||'null')).map(t=>({id:t.id, name:t.name})); }catch(_){}   // 팀 목록 (팀 권한 칸)
     if(mc.hidden) return;
     SY.settings({id:'smcSet', sections: mcRows().map((g,i)=>({key:'g'+i, label:g.t, html: mcTable(g.items.map(it=>`<tr><td>${esc(it.b)}</td>`
           + ['pc','m'].map(f=>{ const lock=it.key==='menucfg' && f==='pc'; return `<td><input type="checkbox" data-smck="${esc(it.key)}|${f}" aria-label="${esc(it.b)} ${f==='pc'?'PC':'모바일'}"${lock || cfgOf(it.key, f) ? ' checked' : ''}${lock ? ' disabled title="메뉴 설정은 PC 에서 늘 보입니다"' : ''}></td>`; }).join('')
-          + `<td><input type="checkbox" data-smck="${esc(it.key)}|g" aria-label="${esc(it.b)} 로그인 없이"${cfgOf(it.key, 'g') ? ' checked' : ''}></td></tr>`).join(''))}))});
+          + `<td><input type="checkbox" data-smck="${esc(it.key)}|g" aria-label="${esc(it.b)} 로그인 없이"${cfgOf(it.key, 'g') ? ' checked' : ''}></td>${mcTeamTd(it)}</tr>`).join(''))}))});
+    mc.querySelectorAll('.smc-team .sy-help').forEach(b=>SY.help(b, mcHelp));
     mc.querySelector('#smcErr').textContent = fresh ? '' : '서버(Cloudflare)가 아직 예전 코드라 설정을 불러오지 못했습니다 — 저장해도 로그인하지 않은 화면에는 적용되지 않을 수 있습니다.';
     const sv=mc.querySelector('[data-smcsave]'); sv.disabled=false; sv.classList.remove('dirty');
     mc.querySelectorAll('[data-smck]').forEach(c=>{ c.dataset.was=c.checked?'1':''; }); }
-  const mcDirty = () => { const sv=mc && mc.querySelector('[data-smcsave]'); if(sv) sv.classList.toggle('dirty', [...mc.querySelectorAll('[data-smck]')].some(c=>c.checked!==!!c.dataset.was)); };   // 저장하지 않은 수정 = 「저장」에 노란 점 (헌법 여섯)
+  const mcDirty = () => { const sv=mc && mc.querySelector('[data-smcsave]'); if(sv) sv.classList.toggle('dirty', [...mc.querySelectorAll('[data-smck]')].some(c=>c.checked!==!!c.dataset.was) || [...mc.querySelectorAll('[data-smteam]')].some(b=>b.dataset.ids!==b.dataset.was)); };   // 저장하지 않은 수정 = 「저장」에 노란 점 (헌법 여섯)
   async function mcSave(){
     const next={...cfg}; mc.querySelectorAll('[data-smck]').forEach(c=>{ const [k,f]=c.dataset.smck.split('|'); (next[k] = {...(next[k]||{})})[f]=c.checked; });   // 이 화면에 없는 항목(다른 사이트에만 있는 것)의 설정은 그대로 둠
+    mc.querySelectorAll('[data-smteam]').forEach(b=>{ const k=b.dataset.smteam, ids=(b.dataset.ids||'').split(',').filter(Boolean), o={...(next[k]||{})}; if(ids.length) o.t=ids; else delete o.t; next[k]=o; });   // 볼 수 있는 팀 (빈 = 모두)
     const errEl=mc.querySelector('#smcErr'), sv=mc.querySelector('[data-smcsave]'); errEl.textContent=''; sv.disabled=true;
     try{ const now=new Date().toISOString(), me=((typeof SY!=='undefined' && SY.user && SY.user()) || {}).name || '';
       await SY.call({action:'put', item:{id:'menudb', callType:'메뉴설정', saved:now, takenBy:me, owner:'', summary:'메뉴 설정 (PC · 모바일 · 로그인 없이 보일 메뉴)', history:JSON.stringify({cfg:next, at:now, by:me})}});
-      cfg=next; try{ localStorage.setItem('sy_menu_cfg', JSON.stringify(cfg)); }catch(_){} draw(); mc.hidden=true; }
+      cfg=next; try{ localStorage.setItem('sy_menu_cfg', JSON.stringify(cfg)); }catch(_){} draw(); document.dispatchEvent(new Event('sy-menucfg')); mc.hidden=true; }
     catch(e){ errEl.textContent='저장하지 못했습니다: '+(e.code==='bad_key' ? '로그인을 다시 해 주세요' : (e.code || e.message || e)); }
     sv.disabled=false; }
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && mc && !mc.hidden){ e.preventDefault(); e.stopImmediatePropagation(); mc.hidden=true; } }, true);

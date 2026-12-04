@@ -86,7 +86,7 @@ function mFilterPaint(){ const s=$('#mTeamF'); if(!s) return; const T=opsTeams(t
 function paintMembers(){
   const u=getUser()||{}; mFilterPaint();
   const q=(($('#mQ')||{}).value||'').trim().toLowerCase(), qd=q.replace(/\D/g,''), lead=new Set(opsTeams(teamH).map(t=>t.lead).filter(Boolean));
-  const L=members.filter(m=>{ const t=opsTeamOf(teamH, m.name); if(mTF==='__none' ? t : (mTF && t!==mTF)) return false;
+  const L=members.filter(m=>{ const t=opsTeamsOf(teamH, m.name); if(mTF==='__none' ? t.length : (mTF && !t.includes(mTF))) return false;   // 팀 여럿이면 그 팀들 어디서나 보임 (2026-12-04)
       return !q || String(m.name||'').toLowerCase().includes(q) || String(m.emp||'').toLowerCase().includes(q) || (qd.length>=3 && String(m.phone||'').replace(/\D/g,'').includes(qd)); })
     .sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''), 'ko'));
   $('#memberHint').textContent = members.length ? (L.length===members.length ? `${members.length}명` : `${L.length} / ${members.length}명`) : '';
@@ -98,8 +98,9 @@ function paintMembers(){
 //  저장 = calls 설정 줄 teamdb {teams:[{id, name}], of:{이름:팀 id}, log} (모양 js/opslib.js 「팀」 · 서버 코드는 그대로)
 //  표의 「팀」 칸을 고르면 바로 저장 · 머리 「설정」 = 팀 목록(더하기 · 이름 고치기 · 순서 · 빼기) 설정 창(SY.settings · 「저장」 노란 점)
 let teamH=null;
-const teamSel = name => { const T=opsTeams(teamH), v=opsTeamOf(teamH, name);
-  return `<select class="sy-sel mteam" data-mteam="${esc(name)}" aria-label="${esc(name)} 팀"><option value="">팀 없음</option>${T.map(t=>`<option value="${esc(t.id)}"${t.id===v?' selected':''}>${esc(t.name)}</option>`).join('')}</select>`; };
+//  팀 여럿 (2026-12-04 운영팀 「한 사람이 2개의 팀에 소속 · 멤버관리에서 수정」): 표의 팀 칸 = 체크 목록 단추(SY.whoBtn · what 팀) · 고르면 바로 저장(SY_TEAM.set — of = 첫 팀 · ofs = 모두)
+const teamSel = name => { const T=opsTeams(teamH), v=opsTeamsOf(teamH, name);
+  return SY.whoBtn({sel:v.map(id=>opsTeamName(teamH, id)), names:T.map(t=>t.name), def:'팀 없음', what:'팀', cls:'sy-sel mteam', attrs:`data-mteam="${esc(name)}" aria-label="${esc(name)} 팀"`}); };
 async function teamLoad(){ try{ const j=await SY.list(), L=SY.live.apply(j.items||[]), it=L.find(x=>x.id===OPS_TEAM_ID && !x.deleted); teamH=JSON.parse((it && it.history)||'null'); }catch(_){ return; } paintMembers(); }
 //  최신 줄을 받아 fn 으로 고쳐 저장 (fn 이 false 면 저장하지 않음)
 async function teamPut(fn, what){ const j=await SY.list(), L=SY.live.apply(j.items||[]), it=L.find(x=>x.id===OPS_TEAM_ID && !x.deleted);
@@ -108,18 +109,19 @@ async function teamPut(fn, what){ const j=await SY.list(), L=SY.live.apply(j.ite
   h.log=[...(h.log||[]), {at:now, by:me, what}].slice(-200);
   const item={...(it||{}), id:OPS_TEAM_ID, callType:(it && it.callType)||'팀설정', saved:(it && it.saved)||now, takenBy:(it && it.takenBy)||me, owner:'', summary:('팀 · '+what).slice(0,120), history:JSON.stringify(h)};
   delete item.date; delete item.org;
-  await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item}); teamH=h; return h; }
+  await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item}); teamH=h; SY_TEAM.take([item]); return h; }
 const teamMsg = (t, ok) => { const e=$('#memberErr'); e.textContent=t; e.style.color = ok ? 'var(--pine)' : ''; if(ok) setTimeout(()=>{ e.style.color=''; }, 3000); };
-document.addEventListener('change', async e=>{ const s=e.target.closest && e.target.closest('select[data-mteam]'); if(!s) return;
-  const name=s.dataset.mteam, v=s.value, tn=v ? opsTeamName(teamH, v) : '팀 없음'; s.disabled=true;
-  try{ await teamPut(h=>{ if(v) h.of[name]=v; else delete h.of[name]; }, `${name} → ${tn}`); teamMsg(`${name} 님을 「${tn}」(으)로 정했습니다.`, true); }
+document.addEventListener('sy-who', async e=>{ const d=e.detail||{}, name=d.ds && d.ds.mteam; if(name==null) return;
+  const T=opsTeams(teamH), ids=(d.list||[]).map(n=>(T.find(t=>t.name===n)||{}).id).filter(Boolean), tn=ids.length ? ids.map(id=>opsTeamName(teamH, id)).join(', ') : '팀 없음';
+  if(d.el) d.el.disabled=true;
+  try{ await teamPut(h=>{ SY_TEAM.set(h, name, ids); }, `${name} → ${tn}`); teamMsg(`${name} 님을 「${tn}」(으)로 정했습니다.`, true); }
   catch(err){ teamMsg(err && err.code==='bad_key' ? SY.authFail() : '팀을 저장하지 못했습니다. 다시 골라 주세요.'); }
-  finally{ s.disabled=false; paintMembers(); } });
+  finally{ paintMembers(); } });
 //  설정 창 — 팀 목록
 let tmD=null;   // {teams:[{id, name, lead}], was} · lead = 팀장 이름 (2026-12-03 운영팀 「팀마다 팀장 지정 · 권한은 나중에」 — 지정만)
 const tmSnap = () => JSON.stringify((tmD && tmD.teams || []).map(t=>[t.id, t.name.trim(), t.lead||'']));
 const tmNewId = () => 't'+Math.random().toString(36).slice(2,8).replace(/[^a-z0-9]/g,'0').padEnd(6,'0');
-function tmPaint(){ if(!tmD) return; const cnt = id => members.filter(m=>opsTeamOf(teamH, m.name)===id).length;
+function tmPaint(){ if(!tmD) return; const cnt = id => members.filter(m=>opsTeamsOf(teamH, m.name).includes(id)).length;
   const S=SY.settings({id:'teamSet', sections:[{key:'team', label:'팀', html:
     `<div class="tm-list">${tmD.teams.map((t,i)=>`<div class="tm-row"><input class="tm-name" data-tmi="${i}" value="${esc(t.name)}" maxlength="20" placeholder="팀 이름" aria-label="팀 이름">${tmLeadSel(t, i)}<span class="tm-cnt">${cnt(t.id)}명</span>`
       + `<button type="button" class="btn-sm" data-tmup="${i}" title="위로"${i?'':' disabled'}>위로</button><button type="button" class="tm-x" data-tmx="${i}" title="이 팀 빼기" aria-label="${esc(t.name||'팀')} 빼기">×</button></div>`).join('') || '<p class="hint">팀이 없습니다.</p>'}</div>`
@@ -127,7 +129,7 @@ function tmPaint(){ if(!tmD) return; const cnt = id => members.filter(m=>opsTeam
   tmDirty(); return S; }
 const tmDirty = () => { const b=$('#tmSave'); if(b && tmD) b.classList.toggle('dirty', tmSnap()!==tmD.was); };
 //  팀장 고르기 = 그 팀 멤버 (가나다) · 예전에 정한 사람이 그 팀에서 빠졌어도 그 이름 한 줄
-const tmLeadSel = (t, i) => { const N=members.filter(m=>opsTeamOf(teamH, m.name)===t.id).map(m=>String(m.name||'')).sort((a,b)=>a.localeCompare(b,'ko')); if(t.lead && !N.includes(t.lead)) N.unshift(t.lead);
+const tmLeadSel = (t, i) => { const N=members.filter(m=>opsTeamsOf(teamH, m.name).includes(t.id)).map(m=>String(m.name||'')).sort((a,b)=>a.localeCompare(b,'ko')); if(t.lead && !N.includes(t.lead)) N.unshift(t.lead);
   return `<select class="sy-sel tm-lead" data-tml="${i}" aria-label="${esc(t.name||'팀')} 팀장"><option value="">팀장 없음</option>${N.map(n=>`<option value="${esc(n)}"${n===t.lead?' selected':''}>${esc(n)}</option>`).join('')}</select>`; };
 document.addEventListener('change', e=>{ const i=e.target.dataset && e.target.dataset.tml; if(i==null || !tmD) return; tmD.teams[+i].lead=e.target.value; tmDirty(); });
 function tmOpen(){ tmD={teams:opsTeams(teamH).map(t=>({id:t.id, name:t.name, lead:t.lead||''}))}; tmD.was=tmSnap();
@@ -146,7 +148,7 @@ $('#mTeamF').addEventListener('change', e=>{ mTF=e.target.value; paintMembers();
 $('#mQ').addEventListener('input', ()=>paintMembers());
 async function tmSave(){ if(!tmD) return; const err=$('#tmErr'), T=tmD.teams.map(t=>({id:t.id, name:t.name.trim().replace(/\s+/g,' '), ...(t.lead ? {lead:t.lead} : {})})).filter(t=>t.name);
   const dup=T.find((t,i)=>T.findIndex(z=>z.name===t.name)!==i); if(dup){ err.textContent=`「${dup.name}」 팀이 둘 있습니다.`; return; }
-  const gone=opsTeams(teamH).filter(t=>!T.some(z=>z.id===t.id)), n=members.filter(m=>gone.some(t=>t.id===opsTeamOf(teamH, m.name))).length;
+  const gone=opsTeams(teamH).filter(t=>!T.some(z=>z.id===t.id)), n=members.filter(m=>{ const M=opsTeamsOf(teamH, m.name); return M.length && M.every(id=>gone.some(t=>t.id===id)); }).length;   // 남는 팀이 없는 사람만 「팀 없음」
   if(n && !confirm(`${gone.map(t=>`「${t.name}」`).join(' · ')} 팀을 빼면 그 팀 멤버 ${n}명은 「팀 없음」이 됩니다. 저장할까요?`)) return;
   const b=$('#tmSave'); b.disabled=true; err.textContent='';
   try{ const was=opsTeams(teamH), what=[...T.filter(t=>!was.some(z=>z.id===t.id)).map(t=>`더함 ${t.name}`), ...gone.map(t=>`뺌 ${t.name}`), ...T.filter(t=>{ const o=was.find(z=>z.id===t.id); return o && o.name!==t.name; }).map(t=>`이름 ${opsTeamName(teamH, t.id)} → ${t.name}`), ...T.filter(t=>{ const o=was.find(z=>z.id===t.id); return o && (o.lead||'')!==(t.lead||''); }).map(t=>`팀장 ${t.name} ${t.lead||'없음'}`)].join(' · ') || '순서';
@@ -195,7 +197,7 @@ $('#memberAdd').addEventListener('submit', async e=>{ e.preventDefault(); const 
   er.textContent=''; btn.disabled=true;
   try{
     if(!await addList([{name, emp, phone}])){ er.textContent=$('#memberErr').textContent || '추가하지 못했습니다.'; return; }
-    if(tv){ try{ await teamPut(h=>{ h.of[name]=tv; }, `${name} → ${opsTeamName(teamH, tv)}`); }catch(_){ teamMsg(`${name} 님은 추가했지만 팀을 저장하지 못했습니다. 표에서 팀을 골라 주세요.`); } }
+    if(tv){ try{ await teamPut(h=>{ SY_TEAM.set(h, name, [tv]); },`${name} → ${opsTeamName(teamH, tv)}`); }catch(_){ teamMsg(`${name} 님은 추가했지만 팀을 저장하지 못했습니다. 표에서 팀을 골라 주세요.`); } }
     mAddClose(); paintMembers();
   } finally { btn.disabled=false; } });
 // 멤버 연락처 고치기 (2026-11-24): 표의 칸을 고치고 Enter 또는 다른 곳을 누르면 저장 (분실물 습득 접수 때 습득자 연락처로 자동)

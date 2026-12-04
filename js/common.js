@@ -147,10 +147,10 @@ const SY = Object.freeze({
     L.forEach(r=>{ r.callType='개인고객'; if(done.has(r.id)) return; done.add(r.id); let h={}; try{ h=JSON.parse(r.history||'{}')||{}; }catch(_){}
       h.h=[...(Array.isArray(h.h)?h.h:[]), {t:now, by:me, what:'[통화 구분 복구] 개인고객'}]; r.history=JSON.stringify(h);
       const item={...r}; delete item._localAt; SY.call({action:'put', item}).then(()=>{ try{ SY.live.post({t:'put', item}); }catch(_){} }).catch(()=>done.delete(r.id)); }); },
-  // 담당 여러 명 고르기 단추 — 누르면 멤버 체크 목록(아래 「담당 여러 명 고르기」). o = {sel:[고른 이름], names:[멤버], def:'기본 글자'(있으면 맨 위 「○○ (기본)」 = 아무도 안 고름), need:1(한 명 이상 꼭), attrs:'data-…', cls, title}
+  // 담당 여러 명 고르기 단추 — 누르면 멤버 체크 목록(아래 「담당 여러 명 고르기」). o = {sel:[고른 이름], names:[멤버], def:'기본 글자'(있으면 맨 위 「○○ (기본)」 = 아무도 안 고름), need:1(한 명 이상 꼭), attrs:'data-…', cls, title, what:'팀'(담당이 아닌 것을 고를 때 — 말풍선 · 빈 글 · 「멤버 아님」 빼기 · 2026-12-04)}
   //  고르고 「확인」(또는 바깥을 누름)하면 document 에 'sy-who' 이벤트: detail = {ds:단추의 data-…(복사), list:[고른 이름]} — 화면이 다시 그려져 단추가 없어져도 받음
   whoBtn: o => { const sel=SY.names(o.sel), lab = sel.length ? sel[0]+(sel.length>1 ? ` 외 ${sel.length-1}` : '') : (o.def||'담당 없음');
-    return `<button type="button" class="whopick${o.cls?' '+o.cls:''}${sel.length?'':' def'}" ${o.attrs||''} data-wsel="${SY.esc(JSON.stringify(sel))}" data-wnames="${SY.esc(JSON.stringify(SY.names(o.names)))}" data-wdef="${SY.esc(o.def||'')}"${o.need?' data-wneed="1"':''} title="${SY.esc(o.title || (sel.length ? '담당: '+sel.join(', ') : '담당 고르기'))}" aria-haspopup="true">${SY.esc(lab)}</button>`; },
+    return `<button type="button" class="whopick${o.cls?' '+o.cls:''}${sel.length?'':' def'}" ${o.attrs||''} data-wsel="${SY.esc(JSON.stringify(sel))}" data-wnames="${SY.esc(JSON.stringify(SY.names(o.names)))}" data-wdef="${SY.esc(o.def||'')}"${o.what?` data-wwhat="${SY.esc(o.what)}"`:''}${o.need?' data-wneed="1"':''} title="${SY.esc(o.title || (sel.length ? (o.what||'담당')+': '+sel.join(', ') : (o.what||'담당')+' 고르기'))}" aria-haspopup="true">${SY.esc(lab)}</button>`; },
   // 과업 알림 시각 (2026-12-01 · 2026-12-02 마감 날짜 칸에 합침 — 따로 있던 「시각」 단추는 없앰 · 아래 「마감 날짜 + 알림 시각 고르기」 — 날짜 칸을 누르면 직접 그린 달력 + 시각)
   //  timeAttrs(시각, 이름) = 마감 날짜 칸(.dpick)에 붙일 것 → 날짜를 고르면 시각 고르기가 뜸 · 그 '이름'(data-…)이 'sy-time' 이벤트의 ds 로 감
   //  timeBtn(시각, 이름) = 시각이 있을 때만 날짜 칸 옆 「14:30」(누르면 바꾸기 · 빼기) · label 을 주면 늘 보임(날짜 칸이 없는 반복 업무의 「12/1(화) 오늘」 글자)
@@ -381,6 +381,59 @@ const SY_DEV = (function(){
     if(document.body) t(); else document.addEventListener('DOMContentLoaded', t);
   }
   return Object.freeze({isProd, isTest, isLocal, off, tag, DEV_PAGES});
+})();
+
+// ===== 팀 · 메뉴별 팀 권한 (2026-12-04 운영팀 「메뉴별로 팀별 권한 · 그 팀에 속한 사람만 이 보드를 볼 수 있도록 · 메뉴 설정에서」 · 「한 사람이 2개의 팀에 소속 · 멤버관리에서」) =====
+//  팀 자료 = 공유 기록 설정 줄 teamdb {teams:[{id, name, lead}], of:{이름:첫 팀 id}, ofs:{이름:[팀 id …]}} — ofs 는 두 팀 이상일 때만 · of 는 예전 화면이 읽는 첫 팀 그대로
+//   ofs 의 첫 팀이 of 와 다르면(예전 화면이 한 팀으로 고침) of 만 읽음 · 지운 팀은 읽지 않음 — 읽기 SY_TEAM.of(h, 이름) · 쓰기 SY_TEAM.set(h, 이름, [팀 id])
+//  메뉴 권한 = 메뉴 설정(menudb · js/menu.js) cfg[메뉴 열쇠].t = [팀 id] — 비었거나 지운 팀만 남으면 모두에게 · 로그인한 사람에게만 해당(로그인 안 한 사람은 「로그인 없이」 칸 그대로)
+//   ☰ 메뉴에서 빠지고(js/menu.js vis) · 주소로 열면 막힘 상자(syTeamBlock) · 팝업 안(나의 할일 · 품목관리 창)은 막지 않음 · 서버 자료는 막지 않음(화면만)
+//   늘 보이는 것(EXEMPT): 첫 화면 · 멤버관리 · 품목관리 · 메뉴 설정 · 나의 할일 — 아무도 고치지 못하게 되는 일이 없게
+//  내 팀 = 이 브라우저 사본 sy_my_teams {name, ids, teams} — 공유 기록 사본(IndexedDB)에서 바로 읽고 서버에서 받으면 다시 맞춤 · 바뀌면 document 에 'sy-teams'
+const SY_TEAM = (function(){
+  const ID='teamdb', KEY='sy_my_teams', EXEMPT={'index.html':1, './#members':1, './#catalog':1, 'menucfg':1, 'my':1};
+  const okId = id => /^t[a-z0-9]{2,12}$/.test(String(id||''));
+  const list = h => (h && Array.isArray(h.teams)) ? h.teams.filter(t=>t && okId(t.id) && String(t.name||'').trim()) : [];
+  const of = (h, name) => { const V=new Set(list(h).map(t=>t.id)), one=((h && h.of)||{})[name]||'', many=((h && h.ofs)||{})[name];
+    const L = Array.isArray(many) && many.length && many[0]===one ? many : (one ? [one] : []);
+    return [...new Set(L)].filter(id=>V.has(id)); };
+  const set = (h, name, ids) => { h.of=h.of||{}; h.ofs=(h.ofs && typeof h.ofs==='object') ? h.ofs : {}; const L=[...new Set((ids||[]).filter(okId))];
+    if(!L.length){ delete h.of[name]; delete h.ofs[name]; } else { h.of[name]=L[0]; if(L.length>1) h.ofs[name]=L; else delete h.ofs[name]; }
+    if(!Object.keys(h.ofs).length) delete h.ofs; return h; };
+  const pageKey = () => { const p=location.pathname, f=p.replace(/.*\//,'')||'index.html';   // 지금 화면의 메뉴 열쇠 (js/menu.js G 의 key 와 같은 글자)
+    if(/\/document\//.test(p)) return f==='index.html' ? 'document/' : 'document/'+f;
+    if(f==='group.html'){ const q=new URLSearchParams(location.search); return q.get('my') ? 'my' : q.get('book') ? 'book' : 'group.html'; }
+    return f; };
+  let C=SY.readJSON(KEY, null);   // {name, ids:[내 팀 id], teams:[{id, name}]}
+  const known = () => { const u=SY.user(); return !!(u && C && C.name===u.name); };
+  const menuCfg = () => SY.readJSON('sy_menu_cfg', {}) || {};
+  //  그 메뉴를 볼 수 있는 팀 [{id, name}] (빈 배열 = 모두) — 지운 팀은 뺌
+  const need = key => { const c=menuCfg()[key], T=(c && Array.isArray(c.t)) ? c.t.filter(okId) : []; if(!T.length) return [];
+    const all=(C && Array.isArray(C.teams)) ? C.teams : null; return all ? T.map(id=>all.find(t=>t.id===id)).filter(Boolean) : T.map(id=>({id, name:''})); };
+  //  볼 수 있나 — 내 팀을 아직 모르면 보임(메뉴가 잘못 빠지지 않게 · 알게 되면 다시 그림)
+  const ok = key => { if(EXEMPT[key] || !SY.user()) return true; const T=need(key); if(!T.length || !known()) return true; return T.some(t=>C.ids.includes(t.id)); };
+  const fromHist = h => { const u=SY.user(); if(!u) return; const n={name:u.name, ids:of(h, u.name), teams:list(h).map(t=>({id:t.id, name:t.name}))};
+    if(JSON.stringify(n)===JSON.stringify(C)) return; C=n; SY.writeJSON(KEY, n); document.dispatchEvent(new Event('sy-teams')); };
+  const fromItems = items => { if(!Array.isArray(items)) return; const it=items.find(x=>x && x.id===ID && !x.deleted); let h=null; try{ h=JSON.parse((it && it.history)||'null'); }catch(_){} fromHist(h); };
+  //  주소로 직접 연 화면 막기
+  const check = () => { if(window.parent!==window || !document.body) return; const key=pageKey(), b=document.getElementById('syTeamBlock');
+    if(ok(key)){ if(b){ b.remove(); document.documentElement.style.overflow=''; } return; } if(b) return;
+    const names=need(key).map(t=>t.name).filter(Boolean);
+    const d=document.createElement('div'); d.id='syTeamBlock';
+    d.setAttribute('style','position:fixed;inset:0;z-index:99999;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;font-family:var(--sans)');
+    d.innerHTML='<div style="background:var(--white);border:1px solid var(--line);border-radius:var(--r-16);padding:32px 28px;max-width:440px;width:100%;text-align:center;box-shadow:var(--shadow-3)">'
+      +'<h1 style="font:600 var(--fs-22) var(--serif);color:var(--pine);margin:0 0 8px">볼 수 없는 화면입니다</h1>'
+      +'<p style="margin:0 0 20px;color:var(--gray-30);line-height:1.7;font-size:var(--fs-14-5)">'+(names.length ? names.map(n=>'「'+SY.esc(n)+'」').join(' · ')+' 소속만 볼 수 있습니다.' : '정해진 팀 소속만 볼 수 있습니다.')+'</p>'
+      +'<a href="'+(/\/document\//.test(location.pathname) ? '../' : './')+'" class="btn primary">첫 화면으로</a></div>';
+    document.body.appendChild(d); document.documentElement.style.overflow='hidden'; };
+  if(SY.user()){
+    SY.listCached().then(fromItems).catch(()=>{});
+    setTimeout(()=>{ SY.list().then(j=>fromItems(j && j.items)).catch(()=>{}); }, 600);   // 서버에서 받아 다시 맞춤 (다른 화면 코드가 이미 받고 있으면 같은 요청을 씀)
+    try{ SY.live.on(m=>{ if(m && m.t==='put' && m.item && m.item.id===ID) fromItems([m.item]); }); }catch(_){}
+    document.addEventListener('sy-teams', check); document.addEventListener('sy-menucfg', check);
+    if(document.body) check(); else document.addEventListener('DOMContentLoaded', check);
+  }
+  return Object.freeze({ID, EXEMPT, list, of, set, pageKey, need, ok, known, check, take:fromItems});   // take([teamdb 줄]) = 이 창에서 방금 저장한 팀 자료로 내 팀을 바로 맞춤
 })();
 
 // ===== 스켈레톤 모양 (2026-11-27 · SY.skel 이 만드는 것) — 모든 화면이 이 파일을 읽으므로 여기서 직접 넣음 =====
@@ -824,10 +877,10 @@ const SY_ALERT = (function(){
     if(ds.wneed && !list.length) return; if(JSON.stringify(list)===JSON.stringify(start)) return;
     document.dispatchEvent(new CustomEvent('sy-who', {detail:{ds, list, el:btn}})); };
   const open = btn => { let sel=[], names=[]; try{ sel=JSON.parse(btn.dataset.wsel||'[]'); names=JSON.parse(btn.dataset.wnames||'[]'); }catch(_){}
-    const all=[...new Set([...names, ...sel])], def=btn.dataset.wdef||'', esc=SY.esc;
-    const box=document.createElement('div'); box.className='whopop'; box.setAttribute('role','dialog'); box.setAttribute('aria-label','담당 고르기');
+    const all=[...new Set([...names, ...sel])], def=btn.dataset.wdef||'', what=btn.dataset.wwhat||'', esc=SY.esc;   // what = 담당이 아닌 것을 고를 때의 이름 (2026-12-04 · 팀 — whoBtn 의 what)
+    const box=document.createElement('div'); box.className='whopop'; box.setAttribute('role','dialog'); box.setAttribute('aria-label',(what||'담당')+' 고르기');
     box.innerHTML = (def && !btn.dataset.wneed ? `<label class="wp-def"><input type="checkbox" data-wdefck${sel.length?'':' checked'}><span>${esc(def)} (기본)</span></label>` : '')
-      + `<div class="wp-list">${all.map(n=>`<label><input type="checkbox" data-wn="${esc(n)}"${sel.includes(n)?' checked':''}><span>${esc(n)}${names.includes(n)?'':' (멤버 아님)'}</span></label>`).join('') || '<p class="wp-none">멤버가 없습니다</p>'}</div>`
+      + `<div class="wp-list">${all.map(n=>`<label><input type="checkbox" data-wn="${esc(n)}"${sel.includes(n)?' checked':''}><span>${esc(n)}${names.includes(n) || what ? '' : ' (멤버 아님)'}</span></label>`).join('') || `<p class="wp-none">${what ? esc(what)+'이(가) 없습니다' : '멤버가 없습니다'}</p>`}</div>`
       + `<div class="wp-foot"><button type="button" class="btn sm primary" data-wok>확인</button></div>`;
     document.body.appendChild(box);
     const r=btn.getBoundingClientRect(), bw=box.offsetWidth, bh=box.offsetHeight;

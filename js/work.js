@@ -34,7 +34,7 @@
   //  근무자 명단 = 멤버 모두에서 「뺀 사람」(설정 cfg.out)을 뺀 것 (2026-12-01 운영팀 「멤버인 사람을 우선 다 등록해 두고 필요 없는 사람을 빼는 방식」) · 새 멤버는 저절로 들어옴 · 순서는 설정에서 정한 것(cfg.staff) 먼저, 나머지는 가나다
   //   팀 근무표면 그 팀 멤버만 (멤버관리의 팀 · 2026-12-03)
   const TEAMS = () => opsTeams(teamH);
-  const inTeam = (n, t) => !t || opsTeamOf(teamH, n)===t;   // t 가 비면(팀 없음) 모두
+  const inTeam = (n, t) => !t || opsTeamsOf(teamH, n).includes(t);   // 팀 여럿이면 어느 팀 근무표에도 (2026-12-04)   // t 가 비면(팀 없음) 모두
   const rowsOf = v => opsWorkRows(items, v);
   const teamLab = t => t ? (opsTeamName(teamH, t) || ((((rowsOf(ym).find(r=>r.team===t))||{}).W)||{}).teamName || '지운 팀') : '팀 없음';
   //  근무표를 쓰는 팀 = 어느 달이든 근무표를 만든 적이 있는 팀 (2026-12-03 운영팀 「모든 팀에 대해서 다 근무 일정표를 넣지는 않을거야」 — 드롭다운에는 이 팀들만 · 새 팀은 「＋ 팀 근무표 만들기」)
@@ -44,8 +44,8 @@
   //  이 달에 아직 근무표가 없는 팀 (만들기 창의 팀 고르기)
   const freeTeams = () => { const R=rowsOf(ym); return TEAMS().filter(x=>!R.some(r=>r.team===x.id)); };
   function pickTeam(){ const T=teamIds(), R=rowsOf(ym); if(team!=null && T.includes(team)) return team;
-    const mine=opsTeamOf(teamH, me), withMe=R.filter(r=>(r.W.staff||[]).includes(me)); if(withMe.length) return (withMe.find(r=>r.team===mine)||withMe[0]).team;
-    if(mine && T.includes(mine)) return mine; const has=T.find(t=>R.some(r=>r.team===t)); if(has!=null) return has;
+    const mineL=opsTeamsOf(teamH, me), mine=mineL[0]||'', withMe=R.filter(r=>(r.W.staff||[]).includes(me)); if(withMe.length) return (withMe.find(r=>mineL.includes(r.team))||withMe[0]).team;
+    { const m2=mineL.find(x=>T.includes(x)); if(m2) return m2; } const has=T.find(t=>R.some(r=>r.team===t)); if(has!=null) return has;
     return T.length ? T[0] : (mine || (TEAMS()[0]||{}).id || ''); }
   const teamPaint = () => { const s=$('#teamSel'), T=teamIds(); if(team!=null && !T.includes(team)) T.push(team);
     s.innerHTML=T.map(t=>`<option value="${esc(t)}"${t===team?' selected':''}>${esc(teamLab(t))}</option>`).join('') + (loaded && freeTeams().length ? '<option value="__new">＋ 팀 근무표 만들기</option>' : '');
@@ -102,7 +102,7 @@
   // ---------- 그리기 ----------
   //  팀 바꿔 보기 · 만들 때 팀 고르기 (2026-12-03)
   $('#teamSel').addEventListener('change', e=>{ let v=e.target.value;
-    if(v==='__new'){ const F=freeTeams(), mine=opsTeamOf(teamH, me); if(!F.length){ teamPaint(); return; } v=(F.find(x=>x.id===mine)||F[0]).id; team=v; W=wOf(); medit=false; urlSet(); render(); ruleOpen(v); return; }   // 「＋ 팀 근무표 만들기」 = 이 달에 근무표가 없는 팀(내 팀 먼저)으로 옮겨 만들기 창
+    if(v==='__new'){ const F=freeTeams(), mineL=opsTeamsOf(teamH, me); if(!F.length){ teamPaint(); return; } v=(F.find(x=>mineL.includes(x.id))||F[0]).id; team=v; W=wOf(); medit=false; urlSet(); render(); ruleOpen(v); return; }   // 「＋ 팀 근무표 만들기」 = 이 달에 근무표가 없는 팀(내 팀 먼저)으로 옮겨 만들기 창
     team=v; W=wOf(); medit=false; urlSet(); render(); });
   $('#ruleTeam').addEventListener('change', e=>{ if(!W) ruleOpen(e.target.value); });
   function render(){
@@ -334,7 +334,7 @@
   function lvPaint(){ const v=ym; $('#lvTitle').textContent=`${+v.slice(5)}월 휴가`;
     if(!loaded){ $('#lvBody').innerHTML=''; return; }
     const L=opsLeaves(items).filter(x=>x.d1.slice(0,7)<=v && x.d2.slice(0,7)>=v);
-    $('#lvBody').innerHTML = L.length ? `<ul class="wk-lvl">${L.map(x=>{ const A=admOf(opsTeamOf(teamH, x.name)), can = x.name===me || x.by===me || (A.length && A.includes(me));   // 취소 = 본인 · 신청한 사람 · 그 사람 팀의 근태 관리자
+    $('#lvBody').innerHTML = L.length ? `<ul class="wk-lvl">${L.map(x=>{ const A=[...new Set(opsTeamsOf(teamH, x.name).flatMap(admOf).concat(opsTeamsOf(teamH, x.name).length ? [] : admOf('')))], can = x.name===me || x.by===me || (A.length && A.includes(me));   // 취소 = 본인 · 신청한 사람 · 그 사람 팀의 근태 관리자
         return `<li data-lv="${esc(x.id)}" class="${x.name===me ? 'me' : ''}${x.d2<today ? ' past' : ''}"><span class="wk-lvdt">${esc(md2(x))}</span><b>${esc(show(x.name))}</b><span class="wk-at lv">${esc(x.kind)}</span>${x.memo ? `<small>${esc(x.memo)}</small>` : ''}`
           + (can ? `<button type="button" class="btn sm" data-lvcx="${esc(x.id)}">취소</button>` : '') + `</li>`; }).join('')}</ul>`
       : '<p class="wk-none wk-sume">신청한 휴가가 없습니다.</p>'; }
@@ -540,7 +540,7 @@
   //  팀 (2026-12-03): 만들 때 창 위 「팀」에서 고름(rteam · 그 달에 아직 근무표가 없는 팀만) · 근무자 = 그 팀의 지난달 근무자 + 그 팀 멤버(멤버관리의 팀) — 그 팀의 지난달이 없으면 그 팀 멤버 모두 (구분 · 규칙은 팀 없음의 지난달을 빌려 옴)
   let rteam='';
   async function ruleOpen(t){ if(!W) await memP;
-    if(!W){ rteam = t!=null ? t : (team||''); const F=freeTeams(); if(!rteam && F.length){ const mine=opsTeamOf(teamH, me); rteam = (F.find(x=>x.id===mine)||F[0]).id; } }   // 팀이 있으면 팀 없음 근무표는 새로 만들지 않음
+    if(!W){ rteam = t!=null ? t : (team||''); const F=freeTeams(); if(!rteam && F.length){ const mineL=opsTeamsOf(teamH, me); rteam = (F.find(x=>mineL.includes(x.id))||F[0]).id; } }   // 팀이 있으면 팀 없음 근무표는 새로 만들지 않음
     const tm=W ? (team||'') : rteam, pv=opsYmAdd(ym,-1), P0=hist(opsWorkId(pv, tm)), P1=!P0 && tm ? hist(opsWorkId(pv)) : null;
     const prev=opsWorkNorm(P0||P1, cfg), out=new Set(cfg.out||[]);
     const staff = W ? (W.staff||[]) : P0 && (P0.staff||[]).length ? [...P0.staff.filter(n=>memNames.includes(n) && !out.has(n)), ...roster(tm).filter(n=>!P0.staff.includes(n))] : roster(tm);

@@ -157,6 +157,10 @@ header:has(> .smenu-btn) #logoutBtn{display:none !important}
 .smc-t th + th{white-space:nowrap}   /* 「로그인 없이」가 두 줄로 꺾이지 않게 (2026-11-27) */
 .smc-t td{padding:7px 10px;border-top:1px solid var(--gray-92);font-size:var(--fs-14)}
 .smc-t td + td{width:64px;text-align:center}
+.smc-t td.smc-team{width:170px;text-align:left}   /* 볼 수 있는 팀 (2026-12-04 · 팀 권한 · js/menu.js mcTeamTd) */
+.smc-t .smc-tb{width:100%}
+.smc-t th .sy-ttl{justify-content:center}
+.smc-all{color:var(--muted);font-size:var(--fs-13)}
 .smc-t tr.smc-g td{background:var(--bg);color:var(--pine);font-weight:800;font-size:var(--fs-12-5);padding:6px 10px}
 .smc-t input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--pine);cursor:pointer;vertical-align:middle}
 .smc-t input[type=checkbox]:disabled{cursor:default;opacity:.55}
@@ -252,7 +256,7 @@ h2:has(+ .win-x){padding-right:calc(var(--btn-h) + 2px)}
 .whopick{display:inline-flex;align-items:center;gap:4px;max-width:100%;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 :where(.whopick){font:inherit}   /* 글꼴 기본값 — 0 점수라 화면 이름(.twho · .cmx-who …)의 font 가 이긴다 (2026-11-30 · 뒤에 읽혀 화면의 글자 크기 · 굵기를 덮던 것) */
 .whopick::after{content:"▾";flex:none;font-size:var(--fs-10);opacity:.7}
-.whopop{position:fixed;z-index:200;min-width:150px;max-width:240px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-8);box-shadow:var(--shadow-3);padding:6px;font:var(--fs-13)/1.5 var(--sans);color:var(--ink)}
+.whopop{position:fixed;z-index:2147483100;min-width:150px;max-width:240px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-8);box-shadow:var(--shadow-3);padding:6px;font:var(--fs-13)/1.5 var(--sans);color:var(--ink)}
 .whopop label{display:flex;align-items:center;gap:7px;padding:5px 6px;border-radius:var(--r-6);cursor:pointer;white-space:nowrap}
 .whopop label:hover{background:var(--pine-soft)}
 .whopop input{width:15px;height:15px;margin:0;accent-color:var(--pine);flex:none}
