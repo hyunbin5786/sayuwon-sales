@@ -49,12 +49,13 @@
       st('불러오지 못함 — 잠시 뒤 다시 열어 주세요', 'bad');
     }
   }
+  let skipRev=0;   // 내 저장 뒤 명부를 받은 때 (그 저장의 바뀜 알림으로 또 받지 않게)
   async function reload(){ if(!loaded || busy || oldServer) return; try{ rows=await fetchAll(); render(); }catch(_){} }
   // 서버에 한 번 보내고 명부를 다시 받음 (추가 · 지우기 · 엑셀)
   async function change(fn, okMsg){
     if(busy) return; if(!SY.getKey()){ $('#keyBox').hidden=false; toast(SY.authFail()); return; }
     busy=true; st('저장 중…', 'wait');
-    try{ await fn(); rows=await fetchAll(); render(); st(`저장됨 ${new Date().toTimeString().slice(0,5)}`, 'ok'); if(okMsg) toast(typeof okMsg==='function' ? okMsg() : okMsg); return true; }
+    try{ await fn(); rows=await fetchAll(); skipRev=Date.now(); render(); st(`저장됨 ${new Date().toTimeString().slice(0,5)}`, 'ok'); if(okMsg) toast(typeof okMsg==='function' ? okMsg() : okMsg); return true; }
     catch(e){ st('저장 못 함 — 다시 해 주세요', 'bad'); toast(e.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+(e.code||e.message)); return false; }
     finally{ busy=false; }
   }
@@ -135,8 +136,9 @@
   $('#pAll').onclick=()=>{ ['pFrom','pTo'].forEach(id=>{ const p=$('#'+id); p.value=''; p.dispatchEvent(new Event('input')); }); };
   // 회차 = 넣기 직전 최신 명부에서 그해 같은 사람(이름 + 연락처 · who)의 방문 수 + 1 (2026-12-01 운영팀 「소속은 바뀔 수 있으니 이름 · 연락처가 같으면 같은 회차로」)
   //  서버 clergyAdd 는 소속까지 같아야 같은 사람으로 셈(서버 코드는 그대로) → 화면이 센 회차를 clergyImport(적은 회차를 그대로 넣음)로 넣음
+  //  2026-12-04 빠르게: 「저장」을 누를 때 막 받은 최신 명부(rows · 확인 창을 기다리는 동안 바뀌면 바뀜 알림으로 새로 받아 둠)로 셈 — 넣기 직전에 명부를 또 받지 않음
   async function saveNew(r){
-    let turn=''; if(await change(async ()=>{ const latest=await fetchAll(); turn=(visitsIn(latest, r)+1)+'회차'; await SY.call({action:'clergyImport', rows:[{...r, turn}]}); },()=>`「${r.name}」을 명부에 넣었습니다${turn?' ('+turn+')':''}.`)) clearAdd(); }
+    let turn=''; if(await change(async ()=>{ turn=(visitsIn(rows, r)+1)+'회차'; await SY.call({action:'clergyImport', rows:[{...r, turn}]}); },()=>`「${r.name}」을 명부에 넣었습니다${turn?' ('+turn+')':''}.`)) clearAdd(); }
   document.addEventListener('click', async e=>{
     if(e.target.id==='aNo'){ clearAdd(); return; }
     if(e.target.id==='aOk'){ if(busy) return; if(!loaded || oldServer){ toast(oldServer ? '서버를 새로 올려야 추가할 수 있습니다.' : '명부를 먼저 불러와 주세요.'); return; } const r=formRow();
@@ -203,6 +205,6 @@
   fitCols(); window.addEventListener('resize', fitCols); window.addEventListener('load', fitCols);
   try{ new ResizeObserver(fitCols).observe(document.querySelector('header')); }catch(_){}
   load();
-  SY.live.onRev(()=>reload());   // 다른 컴퓨터에서 바뀌면 바로 다시 받음 (서버 「바뀜 기다리기」)
+  SY.live.onRev(()=>{ if(Date.now()-skipRev<5000){ skipRev=0; return; } reload(); });   // 다른 컴퓨터에서 바뀌면 바로 다시 받음 (서버 「바뀜 기다리기」) · 내가 방금 저장해서 울린 알림은 한 번 건너뜀(저장 뒤 이미 새로 받음 · 2026-12-04)
   setInterval(()=>{ if(!document.hidden) reload(); }, 300000);   // 놓친 것 대비 5분마다
 })();
