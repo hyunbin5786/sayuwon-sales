@@ -71,28 +71,39 @@ window.syDaily = (function(){
   const SEEN='sy_dpop', seenGet = () => SY.readJSON(SEEN, {}), seenHas = k => !!seenGet()[k];
   const seenPut = k => { const o=seenGet(), day=k.split('|')[0]; Object.keys(o).forEach(x=>{ if(x.split('|')[0]!==day) delete o[x]; }); o[k]=1; SY.writeJSON(SEEN, o); };
   const goHref = h => (/\/document\//.test(location.pathname) ? '../' : '') + h;
-  function popShow(list){
-    document.querySelectorAll('.dgp-wrap').forEach(x=>x.remove());
-    const o=document.createElement('div'); o.className='dgp-wrap';
-    o.innerHTML=`<style>.dgp-wrap{position:fixed;inset:0;z-index:1800;background:var(--overlay);display:flex;align-items:center;justify-content:center;padding:16px}
-      .dgp-box{position:relative;background:var(--card);border-radius:var(--r-12);width:100%;max-width:420px;padding:18px 18px 16px;box-shadow:var(--shadow-4);color:var(--ink);font-family:var(--sans)}
-      .dgp-box h2{margin:0 44px 12px 0;font:600 var(--fs-17) var(--serif);color:var(--alert)}.dgp-box .win-x{position:absolute;top:14px;right:14px}
-      .dgp-box ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}.dgp-box li{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--card-2)}
-      .dgp-box li span{flex:1;min-width:0;font-size:var(--fs-14)}.dgp-box li small{display:block;color:var(--muted);font-size:var(--fs-12)}</style>
-      <div class="dgp-box" role="alertdialog" aria-modal="true" aria-labelledby="dgpTtl" tabindex="-1"><h2 id="dgpTtl">마감 시각이 지났습니다</h2><button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
-      <ul>${list.map(x=>`<li><span><b>${esc(x.rule.title)}</b><small>오늘 ${esc(x.rule.due)} 마감 · 아직 아무도 하지 않음</small></span><button type="button" class="btn primary" data-dgpgo="${esc(JOBS[x.task].href)}">열기</button></li>`).join('')}</ul></div>`;
-    const close = () => { o.remove(); document.removeEventListener('keydown', key, true); };
-    const key = e => { if(e.key==='Escape'){ e.stopPropagation(); close(); } };
-    o.addEventListener('click', e=>{ const g=e.target.closest('[data-dgpgo]'); if(g){ const h=g.dataset.dgpgo; close(); if(!location.pathname.endsWith('/'+h)) location.href=goHref(h); return; } if(e.target.closest('.win-x') || e.target===o) close(); });
-    document.addEventListener('keydown', key, true); document.body.appendChild(o); o.querySelector('.dgp-box').focus();
+  //  2026-12-04 바뀜 — 운영팀 「화면 안에 띄우지 말고 따로 분리된 창으로 · 오늘 마감 팝업처럼 PC 에만 · 모바일에서 띄울 필요 없어」
+  //  = PC 는 따로 뜨는 창(창 이름 sy_dpop · 과업 알림 창 SY_ALERT.openWin 과 같은 방식) · 브라우저가 막으면 그 화면을 처음 누를 때 엶 · 휴대폰(손가락 기기 · 맨 바깥 창 폭 700 아래)은 띄우지 않음
+  const mobile = () => { try{ return navigator.maxTouchPoints>0 && window.top.innerWidth<700; }catch(_){ return false; } };
+  const cssHref = n => { const l=document.querySelector(`link[href*="css/${n}.css"]`); return l ? l.href : ''; };
+  function popWin(list){
+    let w=null; try{ w=window.open('', 'sy_dpop', 'width=480,height='+(150+list.length*70)+',resizable=yes,scrollbars=yes'); }catch(_){} if(!w) return false;
+    const D=w.document, css=['tokens','menu'].map(cssHref).filter(Boolean).map(h=>`<link rel="stylesheet" href="${esc(h)}">`).join('');
+    D.open(); D.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>마감 시각이 지났습니다 · 사유원</title>${css}
+      <style>body{margin:0;padding:18px;background:var(--card);color:var(--ink);font-family:var(--sans)}.dgp-h{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+      .dgp-h h1{flex:1;margin:0;font:600 var(--fs-17) var(--serif);color:var(--alert)}
+      ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}li{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--card-2)}
+      li span{flex:1;min-width:0;font-size:var(--fs-14)}li small{display:block;color:var(--muted);font-size:var(--fs-12)}</style></head><body>
+      <div class="dgp-h"><h1>마감 시각이 지났습니다</h1><button type="button" class="win-x" title="닫기" aria-label="닫기">×</button></div>
+      <ul>${list.map(x=>`<li><span><b>${esc(x.rule.title)}</b><small>오늘 ${esc(x.rule.due)} 마감 · 아직 아무도 하지 않음</small></span><button type="button" class="btn primary" data-dgpgo="${esc(JOBS[x.task].href)}">열기</button></li>`).join('')}</ul></body></html>`);
+    D.close();
+    D.addEventListener('click', e=>{ const g=e.target.closest('[data-dgpgo]'); if(g){ const h=g.dataset.dgpgo; try{ if(!location.pathname.endsWith('/'+h)) location.href=goHref(h); window.focus(); }catch(_){} w.close(); return; } if(e.target.closest('.win-x')) w.close(); });
+    D.addEventListener('keydown', e=>{ if(e.key==='Escape') w.close(); });
+    try{ w.focus(); }catch(_){} return true;
+  }
+  let waitList=null;   // 브라우저가 창을 막았을 때 — 그 화면을 처음 누를 때 엶
+  const onClick = () => { const L=waitList; waitList=null; document.removeEventListener('click', onClick, true); if(!L) return; const left=L.filter(x=>!seenHas(`${x.day}|${x.task}`)); if(left.length && popWin(left)) left.forEach(x=>seenPut(`${x.day}|${x.task}`)); };
+  function popShow(L){
+    if(popWin(L)){ L.forEach(x=>seenPut(`${x.day}|${x.task}`)); return; }
+    if(!waitList) document.addEventListener('click', onClick, true);
+    waitList=[...(waitList||[]).filter(a=>!L.some(b=>b.task===a.task)), ...L];
   }
   let ticking=false;
   async function tick(){
     const u=SY.user(); if(ticking || !u || !u.name || document.hidden) return; ticking=true;
     try{ const now=new Date(), want = items => Object.keys(JOBS).map(task=>({task, ...state(items, task, now)})).filter(x=>x.late && x.rule.pop && !seenHas(`${x.day}|${x.task}`) && (!SY.names(x.rule.owner).length || SY.names(x.rule.owner).includes(u.name)));
-      let items=await SY.listCached(); await syncTasks(items); if(items && !want(items).length) return;   // 이 브라우저의 사본으로 먼저 보고 · 띄울 것이 있어 보일 때만 서버에서 다시 받아 확인
+      let items=await SY.listCached(); await syncTasks(items); if(mobile()) return; if(items && !want(items).length) return;   // 이 브라우저의 사본으로 먼저 보고 · 띄울 것이 있어 보일 때만 서버에서 다시 받아 확인
       const j=await SY.list(); items=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]);
-      const L=want(items); if(!L.length) return; L.forEach(x=>seenPut(`${x.day}|${x.task}`)); popShow(L); }
+      const L=want(items); if(!L.length) return; popShow(L); }
     catch(_){ }
     finally{ ticking=false; }
   }
@@ -176,7 +187,7 @@ window.syDaily = (function(){
       dirty(); };
     const help = () => { const R=D||{from:DEF.from, due:DEF.due};
       return `<p><b>${esc(J.label)}</b>은(는) 매일 아침 한 사람이 합니다.</p><ul><li><b>${esc(R.from)}</b>이 되도록 아무도 안 했으면 첫 화면 「공통 업무」에 뜹니다 (마감 그날 ${esc(R.due)}).</li>`
-        + `<li>누가 이 화면에서 엑셀을 넣거나 정리하면 「했다」로 보고 공통 업무에서 빠집니다.</li><li><b>${esc(R.due)}</b>까지 아무도 안 했으면 팝업이 뜹니다 — 담당이 있으면 담당에게, 없으면 그때 화면을 연 모두에게 (하루 한 번).</li>`
+        + `<li>누가 이 화면에서 엑셀을 넣거나 정리하면 「했다」로 보고 공통 업무에서 빠집니다.</li><li><b>${esc(R.due)}</b>까지 아무도 안 했으면 따로 뜨는 알림 창이 뜹니다(컴퓨터에서만) — 담당이 있으면 담당에게, 없으면 그때 화면을 연 모두에게 (하루 한 번).</li>`
         + `<li>담당은 머리줄 「담당」에서 고릅니다. 담당이 있으면 그날 담당의 나의 할일 「${CAT}」 구분에 들어가고, 누가 하면 완료됩니다.</li></ul>`; };
     W = SY.settings({id:'dgAlWin', alerts:'d'+task, title:`알림 관리 · ${J.label}`, top:'<button type="button" class="btn primary" id="dgSave">저장</button>',
       sections:[{key:'set', label:'아침 알림', html:`<style>#dgAlWin .sy-setwin{--set-w:520px;--set-h:auto}.dga-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:var(--field-h);margin:0 0 10px;font-size:var(--fs-13)}
