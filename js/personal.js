@@ -53,7 +53,7 @@ async function pull(inFlush){
     etcRowsP=(j.items||[]).filter(r=>r.callType==='개인업무');
     setTimeout(checkDue, 300); setTimeout(paintMyCount, 0); setTimeout(startMyEngine, 1200);   // 과업 계산 창은 화면을 다 그린 뒤에 (한 번만)
     { const f=cur && items.find(x=>x.id===cur.id); if(f && f!==cur && f.history!==cur.history && !isDirty()){ cur=f; form=fromItem(f); saved=JSON.stringify(form); paintForm(true); } else if(f && pTaskSync()) paintTasks(); }   // 사본으로 열어 둔 통화가 그사이 바뀌었으면(첫 화면에서 담당 변경 등 · 2026-11-30) 고치던 것이 없을 때 새 내용으로 — 예전 사본으로 저장해 덮어쓰지 않게
-    $('#keyMsg').textContent=''; paintSync(); renderLists(); tryOpen();
+    $('#keyMsg').textContent=''; paintSync(); renderLists(); tryOpen(); if(startOn()) paintStart();
     if(j.admin){ writeJSON('sayuwon_intake_admin', j.admin); }   // 사담 · 마방 현황 (단체 화면이 씀)
   }catch(e){ if(inFlush) throw e; handleErr(e); }
 }
@@ -410,10 +410,10 @@ $('#callForm').addEventListener('submit', e=>{ e.preventDefault(); save(); });
 document.addEventListener('keydown', e=>{ if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='s'){ e.preventDefault(); save(); } });
 // 새 통화: 고치던 내용이 있으면 바로 저장하고 새 통화 (내용이 없어 저장할 수 없을 때만 묻기, 2026-11-17)
 function newCall(){ if(isDirty()){ if(hasContent()) save(true); else if(!confirm('저장하지 않은 내용이 있습니다. 버리고 새 응대를 시작할까요?')) return false; } clearTimeout(autoT); lastAuto=null; reportShown=''; cur=null; form=blankForm(); saved=JSON.stringify(form); startedAt=null; paintForm(true); $('#fName').focus(); return true; }
-$('#newBtn').onclick=()=>{ const d=isDirty() && hasContent(); if(newCall()) toast(d ? '고치던 내용을 저장하고 새 응대를 시작합니다.' : '새 응대를 시작합니다.'); };
+$('#newBtn').onclick=()=>{ const d=isDirty() && hasContent(); if(newCall()){ if(d) toast('고치던 내용을 저장했습니다.'); showStart(); } };   // 새 응대 = 전화번호 첫 화면부터 (2026-12-04)
 document.addEventListener('keydown', e=>{ if(e.altKey && !e.ctrlKey && (e.key==='n'||e.key==='N'||e.code==='KeyN')){ e.preventDefault(); $('#newBtn').click(); } });   // Alt+N = 새 통화 (단체 화면과 같음)
 window.addEventListener('beforeunload', e=>{ if(isDirty()){ e.preventDefault(); e.returnValue=''; } });
-function openItem(id){ const r=shown().find(x=>x.id===id); if(!r) return; if(cur && cur.id===id) return; if(isDirty() && !confirm('저장하지 않은 내용이 있습니다. 버리고 이 기록을 열까요?')) return; clearTimeout(autoT); lastAuto=null; cur=r; form=fromItem(r); reportShown=form.reportTo||''; saved=JSON.stringify(form); startedAt=null; paintForm(true); window.scrollTo({top:0, behavior:'smooth'}); }
+function openItem(id){ const r=shown().find(x=>x.id===id); if(!r) return; if(cur && cur.id===id){ endStart(); return; } if(isDirty() && !confirm('저장하지 않은 내용이 있습니다. 버리고 이 기록을 열까요?')) return; endStart(); clearTimeout(autoT); lastAuto=null; cur=r; form=fromItem(r); reportShown=form.reportTo||''; saved=JSON.stringify(form); startedAt=null; paintForm(true); window.scrollTo({top:0, behavior:'smooth'}); }
 
 // ===================== 목록: 추후 과업(모든 개인고객 통화) · 최근 통화 =====================
 const shown = () => { const m=new Map(items.map(x=>[x.id,x])); pending.forEach(p=>{ if(p.action==='put') m.set(p.item.id,p.item); else m.delete(p.id); }); return [...m.values()]; };
@@ -595,7 +595,49 @@ document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) checkDu
 let openId = new URLSearchParams(location.search).get('open');
 function tryOpen(){ if(!openId) return; if(shown().some(x=>x.id===openId)){ const id=openId; openId=null; history.replaceState(null,'',location.pathname); openItem(id); } }
 enhanceDates();   // 방문 희망일 / 예약일 · 과업 마감일: 누르면 달력 · 칸 안에 (요일)
-paintForm(); renderLists(); paintSync(); tryOpen(); flush();
+// ===== 첫 화면: 전화번호로 먼저 찾기 (2026-12-04 · 단체 화면 js/group/15-lock-popups.js showStart 와 같은 흐름) =====
+//  들어오면 전화번호 칸 하나만(010- 이 들어 있고 초점) — 번호를 치면 그 번호로 저장된 통화가 아래에(누르면 그 통화) · Enter 에 없는 번호면 새 통화(연락처에 그 번호)
+//  건너뛰는 때: ?open= 으로 통화를 열 때 · 첫 화면 창(embed) / 걷히는 때: 통화를 열거나(openItem) 새 통화를 시작하면 · 「＋ 새 응대」(Alt+N)는 다시 이 첫 화면으로
+const startOn = () => document.documentElement.classList.contains('p-start');
+function showStart(){
+  if(openId || document.documentElement.classList.contains('my-embed')) return;
+  document.documentElement.classList.add('p-start');
+  { const h=document.querySelector('body > header'); if(h) document.documentElement.style.setProperty('--start-top', Math.round(h.getBoundingClientRect().bottom)+'px'); }
+  const q=$('#startQ'); q.value='010-'; q.dataset.autop='1'; paintStart();
+  setTimeout(()=>{ q.focus(); try{ q.setSelectionRange(4,4); }catch(_){} }, 0);
+}
+function endStart(){ document.documentElement.classList.remove('p-start'); }
+const startDigits = () => String($('#startQ').value||'').replace(/\D/g,'');
+const startMin = qd => qd.startsWith('010') ? 7 : 4;   // 010 으로 시작하면 뒤 네 자리까지 쳐야 찾음 (010-1 만으로 수십 건이 뜨지 않게)
+function startHits(){ const qd=startDigits(); if(qd.length<startMin(qd)) return [];
+  return shown().filter(r=>String(r.phone||'').replace(/\D/g,'').includes(qd)).sort((a,b)=>String(b.saved).localeCompare(String(a.saved))); }
+function paintStart(){
+  const v=String($('#startQ').value||'').trim(), qd=startDigits(), typed=!SY.telBlank(v) && !!qd, L=startHits();
+  $('#startList').innerHTML = L.slice(0,30).map(r=>{ const f=fromItem(r), left=f.tasks.filter(t=>!t.done && !t.removed).length, d=new Date(r.saved||'');
+    return `<li><button type="button" class="start-it" data-sid="${esc(r.id)}"><span class="num">${isNaN(d)?'':esc(dLabel(ymd(d)))}</span>${f.cat?`<span class="tag">${esc(f.cat)}</span>`:''}<b>${esc(f.name||'(이름 없음)')}</b><small>${[esc(f.phone), esc(String(f.note||'').split(/\n/)[0].slice(0,60)), left?`남은 과업 ${left}`:'', esc(r.takenBy||r.owner||'')].filter(Boolean).join(' · ')}</small></button></li>`; }).join('');
+  $('#startHint').textContent = !typed || qd.length<startMin(qd) ? ''
+    : pWaiting() ? '저장된 통화를 받는 중입니다…'
+    : L.length ? `이 번호로 저장된 통화 ${L.length}건${L.length>30?' (최근 30건만 보임)':''}`
+    : `「${fmtPhone(v)||v}」(으)로 저장된 통화가 없습니다.`;
+  $('#startNew').textContent = typed ? `「${fmtPhone(v)||v}」 새 통화로 시작` : '전화번호 없이 새 통화';
+}
+function startNew(){
+  const v=$('#startQ').value, ph=SY.telBlank(v) ? '' : (fmtPhone(v)||String(v).trim()), prev=startHits().find(r=>r.contact);
+  endStart(); $('#startQ').value='';
+  if(!newCall()) return;
+  if(ph){ form.phone=ph; if(prev) form.name=prev.contact; paintForm(true); touch(); toast(`새 통화를 시작합니다 · ${ph}`); }
+  setTimeout(()=>{ const el=form.name ? $('#fNote') : $('#fName'); if(el) el.focus(); }, 0);
+}
+document.addEventListener('input', e=>{ if(e.target && e.target.id==='startQ') paintStart(); });   // 공통 전화 칸 처리(js/common.js)가 모양을 맞춘 뒤
+$('#startQ').addEventListener('focusout', ()=>setTimeout(()=>{ const q=$('#startQ'); if(startOn() && !q.value){ q.value='010-'; q.dataset.autop='1'; paintStart(); } }, 0));   // 칸을 떠나도 010- 은 그대로 보이게
+$('#startQ').addEventListener('keydown', e=>{ if(e.key!=='Enter' || e.isComposing || e.keyCode===229) return; e.preventDefault();
+  if(SY.telBlank($('#startQ').value) || !startDigits()) return;
+  if(pWaiting()){ toast('저장된 통화를 받는 중입니다 · 잠시 뒤 다시 눌러 주세요.'); return; }
+  const L=startHits(); if(!L.length){ startNew(); return; }   // 없는 번호 → 바로 새 통화 (연락처에 그 번호)
+  const f=$('#startList .start-it'); if(f) f.focus(); });
+$('#startList').addEventListener('click', e=>{ const b=e.target.closest('[data-sid]'); if(b) openItem(b.dataset.sid); });
+$('#startNew').onclick=startNew;
+paintForm(); renderLists(); paintSync(); showStart(); tryOpen(); flush();   // showStart 먼저 — ?open= 이면 첫 화면을 건너뜀
 
 // ===== 삭제 확인 팝업 (추후 과업 삭제 등): 「정말로 삭제할 건가요?」 → 삭제 · 취소 (Enter = 삭제, Esc = 취소) =====
 let askOk=null;
