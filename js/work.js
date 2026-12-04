@@ -357,7 +357,7 @@
     lvImpPaint();
     $('#lvBody').innerHTML = L.length ? `<ul class="wk-lvl">${L.map(x=>{ const A=[...new Set(opsTeamsOf(teamH, x.name).flatMap(admOf).concat(opsTeamsOf(teamH, x.name).length ? [] : admOf('')))], can = x.name===me || x.by===me || (A.length && A.includes(me));   // 취소 = 본인 · 신청한 사람 · 그 사람 팀의 근태 관리자
         return `<li data-lv="${esc(x.id)}" class="${x.name===me ? 'me' : ''}${x.d2<today ? ' past' : ''}"><span class="wk-lvdt">${esc(md2(x))}</span><b>${esc(show(x.name))}</b><span class="wk-at lv">${esc(x.kind)}</span>${x.memo ? `<small>${esc(x.memo)}</small>` : ''}`
-          + (can ? `<button type="button" class="btn sm" data-lvcx="${esc(x.id)}">취소</button>` : '') + `</li>`; }).join('')}</ul>`
+          + (can ? `<span class="wk-lvbtn"><button type="button" class="btn sm" data-lved="${esc(x.id)}">수정</button><button type="button" class="btn sm" data-lvcx="${esc(x.id)}">취소</button></span>` : '') + `</li>`; }).join('')}</ul>`
       : '<p class="wk-none wk-sume">신청한 휴가가 없습니다.</p>'; }
   let lvWho='';
   $('#lvTitle').insertAdjacentHTML('afterend', `<select class="sy-sel in-head wk-lvwho" id="lvWhoSel" aria-label="휴가 볼 사람" hidden></select>`);
@@ -402,7 +402,8 @@
   const lvSnap = () => JSON.stringify(['#lvWho', '#lvKind', '#lvD1', '#lvD2', '#lvMemo'].map(s=>$(s).value));
   const lvHalf = () => OPS_LV_HALF.includes($('#lvKind').value);
   const lvSync = () => { $('#lvD2L').hidden=lvHalf(); };
-  $('#lvAddBtn').onclick = async () => { await memP; const staff=(W && W.staff)||roster(), names=[...new Set([...(staff.includes(me) ? [] : [me]), ...staff, ...memNames])].filter(Boolean);
+  let lvEd=null;   // 고치는 휴가 (없으면 새 신청)
+  $('#lvAddBtn').onclick = async () => { await memP; lvEd=null; $('#lvMTitle').textContent='휴가 신청'; $('#lvSave').textContent='신청'; $('#lvWho').disabled=false; const staff=(W && W.staff)||roster(), names=[...new Set([...(staff.includes(me) ? [] : [me]), ...staff, ...memNames])].filter(Boolean);
     $('#lvWho').innerHTML=names.map(n=>`<option value="${esc(n)}"${n===me ? ' selected' : ''}>${esc(show(n))}</option>`).join('');
     $('#lvKind').innerHTML=OPS_LV_KINDS.map(k=>`<option>${esc(k)}</option>`).join('');
     const d0 = selDay && selDay>=today ? selDay : today;
@@ -413,31 +414,57 @@
   $('#lvD1').addEventListener('change', ()=>{ const a=$('#lvD1').value, e=$('#lvD2'); if(a && a!==lvPrev && (!e.value || e.value===lvPrev || e.value<a)){ e.value=a; e.dispatchEvent(new Event('change')); } lvPrev=a; });
   $('#lvModal').addEventListener('change', ()=>{ lvSync(); $('#lvSave').classList.toggle('dirty', lvSnap()!==lvBase); });
   $('#lvModal').addEventListener('input', ()=>{ $('#lvSave').classList.toggle('dirty', lvSnap()!==lvBase); });
-  $('#lvSave').onclick = async () => { const name=$('#lvWho').value, kind=$('#lvKind').value, d1=$('#lvD1').value, d2v=lvHalf() ? '' : $('#lvD2').value, memo=$('#lvMemo').value.trim();
+  //  휴가 과업 — 신청 · 수정 · 취소가 같이 씀
+  //   만들기: 알림 「휴가 · 근태 과업」(cfg.lvTasks · 정하지 않았으면 LVT_DEF)에 그 종류가 있으면 휴가를 쓰는 사람에게 · 구분 「근태」 · 누르면 이 휴가 (2026-12-02 「승인신청서(근태) · 그날 마감」 → 2026-12-03 「연차 · 대체휴무 → 승인신청서 · 출장 → 출장 신청서(넣은 날) · 출장 품의서(끝난 날) · 구분은 근태 · 알림에서 관리」 · 헌법 여덟)
+  //   마감: reg 신청한 날(수정이면 고친 날) · d1p 시작 전날 · d1 시작 날 · d2p 끝난 전날 · d2 끝난 날 (전날 둘은 2026-12-04 운영팀 「마감 전날」)
+  const lvtDue = (x, d1, d2) => { const prev = d => { const t=new Date(d+'T00:00'); t.setDate(t.getDate()-1); return opsYmd(t); }; return x.due==='d1' ? d1 : x.due==='d2' ? d2 : x.due==='d1p' ? prev(d1) : x.due==='d2p' ? prev(d2) : today; };
+  const lvtPlan = kind => { const TL=lvtOf().filter(x=>x.kind===kind && String(x.t||'').trim() && !lvtGoOff(x)); return {TL, tids:TL.map(()=>'lvt'+opsId())}; };
+  async function lvMakeTasks(P, id, name, kind, d1, d2, at, why){ let bad=0;
+    for(let i=0; i<P.TL.length; i++){ const x=P.TL[i];
+      try{ const d=SY.setOwners({title:`${String(x.t).trim()} · ${kind} ${md2({d1, d2})}`, repeat:'none', due:lvtDue(x, d1, d2), memo:'', subs:[], list:ATT_CAT, link: LVT_GO[lvtGo(x)] ? {href:LVT_GO[lvtGo(x)].href({id, name, d2}), src:LVT_GO[lvtGo(x)].src} : {href:`work.html?open=${id}`, src:'근무일정표'}, lv:id}, [name]);
+        const item={id:P.tids[i], callType:OPS_TYPES.task, saved:at, takenBy:me, owner:name, summary:d.title.slice(0,120), history:JSON.stringify({kind:'task', d, log:[{at, by:me, what:why}]})};
+        await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item}); items.push(item); }
+      catch(_){ bad++; } }
+    return bad; }
+  //   지우기: 아직 끝내지 않은 휴가 과업(승인신청서 · 출장 신청서 …)은 지움(지워진 기록에 남음) · 끝낸 것은 그대로
+  async function lvDropTasks(x){
+    for(const tid of [...new Set([x.task, ...(x.tasks||[])].filter(Boolean))]){ const t=items.find(y=>y.id===tid && !y.deleted); let tj=null; try{ tj=JSON.parse((t && t.history)||'null'); }catch(_){}
+      if(t && !(tj && tj.d && tj.d.done && Object.keys(tj.d.done).length)){ await SY.call({action:'del', id:t.id}).catch(()=>{}); if(SY.live && SY.live.post) SY.live.post({t:'del', id:t.id}); items=items.filter(y=>y.id!==t.id); } } }
+  $('#lvSave').onclick = async () => { const E=lvEd, name=E ? E.name : $('#lvWho').value, kind=$('#lvKind').value, d1=$('#lvD1').value, d2v=lvHalf() ? '' : $('#lvD2').value, memo=$('#lvMemo').value.trim();
     if(!name || !kind){ showErr('#lvErr', '근무자와 종류를 골라 주세요.'); return; }
     if(!d1){ showErr('#lvErr', '날짜를 넣어 주세요.'); return; }
     if(d2v && d2v<d1){ showErr('#lvErr', '끝 날짜가 시작 날짜보다 앞입니다.'); return; }
-    const d2=d2v||d1, same=opsLeaves(items).find(x=>x.name===name && x.d1<=d2 && d1<=x.d2);
-    if(same && !(await ask(`${show(name)} 님은 ${md2(same)} 에 이미 「${same.kind}」 신청이 있습니다. 그래도 신청할까요?`, '신청'))) return;
+    const d2=d2v||d1;
+    if(E && lvSnap()===lvBase){ closeM('#lvModal'); return; }
+    const same=opsLeaves(items).find(x=>x.name===name && x.d1<=d2 && d1<=x.d2 && (!E || x.id!==E.id));
+    if(same && !(await ask(`${show(name)} 님은 ${md2(same)} 에 이미 「${same.kind}」 신청이 있습니다. 그래도 ${E ? '저장' : '신청'}할까요?`, E ? '저장' : '신청'))) return;
     const b=$('#lvSave'); b.disabled=true; showErr('#lvErr', '');
-    try{ const at=new Date().toISOString(), id='lv'+opsId(), TL=lvtOf().filter(x=>x.kind===kind && String(x.t||'').trim() && !lvtGoOff(x)), tids=TL.map(()=>'lvt'+opsId());
-      await putRow(id, LVT, ()=>({name, kind, d1, d2, memo, at, by:me, cancel:null, task:tids[0]||'', tasks:tids, log:[{at, by:me, what:`신청 ${kind} ${md2({d1, d2})}${memo ? ` · ${memo}` : ''}`}]}), `휴가 ${name} ${kind} ${d1}`);
-      //  나의 할일 과업 — 알림 「휴가 · 근태 과업」(cfg.lvTasks · 정하지 않았으면 LVT_DEF)에 그 종류가 있으면 휴가를 쓰는 사람에게 · 구분 「근태」 · 누르면 이 휴가 (2026-12-02 「승인신청서(근태) · 그날 마감」 → 2026-12-03 「연차 · 대체휴무 → 승인신청서 · 출장 → 출장 신청서(넣은 날) · 출장 품의서(끝난 날) · 구분은 근태 · 알림에서 관리」 · 헌법 여덟)
-      let bad=0;
-      for(let i=0; i<TL.length; i++){ const x=TL[i], due = x.due==='d1' ? d1 : x.due==='d2' ? d2 : today;
-        try{ const d=SY.setOwners({title:`${String(x.t).trim()} · ${kind} ${md2({d1, d2})}`, repeat:'none', due, memo:'', subs:[], list:ATT_CAT, link: LVT_GO[lvtGo(x)] ? {href:LVT_GO[lvtGo(x)].href({id, name, d2}), src:LVT_GO[lvtGo(x)].src} : {href:`work.html?open=${id}`, src:'근무일정표'}, lv:id}, [name]);
-          const item={id:tids[i], callType:OPS_TYPES.task, saved:at, takenBy:me, owner:name, summary:d.title.slice(0,120), history:JSON.stringify({kind:'task', d, log:[{at, by:me, what:'근무일정표 휴가 신청에서 만듦'}]})};
-          await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item}); items.push(item); }
-        catch(_){ bad++; } }
+    try{ const at=new Date().toISOString();
+      if(E){ //  수정 (2026-12-04 운영팀 「취소만 있잖아 · 수정도 · 사유가 수정되면 알림 과업으로 뜨게 하고 기존의 것은 지우게」) — 종류 · 날짜가 바뀌면 예전 과업은 지우고 새 종류 · 날짜로 다시 만듦 · 메모만 바뀌면 과업은 그대로
+        const re = kind!==E.kind || d1!==E.d1 || d2!==E.d2, P = re ? lvtPlan(kind) : null;
+        const ch=[kind!==E.kind ? `${E.kind} → ${kind}` : '', d1!==E.d1 || d2!==E.d2 ? `${md2(E)} → ${md2({d1, d2})}` : '', memo!==String(E.memo||'') ? `메모 ${memo || '없음'}` : ''].filter(Boolean).join(' · ');
+        const ok=await putRow(E.id, LVT, h=>{ if(!h || h.cancel) return null; return {...h, kind, d1, d2, memo, ...(re ? {task:P.tids[0]||'', tasks:P.tids} : {}), log:[...(h.log||[]), {at, by:me, what:`수정 ${ch}`}]}; }, `휴가 ${name} ${kind} ${d1}`);
+        if(!ok){ showErr('#lvErr', '이미 취소된 신청입니다.'); return; }
+        let bad=0; if(re){ await lvDropTasks(E); bad=await lvMakeTasks(P, E.id, name, kind, d1, d2, at, '근무일정표 휴가 수정에서 만듦'); }
+        closeM('#lvModal'); render(); toast(bad ? '저장했습니다 · 할일을 만들지 못했습니다' : '저장했습니다'); return; }
+      const id='lv'+opsId(), P=lvtPlan(kind);
+      await putRow(id, LVT, ()=>({name, kind, d1, d2, memo, at, by:me, cancel:null, task:P.tids[0]||'', tasks:P.tids, log:[{at, by:me, what:`신청 ${kind} ${md2({d1, d2})}${memo ? ` · ${memo}` : ''}`}]}), `휴가 ${name} ${kind} ${d1}`);
+      const bad=await lvMakeTasks(P, id, name, kind, d1, d2, at, '근무일정표 휴가 신청에서 만듦');
       closeM('#lvModal'); render(); toast(bad ? '신청했습니다 · 할일을 만들지 못했습니다' : '신청했습니다'); }
     catch(e){ showErr('#lvErr', errMsg(e)); } finally{ b.disabled=false; } };
+  //  수정 창 = 신청 창을 그대로 (근무자는 바꾸지 않음 · 사람을 바꾸려면 취소하고 새로 신청)
+  document.addEventListener('click', e=>{ const c=e.target.closest && e.target.closest('[data-lved]'); if(!c) return;
+    const x=opsLeaves(items).find(y=>y.id===c.dataset.lved); if(!x) return; lvEd=x;
+    $('#lvMTitle').textContent='휴가 수정'; $('#lvSave').textContent='저장';
+    const w=$('#lvWho'); w.innerHTML=`<option value="${esc(x.name)}">${esc(show(x.name))}</option>`; w.disabled=true;
+    $('#lvKind').innerHTML=[...new Set([...OPS_LV_KINDS, x.kind])].map(k=>`<option${k===x.kind ? ' selected' : ''}>${esc(k)}</option>`).join('');
+    $('#lvD1').value=x.d1; $('#lvD2').value=x.d2; lvPrev=x.d1; $('#lvMemo').value=x.memo||''; ['#lvD1', '#lvD2'].forEach(s=>$(s).dispatchEvent(new Event('change')));
+    lvSync(); showErr('#lvErr', ''); lvBase=lvSnap(); $('#lvSave').classList.remove('dirty'); openM('#lvModal'); });
   document.addEventListener('click', async e=>{ const c=e.target.closest && e.target.closest('[data-lvcx]'); if(!c) return;
     const x=opsLeaves(items).find(y=>y.id===c.dataset.lvcx); if(!x) return;
     if(!(await ask(`${show(x.name)} · ${md2(x)} · ${x.kind} 신청을 취소합니다.`, '취소하기'))) return;
     try{ const at=new Date().toISOString(); await putRow(x.id, LVT, h=>{ if(!h || h.cancel) return null; return {...h, cancel:{at, by:me}, log:[...(h.log||[]), {at, by:me, what:'취소'}]}; }, `휴가 ${x.name} ${x.kind} ${x.d1} (취소)`);
-      //  아직 끝내지 않은 휴가 과업(승인신청서 · 출장 신청서 …)은 지움(지워진 기록에 남음) · 끝낸 것은 그대로
-      for(const tid of [...new Set([x.task, ...(x.tasks||[])].filter(Boolean))]){ const t=items.find(y=>y.id===tid && !y.deleted); let tj=null; try{ tj=JSON.parse((t && t.history)||'null'); }catch(_){}
-        if(t && !(tj && tj.d && tj.d.done && Object.keys(tj.d.done).length)){ await SY.call({action:'del', id:t.id}).catch(()=>{}); if(SY.live && SY.live.post) SY.live.post({t:'del', id:t.id}); items=items.filter(y=>y.id!==t.id); } }
+      await lvDropTasks(x);
       render(); toast('취소했습니다'); }
     catch(er){ toast(errMsg(er)); } });
 
@@ -909,7 +936,7 @@
 
   // ---------- 알림 (공통 업무 설정 줄 commondb · rules id 'work' {on, owner} — js/promo.js 「만료 알림」과 같은 방식) ----------
   //  + 휴가 · 근태 과업 (2026-12-03 운영팀 「알림에 더 추가 · 연차 · 대체휴무를 누르면 승인신청서(근태) · 출장을 누르면 출장 신청서 작성(넣은 날 마감) · 출장 품의서 작성(끝난 날 마감) · 구분은 근태 · 퇴근 찍기도 근태 구분 · 이 모든 내용은 꼭 알림에서 관리」)
-  //   설정 줄 workcfg 의 lvTasks [{kind, t, due:'reg' 신청한 날 | 'd1' 시작 날 | 'd2' 끝난 날}] (정하지 않았으면 LVT_DEF) · attOutTask (퇴근 찍기 과업 · false 면 끔 — js/opslib.js opsAttTasks 가 읽음)
+  //   설정 줄 workcfg 의 lvTasks [{kind, t, due:'reg' 신청한 날 | 'd1p' 시작 전날 | 'd1' 시작 날 | 'd2p' 끝난 전날 | 'd2' 끝난 날}] (전날 둘은 2026-12-04 운영팀 「마감에 마감 전날」) (정하지 않았으면 LVT_DEF) · attOutTask (퇴근 찍기 과업 · false 면 끔 — js/opslib.js opsAttTasks 가 읽음)
   const ATT_CAT=SY_AUTO.listOf('lvt');   // 나의 할일 구분 (d.list) — 퇴근 찍기도 이 구분 탭에 (js/group/16-etc-tasks.js etcCatAllHTML)
   const LVT_DEF=[{kind:'연차', t:'승인신청서(근태)', due:'reg'}, {kind:'대체 휴무', t:'승인신청서(근태)', due:'reg'}, {kind:'출장', t:'출장 신청서 작성', due:'reg'}, {kind:'출장', t:'출장 품의서 작성', due:'d2'}, {kind:'출장', t:'유류비 지불증', due:'d2', go:'fuel'}];
   //  과업이 이어지는 곳 (go · 없으면 그 휴가 = work.html?open=) — 유류비 지불증 = 운영보조 「유류비 지불증」 화면 (2026-12-03 운영팀 「출장인 경우 유류비 지불증도 출장 마지막 날에 · 국내 출장에서는 당연히 필요」 · 휴가 신청에 국내 · 해외 구분이 없어 출장 모두) · 그 화면이 배포 사이트에서 가려져 있으면 과업을 만들지 않음
@@ -917,7 +944,7 @@
   const LVT_GO={fuel:{page:'fuel.html', href:c=>`fuel.html?open=new&who=${encodeURIComponent(c.name)}&date=${c.d2}&trip=${encodeURIComponent(c.id)}`, src:'유류비'}};
   const lvtGo = x => x && (LVT_GO[x.go] ? x.go : /유류비/.test(String(x.t||'')) ? 'fuel' : '');   //  표에서 손으로 넣은 「유류비 …」 줄도 그 화면으로
   const lvtGoOff = x => { const g=LVT_GO[lvtGo(x)]; return !!g && typeof SY_DEV!=='undefined' && SY_DEV.off(g.page); };
-  const LVT_DUE={reg:'신청한 날', d1:'시작 날', d2:'끝난 날'};
+  const LVT_DUE={reg:'신청한 날', d1p:'시작 전날', d1:'시작 날', d2p:'끝난 전날', d2:'끝난 날'};
   //  이미 표를 저장해 둔 곳에는 나중에 더한 처음 값(유류비 지불증)이 없으므로 한 번 더해 보임 — 알림에서 저장하면 lvtFuel 이 남아 뺀 것도 그대로 (2026-12-03)
   const lvtOf = () => !Array.isArray(cfg.lvTasks) ? LVT_DEF : cfg.lvtFuel || cfg.lvTasks.some(x=>lvtGo(x)==='fuel') ? cfg.lvTasks : [...cfg.lvTasks, ...LVT_DEF.filter(x=>x.go==='fuel')];
   let alOwn='', alBase='', lvtD=[], attOn=true;

@@ -259,7 +259,7 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-lvl b{font-weight:600}
 .wk-lvl .wk-at{margin-left:0}
 .wk-lvl small{color:var(--muted);font-size:var(--fs-12);min-width:0;overflow-wrap:anywhere}
-.wk-lvl .btn{margin-left:auto}
+.wk-lvl .wk-lvbtn{margin-left:auto;display:flex;gap:4px;flex:none}
 .pmodal .panel.wk-lvwin{max-width:420px}
 .wk-lvd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .wk-lvd label[hidden]{display:none}
