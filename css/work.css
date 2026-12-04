@@ -377,3 +377,17 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-rteam[hidden]{display:none}   /* 이미 만든 달의 근무 규칙 창에서는 팀 고르기를 숨김 (2026-12-04 · .wk-addrow 의 flex 가 hidden 을 덮던 것) */
 .wk-rteam label{font-size:var(--fs-13);color:var(--muted)}
 .wk-rteam select{min-width:160px}
+
+/* 출퇴근 시각 (2026-12-04 · 운영팀 「8시 출근 6시 퇴근이 아닌 사람은 표시 · 누르면 그날 시각」) — 이름표 뒤 시각 = 기본과 다름(주황) · 그날 따로 넣은 것은 굵게 · 이름표 창의 시각 고르기 줄 · 2열 출퇴근 이름 아래 시각 */
+.wk-chip .wk-ct.tm{color:var(--amber);font-variant-numeric:tabular-nums}
+.wk-chip .wk-ct.tm.day{font-weight:700}
+.wk-chip.me .wk-ct.tm{color:var(--white-a75)}
+.wk-mn .wk-chip[data-tm]{cursor:pointer}
+.wk-chip[data-tm]:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
+.wk-tmrows{display:grid;gap:10px;margin:4px 0 0}
+.wk-tmr{display:flex;align-items:center;gap:10px;min-width:0}
+.wk-tmr > span{flex:none;width:40px;color:var(--muted);font-size:var(--fs-13)}
+.wk-atn small.wk-tm{color:var(--amber);font-variant-numeric:tabular-nums}
+.wk-tmr .sy-timesel{flex:1;max-width:280px}
+@media (max-width:700px){ .wk-tmr .sy-timesel{max-width:none} }
+.wk-chip:has(> .wk-ct.tm){flex-wrap:wrap;max-width:calc(100% - 4px);box-sizing:border-box;border-radius:var(--r-8)}   /* 칸이 좁으면 시각이 이름 아래 줄로 (칸 밖으로 넘치지 않게) */

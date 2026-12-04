@@ -1,7 +1,7 @@
 // 근무일정표 (2026-12-01 · work.html · 운영 참고 자료) — 한 달 근무표: 달마다 근무 규칙(구분 · 휴무 요일)을 묻고 그대로 채운 뒤 이름표를 끌어 고침 · 확정 뒤 변경은 사유 · 수정 기록 · 머리줄 「알림」
 //  저장 (공유 기록 calls · 서버 코드는 그대로): 설정 줄 workcfg · 달마다 한 줄 workYYYYMM — 모양은 js/opslib.js 「근무일정표」 머리말
 //  · 달을 처음 열면(또는 「근무 규칙」) 사람마다 구분 · 휴무 요일을 묻는 창 → 그 규칙으로 그 달 칸을 채움 (규칙은 그 달 줄에만 · 다음 달 창은 지난달 규칙을 처음 값으로)
-//  · PC: 엑셀 근무표와 같은 달력 표 — 이름표를 끌어 다른 날 · 다른 자리로 옮김 · 맨 아래 「휴무」 줄로 끌면 뺌 · 휴무 줄에서 끌어 오면 넣음 · Alt(또는 Ctrl)를 누른 채 끌면 복사 · 이름표를 누르면 표시 · 빼기 (출근 시각은 쓰지 않음)
+//  · PC: 엑셀 근무표와 같은 달력 표 — 이름표를 끌어 다른 날 · 다른 자리로 옮김 · 맨 아래 「휴무」 줄로 끌면 뺌 · 휴무 줄에서 끌어 오면 넣음 · Alt(또는 Ctrl)를 누른 채 끌면 복사 · 근무 자리 이름표를 누르면 그날 출퇴근 시각 (2026-12-04 · 사람마다 근태 설정 · js/att.js)
 //  · 휴대폰(폭 700 아래): 한 달 달력(날마다 내 자리 · 휴무) + 고른 날의 자리별 근무자 · 「고치기」로 넣고 빼기
 //  · 「확정」 뒤의 모든 변경은 사유를 골라야 함(사유 목록은 「설정」) · 모든 변경은 수정 기록(log)에 · 지우지 않음
 //  · 근무자에 멤버가 아닌 이름을 넣으면 멤버관리에 이름만 만듦(임시 사번 NEW-… · 단체 화면과 같음) → 첫 화면 공통 업무 「사번 입력」
@@ -119,14 +119,12 @@
 
   // ---------- 2열: 고른 날의 출퇴근 기록 + 이달 근무 (2026-12-02 운영팀 「캘린더 1열 · 2열에 매일 출근기록 · 퇴근찍기 가시화 · 각 사람 근무 모습」) ----------
   //  근태 기록 = js/att.js · js/opslib.js opsAttPunch 가 저장하는 calls 줄 att{YYYYMM}{이름 해시} {name, days:{날짜:{in, out}}} — 그 달 줄을 모두 훑어 이름별로
-  //  정해진 출근 시각 = 그날 이름표의 표시가 숫자면 그 시각((9) → 9:00) · 아니면 8:00 — 출근이 그보다 늦으면 「늦음」
+  //  정해진 출근 시각 = 그 사람 그날의 출근 시각(effOf · 그날 이름표 시각 → 근태 설정 → 기본 · 2026-12-04) — 출근이 그보다 늦으면 「늦음」
   //  미퇴근 = 지난 날인데 출근만 있고 퇴근이 없음 · 오늘은 「근무 중」 · 근무인데 기록이 없으면 지난 날 「미출근」
   const attMonth = v => { const pre='att'+v.replace('-',''), M={};
     items.forEach(it=>{ if(it.deleted || !String(it.id||'').startsWith(pre)) return; let h=null; try{ h=JSON.parse(it.history||'null'); }catch(_){}
       if(h && h.name && h.days) M[h.name]={...(M[h.name]||{}), ...h.days}; }); return M; };
   const tMin = t => +String(t).slice(0,2)*60 + +String(t).slice(3,5);
-  const startOf = x => { const g=String((x && x.m)||'').trim().match(/^(\d{1,2})(?:\s*[:시]\s*(\d{2}))?/);   // 예전 시각 자료(t)는 쓰지 않음 (2026-12-01 「출근 시각을 쓰지 않음」)
-    return g && +g[1]<24 ? `${String(+g[1]).padStart(2,'0')}:${g[2]||'00'}` : '08:00'; };
   const durTxt = (a, b) => { const m=tMin(b)-tMin(a); if(!(m>0)) return ''; const h=Math.floor(m/60), r=m%60; return h ? `${h}시간${r ? ` ${r}분` : ''}` : `${r}분`; };
   const nowT = () => { const o={}; new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Seoul', hour:'2-digit', minute:'2-digit', hour12:false}).formatToParts(new Date()).forEach(p=>{ o[p.type]=p.value; }); return `${String(+o.hour%24).padStart(2,'0')}:${o.minute}`; };
   //  그날 근무자 (구분 순서) · 휴무
@@ -138,12 +136,12 @@
     let inC = !ti && lv ? `<span class="wk-at lv" title="${esc(lv.memo||'')}">${esc(lv.kind)}</span>` : ti ? `<b${fx}>${esc(ti)}</b>${late ? `<span class="wk-at late">+${late}분</span>` : ''}` : (fut || !o.st ? '<span class="wk-none">-</span>' : `<span class="wk-at ${past ? 'bad' : 'wait'}">${td && tMin(nowT())<tMin(o.st) ? '출근 전' : '미출근'}</span>`);
     let outC = to ? `<b${fx}>${esc(to)}</b>` : (ti && past ? `<span class="wk-at bad">미퇴근</span>` : ti && td ? `<span class="wk-at on">근무 중</span>` : '<span class="wk-none">-</span>');
     const can = !!window.syAtt && !fut;
-    return `<tr class="${can ? 'wk-atgo' : ''}${o.me ? ' me' : ''}"${can ? ` data-atopen="${esc(o.n)}" title="${esc(o.n)} 근태 고치기"` : ''}><td class="wk-atn"><b>${esc(show(o.n))}</b>${o.st ? '' : `<small>${esc(o.pos)}</small>`}</td><td>${inC}</td><td>${outC}</td><td class="wk-atd">${ti && to ? esc(durTxt(ti, to)) : ''}</td></tr>`; }
+    return `<tr class="${can ? 'wk-atgo' : ''}${o.me ? ' me' : ''}"${can ? ` data-atopen="${esc(o.n)}" title="${esc(o.n)} 근태 고치기"` : ''}><td class="wk-atn"><b>${esc(show(o.n))}</b>${o.st ? (o.E && o.E.diff ? `<small class="wk-tm">${esc(tmTxt(o.E))}</small>` : '') : `<small>${esc(o.pos)}</small>`}</td><td>${inC}</td><td>${outC}</td><td class="wk-atd">${ti && to ? esc(durTxt(ti, to)) : ''}</td></tr>`; }
   function attPaint(){ const d=selDay; if(!d) return; const D=(W && W.days||{})[d]||{};
     $('#attTitle').innerHTML = `${+d.slice(5,7)}월 ${+d.slice(8)}일 (${DN[dowOf(d)]}) 출퇴근${d===today ? ' <span class="wk-tag ok">오늘</span>' : ''}${D.label ? ` <span class="wk-lab">${esc(D.label)}</span>` : ''}`;
     if(!loaded){ $('#attBody').innerHTML=SY.skel('list', 5, {label:'출퇴근 기록을 불러오는 중'}); return; }
     const A=attMonth(d.slice(0,7)), LV=opsLeaves(items), lvOf=n=>opsLeaveOn(LV, n, d), rec=n=>((A[n]||{})[d])||{}, S=W ? schedOf(d) : [], on=new Set(S.map(o=>o.n)), staff=(W && W.staff)||[];
-    const rows=S.map(o=>({...o, st:startOf(o.x, o.n), me:o.n===me}));
+    const OV=ovMonth(d.slice(0,7)), rows=S.map(o=>{ const E=effOf(o.n, d, OV); return {...o, st:E.in, E, me:o.n===me}; });   // 정해진 출근 = 그 사람 그날 시각 (2026-12-04 · effOf)
     const extra=Object.keys(A).filter(n=>!on.has(n) && (rec(n).in || rec(n).out) && (staff.includes(n) || inTeam(n, team))).sort((a,b)=>{ const i=staff.indexOf(a), j=staff.indexOf(b); return (i<0?999:i)-(j<0?999:j) || a.localeCompare(b,'ko'); })
       .map(n=>({n, pos: staff.includes(n) ? '휴무' : '근무표에 없음', st:'', me:n===me}));
     const offs=staff.filter(n=>!on.has(n) && !extra.some(o=>o.n===n));
@@ -163,14 +161,25 @@
   const durMin = r => r && r.in && r.out && tMin(r.out)>tMin(r.in) ? tMin(r.out)-tMin(r.in) : 0;
   //  기본 출근 · 퇴근 = 「기본 설정」(cfg.attIn · cfg.attOut) · js/att.js · js/opslib.js opsAttDef 도 같은 값을 읽음
   const attDef = () => { const ok=t=>/^\d{2}:\d{2}$/.test(String(t||'')) ? t : ''; return {in:ok(cfg.attIn)||'08:00', out:ok(cfg.attOut)||'18:00'}; };
+  //  사람마다 · 날마다 출근 · 퇴근 시각 (2026-12-04 운영팀 「출근시간이 매일 달라지는 사람 · 기본 8시 · 6시가 아니면 근무 일정표에 표시 · 누르면 그날 시각을 따로」)
+  //   그날 이름표의 in · out(이 화면 「이름표」 창 · 예전 표시 숫자 (9) = 출근 9:00) → 근태 설정(줄 attp{이름 해시} · js/att.js 톱니) → 기본(attDef) — js/att.js DEF · js/opslib.js opsAttDef 와 같은 셈
+  //   effOf(이름, 날짜, OV) → {in, out, day(그날 따로 넣음), own(근태 설정이 있음), diff(기본과 다름)} · OV = ovMonth(그 달) — 그 달 근무표(팀 모두)를 한 번만 훑어 둠
+  const okT = t => /^\d{2}:\d{2}$/.test(String(t||'')) ? t : '';
+  const mkIn = x => { const g=String((x && x.m)||'').trim().match(/^(\d{1,2})(?:\s*[:시]\s*(\d{2}))?/); return g && +g[1]<24 ? `${String(+g[1]).padStart(2,'0')}:${g[2]||'00'}` : ''; };
+  const prefOf = n => { const h=hist('attp'+opsAttHash(n))||{}; return {in:okT(h.in), out:okT(h.out)}; };
+  const ovMonth = v => { const M={}; rowsOf(v).forEach(r=>Object.entries(r.W.cells||{}).forEach(([d, C])=>Object.values(C||{}).forEach(L=>(L||[]).forEach(x=>{ if(!x || !x.s) return;
+    const o=M[x.s+'|'+d]||(M[x.s+'|'+d]={in:'', out:''}); o.in=o.in||okT(x.in)||mkIn(x); o.out=o.out||okT(x.out); })))); return M; };
+  const effOf = (n, d, OV) => { const B=attDef(), P=prefOf(n), O=(OV||ovMonth(d.slice(0,7)))[n+'|'+d]||{}, i=O.in||P.in||B.in, o=O.out||P.out||B.out;
+    return {in:i, out:o, day:!!(O.in||O.out), own:!!(P.in||P.out), diff:i!==B.in || o!==B.out}; };
+  const tmTxt = E => `${+E.in.slice(0,2)}:${E.in.slice(3)}~${+E.out.slice(0,2)}:${E.out.slice(3)}`;   // 9:30~18:30
   const SUBLV = '대체 휴무';
   //  근무표 그대로의 그날 자리 (cellsOf 는 하루 휴가인 사람을 빼므로 여기서는 W.cells 를 바로 읽음)
   //   한 사람이 같은 날 구분 둘이면 이름을 「봉정 · 치허문」으로 (그날 근무는 한 번 · 2026-12-04)
   const posRaw = (d, n) => { const C=(W && W.cells && W.cells[d])||{}, P=mpos().filter(q=>(C[q.id]||[]).some(x=>x && x.s===n)), p=P[0]; return p ? {pos:P.map(q=>q.name).join(' · '), x:(C[p.id]||[]).find(x=>x && x.s===n)} : null; };
   //  하루의 상태 k (색): ok 정상 · late 늦음 · dflt 기본값으로 채움 · on 근무 중 · plan 예정 · lv 휴가 · half 반차 · sub 대체 휴무 · extra 근무표 밖 출근
   const ST = {ok:'정상', late:'늦음', dflt:'기본값', on:'근무 중', plan:'예정', lv:'휴가', half:'반차', sub:'대체 휴무', extra:'근무표 밖 출근'};
-  function dayOf(n, d, A, LV, DF){ const S=W ? posRaw(d, n) : null, r=(A[n]||{})[d]||{}, lv=opsLeaveOn(LV, n, d), half=!!lv && OPS_LV_HALF.includes(lv.kind), sub=!!lv && lv.kind===SUBLV;
-    const past=d<today, td=d===today, st=S ? startOf(S.x) : '';
+  function dayOf(n, d, A, LV, OV){ const S=W ? posRaw(d, n) : null, r=(A[n]||{})[d]||{}, lv=opsLeaveOn(LV, n, d), half=!!lv && OPS_LV_HALF.includes(lv.kind), sub=!!lv && lv.kind===SUBLV;
+    const DF=effOf(n, d, OV), past=d<today, td=d===today, st=S ? DF.in : '';   // 정해진 출근 · 기본값으로 채울 시각 = 그 사람 그날 시각 (2026-12-04)
     let e={in:r.in||'', out:r.out||''}, fill='', k='';
     if(sub) k='sub';
     else if(lv && !half) k = S || r.in || r.out ? 'lv' : '';
@@ -181,8 +190,8 @@
     const sched = !!S && !sub, came = d<=today && (k==='extra' || (sched && ['ok','late','dflt','on','lv','half'].includes(k)));
     return {d, pos:S ? S.pos : '', st, r, e, fill, k, late, lv, sched, came, min: ['ok','late','dflt','extra','half'].includes(k) ? durMin(e) : 0}; }
   //  그 달 사람마다 하루하루 — 집계 · 달력 · 엑셀이 같이 씀 (근무표 · 근태 기록 · 휴가를 그때그때 합침 → 근무표를 바꾸면 바로 반영)
-  function monthRows(v){ const A=attMonth(v), LV=opsLeaves(items), DF=attDef(), days=monthDays(v), staff=(W && W.staff)||[], names=[...staff, ...Object.keys(A).filter(n=>!staff.includes(n) && inTeam(n, team)).sort((a,b)=>a.localeCompare(b,'ko'))];
-    return names.map(n=>({n, days:days.map(d=>dayOf(n, d, A, LV, DF))})).filter(p=>p.days.some(x=>x.k)); }
+  function monthRows(v){ const A=attMonth(v), LV=opsLeaves(items), OV=ovMonth(v), days=monthDays(v), staff=(W && W.staff)||[], names=[...staff, ...Object.keys(A).filter(n=>!staff.includes(n) && inTeam(n, team)).sort((a,b)=>a.localeCompare(b,'ko'))];
+    return names.map(n=>({n, days:days.map(d=>dayOf(n, d, A, LV, OV))})).filter(p=>p.days.some(x=>x.k)); }
   const lvDays = x => x.lv && x.k!=='sub' && (x.sched || x.k==='lv') ? (OPS_LV_HALF.includes(x.lv.kind) ? (x.lv.kind==='반반차' ? .25 : .5) : 1) : 0;
   function sumOf(p){ const L=p.days;
     return {sched:L.filter(x=>x.sched).length, came:L.filter(x=>x.came).length, min:L.reduce((s,x)=>s+x.min, 0), late:L.filter(x=>x.late).length,
@@ -190,7 +199,10 @@
   const sumHelp = () => { const DF=attDef(); return `<p><b>출근</b> = 출근한 날 / 근무일</p><ul>`
     + `<li>근무일 = 이 달 근무표에 근무로 잡힌 날 · 대체 휴무인 날은 뺌</li>`
     + `<li>출근한 날 = 오늘까지 출근이나 퇴근을 찍은 날 + 찍지 않아 기본 시각으로 채운 날 + 근무일에 쓴 휴가(연차 · 반차 · 경조 휴가 · 병가 · 출장 · 기타)</li>`
-    + `<li>기본값 = 근무일인데 출근이나 퇴근을 찍지 않은 지난 날 — 설정의 기본 근무 시각(출근 ${esc(DF.in)} · 퇴근 ${esc(DF.out)})으로 채워 근무 시간에 넣음</li>`
+    + `<li>기본값 = 근무일인데 출근이나 퇴근을 찍지 않은 지난 날 — 그 사람 그날의 출퇴근 시각으로 채워 근무 시간에 넣음</li>`
+    + `<li>늦음 = 그 사람 그날의 출근 시각보다 늦게 출근한 날</li>`
+    + `<li>그 사람 그날의 출퇴근 시각 = 근무표에서 그날 이름표를 눌러 넣은 시각 → 없으면 그 사람의 근태 설정 → 없으면 기본(출근 ${esc(DF.in)} · 퇴근 ${esc(DF.out)})</li>`
+    + (() => { const L=((W && W.staff)||[]).map(n=>({n, P:prefOf(n)})).filter(o=>o.P.in || o.P.out); return L.length ? `<li>근태 설정에 시각을 정한 사람: ${L.map(o=>`${esc(show(o.n))} ${esc(tmTxt({in:o.P.in||DF.in, out:o.P.out||DF.out}))}`).join(' · ')}</li>` : ''; })()
     + `<li>연차 같은 유급 휴가를 쓴 날은 출근한 것으로 봄(연차 출근율을 셀 때 유급 휴가 쓴 날은 출근으로 보는 고용노동부 해석) · 대체 휴무는 그날이 휴일로 바뀐 것이라 근무일이 아님 · 경조 휴가 · 병가는 회사 규정에 따름 — 노무 담당 확인 필요</li></ul>`; };
   SY.help($('#sumHelpBtn'), sumHelp);   // ? 에 올리면 · 누르면 공통 말풍선 (헌법 열하나)
   //  달력: 일요일부터 · 날마다 그날 사람 이름표(상태 색) · 이름표에 올리면 출근 → 퇴근 · 상태
@@ -305,14 +317,14 @@
     ws.columns=[{width:12}, ...CDOWS.map(()=>({width:18}))]; ws.pageSetup={orientation:'landscape', fitToPage:true, fitToWidth:1, fitToHeight:0, paperSize:9};
     const fill = n => ({type:'pattern', pattern:'solid', fgColor:{argb:argb(n)}}), thin={style:'thin', color:{argb:argb('--gray-80')}};   // 공유용이라 오늘 · 고른 날 표시는 넣지 않음 (2026-12-03 운영팀)
     const box = (c, bg, font) => { c.fill=fill(bg); c.border={top:thin, left:thin, bottom:thin, right:thin}; c.alignment={horizontal:'center', vertical:'middle', wrapText:true}; c.font={name:'맑은 고딕', size:10, color:{argb:argb('--ink')}, ...(font||{})}; };
-    const names = (d, list) => { const rt=[]; list.forEach((x, i)=>{ const lv=opsLeaveOn(L, x.s, d); if(i) rt.push({text:'\n'});
-      rt.push({text:`${show(x.s)}${x.m ? `(${x.m})` : ''}${lv ? ` ${lv.kind}` : ''}`, font:{name:'맑은 고딕', size:10, bold:!!lv, color:{argb:argb(lv ? '--gray-30' : '--ink')}}}); }); return rt.length ? {richText:rt} : ''; };
+    const xOV=ovMonth(v), names = (d, list, work) => { const rt=[]; list.forEach((x, i)=>{ const lv=opsLeaveOn(L, x.s, d), E=work ? effOf(x.s, d, xOV) : null; if(i) rt.push({text:'\n'});   // work = 근무 자리 — 기본과 다른 출퇴근 시각을 이름 뒤에 (2026-12-04)
+      rt.push({text:`${show(x.s)}${x.m && !mkIn(x) ? `(${x.m})` : ""}${E && E.diff ? ` ${tmTxt(E)}` : ""}${lv ? ` ${lv.kind}` : ""}`, font:{name:'맑은 고딕', size:10, bold:!!lv, color:{argb:argb(lv ? '--gray-30' : '--ink')}}}); }); return rt.length ? {richText:rt} : ''; };
     const t=ws.addRow([`${ymLab(v)}${tLab()} 근무일정표`]); ws.mergeCells(t.number, 1, t.number, 8); t.height=26; t.getCell(1).font={name:'맑은 고딕', size:14, bold:true, color:{argb:argb('--pine')}}; t.getCell(1).alignment={vertical:'middle'};
     const h=ws.addRow(['구분', ...CDOWS.map(w=>DN[w])]); h.eachCell((c, i)=>{ const w=CDOWS[i-2]; box(c, w===6 ? '--blue-85' : w===0 ? '--red-84' : '--gray-80', {bold:true}); });
     weeks.forEach(wk=>{ const dr=ws.addRow(['', ...wk.map(d=>{ if(!d) return ''; const D=(W.days||{})[d]||{}; return `${+d.slice(8)}${D.label ? ` ${D.label}` : ''}`; })]); dr.height=20;
       dr.eachCell({includeEmpty:true}, (c, i)=>{ if(i===1){ box(c, '--gray-90', {bold:true}); return; } const d=wk[i-2], w=dowOf(d||days[0]), D=(W.days||{})[d]||{};
         box(c, !d ? '--gray-94' : (w===0 || D.hol) ? '--red-84' : w===6 ? '--blue-88' : '--gray-90', {bold:true}); });
-      P.forEach(p=>{ const r=ws.addRow([p.name, ...wk.map(d=>d ? names(d, (cellsOf(d)[p.id]||[]).filter(x=>x && x.s)) : '')]);
+      P.forEach(p=>{ const r=ws.addRow([p.name, ...wk.map(d=>d ? names(d, (cellsOf(d)[p.id]||[]).filter(x=>x && x.s), 1) : '')]);
         r.eachCell({includeEmpty:true}, (c, i)=>{ if(i===1){ box(c, '--gray-96', {bold:true}); return; } const d=wk[i-2]; box(c, !d ? '--gray-97' : '--white'); }); });
       const o=ws.addRow(['휴무', ...wk.map(d=>d ? names(d, offOf(d).map(n=>({s:n}))) : '')]);
       o.eachCell({includeEmpty:true}, (c, i)=>{ if(i===1){ box(c, '--gray-94', {bold:true, color:{argb:argb('--muted')}}); return; } const d=wk[i-2]; box(c, !d ? '--gray-97' : '--card-2'); }); });
@@ -388,10 +400,13 @@
   const chipAtt = (d, pid, nm) => { const lv=opsLeaveOn(gL, nm, d), lt=lv ? [' lv', `<i class="wk-ct lv">${esc(lv.kind)}</i>`, ` · ${lv.kind}${lv.memo ? ` (${lv.memo})` : ''}`] : null;
     return lt || ['', '']; };   // 2026-12-02 운영팀 「캘린더에 실제 근무시간을 적어줄 필요는 없어 · 사람 이름만 드래그할 수 있는 버튼」: 근무 시간 · 근무 중 · 미퇴근을 붙이지 않음 (출퇴근 상자 · 집계에는 그대로)
   //  2026-12-02 밤 운영팀 「사람 이름을 누르면 팝업이 뜨는데 그 기능은 의미없는 것 같아」: 이름표를 눌러 여는 「표시 · 빼기」 창을 없앰 (옮기기 · 휴무로 빼기는 끌어 놓기로)
-  const chip = (d, pid, x) => { const nm=x.s, mine=me && nm===me, [ac, at, tt]=chipAtt(d, pid, nm);
-    return `<span class="wk-chip${mine?' me':''}${pid?'':' off'}${ac}" draggable="true" data-day="${d}" data-pos="${esc(pid)}" data-s="${esc(nm)}" title="${esc(nm)}${esc(tt||'')}">${esc(show(nm))}${x.m?`<small>(${esc(x.m)})</small>`:''}${at}</span>`; };
+  //  2026-12-04 운영팀 「출근일시가 8시 출근 6시 퇴근이 아닌 경우 그 사람은 표시 · 그 사람을 누르면 출근시간을 따로」: 근무 자리 이름표 = 기본과 다른 출퇴근 시각을 이름 뒤에(tmTag) · 누르면 그날 시각 창(chipOpen)
+  let gOV={};
+  const tmTag = (d, nm) => { const E=effOf(nm, d, gOV); return E.diff ? `<i class="wk-ct tm${E.day ? ' day' : ''}">${esc(tmTxt(E))}</i>` : ''; };
+  const chip = (d, pid, x) => { const nm=x.s, mine=me && nm===me, [ac, at, tt]=chipAtt(d, pid, nm), E=pid ? effOf(nm, d, gOV) : null;
+    return `<span class="wk-chip${mine?' me':''}${pid?'':' off'}${ac}" draggable="true" data-day="${d}" data-pos="${esc(pid)}" data-s="${esc(nm)}"${pid ? ' data-tm="1" tabindex="0" role="button"' : ''} title="${esc(nm)}${esc(tt||'')}${E ? ` · 출퇴근 ${E.in}~${E.out}${E.day ? ' (그날 정함)' : E.own ? ' (근태 설정)' : ''} · 눌러서 그날 시각 고치기` : ''}">${esc(show(nm))}${x.m && !mkIn(x)?`<small>(${esc(x.m)})</small>`:''}${pid ? tmTag(d, nm) : ''}${at}</span>`; };
   //  PC: 주마다 날짜 줄 + 자리 줄 + 휴무 줄 (같은 이름의 자리가 이어지면 이름 칸을 합침 — 봉정 두 줄)
-  function gridHTML(){ gL=opsLeaves(items); const P=mpos(), days=monthDays(ym), first=new Date(days[0]+'T00:00'), start=new Date(first); start.setDate(start.getDate()-first.getDay());
+  function gridHTML(){ gL=opsLeaves(items); gOV=ovMonth(ym); const P=mpos(), days=monthDays(ym), first=new Date(days[0]+'T00:00'), start=new Date(first); start.setDate(start.getDate()-first.getDay());
     const weeks=[]; for(let d=new Date(start); ; ){ const wk=[]; for(let i=0;i<7;i++){ const s=opsYmd(d); wk.push(s.slice(0,7)===ym ? s : ''); d.setDate(d.getDate()+1); } weeks.push(wk); if(opsYmd(d)>days[days.length-1]) break; }
     const dcls = d => { if(!d) return 'out'; const w=dowOf(d), D=(W.days||{})[d]||{}; return [w===6?'sat':'', (w===0||D.hol)?'sun':'', d===today?'today':'', d===selDay?'sel':''].filter(Boolean).join(' '); };
     const span=[]; P.forEach((p,i)=>{ span[i] = i && P[i-1].name===p.name ? 0 : P.slice(i).findIndex((q,k)=>k && q.name!==p.name); if(span[i]<0) span[i]=P.length-i; });
@@ -401,7 +416,7 @@
         + `<tr class="wk-or"><th>휴무</th>${wk.map(d=>d ? `<td class="wk-cell off ${dcls(d)}" data-day="${d}" data-pos="">${offOf(d).map(n=>chip(d, '', {s:n})).join('')}</td>` : `<td class="out"></td>`).join('')}</tr></tbody>`).join('')
       + `</table></div><div class="wk-gfoot"><button type="button" class="btn sm" id="posAddG">＋ 구분</button></div>`; }
   //  휴대폰: 달력(내 자리 · 휴무) + 고른 날의 자리별 근무자
-  function mobHTML(){ gL=opsLeaves(items); const days=monthDays(ym), pad=dowOf(days[0]), inStaff=me && (W.staff||[]).includes(me);
+  function mobHTML(){ gL=opsLeaves(items); gOV=ovMonth(ym); const days=monthDays(ym), pad=dowOf(days[0]), inStaff=me && (W.staff||[]).includes(me);
     if(!selDay || selDay.slice(0,7)!==ym) selDay = today.slice(0,7)===ym ? today : days[0];
     const short = n => String(n||'').split(/[\s/]/)[0].slice(0,3);
     const cell = d => { const w=dowOf(d), D=(W.days||{})[d]||{}, C=cellsOf(d);
@@ -411,7 +426,7 @@
     const my = inStaff ? days.filter(d=>Object.values(cellsOf(d)).some(L=>(L||[]).some(x=>x && x.s===me))).length : 0;
     const D=(W.days||{})[selDay]||{}, C=cellsOf(selDay);
     const row = p => { const L=(C[p.id]||[]).filter(x=>x && x.s), can=(W.staff||[]).filter(n=>!L.some(x=>x.s===n));
-      return `<li><span class="wk-mp">${esc(p.name)}</span><span class="wk-mn">${L.map(x=>`<span class="wk-chip${me && x.s===me?' me':''}${lvTag(selDay, x.s) ? ' lv' : ''}">${esc(show(x.s))}${x.m?`<small>(${esc(x.m)})</small>`:''}${lvTag(selDay, x.s)}${medit?`<button type="button" class="wk-cx" data-mdel="${esc(p.id)}" data-s="${esc(x.s)}" aria-label="${esc(show(x.s))} 빼기">×</button>`:''}</span>`).join('')}`
+      return `<li><span class="wk-mp">${esc(p.name)}</span><span class="wk-mn">${L.map(x=>`<span class="wk-chip${me && x.s===me?' me':''}${lvTag(selDay, x.s) ? ' lv' : ''}" data-day="${selDay}" data-pos="${esc(p.id)}" data-s="${esc(x.s)}" data-tm="1" tabindex="0" role="button" title="${esc(show(x.s))} 그날 출퇴근 시각">${esc(show(x.s))}${x.m && !mkIn(x)?`<small>(${esc(x.m)})</small>`:''}${tmTag(selDay, x.s)}${lvTag(selDay, x.s)}${medit?`<button type="button" class="wk-cx" data-mdel="${esc(p.id)}" data-s="${esc(x.s)}" aria-label="${esc(show(x.s))} 빼기">×</button>`:''}</span>`).join('')}`
         + (medit && can.length ? `<select class="wk-madd" data-madd="${esc(p.id)}" aria-label="${esc(p.name)}에 넣기"><option value="">＋</option>${can.map(n=>`<option value="${esc(n)}">${esc(show(n))}</option>`).join('')}</select>` : (!L.length ? '<span class="wk-none">-</span>' : '')) + `</span></li>`; };
     const off=offOf(selDay);
     return `<div class="wk-m">`
@@ -493,21 +508,30 @@
     const what = tr ? `맞바꿈 · ${show(M.from.s)} ${md(M.from.day)} ${M.from.pos ? posName(M.from.pos) : '휴무'} ↔ ${show(b)} ${spot(M.to.day, M.to.pos, M.from.day)}` : mvWhat(M.from, M.to, M.copy);
     mchange(h=>{ const a=mvApply(h, M.from, M.to, M.from.s, M.copy); const c=tr ? mvApply(h, {...back, s:b}, home, b, false) : false; return a || c; }, what, reason); };
   $('#mvEtc').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); $('#mvOk').click(); } });
-  // ---------- 이름표 창 (표시 · 빼기) ----------
+  // ---------- 이름표 창 = 그날 출근 · 퇴근 시각 ----------
+  //  2026-12-04 운영팀 「출근시간이 매일 달라지는 사람 · 그 사람을 누르면 출근시간을 따로 입력 · 정말 매일 다를 수도」: 근무 자리의 이름표를 누르면(PC 표 · 휴대폰 고른 날 목록) 그날 출근 · 퇴근
+  //   저장 = 그날 그 사람의 이름표(cells 의 {s, in, out}) — 같은 날 구분 둘이면 둘 다 · 「기본」(비움) = 근태 설정 · 기본 시각 · 예전 표시 숫자 (9) 는 시각을 넣거나 비우면 지움(글자 표시는 그대로)
+  //   확정 뒤면 다른 고치기처럼 사유를 고름(edit) · 예전 「표시 · 빼기」 창(2026-12-02 밤 없앰)의 자리를 씀
   let chipCur=null, chipBase='';
-  const chipSnap = () => JSON.stringify([$('#chipM').value.trim()]);
+  const chipSel = k => $(`#chipTimes [data-chipt="${k}"]`);
+  const chipSnap = () => JSON.stringify([SY.timeRead(chipSel('in')), SY.timeRead(chipSel('out'))]);
   const chipDirty = () => $('#chipSave').classList.toggle('dirty', chipSnap()!==chipBase);
-  //  이름표 창 = 표시 · 빼기 (2026-12-01 출근 시각 칸을 뺌 — 운영팀 「그것도 빼기」 · 예전에 들어간 시각 자료는 그대로 두고 쓰지 않음)
-  function chipOpen(c){ const L=cellsOf(c.dataset.day)[c.dataset.pos]||[], x=L.find(y=>y && y.s===c.dataset.s); if(!x) return;
-    chipCur={day:c.dataset.day, pos:c.dataset.pos, s:c.dataset.s};
-    $('#chipTitle').textContent=`${show(x.s)} · ${md(chipCur.day)} ${posName(chipCur.pos)}`;
-    $('#chipM').value=x.m||''; chipBase=chipSnap(); chipDirty(); openM('#chipModal'); setTimeout(()=>$('#chipM').focus(), 0); }
-  $('#chipM').addEventListener('input', chipDirty);
-  $('#chipM').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); $('#chipSave').click(); } });
-  $('#chipSave').onclick = () => { const c=chipCur; if(!c) return; if(chipSnap()===chipBase){ closeM('#chipModal'); return; } const m=$('#chipM').value.trim(); closeM('#chipModal');
-    edit(h=>{ const x=(((h.cells||{})[c.day]||{})[c.pos]||[]).find(y=>y && y.s===c.s); if(!x) return false; if(m) x.m=m; else delete x.m; },
-      `${show(c.s)} · ${md(c.day)} ${posName(c.pos)} · 표시 ${m||'없음'}`); };
-  $('#chipDel').onclick = () => { const c=chipCur; if(!c) return; closeM('#chipModal'); moveChip(c, {day:c.day, pos:''}, false); };
+  const chipErr = m => showErr('#chipErr', m);
+  function chipOpen(c){ const d=c.dataset.day, n=c.dataset.s, L=(W && W.cells && W.cells[d])||{}, X=Object.values(L).flat().filter(y=>y && y.s===n); if(!X.length) return;
+    chipCur={day:d, pos:c.dataset.pos, s:n};
+    const B=attDef(), P=prefOf(n), F={in:P.in||B.in, out:P.out||B.out}, I=X.map(x=>okT(x.in)||mkIn(x)).find(Boolean)||'', O=X.map(x=>okT(x.out)).find(Boolean)||'';
+    $('#chipTitle').textContent=`${show(n)} · ${md(d)} 출퇴근`;
+    $('#chipTimes').innerHTML=`<div class="wk-tmr"><span>출근</span>${SY.timeSel(I, {attrs:'data-chipt="in"', none:`기본 ${F.in}`, label:'출근'})}</div>`
+      + `<div class="wk-tmr"><span>퇴근</span>${SY.timeSel(O, {attrs:'data-chipt="out"', none:`기본 ${F.out}`, label:'퇴근'})}</div>`;
+    chipErr(''); chipBase=chipSnap(); chipDirty(); openM('#chipModal'); }
+  $('#chipTimes').addEventListener('change', chipDirty);
+  $('#chipSave').onclick = () => { const c=chipCur; if(!c) return; if(chipSnap()===chipBase){ closeM('#chipModal'); return; }
+    const [i, o]=JSON.parse(chipSnap()), B=attDef(), P=prefOf(c.s), I=i||P.in||B.in, O=o||P.out||B.out;
+    if(tMin(O)<=tMin(I)){ chipErr('퇴근은 출근보다 늦어야 합니다.'); return; }
+    closeM('#chipModal');
+    edit(h=>{ const X=Object.values((h.cells||{})[c.day]||{}).flat().filter(y=>y && y.s===c.s); if(!X.length) return false;
+        X.forEach(x=>{ if(i) x.in=i; else delete x.in; if(o) x.out=o; else delete x.out; if(mkIn(x)) delete x.m; }); },
+      `${show(c.s)} · ${md(c.day)} 출퇴근 ${i||'기본'} ~ ${o||'기본'}`); };
 
   // ---------- 날 이름 · 휴일 ----------
   let dayCur='', dayBase='';
@@ -854,7 +878,8 @@
     const pe=t.closest('[data-posedit]'); if(pe){ pgOpen(+pe.dataset.posedit); return; }
     if(t.closest('#posAddG')){ pgOpen(null); return; }
     const de=t.closest('[data-dayedit]'); if(de){ dayOpen(de.dataset.dayedit); return; }
-    if(t.closest('.wk-g .wk-chip')) return;   // 이름표 누르기 = 아무것도 안 함 (2026-12-02 밤 · 끌어 놓기만)
+    { const ck=t.closest('.wk-chip[data-tm]'); if(ck && !t.closest('[data-mdel]')){ if(W) chipOpen(ck); return; } }   // 근무 자리 이름표 누르기 = 그날 출퇴근 시각 창 (2026-12-04 · 끌어 옮기기는 그대로)
+    if(t.closest('.wk-g .wk-chip')) return;   // 휴무 줄 이름표 = 아무것도 안 함 (2026-12-02 밤 · 끌어 놓기만)
     const sd=t.closest('[data-sel]'); if(sd){ selDay=sd.dataset.sel; render();
       if(!MOB.matches && !matchMedia('(min-width:1280px)').matches){ const A=$('#attPanel'); if(A.getBoundingClientRect().top>innerHeight*0.6) A.scrollIntoView({behavior:'smooth', block:'start'}); return; }   // 두 열이 안 되는 폭: 아래 2열로
       const D=$('.wk-mday'); if(D && D.getBoundingClientRect().top>innerHeight*0.6) D.scrollIntoView({behavior:'smooth', block:'start'}); return; }
@@ -863,6 +888,7 @@
     const md0=t.closest('[data-mdel]'); if(md0){ moveChip({day:selDay, pos:md0.dataset.mdel, s:md0.dataset.s}, {day:selDay, pos:''}, false); return; } });
   document.addEventListener('change', e=>{ const s=e.target.closest && e.target.closest('[data-madd]'); if(!s || !s.value) return; const n=s.value; s.value='';
     moveChip({day:selDay, pos:'', s:n}, {day:selDay, pos:s.dataset.madd}, false); });
+  document.addEventListener('keydown', e=>{ const ck=e.target.closest && e.target.closest('.wk-chip[data-tm]'); if(ck && W && (e.key==='Enter' || e.key===' ')){ e.preventDefault(); chipOpen(ck); } });   // 키보드로 이름표 → 그날 시각
   MOB.addEventListener ? MOB.addEventListener('change', render) : MOB.addListener(render);
 
   // ---------- 시작 ----------

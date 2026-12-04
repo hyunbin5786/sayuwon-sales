@@ -174,7 +174,13 @@ const opsLeaveOn = (L, name, d) => (L||[]).find(x=>x.name===name && x.d1<=d && d
 const OPS_ATT_CAT = SY_AUTO.listOf('attout');   // 나의 할일 구분 — 퇴근 찍기 · 휴가 과업(승인신청서 · 출장 신청서 …) (2026-12-03 운영팀 「구분은 근태로」 · js/work.js ATT_CAT 과 같게)
 const OPS_ATT_IN = '08:00';   // 출근 = 그날 처음 접속(로그인) 때 이 시각으로 · 실제 시각은 login (2026-12-02 운영팀 「8시 출근이어서 8시로 우선은」 · js/att.js ATT_IN 과 같게)
 //  기본 출근 · 퇴근 시각 = 근무일정표 「기본 설정」(workcfg 의 attIn · attOut · 2026-12-03) — 없으면 08:00 · 18:00
-const opsAttDef = items => { const h=opsAttHist(items, 'workcfg')||{}, ok=t=>/^\d{2}:\d{2}$/.test(String(t||'')) ? t : ''; return {in:ok(h.attIn)||OPS_ATT_IN, out:ok(h.attOut)||'18:00'}; };
+//  name · d 를 주면 그 사람 그날의 시각 (2026-12-04 운영팀 「출근시간이 매일 달라지는 사람 · 개인 설정 · 근무일정표에서 그날 시각」):
+//   그날 근무표 이름표의 in · out(예전 표시 숫자 (9) = 출근 9:00) → 근태 설정 줄 attp{이름 해시} {in, out} → 기본 — js/att.js DEF · js/work.js effOf 와 같은 셈
+const opsAttDef = (items, name, d) => { const h=opsAttHist(items, 'workcfg')||{}, ok=t=>/^\d{2}:\d{2}$/.test(String(t||'')) ? t : '', B={in:ok(h.attIn)||OPS_ATT_IN, out:ok(h.attOut)||'18:00'};
+  if(!name) return B; const P=opsAttHist(items, 'attp'+opsAttHash(name))||{}, O={in:'', out:''};
+  if(d) opsWorkRows(items, String(d).slice(0,7)).forEach(r=>Object.values((r.W.cells||{})[d]||{}).forEach(L=>(L||[]).forEach(x=>{ if(!x || x.s!==name) return;
+    const mk=String(x.m||'').trim().match(/^(\d{1,2})(?:\s*[:시]\s*(\d{2}))?/); O.in = O.in || ok(x.in) || (mk && +mk[1]<24 ? `${String(+mk[1]).padStart(2,'0')}:${mk[2]||'00'}` : ''); O.out = O.out || ok(x.out); })));
+  return {in:O.in||ok(P.in)||B.in, out:O.out||ok(P.out)||B.out}; };
 //  출근으로 적을 시각 (2026-12-04 운영팀 「7시반~8시반 사이면 그냥 8시 · 그 이후면 8시인지 그 이후인지 묻기」): 기본 출근 + 30분(처음 08:00 → 08:30)까지는 기본 출근 시각 · 그 뒤면 null(= 근태의 묻는 창 · js/att.js askIn) — js/att.js inAt 과 같은 셈
 const opsAttInAt = (def, t) => { const m=s=>+String(s).slice(0,2)*60 + +String(s).slice(3,5); return m(t) > m(def)+30 ? null : def; };
 const opsAttHash = s => { let h=5381; for(const c of String(s)) h=((h*33)^c.codePointAt(0))>>>0; return h.toString(36); };
@@ -188,13 +194,13 @@ function opsAttTasks(items, name, d){ if(!name || (typeof SY_DEV!=='undefined' &
   if(!opsAttWork(items, name, d) && !opsAttRec(items, name, d).in) return [];
   { const lv=opsLeaveOn(opsLeaves(items), name, d); if(lv && !OPS_LV_HALF.includes(lv.kind) && !opsAttRec(items, name, d).in) return []; }   // 하루 휴가(연차 등)인 날은 퇴근 찍기 없음 (2026-12-02)   // 2026-12-02 운영팀 「퇴근찍기는 왜 나의 할일에 안 떠」: 근무표에 그날 근무가 아니어도 출근이 찍혀 있으면 퇴근 찍기를 냄
   if(opsAttRec(items, name, d).none) return [];   // 「출근 안 함」 한 날 (2026-12-04 · js/att.js) = 퇴근 찍기 없음
-  const r=opsAttRec(items, name, d), T=(tid, title)=>({kind:'a', rid:'att', tid, day:d, title, due:d, time:opsAttDef(items).out, list:OPS_ATT_CAT, done:false, memo:'', subs:[], src:'근태', srcAttr:'data-goopen="index.html#att"', link:1, canDel:false, _r:{}, _t:{}});   // 「근태」 단추 = 근태 창 (index.html#att · js/att.js)
+  const r=opsAttRec(items, name, d), T=(tid, title)=>({kind:'a', rid:'att', tid, day:d, title, due:d, time:opsAttDef(items, name, d).out, list:OPS_ATT_CAT, done:false, memo:'', subs:[], src:'근태', srcAttr:'data-goopen="index.html#att"', link:1, canDel:false, _r:{}, _t:{}});   // 「근태」 단추 = 근태 창 (index.html#att · js/att.js)
   return !r.out ? [T('out', '퇴근 찍기')] : []; }   // 퇴근 찍기 = 알림 시각 기본 퇴근 시각(근무일정표 「기본 설정」 · 처음 18:00) — 나의 할일에 「18:00」 · 그 시각에 과업 알림(시각 알림 · js/group/15-lock-popups.js checkTimed) (2026-12-03 운영팀)   // 「출근 찍기」 과업은 뺌 (2026-12-01 저녁 — 출근은 로그인 · 그날 첫 접속 때 저절로)
 //  지금 시각으로 찍기 (tid 'in' = 출근 · 이미 있으면 그대로 / 'out' = 퇴근) → 저장한 줄(item)
 async function opsAttPunch(name, tid, from){ const o={}; new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false}).formatToParts(new Date()).forEach(p=>{ o[p.type]=p.value; });
   const d=`${o.year}-${o.month}-${o.day}`, t=`${String(+o.hour%24).padStart(2,'0')}:${o.minute}`, me=((SY.user && SY.user())||{}).name||name;
   const j=await SY.list(), items=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]), id=opsAttId(name, d), it=items.find(x=>x.id===id && !x.deleted);
-  const h=opsAttHist(items, id)||{name, ym:d.slice(0,7), days:{}, log:[]}; h.days=h.days||{}; const r={...(h.days[d]||{})}, DF=opsAttDef(items);
+  const h=opsAttHist(items, id)||{name, ym:d.slice(0,7), days:{}, log:[]}; h.days=h.days||{}; const r={...(h.days[d]||{})}, DF=opsAttDef(items, name, d);
   if(tid==="out" && !r.out && name===me && window.syAtt && window.syAtt.band && window.syAtt.band(t)) return window.syAtt.punch("out");   // 기본 퇴근 ±1시간 밖이면 근태 창에서 사유를 고르게 (2026-12-03 · 저장은 그 창에서)
   if(tid==='in'){ if(r.in || r.none) return it;   // 「출근 안 함」 한 날은 로그인해도 출근을 찍지 않음 (2026-12-04) const v=opsAttInAt(DF.in, t);
     if(!v) return name===me && window.syAtt && window.syAtt.punch ? window.syAtt.punch('in') : it;   // 기본 출근 + 30분 뒤 = 저장하지 않고 근태의 묻는 창 (로그인 때는 화면을 다시 연 뒤 js/att.js 자동 출근이 물음)

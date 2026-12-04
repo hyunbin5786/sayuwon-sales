@@ -140,7 +140,7 @@ README 에는 고객 자료 · 직원 이름 · 사번 · 열쇠를 적지 않�
 | 기록 목록 · 바뀜 알림 | `SY.list` · `SY.listCached` · `SY.live` | `js/common.js` |
 | 작은 도구 | `SY.esc` · `SY.copy` · `SY.digits` · `SY.won` · `SY.key` · `SY.newId` · `SY.readJSON` / `SY.writeJSON` · 로그인 `SY.user()` | `js/common.js` |
 | 과업 → 등록된 곳으로 | 과업에 `d.link={href, src}` · 읽기 `opsTaskLink(d)` · 이름 `OPS_CM_SRC` · 나의 할일 한 줄 모양 `js/mytask.js` | `js/opslib.js` (헌법 여덟) |
-| 근태 창 | 주소 `index.html#att` | `js/att.js` |
+| 근태 창 · 사람마다 출퇴근 시각 | 주소 `index.html#att` · 근태 설정 `index.html#att-set` · 그 사람 그날 시각 `opsAttDef(items, 이름, 날짜)` · `syAtt.def(이름, 날짜)` (그날 근무표 이름표 → 근태 설정 → 기본) | `js/att.js` · `js/opslib.js` |
 | 멤버가 아닌 사람 넣기 | 서버 `memberAdd` + 임시 사번 `NEW-…` (본보기 `newMemberAsk` · `ensureMember`) | 헌법 아홉 |
 | 팀 · 메뉴별 팀 권한 | 팀 읽기 `SY_TEAM.of(h, 이름)`(여럿 · 예전 한 팀 `of` 그대로) · 쓰기 `SY_TEAM.set` · 메뉴 설정 `cfg[열쇠].t` · 볼 수 있나 `SY_TEAM.ok(열쇠)` · 주소로 열면 저절로 막힘 · 늘 보임 `SY_TEAM.EXEMPT` · 팀 고르기 단추 = `SY.whoBtn({…, what:'팀'})` | `js/common.js` `SY_TEAM` · `js/menu.js` |
 | 덜 만든 화면 가리기 | `DEV_PAGES` 에 파일 이름 | `js/common.js` (6절) |
