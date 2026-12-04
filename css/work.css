@@ -359,6 +359,7 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-lvt input,.wk-lvt select{width:100%;min-width:0}
 .wk-rt.wk-lvt .wk-lvton input{width:16px;height:16px;padding:0;margin:0}
 .wk-lvtw{overflow:visible}
+.sy-allist.wk-alsched{margin-top:14px}   /* 다음 달 근무표 만들기 알림 날짜 표 — 예전 「알림 일정」 항목을 이 항목에 합침 (2026-12-04) */
 .wk-lvton{display:flex;justify-content:center;cursor:pointer}
 .wk-lvtadd select{flex:none}
 @media (max-width:700px){ .wk-lvtadd{flex-wrap:wrap} .wk-lvtadd input{flex-basis:100%;order:-1} .wk-lvtadd select{flex:1} .wk-lvt col.k{width:64px} .wk-lvt col.d{width:88px} }
