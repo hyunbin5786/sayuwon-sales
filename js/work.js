@@ -138,6 +138,9 @@
     let outC = to ? `<b${fx}>${esc(to)}</b>` : (ti && past ? `<span class="wk-at bad">미퇴근</span>` : ti && td ? `<span class="wk-at on">근무 중</span>` : '<span class="wk-none">-</span>');
     const can = !!window.syAtt && !fut;
     return `<tr class="${can ? 'wk-atgo' : ''}${o.me ? ' me' : ''}"${can ? ` data-atopen="${esc(o.n)}" title="${esc(o.n)} 근태 고치기"` : ''}><td class="wk-atn"><b>${esc(show(o.n))}</b>${o.st ? (o.E && o.E.diff ? `<small class="wk-tm">${esc(tmTxt(o.E))}</small>` : '') : `<small>${esc(o.pos)}</small>`}</td><td>${inC}</td><td>${outC}</td><td class="wk-atd">${ti && to ? esc(durTxt(ti, to)) : ''}</td></tr>`; }
+  //  그날 휴무인 사람도 표 안에 한 줄 (2026-12-04 운영팀 「휴무하는 사람은 출근 · 퇴근 · 근무 열에 휴무」) — 휴가(opsLeaveOn)면 「휴무」 대신 휴가 종류(연차 · 대체 휴무 …) · 누르면 근태 고치기(지난 날 · 오늘)
+  function offRow(n, d, lv){ const can=!!window.syAtt && d<=today, t=lv ? `<span class="wk-at lv" title="${esc(lv.memo||'')}">${esc(lv.kind)}</span>` : '<span class="wk-at off">휴무</span>';
+    return `<tr class="wk-atoff${can ? ' wk-atgo' : ''}${n===me ? ' me' : ''}"${can ? ` data-atopen="${esc(n)}" title="${esc(n)} 근태 고치기"` : ''}><td class="wk-atn"><b>${esc(show(n))}</b></td><td>${t}</td><td>${t}</td><td class="wk-atd">${t}</td></tr>`; }
   function attPaint(){ const d=selDay; if(!d) return; const D=(W && W.days||{})[d]||{};
     $('#attTitle').innerHTML = `${+d.slice(5,7)}월 ${+d.slice(8)}일 (${DN[dowOf(d)]}) 출퇴근${d===today ? ' <span class="wk-tag ok">오늘</span>' : ''}${D.label ? ` <span class="wk-lab">${esc(D.label)}</span>` : ''}`;
     if(!loaded){ $('#attBody').innerHTML=SY.skel('list', 5, {label:'출퇴근 기록을 불러오는 중'}); return; }
@@ -152,9 +155,8 @@
       : `<span class="wk-sc">근무 <b>${rows.length}</b></span><span class="wk-sc">출근 <b>${nIn}</b></span><span class="wk-sc">퇴근 <b>${nOut}</b></span>`
         + (nLate ? `<span class="wk-sc late">늦음 <b>${nLate}</b></span>` : '') + (nNoOut ? `<span class="wk-sc bad">미퇴근 <b>${nNoOut}</b></span>` : '') + (nNoIn ? `<span class="wk-sc ${past ? 'bad' : 'wait'}">미출근 <b>${nNoIn}</b></span>` : '');
     const head = `<colgroup><col><col class="wk-c-in"><col class="wk-c-out"><col class="wk-c-dur"></colgroup><thead><tr><th>근무자</th><th>출근</th><th>퇴근</th><th>근무</th></tr></thead>`;
-    const body = rows.length || extra.length ? rows.concat(extra).map(o=>attRow(o, d, rec(o.n), lvOf(o.n))).join('') : `<tr><td colspan="4" class="empty">${W ? '이날 근무자가 없습니다.' : '근무표가 없습니다.'}</td></tr>`;
-    $('#attBody').innerHTML = `<div class="wk-scs">${chips}</div><table class="wk-att">${head}<tbody>${body}</tbody></table>`
-      + (offs.length ? `<p class="wk-offs"><span>휴무</span>${offs.map(n=>`<span class="wk-chip off${n===me?' me':''}">${esc(show(n))}${lvOf(n) ? `<i class="wk-ct lv">${esc(lvOf(n).kind)}</i>` : ''}</span>`).join('')}</p>` : ''); }
+    const body = rows.length || extra.length || offs.length ? rows.concat(extra).map(o=>attRow(o, d, rec(o.n), lvOf(o.n))).join('') + offs.map(n=>offRow(n, d, lvOf(n))).join('') : `<tr><td colspan="4" class="empty">${W ? '이날 근무자가 없습니다.' : '근무표가 없습니다.'}</td></tr>`;
+    $('#attBody').innerHTML = `<div class="wk-scs">${chips}</div><table class="wk-att">${head}<tbody>${body}</tbody></table>`; }   // 휴무는 표 안 줄(offRow) · 예전 표 아래 「휴무」 이름표 줄(.wk-offs)은 뺌
   // ---------- 근무 집계 (「수정 기록」 옆 「근무 집계」 창) ----------
   //  2026-12-03 운영팀: 「달력처럼 · 색깔로 각 경우를 구분해 한눈에」 · 「근무표에 있는데 출근 · 퇴근을 안 찍은 지난 날은 기본 설정(8시 · 18시)으로 채워 근무로 침」
   //   · 「휴가는 근무일 유지 · 출근으로 침 · 대체 휴무만 근무일에서 뺌 · ? 로 세는 법을 남겨 둠」

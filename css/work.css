@@ -239,9 +239,6 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-at.bad{background:var(--red-soft);color:var(--alert)}
 .wk-at.on{background:var(--pine-soft);color:var(--pine)}
 .wk-at.wait{background:var(--card-2);color:var(--muted)}
-.wk-offs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:10px 0 0}
-.wk-offs > span:first-child{font-size:var(--fs-12);color:var(--muted);margin-right:4px}
-.wk-offs .wk-chip{cursor:default}
 @media (max-width:700px){
   .wk-attp{margin-top:10px;border-radius:0;border-left:0;border-right:0;padding:12px 16px}
   .wk-attp .wk-title .right{display:none}
@@ -406,3 +403,6 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-attsc{flex:1 1 auto;min-height:0;overflow-y:auto}
 @media (min-width:1280px){ .wk-attp{max-height:100%;overflow:hidden} }
 @media (max-width:700px){ .wk-attp{max-height:calc(100dvh - var(--wk-hd,0px))} }
+/* 2열 출퇴근 표: 그날 휴무인 사람도 한 줄 · 출근 · 퇴근 · 근무 칸에 「휴무」(휴가면 휴가 종류 — .wk-at.lv) (2026-12-04 · js/work.js offRow) */
+.wk-at.off{background:var(--card-2);color:var(--muted)}
+.wk-att tr.wk-atoff td.wk-atn b{color:var(--muted)}
