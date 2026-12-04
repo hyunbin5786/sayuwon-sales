@@ -169,12 +169,15 @@ const SY = Object.freeze({
   //  saveSt(글, 이름표, 칸, 기본 class): 「저장 중… · 저장됨」 같은 상태 글 (#st · class save-st)
   saveSt: (txt, cls, el, base) => { el = el || document.getElementById('st'); if(!el) return; el.textContent = txt; el.className = (base||'save-st')+' '+(cls||''); },
   //  ask(HTML, 「예」 때 할 일, 「예」 단추 글자): 화면의 확인 창 #askModal(#askMsg · #askYes · #askNo)
-  ask: (() => { let fn=null, wired=false; const g=id=>document.getElementById(id);
-    const wire = () => { if(wired || !g('askModal')) return; wired=true;
-      g('askNo').onclick = () => { g('askModal').hidden=true; fn=null; };
-      g('askYes').onclick = () => { g('askModal').hidden=true; const f=fn; fn=null; if(f) f(); }; };
-    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', wire); else setTimeout(wire, 0);
-    return (html, f, yes) => { wire(); g('askMsg').innerHTML=html; g('askYes').textContent=yes||'삭제'; fn=f; g('askModal').hidden=false; }; })(),
+  //   2026-12-04: 단추 처리는 SY.ask 를 처음 부를 때만 · onclick 이 아니라 addEventListener — 예전에는 화면을 열 때 #askYes · #askNo 의 onclick 을 덮어써서
+  //    자기 확인 창을 쓰는 화면(개인고객 · 운영보조 · 취소 요청 · 기자 · 대관 · 멘트 …)의 「삭제 / 확인」이 창만 닫고 일을 안 했음
+  //    · 이 창을 SY.ask 가 띄운 것일 때만(글이 그대로일 때) 할 일을 부름 — 화면이 같은 창을 자기 것으로 띄웠으면 손대지 않음
+  ask: (() => { let fn=null, shown=null, wired=false; const g=id=>document.getElementById(id);
+    const mine = () => shown!==null && g('askMsg').innerHTML===shown;
+    const wire = () => { if(wired) return; wired=true;
+      g('askNo').addEventListener('click', () => { if(!mine()) return; g('askModal').hidden=true; fn=null; shown=null; });
+      g('askYes').addEventListener('click', () => { if(!mine()) return; g('askModal').hidden=true; const f=fn; fn=null; shown=null; if(f) f(); }); };
+    return (html, f, yes) => { if(!g('askModal')) return; wire(); g('askMsg').innerHTML=html; shown=g('askMsg').innerHTML; g('askYes').textContent=yes||'삭제'; fn=f; g('askModal').hidden=false; }; })(),
   // ===== 설정 창 (2026-12-03 운영팀 「설정 ui 를 하나로 · 사이드바」 · 헌법 열둘 · 모양 css/menu.css 「설정 창」) =====
   //  settings({id, title, sections:[{key, label, html, group}], top:'창 단추 HTML', active, onShow(key, 칸), onClose()}) → 창을 만들거나(같은 id 면 다시 씀) 내용을 바꿈 → {root, win, body, sec(key), show(key), open(key), close(), refresh()}
   //   onClose 가 false 를 돌려주면 닫지 않음(저장 안 한 수정 확인 등) · × · Esc 로 닫힘 (바깥을 눌러도 닫히지 않음 — 적던 것이 날아가지 않게)
