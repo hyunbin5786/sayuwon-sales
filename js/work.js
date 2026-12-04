@@ -795,7 +795,7 @@
   const lvtClean = () => lvtD.map(x=>({kind:x.kind, t:String(x.t||'').trim(), due:x.due, ...(x.go ? {go:x.go} : {})})).filter(x=>x.t);
   const alSnap = () => JSON.stringify([$('#alOn').checked, SY.names(alOwn).join(','), lvtClean(), attOn, SY_AUTO.switchSnap($('#attSwBox'))]);   // 끝 = 「근태 알림」 켜기 · 끄기 (근무표 변경 · 퇴근 안 찍은 날 · 쉬는 날 출근 확인 — SY_AUTO · 2026-12-04)
   const alDirty = () => $('#alSave').classList.toggle('dirty', alSnap()!==alBase);
-  const alPaintOwn = () => { $('#alOwnBox').innerHTML=SY.whoBtn({sel:SY.names(alOwn), names:memNames, def:'없음 (공통 업무)', attrs:'data-alown="1"', cls:'wk-who sy-sel'}); };
+  const alPaintOwn = () => { $('#alOwnBox').innerHTML=SY.whoBtn({sel:SY.names(alOwn), names:memNames, def:'없음 (공통 업무)', one:1, team:1, attrs:'data-alown="1"', cls:'wk-who sy-sel'}); };
   const lvtDraw = () => { $('#lvtTbl').innerHTML = `<colgroup><col class="k"><col><col class="d"><col class="x"></colgroup><thead><tr><th>휴가 종류</th><th>과업</th><th>마감</th><th></th></tr></thead><tbody>`
     + `<tr><td>근무일</td><td>퇴근 찍기</td><td>그날</td><td><label class="wk-lvton" title="퇴근 찍기 과업 켜기"><input type="checkbox" id="lvtAtt"${attOn ? ' checked' : ''}></label></td></tr>`
     + lvtD.map((x, i)=>`<tr><td>${esc(x.kind)}</td><td><input data-lvtt="${i}" value="${esc(x.t)}" maxlength="40" data-ime="ko" aria-label="과업 이름"></td><td><select data-lvtd="${i}" aria-label="마감">${Object.entries(LVT_DUE).map(([k, l])=>`<option value="${k}"${k===x.due ? ' selected' : ''}>${l}</option>`).join('')}</select></td><td><button type="button" class="wk-x" data-lvtx="${i}" title="빼기" aria-label="빼기">×</button></td></tr>`).join('')

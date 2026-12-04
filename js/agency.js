@@ -25,7 +25,7 @@
   const EY = () => String(AG.yearFor(T.data(), Y)), lastYear = () => { const L=AG.listYears(T.data()); return L.length ? L[L.length-1] : AG.BASE_YEAR; };
   const T = syTable({ id:AG.ID, type:AG.TYPE, cols:COLS, seed:SEED, nameKey:'name', toast, ask, readonly:true, view:rows=>AG.listOf({rows}, Y),
     sort:(a,b)=>catRank(a)-catRank(b), group:r=>catOf(r.cat) || String(r.cat||'').trim().replace(/\s+/g,' ') || '구분 없음',
-    ...(GUEST ? {} : {extraHead:'<th class="c-owner">담당자</th>', extraCell:r=>`<td class="c-owner">${SY.whoBtn({sel:SY.names(r.owner), names:members, def:'없음', attrs:`data-agown="${esc(r.id)}"`})}</td>`}),
+    ...(GUEST ? {} : {extraHead:'<th class="c-owner">담당자</th>', extraCell:r=>`<td class="c-owner">${SY.whoBtn({sel:SY.names(r.owner), names:members, def:'없음', one:1, team:1, attrs:`data-agown="${esc(r.id)}"`})}</td>`}),
     el:{table:'#tbl', q:'#q', st:'#st', sum:'#sum', log:'#log'}, onData:d=>{ paintRecords(d); if(!GUEST) openFromUrl(); } });
   // 담당자 (2026-12-01 운영팀 「찾는 이름 열 대신 담당자 드롭다운 · 담당자가 없으면 공통과업 · 공통과업에서 담당자가 지정되면 이 사이트에도 반영」):
   //  줄의 owner = 멤버 이름(여러 명이면 「A, B」 · 해마다 같이 씀) — 표에서 바로 고름 · 매년 12/1 「협업 여행사 점검」이 여행사마다 생겨 담당자가 있으면 그 사람의 개인 업무,
@@ -395,7 +395,7 @@
   const alSnap = () => JSON.stringify([$('#alOn').checked, alParse(alGetM().join(',')).join(','), SY.names(alOwn).join(',')]);
   const alDirty = () => ASv.classList.toggle('dirty', alSnap()!==alBase);
   const alErr = m => { const p=$('#alErr'); p.textContent=m||''; p.hidden=!m; };
-  const alPaintOwn = () => { $('#alOwnBox').innerHTML=SY.whoBtn({sel:SY.names(alOwn), names:members, def:'없음', attrs:'data-alown="1"', cls:'sy-sel'}); };
+  const alPaintOwn = () => { $('#alOwnBox').innerHTML=SY.whoBtn({sel:SY.names(alOwn), names:members, def:'없음', one:1, team:1, attrs:'data-alown="1"', cls:'sy-sel'}); };
   function alBtnText(){ const R=alRule(alHist()), b=$('#alertBtn'); SY.bell(b, {off:R.on===false, title:R.on===false ? '만료 알림 (꺼짐)' : `만료 알림 · ${opsAgMonths(R.months).join(' · ')}달 전`}); }   // 종 아이콘 「알림」 · 꺼지면 「알림 · 꺼짐」 (공통 단추 · 헌법 스물둘)
   function alList(){ const h=alHist(), M=alParse(alGetM().join(',')), done=(h.done||{}).agyear||{}, td=opsToday(), on=$('#alOn').checked, end=`${Y}-12-31`;
     const due=M.map(n=>({n, due:opsAddMonths(end, -n)})), live=due.filter(a=>a.due<=td).sort((a,b)=>b.due.localeCompare(a.due))[0];   // live = 첫 화면에 나오는 것 (날이 된 것 가운데 가장 늦은 것)
