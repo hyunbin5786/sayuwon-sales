@@ -13,6 +13,7 @@
 
 | 날짜 | 화면 | 무엇이 바뀌었나 | 어디까지 |
 |---|---|---|---|
+| 2026-12-04 | ☰ 메뉴 · 첫 화면 로그인 전 바로가기 | **「멤버 조회」를 운영 참고 자료에서 「기타 설정」으로 옮김** — 로그인한 뒤 ☰ 메뉴는 기타 설정 › 품목관리 · 멤버관리 아래 · 로그인 전(첫 화면 바로가기 · ☰ 메뉴)에도 「기타 설정」 묶음이 따로 생겨 그 안에 멤버 조회 · 로그인 없이 열리는 것 · 휴대폰만 기본은 그대로 | test 에만 |
 | 2026-12-04 | 품목 관리 | **가로폭을 줄임** — 큰 화면에서 화면 끝까지 늘어나던 창을 가운데 1240 폭까지로 · 칸 너비를 다시 나눔(긴 상품명 · 견적서 품명이 넓게 · 가격 칸은 숫자만큼 · 「학생 빼기」가 칸 안에) · 휴대폰은 그대로 폭 꽉 · 표만 상자 안에서 옆으로 | test 에만 |
 | 2026-12-04 | 품목 관리 · 단체 예약 · 예약 현황 음료쿠폰 | **구분 「음료쿠폰」을 새로 둠** — 이 구분의 품목은 단체 예약의 굿즈 묶음 맨 위에 나오고, 예약에 넣으면 예약 현황 「음료쿠폰」 목록에 저절로 들어감(직접 추가 창의 쿠폰 종류에도). 예전처럼 이름에 「음료쿠폰」이 든 품목 · 예전 예약도 그대로 음료쿠폰. **단체 예약에 음료쿠폰을 넣으면 추후 과업 「음료쿠폰 관련 과업」** — 몽몽마방처럼 담당자에게 보낼 「예약 목록 이미지 복사」(PC 만) → 「문구 복사」(예: 12/5(토) ○○단체 음료쿠폰(가가빈빈) 40장 있습니다). 품목을 이 구분으로 옮기는 것은 품목 관리에서 직접 | 메인까지 |
 | 2026-12-04 | 대구대교구 무료입장 명부 | **저장 · 고치기 · 삭제를 더 빠르게** — 저장 한 번에 서버를 부르는 횟수를 줄임(새로 추가 5번 → 3번 · 고치기 4번 → 3번 · 삭제 3번 → 2번). 「저장」을 누를 때 받은 명부로 회차를 세고, 내가 저장해서 울린 「바뀜 알림」으로 명부를 또 받지 않음. 저장되는 내용은 그대로 | 메인까지 |
@@ -103,7 +104,6 @@
 | 운영보조 › 운영 참고 자료 | 근무일정표 (PC: 한 달 표 · 끌어 고침 + 오른쪽 그날 출퇴근 / 휴대폰: 달력 + 그날 근무자 · 출퇴근) | `work.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/work.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/work.html) | 쓰는 중 |
 | 모든 화면 머리줄 | 근태 — 출근 · 퇴근 찍기 (자동 출근 · 「퇴근 찍기」 단추 · 나의 할일 · 캘린더 근무자 이름으로 고치기) | `js/att.js` | [배포](https://hyunbin5786.github.io/sayuwon-sales/) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/) | 쓰는 중 |
 | 운영보조 › 운영 참고 자료 | 분실물 찾기 (접수 · 찾기는 로그인 없이) | `lost.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/lost.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/lost.html) | 쓰는 중 |
-| 운영보조 › 운영 참고 자료 | 멤버 조회 (보기만 · 로그인 없이 · 이름 · 팀 · 연락처 · 메뉴 기본 모바일만) | `memberview.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/memberview.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/memberview.html) | 쓰는 중 |
 | 운영보조 › 운영 참고 자료 | 사고현황 접수 | `accident.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/accident.html) | 쓰는 중 |
 | 운영보조 › 운영 참고 자료 | 재고관리 | `stock.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/stock.html) | 테스트에만 |
 | 운영보조 › 운영 참고 자료 | 유류비 지불증 (운행 · 주유 기록 · 사람별 잔여량 · 엑셀 내려받기) | `fuel.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/fuel.html) | 테스트에만 |
@@ -112,6 +112,7 @@
 | 홍보 보조 | 홍보 기자 리스트 | `press.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/press.html) | 테스트에만 |
 | 매뉴얼 | 고객 응대 매뉴얼 | `manual.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/manual.html) | 테스트에만 |
 | 기타 설정 | 품목관리 · 멤버관리 | `index.html#catalog` · `#members` | [배포](https://hyunbin5786.github.io/sayuwon-sales/#catalog) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/#catalog) | 쓰는 중 |
+| 기타 설정 | 멤버 조회 (보기만 · 로그인 없이 · 이름 · 팀 · 연락처 · 메뉴 기본 모바일만) | `memberview.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/memberview.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/memberview.html) | 쓰는 중 |
 
 화면마다 무엇을 어떻게 하는지 · 왜 그렇게 정했는지는 [docs/README.md](docs/README.md) 의 「화면별로 찾기」.
 
