@@ -111,7 +111,7 @@
   const clearAdd = () => { ['aOrg','aName','aPhone','aGrp'].forEach(id=>{ $('#'+id).value=''; }); document.querySelector('input[name=aWith][value=solo]').checked=true; showGrp(); $('#aHint').textContent=''; $('#aOrg').focus(); };
   function buildAdd(){ const t=SY.ymd(new Date());
     $('#addBox').innerHTML = `<div class="cl-add"><label>방문일 <input type="date" id="aDate" value="${t}"></label><label>소속 <input id="aOrg" data-ime="ko" placeholder="본당 · 수녀원 · 기관"></label>`
-      + `<label>이름 <input id="aName" data-ime="ko"></label><label>직책 <select class="sy-sel" id="aPos"><option>신부</option><option selected>수녀</option><option>신학생</option></select></label>`
+      + `<label>이름 <input id="aName" data-ime="ko"></label><label>직책 <select class="sy-sel" id="aPos"><option>신부</option><option selected>수녀</option><option>수사</option><option>신학생</option></select></label>`
       + `<label>연락처 <input type="tel" id="aPhone" data-tel inputmode="tel" autocomplete="off" placeholder="010-0000-0000"></label>`
       + `<div class="cl-with" role="radiogroup"><label><input type="radio" name="aWith" value="solo" checked> 무료 단독</label><label><input type="radio" name="aWith" value="grp"> 일행 있음</label></div>`
       + `<label id="aGrpL" hidden>비고 <input id="aGrp" data-ime="ko" autocomplete="off"></label>`
@@ -163,7 +163,7 @@
   function openEdit(id){
     if(!loaded || oldServer){ if(oldServer) toast('서버를 새로 올려야 고칠 수 있습니다.'); return; }
     const r=rows.find(x=>x.id===id); if(!r) return; eRow=r;
-    const pos=['신부','수녀','신학생']; if(r.pos && !pos.includes(r.pos)) pos.push(r.pos);
+    const pos=['신부','수녀','수사','신학생']; if(r.pos && !pos.includes(r.pos)) pos.push(r.pos);
     $('#editBox').innerHTML = `<label>방문일 <input type="date" id="eDate" value="${esc(r.date)}"></label><label>소속 <input id="eOrg" data-ime="ko" value="${esc(r.org)}"></label>`
       + `<label>이름 <input id="eName" data-ime="ko" value="${esc(r.name)}"></label><label>직책 <select class="sy-sel" id="ePos">${pos.map(p=>`<option${p===r.pos?' selected':''}>${esc(p)}</option>`).join('')}</select></label>`
       + `<label>연락처 <input type="tel" id="ePhone" data-tel inputmode="tel" autocomplete="off" placeholder="010-0000-0000" value="${esc(r.phone)}"></label>`
@@ -189,8 +189,9 @@
   // ---------- 확인 팝업 ----------
   let askFn=null;
   function ask(html, yes, fn){ $('#askMsg').innerHTML=html; $('#askYes').textContent=yes||'확인'; askFn=fn; $('#askModal').hidden=false; setTimeout(()=>$('#askNo').focus(), 0); }
-  $('#askNo').onclick=()=>{ $('#askModal').hidden=true; askFn=null; };
-  $('#askYes').onclick=()=>{ $('#askModal').hidden=true; const f=askFn; askFn=null; if(f) f(); };
+  //  onclick 이 아니라 addEventListener (2026-12-04 · 공통 SY.ask 가 같은 #askYes 의 onclick 을 덮어써서 「승인하고 등록」 · 「그래도 저장」 · 「삭제」가 창만 닫히던 것)
+  $('#askNo').addEventListener('click', ()=>{ $('#askModal').hidden=true; askFn=null; });
+  $('#askYes').addEventListener('click', ()=>{ $('#askModal').hidden=true; const f=askFn; askFn=null; if(f) f(); });
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#askModal').hidden){ $('#askModal').hidden=true; askFn=null; } });
 
   // 「엑셀 불러오기」 단추는 없앰 (2026-12-01 운영팀) — 서버 동작 clergyImport 는 줄 고치기에 그대로 씀
