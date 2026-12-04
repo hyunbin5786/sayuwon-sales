@@ -148,7 +148,8 @@ const ALERT_WIN = /[?&]alert=1/.test(location.search);   // 과업 알림 창 (�
 if(ALERT_WIN) document.documentElement.classList.add('alert-only');
 // 공유 기록(내 개인업무목록 줄)에 저장된 알림 시각을 이 컴퓨터에 맞춤 — 개인고객 화면 · 다른 컴퓨터도 같게
 function alertSync(){ try{ const r=typeof etcCatRec==='function' && etcCatRec(); if(!r) return; const h=JSON.parse(r.history||'{}')||{}, a=h.alertTimes; if(Array.isArray(a) && JSON.stringify(a)!==JSON.stringify(SY_ALERT.times())) SY_ALERT.set(a);
-  if(h.alertLead!=null && +h.alertLead!==SY_ALERT.lead()) SY_ALERT.setLead(h.alertLead); }catch(_){} }   // alertLead = 시각 알림을 몇 분 전에 (2026-12-01)
+  if(h.alertLead!=null && +h.alertLead!==SY_ALERT.lead()) SY_ALERT.setLead(h.alertLead);   // alertLead = 시각 알림을 몇 분 전에 (2026-12-01)
+  if(h.alertAgain!=null && +h.alertAgain!==SY_ALERT.again()) SY_ALERT.setAgain(h.alertAgain); }catch(_){} }   // alertAgain = 시각이 지난 뒤 몇 분마다 다시 (2026-12-04)
 const SELF_DONE = new Set(['erp','erpcheck','erpfix','progstaff','mbmenu']);   // erp · erpfix: 전산 내역을 붙여넣어야 완료 · 칸을 채우면 저절로 완료되는 과업은 '열기'만 (2026-11-23에 비웠다가 같은 날 되돌림)   // erp · erpfix: 전산 내역을 붙여넣어야 완료   // 칸을 채우면 저절로 완료되는 과업은 '열기'만
 // 알림에 나올 것 = 나의 할일에 있는 것 모두 (2026-11-26 · 예전엔 단체 + 개인고객 과업만):
 //  ① 단체 과업 ② 개인고객 과업 ③ 직접 넣은 업무(구분 · 반복 무엇이든 · 오늘 할 것과 안 한 지난 것) — 나의 할일 「오늘 마감」과 같은 목록(myDueList · js/group/14-task-sim.js)
@@ -167,7 +168,8 @@ function alertList(){
 //  화면(첫 화면 · 단체 · 개인고객)이 하나는 열려 있어야 함 — 닫아 둔 브라우저에는 못 보냄
 const timedDay = T => T.kind==='e' ? T.day : T.due;
 const timedNow = T => !!T.time && SY_ALERT.timedDue(timedDay(T), T.time);
-const timedKey = T => `${timedDay(T)}|t:${[T.kind, T.rid, T.tid||''].join(':')}@${T.time}`;
+//  2026-12-04: 시각이 지나도 안 끝냈으면 나의 할일 설정 「시각이 지난 뒤」 간격마다 다시 — 간격이 n 번 지났으면 이름 끝에 「#n」(새 이름 = 아직 안 본 알림 · SY_ALERT.timedRep)
+const timedKey = T => { const n=SY_ALERT.timedRep(T.time); return `${timedDay(T)}|t:${[T.kind, T.rid, T.tid||''].join(':')}@${T.time}${n ? '#'+n : ''}`; };
 const timedId = T => [T.kind, T.rid, T.tid||''].join(':');
 // 그 과업의 시각이 지났나 (오늘 · 안 끝낸 것) — 알림 창에서 빨강 (2026-12-02)
 const timedPassed = T => { if(!T || !T.time || timedDay(T)!==ymd(new Date())) return false; const d=new Date(); return d.getHours()*60+d.getMinutes() >= (+T.time.slice(0,2))*60+(+T.time.slice(3)); };
@@ -179,7 +181,8 @@ function checkTimed(){
   if(ALERT_WIN || BOOK_ONLY || (MY_EMBED && !ENG)) return;
   if(!ENG && [...document.querySelectorAll('.modal')].some(m=>!m.hidden)) return;   // 다른 팝업이 떠 있으면 나중에 (1분마다 다시 봄)
   const today=ymd(new Date()), slots=SY_ALERT.times(), lead=SY_ALERT.lead();
-  const bySlot = T => { const a=Math.max(0, (+T.time.slice(0,2))*60+(+T.time.slice(3))-lead); return slots.includes(a) && !SY_ALERT.seen(`${today}|${a%60 ? a : a/60}`); };
+  const bySlot = T => { if(SY_ALERT.timedRep(T.time)) return false;   // 다시 알림(시각이 지난 뒤)은 정기 알림에 맡기지 않음
+    const a=Math.max(0, (+T.time.slice(0,2))*60+(+T.time.slice(3))-lead); return slots.includes(a) && !SY_ALERT.seen(`${today}|${a%60 ? a : a/60}`); };
   let un=myDueList().filter(timedNow).sort((a,b)=>a.time.localeCompare(b.time)).filter(T=>!SY_ALERT.seen(timedKey(T)));
   un.filter(bySlot).forEach(T=>SY_ALERT.mark(timedKey(T))); un=un.filter(T=>!bySlot(T)); if(!un.length) return;
   const k=un.map(timedKey).join(';').replace(/,/g,' '), markAll=()=>un.forEach(T=>SY_ALERT.mark(timedKey(T)));

@@ -558,7 +558,7 @@ const SY_AUTO = (function(){
       cm:{title:'예약 현황 직접 추가', text:'내용을 확인', when:'예약 현황 공유(몽몽마방 · 대관 · 도슨트 · 프로그램 · 음료쿠폰)에 예약을 직접 추가하면 (생성일 = 추가한 날 · 체크해 없애거나 그 예약을 목록에서 빼면 빠짐)', href:'group.html?book=mb'}},
     {id:'cmtask', cat:'운영', kind:'task', name:'공통 업무 배정 · 담당 과업', where:'첫 화면 공통 업무', when:'공통 업무 줄에서 담당을 고르거나 · 그 알림에 담당이 정해져 있으면 그 사람 나의 할일로', due:'고른 날 · 생긴 날', who:'고른 담당', go:{label:CM, href:CMGO}, wf:{from:'첫 화면 공통 업무', act:'담당 고르기', to:'task', row:'분실물 신고 · 우산', src:'분실물'}},
     {id:'cmcustom', cat:'운영', kind:'common', name:'직접 더한 공통 업무', where:'첫 화면 공통 업무', when:'「관리」에서 더한 업무의 반복(한 번 · 매일 · 매주 · 매달 …)대로', due:'정한 날', who:'모두', go:{label:CM, href:CMGO}, wf:{from:'공통 업무 관리', act:'＋ 새 공통 업무', to:'common', row:'직접 더한 업무'}},
-    {id:'talert', cat:'운영', kind:'popup', name:'과업 알림 창', where:'모든 화면 (PC · 휴대폰)', when:'정한 시각(처음 08:00 · 11:00 · 13:00 · 17:00)에 오늘 마감 · 지난 과업이 있으면 · 시각을 넣은 과업은 그 몇 분 전', due:'정한 시각', who:'본인', go:{label:MYSET+' › 과업 알림'}, wf:{from:'11:00', act:'오늘 마감 과업 있음', to:'popup', row:'오늘 마감 · 지난 과업'}},
+    {id:'talert', cat:'운영', kind:'popup', name:'과업 알림 창', where:'모든 화면 (PC · 휴대폰)', when:'정한 시각(처음 08:00 · 11:00 · 13:00 · 17:00)에 오늘 마감 · 지난 과업이 있으면 · 시각을 넣은 과업은 그 몇 분 전 · 시각이 지나도 안 끝냈으면 정한 간격(처음 10분)마다 다시', due:'정한 시각', who:'본인', go:{label:MYSET+' › 과업 알림'}, wf:{from:'11:00', act:'오늘 마감 과업 있음', to:'popup', row:'오늘 마감 · 지난 과업'}},
     // ---------- 개인예약 ----------
     {id:'pcask', cat:'개인예약', kind:'task', name:'개인고객 과업 (문의 처리 현황 점검 등)', where:'개인고객 응대', when:'개인고객 통화를 처음 저장하면 · 과업을 넣으면', due:'그날 · 정한 날', who:'통화를 받은 사람 · 고른 담당', wf:{from:'개인고객 응대', act:'통화 저장', to:'task', row:'문의 처리 현황 점검'}},
     // ---------- 단체예약 (단체고객 응대의 자동 추후 과업 — 이름 · 조건 · 마감 · 끄기는 추후과업 메시지 관리) ----------
@@ -742,10 +742,17 @@ const SY_ALERT = (function(){
   // 그 과업의 알림을 띄울 때가 됐나: day = 그 과업의 날(오늘이어야) · time = 'HH:MM' · 이미 지난 시각도 (안 끝냈으면) 한 번
   const timedDue = (day, time, now=new Date()) => { const t=/^(\d\d):(\d\d)$/.exec(time||''); if(!t) return false; const today=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
     return day===today && now.getHours()*60+now.getMinutes() >= (+t[1])*60+(+t[2])-lead(); };
+  // 시각이 지난 뒤 다시 알림 (2026-12-04 · 운영팀 「알림 시각이 지난 후에는 10분 단위로 · 개인이 설정 · 나의 할일 설정에」): 안 끝낸 과업은 그 시각부터 정한 간격마다 다시 (0 = 다시 안 함)
+  //  사람마다 하나 · 이 컴퓨터(sy_alert_again) + 공유 기록(내 개인업무목록 줄의 alertAgain) · timedRep = 그 시각에서 간격이 몇 번 지났나(0 = 아직) — 알림 기록 이름 「…@시각#번」(js/group/15-lock-popups.js timedKey)
+  const AGAIN_LS='sy_alert_again', AGAIN_DEF=10, AGAINS=[0,5,10,15,20,30,60];
+  const again = () => { try{ const v=localStorage.getItem(AGAIN_LS); if(v!=null && AGAINS.includes(+v)) return +v; }catch(_){} return AGAIN_DEF; };
+  const setAgain = v => { v=AGAINS.includes(+v) ? +v : AGAIN_DEF; try{ localStorage.setItem(AGAIN_LS, String(v)); }catch(_){} return v; };
+  const againSay = v => v ? (v>=60 ? `${v/60}시간마다` : `${v}분마다`) : '다시 안 함';
+  const timedRep = (time, now=new Date()) => { const t=/^(\d\d):(\d\d)$/.exec(time||''), a=again(); if(!t || !a) return 0; const d=now.getHours()*60+now.getMinutes()-((+t[1])*60+(+t[2])); return d>0 ? Math.floor(d/a) : 0; };
   const openWin = (from, q) => { let w=null; try{ w=(from||window).open(new URL('group.html?alert=1'+(q||''), location.href).href, 'sy_alert', 'width=760,height=560,resizable=yes,scrollbars=yes'); }catch(_){} if(w){ try{ w.focus(); }catch(_){} } return !!w; };
   // 내가 맡은 고객 견적 요청 (나의 할일 메인의 「고객 견적 요청」과 같은 기준 · 단체 화면이 받아 이 브라우저에 적어 둔 것 sy_my_quotereq)
   const quoteReqs = me => { try{ const q=JSON.parse(localStorage.getItem('sy_my_quotereq')||'null')||{}; return me && (!(q.owners||[]).length || q.owners.includes(me)) ? (q.items||[]) : []; }catch(_){ return []; } };
-  return Object.freeze({ DEF, times, set, hm, say, label, slot, openWin, show, keyNow, seen, mark, quoteReqs, guide, popState, popCheck, popCheckSoon, LEADS, lead, setLead, leadSay, timedDue });
+  return Object.freeze({ DEF, times, set, hm, say, label, slot, openWin, show, keyNow, seen, mark, quoteReqs, guide, popState, popCheck, popCheckSoon, LEADS, lead, setLead, leadSay, timedDue, AGAINS, again, setAgain, againSay, timedRep });
 })();
 // ===== 팝업이 막혀 있으면 화면 아래 가운데 안내 줄 (2026-12-02 · 운영팀 「클로드처럼 하단에」 · 「팝업이 잘 뜨면 · 허용했는지 체크 · 안 됐으면 안내」) =====
 //  로그인한 사람 · PC(휴대폰 폭 아님) · 맨 바깥 화면(팝업 · 계산 창 안 아님) · 알림 창 · 예약 현황 공유 · 고객 견적 요청 화면 아님 · 이 브라우저의 팝업이 막혀 있을 때(SY_ALERT.popState)
