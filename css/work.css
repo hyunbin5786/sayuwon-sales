@@ -60,7 +60,6 @@ main.wk-main{display:block;max-width:none}
 .wk-rt tr.wk-undone td{color:var(--muted)}
 .wk-logt td:nth-child(3){min-width:150px}
 .wk-logt td:nth-child(4){min-width:80px}
-.wk-logb .btn+.btn{margin-left:4px}
 .wk-lvwho{margin-left:8px}
 .wk-lvimp input[type=checkbox]{width:16px;min-width:0;height:16px;padding:0}
 .wk-lvimp td:first-child,.wk-lvimp th:first-child{width:28px;text-align:center}

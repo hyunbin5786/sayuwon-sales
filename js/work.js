@@ -93,7 +93,7 @@
     delete item.date; delete item.org;
     await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item});
     const i=items.findIndex(x=>x.id===id); if(i>=0) items[i]=item; else items.push(item); return next; }
-  //  x = 수정 기록 줄에 더 남길 것 (옮김이면 mv:{s, fd, fp, td, tp, c, b} — 확정 전 본인 「되돌리기」가 읽음 · 2026-12-04)
+  //  x = 수정 기록 줄에 더 남길 것 (옮김이면 mv:{s, fd, fp, td, tp, c, b} — 수정 기록 사람 고르기 · 옮김 사유로 휴가 넣기가 읽음 · 2026-12-04)
   async function mchange(fn, what, reason, x){ setSt('저장 중…');
     try{ const next=await putRow(opsWorkId(ym, team), MT, h0=>{ if(!h0) return null; const h=opsWorkNorm(h0, cfg); if(fn(h)===false) return null;
         h.log=[...(h.log||[]), {at:new Date().toISOString(), by:me, what, ...(reason ? {reason} : {}), ...(x||{})}].slice(-300); return h; }, `근무일정표 ${ym} · ${what}`);
@@ -177,7 +177,9 @@
     const o=M[x.s+'|'+d]||(M[x.s+'|'+d]={in:'', out:''}); o.in=o.in||okT(x.in)||mkIn(x); o.out=o.out||okT(x.out); })))); return M; };
   const effOf = (n, d, OV) => { const B=attDef(), P=prefOf(n), O=(OV||ovMonth(d.slice(0,7)))[n+'|'+d]||{}, i=O.in||P.in||B.in, o=O.out||P.out||B.out;
     return {in:i, out:o, day:!!(O.in||O.out), own:!!(P.in||P.out), diff:i!==B.in || o!==B.out}; };
-  const tmTxt = E => `${+E.in.slice(0,2)}:${E.in.slice(3)}~${+E.out.slice(0,2)}:${E.out.slice(3)}`;   // 9:30~18:30
+  //  기본과 다른 것만 글로 (2026-12-05 운영팀 「개인 출근시간이 바뀌면 9시 출근 · 퇴근시간이 바뀌면 17시 퇴근」): 「9시 출근」 · 「17시 퇴근」 · 둘 다 「9시 출근 · 17시 퇴근」 · 분이 있으면 「9시 30분 출근」
+  const hmTxt = t => { const h=+t.slice(0,2), m=+t.slice(3); return m ? `${h}시 ${m}분` : `${h}시`; };
+  const tmTxt = (E, B=attDef()) => [E.in!==B.in ? `${hmTxt(E.in)} 출근` : '', E.out!==B.out ? `${hmTxt(E.out)} 퇴근` : ''].filter(Boolean).join(' · ');
   const SUBLV = '대체 휴무';
   //  근무표 그대로의 그날 자리 (cellsOf 는 하루 휴가인 사람을 빼므로 여기서는 W.cells 를 바로 읽음)
   //   한 사람이 같은 날 구분 둘이면 이름을 「봉정 · 치허문」으로 (그날 근무는 한 번 · 2026-12-04)
@@ -208,7 +210,7 @@
     + `<li>기본값 = 근무일인데 출근이나 퇴근을 찍지 않은 지난 날 — 그 사람 그날의 출퇴근 시각으로 채워 근무 시간에 넣음</li>`
     + `<li>늦음 = 그 사람 그날의 출근 시각보다 늦게 출근한 날</li>`
     + `<li>그 사람 그날의 출퇴근 시각 = 근무표에서 그날 이름표를 눌러 넣은 시각 → 없으면 그 사람의 근태 설정 → 없으면 기본(출근 ${esc(DF.in)} · 퇴근 ${esc(DF.out)})</li>`
-    + (() => { const L=((W && W.staff)||[]).map(n=>({n, P:prefOf(n)})).filter(o=>o.P.in || o.P.out); return L.length ? `<li>근태 설정에 시각을 정한 사람: ${L.map(o=>`${esc(show(o.n))} ${esc(tmTxt({in:o.P.in||DF.in, out:o.P.out||DF.out}))}`).join(' · ')}</li>` : ''; })()
+    + (() => { const L=((W && W.staff)||[]).map(n=>({n, P:prefOf(n)})).filter(o=>tmTxt({in:o.P.in||DF.in, out:o.P.out||DF.out}, DF)); return L.length ? `<li>근태 설정에 시각을 정한 사람: ${L.map(o=>`${esc(show(o.n))} ${esc(tmTxt({in:o.P.in||DF.in, out:o.P.out||DF.out}))}`).join(' · ')}</li>` : ''; })()
     + `<li>연차 같은 유급 휴가를 쓴 날은 출근한 것으로 봄(연차 출근율을 셀 때 유급 휴가 쓴 날은 출근으로 보는 고용노동부 해석) · 대체 휴무는 그날이 휴일로 바뀐 것이라 근무일이 아님 · 경조 휴가 · 병가는 회사 규정에 따름 — 노무 담당 확인 필요</li></ul>`; };
   SY.help($('#sumHelpBtn'), sumHelp);   // ? 에 올리면 · 누르면 공통 말풍선 (헌법 열하나)
   //  달력: 일요일부터 · 날마다 그날 사람 이름표(상태 색) · 이름표에 올리면 출근 → 퇴근 · 상태
@@ -551,7 +553,7 @@
 
   // ---------- 끌어 놓기 확인 창 (2026-12-01 운영팀 「드래그앤드롭을 하면 팝업 · 맞다고 누르면 사유 · 트레이드와 그냥 배정 옮기기를 나눠서 · 트레이드는 그 사람도 옮김」) ----------
   //  「옮기기」 = 끈 사람만 · 「맞바꾸기」 = 놓은 칸의 사람(휴무 줄에 놓으면 그날 쉬는 사람) 가운데 고른 사람이 끈 사람의 원래 자리로
-  //  사유: 확정 뒤에는 꼭(이 창에서 고름 · 처음 정한 대로 짜는 동안은 묻지 않음) · Alt(Ctrl) 복사는 맞바꾸기 없음
+  //  사유: 확정 뒤에만 꼭(이 창에서 고름 · 확정 전에는 사유 칸이 없음) · Alt(Ctrl) 복사는 맞바꾸기 없음
   let mv=null;
   const mvCands = (from, to) => (to.pos ? (cellsOf(to.day)[to.pos]||[]).filter(x=>x && x.s).map(x=>x.s) : offOf(to.day)).filter(s=>s!==from.s && !lvOn(s, [from.day, to.day]));
   function moveAsk(from, to, copy){ const bad=mvCheck(from, to, copy); if(bad){ if(bad!=='-') toast(bad); return; } if(lvStop(from.s, [from.day, to.day])) return;
@@ -562,7 +564,7 @@
       + `<label class="wk-ck${cands.length ? '' : ' off'}"${cands.length ? '' : ' title="그 칸에 맞바꿀 사람이 없습니다"'}><input type="radio" name="mvk" value="trade" id="mvTrade"${cands.length ? '' : ' disabled'}><span>맞바꾸기</span></label>`
       + (canAdd ? `<label class="wk-ck"><input type="radio" name="mvk" value="add" id="mvAdd"${copy ? ' checked' : ''}><span>여기에도 넣기</span></label>` : '');
     $('#mvWho').innerHTML = cands.map(s=>`<option value="${esc(s)}">${esc(show(s))}</option>`).join(''); $('#mvWhoL').hidden=true;
-    $('#mvWhyBox').hidden=false;   // 사유는 늘 (2026-12-01 저녁 운영팀 「단체예약처럼 드롭다운으로 사유 · 입력창으로 상세 사유 · 드롭다운은 필수」 — 작성 중인 달도)
+    $('#mvWhyBox').hidden=!(W && W.fixed);   // 사유는 확정 뒤에만 (2026-12-05 운영팀 「확정 전에 고칠 때에는 사유 입력을 없애줘 · 처음 근무표 짤 때에는 사유를 넣을 필요가 없으니까」 · 2026-12-01 「드롭다운으로 사유 · 입력창으로 상세 사유 · 드롭다운은 필수」는 확정 뒤 그대로)
     $('#mvWhy').innerHTML=`<option value="">고르기</option>`+reasons().map(r=>`<option>${esc(r)}</option>`).join(''); $('#mvEtc').value='';
     mvTrade(); showErr('#mvErr', ''); openM('#mvModal'); }
   //  맞바꿀 사람이 정해지면 그 사람이 어디로 가는지 글로
@@ -577,7 +579,7 @@
   $('#mvOk').onclick = () => { const M0=mv; if(!M0) return; const tr=mvIsTrade(), b=$('#mvWho').value, M={...M0, copy:M0.canAdd && mvIsAdd()};
     if(tr && !b){ showErr('#mvErr', '맞바꿀 사람을 골라 주세요.'); return; }
     let reason='';
-    { const r=$('#mvWhy').value, t=$('#mvEtc').value.trim();
+    if(W && W.fixed){ const r=$('#mvWhy').value, t=$('#mvEtc').value.trim();
       if(!r){ showErr('#mvErr', '사유를 골라 주세요.'); return; }
       if(isEtc(r) && !t){ showErr('#mvErr', '사유를 적어 주세요.'); $('#mvEtc').focus(); return; }
       reason = t ? `${r.replace(/\s*\(.*\)\s*$/,'')}: ${t}` : r; }   // 「사유: 상세」
@@ -625,6 +627,7 @@
   let whyDone=null;
   function askWhy(what){ return new Promise(ok=>{ whyDone=ok; $('#whyWhat').textContent=what;
     $('#whySel').innerHTML=`<option value="">고르기</option>`+reasons().map(r=>`<option>${esc(r)}</option>`).join(''); $('#whyEtc').value=''; showErr('#whyErr', '');
+    document.body.appendChild($('#whyModal'));   // 다른 창(수정 기록 등) 위에서 열려도 맨 앞에 (2026-12-05 「사유 고치기」가 수정 기록 창 뒤에 떠 안 보이던 일 — 같은 층이면 뒤에 있는 창이 덮음)
     openM('#whyModal'); setTimeout(()=>$('#whySel').focus(), 0); }); }
   const isEtc = r => /^기타/.test(r);
   $('#whySel').addEventListener('change', ()=>{ showErr('#whyErr', ''); if(isEtc($('#whySel').value)) $('#whyEtc').focus(); });
@@ -842,39 +845,24 @@
   $('#fixWho').onchange = fixDraw; $('#fixKind').onchange = fixDraw;
 
   // ---------- 수정 기록 ----------
-  //  확정 전에는 내가 남긴 옮김(옮기기 · 맞바꾸기 · 여기에도 넣기 · 휴대폰 넣고 빼기)을 「되돌리기」 (2026-12-04 운영팀 「확정짓기 전에 옮기는 것들이 잘못 입력했을 수도 · 각 사람은 자신의 수정기록은 수정할 수 있도록」)
-  //   남의 기록 · 확정한 달은 단추 없음 · 되돌리면 그 줄에 undone:{at, by} + 새 줄 「되돌림 · …」 (기록은 지우지 않음) · 그 뒤 다시 옮겨져 그 자리에 없으면 되돌리지 않음
-  //   예전 기록(mv 없음)은 글(what)에서 읽음 — 이름 · 날짜 · 구분 이름을 못 찾으면 단추 없음
+  //  「되돌리기」는 2026-12-05 없앰(운영팀 「되돌리기 버튼은 없애줘」) — 예전에 되돌린 줄(undone)은 「되돌림」 표시만 남음
+  //  mvOf = 옮김 줄에서 누가 · 어디서 · 어디로 (사람 고르기 · 옮김 사유로 휴가 넣기가 읽음) · 예전 기록(mv 없음)은 글(what)에서 읽음
   const MDR='(\\d+)\\/(\\d+)\\([^)]\\)';
   const logT = g => { const t=new Date(g.at); return isNaN(t) ? String(g.at||'') : `${opsYmd(t).slice(5).replace('-','/')} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`; };
   function mvOf(g){ if(g.mv) return g.mv; const w=String(g.what||''); let m;
     const nm = v => { const A=[...new Set([...(W.staff||[]), ...Object.values(W.cells||{}).flatMap(o=>Object.values(o||{}).flat().map(x=>x && x.s))].filter(Boolean))];
         return A.find(n=>n===v) || A.find(n=>show(n)===v) || ''; },
       dy = (mo, d, base) => mo ? `${ym.slice(0,4)}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}` : base,
-      ps = v => v==='휴무' ? '' : (mpos().some(p=>p.name===v) ? '@'+v : null);   // '@이름' = 되돌릴 때 그 이름의 구분 가운데 맞는 것으로
+      ps = v => v==='휴무' ? '' : (mpos().some(p=>p.name===v) ? '@'+v : null);   // '@이름' = 그 이름의 구분
     const mk = (s, fd, fp, td, tp, c, b) => { s=nm(s); if(!s || fp===null || tp===null || (b!==undefined && !(b=nm(b)))) return null; if(fd.slice(0,7)!==ym || td.slice(0,7)!==ym) return null; return {s, fd, fp, td, tp, ...(c ? {c:1} : {}), ...(b ? {b} : {})}; };
     if((m=w.match(new RegExp(`^맞바꿈 · (.+?) ${MDR} (.+?) ↔ (.+?) (?:${MDR} )?(.+)$`)))){ const fd=dy(m[2], m[3]); return mk(m[1], fd, ps(m[4]), dy(m[6], m[7], fd), ps(m[8]), 0, m[5]); }
     if((m=w.match(new RegExp(`^(.+?) · ${MDR} (.+?) 그대로 \\+ (?:${MDR} )?(.+)에도$`)))){ const fd=dy(m[2], m[3]); return mk(m[1], fd, ps(m[4]), dy(m[5], m[6], fd), ps(m[7]), 1); }
     if((m=w.match(new RegExp(`^(.+?) · ${MDR} (.+?) → (?:${MDR} )?(.+)$`)))){ const fd=dy(m[2], m[3]); return mk(m[1], fd, ps(m[4]), dy(m[5], m[6], fd), ps(m[7])); }
     return null; }
-  //  관리자(그 팀의 근태 관리자로 정해진 사람)는 모두 — 남의 기록 · 확정한 달도 되돌리기 · 사유 고치기 (2026-12-04 운영팀 「관리자는 그냥 다 수정 · 다른 사람의 사유도」) · 확정한 달을 되돌리면 다른 고침처럼 사유
+  //  「사유 고치기」 = 사유가 있는 줄(확정 뒤의 고침)만 · 내가 남긴 줄은 나 · 관리자(그 팀의 근태 관리자로 정해진 사람)는 남의 줄도 (2026-12-04 운영팀 「관리자는 그냥 다 수정 · 다른 사람의 사유도」)
+  //   2026-12-05 확정 전에는 사유를 묻지 않게 되어 「확정 전 내 줄만」이던 것을 「사유가 있는 내 줄」로
   const logAdm = () => !!me && attAdm().includes(me);
-  const mineOk = g => !!(W && me && g.by===me && !W.fixed);
-  const canUndo = g => !!(W && (mineOk(g) || logAdm()) && !g.undone && mvOf(g) && undoApply(clone(W), g));   // 지금 되돌릴 수 있을 때만 단추
-  const canWhy = g => !!(W && (mineOk(g) || logAdm()) && (g.reason || mvOf(g)));   // 사유 고치기 = 사유가 있는 줄 · 옮김 줄
-  //  '@이름' 구분 → 그 이름의 구분 id (here = 그 사람이 있어야 하는 쪽이면 있는 것 · 아니면 없는 것)
-  function pidOf(h, d, p, s, here){ if(!p || p[0]!=='@') return p; const nm=p.slice(1), L=(h.cells||{})[d]||{};
-    const ids=(Array.isArray(h.pos) && h.pos.length ? h.pos : mpos()).filter(q=>q.name===nm).map(q=>q.id);
-    return ids.find(id=>((L[id]||[]).some(x=>x && x.s===s))===here) || ids[0] || null; }
-  const inPos = (h, d, p, s) => (((h.cells||{})[d]||{})[p]||[]).some(x=>x && x.s===s);
-  //  되돌리기 = 옮긴 것을 거꾸로 (한 번에 한 줄)
-  function undoApply(h, g){ const v=mvOf(g); if(!v) return false; const s=v.s;
-    const tp=pidOf(h, v.td, v.tp, s, true), fp=pidOf(h, v.fd, v.fp, s, false); if(tp===null || fp===null) return false;
-    if(tp && !inPos(h, v.td, tp, s)) return false;
-    if(v.c) return mvApply(h, {day:v.td, pos:tp}, {day:v.td, pos:''}, s, false);
-    if(v.b){ const bf=pidOf(h, v.fd, v.fp, v.b, true), bt=pidOf(h, v.td, v.tp, v.b, false); if(bf===null || bt===null || (bf && !inPos(h, v.fd, bf, v.b))) return false;
-      const a=mvApply(h, {day:v.td, pos:tp}, {day:v.fd, pos:fp}, s, false), c=mvApply(h, {day:v.fd, pos:bf}, {day:v.td, pos:bt}, v.b, false); return a || c; }
-    return mvApply(h, {day:v.td, pos:tp}, {day:v.fd, pos:fp}, s, false); }
+  const canWhy = g => !!(W && g.reason && ((me && g.by===me) || logAdm()));
   //  사람 고르기 (2026-12-04 운영팀 「각 사람을 볼 수 있도록 드롭다운」) — 그 사람이 고친 줄 + 그 사람이 옮겨진 줄(맞바꿈 포함) · 「모두」
   let logWho='';
   $('#logTitle').insertAdjacentHTML('beforeend', `<select class="sy-sel in-head wk-lvwho" id="logWhoSel" aria-label="수정 기록 볼 사람"></select>`);
@@ -888,24 +876,15 @@
     $('#logTbl').innerHTML = `<thead><tr><th>일시</th><th>누가</th><th>무엇</th><th>사유</th><th></th></tr></thead><tbody>`
       + (L.length ? L.map(g=>{ const k=`data-at="${esc(g.at)}" data-by="${esc(g.by||'')}"`; return `<tr${g.undone ? ' class="wk-undone"' : ''}><td class="wk-nw">${esc(logT(g))}</td><td class="wk-nw">${esc(g.by||'')}</td><td>${esc(g.what||'')}${g.undone ? `<small>되돌림 · ${esc(logT(g.undone))}${g.undone.by && g.undone.by!==g.by ? ` · ${esc(g.undone.by)}` : ''}</small>` : ''}</td>`
           + `<td>${esc(g.reason||'')}${g.whyEd ? `<small>고침 · ${esc(logT(g.whyEd))} · ${esc(g.whyEd.by||'')}</small>` : ''}</td>`
-          + `<td class="wk-nw wk-logb">${canUndo(g) ? `<button type="button" class="btn sm" data-undo ${k}>되돌리기</button>` : ''}${canWhy(g) ? `<button type="button" class="btn sm" data-why ${k}>사유 고치기</button>` : ''}</td></tr>`; }).join('')
+          + `<td class="wk-nw wk-logb">${canWhy(g) ? `<button type="button" class="btn sm" data-why ${k}>사유 고치기</button>` : ''}</td></tr>`; }).join('')
         : `<tr><td colspan="5" class="empty">수정 기록이 없습니다.</td></tr>`) + `</tbody>`; }
   $('#logBtn').onclick = () => { logDraw(); openM('#logModal'); };
   const logRow = b => (W.log||[]).find(x=>x.at===b.dataset.at && (x.by||'')===b.dataset.by);
-  $('#logTbl').addEventListener('click', async e=>{ const b=e.target.closest('[data-undo],[data-why]'); if(!b || !W) return;
-    const g=logRow(b); if(!g) return;
-    const find = h => (h.log||[]).find(x=>x.at===g.at && (x.by||'')===(g.by||''));
-    if(b.hasAttribute('data-why')){ if(!canWhy(g)) return;   // 사유 고치기 — 원래 줄의 사유를 바꾸고(was 는 whyEd 에) · 새 줄 「사유 고침 · …」
-      const r=await askWhy(`${g.what}${g.reason ? ` · 지금 사유: ${g.reason}` : ''}`); if(!r || r===g.reason) return;
-      mchange(h=>{ const G=find(h); if(!G) return false; G.whyEd={at:new Date().toISOString(), by:me, was:G.reason||''}; G.reason=r; }, `사유 고침 · ${g.what} (${g.reason||'없음'} → ${r})`);
-      return; }
-    if(!canUndo(g)) return; const v=mvOf(g);
-    if(lvStop(v.s, [v.fd, v.td]) || (v.b && lvStop(v.b, [v.fd, v.td]))) return;
-    const go = reason => mchange(h=>{ if(h.fixed && !logAdm()) return false; const G=find(h); if(!G || G.undone) return false;
-        if(!undoApply(h, G)){ toast('그 뒤에 다시 옮겨져 되돌릴 수 없습니다. 표에서 직접 옮겨 주세요.'); return false; }
-        G.undone={at:new Date().toISOString(), by:me}; }, `되돌림 · ${g.what}`, reason||'');
-    if(W.fixed){ const r=await askWhy(`되돌림 · ${g.what}`); if(r) go(r); return; }   // 확정한 달(관리자만) = 다른 고침처럼 사유
-    SY.ask(`「${esc(g.what)}」을(를) 되돌릴까요?`, () => go(''), '되돌리기'); });
+  //  사유 고치기 — 원래 줄의 사유를 바꾸고(예전 사유는 whyEd 에) · 새 줄 「사유 고침 · …」
+  $('#logTbl').addEventListener('click', async e=>{ const b=e.target.closest('[data-why]'); if(!b || !W) return;
+    const g=logRow(b); if(!g || !canWhy(g)) return;
+    const r=await askWhy(`${g.what} · 지금 사유: ${g.reason}`); if(!r || r===g.reason) return;
+    mchange(h=>{ const G=(h.log||[]).find(x=>x.at===g.at && (x.by||'')===(g.by||'')); if(!G) return false; G.whyEd={at:new Date().toISOString(), by:me, was:G.reason||''}; G.reason=r; }, `사유 고침 · ${g.what} (${g.reason} → ${r})`); });
 
   // ---------- 설정 (근무자 · 근무 자리 · 변경 사유) ----------
   let cd=null, cfgBase='';
