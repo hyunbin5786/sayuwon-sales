@@ -480,18 +480,20 @@ $('#allTrash').onclick=()=>setAllTrash(!allTrash);
 function renderAll(){
   const q=$('#allSearch').value.trim().replace(/\s/g,'').toLowerCase(), qd=q.replace(/\D/g,'');
   if(allTrash) return renderTrash(q, qd);
-  // 두 열 (2026-11-27): 왼쪽 = 내가 받은 통화 · 오른쪽 = 다른 사람이 받은 통화. 기본 = 오늘 통화 · 「지난 통화 보기」 · 검색하면 모든 날짜에서 (두 열 모두에 걸림)
+  // 두 열 (2026-11-27): 왼쪽 = 내가 받은 통화 · 오른쪽 = 다른 사람이 받은 통화. 기본 = 지난주부터 통화(2026-12-04) · 「지난 통화 보기」 = 그 전 · 검색하면 모든 날짜에서 (두 열 모두에 걸림)
   // 「내가 받은」 = 받은 사람 칸에 보이는 이름(takenBy, 없으면 owner)이 로그인한 이름과 같은 것 — owner 는 마지막에 저장한 사람으로 바뀌므로 takenBy 가 먼저
   const me=String(user.name||'').trim(), today=ymd(new Date()), mineOf = r => !!me && String(r.takenBy||r.owner||'').trim()===me, dayOf = r => { const x=new Date(r.callStart||r.saved||''); return isNaN(x) ? '' : ymd(x); };
   const all=shown().sort((a,b)=>String(b.saved).localeCompare(String(a.saved)));
   const hit = r => !q || [r.contact, r.note, r.takenBy, r.history].join(' ').replace(/\s/g,'').toLowerCase().includes(q) || (qd.length>=3 && String(r.phone||'').replace(/\D/g,'').includes(qd));
-  const list = q ? all.filter(hit) : all.filter(r => allPast || dayOf(r)===today), mine=list.filter(mineOf), others=list.filter(r=>!mineOf(r));
-  $('#allPast').textContent = allPast ? '오늘 통화만 보기' : '지난 통화 보기'; $('#allPast').setAttribute('aria-pressed', allPast); $('#allPast').classList.toggle('on', allPast);
-  $('#allFltHint').textContent = q ? '검색은 모든 통화에서 찾습니다' : `${allPast?'모든 날짜':'오늘'} 통화`;
+  // 기본 = 지난주 월요일부터 오늘까지 · 「지난 통화 보기」 = 그 전 통화 (2026-12-04 · 예전 기본은 오늘만 · 지난 통화는 모든 날짜)
+  const since = (d => { d.setDate(d.getDate()-(d.getDay()+6)%7-7); return ymd(d); })(new Date());   // 지난주 월요일
+  const list = q ? all.filter(hit) : all.filter(r => allPast ? dayOf(r)<since : dayOf(r)>=since), mine=list.filter(mineOf), others=list.filter(r=>!mineOf(r));
+  $('#allPast').textContent = allPast ? '최근 통화 보기' : '지난 통화 보기'; $('#allPast').setAttribute('aria-pressed', allPast); $('#allPast').classList.toggle('on', allPast);
+  $('#allFltHint').textContent = q ? '검색은 모든 통화에서 찾습니다' : (allPast ? `${dLabel(since)} 전 통화` : `${dLabel(since)}부터 통화`);
   $('#allCount').textContent = q ? `전체 ${all.length}건 · 찾은 ${list.length}건` : `${list.length}건 (전체 ${all.length}건)`;
   const row = r => { const left=tasksOfItem(r).filter(t=>!t.done).length, d=String(r.date||'').slice(0,10);
     return `<tr data-id="${esc(r.id)}"><td>${esc(dtLabel(r.saved))}</td><td>${(c=>c?`<span class="tag">${esc(c)}</span>`:'')(fromItem(r).cat)}<b>${esc(r.contact||'(이름 없음)')}</b></td><td class="owner">${invHtml(r)}</td><td>${esc(r.phone||'')}</td><td>${d?esc(dLabel(d)):''}</td><td>${esc(r.people||'')}</td><td class="note">${esc(String(r.note||'').split(/\n/)[0].slice(0,80))}</td><td>${left?`<span class="tag cb">${left}개</span>`:''}</td><td class="acts"><button type="button" class="btn pdel" data-pdel="${esc(r.id)}" title="이 개인 고객 응대 기록 삭제 (사유 필수)">삭제</button></td></tr>`; };   // 관여한 사람은 고객 바로 옆 (2026-11-30 · 좁은 두 열에서도 보이게)
-  const none = who => `<tr><td colspan="9" class="empty">${q?'찾은 통화가 없습니다.':allPast?`${who} 통화가 없습니다.`:`오늘 ${who} 통화가 없습니다. 「지난 통화 보기」로 더 볼 수 있습니다.`}</td></tr>`;
+  const none = who => `<tr><td colspan="9" class="empty">${q?'찾은 통화가 없습니다.':allPast?`그 전에 ${who} 통화가 없습니다.`:`지난주부터 ${who} 통화가 없습니다. 「지난 통화 보기」로 더 볼 수 있습니다.`}</td></tr>`;
   $('#allMineN').textContent=mine.length; $('#allOtherN').textContent=others.length;
   $('#allMine').innerHTML = mine.map(row).join('') || none('내가 받은');
   $('#allOther').innerHTML = others.map(row).join('') || none('다른 사람이 받은');
@@ -611,11 +613,12 @@ function endStart(){ document.documentElement.classList.remove('p-start'); }
 const startDigits = () => String($('#startQ').value||'').replace(/\D/g,'');
 const startMin = qd => qd.startsWith('010') ? 7 : 4;   // 010 으로 시작하면 뒤 네 자리까지 쳐야 찾음 (010-1 만으로 수십 건이 뜨지 않게)
 function startHits(){ const qd=startDigits(); if(qd.length<startMin(qd)) return [];
-  return shown().filter(r=>String(r.phone||'').replace(/\D/g,'').includes(qd)).sort((a,b)=>String(b.saved).localeCompare(String(a.saved))); }
+  return shown().filter(r=>String(r.phone||'').replace(/\D/g,'').includes(qd)).sort((a,b)=>String(startReg(b)).localeCompare(String(startReg(a)))); }   // 기간 상관없이 모든 통화 · 등록일(통화 시작) 최근 것부터 (2026-12-04)
+const startReg = r => r.callStart || r.saved || '';   // 등록일 = 그 통화를 처음 받은 때 (고쳐 저장해도 바뀌지 않음)
 function paintStart(){
   const v=String($('#startQ').value||'').trim(), qd=startDigits(), typed=!SY.telBlank(v) && !!qd, L=startHits();
-  $('#startList').innerHTML = L.slice(0,30).map(r=>{ const f=fromItem(r), left=f.tasks.filter(t=>!t.done && !t.removed).length, d=new Date(r.saved||'');
-    return `<li><button type="button" class="start-it" data-sid="${esc(r.id)}"><span class="num">${isNaN(d)?'':esc(dLabel(ymd(d)))}</span>${f.cat?`<span class="tag">${esc(f.cat)}</span>`:''}<b>${esc(f.name||'(이름 없음)')}</b><small>${[esc(f.phone), esc(String(f.note||'').split(/\n/)[0].slice(0,60)), left?`남은 과업 ${left}`:'', esc(r.takenBy||r.owner||'')].filter(Boolean).join(' · ')}</small></button></li>`; }).join('');
+  $('#startList').innerHTML = L.slice(0,30).map(r=>{ const f=fromItem(r), left=f.tasks.filter(t=>!t.done && !t.removed).length, d=new Date(startReg(r));
+    return `<li><button type="button" class="start-it" data-sid="${esc(r.id)}"><span class="num">${isNaN(d)?'':esc((d.getFullYear()!==new Date().getFullYear()?d.getFullYear()+'. ':'')+dLabel(ymd(d)))}</span>${f.cat?`<span class="tag">${esc(f.cat)}</span>`:''}<b>${esc(f.name||'(이름 없음)')}</b><small>${[esc(f.phone), esc(String(f.note||'').split(/\n/)[0].slice(0,60)), left?`남은 과업 ${left}`:'', esc(r.takenBy||r.owner||'')].filter(Boolean).join(' · ')}</small></button></li>`; }).join('');
   $('#startHint').textContent = !typed || qd.length<startMin(qd) ? ''
     : pWaiting() ? '저장된 통화를 받는 중입니다…'
     : L.length ? `이 번호로 저장된 통화 ${L.length}건${L.length>30?' (최근 30건만 보임)':''}`
