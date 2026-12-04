@@ -338,8 +338,9 @@ html.cat-only body{background:transparent}
 html.cat-only #catalog-modal{background:transparent; padding:0}
 html.cat-only #catalog-modal .modalbox{width:100%; max-height:100vh; height:100vh; border-radius:0; box-shadow:none}
 /* 메뉴에서 연 품목관리 (?catalog=1&page=1): 팝업 모양 없이 페이지로 · × 대신 위쪽 「사유원 운영 보조 시스템」으로 메뉴에 */
-html.cat-page #catalog-modal .modalbox{max-width:none; background:var(--bg)}
+html.cat-page #catalog-modal .modalbox{max-width:1240px; background:var(--bg)}   /* 2026-12-04 운영팀 「가로로만 길다」: 큰 화면에서도 1240 까지 · 가운데 */
 html.cat-page #cat-close{display:none !important}
+@media (max-width:700px){ #catalog-modal .cattable{min-width:1100px} }   /* 휴대폰: 표만 상자 안에서 옆으로 넘김 · 칸이 좁아 글자가 잘리지 않게 */
 
 /* 날짜 칸 (사유원 운영 보조 시스템 공통: 단체 방문일과 같은 방식) */
 .dbox{position:relative;display:block;min-width:0}.dbox .dtxt{width:100%;cursor:pointer;font-variant-numeric:tabular-nums}.dbox .dtxt:not([readonly]){cursor:text}.dbox input.dpick{position:absolute!important;left:0;bottom:0;width:1px!important;height:1px!important;min-width:0!important;opacity:0;pointer-events:none;border:0!important;padding:0!important}
