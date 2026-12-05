@@ -44,7 +44,7 @@ html.smenu-open{overflow:hidden}
 header .smenu-my{flex:none;margin-left:auto;height:30px;padding:0 12px;border:1px solid var(--white-a45);background:var(--white-a12);color:var(--bg);border-radius:var(--r-7);font:600 var(--fs-13) var(--sans);cursor:pointer}
 header .smenu-my:hover{background:var(--white-a25)}
 .smenu .sm-i span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* 회색 설명은 한 줄 */
-/* ===== 헤더 왼쪽 통일 (2026-11-18): ☰ 메뉴 · 사유원 운영 보조 시스템 › 화면 이름 · 👤 이름 · 나의 할일 → 그 뒤에 화면마다 버튼 ===== */
+/* ===== 헤더 왼쪽 통일 (2026-11-18): ☰ 메뉴 · 사유원 운영 시스템 › 화면 이름 · 👤 이름 · 나의 할일 → 그 뒤에 화면마다 버튼 ===== */
 header:has(> .smenu-btn){padding:10px max(16px,env(safe-area-inset-left,0px)) !important;gap:12px !important;min-height:50px;box-sizing:border-box;align-items:center !important;flex-wrap:wrap}
 header:has(> .smenu-btn) .sys-brand{font:600 var(--fs-18) var(--serif) !important;letter-spacing:.02em;color:var(--bg)}
 header:has(> .smenu-btn) .sys-crumb{font:600 var(--fs-15) var(--sans) !important;color:var(--bg);margin-right:0 !important}
@@ -67,7 +67,7 @@ header:has(> .smenu-btn) .sy-mycnt{margin-left:0}
 /* 헤더의 한/A 버튼은 화면에서 숨김 (2026-11-18 · 한글 먼저 입력은 그대로, 한/영 키 · Shift+Space 로 바꿈) */
 header #ko-toggle,header .ko-toggle{display:none !important}
 .smenu .sm-sep{border:0;border-top:1px solid var(--line);margin:8px 6px 4px}   /* 고객 응대 보조: 아침 · 일과 중 · 하루 마무리 구분 (2026-11-19) */
-/* 맨 위 헤더(사유원 운영 보조 시스템 · 메뉴 · 나의 할일)는 스크롤해도 위에 고정 — 모든 화면 (2026-11-19) */
+/* 맨 위 헤더(사유원 운영 시스템 · 메뉴 · 나의 할일)는 스크롤해도 위에 고정 — 모든 화면 (2026-11-19) */
 body > header:first-of-type, header.sys-hd{position:sticky;top:0;z-index:12}   /* 팝업(.modal 20~ · 나의 할일 60 · 메뉴 1000)보다 아래 (2026-11-19) */
 /* ===== 매뉴얼 (2026-11-21): 헤더 맨 오른쪽 위 책 버튼 · 큰 창 (노션 매뉴얼 형식) ===== */
 header .man-btn svg{flex:none}

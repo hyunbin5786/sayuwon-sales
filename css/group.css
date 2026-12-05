@@ -967,6 +967,12 @@ li.tk.today{border-color:var(--yellow-80);background:var(--yellow-99)}
 li.tk.late{border-color:var(--red-77);background:var(--gray-96a)}
 li.tk.done{background:var(--card-2)}
 .tk-main{display:flex;align-items:center;gap:6px}
+.tk-main > .sy-drag{margin:-3px 0 -3px -5px}   /* 2026-12-05 끌어서 순서 바꾸기 손잡이 (공통 모듈 .sy-drag · 헌법 스물셋 · js/mytask.js) — 줄 높이는 그대로 */
+.tk-main > .sy-drag.off{visibility:hidden}   /* 못 끄는 줄(시각 있는 과업 · 근태): 자리만 비워 체크 칸이 같은 줄에 서게 */
+li.tk.tk-g{--tk-grip:23px}   /* 손잡이가 차지한 만큼(너비 22 − 5 + 간격 6) 아래 칸(출처 · 마감 · 세부 · 메모)도 들여 이름과 줄을 맞춤 */
+@media (max-width:700px){ li.tk.tk-g{--tk-grip:29px} }
+li.tk.tk-g > .tk-meta,li.tk.tk-g > .tk-subs{margin-left:calc(21px + var(--tk-grip))}
+li.tk.tk-g > .tk-memoin{margin-left:calc(21px + var(--tk-grip));width:calc(100% - 21px - var(--tk-grip))}
 .tk-ctl{font:inherit}
 .tk-title{border:0;background:none;padding:2px 4px;margin:0;font:600 var(--fs-13) var(--sans);color:var(--ink);text-align:left;cursor:text;border-radius:var(--r-4);flex:0 1 auto}
 .tk-title:hover{background:var(--bg)}

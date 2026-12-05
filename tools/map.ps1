@@ -14,7 +14,7 @@ function Rel([string]$p) { $p.Substring($root.Length + 1).Replace('\', '/') }
 function Cell([string]$s) { ($s -replace '\|', '\|' -replace '\r?\n', ' ').Trim() }
 # 파일 맨 위 설명: 첫 주석 줄에서 기호를 뗀 것 (JS · CSS · PS1 · SQL · HTML 주석)
 function Head-Line([string]$p, [int]$max = 170) {
-  if ($p -like "*.html") { $h = [IO.File]::ReadAllText($p, $utf8); if ($h -match "(?is)<title>(.*?)</title>") { return ($Matches[1] -replace "s*·s*사유원 운영 보조 시스템s*$", "").Trim() }; return "" }
+  if ($p -like "*.html") { $h = [IO.File]::ReadAllText($p, $utf8); if ($h -match "(?is)<title>(.*?)</title>") { return ($Matches[1] -replace "s*·s*사유원 운영 시스템s*$", "").Trim() }; return "" }
   foreach ($l in ([IO.File]::ReadAllLines($p, $utf8) | Select-Object -First 12)) {
     $t = $l.Trim().TrimStart([char]0xFEFF)
     if ($t -match '^(//|/\*|\*|#|--|<!--)\s*(.*)$') {

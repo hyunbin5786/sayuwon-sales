@@ -9,7 +9,7 @@ $todo = New-Object Collections.Generic.List[string]; $note = New-Object Collecti
 function Row([string]$name, [string]$state, [string]$text) { '{0}  {1,-14} {2}' -f $state, $name, $text }
 $OK = '[ 좋음 ]'; $NO = '[ 할 일 ]'; $IN = '[ 참고 ]'
 
-'사유원 운영 보조 시스템 · 상태 점검  (' + (Get-Date -Format 'yyyy-MM-dd HH:mm') + ')'
+'사유원 운영 시스템 · 상태 점검  (' + (Get-Date -Format 'yyyy-MM-dd HH:mm') + ')'
 ''
 # ---- Git ----
 $git = Get-Command git -ErrorAction SilentlyContinue
