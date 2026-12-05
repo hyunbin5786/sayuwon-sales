@@ -710,6 +710,9 @@ function mentPaint(){ const box=$('#mentList'); if(!box || !mentItems) return;  
   box.innerHTML = L.length ? L.map(m=>`<li${on.has(m.id)?' class="on"':''}><label title="${esc(String(m.body||'').slice(0,300))}"><input type="checkbox" data-mck="${esc(m.id)}"${on.has(m.id)?' checked':''}><span>${esc(mentTtl(m))}</span></label></li>`).join('')
     : `<li class="empty">${q?'찾은 멘트가 없습니다.':'멘트가 없습니다.'}</li>`; }
 $('#mentQ').addEventListener('input', mentPaint);
+//  멘트 화면에서 더하기 · 지우기 · 순서 · ★ 를 바꾸면: 같은 브라우저의 다른 창이면 바로(멘트 화면이 이 브라우저 사본 sy_ment_cache 를 고침 → storage 이벤트), 다른 컴퓨터면 바뀜 알림(onRev → pull → mentRows) · 창으로 돌아올 때 · 30초마다 (2026-12-05 운영팀 「삭제 · 추가 · 순서도 연동되는지」)
+window.addEventListener('storage', e=>{ if(!/(^|:)sy_ment_cache$/.test(String(e.key||''))) return;   // 열쇠 앞에 mock: · test: 가 붙음(js/common.js 칸막이) — 읽기는 SY.readJSON 이 제 것으로
+  const v=SY.readJSON('sy_ment_cache', null); if(Array.isArray(v)){ mentItems=v; mentPaint(); if(mentAlW && !mentAlW.root.hidden) mentAlRows(); } });
 $('#mentList').addEventListener('change', e=>{ const c=e.target.closest('[data-mck]'); if(!c) return; const id=c.dataset.mck, m=mentItems.find(x=>x.id===id); if(!m) return;
   if(c.checked){
     if(!SY_AUTO.isOn('mentask')){ c.checked=false; toast('전화응대 멘트 과업 알림이 꺼져 있습니다 (머리줄 「알림」).'); return; }
