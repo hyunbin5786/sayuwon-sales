@@ -299,9 +299,15 @@ html.p-start #startBox{display:flex;flex-direction:column;justify-content:center
 .mt-sadd input{flex:1;min-width:0;border-style:dashed}
 .mt-sadd .btn{flex:none}
 #syMentAl .sy-setwin{--set-w:900px}
+/* 멘트 목록은 창 아래 끝까지 (2026-12-05 운영팀 「멘트 과업 아래에 여백 · 스크롤을 더 길게」): 항목이 창 높이를 채우고, 목록은 그 칸 안에 붙여 높이를 차지하지 않음 — 오른쪽 편집이 더 길면 그만큼 함께 늘고 창이 스크롤 */
+#syMentAl .sy-setsec[data-sec="ment"]:not([hidden]){min-height:100%;display:flex;flex-direction:column}
+#syMentAl .mt-two{flex:1 0 auto;align-items:stretch}
+#syMentAl .mt-side{position:relative;min-height:260px}
+#syMentAl .mt-list{position:absolute;left:0;right:0;top:calc(var(--field-h) + 8px);bottom:0;max-height:none}
 @media (max-width:700px){
   .mt-two{grid-template-columns:minmax(0,1fr)}
-  .mt-list{max-height:220px}
+  .mt-list,#syMentAl .mt-list{position:static;max-height:220px}
+  #syMentAl .mt-side{position:static;min-height:0}
   .mt-f2{grid-template-columns:minmax(0,1fr)}
 }
 .mt-on{display:flex;align-items:center;gap:8px;font-size:var(--fs-13);font-weight:600;color:var(--ink);cursor:pointer;width:max-content}
