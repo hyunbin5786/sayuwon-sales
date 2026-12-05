@@ -74,7 +74,7 @@ window.syMyPop = (function(){
       {sub:'운영 참고 자료'}, {...I('work.html','근무일정표'), login:1}, I('lost.html','분실물 찾기'),I('accident.html','사고현황 접수'), {...I('stock.html','재고관리'), login:1}, {...I('fuel.html','유류비 지불증'), login:1}, I('promo.html','기업 프로모션 할인') ]},   // 근무일정표 맨 위 (2026-12-01 운영팀 요청)   // 스마트스토어 발송 보고는 메뉴에서 뺌 (2026-11-24 · 스마트스토어 판매는 재고관리에서 기록)
     {k:'pr', t:'홍보 보조', login:1, items:[ I('press.html','홍보 기자 리스트') ]},   // 2026-11-24 · 기능은 나중에 (지금은 준비 중 페이지)
     {k:'manual', t:'매뉴얼', login:1, items:[ I('manual.html','고객 응대 매뉴얼') ]},   // 2026-11-24 홍보 보조 아래 · 보기 · 찾기 · 안내문 올리기 · 반영은 한 화면(manual.html)에서
-    {k:'set', t:'기타 설정', login:1, items:[ I('./#catalog','품목관리','', 'catalog'), I('./#members','멤버관리','', 'members'), I('memberview.html','멤버 조회'), {key:'menucfg', b:'메뉴 설정', cfgBtn:1} ]},   // 멤버 조회 = 보기만 (기본 = 모바일만 · DEF) · 2026-12-04 이름 + 전화번호로 로그인하게 되어 로그인한 사람만(guest 뺌 · 메뉴 설정에서 「로그인 없이」를 켜 두었으면 눌렀을 때 첫 화면 로그인으로) · 2026-12-04 운영 참고 자료에서 기타 설정으로 옮김(운영팀 「기타설정으로 따로 · 로그인 전 메뉴들에서도」) · guest = 로그인 전 ☰ 메뉴 · 첫 화면 로그인 전 바로가기에도 「기타 설정」 묶음으로
+    {k:'set', t:'기타 설정', login:1, items:[ I('./#catalog','품목관리','', 'catalog'), I('./#members','멤버관리','', 'members'), I('memberview.html','멤버 조회'), {key:'menucfg', b:'메뉴설정', cfgBtn:1} ]},   // 멤버 조회 = 보기만 (기본 = 모바일만 · DEF) · 2026-12-04 이름 + 전화번호로 로그인하게 되어 로그인한 사람만(guest 뺌 · 메뉴 설정에서 「로그인 없이」를 켜 두었으면 눌렀을 때 첫 화면 로그인으로) · 2026-12-04 운영 참고 자료에서 기타 설정으로 옮김(운영팀 「기타설정으로 따로 · 로그인 전 메뉴들에서도」) · guest = 로그인 전 ☰ 메뉴 · 첫 화면 로그인 전 바로가기에도 「기타 설정」 묶음으로
   ];
   // 개발 중 기능 (2026-11-25): 배포 사이트에서는 메뉴에서 아예 뺌 (테스트 사이트에만 있음 · js/common.js SY_DEV.DEV_PAGES) · 다 빠진 묶음(홍보 보조 · 매뉴얼 등)도 안 보임
   if(typeof SY_DEV!=='undefined' && SY_DEV.isProd){ G.forEach(g=>{ g.items=g.items.filter(i=>!(i.href && SY_DEV.off(i.href))); }); for(let i=G.length-1;i>=0;i--) if(!G[i].items.some(x=>x.href || x.chips)) G.splice(i,1); }
@@ -203,7 +203,7 @@ window.syMyPop = (function(){
   const mcTeamBtn = (k, label, ids, was) => SY.whoBtn({sel:ids.map(id=>(mcTeams.find(t=>t.id===id)||{}).name).filter(Boolean), names:mcTeams.map(t=>t.name), def:'모두', what:'팀', cls:'sy-sel smc-tb',
     attrs:`data-smteam="${esc(k)}" data-ids="${esc(ids.join(','))}" data-was="${esc(was==null ? ids.join(',') : was)}" aria-label="${esc(label)} 볼 수 있는 팀"`});
   const mcTeamTd = it => `<td class="smc-team">${typeof SY_TEAM!=='undefined' && SY_TEAM.EXEMPT[it.key] ? '<span class="smc-all">모두</span>' : mcTeams.length ? mcTeamBtn(it.key, it.b, mcTeamIds(it.key)) : '<span class="smc-all">모두</span>'}</td>`;
-  const mcHelp = () => `<p>팀을 고르면 그 팀 멤버(로그인한 사람)에게만 메뉴에 보이고, 주소로 열어도 막힙니다.</p><ul><li>아무 팀도 고르지 않으면 모두에게 보입니다.</li><li>한 사람이 여러 팀이면 그 팀 가운데 하나만 맞아도 보입니다.</li><li>로그인하지 않은 사람에게는 「로그인 없이」 칸대로 보입니다.</li><li>첫 화면 · 멤버관리 · 품목관리 · 메뉴 설정 · 나의 할일은 늘 모두에게 보입니다.</li><li>화면만 가립니다 — 다른 화면에서 쓰는 자료는 그대로입니다.</li></ul>`;
+  const mcHelp = () => `<p>팀을 고르면 그 팀 멤버(로그인한 사람)에게만 메뉴에 보이고, 주소로 열어도 막힙니다.</p><ul><li>아무 팀도 고르지 않으면 모두에게 보입니다.</li><li>한 사람이 여러 팀이면 그 팀 가운데 하나만 맞아도 보입니다.</li><li>로그인하지 않은 사람에게는 「로그인 없이」 칸대로 보입니다.</li><li>첫 화면 · 멤버관리 · 품목관리 · 메뉴설정 · 나의 할일은 늘 모두에게 보입니다.</li><li>화면만 가립니다 — 다른 화면에서 쓰는 자료는 그대로입니다.</li></ul>`;
   document.addEventListener('sy-who', e=>{ const d=e.detail||{}, k=d.ds && d.ds.smteam; if(k==null || !mc || !d.el) return;
     const ids=(d.list||[]).map(n=>(mcTeams.find(t=>t.name===n)||{}).id).filter(Boolean), td=d.el.closest('td'); if(!td) return;
     td.innerHTML=mcTeamBtn(k, (d.el.getAttribute('aria-label')||'').replace(/ 볼 수 있는 팀$/,''), ids, d.ds.was||''); mcDirty(); });
@@ -212,8 +212,8 @@ window.syMyPop = (function(){
     // 받는 동안: 창을 먼저 띄우고 표 자리에 스켈레톤 (2026-11-27 · 예전에는 받을 때까지 아무것도 안 떴음) — 그사이 닫았으면 다시 띄우지 않음
     //  2026-12-05: 「내 메뉴」(사람마다 별표 · 순서 · 바로 저장 · PC · 휴대폰) + 「모두에게 보일 메뉴」(아래 표 · 「저장」 · PC 만) 한 창 — 「저장」 단추는 「모두에게 보일 메뉴」 항목을 볼 때만 보임(onShow)
     const admin=!MQ.matches, saveVis = k => { const sv=mc && mc.querySelector('[data-smcsave]'), er=mc && mc.querySelector('#smcErr'), on=!/^my:/.test(k||''); if(sv) sv.hidden=!on; if(er) er.hidden=!on; const tp=mc && mc.querySelector('.sy-settop'); if(tp) tp.style.display = admin ? '' : 'none'; };   // 휴대폰(관리 표 없음)은 맨 아래 단추 줄도 숨김
-    mcApi = SY.settings({id:'smcSet', title:'메뉴 설정', top:'<span class="smc-err" id="smcErr"></span><button type="button" class="smc-b" data-smcsave disabled>저장</button>',
-      sections: mySecs().concat(admin ? [{key:'load', label:'불러오는 중', group:ALL_GRP, html:mcTable(SY.skel('table', 8, {cols:4, label:'메뉴 설정을 불러오는 중'}))}] : []), onShow:saveVis});
+    mcApi = SY.settings({id:'smcSet', title:'메뉴설정', top:'<span class="smc-err" id="smcErr"></span><button type="button" class="smc-b" data-smcsave disabled>저장</button>',
+      sections: mySecs().concat(admin ? [{key:'load', label:'불러오는 중', group:ALL_GRP, html:mcTable(SY.skel('table', 8, {cols:4, label:'메뉴설정을 불러오는 중'}))}] : []), onShow:saveVis});
     mc=mcApi.root; saveVis(mc.querySelector('.sy-setwin').dataset.setOn);
     if(first){ mc.classList.add('smc-wrap');
       mc.addEventListener('click', e=>{ if(e.target.closest('[data-smcsave]')) mcSave();
@@ -230,7 +230,7 @@ window.syMyPop = (function(){
     try{ const j=await SY.list(), it=(j.items||[]).find(x=>x && x.id===SY_TEAM.ID && !x.deleted); mcTeams=SY_TEAM.list(JSON.parse((it && it.history)||'null')).map(t=>({id:t.id, name:t.name})); }catch(_){}   // 팀 목록 (팀 권한 칸)
     if(mc.hidden) return;
     SY.settings({id:'smcSet', sections: mySecs().concat(mcRows().map((g,i)=>({key:'g'+i, label:g.t, group:ALL_GRP, html: mcTable(g.items.map(it=>`<tr><td>${esc(it.b)}</td>`
-          + ['pc','m'].map(f=>{ const lock=it.key==='menucfg'; return `<td><input type="checkbox" data-smck="${esc(it.key)}|${f}" aria-label="${esc(it.b)} ${f==='pc'?'PC':'모바일'}"${lock || cfgOf(it.key, f) ? ' checked' : ''}${lock ? ' disabled title="메뉴 설정은 늘 보입니다"' : ''}></td>`; }).join('')
+          + ['pc','m'].map(f=>{ const lock=it.key==='menucfg'; return `<td><input type="checkbox" data-smck="${esc(it.key)}|${f}" aria-label="${esc(it.b)} ${f==='pc'?'PC':'모바일'}"${lock || cfgOf(it.key, f) ? ' checked' : ''}${lock ? ' disabled title="메뉴설정은 늘 보입니다"' : ''}></td>`; }).join('')
           + `<td><input type="checkbox" data-smck="${esc(it.key)}|g" aria-label="${esc(it.b)} 로그인 없이"${cfgOf(it.key, 'g') ? ' checked' : ''}></td>${mcTeamTd(it)}</tr>`).join(''))}))), onShow:saveVis});
     mc.querySelectorAll('.smc-team .sy-help').forEach(b=>SY.help(b, mcHelp));  saveVis(mc.querySelector('.sy-setwin').dataset.setOn);
     mc.querySelector('#smcErr').textContent = fresh ? '' : '서버(Cloudflare)가 아직 예전 코드라 설정을 불러오지 못했습니다 — 저장해도 로그인하지 않은 화면에는 적용되지 않을 수 있습니다.';
@@ -242,7 +242,7 @@ window.syMyPop = (function(){
     mc.querySelectorAll('[data-smteam]').forEach(b=>{ const k=b.dataset.smteam, ids=(b.dataset.ids||'').split(',').filter(Boolean), o={...(next[k]||{})}; if(ids.length) o.t=ids; else delete o.t; next[k]=o; });   // 볼 수 있는 팀 (빈 = 모두)
     const errEl=mc.querySelector('#smcErr'), sv=mc.querySelector('[data-smcsave]'); errEl.textContent=''; sv.disabled=true;
     try{ const now=new Date().toISOString(), me=((typeof SY!=='undefined' && SY.user && SY.user()) || {}).name || '';
-      await SY.call({action:'put', item:{id:'menudb', callType:'메뉴설정', saved:now, takenBy:me, owner:'', summary:'메뉴 설정 (PC · 모바일 · 로그인 없이 보일 메뉴)', history:JSON.stringify({cfg:next, at:now, by:me})}});
+      await SY.call({action:'put', item:{id:'menudb', callType:'메뉴설정', saved:now, takenBy:me, owner:'', summary:'메뉴설정 (PC · 모바일 · 로그인 없이 보일 메뉴)', history:JSON.stringify({cfg:next, at:now, by:me})}});
       cfg=next; try{ localStorage.setItem('sy_menu_cfg', JSON.stringify(cfg)); }catch(_){} draw(); document.dispatchEvent(new Event('sy-menucfg')); mc.hidden=true; }
     catch(e){ errEl.textContent='저장하지 못했습니다: '+(e.code==='bad_key' ? '로그인을 다시 해 주세요' : (e.code || e.message || e)); }
     sv.disabled=false; }
