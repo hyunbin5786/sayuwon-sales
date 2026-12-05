@@ -267,12 +267,39 @@ html.p-start #startBox{display:flex;flex-direction:column;justify-content:center
 .ment-ck span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ment-ck li.on span{font-weight:700;color:var(--pine)}
 .ment-ck .empty{padding:8px 4px;color:var(--muted);font-size:var(--fs-13)}
-/* 알림 창 「멘트 과업」 (멘트마다 넣을 과업 이름 · 마감 · 담당) */
+/* 알림 창 「멘트 과업」 — 왼쪽 멘트 목록 · 오른쪽 고른 멘트의 과업 이름 · 마감 · 담당 · 세부 과업 */
 .mt-cfg-q{display:block;width:100%;box-sizing:border-box;height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-6);padding:0 8px;font:var(--fs-13) var(--sans);margin:0 0 8px}
-.mt-cfg{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
-.mt-cfg th{text-align:left;font-weight:600;color:var(--muted);padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
-.mt-cfg td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
-.mt-cfg td.nm{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
-.mt-cfg input[data-mtt]{width:100%;min-width:140px;box-sizing:border-box;height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-6);padding:0 8px;font:var(--fs-13) var(--sans)}
-.mt-cfg .sy-sel{width:auto}
-#syMentAl .sy-setwin{--set-w:960px}
+.mt-two{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;align-items:start}
+.mt-side{min-width:0}
+.mt-list{list-style:none;margin:0;padding:0;max-height:420px;overflow-y:auto;border:1px solid var(--line);border-radius:var(--r-6)}
+.mt-list li{border-top:1px solid var(--line)}
+.mt-list li:first-child{border-top:0}
+.mt-list .empty{padding:8px;color:var(--muted);font-size:var(--fs-13)}
+.mt-it{display:block;width:100%;text-align:left;border:0;background:var(--card);padding:7px 10px;cursor:pointer;font:var(--fs-13) var(--sans);color:var(--ink);min-width:0}
+.mt-it:hover{background:var(--card-2)}
+.mt-it.on{background:var(--pine-soft)}
+.mt-it b,.mt-it small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mt-it b{font-weight:600}
+.mt-it small{font-size:var(--fs-12);color:var(--muted);margin-top:2px}
+.mt-ed{min-width:0;display:flex;flex-direction:column;gap:12px}
+.mt-ed .empty{color:var(--muted);font-size:var(--fs-13);margin:0}
+.mt-ed-h{margin:0;font:600 var(--fs-15) var(--sans);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mt-f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.mt-f>span{font-size:var(--fs-12);color:var(--muted);font-weight:600}
+.mt-f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mt-f input,.mt-sadd input{width:100%;box-sizing:border-box;height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-6);padding:0 8px;font:var(--fs-13) var(--sans);background:var(--white)}
+.mt-f input:focus,.mt-sadd input:focus{outline:none;border-color:var(--pine)}
+.mt-f .sy-sel{width:100%}
+.mt-subs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.mt-subs:empty{display:none}
+.mt-subs li{display:flex;align-items:center;gap:4px}
+.mt-subs li input{flex:1;min-width:0}
+.mt-sadd{display:flex;gap:6px}
+.mt-sadd input{flex:1;min-width:0;border-style:dashed}
+.mt-sadd .btn{flex:none}
+#syMentAl .sy-setwin{--set-w:900px}
+@media (max-width:700px){
+  .mt-two{grid-template-columns:minmax(0,1fr)}
+  .mt-list{max-height:220px}
+  .mt-f2{grid-template-columns:minmax(0,1fr)}
+}
