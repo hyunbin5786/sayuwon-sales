@@ -420,4 +420,7 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-skl .wk-clk-go .sy-skel-b{height:var(--btn-h);border-radius:var(--btn-r)}
 .wk-skl .wk-cd{cursor:default}
 .wk-skl .wk-cd .sy-skel-b{margin:3px auto 0}
-.wk-skl .wk-mdh .sy-skel-b{flex:none}
+.wk-skl .wk-mdh .sy-skel-b{flex:none}/* 근무 규칙 · × 로 뺀 사람 줄 (흐리게 · 「되살리기」 · 2026-12-05) */
+.wk-rout td{background:var(--card-2);color:var(--muted)}
+.wk-rout .wk-rn{text-decoration:line-through}
+.wk-routt{text-align:center;font-size:var(--fs-12)}
