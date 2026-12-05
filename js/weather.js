@@ -84,6 +84,7 @@
   //  기상청 「1mm 미만」은 서버가 0.5 로 줌 → 「<1」
   const hr = (v, src) => !(v>0) ? '' : src==='kma' && v<1 ? '<1' : mm(v);
   const hrMm = (v, src) => { const t=hr(v, src); return t==='<1' ? '1mm 미만' : t ? t+'mm' : ''; };
+  const hrShort = (v, src) => { const t=hr(v, src); return t ? t+'mm' : ''; };   // 전국 목록 · 지도 이름 = 「<1mm」 (시간 표의 「<1」과 같은 모양 · 2026-12-05 운영팀 「울산만 글씨가 이상해 · 다른 곳이랑 서식 맞추기」)
   const atLabel = t => { const d=new Date(t+9*36e5); return `${d.getUTCMonth()+1}/${d.getUTCDate()} ${String(d.getUTCHours()).padStart(2,'0')}:${String(d.getUTCMinutes()).padStart(2,'0')}`; };   // 받아 온 시각 「12/5 14:30」
   const deg = v => `${Math.round(v)}°`;
 
@@ -95,7 +96,7 @@
     const j=await SY.call({action:'weather'});
     const rows=(j.here||[]).map(o=>{ const [w,n]=kmaWx(o.sky, o.pty); return {h:o.h, t:o.t, f:feels(o.t, o.rh, o.ws), rh:o.rh, p:o.p||0, pd:/미만/.test(o.pt||'') ? '<1' : (o.p>0 ? mm(o.p) : ''), w, n, ws:o.ws, wd:o.wd}; });
     if(!rows.length) throw new Error('empty');
-    const nat = j.nat ? j.nat.filter(n=>!n.err).map(n=>{ const [w,nm]=kmaWx(n.sky, n.pty), pm=n.pm!=null ? n.pm : (n.p||0); return {k:n.k, p:pm, pd:hrMm(pm, 'kma'), w, n:nm, hi:n.hi, lo:n.lo}; }) : null;   // p = 시간당 최대 (서버 api 23 의 pm · 예전 서버는 합 p)
+    const nat = j.nat ? j.nat.filter(n=>!n.err).map(n=>{ const [w,nm]=kmaWx(n.sky, n.pty), pm=n.pm!=null ? n.pm : (n.p||0); return {k:n.k, p:pm, pd:hrShort(pm, 'kma'), w, n:nm, hi:n.hi, lo:n.lo}; }) : null;   // p = 시간당 최대 (서버 api 23 의 pm · 예전 서버는 합 p)
     return {at:Date.now(), got:j.at||Date.now(), day:todayYmd(), rows, nat, warn:Array.isArray(j.warn) ? j.warn : null, src:'kma'};   // warn = 군위에 걸린 기상특보 이름들 (서버 api 20 · 못 받으면 null) · got = 서버가 기상청에서 받아 온 시각(서버 30분 기억)
   }
   const OM = 'https://api.open-meteo.com/v1/forecast';
@@ -111,7 +112,7 @@
     if(rows.some(r=>r.p>0 || wmoWet(r.c))){
       const J=await getJ(omUrl(REG.map(r=>r[3]).join(','), REG.map(r=>r[4]).join(','), 'temperature_2m,precipitation,weather_code')), A=Array.isArray(J) ? J : [J];
       nat=REG.map((r,i)=>{ const rs=pick((A[i]||{}).hourly||{time:[]}, ['temperature_2m','precipitation','weather_code']), T=rs.map(x=>x.temperature_2m), c=rs.length ? Math.max(...rs.map(x=>x.weather_code)) : 0, p=Math.max(0, ...rs.map(x=>x.precipitation||0));   // 시간당 최대
-        return {k:r[0], p, pd:hrMm(p, 'om'), w:wmoKind(c), n:wmoName(c), hi:T.length?Math.max(...T):null, lo:T.length?Math.min(...T):null}; });
+        return {k:r[0], p, pd:hrShort(p, 'om'), w:wmoKind(c), n:wmoName(c), hi:T.length?Math.max(...T):null, lo:T.length?Math.min(...T):null}; });
     }
     const now=Date.now(); return {at:now, got:now, day:todayYmd(), rows, nat, src:'om'};
   }
