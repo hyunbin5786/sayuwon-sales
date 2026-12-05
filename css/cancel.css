@@ -195,7 +195,7 @@
 @media (min-width:1001px){
   body{height:100vh;display:flex;flex-direction:column;overflow:hidden}
   body > header{flex:0 0 auto}
-  .cx-main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;box-sizing:border-box}
+  .cx-main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;box-sizing:border-box;width:100%;align-items:stretch}   /* width:100% · align-items:stretch — 좌우 여백 auto · prep.css 의 align-items:start 라 내용만큼 줄어들던 것(불러오는 동안 · 빈 목록에서 상자가 좁았다가 표가 뜨면 넓어짐)을 막음 */
   .cx-cols{flex:1 1 auto;min-height:0;align-items:stretch;grid-template-rows:minmax(0,1fr)}
   #pReq{position:static;max-height:none}
   #pList{display:flex;flex-direction:column;overflow:hidden}

@@ -387,7 +387,8 @@
           : r.doc && r.doc!=='받음' ? `<div class="cx-files"><i class="doc">${esc(r.doc)}</i>${up}</div>`
           : r.doc==='받음' ? `<div class="cx-files">${up}</div>` : '필요 없음', 'c-doc')
       + td('acc', (r.pay || r.acc) ? `${r.pay?`<span class="cx-pay" title="${esc(r.payTxt||'')}">${esc(r.pay)}</span>`:''}${r.pay!=='신용카드' && r.acc ? `${r.pay?' ':''}<small>(${esc(r.acc)})</small>` : ''}` : '', 'c-acc')   // 결제수단 (환불 계좌를 넣었으면 괄호 안에 · 2026-11-30)
-      + td('req', `${esc(r.by||'')}${r.at?`<br><small>${esc(atLab(r.at))}</small>`:''}${r.edited?`<br><small>고침 ${esc(r.edited.by||'')}</small>`:''}`, 'c-req')
+      // 「요청」 칸 (2026-12-05 운영팀 「고친 사람 이름이랑 MM/DD(요일) HH:MM 이렇게만」): 고쳤으면 고친 사람 · 고친 시각, 아니면 요청한 사람 · 요청 시각 — 이름 한 줄 + 시각 한 줄
+      + td('req', (w=>`${esc(w.by||'')}${w.at?`<br><small>${esc(atLab(w.at))}</small>`:''}`)(r.edited && (r.edited.by || r.edited.at) ? {by:r.edited.by||r.by, at:r.edited.at||r.at} : r), 'c-req')
       + ownCell(r) + `</tr>`;
   }
   $('#q').addEventListener('input', render);
