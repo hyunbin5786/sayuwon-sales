@@ -346,7 +346,7 @@
   //  같은 이름끼리 한 묶음 (2026-11-30 운영팀 요청 — 줄마다 따로면 목록이 너무 길어서): 이름 칸(성명 · 예약자 등)의 글자 — 「사람(기관)」이면 괄호 안 — 이 같으면 한 묶음.
   //  묶음 줄 = 이름 · 건수 · 인원 합 · 매출 합 · 여행사 고르기(묶음 전체에) / 누르면 그 아래에 줄마다 방문일 · 적힌 글 · 인원 · 매출 (전산에서 찾아 확인하려고)
   let LG=[];   // [{name, rows:[likeList 항목]}] — 창을 열 때 만듦
-  const dl = d => d ? `${d} (${'일월화수목금토'[new Date(d+'T00:00').getDay()]})` : '-';
+  const dl = d => d ? `${d} (${SY.DOW[new Date(d+'T00:00').getDay()]})` : '-';
   function likeGroups(L){ const nc=[...X.textCols].find(i=>/(성명|이름|예약자|단체|업체|여행사|고객)/.test(X.head[i] || '')) ?? [...X.textCols][0], M=new Map();
     L.forEach(x=>{ const s=String(nc!=null ? x.row[nc] ?? '' : '').trim(), m=s.match(/[(（]([^)）]+)[)）]/), out=m ? s.replace(m[0], ' ').replace(/\s+/g, ' ').trim() : '', base=(m ? (out && (x.sg || AG.agencyLike(out)) ? out : m[1]) : s).trim() || x.t, k=ns(base) || ns(x.t);   // 「여행사(사람)」이면 괄호 밖 (2026-12-01 · 전에는 늘 괄호 안이라 「낯선트레킹(사람)」이 사람 이름으로 묶임)
       let g=M.get(k); if(!g){ g={name:base, rows:[]}; M.set(k, g); } g.rows.push(x); });

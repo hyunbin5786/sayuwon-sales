@@ -414,7 +414,6 @@ README 에는 고객 자료 · 직원 이름 · 사번 · 열쇠를 적지 않�
 - **운영보조 화면(분실물 · 사고 · 재고 · 스마트스토어)의 제목 글자는 HTML 이 아니라 `js/opsboard.js` 가 그 화면 파일의 `OPS_PAGE.title` 로 넣는다** (자리는 HTML 의 `.b-head`). 분실물은 휴대폰 폭(700px 아래)에서 `js/lostm.js` 가 다른 첫 화면을 보인다 — **휴대폰으로 쓰는 화면은 좁은 폭으로도 확인한다.**
 - **품목 · 가격 목록은 `document/js/document.js` 안에 있고**, 세 곳이 그 파일을 글자로 읽어 간다: `js/group/10-price.js` · `js/opslib.js` · `document/js/request.js`. 품목 목록의 모양을 바꾸면 셋 다 본다.
 - **단체 할인율 규칙이 두 벌이다**: 단체 화면 `js/group/10-price.js` 의 `groupRate` (0명 0% · 1~19명 5% · 20명부터 10% · **전체 인원이 아니라 그 품목 줄의 인원** 기준) 와 견적서 화면 `document/js/document.js` 의 `autoRate`. 규칙을 바꾸면 둘 다 고친다. 금액 · 할인처럼 돈이 걸린 규칙은 답하기 전에 부르는 곳까지 확인한다.
-- **네이버 엑셀 읽기(비밀번호 풀기 · 취소 계산)가 두 벌이다**: `js/naver.js` 와 `js/naverxl.js`. 한쪽을 고치면 다른 쪽도 본다.
 - **전산 방문자내역 엑셀을 읽는 코드가 두 벌이다**: 다음날 준비 `js/prep.js` 의 `parseVisitors`(HTML 표를 직접 읽음 · 열이 정해져 있음 · 상품 여러 줄의 인원을 모두 더함) 와 협업 여행사 집계 `js/agency.js` 의 `readSheet`(엑셀 읽기 도구로 어떤 표든 읽고 칸을 미리 보기에서 고름 · 여러 줄의 인원은 다음날 준비와 같이 모두 더함). 전산의 열이 바뀌면 둘 다 본다.
 - **전산 예약 글(관리자 사이트의 예약 화면 복사)을 읽는 코드가 여러 벌이다**: 단체 `js/group/11-erp-paste.js` 의 `parseErp` · 개인고객 `js/personal.js` 의 `parseAdminText` · 사고현황 `js/accident.js` 의 `accErpApply` · 예약 취소 요청 `js/cancel.js` 의 `parseErpCx`(예약번호 · 결제수단까지 읽음). 화면마다 채우는 칸이 달라 따로 있다 — 전산 화면의 모양이 바뀌면 넷 다 본다.
 - **작은 도구가 파일마다 따로 있기도 하다**: `esc` · `toast` · 날짜 글자 등. 공통은 `js/common.js` 의 `SY.*` 이고, 새로 만들 때는 그것을 쓴다. `js/naver.js` 는 옮겨 온 화면이라 자기 것만 쓴다.

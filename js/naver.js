@@ -1,4 +1,4 @@
-// ===== 네이버 예약 → 사유원 전산 이관 (naver.html · 2026-11-19) — 원래 따로 있던 사이트를 옮겨 온 것이라 작은 도구($ · esc · toast)를 이 파일 안에 따로 둠. 엑셀 비밀번호 풀기는 js/naverxl.js(예약 현황 공유)에도 같은 코드가 있음 =====
+// ===== 네이버 예약 → 사유원 전산 이관 (naver.html · 2026-11-19) — 원래 따로 있던 사이트를 옮겨 온 것이라 작은 도구($ · esc · toast)를 이 파일 안에 따로 둠. 엑셀 비밀번호 풀기 · 취소 조합 · 공휴일 · 기본 가격은 js/naverxl.js(예약 현황 공유와 같이 씀 · naver.html 이 이 파일보다 먼저 읽음) =====
 /* ---------- 공통 ---------- */
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -77,13 +77,8 @@ document.addEventListener('click', e => {
 const state = { rows: [], refunds: [], final: [], finalEdits: {} };
 
 /* ---------- 오늘 날짜 기준 평일/주말 (모든 단계 공통) ---------- */
-// 공휴일·대체공휴일 (주말에 겹치는 날은 생략). 해마다 추가 필요
-const HOLIDAYS = {
-  '2026-01-01': '신정', '2026-02-16': '설날 연휴', '2026-02-17': '설날', '2026-02-18': '설날 연휴',
-  '2026-03-02': '삼일절 대체공휴일', '2026-05-05': '어린이날', '2026-05-25': '부처님오신날 대체공휴일',
-  '2026-06-03': '지방선거', '2026-08-17': '광복절 대체공휴일', '2026-09-24': '추석 연휴', '2026-09-25': '추석',
-  '2026-10-05': '개천절 대체공휴일', '2026-10-09': '한글날', '2026-12-25': '성탄절',
-};
+// 공휴일·대체공휴일 목록은 js/naverxl.js 하나에 (예약 현황 공유와 같이 씀 · 해마다 그 파일에 추가)
+const HOLIDAYS = NaverXL.HOLIDAYS;
 const WEEKDAYS = ['일','월','화','수','목','금','토'];
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 function autoDayType(d){
@@ -347,52 +342,9 @@ $('file2').onchange = e => e.target.files[0] && readSheet(e.target.files[0]);
 /* 암호 걸린 엑셀(Office Agile 암호화: AES + SHA-512) 풀기 — 브라우저 Web Crypto 사용 */
 const PW_KEY = 'sayuwon.xlsxPassword';
 try { $('pw2').value = localStorage.getItem(PW_KEY) || ''; } catch {}
-const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-const concatBytes = (...arrs) => { const out = new Uint8Array(arrs.reduce((n, a) => n + a.length, 0)); let o = 0; for (const a of arrs) { out.set(a, o); o += a.length; } return out; };
-const u32le = n => new Uint8Array([n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255]);
-const hashOf = (alg, data) => crypto.subtle.digest(alg, data).then(b => new Uint8Array(b));
-const fitLen = (h, n, pad = 0x36) => { const out = new Uint8Array(n).fill(pad); out.set(h.slice(0, n)); return out; };
-// 패딩 없는 AES-CBC 복호화 (Web Crypto는 PKCS7만 지원하므로 패딩 블록을 덧붙여 처리)
-async function aesCbcRaw(keyBytes, iv, data){
-  const key = await crypto.subtle.importKey('raw', keyBytes, 'AES-CBC', false, ['encrypt', 'decrypt']);
-  const last = data.slice(data.length - 16);
-  const padBlock = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-CBC', iv: last }, key, new Uint8Array(16).fill(16))).slice(0, 16);
-  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-CBC', iv }, key, concatBytes(data, padBlock)));
-}
-async function decryptXlsx(bytes, password){
-  const cfb = XLSX.CFB.read(bytes, { type: 'array' });
-  const info = XLSX.CFB.find(cfb, 'EncryptionInfo')?.content;
-  const pkg = XLSX.CFB.find(cfb, 'EncryptedPackage')?.content;
-  if (!info || !pkg) throw new Error('암호화된 엑셀 형식이 아닙니다');
-  if (!(info[0] === 4 && info[2] === 4)) throw new Error('지원하지 않는 암호화 방식입니다');
-  const xml = new DOMParser().parseFromString(new TextDecoder().decode(new Uint8Array(info).slice(8)), 'application/xml');
-  const kd = xml.getElementsByTagName('keyData')[0];
-  const ek = [...xml.getElementsByTagName('*')].find(e => e.localName === 'encryptedKey');
-  const alg = a => ({ SHA512: 'SHA-512', SHA384: 'SHA-384', SHA256: 'SHA-256', SHA1: 'SHA-1' })[a.getAttribute('hashAlgorithm')];
-  const hAlg = alg(ek), keyLen = Number(ek.getAttribute('keyBits')) / 8, spin = Number(ek.getAttribute('spinCount'));
-  // 비밀번호 → 키 (spinCount 만큼 반복 해시)
-  const pwBytes = new Uint8Array(password.length * 2);
-  for (let i = 0; i < password.length; i++) { const c = password.charCodeAt(i); pwBytes[i*2] = c & 255; pwBytes[i*2+1] = c >> 8; }
-  let h = await hashOf(hAlg, concatBytes(b64(ek.getAttribute('saltValue')), pwBytes));
-  for (let i = 0; i < spin; i++) h = await hashOf(hAlg, concatBytes(u32le(i), h));
-  const blockKey = async bk => fitLen(await hashOf(hAlg, concatBytes(h, new Uint8Array(bk))), keyLen);
-  const pwSalt = b64(ek.getAttribute('saltValue'));
-  // 비밀번호 확인
-  const vIn = (await aesCbcRaw(await blockKey([0xfe,0xa7,0xd2,0x76,0x3b,0x4b,0x9e,0x79]), pwSalt, b64(ek.getAttribute('encryptedVerifierHashInput')))).slice(0, 16);
-  const vHash = await aesCbcRaw(await blockKey([0xd7,0xaa,0x0f,0x6d,0x30,0x61,0x34,0x4e]), pwSalt, b64(ek.getAttribute('encryptedVerifierHashValue')));
-  const expect = await hashOf(hAlg, vIn);
-  if (expect.some((b, i) => b !== vHash[i])) throw new Error('비밀번호가 맞지 않습니다');
-  const secret = (await aesCbcRaw(await blockKey([0x14,0x6e,0x0b,0xe7,0xab,0xac,0xd0,0xd6]), pwSalt, b64(ek.getAttribute('encryptedKeyValue')))).slice(0, Number(kd.getAttribute('keyBits')) / 8);
-  // 본문: 4096바이트 단위로 복호화
-  const data = new Uint8Array(pkg), size = data[0] | data[1] << 8 | data[2] << 16 | data[3] * 16777216;
-  const kdSalt = b64(kd.getAttribute('saltValue')), kdAlg = alg(kd), parts = [];
-  for (let off = 8, seg = 0; off < data.length; off += 4096, seg++) {
-    const iv = fitLen(await hashOf(kdAlg, concatBytes(kdSalt, u32le(seg))), 16);
-    parts.push(await aesCbcRaw(secret, iv, data.slice(off, Math.min(off + 4096, data.length))));
-  }
-  return concatBytes(...parts).slice(0, size);
-}
-const isEncrypted = bytes => { try { return !!XLSX.CFB.find(XLSX.CFB.read(bytes, { type: 'array' }), 'EncryptedPackage'); } catch { return false; } };
+// 암호 풀기는 js/naverxl.js 하나에 (예약 현황 공유와 같은 코드 · 2026-12-05 리팩토링) — 틀린 비밀번호 글은 이 화면 것 그대로
+const decryptXlsx = (bytes, password) => NaverXL.decrypt(bytes, password, '비밀번호가 맞지 않습니다');
+const isEncrypted = NaverXL.isEncrypted;
 
 async function readSheet(file){
   const label = $('drop2Label');
@@ -472,8 +424,8 @@ function parseDate(v){
   return null;
 }
 /* 관람권 가격: [저장]을 눌러 확인하면 이 브라우저의 기본값이 됨 */
-const DEFAULT_PRICES = { weekday: { adult: 50000, student: 45000 }, weekend: { adult: 69000, student: 62000 } };
-const PRICE_KEY = 'sayuwon.prices';
+const DEFAULT_PRICES = NaverXL.DEFAULT_PRICES;   // 기본 가격 · 저장 이름은 js/naverxl.js 하나에 (예약 현황 공유가 같은 값을 읽음)
+const PRICE_KEY = NaverXL.PRICE_KEY;
 const DAY_LABEL = { weekday: '평일', weekend: '주말' };
 let prices = loadPrices();
 function loadPrices(){
@@ -518,16 +470,8 @@ $('priceReset').onclick = () => {
 };
 renderPrices();
 
-// 환불금액 = 성인취소×성인가 + 학생취소×학생가 가 되는 조합 (예약 인원 안에서)
-function solveCancel(refund, p, maxA = Infinity, maxS = Infinity){
-  const out = [];
-  if (!p.adult || !p.student) return out;
-  for (let a = 0; a * p.adult <= refund && a <= maxA; a++) {
-    const rest = refund - a * p.adult;
-    if (rest % p.student === 0 && rest / p.student <= maxS) out.push({ a, s: rest / p.student });
-  }
-  return out;
-}
+// 환불금액 = 성인취소×성인가 + 학생취소×학생가 가 되는 조합 (예약 인원 안에서) — js/naverxl.js 하나에 (예약 현황 공유와 같이 씀)
+function solveCancel(refund, p, maxA = Infinity, maxS = Infinity){ return NaverXL.solveCancel(refund, p, maxA, maxS); }
 
 // 부분취소 1건의 평일/주말과 취소 조합을 정함. row는 맞춰진 1단계 예약(없으면 undefined)
 function resolveRefund(f, row){

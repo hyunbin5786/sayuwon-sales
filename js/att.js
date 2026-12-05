@@ -10,7 +10,7 @@
 (function(){
   if(window.parent!==window || typeof SY==='undefined' || window.syAtt) return;
   const U=SY.user(); if(!U) return; const ME=String(U.name||'').trim(); if(!ME) return;
-  const TYPE='근태', esc=SY.esc, DN='일월화수목금토';
+  const TYPE='근태', esc=SY.esc, DN=SY.DOW;
   //  고친 사유 고르기 (2026-12-02 · Claude 가 정한 첫 목록 — 운영팀이 바꾸라고 하면 여기를 고침) · window.syAtt.WHY 로 근무일정표도 씀
   const ATT_WHY={in:['실제 출근 시각으로 맞춤', '일찍 출근', '늦게 출근', '외근 · 출장 뒤 출근', '오전 반차'],
     out:['퇴근 찍기를 잊음', '퇴근을 일찍 잘못 누름', '연장 근무', '일찍 퇴근', '오후 반차', '외근 · 출장으로 바로 퇴근'],

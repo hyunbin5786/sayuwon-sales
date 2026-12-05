@@ -8,7 +8,7 @@ const opsKey = SY.getKey;   // 팀 비밀번호 대신 로그인 (2026-11-21, js
 const opsUser = () => SY.readJSON(SY.USER_LS, {}) || {};
 const opsYmd = d => { const x=new Date(d); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`; };
 const opsToday = () => opsYmd(new Date());
-const OPS_DOW = ['일','월','화','수','목','금','토'];
+const OPS_DOW = SY.DOW;   // 요일 글자 = 공통 (js/common.js · 일월화수목금토)
 const opsDateLabel = v => { if(!v) return ''; const t=new Date(v+'T00:00'); return isNaN(t) ? v : `${t.getMonth()+1}/${t.getDate()}(${OPS_DOW[t.getDay()]})`; };
 const opsId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 function opsParse(r){ try{ const j=JSON.parse(r.history||'{}'); return j && j.kind ? j : null; }catch(_){ return null; } }

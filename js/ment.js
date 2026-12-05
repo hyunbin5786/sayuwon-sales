@@ -42,7 +42,7 @@
   $('#me').textContent = logged ? '👤 '+user.name : '';
   $('#addBtn').hidden = !logged;
 
-  const toast = (m, ms=2200) => { const t=$('#toast'); t.textContent=m; t.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>{ t.hidden=true; }, ms); };
+  const toast = (m, ms=2200) => SY.toast(m, ms);   // 공통 알림 (js/common.js · 칸 #toast 는 hidden 으로 보였다 숨김)
   const setSync = t => { $('#sync').textContent=t; };
   const needDeploy = () => '';   // (예전 서버가 이미지 기능이 없는 버전일 때 안내하던 것 — 이제 늘 됨)
   // 불러오기: 팀 비밀번호 없이 (서버 동작 mentList · 2026-11-18, 주로 휴대폰). 예전 배포면 비밀번호가 있는 기기만 전체 목록에서
@@ -261,7 +261,7 @@
   $('#holeType').addEventListener('change', ()=>{ $('#holeName').placeholder=HLABEL[$('#holeType').value]; });
   HM.addEventListener('keydown', e=>{ if(e.key==='Escape'){ e.preventDefault(); holeClose(); return; } if(e.key==='Enter' && !e.isComposing && e.target.id==='holeName'){ e.preventDefault(); holeOk(); } });
   // 복사할 때 묻는 창: 빈칸마다 형식에 맞는 칸 (시간 = 공통 시각 고르기 [00시 ▾][00분 ▾] SY.timeSel → 11:00 / 날짜 = 방문일 방식 → 「12월 5일(토)」 / 금액 쉼표 / 전화번호 / 글자)
-  const dateOut = v => { const d=new Date(v+'T00:00:00'); return isNaN(d) ? '' : `${d.getMonth()+1}월 ${d.getDate()}일(${'일월화수목금토'[d.getDay()]})`; };
+  const dateOut = v => { const d=new Date(v+'T00:00:00'); return isNaN(d) ? '' : `${d.getMonth()+1}월 ${d.getDate()}일(${SY.DOW[d.getDay()]})`; };
   function holeField(k, t){ const a=`data-hole="${esc(k)}" data-ht="${t}" autocomplete="off"`, L=`<span>${esc(k)}</span>`;
     if(t==='date') return `<div class="ef">${L}<input type="date" ${a}></div>`;
     if(t==='time') return `<div class="ef">${L}${SY.timeSel('', {attrs:`data-hole="${esc(k)}" data-ht="time"`, label:esc(k)})}</div>`;   // 다른 화면의 시각 고르기와 같은 드롭다운 (2026-12-04)
@@ -300,10 +300,7 @@
     if(pick.value) fillNext(pick); else { txt.focus(); try{ pick.showPicker(); }catch(_){} } }, true);
   $('#fillModal').addEventListener('keydown', e=>{ if(e.key==='Escape' && !(e.target.dataset && e.target.dataset.editing)){ e.preventDefault(); fillClose(); return; }
     const h=e.key==='Enter' && !e.isComposing && e.target.closest('#fillF [data-hole]'); if(h){ e.preventDefault(); fillNext(h); } });   // 시간은 「시」 · 「분」 어느 칸에서든
-  async function copy(text){
-    try{ await navigator.clipboard.writeText(text); }
-    catch(_){ const t=document.createElement('textarea'); t.value=text; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.select(); try{ document.execCommand('copy'); }catch(__){} t.remove(); }
-  }
+  const copy = text => SY.copy(text);   // 공통 복사 (js/common.js · 막혀 있으면 옛 방식으로)
   $('#list').addEventListener('click', async e=>{
     const box=e.target.closest('.ment'); if(!box) return; const id=box.dataset.id, m=items.find(x=>x.id===id);
     if(box.classList.contains('m-item') && !e.target.closest('[data-mfav],[data-mgrip]')){   // 왼쪽 제목을 누름 → 오른쪽에 그 멘트

@@ -1,8 +1,10 @@
-// ===== 네이버 예약자관리 엑셀 읽기 (예약 현황 공유 · 2026-11-19) =====
-// 네이버 이관(naver.html) 2단계와 같은 방식: 비밀번호 걸린 .xlsx 를 이 브라우저 안에서 풀고(어디에도 올리지 않음)
-//  - 예약마다 이용일 · 상품(오전권 · 오후권) · 성인/학생 수량 · 실결제금액 · 환불금액
-//  - 환불금액 = 실결제금액 → 전액환불(0명) · 일부만 환불 → 「성인취소×성인가 + 학생취소×학생가 = 환불금액」 조합으로 인원을 뺌
-//  - 관람권 가격은 네이버 이관 화면에서 저장한 값(sayuwon.prices), 없으면 기본값
+// ===== 네이버 예약자관리 엑셀 읽기 — 네이버 이관(naver.html · js/naver.js) · 예약 현황 공유(status.html) 공통 (2026-11-19 · 2026-12-05 리팩토링으로 두 벌을 하나로) =====
+// 비밀번호 걸린 .xlsx 를 이 브라우저 안에서 풀기(어디에도 올리지 않음) · 취소 인원 조합 · 공휴일 · 관람권 기본 가격을 이 파일 하나에 둔다
+//  - NaverXL.decrypt(bytes, 비밀번호, 틀렸을 때 글) · NaverXL.isEncrypted(bytes) — 네이버 이관 2단계도 이것을 부름
+//  - NaverXL.solveCancel(환불금액, {adult, student}, 성인 최대, 학생 최대) → [{a, s}] (성인취소×성인가 + 학생취소×학생가 = 환불금액)
+//  - NaverXL.HOLIDAYS {날짜: 이름}(해마다 추가) · NaverXL.DEFAULT_PRICES · NaverXL.PRICE_KEY(네이버 이관 화면에서 저장한 관람권 가격 · 없으면 기본값)
+//  - NaverXL.read(파일, 비밀번호) — 예약 현황 공유: 예약마다 이용일 · 상품(오전권 · 오후권) · 성인/학생 수량 · 실결제금액 · 환불금액
+//    환불금액 = 실결제금액 → 전액환불(0명) · 일부만 환불 → 위 조합으로 인원을 뺌
 window.NaverXL = (function(){
   const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   const concatBytes = (...arrs) => { const out = new Uint8Array(arrs.reduce((n, a) => n + a.length, 0)); let o = 0; for (const a of arrs) { out.set(a, o); o += a.length; } return out; };
@@ -15,7 +17,7 @@ window.NaverXL = (function(){
     const padBlock = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-CBC', iv: last }, key, new Uint8Array(16).fill(16))).slice(0, 16);
     return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-CBC', iv }, key, concatBytes(data, padBlock)));
   }
-  async function decrypt(bytes, password){
+  async function decrypt(bytes, password, badPw = '엑셀 비밀번호가 맞지 않습니다'){
     const cfb = XLSX.CFB.read(bytes, { type: 'array' });
     const info = XLSX.CFB.find(cfb, 'EncryptionInfo')?.content, pkg = XLSX.CFB.find(cfb, 'EncryptedPackage')?.content;
     if (!info || !pkg) throw new Error('암호화된 엑셀 형식이 아닙니다');
@@ -33,7 +35,7 @@ window.NaverXL = (function(){
     const vIn = (await aesCbcRaw(await blockKey([0xfe,0xa7,0xd2,0x76,0x3b,0x4b,0x9e,0x79]), pwSalt, b64(ek.getAttribute('encryptedVerifierHashInput')))).slice(0, 16);
     const vHash = await aesCbcRaw(await blockKey([0xd7,0xaa,0x0f,0x6d,0x30,0x61,0x34,0x4e]), pwSalt, b64(ek.getAttribute('encryptedVerifierHashValue')));
     const expect = await hashOf(hAlg, vIn);
-    if (expect.some((b, i) => b !== vHash[i])) throw new Error('엑셀 비밀번호가 맞지 않습니다');
+    if (expect.some((b, i) => b !== vHash[i])) throw new Error(badPw);
     const secret = (await aesCbcRaw(await blockKey([0x14,0x6e,0x0b,0xe7,0xab,0xac,0xd0,0xd6]), pwSalt, b64(ek.getAttribute('encryptedKeyValue')))).slice(0, Number(kd.getAttribute('keyBits')) / 8);
     const data = new Uint8Array(pkg), size = data[0] | data[1] << 8 | data[2] << 16 | data[3] * 16777216;
     const kdSalt = b64(kd.getAttribute('saltValue')), kdAlg = alg(kd), parts = [];
@@ -47,18 +49,25 @@ window.NaverXL = (function(){
 
   // ---------- 날짜 · 가격 ----------
   const num = v => { const n = Number(String(v ?? '').replace(/[^\d.\-]/g, '')); return isNaN(n) ? 0 : n; };
-  const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const ymd = SY.ymd;
   function parseDate(v){
     if (v instanceof Date && !isNaN(v)) return v;
     const m = String(v).match(/(\d{4}|\d{2})[.\-\/년]\s*(\d{1,2})[.\-\/월]\s*(\d{1,2})/);
     if (m) return new Date(Number(m[1].length === 2 ? '20' + m[1] : m[1]), Number(m[2]) - 1, Number(m[3]));
     return null;
   }
-  // 공휴일 (naver.html 과 같은 목록 · 해마다 추가)
-  const HOLIDAYS = ['2026-01-01','2026-02-16','2026-02-17','2026-02-18','2026-03-02','2026-05-05','2026-05-25','2026-06-03','2026-08-17','2026-09-24','2026-09-25','2026-10-05','2026-10-09','2026-12-25'];
-  const dayOf = date => { const d = new Date(date + 'T00:00'); return HOLIDAYS.includes(date) || d.getDay() === 0 || d.getDay() === 6 ? 'weekend' : 'weekday'; };
+  // 공휴일 · 대체공휴일 (주말에 겹치는 날은 생략 · 해마다 추가) — 네이버 이관의 평일/주말 판단도 이 목록
+  const HOLIDAYS = {
+    '2026-01-01': '신정', '2026-02-16': '설날 연휴', '2026-02-17': '설날', '2026-02-18': '설날 연휴',
+    '2026-03-02': '삼일절 대체공휴일', '2026-05-05': '어린이날', '2026-05-25': '부처님오신날 대체공휴일',
+    '2026-06-03': '지방선거', '2026-08-17': '광복절 대체공휴일', '2026-09-24': '추석 연휴', '2026-09-25': '추석',
+    '2026-10-05': '개천절 대체공휴일', '2026-10-09': '한글날', '2026-12-25': '성탄절',
+  };
+  const dayOf = date => { const d = new Date(date + 'T00:00'); return HOLIDAYS[date] || d.getDay() === 0 || d.getDay() === 6 ? 'weekend' : 'weekday'; };
   const DEFAULT_PRICES = { weekday: { adult: 50000, student: 45000 }, weekend: { adult: 69000, student: 62000 } };
-  const prices = () => { try { const p = JSON.parse(localStorage.getItem('sayuwon.prices')); if (p?.weekday?.adult && p?.weekend?.adult) return p; } catch {} return DEFAULT_PRICES; };
+  const PRICE_KEY = 'sayuwon.prices';
+  const prices = () => { try { const p = JSON.parse(localStorage.getItem(PRICE_KEY)); if (p?.weekday?.adult && p?.weekend?.adult) return p; } catch {} return DEFAULT_PRICES; };
+  // 환불금액 = 성인취소×성인가 + 학생취소×학생가 가 되는 조합 (예약 인원 안에서)
   function solveCancel(refund, p, maxA = Infinity, maxS = Infinity){
     const out = [];
     if (!p.adult || !p.student) return out;
@@ -116,5 +125,5 @@ window.NaverXL = (function(){
     });
     return days;
   }
-  return { read, isEncrypted };
+  return { read, decrypt, isEncrypted, solveCancel, HOLIDAYS, DEFAULT_PRICES, PRICE_KEY };
 })();
