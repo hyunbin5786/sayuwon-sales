@@ -278,23 +278,55 @@ const SY = Object.freeze({
   //  sortable(상자, {item, handle, onEnd}) = 상자 안에서 손잡이를 잡아 끌면 그 줄(item 고르개)이 같은 부모 안의 같은 줄들 사이로 따라 움직이고, 놓으면 onEnd(새 순서의 줄들, 옮긴 줄)
   //   마우스 · 터치 모두(pointer · 손잡이는 touch-action:none 이라 휴대폰에서 끄는 동안 화면이 같이 움직이지 않음) · 스크롤 상자 끝 가까이 끌면 저절로 스크롤 · 순서가 그대로면 onEnd 를 부르지 않음
   //   상자 안을 innerHTML 로 다시 그려도 그대로 돎(상자에 한 번만 걸어 둠) · 저장은 부르는 쪽이(놓으면 바로 저장 · 「저장」 단추 창이면 노란 점)
+  //   움직임 (2026-12-05 운영팀 「확 들어가지지 않고 조금 더 사용자 친화적으로」): 끄는 줄은 떠서(.sy-dragging · 그림자) 손을 따라오고(목록 안에서만) · 놓일 자리는 점선 칸(.sy-sortlist::after)으로 보이고 ·
+  //    옆 줄들은 짧게(MS) 미끄러져 비키고 · 놓으면 그 자리로 미끄러져 들어간 뒤 onEnd · Esc · 창이 가려짐 · 끌기가 끊김(pointercancel) = 처음 자리로 되돌리고 onEnd 를 부르지 않음(Esc 는 창을 닫지 않음)
+  //    기기 설정이 「움직임 줄이기」면 미끄러짐 없이 바로 · 끄는 동안 · 들어가는 동안에는 html.sy-sorting (화면이 그 사이 목록을 다시 그리지 않게 볼 수 있음)
   dragHandle: label => `<span class="sy-drag" title="${SY.esc(label||'끌어서 순서 바꾸기')}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" pointer-events="none"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span>`,
-  sortable: (box, o) => { if(!box || box._sySort) return box; o=o||{}; box._sySort=1; const IT=o.item||'[data-sort]', HD=o.handle||'.sy-drag';
-    box.addEventListener('pointerdown', e=>{ const h=e.target.closest && e.target.closest(HD); if(!h || !box.contains(h) || (e.pointerType==='mouse' && e.button!==0)) return;
+  sortable: (box, o) => { if(!box || box._sySort) return box; o=o||{}; box._sySort=1; const IT=o.item||'[data-sort]', HD=o.handle||'.sy-drag', MS=170;
+    box.addEventListener('pointerdown', e=>{ const h=e.target.closest && e.target.closest(HD); if(!h || !box.contains(h) || box._syBusy || (e.pointerType==='mouse' && e.button!==0)) return;
       const row=h.closest(IT); if(!row || !box.contains(row)) return; const list=row.parentNode, sibs=()=>[...list.children].filter(x=>x.matches(IT));
       if(sibs().length<2) return; e.preventDefault();
-      const from=sibs(), sc=(()=>{ for(let p=list; p && p!==document.documentElement; p=p.parentElement){ const s=getComputedStyle(p); if(/(auto|scroll)/.test(s.overflowY) && p.scrollHeight>p.clientHeight) return p; } return document.scrollingElement; })();
-      let y=e.clientY, raf=0; row.classList.add('sy-dragging'); document.documentElement.classList.add('sy-sorting'); try{ h.setPointerCapture(e.pointerId); }catch(_){}
-      const place = () => { const over=sibs().find(x=>{ if(x===row) return false; const r=x.getBoundingClientRect(); return y>=r.top && y<=r.bottom; }); if(!over) return;
-        const r=over.getBoundingClientRect(), before = y < r.top+r.height/2; if(before ? row.nextElementSibling!==over : over.nextElementSibling!==row) list.insertBefore(row, before ? over : over.nextSibling); };
-      const tick = () => { raf=0; const r = sc===document.scrollingElement ? {top:0, bottom:innerHeight} : sc.getBoundingClientRect(), E=40;   // 끝 가까이 = 저절로 스크롤
+      const from=sibs(), home=row.nextSibling, root=document.documentElement, sc=(()=>{ for(let p=list; p && p!==root; p=p.parentElement){ const s=getComputedStyle(p); if(/(auto|scroll)/.test(s.overflowY) && p.scrollHeight>p.clientHeight) return p; } return document.scrollingElement; })();
+      const calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), posWas=list.style.position;
+      if(getComputedStyle(list).position==='static') list.style.position='relative';   // 줄의 자리(offsetTop)와 놓일 자리 칸을 목록 기준으로 재려고
+      let y=e.clientY, raf=0, dy=0, done=0; const grab=y-row.getBoundingClientRect().top;
+      box._syBusy=1; row.classList.add('sy-dragging'); list.classList.add('sy-sortlist'); root.classList.add('sy-sorting'); try{ h.setPointerCapture(e.pointerId); }catch(_){}
+      const slot = () => { const s=list.style; s.setProperty('--sy-slot-x', row.offsetLeft+'px'); s.setProperty('--sy-slot-y', row.offsetTop+'px'); s.setProperty('--sy-slot-w', row.offsetWidth+'px'); s.setProperty('--sy-slot-h', row.offsetHeight+'px'); };
+      const lift = v => { dy=v; row.style.transform = v ? `translate3d(0,${v}px,0)` : ''; };
+      //  끄는 줄을 손 자리로 (목록 밖으로는 나가지 않음)
+      const follow = () => { const lr=list.getBoundingClientRect(), nat=row.getBoundingClientRect().top-dy; lift(Math.max(lr.top, Math.min(lr.bottom-row.offsetHeight, y-grab))-nat); };
+      //  줄을 옮길 때 다른 줄들은 앞 자리에서 새 자리로 미끄러짐
+      const shift = fn => { const kids=[...list.children].filter(x=>x!==row), was=calm ? null : kids.map(x=>x.getBoundingClientRect().top), vis=row.getBoundingClientRect().top;
+        fn(); lift(dy+vis-row.getBoundingClientRect().top); if(calm) return;
+        kids.forEach(x=>{ x.style.transition='none'; x.style.transform=''; }); const d=kids.map((x,i)=>was[i]-x.getBoundingClientRect().top);
+        kids.forEach((x,i)=>{ if(d[i]) x.style.transform=`translate3d(0,${d[i]}px,0)`; }); void list.offsetHeight;
+        kids.forEach(x=>{ x.style.transition=`transform ${MS}ms ease`; x.style.transform=''; }); };
+      //  끄는 줄의 아래 끝이 다음 줄의 가운데를 넘으면 그 뒤로 · 위 끝이 앞 줄의 가운데를 넘으면 그 앞으로
+      const place = () => { if(!row.isConnected) return;
+        for(let n=0; n<200; n++){ const S=sibs(), i=S.indexOf(row), top=row.offsetTop+dy, nx=S[i+1], pv=S[i-1];
+          if(nx && top+row.offsetHeight > nx.offsetTop+nx.offsetHeight/2) shift(()=>list.insertBefore(row, nx.nextSibling));
+          else if(pv && top < pv.offsetTop+pv.offsetHeight/2) shift(()=>list.insertBefore(row, pv));
+          else break; }
+        slot(); };
+      const tick = () => { raf=0; const r = sc===document.scrollingElement ? {top:0, bottom:innerHeight} : sc.getBoundingClientRect(), E=Math.min(40, (r.bottom-r.top)/4);   // 끝 가까이 = 저절로 스크롤 (낮은 상자에서는 끝 구역도 좁게 — 가운데에서는 멈춰 있게)
         const v = y < r.top+E ? -Math.ceil((r.top+E-y)/4) : y > r.bottom-E ? Math.ceil((y-(r.bottom-E))/4) : 0;
-        if(v){ const was=sc.scrollTop; sc.scrollTop+=v; if(sc.scrollTop!==was){ place(); raf=requestAnimationFrame(tick); } } };
-      const move = ev => { if(ev.pointerId!==e.pointerId) return; ev.preventDefault(); y=ev.clientY; place(); if(!raf) raf=requestAnimationFrame(tick); };
-      const end = ev => { if(ev.pointerId!==e.pointerId) return; document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', end); document.removeEventListener('pointercancel', end);
-        cancelAnimationFrame(raf); row.classList.remove('sy-dragging'); document.documentElement.classList.remove('sy-sorting');
-        const now=sibs(); if(now.some((x,i)=>x!==from[i]) && o.onEnd) o.onEnd(now, row); };
-      document.addEventListener('pointermove', move, {passive:false}); document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end); });
+        if(v){ const was=sc.scrollTop; sc.scrollTop+=v; if(sc.scrollTop!==was){ follow(); place(); raf=requestAnimationFrame(tick); } } };
+      const move = ev => { if(ev.pointerId!==e.pointerId) return; ev.preventDefault(); y=ev.clientY; follow(); place(); if(!raf) raf=requestAnimationFrame(tick); };
+      const finish = back => { if(done) return; done=1; cancelAnimationFrame(raf);
+        document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', end); document.removeEventListener('pointercancel', stop); document.removeEventListener('keydown', key, true); window.removeEventListener('blur', stop);
+        try{ h.releasePointerCapture(e.pointerId); }catch(_){}
+        if(back && row.isConnected && sibs().some((x,i)=>x!==from[i])) shift(()=>list.insertBefore(row, home && home.parentNode===list ? home : null));
+        if(row.isConnected) slot();
+        const clean = () => { row.classList.remove('sy-dragging', 'sy-dropping'); row.style.transition=''; row.style.transform='';
+          [...list.children].forEach(x=>{ x.style.transition=''; x.style.transform=''; }); list.classList.remove('sy-sortlist'); ['x','y','w','h'].forEach(k=>list.style.removeProperty('--sy-slot-'+k)); list.style.position=posWas;
+          root.classList.remove('sy-sorting'); box._syBusy=0;
+          const now=sibs(); if(!back && now.some((x,i)=>x!==from[i]) && o.onEnd) o.onEnd(now, row); };
+        if(calm || Math.abs(dy)<1 || !row.isConnected) return clean();
+        row.classList.replace('sy-dragging', 'sy-dropping'); row.style.transition=`transform ${MS}ms ease, box-shadow ${MS}ms ease`; lift(0); setTimeout(clean, MS+30); };   // 놓으면 제자리로 미끄러져 들어감
+      const end = ev => { if(ev.pointerId===e.pointerId) finish(false); };
+      const stop = ev => { if(ev.type!=='pointercancel' || ev.pointerId===e.pointerId) finish(true); };
+      const key = ev => { if(ev.key==='Escape'){ ev.preventDefault(); ev.stopImmediatePropagation(); finish(true); } };
+      document.addEventListener('pointermove', move, {passive:false}); document.addEventListener('pointerup', end); document.addEventListener('pointercancel', stop); document.addEventListener('keydown', key, true); window.addEventListener('blur', stop); });
     return box; },
   //  bell(단추, {label, off, title, aria}) = 머리줄 종 아이콘 「알림」 단추를 그리거나 상태를 고침 (2026-12-04 운영팀 「각 페이지의 알림을 모두 종 아이콘 알림으로 · 모듈로」 · 헌법 스물둘 · 모양 css/menu.css 「알림 단추」 .sy-bell)
   //   label 기본 「알림」 · off = 알림이 꺼져 있음(「알림 · 꺼짐」 · 옅게) · 다시 부를 때 준 것만 바뀜 · HTML 에 적은 <button class="sy-bell"> 은 저절로 그려짐(아래 맨 끝)
