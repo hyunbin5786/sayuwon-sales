@@ -24,10 +24,18 @@
   let rows=[], cfg={eff:DEF_EFF, log:[], item:null}, members=[], loaded=false, busy=false, editId=null, base='', mode='trip', TH=null;
 
   // ---------- 팀 (2026-12-05 운영팀 「유류비 지불도 팀 단위로 · 내가 속한 팀의 것만」) ----------
-  //  줄마다 d.team = 팀 id (새 줄 = 사용자와 내가 같이 속한 팀 · 없으면 내 첫 팀) · d.team 이 없거나 지운 팀인 예전 줄 = 사용자의 팀으로 셈
-  //  보이는 줄 = 내 팀(여럿이면 그 팀들 모두)의 줄 · 내가 아무 팀에도 없거나 팀 자료가 없으면 모두 · 팀을 알 수 없는 줄(사용자가 팀 없음)은 모두에게
+  //  줄마다 d.team = 팀 id (새 줄 = 사용자와 내가 같이 속한 팀 · 없으면 내 첫 팀)
+  //  d.team 이 없거나 지운 팀인 예전 줄(팀 단위 전에 적은 것 · 엑셀에서 옮긴 것) = 예전 줄 사용자들이 가장 많이 속한 팀 하나로 셈 —
+  //    사용자가 지금 다른 팀으로 옮겼거나 멤버에서 빠져도 그 기록은 그때 팀에 그대로 남음 (2026-12-05 운영팀 「그 때까지는 이 팀 소속이어서 기록은 계속 남아 있어야」)
+  //  보이는 줄 = 내 팀(여럿이면 그 팀들 모두)의 줄 · 내가 아무 팀에도 없거나 팀 자료가 없으면 모두 · 팀을 알 수 없는 줄은 모두에게
   const myTeams = () => TH && user.name ? SY_TEAM.of(TH, user.name) : [];
-  const rowTeams = d => { const V=new Set(SY_TEAM.list(TH).map(t=>t.id)); return d.team && V.has(d.team) ? [d.team] : (TH ? SY_TEAM.of(TH, String(d.who||'').trim()) : []); };
+  const teamIds = th => new Set(th ? SY_TEAM.list(th).map(t=>t.id) : []);
+  const oldTeamOf = (list, th) => { const V=teamIds(th), n={}; if(!th) return '';
+    list.forEach(x=>{ if(x.d.team && V.has(x.d.team)) return; SY_TEAM.of(th, String(x.d.who||'').trim()).forEach(id=>{ n[id]=(n[id]||0)+1; }); });
+    return Object.keys(n).sort((a,b)=>n[b]-n[a])[0] || ''; };
+  let OT={rows:null, th:null, id:''};
+  const oldTeam = () => { if(OT.rows!==rows || OT.th!==TH) OT={rows, th:TH, id:oldTeamOf(rows, TH)}; return OT.id; };
+  const rowTeams = d => d.team && teamIds(TH).has(d.team) ? [d.team] : (oldTeam() ? [oldTeam()] : []);
   const visible = x => { const M=myTeams(); if(!M.length) return true; const T=rowTeams(x.d); return !T.length || T.some(id=>M.includes(id)); };
   const vis = () => rows.filter(visible);
   const teamFor = who => { const M=myTeams(), W=TH ? SY_TEAM.of(TH, who) : []; return W.find(id=>M.includes(id)) || M[0] || W[0] || ''; };
@@ -90,7 +98,7 @@
   function paintCalc(){ const f=form(), eff=effNow(), fuel=fuelOf(num(f.dist), eff);
     $('#eFuel').textContent = `${fmt(fuel)} L`; $('#eLeft').textContent = `${fmt(fuel-num(f.used))} L`;
     $('#eOk').classList.toggle('dirty', snap()!==base); }
-  function whoOptions(cur){ const T=SY.teamPick(members, cur);   // 기본 = 내 팀 멤버 + 맨 끝 「다른 팀 보기…」 (헌법 스물넷)
+  function whoOptions(cur){ const T=SY.teamPick(cur && !members.includes(cur) ? [...members, cur] : members, cur);   // 기본 = 내 팀 멤버 + 맨 끝 「다른 팀 보기…」 (헌법 스물넷) · 지금 사용자는 멤버에서 빠졌어도 그대로 (예전 기록을 고쳐도 사용자가 바뀌지 않게)
     $('#eWho').innerHTML = (cur ? '' : '<option value="">고르기</option>') + T.names.map(n=>`<option${n===cur?' selected':''}>${esc(n)}</option>`).join('') + T.more; }
   function places(){ const m=new Map(); vis().sort(byDate).forEach(x=>{ [x.d.to, x.d.from].forEach((p, i)=>{ p=String(p||'').trim(); if(p) m.set(p, i===0 && num(x.d.oneway) ? num(x.d.oneway) : (m.get(p)||0)); }); });
     return m; }
@@ -131,7 +139,7 @@
       if(editId && !old) throw Object.assign(new Error('gone'), {code:'gone'});
       const now=new Date().toISOString(), eff = old ? (num(old.d.eff)||DEF_EFF) : cur.cfg.eff;
       const d={...(old?old.d:{}), date:f.date, who:f.who, from:f.from, to:f.to, oneway:f.oneway===''?'':num(f.oneway), round:f.round, dist:f.dist===''?'':num(f.dist), refuel:f.refuel, used:f.used===''?'':num(f.used), eff, kind:mode};
-      if(!d.team){ TH=cur.th; const t=teamFor(d.who); if(t) d.team=t; }   // 팀 (새 줄 · 팀이 없던 예전 줄 — 사용자와 내가 같이 속한 팀)
+      if(!d.team || !teamIds(cur.th).has(d.team)){ TH=cur.th; const t = old ? oldTeamOf(cur.rows, cur.th) || teamFor(d.who) : teamFor(d.who); if(t) d.team=t; }   // 팀 (새 줄 = 사용자와 내가 같이 속한 팀 · 팀이 없던 예전 줄 = 그때 팀)
       if(!old && openEdit.trip) d.trip=openEdit.trip;
       const c=calc(d), what = old ? '고침' : '추가', log=[...(old?old.log:[]), {at:now, by:user.name||'', what}].slice(-60);
       const item={...(old?old.r:{}), id: old ? old.r.id : newId(), callType:TYPE, saved:(old && old.r.saved)||now, takenBy:(old && old.r.takenBy)||user.name||'', owner:d.who,
