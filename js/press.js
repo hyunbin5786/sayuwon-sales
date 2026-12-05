@@ -1,21 +1,24 @@
-// ===== 홍보 보조 › 홍보 기자 리스트 (press.html · 2026-11-24 · 2026-12-05 추가 · 수정 창으로 바꿈) =====
-// 기자 한 명 = 한 줄: 리스트(어느 명단) · 구분 · 매체 · 이름 · 직위/소속 · 휴대폰 · 이메일 · 메모
+// ===== 홍보 보조 › 홍보 기자 리스트 (press.html · 2026-11-24 · 2026-12-05 추가 · 수정 창 · 기사 구분) =====
+// 기자 한 명 = 한 줄: 기사 구분 · 매체 구분 · 매체 · 이름 · 직위/소속 · 휴대폰 · 이메일 · 메모 (+ 화면에 보이지 않는 list = 어느 파일에서 왔는지 · 저장은 그대로)
 // 저장: 서버 DB 의 press 표 (cloudflare/worker.js pressList · pressSave · pressDel) — 개인 연락처이므로 GitHub 에는 넣지 않음 · 로그인한 사람만
-//  - 줄을 누르면 수정 창(공통 설정 창 SY.settings · 「저장」 노란 점 · 「삭제」 = 지운 표시) — 표에서 바로 고치기 · 줄 끝 × 는 없앰 (2026-12-05)
-//  - ＋ 기자 추가 = 창 하나에 「직접 추가」(칸에 적어 추가) · 「엑셀로 추가」(파일 → 열 맞추기 · 줄마다 이미 있는 사람과 겹치는지 · 겹치지 않는 줄만 체크된 채 → 넣기)
-//    겹침 = 이메일이 같음 · 휴대폰 숫자가 같음 · 매체 + 이름이 같음 (리스트가 달라도 겹침으로 봄 — 어느 리스트에 있는지 보임 · 사람이 체크하면 그래도 넣음)
+//  - 줄을 누르면 「기자 수정」 입력 창(보통 창 .pmodal · × · 「저장」 노란 점 · 「삭제」 = 지운 표시) (2026-12-05)
+//  - ＋ 기자 추가 = 창 하나에 「직접 추가」 · 「엑셀로 추가」(파일 → 열 맞추기 · 줄마다 이미 있는 사람과 겹치는지 · 겹치지 않는 줄만 체크된 채 → 넣기)
+//    겹침 = 이메일이 같음 · 휴대폰 숫자가 같음 · 매체 + 이름이 같음
+//  - 기사 구분(beat · 「A, B」) = 그 기자가 쓴 기사의 분야 · 근거 기사 주소(beatsrc · 줄마다 하나) — 2026-12-05 기사를 찾아 읽고 정함 · 수정 창에서 고칠 수 있음
+//  - 리스트(어느 명단) 구분은 화면에서 없앰 (2026-12-05 운영팀) · 「독스 모양으로 복사」 · 「엑셀 · 독스 불러오기」도 없앰
 //  - 메일 주소 복사: 체크한 기자(없으면 지금 보이는 기자) 이메일을 「a@b.com, c@d.com, …」(겹치는 주소는 한 번)
-//  - 「독스 모양으로 복사」 · 「엑셀 · 독스 불러오기」는 없앰 (2026-12-05 운영팀)
 (function(){
   const $ = s => document.querySelector(s), esc = SY.esc;
   const user = SY.user() || {}; $('#me').innerHTML = user.name ? `👤 <b>${esc(user.name)}</b>` : '';
   const toast = (m, ms=2600) => SY.toast(m, ms), st = SY.saveSt;   // 알림 · 저장 상태 = 공통 (js/common.js)
-  const COLS = [['list','리스트'],['cat','구분'],['media','매체'],['name','이름'],['pos','직위 · 소속'],['phone','휴대폰'],['email','이메일'],['memo','메모']];
-  const FIELDS = COLS.filter(([k])=>k!=='list');   // 엑셀 열이 들어갈 수 있는 칸
+  const COLS = [['beat','기사 구분'],['cat','매체 구분'],['media','매체'],['name','이름'],['pos','직위 · 소속'],['phone','휴대폰'],['email','이메일'],['memo','메모']];
+  const FIELDS = COLS.filter(([k])=>k!=='beat');   // 칸에 적는 것 · 엑셀 열이 들어갈 수 있는 칸
+  const BEATS = ['여행 · 레저','호텔 · 유통','문화 · 공연','미술 · 건축 · 디자인','라이프스타일 · 리빙','패션 · 뷰티','푸드 · 와인','경제 · 산업','사회 · 지역','연예 · 스포츠','정치 · 국제','확인 필요'];
+  const beatsOf = r => String(r.beat||'').split(',').map(s=>s.trim()).filter(Boolean);
   const EMAIL_RE = /[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/g;
   const nsK = SY.key;
   const emailOf = r => (String(r.email||'').match(EMAIL_RE)||[]).map(e=>e.toLowerCase());
-  let rows=[], loaded=false, listSel=(()=>{ try{ return localStorage.getItem('sy_press_list')||''; }catch(_){ return ''; } })(), limit=400;
+  let rows=[], loaded=false, limit=400;
   const checked=new Set();
 
   // ---------- 받기 · 저장 ----------
@@ -38,78 +41,83 @@
   const who = o => [o.media, o.name].filter(Boolean).join(' ') || (emailOf(o)[0]||'이름 없음');
 
   // ---------- 표 ----------
-  const lists = () => { const m=new Map(); rows.forEach(r=>m.set(r.list||'(리스트 없음)', (m.get(r.list||'(리스트 없음)')||0)+1)); return [...m]; };
-  function filtered(){ const q=nsK($('#q').value), cat=$('#cat').value, dupOnly=$('#dupOnly').checked, cnt=dupCount();
-    return rows.filter(r=>(!listSel || (r.list||'(리스트 없음)')===listSel) && (!cat || r.cat===cat) && (!q || nsK(COLS.map(([k])=>r[k]).join(' ')).includes(q)) && (!dupOnly || isDup(r, cnt))); }
-  // 겹침 = 같은 리스트 안에 같은 이메일이 두 번 이상 (다른 리스트끼리 겹치는 것은 흔하므로 표시하지 않음 · 메일 주소 복사는 어차피 한 번만)
-  const dk = (r, e) => (r.list||'')+'|'+e;
-  function dupCount(){ const m=new Map(); rows.forEach(r=>emailOf(r).forEach(e=>m.set(dk(r,e),(m.get(dk(r,e))||0)+1))); return m; }
-  const isDup = (r, cnt) => emailOf(r).some(e=>cnt.get(dk(r,e))>1);
+  function filtered(){ const q=nsK($('#q').value), cat=$('#cat').value, beat=$('#beat').value, dupOnly=$('#dupOnly').checked, cnt=dupCount();
+    return rows.filter(r=>(!cat || r.cat===cat) && (!beat || (beat==='-' ? !beatsOf(r).length : beatsOf(r).includes(beat)))
+      && (!q || nsK(COLS.map(([k])=>r[k]).join(' ')).includes(q)) && (!dupOnly || isDup(r, cnt))); }
+  // 겹침 = 같은 이메일이 두 줄 넘게 (메일 주소 복사는 어차피 한 번만)
+  function dupCount(){ const m=new Map(); rows.forEach(r=>emailOf(r).forEach(e=>m.set(e,(m.get(e)||0)+1))); return m; }
+  const isDup = (r, cnt) => emailOf(r).some(e=>cnt.get(e)>1);
+  const beatTags = r => beatsOf(r).map(b=>`<span class="pr-bt${b==='확인 필요'?' chk':''}">${esc(b)}</span>`).join('');
   function render(){
     if(!loaded) return;
-    const L=lists(); if(listSel && !L.some(([n])=>n===listSel)) listSel='';
-    $('#lists').innerHTML = `<button type="button" class="pr-chip${listSel?'':' on'}" data-list="">전체 <small>${rows.length}</small></button>` + L.map(([n,c])=>`<button type="button" class="pr-chip${n===listSel?' on':''}" data-list="${esc(n)}">${esc(n)} <small>${c}</small></button>`).join('');
-    const cats=[...new Set(rows.filter(r=>!listSel || (r.list||'(리스트 없음)')===listSel).map(r=>r.cat).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko')), cs=$('#cat'), cv=cs.value;
-    cs.innerHTML = `<option value="">구분 전체</option>` + cats.map(c=>`<option${c===cv?' selected':''}>${esc(c)}</option>`).join('');
+    const cats=[...new Set(rows.map(r=>r.cat).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko')), cs=$('#cat'), cv=cs.value;
+    cs.innerHTML = `<option value="">매체 구분 전체</option>` + cats.map(c=>`<option${c===cv?' selected':''}>${esc(c)}</option>`).join('');
+    const bc=new Map(); let none=0; rows.forEach(r=>{ const b=beatsOf(r); if(!b.length) none++; b.forEach(x=>bc.set(x,(bc.get(x)||0)+1)); });
+    const bs=$('#beat'), bv=bs.value, bl=[...BEATS, ...[...bc.keys()].filter(b=>!BEATS.includes(b))].filter(b=>bc.get(b));
+    bs.innerHTML = `<option value="">기사 구분 전체</option>` + bl.map(b=>`<option value="${esc(b)}"${b===bv?' selected':''}>${esc(b)} (${bc.get(b)})</option>`).join('') + (none?`<option value="-"${bv==='-'?' selected':''}>구분 없음 (${none})</option>`:'');
     const F=filtered(), cnt=dupCount(), show=F.slice(0, limit);
     $('#sum').textContent = `${rows.length}명${F.length!==rows.length?` · 보이는 ${F.length}명`:''}${checked.size?` · 체크 ${checked.size}명`:''}`;
     $('#head').innerHTML = `<tr><th class="ck"><input type="checkbox" id="ckAll" title="보이는 줄 모두"></th>${COLS.map(([k,l])=>`<th class="c-${k}">${l}</th>`).join('')}</tr>`;
     $('#body').innerHTML = show.length ? show.map(r=>{ const dup=isDup(r, cnt);
       return `<tr class="pr-r${checked.has(r.id)?' sel':''}" data-id="${esc(r.id)}"><td class="ck"><input type="checkbox" data-ck="${esc(r.id)}"${checked.has(r.id)?' checked':''}></td>`
-        + COLS.map(([k])=>`<td class="c-${k}${k==='email'&&dup?' dup':''}">${esc(r[k]||'')}</td>`).join('') + `</tr>`; }).join('')
+        + COLS.map(([k])=>`<td class="c-${k}${k==='email'&&dup?' dup':''}">${k==='beat' ? beatTags(r) : esc(r[k]||'')}</td>`).join('') + `</tr>`; }).join('')
       : `<tr><td colspan="${COLS.length+1}" class="empty">${rows.length ? '찾은 기자가 없습니다.' : '아직 명단이 없습니다.'}</td></tr>`;
     $('#more').innerHTML = F.length>limit ? `${limit}명까지 보이는 중 · <button type="button" class="btn sm" id="moreBtn">모두 보기 (${F.length}명)</button>` : '';
     $('#delSel').disabled=!checked.size; $('#delSel').textContent = checked.size ? `선택 삭제 (${checked.size})` : '선택 삭제';
     const ck=$('#ckAll'); if(ck){ const ids=show.map(r=>r.id); ck.checked = ids.length>0 && ids.every(id=>checked.has(id)); }
   }
-  // 체크 · 리스트 · 찾기
+  // 체크 · 거르기 · 찾기
   document.addEventListener('change', e=>{
     const c=e.target.closest && e.target.closest('[data-ck]'); if(c){ c.checked ? checked.add(c.dataset.ck) : checked.delete(c.dataset.ck); c.closest('tr').classList.toggle('sel', c.checked); render(); return; }
     if(e.target.id==='ckAll'){ const ids=filtered().slice(0, limit).map(r=>r.id); ids.forEach(id=>e.target.checked ? checked.add(id) : checked.delete(id)); render(); return; }
-    if(e.target.id==='cat' || e.target.id==='dupOnly'){ limit=400; render(); } });
+    if(e.target.id==='cat' || e.target.id==='beat' || e.target.id==='dupOnly'){ limit=400; render(); } });
   $('#q').addEventListener('input', ()=>{ limit=400; render(); });
   document.addEventListener('click', e=>{
-    const l=e.target.closest('[data-list]'); if(l){ listSel=l.dataset.list; try{ localStorage.setItem('sy_press_list', listSel); }catch(_){} limit=400; $('#cat').value=''; render(); return; }
     if(e.target.id==='moreBtn'){ limit=1e9; render(); return; }
     const tr=e.target.closest('#body tr.pr-r'); if(tr && !e.target.closest('input,button,a,label')) openEdit(tr.dataset.id); });   // 줄을 누르면 수정 창 (2026-12-05)
 
   // ---------- 칸 (직접 추가 · 수정 창이 같이 씀) ----------
-  function formHTML(p, r){ r=r||{};
+  function formHTML(p, r){ r=r||{}; const mine=beatsOf(r), extra=mine.filter(b=>!BEATS.includes(b));
     const f=(k, lab, attrs)=>`<label class="pr-f pr-f-${k}"><span>${lab}</span><input id="${p}_${k}" value="${esc(r[k]||'')}" ${attrs||'data-ime="ko" autocomplete="off"'}></label>`;
+    const src=String(r.beatsrc||'').split('\n').map(s=>s.trim()).filter(s=>/^https?:\/\//.test(s));
     return `<div class="pr-form">`
-      + f('list', '리스트', `list="prListDl" data-ime="ko" autocomplete="off"`) + f('cat', '구분') + f('media', '매체') + f('name', '이름') + f('pos', '직위 · 소속')
+      + `<div class="pr-f pr-f-beat"><span>기사 구분</span><div class="pr-beats">${[...BEATS, ...extra].map(b=>`<label class="pr-bk"><input type="checkbox" data-beat="${p}" value="${esc(b)}"${mine.includes(b)?' checked':''}><span>${esc(b)}</span></label>`).join('')}</div>`
+      + (src.length ? `<div class="pr-src-links"><span>근거 기사</span>${src.map((u,i)=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" title="${esc(u)}">기사 ${i+1}</a>`).join('')}</div>` : '') + `</div>`
+      + f('cat', '매체 구분') + f('media', '매체') + f('name', '이름') + f('pos', '직위 · 소속')
       + f('phone', '휴대폰', `type="tel" data-tel inputmode="tel" autocomplete="off" placeholder="010-0000-0000"`) + f('email', '이메일', `type="email" autocomplete="off" spellcheck="false"`)
       + `<label class="pr-f pr-f-memo"><span>메모</span><textarea id="${p}_memo" rows="3" data-ime="ko">${esc(r.memo||'')}</textarea></label>`
       + `</div><p class="err" id="${p}_err"></p>`; }
-  const formVal = p => { const o={}; COLS.forEach(([k])=>{ const el=document.getElementById(p+'_'+k); o[k]=el ? el.value.trim() : ''; }); if(SY.telBlank(o.phone)) o.phone=''; return o; };
-  const listDl = () => { let dl=$('#prListDl'); if(!dl){ dl=document.createElement('datalist'); dl.id='prListDl'; document.body.appendChild(dl); }
-    dl.innerHTML=lists().map(([n])=>n==='(리스트 없음)'?'':`<option value="${esc(n)}">`).join(''); };
+  const formVal = p => { const o={}; FIELDS.forEach(([k])=>{ const el=document.getElementById(p+'_'+k); o[k]=el ? el.value.trim() : ''; }); if(SY.telBlank(o.phone)) o.phone='';
+    o.beat=[...document.querySelectorAll(`[data-beat="${p}"]:checked`)].map(x=>x.value).join(', '); return o; };
   // 적는 동안 이미 있는 사람인지 알림 (막지는 않음 — 「추가」 · 「저장」 때 한 번 더 물음)
   function dupMsg(p, skipId){ const r=formVal(p), d=dupOf(r, dupIndex(rows), skipId), el=document.getElementById(p+'_err');
-    if(el) el.textContent = d ? `이미 있는 기자와 ${d.why}이(가) 같습니다: ${who(d.o)}${d.o.list?` (${d.o.list})`:''}` : ''; return d; }
+    if(el) el.textContent = d ? `이미 있는 기자와 ${d.why}이(가) 같습니다: ${who(d.o)}` : ''; return d; }
+
+  // ---------- 입력 창 열고 닫기 (보통 창 .pmodal · × · Esc) ----------
+  const EM=$('#editModal'), AM=$('#addModal');
+  const openM = m => { m.hidden=false; setTimeout(()=>{ const s=m.querySelector('section'); if(s) s.scrollTop=0; }, 0); };
+  const closeM = m => { m.hidden=true; if(m===EM) eRow=null; if(m===AM) imp=[]; };
+  [EM, AM].forEach(m=>{ m.querySelector('.win-x').onclick=()=>closeM(m);
+    m.addEventListener('keydown', e=>{ if(e.key==='Escape' && $('#askModal').hidden) closeM(m); }); });
 
   // ---------- 수정 창 (줄을 누르면 · 2026-12-05) ----------
-  let eRow=null, eOrig='', ED=null;
+  let eRow=null, eOrig='';
   const eKey = () => JSON.stringify(formVal('pe'));
-  const eDirty = () => { const b=$('#eSave'); if(b) b.classList.toggle('dirty', !!eRow && eKey()!==eOrig); };
-  function openEdit(id){ const r=rows.find(x=>x.id===id); if(!r) return; eRow=r; listDl();
-    ED = SY.settings({id:'prEdit', title:'기자 수정', top:`<button type="button" class="btn" id="eDel">삭제</button><button type="button" class="btn primary" id="eSave">저장</button>`,
-      sections:[{key:'info', label:'기자 정보', html:formHTML('pe', r)}], onClose:()=>{ eRow=null; }});
-    ED.root.classList.add('pr-set');
-    if(!ED.root._prWired){ ED.root._prWired=1;
-      ED.root.addEventListener('input', ()=>{ eDirty(); if(eRow) dupMsg('pe', eRow.id); });
-      ED.root.addEventListener('click', e=>{ if(e.target.id==='eSave') eSave(); if(e.target.id==='eDel') eDel(); }); }
-    SY.enhanceDates && SY.enhanceDates(ED.root);
-    eOrig=eKey(); eDirty(); dupMsg('pe', r.id); ED.open('info');
+  const eDirty = () => $('#eSave').classList.toggle('dirty', !!eRow && eKey()!==eOrig);
+  function openEdit(id){ const r=rows.find(x=>x.id===id); if(!r) return; eRow=r;
+    $('#editForm').innerHTML=formHTML('pe', r); eOrig=eKey(); eDirty(); dupMsg('pe', r.id); openM(EM);
     setTimeout(()=>{ const m=$('#pe_media'); if(m) m.focus(); }, 0); }
+  EM.addEventListener('input', ()=>{ eDirty(); if(eRow) dupMsg('pe', eRow.id); });
+  EM.addEventListener('change', ()=>eDirty());
+  $('#eSave').onclick=eSave; $('#eDel').onclick=eDel;
   async function eSave(){ if(!eRow) return; const r=eRow, v=formVal('pe');
-    if(eKey()===eOrig){ ED.close(); return; }
+    if(eKey()===eOrig){ closeM(EM); return; }
     if(!v.name && !v.email && !v.media){ toast('매체 · 이름 · 이메일 중 하나는 적어 주세요.'); return; }
-    const go = async () => { const nr={...r, ...v}; try{ await save([nr], `${v.name||v.media||''} 수정`); Object.assign(r, v); r.by=user.name||''; eRow=null; ED.close(); render(); toast('고쳤습니다.'); }catch(_){} };
+    const go = async () => { const nr={...r, ...v, beatsrc:r.beatsrc||''}; try{ await save([nr], `${v.name||v.media||''} 수정`); Object.assign(r, v); r.by=user.name||''; closeM(EM); render(); toast('고쳤습니다.'); }catch(_){} };
     const d=dupOf(v, dupIndex(rows), r.id);
-    if(d) SY_ask(`이미 있는 기자 <b>${esc(who(d.o))}</b>${d.o.list?` (${esc(d.o.list)})`:''}와 ${d.why}이(가) 같습니다. 그래도 저장할까요?`, '그래도 저장', go); else go(); }
+    if(d) SY_ask(`이미 있는 기자 <b>${esc(who(d.o))}</b>와 ${d.why}이(가) 같습니다. 그래도 저장할까요?`, '그래도 저장', go); else go(); }
   function eDel(){ if(!eRow) return; const r=eRow;
-    askDel([r.id], `「${esc(who(r))}」`, ()=>{ eRow=null; ED.close(); }); }
+    askDel([r.id], `「${esc(who(r))}」`, ()=>closeM(EM)); }
 
   // ---------- 삭제 (지운 표시 · 지워진 기록에 남음) ----------
   let askFn=null;
@@ -130,32 +138,28 @@
   // 엑셀로 내려받기 (지금 보이는 기자)
   $('#xlOut').onclick=()=>{ const F=filtered(); if(!F.length){ toast('내려받을 기자가 없습니다.'); return; }
     const aoa=[COLS.map(c=>c[1]), ...F.map(r=>COLS.map(([k])=>r[k]||''))], wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), '기자 리스트');
-    XLSX.writeFile(wb, `홍보 기자 리스트${listSel?'_'+listSel.replace(/[\\/:*?"<>|]/g,''):''}_${new Date().toISOString().slice(0,10)}.xlsx`); };
+    const b=$('#beat').value; XLSX.writeFile(wb, `홍보 기자 리스트${b && b!=='-'?'_'+b.replace(/[\\/:*?"<>|·\s]+/g,''):''}_${new Date().toISOString().slice(0,10)}.xlsx`); };
 
   // ---------- ＋ 기자 추가 창 (직접 추가 · 엑셀로 추가 · 2026-12-05) ----------
-  let AD=null, imp=[];
-  function openAdd(){ listDl();
-    AD = SY.settings({id:'prAdd', title:'기자 추가', top:`<button type="button" class="btn primary" id="addGo">추가</button>`,
-      sections:[{key:'one', label:'직접 추가', html:formHTML('pa', {list:listSel||''})},
-        {key:'xl', label:'엑셀로 추가', html:`<div class="pr-xlbar"><label class="btn">엑셀 파일 고르기<input type="file" id="xlFile" accept=".xlsx,.xls,.csv" multiple hidden></label><span class="pr-xlsum" id="xlSum"></span></div><div id="xlBody"></div><p class="err" id="xlErr"></p>`}],
-      active:'one', onShow:k=>topLabel(k), onClose:()=>{ imp=[]; }});
-    AD.root.classList.add('pr-set');
-    if(!AD.root._prWired){ AD.root._prWired=1;
-      AD.root.addEventListener('input', e=>{ if(e.target.closest('.sy-setsec[data-sec="one"]')){ aDirty(); dupMsg('pa'); } if(e.target.matches('[data-iname]')){ imp[+e.target.dataset.iname].list=e.target.value.trim(); } });
-      AD.root.addEventListener('change', onImpChange);
-      AD.root.addEventListener('click', e=>{ if(e.target.id==='addGo') (AD.win.dataset.setOn==='xl' ? impGo() : addOne());
-        const a=e.target.closest('[data-iall]'); if(a){ const s=imp[+a.dataset.iall], on=a.dataset.on==='1'; s.rows.forEach(r=>{ if(!r.bad) r.on = on ? !r.dup && !r.twin : false; }); paintImp(); } }); }
-    imp=[]; paintImp(); aDirty(); topLabel('one'); AD.open('one'); setTimeout(()=>{ const m=$('#pa_media'); if(m) m.focus(); }, 0); }
+  let imp=[], mode='one';
+  function setMode(k){ mode=k; AM.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('on', b.dataset.mode===k));
+    $('#addOneBox').hidden = k!=='one'; $('#addXlBox').hidden = k!=='xl'; AM.querySelector('section').classList.toggle('wide', k==='xl'); topLabel(); }
+  function openAdd(){ $('#addOneBox').innerHTML=formHTML('pa', {}); imp=[]; paintImp(); setMode('one'); openM(AM); setTimeout(()=>{ const m=$('#pa_media'); if(m) m.focus(); }, 0); }
   $('#addBtn').onclick=openAdd;
-  const aDirty = () => { const b=$('#addGo'); if(b) b.classList.toggle('dirty', AD && AD.win.dataset.setOn==='one' ? FIELDS.some(([k])=>formVal('pa')[k]) : impPick().length>0); };
-  function topLabel(k){ const b=$('#addGo'); if(!b) return; const n=impPick().length; b.textContent = k==='xl' ? (n ? `넣기 (${n}명)` : '넣기') : '추가'; aDirty(); }
+  AM.addEventListener('click', e=>{ const m=e.target.closest('[data-mode]'); if(m){ setMode(m.dataset.mode); return; }
+    if(e.target.id==='addGo'){ mode==='xl' ? impGo() : addOne(); return; }
+    const a=e.target.closest('[data-iall]'); if(a){ const s=imp[+a.dataset.iall], on=a.dataset.on==='1'; s.rows.forEach(r=>{ if(!r.bad) r.on = on ? !r.dup && !r.twin : false; }); paintImp(); } });
+  AM.addEventListener('input', e=>{ if(e.target.closest('#addOneBox')){ aDirty(); dupMsg('pa'); } });
+  AM.addEventListener('change', e=>{ if(e.target.closest('#addOneBox')) aDirty(); else onImpChange(e); });
+  const aDirty = () => { const v=formVal('pa'); $('#addGo').classList.toggle('dirty', mode==='one' ? Object.values(v).some(Boolean) : impPick().length>0); };
+  function topLabel(){ const b=$('#addGo'), n=impPick().length; b.textContent = mode==='xl' ? (n ? `넣기 (${n}명)` : '넣기') : '추가'; aDirty(); }
   async function addOne(){ const v=formVal('pa');
     if(!v.name && !v.email && !v.media){ toast('매체 · 이름 · 이메일 중 하나는 적어 주세요.'); $('#pa_media').focus(); return; }
-    const go = async () => { const minOrd=rows.reduce((m,r)=>Math.min(m, +r.ord||0), 0), r={...v, list:v.list||'직접 추가', ord:minOrd-1};
+    const go = async () => { const minOrd=rows.reduce((m,r)=>Math.min(m, +r.ord||0), 0), r={...v, list:'직접 추가', ord:minOrd-1};
       try{ const ids=await save([r], '기자 추가'); r.id=ids[0]; r.by=user.name||''; rows.unshift(r); render(); toast(`「${who(r)}」을(를) 추가했습니다.`);
-        FIELDS.forEach(([k])=>{ const el=$('#pa_'+k); if(el) el.value=''; }); $('#pa_err').textContent=''; aDirty(); listDl(); $('#pa_media').focus(); }catch(_){} };
+        $('#addOneBox').innerHTML=formHTML('pa', {}); aDirty(); $('#pa_media').focus(); }catch(_){} };
     const d=dupOf(v, dupIndex(rows));
-    if(d) SY_ask(`이미 있는 기자 <b>${esc(who(d.o))}</b>${d.o.list?` (${esc(d.o.list)})`:''}와 ${d.why}이(가) 같습니다. 그래도 추가할까요?`, '그래도 추가', go); else go(); }
+    if(d) SY_ask(`이미 있는 기자 <b>${esc(who(d.o))}</b>와 ${d.why}이(가) 같습니다. 그래도 추가할까요?`, '그래도 추가', go); else go(); }
 
   // ---------- 엑셀 읽기: 시트마다 머리줄을 찾아 열을 맞춤 (사람이 열마다 고칠 수 있음) ----------
   const S = v => String(v??'').replace(/\s/g,'');
@@ -192,30 +196,29 @@
       const seen=new Set(); map.forEach((k,j)=>{ if(k && k!=='memo'){ if(seen.has(k)) map[j]='memo'; seen.add(k); } });   // 같은 칸이 두 열에 붙으면 앞 열만 (뒤는 메모로)
       const mi=map.indexOf('media'); if(head && mi>=0 && !map.includes('pos') && !H[mi+1] && map[mi+1]==='') map[mi+1]='pos';   // 매체 바로 뒤 이름 없는 열 = 직위 (월간지 명단 모양)
       const ref=/참고|과거|history/i.test(n);   // 참고용 · 지난 기록 시트는 처음에 빼 둠
-      srcs.push({name, list:name, head:H, body:B, map, on:!ref, note:ref?'참고용 시트라 처음에는 빼 둠':''}); });
+      srcs.push({name, head:H, body:B, map, on:!ref, note:ref?'참고용 시트라 처음에는 빼 둠':''}); });
     return srcs; }
   const impPick = () => imp.filter(s=>!s.skip && s.on).flatMap(s=>(s.rows||[]).filter(r=>r.on).map(r=>({r, s})));
   function paintImp(){ const B=$('#xlBody'); if(!B) return;
-    if(!imp.length){ B.innerHTML=''; $('#xlSum').textContent=''; topLabel(AD && AD.win.dataset.setOn); return; }
+    if(!imp.length){ B.innerHTML=''; $('#xlSum').textContent=''; topLabel(); return; }
     const opts = k => `<option value="">넣지 않음</option>` + FIELDS.map(([f,l])=>`<option value="${f}"${f===k?' selected':''}>${l}</option>`).join('');
     B.innerHTML = imp.map((s,i)=>{ if(s.skip) return `<div class="pr-src off"><div class="pr-srch"><b>${esc(s.name)}</b><span class="pr-why">${esc(s.skip)}</span></div></div>`;
       const R=s.rows||[], nNew=R.filter(r=>!r.dup && !r.twin).length, nDup=R.length-nNew, nOn=s.on ? R.filter(r=>r.on).length : 0, used=s.map.map((k,j)=>[k,j]).filter(([k])=>k);
       return `<div class="pr-src${s.on?'':' off'}">`
         + `<div class="pr-srch"><label class="pr-srcon"><input type="checkbox" data-ion="${i}"${s.on?' checked':''}> <b>${esc(s.name)}</b></label>`
-        + `<label class="pr-srcl"><span>리스트</span><input data-iname="${i}" list="prListDl" data-ime="ko" value="${esc(s.list)}"></label>`
         + `${s.note?`<span class="pr-why">${esc(s.note)}</span>`:''}<span class="pr-cnt">${R.length}명 · 새로 <b>${nNew}</b> · 겹침 <b>${nDup}</b> · 넣을 것 <b>${nOn}</b></span>`
         + `<button type="button" class="btn sm" data-iall="${i}" data-on="1">겹치지 않는 것만</button><button type="button" class="btn sm" data-iall="${i}" data-on="0">모두 빼기</button></div>`
         + `<div class="tw pr-itw"><table class="pr-it"><thead><tr><th class="ck"></th><th>확인</th>${s.head.map((h,j)=>`<th><select class="sy-sel" data-imap="${i}:${j}" title="${esc(h)}">${opts(s.map[j])}</select><div class="pr-hname">${esc(h)}</div></th>`).join('')}</tr></thead><tbody>`
-        + R.map((r,k)=>`<tr class="${r.on?'':'skip'}"><td class="ck"><input type="checkbox" data-irow="${i}:${k}"${r.on?' checked':''}></td><td class="pr-st">${r.dup ? `<span class="pr-tag dup" title="${esc(r.dup.o.list||'')}">겹침 · ${esc(r.dup.why)} · ${esc(who(r.dup.o))}</span>` : r.twin ? `<span class="pr-tag dup">파일 안에서 겹침</span>` : `<span class="pr-tag new">새로</span>`}</td>`
+        + R.map((r,k)=>`<tr class="${r.on?'':'skip'}"><td class="ck"><input type="checkbox" data-irow="${i}:${k}"${r.on?' checked':''}></td><td class="pr-st">${r.dup ? `<span class="pr-tag dup">겹침 · ${esc(r.dup.why)} · ${esc(who(r.dup.o))}</span>` : r.twin ? `<span class="pr-tag dup">파일 안에서 겹침</span>` : `<span class="pr-tag new">새로</span>`}</td>`
             + s.head.map((_,j)=>`<td>${esc(String(s.body[r._i]?.[j]??''))}</td>`).join('') + `</tr>`).join('')
         + `</tbody></table></div>${used.length ? '' : `<p class="err">들어갈 칸을 열마다 골라 주세요.</p>`}</div>`; }).join('');
-    const P=impPick(); $('#xlSum').textContent = `넣을 기자 ${P.length}명`; topLabel(AD && AD.win.dataset.setOn); }
+    const P=impPick(); $('#xlSum').textContent = `넣을 기자 ${P.length}명`; topLabel(); }
   function onImpChange(e){ const t=e.target;
     if(t.id==='xlFile'){ const fs=[...t.files]; t.value=''; if(!fs.length) return; $('#xlErr').textContent='';
       (async()=>{ for(const f of fs){ try{ imp.push(...await readFile(f)); }catch(err){ imp.push({name:f.name, skip:'읽지 못함: '+(err.message||err)}); } } reJudge(); })(); return; }
     if(t.matches('[data-ion]')){ imp[+t.dataset.ion].on=t.checked; reJudge(); return; }
     if(t.matches('[data-imap]')){ const [i,j]=t.dataset.imap.split(':').map(Number); imp[i].map[j]=t.value; reJudge(); return; }
-    if(t.matches('[data-irow]')){ const [i,k]=t.dataset.irow.split(':').map(Number), r=imp[i].rows[k]; r.on=t.checked; r.touched=true; t.closest('tr').classList.toggle('skip', !t.checked); const P=impPick(); $('#xlSum').textContent=`넣을 기자 ${P.length}명`; topLabel('xl'); return; } }
+    if(t.matches('[data-irow]')){ const [i,k]=t.dataset.irow.split(':').map(Number), r=imp[i].rows[k]; r.on=t.checked; r.touched=true; t.closest('tr').classList.toggle('skip', !t.checked); const P=impPick(); $('#xlSum').textContent=`넣을 기자 ${P.length}명`; topLabel(); return; } }
   function reJudge(){ imp.forEach(s=>{ if(!s.skip) s.rowsRaw=readSheet(s.body, s.map, s.head); });
     const idx=dupIndex(rows), mine=new Map();
     imp.forEach(s=>{ if(s.skip) return; const old=s.rows||[];
@@ -226,12 +229,12 @@
   async function impGo(){ const P=impPick(); if(!P.length){ toast('넣을 기자를 체크해 주세요.'); return; }
     const b=$('#addGo'); b.disabled=true; let n=0;
     try{ let ord=rows.reduce((m,r)=>Math.max(m, +r.ord||0), 0)+1;
-      const L=P.map(({r, s})=>({list:s.list||s.name, cat:r.cat, media:r.media, name:r.name, pos:r.pos, phone:r.phone, email:r.email, memo:r.memo, ord:ord++}));
+      const L=P.map(({r, s})=>({list:s.name, cat:r.cat, media:r.media, name:r.name, pos:r.pos, phone:r.phone, email:r.email, memo:r.memo, ord:ord++}));   // list = 어느 파일 · 시트에서 왔는지 (화면에는 안 보임)
       for(let i=0;i<L.length;i+=500){ const part=L.slice(i, i+500); b.textContent=`넣는 중… ${i}/${L.length}`; await save(part, '엑셀로 추가'); n+=part.length; }
-      imp=[]; AD.close(); await load(true); toast(`${n}명을 넣었습니다.`, 3500); }
+      closeM(AM); await load(true); toast(`${n}명을 넣었습니다.`, 3500); }
     catch(e){ $('#xlErr').textContent=`넣다가 멈췄습니다 (${n}명 넣음): `+(e.code||e.message); await load(true); reJudge(); }
-    finally{ b.disabled=false; topLabel(AD.win.dataset.setOn); } }
+    finally{ b.disabled=false; topLabel(); } }
 
   load();
-  SY.live.onRev(()=>{ const busy=(ED && !ED.root.hidden) || (AD && !AD.root.hidden); if(!busy) load(true); });   // 다른 컴퓨터에서 바뀌면 바로 (창이 열려 있으면 다음에)
+  SY.live.onRev(()=>{ if(EM.hidden && AM.hidden) load(true); });   // 다른 컴퓨터에서 바뀌면 바로 (창이 열려 있으면 다음에)
 })();

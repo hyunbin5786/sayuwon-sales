@@ -6,13 +6,13 @@
 <title>홍보 기자 리스트 · 사유원 운영 보조 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261205zl">
-<link rel="stylesheet" href="css/prep.css?v=20261205zl">
-<link rel="stylesheet" href="css/press.css?v=20261205zl">
-<link rel="stylesheet" href="css/menu.css?v=20261205zl">
+<link rel="stylesheet" href="css/tokens.css?v=20261205zm">
+<link rel="stylesheet" href="css/prep.css?v=20261205zm">
+<link rel="stylesheet" href="css/press.css?v=20261205zm">
+<link rel="stylesheet" href="css/menu.css?v=20261205zm">
 </head>
 <body>
-<!-- 홍보 보조 › 홍보 기자 리스트 (2026-11-24 · 2026-12-05 줄을 누르면 수정 창 · 기자 추가 = 직접 · 엑셀): 메일 보낼 때 쓰는 「주소, 주소, …」 모양으로 복사 — js/press.js
+<!-- 홍보 보조 › 홍보 기자 리스트 (2026-11-24 · 2026-12-05 줄을 누르면 수정 창 · 기자 추가 = 직접 · 엑셀 · 기사 구분 · 리스트 구분 없앰): 메일 보낼 때 쓰는 「주소, 주소, …」 모양으로 복사 — js/press.js
      연락처는 서버 DB(press 표)에만 · 이 저장소(GitHub)에는 넣지 않음 -->
 <header>
   <a class="sys-brand" href="./" title="메뉴로">사유원 운영 보조 시스템</a><span class="sys-crumb">홍보 기자 리스트</span>
@@ -22,11 +22,11 @@
   <section class="panel">
     <h2>홍보 기자 리스트 <small id="sum"></small>
       <span class="right"><span class="save-st" id="st"></span><button class="btn primary" id="addBtn" type="button">＋ 기자 추가</button><button class="btn" id="xlOut" type="button">엑셀로 내려받기</button></span></h2>
-    <div class="pr-lists" id="lists"></div>
     <div class="pr-bar">
-      <select class="sy-sel" id="cat"><option value="">구분 전체</option></select>
+      <select class="sy-sel" id="beat"><option value="">기사 구분 전체</option></select>
+      <select class="sy-sel" id="cat"><option value="">매체 구분 전체</option></select>
       <input id="q" type="search" placeholder="매체 · 이름 · 이메일 · 메모로 찾기" data-ime="ko" autocomplete="off">
-      <label class="hint"><input type="checkbox" id="dupOnly"> 같은 리스트 안 이메일 겹침만</label>
+      <label class="hint"><input type="checkbox" id="dupOnly"> 이메일 겹침만</label>
       <span class="sp"></span>
       <button class="btn primary" id="copyMail" type="button" title="체크한 기자(없으면 지금 보이는 기자 모두)의 이메일을 「주소, 주소, …」로 복사 — 메일 받는 사람 · 숨은참조 칸에 바로 붙여 넣기">메일 주소 복사</button>
       <button class="btn" id="delSel" type="button" disabled>선택 삭제</button>
@@ -36,6 +36,29 @@
   </section>
 </main>
 
+<!-- 기자 수정 (줄을 누르면) -->
+<div class="pmodal pr-modal" id="editModal" hidden>
+  <section class="panel pr-win" role="dialog" aria-modal="true" aria-labelledby="editTitle" tabindex="-1">
+    <h2 id="editTitle">기자 수정</h2>
+    <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
+    <div id="editForm"></div>
+    <div class="dm-btns"><button class="btn" id="eDel" type="button">삭제</button><button class="btn primary" id="eSave" type="button">저장</button></div>
+  </section>
+</div>
+<!-- 기자 추가 (직접 · 엑셀) -->
+<div class="pmodal pr-modal" id="addModal" hidden>
+  <section class="panel pr-win" role="dialog" aria-modal="true" aria-labelledby="addTitle" tabindex="-1">
+    <h2 id="addTitle">기자 추가</h2>
+    <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
+    <div class="pr-mode"><button type="button" class="pr-chip on" data-mode="one">직접 추가</button><button type="button" class="pr-chip" data-mode="xl">엑셀로 추가</button></div>
+    <div id="addOneBox"></div>
+    <div id="addXlBox" hidden>
+      <div class="pr-xlbar"><label class="btn">엑셀 파일 고르기<input type="file" id="xlFile" accept=".xlsx,.xls,.csv" multiple hidden></label><span class="pr-xlsum" id="xlSum"></span></div>
+      <div id="xlBody"></div><p class="err" id="xlErr"></p>
+    </div>
+    <div class="dm-btns win-top"><button class="btn primary" id="addGo" type="button">추가</button></div>
+  </section>
+</div>
 <!-- 확인 -->
 <div class="pmodal" id="askModal" hidden>
   <section class="panel" role="dialog" aria-modal="true" aria-labelledby="askTitle">
@@ -47,8 +70,8 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="js/common.js?v=20261205zl"></script>
-<script src="js/press.js?v=20261205zl"></script>
-<script src="js/menu.js?v=20261205zl"></script>
+<script src="js/common.js?v=20261205zm"></script>
+<script src="js/press.js?v=20261205zm"></script>
+<script src="js/menu.js?v=20261205zm"></script>
 </body>
 </html>
