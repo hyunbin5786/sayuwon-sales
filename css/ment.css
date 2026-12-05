@@ -133,17 +133,3 @@ main{max-width:1760px}
 .fill-f input.bad,.fill-f select.bad{border-color:var(--alert)}
 .fill-f .sy-sel{width:100%}
 .fill-f .sy-timesel select{height:36px}   /* 시간 빈칸 = 공통 시각 고르기 (SY.timeSel) · 높이는 옆 칸(.ef input 36)과 같게 */
-/* 추후과업 (2026-12-05 · js/ment.js paintTask): 고치는 칸의 빈칸 줄 아래 한 줄 — 이름 · 마감 · 알림 시각 · 담당 (이름을 비우면 과업 없음) */
-.m-task{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
-.m-tk,.m-tk-f{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-13);color:var(--muted);min-width:0}
-.m-tk{flex:1 1 240px}
-.m-tk-title{flex:1;min-width:0;height:var(--field-h);box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;font:var(--fs-13) var(--sans);color:var(--ink);background:var(--white)}
-.m-tk-title:focus{outline:none;border-color:var(--pine)}
-.m-tk-opt{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
-.m-tk-opt[hidden]{display:none}
-.m-tk-f .sy-sel{width:auto}
-/* 개인고객 응대 「전화응대」 탭 안 (2026-12-05 · ment.html?embed=1): 머리줄은 바깥 화면 것만 */
-html.m-embed header{display:none!important}
-html.m-embed main{padding-top:12px}
-html.m-embed .m-nav{top:8px;max-height:calc(100vh - 110px)}
-@media (max-width:700px){ html.m-embed main{padding:8px 0 24px} html.m-embed main > .panel{border:0;border-radius:0;padding:0;background:transparent;box-shadow:none} html.m-embed body{background:transparent} }   /* 휴대폰: 탭 안 목록이 바깥 탭 줄과 같은 왼쪽 · 오른쪽 끝 (헌법 다섯) */

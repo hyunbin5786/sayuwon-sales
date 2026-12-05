@@ -13,7 +13,7 @@ const ymd = SY.ymd;
 function toast(m){ SY.toast(m, 2600); }   // 공통 (js/common.js)
 const user = readJSON('sy_user', {}) || {};
 $('#me').innerHTML = user.name ? `👤 <b>${esc(user.name)}</b>` : '';
-if(user.name) SY_AUTO.headBtn(['pcask', 'mentask'], '개인고객 응대');   // 머리줄 「알림 관리」 — 개인고객 과업 · 전화응대 멘트 과업(2026-12-05) 켜기 · 끄기 (2026-12-04 · js/common.js SY_AUTO)
+// 머리줄 「알림」 = 「＋ 새 응대」 바로 오른쪽 (2026-12-05 운영팀) — 개인고객 과업 · 멘트 과업 켜기 · 끄기 + 멘트마다 넣을 과업 (아래 「전화응대 멘트」 mentAlOpen)
 
 // ===================== 공유 기록 (단체 화면과 같은 서버 · 로그인 = 이름 + 사번) =====================
 const PEND_LS='sayuwon_personal_pending', CACHE_LS='sayuwon_personal_cache';
@@ -46,6 +46,7 @@ async function pull(inFlush){
     const j=await SY.list();   // 같이 쓰는 사본 + 바뀐 것만 (2026-11-21)
     j.items=SY.live.apply(j.items||[]);   // 방금 다른 화면이 고친 기록이 옛 목록으로 되돌아가지 않게
     { const was=pWaiting(); items=(j.items||[]).filter(r=>r.callType===CALL_TYPE); writeJSON(CACHE_LS, items.slice(-500)); pPulled=true; if(was && !$('#allModal').hidden) setTimeout(renderAll, 0); }   // 스켈레톤을 보이던 중이면 받은 것으로 다시 그림 (2026-11-27)
+    mentRows(j.items);   // 전화응대 멘트 · 멘트 과업 설정 (2026-12-05 · 아래 「전화응대 멘트」)
     { const pc=(j.items||[]).find(r=>r.id==='pcats'); if(pc && !pending.some(p=>p.action==='put' && p.item.id==='pcats')){ pcatRec=pc; writeJSON(PCATS_LS, pc); }
       const pn=(j.items||[]).find(r=>r.id===PCHANS_ID); if(pn && !pending.some(p=>p.action==='put' && p.item.id===PCHANS_ID)){ pchanRec=pn; writeJSON(PCHANS_LS, pn); }
       if(!cur && !isDirty() && !pchans().includes(form.channel)){ form.channel=chanDefault(); saved=JSON.stringify(form); }   // 새 응대 칸의 기본 채널이 그사이 지워졌으면 목록 맨 앞으로
@@ -108,7 +109,7 @@ const FIELDS=[['fName','name'],['fPhone','phone'],['fEmail','email'],['fDate','d
 const invHtml = r => SY.involved(r).map(o=>`<span class="pv-n${o.roles.includes('담당')?' own':''}" title="${esc(o.roles.join(' · '))}">${esc(o.name)}</span>`).join('');
 function paintForm(force){
   FIELDS.forEach(([id,k])=>{ const el=$('#'+id); if((force || document.activeElement!==el) && el.value!==(form[k]||'')) el.value=form[k]||''; });   // ||'' = 예전 사본에 없던 칸(이메일 · 2026-11-30)
-  paintTasks(); paintChips(); paintMail(); mentWho();   // 「전화응대」 탭의 과업을 받을 고객 (2026-12-05)
+  paintTasks(); paintChips(); paintMail(); mentPaint();   // 전화응대 멘트 체크 (2026-12-05)
   $('#startedAt').textContent = startedAt ? `통화 시작 ${dtLabel(startedAt.toISOString())}` : '';
   $('#state').textContent = isDirty() ? '저장하지 않은 내용이 있습니다 (30초 뒤 자동 저장)' : (cur ? (lastAuto ? `자동 저장 ${new Date(lastAuto).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}` : '저장됨') : '');
   paintDirtyDots();   // 저장 안 한 변경: 저장 버튼 · 그 과업의 「저장」에 노란 점 (단체 화면과 같음)
@@ -686,39 +687,78 @@ function paintDirtyDots(){
 }
 document.addEventListener('input', e=>{ if(e.target.closest && (e.target.closest('#taskList') || e.target.closest('#callForm'))) setTimeout(paintDirtyDots, 60); });
 setInterval(()=>{ if(!document.hidden) flush(); }, 30000); window.addEventListener('focus', ()=>flush());   // 30초마다 · 이 창으로 돌아오면 최신 기록 (다른 사람 · 다른 창에서 끝낸 과업이 바로 보이게, 2026-11-18)
-// ===== 「전화응대」 탭 (2026-12-05 · 운영팀 「특정 전화응대 멘트를 이 손님에게 붙여 넣으면 자동으로 추후과업 · 개인 고객 응대 화면에서도 전화응대 탭 · 둘은 연동」) =====
-//  탭 = 멘트 화면 그대로(iframe ment.html?embed=1 · 같은 코드 js/ment.js · 같은 자료 mentdb) — 여기서 고쳐도 멘트 화면에 · 멘트 화면에서 고쳐도 여기에 (창으로 돌아오면 다시 읽음)
-//  추후과업을 정해 둔 멘트(m.task · 멘트 고치는 칸의 「추후과업」)를 이 탭에서 복사하면 → 지금 열린 고객(통화)의 추후 과업 하나 (자동 알림 SY_AUTO 'mentask' · 머리줄 「알림」에서 끄기)
-//  과업 = {title(빈칸을 채운 글), due(멘트의 마감: 그날 · n일 뒤 · {날짜} 빈칸 · 그 하루 전), time({시간} 빈칸), who(멘트의 담당 · 없으면 통화 담당), ment:멘트 id, auto:1, list:'@personal'}
-//  이 통화 안의 과업이라 나의 할일 · 첫 화면에서 누르면 이 고객(personal.html?open=통화 id)으로 감 (헌법 여덟 · 개인고객 과업과 같은 길) · 같은 멘트의 안 끝난 과업이 있으면 새로 만들지 않고 마감 · 시각만 고침
-function mentWho(){ const n=String(form.name||'').trim(), p=String(form.phone||'').trim(); $('#mentWho').textContent = n||p ? `고객 ${[n, p].filter(Boolean).join(' · ')}` : '새 응대'; }
-function mentTab(k){ const on=k==='ment';
-  document.querySelectorAll('.p-tab').forEach(b=>{ const s=b.dataset.ptab===k; b.classList.toggle('on', s); b.setAttribute('aria-selected', String(s)); });
-  document.documentElement.classList.toggle('p-mtab', on); $('#mentPane').hidden=!on;
-  const fr=$('#mentFrame'); if(on && !fr.getAttribute('src')) fr.src='ment.html?embed=1';
-  if(on) mentWho(); }
-document.querySelector('.p-tabs').addEventListener('click', e=>{ const b=e.target.closest('[data-ptab]'); if(b) mentTab(b.dataset.ptab); });
-const mentAdd = (ymdS, n) => { const d=new Date(ymdS+'T00:00:00'); d.setDate(d.getDate()+n); return ymd(d); };
-function mentDue(spec, raw){ const s=String(spec||'0'), m=s.match(/^h:(.+?)(\|-1)?$/);
-  if(m){ const d=(raw||{})[m[1]]; return /^\d{4}-\d{2}-\d{2}$/.test(d||'') ? (m[2] ? mentAdd(d, -1) : d) : todayYmd(); }
+// ===== 전화응대 멘트 (2026-12-05 · 운영팀 「추후과업 아래에 전화응대 멘트 · 어떤 멘트를 체크하면 바로 추후과업에 반영 · 검색하고 체크 · 1개 이상 · 과업마다 넣을 추후과업은 알림에」) =====
+//  목록 = 전화응대 멘트 화면과 같은 자료(기록 줄 mentdb · 같이 받는 목록에서 읽음 · 멘트 화면에서 고치면 여기에도) · 찾기 칸 + 체크 칸
+//  체크 → 이 고객(통화)의 추후 과업 하나 {ment:멘트 id, auto:1, list:'@personal'} · 체크를 풀면 그 멘트의 안 끝난 과업을 뺌 · 체크 상태 = 그 멘트 과업이 이 통화에 있나
+//  멘트마다 넣을 과업 = 머리줄 「알림」 창 「멘트 과업」(이름 · 마감 · 담당 — 비우면 멘트 이름 · 그날 · 통화 담당) → 공통 업무 설정 줄 commondb 의 mentTask {멘트 id: {title, due, who}}
+//   due = '0' 그날 · '1' · '2' · '3' · '7' 며칠 뒤 · 'v' 방문 일시 · 'v-1' 그 하루 전 (방문 일시가 비면 그날) · 자동 알림 SY_AUTO 'mentask' (꺼 두면 체크해도 과업이 안 생김)
+//  통화 안의 과업이라 나의 할일 · 첫 화면에서 누르면 이 고객(personal.html?open=통화 id)으로 감 (헌법 여덟 · 개인고객 과업과 같은 길)
+var mentItems = SY.readJSON('sy_ment_cache', null) || [], mentCm = null;   // 멘트 목록(멘트 화면이 이 브라우저에 둔 사본부터) · 공통 업무 설정 줄
+function mentRows(all){ const m=(all||[]).find(r=>r && r.id==='mentdb' && !r.deleted); if(m){ try{ const h=JSON.parse(m.history||'{}'); if(Array.isArray(h.items)) mentItems=h.items; }catch(_){} }
+  const c=(all||[]).find(r=>r && r.id==='commondb' && !r.deleted); if(c){ mentCm=c; SY_AUTO.isOn('mentask', all); } mentPaint(); }   // isOn(…, all) = 켜기 · 끄기도 새로 읽음
+const mentTtl = m => String((m && m.title)||'').replace(/^\s*\[?\s*사유원\s*\]\s*/,'').trim() || '멘트';
+const mentCfg = () => { try{ return (JSON.parse((mentCm && mentCm.history)||'{}').mentTask) || {}; }catch(_){ return {}; } };
+const MT_DUE = [['0','그날'],['1','다음날'],['2','2일 뒤'],['3','3일 뒤'],['7','7일 뒤'],['v','방문 일시'],['v-1','방문 일시 하루 전']];
+const mentAdd = (d, n) => { const x=new Date(d+'T00:00:00'); x.setDate(x.getDate()+n); return ymd(x); };
+function mentDue(s){ s=String(s||'0'); const v=/^\d{4}-\d{2}-\d{2}$/.test(String(form.date||'')) ? form.date : '';
+  if(s==='v') return v || todayYmd(); if(s==='v-1') return v ? mentAdd(v, -1) : todayYmd();
   return mentAdd(todayYmd(), Math.max(0, parseInt(s, 10)||0)); }
-function mentUse(d){ const T=d && d.task; if(!T || !String(T.title||'').trim()) return;
-  const nm=String(d.title||'멘트');
-  if(!SY_AUTO.isOn('mentask', items)){ toast(`「${nm}」 복사했습니다. 멘트 과업 알림이 꺼져 있어 과업은 만들지 않았습니다.`); return; }
-  if(startOn()){ toast(`「${nm}」 복사했습니다. 열린 고객이 없어 과업은 만들지 않았습니다.`); return; }
-  const vals=d.vals||{}, raw=d.raw||{};
-  const title=String(T.title).replace(/\{([^{}\n]{1,30})\}/g, (all, k) => Object.prototype.hasOwnProperty.call(vals, k.trim()) ? vals[k.trim()] : all).trim();
-  const due=mentDue(T.due, raw), tm=String(T.time||'').match(/^h:(.+)$/), time=tm && /^\d{2}:\d{2}$/.test(raw[tm[1]]||'') ? raw[tm[1]] : '';
-  let t=form.tasks.find(x=>!x.done && x.ment===d.id && x.title===title), again=!!t;
-  if(!t){ t={id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5), title, done:false, memo:'', at:new Date().toISOString(), due, by:user.name||'', auto:1, ment:d.id, list:SY_AUTO.listOf('mentask')};
-    const who=SY.names((T.who||[]).join(', ')); if(who.length) SY.setWho(t, who);
-    form.tasks.push(t); }
-  else t.due=due;
-  if(time) t.time=time; else if(!again) delete t.time;
-  taskChanged(); mentWho();
-  toast(`「${nm}」 복사 · 과업 「${title}」${again?' 마감을 고쳤습니다':'을 넣었습니다'} (마감 ${dLabel(due)}${time?' '+time:''}).`);
-}
-window.addEventListener('message', e=>{ if(e.origin!==location.origin || !e.data || e.data.sy!=='sy-ment-use') return; mentUse(e.data); });
-function mentFit(){ const fr=$('#mentFrame'); if($('#mentPane').hidden) return; fr.style.height=Math.max(360, Math.round(innerHeight-fr.getBoundingClientRect().top-12))+'px'; }   // 탭 안 멘트 화면 = 창 아래 끝까지
-window.addEventListener('resize', mentFit);
-document.querySelector('.p-tabs').addEventListener('click', ()=>setTimeout(mentFit, 0));
+function mentPaint(){ const box=$('#mentList'); if(!box || !mentItems) return;   // 이 파일을 다 읽기 전(첫 그리기)에는 건너뜀 — 아래 맨 끝에서 다시
+  const q=SY.key($('#mentQ').value), on=new Set((form.tasks||[]).filter(t=>t.ment).map(t=>t.ment));
+  const L=mentItems.map((m,i)=>({m,i})).sort((a,b)=>(!!b.m.fav-!!a.m.fav) || a.i-b.i).map(o=>o.m).filter(m=>!q || SY.key(mentTtl(m)+(m.body||'')).includes(q));   // 즐겨찾기가 위 (멘트 화면과 같은 순서)
+  box.innerHTML = L.length ? L.map(m=>`<li${on.has(m.id)?' class="on"':''}><label title="${esc(String(m.body||'').slice(0,300))}"><input type="checkbox" data-mck="${esc(m.id)}"${on.has(m.id)?' checked':''}><span>${esc(mentTtl(m))}</span></label></li>`).join('')
+    : `<li class="empty">${q?'찾은 멘트가 없습니다.':'멘트가 없습니다.'}</li>`; }
+$('#mentQ').addEventListener('input', mentPaint);
+$('#mentList').addEventListener('change', e=>{ const c=e.target.closest('[data-mck]'); if(!c) return; const id=c.dataset.mck, m=mentItems.find(x=>x.id===id); if(!m) return;
+  if(c.checked){
+    if(!SY_AUTO.isOn('mentask')){ c.checked=false; toast('전화응대 멘트 과업 알림이 꺼져 있습니다 (머리줄 「알림」).'); return; }
+    const C=mentCfg()[id]||{}, title=String(C.title||'').trim()||mentTtl(m), due=mentDue(C.due);
+    const t={id:SY.newId('m'), title, done:false, memo:'', at:new Date().toISOString(), due, by:user.name||'', auto:1, ment:id, list:SY_AUTO.listOf('mentask')};
+    const who=SY.names((C.who||[]).join(', ')); if(who.length) SY.setWho(t, who);
+    form.tasks.push(t); taskChanged(); toast(`과업 「${title}」 넣었습니다 (마감 ${dLabel(due)}).`);
+  } else {
+    if(!(form.tasks||[]).some(t=>t.ment===id && !t.done)){ c.checked=true; toast('이미 끝낸 과업이라 그대로 둡니다.'); return; }
+    form.tasks=form.tasks.filter(t=>!(t.ment===id && !t.done)); taskChanged(); toast(`「${mentTtl(m)}」 과업을 뺐습니다.`); }
+});
+// ---- 머리줄 「알림」(「＋ 새 응대」 오른쪽) → 알림 관리 창: 켜기 · 끄기 + 멘트 과업 ----
+const mentBell = SY.bellBtn({cls:'sy-albtn', title:'개인고객 응대 알림 · 멘트 과업', onClick:()=>mentAlOpen()});
+if(user.name) $('#newBtn').after(mentBell);
+var mentAlW=null, mentAlBase='', mentAlFrom={}, mentAlDraft={};
+const mentNorm = o => { const r={}; Object.keys(o||{}).sort().forEach(k=>{ const c=o[k]||{}, title=String(c.title||'').trim(), due=MT_DUE.some(x=>x[0]===c.due) ? c.due : '0', who=SY.names((c.who||[]).join(', '));
+  if(title || due!=='0' || who.length) r[k]={title, due, who}; }); return r; };
+const mentAlSnap = () => JSON.stringify([mentNorm(mentAlDraft), SY_AUTO.switchSnap(mentAlW.root)]);
+const mentAlDirty = () => mentAlW.root.querySelector('[data-mtsave]').classList.toggle('dirty', mentAlSnap()!==mentAlBase);
+function mentAlRows(){ const W=mentAlW.root, q=SY.key(W.querySelector('[data-mtq]').value), names=[...memberNames].sort((a,b)=>a.localeCompare(b,'ko'));
+  const L=mentItems.filter(m=>!q || SY.key(mentTtl(m)).includes(q));
+  W.querySelector('[data-mtbody]').innerHTML = L.length ? L.map(m=>{ const C=mentAlDraft[m.id]||{}, d=C.due||'0';
+    return `<tr><td class="nm" title="${esc(mentTtl(m))}">${esc(mentTtl(m))}</td><td><input data-mtt="${esc(m.id)}" data-ime="ko" maxlength="60" autocomplete="off" placeholder="${esc(mentTtl(m))}" value="${esc(C.title||'')}" aria-label="넣을 과업 이름"></td>`
+      + `<td><select class="sy-sel" data-mtd="${esc(m.id)}" aria-label="마감">${MT_DUE.map(([v,l])=>`<option value="${v}"${d===v?' selected':''}>${l}</option>`).join('')}</select></td>`
+      + `<td>${SY.whoBtn({sel:SY.names((C.who||[]).join(', ')), names, def:'통화 담당', attrs:`data-mtw="${esc(m.id)}" aria-label="과업 담당"`, cls:'sy-sel'})}</td></tr>`; }).join('')
+    : `<tr><td colspan="4" class="empty">${q?'찾은 멘트가 없습니다.':'멘트가 없습니다.'}</td></tr>`; }
+async function mentAlOpen(){ mentBell.disabled=true; let all=null; try{ const j=await SY.list(); all=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]); mentRows(all); }catch(_){} mentBell.disabled=false;
+  if(!mentAlW){ mentAlW=SY.settings({id:'syMentAl', title:'알림 관리 · 개인고객 응대', alerts:['pcask','mentask'], top:'<button type="button" class="btn primary" data-mtsave>저장</button>',
+      sections:[{key:'set', label:'알림 켜기 · 끄기', html:'<div data-mtsw></div>'}, {key:'ment', label:'멘트 과업', html:'<input class="mt-cfg-q" type="search" data-mtq lang="ko" data-ime="ko" placeholder="멘트 찾기" autocomplete="off"><div class="tw"><table class="mt-cfg"><thead><tr><th>멘트</th><th>넣을 과업</th><th>마감</th><th>담당</th></tr></thead><tbody data-mtbody></tbody></table></div>'}]});
+    const R=mentAlW.root;
+    R.addEventListener('input', e=>{ const t=e.target; if(t.matches('[data-mtq]')){ mentAlRows(); return; } if(t.dataset.mtt!=null){ (mentAlDraft[t.dataset.mtt]=mentAlDraft[t.dataset.mtt]||{}).title=t.value; mentAlDirty(); } });
+    R.addEventListener('change', e=>{ const t=e.target; if(t.dataset.mtd!=null) (mentAlDraft[t.dataset.mtd]=mentAlDraft[t.dataset.mtd]||{}).due=t.value; if(t.dataset.mtd!=null || t.matches('[data-asw]')) mentAlDirty(); });
+    document.addEventListener('sy-who', e=>{ const id=e.detail.ds.mtw; if(id==null || !mentAlW || mentAlW.root.hidden) return; (mentAlDraft[id]=mentAlDraft[id]||{}).who=e.detail.list.slice(); mentAlRows(); mentAlDirty(); });
+    R.querySelector('[data-mtsave]').onclick=mentAlSave; }
+  mentAlFrom=mentNorm(mentCfg()); mentAlDraft=JSON.parse(JSON.stringify(mentAlFrom));
+  mentAlW.root.querySelector('[data-mtsw]').innerHTML=SY_AUTO.switchHTML(['pcask','mentask'], all);
+  mentAlW.root.querySelector('[data-mtq]').value=''; mentAlRows(); mentAlBase=mentAlSnap(); mentAlDirty(); mentAlW.open(mentAlW.win.dataset.setOn||'set'); }
+async function mentAlSave(){ const S=mentAlW.root.querySelector('[data-mtsave]'); if(mentAlSnap()===mentAlBase){ mentAlW.close(); return; } S.disabled=true;
+  try{ await SY_AUTO.switchSave(mentAlW.root, '개인고객 응대');
+    const want=mentNorm(mentAlDraft), ids=[...new Set([...Object.keys(want), ...Object.keys(mentAlFrom)])].filter(k=>JSON.stringify(want[k])!==JSON.stringify(mentAlFrom[k]));
+    if(ids.length){   // 고친 멘트만 지금 기록에 덮음 (그사이 다른 사람이 고친 다른 멘트는 그대로)
+      const j=await SY.list(), all=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]), it=all.find(x=>x.id==='commondb' && !x.deleted)||null;
+      let h={}; try{ h=JSON.parse((it && it.history)||'{}')||{}; }catch(_){}
+      const mt={...(h.mentTask||{})}; ids.forEach(k=>{ if(want[k]) mt[k]=want[k]; else delete mt[k]; });
+      const now=new Date().toISOString(), me=user.name||'', what=`전화응대 멘트 과업 ${ids.length}개 고침 (개인고객 응대)`;
+      const item={...(it||{}), id:'commondb', callType:(it && it.callType)||'공통업무설정', saved:(it && it.saved)||now, takenBy:(it && it.takenBy)||me, owner:'', summary:`공통 업무 알림 · ${what}`.slice(0,120),
+        history:JSON.stringify({...h, mentTask:mt, log:[...(Array.isArray(h.log) ? h.log : []), {at:now, by:me, what}].slice(-200)})};
+      delete item.date; delete item.org;
+      await SY.call({action:'put', item}); try{ SY.live.post({t:'put', item}); }catch(_){} mentCm=item; }
+    mentAlW.close(); toast('저장했습니다.'); }
+  catch(e){ toast(e && e.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+((e && (e.code||e.message))||'')); }
+  finally{ S.disabled=false; } }
+mentPaint();   // 첫 그리기 (위의 paintForm 은 이 부분을 읽기 전에 돌아서)

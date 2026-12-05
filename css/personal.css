@@ -255,21 +255,24 @@ html.p-start #startBox{display:flex;flex-direction:column;justify-content:center
 .start-it small{flex:1;min-width:0;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .start-box .row-btns{display:flex;justify-content:center}
 @media (max-width:700px){ html.p-start #startBox{width:calc(100% - 24px)} .start-it{flex-wrap:wrap} .start-it small{flex-basis:100%} .start-box .row-btns .btn{flex:1} }
-/* 탭 (2026-12-05): 고객 응대 · 전화응대 — 전화응대 = 멘트 화면(iframe ment.html?embed=1) · js/personal.js mentTab */
-.p-tabs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:1500px;margin:0 auto;padding:14px max(16px,env(safe-area-inset-left,0px)) 0;box-sizing:border-box}
-.p-tab{min-height:var(--btn-h);border:1px solid var(--line);background:var(--white);border-radius:var(--r-8);padding:0 18px;font:var(--fs-14) var(--sans);color:var(--ink);cursor:pointer}
-.p-tab:hover{border-color:var(--pine)}
-.p-tab.on{background:var(--pine);border-color:var(--pine);color:var(--white);font-weight:700}
-.p-tabwho{margin-left:auto;font-size:var(--fs-13);color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-html:not(.p-mtab) .p-tabwho{display:none}
-html.p-mtab main{display:none}
-html.p-start .p-tabs,html.p-start .p-ment,html.my-embed .p-tabs,html.my-embed .p-ment{display:none!important}
-.p-ment{max-width:1760px;margin:0 auto;padding:10px max(16px,env(safe-area-inset-left,0px)) 0;box-sizing:border-box}
-.p-ment iframe{display:block;width:100%;height:calc(100vh - 140px);border:1px solid var(--line);border-radius:var(--r-10);background:var(--bg)}
-@media (max-width:700px){
-  .p-tabs{padding-top:10px}
-  .p-tab{flex:1 1 0;min-width:0;padding:0 8px}
-  .p-tabwho{flex:1 1 100%;margin-left:0}
-  .p-ment{padding-top:8px}
-}
-@media (max-width:700px){ .p-ment iframe{border:0;border-radius:0;background:transparent} }
+/* 전화응대 멘트 (2026-12-05 · 추후 과업 아래): 찾기 칸 + 체크 목록 — 체크하면 이 고객의 추후 과업 (js/personal.js mentPaint) */
+.ment-q{display:block;width:100%;box-sizing:border-box;height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-6);padding:0 8px;font:var(--fs-13) var(--sans);margin:0 0 8px}
+.ment-q:focus{outline:none;border-color:var(--pine)}
+.ment-ck{list-style:none;margin:0;padding:0;max-height:300px;overflow-y:auto}
+.ment-ck li{border-top:1px solid var(--line)}
+.ment-ck li:first-child{border-top:0}
+.ment-ck label{display:flex;align-items:center;gap:8px;padding:7px 4px;cursor:pointer;font-size:var(--fs-13);color:var(--ink);min-width:0}
+.ment-ck label:hover{background:var(--card-2)}
+.ment-ck input{flex:none;width:16px;height:16px;margin:0;accent-color:var(--pine)}
+.ment-ck span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ment-ck li.on span{font-weight:700;color:var(--pine)}
+.ment-ck .empty{padding:8px 4px;color:var(--muted);font-size:var(--fs-13)}
+/* 알림 창 「멘트 과업」 (멘트마다 넣을 과업 이름 · 마감 · 담당) */
+.mt-cfg-q{display:block;width:100%;box-sizing:border-box;height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-6);padding:0 8px;font:var(--fs-13) var(--sans);margin:0 0 8px}
+.mt-cfg{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
+.mt-cfg th{text-align:left;font-weight:600;color:var(--muted);padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.mt-cfg td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.mt-cfg td.nm{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.mt-cfg input[data-mtt]{width:100%;min-width:140px;box-sizing:border-box;height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-6);padding:0 8px;font:var(--fs-13) var(--sans)}
+.mt-cfg .sy-sel{width:auto}
+#syMentAl .sy-setwin{--set-w:960px}
