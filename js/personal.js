@@ -775,7 +775,7 @@ async function mentAlOpen(){ mentBell.disabled=true; let all=null; try{ const j=
   mentAlFrom=mentNorm(mentCfg()); mentAlDraft=JSON.parse(JSON.stringify(mentAlFrom));
   mentAlW.root.querySelector('[data-mtsw]').innerHTML=SY_AUTO.switchHTML(['pcask','mentask'], all);
   mentAlW.root.querySelector('[data-mtq]').value=''; mentAlRows(); mentAlBase=mentAlSnap(); mentAlDirty(); mentAlW.open(mentAlW.win.dataset.setOn||'set'); }
-async function mentAlSave(){ const S=mentAlW.root.querySelector('[data-mtsave]'); if(mentAlSnap()===mentAlBase){ mentAlW.close(); return; } S.disabled=true;
+async function mentAlSave(){ const S=mentAlW.root.querySelector('[data-mtsave]'); if(mentAlSnap()===mentAlBase){ toast('바뀐 것이 없습니다.'); return; } S.disabled=true;
   try{ await SY_AUTO.switchSave(mentAlW.root, '개인고객 응대');
     const want=mentNorm(mentAlDraft), ids=[...new Set([...Object.keys(want), ...Object.keys(mentAlFrom)])].filter(k=>JSON.stringify(want[k])!==JSON.stringify(mentAlFrom[k]));
     if(ids.length){   // 고친 멘트만 지금 기록에 덮음 (그사이 다른 사람이 고친 다른 멘트는 그대로)
@@ -787,7 +787,8 @@ async function mentAlSave(){ const S=mentAlW.root.querySelector('[data-mtsave]')
         history:JSON.stringify({...h, mentTask:mt, log:[...(Array.isArray(h.log) ? h.log : []), {at:now, by:me, what}].slice(-200)})};
       delete item.date; delete item.org;
       await SY.call({action:'put', item}); try{ SY.live.post({t:'put', item}); }catch(_){} mentCm=item; }
-    mentAlW.close(); toast('저장했습니다.'); }
+    mentAlFrom=mentNorm(mentCfg()); mentAlDraft=JSON.parse(JSON.stringify(mentAlFrom)); mentAlRows(); mentAlBase=mentAlSnap(); mentAlDirty(); mentPaint();   // 저장해도 창은 그대로 (2026-12-05 운영팀) · 새 기준으로 노란 점 지움
+    toast('저장했습니다.'); }
   catch(e){ toast(e && e.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+((e && (e.code||e.message))||'')); }
   finally{ S.disabled=false; } }
 mentPaint();   // 첫 그리기 (위의 paintForm 은 이 부분을 읽기 전에 돌아서)
