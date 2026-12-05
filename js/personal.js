@@ -690,13 +690,14 @@ setInterval(()=>{ if(!document.hidden) flush(); }, 30000); window.addEventListen
 // ===== 전화응대 멘트 (2026-12-05 · 운영팀 「추후과업 아래에 전화응대 멘트 · 어떤 멘트를 체크하면 바로 추후과업에 반영 · 검색하고 체크 · 1개 이상 · 과업마다 넣을 추후과업은 알림에」) =====
 //  목록 = 전화응대 멘트 화면과 같은 자료(기록 줄 mentdb · 같이 받는 목록에서 읽음 · 멘트 화면에서 고치면 여기에도) · 찾기 칸 + 체크 칸
 //  체크 → 이 고객(통화)의 추후 과업 하나 {ment:멘트 id, auto:1, list:'@personal'} · 체크를 풀면 그 멘트의 안 끝난 과업을 뺌 · 체크 상태 = 그 멘트 과업이 이 통화에 있나
-//  멘트마다 넣을 과업 = 머리줄 「알림」 창 「멘트 과업」(이름 · 마감 · 담당 — 비우면 멘트 이름 · 그날 · 통화 담당) → 공통 업무 설정 줄 commondb 의 mentTask {멘트 id: {title, due, who}}
+//  멘트마다 넣을 과업 = 머리줄 「알림」 창 「멘트 과업」(이름 · 마감 · 담당 — 비우면 「멘트 이름 메시지 전송」 · 그날 · 통화 담당) → 공통 업무 설정 줄 commondb 의 mentTask {멘트 id: {title, due, who}}
 //   due = '0' 그날 · '1' · '2' · '3' · '7' 며칠 뒤 · 'v' 방문 일시 · 'v-1' 그 하루 전 (방문 일시가 비면 그날) · 자동 알림 SY_AUTO 'mentask' (꺼 두면 체크해도 과업이 안 생김)
 //  통화 안의 과업이라 나의 할일 · 첫 화면에서 누르면 이 고객(personal.html?open=통화 id)으로 감 (헌법 여덟 · 개인고객 과업과 같은 길)
 var mentItems = SY.readJSON('sy_ment_cache', null) || [], mentCm = null;   // 멘트 목록(멘트 화면이 이 브라우저에 둔 사본부터) · 공통 업무 설정 줄
 function mentRows(all){ const m=(all||[]).find(r=>r && r.id==='mentdb' && !r.deleted); if(m){ try{ const h=JSON.parse(m.history||'{}'); if(Array.isArray(h.items)) mentItems=h.items; }catch(_){} }
   const c=(all||[]).find(r=>r && r.id==='commondb' && !r.deleted); if(c){ mentCm=c; SY_AUTO.isOn('mentask', all); } mentPaint(); }   // isOn(…, all) = 켜기 · 끄기도 새로 읽음
 const mentTtl = m => String((m && m.title)||'').replace(/^\s*\[?\s*사유원\s*\]\s*/,'').trim() || '멘트';
+const mentDefT = m => mentTtl(m)+' 메시지 전송';   // 과업 이름 기본 = 「멘트 제목 메시지 전송」 (2026-12-05 운영팀 · 예: 사전예약 안내 메시지 전송) — 알림 창에 이름을 적으면 그 이름
 const mentCfg = () => { try{ return (JSON.parse((mentCm && mentCm.history)||'{}').mentTask) || {}; }catch(_){ return {}; } };
 const mentSubs = a => (Array.isArray(a) ? a : []).map(s=>String(s||'').trim()).filter(Boolean).slice(0, 20);   // 세부 과업 이름들
 const MT_DUE = [['0','그날'],['1','다음날'],['2','2일 뒤'],['3','3일 뒤'],['7','7일 뒤'],['v','방문 일시'],['v-1','방문 일시 하루 전']];
@@ -717,7 +718,7 @@ $('#mentList').addEventListener('change', e=>{ const c=e.target.closest('[data-m
   if(c.checked){
     if(!SY_AUTO.isOn('mentask')){ c.checked=false; toast('전화응대 멘트 과업 알림이 꺼져 있습니다 (머리줄 「알림」).'); return; }
     const C=mentCfg()[id]||{}; if(C.off){ c.checked=false; toast('추후 과업이 없는 멘트입니다 (머리줄 「알림」 › 「멘트 과업」).'); return; }
-    const title=String(C.title||'').trim()||mentTtl(m), due=mentDue(C.due);
+    const title=String(C.title||'').trim()||mentDefT(m), due=mentDue(C.due);
     const t={id:SY.newId('m'), title, done:false, memo:'', at:new Date().toISOString(), due, by:user.name||'', auto:1, ment:id, list:SY_AUTO.listOf('mentask')};
     const who=SY.names((C.who||[]).join(', ')); if(who.length) SY.setWho(t, who);
     const subs=mentSubs(C.subs); if(subs.length) t.xsubs=subs.map((s,i)=>({id:'x'+Date.now().toString(36)+i, title:s, done:false}));   // 세부 과업 (2026-12-05) — 과업의 세부 과제 칸 그대로
@@ -738,7 +739,7 @@ const mentAlSnap = () => JSON.stringify([mentNorm(mentAlDraft), SY_AUTO.switchSn
 const mentAlDirty = () => mentAlW.root.querySelector('[data-mtsave]').classList.toggle('dirty', mentAlSnap()!==mentAlBase);
 const mentAlD = id => (mentAlDraft[id] ||= {});
 const mentAlSum = m => { const C=mentAlDraft[m.id]||{}; if(C.off) return '추후 과업 없음'; const n=mentSubs(C.subs).length, d=(MT_DUE.find(x=>x[0]===(C.due||'0'))||MT_DUE[0])[1];
-  return `${String(C.title||'').trim()||mentTtl(m)} · ${d}${n?` · 세부 ${n}`:''}`; };
+  return `${String(C.title||'').trim()||mentDefT(m)} ·${d}${n?` · 세부 ${n}`:''}`; };
 function mentAlList(){ const W=mentAlW.root, q=SY.key(W.querySelector('[data-mtq]').value);
   const L=mentItems.map((m,i)=>({m,i})).sort((a,b)=>(!!b.m.fav-!!a.m.fav) || a.i-b.i).map(o=>o.m).filter(m=>!q || SY.key(mentTtl(m)+(m.body||'')).includes(q));
   W.querySelector('[data-mtlist]').innerHTML = L.length ? L.map(m=>`<li><button type="button" class="mt-it${m.id===mentAlSel?' on':''}${(mentAlDraft[m.id]||{}).off?' off':''}" data-mtpick="${esc(m.id)}"><b>${esc(mentTtl(m))}</b><small>${esc(mentAlSum(m))}</small></button></li>`).join('')
@@ -748,7 +749,7 @@ function mentAlEd(){ const W=mentAlW.root, box=W.querySelector('[data-mted]'), m
   const C=mentAlDraft[m.id]||{}, d=C.due||'0', id=esc(m.id), names=[...memberNames].sort((a,b)=>a.localeCompare(b,'ko')), subs=Array.isArray(C.subs)?C.subs:[];
   box.innerHTML = `<h3 class="mt-ed-h" title="${esc(String(m.body||'').slice(0,300))}">${esc(mentTtl(m))}</h3>`
     + `<label class="mt-on"><input type="checkbox" data-mton="${id}"${C.off?'':' checked'}><span>추후 과업 만들기</span></label><div class="mt-flds"${C.off?' hidden':''}>`
-    + `<label class="mt-f"><span>과업 이름</span><input data-mtt="${id}" data-ime="ko" maxlength="60" autocomplete="off" placeholder="${esc(mentTtl(m))}" value="${esc(C.title||'')}"></label>`
+    + `<label class="mt-f"><span>과업 이름</span><input data-mtt="${id}" data-ime="ko" maxlength="60" autocomplete="off" placeholder="${esc(mentDefT(m))}" value="${esc(C.title||'')}"></label>`
     + `<div class="mt-f2"><label class="mt-f"><span>마감</span><select class="sy-sel" data-mtd="${id}">${MT_DUE.map(([v,l])=>`<option value="${v}"${d===v?' selected':''}>${l}</option>`).join('')}</select></label>`
     + `<div class="mt-f"><span>담당</span>${SY.whoBtn({sel:SY.names((C.who||[]).join(', ')), names, def:'통화 담당', attrs:`data-mtw="${id}" aria-label="과업 담당"`, cls:'sy-sel'})}</div></div>`
     + `<div class="mt-f"><span>세부 과업</span><ul class="mt-subs">${subs.map((s,i)=>`<li><input data-mts="${i}" data-ime="ko" maxlength="60" autocomplete="off" value="${esc(s)}" aria-label="세부 과업 ${i+1}"><button type="button" class="tsub-del" data-mtsdel="${i}" title="세부 과업 빼기" aria-label="세부 과업 빼기">×</button></li>`).join('')}</ul>`
