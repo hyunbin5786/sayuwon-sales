@@ -17,8 +17,12 @@
 .wx-ic.wx-rain,.wx-ic.wx-storm{color:var(--blue-38)}
 .wx-ic.wx-snow{color:var(--purple-42)}
 .wx-err{margin:4px 2px}
-.wx-src{position:absolute;right:8px;bottom:2px;font-size:var(--fs-9-5);color:var(--muted);text-decoration:none}
-.wx-src:hover{text-decoration:underline}
+.wx-src{position:absolute;right:8px;bottom:2px;font-size:var(--fs-9-5);color:var(--muted);white-space:nowrap}   /* 「12/5 14:30 기준 · 기상청」 받아 온 시각 + 출처 (2026-12-05) */
+.wx-src span{color:var(--ink)}
+.wx-src a{color:inherit;text-decoration:none}
+.wx-src a:hover{text-decoration:underline}
+.wx-lg > b{font-weight:700;color:var(--ink)}   /* 범례 앞 「시간당」 (2026-12-05) */
+.wx-popat{margin:-6px 0 8px;font-size:var(--fs-12);color:var(--muted)}   /* 큰 지도 창 제목 아래 「12/5 14:30 기준 · 시간당 최대 강수」 */
 /* 비 · 눈 오는 날: 작은 지도 + 비 · 눈 오는 시 · 도 */
 .wx-nat{display:flex;gap:8px;align-items:flex-start;margin-top:6px}
 .wx-mapcol{flex:none;width:86px;display:flex;flex-direction:column;gap:4px}   /* 작은 지도 + 「자세히 보기」 (2026-12-03) */

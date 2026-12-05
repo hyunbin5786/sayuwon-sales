@@ -11,7 +11,7 @@
   const esc = SY.esc;
   const HERE = {lat:36.06, lon:128.66};   // 사유원 (경북 군위 부계면 · 대략)
   const PLACE = "경북 군위 부계면";   // 제목 「경북 군위 부계면 날씨 · 12/3 (목)」 (2026-12-03 운영팀 「지역 날씨 날짜」 → 「경북 군위 부계면 날씨」)
-  const H0 = 8, H1 = 18, TTL = 30*60*1000, OM_TTL = 5*60*1000, KEY = "sy_wx2";   // 2026-12-03 기상청으로 바꾸며 기억 칸 이름도 바꿈 (예전 모양의 기억을 읽지 않게)
+  const H0 = 8, H1 = 18, TTL = 30*60*1000, OM_TTL = 5*60*1000, KEY = "sy_wx3";   // sy_wx3 = 2026-12-05 시간당 강수 · 받아 온 시각(got)으로 바꾸며 (예전 합계 기억을 읽지 않게)   // 2026-12-03 기상청으로 바꾸며 기억 칸 이름도 바꿈 (예전 모양의 기억을 읽지 않게)
   // 17개 시 · 도: 코드(지도 모양 열쇠) · 이름 · 짧은 이름 · 날씨를 받을 자리(도청 · 시청) · 큰 지도의 이름 자리(lx, ly · 작은 곳은 바다 쪽으로 빼고 선으로 이음)
   const REG = [
     ['11','서울특별시','서울',37.5665,126.9780,198,108],
@@ -80,6 +80,11 @@
   };
   const icon = w => `<svg class="wx-ic wx-${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[w]||ICON.cloud}</svg>`;
   const mm = v => v>=10 ? v.toFixed(0) : v.toFixed(1);
+  // 강수는 모두 시간당(mm/시간 · 2026-12-05 운영팀 「시간당 강우로 다 바꿔」) — 시간별 표 = 그 한 시간 · 제목 옆 · 전국 = 8~18시에서 가장 많은 한 시간
+  //  기상청 「1mm 미만」은 서버가 0.5 로 줌 → 「<1」
+  const hr = (v, src) => !(v>0) ? '' : src==='kma' && v<1 ? '<1' : mm(v);
+  const hrMm = (v, src) => { const t=hr(v, src); return t==='<1' ? '1mm 미만' : t ? t+'mm' : ''; };
+  const atLabel = t => { const d=new Date(t+9*36e5); return `${d.getUTCMonth()+1}/${d.getUTCDate()} ${String(d.getUTCHours()).padStart(2,'0')}:${String(d.getUTCMinutes()).padStart(2,'0')}`; };   // 받아 온 시각 「12/5 14:30」
   const deg = v => `${Math.round(v)}°`;
 
   // ---- 받기: 기상청(서버 동작 weather · 열쇠는 서버의 비밀 값) → 못 받으면 Open-Meteo ----
@@ -90,8 +95,8 @@
     const j=await SY.call({action:'weather'});
     const rows=(j.here||[]).map(o=>{ const [w,n]=kmaWx(o.sky, o.pty); return {h:o.h, t:o.t, f:feels(o.t, o.rh, o.ws), rh:o.rh, p:o.p||0, pd:/미만/.test(o.pt||'') ? '<1' : (o.p>0 ? mm(o.p) : ''), w, n, ws:o.ws, wd:o.wd}; });
     if(!rows.length) throw new Error('empty');
-    const nat = j.nat ? j.nat.filter(n=>!n.err).map(n=>{ const [w,nm]=kmaWx(n.sky, n.pty); return {k:n.k, p:n.p||0, pd:n.p>0 ? mm(n.p)+'mm' : '', w, n:nm, hi:n.hi, lo:n.lo}; }) : null;
-    return {at:Date.now(), day:todayYmd(), rows, nat, warn:Array.isArray(j.warn) ? j.warn : null, src:'kma'};   // warn = 군위에 걸린 기상특보 이름들 (서버 api 20 · 못 받으면 null)
+    const nat = j.nat ? j.nat.filter(n=>!n.err).map(n=>{ const [w,nm]=kmaWx(n.sky, n.pty), pm=n.pm!=null ? n.pm : (n.p||0); return {k:n.k, p:pm, pd:hrMm(pm, 'kma'), w, n:nm, hi:n.hi, lo:n.lo}; }) : null;   // p = 시간당 최대 (서버 api 23 의 pm · 예전 서버는 합 p)
+    return {at:Date.now(), got:j.at||Date.now(), day:todayYmd(), rows, nat, warn:Array.isArray(j.warn) ? j.warn : null, src:'kma'};   // warn = 군위에 걸린 기상특보 이름들 (서버 api 20 · 못 받으면 null) · got = 서버가 기상청에서 받아 온 시각(서버 30분 기억)
   }
   const OM = 'https://api.open-meteo.com/v1/forecast';
   const omUrl = (lat, lon, vars) => `${OM}?latitude=${lat}&longitude=${lon}&hourly=${vars}&wind_speed_unit=ms&timezone=Asia%2FSeoul&forecast_days=1`;
@@ -105,49 +110,51 @@
     let nat=null;
     if(rows.some(r=>r.p>0 || wmoWet(r.c))){
       const J=await getJ(omUrl(REG.map(r=>r[3]).join(','), REG.map(r=>r[4]).join(','), 'temperature_2m,precipitation,weather_code')), A=Array.isArray(J) ? J : [J];
-      nat=REG.map((r,i)=>{ const rs=pick((A[i]||{}).hourly||{time:[]}, ['temperature_2m','precipitation','weather_code']), T=rs.map(x=>x.temperature_2m), c=rs.length ? Math.max(...rs.map(x=>x.weather_code)) : 0, p=+rs.reduce((s,x)=>s+(x.precipitation||0),0).toFixed(1);
-        return {k:r[0], p, pd:p>0 ? mm(p)+'mm' : '', w:wmoKind(c), n:wmoName(c), hi:T.length?Math.max(...T):null, lo:T.length?Math.min(...T):null}; });
+      nat=REG.map((r,i)=>{ const rs=pick((A[i]||{}).hourly||{time:[]}, ['temperature_2m','precipitation','weather_code']), T=rs.map(x=>x.temperature_2m), c=rs.length ? Math.max(...rs.map(x=>x.weather_code)) : 0, p=Math.max(0, ...rs.map(x=>x.precipitation||0));   // 시간당 최대
+        return {k:r[0], p, pd:hrMm(p, 'om'), w:wmoKind(c), n:wmoName(c), hi:T.length?Math.max(...T):null, lo:T.length?Math.min(...T):null}; });
     }
-    return {at:Date.now(), day:todayYmd(), rows, nat, src:'om'};
+    const now=Date.now(); return {at:now, got:now, day:todayYmd(), rows, nat, src:'om'};
   }
   const fetchAll = async () => { try{ return await fetchKma(); }catch(e){ return await fetchOm(); } };   // 기상청을 못 받으면(서버에 열쇠가 아직 없음 · 기상청 오류) Open-Meteo 로 · 상자 오른쪽 아래 출처 글자가 바뀜
 
   // ---- 그리기 ----
   let data=null, state='load';
   try{ const s=JSON.parse(localStorage.getItem(KEY)||'null'); if(s && s.day===todayYmd() && Array.isArray(s.rows) && (!s.rows.length || s.rows[0].w)) data=s; }catch(_){}
-  const lvl = n => !n || !(n.p>0 || ["rain","snow","storm"].includes(n.w)) ? 0 : n.w==="snow" ? "s" : n.p>=10 ? 4 : n.p>=5 ? 3 : n.p>=1 ? 2 : 1;
+  const lvl = n => !n || !(n.p>0 || ["rain","snow","storm"].includes(n.w)) ? 0 : n.w==="snow" ? "s" : n.p>=15 ? 4 : n.p>=3 ? 3 : n.p>=1 ? 2 : 1;   // 시간당 최대: 1 아래 · 1~3 · 3~15 · 15 이상 (기상청 비의 세기 약한 비 3 · 강한 비 15 기준)
   function mapSVG(nat, big){
     const by={}; nat.forEach(n=>by[n.k]=n);
     let s=`<svg class="wx-map${big?' big':''}" viewBox="${VB}" role="img" aria-label="전국 시 · 도 날씨 지도">`;
-    REG.forEach(r=>{ const n=by[r[0]]||{}; s+=`<path class="wx-rg l${lvl(n)}" d="${WX_SHAPE[r[0]]}"><title>${esc(r[1])} · ${esc(n.n||"")}${n.p>0?` · 강수 ${n.pd||mm(n.p)+"mm"}`:""}${n.hi!=null?` · ${deg(n.lo)} ~ ${deg(n.hi)}`:''}</title></path>`; });
+    REG.forEach(r=>{ const n=by[r[0]]||{}; s+=`<path class="wx-rg l${lvl(n)}" d="${WX_SHAPE[r[0]]}"><title>${esc(r[1])} · ${esc(n.n||"")}${n.p>0?` · 시간당 최대 ${n.pd}`:""}${n.hi!=null?` · ${deg(n.lo)} ~ ${deg(n.hi)}`:''}</title></path>`; });
     s+=`<circle class="wx-sayu" cx="${SAYU[0]}" cy="${SAYU[1]}" r="6"><title>사유원</title></circle>`;
     if(big) REG.forEach(r=>{ const n=by[r[0]]||{}, [lx,ly]=[r[5],r[6]], d=DOT[r[0]];
       if(d) s+=`<path class="wx-lead" d="M${d[0]} ${d[1]}L${lx} ${ly}"/>`;
       s+=`<text class="wx-lb" x="${lx}" y="${ly}"><tspan class="wx-ln" x="${lx}" dy="-1">${esc(r[2])}</tspan><tspan class="wx-lv" x="${lx}" dy="10">${n.p>0 ? esc(n.pd) : esc(n.n||"")}</tspan></text>`; });
     return s+'</svg>';
   }
-  const legend = mini => `<div class="wx-lg${mini?" mini":""}"><span><i class="l1"></i>1mm 아래</span><span><i class="l2"></i>1~5</span><span><i class="l3"></i>5~10</span><span><i class="l4"></i>10 이상</span><span><i class="ls"></i>눈</span><span><i class="sy"></i>사유원</span></div>`;
+  const legend = mini => `<div class="wx-lg${mini?" mini":""}"><b>시간당</b><span><i class="l1"></i>1mm 아래</span><span><i class="l2"></i>1~3</span><span><i class="l3"></i>3~15</span><span><i class="l4"></i>15 이상</span><span><i class="ls"></i>눈</span><span><i class="sy"></i>사유원</span></div>`;
   // 기상특보 한 줄 (군위에 발효 중인 것 · 경보는 빨강 · 주의보는 주황 · 누르면 기상청 특보 화면)
   const WARN_IC = '<svg class="wx-wic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17h.01"/></svg>';
   const warnHTML = w => !w || !w.length ? '' : `<a class="wx-warn${w.some(k=>/경보$/.test(k))?' hi':''}" href="https://www.weather.go.kr/w/special-report/overall.do" target="_blank" rel="noopener" title="기상청 특보 보기">${WARN_IC}<span>기상특보</span>${w.map(k=>`<b class="${/경보$/.test(k)?'hi':''}">${esc(k)}</b>`).join('')}</a>`;
   function boxHTML(){
     if(!data) return state==='err' ? `<p class="err wx-err">날씨를 불러오지 못했습니다.</p>` : SY.skel('list', 3, {lines:1, label:'날씨 불러오는 중'});
-    const R=data.rows, now=+new Date(Date.now()+9*36e5).toISOString().slice(11,13), T=R.map(r=>r.t), P=R.reduce((s,r)=>s+r.p,0);
+    const R=data.rows, now=+new Date(Date.now()+9*36e5).toISOString().slice(11,13), T=R.map(r=>r.t), P=Math.max(0, ...R.map(r=>r.p||0));   // P = 시간당 최대
     const cell = (r, inner, title) => `<td class="${r.h===now?'now':r.h<now?'past':''}"${title?` title="${esc(title)}"`:''}>${inner}</td>`;
     const row = (lab, f, tf) => `<tr><th scope="row">${lab}</th>${R.map(r=>cell(r, f(r), tf && tf(r))).join('')}</tr>`;
-    let h=`<div class="wx-h"><b>${PLACE} 날씨 · ${todayLabel()}</b><span class="wx-sum">${deg(Math.min(...T))} ~ ${deg(Math.max(...T))}${P>0?` · 강수 ${mm(P)}mm`:''}</span></div>`
+    let h=`<div class="wx-h"><b>${PLACE} 날씨 · ${todayLabel()}</b><span class="wx-sum">${deg(Math.min(...T))} ~ ${deg(Math.max(...T))}${P>0?` · 시간당 최대 ${hrMm(P, data.src)}`:''}</span></div>`
       + warnHTML(data.warn)
       + `<div class="wx-tw"><table class="wx-t"><thead><tr><th scope="col">시</th>${R.map(r=>`<th scope="col" class="${r.h===now?'now':r.h<now?'past':''}">${r.h}</th>`).join('')}</tr></thead><tbody>`
       + row("날씨", r=>icon(r.w), r=>`${r.h}시 ${r.n}`)
       + row('기온', r=>deg(r.t), r=>`${r.h}시 기온 ${r.t}°`)
       + row("체감", r=>r.f==null?"":deg(r.f), r=>`${r.h}시 체감 ${r.f}°`)
-      + row("강수", r=>r.p>0?esc(r.pd):"·", r=>`${r.h}시 강수 ${r.p>0 ? (r.pd==="<1" ? "1mm 미만" : r.pd+"mm") : "없음"}`)
+      + row("강수", r=>r.p>0?esc(r.pd):"·", r=>`${r.h}시 시간당 강수 ${r.p>0 ? (r.pd==="<1" ? "1mm 미만" : r.pd+"mm") : "없음"}`)
       + `</tbody></table></div>`;
     if(data.nat){ const wet=data.nat.filter(n=>lvl(n)).sort((a,b)=>b.p-a.p), nm=k=>(REG.find(r=>r[0]===k)||[])[2];
       h+=`<div class="wx-nat"><div class="wx-mapcol"><button type="button" class="wx-mapbtn" data-wxmap title="전국 지도 크게 보기" aria-label="전국 지도 크게 보기">${mapSVG(data.nat)}</button><button type="button" class="btn-sm wx-more" data-wxmap>자세히 보기</button></div>`
         + `<div class="wx-natl"><b>전국</b>${wet.length ? `<ul>${wet.map(n=>`<li><span>${esc(nm(n.k))}</span><em>${n.p>0?esc(n.pd):esc(n.n||"")}</em></li>`).join('')}</ul>` : `<p class="wx-none">비 · 눈 없음</p>`}</div></div>` + legend(true);   // 작은 지도 아래 「자세히 보기」(큰 지도 창) · 범례는 작은 지도에도 (2026-12-03 운영팀)
     }
-    return h + (data.src==="kma" ? `<a class="wx-src" href="https://www.weather.go.kr/" target="_blank" rel="noopener">기상청</a>` : `<a class="wx-src" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>`);
+    const at = data.got||data.at;   // 받아 온 시각 (기상청 = 서버가 기상청에서 받은 시각 · 2026-12-05 운영팀 「가지고 온 날짜를 적었으면」)
+    return h + `<div class="wx-src"${at?` title="${esc(atLabel(at))}에 받아 온 예보"`:''}>${at?`<span>${esc(atLabel(at))} 기준</span> · `:''}`
+      + (data.src==="kma" ? `<a href="https://www.weather.go.kr/" target="_blank" rel="noopener">기상청</a>` : `<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>`) + `</div>`;
   }
   let html='';
   const paint = () => { html=boxHTML(); document.querySelectorAll('.wx-box').forEach(b=>{ b.innerHTML=html; }); };
@@ -173,7 +180,7 @@
     if(!M){ M=document.createElement('div'); M.id='wxPop'; M.className='wx-pop'; document.body.appendChild(M);
       M.addEventListener('click', e=>{ if(e.target===M || e.target.closest('.win-x')) M.hidden=true; }); }
     const d=new Date(Date.now()+9*36e5), wd='일월화수목금토'[d.getUTCDay()];
-    M.innerHTML=`<div class="wx-pop-box" role="dialog" aria-modal="true" aria-label="전국 날씨" tabindex="-1"><h2>전국 날씨 · ${d.getUTCMonth()+1}/${d.getUTCDate()} (${wd}) ${H0}~${H1}시</h2><button type="button" class="win-x" title="닫기 (Esc)" aria-label="닫기">×</button>${mapSVG(data.nat, true)}${legend()}</div>`;
+    M.innerHTML=`<div class="wx-pop-box" role="dialog" aria-modal="true" aria-label="전국 날씨" tabindex="-1"><h2>전국 날씨 · ${d.getUTCMonth()+1}/${d.getUTCDate()} (${wd}) ${H0}~${H1}시</h2>${data.got?`<p class="wx-popat">${esc(atLabel(data.got))} 기준 · 시간당 최대 강수</p>`:''}<button type="button" class="win-x" title="닫기 (Esc)" aria-label="닫기">×</button>${mapSVG(data.nat, true)}${legend()}</div>`;
     M.hidden=false; M.querySelector('.wx-pop-box').focus();
   }
   document.addEventListener('click', e=>{ if(e.target.closest('[data-wxmap]')) openMap(); });
