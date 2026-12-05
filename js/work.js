@@ -80,7 +80,7 @@
   //  근무 기간 (2026-12-04 운영팀 「몇일 이후로는 그 사람을 빼거나 몇일 이후로는 추가」): 그 달 규칙 rules[이름].d1 · d2 = 근무표에 드는 첫날 · 끝날 (비면 처음 · 끝까지) — 기간 밖의 날은 휴무 줄에도 안 보임
   const spanIn = (r, d) => !r || ((!r.d1 || d>=r.d1) && (!r.d2 || d<=r.d2));
   const spanOn = (n, d) => spanIn(((W && W.rules)||{})[n], d);
-  const offOf = d => { if(closedDay(d)) return [];   // 캘린더 휴관일 = 휴무 줄을 비움(모두 쉬는 날)
+  const offOf = d => {   // 캘린더 휴관일도 근무자 모두를 휴무 줄에 보임 — 휴관 중 출근하는 사람을 휴무에서 근무 칸으로 옮길 수 있게 (2026-12-05 운영팀)
     const C=cellsOf(d), on=new Set(Object.values(C).flat().map(x=>x && x.s)); return ((W && W.staff)||[]).filter(n=>!on.has(n) && spanOn(n, d)); };
 
   // ---------- 받기 · 저장 ----------
