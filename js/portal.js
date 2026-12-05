@@ -637,7 +637,8 @@ document.addEventListener('click', e=>{
   const d=e.target.closest('[data-cday]'); if(d){ calDay=d.dataset.cday; renderDash(); return; }
   const mo=e.target.closest('[data-cmon]'); if(mo){ const [y,m]=calMonth.split('-').map(Number), x=new Date(y, m-1+(+mo.dataset.cmon), 1); calMonth=`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}`; renderDash(); return; }
 });
-document.addEventListener('change', e=>{ if(e.target.id==='dashMem'){ dashMem=e.target.value; try{ localStorage.setItem('sy_dash_mem', dashMem); }catch(_){} renderDash(); } });
+document.addEventListener('sy-teamdata', ()=>renderDash());   // 팀 자료를 받으면 개인 업무 「내 팀」을 다시 (2026-12-05)
+document.addEventListener('change', e=>{ if(e.target.id==='dashMem'){ dashMem=e.target.value; try{ localStorage.setItem('sy_dash_mem', dashMem==='*' ? '' : dashMem); }catch(_){} renderDash(); } });
 // ===== 공지사항 (2026-11-24 · 대시보드 1열 2행 · 캘린더 아래) =====
 //  저장: 공유 기록(calls) 한 줄 id noticedb · 통화 구분 「공지사항」 · 수정 기록 칸 {rows:[{id, title, body, by, at, editBy, editAt, from·to(게시 기간 · 없으면 기한 없음)}]} (최신을 받아 그 위에)
 //  「게시물 등록」 → 팝업(제목 · 내용) · 목록은 최근 것부터 · 누르면 내용 보기 팝업(고치기 · 삭제 · 닫기)
@@ -801,9 +802,11 @@ function renderDash(){ if(!dashData) return; paintRange();
       + (n ? `<ul class="dlist">${pre}${items(L, opt.owner!==false, opt.who, opt.cat)}</ul>` : `<p class="hint dempty">${q?'검색에 맞는 것이 없습니다.':`${esc(rLabel)} 기준 할 것이 없습니다.`}</p>`) + `</div>`; };
   // ③ 개인 업무: 멤버 고르기 (기본 전체 = 모두의 것)
   const names=[...new Set([...(dashData.names||[]), ...mine.filter(r=>r.kind==='기타').flatMap(r=>r.owners||[r.owner])])].filter(Boolean).sort((a,b)=>a.localeCompare(b,'ko'));
-  if(dashMem && !names.includes(dashMem)) dashMem='';
-  const memSel = `<select id="dashMem" class="dmem sy-sel in-head" title="이 사람의 개인 업무만"><option value="">전체</option>${names.map(n=>`<option${n===dashMem?' selected':''}>${esc(n)}</option>`).join('')}</select>`;
-  const etc = mine.filter(r=>r.kind==='기타' && (!dashMem || (r.owners||[r.owner]).includes(dashMem)));
+  if(dashMem && dashMem!=='*' && !names.includes(dashMem)) dashMem='';
+  //  기본 = 내 팀 멤버의 개인 업무만 (2026-12-05 운영팀 · 헌법 스물넷) — '' = 내 팀 · '*' = 모든 팀(이 칸을 다시 그릴 때까지만 · 저장 안 함) · 내가 팀이 없으면 예전처럼 모두
+  const tNames = typeof SY_TEAM!=='undefined' ? SY_TEAM.mine(names) : names, hasOut = tNames.length<names.length, wide = dashMem==='*' || (dashMem && !tNames.includes(dashMem));
+  const memSel = `<select id="dashMem" class="dmem sy-sel in-head" title="이 사람의 개인 업무만"><option value="">${hasOut?'내 팀':'전체'}</option>${(wide?names:tNames).map(n=>`<option${n===dashMem?' selected':''}>${esc(n)}</option>`).join('')}${hasOut?`<option value="*"${dashMem==='*'?' selected':''}>모든 팀</option>`:''}</select>`;
+  const etc = mine.filter(r=>r.kind==='기타' && (dashMem==='*' ? true : dashMem ? (r.owners||[r.owner]).includes(dashMem) : !hasOut || SY.names(r.owners||[r.owner]).some(n=>tNames.includes(n))));
   // ④ 2행 공통 업무: 담당이 없는 과업 (고객 견적 요청 · 담당 없는 예약 과업 등) + 정기 재고조사 날
   // 2026-11-25 · 1열 2행 「오늘 마감」: 내 것(단체 · 개인 · 개인 업무) 중 오늘 마감 + 지난 마감 — 위 마감 기간 버튼과 상관없이 늘 오늘 · 초록 「나의 할일」 = 팝업 열기
   //  2026-11-25 고침: 제목 「오늘 마감 · 내 이름」 · 줄마다 구분 표시 · 과업마다 체크 칸(바로 완료) · 이름 · 과업을 누르면 그 예약을 팝업으로 열어 바로 고침 · 단체 · 개인고객은 「바로가기」(그 화면으로) · 「오늘」 글자는 안 씀 (지난 것만 「지남 날짜」)

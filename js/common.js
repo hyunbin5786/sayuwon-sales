@@ -496,7 +496,7 @@ const SY_TEAM = (function(){
     if(JSON.stringify(n)===JSON.stringify(C)) return; C=n; SY.writeJSON(KEY, n); document.dispatchEvent(new Event('sy-teams')); };
   let TH=null;   // 팀 자료(teamdb 의 수정 기록 칸) — 담당 후보를 팀으로 좁힐 때(pool)
   const fromItems = items => { if(!Array.isArray(items)) return; const it=items.find(x=>x && x.id===ID && !x.deleted); let h=null; try{ h=JSON.parse((it && it.history)||'null'); }catch(_){}
-    if(it && JSON.stringify(h)!==JSON.stringify(TH)){ TH=h; document.querySelectorAll('.whopick[data-wteam],.whopick[data-wmine]').forEach(b=>SY.whoTeam(b)); }   // 이미 그린 담당 단추도 새 팀 자료로
+    if(it && JSON.stringify(h)!==JSON.stringify(TH)){ TH=h; document.querySelectorAll('.whopick[data-wteam],.whopick[data-wmine]').forEach(b=>SY.whoTeam(b)); document.dispatchEvent(new Event('sy-teamdata')); }   // 이미 그린 담당 단추도 새 팀 자료로 · 고르기 칸을 그리는 화면은 sy-teamdata 를 받아 다시 그림
     fromHist(h); };
   //  그 메뉴의 담당 후보 = 볼 수 있는 팀에 속한 멤버만 (2026-12-04 · SY.whoBtn team) — 팀이 안 정해졌거나(모두) 정한 팀이 모두 지워졌거나 팀 자료를 아직 모르면 names 그대로
   const pool = (names, key) => { const N=SY.names(names), T=need(key||pageKey()).map(t=>t.id); if(!T.length || !TH) return N;
