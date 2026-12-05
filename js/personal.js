@@ -335,12 +335,13 @@ function reportText(){ const f=form, who=(cur && cur.takenBy) || user.name || ''
   return [`[${f.cat||CAT_DEFAULT}]`,   // 첫 줄은 [구분]만 (받은 사람 이름 · 보고전달자는 넣지 않음, 2026-11-18)
     f.channel && !(fwd && isMailCh(f.channel)) && `채널 : ${f.channel}`,   // 채널 (2026-11-24) · 구분 메일포워딩 + 채널 메일이면 뺌
     f.name && `고객 이름 : ${f.name}`, phone && `연락처 : ${phone}`, String(f.email||'').trim() && `이메일 : ${String(f.email).trim()}`, f.date && `일시 : ${dLabel(f.date)}`,
-    f.people && `인원 : ${f.people}${/^\d+$/.test(f.people)?'명':''}`, String(f.product||'').trim() && `상품 : ${f.product}`, String(f.note||'').trim() && `${mail?'메일 제목':'문의내용'} : ${f.note}`].filter(Boolean).join('\n'); }
+    f.people && `인원 : ${f.people}${/^\d+$/.test(f.people)?'명':''}`, String(f.product||'').trim() && `상품 : ${f.product}`, String(f.note||'').trim() && `${mail?'메일 제목':'문의내용'} : ${SY.trimEdge(f.note)}`].filter(Boolean).join('\n'); }   // 문의 내용 끝의 줄바꿈이 보고 글 끝에 붙지 않게 (2026-12-05)
 const copyText = SY.copy;   // 공통 (js/common.js)
 // 보고 글자 복사 → 미리보기 팝업 (글자를 고칠 수 있음) → 「복사하기」로 복사. 고친 글자는 이 팝업에서만 (통화 기록은 그대로)
 const closeCopy = () => { $('#copyModal').hidden=true; };
 $('#copyBtn').onclick=()=>{ $('#copyOut').value=reportText(); $('#copyModal').hidden=false; setTimeout(()=>{ const t=$('#copyOut'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); },0); };
-$('#copyDo').onclick=async()=>{ const ok=await copyText($('#copyOut').value); toast(ok ? '보고 글자를 복사했습니다. 카카오톡에 붙여 넣으세요.' : '복사하지 못했습니다.'); if(ok) closeCopy(); };
+//  복사는 맨 앞 · 맨 끝 줄바꿈 · 빈칸을 빼고 — 붙여 넣으면 글이 끝나는 곳에서 바로 끝나게 (2026-12-05 운영팀 「붙여넣을 때 항상 밑에 enter 가 한번 더」 · 가운데 줄은 그대로)
+$('#copyDo').onclick=async()=>{ const ok=await copyText(SY.trimEdge($('#copyOut').value)); toast(ok ? '보고 글자를 복사했습니다. 카카오톡에 붙여 넣으세요.' : '복사하지 못했습니다.'); if(ok) closeCopy(); };
 $('#copyClose').onclick=closeCopy;
 $('#copyModal').addEventListener('click', e=>{ if(e.target.id==='copyModal') closeCopy(); });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#copyModal').hidden){ e.preventDefault(); closeCopy(); } });
