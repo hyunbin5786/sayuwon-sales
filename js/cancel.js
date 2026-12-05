@@ -57,9 +57,9 @@
     [...reqs].sort((a,b)=>String(b.at||"").localeCompare(String(a.at||""))).slice(0,50).forEach((r,i)=>{ const o=ownerOf(r); if(!o || !ownerOk(o)) return; cnt.set(o,(cnt.get(o)||0)+1); if(!last.has(o)) last.set(o,i); });
     return [...cnt.keys()].sort((a,b)=>cnt.get(b)-cnt.get(a) || last.get(a)-last.get(b))[0] || ""; }
   // 담당자 고르기의 항목 (요청서 · 목록 「담당」 열이 같이 씀): 없음(공통 업무) + 멤버 + 지금 값이 멤버가 아니면 「(멤버 아님)」
-  const ownerOpts = cur => { const names=[...members].sort((a,b)=>a.localeCompare(b,"ko"));
-    return `<option value=""${cur?"":" selected"}>없음 (공통 업무)</option>` + names.map(n=>`<option${n===cur?" selected":""}>${esc(n)}</option>`).join("")
-      + (cur && !names.includes(cur) ? `<option selected value="${esc(cur)}">${esc(cur)} (멤버 아님)</option>` : ""); };
+  const ownerOpts = cur => { const names=[...members].sort((a,b)=>a.localeCompare(b,"ko")), T=SY.teamPick(names, cur);   // 기본은 내 팀 멤버만 (2026-12-05 · 헌법 스물넷)
+    return `<option value=""${cur?"":" selected"}>없음 (공통 업무)</option>` + T.names.map(n=>`<option${n===cur?" selected":""}>${esc(n)}</option>`).join("")
+      + (cur && !names.includes(cur) ? `<option selected value="${esc(cur)}">${esc(cur)} (멤버 아님)</option>` : "") + T.more; };
   function paintFormOwner(v){ const s=$("#fOwner"); if(!s) return; const cur=v!==undefined ? String(v||"") : s.value; s.innerHTML=ownerOpts(cur); s.value=cur; }
   // 새 요청서이고 아직 아무것도 안 고쳤으면 기본 담당자를 다시 채움 (목록 · 멤버를 받은 뒤)
   const refillOwner = () => { if(!editId && snap0 && snapForm()===snap0){ paintFormOwner(topOwner()); snap0=snapForm(); dirty(); } };

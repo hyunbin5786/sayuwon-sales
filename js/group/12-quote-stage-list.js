@@ -402,7 +402,8 @@ function openFix(id){
   fixId=id; fixBase=fixStateOf(r);
   ['#fixStage','#fixErp','#fixQuote','#fixStmt'].forEach(s=>{ $(s).disabled=other; $(s).title=other?`${o}님 담당 예약이라 영업 담당만 바꿀 수 있습니다.`:''; });
   // 2026-11-25: 영업 담당 = 멤버관리의 사람 모두 (고르기) · 지금 담당이 멤버가 아니면 「(멤버 아님)」으로 그대로
-  const paintOwner=()=>{ const cur=fixBase.owner, L=MEMBER_NAMES.slice(); $('#fixOwner').innerHTML=(cur?'':'<option value="">담당 고르기</option>') + L.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('') + (cur && !L.includes(cur) ? `<option value="${esc(cur)}">${esc(cur)} (멤버 아님)</option>` : ''); $('#fixOwner').value=cur; };
+  const paintOwner=()=>{ const cur=fixBase.owner, L=MEMBER_NAMES.slice(), T=SY.teamPick(L, cur);   // 기본은 내 팀 멤버만 · 「다른 팀 보기…」 (2026-12-05 · 헌법 스물넷)
+    $('#fixOwner').innerHTML=(cur?'':'<option value="">담당 고르기</option>') + T.names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('') + (cur && !L.includes(cur) ? `<option value="${esc(cur)}">${esc(cur)} (멤버 아님)</option>` : '') + T.more; $('#fixOwner').value=cur; };
   paintOwner(); loadMemberNames().then(()=>{ if(fixId===id && $('#fixOwner').value===fixBase.owner){ paintOwner(); paintFixDiff(); } });
   // 예약 단계 목록은 지금 단계 이름(STAGES)으로 — 예전 목록(예약상담 · 예약접수)엔 가예약 · 예약확정이 없어 그 예약을 고치면 단계가 비던 것 (2026-11-25)
   $('#fixStage').innerHTML=[...new Set([...STAGES, fixBase.stage].filter(Boolean))].map(s=>`<option>${esc(s)}</option>`).join('');

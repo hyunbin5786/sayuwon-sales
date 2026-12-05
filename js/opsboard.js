@@ -178,8 +178,8 @@ function fieldHTML(f){
   const v=form[f.k]??'', id='e_'+f.k, lab=`<label for="${id}">${fLabel(f)}${fReq(f)?' <i>*</i>':''}</label>`;
   if(f.type==='head') return `<h3 class="ef-head">${esc(fLabel(f))}</h3>`;   // 묶음 제목 (2026-11-28)
   if(f.html) return f.html(form, f);   // 그 화면 파일이 직접 그리는 칸 (사고현황의 추후과업 · 메모)
-  if(f.type==='member'){ const names=[...new Set([...(opsMembers||[]), user.name||'', v].filter(Boolean))];   // 멤버 고르기 (담당자) — 목록을 받기 전에도 내 이름 · 지금 값은 보임
-    return lab+`<select class="sy-sel" id="${id}" data-k="${f.k}">${names.map(n=>`<option${n===v?' selected':''}>${esc(n)}</option>`).join('')}</select>`; }
+  if(f.type==='member'){ const T=SY.teamPick([...new Set([...(opsMembers||[]), user.name||'', v].filter(Boolean))], v);   // 멤버 고르기 (담당자) — 목록을 받기 전에도 내 이름 · 지금 값은 보임 · 기본은 내 팀 멤버만 (2026-12-05 · 헌법 스물넷)
+    return lab+`<select class="sy-sel" id="${id}" data-k="${f.k}">${T.names.map(n=>`<option${n===v?' selected':''}>${esc(n)}</option>`).join('')}${T.more}</select>`; }
   if(f.type==='goods'){ const names=opsGoodsCache.map(g=>g.name), has=!v || names.includes(v);   // 품목관리의 굿즈 (엑셀에서 온 이름이 목록에 없으면 그 이름도 보임)
     return lab+`<select class="sy-sel" id="${id}" data-k="${f.k}"><option value=""${v?'':' selected'}>굿즈 고르기</option>${has?'':`<option selected>${esc(v)}</option>`}${names.map(n=>`<option${n===v?' selected':''}>${esc(n)}</option>`).join('')}</select>`; }
   if(f.type==='select') return lab+`<select class="sy-sel" id="${id}" data-k="${f.k}">${(typeof f.opts==='function' ? f.opts(form) : f.opts).map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}</select>`;

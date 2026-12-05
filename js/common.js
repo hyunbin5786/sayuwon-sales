@@ -156,15 +156,27 @@ const SY = Object.freeze({
     //  only:[이름] · outLab:'이 팀 밖' = 후보를 화면이 직접 정함(근무일정표 = 보고 있는 근무표의 팀 · 2026-12-04) — 팀 밖 표시는 team 과 같음
     const ol = o.outLab || '볼 수 있는 팀 밖', t = o.only ? (()=>{ const ok=SY.names(o.only), names=SY.names(o.names).filter(n=>ok.includes(n)), outs=sel.filter(n=>!names.includes(n));
         return {names, outs, title: outs.length ? tip+' — '+outs.join(', ')+': '+ol+' · 다시 골라 주세요' : tip}; })()
-      : o.team ? SY.whoTeam({sel, all:SY.names(o.names), key:tk, tip}) : {names:SY.names(o.names), outs:[], title:tip};
-    return `<button type="button" class="whopick${o.cls?' '+o.cls:''}${sel.length?'':' def'}${t.outs.length?' out':''}" ${o.attrs||''} data-wsel="${SY.esc(JSON.stringify(sel))}" data-wnames="${SY.esc(JSON.stringify(t.names))}" data-wdef="${SY.esc(o.def||'')}"${o.what?` data-wwhat="${SY.esc(o.what)}"`:''}${o.need?' data-wneed="1"':''}${o.one?' data-wone="1"':''}${o.only?` data-wout="${SY.esc(ol)}"`:''}${o.team && !o.only?` data-wout="볼 수 있는 팀 밖" data-wteam="${SY.esc(tk)}" data-wall="${SY.esc(JSON.stringify(SY.names(o.names)))}" data-wtip="${SY.esc(tip)}"`:''} title="${SY.esc(t.title)}" aria-haspopup="true">${SY.esc(lab)}</button>`; },
+      : o.team ? SY.whoTeam({sel, all:SY.names(o.names), key:tk, tip})
+      //  기본 = 내 팀 멤버만 (2026-12-05 운영팀 「멤버가 많아져서 담당자를 볼 때 내가 속한 팀에 있는 사람만 · 그게 기본」 · CLAUDE.md 헌법 스물넷) — 팀을 고르는 것(what) · mine:0 은 빼고
+      //   이미 고른 팀 밖 사람은 그대로 보이고 체크됨(「(다른 팀)」 · 경고 아님) · 목록 아래 「다른 팀 보기」 = 모두 · 내 팀이 없거나 팀 자료를 아직 모르면 모두
+      : (!o.what && o.mine!==0) ? SY.whoTeam({sel, all:SY.names(o.names), tip, mine:1}) : {names:SY.names(o.names), outs:[], title:tip};
+    const mn = !o.only && !o.team && !o.what && o.mine!==0;
+    return `<button type="button" class="whopick${o.cls?' '+o.cls:''}${sel.length?'':' def'}${t.outs.length && !mn && !t.free?' out':''}"${t.free?' data-wfree="1"':''} ${o.attrs||''} data-wsel="${SY.esc(JSON.stringify(sel))}" data-wnames="${SY.esc(JSON.stringify(t.names))}" data-wdef="${SY.esc(o.def||'')}"${o.what?` data-wwhat="${SY.esc(o.what)}"`:''}${o.need?' data-wneed="1"':''}${o.one?' data-wone="1"':''}${o.only?` data-wout="${SY.esc(ol)}"`:''}${o.team && !o.only?` data-wout="볼 수 있는 팀 밖" data-wteam="${SY.esc(tk)}" data-wall="${SY.esc(JSON.stringify(SY.names(o.names)))}" data-wtip="${SY.esc(tip)}"`:''}${mn?` data-wmine="1" data-wall="${SY.esc(JSON.stringify(SY.names(o.names)))}" data-wtip="${SY.esc(tip)}"`:''} title="${SY.esc(t.title)}" aria-haspopup="true">${SY.esc(lab)}</button>`; },
   //  팀으로 좁힌 담당 후보 · 팀 밖인 고른 사람 · 말풍선 — x = {sel, all, key, tip} · 단추(.whopick[data-wteam])를 주면 그 단추를 지금 팀 자료로 다시 맞춤
   whoTeam: x => { const el = x && x.nodeType===1 ? x : null; let sel=[], all=[]; if(el){ try{ sel=JSON.parse(el.dataset.wsel||'[]'); all=JSON.parse(el.dataset.wall||'[]'); }catch(_){} }
     const key = el ? el.dataset.wteam||'' : x.key||'', tip = el ? el.dataset.wtip||'' : x.tip||''; if(!el){ sel=x.sel; all=x.all; }
-    const names = typeof SY_TEAM!=='undefined' ? SY_TEAM.pool(all, key) : all, outs = sel.filter(n=>!names.includes(n));
-    const title = outs.length ? tip+' — '+outs.join(', ')+': 볼 수 있는 팀 밖 · 다시 골라 주세요' : tip;
-    if(el){ el.dataset.wnames=JSON.stringify(names); el.classList.toggle('out', !!outs.length); el.title=title; }
-    return {names, outs, title}; },
+    const T = typeof SY_TEAM!=='undefined' ? SY_TEAM : null, m0 = el ? el.dataset.wmine!=null : !!x.mine;   // 내 팀 멤버만 (기본 · whoBtn) — 팀 밖 고른 사람은 경고 아님
+    //  team 인데 그 메뉴의 「볼 수 있는 팀」이 안 정해졌으면(모두) 기본처럼 내 팀만 · 「다른 팀 보기」 (2026-12-05 · free) — 정해져 있으면 지금처럼 그 팀
+    const free = !m0 && !!T && !T.need(key || T.pageKey()).length, mn = m0 || free;
+    const names = T ? (mn ? T.mine(all) : T.pool(all, key)) : all, outs = sel.filter(n=>!names.includes(n));
+    const title = outs.length && !mn ? tip+' — '+outs.join(', ')+': 볼 수 있는 팀 밖 · 다시 골라 주세요' : tip;
+    if(el){ el.dataset.wnames=JSON.stringify(names); el.classList.toggle('out', !!outs.length && !mn); if(free) el.dataset.wfree='1'; else delete el.dataset.wfree; el.title=title; }
+    return {names, outs, title, free}; },
+  //  한 사람만 고르는 맨 고르기 칸(<select>)도 기본은 내 팀 멤버만 (2026-12-05 · 헌법 스물넷 · 단체 영업 담당 · 품목 담당 · 사고 담당자 · 취소 요청 담당자 …)
+  //   teamPick(멤버들, 지금 값) → {names: 내 팀 멤버 + 지금 값(팀 밖이어도 그대로), more: 맨 끝에 붙일 「다른 팀 보기…」 항목 HTML(다른 팀 멤버가 있을 때만)}
+  //   「다른 팀 보기…」를 고르면 아래 공통 처리가 그 칸에 나머지 멤버를 더하고 앞에 고른 값으로 되돌림 — 화면의 change 처리에는 가지 않음
+  teamPick: (names, keep) => { const N=SY.names(names), K=SY.names(keep), M=typeof SY_TEAM!=='undefined' ? SY_TEAM.mine(N) : N, L=N.filter(n=>M.includes(n) || K.includes(n));
+    return {names:L, more: L.length<N.length ? `<option value="__allteam" data-all="${SY.esc(JSON.stringify(N))}">다른 팀 보기…</option>` : ''}; },
   // 과업 알림 시각 (2026-12-01 · 2026-12-02 마감 날짜 칸에 합침 — 따로 있던 「시각」 단추는 없앰 · 아래 「마감 날짜 + 알림 시각 고르기」 — 날짜 칸을 누르면 직접 그린 달력 + 시각)
   //  timeAttrs(시각, 이름) = 마감 날짜 칸(.dpick)에 붙일 것 → 날짜를 고르면 시각 고르기가 뜸 · 그 '이름'(data-…)이 'sy-time' 이벤트의 ds 로 감
   //  timeBtn(시각, 이름) = 시각이 있을 때만 날짜 칸 옆 「14:30」(누르면 바꾸기 · 빼기) · label 을 주면 늘 보임(날짜 칸이 없는 반복 업무의 「12/1(화) 오늘」 글자)
@@ -481,12 +493,15 @@ const SY_TEAM = (function(){
     if(JSON.stringify(n)===JSON.stringify(C)) return; C=n; SY.writeJSON(KEY, n); document.dispatchEvent(new Event('sy-teams')); };
   let TH=null;   // 팀 자료(teamdb 의 수정 기록 칸) — 담당 후보를 팀으로 좁힐 때(pool)
   const fromItems = items => { if(!Array.isArray(items)) return; const it=items.find(x=>x && x.id===ID && !x.deleted); let h=null; try{ h=JSON.parse((it && it.history)||'null'); }catch(_){}
-    if(it && JSON.stringify(h)!==JSON.stringify(TH)){ TH=h; document.querySelectorAll('.whopick[data-wteam]').forEach(b=>SY.whoTeam(b)); }   // 이미 그린 담당 단추도 새 팀 자료로
+    if(it && JSON.stringify(h)!==JSON.stringify(TH)){ TH=h; document.querySelectorAll('.whopick[data-wteam],.whopick[data-wmine]').forEach(b=>SY.whoTeam(b)); }   // 이미 그린 담당 단추도 새 팀 자료로
     fromHist(h); };
   //  그 메뉴의 담당 후보 = 볼 수 있는 팀에 속한 멤버만 (2026-12-04 · SY.whoBtn team) — 팀이 안 정해졌거나(모두) 정한 팀이 모두 지워졌거나 팀 자료를 아직 모르면 names 그대로
   const pool = (names, key) => { const N=SY.names(names), T=need(key||pageKey()).map(t=>t.id); if(!T.length || !TH) return N;
     const V=new Set(list(TH).map(t=>t.id)), TT=T.filter(id=>V.has(id)); if(!TT.length) return N;
     return N.filter(n=>of(TH, n).some(id=>TT.includes(id))); };
+  //  내 팀 멤버만 (2026-12-05 · SY.whoBtn 기본 · SY.teamPick) — 나와 같은 팀(여럿이면 그 팀들)에 속한 멤버 · 나는 늘 · 내 팀이 없거나 팀 자료를 아직 모르면 names 그대로
+  const mine = names => { const N=SY.names(names), u=SY.user(); if(!u || !TH) return N; const M=of(TH, u.name); if(!M.length) return N;
+    return N.filter(n=>n===u.name || of(TH, n).some(id=>M.includes(id))); };
   //  주소로 직접 연 화면 막기
   const check = () => { if(window.parent!==window || !document.body) return; const key=pageKey(), b=document.getElementById('syTeamBlock');
     if(ok(key)){ if(b){ b.remove(); document.documentElement.style.overflow=''; } return; } if(b) return;
@@ -506,7 +521,7 @@ const SY_TEAM = (function(){
     document.addEventListener('sy-menucfg', ()=>document.querySelectorAll('.whopick[data-wteam]').forEach(b=>SY.whoTeam(b)));   // 메뉴의 볼 수 있는 팀이 바뀌면 담당 단추도
     if(document.body) check(); else document.addEventListener('DOMContentLoaded', check);
   }
-  return Object.freeze({ID, EXEMPT, list, of, set, pageKey, need, ok, known, check, pool, take:fromItems});   // take([teamdb 줄]) = 이 창에서 방금 저장한 팀 자료로 내 팀을 바로 맞춤
+  return Object.freeze({ID, EXEMPT, list, of, set, pageKey, need, ok, known, check, pool, mine, take:fromItems});   // take([teamdb 줄]) = 이 창에서 방금 저장한 팀 자료로 내 팀을 바로 맞춤
 })();
 
 // ===== 스켈레톤 모양 (2026-11-27 · SY.skel 이 만드는 것) — 모든 화면이 이 파일을 읽으므로 여기서 직접 넣음 =====
@@ -1037,17 +1052,24 @@ const SY_ALERT = (function(){
 // ===== 담당 여러 명 고르기 (2026-11-30 · SY.whoBtn 이 만든 단추): 누르면 단추 아래에 멤버 체크 목록 · 맨 위 「○○ (기본)」(있을 때) = 아무도 안 고름 =====
 //  「확인」 또는 목록 바깥을 누르면 고른 것이 바뀐 때만 'sy-who' 이벤트 · Esc = 바꾸지 않고 닫음 · data-wneed 면 한 명 이상이어야 닫힘
 (function(){ let P=null;
+  const wall = btn => { try{ return JSON.parse(btn.dataset.wall||'[]'); }catch(_){ return []; } };
+  //  내 팀만 보이는 단추(data-wmine)에서 아직 안 보이는 다른 팀 멤버 — 「다른 팀 보기」를 누르면 목록에 더함 (2026-12-05)
+  const isMine = btn => btn.dataset.wmine!=null || btn.dataset.wfree!=null;   // 내 팀만 (기본 · 또는 볼 수 있는 팀이 안 정해진 메뉴)
+  const mineMore = (btn, shown) => !isMine(btn) ? [] : wall(btn).filter(n=>!shown.includes(n));
+  const rows = (btn, all, names, sel) => { const esc=SY.esc, what=btn.dataset.wwhat||'', mn=isMine(btn), A=mn ? wall(btn) : [];
+    return all.map(n=>`<label><input type="checkbox" data-wn="${esc(n)}"${sel.includes(n)?' checked':''}><span>${esc(n)}${names.includes(n) || what ? '' : ' ('+esc(mn ? (A.includes(n) ? '다른 팀' : '멤버 아님') : (btn.dataset.wout||'멤버 아님'))+')'}</span></label>`).join('')
+      || `<p class="wp-none">${what ? esc(what)+'이(가) 없습니다' : '멤버가 없습니다'}</p>`; };
   const close = apply => { if(!P) return; const {box, btn, ds, start}=P; P=null; box.remove();
     if(!apply) return; const list=[...box.querySelectorAll('input[data-wn]:checked')].map(x=>x.dataset.wn);
     if(ds.wneed && !list.length) return; if(JSON.stringify(list)===JSON.stringify(start)) return;
     document.dispatchEvent(new CustomEvent('sy-who', {detail:{ds, list, el:btn}})); };
-  const open = btn => { if(btn.dataset.wteam!=null) SY.whoTeam(btn);   // 볼 수 있는 팀으로 좁힌 후보를 지금 팀 자료로 다시 (whoBtn team)
+  const open = btn => { if(btn.dataset.wteam!=null || btn.dataset.wmine!=null) SY.whoTeam(btn);   // 볼 수 있는 팀으로 좁힌 후보를 지금 팀 자료로 다시 (whoBtn team)
     let sel=[], names=[]; try{ sel=JSON.parse(btn.dataset.wsel||'[]'); names=JSON.parse(btn.dataset.wnames||'[]'); }catch(_){}
     const all=[...new Set([...names, ...sel])], def=btn.dataset.wdef||'', what=btn.dataset.wwhat||'', esc=SY.esc;   // what = 담당이 아닌 것을 고를 때의 이름 (2026-12-04 · 팀 — whoBtn 의 what)
     const box=document.createElement('div'); box.className='whopop'; box.setAttribute('role','dialog'); box.setAttribute('aria-label',(what||'담당')+' 고르기');
     box.innerHTML = (def && !btn.dataset.wneed ? `<label class="wp-def"><input type="checkbox" data-wdefck${sel.length?'':' checked'}><span>${esc(def)} (기본)</span></label>` : '')
-      + `<div class="wp-list">${all.map(n=>`<label><input type="checkbox" data-wn="${esc(n)}"${sel.includes(n)?' checked':''}><span>${esc(n)}${names.includes(n) || what ? '' : ' ('+esc(btn.dataset.wout||'멤버 아님')+')'}</span></label>`).join('') || `<p class="wp-none">${what ? esc(what)+'이(가) 없습니다' : '멤버가 없습니다'}</p>`}</div>`
-      + `<div class="wp-foot"><button type="button" class="btn sm primary" data-wok>확인</button></div>`;
+      + `<div class="wp-list">${rows(btn, all, names, sel)}</div>`
+      + `<div class="wp-foot">${mineMore(btn, all).length ? '<button type="button" class="btn sm" data-wmore>다른 팀 보기</button>' : ''}<button type="button" class="btn sm primary" data-wok>확인</button></div>`;
     document.body.appendChild(box);
     const r=btn.getBoundingClientRect(), bw=box.offsetWidth, bh=box.offsetHeight;
     box.style.left=Math.max(8, Math.min(r.left, innerWidth-bw-8))+'px'; box.style.top=(r.bottom+bh+8>innerHeight && r.top-bh-4>8 ? r.top-bh-4 : r.bottom+4)+'px';
@@ -1059,8 +1081,23 @@ const SY_ALERT = (function(){
     if(t.dataset.wn!=null && t.checked && P.btn.dataset.wone) P.box.querySelectorAll('input[data-wn]').forEach(x=>{ if(x!==t) x.checked=false; });   // 한 명만 (whoBtn one)
     if(t.dataset.wn!=null){ const d=P.box.querySelector('[data-wdefck]'); if(d) d.checked=!P.box.querySelector('input[data-wn]:checked'); } });
   document.addEventListener('click', e=>{ if(P && e.target.closest && e.target.closest('.whopop [data-wok]')){ e.preventDefault(); close(true); } });
+  document.addEventListener('click', e=>{ const m=P && e.target.closest && e.target.closest('.whopop [data-wmore]'); if(!m) return; e.preventDefault();   // 다른 팀 보기 — 체크는 그대로 두고 모두
+    const L=P.box.querySelector('.wp-list'), on=[...L.querySelectorAll('input[data-wn]:checked')].map(x=>x.dataset.wn), shown=[...L.querySelectorAll('input[data-wn]')].map(x=>x.dataset.wn);
+    const A=wall(P.btn), all=[...new Set([...shown, ...A])]; L.innerHTML=rows(P.btn, all, A, on); m.remove(); (L.querySelector('input:checked')||L.querySelector('input'))?.focus(); });
   document.addEventListener('keydown', e=>{ if(P && e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); close(false); } }, true);
   addEventListener('scroll', e=>{ if(P && !P.box.contains(e.target)) close(true); }, true); addEventListener('resize', ()=>close(true));
+})();
+// ===== 고르기 칸의 「다른 팀 보기…」 (2026-12-05 · SY.teamPick): 고르면 나머지 멤버를 그 칸에 더하고 앞 값으로 되돌림 · 칸을 다시 펼침 =====
+(function(){
+  const prev = e => { const s=e.target; if(s && s.tagName==='SELECT' && s.querySelector('option[value="__allteam"]')) s.dataset.syPrev=s.value; };
+  document.addEventListener('focusin', prev, true); document.addEventListener('pointerdown', prev, true);
+  document.addEventListener('input', e=>{ const s=e.target; if(s && s.tagName==='SELECT' && s.value==='__allteam') e.stopImmediatePropagation(); }, true);   // change 앞에 오는 input 도 화면에 가지 않게
+  document.addEventListener('change', e=>{ const s=e.target; if(!s || s.tagName!=='SELECT') return; if(s.value!=='__allteam'){ if(s.dataset.syPrev!=null) s.dataset.syPrev=s.value; return; } e.stopImmediatePropagation();
+    const o=s.querySelector('option[value="__allteam"]'); let A=[]; try{ A=JSON.parse(o.dataset.all||'[]'); }catch(_){}
+    const has=new Set([...s.options].map(x=>x.value)); A.filter(n=>!has.has(n)).forEach(n=>{ const x=document.createElement('option'); x.value=n; x.textContent=n; s.insertBefore(x, o); });
+    const back = s.dataset.syPrev!=null ? s.dataset.syPrev : ([...s.options].find(x=>x.defaultSelected)||{}).value;   // 앞 값을 못 적었으면 처음 그린 값
+    o.remove(); s.value=back==null ? '' : back; if(s.selectedIndex<0) s.selectedIndex=0;
+    try{ s.showPicker(); }catch(_){} }, true);
 })();
 // ===== 붙여 넣을 때 앞뒤 빈칸 없애기 (2026-12-03 · 헌법 열넷): 모든 글자 칸에 저절로 — 화면에서 따로 할 일 없음 =====
 //  대상 = input(text · search · tel · email · url · number · type 없음) · textarea · contenteditable — 읽기 전용 · 꺼진 칸 · 비밀번호 · 파일 칸은 뺌
