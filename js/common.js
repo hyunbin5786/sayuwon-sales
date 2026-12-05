@@ -505,6 +505,12 @@ const SY_TEAM = (function(){
   //  내 팀 멤버만 (2026-12-05 · SY.whoBtn 기본 · SY.teamPick) — 나와 같은 팀(여럿이면 그 팀들)에 속한 멤버 · 나는 늘 · 내 팀이 없거나 팀 자료를 아직 모르면 names 그대로
   const mine = names => { const N=SY.names(names), u=SY.user(); if(!u || !TH) return N; const M=of(TH, u.name); if(!M.length) return N;
     return N.filter(n=>n===u.name || of(TH, n).some(id=>M.includes(id))); };
+  //  팀장 · 팀원 (2026-12-05 운영팀 「팀장인지 팀원인지 선택 · 기본은 팀원」 · 멤버관리 표의 「직책」 칸): 사람마다 하나 — teamdb 의 leads {이름:1} (없으면 팀원) · 설정 창에서 팀마다 정한 팀장(teams[].lead)도 팀장으로 읽음
+  //   읽기 SY_TEAM.isLead(h, 이름) (h 없으면 이 화면이 받은 팀 자료) · 쓰기 SY_TEAM.setLead(h, 이름, true|false) — 팀원으로 바꾸면 teams[].lead 에서도 뺌 · 권한 · 알림은 달라지지 않음(표시만)
+  const isLead = (h, name) => { h=h||TH; return !!(h && name && ((h.leads && h.leads[name]) || list(h).some(t=>t.lead===name))); };
+  const setLead = (h, name, on) => { h.leads=(h.leads && typeof h.leads==='object' && !Array.isArray(h.leads)) ? h.leads : {};
+    if(on) h.leads[name]=1; else { delete h.leads[name]; (Array.isArray(h.teams) ? h.teams : []).forEach(t=>{ if(t && t.lead===name) delete t.lead; }); }
+    if(!Object.keys(h.leads).length) delete h.leads; return h; };
   //  주소로 직접 연 화면 막기
   const check = () => { if(window.parent!==window || !document.body) return; const key=pageKey(), b=document.getElementById('syTeamBlock');
     if(ok(key)){ if(b){ b.remove(); document.documentElement.style.overflow=''; } return; } if(b) return;
@@ -524,7 +530,7 @@ const SY_TEAM = (function(){
     document.addEventListener('sy-menucfg', ()=>document.querySelectorAll('.whopick[data-wteam]').forEach(b=>SY.whoTeam(b)));   // 메뉴의 볼 수 있는 팀이 바뀌면 담당 단추도
     if(document.body) check(); else document.addEventListener('DOMContentLoaded', check);
   }
-  return Object.freeze({ID, EXEMPT, list, of, set, pageKey, need, ok, known, check, pool, mine, take:fromItems});   // take([teamdb 줄]) = 이 창에서 방금 저장한 팀 자료로 내 팀을 바로 맞춤
+  return Object.freeze({ID, EXEMPT, list, of, set, isLead, setLead, pageKey, need, ok, known, check, pool, mine, take:fromItems});   // take([teamdb 줄]) = 이 창에서 방금 저장한 팀 자료로 내 팀을 바로 맞춤
 })();
 
 // ===== 스켈레톤 모양 (2026-11-27 · SY.skel 이 만드는 것) — 모든 화면이 이 파일을 읽으므로 여기서 직접 넣음 =====

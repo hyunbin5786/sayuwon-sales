@@ -87,14 +87,14 @@ function mFilterPaint(){ const s=$('#mTeamF'); if(!s) return; const T=opsTeams(t
   s.innerHTML=`<option value="">전체</option>${T.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}<option value="__none">팀 없음</option>`; s.value=mTF||''; }
 function paintMembers(){
   const u=getUser()||{}; mFilterPaint();
-  const q=(($('#mQ')||{}).value||'').trim().toLowerCase(), qd=q.replace(/\D/g,''), lead=new Set(opsTeams(teamH).map(t=>t.lead).filter(Boolean));
+  const q=(($('#mQ')||{}).value||'').trim().toLowerCase(), qd=q.replace(/\D/g,'');
   const L=members.filter(m=>{ const t=opsTeamsOf(teamH, m.name); if(mTF==='__none' ? t.length : (mTF && !t.includes(mTF))) return false;   // 팀 여럿이면 그 팀들 어디서나 보임 (2026-12-04)
       return !q || String(m.name||'').toLowerCase().includes(q) || String(m.emp||'').toLowerCase().includes(q) || (qd.length>=3 && String(m.phone||'').replace(/\D/g,'').includes(qd)); })
     .sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''), 'ko'));
   $('#memberHint').textContent = members.length ? (L.length===members.length ? `${members.length}명` : `${L.length} / ${members.length}명`) : '';
-  if(members.length && !L.length){ $('#memberList').innerHTML='<tr><td colspan="6" class="hint">맞는 멤버가 없습니다.</td></tr>'; return; }
-  $('#memberList').innerHTML = L.map(m=>`<tr class="${m.emp===u.emp?'me':''}"><td>${esc(m.name)}${lead.has(m.name) ? ' <span class="mlead">팀장</span>' : ''}</td><td>${/^NEW-/.test(m.emp) ? `<input class="mphone memp miss" data-memp="${esc(m.emp)}" placeholder="사번 입력" maxlength="20" title="담당 고르기에서 이름만 만든 멤버 · 사번을 넣고 Enter (같은 이름 · 연락처로 사번만 바뀜)">` : esc(m.emp)}</td><td>${teamSel(m.name)}</td><td><input class="mphone${SY.telBlank(m.phone) || !String(m.phone||'').trim() ? ' miss' : ''}" type="tel" data-tel data-mphone="${esc(m.emp)}" value="${esc(m.phone||'')}" inputmode="tel" placeholder="010-0000-0000" maxlength="20" title="고치고 Enter 또는 다른 곳을 누르면 저장"></td><td class="hint">${esc(m.added||'')}${m.by?` · ${esc(m.by)}`:''}</td><td class="r"><button type="button" class="btn-sm del" data-mdel="${esc(m.emp)}" data-mname="${esc(m.name)}">빼기</button></td></tr>`).join('')
-    || '<tr><td colspan="6" class="hint">아직 멤버가 없습니다. 위에서 추가하면 그때부터 로그인할 때 이름 · 전화번호(또는 사번)를 확인합니다.</td></tr>';
+  if(members.length && !L.length){ $('#memberList').innerHTML='<tr><td colspan="7" class="hint">맞는 멤버가 없습니다.</td></tr>'; return; }
+  $('#memberList').innerHTML = L.map(m=>`<tr class="${m.emp===u.emp?'me':''}"><td>${esc(m.name)}</td><td>${/^NEW-/.test(m.emp) ? `<input class="mphone memp miss" data-memp="${esc(m.emp)}" placeholder="사번 입력" maxlength="20" title="담당 고르기에서 이름만 만든 멤버 · 사번을 넣고 Enter (같은 이름 · 연락처로 사번만 바뀜)">` : esc(m.emp)}</td><td>${teamSel(m.name)}</td><td>${roleSel(m.name)}</td><td><input class="mphone${SY.telBlank(m.phone) || !String(m.phone||'').trim() ? ' miss' : ''}" type="tel" data-tel data-mphone="${esc(m.emp)}" value="${esc(m.phone||'')}" inputmode="tel" placeholder="010-0000-0000" maxlength="20" title="고치고 Enter 또는 다른 곳을 누르면 저장"></td><td class="hint">${esc(m.added||'')}${m.by?` · ${esc(m.by)}`:''}</td><td class="r"><button type="button" class="btn-sm del" data-mdel="${esc(m.emp)}" data-mname="${esc(m.name)}">빼기</button></td></tr>`).join('')
+    || '<tr><td colspan="7" class="hint">아직 멤버가 없습니다. 위에서 추가하면 그때부터 로그인할 때 이름 · 전화번호(또는 사번)를 확인합니다.</td></tr>';
 }
 // ===================== 팀 (2026-12-03 운영팀 「멤버관리에서 팀을 추가 · 팀별로 근무 일정표 · 팀은 바뀔 수 있어 설정 버튼」) =====================
 //  저장 = calls 설정 줄 teamdb {teams:[{id, name}], of:{이름:팀 id}, log} (모양 js/opslib.js 「팀」 · 서버 코드는 그대로)
@@ -103,6 +103,14 @@ let teamH=null;
 //  팀 여럿 (2026-12-04 운영팀 「한 사람이 2개의 팀에 소속 · 멤버관리에서 수정」): 표의 팀 칸 = 체크 목록 단추(SY.whoBtn · what 팀) · 고르면 바로 저장(SY_TEAM.set — of = 첫 팀 · ofs = 모두)
 const teamSel = name => { const T=opsTeams(teamH), v=opsTeamsOf(teamH, name);
   return SY.whoBtn({sel:v.map(id=>opsTeamName(teamH, id)), names:T.map(t=>t.name), def:'팀 없음', what:'팀', cls:'sy-sel mteam', attrs:`data-mteam="${esc(name)}" aria-label="${esc(name)} 팀"`}); };
+//  팀장 · 팀원 (2026-12-05 운영팀 「팀장인지 팀원인지 선택 · 기본은 팀원」): 표의 「직책」 칸 = 고르기 칸 · 고르면 바로 저장 (SY_TEAM.setLead — teamdb leads {이름:1} · 없으면 팀원)
+const roleSel = name => { const on=SY_TEAM.isLead(teamH||{}, name);
+  return `<select class="sy-sel mjob" data-mjob="${esc(name)}" aria-label="${esc(name)} 직책"><option value=""${on?'':' selected'}>팀원</option><option value="1"${on?' selected':''}>팀장</option></select>`; };
+document.addEventListener('change', async e=>{ const s=e.target.closest && e.target.closest('select[data-mjob]'); if(!s) return; const name=s.dataset.mjob, on=!!s.value;
+  s.disabled=true;
+  try{ await teamPut(h=>{ SY_TEAM.setLead(h, name, on); }, `${name} → ${on ? '팀장' : '팀원'}`); teamMsg(''); }
+  catch(err){ teamMsg(err && err.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다. 다시 골라 주세요.'); }
+  finally{ paintMembers(); } });
 async function teamLoad(){ try{ const j=await SY.list(), L=SY.live.apply(j.items||[]), it=L.find(x=>x.id===OPS_TEAM_ID && !x.deleted); teamH=JSON.parse((it && it.history)||'null'); }catch(_){ return; } paintMembers(); }
 //  최신 줄을 받아 fn 으로 고쳐 저장 (fn 이 false 면 저장하지 않음)
 async function teamPut(fn, what){ const j=await SY.list(), L=SY.live.apply(j.items||[]), it=L.find(x=>x.id===OPS_TEAM_ID && !x.deleted);

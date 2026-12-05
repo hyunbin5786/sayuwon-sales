@@ -518,6 +518,7 @@ html.cal-only .cal-r ul{max-height:none!important}
 /* ===== 멤버관리 팀 (2026-12-03 · js/portal.js 「팀」 · 설정 창은 공통 SY.settings — 여기는 칸 자리만) ===== */
 .mhead #mAddBtn{margin-left:auto}
 .mtable .mteam{min-width:110px}
+.mtable .mjob{min-width:84px}   /* 팀장 · 팀원 고르기 (2026-12-05 · 모양은 공통 .sy-sel — 자리만) */
 .tm-list{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
 .tm-row{display:flex;align-items:center;gap:8px}
 .tm-name{flex:1;min-width:0;height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-6);padding:0 10px;font:var(--fs-13) var(--sans);background:var(--white)}
@@ -526,7 +527,12 @@ html.cal-only .cal-r ul{max-height:none!important}
 .tm-x{border:0;background:none;color:var(--muted);font-size:var(--fs-18);line-height:1;cursor:pointer;width:30px;height:30px;border-radius:var(--r-6)}
 .tm-x:hover{color:var(--red)}
 #teamSet .sy-setwin{--set-w:660px;--set-h:480px}
-@media (max-width:700px){ .mtable .mteam{min-width:0;width:100%;padding:0 4px} .mtable .mphone{width:100%;min-width:0} .mtable th,.mtable td{padding:8px 3px} .mtable tr > :nth-child(5){display:none} .mtable tr > :nth-child(3){width:28%} .mtable [data-mdel],.mtable td:first-child{white-space:nowrap} }   /* 휴대폰: 팀 칸이 늘어 표가 화면 밖으로 밀리지 않게 (헌법 다섯) */
+@media (max-width:700px){ .mtable .mteam{min-width:0;width:100%;padding:0 4px} .mtable .mphone{width:100%;min-width:0;height:var(--field-h)} .mtable .mjob{min-width:0;width:100%}
+  .mtable,.mtable tbody{display:block} .mtable thead{display:none}
+  .mtable tbody tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr) minmax(0,1.4fr);gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+  .mtable tbody td{border:0;padding:0;min-width:0} .mtable td[colspan]{grid-column:1/-1}
+  .mtable tr > :nth-child(6){display:none} .mtable tr > :nth-child(7){grid-area:1/3} .mtable tr > :nth-child(3){grid-area:2/1} .mtable tr > :nth-child(4){grid-area:2/2} .mtable tr > :nth-child(5){grid-area:2/3}
+  .mtable [data-mdel],.mtable td:first-child{white-space:nowrap} }   /* 휴대폰: 멤버마다 두 줄(이름 · 사번 · 빼기 / 팀 · 직책 · 연락처) — 직책 칸이 늘어 한 줄에 다 들어가지 않음 (2026-12-05 · 헌법 다섯) */
 .tm-row .btn-sm{min-height:var(--btn-sm-h,28px);padding:2px var(--btn-sm-px,10px);font-size:var(--fs-12)}
 /* 멤버관리 팀별 보기 · 찾기 · 팀장 (2026-12-03 · 모양은 공통 .sy-sel — 자리만) */
 .mbar{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin:0 0 8px}   /* 팀 · 찾기 = 오른쪽 (2026-12-03) */
@@ -535,6 +541,5 @@ html.cal-only .cal-r ul{max-height:none!important}
 .mbar #mTeamF{min-width:140px}
 .mbar #mQ{flex:1;min-width:0;max-width:320px;box-sizing:border-box;height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;font:var(--fs-13) var(--sans);background:var(--white);color:var(--ink)}
 .mbar #mQ:focus{border-color:var(--pine);outline:none}
-.mtable .mlead{display:inline-block;margin-left:4px;padding:0 6px;border-radius:var(--r-pill);background:var(--pine-soft);color:var(--pine);font-size:var(--fs-11);font-weight:600;vertical-align:1px}
 .tm-row .tm-lead{width:130px}
 @media (max-width:700px){ .mbar #mTeamF{flex:0 0 40%;min-width:0} .mbar #mQ{max-width:none} .tm-row{flex-wrap:wrap} .tm-row .tm-name{flex:1 1 100%} .tm-row .tm-lead{flex:1;width:auto;min-width:0} }
