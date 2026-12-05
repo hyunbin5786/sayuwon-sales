@@ -266,6 +266,16 @@ const SY = Object.freeze({
   copy: async s => { s=String(s==null?'':s); try{ await navigator.clipboard.writeText(s); return true; }catch(_){}
     const t=document.createElement('textarea'); t.value=s; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.select(); let ok=false; try{ ok=document.execCommand('copy'); }catch(_){} t.remove(); return ok; },
   digits: s => String(s==null?'':s).replace(/\D/g,''),              // 숫자만 (전화번호 · 예약번호 견주기)
+  // 비슷한 글 찾기 (2026-12-05 · 무료입장 명부 소속 찾기) — SY.fuzzy(글, 찾는 말) → 2 그대로 들어 있음(띄어쓰기 · 기호 · 대소문자 무시) · 1 비슷함(오타) · 0 아님
+  //  한글은 자모로 풀어 견줌: 찾는 말 2~3글자 = 자모 1개 · 4~6글자 = 2개 · 7글자부터 3개까지 틀려도(받침 · 모음이 다름 · 빠짐 · 더 들어감) · 3글자부터는 글자 하나를 통째로 빠뜨린 것 · 4글자부터는 하나 더 친 것도 · 1글자는 그대로 든 것만
+  norm: s => String(s==null?'':s).toLowerCase().replace(/[^\p{L}\p{N}]/gu,''),
+  jamo: s => { let o=''; for(const ch of String(s==null?'':s)){ const c=ch.charCodeAt(0)-0xAC00; if(c>=0 && c<11172){ o+=String.fromCharCode(0x1100+Math.floor(c/588), 0x1161+Math.floor(c%588/28)); if(c%28) o+=String.fromCharCode(0x11A7+c%28); } else o+=ch; } return o; },
+  fuzzy: (text, query) => { const t=SY.norm(text), q=SY.norm(query); if(!q) return 2; if(!t) return 0; if(t.includes(q)) return 2;
+    const L=[...q].length; if(L<2) return 0;
+    const near=(T, Q, sub, qx)=>{ const n=Q.length; let prev=[], best; for(let i=0;i<=n;i++) prev[i]=i*qx; best=prev[n];   // 찾는 말 Q 를 글 T 의 어느 토막과 맞출 때 드는 가장 적은 고침 수 (sub 바꿈 · qx 찾는 말에만 있는 글자 · 글에만 있는 글자는 1)
+      for(let j=0;j<T.length;j++){ const cur=[0]; for(let i=1;i<=n;i++) cur[i]=Math.min(prev[i-1]+(Q[i-1]===T[j]?0:sub), prev[i]+1, cur[i-1]+qx); if(cur[n]<best) best=cur[n]; prev=cur; } return best; };
+    if(near(SY.jamo(t), SY.jamo(q), 1, 1) <= (L<4 ? 1 : L<7 ? 2 : 3)) return 1;
+    return L>=3 && near([...t], [...q], 2, L>=4 ? 1 : 9) <= 1 ? 1 : 0; },
   pasteText: cd => syPasteText(cd),   // 붙여 넣을 글(클립보드) — 메일 빈 줄 바로잡기 · \r\n → \n · 앞뒤 빈칸 빼기 (2026-12-04 · 아래 「붙여 넣을 때」 · 헌법 열넷)
   trimEdge: s => String(s==null?'':s).replace(/^[\s​-‍⁠﻿]+|[\s​-‍⁠﻿]+$/g,''),   // 맨 앞 · 맨 뒤 빈칸만 뺌 (띄어쓰기 · 탭 · 줄바꿈 · 전각 빈칸 · 폭 없는 빈칸 · BOM) · 가운데는 그대로 (헌법 열넷)
   //  openIcon(속성, {label, href, sm}) = 그 곳으로 가는 ↗ 화살표 아이콘 단추 HTML (2026-12-04 운영팀 「열기 버튼을 우측 위로 향하는 화살표로」 · 헌법 스물 · 모양 = .ic-btn 헌법 열)

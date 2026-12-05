@@ -71,12 +71,14 @@
   function render(){
     if(!loaded) return;
     const q=$('#q').value.trim().replace(/\s/g,'').toLowerCase(), qd=digits(q), pf=$('#pFrom').value, pt=$('#pTo').value, per=!!(pf||pt), yc=yearCount();   // 조회 기간 (2026-12-01 · 「올해만」 체크 대신 · 비면 처음 / 끝까지)
-    const list=rows.filter(r=>(!pf || String(r.date)>=pf) && (!pt || String(r.date)<=pt) &&(!q || (r.name+r.org+r.note+r.pos).replace(/\s/g,'').toLowerCase().includes(q) || (qd.length>=3 && digits(r.phone).includes(qd))))
-      .sort((a,b)=>String(b.date).localeCompare(String(a.date)) || a.name.localeCompare(b.name,'ko'));
+    // 찾기 (2026-12-05 운영팀 「소속을 검색할 때 띄어쓰기랑 오타도 다 고려」): 이름 · 소속 · 비고 · 직책에 그대로 든 것 · 연락처 숫자 = 예전 그대로(2) · 소속은 띄어쓰기 · 기호를 빼고 한글을 자모로 풀어 비슷한 것도(1 · SY.fuzzy) → 맞는 것이 위 · 비슷한 것이 아래 · 그 안에서는 방문일 최신 순
+    const fz=q && !/^[\d-]+$/.test(q), hit=r=>!q ? 2 : ((r.name+r.org+r.note+r.pos).replace(/\s/g,'').toLowerCase().includes(q) || (qd.length>=3 && digits(r.phone).includes(qd))) ? 2 : (fz ? SY.fuzzy(r.org, q) : 0);
+    const rk={}, list=rows.filter(r=>(!pf || String(r.date)>=pf) && (!pt || String(r.date)<=pt) && (rk[r.id]=hit(r)))
+      .sort((a,b)=>rk[b.id]-rk[a.id] || String(b.date).localeCompare(String(a.date)) || a.name.localeCompare(b.name,'ko'));
     $('#sum').textContent = `${rows.length}명${q||per?` · 찾은 ${list.length}명`:''}`;
     $('#body').innerHTML = list.length ? list.map(r=>{ const n=yc[r.id]||0;
-      return `<tr class="cl-r" data-row="${esc(r.id)}" title="누르면 수정"><td class="nw">${esc(dLab(r.date))}</td><td>${esc(r.org)}</td><td class="nm">${esc(r.name)}</td><td>${esc(r.pos)}</td><td class="nw">${esc(r.phone)}</td><td>${esc(r.note)}</td><td class="nw cl-turn">${esc(String(r.turn||'').trim().replace(/회차$/,'회') || (n?n+'회':''))}`   // 「2회(2회)」 = 회차(올해 방문 횟수) (2026-12-01 운영팀) · 저장된 회차가 비면 앞도 그해 몇 번째인지로 (「(1회)」만 보이지 않게)
-        + `${n?`(${n}회)`:''}</td></tr>`; }).join('')
+      return `<tr class="cl-r" data-row="${esc(r.id)}" title="누르면 수정"><td class="nw">${esc(dLab(r.date))}</td><td>${esc(r.org)}</td><td class="nm">${esc(r.name)}</td><td>${esc(r.pos)}</td><td class="nw">${esc(r.phone)}</td><td class="nw cl-turn">${esc(String(r.turn||'').trim().replace(/회차$/,'회') || (n?n+'회':''))}`   // 「2회(2회)」 = 회차(올해 방문 횟수) (2026-12-01 운영팀) · 저장된 회차가 비면 앞도 그해 몇 번째인지로 (「(1회)」만 보이지 않게) · 2026-12-05 회차가 비고 앞으로(열 순서)
+        + `${n?`(${n}회)`:''}</td><td>${esc(r.note)}</td></tr>`; }).join('')
       : `<tr><td colspan="7" class="hint">${rows.length ? '찾은 사람이 없습니다.' : '아직 명부가 없습니다.'}</td></tr>`;
   }
   $('#q').addEventListener('input', render);
@@ -172,7 +174,7 @@
     $('#editBox').innerHTML = `<label>방문일 <input type="date" id="eDate" value="${esc(r.date)}"></label><label>소속 <input id="eOrg" data-ime="ko" value="${esc(r.org)}"></label>`
       + `<label>이름 <input id="eName" data-ime="ko" value="${esc(r.name)}"></label><label>직책 <select class="sy-sel" id="ePos">${pos.map(p=>`<option${p===r.pos?' selected':''}>${esc(p)}</option>`).join('')}</select></label>`
       + `<label>연락처 <input type="tel" id="ePhone" data-tel inputmode="tel" autocomplete="off" placeholder="010-0000-0000" value="${esc(r.phone)}"></label>`
-      + `<label>비고 <input id="eNote" data-ime="ko" value="${esc(r.note)}"></label><label>회차 <input id="eTurn" value="${esc(r.turn)}"></label>`;
+      + `<label>회차 <input id="eTurn" value="${esc(r.turn)}"></label><label>비고 <input id="eNote" data-ime="ko" value="${esc(r.note)}"></label>`;   // 표의 열 순서와 같게 회차 → 비고 (2026-12-05)
     makeDateBox($('#eDate'));
     eOrig=eKey(); eDirty(); EM.hidden=false; setTimeout(()=>EM.querySelector('section').focus(), 0);
   }
