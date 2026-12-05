@@ -705,15 +705,16 @@ function mentDue(s){ s=String(s||'0'); const v=/^\d{4}-\d{2}-\d{2}$/.test(String
   if(s==='v') return v || todayYmd(); if(s==='v-1') return v ? mentAdd(v, -1) : todayYmd();
   return mentAdd(todayYmd(), Math.max(0, parseInt(s, 10)||0)); }
 function mentPaint(){ const box=$('#mentList'); if(!box || !mentItems) return;   // 이 파일을 다 읽기 전(첫 그리기)에는 건너뜀 — 아래 맨 끝에서 다시
-  const q=SY.key($('#mentQ').value), on=new Set((form.tasks||[]).filter(t=>t.ment).map(t=>t.ment));
-  const L=mentItems.map((m,i)=>({m,i})).sort((a,b)=>(!!b.m.fav-!!a.m.fav) || a.i-b.i).map(o=>o.m).filter(m=>!q || SY.key(mentTtl(m)+(m.body||'')).includes(q));   // 즐겨찾기가 위 (멘트 화면과 같은 순서)
+  const q=SY.key($('#mentQ').value), cfg=mentCfg(), on=new Set((form.tasks||[]).filter(t=>t.ment).map(t=>t.ment));
+  const L=mentItems.map((m,i)=>({m,i})).sort((a,b)=>(!!b.m.fav-!!a.m.fav) || a.i-b.i).map(o=>o.m).filter(m=>!q || SY.key(mentTtl(m)+(m.body||'')).includes(q)).filter(m=>on.has(m.id) || !(cfg[m.id]||{}).off);   // 즐겨찾기가 위 (멘트 화면과 같은 순서) · 「추후 과업 만들기」를 끈 멘트는 빠짐(이미 체크된 것만 남김 · 2026-12-05)
   box.innerHTML = L.length ? L.map(m=>`<li${on.has(m.id)?' class="on"':''}><label title="${esc(String(m.body||'').slice(0,300))}"><input type="checkbox" data-mck="${esc(m.id)}"${on.has(m.id)?' checked':''}><span>${esc(mentTtl(m))}</span></label></li>`).join('')
     : `<li class="empty">${q?'찾은 멘트가 없습니다.':'멘트가 없습니다.'}</li>`; }
 $('#mentQ').addEventListener('input', mentPaint);
 $('#mentList').addEventListener('change', e=>{ const c=e.target.closest('[data-mck]'); if(!c) return; const id=c.dataset.mck, m=mentItems.find(x=>x.id===id); if(!m) return;
   if(c.checked){
     if(!SY_AUTO.isOn('mentask')){ c.checked=false; toast('전화응대 멘트 과업 알림이 꺼져 있습니다 (머리줄 「알림」).'); return; }
-    const C=mentCfg()[id]||{}, title=String(C.title||'').trim()||mentTtl(m), due=mentDue(C.due);
+    const C=mentCfg()[id]||{}; if(C.off){ c.checked=false; toast('추후 과업이 없는 멘트입니다 (머리줄 「알림」 › 「멘트 과업」).'); return; }
+    const title=String(C.title||'').trim()||mentTtl(m), due=mentDue(C.due);
     const t={id:SY.newId('m'), title, done:false, memo:'', at:new Date().toISOString(), due, by:user.name||'', auto:1, ment:id, list:SY_AUTO.listOf('mentask')};
     const who=SY.names((C.who||[]).join(', ')); if(who.length) SY.setWho(t, who);
     const subs=mentSubs(C.subs); if(subs.length) t.xsubs=subs.map((s,i)=>({id:'x'+Date.now().toString(36)+i, title:s, done:false}));   // 세부 과업 (2026-12-05) — 과업의 세부 과제 칸 그대로
@@ -725,28 +726,30 @@ $('#mentList').addEventListener('change', e=>{ const c=e.target.closest('[data-m
 // ---- 머리줄 「알림」(「＋ 새 응대」 오른쪽) → 알림 관리 창: 켜기 · 끄기 + 멘트 과업 ----
 const mentBell = SY.bellBtn({cls:'sy-albtn', title:'개인고객 응대 알림 · 멘트 과업', onClick:()=>mentAlOpen()});
 if(user.name) $('#newBtn').after(mentBell);
+//  멘트마다 「추후 과업 만들기」 체크를 끄면 off:1 = 추후 과업 없음 → 개인고객 응대의 체크 목록에서 빠짐 (2026-12-05 운영팀 「모든 통화응대가 다 추후과업이 필요한 게 아니야」)
 //  「멘트 과업」 = 왼쪽 멘트 찾기 · 목록(넣을 과업 · 마감 · 세부 n 요약) / 오른쪽 고른 멘트의 과업 이름 · 마감 · 담당 · 세부 과업(여럿 · 2026-12-05 운영팀 「멘트 과업에서 세부과업도」)
 var mentAlW=null, mentAlBase='', mentAlFrom={}, mentAlDraft={}, mentAlSel='';
-const mentNorm = o => { const r={}; Object.keys(o||{}).sort().forEach(k=>{ const c=o[k]||{}, title=String(c.title||'').trim(), due=MT_DUE.some(x=>x[0]===c.due) ? c.due : '0', who=SY.names((c.who||[]).join(', ')), subs=mentSubs(c.subs);
-  if(title || due!=='0' || who.length || subs.length) r[k]={title, due, who, subs}; }); return r; };
+const mentNorm = o => { const r={}; Object.keys(o||{}).sort().forEach(k=>{ const c=o[k]||{}, title=String(c.title||'').trim(), due=MT_DUE.some(x=>x[0]===c.due) ? c.due : '0', who=SY.names((c.who||[]).join(', ')), subs=mentSubs(c.subs), off=c.off ? 1 : 0;
+  if(off) r[k]={off}; else if(title || due!=='0' || who.length || subs.length) r[k]={title, due, who, subs}; }); return r; };   // off = 추후 과업 없음 (2026-12-05 · 다른 칸은 남기지 않음)
 const mentAlSnap = () => JSON.stringify([mentNorm(mentAlDraft), SY_AUTO.switchSnap(mentAlW.root)]);
 const mentAlDirty = () => mentAlW.root.querySelector('[data-mtsave]').classList.toggle('dirty', mentAlSnap()!==mentAlBase);
 const mentAlD = id => (mentAlDraft[id] ||= {});
-const mentAlSum = m => { const C=mentAlDraft[m.id]||{}, n=mentSubs(C.subs).length, d=(MT_DUE.find(x=>x[0]===(C.due||'0'))||MT_DUE[0])[1];
+const mentAlSum = m => { const C=mentAlDraft[m.id]||{}; if(C.off) return '추후 과업 없음'; const n=mentSubs(C.subs).length, d=(MT_DUE.find(x=>x[0]===(C.due||'0'))||MT_DUE[0])[1];
   return `${String(C.title||'').trim()||mentTtl(m)} · ${d}${n?` · 세부 ${n}`:''}`; };
 function mentAlList(){ const W=mentAlW.root, q=SY.key(W.querySelector('[data-mtq]').value);
   const L=mentItems.map((m,i)=>({m,i})).sort((a,b)=>(!!b.m.fav-!!a.m.fav) || a.i-b.i).map(o=>o.m).filter(m=>!q || SY.key(mentTtl(m)+(m.body||'')).includes(q));
-  W.querySelector('[data-mtlist]').innerHTML = L.length ? L.map(m=>`<li><button type="button" class="mt-it${m.id===mentAlSel?' on':''}" data-mtpick="${esc(m.id)}"><b>${esc(mentTtl(m))}</b><small>${esc(mentAlSum(m))}</small></button></li>`).join('')
+  W.querySelector('[data-mtlist]').innerHTML = L.length ? L.map(m=>`<li><button type="button" class="mt-it${m.id===mentAlSel?' on':''}${(mentAlDraft[m.id]||{}).off?' off':''}" data-mtpick="${esc(m.id)}"><b>${esc(mentTtl(m))}</b><small>${esc(mentAlSum(m))}</small></button></li>`).join('')
     : `<li class="empty">${q?'찾은 멘트가 없습니다.':'멘트가 없습니다.'}</li>`; }
 function mentAlEd(){ const W=mentAlW.root, box=W.querySelector('[data-mted]'), m=mentItems.find(x=>x.id===mentAlSel);
   if(!m){ box.innerHTML='<p class="empty">멘트를 고르세요.</p>'; return; }
   const C=mentAlDraft[m.id]||{}, d=C.due||'0', id=esc(m.id), names=[...memberNames].sort((a,b)=>a.localeCompare(b,'ko')), subs=Array.isArray(C.subs)?C.subs:[];
   box.innerHTML = `<h3 class="mt-ed-h" title="${esc(String(m.body||'').slice(0,300))}">${esc(mentTtl(m))}</h3>`
+    + `<label class="mt-on"><input type="checkbox" data-mton="${id}"${C.off?'':' checked'}><span>추후 과업 만들기</span></label><div class="mt-flds"${C.off?' hidden':''}>`
     + `<label class="mt-f"><span>과업 이름</span><input data-mtt="${id}" data-ime="ko" maxlength="60" autocomplete="off" placeholder="${esc(mentTtl(m))}" value="${esc(C.title||'')}"></label>`
     + `<div class="mt-f2"><label class="mt-f"><span>마감</span><select class="sy-sel" data-mtd="${id}">${MT_DUE.map(([v,l])=>`<option value="${v}"${d===v?' selected':''}>${l}</option>`).join('')}</select></label>`
     + `<div class="mt-f"><span>담당</span>${SY.whoBtn({sel:SY.names((C.who||[]).join(', ')), names, def:'통화 담당', attrs:`data-mtw="${id}" aria-label="과업 담당"`, cls:'sy-sel'})}</div></div>`
     + `<div class="mt-f"><span>세부 과업</span><ul class="mt-subs">${subs.map((s,i)=>`<li><input data-mts="${i}" data-ime="ko" maxlength="60" autocomplete="off" value="${esc(s)}" aria-label="세부 과업 ${i+1}"><button type="button" class="tsub-del" data-mtsdel="${i}" title="세부 과업 빼기" aria-label="세부 과업 빼기">×</button></li>`).join('')}</ul>`
-    + `<div class="mt-sadd"><input data-mtsadd data-ime="ko" maxlength="60" autocomplete="off" placeholder="+ 세부 과업 추가 (적고 Enter)"><button type="button" class="btn" data-mtsaddbtn>추가</button></div></div>`; }
+    + `<div class="mt-sadd"><input data-mtsadd data-ime="ko" maxlength="60" autocomplete="off" placeholder="+ 세부 과업 추가 (적고 Enter)"><button type="button" class="btn" data-mtsaddbtn>추가</button></div></div></div>`; }
 function mentAlRows(){ if(!mentItems.some(m=>m.id===mentAlSel)) mentAlSel=(mentItems.find(m=>mentAlDraft[m.id])||mentItems[0]||{}).id||''; mentAlList(); mentAlEd(); }
 function mentAlSubAdd(){ const R=mentAlW.root, i=R.querySelector('[data-mtsadd]'), v=SY.trimEdge ? SY.trimEdge(i.value) : i.value.trim(); if(!v || !mentAlSel){ i.focus(); return; }
   const C=mentAlD(mentAlSel); C.subs=[...(Array.isArray(C.subs)?C.subs:[]), v]; mentAlEd(); mentAlList(); mentAlDirty(); R.querySelector('[data-mtsadd]').focus(); }
@@ -758,7 +761,8 @@ async function mentAlOpen(){ mentBell.disabled=true; let all=null; try{ const j=
       if(ds.mtt!=null) mentAlD(ds.mtt).title=t.value;
       else if(ds.mts!=null){ const C=mentAlD(mentAlSel); C.subs=[...(Array.isArray(C.subs)?C.subs:[])]; C.subs[+ds.mts]=t.value; }
       else return; mentAlList(); mentAlDirty(); });
-    R.addEventListener('change', e=>{ const t=e.target; if(t.dataset.mtd!=null){ mentAlD(t.dataset.mtd).due=t.value; mentAlList(); } if(t.dataset.mtd!=null || t.matches('[data-asw]')) mentAlDirty(); });
+    R.addEventListener('change', e=>{ const t=e.target; if(t.dataset.mtd!=null){ mentAlD(t.dataset.mtd).due=t.value; mentAlList(); }
+      if(t.dataset.mton!=null){ const C=mentAlD(t.dataset.mton); if(t.checked) delete C.off; else C.off=1; mentAlEd(); mentAlList(); mentAlDirty(); return; } if(t.dataset.mtd!=null || t.matches('[data-asw]')) mentAlDirty(); });
     R.addEventListener('click', e=>{ const p=e.target.closest('[data-mtpick]'); if(p){ mentAlSel=p.dataset.mtpick; mentAlList(); mentAlEd(); return; }
       const x=e.target.closest('[data-mtsdel]'); if(x){ const C=mentAlD(mentAlSel); C.subs=(Array.isArray(C.subs)?C.subs:[]).filter((_,i)=>i!==+x.dataset.mtsdel); mentAlEd(); mentAlList(); mentAlDirty(); return; }
       if(e.target.closest('[data-mtsaddbtn]')) mentAlSubAdd(); });

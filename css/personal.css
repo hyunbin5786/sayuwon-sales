@@ -303,3 +303,8 @@ html.p-start #startBox{display:flex;flex-direction:column;justify-content:center
   .mt-list{max-height:220px}
   .mt-f2{grid-template-columns:minmax(0,1fr)}
 }
+.mt-on{display:flex;align-items:center;gap:8px;font-size:var(--fs-13);font-weight:600;color:var(--ink);cursor:pointer;width:max-content}
+.mt-on input{width:16px;height:16px;margin:0;accent-color:var(--pine)}
+.mt-flds{display:flex;flex-direction:column;gap:12px;min-width:0}
+.mt-flds[hidden]{display:none}
+.mt-it.off b{color:var(--muted);font-weight:400}
