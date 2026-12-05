@@ -1,6 +1,6 @@
 // ===== 예약 취소 요청 (cancel.html · 2026-11-19) =====
 // 직원이 취소 담당자에게 예약 취소 처리를 부탁하는 요청서 (예전 엑셀 「사유원 예약 취소 요청」을 옮김)
-//  ① 취소 요청하기: 방문일 · 예약 사이트 · 예약자 이름 · 연락처 · 예약 번호 · 취소 내용(전체 환불 / 부분 취소 + 취소할 인원) · 취소 사유(하나만 · 기타면 자세히) · 증빙 서류(+ PDF · JPG · PNG 올리기) · 환불 계좌(가상계좌 결제 시: 은행 · 계좌번호 · 본인 / 타인 계좌 + 이름) · 요청자 = 로그인 이름
+//  ① 취소 요청하기: 방문일 · 예약 사이트 · 예약자 이름 · 연락처 · 예약 번호 · 취소 내용(전체 환불 / 부분 취소 + 취소할 인원 / 기타 취소 — 따로 걸린 규칙 없음 · 2026-12-05) · 취소 사유(하나만 · 기타면 자세히) · 증빙 서류(+ PDF · JPG · PNG 올리기) · 환불 계좌(가상계좌 결제 시: 은행 · 계좌번호 · 본인 / 타인 계좌 + 이름) · 요청자 = 로그인 이름
 //     빠진 정보가 있어도 보낼 수 있음 (확인 팝업) → 요청 목록에서 「정보 채우기」 · 「증빙 올리기」로 나중에 채움 (2026-11-23)
 //  ② 요청 목록 · 처리: 처리 전 / 처리 완료 / 전체 · 「정보 덜 된 것만」 · 찾기 · 「처리 완료」(처리 메모 · 처리한 사람 · 시각) · 「되돌리기」 · 「엑셀 불러오기」(예전 엑셀 줄을 더함)
 //  저장: 공유 기록(calls) 통화 구분 「취소요청」, 4만 자씩 나눠 id cxreq0 · cxreq1 … ({part, of, at, rows:[요청…]}). 저장 직전 최신 목록을 다시 받아 그 위에 반영
@@ -281,7 +281,7 @@
   function openEdit(r){
     resetForm(); editId=r.id;
     setDate(r.date); setSeg('fSite', r.site||'홈페이지'); $('#fName').value=r.name||''; $('#fPhone').value=r.phone||''; $('#fNo').value=r.no||'';
-    setSeg('fKind', r.kind==='부분 취소' ? '부분 취소' : '전체 환불'); $('#fCnt').value=r.cnt||''; $('#fPpl').value=r.ppl||'';
+    setSeg('fKind', ['부분 취소','기타 취소'].includes(r.kind) ? r.kind : '전체 환불');   // 「기타 취소」(2026-12-05) = 따로 걸린 규칙 없음(인원 칸 없음 · 꼭 넣는 칸 없음) $('#fCnt').value=r.cnt||''; $('#fPpl').value=r.ppl||'';
     // 취소 사유: 하나만. 예전 요청(여러 개 · 지금 없는 사유 · 엑셀 글)은 고를 수 있는 것 하나만 고르고, 나머지는 「기타 + 내용」으로 · 내용(whyTxt)은 어느 사유든 그대로 (2026-12-05)
     const whys=String(r.why||'').split(/,\s*/).filter(Boolean), opts=[...$('#fWhy').options].map(o=>o.value).filter(Boolean);
     const pick=whys.length===1 && opts.includes(whys[0]) ? whys[0] : (whys.length || r.whyTxt) ? '기타' : '';
@@ -370,8 +370,8 @@
   function card(r){
     const miss=r.done ? [] : missOf(r), mk=new Set(miss.map(m=>MISS_ROW[m]).filter(k=>k!=='doc'));   // 증빙 서류는 「빠짐」으로 칠하지 않음 (받을 예정이면 올리기 단추만 · 2026-11-30)
     const cut = r.kind==='부분 취소' && r.cnt ? partTxt(r.cnt, r.ppl) : (r.amt||'');
-    // 「취소 사유 및 내용」 칸 (2026-12-05 운영팀 「메모가 중요 · 표에 띄우기」): 사유(굵게) + 내용 + 메모들(쓴 사람 · 시각)
-    const why=[r.why && `<b>${esc(r.why)}</b>`, r.whyTxt && `<span class="cx-wt">${esc(r.whyTxt)}</span>`, ...memosOf(r).map(m=>`<span class="cx-wm">${esc(m.text)}${m.by||m.at?`<small>${esc([m.by, m.at && atLab(m.at)].filter(Boolean).join(' · '))}</small>`:''}</span>`)].filter(Boolean).join('');
+    // 「취소 사유 및 내용」 칸 (2026-12-05 운영팀 「메모가 중요 · 표에 띄우기」): 사유(굵게) + 내용 + 메모들 — 메모는 내용만(쓴 사람 · 시각은 보이지 않음 · 자료 m.by · m.at 는 그대로 · 2026-12-05 운영팀 「그냥 메모 내용만」)
+    const why=[r.why && `<b>${esc(r.why)}</b>`, r.whyTxt && `<span class="cx-wt">${esc(r.whyTxt)}</span>`, ...memosOf(r).filter(m=>m && m.text).map(m=>`<span class="cx-wm">${esc(m.text)}</span>`)].filter(Boolean).join('');
     const td=(k, html, cls='') => `<td class="${cls}${mk.has(k)?' m':''}">${html || (mk.has(k) ? '<span class="cx-gap">빠짐</span>' : '<span class="cx-none">—</span>')}</td>`;
     const up=`<label class="btn sm ${r.doc==='받을 예정' && !(r.files||[]).length ? 'primary' : 'line-g'} cx-upb${cardUp===r.id?' busy':''}">${cardUp===r.id?'올리는 중…':(r.files||[]).length?'더 올리기':'증빙 올리기'}<input type="file" data-cxup="${esc(r.id)}" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple hidden${cardUp?' disabled':''}></label>`;
     return `<tr class="${r.done?'done':''}${miss.length?' miss':''}${r.id===hitId?' hit':''}" data-id="${esc(r.id)}">`

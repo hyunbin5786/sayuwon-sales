@@ -186,9 +186,7 @@
 .cx-tb .c-why{min-width:150px;max-width:280px}
 .cx-tb .c-why > *{display:block}
 .cx-tb .c-why .cx-wt{white-space:pre-wrap}
-.cx-tb .c-why .cx-wm{margin-top:4px;padding:3px 7px;border-radius:var(--r-6);background:var(--gray-92);color:var(--ink);white-space:pre-wrap}
-.cx-tb .c-why .cx-wm small{display:block}
-/* 2026-12-05: 요청서는 「전산 예약 붙여넣기」까지 늘 보이고 방문일부터만 스크롤 (PC · 폭 1000 아래는 예전처럼 페이지 스크롤) */
+.cx-tb .c-why .cx-wm{margin-top:4px;padding:3px 7px;border-radius:var(--r-6);background:var(--gray-92);color:var(--ink);white-space:pre-wrap}/* 2026-12-05: 요청서는 「전산 예약 붙여넣기」까지 늘 보이고 방문일부터만 스크롤 (PC · 폭 1000 아래는 예전처럼 페이지 스크롤) */
 #pReq{display:flex;flex-direction:column;overflow:hidden}
 #pReq .cx-form{flex:1 1 auto;min-height:0}
 #pReq .cx-scroll{display:flex;flex-direction:column;gap:12px;flex:1 1 auto;min-height:0;overflow:auto;margin:-2px -10px -2px -2px;padding:2px 10px 2px 2px}
