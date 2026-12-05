@@ -123,8 +123,6 @@
 #pReq .cx-row > .cx-f{flex:1 1 100%}
 #pReq .seg{display:flex;width:100%}
 #pReq .seg button{flex:1 1 auto;white-space:nowrap;padding:8px 6px;font-size:var(--fs-13)}
-#pReq #fWhy{flex-wrap:wrap}
-#pReq #fWhy button{flex:1 1 40%;border-top:1px solid var(--line);margin-top:-1px}
 .cx-cols{grid-template-columns:420px minmax(0,1fr)}
 /* 표 폭 줄이기: 파일 이름은 말줄임 (전체 이름은 마우스를 올리면) */
 .cx-tb .cx-file a{display:inline-block;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
@@ -189,4 +187,10 @@
 .cx-memos li{padding:8px 0;border-bottom:1px solid var(--line)}
 .cx-memos li p{margin:0;white-space:pre-wrap;line-height:1.5;color:var(--ink)}
 .cx-memos li small{color:var(--muted);font-size:var(--fs-12)}
-.cx-row textarea#fMemo{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-6);padding:6px 10px;font:inherit;font-size:var(--fs-14);color:var(--ink);resize:vertical}
+.cx-row textarea#fWhyTxt{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-6);padding:6px 10px;font:inherit;font-size:var(--fs-14);color:var(--ink);resize:vertical}
+/* 2026-12-05: 「취소 사유 및 내용」 — 요청서는 고르기 칸 + 내용 · 표는 사유(굵게) + 내용 + 메모들(옅은 바탕 줄) */
+.cx-tb .c-why{min-width:150px;max-width:280px}
+.cx-tb .c-why > *{display:block}
+.cx-tb .c-why .cx-wt{white-space:pre-wrap}
+.cx-tb .c-why .cx-wm{margin-top:4px;padding:3px 7px;border-radius:var(--r-6);background:var(--gray-92);color:var(--ink);white-space:pre-wrap}
+.cx-tb .c-why .cx-wm small{display:block}
