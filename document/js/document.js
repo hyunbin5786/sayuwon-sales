@@ -793,16 +793,16 @@
   // ---------- 품목 순서 (내부용 · 외부용) ----------
   // ⋮⋮ 손잡이를 끌어 놓거나 ▲▼로 문서의 품목 순서를 바꾼다. 할인 줄은 늘 맨 아래.
   // 끌다가 커서가 화면(입력 칸) 위 · 아래 끝에 가까워지거나 밖으로 나가면 저절로 스크롤된다.
-  var ordDrag = null;
+  function ordDragging(){ return document.documentElement.classList.contains("sy-sorting"); }   // 끄는 중 (공통 모듈 SY.sortable)
   function orderHTML(title, groups){
     groups = groups.filter(function(g){ return g.items.length; });
     if(!groups.length) return "";
-    return '<div class="ordhead">' + title + ' <span class="small">⋮⋮를 끌어 놓거나 ▲▼로 바꿈 · 할인 줄은 늘 맨 아래</span></div>' +
+    return '<div class="ordhead">' + title + ' <span class="small">손잡이를 끌어 놓거나 ▲▼로 바꿈 · 할인 줄은 늘 맨 아래</span></div>' +
       groups.map(function(g){
         return '<div class="ordform">' + COMPANY[g.f].name + '</div><div class="ordlist" data-form="' + g.f + '">' +
           g.items.map(function(it, i){
             return '<div class="orditem" data-k="' + esc(it.k) + '">' +
-              '<span class="grip" title="끌어서 순서 바꾸기" aria-hidden="true">⋮⋮</span>' +
+              SY.dragHandle() +
               '<span class="ordname">' + esc(it.name) + '</span>' +
               '<span class="ordamt">' + won(it.qty) + ' · ' + won(it.amt) + '원</span>' +
               '<button class="iconbtn" type="button" data-ord="up" aria-label="위로"' + (i ? '' : ' disabled') + '>▲</button>' +
@@ -823,7 +823,7 @@
   // 외부용: 외부용 문서에만 적용 (state.fakeOrder)
   function renderFakeOrder(){
     var box = document.getElementById("fakeorder");
-    if(ordDrag) return;   // 끄는 중에는 다시 그리지 않음
+    if(ordDragging()) return;   // 끄는 중에는 다시 그리지 않음
     if(state.docUse !== "fake" || !state.rows.length){ box.innerHTML = ""; return; }
     box.innerHTML = withRows(fakeRows(), function(){ return orderHTML("외부용 품목 순서", orderGroups(function(r){ return r.ok; })); });
   }
@@ -834,7 +834,7 @@
   // 내부용: 품목(state.rows) 순서 자체를 바꾼다 (외부용은 따로 정하지 않았으면 이 순서를 따름)
   function renderRealOrder(){
     var box = document.getElementById("realorder");
-    if(ordDrag || !box) return;
+    if(ordDragging() || !box) return;
     box.innerHTML = state.rows.length ? orderHTML("내부용 품목 순서", orderGroups(function(r){ return String(r.key); })) : "";
   }
   function saveRealOrder(box){
@@ -844,15 +844,6 @@
     state.rows = moved.concat(state.rows.filter(function(r){ return moved.indexOf(r) < 0; }));   // 할인 줄 등 목록에 없는 줄은 뒤에
     renderRows(); renderDoc();
   }
-  function scrollHost(el){
-    var sc = el.parentElement;
-    while(sc && sc !== document.body){
-      var oy = getComputedStyle(sc).overflowY;
-      if((oy === "auto" || oy === "scroll") && sc.scrollHeight > sc.clientHeight + 2) return sc;
-      sc = sc.parentElement;
-    }
-    return null;
-  }
   function setupOrderBox(box, save){
     box.addEventListener("click", function(e){
       var b = e.target.closest("[data-ord]"); if(!b) return;
@@ -861,54 +852,8 @@
       else if(b.getAttribute("data-ord") === "down" && it.nextElementSibling) list.insertBefore(it.nextElementSibling, it);
       save(box);
     });
-    box.addEventListener("pointerdown", function(e){
-      var g = e.target.closest(".grip"); if(!g || e.button !== 0) return;
-      e.preventDefault();
-      var it = g.closest(".orditem"), list = it.parentElement, r = it.getBoundingClientRect();
-      var ph = document.createElement("div"); ph.className = "ordph"; ph.style.height = r.height + "px";
-      list.insertBefore(ph, it);
-      it.classList.add("dragging");
-      it.style.width = r.width + "px"; it.style.left = r.left + "px"; it.style.top = r.top + "px";
-      document.body.appendChild(it);
-      ordDrag = { it: it, ph: ph, list: list, dy: e.clientY - r.top, y: e.clientY, sc: scrollHost(list), raf: 0, id: e.pointerId };
-      try { box.setPointerCapture(e.pointerId); } catch(_){}
-      ordDrag.raf = requestAnimationFrame(tick);
-    });
-    function place(){
-      var d = ordDrag; if(!d) return;
-      d.it.style.top = (d.y - d.dy) + "px";
-      var items = [].filter.call(d.list.children, function(c){ return c !== d.ph; });
-      var before = null;
-      for(var i=0;i<items.length;i++){ var rr = items[i].getBoundingClientRect(); if(d.y < rr.top + rr.height / 2){ before = items[i]; break; } }
-      if(before) d.list.insertBefore(d.ph, before); else d.list.appendChild(d.ph);
-    }
-    // 커서가 스크롤 영역 위 · 아래 60px 안이나 그 밖이면, 가까울수록(멀리 나갈수록) 빠르게 스크롤
-    function tick(){
-      var d = ordDrag; if(!d) return;
-      var top = 0, bottom = window.innerHeight;
-      if(d.sc){ var sr = d.sc.getBoundingClientRect(); top = Math.max(0, sr.top); bottom = Math.min(window.innerHeight, sr.bottom); }
-      var edge = 60, v = 0;
-      if(d.y < top + edge) v = -Math.min(40, Math.ceil((top + edge - d.y) / 4));
-      else if(d.y > bottom - edge) v = Math.min(40, Math.ceil((d.y - (bottom - edge)) / 4));
-      if(v){
-        if(d.sc){ var before = d.sc.scrollTop; d.sc.scrollTop += v; if(d.sc.scrollTop === before) window.scrollBy(0, v); }
-        else window.scrollBy(0, v);
-        place();
-      }
-      d.raf = requestAnimationFrame(tick);
-    }
-    box.addEventListener("pointermove", function(e){ if(!ordDrag) return; ordDrag.y = e.clientY; place(); });
-    function drop(){
-      var d = ordDrag; if(!d) return;
-      cancelAnimationFrame(d.raf);
-      d.it.classList.remove("dragging"); d.it.style.width = d.it.style.left = d.it.style.top = "";
-      d.list.insertBefore(d.it, d.ph); d.ph.remove();
-      try { box.releasePointerCapture(d.id); } catch(_){}
-      ordDrag = null;
-      save(box);
-    }
-    box.addEventListener("pointerup", drop);
-    box.addEventListener("pointercancel", drop);
+    // 끌기: 공통 모듈 SY.sortable (../js/common.js · 2026-12-05 헌법 스물셋 — 끄는 줄이 떠서 따라오고 놓일 자리가 보임 · 마우스 · 터치 · 끝 가까이 저절로 스크롤)
+    SY.sortable(box, { item: ".orditem", onEnd: function(){ save(box); } });
   }
   setupOrderBox(document.getElementById("fakeorder"), saveFakeOrder);
   setupOrderBox(document.getElementById("realorder"), saveRealOrder);

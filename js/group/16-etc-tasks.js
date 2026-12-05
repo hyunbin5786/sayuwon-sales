@@ -120,20 +120,12 @@ const catTab = c => c===CAT_P ? 'personal' : c===CAT_G ? 'group' : 'cat:'+(c===C
 const tabCat = t => t==='personal' ? CAT_P : t==='group' ? CAT_G : /^cat:/.test(t) ? (t.slice(4) || CAT_N) : '';
 // 구분 순서 · 추가 · 삭제 (나의 할일 설정 · 2026-11-30: ▲▼ 대신 ⠿ 를 잡고 끌어서 순서 바꿈 — 마우스 · 손가락 모두(포인터 이벤트) · 내가 만든 구분만 × 로 삭제)
 function catManageHTML(){ const o=catOrder(), mine=etcCats().filter(c=>!CAT_BASE.includes(c));   // 기본 구분(근태 · 운영)은 × 없음
-  return `<div class="cat-manage"><ul class="cat-ord" id="catOrd">${o.map(c=>`<li data-cat="${esc(c)}"><span class="cat-drag" title="끌어서 순서 바꾸기" aria-hidden="true">⠿</span><span class="cat-nm">${esc(catLabel(c))}</span>${mine.includes(c)?`<button type="button" class="cat-x" data-catdel="${esc(c)}" title="이 구분 삭제" aria-label="${esc(c)} 구분 삭제">×</button>`:''}</li>`).join('')}</ul>`
+  return `<div class="cat-manage"><ul class="cat-ord" id="catOrd">${o.map(c=>`<li data-cat="${esc(c)}">${SY.dragHandle()}<span class="cat-nm">${esc(catLabel(c))}</span>${mine.includes(c)?`<button type="button" class="cat-x" data-catdel="${esc(c)}" title="이 구분 삭제" aria-label="${esc(c)} 구분 삭제">×</button>`:''}</li>`).join('')}</ul>`
     + (etcCatAdding ? `<div class="cat-addrow"><input id="etcCatIn" class="etc-catin" data-ime="ko" placeholder="새 구분 이름" autocomplete="off"><button type="button" class="btn primary" data-catok>추가</button></div>` : `<button type="button" class="btn cat-addbtn" data-etccatadd>＋ 구분 추가</button>`) + `</div>`; }   // 추가 버튼도 · 위 구분 줄과 같은 너비 · 높이 (2026-11-19)
-// 끌기: ⠿ 를 누르면 그 줄이 손가락 · 마우스를 따라 자리를 옮기고, 놓으면 그 순서를 저장 (탭 · 업무 고르는 칸 · 목록이 이 순서 catOrder 를 씀)
-let catDrag=null;
-document.addEventListener('pointerdown', e=>{ const h=e.target.closest?.('#catOrd .cat-drag'); if(!h || (e.pointerType==='mouse' && e.button!==0)) return; e.preventDefault();
-  const li=h.closest('li'), ul=li.parentNode; catDrag={li, ul, id:e.pointerId, from:[...ul.children].map(x=>x.dataset.cat)}; li.classList.add('dragging'); try{ h.setPointerCapture(e.pointerId); }catch(_){} });
-document.addEventListener('pointermove', e=>{ if(!catDrag || e.pointerId!==catDrag.id) return; e.preventDefault(); const {li, ul}=catDrag;
-  const over=[...ul.children].find(x=>{ if(x===li) return false; const r=x.getBoundingClientRect(); return e.clientY>=r.top && e.clientY<=r.bottom; }); if(!over) return;
-  const r=over.getBoundingClientRect(); ul.insertBefore(li, e.clientY < r.top+r.height/2 ? over : over.nextSibling); });
-async function catDragEnd(e){ if(!catDrag || e.pointerId!==catDrag.id) return; const {li, ul, from}=catDrag; catDrag=null; li.classList.remove('dragging');
-  const o=[...ul.children].map(x=>x.dataset.cat); if(o.join('\n')===from.join('\n')) return;
+// 끌기: 손잡이를 잡고 끌어 놓으면 그 순서를 저장 (탭 · 업무 고르는 칸 · 목록이 이 순서 catOrder 를 씀) — 2026-12-05 공통 모듈 SY.sortable 로(헌법 스물셋 · 설정을 그릴 때마다 paintMySet 이 새 목록에 걺)
+const catSortBind = root => SY.sortable(root && root.querySelector('#catOrd'), {item:'li[data-cat]', onEnd: async rows=>{ const o=rows.map(x=>x.dataset.cat);
   try{ await etcSaveCats(etcCats(), o, `구분 순서 바꿈: ${o.map(catLabel).join(' · ')}`); }catch(err){ toast('저장하지 못했습니다: '+(err.code||err.message)); }
-  renderMy(); if(typeof paintMySet==='function') paintMySet(); }
-document.addEventListener('pointerup', catDragEnd); document.addEventListener('pointercancel', catDragEnd);
+  renderMy(); if(typeof paintMySet==='function') paintMySet(); }});
 // 삭제 (확인 뒤): 그 구분의 내 업무는 지우지 않고 「구분 없음」으로 옮김(업무마다 수정 기록) · 구분 목록 · 순서에서 뺌(설정 줄의 수정 기록 log)
 document.addEventListener('click', e=>{ const b=e.target.closest?.('[data-catdel]'); if(!b) return; e.preventDefault(); const c=b.dataset.catdel, use=etcMine().filter(o=>etcCatOf(o.d)===c);
   askDelete(`구분 「${c}」을 삭제할까요?${use.length ? ` 이 구분의 업무 ${use.length}개는 지워지지 않고 「${ETC_NOCAT}」으로 옮겨집니다.` : ''}`, async()=>{

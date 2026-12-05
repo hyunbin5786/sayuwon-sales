@@ -279,13 +279,9 @@ header.top{display:flex; align-items:flex-end; justify-content:space-between; ga
 .ordform{font-size:var(--fs-11-5); color:var(--muted); margin:8px 0 4px}
 .ordlist{display:flex; flex-direction:column; gap:4px}
 .orditem{display:grid; grid-template-columns:22px minmax(0,1fr) auto 28px 28px; gap:6px; align-items:center; padding:5px 6px; border:1px solid var(--line); border-radius:var(--r-7); background:var(--card); font-size:var(--fs-13)}
-.orditem .grip{cursor:grab; color:var(--yellow-58); text-align:center; user-select:none; touch-action:none; letter-spacing:-2px}
 .orditem .ordname{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .orditem .ordamt{color:var(--muted); font-size:var(--fs-11-5); white-space:nowrap; font-variant-numeric:tabular-nums}
 .orditem .iconbtn{width:28px; height:26px; font-size:var(--fs-10)}
-.orditem.dragging{position:fixed; z-index:200; box-shadow:var(--shadow-3); pointer-events:none; opacity:.95}
-.orditem.dragging .grip{cursor:grabbing}
-.ordph{border:2px dashed var(--pine); border-radius:var(--r-7); background:var(--pine-soft)}
 .swapline select, .swapline input{width:100%; padding:6px 7px; border:1px solid var(--yellow-79); border-radius:var(--r-6); background:var(--card); font-size:var(--fs-12-5)}
 .swapline input{text-align:right}
 .swapline .lamt{text-align:right; font-size:var(--fs-12-5); font-variant-numeric:tabular-nums}

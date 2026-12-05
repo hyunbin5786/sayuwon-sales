@@ -65,7 +65,7 @@ document.addEventListener('click', async e=>{
 //  고치는 칸 · 버튼(입력 · 고르기 · 체크 · 버튼)을 누르면 막고 「영업 담당자가 아니어서 편집할 수 없습니다」 팝업
 //  남이 담당인 예약(lockOwner)에서도 고칠 수 있는 것: ① 예약 메모 (고치면 영업 담당에게 「메모를 확인하세요」 알림) ② 내가 담당자인 추후 과업(단체 준비 등 t.who === 나)
 //  다른 PC(창)에서 고치는 중(editLockBy)이면 예약 메모 · 과업도 막음 (같은 예약을 두 곳에서 고치지 않게)
-const LOCK_EDIT_SEL = 'input, select, textarea, button, label, [contenteditable="true"], [data-idel], [data-tmv], .tdrag';
+const LOCK_EDIT_SEL = 'input, select, textarea, button, label, [contenteditable="true"], [data-idel], [data-tmv], .sy-drag';
 const myLockTask = el => { const li=el.closest && el.closest('#taskList .task'); if(!li) return false; const t=tasks.find(x=>x.id===li.dataset.id); return !!(t && SY.whoList(t).includes(savedOwner())); };
 const lockAllowed = el => !!el.closest('.lock-ok, [data-mbdb], [data-book], #copyTextBtn, #copyReadBtn, #noteRegenBtn, #noteModal, summary, [data-texp], [data-tcopy], #lockPop, #memoSave')
   || (!editLockBy && (el.closest('#memoBox, #noteList, .memo-att') || myLockTask(el)));   // #noteList = 예약 메모 기록 (내가 적은 기록에만 고치기 · 지우기 버튼이 있음 · 2026-11-27)
@@ -80,6 +80,7 @@ function lockPopup(){ if(Date.now()-lockNudgeT<800) return; lockNudgeT=Date.now(
     ? `<b>${esc(editLockBy)}</b>님이 다른 PC(창)에서 이 예약을 고치는 중이라 지금은 볼 수만 있습니다. 그쪽에서 닫으면 30초 안에 고칠 수 있게 됩니다.`
     : `<b>영업 담당자가 아니어서 편집할 수 없습니다.</b><br>이 예약은 <b>${esc(lockOwner)}</b>님 담당입니다. 예약 내용 · 예약 현황 · 수정 기록은 볼 수 있습니다.<br><b>예약 메모</b>는 고칠 수 있고(고치면 ${esc(lockOwner)}님께 「예약 메모 확인」 추후 과업), <b>내가 담당자인 추후 과업</b>은 체크할 수 있습니다.`;
   m.hidden=false; setTimeout(()=>m.querySelector('#lockPopOk').focus(), 0); }
+document.addEventListener('pointerdown', e=>{ if(e.target.closest && e.target.closest('.sy-drag') && lockBlocked(e.target)) e.stopImmediatePropagation(); }, true);   // 잠긴 예약에서는 과업 줄을 끌지 못함 (2026-12-05 · 끌기가 공통 모듈 SY.sortable = pointer 로 바뀜 — 뒤따르는 mousedown 이 아래에서 막히며 팝업)
 ['mousedown','click','dblclick','beforeinput','paste','drop','dragstart','change','input','focusin'].forEach(ev=>document.addEventListener(ev, e=>{
   if(!lockBlocked(e.target)) return; e.preventDefault(); e.stopImmediatePropagation();
   if(ev==='mousedown' || ev==='focusin'){ if(ev==='focusin' && e.target.blur) e.target.blur(); lockPopup(); }

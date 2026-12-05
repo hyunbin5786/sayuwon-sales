@@ -60,27 +60,18 @@
     $('#sum').textContent = `${rows.length}개${q?` · 찾은 ${list.length}개`:''}`;
     $('#head').innerHTML = `<tr><th class="c-grip"></th>${CORE.map(([,l])=>`<th>${l}</th>`).join('')}</tr>`;
     $('#body').innerHTML = list.length ? list.map(r=>{ const more=String(r.price||'').split('\n').filter(s=>s.trim()).length>1;
-      return `<tr data-rid="${esc(r.id)}"${peekId===r.id?' class="on"':''}><td class="c-grip">${q?'':'<span class="rdrag" title="끌어서 순서 바꾸기">⠿</span>'}</td><td data-l="항목" class="c-item"><b>${esc(first(r.item))}</b></td><td data-l="산출 기준" class="c-basis">${esc(first(r.basis))}${String(r.basis||'').includes('\n')?' <small class="more">…</small>':''}</td>`
+      return `<tr data-rid="${esc(r.id)}"${peekId===r.id?' class="on"':''}><td class="c-grip">${q?'':SY.dragHandle().replace('class="sy-drag"', 'class="sy-drag rdrag"')}</td><td data-l="항목" class="c-item"><b>${esc(first(r.item))}</b></td><td data-l="산출 기준" class="c-basis">${esc(first(r.basis))}${String(r.basis||'').includes('\n')?' <small class="more">…</small>':''}</td>`
         + `<td data-l="기준 금액" class="c-price">${esc(first(r.price))}${more?' <small class="more">외 내역</small>':''}</td><td data-l="장소" class="c-place">${esc(placeShort(r.place))}</td></tr>`; }).join('')
       : `<tr><td colspan="${CORE.length+1}" class="empty">${q?'찾은 항목이 없습니다.':'항목이 없습니다. 「＋ 항목 추가」를 눌러 주세요.'}</td></tr>`;
     if(peekId) paintPeek();
     const last=log[log.length-1]; $('#log').textContent = last ? `마지막 수정: ${new Date(last.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} · ${last.by||''} · ${last.what||''}` : (saved ? '' : '처음 내용 (2026-11-24 대관 안내 자료) · 아직 고친 사람 없음');
   }
   $('#q').addEventListener('input', render);
-  // 끌어서 순서 바꾸기 (2026-11-30 · ⠿ 를 잡고 · 나의 할일 과업 줄과 같은 방식 js/personal.js): 찾는 중에는 손잡이가 없음(일부만 보이는 목록) · 놓으면 최신을 받아 그 위에서 옮겨 저장
-  let dragId=null;
-  const bodyRows = () => document.querySelectorAll('#body tr[data-rid]');
-  $('#body').addEventListener('mousedown', e=>{ const h=e.target.closest('.rdrag'); if(h) h.closest('tr').draggable=true; });
-  $('#body').addEventListener('dragstart', e=>{ const tr=e.target.closest('tr[data-rid]'); if(!tr || !tr.draggable) return; dragId=tr.dataset.rid; tr.classList.add('dragging'); e.dataTransfer.effectAllowed='move'; try{ e.dataTransfer.setData('text/plain', dragId); }catch(_){} });
-  $('#body').addEventListener('dragover', e=>{ if(!dragId) return; const tr=e.target.closest('tr[data-rid]'); if(!tr) return; e.preventDefault();
-    bodyRows().forEach(x=>x.classList.remove('drop-before','drop-after'));
-    if(tr.dataset.rid!==dragId){ const r=tr.getBoundingClientRect(); tr.classList.add(e.clientY < r.top+r.height/2 ? 'drop-before' : 'drop-after'); } });
-  $('#body').addEventListener('drop', e=>{ if(!dragId) return; e.preventDefault(); const tr=e.target.closest('tr[data-rid]'), id=dragId; dragId=null; if(!tr || tr.dataset.rid===id) return;
-    const to=tr.dataset.rid, before=tr.classList.contains('drop-before'), name=first((rows.find(x=>x.id===id)||{}).item);
-    change(list=>{ const from=list.findIndex(x=>x.id===id); if(from<0) return null; const [moved]=list.splice(from,1); let k=list.findIndex(x=>x.id===to); if(k<0) return null; if(!before) k++; list.splice(k,0,moved); return list; }, `순서 바꿈: ${name}`); });
-  $('#body').addEventListener('dragend', ()=>{ dragId=null; bodyRows().forEach(x=>{ x.draggable=false; x.classList.remove('dragging','drop-before','drop-after'); }); });
-  document.addEventListener('mouseup', ()=>{ if(!dragId) document.querySelectorAll('#body tr[draggable="true"]').forEach(x=>x.draggable=false); });
-  document.addEventListener('dragover', e=>{ if(!dragId) return; const EDGE=70, H=window.innerHeight, sp=e.clientY<EDGE ? -Math.ceil((EDGE-e.clientY)/3) : e.clientY>H-EDGE ? Math.ceil((e.clientY-(H-EDGE))/3) : 0; if(sp) window.scrollBy(0, sp); });   // 화면 끝에서 저절로 스크롤
+  // 끌어서 순서 바꾸기 (2026-11-30 · 손잡이를 잡고): 찾는 중에는 손잡이가 없음(일부만 보이는 목록) · 놓으면 최신을 받아 그 위에서 옮겨 저장 · 2026-12-05 공통 모듈 SY.sortable 로(헌법 스물셋)
+  const sorting = () => document.documentElement.classList.contains('sy-sorting');
+  SY.sortable($('#body'), {item:'tr[data-rid]', onEnd:(trs, tr)=>{ const ids=trs.map(x=>x.dataset.rid), id=tr.dataset.rid, name=first((rows.find(x=>x.id===id)||{}).item);
+    change(list=>{ const from=list.findIndex(x=>x.id===id); if(from<0) return null; const [moved]=list.splice(from,1), i=ids.indexOf(id), nx=ids.slice(i+1).find(k=>list.some(x=>x.id===k));   // 내 뒤에 온 줄 앞으로 (없으면 맨 끝)
+      const k = nx ? list.findIndex(x=>x.id===nx) : list.length; list.splice(k,0,moved); return list; }, `순서 바꿈: ${name}`); }});
 
   // ---------- 고치기 · 더하기 ----------
   function openEdit(id){ editId=id; const r=id ? rows.find(x=>x.id===id) : {};
@@ -113,7 +104,7 @@
   // 줄에 마우스를 올리면 커서 옆 말풍선 (2026-11-30 · 마우스로 쓰는 PC 만 · 손잡이 위 · 끄는 중에는 숨김)
   const tip=document.createElement('div'); tip.className='rent-tip'; tip.textContent='누르면 자세히 볼 수 있습니다'; tip.hidden=true; document.body.appendChild(tip);
   const canHover=window.matchMedia('(hover:hover) and (pointer:fine)');
-  $('#body').addEventListener('mousemove', e=>{ const tr=e.target.closest('tr[data-rid]'); if(!canHover.matches || !tr || dragId || e.target.closest('.rdrag')){ tip.hidden=true; return; }
+  $('#body').addEventListener('mousemove', e=>{ const tr=e.target.closest('tr[data-rid]'); if(!canHover.matches || !tr || sorting() || e.target.closest('.rdrag')){ tip.hidden=true; return; }
     tip.hidden=false; const w=tip.offsetWidth, h=tip.offsetHeight; let x=e.clientX+14, y=e.clientY+18; if(x+w>innerWidth-8) x=e.clientX-w-10; if(y+h>innerHeight-8) y=e.clientY-h-10; tip.style.left=x+'px'; tip.style.top=y+'px'; });
   $('#body').addEventListener('mouseleave', ()=>{ tip.hidden=true; });
   $('#body').addEventListener('dragstart', ()=>{ tip.hidden=true; });

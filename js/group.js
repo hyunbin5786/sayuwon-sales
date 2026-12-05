@@ -3005,7 +3005,7 @@ function renderTasks(){
     const files = !['tax','quote','stmt'].includes(t.id) && (t.files||[]).length ? `<div class="tfiles">${t.files.map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener">📄 ${esc(f.name)}</a>`).join('')}</div>` : '';
     const due=taskDue(t), late=!t.done && due<todayYmd(); const subsDone=taskSubsDone(t), fold=t.done && subsDone && !openDone.has(t.id);   // 아래 하위 과업 · 세부 과제가 다 체크돼야 접힘   // 끝난 과업은 첫 줄만 (누르면 펼침)
     return `<li class="task${t.done?' done':late?' late':''}${fold?' collapsed':''}${SY.whoList(t).includes(savedOwner()) && String(rec.owner||'').trim()!==savedOwner() ? ' tk-mine' : ''}" data-id="${esc(t.id)}">
-      <div class="task-h">${t.done?'':`<span class="tdrag" title="끌어서 순서 바꾸기">⠿</span>`}<span class="task-c"><input type="checkbox" data-tk="${esc(t.id)}"${t.done?' checked':''} title="체크하면 완료"><input class="ttl" data-tttl="${esc(t.id)}" value="${esc(t.title)}" data-ime="ko" spellcheck="false" autocomplete="off" title="눌러서 제목 고치기 (Enter로 확정)"></span>${t.done && subsDone?`<button type="button" class="texp" data-texp="${esc(t.id)}">${fold?'자세히 ▾':'접기 ▴'}</button>`:''}<span class="tctl">${tWhoSel(t)}
+      <div class="task-h">${t.done?'':`${SY.dragHandle()}`}<span class="task-c"><input type="checkbox" data-tk="${esc(t.id)}"${t.done?' checked':''} title="체크하면 완료"><input class="ttl" data-tttl="${esc(t.id)}" value="${esc(t.title)}" data-ime="ko" spellcheck="false" autocomplete="off" title="눌러서 제목 고치기 (Enter로 확정)"></span>${t.done && subsDone?`<button type="button" class="texp" data-texp="${esc(t.id)}">${fold?'자세히 ▾':'접기 ▴'}</button>`:''}<span class="tctl">${tWhoSel(t)}
         <label class="tdue" title="마감일 · 바꿀 수 있음">${late?'기한 지남 ':due==='9999-12-31'?'마감 없음 ':'마감 '}${dboxHTML(t.done ? `data-tdue="${esc(t.id)}"` : SY.timeAttrs(t.time, `data-tdue="${esc(t.id)}" data-nodue data-ttime="${esc(t.id)}"`), due==="9999-12-31" ? "" : due)}</label>${!t.done && due!=="9999-12-31" ? SY.timeBtn(t.time, `data-ttime="${esc(t.id)}"`) : ""}<button type="button" class="tsave" data-tsave="${esc(t.id)}" title="이 과업의 고친 내용(체크 · 제목 · 마감일 · 메모 · 세부 과제)을 지금 저장">저장</button><button type="button" class="del" data-tdel="${esc(t.id)}" title="이 과업 삭제 (확인 뒤)" aria-label="과업 삭제">×</button></span></div>
       ${typeof tcfgDescHTML==='function' ? tcfgDescHTML(t) : (t.id==='pplchk' && pplChanges(t).length ? `<div class="tk-chg tchg-line">바뀐 내용: ${pplChanges(t).map(esc).join(' · ')}</div>` : '')}${t.id==='memocheck'?memoTaskList():''}${subsHTML(t)}${docBtn}${files}
       ${txt?`<textarea class="tnote${t.noteEdit?' edited':''}" id="tpre_${esc(t.id)}" data-tnote="${esc(t.id)}" spellcheck="false" title="자동으로 만든 문구 · 직접 고칠 수 있음">${esc(txt)}</textarea><div class="tbtn">${t.id==='mabang' && innerWidth>=700 && !matchMedia('(pointer:coarse)').matches ? `<button type="button" class="btn" data-mbimg="1" title="오늘부터 앞으로 있는 몽몽마방 예약을 모두 표 이미지로 복사합니다 (이 예약은 다른 색) · 메신저에 Ctrl+V 로 붙여넣기">예약 목록 이미지 복사</button>` : ''}${t.id==='coupon' && innerWidth>=700 && !matchMedia('(pointer:coarse)').matches ? `<button type="button" class="btn" data-cpimg="1" title="오늘부터 앞으로 있는 음료쿠폰 예약을 모두 표 이미지로 복사합니다 (이 예약은 다른 색) · 메신저에 Ctrl+V 로 붙여넣기">예약 목록 이미지 복사</button>` : ''}<button type="button" class="btn" data-tcopy="${esc(t.id)}">${t.id.startsWith('erp')||t.id==='tour'?'비고 문구 복사':'문구 복사'}</button>${t.noteEdit?`<button type="button" class="btn" data-tregen="${esc(t.id)}" title="고친 내용을 버리고 예약 내용으로 다시 만들기">다시 만들기</button><span class="hint" style="margin:0">직접 고친 문구</span>`:''}<span id="tchg_${esc(t.id)}">${changeTag(t)}</span></div>`:''}
@@ -3075,24 +3075,10 @@ $('#taskList').addEventListener('click', e=>{
   if(d){ e.preventDefault(); document.activeElement.blur(); const t=tasks.find(x=>x.id===d); if(!t) return;   // 삭제: 확인 팝업 → 직접 추가한 과업은 지우고, 자동 과업은 다시 생기지 않게 숨김(removed · 완료로)
     askDelete(`「${t.title}」 과업을 정말로 삭제할 건가요?`, ()=>{ if(t.custom) tasks=tasks.filter(x=>x.id!==d); else { t.removed=1; t.done=true; t.doneAt=new Date().toISOString(); t.doneBy=savedOwner()||''; } renderTasks(); renderSide(); autoSave(); toast('과업을 삭제했습니다.'); }); }
 });
-// 과업 순서: 왼쪽 ⠿ 를 잡고 끌어서 놓기 (안 끝난 과업끼리, ▲▼ 와 같은 순서 값)
-let dragId=null;
+// 과업 순서: 왼쪽 손잡이를 잡고 끌어서 놓기 (안 끝난 과업끼리 · 순서 값 ord) — 2026-12-05 공통 모듈 SY.sortable 로(헌법 스물셋 · 마우스 · 터치 · 끄는 줄이 떠서 따라오고 놓일 자리가 보임 · 끝 가까이 저절로 스크롤)
 const dragOpen = () => { const consult=quietStage(effStage(rec)); return tasks.filter(t=>!t.done && (!consult || consultTask(t))); };
-$('#taskList').addEventListener('mousedown', e=>{ const h=e.target.closest('.tdrag'); if(h) h.closest('li.task').draggable=true; });
-$('#taskList').addEventListener('dragstart', e=>{ const li=e.target.closest('li.task'); if(!li || !li.draggable) return; dragId=li.dataset.id; li.classList.add('dragging'); e.dataTransfer.effectAllowed='move'; try{ e.dataTransfer.setData('text/plain', dragId); }catch(_){} });
-$('#taskList').addEventListener('dragover', e=>{ if(!dragId) return; const li=e.target.closest('li.task'); if(!li || li.classList.contains('done')) return; e.preventDefault();
-  document.querySelectorAll('#taskList li.task').forEach(x=>x.classList.remove('drop-before','drop-after'));
-  if(li.dataset.id!==dragId){ const r=li.getBoundingClientRect(); li.classList.add(e.clientY < r.top+r.height/2 ? 'drop-before' : 'drop-after'); } });
-$('#taskList').addEventListener('drop', e=>{ if(!dragId) return; e.preventDefault(); const li=e.target.closest('li.task'); if(!li || li.dataset.id===dragId) return;
-  const before=li.classList.contains('drop-before'), open=dragOpen(), from=open.findIndex(t=>t.id===dragId); if(from<0) return;
-  const [moved]=open.splice(from,1); let to=open.findIndex(t=>t.id===li.dataset.id); if(to<0) return; if(!before) to++;
-  open.splice(to,0,moved); open.forEach((t,k)=>{ t.ord=k*10; t.ordSet=1; }); dragId=null; renderTasks(); autoSave(); });
-document.addEventListener('mouseup', ()=>{ if(!dragId) document.querySelectorAll('#taskList li.task[draggable="true"]').forEach(x=>x.draggable=false); });   // 끌지 않고 놓으면 원래대로 (메모 글자 선택 등)
-// 끌다가 화면 위 · 아래 끝에 가까이 가면 저절로 스크롤 (창과 과업 칸을 감싼 스크롤 영역 모두)
-const scrollParents = el => { const out=[]; for(let p=el; p; p=p.parentElement){ const s=getComputedStyle(p); if(/(auto|scroll)/.test(s.overflowY) && p.scrollHeight>p.clientHeight) out.push(p); } return out; };
-document.addEventListener('dragover', e=>{ if(!dragId) return; const EDGE=70, H=window.innerHeight, sp=e.clientY<EDGE ? -Math.ceil((EDGE-e.clientY)/3) : e.clientY>H-EDGE ? Math.ceil((e.clientY-(H-EDGE))/3) : 0; if(!sp) return;
-  window.scrollBy(0, sp); scrollParents($('#taskList')).forEach(p=>{ const r=p.getBoundingClientRect(); if(e.clientY<r.top+EDGE || e.clientY>r.bottom-EDGE) p.scrollTop+=sp; }); });
-$('#taskList').addEventListener('dragend', ()=>{ dragId=null; document.querySelectorAll('#taskList li.task').forEach(x=>{ x.draggable=false; x.classList.remove('dragging','drop-before','drop-after'); }); });
+SY.sortable($('#taskList'), {item:'li.task:not(.done)', onEnd: rows=>{ const ids=rows.map(li=>li.dataset.id), open=dragOpen(), at=t=>{ const i=ids.indexOf(t.id); return i<0 ? ids.length : i; };
+  open.map((t,k)=>[t,k]).sort((a,b)=>at(a[0])-at(b[0]) || a[1]-b[1]).forEach(([t],k)=>{ t.ord=k*10; t.ordSet=1; }); renderTasks(); autoSave(); }});
 $('#taskList').addEventListener('keydown', e=>{ if(e.target.dataset.tttl!==undefined){ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); e.target.blur(); } else if(e.key==='Escape'){ const t=(typeof taskOf==='function'?taskOf:(id=>tasks.find(x=>x.id===id)))(e.target.dataset.tttl); if(t) e.target.value=t.title; e.target.blur(); } } });   // 과업 제목: Enter = 확정, Esc = 되돌리기
 $('#taskList').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing && e.target.dataset.xadd!==undefined){ e.preventDefault(); addXsub(e.target.dataset.xadd); } });   // 세부 과제: 적고 Enter
 $('#taskList').addEventListener('input', e=>{ const id=e.target.dataset.tnote; if(!id) return; const t=tasks.find(x=>x.id===id); if(!t) return; t.noteEdit=e.target.value; e.target.classList.add('edited'); startTimer(); });   // 문구 직접 고치기
@@ -4574,8 +4560,8 @@ function mergedTasksHTML(recs, c, _recLi, emptyMsg){
 // (「전체 보기」 버튼 · 나의 할일 한 페이지는 2026-11-24에 없앰 — 나의 할일은 팝업으로만. group.html?my=1 을 주소로 열면 첫 화면의 팝업으로 넘어감)
 let mySetOpen=false;
 //  2026-12-03 공통 설정 창(사이드바 · 헌법 열둘): 사이드바 = 구분 · 과업 알림 (예전 2열) · 누르는 대로 바로 저장이라 「저장」 단추 없음 · 바깥을 눌러도 닫히지 않음(× · Esc)
-function paintMySet(){ const m=$('#mySetModal'), b=$('#mySet'); if(!m || !b) return; m.hidden=!mySetOpen; $('#mySetBtn')?.classList.toggle('on', mySetOpen);
-  if(mySetOpen){ b.innerHTML = `<section class="sy-setsec" data-sec="cat" data-label="구분">${catManageHTML()}</section><section class="sy-setsec" data-sec="alert" data-label="과업 알림">${alertSetHTML()}</section>`; SY.setWin(m); } }   // 설정 = 팝업 (2026-11-19)
+function paintMySet(){ const m=$('#mySetModal'), b=$('#mySet'); if(!m || !b) return; if(document.documentElement.classList.contains('sy-sorting')) return;   /* 끄는 중에는 다시 그리지 않음 (2026-12-05) */ m.hidden=!mySetOpen; $('#mySetBtn')?.classList.toggle('on', mySetOpen);
+  if(mySetOpen){ b.innerHTML = `<section class="sy-setsec" data-sec="cat" data-label="구분">${catManageHTML()}</section><section class="sy-setsec" data-sec="alert" data-label="과업 알림">${alertSetHTML()}</section>`; SY.setWin(m); catSortBind(b); } }   // 설정 = 팝업 (2026-11-19)
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && mySetOpen){ e.stopImmediatePropagation(); mySetOpen=false; paintMySet(); } }, true);
 document.addEventListener('click', e=>{ if(e.target.closest?.('#mySetBtn')){ mySetOpen=!mySetOpen; paintMySet(); return; } if(e.target.closest?.('[data-mysetclose]')){ mySetOpen=false; paintMySet(); } });
 // 나의 할일의 개인예약 · 단체예약 과업을 그 자리에서 체크해 완료 (2026-11-19) — 전산 내역을 붙여넣거나 칸을 채워야 끝나는 과업은 체크 대신 「열기」 안내
@@ -4850,7 +4836,7 @@ document.addEventListener('click', async e=>{
 //  고치는 칸 · 버튼(입력 · 고르기 · 체크 · 버튼)을 누르면 막고 「영업 담당자가 아니어서 편집할 수 없습니다」 팝업
 //  남이 담당인 예약(lockOwner)에서도 고칠 수 있는 것: ① 예약 메모 (고치면 영업 담당에게 「메모를 확인하세요」 알림) ② 내가 담당자인 추후 과업(단체 준비 등 t.who === 나)
 //  다른 PC(창)에서 고치는 중(editLockBy)이면 예약 메모 · 과업도 막음 (같은 예약을 두 곳에서 고치지 않게)
-const LOCK_EDIT_SEL = 'input, select, textarea, button, label, [contenteditable="true"], [data-idel], [data-tmv], .tdrag';
+const LOCK_EDIT_SEL = 'input, select, textarea, button, label, [contenteditable="true"], [data-idel], [data-tmv], .sy-drag';
 const myLockTask = el => { const li=el.closest && el.closest('#taskList .task'); if(!li) return false; const t=tasks.find(x=>x.id===li.dataset.id); return !!(t && SY.whoList(t).includes(savedOwner())); };
 const lockAllowed = el => !!el.closest('.lock-ok, [data-mbdb], [data-book], #copyTextBtn, #copyReadBtn, #noteRegenBtn, #noteModal, summary, [data-texp], [data-tcopy], #lockPop, #memoSave')
   || (!editLockBy && (el.closest('#memoBox, #noteList, .memo-att') || myLockTask(el)));   // #noteList = 예약 메모 기록 (내가 적은 기록에만 고치기 · 지우기 버튼이 있음 · 2026-11-27)
@@ -4865,6 +4851,7 @@ function lockPopup(){ if(Date.now()-lockNudgeT<800) return; lockNudgeT=Date.now(
     ? `<b>${esc(editLockBy)}</b>님이 다른 PC(창)에서 이 예약을 고치는 중이라 지금은 볼 수만 있습니다. 그쪽에서 닫으면 30초 안에 고칠 수 있게 됩니다.`
     : `<b>영업 담당자가 아니어서 편집할 수 없습니다.</b><br>이 예약은 <b>${esc(lockOwner)}</b>님 담당입니다. 예약 내용 · 예약 현황 · 수정 기록은 볼 수 있습니다.<br><b>예약 메모</b>는 고칠 수 있고(고치면 ${esc(lockOwner)}님께 「예약 메모 확인」 추후 과업), <b>내가 담당자인 추후 과업</b>은 체크할 수 있습니다.`;
   m.hidden=false; setTimeout(()=>m.querySelector('#lockPopOk').focus(), 0); }
+document.addEventListener('pointerdown', e=>{ if(e.target.closest && e.target.closest('.sy-drag') && lockBlocked(e.target)) e.stopImmediatePropagation(); }, true);   // 잠긴 예약에서는 과업 줄을 끌지 못함 (2026-12-05 · 끌기가 공통 모듈 SY.sortable = pointer 로 바뀜 — 뒤따르는 mousedown 이 아래에서 막히며 팝업)
 ['mousedown','click','dblclick','beforeinput','paste','drop','dragstart','change','input','focusin'].forEach(ev=>document.addEventListener(ev, e=>{
   if(!lockBlocked(e.target)) return; e.preventDefault(); e.stopImmediatePropagation();
   if(ev==='mousedown' || ev==='focusin'){ if(ev==='focusin' && e.target.blur) e.target.blur(); lockPopup(); }
@@ -5511,20 +5498,12 @@ const catTab = c => c===CAT_P ? 'personal' : c===CAT_G ? 'group' : 'cat:'+(c===C
 const tabCat = t => t==='personal' ? CAT_P : t==='group' ? CAT_G : /^cat:/.test(t) ? (t.slice(4) || CAT_N) : '';
 // 구분 순서 · 추가 · 삭제 (나의 할일 설정 · 2026-11-30: ▲▼ 대신 ⠿ 를 잡고 끌어서 순서 바꿈 — 마우스 · 손가락 모두(포인터 이벤트) · 내가 만든 구분만 × 로 삭제)
 function catManageHTML(){ const o=catOrder(), mine=etcCats().filter(c=>!CAT_BASE.includes(c));   // 기본 구분(근태 · 운영)은 × 없음
-  return `<div class="cat-manage"><ul class="cat-ord" id="catOrd">${o.map(c=>`<li data-cat="${esc(c)}"><span class="cat-drag" title="끌어서 순서 바꾸기" aria-hidden="true">⠿</span><span class="cat-nm">${esc(catLabel(c))}</span>${mine.includes(c)?`<button type="button" class="cat-x" data-catdel="${esc(c)}" title="이 구분 삭제" aria-label="${esc(c)} 구분 삭제">×</button>`:''}</li>`).join('')}</ul>`
+  return `<div class="cat-manage"><ul class="cat-ord" id="catOrd">${o.map(c=>`<li data-cat="${esc(c)}">${SY.dragHandle()}<span class="cat-nm">${esc(catLabel(c))}</span>${mine.includes(c)?`<button type="button" class="cat-x" data-catdel="${esc(c)}" title="이 구분 삭제" aria-label="${esc(c)} 구분 삭제">×</button>`:''}</li>`).join('')}</ul>`
     + (etcCatAdding ? `<div class="cat-addrow"><input id="etcCatIn" class="etc-catin" data-ime="ko" placeholder="새 구분 이름" autocomplete="off"><button type="button" class="btn primary" data-catok>추가</button></div>` : `<button type="button" class="btn cat-addbtn" data-etccatadd>＋ 구분 추가</button>`) + `</div>`; }   // 추가 버튼도 · 위 구분 줄과 같은 너비 · 높이 (2026-11-19)
-// 끌기: ⠿ 를 누르면 그 줄이 손가락 · 마우스를 따라 자리를 옮기고, 놓으면 그 순서를 저장 (탭 · 업무 고르는 칸 · 목록이 이 순서 catOrder 를 씀)
-let catDrag=null;
-document.addEventListener('pointerdown', e=>{ const h=e.target.closest?.('#catOrd .cat-drag'); if(!h || (e.pointerType==='mouse' && e.button!==0)) return; e.preventDefault();
-  const li=h.closest('li'), ul=li.parentNode; catDrag={li, ul, id:e.pointerId, from:[...ul.children].map(x=>x.dataset.cat)}; li.classList.add('dragging'); try{ h.setPointerCapture(e.pointerId); }catch(_){} });
-document.addEventListener('pointermove', e=>{ if(!catDrag || e.pointerId!==catDrag.id) return; e.preventDefault(); const {li, ul}=catDrag;
-  const over=[...ul.children].find(x=>{ if(x===li) return false; const r=x.getBoundingClientRect(); return e.clientY>=r.top && e.clientY<=r.bottom; }); if(!over) return;
-  const r=over.getBoundingClientRect(); ul.insertBefore(li, e.clientY < r.top+r.height/2 ? over : over.nextSibling); });
-async function catDragEnd(e){ if(!catDrag || e.pointerId!==catDrag.id) return; const {li, ul, from}=catDrag; catDrag=null; li.classList.remove('dragging');
-  const o=[...ul.children].map(x=>x.dataset.cat); if(o.join('\n')===from.join('\n')) return;
+// 끌기: 손잡이를 잡고 끌어 놓으면 그 순서를 저장 (탭 · 업무 고르는 칸 · 목록이 이 순서 catOrder 를 씀) — 2026-12-05 공통 모듈 SY.sortable 로(헌법 스물셋 · 설정을 그릴 때마다 paintMySet 이 새 목록에 걺)
+const catSortBind = root => SY.sortable(root && root.querySelector('#catOrd'), {item:'li[data-cat]', onEnd: async rows=>{ const o=rows.map(x=>x.dataset.cat);
   try{ await etcSaveCats(etcCats(), o, `구분 순서 바꿈: ${o.map(catLabel).join(' · ')}`); }catch(err){ toast('저장하지 못했습니다: '+(err.code||err.message)); }
-  renderMy(); if(typeof paintMySet==='function') paintMySet(); }
-document.addEventListener('pointerup', catDragEnd); document.addEventListener('pointercancel', catDragEnd);
+  renderMy(); if(typeof paintMySet==='function') paintMySet(); }});
 // 삭제 (확인 뒤): 그 구분의 내 업무는 지우지 않고 「구분 없음」으로 옮김(업무마다 수정 기록) · 구분 목록 · 순서에서 뺌(설정 줄의 수정 기록 log)
 document.addEventListener('click', e=>{ const b=e.target.closest?.('[data-catdel]'); if(!b) return; e.preventDefault(); const c=b.dataset.catdel, use=etcMine().filter(o=>etcCatOf(o.d)===c);
   askDelete(`구분 「${c}」을 삭제할까요?${use.length ? ` 이 구분의 업무 ${use.length}개는 지워지지 않고 「${ETC_NOCAT}」으로 옮겨집니다.` : ''}`, async()=>{

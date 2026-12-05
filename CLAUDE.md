@@ -85,7 +85,7 @@ README 에는 고객 자료 · 직원 이름 · 사번 · 열쇠를 적지 않�
 - **스물** 그 곳으로 가는 단추는 윤곽선 있는 ↗(`SY.openIcon`) — `sayuwon-ui`
 - **스물하나** 서버 코드 붙여넣기는 클립보드 + 답에 코드 상자 — `sayuwon-server`
 - **스물둘** 머리줄 알림 단추는 종 아이콘 「알림」 모듈(`SY.bellBtn`) — `sayuwon-ui`
-- **스물셋** 순서 바꾸기는 모두 드래그(`SY.sortable`) — `sayuwon-ui`
+- **스물셋** 순서 바꾸기는 모두 드래그 · 움직임은 어느 화면이나 공통 모듈 하나(`SY.sortable`) — 화면에 끌기 코드 · 모양을 따로 만들지 않는다 — `sayuwon-ui`
 - **스물넷** 담당 고르기의 기본은 내 팀 멤버만(`SY.whoBtn` · `SY.teamPick`) — `sayuwon-ui`
 - **스물다섯** PC 에서 화면 전체가 스크롤되지 않게 · 표는 열 제목 아래만(`sy-fit`) — `sayuwon-ui`
 

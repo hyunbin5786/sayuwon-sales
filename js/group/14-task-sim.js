@@ -108,8 +108,8 @@ function mergedTasksHTML(recs, c, _recLi, emptyMsg){
 // (「전체 보기」 버튼 · 나의 할일 한 페이지는 2026-11-24에 없앰 — 나의 할일은 팝업으로만. group.html?my=1 을 주소로 열면 첫 화면의 팝업으로 넘어감)
 let mySetOpen=false;
 //  2026-12-03 공통 설정 창(사이드바 · 헌법 열둘): 사이드바 = 구분 · 과업 알림 (예전 2열) · 누르는 대로 바로 저장이라 「저장」 단추 없음 · 바깥을 눌러도 닫히지 않음(× · Esc)
-function paintMySet(){ const m=$('#mySetModal'), b=$('#mySet'); if(!m || !b) return; m.hidden=!mySetOpen; $('#mySetBtn')?.classList.toggle('on', mySetOpen);
-  if(mySetOpen){ b.innerHTML = `<section class="sy-setsec" data-sec="cat" data-label="구분">${catManageHTML()}</section><section class="sy-setsec" data-sec="alert" data-label="과업 알림">${alertSetHTML()}</section>`; SY.setWin(m); } }   // 설정 = 팝업 (2026-11-19)
+function paintMySet(){ const m=$('#mySetModal'), b=$('#mySet'); if(!m || !b) return; if(document.documentElement.classList.contains('sy-sorting')) return;   /* 끄는 중에는 다시 그리지 않음 (2026-12-05) */ m.hidden=!mySetOpen; $('#mySetBtn')?.classList.toggle('on', mySetOpen);
+  if(mySetOpen){ b.innerHTML = `<section class="sy-setsec" data-sec="cat" data-label="구분">${catManageHTML()}</section><section class="sy-setsec" data-sec="alert" data-label="과업 알림">${alertSetHTML()}</section>`; SY.setWin(m); catSortBind(b); } }   // 설정 = 팝업 (2026-11-19)
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && mySetOpen){ e.stopImmediatePropagation(); mySetOpen=false; paintMySet(); } }, true);
 document.addEventListener('click', e=>{ if(e.target.closest?.('#mySetBtn')){ mySetOpen=!mySetOpen; paintMySet(); return; } if(e.target.closest?.('[data-mysetclose]')){ mySetOpen=false; paintMySet(); } });
 // 나의 할일의 개인예약 · 단체예약 과업을 그 자리에서 체크해 완료 (2026-11-19) — 전산 내역을 붙여넣거나 칸을 채워야 끝나는 과업은 체크 대신 「열기」 안내

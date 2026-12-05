@@ -87,11 +87,6 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;
 .task.late .task-c span,.task.late .task-c .ttl{color:var(--red)}
 .texp{border:0;background:none;color:var(--muted);font-size:var(--fs-11-5);cursor:pointer;padding:0 4px;white-space:nowrap}
 .texp:hover{color:var(--pine)}
-.tdrag{flex:none;cursor:grab;color:var(--muted);font-size:var(--fs-14);line-height:1;padding:2px 2px 2px 0;user-select:none}
-.tdrag:hover{color:var(--pine)}
-.task.dragging{opacity:.45}
-.task.drop-before{box-shadow:0 -3px 0 var(--pine)}
-.task.drop-after{box-shadow:0 3px 0 var(--pine)}
 .tmove{display:flex;flex:none;gap:2px}
 .tmove button{width:22px;height:22px;border:1px solid var(--line);border-radius:var(--r-4);background:var(--white);color:var(--muted);font-size:var(--fs-9);cursor:pointer;padding:0}
 .tmove button:hover{border-color:var(--pine);color:var(--pine)}
@@ -189,8 +184,6 @@ header .new-btn + .sy-albtn{margin-left:0}   /* 「＋ 새 응대」는 머리�
 .task-h .del:hover{color:var(--red)}
 /* 구분 칩 끌어서 순서 바꾸기 (2026-11-18) */
 #catChips button[draggable="true"],#chChips button[draggable="true"]{cursor:grab}
-#catChips button.dragging,#chChips button.dragging{opacity:.4}
-#catChips button.drop-to,#chChips button.drop-to{box-shadow:-3px 0 0 var(--pine)}
 /* 과업 알림 (2026-11-19): 기한 지난 것 = 빨강 · 오늘까지 = 노랑 */
 #dueList li.late{background:var(--red-soft);border-color:var(--red-73)}
 #dueList li.late b.t{color:var(--alert)}

@@ -75,11 +75,6 @@ main.rent-main{max-width:1100px;transition:margin .2s}
 @media (max-width:760px){ .peek{width:100%;border-left:0} }
 /* 끌어서 순서 바꾸기 (2026-11-30 · ⠿ 를 잡고 — 나의 할일 과업 줄과 같은 방식) · 찾는 중 · 휴대폰에서는 손잡이 없음 */
 .rent-t td.c-grip{width:1%;padding:9px 0 9px 8px;white-space:nowrap}
-.rdrag{cursor:grab;color:var(--muted);font-size:var(--fs-14);line-height:1;padding:2px 4px;user-select:none}
-.rdrag:hover{color:var(--pine)}
-.rent-t tbody tr.dragging td{opacity:.45}
-.rent-t tbody tr.drop-before td{box-shadow:inset 0 3px 0 var(--pine)}
-.rent-t tbody tr.drop-after td{box-shadow:inset 0 -3px 0 var(--pine)}
 @media (max-width:760px){ .rent-t td.c-grip,.rent-t th.c-grip{display:none} }
 .rent-tip{position:fixed;z-index:60;pointer-events:none;background:var(--ink);color:var(--white);font:500 var(--fs-12) var(--sans);padding:5px 9px;border-radius:var(--r-7);box-shadow:var(--shadow-2);white-space:nowrap}
 .rent-tip[hidden]{display:none}

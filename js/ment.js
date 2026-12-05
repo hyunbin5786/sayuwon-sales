@@ -21,7 +21,6 @@
   // 아이콘 = 선 그림 (2026-12-03 · CLAUDE.md 0절 헌법 열 · 이모지 ★ ⠿ 🖼 가 Windows 에서 다르게 보이던 것) — 모양은 css/menu.css .ic-btn
   const SVG = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const IC_STAR = SVG('<path d="M12 3.6l2.6 5.3 5.8.85-4.2 4.1 1 5.8L12 16.9l-5.2 2.75 1-5.8-4.2-4.1 5.8-.85z"/>');
-  const IC_GRIP = SVG('<circle cx="9" cy="6" r=".9"/><circle cx="15" cy="6" r=".9"/><circle cx="9" cy="12" r=".9"/><circle cx="15" cy="12" r=".9"/><circle cx="9" cy="18" r=".9"/><circle cx="15" cy="18" r=".9"/>');
   const IC_IMG = SVG('<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 15.5l-4.5-4.5L7 19"/>');
   const isMobile = () => matchMedia('(max-width:700px)').matches;
   const canEdit = () => logged && !isMobile();   // 추가 · 수정 · 삭제 · 즐겨찾기 바꾸기는 컴퓨터에서 로그인한 사람만
@@ -166,14 +165,14 @@
     // 카드에는 그림 미리보기 없이 「글 복사」 옆에 「이미지 복사」 버튼만 (여러 장이면 이미지 1 · 2 …, 2026-11-18)
     const imgBtns = m => !(m.imgs||[]).length ? '' : isMobile() ? `<button type="button" class="btn sm" data-imgsave title="그림을 모두 갤러리에 저장">이미지 저장${m.imgs.length>1?` (${m.imgs.length})`:''}</button>` : (m.imgs||[]).map((x,i,a)=>`<button type="button" class="btn sm" data-imgcopy="${esc(x.id)}" title="${esc(x.name||'이미지')} · 그림을 복사 → 카톡에 Ctrl+V">이미지${a.length>1?(i+1):''}<span class="cp"> 복사</span></button>`).join('');
     const imgsHTML = () => '';
-    const card = m => edit===m.id ? form(m) : `<div class="ment${isFav(m)?' fav':''}" data-id="${esc(m.id)}"><div class="m-head"><button type="button" class="m-star ic-btn${isFav(m)?' on':''}" data-mfav title="${isFav(m)?'즐겨찾기 빼기':'즐겨찾기 (위로)'}" aria-pressed="${isFav(m)}" aria-label="즐겨찾기">${IC_STAR}</button>${canEdit()?'<span class="m-grip ic-btn" draggable="true" data-mgrip title="끌어서 다른 멘트 위에 놓으면 그 자리로 (순서 바꾸기)" aria-label="순서 바꾸기">'+IC_GRIP+'</span>':''}<b>${esc(ttl(m)||'멘트')}</b>${untilTag(m)}<span class="sp"></span>`
+    const card = m => edit===m.id ? form(m) : `<div class="ment${isFav(m)?' fav':''}" data-id="${esc(m.id)}"><div class="m-head"><button type="button" class="m-star ic-btn${isFav(m)?' on':''}" data-mfav title="${isFav(m)?'즐겨찾기 빼기':'즐겨찾기 (위로)'}" aria-pressed="${isFav(m)}" aria-label="즐겨찾기">${IC_STAR}</button>${canEdit()?SY.dragHandle().replace('class="sy-drag"', 'class="sy-drag m-grip" data-mgrip'):''}<b>${esc(ttl(m)||'멘트')}</b>${untilTag(m)}<span class="sp"></span>`
       + `<button type="button" class="btn primary sm" data-mcopy title="제목과 글을 복사">${(m.imgs||[]).length?'글 복사':'복사'}</button>${imgBtns(m)}${canEdit()?'<button type="button" class="btn sm" data-medit>수정</button>':''}</div><div class="m-body-v">${holeHTML(m.body, m)}</div>${imgsHTML(m)}</div>`;
     const two = !isMobile(); $('#list').classList.toggle('md', two);
     if(two){
       // 컴퓨터 (2026-11-23): 1열 = 제목만 순서대로 (★ 즐겨찾기 · ⠿ 순서 바꾸기) → 누르면 2열에 그 멘트의 글 전체 + 올린 이미지 + 복사 · 수정
       if(!list.some(m=>m.id===sel)) sel = list.length ? list[0].id : null;
       const cur = list.find(m=>m.id===sel);
-      const nav = list.length ? list.map((m,i)=>`<div class="ment m-item${isFav(m)?' fav':''}${m.id===sel && edit!=='new'?' on':''}${logged && over(m)?' over':''}" data-id="${esc(m.id)}" title="${esc(ttl(m)||'멘트')}"><button type="button" class="m-star ic-btn${isFav(m)?' on':''}" data-mfav title="${isFav(m)?'즐겨찾기 빼기':'즐겨찾기 (위로)'}" aria-pressed="${isFav(m)}" aria-label="즐겨찾기">${IC_STAR}</button>${canEdit()?'<span class="m-grip ic-btn" draggable="true" data-mgrip title="끌어서 다른 멘트 위에 놓으면 그 자리로 (순서 바꾸기)" aria-label="순서 바꾸기">'+IC_GRIP+'</span>':''}<span class="m-no">${i+1}</span><b>${esc(ttl(m)||'멘트')}</b>${(m.imgs||[]).length?`<span class="m-hasimg" title="이미지 ${m.imgs.length}장" aria-label="이미지 ${m.imgs.length}장">${IC_IMG}</span>`:''}${logged && over(m)?'<span class="m-chk" title="유효기간이 되어 점검할 멘트">점검</span>':''}</div>`).join('')
+      const nav = list.length ? list.map((m,i)=>`<div class="ment m-item${isFav(m)?' fav':''}${m.id===sel && edit!=='new'?' on':''}${logged && over(m)?' over':''}" data-id="${esc(m.id)}" title="${esc(ttl(m)||'멘트')}"><button type="button" class="m-star ic-btn${isFav(m)?' on':''}" data-mfav title="${isFav(m)?'즐겨찾기 빼기':'즐겨찾기 (위로)'}" aria-pressed="${isFav(m)}" aria-label="즐겨찾기">${IC_STAR}</button>${canEdit()?SY.dragHandle().replace('class="sy-drag"', 'class="sy-drag m-grip" data-mgrip'):''}<span class="m-no">${i+1}</span><b>${esc(ttl(m)||'멘트')}</b>${(m.imgs||[]).length?`<span class="m-hasimg" title="이미지 ${m.imgs.length}장" aria-label="이미지 ${m.imgs.length}장">${IC_IMG}</span>`:''}${logged && over(m)?'<span class="m-chk" title="유효기간이 되어 점검할 멘트">점검</span>':''}</div>`).join('')
         : `<p class="hint">${q?'찾은 멘트가 없습니다.':'멘트가 없습니다.'}</p>`;
       const view = m => `<div class="ment m-view${isFav(m)?' fav':''}" data-id="${esc(m.id)}"><div class="m-head"><b>${esc(ttl(m)||'멘트')}</b><span class="sp"></span>${untilTag(m)}`
         + `<button type="button" class="btn primary sm" data-mcopy title="제목과 글을 복사">${(m.imgs||[]).length?'글 복사':'복사'}</button>${imgBtns(m)}${canEdit()?'<button type="button" class="btn sm" data-medit>수정</button>':''}</div><div class="m-body-v">${holeHTML(m.body, m)}</div>`
@@ -355,20 +354,13 @@
   $('#list').addEventListener('dragover', e=>{ const b=e.target.closest('.ment-edit'); if(!b) return; e.preventDefault(); b.classList.add('drop'); });
   $('#list').addEventListener('dragleave', e=>{ e.target.closest('.ment-edit')?.classList.remove('drop'); });
   $('#list').addEventListener('drop', e=>{ const b=e.target.closest('.ment-edit'); if(!b) return; e.preventDefault(); b.classList.remove('drop'); if(e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files); });
-  // 순서 바꾸기 (2026-11-20): 멘트 이름 앞 ⠿ 를 끌어 다른 멘트 위에 놓으면 그 자리로 → 공유 기록에 저장 (모든 사람 · 휴대폰도 같은 순서)
-  //  즐겨찾기는 늘 위에 모이므로 즐겨찾기끼리 · 나머지끼리만. 컴퓨터에서 로그인한 사람만
-  let dragId=null;
-  const clearDrag = () => document.querySelectorAll('#list .ment.dragging, #list .ment.drop-on').forEach(x=>x.classList.remove('dragging','drop-on'));
-  $('#list').addEventListener('dragstart', e=>{ const g=e.target.closest?.('[data-mgrip]'); if(!g || busy()) return; const b=g.closest('.ment'); dragId=b.dataset.id; if(sel!==dragId){ /* 끌기 시작한 멘트는 그대로 두고 */ }
-    e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain', dragId); try{ e.dataTransfer.setDragImage(b, 24, 20); }catch(_){} b.classList.add('dragging'); });
-  $('#list').addEventListener('dragover', e=>{ if(!dragId) return; const b=e.target.closest('.ment:not(.ment-edit):not(.m-view)'); if(!b || b.dataset.id===dragId) return; e.preventDefault(); e.dataTransfer.dropEffect='move';
-    if(!b.classList.contains('drop-on')){ document.querySelectorAll('#list .ment.drop-on').forEach(x=>x.classList.remove('drop-on')); b.classList.add('drop-on'); } });
-  $('#list').addEventListener('drop', async e=>{ if(!dragId) return; const b=e.target.closest('.ment:not(.ment-edit):not(.m-view)'); const from=dragId; dragId=null; clearDrag(); if(!b || b.dataset.id===from) return; e.preventDefault();
-    const a=items.find(x=>x.id===from), t=items.find(x=>x.id===b.dataset.id); if(!a || !t) return;
-    if(isFav(a)!==isFav(t)){ toast('즐겨찾기한 멘트는 즐겨찾기끼리, 나머지는 나머지끼리 순서를 바꿀 수 있습니다.', 3200); return; }
-    const old=items.slice(), i=items.indexOf(a), j=items.indexOf(t), next=items.filter(x=>x!==a); next.splice(next.indexOf(t)+(i<j?1:0), 0, a);   // 아래로 옮기면 그 멘트 뒤, 위로 옮기면 그 멘트 앞
-    items=next; const ok=await push(`「${ttl(a)}」 순서를 바꿨습니다.`); if(!ok){ items=old; SY.writeJSON(CACHE_LS, items); render(); } });
-  $('#list').addEventListener('dragend', ()=>{ dragId=null; clearDrag(); });
+  // 순서 바꾸기 (2026-11-20): 멘트 이름 앞 손잡이를 끌어 원하는 자리에 놓음 → 공유 기록에 저장 (모든 사람 · 휴대폰도 같은 순서)
+  //  즐겨찾기는 늘 위에 모이므로 즐겨찾기끼리 · 나머지끼리만. 컴퓨터에서 로그인한 사람만 · 2026-12-05 공통 모듈 SY.sortable 로(헌법 스물셋)
+  SY.sortable($('#list'), {item:'.ment:not(.ment-edit):not(.m-view)', handle:'[data-mgrip]', onEnd: async (rows, row)=>{ if(busy()){ render(); return; }
+    const got=rows.map(b=>items.find(x=>x.id===b.dataset.id)).filter(Boolean), a=items.find(x=>x.id===row.dataset.id); if(!a || got.length<2){ render(); return; }
+    if(got.some((m,i)=>i && isFav(m) && !isFav(got[i-1]))){ toast('즐겨찾기한 멘트는 즐겨찾기끼리, 나머지는 나머지끼리 순서를 바꿀 수 있습니다.', 3200); render(); return; }
+    const old=items.slice(), slots=[]; items.forEach((m,i)=>{ if(got.includes(m)) slots.push(i); }); const next=items.slice(); slots.forEach((i,n)=>{ next[i]=got[n]; });   // 보이는 멘트끼리만 그 자리들에 새 차례로
+    items=next; const ok=await push(`「${ttl(a)}」 순서를 바꿨습니다.`); if(!ok){ items=old; SY.writeJSON(CACHE_LS, items); render(); } }});
   // 그림을 누르면 크게 (누르거나 × · Esc 로 닫기 · 2026-12-03 오른쪽 위 공통 × 더함)
   $('#list').addEventListener('click', e=>{ const im=e.target.closest('.m-imgs.view img'); if(!im || !im.src) return; const z=document.createElement('div'); z.className='m-zoom'; z.innerHTML='<img alt=""><button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>'; z.firstChild.src=im.src; z.onclick=()=>z.remove(); document.body.appendChild(z); });
   document.addEventListener('keydown', e=>{ if(e.key==='Escape') document.querySelector('.m-zoom')?.remove(); });

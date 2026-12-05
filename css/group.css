@@ -290,11 +290,6 @@ textarea.readback.said{min-height:56px;background:var(--bg);color:var(--gray-63a
 .my-task.late,.my-task.late small{color:var(--red);font-weight:700}
 #tbdList li.late{background:var(--gray-96a)}
 #tbdList b.late{color:var(--red)}
-.tdrag{flex:none;cursor:grab;color:var(--muted);font-size:var(--fs-14);line-height:1;padding:2px 2px 2px 0;user-select:none}
-.tdrag:hover{color:var(--pine)}
-.task.dragging{opacity:.45}
-.task.drop-before{box-shadow:0 -3px 0 var(--pine)}
-.task.drop-after{box-shadow:0 3px 0 var(--pine)}
 .tmove{display:flex;flex:none;gap:2px}
 .tmove button{width:22px;height:22px;border:1px solid var(--line);border-radius:var(--r-4);background:var(--white);color:var(--muted);font-size:var(--fs-9);cursor:pointer;padding:0}
 .tmove button:hover{border-color:var(--pine);color:var(--pine)}
@@ -870,10 +865,7 @@ html.book-guest #bookBody tr{cursor:default}
 .cat-ord{list-style:none;margin:6px 0 8px;padding:0;display:flex;flex-direction:column;gap:3px}
 .cat-ord li{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:var(--r-6);padding:4px 8px;background:var(--white)}
 .cat-ord li .cat-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* 구분 끌어서 순서 바꾸기 · 삭제 × (2026-11-30 · js/group/16-etc-tasks.js catDrag) */
-.cat-ord .cat-drag{flex:none;width:22px;height:28px;display:flex;align-items:center;justify-content:center;color:var(--muted);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;font-size:var(--fs-14)}
-.cat-ord li.dragging{opacity:.55;background:var(--pine-soft)}
-.cat-ord li.dragging .cat-drag{cursor:grabbing}
+/* 구분 끌어서 순서 바꾸기 · 삭제 × (2026-11-30 · 끌기는 공통 모듈 SY.sortable · js/group/16-etc-tasks.js catSortBind) */
 .cat-ord .cat-x{flex:none;border:0;background:none;width:26px;height:26px;padding:0;cursor:pointer;color:var(--muted);font-size:var(--fs-16);line-height:1}
 .cat-ord .cat-x:hover{color:var(--ink)}
 .my-colpick{display:flex;align-items:center;gap:6px;font-size:var(--fs-13);color:var(--muted);margin:0 0 8px}
@@ -1518,7 +1510,7 @@ html.g-start #startBox{display:flex;flex-direction:column;justify-content:center
   .memo-panel .memo-save{height:38px;padding:0 16px;font-size:var(--fs-15)}
   /* 추후 과업 한 줄: 좁은 폭에서 제목이 눌려 안 보이던 것 → 제목을 첫 줄 가득, 마감 · 저장 · × 는 다음 줄 */
   #taskList .task-h{flex-wrap:wrap;row-gap:6px}
-  #taskList .task-h > .task-c{flex:1 1 calc(100% - 34px);min-width:0}
+  #taskList .task-h > .task-c{flex:1 1 calc(100% - 38px);min-width:0}   /* 38 = 끄는 손잡이(.sy-drag 28) + 간격 — 손잡이와 한 줄 (2026-12-05) */
   #taskList .task-h > .task-c > .ttl{flex:1;min-width:0;font-size:var(--fs-16)}
   #taskList .task-h > .task-c > input[type=checkbox]{width:22px;height:22px;flex:none}
 }

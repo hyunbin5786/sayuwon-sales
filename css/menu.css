@@ -140,7 +140,10 @@ header .man-btn svg{flex:none}
 .sy-dragging,.sy-dropping{position:relative;z-index:2}
 .sy-dragging{box-shadow:var(--shadow-3);transition:box-shadow .15s ease}
 .sy-sortlist{isolation:isolate}
-.sy-sortlist::after{content:"";position:absolute;z-index:-1;left:var(--sy-slot-x);top:var(--sy-slot-y);width:var(--sy-slot-w);height:var(--sy-slot-h);box-sizing:border-box;border:1px dashed var(--pine);border-radius:var(--r-8);background:var(--pine-soft);pointer-events:none;transition:top .17s ease}
+.sy-sortlist::after{content:"";position:absolute;z-index:-1;left:var(--sy-slot-x);top:var(--sy-slot-y);width:var(--sy-slot-w);height:var(--sy-slot-h);box-sizing:border-box;border:1px dashed var(--pine);border-radius:var(--sy-slot-r,var(--r-8));background:var(--pine-soft);pointer-events:none;transition:top .17s ease,left .17s ease}
+.sy-sortlist.sy-sorttbl::after{z-index:auto}   /* 표의 줄: 놓일 자리 칸은 표를 감싼 상자에 — 칸마다 바탕색이 있어 그 위에 그림 */
+tr.sy-dragging,tr.sy-dropping{box-shadow:none;filter:drop-shadow(0 4px 10px var(--black-a25))}   /* 표의 줄은 box-shadow 가 안 그려져 그림자를 filter 로 */
+:where(tr.sy-dragging,tr.sy-dropping) > td{background:var(--card)}
 @media (prefers-reduced-motion:reduce){ .sy-dragging,.sy-sortlist::after{transition:none} }
 html.sy-sorting,html.sy-sorting *{cursor:grabbing !important;user-select:none !important;-webkit-user-select:none !important}
 /* ===== 글자 크기 (2026-11-26 · js/menu.js syFont): 헤더 오른쪽의 「가가」 버튼 + 슬라이더가 든 작은 창 ===== */

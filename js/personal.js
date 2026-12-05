@@ -167,7 +167,7 @@ function paintTasks(){
   const today=todayYmd();
   box.innerHTML = sortedTasks().map(t=>{ const due=t.due||today, late=!t.done && due<today, subsDone=(t.xsubs||[]).every(x=>x.done), fold=t.done && subsDone && !openDone.has(t.id);   // 세부 과제가 다 체크돼야 접힘 (2026-11-18)
     return `<li class="task${t.done?' done':late?' late':''}${fold?' collapsed':''}" data-id="${esc(t.id)}">`
-      + `<div class="task-h">${t.done?'':`<span class="tdrag" title="끌어서 순서 바꾸기">⠿</span>`}<span class="task-c"><input type="checkbox" data-tk="${esc(t.id)}"${t.done?' checked':''} title="체크하면 완료"><input class="ttl" data-tttl="${esc(t.id)}" value="${esc(t.title)}" data-ime="ko" spellcheck="false" autocomplete="off" title="눌러서 제목 고치기 (Enter로 확정)"></span>`
+      + `<div class="task-h">${t.done?'':`${SY.dragHandle()}`}<span class="task-c"><input type="checkbox" data-tk="${esc(t.id)}"${t.done?' checked':''} title="체크하면 완료"><input class="ttl" data-tttl="${esc(t.id)}" value="${esc(t.title)}" data-ime="ko" spellcheck="false" autocomplete="off" title="눌러서 제목 고치기 (Enter로 확정)"></span>`
       + `${t.done && subsDone?`<button type="button" class="texp" data-texp="${esc(t.id)}">${fold?'자세히 ▾':'접기 ▴'}</button>`:''}`
       + '<span class="tctl">' + tWhoSel(t)
       + `<label class="tdue" title="마감일 · 바꿀 수 있음">${late?'기한 지남 ':'마감 '}<input type="date" ${t.done ? `data-tdue="${esc(t.id)}"` : SY.timeAttrs(t.time, `data-tdue="${esc(t.id)}" data-ptime="${esc(t.id)}"`)} value="${esc(due)}"></label>`
@@ -228,20 +228,9 @@ $('#taskList').addEventListener('keydown', e=>{ if(e.target.dataset.tttl!==undef
 $('#taskList').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing && e.target.dataset.xadd!==undefined){ e.preventDefault(); addXsub(e.target.dataset.xadd); } });   // 세부 과제: 적고 Enter
 $('#taskList').addEventListener('input', e=>{ const id=e.target.dataset.tm; if(!id) return; const t=taskOf(id); if(t){ t.memo=e.target.value; delete t.memoAuto; delete t.memoMail; touchSoon(); } });   // 메모를 직접 고치면 문의 내용을 더 따라가지 않음
 $('#taskList').addEventListener('focusout', e=>{ if(e.target.dataset.tm!==undefined) setTimeout(()=>{ taskSave(); paintForm(); },0); });   // 메모는 칸을 벗어나면 저장
-// 끌어서 순서 바꾸기 (⠿ 를 잡고)
-let dragId=null;
-$('#taskList').addEventListener('mousedown', e=>{ const h=e.target.closest('.tdrag'); if(h) h.closest('li.task').draggable=true; });
-$('#taskList').addEventListener('dragstart', e=>{ const li=e.target.closest('li.task'); if(!li || !li.draggable) return; dragId=li.dataset.id; li.classList.add('dragging'); e.dataTransfer.effectAllowed='move'; try{ e.dataTransfer.setData('text/plain', dragId); }catch(_){} });
-$('#taskList').addEventListener('dragover', e=>{ if(!dragId) return; const li=e.target.closest('li.task'); if(!li || li.classList.contains('done')) return; e.preventDefault();
-  document.querySelectorAll('#taskList li.task').forEach(x=>x.classList.remove('drop-before','drop-after'));
-  if(li.dataset.id!==dragId){ const r=li.getBoundingClientRect(); li.classList.add(e.clientY < r.top+r.height/2 ? 'drop-before' : 'drop-after'); } });
-$('#taskList').addEventListener('drop', e=>{ if(!dragId) return; e.preventDefault(); const li=e.target.closest('li.task'); if(!li || li.dataset.id===dragId) return;
-  const before=li.classList.contains('drop-before'), open=sortedTasks().filter(t=>!t.done), from=open.findIndex(t=>t.id===dragId); if(from<0) return;
-  const [moved]=open.splice(from,1); let to=open.findIndex(t=>t.id===li.dataset.id); if(to<0) return; if(!before) to++;
-  open.splice(to,0,moved); open.forEach((t,k)=>{ t.ord=k*10; t.ordSet=1; }); dragId=null; taskChanged(); });
-$('#taskList').addEventListener('dragend', ()=>{ dragId=null; document.querySelectorAll('#taskList li.task').forEach(x=>{ x.draggable=false; x.classList.remove('dragging','drop-before','drop-after'); }); });
-document.addEventListener('mouseup', ()=>{ if(!dragId) document.querySelectorAll('#taskList li.task[draggable="true"]').forEach(x=>x.draggable=false); });
-document.addEventListener('dragover', e=>{ if(!dragId) return; const EDGE=70, H=window.innerHeight, sp=e.clientY<EDGE ? -Math.ceil((EDGE-e.clientY)/3) : e.clientY>H-EDGE ? Math.ceil((e.clientY-(H-EDGE))/3) : 0; if(sp) window.scrollBy(0, sp); });   // 화면 끝에서 저절로 스크롤
+// 끌어서 순서 바꾸기 (손잡이를 잡고 · 안 끝난 과업끼리) — 2026-12-05 공통 모듈 SY.sortable 로(헌법 스물셋)
+SY.sortable($('#taskList'), {item:'li.task:not(.done)', onEnd: rows=>{ const ids=rows.map(li=>li.dataset.id), open=sortedTasks().filter(t=>!t.done), at=t=>{ const i=ids.indexOf(t.id); return i<0 ? ids.length : i; };
+  open.map((t,k)=>[t,k]).sort((a,b)=>at(a[0])-at(b[0]) || a[1]-b[1]).forEach(([t],k)=>{ t.ord=k*10; t.ordSet=1; }); taskChanged(); }});
 // history.eds = 이 통화를 저장한 사람들 (2026-11-30 · 관여한 사람 SY.involved — 저장하면 담당이 저장한 사람으로 바뀌므로 앞 담당도 여기 남김)
 function toItem(f=form, base=cur){
   const id = base ? base.id : (Date.now().toString(36)+Math.random().toString(36).slice(2,6));
@@ -274,10 +263,10 @@ function savePcats(list, what){
 function paintChips(){
   const list=pcats(), cats=[...list]; if(form.cat && !cats.includes(form.cat)) cats.push(form.cat);   // 삭제된 구분이어도 이 통화에 고른 것은 보이게
   // 구분 칩은 끌어서 순서를 바꿈 (모든 사람 목록 순서, 2026-11-18)
-  $('#catChips').innerHTML = cats.map(c=>`<button type="button"${list.includes(c)?' draggable="true"':''} data-cat="${esc(c)}" class="${form.cat===c?'on':''}${list.includes(c)?'':' gone'}" aria-pressed="${form.cat===c}" title="누르면 고르기 · 끌어서 순서 바꾸기">${esc(c)}${list.includes(c)?`<span class="x" data-catdel="${esc(c)}" title="'${esc(c)}' 구분 삭제 (모든 사람에게서)">×</span>`:''}</button>`).join('') + `<button type="button" class="add" data-catadd title="구분 추가 (모든 사람에게 보임)">＋</button>`;
+  $('#catChips').innerHTML = cats.map(c=>`<button type="button"${list.includes(c)?' data-mv':''} data-cat="${esc(c)}" class="${form.cat===c?'on':''}${list.includes(c)?'':' gone'}" aria-pressed="${form.cat===c}" title="누르면 고르기 · 끌어서 순서 바꾸기">${esc(c)}${list.includes(c)?`<span class="x" data-catdel="${esc(c)}" title="'${esc(c)}' 구분 삭제 (모든 사람에게서)">×</span>`:''}</button>`).join('') + `<button type="button" class="add" data-catadd title="구분 추가 (모든 사람에게 보임)">＋</button>`;
   // 보고전달자 칸은 없앰 (2026-11-18). 예전 통화에 적힌 보고전달자는 기록에만 남음
   { const ch=$('#chChips'); if(ch){ const cl=pchans(), chs=[...cl]; if(form.channel && !chs.includes(form.channel)) chs.push(form.channel);   // 채널 (지운 채널이어도 이 통화에 고른 것은 보이게)
-    ch.innerHTML = chs.map(c=>`<button type="button"${cl.includes(c)?' draggable="true"':''} data-ch="${esc(c)}" class="${form.channel===c?'on':''}${cl.includes(c)?'':' gone'}" aria-pressed="${form.channel===c}" title="누르면 고르기 · 끌어서 순서 바꾸기">${esc(c)}${cl.includes(c)?`<span class="x" data-chdel="${esc(c)}" title="'${esc(c)}' 채널 삭제 (모든 사람에게서)">×</span>`:''}</button>`).join('') + `<button type="button" class="add" data-chadd title="채널 추가 (모든 사람에게 보임)">＋</button>`; } }
+    ch.innerHTML = chs.map(c=>`<button type="button"${cl.includes(c)?' data-mv':''} data-ch="${esc(c)}" class="${form.channel===c?'on':''}${cl.includes(c)?'':' gone'}" aria-pressed="${form.channel===c}" title="누르면 고르기 · 끌어서 순서 바꾸기">${esc(c)}${cl.includes(c)?`<span class="x" data-chdel="${esc(c)}" title="'${esc(c)}' 채널 삭제 (모든 사람에게서)">×</span>`:''}</button>`).join('') + `<button type="button" class="add" data-chadd title="채널 추가 (모든 사람에게 보임)">＋</button>`; } }
 }
 function savePchans(list, what){
   const now=new Date().toISOString();
@@ -303,22 +292,10 @@ $('#catChips').addEventListener('click', e=>{
   if(b.dataset.catadd!==undefined){ const v=(prompt('추가할 구분 이름. 추가하면 모든 사람에게 보입니다.')||'').trim().replace(/\s+/g,' ').slice(0,20); if(!v) return;
     if(!pcats().includes(v)){ savePcats([...pcats(), v], `'${v}' 추가`); toast(`구분 '${v}'을(를) 추가했습니다. 모든 사람에게 보입니다.`); } form.cat=v; touch(); return; }
   form.cat = form.cat===b.dataset.cat ? '' : b.dataset.cat; touch(); });
-// 구분 순서 바꾸기: 칩을 끌어다 다른 칩 위에 놓으면 그 자리로 (모든 사람 목록 순서로 저장)
-let catDrag=null;
-$('#catChips').addEventListener('dragstart', e=>{ const b=e.target.closest('button[data-cat][draggable]'); if(!b) return; catDrag=b.dataset.cat; b.classList.add('dragging'); try{ e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain', catDrag); }catch(_){} });
-$('#catChips').addEventListener('dragover', e=>{ if(!catDrag) return; const b=e.target.closest('button[data-cat][draggable]'); if(!b || b.dataset.cat===catDrag) return; e.preventDefault(); document.querySelectorAll('#catChips .drop-to').forEach(x=>x.classList.remove('drop-to')); b.classList.add('drop-to'); });
-$('#catChips').addEventListener('drop', e=>{ if(!catDrag) return; const b=e.target.closest('button[data-cat][draggable]'); e.preventDefault(); if(!b || b.dataset.cat===catDrag){ catDrag=null; paintChips(); return; }
-  const list=pcats().filter(c=>c!==catDrag), at=list.indexOf(b.dataset.cat), from=pcats().indexOf(catDrag), to=pcats().indexOf(b.dataset.cat);
-  list.splice(from<to ? at+1 : at, 0, catDrag); const moved=catDrag; catDrag=null; savePcats(list, `순서 바꿈 ('${moved}')`); paintChips(); toast(`구분 순서를 바꿨습니다. 모든 사람에게 같은 순서로 보입니다.`); });
-$('#catChips').addEventListener('dragend', ()=>{ catDrag=null; document.querySelectorAll('#catChips .dragging, #catChips .drop-to').forEach(x=>x.classList.remove('dragging','drop-to')); });
-// 채널 순서 바꾸기 (2026-12-01 · 구분과 같은 방식)
-let chDrag=null;
-$('#chChips').addEventListener('dragstart', e=>{ const b=e.target.closest('button[data-ch][draggable]'); if(!b) return; chDrag=b.dataset.ch; b.classList.add('dragging'); try{ e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain', chDrag); }catch(_){} });
-$('#chChips').addEventListener('dragover', e=>{ if(!chDrag) return; const b=e.target.closest('button[data-ch][draggable]'); if(!b || b.dataset.ch===chDrag) return; e.preventDefault(); document.querySelectorAll('#chChips .drop-to').forEach(x=>x.classList.remove('drop-to')); b.classList.add('drop-to'); });
-$('#chChips').addEventListener('drop', e=>{ if(!chDrag) return; const b=e.target.closest('button[data-ch][draggable]'); e.preventDefault(); if(!b || b.dataset.ch===chDrag){ chDrag=null; paintChips(); return; }
-  const list=pchans().filter(c=>c!==chDrag), at=list.indexOf(b.dataset.ch), from=pchans().indexOf(chDrag), to=pchans().indexOf(b.dataset.ch);
-  list.splice(from<to ? at+1 : at, 0, chDrag); const moved=chDrag; chDrag=null; savePchans(list, `순서 바꿈 ('${moved}')`); paintChips(); toast(`채널 순서를 바꿨습니다. 모든 사람에게 같은 순서로 보입니다.`); });
-$('#chChips').addEventListener('dragend', ()=>{ chDrag=null; document.querySelectorAll('#chChips .dragging, #chChips .drop-to').forEach(x=>x.classList.remove('dragging','drop-to')); });
+// 구분 · 채널 순서 바꾸기: 칩을 끌어 원하는 자리에 놓음 (모든 사람 목록 순서로 저장) — 2026-12-05 공통 모듈 SY.sortable 로(헌법 스물셋 · 칩 자신을 잡음 = 조금 움직여야 끌기 · 그냥 누르면 고르기)
+const chipSort = (box, key, all, save, word) => SY.sortable(box, {item:`button[${key}][data-mv]`, handle:`button[${key}][data-mv]`, onEnd:(rows, row)=>{ const now=rows.map(b=>b.getAttribute(key));
+  save(now.concat(all().filter(c=>!now.includes(c))), `순서 바꿈 ('${row.getAttribute(key)}')`); paintChips(); toast(`${word} 순서를 바꿨습니다. 모든 사람에게 같은 순서로 보입니다.`); }});
+chipSort($('#catChips'), 'data-cat', pcats, savePcats, '구분'); chipSort($('#chChips'), 'data-ch', pchans, savePchans, '채널');
 // 멤버 이름 (멤버관리 · 공유 시트 members 탭): 이 브라우저에 기억해 두고 열 때마다 새로
 const MEMBERS_LS='sayuwon_member_names';
 let memberNames = readJSON(MEMBERS_LS, []);
