@@ -88,6 +88,14 @@ async function etcSaveAgain(v){ v=SY_ALERT.setAgain(v); const me=savedOwner()||'
   let prev={}; try{ prev=JSON.parse((old||{}).history||'{}')||{}; }catch(_){}
   const item={...(old||{}), id: old ? old.id : 'el'+tdHash(me), callType:'개인업무목록', saved:(old&&old.saved)||now, takenBy:me, owner:me, summary:(old&&old.summary)||'나의 할일 설정', history:JSON.stringify({...prev, lists: prev.lists || etcCats(), order: prev.order || [], alertAgain:v})};
   await store.put(item); const i=cache.findIndex(x=>x.id===item.id); if(i>=0) cache[i]=item; else cache.push(item); }
+// 과업 순서 (2026-12-05 · 운영팀 「나의 할일에서 과업들 순서를 드래그로」 · js/mytask.js tkManual): 방금 끌어 놓은 목록의 과업 열쇠들(keys · 새 차례)을 내 개인업무목록 줄의 torder 에 끼워 저장
+//  그 목록에 없는 과업의 차례는 그대로 · keys 는 예전에 그 가운데 맨 앞이던 자리에 한 덩어리로 · 기록이 없어진 과업의 열쇠는 뺌 · 많아야 600개
+async function etcSaveTorder(keys){ const me=savedOwner()||'', now=new Date().toISOString(), old=etcCatRec();
+  let prev={}; try{ prev=JSON.parse((old||{}).history||'{}')||{}; }catch(_){}
+  const ids=new Set((cache||[]).map(r=>r.id)), set=new Set(keys), G=(Array.isArray(prev.torder) ? prev.torder : []).filter(k=>ids.has(String(k).split('|')[1]));
+  const at=G.findIndex(k=>set.has(k)), rest=G.filter(k=>!set.has(k)); rest.splice(at<0 ? rest.length : at, 0, ...keys);
+  const item={...(old||{}), id: old ? old.id : 'el'+tdHash(me), callType:'개인업무목록', saved:(old&&old.saved)||now, takenBy:me, owner:me, summary:(old&&old.summary)||'나의 할일 설정', history:JSON.stringify({...prev, lists: prev.lists || etcCats(), order: prev.order || [], torder: rest.slice(0, 600)})};
+  await store.put(item); const i=cache.findIndex(x=>x.id===item.id); if(i>=0) cache[i]=item; else cache.push(item); }
 document.addEventListener('change', async e=>{ if(e.target.dataset?.alagain==null) return; await etcSaveAgain(e.target.value); alRepaint(); toast(`시각이 지난 뒤: ${SY_ALERT.againSay(SY_ALERT.again())}`); });
 document.addEventListener('change', async e=>{ if(e.target.dataset?.allead==null) return; await etcSaveLead(e.target.value); alRepaint(); toast(`시각을 넣은 과업: ${SY_ALERT.leadSay(SY_ALERT.lead())} 알림`); });
 const alRepaint = () => { if(typeof paintMySet==='function') paintMySet(); };

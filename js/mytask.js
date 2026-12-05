@@ -37,14 +37,26 @@ const tkOrder = (a,b) => { const ta=!!a.time, tb=!!b.time; if(ta!==tb) return ta
   if(ta) return (a.due||'9999').localeCompare(b.due||'9999') || a.time.localeCompare(b.time) || String(a.title).localeCompare(String(b.title),'ko');
   return tkAt(b).localeCompare(tkAt(a)) || String(b.rid+b.tid).localeCompare(String(a.rid+a.tid)); };
 const tkSplit = L => { L._split=true; return L; };
-const tkSort = list => tkSplit(list.slice().sort(tkOrder));
+//  2026-12-05 운영팀 「나의 할일에서 과업들 순서를 드래그로」 (헌법 스물셋 · SY.sortable): 시각이 없는 과업은 손잡이를 끌어 순서를 바꿈 — 시각이 있는 과업은 그대로 위에서 시각 순
+//  저장 = 내 개인업무목록 줄(etcCatRec)의 torder (과업 열쇠 「kind|기록id|과업id」의 차례 · 사람마다 · js/group/16-etc-tasks.js etcSaveTorder) — 과업 · 예약 자료는 건드리지 않음
+//  그릴 때(tkManual): 기본 차례(최근 등록이 위)로 놓은 뒤, 순서가 저장된 과업끼리만 저장된 차례로 그 자리들에 다시 놓음 → 새로 생긴 과업은 기본 자리(위) 그대로 · 한 번 끌면 그 목록의 과업은 모두 저장된 차례
+//  같은 과업이 여러 목록(오늘까지 · 구분)에 나와도 차례는 하나 · 못 끄는 것: 시각 있는 과업 · 완료한 과업 · 그때그때 만드는 근태 과업(kind a)
+const tkOKey = T => [T.kind, T.rid, T.tid].join('|');
+const tkOrdSaved = () => { try{ const o=JSON.parse((etcCatRec()||{}).history||'{}').torder; return Array.isArray(o) ? o : []; }catch(_){ return []; } };
+const tkMovable = T => !T.time && !T.done && T.kind!=='a';
+function tkManual(list){ list._drag=true; const G=tkOrdSaved(); if(!G.length) return list;
+  const rk=new Map(G.map((k,i)=>[k,i])), slots=[], got=[]; list.forEach((T,i)=>{ if(tkMovable(T) && rk.has(tkOKey(T))){ slots.push(i); got.push(T); } });
+  if(got.length>1){ got.sort((a,b)=>rk.get(tkOKey(a))-rk.get(tkOKey(b))); slots.forEach((i,n)=>{ list[i]=got[n]; }); }
+  return list; }
+const tkSort = list => tkSplit(tkManual(list.slice().sort(tkOrder)));
 
 // ---------- 줄 그리기 ----------
 function tkDueTxt(due){ const today=ymd(new Date()), n=daysFrom(today, due); return n<0 ? `<b class="late">${-n}일 지남</b>` : n===0 ? '<b class="late">오늘</b>' : `${n}일 남음`; }
-function tkHTML(T){
+function tkHTML(T, mv){   // mv (2026-12-05): 1 = 끌 수 있는 줄(손잡이) · 2 = 끄는 목록 안의 못 끄는 줄(손잡이 자리만 비움 — 체크 칸이 같은 줄에 서게) · 없음 = 손잡이 없음
   const today=ymd(new Date()), key=esc([T.kind, T.rid, T.tid, T.day].join('|'));
+  const grip = mv===1 ? SY.dragHandle() : mv===2 ? '<span class="sy-drag off" aria-hidden="true"></span>' : '';
   //  근태 「출근 찍기」 · 「퇴근 찍기」 (2026-12-01 · js/opslib.js opsAttTasks): 체크 = 지금 시각으로 찍기 (js/group/16-etc-tasks.js attDone) · 이름 · 마감은 못 고침
-  if(T.kind==='a') return `<li class="tk today" data-tk="${key}"><div class="tk-main"><label class="my-ck" title="체크하면 지금 시각으로 찍음"><input type="checkbox" data-attck="${esc(T.tid)}"></label><span class="tk-title">${esc(T.title)}</span></div>`
+  if(T.kind==='a') return `<li class="tk today${grip?' tk-g':''}" data-tk="${key}"><div class="tk-main">${grip}<label class="my-ck" title="체크하면 지금 시각으로 찍음"><input type="checkbox" data-attck="${esc(T.tid)}"></label><span class="tk-title">${esc(T.title)}</span></div>`
     + `<div class="tk-meta"><button type="button" class="tk-ctl tk-src" ${T.srcAttr} title="근태 창 (출근 · 퇴근 시각)">근태</button><span class="tk-when">${esc(opsDateLabel(T.day))} <small>${tkDueTxt(T.due)}</small>${T.time ? ` <b class="tk-time" title="알림 시각">${esc(T.time)}</b>` : ''}</span></div></li>`;
   const cls = T.done ? ' done' : T.due && T.due<today ? ' late' : T.due===today ? ' today' : '';
   const ck = T.done
@@ -71,7 +83,7 @@ function tkHTML(T){
   if(T.before && T.before.length) meta.push(`<button type="button" class="tk-ctl tk-add etc-past" data-etcpast="${esc(T.rid)}" title="${esc(T.before.map(opsDateLabel).join(', '))}">지난 ${T.before.length}일 모두 완료</button>`);
   const n=T.subs.filter(s=>s.done).length;
   // 2026-11-21: 삭제 = 카드 오른쪽 위 × · 세부 과업 · 메모는 단체예약 추후 과업처럼 칸을 미리 둠 · 바뀐 내용은 나의 할일에 안 씀 (단체예약 추후 과업 아래에만)
-  return `<li class="tk${cls}${T.canDel?' has-x':''}" data-tk="${key}">${T.canDel?`<button type="button" class="tk-ctl tk-x" data-tkdel title="이 과업 삭제" aria-label="과업 삭제">×</button>`:''}<div class="tk-main">${ck}${title}${T.subs.length?`<small class="tk-cnt">세부 ${n}/${T.subs.length}</small>`:''}</div>`
+  return `<li class="tk${cls}${T.canDel?' has-x':''}${mv===1?' tk-g tk-mv':mv===2?' tk-g':''}" data-tk="${key}">${T.canDel?`<button type="button" class="tk-ctl tk-x" data-tkdel title="이 과업 삭제" aria-label="과업 삭제">×</button>`:''}<div class="tk-main">${grip}${ck}${title}${T.subs.length?`<small class="tk-cnt">세부 ${n}/${T.subs.length}</small>`:''}</div>`
     + `<div class="tk-meta">${meta.join('')}</div>`
     + `<div class="tk-subs">${T.subs.map(s=>`<span class="tk-sub${s.done?' on':''}"><label><input type="checkbox" ${T.kind==='e' ? `data-etcsub="${esc(T.rid)}|${esc(T.day)}|${esc(s.id)}"` : `data-tksub="${esc(s.id)}"`}${s.done?' checked':''}> ${esc(s.title)}</label>${s.fixed?'':`<button type="button" class="tk-ctl tk-subx" ${T.kind==='e' ? `data-etcsubx="${esc(T.rid)}|${esc(s.id)}"` : `data-tksubx="${esc(s.id)}"`} title="세부 과업 빼기">×</button>`}</span>`).join('')}`
     + `<input class="tk-ctl tk-subin" data-tksubin data-ime="ko" placeholder="+ 세부 과업 추가 (적고 Enter)" autocomplete="off"></div>`
@@ -81,7 +93,12 @@ function tkHTML(T){
 //  시각 있는 묶음과 없는 묶음 사이 가로선 (2026-12-04 · tkSort 로 정렬한 목록만 · 한쪽이 비면 없음)
 const tkListHTML = (list, empty) => { if(!list.length) return empty ? `<p class="hint">${empty}</p>` : '';
   const cut = list._split ? list.findIndex(T=>!T.time) : -1;
-  return `<ul class="pc-list tk-list">${list.map((T,i)=>(i && i===cut ? '<li class="tk-sep" role="separator" aria-hidden="true"></li>' : '')+tkHTML(T)).join('')}</ul>`; };
+  const mv = !!list._drag && list.filter(tkMovable).length>1;   // 끌 수 있는 과업이 둘 이상일 때만 손잡이 (tkSort · tkManual 을 거친 목록)
+  return `<ul class="pc-list tk-list">${list.map((T,i)=>(i && i===cut ? '<li class="tk-sep" role="separator" aria-hidden="true"></li>' : '')+tkHTML(T, mv ? (tkMovable(T) ? 1 : 2) : 0)).join('')}</ul>`; };
+//  끌어서 놓으면 바로 저장 (공통 모듈 SY.sortable · 나의 할일 상자 #myBody 에 한 번 — 안을 다시 그려도 그대로 돎)
+if(typeof SY!=='undefined' && SY.sortable) SY.sortable(document.getElementById('myBody'), {item:'li.tk-mv', onEnd: async rows=>{
+  try{ await etcSaveTorder(rows.map(li=>li.dataset.tk.split('|').slice(0,3).join('|'))); }catch(err){ toast('저장하지 못했습니다: '+(err.code||err.message)); }
+  renderMy(); if(typeof paintMyCount==='function') paintMyCount(); }});
 
 // ---------- 고치기 (줄 안에서 바로 저장) ----------
 const tkKeyOf = el => { const li=el.closest?.('[data-tk]'); if(!li) return null; const [kind,rid,tid,day]=li.dataset.tk.split('|'); return {kind, rid, tid, day, li}; };

@@ -4557,7 +4557,7 @@ const etcMemoHTML = d => d && String(d.memo||'').trim() ? `<div class="etc-memo"
 // 마감 없는 업무 (2026-11-20): 날짜 없이 「마감 없음」에 모아 둠 · 이름을 누르면 고치기(「반복 없음」으로 바꾸면 마감일) · 체크하면 오늘 완료
 function etcLaterHTML(list){ if(!list.length) return '';   // 과업 줄 모양은 모두 같음 (js/mytask.js tkHTML, 2026-11-21)
   const today=opsToday();
-  return `<div class="etc-cat-h">마감 없음 <small>${list.length}개</small></div>` + tkListHTML(list.slice().sort((a,b)=>String(a.r.saved||'').localeCompare(String(b.r.saved||''))).map(o=>tkFromE(o, today))); }
+  return `<div class="etc-cat-h">마감 없음 <small>${list.length}개</small></div>` + tkListHTML(tkManual(list.slice().sort((a,b)=>String(a.r.saved||'').localeCompare(String(b.r.saved||''))).map(o=>tkFromE(o, today)))); }   // 2026-12-05 끌어서 바꾼 순서대로 (js/mytask.js tkManual)
 // 구분(개인예약 · 단체예약)에 직접 넣은 업무: 업무마다 한 줄 — 오늘 할 날이면 오늘(「오늘 마감」과 같은 줄), 아니면 안 한 지난 날 중 가장 이른 날, 없으면 다음 날짜
 // (2026-11-20 · 예전엔 반복 업무가 늘 가장 이른 안 한 날이라, 「오늘 마감」에서 오늘 것을 체크해도 이 목록은 어제 것이 남아 안 바뀐 것처럼 보였음)
 function etcDaysOf(c){ const today=opsToday();
@@ -4634,6 +4634,7 @@ document.addEventListener('change', async e=>{ const v=e.target.dataset && e.tar
     toast('과업을 완료로 표시했습니다.'); paintMyCount(); renderMy();
   }catch(err){ e.target.disabled=false; e.target.checked=false; toast('완료로 표시하지 못했습니다: '+(err.code||err.message)); } });
 function renderMy(){ paintMySet();
+  if(document.documentElement.classList.contains('sy-sorting')) return;   // 과업 줄을 끄는 중에는 다시 그리지 않음 (2026-12-05 · 30초마다 받아 올 때 끌던 줄이 사라지지 않게 — 놓으면 그때 다시 그림 · js/mytask.js)
   const me=savedOwner(), today=ymd(new Date()), past=$('#myPast').checked;
   $('#myTitle').textContent = me ? `나의 할일 · ${me}` : '나의 할일';
   if(!me){ $('#mySum').textContent=''; $('#myBody').innerHTML='<p class="hint">맨 위 초록 헤더의 <b>영업 담당</b>에 이름을 넣으면, 그 이름이 영업 담당인 예약을 모아 보여 줍니다.</p>'; return; }
@@ -5477,6 +5478,14 @@ async function etcSaveLead(v){ v=SY_ALERT.setLead(v); const me=savedOwner()||'',
 async function etcSaveAgain(v){ v=SY_ALERT.setAgain(v); const me=savedOwner()||'', now=new Date().toISOString(), old=etcCatRec();   // 2026-12-04 시각이 지난 뒤 다시 알림 간격 (내 개인업무목록 줄의 alertAgain)
   let prev={}; try{ prev=JSON.parse((old||{}).history||'{}')||{}; }catch(_){}
   const item={...(old||{}), id: old ? old.id : 'el'+tdHash(me), callType:'개인업무목록', saved:(old&&old.saved)||now, takenBy:me, owner:me, summary:(old&&old.summary)||'나의 할일 설정', history:JSON.stringify({...prev, lists: prev.lists || etcCats(), order: prev.order || [], alertAgain:v})};
+  await store.put(item); const i=cache.findIndex(x=>x.id===item.id); if(i>=0) cache[i]=item; else cache.push(item); }
+// 과업 순서 (2026-12-05 · 운영팀 「나의 할일에서 과업들 순서를 드래그로」 · js/mytask.js tkManual): 방금 끌어 놓은 목록의 과업 열쇠들(keys · 새 차례)을 내 개인업무목록 줄의 torder 에 끼워 저장
+//  그 목록에 없는 과업의 차례는 그대로 · keys 는 예전에 그 가운데 맨 앞이던 자리에 한 덩어리로 · 기록이 없어진 과업의 열쇠는 뺌 · 많아야 600개
+async function etcSaveTorder(keys){ const me=savedOwner()||'', now=new Date().toISOString(), old=etcCatRec();
+  let prev={}; try{ prev=JSON.parse((old||{}).history||'{}')||{}; }catch(_){}
+  const ids=new Set((cache||[]).map(r=>r.id)), set=new Set(keys), G=(Array.isArray(prev.torder) ? prev.torder : []).filter(k=>ids.has(String(k).split('|')[1]));
+  const at=G.findIndex(k=>set.has(k)), rest=G.filter(k=>!set.has(k)); rest.splice(at<0 ? rest.length : at, 0, ...keys);
+  const item={...(old||{}), id: old ? old.id : 'el'+tdHash(me), callType:'개인업무목록', saved:(old&&old.saved)||now, takenBy:me, owner:me, summary:(old&&old.summary)||'나의 할일 설정', history:JSON.stringify({...prev, lists: prev.lists || etcCats(), order: prev.order || [], torder: rest.slice(0, 600)})};
   await store.put(item); const i=cache.findIndex(x=>x.id===item.id); if(i>=0) cache[i]=item; else cache.push(item); }
 document.addEventListener('change', async e=>{ if(e.target.dataset?.alagain==null) return; await etcSaveAgain(e.target.value); alRepaint(); toast(`시각이 지난 뒤: ${SY_ALERT.againSay(SY_ALERT.again())}`); });
 document.addEventListener('change', async e=>{ if(e.target.dataset?.allead==null) return; await etcSaveLead(e.target.value); alRepaint(); toast(`시각을 넣은 과업: ${SY_ALERT.leadSay(SY_ALERT.lead())} 알림`); });
