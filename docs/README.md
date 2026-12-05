@@ -36,7 +36,7 @@
 | **사고현황 접수** (`accident.html`) | `js/accident.js` · `js/opsboard.js` · `css/accident.css` | [46 사고현황 접수](화면/46-사고현황-접수.md) |
 | **스마트스토어 발송 보고** (`ship.html`) | `js/ship.js` · `js/opsboard.js` | [03 메뉴](화면/03-메뉴.md) 의 운영보조 |
 | **근무일정표** (`work.html`) | `js/work.js` · `css/work.css` · `js/opslib.js` (근무일정표 묶음) | [근무일정표](화면/근무일정표.md) |
-| **유류비 지불증** (`fuel.html` · 테스트에만) | `js/fuel.js` · `css/fuel.css` | [유류비 지불증](화면/유류비-지불증.md) |
+| **유류비 지불증** (`fuel.html` · **2026-12-05 화면을 없앰** — 저장된 기록은 DB 에 그대로) | (지움 · 예전 `js/fuel.js` · `css/fuel.css`) | [유류비 지불증](화면/유류비-지불증.md) |
 | **근태 — 출근 · 퇴근 찍기** (머리줄 「퇴근 찍기」 · 첫 화면 「오늘 근태」) | `js/att.js` · `js/portal.js` (attHTML) | [근태](화면/근태.md) |
 | **재고관리** (`stock.html`) | `js/stockx.js` · `js/stock.js` | [27 재고관리](화면/27-재고관리.md) → [38 품목별 보기](화면/38-재고관리-품목별-보기.md) |
 | **홍보 기자 리스트** (`press.html`) | `js/press.js` | [31 홍보 기자 리스트](화면/31-홍보-기자-리스트.md) |

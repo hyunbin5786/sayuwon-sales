@@ -7,7 +7,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $utf8 = New-Object Text.UTF8Encoding $false
 $rx = [regex]'\?v=(\d{8}[a-z0-9]*)'
-$files = git -C $root -c core.quotepath=off ls-files '*.html' | ForEach-Object { Join-Path $root $_ }
+$files = git -C $root -c core.quotepath=off ls-files '*.html' | ForEach-Object { Join-Path $root $_ } | Where-Object { Test-Path -LiteralPath $_ }   # 방금 지운(아직 저장 안 한) HTML 은 건너뜀
 $cur = ''
 foreach ($f in $files) { foreach ($m in $rx.Matches([IO.File]::ReadAllText($f, $utf8))) { if ([string]::CompareOrdinal($m.Groups[1].Value, $cur) -gt 0) { $cur = $m.Groups[1].Value } } }
 $new = (Get-Date -Format 'yyyyMMdd') + 'a'

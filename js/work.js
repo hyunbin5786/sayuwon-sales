@@ -992,15 +992,16 @@
   //  + 휴가 · 근태 과업 (2026-12-03 운영팀 「알림에 더 추가 · 연차 · 대체휴무를 누르면 승인신청서(근태) · 출장을 누르면 출장 신청서 작성(넣은 날 마감) · 출장 품의서 작성(끝난 날 마감) · 구분은 근태 · 퇴근 찍기도 근태 구분 · 이 모든 내용은 꼭 알림에서 관리」)
   //   설정 줄 workcfg 의 lvTasks [{kind, t, due:'reg' 신청한 날 | 'd1p' 시작 전날 | 'd1' 시작 날 | 'd2p' 끝난 전날 | 'd2' 끝난 날}] (전날 둘은 2026-12-04 운영팀 「마감에 마감 전날」) (정하지 않았으면 LVT_DEF) · attOutTask (퇴근 찍기 과업 · false 면 끔 — js/opslib.js opsAttTasks 가 읽음)
   const ATT_CAT=SY_AUTO.listOf('lvt');   // 나의 할일 구분 (d.list) — 퇴근 찍기도 이 구분 탭에 (js/group/16-etc-tasks.js etcCatAllHTML)
-  const LVT_DEF=[{kind:'연차', t:'승인신청서(근태)', due:'reg'}, {kind:'대체 휴무', t:'승인신청서(근태)', due:'reg'}, {kind:'출장', t:'출장 신청서 작성', due:'reg'}, {kind:'출장', t:'출장 품의서 작성', due:'d2'}, {kind:'출장', t:'유류비 지불증', due:'d2', go:'fuel'}];
-  //  과업이 이어지는 곳 (go · 없으면 그 휴가 = work.html?open=) — 유류비 지불증 = 운영보조 「유류비 지불증」 화면 (2026-12-03 운영팀 「출장인 경우 유류비 지불증도 출장 마지막 날에 · 국내 출장에서는 당연히 필요」 · 휴가 신청에 국내 · 해외 구분이 없어 출장 모두) · 그 화면이 배포 사이트에서 가려져 있으면 과업을 만들지 않음
-  //   유류비 = 그 사람 · 출장 끝난 날로 채운 새 운행 줄 (같은 trip 으로 저장한 줄이 있으면 그 줄을 엶 · 유류비 화면 세션이 정한 주소 2026-12-03)
-  const LVT_GO={fuel:{page:'fuel.html', href:c=>`fuel.html?open=new&who=${encodeURIComponent(c.name)}&date=${c.d2}&trip=${encodeURIComponent(c.id)}`, src:'유류비'}};
-  const lvtGo = x => x && (LVT_GO[x.go] ? x.go : /유류비/.test(String(x.t||'')) ? 'fuel' : '');   //  표에서 손으로 넣은 「유류비 …」 줄도 그 화면으로
+  const LVT_DEF=[{kind:'연차', t:'승인신청서(근태)', due:'reg'}, {kind:'대체 휴무', t:'승인신청서(근태)', due:'reg'}, {kind:'출장', t:'출장 신청서 작성', due:'reg'}, {kind:'출장', t:'출장 품의서 작성', due:'d2'}];
+  //  과업이 이어지는 곳 (go · 없으면 그 휴가 = work.html?open=) — LVT_GO[go] = {page, href(c), src} · 지금은 따로 이어지는 화면이 없음
+  //   (2026-12-03 ~ 12-05 에는 출장의 「유류비 지불증」 과업이 유류비 화면 fuel.html 로 이어졌다 · 2026-12-05 운영팀 「아예 삭제」로 화면과 그 처음 과업을 없앰)
+  const LVT_GO={};
+  const lvtGo = x => x && LVT_GO[x.go] ? x.go : '';
   const lvtGoOff = x => { const g=LVT_GO[lvtGo(x)]; return !!g && typeof SY_DEV!=='undefined' && SY_DEV.off(g.page); };
   const LVT_DUE={reg:'신청한 날', d1p:'시작 전날', d1:'시작 날', d2p:'끝난 전날', d2:'끝난 날'};
-  //  이미 표를 저장해 둔 곳에는 나중에 더한 처음 값(유류비 지불증)이 없으므로 한 번 더해 보임 — 알림에서 저장하면 lvtFuel 이 남아 뺀 것도 그대로 (2026-12-03)
-  const lvtOf = () => !Array.isArray(cfg.lvTasks) ? LVT_DEF : cfg.lvtFuel || cfg.lvTasks.some(x=>lvtGo(x)==='fuel') ? cfg.lvTasks : [...cfg.lvTasks, ...LVT_DEF.filter(x=>x.go==='fuel')];
+  //  저장해 둔 표에 남은 예전 처음 값(유류비 지불증 · go 'fuel')은 읽을 때 뺌 — 그 화면을 없앴으므로 (2026-12-05 · 저장된 설정 줄은 고치지 않음 · 손으로 적어 넣은 줄은 그대로)
+  //   저장할 때 lvtFuel:true 는 그대로 적음 — 직원 브라우저에 남은 예전 화면이 그 처음 값을 다시 더해 보이지 않게
+  const lvtOf = () => !Array.isArray(cfg.lvTasks) ? LVT_DEF : cfg.lvTasks.filter(x=>!(x && x.go==='fuel'));
   let alOwn='', alBase='', lvtD=[], attOn=true;
   const cmHistOf = () => hist(CMID)||{};
   const cmRuleOf = () => ((cmHistOf().rules||[]).find(r=>r.id==='work')) || {};
