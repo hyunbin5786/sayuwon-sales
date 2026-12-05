@@ -145,10 +145,11 @@
   //  컴퓨터 왼쪽 멘트 목록(.m-nav · 칸 안에서 스크롤)이 누를 때마다 맨 위로 가던 것 → 왼쪽 목록 · 페이지 스크롤을 다시 그리기 전 값으로 되돌림
   //  다른 멘트를 고르거나 「＋ 멘트 추가」로 오른쪽 내용이 바뀐 때만: 내용의 맨 위가 가려져 있으면 그만큼만 올림 (왼쪽 목록은 머리줄 아래 붙어 있어 제자리)
   let drawnSel, drawnEdit;
-  function render(){ const nv=$('#list .m-nav'), navTop=nv ? nv.scrollTop : 0, y=scrollY, picked = drawnSel!==undefined && (sel!==drawnSel || (edit==='new' && drawnEdit!=='new'));
+  //  2026-12-05 컴퓨터는 페이지 스크롤 없이 오른쪽 내용(.m-detail)이 칸 안에서 스크롤 → 다시 그려도 그 자리 · 다른 멘트를 고르면 맨 위
+  function render(){ const nv=$('#list .m-nav'), navTop=nv ? nv.scrollTop : 0, dt0=$('#list .m-detail'), detTop=dt0 ? dt0.scrollTop : 0, y=scrollY, picked = drawnSel!==undefined && (sel!==drawnSel || (edit==='new' && drawnEdit!=='new'));
     draw(); drawnSel=sel; drawnEdit=edit;
     const nv2=$('#list .m-nav'); if(nv2) nv2.scrollTop=navTop;
-    let to=y; const d=$('#list .m-detail');
+    let to=y; const d=$('#list .m-detail'); if(d){ d.scrollTop = picked ? 0 : detTop; if(!picked && detTop){ const t0=Date.now(), go=()=>{ const d2=$('#list .m-detail'); if(!d2 || d2!==d) return; if(d2.scrollHeight-d2.clientHeight>=detTop){ d2.scrollTop=detTop; return; } if(Date.now()-t0<1500) setTimeout(go, 50); }; go(); } }   // 글 칸 높이가 저절로 맞춰지는 것(js/keepsize.js · 조금 뒤)을 기다렸다가 그 자리로
     if(picked && nv2 && d){ const top=d.getBoundingClientRect().top+scrollY-(parseFloat(getComputedStyle(nv2).top)||0); if(to>top) to=Math.max(0, top); }
     if(Math.abs(scrollY-to)>1) scrollTo(0, to); }
   function draw(){

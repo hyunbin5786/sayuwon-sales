@@ -133,3 +133,17 @@ main{max-width:1760px}
 .fill-f input.bad,.fill-f select.bad{border-color:var(--alert)}
 .fill-f .sy-sel{width:100%}
 .fill-f .sy-timesel select{height:36px}   /* 시간 빈칸 = 공통 시각 고르기 (SY.timeSel) · 높이는 옆 칸(.ef input 36)과 같게 */
+
+/* 컴퓨터는 페이지 전체 스크롤 없이 화면 높이에 맞춤 (2026-12-05 운영팀 「여기서는 스크롤이 될 필요가 없겠지 · 화면 전체 스크롤은 삭제」):
+   머리줄 · 제목 줄은 그대로, 왼쪽 멘트 목록과 오른쪽 내용만 각자 그 칸 안에서 스크롤. 휴대폰(700 이하)은 카드 목록 하나라 예전처럼 페이지 스크롤 */
+@media (min-width:701px){
+  html:has(.ment-list.md){height:100%;overflow:hidden}
+  body:has(.ment-list.md){height:100%;margin:0;display:flex;flex-direction:column;overflow:hidden}
+  body:has(.ment-list.md) > header{flex:none}
+  body:has(.ment-list.md) > main{flex:1;min-height:0;width:100%;box-sizing:border-box;display:flex;flex-direction:column;padding-bottom:16px}
+  main > .panel:has(.ment-list.md){flex:1;min-height:0;display:flex;flex-direction:column;margin-bottom:0}
+  main > .panel:has(.ment-list.md) > .b-head{flex:none}
+  .ment-list.md{flex:1;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}
+  .ment-list.md .m-nav{position:static;max-height:none;min-height:0;align-self:stretch}
+  .ment-list.md .m-detail{min-height:0;overflow-y:auto;padding:2px 4px 2px 2px}
+}
