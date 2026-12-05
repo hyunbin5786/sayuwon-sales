@@ -171,6 +171,7 @@ table.pt th{color:var(--muted);font-weight:500;font-size:var(--fs-11-5)}
 .new-btn{border:0;background:var(--white);color:var(--pine);border-radius:var(--r-7);padding:5px 14px;font:700 var(--fs-14) var(--sans);cursor:pointer;display:flex;gap:6px;align-items:center;box-shadow:var(--shadow-1)}
 .new-btn:hover{background:var(--gray-97a)}
 .new-btn kbd{font:500 var(--fs-11) var(--sans);color:var(--muted);background:var(--bg);border-radius:var(--r-4);padding:1px 5px}
+header .new-btn + .sy-albtn{margin-left:0}   /* 「＋ 새 응대」는 머리줄 오른쪽 「알림」 바로 왼쪽 (2026-12-05 운영팀 「새응대 버튼도 알림 바로 좌측에 · 왜 중앙에」 — 알림의 margin-left:auto 가 둘 사이를 벌려 가운데에 떠 있었음) */
 .task-h .tsave{margin-left:auto;flex:none;border:1px solid var(--pine);background:var(--pine);color:var(--white);cursor:pointer;font:var(--fs-12) var(--sans);padding:3px 8px;border-radius:var(--r-5)}
 .task-h .tsave:hover{background:var(--green-25);border-color:var(--green-25)}
 .task-h .tsave + .del{margin-left:0}   /* 과업마다 「저장」 (자동 저장도 그대로) */
