@@ -23,22 +23,26 @@
 
   let rows=[], cfg={eff:DEF_EFF, log:[], item:null}, members=[], loaded=false, busy=false, editId=null, base='', mode='trip', TH=null;
 
-  // ---------- 팀 (2026-12-05 운영팀 「유류비 지불도 팀 단위로 · 내가 속한 팀의 것만」) ----------
-  //  줄마다 d.team = 팀 id (새 줄 = 사용자와 내가 같이 속한 팀 · 없으면 내 첫 팀)
-  //  d.team 이 없거나 지운 팀인 예전 줄(팀 단위 전에 적은 것 · 엑셀에서 옮긴 것) = 예전 줄 사용자들이 가장 많이 속한 팀 하나로 셈 —
-  //    사용자가 지금 다른 팀으로 옮겼거나 멤버에서 빠져도 그 기록은 그때 팀에 그대로 남음 (2026-12-05 운영팀 「그 때까지는 이 팀 소속이어서 기록은 계속 남아 있어야」)
-  //  보이는 줄 = 내 팀(여럿이면 그 팀들 모두)의 줄 · 내가 아무 팀에도 없거나 팀 자료가 없으면 모두 · 팀을 알 수 없는 줄은 모두에게
+  // ---------- 팀 (2026-12-05 운영팀 「유류비 지불도 팀 단위로」 → 같은 날 「팀 명에 대한 드롭다운 · 그 팀이 아닌 사람은 그 팀 엑셀에서 안 보이게」) ----------
+  //  줄마다 d.team = 팀 id (새 줄 = 고른 팀 · 「모든 팀 / 팀 없음」을 보고 있으면 사용자와 내가 같이 속한 팀 → 내 첫 팀)
+  //  d.team 이 없거나 지운 팀인 예전 줄(팀 단위 전에 적은 것 · 엑셀에서 옮긴 것) = 사용자가 지금 속한 팀으로 셈 · 아무 팀에도 없으면 「팀 없음」
+  //  위 「팀」 고르기(#fTeam) = 그 팀의 줄만 (목록 · 잔여량 · 사용자 고르기 · 엑셀) · 처음은 내 첫 팀(팀이 없으면 모든 팀) · 다른 팀 · 팀 없음 · 모든 팀도 고를 수 있음 — 기록은 지우지 않음
+  const ALL='*', NONE='-';
   const myTeams = () => TH && user.name ? SY_TEAM.of(TH, user.name) : [];
   const teamIds = th => new Set(th ? SY_TEAM.list(th).map(t=>t.id) : []);
-  const oldTeamOf = (list, th) => { const V=teamIds(th), n={}; if(!th) return '';
-    list.forEach(x=>{ if(x.d.team && V.has(x.d.team)) return; SY_TEAM.of(th, String(x.d.who||'').trim()).forEach(id=>{ n[id]=(n[id]||0)+1; }); });
-    return Object.keys(n).sort((a,b)=>n[b]-n[a])[0] || ''; };
-  let OT={rows:null, th:null, id:''};
-  const oldTeam = () => { if(OT.rows!==rows || OT.th!==TH) OT={rows, th:TH, id:oldTeamOf(rows, TH)}; return OT.id; };
-  const rowTeams = d => d.team && teamIds(TH).has(d.team) ? [d.team] : (oldTeam() ? [oldTeam()] : []);
-  const visible = x => { const M=myTeams(); if(!M.length) return true; const T=rowTeams(x.d); return !T.length || T.some(id=>M.includes(id)); };
+  const rowTeams = d => d.team && teamIds(TH).has(d.team) ? [d.team] : (TH ? SY_TEAM.of(TH, String(d.who||'').trim()) : []);
+  const pick = () => $('#fTeam').value || ALL;
+  const visible = x => { const t=pick(); if(t===ALL) return true; const T=rowTeams(x.d); return t===NONE ? !T.length : T.includes(t); };
   const vis = () => rows.filter(visible);
   const teamFor = who => { const M=myTeams(), W=TH ? SY_TEAM.of(TH, who) : []; return W.find(id=>M.includes(id)) || M[0] || W[0] || ''; };
+  let teamSet=false;   // 처음 한 번만 내 팀으로 맞춤 (그 뒤로는 사람이 고른 팀 그대로)
+  function paintTeam(){ const sel=$('#fTeam'), cur=sel.value, T=TH ? SY_TEAM.list(TH) : [], M=myTeams();
+    const L=[...T.filter(t=>M.includes(t.id)), ...T.filter(t=>!M.includes(t.id))], none=rows.some(x=>!rowTeams(x.d).length);
+    sel.innerHTML = L.map(t=>`<option value="${esc(t.id)}">${esc(t.name||t.id)}</option>`).join('') + (none ? `<option value="${NONE}">팀 없음</option>` : '') + `<option value="${ALL}">모든 팀</option>`;
+    const ok = v => [...sel.options].some(o=>o.value===v);
+    sel.value = !teamSet && loaded ? (M.find(ok) || ALL) : ok(cur) ? cur : (M.find(ok) || ALL);
+    if(loaded) teamSet=true; sel.hidden = !T.length; }
+  const teamName = id => id===ALL ? '' : id===NONE ? '팀 없음' : ((TH ? SY_TEAM.list(TH) : []).find(t=>t.id===id)||{}).name || '';
   //  주유만 한 줄 = d.kind 'fuel' (2026-12-05 「＋ 주유」 단추) · 예전 줄은 이동거리 없이 사용량만 있으면 주유
   const kindOf = d => d.kind==='fuel' || (d.kind!=='trip' && !num(d.dist) && num(d.used)>0) ? 'fuel' : 'trip';
 
@@ -72,7 +76,7 @@
     sel.innerHTML='<option value="">사용자 전체</option>'+names.map(n=>`<option${n===cur?' selected':''}>${esc(n)}</option>`).join(''); if(cur && !names.includes(cur)) sel.value=''; }
   function render(){
     $('#effBtn').textContent=`이동 기준 ${fmt(cfg.eff)}km/L`;
-    paintWho();
+    paintTeam(); paintWho();
     const V=vis(), S=sums(V), w=$('#fWho').value;
     $('#sum').innerHTML = !loaded ? SY.skel('table', 3, {cols:4}) : !S.length ? '<p class="fl-empty">기록이 없습니다</p>' :
       `<div class="tw"><table class="fl-s"><thead><tr><th>사용자</th><th class="num">경비(L)</th><th class="num">사용량(L)</th><th class="num">잔여량(L)</th></tr></thead><tbody>${
@@ -139,7 +143,8 @@
       if(editId && !old) throw Object.assign(new Error('gone'), {code:'gone'});
       const now=new Date().toISOString(), eff = old ? (num(old.d.eff)||DEF_EFF) : cur.cfg.eff;
       const d={...(old?old.d:{}), date:f.date, who:f.who, from:f.from, to:f.to, oneway:f.oneway===''?'':num(f.oneway), round:f.round, dist:f.dist===''?'':num(f.dist), refuel:f.refuel, used:f.used===''?'':num(f.used), eff, kind:mode};
-      if(!d.team || !teamIds(cur.th).has(d.team)){ TH=cur.th; const t = old ? oldTeamOf(cur.rows, cur.th) || teamFor(d.who) : teamFor(d.who); if(t) d.team=t; }   // 팀 (새 줄 = 사용자와 내가 같이 속한 팀 · 팀이 없던 예전 줄 = 그때 팀)
+      if(!d.team || !teamIds(cur.th).has(d.team)){ TH=cur.th; const sel=pick(), real=sel!==ALL && sel!==NONE && teamIds(cur.th).has(sel) ? sel : '';   // 팀 (새 줄 = 고른 팀 · 팀이 없던 예전 줄 = 사용자의 지금 팀 — 고쳐도 그 팀에 남게 적어 둠)
+        const t = old ? (rowTeams(old.d)[0] || real) : (real || teamFor(d.who)); if(t) d.team=t; }
       if(!old && openEdit.trip) d.trip=openEdit.trip;
       const c=calc(d), what = old ? '고침' : '추가', log=[...(old?old.log:[]), {at:now, by:user.name||'', what}].slice(-60);
       const item={...(old?old.r:{}), id: old ? old.r.id : newId(), callType:TYPE, saved:(old && old.r.saved)||now, takenBy:(old && old.r.takenBy)||user.name||'', owner:d.who,
@@ -202,6 +207,7 @@
       const put = (ref, v, o) => { const c=ws.getCell(ref); c.value=v; o=o||{}; if(o.b||o.h){ c.font={bold:true}; } if(o.h){ c.fill={type:'pattern', pattern:'solid', fgColor:head}; c.alignment={horizontal:'center', vertical:'middle'}; } if(o.box) c.border=box; if(o.fmt) c.numFmt=o.fmt; if(o.c) c.alignment={horizontal:'center', vertical:'middle'}; return c; };
       // 제목 · 이동 기준
       ws.mergeCells('F2:H4'); put('F2', '유류비 지불증'); ws.getCell('F2').font={bold:true, size:16}; ws.getCell('F2').alignment={horizontal:'center', vertical:'middle'};
+      if(teamName(pick())){ put('B7', '◎ 팀', {b:1}); put('C7', teamName(pick())); }   // 어느 팀의 지불증인지
       put('B8', '◎ 이동기준', {b:1}); put('C8', cfg.eff, {fmt:'0.0"km/L"'});
       // 운행 표 (B10 ~)
       const H=['출장일시','연비','사용자','출발지','목적지','편도','이동거리','경비(주유 L)','주유일시','사용량(L)','잔여량(L)'];
@@ -225,7 +231,7 @@
       const cnt=new Map(); list.forEach(x=>{ const p=String(x.d.to||'').trim(), km=num(x.d.oneway); if(p && km){ const o=cnt.get(p)||{n:0, km}; o.n++; o.km=km; cnt.set(p, o); } });
       const top=[...cnt.entries()].sort((a,b)=>b[1].n-a[1].n).slice(0,12);
       if(top.length){ put('R2', '구분', {h:1, box:1}); put('S2', '편도거리', {h:1, box:1}); top.forEach(([p,o], i)=>{ put('R'+(3+i), p, {box:1}); put('S'+(3+i), o.km, {box:1, fmt:'0.0#"km"', c:1}); }); }
-      saveBlob(new Blob([await wb.xlsx.writeBuffer()], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), `유류비지불증_${today()}.xlsx`);
+      saveBlob(new Blob([await wb.xlsx.writeBuffer()], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), `유류비지불증_${teamName(pick()) ? teamName(pick()).replace(/[\\/:*?"<>|\s]+/g,'')+'_' : ''}${today()}.xlsx`);
       toast('엑셀을 내려받았습니다'); }
     catch(e){ toast('내려받지 못했습니다: '+(e.message||e)); }
     finally{ b.disabled=false; } };
@@ -235,7 +241,7 @@
   $('#fuelBtn').onclick = () => openEdit(null, null, 'fuel');
   $('#body').addEventListener('click', e=>{ const tr=e.target.closest('tr[data-id]'); if(!tr) return; const x=rows.find(r=>r.r.id===tr.dataset.id); if(x) openEdit(x); });
   $('#sum').addEventListener('click', e=>{ const tr=e.target.closest('tr[data-who]'); if(!tr) return; const s=$('#fWho'); s.value = s.value===tr.dataset.who ? '' : tr.dataset.who; render(); });
-  $('#fWho').addEventListener('change', render); $('#q').addEventListener('input', render);
+  $('#fWho').addEventListener('change', render); $('#fTeam').addEventListener('change', ()=>{ $('#fWho').value=''; render(); }); $('#q').addEventListener('input', render);
   try{ SY.live.onRev(()=>{ if($('#editModal').hidden && !busy) load(); }); }catch(_){}
   // 머리줄(초록 띠) 높이 → --fl-hd: 넓은 PC 에서 본문이 그 아래 화면 높이에 딱 맞게 (css/fuel.css · 글자 크기 · 폭이 바뀌어도)
   { const hd=document.querySelector('body > header'), set=()=>document.documentElement.style.setProperty('--fl-hd', (hd ? hd.offsetHeight : 0)+'px');

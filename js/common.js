@@ -428,7 +428,6 @@ const SY = Object.freeze({
 const SY_DEV = (function(){
   const DEV_PAGES = {
     'stock.html':'재고관리', 'press.html':'홍보 기자 리스트', 'manual.html':'고객 응대 매뉴얼',
-    'fuel.html':'유류비 지불증',   // 2026-12-03 첫 판 (운영팀이 나중에 발전시킨 뒤 배포)
   };
   const host=location.hostname, path=location.pathname;
   const isLocal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host) || /\.localhost$/.test(host);

@@ -5,6 +5,7 @@ main.fl-main{display:flex;flex-direction:column;align-items:stretch;max-width:15
 .save-st.ok{color:var(--pine)}.save-st.bad{color:var(--alert)}
 .fl-q{height:var(--field-h);width:240px;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;font:400 var(--fs-13) var(--sans);color:var(--ink);background:var(--white)}
 .fl-who{width:150px}
+.fl-team{width:130px}
 .fl-empty{margin:0;color:var(--muted);font-size:var(--fs-13)}
 
 /* 위 「유류비 잔여량」 — 사람마다 한 줄 · 누르면 그 사람만 */
@@ -55,7 +56,7 @@ main.fl-main{display:flex;flex-direction:column;align-items:stretch;max-width:15
 @media (max-width:700px){
   .panel h2 .right{width:100%;margin-left:0}
   .panel h2 .right > *{flex:1 1 auto}
-  .fl-q,.fl-who{width:100%}
+  .fl-q,.fl-who,.fl-team{width:100%}
   .fl-q{flex-basis:100%}
   .fl-sum-box h2 .right{width:auto;margin-left:auto}
   .fl-s{width:100%;min-width:0}
