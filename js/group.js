@@ -2044,9 +2044,11 @@ function merged(){
   // 개인고객 화면에서 이 브라우저로 고친 통화 (과업 체크 등): 시트에 아직 안 올라갔거나 시트를 다시 받기 전이면 그 내용을 씀
   const pp = readJSON('sayuwon_personal_pending',[]), pc = readJSON('sayuwon_personal_cache',[]);
   // 개인고객 화면이 시트에 올린 뒤 다시 받은 내용(_localAt 없음, updated 가 더 새로움)도 이 화면이 가진 옛 내용보다 먼저
-  [...pc, ...pp.filter(p=>p.action==='put').map(p=>p.item)].forEach(x=>{ if(!x || !x.id) return; const t=String(x._localAt || (x.callType==='개인고객' && x.updated) || ''); if(!t) return; const s=m.get(x.id);
-    if(!s || String(s.updated||'') < t) m.set(x.id, x); });
-  pp.forEach(p=>{ if(p.action==='delete') m.delete(p.id); });
+  //  2026-12-05: 서버 목록에 없는 통화는 아직 올리는 중(저장 대기)인 것만 더함 — 예전엔 개인고객 화면 사본에 남은 것을 모두 되살려, 삭제한 통화(이 브라우저 · 다른 PC 에서 지운 것)의 과업이 나의 할일 · 첫 화면 「오늘까지」에 계속 떴음
+  const ppPut=new Set(pp.filter(p=>p.action==='put' && p.item).map(p=>p.item.id)), ppDel=new Set(pp.filter(p=>p.action==='del' || p.action==='delete').map(p=>p.id));   // 개인고객 화면의 삭제 대기는 'del' (예전엔 'delete' 만 봐서 안 빠졌음)
+  [...pc, ...pp.filter(p=>p.action==='put').map(p=>p.item)].forEach(x=>{ if(!x || !x.id || x.deleted || ppDel.has(x.id)) return; const t=String(x._localAt || (x.callType==='개인고객' && x.updated) || ''); if(!t) return; const s=m.get(x.id);
+    if(s ? String(s.updated||'') < t : ppPut.has(x.id)) m.set(x.id, x); });
+  ppDel.forEach(id=>m.delete(id));
   return SY.live.apply([...m.values()]);   // 다른 화면이 방금 저장 · 삭제한 기록 (바로 알리기 · js/common.js SY.live, 2026-11-23)
 }
 // 다른 화면(다른 탭 · 나의 할일 팝업 · 개인고객 화면)이 기록을 저장 · 삭제하면 그 순간 받아 다시 그림 (2026-11-23) — 서버에서 다시 받기(30초마다)를 기다리지 않음

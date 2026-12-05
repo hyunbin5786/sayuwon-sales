@@ -528,6 +528,7 @@ $('#pdelOk').onclick=()=>{
   h.h=[...(Array.isArray(h.h)?h.h:[]), {t:now, by:user.name||'', what:`[삭제] ${why}`}];
   put({...r, history:JSON.stringify(h), saved:now});   // 사유를 먼저 남기고
   pending.push({action:'del', id:r.id}); writeJSON(PEND_LS,pending); items=items.filter(x=>x.id!==r.id);   // 그다음 삭제
+  writeJSON(CACHE_LS, items.slice(-500)); SY.live.post({t:'del', id:r.id}); paintMyCount();   // 2026-12-05: 이 브라우저 사본에서도 빼고 다른 창(첫 화면 · 나의 할일 · 과업 계산 창)에 바로 알림 — 예전엔 사본 · 「방금 저장」 알림에 남아 나의 할일에 과업이 계속 떴음
   if(cur && cur.id===r.id){ cur=null; form=blankForm(); saved=JSON.stringify(form); paintForm(true); }
   closePdel(); renderLists(); if(!$('#allModal').hidden) renderAll(); flush(); toast(`삭제했습니다 · ${why}`);
 };

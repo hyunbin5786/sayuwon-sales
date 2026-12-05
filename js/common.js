@@ -393,6 +393,7 @@ const SY = Object.freeze({
     const startWatch = () => { if(watching) return; watching=true;
       if(navigator.locks && navigator.locks.request) navigator.locks.request('sy-watch', watchLoop).catch(()=>{}); else watchLoop(); };
     const idOf = m => m.t==='del' ? m.id : (m.item || {}).id;
+    const pendDel = () => { const s=new Set(); ['sayuwon_personal_pending', 'sayuwon_intake_pending'].forEach(k=>{ try{ (JSON.parse(localStorage.getItem(k)||'[]')||[]).forEach(p=>{ if(p && (p.action==='del' || p.action==='delete') && p.id) s.add(p.id); }); }catch(_){} }); return s; };   // 저장 대기 중인 삭제 (apply)
     const take = m => { const id=idOf(m); if(!id) return false; over.set(id, {m, at:Date.now()}); return true; };
     try{ ch=new BroadcastChannel('sy-live'); ch.onmessage = e => { const m=e.data; if(m && m.t==='rev'){ fireRev(); return; } if(!m || !take(m)) return; subs.forEach(f=>{ try{ f(m); }catch(_){} }); }; }catch(_){ ch=null; }
     const patch = async m => { try{ const st=await SY.idb.get('sy_list_v1'); if(!st || !Array.isArray(st.items)) return; const id=idOf(m), i=st.items.findIndex(x=>x.id===id);
@@ -402,12 +403,14 @@ const SY = Object.freeze({
       post: m => { if(!take(m)) return; try{ ch && ch.postMessage(JSON.parse(JSON.stringify(m))); }catch(_){} patch(m); },
       on: f => { subs.push(f); },
       onRev: f => { revSubs.push(f); startWatch(); },
-      apply: items => { if(!over.size) return items; const now=Date.now(), map=new Map((items||[]).map(x=>[x.id, x]));
+      //  2026-12-05: 이 브라우저에서 지우고 아직 서버로 못 보낸 기록(단체 · 개인고객 화면의 저장 대기 'del')도 뺌 — 지운 화면을 바로 떠나면 삭제가 다음에 그 화면을 열 때까지 대기열에만 있어, 첫 화면 · 나의 할일에 과업이 남았음
+      apply: items => { const gone=pendDel(); if(!over.size && !gone.size) return items; const now=Date.now(), map=new Map((items||[]).map(x=>[x.id, x]));
         over.forEach((o, id)=>{ const s=map.get(id), stamp = s ? String(s.updated||'') : null;
           if(o.base===undefined) o.base=stamp;
           if(now-o.at > 300000 || stamp!==o.base){ over.delete(id); return; }   // 5분이 지났거나 서버가 그 뒤에 바뀐 줄을 줌 → 서버 것
           if(s && s._pending) return;   // 이 화면이 아직 올리는 중인 것이 더 새것
           if(o.m.t==='del') map.delete(id); else map.set(id, s ? {...s, ...o.m.item, updated:s.updated} : o.m.item); });
+        gone.forEach(id=>map.delete(id));
         return [...map.values()]; },
     }; })(),
 });
