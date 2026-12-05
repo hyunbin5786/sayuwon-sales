@@ -357,19 +357,19 @@
     if(r.done) return `<td class="c-own">${o ? esc(o) : '<span class="cx-none">—</span>'}</td>`;
     return `<td class="c-own">${ownerBtn(o, `data-own="${esc(r.id)}"`, 'cx-ownsel')}</td>`; };
   // 상태 칸 (2026-11-30 운영팀 「처리 열 삭제 · 상태에서 처리 전을 눌러 처리 완료로」): 「처리 전」 단추 → 처리 완료 창 · 「✓ 처리 완료」 단추 → 처리 전으로 되돌리기
-  //  아래에 처리한 사람 · 시각 · (담당자 대신 처리면) 사유 · 「메모 n」 단추(누르면 메모 창)
+  //  아래에 처리한 사람 · 시각 · (담당자 대신 처리면) 사유
   //  2026-11-30: 「처리 전」은 체크 칸 모양(빈 네모) — 마우스를 올리면 초록으로 채워지고 「처리 완료로」 · 「처리 완료」는 초록 네모에 ✓
   // 메모 여러 개 (2026-11-30 · r.memos = [{at, by, text}]) — 예전 한 줄 메모(r.memo · done.memo)는 첫 메모로 보임
   const memosOf = r => Array.isArray(r.memos) ? r.memos : [r.memo, r.done && r.done.memo].filter(Boolean).slice(0,1).map(text=>({text, at:'', by:''}));
-  const stCell = r => { const id=esc(r.id), n=memosOf(r).length, P=r.done && r.done.proxy;
+  const stCell = r => { const id=esc(r.id), P=r.done && r.done.proxy;
     return `<td class="c-st">` + (r.done
       ? `<button type="button" class="cx-st cx-tg ok" data-undo="${id}" title="누르면 처리 전으로 되돌리기"><span class="cx-box" aria-hidden="true">✓</span>처리 완료</button><small class="cx-dn">${esc(r.done.by||'')}${r.done.at?` · ${esc(atLab(r.done.at))}`:''}</small>${P?`<small class="cx-dn">${esc(P.for||'담당자')} 대신 · ${esc(P.why||'')}</small>`:''}`
       : `<button type="button" class="cx-st cx-tg" data-done="${id}" title="누르면 처리 완료"><span class="cx-box" aria-hidden="true"></span><span class="t1">처리 전</span><span class="t2">처리 완료로</span></button>`)
-      + `<button type="button" class="btn sm line-g cx-mb" data-memo="${id}">메모${n?` <b class="cx-mn">${n}</b>`:''}</button></td>`; };
+      + `</td>`; };
   function card(r){
     const miss=r.done ? [] : missOf(r), mk=new Set(miss.map(m=>MISS_ROW[m]).filter(k=>k!=='doc'));   // 증빙 서류는 「빠짐」으로 칠하지 않음 (받을 예정이면 올리기 단추만 · 2026-11-30)
     const cut = r.kind==='부분 취소' && r.cnt ? partTxt(r.cnt, r.ppl) : (r.amt||'');
-    // 「취소 사유 및 내용」 칸 (2026-12-05 운영팀 「메모가 중요 · 표에 띄우기」): 사유(굵게) + 내용 + 메모들(쓴 사람 · 시각) — 메모 추가는 상태 칸의 「메모」 단추 그대로
+    // 「취소 사유 및 내용」 칸 (2026-12-05 운영팀 「메모가 중요 · 표에 띄우기」): 사유(굵게) + 내용 + 메모들(쓴 사람 · 시각)
     const why=[r.why && `<b>${esc(r.why)}</b>`, r.whyTxt && `<span class="cx-wt">${esc(r.whyTxt)}</span>`, ...memosOf(r).map(m=>`<span class="cx-wm">${esc(m.text)}${m.by||m.at?`<small>${esc([m.by, m.at && atLab(m.at)].filter(Boolean).join(' · '))}</small>`:''}</span>`)].filter(Boolean).join('');
     const td=(k, html, cls='') => `<td class="${cls}${mk.has(k)?' m':''}">${html || (mk.has(k) ? '<span class="cx-gap">빠짐</span>' : '<span class="cx-none">—</span>')}</td>`;
     const up=`<label class="btn sm ${r.doc==='받을 예정' && !(r.files||[]).length ? 'primary' : 'line-g'} cx-upb${cardUp===r.id?' busy':''}">${cardUp===r.id?'올리는 중…':(r.files||[]).length?'더 올리기':'증빙 올리기'}<input type="file" data-cxup="${esc(r.id)}" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple hidden${cardUp?' disabled':''}></label>`;
@@ -403,22 +403,14 @@
     const tr=e.target.closest && e.target.closest('#list tr[data-id]');
     if(tr && !e.target.closest('button, a, input, select, label, textarea')){ const r=reqs.find(x=>x.id===tr.dataset.id); if(r){ openEdit(r); return; } }
     const d=e.target.closest && e.target.closest('[data-done]'); if(d){ const r=reqs.find(x=>x.id===d.dataset.done); if(r) openDone(r); return; }
-    const mb=e.target.closest && e.target.closest('[data-memo]'); if(mb){ const r=reqs.find(x=>x.id===mb.dataset.memo); if(r) openMemo(r); return; }
     const u=e.target.closest && e.target.closest('[data-undo]'); if(u){ const r=reqs.find(x=>x.id===u.dataset.undo); if(!r) return;
       ask(`<p><b>${esc(r.name)}</b> 취소 요청을 다시 <b>처리 전</b>으로 돌릴까요?</p>`, '되돌리기', ()=>change(list=>list.map(x=>x.id===r.id ? {...x, done:null} : x), '처리 전으로 돌렸습니다.')); }
   });
-  // ---------- 처리 메모 창 · 처리 완료 창 (2026-11-30) ----------
+  // ---------- 처리 완료 창 (2026-11-30 · 메모 창은 2026-12-05 없앰 — 이미 적힌 메모 r.memos 는 「취소 사유 및 내용」 칸에 그대로 보임) ----------
   let popFor=null;
-  const popClose = () => { $('#memoModal').hidden=true; $('#doneModal').hidden=true; popFor=null; };
-  document.querySelectorAll('#memoModal, #doneModal').forEach(M=>M.addEventListener('click', e=>{ if(e.target===M || e.target.closest('[data-popx]')) popClose(); }));
-  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && (!$('#memoModal').hidden || !$('#doneModal').hidden)){ e.preventDefault(); popClose(); } });
-  // 메모 창: 지금까지의 메모(오래된 것부터 · 적은 사람 · 시각) + 새 메모 「추가」 (바로 저장 · 지우지 않음)
-  const paintMemos = r => { const L=memosOf(r); $('#memoList').innerHTML = L.length ? L.map(m=>`<li><p>${esc(m.text)}</p><small>${esc(m.by||'')}${m.at?` · ${esc(atLab(m.at))}`:''}</small></li>`).join('') : '<li class="cx-none">메모가 없습니다.</li>'; };
-  function openMemo(r){ popFor=r; paintMemos(r); $('#memoIn').value=''; $('#memoModal').hidden=false; setTimeout(()=>$('#memoIn').focus(),0); }
-  $('#memoSave').onclick=async()=>{ const r=popFor; if(!r) return; const v=$('#memoIn').value.trim(); if(!v){ $('#memoIn').focus(); return; }
-    const m={at:new Date().toISOString(), by:user.name||'', text:v}; $('#memoSave').disabled=true;
-    const ok=await change(list=>list.map(x=>x.id===r.id ? {...x, memos:[...memosOf(x), m]} : x), '메모를 추가했습니다.');
-    $('#memoSave').disabled=false; if(ok){ const nr=reqs.find(x=>x.id===r.id); if(nr){ popFor=nr; paintMemos(nr); } $('#memoIn').value=''; } };
+  const popClose = () => { $('#doneModal').hidden=true; popFor=null; };
+  document.querySelectorAll('#doneModal').forEach(M=>M.addEventListener('click', e=>{ if(e.target===M || e.target.closest('[data-popx]')) popClose(); }));
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#doneModal').hidden){ e.preventDefault(); popClose(); } });
   // 처리 완료: 담당자가 아닌 사람이 처리하면 「담당자 대신 처리」가 체크돼 있고 사유를 꼭 적음 (체크를 풀 수도 있음)
   const syncProxy = () => { $('#proxyWhyBox').hidden=!$('#proxyCk').checked; $('#doneErr').hidden=true; };
   $('#proxyCk').addEventListener('change', ()=>{ syncProxy(); if($('#proxyCk').checked) setTimeout(()=>$('#proxyWhy').focus(),0); });
@@ -475,5 +467,5 @@
     if(!r){ toast('그 취소 요청을 찾지 못했습니다.'); return; } if(r.done){ flt='all'; setSeg('flt','all'); render(); } openEdit(r);
     hitId=id; render(); setTimeout(()=>{ const tr=document.querySelector(`tr[data-id="${CSS.escape(id)}"]`); if(tr) tr.scrollIntoView({block:'nearest'}); }, 50); }
   syncKind(); syncDoc(); syncAcc(); syncPay(); resetForm(); render(); load();
-  setInterval(()=>{ if(!document.hidden && loaded && !busy && !cardUp) fetchAll().then(r=>{ const ae=document.activeElement; if(ae && (ae.classList.contains('cx-memo') || ae.classList.contains('cx-ownsel') || document.querySelector('.whopop:not([hidden])'))) return; reqs=r.rows; render(); }).catch(()=>{}); }, 30000);   // 30초마다 새 요청 · 처리 받아 옴
+  setInterval(()=>{ if(!document.hidden && loaded && !busy && !cardUp) fetchAll().then(r=>{ const ae=document.activeElement; if(ae && (ae.classList.contains('cx-ownsel') || document.querySelector('.whopop:not([hidden])'))) return; reqs=r.rows; render(); }).catch(()=>{}); }, 30000);   // 30초마다 새 요청 · 처리 받아 옴
 })();
