@@ -6,10 +6,10 @@
 <title>예약 취소 요청 · 사유원 운영 보조 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261205zq">
-<link rel="stylesheet" href="css/prep.css?v=20261205zq">
-<link rel="stylesheet" href="css/cancel.css?v=20261205zq">
-<link rel="stylesheet" href="css/menu.css?v=20261205zq">
+<link rel="stylesheet" href="css/tokens.css?v=20261205zr">
+<link rel="stylesheet" href="css/prep.css?v=20261205zr">
+<link rel="stylesheet" href="css/cancel.css?v=20261205zr">
+<link rel="stylesheet" href="css/menu.css?v=20261205zr">
 </head>
 <body>
 <!-- 고객 응대 보조 · 예약 취소 요청 (2026-11-19): 직원이 취소 담당자에게 예약 취소 처리를 요청 → 담당자가 처리 완료 표시.
@@ -35,6 +35,8 @@
       <div class="cx-erp"><label class="grow">전산 예약 붙여넣기
         <textarea id="fErp" rows="3" placeholder="전산 예약 화면 전체를 붙여 넣기"></textarea></label>
         <p class="cx-erp-ok bad" id="fErpErr" role="alert" hidden></p></div>
+      <!-- 2026-12-05: 여기부터(방문일 ~ 보내기)만 스크롤 · 위의 전산 예약 붙여넣기는 늘 보임 -->
+      <div class="cx-scroll">
       <div class="cx-row">
         <label>방문일 <input type="date" id="fDate"></label>
         <div class="cx-f"><span class="lb">예약 사이트</span><span class="seg" id="fSite"><button type="button" data-v="홈페이지" class="on">홈페이지</button><button type="button" data-v="네이버">네이버</button><button type="button" data-v="키오스크">키오스크</button><button type="button" data-v="기타">기타</button></span></div>
@@ -80,6 +82,7 @@
         <label class="grow">담당자 <input type="hidden" id="fOwner"><span id="fOwnerBox"></span></label>
       </div>
       <div class="cx-btns"><button type="button" class="btn" id="fReset">비우기</button><button type="button" class="btn" id="fEditCancel" hidden>고치기 그만</button><button type="button" class="btn primary" id="fSend">취소 요청 보내기</button></div>
+      </div>
     </div>
   </section>
 
@@ -117,8 +120,8 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="js/common.js?v=20261205zq"></script>
-<script src="js/cancel.js?v=20261205zq"></script>
-<script src="js/menu.js?v=20261205zq"></script>
+<script src="js/common.js?v=20261205zr"></script>
+<script src="js/cancel.js?v=20261205zr"></script>
+<script src="js/menu.js?v=20261205zr"></script>
 </body>
 </html>
