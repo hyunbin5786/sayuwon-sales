@@ -57,7 +57,7 @@ $('#loginForm').addEventListener('submit', async e=>{
   setLS(USER_KEY, JSON.stringify({name, emp, at:new Date().toISOString(), setup}));
   setLS('sayuwon_owner', name);   // 단체 화면의 영업 담당
   setLS('sy_sender', name);       // 견적서 담당
-  //  근태: 로그인한 시각으로 출근 (2026-12-01 운영팀 「출근찍기는 운영 보조 시스템을 로그인한 시각으로 자동으로」 · 그날 출근이 이미 있으면 그대로 · js/opslib.js opsAttPunch)
+  //  근태: 로그인한 시각으로 출근 (2026-12-01 운영팀 「출근찍기는 운영 시스템을 로그인한 시각으로 자동으로」 · 그날 출근이 이미 있으면 그대로 · js/opslib.js opsAttPunch)
   //   배포 사이트에서는 근무일정표(DEV_PAGES)를 가리는 동안 안 함 · 못 찍어도 로그인은 그대로 (5초까지만 기다림)
   if(!devOff('work.html') && typeof opsAttPunch==='function'){ err.textContent='출근을 찍는 중…';
     await Promise.race([opsAttPunch(name, 'in', '로그인').catch(()=>{}), new Promise(r=>setTimeout(r, 5000))]); }
@@ -74,7 +74,7 @@ document.addEventListener('click', e=>{
   if(c.dataset.go==='catalog'){ e.preventDefault(); openCatalog(); }
   if(c.dataset.go==='members'){ e.preventDefault(); view='members'; history.replaceState(null,'','#members'); paint(); }
 });
-// 헤더의 「사유원 운영 보조 시스템」 = 메뉴로 (품목관리는 남은 변경을 저장한 뒤)
+// 헤더의 「사유원 운영 시스템」 = 메뉴로 (품목관리는 남은 변경을 저장한 뒤)
 $('#brand').addEventListener('click', e=>{ if(!getUser()) return; e.preventDefault(); if(!$('#catWrap').hidden){ askClose(); return; } view='menu'; history.replaceState(null,'',location.pathname); paint(); });
 
 // ===================== 멤버관리 (로그인으로 확인, 2026-11-21) =====================
@@ -435,7 +435,7 @@ function commonExtra(today){ const out=[];
     if(today>=lm) TS.forEach(t=>{ const r=opsWorkRows(lastItems, nx).find(x=>x.team===t); if(r && r.W && r.W.fixed) return; const tn=opsTeamName(TH, t)||'지운 팀';
       out.push({kind:'공통', owner:'', cm:'work', cmKeys:[nx+'|'+t], made:lm, name:`${nm} · ${tn}`, q:'근무표 근무일정표 '+tn+' '+(RW.title||''), href:`work.html?open=${nx}&team=${t}`,
         ...(Object.prototype.hasOwnProperty.call(OB, t) ? {to:String(OB[t]||''), toOnly:1} : {}), tasks:[{title:RW.text||'', due:lm}]}); }); }
-  // 사번 입력 (2026-12-01 · 운영팀 요청 「보조시스템에 없는 사람은 이름만 넣어 두고 사번을 넣으라는 공통 업무」): 임시 사번(NEW-…)인 멤버 한 사람 = 공통 업무 하나 · 멤버관리에서 사번을 넣으면 그 멤버가 바뀌어 빠짐 · 누르면 멤버관리(index.html#members)
+  // 사번 입력 (2026-12-01 · 운영팀 요청 「운영 시스템에 없는 사람은 이름만 넣어 두고 사번을 넣으라는 공통 업무」): 임시 사번(NEW-…)인 멤버 한 사람 = 공통 업무 하나 · 멤버관리에서 사번을 넣으면 그 멤버가 바뀌어 빠짐 · 누르면 멤버관리(index.html#members)
   if(cmOn('newmem')){ const RN=cmRule('newmem');
     ((typeof dashData!=='undefined' && dashData && dashData.newmem)||[]).forEach(m=>{ const made=/^\d{4}-\d{2}-\d{2}/.test(m.added||'') ? String(m.added).slice(0,10) : today;
       out.push({kind:'공통', owner:'', cm:'newmem', cmKeys:[m.emp], made, at:String(m.added||''), name:`${RN.title||'사번 입력'} · ${m.name}`, q:[RN.title, m.name, '사번 입력 멤버'].join(' '), href:'index.html#members', tasks:[{title:RN.text||'멤버관리에서 사번을 넣기', due:made}]}); }); }

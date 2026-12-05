@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>예약 취소 요청 · 사유원 운영 보조 시스템</title>
+<title>예약 취소 요청 · 사유원 운영 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261205zu">
-<link rel="stylesheet" href="css/prep.css?v=20261205zu">
-<link rel="stylesheet" href="css/cancel.css?v=20261205zu">
-<link rel="stylesheet" href="css/menu.css?v=20261205zu">
+<link rel="stylesheet" href="css/tokens.css?v=20261205zv">
+<link rel="stylesheet" href="css/prep.css?v=20261205zv">
+<link rel="stylesheet" href="css/cancel.css?v=20261205zv">
+<link rel="stylesheet" href="css/menu.css?v=20261205zv">
 </head>
 <body>
 <!-- 고객 응대 보조 · 예약 취소 요청 (2026-11-19): 직원이 취소 담당자에게 예약 취소 처리를 요청 → 담당자가 처리 완료 표시.
      공유 기록(calls) 통화 구분 「취소요청」으로 나눠 저장 (id cxreq0, cxreq1 …) — 요청 내용(고객 이름 · 연락처 · 계좌)은 이 저장소에는 없음 -->
 <header>
-  <a class="sys-brand" href="./" title="메뉴로">사유원 운영 보조 시스템</a><span class="sys-crumb">예약 취소 요청</span>
+  <a class="sys-brand" href="./" title="메뉴로">사유원 운영 시스템</a><span class="sys-crumb">예약 취소 요청</span>
   <span class="me" id="me"></span>
 </header>
 <main class="cx-main">
@@ -120,8 +120,8 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="js/common.js?v=20261205zu"></script>
-<script src="js/cancel.js?v=20261205zu"></script>
-<script src="js/menu.js?v=20261205zu"></script>
+<script src="js/common.js?v=20261205zv"></script>
+<script src="js/cancel.js?v=20261205zv"></script>
+<script src="js/menu.js?v=20261205zv"></script>
 </body>
 </html>

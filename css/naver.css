@@ -1,6 +1,6 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs-15)/1.55 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
-/* 사유원 운영 보조 시스템 공통 헤더 (다른 화면과 같은 초록 줄) */
+/* 사유원 운영 시스템 공통 헤더 (다른 화면과 같은 초록 줄) */
 header.sys-hd{background:var(--pine);color:var(--bg);padding:10px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-width:none;margin:0}
 header.sys-hd .sys-brand{color:var(--bg);text-decoration:none;font:600 var(--fs-18) var(--serif);letter-spacing:.02em;white-space:nowrap}
 header.sys-hd .sys-brand:hover{text-decoration:underline;text-underline-offset:4px}
