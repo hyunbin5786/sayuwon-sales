@@ -115,9 +115,11 @@ function paintForm(force){
   paintDirtyDots();   // 저장 안 한 변경: 저장 버튼 · 그 과업의 「저장」에 노란 점 (단체 화면과 같음)
   syncDates();   // 날짜 칸 글자 (요일)
 }
-// 채널 메일 (2026-12-03 · 운영팀 「메일 포워딩은 메일 전문을 붙여 넣게」): 문의 내용은 한 줄 · 아래 메일 전문 칸 · 다른 채널이어도 전문이 적혀 있으면 칸은 보임
+// 채널 메일 (2026-12-03 · 운영팀 「메일 포워딩은 메일 전문을 붙여 넣게」): 문의 내용은 한 줄 · 아래 메일 전문 칸
+//  2026-12-05 운영팀 「메일을 선택할 때 메일제목, 메일 전문을 띄우고 · 메일을 선택하지 않으면 문의내용만」 — 메일(채널 메일 · 구분 메일포워딩)이면 칸 제목 「메일 제목」 + 메일 전문 칸 · 아니면 「문의 내용」 하나만 (적어 둔 전문은 지우지 않고 숨기기만)
 const isMailCh = c => String(c||'').includes('메일');
-function paintMail(){ const on=isMailCh(form.channel) || !!String(form.mail||'').trim(), F=$('#callForm'); $('#mailF').hidden=!on;
+const isMailForm = () => isMailCh(form.channel) || String(form.cat||'').replace(/\s/g,'')==='메일포워딩';
+function paintMail(){ const on=isMailForm(), F=$('#callForm'); $('#mailF').hidden=!on; $('#noteH').textContent = on ? '메일 제목' : '문의 내용';
   if(F.classList.contains('mail')!==on){ F.classList.toggle('mail', on); const n=$('#fNote'); delete n.dataset.minh; n.style.height=''; if(window.syGrow) syGrow(n); } }   // 문의 내용 칸의 가장 작은 높이(js/keepsize.js 자동 높이)를 새 크기로
 // 이 통화의 추후 과업: 안 끝난 것(마감일 순) → 끝난 것
 const isDirty = () => JSON.stringify(form)!==saved;
@@ -392,7 +394,8 @@ function save(auto){
   // 개인고객 문의는 처리가 필요한 것만 남기므로, 처음 저장할 때 추후 과업 하나(마감 오늘, 처리되면 체크). 지우면 다시 저장해도 다시 생기지 않음
   // 과업 이름 = 문의 내용 그대로 (2026-11-18 · 예전: 「문의 처리 현황 점검」 + 메모에 문의 내용). 과업 이름을 직접 고치기 전까지는 문의 내용을 고치면 같이 바뀜
   const inqTitle = () => form.note.trim().replace(/\s*\n+\s*/g,' / ') || '문의 처리 현황 점검';
-  if(!cur && SY_AUTO.isOn('pcask', items) && !form.tasks.some(t=>t.id==='inqcheck')) form.tasks.push({id:'inqcheck', title:inqTitle(), done:false, memo:'', titleAuto:1, at:new Date().toISOString(), due:todayYmd(), by:user.name||'', auto:1});
+  //  전화응대 멘트를 체크한 통화는 이 과업을 만들지 않음 (2026-12-05 운영팀 「멘트에서 체크를 하면 문의처리 현황 점검이나 문의 내용을 추후과업으로 올리는 것을 빼기」 · 체크할 때 이미 있던 것도 뺌 — mentList change)
+  if(!cur && SY_AUTO.isOn('pcask', items) && !form.tasks.some(t=>t.id==='inqcheck' || t.ment)) form.tasks.push({id:'inqcheck', title:inqTitle(), done:false, memo:'', titleAuto:1, at:new Date().toISOString(), due:todayYmd(), by:user.name||'', auto:1});
   { const ic=form.tasks.find(t=>t.id==='inqcheck');
     if(ic && ic.memoAuto){ if(ic.memo.trim()===form.note.trim() && !ic.titleSet){ ic.memo=''; ic.titleAuto=1; } delete ic.memoAuto; }   // 예전 모양(메모 = 문의 내용) → 이름 = 문의 내용
     if(ic && ic.titleAuto && !ic.titleSet) ic.title=inqTitle();
@@ -722,6 +725,7 @@ $('#mentList').addEventListener('change', e=>{ const c=e.target.closest('[data-m
     const t={id:SY.newId('m'), title, done:false, memo:'', at:new Date().toISOString(), due, by:user.name||'', auto:1, ment:id, list:SY_AUTO.listOf('mentask')};
     const who=SY.names((C.who||[]).join(', ')); if(who.length) SY.setWho(t, who);
     const subs=mentSubs(C.subs); if(subs.length) t.xsubs=subs.map((s,i)=>({id:'x'+Date.now().toString(36)+i, title:s, done:false}));   // 세부 과업 (2026-12-05) — 과업의 세부 과제 칸 그대로
+    form.tasks=form.tasks.filter(x=>!(x.id==='inqcheck' && !x.done && !x.titleSet));   // 저절로 생긴 문의 과업(문의 내용 · 문의 처리 현황 점검)은 뺌 — 끝냈거나 이름을 직접 고친 것은 그대로 (2026-12-05)
     form.tasks.push(t); taskChanged(); toast(`과업 「${title}」 넣었습니다 (마감 ${dLabel(due)}).`);
   } else {
     if(!(form.tasks||[]).some(t=>t.ment===id && !t.done)){ c.checked=true; toast('이미 끝낸 과업이라 그대로 둡니다.'); return; }
