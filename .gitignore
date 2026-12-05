@@ -1,5 +1,7 @@
 # 로컬 미리보기 서버, 개인 설정, API 키는 올리지 않음
-.claude/
+.claude/*
+!.claude/skills/
+!.claude/launch.json
 api-key.txt
 data/
 tools/backup-config.json
