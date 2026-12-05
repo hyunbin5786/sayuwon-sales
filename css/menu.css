@@ -115,6 +115,23 @@ header .man-btn svg{flex:none}
 .smenu .sm-i b .sm-dev{display:inline-block;margin-left:6px;font:700 var(--fs-10-5) var(--sans,sans-serif);color:var(--yellow-42);background:var(--yellow-96b);border-radius:var(--r-pill);padding:1px 7px;vertical-align:1px}   /* 배포 사이트의 개발 중 기능 (2026-11-24) */
 .smenu .sm-panel{scrollbar-width:none;-ms-overflow-style:none}   /* 메뉴는 스크롤 막대 없이 굴리면 스크롤 (2026-11-24) */
 .smenu .sm-panel::-webkit-scrollbar{display:none;width:0;height:0}
+/* 메뉴 별표 · 내 순서 (2026-12-05 · js/menu.js 「메뉴 별표 · 내 순서」): 로그인했으면 항목마다 [끄는 손잡이][별표][메뉴 이름] 한 줄(.sm-r) · 별표 = 아이콘 단추 .ic-btn.sm(헌법 열) · 켠 별은 노랗게 채움 */
+.smenu .sm-r{display:flex;align-items:center;gap:2px;margin-top:4px;border-radius:var(--r-8)}
+.smenu .sm-r > .sm-i,.smenu .sm-r > .sm-chips{flex:1;min-width:0;margin-top:0}
+.smenu .sm-g:has(.sm-sub) .sm-r{margin-left:8px}
+.smenu .sm-g:has(.sm-sub) .sm-r > .sm-i{margin-left:0}
+.smenu .sm-g:has(.sm-sub) .sm-r > .sm-chips{padding-left:6px}
+.smenu .sm-r > .sy-drag.off{visibility:hidden}
+.smenu .sm-star.on{color:var(--yellow-69)}
+.smenu .sm-star.on svg{fill:currentColor}
+/* ===== 끌어서 순서 바꾸기 (2026-12-05 · 헌법 스물셋 · js/common.js SY.dragHandle · SY.sortable) =====
+   만드는 법: 줄마다 맨 앞에 SY.dragHandle() · 상자에 SY.sortable(상자, {item:'줄 고르개', onEnd}) — 화면 CSS 에 손잡이 크기 · 색을 적지 않는다(자리만) */
+.sy-drag{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:28px;border-radius:var(--r-6);color:var(--muted);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.sy-drag svg{width:16px;height:16px}
+.sy-drag:hover{color:var(--ink);background:var(--card-2)}
+@media (max-width:700px){ .sy-drag{width:28px;height:36px} .sy-drag svg{width:18px;height:18px} }
+.sy-dragging{position:relative;z-index:1;background:var(--pine-soft);box-shadow:var(--shadow-2);opacity:.92}
+html.sy-sorting,html.sy-sorting *{cursor:grabbing !important;user-select:none !important;-webkit-user-select:none !important}
 /* ===== 글자 크기 (2026-11-26 · js/menu.js syFont): 헤더 오른쪽의 「가가」 버튼 + 슬라이더가 든 작은 창 ===== */
 header .fz-wrap{position:relative;flex:none;display:inline-flex}
 header .fz-btn{padding:0 10px;margin-right:0}

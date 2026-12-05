@@ -124,6 +124,7 @@ README 에는 고객 자료 · 직원 이름 · 사번 · 열쇠를 적지 않�
 | 아이콘 단추 | `<button class="ic-btn">` 안에 선 그림 `<svg stroke="currentColor">` | `.ic-btn` (헌법 열) |
 | 머리줄 「나의 할일」 과업 수 「과업 n」 | 할 일 없음 — `js/menu.js` 가 머리줄 나의 할일(`[data-mypop]` · `.smenu-my`) 안에 `<span class="sy-mycnt">` 를 넣고 과업 계산 창(`group.html?…&engine=1` · 첫 화면은 `#dashEngine`)이 보내는 수(`myDueList` 길이)로 채움 · 단체 · 개인고객은 예전 `#myCount` 그대로 | `css/menu.css` `.sy-mycnt` · `js/menu.js` 「나의 할일 옆 과업 수」 (2026-12-04) |
 | 그 곳으로 가는 단추 · 「열기」 단추(늘 윤곽선 있는 ↗) | `SY.openIcon(속성, {label, href, sm})` → 단추 HTML(href 를 주면 링크 · 말풍선 기본 「열기」 · 「btn sm」 줄 안이면 `{sm:1}`) | `js/common.js` `SY.openIcon` · `css/menu.css` `.ic-btn.ic-go`(흰 단추처럼 윤곽선 · 정사각형 34 · 휴대폰 40 · `sm` 28) (헌법 스물) |
+| 끌어서 순서 바꾸기 | 줄 맨 앞에 `SY.dragHandle(말풍선)` · 상자에 한 번 `SY.sortable(상자, {item:'줄 고르개', handle, onEnd:(새 순서의 줄들, 옮긴 줄)=>저장})` — 같은 부모 안의 줄끼리만 · 마우스 · 터치(pointer) · 끝 가까이 저절로 스크롤 · 다시 그려도 그대로 돎 | `js/common.js` `SY.sortable` · `css/menu.css` 「끌어서 순서 바꾸기」 `.sy-drag` · `.sy-dragging` (헌법 스물셋 · 본보기 ☰ 메뉴 `js/menu.js` 「메뉴 별표 · 내 순서」) |
 | 드롭다운 | `<select class="sy-sel">` · 칸 제목 바로 옆(제목 줄 안)은 `sy-sel in-head` = 그 줄 작은 단추와 같은 높이 `--head-ctl-h`(24) · 폭은 고른 글자만큼 | `.sy-sel` · `.sy-sel.in-head` (8절) |
 | 담당 여러 명 고르기 | `SY.whoBtn({…, cls:'sy-sel'})` → `sy-who` 이벤트 · 한 명만 `one:1` · 그 메뉴의 볼 수 있는 팀 소속만 `team:1`(또는 메뉴 열쇠 · 팀 밖은 `.whopick.out` · 후보 `SY_TEAM.pool`) · 화면이 정한 후보만 `only:[이름], outLab:'이 팀 밖'`(근무일정표 = 그 근무표 팀) · 읽기 `SY.whoList(t)` · `SY.ownersOf(d,r)` · `SY.names()` · 쓰기 `SY.setWho` · `SY.setOwners` | 「담당 여러 명 고르기」 (8절) |
 | 기능 설명 「?」 (올리면 말풍선) | 제목 `sy-ttl` + 단추 `sy-help` + `SY.help(단추, () => '설명 HTML')` | `.sy-help` · `.sy-tip.rich` · `js/common.js` 「말풍선」 (헌법 열하나) |
@@ -231,7 +232,7 @@ README 에는 고객 자료 · 직원 이름 · 사번 · 열쇠를 적지 않�
 
 1. **무엇**: 목록 · 메뉴 · 항목의 순서를 사람이 바꾸는 곳은 어디나 **그 줄을 끌어서 원하는 자리에 놓아** 바꾼다. 「위로 · 아래로」 단추 · ▲▼ · 순서 번호 칸으로 순서를 바꾸게 만들지 않는다.
 2. **모양 · 동작**: 줄 왼쪽에 끄는 손잡이(선 그림 · 마우스를 올리면 「끌어서 순서 바꾸기」 말풍선) · 끄는 동안 놓일 자리 표시 · 마우스와 휴대폰(터치) 둘 다 된다(`pointer` 이벤트 — 휴대폰에서 끄는 동안 화면이 같이 움직이지 않게) · 목록 끝 가까이 끌면 저절로 스크롤 · 놓으면 바로 저장(「저장」 단추가 있는 창이면 노란 점 · 헌법 여섯).
-3. **만드는 법**: 공통 모듈 하나로 — 화면마다 끌기 코드를 따로 만들지 않는다. 공통 모듈(`js/common.js` 의 `SY.*` · 모양은 `css/menu.css` 묶음 하나)을 만들면 헌법 열셋 「모듈 목록」과 README 「공통 모듈 목록」에 한 줄씩 더하고 이 줄에 그 이름을 적는다. 본보기로 볼 예전 코드: 단체 추후 과업(`js/group/09-tasks.js` `.tdrag`) · 나의 할일 구분 순서(`js/group/16-etc-tasks.js` `#catOrd` · pointer 방식) · 전화응대 멘트(`js/ment.js`).
+3. **만드는 법**: 공통 모듈 하나로 — 화면마다 끌기 코드를 따로 만들지 않는다. **모듈 = `SY.dragHandle()`(손잡이) · `SY.sortable(상자, {item, onEnd})`(끌기) · 모양 `css/menu.css` 「끌어서 순서 바꾸기」** (2026-12-05 · 처음 들어간 곳: ☰ 메뉴의 내 순서 `js/menu.js`). 공통 모듈(`js/common.js` 의 `SY.*` · 모양은 `css/menu.css` 묶음 하나)을 만들면 헌법 열셋 「모듈 목록」과 README 「공통 모듈 목록」에 한 줄씩 더하고 이 줄에 그 이름을 적는다. 본보기로 볼 예전 코드: 단체 추후 과업(`js/group/09-tasks.js` `.tdrag`) · 나의 할일 구분 순서(`js/group/16-etc-tasks.js` `#catOrd` · pointer 방식) · 전화응대 멘트(`js/ment.js`).
 4. 지금 위 · 아래 단추로 순서를 바꾸는 예전 화면은 그 화면을 고칠 때 드래그로 맞춘다.
 
 ## 1. 누구와 일하는가

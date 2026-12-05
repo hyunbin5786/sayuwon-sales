@@ -261,6 +261,29 @@ const SY = Object.freeze({
   openIcon: (attrs, o) => { o=o||{}; const L=SY.esc(o.label||'열기'), cls='ic-btn ic-go'+(o.sm?' sm':'');
     const svg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" pointer-events="none"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>';
     return o.href!=null ? `<a class="${cls}" href="${SY.esc(o.href)}" title="${L}" aria-label="${L}" ${attrs||''}>${svg}</a>` : `<button type="button" class="${cls}" title="${L}" aria-label="${L}" ${attrs||''}>${svg}</button>`; },
+  //  ===== 끌어서 순서 바꾸기 (2026-12-05 운영팀 「앞으로 모든 순서 변경은 드래그를 통해서」 · 헌법 스물셋 · 모양 css/menu.css 「끌어서 순서 바꾸기」) =====
+  //  dragHandle(말풍선) = 줄 왼쪽에 둘 끄는 손잡이 HTML (선 그림 점 여섯 · 기본 말풍선 「끌어서 순서 바꾸기」)
+  //  sortable(상자, {item, handle, onEnd}) = 상자 안에서 손잡이를 잡아 끌면 그 줄(item 고르개)이 같은 부모 안의 같은 줄들 사이로 따라 움직이고, 놓으면 onEnd(새 순서의 줄들, 옮긴 줄)
+  //   마우스 · 터치 모두(pointer · 손잡이는 touch-action:none 이라 휴대폰에서 끄는 동안 화면이 같이 움직이지 않음) · 스크롤 상자 끝 가까이 끌면 저절로 스크롤 · 순서가 그대로면 onEnd 를 부르지 않음
+  //   상자 안을 innerHTML 로 다시 그려도 그대로 돎(상자에 한 번만 걸어 둠) · 저장은 부르는 쪽이(놓으면 바로 저장 · 「저장」 단추 창이면 노란 점)
+  dragHandle: label => `<span class="sy-drag" title="${SY.esc(label||'끌어서 순서 바꾸기')}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" pointer-events="none"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span>`,
+  sortable: (box, o) => { if(!box || box._sySort) return box; o=o||{}; box._sySort=1; const IT=o.item||'[data-sort]', HD=o.handle||'.sy-drag';
+    box.addEventListener('pointerdown', e=>{ const h=e.target.closest && e.target.closest(HD); if(!h || !box.contains(h) || (e.pointerType==='mouse' && e.button!==0)) return;
+      const row=h.closest(IT); if(!row || !box.contains(row)) return; const list=row.parentNode, sibs=()=>[...list.children].filter(x=>x.matches(IT));
+      if(sibs().length<2) return; e.preventDefault();
+      const from=sibs(), sc=(()=>{ for(let p=list; p && p!==document.documentElement; p=p.parentElement){ const s=getComputedStyle(p); if(/(auto|scroll)/.test(s.overflowY) && p.scrollHeight>p.clientHeight) return p; } return document.scrollingElement; })();
+      let y=e.clientY, raf=0; row.classList.add('sy-dragging'); document.documentElement.classList.add('sy-sorting'); try{ h.setPointerCapture(e.pointerId); }catch(_){}
+      const place = () => { const over=sibs().find(x=>{ if(x===row) return false; const r=x.getBoundingClientRect(); return y>=r.top && y<=r.bottom; }); if(!over) return;
+        const r=over.getBoundingClientRect(), before = y < r.top+r.height/2; if(before ? row.nextElementSibling!==over : over.nextElementSibling!==row) list.insertBefore(row, before ? over : over.nextSibling); };
+      const tick = () => { raf=0; const r = sc===document.scrollingElement ? {top:0, bottom:innerHeight} : sc.getBoundingClientRect(), E=40;   // 끝 가까이 = 저절로 스크롤
+        const v = y < r.top+E ? -Math.ceil((r.top+E-y)/4) : y > r.bottom-E ? Math.ceil((y-(r.bottom-E))/4) : 0;
+        if(v){ const was=sc.scrollTop; sc.scrollTop+=v; if(sc.scrollTop!==was){ place(); raf=requestAnimationFrame(tick); } } };
+      const move = ev => { if(ev.pointerId!==e.pointerId) return; ev.preventDefault(); y=ev.clientY; place(); if(!raf) raf=requestAnimationFrame(tick); };
+      const end = ev => { if(ev.pointerId!==e.pointerId) return; document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', end); document.removeEventListener('pointercancel', end);
+        cancelAnimationFrame(raf); row.classList.remove('sy-dragging'); document.documentElement.classList.remove('sy-sorting');
+        const now=sibs(); if(now.some((x,i)=>x!==from[i]) && o.onEnd) o.onEnd(now, row); };
+      document.addEventListener('pointermove', move, {passive:false}); document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end); });
+    return box; },
   //  bell(단추, {label, off, title, aria}) = 머리줄 종 아이콘 「알림」 단추를 그리거나 상태를 고침 (2026-12-04 운영팀 「각 페이지의 알림을 모두 종 아이콘 알림으로 · 모듈로」 · 헌법 스물둘 · 모양 css/menu.css 「알림 단추」 .sy-bell)
   //   label 기본 「알림」 · off = 알림이 꺼져 있음(「알림 · 꺼짐」 · 옅게) · 다시 부를 때 준 것만 바뀜 · HTML 에 적은 <button class="sy-bell"> 은 저절로 그려짐(아래 맨 끝)
   //  bellBtn({id, cls, label, off, title, aria, onClick}) = 새 단추를 만들어 돌려줌 (넣을 자리는 부르는 쪽이)
