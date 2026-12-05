@@ -208,13 +208,15 @@ header .att-hbtn.done:hover{background:var(--green-86)}
   //   근태 창이 다른 사람의 것을 보이는 중이면 그 사람의 설정 (근무일정표 2열에서 연 창)
   let setApi=null, setWho=ME, setBase='';
   const setSel=k=>setApi && setApi.body.querySelector(`[data-attset="${k}"]`);
-  const setSnap=()=>JSON.stringify([SY.timeRead(setSel('in')), SY.timeRead(setSel('out'))]);
+  let setDef={in:'', out:''};   // 기본(근무일정표 설정) — 드롭다운에 처음부터 골라져 있고, 그대로면 「기본」(비움)으로 봄 (2026-12-05)
+  const setRd=k=>{ const v=SY.timeRead(setSel(k)); return v===setDef[k] ? '' : v; };
+  const setSnap=()=>JSON.stringify([setRd('in'), setRd('out')]);
   const setDirty=()=>{ if(setApi) setApi.win.querySelector('[data-attsetsave]').classList.toggle('dirty', setSnap()!==setBase); };
   async function setOpen(name){ setWho=String(name||ME); try{ await pull(); }catch(_){}
-    const B=BASE(), P=prefOf(setWho);
+    const B=BASE(), P=prefOf(setWho); setDef={in:B.in, out:B.out};
     setApi=SY.settings({id:'attSetWin', title: setWho===ME ? '근태 설정' : `근태 설정 · ${setWho}`, top:'<button type="button" class="btn primary" data-attsetsave>저장</button>',
-      sections:[{key:'time', label:'출퇴근 시각', html:`<div class="att-srow"><span>출근</span>${SY.timeSel(P.in, {attrs:'data-attset="in"', none:`기본 ${B.in}`, label:'출근'})}</div>`
-        + `<div class="att-srow"><span>퇴근</span>${SY.timeSel(P.out, {attrs:'data-attset="out"', none:`기본 ${B.out}`, label:'퇴근'})}</div><p class="att-err" data-attseterr></p>`}]});
+      sections:[{key:'time', label:'출퇴근 시각', html:`<div class="att-srow"><span>출근</span>${SY.timeSel(P.in, {attrs:'data-attset="in"', def:B.in, label:'출근'})}</div>`
+        + `<div class="att-srow"><span>퇴근</span>${SY.timeSel(P.out, {attrs:'data-attset="out"', def:B.out, label:'퇴근'})}</div><p class="att-err" data-attseterr></p>`}]});
     setBase=setSnap(); setDirty(); setApi.open('time'); }
   document.addEventListener('change', e=>{ if(e.target.closest && e.target.closest('#attSetWin')) setDirty(); });
   document.addEventListener('click', async e=>{ const b=e.target.closest && e.target.closest('#attSetWin [data-attsetsave]'); if(!b || !setApi) return;

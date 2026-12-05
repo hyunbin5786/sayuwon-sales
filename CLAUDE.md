@@ -134,7 +134,7 @@ README 에는 고객 자료 · 직원 이름 · 사번 · 열쇠를 적지 않�
 | 날짜 칸(방문일 방식) | `<input type="date">` 를 `SY.dateBox(칸)` · 한꺼번에 `SY.enhanceDates(root)` · 글자 `SY.dateDisp` · `SY.ymd` · `SY.parseDateText` | `js/common.js` (8절) |
 | 전화번호 칸 | `<input type="tel" data-tel>` · `SY.fmtPhone` · 빈 값 `SY.telBlank` | `js/common.js` 맨 아래 (8절) |
 | 시각 단추 | `SY.timeBtn(time, attrs, label)` · `SY.timeOk` | `js/common.js` |
-| 시각 고르기 (창 없이 칸 안 드롭다운) | `SY.timeSel(시각, {attrs, none, label})` → [00시 ▾][00분 ▾] HTML(캘린더 시각 칸과 같은 모양 · 24시간 · 10분) · 읽기 `SY.timeRead(칸)` = `14:30` 또는 빈 값 | `js/common.js` · `css/menu.css` 「시각 고르기」 `.sy-timesel` |
+| 시각 고르기 (창 없이 칸 안 드롭다운) | `SY.timeSel(시각, {attrs, none, label, def})` → [00시 ▾][00분 ▾] HTML(캘린더 시각 칸과 같은 모양 · 24시간 · 10분) · 읽기 `SY.timeRead(칸)` = `14:30` 또는 빈 값 · 기본 시각이 있는 칸은 `def:'08:00'` = 빈 선택지 없이 그 시각이 골라져 있음(기본과 같은지는 부르는 쪽이 견줌 · 본보기 근무일정표 이름표 창 · 근태 설정) | `js/common.js` · `css/menu.css` 「시각 고르기」 `.sy-timesel` |
 | 서버 부르기 | `SY.call({action:'…'})` (이 길 하나뿐) | `js/common.js` (3절) |
 | 불러오는 동안 · 알림 글 · 저장 상태 · 확인 창 | `SY.skel(kind, n)` · `SY.toast(글)` · `SY.saveSt(글, cls)` · `SY.ask(…)` | `js/common.js` (8절) |
 | 기록 목록 · 바뀜 알림 | `SY.list` · `SY.listCached` · `SY.live` | `js/common.js` |

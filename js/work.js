@@ -625,15 +625,18 @@
   //   확정 뒤면 다른 고치기처럼 사유를 고름(edit) · 예전 「표시 · 빼기」 창(2026-12-02 밤 없앰)의 자리를 씀
   let chipCur=null, chipBase='';
   const chipSel = k => $(`#chipTimes [data-chipt="${k}"]`);
-  const chipSnap = () => JSON.stringify([SY.timeRead(chipSel('in')), SY.timeRead(chipSel('out'))]);
+  let chipDef={in:'', out:''};   // 그 사람의 기본(근태 설정 → 기본) — 드롭다운에 처음부터 골라져 있고, 그대로면 「기본」(비움)으로 봄 (2026-12-05)
+  const chipRd = k => { const v=SY.timeRead(chipSel(k)); return v===chipDef[k] ? '' : v; };
+  const chipSnap = () => JSON.stringify([chipRd('in'), chipRd('out')]);
   const chipDirty = () => $('#chipSave').classList.toggle('dirty', chipSnap()!==chipBase);
   const chipErr = m => showErr('#chipErr', m);
   function chipOpen(c){ const d=c.dataset.day, n=c.dataset.s, L=(W && W.cells && W.cells[d])||{}, X=Object.values(L).flat().filter(y=>y && y.s===n); if(!X.length) return;
     chipCur={day:d, pos:c.dataset.pos, s:n};
     const B=attDef(), P=prefOf(n), F={in:P.in||B.in, out:P.out||B.out}, I=X.map(x=>okT(x.in)||mkIn(x)).find(Boolean)||'', O=X.map(x=>okT(x.out)).find(Boolean)||'';
     $('#chipTitle').textContent=`${show(n)} · ${md(d)} 출퇴근`;
-    $('#chipTimes').innerHTML=`<div class="wk-tmr"><span>출근</span>${SY.timeSel(I, {attrs:'data-chipt="in"', none:`기본 ${F.in}`, label:'출근'})}</div>`
-      + `<div class="wk-tmr"><span>퇴근</span>${SY.timeSel(O, {attrs:'data-chipt="out"', none:`기본 ${F.out}`, label:'퇴근'})}</div>`;
+    chipDef=F;
+    $('#chipTimes').innerHTML=`<div class="wk-tmr"><span>출근</span>${SY.timeSel(I, {attrs:'data-chipt="in"', def:F.in, label:'출근'})}</div>`
+      + `<div class="wk-tmr"><span>퇴근</span>${SY.timeSel(O, {attrs:'data-chipt="out"', def:F.out, label:'퇴근'})}</div>`;
     chipErr(''); chipBase=chipSnap(); chipDirty(); openM('#chipModal'); }
   $('#chipTimes').addEventListener('change', chipDirty);
   $('#chipSave').onclick = () => { const c=chipCur; if(!c) return; if(chipSnap()===chipBase){ closeM('#chipModal'); return; }

@@ -175,9 +175,10 @@ const SY = Object.freeze({
   //  timeSel(시각, {attrs, none, label}) = 창 없이 칸 안에 놓는 시각 고르기 HTML (2026-12-04 · 운영팀 「시간은 다른 데 시간 선택 모듈이랑 동일하게 드롭다운으로」 · 전화응대 멘트 빈칸)
   //   캘린더 일정 시각 칸과 같은 [00시 ▾][00분 ▾] (24시간제 · 분 10분 단위 · 아래 「마감 날짜 + 알림 시각 고르기」의 hSel · mSel 모양) · 감싼 span.sy-timesel 에 attrs · 시를 고르면 분이 켜짐 · 모양 css/menu.css 「시각 고르기」
   //  timeRead(감싼 칸) = '14:30' 또는 '' (시를 안 고름)
-  timeSel: (cur, o) => { o=o||{}; const c=SY.timeOk(cur), lab=o.label||'시각', p=n=>String(n).padStart(2,'0'), h=c ? +c.slice(0,2) : -1, m=c ? +c.slice(3) : 0, mins=[0,10,20,30,40,50];
+  //   def = 기본 시각('08:00') — 주면 「기본 …」 빈 선택지 없이 0~23시 목록에서 그 시각이 처음부터 골라짐(2026-12-05 운영팀 「기본 8시 드롭다운을 따로 만들지 말고」) · 그때 timeRead 는 늘 시각을 돌려주니 기본과 같은지는 부르는 쪽이 견줌
+  timeSel: (cur, o) => { o=o||{}; const d=SY.timeOk(o.def), c=SY.timeOk(cur)||d, lab=o.label||'시각', p=n=>String(n).padStart(2,'0'), h=c ? +c.slice(0,2) : -1, m=c ? +c.slice(3) : 0, mins=[0,10,20,30,40,50];
     if(c && !mins.includes(m)){ mins.push(m); mins.sort((a,b)=>a-b); }
-    return `<span class="sy-timesel" ${o.attrs||''}><select data-cph aria-label="${lab} 시"><option value="">${o.none||'선택'}</option>${Array.from({length:24},(_,i)=>`<option value="${i}"${i===h?' selected':''}>${p(i)}시</option>`).join('')}</select>`
+    return `<span class="sy-timesel" ${o.attrs||''}><select data-cph aria-label="${lab} 시">${d ? '' : `<option value="">${o.none||'선택'}</option>`}${Array.from({length:24},(_,i)=>`<option value="${i}"${i===h?' selected':''}>${p(i)}시</option>`).join('')}</select>`
       + `<select data-cpm aria-label="${lab} 분"${c?'':' disabled'}>${mins.map(x=>`<option value="${x}"${x===m?' selected':''}>${p(x)}분</option>`).join('')}</select></span>`; },
   timeRead: box => { const h=box && box.querySelector('[data-cph]'), m=box && box.querySelector('[data-cpm]'); return !h || h.value==='' ? '' : `${String(+h.value).padStart(2,'0')}:${String(+(m&&m.value)||0).padStart(2,'0')}`; },
   telBlank: v => /^010-?$/.test(String(v||'').trim()),   // 저절로 넣은 010- 만 든 값 = 빈 것 (2026-11-28 · 맨 아래 「전화번호 · 연락처 칸 공통」)
