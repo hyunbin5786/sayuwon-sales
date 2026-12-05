@@ -74,7 +74,7 @@ window.syMyPop = (function(){
       {sub:'운영 참고 자료'}, {...I('work.html','근무일정표'), login:1}, I('lost.html','분실물 찾기'),I('accident.html','사고현황 접수'), {...I('stock.html','재고관리'), login:1}, {...I('fuel.html','유류비 지불증'), login:1}, I('promo.html','기업 프로모션 할인') ]},   // 근무일정표 맨 위 (2026-12-01 운영팀 요청)   // 스마트스토어 발송 보고는 메뉴에서 뺌 (2026-11-24 · 스마트스토어 판매는 재고관리에서 기록)
     {k:'pr', t:'홍보 보조', login:1, items:[ I('press.html','홍보 기자 리스트') ]},   // 2026-11-24 · 기능은 나중에 (지금은 준비 중 페이지)
     {k:'manual', t:'매뉴얼', login:1, items:[ I('manual.html','고객 응대 매뉴얼') ]},   // 2026-11-24 홍보 보조 아래 · 보기 · 찾기 · 안내문 올리기 · 반영은 한 화면(manual.html)에서
-    {k:'set', t:'기타 설정', login:1, items:[ I('./#catalog','품목관리','', 'catalog'), I('./#members','멤버관리','', 'members'), I('memberview.html','멤버 조회'), {key:'menucfg', b:'메뉴 설정', cfgBtn:1} ]},   // 멤버 조회 = 보기만 (기본 = 모바일만 · DEF) · 2026-12-04 이름 + 전화번호로 로그인하게 되어 로그인한 사람만(guest 뺌 · 메뉴 설정에서 「로그인 없이」를 켜 두었으면 눌렀을 때 첫 화면 로그인으로) · 2026-12-04 운영 참고 자료에서 기타 설정으로 옮김(운영팀 「기타설정으로 따로 · 로그인 전 메뉴들에서도」) · guest = 로그인 전 ☰ 메뉴 · 첫 화면 로그인 전 바로가기에도 「기타 설정」 묶음으로
+    {k:'set', t:'기타 설정', login:1, items:[ I('./#catalog','품목관리','', 'catalog'), I('./#members','멤버관리','', 'members'), I('memberview.html','멤버 조회'), {key:'mymenu', b:'내 메뉴 설정', myBtn:1}, {key:'menucfg', b:'메뉴 설정', cfgBtn:1} ]},   // 멤버 조회 = 보기만 (기본 = 모바일만 · DEF) · 2026-12-04 이름 + 전화번호로 로그인하게 되어 로그인한 사람만(guest 뺌 · 메뉴 설정에서 「로그인 없이」를 켜 두었으면 눌렀을 때 첫 화면 로그인으로) · 2026-12-04 운영 참고 자료에서 기타 설정으로 옮김(운영팀 「기타설정으로 따로 · 로그인 전 메뉴들에서도」) · guest = 로그인 전 ☰ 메뉴 · 첫 화면 로그인 전 바로가기에도 「기타 설정」 묶음으로
   ];
   // 개발 중 기능 (2026-11-25): 배포 사이트에서는 메뉴에서 아예 뺌 (테스트 사이트에만 있음 · js/common.js SY_DEV.DEV_PAGES) · 다 빠진 묶음(홍보 보조 · 매뉴얼 등)도 안 보임
   if(typeof SY_DEV!=='undefined' && SY_DEV.isProd){ G.forEach(g=>{ g.items=g.items.filter(i=>!(i.href && SY_DEV.off(i.href))); }); for(let i=G.length-1;i>=0;i--) if(!G[i].items.some(x=>x.href || x.chips)) G.splice(i,1); }
@@ -103,7 +103,7 @@ window.syMyPop = (function(){
   let cfg={}; try{ cfg=JSON.parse(localStorage.getItem('sy_menu_cfg')||'{}')||{}; }catch(_){}
   const cfgOf = (k, f) => { const c=cfg[k]; return c && typeof c[f]==='boolean' ? c[f] : DEF(k)[f]; };
   const shown = k => (k==='menucfg' && !MQ.matches) ? true : cfgOf(k, MQ.matches ? 'm' : 'pc');
-  const isItem = it => !!(it.href || it.chips || it.cfgBtn);
+  const isItem = it => !!(it.href || it.chips || it.cfgBtn || it.myBtn);
   const guestOk = k => cfgOf(k, 'g');   // 로그인하지 않은 사람에게 보일지: 「로그인 없이」가 체크돼 있을 때 (기본값 DEF = 로그인 없이 열리는 화면만 체크)
   //  팀 권한 (2026-12-04 운영팀 「메뉴별로 팀별 권한 · 그 팀에 속한 사람만 이 보드를 볼 수 있도록 · 메뉴 설정에서」): 설정 값 t = [팀 id] · 로그인한 사람은 그 팀일 때만 보임 — 판단은 js/common.js SY_TEAM.ok 한 곳(주소로 연 화면 막기도 같은 것)
   const teamOk = k => !logged || typeof SY_TEAM==='undefined' || SY_TEAM.ok(k);
@@ -120,7 +120,8 @@ window.syMyPop = (function(){
     if(box.innerHTML!==html) box.innerHTML=html; box.hidden=!html; };
   const itemHTML = it => it.chips ? `<div class="sm-chips">${it.chips.map(([k,l])=>`<a class="sm-chip" href="${base}group.html?book=${k}">${esc(l)}</a>`).join('')}</div>`
     : it.cfgBtn ? `<a class="sm-i" href="#" data-smcfg><b>${esc(it.b)}</b></a>`
-    : `<a class="sm-i${isHere(it.href)?' on':''}" href="${esc(it.href)}"${it.go?` data-go="${it.go}"`:''}><b>${esc(it.b)}${typeof SY_DEV!=="undefined" && SY_DEV.tag && SY_DEV.tag(it.href)?`<small class="sm-dev">test에만 보임</small>`:""}</b></a>`;   /* 개발 중 기능: 배포 사이트엔 이름표 없음 · 테스트 사이트에만 「test에만 보임」 (2026-11-25 · js/common.js SY_DEV.tag) */
+    : it.myBtn ? `<a class="sm-i" href="#" data-smmymenu><b>${esc(it.b)}</b></a>`
+    : `<a class="sm-i${isHere(it.href)?' on':''}" href="${esc(it.href)}"${it.go?` data-go="${it.go}"`:''}><b>${esc(it.b)}${isFav(it) ? `<span class="sm-fav" title="별표한 메뉴">${STAR_SVG}</span>` : ''}${typeof SY_DEV!=="undefined" && SY_DEV.tag && SY_DEV.tag(it.href)?`<small class="sm-dev">test에만 보임</small>`:""}</b></a>`;   /* 개발 중 기능: 배포 사이트엔 이름표 없음 · 테스트 사이트에만 「test에만 보임」 (2026-11-25 · js/common.js SY_DEV.tag) */
   // ===== 메뉴 별표 · 내 순서 (2026-12-05 운영팀 「개인마다 메뉴에 별표를 넣어서 자주 사용하는 메뉴를 표시 · 메뉴 순서도 드래그로 변경」 · 헌법 스물셋) =====
   //  (2026-12-01 에 한 번 만들었다가 같은 날 없앤 「메뉴 즐겨찾기」를 다시 — 그때 저장된 사람별 줄을 그대로 이어 씀 → 그때 단 별표가 다시 보임)
   //  로그인한 사람만: 항목마다 [끄는 손잡이][별표][메뉴 이름]. 별표 = 표시만(누르면 켜고 끔 · 순서는 바꾸지 않음). 순서 = 손잡이를 끌어 같은 구분(소제목 · 없으면 묶음) 안에서 바꿈 — 놓으면 바로 저장
@@ -142,14 +143,13 @@ window.syMyPop = (function(){
   const sortSeg = (sk, list) => { const S=(Array.isArray(fav.ord[sk]) ? fav.ord[sk] : []).filter(k=>list.some(it=>it.key===k)); if(!S.length) return list;   // 내 순서 + 새 항목은 G 의 앞 항목 뒤에
     const out=S.slice(); list.forEach((it, n)=>{ if(out.includes(it.key)) return; const prev=n ? out.indexOf(list[n-1].key) : -1; out.splice(prev+1, 0, it.key); });
     return out.map(k=>list.find(it=>it.key===k)); };
-  const rowHTML = (it, many) => !logged ? itemHTML(it) : `<div class="sm-r" data-smkey="${esc(it.key)}">${SY.dragHandle().replace('class="sy-drag"', `class="sy-drag${many ? '' : ' off'}"`)}`
-    + (it.href ? `<button type="button" class="ic-btn sm sm-star${isFav(it)?' on':''}" data-smfav="${esc(it.key)}" aria-pressed="${isFav(it)}" title="${isFav(it)?'별표 빼기':'자주 쓰는 메뉴로 별표'}" aria-label="${esc(it.b)} 별표">${STAR_SVG}</button>` : '')
-    + itemHTML(it) + '</div>';
-  //  묶음 안: 소제목(없으면 묶음 맨 위)마다 한 구분(.sm-seg · 열쇠 = 묶음|소제목) — 끌기는 그 구분 안에서만. 소제목은 그 아래에 보이는 항목이 있을 때만
-  const groupHTML = g => { const segs=[]; let cur={sub:'', its:[]};
+  //  2026-12-05 오후 운영팀 「기타 설정의 메뉴에서 변경 · 계속 앞에 있으니 별로」: ☰ 메뉴에는 손잡이 · 별표 단추를 두지 않고 내 순서대로 이름만 + 별표한 메뉴는 이름 뒤 작은 노란 ★(누르지 않는 표시)
+  //   별표 켜고 끄기 · 순서 끌기는 「기타 설정 › 내 메뉴 설정」 창(SY.settings · 아래 myOpen)에서만
+  const segsOf = g => { const segs=[]; let cur={sub:'', its:[]};   // 소제목(없으면 묶음 맨 위)마다 한 구분(열쇠 = 묶음|소제목) — 끌기는 그 구분 안에서만 · 보이는 항목이 있는 구분만
     g.items.forEach(it=>{ if(it.sub){ if(cur.its.length) segs.push(cur); cur={sub:it.sub, its:[]}; } else if(vis(it)) cur.its.push(it); }); if(cur.its.length) segs.push(cur);
-    return segs.length ? `<details class="sm-g" data-acc="${g.k}"${(MQ.matches || (g.k in st ? st[g.k] : false))?' open':''}><summary>${esc(g.t)}</summary>${segs.map(s=>{ const sk=g.k+'|'+s.sub;
-      return (s.sub ? `<div class="sm-sub">${esc(s.sub)}</div>` : '') + `<div class="sm-seg" data-seg="${esc(sk)}">${sortSeg(sk, s.its).map(it=>rowHTML(it, s.its.length>1)).join('')}</div>`; }).join('')}</details>` : ''; };
+    return segs.map(s=>({...s, sk:g.k+'|'+s.sub, its:sortSeg(g.k+'|'+s.sub, s.its)})); };
+  const groupHTML = g => { const segs=segsOf(g);
+    return segs.length ? `<details class="sm-g" data-acc="${g.k}"${(MQ.matches || (g.k in st ? st[g.k] : false))?' open':''}><summary>${esc(g.t)}</summary>${segs.map(s=>(s.sub ? `<div class="sm-sub">${esc(s.sub)}</div>` : '') + s.its.map(itemHTML).join('')).join('')}</details>` : ''; };
   // 맨 위 「나의 할일」(로그인한 사람만 · 설정에 따라) = 헤더의 「나의 할일」 버튼과 같은 것을 엶 (같은 자료라 체크는 PC 와 그대로 이어짐 · 휴대폰 헤더에서는 그 버튼을 숨기므로 여기에 둠)
   //  맨 아래: 로그아웃(PC · 휴대폰 모두 · 헤더의 로그아웃 버튼은 css 로 숨김 · 2026-11-26) / 로그인 안 했으면 「로그인」(누르면 첫 화면 = 로그인 화면 · 첫 화면에서는 넣지 않음)
   const navHTML = () => ``   /* 맨 위 「메뉴」 글자 · × 버튼은 없앰 (2026-11-26 · 헤더의 메뉴 버튼에 이미 「메뉴」라 적혀 있고 그 버튼을 다시 누르면 접힘 · 바깥을 누르거나 Esc 로도 닫힘) */
@@ -175,18 +175,33 @@ window.syMyPop = (function(){
   const favSave = () => { clearTimeout(favTimer); favTimer=setTimeout(()=>{   // 잇달아 바꾸면 마지막 것만 올림
     const item={id:FAV_ID, callType:'메뉴즐겨찾기', saved:fav.at, takenBy:me0.name||'', owner:'', summary:'메뉴 별표 · 내 순서', history:JSON.stringify(fav)};
     SY.call({action:'put', item}).then(()=>{ try{ SY.live.post({t:'put', item}); }catch(_){} }).catch(()=>{}); }, 300); };
-  const favFrom = items => { const r=(items||[]).find(x=>x && x.id===FAV_ID); if(favTake(r)){ draw(); return; }
+  const favFrom = items => { const r=(items||[]).find(x=>x && x.id===FAV_ID); if(favTake(r)){ draw(); myPaint(); return; }
     if(!r || !fav.at) return; let h=null; try{ h=JSON.parse(r.history||'{}'); }catch(_){}
     if(h && String(h.at||'')<String(fav.at)) favSave(); };
   const favPull = full => { if(!logged || typeof SY==='undefined') return; (full ? SY.list() : SY.listCached()).then(j=>favFrom(full ? (j && j.items) : j)).catch(()=>{}); };
   const favSet = (f, ord) => { fav={fav:f, ord:ord, at:new Date().toISOString()}; favKeep(); favSave(); };
   if(logged && typeof SY!=='undefined'){ favPull(false); try{ SY.live.on(m=>{ if(m && m.t==='put' && m.item) favFrom([m.item]); }); }catch(_){}
-    wrap.addEventListener('click', e=>{ const s=e.target.closest('[data-smfav]'); if(!s) return; e.preventDefault(); e.stopPropagation();   // 별표: 켜고 끔 (그 화면으로 가지 않음 · 메뉴도 안 닫힘)
-      const k=s.dataset.smfav, on=!fav.fav.includes(k); favSet(on ? [...fav.fav, k] : fav.fav.filter(x=>x!==k), fav.ord); draw();
-      const f=wrap.querySelector(`[data-smfav="${CSS.escape(k)}"]`); if(f) f.focus({preventScroll:true}); }, true);
-    SY.sortable(wrap.querySelector('.sm-panel'), {item:'.sm-r', onEnd:(rows, row)=>{ const seg=row.closest('[data-seg]'); if(!seg) return;   // 순서: 놓으면 바로 저장 · 안 보이는 항목의 자리는 뒤에 그대로 남김
-      const sk=seg.dataset.seg, now=rows.map(x=>x.dataset.smkey), old=Array.isArray(fav.ord[sk]) ? fav.ord[sk] : [];
-      favSet(fav.fav, {...fav.ord, [sk]: now.concat(old.filter(k=>!now.includes(k)))}); }}); }
+  }
+  // 「기타 설정 › 내 메뉴 설정」 창 (2026-12-05 · 공통 설정 창 SY.settings · 헌법 열둘): 사이드바 = 메뉴 묶음 · 오른쪽 = 그 묶음의 항목 [끄는 손잡이][별표][이름]
+  //  누르는 대로 · 놓는 대로 바로 저장(「저장」 단추 없음 · 헌법 스물셋) → ☰ 메뉴도 바로 다시 그림. 보이는 항목만(메뉴 설정 · 팀 권한으로 가린 것은 없음)
+  let myApi=null;
+  const myRow = (it, many) => `<div class="smy-r" data-smkey="${esc(it.key)}">${SY.dragHandle().replace('class="sy-drag"', `class="sy-drag${many ? '' : ' off'}"`)}`
+    + (it.href ? `<button type="button" class="ic-btn sm sm-star${isFav(it)?' on':''}" data-smfav="${esc(it.key)}" aria-pressed="${isFav(it)}" title="${isFav(it)?'별표 빼기':'자주 쓰는 메뉴로 별표'}" aria-label="${esc(it.b)} 별표">${STAR_SVG}</button>` : '<span class="smy-nostar"></span>')
+    + `<span class="smy-nm">${esc(it.chips ? it.b.replace(/\s*\(.*$/,'') : it.b)}</span></div>`;
+  const mySecs = () => G.map((g, i)=>({g, segs:segsOf(g)})).filter(x=>x.segs.length).map(({g, segs})=>({key:g.k, label:g.t,
+    html: segs.map(s=>(s.sub ? `<div class="smy-sub">${esc(s.sub)}</div>` : '') + `<div class="smy-seg" data-seg="${esc(s.sk)}">${s.its.map(it=>myRow(it, s.its.length>1)).join('')}</div>`).join('')}));
+  const myPaint = () => { if(!myApi || myApi.root.hidden) return; const k=(myApi.root.querySelector('.sy-setsec:not([hidden])')||{dataset:{}}).dataset.sec, y=(myApi.body||{}).scrollTop||0;
+    SY.settings({id:'smySet', sections:mySecs(), active:k}); if(myApi.body) myApi.body.scrollTop=y; };
+  function myOpen(){ const first=!myApi;
+    myApi=SY.settings({id:'smySet', title:'내 메뉴 설정', sections:mySecs()}); myApi.root.classList.add('smy-wrap');
+    if(first){ const R=myApi.root;
+      R.addEventListener('click', e=>{ const s=e.target.closest('[data-smfav]'); if(!s) return; e.preventDefault();   // 별표: 켜고 끔
+        const k=s.dataset.smfav, on=!fav.fav.includes(k); favSet(on ? [...fav.fav, k] : fav.fav.filter(x=>x!==k), fav.ord); draw();
+        s.classList.toggle('on', on); s.setAttribute('aria-pressed', on); s.title = on ? '별표 빼기' : '자주 쓰는 메뉴로 별표'; });
+      SY.sortable(R, {item:'.smy-r', onEnd:(rows, row)=>{ const seg=row.closest('[data-seg]'); if(!seg) return;   // 순서: 놓으면 바로 저장 · 안 보이는 항목의 자리는 뒤에 그대로 남김
+        const sk=seg.dataset.seg, now=rows.map(x=>x.dataset.smkey), old=Array.isArray(fav.ord[sk]) ? fav.ord[sk] : [];
+        favSet(fav.fav, {...fav.ord, [sk]: now.concat(old.filter(k=>!now.includes(k)))}); draw(); }}); }
+    myApi.open(); favPull(true); }
   // 메뉴 설정 창: 묶음마다 항목 · PC ☐ · 모바일 ☐ · 로그인 없이 ☐ (체크 = 보임). 「저장」을 눌러야 모두에게 적용. 「로그인 없이」 칸은 모두 고칠 수 있음 (2026-12-01 · 예전에는 로그인해야 열리는 화면의 칸을 잠갔음)
   //  2026-12-03 공통 설정 창(SY.settings · 헌법 열둘): 사이드바 = 메뉴 묶음(맨 위 · 예약보조 · 운영보조 …) · 오른쪽 = 그 묶음의 항목 표 · 「저장」 = × 왼쪽 · 「취소」 없앰(× · Esc)
   let mc=null, mcApi=null;
@@ -357,12 +372,13 @@ const im=e.target.closest('.man-body img'); if(im){ const z=document.createEleme
   if(logged && typeof SY!=='undefined' && !window.syDaily && !document.querySelector('script[src*="js/dailyguard.js"]')){
     const s=document.createElement('script'); s.src=base+'js/dailyguard.js?v='+VER; document.body.appendChild(s); }   // 예약 현황 공유 · 네이버 이관 마감 팝업 — 어느 화면을 열어 두어도 (2026-12-04 · js/dailyguard.js tick)
   if(isHomePg && logged && !location.hash && !matchMedia('(max-width:700px)').matches) open(true);   // 휴대폰에서는 펼쳐 두지 않음 — 첫 화면에 캘린더만 (2026-11-26)
-  wrap.addEventListener('click', e=>{ if(!logged && e.target.closest('[data-smmy],[data-smcfg]')){ e.preventDefault(); location.href=base+'index.html'; return; }   // 로그인 안 한 사람 → 첫 화면(로그인)
+  wrap.addEventListener('click', e=>{ if(!logged && e.target.closest('[data-smmy],[data-smcfg],[data-smmymenu]')){ e.preventDefault(); location.href=base+'index.html'; return; }   // 로그인 안 한 사람 → 첫 화면(로그인)
     if(e.target.closest('[data-smmy]')){ open(false); const b=hd.querySelector('[data-mypop], #myOpenBtn, .smenu-my'); if(b) b.click(); else if(typeof window.openMyPop==='function') window.openMyPop(); return; }
     if(e.target.closest('[data-smout]')){   // 로그아웃 (첫 화면 js/portal.js 의 로그아웃과 같은 일 · 첫 화면이면 그 버튼을 그대로 누름)
       const lb=document.getElementById('logoutBtn'); if(lb){ lb.click(); return; }
       if(!confirm('로그아웃할까요? 다음 사람이 이름과 전화번호로 다시 로그인합니다.')) return;
       ['sy_user','sayuwon_owner','sy_sender','sy_dash_cache','sy_mv_cache'].forEach(k=>{ try{ localStorage.removeItem(k); }catch(_){} }); location.href=base+'index.html'; return; }
+    if(e.target.closest('[data-smmymenu]')){ e.preventDefault(); open(false); myOpen(); return; }   // 기타 설정 › 내 메뉴 설정 (별표 · 순서)
     if(e.target.closest('[data-smcfg]')){ e.preventDefault(); open(false); mcOpen(); return; }   // 기타 설정 › 메뉴 설정
     if(e.target.closest('[data-smclose]')) open(false); else if(e.target.closest('a')) setTimeout(()=>open(false), 0); });
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !wrap.hidden){ e.preventDefault(); e.stopImmediatePropagation(); open(false); } }, true);
