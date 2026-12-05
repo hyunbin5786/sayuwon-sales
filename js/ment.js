@@ -389,7 +389,7 @@
   const alSnap = () => JSON.stringify([$('#alOn').checked, SY.names(alOwn).join(',')]);
   const alDirty = () => ALS.classList.toggle('dirty', alSnap()!==alBase);
   const alErr = m => { const p=$('#alErr'); p.textContent=m||''; p.hidden=!m; };
-  const alPaintOwn = () => { $('#alOwnBox').innerHTML=SY.whoBtn({sel:SY.names(alOwn), names:[...members].sort((a,b)=>a.localeCompare(b,'ko')), def:'없음 (공통 업무)', one:1, team:1, attrs:'data-alown="1"', cls:'sy-sel'}); };
+  const alPaintOwn = () => { $('#alOwnBox').innerHTML=SY.whoBtn({sel:SY.names(alOwn), names:[...members].sort((a,b)=>a.localeCompare(b,'ko')), def:'없음 (공통 업무)', team:1, attrs:'data-alown="1"', cls:'sy-sel'}); };
   function alBtnText(){ const off=alRule().on===false, b=$('#alBtn'); SY.bell(b, {off, title:off ? '통화멘트 점검 알림 (꺼짐)' : '통화멘트 점검 알림 · 유효기간이 된 날'}); }   // 종 아이콘 「알림」 (공통 단추 · 헌법 스물둘)
   async function alLoad(){ try{ const j=await SY.call({action:'list'}); cmItem=(j.items||[]).find(x=>x.id===CMID && !x.deleted)||null; }catch(_){} }
   function alList(){ const on=$('#alOn').checked, done=(cmHist().done||{}).ment||{}, td=today(), own=SY.names(alOwn);

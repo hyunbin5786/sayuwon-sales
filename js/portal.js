@@ -116,7 +116,7 @@ const teamMsg = (t, ok) => { const e=$('#memberErr'); e.textContent=t; e.style.c
 document.addEventListener('sy-who', async e=>{ const d=e.detail||{}, name=d.ds && d.ds.mteam; if(name==null) return;
   const T=opsTeams(teamH), ids=(d.list||[]).map(n=>(T.find(t=>t.name===n)||{}).id).filter(Boolean), tn=ids.length ? ids.map(id=>opsTeamName(teamH, id)).join(', ') : '팀 없음';
   if(d.el) d.el.disabled=true;
-  try{ await teamPut(h=>{ SY_TEAM.set(h, name, ids); }, `${name} → ${tn}`); teamMsg(`${name} 님을 「${tn}」(으)로 정했습니다.`, true); }
+  try{ await teamPut(h=>{ SY_TEAM.set(h, name, ids); }, `${name} → ${tn}`); teamMsg(''); }   // 바꾼 내용을 글로 되풀이하지 않음 — 칸에 보임 (2026-12-05)
   catch(err){ teamMsg(err && err.code==='bad_key' ? SY.authFail() : '팀을 저장하지 못했습니다. 다시 골라 주세요.'); }
   finally{ paintMembers(); } });
 //  설정 창 — 팀 목록
@@ -177,8 +177,7 @@ async function addList(list){
   if(!ok.length){ $('#memberErr').textContent = bad.length ? `읽지 못한 줄: ${bad.map(b=>b.bad).join(' / ')}` : '이름과 사번을 넣어 주세요.'; return false; }
   const before=members.length, j=await memberCall({action:'memberAdd', list:ok, by:(getUser()||{}).name||''}); if(!j) return false;
   const skipped=ok.length-j.added;
-  $('#memberErr').textContent = [`${j.added}명 추가했습니다.`, skipped?`${skipped}명은 이미 있는 사번이라 건너뜀`:'', bad.length?`읽지 못한 줄: ${bad.map(b=>b.bad).join(' / ')}`:''].filter(Boolean).join(' · ');
-  $('#memberErr').style.color = 'var(--pine)'; setTimeout(()=>$('#memberErr').style.color='', 4000);
+  $('#memberErr').textContent = [skipped?`${skipped}명은 이미 있는 사번이라 건너뜀`:'', bad.length?`읽지 못한 줄: ${bad.map(b=>b.bad).join(' / ')}`:''].filter(Boolean).join(' · ');   // 추가한 수는 글로 알리지 않음 — 목록에 보임 (2026-12-05)
   if(before===0 && j.added){ const u=getUser(); if(u && u.setup==='empty'){ u.setup=''; setLS(USER_KEY, JSON.stringify(u)); $('#setupBar').hidden=true; } }
   return true;
 }
@@ -211,8 +210,7 @@ document.addEventListener('change', async e=>{ const p=e.target.closest && e.tar
   const emp=p.dataset.mphone, phone=SY.telBlank(p.value) ? '' : SY.fmtPhone(p.value.trim()), cur=(members.find(m=>m.emp===emp)||{}).phone||'';
   if(phone===cur){ p.value=phone; return; }
   const j=await memberCall({action:'memberPhone', emp, phone});
-  if(!j){ if($('#memberErr').textContent.includes('bad_action')) $('#memberErr').textContent='연락처 저장은 서버(Cloudflare Worker)를 새 코드로 바꾼 뒤부터 됩니다.'; p.value=cur; return; }
-  $('#memberErr').textContent=`${(members.find(m=>m.emp===emp)||{}).name||''} 님 연락처를 저장했습니다.`; $('#memberErr').style.color='var(--pine)'; setTimeout(()=>{ $('#memberErr').style.color=''; }, 3000); });
+  if(!j){ if($('#memberErr').textContent.includes('bad_action')) $('#memberErr').textContent='연락처 저장은 서버(Cloudflare Worker)를 새 코드로 바꾼 뒤부터 됩니다.'; p.value=cur; return; } });
 document.addEventListener('click', async e=>{ const b=e.target.closest('[data-mdel]'); if(!b) return;
   const u=getUser()||{}, self=b.dataset.mdel===u.emp;
   if(!confirm(`${b.dataset.mname}(${b.dataset.mdel}) 님을 멤버에서 뺄까요?${self?'\n본인입니다. 빼면 다음 로그인부터 들어올 수 없습니다.':''}`)) return;
@@ -932,8 +930,7 @@ document.addEventListener('change', async e=>{ const p=e.target.closest && e.tar
   p.disabled=true; const u=getUser()||{};
   const j=await memberCall({action:'memberAdd', list:[{name:m.name, emp, phone:m.phone||''}], by:u.name||''});
   if(!j || !j.added){ p.disabled=false; if(!$('#memberErr').textContent) $('#memberErr').textContent='사번을 넣지 못했습니다.'; return; }
-  await memberCall({action:'memberDel', emp:old, by:u.name||''});
-  $('#memberErr').textContent=`${m.name} 님 사번을 ${emp} 로 넣었습니다.`; $('#memberErr').style.color='var(--pine)'; setTimeout(()=>{ $('#memberErr').style.color=''; }, 3000); });
+  await memberCall({action:'memberDel', emp:old, by:u.name||''}); });
 // 캘린더 새 창(?cal=1 · 2026-11-25): 창 높이를 캘린더 상자에 맞춤 (달마다 줄 수가 달라 상자가 바뀌면 다시 맞춤 · 새 창으로 연 창에서만 됨)
 if(document.documentElement.classList.contains('cal-only')){
   const calFit=()=>{ const c=document.querySelector('.dcal-col'); if(!c || c.offsetParent===null || !window.innerHeight) return;

@@ -59,7 +59,7 @@
   const FORM = ['tag','name','target','code','period','ppl','proof','etc','view','food','cha','ma','gaga','corp','owner'];   // 창의 칸 순서 (두 열)
   // 담당자 (2026-11-30 · 운영팀 요청): 줄의 owner = 멤버 이름 — 있으면 만료 알림이 그 사람의 개인 업무로, 없으면 공통 업무(「관리」에서 정한 담당이 있으면 그 사람) · js/portal.js commonExtra · js/commonmgr.js cmAuto
   let members=[];
-  const paintOwn = () => { const v=AF.querySelector('[data-f="owner"]').value; AF.querySelector('.pm-ownbox').innerHTML=SY.whoBtn({sel:SY.names(v), names:[...members].sort((a,b)=>a.localeCompare(b,'ko')), def:'없음', one:1, team:1, attrs:'data-pmown="1"', cls:'sy-sel'}); };   // 담당자 여러 명 (2026-11-30 · 「A, B」 쉼표 글로 저장 · js/common.js SY.whoBtn)
+  const paintOwn = () => { const v=AF.querySelector('[data-f="owner"]').value; AF.querySelector('.pm-ownbox').innerHTML=SY.whoBtn({sel:SY.names(v), names:[...members].sort((a,b)=>a.localeCompare(b,'ko')), def:'없음', team:1, attrs:'data-pmown="1"', cls:'sy-sel'}); };   // 담당자 여러 명 (2026-11-30 · 「A, B」 쉼표 글로 저장 · js/common.js SY.whoBtn)
   document.addEventListener('sy-who', e=>{ if(e.detail.ds.pmown==null || AM.hidden) return; AF.querySelector('[data-f="owner"]').value=e.detail.list.join(', '); paintOwn(); addDirty(); });
   const TAGC = {'신규':'grp', '연장':'ind'};
   const has = v => { const s=String(v||'').trim(); return !!s && s!=='-'; };   // 「-」 만 적은 칸은 없는 것으로 보임 (자료는 그대로)
@@ -73,7 +73,7 @@
       + `<td class="pm-pf" data-l="증빙 확인">${has(r.proof)?esc(r.proof):''}${has(r.ppl)?`<small><i>허용</i>${esc(r.ppl)}</small>`:''}</td>`
       + `<td class="pm-cd" data-l="할인 코드">${has(r.code)?esc(r.code):''}</td>`
       + `<td class="pm-pd ${e.cls}">${e.html}</td>`
-      + (GUEST ? '' : `<td class="pm-ow" data-l="담당자">${SY.whoBtn({sel:SY.names(r.owner), names:[...members].sort((a,b)=>a.localeCompare(b,'ko')), def:'없음', one:1, team:1, attrs:`data-pmrow="${esc(r.id)}"`})}</td>`)   // 표에서 바로 고름 (2026-12-01 · 협업 여행사와 같은 모양 · 여러 명이면 「첫 사람 외 n」)
+      + (GUEST ? '' : `<td class="pm-ow" data-l="담당자">${SY.whoBtn({sel:SY.names(r.owner), names:[...members].sort((a,b)=>a.localeCompare(b,'ko')), def:'없음', team:1, attrs:`data-pmrow="${esc(r.id)}"`})}</td>`)   // 표에서 바로 고름 (2026-12-01 · 협업 여행사와 같은 모양 · 여러 명이면 「첫 사람 외 n」)
       + `</tr>`; }
   function draw(data){ const tb=$('#tbl'); if(!tb) return;
     const q=String($('#q').value||'').replace(/\s/g,'').toLowerCase(), nPast=data.rows.filter(isPast).length;
@@ -199,7 +199,7 @@
   const alSnap = () => JSON.stringify([$('#alOn').checked, alParse(alGetM().join(',')).join(','), SY.names(alOwn).join(',')]);
   const alDirty = () => ALS.classList.toggle('dirty', alSnap()!==alBase);
   const alErr = m => { const p=$('#alErr'); p.textContent=m||''; p.hidden=!m; };
-  const alPaintOwn = () => { $('#alOwnBox').innerHTML=SY.whoBtn({sel:SY.names(alOwn), names:[...members].sort((a,b)=>a.localeCompare(b,'ko')), def:'없음', one:1, team:1, attrs:'data-alown="1"', cls:'sy-sel'}); };
+  const alPaintOwn = () => { $('#alOwnBox').innerHTML=SY.whoBtn({sel:SY.names(alOwn), names:[...members].sort((a,b)=>a.localeCompare(b,'ko')), def:'없음', team:1, attrs:'data-alown="1"', cls:'sy-sel'}); };
   function alBtnText(){ const R=alRule(alHist()); SY.bell($('#alBtn'), {off:R.on===false, title:R.on===false ? '만료 알림 (꺼짐)' : `만료 알림 · ${alParse(R.months||'2, 1').join(' · ')}달 전`}); }   // 머리줄 종 아이콘 「알림」 (2026-12-04 공통 단추 SY.bell · 헌법 스물둘)
   function alList(){ const h=alHist(), M=alParse(alGetM().join(',')), done=(h.done||{}).promo||{}, td=today(), on=$('#alOn').checked;
     const L=on && M.length && T ? opsPromoAlerts(T.data(), td, M).sort((a,b)=>a.due.localeCompare(b.due)||a.name.localeCompare(b.name,'ko')) : [];

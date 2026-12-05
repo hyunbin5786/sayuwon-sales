@@ -281,7 +281,9 @@ window.syMyPop = (function(){
   // 자동 알림 모아보기 (2026-12-04 운영팀 「알림 설정을 하나로 모아 매뉴얼 버튼 좌측에」 · 헌법 열여섯): 첫 화면 「매뉴얼」 바로 왼쪽 「알림」 → js/common.js SY_AUTO.open() (휴대폰은 그림만)
   //  단추 모양은 공통 「알림 단추」 SY.bellBtn (2026-12-04 · 헌법 스물둘 · 각 화면 「알림」과 같은 모듈)
   if(manOn && typeof SY_AUTO!=='undefined' && SY.user && SY.user()){ const ab=SY.bellBtn({cls:'sy-autobtn', title:'사이트가 저절로 만드는 알림 · 과업을 한 번에 보기', aria:'자동 알림 모아보기', onClick:()=>SY_AUTO.open()});
-    mbk.before(ab); }
+    mbk.before(ab);
+    //  담당 한눈에 보기 (2026-12-05 운영팀 「알림 좌측 · 글자크기 우측에 담당자를 통합적으로」 · js/ownmgr.js SY_OWN · 휴대폰은 숨김): 「알림」 바로 왼쪽
+    if(typeof SY_OWN!=="undefined") ab.before(SY_OWN.btn()); }
   // 2026-11-26: 글자 크기 버튼(fw)이 모든 화면의 오른쪽 끝에 생김 → 밀어 붙이는 것은 fw, 매뉴얼 버튼은 그 바로 뒤
   if(manOn) mbk.style.marginLeft='0';
   const manPlace = () => { fw.style.marginLeft='8px'; const hr=hd.getBoundingClientRect(), pr=parseFloat(getComputedStyle(hd).paddingRight)||0, last=(manOn && mbk.offsetParent) ? mbk : fw;

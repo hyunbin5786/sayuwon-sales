@@ -34,36 +34,38 @@
   let members=[];   // 멤버관리에 등록된 사람 (뺀 사람 제외)
   SY.call({action:'members'}).then(j=>{ members=(j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean); paintFormOwner(); refillOwner(); render(); }).catch(()=>{});
   const cxTasks = id => (lastItems||[]).filter(x=>!x.deleted && x.callType===TASK_TYPE).map(x=>{ let j=null; try{ j=JSON.parse(x.history||'null'); }catch(_){} const d=j && j.d;
-    return d && d.cm && d.cm.id==='cancel' && (d.cm.keys||[]).includes(id) ? {it:x, j, owner:String(d.owner||x.owner||'').trim()} : null; }).filter(Boolean);
-  const ownerOf = r => { const t=cxTasks(r.id)[0]; return t ? t.owner : String(r.owner||'').trim(); };   // 첫 화면에서 배정한 것도 담당으로 봄
+    return d && d.cm && d.cm.id==='cancel' && (d.cm.keys||[]).includes(id) ? {it:x, j, owner:SY.names(Array.isArray(d.owners) && d.owners.length ? d.owners : (d.owner||x.owner||'')).join(', ')} : null; }).filter(Boolean);
+  const ownerOf = r => { const t=cxTasks(r.id)[0]; return t ? t.owner : SY.names(r.owner).join(', '); };   // 첫 화면에서 배정한 것도 담당으로 봄 · 여러 명은 「A, B」 (2026-12-05)
   const cxTitle = r => `예약 취소 요청 · ${r.name||r.no||r.phone||'(이름 없음)'}${/^\d{4}-\d{2}-\d{2}$/.test(r.date||'') ? ` (${+r.date.slice(5,7)}/${+r.date.slice(8,10)} 방문)` : ''}`;
   const ymdNow = () => { const x=new Date(); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`; };
-  async function syncTask(r, want){ if(want && !SY_AUTO.isOn('cxtask', lastItems)) want='';   // 담당 과업을 꺼 두면(이 화면 「알림 관리」 · SY_AUTO) 과업을 만들지 않음 (2026-12-04)
+  async function syncTask(r, want){ want=SY.names(want).join(', '); if(want && !SY_AUTO.isOn('cxtask', lastItems)) want='';   // want = 담당자들 (여러 명 · 2026-12-05 · 과업은 하나 · 누구든 체크하면 끝)   // 담당 과업을 꺼 두면(이 화면 「알림 관리」 · SY_AUTO) 과업을 만들지 않음 (2026-12-04)
     const T=cxTasks(r.id), tid='cxt'+r.id, me=user.name||'', at=new Date().toISOString(), title=cxTitle(r);
     for(const t of T) if(t.it.id!==tid || !want){ await SY.call({action:'del', id:t.it.id}); if(SY.live) SY.live.post({t:'del', id:t.it.id}); lastItems=lastItems.filter(x=>x.id!==t.it.id); }   // 다른 담당 업무(첫 화면에서 배정한 것 등)는 삭제 표시 — 한 요청에 하나만
     if(!want) return;
     const old=T.find(t=>t.it.id===tid), od=old ? old.j.d : null;
-    if(od && od.owner===want && od.title===title) return;
-    const same=od && od.owner===want, due=same ? (od.due||ymdNow()) : ymdNow();
-    const d={...(od||{}), title, repeat:'none', due, owner:want, memo:(od&&od.memo)||'', subs:[], list:SY_AUTO.listOf('cxtask'), done: same ? (od.done||{}) : {}, cm:{id:'cancel', keys:[r.id], made:String(r.at||at).slice(0,10), href:'cancel.html?open='+encodeURIComponent(r.id), by:me, at}};
-    const log=[...((old && old.j.log)||[]), {at, by:me, what: !od ? `예약 취소 요청 담당 ${want}` : same ? '요청 내용 바뀜' : `담당 바꿈 ${od.owner||''} → ${want}`}].slice(-60);
-    const item={id:tid, callType:TASK_TYPE, saved:(old && old.it.saved)||at, takenBy:me, owner:want, summary:`${title} · 반복 없음`.slice(0,120), history:JSON.stringify({kind:'task', d, log})};
+    const odw=od ? SY.ownersOf(od).join(', ') : '';
+    if(od && odw===want && od.title===title) return;
+    const same=od && odw===want, due=same ? (od.due||ymdNow()) : ymdNow();
+    const d=SY.setOwners({...(od||{}), title, repeat:'none', due, memo:(od&&od.memo)||'', subs:[], list:SY_AUTO.listOf('cxtask'), done: same ? (od.done||{}) : {}, cm:{id:'cancel', keys:[r.id], made:String(r.at||at).slice(0,10), href:'cancel.html?open='+encodeURIComponent(r.id), by:me, at}}, want);
+    const log=[...((old && old.j.log)||[]), {at, by:me, what: !od ? `예약 취소 요청 담당 ${want}` : same ? '요청 내용 바뀜' : `담당 바꿈 ${odw} → ${want}`}].slice(-60);
+    const item={id:tid, callType:TASK_TYPE, saved:(old && old.it.saved)||at, takenBy:me, owner:d.owner, summary:`${title} · 반복 없음`.slice(0,120), history:JSON.stringify({kind:'task', d, log})};
     await SY.call({action:'put', item}); if(SY.live) SY.live.post({t:'put', item});
     lastItems=[...lastItems.filter(x=>x.id!==tid), item];
   }
   // 요청서의 기본 담당자 (2026-11-30 운영팀 「많은 사람들이 담당자로 지정하는 사람을 자동으로 우선 채워주면」 · 예전 머리줄 「담당자」 고정 설정은 없앰):
   //  최근 보낸 요청 50건의 담당(첫 화면에서 배정한 사람 포함 · 멤버인 사람만) 가운데 가장 많이 지정된 사람 — 같으면 더 최근에 지정된 사람 · 아무도 없으면 비움(공통 업무)
   function topOwner(){ const cnt=new Map(), last=new Map();
-    [...reqs].sort((a,b)=>String(b.at||"").localeCompare(String(a.at||""))).slice(0,50).forEach((r,i)=>{ const o=ownerOf(r); if(!o || !ownerOk(o)) return; cnt.set(o,(cnt.get(o)||0)+1); if(!last.has(o)) last.set(o,i); });
+    [...reqs].sort((a,b)=>String(b.at||"").localeCompare(String(a.at||""))).slice(0,50).forEach((r,i)=>{ wantOf(ownerOf(r)).forEach(o=>{ cnt.set(o,(cnt.get(o)||0)+1); if(!last.has(o)) last.set(o,i); }); });
     return [...cnt.keys()].sort((a,b)=>cnt.get(b)-cnt.get(a) || last.get(a)-last.get(b))[0] || ""; }
   // 담당자 고르기의 항목 (요청서 · 목록 「담당」 열이 같이 씀): 없음(공통 업무) + 멤버 + 지금 값이 멤버가 아니면 「(멤버 아님)」
-  const ownerOpts = cur => { const names=[...members].sort((a,b)=>a.localeCompare(b,"ko")), T=SY.teamPick(names, cur);   // 기본은 내 팀 멤버만 (2026-12-05 · 헌법 스물넷)
-    return `<option value=""${cur?"":" selected"}>없음 (공통 업무)</option>` + T.names.map(n=>`<option${n===cur?" selected":""}>${esc(n)}</option>`).join("")
-      + (cur && !names.includes(cur) ? `<option selected value="${esc(cur)}">${esc(cur)} (멤버 아님)</option>` : "") + T.more; };
-  function paintFormOwner(v){ const s=$("#fOwner"); if(!s) return; const cur=v!==undefined ? String(v||"") : s.value; s.innerHTML=ownerOpts(cur); s.value=cur; }
+  //  2026-12-05 여러 명 체크(SY.whoBtn · 운영팀 「모든 담당 선택지는 1명 이상」) · 없음 = 공통 업무 · 기본 후보 = 내 팀 + 「다른 팀 보기」 · 저장 = 「A, B」 글
+  const ownerBtn = (cur, attrs, cls) => SY.whoBtn({sel:SY.names(cur), names:[...members].sort((a,b)=>a.localeCompare(b,"ko")), def:'없음 (공통 업무)', attrs, cls:'sy-sel'+(cls?' '+cls:''), title:'담당자'});
+  function paintFormOwner(v){ const s=$("#fOwner"), b=$("#fOwnerBox"); if(!s || !b) return; const cur=v!==undefined ? SY.names(v).join(', ') : s.value; s.value=cur; b.innerHTML=ownerBtn(cur, 'data-cxfown="1"'); }
+  document.addEventListener('sy-who', e=>{ if(e.detail.ds.cxfown==null) return; paintFormOwner(e.detail.list); dirty(); });
   // 새 요청서이고 아직 아무것도 안 고쳤으면 기본 담당자를 다시 채움 (목록 · 멤버를 받은 뒤)
   const refillOwner = () => { if(!editId && snap0 && snapForm()===snap0){ paintFormOwner(topOwner()); snap0=snapForm(); dirty(); } };
   const ownerOk = n => !!n && (!members.length || members.includes(n));
+  const wantOf = v => SY.names(v).filter(ownerOk);   // 담당자들 가운데 멤버인 사람만 (과업을 받을 사람)
   async function saveAll(list){
     const at=new Date().toISOString(), by=user.name||'', packs=[]; let cur=[], size=0;
     list.forEach(r=>{ const n=JSON.stringify(r).length+1; if(size+n>MAXC && cur.length){ packs.push(cur); cur=[]; size=0; } cur.push(r); size+=n; });
@@ -307,7 +309,7 @@
     // 결제수단 (2026-11-30): 신용카드면 환불 계좌를 저장하지 않음 · 예전 요청(결제수단 칸이 없던 것)을 고치며 안 골랐으면 칸을 만들지 않음
     const pay=segVal('fPay'); f.pay = pay || (editId && editPay0===null ? undefined : ''); f.payTxt = pay ? (formPayTxt||'') : undefined;
     if(pay==='신용카드') Object.assign(f, {accBank:'', accNo:'', accOwn:'', accName:'', acc:''});
-    const owner=String($('#fOwner').value||'').trim(), want=ownerOk(owner) ? owner : '', owner0=editOwner0; f.owner=owner;   // 담당 = 요청 목록의 담당자 설정 (고칠 때는 그 요청의 담당 그대로)
+    const owner=SY.names($('#fOwner').value).join(', '), want=wantOf(owner).join(', '), owner0=editOwner0; f.owner=owner;   // 담당 = 요청 목록의 담당자 설정 (고칠 때는 그 요청의 담당 그대로)
     if(!f.name && !f.phone && !f.no){ toast('예약자 이름 · 연락처 · 예약 번호 중 하나는 적어 주세요.', 3200); $('#fName').focus(); return; }
     const id=editId, files=[...formFiles], orig=origUrls;
     const memoTxt=$('#fMemo').value.trim(), memo = memoTxt ? {at:new Date().toISOString(), by:user.name||'', text:memoTxt} : null;   // 요청서의 메모 = 그 요청의 메모 하나 (2026-11-30)
@@ -358,7 +360,7 @@
   //  담당 = 이 화면에서 정한 사람 또는 첫 화면에서 배정한 사람 · 처리 완료면 이름만
   const ownCell = r => { const o=ownerOf(r);
     if(r.done) return `<td class="c-own">${o ? esc(o) : '<span class="cx-none">—</span>'}</td>`;
-    return `<td class="c-own"><select class="cx-ownsel sy-sel" data-own="${esc(r.id)}" title="담당자">${ownerOpts(o)}</select></td>`; };
+    return `<td class="c-own">${ownerBtn(o, `data-own="${esc(r.id)}"`, 'cx-ownsel')}</td>`; };
   // 상태 칸 (2026-11-30 운영팀 「처리 열 삭제 · 상태에서 처리 전을 눌러 처리 완료로」): 「처리 전」 단추 → 처리 완료 창 · 「✓ 처리 완료」 단추 → 처리 전으로 되돌리기
   //  아래에 처리한 사람 · 시각 · (담당자 대신 처리면) 사유 · 「메모 n」 단추(누르면 메모 창)
   //  2026-11-30: 「처리 전」은 체크 칸 모양(빈 네모) — 마우스를 올리면 초록으로 채워지고 「처리 완료로」 · 「처리 완료」는 초록 네모에 ✓
@@ -427,7 +429,7 @@
   function openDone(r){ popFor=r; const own=ownerOf(r), me=user.name||'', miss=missOf(r);
     $('#doneMsg').innerHTML=`<b>${esc(r.name||r.no||'')}</b> 취소 요청을 처리 완료로 표시할까요?${miss.length?`<br><span class="bad">빠진 정보: ${esc(miss.join(' · '))}</span>`:''}`;
     $('#proxyLab').textContent = own ? `담당자(${own}) 대신 처리` : '담당자 대신 처리';
-    $('#proxyCk').checked = !!own && own!==me; $('#proxyWhy').value=''; syncProxy();
+    $('#proxyCk').checked = !!own && !SY.names(own).includes(me); $('#proxyWhy').value=''; syncProxy();
     $('#doneModal').hidden=false; setTimeout(()=>($('#proxyCk').checked ? $('#proxyWhy') : $('#doneModal .cx-pop')).focus(),0); }
   $('#doneOk').onclick=async()=>{ const r=popFor; if(!r) return; const px=$('#proxyCk').checked, why=$('#proxyWhy').value.trim();
     if(px && !why){ $('#doneErr').textContent='대신 처리한 사유를 적어 주세요.'; $('#doneErr').hidden=false; $('#proxyWhy').focus(); return; }
@@ -435,9 +437,10 @@
     await change(list=>list.map(x=>x.id===r.id ? {...x, done:{at:new Date().toISOString(), by:user.name||'', ...(px ? {proxy:{for:own, why}} : {})}} : x), `「${r.name||r.no||''}」 처리 완료로 표시했습니다.`); };
   // 요청 목록에서 증빙 올리기 → 바로 그 요청에 저장 (증빙 서류가 「필요 없음 · 받을 예정」이었으면 「받음」으로)
   // 「담당」 열에서 고름 → 요청의 owner 저장 + 담당 업무 옮김 (syncTask)
-  $('#list').addEventListener('change', async e=>{ const id=e.target.dataset && e.target.dataset.own; if(id==null) return; const s=e.target, v=s.value; s.disabled=true;
+  document.addEventListener('sy-who', async e=>{ const id=e.detail.ds.own; if(id==null || !reqs.some(x=>x.id===id)) return; const v=SY.names(e.detail.list).join(', ');
+    if(v===ownerOf(reqs.find(x=>x.id===id))) return;
     const ok=await change(list=>list.map(x=>x.id===id ? {...x, owner:v} : x), v ? `담당자를 ${v} 님으로 정했습니다.` : '담당자를 비웠습니다 → 첫 화면 공통 업무');
-    const row=reqs.find(x=>x.id===id); if(ok && row){ try{ await syncTask(row, ownerOk(v) ? v : ''); }catch(er){ toast('담당자에게 보내지 못했습니다: '+(er.code||er.message), 4200); } }
+    const row=reqs.find(x=>x.id===id); if(ok && row){ try{ await syncTask(row, wantOf(v)); }catch(er){ toast('담당자에게 보내지 못했습니다: '+(er.code||er.message), 4200); } }
     render(); });
   $('#list').addEventListener('change', async e=>{ const id=e.target.dataset && e.target.dataset.cxup; if(!id) return;
     const fl=[...e.target.files]; e.target.value=''; const r=reqs.find(x=>x.id===id); if(!r || !fl.length || cardUp) return;
@@ -476,5 +479,5 @@
     if(!r){ toast('그 취소 요청을 찾지 못했습니다.'); return; } if(r.done){ flt='all'; setSeg('flt','all'); render(); } openEdit(r);
     hitId=id; render(); setTimeout(()=>{ const tr=document.querySelector(`tr[data-id="${CSS.escape(id)}"]`); if(tr) tr.scrollIntoView({block:'nearest'}); }, 50); }
   syncKind(); syncDoc(); syncWhy(); syncAcc(); syncPay(); resetForm(); render(); load();
-  setInterval(()=>{ if(!document.hidden && loaded && !busy && !cardUp) fetchAll().then(r=>{ const ae=document.activeElement; if(ae && (ae.classList.contains('cx-memo') || ae.classList.contains('cx-ownsel'))) return; reqs=r.rows; render(); }).catch(()=>{}); }, 30000);   // 30초마다 새 요청 · 처리 받아 옴
+  setInterval(()=>{ if(!document.hidden && loaded && !busy && !cardUp) fetchAll().then(r=>{ const ae=document.activeElement; if(ae && (ae.classList.contains('cx-memo') || ae.classList.contains('cx-ownsel') || document.querySelector('.whopop:not([hidden])'))) return; reqs=r.rows; render(); }).catch(()=>{}); }, 30000);   // 30초마다 새 요청 · 처리 받아 옴
 })();

@@ -10,8 +10,12 @@ const ACC_ST = ['접수','보험 접수','손해사정사 현장 방문','손해
 const ACC_OPEN = ACC_ST.slice(0, 4);
 const accStatus = d => { const s=d.status||''; return ACC_ST.includes(s) ? s : /완료|종결/.test(s) ? '처리 완료' : '접수'; };
 const accMe = () => (typeof user!=='undefined' && user.name) || '';
-const accOwner = (d, r) => String((d && d.owner) || (r && (r.owner || r.takenBy)) || '').trim();
-const accMine = x => { const o=accOwner(x.d, x.r); return !o || o===accMe(); };
+const accOwner = (d, r) => String((d && d.owner) || (r && (r.owner || r.takenBy)) || '').trim();   // 첫 담당자 (예전 한 사람 값 · 줄의 owner)
+//  담당자 여러 명 (2026-12-05 운영팀 「모든 담당 선택지는 1명 이상」): d.owner = 첫 사람 + d.owners = 모두 (SY.setOwners · 예전 한 사람 기록은 그대로 읽힘) · 담당자 누구나 고침
+const accOwners = (d, r) => d && Array.isArray(d.owners) && d.owners.length ? SY.names(d.owners) : SY.names(accOwner(d, r));
+const accSame = (a, b) => SY.names(a).slice().sort().join(',')===SY.names(b).slice().sort().join(',');
+const accTkOwners = d => SY.ownersOf(d);   // 과업의 맡은 사람들 (d.owner + d.owners)
+const accMine = x => { const L=accOwners(x.d, x.r); return !L.length || L.includes(accMe()); };
 const accEd = () => typeof editRow!=='undefined' && !!editRow;   // 고치는 중 (새로 접수하는 중이 아님 · opsboard.js editRow)
 const accTel = l => ({type:'tel', ph:'010-0000-0000', fmt:'phone', bad:(v, touched)=>!v || !touched || /^(\d{2,4}-\d{3,4}-\d{4}|1\d{3}-\d{4})$/.test(v) ? '' : l+'를 010-0000-0000 처럼 넣어 주세요 (지금: '+v+')'});
 // 단계를 바꾸면 그 단계의 날짜가 비어 있을 때 오늘로
@@ -41,9 +45,12 @@ async function accTaskPut(r, j, d, what){ const now=new Date().toISOString();
   await SY.call({action:'put', item});
   const L=(window.opsItems ||= []), i=L.findIndex(x=>x.id===item.id); if(i>=0) L[i]=item; else L.push(item);
   return item; }
-function accTaskNew(x, title, who, tag, opt){ const d=x.d, now=new Date().toISOString();
-  return accTaskPut({id:opsId(), callType:OPS_TYPES.task, saved:now, takenBy:accMe(), owner:who}, {kind:'task', log:[]},
-    {title:`[사고] ${d.place||'장소 없음'} · ${d.type||''} — ${title}`, repeat:'none', due:(opt && opt.due) || opsToday(), owner:who, memo:'', subs:(opt && opt.subs) || [], list:SY_AUTO.listOf('acctask'), acc:x.r.id, accTag:tag||'', accPlace:d.place||'', accDate:d.date||''}, '사고현황 접수에서 만듦'); }
+function accTaskNew(x, title, who, tag, opt){ const d=x.d, now=new Date().toISOString(), W=SY.names(who);   // who = 맡을 사람(여러 명 · 과업은 하나 · 누구든 체크하면 끝)
+  return accTaskPut({id:opsId(), callType:OPS_TYPES.task, saved:now, takenBy:accMe(), owner:W[0]||''}, {kind:'task', log:[]},
+    SY.setOwners({title:`[사고] ${d.place||'장소 없음'} · ${d.type||''} — ${title}`, repeat:'none', due:(opt && opt.due) || opsToday(), memo:'', subs:(opt && opt.subs) || [], list:SY_AUTO.listOf('acctask'), acc:x.r.id, accTag:tag||'', accPlace:d.place||'', accDate:d.date||''}, W), '사고현황 접수에서 만듦'); }
+//  남은 과업의 맡은 사람을 바꿈 (담당자를 바꿨을 때 · 예전 담당자들과 같은 사람들이 맡은 것만)
+async function accTasksMove(id, from, to){ for(const t of accTasks(id).filter(t=>!accTaskDone(t.d) && (!SY.names(from).length || accSame(accTkOwners(t.d), from)))){
+  const W=SY.names(to); await accTaskPut({...t.r, owner:W[0]||''}, t.j, SY.setOwners({...t.d}, W), `담당자 ${SY.names(from).join(', ')} → ${W.join(', ')}`); } }
 async function accTaskCheck(t, on){ const d={...t.d, done:{...(t.d.done||{})}}, day=accTaskDay(d) || opsToday(); if(!d.due && !d.start) d.due=day;
   if(on) d.done[day]={at:new Date().toISOString(), by:accMe()}; else delete d.done[day];
   await accTaskPut(t.r, t.j, d, on?'완료':'완료 취소'); }
@@ -59,10 +66,11 @@ const accStageDates = d => [d.date, d.rcptDate, d.visitDate, d.adjDate, d.procDa
 function accStepsHTML(d, can){ const cur=ACC_ST.indexOf(accStatus(d)), dt=accStageDates(d);
   return `<ol class="acc-steps">${ACC_ST.map((s,i)=>{ const skip=i>0 && i<cur && !dt[i];   // 날짜 없이 지나간 단계 (보험 없이 끝낸 사고)
     return `<li class="${i<cur ? (skip?'skip':'done') : i===cur ? 'cur' : ''}"><button type="button" data-accstep="${i}"${can?'':' disabled'} title="${esc(s)}"><i>${(i<cur && !skip) || (i===cur && cur===4) ? '✓' : i+1}</i><b>${ACC_SHORT[i]}</b><small>${i<=cur && dt[i] ? esc(opsDateLabel(dt[i])) : ''}</small></button></li>`; }).join('')}</ol>` + (can && cur>0 ? `<div class="acc-step-back"><button type="button" class="btn sm" data-accstep="${cur-1}">이전 단계로</button></div>` : ''); }
-function accTasksHTML(mine){ if(!accEd()) return `<p class="acc-none">저장한 뒤에 넣을 수 있습니다</p>`; const id=editRow.r.id, me=accMe(), L=accTasks(id), own=accOwner(form, editRow.r);
-  return (L.length ? `<ul class="acc-tasks">${L.map(t=>{ const dn=accTaskDone(t.d), can=mine || t.d.owner===me;
-        return `<li class="${dn?'done':''}"><label><input type="checkbox" data-acctk="${esc(t.r.id)}"${dn?' checked':''}${can?'':' disabled'}><span>${esc(accTaskName(t.d))}</span></label><small>${esc(t.d.owner||'')} · ${dn?'완료':'마감 '+esc(opsDateLabel(accTaskDay(t.d)))}</small></li>`; }).join('')}</ul>` : `<p class="acc-none">없음</p>`)
-    + (mine ? `<div class="acc-add"><input id="accTkIn" data-ime="ko" placeholder="할 일 (적고 Enter)" autocomplete="off" value="${esc(accDraft.tk)}"><select class="sy-sel" id="accTkWho" title="맡을 사람">${(T=>T.names.map(n=>`<option${n===(accDraft.who||own)?' selected':''}>${esc(n)}</option>`).join('')+T.more)(SY.teamPick([...new Set([own, me, ...(window.opsMembers||[])].filter(Boolean))], [own, accDraft.who]))}</select><button type="button" class="btn primary" id="accTkAdd">추가</button></div>` : ''); }
+function accTasksHTML(mine){ if(!accEd()) return `<p class="acc-none">저장한 뒤에 넣을 수 있습니다</p>`; const id=editRow.r.id, me=accMe(), L=accTasks(id), own=accOwners(form, editRow.r);
+  const who=SY.names(accDraft.who).length ? SY.names(accDraft.who) : own;   // 맡을 사람 (여러 명 · 처음 = 담당자들)
+  return (L.length ? `<ul class="acc-tasks">${L.map(t=>{ const dn=accTaskDone(t.d), W=accTkOwners(t.d), can=mine || W.includes(me);
+        return `<li class="${dn?'done':''}"><label><input type="checkbox" data-acctk="${esc(t.r.id)}"${dn?' checked':''}${can?'':' disabled'}><span>${esc(accTaskName(t.d))}</span></label><small>${esc(W.join(', '))} · ${dn?'완료':'마감 '+esc(opsDateLabel(accTaskDay(t.d)))}</small></li>`; }).join('')}</ul>` : `<p class="acc-none">없음</p>`)
+    + (mine ? `<div class="acc-add"><input id="accTkIn" data-ime="ko" placeholder="할 일 (적고 Enter)" autocomplete="off" value="${esc(accDraft.tk)}">${SY.whoBtn({sel:who, names:[...new Set([...own, me, ...(window.opsMembers||[])].filter(Boolean))], need:1, def:'맡을 사람', attrs:'data-acctkwho="1" id="accTkWho"', cls:'sy-sel', title:'맡을 사람'})}<button type="button" class="btn primary" id="accTkAdd">추가</button></div>` : ''); }
 const accNoteWhen = t => { const x=new Date(t); return isNaN(x) ? '' : `${opsDateLabel(opsYmd(x))} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`; };
 const accPhs = (L, del) => (L||[]).length ? `<div class="an-phs">${L.map((p,i)=>`<span class="an-ph"><img alt="${esc(p.name||'사진')}" data-phimg="${esc(p.id)}" data-accview="1">${del?`<button type="button" class="ph-x" data-accphdel="${i}" title="이 사진 빼기" aria-label="사진 빼기">×</button>`:''}</span>`).join('')}</div>` : '';
 function accNotesHTML(){ if(!accEd()) return `<p class="acc-none">저장한 뒤에 남길 수 있습니다</p>`; const me=accMe(), L=(Array.isArray(form.notes) ? form.notes : []).slice().reverse();   // 새 것이 위
@@ -98,8 +106,8 @@ async function accNotePatch(fn, what){ const d2=await accPatch(d=>({...d, notes:
 async function accNoteAdd(){ const text=accDraft.note.trim(), ph=accDraft.ph.slice(); if((!text && !ph.length) || accDraft.up) return; const me=accMe(), n={id:'n'+Date.now().toString(36), t:new Date().toISOString(), by:me, text}; if(ph.length) n.photos=ph;
   if(!await accNotePatch(L=>[...L, n].slice(-300), '메모 남김')) return;
   accDraft.note=''; accDraft.ph=[]; accSide(); toast('메모를 남겼습니다.');
-  const o=accOwner(editRow.d, editRow.r);   // 담당자가 아닌 사람이 남겼으면 담당자의 나의 할일에 「메모 확인」 (아직 안 끝낸 것이 있으면 또 만들지 않음)
-  if(o && o!==me){ const k=await accFire('memo', editRow, o); if(k) accSide(); } }
+  const o=accOwners(editRow.d, editRow.r);   // 담당자가 아닌 사람이 남겼으면 담당자들의 나의 할일에 「메모 확인」 (아직 안 끝낸 것이 있으면 또 만들지 않음)
+  if(o.length && !o.includes(me)){ const k=await accFire('memo', editRow, o); if(k) accSide(); } }
 // 메모에 붙일 사진: 분실물 사진과 같은 저장 (줄여서 올림 · opsboard.js phShrink · 5장까지)
 async function accNotePhAdd(files){ const left=5-accDraft.ph.length; if(left<=0){ toast('사진은 메모 하나에 5장까지입니다.'); return; } accDraft.up++; accSide(); let fail='';
   for(const f of files.slice(0, left)){ try{ const s=await phShrink(f), j=await SY.call({action:'mentImgPut', name:'사고현황 메모 사진'+(s.mime==='image/png'?'.png':'.jpg'), mime:s.mime, data:s.data}); phCache[j.file.id]=s.url; accDraft.ph.push({id:j.file.id, name:j.file.name}); }catch(e){ fail=String(e.code||e.message||e); } }
@@ -109,7 +117,7 @@ async function accStep(i){ const to=ACC_ST[i], from=accStatus(form); if(to===fro
   if(!accMine(editRow)) return;
   const d2=await accPatch(d=>{ d.status=to; accStageDate(d); return d; }, `단계 ${from} → ${to}`); if(!d2) return;
   form.status=to; ['rcptDate','visitDate','adjDate','procDate'].forEach(k=>{ if(!form[k] && d2[k]) form[k]=d2[k]; }); ['status','rcptDate','visitDate','adjDate','procDate'].forEach(k=>{ accBase[k]=form[k]; });   // 단계는 바로 저장됐으므로 「저장 안 한 수정」으로 치지 않음
-  paintForm(); toast(`단계를 「${to}」(으)로 바꿨습니다.`); const x=editRow, o=accOwner(x.d, x.r);   // 단계가 바뀌면 그 단계의 과업(추후과업 관리에서 더한 것) · 처리 완료면 남은 과업을 먼저 끝냄
+  paintForm(); toast(`단계를 「${to}」(으)로 바꿨습니다.`); const x=editRow, o=accOwners(x.d, x.r);   // 단계가 바뀌면 그 단계의 과업(추후과업 관리에서 더한 것) · 처리 완료면 남은 과업을 먼저 끝냄
   if(to==='처리 완료') await accTasksClose(x.r.id); if(i>0) await accFire('st'+i, x, o); accSide(); }
 
 // ---------- 보고 글 (보험사 전달용 「사고 경위 보고」 · 적어 둔 칸으로 만들어 복사) ----------
@@ -127,13 +135,12 @@ function accReport(d){ const L=['사고 경위 보고',''], line=(k,v)=>L.push(k
 // ---------- 창 안의 단추들 ----------
 document.addEventListener('input', e=>{ const t=e.target; if(t.id==='accTkIn') accDraft.tk=t.value; else if(t.id==='accNoteIn') accDraft.note=t.value; else if(t.id==='accNoteEd') accDraft.edTx=t.value; });
 document.addEventListener('change', async e=>{ const t=e.target;
-  if(t.id==='accTkWho'){ accDraft.who=t.value; return; }
   if(t.id==='accShowDone'){ accShowDone=t.checked; if(!accShowDone && filter==='처리 완료') filter='all'; render(); return; }
   if(t.id==='accNotePh'){ const files=[...(t.files||[])]; t.value=''; if(files.length) accNotePhAdd(files); return; }
   if(t.dataset && t.dataset.acctk && accEd()){ const k=accTasks(editRow.r.id).find(x=>x.r.id===t.dataset.acctk); if(!k) return; try{ await accTaskCheck(k, t.checked); }catch(err){ accFail(err); } accSide(); return; }
  });
-async function accTkAdd(){ const title=accDraft.tk.trim(); if(!title || !accEd() || !accMine(editRow)) return; const who=accDraft.who || accOwner(form, editRow.r) || accMe();
-  try{ await accTaskNew({r:editRow.r, d:form}, title, who, ''); accDraft.tk=''; accSide(); toast(`「${who}」님의 나의 할일에 올렸습니다.`); document.getElementById('accTkIn')?.focus(); }catch(err){ accFail(err); } }
+async function accTkAdd(){ const title=accDraft.tk.trim(); if(!title || !accEd() || !accMine(editRow)) return; const W=SY.names(accDraft.who), who=W.length ? W : accOwners(form, editRow.r).length ? accOwners(form, editRow.r) : [accMe()];
+  try{ await accTaskNew({r:editRow.r, d:form}, title, who, ''); accDraft.tk=''; accSide(); toast(`「${who.join(', ')}」님의 나의 할일에 올렸습니다.`); document.getElementById('accTkIn')?.focus(); }catch(err){ accFail(err); } }
 document.addEventListener('keydown', e=>{ if(e.key!=='Enter' || e.isComposing) return;
   if(e.target.id==='accTkIn'){ e.preventDefault(); accTkAdd(); }
   else if(e.target.id==='accNoteIn' && !e.shiftKey){ e.preventDefault(); accNoteAdd(); } });
@@ -177,9 +184,9 @@ function accRender(hit){
   if(!list.length){ $('#list').innerHTML=hand+`<p class="empty">${rows.length ? '조건에 맞는 사고가 없습니다.' : '아직 접수된 사고가 없습니다.'}</p>`; return; }
   const what=d=>accWhat(d).split('\n')[0].slice(0,40);
   if(ACC_MQ.matches){ $('#list').innerHTML=hand+`<div class="acc-cards">${list.map(x=>{ const d=x.d, s=accStatus(d);
-      return `<div class="acc-card${s==='처리 완료'?' closed':''}" data-edit="${esc(x.r.id)}" role="button" tabindex="0"><div class="ac-t">${accTag(s)}<b>${esc(accWhen(d))}</b></div><div class="ac-p">${esc([d.place, d.type].filter(Boolean).join(' · '))}</div>${what(d)?`<div class="ac-w">${esc(what(d))}</div>`:''}<div class="ac-o">담당 ${esc(accOwner(d, x.r)||'없음')}${accMine(x)?'':' · 보기 · 메모만'}</div></div>`; }).join('')}</div>`; return; }
+      return `<div class="acc-card${s==='처리 완료'?' closed':''}" data-edit="${esc(x.r.id)}" role="button" tabindex="0"><div class="ac-t">${accTag(s)}<b>${esc(accWhen(d))}</b></div><div class="ac-p">${esc([d.place, d.type].filter(Boolean).join(' · '))}</div>${what(d)?`<div class="ac-w">${esc(what(d))}</div>`:''}<div class="ac-o">담당 ${esc(accOwners(d, x.r).join(', ')||'없음')}${accMine(x)?'':' · 보기 · 메모만'}</div></div>`; }).join('')}</div>`; return; }
   $('#list').innerHTML=hand+`<div class="acc-tw"><table class="tbl acc-tbl"><thead><tr><th>사고 일시</th><th>장소</th><th>구분</th><th>사고 대상자</th><th>사고 내용</th><th>담당자</th><th>단계</th></tr></thead><tbody>${list.map(x=>{ const d=x.d, s=accStatus(d), mine=accMine(x);
-    return `<tr class="acc-row${s==='처리 완료'?' closed':''}" data-edit="${esc(x.r.id)}" tabindex="0"><td class="nw">${esc(accWhen(d))}</td><td>${esc(d.place||'')}</td><td class="nw">${esc(d.type||'')}</td><td>${esc(d.person||'')}</td><td>${esc(what(d))}</td><td class="nw">${esc(accOwner(d, x.r)||'없음')}</td>`
+    return `<tr class="acc-row${s==='처리 완료'?' closed':''}" data-edit="${esc(x.r.id)}" tabindex="0"><td class="nw">${esc(accWhen(d))}</td><td>${esc(d.place||'')}</td><td class="nw">${esc(d.type||'')}</td><td>${esc(d.person||'')}</td><td>${esc(what(d))}</td><td class="nw">${esc(accOwners(d, x.r).join(', ')||'없음')}</td>`
       + `<td class="nw">${accTag(s)}</td>`
       + `</tr>`; }).join('')}</tbody></table></div>`;
 }
@@ -246,22 +253,21 @@ const OPS_PAGE =
     status:'status', open:ACC_OPEN, summary:d=>`${d.type||''} ${d.place||''} · ${accStatus(d)}`.trim(),
     render:accRender,
     owner:(d, r)=>accOwner(d, r),
-    lockBy:row=>accMine(row) ? '' : accOwner(row.d, row.r),
-    normalize:d=>{ d.status=accStatus(d); if(d.what!=null) d.what=accWhat(d); if(accEd() && !d.owner) d.owner=accOwner(d, editRow.r) || (ACC_GUEST ? '' : accMe()); delete d._tasks; delete d._notes; delete d._copy; },
+    lockBy:row=>accMine(row) ? '' : accOwners(row.d, row.r).join(', '),
+    normalize:d=>{ d.status=accStatus(d); if(d.what!=null) d.what=accWhat(d); if(accEd() && !d.owner) d.owner=accOwner(d, editRow.r) || (ACC_GUEST ? '' : accMe()); SY.setOwners(d, accOwners(d, accEd() ? editRow.r : null)); delete d._tasks; delete d._notes; delete d._copy; },
     onField:(k, d)=>{ if(k==='status') accStageDate(d); },
     afterPaint:(f, row, ro)=>{ accSidePaint(row, ro); accSameLock(); accOwnerPaint(ro); accSecPaint(); accDirtyPaint(); const h=document.getElementById('accLock'); if(h){ h.hidden=!ro; h.textContent = ro ? `담당자 ${ro} · 보기와 메모만 됩니다` : ''; } },
     // 저장한 뒤: 새 사고 = 담당자의 나의 할일에 한 건 · 담당자를 바꿨으면 남은 과업을 새 담당자에게 · 처리 완료면 남은 과업을 끝냄
-    afterSave:async (nr, was)=>{ accGo=nr.r.id; try{ const o=accOwner(nr.d, nr.r), id=nr.r.id;
-        // 처음 접수: 담당자가 접수한 사람 자신이면 과업을 만들지 않는다(2026-11-28 운영팀) — 다른 사람을 담당자로 정해 접수했을 때만 그 사람에게 「담당자로 지정됨」
-        if(!was){ const done=accStatus(nr.d)==='처리 완료', si=ACC_ST.indexOf(accStatus(nr.d)); let k=0;
-          if(!done){ k+=await accFire('new', nr, o); if(o && o!==accMe()) k+=await accOwnerTask(nr, o); }
+    afterSave:async (nr, was)=>{ accGo=nr.r.id; try{ const o=accOwners(nr.d, nr.r), id=nr.r.id, me=accMe();
+        // 처음 접수: 담당자가 접수한 사람 자신이면 과업을 만들지 않는다(2026-11-28 운영팀) — 다른 사람을 담당자로 정해 접수했을 때만 그 사람들에게 「담당자로 지정됨」
+        if(!was){ const done=accStatus(nr.d)==='처리 완료', si=ACC_ST.indexOf(accStatus(nr.d)), nw=o.filter(n=>n!==me); let k=0;
+          if(!done){ k+=await accFire('new', nr, o); if(nw.length) k+=await accOwnerTask(nr, nw); }
           if(si>0) k+=await accFire('st'+si, nr, o);
           if(k && accEd() && editRow.r.id===id) accSide(); return; }
-        const po=accOwner(was.d, was.r);
+        const po=accOwners(was.d, was.r);
         const s0=ACC_ST.indexOf(accStatus(was.d)), s1=ACC_ST.indexOf(accStatus(nr.d));
         if(s1===4){ await accTasksClose(id); if(s0!==4) await accFire('st4', nr, o); return; }
-        if(po!==o){ for(const t of accTasks(id).filter(t=>!accTaskDone(t.d) && t.d.owner===po)) await accTaskPut({...t.r, owner:o}, t.j, {...t.d, owner:o}, `담당자 ${po} → ${o}`);
-          await accOwnerTask(nr, o); }
+        if(!accSame(po, o)){ await accTasksMove(id, po, o); const nw=o.filter(n=>!po.includes(n)); if(nw.length) await accOwnerTask(nr, nw); }   // 남은 과업은 새 담당자들에게 · 새로 든 사람에게만 「담당자로 지정됨」
         if(s1!==s0 && s1>0) await accFire('st'+s1, nr, o);
         if(accEd() && editRow.r.id===id) accSide(); }catch(e){ accFail(e); } },
     afterDel:row=>{ accTasksClose(row.r.id); if(!accEd() || editRow.r.id===row.r.id) openEdit(null); } };
@@ -333,11 +339,14 @@ document.addEventListener('mousedown', e=>{ if(e.target.id==='accErpModal') accE
 document.addEventListener('keydown', e=>{ const m=document.getElementById('accErpModal'); if(e.key==='Escape' && m && !m.hidden){ e.stopPropagation(); accErpOpen(false); } }, true);
 
 // ---------- 제목 줄의 담당자 (2026-11-28 · 사고 개요에서 꺼내 제목 줄 오른쪽 「삭제」 · 「저장」 옆으로) ----------
-//  고르면 form.owner 만 바뀌고 「저장」을 눌러야 저장된다 (남은 추후과업을 새 담당자에게 넘기는 것은 OPS_PAGE.afterSave). 담당자가 아닌 사람에게는 잠겨 보인다.
-function accOwnerPaint(ro){ const s=document.getElementById('accOwnerSel'); if(!s) return; const v=form.owner || (accEd() ? accOwner(form, editRow.r) : '') || accMe();   // 담당자 없이 들어온 사고(로그인 없이 접수 · 2026-12-01)는 연 사람 — 저장하면 그 사람이 담당
-  const T=SY.teamPick([...new Set([...(window.opsMembers||[]), accMe(), v].filter(Boolean))], v);   // 기본은 내 팀 멤버만 · 「다른 팀 보기…」 (2026-12-05 · 헌법 스물넷)
-  s.innerHTML=T.names.map(n=>`<option${n===v?' selected':''}>${esc(n)}</option>`).join('')+T.more; s.disabled=!!ro; }
-document.addEventListener('change', e=>{ if(e.target.id==='accOwnerSel') form.owner=e.target.value; });
+//  고르면 form.owner · form.owners 만 바뀌고 「저장」을 눌러야 저장된다 (남은 추후과업을 새 담당자에게 넘기는 것은 OPS_PAGE.afterSave). 담당자가 아닌 사람에게는 잠겨 보인다.
+//  2026-12-05 여러 명 (운영팀 「모든 담당 선택지는 1명 이상 체크」): 체크 목록 SY.whoBtn · 한 명 이상 · 기본 후보 = 내 팀 + 「다른 팀 보기」
+function accOwnerPaint(ro){ const s=document.getElementById('accOwnerBox'); if(!s) return; const v=accOwners(form, accEd() ? editRow.r : null), L=v.length ? v : [accMe()].filter(Boolean);   // 담당자 없이 들어온 사고(로그인 없이 접수 · 2026-12-01)는 연 사람 — 저장하면 그 사람이 담당
+  if(!accOwners(form).length && L.length) SY.setOwners(form, L);
+  s.innerHTML=SY.whoBtn({sel:L, names:[...new Set([...(window.opsMembers||[]), accMe(), ...L].filter(Boolean))], need:1, def:'담당자', attrs:'data-accown="1" id="accOwnerSel"'+(ro ? ' disabled' : ''), cls:'sy-sel', title:'담당자 '+L.join(', ')}); }
+document.addEventListener('sy-who', e=>{ const ds=e.detail.ds;
+  if(ds.accown!=null){ SY.setOwners(form, e.detail.list); accOwnerPaint(typeof roBy!=='undefined' ? roBy : ''); accDirtyPaint(); return; }
+  if(ds.acctkwho!=null){ accDraft.who=SY.names(e.detail.list); accSide(); } });
 
 // ---------- 단계별 묶음 접기 (2026-11-28 · 가운데 열의 ② ~ ⑤ = 진행 단계 · 묶음 제목 칸의 sec) ----------
 //  지금 단계까지의 묶음은 펼쳐져 있고 그 뒤 단계의 묶음은 접혀 있다(제목만). 제목을 누르면 펼치고 접는다 — 사고마다 누른 대로 기억(다른 사고를 열면 처음으로)
@@ -360,7 +369,7 @@ document.addEventListener('click', e=>{ if(e.target.id==='accDoneNew'){ accDoneS
 function accStartShow(on){ accStartOn=!!on; const b=document.getElementById('accStart'); if(b) b.hidden=!on; if(on) accStartPaint(); }
 function accStartPaint(){ const ul=document.getElementById('accStartList'), q=(document.getElementById('accStartQ')?.value||'').trim().toLowerCase(); if(!ul) return;
   if(!q){ ul.innerHTML=''; return; }
-  const L=(typeof rows!=='undefined' ? rows : []).filter(x=>{ const d=x.d; return [d.date, d.place, d.type, d.group, d.person, d.booker, d.what, accOwner(d, x.r)].join(' ').toLowerCase().includes(q); })
+  const L=(typeof rows!=='undefined' ? rows : []).filter(x=>{ const d=x.d; return [d.date, d.place, d.type, d.group, d.person, d.booker, d.what, ...accOwners(d, x.r)].join(' ').toLowerCase().includes(q); })
     .sort(accByWhen).slice(0, 30);
   ul.innerHTML = L.length ? L.map(x=>{ const d=x.d; return `<li><button type="button" class="acc-start-it" data-accopen="${esc(x.r.id)}"><span class="num">${esc(accWhen(d))}</span><b>${esc(d.place||'')}</b><small>${esc([d.type, d.person, accWhat(d).split('\n')[0]].filter(Boolean).join(' · '))}</small>${accTag(accStatus(d))}</button></li>`; }).join('')
     : `<li class="acc-start-none">찾는 사고가 없습니다.</li>`; }
@@ -405,10 +414,10 @@ document.addEventListener('click', async e=>{ if(e.target.id!=='accHandGo') retu
   const who=accHandWho || document.getElementById('accHandWho')?.value || '', L=rows.filter(accMine); if(!who || !L.length) return;
   if(!confirm(`내가 담당인 사고 ${L.length}건의 담당자를 「${who}」(으)로 바꿀까요?\n바꾼 뒤에는 「${who}」님만 고칠 수 있습니다.`)) return;
   let n=0;
-  for(const x of L){ const po=accOwner(x.d, x.r), id=x.r.id; if(po===who) continue;
-    const ok=await putRow({...x, d:{...x.d, owner:who}}, `담당자 ${po} → ${who}`); if(ok===false) break; n++;
-    try{ for(const t of accTasks(id).filter(t=>!accTaskDone(t.d) && (!po || t.d.owner===po))) await accTaskPut({...t.r, owner:who}, t.j, {...t.d, owner:who}, `담당자 ${po} → ${who}`);
-      if(accStatus(x.d)!=='처리 완료') await accOwnerTask({r:x.r, d:{...x.d, owner:who}}, who); }catch(err){ accFail(err); } }
+  for(const x of L){ const po=accOwners(x.d, x.r), id=x.r.id; if(accSame(po, [who])) continue;
+    const ok=await putRow({...x, d:SY.setOwners({...x.d}, [who])}, `담당자 ${po.join(', ')} → ${who}`); if(ok===false) break; n++;
+    try{ await accTasksMove(id, po, [who]);
+      if(accStatus(x.d)!=='처리 완료') await accOwnerTask({r:x.r, d:SY.setOwners({...x.d}, [who])}, [who]); }catch(err){ accFail(err); } }
   render(); toast(`${n}건의 담당자를 「${who}」(으)로 바꿨습니다.`);
   if(accEd()){ const x=rows.find(y=>y.r.id===editRow.r.id); if(x) openEdit(x); } });
 
@@ -429,9 +438,9 @@ const accRuleClean = r => ({id:r.id, title:String(r.title||'').trim(), when:r.wh
 function accRules(){ const c=accCfgGet();
   return [...ACC_BASE.map(b=>accRuleClean({...b, ...(c.b[b.id]||{}), id:b.id, when:b.when, base:true})), ...c.c.map(accRuleClean)].map(r=>r.base && !r.title ? {...r, title:ACC_BASE.find(b=>b.id===r.id).title} : r); }
 const accDueDay = n => { const d=new Date(opsToday()+'T00:00'); d.setDate(d.getDate()+(+n||0)); return opsYmd(d); };
-async function accFire(when, x, who){ if(!who || !x || !x.r) return 0; let n=0;
+async function accFire(when, x, who){ const W=SY.names(who); if(!W.length || !x || !x.r) return 0; let n=0;   // who = 맡을 사람들 (과업 하나 · 2026-12-05 여러 명)
   for(const r of accRules().filter(r=>r.when===when && !r.off && r.title)){
-    if(accTasks(x.r.id).some(t=>t.d.accTag===r.id && t.d.owner===who && !accTaskDone(t.d))) continue;
+    if(accTasks(x.r.id).some(t=>t.d.accTag===r.id && accSame(accTkOwners(t.d), W) && !accTaskDone(t.d))) continue;
     try{ await accTaskNew(x, r.title, who, r.id, {due:accDueDay(r.due), subs:r.subs.map((t,i)=>({id:'s'+Date.now().toString(36)+i, title:t}))}); n++; }catch(e){ accFail(e); } }
   return n; }
 const accOwnerTask = (x, who) => accFire('owner', x, who);

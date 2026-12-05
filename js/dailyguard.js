@@ -136,7 +136,7 @@ window.syDaily = (function(){
     // 머리줄 「담당 · 이름 ▾」 — 바로 보이고 바로 고침 (2026-12-04 운영팀 「설정에 넣어두면 모를 듯 · 헤더에서 바로」) · 고르면 곧바로 저장 + 담당의 나의 할일 「운영」을 맞춤
     const ownLab = () => '담당 · '+(own.length ? own[0]+(own.length>1 ? ` 외 ${own.length-1}` : '') : '없음');
     const paintOwn = () => { const old=hd.querySelector('[data-dghown]'), t=document.createElement('template');
-      t.innerHTML=SY.whoBtn({sel:own, names, def:'없음', one:1, team:J.href, attrs:`data-dghown="${task}"`, cls:'sy-albtn dg-own', title:own.length ? `${J.label} 담당: ${own.join(', ')}` : `${J.label} 담당 고르기`});
+      t.innerHTML=SY.whoBtn({sel:own, names, def:'없음', team:J.href, attrs:`data-dghown="${task}"`, cls:'sy-albtn dg-own', title:own.length ? `${J.label} 담당: ${own.join(', ')}` : `${J.label} 담당 고르기`});
       const x=t.content.firstElementChild; x.textContent=ownLab(); if(old) old.replaceWith(x); else b.before(x); };
     paintOwn();
     (async()=>{ try{ const [items, m]=await Promise.all([SY.listCached().then(c=>c || SY.list().then(j=>j.items||[])), SY.callRaw({action:'members'}).catch(()=>null)]);

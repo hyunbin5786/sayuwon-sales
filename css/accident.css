@@ -17,7 +17,7 @@ body.pg-acc .ef-h:first-child{margin-top:0}
 .acc-tasks li.done span{color:var(--muted);text-decoration:line-through}
 .acc-add{display:flex;gap:6px;align-items:flex-start;margin-top:4px}
 .acc-add input,.acc-add textarea{flex:1 1 auto;min-width:0}
-.ef .acc-add select{flex:0 0 auto;width:auto;max-width:130px}
+.ef .acc-add select,.acc-add .whopick{flex:0 0 auto;width:auto;max-width:130px}
 .acc-add .btn{flex:none}
 /* 처리 이력 · 메모 */
 .acc-notes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto}
@@ -81,7 +81,7 @@ body.pg-acc .filters{align-items:center}
 .acc-side textarea{width:100%;height:auto;min-height:58px;resize:vertical;line-height:1.5;display:block}
 .acc-side input:focus,.acc-side textarea:focus{outline:none;border-color:var(--pine)}
 .acc-side .acc-tasks li input{width:16px;height:16px;flex:none;accent-color:var(--pine)}
-.acc-side .acc-add select{flex:0 0 auto;max-width:110px}
+.acc-side .acc-add select,.acc-side .acc-add .whopick{flex:0 0 auto;max-width:110px}
 /* 진행 단계: 이어지는 다섯 마디 (선으로 이음) */
 .acc-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
 .acc-steps li{position:relative;min-width:0}
@@ -203,7 +203,7 @@ body.pg-acc #keyBox{margin:14px 16px}
 #editModal .acc-head #eTitle{margin:0}
 .acc-head #eErr{flex:1 1 120px;min-width:0;margin:0;text-align:right}
 .acc-owner{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-13);color:var(--muted);white-space:nowrap}
-.acc-owner select{min-width:110px}
+.acc-owner .whopick{min-width:110px}
 .acc-head .row-btns{margin:0}
 .ef:has(> .ef-none){display:none}
 @media (min-width:1181px){
@@ -215,7 +215,7 @@ body.pg-acc #keyBox{margin:14px 16px}
   .acc-head #eErr{flex-basis:100%;text-align:left}
   .acc-head #eErr:empty{display:none}
   .acc-owner{flex:1 1 100%}
-  .acc-owner select{flex:1;height:42px;font-size:var(--fs-16)}
+  .acc-owner #accOwnerBox{flex:1;display:flex}.acc-owner .whopick{flex:1}
   .acc-head .row-btns{flex:1 1 100%}
 }
 

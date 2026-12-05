@@ -148,7 +148,7 @@
 /* 2026-11-30: 결제수단 · 꼭 넣는 칸 표시 · 담당 (색 · 크기는 있는 변수만) */
 .cx-req{color:var(--pine)}
 .cx-req[hidden]{display:none}
-.cx-row select#fOwner{width:100%}
+.cx-row #fOwnerBox{display:flex}.cx-row #fOwnerBox .whopick{width:100%}
 .cx-tb .cx-pay{font-weight:700;color:var(--ink)}
 .cx-tb tr.hit td{background:var(--pine-soft)}
 /* 2026-11-30: 좁은 화면 = 위아래 한 열 (위에서 380px · 420px 로 다시 정한 열 너비가 1000px 아래 규칙을 덮어 휴대폰에서 옆으로 밀리던 것) */
@@ -156,7 +156,7 @@
 @media (max-width:700px){ .cx-lh #flt{display:flex;width:100%} .cx-lh #flt button{flex:1 1 0} .cx-lh #q,.cx-lh #xlBtn{flex:1 1 100%;width:100%;max-width:none;min-width:0;box-sizing:border-box} }
 /* 2026-11-30: 요청 목록 「담당」 열 · 요청서 담당자 */
 .cx-tb .c-own{min-width:96px}
-.cx-tb .cx-ownsel{width:100%}
+.cx-tb .cx-ownsel{width:100%;max-width:100%}
 /* 2026-11-30: 줄을 누르면 고치기 */
 .cx-tb tbody tr[data-id]{cursor:pointer}
 /* 2026-11-30: 「처리 전」 글자와 숫자의 세로 가운데를 맞춤 */
