@@ -6,10 +6,10 @@
 <title>홍보 기자 리스트 · 사유원 운영 보조 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261205zt">
-<link rel="stylesheet" href="css/prep.css?v=20261205zt">
-<link rel="stylesheet" href="css/press.css?v=20261205zt">
-<link rel="stylesheet" href="css/menu.css?v=20261205zt">
+<link rel="stylesheet" href="css/tokens.css?v=20261205zu">
+<link rel="stylesheet" href="css/prep.css?v=20261205zu">
+<link rel="stylesheet" href="css/press.css?v=20261205zu">
+<link rel="stylesheet" href="css/menu.css?v=20261205zu">
 </head>
 <body>
 <!-- 홍보 보조 › 홍보 기자 리스트 (2026-11-24 · 2026-12-05 줄을 누르면 수정 창 · 기자 추가 = 직접 · 엑셀 · 기사 구분 · 리스트 구분 없앰): 메일 보낼 때 쓰는 「주소, 주소, …」 모양으로 복사 — js/press.js
@@ -19,7 +19,7 @@
   <span class="me" id="me"></span>
 </header>
 <main class="press-main">
-  <section class="panel">
+  <section class="panel sy-fit sy-fit-col" data-fit-min="761">
     <h2>홍보 기자 리스트 <small id="sum"></small>
       <span class="right"><span class="save-st" id="st"></span><button class="btn primary" id="addBtn" type="button">＋ 기자 추가</button><button class="btn" id="xlOut" type="button">엑셀로 내려받기</button></span></h2>
     <div class="pr-bar">
@@ -31,7 +31,7 @@
       <button class="btn primary" id="copyMail" type="button" title="체크한 기자(없으면 지금 보이는 기자 모두)의 이메일을 「주소, 주소, …」로 복사 — 메일 받는 사람 · 숨은참조 칸에 바로 붙여 넣기">메일 주소 복사</button>
       <button class="btn" id="delSel" type="button" disabled>선택 삭제</button>
     </div>
-    <div class="tw pr-tw"><table class="pr-t"><thead id="head"></thead><tbody id="body"></tbody></table></div>
+    <div class="tw pr-tw sy-fit-scroll"><table class="pr-t"><thead id="head"></thead><tbody id="body"></tbody></table></div>
     <p class="hint" id="more"></p>
   </section>
 </main>
@@ -70,8 +70,8 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="js/common.js?v=20261205zt"></script>
-<script src="js/press.js?v=20261205zt"></script>
-<script src="js/menu.js?v=20261205zt"></script>
+<script src="js/common.js?v=20261205zu"></script>
+<script src="js/press.js?v=20261205zu"></script>
+<script src="js/menu.js?v=20261205zu"></script>
 </body>
 </html>

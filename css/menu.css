@@ -553,3 +553,15 @@ header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 �
 .sy-tip.rich ul:last-child,.sy-tip.rich p:last-child{margin-bottom:0}
 .sy-tip.rich b{font-weight:700}
 @media print{ .sy-tip{display:none !important} }
+/* ===== 화면 맞춤 (2026-12-05 · 헌법 스물다섯 · js/common.js 「화면 맞춤」 SY.fit · 본보기 무료입장 명부) =====
+   PC 에서 페이지는 스크롤되지 않고 표 · 목록만 자기 상자 안에서 스크롤 — 표는 열 제목 줄이 붙어 있음
+   만드는 법: 창 높이에 맞출 상자 class="sy-fit" (넓은 화면에서 js 가 on 을 붙임 · 기본 폭 901 부터 · data-fit-min 으로 바꿈)
+     · 그 상자나 안쪽 상자를 위아래로 쌓을 때 sy-fit-col (제목 줄 · 찾기 줄은 그대로 · 남는 높이를 아래 상자가 가짐)
+     · 스크롤될 상자(표를 감싼 것) sy-fit-scroll · 짧은 옆 열(입력 칸 묶음)은 sy-fit-own = 움직이지 않고 길 때만 그 안에서 스크롤
+   화면 CSS 에는 높이 계산을 적지 않는다(자리 · 너비만) · 열 제목 줄의 바탕색은 그 표의 th 에(비치지 않게) */
+.sy-fit.on{height:calc(100vh - var(--sy-fit-top,120px) - var(--sy-fit-bot,16px));min-height:240px;box-sizing:border-box}
+.sy-fit.on.sy-fit-col,.sy-fit.on .sy-fit-col{display:flex;flex-direction:column;min-height:0;box-sizing:border-box}
+.sy-fit.on .sy-fit-scroll{flex:1 1 auto;min-height:0;max-height:none;overflow:auto}
+.sy-fit.on .sy-fit-scroll thead th{position:sticky;top:0;z-index:1}
+.sy-fit.on .sy-fit-own{align-self:start;max-height:100%;overflow:auto;box-sizing:border-box}
+@media print{ .sy-fit.on{height:auto;min-height:0} .sy-fit.on .sy-fit-scroll{overflow:visible} }

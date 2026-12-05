@@ -307,6 +307,7 @@ const SY = Object.freeze({
   bellBtn: o => { o=o||{}; const b=document.createElement('button'); b.type='button'; b.className=('sy-bell '+(o.cls||'')).trim(); if(o.id) b.id=o.id;
     SY.bell(b, o); if(o.onClick) b.addEventListener('click', o.onClick); return b; },
   help: (btn, fn) => { if(btn) btn._syHelp = fn; },   // 기능 설명 ? 단추에 설명 글을 만드는 함수를 건다 — 올리면 · 누르면 공통 말풍선으로 (헌법 열하나 · 맨 아래 「말풍선」)
+  fit: () => syFitRun(),   // 화면 맞춤(.sy-fit 상자들)을 다시 잼 — 보통은 저절로 · 위쪽 줄을 다시 그려 높이가 바뀌었을 때 불러도 됨 (헌법 스물다섯 · 맨 아래 「화면 맞춤」)
   key: s => String(s==null?'':s).replace(/\s/g,'').toLowerCase(),    // 견주기용 글자 (빈칸 없애고 소문자)
   won: n => Math.round(+n||0).toLocaleString('ko-KR'),               // 금액 글자 12,345 (원 단위 반올림)
   newId: (p, n) => (p||'')+Date.now().toString(36)+Math.random().toString(36).slice(2, 2+(n||4)),   // 새 기록 id (앞 글자 + 시각 + 무작위)
@@ -1220,3 +1221,23 @@ function syPasteText(cd){ if(!cd) return ''; let t=String(cd.getData('text/plain
 // ===== 알림 단추 (2026-12-04 · 헌법 스물둘): HTML 에 적어 둔 <button class="sy-bell"> 을 종 아이콘 「알림」으로 그림 — JS 로 만드는 것은 SY.bellBtn · 상태(꺼짐 · 말풍선)는 SY.bell(단추, {off, title}) =====
 (function(){ const run = () => document.querySelectorAll('button.sy-bell').forEach(b=>{ if(!b.querySelector('svg')) SY.bell(b); });
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', run); else run(); })();
+// ===== 화면 맞춤 (2026-12-05 · 헌법 스물다섯 「화면 전체가 스크롤되지 않게 · 표는 열 제목 아래만 스크롤」 · 모양 css/menu.css 「화면 맞춤」 · 본보기 무료입장 명부) =====
+//  만드는 법: 창 높이에 맞출 상자에 class="sy-fit" (그 아래부터 화면 맨 아래까지가 그 상자의 높이) · 그 안에서 위아래로 쌓는 상자 sy-fit-col · 스크롤될 상자(표를 감싼 것) sy-fit-scroll · 짧은 옆 열 sy-fit-own
+//   화면 JS 는 할 일 없음 — 여기서 상자가 시작하는 높이(--sy-fit-top)와 그 아래에 남길 높이(--sy-fit-bot · 바깥 상자들의 아래 여백 + 아래에 놓인 것)를 재어 넣고, 머리줄 · 위쪽 줄 높이나 창 크기가 바뀌면 다시 잼
+//   넓은 화면에서만 켬(class on) — 기본 폭 901 부터 · 다르게는 data-fit-min="1181" · 휴대폰은 페이지 스크롤 그대로 · 위쪽 줄을 다시 그려 높이가 바뀌면 SY.fit() 을 한 번 불러도 됨
+let syFitGo=null; function syFitRun(){ if(syFitGo) syFitGo(); }
+(function(){ let ro=null, raf=0; const seen=new WeakSet();
+  const below = el => { let bot=0; const base=el.getBoundingClientRect().bottom;
+    for(let p=el; p && p!==document.documentElement; p=p.parentElement){ const cs=getComputedStyle(p); bot+=parseFloat(cs.marginBottom)||0; if(p!==el) bot+=(parseFloat(cs.paddingBottom)||0)+(parseFloat(cs.borderBottomWidth)||0);
+      if(p!==document.body) for(let s=p.nextElementSibling; s; s=s.nextElementSibling){ if(!s.offsetParent || /SCRIPT|STYLE/.test(s.tagName)) continue; const ss=getComputedStyle(s); if(/fixed|absolute/.test(ss.position)) continue; const r=s.getBoundingClientRect(); if(!r.height || r.top < base-1) continue;
+        bot+=r.height+(parseFloat(ss.marginTop)||0)+(parseFloat(ss.marginBottom)||0)+(parseFloat(getComputedStyle(p.parentElement).rowGap)||0); } }
+    return bot; };
+  const one = el => { const on = innerWidth >= (+el.dataset.fitMin||901) && !!el.offsetParent; el.classList.toggle('on', on); if(!on) return;
+    const top=Math.ceil(el.getBoundingClientRect().top + scrollY)+'px', bot=Math.ceil(below(el))+'px';
+    if(el.style.getPropertyValue('--sy-fit-top')!==top) el.style.setProperty('--sy-fit-top', top); if(el.style.getPropertyValue('--sy-fit-bot')!==bot) el.style.setProperty('--sy-fit-bot', bot); };
+  const watch = el => { if(seen.has(el) || !ro) return; seen.add(el); ro.observe(el); for(let p=el; p && p!==document.body; p=p.parentElement) for(let s=p.previousElementSibling; s; s=s.previousElementSibling) ro.observe(s); };
+  const run = () => { raf=0; document.querySelectorAll('.sy-fit').forEach(el=>{ watch(el); one(el); }); };
+  const go = syFitGo = () => { if(!raf) raf=requestAnimationFrame(run); };
+  try{ ro=new ResizeObserver(go); }catch(_){}
+  const start = () => { run(); addEventListener('resize', go); addEventListener('load', go); try{ document.fonts.ready.then(go); }catch(_){} };
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', start); else start(); })();

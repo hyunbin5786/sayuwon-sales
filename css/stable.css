@@ -110,9 +110,9 @@ main.ag-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:
 .st-t tr.st-grp td{background:var(--bg);font-weight:700;font-size:var(--fs-12-5);padding:5px 8px;white-space:nowrap}
 .st-t tr.st-grp td small{font-weight:400;color:var(--muted);margin-left:4px}
 @media (min-width:1181px){
-  .ag-main .st-tw{max-height:calc(100vh - 198px)}
-  .ag-main .ag-sec{display:flex;flex-direction:column;max-height:calc(100vh - 82px)}
-  .ag-main #records{flex:1;min-height:0;overflow:auto;scrollbar-gutter:stable;margin-right:-10px;padding-right:2px}
+  /* 두 열의 높이 맞춤은 공통 모듈 「화면 맞춤」(css/menu.css .sy-fit · 2026-12-05 헌법 스물다섯) — 여기는 자리만 */
+  main.ag-main{align-items:stretch}
+  .ag-main #records{scrollbar-gutter:stable;margin-right:-10px;padding-right:2px}
   .ag-main .ag-scroll::-webkit-scrollbar{width:10px;height:10px}
   .ag-main .ag-scroll::-webkit-scrollbar-track,.ag-main .ag-scroll::-webkit-scrollbar-corner{background:transparent}
   .ag-main .ag-scroll::-webkit-scrollbar-thumb{background-color:var(--gray-80);border:2px solid transparent;background-clip:padding-box;border-radius:var(--r-5)}
