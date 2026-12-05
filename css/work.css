@@ -424,3 +424,4 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-rout td{background:var(--card-2);color:var(--muted)}
 .wk-rout .wk-rn{text-decoration:line-through}
 .wk-routt{text-align:center;font-size:var(--fs-12)}
+.wk-back svg{width:13px;height:13px}   /* 되살리기 화살표 = 옆 × (wk-x 28px) 와 같은 크기 (2026-12-05 운영팀 「x 에 비해 너무 커」) */
