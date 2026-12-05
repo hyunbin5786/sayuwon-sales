@@ -74,7 +74,7 @@ window.syMyPop = (function(){
       {sub:'운영 참고 자료'}, {...I('work.html','근무일정표'), login:1}, I('lost.html','분실물 찾기'),I('accident.html','사고현황 접수'), {...I('stock.html','재고관리'), login:1}, {...I('fuel.html','유류비 지불증'), login:1}, I('promo.html','기업 프로모션 할인') ]},   // 근무일정표 맨 위 (2026-12-01 운영팀 요청)   // 스마트스토어 발송 보고는 메뉴에서 뺌 (2026-11-24 · 스마트스토어 판매는 재고관리에서 기록)
     {k:'pr', t:'홍보 보조', login:1, items:[ I('press.html','홍보 기자 리스트') ]},   // 2026-11-24 · 기능은 나중에 (지금은 준비 중 페이지)
     {k:'manual', t:'매뉴얼', login:1, items:[ I('manual.html','고객 응대 매뉴얼') ]},   // 2026-11-24 홍보 보조 아래 · 보기 · 찾기 · 안내문 올리기 · 반영은 한 화면(manual.html)에서
-    {k:'set', t:'기타 설정', login:1, items:[ I('./#catalog','품목관리','', 'catalog'), I('./#members','멤버관리','', 'members'), I('memberview.html','멤버 조회'), {key:'mymenu', b:'내 메뉴 설정', myBtn:1}, {key:'menucfg', b:'메뉴 설정', cfgBtn:1} ]},   // 멤버 조회 = 보기만 (기본 = 모바일만 · DEF) · 2026-12-04 이름 + 전화번호로 로그인하게 되어 로그인한 사람만(guest 뺌 · 메뉴 설정에서 「로그인 없이」를 켜 두었으면 눌렀을 때 첫 화면 로그인으로) · 2026-12-04 운영 참고 자료에서 기타 설정으로 옮김(운영팀 「기타설정으로 따로 · 로그인 전 메뉴들에서도」) · guest = 로그인 전 ☰ 메뉴 · 첫 화면 로그인 전 바로가기에도 「기타 설정」 묶음으로
+    {k:'set', t:'기타 설정', login:1, items:[ I('./#catalog','품목관리','', 'catalog'), I('./#members','멤버관리','', 'members'), I('memberview.html','멤버 조회'), {key:'menucfg', b:'메뉴 설정', cfgBtn:1} ]},   // 멤버 조회 = 보기만 (기본 = 모바일만 · DEF) · 2026-12-04 이름 + 전화번호로 로그인하게 되어 로그인한 사람만(guest 뺌 · 메뉴 설정에서 「로그인 없이」를 켜 두었으면 눌렀을 때 첫 화면 로그인으로) · 2026-12-04 운영 참고 자료에서 기타 설정으로 옮김(운영팀 「기타설정으로 따로 · 로그인 전 메뉴들에서도」) · guest = 로그인 전 ☰ 메뉴 · 첫 화면 로그인 전 바로가기에도 「기타 설정」 묶음으로
   ];
   // 개발 중 기능 (2026-11-25): 배포 사이트에서는 메뉴에서 아예 뺌 (테스트 사이트에만 있음 · js/common.js SY_DEV.DEV_PAGES) · 다 빠진 묶음(홍보 보조 · 매뉴얼 등)도 안 보임
   if(typeof SY_DEV!=='undefined' && SY_DEV.isProd){ G.forEach(g=>{ g.items=g.items.filter(i=>!(i.href && SY_DEV.off(i.href))); }); for(let i=G.length-1;i>=0;i--) if(!G[i].items.some(x=>x.href || x.chips)) G.splice(i,1); }
@@ -88,7 +88,7 @@ window.syMyPop = (function(){
   // ===== 메뉴 설정 (2026-11-26): 메뉴 항목마다 PC · 모바일(700px 아래)에 보일지 — 「기타 설정 › 메뉴 설정」에서 체크로 정함. 모두가 같이 쓰는 설정 =====
   //  저장: 공유 기록(calls) 한 줄 id menudb · 통화 구분 「메뉴설정」 · 수정 기록 칸 {cfg:{항목 열쇠:{pc, m, g}}}. 읽기: 서버 동작 menuGet (로그인 없이 · api 12 부터 — 예전 서버면 기본값)
   //  항목 열쇠 = 그 항목의 주소(personal.html · document/ · ./#catalog …) · 예약현황 공유 묶음 = book · 나의 할일 = my · 메뉴 설정 = menucfg
-  //  기본값(설정에 없는 항목 · 새로 생긴 항목): PC · 모바일 모두 보임 / 나의 할일 = 모바일만 (PC 는 헤더에 버튼이 있음) / 메뉴 설정 = PC 만. 메뉴 설정은 PC 에서 늘 보임 (못 끄게 — 끄면 다시 켤 길이 없음)
+  //  기본값(설정에 없는 항목 · 새로 생긴 항목): PC · 모바일 모두 보임 / 나의 할일 = 모바일만 (PC 는 헤더에 버튼이 있음) / 메뉴 설정 = PC · 모바일 모두 늘 보임(2026-12-05 「내 메뉴」를 합치며 · 휴대폰에서는 「내 메뉴」만). 메뉴 설정은 PC 에서 늘 보임 (못 끄게 — 끄면 다시 켤 길이 없음)
   //  받아 온 설정은 이 브라우저에 기억(sy_menu_cfg)해 두고 화면을 열 때 바로 씀 → 뒤에서 새로 받아 달라졌으면 메뉴를 다시 그림. 로그인해야 보이는 항목은 설정과 상관없이 로그인해야 보임
   //  로그인 없이 (2026-11-27): 설정 값의 셋째 g = 로그인하지 않은 사람에게도 보일지. 기본값 = 위 G 의 login · guest 표시 그대로 (전화응대 멘트 · 예약현황 공유 · 분실물 찾기 = 보임 · 나머지 = 안 보임 · 저장된 설정에 g 가 없으면 이 기본값).
   //   G 의 login · guest 표시는 「그 화면이 로그인 없이 실제로 열리는가」를 뜻함 (GK) — 「로그인 없이」의 기본값으로만 씀.
@@ -99,11 +99,11 @@ window.syMyPop = (function(){
   //   첫 화면의 로그인 전 바로가기(index.html .gshare 의 data-gmenu="열쇠")도 g 를 따름 (guestSync · PC · 모바일 체크와는 상관없이)
   const MQ = matchMedia('(max-width:700px)');
   const GK = {}; G.forEach(g=>g.items.forEach(it=>{ if(it.key && !it.login && (!g.login || it.guest)) GK[it.key]=1; }));   // 로그인 없이 열리는 화면의 열쇠 (예전 vis 의 판단 그대로: 로그인 묶음에서는 guest 항목만 · 다른 묶음에서는 login 이 아닌 항목만)
-  const DEF = k => ({...(k==='my' || k==='memberview.html' ? {pc:false, m:true} : k==='menucfg' ? {pc:true, m:false} : {pc:true, m:true}), g:!!GK[k]});
+  const DEF = k => ({...(k==='my' || k==='memberview.html' ? {pc:false, m:true} : {pc:true, m:true}), g:!!GK[k]});
   let cfg={}; try{ cfg=JSON.parse(localStorage.getItem('sy_menu_cfg')||'{}')||{}; }catch(_){}
   const cfgOf = (k, f) => { const c=cfg[k]; return c && typeof c[f]==='boolean' ? c[f] : DEF(k)[f]; };
-  const shown = k => (k==='menucfg' && !MQ.matches) ? true : cfgOf(k, MQ.matches ? 'm' : 'pc');
-  const isItem = it => !!(it.href || it.chips || it.cfgBtn || it.myBtn);
+  const shown = k => k==='menucfg' ? true : cfgOf(k, MQ.matches ? 'm' : 'pc');
+  const isItem = it => !!(it.href || it.chips || it.cfgBtn);
   const guestOk = k => cfgOf(k, 'g');   // 로그인하지 않은 사람에게 보일지: 「로그인 없이」가 체크돼 있을 때 (기본값 DEF = 로그인 없이 열리는 화면만 체크)
   //  팀 권한 (2026-12-04 운영팀 「메뉴별로 팀별 권한 · 그 팀에 속한 사람만 이 보드를 볼 수 있도록 · 메뉴 설정에서」): 설정 값 t = [팀 id] · 로그인한 사람은 그 팀일 때만 보임 — 판단은 js/common.js SY_TEAM.ok 한 곳(주소로 연 화면 막기도 같은 것)
   const teamOk = k => !logged || typeof SY_TEAM==='undefined' || SY_TEAM.ok(k);
@@ -120,7 +120,6 @@ window.syMyPop = (function(){
     if(box.innerHTML!==html) box.innerHTML=html; box.hidden=!html; };
   const itemHTML = it => it.chips ? `<div class="sm-chips">${it.chips.map(([k,l])=>`<a class="sm-chip" href="${base}group.html?book=${k}">${esc(l)}</a>`).join('')}</div>`
     : it.cfgBtn ? `<a class="sm-i" href="#" data-smcfg><b>${esc(it.b)}</b></a>`
-    : it.myBtn ? `<a class="sm-i" href="#" data-smmymenu><b>${esc(it.b)}</b></a>`
     : `<a class="sm-i${isHere(it.href)?' on':''}" href="${esc(it.href)}"${it.go?` data-go="${it.go}"`:''}><b>${esc(it.b)}${isFav(it) ? `<span class="sm-fav" title="별표한 메뉴">${STAR_SVG}</span>` : ''}${typeof SY_DEV!=="undefined" && SY_DEV.tag && SY_DEV.tag(it.href)?`<small class="sm-dev">test에만 보임</small>`:""}</b></a>`;   /* 개발 중 기능: 배포 사이트엔 이름표 없음 · 테스트 사이트에만 「test에만 보임」 (2026-11-25 · js/common.js SY_DEV.tag) */
   // ===== 메뉴 별표 · 내 순서 (2026-12-05 운영팀 「개인마다 메뉴에 별표를 넣어서 자주 사용하는 메뉴를 표시 · 메뉴 순서도 드래그로 변경」 · 헌법 스물셋) =====
   //  (2026-12-01 에 한 번 만들었다가 같은 날 없앤 「메뉴 즐겨찾기」를 다시 — 그때 저장된 사람별 줄을 그대로 이어 씀 → 그때 단 별표가 다시 보임)
@@ -144,7 +143,7 @@ window.syMyPop = (function(){
     const out=S.slice(); list.forEach((it, n)=>{ if(out.includes(it.key)) return; const prev=n ? out.indexOf(list[n-1].key) : -1; out.splice(prev+1, 0, it.key); });
     return out.map(k=>list.find(it=>it.key===k)); };
   //  2026-12-05 오후 운영팀 「기타 설정의 메뉴에서 변경 · 계속 앞에 있으니 별로」: ☰ 메뉴에는 손잡이 · 별표 단추를 두지 않고 내 순서대로 이름만 + 별표한 메뉴는 이름 뒤 작은 노란 ★(누르지 않는 표시)
-  //   별표 켜고 끄기 · 순서 끌기는 「기타 설정 › 내 메뉴 설정」 창(SY.settings · 아래 myOpen)에서만
+  //   별표 켜고 끄기 · 순서 끌기는 「기타 설정 › 메뉴 설정」 창의 「내 메뉴」 항목(아래 mySecs · mcOpen)에서만
   const segsOf = g => { const segs=[]; let cur={sub:'', its:[]};   // 소제목(없으면 묶음 맨 위)마다 한 구분(열쇠 = 묶음|소제목) — 끌기는 그 구분 안에서만 · 보이는 항목이 있는 구분만
     g.items.forEach(it=>{ if(it.sub){ if(cur.its.length) segs.push(cur); cur={sub:it.sub, its:[]}; } else if(vis(it)) cur.its.push(it); }); if(cur.its.length) segs.push(cur);
     return segs.map(s=>({...s, sk:g.k+'|'+s.sub, its:sortSeg(g.k+'|'+s.sub, s.its)})); };
@@ -182,26 +181,16 @@ window.syMyPop = (function(){
   const favSet = (f, ord) => { fav={fav:f, ord:ord, at:new Date().toISOString()}; favKeep(); favSave(); };
   if(logged && typeof SY!=='undefined'){ favPull(false); try{ SY.live.on(m=>{ if(m && m.t==='put' && m.item) favFrom([m.item]); }); }catch(_){}
   }
-  // 「기타 설정 › 내 메뉴 설정」 창 (2026-12-05 · 공통 설정 창 SY.settings · 헌법 열둘): 사이드바 = 메뉴 묶음 · 오른쪽 = 그 묶음의 항목 [끄는 손잡이][별표][이름]
-  //  누르는 대로 · 놓는 대로 바로 저장(「저장」 단추 없음 · 헌법 스물셋) → ☰ 메뉴도 바로 다시 그림. 보이는 항목만(메뉴 설정 · 팀 권한으로 가린 것은 없음)
-  let myApi=null;
+  // 「메뉴 설정」 창의 「내 메뉴」 항목들 (2026-12-05 · 처음에는 따로 된 「내 메뉴 설정」 창이었다가 같은 날 운영팀 「메뉴설정이랑 내 메뉴설정을 같은 탭으로 · 뭐가 다른지 잘 모를 것 같아」로 아래 메뉴 설정 창 하나에 합침)
+  //  사이드바 묶음 「내 메뉴」 = 메뉴 묶음마다 한 항목(열쇠 my:묶음) · 줄 [끄는 손잡이][별표][이름] · 누르는 대로 · 놓는 대로 바로 저장(「저장」 단추와 상관없음 · 헌법 스물셋) → ☰ 메뉴도 바로 다시 그림
+  //  보이는 항목만(메뉴 설정 · 팀 권한으로 가린 것은 없음) · 휴대폰에서는 이 「내 메뉴」만(아래 「모두에게 보일 메뉴」 표는 PC 만)
   const myRow = (it, many) => `<div class="smy-r" data-smkey="${esc(it.key)}">${SY.dragHandle().replace('class="sy-drag"', `class="sy-drag${many ? '' : ' off'}"`)}`
     + (it.href ? `<button type="button" class="ic-btn sm sm-star${isFav(it)?' on':''}" data-smfav="${esc(it.key)}" aria-pressed="${isFav(it)}" title="${isFav(it)?'별표 빼기':'자주 쓰는 메뉴로 별표'}" aria-label="${esc(it.b)} 별표">${STAR_SVG}</button>` : '<span class="smy-nostar"></span>')
     + `<span class="smy-nm">${esc(it.chips ? it.b.replace(/\s*\(.*$/,'') : it.b)}</span></div>`;
-  const mySecs = () => G.map((g, i)=>({g, segs:segsOf(g)})).filter(x=>x.segs.length).map(({g, segs})=>({key:g.k, label:g.t,
-    html: segs.map(s=>(s.sub ? `<div class="smy-sub">${esc(s.sub)}</div>` : '') + `<div class="smy-seg" data-seg="${esc(s.sk)}">${s.its.map(it=>myRow(it, s.its.length>1)).join('')}</div>`).join('')}));
-  const myPaint = () => { if(!myApi || myApi.root.hidden) return; const k=(myApi.root.querySelector('.sy-setsec:not([hidden])')||{dataset:{}}).dataset.sec, y=(myApi.body||{}).scrollTop||0;
-    SY.settings({id:'smySet', sections:mySecs(), active:k}); if(myApi.body) myApi.body.scrollTop=y; };
-  function myOpen(){ const first=!myApi;
-    myApi=SY.settings({id:'smySet', title:'내 메뉴 설정', sections:mySecs()}); myApi.root.classList.add('smy-wrap');
-    if(first){ const R=myApi.root;
-      R.addEventListener('click', e=>{ const s=e.target.closest('[data-smfav]'); if(!s) return; e.preventDefault();   // 별표: 켜고 끔
-        const k=s.dataset.smfav, on=!fav.fav.includes(k); favSet(on ? [...fav.fav, k] : fav.fav.filter(x=>x!==k), fav.ord); draw();
-        s.classList.toggle('on', on); s.setAttribute('aria-pressed', on); s.title = on ? '별표 빼기' : '자주 쓰는 메뉴로 별표'; });
-      SY.sortable(R, {item:'.smy-r', onEnd:(rows, row)=>{ const seg=row.closest('[data-seg]'); if(!seg) return;   // 순서: 놓으면 바로 저장 · 안 보이는 항목의 자리는 뒤에 그대로 남김
-        const sk=seg.dataset.seg, now=rows.map(x=>x.dataset.smkey), old=Array.isArray(fav.ord[sk]) ? fav.ord[sk] : [];
-        favSet(fav.fav, {...fav.ord, [sk]: now.concat(old.filter(k=>!now.includes(k)))}); draw(); }}); }
-    myApi.open(); favPull(true); }
+  const MY_GRP='내 메뉴', ALL_GRP='모두에게 보일 메뉴';
+  const myBox = g => segsOf(g).map(s=>(s.sub ? `<div class="smy-sub">${esc(s.sub)}</div>` : '') + `<div class="smy-seg" data-seg="${esc(s.sk)}">${s.its.map(it=>myRow(it, s.its.length>1)).join('')}</div>`).join('');
+  const mySecs = () => G.filter(g=>segsOf(g).length).map(g=>({key:'my:'+g.k, label:g.t, group:MY_GRP, html:`<div class="smy-box" data-mybox="${esc(g.k)}">${myBox(g)}</div>`}));
+  const myPaint = () => { if(!mc || mc.hidden) return; mc.querySelectorAll('[data-mybox]').forEach(b=>{ const g=G.find(x=>x.k===b.dataset.mybox); if(g) b.innerHTML=myBox(g); }); };   // 다른 창 · PC 에서 바뀐 것을 받았을 때 (관리 표의 고치던 칸은 그대로)
   // 메뉴 설정 창: 묶음마다 항목 · PC ☐ · 모바일 ☐ · 로그인 없이 ☐ (체크 = 보임). 「저장」을 눌러야 모두에게 적용. 「로그인 없이」 칸은 모두 고칠 수 있음 (2026-12-01 · 예전에는 로그인해야 열리는 화면의 칸을 잠갔음)
   //  2026-12-03 공통 설정 창(SY.settings · 헌법 열둘): 사이드바 = 메뉴 묶음(맨 위 · 예약보조 · 운영보조 …) · 오른쪽 = 그 묶음의 항목 표 · 「저장」 = × 왼쪽 · 「취소」 없앰(× · Esc)
   let mc=null, mcApi=null;
@@ -221,19 +210,29 @@ window.syMyPop = (function(){
   async function mcOpen(){
     const first=!mcApi;
     // 받는 동안: 창을 먼저 띄우고 표 자리에 스켈레톤 (2026-11-27 · 예전에는 받을 때까지 아무것도 안 떴음) — 그사이 닫았으면 다시 띄우지 않음
+    //  2026-12-05: 「내 메뉴」(사람마다 별표 · 순서 · 바로 저장 · PC · 휴대폰) + 「모두에게 보일 메뉴」(아래 표 · 「저장」 · PC 만) 한 창 — 「저장」 단추는 「모두에게 보일 메뉴」 항목을 볼 때만 보임(onShow)
+    const admin=!MQ.matches, saveVis = k => { const sv=mc && mc.querySelector('[data-smcsave]'), er=mc && mc.querySelector('#smcErr'), on=!/^my:/.test(k||''); if(sv) sv.hidden=!on; if(er) er.hidden=!on; const tp=mc && mc.querySelector('.sy-settop'); if(tp) tp.style.display = admin ? '' : 'none'; };   // 휴대폰(관리 표 없음)은 맨 아래 단추 줄도 숨김
     mcApi = SY.settings({id:'smcSet', title:'메뉴 설정', top:'<span class="smc-err" id="smcErr"></span><button type="button" class="smc-b" data-smcsave disabled>저장</button>',
-      sections:[{key:'load', label:'불러오는 중', html:mcTable(SY.skel('table', 8, {cols:4, label:'메뉴 설정을 불러오는 중'}))}]});
-    mc=mcApi.root;
+      sections: mySecs().concat(admin ? [{key:'load', label:'불러오는 중', group:ALL_GRP, html:mcTable(SY.skel('table', 8, {cols:4, label:'메뉴 설정을 불러오는 중'}))}] : []), onShow:saveVis});
+    mc=mcApi.root; saveVis(mc.querySelector('.sy-setwin').dataset.setOn);
     if(first){ mc.classList.add('smc-wrap');
-      mc.addEventListener('click', e=>{ if(e.target.closest('[data-smcsave]')) mcSave(); }); mc.addEventListener('change', e=>{ if(e.target.matches('[data-smck]')) mcDirty(); }); }
-    mcApi.open();
+      mc.addEventListener('click', e=>{ if(e.target.closest('[data-smcsave]')) mcSave();
+        const s=e.target.closest('[data-smfav]'); if(!s) return; e.preventDefault();   // 내 메뉴 별표: 켜고 끔 (바로 저장)
+        const k=s.dataset.smfav, on=!fav.fav.includes(k); favSet(on ? [...fav.fav, k] : fav.fav.filter(x=>x!==k), fav.ord); draw();
+        s.classList.toggle('on', on); s.setAttribute('aria-pressed', on); s.title = on ? '별표 빼기' : '자주 쓰는 메뉴로 별표'; });
+      mc.addEventListener('change', e=>{ if(e.target.matches('[data-smck]')) mcDirty(); });
+      SY.sortable(mc, {item:'.smy-r', onEnd:(rows, row)=>{ const seg=row.closest('[data-seg]'); if(!seg) return;   // 내 메뉴 순서: 놓으면 바로 저장 · 안 보이는 항목의 자리는 뒤에 그대로 남김
+        const sk=seg.dataset.seg, now=rows.map(x=>x.dataset.smkey), old=Array.isArray(fav.ord[sk]) ? fav.ord[sk] : [];
+        favSet(fav.fav, {...fav.ord, [sk]: now.concat(old.filter(k=>!now.includes(k)))}); draw(); }}); }
+    mcApi.open(); favPull(true);
+    if(!admin) return;
     const fresh=await cfgPull();   // 다른 사람이 방금 바꾼 것 위에 덮어쓰지 않게 최신부터
     try{ const j=await SY.list(), it=(j.items||[]).find(x=>x && x.id===SY_TEAM.ID && !x.deleted); mcTeams=SY_TEAM.list(JSON.parse((it && it.history)||'null')).map(t=>({id:t.id, name:t.name})); }catch(_){}   // 팀 목록 (팀 권한 칸)
     if(mc.hidden) return;
-    SY.settings({id:'smcSet', sections: mcRows().map((g,i)=>({key:'g'+i, label:g.t, html: mcTable(g.items.map(it=>`<tr><td>${esc(it.b)}</td>`
-          + ['pc','m'].map(f=>{ const lock=it.key==='menucfg' && f==='pc'; return `<td><input type="checkbox" data-smck="${esc(it.key)}|${f}" aria-label="${esc(it.b)} ${f==='pc'?'PC':'모바일'}"${lock || cfgOf(it.key, f) ? ' checked' : ''}${lock ? ' disabled title="메뉴 설정은 PC 에서 늘 보입니다"' : ''}></td>`; }).join('')
-          + `<td><input type="checkbox" data-smck="${esc(it.key)}|g" aria-label="${esc(it.b)} 로그인 없이"${cfgOf(it.key, 'g') ? ' checked' : ''}></td>${mcTeamTd(it)}</tr>`).join(''))}))});
-    mc.querySelectorAll('.smc-team .sy-help').forEach(b=>SY.help(b, mcHelp));
+    SY.settings({id:'smcSet', sections: mySecs().concat(mcRows().map((g,i)=>({key:'g'+i, label:g.t, group:ALL_GRP, html: mcTable(g.items.map(it=>`<tr><td>${esc(it.b)}</td>`
+          + ['pc','m'].map(f=>{ const lock=it.key==='menucfg'; return `<td><input type="checkbox" data-smck="${esc(it.key)}|${f}" aria-label="${esc(it.b)} ${f==='pc'?'PC':'모바일'}"${lock || cfgOf(it.key, f) ? ' checked' : ''}${lock ? ' disabled title="메뉴 설정은 늘 보입니다"' : ''}></td>`; }).join('')
+          + `<td><input type="checkbox" data-smck="${esc(it.key)}|g" aria-label="${esc(it.b)} 로그인 없이"${cfgOf(it.key, 'g') ? ' checked' : ''}></td>${mcTeamTd(it)}</tr>`).join(''))}))), onShow:saveVis});
+    mc.querySelectorAll('.smc-team .sy-help').forEach(b=>SY.help(b, mcHelp));  saveVis(mc.querySelector('.sy-setwin').dataset.setOn);
     mc.querySelector('#smcErr').textContent = fresh ? '' : '서버(Cloudflare)가 아직 예전 코드라 설정을 불러오지 못했습니다 — 저장해도 로그인하지 않은 화면에는 적용되지 않을 수 있습니다.';
     const sv=mc.querySelector('[data-smcsave]'); sv.disabled=false; sv.classList.remove('dirty');
     mc.querySelectorAll('[data-smck]').forEach(c=>{ c.dataset.was=c.checked?'1':''; }); }
@@ -372,13 +371,12 @@ const im=e.target.closest('.man-body img'); if(im){ const z=document.createEleme
   if(logged && typeof SY!=='undefined' && !window.syDaily && !document.querySelector('script[src*="js/dailyguard.js"]')){
     const s=document.createElement('script'); s.src=base+'js/dailyguard.js?v='+VER; document.body.appendChild(s); }   // 예약 현황 공유 · 네이버 이관 마감 팝업 — 어느 화면을 열어 두어도 (2026-12-04 · js/dailyguard.js tick)
   if(isHomePg && logged && !location.hash && !matchMedia('(max-width:700px)').matches) open(true);   // 휴대폰에서는 펼쳐 두지 않음 — 첫 화면에 캘린더만 (2026-11-26)
-  wrap.addEventListener('click', e=>{ if(!logged && e.target.closest('[data-smmy],[data-smcfg],[data-smmymenu]')){ e.preventDefault(); location.href=base+'index.html'; return; }   // 로그인 안 한 사람 → 첫 화면(로그인)
+  wrap.addEventListener('click', e=>{ if(!logged && e.target.closest('[data-smmy],[data-smcfg]')){ e.preventDefault(); location.href=base+'index.html'; return; }   // 로그인 안 한 사람 → 첫 화면(로그인)
     if(e.target.closest('[data-smmy]')){ open(false); const b=hd.querySelector('[data-mypop], #myOpenBtn, .smenu-my'); if(b) b.click(); else if(typeof window.openMyPop==='function') window.openMyPop(); return; }
     if(e.target.closest('[data-smout]')){   // 로그아웃 (첫 화면 js/portal.js 의 로그아웃과 같은 일 · 첫 화면이면 그 버튼을 그대로 누름)
       const lb=document.getElementById('logoutBtn'); if(lb){ lb.click(); return; }
       if(!confirm('로그아웃할까요? 다음 사람이 이름과 전화번호로 다시 로그인합니다.')) return;
       ['sy_user','sayuwon_owner','sy_sender','sy_dash_cache','sy_mv_cache'].forEach(k=>{ try{ localStorage.removeItem(k); }catch(_){} }); location.href=base+'index.html'; return; }
-    if(e.target.closest('[data-smmymenu]')){ e.preventDefault(); open(false); myOpen(); return; }   // 기타 설정 › 내 메뉴 설정 (별표 · 순서)
     if(e.target.closest('[data-smcfg]')){ e.preventDefault(); open(false); mcOpen(); return; }   // 기타 설정 › 메뉴 설정
     if(e.target.closest('[data-smclose]')) open(false); else if(e.target.closest('a')) setTimeout(()=>open(false), 0); });
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !wrap.hidden){ e.preventDefault(); e.stopImmediatePropagation(); open(false); } }, true);

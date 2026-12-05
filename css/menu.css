@@ -116,18 +116,16 @@ header .man-btn svg{flex:none}
 .smenu .sm-panel{scrollbar-width:none;-ms-overflow-style:none}   /* 메뉴는 스크롤 막대 없이 굴리면 스크롤 (2026-11-24) */
 .smenu .sm-panel::-webkit-scrollbar{display:none;width:0;height:0}
 /* 메뉴 별표 · 내 순서 (2026-12-05 · js/menu.js 「메뉴 별표 · 내 순서」): ☰ 메뉴에는 별표한 메뉴 이름 뒤 작은 노란 ★(.sm-fav · 누르지 않는 표시)만 ·
-   별표 켜고 끄기 · 순서 끌기는 「기타 설정 › 내 메뉴 설정」 창(.smy-wrap · 공통 설정 창) — 한 줄 [끄는 손잡이][별표 = 아이콘 단추 .ic-btn.sm][이름] */
+   별표 켜고 끄기 · 순서 끌기는 「기타 설정 › 메뉴 설정」 창의 「내 메뉴」 항목(.smc-wrap · 공통 설정 창) — 한 줄 [끄는 손잡이][별표 = 아이콘 단추 .ic-btn.sm][이름] */
 .smenu .sm-i b .sm-fav{display:inline-flex;vertical-align:-2px;margin-left:5px;color:var(--yellow-69)}
 .smenu .sm-i b .sm-fav svg{width:14px;height:14px;fill:currentColor}
-.sy-set.smy-wrap{z-index:1700}
-.smy-wrap .sy-setwin{--set-w:560px;--set-h:640px}
-.smy-wrap .smy-sub{color:var(--pine);font-size:var(--fs-13);font-weight:800;margin:14px 0 4px}
-.smy-wrap .smy-sub:first-child{margin-top:0}
-.smy-wrap .smy-seg{display:flex;flex-direction:column;gap:4px}
-.smy-wrap .smy-r{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 8px 0 4px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--card)}
-.smy-wrap .smy-r > .sy-drag.off{visibility:hidden}
-.smy-wrap .smy-nostar{flex:none;width:var(--btn-sm-h)}
-.smy-wrap .smy-nm{flex:1;min-width:0;font-size:var(--fs-14)}
+.smc-wrap .smy-sub{color:var(--pine);font-size:var(--fs-13);font-weight:800;margin:14px 0 4px}
+.smc-wrap .smy-sub:first-child{margin-top:0}
+.smc-wrap .smy-seg{display:flex;flex-direction:column;gap:4px}
+.smc-wrap .smy-r{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 8px 0 4px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--card)}
+.smc-wrap .smy-r > .sy-drag.off{visibility:hidden}
+.smc-wrap .smy-nostar{flex:none;width:var(--btn-sm-h)}
+.smc-wrap .smy-nm{flex:1;min-width:0;font-size:var(--fs-14)}
 .sm-star.on{color:var(--yellow-69)}
 .sm-star.on svg{fill:currentColor}
 /* ===== 끌어서 순서 바꾸기 (2026-12-05 · 헌법 스물셋 · js/common.js SY.dragHandle · SY.sortable) =====

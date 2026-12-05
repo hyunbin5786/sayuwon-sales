@@ -456,7 +456,7 @@ const SY_DEV = (function(){
 //   늘 보이는 것(EXEMPT): 첫 화면 · 멤버관리 · 품목관리 · 메뉴 설정 · 나의 할일 — 아무도 고치지 못하게 되는 일이 없게
 //  내 팀 = 이 브라우저 사본 sy_my_teams {name, ids, teams} — 공유 기록 사본(IndexedDB)에서 바로 읽고 서버에서 받으면 다시 맞춤 · 바뀌면 document 에 'sy-teams'
 const SY_TEAM = (function(){
-  const ID='teamdb', KEY='sy_my_teams', EXEMPT={'index.html':1, './#members':1, './#catalog':1, 'menucfg':1, 'mymenu':1, 'my':1};
+  const ID='teamdb', KEY='sy_my_teams', EXEMPT={'index.html':1, './#members':1, './#catalog':1, 'menucfg':1, 'my':1};
   const okId = id => /^t[a-z0-9]{2,12}$/.test(String(id||''));
   const list = h => (h && Array.isArray(h.teams)) ? h.teams.filter(t=>t && okId(t.id) && String(t.name||'').trim()) : [];
   const of = (h, name) => { const V=new Set(list(h).map(t=>t.id)), one=((h && h.of)||{})[name]||'', many=((h && h.ofs)||{})[name];
