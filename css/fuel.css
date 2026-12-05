@@ -36,6 +36,7 @@ main.fl-main{display:flex;flex-direction:column;align-items:stretch;max-width:15
 .fl-eff{outline:none}   /* 2026-12-03 공통 설정 창(.sy-setwin · 헌법 열둘) */
 .fl-edit h2{padding-right:40px}
 .fl-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.fl-grid .ef[hidden]{display:none}   /* 운행 · 주유 창마다 칸을 숨김 (js/fuel.js openEdit) */
 .ef{display:flex;flex-direction:column;gap:4px;margin:0;font-size:var(--fs-12-5);color:var(--muted);min-width:0}
 .ef i{color:var(--alert);font-style:normal}
 .ef input:not([type=checkbox]),.ef select{height:var(--field-h);width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;font:400 var(--fs-14) var(--sans);color:var(--ink);background:var(--white)}
@@ -64,7 +65,7 @@ main.fl-main{display:flex;flex-direction:column;align-items:stretch;max-width:15
   .fl-t tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;padding:10px 4px;border-bottom:1px solid var(--line)}
   .fl-t tbody tr td{display:flex;justify-content:space-between;gap:8px;border:0;padding:2px 0;background:none!important;white-space:normal}
   .fl-t tbody tr td::before{content:attr(data-l);color:var(--muted);font-size:var(--fs-12)}
-  .fl-t tbody tr td.c-date{grid-column:1/-1;font-weight:700}
+  .fl-t tbody tr td.c-date{grid-column:1/-1;font-weight:700;justify-content:flex-start}
   .fl-t tbody tr td.c-date::before,.fl-t tbody tr td.empty::before{content:none}
   .fl-t tbody tr td.empty{grid-column:1/-1;justify-content:center}
   .fl-grid{grid-template-columns:1fr}

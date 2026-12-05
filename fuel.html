@@ -6,10 +6,10 @@
 <title>유류비 지불증 · 사유원 운영 보조 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261205zb">
-<link rel="stylesheet" href="css/prep.css?v=20261205zb">
-<link rel="stylesheet" href="css/fuel.css?v=20261205zb">
-<link rel="stylesheet" href="css/menu.css?v=20261205zb">
+<link rel="stylesheet" href="css/tokens.css?v=20261205zc">
+<link rel="stylesheet" href="css/prep.css?v=20261205zc">
+<link rel="stylesheet" href="css/fuel.css?v=20261205zc">
+<link rel="stylesheet" href="css/menu.css?v=20261205zc">
 </head>
 <body>
 <!-- 운영보조 › 유류비 지불증 (2026-12-03 · 테스트에만): 개인 차량 운행 한 줄 = 출장일 · 사용자 · 출발지 · 목적지 · 편도 · 이동거리 · 경비(주유 L) · 주유일 · 사용량 · 잔여량. 사람별 잔여량 · 엑셀 내려받기 — js/fuel.js · docs/화면/48-유류비-지불증.md -->
@@ -28,7 +28,8 @@
         <select class="sy-sel fl-who" id="fWho" aria-label="사용자"></select>
         <input id="q" class="fl-q" type="search" placeholder="사용자 · 출발지 · 목적지로 찾기" data-ime="ko" autocomplete="off">
         <button type="button" class="btn" id="xlBtn">내려받기</button>
-        <button type="button" class="btn primary" id="addBtn">＋ 운행 추가</button></span></h2>
+        <button type="button" class="btn primary" id="addBtn">＋ 운행 추가</button>
+        <button type="button" class="btn primary" id="fuelBtn">＋ 주유</button></span></h2>
     <div class="tw"><table class="fl-t"><thead><tr><th>출장일</th><th class="num">연비</th><th>사용자</th><th>출발지</th><th>목적지</th><th class="num">편도</th><th class="num">이동거리</th><th class="num">경비(주유 L)</th><th>주유일</th><th class="num">사용량(L)</th><th class="num">잔여량(L)</th></tr></thead><tbody id="body"></tbody></table></div>
   </section>
 </main>
@@ -39,16 +40,16 @@
     <h2 id="eTitle">운행 추가</h2>
     <button type="button" class="win-x" id="eX" title="닫기" aria-label="닫기">×</button>
     <div class="fl-grid">
-      <label class="ef"><span>출장일 <i>*</i></span><input type="date" id="eDate" data-ph="누르면 달력"></label>
+      <label class="ef"><span><span id="eDateLab">출장일</span> <i>*</i></span><input type="date" id="eDate" data-ph="누르면 달력"></label>
       <label class="ef"><span>사용자 <i>*</i></span><select class="sy-sel" id="eWho"></select></label>
-      <label class="ef">출발지<input id="eFrom" data-ime="ko" autocomplete="off" list="placeList"></label>
-      <label class="ef">목적지<input id="eTo" data-ime="ko" autocomplete="off" list="placeList"></label>
-      <label class="ef">편도 (km)<input id="eOne" type="number" min="0" step="0.1" inputmode="decimal"></label>
-      <label class="ef">이동거리 (km)<span class="fl-dist"><input id="eDist" type="number" min="0" step="0.1" inputmode="decimal"><label class="fl-chk"><input type="checkbox" id="eRound"> 왕복</label></span></label>
-      <div class="ef">경비 (주유 L)<output id="eFuel" class="fl-out"></output></div>
-      <div class="ef">잔여량 (L)<output id="eLeft" class="fl-out"></output></div>
-      <label class="ef">주유일<input type="date" id="eRefuel" data-ph="누르면 달력"></label>
-      <label class="ef">사용량 (L)<input id="eUsed" type="number" min="0" step="0.1" inputmode="decimal"></label>
+      <label class="ef" data-m="trip">출발지<input id="eFrom" data-ime="ko" autocomplete="off" list="placeList"></label>
+      <label class="ef" data-m="trip">목적지<input id="eTo" data-ime="ko" autocomplete="off"></label>
+      <label class="ef" data-m="trip">편도 (km)<input id="eOne" type="number" min="0" step="0.1" inputmode="decimal"></label>
+      <label class="ef" data-m="trip">이동거리 (km)<span class="fl-dist"><input id="eDist" type="number" min="0" step="0.1" inputmode="decimal"><label class="fl-chk"><input type="checkbox" id="eRound"> 왕복</label></span></label>
+      <div class="ef" data-m="trip">경비 (주유 L)<output id="eFuel" class="fl-out"></output></div>
+      <div class="ef" data-m="trip">잔여량 (L)<output id="eLeft" class="fl-out"></output></div>
+      <label class="ef" data-m="refuel">주유일<input type="date" id="eRefuel" data-ph="누르면 달력"></label>
+      <label class="ef" data-m="used">사용량 (L)<input id="eUsed" type="number" min="0" step="0.1" inputmode="decimal"></label>
     </div>
     <datalist id="placeList"></datalist>
     <p class="err" id="eErr"></p>
@@ -77,10 +78,10 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="js/common.js?v=20261205zb"></script>
-<script src="document/js/datebox.js?v=20261205zb"></script>
-<script src="js/fuel.js?v=20261205zb"></script>
-<script src="js/ime.js?v=20261205zb"></script>
-<script src="js/menu.js?v=20261205zb"></script>
+<script src="js/common.js?v=20261205zc"></script>
+<script src="document/js/datebox.js?v=20261205zc"></script>
+<script src="js/fuel.js?v=20261205zc"></script>
+<script src="js/ime.js?v=20261205zc"></script>
+<script src="js/menu.js?v=20261205zc"></script>
 </body>
 </html>

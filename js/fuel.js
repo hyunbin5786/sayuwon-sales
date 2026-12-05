@@ -5,7 +5,7 @@
 //   이동 기준(연비)은 처음 7.5km/L — 바꾸면 그 뒤에 더하는 줄부터 (줄마다 그때의 연비를 같이 저장)
 // 저장: 공유 기록(calls) 한 줄 = 운행 한 건 · 통화 구분 「유류비」 · 수정 기록 칸 {kind:'fuel', d:{…}, log:[…]} · 지우기 = 지운 표시(서버 del)
 //   이동 기준 = id fueldb · 통화 구분 「유류비설정」 · {eff, log}
-// 주소: ?open=<id> = 그 줄을 바로 엶 · ?open=new&who=이름&date=YYYY-MM-DD&to=목적지&trip=<출장 id> = 그 값으로 채운 새 줄
+// 주소: ?open=<id> = 그 줄을 바로 엶 · ?open=fuel = 빈 주유 창 · ?open=new&who=이름&date=YYYY-MM-DD&to=목적지&trip=<출장 id> = 그 값으로 채운 새 줄
 //   (trip 이 같은 줄이 이미 있으면 새로 만들지 않고 그 줄을 엶 — 근무일정표의 출장 과업이 여기로 이어짐)
 (function(){
   const $ = s => document.querySelector(s), esc = SY.esc;
@@ -21,7 +21,18 @@
   const newId = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
   const today = () => { const t=new Date(); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`; };
 
-  let rows=[], cfg={eff:DEF_EFF, log:[], item:null}, members=[], loaded=false, busy=false, editId=null, base='';
+  let rows=[], cfg={eff:DEF_EFF, log:[], item:null}, members=[], loaded=false, busy=false, editId=null, base='', mode='trip', TH=null;
+
+  // ---------- 팀 (2026-12-05 운영팀 「유류비 지불도 팀 단위로 · 내가 속한 팀의 것만」) ----------
+  //  줄마다 d.team = 팀 id (새 줄 = 사용자와 내가 같이 속한 팀 · 없으면 내 첫 팀) · d.team 이 없거나 지운 팀인 예전 줄 = 사용자의 팀으로 셈
+  //  보이는 줄 = 내 팀(여럿이면 그 팀들 모두)의 줄 · 내가 아무 팀에도 없거나 팀 자료가 없으면 모두 · 팀을 알 수 없는 줄(사용자가 팀 없음)은 모두에게
+  const myTeams = () => TH && user.name ? SY_TEAM.of(TH, user.name) : [];
+  const rowTeams = d => { const V=new Set(SY_TEAM.list(TH).map(t=>t.id)); return d.team && V.has(d.team) ? [d.team] : (TH ? SY_TEAM.of(TH, String(d.who||'').trim()) : []); };
+  const visible = x => { const M=myTeams(); if(!M.length) return true; const T=rowTeams(x.d); return !T.length || T.some(id=>M.includes(id)); };
+  const vis = () => rows.filter(visible);
+  const teamFor = who => { const M=myTeams(), W=TH ? SY_TEAM.of(TH, who) : []; return W.find(id=>M.includes(id)) || M[0] || W[0] || ''; };
+  //  주유만 한 줄 = d.kind 'fuel' (2026-12-05 「＋ 주유」 단추) · 예전 줄은 이동거리 없이 사용량만 있으면 주유
+  const kindOf = d => d.kind==='fuel' || (d.kind!=='trip' && !num(d.dist) && num(d.used)>0) ? 'fuel' : 'trip';
 
   // ---------- 받기 ----------
   const parse = r => { try{ const j=JSON.parse(r.history||'{}'); return j && j.kind==='fuel' && j.d ? j : null; }catch(_){ return null; } };
@@ -29,12 +40,13 @@
     const L=(items||[]).filter(r=>r && !r.deleted);
     const out=L.filter(r=>r.callType===TYPE).map(r=>{ const j=parse(r); return j ? {r, d:j.d, log:Array.isArray(j.log)?j.log:[]} : null; }).filter(Boolean);
     const c=L.find(r=>r.id===CFG_ID); let h=null; try{ h=JSON.parse((c && c.history)||'null'); }catch(_){}
-    return {rows:out, cfg:{eff:num(h && h.eff)||DEF_EFF, log:(h && Array.isArray(h.log))?h.log:[], item:c||null}};
+    const tm=L.find(r=>r.id===SY_TEAM.ID); let th=null; try{ th=JSON.parse((tm && tm.history)||'null'); }catch(_){}
+    return {th, rows:out, cfg:{eff:num(h && h.eff)||DEF_EFF, log:(h && Array.isArray(h.log))?h.log:[], item:c||null}};
   }
   async function fetchNow(){ const j=await SY.list(); return fromItems(j.items); }
   async function load(){
     if(!loaded){ st('불러오는 중…','wait'); $('#body').innerHTML=`<tr><td colspan="11">${SY.skel('table', 6, {cols:6, label:'유류비 지불증을 불러오는 중'})}</td></tr>`; }
-    try{ const r=await fetchNow(); rows=r.rows; cfg=r.cfg; loaded=true; st('',''); render(); return true; }
+    try{ const r=await fetchNow(); rows=r.rows; cfg=r.cfg; TH=r.th; loaded=true; st('',''); render(); return true; }
     catch(e){ loaded=true; st(e.code==='bad_key' ? SY.authFail() : '불러오지 못함 — 잠시 뒤 다시 열어 주세요', 'bad'); render(); return false; } }
   function loadMembers(){ return SY.call({action:'members'}).then(j=>{ members=[...new Set((j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko')); }).catch(()=>{}); }
 
@@ -47,43 +59,47 @@
 
   // ---------- 그리기 ----------
   const shown = () => { const w=$('#fWho').value, q=$('#q').value.trim().toLowerCase().replace(/\s/g,'');
-    return rows.filter(x=>(!w || String(x.d.who||'')===w) && (!q || [x.d.who, x.d.from, x.d.to].join(' ').toLowerCase().replace(/\s/g,'').includes(q))); };
-  function paintWho(){ const sel=$('#fWho'), cur=sel.value, names=[...new Set(rows.map(x=>String(x.d.who||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
+    return vis().filter(x=>(!w || String(x.d.who||'')===w) && (!q || [x.d.who, x.d.from, x.d.to].join(' ').toLowerCase().replace(/\s/g,'').includes(q))); };
+  function paintWho(){ const sel=$('#fWho'), cur=sel.value, names=[...new Set(vis().map(x=>String(x.d.who||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
     sel.innerHTML='<option value="">사용자 전체</option>'+names.map(n=>`<option${n===cur?' selected':''}>${esc(n)}</option>`).join(''); if(cur && !names.includes(cur)) sel.value=''; }
   function render(){
     $('#effBtn').textContent=`이동 기준 ${fmt(cfg.eff)}km/L`;
     paintWho();
-    const S=sums(rows), w=$('#fWho').value;
+    const V=vis(), S=sums(V), w=$('#fWho').value;
     $('#sum').innerHTML = !loaded ? SY.skel('table', 3, {cols:4}) : !S.length ? '<p class="fl-empty">기록이 없습니다</p>' :
       `<div class="tw"><table class="fl-s"><thead><tr><th>사용자</th><th class="num">경비(L)</th><th class="num">사용량(L)</th><th class="num">잔여량(L)</th></tr></thead><tbody>${
         S.map(s=>`<tr data-who="${esc(s.who)}"${s.who===w?' class="on"':''} title="이 사용자만 보기"><td>${esc(s.who)}</td><td class="num">${fmt(s.fuel)}</td><td class="num">${fmt(s.used)}</td><td class="num${s.fuel-s.used<0?' minus':''}"><b>${fmt(s.fuel-s.used)}</b></td></tr>`).join('')}</tbody></table></div>`;
     if(!loaded) return;
     const list=shown().sort(byDate).reverse();
-    $('#cnt').textContent = rows.length ? (list.length===rows.length ? `${rows.length}건` : `${list.length} / ${rows.length}건`) : '';
+    $('#cnt').textContent = V.length ? (list.length===V.length ? `${V.length}건` : `${list.length} / ${V.length}건`) : '';
     const td = (l, v, c) => `<td data-l="${l}"${c?` class="${c}"`:''}>${v}</td>`;
     $('#body').innerHTML = list.length ? list.map(x=>{ const d=x.d, c=calc(d);
-      return `<tr data-id="${esc(x.r.id)}">${td('출장일', esc(dayTxt(d.date)), 'c-date')}${td('연비', fmt(c.eff)+'km/L', 'num c-eff')}${td('사용자', `<b>${esc(d.who||'')}</b>`, 'c-who')}${td('출발지', esc(d.from||''))}${td('목적지', esc(d.to||''))}`
+      return `<tr data-id="${esc(x.r.id)}">${td('출장일', esc(dayTxt(d.date))+(kindOf(d)==='fuel'?' <small>주유</small>':''), 'c-date')}${td('연비', fmt(c.eff)+'km/L', 'num c-eff')}${td('사용자', `<b>${esc(d.who||'')}</b>`, 'c-who')}${td('출발지', esc(d.from||''))}${td('목적지', esc(d.to||''))}`
         +`${td('편도', d.oneway!==''&&d.oneway!=null ? fmt(num(d.oneway)) : '', 'num')}${td('이동거리', c.dist ? fmt(c.dist)+(d.round?' <small>왕복</small>':'') : '', 'num')}${td('경비(주유 L)', c.fuel ? fmt(c.fuel) : '', 'num')}`
         +`${td('주유일', esc(dayTxt(d.refuel)))}${td('사용량(L)', c.used ? fmt(c.used) : '', 'num')}${td('잔여량(L)', fmt(c.left), 'num'+(c.left<0?' minus':''))}</tr>`; }).join('')
-      : `<tr><td colspan="11" class="empty">${rows.length ? '찾는 기록이 없습니다' : '기록이 없습니다'}</td></tr>`;
+      : `<tr><td colspan="11" class="empty">${V.length ? '찾는 기록이 없습니다' : '기록이 없습니다'}</td></tr>`;
   }
 
   // ---------- 고치기 창 ----------
   const F = { date:'#eDate', who:'#eWho', from:'#eFrom', to:'#eTo', oneway:'#eOne', dist:'#eDist', refuel:'#eRefuel', used:'#eUsed' };
   const setDate = (sel, v) => { const p=$(sel); p.value=v||''; if(p.__paintBox) p.__paintBox(); };
-  const form = () => ({ date:$('#eDate').value, who:$('#eWho').value, from:$('#eFrom').value.trim(), to:$('#eTo').value.trim(), oneway:$('#eOne').value.trim(), round:$('#eRound').checked,
+  const form = () => mode==='fuel' ? { date:$('#eDate').value, who:$('#eWho').value, from:'', to:'', oneway:'', round:false, dist:'', refuel:$('#eDate').value, used:$('#eUsed').value.trim() } : ({ date:$('#eDate').value, who:$('#eWho').value, from:$('#eFrom').value.trim(), to:$('#eTo').value.trim(), oneway:$('#eOne').value.trim(), round:$('#eRound').checked,
     dist:$('#eDist').value.trim(), refuel:$('#eRefuel').value, used:$('#eUsed').value.trim() });
   const snap = () => JSON.stringify(form());
   const effNow = () => { const x=editId && rows.find(r=>r.r.id===editId); return x ? (num(x.d.eff)||DEF_EFF) : cfg.eff; };
   function paintCalc(){ const f=form(), eff=effNow(), fuel=fuelOf(num(f.dist), eff);
     $('#eFuel').textContent = `${fmt(fuel)} L`; $('#eLeft').textContent = `${fmt(fuel-num(f.used))} L`;
     $('#eOk').classList.toggle('dirty', snap()!==base); }
-  function whoOptions(cur){ const names=[...members]; if(cur && !names.includes(cur)) names.unshift(cur);
-    $('#eWho').innerHTML = (cur ? '' : '<option value="">고르기</option>') + names.map(n=>`<option${n===cur?' selected':''}>${esc(n)}</option>`).join(''); }
-  function places(){ const m=new Map(); [...rows].sort(byDate).forEach(x=>{ [x.d.to, x.d.from].forEach((p, i)=>{ p=String(p||'').trim(); if(p) m.set(p, i===0 && num(x.d.oneway) ? num(x.d.oneway) : (m.get(p)||0)); }); });
+  function whoOptions(cur){ const T=SY.teamPick(members, cur);   // 기본 = 내 팀 멤버 + 맨 끝 「다른 팀 보기…」 (헌법 스물넷)
+    $('#eWho').innerHTML = (cur ? '' : '<option value="">고르기</option>') + T.names.map(n=>`<option${n===cur?' selected':''}>${esc(n)}</option>`).join('') + T.more; }
+  function places(){ const m=new Map(); vis().sort(byDate).forEach(x=>{ [x.d.to, x.d.from].forEach((p, i)=>{ p=String(p||'').trim(); if(p) m.set(p, i===0 && num(x.d.oneway) ? num(x.d.oneway) : (m.get(p)||0)); }); });
     return m; }
-  function openEdit(x, pre){ editId = x ? x.r.id : null; const d = x ? x.d : {date:today(), who:user.name||'', from:DEF_FROM, ...(pre||{})};
-    $('#eTitle').textContent = x ? '운행 고치기' : '운행 추가';
+  function openEdit(x, pre, kind){ editId = x ? x.r.id : null; mode = x ? kindOf(x.d) : (kind==='fuel' ? 'fuel' : 'trip');
+    const d = x ? x.d : {date:today(), who:user.name||'', from:mode==='fuel' ? '' : DEF_FROM, ...(pre||{})};
+    $('#eTitle').textContent = (mode==='fuel' ? '주유' : '운행')+(x ? ' 고치기' : ' 추가'); $('#eDateLab').textContent = mode==='fuel' ? '주유일' : '출장일';
+    //  운행 = 출발지 · 목적지 · 거리(새 줄은 주유일 · 사용량 없이 — 예전 줄에 값이 있으면 보임) · 주유 = 날짜 · 사용자 · 사용량만
+    const hasFuel = !!(x && (d.refuel || num(d.used)));
+    document.querySelectorAll('#editModal [data-m]').forEach(el=>{ const m=el.dataset.m; el.hidden = mode==='fuel' ? m!=='used' : (m!=='trip' && !hasFuel); });
     whoOptions(d.who||''); setDate('#eDate', d.date); setDate('#eRefuel', d.refuel);
     $('#eFrom').value=d.from||''; $('#eTo').value=d.to||''; $('#eOne').value=d.oneway==null?'':d.oneway; $('#eDist').value=d.dist==null?'':d.dist; $('#eRound').checked=!!d.round; $('#eUsed').value=d.used==null?'':d.used;
     if(!x && d.to && !d.oneway){ const km=places().get(d.to); if(km){ $('#eOne').value=km; autoDist(); } }
@@ -91,7 +107,7 @@
     $('#eDel').hidden=!x; $('#eBtns').classList.toggle('win-top', !x);
     $('#eErr').textContent=''; base=snap(); paintCalc();
     $('#editModal').hidden=false; $('#editModal .fl-edit').focus();
-    const u=new URL(location.href); u.searchParams.set('open', x ? x.r.id : 'new'); ['who','date','to','trip'].forEach(k=>{ if(x) u.searchParams.delete(k); }); history.replaceState(null, '', u);
+    const u=new URL(location.href); u.searchParams.set('open', x ? x.r.id : mode==='fuel' ? 'fuel' : 'new'); ['who','date','to','trip'].forEach(k=>{ if(x) u.searchParams.delete(k); }); history.replaceState(null, '', u);
     openEdit.trip = !x && pre && pre.trip ? String(pre.trip) : ''; }
   function closeEdit(force){ if(!force && snap()!==base) return ask('저장하지 않은 수정이 있습니다. 닫을까요?', ()=>closeEdit(true), '닫기');
     $('#editModal').hidden=true; editId=null; const u=new URL(location.href); ['open','who','date','to','trip'].forEach(k=>u.searchParams.delete(k)); history.replaceState(null, '', u); }
@@ -108,12 +124,14 @@
   async function save(){ if(busy) return; const f=form();
     if(!f.date) return void ($('#eErr').textContent='출장일을 넣어 주세요');
     if(!f.who) return void ($('#eErr').textContent='사용자를 골라 주세요');
-    if(!num(f.dist) && !num(f.used)) return void ($('#eErr').textContent='이동거리나 사용량을 넣어 주세요');
+    if(mode==='fuel' && !num(f.used)) return void ($('#eErr').textContent='사용량을 넣어 주세요');
+    if(!num(f.dist) && !num(f.used)) return void ($('#eErr').textContent='이동거리를 넣어 주세요');
     busy=true; $('#eErr').textContent=''; st('저장 중…','wait');
     try{ const cur=await fetchNow(); const old=editId ? cur.rows.find(x=>x.r.id===editId) : null;
       if(editId && !old) throw Object.assign(new Error('gone'), {code:'gone'});
       const now=new Date().toISOString(), eff = old ? (num(old.d.eff)||DEF_EFF) : cur.cfg.eff;
-      const d={...(old?old.d:{}), date:f.date, who:f.who, from:f.from, to:f.to, oneway:f.oneway===''?'':num(f.oneway), round:f.round, dist:f.dist===''?'':num(f.dist), refuel:f.refuel, used:f.used===''?'':num(f.used), eff};
+      const d={...(old?old.d:{}), date:f.date, who:f.who, from:f.from, to:f.to, oneway:f.oneway===''?'':num(f.oneway), round:f.round, dist:f.dist===''?'':num(f.dist), refuel:f.refuel, used:f.used===''?'':num(f.used), eff, kind:mode};
+      if(!d.team){ TH=cur.th; const t=teamFor(d.who); if(t) d.team=t; }   // 팀 (새 줄 · 팀이 없던 예전 줄 — 사용자와 내가 같이 속한 팀)
       if(!old && openEdit.trip) d.trip=openEdit.trip;
       const c=calc(d), what = old ? '고침' : '추가', log=[...(old?old.log:[]), {at:now, by:user.name||'', what}].slice(-60);
       const item={...(old?old.r:{}), id: old ? old.r.id : newId(), callType:TYPE, saved:(old && old.r.saved)||now, takenBy:(old && old.r.takenBy)||user.name||'', owner:d.who,
@@ -122,7 +140,7 @@
       delete item.date; delete item.org;   // 방문일 · 업체 칸은 비워 둠 (단체 화면 예약 현황에 섞이지 않게)
       await SY.call({action:'put', item}); try{ SY.live.post({t:'put', item}); }catch(_){}
       const i=cur.rows.findIndex(x=>x.r.id===item.id), nr={r:item, d, log}; if(i>=0) cur.rows[i]=nr; else cur.rows.push(nr);
-      rows=cur.rows; cfg=cur.cfg; base=snap(); closeEdit(true); render(); st(`저장됨 ${new Date().toTimeString().slice(0,5)}`, 'ok'); toast('저장했습니다'); }
+      rows=cur.rows; cfg=cur.cfg; TH=cur.th; base=snap(); closeEdit(true); render(); st(`저장됨 ${new Date().toTimeString().slice(0,5)}`, 'ok'); toast('저장했습니다'); }
     catch(e){ st('저장 못 함','bad'); $('#eErr').textContent = e.code==='bad_key' ? SY.authFail() : e.code==='gone' ? '그 사이 다른 곳에서 지워졌습니다' : '저장하지 못했습니다: '+(e.code||e.message); }
     finally{ busy=false; } }
   $('#eOk').onclick = save;
@@ -206,6 +224,7 @@
 
   // ---------- 나머지 ----------
   $('#addBtn').onclick = () => openEdit(null);
+  $('#fuelBtn').onclick = () => openEdit(null, null, 'fuel');
   $('#body').addEventListener('click', e=>{ const tr=e.target.closest('tr[data-id]'); if(!tr) return; const x=rows.find(r=>r.r.id===tr.dataset.id); if(x) openEdit(x); });
   $('#sum').addEventListener('click', e=>{ const tr=e.target.closest('tr[data-who]'); if(!tr) return; const s=$('#fWho'); s.value = s.value===tr.dataset.who ? '' : tr.dataset.who; render(); });
   $('#fWho').addEventListener('change', render); $('#q').addEventListener('input', render);
@@ -216,6 +235,7 @@
 
   render();
   Promise.all([load(), loadMembers()]).then(([ok])=>{ if(!ok) return; const p=new URLSearchParams(location.search), open=p.get('open'); if(!open) return;
+    if(open==='fuel') return openEdit(null, null, 'fuel');
     if(open==='new'){ const trip=p.get('trip')||''; const had=trip && rows.find(x=>String(x.d.trip||'')===trip);
       if(had) return openEdit(had);
       const pre={}; ['who','date','to','trip'].forEach(k=>{ const v=(p.get(k)||'').trim(); if(v) pre[k]=v; }); if(pre.date && !/^\d{4}-\d{2}-\d{2}$/.test(pre.date)) delete pre.date;
