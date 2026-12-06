@@ -516,7 +516,7 @@ async function importData(env, req) {
 //  비밀 값 TEST_SYNC_KEY 가 있는 서버에서만 됨 — 이 값은 테스트 서버(sayuwon-api-test)에만 넣음. 배포 서버에는 절대 넣지 않음 (넣지 않으면 이 동작은 늘 bad_key → 배포 DB 는 지워질 수 없음)
 //  mirror {key, step:'begin'} 모든 표를 비움 → {key, table, rows:[export 가 준 줄 그대로]} 넣은 순서대로 넣음 → {key, step:'done'} 화면에 알리고 표마다 줄 수를 돌려줌
 const MIRROR = { members: ['emp', 'name', 'phone', 'added', 'by', 'deleted'], calls: ['id', 'call_type', 'visit_date', 'updated', 'deleted', 'data'], quotereq: QR_KEYS, quote_history: ['id', 'at', 'data'],
-  files: ['id', 'kind', 'name', 'mime', 'size', 'at', 'by'], file_chunks: ['id', 'n', 'data'], press: ['id', 'list', 'cat', 'media', 'name', 'pos', 'phone', 'email', 'memo', 'ord', 'updated', 'by', 'deleted', 'beat', 'beatsrc'],
+  files: ['id', 'kind', 'name', 'mime', 'size', 'at', 'by'], file_chunks: ['id', 'n', 'data'], press: ['id', 'list', 'cat', 'media', 'name', 'pos', 'phone', 'email', 'memo', 'ord', 'updated', 'by', 'deleted', 'beat', 'beatsrc', 'arts'],
   manual: ['id', 'kind', 'cat', 'title', 'start', 'end', 'ord', 'data', 'updated', 'by', 'deleted'], clergy: ['id', 'visit_date', 'org', 'name', 'pos', 'phone', 'note', 'turn', 'who', 'added', 'by', 'updated', 'deleted'], kv: ['k', 'v'] };
 async function mirror(env, req) {
   if (!env.TEST_SYNC_KEY || String(req.key || '') !== env.TEST_SYNC_KEY) throw fail('bad_key');
@@ -546,10 +546,10 @@ async function ensurePress(env) {
     q(env, "CREATE TABLE IF NOT EXISTS press (id TEXT PRIMARY KEY, list TEXT NOT NULL DEFAULT '', cat TEXT NOT NULL DEFAULT '', media TEXT NOT NULL DEFAULT '', name TEXT NOT NULL DEFAULT '', pos TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '', email TEXT NOT NULL DEFAULT '', memo TEXT NOT NULL DEFAULT '', ord REAL NOT NULL DEFAULT 0, updated TEXT NOT NULL DEFAULT '', \"by\" TEXT NOT NULL DEFAULT '', deleted TEXT NOT NULL DEFAULT '')"),
     q(env, 'CREATE INDEX IF NOT EXISTS press_list ON press(list)'),
   ]);
-  for (const c of ['beat', 'beatsrc']) { try { await q(env, 'ALTER TABLE press ADD COLUMN ' + c + " TEXT NOT NULL DEFAULT ''").run(); } catch (x) { /* 이미 있음 */ } }   // 기사 구분(「A, B」) · 근거 기사 주소(줄마다 하나) — 2026-12-05
+  for (const c of ['beat', 'beatsrc', 'arts']) { try { await q(env, 'ALTER TABLE press ADD COLUMN ' + c + " TEXT NOT NULL DEFAULT ''").run(); } catch (x) { /* 이미 있음 */ } }   // 기사 구분(「A, B」) · 근거 기사 주소(줄마다 하나) — 2026-12-05 · 사유원 기사 목록(arts · JSON 글자 [{u 주소, t 제목, m 매체, d 날짜, src 어떻게 들어왔는지}]) — 2026-12-07
   pressReady = true;
 }
-const PRESS_JSON = "json_object('id',id,'list',list,'cat',cat,'media',media,'name',name,'pos',pos,'phone',phone,'email',email,'memo',memo,'beat',beat,'beatsrc',beatsrc,'ord',ord,'updated',updated,'by',\"by\")";
+const PRESS_JSON = "json_object('id',id,'list',list,'cat',cat,'media',media,'name',name,'pos',pos,'phone',phone,'email',email,'memo',memo,'beat',beat,'beatsrc',beatsrc,'arts',arts,'ord',ord,'updated',updated,'by',\"by\")";
 async function pressList(env) {
   const r = await q(env, "SELECT json_group_array(" + PRESS_JSON + ") AS j FROM (SELECT * FROM press WHERE deleted='' ORDER BY ord, rowid)").first();
   return { __raw: '{"ok":true,"items":' + ((r && r.j) || '[]') + ',"api":10}' };
@@ -558,7 +558,7 @@ async function pressSave(env, req) {
   const by = clT(req.who && req.who.name, 20), now = iso(), t = (v, n) => String(v == null ? '' : v).replace(/\r\n?/g, '\n').trim().slice(0, n);
   const list = (Array.isArray(req.rows) ? req.rows : []).slice(0, 3000).map((r, i) => ({ id: /^[a-z0-9]{4,40}$/.test(String(r.id || '')) ? String(r.id) : 'p' + rand(6) + i.toString(36),
     list: t(r.list, 80), cat: t(r.cat, 40), media: t(r.media, 80), name: t(r.name, 60), pos: t(r.pos, 120), phone: t(r.phone, 40), email: t(r.email, 120), memo: t(r.memo, 600), ord: Number(r.ord) || 0, updated: now, by,
-    hb: r.beat == null ? 0 : 1, beat: t(r.beat, 120), beatsrc: t(r.beatsrc, 2000) }));
+    hb: r.beat == null ? 0 : 1, beat: t(r.beat, 120), beatsrc: t(r.beatsrc, 2000), ha: r.arts == null ? 0 : 1, arts: pressArts(r.arts) }));
   if (!list.length) return [];
   // 한 문장으로 (D1 은 요청 하나에 쿼리 50번까지): 있으면 고치고 없으면 더함
   await q(env, 'INSERT INTO press (id, list, cat, media, name, pos, phone, email, memo, ord, updated, "by", deleted) SELECT ' + ['id','list','cat','media','name','pos','phone','email','memo','ord','updated','by'].map(k => "json_extract(value,'$." + k + "')").join(',') + ", '' FROM json_each(?1) WHERE true "
@@ -566,7 +566,18 @@ async function pressSave(env, req) {
   // 기사 구분은 보낸 줄만 바꿈 — beat 를 모르는 예전 화면이 저장해도 지워지지 않게 (2026-12-05)
   if (list.some(r => r.hb)) await q(env, "UPDATE press SET beat=(SELECT json_extract(value,'$.beat') FROM json_each(?1) WHERE json_extract(value,'$.id')=press.id), "
     + "beatsrc=(SELECT json_extract(value,'$.beatsrc') FROM json_each(?1) WHERE json_extract(value,'$.id')=press.id) WHERE id IN (SELECT json_extract(value,'$.id') FROM json_each(?1) WHERE json_extract(value,'$.hb')=1)", JSON.stringify(list)).run();
+  // 사유원 기사 목록도 보낸 줄만 바꿈 — arts 를 모르는 예전 화면이 저장해도 지워지지 않게 (2026-12-07)
+  if (list.some(r => r.ha)) await q(env, "UPDATE press SET arts=(SELECT json_extract(value,'$.arts') FROM json_each(?1) WHERE json_extract(value,'$.id')=press.id) "
+    + "WHERE id IN (SELECT json_extract(value,'$.id') FROM json_each(?1) WHERE json_extract(value,'$.ha')=1)", JSON.stringify(list)).run();
   return list.map(r => r.id);
+}
+// 사유원 기사 목록을 다듬음: 주소(http · https)가 있는 것만 · 같은 주소는 한 번 · 200건까지 · 글자 수 자름 → JSON 글자 (없으면 빈 글자)
+function pressArts(v) {
+  let a = v; if (typeof a === 'string') { try { a = JSON.parse(a || '[]'); } catch (x) { a = []; } }
+  const c = (x, n) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, n), seen = new Set(), out = [];
+  for (const x of (Array.isArray(a) ? a : [])) { if (!x) continue; const u = c(x.u, 600); if (!/^https?:\/\/\S+$/.test(u) || seen.has(u)) continue; seen.add(u);
+    out.push({ u, t: c(x.t, 200), m: c(x.m, 80), d: /^\d{4}-\d{2}-\d{2}$/.test(String(x.d || '')) ? String(x.d) : '', src: c(x.src, 20) }); if (out.length >= 200) break; }
+  return out.length ? JSON.stringify(out) : '';
 }
 async function pressDel(env, req) {
   const ids = (Array.isArray(req.ids) ? req.ids : []).map(String).filter(x => /^[a-z0-9]{4,40}$/.test(x)).slice(0, 3000);
@@ -702,7 +713,7 @@ const EXPORT_SQL = () => { const tail = ' WHERE rowid>? ORDER BY rowid LIMIT ?';
   quote_history: 'SELECT rowid AS seq, id, at, data FROM quote_history' + tail,
   files: 'SELECT rowid AS seq, id, kind, name, mime, size, at, "by" FROM files' + tail,
   file_chunks: 'SELECT rowid AS seq, id, n, data FROM file_chunks' + tail,
-  press: 'SELECT rowid AS seq, id, list, cat, media, name, pos, phone, email, memo, ord, updated, "by", deleted, beat, beatsrc FROM press' + tail,
+  press: 'SELECT rowid AS seq, id, list, cat, media, name, pos, phone, email, memo, ord, updated, "by", deleted, beat, beatsrc, arts FROM press' + tail,
   manual: 'SELECT rowid AS seq, id, kind, cat, title, start, "end", ord, data, updated, "by", deleted FROM manual' + tail,
   clergy: 'SELECT rowid AS seq, id, visit_date, org, name, pos, phone, note, turn, who, added, "by", updated, deleted FROM clergy' + tail,
   kv: "SELECT rowid AS seq, k, v FROM kv WHERE rowid>? AND k NOT LIKE 'fail:%' AND k<>'qr_rate' AND k<>'rev' AND k<>'wx' ORDER BY rowid LIMIT ?",
@@ -895,7 +906,7 @@ export default {
     if (request.method === 'GET') {
       // 2026-11-23: /file/<id>/<보이는 이름> 도 받음 — 브라우저는 탭 제목 · 저장 이름을 주소 끝에서 가져가므로 화면에 보이는 이름을 주소 끝에 붙임 (뒤 이름은 무시하고 id 로 찾음)
       const m = url.pathname.match(/^\/file\/([a-zA-Z0-9_-]{8,80})(?:\/[^/]*)?$/);
-      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 24, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}), ...(env.KMA_KEY ? { kma: true } : {}) });   // api 24 = 기자 리스트에 기사 구분(beat) · 근거 기사(beatsrc) 칸 · pressSave 는 beat 를 보낸 줄만 바꿈 · mirror 가 없는 칸을 빈 값으로 (2026-12-05) · api 23 = 날씨(weather)의 시 · 도마다 시간당 최대 강수 pm (2026-12-05) · api 22 =로그인을 이름 + 전화번호로(login 이 id 를 받고 사번을 돌려줌 · 사번도 그대로) · 멤버 조회(memberDir)는 로그인한 사람만 (2026-12-04) · api 21 = 멤버 조회(memberDir · 로그인 없이 · 사번 없음) · api 20 = 날씨에 기상특보(warn) · api 19 = 첫 화면 날씨(weather · 기상청 · 로그인 없이 · 2026-12-03 · kma 는 기상청 열쇠가 들어 있을 때만 보임) / api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
+      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 25, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}), ...(env.KMA_KEY ? { kma: true } : {}) });   // api 24 = 기자 리스트에 기사 구분(beat) · 근거 기사(beatsrc) 칸 · pressSave 는 beat 를 보낸 줄만 바꿈 · mirror 가 없는 칸을 빈 값으로 (2026-12-05) · api 23 = 날씨(weather)의 시 · 도마다 시간당 최대 강수 pm (2026-12-05) · api 22 =로그인을 이름 + 전화번호로(login 이 id 를 받고 사번을 돌려줌 · 사번도 그대로) · 멤버 조회(memberDir)는 로그인한 사람만 (2026-12-04) · api 21 = 멤버 조회(memberDir · 로그인 없이 · 사번 없음) · api 20 = 날씨에 기상특보(warn) · api 19 = 첫 화면 날씨(weather · 기상청 · 로그인 없이 · 2026-12-03 · kma 는 기상청 열쇠가 들어 있을 때만 보임) / api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
       const f = await readFile(env, m[1]);
       if (!f || f.kind !== 'doc') return new Response('파일이 없습니다', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
       const bin = atob(f.data), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);

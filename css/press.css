@@ -49,7 +49,23 @@ main.press-main{display:block;max-width:none}
 .pr-f{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:var(--fs-12);color:var(--muted)}
 .pr-f > input,.pr-f > textarea{box-sizing:border-box;width:100%;min-height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-7);padding:0 8px;font:var(--fs-13-5) var(--sans);color:var(--ink);background:var(--white)}
 .pr-f > textarea{padding:6px 8px;resize:vertical}
-.pr-f-beat,.pr-f-memo{grid-column:1/-1}
+.pr-f-beat,.pr-f-memo,.pr-f-arts{grid-column:1/-1}
+/* 사유원 기사 (2026-12-07): 표의 「기사 n」 · 수정 창의 기사 줄(제목 · 주소 · 날짜 · 열기 · 빼기) · 기사 목록 창 — 자리 · 너비만 */
+.pr-t td.c-arts{white-space:nowrap;padding-top:2px;padding-bottom:2px}
+.pr-arts{display:flex;flex-direction:column;gap:6px}
+.pr-art{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 132px 28px auto;gap:6px;align-items:center}
+.pr-art > input,.pr-art .dbox .dtxt{box-sizing:border-box;width:100%;min-width:0;height:var(--btn-sm-h);border:1px solid var(--line);border-radius:var(--r-7);padding:0 8px;font:var(--fs-13) var(--sans);color:var(--ink);background:var(--white)}
+.pr-art .dbox{position:relative;display:block;min-width:0}
+.pr-art .dbox .dtxt{cursor:pointer;font-variant-numeric:tabular-nums}
+.pr-art .dbox .dtxt:not([readonly]){cursor:text}
+.pr-art .dbox .dpick{position:absolute;left:0;bottom:0;width:1px!important;height:1px!important;opacity:0;pointer-events:none;border:0;padding:0}
+.pr-al-who{color:var(--muted);font-size:var(--fs-13)}
+.pr-al{list-style:none;margin:10px 0 0;padding:0;max-height:60vh;overflow:auto}
+.pr-al li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--gray-92)}
+.pr-al li:last-child{border-bottom:0}
+.pr-al-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:var(--fs-13-5);color:var(--ink);overflow-wrap:anywhere}
+.pr-al-t small{color:var(--muted);font-size:var(--fs-12)}
+@media (max-width:700px){ .pr-arts{gap:14px} .pr-art{grid-template-columns:minmax(0,1fr) 28px auto} .pr-art .pr-a-t,.pr-art .pr-a-u{grid-column:1/-1} }
 .pr-xlbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}
 .pr-xlbar label.btn{display:inline-flex;align-items:center;cursor:pointer}
 .pr-xlsum{font-weight:700;color:var(--pine)}
