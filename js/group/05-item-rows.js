@@ -6,7 +6,7 @@ function paintTmMissing(){
   document.querySelectorAll('#itemsBox .it-row:not(.it-new) .it-q2 input[data-iqa]').forEach(q=>q.closest('label').classList.toggle('missing', !numOf(itemQty(q.dataset.iqa))));   // 성인 · 학생: 줄 인원이 비었을 때 성인 칸만 빨갛게 (학생 0명은 그대로, 2026-11-20)
   document.querySelectorAll('#itemsBox .it-row:not(.it-new) .it-q2 input[data-dhh]').forEach(q=>q.closest('label').classList.toggle('missing', !q.value.trim()));   // 동행 도슨트 「시간」 칸 (2026-12-07)
   document.querySelectorAll('#itemsBox .it-slotadd').forEach(d=>{ const b=d.querySelector('[data-slotadd]'); if(b) d.hidden = !(numOf(itemQty(b.dataset.slotadd))>=1); });   // 대관 「＋ 시작 · 끝 더하기」: 시간 수가 1 이상일 때만 (2026-11-27)
-  document.querySelectorAll('#itemsBox .it-row:not(.it-new) .it-xl').forEach(l=>{ const x=l.querySelector('.it-x, [data-is]'); l.classList.toggle('missing', !!x && !String(x.value||'').trim()); });   // [data-is] = 세미나 도슨트 2회의 장소마다 담당 칸 (2026-11-27: 이 칸을 못 찾아 비어 있어도 늘 초록이던 것 고침)
+  document.querySelectorAll('#itemsBox .it-row:not(.it-new) .it-xl').forEach(l=>{ const x=l.querySelector('.it-x, [data-is], [data-sls]'); l.classList.toggle('missing', !!x && !String(x.value||'').trim()); });   // [data-is] = 세미나 도슨트 2회의 장소마다 담당 칸 (2026-11-27: 이 칸을 못 찾아 비어 있어도 늘 초록이던 것 고침)
 }
 const paintStaffCell = el => el.closest('.it-s, .it-xl')?.classList.toggle('missing', !String(el.value||'').trim());   // 담당 칸 하나: 비면 빨강 · 고르면 바로 초록
 function paintItemState(){   // 담당이 빈 줄은 빨갛게, 그날 현황은 넣은 묶음만
@@ -73,6 +73,7 @@ document.addEventListener('focusout', e=>{ const el=e.target, ix=el.dataset?.ix|
   rec['tm_'+k] = s||en ? `${s}~${en}` : ''; touched.add('tm_'+k);
   const row=el.closest('.it-row'); if(row){ const a=row.querySelector(`[data-ix="tmS:${CSS.escape(k)}"]`), b=row.querySelector(`[data-ix="tmE:${CSS.escape(k)}"]`); if(a) a.value=s; if(b) b.value=en; }
   if(!isS) tmOrderWarn(s, en);
+  slotSyncQty(k);   // 대관: 시간 수 = 넣은 시작 · 끝들의 합 (2026-12-07)
   itemChanged(false, true); paintTmMissing(); });
 // 동행 도슨트 「시간」(한 회) · 「회」 칸 (2026-12-07): 수량(rec.donghaeng) = 시간 × 회 · 횟수만큼 회차 줄(시작 · 끝) · 시간을 바꾸면 회차마다 끝 = 시작 + 그 시간
 function dhInput(el){ const k=DH_KEY, row=el.closest('.it-row'), was=itemQty(k), c0=dhCount(rec);
@@ -80,15 +81,19 @@ function dhInput(el){ const k=DH_KEY, row=el.closest('.it-row'), was=itemQty(k),
   const hEl=row.querySelector('[data-dhh]'), cEl=row.querySelector('[data-dhc]'), h=parseInt(hEl.value)||0;
   if(el===cEl){ if(!c) return;   // 지우고 다시 치는 동안은 그대로 (비운 채 나가면 앞 값으로)
     const n=Math.max(1, Math.min(SLOT_MAX+1, parseInt(c)||1)); if(String(n)!==el.value) el.value=String(n);
-    if(n!==c0){ const L=rawSlots(k).slice(0, n-1); while(L.length<n-1) L.push(''); setItemSlots(k, L); }
+    if(n!==c0){ const L=rawSlots(k).slice(0, n-1); while(L.length<n-1) L.push(''); setItemSlots(k, L);
+      Object.keys(inotesMap()).filter(x=>/^donghaeng\d$/.test(x) && +x.slice(-1)>n).forEach(x=>setItemNote(x, '')); }   // 없어진 회차의 비고도
     setItemQty(k, h ? String(h*n) : '');
     if(n!==c0){ itemChanged(true, !!was); const q=document.querySelector('#itemsBox [data-dhc]'); if(q){ q.focus(); const m=q.value.length; try{ q.setSelectionRange(m,m); }catch(_){} } return; }
     itemChanged(false, !!was); return; }
   setItemQty(k, h ? String(h*c0) : '');
   if(h){ const [s]=tmTimes(k); if(s && fmtTime(s)){ const en=plusH(s, h); rec['tm_'+k]=`${s}~${en}`; touched.add('tm_'+k); const b=row.querySelector(`[data-ix="tmE:${k}"]`); if(b) b.value=en; }
-    const L=rawSlots(k).map((v,i)=>{ const s2=String(v||'').split('~')[0]||''; if(!s2 || !fmtTime(s2)) return v; const en=plusH(s2, h), b=row.querySelector(`[data-ix="slE:${k}:${i}"]`); if(b) b.value=en; return `${s2}~${en}`; });
+    const L=rawSlots(k).map((v,i)=>{ const s2=slotTm(v).split('~')[0]||''; if(!s2 || !fmtTime(s2)) return v; const en=plusH(s2, h), b=row.querySelector(`[data-ix="slE:${k}:${i}"]`); if(b) b.value=en; return slotPack(`${s2}~${en}`, slotCrs(v), slotStf(v)); });
     if(L.length) setItemSlots(k, L); }
   itemChanged(false, !!was); }
+document.addEventListener('change', e=>{ const el=e.target, isC=el.dataset?.slc!=null, isS=el.dataset?.sls!=null; if((!isC && !isS) || !el.closest?.('#itemsBox')) return;   // 동행 도슨트 2회차부터의 출발지 · 담당 → islots 의 그 회차 "시각|출발지|담당"
+  const i=+(isC ? el.dataset.slc : el.dataset.sls), L=rawSlots(DH_KEY).slice(); if(i>=L.length || el.value==='__more') return;
+  L[i]=slotPack(slotTm(L[i]), isC ? el.value : slotCrs(L[i]), isS ? el.value : slotStf(L[i])); setItemSlots(DH_KEY, L); itemChanged(false, true); paintTmMissing(); });
 document.addEventListener('focusout', e=>{ const el=e.target; if(el.dataset?.dhc!=null && el.closest?.('#itemsBox') && !el.value.trim()) el.value=String(dhCount(rec)); });
 // 끝이 시작보다 이르면(같아도) 글로 알림 (2026-11-27 · 값은 그대로 둠 — 고치는 것은 사람이)
 const semLines = v => Math.max(1, Math.min(SEM_MAX, numOf(v)||1));   // 세미나 도슨트 횟수 → 회차 줄 수
@@ -96,15 +101,16 @@ function tmOrderWarn(s, en){ const a=fmtTime(s), b=fmtTime(en); if(a && b && b<=
 // 대관에 더한 시작 · 끝 (2026-11-27 · 프로그램 시작 · 끝과 같은 방식): 시작을 넣으면 끝 = 1시간 뒤 (고칠 수 있음). 저장은 rec.islots
 document.addEventListener('focusout', e=>{ const el=e.target, m=String(el.dataset?.ix||'').match(/^sl([SE]):(.+):(\d+)$/); if(!m || !el.closest?.('#itemsBox')) return;
   const k=m[2], i=+m[3], isS=m[1]==='S', L=rawSlots(k).slice(); if(i>=L.length) return;
-  const p=String(L[i]||'').split('~'); let s=p[0]||'', en=p[1]||''; const v=el.value.trim() ? (fmtTime(el.value)||el.value.trim()) : '';
+  const p=slotTm(L[i]).split('~'), crs=slotCrs(L[i]), stf=slotStf(L[i]); let s=p[0]||'', en=p[1]||''; const v=el.value.trim() ? (fmtTime(el.value)||el.value.trim()) : '';
   if(isS){ if(v===s){ el.value=v; return; } s=v; if(v && fmtTime(v)) en=plusH(v, k===DH_KEY ? progHours(k) : 1); } else { if(v===en){ el.value=v; return; } en=v; }
-  L[i] = s||en ? `${s}~${en}` : ''; setItemSlots(k, L);
+  L[i] = slotPack(s||en ? `${s}~${en}` : '', crs, stf); setItemSlots(k, L);
   const row=el.closest('.it-slot'); if(row){ const a=row.querySelector('[data-ix^="slS:"]'), b=row.querySelector('[data-ix^="slE:"]'); if(a) a.value=s; if(b) b.value=en; }
   if(!isS) tmOrderWarn(s, en);
+  slotSyncQty(k);
   itemChanged(false, true); paintTmMissing(); });
 document.addEventListener('click', e=>{ const ad=e.target.closest?.('#itemsBox [data-slotadd]'), dl=e.target.closest?.('#itemsBox [data-slotdel]'); if(!ad && !dl) return;
   if(ad){ const k=ad.dataset.slotadd, L=rawSlots(k); if(L.length>=SLOT_MAX) return; setItemSlots(k, [...L, '']); }
-  else { const [k, i]=dl.dataset.slotdel.split(':'), L=rawSlots(k).slice(); L.splice(+i, 1); setItemSlots(k, L); }
+  else { const [k, i]=dl.dataset.slotdel.split(':'), L=rawSlots(k).slice(); L.splice(+i, 1); setItemSlots(k, L); slotSyncQty(k); }
   itemChanged(true, true); });
 document.addEventListener('focusout', e=>{ const el=e.target; if(!el.closest?.('#itemsBox') || el.dataset.ix==null || el.tagName!=='INPUT' || !el.value) return;
   if(/^(mabangTime|tm_)/.test(el.dataset.ix)){ const f=fmtRange(el.value); if(f && f!==el.value){ el.value=f; rec[el.dataset.ix]=f; touched.add(el.dataset.ix); itemChanged(false); } } });   // 12001300 → 12:00~13:00
@@ -493,7 +499,7 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#pgModal').
 // 프로그램 입력 내용: "요가 20명", "차방 대관 2시간" (grp 를 주면 그 묶음만)
 // staff 를 주면 "동행 도슨트 2시간 (담당:사공유빈)" (차방 · 당두봉갈은 담당을 적었을 때만)
 // staff 이면 도슨트 시간대 · 출발지 · 장소도: "동행 도슨트 2시간 13:00~15:00 (출발지:앵당삼거리, 담당:사공유빈)"
-const progList = (r, grp, staff) => FIELDS.filter(f=>(grp ? f[0]===grp : /^프로그램/.test(f[0])) && !isSub(f[1]) && r[f[1]]).map(f=>{ const v=String(r[f[1]]), sub=p=>String(r[`${p}_${f[1]}`]||'').trim(), who=sub('stf');   // 담당이 여러 명이면 한 칸에 「문현빈, 김선영」
+const progList = (r, grp, staff) => FIELDS.filter(f=>(grp ? f[0]===grp : /^프로그램/.test(f[0])) && !isSub(f[1]) && r[f[1]]).map(f=>{ const v=String(r[f[1]]), sub=p=>String(r[`${p}_${f[1]}`]||'').trim(), who = f[1]===DH_KEY ? [sub('stf'), ...itemSlots(r, DH_KEY).map(slotStf)].filter((w,i,a)=>w && a.indexOf(w)===i).join(', ') : sub('stf');   // 동행 도슨트 2회 이상: 회차 담당 모두 (2026-12-07)   // 담당이 여러 명이면 한 칸에 「문현빈, 김선영」
   // 2026-11-24: 출발지 · 장소 · 담당은 괄호 하나에 쉼표로 "(장소:당두봉갈, 담당:김선영)"
   const ex = !staff ? [] : [sub('crs') && `출발지:${sub('crs')}`, sub('plc') && `장소:${sub('plc')}`, who ? `담당:${who}` : needsStaff(f[1]) ? '담당:미정' : ''].filter(Boolean);
   const tag = !staff ? '' : (sub('tm') ? ` ${sub('tm')}` : '') + itemSlotTimes(r, f[1]).map(v=>` · ${v}`).join('') + (ex.length ? ` (${ex.join(', ')})` : '') + (f[1]==='seminar' ? sem2Tag(r) : '');

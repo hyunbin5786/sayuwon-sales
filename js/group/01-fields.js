@@ -91,13 +91,17 @@ const semXName = (k, r) => isSemX(k) ? `세미나 도슨트 ${semNo(k)}회차` :
 const SLOT_KEYS = ['chabang','dangdu','donghaeng'], SLOT_MAX = 5;   // donghaeng = 동행 도슨트 2회차부터의 시작 · 끝 (2026-12-07 · 아래 DH_KEY)
 const slotsMap = r => Object.fromEntries(String((r && r.islots)||'').split(/\s*;\s*/).map(s=>{ const i=s.indexOf('='); return i>0 ? [s.slice(0,i).trim(), s.slice(i+1).split(',').map(x=>x.trim())] : null; }).filter(Boolean));
 const itemSlots = (r, k) => r && r[k] && SLOT_KEYS.includes(k) ? (slotsMap(r)[k]||[]) : [];   // 빈 줄('')도 그대로 (화면에 빈 칸으로)
-const itemSlotTimes = (r, k) => itemSlots(r, k).filter(v=>String(v).replace('~','').trim());   // 시각이 들어간 것만 (전산 비고 · 예약 현황 등)
+const slotTm = v => String(v||'').split('|')[0], slotCrs = v => String(v||'').split('|')[1] || '', slotStf = v => String(v||'').split('|')[2] || '';   // 동행 도슨트 회차 줄은 "15:30~17:30|치허문|김선영" (시각|출발지|담당 · 2026-12-07) — 대관은 시각만
+const slotPack = (tm, crs, stf) => [tm||'', crs||'', stf||''].map(x=>String(x).replace(/[|;=,]/g,'').trim()).join('|').replace(/\|+$/,'');
+const itemSlotTimes = (r, k) => itemSlots(r, k).map(slotTm).filter(v=>String(v).replace('~','').trim());   // 시각이 들어간 것만 (전산 비고 · 예약 현황 등)
 // 동행 도슨트 「N시간씩 N회」 (2026-12-07): 새 칸 없이 — 수량 칸(rec.donghaeng)은 예전처럼 모두 더한 시간(= 한 회 시간 × 횟수 · 금액 · 견적서 수량은 그대로 이 값),
 //  1회차 시작 · 끝은 예전 tm_donghaeng, 2회차부터는 rec.islots 의 "donghaeng=15:00~17:00,…" (빈 회차는 빈 값으로 자리만) → 횟수 = 1 + 그 줄 수. 예전 예약(줄 없음)은 1회
 const DH_KEY = 'donghaeng';
 const dhCount = r => 1 + ((r && slotsMap(r)[DH_KEY]) || []).length;   // 횟수 (최대 SLOT_MAX+1)
 const dhEach = r => { const t=numOf(r && r[DH_KEY]); return t ? Math.round(t/dhCount(r)*100)/100 : 0; };   // 한 회의 시간
-const qtyText = (r, k, v) => k===DH_KEY && dhCount(r)>1 && numOf(v) ? `${dhEach(r)}시간×${dhCount(r)}회` : v+UNIT(k);   // 「동행 도슨트 2시간×2회」 · 그 밖은 「2시간」
+const qtyText = (r, k, v) => k===DH_KEY && dhCount(r)>1 && numOf(v) ? `${dhEach(r)}시간씩 ${dhCount(r)}회` : v+UNIT(k);   // 「동행 도슨트 2시간씩 2회」 · 그 밖은 「2시간」
+const dhNoteKey = n => DH_KEY+n;   // n회차(2부터)의 비고는 항목 비고(inotes)의 donghaeng2 · donghaeng3 … (1회차는 예전처럼 donghaeng)
+const dhNoteKeys = r => Array.from({length:dhCount(r)-1}, (_,i)=>dhNoteKey(i+2));
 const COUPON_IN_GOODS = ['gaga'];   // 음료쿠폰: 품목 고르기에서 굿즈 묶음에 · 줄에는 시작 · 끝 없이 비고만 (저장은 예전 칸 gaga 그대로, 2026-11-18)
 const isDrinkSrc = src => /음료쿠폰|\((몽몽차방|가가빈빈)\)/.test(String(src||'')) || couponKindSrcs().has(String(src||'').replace(/\s/g,''));   // 음료쿠폰 굿즈 (굿즈 묶음 맨 위 · 예약 현황 「음료쿠폰」). 예전 기록의 몽몽차방 · 가가빈빈 음료도 음료쿠폰으로 셈 (2026-11-21) · 품목 관리 구분 「음료쿠폰」인 품목도 (2026-12-04 · 이름은 예전 방식 그대로 함께)
 let couponMemo=null;
@@ -129,7 +133,8 @@ function syncGoodsStaff(){
   rec.stf_goods=want; touched.add('stf_goods'); return true;
 }
 const missingStaff = r => [...STAFF_BASES().filter(k=>r[k] && needsStaff(k) && !String(r['stf_'+k]||'').trim()),
-  ...semXKeys(r).filter(k=>!String(r['stf_'+k]||'').trim())];   // 세미나 도슨트 2회 이상: 회차마다 담당 필수 (2회차 2026-11-21 · 3회차부터 2026-11-27)
+  ...semXKeys(r).filter(k=>!String(r['stf_'+k]||'').trim()),
+  ...(r[DH_KEY] ? itemSlots(r, DH_KEY).map((v,i)=>slotStf(v) ? '' : dhNoteKey(i+2)).filter(Boolean) : [])];   // 동행 도슨트 2회 이상: 회차마다 담당 필수 (2026-12-07)   // 세미나 도슨트 2회 이상: 회차마다 담당 필수 (2회차 2026-11-21 · 3회차부터 2026-11-27)
 const LEGACY_KEYS = ['teaMed','gayageum','cabin'];   // 예전 프로그램 칸 (입력 칸은 없앴지만 저장된 값은 그대로 둠)
 const SHEET_PROG = new Set(['yoga','gaga','chabang','dangdu','donghaeng']);   // 시트에 열이 있는 프로그램
 const isXProg = k => /^(프로그램)/.test(GROUP_OF[k]||'') && !SHEET_PROG.has(k) && !isSub(k);   // 비고 칸에 적는 프로그램
@@ -161,6 +166,7 @@ let optOpen = new Set();
 const GROUP_OF = Object.fromEntries(FIELDS.map(f=>[f[1], f[0]]));
 const LABEL = Object.fromEntries(FIELDS.map(f=>[f[1], ['사담','몽몽마방'].includes(f[0]) ? `${f[0]} ${f[2]}` : f[2]]));
 for(let n=3;n<=SEM_MAX;n++) LABEL['seminar'+n]=`세미나 도슨트(${n})`;   // 3회차부터는 품목 칸이 없어 이름만 (비고 칸에 「프로그램 시간대 세미나 도슨트(3):14:00~14:30」로 저장 · js/group/02 packExtra)
+for(let n=2;n<=SLOT_MAX+1;n++) LABEL[dhNoteKey(n)]=`동행 도슨트 ${n}회차`;   // 회차 비고의 이름 (2026-12-07)
 CFIELDS.forEach(([f,l])=>{ for(let i=0;i<10;i++) LABEL[`c${i}_${f}`]= i? `${l}(${i+1})` : l; });
 const SPECIAL_LABEL = { dKansong:'간송 할인', dMerit:'국가유공자 할인', dGunwi:'군위 주민 할인', dClergy:'대구대교구', dStaff:'직원 할인', dGuide:'가이드 무료' }; Object.assign(LABEL, SPECIAL_LABEL);
 Object.assign(LABEL, { teaMed:'티하우스 명상', gayageum:'가야금', cabin:'유루 캐빈' });
