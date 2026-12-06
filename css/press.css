@@ -65,6 +65,29 @@ main.press-main{display:block;max-width:none}
 .pr-al li:last-child{border-bottom:0}
 .pr-al-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:var(--fs-13-5);color:var(--ink);overflow-wrap:anywhere}
 .pr-al-t small{color:var(--muted);font-size:var(--fs-12)}
+/* 새 사유원 기사 창 (2026-12-07): 후보 줄(제목 · 매체 · 날짜 · 기자 · 열기 · 추가 · 아님) · 기자 고르기 — 자리 · 너비만 */
+.pmodal .panel.pr-win.pn-win{max-width:820px}
+.pn-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 6px}
+.pn-bar label{display:inline-flex;gap:4px;align-items:center}
+.pn-bar .err{margin:0}
+.pn-list{list-style:none;margin:0;padding:0;max-height:64vh;overflow:auto}
+.pn-list li.empty{text-align:center;color:var(--muted);padding:28px 0}
+.pn-i{padding:8px 0;border-bottom:1px solid var(--gray-92)}
+.pn-i:last-child{border-bottom:0}
+.pn-h{display:flex;align-items:center;gap:6px}
+.pn-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;font-size:var(--fs-13-5);color:var(--ink);overflow-wrap:anywhere}
+.pn-t small{color:var(--muted);font-size:var(--fs-12)}
+.pn-i.done .pn-t b{font-weight:500;color:var(--muted)}
+.pn-pick{margin:8px 0 2px;padding:10px;border-radius:var(--r-8);background:var(--card-2)}
+.pn-q{box-sizing:border-box;width:100%;height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-7);padding:0 8px;font:var(--fs-13-5) var(--sans);color:var(--ink);background:var(--white)}
+.pn-opts{display:flex;flex-direction:column;gap:2px;margin:8px 0 0}
+.pn-o{display:flex;align-items:center;gap:6px;padding:3px 2px;font-size:var(--fs-13);color:var(--ink);cursor:pointer}
+.pn-o input{margin:0;accent-color:var(--pine)}
+.pn-o small{color:var(--muted);font-size:var(--fs-12)}
+.pn-new{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin:6px 0 0}
+.pn-new[hidden]{display:none}
+.pn-pick .dm-btns{margin-top:10px}
+@media (max-width:700px){ .pn-h{flex-wrap:wrap} .pn-t{flex:1 1 100%} .pn-new{grid-template-columns:minmax(0,1fr)} .pn-list{max-height:none} }
 @media (max-width:700px){ .pr-arts{gap:14px} .pr-art{grid-template-columns:minmax(0,1fr) 28px auto} .pr-art .pr-a-t,.pr-art .pr-a-u{grid-column:1/-1} }
 .pr-xlbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}
 .pr-xlbar label.btn{display:inline-flex;align-items:center;cursor:pointer}

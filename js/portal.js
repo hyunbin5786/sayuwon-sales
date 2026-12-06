@@ -352,6 +352,7 @@ function dashRecs(items){
 }
 // 받는 동안의 대시보드 자리 (2026-11-27 · js/common.js SY.skel): 진짜와 같은 칸 배치(캘린더 · 오늘 마감 · 공지 · 전화 · 업무)에 회색 줄
 const dashSkel = () => `<div class="dcols d2" aria-busy="true">${[['dcal-col','cal',4],['dpc','list',4],['dgc','list',4],['dtoday','list',3],['dnotice','list',3],['dcommon','list',3],['dmine','list',3]].map(([c,k,n],i)=>`<div class="dcol ${c}">${SY.skel(k, n, {label: i ? ' ' : '할일을 불러오는 중'})}</div>`).join('')}</div>`;
+let pnAsked=false;   // 새 사유원 기사: 오늘 찾기를 이 화면에서 이미 시켰는지
 async function loadDash(){
   if(!getUser()) return;
   if(!getKey()){ $('#dashKey').hidden=false; $('#dashBody').innerHTML=''; return; }
@@ -359,7 +360,7 @@ async function loadDash(){
   if(dashData) renderDash(); else if(!$('#dashBody').firstElementChild) $('#dashBody').innerHTML=dashSkel();   // 사본이 없을 때만: 대시보드 칸 자리에 스켈레톤 (2026-11-27 · 사본이 있으면 그것을 먼저 보이므로 덮지 않음 · 못 받았다는 글이 떠 있으면 그대로 둠)
   if(dashLoading) return; dashLoading=true;
   try{
-    const [j, m, qr] = await Promise.all([SY.list(), SY.callRaw({action:'members'}).catch(()=>null), SY.callRaw({action:'quoteReqList'}).catch(()=>null)]);   // 목록 · 멤버 · 고객 견적 요청을 함께 받음
+    const [j, m, qr, pn] = await Promise.all([SY.list(), SY.callRaw({action:'members'}).catch(()=>null), SY.callRaw({action:'quoteReqList'}).catch(()=>null), SY.callRaw({action:'pressNews', peek:1}).catch(()=>null)]);   // 목록 · 멤버 · 고객 견적 요청을 함께 받음
     if(m && m.ok && qr && qr.ok){ const up=s=>String(s||'').trim().toUpperCase(), es=((m.roles||{}).quote||[]).map(up);
       lastReq={items:(qr.items||[]).filter(r=>(r.status||'접수')==='접수').map(r=>({org:r.org, name:r.name, phone:r.phone, date:r.date, at:r.at})), owners:(m.members||[]).filter(x=>es.includes(up(x.emp))).map(x=>String(x.name||'').trim()).filter(Boolean)};
       try{ localStorage.setItem('sy_dash_req', JSON.stringify(lastReq)); }catch(_){} }
@@ -367,7 +368,9 @@ async function loadDash(){
     const names = m && m.ok ? (m.members||[]).map(x=>String(x.name||'').trim()).filter(Boolean) : ((dashData && dashData.names)||[]);
     lastItems=SY.live.apply(j.items||[]); startEngine();   // 방금 다른 화면이 고친 기록이 옛 목록으로 되돌아가지 않게
     const newmem = m && m.ok ? (m.members||[]).filter(x=>/^NEW-/i.test(String(x.emp||''))).map(x=>({name:String(x.name||'').trim(), emp:String(x.emp), added:String(x.added||'')})) : ((dashData && dashData.newmem)||[]);   // 사번 입력 공통 업무 (2026-12-01)
-    dashData = {recs:dashRecs(lastItems), names, newmem, at:Date.now()};
+    const pressnew = pn && pn.ok ? {n:+pn.n||0, last:String(pn.last||'')} : ((dashData && dashData.pressnew)||null);   // 새 사유원 기사 공통 업무 (2026-12-07 · 예전 서버면 없음)
+    if(pn && pn.ok && pn.stale && !pnAsked){ pnAsked=true; SY.callRaw({action:'pressNewsScan'}).then(r=>{ if(r && r.ok && r.added) dashSoon(0); }).catch(()=>{}); }   // 오늘 아직 안 찾았으면 기다리지 않고 찾게 함 (화면을 연 동안 한 번)
+    dashData = {recs:dashRecs(lastItems), names, newmem, pressnew, at:Date.now()};
     try{ localStorage.setItem(DASH_LS, JSON.stringify(dashData)); }catch(_){}
     renderDash();
   }catch(e){ if(!dashData) $('#dashBody').innerHTML='<p class="err">불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</p>'; }
@@ -447,6 +450,10 @@ function commonExtra(today){ const out=[];
   if(cmOn('newmem')){ const RN=cmRule('newmem');
     ((typeof dashData!=='undefined' && dashData && dashData.newmem)||[]).forEach(m=>{ const made=/^\d{4}-\d{2}-\d{2}/.test(m.added||'') ? String(m.added).slice(0,10) : today;
       out.push({kind:'공통', owner:'', cm:'newmem', cmKeys:[m.emp], made, at:String(m.added||''), name:`${RN.title||'사번 입력'} · ${m.name}`, q:[RN.title, m.name, '사번 입력 멤버'].join(' '), href:'index.html#members', tasks:[{title:RN.text||'멤버관리에서 사번을 넣기', due:made}]}); }); }
+  // 새 사유원 기사 (2026-12-07 · 운영팀 「하루 1회 인터넷에 사유원을 검색해서 … 사람이 추가 / 삭제 결정」): 서버가 찾아 둔 후보 가운데 아직 정하지 않은 것이 있으면 공통 업무 하나 · 생성일 = 마지막으로 찾은 날 · 누르면 기자 리스트의 「새 사유원 기사」 창(press.html?news=1) · 모두 추가 · 아님으로 정하면 빠짐 · 기자 리스트를 볼 수 있는 팀에게만
+  if(cmOn('pressnew') && !devOff('press.html') && SY_TEAM.ok('press.html')){ const RP=cmRule('pressnew'), P=(typeof dashData!=='undefined' && dashData && dashData.pressnew)||null;
+    if(P && P.n>0){ const made=/^d{4}-d{2}-d{2}$/.test(P.last) ? P.last : today;
+      out.push({kind:'공통', owner:'', cm:'pressnew', cmKeys:[made], made, name:`${RP.title||'새 사유원 기사'} ${P.n}건`, q:[RP.title, '새 사유원 기사 기자 리스트 홍보'].join(' '), href:'press.html?news=1', tasks:[{title:RP.text||'기사를 보고 추가 · 아님 정하기', due:made}]}); } }
   // 통화멘트 점검 (2026-12-03 · 운영팀 「시즌에 따라 바뀌어야 하는 멘트 · 유효기간이 되면 공통 업무에」): 유효기간(until)이 오늘이거나 지난 멘트 하나 = 공통 업무 하나 · 생성일 = 유효기간 · 누르면 그 멘트(ment.html?open=)
   //  따로 저장하지 않고 멘트 설정 줄(mentdb)을 읽어 보임 · 열쇠 「멘트 id|유효기간」 → 유효기간을 새로 넣거나 비우면(js/ment.js) · 멘트를 삭제하면 빠짐 · 체크 · 담당(cmAuto)은 다른 공통 업무와 같음
   if(cmOn('ment')){ const RM=cmRule('ment'), M=histOf('mentdb');

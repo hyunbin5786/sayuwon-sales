@@ -586,6 +586,106 @@ async function pressDel(env, req) {
   return (r.meta && r.meta.changes) || 0;
 }
 
+// ---------- 새 사유원 기사 찾기 (2026-12-07 · press.html 「새 기사」 · 하루 한 번) ----------
+//  인터넷 뉴스 검색에서 「사유원」 기사를 찾아 후보로 쌓아 둠 → 직원이 기사를 보고 「추가」(그 기자의 사유원 기사 목록 arts 에 · 화면이 pressSave 로) 또는 「아님」(다시 안 뜸)
+//  찾는 곳: 구글 뉴스 RSS(열쇠 없음 · 제목 · 매체 · 날짜 · 원문 주소와 기자 이름은 안 줌) + 네이버 뉴스 검색(비밀 값 NAVER_ID · NAVER_SECRET 이 있을 때만 · 원문 주소를 줌 → 원문에서 기자 이름을 읽어 봄)
+//  보내는 것은 검색어 「사유원」뿐 (기자 · 고객 자료를 바깥에 보내지 않음) · 받은 글은 자료로만(글자만 뽑아 저장 · 화면은 SY.esc 로 보임)
+//  쌓는 곳: kv 의 pressnews 한 줄 = {day 마지막으로 찾은 날(한국), at, err, items:[{id, u 주소, t 제목, m 매체, d 기사 날짜, by 읽어 낸 기자 이름, src google|naver, found 찾은 날, st ''(새것)|add|no, pid 붙인 기자, sby, sat}]}
+//  같은 기사는 제목으로 가림(구글 · 네이버 주소가 달라서) · 이미 어느 기자의 arts 에 있는 주소도 뺌 · 「아님」도 지우지 않고 표시만 · 1500건이 넘으면 처리한 것 중 오래된 것부터 뺌
+//  도는 때: Cron(scheduled · 15분마다 도는 것에 얹음 · 한국 07시 뒤 그날 처음) 또는 그날 처음 화면이 pressNewsScan 을 부를 때 · 실패하면 30분 뒤 다시
+const PN_KEY = 'pressnews', PN_Q = '사유원';
+const PN_ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', middot: '·' };
+const pnText1 = s => String(s == null ? '' : s).replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]*>/g, '').replace(/&([a-z]+);/g, (m, k) => PN_ENT[k] || m).replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n)).replace(/&#x([0-9a-f]+);/gi, (m, n) => String.fromCharCode(parseInt(n, 16)));
+const pnText = s => pnText1(pnText1(s)).replace(/\s+/g, ' ').trim();   // 두 번 풂 (RSS 안의 &amp;quot; 등)
+const pnKey = t => String(t || '').toLowerCase().replace(/[^0-9a-z가-힣]/g, '').slice(0, 60);
+const pnDay = s => { const t = Date.parse(s); return isNaN(t) ? '' : kstYmd(t); };
+async function pnLoad(env) { let o = null; try { o = JSON.parse((await kvGet(env, PN_KEY)) || 'null'); } catch (e) { o = null; } return o && Array.isArray(o.items) ? o : { day: '', at: '', err: '', items: [] }; }
+function pnSave(env, o) {
+  if (o.items.length > 1500) { const done = o.items.filter(x => x.st).sort((a, b) => String(b.found).localeCompare(String(a.found))); o.items = o.items.filter(x => !x.st).concat(done).slice(0, 1500); }
+  return kvSet(env, PN_KEY, JSON.stringify(o));
+}
+async function pnGoogle(first) {
+  const r = await fetch('https://news.google.com/rss/search?q=' + encodeURIComponent(PN_Q + (first ? '' : ' when:14d')) + '&hl=ko&gl=KR&ceid=KR:ko', { headers: { 'User-Agent': 'Mozilla/5.0' } });
+  if (!r.ok) throw new Error('google_' + r.status);
+  const out = [];
+  for (const it of (await r.text()).split('<item>').slice(1)) {
+    const g = tag => { const m = it.match(new RegExp('<' + tag + '[^>]*>([\\s\\S]*?)</' + tag + '>')); return m ? pnText(m[1]) : ''; };
+    let t = g('title'); const m = g('source'), u = g('link'); if (m && t.endsWith(' - ' + m)) t = t.slice(0, -(m.length + 3)).trim();
+    if (t && /^https?:\/\/\S+$/.test(u)) out.push({ u, t: t.slice(0, 200), m: m.slice(0, 80), d: pnDay(g('pubDate')), src: 'google' });
+  }
+  return out;
+}
+async function pnNaver(env) {
+  const r = await fetch('https://openapi.naver.com/v1/search/news.json?query=' + encodeURIComponent(PN_Q) + '&display=100&sort=date', { headers: { 'X-Naver-Client-Id': env.NAVER_ID, 'X-Naver-Client-Secret': env.NAVER_SECRET } });
+  if (!r.ok) throw new Error('naver_' + r.status);
+  const j = await r.json(), out = [];
+  for (const it of ((j && j.items) || [])) {
+    const t = pnText(it.title), ds = pnText(it.description), u = String(it.originallink || it.link || '').trim();
+    if (!t || !/^https?:\/\/\S+$/.test(u) || !(t + ' ' + ds).includes(PN_Q)) continue;   // 제목 · 요약에 「사유원」이 그대로 있는 것만
+    let h = ''; try { h = new URL(u).hostname.replace(/^(www|m|news)\./, ''); } catch (e) { h = ''; }
+    out.push({ u: u.slice(0, 600), t: t.slice(0, 200), m: h.slice(0, 80), d: pnDay(it.pubDate), src: 'naver' });
+  }
+  return out;
+}
+// 기사 원문에서 기자 이름 읽기: author 메타 · JSON-LD author · 본문의 「○○○ 기자」(가장 많이 나온 이름) — 못 읽으면 빈 글자 (사람이 고름)
+const PN_NOT = /^(취재|사진|담당|수습|인턴|선임|전문|본지|편집|객원|현장|해당|다른|일부|여러|동료|출입|방송|신문|후배|선배|본보|작성|영상|시민|대표|명예|스포츠|온라인|디지털|산업|경제|문화|사회|정치|여행|레저|전직|현직|일간지|주재|지역)$/;
+function pnByline(html) {
+  const ok = s => { s = String(s || '').replace(/\s*(기자|특파원|객원기자|에디터|편집장|논설위원)\s*$/, '').trim(); return /^[가-힣]{2,4}$/.test(s) && !PN_NOT.test(s) && !/(신문|일보|뉴스|경제|방송|투데이|타임즈|저널|매거진|코리아|닷컴|편집국|편집부|취재팀)$/.test(s) ? s : ''; };
+  const A = '(?:author|article:author|dable:author|og:article:author)';
+  for (const re of [new RegExp('<meta[^>]+(?:name|property)=["\']' + A + '["\'][^>]*content=["\']([^"\']{1,40})["\']', 'i'), new RegExp('<meta[^>]+content=["\']([^"\']{1,40})["\'][^>]*(?:name|property)=["\']' + A + '["\']', 'i'),
+    /"author"\s*:\s*\[?\s*\{[^}]{0,200}?"name"\s*:\s*"([^"]{1,40})"/, /"author"\s*:\s*"([^"]{1,40})"/]) { const m = html.match(re), s = m && ok(pnText(m[1])); if (s) return s; }
+  const c = new Map(), body = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]*>/g, ' ');
+  for (const m of body.matchAll(/([가-힣]{2,4})\s?(?:기자|특파원)(?![가-힣])/g)) { const s = ok(m[1]); if (s) c.set(s, (c.get(s) || 0) + 1); }
+  let best = '', n = 0; for (const [s, k] of c) if (k > n) { best = s; n = k; }
+  return best;
+}
+async function pnPage(u) {
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 6000);
+  try {
+    const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible)', 'Accept-Language': 'ko' }, redirect: 'follow', signal: ac.signal }); if (!r.ok) return '';
+    const buf = await r.arrayBuffer(); if (buf.byteLength > 3e6) return '';
+    let html = new TextDecoder('utf-8').decode(buf), cs = ((r.headers.get('content-type') || '').match(/charset=([\w-]+)/i) || [])[1] || (html.slice(0, 3000).match(/charset=["']?([\w-]+)/i) || [])[1] || '';
+    if (cs && !/^utf-?8$/i.test(cs)) { try { html = new TextDecoder(cs.toLowerCase()).decode(buf); } catch (e) { /* 모르는 글자 인코딩 — utf-8 로 읽은 것 그대로 */ } }
+    return html;
+  } catch (e) { return ''; } finally { clearTimeout(tm); }
+}
+async function pressNewsScan(env, force) {
+  const o = await pnLoad(env), today = kstYmd(), now = Date.now(), ago = o.at ? now - Date.parse(o.at) : 1e12;
+  if (force ? ago < 5 * 60e3 : (o.day === today || ago < 30 * 60e3)) return { scanned: false, added: 0, o };   // 오늘 이미 찾음 · 방금 해 봄
+  await ensurePress(env);
+  const first = !o.day, errs = []; let found = [];
+  if (env.NAVER_ID && env.NAVER_SECRET) { try { found = await pnNaver(env); } catch (e) { errs.push(String((e && e.message) || e)); } }   // 네이버 먼저 — 같은 기사면 원문 주소가 있는 쪽을 씀
+  try { found = found.concat(await pnGoogle(first)); } catch (e) { errs.push(String((e && e.message) || e)); }
+  // 이미 기자에게 붙어 있는 기사 (주소 · 제목)
+  const have = new Set(), byKey = new Map();
+  for (const r of await rows(env, "SELECT arts FROM press WHERE deleted='' AND arts<>''")) { try { for (const a of JSON.parse(r.arts)) { have.add(String(a.u)); if (a.t) have.add('t:' + pnKey(a.t)); } } catch (e) { /* 깨진 줄은 건너뜀 */ } }
+  o.items.forEach(x => { byKey.set(pnKey(x.t), x); have.add(String(x.u)); });
+  let added = 0;
+  for (const f of found) {
+    const k = pnKey(f.t); if (!k) continue; const old = byKey.get(k);
+    if (old) { if (!old.st && old.src === 'google' && f.src === 'naver') { old.u = f.u; old.src = 'naver'; if (!old.d) old.d = f.d; } continue; }   // 구글로 먼저 들어온 것에 원문 주소가 생김
+    if (have.has(f.u) || have.has('t:' + k)) continue;
+    const x = { id: 'n' + rand(5), u: f.u, t: f.t, m: f.m, d: f.d, by: '', src: f.src, found: today, st: '' }; o.items.push(x); byKey.set(k, x); have.add(f.u); added++;
+  }
+  // 원문 주소가 있는 새 후보에서 기자 이름 읽기 (한 번에 20건까지 · 5건씩 함께 · 한 기사에 한 번만)
+  const todo = o.items.filter(x => !x.st && !x.by && !x.bt && x.src === 'naver').slice(0, 20);
+  for (let i = 0; i < todo.length; i += 5) await Promise.all(todo.slice(i, i + 5).map(async x => { x.bt = 1; const h = await pnPage(x.u); if (h) x.by = pnByline(h); }));
+  if (found.length || !errs.length) o.day = today;
+  o.at = iso(); o.err = errs.join(' / ').slice(0, 200);
+  await pnSave(env, o); if (added) await bumpRev(env);
+  return { scanned: true, added, o };
+}
+const pnView = (env, o, full) => { const P = o.items.filter(x => !x.st);
+  return { ok: true, day: o.day, at: o.at, err: o.err || '', stale: o.day !== kstYmd(), naver: !!(env.NAVER_ID && env.NAVER_SECRET), n: P.length, last: P.reduce((m, x) => (String(x.found) > m ? String(x.found) : m), ''),
+    ...(full ? { items: P.concat(o.items.filter(x => x.st).sort((a, b) => String(b.sat || '').localeCompare(String(a.sat || ''))).slice(0, 100)) } : {}), api: 26 }; };
+async function pressNewsSet(env, req) {
+  const ids = (Array.isArray(req.ids) ? req.ids : [req.id]).map(String), st = ['', 'add', 'no'].includes(req.st) ? req.st : null; if (st == null) throw fail('bad_st');
+  const o = await pnLoad(env), by = clT(req.who && req.who.name, 20); let n = 0;
+  o.items.forEach(x => { if (!ids.includes(String(x.id))) return; x.st = st; x.sby = st ? by : ''; x.sat = st ? iso() : ''; x.pid = st === 'add' && /^[a-z0-9]{4,40}$/.test(String(req.pid || '')) ? String(req.pid) : ''; n++; });
+  if (n) { await pnSave(env, o); await bumpRev(env); }
+  return o;
+}
+
 // ---------- 고객 응대 매뉴얼 (manual · 2026-11-24 · manual.html · js/manual.js) ----------
 //  한 줄 = 매뉴얼의 한 조각. kind: sec(장 · 글) · prod(상품) · faq(응대 FAQ) · proc(내부 업무 절차) · notice(올린 안내문) · prop(안내문을 정리한 반영 제안)
 //  title · cat(구분/카테고리) · start/end(판매 · 운영 기간, 비면 늘) · ord(순서) · data(그 밖의 칸 JSON 글자: 본문 · 가격 · 시간 · 고친 이력 hist 등)
@@ -856,6 +956,9 @@ export async function api(req, env, origin = '', ip = '') {
   // 전체 내려받기 (백업 · 다른 DB 로 옮길 때): 표 하나를 넣은 순서대로 조금씩 — {table, after(마지막으로 받은 seq), limit} → {rows, next}. table 이 없으면 표 이름 목록
   if (a === 'pressList') { await ensurePress(env); return pressList(env); }   // 홍보 기자 리스트 (2026-11-24)
   if (a === 'pressSave') { try { await ensurePress(env); const ids = await pressSave(env, req); await bumpRev(env); return { ok: true, ids, api: 10 }; } catch (e) { return err('', e); } }   // 기자 리스트 저장 (있으면 고치고 없으면 더함)
+  if (a === 'pressNews') { try { return pnView(env, await pnLoad(env), !req.peek); } catch (e) { return err('', e); } }   // 새 사유원 기사 후보 (peek = 수만 · stale = 오늘 아직 안 찾음) (2026-12-07)
+  if (a === 'pressNewsScan') { try { const r = await pressNewsScan(env, !!req.force); return { ...pnView(env, r.o, true), scanned: r.scanned, added: r.added }; } catch (e) { return err('', e); } }   // 지금 찾기 (오늘 이미 찾았으면 그대로 · force = 5분에 한 번)
+  if (a === 'pressNewsSet') { try { return pnView(env, await pressNewsSet(env, req), true); } catch (e) { return err('', e); } }   // 후보를 추가함(add) · 아님(no) · 되돌림('')으로 표시
   if (a === 'pressDel') { try { await ensurePress(env); const n = await pressDel(env, req); await bumpRev(env); return { ok: true, removed: n, api: 10 }; } catch (e) { return err('', e); } }   // 기자 리스트에서 지운 표시
   if (a === 'manualList') { await ensureManual(env); return manualList(env); }   // 고객 응대 매뉴얼 (2026-11-24)
   if (a === 'manualSave') { try { await ensureManual(env); const ids = await manualSave(env, req); await bumpRev(env); return { ok: true, ids, api: 11 }; } catch (e) { return err('', e); } }   // 매뉴얼 저장 (있으면 고치고 없으면 더함)
@@ -906,7 +1009,7 @@ export default {
     if (request.method === 'GET') {
       // 2026-11-23: /file/<id>/<보이는 이름> 도 받음 — 브라우저는 탭 제목 · 저장 이름을 주소 끝에서 가져가므로 화면에 보이는 이름을 주소 끝에 붙임 (뒤 이름은 무시하고 id 로 찾음)
       const m = url.pathname.match(/^\/file\/([a-zA-Z0-9_-]{8,80})(?:\/[^/]*)?$/);
-      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 25, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}), ...(env.KMA_KEY ? { kma: true } : {}) });   // api 24 = 기자 리스트에 기사 구분(beat) · 근거 기사(beatsrc) 칸 · pressSave 는 beat 를 보낸 줄만 바꿈 · mirror 가 없는 칸을 빈 값으로 (2026-12-05) · api 23 = 날씨(weather)의 시 · 도마다 시간당 최대 강수 pm (2026-12-05) · api 22 =로그인을 이름 + 전화번호로(login 이 id 를 받고 사번을 돌려줌 · 사번도 그대로) · 멤버 조회(memberDir)는 로그인한 사람만 (2026-12-04) · api 21 = 멤버 조회(memberDir · 로그인 없이 · 사번 없음) · api 20 = 날씨에 기상특보(warn) · api 19 = 첫 화면 날씨(weather · 기상청 · 로그인 없이 · 2026-12-03 · kma 는 기상청 열쇠가 들어 있을 때만 보임) / api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
+      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 26, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}), ...(env.KMA_KEY ? { kma: true } : {}), ...(env.NAVER_ID && env.NAVER_SECRET ? { naver: true } : {}) });   // api 26 = 새 사유원 기사 찾기(pressNews · pressNewsScan · pressNewsSet · scheduled 에 하루 한 번 · naver 는 네이버 열쇠가 들어 있을 때만 보임 · 2026-12-07) · api 25 = 기자 리스트에 사유원 기사 목록(arts) 칸 (2026-12-07) · api 24 = 기자 리스트에 기사 구분(beat) · 근거 기사(beatsrc) 칸 · pressSave 는 beat 를 보낸 줄만 바꿈 · mirror 가 없는 칸을 빈 값으로 (2026-12-05) · api 23 = 날씨(weather)의 시 · 도마다 시간당 최대 강수 pm (2026-12-05) · api 22 =로그인을 이름 + 전화번호로(login 이 id 를 받고 사번을 돌려줌 · 사번도 그대로) · 멤버 조회(memberDir)는 로그인한 사람만 (2026-12-04) · api 21 = 멤버 조회(memberDir · 로그인 없이 · 사번 없음) · api 20 = 날씨에 기상특보(warn) · api 19 = 첫 화면 날씨(weather · 기상청 · 로그인 없이 · 2026-12-03 · kma 는 기상청 열쇠가 들어 있을 때만 보임) / api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
       const f = await readFile(env, m[1]);
       if (!f || f.kind !== 'doc') return new Response('파일이 없습니다', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
       const bin = atob(f.data), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -918,6 +1021,7 @@ export default {
   },
   // 예약 작업(Cron Trigger · 15분마다): 관리자 사이트에서 가져오기. 비밀 값이 없으면 아무것도 안 함
   async scheduled(event, env, ctx) {
+    if (kstDate().getUTCHours() >= 7) ctx.waitUntil(pressNewsScan(env, false).catch(e => console.log('pressNewsScan 실패: ' + ((e && e.message) || e))));   // 새 사유원 기사 찾기: 한국 07시 뒤 그날 처음 한 번 (오늘 이미 찾았으면 바로 끝남 · 2026-12-07)
     if (!env.ADMIN_ID || !env.ADMIN_PW) return;
     ctx.waitUntil(syncAdmin(env).catch(e => console.log('syncAdmin 실패: ' + ((e && e.message) || e))));
   },
