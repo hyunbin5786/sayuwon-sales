@@ -76,8 +76,8 @@
     const rk={}, list=rows.filter(r=>(!pf || String(r.date)>=pf) && (!pt || String(r.date)<=pt) && (rk[r.id]=hit(r)))
       .sort((a,b)=>rk[b.id]-rk[a.id] || String(b.date).localeCompare(String(a.date)) || a.name.localeCompare(b.name,'ko'));
     $('#sum').textContent = `${rows.length}명${q||per?` · 찾은 ${list.length}명`:''}`;
-    $('#body').innerHTML = list.length ? list.map(r=>{ const n=yc[r.id]||0;
-      return `<tr class="cl-r" data-row="${esc(r.id)}" title="누르면 수정"><td class="nw">${esc(dLab(r.date))}</td><td>${esc(r.org)}</td><td class="nm">${esc(r.name)}</td><td>${esc(r.pos)}</td><td class="nw">${esc(r.phone)}</td><td class="nw cl-turn">${esc(String(r.turn||'').trim().replace(/회차$/,'회') || (n?n+'회':''))}`   // 「2회(2회)」 = 회차(올해 방문 횟수) (2026-12-01 운영팀) · 저장된 회차가 비면 앞도 그해 몇 번째인지로 (「(1회)」만 보이지 않게) · 2026-12-05 회차가 비고 앞으로(열 순서)
+    $('#body').innerHTML = list.length ? list.map(r=>{ const n=yc[r.id]||0, t2=Math.max(parseInt(r.turn,10)||0, n)>=2;   // 그해 2회차 이상 = 더 이상 무료 아님 → 줄 바탕을 옅은 살구색으로 (2026-12-06 운영팀 「1회차와 컬러가 달라야」 · 엑셀 명부처럼 줄 전체) · 적힌 회차나 그해 방문 수 중 하나라도 2 이상이면
+      return `<tr class="cl-r${t2?' cl-2nd':''}" data-row="${esc(r.id)}" title="누르면 수정"><td class="nw">${esc(dLab(r.date))}</td><td>${esc(r.org)}</td><td class="nm">${esc(r.name)}</td><td>${esc(r.pos)}</td><td class="nw">${esc(r.phone)}</td><td class="nw cl-turn">${esc(String(r.turn||'').trim().replace(/회차$/,'회') || (n?n+'회':''))}`   // 「2회(2회)」 = 회차(올해 방문 횟수) (2026-12-01 운영팀) · 저장된 회차가 비면 앞도 그해 몇 번째인지로 (「(1회)」만 보이지 않게) · 2026-12-05 회차가 비고 앞으로(열 순서)
         + `${n?`(${n}회)`:''}</td><td>${esc(r.note)}</td></tr>`; }).join('')
       : `<tr><td colspan="7" class="hint">${rows.length ? '찾은 사람이 없습니다.' : '아직 명부가 없습니다.'}</td></tr>`;
   }

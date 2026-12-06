@@ -61,6 +61,10 @@
 /* 줄을 누르면 고치기 창 (2026-12-01) */
 .cl-t tr.cl-r{cursor:pointer}
 .cl-t tr.cl-r:hover{background:var(--card-2)}
+/* 그해 2회차 이상(더 이상 무료 아님) = 줄 전체 옅은 살구색 · 회차 글자는 진한 주황 굵게 (2026-12-06 운영팀 · 엑셀 명부처럼) */
+.cl-t tr.cl-2nd{background:var(--yellow-93a)}
+.cl-t tr.cl-2nd:hover{background:var(--yellow-91)}
+.cl-t tr.cl-2nd td.cl-turn{color:var(--orange-39);font-weight:700}
 .cl-edit{flex-direction:column;align-items:stretch;flex-wrap:nowrap;margin:8px 0 0}
 .cl-edit input,.cl-edit select,.cl-edit .dbox .dtxt{width:100%;box-sizing:border-box}
 /* 2026-12-01 운영팀: 「새로 추가」는 움직이지 않고, 2열은 표의 열 제목(방문일 …) 아래만 스크롤 — 2026-12-05 부터 높이 맞춤은 공통 모듈 「화면 맞춤」(css/menu.css .sy-fit · js/common.js SY.fit · 헌법 스물다섯) · 여기는 자리만 */
