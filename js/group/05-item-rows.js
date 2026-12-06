@@ -4,6 +4,7 @@
 function paintTmMissing(){
   document.querySelectorAll('#itemsBox .it-row:not(.it-new) .it-q input[data-iq]').forEach(q=>q.closest('.it-q').classList.toggle('missing', !q.value.trim()));
   document.querySelectorAll('#itemsBox .it-row:not(.it-new) .it-q2 input[data-iqa]').forEach(q=>q.closest('label').classList.toggle('missing', !numOf(itemQty(q.dataset.iqa))));   // 성인 · 학생: 줄 인원이 비었을 때 성인 칸만 빨갛게 (학생 0명은 그대로, 2026-11-20)
+  document.querySelectorAll('#itemsBox .it-row:not(.it-new) .it-q2 input[data-dhh]').forEach(q=>q.closest('label').classList.toggle('missing', !q.value.trim()));   // 동행 도슨트 「시간」 칸 (2026-12-07)
   document.querySelectorAll('#itemsBox .it-slotadd').forEach(d=>{ const b=d.querySelector('[data-slotadd]'); if(b) d.hidden = !(numOf(itemQty(b.dataset.slotadd))>=1); });   // 대관 「＋ 시작 · 끝 더하기」: 시간 수가 1 이상일 때만 (2026-11-27)
   document.querySelectorAll('#itemsBox .it-row:not(.it-new) .it-xl').forEach(l=>{ const x=l.querySelector('.it-x, [data-is]'); l.classList.toggle('missing', !!x && !String(x.value||'').trim()); });   // [data-is] = 세미나 도슨트 2회의 장소마다 담당 칸 (2026-11-27: 이 칸을 못 찾아 비어 있어도 늘 초록이던 것 고침)
 }
@@ -35,10 +36,11 @@ document.addEventListener('change', e=>{
   const i=itemRows.indexOf(old); if(i>=0) itemRows[i]=nk; else itemRows.push(nk);
   if(nk!==old){ setItemQty(nk, q || (itemKind(nk)==='goods' ? '1' : '')); if(itemHasStaff(nk) && st && !String(rec[itemStfKey(nk)]||'').trim()){ rec[itemStfKey(nk)]=st; touched.add(itemStfKey(nk)); } if(so && canStu(nk)) setItemStu(nk, Math.min(so, numOf(itemQty(nk)))); }
   itemChanged(true);
-  const qi=document.querySelector(`#itemsBox [data-iq="${CSS.escape(nk)}"], #itemsBox [data-iqa="${CSS.escape(nk)}"]`); if(qi && !qi.value) qi.focus();
+  const qi=document.querySelector(`#itemsBox [data-iq="${CSS.escape(nk)}"], #itemsBox [data-iqa="${CSS.escape(nk)}"], #itemsBox [data-dhh="${CSS.escape(nk)}"]`); if(qi && !qi.value) qi.focus();
 });
 document.addEventListener('input', e=>{
   const el=e.target; if(!el.closest?.('#itemsBox')) return;
+  if(el.dataset.dhh!=null || el.dataset.dhc!=null){ dhInput(el); return; }
   if(el.dataset.iq!=null){ const k=el.dataset.iq, c=el.value.replace(/[^\d+]/g,''), was=itemQty(k); if(c!==el.value) el.value=c; setItemQty(k, el.value);
     if(k==='seminar' && semLines(was)!==semLines(el.value)){ itemChanged(true, !!was); const q=document.querySelector('#itemsBox [data-iq="seminar"]'); if(q){ q.focus(); const n=q.value.length; try{ q.setSelectionRange(n,n); }catch(_){} } if(semLines(el.value)>=2 && semLines(was)<2) openSemGuide(semLines(el.value)); return; }   // 세미나 도슨트 횟수가 바뀌면 회차 줄(시작 · 끝 · 장소 · 담당 · 비고)을 그 수만큼 (2026-11-27 · 줄어든 회차의 값은 화면에 있는 동안은 남고, 저장할 때 빠짐 — 예전 2 → 1 과 같음)
     if(itemKind(k)==='prog' && itemUnit(k)==='시간' && numOf(el.value) && numOf(el.value)!==numOf(was)){ const [s]=tmTimes(k); if(s && fmtTime(s)){ const en=plusH(s, progHours(k)); rec['tm_'+k]=`${s}~${en}`; touched.add('tm_'+k); const b=el.closest('.it-row')?.querySelector(`[data-ix="tmE:${CSS.escape(k)}"]`); if(b) b.value=en; paintTmMissing(); } }   // 시간 프로그램(대관 등): 수량(시간)을 바꾸면 끝 = 시작 + 그 시간 (2026-11-18)
@@ -72,6 +74,22 @@ document.addEventListener('focusout', e=>{ const el=e.target, ix=el.dataset?.ix|
   const row=el.closest('.it-row'); if(row){ const a=row.querySelector(`[data-ix="tmS:${CSS.escape(k)}"]`), b=row.querySelector(`[data-ix="tmE:${CSS.escape(k)}"]`); if(a) a.value=s; if(b) b.value=en; }
   if(!isS) tmOrderWarn(s, en);
   itemChanged(false, true); paintTmMissing(); });
+// 동행 도슨트 「시간」(한 회) · 「회」 칸 (2026-12-07): 수량(rec.donghaeng) = 시간 × 회 · 횟수만큼 회차 줄(시작 · 끝) · 시간을 바꾸면 회차마다 끝 = 시작 + 그 시간
+function dhInput(el){ const k=DH_KEY, row=el.closest('.it-row'), was=itemQty(k), c0=dhCount(rec);
+  const c=el.value.replace(/\D/g,''); if(c!==el.value) el.value=c;
+  const hEl=row.querySelector('[data-dhh]'), cEl=row.querySelector('[data-dhc]'), h=parseInt(hEl.value)||0;
+  if(el===cEl){ if(!c) return;   // 지우고 다시 치는 동안은 그대로 (비운 채 나가면 앞 값으로)
+    const n=Math.max(1, Math.min(SLOT_MAX+1, parseInt(c)||1)); if(String(n)!==el.value) el.value=String(n);
+    if(n!==c0){ const L=rawSlots(k).slice(0, n-1); while(L.length<n-1) L.push(''); setItemSlots(k, L); }
+    setItemQty(k, h ? String(h*n) : '');
+    if(n!==c0){ itemChanged(true, !!was); const q=document.querySelector('#itemsBox [data-dhc]'); if(q){ q.focus(); const m=q.value.length; try{ q.setSelectionRange(m,m); }catch(_){} } return; }
+    itemChanged(false, !!was); return; }
+  setItemQty(k, h ? String(h*c0) : '');
+  if(h){ const [s]=tmTimes(k); if(s && fmtTime(s)){ const en=plusH(s, h); rec['tm_'+k]=`${s}~${en}`; touched.add('tm_'+k); const b=row.querySelector(`[data-ix="tmE:${k}"]`); if(b) b.value=en; }
+    const L=rawSlots(k).map((v,i)=>{ const s2=String(v||'').split('~')[0]||''; if(!s2 || !fmtTime(s2)) return v; const en=plusH(s2, h), b=row.querySelector(`[data-ix="slE:${k}:${i}"]`); if(b) b.value=en; return `${s2}~${en}`; });
+    if(L.length) setItemSlots(k, L); }
+  itemChanged(false, !!was); }
+document.addEventListener('focusout', e=>{ const el=e.target; if(el.dataset?.dhc!=null && el.closest?.('#itemsBox') && !el.value.trim()) el.value=String(dhCount(rec)); });
 // 끝이 시작보다 이르면(같아도) 글로 알림 (2026-11-27 · 값은 그대로 둠 — 고치는 것은 사람이)
 const semLines = v => Math.max(1, Math.min(SEM_MAX, numOf(v)||1));   // 세미나 도슨트 횟수 → 회차 줄 수
 function tmOrderWarn(s, en){ const a=fmtTime(s), b=fmtTime(en); if(a && b && b<=a) toast(`끝 시각(${b})이 시작 시각(${a})보다 이릅니다. 다시 확인해 주세요.`); }
@@ -79,7 +97,7 @@ function tmOrderWarn(s, en){ const a=fmtTime(s), b=fmtTime(en); if(a && b && b<=
 document.addEventListener('focusout', e=>{ const el=e.target, m=String(el.dataset?.ix||'').match(/^sl([SE]):(.+):(\d+)$/); if(!m || !el.closest?.('#itemsBox')) return;
   const k=m[2], i=+m[3], isS=m[1]==='S', L=rawSlots(k).slice(); if(i>=L.length) return;
   const p=String(L[i]||'').split('~'); let s=p[0]||'', en=p[1]||''; const v=el.value.trim() ? (fmtTime(el.value)||el.value.trim()) : '';
-  if(isS){ if(v===s){ el.value=v; return; } s=v; if(v && fmtTime(v)) en=plusH(v, 1); } else { if(v===en){ el.value=v; return; } en=v; }
+  if(isS){ if(v===s){ el.value=v; return; } s=v; if(v && fmtTime(v)) en=plusH(v, k===DH_KEY ? progHours(k) : 1); } else { if(v===en){ el.value=v; return; } en=v; }
   L[i] = s||en ? `${s}~${en}` : ''; setItemSlots(k, L);
   const row=el.closest('.it-slot'); if(row){ const a=row.querySelector('[data-ix^="slS:"]'), b=row.querySelector('[data-ix^="slE:"]'); if(a) a.value=s; if(b) b.value=en; }
   if(!isS) tmOrderWarn(s, en);
@@ -90,7 +108,7 @@ document.addEventListener('click', e=>{ const ad=e.target.closest?.('#itemsBox [
   itemChanged(true, true); });
 document.addEventListener('focusout', e=>{ const el=e.target; if(!el.closest?.('#itemsBox') || el.dataset.ix==null || el.tagName!=='INPUT' || !el.value) return;
   if(/^(mabangTime|tm_)/.test(el.dataset.ix)){ const f=fmtRange(el.value); if(f && f!==el.value){ el.value=f; rec[el.dataset.ix]=f; touched.add(el.dataset.ix); itemChanged(false); } } });   // 12001300 → 12:00~13:00
-document.addEventListener('focusin', e=>{ const el=e.target; if(!el.closest?.('#itemsBox') || el.dataset.iq==null) return; const k=el.dataset.iq, t=itemKind(k); renderInfo(t==='mb' ? 'mabangL' : ['sadam','prog'].includes(t) ? k : null); });   // 그날 같은 항목 예약 현황
+document.addEventListener('focusin', e=>{ const el=e.target; if(!el.closest?.('#itemsBox') || (el.dataset.iq==null && el.dataset.dhh==null && el.dataset.dhc==null)) return; const k=el.dataset.iq ?? DH_KEY, t=itemKind(k); renderInfo(t==='mb' ? 'mabangL' : ['sadam','prog'].includes(t) ? k : null); });   // 그날 같은 항목 예약 현황
 document.addEventListener('click', e=>{
   if(e.target.closest?.('#itemsBox [data-iadd]')){
     // 관람권이 아직 없으면 먼저 관람권 줄을 자동으로: 입장시각 13시 이후면 13~18시, 아니면 9~18시 · 인원 = 관람 인원 − 관람 포함 품목(사담 등) 인원
@@ -479,7 +497,7 @@ const progList = (r, grp, staff) => FIELDS.filter(f=>(grp ? f[0]===grp : /^프�
   // 2026-11-24: 출발지 · 장소 · 담당은 괄호 하나에 쉼표로 "(장소:당두봉갈, 담당:김선영)"
   const ex = !staff ? [] : [sub('crs') && `출발지:${sub('crs')}`, sub('plc') && `장소:${sub('plc')}`, who ? `담당:${who}` : needsStaff(f[1]) ? '담당:미정' : ''].filter(Boolean);
   const tag = !staff ? '' : (sub('tm') ? ` ${sub('tm')}` : '') + itemSlotTimes(r, f[1]).map(v=>` · ${v}`).join('') + (ex.length ? ` (${ex.join(', ')})` : '') + (f[1]==='seminar' ? sem2Tag(r) : '');
-  return `${f[2]} ${/^\d+(\+\d+)*$/.test(v) ? v+UNIT(f[1]) : v}${tag}`; });
+  return `${f[2]} ${/^\d+(\+\d+)*$/.test(v) ? qtyText(r, f[1], v) : v}${tag}`; });
 // 세미나 도슨트 수량 2일 때 두 번째: " · 두 번째 14:00~14:30 (장소:당두봉갈)"
 const sem2Tag = r => semXKeys(r).map(sk=>{ const t=String(r['tm_'+sk]||'').trim(), p=String(r['plc_'+sk]||'').trim(); return t||p ? ` ·${t?' '+t:''}${p?` (장소:${p})`:''}` : ''; }).join('');   // 2회차부터 모두 (3회차부터 2026-11-27)
 // 조사: 받침에 따라 (으)로 · 은/는 · 이고/고

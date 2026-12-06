@@ -88,10 +88,16 @@ const isSemX = k => /^seminar[2-9]$/.test(String(k));
 const semNo = k => +String(k).replace(/\D/g,'') || 1;   // 'seminar3' → 3 · 'seminar' → 1
 const semXName = (k, r) => isSemX(k) ? `세미나 도슨트 ${semNo(k)}회차` : k==='seminar' && r && semXKeys(r).length ? '세미나 도슨트 1회차' : '';   // 과업 · 안내 글에 쓰는 이름
 // 대관(차방 · 당두봉갈)에 더한 시작 · 끝 (2026-11-27): rec.islots = "chabang=15:00~16:00,17:00~18:00" — 첫 시간대는 예전처럼 tm_키, 여기는 둘째부터. 금액 · 수량(시간)은 건드리지 않음
-const SLOT_KEYS = ['chabang','dangdu'], SLOT_MAX = 5;
+const SLOT_KEYS = ['chabang','dangdu','donghaeng'], SLOT_MAX = 5;   // donghaeng = 동행 도슨트 2회차부터의 시작 · 끝 (2026-12-07 · 아래 DH_KEY)
 const slotsMap = r => Object.fromEntries(String((r && r.islots)||'').split(/\s*;\s*/).map(s=>{ const i=s.indexOf('='); return i>0 ? [s.slice(0,i).trim(), s.slice(i+1).split(',').map(x=>x.trim())] : null; }).filter(Boolean));
 const itemSlots = (r, k) => r && r[k] && SLOT_KEYS.includes(k) ? (slotsMap(r)[k]||[]) : [];   // 빈 줄('')도 그대로 (화면에 빈 칸으로)
 const itemSlotTimes = (r, k) => itemSlots(r, k).filter(v=>String(v).replace('~','').trim());   // 시각이 들어간 것만 (전산 비고 · 예약 현황 등)
+// 동행 도슨트 「N시간씩 N회」 (2026-12-07): 새 칸 없이 — 수량 칸(rec.donghaeng)은 예전처럼 모두 더한 시간(= 한 회 시간 × 횟수 · 금액 · 견적서 수량은 그대로 이 값),
+//  1회차 시작 · 끝은 예전 tm_donghaeng, 2회차부터는 rec.islots 의 "donghaeng=15:00~17:00,…" (빈 회차는 빈 값으로 자리만) → 횟수 = 1 + 그 줄 수. 예전 예약(줄 없음)은 1회
+const DH_KEY = 'donghaeng';
+const dhCount = r => 1 + ((r && slotsMap(r)[DH_KEY]) || []).length;   // 횟수 (최대 SLOT_MAX+1)
+const dhEach = r => { const t=numOf(r && r[DH_KEY]); return t ? Math.round(t/dhCount(r)*100)/100 : 0; };   // 한 회의 시간
+const qtyText = (r, k, v) => k===DH_KEY && dhCount(r)>1 && numOf(v) ? `${dhEach(r)}시간×${dhCount(r)}회` : v+UNIT(k);   // 「동행 도슨트 2시간×2회」 · 그 밖은 「2시간」
 const COUPON_IN_GOODS = ['gaga'];   // 음료쿠폰: 품목 고르기에서 굿즈 묶음에 · 줄에는 시작 · 끝 없이 비고만 (저장은 예전 칸 gaga 그대로, 2026-11-18)
 const isDrinkSrc = src => /음료쿠폰|\((몽몽차방|가가빈빈)\)/.test(String(src||'')) || couponKindSrcs().has(String(src||'').replace(/\s/g,''));   // 음료쿠폰 굿즈 (굿즈 묶음 맨 위 · 예약 현황 「음료쿠폰」). 예전 기록의 몽몽차방 · 가가빈빈 음료도 음료쿠폰으로 셈 (2026-11-21) · 품목 관리 구분 「음료쿠폰」인 품목도 (2026-12-04 · 이름은 예전 방식 그대로 함께)
 let couponMemo=null;
