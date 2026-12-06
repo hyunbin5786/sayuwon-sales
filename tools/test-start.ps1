@@ -57,6 +57,14 @@ function Split-Page([string]$text) {
   if ($a -lt 0 -or $b -lt $a) { throw '서버 답의 모양이 예상과 다릅니다' }
   return @{ rows = $text.Substring($a + 8, $b - $a - 8); next = $text.Substring($b + 9).TrimEnd('}') }
 }
+# 묶음 하나에 든 줄 수 (2026-12-07): 글자 모양이 아니라 JSON 으로 풀어서 셈. 파일 조각(file_chunks)은 한 번에 한 줄씩만 받으므로 풀지 않음 (값 하나가 100만 자)
+$json = $null; try { Add-Type -AssemblyName System.Web.Extensions; $json = New-Object Web.Script.Serialization.JavaScriptSerializer; $json.MaxJsonLength = [int]::MaxValue } catch {}
+function Count-Rows([string]$rows, [int]$limit) {
+  if (-not $rows.Length) { return 0 }
+  if ($limit -eq 1) { return 1 }
+  if ($json) { return @($json.DeserializeObject('[' + $rows + ']')).Count }
+  return ([regex]::Matches($rows, '\{"seq":\d+,')).Count   # JSON 도구가 없는 PowerShell 에서만
+}
 
 try {
   # 내 로그인 (배포 DB 를 읽을 이름 · 사번): tools\my-login.json — 없으면 빈 틀을 만들고 멈춤 (예전 backup-config.json 이 있으면 거기서 옮김)
@@ -87,27 +95,44 @@ try {
   if ($extra) { throw ('배포 DB 에 이 스크립트가 모르는 표가 있습니다: ' + ($extra -join ', ') + ' — tools\test-start.ps1 의 $order 와 cloudflare\worker.js 의 MIRROR 에 더해 주세요') }
 
   if (-not $DryRun) { Need-Ok (Post $dst ('{"action":"mirror","key":' + $keyJson + ',"step":"begin"}')) '테스트 DB 비우기'; '2) DB: 테스트 DB 를 비웠습니다. 배포 DB 에서 복사하는 중…' }
-  $counts = @{}
+  $counts = @{}; $put = @{}   # 배포 DB 에서 읽은 줄 수 · 테스트 서버가 「받았다」고 답한 줄 수
   foreach ($t in $tables) {
-    $after = '0'; $n = 0; $limit = if ($t -eq 'file_chunks') { 1 } else { 100 }
+    $after = '0'; $n = 0; $m = 0; $limit = if ($t -eq 'file_chunks') { 1 } else { 100 }
     while ($true) {
       $p = Split-Page (Post $src ('{"action":"export","table":"' + $t + '","after":' + $after + ',"limit":' + $limit + ',"who":' + $who + '}'))
       if ($limit -gt 1 -and $utf8.GetByteCount($p.rows) -gt $maxBytes) { $limit = [Math]::Max(1, [int][Math]::Floor($limit / 4)); continue }   # 묶음이 너무 크면 더 잘게 다시 받음
       if ($p.rows.Length) {
-        $n += ([regex]::Matches($p.rows, '\{"seq":\d+,')).Count
-        if (-not $DryRun) { Need-Ok (Post $dst ('{"action":"mirror","key":' + $keyJson + ',"table":"' + $t + '","rows":[' + $p.rows + ']}')) "테스트 DB 에 넣기 ($t)" }
+        $c = Count-Rows $p.rows $limit; $n += $c
+        if (-not $DryRun) {
+          $r = Post $dst ('{"action":"mirror","key":' + $keyJson + ',"table":"' + $t + '","rows":[' + $p.rows + ']}'); Need-Ok $r "테스트 DB 에 넣기 ($t)"
+          $m += $(if ($r -match '"rows":(\d+)') { [int]$Matches[1] } else { $c })
+        }
       }
       if ($p.next -eq 'null') { break }
       $after = $p.next
     }
-    $counts[$t] = $n; ('   {0,-14} {1,6} 줄' -f $t, $n)
+    $counts[$t] = $n; $put[$t] = $m; ('   {0,-14} {1,6} 줄' -f $t, $n)
   }
   if ($DryRun) { '세어만 봤습니다 (테스트 DB 는 그대로).'; exit 0 }
 
   $done = Post $dst ('{"action":"mirror","key":' + $keyJson + ',"step":"done"}'); Need-Ok $done '마무리'
-  $got = ($done | ConvertFrom-Json).counts; $bad = @()
-  foreach ($t in $tables) { if ([int]$got.$t -ne $counts[$t]) { $bad += "$t (배포 $($counts[$t]) · 테스트 $($got.$t))" } }
-  if ($bad) { '⚠ 줄 수가 맞지 않습니다: ' + ($bad -join ' · ') + ' — 다시 실행해 주세요 (그사이 배포 DB 가 바뀌었을 수 있음)'; exit 1 }
+  # 세 수를 견줌: 배포에서 읽은 수 · 테스트 서버가 받았다고 답한 수 · 끝난 뒤 테스트 DB 에 있는 수
+  #   읽은 수 ≠ 받은 수, 또는 테스트 DB 가 더 적음 = 복사가 덜 됨 (실패)
+  #   테스트 DB 가 더 많음 = 복사는 다 됐고, 복사하는 사이 열려 있던 테스트 화면(테스트 사이트 · ?mock 없는 localhost)이 테스트 DB 에 새로 저장한 것 (2026-12-07 calls 620 · 621 — 다시 돌려도 그 화면이 또 저장해 똑같이 나옴)
+  $got = ($done | ConvertFrom-Json).counts; $bad = @(); $more = @()
+  foreach ($t in $tables) {
+    $g = [int]$got.$t
+    if ($put[$t] -ne $counts[$t] -or $g -lt $counts[$t]) { $bad += "$t (배포 $($counts[$t]) · 보냄 $($put[$t]) · 테스트 $g)" }
+    elseif ($g -gt $counts[$t]) { $more += "$t +$($g - $counts[$t]) (배포 $($counts[$t]) · 테스트 $g)" }
+  }
+  if ($bad) { '⚠ 복사가 덜 됐습니다: ' + ($bad -join ' · ') + ' — 다시 실행해 주세요'; exit 1 }
+  if ($more) {
+    '끝났습니다. 배포 DB 의 줄은 모두 테스트 DB 로 복사됐습니다 (' + (Get-Date -Format 'yyyy-MM-dd HH:mm') + ').'
+    '⚠ 다만 복사하는 사이 테스트 DB 에 새로 저장된 줄이 있습니다: ' + ($more -join ' · ')
+    '   열려 있던 테스트 화면(테스트 사이트 · ?mock 없는 localhost)이 저장한 것입니다 — 배포 DB 에는 없는 시험 자료입니다.'
+    '   배포 DB 와 똑같게 하려면 그 화면을 모두 닫고 다시 실행해 주세요 (그대로 써도 복사된 자료에는 문제가 없습니다).'
+    exit 0
+  }
   '끝났습니다. 테스트 DB 가 지금의 배포 DB 와 같습니다 (' + (Get-Date -Format 'yyyy-MM-dd HH:mm') + ').'
   '테스트 사이트는 새로고침(F5) · 로그인은 배포 사이트와 같은 이름 · 사번입니다.'
   exit 0
