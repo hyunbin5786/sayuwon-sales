@@ -54,7 +54,7 @@ document.addEventListener('focusout', e=>{ const el=e.target; if(el.id==='spTf' 
 document.addEventListener('keydown', e=>{ if($('#spModal').hidden) return; if(!$('#spdModal').hidden){ if(e.key==='Escape'){ e.preventDefault(); e.stopImmediatePropagation(); closeSpd(); } else if(e.key==='Enter' && !e.isComposing && e.target.tagName==='INPUT'){ e.preventDefault(); } return; } if(e.key==='Escape'){ e.preventDefault(); e.stopImmediatePropagation(); $('#spModal').hidden=true; spKey=null; } else if(e.key==='Enter' && e.target.closest?.('#spModal')){ e.preventDefault(); spApply(); } }, true);
 function setItemNote(k, v){ const m=inotesMap(); v=String(v||'').replace(/[;=]/g,',').trim(); if(v) m[k]=v; else delete m[k]; rec.inotes=Object.entries(m).map(([a,b])=>`${a}=${b}`).join('; '); touched.add('inotes'); }
 const itemName = k => k==='view' ? '관람' : /^v:/.test(k) ? itemLabel(daySrc(k.slice(2), rec)) : k==='mb' ? '몽몽마방 '+(rec.mabangMenu||'') : /^g:/.test(k) ? goodsName(k.slice(2)) : (SADAM_ITEMS.find(x=>x[0]===k)||[])[1] || LABEL[k] || k;
-const itemNotesText = () => Object.entries(inotesMap()).filter(([k])=>itemKeysFromRec().includes(k) || (k==='seminar2' && rec.seminar && sem2On(rec)) || semXKeys(rec).includes(k)).map(([k,v])=>`${isSemX(k) ? '세미나 도슨트' : itemName(k)}: ${v}`);   // 비고가 있는 항목만
+const itemNotesText = () => Object.entries(inotesMap()).filter(([k])=>itemKeysFromRec().includes(k) || (k==='seminar2' && rec.seminar && sem2On(rec)) || semXKeys(rec).includes(k) || (rec[DH_KEY] && dhNoteKeys(rec).includes(k))).map(([k,v])=>`${isSemX(k) ? '세미나 도슨트' : itemName(k)}: ${v}`);   // 비고가 있는 항목만
 const itemUnit = k => itemKind(k)==='goods' ? '개' : itemKind(k)==='prog' ? UNIT(k) : '명';
 const itemHasStaff = k => ['prog','goods'].includes(itemKind(k));
 const itemStfKey = k => itemKind(k)==='goods' ? 'stf_goods' : 'stf_'+k;   // 굿즈 담당은 굿즈 전체 하나
@@ -90,12 +90,13 @@ const mbTimes = () => { const p=String(rec.mabangTime||'').split('~'); return [p
 const plus1h = t => { const f=fmtTime(t); return f ? `${String(Math.min(+f.slice(0,2)+1,23)).padStart(2,'0')}${f.slice(2)}` : ''; };
 const plusH = (t, h) => { const f=fmtTime(t); if(!f) return ''; const m=+f.slice(0,2)*60 + +f.slice(3,5) + Math.round((h||1)*60), e=Math.min(m, 23*60+59); return `${String(Math.floor(e/60)).padStart(2,'0')}:${String(e%60).padStart(2,'0')}`; };   // 시작 + h시간
 const tmTimes = k => { const p=String(rec['tm_'+k]||'').split('~'); return [p[0]||'', p[1]||'']; };   // 프로그램 시간대 "13:00~15:00" → [시작, 끝]
-const progHours = k => k===DH_KEY ? (dhEach(rec)||1) : /^seminar\d?$/.test(k) ? 0.5 : itemUnit(k)==='시간' ? Math.max(1, numOf(itemQty(k))||1) : 1;   // 끝 = 시작 + 1시간 (시간 프로그램은 예약한 시간만큼 · 세미나 도슨트는 30분, 2026-11-18)
+const progHours = k => k===DH_KEY ? (dhEach(rec)||1) : SLOT_KEYS.includes(k) && slotOtherH(k) ? Math.max(1, (numOf(itemQty(k))||1) - slotOtherH(k)) : /^seminar\d?$/.test(k) ? 0.5 : itemUnit(k)==='시간' ? Math.max(1, numOf(itemQty(k))||1) : 1;   // 끝 = 시작 + 1시간 (시간 프로그램은 예약한 시간만큼 · 세미나 도슨트는 30분, 2026-11-18)
 function clearItem(k){ const t=itemKind(k);
   if(ispOf(k)) setItemSp(k, null);   // 그 줄의 특별 할인 · 기타 할인도
   if(itemStu(k)) setItemStu(k, 0);   // 그 줄의 학생 인원도
   if(itemNote(k)) setItemNote(k, '');
   if(k==='seminar') Object.keys(inotesMap()).filter(isSemX).forEach(x=>setItemNote(x, ''));   // 2회차부터의 세미나 비고도
+  if(k===DH_KEY) Object.keys(inotesMap()).filter(x=>/^donghaeng\d$/.test(x)).forEach(x=>setItemNote(x, ''));   // 동행 도슨트 2회차부터의 비고도 (2026-12-07)
   if(SLOT_KEYS.includes(k) && slotsMap(rec)[k]) setItemSlots(k, []);   // 대관에 더한 시작 · 끝도 (2026-11-27)
   if(t==='view') return;   // 관람 줄은 관람 인원 칸으로만
   if(t==='varea'){ rec.views=goodsJoin(viewsParse(rec.views).filter(x=>x.src!==k.slice(2))); touched.add('views'); itemPend.delete(k); return; }
@@ -112,24 +113,35 @@ async function loadMemberNames(again){ try{ const j=await SY.callRaw({action:'me
     const L=[...new Set((j.members||[]).map(m=>String(m.name||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
     const changed=L.join('|')!==MEMBER_NAMES.join('|'); MEMBER_NAMES=L; try{ localStorage.setItem('sy_member_names', JSON.stringify(L)); }catch(_){}
     if((changed || again) && typeof renderItems==='function' && document.getElementById('itemsBox')) renderItems(true); }catch(_){} }
-const staffSelHTML = (k, v, title) => { const cur=String(v||'').trim(), has=MEMBER_NAMES.includes(cur), T=SY.teamPick(MEMBER_NAMES, cur);   // 기본은 내 팀 멤버만 (2026-12-05 · 헌법 스물넷)
-  return `<select class="it-stfsel" data-is="${esc(k)}" title="${esc(title||'담당')}"><option value="">담당 고르기 (필수)</option>${T.names.map(n=>`<option value="${esc(n)}"${n===cur?' selected':''}>${esc(n)}</option>`).join('')}`
+const staffSelHTML = (k, v, title, ph) => { const cur=String(v||'').trim(), has=MEMBER_NAMES.includes(cur), T=SY.teamPick(MEMBER_NAMES, cur);   // 기본은 내 팀 멤버만 (2026-12-05 · 헌법 스물넷)
+  return `<select class="it-stfsel" data-is="${esc(k)}" title="${esc(title||'담당')}"><option value="">${ph||'담당 고르기 (필수)'}</option>${T.names.map(n=>`<option value="${esc(n)}"${n===cur?' selected':''}>${esc(n)}</option>`).join('')}`
     + (cur && !has ? `<option value="${esc(cur)}" selected>${esc(cur)} (멤버 아님)</option>` : '') + T.more + `<option value="__new">＋ 새 멤버 추가…</option></select>`; };
 // 대관에 더한 시작 · 끝 (2026-11-27): rec.islots 에 줄마다 "시작~끝" (js/group/01-fields.js slotsMap) — 첫 시간대는 예전처럼 tm_키
 function setItemSlots(k, arr){ const m=slotsMap(rec); if(arr.length) m[k]=arr.map(v=>String(v||'').replace(/[;=,]/g,'').trim()); else delete m[k]; const s=Object.entries(m).map(([a,b])=>`${a}=${b.join(',')}`).join('; '); if(s!==String(rec.islots||'')){ rec.islots=s; touched.add('islots'); } }
 const rawSlots = k => SLOT_KEYS.includes(k) ? (slotsMap(rec)[k]||[]) : [];   // 화면용: 시간 수 칸을 잠깐 비워도 더한 줄은 그대로 (전산 비고 등은 itemSlotTimes — 품목이 있을 때만)
-const slotIxVal = ix => { const m=String(ix).match(/^sl([SE]):(.+):(\d+)$/); if(!m) return ''; const p=String(rawSlots(m[2])[+m[3]]||'').split('~'); return (m[1]==='S' ? p[0] : p[1])||''; };
+// 대관 시간 수 = 넣은 시작 · 끝들의 합 (2026-12-07 · 운영팀 「3시간이라고 하고 밑에 2시간을 입력하면 위도 2시간으로」): 시각이 든 시간대가 모두 시작 · 끝을 갖추고 합이 정시 단위일 때만 수량(시간 수 → 금액)을 그 합으로
+const slotMin = v => { const p=String(v||'').split('~'), a=fmtTime(p[0]||''), b=fmtTime(p[1]||''); if(!a || !b) return 0; const m=(+b.slice(0,2)*60 + +b.slice(3,5)) - (+a.slice(0,2)*60 + +a.slice(3,5)); return m>0 ? m : 0; };   // "13:00~15:00" → 120 (모자라거나 거꾸로면 0)
+const slotOtherH = k => k===DH_KEY ? 0 : rawSlots(k).reduce((s,v)=>s+slotMin(v), 0)/60;   // 더한 시간대(둘째부터)의 시간 합
+function slotSyncQty(k){ if(!SLOT_KEYS.includes(k) || k===DH_KEY) return;
+  const all=[rec['tm_'+k], ...rawSlots(k)].filter(v=>String(v||'').replace('~','').trim()); if(!all.length || all.some(v=>!slotMin(v))) return;
+  const m=all.reduce((s,v)=>s+slotMin(v), 0); if(m%60) return;
+  const q=String(m/60); if(q===String(itemQty(k))) return;
+  setItemQty(k, q); const i=document.querySelector(`#itemsBox [data-iq="${k}"]`); if(i) i.value=q; }
+const slotIxVal = ix => { const m=String(ix).match(/^sl([SE]):(.+):(\d+)$/); if(!m) return ''; const p=slotTm(rawSlots(m[2])[+m[3]]).split('~'); return (m[1]==='S' ? p[0] : p[1])||''; };
 const slotsHTML = k => { const L=rawSlots(k);
-  if(k===DH_KEY) return L.map((v,i)=>{ const p=String(v||'').split('~');   // 동행 도슨트: 횟수만큼 회차 줄 (빼기 · 더하기 단추 없이 「회」 칸으로 · 2026-12-07)
+  if(k===DH_KEY) return L.map((v,i)=>{ const p=slotTm(v).split('~'), cv=crsNorm(slotCrs(v)), opts=[...CRS_OPTS, ...(cv && !CRS_OPTS.includes(cv) ? [cv] : [])], nk=dhNoteKey(i+2);   // 동행 도슨트: 횟수만큼 회차 줄 — 시작 · 끝 · 출발지 · 비고 (빼기 · 더하기 단추 없이 「회」 칸으로 · 2026-12-07)
       return `<div class="it-sem2 it-slot"><span class="it-semn">${i+2}회차</span><label class="it-xl">시작 <input class="it-x" data-ix="slS:${esc(k)}:${i}" data-tp="1" readonly title="${i+2}회차 시작 시각. 넣으면 끝나는 시각이 한 회 시간만큼 뒤로 (고칠 수 있음)" value="${esc(p[0]||'')}"></label>`
-        + `<label class="it-xl">끝 <input class="it-x" data-ix="slE:${esc(k)}:${i}" data-tp="1" readonly title="${i+2}회차 끝나는 시각" value="${esc(p[1]||'')}"></label></div>`; }).join('');
+        + `<label class="it-xl">끝 <input class="it-x" data-ix="slE:${esc(k)}:${i}" data-tp="1" readonly title="${i+2}회차 끝나는 시각" value="${esc(p[1]||'')}"></label>`
+        + `<label class="it-xl it-crs">출발지 <select class="it-x sy-sel" data-slc="${i}" title="${i+2}회차 도슨트 출발지"><option value="">선택</option>${opts.map(o=>`<option${o===cv?' selected':''}>${esc(o)}</option>`).join('')}</select></label>`
+        + `<label class="it-xl it-stf">담당 ${staffSelHTML('', slotStf(v), `${i+2}회차 동행 도슨트 담당`, '선택').replace(/data-is="[^"]*"/, `data-sls="${i}"`).replace(/<option value="__new">[^<]*<\/option>/, '')}</label>`
+        + `<input class="it-x it-note" data-inote="${nk}" data-ime="ko" placeholder="비고" value="${esc(itemNote(nk))}"></div>`; }).join('');
   return L.map((v,i)=>{ const p=String(v||'').split('~');
       return `<div class="it-sem2 it-slot"><span class="it-semn">시간 ${i+2}</span><label class="it-xl">시작 <input class="it-x" data-ix="slS:${esc(k)}:${i}" data-tp="1" readonly title="더한 시작 시각. 넣으면 끝나는 시각이 1시간 뒤로 (고칠 수 있음)" value="${esc(p[0]||'')}"></label>`
         + `<label class="it-xl">끝 <input class="it-x" data-ix="slE:${esc(k)}:${i}" data-tp="1" readonly title="더한 끝나는 시각" value="${esc(p[1]||'')}"></label>`
         + `<button type="button" class="it-slotdel" data-slotdel="${esc(k)}:${i}" title="이 시작 · 끝 빼기" aria-label="이 시작 · 끝 빼기">×</button></div>`; }).join('')
     + (L.length<SLOT_MAX ? `<div class="it-sem2 it-slot it-slotadd"${numOf(rec[k])>=1?'':' hidden'}><button type="button" class="btn primary" data-slotadd="${esc(k)}" title="대관을 여러 번에 나눠 쓸 때 시작 · 끝을 한 줄 더 넣습니다 (금액 · 시간 수는 그대로)">＋ 시작 · 끝 더하기</button></div>` : ''); };
 // 세미나 도슨트 2회 이상: 회차마다 담당 칸 (1회차 = stf_seminar · 2회차 = stf_seminar2 · 3회차 = stf_seminar3 …, 2026-11-21 · 3회차부터 2026-11-27)
-const semStfHTML = (k, tt) => { const v=String(rec['stf_'+k]||''); return `<label class="it-xl it-stf${v.trim()?'':' missing'}">담당 ${staffSelHTML(k, v, tt)}</label>`; };
+const semStfHTML = (k, tt) => { const v=String(rec['stf_'+k]||''); return `<label class="it-xl it-stf${v.trim()?'':' missing'}">담당 ${staffSelHTML(k, v, tt, '선택')}</label>`; };   // 칸 앞에 「담당」 글자가 있어 빈 값은 장소 칸처럼 「선택」 (2026-12-07 · 칸 폭 통일)
 // 드롭다운: 묶음(optgroup)별 항목. 다른 줄에서 이미 고른 항목은 못 고름
 function itemSelectHTML(k, rows){
   const used=new Set(rows.filter(x=>x!==k)), mbUsed=used.has('mb');
@@ -172,12 +184,12 @@ function itemRowHTML(k, rows){
       + `<label class="it-xl">끝 <input class="it-x" data-ix="mbE" data-tp="1" readonly title="몽몽마방 끝나는 시각 (시작 시각을 넣으면 1시간 뒤로 자동)" value="${esc(mbt[1])}"></label>`
       + `<label class="it-xl${rec.mabangPay==='미정'?' tbd':''}">결제 <select class="it-x sy-sel" data-ix="mabangPay" title="몽몽마방 결제방식 · 미정이면 미정 항목 '몽몽마방 결제'로 (고객님께 여쭤 보기)">${rec.mabangPay?'':'<option value="" selected>선택</option>'}${MB_PAYS.map(x=>`<option${rec.mabangPay===x?' selected':''}>${x}</option>`).join('')}</select></label>` + note
     : t==='prog' && !COUPON_IN_GOODS.includes(k) ? (()=>{ const [s,en]=tmTimes(k), SX = k==='seminar' && sem2On(rec) ? (semXKeys(rec).length ? semXKeys(rec) : ['seminar2']) : [];   // SX = 세미나 도슨트 2회차부터의 줄 (횟수만큼 · 2026-11-27)   // 개별 · 시간 프로그램: 시작 → 끝(시작을 넣으면 1시간 · 시간 프로그램은 예약 시간만큼 뒤) → 비고 (도슨트는 코스도). 저장은 예전처럼 tm_키 "13:00~14:00"
-        return (SX.length || (k===DH_KEY && rawSlots(k).length) ? `<span class="it-semn">1회차</span>` : '') + `<label class="it-xl">시작 <input class="it-x" data-ix="tmS:${esc(k)}" data-tp="1" readonly title="프로그램 시작 시각 (24시간 · 1300 처럼 숫자만 쳐도 됨). 넣으면 끝나는 시각이 자동" value="${esc(s)}"></label>`
+        return (SX.length || (k===DH_KEY && rawSlots(k).length) ? `<span class="it-semn">1회차</span>` : SLOT_KEYS.includes(k) && rawSlots(k).length ? `<span class="it-semn">시간 1</span>` : '') + `<label class="it-xl">시작 <input class="it-x" data-ix="tmS:${esc(k)}" data-tp="1" readonly title="프로그램 시작 시각 (24시간 · 1300 처럼 숫자만 쳐도 됨). 넣으면 끝나는 시각이 자동" value="${esc(s)}"></label>`
           + `<label class="it-xl">끝 <input class="it-x" data-ix="tmE:${esc(k)}" data-tp="1" readonly title="프로그램 끝나는 시각 (시작을 넣으면 1시간 · 시간 프로그램은 예약 시간만큼 뒤로 자동)" value="${esc(en)}"></label>`
           + (FIELDS.some(f=>f[1]==='plc_'+k) ? (()=>{ const pv=rec['plc_'+k]||''; return `<label class="it-xl">장소 <select class="it-x sy-sel" data-ix="plc_${esc(k)}" title="세미나 도슨트 장소">${pv?'':'<option value="" selected>선택</option>'}${[...PLC_OPTS, ...(pv && !PLC_OPTS.includes(pv) ? [pv] : [])].map(x=>`<option${pv===x?' selected':''}>${esc(x)}</option>`).join('')}</select></label>`; })() : '')   // 세미나 도슨트: 장소 (몽몽차방 · 당두봉갈 · 기타) → 비고
           + (SX.length ? semStfHTML('seminar', '1회차 세미나 도슨트 담당') : '')
-          + (FIELDS.some(f=>f[1]==='crs_'+k) ? (()=>{ const cv=crsNorm(rec['crs_'+k]), opts=[...CRS_OPTS, ...(cv && !CRS_OPTS.includes(cv) ? [cv] : [])];   // 도슨트: 출발지 드롭다운 (앵당삼거리 · 치허문 · 곡신문 · 사담, 2026-11-19 · 예전 코스 칸) → 비고 「동행도슨트(앵당~)」
-              return `<label class="it-xl it-crs">출발지 <select class="it-x sy-sel" data-ix="crs_${esc(k)}" title="도슨트 출발지"><option value="">선택</option>${opts.map(o=>`<option${o===cv?' selected':''}>${esc(o)}</option>`).join('')}</select></label>`; })() : '')
+          + (FIELDS.some(f=>f[1]==='crs_'+k) ? (k===DH_KEY && rawSlots(k).length ? x=>x+semStfHTML(DH_KEY, '1회차 동행 도슨트 담당') : x=>x)((()=>{ const cv=crsNorm(rec['crs_'+k]), opts=[...CRS_OPTS, ...(cv && !CRS_OPTS.includes(cv) ? [cv] : [])];   // 도슨트: 출발지 드롭다운 (앵당삼거리 · 치허문 · 곡신문 · 사담, 2026-11-19 · 예전 코스 칸) → 비고 「동행도슨트(앵당~)」
+              return `<label class="it-xl it-crs">출발지 <select class="it-x sy-sel" data-ix="crs_${esc(k)}" title="도슨트 출발지"><option value="">선택</option>${opts.map(o=>`<option${o===cv?' selected':''}>${esc(o)}</option>`).join('')}</select></label>`; })()) : '')
           + note
           + SX.map(sk=>{ const [s2,e2]=tmTimes(sk), pv=rec['plc_'+sk]||'', no=semNo(sk);   // 세미나 도슨트 횟수만큼: 2회차부터 회차마다 시작 · 끝 · 장소 · 담당 · 비고 한 줄 (2회차 2026-11-18 · 3회차부터 2026-11-27)
               return `<div class="it-sem2"><span class="it-semn">${no}회차</span><label class="it-xl">시작 <input class="it-x" data-ix="tmS:${sk}" data-tp="1" readonly title="${no}회차 세미나 도슨트 시작 시각. 넣으면 끝나는 시각이 30분 뒤로" value="${esc(s2)}"></label>`
@@ -191,12 +203,13 @@ function itemRowHTML(k, rows){
   const qtyHTML = canStu(k) ? (()=>{ const tot=numOf(itemQty(k)), s=Math.min(itemStu(k), tot);
       return `<span class="it-q it-q2"><label title="성인 인원"><b>성인</b><input data-iqa="${esc(k)}" inputmode="numeric" data-ime="num" placeholder="인원" value="${tot ? tot-s : esc(itemQty(k))}"></label>`
         + `<label title="학생 인원 (넣으면 그만큼 성인에서 빠짐) · 학생은 품목 관리의 학생 관람 가격 (관람+식사는 관람 부분만)"><b>학생</b><input data-istu="${esc(k)}" inputmode="numeric" data-ime="num" placeholder="0" value="${s||''}"></label></span>`; })()
-    : k===DH_KEY ? `<span class="it-q it-q2 it-dh"><label title="한 회의 시간"><input data-dhh="${esc(k)}" inputmode="numeric" data-ime="num" placeholder="시간" value="${dhHVal()}"><b>시간</b></label>`   // 동행 도슨트: 한 회 시간 × 횟수 (2026-12-07 · 수량 = 둘을 곱한 시간)
+    : k===DH_KEY ? `<span class="it-q it-q2 it-dh"><label title="한 회의 시간"><input data-dhh="${esc(k)}" inputmode="numeric" data-ime="num" placeholder="시간" value="${dhHVal()}"><b>시간씩</b></label>`   // 동행 도슨트: 한 회 시간 × 횟수 (2026-12-07 · 수량 = 둘을 곱한 시간)
         + `<label title="횟수"><input data-dhc="${esc(k)}" inputmode="numeric" data-ime="num" placeholder="회" value="${dhCount(rec)}"><b>회</b></label></span>`
     : `<span class="it-q"><input data-iq="${esc(k)}" inputmode="numeric" data-ime="num" placeholder="수량" value="${esc(itemQty(k))}"${t==='new'?' disabled':''}><i>${itemUnit(k)}</i></span>`;
   return `<div class="it-row${t==='new'?' it-new':''}" data-irow="${esc(k)}">${itemSelectHTML(k, rows)}<span class="it-p" data-iup="${esc(k)}"></span>`
     + qtyHTML
     + (t==='goods' ? `<span class="it-s${sv.trim()?'':' missing'}">${staffSelHTML(k, sv, '굿즈 담당 (기본 = 영업 담당 · 굿즈 모두 같은 담당)')}</span>`
+      : k===DH_KEY && rawSlots(k).length ? `<span class="it-s none"><input disabled placeholder="회차마다 담당 ↓" title="동행 도슨트 2회 이상: 아래 회차마다 담당을 넣습니다"></span>`   // 2026-12-07
       : k==='seminar' && sem2On(rec) ? `<span class="it-s none"><input disabled placeholder="회차마다 담당 ↓" title="세미나 도슨트 2회 이상: 아래 회차마다 담당을 넣습니다"></span>`   // 2026-11-21
       : stf ? `<span class="it-s${sv.trim()?'':' missing'}">${staffSelHTML(k, sv, '프로그램 담당')}</span>` : `<span class="it-s none"><input disabled placeholder="${t==='new'?'항목을 먼저 고르세요':'담당 없음'}"></span>`)
     + `<button type="button" class="it-del" data-idel="${esc(k)}" title="이 항목 빼기">×</button>`
