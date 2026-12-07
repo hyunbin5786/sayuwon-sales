@@ -1598,9 +1598,10 @@ html.book-guest .mbdb-t tr[data-bkrow]:hover td,html.book-guest .mbdb-t tr[data-
   html.book-only #bookTabs{margin:0;width:100%;box-sizing:border-box}
 }
 /* 예약 내역 줄 아래 칸들 (2026-12-07 운영팀 「열들의 위치를 맞추도록 · 빨간 박스 가로폭이 불일치 · 세미나 비고는 담당 옆에」): 시작 · 끝 · 출발지 · 장소 · 담당 · 결제 칸을 같은 폭 · 같은 높이로 → 첫 줄과 회차 · 시간대 줄의 열이 맞음 · 비고는 남는 자리에 */
-.it-extra input.it-x,.it-extra .it-slotdel{height:var(--field-h)}
-.it-extra .it-slotdel{width:var(--field-h)}
+.it-extra input.it-x,.it-extra .it-slotdel,.it-extra .it-xl select.it-x,.it-extra .it-xl select.it-stfsel{height:36px;box-sizing:border-box}   /* 입장시각 칸(.f input)과 같은 높이 (2026-12-07 운영팀 「입장시각의 높이랑 같도록」) */
+.it-extra .it-slotdel{width:36px}
 .it-extra .it-xl input.it-x,.it-extra .it-xl select.it-x,.it-extra .it-xl select.it-stfsel{width:76px;min-width:0}   /* 2026-12-07 운영팀 「너무 넓어 · 더 좁게」 92 → 76 */
+.it-extra .it-xl input.it-x{width:60px}   /* 시작 · 끝 · 인원 칸은 더 좁게 (2026-12-07 「조금은 더 좁게」 · 고르기 칸은 글자가 잘리지 않게 76 그대로) */
 .it-extra .it-xl.it-pax input.it-x{text-align:right}
 .it-extra .it-xl select.it-x,.it-extra .it-xl select.it-stfsel{padding:0 2px 0 6px}   /* 좁아진 칸에 고른 글자가 덜 잘리게 */
 .it-row[data-irow="seminar"] .it-extra .it-note,.it-row[data-irow="donghaeng"] .it-extra .it-note{flex:1 1 100%}   /* 세미나 · 동행 도슨트의 비고는 회차마다 따로 한 줄 */

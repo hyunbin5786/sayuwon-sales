@@ -450,7 +450,7 @@ const staffSelHTML = (k, v, title, ph) => { const cur=String(v||'').trim(), has=
 // 대관에 더한 시작 · 끝 (2026-11-27): rec.islots 에 줄마다 "시작~끝" (js/group/01-fields.js slotsMap) — 첫 시간대는 예전처럼 tm_키
 function setItemSlots(k, arr){ const m=slotsMap(rec); if(arr.length) m[k]=arr.map(v=>String(v||'').replace(/[;=,]/g,'').trim()); else delete m[k]; const s=Object.entries(m).map(([a,b])=>`${a}=${b.join(',')}`).join('; '); if(s!==String(rec.islots||'')){ rec.islots=s; touched.add('islots'); } }
 function setSessPax(k, i, v){ const L=(slotsMap(rec)[paxKey(k)]||[]).slice(); while(L.length<=i) L.push(''); L[i]=String(v||'').replace(/\D/g,''); while(L.length && !L[L.length-1]) L.pop(); setItemSlots(paxKey(k), L); }   // 회차 인원 (2026-12-07 · js/group/01-fields.js sessPax)
-const paxHTML = (k, i) => `<label class="it-xl it-pax">인원 <input class="it-x" data-pax="${esc(k)}:${i}" inputmode="numeric" data-ime="num" title="${i+1}회차 인원" value="${esc(sessPax(rec, k, i))}"></label>`;
+const paxHTML = (k, i) => `<label class="it-xl it-pax${sessPax(rec, k, i)?'':' missing'}">인원 <input class="it-x" data-pax="${esc(k)}:${i}" inputmode="numeric" data-ime="num" title="${i+1}회차 인원" value="${esc(sessPax(rec, k, i))}"></label>`;
 const rawSlots = k => SLOT_KEYS.includes(k) ? (slotsMap(rec)[k]||[]) : [];   // 화면용: 시간 수 칸을 잠깐 비워도 더한 줄은 그대로 (전산 비고 등은 itemSlotTimes — 품목이 있을 때만)
 // 대관 시간 수 = 넣은 시작 · 끝들의 합 (2026-12-07 · 운영팀 「3시간이라고 하고 밑에 2시간을 입력하면 위도 2시간으로」): 시각이 든 시간대가 모두 시작 · 끝을 갖추고 합이 정시 단위일 때만 수량(시간 수 → 금액)을 그 합으로
 const slotMin = v => { const p=String(v||'').split('~'), a=fmtTime(p[0]||''), b=fmtTime(p[1]||''); if(!a || !b) return 0; const m=(+b.slice(0,2)*60 + +b.slice(3,5)) - (+a.slice(0,2)*60 + +a.slice(3,5)); return m>0 ? m : 0; };   // "13:00~15:00" → 120 (모자라거나 거꾸로면 0)
@@ -766,7 +766,7 @@ function paintTmMissing(){
   document.querySelectorAll('#itemsBox .it-row:not(.it-new) .it-q2 input[data-iqa]').forEach(q=>q.closest('label').classList.toggle('missing', !numOf(itemQty(q.dataset.iqa))));   // 성인 · 학생: 줄 인원이 비었을 때 성인 칸만 빨갛게 (학생 0명은 그대로, 2026-11-20)
   document.querySelectorAll('#itemsBox .it-row:not(.it-new) .it-q2 input[data-dhh]').forEach(q=>q.closest('label').classList.toggle('missing', !q.value.trim()));   // 동행 도슨트 「시간」 칸 (2026-12-07)
   document.querySelectorAll('#itemsBox .it-slotadd').forEach(d=>{ const b=d.querySelector('[data-slotadd]'); if(b) d.hidden = !(numOf(itemQty(b.dataset.slotadd))>=1); });   // 대관 「＋ 시작 · 끝 더하기」: 시간 수가 1 이상일 때만 (2026-11-27)
-  document.querySelectorAll('#itemsBox .it-row:not(.it-new) .it-xl:not(.it-pax)').forEach(l=>{ const x=l.querySelector('.it-x, [data-is], [data-sls]'); l.classList.toggle('missing', !!x && !String(x.value||'').trim()); });   // [data-is] = 세미나 도슨트 2회의 장소마다 담당 칸 (2026-11-27: 이 칸을 못 찾아 비어 있어도 늘 초록이던 것 고침)
+  document.querySelectorAll('#itemsBox .it-row:not(.it-new) .it-xl').forEach(l=>{ const x=l.querySelector('.it-x, [data-is], [data-sls]'); l.classList.toggle('missing', !!x && !String(x.value||'').trim()); });   // [data-is] = 세미나 도슨트 2회의 장소마다 담당 칸 (2026-11-27: 이 칸을 못 찾아 비어 있어도 늘 초록이던 것 고침)
 }
 const paintStaffCell = el => el.closest('.it-s, .it-xl')?.classList.toggle('missing', !String(el.value||'').trim());   // 담당 칸 하나: 비면 빨강 · 고르면 바로 초록
 function paintItemState(){   // 담당이 빈 줄은 빨갛게, 그날 현황은 넣은 묶음만

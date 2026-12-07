@@ -120,7 +120,7 @@ const staffSelHTML = (k, v, title, ph) => { const cur=String(v||'').trim(), has=
 // 대관에 더한 시작 · 끝 (2026-11-27): rec.islots 에 줄마다 "시작~끝" (js/group/01-fields.js slotsMap) — 첫 시간대는 예전처럼 tm_키
 function setItemSlots(k, arr){ const m=slotsMap(rec); if(arr.length) m[k]=arr.map(v=>String(v||'').replace(/[;=,]/g,'').trim()); else delete m[k]; const s=Object.entries(m).map(([a,b])=>`${a}=${b.join(',')}`).join('; '); if(s!==String(rec.islots||'')){ rec.islots=s; touched.add('islots'); } }
 function setSessPax(k, i, v){ const L=(slotsMap(rec)[paxKey(k)]||[]).slice(); while(L.length<=i) L.push(''); L[i]=String(v||'').replace(/\D/g,''); while(L.length && !L[L.length-1]) L.pop(); setItemSlots(paxKey(k), L); }   // 회차 인원 (2026-12-07 · js/group/01-fields.js sessPax)
-const paxHTML = (k, i) => `<label class="it-xl it-pax">인원 <input class="it-x" data-pax="${esc(k)}:${i}" inputmode="numeric" data-ime="num" title="${i+1}회차 인원" value="${esc(sessPax(rec, k, i))}"></label>`;
+const paxHTML = (k, i) => `<label class="it-xl it-pax${sessPax(rec, k, i)?'':' missing'}">인원 <input class="it-x" data-pax="${esc(k)}:${i}" inputmode="numeric" data-ime="num" title="${i+1}회차 인원" value="${esc(sessPax(rec, k, i))}"></label>`;
 const rawSlots = k => SLOT_KEYS.includes(k) ? (slotsMap(rec)[k]||[]) : [];   // 화면용: 시간 수 칸을 잠깐 비워도 더한 줄은 그대로 (전산 비고 등은 itemSlotTimes — 품목이 있을 때만)
 // 대관 시간 수 = 넣은 시작 · 끝들의 합 (2026-12-07 · 운영팀 「3시간이라고 하고 밑에 2시간을 입력하면 위도 2시간으로」): 시각이 든 시간대가 모두 시작 · 끝을 갖추고 합이 정시 단위일 때만 수량(시간 수 → 금액)을 그 합으로
 const slotMin = v => { const p=String(v||'').split('~'), a=fmtTime(p[0]||''), b=fmtTime(p[1]||''); if(!a || !b) return 0; const m=(+b.slice(0,2)*60 + +b.slice(3,5)) - (+a.slice(0,2)*60 + +a.slice(3,5)); return m>0 ? m : 0; };   // "13:00~15:00" → 120 (모자라거나 거꾸로면 0)
