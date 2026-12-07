@@ -291,7 +291,7 @@
     $('#newsSum').textContent = newsBusy ? '찾는 중…' : `${P.length}건${news.at ? ' · '+new Date(news.at).toLocaleString('ko-KR', {month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit'})+' 찾음' : ''}`;
     $('#newsErr').textContent = news.err && !newsBusy ? '기사를 찾지 못한 곳이 있습니다 — 잠시 뒤 「지금 찾기」' : '';
     $('#newsList').innerHTML = (P.length || (all && D.length)) ? P.map(newsRow).join('') + (all ? D.map(newsRow).join('') : '') : `<li class="empty">${newsBusy ? '기사를 찾는 중입니다.' : '새로 찾은 사유원 기사가 없습니다.'}</li>`;
-    $('#newsScan').disabled=newsBusy; }
+    $('#newsScan').disabled=newsBusy; $('#newsScan').parentElement.style.display = news.naver ? '' : 'none'; }   // 「지금 찾기」 = 서버가 직접 찾을 수 있을 때만(네이버 열쇠) · 없으면 PC 가 하루 한 번 넘김(tools/news.ps1)
   function pickHTML(c, qv){ const R=repsFor(c, qv), pre = !qv && c.by ? (hasRep(c) ? R[0].id : '+') : '';
     return `<input type="search" class="pn-q" value="${esc(qv||'')}" placeholder="기자 이름 · 매체로 찾기" aria-label="기자 찾기" data-ime="ko" autocomplete="off">`
       + `<div class="pn-opts">${pickOpts(c, R, pre)}</div>`
