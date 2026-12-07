@@ -623,7 +623,7 @@ async function pnNaver(env) {
     const t = pnText(it.title), ds = pnText(it.description), u = String(it.originallink || it.link || '').trim();
     if (!t || !/^https?:\/\/\S+$/.test(u) || !(t + ' ' + ds).includes(PN_Q)) continue;   // 제목 · 요약에 「사유원」이 그대로 있는 것만
     let h = ''; try { h = new URL(u).hostname.replace(/^(www|m|news)\./, ''); } catch (e) { h = ''; }
-    out.push({ u: u.slice(0, 600), t: t.slice(0, 200), m: h.slice(0, 80), d: pnDay(it.pubDate), src: 'naver' });
+    out.push({ u: u.slice(0, 600), t: t.slice(0, 200), m: h.slice(0, 80), d: pnDay(it.pubDate), s: ds.slice(0, 200), src: 'naver' });   // s = 네이버가 준 짧은 요약 (「사유원 기사」 화면의 자세히 보기 · api 27)
   }
   return out;
 }
@@ -663,9 +663,9 @@ async function pressNewsScan(env, force) {
   let added = 0;
   for (const f of found) {
     const k = pnKey(f.t); if (!k) continue; const old = byKey.get(k);
-    if (old) { if (!old.st && old.src === 'google' && f.src === 'naver') { old.u = f.u; old.src = 'naver'; if (!old.d) old.d = f.d; } continue; }   // 구글로 먼저 들어온 것에 원문 주소가 생김
+    if (old) { if (!old.st && old.src === 'google' && f.src === 'naver') { old.u = f.u; old.src = 'naver'; if (!old.d) old.d = f.d; } if (!old.s && f.s) old.s = f.s; continue; }   // 구글로 먼저 들어온 것에 원문 주소가 생김
     if (have.has(f.u) || have.has('t:' + k)) continue;
-    const x = { id: 'n' + rand(5), u: f.u, t: f.t, m: f.m, d: f.d, by: '', src: f.src, found: today, st: '' }; o.items.push(x); byKey.set(k, x); have.add(f.u); added++;
+    const x = { id: 'n' + rand(5), u: f.u, t: f.t, m: f.m, d: f.d, by: '', s: f.s || '', src: f.src, found: today, st: '' }; o.items.push(x); byKey.set(k, x); have.add(f.u); added++;
   }
   // 원문 주소가 있는 새 후보에서 기자 이름 읽기 (한 번에 20건까지 · 5건씩 함께 · 한 기사에 한 번만)
   const todo = o.items.filter(x => !x.st && !x.by && !x.bt && x.src === 'naver').slice(0, 20);
@@ -675,9 +675,9 @@ async function pressNewsScan(env, force) {
   await pnSave(env, o); if (added) await bumpRev(env);
   return { scanned: true, added, o };
 }
-const pnView = (env, o, full) => { const P = o.items.filter(x => !x.st);
+const pnView = (env, o, full, all) => { const P = o.items.filter(x => !x.st);
   return { ok: true, day: o.day, at: o.at, err: o.err || '', stale: o.day !== kstYmd(), naver: !!(env.NAVER_ID && env.NAVER_SECRET), n: P.length, last: P.reduce((m, x) => (String(x.found) > m ? String(x.found) : m), ''),
-    ...(full ? { items: P.concat(o.items.filter(x => x.st).sort((a, b) => String(b.sat || '').localeCompare(String(a.sat || ''))).slice(0, 100)) } : {}), api: 26 }; };
+    ...(all ? { items: o.items } : full ? { items: P.concat(o.items.filter(x => x.st).sort((a, b) => String(b.sat || '').localeCompare(String(a.sat || ''))).slice(0, 100)) } : {}), api: 27 }; };   // all = 처리한 것까지 모두 (「사유원 기사」 화면 pressart.html)
 async function pressNewsSet(env, req) {
   const ids = (Array.isArray(req.ids) ? req.ids : [req.id]).map(String), st = ['', 'add', 'no'].includes(req.st) ? req.st : null; if (st == null) throw fail('bad_st');
   const o = await pnLoad(env), by = clT(req.who && req.who.name, 20); let n = 0;
@@ -956,7 +956,7 @@ export async function api(req, env, origin = '', ip = '') {
   // 전체 내려받기 (백업 · 다른 DB 로 옮길 때): 표 하나를 넣은 순서대로 조금씩 — {table, after(마지막으로 받은 seq), limit} → {rows, next}. table 이 없으면 표 이름 목록
   if (a === 'pressList') { await ensurePress(env); return pressList(env); }   // 홍보 기자 리스트 (2026-11-24)
   if (a === 'pressSave') { try { await ensurePress(env); const ids = await pressSave(env, req); await bumpRev(env); return { ok: true, ids, api: 10 }; } catch (e) { return err('', e); } }   // 기자 리스트 저장 (있으면 고치고 없으면 더함)
-  if (a === 'pressNews') { try { return pnView(env, await pnLoad(env), !req.peek); } catch (e) { return err('', e); } }   // 새 사유원 기사 후보 (peek = 수만 · stale = 오늘 아직 안 찾음) (2026-12-07)
+  if (a === 'pressNews') { try { return pnView(env, await pnLoad(env), !req.peek, !!req.all); } catch (e) { return err('', e); } }   // 새 사유원 기사 후보 (peek = 수만 · stale = 오늘 아직 안 찾음) (2026-12-07)
   if (a === 'pressNewsScan') { try { const r = await pressNewsScan(env, !!req.force); return { ...pnView(env, r.o, true), scanned: r.scanned, added: r.added }; } catch (e) { return err('', e); } }   // 지금 찾기 (오늘 이미 찾았으면 그대로 · force = 5분에 한 번)
   if (a === 'pressNewsSet') { try { return pnView(env, await pressNewsSet(env, req), true); } catch (e) { return err('', e); } }   // 후보를 추가함(add) · 아님(no) · 되돌림('')으로 표시
   if (a === 'pressDel') { try { await ensurePress(env); const n = await pressDel(env, req); await bumpRev(env); return { ok: true, removed: n, api: 10 }; } catch (e) { return err('', e); } }   // 기자 리스트에서 지운 표시
@@ -1009,7 +1009,7 @@ export default {
     if (request.method === 'GET') {
       // 2026-11-23: /file/<id>/<보이는 이름> 도 받음 — 브라우저는 탭 제목 · 저장 이름을 주소 끝에서 가져가므로 화면에 보이는 이름을 주소 끝에 붙임 (뒤 이름은 무시하고 id 로 찾음)
       const m = url.pathname.match(/^\/file\/([a-zA-Z0-9_-]{8,80})(?:\/[^/]*)?$/);
-      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 26, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}), ...(env.KMA_KEY ? { kma: true } : {}), ...(env.NAVER_ID && env.NAVER_SECRET ? { naver: true } : {}) });   // api 26 = 새 사유원 기사 찾기(pressNews · pressNewsScan · pressNewsSet · scheduled 에 하루 한 번 · naver 는 네이버 열쇠가 들어 있을 때만 보임 · 2026-12-07) · api 25 = 기자 리스트에 사유원 기사 목록(arts) 칸 (2026-12-07) · api 24 = 기자 리스트에 기사 구분(beat) · 근거 기사(beatsrc) 칸 · pressSave 는 beat 를 보낸 줄만 바꿈 · mirror 가 없는 칸을 빈 값으로 (2026-12-05) · api 23 = 날씨(weather)의 시 · 도마다 시간당 최대 강수 pm (2026-12-05) · api 22 =로그인을 이름 + 전화번호로(login 이 id 를 받고 사번을 돌려줌 · 사번도 그대로) · 멤버 조회(memberDir)는 로그인한 사람만 (2026-12-04) · api 21 = 멤버 조회(memberDir · 로그인 없이 · 사번 없음) · api 20 = 날씨에 기상특보(warn) · api 19 = 첫 화면 날씨(weather · 기상청 · 로그인 없이 · 2026-12-03 · kma 는 기상청 열쇠가 들어 있을 때만 보임) / api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
+      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 27, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}), ...(env.KMA_KEY ? { kma: true } : {}), ...(env.NAVER_ID && env.NAVER_SECRET ? { naver: true } : {}) });   // api 26 = 새 사유원 기사 찾기(pressNews · pressNewsScan · pressNewsSet · scheduled 에 하루 한 번 · naver 는 네이버 열쇠가 들어 있을 때만 보임 · 2026-12-07) · api 25 = 기자 리스트에 사유원 기사 목록(arts) 칸 (2026-12-07) · api 24 = 기자 리스트에 기사 구분(beat) · 근거 기사(beatsrc) 칸 · pressSave 는 beat 를 보낸 줄만 바꿈 · mirror 가 없는 칸을 빈 값으로 (2026-12-05) · api 23 = 날씨(weather)의 시 · 도마다 시간당 최대 강수 pm (2026-12-05) · api 22 =로그인을 이름 + 전화번호로(login 이 id 를 받고 사번을 돌려줌 · 사번도 그대로) · 멤버 조회(memberDir)는 로그인한 사람만 (2026-12-04) · api 21 = 멤버 조회(memberDir · 로그인 없이 · 사번 없음) · api 20 = 날씨에 기상특보(warn) · api 19 = 첫 화면 날씨(weather · 기상청 · 로그인 없이 · 2026-12-03 · kma 는 기상청 열쇠가 들어 있을 때만 보임) / api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
       const f = await readFile(env, m[1]);
       if (!f || f.kind !== 'doc') return new Response('파일이 없습니다', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
       const bin = atob(f.data), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);

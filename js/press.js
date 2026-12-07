@@ -328,6 +328,7 @@
   NM.querySelector('.win-x').onclick=()=>{ NM.hidden=true; };
   NM.addEventListener('keydown', e=>{ if(e.key==='Escape' && $('#askModal').hidden) NM.hidden=true; });
 
-  load().then(async()=>{ await loadNews(); if(news && /[?&]news=1/.test(location.search)) openNews(); });
+  load().then(async()=>{ const op=new URLSearchParams(location.search).get('open'); if(op) openEdit(op);   // 「사유원 기사」 화면의 「기자 보기」(press.html?open=id) → 그 기자의 수정 창
+    await loadNews(); if(news && /[?&]news=1/.test(location.search)) openNews(); });
   SY.live.onRev(()=>{ if(EM.hidden && AM.hidden && RM.hidden) load(true); if(NM.hidden) loadNews(); });   // 다른 컴퓨터에서 바뀌면 바로 (창이 열려 있으면 다음에)
 })();
