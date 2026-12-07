@@ -138,13 +138,13 @@ function erpNote(r, noMeal){   // noMeal: 「전산 예약 수정」 과업 문�
   if(String(r.goods||'').trim() && goodsText(r)) tail.push(withStf(`굿즈 ${goodsText(r)}`, r.stf_goods));
   FIELDS.filter(f=>/^프로그램/.test(f[0]) && !isSub(f[1]) && r[f[1]] && f[1]!=='gaga').forEach(f=>{   // 음료쿠폰은 위에서 따로
     const k=f[1], sub=p=>String(r[`${p}_${k}`]||'').trim(), name=ERP_PROG_NAME[k] || String(f[2]).replace(/\s+/g,'');
-    const paren=[erpCrs(sub('crs')), /\(/.test(name) ? '' : sub('plc'), stfTag(sub('stf'))].filter(Boolean).join(', ');   // 괄호 = 도슨트 출발 위치 · 장소 · 담당자 (담당자는 2026-11-27 부터) · 자체세미나(당두)처럼 이름에 장소가 있으면 장소는 빼고
+    const paren=[erpCrs(sub('crs')), /\(/.test(name) ? '' : sub('plc'), stfTag(sub('stf')), sessPaxT(r, k, 0)].filter(Boolean).join(', ');   // 괄호 = 도슨트 출발 위치 · 장소 · 담당자 (담당자는 2026-11-27 부터) · 자체세미나(당두)처럼 이름에 장소가 있으면 장소는 빼고
     const full = /\(/.test(name) && paren ? name.replace(/\)$/, `, ${paren})`) : name+(paren?`(${paren})`:'');
     items.push([erpProgT(sub('tm')), full].filter(Boolean).join(' '));
-    if(k===DH_KEY) itemSlots(r, k).filter(v=>slotTm(v).replace('~','').trim()).forEach(v=>{ const p2=[erpCrs(slotCrs(v)||sub('crs')), stfTag(slotStf(v)||sub('stf'))].filter(Boolean).join(', '); items.push([erpProgT(slotTm(v)), name+(p2?`(${p2})`:'')].filter(Boolean).join(' ')); });   // 동행 도슨트 2회차부터: 회차마다 한 칸 · 그 회차의 출발지(비었으면 1회차 것) (2026-12-07)
+    if(k===DH_KEY) itemSlots(r, k).forEach((v,i)=>{ if(!slotTm(v).replace('~','').trim()) return; const p2=[erpCrs(slotCrs(v)||sub('crs')), stfTag(slotStf(v)||sub('stf')), sessPaxT(r, k, i+1)].filter(Boolean).join(', '); items.push([erpProgT(slotTm(v)), name+(p2?`(${p2})`:'')].filter(Boolean).join(' ')); });   // 동행 도슨트 2회차부터: 회차마다 한 칸 · 그 회차의 출발지(비었으면 1회차 것) (2026-12-07)
     else
     itemSlotTimes(r, k).forEach(v=>items.push([erpProgT(v), full].filter(Boolean).join(' ')));   // 대관에 더한 시작 · 끝: 시간대마다 따로 한 칸 (2026-11-27)
-    if(k==='seminar') semXKeys(r).forEach(sk=>{ if(!(r['tm_'+sk]||r['plc_'+sk]||stfTag(r['stf_'+sk]))) return; const p2=[String(r['plc_'+sk]||'').trim(), stfTag(r['stf_'+sk])].filter(Boolean).join(', '); items.push([erpProgT(r['tm_'+sk]), name+(p2?`(${p2})`:'')].filter(Boolean).join(' ')); });   // 세미나 도슨트 2회 이상: 회차마다 따로 한 칸 (3회차부터 2026-11-27)
+    if(k==='seminar') semXKeys(r).forEach(sk=>{ if(!(r['tm_'+sk]||r['plc_'+sk]||stfTag(r['stf_'+sk]))) return; const p2=[String(r['plc_'+sk]||'').trim(), stfTag(r['stf_'+sk]), sessPaxT(r, 'seminar', semNo(sk)-1)].filter(Boolean).join(', '); items.push([erpProgT(r['tm_'+sk]), name+(p2?`(${p2})`:'')].filter(Boolean).join(' ')); });   // 세미나 도슨트 2회 이상: 회차마다 따로 한 칸 (3회차부터 2026-11-27)
   });
   if(r.onsite) items.push('현장 재결제 필요'); else if(r.pay==='현장 결제') items.push('현장 결제 필요');   // 2026-11-25: 「현장 재결제」 체크면 「현장 재결제 필요」 · 2026-11-24: 「현장결제」 → 「현장 결제 필요」 (사전답사 비고의 「n명 현장 결제 필요」와 같은 말투)
   { const all=specialCounts(r), cl=all.find(s=>s.k==='dClergy'), sp=all.filter(s=>s.k!=='dClergy' && s.k!=='dGuide'); sp.forEach(s=>items.push(`${s.short} ${s.n}명 증빙서류 확인 필요`));   /* 2026-11-24: 끝에 「필요」 */ if(cl) items.push(`${cl.short} ${cl.n}명 시트기입`); }   // 입장 때 확인할 것
@@ -359,14 +359,14 @@ function staffBy(r){
   FIELDS.filter(f=>/^프로그램/.test(f[0]) && !isSub(f[1]) && r[f[1]]).forEach(f=>{ const k=f[1], v=String(r[k]), sub=p=>String(r[`${p}_${k}`]||'').trim();
     // 세미나 도슨트 2회 이상 (3회차부터 2026-11-27): 회차 담당이 1회차 담당과 다르면 그 사람에게 따로 「세미나 도슨트 1회 …」, 같거나 비었으면 1회차 줄 뒤에 이어 적음
     if(k===DH_KEY && dhCount(r)>1){   // 동행 도슨트 2회 이상 (2026-12-07): 회차 담당마다 그 사람의 회차만 「동행 도슨트 2시간씩 2회 13:00~15:00 · 15:30~17:30」 · 회차 담당이 비었으면 1회차 담당에게
-      const nt = key => r===rec && itemNote(key) ? ` (비고:${itemNote(key)})` : '', one = o => `${o.t}${o.c?` (출발지:${o.c})`:''}${o.n}`.trim();
-      const rounds=[{w:sub('stf'), t:sub('tm'), c:sub('crs'), n:nt(k)}, ...itemSlots(r, k).map((x,i)=>({w:slotStf(x)||sub('stf'), t:slotTm(x), c:slotCrs(x), n:nt(dhNoteKey(i+2))}))];
+      const nt = key => r===rec && itemNote(key) ? ` (비고:${itemNote(key)})` : '', one = o => `${o.t}${o.p?' '+o.p:''}${o.c?` (출발지:${o.c})`:''}${o.n}`.trim();
+      const rounds=[{w:sub('stf'), t:sub('tm'), c:sub('crs'), n:nt(k), p:sessPaxT(r, k, 0)}, ...itemSlots(r, k).map((x,i)=>({w:slotStf(x)||sub('stf'), t:slotTm(x), c:slotCrs(x), n:nt(dhNoteKey(i+2)), p:sessPaxT(r, k, i+1)}))];
       [...new Set(rounds.map(o=>o.w))].forEach(w=>{ const L=rounds.filter(o=>o.w===w); add(w, `${f[2]} ${dhEach(r)}시간${L.length>1?`씩 ${L.length}회`:''} ${L.map(one).filter(Boolean).join(' · ')}`.trim()); });
       return; }
-    const sx = k==='seminar' ? semXKeys(r) : [], sxOf = sk => ({ w:String(r['stf_'+sk]||'').trim(), t:String(r['tm_'+sk]||'').trim(), p:String(r['plc_'+sk]||'').trim(), n: r===rec && itemNote(sk) ? ` (비고:${itemNote(sk)})` : '' });
+    const sx = k==='seminar' ? semXKeys(r) : [], sxOf = sk => ({ w:String(r['stf_'+sk]||'').trim(), t:String(r['tm_'+sk]||'').trim(), p:String(r['plc_'+sk]||'').trim(), x:sessPaxT(r, 'seminar', semNo(sk)-1), n: r===rec && itemNote(sk) ? ` (비고:${itemNote(sk)})` : '' });
     const other = sx.filter(sk=>sxOf(sk).w && sxOf(sk).w!==sub('stf')), mine = sx.filter(sk=>!other.includes(sk));
-    add(sub('stf'), `${f[2]} ${/^\d+(\+\d+)*$/.test(v) ? (other.length ? (1+mine.length)+UNIT(k) : qtyText(r, k, v)) : v}${sub('tm')?' '+sub('tm'):''}${itemSlotTimes(r, k).map(x=>' · '+x).join('')}${sub('crs')?` (출발지:${sub('crs')})`:''}${sub('plc')?` (장소:${sub('plc')})`:''}${r===rec && itemNote(k)?` (비고:${itemNote(k)})`:''}${mine.map(sk=>{ const o=sxOf(sk); return o.t||o.p ? ` ·${o.t?' '+o.t:''}${o.p?` (장소:${o.p})`:''}${o.n}` : ''; }).join('')}`);
-    other.forEach(sk=>{ const o=sxOf(sk); add(o.w, `${f[2]} 1${UNIT(k)}${o.t?' '+o.t:''}${o.p?` (장소:${o.p})`:''}${o.n}`); }); });
+    add(sub('stf'), `${f[2]} ${/^\d+(\+\d+)*$/.test(v) ? (other.length ? (1+mine.length)+UNIT(k) : qtyText(r, k, v)) : v}${sub('tm')?' '+sub('tm'):''}${sessPaxT(r, k, 0)?' '+sessPaxT(r, k, 0):''}${itemSlotTimes(r, k).map(x=>' · '+x).join('')}${sub('crs')?` (출발지:${sub('crs')})`:''}${sub('plc')?` (장소:${sub('plc')})`:''}${r===rec && itemNote(k)?` (비고:${itemNote(k)})`:''}${mine.map(sk=>{ const o=sxOf(sk); return o.t||o.p||o.x ? ` ·${o.t?' '+o.t:''}${o.x?' '+o.x:''}${o.p?` (장소:${o.p})`:''}${o.n}` : ''; }).join('')}`);
+    other.forEach(sk=>{ const o=sxOf(sk); add(o.w, `${f[2]} 1${UNIT(k)}${o.t?' '+o.t:''}${o.x?' '+o.x:''}${o.p?` (장소:${o.p})`:''}${o.n}`); }); });
   if(r.goods) add(r.stf_goods, '굿즈 '+goodsText(r)+(r===rec ? goodsParse(r.goods).map(g=>itemNote('g:'+g.src)?` (${goodsName(g.src)} 비고:${itemNote('g:'+g.src)})`:'').join('') : ''));
   return by;
 }
