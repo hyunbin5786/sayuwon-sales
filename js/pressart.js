@@ -1,9 +1,9 @@
-// ===== 홍보 보조 › 사유원 기사 (pressart.html · 2026-12-07) — 사유원에 대해 쓴 기사를 한 표에 모아 보고 · 줄을 누르면 왼쪽에 자세히 보기 =====
+// ===== 홍보 보조 › 사유원 기사 (pressart.html · 2026-12-07) — 사유원에 대해 쓴 기사를 한 표에 모아 보고 · 줄을 누르면 옆 보기(대관 규정 화면과 같은 모양) =====
 // 따로 저장하는 것이 없다 — 이미 있는 두 곳을 읽어 한 표로 모음:
 //  ① 기자에게 달린 기사 = 기자 리스트(press 표)의 arts (서버 pressList · js/press.js 의 수정 창 · 「새 사유원 기사」 창의 「추가」로 들어감) → 상태 「기자에게 달림」
 //  ② 서버가 하루 한 번 찾아 둔 기사 = kv pressnews (서버 pressNews {all:1}) → 아직 정하지 않은 것 「정하기 전」 · 「아님」으로 정한 것 「아님」(상태에서 골라야 보임) · 「추가」한 것은 ①에 있으므로 겹치지 않게 뺌
 //  같은 주소는 한 줄(기자가 여럿이면 기자 칸에 모두) · 새 기사가 위 · 찾기 = 제목 · 매체 · 기자(SY.fuzzy) · 엑셀로 내려받기 = 지금 보이는 줄
-//  자세히 보기(왼쪽): 제목 · 매체 · 날짜 · 기자(↗ = 기자 리스트의 그 기자 수정 창 press.html?open=) · 상태 · 요약(네이버 검색이 준 짧은 글 · 있을 때만) · 「기사 열기」(새 창) · 정하기 전이면 「추가 · 아님 정하기」(press.html?news=1)
+//  옆 보기(오른쪽 · rent.html 과 같은 .peek): 제목 · 매체 · 날짜 · 기자(↗ = 기자 리스트의 그 기자 수정 창 press.html?open=) · 상태 · 요약(네이버 검색이 준 짧은 글 · 있을 때만) · 「기사 열기」(새 창) · 정하기 전이면 「추가 · 아님 정하기」(press.html?news=1)
 //  기사 본문은 가져와 저장하지 않는다(저작권 · 원문은 새 창으로) — 고치기(더하기 · 빼기 · 추가 · 아님)는 기자 리스트에서
 (function(){
   const $ = s => document.querySelector(s), esc = SY.esc;
@@ -47,18 +47,17 @@
     $('#more').innerHTML = L.length>limit ? `<button type="button" class="btn sm" id="moreBtn">더 보기 (${L.length-limit}건 남음)</button>` : '';
     if(sel && !L.some(a=>a.u===sel)) closeSide(); else if(sel) paintSide(); }
 
-  // ---------- 자세히 보기 (왼쪽) ----------
-  const S=$('#side');
+  // ---------- 옆 보기 (오른쪽 · 대관 규정 화면 rent.html 과 같은 모양 — css/rent.css 의 .peek · .pk-*) ----------
+  const S=$('#peek'), SB=$('#peekBody');
   function paintSide(){ const a=arts.find(x=>x.u===sel); if(!a){ closeSide(); return; }
-    S.innerHTML=`<div class="pa-sh"><span class="pa-sm">${tag(a)}</span><button type="button" class="win-x in-row" title="닫기" aria-label="닫기">×</button></div>`
-      + `<h3 class="pa-st">${esc(a.t||'(제목 없음)')}</h3>`
-      + `<dl class="pa-dl"><dt>매체</dt><dd>${esc(a.m||'—')}</dd><dt>날짜</dt><dd>${esc(a.d ? SY.dateDisp(a.d) : '—')}</dd><dt>기자</dt><dd>`
-      + (a.who.length ? a.who.map(w=>`<span class="pa-who"><span><b>${esc(w.name||'(이름 없음)')}</b> ${esc(w.media)}</span>${SY.openIcon('', {href:'press.html?open='+encodeURIComponent(w.id), label:'기자 리스트에서 보기', sm:1})}</span>`).join('') : esc(a.by ? a.by+' (리스트에 없음)' : '—')) + `</dd></dl>`
-      + (a.s ? `<p class="pa-sum">${esc(a.s)}</p>` : '')
-      + `<div class="dm-btns pa-btns">${a.st==='new' ? `<a class="btn" href="press.html?news=1">추가 · 아님 정하기</a>` : ''}<a class="btn primary" href="${esc(a.u)}" target="_blank" rel="noopener noreferrer">기사 열기</a></div>`; }
-  function openSide(u){ sel=u; paintSide(); S.hidden=false; document.body.classList.add('pa-open'); document.querySelectorAll('#body tr.sel').forEach(t=>t.classList.remove('sel'));
-    const tr=[...document.querySelectorAll('#body tr[data-u]')].find(t=>t.dataset.u===u); if(tr) tr.classList.add('sel'); if(SY.fit) SY.fit(); }
-  function closeSide(){ sel=''; S.hidden=true; S.innerHTML=''; document.body.classList.remove('pa-open'); document.querySelectorAll('#body tr.sel').forEach(t=>t.classList.remove('sel')); }
+    SB.innerHTML=`<div class="pk-top">${tag(a)}<span class="sp"></span>${a.st==='new' ? `<a class="btn" href="press.html?news=1">추가 · 아님 정하기</a>` : ''}<a class="btn primary" href="${esc(a.u)}" target="_blank" rel="noopener noreferrer">기사 열기</a><button type="button" class="win-x in-row" title="닫기 (Esc)" aria-label="닫기">×</button></div>`
+      + `<h2 class="pk-title">${esc(a.t||'(제목 없음)')}</h2>`
+      + `<dl class="pk-props"><dt>매체</dt><dd>${esc(a.m)||'<span class="hint">—</span>'}</dd><dt>날짜</dt><dd>${a.d ? esc(SY.dateDisp(a.d)) : '<span class="hint">—</span>'}</dd><dt>기자</dt><dd>`
+      + (a.who.length ? a.who.map(w=>`<span class="pa-who"><span>${esc(w.name||'(이름 없음)')} <small>${esc(w.media)}</small></span>${SY.openIcon('', {href:'press.html?open='+encodeURIComponent(w.id), label:'기자 리스트에서 보기', sm:1})}</span>`).join('') : (a.by ? esc(a.by)+' <small>(리스트에 없음)</small>' : '<span class="hint">—</span>')) + `</dd></dl>`
+      + (a.s ? `<section class="pk-sec"><h3>요약</h3><div class="pk-txt"><p>${esc(a.s)}</p></div></section>` : ''); }
+  function openSide(u){ sel=u; paintSide(); S.hidden=false; document.body.classList.add('peek-open'); document.querySelectorAll('#body tr.sel').forEach(t=>t.classList.remove('sel'));
+    const tr=[...document.querySelectorAll('#body tr[data-u]')].find(t=>t.dataset.u===u); if(tr) tr.classList.add('sel'); }
+  function closeSide(){ sel=''; S.hidden=true; SB.innerHTML=''; document.body.classList.remove('peek-open'); document.querySelectorAll('#body tr.sel').forEach(t=>t.classList.remove('sel')); }
   S.addEventListener('click', e=>{ if(e.target.closest('.win-x')) closeSide(); });
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && sel) closeSide(); });
   $('#body').addEventListener('click', e=>{ const tr=e.target.closest('tr[data-u]'); if(!tr) return; if(tr.dataset.u===sel) closeSide(); else openSide(tr.dataset.u); });

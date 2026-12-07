@@ -110,22 +110,13 @@ main.press-main{display:block;max-width:none}
 .pr-tag{display:inline-block;border-radius:var(--r-pill);padding:1px 8px;font-size:var(--fs-12);font-weight:600}
 .pr-tag.new{background:var(--pine-soft);color:var(--pine)}
 .pr-tag.dup{background:var(--amber-soft);color:var(--amber)}
-@media (max-width:700px){ .pr-form{grid-template-columns:minmax(0,1fr)} .pr-itw{max-height:none} .pr-modal{padding:12px} .pr-win .dm-btns .btn{flex:1} .pr-mode .pr-chip{flex:1} }/* 사유원 기사 화면 (pressart.html · js/pressart.js · 2026-12-07): 왼쪽 자세히 보기 + 표 — 자리 · 너비만 */
-.pa-body{display:flex;align-items:stretch;gap:12px;flex:1 1 auto;min-height:0;margin-top:8px}
-.pa-body .pr-tw{flex:1 1 auto;min-width:0;margin-top:0}
+@media (max-width:700px){ .pr-form{grid-template-columns:minmax(0,1fr)} .pr-itw{max-height:none} .pr-modal{padding:12px} .pr-win .dm-btns .btn{flex:1} .pr-mode .pr-chip{flex:1} }/* 사유원 기사 화면 (pressart.html · js/pressart.js · 2026-12-07): 표 + 옆 보기(모양은 css/rent.css 의 .peek) — 자리 · 너비만 */
 .pa-t td.pa-d{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted)}
 .pa-t td.pa-tt{min-width:260px;font-weight:600;color:var(--ink)}
 .pa-t td.pa-s{white-space:nowrap}
 .pa-t tr.pr-r:focus-visible td{background:var(--card-2)}
-.pa-side{flex:0 0 380px;box-sizing:border-box;min-width:0;border:1px solid var(--line);border-radius:var(--r-8);padding:14px 16px;overflow:auto;background:var(--white);outline:none}
-.pa-side[hidden]{display:none}
-.pa-sh{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.pa-st{margin:12px 0;font:600 var(--fs-16) var(--sans);color:var(--ink);line-height:1.45;overflow-wrap:anywhere}
-.pa-dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;margin:0;font-size:var(--fs-13-5);color:var(--ink)}
-.pa-dl dt{color:var(--muted);font-size:var(--fs-12-5)}
-.pa-dl dd{margin:0;min-width:0;overflow-wrap:anywhere}
 .pa-who{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 4px}
-.pa-sum{margin:14px 0 0;padding:10px 12px;border-radius:var(--r-8);background:var(--card-2);font-size:var(--fs-13-5);line-height:1.6;color:var(--ink);overflow-wrap:anywhere}
-.pa-btns{margin-top:16px}
-.panel h2 .right a.btn,.pa-btns a.btn{text-decoration:none}
-@media (max-width:760px){ .pa-body{display:block} .pa-side{position:fixed;inset:0;z-index:60;border:0;border-radius:0;padding:16px} .pa-btns a.btn{flex:1} body.pa-open{overflow:hidden} }
+.pa-who small,.pk-props dd small{color:var(--muted);font-weight:400}
+.panel h2 .right a.btn,.pk-top a.btn{text-decoration:none}
+@media (min-width:1300px){ body.peek-open main.press-main{margin-right:560px} }   /* 옆 보기(css/rent.css .peek)가 열리면 표를 왼쪽으로 좁힘 — 대관 규정 화면과 같게 */
+
