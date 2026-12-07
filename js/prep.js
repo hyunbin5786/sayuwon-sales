@@ -29,7 +29,14 @@ async function loadGroups(){
 // ===================== ① 엑셀 (전산 방문자내역: HTML 표 모양의 .xls) =====================
 // 열: 구분 · 방문일 · 성명 · 연락처 · 예약일시 · 프로그램유형 · 예약인원(어른 · 학생) · 불래원 · … · 결제수단 · 금액 · 입장정보(입장 · 퇴장) · 비고
 // 한 줄 = 한 예약. 상품이 여러 개면 칸 안에서 줄바꿈으로 나뉨 (상품마다 인원)
-const cellLines = td => td ? td.innerHTML.split(/<br\s*\/?>/i).map(h=>{ const d=document.createElement('div'); d.innerHTML=h; return d.textContent.replace(/\s+/g,' ').trim(); }).filter((s,i,a)=>s!=='' || i<a.length-1) : [];
+// 실제로 오는 인원 (2026-12-07 운영팀): 한 예약에 관람과 식사 · 도슨트 같은 상품이 함께 있으면 더하지 않고 입장(관람) 상품의 인원만
+//  (예: 평일 관람 45 + 사유의 밥상(단체) 50 + 해설사도슨트 → 45명). 입장 상품 = 이름에 「관람」(「평일(관람, 사담 런치1부)」 같은 관람+식사 묶음 · 학생 · 네이버 포함) 또는 「해오름」(새벽 산책)
+//  입장 상품이 없으면(식사 · 프로그램만) 가장 큰 상품 인원 (같은 사람이 여러 상품을 함 · 더하지 않음). 상품 이름으로 가리는 규칙은 여기 한 곳 (ADMIT_RE)
+const ADMIT_RE = /관람|해오름/;
+const visitPpl = items => { const L=(items||[]).filter(i=>i && i.p); if(!L.length) return null; const a=L.filter(i=>ADMIT_RE.test(i.p));
+  return a.length ? a.reduce((s,i)=>s+(+i.n||0),0) : Math.max(0, ...L.map(i=>+i.n||0)); };
+const fixPpl = st => { if(st && Array.isArray(st.rows)) st.rows.forEach(x=>{ const n=visitPpl(x.items); if(n!=null) x.ppl=n; }); return st; };   // 예전에 모두 더해 저장된 날짜도 열 때 다시 셈
+const cellLines = td =>td ? td.innerHTML.split(/<br\s*\/?>/i).map(h=>{ const d=document.createElement('div'); d.innerHTML=h; return d.textContent.replace(/\s+/g,' ').trim(); }).filter((s,i,a)=>s!=='' || i<a.length-1) : [];
 function parseVisitors(text){
   const doc=new DOMParser().parseFromString(text, 'text/html'), trs=[...doc.querySelectorAll('tr')];
   const hi=trs.findIndex(tr=>/성명/.test(tr.textContent) && /연락처/.test(tr.textContent)); if(hi<0) throw new Error('방문자내역 표(성명 · 연락처 열)를 찾지 못했습니다.');
@@ -43,7 +50,7 @@ function parseVisitors(text){
     const prods=cellLines(tds[C.prog]).filter(Boolean), ad=cellLines(tds[C.adult]).map(v=>+v||0), st=cellLines(tds[C.student]).map(v=>+v||0);
     const items=prods.map((p,k)=>({p, n:(ad[k]||0)+(st[k]||0)}));
     rows.push({ id:'x'+i, at:C.at>=0 ? (tds[C.at]?.textContent||'').replace(/\s+/g,' ').trim() : '', kind:tds[C.kind]?.textContent.trim()||'', date:(tds[C.date]?.textContent.match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/)||[]).slice(1).map((v,j)=>j?v.padStart(2,'0'):v).join('-'),
-      name, phone:tds[C.phone]?.textContent.trim()||'', items, ppl: ad.reduce((s,v)=>s+v,0)+st.reduce((s,v)=>s+v,0),
+      name, phone:tds[C.phone]?.textContent.trim()||'', items, ppl: visitPpl(items) ?? (ad.reduce((s,v)=>s+v,0)+st.reduce((s,v)=>s+v,0)),
       pay:cellLines(tds[C.pay]).filter(Boolean).join(', '), note:C.note>=0 ? tds[C.note].innerHTML.replace(/<\/p>|<br\s*\/?>/gi,' / ').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').replace(/(\s*\/\s*)+$/,'').trim() : '' });   // 비고: 문단은 ' / '로
   });
   const dm=(title+' '+head).match(/(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/);
@@ -60,7 +67,7 @@ function mergeVisitors(old, fresh){
   const gone=old.filter(x=>!used.has(x));
   let k=old.reduce((mx,x)=>Math.max(mx, +(String(x.id).match(/^x(\d+)$/)||[])[1]||0), -1)+1;   // 새 줄 번호 = 이어서 (지운 줄 · 이미 있던 줄의 고친 것과 안 섞이게)
   add.forEach(n=>{ n.id='x'+(k++); });
-  return { rows:[...old.filter(x=>used.has(x)), ...add], added:add.length, kept:keep.length, gone };
+  return { rows:fixPpl({rows:[...old.filter(x=>used.has(x)), ...add]}).rows, added:add.length, kept:keep.length, gone };
 }
 async function readFile(f){
   $('#fileErr').textContent='';
@@ -109,7 +116,7 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#dateModal'
 
 // ===================== 상태 (이 브라우저에만 · 새로고침해도 그대로) =====================
 const STATE_LS='sayuwon_prep_state';
-let state = (()=>{ try{ return JSON.parse(localStorage.getItem(STATE_LS)||'null'); }catch(_){ return null; } })();
+let state = (()=>{ try{ return fixPpl(JSON.parse(localStorage.getItem(STATE_LS)||'null')); }catch(_){ return null; } })();
 const saveState = () => { try{ localStorage.setItem(STATE_LS, JSON.stringify(state)); }catch(_){} sharePush(); };
 // ===================== 팀 공유 (2026-11-19): 준비할 날짜마다 공유 기록 한 줄 (id prepYYYYMMDD · 통화 구분 「응대준비」) =====================
 // 엑셀 · 고른 줄 · 연결 · 표에서 고친 것 · 연락 체크를 모두 → 누가 열어도 같은 내용. 고칠 때마다 1.5초 뒤 올리고, 30초마다 남이 고친 것을 받아 옴 (마지막에 저장한 것이 이김)
@@ -121,7 +128,7 @@ function packState(st){ const P=[], pi=p=>{ let i=P.indexOf(p); if(i<0){ i=P.len
   const R=st.rows.map(x=>[x.id, x.kind||'', x.name||'', x.phone||'', x.items.map(i=>[pi(i.p), i.n]), x.ppl||0, x.pay||'', x.note||'']);
   const o={...st, rows:undefined, pk:2, P, R}; delete o.rows; return o; }
 function unpackState(o){ if(!o || o.pk!==2) return o; const st={...o}; delete st.pk; delete st.P; delete st.R;
-  st.rows=(o.R||[]).map(a=>({id:a[0], kind:a[1], date:o.date, name:a[2], phone:a[3], items:(a[4]||[]).map(([i,n])=>({p:o.P[i], n})), ppl:a[5], pay:a[6], note:a[7]})); return st; }
+  st.rows=(o.R||[]).map(a=>({id:a[0], kind:a[1], date:o.date, name:a[2], phone:a[3], items:(a[4]||[]).map(([i,n])=>({p:o.P[i], n})), ppl:a[5], pay:a[6], note:a[7]})); return fixPpl(st); }
 function sharePush(){ if(!state || !getKey()) return; lastLocalEdit=Date.now(); clearTimeout(pushT); shareSt('팀에 올리는 중…', 'wait'); pushT=setTimeout(pushNow, 1500); }
 async function pushNow(){
   if(!state || !getKey()) return false; while(pushing) await new Promise(ok=>setTimeout(ok, 200)); clearTimeout(pushT); pushT=null;
