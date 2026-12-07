@@ -32,10 +32,18 @@ async function loadGroups(){
 // 실제로 오는 인원 (2026-12-07 운영팀): 한 예약에 관람과 식사 · 도슨트 같은 상품이 함께 있으면 더하지 않고 입장(관람) 상품의 인원만
 //  (예: 평일 관람 45 + 사유의 밥상(단체) 50 + 해설사도슨트 → 45명). 입장 상품 = 이름에 「관람」(「평일(관람, 사담 런치1부)」 같은 관람+식사 묶음 · 학생 · 네이버 포함) 또는 「해오름」(새벽 산책)
 //  입장 상품이 없으면(식사 · 프로그램만) 가장 큰 상품 인원 (같은 사람이 여러 상품을 함 · 더하지 않음). 상품 이름으로 가리는 규칙은 여기 한 곳 (ADMIT_RE)
+//  관람 없이는 예약할 수 없으므로(2026-12-07 운영팀) 입장 상품이 없는 줄은 같은 단체의 관람 줄이 따로 있는 것 — 성명(빈칸 무시)이나 연락처(숫자)가 같은
+//  다른 줄에 입장 상품이 있으면 그 줄은 0명 (관람 줄에서 이미 셈 · 중복 빼기). 같은 줄이 없으면 위 「가장 큰 상품 인원」 (이름에 「관람」이 없는 관람 포함 상품 대비)
 const ADMIT_RE = /관람|해오름/;
+const hasAdmit = items => (items||[]).some(i=>i && i.p && ADMIT_RE.test(i.p));
 const visitPpl = items => { const L=(items||[]).filter(i=>i && i.p); if(!L.length) return null; const a=L.filter(i=>ADMIT_RE.test(i.p));
   return a.length ? a.reduce((s,i)=>s+(+i.n||0),0) : Math.max(0, ...L.map(i=>+i.n||0)); };
-const fixPpl = st => { if(st && Array.isArray(st.rows)) st.rows.forEach(x=>{ const n=visitPpl(x.items); if(n!=null) x.ppl=n; }); return st; };   // 예전에 모두 더해 저장된 날짜도 열 때 다시 셈
+const fixPpl = st => { if(!st || !Array.isArray(st.rows)) return st;   // 예전에 모두 더해 저장된 날짜도 열 때 다시 셈
+  const nm=s=>String(s||'').replace(/\s/g,''), ph=s=>String(s||'').replace(/\D/g,''), adm=st.rows.filter(x=>hasAdmit(x.items));
+  st.rows.forEach(x=>{ const n=visitPpl(x.items); if(n==null) return;
+    const dup=!hasAdmit(x.items) && adm.some(y=>y!==x && ((nm(x.name) && nm(y.name)===nm(x.name)) || (ph(x.phone).length>=8 && ph(y.phone)===ph(x.phone))));
+    x.ppl = dup ? 0 : n; });
+  return st; };
 const cellLines = td =>td ? td.innerHTML.split(/<br\s*\/?>/i).map(h=>{ const d=document.createElement('div'); d.innerHTML=h; return d.textContent.replace(/\s+/g,' ').trim(); }).filter((s,i,a)=>s!=='' || i<a.length-1) : [];
 function parseVisitors(text){
   const doc=new DOMParser().parseFromString(text, 'text/html'), trs=[...doc.querySelectorAll('tr')];
@@ -55,7 +63,7 @@ function parseVisitors(text){
   });
   const dm=(title+' '+head).match(/(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/);
   const date = dm ? `${dm[1]}-${dm[2].padStart(2,'0')}-${dm[3].padStart(2,'0')}` : (rows.find(r=>r.date)||{}).date || '';
-  return { date, rows };
+  return fixPpl({ date, rows });
 }
 // 같은 날 엑셀을 다시 넣을 때 (2026-11-20 · 성명 기준): 예약이 늘거나 취소돼서 새로 받은 엑셀
 //  - 성명이 같은 예약 = 이전 줄 그대로 (줄 번호 · 고친 것 · 고른 것 · 연결 · 연락 체크 유지)
