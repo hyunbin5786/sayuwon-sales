@@ -55,9 +55,9 @@ function bookRows0(withMe){
         ppl: (cat==='prog' || cat==='coupon') && unit!=='시간' ? (numOf(v)||numOf(x.people)) : numOf(x.people),
         hrs: unit==='시간' ? ((k===DH_KEY ? dhEach(x) : numOf(v))||1) : 0, place:RENT_PLACE[k]||x['plc_'+k]||'', kind:DOCENT_KIND[k]||(cat==='docent'?LABEL[k]:''), item:LABEL[k]||k,
         tm:x['tm_'+k]||'', staff:String(x['stf_'+k]||'').trim()||x.owner||'', note:[notes[k], x['crs_'+k]&&`출발지 ${crsNorm(x['crs_'+k])}`].filter(Boolean).join(' · ') });
-      { const o=out[out.length-1];
-        if(k==='seminar') semXKeys(x).forEach(sk=>out.push({...o, place:x['plc_'+sk]||'', tm:x['tm_'+sk]||'', staff:String(x['stf_'+sk]||'').trim()||o.staff, note:[notes[sk]].filter(Boolean).join(' · ')}));   // 세미나 도슨트 2회 이상: 회차마다 현황에 한 줄 (2회차 2026-11-18 · 3회차부터 2026-11-27)
-        if(k===DH_KEY) itemSlots(x, k).forEach((v,i)=>{ const t=slotTm(v), c=slotCrs(v)||x['crs_'+k]; if(!t.replace('~','').trim()) return; out.push({...o, tm:t, staff:slotStf(v)||o.staff, note:[notes[dhNoteKey(i+2)], c&&`출발지 ${crsNorm(c)}`].filter(Boolean).join(' · ')}); });   // 동행 도슨트 2회차부터: 회차마다 한 줄 · 그 회차의 출발지 · 비고 (2026-12-07)
+      { const o=out[out.length-1], p0=o.ppl, px=i=>numOf(sessPax(x, k, i))||p0; o.ppl=px(0);   // 회차마다 인원을 넣었으면 그 수 (2026-12-07)
+        if(k==='seminar') semXKeys(x).forEach(sk=>out.push({...o, ppl:px(semNo(sk)-1), place:x['plc_'+sk]||'', tm:x['tm_'+sk]||'', staff:String(x['stf_'+sk]||'').trim()||o.staff, note:[notes[sk]].filter(Boolean).join(' · ')}));   // 세미나 도슨트 2회 이상: 회차마다 현황에 한 줄 (2회차 2026-11-18 · 3회차부터 2026-11-27)
+        if(k===DH_KEY) itemSlots(x, k).forEach((v,i)=>{ const t=slotTm(v), c=slotCrs(v)||x['crs_'+k]; if(!t.replace('~','').trim()) return; out.push({...o, ppl:px(i+1), tm:t, staff:slotStf(v)||o.staff, note:[notes[dhNoteKey(i+2)], c&&`출발지 ${crsNorm(c)}`].filter(Boolean).join(' · ')}); });   // 동행 도슨트 2회차부터: 회차마다 한 줄 · 그 회차의 출발지 · 비고 (2026-12-07)
         else itemSlotTimes(x, k).forEach(v=>out.push({...o, tm:v})); }   // 대관에 더한 시작 · 끝: 시간대마다 한 줄 (2026-11-27)
     });
     // 굿즈로 넣은 음료쿠폰(예: 음료쿠폰(몽몽차방)) · 몽몽차방 · 가가빈빈 음료도 예약 현황 「음료쿠폰」에 (2026-11-18 · 음료 2026-11-21)

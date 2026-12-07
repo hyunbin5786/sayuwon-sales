@@ -102,6 +102,11 @@ const dhEach = r => { const t=numOf(r && r[DH_KEY]); return t ? Math.round(t/dhC
 const qtyText = (r, k, v) => k===DH_KEY && dhCount(r)>1 && numOf(v) ? `${dhEach(r)}시간씩 ${dhCount(r)}회` : v+UNIT(k);   // 「동행 도슨트 2시간씩 2회」 · 그 밖은 「2시간」
 const dhNoteKey = n => DH_KEY+n;   // n회차(2부터)의 비고는 항목 비고(inotes)의 donghaeng2 · donghaeng3 … (1회차는 예전처럼 donghaeng)
 const dhNoteKeys = r => Array.from({length:dhCount(r)-1}, (_,i)=>dhNoteKey(i+2));
+// 회차마다 인원 (2026-12-07 · 세미나 · 동행 도슨트 2회 이상): 새 칸 없이 rec.islots 의 "pax_seminar=10,12" · "pax_donghaeng=8,,9" (1회차부터 차례로 · 빈 값은 자리만)
+const PAX_KEYS = ['seminar', DH_KEY], paxKey = k => 'pax_'+k;
+const sessN = (r, k) => k===DH_KEY ? dhCount(r) : k==='seminar' && r && sem2On(r) ? 1+Math.max(1, semXKeys(r).length) : 1;   // 그 품목의 회차 수
+const sessPax = (r, k, i) => PAX_KEYS.includes(k) && sessN(r, k)>1 ? String((slotsMap(r)[paxKey(k)]||[])[i]||'').replace(/\D/g,'') : '';   // i = 0 이 1회차 · 한 회뿐이면 늘 빈 값
+const sessPaxT = (r, k, i) => { const p=sessPax(r, k, i); return p ? p+'명' : ''; };
 const COUPON_IN_GOODS = ['gaga'];   // 음료쿠폰: 품목 고르기에서 굿즈 묶음에 · 줄에는 시작 · 끝 없이 비고만 (저장은 예전 칸 gaga 그대로, 2026-11-18)
 const isDrinkSrc = src => /음료쿠폰|\((몽몽차방|가가빈빈)\)/.test(String(src||'')) || couponKindSrcs().has(String(src||'').replace(/\s/g,''));   // 음료쿠폰 굿즈 (굿즈 묶음 맨 위 · 예약 현황 「음료쿠폰」). 예전 기록의 몽몽차방 · 가가빈빈 음료도 음료쿠폰으로 셈 (2026-11-21) · 품목 관리 구분 「음료쿠폰」인 품목도 (2026-12-04 · 이름은 예전 방식 그대로 함께)
 let couponMemo=null;
