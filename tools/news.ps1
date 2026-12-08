@@ -7,7 +7,7 @@
 #   세어만 보기 (서버에 보내지 않음):                    … -File tools\news.ps1 -DryRun
 #   지난 기사까지 모두 찾기 (한 번 · 몇 분 걸림):           … -File tools\news.ps1 -Deep        (-From 2015 = 그 해부터 · 기본 2010 · -DryRun 과 함께면 세어만)
 #     구글 뉴스는 한 번에 100건까지만 주므로 기간을 나눠(한 해 → 넘치면 반씩) 여러 번 묻고, 「사유원 군위」 같은 말로도 한 번씩 더 묻는다
-#   주소 목록으로 넣기 (웹 검색으로 찾은 원문 주소 등):     … -File tools\news.ps1 -Add 목록.txt  (글 파일 · 한 줄에 주소 하나 → 그 쪽을 열어 제목 · 매체 · 날짜를 읽어 보냄 · 구글 뉴스 주소로 들어와 있던 같은 기사는 원문 주소로 바뀜)
+#   주소 목록으로 넣기 (웹 검색으로 찾은 원문 주소 등):     … -File tools\news.ps1 -Add 목록.txt  (글 파일 · 한 줄에 주소 하나 → 그 쪽을 열어 제목 · 매체 · 날짜 · 기자 이름을 읽어 보냄 · 구글 뉴스 주소로 들어와 있던 같은 기사는 원문 주소로 바뀜)
 # 바깥으로 나가는 것은 검색어 「사유원」뿐. 서버에는 기사 제목 · 매체 · 날짜 · 주소만 보냄(기자 · 고객 자료 없음). 받은 글은 자료로만 씀.
 # 보내는 곳: 배포 서버 + 테스트 서버 (서버가 예전 코드면 그 서버는 건너뜀 · 서버가 같은 기사는 한 번만 올림 · 사람이 「추가」 · 「아님」을 정함)
 # 로그인은 tools\my-login.json 의 name · emp (저장소에 올리지 않음 · tools\backup.ps1 과 같은 파일)
@@ -78,7 +78,22 @@ try {
       foreach ($p in @("<meta[^>]+(?:property|name)=[""']$name[""'][^>]*content=[""']([^""']*)[""']", "<meta[^>]+content=[""']([^""']*)[""'][^>]*(?:property|name)=[""']$name[""']")) { $m = [regex]::Match($html, $p, 'IgnoreCase'); if ($m.Success) { return [Net.WebUtility]::HtmlDecode($m.Groups[1].Value).Trim() } }
       return ''
     }
-    $bad = 0
+    # 쪽에서 기자 이름 읽기 (서버 worker.js 의 pnByline 과 같은 순서: author 메타 → JSON-LD author → 본문의 「○○○ 기자」 중 가장 많이 나온 이름 · 2026-12-08)
+    function Test-Name([string]$s) {
+      $s = ($s -replace '\s*(기자|특파원|객원기자|에디터|편집장|논설위원)\s*$', '').Trim()
+      if ($s -match '^[가-힣]{2,4}$' -and $s -notmatch '(신문|일보|뉴스|경제|방송|투데이|타임즈|저널|매거진|코리아|닷컴|편집국|편집부|취재팀)$' -and $s -notmatch '^(취재|사진|담당|수습|인턴|선임|전문|본지|편집|객원|현장|해당|다른|일부|여러|동료|출입|방송|신문|후배|선배|본보|작성|영상|시민|대표|명예|스포츠|온라인|디지털|산업|경제|문화|사회|정치|여행|레저|전직|현직|일간지|주재|지역)$') { return $s }
+      return ''
+    }
+    function Read-Byline([string]$html) {
+      foreach ($k in @('author', 'article:author', 'dable:author', 'og:article:author')) { $n = Test-Name (Read-Meta $html $k); if ($n) { return $n } }
+      foreach ($p in @('"author"\s*:\s*\[?\s*\{[^}]{0,200}?"name"\s*:\s*"([^"]{1,40})"', '"author"\s*:\s*"([^"]{1,40})"')) { $m = [regex]::Match($html, $p); if ($m.Success) { $n = Test-Name $m.Groups[1].Value; if ($n) { return $n } } }
+      $body = [regex]::Replace([regex]::Replace($html, '<script[\s\S]*?</script>|<style[\s\S]*?</style>', ' ', 'IgnoreCase'), '<[^>]*>', ' ')
+      $c = @{}; foreach ($m in [regex]::Matches($body, '([가-힣]{2,4})\s?(?:기자|특파원)(?![가-힣])')) { $n = Test-Name $m.Groups[1].Value; if ($n) { $c[$n] = 1 + [int]$c[$n] } }
+      $best = ''; $max = 0; foreach ($k in $c.Keys) { if ($c[$k] -gt $max) { $best = $k; $max = $c[$k] } }
+      return $best
+    }
+    $bad = 0; $named = 0
+
     foreach ($u in @(Get-Content -LiteralPath $Add -Encoding UTF8 | ForEach-Object { $_.Trim() } | Where-Object { $_ -match '^https?://\S+$' } | Select-Object -Unique)) {
       try { $wc = New-Object Net.WebClient; $wc.Headers['User-Agent'] = 'Mozilla/5.0'; $bytes = $wc.DownloadData($u); $ct = [string]$wc.ResponseHeaders['Content-Type']; $wc.Dispose()
         $head = [Text.Encoding]::ASCII.GetString($bytes, 0, [Math]::Min($bytes.Length, 4096))
@@ -90,11 +105,11 @@ try {
         $d = ''; foreach ($k in @('article:published_time', 'og:article:published_time', 'article:published', 'pubdate', 'date')) { $v = Read-Meta $html $k; if ($v -match '(\d{4})[-./](\d{1,2})[-./](\d{1,2})') { $d = '{0}-{1:00}-{2:00}' -f $Matches[1], [int]$Matches[2], [int]$Matches[3]; break } }
         if (-not $d -and $html -match '"datePublished"\s*:\s*"(\d{4})-(\d{2})-(\d{2})') { $d = "$($Matches[1])-$($Matches[2])-$($Matches[3])" }
         $t = ($t -replace '\s+', ' ').Trim()
-        if ($t -and (($html -like "*$query*") -or ($html -match 'Sayuwon'))) { [void]$items.Add(@{ u = [string]$u; t = [string]$t; m = [string]$site; d = [string]$d; src = 'web' }) } else { $bad++ }
+        if ($t -and (($html -like "*$query*") -or ($html -match 'Sayuwon'))) { $by = [string](Read-Byline $html); if ($by) { $named++ }; [void]$items.Add(@{ u = [string]$u; t = [string]$t; m = [string]$site; d = [string]$d; by = $by; src = 'web' }) } else { $bad++ }
       } catch { $bad++ }
       Start-Sleep -Milliseconds 300
     }
-    "  주소 $($items.Count + $bad)개 중 읽은 기사 $($items.Count)건 (못 읽었거나 「$query」 가 없는 쪽 $bad)"
+    "  주소 $($items.Count + $bad)개 중 읽은 기사 $($items.Count)건 (그중 기자 이름을 읽은 것 $named · 못 읽었거나 「$query」 가 없는 쪽 $bad)"
     if (-not $items.Count) { throw '읽은 기사가 하나도 없습니다' }
   } elseif ($Deep) {
 
