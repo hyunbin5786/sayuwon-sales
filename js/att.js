@@ -47,6 +47,7 @@
   let items=[];
   const pull=async()=>{ const j=await SY.list(); items=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]); return items; };
   const hist=id=>{ const it=items.find(x=>x.id===id && !x.deleted); try{ return JSON.parse((it && it.history)||'null'); }catch(_){ return null; } };
+  const isAdm=()=>{ const h=hist(SY_TEAM.ID); return h ? SY_TEAM.isAdmin(h, ME) : SY_TEAM.admin(); };   // 관리자 계정인가 — 방금 받은 팀 자료(teamdb)로 · 아직 못 받았으면 이 브라우저가 기억한 것
   const recOf=(name, d)=>{ const h=hist(idOf(name, d)); return (h && h.days && h.days[d]) || {}; };
   //  최신을 받아 그 사람 · 그날 기록을 fn 으로 바꿔 저장 (fn 이 false 면 저장 안 함)
   async function save(name, d, fn, what, extra){ await pull(); const id=idOf(name, d), it=items.find(x=>x.id===id && !x.deleted), h=hist(id)||{name, ym:d.slice(0,7), days:{}, log:[]};
@@ -368,12 +369,12 @@ header .att-hbtn.done:hover{background:var(--green-86)}
     catch(e){ qn('#attNErr').textContent = e && e.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+((e && (e.code||e.message))||''); }
     finally{ b.disabled=false; } };
   q('#attNone').onclick=()=>nShow(cur.name, cur.d, '');
-  function offCheck(){ const n=seoul(), r=recOf(ME, n.d); if(!SY_AUTO.isOn('attoff', items) || !r.in || r.out || r.none || !MN.hidden || !MI.hidden || items.some(x=>x.id===schId(ME, n.d) && !x.deleted)) return;
+  function offCheck(){ if(isAdm()) return; const n=seoul(), r=recOf(ME, n.d); if(!SY_AUTO.isOn('attoff', items) || !r.in || r.out || r.none || !MN.hidden || !MI.hidden || items.some(x=>x.id===schId(ME, n.d) && !x.deleted)) return;
     let v=''; try{ v=localStorage.getItem('sy_att_off')||''; }catch(_){} if(v===n.d+'|'+ME || /[?&]alert=1/.test(location.search)) return;
     const why=offWhy(n.d); if(why) nShow(ME, n.d, why); }
   //  쉬는 날 · 하루 휴가인 날 그날 처음 사이트를 열면(출근 · 퇴근 · 출근 안 함이 없을 때) 출근했는지 묻기 — 「출근 안 함 · 사이트만 봄」 / 「출근함 · 근무표를 아직 못 바꿈」(근무표 변경 과업 + 출근 찍기)
   //   × 로 닫으면 이 브라우저에서 그날 다시 안 물음(sy_att_off) · 출근 찍기 단추는 그대로 (2026-12-04 운영팀 「저절로 물어 줘」 · 예전 「쉬는 날은 찍지도 묻지도 않음」을 바꿈)
-  function offAsk(n){ if(!SY_AUTO.isOn('attoff', items) || !MN.hidden || !MI.hidden || /[?&]alert=1/.test(location.search) || items.some(x=>x.id===schId(ME, n.d) && !x.deleted)) return;
+  function offAsk(n){ if(isAdm()) return; if(!SY_AUTO.isOn('attoff', items) || !MN.hidden || !MI.hidden || /[?&]alert=1/.test(location.search) || items.some(x=>x.id===schId(ME, n.d) && !x.deleted)) return;
     let v=''; try{ v=localStorage.getItem('sy_att_off')||''; }catch(_){} if(v===n.d+'|'+ME) return;
     const why=offWhy(n.d); if(why) nShow(ME, n.d, why, true); }
   q('#attOutNow').onclick=async()=>{ const b=q('#attOutNow'); b.disabled=true; err('');
@@ -415,7 +416,7 @@ header .att-hbtn.done:hover{background:var(--green-86)}
   MS.querySelector('.win-x').onclick=msClose;
   MS.addEventListener('mousedown', e=>{ if(e.target===MS) msClose(); });
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !MS.hidden){ e.preventDefault(); msClose(); } });
-  function missAsk(){ const n=seoul(); let v=''; try{ v=localStorage.getItem('sy_att_miss')||''; }catch(_){}
+  function missAsk(){ if(isAdm()) return; const n=seoul(); let v=''; try{ v=localStorage.getItem('sy_att_miss')||''; }catch(_){}
     if(!SY_AUTO.isOn('attmiss', items) || v===msTag() || n.h<4 || /[?&]alert=1/.test(location.search) || !MS.hidden) return;   // 과업 알림 작은 창(group.html?alert=1)에서는 안 물음
     msList=missDays(n.d); if(!msList.length){ msMark(); return; }
     //  날마다 그날의 내 퇴근 시각(근무표에 그날 넣은 시각 → 근태 설정 → 기본 · 2026-12-04) — 모두 같으면 「모두 18:00 퇴근」 · 다르면 「모두 정해진 시각 퇴근」
@@ -436,7 +437,8 @@ header .att-hbtn.done:hover{background:var(--green-86)}
     finally{ b.disabled=false; } };
 
   async function auto(){ const n=seoul(), K='sy_att_auto', tag=n.d+'|'+ME; let v=''; try{ v=localStorage.getItem(K)||''; }catch(_){}
-    await pull(); paint(); missAsk(); msThen(offCheck);
+    await pull(); paint(); if(isAdm()) return;   // 관리자 계정(멤버관리 「직책」 · SY_TEAM)은 여럿이 같이 쓰는 계정이라 자동 출근 · 출근 · 퇴근을 묻는 창이 없음 (2026-12-08 운영팀 「관리자 계정은 출근 묻는 창이 안 뜨게」 · 근태 창에서 직접 찍는 것은 그대로)
+    missAsk(); msThen(offCheck);
     if(v===tag || n.h<4) return;   // 2026-12-01 밤: 낮 12시 제한 없앰 (운영팀 「그날 처음 로그인했을 때 출근 · 이미 찍혀 있으면 그대로」 — 로그인해 둔 채 들어와도 그날 첫 접속이면)
     const mark=()=>{ try{ localStorage.setItem(K, tag); }catch(_){} }, r=recOf(ME, n.d);
     if(r.in || r.out || r.none){ mark(); return; }
