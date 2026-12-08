@@ -552,13 +552,21 @@ const SY_TEAM = (function(){
     return f; };
   let C=SY.readJSON(KEY, null);   // {name, ids:[내 팀 id], teams:[{id, name}]}
   const known = () => { const u=SY.user(); return !!(u && C && C.name===u.name); };
+  //  관리자 (2026-12-08 운영팀 「영업담당자가 아니어서 막히는 것 · 그 팀이 아니라서 볼 수 없는 것이 다 없이 모든 것을 볼 수 있는 계정」): 멤버관리 「직책」 칸의 셋째 값 — teamdb 의 admins {이름:1}
+  //   로그인한 사람이 관리자인가 = SY_TEAM.admin() (막는 곳은 모두 이 함수 하나만 봄 · 코드에 이름 · 번호를 적지 않음) · 어떤 사람이 관리자인가 isAdmin(h, 이름) · 쓰기 setAdmin(h, 이름, true|false)
+  //   풀리는 것: 메뉴의 볼 수 있는 팀(ok · 주소로 열기) · 단체 예약의 영업 담당 잠금 · 사고 담당자 잠금 · 근무일정표 근태 관리자 — 풀리지 않는 것: 로그인 확인 · 「고치는 중」 · 덜 만든 화면(DEV_PAGES) · 삭제 사유 · 수정 기록(그 사람 이름으로 남음)
+  //   화면에서 가리는 방식이다(서버는 로그인만 확인) · 내 팀과 같이 이 브라우저에 기억(sy_my_teams 의 adm)해 화면을 열자마자 맞음
+  const isAdmin = (h, name) => { h=h||TH; return !!(h && name && h.admins && typeof h.admins==='object' && h.admins[name]); };
+  const setAdmin = (h, name, on) => { h.admins=(h.admins && typeof h.admins==='object' && !Array.isArray(h.admins)) ? h.admins : {};
+    if(on) h.admins[name]=1; else delete h.admins[name]; if(!Object.keys(h.admins).length) delete h.admins; return h; };
+  const admin = () => known() && !!C.adm;
   const menuCfg = () => SY.readJSON('sy_menu_cfg', {}) || {};
   //  그 메뉴를 볼 수 있는 팀 [{id, name}] (빈 배열 = 모두) — 지운 팀은 뺌
   const need = key => { const c=menuCfg()[key], T=(c && Array.isArray(c.t)) ? c.t.filter(okId) : []; if(!T.length) return [];
     const all=(C && Array.isArray(C.teams)) ? C.teams : null; return all ? T.map(id=>all.find(t=>t.id===id)).filter(Boolean) : T.map(id=>({id, name:''})); };
   //  볼 수 있나 — 내 팀을 아직 모르면 보임(메뉴가 잘못 빠지지 않게 · 알게 되면 다시 그림)
-  const ok = key => { if(EXEMPT[key] || !SY.user()) return true; const T=need(key); if(!T.length || !known()) return true; return T.some(t=>C.ids.includes(t.id)); };
-  const fromHist = h => { const u=SY.user(); if(!u) return; const n={name:u.name, ids:of(h, u.name), teams:list(h).map(t=>({id:t.id, name:t.name}))};
+  const ok = key => { if(EXEMPT[key] || !SY.user() || admin()) return true; const T=need(key); if(!T.length || !known()) return true; return T.some(t=>C.ids.includes(t.id)); };
+  const fromHist = h => { const u=SY.user(); if(!u) return; const n={name:u.name, ids:of(h, u.name), teams:list(h).map(t=>({id:t.id, name:t.name}))}; if(isAdmin(h, u.name)) n.adm=1;
     if(JSON.stringify(n)===JSON.stringify(C)) return; C=n; SY.writeJSON(KEY, n); document.dispatchEvent(new Event('sy-teams')); };
   let TH=null;   // 팀 자료(teamdb 의 수정 기록 칸) — 담당 후보를 팀으로 좁힐 때(pool)
   const fromItems = items => { if(!Array.isArray(items)) return; const it=items.find(x=>x && x.id===ID && !x.deleted); let h=null; try{ h=JSON.parse((it && it.history)||'null'); }catch(_){}
@@ -596,7 +604,7 @@ const SY_TEAM = (function(){
     document.addEventListener('sy-menucfg', ()=>document.querySelectorAll('.whopick[data-wteam]').forEach(b=>SY.whoTeam(b)));   // 메뉴의 볼 수 있는 팀이 바뀌면 담당 단추도
     if(document.body) check(); else document.addEventListener('DOMContentLoaded', check);
   }
-  return Object.freeze({ID, EXEMPT, list, of, set, isLead, setLead, pageKey, need, ok, known, check, pool, mine, take:fromItems});   // take([teamdb 줄]) = 이 창에서 방금 저장한 팀 자료로 내 팀을 바로 맞춤
+  return Object.freeze({ID, EXEMPT, list, of, set, isLead, setLead, isAdmin, setAdmin, admin, pageKey, need, ok, known, check, pool, mine, take:fromItems});   // take([teamdb 줄]) = 이 창에서 방금 저장한 팀 자료로 내 팀을 바로 맞춤
 })();
 
 // ===== 스켈레톤 모양 (2026-11-27 · SY.skel 이 만드는 것) — 모든 화면이 이 파일을 읽으므로 여기서 직접 넣음 =====

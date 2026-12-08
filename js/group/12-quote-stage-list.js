@@ -398,7 +398,7 @@ function paintFixDiff(){ const c=fixCur(), d=fixDiffList(fixBase, c); $('#fixDif
 function openFix(id){
   const r=cache.find(x=>x.id===id); if(!r) return;
   // 2026-11-25: 남이 담당인 예약도 열림 — 영업 담당만 바꿀 수 있음(사유 직접 입력 필수) · 단계 · 전산 · 서류는 담당만
-  const o=ownerOf(r), me=savedOwner(), other=!!(o && me && o!==me);
+  const o=ownerOf(r), other=!!otherOwner(r);
   fixId=id; fixBase=fixStateOf(r);
   ['#fixStage','#fixErp','#fixQuote','#fixStmt'].forEach(s=>{ $(s).disabled=other; $(s).title=other?`${o}님 담당 예약이라 영업 담당만 바꿀 수 있습니다.`:''; });
   // 2026-11-25: 영업 담당 = 멤버관리의 사람 모두 (고르기) · 지금 담당이 멤버가 아니면 「(멤버 아님)」으로 그대로
