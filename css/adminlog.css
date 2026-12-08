@@ -10,6 +10,16 @@ main.al-main{display:block;max-width:1200px}
 .al-t td.c-at,.al-t td.c-ph{white-space:nowrap;font-variant-numeric:tabular-nums}
 .al-t td.c-why{min-width:240px;white-space:pre-wrap;overflow-wrap:anywhere}
 .al-t td.empty{text-align:center;color:var(--muted);padding:24px}
+/* 행을 누르면 그 접속에서 고친 것이 아래로 펼쳐짐 (2026-12-08) — 누르는 행 · 펼친 칸 · 안쪽 표 */
+.al-t tr.al-r{cursor:pointer}
+.al-t tbody tr.al-r:hover td,.al-t tbody tr.al-r.on td{background:var(--pine-soft)}
+.al-t tr.al-r:focus-visible{outline:2px solid var(--pine);outline-offset:-2px}
+.al-tw{display:inline-block;width:16px;color:var(--muted)}
+.al-t tr.al-d>td,.al-t tbody tr.al-d:nth-child(even)>td{background:var(--white);padding:8px 10px 14px 26px}
+.al-none{margin:4px 0;color:var(--muted);font-size:var(--fs-13)}
+.al-e{width:100%;border-collapse:collapse;font-size:var(--fs-13);line-height:1.5}
+.al-t .al-e th{background:var(--card-2);color:var(--ink);font-weight:600;position:static}
+.al-t .al-e td,.al-t .al-e tbody tr:nth-child(even) td{background:none;padding:6px 10px;border-bottom:1px solid var(--line)}
 /* 휴대폰: 한 기록 = 카드 한 장 · 칸 이름을 앞에 */
 @media (max-width:700px){
   .al-q{width:100%}
@@ -20,4 +30,13 @@ main.al-main{display:block;max-width:1200px}
   .al-t td,.al-t tbody tr:nth-child(even) td{border:0;padding:2px 0;background:none}
   .al-t td[data-l]::before{content:attr(data-l) " ";color:var(--muted);font-size:var(--fs-12)}
   .al-t td.c-why{min-width:0}
+}
+@media (max-width:700px){
+  .al-t tr.al-d{border:0;padding:0;background:none}
+  .al-e td:empty{display:none}
+  .al-t tr.al-d>td,.al-t tbody tr.al-d:nth-child(even)>td{padding:0}
+  .al-e thead{display:none}
+  .al-e,.al-e tbody,.al-e tr,.al-e td{display:block;width:100%;box-sizing:border-box}
+  .al-t .al-e tr{border:1px solid var(--line);border-radius:var(--r-8);margin:0 0 8px;padding:8px 10px;background:var(--white)}
+  .al-t .al-e td,.al-t .al-e tbody tr:nth-child(even) td{border:0;padding:2px 0}
 }

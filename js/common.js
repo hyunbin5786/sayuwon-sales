@@ -49,6 +49,8 @@ const SY_BACKEND = {
   quoteGet(query){ const p=new URLSearchParams(query||''); return this.main(SY.sign({action:'quoteGet', history:p.get('history') ? 1 : 0, limit:+p.get('limit')||0})); },
   quotePost(body){ return this.main(SY.sign({...body, action:'quotePost'})); },
 };
+//  관리자 계정이 저장한 것을 관리자 접속 기록에 쌓는 고리 (2026-12-08 · 아래 SY_ADMLOG.note — 읽기만 하는 요청 · 관리자가 아니면 아무 일도 안 함)
+const syAdmNote = b => { try{ SY_ADMLOG.note(b); }catch(_){} };
 const SY = Object.freeze({
   API_URL: SY_BACKEND.API_URL,
   USER_LS: 'sy_user',
@@ -57,11 +59,11 @@ const SY = Object.freeze({
   // 요청에 로그인을 붙임 (이미 who 가 있으면 그대로)
   sign: body => { const b={...body}, u=SY.user(); if(u && !b.who) b.who={name:u.name, emp:u.emp}; return b; },
   // 시험용 가짜 예약(id mock0001 · fake001 · tst001 …)은 배포 DB 에 절대 저장하지 않음 (테스트 DB · 시험용 DB 는 됨) (2026-11-25 사고 뒤 안전장치 · 저장 대기열에 남아 있어도 「된 것」으로 치고 버림)
-  callRaw: body => SY.fakePut(body) ? Promise.resolve({ok:true, skipped:'fake'}) : SY_BACKEND.main(SY.sign(body)),
+  callRaw: body => SY.fakePut(body) ? Promise.resolve({ok:true, skipped:'fake'}) : SY_BACKEND.main(SY.sign(body)).then(j=>{ if(j && j.ok) syAdmNote(body); return j; }),
   fakePut: body => SY_DB_NAME==='배포 DB' && !!body && body.action==='put' && !!body.item && /^(mock\d{4}|fake\d{3}|tst\d{3})$/.test(String(body.item.id||'')),
-  call: async body => { if(SY.fakePut(body)) return {ok:true, skipped:'fake'}; const j=await SY_BACKEND.main(SY.sign(body)); if(!j || !j.ok){ const e=new Error((j && j.error)||'error'); e.code=j && j.error; throw e; } return j; },
+  call: async body => { if(SY.fakePut(body)) return {ok:true, skipped:'fake'}; const j=await SY_BACKEND.main(SY.sign(body)); if(!j || !j.ok){ const e=new Error((j && j.error)||'error'); e.code=j && j.error; throw e; } syAdmNote(body); return j; },
   beacon: body => SY_BACKEND.beacon(SY.sign(body)),
-  quote: Object.freeze({ get: query => SY_BACKEND.quoteGet(query||''), post: body => SY_BACKEND.quotePost(body) }),
+  quote: Object.freeze({ get: query => SY_BACKEND.quoteGet(query||''), post: body => SY_BACKEND.quotePost(body).then(j=>{ if(j && j.ok!==false) syAdmNote({...body, action:'quotePost'}); return j; }) }),
   // HTML 에 넣을 글자 (따옴표까지 바꿈)
   esc: s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),
   // 날짜 → "YYYY-MM-DD" (그 컴퓨터 시간 기준)
@@ -654,7 +656,36 @@ const SY_ADMLOG = (function(){
   const check = () => { if(window.parent!==window) return; if(SY.user() && SY_TEAM.admin() && !done()) show(); else close(); };
   if(SY.user()){ document.addEventListener('sy-teams', check); window.addEventListener('storage', e=>{ if(!e.key || e.key===KEY || e.key==='sy_user') check(); });   // 다른 탭에서 적었으면 이 탭의 창도 닫힘
     if(document.body) check(); else document.addEventListener('DOMContentLoaded', check); }
-  return Object.freeze({rows, isRow, done, check});
+  // ---------- 관리자 계정이 고친 것 (2026-12-08 운영팀 「행을 누르면 이 계정으로 로그인해서 무엇을 수정했는지 자세하게」) ----------
+  //  관리자로 로그인한 동안 서버에 보낸 저장 요청(읽기 · 「고치는 중」 표시 말고 전부)을 한 줄씩 — SY.call · SY.callRaw · SY.quote.post 가 성공한 뒤 note(body) 를 부름
+  //  한 줄 = {k, at, acct 관리자 계정, act 서버 동작, id, type 통화 구분, sum 그 기록의 요약, what 그 기록의 수정 기록에 방금 적힌 말, page 화면 이름}
+  //  먼저 이 브라우저(sy_adm_q)에 쌓고 1.2초 뒤 한꺼번에 calls 설정 줄 admeditYYYYMM {edits:[…]} 에 더함 — 못 보낸 것은 다음 저장 · 다음 화면을 열 때 다시(k 로 겹침을 거름)
+  //  접속 기록 한 줄에 딸린 것 = 같은 계정 · 그 접속 시각부터 그 계정의 다음 접속 전까지 (js/adminlog.js)
+  const QK='sy_adm_q', EID=/^adm(log|edit)\d{6}$/, READ=/^(login|list|wait|deleted|lock|members|memberDir|weather|export|quoteGet|pressNews|pressNewsScan|syncAdmin|mirror|import)$|(List|Get)$/;
+  const isEdit = x => !!x && /^admedit\d{6}$/.test(String(x.id||'')) && !x.deleted;
+  const edits = items => (items||[]).filter(isEdit).flatMap(x=>{ try{ const h=JSON.parse(x.history||'null'); return (h && Array.isArray(h.edits)) ? h.edits : []; }catch(_){ return []; } }).filter(e=>e && e.at).sort((a,b)=>String(a.at).localeCompare(String(b.at)));
+  let qBusy=false, qTm=0; const soon = () => { clearTimeout(qTm); qTm=setTimeout(flush, 1200); };
+  function note(b){ const a=b && b.action, u=SY.user(); if(!a || READ.test(a) || !u || !SY_TEAM.admin()) return;
+    const it=(b.item && typeof b.item==='object') ? b.item : {}; if(EID.test(String(it.id||''))) return;
+    let what=''; if(it.history){ try{ const h=JSON.parse(it.history), L=[...(Array.isArray(h.h) ? h.h : []), ...(Array.isArray(h.log) ? h.log : [])].filter(x=>x && x.by===u.name && x.what).sort((x,y)=>String(x.t||x.at||'').localeCompare(String(y.t||y.at||''))); if(L.length) what=String(L[L.length-1].what); }catch(_){} }
+    const page=(((document.querySelector('.sys-crumb')||{}).textContent||'').trim() || (/(^|\/)(index\.html)?$/.test(location.pathname) ? '첫 화면' : document.title||'')).slice(0,40);
+    const e={k:SY.newId ? SY.newId() : String(Date.now())+Math.random().toString(36).slice(2,8), at:new Date().toISOString(), acct:u.name, act:a, id:String(it.id||b.id||'').slice(0,80), type:String(it.callType||'').slice(0,30), sum:String(it.summary||it.title||it.name||'').slice(0,120), what:what.slice(0,400), page};
+    if(a==='memberAdd' && Array.isArray(b.list)) e.sum=b.list.map(m=>(m && m.name)||'').filter(Boolean).join(' · ').slice(0,120);
+    const Q=SY.readJSON(QK, []); SY.writeJSON(QK, [...(Array.isArray(Q) ? Q : []), e].slice(-500)); soon(); }
+  async function flush(){ if(qBusy || !SY.user()) return; const Q=SY.readJSON(QK, []); if(!Array.isArray(Q) || !Q.length) return; qBusy=true; let ok=false;
+    try{ const j=await SY.list(), L=(SY.live && SY.live.apply) ? SY.live.apply(j.items||[]) : (j.items||[]), by={}, me=(SY.user()||{}).name||'';
+      let C=[]; if(Q.some(e=>e.id && !e.sum)){ try{ C=(await SY.listCached())||[]; }catch(_){ C=[]; } }   // 삭제한 기록은 목록에서 빠지므로 이 브라우저 사본 · 앞서 쌓인 줄에서 이름을 찾음
+      Q.forEach(e=>{ const d=new Date(e.at), id='admedit'+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0'); (by[id]=by[id]||[]).push(e); });
+      for(const id of Object.keys(by)){ const it=L.find(x=>x.id===id && !x.deleted); let h=null; try{ h=JSON.parse((it && it.history)||'null'); }catch(_){} h=(h && Array.isArray(h.edits)) ? h : {edits:[]};
+        const have=new Set(h.edits.slice(-600).map(e=>e.k)); let n=0;
+        by[id].forEach(e=>{ if(have.has(e.k)) return; if(e.id && (!e.sum || !e.type)){ const x=L.find(x=>x.id===e.id) || C.find(x=>x.id===e.id) || [...h.edits].reverse().map(p=>({callType:p.type, summary:p.sum, id:p.id})).find(p=>p.id===e.id && p.summary); if(x){ e.type=e.type||String(x.callType||'').slice(0,30); e.sum=e.sum||String(x.summary||'').slice(0,120); } } h.edits.push(e); n++; });
+        if(!n) continue; const iso=new Date().toISOString();
+        const item={...(it||{}), id, callType:TYPE, saved:(it && it.saved)||iso, takenBy:(it && it.takenBy)||me, owner:'', summary:`관리자 수정 기록 ${id.slice(7,11)}-${id.slice(11)} · ${h.edits.length}건`, history:JSON.stringify(h)}; delete item.date; delete item.org;
+        await SY.call({action:'put', item}); try{ if(SY.live && SY.live.post) SY.live.post({t:'put', item}); }catch(_){} }
+      const sent=new Set(Q.map(e=>e.k)), now=SY.readJSON(QK, []); SY.writeJSON(QK, (Array.isArray(now) ? now : []).filter(e=>!sent.has(e.k))); ok=true; }
+    catch(_){} finally{ qBusy=false; if(ok){ const r=SY.readJSON(QK, []); if(Array.isArray(r) && r.length) soon(); } } }
+  if(SY.user() && window.parent===window){ const go=()=>{ const r=SY.readJSON(QK, []); if(Array.isArray(r) && r.length) soon(); }; if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', go); else go(); }
+  return Object.freeze({rows, isRow, done, check, note, edits, isEdit, flush});
 })();
 
 // ===== 스켈레톤 모양 (2026-11-27 · SY.skel 이 만드는 것) — 모든 화면이 이 파일을 읽으므로 여기서 직접 넣음 =====
