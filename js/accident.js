@@ -16,6 +16,7 @@ const accOwners = (d, r) => d && Array.isArray(d.owners) && d.owners.length ? SY
 const accSame = (a, b) => SY.names(a).slice().sort().join(',')===SY.names(b).slice().sort().join(',');
 const accTkOwners = d => SY.ownersOf(d);   // 과업의 맡은 사람들 (d.owner + d.owners)
 const accMine = x => { const L=accOwners(x.d, x.r); return !L.length || L.includes(accMe()); };
+const accCan = x => accMine(x) || SY_TEAM.admin();   // 고칠 수 있나 = 담당자 · 관리자(멤버관리 직책 · 2026-12-08) — 「내 사고」 세기 · 넘기기는 accMine 그대로
 const accEd = () => typeof editRow!=='undefined' && !!editRow;   // 고치는 중 (새로 접수하는 중이 아님 · opsboard.js editRow)
 const accTel = l => ({type:'tel', ph:'010-0000-0000', fmt:'phone', bad:(v, touched)=>!v || !touched || /^(\d{2,4}-\d{3,4}-\d{4}|1\d{3}-\d{4})$/.test(v) ? '' : l+'를 010-0000-0000 처럼 넣어 주세요 (지금: '+v+')'});
 // 단계를 바꾸면 그 단계의 날짜가 비어 있을 때 오늘로
@@ -114,7 +115,7 @@ async function accNotePhAdd(files){ const left=5-accDraft.ph.length; if(left<=0)
   accDraft.up--; accSide(); if(fail) toast('사진을 올리지 못했습니다: '+fail); }
 async function accStep(i){ const to=ACC_ST[i], from=accStatus(form); if(to===from) return;
   if(!accEd()){ form.status=to; accStageDate(form); paintForm(); return; }   // 새 접수: 화면에서만 바꿔 두고 「저장」할 때 같이 저장
-  if(!accMine(editRow)) return;
+  if(!accCan(editRow)) return;
   const d2=await accPatch(d=>{ d.status=to; accStageDate(d); return d; }, `단계 ${from} → ${to}`); if(!d2) return;
   form.status=to; ['rcptDate','visitDate','adjDate','procDate'].forEach(k=>{ if(!form[k] && d2[k]) form[k]=d2[k]; }); ['status','rcptDate','visitDate','adjDate','procDate'].forEach(k=>{ accBase[k]=form[k]; });   // 단계는 바로 저장됐으므로 「저장 안 한 수정」으로 치지 않음
   paintForm(); toast(`단계를 「${to}」(으)로 바꿨습니다.`); const x=editRow, o=accOwners(x.d, x.r);   // 단계가 바뀌면 그 단계의 과업(추후과업 관리에서 더한 것) · 처리 완료면 남은 과업을 먼저 끝냄
@@ -139,7 +140,7 @@ document.addEventListener('change', async e=>{ const t=e.target;
   if(t.id==='accNotePh'){ const files=[...(t.files||[])]; t.value=''; if(files.length) accNotePhAdd(files); return; }
   if(t.dataset && t.dataset.acctk && accEd()){ const k=accTasks(editRow.r.id).find(x=>x.r.id===t.dataset.acctk); if(!k) return; try{ await accTaskCheck(k, t.checked); }catch(err){ accFail(err); } accSide(); return; }
  });
-async function accTkAdd(){ const title=accDraft.tk.trim(); if(!title || !accEd() || !accMine(editRow)) return; const W=SY.names(accDraft.who), who=W.length ? W : accOwners(form, editRow.r).length ? accOwners(form, editRow.r) : [accMe()];
+async function accTkAdd(){ const title=accDraft.tk.trim(); if(!title || !accEd() || !accCan(editRow)) return; const W=SY.names(accDraft.who), who=W.length ? W : accOwners(form, editRow.r).length ? accOwners(form, editRow.r) : [accMe()];
   try{ await accTaskNew({r:editRow.r, d:form}, title, who, ''); accDraft.tk=''; accSide(); toast(`「${who.join(', ')}」님의 나의 할일에 올렸습니다.`); document.getElementById('accTkIn')?.focus(); }catch(err){ accFail(err); } }
 document.addEventListener('keydown', e=>{ if(e.key!=='Enter' || e.isComposing) return;
   if(e.target.id==='accTkIn'){ e.preventDefault(); accTkAdd(); }
@@ -253,7 +254,7 @@ const OPS_PAGE =
     status:'status', open:ACC_OPEN, summary:d=>`${d.type||''} ${d.place||''} · ${accStatus(d)}`.trim(),
     render:accRender,
     owner:(d, r)=>accOwner(d, r),
-    lockBy:row=>accMine(row) ? '' : accOwners(row.d, row.r).join(', '),
+    lockBy:row=>accCan(row) ? '' : accOwners(row.d, row.r).join(', '),
     normalize:d=>{ d.status=accStatus(d); if(d.what!=null) d.what=accWhat(d); if(accEd() && !d.owner) d.owner=accOwner(d, editRow.r) || (ACC_GUEST ? '' : accMe()); SY.setOwners(d, accOwners(d, accEd() ? editRow.r : null)); delete d._tasks; delete d._notes; delete d._copy; },
     onField:(k, d)=>{ if(k==='status') accStageDate(d); },
     afterPaint:(f, row, ro)=>{ accSidePaint(row, ro); accSameLock(); accOwnerPaint(ro); accSecPaint(); accDirtyPaint(); const h=document.getElementById('accLock'); if(h){ h.hidden=!ro; h.textContent = ro ? `담당자 ${ro} · 보기와 메모만 됩니다` : ''; } },

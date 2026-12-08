@@ -2,7 +2,12 @@
 // ===================== 남이 담당인 예약: 잠금 + 담당자에게 메모 =====================
 // 영업 담당이 다른 사람인 예약을 열면 아무것도 고칠 수 없음(저장 · 과업 · 수정 · 삭제 모두). 바꿀 내용은 위쪽 메모로 → 담당자 화면에 '메모를 확인하세요' 팝업
 const mergeMemos = (a, b) => { const m=new Map(); [...(b||[]), ...(a||[])].forEach(x=>{ if(!x||!x.id) return; const o=m.get(x.id); m.set(x.id, o ? {...x, ...o, seen: !!(o.seen||x.seen), seenAt:o.seenAt||x.seenAt||''} : x); }); return [...m.values()].sort((x,y)=>String(x.t).localeCompare(String(y.t))); };
-function notMineMsg(r){ const o=ownerOf(r), me=savedOwner(); if(o && me && o!==me){ toast(`${o}님 담당 예약이라 고치거나 지울 수 없습니다. 예약을 열어 메모로 남겨 주세요.`); return true; } return false; }
+//  관리자(멤버관리 직책 「관리자」 · SY_TEAM.admin · 2026-12-08)는 남이 담당인 예약도 담당처럼 고침 — 영업 담당은 그대로 두고 수정 기록에는 관리자 이름 · 「고치는 중」(editLockBy)은 관리자도 지킴
+//   남이 담당이라 막히는가는 이 함수 하나로: otherOwner(r) = 막히면 그 담당 이름 · 아니면 ''
+function otherOwner(r){ const o=ownerOf(r||{}), me=savedOwner(); return o && me && o!==me && !SY_TEAM.admin() ? o : ''; }
+document.addEventListener('sy-teams', ()=>{ if(!editingId) return; const r=(cache||[]).find(x=>x.id===editingId); if(!r) return; const o=otherOwner(r); if(o===lockOwner) return;   // 내가 관리자인지 늦게 알게 됐을 때(처음 로그인한 브라우저) 열어 둔 예약의 잠금을 맞춤
+  lockOwner=o; paintLock(); if(typeof renderTasks==='function') renderTasks(); });
+function notMineMsg(r){ const o=otherOwner(r); if(o){ toast(`${o}님 담당 예약이라 고치거나 지울 수 없습니다. 예약을 열어 메모로 남겨 주세요.`); return true; } return false; }
 const memoLi = (m, own) => `<li class="${own && !m.seen ? 'new' : ''}"><small>${esc(fmt(m.t))} · <b>${esc(m.by||'')}</b>${own ? (m.seen ? ' · 확인함' : ' · <b style="color:var(--red)">새 메모</b>') : ''}</small><br>${esc(String(m.text||'').replace(/^(?:통화|예약) 메모를 남겼습니다 —\n/,'')).replace(/\n/g,'<br>')}</li>`;   // 「예약 메모를 남겼습니다 —」 멘트는 뺌 (2026-11-27 운영팀 · 새로 남기는 메모에는 안 붙이고, 앞서 저장된 것은 보일 때만 뗌)
 // ===================== 같은 예약을 두 PC(창)에서 동시에 고치지 않기 =====================
 // 예약을 열면 서버에 '고치는 중'(lock)을 잡고 1분마다 연장. 이미 다른 창이 잡고 있으면 읽기 전용(editLockBy)으로 열고 30초마다 다시 확인

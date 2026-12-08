@@ -104,11 +104,16 @@ let teamH=null;
 const teamSel = name => { const T=opsTeams(teamH), v=opsTeamsOf(teamH, name);
   return SY.whoBtn({sel:v.map(id=>opsTeamName(teamH, id)), names:T.map(t=>t.name), def:'팀 없음', what:'팀', cls:'sy-sel mteam', attrs:`data-mteam="${esc(name)}" aria-label="${esc(name)} 팀"`}); };
 //  팀장 · 팀원 (2026-12-05 운영팀 「팀장인지 팀원인지 선택 · 기본은 팀원」): 표의 「직책」 칸 = 고르기 칸 · 고르면 바로 저장 (SY_TEAM.setLead — teamdb leads {이름:1} · 없으면 팀원)
-const roleSel = name => { const on=SY_TEAM.isLead(teamH||{}, name);
-  return `<select class="sy-sel mjob" data-mjob="${esc(name)}" aria-label="${esc(name)} 직책"><option value=""${on?'':' selected'}>팀원</option><option value="1"${on?' selected':''}>팀장</option></select>`; };
-document.addEventListener('change', async e=>{ const s=e.target.closest && e.target.closest('select[data-mjob]'); if(!s) return; const name=s.dataset.mjob, on=!!s.value;
+//  관리자 (2026-12-08 운영팀 「모든 것을 다 볼 수 있는 계정」): 같은 칸의 셋째 값 「관리자」 (SY_TEAM.setAdmin — teamdb admins {이름:1} · 권한은 SY_TEAM.admin() 을 보는 곳들이 풂)
+//   관리자를 주고 빼는 것은 이미 관리자인 사람만 · 관리자가 (지금 멤버 가운데) 한 명도 없을 때만 누구나 첫 관리자를 정함 — 그 밖의 사람에게는 「관리자」 선택지가 없고 관리자의 칸은 꺼져 있음 · 저장 직전에 최신 자료로 한 번 더 봄
+const adminAny = h => members.some(m=>SY_TEAM.isAdmin(h||{}, m.name));
+const adminCan = h => { const me=(getUser()||{}).name||''; return !adminAny(h) || SY_TEAM.isAdmin(h||{}, me); };
+const roleSel = name => { const adm=SY_TEAM.isAdmin(teamH||{}, name), on=!adm && SY_TEAM.isLead(teamH||{}, name), can=adminCan(teamH);
+  return `<select class="sy-sel mjob" data-mjob="${esc(name)}" aria-label="${esc(name)} 직책"${adm && !can ? ' disabled' : ''}><option value=""${on||adm?'':' selected'}>팀원</option><option value="1"${on?' selected':''}>팀장</option>${adm || can ? `<option value="a"${adm?' selected':''}>관리자</option>` : ''}</select>`; };
+document.addEventListener('change', async e=>{ const s=e.target.closest && e.target.closest('select[data-mjob]'); if(!s) return; const name=s.dataset.mjob, adm=s.value==='a', on=s.value==='1';
   s.disabled=true;
-  try{ await teamPut(h=>{ SY_TEAM.setLead(h, name, on); }, `${name} → ${on ? '팀장' : '팀원'}`); teamMsg(''); }
+  try{ const r=await teamPut(h=>{ if((adm || SY_TEAM.isAdmin(h, name)) && !adminCan(h)) return false; SY_TEAM.setAdmin(h, name, adm); SY_TEAM.setLead(h, name, on); }, `${name} → ${adm ? '관리자' : on ? '팀장' : '팀원'}`);
+    if(r) teamMsg(''); else { await teamLoad(); teamMsg('관리자는 관리자만 정할 수 있습니다.'); } }
   catch(err){ teamMsg(err && err.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다. 다시 골라 주세요.'); }
   finally{ paintMembers(); } });
 async function teamLoad(){ try{ const j=await SY.list(), L=SY.live.apply(j.items||[]), it=L.find(x=>x.id===OPS_TEAM_ID && !x.deleted); teamH=JSON.parse((it && it.history)||'null'); }catch(_){ return; } paintMembers(); }
