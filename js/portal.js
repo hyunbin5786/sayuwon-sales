@@ -45,11 +45,15 @@ $('#loginForm').addEventListener('submit', async e=>{
   const name=$('#inName').value.trim(), id=SY.telBlank($('#inEmp').value) ? '' : $('#inEmp').value.trim(), err=$('#loginErr'), btn=e.submitter||$('#loginForm button');
   if(!name || !id){ err.textContent='이름과 전화번호를 모두 넣어 주세요.'; return; }
   if(!/^[0-9A-Za-z-]{2,20}$/.test(id)){ err.textContent='전화번호는 숫자로 넣어 주세요.'; return; }
-  err.textContent='확인하는 중…'; btn.disabled=true;
-  let j=null; try{ j=await SY.callRaw({action:'login', name, id, emp:id}); }catch(_){ j=null; }
+  err.textContent='확인하는 중…'; btn.disabled=true; let emp0='';
+  //  짧은 사번 (2026-12-08 운영팀 「짧은 번호로 로그인이 왜 안 돼」): 이 칸은 누르면 010- 이 저절로 붙어 짧은 사번을 치면 「010-○○○○」 이 된다 — 숫자가 9자리가 안 되면 전화번호일 수 없으므로
+  //   (서버는 9자리부터 전화번호로 견줌) 앞의 010 을 뗀 값을 사번으로 먼저 물어보고, 아니면 넣은 값 그대로 한 번 더. 서버 코드는 그대로
+  const dg=SY.digits(id), alt = /^[0-9-]+$/.test(id) && /^010/.test(dg) && dg.length>=5 && dg.length<9 ? dg.slice(3) : '';
+  const ask=v=>SY.callRaw({action:'login', name, id:v, emp:v});
+  let j=null; try{ if(alt){ j=await ask(alt); if(j && j.ok && (j.member || j.dup)) emp0=alt; else j=null; } if(!j) j=await ask(id); }catch(_){ j=null; }
   btn.disabled=false;
   if(!j){ err.textContent='확인하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'; return; }
-  let setup='', emp=id;
+  let setup='', emp=emp0||id;
   if(j.ok && j.member){ setup = j.empty ? 'empty' : ''; if(j.emp) emp=String(j.emp); }
   else if(j.ok){ err.textContent = j.dup ? '같은 이름 · 번호의 멤버가 여럿입니다. 멤버관리에서 확인해 주세요.' : '이름과 전화번호가 맞지 않습니다. 다시 확인해 주세요.'; $('#inEmp').select(); return; }
   else if(j.error==='too_many'){ err.textContent='틀린 로그인이 여러 번 이어져 잠시 막혔습니다. 15분쯤 뒤에 다시 해 주세요.'; return; }
