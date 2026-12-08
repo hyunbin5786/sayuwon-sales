@@ -247,7 +247,7 @@ html.p-start #startBox{display:flex;flex-direction:column;justify-content:center
 .start-it .num{flex:none;min-width:92px;color:var(--muted)}
 .start-it b{flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .start-it small{flex:1;min-width:0;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.start-box .row-btns{display:flex;justify-content:center}
+.start-box .row-btns{display:flex;justify-content:center;gap:6px}   /* 「전화번호 없이 새 통화」 · 「메일 포워딩」 (2026-12-08) */
 @media (max-width:700px){ html.p-start #startBox{width:calc(100% - 24px)} .start-it{flex-wrap:wrap} .start-it small{flex-basis:100%} .start-box .row-btns .btn{flex:1} }
 /* 전화응대 멘트 (2026-12-05 · 추후 과업 아래): 찾기 칸 + 체크 목록 — 체크하면 이 고객의 추후 과업 (js/personal.js mentPaint) */
 .ment-q{display:block;width:100%;box-sizing:border-box;height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-6);padding:0 8px;font:var(--fs-13) var(--sans);margin:0 0 8px}

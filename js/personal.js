@@ -628,6 +628,17 @@ $('#startQ').addEventListener('keydown', e=>{ if(e.key!=='Enter' || e.isComposin
   const f=$('#startList .start-it'); if(f) f.focus(); });
 $('#startList').addEventListener('click', e=>{ const b=e.target.closest('[data-sid]'); if(b) openItem(b.dataset.sid); });
 $('#startNew').onclick=startNew;
+// 「메일 포워딩」 (2026-12-08 운영팀 「전화번호 없이 새 통화 옆에 · 누르면 구분은 메일로 자동으로」): 전화번호 없이 새 기록 + 채널 「메일」 · 구분 「메일포워딩」이 골라진 채로
+//  칸에 번호를 쳐 두었어도 넣지 않음 · 이름표는 목록에 있는 것만 고름(없으면 그 줄은 기본 그대로 · 목록에 스스로 더하지 않음) · 「메일 제목」 칸에 초점
+function startMail(){
+  endStart(); $('#startQ').value='';
+  if(!newCall()) return;
+  const ch=pchans().find(c=>c==='메일') || pchans().find(isMailCh), cs=pcats(), cat=cs.find(c=>c.replace(/\s/g,'')==='메일포워딩') || cs.find(isMailCh);
+  if(ch) form.channel=ch; if(cat) form.cat=cat;
+  if(ch || cat){ saved=JSON.stringify(form); paintForm(true); }   // 고른 것만으로는 「저장하지 않은 내용」으로 치지 않음 (새 통화의 기본 값과 같게)
+  setTimeout(()=>{ const el=$('#fNote'); if(el) el.focus(); }, 0);
+}
+$('#startMail').onclick=startMail;
 paintForm(); renderLists(); paintSync(); showStart(); tryOpen(); flush();   // showStart 먼저 — ?open= 이면 첫 화면을 건너뜀
 
 // ===== 삭제 확인 팝업 (추후 과업 삭제 등): 「정말로 삭제할 건가요?」 → 삭제 · 취소 (Enter = 삭제, Esc = 취소) =====
