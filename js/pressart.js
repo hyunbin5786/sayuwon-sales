@@ -3,7 +3,7 @@
 //  ① 기자에게 달린 기사 = 기자 리스트(press 표)의 arts (서버 pressList · js/press.js 의 수정 창 · 「새 사유원 기사」 창의 「추가」로 들어감) → 상태 「기자에게 달림」
 //  ② 서버가 하루 한 번 찾아 둔 기사 = kv pressnews (서버 pressNews {all:1}) → 아직 정하지 않은 것 「정하기 전」 · 「아님」으로 정한 것 「아님」(상태에서 골라야 보임) · 「추가」한 것은 ①에 있으므로 겹치지 않게 뺌
 //  같은 주소는 한 줄(기자가 여럿이면 기자 칸에 모두) · 새 기사가 위 · 찾기 = 제목 · 매체 · 기자(SY.fuzzy) · 엑셀로 내려받기 = 지금 보이는 줄
-//  줄 끝 ↗(SY.openIcon) = 기사를 새 창으로 · 줄을 누르면 「기사 고치기」 창(2026-12-08): 제목 · 매체 · 날짜 고치기 — 기자에게 달린 기사는 그 기자들의 arts 를 pressSave 로 · 찾아 둔 기사는 서버 pressNewsSet 의 edit 로(api 30)
+//  줄 끝 ↗(SY.openIcon) = 기사를 새 창으로 · 줄을 누르면 「기사 고치기」 창(2026-12-08): 제목 · 주소 · 매체 · 날짜 고치기(주소 = 잘못 들어간 링크를 바로잡음) — 기자에게 달린 기사는 그 기자들의 arts 를 pressSave 로 · 찾아 둔 기사는 서버 pressNewsSet 의 edit 로(api 30)
 //   찾아 둔 기사는 상태도 여기서: 정하기 전 · 아님 · 기자에게 달기(리스트의 기자를 골라 그 기자의 arts 에 · 없으면 새 기자로) — 기자 리스트의 「새 사유원 기사」 창과 같은 일
 //  기사 본문은 가져와 저장하지 않는다(저작권 · 원문은 새 창으로)
 (function(){
@@ -57,13 +57,14 @@
   const optsHTML = (R, pre) => R.map(r=>`<label class="pn-o"><input type="radio" name="ePid" value="${esc(r.id)}"${pre===r.id?' checked':''}><span><b>${esc(r.name||'(이름 없음)')}</b> ${esc(r.media||'')}</span></label>`).join('')
     + `<label class="pn-o"><input type="radio" name="ePid" value="+"${pre==='+'?' checked':''}><span>새 기자로 추가</span></label>`;
   const pid = () => (F.querySelector('input[name=ePid]:checked')||{}).value||'';
-  const eVal = () => ({t:$('#e_t').value.trim(), m:$('#e_m').value.trim(), d:$('#e_d').value||'', st:$('#e_st') ? $('#e_st').value : 'on'});
-  const eKey = () => { const v=eVal(); return JSON.stringify([v.t, v.m, v.d, v.st, v.st==='add' ? [pid(), F.querySelector('.pn-nn').value, F.querySelector('.pn-nm').value] : 0]); };
+  const eVal = () => ({u:$('#e_u').value.trim(), t:$('#e_t').value.trim(), m:$('#e_m').value.trim(), d:$('#e_d').value||'', st:$('#e_st') ? $('#e_st').value : 'on'});
+  const eKey = () => { const v=eVal(); return JSON.stringify([v.u, v.t, v.m, v.d, v.st, v.st==='add' ? [pid(), F.querySelector('.pn-nn').value, F.querySelector('.pn-nm').value] : 0]); };
   const eDirty = () => $('#eSave').classList.toggle('dirty', !!cur && eKey()!==orig);
   function pickShow(){ const on=$('#e_st') && $('#e_st').value==='add', P=$('#ePick'); if(!P) return; P.hidden=!on; F.querySelector('.pn-new').hidden = pid()!=='+'; }
   function openEdit(u){ const a=arts.find(x=>x.u===u); if(!a) return; cur=a;
     F.innerHTML=`<div class="pr-form">`
       + `<label class="pr-f pr-f-memo"><span>제목</span><input id="e_t" value="${esc(a.t)}" data-ime="ko" autocomplete="off"></label>`
+      + `<label class="pr-f pr-f-memo"><span>주소</span><input id="e_u" type="url" value="${esc(a.u)}" inputmode="url" autocomplete="off" spellcheck="false"></label>`
       + `<label class="pr-f"><span>매체</span><input id="e_m" value="${esc(a.m)}" data-ime="ko" autocomplete="off"></label>`
       + `<label class="pr-f"><span>날짜</span><input id="e_d" type="date" value="${esc(a.d)}"></label>`
       + (a.st==='on'
@@ -82,18 +83,21 @@
   const fail = e => { st('저장 못 함','bad'); toast(e.code==='bad_key' ? SY.authFail() : e.code==='bad_action' ? '서버(Cloudflare)를 새 코드로 올려야 저장됩니다.' : '저장하지 못했습니다: '+(e.code||e.message), 4000); };
   const rowOut = (r, A) => ({...r, beat:undefined, beatsrc:undefined, arts:JSON.stringify(A)});   // 기사 구분은 보내지 않음(서버가 그대로 둠) · arts 만 바꿈
   $('#eSave').onclick=async()=>{ const a=cur; if(!a) return; const v=eVal(); if(!v.t){ toast('제목을 적어 주세요.'); return; }
+    if(!/^https?:\/\/\S+$/.test(v.u)){ toast('주소는 http:// 나 https:// 로 시작해야 합니다.'); return; }
+    if(v.u!==a.u && arts.some(x=>x!==a && x.u===v.u)){ toast('같은 주소의 기사가 이미 있습니다.'); return; }
+
     const B=$('#eSave'); B.disabled=true; st('저장 중…','wait');
     try{
       if(a.st==='on'){   // 기자에게 달린 기사 → 그 기자들의 목록에서 이 주소의 제목 · 매체 · 날짜를 고침
-        const out=a.who.map(w=>rows.find(r=>r.id===w.id)).filter(Boolean).map(r=>rowOut(r, artsOf(r).map(x=>x.u===a.u ? {...x, t:v.t, m:v.m, d:v.d} : x)));
+        const out=a.who.map(w=>rows.find(r=>r.id===w.id)).filter(Boolean).map(r=>rowOut(r, artsOf(r).map(x=>x.u===a.u ? {...x, u:v.u, t:v.t, m:v.m, d:v.d} : x)));
         if(out.length) await SY.call({action:'pressSave', rows:out}); }
       else if(v.st==='add'){ const p=pid(); if(!p){ toast('기자를 골라 주세요.'); B.disabled=false; st('',''); return; }
-        const art={u:a.u, t:v.t, m:v.m, d:v.d, src:'자동'}; let rid=p;
+        const art={u:v.u, t:v.t, m:v.m, d:v.d, src:'자동'}; let rid=p;
         if(p==='+'){ const name=F.querySelector('.pn-nn').value.trim(), media=F.querySelector('.pn-nm').value.trim(); if(!name && !media){ toast('이름이나 매체를 적어 주세요.'); B.disabled=false; st('',''); return; }
           const minOrd=rows.reduce((m,x)=>Math.min(m, +x.ord||0), 0), j=await SY.call({action:'pressSave', rows:[{list:'새 기사', cat:'', media, name, pos:'', phone:'', email:'', memo:'', beat:'', arts:JSON.stringify([art]), ord:minOrd-1}]}); rid=(j.ids||[])[0]||''; }
-        else { const r=rows.find(x=>x.id===p); if(!r){ B.disabled=false; st('',''); return; } await SY.call({action:'pressSave', rows:[rowOut(r, artsOf(r).filter(x=>x.u!==a.u).concat([art]))]}); }
-        if(a.id) await SY.call({action:'pressNewsSet', id:a.id, st:'add', pid:rid, edit:{t:v.t, m:v.m, d:v.d}}); }
-      else await SY.call({action:'pressNewsSet', id:a.id, st:v.st==='no'?'no':'', edit:{t:v.t, m:v.m, d:v.d}});
+        else { const r=rows.find(x=>x.id===p); if(!r){ B.disabled=false; st('',''); return; } await SY.call({action:'pressSave', rows:[rowOut(r, artsOf(r).filter(x=>x.u!==a.u && x.u!==v.u).concat([art]))]}); }
+        if(a.id) await SY.call({action:'pressNewsSet', id:a.id, st:'add', pid:rid, edit:{t:v.t, m:v.m, d:v.d, u:v.u}}); }
+      else await SY.call({action:'pressNewsSet', id:a.id, st:v.st==='no'?'no':'', edit:{t:v.t, m:v.m, d:v.d, u:v.u}});
       st(`저장됨 ${new Date().toTimeString().slice(0,5)}`,'ok'); closeEdit(); await load(true); }
     catch(e){ fail(e); B.disabled=false; } };
   $('#body').addEventListener('click', e=>{ if(e.target.closest('.ic-go')) return; const tr=e.target.closest('tr[data-u]'); if(tr) openEdit(tr.dataset.u); });

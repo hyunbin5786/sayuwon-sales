@@ -7,11 +7,12 @@
 #   세어만 보기 (서버에 보내지 않음):                    … -File tools\news.ps1 -DryRun
 #   지난 기사까지 모두 찾기 (한 번 · 몇 분 걸림):           … -File tools\news.ps1 -Deep        (-From 2015 = 그 해부터 · 기본 2010 · -DryRun 과 함께면 세어만)
 #     구글 뉴스는 한 번에 100건까지만 주므로 기간을 나눠(한 해 → 넘치면 반씩) 여러 번 묻고, 「사유원 군위」 같은 말로도 한 번씩 더 묻는다
+#   주소 목록으로 넣기 (웹 검색으로 찾은 원문 주소 등):     … -File tools\news.ps1 -Add 목록.txt  (글 파일 · 한 줄에 주소 하나 → 그 쪽을 열어 제목 · 매체 · 날짜를 읽어 보냄 · 구글 뉴스 주소로 들어와 있던 같은 기사는 원문 주소로 바뀜)
 # 바깥으로 나가는 것은 검색어 「사유원」뿐. 서버에는 기사 제목 · 매체 · 날짜 · 주소만 보냄(기자 · 고객 자료 없음). 받은 글은 자료로만 씀.
 # 보내는 곳: 배포 서버 + 테스트 서버 (서버가 예전 코드면 그 서버는 건너뜀 · 서버가 같은 기사는 한 번만 올림 · 사람이 「추가」 · 「아님」을 정함)
 # 로그인은 tools\my-login.json 의 name · emp (저장소에 올리지 않음 · tools\backup.ps1 과 같은 파일)
 # ※ 매일 자동은 이 PC 의 작업 스케줄러가 돌림 → 이 PC 가 켜져 있을 때만 (꺼져 있었으면 켠 뒤에)
-param([switch]$Setup, [switch]$Status, [switch]$Unregister, [switch]$DryRun, [switch]$SelfTest, [switch]$Deep, [int]$From = 2010)
+param([switch]$Setup, [switch]$Status, [switch]$Unregister, [switch]$DryRun, [switch]$SelfTest, [switch]$Deep, [int]$From = 2010, [string]$Add)
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
 $ErrorActionPreference = 'Stop'
 $apis = @(@('배포 서버', 'https://sayuwon-api.serendipity5786-9e7.workers.dev/'), @('테스트 서버', 'https://sayuwon-api-test.serendipity5786-9e7.workers.dev/'))
@@ -71,7 +72,32 @@ try {
       } catch { if ($try -eq 3) { throw }; Start-Sleep -Seconds (20 * $try) }
     }
   }
-  if ($Deep) {
+  if ($Add) {
+    # 주소 목록(글 파일 · 한 줄에 하나)의 기사 쪽을 열어 제목 · 매체 · 날짜를 읽음 — 웹 검색으로 찾은 원문 주소 등 구글 뉴스에 없는 기사 (2026-12-08)
+    function Read-Meta([string]$html, [string]$name) {
+      foreach ($p in @("<meta[^>]+(?:property|name)=[""']$name[""'][^>]*content=[""']([^""']*)[""']", "<meta[^>]+content=[""']([^""']*)[""'][^>]*(?:property|name)=[""']$name[""']")) { $m = [regex]::Match($html, $p, 'IgnoreCase'); if ($m.Success) { return [Net.WebUtility]::HtmlDecode($m.Groups[1].Value).Trim() } }
+      return ''
+    }
+    $bad = 0
+    foreach ($u in @(Get-Content -LiteralPath $Add -Encoding UTF8 | ForEach-Object { $_.Trim() } | Where-Object { $_ -match '^https?://\S+$' } | Select-Object -Unique)) {
+      try { $wc = New-Object Net.WebClient; $wc.Headers['User-Agent'] = 'Mozilla/5.0'; $bytes = $wc.DownloadData($u); $ct = [string]$wc.ResponseHeaders['Content-Type']; $wc.Dispose()
+        $head = [Text.Encoding]::ASCII.GetString($bytes, 0, [Math]::Min($bytes.Length, 4096))
+        $cs = if ($ct -match 'charset=([\w-]+)') { $Matches[1] } elseif ($head -match 'charset=["'']?([\w-]+)') { $Matches[1] } else { 'utf-8' }
+        $enc = try { [Text.Encoding]::GetEncoding($cs) } catch { $utf8 }
+        $html = $enc.GetString($bytes)
+        $t = Read-Meta $html 'og:title'; if (-not $t) { $m = [regex]::Match($html, '<title[^>]*>([\s\S]*?)</title>', 'IgnoreCase'); if ($m.Success) { $t = [Net.WebUtility]::HtmlDecode($m.Groups[1].Value).Trim() } }
+        $site = Read-Meta $html 'og:site_name'; if (-not $site) { $site = ([Uri]$u).Host -replace '^(www|m|news)\.', '' }
+        $d = ''; foreach ($k in @('article:published_time', 'og:article:published_time', 'article:published', 'pubdate', 'date')) { $v = Read-Meta $html $k; if ($v -match '(\d{4})[-./](\d{1,2})[-./](\d{1,2})') { $d = '{0}-{1:00}-{2:00}' -f $Matches[1], [int]$Matches[2], [int]$Matches[3]; break } }
+        if (-not $d -and $html -match '"datePublished"\s*:\s*"(\d{4})-(\d{2})-(\d{2})') { $d = "$($Matches[1])-$($Matches[2])-$($Matches[3])" }
+        $t = ($t -replace '\s+', ' ').Trim()
+        if ($t -and (($html -like "*$query*") -or ($html -match 'Sayuwon'))) { [void]$items.Add(@{ u = [string]$u; t = [string]$t; m = [string]$site; d = [string]$d; src = 'web' }) } else { $bad++ }
+      } catch { $bad++ }
+      Start-Sleep -Milliseconds 300
+    }
+    "  주소 $($items.Count + $bad)개 중 읽은 기사 $($items.Count)건 (못 읽었거나 「$query」 가 없는 쪽 $bad)"
+    if (-not $items.Count) { throw '읽은 기사가 하나도 없습니다' }
+  } elseif ($Deep) {
+
     # 기간을 나눠 묻기: 100건 가까이 나오면(더 있음) 그 기간을 반으로 나눠 다시
     function Get-Range([datetime]$a, [datetime]$b) {
       $r = Get-News ('"' + $query + '" after:' + $a.ToString('yyyy-MM-dd') + ' before:' + $b.ToString('yyyy-MM-dd'))
