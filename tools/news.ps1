@@ -5,11 +5,13 @@
 #   걸려 있는지 · 마지막으로 찾은 때:                    … -File tools\news.ps1 -Status      (괜찮으면 종료 코드 0 · 손봐야 하면 3)
 #   자동 걸어 둔 것 풀기 (담당이 바뀌어 이 PC 에서 그만둘 때): … -File tools\news.ps1 -Unregister
 #   세어만 보기 (서버에 보내지 않음):                    … -File tools\news.ps1 -DryRun
+#   지난 기사까지 모두 찾기 (한 번 · 몇 분 걸림):           … -File tools\news.ps1 -Deep        (-From 2015 = 그 해부터 · 기본 2010 · -DryRun 과 함께면 세어만)
+#     구글 뉴스는 한 번에 100건까지만 주므로 기간을 나눠(한 해 → 넘치면 반씩) 여러 번 묻고, 「사유원 군위」 같은 말로도 한 번씩 더 묻는다
 # 바깥으로 나가는 것은 검색어 「사유원」뿐. 서버에는 기사 제목 · 매체 · 날짜 · 주소만 보냄(기자 · 고객 자료 없음). 받은 글은 자료로만 씀.
 # 보내는 곳: 배포 서버 + 테스트 서버 (서버가 예전 코드면 그 서버는 건너뜀 · 서버가 같은 기사는 한 번만 올림 · 사람이 「추가」 · 「아님」을 정함)
 # 로그인은 tools\my-login.json 의 name · emp (저장소에 올리지 않음 · tools\backup.ps1 과 같은 파일)
 # ※ 매일 자동은 이 PC 의 작업 스케줄러가 돌림 → 이 PC 가 켜져 있을 때만 (꺼져 있었으면 켠 뒤에)
-param([switch]$Setup, [switch]$Status, [switch]$Unregister, [switch]$DryRun, [switch]$SelfTest)
+param([switch]$Setup, [switch]$Status, [switch]$Unregister, [switch]$DryRun, [switch]$SelfTest, [switch]$Deep, [int]$From = 2010)
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
 $ErrorActionPreference = 'Stop'
 $apis = @(@('배포 서버', 'https://sayuwon-api.serendipity5786-9e7.workers.dev/'), @('테스트 서버', 'https://sayuwon-api-test.serendipity5786-9e7.workers.dev/'))
@@ -58,23 +60,48 @@ function Write-Log([string]$line) { $t = (Get-Date -Format 'yyyy-MM-dd HH:mm') +
 try {
   [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
   $utf8 = New-Object Text.UTF8Encoding $false
-  # 걸리는 것 모두(100건까지) + 최근 14일 — 서버가 같은 기사는 한 번만 올림
-  $seen = @{}; $items = @()
-  foreach ($q in @($query, "$query when:14d")) {
-    $wc = New-Object Net.WebClient; $wc.Encoding = $utf8; $wc.Headers['User-Agent'] = 'Mozilla/5.0'
-    $text = $wc.DownloadString('https://news.google.com/rss/search?q=' + [Uri]::EscapeDataString($q) + '&hl=ko&gl=KR&ceid=KR:ko'); $wc.Dispose()
-    foreach ($a in (Read-Rss $text)) { if (-not $seen.ContainsKey($a.u)) { $seen[$a.u] = 1; $items += $a } }
+  $seen = @{}; $items = New-Object Collections.ArrayList; $asked = 0
+  function Get-News([string]$q) {
+    for ($try = 1; $try -le 3; $try++) {
+      try { $wc = New-Object Net.WebClient; $wc.Encoding = $utf8; $wc.Headers['User-Agent'] = 'Mozilla/5.0'
+        $text = $wc.DownloadString('https://news.google.com/rss/search?q=' + [Uri]::EscapeDataString($q) + '&hl=ko&gl=KR&ceid=KR:ko'); $wc.Dispose()
+        $script:asked++; $list = Read-Rss $text; $new = 0
+        foreach ($a in $list) { if (-not $seen.ContainsKey($a.u)) { $seen[$a.u] = 1; [void]$items.Add($a); $new++ } }
+        return @($list.Count, $new)
+      } catch { if ($try -eq 3) { throw }; Start-Sleep -Seconds (20 * $try) }
+    }
+  }
+  if ($Deep) {
+    # 기간을 나눠 묻기: 100건 가까이 나오면(더 있음) 그 기간을 반으로 나눠 다시
+    function Get-Range([datetime]$a, [datetime]$b) {
+      $r = Get-News ('"' + $query + '" after:' + $a.ToString('yyyy-MM-dd') + ' before:' + $b.ToString('yyyy-MM-dd'))
+      Start-Sleep -Milliseconds 900
+      $days = ($b - $a).TotalDays
+      if ($r[0] -ge 95 -and $days -gt 2) { $mid = $a.AddDays([Math]::Floor($days / 2)); Get-Range $a $mid; Get-Range $mid $b }
+      else { "  $($a.ToString('yyyy-MM-dd')) ~ $($b.ToString('yyyy-MM-dd'))  $($r[0])건 (새것 $($r[1]))" }
+    }
+    $end = (Get-Date).Date.AddDays(1)
+    for ($y = $From; $y -le $end.Year; $y++) { $a = Get-Date -Year $y -Month 1 -Day 1 -Hour 0 -Minute 0 -Second 0; $b = $a.AddYears(1); if ($b -gt $end) { $b = $end }; Get-Range $a.Date $b }
+    foreach ($q in @($query, "$query 군위", "$query 수목원", "$query 알바로 시자", "$query 승효상", "$query 유재성", "$query 태창철강", "군위 $query 건축", "군위 $query 여행", "Sayuwon")) { $r = Get-News $q; "  「$q」 $($r[0])건 (새것 $($r[1]))"; Start-Sleep -Milliseconds 900 }
+  } else {
+    # 걸리는 것 모두(100건까지) + 최근 14일 — 서버가 같은 기사는 한 번만 올림
+    foreach ($q in @($query, "$query when:14d")) { [void](Get-News $q) }
   }
   if (-not $items.Count) { throw '구글 뉴스에서 기사를 하나도 받지 못했습니다' }
-  if ($DryRun) { "찾은 기사 $($items.Count)건 (제목에 「$query」 $(@($items | Where-Object { $_.t -like "*$query*" }).Count)건) — 세어만 봄 · 서버에 보내지 않음"; exit 0 }
+  if ($DryRun) { "찾은 기사 $($items.Count)건 · 물은 횟수 $asked (제목에 「$query」 $(@($items | Where-Object { $_.t -like "*$query*" }).Count)건) — 세어만 봄 · 서버에 보내지 않음"; exit 0 }
   Add-Type -AssemblyName System.Web.Extensions
   $js = New-Object Web.Script.Serialization.JavaScriptSerializer; $js.MaxJsonLength = 2147483647
-  $body = $js.Serialize(@{ action = 'pressNewsPut'; items = $items; who = @{ name = [string]$cfg.name; emp = [string]$cfg.emp } })
   $res = @(); $okN = 0
   foreach ($s in $apis) {
-    try { $wc = New-Object Net.WebClient; $wc.Encoding = $utf8; $wc.Headers['Content-Type'] = 'text/plain;charset=UTF-8'
-      $r = $js.DeserializeObject($wc.UploadString($s[1], 'POST', $body)); $wc.Dispose()
-      if ($r.ok) { $okN++; $res += "$($s[0]) 새 기사 $($r.added)건 (정하기 전 $($r.n)건)" }
+    try { $add = 0; $r = $null
+      for ($i = 0; $i -lt $items.Count; $i += 300) {   # 서버가 한 번에 300건까지 받음
+        $part = @($items[$i..([Math]::Min($i + 299, $items.Count - 1))])
+        $body = $js.Serialize(@{ action = 'pressNewsPut'; items = $part; who = @{ name = [string]$cfg.name; emp = [string]$cfg.emp } })
+        $wc = New-Object Net.WebClient; $wc.Encoding = $utf8; $wc.Headers['Content-Type'] = 'text/plain;charset=UTF-8'
+        $r = $js.DeserializeObject($wc.UploadString($s[1], 'POST', $body)); $wc.Dispose()
+        if (-not $r.ok) { break }; $add += [int]$r.added
+      }
+      if ($r.ok) { $okN++; $res += "$($s[0]) 새 기사 $($add)건 (정하기 전 $($r.n)건)" }
       elseif ($r.error -eq 'bad_action') { $res += "$($s[0]) 건너뜀 (서버가 예전 코드)" }
       elseif ($r.error -eq 'bad_key') { $res += "$($s[0]) 로그인이 확인되지 않음" }
       else { $res += "$($s[0]) 거절: $($r.error)" } }

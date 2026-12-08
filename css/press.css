@@ -110,13 +110,20 @@ main.press-main{display:block;max-width:none}
 .pr-tag{display:inline-block;border-radius:var(--r-pill);padding:1px 8px;font-size:var(--fs-12);font-weight:600}
 .pr-tag.new{background:var(--pine-soft);color:var(--pine)}
 .pr-tag.dup{background:var(--amber-soft);color:var(--amber)}
-@media (max-width:700px){ .pr-form{grid-template-columns:minmax(0,1fr)} .pr-itw{max-height:none} .pr-modal{padding:12px} .pr-win .dm-btns .btn{flex:1} .pr-mode .pr-chip{flex:1} }/* 사유원 기사 화면 (pressart.html · js/pressart.js · 2026-12-07): 표 + 옆 보기(모양은 css/rent.css 의 .peek) — 자리 · 너비만 */
+@media (max-width:700px){ .pr-form{grid-template-columns:minmax(0,1fr)} .pr-itw{max-height:none} .pr-modal{padding:12px} .pr-win .dm-btns .btn{flex:1} .pr-mode .pr-chip{flex:1} }/* 사유원 기사 화면 (pressart.html · js/pressart.js · 2026-12-07): 표(줄 끝 ↗) + 고치기 창 — 자리 · 너비만 */
 .pa-t td.pa-d{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted)}
 .pa-t td.pa-tt{min-width:260px;font-weight:600;color:var(--ink)}
 .pa-t td.pa-s{white-space:nowrap}
 .pa-t tr.pr-r:focus-visible td{background:var(--card-2)}
 .pa-who{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 4px}
-.pa-who small,.pk-props dd small{color:var(--muted);font-weight:400}
-.panel h2 .right a.btn,.pk-top a.btn{text-decoration:none}
-@media (min-width:1300px){ body.peek-open main.press-main{margin-right:560px} }   /* 옆 보기(css/rent.css .peek)가 열리면 표를 왼쪽으로 좁힘 — 대관 규정 화면과 같게 */
+.pa-who small{color:var(--muted);font-weight:400}
+.panel h2 .right a.btn{text-decoration:none}
+.pa-t th.pa-go,.pa-t td.pa-go{width:36px;text-align:center;padding-top:2px;padding-bottom:2px}
+.pa-whos{display:flex;flex-direction:column;gap:2px;font-size:var(--fs-13-5);color:var(--ink)}
+.pa-pick{grid-column:1/-1}
+.pa-pick[hidden]{display:none}
+.pr-f .dbox{position:relative;display:block}
+.pr-f .dbox .dtxt{box-sizing:border-box;width:100%;min-height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-7);padding:0 8px;font:var(--fs-13-5) var(--sans);color:var(--ink);background:var(--white);cursor:pointer;font-variant-numeric:tabular-nums}
+.pr-f .dbox .dtxt:not([readonly]){cursor:text}
+.pr-f .dbox .dpick{position:absolute;left:0;bottom:0;width:1px!important;height:1px!important;min-width:0!important;opacity:0;pointer-events:none;border:0;padding:0}
 
