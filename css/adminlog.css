@@ -1,0 +1,23 @@
+/* 관리자 접속 기록 (adminlog.html · js/adminlog.js · 2026-12-08): 보기만 하는 표 — 머리줄 · 칸 · 버튼 모양은 css/prep.css · css/menu.css 공통 그대로, 여기는 표와 자리만 */
+main.al-main{display:block;max-width:1200px}
+.al-q{height:var(--field-h);width:280px;max-width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;font:400 var(--fs-14) var(--sans);color:var(--ink)}
+.err{color:var(--alert);font-size:var(--fs-13);margin:0 0 8px}
+.tw{overflow-x:auto}
+.al-t{width:100%;border-collapse:collapse;font-size:var(--fs-13-5);line-height:1.55}
+.al-t th{background:var(--pine);color:var(--white);font-weight:600;text-align:left;padding:8px 10px;white-space:nowrap}
+.al-t td{padding:9px 10px;border-bottom:1px solid var(--yellow-91a);vertical-align:top}
+.al-t tbody tr:nth-child(even) td{background:var(--card-2)}
+.al-t td.c-at,.al-t td.c-ph{white-space:nowrap;font-variant-numeric:tabular-nums}
+.al-t td.c-why{min-width:240px;white-space:pre-wrap;overflow-wrap:anywhere}
+.al-t td.empty{text-align:center;color:var(--muted);padding:24px}
+/* 휴대폰: 한 기록 = 카드 한 장 · 칸 이름을 앞에 */
+@media (max-width:700px){
+  .al-q{width:100%}
+  .panel h2 .right{margin-left:0;width:100%}
+  .al-t thead{display:none}
+  .al-t,.al-t tbody,.al-t tr,.al-t td{display:block;width:100%;box-sizing:border-box}
+  .al-t tr{border:1px solid var(--line);border-radius:var(--r-8);margin:0 0 8px;padding:8px 10px;background:var(--card)}
+  .al-t td,.al-t tbody tr:nth-child(even) td{border:0;padding:2px 0;background:none}
+  .al-t td[data-l]::before{content:attr(data-l) " ";color:var(--muted);font-size:var(--fs-12)}
+  .al-t td.c-why{min-width:0}
+}

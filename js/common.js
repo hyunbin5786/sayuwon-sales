@@ -607,6 +607,56 @@ const SY_TEAM = (function(){
   return Object.freeze({ID, EXEMPT, list, of, set, isLead, setLead, isAdmin, setAdmin, admin, pageKey, need, ok, known, check, pool, mine, take:fromItems});   // take([teamdb 줄]) = 이 창에서 방금 저장한 팀 자료로 내 팀을 바로 맞춤
 })();
 
+// ===== 관리자 접속 확인 · 관리자 접속 기록 (2026-12-08 운영팀 「관리자로 로그인하면 팝업으로 실제 로그인한 사람의 이름 · 연락처 · 이유를 적게 · 이것을 볼 수 있는 메뉴도」) =====
+//  관리자(SY_TEAM.admin)로 로그인하면 어느 화면에서든 확인 창이 뜸 — 실제 쓰는 사람의 이름 · 연락처 · 관리자로 접속한 이유를 적어야 닫힘(× · Esc 없음 · 뒤 화면은 못 누름 · 「로그아웃」은 됨)
+//  로그인 한 번에 한 번: 적은 것을 이 브라우저에 「이름|로그인 시각」(sy_adm_ok)으로 기억 — 다시 로그인하면(sy_user 의 at 이 바뀜) 다시 물음
+//  저장 = calls 설정 줄 admlogYYYYMM (달마다 한 줄 · 통화 구분 「관리자접속」 · 수정 기록 칸 {log:[{at, acct 관리자 계정 이름, name, phone, why}]}) — 줄이지 않고 쌓기만 함 · 서버 코드는 그대로
+//  보기 = 기타 설정 › 관리자 접속 기록 (adminlog.html · js/adminlog.js) — 읽기 SY_ADMLOG.rows(items) (최근 것부터)
+//  화면에서 받는 방식이다(서버는 로그인만 확인) · 고친 기록 자체는 그 화면의 수정 기록에 관리자 계정 이름으로 남고, 누가 그 계정을 썼는지는 이 기록의 시각으로 찾음
+const SY_ADMLOG = (function(){
+  const KEY='sy_adm_ok', TYPE='관리자접속', isRow = x => !!x && /^admlog\d{6}$/.test(String(x.id||'')) && !x.deleted;
+  const rows = items => (items||[]).filter(isRow).flatMap(x=>{ try{ const h=JSON.parse(x.history||'null'); return (h && Array.isArray(h.log)) ? h.log : []; }catch(_){ return []; } }).filter(e=>e && e.at).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  const stamp = () => { const u=SY.user()||{}; return (u.name||'')+'|'+(u.at||''); };
+  const done = () => SY.readJSON(KEY, '')===stamp();
+  async function add(e){ const now=new Date(), id='admlog'+now.getFullYear()+String(now.getMonth()+1).padStart(2,'0'), iso=now.toISOString(), me=(SY.user()||{}).name||'';
+    const j=await SY.list(), L=(SY.live && SY.live.apply) ? SY.live.apply(j.items||[]) : (j.items||[]), it=L.find(x=>x.id===id && !x.deleted);
+    let h=null; try{ h=JSON.parse((it && it.history)||'null'); }catch(_){} h=(h && Array.isArray(h.log)) ? h : {log:[]};
+    h.log.push({at:iso, acct:me, ...e});
+    const item={...(it||{}), id, callType:TYPE, saved:(it && it.saved)||iso, takenBy:(it && it.takenBy)||me, owner:'', summary:`관리자 접속 기록 ${id.slice(6,10)}-${id.slice(10)} · ${h.log.length}건`, history:JSON.stringify(h)};
+    delete item.date; delete item.org;
+    await SY.call({action:'put', item}); try{ if(SY.live && SY.live.post) SY.live.post({t:'put', item}); }catch(_){} }
+  const FLD='width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;height:var(--field-h);font:400 var(--fs-14) var(--sans);color:var(--ink);background:var(--white)';
+  const LAB='display:flex;flex-direction:column;gap:4px;margin:0 0 12px;font:400 var(--fs-12-5) var(--sans);color:var(--muted);text-align:left';
+  const close = () => { const d=document.getElementById('syAdmAsk'); if(!d) return; d.remove(); document.documentElement.style.overflow=''; [...document.body.children].forEach(c=>{ if(c.dataset && c.dataset.syAdmInert){ c.inert=false; delete c.dataset.syAdmInert; } }); };
+  function show(){ if(document.getElementById('syAdmAsk') || !document.body) return;
+    const d=document.createElement('div'); d.id='syAdmAsk';
+    d.setAttribute('style','position:fixed;inset:0;z-index:99998;background:var(--overlay);display:flex;align-items:center;justify-content:center;padding:16px;font-family:var(--sans)');
+    d.innerHTML='<form role="dialog" aria-modal="true" aria-labelledby="syAdmT" style="background:var(--card);border:1px solid var(--line);border-radius:var(--r-12);padding:22px 22px 18px;max-width:420px;width:100%;box-sizing:border-box;box-shadow:var(--shadow-5);max-height:100%;overflow:auto">'
+      +'<h2 id="syAdmT" style="font:600 var(--fs-18) var(--serif);color:var(--ink);margin:0 0 16px">관리자 접속 확인</h2>'
+      +`<label style="${LAB}">이름<input id="syAdmName" style="${FLD}" maxlength="30" autocomplete="off" data-ime="ko"></label>`
+      +`<label style="${LAB}">연락처<input id="syAdmPhone" type="tel" data-tel style="${FLD}" maxlength="20" inputmode="tel" placeholder="010-0000-0000" autocomplete="off"></label>`
+      +`<label style="${LAB}">관리자로 접속한 이유<textarea id="syAdmWhy" style="${FLD};height:84px;padding:8px 10px;line-height:1.5;resize:vertical" maxlength="500"></textarea></label>`
+      +'<p id="syAdmErr" role="alert" style="margin:0 0 10px;min-height:1.4em;font-size:var(--fs-13);color:var(--alert);text-align:left"></p>'
+      +'<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" id="syAdmOut">로그아웃</button><button type="submit" class="btn primary" id="syAdmOk">확인</button></div></form>';
+    [...document.body.children].forEach(c=>{ if(!c.inert && c.id!=='toast'){ c.inert=true; c.dataset.syAdmInert='1'; } });   // 뒤 화면은 누르지도 · 키보드로 가지도 못함
+    document.body.appendChild(d); document.documentElement.style.overflow='hidden';
+    const g=id=>d.querySelector('#'+id), err=g('syAdmErr'); d.addEventListener('input', ()=>{ err.textContent=''; });
+    g('syAdmOut').onclick=()=>{ ['sy_user','sayuwon_owner','sy_sender','sy_dash_cache','sy_mv_cache'].forEach(k=>{ try{ localStorage.removeItem(k); }catch(_){} }); location.href=(/\/document\//.test(location.pathname) ? '../' : './'); };
+    d.querySelector('form').addEventListener('submit', async e=>{ e.preventDefault();
+      const name=g('syAdmName').value.trim(), pv=g('syAdmPhone').value.trim(), phone=SY.telBlank(pv) ? '' : SY.fmtPhone(pv), why=g('syAdmWhy').value.trim();
+      if(!name){ err.textContent='이름을 적어 주세요.'; g('syAdmName').focus(); return; }
+      if(SY.digits(phone).length<9){ err.textContent='연락처를 적어 주세요.'; g('syAdmPhone').focus(); return; }
+      if(!why){ err.textContent='관리자로 접속한 이유를 적어 주세요.'; g('syAdmWhy').focus(); return; }
+      const ok=g('syAdmOk'); ok.disabled=true; err.textContent='';
+      try{ await add({name, phone, why}); SY.writeJSON(KEY, stamp()); close(); }
+      catch(ex){ err.textContent = ex && ex.code==='bad_key' ? '로그인이 맞지 않습니다. 로그아웃한 뒤 다시 로그인해 주세요.' : '저장하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'; ok.disabled=false; } });
+    setTimeout(()=>{ try{ g('syAdmName').focus(); }catch(_){} }, 0); }
+  const check = () => { if(window.parent!==window) return; if(SY.user() && SY_TEAM.admin() && !done()) show(); else close(); };
+  if(SY.user()){ document.addEventListener('sy-teams', check); window.addEventListener('storage', e=>{ if(!e.key || e.key===KEY || e.key==='sy_user') check(); });   // 다른 탭에서 적었으면 이 탭의 창도 닫힘
+    if(document.body) check(); else document.addEventListener('DOMContentLoaded', check); }
+  return Object.freeze({rows, isRow, done, check});
+})();
+
 // ===== 스켈레톤 모양 (2026-11-27 · SY.skel 이 만드는 것) — 모든 화면이 이 파일을 읽으므로 여기서 직접 넣음 =====
 //  색은 화면 바탕(#f6f4ee) · 선(#dfdace) 사이의 회색 · 크기는 em (글자 크기 조절을 따라감) · 0.18초 뒤에야 보임(금방 끝나는 요청에서 번쩍이지 않게) · 움직임 줄이기 설정이면 반짝임을 멈춤 · 인쇄 · 이미지 저장 자리에는 안 나옴
 (function(){
