@@ -421,5 +421,17 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-rosn .wk-at{margin:0}
 .wk-rosnone{margin:14px 0;text-align:center;color:var(--muted);font-size:var(--fs-13)}
 /* 설정 창 「구분 · 팀 기본 구분」: 구분 목록 아래 팀마다 기본 구분 (2026-12-09) */
-.wk-teampos{margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--line)}
-.wk-teampos:empty{display:none}
+/*  같은 날 운영팀 「좀 더 보기좋게」: 두 묶음을 옅은 상자로 나누고 작은 제목 · 팀 기본 구분과 구분 목록은 두 줄로(구분은 위에서 아래로 읽고 앞에 순서 번호) · 휴대폰은 한 줄 */
+.wk-pzg{margin:0 0 12px;padding:12px 14px 14px;background:var(--card-2);border:1px solid var(--line);border-radius:var(--r-8)}
+.wk-pzg:last-child{margin-bottom:0}
+.wk-pzg:has(> .wk-teampos:empty){display:none}
+.wk-subh{margin:0 0 10px;font:700 var(--fs-13) var(--sans);color:var(--ink)}
+.wk-teampos .wm-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 22px;margin:0}
+.wk-teampos .wm-row > span:first-child{width:auto;min-width:72px;max-width:45%;font-weight:600}
+.wk-teampos .wm-row > .sy-sel{max-width:none}
+.wk-teampos p.empty{margin:0;padding:4px 0;text-align:left}
+.wk-pos2{display:block;column-count:2;column-gap:22px;counter-reset:wkpos}
+.wk-pos2 li{break-inside:avoid;margin:0 0 6px;counter-increment:wkpos}
+.wk-pos2 li::before{content:counter(wkpos);flex:none;width:18px;text-align:right;font-size:var(--fs-12);color:var(--muted);font-variant-numeric:tabular-nums}
+.wk-pzg .wk-addrow{margin-top:6px;max-width:calc(50% - 11px);padding-left:22px;box-sizing:border-box}
+@media (max-width:700px){ .wk-teampos .wm-list{grid-template-columns:1fr} .wk-pos2{column-count:1} .wk-pzg .wk-addrow{max-width:none} }
