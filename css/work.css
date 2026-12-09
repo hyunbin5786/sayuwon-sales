@@ -420,3 +420,6 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-rosg.off dt,.wk-rosn.off{color:var(--muted)}
 .wk-rosn .wk-at{margin:0}
 .wk-rosnone{margin:14px 0;text-align:center;color:var(--muted);font-size:var(--fs-13)}
+/* 설정 창 「구분 · 팀 기본 구분」: 구분 목록 아래 팀마다 기본 구분 (2026-12-09) */
+.wk-teampos{margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.wk-teampos:empty{display:none}
