@@ -52,6 +52,10 @@
   //  eWho = 저장하면 이 기사가 달려 있을 기자들 [{id, name, media}] (새 기자는 id 없이 · 저장할 때 리스트에 만들어짐)
   const M=$('#editModal'), F=$('#eForm'); let cur=null, orig='', eWho=[];
   const artsOf = r => { let a=[]; try{ a=JSON.parse(r.arts||'[]'); }catch(_){ a=[]; } return (Array.isArray(a)?a:[]).filter(x=>x && /^https?:\/\//.test(String(x.u||''))); };
+  // 새 기자 칸 (2026-12-09): 이름 · 매체 · 휴대폰 · 이메일 + 매체 구분 · 직위 · 기사 구분 · 메모 — 매체 구분은 리스트에서 같은 매체의 기자가 가진 값(가장 많은 것)으로 저절로 채움(손으로 고치면 그대로 둠)
+  const BEATS = ['여행 · 레저','호텔 · 유통','문화 · 공연','미술 · 건축 · 디자인','라이프스타일 · 리빙','패션 · 뷰티','푸드 · 와인','경제 · 산업','사회 · 지역','연예 · 스포츠','정치 · 국제','확인 필요'];   // js/press.js 의 BEATS 와 같은 목록 — 바꾸면 둘 다
+  function catOf(media){ const k=SY.key(media||''); if(!k) return ''; const n=new Map(); rows.forEach(r=>{ if(r.cat && SY.key(r.media||'')===k) n.set(r.cat, (n.get(r.cat)||0)+1); }); return [...n.entries()].sort((x,y)=>y[1]-x[1]).map(x=>x[0])[0]||''; }
+  function catAuto(){ const c=F.querySelector('.pn-nc'), m=F.querySelector('.pn-nm'); if(!c || !m) return; if(c.value && !c.dataset.auto) return; const v=catOf(m.value); c.value=v; if(v) c.dataset.auto='1'; else delete c.dataset.auto; }
   function reps(q){ q=String(q||'').trim(); const a=cur, mk=r=>SY.fuzzy(r.media||'', a.m||''), has=new Set(eWho.map(w=>w.id)); const L=rows.filter(r=>!has.has(r.id));
     if(q) return L.map(r=>[SY.fuzzy([r.name, r.media].join(' '), q), r]).filter(x=>x[0]).sort((x,y)=>y[0]-x[0]).slice(0, 8).map(x=>x[1]);
     if(a.by){ const same=L.filter(r=>SY.key(r.name)===SY.key(a.by)).sort((x,y)=>mk(y)-mk(x)); if(same.length) return same.slice(0, 8); }
@@ -61,7 +65,7 @@
   const whoHTML = () => eWho.map((w,i)=>`<span class="pa-who"><span>${esc(w.name||'(이름 없음)')} <small>${esc(w.media||'')}${w.id?'':' · 새 기자'}</small></span><span class="pa-whob">${w.id ? SY.openIcon('', {href:'press.html?open='+encodeURIComponent(w.id), label:'기자 리스트에서 보기', sm:1}) : ''}<button type="button" class="btn sm" data-rm="${i}">빼기</button></span></span>`).join('');
   function whoPaint(q){ $('#eWho').innerHTML=whoHTML(); F.querySelector('.pn-opts').innerHTML=optsHTML(reps(q==null ? F.querySelector('.pn-q').value : q)); F.querySelector('.pn-new').hidden=true; const s=$('#e_st'); if(s) s.closest('.pr-f').hidden=eWho.length>0; }
   const eVal = () => ({u:$('#e_u').value.trim(), t:$('#e_t').value.trim(), m:$('#e_m').value.trim(), d:$('#e_d').value||'', st:$('#e_st') ? $('#e_st').value : 'new'});
-  const eKey = () => { const v=eVal(); return JSON.stringify([v.u, v.t, v.m, v.d, v.st, eWho.map(w=>w.id||('+'+w.name+'/'+w.media))]); };
+  const eKey = () => { const v=eVal(); return JSON.stringify([v.u, v.t, v.m, v.d, v.st, eWho.map(w=>w.id||JSON.stringify(w))]); };
   const eDirty = () => $('#eSave').classList.toggle('dirty', !!cur && eKey()!==orig);
   function openEdit(u){ const a=arts.find(x=>x.u===u); if(!a) return; cur=a; eWho=a.who.map(w=>({...w}));
     F.innerHTML=`<div class="pr-form">`
@@ -71,20 +75,27 @@
       + `<label class="pr-f"><span>날짜</span><input id="e_d" type="date" value="${esc(a.d)}"></label>`
       + `<div class="pr-f pr-f-memo"><span>기자${a.by && !a.who.length ? ` <small class="pa-by">기사에 적힌 이름: ${esc(a.by)}</small>` : ''}</span><div class="pa-whos" id="eWho"></div>`
         + `<div class="pn-pick"><input type="search" class="pn-q" placeholder="기자 이름 · 매체로 찾아 달기" aria-label="기자 찾기" data-ime="ko" autocomplete="off"><div class="pn-opts"></div>`
-        + `<div class="pn-new" hidden><label class="pr-f"><span>이름</span><input class="pn-nn" value="${esc(a.by||'')}" data-ime="ko" autocomplete="off"></label><label class="pr-f"><span>매체</span><input class="pn-nm" value="${esc(a.m||'')}" data-ime="ko" autocomplete="off"></label><div class="dm-btns"><button type="button" class="btn sm" data-newgo>더하기</button></div></div></div></div>`
+        + `<div class="pn-new" hidden><label class="pr-f"><span>이름</span><input class="pn-nn" value="${esc(a.by||'')}" data-ime="ko" autocomplete="off"></label><label class="pr-f"><span>매체</span><input class="pn-nm" value="${esc(a.m||'')}" data-ime="ko" autocomplete="off"></label>`
+          + `<label class="pr-f"><span>휴대폰</span><input class="pn-np" type="tel" data-tel inputmode="tel" autocomplete="off" placeholder="010-0000-0000"></label><label class="pr-f"><span>이메일</span><input class="pn-ne" type="email" autocomplete="off" spellcheck="false"></label>`
+          + `<label class="pr-f"><span>매체 구분</span><input class="pn-nc" data-ime="ko" autocomplete="off"></label><label class="pr-f"><span>직위 · 소속</span><input class="pn-ns" data-ime="ko" autocomplete="off"></label>`
+          + `<div class="pr-f pr-f-beat"><span>기사 구분</span><div class="pr-beats">${BEATS.map(b=>`<label class="pr-bk"><input type="checkbox" class="pn-nb" value="${esc(b)}"><span>${esc(b)}</span></label>`).join('')}</div></div>`
+          + `<label class="pr-f pr-f-memo"><span>메모</span><textarea class="pn-nt" rows="2" data-ime="ko"></textarea></label>`
+          + `<div class="dm-btns"><button type="button" class="btn sm" data-newgo>더하기</button></div></div></div></div>`
       + (a.st==='on' ? '' : `<label class="pr-f"><span>상태</span><select class="sy-sel" id="e_st"><option value="new"${a.st==='new'?' selected':''}>정하기 전</option><option value="no"${a.st==='no'?' selected':''}>아님</option></select></label>`)
       + `</div>`;
     SY.enhanceDates(F); whoPaint(''); orig=eKey(); eDirty(); $('#eSave').disabled=false; M.hidden=false; M.querySelector('.pr-win').focus(); }
   function closeEdit(){ M.hidden=true; cur=null; eWho=[]; F.innerHTML=''; $('#eSave').classList.remove('dirty'); }
-  F.addEventListener('input', e=>{ if(e.target.classList.contains('pn-q')) F.querySelector('.pn-opts').innerHTML=optsHTML(reps(e.target.value)); eDirty(); });
+  F.addEventListener('input', e=>{ if(e.target.classList.contains('pn-nm')) catAuto(); if(e.target.classList.contains('pn-nc')) delete e.target.dataset.auto; if(e.target.classList.contains('pn-q')) F.querySelector('.pn-opts').innerHTML=optsHTML(reps(e.target.value)); eDirty(); });
   F.addEventListener('change', e=>{ const t=e.target;
-    if(t.name==='ePid'){ if(t.value==='+'){ F.querySelector('.pn-new').hidden=false; F.querySelector('.pn-nn').focus(); return; }
+    if(t.name==='ePid'){ if(t.value==='+'){ F.querySelector('.pn-new').hidden=false; catAuto(); F.querySelector('.pn-nn').focus(); return; }
       const r=rows.find(x=>x.id===t.value); if(r){ eWho.push({id:r.id, name:String(r.name||''), media:String(r.media||'')}); F.querySelector('.pn-q').value=''; whoPaint(''); } }
     eDirty(); });
   F.addEventListener('click', e=>{ const rm=e.target.closest('[data-rm]');
     if(rm){ eWho.splice(+rm.dataset.rm, 1); whoPaint(); eDirty(); return; }
-    if(e.target.closest('[data-newgo]')){ const name=F.querySelector('.pn-nn').value.trim(), media=F.querySelector('.pn-nm').value.trim(); if(!name && !media){ toast('이름이나 매체를 적어 주세요.'); return; }
-      eWho.push({id:'', name, media}); F.querySelector('.pn-q').value=''; whoPaint(''); eDirty(); } });
+    if(e.target.closest('[data-newgo]')){ const g=c=>F.querySelector(c).value.trim(), name=g('.pn-nn'), media=g('.pn-nm'); if(!name && !media){ toast('이름이나 매체를 적어 주세요.'); return; }
+      eWho.push({id:'', name, media, phone:g('.pn-np'), email:g('.pn-ne'), cat:g('.pn-nc'), pos:g('.pn-ns'), memo:g('.pn-nt'), beat:[...F.querySelectorAll('.pn-nb:checked')].map(x=>x.value).join(', ')});
+      F.querySelectorAll('.pn-new input:not([type=checkbox]), .pn-new textarea').forEach(x=>{ x.value=''; }); F.querySelectorAll('.pn-nb').forEach(x=>{ x.checked=false; }); delete F.querySelector('.pn-nc').dataset.auto;
+      F.querySelector('.pn-q').value=''; whoPaint(''); eDirty(); } });
   M.addEventListener('click', e=>{ if(e.target.closest('.win-x')) closeEdit(); });
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !M.hidden) closeEdit(); });
   const fail = e => { st('저장 못 함','bad'); toast(e.code==='bad_key' ? SY.authFail() : e.code==='bad_action' ? '서버(Cloudflare)를 새 코드로 올려야 저장됩니다.' : '저장하지 못했습니다: '+(e.code||e.message), 4000); };
@@ -98,7 +109,7 @@
     try{
       const newW=eWho.filter(w=>!w.id);   // 새 기자 → 리스트에 먼저 만듦 (기사는 아래에서 함께 넣음)
       if(newW.length){ let ord=rows.reduce((m,x)=>Math.min(m, +x.ord||0), 0);
-        const list=newW.map(w=>({list:'새 기사', cat:'', media:w.media, name:w.name, pos:'', phone:'', email:'', memo:'', beat:'', arts:'', ord:--ord})), j=await SY.call({action:'pressSave', rows:list});
+        const list=newW.map(w=>({list:'새 기사', cat:w.cat||'', media:w.media, name:w.name, pos:w.pos||'', phone:w.phone||'', email:w.email||'', memo:w.memo||'', beat:w.beat||'', arts:'', ord:--ord})), j=await SY.call({action:'pressSave', rows:list});
         newW.forEach((w,i)=>{ w.id=(j.ids||[])[i]||''; if(w.id) rows.push({...list[i], id:w.id}); }); }
       const T=new Set(eWho.map(w=>w.id).filter(Boolean)), ids=new Set([...a.who.map(w=>w.id), ...T]), out=[];
       ids.forEach(id=>{ const r=rows.find(x=>x.id===id); if(!r) return; const A=artsOf(r), old=A.find(x=>x.u===a.u), rest=A.filter(x=>x.u!==a.u && x.u!==v.u);

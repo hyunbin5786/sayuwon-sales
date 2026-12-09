@@ -86,6 +86,7 @@ main.press-main{display:block;max-width:none}
 .pn-o small{color:var(--muted);font-size:var(--fs-12)}
 .pn-new{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin:6px 0 0}
 .pn-new[hidden]{display:none}
+.pn-new .pr-f-beat,.pn-new .pr-f-memo,.pn-new .dm-btns{grid-column:1/-1}
 .pn-pick .dm-btns{margin-top:10px}
 @media (max-width:700px){ .pn-h{flex-wrap:wrap} .pn-t{flex:1 1 100%} .pn-new{grid-template-columns:minmax(0,1fr)} .pn-list{max-height:none} }
 @media (max-width:700px){ .pr-arts{gap:14px} .pr-art{grid-template-columns:minmax(0,1fr) 28px auto} .pr-art .pr-a-t,.pr-art .pr-a-u{grid-column:1/-1} }
