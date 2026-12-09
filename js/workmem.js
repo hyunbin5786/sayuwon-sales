@@ -53,6 +53,7 @@
   //  설정 창 안에 끼우기 (근무일정표)
   async function mount(root, o){ o=o||{}; only=''; host=null; D=null; if(!(await pull(true))) return false; host=root; hostCb=o.onDirty||null; hostErr=o.onErr||null; root.setAttribute('data-wmhost', '1'); ['mem', 'team', 'type'].forEach(paint); return true; }
   const unmount=()=>{ if(host){ host.removeAttribute('data-wmhost'); host=null; hostCb=hostErr=null; D=null; } };
+  const setPos=L=>{ if(!host || !D || !Array.isArray(L)) return; POS=L; paint('mem'); paint('team'); };   // 설정 창에서 구분을 고치는 중이면 그 목록으로
   const isDirty=()=>!!(host && D && snap()!==base);
   const IN='#wmWin,[data-wmhost]';
   document.addEventListener('change', e=>{ const t=e.target; if(!D || !t.closest || !t.closest(IN)) return; const d=t.dataset;
@@ -87,5 +88,5 @@
     try{ await commit(); D=null; api.close(); document.dispatchEvent(new CustomEvent('sy-wm')); }
     catch(x){ err(x.message); }
     finally{ b.disabled=false; } }
-  window.SY_WM={open, mount, unmount, isDirty, commit};
+  window.SY_WM={open, mount, unmount, isDirty, commit, setPos};
 })();
