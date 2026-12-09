@@ -127,7 +127,23 @@ const opsYmAdd = (ym, n) => { const [y,m]=String(ym).split('-').map(Number), d=n
 const opsWorkLastMon = ym => { const [y,m]=String(ym).split('-').map(Number), d=new Date(y, m, 0); while(d.getDay()!==1) d.setDate(d.getDate()-1); return opsYmd(d); };
 //  구분은 이름마다 하나 (2026-12-01 운영팀 「봉정 1과 2는 나누어지지 않아」 — 예전의 봉정 두 줄(bj1 · bj2)처럼 같은 이름이 둘이면 첫 것으로 합침)
 const opsWorkUniq = P => { const seen=new Set(); return (P||[]).filter(p=>{ const k=String(p && p.name||'').trim(); if(!k || seen.has(k)) return false; seen.add(k); return true; }); };
-const opsWorkPos = cfg => (cfg && Array.isArray(cfg.pos) && cfg.pos.length) ? opsWorkUniq(cfg.pos) : OPS_WORK_POS;
+//  2026-12-09 운영팀 「전체 팀에서 다 공유 · 구분은 이렇게」: 설정의 구분 목록을 새 목록으로 — 설정 줄 workcfg 의 posv 가 2 가 아니면(새 목록으로 한 번도 저장하지 않았으면) 예전 목록(cfg.pos)을 읽지 않고 아래 새 기본을 씀
+//   이미 만든 달의 구분은 그 달 줄(W.pos)에 있어 그대로 · 설정을 저장하면 posv 2 와 함께 그 목록이 남음(예전 목록은 pos0 에)
+const OPS_WORK_POS2 = [{id:'office', name:'사무실'}, {id:'chi', name:'치허문'}, {id:'gok', name:'곡신문'}, {id:'guide', name:'해설사'}, {id:'mabang', name:'몽몽마방'}, {id:'chabang', name:'몽몽차방'}, {id:'gagabb', name:'가가빈빈'}, {id:'hyunam', name:'현암'}, {id:'sadam', name:'사담'}, {id:'sumok', name:'수목'}, {id:'mihwa', name:'미화'}];
+const opsWorkPos = cfg => (cfg && cfg.posv===2 && Array.isArray(cfg.pos) && cfg.pos.length) ? opsWorkUniq(cfg.pos) : OPS_WORK_POS2;
+// ===== 근무 기본 (2026-12-09 운영팀 「팀별 기본 구분 · 같은 팀 안에서도 사람마다 · 사람 근무유형」 · 넣는 창 js/workmem.js SY_WM — 멤버관리 · 근무일정표가 같이 씀) =====
+//  설정 줄 workmem (통화 구분 「근무일정설정」 · 서버 코드 그대로) {types:[{id, name, in, out}], teamPos:{팀 id:구분 id}, by:{이름:{pos:구분 id, type:근무유형 id, days:[요일 0=일 … 6=토]}}, log}
+//   근무유형 = 출근 · 퇴근 시각 한 쌍(이름은 선택) · 처음 넷은 예전 「팀 근태 보드」의 시간대 · 사람의 기본 구분 = 그 사람 것(by.pos) → 없으면 그 사람 팀의 기본(teamPos)
+//   근무 요일(days)을 정하지 않은 사람은 모든 요일 — 근무 규칙 창의 처음 값(js/work.js ruleOpen)과 그 사람의 출퇴근 시각(opsAttDef · js/att.js DEF · js/work.js effOf)이 읽음
+const OPS_WM_ID = 'workmem', OPS_WM_CT = '근무일정설정';
+const OPS_WM_TYPES = [{id:'A', name:'', in:'08:00', out:'18:00'}, {id:'B', name:'', in:'08:30', out:'18:30'}, {id:'C', name:'', in:'09:00', out:'18:00'}, {id:'D', name:'', in:'08:00', out:'17:00'}];
+const opsWmOkT = t => /^\d{2}:\d{2}$/.test(String(t||'')) ? String(t) : '';
+const opsWmTypes = h => { const L=(h && Array.isArray(h.types) ? h.types : []).filter(t=>t && t.id && opsWmOkT(t.in) && opsWmOkT(t.out)); return L.length ? L : OPS_WM_TYPES; };
+const opsWmTypeLab = t => `${String(t.name||'').trim() ? String(t.name).trim()+' · ' : ''}${t.in}–${t.out}`;
+const opsWmOf = (h, name) => { const o=(h && h.by && h.by[name])||{}; return {pos:String(o.pos||''), type:String(o.type||''), days:Array.isArray(o.days) ? o.days.filter(w=>w>=0 && w<=6) : null}; };
+const opsWmTeamPos = (h, teamH, name) => { const T=(h && h.teamPos)||{}; for(const id of SY_TEAM.of(teamH, name)){ if(T[id]) return String(T[id]); } return ''; };
+const opsWmPos = (h, teamH, name) => opsWmOf(h, name).pos || opsWmTeamPos(h, teamH, name);
+const opsWmTime = (h, name) => { const k=opsWmOf(h, name).type, t=k && opsWmTypes(h).find(x=>x.id===k); return t ? {in:t.in, out:t.out} : {in:'', out:''}; };
 //  달 줄을 읽을 때 같은 이름의 구분을 하나로 (2026-12-01 · 봉정 두 줄 → 한 줄): 둘째 것(예전 기본 bj2 포함)의 이름들을 첫 것으로 옮기고 휴무 규칙의 기본 자리도 · 다음에 저장할 때 합친 모양으로 남음 (이름은 하나도 버리지 않음)
 function opsWorkNorm(W, cfg){ if(!W) return W;
   const P0=(Array.isArray(W.pos) && W.pos.length) ? W.pos : (cfg && Array.isArray(cfg.pos) && cfg.pos.length) ? cfg.pos : OPS_WORK_POS, first={}, map={}, P=[];
@@ -173,16 +189,16 @@ const OPS_LV_HALF = ['오전 반차', '오후 반차', '반반차'];   // 하루
 function opsLeaves(items){ return (items||[]).filter(it=>!it.deleted && it.callType==='휴가').map(it=>{ let h=null; try{ h=JSON.parse(it.history||'null'); }catch(_){}
   return h && !h.cancel && h.name && h.d1 ? {...h, id:it.id, d2:(h.d2 && h.d2>=h.d1) ? h.d2 : h.d1} : null; }).filter(Boolean).sort((a,b)=>a.d1.localeCompare(b.d1) || String(a.name).localeCompare(String(b.name), 'ko')); }
 const opsLeaveOn = (L, name, d) => (L||[]).find(x=>x.name===name && x.d1<=d && d<=x.d2) || null;
-const OPS_ATT_CAT = SY_AUTO.listOf('attout');   // 나의 할일 구분 — 퇴근 찍기 · 휴가 과업(승인신청서 · 출장 신청서 …) (2026-12-03 운영팀 「구분은 근태로」 · js/work.js ATT_CAT 과 같게)
+const OPS_ATT_CAT = SY_AUTO.listOf('근태');   // 나의 할일 구분 — 퇴근 찍기 · 휴가 과업(승인신청서 · 출장 신청서 …) (2026-12-03 운영팀 「구분은 근태로」 · js/work.js ATT_CAT 과 같게)
 const OPS_ATT_IN = '08:00';   // 출근 = 그날 처음 접속(로그인) 때 이 시각으로 · 실제 시각은 login (2026-12-02 운영팀 「8시 출근이어서 8시로 우선은」 · js/att.js ATT_IN 과 같게)
 //  기본 출근 · 퇴근 시각 = 근무일정표 「기본 설정」(workcfg 의 attIn · attOut · 2026-12-03) — 없으면 08:00 · 18:00
 //  name · d 를 주면 그 사람 그날의 시각 (2026-12-04 운영팀 「출근시간이 매일 달라지는 사람 · 개인 설정 · 근무일정표에서 그날 시각」):
 //   그날 근무표 이름표의 in · out(예전 표시 숫자 (9) = 출근 9:00) → 근태 설정 줄 attp{이름 해시} {in, out} → 기본 — js/att.js DEF · js/work.js effOf 와 같은 셈
 const opsAttDef = (items, name, d) => { const h=opsAttHist(items, 'workcfg')||{}, ok=t=>/^\d{2}:\d{2}$/.test(String(t||'')) ? t : '', B={in:ok(h.attIn)||OPS_ATT_IN, out:ok(h.attOut)||'18:00'};
-  if(!name) return B; const P=opsAttHist(items, 'attp'+opsAttHash(name))||{}, O={in:'', out:''};
+  if(!name) return B; const P=opsAttHist(items, 'attp'+opsAttHash(name))||{}, O={in:'', out:''}, T=opsWmTime(opsAttHist(items, OPS_WM_ID), name);   // T = 그 사람 근무유형의 시각 (2026-12-09 · 그날 이름표 → 근무유형 → 예전 근태 설정 → 기본)
   if(d) opsWorkRows(items, String(d).slice(0,7)).forEach(r=>Object.values((r.W.cells||{})[d]||{}).forEach(L=>(L||[]).forEach(x=>{ if(!x || x.s!==name) return;
     const mk=String(x.m||'').trim().match(/^(\d{1,2})(?:\s*[:시]\s*(\d{2}))?/); O.in = O.in || ok(x.in) || (mk && +mk[1]<24 ? `${String(+mk[1]).padStart(2,'0')}:${mk[2]||'00'}` : ''); O.out = O.out || ok(x.out); })));
-  return {in:O.in||ok(P.in)||B.in, out:O.out||ok(P.out)||B.out}; };
+  return {in:O.in||T.in||ok(P.in)||B.in, out:O.out||T.out||ok(P.out)||B.out}; };
 //  출근으로 적을 시각 (2026-12-04 운영팀 「7시반~8시반 사이면 그냥 8시 · 그 이후면 8시인지 그 이후인지 묻기」): 기본 출근 + 30분(처음 08:00 → 08:30)까지는 기본 출근 시각 · 그 뒤면 null(= 근태의 묻는 창 · js/att.js askIn) — js/att.js inAt 과 같은 셈
 const opsAttInAt = (def, t) => { const m=s=>+String(s).slice(0,2)*60 + +String(s).slice(3,5); return m(t) > m(def)+30 ? null : def; };
 const opsAttHash = s => { let h=5381; for(const c of String(s)) h=((h*33)^c.codePointAt(0))>>>0; return h.toString(36); };
@@ -191,7 +207,8 @@ const opsAttHist = (items, id) => { const it=(items||[]).find(x=>x.id===id && !x
 const opsAttRec = (items, name, d) => { const h=opsAttHist(items, opsAttId(name, d)); return (h && h.days && h.days[d]) || {}; };
 function opsAttWork(items, name, d){ const R=opsWorkRows(items, String(d).slice(0,7)).filter(r=>(r.W.staff||[]).includes(name)); if(!R.length) return true;   // 그 사람이 든 근무표(팀마다 · 2026-12-03)
   return R.some(r=>Object.values((r.W.cells||{})[d]||{}).some(L=>(L||[]).some(x=>x && x.s===name))); }
-function opsAttTasks(items, name, d){ if(!name || (typeof SY_DEV!=='undefined' && SY_DEV.off('work.html'))) return [];
+function opsAttTasks(items, name, d){ return [];   // 2026-12-09 운영팀 「퇴근찍기 없애기」: 나의 할일 「퇴근 찍기」 과업을 없앰 — 부르는 곳(나의 할일 · 첫 화면 · 과업 알림)은 그대로 두고 여기서 빈 목록
+  if(!name || (typeof SY_DEV!=='undefined' && SY_DEV.off('work.html'))) return [];
   if((opsAttHist(items, 'workcfg')||{}).attOutTask===false) return [];   // 근무일정표 「알림」 의 퇴근 찍기 켜기 (2026-12-03)
   if(SY_TEAM.isAdmin(opsAttHist(items, SY_TEAM.ID)||{}, name) && !opsAttRec(items, name, d).in) return [];   // 관리자 계정은 출근 · 퇴근 찍기 과업 없음 — 직접 출근을 찍은 날만 (2026-12-08)
   if(!opsAttWork(items, name, d) && !opsAttRec(items, name, d).in) return [];
@@ -206,8 +223,9 @@ async function opsAttPunch(name, tid, from){ const o={}; new Intl.DateTimeFormat
   const h=opsAttHist(items, id)||{name, ym:d.slice(0,7), days:{}, log:[]}; h.days=h.days||{}; const r={...(h.days[d]||{})}, DF=opsAttDef(items, name, d);
   if(tid==="in" && from==="로그인" && SY_TEAM.isAdmin(opsAttHist(items, SY_TEAM.ID)||{}, name)) return it;   // 관리자 계정은 로그인해도 출근을 찍지 않음 (2026-12-08 · 여럿이 같이 쓰는 계정)
   if(tid==="out" && !r.out && name===me && window.syAtt && window.syAtt.band && window.syAtt.band(t)) return window.syAtt.punch("out");   // 기본 퇴근 ±1시간 밖이면 근태 창에서 사유를 고르게 (2026-12-03 · 저장은 그 창에서)
-  if(tid==='in'){ if(r.in || r.none) return it;   // 「출근 안 함」 한 날은 로그인해도 출근을 찍지 않음 (2026-12-04) const v=opsAttInAt(DF.in, t);
-    if(!v) return name===me && window.syAtt && window.syAtt.punch ? window.syAtt.punch('in') : it;   // 기본 출근 + 30분 뒤 = 저장하지 않고 근태의 묻는 창 (로그인 때는 화면을 다시 연 뒤 js/att.js 자동 출근이 물음)
+  if(tid==='in'){ if(r.in || r.none) return it;   // 「출근 안 함」 한 날은 로그인해도 출근을 찍지 않음 (2026-12-04)
+    let v=opsAttInAt(DF.in, t);
+    if(!v) v=t;   // 기본 출근 + 30분 뒤 = 저장하지 않고 근태의 묻는 창 (로그인 때는 화면을 다시 연 뒤 js/att.js 자동 출근이 물음)
     r.in=v; r.login=t; } else { if(r.out) return it; r.out=t; delete r.none; if(!r.in){ r.in=DF.in; r.auto=1; } } h.days[d]=r;   // 이미 찍은 퇴근은 덮지 않음 — 고치기는 근태 창에서 사유와 함께 (2026-12-02)
   const at=new Date().toISOString(); h.log=[...(h.log||[]), {at, by:me, what:`${+d.slice(5,7)}/${+d.slice(8)} ${tid==='in' ? `출근 ${r.in} (접속 ${t})` : `퇴근 ${t}`} (${from||'나의 할일'})`}].slice(-300);
   const item={...(it||{}), id, callType:'근태', saved:(it && it.saved)||at, takenBy:(it && it.takenBy)||me, owner:'', summary:`근태 ${name} ${d.slice(0,7)}`, history:JSON.stringify(h)}; delete item.date; delete item.org;

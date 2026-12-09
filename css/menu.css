@@ -575,3 +575,28 @@ header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 �
 .sy-fit.on .sy-fit-scroll thead th{position:sticky;top:0;z-index:1}
 .sy-fit.on .sy-fit-own{align-self:start;max-height:100%;overflow:auto;box-sizing:border-box}
 @media print{ .sy-fit.on{height:auto;min-height:0} .sy-fit.on .sy-fit-scroll{overflow:visible} }
+
+/* ===== 근무 기본 창 (js/workmem.js SY_WM · 2026-12-09) — 멤버마다 기본 구분 · 근무유형 · 근무 요일 / 팀 기본 구분 / 근무유형 목록 · 멤버관리 「근무 기본」 · 근무일정표 「근무유형」이 같이 씀 (설정 창 모듈 안 · 여기는 칸 자리만) ===== */
+#wmWin .sy-setwin{--set-w:880px}
+.wm-bar{margin:0 0 10px}
+.wm-tw{overflow-x:auto}
+.wm-t{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
+.wm-t th{text-align:left;padding:6px 8px;color:var(--muted);font-weight:500;border-bottom:1px solid var(--line);white-space:nowrap}
+.wm-t td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.wm-t .wm-n{font-weight:700;white-space:nowrap}
+.wm-t .sy-sel{width:100%;min-width:120px}
+.wm-t .empty,#wmWin p.empty{color:var(--muted);text-align:center;padding:18px;font-size:var(--fs-13)}
+.wm-dows{display:inline-flex;gap:4px}
+.wm-dw{position:relative;display:inline-flex}
+.wm-dw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.wm-dw span{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-7);background:var(--card);color:var(--muted);font-size:var(--fs-12)}
+.wm-dw input:checked + span{background:var(--pine-soft);border-color:var(--pine-soft);color:var(--pine);font-weight:700}
+.wm-dw input:focus-visible + span{outline:2px solid var(--pine);outline-offset:1px}
+.wm-list{display:flex;flex-direction:column;gap:8px;margin:0 0 10px}
+.wm-row{display:flex;align-items:center;gap:8px;min-width:0}
+.wm-row > span:first-child{flex:none;width:130px;font-size:var(--fs-13)}
+.wm-row > .sy-sel{flex:1;min-width:0;max-width:260px}
+.wm-ty > input{flex:1;min-width:0;max-width:140px;height:var(--field-h);box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;font:var(--fs-13) var(--sans);background:var(--white);color:var(--ink)}
+.wm-ty .sy-timesel{flex:none}
+.wm-dash{flex:none;color:var(--muted)}
+@media (max-width:700px){ .wm-t thead{display:none} .wm-t tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;padding:10px 0;border-bottom:1px solid var(--line)} .wm-t td{padding:0;border:0;min-width:0} .wm-t td.wm-n,.wm-t td:last-child,.wm-t td.empty{grid-column:1/-1} .wm-t .sy-sel{min-width:0} .wm-dows{display:flex} .wm-dw{flex:1} .wm-dw span{width:100%;height:34px} .wm-row > span:first-child{width:92px} .wm-ty{flex-wrap:wrap} .wm-ty > input{max-width:none;flex:1 1 100%} }

@@ -280,22 +280,6 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-g .wk-chip.lv,.wk-mn .wk-chip.lv{background:var(--steel-soft);border:1px solid var(--blue-85);color:var(--steel)}
 .wk-g .wk-chip.lv .wk-ct.lv,.wk-mn .wk-chip.lv .wk-ct.lv{color:var(--steel)}
 .pmodal .panel.wk-nomvwin{max-width:420px}
-/* 2열 맨 위 내 출근 · 퇴근 찍기 (2026-12-03) */
-/*  2026-12-03 운영팀 「시계처럼 조금 더 이쁘게」: 날짜 · 고치기 / 지금 시각 크게 / 출근 · 퇴근 두 칸(찍었으면 초록) / 찍기 단추 가로로 꽉 */
-.wk-punch{display:flex;flex-direction:column;gap:10px;margin:0 0 14px;padding:12px 14px 14px;background:var(--card-2);border:1px solid var(--line);border-radius:var(--r-8);font-size:var(--fs-13)}
-.wk-punch[hidden]{display:none}
-.wk-clk-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.wk-clk-date{font:600 var(--fs-14) var(--sans);color:var(--ink)}
-.wk-clk-now{text-align:center;font:700 var(--fs-34) var(--sans);color:var(--pine);font-variant-numeric:tabular-nums;letter-spacing:1px;line-height:1.1}
-.wk-clk-now small{font-size:var(--fs-18);font-weight:600;color:var(--muted);margin-left:2px}
-.wk-clk-ios{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.wk-clk-io{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-8)}
-.wk-clk-io span{font-size:var(--fs-12);color:var(--muted)}
-.wk-clk-io b{font:700 var(--fs-20) var(--sans);color:var(--muted);font-variant-numeric:tabular-nums}
-.wk-clk-io.done{background:var(--pine-soft);border-color:var(--pine-soft)}
-.wk-clk-io.done span,.wk-clk-io.done b{color:var(--pine)}
-.wk-clk-go{display:flex;gap:8px}
-.wk-clk-go .btn{flex:1}
 /* 설정 창 (2026-12-03 운영팀 「설정이랑 기본 설정 통합」 → 같은 날 공통 설정 창 SY 사이드바(헌법 열둘)로: 기본 근무 시각 · 근무자 · 구분 · 변경 사유가 사이드바 항목 · 여기는 칸 자리 · 너비만) */
 .wk-deftime{display:flex;flex-wrap:wrap;gap:8px 20px}
 .wk-deftime label{display:flex;align-items:center;gap:8px;font-size:var(--fs-13);color:var(--muted)}
@@ -403,7 +387,6 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 /* 2열: 맨 위 내 출근 · 퇴근 찍기(#attMine)는 그 자리 · 그 아래(그날 출퇴근 · 휴가 = .wk-attsc)만 상자 안에서 스크롤 (2026-12-04 운영팀 「출근찍기랑 퇴근찍기는 스크롤 안 되도록 · 12월 4일 출퇴근 부분부터 스크롤」)
    두 열(1280 위) = 상자 높이는 화면 안 그대로 · 한 열(그 아래 · 휴대폰) = 상자 높이를 머리줄 아래 화면 높이까지로 막고 그 안에서 */
 .wk-attp{display:flex;flex-direction:column;overflow:hidden;max-height:calc(100vh - var(--wk-hd,0px) - 24px);max-height:calc(100dvh - var(--wk-hd,0px) - 24px);box-sizing:border-box}
-.wk-attp > .wk-punch{flex:none}
 .wk-attsc{flex:1 1 auto;min-height:0;overflow-y:auto}
 @media (min-width:1280px){ .wk-attp{max-height:100%;overflow:hidden} }
 @media (max-width:700px){ .wk-attp{max-height:calc(100dvh - var(--wk-hd,0px))} }
@@ -417,7 +400,6 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-skl .wk-sk-sc{width:58px;align-items:center;box-sizing:border-box;height:24px}
 .wk-skl .wk-sk-now{display:flex;justify-content:center;align-items:center;height:1.1em}
 .wk-skl .wk-sk-now .sy-skel-b{height:.8em}
-.wk-skl .wk-clk-go .sy-skel-b{height:var(--btn-h);border-radius:var(--btn-r)}
 .wk-skl .wk-cd{cursor:default}
 .wk-skl .wk-cd .sy-skel-b{margin:3px auto 0}
 .wk-skl .wk-mdh .sy-skel-b{flex:none}/* 근무 규칙 · × 로 뺀 사람 줄 (흐리게 · 「되살리기」 · 2026-12-05) */
@@ -425,3 +407,16 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-rout .wk-rn{text-decoration:line-through}
 .wk-routt{text-align:center;font-size:var(--fs-12)}
 .wk-back svg{width:13px;height:13px}   /* 되살리기 화살표 = 옆 × (wk-x 28px) 와 같은 크기 (2026-12-05 운영팀 「x 에 비해 너무 커」) */
+
+/* ===== 2열: 그날 근무자 명단 (2026-12-09 운영팀 「그 날 출근자 명단만 · 휴무자만 표시」 — js/work.js attPaint) : 구분마다 이름 · 맨 아래 휴무 묶음 ===== */
+.wk-ros{margin:0;display:flex;flex-direction:column}
+.wk-rosg{display:flex;align-items:flex-start;gap:10px;padding:8px 2px;border-top:1px solid var(--line)}
+.wk-rosg:first-child{border-top:0}
+.wk-rosg dt{flex:none;width:84px;padding-top:3px;font-size:var(--fs-13);font-weight:700;color:var(--ink)}
+.wk-rosg dt small{margin-left:5px;font-weight:500;font-size:var(--fs-12);color:var(--muted)}
+.wk-rosg dd{flex:1;min-width:0;margin:0;display:flex;flex-wrap:wrap;gap:5px}
+.wk-rosn{display:inline-flex;align-items:center;gap:5px;min-height:24px;padding:1px 8px;border-radius:var(--r-6);background:var(--card-2);font-size:var(--fs-13);color:var(--ink)}
+.wk-rosn.me{font-weight:700;background:var(--pine-soft);color:var(--pine)}
+.wk-rosg.off dt,.wk-rosn.off{color:var(--muted)}
+.wk-rosn .wk-at{margin:0}
+.wk-rosnone{margin:14px 0;text-align:center;color:var(--muted);font-size:var(--fs-13)}

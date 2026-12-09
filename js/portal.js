@@ -156,6 +156,8 @@ function tmOpen(){ tmD={teams:opsTeams(teamH).map(t=>({id:t.id, name:t.name, lea
     onClose:()=>{ if(tmD && tmSnap()!==tmD.was && !confirm('저장하지 않은 수정이 있습니다. 닫을까요?')) return false; tmD=null; }});
   tmPaint().open('team'); }
 $('#teamBtn').addEventListener('click', async ()=>{ if(!teamH) await teamLoad(); tmOpen(); });
+//  근무 기본 (2026-12-09 운영팀 「사람 근무유형 · 팀별 기본 구분 — 멤버관리에서도 넣고 근무 화면에서도」): 멤버마다 기본 구분 · 근무유형 · 근무 요일 창 — 근무일정표와 같은 창 (js/workmem.js SY_WM)
+$('#wmBtn').addEventListener('click', ()=>{ if(window.SY_WM) SY_WM.open().catch(()=>{ $('#memberErr').textContent='불러오지 못했습니다. 다시 눌러 주세요.'; }); });
 document.addEventListener('input', e=>{ const i=e.target.dataset && e.target.dataset.tmi; if(i==null || !tmD) return; tmD.teams[+i].name=e.target.value; tmDirty(); });
 document.addEventListener('click', e=>{ if(!tmD || !e.target.closest('#teamSet')) return;
   const up=e.target.closest('[data-tmup]'), x=e.target.closest('[data-tmx]');
