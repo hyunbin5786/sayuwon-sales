@@ -120,8 +120,11 @@ main.press-main{display:block;max-width:none}
 .panel h2 .right a.btn{text-decoration:none}
 .pa-t th.pa-go,.pa-t td.pa-go{width:36px;text-align:center;padding-top:2px;padding-bottom:2px}
 .pa-whos{display:flex;flex-direction:column;gap:2px;font-size:var(--fs-13-5);color:var(--ink)}
-.pa-pick{grid-column:1/-1}
-.pa-pick[hidden]{display:none}
+.pa-whob{display:flex;align-items:center;gap:6px;flex:none}
+.pa-by{font-weight:400;color:var(--muted)}
+.pr-f[hidden]{display:none}
+.pa-whos:empty{display:none}
+.pa-whos + .pn-pick{margin-top:4px}
 .pr-f .dbox{position:relative;display:block}
 .pr-f .dbox .dtxt{box-sizing:border-box;width:100%;min-height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-7);padding:0 8px;font:var(--fs-13-5) var(--sans);color:var(--ink);background:var(--white);cursor:pointer;font-variant-numeric:tabular-nums}
 .pr-f .dbox .dtxt:not([readonly]){cursor:text}
