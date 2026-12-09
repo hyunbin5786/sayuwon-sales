@@ -81,7 +81,7 @@
   // ---------- 모양 (공통 값 이름만 · 버튼은 css/menu.css 의 .btn) ----------
   const st=document.createElement('style');
   //  PC 머리줄 (2026-12-03 운영팀 「출근 퇴근 찍기는 분류가 되어야 하니 분리되게 · 둥근 흰 상자 같은」): 출근 · 퇴근을 흰 상자 하나로 묶음(다른 머리줄 단추는 반투명 선 단추라 한눈에 갈림) — 상자 높이 = 머리줄 단추(30) · 안의 「퇴근 찍기」는 초록 · 찍었으면 옅은 초록 「퇴근 18:02」
-  st.textContent=`header .att-hd{flex:none;display:inline-flex;align-items:center;gap:8px;height:30px;box-sizing:border-box;margin-left:6px;padding:0 3px 0 10px;background:var(--card);border-radius:var(--r-8);box-shadow:var(--shadow-1)}
+  st.textContent=`header .att-hd{flex:none;display:inline-flex;align-items:center;gap:8px;height:30px;box-sizing:border-box;margin-left:6px;padding:0 10px;background:var(--card);border-radius:var(--r-8);box-shadow:var(--shadow-1)}
 header .att-hd:has(> .att-hin[hidden]){padding-left:3px}
 header .att-hin{flex:none;background:none;border:0;padding:0;color:var(--muted);font:500 var(--fs-13) var(--sans);cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}
 header .att-hin b{font-weight:700;margin-left:4px;color:var(--pine)}
