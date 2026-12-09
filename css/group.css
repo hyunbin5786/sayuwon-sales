@@ -1440,9 +1440,14 @@ body:has(.modal:not([hidden]),.sy-set:not([hidden])) #fakeBar{display:none}   /*
   html.my-only #myModal{padding:10px 10px 24px}
   #myModal > section > h2{flex-wrap:wrap;gap:8px;align-items:center}
   #myModal > section > h2 > .row-btns{margin-left:auto}
+  /* 닫기 × 는 「새로고침 · 설정」과 같은 줄 · 같은 높이에 · 창 안쪽 오른쪽 끝에 맞춤 (2026-12-09 운영팀 「닫기 버튼 위치가 이상해」 — 공통 규칙의 top 6 · right 9 는 이 창의 여백과 맞지 않아 × 만 조금 내려가고 옆으로 어긋났음) */
+  #myModal > section > h2{position:relative}
+  #myModal > section > h2:has(.win-x.in-row){padding-right:calc(var(--btn-h) + 8px)}
+  #myModal > section > h2 button.win-x.in-row{top:0;right:0}
   #myModal .my-tabs{display:none}   /* 휴대폰: 탭 대신 구분 드롭다운 (#myTabSel) */
-  #myModal .my-tabsel{order:3;display:flex;align-items:center;gap:10px;width:100%;font:600 var(--fs-15) var(--sans);color:var(--muted)}
-  #myModal .my-tabsel select{flex:1;min-width:0;height:46px;border:1px solid var(--line);border-radius:var(--r-10);background:var(--white);padding:0 12px;font:700 var(--fs-17) var(--sans);color:var(--ink)}
+  /* 2026-12-09 운영팀 「구분 오늘까지의 글씨가 너무 커 · 구분은 가로로 화면에 꽉 채워지게」: 글자 17 굵게 → 14 · 높이 46 → 보통 단추 높이 · 제목 줄이 × 자리로 비워 둔 오른쪽 여백만큼 넓혀 창 오른쪽 끝까지 */
+  #myModal .my-tabsel{order:3;display:flex;align-items:center;gap:8px;flex:none;width:calc(100% + var(--btn-h) + 8px);margin-right:calc(-1 * (var(--btn-h) + 8px));font:500 var(--fs-13) var(--sans);color:var(--muted)}
+  #myModal .my-tabsel select{flex:1;min-width:0;height:var(--btn-h);border:1px solid var(--line);border-radius:var(--r-8);background:var(--white);padding:0 10px;font:600 var(--fs-14) var(--sans);color:var(--ink)}
   /* 스크롤: 팝업이 떠 있으면 common.js 가 문서 스크롤을 막으므로(sy-noscroll) 이 창이 직접 스크롤 */
   html.my-only #myModal{height:100vh;height:100dvh;box-sizing:border-box;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
   html.my-only .my-body{overflow:visible}
@@ -1453,10 +1458,12 @@ body:has(.modal:not([hidden]),.sy-set:not([hidden])) #fakeBar{display:none}   /*
   #myModal .etc-addbox .etc-rep > .etc-due, #myModal .etc-addbox .etc-rep > .etc-dows, #myModal .etc-addbox .etc-rep > select{margin-left:0}
   #myModal .my-col input[type=checkbox]{width:22px;height:22px;flex:none}
 }
-/* 휴대폰 나의 할일 「오늘 마감」(= PC 의 메인 탭 · 2026-11-26): 오늘 마감 목록만 — 개인 업무 입력 상자와 구분을 골라 보는 칸(.my-colpick 이 있는 칸)은 숨김. 구분별 과업은 위 드롭다운에서 */
+/* 휴대폰 나의 할일 「오늘까지」(= PC 의 메인 탭 · 2026-11-26): 오늘 마감 목록 — 구분을 골라 보는 칸(.my-colpick 이 있는 칸)과 「개인 업무 입력」 제목은 숨김. 구분별 과업은 위 드롭다운에서
+   2026-12-09 운영팀 「모바일 나의 할일에서도 과업을 새롭게 추가」: 개인 업무 입력 상자(.etc-addbox)는 PC 와 같은 것을 목록 위에 그대로 보임 (예전에는 이것도 숨겼음) */
 @media (max-width:700px){
   #myModal .my-col:has(> .my-fix > .my-colpick){display:none}
-  #myModal .my-col:has(.today-due) > .my-fix > .my-h:not(.sub), #myModal .my-col:has(.today-due) > .my-fix > .etc-addbox{display:none}
+  #myModal .my-col:has(.today-due) > .my-fix > .my-h:not(.sub){display:none}
+  #myModal .etc-add input{min-width:0;height:var(--btn-h)}   /* 글 칸이 줄어들지 못해 오른쪽 「추가」 단추가 상자 밖으로 밀리던 것 · 높이는 옆 구분 칸 · 단추와 같게 */
 }
 /* 첫 화면: 단체명으로 먼저 찾기 (2026-11-26) — 예약을 열거나 새 통화를 시작하면 걷힘 */
 #startBox{display:none}
