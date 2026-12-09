@@ -82,7 +82,7 @@
   const st=document.createElement('style');
   //  PC 머리줄 (2026-12-03 운영팀 「출근 퇴근 찍기는 분류가 되어야 하니 분리되게 · 둥근 흰 상자 같은」): 출근 · 퇴근을 흰 상자 하나로 묶음(다른 머리줄 단추는 반투명 선 단추라 한눈에 갈림) — 상자 높이 = 머리줄 단추(30) · 안의 「퇴근 찍기」는 초록 · 찍었으면 옅은 초록 「퇴근 18:02」
   st.textContent=`header .att-hd{flex:none;display:inline-flex;align-items:center;gap:8px;height:30px;box-sizing:border-box;margin-left:6px;padding:0 10px;background:var(--card);border-radius:var(--r-8);box-shadow:var(--shadow-1)}
-header .att-hd:has(> .att-hin[hidden]){padding-left:3px}
+header .att-hd[hidden]{display:none}
 header .att-hin{flex:none;background:none;border:0;padding:0;color:var(--muted);font:500 var(--fs-13) var(--sans);cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}
 header .att-hin b{font-weight:700;margin-left:4px;color:var(--pine)}
 header .att-hin:hover b{text-decoration:underline}
@@ -322,7 +322,8 @@ header .att-hbtn.done:hover{background:var(--green-86)}
     await pull(); paint(); if(isAdm()) return;
     if(v===tag || n.h<4) return;
     const mark=()=>{ try{ localStorage.setItem(K, tag); }catch(_){} }, r=recOf(ME, n.d);
-    if(r.in || r.out || r.none || !workToday(n.d)){ mark(); return; }
+    if(r.in || r.out || r.none){ mark(); return; }
+    if(!workToday(n.d)) return;   // 쉬는 날 · 하루 휴가: 적지 않되 「오늘은 끝」으로 기억하지 않음 — 그날 근무표가 뒤에 채워지거나 바뀌면 다음에 열 때 적히게 (2026-12-10 · 예전에는 한 번 쉬는 날로 보이면 그날은 다시 보지 않았음)
     const IN=inAt(n.t); await save(ME, n.d, x=>{ if(x.in || x.out) return false; x.in=IN; x.login=n.t; x.auto=1; }, `출근 ${IN} (처음 접속 ${n.t} · 자동)`); mark(); }
   window.syAtt={open, rec:recOf, idOf, pull, def:DEF, base:BASE, pref:prefOf, setOpen, band, WHY:ATT_WHY, ETC:ATT_ETC, punch:k=>k==='in' ? punchIn() : Promise.resolve(null), get IN(){ return DEF().in; }};
   //  나의 할일 · 첫 화면 오늘까지 · 과업 알림의 「출근 찍기」 · 「퇴근 찍기」 (js/opslib.js opsAttTasks · 2026-12-01): 이름 · 「열기」 = 이 창 / 거기서 찍으면 머리줄도 바로
