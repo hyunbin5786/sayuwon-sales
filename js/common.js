@@ -496,7 +496,7 @@ const SY = Object.freeze({
 // 이 컴퓨터에서 배포 사이트처럼 보기: 주소 끝에 ?asprod=1
 const SY_DEV = (function(){
   const DEV_PAGES = {
-    'stock.html':'재고관리', 'press.html':'홍보 기자 리스트', 'pressart.html':'사유원 기사', 'manual.html':'고객 응대 매뉴얼',
+    'stock.html':'재고관리', 'manual.html':'고객 응대 매뉴얼',   // 2026-12-09 홍보 보조(press.html · pressart.html)는 뺌 = 배포 사이트에서도 보임
   };
   const host=location.hostname, path=location.pathname;
   const isLocal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host) || /\.localhost$/.test(host);
