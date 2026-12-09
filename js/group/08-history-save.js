@@ -48,19 +48,30 @@ const noteFull = () => noteJoin(noteLive());
 function noteMerge(theirs, mine){   // theirs = 지금 저장돼 있는 기록 · mine = 이 화면의 기록
   const T=(theirs||[]).filter(n=>n && n.id), tm=new Map(T.map(n=>[n.id,n])), ids=new Set(mine.map(n=>n.id)), same=new Set(mine.map(n=>noteKey(n)+'|'+String(n.text||'').trim()));
   return noteSort([...mine.map(n=>noteOwn.has(n.id) ? n : (tm.get(n.id)||n)), ...T.filter(n=>!ids.has(n.id) && !noteOwn.has(n.id) && !same.has(noteKey(n)+'|'+String(n.text||'').trim()))]); }
-function noteLoad(r){ notes = r ? noteSort(notesOf(r)) : []; noteDraftId=''; noteDraftT=''; noteOwn=new Set(); noteEditId=''; noteShown=new Set(); noteFiles=[]; $('#memoBox').value=''; renderNotes(true); }
+function noteLoad(r){ if(typeof noteLockFree==='function') noteLockFree(); notes = r ? noteSort(notesOf(r)) : []; noteDraftId=''; noteDraftT=''; noteOwn=new Set(); noteEditId=''; noteShown=new Set(); noteFiles=[]; $('#memoBox').value=''; renderNotes(true); }
 function noteCommit(){   // 적는 자리의 글을 기록으로 쌓음 (저장이 끝난 뒤에 부름)
   const d=noteDraft(); if(d) notes=noteSort([...notes.filter(n=>n.id!==d.id), d]);
   $('#memoBox').value=''; noteDraftId=''; noteDraftT=''; noteOwn=new Set(); noteFiles=[]; renderNotes(true); }
-const noteCan = n => !editLockBy && (!lockOwner || (!!n.by && n.by===savedOwner()));   // 고치기 · 지우기: 영업 담당은 모두 · 담당이 아니면 내가 적은 기록만
+const noteCan = n => !lockOwner || (!!n.by && n.by===savedOwner());   // 고치기 · 지우기: 영업 담당은 모두 · 담당이 아니면 내가 적은 기록만 · 다른 PC 에서 예약을 고치는 중(editLockBy)이어도 메모는 됨 (2026-12-09 — 같은 메모 한 건만 동시에 못 고침 · 15-lock-popups.js noteLockTake)
+// 열어 둔 예약의 메모를 다른 사람이 더했거나 고쳤으면 화면의 기록에 받아 넣음 (2026-12-09 · 목록을 받을 때마다 · liveSync) — 내가 이번에 손댄 기록(noteOwn) · 적는 자리의 글은 그대로
+//  받아 넣은 것은 내가 고친 것이 아니므로 「저장 안 함」(baseSnap)으로 치지 않음 · 메모 하나를 고치는 중(noteEditId)이면 건너뜀
+function noteSync(){
+  if(!editingId || noteEditId) return 0; const r=cache.find(x=>x.id===editingId); if(!r || r._pending) return 0;
+  const did=noteDraftId, mine=noteSort(notes.filter(n=>n.id!==did)), nl=noteMerge(notesOf(r), mine).filter(n=>n.id!==did);
+  if(JSON.stringify(nl)===JSON.stringify(mine)) return 0;
+  const b0=noteJoin(mine).trim(); notes = did ? [...nl, ...notes.filter(n=>n.id===did)] : nl;
+  if(baseSnap && baseSnap.note===b0) baseSnap.note=noteJoin(nl).trim();
+  renderNotes(); return 1; }
 function renderNotes(toEnd){
   const box=$('#noteList'); if(!box) return; const did=noteDraftId && String($('#memoBox').value||'').trim() ? noteDraftId : '';
   const L=noteSort(notes).filter(n=>n.id!==did && !n.del && String(n.text||'').trim()), y=box.scrollTop;
+  const et=box.querySelector('.note-edit'), keep = et && noteEditId && et.closest('li')?.dataset.nid===noteEditId ? {v:et.value, f:document.activeElement===et, a:et.selectionStart, b:et.selectionEnd, h:et.style.height} : null;   // 고치는 중인 글은 다시 그려도 그대로 (2026-12-09)
   box.hidden=false;   // 채팅처럼: 기록 자리는 늘 보이고 위에서부터 쌓임 · 적는 자리는 맨 아래 (같은 날 다시 · 운영팀 요청)
   box.innerHTML=L.map(n=>{ const can=noteCan(n), id=esc(n.id), when = n.t ? `<b class="note-when num">${esc(dtLabel(n.t))}</b>${n.by?`<span class="note-by">${esc(n.by)}</span>`:''}` : '<b class="note-when">예전 메모</b>';
     if(n.del) return `<li class="note-it del" data-nid="${id}"><div class="note-h">${when}<span class="note-ed">지운 기록${n.del.by?` · ${esc(n.del.by)}`:''}${n.del.t?` ${esc(dtLabel(n.del.t))}`:''}</span><span class="note-acts"><button type="button" class="note-btn" data-nshow="${id}">${noteShown.has(n.id)?'내용 접기':'내용 보기'}</button>${can?`<button type="button" class="note-btn" data-nback="${id}">되살리기</button>`:''}</span></div>${noteShown.has(n.id)?`${noteTxtOf(n)?`<div class="note-tx">${esc(noteTxtOf(n))}</div>`:''}${noteFilesHTML(n)}`:''}</li>`;
     if(noteEditId===n.id) return `<li class="note-it editing" data-nid="${id}"><div class="note-h">${when}</div><textarea class="note-edit" data-ime="ko" lang="ko" spellcheck="false">${esc(n.text)}</textarea><div class="note-edit-btns"><button type="button" class="btn primary" data-nok="${id}">고친 내용 넣기</button><button type="button" class="btn" data-ncancel="${id}">취소</button></div></li>`;
     return `<li class="note-it" data-nid="${id}"><div class="note-h">${when}${n.ed?`<span class="note-ed" title="${esc([n.ed.by, n.ed.t?dtLabel(n.ed.t):''].filter(Boolean).join(' · '))} 고침 — 고치기 전 글은 「수정 기록」에서">고침</span>`:''}${can?`<span class="note-acts"><button type="button" class="note-btn" data-nedit="${id}">고치기</button><button type="button" class="note-btn" data-ndel="${id}">지우기</button></span>`:''}</div>${noteTxtOf(n)?`<div class="note-tx">${esc(noteTxtOf(n))}</div>`:''}${noteFilesHTML(n)}</li>`; }).join('');
+  if(keep){ const t2=box.querySelector('.note-edit'); if(t2){ t2.value=keep.v; t2.style.height=keep.h; if(keep.f){ t2.focus(); try{ t2.setSelectionRange(keep.a, keep.b); }catch(_){} } } }
   noteGrow(); box.scrollTop = toEnd ? box.scrollHeight : y;
 }
 // 적는 자리 높이: 평소 한두 줄(css) · 길게 적으면 칸의 27% 까지 늘어남(처음 55% 의 절반 · 넘으면 그 안에서 스크롤) · 비우면 도로 (채팅 입력창처럼)
@@ -159,8 +170,7 @@ async function save(opt){
   const auto = !!(opt && opt.auto), quiet = opt===true || auto;
   if(saving){ if(auto){ clearTimeout(autoT); autoT=setTimeout(()=>save(opt), 3000); return; }   // 자동 저장 중이면: 자동은 잠시 뒤, 저장 버튼은 끝나기를 기다렸다가
     await new Promise(ok=>{ const iv=setInterval(()=>{ if(!saving){ clearInterval(iv); ok(); } }, 50); }); return save(opt); }
-  if(editLockBy){ if(!auto) toast(`${editLockBy}님이 다른 PC(창)에서 이 예약을 고치는 중이라 저장할 수 없습니다.`); return; }   // 같은 예약을 두 곳에서 고치지 않게
-  if(lockOwner) return auto ? saveLockedParts() : saveLockedCommit();   // 남이 담당인 예약: 예약 전체는 저장 안 함 — 예약 메모 · 내가 담당자인 과업만 (2026-11-24 · 15-lock-popups.js)
+  if(lockOwner || editLockBy) return auto ? saveLockedParts() : saveLockedCommit();   // 다른 PC 에서 고치는 중(editLockBy): 예약은 저장 안 함 — 예약 메모만 최신 기록 위에 (2026-12-09 · 예전엔 메모도 막았음) ·   // 남이 담당인 예약: 예약 전체는 저장 안 함 — 예약 메모 · 내가 담당자인 과업만 (2026-11-24 · 15-lock-popups.js)
   if(!canSave()){ if(!auto) toast('업체나 방문일을 먼저 입력하세요.'); return; }
   if(typeof tbdIsLate==='function' && tbdIsLate(rec) && !rec.tbdLate){ if(!auto) openLate(()=>save(opt)); return; }   // 입력 기한을 전주 목요일보다 늦게 잡았으면 사유부터 (자동 저장은 기다림)
   if(auto && !isDirty()) return;
@@ -177,6 +187,9 @@ async function save(opt){
   if(row && opt && opt.revert) row.what = `[되돌리기] ${opt.revert} 버전으로 · ${row.what}`;
   const changes = row && row.ch ? Object.keys(row.ch) : row ? ['처음 저장'] : [];
   let newHist = row ? [...(open ? hist.slice(0,-1) : hist), row].slice(-200) : hist;
+  if(editingId){   // 내가 고치는 사이 다른 사람이 남긴 수정 기록 줄(예약 메모 · 과업 완료 — 세션 표시 s 가 없는 줄)이 내 저장으로 사라지지 않게 시각 순서 자리에 끼워 넣음 (2026-12-09)
+    const has=new Set(newHist.map(y=>`${y.t}|${y.by}|${y.what}`)), ex=(parseHist(cache.find(x=>x.id===editingId)||{}).h||[]).filter(x=>x && x.t && !x.s && !x.ch && !has.has(`${x.t}|${x.by}|${x.what}`));
+    if(ex.length){ newHist=newHist.slice(); ex.forEach(x=>{ let i=newHist.length; while(i>1 && String(newHist[i-1].t)>String(x.t)) i--; newHist.splice(i,0,x); }); newHist=newHist.slice(-200); } }
   const j=joinContacts(rec);
   const typed0=$('#memoBox').value, nl=noteMerge(editingId ? notesOf(cache.find(x=>x.id===editingId)||{}) : [], noteLive());   // 예약 메모 기록: 그사이 남이 더한 것까지 합침 (2026-11-27)
   const item={...rec, ...j, ...packExtra(rec), callType:effStage(rec), summary:autoSummary(), note:noteJoin(nl), takenBy:rec.owner,
