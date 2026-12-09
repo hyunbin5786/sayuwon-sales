@@ -4879,7 +4879,7 @@ async function acquireEdit(id){
   try{
     const j=await SY.call({action:'lock', id, sid:EDIT_SID, by:savedOwner()||''});
     if(editingId!==id) return;   // 그사이 다른 예약을 열었으면 무시
-    if(j.locked){ const was=editLockBy; editLockBy=j.by||'다른 직원'; editHeld=''; if(!was) paintLock(); clearTimeout(editRetryT); editRetryT=setTimeout(()=>acquireEdit(id), 30000); return; }
+    if(j.locked){ const was=editLockBy; editLockBy=j.by||'다른 직원'; editHeld=''; if(!was){ paintLock(); lockPopup(true); }   /* 안내는 그 예약을 열 때 한 번만 가운데 창으로 (2026-12-10 · 30초마다 다시 확인할 때는 안 띄움) */ clearTimeout(editRetryT); editRetryT=setTimeout(()=>acquireEdit(id), 30000); return; }
     editHeld=id; clearTimeout(editRetryT);
     if(editLockBy){   // 풀림: 그사이 남긴 메모를 먼저 저장하고(아직 안 올린 것) 최신 내용으로 다시 엶 — 적는 자리의 글은 그대로 (2026-12-09)
       try{ clearTimeout(memoLockT); await saveLockedParts(); }catch(_){}
@@ -4927,6 +4927,7 @@ setInterval(()=>{ if(editHeld && editHeld===editingId) acquireEdit(editHeld); },
 window.addEventListener('pagehide', ()=>releaseEdit(true));
 function paintLock(){
   document.body.classList.toggle('locked', !!(lockOwner || editLockBy));
+  { const lp=document.getElementById('lockPop'); if(lp && !lockOwner && !editLockBy) lp.hidden=true; }   // 풀렸으면 안내 창도 닫음 (2026-12-10)
   { const h=$('#memoLockHint'), mb=$('#memoBox');   // 영업 담당이 아니면 예약 메모 위에 흐린 안내 · 빈 칸 안내 글 (2026-11-24)
     if(h){ h.hidden=!lockOwner; h.textContent = lockOwner ? `수정 사안이 있다면 예약 메모에 남겨 두세요. 저장하면 ${lockOwner}님께 「예약 메모 확인」 과업이 갑니다.` : ''; }
     if(mb) mb.placeholder = lockOwner ? '수정 사안이 있다면 예약 메모에 남겨 두세요.' : '메모 입력 (Enter 저장 · Shift+Enter 줄바꿈)';
@@ -4934,8 +4935,9 @@ function paintLock(){
   const box=$('#ownerMemo'); if(!box) return;
   const me=savedOwner(), list=[...memos].reverse();
   if(editLockBy){   // 다른 PC(창)에서 이 예약을 고치는 중: 읽기 전용, 풀리면 최신 내용으로 다시 불러옴
-    box.className='owner-memo lock-ok'; box.hidden=false;
-    box.innerHTML = `<div class="om-h">🔒 ${esc(editLockBy)}님이 다른 PC(창)에서 이 예약을 고치는 중입니다</div><div class="hint" style="margin:0">같은 예약을 두 곳에서 고치지 않도록 지금은 볼 수만 있습니다. 예약 메모는 남기거나 고칠 수 있습니다. 그쪽에서 다른 예약을 열거나 화면을 닫으면 30초 안에 자동으로 최신 내용을 불러와 고칠 수 있게 됩니다.</div>`;
+    //  2026-12-10 운영팀 「1열에 뜨는데 그렇게 하지 말고 화면에 모달로」: 줄글 안내는 가운데 창(lockPopup(true) · 열 때 한 번)으로 옮기고, 여기에는 작은 이름표만 (누르면 그 창을 다시 봄)
+    box.className='lock-tagbox lock-ok'; box.hidden=false;
+    box.innerHTML = `<button type="button" class="lock-tag" id="lockTag" title="자세히 보기">🔒 ${esc(editLockBy)}님이 고치는 중 · 볼 수만 있음</button>`;
     return;
   }
   if(lockOwner){   // 남이 담당인 예약 (2026-11-24): 위쪽 안내 · 「메모 남기기」 상자는 없앰 — 전할 말은 예약 메모에 적으면 영업 담당에게 「메모를 확인하세요」 알림 (고치려 하면 팝업으로 안내)
@@ -4967,12 +4969,16 @@ const lockAllowed = el => !!el.closest('.lock-ok, [data-mbdb], [data-book], #cop
   || el.closest('#memoBox, #noteList, .memo-att') || (!editLockBy && myLockTask(el));   // #noteList = 예약 메모 기록 (내가 적은 기록에만 고치기 · 지우기 버튼이 있음 · 2026-11-27)
 const lockBlocked = t => !!(lockOwner || editLockBy) && t && t.closest && !!t.closest('.layout') && !!t.closest(LOCK_EDIT_SEL) && !lockAllowed(t);
 let lockNudgeT=0;
-function lockPopup(){ if(Date.now()-lockNudgeT<800) return; lockNudgeT=Date.now();
+document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest('#lockTag')) lockPopup(true); });
+function lockPopup(first){ if(!first && Date.now()-lockNudgeT<800) return; lockNudgeT=Date.now();   // first = 다른 곳에서 고치는 중인 예약을 열었을 때의 안내 (제목이 다름 · 2026-12-10)
   let m=document.getElementById('lockPop');
   if(!m){ m=document.createElement('div'); m.id='lockPop'; m.className='modal'; m.hidden=true;
     m.innerHTML='<section class="panel ask-box" role="dialog" aria-modal="true" aria-labelledby="lockPopT"><h2 id="lockPopT">🔒 편집할 수 없습니다</h2><p class="ask-msg" id="lockPopMsg"></p><div class="ask-btns"><button type="button" class="btn primary" id="lockPopOk">확인</button></div></section>';
     document.body.appendChild(m); m.addEventListener('mousedown', e=>{ if(e.target===m) m.hidden=true; }); m.querySelector('#lockPopOk').onclick=()=>{ m.hidden=true; }; }
-  m.querySelector('#lockPopMsg').innerHTML = editLockBy
+  m.querySelector('#lockPopT').textContent = first && editLockBy ? `🔒 ${editLockBy}님이 다른 PC(창)에서 이 예약을 고치는 중입니다` : '🔒 편집할 수 없습니다';
+  m.querySelector('#lockPopMsg').innerHTML = first && editLockBy
+    ? '같은 예약을 두 곳에서 고치지 않도록 지금은 볼 수만 있습니다. <b>예약 메모</b>는 남기거나 고칠 수 있습니다. 그쪽에서 다른 예약을 열거나 화면을 닫으면 30초 안에 자동으로 최신 내용을 불러와 고칠 수 있게 됩니다.'
+    : editLockBy
     ? `<b>${esc(editLockBy)}</b>님이 다른 PC(창)에서 이 예약을 고치는 중이라 지금은 볼 수만 있습니다. <b>예약 메모</b>는 남기거나 고칠 수 있습니다. 그쪽에서 닫으면 30초 안에 고칠 수 있게 됩니다.`
     : `<b>영업 담당자가 아니어서 편집할 수 없습니다.</b><br>이 예약은 <b>${esc(lockOwner)}</b>님 담당입니다. 예약 내용 · 예약 현황 · 수정 기록은 볼 수 있습니다.<br><b>예약 메모</b>는 고칠 수 있고(고치면 ${esc(lockOwner)}님께 「예약 메모 확인」 추후 과업), <b>내가 담당자인 추후 과업</b>은 체크할 수 있습니다.`;
   m.hidden=false; setTimeout(()=>m.querySelector('#lockPopOk').focus(), 0); }
