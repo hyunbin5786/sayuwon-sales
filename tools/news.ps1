@@ -1,0 +1,166 @@
+﻿# 새 「사유원」 기사를 이 PC 가 찾아 서버에 넘김 — 구글 뉴스(여러 신문사 기사를 모아 보여 주는 곳)의 검색 결과를 읽어 서버 동작 pressNewsPut 으로 보냄 (docs/화면/31 의 31-7)
+#   왜 PC 가 하나: 서버(Cloudflare)에서 구글 뉴스를 부르면 구글이 거절(503)함 — 2026-12-07 확인. PC 에서는 됨.
+#   처음 한 번 (지금 한 번 찾고 + 매일 자동으로 걸기):   powershell -ExecutionPolicy Bypass -File tools\news.ps1 -Setup
+#   지금 한 번만 찾기:                                   powershell -ExecutionPolicy Bypass -File tools\news.ps1
+#   걸려 있는지 · 마지막으로 찾은 때:                    … -File tools\news.ps1 -Status      (괜찮으면 종료 코드 0 · 손봐야 하면 3)
+#   자동 걸어 둔 것 풀기 (담당이 바뀌어 이 PC 에서 그만둘 때): … -File tools\news.ps1 -Unregister
+#   세어만 보기 (서버에 보내지 않음):                    … -File tools\news.ps1 -DryRun
+#   지난 기사까지 모두 찾기 (한 번 · 몇 분 걸림):           … -File tools\news.ps1 -Deep        (-From 2015 = 그 해부터 · 기본 2010 · -DryRun 과 함께면 세어만)
+#     구글 뉴스는 한 번에 100건까지만 주므로 기간을 나눠(한 해 → 넘치면 반씩) 여러 번 묻고, 「사유원 군위」 같은 말로도 한 번씩 더 묻는다
+#   주소 목록으로 넣기 (웹 검색으로 찾은 원문 주소 등):     … -File tools\news.ps1 -Add 목록.txt  (글 파일 · 한 줄에 주소 하나 → 그 쪽을 열어 제목 · 매체 · 날짜 · 기자 이름을 읽어 보냄 · 구글 뉴스 주소로 들어와 있던 같은 기사는 원문 주소로 바뀜)
+# 바깥으로 나가는 것은 검색어 「사유원」뿐. 서버에는 기사 제목 · 매체 · 날짜 · 주소만 보냄(기자 · 고객 자료 없음). 받은 글은 자료로만 씀.
+# 보내는 곳: 배포 서버 + 테스트 서버 (서버가 예전 코드면 그 서버는 건너뜀 · 서버가 같은 기사는 한 번만 올림 · 사람이 「추가」 · 「아님」을 정함)
+# 로그인은 tools\my-login.json 의 name · emp (저장소에 올리지 않음 · tools\backup.ps1 과 같은 파일)
+# ※ 매일 자동은 이 PC 의 작업 스케줄러가 돌림 → 이 PC 가 켜져 있을 때만 (꺼져 있었으면 켠 뒤에)
+param([switch]$Setup, [switch]$Status, [switch]$Unregister, [switch]$DryRun, [switch]$SelfTest, [switch]$Deep, [int]$From = 2010, [string]$Add)
+try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
+$ErrorActionPreference = 'Stop'
+$apis = @(@('배포 서버', 'https://sayuwon-api.serendipity5786-9e7.workers.dev/'), @('테스트 서버', 'https://sayuwon-api-test.serendipity5786-9e7.workers.dev/'))
+$taskName = '사유원 기사 찾기'
+$query = '사유원'
+$logPath = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'sayuwon-news-log.txt'   # 저장소 밖 · 수만 적음
+
+# RSS 글자 → 기사 목록 (제목 끝의 「 - 매체」는 뗌 · 날짜는 한국 날짜)
+function Read-Rss([string]$text) {
+  $x = New-Object Xml.XmlDocument; $x.XmlResolver = $null; $x.LoadXml($text)
+  $kst = [TimeSpan]::FromHours(9); $out = @()
+  foreach ($it in $x.SelectNodes('//item')) {
+    $src = $it.SelectSingleNode('source'); $m = if ($src) { [Net.WebUtility]::HtmlDecode($src.InnerText).Trim() } else { '' }
+    $tn = $it.SelectSingleNode('title'); $t = if ($tn) { [Net.WebUtility]::HtmlDecode($tn.InnerText).Trim() } else { '' }
+    if ($m -and $t.EndsWith(" - $m")) { $t = $t.Substring(0, $t.Length - $m.Length - 3).Trim() }
+    $ln = $it.SelectSingleNode('link'); $u = if ($ln) { $ln.InnerText.Trim() } else { '' }
+    $pn = $it.SelectSingleNode('pubDate'); $d = ''
+    if ($pn) { $dt = [DateTimeOffset]::MinValue; if ([DateTimeOffset]::TryParse($pn.InnerText, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::None, [ref]$dt)) { $d = $dt.ToOffset($kst).ToString('yyyy-MM-dd') } }
+    if ($t -and $u -match '^https?://\S+$') { $out += @{ u = $u; t = $t; m = $m; d = $d } }
+  }
+  return , $out
+}
+if ($SelfTest) {
+  $r = Read-Rss '<rss><channel><item><title>사유원 &amp;amp; 숲 - 시험일보</title><link>https://example.com/a</link><pubDate>Sun, 06 Dec 2026 20:00:00 GMT</pubDate><source url="https://example.com">시험일보</source></item><item><title>주소 없는 기사</title><link>javascript:x</link></item></channel></rss>'
+  if ($r.Count -ne 1 -or $r[0].t -ne '사유원 & 숲' -or $r[0].m -ne '시험일보' -or $r[0].d -ne '2026-12-07' -or $r[0].u -ne 'https://example.com/a') { throw 'SelfTest 실패' }
+  'SelfTest 통과'; exit 0
+}
+if ($Unregister) {
+  if (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue) { Unregister-ScheduledTask -TaskName $taskName -Confirm:$false; '매일 자동 기사 찾기를 풀었습니다.' } else { '걸려 있는 자동 기사 찾기가 없습니다.' }
+  exit 0
+}
+$cfgPath = Join-Path $PSScriptRoot 'my-login.json'
+$cfg = if (Test-Path $cfgPath) { Get-Content $cfgPath -Raw -Encoding UTF8 | ConvertFrom-Json } else { $null }
+if ($Status) {
+  $task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
+  $last = if (Test-Path -LiteralPath $logPath) { Get-Content -LiteralPath $logPath -Encoding UTF8 | Where-Object { $_ -match '  성공  ' } | Select-Object -Last 1 } else { $null }
+  '로그인 파일 : ' + $(if ($cfg -and $cfg.name -and $cfg.emp) { '있음' } else { '없음 또는 비어 있음 (tools\my-login.json)' })
+  '매일 자동   : ' + $(if ($task) { '걸려 있음 (' + $task.State + ')' } else { '안 걸려 있음' })
+  $days = 9999; if ($last) { $days = [int]((Get-Date) - [datetime]::ParseExact($last.Substring(0, 16), 'yyyy-MM-dd HH:mm', $null)).TotalDays; '마지막 찾기 : ' + $last } else { '마지막 찾기 : 없음' }
+  if ($task -and $days -le 3) { '→ 괜찮습니다.'; exit 0 }
+  '→ 기사 찾기 설정이 필요합니다:  powershell -ExecutionPolicy Bypass -File tools\news.ps1 -Setup'; exit 3
+}
+if (-not $DryRun -and (-not $cfg -or -not $cfg.name -or -not $cfg.emp)) { "tools\my-login.json 에 name(이름) 과 emp(사번) 을 적어 주세요: $cfgPath  (없으면 tools\backup.ps1 을 한 번 돌리면 빈 틀이 생깁니다)"; exit 2 }
+function Write-Log([string]$line) { $t = (Get-Date -Format 'yyyy-MM-dd HH:mm') + '  ' + $line; $t; try { [IO.File]::AppendAllText($logPath, $t + "`r`n", (New-Object Text.UTF8Encoding $true)) } catch {} }
+
+try {
+  [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+  $utf8 = New-Object Text.UTF8Encoding $false
+  $seen = @{}; $items = New-Object Collections.ArrayList; $asked = 0
+  function Get-News([string]$q) {
+    for ($try = 1; $try -le 3; $try++) {
+      try { $wc = New-Object Net.WebClient; $wc.Encoding = $utf8; $wc.Headers['User-Agent'] = 'Mozilla/5.0'
+        $text = $wc.DownloadString('https://news.google.com/rss/search?q=' + [Uri]::EscapeDataString($q) + '&hl=ko&gl=KR&ceid=KR:ko'); $wc.Dispose()
+        $script:asked++; $list = Read-Rss $text; $new = 0
+        foreach ($a in $list) { if (-not $seen.ContainsKey($a.u)) { $seen[$a.u] = 1; [void]$items.Add($a); $new++ } }
+        return @($list.Count, $new)
+      } catch { if ($try -eq 3) { throw }; Start-Sleep -Seconds (20 * $try) }
+    }
+  }
+  if ($Add) {
+    # 주소 목록(글 파일 · 한 줄에 하나)의 기사 쪽을 열어 제목 · 매체 · 날짜를 읽음 — 웹 검색으로 찾은 원문 주소 등 구글 뉴스에 없는 기사 (2026-12-08)
+    function Read-Meta([string]$html, [string]$name) {
+      foreach ($p in @("<meta[^>]+(?:property|name)=[""']$name[""'][^>]*content=[""']([^""']*)[""']", "<meta[^>]+content=[""']([^""']*)[""'][^>]*(?:property|name)=[""']$name[""']")) { $m = [regex]::Match($html, $p, 'IgnoreCase'); if ($m.Success) { return [Net.WebUtility]::HtmlDecode($m.Groups[1].Value).Trim() } }
+      return ''
+    }
+    # 쪽에서 기자 이름 읽기 (서버 worker.js 의 pnByline 과 같은 순서: author 메타 → JSON-LD author → 본문의 「○○○ 기자」 중 가장 많이 나온 이름 · 2026-12-08)
+    function Test-Name([string]$s) {
+      $s = ($s -replace '\s*(기자|특파원|객원기자|에디터|편집장|논설위원)\s*$', '').Trim()
+      if ($s -match '^[가-힣]{2,4}$' -and $s -notmatch '(신문|일보|뉴스|경제|방송|투데이|타임즈|저널|매거진|코리아|닷컴|편집국|편집부|취재팀)$' -and $s -notmatch '^(취재|사진|담당|수습|인턴|선임|전문|본지|편집|객원|현장|해당|다른|일부|여러|동료|출입|방송|신문|후배|선배|본보|작성|영상|시민|대표|명예|스포츠|온라인|디지털|산업|경제|문화|사회|정치|여행|레저|전직|현직|일간지|주재|지역)$') { return $s }
+      return ''
+    }
+    function Read-Byline([string]$html) {
+      foreach ($k in @('author', 'article:author', 'dable:author', 'og:article:author')) { $n = Test-Name (Read-Meta $html $k); if ($n) { return $n } }
+      foreach ($p in @('"author"\s*:\s*\[?\s*\{[^}]{0,200}?"name"\s*:\s*"([^"]{1,40})"', '"author"\s*:\s*"([^"]{1,40})"')) { $m = [regex]::Match($html, $p); if ($m.Success) { $n = Test-Name $m.Groups[1].Value; if ($n) { return $n } } }
+      $body = [regex]::Replace([regex]::Replace($html, '<script[\s\S]*?</script>|<style[\s\S]*?</style>', ' ', 'IgnoreCase'), '<[^>]*>', ' ')
+      $c = @{}; foreach ($m in [regex]::Matches($body, '([가-힣]{2,4})\s?(?:기자|특파원)(?![가-힣])')) { $n = Test-Name $m.Groups[1].Value; if ($n) { $c[$n] = 1 + [int]$c[$n] } }
+      $best = ''; $max = 0; foreach ($k in $c.Keys) { if ($c[$k] -gt $max) { $best = $k; $max = $c[$k] } }
+      return $best
+    }
+    $bad = 0; $named = 0
+
+    foreach ($u in @(Get-Content -LiteralPath $Add -Encoding UTF8 | ForEach-Object { $_.Trim() } | Where-Object { $_ -match '^https?://\S+$' } | Select-Object -Unique)) {
+      try { $wc = New-Object Net.WebClient; $wc.Headers['User-Agent'] = 'Mozilla/5.0'; $bytes = $wc.DownloadData($u); $ct = [string]$wc.ResponseHeaders['Content-Type']; $wc.Dispose()
+        $head = [Text.Encoding]::ASCII.GetString($bytes, 0, [Math]::Min($bytes.Length, 4096))
+        $cs = if ($ct -match 'charset=([\w-]+)') { $Matches[1] } elseif ($head -match 'charset=["'']?([\w-]+)') { $Matches[1] } else { 'utf-8' }
+        $enc = try { [Text.Encoding]::GetEncoding($cs) } catch { $utf8 }
+        $html = $enc.GetString($bytes)
+        $t = Read-Meta $html 'og:title'; if (-not $t) { $m = [regex]::Match($html, '<title[^>]*>([\s\S]*?)</title>', 'IgnoreCase'); if ($m.Success) { $t = [Net.WebUtility]::HtmlDecode($m.Groups[1].Value).Trim() } }
+        $site = Read-Meta $html 'og:site_name'; if (-not $site) { $site = ([Uri]$u).Host -replace '^(www|m|news)\.', '' }
+        $d = ''; foreach ($k in @('article:published_time', 'og:article:published_time', 'article:published', 'pubdate', 'date')) { $v = Read-Meta $html $k; if ($v -match '(\d{4})[-./](\d{1,2})[-./](\d{1,2})') { $d = '{0}-{1:00}-{2:00}' -f $Matches[1], [int]$Matches[2], [int]$Matches[3]; break } }
+        if (-not $d -and $html -match '"datePublished"\s*:\s*"(\d{4})-(\d{2})-(\d{2})') { $d = "$($Matches[1])-$($Matches[2])-$($Matches[3])" }
+        $t = ($t -replace '\s+', ' ').Trim()
+        if ($t -and (($html -like "*$query*") -or ($html -match 'Sayuwon'))) { $by = [string](Read-Byline $html); if ($by) { $named++ }; [void]$items.Add(@{ u = [string]$u; t = [string]$t; m = [string]$site; d = [string]$d; by = $by; src = 'web' }) } else { $bad++ }
+      } catch { $bad++ }
+      Start-Sleep -Milliseconds 300
+    }
+    "  주소 $($items.Count + $bad)개 중 읽은 기사 $($items.Count)건 (그중 기자 이름을 읽은 것 $named · 못 읽었거나 「$query」 가 없는 쪽 $bad)"
+    if (-not $items.Count) { throw '읽은 기사가 하나도 없습니다' }
+  } elseif ($Deep) {
+
+    # 기간을 나눠 묻기: 100건 가까이 나오면(더 있음) 그 기간을 반으로 나눠 다시
+    function Get-Range([datetime]$a, [datetime]$b) {
+      $r = Get-News ('"' + $query + '" after:' + $a.ToString('yyyy-MM-dd') + ' before:' + $b.ToString('yyyy-MM-dd'))
+      Start-Sleep -Milliseconds 900
+      $days = ($b - $a).TotalDays
+      if ($r[0] -ge 95 -and $days -gt 2) { $mid = $a.AddDays([Math]::Floor($days / 2)); Get-Range $a $mid; Get-Range $mid $b }
+      else { "  $($a.ToString('yyyy-MM-dd')) ~ $($b.ToString('yyyy-MM-dd'))  $($r[0])건 (새것 $($r[1]))" }
+    }
+    $end = (Get-Date).Date.AddDays(1)
+    for ($y = $From; $y -le $end.Year; $y++) { $a = Get-Date -Year $y -Month 1 -Day 1 -Hour 0 -Minute 0 -Second 0; $b = $a.AddYears(1); if ($b -gt $end) { $b = $end }; Get-Range $a.Date $b }
+    foreach ($q in @($query, "$query 군위", "$query 수목원", "$query 알바로 시자", "$query 승효상", "$query 유재성", "$query 태창철강", "군위 $query 건축", "군위 $query 여행", "Sayuwon")) { $r = Get-News $q; "  「$q」 $($r[0])건 (새것 $($r[1]))"; Start-Sleep -Milliseconds 900 }
+  } else {
+    # 걸리는 것 모두(100건까지) + 최근 14일 — 서버가 같은 기사는 한 번만 올림
+    foreach ($q in @($query, "$query when:14d")) { [void](Get-News $q) }
+  }
+  if (-not $items.Count) { throw '구글 뉴스에서 기사를 하나도 받지 못했습니다' }
+  if ($DryRun) { "찾은 기사 $($items.Count)건 · 물은 횟수 $asked (제목에 「$query」 $(@($items | Where-Object { $_.t -like "*$query*" }).Count)건) — 세어만 봄 · 서버에 보내지 않음"; exit 0 }
+  Add-Type -AssemblyName System.Web.Extensions
+  $js = New-Object Web.Script.Serialization.JavaScriptSerializer; $js.MaxJsonLength = 2147483647
+  $res = @(); $okN = 0
+  foreach ($s in $apis) {
+    try { $add = 0; $r = $null
+      for ($i = 0; $i -lt $items.Count; $i += 300) {   # 서버가 한 번에 300건까지 받음
+        $part = @($items[$i..([Math]::Min($i + 299, $items.Count - 1))])
+        $body = $js.Serialize(@{ action = 'pressNewsPut'; items = $part; who = @{ name = [string]$cfg.name; emp = [string]$cfg.emp } })
+        $wc = New-Object Net.WebClient; $wc.Encoding = $utf8; $wc.Headers['Content-Type'] = 'text/plain;charset=UTF-8'
+        $r = $js.DeserializeObject($wc.UploadString($s[1], 'POST', $body)); $wc.Dispose()
+        if (-not $r.ok) { break }; $add += [int]$r.added
+      }
+      if ($r.ok) { $okN++; $res += "$($s[0]) 새 기사 $($add)건 (정하기 전 $($r.n)건)" }
+      elseif ($r.error -eq 'bad_action') { $res += "$($s[0]) 건너뜀 (서버가 예전 코드)" }
+      elseif ($r.error -eq 'bad_key') { $res += "$($s[0]) 로그인이 확인되지 않음" }
+      else { $res += "$($s[0]) 거절: $($r.error)" } }
+    catch { $res += "$($s[0]) 연결 못 함" }
+  }
+  if (-not $okN) { throw ("받은 서버가 없습니다 — " + ($res -join ' · ')) }
+  Write-Log ("성공  찾은 기사 $($items.Count)건 → " + ($res -join ' · '))
+} catch {
+  Write-Log ("실패  " + $_.Exception.Message)
+  exit 1
+}
+
+if ($Setup) {
+  # 매일 8시 30분 · 그때 꺼져 있었으면 켠 뒤에. 이미 걸려 있으면 이 PC · 이 폴더 것으로 다시 검
+  $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '"')
+  $trigger = New-ScheduledTaskTrigger -Daily -At '8:30am'
+  Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable) -Force | Out-Null
+  '매일 자동 기사 찾기를 걸었습니다 (8시 30분 · 꺼져 있었으면 켠 뒤에).'
+  '이 저장소 폴더를 옮기면 다시 -Setup 을 해 주세요.'
+}
+exit 0

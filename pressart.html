@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사유원 기사 · 사유원 운영 시스템</title>
+<script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/tokens.css?v=20261209c">
+<link rel="stylesheet" href="css/prep.css?v=20261209c">
+<link rel="stylesheet" href="css/press.css?v=20261209c">
+<link rel="stylesheet" href="css/menu.css?v=20261209c">
+</head>
+<body>
+<!-- 홍보 보조 › 사유원 기사 (2026-12-07): 사유원에 대해 쓴 기사를 한 표에 모아 봄 — 기자에게 달린 기사(press 표의 arts) + 서버가 찾아 둔 기사(kv pressnews) · 줄 끝 ↗ = 기사 열기 · 줄을 누르면 고치기 창 — js/pressart.js
+     기자 이름 · 연락처는 서버 DB 에만 · 이 저장소(GitHub)에는 넣지 않음 -->
+<header>
+  <a class="sys-brand" href="./" title="메뉴로">사유원 운영 시스템</a><span class="sys-crumb">사유원 기사</span>
+  <span class="me" id="me"></span>
+</header>
+<main class="press-main">
+  <section class="panel sy-fit sy-fit-col" data-fit-min="761">
+    <h2>사유원 기사 <small id="sum"></small>
+      <span class="right"><span class="save-st" id="st"></span><a class="btn" id="newsGo" href="press.html?news=1" hidden>새 기사</a><button class="btn" id="xlOut" type="button">엑셀로 내려받기</button></span></h2>
+    <div class="pr-bar">
+      <select class="sy-sel" id="stSel"><option value="">상태 전체</option><option value="on">기자에게 달린 기사</option><option value="new">정하기 전</option><option value="no">아님</option></select>
+      <select class="sy-sel" id="mSel"><option value="">매체 전체</option></select>
+      <input id="q" type="search" placeholder="제목 · 매체 · 기자로 찾기" data-ime="ko" autocomplete="off">
+    </div>
+    <div class="tw pr-tw sy-fit-scroll"><table class="pr-t pa-t"><thead><tr><th>날짜</th><th>제목</th><th>매체</th><th>기자</th><th>상태</th><th class="pa-go"></th></tr></thead><tbody id="body"></tbody></table></div>
+    <p class="hint" id="more"></p>
+  </section>
+</main>
+
+<!-- 기사 고치기 (줄을 누르면 · 2026-12-08) -->
+<div class="pmodal pr-modal" id="editModal" hidden>
+  <section class="panel pr-win" role="dialog" aria-modal="true" aria-labelledby="eTitle" tabindex="-1">
+    <h2 id="eTitle">기사 고치기</h2>
+    <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
+    <div id="eForm"></div>
+    <div class="dm-btns"><button class="btn primary" id="eSave" type="button">저장</button></div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="js/common.js?v=20261209c"></script>
+<script src="js/pressart.js?v=20261209c"></script>
+<script src="js/menu.js?v=20261209c"></script>
+</body>
+</html>

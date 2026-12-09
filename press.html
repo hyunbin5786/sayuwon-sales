@@ -6,10 +6,10 @@
 <title>홍보 기자 리스트 · 사유원 운영 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261208f">
-<link rel="stylesheet" href="css/prep.css?v=20261208f">
-<link rel="stylesheet" href="css/press.css?v=20261208f">
-<link rel="stylesheet" href="css/menu.css?v=20261208f">
+<link rel="stylesheet" href="css/tokens.css?v=20261209c">
+<link rel="stylesheet" href="css/prep.css?v=20261209c">
+<link rel="stylesheet" href="css/press.css?v=20261209c">
+<link rel="stylesheet" href="css/menu.css?v=20261209c">
 </head>
 <body>
 <!-- 홍보 보조 › 홍보 기자 리스트 (2026-11-24 · 2026-12-05 줄을 누르면 수정 창 · 기자 추가 = 직접 · 엑셀 · 기사 구분 · 리스트 구분 없앰): 메일 보낼 때 쓰는 「주소, 주소, …」 모양으로 복사 — js/press.js
@@ -21,12 +21,13 @@
 <main class="press-main">
   <section class="panel sy-fit sy-fit-col" data-fit-min="761">
     <h2>홍보 기자 리스트 <small id="sum"></small>
-      <span class="right"><span class="save-st" id="st"></span><button class="btn primary" id="addBtn" type="button">＋ 기자 추가</button><button class="btn" id="xlOut" type="button">엑셀로 내려받기</button></span></h2>
+      <span class="right"><span class="save-st" id="st"></span><button class="btn" id="newsBtn" type="button" hidden>새 기사</button><button class="btn primary" id="addBtn" type="button">＋ 기자 추가</button><button class="btn" id="xlOut" type="button">엑셀로 내려받기</button></span></h2>
     <div class="pr-bar">
       <select class="sy-sel" id="beat"><option value="">기사 구분 전체</option></select>
       <select class="sy-sel" id="cat"><option value="">매체 구분 전체</option></select>
       <input id="q" type="search" placeholder="매체 · 이름 · 이메일 · 메모로 찾기" data-ime="ko" autocomplete="off">
       <label class="hint"><input type="checkbox" id="dupOnly"> 이메일 겹침만</label>
+      <label class="hint"><input type="checkbox" id="artOnly"> 사유원 기사 있는 기자만</label>
       <span class="sp"></span>
       <button class="btn primary" id="copyMail" type="button" title="체크한 기자(없으면 지금 보이는 기자 모두)의 이메일을 「주소, 주소, …」로 복사 — 메일 받는 사람 · 숨은참조 칸에 바로 붙여 넣기">메일 주소 복사</button>
       <button class="btn" id="delSel" type="button" disabled>선택 삭제</button>
@@ -43,6 +44,26 @@
     <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
     <div id="editForm"></div>
     <div class="dm-btns"><button class="btn" id="eDel" type="button">삭제</button><button class="btn primary" id="eSave" type="button">저장</button></div>
+  </section>
+</div>
+<!-- 사유원 기사 목록 (표의 「기사 n」을 누르면 · 2026-12-07) -->
+<div class="pmodal pr-modal" id="artModal" hidden>
+  <section class="panel pr-win" role="dialog" aria-modal="true" aria-labelledby="artTitle" tabindex="-1">
+    <h2 id="artTitle">사유원 기사</h2>
+    <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
+    <p class="pr-al-who" id="artWho"></p>
+    <ul class="pr-al" id="artList"></ul>
+    <div class="dm-btns win-top"><button class="btn" id="artEdit" type="button">기사 고치기</button></div>
+  </section>
+</div>
+<!-- 새 사유원 기사 (서버가 하루 한 번 찾아 둔 후보 → 추가 · 아님 · 2026-12-07) -->
+<div class="pmodal pr-modal" id="newsModal" hidden>
+  <section class="panel pr-win pn-win" role="dialog" aria-modal="true" aria-labelledby="newsTitle" tabindex="-1">
+    <h2 id="newsTitle">새 사유원 기사 <small id="newsSum"></small></h2>
+    <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
+    <div class="pn-bar"><label class="hint"><input type="checkbox" id="newsAll"> 처리한 기사도 보기</label><span class="err" id="newsErr"></span></div>
+    <ul class="pn-list" id="newsList"></ul>
+    <div class="dm-btns win-top"><button class="btn" id="newsScan" type="button">지금 찾기</button></div>
   </section>
 </div>
 <!-- 기자 추가 (직접 · 엑셀) -->
@@ -70,8 +91,8 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="js/common.js?v=20261208f"></script>
-<script src="js/press.js?v=20261208f"></script>
-<script src="js/menu.js?v=20261208f"></script>
+<script src="js/common.js?v=20261209c"></script>
+<script src="js/press.js?v=20261209c"></script>
+<script src="js/menu.js?v=20261209c"></script>
 </body>
 </html>

@@ -516,7 +516,7 @@ async function importData(env, req) {
 //  비밀 값 TEST_SYNC_KEY 가 있는 서버에서만 됨 — 이 값은 테스트 서버(sayuwon-api-test)에만 넣음. 배포 서버에는 절대 넣지 않음 (넣지 않으면 이 동작은 늘 bad_key → 배포 DB 는 지워질 수 없음)
 //  mirror {key, step:'begin'} 모든 표를 비움 → {key, table, rows:[export 가 준 줄 그대로]} 넣은 순서대로 넣음 → {key, step:'done'} 화면에 알리고 표마다 줄 수를 돌려줌
 const MIRROR = { members: ['emp', 'name', 'phone', 'added', 'by', 'deleted'], calls: ['id', 'call_type', 'visit_date', 'updated', 'deleted', 'data'], quotereq: QR_KEYS, quote_history: ['id', 'at', 'data'],
-  files: ['id', 'kind', 'name', 'mime', 'size', 'at', 'by'], file_chunks: ['id', 'n', 'data'], press: ['id', 'list', 'cat', 'media', 'name', 'pos', 'phone', 'email', 'memo', 'ord', 'updated', 'by', 'deleted', 'beat', 'beatsrc'],
+  files: ['id', 'kind', 'name', 'mime', 'size', 'at', 'by'], file_chunks: ['id', 'n', 'data'], press: ['id', 'list', 'cat', 'media', 'name', 'pos', 'phone', 'email', 'memo', 'ord', 'updated', 'by', 'deleted', 'beat', 'beatsrc', 'arts'],
   manual: ['id', 'kind', 'cat', 'title', 'start', 'end', 'ord', 'data', 'updated', 'by', 'deleted'], clergy: ['id', 'visit_date', 'org', 'name', 'pos', 'phone', 'note', 'turn', 'who', 'added', 'by', 'updated', 'deleted'], kv: ['k', 'v'] };
 async function mirror(env, req) {
   if (!env.TEST_SYNC_KEY || String(req.key || '') !== env.TEST_SYNC_KEY) throw fail('bad_key');
@@ -546,10 +546,10 @@ async function ensurePress(env) {
     q(env, "CREATE TABLE IF NOT EXISTS press (id TEXT PRIMARY KEY, list TEXT NOT NULL DEFAULT '', cat TEXT NOT NULL DEFAULT '', media TEXT NOT NULL DEFAULT '', name TEXT NOT NULL DEFAULT '', pos TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '', email TEXT NOT NULL DEFAULT '', memo TEXT NOT NULL DEFAULT '', ord REAL NOT NULL DEFAULT 0, updated TEXT NOT NULL DEFAULT '', \"by\" TEXT NOT NULL DEFAULT '', deleted TEXT NOT NULL DEFAULT '')"),
     q(env, 'CREATE INDEX IF NOT EXISTS press_list ON press(list)'),
   ]);
-  for (const c of ['beat', 'beatsrc']) { try { await q(env, 'ALTER TABLE press ADD COLUMN ' + c + " TEXT NOT NULL DEFAULT ''").run(); } catch (x) { /* 이미 있음 */ } }   // 기사 구분(「A, B」) · 근거 기사 주소(줄마다 하나) — 2026-12-05
+  for (const c of ['beat', 'beatsrc', 'arts']) { try { await q(env, 'ALTER TABLE press ADD COLUMN ' + c + " TEXT NOT NULL DEFAULT ''").run(); } catch (x) { /* 이미 있음 */ } }   // 기사 구분(「A, B」) · 근거 기사 주소(줄마다 하나) — 2026-12-05 · 사유원 기사 목록(arts · JSON 글자 [{u 주소, t 제목, m 매체, d 날짜, src 어떻게 들어왔는지}]) — 2026-12-07
   pressReady = true;
 }
-const PRESS_JSON = "json_object('id',id,'list',list,'cat',cat,'media',media,'name',name,'pos',pos,'phone',phone,'email',email,'memo',memo,'beat',beat,'beatsrc',beatsrc,'ord',ord,'updated',updated,'by',\"by\")";
+const PRESS_JSON = "json_object('id',id,'list',list,'cat',cat,'media',media,'name',name,'pos',pos,'phone',phone,'email',email,'memo',memo,'beat',beat,'beatsrc',beatsrc,'arts',arts,'ord',ord,'updated',updated,'by',\"by\")";
 async function pressList(env) {
   const r = await q(env, "SELECT json_group_array(" + PRESS_JSON + ") AS j FROM (SELECT * FROM press WHERE deleted='' ORDER BY ord, rowid)").first();
   return { __raw: '{"ok":true,"items":' + ((r && r.j) || '[]') + ',"api":10}' };
@@ -558,7 +558,7 @@ async function pressSave(env, req) {
   const by = clT(req.who && req.who.name, 20), now = iso(), t = (v, n) => String(v == null ? '' : v).replace(/\r\n?/g, '\n').trim().slice(0, n);
   const list = (Array.isArray(req.rows) ? req.rows : []).slice(0, 3000).map((r, i) => ({ id: /^[a-z0-9]{4,40}$/.test(String(r.id || '')) ? String(r.id) : 'p' + rand(6) + i.toString(36),
     list: t(r.list, 80), cat: t(r.cat, 40), media: t(r.media, 80), name: t(r.name, 60), pos: t(r.pos, 120), phone: t(r.phone, 40), email: t(r.email, 120), memo: t(r.memo, 600), ord: Number(r.ord) || 0, updated: now, by,
-    hb: r.beat == null ? 0 : 1, beat: t(r.beat, 120), beatsrc: t(r.beatsrc, 2000) }));
+    hb: r.beat == null ? 0 : 1, beat: t(r.beat, 120), beatsrc: t(r.beatsrc, 2000), ha: r.arts == null ? 0 : 1, arts: pressArts(r.arts) }));
   if (!list.length) return [];
   // 한 문장으로 (D1 은 요청 하나에 쿼리 50번까지): 있으면 고치고 없으면 더함
   await q(env, 'INSERT INTO press (id, list, cat, media, name, pos, phone, email, memo, ord, updated, "by", deleted) SELECT ' + ['id','list','cat','media','name','pos','phone','email','memo','ord','updated','by'].map(k => "json_extract(value,'$." + k + "')").join(',') + ", '' FROM json_each(?1) WHERE true "
@@ -566,13 +566,137 @@ async function pressSave(env, req) {
   // 기사 구분은 보낸 줄만 바꿈 — beat 를 모르는 예전 화면이 저장해도 지워지지 않게 (2026-12-05)
   if (list.some(r => r.hb)) await q(env, "UPDATE press SET beat=(SELECT json_extract(value,'$.beat') FROM json_each(?1) WHERE json_extract(value,'$.id')=press.id), "
     + "beatsrc=(SELECT json_extract(value,'$.beatsrc') FROM json_each(?1) WHERE json_extract(value,'$.id')=press.id) WHERE id IN (SELECT json_extract(value,'$.id') FROM json_each(?1) WHERE json_extract(value,'$.hb')=1)", JSON.stringify(list)).run();
+  // 사유원 기사 목록도 보낸 줄만 바꿈 — arts 를 모르는 예전 화면이 저장해도 지워지지 않게 (2026-12-07)
+  if (list.some(r => r.ha)) await q(env, "UPDATE press SET arts=(SELECT json_extract(value,'$.arts') FROM json_each(?1) WHERE json_extract(value,'$.id')=press.id) "
+    + "WHERE id IN (SELECT json_extract(value,'$.id') FROM json_each(?1) WHERE json_extract(value,'$.ha')=1)", JSON.stringify(list)).run();
   return list.map(r => r.id);
+}
+// 사유원 기사 목록을 다듬음: 주소(http · https)가 있는 것만 · 같은 주소는 한 번 · 200건까지 · 글자 수 자름 → JSON 글자 (없으면 빈 글자)
+function pressArts(v) {
+  let a = v; if (typeof a === 'string') { try { a = JSON.parse(a || '[]'); } catch (x) { a = []; } }
+  const c = (x, n) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, n), seen = new Set(), out = [];
+  for (const x of (Array.isArray(a) ? a : [])) { if (!x) continue; const u = c(x.u, 600); if (!/^https?:\/\/\S+$/.test(u) || seen.has(u)) continue; seen.add(u);
+    out.push({ u, t: c(x.t, 200), m: c(x.m, 80), d: /^\d{4}-\d{2}-\d{2}$/.test(String(x.d || '')) ? String(x.d) : '', src: c(x.src, 20) }); if (out.length >= 200) break; }
+  return out.length ? JSON.stringify(out) : '';
 }
 async function pressDel(env, req) {
   const ids = (Array.isArray(req.ids) ? req.ids : []).map(String).filter(x => /^[a-z0-9]{4,40}$/.test(x)).slice(0, 3000);
   if (!ids.length) return 0;
   const r = await q(env, "UPDATE press SET deleted=?1, updated=?2 WHERE deleted='' AND id IN (SELECT value FROM json_each(?3))", kstStamp() + ' ' + clT(req.who && req.who.name, 20), iso(), JSON.stringify(ids)).run();
   return (r.meta && r.meta.changes) || 0;
+}
+
+// ---------- 새 사유원 기사 찾기 (2026-12-07 · press.html 「새 기사」 · 하루 한 번) ----------
+//  인터넷 뉴스 검색에서 「사유원」 기사를 찾아 후보로 쌓아 둠 → 직원이 기사를 보고 「추가」(그 기자의 사유원 기사 목록 arts 에 · 화면이 pressSave 로) 또는 「아님」(다시 안 뜸)
+//  찾는 곳: 구글 뉴스 RSS(열쇠 없음 · 제목 · 매체 · 날짜 · 원문 주소와 기자 이름은 안 줌) + 네이버 뉴스 검색(비밀 값 NAVER_ID · NAVER_SECRET 이 있을 때만 · 원문 주소를 줌 → 원문에서 기자 이름을 읽어 봄)
+//  보내는 것은 검색어 「사유원」뿐 (기자 · 고객 자료를 바깥에 보내지 않음) · 받은 글은 자료로만(글자만 뽑아 저장 · 화면은 SY.esc 로 보임)
+//  쌓는 곳: kv 의 pressnews 한 줄 = {day 마지막으로 찾은 날(한국), at, err, items:[{id, u 주소, t 제목, m 매체, d 기사 날짜, by 읽어 낸 기자 이름, src google|naver, found 찾은 날, st ''(새것)|add|no, pid 붙인 기자, sby, sat}]}
+//  같은 기사는 제목으로 가림(구글 · 네이버 주소가 달라서) · 이미 어느 기자의 arts 에 있는 주소도 뺌 · 「아님」도 지우지 않고 표시만 · 1500건이 넘으면 처리한 것 중 오래된 것부터 뺌
+//  도는 때: 이 PC 의 작업 스케줄러가 하루 한 번 tools/news.ps1(구글 뉴스 RSS → pressNewsPut) · 네이버 열쇠가 있으면 서버도 Cron(scheduled · 한국 07시 뒤 그날 처음) · 화면이 pressNewsScan 을 부를 때
+const PN_KEY = 'pressnews', PN_Q = '사유원';
+const PN_ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', middot: '·' };
+const pnText1 = s => String(s == null ? '' : s).replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]*>/g, '').replace(/&([a-z]+);/g, (m, k) => PN_ENT[k] || m).replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n)).replace(/&#x([0-9a-f]+);/gi, (m, n) => String.fromCharCode(parseInt(n, 16)));
+const pnText = s => pnText1(pnText1(s)).replace(/\s+/g, ' ').trim();   // 두 번 풂 (RSS 안의 &amp;quot; 등)
+const pnKey = t => String(t || '').toLowerCase().replace(/[^0-9a-z가-힣]/g, '').slice(0, 60);
+const pnDay = s => { const t = Date.parse(s); return isNaN(t) ? '' : kstYmd(t); };
+async function pnLoad(env) { let o = null; try { o = JSON.parse((await kvGet(env, PN_KEY)) || 'null'); } catch (e) { o = null; } return o && Array.isArray(o.items) ? o : { day: '', at: '', err: '', items: [] }; }
+function pnSave(env, o) {
+  if (o.items.length > 1500) { const done = o.items.filter(x => x.st).sort((a, b) => String(b.found).localeCompare(String(a.found))); o.items = o.items.filter(x => !x.st).concat(done).slice(0, 1500); }
+  return kvSet(env, PN_KEY, JSON.stringify(o));
+}
+async function pnNaver(env) {
+  // 2026-07-31 부터 네이버 검색 API 는 개발자 센터가 아니라 네이버 클라우드 「NAVER API HUB」에서 발급 (주소 · 헤더 이름이 다름 · 답 모양은 같음) — HUB 먼저 · 열쇠를 거절(401 · 403)하면 예전 개발자 센터 방식으로 한 번 더 (예전에 받아 둔 열쇠) · api 28
+  const qs = '?query=' + encodeURIComponent(PN_Q) + '&display=100&sort=date';
+  let r = await fetch('https://naverapihub.apigw.ntruss.com/search/v1/news' + qs, { headers: { 'X-NCP-APIGW-API-KEY-ID': env.NAVER_ID, 'X-NCP-APIGW-API-KEY': env.NAVER_SECRET } });
+  if (r.status === 401 || r.status === 403) r = await fetch('https://openapi.naver.com/v1/search/news.json' + qs, { headers: { 'X-Naver-Client-Id': env.NAVER_ID, 'X-Naver-Client-Secret': env.NAVER_SECRET } });
+  if (!r.ok) throw new Error('naver_' + r.status);
+  const j = await r.json(), out = [];
+  for (const it of ((j && j.items) || [])) {
+    const t = pnText(it.title), ds = pnText(it.description), u = String(it.originallink || it.link || '').trim();
+    if (!t || !/^https?:\/\/\S+$/.test(u) || !(t + ' ' + ds).includes(PN_Q)) continue;   // 제목 · 요약에 「사유원」이 그대로 있는 것만
+    let h = ''; try { h = new URL(u).hostname.replace(/^(www|m|news)\./, ''); } catch (e) { h = ''; }
+    out.push({ u: u.slice(0, 600), t: t.slice(0, 200), m: h.slice(0, 80), d: pnDay(it.pubDate), s: ds.slice(0, 200), src: 'naver' });   // s = 네이버가 준 짧은 요약 (「사유원 기사」 화면의 자세히 보기 · api 27)
+  }
+  return out;
+}
+// 기사 원문에서 기자 이름 읽기: author 메타 · JSON-LD author · 본문의 「○○○ 기자」(가장 많이 나온 이름) — 못 읽으면 빈 글자 (사람이 고름)
+const PN_NOT = /^(취재|사진|담당|수습|인턴|선임|전문|본지|편집|객원|현장|해당|다른|일부|여러|동료|출입|방송|신문|후배|선배|본보|작성|영상|시민|대표|명예|스포츠|온라인|디지털|산업|경제|문화|사회|정치|여행|레저|전직|현직|일간지|주재|지역)$/;
+function pnByline(html) {
+  const ok = s => { s = String(s || '').replace(/\s*(기자|특파원|객원기자|에디터|편집장|논설위원)\s*$/, '').trim(); return /^[가-힣]{2,4}$/.test(s) && !PN_NOT.test(s) && !/(신문|일보|뉴스|경제|방송|투데이|타임즈|저널|매거진|코리아|닷컴|편집국|편집부|취재팀)$/.test(s) ? s : ''; };
+  const A = '(?:author|article:author|dable:author|og:article:author)';
+  for (const re of [new RegExp('<meta[^>]+(?:name|property)=["\']' + A + '["\'][^>]*content=["\']([^"\']{1,40})["\']', 'i'), new RegExp('<meta[^>]+content=["\']([^"\']{1,40})["\'][^>]*(?:name|property)=["\']' + A + '["\']', 'i'),
+    /"author"\s*:\s*\[?\s*\{[^}]{0,200}?"name"\s*:\s*"([^"]{1,40})"/, /"author"\s*:\s*"([^"]{1,40})"/]) { const m = html.match(re), s = m && ok(pnText(m[1])); if (s) return s; }
+  const c = new Map(), body = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]*>/g, ' ');
+  for (const m of body.matchAll(/([가-힣]{2,4})\s?(?:기자|특파원)(?![가-힣])/g)) { const s = ok(m[1]); if (s) c.set(s, (c.get(s) || 0) + 1); }
+  let best = '', n = 0; for (const [s, k] of c) if (k > n) { best = s; n = k; }
+  return best;
+}
+async function pnPage(u) {
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 6000);
+  try {
+    const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible)', 'Accept-Language': 'ko' }, redirect: 'follow', signal: ac.signal }); if (!r.ok) return '';
+    const buf = await r.arrayBuffer(); if (buf.byteLength > 3e6) return '';
+    let html = new TextDecoder('utf-8').decode(buf), cs = ((r.headers.get('content-type') || '').match(/charset=([\w-]+)/i) || [])[1] || (html.slice(0, 3000).match(/charset=["']?([\w-]+)/i) || [])[1] || '';
+    if (cs && !/^utf-?8$/i.test(cs)) { try { html = new TextDecoder(cs.toLowerCase()).decode(buf); } catch (e) { /* 모르는 글자 인코딩 — utf-8 로 읽은 것 그대로 */ } }
+    return html;
+  } catch (e) { return ''; } finally { clearTimeout(tm); }
+}
+// 찾은 기사(found)를 후보에 합침 — 같은 제목 · 이미 기자에게 달린 주소 · 제목은 뺌 (서버가 찾은 것 · PC 가 넘긴 것 모두 이 길 · api 29)
+async function pnMerge(env, o, found) {
+  await ensurePress(env);
+  const today = kstYmd(), have = new Set(), byKey = new Map();
+  for (const r of await rows(env, "SELECT arts FROM press WHERE deleted='' AND arts<>''")) { try { for (const a of JSON.parse(r.arts)) { have.add(String(a.u)); if (a.t) have.add('t:' + pnKey(a.t)); } } catch (e) { /* 깨진 줄은 건너뜀 */ } }
+  const byU = new Map(); o.items.forEach(x => { byKey.set(pnKey(x.t), x); byU.set(String(x.u), x); have.add(String(x.u)); });
+  let added = 0;
+  for (const f of found) {
+    const k = pnKey(f.t); if (!k) continue; const old = byKey.get(k) || byU.get(f.u);
+    if (old) { if (!old.st && old.src === 'google' && (f.src === 'naver' || f.src === 'web')) { old.u = f.u; old.src = f.src; if (!old.d) old.d = f.d; } if (!old.s && f.s) old.s = f.s; if (!old.by && f.by) old.by = f.by; continue; }   // 기자 이름은 비어 있을 때만 채움(api 32)   // 구글로 먼저 들어온 것에 원문 주소가 생김
+    if (have.has(f.u) || have.has('t:' + k)) continue;
+    const x = { id: 'n' + rand(5), u: f.u, t: f.t, m: f.m, d: f.d, by: f.by || '', s: f.s || '', src: f.src, found: today, st: '' }; o.items.push(x); byKey.set(k, x); have.add(f.u); added++;
+  }
+  return added;
+}
+// 서버가 직접 찾기 = 네이버 열쇠(NAVER_ID · NAVER_SECRET)가 있을 때만. 구글 뉴스는 서버(Cloudflare)에서 부르면 거절(503)해서 2026-12-07 부터 PC 가 찾아 넘김(tools\news.ps1 → pressNewsPut)
+async function pressNewsScan(env, force) {
+  const o = await pnLoad(env), today = kstYmd(), now = Date.now(), ago = o.at ? now - Date.parse(o.at) : 1e12;
+  if (!(env.NAVER_ID && env.NAVER_SECRET)) return { scanned: false, added: 0, o };
+  if (force ? ago < 5 * 60e3 : (o.day === today || ago < 30 * 60e3)) return { scanned: false, added: 0, o };   // 오늘 이미 찾음 · 방금 해 봄
+  const errs = []; let found = [];
+  try { found = await pnNaver(env); } catch (e) { errs.push(String((e && e.message) || e)); }
+  const added = await pnMerge(env, o, found);
+  // 원문 주소가 있는 새 후보에서 기자 이름 읽기 (한 번에 20건까지 · 5건씩 함께 · 한 기사에 한 번만)
+  const todo = o.items.filter(x => !x.st && !x.by && !x.bt && x.src === 'naver').slice(0, 20);
+  for (let i = 0; i < todo.length; i += 5) await Promise.all(todo.slice(i, i + 5).map(async x => { x.bt = 1; const h = await pnPage(x.u); if (h) x.by = pnByline(h); }));
+  if (!errs.length) o.day = today;
+  o.at = iso(); o.err = errs.join(' / ').slice(0, 200);
+  await pnSave(env, o); if (added) await bumpRev(env);
+  return { scanned: true, added, o };
+}
+// PC 가 찾아 넘긴 기사 받기 (tools\news.ps1 · 이 PC 의 작업 스케줄러가 하루 한 번 · 구글 뉴스 RSS · 한 번에 300건까지) — 받은 글은 자료로만(태그 뺌 · http(s) 주소만)
+async function pressNewsPut(env, req) {
+  const found = [];
+  for (const it of (Array.isArray(req.items) ? req.items : []).slice(0, 300)) {
+    const u = String((it && it.u) || '').trim(), t = pnText(it && it.t).slice(0, 200); if (!t || !/^https?:\/\/\S+$/.test(u) || u.length > 600) continue;
+    found.push({ u, t, m: pnText(it.m).slice(0, 80), d: /^\d{4}-\d{2}-\d{2}$/.test(String(it.d || '')) ? String(it.d) : '', src: it.src === 'web' ? 'web' : 'google', by: it.src === 'web' && /^[가-힣]{2,4}$/.test(String(it.by || '')) ? String(it.by) : '' });   // web = 원문 주소(tools/news.ps1 -Add · api 31)
+  }
+  const o = await pnLoad(env), added = await pnMerge(env, o, found);
+  o.day = kstYmd(); o.at = iso(); o.err = '';
+  await pnSave(env, o); if (added) await bumpRev(env);
+  return { o, added, got: found.length };
+}
+const pnView = (env, o, full, all) => { const P = o.items.filter(x => !x.st);
+  return { ok: true, day: o.day, at: o.at, err: o.err || '', stale: !!(env.NAVER_ID && env.NAVER_SECRET) && o.day !== kstYmd(), naver: !!(env.NAVER_ID && env.NAVER_SECRET), n: P.length, last: P.reduce((m, x) => (String(x.found) > m ? String(x.found) : m), ''),
+    ...(all ? { items: o.items } : full ? { items: P.concat(o.items.filter(x => x.st).sort((a, b) => String(b.sat || '').localeCompare(String(a.sat || ''))).slice(0, 100)) } : {}), api: 27 }; };   // all = 처리한 것까지 모두 (「사유원 기사」 화면 pressart.html)
+async function pressNewsSet(env, req) {
+  const ids = (Array.isArray(req.ids) ? req.ids : [req.id]).map(String), ed = req.edit && typeof req.edit === 'object' ? req.edit : null, st = ['', 'add', 'no'].includes(req.st) ? req.st : null; if (st == null && (req.st != null || !ed)) throw fail('bad_st');   // edit:{t,m,d,u} = 제목 · 매체 · 날짜 · 주소(api 31) 고치기 (사유원 기사 화면의 고치기 창 · api 30) — st 없이 edit 만 보내도 됨
+  const o = await pnLoad(env), by = clT(req.who && req.who.name, 20); let n = 0;
+  o.items.forEach(x => { if (!ids.includes(String(x.id))) return; n++;
+    if (ed) { if (ed.t != null) { const t = pnText(ed.t).slice(0, 200); if (t) x.t = t; } if (ed.m != null) x.m = pnText(ed.m).slice(0, 80); if (ed.d != null) x.d = /^\d{4}-\d{2}-\d{2}$/.test(String(ed.d))
+ ? String(ed.d) : ''; if (ed.u != null) { const u = String(ed.u).trim(); if (/^https?:\/\/\S+$/.test(u) && u.length <= 600) x.u = u; } }
+
+    if (st == null) return; x.st = st; x.sby = st ? by : ''; x.sat = st ? iso() : ''; x.pid = st === 'add' && /^[a-z0-9]{4,40}$/.test(String(req.pid || '')) ? String(req.pid) : ''; });
+  if (n) { await pnSave(env, o); await bumpRev(env); }
+  return o;
 }
 
 // ---------- 고객 응대 매뉴얼 (manual · 2026-11-24 · manual.html · js/manual.js) ----------
@@ -702,7 +826,7 @@ const EXPORT_SQL = () => { const tail = ' WHERE rowid>? ORDER BY rowid LIMIT ?';
   quote_history: 'SELECT rowid AS seq, id, at, data FROM quote_history' + tail,
   files: 'SELECT rowid AS seq, id, kind, name, mime, size, at, "by" FROM files' + tail,
   file_chunks: 'SELECT rowid AS seq, id, n, data FROM file_chunks' + tail,
-  press: 'SELECT rowid AS seq, id, list, cat, media, name, pos, phone, email, memo, ord, updated, "by", deleted, beat, beatsrc FROM press' + tail,
+  press: 'SELECT rowid AS seq, id, list, cat, media, name, pos, phone, email, memo, ord, updated, "by", deleted, beat, beatsrc, arts FROM press' + tail,
   manual: 'SELECT rowid AS seq, id, kind, cat, title, start, "end", ord, data, updated, "by", deleted FROM manual' + tail,
   clergy: 'SELECT rowid AS seq, id, visit_date, org, name, pos, phone, note, turn, who, added, "by", updated, deleted FROM clergy' + tail,
   kv: "SELECT rowid AS seq, k, v FROM kv WHERE rowid>? AND k NOT LIKE 'fail:%' AND k<>'qr_rate' AND k<>'rev' AND k<>'wx' ORDER BY rowid LIMIT ?",
@@ -845,6 +969,10 @@ export async function api(req, env, origin = '', ip = '') {
   // 전체 내려받기 (백업 · 다른 DB 로 옮길 때): 표 하나를 넣은 순서대로 조금씩 — {table, after(마지막으로 받은 seq), limit} → {rows, next}. table 이 없으면 표 이름 목록
   if (a === 'pressList') { await ensurePress(env); return pressList(env); }   // 홍보 기자 리스트 (2026-11-24)
   if (a === 'pressSave') { try { await ensurePress(env); const ids = await pressSave(env, req); await bumpRev(env); return { ok: true, ids, api: 10 }; } catch (e) { return err('', e); } }   // 기자 리스트 저장 (있으면 고치고 없으면 더함)
+  if (a === 'pressNews') { try { return pnView(env, await pnLoad(env), !req.peek, !!req.all); } catch (e) { return err('', e); } }   // 새 사유원 기사 후보 (peek = 수만 · stale = 오늘 아직 안 찾음) (2026-12-07)
+  if (a === 'pressNewsScan') { try { const r = await pressNewsScan(env, !!req.force); return { ...pnView(env, r.o, true), scanned: r.scanned, added: r.added }; } catch (e) { return err('', e); } }   // 지금 찾기 (오늘 이미 찾았으면 그대로 · force = 5분에 한 번)
+  if (a === 'pressNewsPut') { try { const r = await pressNewsPut(env, req); return { ...pnView(env, r.o, false), added: r.added, got: r.got }; } catch (e) { return err('', e); } }   // PC 가 찾아 넘긴 기사 (tools/news.ps1 · 2026-12-07 api 29)
+  if (a === 'pressNewsSet') { try { return pnView(env, await pressNewsSet(env, req), true); } catch (e) { return err('', e); } }   // 후보를 추가함(add) · 아님(no) · 되돌림('')으로 표시
   if (a === 'pressDel') { try { await ensurePress(env); const n = await pressDel(env, req); await bumpRev(env); return { ok: true, removed: n, api: 10 }; } catch (e) { return err('', e); } }   // 기자 리스트에서 지운 표시
   if (a === 'manualList') { await ensureManual(env); return manualList(env); }   // 고객 응대 매뉴얼 (2026-11-24)
   if (a === 'manualSave') { try { await ensureManual(env); const ids = await manualSave(env, req); await bumpRev(env); return { ok: true, ids, api: 11 }; } catch (e) { return err('', e); } }   // 매뉴얼 저장 (있으면 고치고 없으면 더함)
@@ -895,7 +1023,7 @@ export default {
     if (request.method === 'GET') {
       // 2026-11-23: /file/<id>/<보이는 이름> 도 받음 — 브라우저는 탭 제목 · 저장 이름을 주소 끝에서 가져가므로 화면에 보이는 이름을 주소 끝에 붙임 (뒤 이름은 무시하고 id 로 찾음)
       const m = url.pathname.match(/^\/file\/([a-zA-Z0-9_-]{8,80})(?:\/[^/]*)?$/);
-      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 24, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}), ...(env.KMA_KEY ? { kma: true } : {}) });   // api 24 = 기자 리스트에 기사 구분(beat) · 근거 기사(beatsrc) 칸 · pressSave 는 beat 를 보낸 줄만 바꿈 · mirror 가 없는 칸을 빈 값으로 (2026-12-05) · api 23 = 날씨(weather)의 시 · 도마다 시간당 최대 강수 pm (2026-12-05) · api 22 =로그인을 이름 + 전화번호로(login 이 id 를 받고 사번을 돌려줌 · 사번도 그대로) · 멤버 조회(memberDir)는 로그인한 사람만 (2026-12-04) · api 21 = 멤버 조회(memberDir · 로그인 없이 · 사번 없음) · api 20 = 날씨에 기상특보(warn) · api 19 = 첫 화면 날씨(weather · 기상청 · 로그인 없이 · 2026-12-03 · kma 는 기상청 열쇠가 들어 있을 때만 보임) / api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
+      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 32, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}), ...(env.KMA_KEY ? { kma: true } : {}), ...(env.NAVER_ID && env.NAVER_SECRET ? { naver: true } : {}) });   // api 26 = 새 사유원 기사 찾기(pressNews · pressNewsScan · pressNewsSet · scheduled 에 하루 한 번 · naver 는 네이버 열쇠가 들어 있을 때만 보임 · 2026-12-07) · api 25 = 기자 리스트에 사유원 기사 목록(arts) 칸 (2026-12-07) · api 24 = 기자 리스트에 기사 구분(beat) · 근거 기사(beatsrc) 칸 · pressSave 는 beat 를 보낸 줄만 바꿈 · mirror 가 없는 칸을 빈 값으로 (2026-12-05) · api 23 = 날씨(weather)의 시 · 도마다 시간당 최대 강수 pm (2026-12-05) · api 22 =로그인을 이름 + 전화번호로(login 이 id 를 받고 사번을 돌려줌 · 사번도 그대로) · 멤버 조회(memberDir)는 로그인한 사람만 (2026-12-04) · api 21 = 멤버 조회(memberDir · 로그인 없이 · 사번 없음) · api 20 = 날씨에 기상특보(warn) · api 19 = 첫 화면 날씨(weather · 기상청 · 로그인 없이 · 2026-12-03 · kma 는 기상청 열쇠가 들어 있을 때만 보임) / api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
       const f = await readFile(env, m[1]);
       if (!f || f.kind !== 'doc') return new Response('파일이 없습니다', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
       const bin = atob(f.data), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -907,6 +1035,7 @@ export default {
   },
   // 예약 작업(Cron Trigger · 15분마다): 관리자 사이트에서 가져오기. 비밀 값이 없으면 아무것도 안 함
   async scheduled(event, env, ctx) {
+    if (kstDate().getUTCHours() >= 7) ctx.waitUntil(pressNewsScan(env, false).catch(e => console.log('pressNewsScan 실패: ' + ((e && e.message) || e))));   // 새 사유원 기사 찾기: 한국 07시 뒤 그날 처음 한 번 (오늘 이미 찾았으면 바로 끝남 · 2026-12-07)
     if (!env.ADMIN_ID || !env.ADMIN_PW) return;
     ctx.waitUntil(syncAdmin(env).catch(e => console.log('syncAdmin 실패: ' + ((e && e.message) || e))));
   },
