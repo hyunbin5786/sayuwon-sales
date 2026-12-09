@@ -1,14 +1,14 @@
 // ===== 사고현황 접수 (accident.html) — 이 페이지의 칸 · 목록 · 담당자 잠금 · 추후과업 · 메모. 저장 · 접수 창은 js/opsboard.js (운영보조 공통 엔진) =====
 // 2026-11-28 다시 만듦: 예전 사고 현황판(인수인계 자료)의 항목을 이 시스템의 화면 모양으로 옮김 — 자세한 규칙은 docs/화면/46-사고현황-접수.md
 //  · 칸: {k 저장 이름, l 화면 이름, type, req 꼭 넣기, def 처음 값, show 보일 조건, w:2 두 칸 너비, ph 안내 글씨, list 고를 값(직접 적어도 됨)} · type:'head' = 묶음 제목 · html = 직접 그리는 칸
-//  · 예전 기록(날짜 · 시각 · 유형 · 장소 · 관련자 · 연락처 · 내용 · 조치 · 상태 · 담당 · 메모)의 저장 이름은 그대로 — 화면 이름만 바뀜. 예전 상태 「처리 중」→ 접수 · 「완료」→ 처리 완료 로 읽음 (accStatus)
-//  · 단계: 접수 → 보험 접수 → 손해사정사 현장 방문 → 손해사정중 → 처리 완료 (보험까지 가지 않는 사고는 접수에서 바로 처리 완료)
+//  · 예전 기록(날짜 · 시각 · 유형 · 장소 · 관련자 · 연락처 · 내용 · 조치 · 상태 · 담당 · 메모)의 저장 이름은 그대로 — 화면 이름만 바뀜. 예전 상태 「처리 중」 · 「접수」→ 사고 발생 · 「완료」→ 처리 완료 로 읽음 (accStatus)
+//  · 단계: 사고 발생 → 보험 접수 → 손해사정사 현장 방문 → 손해사정중 → 처리 완료 (보험까지 가지 않는 사고는 사고 발생에서 바로 처리 완료 · 1단계 이름은 2026-12-10 「접수」에서 바꿈)
 //  · 담당자(d.owner · 없으면 접수한 사람)만 고침 · 단계 바꿈 · 삭제. 다른 사람은 보기 + 「처리 이력 · 메모」 남기기만 (단체예약의 영업 담당자와 같은 방식 · 화면에서만 막음 — 서버는 로그인만 확인)
 //  · 추후과업 = 「개인업무」 줄 (d.acc = 이 사고의 id) → 그 사람의 「나의 할일」(기타 개인 업무)에 뜸. 새 사고 = 담당자에게 한 건 · 다른 사람이 메모를 남기면 담당자에게 「메모 확인」 한 건
 //  · 고객 이름 · 연락처는 공유 기록의 요약(summary) · 추후과업 제목에 넣지 않음 (장소 · 구분만)
-const ACC_ST = ['접수','보험 접수','손해사정사 현장 방문','손해사정중','처리 완료'];
+const ACC_ST = ['사고 발생','보험 접수','손해사정사 현장 방문','손해사정중','처리 완료'];
 const ACC_OPEN = ACC_ST.slice(0, 4);
-const accStatus = d => { const s=d.status||''; return ACC_ST.includes(s) ? s : /완료|종결/.test(s) ? '처리 완료' : '접수'; };
+const accStatus = d => { const s=d.status||''; return ACC_ST.includes(s) ? s : /완료|종결/.test(s) ? '처리 완료' : ACC_ST[0]; };   // 2026-12-10 1단계 이름 「접수」→「사고 발생」 — 예전에 「접수」로 저장된 기록 · 로그인 없이 들어온 기록(서버 accAdd 는 그대로 「접수」)은 여기서 1단계로 읽음 (저장된 값은 그 사고를 저장할 때 새 이름으로)
 const accMe = () => (typeof user!=='undefined' && user.name) || '';
 const accOwner = (d, r) => String((d && d.owner) || (r && (r.owner || r.takenBy)) || '').trim();   // 첫 담당자 (예전 한 사람 값 · 줄의 owner)
 //  담당자 여러 명 (2026-12-05 운영팀 「모든 담당 선택지는 1명 이상」): d.owner = 첫 사람 + d.owners = 모두 (SY.setOwners · 예전 한 사람 기록은 그대로 읽힘) · 담당자 누구나 고침
@@ -61,7 +61,7 @@ const accFail = e => toast('저장하지 못했습니다: '+((e && (e.code||e.me
 
 // ---------- 창의 오른쪽 「진행」 (2026-11-28 다시 짬 · 단체예약 창처럼: 왼쪽 = 사고 내용(칸) · 오른쪽 = 진행 단계 · 추후과업 · 처리 이력 · 메모) ----------
 //  오른쪽의 것은 누르는 대로 바로 저장된다 (서버의 지금 내용을 다시 받아 그것만 고침 · accPatch). 왼쪽 칸은 「저장」을 눌러야 저장된다.
-const ACC_SHORT = ['접수','보험 접수','현장 방문','손해사정중','처리 완료'];
+const ACC_SHORT = ['사고 발생','보험 접수','현장 방문','손해사정중','처리 완료'];
 const accDraft = {tk:'', who:'', note:'', ph:[], edit:'', edTx:'', up:0};   // 적던 것 (다시 그려도 남게) · ph = 메모에 붙일 사진 · edit = 고치는 메모 id
 const accStageDates = d => [d.date, d.rcptDate, d.visitDate, d.adjDate, d.procDate];
 function accStepsHTML(d, can){ const cur=ACC_ST.indexOf(accStatus(d)), dt=accStageDates(d);
@@ -162,7 +162,7 @@ document.addEventListener('click', async e=>{ const t=e.target, me=accMe(); if(!
   if(t.id==='accCopy'){ try{ await navigator.clipboard.writeText(accReport(form)); toast('보고 글을 복사했습니다.'); }catch(_){ toast('복사하지 못했습니다.'); } return; } });
 
 // ---------- 목록 (opsboard.js 의 render 가 부름) — PC = 표 · 휴대폰(700px 아래) = 카드 ----------
-//  위: 「전체」(처리 완료가 아닌 것만 · 「완료된 것도 보기」를 켜면 모두) + 단계가 이어지는 흐름(접수 › 보험 접수 › … › 처리 완료 · 누르면 그 단계만)
+//  위: 「전체」(처리 완료가 아닌 것만 · 「완료된 것도 보기」를 켜면 모두) + 단계가 이어지는 흐름(사고 발생 › 보험 접수 › … › 처리 완료 · 누르면 그 단계만)
 let accYear='', accShowDone=false;
 const ACC_MQ = matchMedia('(max-width:700px)');
 ACC_MQ.addEventListener('change', ()=>{ if(typeof render==='function') render(); });
@@ -203,7 +203,7 @@ const OPS_PAGE =
 { key:'accident', title:'사고현황 접수', add:'사고 접수', hint:'', members:true,
     fields:[
       // 묶음 제목의 col = 창의 몇째 열 (2026-11-28 · 단체 화면처럼 3열 · opsboard.js paintForm) — 새로 접수: 개요 | 대상자 | 내용 · 고칠 때: 사고 내용(세 묶음) | 뒤처리 · 보험 | 진행(단계 · 추후과업 · 메모 = #accSide)
-      {type:'head', l:'① 접수 · 사고 개요', col:1},
+      {type:'head', l:'① 사고 발생 · 사고 개요', col:1},
       {w:2, html:()=>`<button type="button" class="btn sm" id="accErpBtn">예약 내역 넣기</button>`},   // 전산의 상품 정보를 붙여 넣는 창 (#accErpModal) → 넣을 수 있는 칸을 채움 (아래 「예약 내역 넣기」)
       {k:'date', l:'사고 일자', type:'date', def:()=>opsToday(), req:()=>!accEd()}, {k:'time', l:'사고 시각', type:'time'},
       {k:'type', l:'구분', type:'select', opts:['부상','시설 파손','분실 · 도난','민원','기타'], def:()=>'부상'},
