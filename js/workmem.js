@@ -37,6 +37,8 @@
   async function open(o){ o=o||{}; only=String(o.only||'');
     const [j, m]=await Promise.all([SY.list(), SY.call({action:'members'}).catch(()=>null)]); items=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]);
     names=[...new Set(((m && m.members)||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
+    { const A=SY.names((hOf(items, 'workcfg')||{}).attAdmins||'');   // 근태 관리자(와 관리자 계정)만 엶 (2026-12-09 운영팀 「근무유형에는 근태 관리자만」)
+      if(!(A.includes(me()) || SY_TEAM.admin())){ SY.toast(A.length ? '근태 관리자만 열 수 있습니다' : '근무일정표에서 근태 관리자를 먼저 정해 주세요'); return; } }
     teamH=hOf(items, OPS_TEAM_ID); POS=opsWorkPos(hOf(items, 'workcfg')||{}); const h=hOf(items, OPS_WM_ID)||{};
     D={types:opsWmTypes(h).map(t=>({id:t.id, name:t.name||'', in:t.in, out:t.out})), teamPos:{...(h.teamPos||{})}, by:{}};
     Object.entries(h.by||{}).forEach(([n, x])=>{ D.by[n]={...(x||{}), ...(Array.isArray(x && x.days) ? {days:x.days.slice()} : {})}; });

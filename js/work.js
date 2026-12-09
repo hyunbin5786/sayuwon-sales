@@ -48,13 +48,14 @@
   const teamIds = () => { const R=rowsOf(ym), T=TEAMS().map(t=>t.id).filter(id=>R.some(r=>r.team===id)); R.forEach(r=>{ if(r.team && !T.includes(r.team)) T.push(r.team); }); T.unshift(''); return T; };   // 전체 + 이 달에 예전 팀별 근무표가 남은 팀
   //  이 달에 아직 근무표가 없는 팀 (만들기 창의 팀 고르기)
   const freeTeams = () => [];   // 팀 근무표를 새로 만들지 않음 (2026-12-09)
-  function pickTeam(){ const T=teamIds(), R=rowsOf(ym); if(team!=null && T.includes(team)) return team; if(R.some(r=>!r.team)) return '';   // 전체 근무표가 있으면 그것
+  function pickTeam(){ return '';   // 2026-12-09 운영팀 「팀이 아니라 전체가 하나로 나오니 팀에 대한 드롭다운을 없애고」: 늘 전체 근무표 (예전 팀별 줄은 지우지 않고 남음)
+    const T=teamIds(), R=rowsOf(ym); if(team!=null && T.includes(team)) return team; if(R.some(r=>!r.team)) return '';   // 전체 근무표가 있으면 그것
     const mineL=opsTeamsOf(teamH, me), mine=mineL[0]||'', withMe=R.filter(r=>(r.W.staff||[]).includes(me)); if(withMe.length) return (withMe.find(r=>mineL.includes(r.team))||withMe[0]).team;
     { const m2=mineL.find(x=>T.includes(x)); if(m2) return m2; } const has=T.find(t=>R.some(r=>r.team===t)); if(has!=null) return has;
     return T.length ? T[0] : (mine || (TEAMS()[0]||{}).id || ''); }
   const teamPaint = () => { const s=$('#teamSel'), T=teamIds(); if(team!=null && !T.includes(team)) T.push(team);
     s.innerHTML=T.map(t=>`<option value="${esc(t)}"${t===team?' selected':''}>${esc(teamLab(t))}</option>`).join('') + (loaded && freeTeams().length ? '<option value="__new">＋ 팀 근무표 만들기</option>' : '');
-    s.hidden = T.length<2; };
+    s.hidden = true; };   // 팀 드롭다운 없앰 (2026-12-09)
   const urlSet = () => history.replaceState(null, '', location.pathname+'?ym='+ym+(team ? '&team='+team : ''));
   const wOf = () => opsWorkNorm(hist(opsWorkId(ym, team)), cfg);
   const tLab = () => team ? ' '+teamLab(team) : '';   // 제목 · 파일 이름에 붙는 팀 이름
@@ -93,14 +94,14 @@
     const lvQ = qlv && opsLeaves(items).find(x=>x.id===qlv); if(lvQ){ ym=lvQ.d1.slice(0,7); selDay=lvQ.d1; }
     loaded=true; cfg=hist(CFG)||{}; teamH=hist(OPS_TEAM_ID); team=pickTeam(); W=wOf(); render(); alBtnText();
     if(qlv){ const li=document.querySelector(`#lvBody [data-lv="${qlv}"]`); qlv=''; if(li){ li.classList.add('hit'); li.scrollIntoView({block:'center'}); } }
-    if(askOpen){ askOpen=false; if(!W) ruleOpen(); }
-    wmFirst(); }
+    if(askOpen){ askOpen=false; }
+    }
   //  근무유형을 아직 안 넣은 사람이 이 화면에 처음 들어오면 「내 근무유형」 창 (2026-12-09 운영팀 「사람마다 처음 입력할 때 넣을 거야」) — 한 번 띄운 뒤에는 이 브라우저 탭에서 다시 안 띄움 · 관리자 계정(여럿이 같이 씀)은 안 띄움
   let wmAsked=false;
   function wmFirst(){ if(wmAsked || !me || !window.SY_WM || SY_TEAM.isAdmin(teamH||{}, me) || opsWmOf(WM(), me).type) return; wmAsked=true;
     try{ if(sessionStorage.getItem('sy_wm_ask')===me) return; sessionStorage.setItem('sy_wm_ask', me); }catch(_){}
     if([...document.querySelectorAll('.pmodal')].some(m=>!m.hidden)) return; memP.then(()=>{ if(memNames.includes(me)) SY_WM.open({only:me}).catch(()=>{}); }); }
-  document.addEventListener('sy-wm', ()=>{ load(); });
+  document.addEventListener('sy-wm', async ()=>{ await load(); wmApply().catch(e=>toast(errMsg(e))); });   // 근무유형을 저장하면 보고 있는 달 근무표도 근무유형대로 (묻고 나서)
   //  최신 목록을 받아 그 줄의 수정 기록(JSON)을 fn 으로 바꿔 저장 (fn 이 null/false 를 돌려주면 저장하지 않음)
   async function putRow(id, type, fn, sum){
     const j=await SY.list(); items=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]);
@@ -150,7 +151,7 @@
     const st=$('#state'), R=cmRuleOf(), own=SY.names(ownOf(R, team||''));
     st.innerHTML = (W ? (W.fixed ? `<span class="wk-tag ok">확정</span><small>${esc(SY.dateDisp(String(W.fixed.at||'').slice(0,10)))} · ${esc(W.fixed.by||'')}</small>` : `<span class="wk-tag">작성 중</span>`) : '')
       + (own.length ? `<small>담당 ${esc(own.join(', '))}</small>` : '');
-    $('#fixBtn').hidden = !W || !!W.fixed; $('#ruleBtn').hidden = !W; $('#logBtn').hidden = !W; $('#gridXl').hidden = !W; $('#sumBtn').classList.toggle('wk-deny', !isAdm()); admPaint();
+    $('#fixBtn').hidden = !W || !!W.fixed; $('#ruleBtn').hidden = true; $('#wmBtn').hidden = !wmOk(); $('#logBtn').hidden = !W; $('#gridXl').hidden = !W; $('#sumBtn').classList.toggle('wk-deny', !isAdm()); admPaint();
     if(!selDay || selDay.slice(0,7)!==ym) selDay = today.slice(0,7)===ym ? today : `${ym}-01`;
     LVA=opsLeaves(items); attPaint(); lvPaint(); sumPaint();
     if(!loaded){ $('#body').innerHTML=MOB.matches ? skMob() : skGrid(); return; }
@@ -302,7 +303,7 @@
   //   고르기 = 머리줄 「근무 집계」 왼쪽 드롭다운 하나 (2026-12-03 운영팀 「근태 관리자 버튼을 없애고 그냥 근무 집계 좌측에 드롭다운만 · 지난번과 같은 형식으로」 · SY.whoBtn · 고르면 바로 저장)
   let admThenSum=false;
   const admPaint = () => { const box=$('#admPick'); if(!box) return; const A=attAdm();
-    box.innerHTML = SY.whoBtn({sel:A, names:memNames, only:memNames.filter(n=>inTeam(n, team||'')), outLab:'이 팀 밖', def:'선택', need:1, attrs:'data-admfirst="1" aria-label="근태 관리자"'+(isAdm() ? '' : ' disabled'), cls:'sy-sel wk-admpick', title:A.length ? A.map(show).join(', ') : '근태 관리자 선택'});
+    box.innerHTML = SY.whoBtn({sel:A, names:memNames, only:memNames.filter(n=>SY_TEAM.isLead(teamH, n)), outLab:'팀장 아님', def:'선택', need:1, attrs:'data-admfirst="1" aria-label="근태 관리자"'+(isAdm() ? '' : ' disabled'), cls:'sy-sel wk-admpick', title:A.length ? A.map(show).join(', ') : '근태 관리자 선택'});
     const b=box.firstElementChild; if(b && A.length) b.textContent=`${show(A[0])}${A.length>1 ? ` 외 ${A.length-1}` : ''}`; };
   document.addEventListener('sy-who', async e=>{ if(e.detail.ds.admfirst==null) return; const L=e.detail.list.slice(); if(!L.length) return;
     const t=team||'', tn=t ? teamLab(t)+' ' : '';   // 보고 있는 팀의 근태 관리자 (팀 없음 = 예전 attAdmins)
@@ -662,6 +663,29 @@
   //  팀 (2026-12-03): 만들 때 창 위 「팀」에서 고름(rteam · 그 달에 아직 근무표가 없는 팀만) · 근무자 = 그 팀의 지난달 근무자 + 그 팀 멤버(멤버관리의 팀) — 그 팀의 지난달이 없으면 그 팀 멤버 모두 (구분 · 규칙은 팀 없음의 지난달을 빌려 옴)
   let rteam='';
   const memRule = (n, ok) => { const p=opsWmPos(WM(), teamH, n), o=opsWmOf(WM(), n); return p && ok(p) ? {pos:p, off:o.days ? CDOWS.filter(w=>!o.days.includes(w)) : []} : null; };
+  //  근무 규칙 = 근무유형 (2026-12-09 운영팀 「근무규칙이랑 근무유형이 하나로 합쳐지게 · 근무유형대로 근무규칙이 정해지는 걸로」): 「근무 규칙」 단추 · 창을 쓰지 않고, 근무 기본(js/workmem.js)의 멤버마다 기본 구분 · 근무 요일이 곧 규칙
+  //   근무자 = 기본 구분이 있는 멤버(자기 것 · 없으면 팀의 것) · 근무 요일 = 그 구분 · 나머지 = 휴무 — 「근무표 만들기」는 이대로 바로 만들고, 근무유형을 저장하면 보고 있는 달도 이대로 다시 채울지 물음
+  //   근무유형 창 = 근태 관리자(와 관리자 계정)만 · 근태 관리자는 멤버관리 「직책」이 팀장인 사람 가운데서 고름
+  const wmOk = () => !!me && (attAdm().includes(me) || SY_TEAM.admin());
+  function wmRules(P){ const ok=id=>P.some(p=>p.id===id), out=new Set(cfg.out||[]), rules={}, staff=[];
+    memNames.filter(n=>!out.has(n)).forEach(n=>{ const m=memRule(n, ok); if(!m) return; const by=Object.fromEntries(DOWS.map(w=>[w, m.off.includes(w) ? '' : m.pos]));
+      rules[n]={by, pos:m.pos, off:DOWS.filter(w=>!by[w]).sort()}; staff.push(n); });
+    return {rules, staff}; }
+  async function makeNow(){ if(W) return; await memP; rteam='';
+    const prev=opsWorkNorm(hist(opsWorkId(opsYmAdd(ym,-1))), cfg); rpos = prev && prev.posv===2 && Array.isArray(prev.pos) && prev.pos.length ? clone(prev.pos) : clone(posList());
+    const {rules, staff}=wmRules(rpos);
+    if(!staff.length){ toast(wmOk() ? '근무유형에서 멤버의 기본 구분을 먼저 넣어 주세요' : '근태 관리자가 근무유형을 먼저 넣어야 합니다'); if(wmOk() && window.SY_WM) SY_WM.open().catch(()=>{}); return; }
+    try{ const now=new Date().toISOString(), days={};
+      monthDays(ym).forEach(d=>{ const h=HOL[d.slice(5)]||closedDay(d); if(h) days[d]={label:h, hol:1}; });
+      const next=await putRow(opsWorkId(ym), MT, h=>{ if(h) return null; return {ym, staff, rules, ruleOut:[], pos:clone(rpos), posv:2, cells:fillCells(rules, staff), days, made:{at:now, by:me}, fixed:null, log:[{at:now, by:me, what:'근무표 만들기 (근무유형대로 채움)'}]}; }, `근무일정표 ${ym} · 만들기`);
+      if(!next){ toast('그사이 다른 사람이 이 달 근무표를 만들었습니다.'); load(); return; }
+      team=''; urlSet(); W=opsWorkNorm(next, cfg); render(); toast(`${ymLab(ym)} 근무표를 만들었습니다.`); }
+    catch(e){ toast(errMsg(e)); } }
+  async function wmApply(){ if(!W || !wmOk()) return; await memP; rpos=mpos(); const {rules, staff}=wmRules(rpos); if(!staff.length) return;
+    const ok=id=>rpos.some(p=>p.id===id), sig=(S, R)=>JSON.stringify(S.slice().sort().map(n=>[n, DOWS.map(w=>byOf(R[n]||{}, ok)[w]||'')]));
+    if(sig(W.staff||[], W.rules||{})===sig(staff, rules)) return;
+    if(!(await ask(`${ymLab(ym)} 근무표를 근무유형대로 다시 채울까요?\n손으로 고친 칸도 근무유형대로 바뀝니다.`, '다시 채우기'))) return;
+    await edit(h=>{ h.rules=rules; h.staff=staff; h.ruleOut=[]; h.cells=fillCells(rules, staff); }, '근무유형대로 다시 채움'); }
   async function ruleOpen(t){ if(!W) await memP;
     if(!W){ rteam = t!=null ? t : (team||''); const F=freeTeams(); if(!rteam && F.length){ const mineL=opsTeamsOf(teamH, me); rteam = (F.find(x=>mineL.includes(x.id))||F[0]).id; } }   // 팀이 있으면 팀 없음 근무표는 새로 만들지 않음
     const tm=W ? (team||'') : rteam, pv=opsYmAdd(ym,-1), P0=hist(opsWorkId(pv, tm)), P1=!P0 && tm ? hist(opsWorkId(pv)) : null;
@@ -1039,9 +1063,9 @@
 
   // ---------- 누르기 ----------
   document.addEventListener('click', e=>{ const t=e.target;
-    if(t.closest('#makeBtn') || t.closest('#ruleBtn')){ ruleOpen(); return; }
+    if(t.closest('#makeBtn')){ makeNow(); return; }
     if(t.closest('#cfgBtn')){ cfgOpen(); return; }
-    if(t.closest('#wmBtn')){ if(window.SY_WM) SY_WM.open().catch(er=>toast(errMsg(er))); return; }   // 근무 기본 창 (멤버관리와 같은 창 · js/workmem.js)
+    if(t.closest('#wmBtn')){ if(window.SY_WM && wmOk()) SY_WM.open().catch(er=>toast(errMsg(er))); return; }   // 근무 기본 창 (멤버관리와 같은 창 · js/workmem.js)
     if(t.closest('#prevM') || t.closest('#nextM')){ ym=opsYmAdd(ym, t.closest('#prevM') ? -1 : 1); if(loaded) team=pickTeam(); W=wOf(); medit=false; selDay=''; urlSet(); render(); load(); return; }
     const pe=t.closest('[data-posedit]'); if(pe){ pgOpen(+pe.dataset.posedit); return; }
     if(t.closest('#posAddG')){ pgOpen(null); return; }
