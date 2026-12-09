@@ -151,7 +151,7 @@
     const st=$('#state'), R=cmRuleOf(), own=SY.names(ownOf(R, team||''));
     st.innerHTML = (W ? (W.fixed ? `<span class="wk-tag ok">확정</span><small>${esc(SY.dateDisp(String(W.fixed.at||'').slice(0,10)))} · ${esc(W.fixed.by||'')}</small>` : `<span class="wk-tag">작성 중</span>`) : '')
       + (own.length ? `<small>담당 ${esc(own.join(', '))}</small>` : '');
-    $('#fixBtn').hidden = !W || !!W.fixed; $('#ruleBtn').hidden = true; $('#wmBtn').hidden = !wmOk(); $('#logBtn').hidden = !W; $('#gridXl').hidden = !W; $('#sumBtn').classList.toggle('wk-deny', !isAdm()); admPaint();
+    $('#fixBtn').hidden = !W || !!W.fixed; $('#ruleBtn').hidden = true; $('#wmBtn').hidden = true; $('#logBtn').hidden = !W; $('#gridXl').hidden = !W; $('#sumBtn').classList.toggle('wk-deny', !isAdm()); admPaint();
     if(!selDay || selDay.slice(0,7)!==ym) selDay = today.slice(0,7)===ym ? today : `${ym}-01`;
     LVA=opsLeaves(items); attPaint(); lvPaint(); sumPaint();
     if(!loaded){ $('#body').innerHTML=MOB.matches ? skMob() : skGrid(); return; }
@@ -674,7 +674,7 @@
   async function makeNow(){ if(W) return; await memP; rteam='';
     const prev=opsWorkNorm(hist(opsWorkId(opsYmAdd(ym,-1))), cfg); rpos = prev && prev.posv===2 && Array.isArray(prev.pos) && prev.pos.length ? clone(prev.pos) : clone(posList());
     const {rules, staff}=wmRules(rpos);
-    if(!staff.length){ toast(wmOk() ? '근무유형에서 멤버의 기본 구분을 먼저 넣어 주세요' : '근태 관리자가 근무유형을 먼저 넣어야 합니다'); if(wmOk() && window.SY_WM) SY_WM.open().catch(()=>{}); return; }
+    if(!staff.length){ toast(wmOk() ? '근무유형에서 멤버의 기본 구분을 먼저 넣어 주세요' : '근태 관리자가 근무유형을 먼저 넣어야 합니다'); if(wmOk()) cfgOpen('wmmem'); return; }
     try{ const now=new Date().toISOString(), days={};
       monthDays(ym).forEach(d=>{ const h=HOL[d.slice(5)]||closedDay(d); if(h) days[d]={label:h, hol:1}; });
       const next=await putRow(opsWorkId(ym), MT, h=>{ if(h) return null; return {ym, staff, rules, ruleOut:[], pos:clone(rpos), posv:2, cells:fillCells(rules, staff), days, made:{at:now, by:me}, fixed:null, log:[{at:now, by:me, what:'근무표 만들기 (근무유형대로 채움)'}]}; }, `근무일정표 ${ym} · 만들기`);
@@ -935,19 +935,23 @@
   // ---------- 설정 (근무자 · 근무 자리 · 변경 사유) ----------
   let cd=null, cfgBase='';
   const cfgSnap = () => JSON.stringify(cd);
-  const cfgDirty = () => $('#cfgSave').classList.toggle('dirty', cfgSnap()!==cfgBase);
-  async function cfgOpen(){ await memP; const def = n => (cfg.staff||[]).find(s=>s.name===n)||{};
+  const wmDirty = () => !!(window.SY_WM && SY_WM.isDirty && SY_WM.isDirty());
+  const cfgDirty = () => $('#cfgSave').classList.toggle('dirty', cfgSnap()!==cfgBase || wmDirty());
+  //  설정 + 근무유형 한 창 (2026-12-09 운영팀 「설정이랑 근무유형을 하나로 합치자 · 근무일정표가 안 만들어져도 근무유형이 보여지도록」): 근무 기본(js/workmem.js)의 세 항목을 이 창 맨 앞에 끼움 — 근태 관리자(와 관리자 계정)에게만 보임 · 「저장」 하나로 둘 다 저장
+  async function cfgOpen(sec){ await memP; const def = n => (cfg.staff||[]).find(s=>s.name===n)||{};
     //  구분 = 지금 보고 있는 달의 구분 (2026-12-02 운영팀 「설정에서 구분을 변경했을 때 캘린더에 바로바로」) · 근무자의 구분은 이름이 같은 그 달 구분으로 맞춤
     const P=clone(W ? mpos() : posList()), toM = id => { if(!id || P.some(p=>p.id===id)) return id||''; const nm=(posList().find(p=>p.id===id)||{}).name; return (P.find(p=>p.name===nm)||{}).id || id; };
     const DF=attDef();
     cd={attIn:DF.in, attOut:DF.out, staff:roster().map(n=>({name:n, show:def(n).show||'', pos:toM(def(n).pos), t:String(def(n).t||'')})), out:(cfg.out||[]).filter(n=>memNames.includes(n)), pos:P, reasons:reasons().slice()};
     $('#defIn').value=DF.in; $('#defOut').value=DF.out;
-    cfgBase=cfgSnap(); cfgDraw(); showErr('#cfgErr', ''); SY.setWin($('#cfgModal')); SY.setShow($('#cfgModal'), 'time'); openM('#cfgModal'); }   // 사이드바 설정 창 (헌법 열둘)
+    const M=$('#cfgModal'); let wm=false; if(window.SY_WM && SY_WM.mount && wmOk()){ try{ wm=await SY_WM.mount(M, {onDirty:()=>cfgDirty(), onErr:m=>showErr('#cfgErr', m)}); }catch(_){ wm=false; } }
+    ['wmmem', 'wmteam', 'wmtype'].forEach(k=>{ const s=M.querySelector('[data-sec="'+k+'"]'); if(!s) return; if(wm) delete s.dataset.hide; else s.dataset.hide='1'; });
+    cfgBase=cfgSnap(); cfgDraw(); showErr('#cfgErr', ''); SY.setWin(M); SY.setShow(M, wm ? (sec||'wmmem') : 'time'); openM('#cfgModal'); }   // 사이드바 설정 창 (헌법 열둘)
   const upBtn = (k, i) => i ? `<button type="button" class="wk-x" data-up="${k}" data-i="${i}" title="위로" aria-label="위로">↑</button>` : `<span class="wk-x"></span>`;
   function cfgDraw(){ const P=cd.pos;
-    $('#cfgStaff').innerHTML = `<thead><tr><th>근무자</th><th>표시 이름</th><th>구분</th><th></th></tr></thead><tbody>`
+    $('#cfgStaff').innerHTML = `<thead><tr><th>근무자</th><th>표시 이름</th><th></th></tr></thead><tbody>`
       + (cd.staff.length ? cd.staff.map((s,i)=>`<tr><td class="wk-rn">${esc(s.name)}</td><td><input data-cs="show" data-i="${i}" value="${esc(s.show)}" placeholder="${esc(s.name)}" data-ime="ko" maxlength="12"></td>`
-        + `<td><select data-cs="pos" data-i="${i}"><option value="">없음</option>${P.map(p=>`<option value="${esc(p.id)}"${p.id===s.pos?' selected':''}>${esc(p.name)}${P.filter(q=>q.name===p.name).length>1 ? ' '+(P.filter(q=>q.name===p.name).indexOf(p)+1) : ''}</option>`).join('')}</select></td>`
+        + `<td hidden><select data-cs="pos" data-i="${i}"><option value="">없음</option>${P.map(p=>`<option value="${esc(p.id)}"${p.id===s.pos?' selected':''}>${esc(p.name)}${P.filter(q=>q.name===p.name).length>1 ? ' '+(P.filter(q=>q.name===p.name).indexOf(p)+1) : ''}</option>`).join('')}</select></td>`
         + `<td class="wk-btns">${upBtn('staff', i)}<button type="button" class="wk-x" data-del="staff" data-i="${i}" title="빼기" aria-label="${esc(s.name)} 빼기">×</button></td></tr>`).join('')
         : `<tr><td colspan="4" class="empty">근무자가 없습니다.</td></tr>`) + `</tbody>`;
     $('#cfgOut').innerHTML = cd.out.length ? `<span class="wk-outl">뺀 사람</span>${cd.out.map((n,i)=>`<button type="button" class="wk-chip off" data-back="${i}" title="다시 근무자로">${esc(n)} ＋</button>`).join('')}` : '';
@@ -968,7 +972,9 @@
   $('#posAdd').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); $('#posAddBtn').click(); } });
   $('#whyAddBtn').onclick = () => { const v=$('#whyAdd').value.trim(); if(!v) return; if(!cd.reasons.includes(v)) cd.reasons.push(v); $('#whyAdd').value=''; cfgDraw(); };
   $('#whyAdd').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); $('#whyAddBtn').click(); } });
-  $('#cfgSave').onclick = async () => { if(cfgSnap()===cfgBase){ closeM('#cfgModal'); return; }
+  const wmDone = () => { if(window.SY_WM && SY_WM.unmount) SY_WM.unmount(); document.dispatchEvent(new CustomEvent('sy-wm')); };   // 근무유형도 저장했으면 창을 닫은 뒤 그 달 근무표에 물음 (sy-wm → wmApply)
+  $('#cfgSave').onclick = async () => { const wmD=wmDirty();
+    if(cfgSnap()===cfgBase){ if(wmD){ const b0=$('#cfgSave'); b0.disabled=true; try{ await SY_WM.commit(); }catch(e){ showErr('#cfgErr', e.message); return; } finally{ b0.disabled=false; } closeM('#cfgModal', true); toast('저장했습니다.'); wmDone(); return; } closeM('#cfgModal'); return; }
     const ai=normHM(cd.attIn), ao=normHM(cd.attOut);
     if(!ai || !ao){ showErr('#cfgErr', '시각은 08:00 처럼 적어 주세요.'); $(ai ? '#defOut' : '#defIn').focus(); return; }
     if(tMin(ao)<=tMin(ai)){ showErr('#cfgErr', '퇴근 시각이 출근 시각보다 앞입니다.'); $('#defOut').focus(); return; }
@@ -983,11 +989,13 @@
     if(posCh){ const gone=M0.filter(p=>!pos.some(q=>q.id===p.id)), c=namesIn(gone.map(p=>p.id));
       if(c && !(await ask(`「${gone.map(p=>p.name).join('」 · 「')}」 구분을 ${ymLab(ym)} 표에서 지웁니다. 든 이름 ${c}개도 표에서 빠집니다.`, '저장'))) return; }
     const b=$('#cfgSave'); b.disabled=true;
-    try{ const next=await putRow(CFG, CFGT, h=>{ h=h||{}; return {...h, staff, out, ...(W && W.posv!==2 ? {} : {pos, posv:2, ...(h.posv===2 ? {} : {pos0:Array.isArray(h.pos) ? h.pos : []})}), reasons:why, why5:1, attIn:ai, attOut:ao, log:[...(h.log||[]), {at:new Date().toISOString(), by:me, what:`설정 저장 (근무자 ${staff.length} · 자리 ${pos.length} · 사유 ${why.length}${defCh ? ` · 기본 출근 ${ai} · 퇴근 ${ao}` : ''})`}].slice(-200)}; }, '근무일정표 설정');
+    try{ if(wmD) await SY_WM.commit();
+      const next=await putRow(CFG, CFGT, h=>{ h=h||{}; return {...h, staff, out, ...(W && W.posv!==2 ? {} : {pos, posv:2, ...(h.posv===2 ? {} : {pos0:Array.isArray(h.pos) ? h.pos : []})}), reasons:why, why5:1, attIn:ai, attOut:ao, log:[...(h.log||[]), {at:new Date().toISOString(), by:me, what:`설정 저장 (근무자 ${staff.length} · 자리 ${pos.length} · 사유 ${why.length}${defCh ? ` · 기본 출근 ${ai} · 퇴근 ${ao}` : ''})`}].slice(-200)}; }, '근무일정표 설정');
       cfg=next||cfg; closeM('#cfgModal', true); render(); toast('저장했습니다.');
       if(defCh && window.syAtt && window.syAtt.pull) window.syAtt.pull().catch(()=>{});
       if(posCh){ const what=[...M0.filter(p=>!pos.some(q=>q.id===p.id)).map(p=>`삭제 ${p.name}`), ...pos.filter(p=>!M0.some(q=>q.id===p.id)).map(p=>`추가 ${p.name}`), ...pos.filter(p=>M0.some(q=>q.id===p.id && q.name!==p.name)).map(p=>`${M0.find(q=>q.id===p.id).name} → ${p.name}`)];
-        edit(h=>{ h.pos=clone(pos); }, `구분 (설정) · ${what.join(' · ') || '순서'}`); } }
+        await edit(h=>{ h.pos=clone(pos); }, `구분 (설정) · ${what.join(' · ') || '순서'}`); }
+      if(wmD) wmDone(); }
     catch(e){ showErr('#cfgErr', errMsg(e)); }
     finally{ b.disabled=false; } };
 

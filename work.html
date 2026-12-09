@@ -6,11 +6,11 @@
 <title>근무일정표 · 사유원 운영 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261209f">
-<link rel="stylesheet" href="css/prep.css?v=20261209f">
-<link rel="stylesheet" href="css/stable.css?v=20261209f">
-<link rel="stylesheet" href="css/work.css?v=20261209f">
-<link rel="stylesheet" href="css/menu.css?v=20261209f">
+<link rel="stylesheet" href="css/tokens.css?v=20261209g">
+<link rel="stylesheet" href="css/prep.css?v=20261209g">
+<link rel="stylesheet" href="css/stable.css?v=20261209g">
+<link rel="stylesheet" href="css/work.css?v=20261209g">
+<link rel="stylesheet" href="css/menu.css?v=20261209g">
 </head>
 <body>
 <!-- 운영보조 › 운영 참고 자료 › 근무일정표 (2026-12-01): 한 달 근무표 — 달마다 휴무 규칙을 묻고 기본 자리로 채운 뒤 이름표를 끌어 고침 · 확정 뒤 변경은 사유 · 수정 기록 · 머리줄 「알림」(매월 마지막 주 월요일 · 담당) — js/work.js · 2026-12-09 전체 팀이 같이 보는 근무표 · 2열 = 그날 근무자 명단(휴무자만 표시) · 「근무유형」 = 근무 기본 창(js/workmem.js) -->
@@ -67,6 +67,9 @@
     <div class="sy-settop"><p class="err" id="cfgErr" hidden></p><button type="button" class="btn primary" id="cfgSave">저장</button></div>
     <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
     <div class="sy-setbody">
+    <section class="sy-setsec" data-sec="wmmem" data-label="멤버 근무유형"><div data-wmsec="mem"></div></section>
+    <section class="sy-setsec" data-sec="wmteam" data-label="팀 기본 구분"><div data-wmsec="team"></div></section>
+    <section class="sy-setsec" data-sec="wmtype" data-label="근무유형"><div data-wmsec="type"></div></section>
     <section class="sy-setsec" data-sec="time" data-label="기본 근무 시각">
       <div class="wk-deftime"><label><span>출근</span><input id="defIn" inputmode="numeric" maxlength="5" placeholder="08:00" autocomplete="off"></label><label><span>퇴근</span><input id="defOut" inputmode="numeric" maxlength="5" placeholder="18:00" autocomplete="off"></label></div>
     </section>
@@ -206,11 +209,11 @@
 </div>
 <datalist id="memList"></datalist>
 <div class="toast" id="toast"></div>
-<script src="js/common.js?v=20261209f"></script>
-<script src="js/opslib.js?v=20261209f"></script>
-<script src="document/js/datebox.js?v=20261209f"></script>
-<script src="js/workmem.js?v=20261209f"></script>
-<script src="js/work.js?v=20261209f"></script>
-<script src="js/menu.js?v=20261209f"></script>
+<script src="js/common.js?v=20261209g"></script>
+<script src="js/opslib.js?v=20261209g"></script>
+<script src="document/js/datebox.js?v=20261209g"></script>
+<script src="js/workmem.js?v=20261209g"></script>
+<script src="js/work.js?v=20261209g"></script>
+<script src="js/menu.js?v=20261209g"></script>
 </body>
 </html>
