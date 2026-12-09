@@ -25,6 +25,22 @@ window.syDaily = (function(){
       setTimeout(()=>syncTasks(null), 300);   // 담당의 나의 할일 「운영」도 완료로 (2026-12-04)
     }catch(e){ marked[task]=false; console.warn('하루 작업 기록을 남기지 못함', e); }
   }
+  // 「네이버 예약 없음」 (2026-12-10 운영팀 「네이버 예약이 없는 경우가 있기에 · 누를 수 있는 버튼도」): 그날 할 것이 없어 끝난 것으로 — 하루 작업 기록에 한 줄(what = NONE · 누가 · 언제) → 공통 업무에서 빠지고 담당의 나의 할일도 완료
+  //  되돌리기 = 그 줄을 uses 에서 빼서 undo[] 로 옮김(누가 · 언제 되돌렸는지 남김) → 그날 다른 기록이 없으면 다시 「아직」 · 저절로 완료됐던 담당 업무도 다시 열림(taskPlan 의 done.auto)
+  const NONE='네이버 예약 없음';
+  const noneOf = uses => (uses||[]).find(x=>x && x.what===NONE) || null;
+  async function none(task, on){
+    const {item, uses}=await read(task), u=me(), now=new Date().toISOString();
+    let h=null; try{ h=JSON.parse((item && item.history)||'null'); }catch(_){}
+    const undo0 = h && h.date===today() && Array.isArray(h.undo) ? h.undo : [];
+    const list = on ? (noneOf(uses) ? uses : [...uses, {name:u.name||'', emp:u.emp||'', at:now, what:NONE}].slice(-30)) : uses.filter(x=>!(x && x.what===NONE));
+    const undo = on ? undo0 : [...undo0, ...uses.filter(x=>x && x.what===NONE).map(x=>({...x, offAt:now, offBy:u.name||''}))].slice(-30);
+    await SY.call({action:'put', item:{...(item||{}), id:idOf(task), callType:TYPE, saved:(item && item.saved)||now, takenBy:u.name||'', owner:u.name||'',
+      summary:`하루 한 번 작업 · ${task} · ${today()} · ${list.length}번`, history:JSON.stringify({date:today(), uses:list, undo})}});
+    marked[task]=!!list.length;
+    await syncTasks(null);
+    return list;
+  }
   const hm = iso => { const d=new Date(iso); return `${d.getHours()<12?'오전':'오후'} ${((d.getHours()+11)%12)+1}:${String(d.getMinutes()).padStart(2,'0')}`; };
   function popup(label, others){
     const byName={}; others.forEach(x=>{ (byName[x.name||'(이름 없음)'] ||= []).push(x); });
@@ -105,13 +121,15 @@ window.syDaily = (function(){
     const h=histOf(items, id)||{}, d=h.d||{}, dn=(d.done||{})[day];
     if(!R.on || !own.length) return it && !dn ? {del:id} : null;
     const me=(SY.user()||{}).name||'';
-    if(!it && (doneOn(items, task, day) || (!force && (!own.includes(me) || madeHas(`${day}|${task}`))))) return null;
+    //  2026-12-10: 담당이 있으면 공통 업무에 띄우지 않으므로(js/portal.js commonExtra) 담당이 그날 사이트를 안 열어도 일이 사라지지 않게 — 시각(from)이 지나면 누구의 브라우저든 담당의 업무를 만듦
+    if(!it && (doneOn(items, task, day) || (!force && (madeHas(`${day}|${task}`) || (!own.includes(me) && hmLocal(new Date())<R.from))))) return null;
     const nd={...d, title:R.title, repeat:'none', due:day, list:CAT, link:{href:J.href, src:SRC[task]}, memo:d.memo||'', subs:Array.isArray(d.subs)?d.subs:[]};
     if(d.autoTime==null || (d.time||"")===d.autoTime){ nd.time=R.from; nd.autoTime=R.from; }   // 시각 = 알림 관리의 「공통 업무」 시각(처음 08:30 · 2026-12-04 운영팀 「나의 할일에 들어갈 때 8시 30분이라고 시간이 입력되게」) · 담당이 나의 할일에서 시각을 바꾸거나 뺐으면 그대로 둠(autoTime 과 다를 때)
     SY.setOwners(nd, own);
-    if(!dn && doneOn(items, task, day)){ const u=(histOf(items, idOf(task)).uses||[])[0]||{}; nd.done={...(d.done||{}), [day]:{at:u.at||new Date().toISOString(), by:u.name||''}}; }
+    if(!dn && doneOn(items, task, day)){ const u=(histOf(items, idOf(task)).uses||[])[0]||{}; nd.done={...(d.done||{}), [day]:{at:u.at||new Date().toISOString(), by:u.name||'', auto:1}}; }
+    else if(dn && dn.auto && !doneOn(items, task, day)){ nd.done={...(d.done||{})}; delete nd.done[day]; }   // 「네이버 예약 없음」을 되돌림 → 저절로 완료됐던 것만 다시 엶(담당이 직접 체크한 것은 그대로)
     if(it && JSON.stringify(nd)===JSON.stringify(d)) return null;
-    const now=new Date().toISOString(), what = !it ? `${J.label} 담당 업무 만듦 · 담당 ${own.join(', ')}` : nd.done && !dn ? `${J.label} 오늘 한 사람이 있어 완료` : `${J.label} 담당 · 마감 맞춤 · 담당 ${own.join(', ')}`;
+    const now=new Date().toISOString(), what = !it ? `${J.label} 담당 업무 만듦 · 담당 ${own.join(', ')}` : nd.done && !dn ? `${J.label} 오늘 한 사람이 있어 완료` : dn && !nd.done[day] ? `${J.label} 오늘 한 기록을 되돌려 다시 엶` : `${J.label} 담당 · 마감 맞춤 · 담당 ${own.join(', ')}`;
     return {item:{...(it||{}), id, callType:'개인업무', saved:(it && it.saved)||now, takenBy:(it && it.takenBy)||me, owner:nd.owner, summary:`${nd.title} · 반복 없음`.slice(0,120),
       history:JSON.stringify({...h, kind:'task', d:nd, log:[...(Array.isArray(h.log)?h.log:[]), {at:now, by:me, what}].slice(-60)})}};
   }
@@ -155,9 +173,9 @@ window.syDaily = (function(){
         + `<p class="dga-err" data-dg="err" hidden></p>`;
       dirty(); };
     const help = () => { const R=D||{from:fromOf(task)};
-      return `<p><b>${esc(J.label)}</b>은(는) 매일 ${esc(J.when||'아침')} 한 사람이 합니다.</p><ul><li><b>${esc(R.from)}</b>이 되도록 아무도 안 했으면 첫 화면 「공통 업무」에 뜹니다.</li>`
-        + `<li>누가 이 화면에서 ${esc(J.did||'엑셀을 넣거나 정리하면')} 「했다」로 보고 공통 업무에서 빠집니다.</li>`
-        + `<li>담당은 머리줄 「담당」에서 고릅니다. 담당이 있으면 그날 담당의 나의 할일 「${CAT}」 구분에 <b>${esc(R.from)}</b> 업무로 들어가고(그 시각에 과업 알림), 누가 하면 완료됩니다.</li></ul>`; };
+      return `<p><b>${esc(J.label)}</b>은(는) 매일 ${esc(J.when||'아침')} 한 사람이 합니다.</p><ul><li>담당이 없으면 <b>${esc(R.from)}</b>이 되도록 아무도 안 했을 때 첫 화면 「공통 업무」에 뜹니다.</li>`
+        + `<li>누가 이 화면에서 ${esc(J.did||'엑셀을 넣거나 정리하면')} 「했다」로 보고 빠집니다.</li>`
+        + `<li>담당은 머리줄 「담당」에서 고릅니다. 담당이 있으면 그날 담당의 나의 할일 「${CAT}」 구분에 <b>${esc(R.from)}</b> 업무로 들어가고(그 시각에 과업 알림), 누가 하면 완료됩니다. 담당이 있는 동안에는 공통 업무에 뜨지 않습니다.</li></ul>`; };
     W = SY.settings({id:'dgAlWin', alerts:'d'+task, title:`알림 관리 · ${J.label}`, top:'<button type="button" class="btn primary" id="dgSave">저장</button>',
       sections:[{key:'set', label:`${J.when||'아침'} 알림`, html:`<style>#dgAlWin .sy-setwin{--set-w:520px;--set-h:auto}.dga-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:var(--field-h);margin:0 0 10px;font-size:var(--fs-13)}
         .dga-k{min-width:64px;color:var(--muted)}.dga-v{color:var(--muted)}.dga-row .timepick{min-height:var(--field-h)}.dga-err{color:var(--alert);font-size:var(--fs-13);margin:6px 0 0}</style><div data-dg="body"></div>`}, ...(J.nodup ? [] : [{key:'dup', label:'오늘 이미 한 작업', html:'<div data-dg="dup"></div>'}])]});
@@ -176,5 +194,5 @@ window.syDaily = (function(){
       catch(x){ SY.toast('불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); }
       finally{ b.disabled=false; } });
   }
-  return { guard, mark, read, JOBS, DEF, rule, state, doneOn, alerts, tick };
+  return { guard, mark, read, none, noneOf, NONE, hm, JOBS, DEF, rule, state, doneOn, alerts, tick };
 })();

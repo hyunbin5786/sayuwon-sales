@@ -100,7 +100,24 @@ function renderToday(){
   $('todayTag').textContent = wk ? '주말/공휴일 요금 적용' : '평일 요금 적용';
   $('todayTag').className = 'tag ' + (wk ? 'warn' : 'ok');
   $('todayDay').value = state.dayType;
+  paintNone();
 }
+// 「네이버 예약 없음」 (2026-12-10): 오늘 네이버 예약이 없으면 누름 → 오늘 이관 일이 끝난 것으로(하루 작업 기록 · 누가 · 언제) · 담당의 나의 할일도 완료 · 「되돌리기」 (js/dailyguard.js none) — 작업 날짜가 오늘일 때만 보임
+async function paintNone(uses){
+  const box = $('noneBox'); if (!box || !window.syDaily || !syDaily.none) return;
+  const isToday = ymd(workDate) === REAL_TODAY; box.style.display = isToday ? 'inline-flex' : 'none'; if (!isToday) return;
+  try { if (!uses) uses = (await syDaily.read('naver')).uses; } catch { return; }
+  const n = syDaily.noneOf(uses);
+  $('noneTag').style.display = $('btnNoneUndo').style.display = n ? '' : 'none'; $('btnNone').style.display = n ? 'none' : '';
+  if (n) $('noneTag').textContent = `${syDaily.NONE} · ${n.name} · ${syDaily.hm(n.at)}`;
+}
+async function setNone(on, btn){
+  btn.disabled = true;
+  try { await paintNone(await syDaily.none('naver', on)); toast(on ? '오늘 네이버 예약 없음으로 기록했습니다' : '되돌렸습니다'); }
+  catch (e) { toast('저장하지 못했습니다: ' + (e.code || e.message || e)); }
+  finally { btn.disabled = false; }
+}
+if ($('btnNone')) { $('btnNone').onclick = () => setNone(true, $('btnNone')); $('btnNoneUndo').onclick = () => setNone(false, $('btnNoneUndo')); }
 function refreshAll(){
   renderToday();
   state.rows.length && render1();
