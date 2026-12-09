@@ -1440,6 +1440,10 @@ body:has(.modal:not([hidden]),.sy-set:not([hidden])) #fakeBar{display:none}   /*
   html.my-only #myModal{padding:10px 10px 24px}
   #myModal > section > h2{flex-wrap:wrap;gap:8px;align-items:center}
   #myModal > section > h2 > .row-btns{margin-left:auto}
+  /* 닫기 × 는 「새로고침 · 설정」과 같은 줄 · 같은 높이에 · 창 안쪽 오른쪽 끝에 맞춤 (2026-12-09 운영팀 「닫기 버튼 위치가 이상해」 — 공통 규칙의 top 6 · right 9 는 이 창의 여백과 맞지 않아 × 만 조금 내려가고 옆으로 어긋났음) */
+  #myModal > section > h2{position:relative}
+  #myModal > section > h2:has(.win-x.in-row){padding-right:calc(var(--btn-h) + 8px)}
+  #myModal > section > h2 button.win-x.in-row{top:0;right:0}
   #myModal .my-tabs{display:none}   /* 휴대폰: 탭 대신 구분 드롭다운 (#myTabSel) */
   #myModal .my-tabsel{order:3;display:flex;align-items:center;gap:10px;width:100%;font:600 var(--fs-15) var(--sans);color:var(--muted)}
   #myModal .my-tabsel select{flex:1;min-width:0;height:46px;border:1px solid var(--line);border-radius:var(--r-10);background:var(--white);padding:0 12px;font:700 var(--fs-17) var(--sans);color:var(--ink)}
