@@ -473,8 +473,10 @@ function commonExtra(today){ const out=[];
       out.push({kind:'공통', owner:'', cm:'ment', cmKeys:[m.id+'|'+u], made:u, name:`${RM.title||'통화멘트 점검'} · ${t}`, q:[RM.title, t, '통화멘트 점검 전화응대 멘트'].join(' '), href:'ment.html?open='+encodeURIComponent(m.id),
         tasks:[{title:RM.text||'', due:u}]}); }); }
   // 예약 현황 공유 · 네이버 → 사유원 전산 이관 (2026-12-04 · 운영팀 「8시30분까지 한 사람이 없으면 공통업무에 · 마감은 그날 오전 9시」): 오늘 공통 업무에 띄울 시각(rules 의 from · 처음 08:30)이 지났는데
-  //  그 화면의 하루 작업 기록(dailystatus · dailynaver)에 아무도 없으면 하나 · 생성일 = 오늘 · 할 일 = 「오늘 08:30」(공통 업무 시각 · 2026-12-04 마감을 없앰) · 누르면 그 화면 · 하면(엑셀을 넣으면) 빠짐 · 담당(그 화면 「알림 관리」)은 마감 팝업을 받는 사람 — 개인 업무로 옮기지 않음 (js/dailyguard.js · js/commonmgr.js CM_DAILY)
+  //  그 화면의 하루 작업 기록(dailystatus · dailynaver)에 아무도 없으면 하나 · 생성일 = 오늘 · 할 일 = 「오늘 08:30」(공통 업무 시각 · 2026-12-04 마감을 없앰) · 누르면 그 화면 · 하면(엑셀을 넣으면) 빠짐 · 담당이 없을 때만(2026-12-10 · 아래) (js/dailyguard.js · js/commonmgr.js CM_DAILY)
   if(window.syDaily && syDaily.state && lastItems) Object.entries(syDaily.JOBS).forEach(([task, J])=>{ if(!cmOn(J.cm)) return; const S=syDaily.state(lastItems, task); if(!S.show || S.day!==today) return;
+    //  2026-12-10 운영팀 「담당자가 지정이 되면 개인 업무로」: 담당(멤버인 사람)이 있으면 공통 업무에 띄우지 않음 — 그날 담당의 개인 업무 「운영」 한 줄로만(js/dailyguard.js taskPlan · 시각이 지나면 누구의 브라우저든 만듦)
+    { const mem=(typeof dashData!=='undefined' && dashData && dashData.names)||[], own=SY.names(S.rule.owner); if((mem.length ? own.filter(n=>mem.includes(n)) : own).length) return; }
     out.push({kind:'공통', owner:'', cm:J.cm, cmKeys:[today], made:today, name:S.rule.title, q:[S.rule.title, J.label, '아침 공통 업무'].join(' '), href:J.href, daily:SY.names(S.rule.owner),
       tasks:[{title:`오늘 ${S.rule.from}`, due:today}]}); });
   return [...out, ...cmRecs(today)]; }
