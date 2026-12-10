@@ -100,7 +100,7 @@
   const LG_CAT = `<p class="ag-lg">${CATS.map((c,i)=>`<span><i class="ag-k${i}"></i>${c}</span>`).join('')}</p>`;
   // 기둥: L = [{lb, v, c:[구분마다 값]|없음, dim}] · k = 0 인원 / 1 매출
   function colsHtml(title, L, k, fmt){ const mx=Math.max(...L.map(x=>x.v), 1), unit=k?'원':'명', txt=v=>fmt ? fmt(v) : k ? man(v) : won(v);   // fmt = 기둥 위 글자를 따로 (비중 %) · x.tip = 올렸을 때 글
-    const MO=/^(\d{4}\.)(\d{2}\.)$/, two=L.some(x=>MO.test(x.lb)), lbH=(l,i)=>{ const m=String(l).match(MO); if(!m) return esc(l); const p=i ? String(L[i-1].lb).slice(0,5) : ''; return `<i class="y${p===m[1]?'':' first'}">${m[1]}</i><br>${m[2]}`; };   // 달 이름(2026.01.)은 기둥 아래에 두 줄로 (열한 달이 한 줄에 안 들어감 · 휴대폰은 해가 바뀌는 곳에만 해 — css/stable.css .ag-cols.two)
+    const MO=/^(\d{4}\.)(\d{2}\.)$/, two=L.some(x=>MO.test(x.lb) || x.sub), lbH=(l,i)=>{ if(L[i].sub) return `${esc(l)}<br><i class="y first">${esc(L[i].sub)}</i>`; const m=String(l).match(MO); if(!m) return esc(l); const p=i ? String(L[i-1].lb).slice(0,5) : ''; return `<i class="y${p===m[1]?'':' first'}">${m[1]}</i><br>${m[2]}`; };   // 달 이름(2026.01.)은 기둥 아래에 두 줄로 (열한 달이 한 줄에 안 들어감 · 휴대폰은 해가 바뀌는 곳에만 해 — css/stable.css .ag-cols.two)
     return `<div class="ag-ch"><h4>${title}</h4><div class="ag-cols${two?' two':''}">${L.map((x,xi)=>{ const h=x.v ? Math.max(3, Math.round(x.v/mx*92)) : 0, rest=x.c ? Math.max(0, x.v-x.c.reduce((a,b)=>a+b,0)) : 0;
       const segs = x.c ? x.c.map((v,i)=>v>0 ? `<i class="ag-k${i}" style="flex:${v}"></i>` : '').join('') + (rest>0 ? `<i class="ag-kx" style="flex:${rest}"></i>` : '') : `<i class="ag-m${k}" style="flex:1"></i>`;
       return `<div class="ag-colw${x.dim?' dim':''}" title="${x.tip ? esc(x.tip) : ''}${x.tip ? '' : esc(x.lb)+' · '+won(x.v)+unit}${x.c && !x.tip ? ' ('+x.c.map((v,i)=>`${CATS[i]} ${won(v)}${unit}`).join(' · ')+')' : ''}"><em>${txt(x.v)}</em><div class="ag-stack" style="height:${h}px">${segs}</div><span>${lbH(x.lb, xi)}</span></div>`; }).join('')}</div>${L.some(x=>x.c) ? LG_CAT : ''}</div>`; }
@@ -111,7 +111,9 @@
   const MCH=new Map(); let mSeq=0;
   function mchAttr(x, r){ const M=r.months||[]; if(MCH.size>3000) MCH.clear();
     if(!x.m || !M.length){ const id=String(++mSeq); MCH.set(id, '<p class="ag-none">이 집계에는 달별 값이 없습니다.</p>'); return ` class="ag-go" data-mch="${id}"`; }   // 예전 기록 · 방문일을 못 읽은 엑셀 — 눌러도 반응이 없지 않게
-    const L=k=>M.map(m=>{ const e=x.m[m.ym]||{n:0, amt:0}, a=k?e.amt:e.n, b=k?m.amt:m.n, lb=ymLb(m.ym); return {lb, v:b ? a/b*100 : 0, tip:`${lb} · ${won(a)}${k?'원':'명'} / 협업 여행사 ${won(b)}${k?'원':'명'}`}; }), f=v=>v.toFixed(1)+'%';
+    // 기둥 아래 달 글자는 「2월」 (2026-12-10 운영팀 「어차피 2026년인지 아니까」) · 두 해에 걸치면 첫 달과 해가 바뀌는 달 아래에만 「25년」 · 말풍선은 2026.02. 그대로
+    const yrs=new Set(M.map(m=>String(m.ym).slice(0,4))).size>1;
+    const L=k=>M.map((m,i)=>{ const e=x.m[m.ym]||{n:0, amt:0}, a=k?e.amt:e.n, b=k?m.amt:m.n, lb=ymLb(m.ym), y=String(m.ym).slice(0,4); return {lb:`${+String(m.ym).slice(5,7)}월`, sub:yrs && (!i || String(M[i-1].ym).slice(0,4)!==y) ? `${y.slice(2)}년` : '', v:b ? a/b*100 : 0, tip:`${lb} · ${won(a)}${k?'원':'명'} / 협업 여행사 ${won(b)}${k?'원':'명'}`}; }), f=v=>v.toFixed(1)+'%';
     if(MCH.size>3000) MCH.clear(); const id=String(++mSeq);
     MCH.set(id, `<div class="ag-viz">${colsHtml(`${esc(x.name)} · 달별 인원 비중`, L(0), 0, f)}${colsHtml(`${esc(x.name)} · 달별 매출 비중`, L(1), 1, f)}</div>`);
     return ` class="ag-go" data-mch="${id}"`; }
