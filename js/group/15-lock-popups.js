@@ -75,12 +75,19 @@ function paintLock(){
     if(typeof renderNotes==='function') renderNotes(); }   // 고치기 · 지우기 버튼은 담당 · 「고치는 중」에 따라 달라짐
   const box=$('#ownerMemo'); if(!box) return;
   const me=savedOwner(), list=[...memos].reverse();
-  if(editLockBy){   // 다른 PC(창)에서 이 예약을 고치는 중: 읽기 전용, 풀리면 최신 내용으로 다시 불러옴
-    //  2026-12-10 운영팀 「1열에 뜨는데 그렇게 하지 말고 화면에 모달로」: 줄글 안내는 가운데 창(lockPopup(true) · 열 때 한 번)으로 옮기고, 여기에는 작은 이름표만 (누르면 그 창을 다시 봄)
-    box.className='lock-tagbox lock-ok'; box.hidden=false;
-    box.innerHTML = `<button type="button" class="lock-tag" id="lockTag" title="자세히 보기">🔒 ${esc(editLockBy)}님이 고치는 중 · 볼 수만 있음</button>`;
-    return;
+  { //  다른 PC(창)에서 이 예약을 고치는 중: 읽기 전용, 풀리면 최신 내용으로 다시 불러옴
+    //  2026-12-10 운영팀 「1열에 뜨는데 그렇게 하지 말고 화면에 모달로」: 줄글 안내는 가운데 창(lockPopup(true) · 열 때 한 번)으로 옮기고, 작은 이름표만 (누르면 그 창을 다시 봄)
+    //  같은 날 「예약 내용이랑 같은 행에 · 이를 위해 하나의 행을 할당하는게 싫어」: 이름표는 「예약 내용」 제목 바로 옆 (제목 줄 안) · 글자는 「○○님이 고치는 중」만
+    const fh=document.querySelector('.form-col .form-head'), h2=fh && fh.querySelector('h2'); let tg=document.getElementById('lockTag');
+    if(fh && h2){
+      if(editLockBy){
+        if(!tg){ tg=document.createElement('button'); tg.type='button'; tg.id='lockTag'; tg.className='lock-ok'; tg.innerHTML='<span class="lock-tag"></span>'; h2.after(tg); }
+        tg.firstChild.textContent=`🔒 ${editLockBy}님이 고치는 중`; tg.title=`${editLockBy}님이 고치는 중 · 누르면 자세히`; tg.hidden=false;
+      } else if(tg) tg.hidden=true;
+      fh.classList.toggle('has-lock', !!editLockBy);
+    }
   }
+  if(editLockBy){ box.className='owner-memo lock-ok'; box.hidden=true; box.innerHTML=''; return; }
   if(lockOwner){   // 남이 담당인 예약 (2026-11-24): 위쪽 안내 · 「메모 남기기」 상자는 없앰 — 전할 말은 예약 메모에 적으면 영업 담당에게 「메모를 확인하세요」 알림 (고치려 하면 팝업으로 안내)
     box.hidden=true; box.innerHTML='';
   } else { box.hidden=true; box.innerHTML=''; }   // 내 예약: 위쪽 「다른 사람이 남긴 메모」 상자는 없앰 (2026-11-24) — 메모는 추후 과업 「예약 메모 확인」 안에 모두 나옴
