@@ -357,7 +357,9 @@ function dashRecs(items){
     }
   });
   // 고객 견적 요청 (2026-11-23 · 2026-11-24 바꿈): 아직 「접수」인 요청 = 담당 없는 공통 업무 (대시보드 4열 2행) · 마감 = 접수한 날
-  (lastReq.items||[]).forEach(r=>{ [''].forEach(o=>recs.push({kind:'기타', owner:o, src:'quote', cm:'quote', cmKeys:[String(r.at||[r.org,r.name,r.date].join('|'))], made:String(r.at||'').slice(0,10)||opsToday(), at:String(r.at||''), name:`${(typeof cmRule==='function' && cmRule('quote').title)||'견적 요청'} · ${r.org||''} ${r.name?r.name+'님':''}`.trim(), q:[r.org,r.name,r.phone].join(' '),
+  //  2026-12-10 운영팀 「견적서 담당이 정해지면 개인업무 · 담당이 없으면 공통업무」: 견적서 · 거래명세서 담당(멤버관리 · lastReq.owners)이 있으면 그 사람들의 개인 업무 줄로(공통 업무에서 빠짐 · 체크 없이 견적서 화면에서 끝내면 모두에게서 빠짐 · 구분 「운영」) — 없으면 예전처럼 공통 업무
+  const qOwn=SY.names(lastReq.owners||[]);
+  (lastReq.items||[]).forEach(r=>{ [qOwn[0]||''].forEach(o=>recs.push({kind:'기타', owner:o, src:'quote', ...(o ? {owners:qOwn, list:SY_AUTO.listOf('quote')} : {cm:'quote'}), cmKeys:[String(r.at||[r.org,r.name,r.date].join('|'))], made:String(r.at||'').slice(0,10)||opsToday(), at:String(r.at||''), name:`${(typeof cmRule==='function' && cmRule('quote').title)||'견적 요청'} · ${r.org||''} ${r.name?r.name+'님':''}`.trim(), q:[r.org,r.name,r.phone].join(' '),
     tasks:[{title:((typeof cmRule==='function' && cmRule('quote').text)||'견적서 · 거래명세서 발급')+(r.date?` (방문 ${opsDateLabel(r.date)})`:''), due:String(r.at||'').slice(0,10)||opsToday()}], href:QUOTE})); });   // 이름 · 할 일은 공통 업무 관리(js/commonmgr.js)에서 고침
   return recs;
 }
@@ -781,7 +783,7 @@ function renderDash(){ if(!dashData) return; paintRange();
   const today=opsToday(), tm=new Date(today+'T00:00'); tm.setDate(tm.getDate()+1); const tomorrow=opsYmd(tm), me=(getUser()||{}).name||'';
   const q=(($('#dashQ')||{}).value||'').trim().toLowerCase(), qd=q.replace(/\D/g,'');
   const hit = r => !q || r.q.toLowerCase().includes(q) || (qd.length>=3 && r.q.replace(/\D/g,'').includes(qd));   // 전화번호는 - 없이도
-  const all = dashData.recs.filter(hit), mine = all.filter(r=>r.owner), noown = all.filter(r=>!r.owner && r.src!=='quote' && cmOn('noowner'));
+  const all = dashData.recs.filter(hit), mine = all.filter(r=>r.owner && !(r.src==='quote' && !cmOn('quote'))), noown = all.filter(r=>!r.owner && r.src!=='quote' && cmOn('noowner'));
   // 공통 업무 (2026-11-28 운영팀 요청 「생성된 날부터 없앨 때까지 계속 · 앞에 체크 칸 · 마감 대신 생성일」): 알림 줄(견적 요청 · 재고조사 · 프로모션 · 여행사 집계 · 분실물 신고 · 예약 현황 직접 추가 · 직접 만든 공통 업무)은
   //  위 마감 기간 버튼과 상관없이 늘 보임 · 생성일이 최근인 것이 위(2026-12-04 바꿈 · 예전엔 오래된 것이 위) · 체크 → 확인 창 → 없앰 표시(공통 업무 설정 줄 done[알림 id][열쇠] = {at, by, what, made} · js/commonmgr.js cmxAsk) · 「관리」 창에서 되살림.
   //  「담당 없는 예약 과업」(noown)만 예전처럼 마감일 · 마감 기간 버튼을 따름 (예약에 딸린 진짜 과업이라 체크로 없애지 않음 — 그 예약에서 끝내거나 담당을 정하면 빠짐)
