@@ -122,7 +122,13 @@
       if(cid) await SY.call({action:'pressNewsSet', id:cid, st:T.size ? 'add' : a.st==='on' ? '' : v.st==='no' ? 'no' : '', pid:T.size ? [...T][0] : '', edit:{t:v.t, m:v.m, d:v.d, u:v.u}});
       st(`저장됨 ${new Date().toTimeString().slice(0,5)}`,'ok'); closeEdit(); await load(true); }
     catch(e){ fail(e); B.disabled=false; } };
-  $('#body').addEventListener('click', e=>{ if(e.target.closest('.ic-go')) return; const tr=e.target.closest('tr[data-u]'); if(tr) openEdit(tr.dataset.u); });
+  // 옆에 붙는 미리보기 창 (2026-12-10): PC 에서 ↗ 를 누르면 화면 오른쪽에 창 하나(이름 sy_art)를 띄워 그 안에 기사를 엶 — 다른 기사를 누르면 같은 창의 내용만 바뀜 · 팝업이 막혔거나 휴대폰이면 예전처럼 새 탭
+  const artWin = href => { if(innerWidth<=900) return false; let w=null;
+    try{ const s=screen, W=Math.max(480, Math.round(s.availWidth*0.45)), X=(s.availLeft||0)+s.availWidth-W;
+      w=window.open(href, 'sy_art', `width=${W},height=${s.availHeight},left=${X},top=${s.availTop||0},resizable=yes,scrollbars=yes`); }catch(_){}
+    if(w){ try{ w.opener=null; }catch(_){} try{ w.focus(); }catch(_){} } return !!w; };
+  $('#body').addEventListener('click', e=>{ const go=e.target.closest('a.ic-go'); if(go){ if(artWin(go.href)) e.preventDefault(); return; }
+    if(e.target.closest('.ic-go')) return; const tr=e.target.closest('tr[data-u]'); if(tr) openEdit(tr.dataset.u); });
   $('#body').addEventListener('keydown', e=>{ const tr=e.target.closest('tr[data-u]'); if(!tr || e.target!==tr) return;
     if(e.key==='Enter'){ openEdit(tr.dataset.u); } else if(e.key==='ArrowDown' || e.key==='ArrowUp'){ const n=e.key==='ArrowDown' ? tr.nextElementSibling : tr.previousElementSibling; if(n && n.dataset.u){ e.preventDefault(); n.focus(); } } });
 
