@@ -1,3 +1,5 @@
+// !! 자동으로 합친 파일 — 직접 고치지 마세요. 소스는 js/work/*.js, 고친 뒤 tools/build.ps1 실행 (어느 조각에 무엇이 있는지: docs/코드-지도.md 3절) !!
+// ▣ js/work/01-base-load-draw.js — 근무일정표(work.html)의 바탕 — 파일 전체가 한 묶음 (function(){ … })() 이고 여기서 열림: 머리말(저장 모양) · 상태 · 도구 · 받기 · 저장 · 그리기(달력 표 · 휴대폰 · 불러오는 동안) · 2열 출퇴근 기록
 // 근무일정표 (2026-12-01 · work.html · 운영 참고 자료) — 한 달 근무표: 달마다 근무 규칙(구분 · 휴무 요일)을 묻고 그대로 채운 뒤 이름표를 끌어 고침 · 확정 뒤 변경은 사유 · 수정 기록 · 머리줄 「알림」
 //  저장 (공유 기록 calls · 서버 코드는 그대로): 설정 줄 workcfg · 달마다 한 줄 workYYYYMM — 모양은 js/opslib.js 「근무일정표」 머리말
 //  · 달을 처음 열면(또는 「근무 규칙」) 사람마다 구분 · 휴무 요일을 묻는 창 → 그 규칙으로 그 달 칸을 채움 (규칙은 그 달 줄에만 · 다음 달 창은 지난달 규칙을 처음 값으로)
@@ -184,6 +186,7 @@
     $('#attBody').innerHTML = `<div class="wk-scs"><span class="wk-sc">근무 <b>${on.size}</b></span><span class="wk-sc">휴무 <b>${offs.length}</b></span></div>`
       + (G.length || offs.length ? `<dl class="wk-ros">${G.map(g=>`<div class="wk-rosg"><dt>${esc(g.p.name)}<small>${g.L.length}</small></dt><dd>${g.L.map(nm).join('')}</dd></div>`).join('')}`
         + (offs.length ? `<div class="wk-rosg off"><dt>휴무<small>${offs.length}</small></dt><dd>${offs.map(offN).join('')}</dd></div>` : '') + `</dl>` : '<p class="wk-rosnone">이날 근무자가 없습니다.</p>'); }
+// ▣ js/work/02-summary.js — 근무 집계 창(달력 · 색 · 엑셀 내려받기)
   // ---------- 근무 집계 (「수정 기록」 옆 「근무 집계」 창) ----------
   //  2026-12-03 운영팀: 「달력처럼 · 색깔로 각 경우를 구분해 한눈에」 · 「근무표에 있는데 출근 · 퇴근을 안 찍은 지난 날은 기본 설정(8시 · 18시)으로 채워 근무로 침」
   //   · 「휴가는 근무일 유지 · 출근으로 침 · 대체 휴무만 근무일에서 뺌 · ? 로 세는 법을 남겨 둠」
@@ -358,6 +361,7 @@
       toast('엑셀과 이미지를 내려받았습니다'); }
     catch(e){ toast('내려받지 못했습니다'); } finally{ b.disabled=false; } };
 
+// ▣ js/work/03-leave.js — 휴가 신청 · 취소 · 옮김 사유로 휴가 넣기(관리자)
   // ---------- 휴가 신청 (2026-12-02 밤 운영팀 「개인이 미리 연차나 반차 신청한 게 뜨게 · 모두에게 공유 · 캘린더에도」) ----------
   //  신청 하나 = calls 한 줄 lv{…} (통화 구분 「휴가」 · js/opslib.js opsLeaves) · 취소 = cancel 에 적음(줄은 남음) · 취소는 본인 · 신청한 사람 · 근태 관리자
   const LVT='휴가', md2 = x => x.d2 && x.d2!==x.d1 ? `${md(x.d1)} ~ ${md(x.d2)}` : md(x.d1);
@@ -519,6 +523,7 @@
   const lvTag = (d, n) => { const lv=opsLeaveOn(gL, n, d); return lv ? `<i class="wk-ct lv">${esc(lv.kind)}</i>` : ''; };   // 휴대폰 고른 날 목록의 휴가 (2026-12-02 밤)
   const P0 = () => mpos();
 
+// ▣ js/work/04-drag-move.js — 끌어 놓기(PC) · 끌어 놓기 확인 창 · 이름표 창(그날 출근 · 퇴근 시각) · 날 이름 · 휴일 · 변경 사유
   // ---------- 끌어 놓기 (PC) ----------
   let drag=null;
   document.addEventListener('dragstart', e=>{ const c=e.target.closest && e.target.closest('.wk-g .wk-chip'); if(!c) return;
@@ -642,6 +647,7 @@
     const f=whyDone; whyDone=null; closeM('#whyModal', true); f && f(t ? `${r.replace(/\s*\(.*\)\s*$/,'')}: ${t}` : r); };
   $('#whyEtc').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); $('#whyOk').click(); } });
 
+// ▣ js/work/05-rules.js — 근무 규칙 창(달 시작 · 다시 채우기 · 사람마다 구분 · 휴무 요일 · 근무표 만들기)
   // ---------- 근무 규칙 (달 시작 · 다시 채우기 · 2026-12-01 「휴무 규칙」에서 이름을 바꿈 · 사람마다 구분 · 휴무 요일 — 출근 시각은 묻지 않음(기본 8시)) ----------
   let rrows=[], rpos=[], rout=[];
   const rsort = L => L.sort((a,b)=>show(a.name).localeCompare(show(b.name), 'ko') || a.name.localeCompare(b.name, 'ko'));
@@ -796,6 +802,7 @@
     closeM('#ruleModal');
     await edit(h=>{ const old=spanOld(h); h.rules=rules; h.staff=staff; h.ruleOut=rout.map(r=>r.name); spanApply(h, rules, staff, old); }, `근무 규칙 · 근무자 저장${chg.length ? ' · '+chg.join(' · ') : ''}`); cfgStaffSync().catch(()=>{}); });
 
+// ▣ js/work/06-pos-fix-log.js — 구분(그 달의 줄) · 확정 · 근태 고침 사유 모아 보기 · 수정 기록
   // ---------- 구분 (그 달의 줄 · 2026-12-01 운영팀 「구분은 바뀔 수가 있으니 수정 · 삭제가 가능하도록」) ----------
   //  PC 표의 구분 이름을 누르면 창: 이름 · 위로 · 삭제 / 표 아래 「＋ 구분」. 그 달의 구분(W.pos)만 바뀌고 다음 달은 이것을 그대로 받아감 · 구분은 이름마다 한 줄(2026-12-01 「봉정 1과 2는 나누어지지 않아」 · 같은 이름은 못 만듦)
   //  삭제해도 칸의 이름 자료(cells)는 지우지 않음(안 보일 뿐 · 수정 기록에 남음) · 확정 뒤면 사유
@@ -926,6 +933,7 @@
     const r=await askWhy(`${g.what} · 지금 사유: ${g.reason}`); if(!r || r===g.reason) return;
     mchange(h=>{ const G=(h.log||[]).find(x=>x.at===g.at && (x.by||'')===(g.by||'')); if(!G) return false; G.whyEd={at:new Date().toISOString(), by:me, was:G.reason||''}; G.reason=r; }, `사유 고침 · ${g.what} (${g.reason} → ${r})`); });
 
+// ▣ js/work/07-settings-start.js — 설정 창(근무자 · 근무 자리 · 변경 사유) · 알림 · 창 열고 닫기 · 누르기 · 시작 — 여기서 묶음이 닫힘 })()
   // ---------- 설정 (근무자 · 근무 자리 · 변경 사유) ----------
   let cd=null, cfgBase='';
   const cfgSnap = () => JSON.stringify(cd);

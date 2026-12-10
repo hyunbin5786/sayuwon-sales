@@ -1,0 +1,124 @@
+// ▣ js/work/04-drag-move.js — 끌어 놓기(PC) · 끌어 놓기 확인 창 · 이름표 창(그날 출근 · 퇴근 시각) · 날 이름 · 휴일 · 변경 사유
+  // ---------- 끌어 놓기 (PC) ----------
+  let drag=null;
+  document.addEventListener('dragstart', e=>{ const c=e.target.closest && e.target.closest('.wk-g .wk-chip'); if(!c) return;
+    drag={day:c.dataset.day, pos:c.dataset.pos, s:c.dataset.s}; try{ e.dataTransfer.setData('text/plain', c.dataset.s); e.dataTransfer.effectAllowed='copyMove'; }catch(_){} c.classList.add('drag'); });
+  document.addEventListener('dragend', e=>{ document.querySelectorAll('.wk-chip.drag,.wk-cell.over').forEach(x=>x.classList.remove('drag','over')); drag=null; });
+  document.addEventListener('dragover', e=>{ const t=e.target.closest && e.target.closest('.wk-g .wk-cell'); if(!t || !drag) return; e.preventDefault();
+    try{ e.dataTransfer.dropEffect = (e.altKey||e.ctrlKey) && drag.pos ? 'copy' : 'move'; }catch(_){}
+    document.querySelectorAll('.wk-cell.over').forEach(x=>{ if(x!==t) x.classList.remove('over'); }); t.classList.add('over'); });
+  document.addEventListener('dragleave', e=>{ const t=e.target.closest && e.target.closest('.wk-cell'); if(t && !t.contains(e.relatedTarget)) t.classList.remove('over'); });
+  document.addEventListener('drop', e=>{ const t=e.target.closest && e.target.closest('.wk-g .wk-cell'); if(!t || !drag) return; e.preventDefault();
+    const from={...drag}, to={day:t.dataset.day, pos:t.dataset.pos}, copy=(e.altKey||e.ctrlKey) && !!from.pos; drag=null; t.classList.remove('over');
+    moveAsk(from, to, copy); });   // 끌어 놓으면 확인 창 (2026-12-01)
+  //  옮기기 · 넣기 · 빼기 하나로: from.pos 가 '' = 휴무에서 꺼냄 · to.pos 가 '' = 휴무로(뺌)
+  //  한 사람을 from → to 로 (h = 달 줄 · from.pos '' = 휴무에서 꺼냄 · to.pos '' = 휴무로(뺌) · copy = 원래 자리에 남김) — 바뀌었으면 true
+  function mvApply(h, from, to, s, copy){ const C=h.cells=h.cells||{}; let ch={s}, did=false;
+    if(from.pos){ const L=(C[from.day]||{})[from.pos]||[], i=L.findIndex(x=>x && x.s===s); if(i<0) return false; ch={...L[i]}; if(!copy){ L.splice(i,1); did=true; } }
+    if(to.pos){ C[to.day]=C[to.day]||{}; const L=C[to.day][to.pos]=C[to.day][to.pos]||[]; if(!L.some(x=>x && x.s===s)){ L.push(ch); did=true; } }
+    if(to.pos && !(h.staff||[]).includes(s)) h.staff=[...(h.staff||[]), s];
+    return did; }
+  const spot = (d, p, base) => `${base && d===base ? '' : md(d)+' '}${p ? posName(p) : '휴무'}`;
+  const mvWhat = (from, to, copy) => copy ? `${show(from.s)} · ${md(from.day)} ${posName(from.pos)} 그대로 + ${spot(to.day, to.pos, from.day)}에도` : `${show(from.s)} · ${md(from.day)} ${from.pos ? posName(from.pos) : '휴무'} → ${spot(to.day, to.pos, from.day)}`;
+  //  옮겨도 되는지 (안 되면 이유)
+  function mvCheck(from, to, copy){ if(from.day===to.day && from.pos===to.pos) return '-'; if(!from.pos && !to.pos) return '-';
+    if(to.pos && (cellsOf(to.day)[to.pos]||[]).some(x=>x && x.s===from.s) && !(from.pos && from.day===to.day && !copy)) return `${show(from.s)} 님은 이미 그 자리에 있습니다.`; return ''; }
+  //  이름표 창 「빼기」 · 휴대폰 「고치기」의 × · ＋ — 바로 (확정 뒤면 사유)
+  //  휴가가 있는 날의 근무는 옮기지 않음 (2026-12-03 운영팀 「휴가를 넣은 경우에는 다른 곳으로 근무 일정이 변경되지 않게 · 모달로 알려주고」) — 끈 날 · 놓는 날 어느 쪽이든 그 사람의 휴가(반차 포함)가 있으면 막고 창으로 알림
+  //   끌어 놓기 · 이름표 창 「빼기」 · 휴대폰 「고치기」의 × · ＋ 모두 · 맞바꿀 사람 목록에서도 그날 휴가인 사람은 뺌
+  const lvOn = (s, days) => { for(const d of days){ const x=opsLeaveOn(LVA, s, d); if(x) return {d, x}; } return null; };
+  function lvStop(s, days){ const b=lvOn(s, [...new Set(days)]); if(!b) return false;
+    $('#noMvMsg').textContent=`${show(s)} 님은 ${md(b.d)} 「${b.x.kind}」 휴가가 있어 근무를 옮길 수 없습니다. 휴가를 취소한 뒤에 옮겨 주세요.`; openM('#noMvModal'); return true; }
+  function moveChip(from, to, copy){ const bad=mvCheck(from, to, copy); if(bad){ if(bad!=='-') toast(bad); return; } if(lvStop(from.s, [from.day, to.day])) return;
+    edit(h=>mvApply(h, from, to, from.s, copy), mvWhat(from, to, copy), {mv:mvRec(from, to, from.s, copy)}); }
+  const mvRec = (from, to, s, copy, b) => ({s, fd:from.day, fp:from.pos||'', td:to.day, tp:to.pos||'', ...(copy ? {c:1} : {}), ...(b ? {b} : {})});
+
+  // ---------- 끌어 놓기 확인 창 (2026-12-01 운영팀 「드래그앤드롭을 하면 팝업 · 맞다고 누르면 사유 · 트레이드와 그냥 배정 옮기기를 나눠서 · 트레이드는 그 사람도 옮김」) ----------
+  //  「옮기기」 = 끈 사람만 · 「맞바꾸기」 = 놓은 칸의 사람(휴무 줄에 놓으면 그날 쉬는 사람) 가운데 고른 사람이 끈 사람의 원래 자리로
+  //  사유: 확정 뒤에만 꼭(이 창에서 고름 · 확정 전에는 사유 칸이 없음) · Alt(Ctrl) 복사는 맞바꾸기 없음
+  let mv=null;
+  const mvCands = (from, to) => (to.pos ? (cellsOf(to.day)[to.pos]||[]).filter(x=>x && x.s).map(x=>x.s) : offOf(to.day)).filter(s=>s!==from.s && !lvOn(s, [from.day, to.day]));
+  function moveAsk(from, to, copy){ const bad=mvCheck(from, to, copy); if(bad){ if(bad!=='-') toast(bad); return; } if(lvStop(from.s, [from.day, to.day])) return;
+    const cands = mvCands(from, to), canAdd = !!(from.pos && to.pos); mv={from, to, copy, cands, canAdd};
+    //  2026-12-03 운영팀 「그냥 옮기기는 없애줘 · 무조건 다 사유를 골라야 해서」 · 「항상 2개가 다 뜨게」: 이름을 「옮기기」로 · 「맞바꾸기」도 늘 보임 (맞바꿀 사람이 없는 칸이면 흐리게 · 못 고름)
+    //  2026-12-04 운영팀 「드롭다운할 때 한 사람이 같은 날 2개의 구분에 있게」: 구분 → 구분으로 끌면 「여기에도 넣기」 = 원래 구분에 남기고 놓은 구분에도 (예전 Alt · Ctrl 끌기 복사와 같음 · 그렇게 끌면 처음부터 골라 둠) · 근무 규칙은 그대로(요일마다 구분 하나)
+    $('#mvKind').innerHTML = `<label class="wk-ck"><input type="radio" name="mvk" value="move"${copy ? '' : ' checked'}><span>옮기기</span></label>`
+      + `<label class="wk-ck${cands.length ? '' : ' off'}"${cands.length ? '' : ' title="그 칸에 맞바꿀 사람이 없습니다"'}><input type="radio" name="mvk" value="trade" id="mvTrade"${cands.length ? '' : ' disabled'}><span>맞바꾸기</span></label>`
+      + (canAdd ? `<label class="wk-ck"><input type="radio" name="mvk" value="add" id="mvAdd"${copy ? ' checked' : ''}><span>여기에도 넣기</span></label>` : '');
+    $('#mvWho').innerHTML = cands.map(s=>`<option value="${esc(s)}">${esc(show(s))}</option>`).join(''); $('#mvWhoL').hidden=true;
+    $('#mvWhyBox').hidden=!(W && W.fixed);   // 사유는 확정 뒤에만 (2026-12-05 운영팀 「확정 전에 고칠 때에는 사유 입력을 없애줘 · 처음 근무표 짤 때에는 사유를 넣을 필요가 없으니까」 · 2026-12-01 「드롭다운으로 사유 · 입력창으로 상세 사유 · 드롭다운은 필수」는 확정 뒤 그대로)
+    $('#mvWhy').innerHTML=`<option value="">고르기</option>`+reasons().map(r=>`<option>${esc(r)}</option>`).join(''); $('#mvEtc').value='';
+    mvTrade(); showErr('#mvErr', ''); openM('#mvModal'); }
+  //  맞바꿀 사람이 정해지면 그 사람이 어디로 가는지 글로
+  const mvIsTrade = () => !!($('#mvTrade') && $('#mvTrade').checked);
+  const mvIsAdd = () => !!($('#mvAdd') && $('#mvAdd').checked);
+  function mvTrade(){ if(!mv) return; const tr=mvIsTrade(), add=mvIsAdd(), b=$('#mvWho').value;
+    $('#mvWhat').textContent=mvWhat(mv.from, mv.to, add);
+    $('#mvWhoL').hidden=!tr; $('#mvOk').textContent = tr ? '맞바꾸기' : add ? '넣기' : '옮기기';
+    $('#mvTr').textContent = tr && b ? `${show(b)} · ${spot(mv.to.day, mv.to.pos)} → ${spot(mv.from.day, mv.from.pos, mv.to.day)}` : ''; }
+  $('#mvModal').addEventListener('change', e=>{ if(e.target.name==='mvk' || e.target.id==='mvWho') mvTrade();
+    if(e.target.id==='mvWhy'){ showErr('#mvErr', ''); if(isEtc(e.target.value)) $('#mvEtc').focus(); } });
+  $('#mvOk').onclick = () => { const M0=mv; if(!M0) return; const tr=mvIsTrade(), b=$('#mvWho').value, M={...M0, copy:M0.canAdd && mvIsAdd()};
+    if(tr && !b){ showErr('#mvErr', '맞바꿀 사람을 골라 주세요.'); return; }
+    let reason='';
+    if(W && W.fixed){ const r=$('#mvWhy').value, t=$('#mvEtc').value.trim();
+      if(!r){ showErr('#mvErr', '사유를 골라 주세요.'); return; }
+      if(isEtc(r) && !t){ showErr('#mvErr', '사유를 적어 주세요.'); $('#mvEtc').focus(); return; }
+      reason = t ? `${r.replace(/\s*\(.*\)\s*$/,'')}: ${t}` : r; }   // 「사유: 상세」
+    mv=null; closeM('#mvModal');
+    const back={day:M.to.day, pos:M.to.pos}, home={day:M.from.day, pos:M.from.pos};
+    const what = tr ? `맞바꿈 · ${show(M.from.s)} ${md(M.from.day)} ${M.from.pos ? posName(M.from.pos) : '휴무'} ↔ ${show(b)} ${spot(M.to.day, M.to.pos, M.from.day)}` : mvWhat(M.from, M.to, M.copy);
+    mchange(h=>{ const a=mvApply(h, M.from, M.to, M.from.s, M.copy); const c=tr ? mvApply(h, {...back, s:b}, home, b, false) : false; return a || c; }, what, reason, {mv:mvRec(M.from, M.to, M.from.s, M.copy, tr ? b : '')}); };
+  $('#mvEtc').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); $('#mvOk').click(); } });
+  // ---------- 이름표 창 = 그날 출근 · 퇴근 시각 ----------
+  //  2026-12-04 운영팀 「출근시간이 매일 달라지는 사람 · 그 사람을 누르면 출근시간을 따로 입력 · 정말 매일 다를 수도」: 근무 자리의 이름표를 누르면(PC 표 · 휴대폰 고른 날 목록) 그날 출근 · 퇴근
+  //   저장 = 그날 그 사람의 이름표(cells 의 {s, in, out}) — 같은 날 구분 둘이면 둘 다 · 「기본」(비움) = 근태 설정 · 기본 시각 · 예전 표시 숫자 (9) 는 시각을 넣거나 비우면 지움(글자 표시는 그대로)
+  //   확정 뒤면 다른 고치기처럼 사유를 고름(edit) · 예전 「표시 · 빼기」 창(2026-12-02 밤 없앰)의 자리를 씀
+  let chipCur=null, chipBase='';
+  const chipSel = k => $(`#chipTimes [data-chipt="${k}"]`);
+  let chipDef={in:'', out:''};   // 그 사람의 기본(근태 설정 → 기본) — 드롭다운에 처음부터 골라져 있고, 그대로면 「기본」(비움)으로 봄 (2026-12-05)
+  const chipRd = k => { const v=SY.timeRead(chipSel(k)); return v===chipDef[k] ? '' : v; };
+  const chipSnap = () => JSON.stringify([chipRd('in'), chipRd('out')]);
+  const chipDirty = () => $('#chipSave').classList.toggle('dirty', chipSnap()!==chipBase);
+  const chipErr = m => showErr('#chipErr', m);
+  function chipOpen(c){ const d=c.dataset.day, n=c.dataset.s, L=(W && W.cells && W.cells[d])||{}, X=Object.values(L).flat().filter(y=>y && y.s===n); if(!X.length) return;
+    chipCur={day:d, pos:c.dataset.pos, s:n};
+    const B=attDef(), P=prefOf(n), F={in:P.in||B.in, out:P.out||B.out}, I=X.map(x=>okT(x.in)||mkIn(x)).find(Boolean)||'', O=X.map(x=>okT(x.out)).find(Boolean)||'';
+    $('#chipTitle').textContent=`${show(n)} · ${md(d)} 출퇴근`;
+    chipDef=F;
+    $('#chipTimes').innerHTML=`<div class="wk-tmr"><span>출근</span>${SY.timeSel(I, {attrs:'data-chipt="in"', def:F.in, label:'출근'})}</div>`
+      + `<div class="wk-tmr"><span>퇴근</span>${SY.timeSel(O, {attrs:'data-chipt="out"', def:F.out, label:'퇴근'})}</div>`;
+    chipErr(''); chipBase=chipSnap(); chipDirty(); openM('#chipModal'); }
+  $('#chipTimes').addEventListener('change', chipDirty);
+  $('#chipSave').onclick = () => { const c=chipCur; if(!c) return; if(chipSnap()===chipBase){ closeM('#chipModal'); return; }
+    const [i, o]=JSON.parse(chipSnap()), B=attDef(), P=prefOf(c.s), I=i||P.in||B.in, O=o||P.out||B.out;
+    if(tMin(O)<=tMin(I)){ chipErr('퇴근은 출근보다 늦어야 합니다.'); return; }
+    closeM('#chipModal');
+    edit(h=>{ const X=Object.values((h.cells||{})[c.day]||{}).flat().filter(y=>y && y.s===c.s); if(!X.length) return false;
+        X.forEach(x=>{ if(i) x.in=i; else delete x.in; if(o) x.out=o; else delete x.out; if(mkIn(x)) delete x.m; }); },
+      `${show(c.s)} · ${md(c.day)} 출퇴근 ${i||'기본'} ~ ${o||'기본'}`); };
+
+  // ---------- 날 이름 · 휴일 ----------
+  let dayCur='', dayBase='';
+  const daySnap = () => JSON.stringify([$('#dayLab').value.trim(), $('#dayHol').checked]);
+  const dayDirty = () => $('#daySave').classList.toggle('dirty', daySnap()!==dayBase);
+  function dayOpen(d){ dayCur=d; const D=(W.days||{})[d]||{}; $('#dayTitle').textContent=`${+d.slice(5,7)}월 ${+d.slice(8)}일 (${DN[dowOf(d)]})`; $('#dayLab').value=D.label||''; $('#dayHol').checked=!!D.hol; dayBase=daySnap(); dayDirty(); openM('#dayModal'); setTimeout(()=>$('#dayLab').focus(), 0); }
+  $('#dayLab').addEventListener('input', dayDirty); $('#dayHol').addEventListener('change', dayDirty);
+  $('#dayLab').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); $('#daySave').click(); } });
+  $('#daySave').onclick = () => { const d=dayCur, lab=$('#dayLab').value.trim(), hol=$('#dayHol').checked; if(daySnap()===dayBase){ closeM('#dayModal'); return; } closeM('#dayModal');
+    edit(h=>{ h.days=h.days||{}; if(lab || hol) h.days[d]={...(lab?{label:lab}:{}), ...(hol?{hol:1}:{})}; else delete h.days[d]; }, `${md(d)} 날 이름 ${lab||'없음'}${hol?' · 휴일':''}`); };
+
+  // ---------- 변경 사유 ----------
+  let whyDone=null;
+  function askWhy(what){ return new Promise(ok=>{ whyDone=ok; $('#whyWhat').textContent=what;
+    $('#whySel').innerHTML=`<option value="">고르기</option>`+reasons().map(r=>`<option>${esc(r)}</option>`).join(''); $('#whyEtc').value=''; showErr('#whyErr', '');
+    document.body.appendChild($('#whyModal'));   // 다른 창(수정 기록 등) 위에서 열려도 맨 앞에 (2026-12-05 「사유 고치기」가 수정 기록 창 뒤에 떠 안 보이던 일 — 같은 층이면 뒤에 있는 창이 덮음)
+    openM('#whyModal'); setTimeout(()=>$('#whySel').focus(), 0); }); }
+  const isEtc = r => /^기타/.test(r);
+  $('#whySel').addEventListener('change', ()=>{ showErr('#whyErr', ''); if(isEtc($('#whySel').value)) $('#whyEtc').focus(); });
+  $('#whyOk').onclick = () => { const r=$('#whySel').value, t=$('#whyEtc').value.trim();
+    if(!r){ showErr('#whyErr', '사유를 골라 주세요.'); return; }
+    if(isEtc(r) && !t){ showErr('#whyErr', '사유를 적어 주세요.'); $('#whyEtc').focus(); return; }
+    const f=whyDone; whyDone=null; closeM('#whyModal', true); f && f(t ? `${r.replace(/\s*\(.*\)\s*$/,'')}: ${t}` : r); };
+  $('#whyEtc').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); $('#whyOk').click(); } });
+
