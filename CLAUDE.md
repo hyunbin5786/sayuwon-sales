@@ -222,6 +222,7 @@ README 에는 고객 자료 · 직원 이름 · 사번 · 열쇠를 적지 않�
 **고칠 때**
 1. 고친다. 단체 화면이면 `js/group/NN-*.js` 를 고치고 `powershell -ExecutionPolicy Bypass -File tools\build.ps1` (파일 순서 · 번호는 바꾸지 않는다).
 2. 띄워서 확인한다: `powershell -ExecutionPolicy Bypass -File tools\serve.ps1` → `http://localhost:8767/` (꼭 `localhost` · 다른 번호는 `-Port`). 브라우저 미리보기 도구가 있으면 `.claude/launch.json` 에 이 명령을 등록해 쓴다.
+   - **먼저 전 화면 자동 점검** (2026-12-10): `powershell -ExecutionPolicy Bypass -File tools\smoke.ps1` — 명령 하나로 모든 화면을 가짜 DB 로 열어 자바스크립트 오류 · 못 불러온 파일 · 빈 화면 · 주요 동작(`tools\smoke-list.json`)을 본다 (1분쯤 · 화면 없이 도는 Edge · 종료 코드 0 = 모두 통과 · 1 = 실패한 화면 있음 · `-Page group.html` 한 화면만 · `-Quick` 오류만). **고친 뒤 · 올리기 전에 한 번 돌려 다른 화면이 깨지지 않았는지 보고, 그다음 고친 동작만 직접 띄워 본다.** 기능을 만들거나 고쳤으면 그 기능의 점검 줄(화면 · 누를 것 · 보여야 할 것)을 `tools\smoke-list.json` 에 한 줄 더한다. 이 도구는 화면 모양(캡처 · 폭)은 보지 않는다 — 그것은 지금처럼 직접.
    - `?mock=1` = 브라우저 안 가짜 DB (서버 코드 `worker.js` 도 그 안에서 진짜처럼 돈다). 로그인 `테스트` / 전화번호 `010-1000-1001` (또는 사번 `T001`) (이미 「테스트」로 들어가 있기도 하다 · 이 로그인은 가짜 DB 에서만 된다). 끄기 `?mock=0` — 끈 뒤에는 로그아웃하고 진짜 이름 · 사번으로.
    - `?mock` 없이 = 테스트 DB (진짜 고객 자료의 사본). 로그인은 그 사람의 이름 · 사번. **Claude 는 확인할 때 가짜 DB 를 쓴다** — 테스트 DB 로 봐야 하는 것은 사람에게 테스트 사이트에서 봐 달라고 한다.
    - **가짜 DB 스위치는 주소(포트)마다 따로 기억된다.** 포트를 바꿨거나 처음 여는 주소면 꼭 `?mock=1` 을 붙인다. 무엇을 누르기 전에 화면 오른쪽 아래 이름표가 「시험용 …」(가짜 DB)인지 본다 (브라우저 콘솔에 `SY_DB_NAME` 을 그대로 치면 「시험용 가짜 DB」 · 「테스트 DB」 · 「배포 DB」 가 나온다 — `window.SY_DB_NAME` 은 비어 있다).

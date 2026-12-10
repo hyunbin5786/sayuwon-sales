@@ -1,0 +1,30 @@
+{
+  "about": [
+    "tools\\smoke.ps1 (전 화면 자동 점검)이 화면을 연 뒤 눌러 보는 「주요 동작」 목록. 기능을 만들거나 고치면 여기 checks 에 한 줄을 더한다 (화면 코드는 건드리지 않는다).",
+    "한 줄 = 화면을 새로 열고(가짜 DB · 로그인 「테스트」) → click 의 것들을 차례로 누르고 → see 가 화면에 보이면 통과.",
+    "page: 화면 파일 (group.html · document/index.html) · name: 무엇을 보는지 (실패하면 이 이름이 찍힌다)",
+    "query: (선택) 주소 뒤에 붙일 것 — open=mock0001 (?mock=1 은 도구가 늘 붙인다)",
+    "click: (선택) 차례로 누를 것 — CSS 선택자 목록. 6초 안에 나타나지 않으면 실패",
+    "see: (선택) 보여야 할 것 — CSS 선택자. 8초 안에 화면에 보이면 통과 (hidden 이면 실패)",
+    "js: (선택) 참이어야 하는 자바스크립트 식 — 선택자로 적기 어려울 때",
+    "읽기만 하거나 가짜 DB 에만 쓰는 동작만 적는다. 가짜 DB 의 처음 자료: 단체 예약 mock0001(가상여행사) · mock0002 · 개인고객 통화 mock0003 (js/devcf.js)."
+  ],
+  "checks": [
+    { "page": "index.html",    "name": "나의 할일 열기",            "click": ["[data-mypop]"],     "see": "#myPop:not([hidden])" },
+    { "page": "group.html",    "name": "예약 하나 열기 (가상여행사)", "query": "open=mock0001",      "js": "[...document.querySelectorAll('input,textarea')].some(e=>e.value==='가상여행사')" },
+    { "page": "group.html",    "name": "나의 할일 열기",            "click": ["#myOpenBtn"],       "see": "#myModal:not([hidden])" },
+    { "page": "group.html",    "name": "예약 목록 열기",            "click": ["#listOpenBtn"],     "see": "#listModal:not([hidden])" },
+    { "page": "personal.html", "name": "새 통화 시작",              "click": ["#startNew"],        "see": "#saveBtn" },
+    { "page": "personal.html", "name": "고객 응대 목록 열기",        "click": ["#allCallsBtn"],     "see": "#allModal:not([hidden])" },
+    { "page": "personal.html", "name": "통화 하나 열기 (박고객)",    "query": "open=mock0003",      "js": "[...document.querySelectorAll('input,textarea')].some(e=>e.value==='박고객')" },
+    { "page": "work.html",     "name": "설정 창 열기",              "click": ["#cfgBtn"],          "see": "#cfgModal:not([hidden])" },
+    { "page": "work.html",     "name": "근무표 본문이 그려짐",                                        "see": "#body > *" },
+    { "page": "accident.html", "name": "사고 목록 열기",            "click": ["#accListBtn"],      "see": "#accListModal:not([hidden])" },
+    { "page": "accident.html", "name": "새 접수 시작",              "click": ["#accStartNew"],     "see": "#editModal:not([hidden])" },
+    { "page": "lost.html",     "name": "분실물 찾기 칸이 그려짐",                                      "see": "#qKind" },
+    { "page": "promo.html",    "name": "프로모션 추가 창 열기",      "click": ["#addBtn"],          "see": "#addModal:not([hidden])" },
+    { "page": "agency.html",   "name": "여행사 추가 창 열기",        "click": ["#addBtn"],          "see": "#agWin:not([hidden])" },
+    { "page": "rent.html",     "name": "대관 상품 추가 창 열기",     "click": ["#addBtn"],          "see": "#editModal:not([hidden])" },
+    { "page": "press.html",    "name": "기자 추가 창 열기",          "click": ["#addBtn"],          "see": "#addModal:not([hidden])" }
+  ]
+}

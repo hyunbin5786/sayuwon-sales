@@ -72,4 +72,5 @@ if ($LASTEXITCODE -eq 0) { Row '코드 지도' $OK 'docs\코드-지도.md = 지�
 ''
 if ($todo.Count) { '먼저 할 일:'; $n = 1; foreach ($t in $todo) { "  $n. $t"; $n++ } } else { '먼저 할 일: 없음 — 바로 일해도 됩니다.' }
 if ($note.Count) { ''; '알아 둘 것:'; foreach ($t in $note) { "  - $t" } }
+''; '고친 뒤 올리기 전에는 전 화면 자동 점검:  powershell -ExecutionPolicy Bypass -File tools\smoke.ps1   (가짜 DB 로 모든 화면을 열어 오류 · 주요 동작을 봄 · 1분쯤)'
 exit $(if ($todo.Count) { 3 } else { 0 })
