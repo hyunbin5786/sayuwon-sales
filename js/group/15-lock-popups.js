@@ -632,13 +632,13 @@ $('#memoSave').addEventListener('click', async ()=>{
 // 적는 줄 왼쪽 📎 → 파일을 고르면 바로 서버에 올림(서버 동작 upload · 사업자등록증과 같은 길) → 적는 자리에 「📎 파일이름」 줄 · 그 위에 설명을 적고 「저장」
 // 기록의 files 로 남고 화면에서는 누르면 열리는 링크 (08-history-save.js noteFilesIn · noteFilesHTML). 영업 담당이 아니어도 메모처럼 붙일 수 있음
 var memoUpBusy=false;
-const MEMO_MIME=/^(image\/(jpeg|png|gif|webp|heic|heif)|application\/pdf|application\/vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet)$/;
+const MEMO_MIME=/^(image\/(jpeg|png|gif|webp|heic|heif)|application\/pdf|application\/vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet|application\/vnd\.ms-powerpoint|application\/vnd\.openxmlformats-officedocument\.presentationml\.presentation)$/;   // 파워포인트(ppt · pptx)도 (2026-12-10 · 서버 api 33 의 UPLOAD_TYPES 와 같게)
 async function memoAttach(file){
   if(memoUpBusy) return;
   if(!getKey()){ toast('공유 기록에 연결된 뒤에 올릴 수 있습니다.'); return; }
   const ext=(file.name.match(/\.[A-Za-z0-9]{1,5}$/)||[''])[0].toLowerCase();
-  const mime=file.type || ({'.pdf':'application/pdf', '.xlsx':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '.heic':'image/heic'})[ext] || '';
-  if(!MEMO_MIME.test(mime)){ toast('사진 · PDF · 엑셀(xlsx)만 붙일 수 있습니다.'); return; }
+  const mime=file.type || ({'.pdf':'application/pdf', '.xlsx':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '.ppt':'application/vnd.ms-powerpoint', '.pptx':'application/vnd.openxmlformats-officedocument.presentationml.presentation', '.heic':'image/heic'})[ext] || '';   // 오피스가 없는 PC 는 file.type 이 비어 옴 → 이름 끝으로
+  if(!MEMO_MIME.test(mime)){ toast('사진 · PDF · 엑셀(xlsx) · 파워포인트(ppt · pptx)만 붙일 수 있습니다.'); return; }
   if(file.size > 10*1024*1024){ toast('10MB 이하 파일만 붙일 수 있습니다.'); return; }
   const lab=$('#memoAtt'); memoUpBusy=true; lab.classList.add('busy'); lab.title='올리는 중…';
   try{
@@ -651,7 +651,7 @@ async function memoAttach(file){
     mb.focus(); const at = was.trim() ? mb.value.length : 0; mb.setSelectionRange(at, at);
     mb.dispatchEvent(new Event('input', {bubbles:true})); noteGrow();
   }catch(e){ toast('올리지 못했습니다: '+e.message); }
-  memoUpBusy=false; lab.classList.remove('busy'); lab.title='파일 첨부 (사진 · PDF · 엑셀 · 10MB)';
+  memoUpBusy=false; lab.classList.remove('busy'); lab.title='파일 첨부 (사진 · PDF · 엑셀 · 파워포인트 · 10MB)';
 }
 $('#memoFile').addEventListener('change', e=>{ const f=e.target.files[0]; e.target.value=''; if(f) memoAttach(f); });
 // 넓은 PC(3열)에서 1열 · 3열 윗부분 고정 (2026-12-03 · css/group.css 「1열 · 3열 윗부분 고정」): 머리줄 높이를 재어 --g-head-h 로 (글자 크기 · 줄바꿈으로 바뀜) · 예약을 열면 두 열의 스크롤을 맨 위로

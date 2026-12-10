@@ -34,7 +34,7 @@ function notesOf(r){ r=r||{}; const hn=parseHist(r).notes, L=Array.isArray(hn) ?
 function noteDraft(){ const text=String($('#memoBox').value||'').trim(); if(!text) return null;
   if(!noteDraftId){ noteDraftId=noteNewId(); noteDraftT=new Date().toISOString(); noteOwn.add(noteDraftId); }
   const files=noteFilesIn(text); return {id:noteDraftId, t:noteDraftT, by:savedOwner()||rec.owner||'', text, ...(files.length ? {files} : {})}; }
-// 메모에 붙인 파일 (2026-12-03 · 운영팀 「참고자료는 통화메모에 넣을 수 있도록 · 자료도 첨부하고 그에 대한 설명도」): 적는 줄의 📎 로 고르면 바로 올리고(서버 동작 upload · 사진 · PDF · 엑셀 · 10MB)
+// 메모에 붙인 파일 (2026-12-03 · 운영팀 「참고자료는 통화메모에 넣을 수 있도록 · 자료도 첨부하고 그에 대한 설명도」): 적는 줄의 📎 로 고르면 바로 올리고(서버 동작 upload · 사진 · PDF · 엑셀 · 파워포인트 · 10MB)
 //  적는 자리에 「📎 파일이름」 줄이 들어감 → 그 줄이 남아 있는 파일만 기록의 files:[{id, name, url, mime, size}] 로 (줄을 지우면 첨부도 빠짐) · 설명은 같은 기록의 글
 //  기록 글(text)에도 「📎 파일이름」 줄이 남으므로 note(글 한 덩어리) · 보고 글 · 엑셀에도 파일 이름이 나옴. 화면에서는 그 줄 대신 누르면 열리는 링크로 (15-lock-popups.js 「메모 첨부」)
 const NOTE_CLIP = '[첨부] ', NOTE_CLIP_OLD = '\u{1F4CE} ';   // 적는 자리 · 기록 글의 표시 (처음엔 📎 이모지 — Windows 글꼴이 눈 달린 클립으로 그려서 글자로 · 같은 날)
