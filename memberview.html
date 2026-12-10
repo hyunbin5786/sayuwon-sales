@@ -6,10 +6,10 @@
 <title>멤버 조회 · 사유원 운영 시스템</title>
 <script>/* 로그인(이름 + 전화번호 · 2026-12-04 부터 멤버 조회도 로그인한 사람만)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261210x">
-<link rel="stylesheet" href="css/prep.css?v=20261210x">
-<link rel="stylesheet" href="css/memberview.css?v=20261210x">
-<link rel="stylesheet" href="css/menu.css?v=20261210x">
+<link rel="stylesheet" href="css/tokens.css?v=20261210y">
+<link rel="stylesheet" href="css/prep.css?v=20261210y">
+<link rel="stylesheet" href="css/memberview.css?v=20261210y">
+<link rel="stylesheet" href="css/menu.css?v=20261210y">
 </head>
 <body>
 <!-- 기타 설정 › 멤버 조회 (2026-12-04 운영팀 「멤버 편집 말고 조회만 · 모바일」): 이름 · 팀 · 연락처만 보기 (사번 없음) · 팀별 · 찾기 — js/memberview.js · 서버 memberDir (처음엔 로그인 없이 · 2026-12-04 api 22 부터 로그인한 사람만 — 이름 + 전화번호로 로그인하게 되어서) · 고치기는 멤버관리(index.html#members) -->
@@ -25,9 +25,9 @@
     <div id="mvList" class="sy-fit-scroll"></div>
   </section>
 </main>
-<script src="js/common.js?v=20261210x"></script>
-<script src="js/memberview.js?v=20261210x"></script>
-<script src="js/ime.js?v=20261210x"></script>
-<script src="js/menu.js?v=20261210x"></script>
+<script src="js/common.js?v=20261210y"></script>
+<script src="js/memberview.js?v=20261210y"></script>
+<script src="js/ime.js?v=20261210y"></script>
+<script src="js/menu.js?v=20261210y"></script>
 </body>
 </html>
