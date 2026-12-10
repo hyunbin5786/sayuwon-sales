@@ -429,17 +429,10 @@
   $('#lvModal').addEventListener('change', ()=>{ lvSync(); $('#lvSave').classList.toggle('dirty', lvSnap()!==lvBase); });
   $('#lvModal').addEventListener('input', ()=>{ $('#lvSave').classList.toggle('dirty', lvSnap()!==lvBase); });
   //  휴가 과업 — 신청 · 수정 · 취소가 같이 씀
-  //   만들기: 알림 「휴가 · 근태 과업」(cfg.lvTasks · 정하지 않았으면 LVT_DEF)에 그 종류가 있으면 휴가를 쓰는 사람에게 · 구분 「근태」 · 누르면 이 휴가 (2026-12-02 「승인신청서(근태) · 그날 마감」 → 2026-12-03 「연차 · 대체휴무 → 승인신청서 · 출장 → 출장 신청서(넣은 날) · 출장 품의서(끝난 날) · 구분은 근태 · 알림에서 관리」 · 헌법 여덟)
-  //   마감: reg 신청한 날(수정이면 고친 날) · d1p 시작 전날 · d1 시작 날 · d2p 끝난 전날 · d2 끝난 날 (전날 둘은 2026-12-04 운영팀 「마감 전날」)
-  const lvtDue = (x, d1, d2) => { const prev = d => { const t=new Date(d+'T00:00'); t.setDate(t.getDate()-1); return opsYmd(t); }; return x.due==='d1' ? d1 : x.due==='d2' ? d2 : x.due==='d1p' ? prev(d1) : x.due==='d2p' ? prev(d2) : today; };
-  const lvtPlan = kind => { const TL=lvtOf().filter(x=>x.kind===kind && String(x.t||'').trim() && !lvtGoOff(x)); return {TL, tids:TL.map(()=>'lvt'+opsId())}; };
-  async function lvMakeTasks(P, id, name, kind, d1, d2, at, why){ let bad=0;
-    for(let i=0; i<P.TL.length; i++){ const x=P.TL[i];
-      try{ const d=SY.setOwners({title:`${String(x.t).trim()} · ${kind} ${md2({d1, d2})}`, repeat:'none', due:lvtDue(x, d1, d2), memo:'', subs:[], list:ATT_CAT, link: LVT_GO[lvtGo(x)] ? {href:LVT_GO[lvtGo(x)].href({id, name, d2}), src:LVT_GO[lvtGo(x)].src} : {href:`work.html?open=${id}`, src:'근무일정표'}, lv:id}, [name]);
-        const item={id:P.tids[i], callType:OPS_TYPES.task, saved:at, takenBy:me, owner:name, summary:d.title.slice(0,120), history:JSON.stringify({kind:'task', d, log:[{at, by:me, what:why}]})};
-        await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item}); items.push(item); }
-      catch(_){ bad++; } }
-    return bad; }
+  //   2026-12-10 운영팀 「휴가 근태 과업은 없애줘 · 필요 없어」: 휴가 · 출장을 신청해도 과업(승인신청서 · 출장 신청서 · 품의서)을 만들지 않음 — 알림 창의 「휴가 · 근태 과업」 항목도 없앰
+  //    이미 생긴 과업은 그대로(누르면 그 휴가 work.html?open=) · 저장돼 있던 설정(workcfg 의 lvTasks)은 지우지 않고 읽지 않음 · 휴가를 취소하거나 종류 · 날짜를 고치면 그 휴가의 아직 끝내지 않은 예전 과업은 지금처럼 지움(lvDropTasks)
+  const lvtPlan = () => ({TL:[], tids:[]});
+  async function lvMakeTasks(){ return 0; }
   //   지우기: 아직 끝내지 않은 휴가 과업(승인신청서 · 출장 신청서 …)은 지움(지워진 기록에 남음) · 끝낸 것은 그대로
   async function lvDropTasks(x){
     for(const tid of [...new Set([x.task, ...(x.tasks||[])].filter(Boolean))]){ const t=items.find(y=>y.id===tid && !y.deleted); let tj=null; try{ tj=JSON.parse((t && t.history)||'null'); }catch(_){}
@@ -1001,32 +994,15 @@
     finally{ b.disabled=false; } };
 
   // ---------- 알림 (공통 업무 설정 줄 commondb · rules id 'work' {on, owner} — js/promo.js 「만료 알림」과 같은 방식) ----------
-  //  + 휴가 · 근태 과업 (2026-12-03 운영팀 「알림에 더 추가 · 연차 · 대체휴무를 누르면 승인신청서(근태) · 출장을 누르면 출장 신청서 작성(넣은 날 마감) · 출장 품의서 작성(끝난 날 마감) · 구분은 근태 · 퇴근 찍기도 근태 구분 · 이 모든 내용은 꼭 알림에서 관리」)
-  //   설정 줄 workcfg 의 lvTasks [{kind, t, due:'reg' 신청한 날 | 'd1p' 시작 전날 | 'd1' 시작 날 | 'd2p' 끝난 전날 | 'd2' 끝난 날}] (전날 둘은 2026-12-04 운영팀 「마감에 마감 전날」) (정하지 않았으면 LVT_DEF) · attOutTask (퇴근 찍기 과업 · false 면 끔 — js/opslib.js opsAttTasks 가 읽음)
-  const ATT_CAT=SY_AUTO.listOf('lvt');   // 나의 할일 구분 (d.list) — 퇴근 찍기도 이 구분 탭에 (js/group/16-etc-tasks.js etcCatAllHTML)
-  const LVT_DEF=[{kind:'연차', t:'승인신청서(근태)', due:'reg'}, {kind:'대체 휴무', t:'승인신청서(근태)', due:'reg'}, {kind:'출장', t:'출장 신청서 작성', due:'reg'}, {kind:'출장', t:'출장 품의서 작성', due:'d2'}];
-  //  과업이 이어지는 곳 (go · 없으면 그 휴가 = work.html?open=) — LVT_GO[go] = {page, href(c), src} · 지금은 따로 이어지는 화면이 없음
-  //   (2026-12-03 ~ 12-05 에는 출장의 「유류비 지불증」 과업이 유류비 화면 fuel.html 로 이어졌다 · 2026-12-05 운영팀 「아예 삭제」로 화면과 그 처음 과업을 없앰)
-  const LVT_GO={};
-  const lvtGo = x => x && LVT_GO[x.go] ? x.go : '';
-  const lvtGoOff = x => { const g=LVT_GO[lvtGo(x)]; return !!g && typeof SY_DEV!=='undefined' && SY_DEV.off(g.page); };
-  const LVT_DUE={reg:'신청한 날', d1p:'시작 전날', d1:'시작 날', d2p:'끝난 전날', d2:'끝난 날'};
-  //  저장해 둔 표에 남은 예전 처음 값(유류비 지불증 · go 'fuel')은 읽을 때 뺌 — 그 화면을 없앴으므로 (2026-12-05 · 저장된 설정 줄은 고치지 않음 · 손으로 적어 넣은 줄은 그대로)
-  //   저장할 때 lvtFuel:true 는 그대로 적음 — 직원 브라우저에 남은 예전 화면이 그 처음 값을 다시 더해 보이지 않게
-  const lvtOf = () => !Array.isArray(cfg.lvTasks) ? LVT_DEF : cfg.lvTasks.filter(x=>!(x && x.go==='fuel'));
-  let alOwn='', alBase='', lvtD=[];
+  let alOwn='', alBase='';
   const cmHistOf = () => hist(CMID)||{};
   const cmRuleOf = () => ((cmHistOf().rules||[]).find(r=>r.id==='work')) || {};
   //  담당은 근무표 팀마다 따로 (2026-12-04 운영팀 「담당자는 팀마다 달라야 · 그 팀 소속이어야」): rules 'work' 의 ownerBy {팀 id: 이름} · 그 팀 값이 없으면 예전 하나뿐인 owner(팀 없음 근무표도 owner)
   //   후보 = 보고 있는 근무표 팀의 멤버만 · 한 명 · 다음 달 근무표 만들기 공통 업무도 팀마다 하나(js/portal.js · 열쇠 「YYYY-MM|팀 id」)
   function ownOf(R, t){ return t && R.ownerBy && Object.prototype.hasOwnProperty.call(R.ownerBy, t) ? String(R.ownerBy[t]||'') : String(R.owner||''); }
-  const lvtClean = () => lvtD.map(x=>({kind:x.kind, t:String(x.t||'').trim(), due:x.due, ...(x.go ? {go:x.go} : {})})).filter(x=>x.t);
-  const alSnap = () => JSON.stringify([$('#alOn').checked, SY.names(alOwn).join(','), lvtClean()]);   // (2026-12-09 퇴근 찍기 과업 · 근태 알림 켜기 · 끄기는 없앰)   // 끝 = 「근태 알림」 켜기 · 끄기 (근무표 변경 · 퇴근 안 찍은 날 · 쉬는 날 출근 확인 — SY_AUTO · 2026-12-04)
+  const alSnap = () => JSON.stringify([$('#alOn').checked, SY.names(alOwn).join(',')]);   // (2026-12-09 퇴근 찍기 과업 · 근태 알림 켜기 · 끄기는 없앰)   // 끝 = 「근태 알림」 켜기 · 끄기 (근무표 변경 · 퇴근 안 찍은 날 · 쉬는 날 출근 확인 — SY_AUTO · 2026-12-04)
   const alDirty = () => $('#alSave').classList.toggle('dirty', alSnap()!==alBase);
   const alPaintOwn = () => { $('#alOwnBox').innerHTML=SY.whoBtn({sel:SY.names(alOwn), names:memNames, only:memNames.filter(n=>inTeam(n, team||'')), outLab:'이 팀 밖', def:'없음 (공통 업무)', attrs:'data-alown="1"', cls:'wk-who sy-sel'}); };
-  const lvtDraw = () => { $('#lvtTbl').innerHTML = `<colgroup><col class="k"><col><col class="d"><col class="x"></colgroup><thead><tr><th>휴가 종류</th><th>과업</th><th>마감</th><th></th></tr></thead><tbody>`
-    + lvtD.map((x, i)=>`<tr><td>${esc(x.kind)}</td><td><input data-lvtt="${i}" value="${esc(x.t)}" maxlength="40" data-ime="ko" aria-label="과업 이름"></td><td><select data-lvtd="${i}" aria-label="마감">${Object.entries(LVT_DUE).map(([k, l])=>`<option value="${k}"${k===x.due ? ' selected' : ''}>${l}</option>`).join('')}</select></td><td><button type="button" class="wk-x" data-lvtx="${i}" title="빼기" aria-label="빼기">×</button></td></tr>`).join('')
-    + `</tbody>`; };
   function alBtnText(){ const R=cmRuleOf(); SY.bell($('#alBtn'), {off:R.on===false, title:R.on===false ? '다음 달 근무표 만들기 알림 (꺼짐)' : `다음 달 근무표 만들기 알림 · 매월 마지막 주 월요일${SY.names(ownOf(R, team||'')).length ? ' · 담당 '+SY.names(ownOf(R, team||'')).join(', ') : ''}`}); }   // 종 아이콘 「알림」 (공통 단추 · 헌법 스물둘)
   function alList(){   // 알림 날짜 표 — 「다음 달 근무표 만들기」 항목 안 (2026-12-04 운영팀 「알림 일정은 없애고 하나로」 · 저장하는 값은 그대로 commondb rules 'work')
     const on=$('#alOn').checked, done=(cmHistOf().done||{}).work||{}, base=today.slice(0,7);
@@ -1035,23 +1011,13 @@
       + (L.length ? L.map(a=>`<tr><td>${esc(SY.dateDisp(a.due))}</td><td>${esc(ymLab(a.nx))}</td><td>${esc(a.to)}<small>${a.st}</small></td></tr>`).join('') : `<tr><td colspan="3" class="empty">알림이 꺼져 있습니다.</td></tr>`) + `</tbody>`; }
   $('#alBtn').onclick = async () => { const b=$('#alBtn'); b.disabled=true; try{ const j=await SY.list(); items=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]); cfg=hist(CFG)||cfg; }catch(_){} b.disabled=false;
     const R=cmRuleOf(); $('#alOn').checked=R.on!==false; alOwn=ownOf(R, team||''); alPaintOwn();
-    lvtD=lvtOf().map(x=>({...x})); $('#lvtKind').innerHTML=OPS_LV_KINDS.map(k=>`<option>${esc(k)}</option>`).join(''); $('#lvtTitle').value=''; $('#lvtDue').value='reg'; lvtDraw();
-    showErr('#alErr', ''); alBase=alSnap(); alDirty(); alList(); SY.setWin($('#alModal'), {alerts:['work','lvt']}); SY.setShow($('#alModal'), 'set'); openM('#alModal'); };   // 사이드바 설정 창 (헌법 열둘)
+    showErr('#alErr', ''); alBase=alSnap(); alDirty(); alList(); SY.setWin($('#alModal'), {alerts:['work']}); SY.setShow($('#alModal'), 'set'); openM('#alModal'); };   // 사이드바 설정 창 (헌법 열둘)
   $('#alOn').addEventListener('change', ()=>{ alDirty(); alList(); });
-  $('#lvtTbl').addEventListener('input', e=>{ const d=e.target.dataset; if(d.lvtt!=null){ lvtD[+d.lvtt].t=e.target.value; alDirty(); } });
-  $('#lvtTbl').addEventListener('change', e=>{ const t=e.target, d=t.dataset; if(d.lvtd!=null) lvtD[+d.lvtd].due=t.value; else return; alDirty(); });
-  $('#lvtTbl').addEventListener('click', e=>{ const b=e.target.closest('[data-lvtx]'); if(!b) return; lvtD.splice(+b.dataset.lvtx, 1); lvtDraw(); alDirty(); });
-  const lvtAddNow = () => { const t=$('#lvtTitle').value.trim(); if(!t){ showErr('#alErr', '과업 이름을 적어 주세요.'); $('#lvtTitle').focus(); return; }
-    lvtD.push({kind:$('#lvtKind').value, t, due:$('#lvtDue').value}); $('#lvtTitle').value=''; showErr('#alErr', ''); lvtDraw(); alDirty(); };
-  $('#lvtAdd').onclick = lvtAddNow;
-  $('#lvtTitle').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); lvtAddNow(); } });
   document.addEventListener('sy-who', e=>{ if(e.detail.ds.alown==null || $('#alModal').hidden) return; alOwn=e.detail.list.join(', '); alPaintOwn(); alDirty(); alList(); });
-  $('#alSave').onclick = async () => { if(alSnap()===alBase){ closeM('#alModal'); return; } const B=JSON.parse(alBase), on=$('#alOn').checked, owner=SY.names(alOwn).join(', '), L=lvtClean(), b=$('#alSave'); b.disabled=true;
+  $('#alSave').onclick = async () => { if(alSnap()===alBase){ closeM('#alModal'); return; } const B=JSON.parse(alBase), on=$('#alOn').checked, owner=SY.names(alOwn).join(', '), b=$('#alSave'); b.disabled=true;
     try{ if(on!==B[0] || SY.names(alOwn).join(',')!==B[1]){ const what=`다음 달 근무표 만들기 알림 ${on?'켜짐':'꺼짐'} · ${team ? teamLab(team)+' ' : ''}담당 ${owner||'없음'} (근무일정표 화면)`; const tt=team||'';
         await putRow(CMID, CMTYPE, h=>{ h=h||{}; const rules=(Array.isArray(h.rules)?h.rules:[]).map(r=>({...r})), i=rules.findIndex(r=>r.id==='work'), nr={...(i>=0 ? rules[i] : {id:'work', sys:1}), on}; if(tt) nr.ownerBy={...(nr.ownerBy||{}), [tt]:owner}; else nr.owner=owner;
           if(i>=0) rules[i]=nr; else rules.push(nr); return {...h, rules, log:[...(h.log||[]), {at:new Date().toISOString(), by:me, what}].slice(-200)}; }, `공통 업무 알림 · 다음 달 근무표 만들기 알림 ${on?'켜짐':'꺼짐'}`); }
-      if(JSON.stringify(L)!==JSON.stringify(B[2])){ const what=`휴가 · 근태 과업: ${L.map(x=>`${x.kind} ${x.t}(${LVT_DUE[x.due]})`).join(' · ') || '없음'}`;
-        const next=await putRow(CFG, CFGT, h=>{ h=h||{}; return {...h, lvTasks:L, lvtFuel:true, log:[...(h.log||[]), {at:new Date().toISOString(), by:me, what}].slice(-200)}; }, '근무일정표 설정 · 휴가 · 근태 과업'); if(next) cfg=next; }
       closeM('#alModal', true); alBtnText(); render(); toast('저장했습니다.'); }
     catch(e){ showErr('#alErr', errMsg(e)); }
     finally{ b.disabled=false; } };
