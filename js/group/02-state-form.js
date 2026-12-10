@@ -9,6 +9,8 @@ let hist=[], baseSnap=null, tasks=[], erpList=[], openDone=new Set(), memos=[], 
 const FRESH_KEYS = ['org','people','date','tin','phone','vehicle','pay','sadam1','sadam2','sadamD','mabangL','memo','contact'];   // 견적서 · 거래명세서 · 사전답사 전에 공유 기록이 다른 곳에서 바뀌었는지 (freshRec)
 const rawPick = r => JSON.stringify(FRESH_KEYS.map(k=>String((r||{})[k]??'').trim()));
 let openedRaw = '';   // 이 화면이 마지막으로 불러오거나 저장한 공유 기록
+var openedRec = null, openedUpd = '';   // 이 화면이 바탕으로 삼은 서버 기록 · 그 수정 일시 — 저장할 때 겹침 확인 (2026-12-10 · js/group/18-merge.js)
+var confHold = new Map(), confSig = '', goneRec = '';   // 같은 칸이 겹쳐 아직 고르지 않은 것(칸 → 그쪽 값) · 자동 저장이 그 칸을 건너뛰고 저장한 표시 · 고치는 사이 지워진 예약
 let openedObj = null;   // 그때의 칸 값 (liveVals) — 다른 곳에서 바뀐 칸만 골라 받기 (liveSync)
    // openDone: 펼쳐 본 끝난 과업   // erpList: 붙여넣은 전산 예약 내역   // 수정 기록 · 추후 과업
 function savedOwner(){ try{ return localStorage.getItem('sayuwon_owner')||''; }catch(_){ return ''; } }

@@ -108,17 +108,17 @@ const liveVals = r => { const x=unpackExtra(r||{}), o={}; ['org','people','date'
 function liveSync(){
   try{ if(editingId && !saving && !lockSaving) noteSync(); }catch(e){ console.warn('noteSync', e); }   // 다른 사람이 남기거나 고친 예약 메모 (2026-12-09 · 08-history-save.js noteSync)
   try{ if(editingId && !saving && !lockSaving && taskSync()){ renderTasks(); renderSide(); paintDirty(); } }catch(e){ console.warn('taskSync', e); }   // 다른 사람이 체크한 과업 (2026-12-01 · 09-tasks.js taskSync)
+  //  2026-12-10: 정해진 열두 칸만이 아니라 모든 칸을 같은 방식으로 (18-merge.js mergePlan · mergeIn — 저장할 때의 합치기와 같은 것). 같은 칸을 둘 다 고친 것은 여기서 묻지 않고 저장할 때 고르는 창으로
   try{
-    if(!editingId || !openedObj || saving || lockOwner) return;
-    const r=merged().find(x=>x.id===editingId); if(!r || r._pending || rawPick(r)===openedRaw) return;
-    const nv=liveVals(r), keys=Object.keys(nv).filter(k=>nv[k]!==openedObj[k]);
-    openedRaw=rawPick(r); if(!keys.length) return;
-    const lab=k=>k==='views'?'관람 품목':(LABEL[k]||k), what=keys.map(k=>k==='views'?'관람 품목':`${lab(k)} ${openedObj[k]||'없음'} → ${nv[k]||'없음'}`).join(', ');
-    if(!isDirty() && $('#listModal').hidden){ const y=window.scrollY; openRecord(r); window.scrollTo(0,y); toast(`다른 곳에서 바뀐 내용을 받아 왔습니다: ${what}`, 5000); return; }
-    const took=keys.filter(k=>String(rec[k]??'').trim()===String(openedObj[k]??'').trim());
-    took.forEach(k=>{ rec[k]=nv[k]; touched.add(k); });
-    openedObj=nv;
-    if(took.length){ renderForm(); if(typeof renderItems==='function') renderItems(true); renderSide(); toast(`다른 곳에서 바뀐 내용을 받아 넣었습니다: ${took.map(k=>k==='views'?'관람 품목':`${lab(k)} → ${nv[k]||'없음'}`).join(', ')}`, 5000); }
+    if(!editingId || !openedRec || saving || lockOwner || editLockBy || (goneRec && goneRec===editingId)) return;
+    const r=merged().find(x=>x.id===editingId); if(!r || r._pending || !(String(r.updated||'')>openedUpd)) return;
+    if(typeof confDone!=='undefined' && confDone) return;   // 고르는 창이 떠 있는 동안은 그대로
+    const dirty=isDirty() || confHold.size>0;
+    if(dirty && document.activeElement?.closest?.('#form, #taskList')) return;   // 칸에 치는 중이면 건드리지 않음 — 저장할 때 합침
+    const P=mergePlan(r), n=P.take.length+P.raw.length+P.added.length+(P.stage?1:0), what=[...new Set(P.take.map(k=>mergeLab(k)))].slice(0,6).join(', ');
+    if(!dirty && $('#listModal').hidden){ if(!n && !P.diff.length){ mergeIn(r, P); return; } const y=window.scrollY; openRecord(r); window.scrollTo(0,y); if(what) toast(`다른 곳에서 바뀐 내용을 받아 왔습니다: ${what}`, 5000); return; }
+    const took=mergeIn(r, P);
+    if(took.length) toast(`다른 곳에서 바뀐 내용을 받아 넣었습니다: ${took.slice(0,6).join(', ')}`, 5000);
   }catch(e){ console.warn('liveSync', e); }
 }
 // 견적서 · 거래명세서 · 사전답사 버튼: 넘기기 전에 공유 기록의 최신 내용(다른 화면 · 다음날 고객 응대 준비에서 고친 것)으로 다시 불러옴 (2026-11-19)
@@ -428,7 +428,8 @@ $('#fixOk').onclick=async ()=>{
     if(!note){ toast('영업 담당을 바꾸는 사유를 적어 주세요.'); $('#fixNote').focus(); return; } }
   const r=cache.find(x=>x.id===fixId); if(!r){ closeFix(); return; }
   if(editingId===r.id && baseSnap && diffSnap(baseSnap, snap()).length){ toast('이 예약을 지금 고치는 중입니다. 먼저 저장한 뒤 수정해 주세요.'); return; }
-  const now=new Date().toISOString(), ph=parseHist(r), x=unpackExtra(r), why = /^기타/.test(reason) ? note : reason + (note ? ` · ${note}` : '');
+  const now=new Date().toISOString(), why = /^기타/.test(reason) ? note : reason + (note ? ` · ${note}` : '');
+  const build = r => { const ph=parseHist(r), x=unpackExtra(r);   // 최신 기록에 이 고침만 (그사이 다른 저장이 있었으면 그 위에 다시 · 2026-12-10 store.patch)
   // 전산 등록
   const ex={...r, ...x};
   if(cur.erp!==fixBase.erp){ ex.erp = cur.erp ? (x.erp || '목록에서 수정') : ''; const t=ph.tasks.find(t=>t.id==='erp'); if(t){ t.done=!!cur.erp; t.doneAt=cur.erp?now:''; } }
@@ -440,8 +441,8 @@ $('#fixOk').onclick=async ()=>{
     t.done = cur[id]==='발행'; t.doneAt = t.done ? now : ''; t.subs=Object.fromEntries(DOC_SUBS[id].map(([k])=>[k, t.done])); ex[wk]='있음'; });
   ph.h.push({t:now, by:savedOwner()||'', what:`[목록 수정] ${diff.join(', ')} · 사유: ${why}`});
   const pk=packExtra(ex);
-  const item={...r, ...(cur.owner!==fixBase.owner ? {owner:cur.owner} : {}), pay:pk.pay, memo:pk.memo, callType:cur.stage, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now};
-  await store.put(item); closeFix(); await renderList();
+  return {...r, ...(cur.owner!==fixBase.owner ? {owner:cur.owner} : {}), pay:pk.pay, memo:pk.memo, callType:cur.stage, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now}; };
+  const item=await store.patch(r.id, build); closeFix(); await renderList();
   if(editingId===r.id){ openRecord(cache.find(x=>x.id===r.id)||item); $('#listModal').hidden=false; }   // 열어 둔 예약이면 고친 상태로 다시 불러옴
   toast('목록 상태를 고쳤습니다. 사유는 수정 기록에 남았습니다.');
 };
@@ -465,7 +466,12 @@ $('#delOk').onclick=async ()=>{
   const now=new Date().toISOString(), ph=parseHist(r), why = /^기타/.test(reason) ? note : reason + (note ? ` · ${note}` : '');
   ph.h.push({t:now, by:savedOwner()||'', what:`[삭제] ${why}`});
   // 사유를 수정 기록에 남긴 뒤 삭제 (시트에서는 줄을 지우지 않고 '삭제' 칸에 일시를 적으므로 사유도 남음)
-  await store.put({...r, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now});
+  //  2026-12-10: 지우려는 사이 다른 저장이 있었으면 한 번 막음 — 사유 줄을 base(내가 본 기록의 수정 일시)와 함께 보내 서버가 가림 (열어 둔 예약이면 화면의 바탕 · 연결이 안 되면 지금까지처럼 대기열로)
+  const res=await store.putNow({...r, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now}, editingId===r.id && openedRec ? openedUpd : String(r.updated||''));
+  if(res && res.conflict==='changed'){ const by=mergeWho({h:parseHist(res.item||{}).h}, {h:parseHist(r).h}); closeDel(); await renderList();
+    if(editingId===r.id){ try{ await liveSync(); }catch(e){} }
+    toast(`그 사이 ${whoLab(by)}${by && by!==(savedOwner()||'') ? '이' : '에서'} 이 예약을 고쳤습니다. 최신 내용을 확인한 뒤 다시 삭제해 주세요.`, 6000); return; }
+  if(res && res.conflict==='deleted'){ if(editingId===r.id) newCall(false); closeDel(); renderList(); toast('이미 삭제된 예약입니다.'); return; }
   await store.del(r.id, true);
   if(editingId===r.id) newCall(false);
   closeDel(); renderList(); toast(`삭제했습니다 · ${why}`);

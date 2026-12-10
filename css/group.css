@@ -1623,3 +1623,17 @@ html.book-guest .mbdb-t tr[data-bkrow]:hover td,html.book-guest .mbdb-t tr[data-
 .it-row[data-irow="seminar"] .it-extra .it-note,.it-row[data-irow="donghaeng"] .it-extra .it-note{flex:1 1 100%}   /* 세미나 · 동행 도슨트의 비고는 회차마다 따로 한 줄 */
 .it-extra .it-semn{align-self:center}   /* 「1회차」 · 「시간 1」 글자를 옆 칸 글자와 같은 가운데 높이로 */
 @container (max-width:560px){.it-row:has(> .it-dh) > .it-s.none{display:block}}   /* 동행 도슨트 2회 이상의 「회차마다 담당 ↓」 칸은 좁아도 보임 (× 자리 유지) */
+/* 저장할 때 같은 칸이 겹쳤을 때 고르는 창 (2026-12-10 · js/group/18-merge.js confAsk): 칸마다 [그쪽 값] [내 값] 둘 중 하나 · 다 골라야 「저장」 */
+.modal .conf-box{position:relative;margin:6vh 0 0;width:min(620px,100%);max-height:calc(100vh - 14vh);display:flex;flex-direction:column;--win-top-w:120px}
+.conf-box:focus{outline:none}
+.conf-list{list-style:none;margin:4px 0 0;padding:0;overflow:auto;min-height:0;display:flex;flex-direction:column;gap:12px}
+.conf-lab{display:block;margin:0 0 6px;font-size:var(--fs-13)}
+.conf-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.conf-opt{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:start;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--card);cursor:pointer}
+.conf-opt:has(input:checked){border-color:var(--pine);background:var(--pine-soft)}
+.conf-opt input{grid-row:1 / span 2;margin:2px 0 0}
+.conf-who{font-size:var(--fs-12);color:var(--muted)}
+.conf-val{grid-column:2;min-width:0;font-size:var(--fs-14);white-space:pre-wrap;overflow-wrap:anywhere;max-height:9.6em;overflow:auto}
+.conf-empty{color:var(--muted)}
+.conf-box > .row-btns{margin-top:14px;justify-content:flex-end}
+@media (max-width:700px){.modal .conf-box{margin-top:0;max-height:none}.conf-opts{grid-template-columns:1fr}.conf-box > .row-btns .btn{width:100%}}

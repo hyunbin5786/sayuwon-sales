@@ -24,7 +24,7 @@ function syncSavedTasks(id){
   if(clean(ph.tasks)===clean(tasks)) return;
   let old={}; try{ old=JSON.parse(r.history||'{}')||{}; }catch(_){}
   const item={...r, history:JSON.stringify({...old, h:ph.h, tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes})};
-  store.put(item); const ci=cache.findIndex(x=>x.id===id); if(ci>=0) cache[ci]=item;
+  store.put(item, {base:String(r.updated||''), redo:()=>{ setTimeout(()=>syncSavedTasks(id), 1500); return null; }}); const ci=cache.findIndex(x=>x.id===id); if(ci>=0) cache[ci]=item;   // 그사이 다른 저장이 있었으면 덮지 않고 최신을 받은 뒤 다시 봄 (2026-12-10)
 }
 // 저장된 과업을 추후 과업 칸(화면)과 같은 기준으로 맞춤 (2026-11-18): 화면에서 저절로 완료된 과업이 저장 전이라 나의 할일 · 알림에 「오늘 마감」으로 남던 것
 //  - 삭제한 과업(removed) 빼기 · 전산 예약 = 전산 등록 · 결제링크 전송 = 전송 일시 · 입금 확인 = 입금 일시 · 프로그램 담당 = 담당이 다 차면

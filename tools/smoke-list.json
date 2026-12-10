@@ -12,7 +12,8 @@
   "checks": [
     { "page": "index.html",    "name": "나의 할일 열기",            "click": ["[data-mypop]"],     "see": "#myPop:not([hidden])" },
     { "page": "group.html",    "name": "예약 하나 열기 (가상여행사)", "query": "open=mock0001",      "js": "[...document.querySelectorAll('input,textarea')].some(e=>e.value==='가상여행사')" },
-    { "page": "group.html",    "name": "나의 할일 열기",            "click": ["#myOpenBtn"],       "see": "#myModal:not([hidden])" },
+    { "page": "group.html",    "name": "예약을 열어도 막히지 않음 · 저장 때 겹침 확인", "query": "open=mock0001", "js": "!document.body.classList.contains('locked') && !document.querySelector('#lockTag:not([hidden])') && typeof mergeGate==='function' && typeof store.patch==='function' && typeof store.putNow==='function'" },
+    { "page": "group.html",    "name": "나의 할일 열기",           "click": ["#myOpenBtn"],       "see": "#myModal:not([hidden])" },
     { "page": "group.html",    "name": "예약 메모 첨부에 파워포인트",  "js": "document.querySelector('#memoFile').accept.includes('.pptx') && MEMO_MIME.test('application/vnd.ms-powerpoint')" },
     { "page": "group.html",    "name": "예약 목록 열기",            "click": ["#listOpenBtn"],     "see": "#listModal:not([hidden])" },
     { "page": "personal.html", "name": "새 통화 시작",              "click": ["#startNew"],        "see": "#saveBtn" },

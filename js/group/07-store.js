@@ -162,9 +162,13 @@ async function flush(){
   try{
     do {   // 보내는 사이 새로 쌓인 것(예: 삭제 사유 저장 뒤 삭제)까지 이어서 보냄
     while(pending.length){
-      if(pending[0].action==='put' && fitHist(pending[0].item)) writeJSON(PEND_LS,pending);   // 예전에 쌓인 저장도 시트 칸 크기에 맞춰
-      await SY.call(pending[0]);
-      pending.shift(); writeJSON(PEND_LS,pending); dbTime.saved=new Date().toISOString(); writeJSON(DBT_LS, dbTime); paintSync();
+      const p=pending[0];
+      if(p.action==='put' && fitHist(p.item)) writeJSON(PEND_LS,pending);   // 예전에 쌓인 저장도 시트 칸 크기에 맞춰
+      const j=await SY.call(p.action==='put' ? {action:'put', item:p.item, ...(p.base!==undefined ? {base:p.base} : {})} : {action:'del', id:p.id});
+      { const i=pending.indexOf(p); if(i>=0) pending.splice(i,1); }   // 보내는 사이 같은 기록을 또 저장했으면(대기열에서 이미 새것으로 바뀜) 새것을 빼지 않게 (2026-12-10 · 예전엔 맨 앞을 뺐음)
+      if(j && j.conflict) putConflict(p, j);
+      else if(p.action==='put' && j && j.updated) putDone(p.item, j.updated, p.base);
+      writeJSON(PEND_LS,pending); dbTime.saved=new Date().toISOString(); writeJSON(DBT_LS, dbTime); paintSync();
     }
     await pull(true);
     } while(pending.length);
@@ -183,10 +187,49 @@ async function pull(inFlush){
     syncState='ok'; lastSyncErr=''; syncErrN=0; $('#keyMsg').textContent=''; paintSync(); renderList(); tryOpenG(); liveSync(); if(window.__tasksReady){ checkPayPopup(); takeDocs(); paintMyCount(); checkTbdPopup(); checkMemoPopup(); if(editingId){ const cr=cache.find(x=>x.id===editingId); if(cr){ memos=mergeMemos(memos, parseHist(cr).memos); paintLock(); } } if(!$("#myModal").hidden && !(typeof etcEdit!=="undefined" && etcEdit && document.activeElement?.closest?.(".etc-edit")) && !document.activeElement?.matches?.(".tk-memoin, .tk-subin, .tk-in")) renderMy(); }   // 과업 칸(메모 · 세부 과업)에 적는 중이면 나의 할일을 다시 그리지 않음
   }catch(e){ if(inFlush) throw e; handleErr(e); }
 }
+// ===================== 저장할 때 겹침 확인 (2026-12-10 · 서버 api 34 · 「고치는 중」 잠금 대신) =====================
+// 저장 요청에 base(= 이 화면이 바탕으로 삼은 기록의 서버 수정 일시 updated)를 함께 보내면, 서버는 그 뒤로 다른 저장이 없었을 때만 저장하고
+//  있었으면 { conflict:'changed'|'deleted', item:지금 기록 } 을 돌려줌 → 예약 전체 저장(save)은 칸마다 합쳐 다시 보내고(js/group/18-merge.js),
+//  한 부분만 고치는 저장(과업 완료 · 메모 알림 · 목록 수정 …)은 방금 받은 최신 기록에 같은 고침을 다시 해서 보냄(store.patch 의 redo)
+//  base 를 안 보내는 저장(설정 줄 · 개인 업무 등)과 예전 서버는 지금까지처럼 그대로 저장
+const putMeta=new Map();   // 대기열 줄 → {redo, n} (함수라 이 창이 열려 있는 동안만 · 새로고침 뒤에는 base 없이 지금까지처럼 보냄)
+function srvSet(item){ const i=serverItems.findIndex(x=>x.id===item.id); if(i>=0) serverItems[i]=item; else serverItems.push(item); cache=merged(); }
+function putDone(item, updated, base){   // 서버가 받음: 새 수정 일시를 사본 · 이어서 대기 중인 같은 기록의 저장 · 열어 둔 예약의 바탕에 적어 둠
+  const it={...item, updated}; delete it._pending;
+  pending.forEach(p=>{ if(p.action==='put' && p.item.id===item.id && p.base!==undefined && p.base===base) p.base=updated; });   // 내 저장 위에 이어서 한 저장
+  if(!pending.some(p=>p.action==='put' && p.item.id===item.id)) srvSet(it);
+  if(editingId===item.id && typeof mergeSaved==='function') mergeSaved(it, base);
+}
+function putConflict(p, j){
+  const m=putMeta.get(p)||{}; putMeta.delete(p); const id=p.action==='put' ? p.item.id : p.id, gone=j.conflict==='deleted';
+  if(gone){ serverItems=serverItems.filter(x=>x.id!==id); cache=merged(); } else if(j.item) srvSet(j.item);
+  if(p.action!=='put') return;
+  if(pending.some(q=>q.action==='put' && q.item.id===id)) return;   // 같은 기록의 더 새 저장이 대기 중 — 그 저장이 이어서 처리
+  if(p.full){ if(typeof mergeQueued==='function') mergeQueued(p, j); return; }   // 예약 전체 저장(연결이 끊겨 대기열로 간 것): 18-merge.js
+  if(gone) return;   // 지워진 예약에 과업 · 메모만 다시 얹어 되살리지 않음
+  let it=null; try{ it = m.redo && (m.n||0)<3 ? m.redo(j.item) : null; }catch(e){ console.warn('redo', e); }
+  if(m.redo){ if(it){ const q={action:'put', item:it, base:j.item.updated||''}; putMeta.set(q, {redo:m.redo, n:(m.n||0)+1}); pending.unshift(q); const ci=cache.findIndex(x=>x.id===id); if(ci>=0) cache[ci]={...it, _pending:true}; } return; }
+  pending.unshift({action:'put', item:p.item});   // 다시 할 방법을 모름(새로고침 뒤): 지금까지처럼 그대로 저장
+}
 const store={
+  // 한 부분만 고치는 저장: fn(지금 기록) → 고친 기록(없으면 그만). 그사이 다른 저장이 있었으면 서버가 돌려준 최신 기록에 fn 을 다시 해서 보냄
+  async patch(id, fn){ const r=cache.find(x=>x.id===id); if(!r) return null; const item=fn(r); if(!item) return null;
+    await store.put(item, {base:String(r.updated||''), redo:fn}); const ci=cache.findIndex(x=>x.id===id); if(ci>=0) cache[ci]=item; return item; },
+  // 예약 전체 저장: 서버 답을 기다림 → {updated} 또는 {conflict, item} · 연결이 안 되면 대기열에 넣고 null (지금까지처럼 나중에 올라감)
+  async putNow(item, base, meta){
+    if(pending.length || flushing || !getKey()){ await store.put(item, {base, ...(meta||{})}); return null; }
+    let j; try{ j=await SY.call({action:'put', item, base}); }catch(e){ await store.put(item, {base, ...(meta||{})}); return null; }
+    if(j.conflict){ if(j.conflict==='deleted'){ serverItems=serverItems.filter(x=>x.id!==item.id); cache=merged(); } else if(j.item) srvSet(j.item); return j; }
+    const it={...item, updated:j.updated||''}; srvSet(it); SY.live.post({t:'put', item:it}); dbTime.saved=new Date().toISOString(); writeJSON(DBT_LS, dbTime); paintSync();
+    setTimeout(()=>{ if(pending.length) flush(); else pull(); }, 0);
+    return j; },
   async list(){ await cacheReady; cache = merged(); if(typeof applySpd==='function') applySpd(); if(typeof tcfgApply==='function') tcfgApply(); return cache; },
-  async put(item){
-    pending=pending.filter(p=>!(p.action==='put'&&p.item.id===item.id)); pending.push({action:'put',item}); writeJSON(PEND_LS,pending); paintSync();
+  async put(item, opt){   // opt = {base, redo, full, o} (겹침 확인 · 위)
+    const old=pending.find(p=>p.action==='put'&&p.item.id===item.id), q={action:'put',item};
+    if(opt && opt.base!==undefined) q.base = old && old.base!==undefined ? old.base : opt.base;   // 아직 못 올린 내 저장 위에 또 저장 = 바탕은 처음 것 그대로
+    if(opt && opt.full){ q.full=1; if(opt.o) q.o=opt.o; } else if(old && old.full){ q.full=1; if(old.o) q.o=old.o; }   // 예약 전체 저장(대기 중) 위에 부분 저장이 얹히면 전체 저장으로 다룸
+    if(opt && opt.redo && !q.full){ const r0=old && (putMeta.get(old)||{}).redo, r1=opt.redo; putMeta.set(q, {redo: r0 ? x=>{ const a=r0(x); return r1(a||x); } : r1, n:0}); }   // 대기 중인 부분 저장 위에 또 부분 저장 = 둘 다 다시
+    pending=pending.filter(p=>!(p.action==='put'&&p.item.id===item.id)); pending.push(q); writeJSON(PEND_LS,pending); paintSync();
     SY.live.post({t:'put', item});   // 다른 화면에 바로 (나의 할일 · 첫 화면)
     flush();
   },

@@ -194,6 +194,8 @@ let hist=[], baseSnap=null, tasks=[], erpList=[], openDone=new Set(), memos=[], 
 const FRESH_KEYS = ['org','people','date','tin','phone','vehicle','pay','sadam1','sadam2','sadamD','mabangL','memo','contact'];   // 견적서 · 거래명세서 · 사전답사 전에 공유 기록이 다른 곳에서 바뀌었는지 (freshRec)
 const rawPick = r => JSON.stringify(FRESH_KEYS.map(k=>String((r||{})[k]??'').trim()));
 let openedRaw = '';   // 이 화면이 마지막으로 불러오거나 저장한 공유 기록
+var openedRec = null, openedUpd = '';   // 이 화면이 바탕으로 삼은 서버 기록 · 그 수정 일시 — 저장할 때 겹침 확인 (2026-12-10 · js/group/18-merge.js)
+var confHold = new Map(), confSig = '', goneRec = '';   // 같은 칸이 겹쳐 아직 고르지 않은 것(칸 → 그쪽 값) · 자동 저장이 그 칸을 건너뛰고 저장한 표시 · 고치는 사이 지워진 예약
 let openedObj = null;   // 그때의 칸 값 (liveVals) — 다른 곳에서 바뀐 칸만 골라 받기 (liveSync)
    // openDone: 펼쳐 본 끝난 과업   // erpList: 붙여넣은 전산 예약 내역   // 수정 기록 · 추후 과업
 function savedOwner(){ try{ return localStorage.getItem('sayuwon_owner')||''; }catch(_){ return ''; } }
@@ -2189,9 +2191,13 @@ async function flush(){
   try{
     do {   // 보내는 사이 새로 쌓인 것(예: 삭제 사유 저장 뒤 삭제)까지 이어서 보냄
     while(pending.length){
-      if(pending[0].action==='put' && fitHist(pending[0].item)) writeJSON(PEND_LS,pending);   // 예전에 쌓인 저장도 시트 칸 크기에 맞춰
-      await SY.call(pending[0]);
-      pending.shift(); writeJSON(PEND_LS,pending); dbTime.saved=new Date().toISOString(); writeJSON(DBT_LS, dbTime); paintSync();
+      const p=pending[0];
+      if(p.action==='put' && fitHist(p.item)) writeJSON(PEND_LS,pending);   // 예전에 쌓인 저장도 시트 칸 크기에 맞춰
+      const j=await SY.call(p.action==='put' ? {action:'put', item:p.item, ...(p.base!==undefined ? {base:p.base} : {})} : {action:'del', id:p.id});
+      { const i=pending.indexOf(p); if(i>=0) pending.splice(i,1); }   // 보내는 사이 같은 기록을 또 저장했으면(대기열에서 이미 새것으로 바뀜) 새것을 빼지 않게 (2026-12-10 · 예전엔 맨 앞을 뺐음)
+      if(j && j.conflict) putConflict(p, j);
+      else if(p.action==='put' && j && j.updated) putDone(p.item, j.updated, p.base);
+      writeJSON(PEND_LS,pending); dbTime.saved=new Date().toISOString(); writeJSON(DBT_LS, dbTime); paintSync();
     }
     await pull(true);
     } while(pending.length);
@@ -2210,10 +2216,49 @@ async function pull(inFlush){
     syncState='ok'; lastSyncErr=''; syncErrN=0; $('#keyMsg').textContent=''; paintSync(); renderList(); tryOpenG(); liveSync(); if(window.__tasksReady){ checkPayPopup(); takeDocs(); paintMyCount(); checkTbdPopup(); checkMemoPopup(); if(editingId){ const cr=cache.find(x=>x.id===editingId); if(cr){ memos=mergeMemos(memos, parseHist(cr).memos); paintLock(); } } if(!$("#myModal").hidden && !(typeof etcEdit!=="undefined" && etcEdit && document.activeElement?.closest?.(".etc-edit")) && !document.activeElement?.matches?.(".tk-memoin, .tk-subin, .tk-in")) renderMy(); }   // 과업 칸(메모 · 세부 과업)에 적는 중이면 나의 할일을 다시 그리지 않음
   }catch(e){ if(inFlush) throw e; handleErr(e); }
 }
+// ===================== 저장할 때 겹침 확인 (2026-12-10 · 서버 api 34 · 「고치는 중」 잠금 대신) =====================
+// 저장 요청에 base(= 이 화면이 바탕으로 삼은 기록의 서버 수정 일시 updated)를 함께 보내면, 서버는 그 뒤로 다른 저장이 없었을 때만 저장하고
+//  있었으면 { conflict:'changed'|'deleted', item:지금 기록 } 을 돌려줌 → 예약 전체 저장(save)은 칸마다 합쳐 다시 보내고(js/group/18-merge.js),
+//  한 부분만 고치는 저장(과업 완료 · 메모 알림 · 목록 수정 …)은 방금 받은 최신 기록에 같은 고침을 다시 해서 보냄(store.patch 의 redo)
+//  base 를 안 보내는 저장(설정 줄 · 개인 업무 등)과 예전 서버는 지금까지처럼 그대로 저장
+const putMeta=new Map();   // 대기열 줄 → {redo, n} (함수라 이 창이 열려 있는 동안만 · 새로고침 뒤에는 base 없이 지금까지처럼 보냄)
+function srvSet(item){ const i=serverItems.findIndex(x=>x.id===item.id); if(i>=0) serverItems[i]=item; else serverItems.push(item); cache=merged(); }
+function putDone(item, updated, base){   // 서버가 받음: 새 수정 일시를 사본 · 이어서 대기 중인 같은 기록의 저장 · 열어 둔 예약의 바탕에 적어 둠
+  const it={...item, updated}; delete it._pending;
+  pending.forEach(p=>{ if(p.action==='put' && p.item.id===item.id && p.base!==undefined && p.base===base) p.base=updated; });   // 내 저장 위에 이어서 한 저장
+  if(!pending.some(p=>p.action==='put' && p.item.id===item.id)) srvSet(it);
+  if(editingId===item.id && typeof mergeSaved==='function') mergeSaved(it, base);
+}
+function putConflict(p, j){
+  const m=putMeta.get(p)||{}; putMeta.delete(p); const id=p.action==='put' ? p.item.id : p.id, gone=j.conflict==='deleted';
+  if(gone){ serverItems=serverItems.filter(x=>x.id!==id); cache=merged(); } else if(j.item) srvSet(j.item);
+  if(p.action!=='put') return;
+  if(pending.some(q=>q.action==='put' && q.item.id===id)) return;   // 같은 기록의 더 새 저장이 대기 중 — 그 저장이 이어서 처리
+  if(p.full){ if(typeof mergeQueued==='function') mergeQueued(p, j); return; }   // 예약 전체 저장(연결이 끊겨 대기열로 간 것): 18-merge.js
+  if(gone) return;   // 지워진 예약에 과업 · 메모만 다시 얹어 되살리지 않음
+  let it=null; try{ it = m.redo && (m.n||0)<3 ? m.redo(j.item) : null; }catch(e){ console.warn('redo', e); }
+  if(m.redo){ if(it){ const q={action:'put', item:it, base:j.item.updated||''}; putMeta.set(q, {redo:m.redo, n:(m.n||0)+1}); pending.unshift(q); const ci=cache.findIndex(x=>x.id===id); if(ci>=0) cache[ci]={...it, _pending:true}; } return; }
+  pending.unshift({action:'put', item:p.item});   // 다시 할 방법을 모름(새로고침 뒤): 지금까지처럼 그대로 저장
+}
 const store={
+  // 한 부분만 고치는 저장: fn(지금 기록) → 고친 기록(없으면 그만). 그사이 다른 저장이 있었으면 서버가 돌려준 최신 기록에 fn 을 다시 해서 보냄
+  async patch(id, fn){ const r=cache.find(x=>x.id===id); if(!r) return null; const item=fn(r); if(!item) return null;
+    await store.put(item, {base:String(r.updated||''), redo:fn}); const ci=cache.findIndex(x=>x.id===id); if(ci>=0) cache[ci]=item; return item; },
+  // 예약 전체 저장: 서버 답을 기다림 → {updated} 또는 {conflict, item} · 연결이 안 되면 대기열에 넣고 null (지금까지처럼 나중에 올라감)
+  async putNow(item, base, meta){
+    if(pending.length || flushing || !getKey()){ await store.put(item, {base, ...(meta||{})}); return null; }
+    let j; try{ j=await SY.call({action:'put', item, base}); }catch(e){ await store.put(item, {base, ...(meta||{})}); return null; }
+    if(j.conflict){ if(j.conflict==='deleted'){ serverItems=serverItems.filter(x=>x.id!==item.id); cache=merged(); } else if(j.item) srvSet(j.item); return j; }
+    const it={...item, updated:j.updated||''}; srvSet(it); SY.live.post({t:'put', item:it}); dbTime.saved=new Date().toISOString(); writeJSON(DBT_LS, dbTime); paintSync();
+    setTimeout(()=>{ if(pending.length) flush(); else pull(); }, 0);
+    return j; },
   async list(){ await cacheReady; cache = merged(); if(typeof applySpd==='function') applySpd(); if(typeof tcfgApply==='function') tcfgApply(); return cache; },
-  async put(item){
-    pending=pending.filter(p=>!(p.action==='put'&&p.item.id===item.id)); pending.push({action:'put',item}); writeJSON(PEND_LS,pending); paintSync();
+  async put(item, opt){   // opt = {base, redo, full, o} (겹침 확인 · 위)
+    const old=pending.find(p=>p.action==='put'&&p.item.id===item.id), q={action:'put',item};
+    if(opt && opt.base!==undefined) q.base = old && old.base!==undefined ? old.base : opt.base;   // 아직 못 올린 내 저장 위에 또 저장 = 바탕은 처음 것 그대로
+    if(opt && opt.full){ q.full=1; if(opt.o) q.o=opt.o; } else if(old && old.full){ q.full=1; if(old.o) q.o=old.o; }   // 예약 전체 저장(대기 중) 위에 부분 저장이 얹히면 전체 저장으로 다룸
+    if(opt && opt.redo && !q.full){ const r0=old && (putMeta.get(old)||{}).redo, r1=opt.redo; putMeta.set(q, {redo: r0 ? x=>{ const a=r0(x); return r1(a||x); } : r1, n:0}); }   // 대기 중인 부분 저장 위에 또 부분 저장 = 둘 다 다시
+    pending=pending.filter(p=>!(p.action==='put'&&p.item.id===item.id)); pending.push(q); writeJSON(PEND_LS,pending); paintSync();
     SY.live.post({t:'put', item});   // 다른 화면에 바로 (나의 할일 · 첫 화면)
     flush();
   },
@@ -2312,10 +2357,13 @@ $('#memoBox').addEventListener('input', noteGrow);
 // 저장할 때마다 바뀐 항목을 시각·영업 담당과 함께 남긴다 (시트 '수정 기록' 칸에 JSON)
 const mealSum = r => [r.sadam1&&`사담1부 ${r.sadam1}`, r.sadam2&&`사담2부 ${r.sadam2}`, r.sadamD&&`사담디너 ${r.sadamD}`, r.mabangL&&`마방 ${r.mabangTime?r.mabangTime+' ':''}${r.mabangL}`, r.mabangD&&`마방디너 ${r.mabangD}`].filter(Boolean).join(" · ") || r.meal || "";
 Object.assign(LABEL, { etcDisc:'기타 할인', etcDiscTo:'기타 할인 대상', etcDiscWhy:'기타 할인 사유', etcDiscTx:'기타 할인 과세(신라)', etcDiscTf:'기타 할인 비과세(사유원)', erpList:'전산 내역', tour:'사전 답사', tbd:'미정 체크', tbdLate:'답변일 늦춘 사유', stage:'예약 단계', erp:'전산 등록', note:'예약 메모' });
-function snap(){
-  const o={}; allKeys().forEach(k=>{ if(k!=='owner') o[k]=rec[k]||''; });
+function snap(){ return snapOf(rec, tasks, erpList, noteFull().trim(), nContacts); }
+// snapOf = 화면이 아닌 기록(저장된 것 · 남이 저장한 것)도 같은 칸으로 풀어 견줌 (2026-12-10 · 저장할 때 겹침 확인 · 18-merge.js recLoad)
+function snapOf(rec, tasks, erpList, noteText, nC){
+  const o={}, ks=[...KEYS]; for(let i=0;i<nC;i++) CFIELDS.forEach(([f])=>ks.push(`c${i}_${f}`));
+  ks.forEach(k=>{ if(k!=='owner') o[k]=rec[k]||''; });
   o.tbd=rec.tbd||''; o.tbdLate=rec.tbdLate||''; if(typeof SPECIAL!=='undefined') SPECIAL.forEach(s=>o[s.k]=rec[s.k]||'');
-  o.stage=effStage(rec); o.erp=rec.erp||''; o.note=noteFull().trim();
+  o.stage=effStage(rec); o.erp=rec.erp||''; o.note=noteText;
   { const es=etcSplit(rec); if(es.tx) o.etcDiscTx=String(es.tx); if(es.tf) o.etcDiscTf=String(es.tf); } ['etcDiscWhy','readDone'].forEach(k=>{ if(rec[k]) o[k]=rec[k]; }); if(erpList.length) o.erpList=erpList.map(x=>`${x.product} ${x.people}명 ${x.amount}`).join(', ');   // 기타 할인 · 전산 내역도 변경으로
   tasks.forEach(t=>{ o['task:'+t.id]=t.done?'완료':''; o['tmemo:'+t.id]=t.memo||''; o['tfile:'+t.id]=(t.files||[]).map(f=>f.name).join(', '); if(t.custom) o['tadd:'+t.id]=t.title; });
   tasks.forEach(t=>{ if(t.dueSet) o['tdue:'+t.id]=t.due||''; if(t.titleSet && !t.custom) o['tttl:'+t.id]=t.title; if(t.whoSet) o['twho:'+t.id]=SY.whoList(t).join(', '); if(t.time) o['ttime:'+t.id]=t.time; });   // twho = 직접 바꾼 과업 담당 (2026-11-30)   // 직접 바꾼 마감일 · 제목도 변경으로 (자동 저장이 놓치지 않게)
@@ -2405,8 +2453,11 @@ async function save(opt){
   if(auto && !isDirty()) return;
   clearTimeout(autoT);
   if(editingId && taskSync()) renderTasks();   // 그사이 다른 사람이 체크한 과업을 먼저 받음 — 예전 상태로 덮지 않게 (2026-12-01)
+  // 저장할 때 겹침 확인 (2026-12-10 · 18-merge.js): 그사이 남이 저장한 것을 칸마다 합침 · 같은 칸이 겹치면 고르는 창(닫으면 저장 안 함) · 자동 저장은 겹친 칸(skip)만 그쪽 값 그대로 두고 나머지를 저장
+  let skip=[]; if(editingId){ const g=await mergeGate(auto); if(g===false) return; skip=g; if(saving) return save(opt); }
   if(!rec.owner) rec.owner=savedOwner();
-  const wasSaved=!!editingId, now=new Date().toISOString(), cur=snap(), me=savedOwner()||rec.owner||'';
+  let swap=null; if(skip.length){ swap={rec, tasks, erpList}; rec={...rec}; tasks=tkCopy(tasks); erpList=tkCopy(erpList); skip.forEach(k=>{ const h=confHold.get(k); if(h) mergeApply(k, h.T); }); }
+  const wasSaved=!!editingId, now=new Date().toISOString(), cur=snap(), me=savedOwner()||rec.owner||'', prevBase=baseSnap ? {...baseSnap} : null;
   // 이 세션의 줄(열려 있는 줄)에 이어 적기
   const last=hist[hist.length-1], open = last && last.o && last.s===SID ? last : null;
   let row = open ? {...open, ch:{...(open.ch||{})}} : null;
@@ -2427,8 +2478,12 @@ async function save(opt){
   { const h2=fitHist(item); if(h2) newHist=h2; }
   Object.keys(item).forEach(k=>{ if(isCKey(k)) delete item[k]; });
   delete item.tbd; delete item.stage; delete item.erp; delete item.tbdDate; delete item.tbdLate; delete item.payContact;
-  saving=true;
-  try{ await store.put(item); editingId=item.id; tasksBase=tkCopy(tasks); openedRaw=rawPick(item); openedObj=liveVals(item); hist=newHist; baseSnap=cur;
+  const sentTasks=tkCopy(tasks); if(swap){ rec=swap.rec; tasks=swap.tasks; erpList=swap.erpList; }   // 건너뛴 칸: 화면에는 내 값 그대로 (저장 안 한 것으로 남음)
+  saving=true; let again=null;
+  try{ const res=await store.putNow(item, wasSaved ? openedUpd : '', {full:1, o:prevBase});   // 서버가 「그사이 다른 저장이 있었다」고 하면 아래에서 합쳐 다시 (res = null: 연결이 안 돼 대기열로)
+    if(res && res.conflict){ again=res; throw again; }
+    editingId=item.id; tasksBase=sentTasks; openedRaw=rawPick(item); openedObj=liveVals(item); hist=newHist; baseSnap=cur;
+    if(res){ openedRec={...item, updated:res.updated||''}; openedUpd=String(res.updated||''); confTry=0; } else if(!wasSaved){ openedRec=item; openedUpd=''; }
     { const did=noteDraftId, same=$('#memoBox').value===typed0;   // 예약 메모: 저장 버튼 · Ctrl+S = 적은 글을 기록으로 쌓고 적는 자리를 비움 · 자동 저장 = 적는 자리는 그대로 (저장하는 사이 더 적었으면 그대로 둠)
       if(!auto && same){ notes=nl; $('#memoBox').value=''; noteDraftId=''; noteDraftT=''; noteOwn=new Set(); noteFiles=[]; } else notes=nl.filter(n=>n.id!==did || !String($('#memoBox').value||'').trim());
       renderNotes(!auto && same); if(same) baseSnap.note=noteFull().trim(); }
@@ -2436,8 +2491,9 @@ async function save(opt){
     if(!auto) toast(quiet ? `저장했습니다.` : `${item.callType}으로 저장했습니다.${changes.length?' 수정 기록에 반영했습니다.':' (바뀐 내용 없음)'}${needsErp(rec)&&!rec.erp?' 전산 등록을 잊지 마세요.':''}`);
     if(!auto) SID=Math.random().toString(36).slice(2);   // 저장 버튼 = 이 줄 확정, 다음 변경은 새 줄
   }
-  catch(e){ toast('저장하지 못했습니다: '+e.message); }
+  catch(e){ if(e!==again) toast('저장하지 못했습니다: '+e.message); }
   finally{ saving=false; }
+  if(again) return saveConflict(again, opt);
 }
 $('#saveBtn').onclick=()=>save();
 // ---- 저장하지 않은 변경이 있으면: 창을 닫을 때 브라우저가 묻고, 새 통화 · 다른 예약으로 넘어갈 때 팝업
@@ -3197,8 +3253,8 @@ async function takeDocs(){
       if(d.recId && d.recId===editingId){ attach(tasks); renderTasks(); await save(true); continue; }
       const r=(cache||[]).find(x=>x.id===d.recId);
       if(!r){ if(Date.now()-new Date(d.at)<7*864e5) left.push(d); continue; }   // 목록을 아직 못 받았으면 다음에
-      const ph=parseHist(r); attach(ph.tasks); ph.h.push({t:now, by:savedOwner()||'', what:`[과업] ${title} 출력`});
-      await store.put({...r, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now});
+      await store.patch(r.id, r=>{ const ph=parseHist(r); attach(ph.tasks); ph.h.push({t:now, by:savedOwner()||'', what:`[과업] ${title} 출력`});   // 최신 기록 위에 (겹치면 다시 · 07-store.js store.patch)
+        return {...r, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now}; });
     }
     try{ left.length ? localStorage.setItem(DOCS_LS, JSON.stringify(left)) : localStorage.removeItem(DOCS_LS); }catch(_){}
     if(list.length>left.length){ await store.list(); toast('견적서 사이트에서 출력해 과업 「생성」을 체크했습니다.'); }
@@ -3232,9 +3288,10 @@ $('#payList').addEventListener('click', async e=>{
     const r=cache.find(x=>x.id===done); if(!r) return;
     if(editingId===done){ const t=tasks.find(x=>x.id==='paycheck'); if(t){ t.done=true; t.doneAt=new Date().toISOString(); } await save(true); }
     else {
-      const ph=parseHist(r), now=new Date().toISOString(), t=ph.tasks.find(x=>x.id==='paycheck'); if(t){ t.done=true; t.doneAt=now; }
-      ph.h.push({t:now, by:savedOwner()||'', what:'[과업] 결제 확인 완료'});
-      await store.put({...r, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now});
+      const now=new Date().toISOString();
+      await store.patch(r.id, r=>{ const ph=parseHist(r), t=ph.tasks.find(x=>x.id==='paycheck'); if(t){ t.done=true; t.doneAt=now; }
+        ph.h.push({t:now, by:savedOwner()||'', what:'[과업] 결제 확인 완료'});
+        return {...r, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now}; });
     }
     await store.list(); toast('결제 확인으로 표시했습니다.'); checkPayPopup(true);
   }
@@ -3376,10 +3433,11 @@ function openRecord(r){
     if(/^adm/.test(r.id) && !rec.erp) rec.erp='관리자 예약';   // 관리자 사이트에서 온 예약은 이미 전산에 있음
     rec.stage = STAGES.includes(normStage(r.callType)) && normStage(r.callType)!==stageAuto(rec) ? normStage(r.callType) : '';   // 결제로 정해지는 단계와 다를 때만 직접 고른 것으로
     const cs=splitContacts(r); Object.assign(rec,cs); Object.keys(cs).forEach(k=>{ if(cs[k]) touched.add(k); });
-    nContacts=Math.max(1,nContactsOf(rec)); editingId=r.id; openedRaw=rawPick(r); openedObj=liveVals(r); noteLoad(r); memoOpened=r.note||'';
+    nContacts=Math.max(1,nContactsOf(rec)); editingId=r.id; openedRaw=rawPick(r); openedObj=liveVals(r); mergeReset(r); noteLoad(r); memoOpened=r.note||'';
     const ph=parseHist(r); hist=ph.h; tasks=ph.tasks; tasksBase=tkCopy(ph.tasks||[]); erpList=ph.erp||[]; memos=ph.memos||[];
     lockOwner=otherOwner(r); paintLock(); acquireEdit(r.id);   // 남이 담당인 예약: 잠금 (메모만)
     renderContacts(); renderForm(); resetWarn(true); baseSnap=snap(); SID=Math.random().toString(36).slice(2); lastAuto=null; clearTimeout(autoT); renderHist(); paintDirty(); closeList(); window.scrollTo({top:0,behavior:"smooth"}); if(typeof pinScrollTop==="function") pinScrollTop();
+    try{ heldOverlay(r.id); }catch(e){ console.warn('heldOverlay', e); }   // 연결이 끊긴 사이 저장했다가 겹쳐서 못 올린 내 수정이 있으면 다시 얹음 (18-merge.js)
     setTimeout(()=>syncSavedTasks(r.id), 1200);   // 화면에서 저절로 바뀐 과업 상태를 저장된 예약에도 (나의 할일 · 대시보드가 같게)
 }
 
@@ -3387,7 +3445,7 @@ function openRecord(r){
 function newCall(withToast=true){
   if(typeof endStart==='function') endStart();   // 첫 화면(단체명으로 먼저 찾기)을 걷음 (js/group/15-lock-popups.js)
   resetState(); clearInterval(timerInt); tick(); noteLoad(null); status('');
-  hist=[]; baseSnap=null; tasks=[]; tasksBase=[]; erpList=[]; tbdAuto=false; memos=[]; lockOwner=''; if(typeof releaseEdit==='function') releaseEdit(); { const hd=document.getElementById('histDet'); if(hd) hd.open=false; }   // 수정 기록은 예약을 열 때마다 접어 둠
+  hist=[]; baseSnap=null; tasks=[]; tasksBase=[]; erpList=[]; tbdAuto=false; memos=[]; lockOwner=''; if(typeof mergeReset==='function') mergeReset(null); if(typeof releaseEdit==='function') releaseEdit(); { const hd=document.getElementById('histDet'); if(hd) hd.open=false; }   // 수정 기록은 예약을 열 때마다 접어 둠
   renderHist(); if(typeof paintLock==='function') paintLock();
   renderContacts(); renderForm(); resetWarn(false); emptySnap=snap(); SID=Math.random().toString(36).slice(2); lastAuto=null; clearTimeout(autoT); renderHist(); paintDirty(); if(typeof pinScrollTop==="function") pinScrollTop();
   if(withToast){ toast('새 통화를 시작합니다.'); $('#memoBox').focus(); }
@@ -4121,17 +4179,17 @@ const liveVals = r => { const x=unpackExtra(r||{}), o={}; ['org','people','date'
 function liveSync(){
   try{ if(editingId && !saving && !lockSaving) noteSync(); }catch(e){ console.warn('noteSync', e); }   // 다른 사람이 남기거나 고친 예약 메모 (2026-12-09 · 08-history-save.js noteSync)
   try{ if(editingId && !saving && !lockSaving && taskSync()){ renderTasks(); renderSide(); paintDirty(); } }catch(e){ console.warn('taskSync', e); }   // 다른 사람이 체크한 과업 (2026-12-01 · 09-tasks.js taskSync)
+  //  2026-12-10: 정해진 열두 칸만이 아니라 모든 칸을 같은 방식으로 (18-merge.js mergePlan · mergeIn — 저장할 때의 합치기와 같은 것). 같은 칸을 둘 다 고친 것은 여기서 묻지 않고 저장할 때 고르는 창으로
   try{
-    if(!editingId || !openedObj || saving || lockOwner) return;
-    const r=merged().find(x=>x.id===editingId); if(!r || r._pending || rawPick(r)===openedRaw) return;
-    const nv=liveVals(r), keys=Object.keys(nv).filter(k=>nv[k]!==openedObj[k]);
-    openedRaw=rawPick(r); if(!keys.length) return;
-    const lab=k=>k==='views'?'관람 품목':(LABEL[k]||k), what=keys.map(k=>k==='views'?'관람 품목':`${lab(k)} ${openedObj[k]||'없음'} → ${nv[k]||'없음'}`).join(', ');
-    if(!isDirty() && $('#listModal').hidden){ const y=window.scrollY; openRecord(r); window.scrollTo(0,y); toast(`다른 곳에서 바뀐 내용을 받아 왔습니다: ${what}`, 5000); return; }
-    const took=keys.filter(k=>String(rec[k]??'').trim()===String(openedObj[k]??'').trim());
-    took.forEach(k=>{ rec[k]=nv[k]; touched.add(k); });
-    openedObj=nv;
-    if(took.length){ renderForm(); if(typeof renderItems==='function') renderItems(true); renderSide(); toast(`다른 곳에서 바뀐 내용을 받아 넣었습니다: ${took.map(k=>k==='views'?'관람 품목':`${lab(k)} → ${nv[k]||'없음'}`).join(', ')}`, 5000); }
+    if(!editingId || !openedRec || saving || lockOwner || editLockBy || (goneRec && goneRec===editingId)) return;
+    const r=merged().find(x=>x.id===editingId); if(!r || r._pending || !(String(r.updated||'')>openedUpd)) return;
+    if(typeof confDone!=='undefined' && confDone) return;   // 고르는 창이 떠 있는 동안은 그대로
+    const dirty=isDirty() || confHold.size>0;
+    if(dirty && document.activeElement?.closest?.('#form, #taskList')) return;   // 칸에 치는 중이면 건드리지 않음 — 저장할 때 합침
+    const P=mergePlan(r), n=P.take.length+P.raw.length+P.added.length+(P.stage?1:0), what=[...new Set(P.take.map(k=>mergeLab(k)))].slice(0,6).join(', ');
+    if(!dirty && $('#listModal').hidden){ if(!n && !P.diff.length){ mergeIn(r, P); return; } const y=window.scrollY; openRecord(r); window.scrollTo(0,y); if(what) toast(`다른 곳에서 바뀐 내용을 받아 왔습니다: ${what}`, 5000); return; }
+    const took=mergeIn(r, P);
+    if(took.length) toast(`다른 곳에서 바뀐 내용을 받아 넣었습니다: ${took.slice(0,6).join(', ')}`, 5000);
   }catch(e){ console.warn('liveSync', e); }
 }
 // 견적서 · 거래명세서 · 사전답사 버튼: 넘기기 전에 공유 기록의 최신 내용(다른 화면 · 다음날 고객 응대 준비에서 고친 것)으로 다시 불러옴 (2026-11-19)
@@ -4441,7 +4499,8 @@ $('#fixOk').onclick=async ()=>{
     if(!note){ toast('영업 담당을 바꾸는 사유를 적어 주세요.'); $('#fixNote').focus(); return; } }
   const r=cache.find(x=>x.id===fixId); if(!r){ closeFix(); return; }
   if(editingId===r.id && baseSnap && diffSnap(baseSnap, snap()).length){ toast('이 예약을 지금 고치는 중입니다. 먼저 저장한 뒤 수정해 주세요.'); return; }
-  const now=new Date().toISOString(), ph=parseHist(r), x=unpackExtra(r), why = /^기타/.test(reason) ? note : reason + (note ? ` · ${note}` : '');
+  const now=new Date().toISOString(), why = /^기타/.test(reason) ? note : reason + (note ? ` · ${note}` : '');
+  const build = r => { const ph=parseHist(r), x=unpackExtra(r);   // 최신 기록에 이 고침만 (그사이 다른 저장이 있었으면 그 위에 다시 · 2026-12-10 store.patch)
   // 전산 등록
   const ex={...r, ...x};
   if(cur.erp!==fixBase.erp){ ex.erp = cur.erp ? (x.erp || '목록에서 수정') : ''; const t=ph.tasks.find(t=>t.id==='erp'); if(t){ t.done=!!cur.erp; t.doneAt=cur.erp?now:''; } }
@@ -4453,8 +4512,8 @@ $('#fixOk').onclick=async ()=>{
     t.done = cur[id]==='발행'; t.doneAt = t.done ? now : ''; t.subs=Object.fromEntries(DOC_SUBS[id].map(([k])=>[k, t.done])); ex[wk]='있음'; });
   ph.h.push({t:now, by:savedOwner()||'', what:`[목록 수정] ${diff.join(', ')} · 사유: ${why}`});
   const pk=packExtra(ex);
-  const item={...r, ...(cur.owner!==fixBase.owner ? {owner:cur.owner} : {}), pay:pk.pay, memo:pk.memo, callType:cur.stage, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now};
-  await store.put(item); closeFix(); await renderList();
+  return {...r, ...(cur.owner!==fixBase.owner ? {owner:cur.owner} : {}), pay:pk.pay, memo:pk.memo, callType:cur.stage, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now}; };
+  const item=await store.patch(r.id, build); closeFix(); await renderList();
   if(editingId===r.id){ openRecord(cache.find(x=>x.id===r.id)||item); $('#listModal').hidden=false; }   // 열어 둔 예약이면 고친 상태로 다시 불러옴
   toast('목록 상태를 고쳤습니다. 사유는 수정 기록에 남았습니다.');
 };
@@ -4478,7 +4537,12 @@ $('#delOk').onclick=async ()=>{
   const now=new Date().toISOString(), ph=parseHist(r), why = /^기타/.test(reason) ? note : reason + (note ? ` · ${note}` : '');
   ph.h.push({t:now, by:savedOwner()||'', what:`[삭제] ${why}`});
   // 사유를 수정 기록에 남긴 뒤 삭제 (시트에서는 줄을 지우지 않고 '삭제' 칸에 일시를 적으므로 사유도 남음)
-  await store.put({...r, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now});
+  //  2026-12-10: 지우려는 사이 다른 저장이 있었으면 한 번 막음 — 사유 줄을 base(내가 본 기록의 수정 일시)와 함께 보내 서버가 가림 (열어 둔 예약이면 화면의 바탕 · 연결이 안 되면 지금까지처럼 대기열로)
+  const res=await store.putNow({...r, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now}, editingId===r.id && openedRec ? openedUpd : String(r.updated||''));
+  if(res && res.conflict==='changed'){ const by=mergeWho({h:parseHist(res.item||{}).h}, {h:parseHist(r).h}); closeDel(); await renderList();
+    if(editingId===r.id){ try{ await liveSync(); }catch(e){} }
+    toast(`그 사이 ${whoLab(by)}${by && by!==(savedOwner()||'') ? '이' : '에서'} 이 예약을 고쳤습니다. 최신 내용을 확인한 뒤 다시 삭제해 주세요.`, 6000); return; }
+  if(res && res.conflict==='deleted'){ if(editingId===r.id) newCall(false); closeDel(); renderList(); toast('이미 삭제된 예약입니다.'); return; }
   await store.del(r.id, true);
   if(editingId===r.id) newCall(false);
   closeDel(); renderList(); toast(`삭제했습니다 · ${why}`);
@@ -4523,7 +4587,7 @@ function syncSavedTasks(id){
   if(clean(ph.tasks)===clean(tasks)) return;
   let old={}; try{ old=JSON.parse(r.history||'{}')||{}; }catch(_){}
   const item={...r, history:JSON.stringify({...old, h:ph.h, tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes})};
-  store.put(item); const ci=cache.findIndex(x=>x.id===id); if(ci>=0) cache[ci]=item;
+  store.put(item, {base:String(r.updated||''), redo:()=>{ setTimeout(()=>syncSavedTasks(id), 1500); return null; }}); const ci=cache.findIndex(x=>x.id===id); if(ci>=0) cache[ci]=item;   // 그사이 다른 저장이 있었으면 덮지 않고 최신을 받은 뒤 다시 봄 (2026-12-10)
 }
 // 저장된 과업을 추후 과업 칸(화면)과 같은 기준으로 맞춤 (2026-11-18): 화면에서 저절로 완료된 과업이 저장 전이라 나의 할일 · 알림에 「오늘 마감」으로 남던 것
 //  - 삭제한 과업(removed) 빼기 · 전산 예약 = 전산 등록 · 결제링크 전송 = 전송 일시 · 입금 확인 = 입금 일시 · 프로그램 담당 = 담당이 다 차면
@@ -4697,8 +4761,8 @@ document.addEventListener('change', async e=>{ const v=e.target.dataset && e.tar
   try{
     if(kind==='g'){
       if(editingId===id){ const t=tasks.find(x=>x.id===tid); if(t){ reopen(t); renderTasks(); renderSide(); await save({auto:true}); } }
-      else { const r=cache.find(x=>x.id===id); if(!r) return; const ph=parseHist(r), t=ph.tasks.find(x=>x.id===tid); if(!t) return; reopen(t); ph.h.push({t:now, by:savedOwner()||'', what:`[과업] ${t.title} 완료 취소`});
-        const item={...r, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now}; await store.put(item); const ci=cache.findIndex(x=>x.id===id); if(ci>=0) cache[ci]=item; }
+      else { const it=await store.patch(id, r=>{ const ph=parseHist(r), t=ph.tasks.find(x=>x.id===tid); if(!t) return null; reopen(t); ph.h.push({t:now, by:savedOwner()||'', what:`[과업] ${t.title} 완료 취소`});   // 최신 기록의 그 과업만 (2026-12-10 · store.patch)
+          return {...r, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now}; }); if(!it) return; }
     } else { const r=cache.find(x=>x.id===id); if(!r) return; let h={}; try{ h=JSON.parse(r.history||'{}')||{}; }catch(_){} const t=(h.tasks||[]).find(x=>x.id===tid); if(!t) return; reopen(t);
       const item={...r, history:JSON.stringify(h)}; await store.put(item); const ci=cache.findIndex(x=>x.id===id); if(ci>=0) cache[ci]=item; }
     toast('다시 열었습니다 (마감 = 오늘).'); paintMyCount(); renderMy();
@@ -4873,14 +4937,20 @@ const memoLi = (m, own) => `<li class="${own && !m.seen ? 'new' : ''}"><small>${
 // ===================== 같은 예약을 두 PC(창)에서 동시에 고치지 않기 =====================
 // 예약을 열면 서버에 '고치는 중'(lock)을 잡고 1분마다 연장. 이미 다른 창이 잡고 있으면 읽기 전용(editLockBy)으로 열고 30초마다 다시 확인
 // → 풀리면 최신 기록을 받아 다시 열어 고칠 수 있게. 다른 예약을 열거나 새 통화 · 화면을 닫으면 풀어 줌. 서버가 예전 버전이면 아무것도 막지 않음
-var editLockBy='', editHeld='', editRetryT=null;
+// ★ 2026-12-10 (서버 api 34): 이 화면끼리는 더 막지 않음 — 여는 것은 자유 · 겹침은 저장할 때 가림(js/group/18-merge.js).
+//   「고치는 중」 표시는 계속 잡아 둠(EDIT_LOCK_SID = n2 로 시작 → 서버가 새 화면끼리는 막지 않고 넘겨줌): 직원 브라우저에 아직 남은 예전 화면이 이 표시를 보고 읽기 전용이 되어 통째로 덮어쓰지 않게.
+//   읽기 전용(editLockBy · 이름표 · 안내 창 · 30초마다 다시 확인)은 ① 예전 화면이 먼저 잡고 있는 예약을 열었을 때 ② 서버가 아직 예전(api 33 아래)일 때만 남음 — 예전 화면이 모두 사라지면 이 묶음(acquireEdit 의 locked 갈래 · editLockBy · #lockTag · lockPopup 의 고치는 중 글)을 치워도 됨
+var editLockBy='', editHeld='', editRetryT=null, editFree='';   // editFree = 막히지 않고 연 예약 (그 뒤에 예전 화면이 표시를 가져가도 고치던 것을 막지 않음)
 const EDIT_SID = (()=>{ try{ let s=sessionStorage.getItem('sy_edit_sid'); if(!s){ s=Date.now().toString(36)+Math.random().toString(36).slice(2,8); sessionStorage.setItem('sy_edit_sid', s); } return s; }catch(_){ return Math.random().toString(36).slice(2); } })();   // 창마다 (새로고침해도 그대로)
+const EDIT_LOCK_SID = 'n2'+EDIT_SID;   // 예약의 「고치는 중」 표시용 (메모 한 건 잠금은 EDIT_SID 그대로)
 async function acquireEdit(id){
   if(!id || !getKey()) return;
   if(editLockBy && (noteEditId || lockSaving)){ clearTimeout(editRetryT); editRetryT=setTimeout(()=>acquireEdit(id), 5000); return; }   // 메모 하나를 고치는 중 · 메모 저장 중이면 그것이 끝난 뒤에 (다시 불러오며 고치던 글이 사라지지 않게 · 2026-12-09)
   try{
-    const j=await SY.call({action:'lock', id, sid:EDIT_SID, by:savedOwner()||''});
+    const j=await SY.call({action:'lock', id, sid:EDIT_LOCK_SID, by:savedOwner()||''});
     if(editingId!==id) return;   // 그사이 다른 예약을 열었으면 무시
+    if(j.locked && editFree===id) return;   // 고치던 중에 예전 화면이 표시를 가져감: 막지 않음 (내 저장은 겹침 확인을 거침 · 1분 뒤 다시 잡아 봄)
+    if(!j.locked) editFree=id;
     if(j.locked){ const was=editLockBy; editLockBy=j.by||'다른 직원'; editHeld=''; if(!was){ paintLock(); lockPopup(true); }   /* 안내는 그 예약을 열 때 한 번만 가운데 창으로 (2026-12-10 · 30초마다 다시 확인할 때는 안 띄움) */ clearTimeout(editRetryT); editRetryT=setTimeout(()=>acquireEdit(id), 30000); return; }
     editHeld=id; clearTimeout(editRetryT);
     if(editLockBy){   // 풀림: 그사이 남긴 메모를 먼저 저장하고(아직 안 올린 것) 최신 내용으로 다시 엶 — 적는 자리의 글은 그대로 (2026-12-09)
@@ -4918,11 +4988,11 @@ const noteBusyMsg = by => toast(`${by}님이 이 메모를 고치는 중입니�
 setInterval(()=>{ if(noteHeld && noteEditId) SY.call({action:'lock', id:noteHeld, sid:EDIT_SID, by:savedOwner()||''}).catch(()=>{}); }, 60000);   // 오래 고치는 중이면 연장
 window.addEventListener('pagehide', ()=>noteLockFree(true));
 function releaseEdit(beacon){
-  clearTimeout(editRetryT); const id=editHeld; editHeld=''; editLockBy='';
+  clearTimeout(editRetryT); const id=editHeld; editHeld=''; editLockBy=''; editFree='';
   if(!id || !getKey()) return;
-  const body={action:'lock', release:true, id, sid:EDIT_SID};
+  const body={action:'lock', release:true, id, sid:EDIT_LOCK_SID};
   if(beacon){ SY.beacon(body); return; }
-  setTimeout(()=>{ if(editingId===id){ if(!editLockBy) editHeld=id; return; }   // 같은 예약을 바로 다시 열었으면 풀지 않음
+  setTimeout(()=>{ if(editingId===id){ if(!editLockBy){ editHeld=id; editFree=id; } return; }   // 같은 예약을 바로 다시 열었으면 풀지 않음
     SY.call(body).catch(()=>{}); }, 0);
 }
 setInterval(()=>{ if(editHeld && editHeld===editingId) acquireEdit(editHeld); }, 60000);   // 고치는 중 표시 연장
@@ -4953,12 +5023,11 @@ function paintLock(){
     box.hidden=true; box.innerHTML='';
   } else { box.hidden=true; box.innerHTML=''; }   // 내 예약: 위쪽 「다른 사람이 남긴 메모」 상자는 없앰 (2026-11-24) — 메모는 추후 과업 「예약 메모 확인」 안에 모두 나옴
 }
-async function saveMemos(id, fn){   // 공유 기록의 최신 예약에 메모를 바꿔 저장 (다른 칸은 건드리지 않음)
-  const r=cache.find(x=>x.id===id); if(!r) return null;
-  const ph=parseHist(r); ph.memos=fn(ph.memos||[]);
-  const item={...r, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes})};
-  await store.put(item); const ci=cache.findIndex(x=>x.id===id); if(ci>=0) cache[ci]=item;
-  if(editingId===id) memos=ph.memos;
+async function saveMemos(id, fn){   // 공유 기록의 최신 예약에 메모를 바꿔 저장 (다른 칸은 건드리지 않음 · 그사이 다른 저장이 있었으면 그 위에 다시 — store.patch)
+  let ms=null;
+  const item=await store.patch(id, r=>{ const ph=parseHist(r); ph.memos=fn(ph.memos||[]); ms=ph.memos; return {...r, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes})}; });
+  if(!item) return null;
+  if(editingId===id) memos=ms;
   return item;
 }
 document.addEventListener('click', async e=>{
@@ -5030,7 +5099,7 @@ async function saveLockedParts(){
     ph.h.push({t:now, by:me, what: [noteChanged ? (draft ? '[예약 메모] 기록 더함' : '[예약 메모] 기록 고침') + (lockOwner ? ' (담당 아님)' : '') + live.filter(n=>n.del && noteOwn.has(n.id) && n.del.t>(r0.updated||r0.saved||'')).map(n=>` · 지운 기록: ${String(n.text||'').slice(0,80)}`).join('') : '', ...mine.filter(t=>JSON.stringify(ph0.tasks.find(x=>x.id===t.id)||null)!==JSON.stringify(t)).map(t=>`[과업] ${t.title} ${t.done?'완료':'고침'}`)].filter(Boolean).join(' · ')});
     if(noteChanged) ph.notes=nl;
     const item={...r, ...(noteChanged ? {note} : {}), history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes})};
-    await store.put(item); const ci=cache.findIndex(x=>x.id===id); if(ci>=0) cache[ci]=item;
+    await store.put(item, {base:String(r.updated||''), redo:()=>{ setTimeout(()=>{ if(editingId===id) saveLockedParts(); }, 300); return null; }}); const ci=cache.findIndex(x=>x.id===id); if(ci>=0) cache[ci]=item;   // 그사이 다른 저장이 있었으면 덮지 않고, 받은 최신 기록 위에 이 함수를 다시 (2026-12-10)
     if(noteChanged && editingId===id){ const did=noteDraftId; notes=nl.filter(n=>n.id!==did || !String($('#memoBox').value||'').trim()); if(!noteEditId) renderNotes(); }   // 적는 자리의 글은 그대로 (「저장」을 눌러야 기록으로 쌓임 — saveLockedCommit)
     memos=ph.memos; paintLock(); status(`저장됨 ${new Date().toTimeString().slice(0,5)} · ${noteChanged?'예약 메모':'과업'}`);
     if(noteChanged){ const ms=$('#memoSt'); if(ms){ ms.textContent=`저장됨 ${new Date().toTimeString().slice(0,5)}`; ms.className='memo-st ok'; } }
@@ -5188,11 +5257,11 @@ async function doneTask(id, tid){
   const mark = t => { t.done=true; t.doneAt=now; t.manualDone=1; t.doneBy=savedOwner()||'';   // 사람이 체크한 것 = 끝 (코드가 다시 따져서 되돌리지 않음, 2026-11-23)
   };
   if(editingId===id){ let t=tasks.find(x=>x.id===tid); if(!t){ t={...base}; tasks.push(t); } mark(t); if(tid==='memocheck'){ const me=savedOwner()||''; memos=memos.map(m=>!m.seen && m.by!==me ? {...m, seen:true, seenAt:now} : m); paintLock(); } if(t.subs) Object.keys(t.subs).forEach(k=>t.subs[k]=true); (t.xsubs||[]).forEach(x=>x.done=true); renderTasks(); await save({auto:true}); return; }
-  const ph=parseHist(r); let t=ph.tasks.find(x=>x.id===tid); if(!t){ t={...base, memo:'', at:now}; ph.tasks.push(t); }
-  if(tid==='memocheck'){ const me=savedOwner()||''; ph.memos=(ph.memos||[]).map(m=>!m.seen && m.by!==me ? {...m, seen:true, seenAt:now} : m); }   // 나의 할일에서 예약 메모 확인을 체크 = 안 읽은 메모를 읽음으로 (2026-11-24)
-  mark(t); if(DOC_SUBS[t.id]) t.subs=Object.fromEntries(DOC_SUBS[t.id].map(([k])=>[k,true])); (t.xsubs||[]).forEach(x=>x.done=true); ph.h.push({t:now, by:savedOwner()||'', what:`[과업] ${t.title} 완료`});
-  const item={...r, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now}; await store.put(item);
-  const ci=cache.findIndex(x=>x.id===id); if(ci>=0) cache[ci]=item;   // 공유 기록에서 다시 받기 전에도 바로 반영
+  await store.patch(id, r=>{   // 최신 기록의 그 과업만 (그사이 다른 저장이 있었으면 그 위에 다시 · 2026-12-10)
+    const ph=parseHist(r); let t=ph.tasks.find(x=>x.id===tid); if(!t){ t={...base, memo:'', at:now}; ph.tasks.push(t); }
+    if(tid==='memocheck'){ const me=savedOwner()||''; ph.memos=(ph.memos||[]).map(m=>!m.seen && m.by!==me ? {...m, seen:true, seenAt:now} : m); }   // 나의 할일에서 예약 메모 확인을 체크 = 안 읽은 메모를 읽음으로 (2026-11-24)
+    mark(t); if(DOC_SUBS[t.id]) t.subs=Object.fromEntries(DOC_SUBS[t.id].map(([k])=>[k,true])); (t.xsubs||[]).forEach(x=>x.done=true); ph.h.push({t:now, by:savedOwner()||'', what:`[과업] ${t.title} 완료`});
+    return {...r, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now}; });   // 공유 기록에서 다시 받기 전에도 바로 반영 (store.patch 가 cache 에)
 }
 // 개인고객 과업 하나 완료 (그 통화 기록에 완료로 저장) — 나의 할일의 체크 칸과 알림의 체크 칸이 같이 씀
 async function donePersonalTask(id, tid){
@@ -5983,3 +6052,167 @@ function etcCatAllHTML(c){
     catch(er){ b.disabled=false; toast('못 했습니다: '+(er.code||er.message)); console.error(er); } });
   if(document.body) bar(); else document.addEventListener('DOMContentLoaded', bar);
 })();
+// ▣ js/group/18-merge.js — 저장할 때 겹침 확인(「고치는 중」 잠금 대신 · 2026-12-10): 남이 먼저 저장한 내용과 칸마다 합치기 · 같은 칸이 겹치면 고르는 창 · 고치는 사이 지워진 예약 알림
+// 운영팀 「동시에 수정을 못 하게 하는 기능을 없애도 되지 않나 · 목적은 단체 예약 기록이 온전히 남는 것」 → 여는 것으로는 막지 않고, 저장할 때 같은 칸이 겹쳤는지만 봄
+//  ① 이 화면이 바탕으로 삼은 서버 기록 = openedRec(그 수정 일시 openedUpd) · 예약을 열 때 · 저장이 서버에 올라갔을 때 · 남의 저장을 받아 합쳤을 때 바뀜
+//  ② 저장(save)은 base=openedUpd 를 함께 보냄(store.putNow) → 서버가 그 뒤로 다른 저장이 없었을 때만 받음 · 있었으면 지금 기록을 돌려줌 → 합쳐서 다시 보냄(saveConflict)
+//  ③ 합치기(mergePlan · mergeIn) = 칸마다 셋을 견줌: 바탕(openedRec) · 그쪽(지금 서버 기록) · 내 화면. 칸의 단위는 수정 기록과 같은 snap() 의 칸(예약 칸 하나 · 과업은 과업마다 완료 / 메모 / 마감 / 담당 … 따로)
+//     그쪽만 바뀐 칸 → 그쪽 값을 받아 넣음 · 나만 바꾼 칸 → 내 값 그대로 · 둘 다 바꿨고 값이 다름 → 겹침(confHold)
+//     예약 메모 기록(noteMerge) · 담당 아닌 사람의 메모 알림(mergeMemos) · 수정 기록 줄(histUnion)은 줄마다 합쳐지므로 겹침으로 치지 않음 · 미정 체크(tbd)는 이름마다 합침
+//  ④ 겹침이 있으면: 「저장」 = 고르는 창(confAsk · 칸마다 그쪽 값 / 내 값 · 다 골라야 저장 · 닫으면 저장 안 함 · 내 글은 화면에 그대로) → 고른 것은 수정 기록에 「[겹침] …」 한 줄(버린 값도)
+//     자동 저장 = 겹친 칸만 그쪽 값 그대로 두고 나머지를 저장(save 의 swap) · 화면이 보일 때 같은 창을 띄움(confLater)
+//  ⑤ 고치는 사이 그 예약이 지워졌으면 저장하지 않고 알림(goneTell · 화면의 글은 그대로) — 예전에는 저장하면 지운 예약이 되살아났음
+//  ⑥ 연결이 끊겨 대기열로 간 저장이 나중에 겹치면(mergeQueued): 그 예약이 화면에 있으면 바탕을 저장 전으로 돌려 다시 합치고, 없으면 내 수정을 따로 두었다가(HELD_LS) 그 예약을 열 때 최신 내용 위에 다시 얹음(heldOverlay)
+const HELD_LS='sayuwon_intake_held';
+const TK_PROPS = { task:['done','doneAt','doneBy','manualDone','autoDone','removed'], tmemo:['memo'], tfile:['files'], tdue:['due','dueSet','dueSetAt'], tttl:['title','titleSet'], twho:['who','whos','whoSet'], ttime:['time'], tnote:['noteEdit'], tsub:['subs','xsubs'] };
+const TK_ASPECT = { task:'완료', tmemo:'메모', tfile:'파일', tdue:'마감', tttl:'제목', twho:'담당', ttime:'알림 시각', tnote:'문구', tsub:'세부 과제', tadd:'과업' };
+const TK_RE = /^(task|tmemo|tadd|tfile|tsub|tnote|tdue|tttl|twho|ttime):(.+)$/;
+// 저장된 기록 → 화면에 불러왔을 때의 값 (openRecord 가 하는 일 가운데 값만 · 화면은 건드리지 않음)
+function recLoad(r){ r=r||{}; const R={}; KEYS.forEach(k=>{ R[k]=r[k]||''; }); LEGACY_KEYS.forEach(k=>{ if(r[k]) R[k]=r[k]; }); if(r.mabangD) R.mabangD=r.mabangD;
+  if(!R.owner) R.owner=savedOwner(); R.tbd=''; Object.assign(R, unpackExtra(r)); if(!R.pay) R.pay='미정'; if(!R.gate) R.gate='미정';
+  if(R.seminar2){ R.seminar=String((numOf(R.seminar)||1)+(numOf(R.seminar2)||1)); R.seminar2=''; }
+  { const gl=goodsParse(R.goods), mv=gl.filter(g=>goodsKeyOf(g.src)); if(mv.length){ mv.forEach(g=>{ const c=goodsKeyOf(g.src); R[c]=String((numOf(R[c])||0)+(g.qty||0)); }); R.goods=goodsJoin(gl.filter(g=>!goodsKeyOf(g.src))); } }
+  syncPayTbd(R); if(/^adm/.test(String(r.id||'')) && !R.erp) R.erp='관리자 예약';
+  R.stage = STAGES.includes(normStage(r.callType)) && normStage(r.callType)!==stageAuto(R) ? normStage(r.callType) : '';
+  Object.assign(R, splitContacts(r));
+  const ph=parseHist(r); return {rec:R, tasks:tkCopy(ph.tasks||[]), erp:tkCopy(ph.erp||[]), nC:Math.max(1, nContactsOf(R)), h:ph.h||[]}; }
+const histKey = x => x && x.s ? 's:'+x.s : `${x.t}|${x.by}|${x.what}`;
+function histUnion(theirs, mine){   // 그쪽 수정 기록 + 내 화면에만 있는 줄 (이 세션의 줄은 내 것 · 시각 순서 자리에)
+  const out=(theirs||[]).slice(), idx=new Map(out.map((x,i)=>[histKey(x), i]));
+  (mine||[]).forEach(x=>{ if(!x) return; const k=histKey(x), i=idx.get(k);
+    if(i!=null){ if(x.s && x.s===SID) out[i]=x; return; }
+    let p=out.length; while(p>1 && String(out[p-1].t)>String(x.t)) p--; out.splice(p,0,x); idx.clear(); out.forEach((y,j)=>idx.set(histKey(y), j)); });
+  return out.slice(-200); }
+const mergeWho = (T, O) => { const had=new Set((O.h||[]).map(histKey)), nw=(T.h||[]).filter(x=>!had.has(histKey(x))), by=(nw.length ? nw[nw.length-1].by : '')||''; return by; };
+const whoLab = by => !by ? '다른 곳' : by===(savedOwner()||'') ? '다른 창' : by+'님';
+const tbdNames = v => String(v||'').split(/\s*,\s*/).filter(Boolean);
+function mergePlan(theirs){
+  const O=recLoad(openedRec||{}), T=recLoad(theirs), nC=Math.max(O.nC, T.nC, nContacts);
+  const so=snapOf(O.rec, O.tasks, O.erp, '', nC), st=snapOf(T.rec, T.tasks, T.erp, '', nC), sm=snapOf(rec, tasks, erpList, '', nC), sb=baseSnap||{};
+  const take=[], conf=[], diff=[];
+  new Set([...Object.keys(so), ...Object.keys(st)]).forEach(k=>{ if(k==='note') return; const o=so[k]||'', t=st[k]||''; if(o===t) return; diff.push(k);
+    if(k==='tbd' || k==='stage') return; const m=sm[k]||'', b=sb[k]||''; if(m===t) return; if(b===m) take.push(k); else conf.push(k); });
+  let stage=false; if(O.rec.stage!==T.rec.stage){ if(rec.stage===O.rec.stage || rec.stage===T.rec.stage || effStage(rec)===effStage(T.rec)) stage=true; else conf.push('stage'); }
+  const cov=new Set([...Object.keys(so), ...Object.keys(st), ...Object.keys(sm), 'tbd', 'stage']);
+  const raw=[...new Set([...Object.keys(O.rec), ...Object.keys(T.rec)])].filter(k=>!cov.has(k) && String(O.rec[k]??'')!==String(T.rec[k]??''));   // 수정 기록에 안 잡히는 칸(영업 담당 등): 그쪽 것을 받음
+  const added=T.tasks.filter(s=>s && s.id && !O.tasks.some(x=>x.id===s.id) && !tasks.some(x=>x.id===s.id));
+  return {O, T, so, st, sm, take, conf, diff, stage, raw, added, by:mergeWho(T, O)}; }
+function mergeApply(k, S){   // 칸 하나를 S(recLoad 로 푼 기록)의 값으로
+  if(k==='stage'){ rec.stage=S.rec.stage||''; return; }
+  if(k==='erpList'){ erpList=tkCopy(S.erp); return; }
+  if(k==='taskOrder'){ S.tasks.forEach(s=>{ const l=tasks.find(x=>x.id===s.id); if(!l) return; ['ord','ordSet'].forEach(p=>{ if(s[p]===undefined) delete l[p]; else l[p]=s[p]; }); });
+    const at=id=>{ const i=S.tasks.findIndex(x=>x.id===id); return i<0 ? 1e6 : i; }; tasks=tasks.map((t,i)=>({t,i})).sort((a,b)=>at(a.t.id)-at(b.t.id) || a.i-b.i).map(x=>x.t); return; }
+  const tm=k.match(TK_RE);
+  if(tm){ const s=S.tasks.find(x=>x.id===tm[2]), i=tasks.findIndex(x=>x.id===tm[2]);
+    if(!s){ if(i>=0 && tm[1]==='tadd') tasks.splice(i,1); return; }
+    if(i<0){ tasks.push(tkCopy(s)); return; }
+    if(tm[1]==='tadd'){ tasks[i].title=s.title; if(s.custom) tasks[i].custom=s.custom; return; }
+    (TK_PROPS[tm[1]]||[]).forEach(p=>{ if(s[p]===undefined) delete tasks[i][p]; else tasks[i][p]=tkCopy(s[p]); }); return; }
+  if(k==='etcDiscTx' || k==='etcDiscTf'){ ['etcDisc','etcDiscTo','etcDiscTx','etcDiscTf'].forEach(x=>{ rec[x]=S.rec[x]||''; }); return; }
+  rec[k]=S.rec[k]==null ? '' : S.rec[k]; if(rec[k]) touched.add(k);
+}
+const mergeLab = k => { if(k==='taskOrder') return '과업 순서'; const tm=k.match(TK_RE); if(tm){ const t=tasks.find(x=>x.id===tm[2])||{}; return `[과업] ${t.title||tm[2]} · ${TK_ASPECT[tm[1]]}`; } return k==='views' ? '관람 품목' : (LABEL[k]||k); };
+function mergeRepaint(){   // 받아 넣은 뒤 화면을 다시 그림 — 치던 칸의 초점은 그대로
+  const a=document.activeElement, id=a && a.id, sel=id && a.selectionStart!=null ? [a.selectionStart, a.selectionEnd] : null;
+  try{ nContacts=Math.max(nContacts, nContactsOf(rec)); renderContacts(); renderForm(); if(typeof renderItems==='function') renderItems(true); renderTasks(); renderSide(); renderHist(); paintDirty(); }catch(e){ console.warn('mergeRepaint', e); }
+  if(id){ const b=document.getElementById(id); if(b && b!==document.activeElement){ try{ b.focus(); if(sel) b.setSelectionRange(sel[0], sel[1]); }catch(_){} } } }
+// 그쪽(theirs = 지금 서버 기록)을 내 화면에 합침 → 받아 넣은 칸 이름들 · 겹친 칸은 confHold 에
+function mergeIn(theirs, P){
+  P=P||mergePlan(theirs); const {O, T}=P, got=[];
+  const mine = id => Object.keys(P.sm).some(k=>{ const m=k.match(TK_RE); return m && m[2]===id && (P.sm[k]||'')!==((baseSnap||{})[k]||''); });
+  const whole=new Set();
+  P.take.forEach(k=>{ const tm=k.match(TK_RE);
+    if(tm && !mine(tm[2])){ if(whole.has(tm[2])) return; whole.add(tm[2]); const s=T.tasks.find(x=>x.id===tm[2]), i=tasks.findIndex(x=>x.id===tm[2]);
+      if(s && i>=0) tasks[i]=tkCopy(s); else if(s) tasks.push(tkCopy(s)); else if(i>=0) tasks.splice(i,1); got.push(mergeLab(k).replace(/ · [^·]+$/, '')); return; }
+    mergeApply(k, T); got.push(mergeLab(k)); });
+  P.raw.forEach(k=>{ rec[k]=T.rec[k]==null ? '' : T.rec[k]; if(rec[k]) touched.add(k); });
+  P.added.forEach(s=>{ if(!tasks.some(x=>x.id===s.id)) tasks.push(tkCopy(s)); });
+  if(P.stage){ rec.stage=T.rec.stage||''; }
+  if(P.diff.includes('tbd') || tbdNames(O.rec.tbd).join()!==tbdNames(T.rec.tbd).join()){   // 미정 체크: 이름마다 (그쪽이 더한 것은 더하고 뺀 것은 뺌 · 내가 바꾼 것은 그대로)
+    const o=new Set(tbdNames(O.rec.tbd)), t=new Set(tbdNames(T.rec.tbd)), m=new Set(tbdNames(rec.tbd)); t.forEach(x=>{ if(!o.has(x)) m.add(x); }); o.forEach(x=>{ if(!t.has(x)) m.delete(x); });
+    rec.tbd=TBD_KEYS.map(([,l])=>l).filter(l=>m.has(l)).join(', '); }
+  if(P.take.length || P.raw.length) syncPayTbd(rec);
+  if(baseSnap) P.diff.forEach(k=>{ baseSnap[k]=P.st[k]||''; });   // 그쪽이 바꾼 칸의 바탕 = 그쪽 값 (받아 넣은 것은 「내가 고친 것」이 아님 · 겹친 칸은 「그쪽 값 → 내 값」으로 기록됨)
+  P.conf.forEach(k=>confHold.set(k, {T, their:k==='stage' ? effStage(T.rec) : (P.st[k]||''), by:P.by}));
+  hist=histUnion(T.h, hist); tasksBase=tkCopy(T.tasks); memos=mergeMemos(memos, parseHist(theirs).memos);
+  openedRec=theirs; openedUpd=String(theirs.updated||''); openedRaw=rawPick(theirs); openedObj=liveVals(theirs);
+  try{ noteSync(); }catch(_){}
+  if(got.length || P.raw.length || P.added.length || P.stage) mergeRepaint(); else { try{ renderHist(); }catch(_){} }
+  return [...new Set(got)]; }
+const confMine = k => k==='stage' ? effStage(rec) : (snap()[k]||'');
+function confPrune(){ confHold.forEach((h,k)=>{ if(confMine(k)===h.their) confHold.delete(k); }); }   // 내가 그쪽 값과 같게 되돌렸으면 겹침 아님
+// 저장 직전 (save 가 부름): 그만둘 때 false · 자동 저장이 건너뛸 칸들(없으면 [])
+async function mergeGate(auto){
+  if(goneRec && goneRec===editingId){ if(!auto) goneTell(); return false; }
+  const cr=cache.find(x=>x.id===editingId);
+  if(cr && !cr._pending && openedRec && String(cr.updated||'')>openedUpd){ try{ mergeIn(cr); }catch(e){ console.warn('mergeIn', e); } }
+  confPrune(); if(!confHold.size) return [];
+  if(auto){ confLater(); const a=refSnap(), b=snap(), left=[...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k=>(a[k]||'')!==(b[k]||'') && !confHold.has(k));
+    const sig=JSON.stringify(b)+'|'+[...confHold.keys()].join(); if(!left.length || sig===confSig) return false;   // 겹친 칸 말고 저장할 것이 없으면(또는 이미 그렇게 저장했으면) 자동 저장은 쉼
+    confSig=sig; return [...confHold.keys()]; }
+  const pick=await confAsk(); if(!pick) return false;
+  confResolve(pick); return []; }
+function confResolve(pick){
+  const me=savedOwner()||rec.owner||'', parts=[], cut=v=>{ v=String(v||'').replace(/\s+/g,' '); return v ? (v.length>80 ? v.slice(0,80)+'…' : v) : '(빈칸)'; };
+  confHold.forEach((h,k)=>{ const mineV=confMine(k), lab=mergeLab(k), who=whoLab(h.by);
+    if(pick[k]==='t'){ mergeApply(k, h.T); if(baseSnap) baseSnap[k]=confMine(k); parts.push(`${lab}: ${who} 값 「${cut(h.their)}」 남김 · 내 값 「${cut(mineV)}」 버림`); }
+    else parts.push(`${lab}: 내 값 「${cut(mineV)}」 남김 · ${who} 값 「${cut(h.their)}」 버림`); });
+  confHold.clear(); confSig=''; syncPayTbd(rec);
+  if(parts.length) hist.push({t:new Date().toISOString(), by:me, what:'[겹침] '+parts.join(' / ')});
+  mergeRepaint(); }
+// 서버가 「그사이 다른 저장이 있었다」고 답함 (save 가 부름): 받은 최신 기록과 합쳐 다시 저장 · 지워졌으면 알림
+let confTry=0;
+async function saveConflict(res, opt){
+  if(res.conflict==='deleted'){ goneRec=editingId; goneBy=mergeWho({h:parseHist(res.item||{}).h}, {h:parseHist(openedRec||{}).h}); if(!(opt && opt.auto) || !document.hidden) goneTell(); else goneLater=true; return; }
+  if(++confTry>3){ confTry=0; toast('다른 곳에서 계속 저장하고 있어 저장하지 못했습니다. 잠시 뒤 다시 저장해 주세요.'); return; }
+  return save(opt); }
+// 내 저장이 서버에 올라감 (save · 대기열): 바탕을 그 기록으로
+function mergeSaved(it, base){ if(editingId!==it.id) return; if(base===null || base===undefined || openedUpd===String(base||'')){ openedRec=it; openedUpd=String(it.updated||''); confTry=0; } }
+// 대기열로 갔던 예약 전체 저장이 나중에 겹침 (store 의 putConflict 가 부름)
+function mergeQueued(p, j){
+  const id=p.item.id;
+  if(j.conflict==='deleted'){ if(editingId===id){ goneRec=id; goneBy=mergeWho({h:parseHist(j.item||{}).h}, {h:[]}); goneTell(); } else toast('연결이 끊긴 사이 저장한 예약을 다른 곳에서 삭제해 저장하지 못했습니다.', 6000); return; }
+  if(editingId===id){ if(p.o) baseSnap={...p.o, note:(baseSnap||{}).note||''}; paintDirty(); setTimeout(()=>save({auto:true}), 0); return; }   // 바탕을 저장 전으로 돌려 다시 합침
+  const L=readJSON(HELD_LS, []).filter(x=>x && x.item && x.item.id!==id); L.push({item:p.item, o:p.o||null, at:new Date().toISOString()}); writeJSON(HELD_LS, L.slice(-20));
+  toast(`연결이 끊긴 사이 저장한 「${p.item.org||'예약'}」을 다른 곳에서 먼저 고쳤습니다. 그 예약을 열면 내 수정을 최신 내용 위에 다시 얹습니다.`, 8000); }
+function heldOverlay(id){   // openRecord 가 부름
+  const L=readJSON(HELD_LS, []), h=L.find(x=>x && x.item && x.item.id===id); if(!h) return; writeJSON(HELD_LS, L.filter(x=>x!==h));
+  const M=recLoad(h.item), T=recLoad(openedRec||{}), nC=Math.max(M.nC, T.nC, nContacts), sm=snapOf(M.rec, M.tasks, M.erp, '', nC), st=snapOf(T.rec, T.tasks, T.erp, '', nC), so=h.o||{}; let n=0;
+  new Set([...Object.keys(sm), ...Object.keys(so)]).forEach(k=>{ if(k==='note' || k==='tbd' || k==='stage') return; const m=sm[k]||'', o=so[k]||'', t=st[k]||''; if(m===o || m===t) return;
+    mergeApply(k, M); n++; if(t!==o) confHold.set(k, {T, their:t, by:''}); });
+  { const mine=notesOf(h.item), ids=new Set(notes.map(x=>x.id)); mine.forEach(x=>{ if(!ids.has(x.id)){ notes.push(x); noteOwn.add(x.id); n++; } }); notes=noteSort(notes); renderNotes(true); }
+  if(n){ mergeRepaint(); toast('연결이 끊긴 사이 저장했던 내 수정을 최신 내용 위에 다시 얹었습니다. 확인한 뒤 저장해 주세요.', 7000); } }
+// ---- 같은 칸이 겹쳤을 때 고르는 창 ----
+let confDone=null, confWait=false;
+function confBox(){ let m=document.getElementById('confModal'); if(m) return m;
+  m=document.createElement('div'); m.id='confModal'; m.className='modal'; m.hidden=true;
+  m.innerHTML='<section class="panel conf-box" role="dialog" aria-modal="true" aria-labelledby="confT" tabindex="-1"><h2 id="confT"></h2><button type="button" class="win-x" id="confX" title="닫기" aria-label="닫기">×</button><ul class="conf-list" id="confList"></ul><div class="row-btns win-top"><button type="button" class="btn primary" id="confOk" disabled>저장</button></div></section>';
+  document.body.appendChild(m);
+  const close=v=>{ m.hidden=true; const f=confDone; confDone=null; if(f) f(v); };
+  m.querySelector('#confX').onclick=()=>close(null);
+  m.addEventListener('change', ()=>{ const rows=[...m.querySelectorAll('.conf-row')]; m.querySelector('#confOk').disabled=!rows.every(li=>li.querySelector('input:checked')); });
+  m.querySelector('#confOk').onclick=()=>{ const pick={}; m.querySelectorAll('.conf-row').forEach(li=>{ const c=li.querySelector('input:checked'); if(c) pick[li.dataset.k]=c.value; }); close(pick); };
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !m.hidden){ e.preventDefault(); e.stopImmediatePropagation(); close(null); } }, true);
+  return m; }
+function confAsk(){
+  if(confDone) return Promise.resolve(null);
+  const m=confBox(), ks=[...confHold.keys()], whos=[...new Set(ks.map(k=>whoLab(confHold.get(k).by)))], show=v=>{ v=String(v||''); return v ? esc(v) : '<span class="conf-empty">(빈칸)</span>'; };
+  const named=whos.filter(w=>/님$/.test(w));
+  m.querySelector('#confT').textContent = named.length ? `${named.join(' · ')}이 같은 칸을 먼저 고쳤습니다` : `${whos[0]||'다른 곳'}에서 같은 칸을 먼저 고쳤습니다`;
+  m.querySelector('#confList').innerHTML=ks.map((k,i)=>{ const h=confHold.get(k);
+    return `<li class="conf-row" data-k="${esc(k)}"><b class="conf-lab">${esc(mergeLab(k))}</b><div class="conf-opts"><label class="conf-opt"><input type="radio" name="conf${i}" value="t"><span class="conf-who">${esc(whoLab(h.by))} 값</span><span class="conf-val">${show(h.their)}</span></label><label class="conf-opt"><input type="radio" name="conf${i}" value="m"><span class="conf-who">내 값</span><span class="conf-val">${show(confMine(k))}</span></label></div></li>`; }).join('');
+  m.querySelector('#confOk').disabled=true; m.hidden=false; setTimeout(()=>m.querySelector('.conf-box').focus(), 0);
+  return new Promise(ok=>{ confDone=ok; }); }
+// 자동 저장이 겹침을 만났을 때: 화면이 보이면 바로, 아니면 돌아왔을 때 창을 띄움 → 고르면 저장
+function confLater(){ if(confDone || confWait) return; if(document.hidden){ confWait=true; return; }
+  confWait=true; setTimeout(async ()=>{ confWait=false; confPrune(); if(!confHold.size || confDone) return; const pick=await confAsk(); if(!pick) return; confResolve(pick); save(true); }, 0); }
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden) return; if(goneLater){ goneLater=false; goneTell(); } if(confWait){ confWait=false; if(confHold.size) confLater(); } });
+// ---- 고치는 사이 그 예약이 지워짐 ----
+let goneBy='', goneLater=false;
+function goneTell(){ let m=document.getElementById('gonePop');
+  if(!m){ m=document.createElement('div'); m.id='gonePop'; m.className='modal'; m.hidden=true;
+    m.innerHTML='<section class="panel ask-box" role="dialog" aria-modal="true" aria-labelledby="goneT"><h2 id="goneT"></h2><p class="ask-msg">저장되지 않습니다. 화면의 내용은 그대로 두었습니다.</p><div class="ask-btns"><button type="button" class="btn primary" id="goneOk">확인</button></div></section>';
+    document.body.appendChild(m); m.querySelector('#goneOk').onclick=()=>{ m.hidden=true; }; }
+  m.querySelector('#goneT').textContent=`${whoLab(goneBy)}${goneBy && goneBy!==(savedOwner()||'') ? '이' : '에서'} 이 예약을 삭제했습니다`;
+  m.hidden=false; setTimeout(()=>m.querySelector('#goneOk').focus(), 0); }
+function mergeReset(r){ openedRec=r||null; openedUpd=String((r&&r.updated)||''); confHold.clear(); confSig=''; goneRec=''; goneBy=''; goneLater=false; confTry=0; }

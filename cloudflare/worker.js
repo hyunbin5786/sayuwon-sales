@@ -196,15 +196,24 @@ function rowOf(item) {
 const putStmt = (env, it) => q(env, 'INSERT INTO calls (id, call_type, visit_date, updated, deleted, data) VALUES (?1, ?2, ?3, ?4, ?5, ?6) ' +
   'ON CONFLICT(id) DO UPDATE SET call_type=?2, visit_date=?3, updated=?4, deleted=?5, data=?6', it.id, it.callType, it.date, it.updated, it.deleted, JSON.stringify(it));
 // 저장: 같은 id 가 있으면 그 줄을 덮어씀 (줄 순서는 그대로) · 수정 일시는 서버가 적음 · 지워졌던 줄이면 되살아남
-async function put(env, item) {
+//  겹침 확인 (2026-12-10 · api 34 · 「고치는 중」 잠금 대신): 화면이 base(= 그 화면이 바탕으로 삼은 줄의 수정 일시 updated · 새 기록은 '')를 함께 보내면
+//   그 줄이 그 뒤로 바뀌지 않았을 때만 저장한다 (UPDATE … WHERE updated=base — 한 문장이라 두 저장이 동시에 와도 하나만 통과)
+//   그사이 다른 저장이 있었으면 저장하지 않고 { conflict:'changed', item:지금 줄 } · 그 줄이 지워졌으면 { conflict:'deleted', item } 을 돌려줌 → 화면이 칸마다 합쳐 다시 보냄
+//   base 를 보내지 않는 예전 화면 · 다른 화면의 저장은 지금까지처럼 그대로 덮어씀 (철칙 12)
+async function put(env, item, base) {
   const id = String((item && item.id) || '');
   if (!ID_OK.test(id)) throw fail('bad_id');
   const it = rowOf({ ...item, updated: iso(), deleted: '' });
-  await putStmt(env, it).run();
-  return id;
+  if (base === undefined || base === null) { await putStmt(env, it).run(); return { id, updated: it.updated }; }
+  const r = await q(env, "UPDATE calls SET call_type=?2, visit_date=?3, updated=?4, deleted='', data=?5 WHERE id=?1 AND updated=?6 AND deleted=''", id, it.callType, it.date, it.updated, JSON.stringify(it), String(base)).run();
+  if (r.meta && r.meta.changes) return { id, updated: it.updated };
+  const cur = await q(env, 'SELECT deleted, data FROM calls WHERE id=?', id).first();
+  if (!cur) { await putStmt(env, it).run(); return { id, updated: it.updated }; }   // 아직 없는 줄 = 새 기록
+  return { id, conflict: cur.deleted ? 'deleted' : 'changed', item: JSON.parse(cur.data) };
 }
-async function del(env, id) {
+async function del(env, id, base) {
   const it = await getItem(env, id); if (!it) return id;   // 없는 id 는 그냥 성공처럼 (예전 서버와 같음)
+  if (base !== undefined && base !== null && !it.deleted && String(it.updated || '') !== String(base)) return { id, conflict: 'changed', item: it };   // 지우려는 사이 다른 저장이 있었음 (api 34)
   it.deleted = iso();
   await q(env, 'UPDATE calls SET deleted=?, data=? WHERE id=?', it.deleted, JSON.stringify(it), id).run();
   return id;
@@ -377,7 +386,10 @@ async function editLock(env, req) {
   if (!ID_OK.test(id) || !sid) return { ok: false, error: 'bad_id' };
   const v = await q(env, 'SELECT sid, "by", at FROM locks WHERE id=?', id).first(), now = Date.now();
   if (req.release) { if (v && v.sid === sid) await q(env, 'DELETE FROM locks WHERE id=? AND sid=?', id, sid).run(); return { ok: true, released: true }; }
-  if (v && v.sid !== sid && now - v.at < 150000) return { ok: true, locked: true, by: v.by, at: v.at };
+  //  api 34: 새 화면(sid 가 n2 로 시작)끼리는 서로 막지 않음 — 표시를 넘겨받기만 함(겹침은 저장할 때 put 의 base 로 가림). 새 화면이 표시를 계속 잡아 두는 까닭 = 아직 남은 예전 화면이 「고치는 중」으로 보고 통째로 덮어쓰지 않게
+  //   예전 화면이 잡고 있으면 새 화면도 지금까지처럼 막힘(v2 없음) · 예약 메모 한 건 잠금(id 가 nl…)은 n2 가 아닌 sid 라 지금까지 그대로
+  const v2 = /^n2/.test(sid) && !!v && /^n2/.test(String(v.sid));
+  if (v && v.sid !== sid && now - v.at < 150000 && !v2) return { ok: true, locked: true, by: v.by, at: v.at };
   await q(env, 'INSERT INTO locks (id, sid, "by", at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(id) DO UPDATE SET sid=?2, "by"=?3, at=?4', id, sid, String(req.by || ''), now).run();
   return { ok: true, locked: false };
 }
@@ -1007,8 +1019,8 @@ export async function api(req, env, origin = '', ip = '') {
   if (a === 'mentImgPut') { try { return { ok: true, file: await mentImgPut(env, req) }; } catch (e) { return err('mentimg: ', e); } }   // 멘트 이미지 올리기
   if (a === 'syncAdmin') { try { const result = await syncAdmin(env); return { ok: true, result, admin: JSON.parse(await adminRaw(env)) }; } catch (e) { return err('admin_sync: ', e); } }   // 관리자 사이트에서 지금 가져오기 (사담 · 마방 현황 · 큰 단체 자동 등록)
   try {
-    if (a === 'put') { const id = await put(env, req.item || {}); await bumpRev(env); return { ok: true, id }; }   // 기록 한 줄 저장 (있으면 고치고 없으면 더함 · 수정 일시는 서버가 적음)
-    if (a === 'del') { const id = await del(env, String(req.id || '')); await bumpRev(env); return { ok: true, id }; }   // 기록 한 줄 삭제 = 지운 표시 (줄은 남음)
+    if (a === 'put') { const r = await put(env, req.item || {}, req.base); if (r.conflict) return { ok: true, ...r }; await bumpRev(env); return { ok: true, ...r }; }   // 기록 한 줄 저장 (있으면 고치고 없으면 더함 · 수정 일시는 서버가 적음)
+    if (a === 'del') { const r = await del(env, String(req.id || ''), req.base); if (r && r.conflict) return { ok: true, ...r }; await bumpRev(env); return { ok: true, id: String(req.id || '') }; }   // 기록 한 줄 삭제 = 지운 표시 (줄은 남음)
     return { ok: false, error: 'bad_action' };
   } catch (e) { return err('Error: ', e); }
 }
@@ -1023,7 +1035,7 @@ export default {
     if (request.method === 'GET') {
       // 2026-11-23: /file/<id>/<보이는 이름> 도 받음 — 브라우저는 탭 제목 · 저장 이름을 주소 끝에서 가져가므로 화면에 보이는 이름을 주소 끝에 붙임 (뒤 이름은 무시하고 id 로 찾음)
       const m = url.pathname.match(/^\/file\/([a-zA-Z0-9_-]{8,80})(?:\/[^/]*)?$/);
-      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 33, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}), ...(env.KMA_KEY ? { kma: true } : {}), ...(env.NAVER_ID && env.NAVER_SECRET ? { naver: true } : {}) });   // api 33 = upload 가 파워포인트(ppt · pptx)도 받음 (예약 메모 첨부 · 2026-12-10) · api 26 = 새 사유원 기사 찾기(pressNews · pressNewsScan · pressNewsSet · scheduled 에 하루 한 번 · naver 는 네이버 열쇠가 들어 있을 때만 보임 · 2026-12-07) · api 25 = 기자 리스트에 사유원 기사 목록(arts) 칸 (2026-12-07) · api 24 = 기자 리스트에 기사 구분(beat) · 근거 기사(beatsrc) 칸 · pressSave 는 beat 를 보낸 줄만 바꿈 · mirror 가 없는 칸을 빈 값으로 (2026-12-05) · api 23 = 날씨(weather)의 시 · 도마다 시간당 최대 강수 pm (2026-12-05) · api 22 =로그인을 이름 + 전화번호로(login 이 id 를 받고 사번을 돌려줌 · 사번도 그대로) · 멤버 조회(memberDir)는 로그인한 사람만 (2026-12-04) · api 21 = 멤버 조회(memberDir · 로그인 없이 · 사번 없음) · api 20 = 날씨에 기상특보(warn) · api 19 = 첫 화면 날씨(weather · 기상청 · 로그인 없이 · 2026-12-03 · kma 는 기상청 열쇠가 들어 있을 때만 보임) / api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
+      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 34, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}), ...(env.KMA_KEY ? { kma: true } : {}), ...(env.NAVER_ID && env.NAVER_SECRET ? { naver: true } : {}) });   // api 33 = upload 가 파워포인트(ppt · pptx)도 받음 (예약 메모 첨부 · 2026-12-10) · api 26 = 새 사유원 기사 찾기(pressNews · pressNewsScan · pressNewsSet · scheduled 에 하루 한 번 · naver 는 네이버 열쇠가 들어 있을 때만 보임 · 2026-12-07) · api 25 = 기자 리스트에 사유원 기사 목록(arts) 칸 (2026-12-07) · api 24 = 기자 리스트에 기사 구분(beat) · 근거 기사(beatsrc) 칸 · pressSave 는 beat 를 보낸 줄만 바꿈 · mirror 가 없는 칸을 빈 값으로 (2026-12-05) · api 23 = 날씨(weather)의 시 · 도마다 시간당 최대 강수 pm (2026-12-05) · api 22 =로그인을 이름 + 전화번호로(login 이 id 를 받고 사번을 돌려줌 · 사번도 그대로) · 멤버 조회(memberDir)는 로그인한 사람만 (2026-12-04) · api 21 = 멤버 조회(memberDir · 로그인 없이 · 사번 없음) · api 20 = 날씨에 기상특보(warn) · api 19 = 첫 화면 날씨(weather · 기상청 · 로그인 없이 · 2026-12-03 · kma 는 기상청 열쇠가 들어 있을 때만 보임) / api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
       const f = await readFile(env, m[1]);
       if (!f || f.kind !== 'doc') return new Response('파일이 없습니다', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
       const bin = atob(f.data), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);

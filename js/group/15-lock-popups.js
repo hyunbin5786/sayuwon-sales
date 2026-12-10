@@ -12,14 +12,20 @@ const memoLi = (m, own) => `<li class="${own && !m.seen ? 'new' : ''}"><small>${
 // ===================== 같은 예약을 두 PC(창)에서 동시에 고치지 않기 =====================
 // 예약을 열면 서버에 '고치는 중'(lock)을 잡고 1분마다 연장. 이미 다른 창이 잡고 있으면 읽기 전용(editLockBy)으로 열고 30초마다 다시 확인
 // → 풀리면 최신 기록을 받아 다시 열어 고칠 수 있게. 다른 예약을 열거나 새 통화 · 화면을 닫으면 풀어 줌. 서버가 예전 버전이면 아무것도 막지 않음
-var editLockBy='', editHeld='', editRetryT=null;
+// ★ 2026-12-10 (서버 api 34): 이 화면끼리는 더 막지 않음 — 여는 것은 자유 · 겹침은 저장할 때 가림(js/group/18-merge.js).
+//   「고치는 중」 표시는 계속 잡아 둠(EDIT_LOCK_SID = n2 로 시작 → 서버가 새 화면끼리는 막지 않고 넘겨줌): 직원 브라우저에 아직 남은 예전 화면이 이 표시를 보고 읽기 전용이 되어 통째로 덮어쓰지 않게.
+//   읽기 전용(editLockBy · 이름표 · 안내 창 · 30초마다 다시 확인)은 ① 예전 화면이 먼저 잡고 있는 예약을 열었을 때 ② 서버가 아직 예전(api 33 아래)일 때만 남음 — 예전 화면이 모두 사라지면 이 묶음(acquireEdit 의 locked 갈래 · editLockBy · #lockTag · lockPopup 의 고치는 중 글)을 치워도 됨
+var editLockBy='', editHeld='', editRetryT=null, editFree='';   // editFree = 막히지 않고 연 예약 (그 뒤에 예전 화면이 표시를 가져가도 고치던 것을 막지 않음)
 const EDIT_SID = (()=>{ try{ let s=sessionStorage.getItem('sy_edit_sid'); if(!s){ s=Date.now().toString(36)+Math.random().toString(36).slice(2,8); sessionStorage.setItem('sy_edit_sid', s); } return s; }catch(_){ return Math.random().toString(36).slice(2); } })();   // 창마다 (새로고침해도 그대로)
+const EDIT_LOCK_SID = 'n2'+EDIT_SID;   // 예약의 「고치는 중」 표시용 (메모 한 건 잠금은 EDIT_SID 그대로)
 async function acquireEdit(id){
   if(!id || !getKey()) return;
   if(editLockBy && (noteEditId || lockSaving)){ clearTimeout(editRetryT); editRetryT=setTimeout(()=>acquireEdit(id), 5000); return; }   // 메모 하나를 고치는 중 · 메모 저장 중이면 그것이 끝난 뒤에 (다시 불러오며 고치던 글이 사라지지 않게 · 2026-12-09)
   try{
-    const j=await SY.call({action:'lock', id, sid:EDIT_SID, by:savedOwner()||''});
+    const j=await SY.call({action:'lock', id, sid:EDIT_LOCK_SID, by:savedOwner()||''});
     if(editingId!==id) return;   // 그사이 다른 예약을 열었으면 무시
+    if(j.locked && editFree===id) return;   // 고치던 중에 예전 화면이 표시를 가져감: 막지 않음 (내 저장은 겹침 확인을 거침 · 1분 뒤 다시 잡아 봄)
+    if(!j.locked) editFree=id;
     if(j.locked){ const was=editLockBy; editLockBy=j.by||'다른 직원'; editHeld=''; if(!was){ paintLock(); lockPopup(true); }   /* 안내는 그 예약을 열 때 한 번만 가운데 창으로 (2026-12-10 · 30초마다 다시 확인할 때는 안 띄움) */ clearTimeout(editRetryT); editRetryT=setTimeout(()=>acquireEdit(id), 30000); return; }
     editHeld=id; clearTimeout(editRetryT);
     if(editLockBy){   // 풀림: 그사이 남긴 메모를 먼저 저장하고(아직 안 올린 것) 최신 내용으로 다시 엶 — 적는 자리의 글은 그대로 (2026-12-09)
@@ -57,11 +63,11 @@ const noteBusyMsg = by => toast(`${by}님이 이 메모를 고치는 중입니�
 setInterval(()=>{ if(noteHeld && noteEditId) SY.call({action:'lock', id:noteHeld, sid:EDIT_SID, by:savedOwner()||''}).catch(()=>{}); }, 60000);   // 오래 고치는 중이면 연장
 window.addEventListener('pagehide', ()=>noteLockFree(true));
 function releaseEdit(beacon){
-  clearTimeout(editRetryT); const id=editHeld; editHeld=''; editLockBy='';
+  clearTimeout(editRetryT); const id=editHeld; editHeld=''; editLockBy=''; editFree='';
   if(!id || !getKey()) return;
-  const body={action:'lock', release:true, id, sid:EDIT_SID};
+  const body={action:'lock', release:true, id, sid:EDIT_LOCK_SID};
   if(beacon){ SY.beacon(body); return; }
-  setTimeout(()=>{ if(editingId===id){ if(!editLockBy) editHeld=id; return; }   // 같은 예약을 바로 다시 열었으면 풀지 않음
+  setTimeout(()=>{ if(editingId===id){ if(!editLockBy){ editHeld=id; editFree=id; } return; }   // 같은 예약을 바로 다시 열었으면 풀지 않음
     SY.call(body).catch(()=>{}); }, 0);
 }
 setInterval(()=>{ if(editHeld && editHeld===editingId) acquireEdit(editHeld); }, 60000);   // 고치는 중 표시 연장
@@ -92,12 +98,11 @@ function paintLock(){
     box.hidden=true; box.innerHTML='';
   } else { box.hidden=true; box.innerHTML=''; }   // 내 예약: 위쪽 「다른 사람이 남긴 메모」 상자는 없앰 (2026-11-24) — 메모는 추후 과업 「예약 메모 확인」 안에 모두 나옴
 }
-async function saveMemos(id, fn){   // 공유 기록의 최신 예약에 메모를 바꿔 저장 (다른 칸은 건드리지 않음)
-  const r=cache.find(x=>x.id===id); if(!r) return null;
-  const ph=parseHist(r); ph.memos=fn(ph.memos||[]);
-  const item={...r, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes})};
-  await store.put(item); const ci=cache.findIndex(x=>x.id===id); if(ci>=0) cache[ci]=item;
-  if(editingId===id) memos=ph.memos;
+async function saveMemos(id, fn){   // 공유 기록의 최신 예약에 메모를 바꿔 저장 (다른 칸은 건드리지 않음 · 그사이 다른 저장이 있었으면 그 위에 다시 — store.patch)
+  let ms=null;
+  const item=await store.patch(id, r=>{ const ph=parseHist(r); ph.memos=fn(ph.memos||[]); ms=ph.memos; return {...r, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes})}; });
+  if(!item) return null;
+  if(editingId===id) memos=ms;
   return item;
 }
 document.addEventListener('click', async e=>{
@@ -169,7 +174,7 @@ async function saveLockedParts(){
     ph.h.push({t:now, by:me, what: [noteChanged ? (draft ? '[예약 메모] 기록 더함' : '[예약 메모] 기록 고침') + (lockOwner ? ' (담당 아님)' : '') + live.filter(n=>n.del && noteOwn.has(n.id) && n.del.t>(r0.updated||r0.saved||'')).map(n=>` · 지운 기록: ${String(n.text||'').slice(0,80)}`).join('') : '', ...mine.filter(t=>JSON.stringify(ph0.tasks.find(x=>x.id===t.id)||null)!==JSON.stringify(t)).map(t=>`[과업] ${t.title} ${t.done?'완료':'고침'}`)].filter(Boolean).join(' · ')});
     if(noteChanged) ph.notes=nl;
     const item={...r, ...(noteChanged ? {note} : {}), history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes})};
-    await store.put(item); const ci=cache.findIndex(x=>x.id===id); if(ci>=0) cache[ci]=item;
+    await store.put(item, {base:String(r.updated||''), redo:()=>{ setTimeout(()=>{ if(editingId===id) saveLockedParts(); }, 300); return null; }}); const ci=cache.findIndex(x=>x.id===id); if(ci>=0) cache[ci]=item;   // 그사이 다른 저장이 있었으면 덮지 않고, 받은 최신 기록 위에 이 함수를 다시 (2026-12-10)
     if(noteChanged && editingId===id){ const did=noteDraftId; notes=nl.filter(n=>n.id!==did || !String($('#memoBox').value||'').trim()); if(!noteEditId) renderNotes(); }   // 적는 자리의 글은 그대로 (「저장」을 눌러야 기록으로 쌓임 — saveLockedCommit)
     memos=ph.memos; paintLock(); status(`저장됨 ${new Date().toTimeString().slice(0,5)} · ${noteChanged?'예약 메모':'과업'}`);
     if(noteChanged){ const ms=$('#memoSt'); if(ms){ ms.textContent=`저장됨 ${new Date().toTimeString().slice(0,5)}`; ms.className='memo-st ok'; } }
@@ -327,11 +332,11 @@ async function doneTask(id, tid){
   const mark = t => { t.done=true; t.doneAt=now; t.manualDone=1; t.doneBy=savedOwner()||'';   // 사람이 체크한 것 = 끝 (코드가 다시 따져서 되돌리지 않음, 2026-11-23)
   };
   if(editingId===id){ let t=tasks.find(x=>x.id===tid); if(!t){ t={...base}; tasks.push(t); } mark(t); if(tid==='memocheck'){ const me=savedOwner()||''; memos=memos.map(m=>!m.seen && m.by!==me ? {...m, seen:true, seenAt:now} : m); paintLock(); } if(t.subs) Object.keys(t.subs).forEach(k=>t.subs[k]=true); (t.xsubs||[]).forEach(x=>x.done=true); renderTasks(); await save({auto:true}); return; }
-  const ph=parseHist(r); let t=ph.tasks.find(x=>x.id===tid); if(!t){ t={...base, memo:'', at:now}; ph.tasks.push(t); }
-  if(tid==='memocheck'){ const me=savedOwner()||''; ph.memos=(ph.memos||[]).map(m=>!m.seen && m.by!==me ? {...m, seen:true, seenAt:now} : m); }   // 나의 할일에서 예약 메모 확인을 체크 = 안 읽은 메모를 읽음으로 (2026-11-24)
-  mark(t); if(DOC_SUBS[t.id]) t.subs=Object.fromEntries(DOC_SUBS[t.id].map(([k])=>[k,true])); (t.xsubs||[]).forEach(x=>x.done=true); ph.h.push({t:now, by:savedOwner()||'', what:`[과업] ${t.title} 완료`});
-  const item={...r, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now}; await store.put(item);
-  const ci=cache.findIndex(x=>x.id===id); if(ci>=0) cache[ci]=item;   // 공유 기록에서 다시 받기 전에도 바로 반영
+  await store.patch(id, r=>{   // 최신 기록의 그 과업만 (그사이 다른 저장이 있었으면 그 위에 다시 · 2026-12-10)
+    const ph=parseHist(r); let t=ph.tasks.find(x=>x.id===tid); if(!t){ t={...base, memo:'', at:now}; ph.tasks.push(t); }
+    if(tid==='memocheck'){ const me=savedOwner()||''; ph.memos=(ph.memos||[]).map(m=>!m.seen && m.by!==me ? {...m, seen:true, seenAt:now} : m); }   // 나의 할일에서 예약 메모 확인을 체크 = 안 읽은 메모를 읽음으로 (2026-11-24)
+    mark(t); if(DOC_SUBS[t.id]) t.subs=Object.fromEntries(DOC_SUBS[t.id].map(([k])=>[k,true])); (t.xsubs||[]).forEach(x=>x.done=true); ph.h.push({t:now, by:savedOwner()||'', what:`[과업] ${t.title} 완료`});
+    return {...r, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now}; });   // 공유 기록에서 다시 받기 전에도 바로 반영 (store.patch 가 cache 에)
 }
 // 개인고객 과업 하나 완료 (그 통화 기록에 완료로 저장) — 나의 할일의 체크 칸과 알림의 체크 칸이 같이 씀
 async function donePersonalTask(id, tid){

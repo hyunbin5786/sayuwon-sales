@@ -83,10 +83,13 @@ $('#memoBox').addEventListener('input', noteGrow);
 // 저장할 때마다 바뀐 항목을 시각·영업 담당과 함께 남긴다 (시트 '수정 기록' 칸에 JSON)
 const mealSum = r => [r.sadam1&&`사담1부 ${r.sadam1}`, r.sadam2&&`사담2부 ${r.sadam2}`, r.sadamD&&`사담디너 ${r.sadamD}`, r.mabangL&&`마방 ${r.mabangTime?r.mabangTime+' ':''}${r.mabangL}`, r.mabangD&&`마방디너 ${r.mabangD}`].filter(Boolean).join(" · ") || r.meal || "";
 Object.assign(LABEL, { etcDisc:'기타 할인', etcDiscTo:'기타 할인 대상', etcDiscWhy:'기타 할인 사유', etcDiscTx:'기타 할인 과세(신라)', etcDiscTf:'기타 할인 비과세(사유원)', erpList:'전산 내역', tour:'사전 답사', tbd:'미정 체크', tbdLate:'답변일 늦춘 사유', stage:'예약 단계', erp:'전산 등록', note:'예약 메모' });
-function snap(){
-  const o={}; allKeys().forEach(k=>{ if(k!=='owner') o[k]=rec[k]||''; });
+function snap(){ return snapOf(rec, tasks, erpList, noteFull().trim(), nContacts); }
+// snapOf = 화면이 아닌 기록(저장된 것 · 남이 저장한 것)도 같은 칸으로 풀어 견줌 (2026-12-10 · 저장할 때 겹침 확인 · 18-merge.js recLoad)
+function snapOf(rec, tasks, erpList, noteText, nC){
+  const o={}, ks=[...KEYS]; for(let i=0;i<nC;i++) CFIELDS.forEach(([f])=>ks.push(`c${i}_${f}`));
+  ks.forEach(k=>{ if(k!=='owner') o[k]=rec[k]||''; });
   o.tbd=rec.tbd||''; o.tbdLate=rec.tbdLate||''; if(typeof SPECIAL!=='undefined') SPECIAL.forEach(s=>o[s.k]=rec[s.k]||'');
-  o.stage=effStage(rec); o.erp=rec.erp||''; o.note=noteFull().trim();
+  o.stage=effStage(rec); o.erp=rec.erp||''; o.note=noteText;
   { const es=etcSplit(rec); if(es.tx) o.etcDiscTx=String(es.tx); if(es.tf) o.etcDiscTf=String(es.tf); } ['etcDiscWhy','readDone'].forEach(k=>{ if(rec[k]) o[k]=rec[k]; }); if(erpList.length) o.erpList=erpList.map(x=>`${x.product} ${x.people}명 ${x.amount}`).join(', ');   // 기타 할인 · 전산 내역도 변경으로
   tasks.forEach(t=>{ o['task:'+t.id]=t.done?'완료':''; o['tmemo:'+t.id]=t.memo||''; o['tfile:'+t.id]=(t.files||[]).map(f=>f.name).join(', '); if(t.custom) o['tadd:'+t.id]=t.title; });
   tasks.forEach(t=>{ if(t.dueSet) o['tdue:'+t.id]=t.due||''; if(t.titleSet && !t.custom) o['tttl:'+t.id]=t.title; if(t.whoSet) o['twho:'+t.id]=SY.whoList(t).join(', '); if(t.time) o['ttime:'+t.id]=t.time; });   // twho = 직접 바꾼 과업 담당 (2026-11-30)   // 직접 바꾼 마감일 · 제목도 변경으로 (자동 저장이 놓치지 않게)
@@ -176,8 +179,11 @@ async function save(opt){
   if(auto && !isDirty()) return;
   clearTimeout(autoT);
   if(editingId && taskSync()) renderTasks();   // 그사이 다른 사람이 체크한 과업을 먼저 받음 — 예전 상태로 덮지 않게 (2026-12-01)
+  // 저장할 때 겹침 확인 (2026-12-10 · 18-merge.js): 그사이 남이 저장한 것을 칸마다 합침 · 같은 칸이 겹치면 고르는 창(닫으면 저장 안 함) · 자동 저장은 겹친 칸(skip)만 그쪽 값 그대로 두고 나머지를 저장
+  let skip=[]; if(editingId){ const g=await mergeGate(auto); if(g===false) return; skip=g; if(saving) return save(opt); }
   if(!rec.owner) rec.owner=savedOwner();
-  const wasSaved=!!editingId, now=new Date().toISOString(), cur=snap(), me=savedOwner()||rec.owner||'';
+  let swap=null; if(skip.length){ swap={rec, tasks, erpList}; rec={...rec}; tasks=tkCopy(tasks); erpList=tkCopy(erpList); skip.forEach(k=>{ const h=confHold.get(k); if(h) mergeApply(k, h.T); }); }
+  const wasSaved=!!editingId, now=new Date().toISOString(), cur=snap(), me=savedOwner()||rec.owner||'', prevBase=baseSnap ? {...baseSnap} : null;
   // 이 세션의 줄(열려 있는 줄)에 이어 적기
   const last=hist[hist.length-1], open = last && last.o && last.s===SID ? last : null;
   let row = open ? {...open, ch:{...(open.ch||{})}} : null;
@@ -198,8 +204,12 @@ async function save(opt){
   { const h2=fitHist(item); if(h2) newHist=h2; }
   Object.keys(item).forEach(k=>{ if(isCKey(k)) delete item[k]; });
   delete item.tbd; delete item.stage; delete item.erp; delete item.tbdDate; delete item.tbdLate; delete item.payContact;
-  saving=true;
-  try{ await store.put(item); editingId=item.id; tasksBase=tkCopy(tasks); openedRaw=rawPick(item); openedObj=liveVals(item); hist=newHist; baseSnap=cur;
+  const sentTasks=tkCopy(tasks); if(swap){ rec=swap.rec; tasks=swap.tasks; erpList=swap.erpList; }   // 건너뛴 칸: 화면에는 내 값 그대로 (저장 안 한 것으로 남음)
+  saving=true; let again=null;
+  try{ const res=await store.putNow(item, wasSaved ? openedUpd : '', {full:1, o:prevBase});   // 서버가 「그사이 다른 저장이 있었다」고 하면 아래에서 합쳐 다시 (res = null: 연결이 안 돼 대기열로)
+    if(res && res.conflict){ again=res; throw again; }
+    editingId=item.id; tasksBase=sentTasks; openedRaw=rawPick(item); openedObj=liveVals(item); hist=newHist; baseSnap=cur;
+    if(res){ openedRec={...item, updated:res.updated||''}; openedUpd=String(res.updated||''); confTry=0; } else if(!wasSaved){ openedRec=item; openedUpd=''; }
     { const did=noteDraftId, same=$('#memoBox').value===typed0;   // 예약 메모: 저장 버튼 · Ctrl+S = 적은 글을 기록으로 쌓고 적는 자리를 비움 · 자동 저장 = 적는 자리는 그대로 (저장하는 사이 더 적었으면 그대로 둠)
       if(!auto && same){ notes=nl; $('#memoBox').value=''; noteDraftId=''; noteDraftT=''; noteOwn=new Set(); noteFiles=[]; } else notes=nl.filter(n=>n.id!==did || !String($('#memoBox').value||'').trim());
       renderNotes(!auto && same); if(same) baseSnap.note=noteFull().trim(); }
@@ -207,8 +217,9 @@ async function save(opt){
     if(!auto) toast(quiet ? `저장했습니다.` : `${item.callType}으로 저장했습니다.${changes.length?' 수정 기록에 반영했습니다.':' (바뀐 내용 없음)'}${needsErp(rec)&&!rec.erp?' 전산 등록을 잊지 마세요.':''}`);
     if(!auto) SID=Math.random().toString(36).slice(2);   // 저장 버튼 = 이 줄 확정, 다음 변경은 새 줄
   }
-  catch(e){ toast('저장하지 못했습니다: '+e.message); }
+  catch(e){ if(e!==again) toast('저장하지 못했습니다: '+e.message); }
   finally{ saving=false; }
+  if(again) return saveConflict(again, opt);
 }
 $('#saveBtn').onclick=()=>save();
 // ---- 저장하지 않은 변경이 있으면: 창을 닫을 때 브라우저가 묻고, 새 통화 · 다른 예약으로 넘어갈 때 팝업
