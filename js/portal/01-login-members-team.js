@@ -1,0 +1,257 @@
+// ▣ js/portal/01-login-members-team.js — 첫 화면(index.html)의 바탕: 로그인 · 로그아웃 · 메뉴 · 멤버관리(목록 · 추가 · 고치기) · 팀(팀 설정 · 볼 수 있는 팀)
+// ===== 첫 화면 (index.html): 로그인 · 메뉴 · 품목관리 · 멤버관리 =====
+// 공통 도구(SY: 공유 주소 · 날짜 · 전화 · esc · 저장소)는 js/common.js, 전체 구조는 docs 14절
+
+// 로그인 정보: localStorage 'sy_user' = {name, emp, at}. 같은 주소(hyunbin5786.github.io)의 단체 화면 · 견적서 사이트가 함께 씀
+const $ = s => document.querySelector(s);
+const USER_KEY = 'sy_user';
+const QUOTE = 'document/index.html';   // 견적서 · 거래명세서 (이 사이트 안 document/, 예전 주소 sayuwon-invoice-quotation 도 그대로 있음)
+const getUser = () => { try{ const u=JSON.parse(localStorage.getItem(USER_KEY)||'null'); return u && u.name && u.emp ? u : null; }catch(_){ return null; } };
+const setLS = (k,v) => { try{ v==null ? localStorage.removeItem(k) : localStorage.setItem(k,v); }catch(_){} };
+
+let view = location.hash==='#members' ? 'members' : 'menu';
+function paint(){
+  const u=getUser();
+  $('#loginForm').hidden = !!u; $('#who').hidden = !u;
+  $('#menuView').hidden = view!=='menu' && !!u; $('#memberView').hidden = !u || view!=='members';
+  $('#menuView').classList.toggle('guest', !u); $('#hello').hidden = !u;   // 로그인 전에는 3열 「예약 현황 공유」만 (보기 전용)
+  { const cr=$('#crumb'); if($('#catWrap').hidden){ cr.textContent = u && view==='members' ? '멤버관리' : ''; cr.hidden = !cr.textContent; } }   // 헤더: 시스템 이름 › 지금 화면
+  if(u){
+    $('#whoName').textContent = `👤 ${u.name}`; $('#whoName').title = `사번 ${u.emp}`;
+    $('#hello').innerHTML = `${esc(u.name)}님, 무엇을 할까요?`;
+    if($('#quoteLink')) $('#quoteLink').href = QUOTE;
+    $('#setupBar').hidden = !u.setup;
+    $('#setupBar').textContent = u.setup==='empty' ? '아직 등록된 멤버가 없어 누구나 로그인할 수 있습니다. 「관리 › 멤버관리」에서 직원(본인 포함)을 추가하면 그때부터 이름 · 전화번호(또는 사번)를 확인합니다.'
+      : '';
+    if(location.hash==='#catalog') openCatalog();
+    if(view==='members') loadMembers();
+    if(view==='menu') setTimeout(()=>loadDash(), 0);   // 대시보드: 저장해 둔 것을 바로 그리고 새로 받음 (스크립트를 다 읽은 뒤)
+  } else setTimeout(()=>$('#inName').focus(), 0);
+}
+const esc = SY.esc;   // 공통 도구 (js/common.js)
+
+// ===================== 공유 저장소 (단체 화면과 같은 서버) =====================
+const getKey = SY.getKey;
+
+// ===================== 로그인: 멤버 목록(이름 + 전화번호 또는 사번 · 2026-12-04)과 맞아야 =====================
+// 휴대폰: 로그인 전에는 「로그인」 버튼 하나만 → 누르면 로그인 상자가 창(모달)으로 뜸 · 어두운 바탕 · 「닫기」 · Esc 로 닫음 (2026-11-27 · 모양은 css/portal.css .login.open). 로그인 전 바로가기 상자는 PC · 휴대폰 모두 펼친 채로
+{ const lf=$('#loginForm'), shut=()=>lf.classList.remove('open');
+  $('#loginOpen').addEventListener('click', ()=>{ lf.classList.add('open'); $('#inName').focus(); });
+  $('#loginX').addEventListener('click', shut); $('#loginBg').addEventListener('click', shut);
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && lf.classList.contains('open')) shut(); }); }
+$('#loginForm').addEventListener('submit', async e=>{
+  e.preventDefault();
+  //  이름 + 전화번호 (2026-12-04 운영팀 「사번을 모르는 분들도 많을 것 같아」): 칸 하나에 전화번호 또는 사번 → 서버 login 이 맞는 사람의 사번(j.emp)을 돌려줌
+  //   → 예전처럼 sy_user = {name, emp} 로 기억 (다른 화면 · 서버 확인 · 기록은 그대로). 예전 서버(api 21 까지)는 j.emp 를 안 주므로 넣은 값 그대로 = 사번 로그인
+  const name=$('#inName').value.trim(), id=SY.telBlank($('#inEmp').value) ? '' : $('#inEmp').value.trim(), err=$('#loginErr'), btn=e.submitter||$('#loginForm button');
+  if(!name || !id){ err.textContent='이름과 전화번호를 모두 넣어 주세요.'; return; }
+  if(!/^[0-9A-Za-z-]{2,20}$/.test(id)){ err.textContent='전화번호는 숫자로 넣어 주세요.'; return; }
+  err.textContent='확인하는 중…'; btn.disabled=true; let emp0='';
+  //  짧은 사번 (2026-12-08 운영팀 「짧은 번호로 로그인이 왜 안 돼」): 이 칸은 누르면 010- 이 저절로 붙어 짧은 사번을 치면 「010-○○○○」 이 된다 — 숫자가 9자리가 안 되면 전화번호일 수 없으므로
+  //   (서버는 9자리부터 전화번호로 견줌) 앞의 010 을 뗀 값을 사번으로 먼저 물어보고, 아니면 넣은 값 그대로 한 번 더. 서버 코드는 그대로
+  const dg=SY.digits(id), alt = /^[0-9-]+$/.test(id) && /^010/.test(dg) && dg.length>=5 && dg.length<9 ? dg.slice(3) : '';
+  const ask=v=>SY.callRaw({action:'login', name, id:v, emp:v});
+  let j=null; try{ if(alt){ j=await ask(alt); if(j && j.ok && (j.member || j.dup)) emp0=alt; else j=null; } if(!j) j=await ask(id); }catch(_){ j=null; }
+  btn.disabled=false;
+  if(!j){ err.textContent='확인하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'; return; }
+  let setup='', emp=emp0||id;
+  if(j.ok && j.member){ setup = j.empty ? 'empty' : ''; if(j.emp) emp=String(j.emp); }
+  else if(j.ok){ err.textContent = j.dup ? '같은 이름 · 번호의 멤버가 여럿입니다. 멤버관리에서 확인해 주세요.' : '이름과 전화번호가 맞지 않습니다. 다시 확인해 주세요.'; $('#inEmp').select(); return; }
+  else if(j.error==='too_many'){ err.textContent='틀린 로그인이 여러 번 이어져 잠시 막혔습니다. 15분쯤 뒤에 다시 해 주세요.'; return; }
+  else { err.textContent='확인하지 못했습니다: '+(j.error||''); return; }
+  setLS(USER_KEY, JSON.stringify({name, emp, at:new Date().toISOString(), setup}));
+  setLS('sayuwon_owner', name);   // 단체 화면의 영업 담당
+  setLS('sy_sender', name);       // 견적서 담당
+  //  근태: 로그인한 시각으로 출근 (2026-12-01 운영팀 「출근찍기는 운영 시스템을 로그인한 시각으로 자동으로」 · 그날 출근이 이미 있으면 그대로 · js/opslib.js opsAttPunch)
+  //   배포 사이트에서는 근무일정표(DEV_PAGES)를 가리는 동안 안 함 · 못 찍어도 로그인은 그대로 (5초까지만 기다림)
+  if(!devOff('work.html') && typeof opsAttPunch==='function'){ err.textContent='출근을 찍는 중…';
+    await Promise.race([opsAttPunch(name, 'in', '로그인').catch(()=>{}), new Promise(r=>setTimeout(r, 5000))]); }
+  err.textContent=''; view='menu'; location.reload();   // 메뉴(☰ · 펼친 메뉴)를 로그인한 상태로 다시 그림
+});
+$('#logoutBtn').onclick=()=>{
+  if(!confirm('로그아웃할까요? 다음 사람이 이름과 전화번호로 다시 로그인합니다.')) return;
+  [USER_KEY,'sayuwon_owner','sy_sender','sy_dash_cache','sy_mv_cache'].forEach(k=>setLS(k,null));
+  $('#inName').value=''; $('#inEmp').value=''; view='menu'; history.replaceState(null,'',location.pathname); location.reload();   // 메뉴도 로그아웃 상태로
+};
+// 메뉴
+document.addEventListener('click', e=>{
+  const c=e.target.closest('[data-go]'); if(!c) return;
+  if(c.dataset.go==='catalog'){ e.preventDefault(); openCatalog(); }
+  if(c.dataset.go==='members'){ e.preventDefault(); view='members'; history.replaceState(null,'','#members'); paint(); }
+});
+// 헤더의 「사유원 운영 시스템」 = 메뉴로 (품목관리는 남은 변경을 저장한 뒤)
+$('#brand').addEventListener('click', e=>{ if(!getUser()) return; e.preventDefault(); if(!$('#catWrap').hidden){ askClose(); return; } view='menu'; history.replaceState(null,'',location.pathname); paint(); });
+
+// ===================== 멤버관리 (로그인으로 확인, 2026-11-21) =====================
+let members=[], roles=null;   // roles = {quote:[사번…]} 견적서 · 거래명세서 담당 (2026-11-23 · 서버가 예전 것이면 null)
+//  팀별 보기 · 찾기 (2026-12-03 운영팀 「팀별로 볼 수 있도록 · 전체를 기본 · ㄱㄴㄷ 순 · 검색창 · 내가 속한 팀을 디폴트」): 처음 = 내 팀(팀이 없으면 전체) · 늘 가나다 순 · 찾기 = 이름 · 사번 · 연락처(숫자만도)
+let mTF=null;   // '' 전체 · '__none' 팀 없음 · 팀 id
+function mFilterPaint(){ const s=$('#mTeamF'); if(!s) return; const T=opsTeams(teamH);
+  if(mTF==null && teamH!==null){ mTF=opsTeamOf(teamH, (getUser()||{}).name||'') || ''; }
+  if(mTF && mTF!=='__none' && !T.some(t=>t.id===mTF)) mTF='';
+  s.innerHTML=`<option value="">전체</option>${T.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}<option value="__none">팀 없음</option>`; s.value=mTF||''; }
+function paintMembers(){
+  const u=getUser()||{}; mFilterPaint();
+  const q=(($('#mQ')||{}).value||'').trim().toLowerCase(), qd=q.replace(/\D/g,'');
+  const L=members.filter(m=>{ const t=opsTeamsOf(teamH, m.name); if(mTF==='__none' ? t.length : (mTF && !t.includes(mTF))) return false;   // 팀 여럿이면 그 팀들 어디서나 보임 (2026-12-04)
+      return !q || String(m.name||'').toLowerCase().includes(q) || String(m.emp||'').toLowerCase().includes(q) || (qd.length>=3 && String(m.phone||'').replace(/\D/g,'').includes(qd)); })
+    .sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''), 'ko'));
+  $('#memberHint').textContent = members.length ? (L.length===members.length ? `${members.length}명` : `${L.length} / ${members.length}명`) : '';
+  if(members.length && !L.length){ $('#memberList').innerHTML='<tr><td colspan="7" class="hint">맞는 멤버가 없습니다.</td></tr>'; return; }
+  $('#memberList').innerHTML = L.map(m=>`<tr class="${m.emp===u.emp?'me':''}"><td>${esc(m.name)}</td><td>${/^NEW-/.test(m.emp) ? `<input class="mphone memp miss" data-memp="${esc(m.emp)}" placeholder="사번 입력" maxlength="20" title="담당 고르기에서 이름만 만든 멤버 · 사번을 넣고 Enter (같은 이름 · 연락처로 사번만 바뀜)">` : esc(m.emp)}</td><td>${teamSel(m.name)}</td><td>${roleSel(m.name)}</td><td><input class="mphone${SY.telBlank(m.phone) || !String(m.phone||'').trim() ? ' miss' : ''}" type="tel" data-tel data-mphone="${esc(m.emp)}" value="${esc(m.phone||'')}" inputmode="tel" placeholder="010-0000-0000" maxlength="20" title="고치고 Enter 또는 다른 곳을 누르면 저장"></td><td class="hint">${esc(m.added||'')}${m.by?` · ${esc(m.by)}`:''}</td><td class="r"><button type="button" class="btn-sm del" data-mdel="${esc(m.emp)}" data-mname="${esc(m.name)}">빼기</button></td></tr>`).join('')
+    || '<tr><td colspan="7" class="hint">아직 멤버가 없습니다. 위에서 추가하면 그때부터 로그인할 때 이름 · 전화번호(또는 사번)를 확인합니다.</td></tr>';
+}
+// ===================== 팀 (2026-12-03 운영팀 「멤버관리에서 팀을 추가 · 팀별로 근무 일정표 · 팀은 바뀔 수 있어 설정 버튼」) =====================
+//  저장 = calls 설정 줄 teamdb {teams:[{id, name}], of:{이름:팀 id}, log} (모양 js/opslib.js 「팀」 · 서버 코드는 그대로)
+//  표의 「팀」 칸을 고르면 바로 저장 · 머리 「설정」 = 팀 목록(더하기 · 이름 고치기 · 순서 · 빼기) 설정 창(SY.settings · 「저장」 노란 점)
+let teamH=null;
+//  팀 여럿 (2026-12-04 운영팀 「한 사람이 2개의 팀에 소속 · 멤버관리에서 수정」): 표의 팀 칸 = 체크 목록 단추(SY.whoBtn · what 팀) · 고르면 바로 저장(SY_TEAM.set — of = 첫 팀 · ofs = 모두)
+const teamSel = name => { const T=opsTeams(teamH), v=opsTeamsOf(teamH, name);
+  return SY.whoBtn({sel:v.map(id=>opsTeamName(teamH, id)), names:T.map(t=>t.name), def:'팀 없음', what:'팀', cls:'sy-sel mteam', attrs:`data-mteam="${esc(name)}" aria-label="${esc(name)} 팀"`}); };
+//  팀장 · 팀원 (2026-12-05 운영팀 「팀장인지 팀원인지 선택 · 기본은 팀원」): 표의 「직책」 칸 = 고르기 칸 · 고르면 바로 저장 (SY_TEAM.setLead — teamdb leads {이름:1} · 없으면 팀원)
+//  관리자 (2026-12-08 운영팀 「모든 것을 다 볼 수 있는 계정」): 같은 칸의 셋째 값 「관리자」 (SY_TEAM.setAdmin — teamdb admins {이름:1} · 권한은 SY_TEAM.admin() 을 보는 곳들이 풂)
+//   관리자를 주고 빼는 것은 이미 관리자인 사람만 · 관리자가 (지금 멤버 가운데) 한 명도 없을 때만 누구나 첫 관리자를 정함 — 그 밖의 사람에게는 「관리자」 선택지가 없고 관리자의 칸은 꺼져 있음 · 저장 직전에 최신 자료로 한 번 더 봄
+const adminAny = h => members.some(m=>SY_TEAM.isAdmin(h||{}, m.name));
+const adminCan = h => { const me=(getUser()||{}).name||''; return !adminAny(h) || SY_TEAM.isAdmin(h||{}, me); };
+const roleSel = name => { const adm=SY_TEAM.isAdmin(teamH||{}, name), on=!adm && SY_TEAM.isLead(teamH||{}, name), can=adminCan(teamH);
+  return `<select class="sy-sel mjob" data-mjob="${esc(name)}" aria-label="${esc(name)} 직책"${adm && !can ? ' disabled' : ''}><option value=""${on||adm?'':' selected'}>팀원</option><option value="1"${on?' selected':''}>팀장</option>${adm || can ? `<option value="a"${adm?' selected':''}>관리자</option>` : ''}</select>`; };
+document.addEventListener('change', async e=>{ const s=e.target.closest && e.target.closest('select[data-mjob]'); if(!s) return; const name=s.dataset.mjob, adm=s.value==='a', on=s.value==='1';
+  s.disabled=true;
+  try{ const r=await teamPut(h=>{ if((adm || SY_TEAM.isAdmin(h, name)) && !adminCan(h)) return false; SY_TEAM.setAdmin(h, name, adm); SY_TEAM.setLead(h, name, on); }, `${name} → ${adm ? '관리자' : on ? '팀장' : '팀원'}`);
+    if(r) teamMsg(''); else { await teamLoad(); teamMsg('관리자는 관리자만 정할 수 있습니다.'); } }
+  catch(err){ teamMsg(err && err.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다. 다시 골라 주세요.'); }
+  finally{ paintMembers(); } });
+async function teamLoad(){ try{ const j=await SY.list(), L=SY.live.apply(j.items||[]), it=L.find(x=>x.id===OPS_TEAM_ID && !x.deleted); teamH=JSON.parse((it && it.history)||'null'); }catch(_){ return; } paintMembers(); }
+//  최신 줄을 받아 fn 으로 고쳐 저장 (fn 이 false 면 저장하지 않음)
+async function teamPut(fn, what){ const j=await SY.list(), L=SY.live.apply(j.items||[]), it=L.find(x=>x.id===OPS_TEAM_ID && !x.deleted);
+  let h=null; try{ h=JSON.parse((it && it.history)||'null'); }catch(_){} h=h||{}; h.teams=Array.isArray(h.teams) ? h.teams : []; h.of=h.of||{};
+  if(fn(h)===false) return null; const now=new Date().toISOString(), me=(getUser()||{}).name||'';
+  h.log=[...(h.log||[]), {at:now, by:me, what}].slice(-200);
+  const item={...(it||{}), id:OPS_TEAM_ID, callType:(it && it.callType)||'팀설정', saved:(it && it.saved)||now, takenBy:(it && it.takenBy)||me, owner:'', summary:('팀 · '+what).slice(0,120), history:JSON.stringify(h)};
+  delete item.date; delete item.org;
+  await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item}); teamH=h; SY_TEAM.take([item]); return h; }
+const teamMsg = (t, ok) => { const e=$('#memberErr'); e.textContent=t; e.style.color = ok ? 'var(--pine)' : ''; if(ok) setTimeout(()=>{ e.style.color=''; }, 3000); };
+document.addEventListener('sy-who', async e=>{ const d=e.detail||{}, name=d.ds && d.ds.mteam; if(name==null) return;
+  const T=opsTeams(teamH), ids=(d.list||[]).map(n=>(T.find(t=>t.name===n)||{}).id).filter(Boolean), tn=ids.length ? ids.map(id=>opsTeamName(teamH, id)).join(', ') : '팀 없음';
+  if(d.el) d.el.disabled=true;
+  try{ await teamPut(h=>{ SY_TEAM.set(h, name, ids); }, `${name} → ${tn}`); teamMsg(''); }   // 바꾼 내용을 글로 되풀이하지 않음 — 칸에 보임 (2026-12-05)
+  catch(err){ teamMsg(err && err.code==='bad_key' ? SY.authFail() : '팀을 저장하지 못했습니다. 다시 골라 주세요.'); }
+  finally{ paintMembers(); } });
+//  설정 창 — 팀 목록
+let tmD=null;   // {teams:[{id, name, lead}], was} · lead = 팀장 이름 (2026-12-03 운영팀 「팀마다 팀장 지정 · 권한은 나중에」 — 지정만)
+const tmSnap = () => JSON.stringify((tmD && tmD.teams || []).map(t=>[t.id, t.name.trim(), t.lead||'']));
+const tmNewId = () => 't'+Math.random().toString(36).slice(2,8).replace(/[^a-z0-9]/g,'0').padEnd(6,'0');
+function tmPaint(){ if(!tmD) return; const cnt = id => members.filter(m=>opsTeamsOf(teamH, m.name).includes(id)).length;
+  const S=SY.settings({id:'teamSet', sections:[{key:'team', label:'팀', html:
+    `<div class="tm-list">${tmD.teams.map((t,i)=>`<div class="tm-row"><input class="tm-name" data-tmi="${i}" value="${esc(t.name)}" maxlength="20" placeholder="팀 이름" aria-label="팀 이름">${tmLeadSel(t, i)}<span class="tm-cnt">${cnt(t.id)}명</span>`
+      + `<button type="button" class="btn-sm" data-tmup="${i}" title="위로"${i?'':' disabled'}>위로</button><button type="button" class="tm-x" data-tmx="${i}" title="이 팀 빼기" aria-label="${esc(t.name||'팀')} 빼기">×</button></div>`).join('') || '<p class="hint">팀이 없습니다.</p>'}</div>`
+    + `<div class="sy-setrow"><button type="button" class="btn-sm primary" id="tmAdd">＋ 팀 추가</button></div><p class="err" id="tmErr"></p>`}]});
+  tmDirty(); return S; }
+const tmDirty = () => { const b=$('#tmSave'); if(b && tmD) b.classList.toggle('dirty', tmSnap()!==tmD.was); };
+//  팀장 고르기 = 그 팀 멤버 (가나다) · 예전에 정한 사람이 그 팀에서 빠졌어도 그 이름 한 줄
+const tmLeadSel = (t, i) => { const N=members.filter(m=>opsTeamsOf(teamH, m.name).includes(t.id)).map(m=>String(m.name||'')).sort((a,b)=>a.localeCompare(b,'ko')); if(t.lead && !N.includes(t.lead)) N.unshift(t.lead);
+  return `<select class="sy-sel tm-lead" data-tml="${i}" aria-label="${esc(t.name||'팀')} 팀장"><option value="">팀장 없음</option>${N.map(n=>`<option value="${esc(n)}"${n===t.lead?' selected':''}>${esc(n)}</option>`).join('')}</select>`; };
+document.addEventListener('change', e=>{ const i=e.target.dataset && e.target.dataset.tml; if(i==null || !tmD) return; tmD.teams[+i].lead=e.target.value; tmDirty(); });
+function tmOpen(){ tmD={teams:opsTeams(teamH).map(t=>({id:t.id, name:t.name, lead:t.lead||''}))}; tmD.was=tmSnap();
+  SY.settings({id:'teamSet', title:'멤버 설정', top:'<button type="button" class="btn-sm primary" id="tmSave">저장</button>', active:'team',
+    onClose:()=>{ if(tmD && tmSnap()!==tmD.was && !confirm('저장하지 않은 수정이 있습니다. 닫을까요?')) return false; tmD=null; }});
+  tmPaint().open('team'); }
+$('#teamBtn').addEventListener('click', async ()=>{ if(!teamH) await teamLoad(); tmOpen(); });
+//  근무 기본 (2026-12-09 운영팀 「사람 근무유형 · 팀별 기본 구분 — 멤버관리에서도 넣고 근무 화면에서도」): 멤버마다 기본 구분 · 근무유형 · 근무 요일 창 — 근무일정표와 같은 창 (js/workmem.js SY_WM)
+$('#wmBtn').addEventListener('click', ()=>{ if(window.SY_WM) SY_WM.open().catch(()=>{ $('#memberErr').textContent='불러오지 못했습니다. 다시 눌러 주세요.'; }); });
+document.addEventListener('input', e=>{ const i=e.target.dataset && e.target.dataset.tmi; if(i==null || !tmD) return; tmD.teams[+i].name=e.target.value; tmDirty(); });
+document.addEventListener('click', e=>{ if(!tmD || !e.target.closest('#teamSet')) return;
+  const up=e.target.closest('[data-tmup]'), x=e.target.closest('[data-tmx]');
+  if(e.target.closest('#tmAdd')){ tmD.teams.push({id:tmNewId(), name:''}); tmPaint(); const L=document.querySelectorAll('#teamSet .tm-name'); if(L.length) L[L.length-1].focus(); return; }
+  if(up){ const i=+up.dataset.tmup; if(i>0){ const T=tmD.teams; [T[i-1], T[i]]=[T[i], T[i-1]]; tmPaint(); } return; }
+  if(x){ tmD.teams.splice(+x.dataset.tmx, 1); tmPaint(); return; }
+  if(e.target.closest('#tmSave')) tmSave(); });
+$('#mTeamF').addEventListener('change', e=>{ mTF=e.target.value; paintMembers(); });
+$('#mQ').addEventListener('input', ()=>paintMembers());
+async function tmSave(){ if(!tmD) return; const err=$('#tmErr'), T=tmD.teams.map(t=>({id:t.id, name:t.name.trim().replace(/\s+/g,' '), ...(t.lead ? {lead:t.lead} : {})})).filter(t=>t.name);
+  const dup=T.find((t,i)=>T.findIndex(z=>z.name===t.name)!==i); if(dup){ err.textContent=`「${dup.name}」 팀이 둘 있습니다.`; return; }
+  const gone=opsTeams(teamH).filter(t=>!T.some(z=>z.id===t.id)), n=members.filter(m=>{ const M=opsTeamsOf(teamH, m.name); return M.length && M.every(id=>gone.some(t=>t.id===id)); }).length;   // 남는 팀이 없는 사람만 「팀 없음」
+  if(n && !confirm(`${gone.map(t=>`「${t.name}」`).join(' · ')} 팀을 빼면 그 팀 멤버 ${n}명은 「팀 없음」이 됩니다. 저장할까요?`)) return;
+  const b=$('#tmSave'); b.disabled=true; err.textContent='';
+  try{ const was=opsTeams(teamH), what=[...T.filter(t=>!was.some(z=>z.id===t.id)).map(t=>`더함 ${t.name}`), ...gone.map(t=>`뺌 ${t.name}`), ...T.filter(t=>{ const o=was.find(z=>z.id===t.id); return o && o.name!==t.name; }).map(t=>`이름 ${opsTeamName(teamH, t.id)} → ${t.name}`), ...T.filter(t=>{ const o=was.find(z=>z.id===t.id); return o && (o.lead||'')!==(t.lead||''); }).map(t=>`팀장 ${t.name} ${t.lead||'없음'}`)].join(' · ') || '순서';
+    await teamPut(h=>{ h.teams=T; }, '팀 목록 · '+what); tmD.teams=T; tmD.was=tmSnap(); tmPaint(); paintMembers(); const ok=$('#tmErr'); ok.textContent='저장했습니다.'; ok.style.color='var(--pine)'; }
+  catch(e){ err.textContent = e && e.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+((e && (e.code||e.message))||''); }
+  finally{ b.disabled=false; } }
+async function memberCall(body){
+  $('#memberErr').textContent='';
+  let j=null; try{ j=await SY.callRaw(body); }catch(_){}
+  { const sk=$('#memberSkel'); if(sk) sk.remove(); }   // 받는 동안 보이던 스켈레톤 걷기 (받았든 못 받았든)
+  if(!j){ $('#memberErr').textContent='연결하지 못했습니다. 잠시 뒤 다시 해 주세요.'; return null; }
+  if(j.error==='bad_key'){ $('#memberBody').hidden=true; $('#memberKey').hidden=false; $('#memberKeyErr').textContent = ''; return null; }
+  if(j.error==='bad_action' || (j.ok && !j.members)){ $('#memberErr').textContent='멤버 목록을 받지 못했습니다: '+(j.error||''); $('#memberBody').hidden=false; $('#memberKey').hidden=true; return null; }
+  if(!j.ok){ $('#memberErr').textContent='실패했습니다: '+(j.error||''); return null; }
+  $('#memberKey').hidden=true; $('#memberBody').hidden=false;
+  members=j.members||[]; if(j.roles) roles=j.roles; paintMembers(); return j;
+}
+const loadMembers = () => { if(!getKey()){ $('#memberKey').hidden=false; $('#memberBody').hidden=true; return; }
+  if(!members.length && $('#memberBody').hidden && !$('#memberSkel')) $('#memberBody').insertAdjacentHTML('beforebegin', `<div id="memberSkel">${SY.skel('list', 5, {lines:1, label:'멤버 목록을 불러오는 중'})}</div>`);   // 처음 받는 동안 (2026-11-27)
+  memberCall({action:'members'}); teamLoad(); };
+// (멤버관리 팀 비밀번호 칸은 없앰 · 2026-11-21 — 로그인으로 확인)
+async function addList(list){
+  const bad=list.filter(x=>x.bad), ok=list.filter(x=>!x.bad);
+  if(!ok.length){ $('#memberErr').textContent = bad.length ? `읽지 못한 줄: ${bad.map(b=>b.bad).join(' / ')}` : '이름과 사번을 넣어 주세요.'; return false; }
+  const before=members.length, j=await memberCall({action:'memberAdd', list:ok, by:(getUser()||{}).name||''}); if(!j) return false;
+  const skipped=ok.length-j.added;
+  $('#memberErr').textContent = [skipped?`${skipped}명은 이미 있는 사번이라 건너뜀`:'', bad.length?`읽지 못한 줄: ${bad.map(b=>b.bad).join(' / ')}`:''].filter(Boolean).join(' · ');   // 추가한 수는 글로 알리지 않음 — 목록에 보임 (2026-12-05)
+  if(before===0 && j.added){ const u=getUser(); if(u && u.setup==='empty'){ u.setup=''; setLS(USER_KEY, JSON.stringify(u)); $('#setupBar').hidden=true; } }
+  return true;
+}
+// 멤버 추가 창 (2026-12-03 운영팀 「추가랑 검색이 잘 구분이 안 돼 · 추가는 모달로」): 제목 줄 「추가」 → 이름 · 사번 · 연락처 · 팀 → 「추가」
+//  팀 = 지금 보고 있는 팀이 처음 값 (넣고 나서 목록에서 바로 보이게)
+function mAddOpen(){ const T=opsTeams(teamH||{}), s=$('#mAddTeam');
+  s.innerHTML=`<option value="">팀 없음</option>${T.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}`;
+  s.value = mTF && mTF!=='__none' && T.some(t=>t.id===mTF) ? mTF : ''; s.closest('.cal-f').hidden = !T.length;
+  ['#mName','#mEmp','#mPhone'].forEach(k=>{ $(k).value=''; }); $('#mAddErr').textContent=''; $('#mAddModal').hidden=false; setTimeout(()=>$('#mName').focus(), 0); }
+const mAddClose = () => { $('#mAddModal').hidden=true; };
+$('#mAddBtn').onclick=mAddOpen;
+$('#mAddModal').addEventListener('click', e=>{ if(e.target===e.currentTarget || e.target.closest('[data-maddx]')) mAddClose(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#mAddModal').hidden) mAddClose(); });
+$('#memberAdd').addEventListener('submit', async e=>{ e.preventDefault(); const er=$('#mAddErr'), btn=e.target.querySelector('[type=submit]');
+  const name=$('#mName').value.trim(), emp=$('#mEmp').value.trim(), phone=SY.telBlank($('#mPhone').value) ? '' : SY.fmtPhone($('#mPhone').value.trim()), tv=$('#mAddTeam').value;
+  if(!name || !/^[0-9A-Za-z-]{2,20}$/.test(emp)){ er.textContent='이름과 사번(숫자 · 영문)을 넣어 주세요.'; return; }
+  if(members.some(m=>m.emp===emp)){ er.textContent='이미 있는 사번입니다.'; return; }
+  er.textContent=''; btn.disabled=true;
+  try{
+    if(!await addList([{name, emp, phone}])){ er.textContent=$('#memberErr').textContent || '추가하지 못했습니다.'; return; }
+    if(tv){ try{ await teamPut(h=>{ SY_TEAM.set(h, name, [tv]); },`${name} → ${opsTeamName(teamH, tv)}`); }catch(_){ teamMsg(`${name} 님은 추가했지만 팀을 저장하지 못했습니다. 표에서 팀을 골라 주세요.`); } }
+    mAddClose(); paintMembers();
+  } finally { btn.disabled=false; } });
+// 멤버 연락처 고치기 (2026-11-24): 표의 칸을 고치고 Enter 또는 다른 곳을 누르면 저장 (분실물 습득 접수 때 습득자 연락처로 자동)
+document.addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.matches && e.target.matches('input[data-mphone]')){ e.preventDefault(); e.target.blur(); } });
+//  빈 사번 · 연락처 칸 = 빨간 바탕(.miss · 단체 예약의 빈 칸과 같은 모양 · css/portal.css) — 치는 대로 바로 없어짐 · 010- 만 든 값은 빈 것 (2026-12-04 운영팀 「밑에 글씨로 쓰지 말고 입력칸을 단체예약처럼 빨간색 배경으로」)
+document.addEventListener('input', e=>{ const p=e.target; if(!p.matches || !p.matches('#memberList input[data-mphone], #memberList input[data-memp]')) return;
+  const v=String(p.value||'').trim(); p.classList.toggle('miss', !v || (p.dataset.mphone!=null && SY.telBlank(v))); });
+document.addEventListener('change', async e=>{ const p=e.target.closest && e.target.closest('input[data-mphone]'); if(!p) return;
+  const emp=p.dataset.mphone, phone=SY.telBlank(p.value) ? '' : SY.fmtPhone(p.value.trim()), cur=(members.find(m=>m.emp===emp)||{}).phone||'';
+  if(phone===cur){ p.value=phone; return; }
+  const j=await memberCall({action:'memberPhone', emp, phone});
+  if(!j){ if($('#memberErr').textContent.includes('bad_action')) $('#memberErr').textContent='연락처 저장은 서버(Cloudflare Worker)를 새 코드로 바꾼 뒤부터 됩니다.'; p.value=cur; return; } });
+document.addEventListener('click', async e=>{ const b=e.target.closest('[data-mdel]'); if(!b) return;
+  const u=getUser()||{}, self=b.dataset.mdel===u.emp;
+  if(!confirm(`${b.dataset.mname}(${b.dataset.mdel}) 님을 멤버에서 뺄까요?${self?'\n본인입니다. 빼면 다음 로그인부터 들어올 수 없습니다.':''}`)) return;
+  memberCall({action:'memberDel', emp:b.dataset.mdel, by:u.name||''}); });
+// 견적서 · 거래명세서 담당 지정 (2026-11-23): 체크하면 바로 저장. 여러 명도 가능 — 2026-11-24 멤버관리 표에서 열을 뺌 (아래 처리는 남겨 둠 · 이미 지정된 사람은 그대로)
+document.addEventListener('change', async e=>{ const c=e.target.closest('[data-mrole]'); if(!c) return;
+  const j=await memberCall({action:'memberRole', role:c.dataset.mrole, emp:c.dataset.emp, on:c.checked});
+  if(!j || !j.roles){ c.checked=!c.checked; if(j) $('#memberErr').textContent='담당 지정은 서버(Cloudflare Worker)를 새 코드로 바꾼 뒤부터 됩니다.'; return; }
+  dashSoon(300); });
+// 품목관리 (#catalog): 메뉴에서 열면 이 화면 안의 한 페이지 (헤더 아래 꽉 차게), 닫기(저장이 끝난 뒤) · ← 메뉴 로 메뉴에
+function openCatalog(){ $('#catFrame').src = QUOTE + (QUOTE.includes('?')?'&':'?') + 'catalog=1&page=1&t=' + Date.now();   /* page=1: 페이지 모양 (팝업 테두리 · × 없음) */ $('#catWrap').hidden=false; document.querySelector('main').hidden=true; $('#crumb').textContent='품목관리'; $('#crumb').hidden=false; if(location.hash!=='#catalog') history.replaceState(null,'','#catalog'); }
+function closeCatalog(){ $('#catWrap').hidden=true; document.querySelector('main').hidden=false; view='menu'; $('#crumb').hidden=true; $('#catFrame').src='about:blank'; history.replaceState(null,'',location.pathname); }
+window.addEventListener('message', e=>{ if(!e.data || e.data.type!=='sy-catalog' || e.source!==$('#catFrame').contentWindow) return; if(e.data.ev==='close') closeCatalog(); });
+const askClose = () => $('#catFrame').contentWindow?.postMessage({type:'sy-catalog', ev:'close-request'}, '*');
+
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#catWrap').hidden){ e.preventDefault(); askClose(); } });
+paint();
+// 이미 로그인한 브라우저도 첫 화면을 열 때 다시 확인: 멤버에서 빠졌거나 이름 · 사번이 다르면 로그아웃
+(async()=>{ const u=getUser(); if(!u) return; let j=null; try{ j=await SY.callRaw({action:'login', name:u.name, emp:u.emp}); }catch(_){ return; }
+  if(!j || !j.ok) return;   // 연결 안 됨 · 예전 버전이면 그대로 둠
+  if(!j.member){ [USER_KEY,'sayuwon_owner','sy_sender','sy_dash_cache','sy_mv_cache'].forEach(k=>setLS(k,null)); view='menu'; paint(); window.syMenu && window.syMenu(false); $('#loginErr').textContent='등록된 멤버가 아니어서 로그아웃했습니다. 이름과 전화번호로 다시 로그인해 주세요.'; return; }
+  const setup = j.empty ? 'empty' : ''; if((u.setup||'')!==setup){ u.setup=setup; setLS(USER_KEY, JSON.stringify(u)); paint(); } })();
+
+

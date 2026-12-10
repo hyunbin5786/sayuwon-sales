@@ -1,3 +1,5 @@
+// !! 자동으로 합친 파일 — 직접 고치지 마세요. 소스는 js/portal/*.js, 고친 뒤 tools/build.ps1 실행 (어느 조각에 무엇이 있는지: docs/코드-지도.md 3절) !!
+// ▣ js/portal/01-login-members-team.js — 첫 화면(index.html)의 바탕: 로그인 · 로그아웃 · 메뉴 · 멤버관리(목록 · 추가 · 고치기) · 팀(팀 설정 · 볼 수 있는 팀)
 // ===== 첫 화면 (index.html): 로그인 · 메뉴 · 품목관리 · 멤버관리 =====
 // 공통 도구(SY: 공유 주소 · 날짜 · 전화 · esc · 저장소)는 js/common.js, 전체 구조는 docs 14절
 
@@ -254,6 +256,7 @@ paint();
   const setup = j.empty ? 'empty' : ''; if((u.setup||'')!==setup){ u.setup=setup; setLS(USER_KEY, JSON.stringify(u)); paint(); } })();
 
 
+// ▣ js/portal/02-dash-tasks.js — 대시보드: 모든 사용자의 나의 할일(받기 · 마감 기간 단추 · 검색) · 과업 계산(나의 할일과 똑같이) · 그리기(renderDash)
 // ===================== 대시보드: 모든 사용자의 나의 할일 (단체 · 개인고객 추후 과업 + 기타 개인 업무) =====================
 // 단체: 영업 담당(owner)별, 방문 뒤 30일이 지난 예약은 빼고 (나의 할일과 같은 기준). 예약상담은 사전답사 · 담당자 확정 · 대구대교구 · 직접 추가한 과업만
 // 개인고객: 받은(저장한) 사람별 안 끝난 과업 · 기타 개인 업무: 오늘 할 것 + 지난 것(반복은 최근 7일)
@@ -486,6 +489,7 @@ function stockDue(today){   // 정기 재고조사 날(오늘이거나 지남)�
   const it=(lastItems||[]).find(x=>x.id==='stockcfg' && !x.deleted); if(!it) return '';
   let d=null; try{ d=(JSON.parse(it.history||'{}')||{}).d; }catch(_){} const nx=d && d.next; return nx && nx<=today ? nx : '';
 }
+// ▣ js/portal/03-calendar.js — 캘린더(단체 방문 현황 + 함께 쓰는 일정표) · 일정 추가 · 고치기 팝업 · 일정 시간 줄
 // ===== 캘린더 (2026-11-24 · 대시보드 4열 1행): 단체 방문 현황 + 함께 쓰는 일정표 =====
 //  달력 칸마다 구분별 수(색 동그라미) · 아래 색 안내 · 날짜를 누르면 그날 단체 방문 · 일정 · 「＋ 일정 추가」 버튼(팝업: 구분 · 제목 · 기간 · 하루 종일 또는 시간) · × 로 빼기
 //  일정 저장: 공유 기록(calls) 한 줄 id calendardb · 통화 구분 「일정표」 · 수정 기록 칸 {rows:[{id, cat(행사·교육·휴관·기타 · 없으면 기타), d, d2(기간이면 끝나는 날), tm(비면 하루 종일), title, by, at}]} (추가 · 빼기는 최신을 받아 그 위에)
@@ -667,6 +671,7 @@ document.addEventListener('click', e=>{
 });
 document.addEventListener('sy-teamdata', ()=>renderDash());   // 팀 자료를 받으면 개인 업무 「내 팀」을 다시 (2026-12-05)
 document.addEventListener('change', e=>{ if(e.target.id==='dashMem'){ dashMem=e.target.value; try{ localStorage.setItem('sy_dash_mem', dashMem==='*' ? '' : dashMem); }catch(_){} renderDash(); } });
+// ▣ js/portal/04-notice-workers.js — 공지사항(게시 기간 · 보관함) · 캘린더 고른 날의 근무자
 // ===== 공지사항 (2026-11-24 · 대시보드 1열 2행 · 캘린더 아래) =====
 //  저장: 공유 기록(calls) 한 줄 id noticedb · 통화 구분 「공지사항」 · 수정 기록 칸 {rows:[{id, title, body, by, at, editBy, editAt, from·to(게시 기간 · 없으면 기한 없음)}]} (최신을 받아 그 위에)
 //  「게시물 등록」 → 팝업(제목 · 내용) · 목록은 최근 것부터 · 누르면 내용 보기 팝업(고치기 · 삭제 · 닫기)
@@ -881,6 +886,7 @@ function renderDash(){ if(!dashData) return; paintRange();
     + `</div>`;
   calRestore(); ntArcPaint();
 }
+// ▣ js/portal/05-today-due.js — 오늘 마감(체크 = 완료 처리 · 누르면 그 예약을 팝업으로) · 첫 화면 끝 처리
 // ===== 오늘 마감 (2026-11-25): 체크 = 나의 할일과 같은 완료 처리 · 누르면 그 예약을 팝업으로 =====
 const DTD_KIND = {단체:['단체고객','dk-g'], 개인:['개인고객','dk-p'], 기타:['개인 업무','dk-e']};
 //  체크: 첫 화면의 과업 계산 창(#dashEngine = 나의 할일 화면)에 같은 체크 칸을 만들어 넘김 → 나의 할일에서 체크한 것과 똑같이 저장 (단체 · 개인고객 과업 · 개인 업무)
