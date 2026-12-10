@@ -3397,7 +3397,8 @@ $('#newBtn').onclick=async()=>{   // 새 통화: 고치던 내용이 있으면 �
   guardLeave(()=>newCall()); };
 // 안 읽은 메모: 영업 담당이 아닌 사람이 예약 메모를 고친 것 · 남긴 메모 (2026-11-24 · 예약 메모 확인 과업)
 const memoNew = () => (memos||[]).filter(m=>m && !m.seen && m.by && m.by!==String(rec.owner||'').trim());
-const memoTaskList = () => { const own=String(rec.owner||'').trim(), L=(memos||[]).filter(m=>m && m.by && m.by!==own).slice().reverse();   // 「예약 메모 확인」 과업 안에 관련 메모 모두 (최근 것부터 · 2026-11-24 위쪽 상자 대신)
+// 「예약 메모 확인」 과업 안의 메모 (최근 것부터): 아직 확인 안 한 것만 · 모두 확인했으면 마지막에 한꺼번에 확인한 것만 (2026-12-10 운영팀 「과거에 수정한 것까지 내용이 들어가서 혼란」 — 예전엔 확인한 옛 메모까지 모두 · 옛 메모는 예약 메모 기록에 그대로 있음)
+const memoTaskList = () => { const own=String(rec.owner||'').trim(), A=(memos||[]).filter(m=>m && m.by && m.by!==own), N=A.filter(m=>!m.seen), last=A.map(m=>m.seenAt||'').sort().pop()||'', L=(N.length ? N : A.filter(m=>last && m.seenAt===last)).slice().reverse();
   return L.length && typeof memoLi==='function' ? `<ul class="tk-memos">${L.map(m=>memoLi(m,true)).join('')}</ul>` : ''; };
 // 예약 메모 확인 규칙 (추후과업 메시지 관리 「예약 메모 확인」을 열면 보임 · js/taskcfg.js) — 규칙을 바꾸면 이 글도 같이
 const MEMOCHECK_RULES = `■ 무엇
@@ -3408,7 +3409,8 @@ const MEMOCHECK_RULES = `■ 무엇
   예약 단계와 상관없음 — 예약상담 · 예약취소 예약에서도 생김 (예전엔 가예약 · 예약확정에서만 떴음)
   영업 담당 본인이 고친 것은 생기지 않음
   2026-11-27: 예약 메모가 「쌓이는 기록」이 됨 — 영업 담당이 아닌 사람이 기록을 더하거나 · 자기 기록을 고치거나 지워 저장하면 생김 (과업 안에는 방금 더한 기록의 글이 보임)
-  이미 안 끝난 과업이 있으면 새로 만들지 않고 그 과업 안에 메모가 더해짐 (같은 사람이 여러 번 고치면 한 줄로)
+  이미 안 끝난 과업이 있으면 새로 만들지 않고 그 과업 안에 메모가 더해짐
+  2026-12-10: 과업 안에는 이번에 새로 남기거나 고친 기록만 한 건씩 보임 (기록마다 한 줄 · 그 기록을 손댄 때) — 아직 확인 안 한 앞의 것은 남고, 확인한 옛 메모는 다시 나오지 않음
   영업 담당이 이 과업을 지웠어도, 그 뒤에 누가 또 고치면 다시 생김
   방문일이 30일 넘게 지난 예약은 나의 할일에 나오지 않음 (다른 과업과 같음)
   (「메모를 확인하세요」 팝업은 2026-11-24부터 안 뜸 — 메모는 이 과업 안에서 봄)
@@ -5008,18 +5010,23 @@ async function saveLockedParts(){
   try{ await pull(true); if(editingId===id) taskSync(); const r=cache.find(x=>x.id===id); if(!r) return; const ph=parseHist(r), now=new Date().toISOString();
     const before=notesOf(r), nl=noteMerge(before, live), note=noteJoin(nl);   // 예약 메모 기록: 방금 받은 최신 기록 위에 내 것만 더함 (2026-11-27)
     mine.forEach(t=>{ const i=ph.tasks.findIndex(x=>x.id===t.id); if(i>=0) ph.tasks[i]={...t}; else ph.tasks.push({...t}); });
-    if(noteChanged && lockOwner){   // 영업 담당에게 알림: 아직 안 읽은 내 「예약 메모」 알림이 있으면 그 줄에 더함 (여러 번 고쳐도 알림 한 줄)
+    if(noteChanged && lockOwner){   // 영업 담당에게 알림: 손댄 기록마다 알림 한 줄 (2026-12-10 · 아래)
       //  2026-12-04 운영팀 「고쳤으면 고친 것만 넣어주면 돼 · 지금은 전체 메모가 다 공유가 되네」: 메모 전체가 아니라 이번에 손댄 기록만 — 새로 적음 = 그 글 · 고침 = 「[고침] 고친 뒤 글」 · 지움 = 「[지움] 지운 글」 · 되살림 = 「[되살림] 글」
       //  기록마다(parts · 기록 id) 한 줄이라, 적는 중 자동 저장이 여러 번 돌아도 같은 기록의 줄은 새 글로 바뀌기만 함
-      const bm=new Map(before.map(n=>[n.id,n])), parts={}, i=(ph.memos||[]).findIndex(m=>m.by===me && !m.seen && m.kind==='note'), old=i>=0 ? ph.memos[i] : null;
+      const bm=new Map(before.map(n=>[n.id,n])), parts={};
       nl.filter(n=>noteOwn.has(n.id)).forEach(n=>{ const b=bm.get(n.id), tx=String(n.text||'').trim();
         if(n.del){ if(b && !b.del) parts[n.id]=`[지움] ${String(b.text||'').trim()}`; }
         else if(!b || n.id===noteDraftId) parts[n.id]=tx;   // 적는 자리의 글(아직 「저장」 전 · 자동 저장으로 이미 올라갔어도 새로 적는 글)
         else if(b.del) parts[n.id]=`[되살림] ${tx}`;
         else if(String(b.text||'').trim()!==tx) parts[n.id]=`[고침] ${tx}`; });
-      const all={...(old && old.parts && typeof old.parts==='object' ? old.parts : (old ? {_old:String(old.text||'')} : {})), ...parts};
-      const txt=Object.values(all).filter(s=>String(s||'').trim()).join('\n').slice(-800) || (draft ? draft.text.slice(-400) : '예약 메모 기록을 고쳤습니다');
-      if(old) ph.memos[i]={...old, t:now, text:txt, parts:all}; else ph.memos=[...(ph.memos||[]), {id:'m'+Date.now().toString(36), t:now, by:me, kind:'note', text:txt, parts:all, seen:false}]; }
+      //  2026-12-10 운영팀 「새 메모면 새 메모만 · 수정하였으면 수정된 것만 — 과거에 수정한 것까지 내용이 들어가서 혼란」: 알림 한 줄에 모아 담지 않고 손댄 기록마다 알림 한 줄(nid = 기록 id · 줄마다 그 기록을 손댄 때)
+      //   같은 기록을 또 손대면(적는 중 자동 저장 포함) 아직 안 읽은 그 줄만 새 글로 · 다른 기록의 안 읽은 줄 · 예전 방식 줄(parts)은 그대로 둠 · 담당이 확인한 뒤에는 새 줄
+      const ms=(ph.memos||[]).slice(), mineNew = m => m && m.by===me && !m.seen && m.kind==='note';
+      const put = (nid, text) => { const k=ms.findIndex(m=>mineNew(m) && m.nid===nid); if(k>=0) ms[k]={...ms[k], t:now, text}; else ms.push({id:'m'+Date.now().toString(36)+ms.length.toString(36), t:now, by:me, kind:'note', nid, text, seen:false}); };
+      const ks=Object.keys(parts).filter(k=>String(parts[k]||'').trim());
+      if(ks.length) ks.forEach(k=>put(k, String(parts[k]).slice(-800)));
+      else if(!ms.some(mineNew)) put('', draft ? draft.text.slice(-400) : '예약 메모 기록을 고쳤습니다');
+      ph.memos=ms; }
     ph.h.push({t:now, by:me, what: [noteChanged ? (draft ? '[예약 메모] 기록 더함' : '[예약 메모] 기록 고침') + (lockOwner ? ' (담당 아님)' : '') + live.filter(n=>n.del && noteOwn.has(n.id) && n.del.t>(r0.updated||r0.saved||'')).map(n=>` · 지운 기록: ${String(n.text||'').slice(0,80)}`).join('') : '', ...mine.filter(t=>JSON.stringify(ph0.tasks.find(x=>x.id===t.id)||null)!==JSON.stringify(t)).map(t=>`[과업] ${t.title} ${t.done?'완료':'고침'}`)].filter(Boolean).join(' · ')});
     if(noteChanged) ph.notes=nl;
     const item={...r, ...(noteChanged ? {note} : {}), history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes})};

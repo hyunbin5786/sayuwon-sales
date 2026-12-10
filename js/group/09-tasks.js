@@ -898,7 +898,8 @@ $('#newBtn').onclick=async()=>{   // 새 통화: 고치던 내용이 있으면 �
   guardLeave(()=>newCall()); };
 // 안 읽은 메모: 영업 담당이 아닌 사람이 예약 메모를 고친 것 · 남긴 메모 (2026-11-24 · 예약 메모 확인 과업)
 const memoNew = () => (memos||[]).filter(m=>m && !m.seen && m.by && m.by!==String(rec.owner||'').trim());
-const memoTaskList = () => { const own=String(rec.owner||'').trim(), L=(memos||[]).filter(m=>m && m.by && m.by!==own).slice().reverse();   // 「예약 메모 확인」 과업 안에 관련 메모 모두 (최근 것부터 · 2026-11-24 위쪽 상자 대신)
+// 「예약 메모 확인」 과업 안의 메모 (최근 것부터): 아직 확인 안 한 것만 · 모두 확인했으면 마지막에 한꺼번에 확인한 것만 (2026-12-10 운영팀 「과거에 수정한 것까지 내용이 들어가서 혼란」 — 예전엔 확인한 옛 메모까지 모두 · 옛 메모는 예약 메모 기록에 그대로 있음)
+const memoTaskList = () => { const own=String(rec.owner||'').trim(), A=(memos||[]).filter(m=>m && m.by && m.by!==own), N=A.filter(m=>!m.seen), last=A.map(m=>m.seenAt||'').sort().pop()||'', L=(N.length ? N : A.filter(m=>last && m.seenAt===last)).slice().reverse();
   return L.length && typeof memoLi==='function' ? `<ul class="tk-memos">${L.map(m=>memoLi(m,true)).join('')}</ul>` : ''; };
 // 예약 메모 확인 규칙 (추후과업 메시지 관리 「예약 메모 확인」을 열면 보임 · js/taskcfg.js) — 규칙을 바꾸면 이 글도 같이
 const MEMOCHECK_RULES = `■ 무엇
@@ -909,7 +910,8 @@ const MEMOCHECK_RULES = `■ 무엇
   예약 단계와 상관없음 — 예약상담 · 예약취소 예약에서도 생김 (예전엔 가예약 · 예약확정에서만 떴음)
   영업 담당 본인이 고친 것은 생기지 않음
   2026-11-27: 예약 메모가 「쌓이는 기록」이 됨 — 영업 담당이 아닌 사람이 기록을 더하거나 · 자기 기록을 고치거나 지워 저장하면 생김 (과업 안에는 방금 더한 기록의 글이 보임)
-  이미 안 끝난 과업이 있으면 새로 만들지 않고 그 과업 안에 메모가 더해짐 (같은 사람이 여러 번 고치면 한 줄로)
+  이미 안 끝난 과업이 있으면 새로 만들지 않고 그 과업 안에 메모가 더해짐
+  2026-12-10: 과업 안에는 이번에 새로 남기거나 고친 기록만 한 건씩 보임 (기록마다 한 줄 · 그 기록을 손댄 때) — 아직 확인 안 한 앞의 것은 남고, 확인한 옛 메모는 다시 나오지 않음
   영업 담당이 이 과업을 지웠어도, 그 뒤에 누가 또 고치면 다시 생김
   방문일이 30일 넘게 지난 예약은 나의 할일에 나오지 않음 (다른 과업과 같음)
   (「메모를 확인하세요」 팝업은 2026-11-24부터 안 뜸 — 메모는 이 과업 안에서 봄)
