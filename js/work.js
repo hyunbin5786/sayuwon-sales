@@ -660,22 +660,22 @@
   //   근무자 = 기본 구분이 있는 멤버(자기 것 · 없으면 팀의 것) · 근무 요일 = 그 구분 · 나머지 = 휴무 — 「근무표 만들기」는 이대로 바로 만들고, 근무유형을 저장하면 보고 있는 달도 이대로 다시 채울지 물음
   //   근무유형 창 = 근태 관리자(와 관리자 계정)만 · 근태 관리자는 멤버관리 「직책」이 팀장인 사람 가운데서 고름
   const wmOk = () => !!me && (attAdm().includes(me) || SY_TEAM.admin());
-  function wmRules(P){ const ok=id=>P.some(p=>p.id===id), out=new Set(cfg.out||[]), rules={}, staff=[];
-    memNames.filter(n=>!out.has(n) && !opsWmOff(WM(), teamH, n)).forEach(n=>{ const m=memRule(n, ok); if(!m) return;   /* 근무표에 넣지 않는 팀에만 든 사람은 뺌 (2026-12-10) */ const by=Object.fromEntries(DOWS.map(w=>[w, m.off.includes(w) ? '' : m.pos]));
+  function wmRules(P){ const ok=id=>P.some(p=>p.id===id), out=new Set(cfg.out||[]), rules={}, staff=[], need=[];   // need = 여러 팀의 기본 구분이 서로 달라 직접 정해야 하는 사람 (2026-12-10 · 정하기 전에는 근무자로 넣지 않음)
+    memNames.filter(n=>!out.has(n) && !opsWmOff(WM(), teamH, n)).forEach(n=>{ const m=memRule(n, ok); if(!m){ if(opsWmTeamPosAll(WM(), teamH, n).filter(ok).length>1) need.push(n); return; }   /* 근무표에 넣지 않는 팀에만 든 사람은 뺌 (2026-12-10) */ const by=Object.fromEntries(DOWS.map(w=>[w, m.off.includes(w) ? '' : m.pos]));
       rules[n]={by, pos:m.pos, off:DOWS.filter(w=>!by[w]).sort()}; staff.push(n); });
-    return {rules, staff}; }
+    return {rules, staff, need}; }
   async function makeNow(){ if(W) return; await memP; rteam='';
     const prev=opsWorkNorm(hist(opsWorkId(opsYmAdd(ym,-1))), cfg); rpos = prev && prev.posv===2 && Array.isArray(prev.pos) && prev.pos.length ? clone(prev.pos) : clone(posList());
-    const {rules, staff}=wmRules(rpos);
-    if(!staff.length){ toast(wmOk() ? '근무유형에서 멤버의 기본 구분을 먼저 넣어 주세요' : '근태 관리자가 근무유형을 먼저 넣어야 합니다'); if(wmOk()) cfgOpen('wmmem'); return; }
+    const {rules, staff, need}=wmRules(rpos);
+    if(!staff.length){ toast(need.length ? `멤버 근무유형에서 기본 구분을 정해 주세요: ${need.map(show).join(', ')}` :wmOk() ? '근무유형에서 멤버의 기본 구분을 먼저 넣어 주세요' : '근태 관리자가 근무유형을 먼저 넣어야 합니다'); if(wmOk()) cfgOpen('wmmem'); return; }
     try{ const now=new Date().toISOString(), days={};
       monthDays(ym).forEach(d=>{ const h=HOL[d.slice(5)]||closedDay(d); if(h) days[d]={label:h, hol:1}; });
       const next=await putRow(opsWorkId(ym), MT, h=>{ if(h) return null; return {ym, staff, rules, ruleOut:[], pos:clone(rpos), posv:2, cells:fillCells(rules, staff), days, made:{at:now, by:me}, fixed:null, log:[{at:now, by:me, what:'근무표 만들기 (근무유형대로 채움)'}]}; }, `근무일정표 ${ym} · 만들기`);
       if(!next){ toast('그사이 다른 사람이 이 달 근무표를 만들었습니다.'); load(); return; }
-      team=''; urlSet(); W=opsWorkNorm(next, cfg); render(); toast(`${ymLab(ym)} 근무표를 만들었습니다.`); }
+      team=''; urlSet(); W=opsWorkNorm(next, cfg); render(); toast(`${ymLab(ym)} 근무표를 만들었습니다.${need.length ? ` 기본 구분을 정하지 않아 빠진 사람: ${need.map(show).join(', ')}` : ''}`); }
     catch(e){ toast(errMsg(e)); } }
-  async function wmApply(){ if(!W || !wmOk()) return; await memP; rpos=mpos(); const {rules, staff}=wmRules(rpos); if(!staff.length) return;
-    (W.staff||[]).forEach(n=>{ if(!staff.includes(n) && opsWmOff(WM(), teamH, n) && W.rules && W.rules[n]){ staff.push(n); rules[n]=W.rules[n]; } });   // 이미 만든 달에 들어 있는 「넣지 않는 팀」 사람은 그대로 둠 — 이름을 지우지 않음 (2026-12-10)
+  async function wmApply(){ if(!W || !wmOk()) return; await memP; rpos=mpos(); const {rules, staff, need}=wmRules(rpos); if(!staff.length) return;
+    (W.staff||[]).forEach(n=>{ if(!staff.includes(n) && (opsWmOff(WM(), teamH, n) || need.includes(n)) && W.rules && W.rules[n]){ staff.push(n); rules[n]=W.rules[n]; } });   // 이미 만든 달에 들어 있는 「넣지 않는 팀」 사람은 그대로 둠 — 이름을 지우지 않음 (2026-12-10)
     const ok=id=>rpos.some(p=>p.id===id), sig=(S, R)=>JSON.stringify(S.slice().sort().map(n=>[n, DOWS.map(w=>byOf(R[n]||{}, ok)[w]||'')]));
     if(sig(W.staff||[], W.rules||{})===sig(staff, rules)) return;
     if(!(await ask(`${ymLab(ym)} 근무표를 근무유형대로 다시 채울까요?\n손으로 고친 칸도 근무유형대로 바뀝니다.`, '다시 채우기'))) return;

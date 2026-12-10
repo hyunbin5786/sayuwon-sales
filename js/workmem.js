@@ -21,9 +21,9 @@
   const rowOf=n=>D.by[n]||(D.by[n]={});
   const opt=(v, cur, lab)=>`<option value="${esc(v)}"${v===cur ? ' selected' : ''}>${esc(lab)}</option>`;
   const memRows=()=>{ const L=only ? [only] : names.filter(n=>!tf || (tf==='__none' ? !SY_TEAM.of(teamH, n).length : SY_TEAM.of(teamH, n).includes(tf)));
-    return L.length ? L.map(n=>{ const o=D.by[n]||{}, WH={teamPos:D.teamPos, teamOff:D.teamOff}, off=opsWmOff(WH, teamH, n), tp=posName(opsWmTeamPos(WH, teamH, n)), days=Array.isArray(o.days) ? o.days : DOWS;
+    return L.length ? L.map(n=>{ const o=D.by[n]||{}, WH={teamPos:D.teamPos, teamOff:D.teamOff}, off=opsWmOff(WH, teamH, n), tp=posName(opsWmTeamPos(WH, teamH, n)), amb=opsWmTeamPosAll(WH, teamH, n).map(posName).filter(Boolean), days=Array.isArray(o.days) ? o.days : DOWS;
       return `<tr><td class="wm-n">${esc(n)}</td>`
-        + `<td><select class="sy-sel" data-wmpos="${esc(n)}" aria-label="${esc(n)} 기본 구분"${off ? ' disabled' : ''}>${off ? opt('', '', '근무표에 넣지 않음') : opt('', o.pos||'', tp ? `팀 기본 (${tp})` : '없음') + POS.map(p=>opt(p.id, o.pos||'', p.name)).join('')}</select></td>`
+        + `<td><select class="sy-sel" data-wmpos="${esc(n)}" aria-label="${esc(n)} 기본 구분"${off ? ' disabled' : ''}>${off ? opt('', '', '근무표에 넣지 않음') : opt('', o.pos||'', tp ? `팀 기본 (${tp})` : amb.length>1 ? `정해 주세요 (${amb.join(' · ')})` : '없음') + POS.map(p=>opt(p.id, o.pos||'', p.name)).join('')}</select></td>`
         + `<td><select class="sy-sel" data-wmtype="${esc(n)}" aria-label="${esc(n)} 근무유형">${opt('', o.type||'', '고르기')}${D.types.map(t=>opt(t.id, o.type||'', opsWmTypeLab(t))).join('')}</select></td>`
         + `<td><span class="wm-dows">${DOWS.map(w=>`<label class="wm-dw"><input type="checkbox" data-wmday="${esc(n)}|${w}"${days.includes(w) ? ' checked' : ''}><span>${DN[w]}</span></label>`).join('')}</span></td></tr>`; }).join('')
       : '<tr><td colspan="4" class="empty">맞는 멤버가 없습니다.</td></tr>'; };

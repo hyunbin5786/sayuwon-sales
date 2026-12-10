@@ -141,7 +141,10 @@ const opsWmOkT = t => /^\d{2}:\d{2}$/.test(String(t||'')) ? String(t) : '';
 const opsWmTypes = h => { const L=(h && Array.isArray(h.types) ? h.types : []).filter(t=>t && t.id && opsWmOkT(t.in) && opsWmOkT(t.out)); return L.length ? L : OPS_WM_TYPES; };
 const opsWmTypeLab = t => `${String(t.name||'').trim() ? String(t.name).trim()+' · ' : ''}${t.in}–${t.out}`;
 const opsWmOf = (h, name) => { const o=(h && h.by && h.by[name])||{}; return {pos:String(o.pos||''), type:String(o.type||''), days:Array.isArray(o.days) ? o.days.filter(w=>w>=0 && w<=6) : null}; };
-const opsWmTeamPos = (h, teamH, name) => { const T=(h && h.teamPos)||{}, O=(h && h.teamOff)||{}; for(const id of SY_TEAM.of(teamH, name)){ if(T[id] && !O[id]) return String(T[id]); } return ''; };
+//  여러 팀에 든 사람 (2026-12-10 운영팀 「직접 고르게」): 그 사람 팀들의 기본 구분이 서로 다르면 한 팀 것을 조용히 고르지 않음 — opsWmTeamPos 는 '' (정해지지 않음) · 후보는 opsWmTeamPosAll · 멤버 근무유형에서 그 사람의 기본 구분을 직접 고름
+//   팀들의 기본 구분이 같거나 한 팀만 있으면 지금처럼 그 구분 · 「근무표에 넣지 않음」 팀은 이 비교에서 뺌
+const opsWmTeamPosAll = (h, teamH, name) => { const T=(h && h.teamPos)||{}, O=(h && h.teamOff)||{}; return [...new Set(SY_TEAM.of(teamH, name).filter(id=>T[id] && !O[id]).map(id=>String(T[id])))]; };
+const opsWmTeamPos = (h, teamH, name) => { const L=opsWmTeamPosAll(h, teamH, name); return L.length===1 ? L[0] : ''; };
 //  근무표에 넣지 않는 팀 (2026-12-10 운영팀 「경영진은 근무일정표에 안 들어가도 돼」): workmem 의 teamOff {팀 id:1} — 설정 「구분 · 팀 기본 구분」에서 그 팀을 「근무표에 넣지 않음」으로 고름
 //   그런 팀에만 든 사람 = 근무표 만들기 · 다시 채우기의 근무자에서 빠짐(자기 기본 구분이 있어도) · 넣는 팀에도 함께 든 사람은 넣는 팀 기준으로 들어감 · 팀이 없는 사람은 해당 없음
 const opsWmOff = (h, teamH, name) => { const O=(h && h.teamOff)||{}, L=SY_TEAM.of(teamH, name); return !!L.length && L.every(id=>!!O[id]); };
