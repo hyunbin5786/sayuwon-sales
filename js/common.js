@@ -1,3 +1,5 @@
+// !! 자동으로 합친 파일 — 직접 고치지 마세요. 소스는 js/common/*.js, 고친 뒤 tools/build.ps1 실행 (어느 조각에 무엇이 있는지: docs/코드-지도.md 3절) !!
+// ▣ js/common/01-wall-backend-sy.js — 공통의 맨 앞: 가짜 DB · 테스트 사이트 칸막이(syWall · SY_MOCK_ON · SY_DB_NAME — 철칙 5 · 느슨하게 하지 않는다) · 서버로 가는 길(SY_BACKEND) · SY 묶음이 여기서 열림 const SY = Object.freeze({ — 서버 요청(call · fakePut) · esc · 날짜 · 저장소 · 스켈레톤 · 로그인(user) · 전화번호 · 관여한 사람
 // ===== 공통 (모든 화면이 맨 먼저 읽음) =====
 // 여러 파일에 똑같이 복사돼 있던 설정 · 작은 도구를 한곳에. 각 화면은 이것을 그대로 쓰거나 (const esc = SY.esc) 감싸서 씀
 //
@@ -133,6 +135,7 @@ const SY = Object.freeze({
     (Array.isArray(h.tasks)?h.tasks:[]).forEach(t=>{ if(t){ SY.whoList(t).forEach(n=>add(n, '과업 담당')); add(t.by, '과업 추가'); add(t.doneBy, '과업 완료'); } });
     [...(Array.isArray(h.eds)?h.eds:[]), ...(Array.isArray(h.h)?h.h:[]).map(e=>e&&e.by)].forEach(n=>add(n, '고침'));
     return out; },
+// ▣ js/common/02-sy-who-time-tools.js — SY 묶음 계속: 담당 여러 명(names · whoList · whoBtn · teamPick) · 과업 알림 시각(timeBtn · timeSel) · 작은 도구(toast · saveSt · ask)
   // ---- 담당 여러 명 (2026-11-30 · 운영팀 「추후과업에서 담당자를 1명 이상 · 모든 곳에서 마찬가지」) ----
   //  과업(단체 · 개인고객 추후 과업 t): t.who = 첫 사람(예전 화면이 읽음) · t.whos = 두 사람 이상일 때 모두. 누구든 체크하면 그 과업은 끝남(과업은 하나)
   //  개인 업무(「개인업무」 줄 d): d.owner = 첫 사람 · d.owners = 두 사람 이상일 때 모두. 「A, B」 처럼 쉼표로 적힌 글(설정 · 프로모션 담당자)도 SY.names 로 나눔
@@ -215,6 +218,7 @@ const SY = Object.freeze({
       g('askNo').addEventListener('click', () => { if(!mine()) return; g('askModal').hidden=true; fn=null; shown=null; });
       g('askYes').addEventListener('click', () => { if(!mine()) return; g('askModal').hidden=true; const f=fn; fn=null; shown=null; if(f) f(); }); };
     return (html, f, yes) => { if(!g('askModal')) return; wire(); g('askMsg').innerHTML=html; shown=g('askMsg').innerHTML; g('askYes').textContent=yes||'삭제'; fn=f; g('askModal').hidden=false; }; })(),
+// ▣ js/common/03-sy-settings.js — SY 묶음 계속: 설정 창(settings) · 도움말 말풍선 · 아이콘 단추 · 순서 끌기 등 공통 모듈 · 복사 · 숫자 · 금액 · id
   // ===== 설정 창 (2026-12-03 운영팀 「설정 ui 를 하나로 · 사이드바」 · 헌법 열둘 · 모양 css/menu.css 「설정 창」) =====
   //  settings({id, title, sections:[{key, label, html, group}], top:'창 단추 HTML', active, onShow(key, 칸), onClose()}) → 창을 만들거나(같은 id 면 다시 씀) 내용을 바꿈 → {root, win, body, sec(key), show(key), open(key), close(), refresh()}
   //   onClose 가 false 를 돌려주면 닫지 않음(저장 안 한 수정 확인 등) · × · Esc 로 닫힘 (바깥을 눌러도 닫히지 않음 — 적던 것이 날아가지 않게)
@@ -379,6 +383,7 @@ const SY = Object.freeze({
   key: s => String(s==null?'':s).replace(/\s/g,'').toLowerCase(),    // 견주기용 글자 (빈칸 없애고 소문자)
   won: n => Math.round(+n||0).toLocaleString('ko-KR'),               // 금액 글자 12,345 (원 단위 반올림)
   newId: (p, n) => (p||'')+Date.now().toString(36)+Math.random().toString(36).slice(2, 2+(n||4)),   // 새 기록 id (앞 글자 + 시각 + 무작위)
+// ▣ js/common/04-sy-date-store-live.js — SY 묶음 끝: 날짜 칸 「방문일 방식」(dateBox) · 공유 기록 목록(store) · 바로 알리기(live) — 여기서 SY 묶음이 닫힘 }); · 시험용 모드 켜기(js/devcf.js 읽기) · 개발 중 기능 가리기(SY_DEV · DEV_PAGES)
   // ===== 날짜 칸 「방문일 방식」 (2026-12-03 · 개인고객 · 취소 요청 · 무료입장명부 · 고객 응대 매뉴얼 · document/js/datebox.js 에 따로 있던 것을 하나로 · CLAUDE.md 8절) =====
   //  dateBox(<input type="date">, o): 칸 안에 「2026-12-05 (토)」 · 누르면 달력 · 한 번 더 누르거나 숫자를 치면 직접 입력 (12/5 · 1205). 원래 칸은 숨긴 달력으로 남아 값 · 이벤트(input · change)는 그대로
   //   o.bad(글): 알아볼 수 없는 날짜일 때 (기본 alert) · o.clearKey: 직접 입력 아닐 때 Backspace · Delete 로 비움 · o.ph: 빈 칸 글자
@@ -531,6 +536,7 @@ const SY_DEV = (function(){
   return Object.freeze({isProd, isTest, isLocal, off, tag, DEV_PAGES});
 })();
 
+// ▣ js/common/05-team-admlog-skel.js — 팀 · 메뉴별 팀 권한(SY_TEAM) · 관리자 접속 확인 · 기록(SY_ADMLOG) · 스켈레톤 모양 · 팝업이 뜨면 뒤 화면 스크롤 잠금 · 직접 넣은 업무의 날짜 규칙(SY_TASK)
 // ===== 팀 · 메뉴별 팀 권한 (2026-12-04 운영팀 「메뉴별로 팀별 권한 · 그 팀에 속한 사람만 이 보드를 볼 수 있도록 · 메뉴 설정에서」 · 「한 사람이 2개의 팀에 소속 · 멤버관리에서」) =====
 //  팀 자료 = 공유 기록 설정 줄 teamdb {teams:[{id, name, lead}], of:{이름:첫 팀 id}, ofs:{이름:[팀 id …]}} — ofs 는 두 팀 이상일 때만 · of 는 예전 화면이 읽는 첫 팀 그대로
 //   ofs 의 첫 팀이 of 와 다르면(예전 화면이 한 팀으로 고침) of 만 읽음 · 지운 팀은 읽지 않음 — 읽기 SY_TEAM.of(h, 이름) · 쓰기 SY_TEAM.set(h, 이름, [팀 id])
@@ -747,6 +753,7 @@ const SY_TASK = (function(){
   return Object.freeze({ occurs, pending });
 })();
 
+// ▣ js/common/06-auto.js — 자동 알림 · 과업 목록 SY_AUTO (헌법 열여섯 — 사이트가 저절로 만드는 알림 · 과업 · 공통 업무 · 팝업을 이 목록 한 곳에)
 // ===== 과업 알림 시각 (2026-11-25 · 나의 할일 설정에서 사람마다 · 시각 · 횟수) =====
 //  분 단위 목록(480 = 오전 8시) · 이 컴퓨터(sy_alert_times)에 두고, 단체 화면이 공유 기록(내 개인업무목록 줄의 alertTimes)과 맞춤
 //  알림은 캘린더 새 창처럼 따로 뜨는 창(group.html?alert=1 · 창 이름 sy_alert)으로.
@@ -960,6 +967,7 @@ const SY_AUTO = (function(){
     if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', ()=>setTimeout(tick, 400)); else setTimeout(tick, 400); })();
   return Object.freeze({CATS, KIND, LIST:L, get, cat, shows, listOf, catOfList, ofTask, tag, listTag, tip, cmSys, wf, open, decorate, isOn, switchHTML, switchSnap, switchSave, headBtn});
 })();
+// ▣ js/common/07-alert.js — 과업 알림 시각 · 알림 창 SY_ALERT (시각 목록 · 알림 창 열기 · 한 시각에 한 번)
 const SY_ALERT = (function(){
   const SLOT_LS='sayuwon_task_slot';
   const keyNow = () => { const d=new Date(), s=slot(d); return s==null ? '' : `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}|${s}`; };
@@ -1084,6 +1092,7 @@ const SY_ALERT = (function(){
   const quoteReqs = me => { try{ const q=JSON.parse(localStorage.getItem('sy_my_quotereq')||'null')||{}; return me && (!(q.owners||[]).length || q.owners.includes(me)) ? (q.items||[]) : []; }catch(_){ return []; } };
   return Object.freeze({ DEF, times, set, hm, say, label, slot, openWin, show, keyNow, seen, mark, quoteReqs, guide, mobile, popState, popCheck, popCheckSoon, LEADS, lead, setLead, leadSay, timedDue, AGAINS, again, setAgain, againSay, timedRep });
 })();
+// ▣ js/common/08-ui-pickers.js — 화면 공통 동작 ①: 팝업 막힘 안내 줄 · 전화번호 칸(data-tel) · 마감 날짜 + 알림 시각 고르기 · 담당 여러 명 고르기 창 · 「다른 팀 보기…」
 // ===== 팝업이 막혀 있으면 화면 아래 가운데 안내 줄 (2026-12-02 · 운영팀 「클로드처럼 하단에」 · 「팝업이 잘 뜨면 · 허용했는지 체크 · 안 됐으면 안내」) =====
 //  로그인한 사람 · PC(휴대폰 폭 아님) · 맨 바깥 화면(팝업 · 계산 창 안 아님) · 알림 창 · 예약 현황 공유 · 고객 견적 요청 화면 아님 · 이 브라우저의 팝업이 막혀 있을 때(SY_ALERT.popState)
 //  아직 모르면(처음) 화면을 연 뒤 사람이 누르지 않은 때 한 번 열어 봄(popCheck — 허용돼 있으면 작은 창이 잠깐 열렸다 닫힘 · 그 뒤로는 재지 않음) · 막혀 있으면 화면을 열 때마다 다시 재어 허용하면 바로 사라짐
@@ -1259,6 +1268,7 @@ const SY_ALERT = (function(){
     o.remove(); s.value=back==null ? '' : back; if(s.selectedIndex<0) s.selectedIndex=0;
     try{ s.showPicker(); }catch(_){} }, true);
 })();
+// ▣ js/common/09-ui-paste-tip-fit.js — 화면 공통 동작 ②: 붙여 넣을 때 앞뒤 빈칸 없애기 · 말풍선(title) · 알림 단추(종) · 화면 맞춤(sy-fit)
 // ===== 붙여 넣을 때 앞뒤 빈칸 없애기 (2026-12-03 · 헌법 열넷): 모든 글자 칸에 저절로 — 화면에서 따로 할 일 없음 =====
 //  대상 = input(text · search · tel · email · url · number · type 없음) · textarea · contenteditable — 읽기 전용 · 꺼진 칸 · 비밀번호 · 파일 칸은 뺌
 //  다른 곳(전산 · 엑셀 · 메일)에서 복사한 글의 맨 앞 · 맨 뒤 빈칸만 SY.trimEdge 로 빼고 커서 자리에 넣음 · 가운데 빈칸 · 줄바꿈은 그대로 · 빼낼 것이 없으면 브라우저에 맡김
