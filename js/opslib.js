@@ -141,7 +141,10 @@ const opsWmOkT = t => /^\d{2}:\d{2}$/.test(String(t||'')) ? String(t) : '';
 const opsWmTypes = h => { const L=(h && Array.isArray(h.types) ? h.types : []).filter(t=>t && t.id && opsWmOkT(t.in) && opsWmOkT(t.out)); return L.length ? L : OPS_WM_TYPES; };
 const opsWmTypeLab = t => `${String(t.name||'').trim() ? String(t.name).trim()+' · ' : ''}${t.in}–${t.out}`;
 const opsWmOf = (h, name) => { const o=(h && h.by && h.by[name])||{}; return {pos:String(o.pos||''), type:String(o.type||''), days:Array.isArray(o.days) ? o.days.filter(w=>w>=0 && w<=6) : null}; };
-const opsWmTeamPos = (h, teamH, name) => { const T=(h && h.teamPos)||{}; for(const id of SY_TEAM.of(teamH, name)){ if(T[id]) return String(T[id]); } return ''; };
+const opsWmTeamPos = (h, teamH, name) => { const T=(h && h.teamPos)||{}, O=(h && h.teamOff)||{}; for(const id of SY_TEAM.of(teamH, name)){ if(T[id] && !O[id]) return String(T[id]); } return ''; };
+//  근무표에 넣지 않는 팀 (2026-12-10 운영팀 「경영진은 근무일정표에 안 들어가도 돼」): workmem 의 teamOff {팀 id:1} — 설정 「구분 · 팀 기본 구분」에서 그 팀을 「근무표에 넣지 않음」으로 고름
+//   그런 팀에만 든 사람 = 근무표 만들기 · 다시 채우기의 근무자에서 빠짐(자기 기본 구분이 있어도) · 넣는 팀에도 함께 든 사람은 넣는 팀 기준으로 들어감 · 팀이 없는 사람은 해당 없음
+const opsWmOff = (h, teamH, name) => { const O=(h && h.teamOff)||{}, L=SY_TEAM.of(teamH, name); return !!L.length && L.every(id=>!!O[id]); };
 const opsWmPos = (h, teamH, name) => opsWmOf(h, name).pos || opsWmTeamPos(h, teamH, name);
 const opsWmTime = (h, name) => { const k=opsWmOf(h, name).type, t=k && opsWmTypes(h).find(x=>x.id===k); return t ? {in:t.in, out:t.out} : {in:'', out:''}; };
 //  달 줄을 읽을 때 같은 이름의 구분을 하나로 (2026-12-01 · 봉정 두 줄 → 한 줄): 둘째 것(예전 기본 bj2 포함)의 이름들을 첫 것으로 옮기고 휴무 규칙의 기본 자리도 · 다음에 저장할 때 합친 모양으로 남음 (이름은 하나도 버리지 않음)

@@ -661,7 +661,7 @@
   //   근무유형 창 = 근태 관리자(와 관리자 계정)만 · 근태 관리자는 멤버관리 「직책」이 팀장인 사람 가운데서 고름
   const wmOk = () => !!me && (attAdm().includes(me) || SY_TEAM.admin());
   function wmRules(P){ const ok=id=>P.some(p=>p.id===id), out=new Set(cfg.out||[]), rules={}, staff=[];
-    memNames.filter(n=>!out.has(n)).forEach(n=>{ const m=memRule(n, ok); if(!m) return; const by=Object.fromEntries(DOWS.map(w=>[w, m.off.includes(w) ? '' : m.pos]));
+    memNames.filter(n=>!out.has(n) && !opsWmOff(WM(), teamH, n)).forEach(n=>{ const m=memRule(n, ok); if(!m) return;   /* 근무표에 넣지 않는 팀에만 든 사람은 뺌 (2026-12-10) */ const by=Object.fromEntries(DOWS.map(w=>[w, m.off.includes(w) ? '' : m.pos]));
       rules[n]={by, pos:m.pos, off:DOWS.filter(w=>!by[w]).sort()}; staff.push(n); });
     return {rules, staff}; }
   async function makeNow(){ if(W) return; await memP; rteam='';
@@ -675,6 +675,7 @@
       team=''; urlSet(); W=opsWorkNorm(next, cfg); render(); toast(`${ymLab(ym)} 근무표를 만들었습니다.`); }
     catch(e){ toast(errMsg(e)); } }
   async function wmApply(){ if(!W || !wmOk()) return; await memP; rpos=mpos(); const {rules, staff}=wmRules(rpos); if(!staff.length) return;
+    (W.staff||[]).forEach(n=>{ if(!staff.includes(n) && opsWmOff(WM(), teamH, n) && W.rules && W.rules[n]){ staff.push(n); rules[n]=W.rules[n]; } });   // 이미 만든 달에 들어 있는 「넣지 않는 팀」 사람은 그대로 둠 — 이름을 지우지 않음 (2026-12-10)
     const ok=id=>rpos.some(p=>p.id===id), sig=(S, R)=>JSON.stringify(S.slice().sort().map(n=>[n, DOWS.map(w=>byOf(R[n]||{}, ok)[w]||'')]));
     if(sig(W.staff||[], W.rules||{})===sig(staff, rules)) return;
     if(!(await ask(`${ymLab(ym)} 근무표를 근무유형대로 다시 채울까요?\n손으로 고친 칸도 근무유형대로 바뀝니다.`, '다시 채우기'))) return;
