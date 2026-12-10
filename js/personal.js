@@ -1,3 +1,5 @@
+// !! 자동으로 합친 파일 — 직접 고치지 마세요. 소스는 js/personal/*.js, 고친 뒤 tools/build.ps1 실행 (어느 조각에 무엇이 있는지: docs/코드-지도.md 3절) !!
+// ▣ js/personal/01-store.js — 개인고객 응대(personal.html)의 바탕: 공유 기록(받기 · 저장 대기열 · 로그인) · 날짜 칸 · 통화 기록(지금 통화 cur · 칸 읽기 · 저장 toItem)
 // ===== 개인고객 응대 (personal.html) =====
 // 공통 도구(SY: 공유 주소 · 날짜 · 전화 · esc · 저장소)는 js/common.js, 전체 구조는 docs 14절
 // 통화 기록(구분 · 보고전달자 · 예약 여부) · 추후 과업 · 통화 기록 전체 · 삭제된 통화 · 마감 알림 · 보고 글자 복사
@@ -136,6 +138,7 @@ let touchT=0;
 function touchSoon(){ if(!startedAt && !cur) startedAt=new Date(); $('#state').textContent='저장하지 않은 내용이 있습니다 (30초 뒤 자동 저장)'; clearTimeout(touchT); touchT=setTimeout(()=>{ touchT=0; touch(); }, 350); }
 document.addEventListener('focusout', e=>{ if(touchT && e.target.closest?.('#callForm, #taskList')) setTimeout(()=>{ if(touchT) touch(); }, 0); });
 // 과업 추가 · 체크 · 마감일 · 빼기
+// ▣ js/personal/02-tasks.js — 추후 과업(추가 · 체크 · 마감일 · 담당 · 순서 · 그리기) · 저장된 통화를 칸으로 되돌리기(fromItem)
 // ===================== 추후 과업 (단체 화면과 같은 모양 · 동작) =====================
 // 순서: 마감일이 빠른 순, 같으면 최근에 추가한 것이 위. 직접 옮긴 과업(ordSet)은 그 순서 그대로, 끝난 과업은 맨 아래 한 줄로(자세히 ▾)
 // 세부 과제가 있으면 모두 체크될 때 완료. 이미 저장한 통화면 체크 · 순서 · 마감일 · 세부 과제 · 메모(칸을 벗어날 때)는 바로 저장
@@ -243,6 +246,7 @@ function toItem(f=form, base=cur){
     history: JSON.stringify({...h, h:h.h||[], eds:[...new Set([...(Array.isArray(h.eds)?h.eds:[]), base&&base.owner, user.name].map(s=>String(s||'').trim()).filter(Boolean))], tasks:f.tasks, cat:f.cat||'', channel:f.channel||'', product:f.product||'', mail:String(f.mail||'').trim(), reportTo:f.reportTo||'', reserved:f.reserved||''}) };
 }
 function fromItem(r){ let h={}; try{ h=JSON.parse(r.history||'{}')||{}; }catch(_){} return { cat:h.cat||'', channel:h.channel||'', reportTo:h.reportTo||'', reserved:h.reserved||'', name:r.contact||'', phone:r.phone||'', email:r.email||'', date:String(r.date||'').slice(0,10), people:r.people||'', product:h.product||'', mail:h.mail||'', note:r.note||'', tasks:tasksOfItem(r).map(t=>({...t})) }; }
+// ▣ js/personal/03-kind-copy-paste.js — 구분 · 예약 여부 칩 · 카카오톡 보고용 글자 복사 · 전산 예약 정보 붙여넣기(parseAdminText) · 통화 열기(openItem)
 // ===================== 구분 · 예약 여부 (하나 고르기, 다시 누르면 해제) =====================
 // 구분: 처음엔 기본(예약취소 · 결제링크 · 기타문의). ＋로 추가 · 칩의 ×로 삭제(기본도 삭제 가능) → 공유 기록 한 줄(id pcats, 통화 구분 '개인구분')에 전체 목록으로 저장 → 모든 사람 화면에 같게
 //  (예전 저장 모양 {cats:[추가한 것]} 은 기본 + 추가로 읽음, 새 모양은 {cats:[전체], full:true})
@@ -400,6 +404,7 @@ document.addEventListener('keydown', e=>{ if(e.altKey && !e.ctrlKey && (e.key===
 window.addEventListener('beforeunload', e=>{ if(isDirty()){ e.preventDefault(); e.returnValue=''; } });
 function openItem(id){ const r=shown().find(x=>x.id===id); if(!r) return; if(cur && cur.id===id){ endStart(); return; } if(isDirty() && !confirm('저장하지 않은 내용이 있습니다. 버리고 이 기록을 열까요?')) return; endStart(); clearTimeout(autoT); lastAuto=null; cur=r; form=fromItem(r); reportShown=form.reportTo||''; saved=JSON.stringify(form); startedAt=null; paintForm(true); window.scrollTo({top:0, behavior:'smooth'}); }
 
+// ▣ js/personal/04-lists.js — 목록: 추후 과업(모든 개인고객 통화) · 최근 통화 · 통화 기록 전체 창(검색 · 삭제된 통화)
 // ===================== 목록: 추후 과업(모든 개인고객 통화) · 최근 통화 =====================
 const shown = () => { const m=new Map(items.map(x=>[x.id,x])); pending.forEach(p=>{ if(p.action==='put') m.set(p.item.id,p.item); else m.delete(p.id); }); return [...m.values()]; };
 function rowHTML(r){
@@ -518,6 +523,7 @@ $('#allSearch').addEventListener('input', renderAll);
 $('#allPast').onclick=()=>{ allPast=!allPast; renderAll(); };
 $('#allCols').addEventListener('click', e=>{ const del=e.target.closest('[data-pdel]'); if(del){ openPdel(del.dataset.pdel); return; } const tr=e.target.closest('tr[data-id]'); if(!tr) return; $('#allModal').hidden=true; openItem(tr.dataset.id); });
 
+// ▣ js/personal/05-due-start.js — 마감이 된 추후 과업 알림 창 · ?open= 으로 통화 열기 · 첫 화면(전화번호로 먼저 찾기) · 삭제 확인 · 단체고객 응대로 변경 · 저장 안 한 변경 표시(노란 점)
 // ===================== 마감이 된 추후 과업 알림: 오전 8시 · 11시 · 오후 1시 · 5시 =====================
 // 그 시각이 지나고 처음 화면을 볼 때 (시각마다 한 번, 단체 화면과 같은 기록이라 두 화면에서 두 번 뜨지 않음). 내 개인고객 과업 + 내가 영업 담당인 단체 과업
 const TASK_SLOT_LS='sayuwon_task_slot', QUIET_MS=30*60e3;   // 알림 시각 = 나의 할일 설정(SY_ALERT · js/common.js · 2026-11-25) · 알림은 따로 뜨는 창(group.html?alert=1) · 끝내 안 열리면 이 화면 팝업
@@ -680,6 +686,7 @@ function paintDirtyDots(){
 }
 document.addEventListener('input', e=>{ if(e.target.closest && (e.target.closest('#taskList') || e.target.closest('#callForm'))) setTimeout(paintDirtyDots, 60); });
 setInterval(()=>{ if(!document.hidden) flush(); }, 30000); window.addEventListener('focus', ()=>flush());   // 30초마다 · 이 창으로 돌아오면 최신 기록 (다른 사람 · 다른 창에서 끝낸 과업이 바로 보이게, 2026-11-18)
+// ▣ js/personal/06-ment.js — 전화응대 멘트(찾기 · 체크 → 추후 과업) · 머리줄 「알림」 → 알림 관리 창
 // ===== 전화응대 멘트 (2026-12-05 · 운영팀 「추후과업 아래에 전화응대 멘트 · 어떤 멘트를 체크하면 바로 추후과업에 반영 · 검색하고 체크 · 1개 이상 · 과업마다 넣을 추후과업은 알림에」) =====
 //  목록 = 전화응대 멘트 화면과 같은 자료(기록 줄 mentdb · 같이 받는 목록에서 읽음 · 멘트 화면에서 고치면 여기에도) · 찾기 칸 + 체크 칸
 //  체크 → 이 고객(통화)의 추후 과업 하나 {ment:멘트 id, auto:1, list:'@personal'} · 체크를 풀면 그 멘트의 안 끝난 과업을 뺌 · 체크 상태 = 그 멘트 과업이 이 통화에 있나

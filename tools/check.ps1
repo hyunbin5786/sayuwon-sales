@@ -1,6 +1,6 @@
 ﻿# 지금 상태 한눈에 보기 — 일을 시작할 때 맨 먼저 돌림 (CLAUDE.md 2절 · 개발-시작하기.md 4절). 아무것도 바꾸지 않음 (git fetch 만 함)
 #   실행:  powershell -ExecutionPolicy Bypass -File tools\check.ps1
-#   보는 것: Git · 저장에 남을 이름 · 브랜치 · 저장 안 한 수정 · test 와 main 의 차이 · 백업 · 내 로그인 · 열쇠 · 두 서버 · 합친 파일(js/group.js) · ?v= · 코드 지도
+#   보는 것: Git · 저장에 남을 이름 · 브랜치 · 저장 안 한 수정 · test 와 main 의 차이 · 백업 · 내 로그인 · 열쇠 · 두 서버 · 합친 파일(js/○○.js = js/○○/ 의 조각) · ?v= · 코드 지도
 #   끝에 「먼저 할 일」을 적어 줌.  종료 코드: 0 = 바로 일해도 됨 · 3 = 먼저 할 일이 있음
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}   # 한글 출력이 어디서 돌려도 깨지지 않게
 $ErrorActionPreference = 'Stop'
@@ -64,7 +64,8 @@ if ($apiCode) {
 ''
 # ---- 코드가 서로 맞는지 ----
 $out = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'build.ps1') -Check 2>$null
-if ($LASTEXITCODE -eq 0) { Row '합친 파일' $OK 'js/group.js = js/group/*.js' } else { Row '합친 파일' $NO 'js/group.js 가 js/group/*.js 와 다름'; $todo.Add('단체 화면 소스를 합칩니다:  powershell -ExecutionPolicy Bypass -File tools\build.ps1') }
+$merged = (@(Get-ChildItem (Join-Path $root 'js') -Directory | Where-Object { @(Get-ChildItem $_.FullName -Filter '*.js' | Where-Object { $_.Name -match '^\d\d-' }).Count } | Sort-Object Name | ForEach-Object { $_.Name }) -join ' · ')
+if ($LASTEXITCODE -eq 0) { Row '합친 파일' $OK "조각과 같음 (js/○○.js = js/○○/*.js — $merged)" } else { Row '합친 파일' $NO ('조각과 다른 합친 파일이 있음: ' + ((@($out) | Where-Object { $_ -match '다릅니다' } | ForEach-Object { ($_ -split ' ')[0] }) -join ' · ')); $todo.Add('조각을 합칩니다 (합친 js/○○.js 를 직접 고쳤다면 그 수정을 js/○○/ 의 조각으로 옮긴 뒤):  powershell -ExecutionPolicy Bypass -File tools\build.ps1') }
 $vs = @{}; foreach ($f in (git -C $root -c core.quotepath=off ls-files '*.html')) { foreach ($m in [regex]::Matches([IO.File]::ReadAllText((Join-Path $root $f)), '\?v=(\d{8}[a-z0-9]*)')) { $vs[$m.Groups[1].Value] = 1 } }
 if ($vs.Count -le 1) { Row '?v= 값' $OK ("모든 화면이 같은 값 (" + (@($vs.Keys) -join '') + ")") } else { Row '?v= 값' $IN ("화면마다 다름: " + ((@($vs.Keys) | Sort-Object) -join ' · ') + ' → tools\bump.ps1 로 맞춤') }
 $out = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'map.ps1') -Check 2>$null

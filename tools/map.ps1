@@ -31,7 +31,7 @@ $L.Add('# 코드 지도')
 $L.Add('')
 $L.Add('> **자동으로 만든 문서입니다. 직접 고치지 않습니다.** 코드에서 뽑아 `tools\map.ps1` 이 다시 만듭니다 (화면 · JS · CSS 파일을 더하거나 뺐을 때, 서버 동작 · DB 표를 더했을 때). 설명 글은 각 파일 맨 위 주석 첫 줄입니다 — 설명을 고치려면 그 파일의 첫 줄을 고칩니다.')
 $L.Add('')
-$L.Add('목차: [1. 화면이 읽는 파일](#1-화면이-읽는-파일) · [2. JS 파일](#2-js-파일) · [3. 단체 화면 소스](#3-단체-화면-소스-jsgroup) · [4. CSS 파일](#4-css-파일) · [5. 서버 동작](#5-서버-동작-cloudflareworkerjs) · [6. DB 표](#6-db-표) · [7. 도구](#7-도구-tools)')
+$L.Add('목차: [1. 화면이 읽는 파일](#1-화면이-읽는-파일) · [2. JS 파일](#2-js-파일) · [3. 합쳐 만드는 파일의 조각](#3-합쳐-만드는-파일의-조각-js) · [4. CSS 파일](#4-css-파일) · [5. 서버 동작](#5-서버-동작-cloudflareworkerjs) · [6. DB 표](#6-db-표) · [7. 도구](#7-도구-tools)')
 $L.Add('')
 
 # ---- 1. 화면 ----
@@ -74,16 +74,20 @@ foreach ($f in $jsFiles) {
 }
 $L.Add('')
 
-# ---- 3. 단체 화면 소스 ----
-$L.Add('## 3. 단체 화면 소스 (`js/group/`)')
+# ---- 3. 합쳐 만드는 파일의 조각 (js/○○/NN-*.js → js/○○.js · tools\build.ps1) ----
+$L.Add('## 3. 합쳐 만드는 파일의 조각 (`js/○○/`)')
 $L.Add('')
-$L.Add('이 파일들을 이름 순서대로 이어 붙인 것이 `js/group.js` 입니다 (`tools\build.ps1`). **고치는 곳은 여기, `js/group.js` 는 직접 고치지 않습니다.** 파일 순서 · 번호는 바꾸지 않습니다.')
+$L.Add('큰 파일은 조각으로 나뉘어 있습니다. 폴더 안의 파일들을 이름 순서대로 이어 붙인 것이 화면이 읽는 `js/○○.js` 입니다 (`tools\build.ps1`). **고치는 곳은 조각, 합친 `js/○○.js` 는 직접 고치지 않습니다.** 파일 순서 · 번호는 바꾸지 않습니다.')
 $L.Add('')
-$L.Add('| 파일 | 크기 | 맨 위 설명 |')
-$L.Add('|---|---|---|')
-foreach ($f in (Get-ChildItem -LiteralPath (Join-Path $root 'js\group') -Filter '*.js' -File | Sort-Object Name)) { $L.Add('| `' + (Rel $f.FullName) + '` | ' + (Size $f.FullName) + ' | ' + (Cell (Head-Line $f.FullName)) + ' |') }
-$L.Add('')
-
+foreach ($d in (Get-ChildItem -LiteralPath (Join-Path $root 'js') -Directory | Sort-Object Name)) {
+  $parts = @(Get-ChildItem -LiteralPath $d.FullName -Filter '*.js' -File | Where-Object { $_.Name -match '^\d\d-' } | Sort-Object Name); if (-not $parts.Count) { continue }
+  $L.Add('**`js/' + $d.Name + '.js`** ← `js/' + $d.Name + '/` (조각 ' + $parts.Count + '개)')
+  $L.Add('')
+  $L.Add('| 파일 | 크기 | 맨 위 설명 |')
+  $L.Add('|---|---|---|')
+  foreach ($f in $parts) { $L.Add('| `' + (Rel $f.FullName) + '` | ' + (Size $f.FullName) + ' | ' + (Cell (Head-Line $f.FullName)) + ' |') }
+  $L.Add('')
+}
 # ---- 4. CSS ----
 $L.Add('## 4. CSS 파일')
 $L.Add('')
