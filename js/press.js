@@ -342,7 +342,8 @@
     if(!t.classList.contains('pn-q')) return; const c=candOf(t); if(!c) return; const pick=t.closest('.pn-pick');
     pick.querySelector('.pn-opts').innerHTML=pickOpts(c, repsFor(c, t.value), ''); pick.querySelector('.pn-new').hidden=true; });
   NM.addEventListener('change', e=>{ const t=e.target; if(t.id==='newsAll'){ paintNews(); return; }
-    if(t.type==='radio'){ const pick=t.closest('.pn-pick'); if(pick) pick.querySelector('.pn-new').hidden = t.value!=='+'; } });
+    if(t.type==='radio'){ const pick=t.closest('.pn-pick'); if(pick){ pick.querySelector('.pn-new').hidden = t.value!=='+';
+      const qv=pick.querySelector('.pn-q').value.trim(); if(t.value==='+' && qv) pick.querySelector('.pn-nn').value=qv; } } });   // 찾던 말을 이름 칸에 (2026-12-10)
   function openNews(){ paintNews(); NM.hidden=false; setTimeout(()=>NM.querySelector('section').focus(), 0); }
   $('#newsBtn').onclick=openNews;
   NM.querySelector('.win-x').onclick=()=>{ NM.hidden=true; };

@@ -87,7 +87,8 @@
   function closeEdit(){ M.hidden=true; cur=null; eWho=[]; F.innerHTML=''; $('#eSave').classList.remove('dirty'); }
   F.addEventListener('input', e=>{ if(e.target.classList.contains('pn-nm')) catAuto(); if(e.target.classList.contains('pn-nc')) delete e.target.dataset.auto; if(e.target.classList.contains('pn-q')) F.querySelector('.pn-opts').innerHTML=optsHTML(reps(e.target.value)); eDirty(); });
   F.addEventListener('change', e=>{ const t=e.target;
-    if(t.name==='ePid'){ if(t.value==='+'){ F.querySelector('.pn-new').hidden=false; catAuto(); F.querySelector('.pn-nn').focus(); return; }
+    if(t.name==='ePid'){ if(t.value==='+'){ F.querySelector('.pn-new').hidden=false; const qv=F.querySelector('.pn-q').value.trim(); if(qv) F.querySelector('.pn-nn').value=qv;   // 찾던 말을 이름 칸에 (2026-12-10)
+        catAuto(); F.querySelector('.pn-nn').focus(); return; }
       const r=rows.find(x=>x.id===t.value); if(r){ eWho.push({id:r.id, name:String(r.name||''), media:String(r.media||'')}); F.querySelector('.pn-q').value=''; whoPaint(''); } }
     eDirty(); });
   F.addEventListener('click', e=>{ const rm=e.target.closest('[data-rm]');
