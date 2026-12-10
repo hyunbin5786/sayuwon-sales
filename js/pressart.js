@@ -55,7 +55,13 @@
   // 새 기자 칸 (2026-12-09): 이름 · 매체 · 휴대폰 · 이메일 + 매체 구분 · 직위 · 기사 구분 · 메모 — 매체 구분은 리스트에서 같은 매체의 기자가 가진 값(가장 많은 것)으로 저절로 채움(손으로 고치면 그대로 둠)
   const BEATS = ['여행 · 레저','호텔 · 유통','문화 · 공연','미술 · 건축 · 디자인','라이프스타일 · 리빙','패션 · 뷰티','푸드 · 와인','경제 · 산업','사회 · 지역','연예 · 스포츠','정치 · 국제','확인 필요'];   // js/press.js 의 BEATS 와 같은 목록 — 바꾸면 둘 다
   function catOf(media){ const k=SY.key(media||''); if(!k) return ''; const n=new Map(); rows.forEach(r=>{ if(r.cat && SY.key(r.media||'')===k) n.set(r.cat, (n.get(r.cat)||0)+1); }); return [...n.entries()].sort((x,y)=>y[1]-x[1]).map(x=>x[0])[0]||''; }
-  function catAuto(){ const c=F.querySelector('.pn-nc'), m=F.querySelector('.pn-nm'); if(!c || !m) return; if(c.value && !c.dataset.auto) return; const v=catOf(m.value); c.value=v; if(v) c.dataset.auto='1'; else delete c.dataset.auto; }
+  // 기사 구분 자동 (2026-12-10): 같은 매체 기자들이 가장 많이 가진 기사 구분 하나 → 「자동」 · 못 채우면 「AI 대기」 · 사람이 고르면 표시 없음 (js/press.js 에 같은 것)
+  function beatOf(media){ const k=SY.key(media||''); if(!k) return ''; const n=new Map(); rows.forEach(r=>{ if(SY.key(r.media||'')===k) String(r.beat||'').split(',').map(s=>s.trim()).forEach(b=>{ if(b!=='확인 필요' && BEATS.includes(b)) n.set(b, (n.get(b)||0)+1); }); }); return [...n.entries()].sort((x,y)=>y[1]-x[1]).map(x=>x[0])[0]||''; }
+  function tagPaint(){ const c=F.querySelector('.pn-nc'); if(!c) return; F.querySelector('.pn-ct').hidden=!c.dataset.auto; const any=!!F.querySelector('.pn-nb:checked'), au=any && !!F.querySelector('.pr-beats').dataset.auto, tg=F.querySelector('.pn-btg'); tg.hidden=any && !au; tg.textContent=au?'자동':'AI 대기'; tg.classList.toggle('chk', !au); }
+  function catAuto(){ const c=F.querySelector('.pn-nc'), m=F.querySelector('.pn-nm'); if(!c || !m) return;
+    if(!c.value || c.dataset.auto){ const v=catOf(m.value); c.value=v; if(v) c.dataset.auto='1'; else delete c.dataset.auto; }
+    const bb=F.querySelector('.pr-beats'); if(!F.querySelector('.pn-nb:checked') || bb.dataset.auto){ const v=beatOf(m.value); F.querySelectorAll('.pn-nb').forEach(x=>{ x.checked = !!v && x.value===v; }); if(v) bb.dataset.auto='1'; else delete bb.dataset.auto; }
+    tagPaint(); }
   function reps(q){ q=String(q||'').trim(); const a=cur, mk=r=>SY.fuzzy(r.media||'', a.m||''), has=new Set(eWho.map(w=>w.id)); const L=rows.filter(r=>!has.has(r.id));
     if(q) return L.map(r=>[SY.fuzzy([r.name, r.media].join(' '), q), r]).filter(x=>x[0]).sort((x,y)=>y[0]-x[0]).slice(0, 8).map(x=>x[1]);
     if(a.by){ const same=L.filter(r=>SY.key(r.name)===SY.key(a.by)).sort((x,y)=>mk(y)-mk(x)); if(same.length) return same.slice(0, 8); }
@@ -77,20 +83,21 @@
         + `<div class="pn-pick"><input type="search" class="pn-q" placeholder="기자 이름 · 매체로 찾아 달기" aria-label="기자 찾기" data-ime="ko" autocomplete="off"><div class="pn-opts"></div>`
         + `<div class="pn-new" hidden><label class="pr-f"><span>이름</span><input class="pn-nn" value="${esc(a.by||'')}" data-ime="ko" autocomplete="off"></label><label class="pr-f"><span>매체</span><input class="pn-nm" value="${esc(a.m||'')}" data-ime="ko" autocomplete="off"></label>`
           + `<label class="pr-f"><span>휴대폰</span><input class="pn-np" type="tel" data-tel inputmode="tel" autocomplete="off" placeholder="010-0000-0000"></label><label class="pr-f"><span>이메일</span><input class="pn-ne" type="email" autocomplete="off" spellcheck="false"></label>`
-          + `<label class="pr-f"><span>매체 구분</span><input class="pn-nc" data-ime="ko" autocomplete="off"></label><label class="pr-f"><span>직위 · 소속</span><input class="pn-ns" data-ime="ko" autocomplete="off"></label>`
-          + `<div class="pr-f pr-f-beat"><span>기사 구분</span><div class="pr-beats">${BEATS.map(b=>`<label class="pr-bk"><input type="checkbox" class="pn-nb" value="${esc(b)}"><span>${esc(b)}</span></label>`).join('')}</div></div>`
+          + `<label class="pr-f"><span>매체 구분<span class="pr-bt pn-ct" hidden>자동</span></span><input class="pn-nc" data-ime="ko" autocomplete="off"></label><label class="pr-f"><span>직위 · 소속</span><input class="pn-ns" data-ime="ko" autocomplete="off"></label>`
+          + `<div class="pr-f pr-f-beat"><span>기사 구분<span class="pr-bt pn-btg chk">AI 대기</span></span><div class="pr-beats">${BEATS.map(b=>`<label class="pr-bk"><input type="checkbox" class="pn-nb" value="${esc(b)}"><span>${esc(b)}</span></label>`).join('')}</div></div>`
           + `<label class="pr-f pr-f-memo"><span>메모</span><textarea class="pn-nt" rows="2" data-ime="ko"></textarea></label>`
           + `<div class="dm-btns"><button type="button" class="btn sm" data-newgo>더하기</button></div></div></div></div>`
       + (a.st==='on' ? '' : `<label class="pr-f"><span>상태</span><select class="sy-sel" id="e_st"><option value="new"${a.st==='new'?' selected':''}>정하기 전</option><option value="no"${a.st==='no'?' selected':''}>아님</option></select></label>`)
       + `</div>`;
     SY.enhanceDates(F); whoPaint(''); orig=eKey(); eDirty(); $('#eSave').disabled=false; M.hidden=false; M.querySelector('.pr-win').focus(); }
   function closeEdit(){ M.hidden=true; cur=null; eWho=[]; F.innerHTML=''; $('#eSave').classList.remove('dirty'); }
-  F.addEventListener('input', e=>{ if(e.target.classList.contains('pn-nm')) catAuto(); if(e.target.classList.contains('pn-nc')) delete e.target.dataset.auto; if(e.target.classList.contains('pn-q')) F.querySelector('.pn-opts').innerHTML=optsHTML(reps(e.target.value)); eDirty(); });
+  F.addEventListener('input', e=>{ if(e.target.classList.contains('pn-nm')) catAuto(); if(e.target.classList.contains('pn-nc')){ delete e.target.dataset.auto; tagPaint(); } if(e.target.classList.contains('pn-q')) F.querySelector('.pn-opts').innerHTML=optsHTML(reps(e.target.value)); eDirty(); });
   F.addEventListener('change', e=>{ const t=e.target;
     if(t.name==='ePid'){ if(t.value==='+'){ F.querySelector('.pn-new').hidden=false; const qv=F.querySelector('.pn-q').value.trim(); if(qv) F.querySelector('.pn-nn').value=qv;   // 찾던 말을 이름 칸에 (2026-12-10)
         catAuto(); F.querySelector('.pn-nn').focus(); return; }
       const r=rows.find(x=>x.id===t.value); if(r){ eWho.push({id:r.id, name:String(r.name||''), media:String(r.media||'')}); F.querySelector('.pn-q').value=''; whoPaint(''); } }
     eDirty(); });
+  F.addEventListener('change', e=>{ if(e.target.classList.contains('pn-nb')){ delete e.target.closest('.pr-beats').dataset.auto; tagPaint(); } });
   F.addEventListener('click', e=>{ const rm=e.target.closest('[data-rm]');
     if(rm){ eWho.splice(+rm.dataset.rm, 1); whoPaint(); eDirty(); return; }
     if(e.target.closest('[data-newgo]')){ const g=c=>F.querySelector(c).value.trim(), name=g('.pn-nn'), media=g('.pn-nm'); if(!name && !media){ toast('이름이나 매체를 적어 주세요.'); return; }
@@ -98,7 +105,7 @@
       const same=rows.find(r=>(em && String(r.email||'').toLowerCase().split(/[\s,;]+/).includes(em)) || (ph.length>=9 && SY.digits(r.phone)===ph) || (nk && r.name && r.media && SY.key(r.media)+'/'+SY.key(r.name)===nk));
       if(same){ if(!eWho.some(w=>w.id===same.id)) eWho.push({id:same.id, name:String(same.name||''), media:String(same.media||'')}); toast('이미 있는 기자라 그 기자로 달았습니다.'); }
       else eWho.push({id:'', name, media, phone:g('.pn-np'), email:g('.pn-ne'), cat:g('.pn-nc'), pos:g('.pn-ns'), memo:g('.pn-nt'), beat:[...F.querySelectorAll('.pn-nb:checked')].map(x=>x.value).join(', ')});
-      F.querySelectorAll('.pn-new input:not([type=checkbox]), .pn-new textarea').forEach(x=>{ x.value=''; }); F.querySelectorAll('.pn-nb').forEach(x=>{ x.checked=false; }); delete F.querySelector('.pn-nc').dataset.auto;
+      F.querySelectorAll('.pn-new input:not([type=checkbox]), .pn-new textarea').forEach(x=>{ x.value=''; }); F.querySelectorAll('.pn-nb').forEach(x=>{ x.checked=false; }); delete F.querySelector('.pn-nc').dataset.auto; delete F.querySelector('.pr-beats').dataset.auto; tagPaint();
       F.querySelector('.pn-q').value=''; whoPaint(''); eDirty(); } });
   M.addEventListener('click', e=>{ if(e.target.closest('.win-x')) closeEdit(); });
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !M.hidden) closeEdit(); });

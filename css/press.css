@@ -23,6 +23,7 @@ main.press-main{display:block;max-width:none}
 .pr-t td.c-beat{min-width:120px}
 .pr-bt{display:inline-block;margin:0 4px 3px 0;padding:1px 8px;border-radius:var(--r-pill);background:var(--pine-soft);color:var(--pine);font-size:var(--fs-12);font-weight:600;white-space:nowrap}
 .pr-bt.chk{background:var(--amber-soft);color:var(--amber)}
+.pr-f>span>.pr-bt{margin:0 0 0 6px} .pr-bt[hidden]{display:none}   /* 칸 이름 옆 「자동」 · 「AI 대기」 (2026-12-10) */
 .pr-t td.c-cat{white-space:nowrap}
 .pr-t td.c-media{min-width:110px;font-weight:600}
 .pr-t td.c-name{min-width:70px;font-weight:600;white-space:nowrap}

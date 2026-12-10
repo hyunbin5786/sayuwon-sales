@@ -53,7 +53,8 @@
   // 겹침 = 같은 이메일이 두 줄 넘게 (메일 주소 복사는 어차피 한 번만)
   function dupCount(){ const m=new Map(); rows.forEach(r=>emailOf(r).forEach(e=>m.set(e,(m.get(e)||0)+1))); return m; }
   const isDup = (r, cnt) => emailOf(r).some(e=>cnt.get(e)>1);
-  const beatTags = r => beatsOf(r).map(b=>`<span class="pr-bt${b==='확인 필요'?' chk':''}">${esc(b)}</span>`).join('');
+  // 새 기자인데 기사 구분이 비었으면 「AI 대기」 (2026-12-10) — Claude Code 에 「새 기자 정보 채워 줘」라고 하면 검색해서 채우는 대상
+  const beatTags = r => beatsOf(r).map(b=>`<span class="pr-bt${b==='확인 필요'?' chk':''}">${esc(b)}</span>`).join('') || (r.list==='새 기사' ? '<span class="pr-bt chk">AI 대기</span>' : '');
   const artBtn = r => { const n=artsOf(r).length; return n ? `<button type="button" class="btn sm" data-arts="${esc(r.id)}">기사 ${n}</button>` : ''; };
   function render(){
     if(!loaded) return;
@@ -306,11 +307,15 @@
       + `<div class="pn-opts">${pickOpts(c, R, pre)}</div>`
       + `<div class="pn-new" ${pre==='+'?'':'hidden'}><label class="pr-f"><span>이름</span><input class="pn-nn" value="${esc(c.by||'')}" data-ime="ko" autocomplete="off"></label><label class="pr-f"><span>매체</span><input class="pn-nm" value="${esc(c.m||'')}" data-ime="ko" autocomplete="off"></label>`
         + `<label class="pr-f"><span>휴대폰</span><input class="pn-np" type="tel" data-tel inputmode="tel" autocomplete="off" placeholder="010-0000-0000"></label><label class="pr-f"><span>이메일</span><input class="pn-ne" type="email" autocomplete="off" spellcheck="false"></label>`
-        + `<label class="pr-f"><span>매체 구분</span><input class="pn-nc" value="${esc(catOf(c.m))}" ${catOf(c.m)?'data-auto="1" ':''}data-ime="ko" autocomplete="off"></label><label class="pr-f"><span>직위 · 소속</span><input class="pn-ns" data-ime="ko" autocomplete="off"></label>`
-        + `<div class="pr-f pr-f-beat"><span>기사 구분</span><div class="pr-beats">${BEATS.map(b=>`<label class="pr-bk"><input type="checkbox" class="pn-nb" value="${esc(b)}"><span>${esc(b)}</span></label>`).join('')}</div></div>`
+        + `<label class="pr-f"><span>매체 구분<span class="pr-bt pn-ct"${catOf(c.m)?'':' hidden'}>자동</span></span><input class="pn-nc" value="${esc(catOf(c.m))}" ${catOf(c.m)?'data-auto="1" ':''}data-ime="ko" autocomplete="off"></label><label class="pr-f"><span>직위 · 소속</span><input class="pn-ns" data-ime="ko" autocomplete="off"></label>`
+        + `<div class="pr-f pr-f-beat"><span>기사 구분<span class="pr-bt pn-btg${beatOf(c.m)?'':' chk'}">${beatOf(c.m)?'자동':'AI 대기'}</span></span><div class="pr-beats"${beatOf(c.m)?' data-auto="1"':''}>${BEATS.map(b=>`<label class="pr-bk"><input type="checkbox" class="pn-nb" value="${esc(b)}"${b===beatOf(c.m)?' checked':''}><span>${esc(b)}</span></label>`).join('')}</div></div>`
         + `<label class="pr-f pr-f-memo"><span>메모</span><textarea class="pn-nt" rows="2" data-ime="ko"></textarea></label></div>`
       + `<div class="dm-btns"><button type="button" class="btn sm" data-ncancel>취소</button><button type="button" class="btn sm primary" data-ngo>추가</button></div>`; }
   // 새 기자 칸의 매체 구분 = 리스트에서 같은 매체의 기자가 가진 값(가장 많은 것)으로 저절로 · 손으로 고치면 그대로 둠 (2026-12-10 · 사유원 기사 화면 js/pressart.js 와 같은 방식)
+  // 기사 구분 자동 (2026-12-10): 같은 매체 기자들이 가장 많이 가진 기사 구분 하나 → 「자동」 · 못 채우면 「AI 대기」 · 사람이 고르면 표시 없음 (js/pressart.js 에 같은 것)
+  function beatOf(media){ const k=SY.key(media||''); if(!k) return ''; const n=new Map(); rows.forEach(r=>{ if(SY.key(r.media||'')===k) beatsOf(r).forEach(b=>{ if(b!=='확인 필요' && BEATS.includes(b)) n.set(b, (n.get(b)||0)+1); }); }); return [...n.entries()].sort((x,y)=>y[1]-x[1]).map(x=>x[0])[0]||''; }
+  function beatAuto(box){ const bb=box.querySelector('.pr-beats'); if(box.querySelector('.pn-nb:checked') && !bb.dataset.auto) return; const v=beatOf(box.querySelector('.pn-nm').value); box.querySelectorAll('.pn-nb').forEach(x=>{ x.checked = !!v && x.value===v; }); if(v) bb.dataset.auto='1'; else delete bb.dataset.auto; }
+  function tagPaint(box){ box.querySelector('.pn-ct').hidden=!box.querySelector('.pn-nc').dataset.auto; const any=!!box.querySelector('.pn-nb:checked'), au=any && !!box.querySelector('.pr-beats').dataset.auto, tg=box.querySelector('.pn-btg'); tg.hidden=any && !au; tg.textContent=au?'자동':'AI 대기'; tg.classList.toggle('chk', !au); }
   function catOf(media){ const k=SY.key(media||''); if(!k) return ''; const n=new Map(); rows.forEach(r=>{ if(r.cat && SY.key(r.media||'')===k) n.set(r.cat, (n.get(r.cat)||0)+1); }); return [...n.entries()].sort((x,y)=>y[1]-x[1]).map(x=>x[0])[0]||''; }
   const pickOpts = (c, R, pre) => R.map(r=>`<label class="pn-o"><input type="radio" name="pn_${esc(c.id)}" value="${esc(r.id)}"${pre===r.id?' checked':''}><span><b>${esc(r.name||'(이름 없음)')}</b> ${esc(r.media||'')}${artsOf(r).length?` <small>기사 ${artsOf(r).length}</small>`:''}</span></label>`).join('')
     + `<label class="pn-o"><input type="radio" name="pn_${esc(c.id)}" value="+"${pre==='+'?' checked':''}><span>새 기자로 추가</span></label>`;
@@ -337,11 +342,12 @@
     if(t.closest('[data-nundo]')){ newsSet(c, ''); return; }
     if(t.closest('[data-ngo]')){ newsAdd(c, li); } });
   NM.addEventListener('input', e=>{ const t=e.target;
-    if(t.classList.contains('pn-nc')){ delete t.dataset.auto; return; }
-    if(t.classList.contains('pn-nm')){ const cc=t.closest('.pn-new').querySelector('.pn-nc'); if(!cc.value || cc.dataset.auto){ const v=catOf(t.value); cc.value=v; if(v) cc.dataset.auto='1'; else delete cc.dataset.auto; } return; }
+    if(t.classList.contains('pn-nc')){ delete t.dataset.auto; tagPaint(t.closest('.pn-new')); return; }
+    if(t.classList.contains('pn-nm')){ const cc=t.closest('.pn-new').querySelector('.pn-nc'); if(!cc.value || cc.dataset.auto){ const v=catOf(t.value); cc.value=v; if(v) cc.dataset.auto='1'; else delete cc.dataset.auto; } beatAuto(t.closest('.pn-new')); tagPaint(t.closest('.pn-new')); return; }
     if(!t.classList.contains('pn-q')) return; const c=candOf(t); if(!c) return; const pick=t.closest('.pn-pick');
     pick.querySelector('.pn-opts').innerHTML=pickOpts(c, repsFor(c, t.value), ''); pick.querySelector('.pn-new').hidden=true; });
   NM.addEventListener('change', e=>{ const t=e.target; if(t.id==='newsAll'){ paintNews(); return; }
+    if(t.classList.contains('pn-nb')){ delete t.closest('.pr-beats').dataset.auto; tagPaint(t.closest('.pn-new')); return; }
     if(t.type==='radio'){ const pick=t.closest('.pn-pick'); if(pick){ pick.querySelector('.pn-new').hidden = t.value!=='+';
       const qv=pick.querySelector('.pn-q').value.trim(); if(t.value==='+' && qv) pick.querySelector('.pn-nn').value=qv; } } });   // 찾던 말을 이름 칸에 (2026-12-10)
   function openNews(){ paintNews(); NM.hidden=false; setTimeout(()=>NM.querySelector('section').focus(), 0); }
