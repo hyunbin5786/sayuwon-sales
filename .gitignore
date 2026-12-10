@@ -7,3 +7,4 @@ data/
 tools/backup-config.json
 tools/my-login.json
 tools/test-sync-key.txt
+tools/cf-deploy.json
