@@ -93,7 +93,10 @@
   F.addEventListener('click', e=>{ const rm=e.target.closest('[data-rm]');
     if(rm){ eWho.splice(+rm.dataset.rm, 1); whoPaint(); eDirty(); return; }
     if(e.target.closest('[data-newgo]')){ const g=c=>F.querySelector(c).value.trim(), name=g('.pn-nn'), media=g('.pn-nm'); if(!name && !media){ toast('이름이나 매체를 적어 주세요.'); return; }
-      eWho.push({id:'', name, media, phone:g('.pn-np'), email:g('.pn-ne'), cat:g('.pn-nc'), pos:g('.pn-ns'), memo:g('.pn-nt'), beat:[...F.querySelectorAll('.pn-nb:checked')].map(x=>x.value).join(', ')});
+      const em=g('.pn-ne').toLowerCase(), ph=SY.digits(g('.pn-np')), nk=name && media ? SY.key(media)+'/'+SY.key(name) : '';   // 이미 있는 기자와 이메일 · 휴대폰 · 매체+이름이 같으면 새로 만들지 않고 그 기자로 (2026-12-10)
+      const same=rows.find(r=>(em && String(r.email||'').toLowerCase().split(/[\s,;]+/).includes(em)) || (ph.length>=9 && SY.digits(r.phone)===ph) || (nk && r.name && r.media && SY.key(r.media)+'/'+SY.key(r.name)===nk));
+      if(same){ if(!eWho.some(w=>w.id===same.id)) eWho.push({id:same.id, name:String(same.name||''), media:String(same.media||'')}); toast('이미 있는 기자라 그 기자로 달았습니다.'); }
+      else eWho.push({id:'', name, media, phone:g('.pn-np'), email:g('.pn-ne'), cat:g('.pn-nc'), pos:g('.pn-ns'), memo:g('.pn-nt'), beat:[...F.querySelectorAll('.pn-nb:checked')].map(x=>x.value).join(', ')});
       F.querySelectorAll('.pn-new input:not([type=checkbox]), .pn-new textarea').forEach(x=>{ x.value=''; }); F.querySelectorAll('.pn-nb').forEach(x=>{ x.checked=false; }); delete F.querySelector('.pn-nc').dataset.auto;
       F.querySelector('.pn-q').value=''; whoPaint(''); eDirty(); } });
   M.addEventListener('click', e=>{ if(e.target.closest('.win-x')) closeEdit(); });

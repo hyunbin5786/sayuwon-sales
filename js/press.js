@@ -95,7 +95,7 @@
       + f('phone', '휴대폰', `type="tel" data-tel inputmode="tel" autocomplete="off" placeholder="010-0000-0000"`) + f('email', '이메일', `type="email" autocomplete="off" spellcheck="false"`)
       + `<label class="pr-f pr-f-memo"><span>메모</span><textarea id="${p}_memo" rows="3" data-ime="ko">${esc(r.memo||'')}</textarea></label>`
       + `<div class="pr-f pr-f-arts"><span>사유원 기사</span><div class="pr-arts" data-artbox="${p}">${artsOf(r).map(artRow).join('')}</div><div><button type="button" class="btn sm" data-artadd="${p}">＋ 기사 추가</button></div></div>`
-      + `</div><p class="err" id="${p}_err"></p>`; }
+      + `</div><div class="pr-dup"><p class="err" id="${p}_err"></p><button type="button" class="btn sm" data-dupgo="${p}" hidden>이 기자의 기사로 넣기</button></div>`; }
   // 기사 한 줄 (제목 · 주소 · 날짜 · 열기 · 빼기) — 매체 · 어떻게 들어왔는지는 줄에 실어 둠 (2026-12-07)
   const artRow = a => { a=a||{}; return `<div class="pr-art" data-m="${esc(a.m||'')}" data-src="${esc(a.src||'직접')}"><input class="pr-a-t" value="${esc(a.t||'')}" placeholder="기사 제목" aria-label="기사 제목" data-ime="ko" autocomplete="off"><input class="pr-a-u" type="url" value="${esc(a.u||'')}" placeholder="https://" aria-label="기사 주소" autocomplete="off" spellcheck="false"><input type="date" class="pr-a-d" value="${esc(a.d||'')}" data-ph="날짜" aria-label="기사 날짜">${a.u ? SY.openIcon('target="_blank" rel="noopener noreferrer"', {href:a.u, label:'기사 열기', sm:1}) : '<span></span>'}<button type="button" class="btn sm" data-artdel>빼기</button></div>`; };
   const artsVal = p => { const box=document.querySelector(`[data-artbox="${p}"]`), out=[], seen=new Set(); if(!box) return '';
@@ -110,7 +110,15 @@
     o.beat=[...document.querySelectorAll(`[data-beat="${p}"]:checked`)].map(x=>x.value).join(', '); o.arts=artsVal(p); return o; };
   // 적는 동안 이미 있는 사람인지 알림 (막지는 않음 — 「추가」 · 「저장」 때 한 번 더 물음)
   function dupMsg(p, skipId){ const r=formVal(p), d=dupOf(r, dupIndex(rows), skipId), el=document.getElementById(p+'_err');
-    if(el) el.textContent = d ? `이미 있는 기자와 ${d.why}이(가) 같습니다: ${who(d.o)}` : ''; return d; }
+    if(el) el.textContent = d ? `이미 있는 기자와 ${d.why}이(가) 같습니다: ${who(d.o)}` : '';
+    const b=document.querySelector(`[data-dupgo="${p}"]`); if(b) b.hidden = !(d && skipId==null && r.arts);   // 새로 추가하는 창에서 기사를 적었을 때만 — 그 기자의 사유원 기사로 넣기 (2026-12-10)
+    return d; }
+  // 이미 있는 기자에게 기사들을 보탬 (같은 주소는 한 번만) → 저장
+  async function artsInto(o, list){ const A=artsOf(o); list.forEach(a=>{ if(!A.some(x=>x.u===a.u)) A.push(a); }); const arts=JSON.stringify(A);
+    await save([{...o, arts, _arts:undefined, _artsRaw:undefined}], '기사 추가'); o.arts=arts; delete o._arts; delete o._artsRaw; }
+  async function dupGo(){ const d=dupMsg('pa'); if(!d) return; if(artsBad('pa')){ toast('기사 주소는 http:// 또는 https:// 로 시작해야 합니다.'); return; }
+    let list=[]; try{ list=JSON.parse(artsVal('pa')||'[]'); }catch(_){ list=[]; } if(!list.length) return;
+    try{ await artsInto(d.o, list); render(); toast(`「${who(d.o)}」의 사유원 기사로 넣었습니다.`); $('#addOneBox').innerHTML=formHTML('pa', {}); aDirty(); $('#pa_media').focus(); }catch(_){} }
 
   // ---------- 입력 창 열고 닫기 (보통 창 .pmodal · × · Esc) ----------
   const EM=$('#editModal'), AM=$('#addModal');
@@ -176,6 +184,7 @@
   function openAdd(){ $('#addOneBox').innerHTML=formHTML('pa', {}); imp=[]; paintImp(); setMode('one'); openM(AM); setTimeout(()=>{ const m=$('#pa_media'); if(m) m.focus(); }, 0); }
   $('#addBtn').onclick=openAdd;
   AM.addEventListener('click', e=>{ const m=e.target.closest('[data-mode]'); if(m){ setMode(m.dataset.mode); return; }
+    if(e.target.closest('[data-dupgo]')){ dupGo(); return; }
     if(e.target.id==='addGo'){ mode==='xl' ? impGo() : addOne(); return; }
     const a=e.target.closest('[data-iall]'); if(a){ const s=imp[+a.dataset.iall], on=a.dataset.on==='1'; s.rows.forEach(r=>{ if(!r.bad) r.on = on ? !r.dup && !r.twin : false; }); paintImp(); } });
   AM.addEventListener('input', e=>{ if(e.target.closest('#addOneBox')){ aDirty(); dupMsg('pa'); } });
@@ -307,11 +316,13 @@
     + `<label class="pn-o"><input type="radio" name="pn_${esc(c.id)}" value="+"${pre==='+'?' checked':''}><span>새 기자로 추가</span></label>`;
   const candOf = el => { const li=el.closest('.pn-i'); return li && (news.items||[]).find(x=>x.id===li.dataset.nid); };
   async function newsSet(c, st, pid){ try{ news=await SY.call({action:'pressNewsSet', id:c.id, st, pid:pid||''}); }catch(e){ toast('저장하지 못했습니다: '+(e.code||e.message)); } newsBtn(); paintNews(); }
-  async function newsAdd(c, li){ const pick=li.querySelector('.pn-pick'), v=(pick.querySelector('input[type=radio]:checked')||{}).value; if(!v){ toast('기자를 골라 주세요.'); return; }
+  async function newsAdd(c, li, fid){ const pick=li.querySelector('.pn-pick'), v=fid || (pick.querySelector('input[type=radio]:checked')||{}).value; if(!v){ toast('기자를 골라 주세요.'); return; }
     const art={u:c.u, t:c.t, m:c.m, d:c.d||'', src:'자동'}, go=pick.querySelector('[data-ngo]'); go.disabled=true;
     try{ let r;
       if(v==='+'){ const name=pick.querySelector('.pn-nn').value.trim(), media=pick.querySelector('.pn-nm').value.trim(); if(!name && !media){ toast('이름이나 매체를 적어 주세요.'); go.disabled=false; return; }
         const minOrd=rows.reduce((m,x)=>Math.min(m, +x.ord||0), 0); const g=k=>pick.querySelector(k).value.trim(); r={list:'새 기사', cat:g('.pn-nc'), media, name, pos:g('.pn-ns'), phone:g('.pn-np'), email:g('.pn-ne'), memo:g('.pn-nt'), beat:[...pick.querySelectorAll('.pn-nb:checked')].map(x=>x.value).join(', '), arts:JSON.stringify([art]), ord:minOrd-1};
+        const dd=dupOf(r, dupIndex(rows));   // 이미 있는 기자와 같으면 새로 만들지 않고 그 기자의 기사로 넣을지 물음 (2026-12-10)
+        if(dd){ go.disabled=false; SY_ask(`이미 있는 기자 <b>${esc(who(dd.o))}</b>와 ${dd.why}이(가) 같습니다.`, '이 기자의 기사로 넣기', ()=>newsAdd(c, li, dd.o.id)); return; }
         const ids=await save([r], '기자 추가'); r.id=ids[0]; r.by=user.name||''; rows.unshift(r); }
       else { r=rows.find(x=>x.id===v); if(!r){ go.disabled=false; return; } const A=artsOf(r).filter(a=>a.u!==c.u).concat([art]), arts=JSON.stringify(A);
         await save([{...r, arts, _arts:undefined, _artsRaw:undefined}], '기사 추가'); r.arts=arts; }

@@ -70,6 +70,9 @@ main.press-main{display:block;max-width:none}
 .pn-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 6px}
 .pn-bar label{display:inline-flex;gap:4px;align-items:center}
 .pn-bar .err{margin:0}
+.pr-dup{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 0}
+.pr-dup .err{margin:0}
+.pr-dup:has(.err:empty){display:none}
 .pn-list{list-style:none;margin:0;padding:0;max-height:64vh;overflow:auto}
 .pn-list li.empty{text-align:center;color:var(--muted);padding:28px 0}
 .pn-i{padding:8px 0;border-bottom:1px solid var(--gray-92)}
