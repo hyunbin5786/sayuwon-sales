@@ -54,7 +54,7 @@
   function dupCount(){ const m=new Map(); rows.forEach(r=>emailOf(r).forEach(e=>m.set(e,(m.get(e)||0)+1))); return m; }
   const isDup = (r, cnt) => emailOf(r).some(e=>cnt.get(e)>1);
   // 새 기자인데 기사 구분이 비었으면 「AI 대기」 (2026-12-10) — Claude Code 에 「새 기자 정보 채워 줘」라고 하면 검색해서 채우는 대상
-  const beatTags = r => beatsOf(r).map(b=>`<span class="pr-bt${b==='확인 필요'?' chk':''}">${esc(b)}</span>`).join('') || (r.list==='새 기사' ? '<span class="pr-bt chk">AI 대기</span>' : '');
+  const beatTags = r => beatsOf(r).map(b=>`<span class="pr-bt${b==='확인 필요'?' chk':''}">${esc(b)}</span>`).join('') || (r.list==='새 기사' || r.list==='직접 추가' ? '<span class="pr-bt chk">AI 대기</span>' : '');
   const artBtn = r => { const n=artsOf(r).length; return n ? `<button type="button" class="btn sm" data-arts="${esc(r.id)}">기사 ${n}</button>` : ''; };
   function render(){
     if(!loaded) return;
@@ -87,10 +87,11 @@
 
   // ---------- 칸 (직접 추가 · 수정 창이 같이 씀) ----------
   function formHTML(p, r){ r=r||{}; const mine=beatsOf(r), extra=mine.filter(b=>!BEATS.includes(b));
-    const f=(k, lab, attrs)=>`<label class="pr-f pr-f-${k}"><span>${lab}</span><input id="${p}_${k}" value="${esc(r[k]||'')}" ${attrs||'data-ime="ko" autocomplete="off"'}></label>`;
+    const isNew = p==='pa';   // 기자 추가 창에만 「자동」 · 「AI 대기」 (2026-12-10)
+    const f=(k, lab, attrs)=>`<label class="pr-f pr-f-${k}"><span>${lab}${isNew && k==='cat' ? '<span class="pr-bt" id="pa_ctg" hidden>자동</span>' : ''}</span><input id="${p}_${k}" value="${esc(r[k]||'')}" ${attrs||'data-ime="ko" autocomplete="off"'}></label>`;
     const src=String(r.beatsrc||'').split('\n').map(s=>s.trim()).filter(s=>/^https?:\/\//.test(s));
     return `<div class="pr-form">`
-      + `<div class="pr-f pr-f-beat"><span>기사 구분</span><div class="pr-beats">${[...BEATS, ...extra].map(b=>`<label class="pr-bk"><input type="checkbox" data-beat="${p}" value="${esc(b)}"${mine.includes(b)?' checked':''}><span>${esc(b)}</span></label>`).join('')}</div>`
+      + `<div class="pr-f pr-f-beat"><span>기사 구분${isNew ? '<span class="pr-bt chk" id="pa_btg">AI 대기</span>' : ''}</span><div class="pr-beats">${[...BEATS, ...extra].map(b=>`<label class="pr-bk"><input type="checkbox" data-beat="${p}" value="${esc(b)}"${mine.includes(b)?' checked':''}><span>${esc(b)}</span></label>`).join('')}</div>`
       + (src.length ? `<div class="pr-src-links"><span>근거 기사</span>${src.map((u,i)=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" title="${esc(u)}">기사 ${i+1}</a>`).join('')}</div>` : '') + `</div>`
       + f('cat', '매체 구분') + f('media', '매체') + f('name', '이름') + f('pos', '직위 · 소속')
       + f('phone', '휴대폰', `type="tel" data-tel inputmode="tel" autocomplete="off" placeholder="010-0000-0000"`) + f('email', '이메일', `type="email" autocomplete="off" spellcheck="false"`)
@@ -188,8 +189,15 @@
     if(e.target.closest('[data-dupgo]')){ dupGo(); return; }
     if(e.target.id==='addGo'){ mode==='xl' ? impGo() : addOne(); return; }
     const a=e.target.closest('[data-iall]'); if(a){ const s=imp[+a.dataset.iall], on=a.dataset.on==='1'; s.rows.forEach(r=>{ if(!r.bad) r.on = on ? !r.dup && !r.twin : false; }); paintImp(); } });
-  AM.addEventListener('input', e=>{ if(e.target.closest('#addOneBox')){ aDirty(); dupMsg('pa'); } });
-  AM.addEventListener('change', e=>{ if(e.target.closest('#addOneBox')) aDirty(); else onImpChange(e); });
+  // 기자 추가 창: 매체를 적으면 매체 구분 · 기사 구분을 같은 매체 기자들에게서 채움 (2026-12-10 · 새 사유원 기사 창의 새 기자 칸과 같은 규칙)
+  const paBeats = () => [...document.querySelectorAll('[data-beat="pa"]')];
+  function paTags(){ const c=$('#pa_cat'), tg=$('#pa_btg'); if(!c || !tg) return; $('#pa_ctg').hidden=!c.dataset.auto;
+    const any=paBeats().some(x=>x.checked), au=any && !!tg.dataset.auto; tg.hidden=any && !au; tg.textContent=au?'자동':'AI 대기'; tg.classList.toggle('chk', !au); }
+  function paAuto(){ const c=$('#pa_cat'), tg=$('#pa_btg'), md=$('#pa_media').value;
+    if(!c.value || c.dataset.auto){ const v=catOf(md); c.value=v; if(v) c.dataset.auto='1'; else delete c.dataset.auto; }
+    if(!paBeats().some(x=>x.checked) || tg.dataset.auto){ const v=beatOf(md); paBeats().forEach(x=>{ x.checked = !!v && x.value===v; }); if(v) tg.dataset.auto='1'; else delete tg.dataset.auto; } }
+  AM.addEventListener('input', e=>{ const t=e.target; if(t.closest('#addOneBox')){ if(t.id==='pa_cat') delete t.dataset.auto; if(t.id==='pa_media') paAuto(); paTags(); aDirty(); dupMsg('pa'); } });
+  AM.addEventListener('change', e=>{ const t=e.target; if(t.closest('#addOneBox')){ if(t.dataset.beat==='pa'){ delete $('#pa_btg').dataset.auto; paTags(); } aDirty(); } else onImpChange(e); });
   const aDirty = () => { const v=formVal('pa'); $('#addGo').classList.toggle('dirty', mode==='one' ? Object.values(v).some(Boolean) : impPick().length>0); };
   function topLabel(){ const b=$('#addGo'), n=impPick().length; b.textContent = mode==='xl' ? (n ? `넣기 (${n}명)` : '넣기') : '추가'; aDirty(); }
   async function addOne(){ const v=formVal('pa');
