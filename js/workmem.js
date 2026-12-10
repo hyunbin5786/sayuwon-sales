@@ -21,9 +21,9 @@
   const rowOf=n=>D.by[n]||(D.by[n]={});
   const opt=(v, cur, lab)=>`<option value="${esc(v)}"${v===cur ? ' selected' : ''}>${esc(lab)}</option>`;
   const memRows=()=>{ const L=only ? [only] : names.filter(n=>!tf || (tf==='__none' ? !SY_TEAM.of(teamH, n).length : SY_TEAM.of(teamH, n).includes(tf)));
-    return L.length ? L.map(n=>{ const o=D.by[n]||{}, WH={teamPos:D.teamPos, teamOff:D.teamOff}, off=opsWmOff(WH, teamH, n), tp=posName(opsWmTeamPos(WH, teamH, n)), amb=opsWmTeamPosAll(WH, teamH, n).map(posName).filter(Boolean), days=Array.isArray(o.days) ? o.days : DOWS;
+    return L.length ? L.map(n=>{ const o=D.by[n]||{}, WH={teamPos:D.teamPos, teamOff:D.teamOff}, off=opsWmOff(WH, teamH, n), tid=opsWmTeamPos(WH, teamH, n), tp=posName(tid), pin=!!tp && o.pos===tid, amb=opsWmTeamPosAll(WH, teamH, n).map(posName).filter(Boolean), days=Array.isArray(o.days) ? o.days : DOWS;
       return `<tr><td class="wm-n">${esc(n)}</td>`
-        + `<td><select class="sy-sel" data-wmpos="${esc(n)}" aria-label="${esc(n)} 기본 구분"${off ? ' disabled' : ''}>${off ? opt('', '', '근무표에 넣지 않음') : opt('', o.pos||'', tp ? `팀 기본 (${tp})` : amb.length>1 ? `정해 주세요 (${amb.join(' · ')})` : '없음') + POS.map(p=>opt(p.id, o.pos||'', p.name)).join('')}</select></td>`
+        + `<td><select class="sy-sel" data-wmpos="${esc(n)}" aria-label="${esc(n)} 기본 구분"${off ? ' disabled' : ''}>${off ? opt('', '', '근무표에 넣지 않음') : (pin ? '' : opt('', o.pos||'', tp ? tp : amb.length>1 ? `정해 주세요 (${amb.join(' · ')})` : '없음')) + POS.filter(p=>!tp || pin || p.id!==tid).map(p=>opt(p.id, o.pos||'', p.name)).join('')}</select></td>`   // 2026-12-10 운영팀 「팀 기본 (사무실) 말고 그냥 사무실」: 팀 기본을 따르는 선택지(값 '')는 구분 이름만 · 같은 이름이 두 번 나오지 않게 그 구분의 직접 고르기는 목록에서 뺌(값 · 저장은 그대로) · 이미 그 구분으로 직접 정해 둔 사람(pin)은 그 값 그대로 한 번만
         + `<td><select class="sy-sel" data-wmtype="${esc(n)}" aria-label="${esc(n)} 근무유형">${opt('', o.type||'', '고르기')}${D.types.map(t=>opt(t.id, o.type||'', opsWmTypeLab(t))).join('')}</select></td>`
         + `<td><span class="wm-dows">${DOWS.map(w=>`<label class="wm-dw"><input type="checkbox" data-wmday="${esc(n)}|${w}"${days.includes(w) ? ' checked' : ''}><span>${DN[w]}</span></label>`).join('')}</span></td></tr>`; }).join('')
       : '<tr><td colspan="4" class="empty">맞는 멤버가 없습니다.</td></tr>'; };
