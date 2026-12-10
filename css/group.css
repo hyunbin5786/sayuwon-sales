@@ -386,9 +386,14 @@ textarea.readback.said{min-height:56px;background:var(--bg);color:var(--gray-63a
 #trashBody td:nth-child(6){white-space:normal;word-break:keep-all;min-width:180px;max-width:320px}   /* 담당자가 여러 명이면 칸 안에서 줄바꿈 (옆 칸을 덮지 않게 · 2026-11-26) */
 /* 남이 담당인 예약: 잠금 (메모만) */
 .owner-memo{border:1px solid var(--yellow-80a);background:var(--yellow-98a);border-radius:var(--r-8);padding:10px 12px;margin:0 0 12px;font-size:var(--fs-13)}
-.lock-tagbox{margin:0 0 12px}   /* 다른 PC 에서 고치는 중: 줄글 안내는 가운데 창으로 · 여기는 작은 이름표만 (2026-12-10 · js/group/15-lock-popups.js paintLock) */
-.lock-tag{display:inline-flex;align-items:center;max-width:100%;border:1px solid var(--yellow-80a);background:var(--yellow-98a);color:var(--ink);border-radius:var(--r-pill);padding:3px 10px;font:var(--fs-12) var(--sans);font-weight:700;cursor:pointer}
-html body.locked .layout .lock-tagbox #lockTag{cursor:pointer}   /* 잠긴 예약의 「금지」 마우스 규칙보다 먼저 (누르면 안내 창) */
+/* 다른 PC 에서 고치는 중: 줄글 안내는 가운데 창으로 · 작은 이름표만 「예약 내용」 제목 옆에 (줄을 따로 차지하지 않음 · 2026-12-10 · js/group/15-lock-popups.js paintLock) */
+.lock-tag{display:inline-block;max-width:100%;border:1px solid var(--yellow-80a);background:var(--yellow-98a);color:var(--ink);border-radius:var(--r-pill);padding:3px 10px;font:var(--fs-12) var(--sans);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+#lockTag{order:0;flex:1 1 0;min-width:88px;margin:0;padding:0;border:0;background:none;text-align:left;line-height:1;cursor:pointer}   /* 제목과 단계 단추 사이의 남는 자리만 씀 — 자리가 모자라면 이름표가 줄어듦(…) · 단계 단추를 아래 줄로 밀지 않음 */
+#lockTag[hidden]{display:none}
+.form-head.has-lock h2{margin-right:0}
+.form-head.has-lock .stage-head{margin-left:0}
+.form-head .lock-tag{padding:3px 8px}
+html body.locked .layout .form-head #lockTag{cursor:pointer}   /* 잠긴 예약의 「금지」 마우스 규칙보다 먼저 (누르면 안내 창) */
 .owner-memo.mine{border-color:var(--green-80);background:var(--pine-soft)}
 .owner-memo .om-h{font-weight:700;margin-bottom:6px}
 .owner-memo ul{list-style:none;margin:6px 0;padding:0;display:flex;flex-direction:column;gap:4px;max-height:200px;overflow:auto}
