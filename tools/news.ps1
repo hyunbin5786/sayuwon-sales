@@ -12,7 +12,7 @@
 # 보내는 곳: 배포 서버 + 테스트 서버 (서버가 예전 코드면 그 서버는 건너뜀 · 서버가 같은 기사는 한 번만 올림 · 사람이 「추가」 · 「아님」을 정함)
 # 로그인은 tools\my-login.json 의 name · emp (저장소에 올리지 않음 · tools\backup.ps1 과 같은 파일)
 # ※ 매일 자동은 이 PC 의 작업 스케줄러가 돌림 → 이 PC 가 켜져 있을 때만 (꺼져 있었으면 켠 뒤에)
-param([switch]$Setup, [switch]$Status, [switch]$Unregister, [switch]$DryRun, [switch]$SelfTest, [switch]$Deep, [int]$From = 2010, [string]$Add)
+param([switch]$Setup, [switch]$Status, [switch]$Unregister, [switch]$DryRun, [switch]$SelfTest, [switch]$Deep, [int]$From = 2010, [string]$Add, [string]$List)
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
 $ErrorActionPreference = 'Stop'
 $apis = @(@('배포 서버', 'https://sayuwon-api.serendipity5786-9e7.workers.dev/'), @('테스트 서버', 'https://sayuwon-api-test.serendipity5786-9e7.workers.dev/'))
@@ -123,12 +123,14 @@ try {
     }
     $end = (Get-Date).Date.AddDays(1)
     for ($y = $From; $y -le $end.Year; $y++) { $a = Get-Date -Year $y -Month 1 -Day 1 -Hour 0 -Minute 0 -Second 0; $b = $a.AddYears(1); if ($b -gt $end) { $b = $end }; Get-Range $a.Date $b }
-    foreach ($q in @($query, "$query 군위", "$query 수목원", "$query 알바로 시자", "$query 승효상", "$query 유재성", "$query 태창철강", "군위 $query 건축", "군위 $query 여행", "Sayuwon")) { $r = Get-News $q; "  「$q」 $($r[0])건 (새것 $($r[1]))"; Start-Sleep -Milliseconds 900 }
+    foreach ($q in @($query, 'Sayuwon')) {   # 낱말을 덧붙여 묻지 않음(2026-12-10) — 「사유원 여행」처럼 물으면 구글이 「여행」만 맞는 기사까지 채워 줘서 상관없는 기사가 많이 들어왔음
+      $r = Get-News $q; "  「$q」 $($r[0])건 (새것 $($r[1]))"; Start-Sleep -Milliseconds 900 }
   } else {
     # 걸리는 것 모두(100건까지) + 최근 14일 — 서버가 같은 기사는 한 번만 올림
     foreach ($q in @($query, "$query when:14d")) { [void](Get-News $q) }
   }
   if (-not $items.Count) { throw '구글 뉴스에서 기사를 하나도 받지 못했습니다' }
+  if ($List) { [IO.File]::WriteAllLines($List, [string[]]@($items | ForEach-Object { [string]$_.t }), (New-Object Text.UTF8Encoding $false)); "찾은 기사 $($items.Count)건의 제목을 파일에 적음 — 서버에 보내지 않음"; exit 0 }
   if ($DryRun) { "찾은 기사 $($items.Count)건 · 물은 횟수 $asked (제목에 「$query」 $(@($items | Where-Object { $_.t -like "*$query*" }).Count)건) — 세어만 봄 · 서버에 보내지 않음"; exit 0 }
   Add-Type -AssemblyName System.Web.Extensions
   $js = New-Object Web.Script.Serialization.JavaScriptSerializer; $js.MaxJsonLength = 2147483647
