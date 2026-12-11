@@ -27,6 +27,7 @@
     { "page": "promo.html",    "name": "프로모션 추가 창 열기",      "click": ["#addBtn"],          "see": "#addModal:not([hidden])" },
     { "page": "agency.html",   "name": "여행사 추가 창 열기",        "click": ["#addBtn"],          "see": "#agWin:not([hidden])" },
     { "page": "rent.html",     "name": "대관 상품 추가 창 열기",     "click": ["#addBtn"],          "see": "#editModal:not([hidden])" },
-    { "page": "press.html",    "name": "기자 추가 창 열기",          "click": ["#addBtn"],          "see": "#addModal:not([hidden])" }
+    { "page": "press.html",    "name": "기자 추가 창 열기",          "click": ["#addBtn"],          "see": "#addModal:not([hidden])" },
+    { "page": "document/index.html", "name": "품목 관리: 과세 · 비과세로 나뉘는 품목의 발급 = 사유원+신라", "query": "catalog=1", "see": "#cat-body select.form-both" }
   ]
 }
