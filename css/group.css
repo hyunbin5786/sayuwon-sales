@@ -681,6 +681,9 @@ html.book-guest #bookBody tr{cursor:default}
 #lockPop .ask-box{width:min(760px,100%)}
 .ask-msg{margin:4px 0 14px;font-size:var(--fs-14);line-height:1.6;word-break:keep-all}
 .ask-btns{display:flex;gap:8px;justify-content:flex-end}
+#ownAsk .ask-box{position:relative}   /* 담당이 없는 예약 — 담당 묻기 (2026-12-11 · js/group/15-lock-popups.js ownAsk) */
+.own-ask-pick{margin:0 0 14px}
+.own-ask-pick .sy-sel{width:100%}
 /* 특별할인 버튼: 할인 버튼(단체예약 10%) 옆 (2026-11-17). 할인 줄이 없는 줄(위 줄과 합산 등)만 비고 옆에 */
 .it-money .spwrap{display:inline-flex}
 .it-money .spbtn{border:1px solid var(--line);background:var(--white);color:var(--muted);border-radius:var(--r-12);padding:1px 9px;font:var(--fs-11-5) var(--sans);cursor:pointer;white-space:nowrap;height:auto}

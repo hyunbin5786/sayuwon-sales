@@ -42,10 +42,12 @@ const SY_TEST_API_URL = "https://sayuwon-api-test.serendipity5786-9e7.workers.de
 const SY_TEST_SITE = /^\/sayuwon-sales\/test(\/|$)/.test(location.pathname) || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !SY_MOCK_ON);
 if(SY_TEST_SITE && /^\/sayuwon-sales\/test(\/|$)/.test(location.pathname)) syWall('test:');
 const SY_DB_NAME = SY_MOCK_ON ? '시험용 가짜 DB' : SY_TEST_SITE && SY_TEST_API_URL ? '테스트 DB' : '배포 DB';
+let syIdleRef = null;   // 하루에 한 번 로그인(SY_LOGIN · js/common/10-login-daily.js)이 준비되면 여기에 — 그 전에 부르는 요청 · SY.user() 는 예전 그대로
 const SY_BACKEND = {
   API_URL:   (SY_TEST_SITE && SY_TEST_API_URL) || "https://sayuwon-api.serendipity5786-9e7.workers.dev/",   // 공유 기록 (cloudflare/worker.js · 2026-11-23 구글 시트에서 옮김 · 되돌릴 때: https://script.google.com/macros/s/AKfycbwVW9NxrEhRDNRS-wmuXkgB1fOpt473vxCJpdksCfCmqV91eWnPhNmNgklmXaPc2GHi/exec)
   // Content-Type 을 붙이지 않아야 서버로 사전 확인(preflight) 요청 없이 바로 감 (cloudflare/worker.js 도 그렇게 받음)
-  main(body){ return fetch(this.API_URL, {method:'POST', body:JSON.stringify(body)}).then(r=>r.json()); },
+  //  날짜가 바뀌어 「다시 로그인」 창이 덮인 동안(SY_LOGIN · js/common/10-login-daily.js)에는 요청을 보내지 않고 붙잡아 둠 → 같은 사람이 다시 로그인하면 그때 보냄 (화면이 스스로 부르던 요청이 오류를 쏟아 내지 않게 · 로그인 확인만 바로 감)
+  main(body){ const go=b=>fetch(this.API_URL, {method:'POST', body:JSON.stringify(b)}).then(r=>r.json()); return syIdleRef ? syIdleRef.hold(body, go) : go(body); },
   beacon(body){ const s=JSON.stringify(body); try{ if(navigator.sendBeacon && navigator.sendBeacon(this.API_URL, s)) return; }catch(_){} fetch(this.API_URL, {method:'POST', body:s, keepalive:true}).catch(()=>{}); },
   // 견적서 서버(품목 목록 · 발급 내역)도 2026-11-23부터 같은 서버의 동작(quoteGet · quotePost) — 예전에는 QUOTE_URL(다른 Apps Script · 로그인 확인 없음)로 따로 갔음
   quoteGet(query){ const p=new URLSearchParams(query||''); return this.main(SY.sign({action:'quoteGet', history:p.get('history') ? 1 : 0, limit:+p.get('limit')||0})); },
@@ -95,7 +97,8 @@ const SY = Object.freeze({
   getKey: () => SY.user() ? 'login' : '',
   // 서버가 「확인 안 됨」(bad_key)이면: 팀 비밀번호를 묻지 않고, 로그인을 다시 하도록 안내
   authFail: () => '로그인 정보를 확인할 수 없습니다. 첫 화면에서 이름 · 전화번호로 다시 로그인해 주세요.',
-  user: () => { try{ const u=JSON.parse(localStorage.getItem('sy_user')||'null'); return u && u.name && u.emp ? u : null; }catch(_){ return null; } },
+  //  날짜가 바뀌어 「다시 로그인」 창이 덮인 동안에는 그 화면에 있던 사람을 그대로 돌려줌 — 뒤 화면이 「로그인 안 됨」으로 바뀌지 않고 멈춰 있다가 같은 사람이 다시 로그인하면 그대로 이어지게 (그동안 서버 요청은 나가지 않음 · 저장소의 로그인 값은 지워져 있음)
+  user: () => { const g=syIdleRef && syIdleRef.ghost(); if(g) return g; try{ const u=JSON.parse(localStorage.getItem('sy_user')||'null'); return u && u.name && u.emp ? u : null; }catch(_){ return null; } },
   // 날짜 칸 글자: "2026-12-05" → "2026-12-05 (토)"
   dateDisp: v => { if(!v) return ''; const t=new Date(v+'T00:00'); return isNaN(t) ? v : `${v} (${'일월화수목금토'[t.getDay()]})`; },
   // 직접 친 날짜 → "YYYY-MM-DD" (2026-12-05 · 2026.12.5 · 12/5 · 1205 · 12월 5일). 연도가 없으면 올해, 이미 지났으면 내년. 빈 칸 = '', 알 수 없음 = null
@@ -643,15 +646,17 @@ const SY_ADMLOG = (function(){
     await SY.call({action:'put', item}); try{ if(SY.live && SY.live.post) SY.live.post({t:'put', item}); }catch(_){} }
   const FLD='width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;height:var(--field-h);font:400 var(--fs-14) var(--sans);color:var(--ink);background:var(--white)';
   const LAB='display:flex;flex-direction:column;gap:4px;margin:0 0 12px;font:400 var(--fs-12-5) var(--sans);color:var(--muted);text-align:left';
+  const WHY=['멤버 · 팀 관리', '설정 변경', '자료 수정 · 정정', '자료 확인 · 점검', '오류 처리', '기타'];   // 사유 고르기 (2026-12-11 운영팀 「사유는 드롭다운으로 · 자세한 내용은 필요하면」 — 기록의 why = 「사유 — 자세한 내용」 · cat = 사유)
   const close = () => { const d=document.getElementById('syAdmAsk'); if(!d) return; d.remove(); document.documentElement.style.overflow=''; [...document.body.children].forEach(c=>{ if(c.dataset && c.dataset.syAdmInert){ c.inert=false; delete c.dataset.syAdmInert; } }); };
   function show(){ if(document.getElementById('syAdmAsk') || !document.body) return;
     const d=document.createElement('div'); d.id='syAdmAsk';
     d.setAttribute('style','position:fixed;inset:0;z-index:99998;background:var(--overlay);display:flex;align-items:center;justify-content:center;padding:16px;font-family:var(--sans)');
     d.innerHTML='<form role="dialog" aria-modal="true" aria-labelledby="syAdmT" style="background:var(--card);border:1px solid var(--line);border-radius:var(--r-12);padding:22px 22px 18px;max-width:420px;width:100%;box-sizing:border-box;box-shadow:var(--shadow-5);max-height:100%;overflow:auto">'
       +'<h2 id="syAdmT" style="font:600 var(--fs-18) var(--serif);color:var(--ink);margin:0 0 16px">관리자 접속 확인</h2>'
-      +`<label style="${LAB}">이름<input id="syAdmName" style="${FLD}" maxlength="30" autocomplete="off" data-ime="ko"></label>`
-      +`<label style="${LAB}">연락처<input id="syAdmPhone" type="tel" data-tel style="${FLD}" maxlength="20" inputmode="tel" placeholder="010-0000-0000" autocomplete="off"></label>`
-      +`<label style="${LAB}">관리자로 접속한 이유<textarea id="syAdmWhy" style="${FLD};height:84px;padding:8px 10px;line-height:1.5;resize:vertical" maxlength="500"></textarea></label>`
+      +`<label style="${LAB}">이름 *<input id="syAdmName" style="${FLD}" maxlength="30" autocomplete="off" data-ime="ko"></label>`
+      +`<label style="${LAB}">연락처 *<input id="syAdmPhone" type="tel" data-tel style="${FLD}" maxlength="20" inputmode="tel" placeholder="010-0000-0000" autocomplete="off"></label>`
+      +`<label style="${LAB}">사유 *<select id="syAdmCat" style="${FLD}"><option value="">고르기</option>${WHY.map(w=>`<option>${SY.esc(w)}</option>`).join('')}</select></label>`
+      +`<label style="${LAB}">자세한 내용<textarea id="syAdmWhy" style="${FLD};height:84px;padding:8px 10px;line-height:1.5;resize:vertical" maxlength="500"></textarea></label>`
       +'<p id="syAdmErr" role="alert" style="margin:0 0 10px;min-height:1.4em;font-size:var(--fs-13);color:var(--alert);text-align:left"></p>'
       +'<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" id="syAdmOut">로그아웃</button><button type="submit" class="btn primary" id="syAdmOk">확인</button></div></form>';
     [...document.body.children].forEach(c=>{ if(!c.inert && c.id!=='toast'){ c.inert=true; c.dataset.syAdmInert='1'; } });   // 뒤 화면은 누르지도 · 키보드로 가지도 못함
@@ -659,12 +664,20 @@ const SY_ADMLOG = (function(){
     const g=id=>d.querySelector('#'+id), err=g('syAdmErr'); d.addEventListener('input', ()=>{ err.textContent=''; });
     g('syAdmOut').onclick=()=>{ ['sy_user','sayuwon_owner','sy_sender','sy_dash_cache','sy_mv_cache'].forEach(k=>{ try{ localStorage.removeItem(k); }catch(_){} }); location.href=(/\/document\//.test(location.pathname) ? '../' : './'); };
     d.querySelector('form').addEventListener('submit', async e=>{ e.preventDefault();
-      const name=g('syAdmName').value.trim(), pv=g('syAdmPhone').value.trim(), phone=SY.telBlank(pv) ? '' : SY.fmtPhone(pv), why=g('syAdmWhy').value.trim();
+      const name=g('syAdmName').value.trim(), pv=g('syAdmPhone').value.trim(), phone=SY.telBlank(pv) ? '' : SY.fmtPhone(pv), cat=g('syAdmCat').value, more=g('syAdmWhy').value.trim();
       if(!name){ err.textContent='이름을 적어 주세요.'; g('syAdmName').focus(); return; }
       if(SY.digits(phone).length<9){ err.textContent='연락처를 적어 주세요.'; g('syAdmPhone').focus(); return; }
-      if(!why){ err.textContent='관리자로 접속한 이유를 적어 주세요.'; g('syAdmWhy').focus(); return; }
+      if(!cat){ err.textContent='사유를 골라 주세요.'; g('syAdmCat').focus(); return; }
+      if(cat==='기타' && !more){ err.textContent='「기타」는 자세한 내용을 적어 주세요.'; g('syAdmWhy').focus(); return; }
       const ok=g('syAdmOk'); ok.disabled=true; err.textContent='';
-      try{ await add({name, phone, why}); SY.writeJSON(KEY, stamp()); close(); }
+      //  적은 이름 · 연락처가 멤버관리에 지금 있는 멤버의 것인지 서버가 확인 (2026-12-11 운영팀 · 서버 login 동작 그대로 — 빠진 멤버 · 없는 사람 · 번호가 다르면 통과 못 함 · 틀린 횟수 막기도 로그인과 같음)
+      //   틀렸을 때 글은 한 가지(이름이 없는지 번호가 틀린지 가려 알리지 않음) · 관리자 계정 자신의 이름으로는 통과 못 함(실제 쓰는 사람을 적는 칸)
+      let j=null; try{ j=await SY.callRaw({action:'login', name, id:phone, emp:phone}); }catch(_){ j=null; }
+      if(!j || (!j.ok && j.error!=='too_many')){ err.textContent='확인하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'; ok.disabled=false; return; }
+      if(!j.ok){ err.textContent='틀린 입력이 여러 번 이어져 잠시 막혔습니다. 15분쯤 뒤에 다시 해 주세요.'; ok.disabled=false; return; }
+      if(!j.member || j.empty || SY_TEAM.isAdmin(null, name)){ err.textContent='멤버관리에 등록된 본인의 이름 · 연락처와 맞지 않습니다.'; ok.disabled=false; g('syAdmPhone').focus(); return; }
+      const why = more ? `${cat} — ${more}` : cat;
+      try{ await add({name, phone, why, cat}); SY.writeJSON(KEY, stamp()); close(); }
       catch(ex){ err.textContent = ex && ex.code==='bad_key' ? '로그인이 맞지 않습니다. 로그아웃한 뒤 다시 로그인해 주세요.' : '저장하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'; ok.disabled=false; } });
     setTimeout(()=>{ try{ g('syAdmName').focus(); }catch(_){} }, 0); }
   const check = () => { if(window.parent!==window) return; if(SY.user() && SY_TEAM.admin() && !done()) show(); else close(); };
@@ -816,8 +829,8 @@ const SY_AUTO = (function(){
       cm:{title:'사번 입력', text:'멤버관리에서 사번을 넣기', when:'이름만 넣어 만든 멤버(단체 예약 담당 고르기 · 근무일정표 근무자 추가 등 · 임시 사번 NEW-…)가 있으면 한 사람마다 · 멤버관리에서 사번을 넣으면 빠짐', href:'index.html#members'}},
     {id:'pressnew', cat:'운영', kind:'common', name:'새 사유원 기사', where:'홍보 기자 리스트', when:'하루 한 번 뉴스 검색에서 새 「사유원」 기사를 찾으면', due:'찾은 날', who:'기자 리스트를 보는 팀', go:{label:CM, href:CMGO}, wf:{from:'뉴스 검색 (하루 한 번)', act:'새 「사유원」 기사를 찾음', to:'common', row:'새 사유원 기사 3건'},
       cm:{title:'새 사유원 기사', text:'기사를 보고 추가 · 아님 정하기', when:'서버가 하루 한 번 뉴스 검색에서 「사유원」 기사를 찾아 · 아직 정하지 않은 기사가 있으면 (생성일 = 마지막으로 찾은 날 · 누르면 기자 리스트의 「새 사유원 기사」 창 · 기사마다 「추가」(그 기자의 사유원 기사로) · 「아님」을 모두 정하면 빠짐 · 홍보 기자 리스트를 볼 수 있는 팀에게만)', href:'press.html?news=1'}},
-    {id:'ment', cat:'운영', kind:'common', name:'통화멘트 점검', where:'전화응대 멘트', when:'멘트에 넣은 유효기간이 된 날부터 · 멘트마다', due:'유효기간', who:'모두 · 담당이 있으면 그 사람 나의 할일', go:{label:'전화응대 멘트 › 알림', href:'ment.html#sy-alerts'}, wf:{from:'전화응대 멘트', act:'유효기간이 됨', to:'common', row:'통화멘트 점검 · 제목'},
-      cm:{title:'통화멘트 점검', text:'', when:'전화응대 멘트에 넣은 유효기간이 된 날부터 · 멘트마다 (생성일 = 유효기간 · 누르면 그 멘트가 열림 · 멘트를 고쳐 유효기간을 새로 넣거나 비우면 · 멘트를 삭제하거나 · 체크해 없애면 빠짐 · 담당이 있으면 그 사람의 개인 업무로)', href:'ment.html', noText:1}},
+    {id:'ment', cat:'운영', kind:'common', name:'통화멘트 점검', where:'고객 응대 멘트', when:'멘트에 넣은 유효기간이 된 날부터 · 멘트마다', due:'유효기간', who:'모두 · 담당이 있으면 그 사람 나의 할일', go:{label:'고객 응대 멘트 › 알림', href:'ment.html#sy-alerts'}, wf:{from:'고객 응대 멘트', act:'유효기간이 됨', to:'common', row:'통화멘트 점검 · 제목'},
+      cm:{title:'통화멘트 점검', text:'', when:'고객 응대 멘트에 넣은 유효기간이 된 날부터 · 멘트마다 (생성일 = 유효기간 · 누르면 그 멘트가 열림 · 멘트를 고쳐 유효기간을 새로 넣거나 비우면 · 멘트를 삭제하거나 · 체크해 없애면 빠짐 · 담당이 있으면 그 사람의 개인 업무로)', href:'ment.html', noText:1}},
     {id:'cafe', cat:'운영', kind:'common', name:'카페 메뉴 점검', where:'카페 메뉴', when:'매월 1일부터 · 달마다 하나', due:'매월 1일', who:'모두 · 담당이 있으면 그 사람 나의 할일', go:{label:'카페 메뉴 › 알림', href:'cafe.html#sy-alerts'}, wf:{from:'달력', act:'매월 1일', to:'common', row:'카페 메뉴 점검 · ○월'},   // 2026-12-11 · js/cafe.js 「담당」 · 알림 창
       cm:{title:'카페 메뉴 점검', text:'', when:'매월 1일부터 · 달마다 하나 (생성일 = 그 달 1일 · 누르면 카페 메뉴 화면 · 체크해 없애면 빠짐 · 담당이 있으면 그 사람의 개인 업무로 · 카페 메뉴 화면의 「담당」 · 머리줄 「알림」에서도 고침)', href:'cafe.html', noText:1}},
     {id:'bookadd', cat:'운영', kind:'common', name:'예약 현황 직접 추가', where:'예약 현황 공유', when:'몽몽마방 · 대관 · 도슨트 · 프로그램 · 음료쿠폰 현황에 예약을 직접 추가하면', due:'추가한 날', who:'모두', go:{label:CM, href:CMGO}, wf:{from:'예약 현황', act:'직접 추가', to:'common', row:'예약 현황 직접 추가 · 대관'},
@@ -827,7 +840,7 @@ const SY_AUTO = (function(){
     {id:'talert', cat:'운영', kind:'popup', name:'과업 알림 창', where:'모든 화면 (PC · 휴대폰)', when:'정한 시각(처음 08:00 · 11:00 · 13:00 · 17:00)에 오늘 마감 · 지난 과업이 있으면 · 시각을 넣은 과업은 그 몇 분 전 · 시각이 지나도 안 끝냈으면 정한 간격(처음 10분)마다 다시', due:'정한 시각', who:'본인', go:{label:MYSET+' › 과업 알림', href:'index.html#sy-myset'}, wf:{from:'11:00', act:'오늘 마감 과업 있음', to:'popup', row:'오늘 마감 · 지난 과업'}},
     // ---------- 개인예약 ----------
     {id:'pcask', cat:'개인예약', kind:'task', name:'개인고객 과업 (문의 처리 현황 점검 등)', where:'개인고객 응대', when:'개인고객 통화를 처음 저장하면 · 과업을 넣으면', due:'그날 · 정한 날', who:'통화를 받은 사람 · 고른 담당', go:{label:'개인고객 응대 › 알림', href:'personal.html#sy-alerts'}, wf:{from:'개인고객 응대', act:'통화 저장', to:'task', row:'문의 처리 현황 점검'}},
-    {id:'mentask', cat:'개인예약', kind:'task', name:'전화응대 멘트 과업', where:'개인고객 응대 › 추후 과업 아래 「전화응대 멘트」', when:'개인고객 응대에서 그 고객에게 전화응대 멘트를 체크하면 (여럿 가능 · 체크를 풀면 빠짐)', due:'멘트마다 정한 마감 (그날 · 며칠 뒤 · 방문 일시 · 그 하루 전)', who:'멘트마다 정한 담당 · 없으면 통화 담당', go:{label:'개인고객 응대 › 알림 › 멘트 과업', href:'personal.html#sy-alerts'}, wf:{from:'개인고객 응대', act:'전화응대 멘트 체크', to:'task', row:'멘트마다 정한 과업'}},   // 2026-12-05 · js/personal.js 「전화응대 멘트」 · 멘트마다 넣을 과업 = 알림 창 「멘트 과업」(commondb mentTask)
+    {id:'mentask', cat:'개인예약', kind:'task', name:'고객 응대 멘트 과업', where:'개인고객 응대 › 추후 과업 아래 「고객 응대 멘트」', when:'개인고객 응대에서 그 고객에게 고객 응대 멘트를 체크하면 (여럿 가능 · 체크를 풀면 빠짐)', due:'멘트마다 정한 마감 (그날 · 며칠 뒤 · 방문 일시 · 그 하루 전)', who:'멘트마다 정한 담당 · 없으면 통화 담당', go:{label:'개인고객 응대 › 알림 › 멘트 과업', href:'personal.html#sy-alerts'}, wf:{from:'개인고객 응대', act:'고객 응대 멘트 체크', to:'task', row:'멘트마다 정한 과업'}},   // 2026-12-05 · js/personal.js 「고객 응대 멘트」 · 멘트마다 넣을 과업 = 알림 창 「멘트 과업」(commondb mentTask)
     // ---------- 단체예약 (단체고객 응대의 자동 추후 과업 하나하나 — 2026-12-04 운영팀 「추후과업 메시지 관리 내용도 모아보기에 모두」)
     //  id = 'g:' + 과업 id (js/group/09-tasks.js AUTO_TASKS) · 이름 · 조건 · 마감 · 담당 · 켜기 · 끄기는 추후과업 메시지 관리(js/taskcfg.js)에서 고침 — 여기 글은 처음 규칙
     //  「설정 열기」 = 메시지 관리를 열고 그 과업 항목으로 (#sy-open=tcfgBtn@b:과업id) · 직원이 더한 과업은 모아보기를 열 때 그 설정 줄에서 읽어 더함(extra)
@@ -851,7 +864,7 @@ const SY_AUTO = (function(){
       ['paycheck','입금 확인','결제 방식이 결제링크이면','결제링크 보낸 다음날','결제링크 보냄'],
       ['clergy','대구대교구 정보 기입','대구대교구 특별 할인이 있으면','그날','대교구 할인 넣음'],
       ['memocheck','예약 메모 확인','영업 담당이 아닌 사람이 예약 메모를 고치거나 남기면','그날','남이 메모 고침'],
-      ['remind','일정 변경으로 취소 · 다시 연락할 날','예약취소 사유 「일정 변경」에서 고른 리마인드 날짜가 되면','리마인드 날짜','일정 변경으로 취소','영업 담당 (없거나 멤버관리에서 없어진 사람이면 공통 업무)']]
+      ['remind','예약 취소 · 다시 연락할 날','예약취소 사유 창에서 리마인드 날짜를 넣으면 (「일정 변경」은 꼭)','리마인드 날짜','날짜를 넣어 취소','영업 담당 (멤버관리에서 없어진 사람이면 첫 화면 단체 고객 응대에 「담당 없음」)']]
       .map(([k, name, when, due, act, who])=>({id:'g:'+k, cat:'단체예약', kind:'task', name, where:'단체고객 응대', when, due, who:who||'영업 담당 (메시지 관리에서 고른 담당)', go:{label:`${TC} › ${name}`, href:`${TCGO}@b:${k}`}, wf:{from:'단체 예약', act, to:'task', row:name}})),
   ];
   const byId = Object.fromEntries(L.map(x=>[x.id, x]));
@@ -1418,3 +1431,100 @@ let syFitGo=null; function syFitRun(){ if(syFitGo) syFitGo(); }
   try{ ro=new ResizeObserver(go); }catch(_){}
   const start = () => { run(); addEventListener('resize', go); addEventListener('load', go); try{ document.fonts.ready.then(go); }catch(_){} };
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', start); else start(); })();
+// ▣ js/common/10-login-daily.js — 하루에 한 번 로그인(SY_LOGIN · 날짜가 바뀌면 다시 로그인) · 하던 화면 위 「다시 로그인」 창 · 로그인 확인 묻기(SY_LOGIN.ask)
+// ===== 하루에 한 번 로그인 (2026-12-11 운영팀 「자동 로그아웃 기능은 빼줘 · 대신 하루에 한번 로그인 · 그 사람이 처음 접속할 때에는 꼭 로그인을 하도록」) =====
+//  로그인한 날(sy_user 의 at · 이 컴퓨터 날짜)이 오늘이 아니면 로그인이 끝난 것으로 봄 → 그날 처음 접속할 때 다시 로그인 (같은 날에는 몇 시간을 비워도 그대로 — 「1시간 쓰지 않으면 로그아웃」은 같은 날 만들었다가 뺌)
+//   · 화면을 새로 열 때: 로그인 값을 지우고 다시 엶 → 그 화면의 로그인 확인 줄이 첫 화면(로그인 창)으로 보냄
+//   · 어제부터 열어 둔 화면: 버리지 않고 그 위에 「다시 로그인」 창을 덮음(뒤는 보이지도 눌리지도 않음 · 날짜가 바뀐 뒤 30초 안 · 누르거나 치는 순간)
+//      같은 사람이 다시 로그인 → 하던 화면 · 적던 글 그대로 이어짐 (그동안 붙잡아 둔 서버 요청을 그때 보냄 — SY_BACKEND.main → hold)
+//      다른 사람이 로그인 → 앞사람의 화면은 버리고 첫 화면을 새로 엶 · 다른 탭에서 같은 사람이 로그인해도 이 탭이 저절로 풀림
+//  로그인하지 않은 화면(예약 현황 공유를 로그인 없이 봄 · 고객 견적 요청 등)은 대상이 아님 · 출근 자동 찍기는 로그인과 따로 돎(js/att.js — 그날 처음 접속)
+//  화면 쪽 장치다(서버는 요청마다 이름 + 사번만 확인 — 서버에는 로그인 「기간」이 없음)
+const SY_LOGIN = (function(){
+  const OUT=['sy_user','sayuwon_owner','sy_sender','sy_dash_cache','sy_mv_cache'], TOP = window.parent===window, STEP=30000;
+  const LS = { get:k=>{ try{ return localStorage.getItem(k); }catch(_){ return null; } }, set:(k,v)=>{ try{ localStorage.setItem(k,v); }catch(_){} }, del:k=>{ try{ localStorage.removeItem(k); }catch(_){} } };
+  const same = (a, b) => !!a && !!b && String(a.name||'').trim()===String(b.name||'').trim() && String(a.emp||'').trim().toUpperCase()===String(b.emp||'').trim().toUpperCase();
+  const home = () => /\/document\//.test(location.pathname) ? '../' : './';
+  const real = () => { try{ const u=JSON.parse(LS.get('sy_user')||'null'); return u && u.name && u.emp ? u : null; }catch(_){ return null; } };   // 저장소의 진짜 로그인 값 (SY.user() 는 덮인 동안 앞사람을 돌려주므로)
+  const day = t => { const d=new Date(t); return isNaN(d) ? '' : SY.ymd(d); };
+  const old = u => !!u && day(u.at)!==day(Date.now());   // 오늘 로그인한 것이 아님 (로그인 시각이 없는 예전 값도)
+  let locked=null, leaving=false, waiters=[]; const pending=new Map();
+
+  // ---------- 로그인 확인 묻기: 첫 화면 로그인 · 「다시 로그인」 창이 같이 씀 ----------
+  //  짧은 사번 (2026-12-08): 번호 칸은 누르면 010- 이 저절로 붙어 짧은 사번을 치면 「010-○○○○」 이 된다 — 숫자가 9자리가 안 되면 전화번호일 수 없으므로 앞의 010 을 뗀 값을 사번으로 먼저 물어보고, 아니면 넣은 값 그대로 한 번 더
+  //  → {j 서버 응답(못 받았으면 null), emp 기억할 사번}
+  async function ask(name, id){ const dg=SY.digits(id), alt = /^[0-9-]+$/.test(id) && /^010/.test(dg) && dg.length>=5 && dg.length<9 ? dg.slice(3) : '';
+    const q=v=>SY.callRaw({action:'login', name, id:v, emp:v}); let j=null, emp0='';
+    try{ if(alt){ j=await q(alt); if(j && j.ok && (j.member || j.dup)) emp0=alt; else j=null; } if(!j) j=await q(id); }catch(_){ j=null; }
+    return {j, emp: j && j.ok && j.member && j.emp ? String(j.emp) : (emp0||id)}; }
+
+  // ---------- 서버 요청 붙잡아 두기 ----------
+  //  다른 화면 안에 든 화면(과업 계산 창 · 품목관리 등 iframe)은 스스로 로그아웃시키지 않고 바깥 화면의 상태를 따름 (바깥 = window.top.__syIdle)
+  const outer = () => { if(TOP) return null; try{ return window.top.__syIdle || null; }catch(_){ return null; } };
+  function hold(body, go){ const o=outer(); if(o) return o.hold(body, go); if(!locked || (body && body.action==='login')) return go(body);
+    let key=''; try{ key=JSON.stringify({...body, who:null}); }catch(_){}
+    if(key && pending.has(key)) return pending.get(key);   // 되풀이해 부르는 같은 요청은 하나로
+    const p=new Promise(res=>waiters.push(res)).then(()=>{ pending.delete(key); const u=real(); return go(u && body && body.who ? {...body, who:{name:u.name, emp:u.emp}} : body); });
+    if(key) pending.set(key, p); return p; }
+
+  // ---------- 로그아웃된 화면 위 「다시 로그인」 창 ----------
+  const FLD='width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-8);padding:0 12px;height:42px;font:400 var(--fs-15) var(--sans);color:var(--ink);background:var(--white)';
+  const LAB='display:block;margin:12px 0 4px;font:400 var(--fs-12-5) var(--sans);color:var(--muted);text-align:left';
+  function showLock(){ if(!TOP || !document.body || document.getElementById('syIdleLock')) return;
+    try{ document.activeElement && document.activeElement.blur(); }catch(_){}
+    const d=document.createElement('div'); d.id='syIdleLock';
+    d.setAttribute('style','position:fixed;inset:0;z-index:99999;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px;font-family:var(--sans);overflow:auto');
+    d.innerHTML='<form role="dialog" aria-modal="true" aria-labelledby="syIdleT" style="background:var(--card);border:1px solid var(--line);border-radius:var(--r-12);padding:22px 22px 20px;max-width:380px;width:100%;box-sizing:border-box;box-shadow:var(--shadow-5);margin:auto">'
+      +'<h2 id="syIdleT" style="font:600 var(--fs-20) var(--serif);color:var(--ink);margin:0 0 6px;text-align:left">다시 로그인</h2>'
+      +`<p style="margin:0 0 6px;font:400 var(--fs-13) var(--sans);color:var(--muted);text-align:left">날짜가 바뀌어 다시 로그인합니다.</p>`
+      +`<label for="syIdleName" style="${LAB}">이름</label><input id="syIdleName" name="username" autocomplete="username" lang="ko" maxlength="20" required style="${FLD}">`
+      +`<label for="syIdleId" style="${LAB}">전화번호</label><input id="syIdleId" name="tel" type="tel" autocomplete="tel" data-tel placeholder="010-0000-0000" maxlength="20" required style="${FLD}">`
+      +'<p id="syIdleErr" role="alert" style="margin:8px 0 10px;min-height:1.4em;font:400 var(--fs-12-5) var(--sans);color:var(--red);text-align:left"></p>'
+      +'<button type="submit" class="btn lg primary" id="syIdleOk" style="width:100%">로그인</button></form>';
+    [...document.body.children].forEach(c=>{ if(!c.inert){ c.inert=true; c.dataset.syIdleInert='1'; } });
+    document.body.appendChild(d); document.documentElement.style.overflow='hidden';
+    const g=id=>d.querySelector('#'+id), err=g('syIdleErr'), ok=g('syIdleOk');
+    d.querySelector('form').addEventListener('submit', async e=>{ e.preventDefault();
+      const name=g('syIdleName').value.trim(), id=SY.telBlank(g('syIdleId').value) ? '' : g('syIdleId').value.trim();
+      if(!name || !id){ err.textContent='이름과 전화번호를 모두 넣어 주세요.'; return; }
+      if(!/^[0-9A-Za-z-]{2,20}$/.test(id)){ err.textContent='전화번호는 숫자로 넣어 주세요.'; return; }
+      err.textContent='확인하는 중…'; ok.disabled=true; const r=await ask(name, id), j=r.j; ok.disabled=false;
+      if(!j){ err.textContent='확인하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'; return; }
+      if(!j.ok){ err.textContent = j.error==='too_many' ? '틀린 로그인이 여러 번 이어져 잠시 막혔습니다. 15분쯤 뒤에 다시 해 주세요.' : '확인하지 못했습니다: '+(j.error||''); return; }
+      if(!j.member){ err.textContent = j.dup ? '같은 이름 · 번호의 멤버가 여럿입니다. 멤버관리에서 확인해 주세요.' : '이름과 전화번호가 맞지 않습니다. 다시 확인해 주세요.'; try{ g('syIdleId').select(); }catch(_){} return; }
+      const u={name, emp:r.emp, at:new Date().toISOString(), setup:j.empty ? 'empty' : ''}, back=same(u, locked);
+      LS.set('sy_user', JSON.stringify(u)); LS.set('sayuwon_owner', name); LS.set('sy_sender', name);
+      err.textContent='';
+      if(back) unlock(); else go(); });
+    try{ const k=JSON.parse(LS.get('sy_login_keep')||'null'); if(k && k.name && k.id && String(k.name).trim()===String(locked.name||'').trim()){ g('syIdleName').value=k.name; g('syIdleId').value=k.id; } }catch(_){}   // 「로그인 정보 기억하기」로 적어 둔 값(js/portal/01) — 이 화면에 있던 사람의 것일 때만 채움
+    setTimeout(()=>{ try{ g(g('syIdleName').value ? 'syIdleId' : 'syIdleName').focus(); }catch(_){} }, 0); }
+  //  다른 사람이 로그인: 앞사람의 화면(저장 안 한 글 포함)은 넘겨주지 않고 첫 화면을 새로 엶 — 「저장 안 한 수정이 있습니다」 확인 창도 띄우지 않음
+  function go(){ leaving=true; location.href=home(); }
+  window.addEventListener('beforeunload', e=>{ if(leaving) e.stopImmediatePropagation(); }, true);
+  function unlock(){ locked=null; me=real()||me;
+    const d=document.getElementById('syIdleLock'); if(d){ d.remove(); document.documentElement.style.overflow=''; }
+    [...document.body.children].forEach(c=>{ if(c.dataset && c.dataset.syIdleInert){ c.inert=false; delete c.dataset.syIdleInert; } });
+    const W=waiters; waiters=[]; W.forEach(f=>{ try{ f(); }catch(_){} });
+    try{ SY_ADMLOG.check(); }catch(_){} }   // 관리자 계정이면 접속 확인을 다시 받음 (로그인 한 번에 한 번)
+  function expire(force){ if(locked || !TOP) return; const u=real() || (force && me); if(!u) return;   // force = 다른 탭이 방금 덮음(저장소의 로그인 값은 이미 없음) → 이 탭에 있던 사람으로 덮음
+    locked={...u}; OUT.forEach(LS.del); showLock(); }
+
+  // ---------- 날짜 확인 ----------
+  function tick(){ if(locked || !TOP) return; if(old(real())) expire(); }
+  const U0=real(); let me=U0;
+  if(TOP) window.__syIdle = {hold, ghost:()=>locked};
+  if(U0){
+    if(TOP && old(U0)){   // 오늘 처음 접속 = 다시 로그인 · 첫 화면이 20초 안에 열리면 로그인 창에 한 줄(sy_login_msg · js/portal/01 paint)
+      OUT.forEach(LS.del); try{ sessionStorage.setItem('sy_login_msg', String(Date.now())); }catch(_){}
+      try{ window.stop(); }catch(_){} location.reload();
+    } else {
+      if(TOP){ setInterval(tick, STEP); ['visibilitychange','focus','pageshow'].forEach(t=>window.addEventListener(t, ()=>tick()));
+        ['pointerdown','keydown'].forEach(t=>window.addEventListener(t, ()=>tick(), {capture:true, passive:true})); }
+      window.addEventListener('storage', e=>{ if(e.key && !/sy_user$/.test(e.key)) return;
+        const u=real();
+        if(locked){ if(!u) return; if(same(u, locked)) unlock(); else if(TOP) go(); return; }   // 다른 탭에서 다시 로그인함
+        if(!u && old(me)) expire(true); else if(u) me=u; });   // 다른 탭이 먼저 덮음(날짜가 바뀌어서) → 이 탭도 바로 · 손으로 로그아웃한 것이면 예전 그대로
+    }
+  }
+  return (syIdleRef = Object.freeze({ask, hold, ghost:()=>{ const o=outer(); return o ? o.ghost() : locked; }}));
+})();

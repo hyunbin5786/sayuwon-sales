@@ -14,7 +14,7 @@ const tourPeople = r => numOf(tourParse(r.tour).people);
 const tourNote = r => { const pay=tourPeople(r)-1; return `${String(r.org||'').trim()||'단체명'} 사전답사${pay>=1?`/${pay}명 현장 결제 필요`:''}`; };   // 답사 1명은 무료 → 2명 이상이면 (인원 − 1)명 현장 결제 필요 (2026-11-17)
 const tourMemo = r => String(r.tour||'').split(/\s*,\s*/).filter(Boolean).join('\n');
 const AUTO_TASKS = { erpcheck:'전산 내역 대조 (총 금액 · 할인)', tour:'사전답사 전산 예약', onsitecall:'현장 결제 인원 확인 연락', wkcheck:'다음주 예약 점검', mabang:'몽몽마방 관련 과업', coupon:'음료쿠폰 관련 과업', progstaff:'프로그램 · 굿즈 담당 입력', staffbrief:'담당자에게 일정 전달', goodsprep:'굿즈 준비', erp:'전산 예약', erpfix:'전산 예약 수정', quote:'견적서 발급', stmt:'거래명세서 발급', tax:'세금계산서 발행', linksend:'결제링크 전송', paycheck:'입금 확인', clergy:'대구대교구 정보 기입',
-  pplchk:PPL_TITLE, erpkeep:'전산 예약을 예약 내용대로 수정', prep:'단체 준비', memocheck:'예약 메모 확인', remind:'일정 변경으로 취소 · 다시 연락할 날' };   // remind = 예약취소 사유 「일정 변경」의 리마인드 날짜에 영업 담당에게 (2026-12-11 · 아래 REMIND_RULES)   // memocheck = 영업 담당이 아닌 사람이 예약 메모를 고치거나 메모를 남기면 영업 담당에게 (2026-11-24)   // prep = 담당자마다 생기는 「단체 준비 : 동행 도슨트」 (실제 id 는 prep:이름 · 추후과업 메시지 관리의 「단체 준비」 하나로 이름 · 끄기 · 조건 · 마감 · 세부 과업을 정함, 2026-11-24)   // 2026-11-23: 조건이 아니라 「일이 생겼을 때」 만들어지는 자동 과업 두 개도 추후과업 메시지 관리 목록에 (이름 · 마감 · 세부 과업 · 문구 · 끄기)
+  pplchk:PPL_TITLE, erpkeep:'전산 예약을 예약 내용대로 수정', prep:'단체 준비', memocheck:'예약 메모 확인', remind:'예약 취소 · 다시 연락할 날' };   // remind = 예약취소 사유 「일정 변경」의 리마인드 날짜에 영업 담당에게 (2026-12-11 · 아래 REMIND_RULES)   // memocheck = 영업 담당이 아닌 사람이 예약 메모를 고치거나 메모를 남기면 영업 담당에게 (2026-11-24)   // prep = 담당자마다 생기는 「단체 준비 : 동행 도슨트」 (실제 id 는 prep:이름 · 추후과업 메시지 관리의 「단체 준비」 하나로 이름 · 끄기 · 조건 · 마감 · 세부 과업을 정함, 2026-11-24)   // 2026-11-23: 조건이 아니라 「일이 생겼을 때」 만들어지는 자동 과업 두 개도 추후과업 메시지 관리 목록에 (이름 · 마감 · 세부 과업 · 문구 · 끄기)
 // ===== 과업이 끝났는지 (2026-11-23 정리) =====
 //  - 보통 과업: 사람이 체크하면 끝 (어느 화면에서든 · t.done + t.manualDone)
 //  - 아래 여섯 가지는 예약 내용으로 확인한 뒤에만 끝남 (2026-11-23에 「체크만으로 완료」로 바꿨다가 같은 날 되돌림 — 요청):
@@ -443,8 +443,9 @@ function syncAutoTasks(){
     if(needAsk && !want.includes('wkcheck') && !(typeof tcfgOf==='function' && (tcfgOf('wkcheck')||{}).off)) want.push('wkcheck'); }   // 방문일이 아직 없어도 물어볼 것이 있으면 점검 과업   // 추후과업 메시지 관리: 끈 과업은 빼고 조건이 맞는 새 과업은 넣음 (2026-11-20)
   if(consult){ const keep=want.filter(id=>id==='tour' || id==='clergy' || id==='memocheck' || id==='remind'); want.length=0; want.push(...keep); }   // 예약상담이면 자동 과업은 사전답사 전산 예약 · 예약 메모 확인(2026-11-26)만 (손대지 않은 것은 아래에서 빠짐)
   mbMigrate();   // 예전 몽몽마방 과업(mbcall · mbmenu) → 몽몽마방 관련 과업 (새로 만들기 전에)
-  want.forEach(id=>{ if(!tasks.some(t=>t.id===id)) tasks.push({id, title:AUTO_TASKS[id], done:false, memo: id==='tour' ? tourMemo(rec) : '', ...(id==='tour' ? {memoTour:tourMemo(rec)} : {}), at:new Date().toISOString(), due:autoDue(id, rec), ...(id==='wkcheck' && editingId && rec.date && wkDone(rec.owner||savedOwner()||'', prevWeekThu(rec.date))[editingId] ? {done:true, doneAt:wkDone(rec.owner||savedOwner()||'', prevWeekThu(rec.date))[editingId]} : {})}); });   // 사전 답사 과업 메모 = 답사 정보
-  { const rm=tasks.find(t=>t.id==='remind' && !t.removed);   // 리마인드 날짜를 고치면 과업 마감도 따라감 · 끝낸 뒤에 날짜를 새로 잡으면 다시 열림 (직접 바꾼 마감은 그대로)
+  want.forEach(id=>{ if(!tasks.some(t=>t.id===id)) tasks.push({id, title:AUTO_TASKS[id], done:false, memo: id==='tour' ? tourMemo(rec) : id==='remind' ? remindMemo(rec) : '', ...(id==='remind' ? {memoAuto:1} : {}), ...(id==='tour' ? {memoTour:tourMemo(rec)} : {}), at:new Date().toISOString(), due:autoDue(id, rec), ...(id==='wkcheck' && editingId && rec.date && wkDone(rec.owner||savedOwner()||'', prevWeekThu(rec.date))[editingId] ? {done:true, doneAt:wkDone(rec.owner||savedOwner()||'', prevWeekThu(rec.date))[editingId]} : {})}); });   // 사전 답사 과업 메모 = 답사 정보
+  { const rm=tasks.find(t=>t.id==='remind' && !t.removed); if(rm && !rm.memo && !rm.memoAuto){ rm.memo=remindMemo(rec); rm.memoAuto=1; }   // 메모 = 고객 담당자 이름(연락처) — 처음 한 번만 채움 (2026-12-11 저녁 · 14-task-sim.js remindMemo)
+      // 리마인드 날짜를 고치면 과업 마감도 따라감 · 끝낸 뒤에 날짜를 새로 잡으면 다시 열림 (직접 바꾼 마감은 그대로)
     if(rm && want.includes('remind') && !rm.dueSet && rm.due!==rec.cancelRemind){ rm.due=rec.cancelRemind; if(rm.done){ rm.done=false; rm.doneAt=''; delete rm.manualDone; delete rm.doneBy; delete rm.autoDone; } } }
   if(typeof tcfgSubs==="function") tcfgSubs(tasks);
   if(typeof tcfgWhoApply==="function") tcfgWhoApply(tasks);   // 추후과업 메시지 관리의 담당 (2026-11-25)
@@ -884,7 +885,7 @@ function openRecord(r){
     const cs=splitContacts(r); Object.assign(rec,cs); Object.keys(cs).forEach(k=>{ if(cs[k]) touched.add(k); });
     nContacts=Math.max(1,nContactsOf(rec)); editingId=r.id; openedRaw=rawPick(r); openedObj=liveVals(r); mergeReset(r); noteLoad(r); memoOpened=r.note||'';
     const ph=parseHist(r); hist=ph.h; tasks=ph.tasks; tasksBase=tkCopy(ph.tasks||[]); erpList=ph.erp||[]; memos=ph.memos||[];
-    lockOwner=otherOwner(r); paintLock(); acquireEdit(r.id);   // 남이 담당인 예약: 잠금 (메모만)
+    lockOwner=otherOwner(r); paintLock(); acquireEdit(r.id); if(typeof ownAsk==='function') ownAsk(r.id);   // 남이 담당인 예약: 잠금 (메모만)
     renderContacts(); renderForm(); resetWarn(true); baseSnap=snap(); SID=Math.random().toString(36).slice(2); lastAuto=null; clearTimeout(autoT); renderHist(); paintDirty(); closeList(); window.scrollTo({top:0,behavior:"smooth"}); if(typeof pinScrollTop==="function") pinScrollTop();
     try{ heldOverlay(r.id); }catch(e){ console.warn('heldOverlay', e); }   // 연결이 끊긴 사이 저장했다가 겹쳐서 못 올린 내 수정이 있으면 다시 얹음 (18-merge.js)
     setTimeout(()=>syncSavedTasks(r.id), 1200);   // 화면에서 저절로 바뀐 과업 상태를 저장된 예약에도 (나의 할일 · 대시보드가 같게)
@@ -909,23 +910,25 @@ const memoTaskList = () => { const own=String(rec.owner||'').trim(), A=(memos||[
   return L.length && typeof memoLi==='function' ? `<ul class="tk-memos">${L.map(m=>memoLi(m,true)).join('')}</ul>` : ''; };
 // 취소 리마인드 규칙 (추후과업 메시지 관리 「일정 변경으로 취소 · 다시 연락할 날」을 열면 보임 · js/taskcfg.js) — 규칙을 바꾸면 이 글도 같이
 const REMIND_RULES = `■ 무엇
-  예약을 「예약취소」로 바꾸면서 사유에 「일정 변경」을 넣으면 리마인드 날짜를 꼭 고르게 됨
-  그 날짜가 되면 그 예약의 영업 담당에게 이 과업이 생김 (다시 연락해 새 일정을 여쭘)
+  예약을 「예약취소」로 바꿀 때 사유 아래 「리마인드 날짜」를 넣으면 생기는 과업 (다시 연락해 새 일정을 여쭘)
+  어느 사유든 날짜를 넣을 수 있고, 사유에 「일정 변경」이 들어가면 날짜를 꼭 골라야 함
 
 ■ 언제 보이나
-  리마인드 날짜가 되기 전에는 나의 할일 · 첫 화면 · 과업 알림에 보이지 않음 (그 예약을 열면 추후 과업 칸에는 날짜와 함께 보임)
-  리마인드 날짜가 된 날부터 끝낼 때까지 보임 (방문일이 30일 넘게 지난 예약이어도 보임)
+  날짜를 넣어 취소한 때부터 끝낼 때까지 — 마감 = 리마인드 날짜 (방문일이 30일 넘게 지난 예약이어도 보임)
+  나의 할일 「단체예약」 · 첫 화면 「단체 고객 응대」에는 바로 보이고, 「오늘까지」에는 그 날짜가 되면 올라옴
 
 ■ 누구에게
   그 예약의 영업 담당 (메시지 관리에서 담당을 정하면 그 사람)
-  영업 담당이 없거나, 멤버관리에서 없어진 사람이면 첫 화면 「공통 업무」에 보임
+  영업 담당이 멤버관리에서 없어진 사람이면 첫 화면 「단체 고객 응대」에 「담당 없음」으로 보이고,
+  그 예약을 처음 여는 사람에게 「내가 담당」 · 「다른 사람 지정」을 물음
+
+■ 메모
+  영업 담당이 바뀌면 과업 메모에 「전 영업 담당 이름 (연락처)」가 저절로 들어감 — 새 담당이 모르는 내용을 물어볼 수 있게
+  (영업 담당이 멤버관리에서 없어진 동안은 이름만 보임)
 
 ■ 날짜를 고치거나 취소를 되돌리면
   취소한 예약에서 「사유: …」를 눌러 리마인드 날짜를 고치면 과업 마감도 그 날짜로 바뀜 (이미 끝낸 과업은 다시 열림)
-  사유에서 「일정 변경」을 빼거나 다른 단계로 되살리면 날짜가 지워지고 과업도 빠짐 (이미 끝냈거나 메모를 적은 과업은 기록으로 남음)
-
-■ 끝내기
-  과업을 체크하면 완료 · 과업의 단추를 누르면 그 예약이 열림`;
+  날짜를 지우거나 다른 단계로 되살리면 과업도 빠짐 (이미 끝냈거나 메모를 적은 과업은 기록으로 남음)`;
 // 예약 메모 확인 규칙 (추후과업 메시지 관리 「예약 메모 확인」을 열면 보임 · js/taskcfg.js) — 규칙을 바꾸면 이 글도 같이
 const MEMOCHECK_RULES = `■ 무엇
   영업 담당이 아닌 사람이 남의 단체예약에서 예약 메모를 고쳐 저장하면, 그 예약의 영업 담당에게 「예약 메모 확인」 과업이 생김

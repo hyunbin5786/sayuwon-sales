@@ -50,7 +50,7 @@ const TCFG_CONDS = [
   ['pplChanged','저장한 예약의 관람 인원이 바뀌면 (단체 화면 · 다음날 고객 응대 준비 · 이 과업 전용)', (r,ctx)=>!!(ctx && ctx.orig && ctx.orig.has('pplchk'))],
   ['erpKeep','전산 내역을 붙여넣고 「예약 내용 그대로」를 고르면 (이 과업 전용)', (r,ctx)=>!!(ctx && ctx.orig && ctx.orig.has('erpkeep'))],
   ['memoNew','영업 담당이 아닌 사람이 예약 메모를 고쳐 저장하면 (원래 메모가 있었든 없었든 · 예약 단계와 상관없이 · 안 읽은 메모가 있는 동안)', ()=>typeof memoNew==='function' && memoNew().length>0],   // 예약 메모 확인 (2026-11-24)
-  ['cancelRemind','예약취소 사유가 「일정 변경」이고 리마인드 날짜를 고르면 (이 과업 전용)', r=>effStage(r)==='예약취소' && !!r.cancelRemind],   // 취소 리마인드 (2026-12-11)
+  ['cancelRemind','예약취소에서 리마인드 날짜를 넣으면 (이 과업 전용)', r=>effStage(r)==='예약취소' && !!r.cancelRemind],   // 취소 리마인드 (2026-12-11)
   ['weekend','주말 · 공휴일 방문이면', r=>!!(r.date && isRedDay(r.date))],
   ['pplMin', '관람 인원이 ○명 이상이면', r=>numOf(r.people), 'num'],
   ['pplMax', '관람 인원이 ○명 이하이면', r=>numOf(r.people), 'num'],

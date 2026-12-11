@@ -15,7 +15,7 @@ const ymd = SY.ymd;
 function toast(m){ SY.toast(m, 2600); }   // 공통 (js/common.js)
 const user = readJSON('sy_user', {}) || {};
 $('#me').innerHTML = user.name ? `👤 <b>${esc(user.name)}</b>` : '';
-// 머리줄 「알림」 = 「＋ 새 응대」 바로 오른쪽 (2026-12-05 운영팀) — 개인고객 과업 · 멘트 과업 켜기 · 끄기 + 멘트마다 넣을 과업 (아래 「전화응대 멘트」 mentAlOpen)
+// 머리줄 「알림」 = 「＋ 새 응대」 바로 오른쪽 (2026-12-05 운영팀) — 개인고객 과업 · 멘트 과업 켜기 · 끄기 + 멘트마다 넣을 과업 (아래 「고객 응대 멘트」 mentAlOpen)
 
 // ===================== 공유 기록 (단체 화면과 같은 서버 · 로그인 = 이름 + 사번) =====================
 const PEND_LS='sayuwon_personal_pending', CACHE_LS='sayuwon_personal_cache';
@@ -48,7 +48,7 @@ async function pull(inFlush){
     const j=await SY.list();   // 같이 쓰는 사본 + 바뀐 것만 (2026-11-21)
     j.items=SY.live.apply(j.items||[]);   // 방금 다른 화면이 고친 기록이 옛 목록으로 되돌아가지 않게
     { const was=pWaiting(); items=(j.items||[]).filter(r=>r.callType===CALL_TYPE); writeJSON(CACHE_LS, items.slice(-500)); pPulled=true; if(was && !$('#allModal').hidden) setTimeout(renderAll, 0); }   // 스켈레톤을 보이던 중이면 받은 것으로 다시 그림 (2026-11-27)
-    mentRows(j.items);   // 전화응대 멘트 · 멘트 과업 설정 (2026-12-05 · 아래 「전화응대 멘트」)
+    mentRows(j.items);   // 고객 응대 멘트 · 멘트 과업 설정 (2026-12-05 · 아래 「고객 응대 멘트」)
     { const pc=(j.items||[]).find(r=>r.id==='pcats'); if(pc && !pending.some(p=>p.action==='put' && p.item.id==='pcats')){ pcatRec=pc; writeJSON(PCATS_LS, pc); }
       const pn=(j.items||[]).find(r=>r.id===PCHANS_ID); if(pn && !pending.some(p=>p.action==='put' && p.item.id===PCHANS_ID)){ pchanRec=pn; writeJSON(PCHANS_LS, pn); }
       if(!cur && !isDirty() && !pchans().includes(form.channel)){ form.channel=chanDefault(); saved=JSON.stringify(form); }   // 새 응대 칸의 기본 채널이 그사이 지워졌으면 목록 맨 앞으로
@@ -111,7 +111,7 @@ const FIELDS=[['fName','name'],['fPhone','phone'],['fEmail','email'],['fDate','d
 const invHtml = r => SY.involved(r).map(o=>`<span class="pv-n${o.roles.includes('담당')?' own':''}" title="${esc(o.roles.join(' · '))}">${esc(o.name)}</span>`).join('');
 function paintForm(force){
   FIELDS.forEach(([id,k])=>{ const el=$('#'+id); if((force || document.activeElement!==el) && el.value!==(form[k]||'')) el.value=form[k]||''; });   // ||'' = 예전 사본에 없던 칸(이메일 · 2026-11-30)
-  paintTasks(); paintChips(); paintMail(); mentPaint();   // 전화응대 멘트 체크 (2026-12-05)
+  paintTasks(); paintChips(); paintMail(); mentPaint();   // 고객 응대 멘트 체크 (2026-12-05)
   $('#startedAt').textContent = startedAt ? `통화 시작 ${dtLabel(startedAt.toISOString())}` : '';
   $('#state').textContent = isDirty() ? '저장하지 않은 내용이 있습니다 (30초 뒤 자동 저장)' : (cur ? (lastAuto ? `자동 저장 ${new Date(lastAuto).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}` : '저장됨') : '');
   paintDirtyDots();   // 저장 안 한 변경: 저장 버튼 · 그 과업의 「저장」에 노란 점 (단체 화면과 같음)
@@ -376,7 +376,7 @@ function save(auto){
   // 개인고객 문의는 처리가 필요한 것만 남기므로, 처음 저장할 때 추후 과업 하나(마감 오늘, 처리되면 체크). 지우면 다시 저장해도 다시 생기지 않음
   // 과업 이름 = 문의 내용 그대로 (2026-11-18 · 예전: 「문의 처리 현황 점검」 + 메모에 문의 내용). 과업 이름을 직접 고치기 전까지는 문의 내용을 고치면 같이 바뀜
   const inqTitle = () => form.note.trim().replace(/\s*\n+\s*/g,' / ') || '문의 처리 현황 점검';
-  //  전화응대 멘트를 체크한 통화는 이 과업을 만들지 않음 (2026-12-05 운영팀 「멘트에서 체크를 하면 문의처리 현황 점검이나 문의 내용을 추후과업으로 올리는 것을 빼기」 · 체크할 때 이미 있던 것도 뺌 — mentList change)
+  //  고객 응대 멘트를 체크한 통화는 이 과업을 만들지 않음 (2026-12-05 운영팀 「멘트에서 체크를 하면 문의처리 현황 점검이나 문의 내용을 추후과업으로 올리는 것을 빼기」 · 체크할 때 이미 있던 것도 뺌 — mentList change)
   if(!cur && SY_AUTO.isOn('pcask', items) && !form.tasks.some(t=>t.id==='inqcheck' || t.ment)) form.tasks.push({id:'inqcheck', title:inqTitle(), done:false, memo:'', titleAuto:1, at:new Date().toISOString(), due:todayYmd(), by:user.name||'', auto:1});
   { const ic=form.tasks.find(t=>t.id==='inqcheck');
     if(ic && ic.memoAuto){ if(ic.memo.trim()===form.note.trim() && !ic.titleSet){ ic.memo=''; ic.titleAuto=1; } delete ic.memoAuto; }   // 예전 모양(메모 = 문의 내용) → 이름 = 문의 내용
@@ -686,9 +686,9 @@ function paintDirtyDots(){
 }
 document.addEventListener('input', e=>{ if(e.target.closest && (e.target.closest('#taskList') || e.target.closest('#callForm'))) setTimeout(paintDirtyDots, 60); });
 setInterval(()=>{ if(!document.hidden) flush(); }, 30000); window.addEventListener('focus', ()=>flush());   // 30초마다 · 이 창으로 돌아오면 최신 기록 (다른 사람 · 다른 창에서 끝낸 과업이 바로 보이게, 2026-11-18)
-// ▣ js/personal/06-ment.js — 전화응대 멘트(찾기 · 체크 → 추후 과업) · 머리줄 「알림」 → 알림 관리 창
-// ===== 전화응대 멘트 (2026-12-05 · 운영팀 「추후과업 아래에 전화응대 멘트 · 어떤 멘트를 체크하면 바로 추후과업에 반영 · 검색하고 체크 · 1개 이상 · 과업마다 넣을 추후과업은 알림에」) =====
-//  목록 = 전화응대 멘트 화면과 같은 자료(기록 줄 mentdb · 같이 받는 목록에서 읽음 · 멘트 화면에서 고치면 여기에도) · 찾기 칸 + 체크 칸
+// ▣ js/personal/06-ment.js — 고객 응대 멘트(찾기 · 체크 → 추후 과업) · 머리줄 「알림」 → 알림 관리 창
+// ===== 고객 응대 멘트 (2026-12-05 · 운영팀 「추후과업 아래에 고객 응대 멘트 · 어떤 멘트를 체크하면 바로 추후과업에 반영 · 검색하고 체크 · 1개 이상 · 과업마다 넣을 추후과업은 알림에」) =====
+//  목록 = 고객 응대 멘트 화면과 같은 자료(기록 줄 mentdb · 같이 받는 목록에서 읽음 · 멘트 화면에서 고치면 여기에도) · 찾기 칸 + 체크 칸
 //  체크 → 이 고객(통화)의 추후 과업 하나 {ment:멘트 id, auto:1, list:'@personal'} · 체크를 풀면 그 멘트의 안 끝난 과업을 뺌 · 체크 상태 = 그 멘트 과업이 이 통화에 있나
 //  멘트마다 넣을 과업 = 머리줄 「알림」 창 「멘트 과업」(이름 · 마감 · 담당 — 비우면 「멘트 이름 메시지 전송」 · 그날 · 통화 담당) → 공통 업무 설정 줄 commondb 의 mentTask {멘트 id: {title, due, who}}
 //   due = '0' 그날 · '1' · '2' · '3' · '7' 며칠 뒤 · 'v' 방문 일시 · 'v-1' 그 하루 전 (방문 일시가 비면 그날) · 자동 알림 SY_AUTO 'mentask' (꺼 두면 체크해도 과업이 안 생김)
@@ -716,7 +716,7 @@ window.addEventListener('storage', e=>{ if(!/(^|:)sy_ment_cache$/.test(String(e.
   const v=SY.readJSON('sy_ment_cache', null); if(Array.isArray(v)){ mentItems=v; mentPaint(); if(mentAlW && !mentAlW.root.hidden) mentAlRows(); } });
 $('#mentList').addEventListener('change', e=>{ const c=e.target.closest('[data-mck]'); if(!c) return; const id=c.dataset.mck, m=mentItems.find(x=>x.id===id); if(!m) return;
   if(c.checked){
-    if(!SY_AUTO.isOn('mentask')){ c.checked=false; toast('전화응대 멘트 과업 알림이 꺼져 있습니다 (머리줄 「알림」).'); return; }
+    if(!SY_AUTO.isOn('mentask')){ c.checked=false; toast('고객 응대 멘트 과업 알림이 꺼져 있습니다 (머리줄 「알림」).'); return; }
     const C=mentCfg()[id]||{}; if(C.off){ c.checked=false; toast('추후 과업이 없는 멘트입니다 (머리줄 「알림」 › 「멘트 과업」).'); return; }
     const title=String(C.title||'').trim()||mentDefT(m), due=mentDue(C.due);
     const t={id:SY.newId('m'), title, done:false, memo:'', at:new Date().toISOString(), due, by:user.name||'', auto:1, ment:id, list:SY_AUTO.listOf('mentask')};
@@ -784,7 +784,7 @@ async function mentAlSave(){ const S=mentAlW.root.querySelector('[data-mtsave]')
       const j=await SY.list(), all=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]), it=all.find(x=>x.id==='commondb' && !x.deleted)||null;
       let h={}; try{ h=JSON.parse((it && it.history)||'{}')||{}; }catch(_){}
       const mt={...(h.mentTask||{})}; ids.forEach(k=>{ if(want[k]) mt[k]=want[k]; else delete mt[k]; });
-      const now=new Date().toISOString(), me=user.name||'', what=`전화응대 멘트 과업 ${ids.length}개 고침 (개인고객 응대)`;
+      const now=new Date().toISOString(), me=user.name||'', what=`고객 응대 멘트 과업 ${ids.length}개 고침 (개인고객 응대)`;
       const item={...(it||{}), id:'commondb', callType:(it && it.callType)||'공통업무설정', saved:(it && it.saved)||now, takenBy:(it && it.takenBy)||me, owner:'', summary:`공통 업무 알림 · ${what}`.slice(0,120),
         history:JSON.stringify({...h, mentTask:mt, log:[...(Array.isArray(h.log) ? h.log : []), {at:now, by:me, what}].slice(-200)})};
       delete item.date; delete item.org;
