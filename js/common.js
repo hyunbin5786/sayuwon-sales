@@ -769,17 +769,16 @@ const SY_TASK = (function(){
 //   ① 첫 화면 머리줄 「알림」 단추(매뉴얼 왼쪽) → 모아보기 창 SY_AUTO.open() — 구분별 · 말풍선 · 「자세히 보기」(그림 SY_AUTO.wf) · 「설정 열기」
 //   ② 각 화면의 알림 관리 · 추후과업 관리 창의 제목 옆 구분 이름표 — SY.setWin(창, {alerts:'id'}) 또는 SY_AUTO.tag(id)
 //   ③ 첫 화면 공통 업무 「관리」의 기본 알림 목록(js/commonmgr.js CM_SYS = SY_AUTO.cmSys()) · 나의 할일 「구분」(SY_AUTO.listOf · ofTask)
-//  구분은 넷 뿐: 근태 · 운영 · 개인예약 · 단체예약 (나의 할일 구분 값: 근태 · 운영 · @personal · @group) — 새 자동 과업을 만들 때 d.list = SY_AUTO.listOf('id')
+//  구분은 셋: 운영 · 개인예약 · 단체예약 (나의 할일 구분 값: 운영 · @personal · @group · 「근태」는 2026-12-11 없앰 — 운영팀 「근무일정표를 수정하게 되어 해당 구분이 필요 없어졌어」) — 새 자동 과업을 만들 때 d.list = SY_AUTO.listOf('id')
 //  한 줄 = {id, cat, name, kind(task 나의 할일 · common 첫 화면 공통 업무 · popup 저절로 뜨는 창), where(생기는 화면), when · due · who(짧은 말),
 //           go:{label, href}(설정이 있는 곳 · href 끝 #sy-alerts = 그 화면 머리줄 종 아이콘 「알림」을 엶 · #sy-open=단추id = 그 단추를 누름), wf:{from, act, to, row}(그림), cm:{…}(공통 업무 관리의 기본 알림)}
 const SY_AUTO = (function(){
-  const CATS = ['근태', '운영', '개인예약', '단체예약'];
-  const LIST_OF = {'근태':'근태', '운영':'운영', '개인예약':'@personal', '단체예약':'@group'};
+  const CATS = ['운영', '개인예약', '단체예약'];
+  const LIST_OF = {'운영':'운영', '개인예약':'@personal', '단체예약':'@group'};
   const CM = '첫 화면 공통 업무 › 관리', CMGO = 'index.html#sy-open=cmMgrBtn', TC = '단체고객 응대 › 추후과업 메시지 관리', TCGO = 'group.html#sy-open=tcfgBtn', MYSET = '나의 할일 › 설정';
   const L = [
     // ---------- 근태 ---------- (2026-12-09 운영팀 「퇴근찍기 없애기 · 알림과 관련된 것은 모두 삭제」: 퇴근 찍기 attout · 근무표 변경 attsch · 출근 찍기 attin · 퇴근 안 찍은 날 attmiss · 쉬는 날 출근 확인 attoff 다섯 줄을 뺌 · 2026-12-10 「휴가 근태 과업은 없애줘」: 휴가 · 근태 과업 lvt 도 뺌)
-    {id:'work', cat:'근태', kind:'common', name:'다음 달 근무표 만들기', where:'근무일정표', when:'매월 마지막 주 월요일부터 · 다음 달 근무표를 확정하면 빠짐', due:'마지막 주 월요일', who:'모두 (담당이 있으면 그 사람 나의 할일)', go:{label:'근무일정표 › 알림', href:'work.html#sy-alerts'}, wf:{from:'달력', act:'마지막 주 월요일', to:'common', row:'다음 달 근무표 만들기'},
-      cm:{title:'다음 달 근무표 만들기', text:'근무일정표에서 휴무 규칙을 넣고 근무표를 짜서 확정', when:'매월 마지막 주 월요일 · 다음 달 근무표를 「확정」하면 빠짐 (담당이 있으면 그 사람의 개인 업무로 · 근무일정표 화면 머리줄 「알림」에서도 켜기 · 담당을 고침)', href:'work.html'}},
+    //   2026-12-11 「근태」 구분을 없애며 하나 남았던 다음 달 근무표 만들기(work)도 뺌 — 공통 업무 · 근무일정표 알림 창 · 담당 한눈에 모두 이 목록을 읽어 함께 빠짐 · 이미 배정된 과업은 js/opslib.js opsTaskOff 가 가림
     // ---------- 운영 ----------
     {id:'dstatus', cat:'운영', kind:'common', name:'예약 현황 공유 (매일 아침)', where:'예약 현황 공유', when:'담당이 없으면 08:30 까지 아무도 안 했을 때 공통 업무 · 담당이 있으면 공통 업무 대신 담당의 나의 할일 「운영」(08:30 시각 알림)', due:'그날', who:'담당 나의 할일 · 담당이 없으면 모두', go:{label:'예약 현황 공유 › 알림', href:'status.html#sy-alerts'}, wf:{from:'예약 현황 공유', act:'08:30 · 엑셀 아직', to:'common', row:'예약 현황 공유'},
       cm:{title:'예약 현황 공유', text:'', when:'매일 아침 · 공통 업무에 띄울 시각(처음 08:30)까지 아무도 안 했으면 · 마감 그날 09:00 (그 화면에서 엑셀을 넣으면 빠짐 · 마감까지 안 하면 담당에게(없으면 모두에게) 팝업 · 시각 · 팝업 · 담당은 예약 현황 공유 화면 머리줄 「알림」에서도 고침)', href:'status.html', noText:1}},

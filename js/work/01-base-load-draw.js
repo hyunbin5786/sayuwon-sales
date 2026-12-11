@@ -93,7 +93,7 @@
     catch(e){ if(!loaded){ $('#body').innerHTML=`<p class="err">${e.code==='bad_key' ? esc(SY.authFail()) : '불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'}</p>`; } return; }
     //  ?open=lv… = 그 휴가 (나의 할일 「승인신청서(근태)」에서 · 그 달 · 그날을 고르고 목록에서 표시)
     const lvQ = qlv && opsLeaves(items).find(x=>x.id===qlv); if(lvQ){ ym=lvQ.d1.slice(0,7); selDay=lvQ.d1; }
-    loaded=true; cfg=hist(CFG)||{}; teamH=hist(OPS_TEAM_ID); team=pickTeam(); W=wOf(); render(); alBtnText();
+    loaded=true; cfg=hist(CFG)||{}; teamH=hist(OPS_TEAM_ID); team=pickTeam(); W=wOf(); render();
     if(qlv){ const li=document.querySelector(`#lvBody [data-lv="${qlv}"]`); qlv=''; if(li){ li.classList.add('hit'); li.scrollIntoView({block:'center'}); } }
     if(askOpen){ askOpen=false; }
     }
@@ -149,9 +149,8 @@
     + `<dl class="wk-ros">${[70, 46, 58].map(w=>`<div class="wk-rosg"><dt>${skB(60)}</dt><dd><span class="wk-sk-chip">${skB(100)}</span><span class="wk-sk-chip">${skB(100)}</span></dd></div>`).join('')}</dl>`);
   function render(){
     $('#ymLabel').textContent=ymLab(ym); teamPaint();
-    const st=$('#state'), R=cmRuleOf(), own=SY.names(ownOf(R, team||''));
-    st.innerHTML = (W ? (W.fixed ? `<span class="wk-tag ok">확정</span><small>${esc(SY.dateDisp(String(W.fixed.at||'').slice(0,10)))} · ${esc(W.fixed.by||'')}</small>` : `<span class="wk-tag">작성 중</span>`) : '')
-      + (own.length ? `<small>담당 ${esc(own.join(', '))}</small>` : '');
+    const st=$('#state');
+    st.innerHTML = (W ? (W.fixed ? `<span class="wk-tag ok">확정</span><small>${esc(SY.dateDisp(String(W.fixed.at||'').slice(0,10)))} · ${esc(W.fixed.by||'')}</small>` : `<span class="wk-tag">작성 중</span>`) : '');
     $('#fixBtn').hidden = !W || !!W.fixed; $('#ruleBtn').hidden = true; $('#wmBtn').hidden = true; $('#logBtn').hidden = !W; $('#gridXl').hidden = !W; $('#sumBtn').classList.toggle('wk-deny', !isAdm()); admPaint();
     if(!selDay || selDay.slice(0,7)!==ym) selDay = today.slice(0,7)===ym ? today : `${ym}-01`;
     LVA=opsLeaves(items); attPaint(); lvPaint(); sumPaint();

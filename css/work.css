@@ -52,7 +52,7 @@ main.wk-main{display:block;max-width:none}
 .wk-fixf{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .wk-fixf select{height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-7);background:var(--white);padding:0 8px;font:var(--fs-13) var(--sans);color:var(--ink)}
 .pmodal .panel.wk-chipwin,.pmodal .panel.wk-daywin,.pmodal .panel.wk-whywin{max-width:420px}
-#ruleModal,#cfgModal,#logModal,#alModal{overflow:auto;padding-top:60px}
+#ruleModal,#cfgModal,#logModal{overflow:auto;padding-top:60px}
 .wk-win h3{margin:14px 0 6px;font:600 var(--fs-14) var(--sans);color:var(--pine)}
 .wk-win h3:first-of-type{margin-top:4px}
 .wk-tw{overflow-x:auto}
@@ -140,7 +140,7 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
   .wk-cx{border:0;background:none;color:inherit;font-size:var(--fs-15);line-height:1;padding:0 0 0 6px;cursor:pointer;opacity:.7}
   .wk-madd{height:30px;border:1px dashed var(--pine);border-radius:var(--r-pill);background:var(--white);color:var(--pine);font:600 var(--fs-13) var(--sans);padding:0 8px;max-width:100%}
   .wk-none{color:var(--muted)}
-  #ruleModal,#cfgModal,#logModal,#alModal{padding:12px 6px}
+  #ruleModal,#cfgModal,#logModal{padding:12px 6px}
   .wk-dows span{width:26px;height:26px}
 }
 /* 설정 창 「뺀 사람」 (2026-12-01 · 근무자 = 멤버 모두 − 뺀 사람) */
@@ -344,7 +344,6 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-g tr.wk-dr td.today{border-top:2px solid var(--pine)}
 .wk-g tr.wk-or td.today{border-bottom:2px solid var(--pine)}
 .wk-shotcap{padding:4px 2px 10px;font:700 var(--fs-16) var(--serif);color:var(--pine)}
-.sy-allist.wk-alsched{margin-top:14px}   /* 다음 달 근무표 만들기 알림 날짜 표 — 예전 「알림 일정」 항목을 이 항목에 합침 (2026-12-04) */
 .wk-adm{display:inline-flex;align-items:center;gap:6px}
 .wk-admlab{color:var(--muted);font-size:var(--fs-13);white-space:nowrap}
 .wk-admpick{min-width:90px}

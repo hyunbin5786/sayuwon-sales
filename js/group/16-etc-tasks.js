@@ -7,7 +7,7 @@
 //  ③ 오늘 완료한 것 (체크를 풀면 되돌림) · ④ 내 업무 전체 (다음 날짜 · 누르면 고치기)
 //  고치기: 업무 · 반복 · 날짜(시작일) · 세부 과업(추가 · ×) · 메모 · 저장 / 취소 / 삭제(확인 뒤)
 const etcRows = () => (cache||[]).filter(r=>r.callType==='개인업무').map(r=>({r, j:opsParse(r)})).filter(o=>o.j).map(o=>({...o, d:o.j.d||{}}))
-  .filter(o=>!(o.d.cm && typeof opsCmEnded==='function' && opsCmEnded(o.d, cache)));   // 공통 업무에서 배정받은 업무(d.cm)는 원래 일이 끝나면 가림 (2026-11-30 · js/opslib.js opsCmEnded)
+  .filter(o=>!(o.d.cm && typeof opsCmEnded==='function' && opsCmEnded(o.d, cache)) && !(typeof opsTaskOff==='function' && opsTaskOff(o.d)));   // opsTaskOff = 없앤 「근태」 자동 과업 (2026-12-11)   // 공통 업무에서 배정받은 업무(d.cm)는 원래 일이 끝나면 가림 (2026-11-30 · js/opslib.js opsCmEnded)
 const etcMine = () => { const me=savedOwner(); return me ? etcRows().filter(o=>SY.ownersOf(o.d, o.r).includes(me)) : []; };   // 2026-11-30: 담당 여러 명(d.owners)
 function myEtcOpen(){ if(typeof opsParse!=='function') return []; const today=opsToday(), out=[];
   etcMine().forEach(o=>opsPending(o.d, today).forEach(day=>out.push({r:o.r, d:o.d, day})));
@@ -48,7 +48,7 @@ function etcEditHTML(){
 // ===== 기타 개인 업무 구분 (2026-11-19): 사람마다 구분 목록(공유 기록 한 줄 · 통화 구분 「개인업무목록」, 예전 할 일 목록 화면의 목록 이름도 그대로) · 업무 d.list = 구분 =====
 //  기타 탭: 「＋ 구분 추가」 · 추가 · 고치기 칸에서 구분 고르기 · 오늘 할 일을 구분별로 묶어 보기 / 전체 탭: 구분 고르기(그 구분만)
 const ETC_NOCAT='구분 없음';
-const CAT_BASE = ['근태', '운영'];   // 모두에게 기본으로 있는 구분 (2026-12-04 운영팀 「자동으로 들어가는 것은 근태 · 운영 · 개인예약 · 단체예약」) — 지울 수 없음
+const CAT_BASE = ['운영'];   // 2026-12-11 「근태」를 뺌 (운영팀 「해당 구분이 필요 없어졌어」)   // 모두에게 기본으로 있는 구분 (2026-12-04 운영팀 「자동으로 들어가는 것은 근태 · 운영 · 개인예약 · 단체예약」) — 지울 수 없음
 const etcCatRec = () => { const me=savedOwner(); return (cache||[]).find(r=>r.callType==='개인업무목록' && (r.owner||r.takenBy)===me) || null; };
 function etcCats(){ let saved=[]; try{ saved=(JSON.parse((etcCatRec()||{}).history||'{}').lists)||[]; }catch(_){}
   const used=etcMine().map(o=>o.d.list).filter(Boolean), att=typeof opsAttTasks==='function' && opsAttTasks(cache, savedOwner()||'', opsToday()).length ? [OPS_ATT_CAT] : [];   // 퇴근 찍기가 있으면 「근태」 구분도 (2026-12-03)

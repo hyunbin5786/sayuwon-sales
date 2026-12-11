@@ -354,7 +354,8 @@ function dashRecs(items){
       const tags=[hx.cat, hx.channel].map(s=>String(s||'').trim()).filter(Boolean);   // 2026-11-30 운영팀 요청: 개인고객 응대 화면의 구분 · 채널을 줄에도 (이름표)
       Object.values(by).forEach(({W, L})=>recs.push({kind:'개인', rid:r.id, owner:W[0]||'', owners:W, recOwn:W.length===1 && W[0]===own, inv:inv.filter(n=>!W.includes(n)), tags, name:r.contact||r.phone||'(이름 없음)', q:[r.contact,r.phone,...inv].join(' '), tasks:L, href:'personal.html?open='+encodeURIComponent(r.id)}));
     } else if(ct===OPS_TYPES.task){
-      const j=opsParse(r); if(!j) return; if(j.d && j.d.cm && opsCmEnded(j.d, items)) return;   // 공통 업무에서 배정받은 업무: 원래 일이 끝났으면 뺌 (2026-11-30)
+      const j=opsParse(r); if(!j) return; if(j.d && j.d.cm && opsCmEnded(j.d, items)) return; if(opsTaskOff(j.d)) return;   // 없앤 「근태」 자동 과업 (2026-12-11)
+        // 공통 업무에서 배정받은 업무: 원래 일이 끝났으면 뺌 (2026-11-30)
       const d=j.d||{}, today=opsToday(), tm=new Date(today+'T00:00'); tm.setDate(tm.getDate()+1); const t2=opsYmd(tm);
       const days=opsPending(d, today); if(opsOccurs(d, t2) && !(d.done||{})[t2]) days.push(t2);
       for(let i=2;i<400;i++){ const x=new Date(today+'T00:00'); x.setDate(x.getDate()+i); const day=opsYmd(x); if(opsOccurs(d, day) && !(d.done||{})[day]){ days.push(day); break; } }   // 그 뒤 다음 할 날도 (개인 할일 보기의 이번주 · 전체 숫자용)
@@ -468,13 +469,7 @@ function commonExtra(today){ const out=[];
   // 다음 달 근무표 만들기 (2026-12-01 · 운영팀 요청 「매월 마지막 주 월요일」): 이번 달 마지막 월요일부터 · 다음 달 근무표(workYYYYMM)를 「확정」하면 빠짐 · 담당(rules 의 work.owner · 근무일정표 머리줄 「알림」)이 있으면 그 사람의 개인 업무(cmAuto) · 누르면 그 달 근무표(work.html?open=)
   //  팀마다 하나 (2026-12-04 운영팀 「담당자는 팀마다 달라야」): 이번 달 · 다음 달에 팀 근무표(work…t…)가 있는 팀마다 열쇠 「YYYY-MM|팀 id」 · 담당 = rules work.ownerBy[팀](없으면 예전 owner · js/work.js 알림 창) · 그 팀 다음 달 근무표를 확정하면 빠짐(opsCmEnded)
   //   팀 근무표가 하나도 없으면(예전) 전처럼 하나(열쇠 「YYYY-MM」 · 모두 확정되면 빠짐)
-  if(cmOn('work') && !devOff('work.html')){ const RW=cmRule('work'), ym=today.slice(0,7), lm=opsWorkLastMon(ym), nx=opsYmAdd(ym, 1), nm=`${RW.title||'다음 달 근무표 만들기'} · ${+nx.slice(0,4)}년 ${+nx.slice(5)}월`;
-    const TS=[...new Set([...opsWorkRows(lastItems, ym), ...opsWorkRows(lastItems, nx)].map(r=>r.team).filter(Boolean))], TH=histOf('teamdb'), OB=RW.ownerBy||{};
-    if(today>=lm && !TS.length && !opsWorkAllFixed(lastItems, nx)) out.push({kind:'공통', owner:'', cm:'work', cmKeys:[nx], made:lm, name:nm, q:'근무표 근무일정표 '+(RW.title||''), href:'work.html?open='+nx,
-      tasks:[{title:RW.text||'', due:lm}]});
-    if(today>=lm) TS.forEach(t=>{ const r=opsWorkRows(lastItems, nx).find(x=>x.team===t); if(r && r.W && r.W.fixed) return; const tn=opsTeamName(TH, t)||'지운 팀';
-      out.push({kind:'공통', owner:'', cm:'work', cmKeys:[nx+'|'+t], made:lm, name:`${nm} · ${tn}`, q:'근무표 근무일정표 '+tn+' '+(RW.title||''), href:`work.html?open=${nx}&team=${t}`,
-        ...(Object.prototype.hasOwnProperty.call(OB, t) ? {to:String(OB[t]||''), toOnly:1} : {}), tasks:[{title:RW.text||'', due:lm}]}); }); }
+  //  (2026-12-11 없앰 — 운영팀 「근태 구분이 필요 없어졌어 · 해당 내용 삭제」: 이 공통 업무를 더는 만들지 않음 · 근무표 확정은 근무일정표에서 그대로)
   // 사번 입력 (2026-12-01 · 운영팀 요청 「운영 시스템에 없는 사람은 이름만 넣어 두고 사번을 넣으라는 공통 업무」): 임시 사번(NEW-…)인 멤버 한 사람 = 공통 업무 하나 · 멤버관리에서 사번을 넣으면 그 멤버가 바뀌어 빠짐 · 누르면 멤버관리(index.html#members)
   if(cmOn('newmem')){ const RN=cmRule('newmem');
     ((typeof dashData!=='undefined' && dashData && dashData.newmem)||[]).forEach(m=>{ const made=/^\d{4}-\d{2}-\d{2}/.test(m.added||'') ? String(m.added).slice(0,10) : today;

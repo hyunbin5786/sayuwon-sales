@@ -9,10 +9,11 @@
 const CM_ID='commondb', CM_TYPE='공통업무설정';
 // 기본 알림 목록은 js/common.js 의 자동 알림 목록 SY_AUTO 한 곳에 (2026-12-04 · 헌법 열여섯 — 이름 · 할 일 · 설명을 거기서 고치면 이 관리 창 · 머리줄 「알림」 모아보기가 함께 바뀜)
 const CM_SYS = SY_AUTO.cmSys();
+const CM_GONE = ['work'];   // 없앤 기본 알림의 id (2026-12-11 다음 달 근무표 만들기 — 「근태」 구분을 없애며)
 const CM_REPEAT = [['none','한 번'],['daily','매일'],['weekly','매주'],['monthly','매달'],['months','몇 달마다'],['yearly','매년']];
 const cmHist = () => (typeof histOf==='function' && histOf(CM_ID)) || {};
 function cmData(){ const h=cmHist(), saved=Array.isArray(h.rules)?h.rules:[];
-  const rules = [...CM_SYS.map(s=>({...s, on:true, ...(saved.find(x=>x.id===s.id)||{}), sys:1})), ...saved.filter(x=>!CM_SYS.some(s=>s.id===x.id)).map(x=>({...x, sys:0}))];
+  const rules = [...CM_SYS.map(s=>({...s, on:true, ...(saved.find(x=>x.id===s.id)||{}), sys:1})), ...saved.filter(x=>!CM_SYS.some(s=>s.id===x.id) && !CM_GONE.includes(x.id)).map(x=>({...x, sys:0}))];   // CM_GONE = 없앤 기본 알림 — 저장돼 있던 설정이 「직접 더한 공통 업무」로 보이지 않게
   return {rules, done:h.done||{}}; }
 const cmRule = id => cmData().rules.find(r=>r.id===id) || {};
 const cmOn = id => { const r=cmRule(id); return r.on!==false && !r.removed; };
@@ -220,7 +221,7 @@ function cmOpen(){
   cmDraft={rules:cmData().rules.map(r=>({...r})), stock:{next:st.next||'', cycle:String(st.cycle||14)}, agency:{cycle:String(ag.cycle||6)}, del:new Set()};
   cmDraft.was=cmSnap();
   // 2026-12-03 공통 설정 창(SY.settings · 헌법 열둘): 사이드바 = 기본 알림 · 추가한 업무 · 지운 · 배정한 업무 · 「저장」 = × 왼쪽 · 창 상자에 cm-panel 도 붙여 이 화면의 칸 모양(날짜 칸 등)을 그대로 씀
-  const S=SY.settings({id:'cmModal', title:'공통 업무 알림 관리', alerts:['운영','근태'], top:'<span class="err" id="cmErr"></span><button type="button" class="btn-sm primary" id="cmOk">저장</button>', active:'sys', onClose:()=>{ cmDraft=null; }});
+  const S=SY.settings({id:'cmModal', title:'공통 업무 알림 관리', alerts:['운영'], top:'<span class="err" id="cmErr"></span><button type="button" class="btn-sm primary" id="cmOk">저장</button>', active:'sys', onClose:()=>{ cmDraft=null; }});
   S.win.classList.add('cm-panel'); cmPaint(); S.open('sys');
 }
 const cmSnap = () => cmDraft ? JSON.stringify([cmDraft.rules, cmDraft.stock, cmDraft.agency, [...cmDraft.del]]) : '';
