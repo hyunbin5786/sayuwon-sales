@@ -69,7 +69,7 @@
   let cur = (()=>{ const c=new URLSearchParams(location.search).get('cafe'); return NAME[c] ? c : 'gaga'; })();
   let loaded=false, busy=false, E=null, base=null, dirty=false, era='';   // E = 고치는 중인 사본 · base = 고치기 시작할 때의 모습(견줄 것) · era = 보는 시기('' = 지금 · 'YYYY-MM')
   const editing = () => !!E;
-  let teamH=null, photoOk=false;   // teamH = 팀 자료(teamdb) — 담당 후보의 F&B 팀 · photoOk = 이번 수정에서 메뉴판 사진이 최신이라고 확인함
+  let teamH=null;   // 팀 자료(teamdb) — 담당 후보의 F&B 팀
   const actives = d => d.cats.flatMap(c=>c.items);
   const photosOn = d => (d.photos||[]).filter(p=>!p.off);
   // 시기 (지난 메뉴): past['YYYY-MM'] = 그 달 끝의 메뉴 · 저장이 없던 달은 그 앞 달 것 그대로 · 마지막으로 저장한 달부터는 지금 메뉴
@@ -85,7 +85,10 @@
     if(it && h && Array.isArray(h.cats)) return {note:h.note||'', cats:h.cats.map(c=>({...c, items:Array.isArray(c.items)?c.items:[]})), off:Array.isArray(h.off)?h.off:[], photos:Array.isArray(h.photos)?h.photos:[], log:Array.isArray(h.log)?h.log:[], past:(h.past && typeof h.past==='object') ? h.past : {}, at:h.at||it.updated||'', row:it};
     return {...copy(DEFAULT[k]), past:{}, at:'', row:null}; }
   async function fetchAll(fresh){ const j=await SY.list(fresh ? {fresh:1} : {}), items=SY.live.apply(j.items||[]); CAFES.forEach(([k])=>{ D[k]=fromItems(items, k); }); { const tm=items.find(x=>x.id===SY_TEAM.ID && !x.deleted); try{ teamH=JSON.parse((tm && tm.history)||'null')||teamH; }catch(_){} } return items; }
-  async function load(){ st('불러오는 중…','wait'); if(!loaded) $('#body').innerHTML=SY.skel('table', 8, {cols:3, label:'카페 메뉴를 불러오는 중'});
+  // 불러오는 동안 = 실제 화면과 같은 틀(분류 상자 · 이름 줄 · 가격) 안에 막대 (2026-12-11 운영팀 「스켈레톤이 화면이랑 안 맞음」)
+  const skHTML = () => { const b=(w, c)=>`<span class="sy-skel-b${c ? ' '+c : ''}" style="width:${w}"></span>`, row=i=>`<li class="cf-i">${b([46,58,38,52][i%4]+'%')}${b('56px')}${i%2 ? `<p class="cf-d">${b([72,60][i%3%2]+'%', 'sm')}</p>` : ''}</li>`;
+    return `<div class="cf-cols cf-skl sy-skel" role="status" aria-busy="true"><span class="sy-skel-sr">카페 메뉴를 불러오는 중</span>${[4,3,4].map(n=>`<section class="cf-c"><h3>${b('34%', 'lg')}</h3><ul class="cf-list">${Array.from({length:n}, (_, i)=>row(i)).join('')}</ul></section>`).join('')}</div>`; };
+  async function load(){ st('불러오는 중…','wait'); if(!loaded) $('#body').innerHTML=skHTML();
     try{ await fetchAll(); loaded=true; st('',''); }
     catch(e){ CAFES.forEach(([k])=>{ if(!D[k]) D[k]={...copy(DEFAULT[k]), past:{}, at:'', row:null}; }); loaded=true; st(e.code==='bad_key' ? SY.authFail() : '불러오지 못함 — 잠시 뒤 다시 열어 주세요', 'bad'); }
     render(); }
@@ -118,10 +121,10 @@
     $('#body').innerHTML = viewHTML(P); if(!P) phWarm(); }
   $('#era').addEventListener('change', e=>{ era=e.target.value; render(); $('#body').scrollTop=0; });
   $('#tabs').addEventListener('click', e=>{ const b=e.target.closest('[data-cafe]'); if(!b || editing()) return; cur=b.dataset.cafe; history.replaceState(null, '', location.pathname+'?cafe='+cur+location.hash); render(); $('#body').scrollTop=0; });
-  SY.help($('#helpBtn'), () => `<p>「담당」으로 고른 사람만 「수정」으로 고칠 수 있습니다 (담당이 없으면 누구나 · 관리자 계정은 늘).</p><ul><li>새로 올린 메뉴는 「새 메뉴」, 가격을 바꾼 메뉴는 「가격 바뀜」 이름표가 ${NEW_DAYS}일 동안 붙습니다.</li><li>저장했을 때 새 메뉴 · 가격 바뀜 · 내린 메뉴가 있으면 첫 화면 공지의 「○월 카페 메뉴」 글에 저절로 이어 적힙니다 (그 달 말일까지 게시).</li><li>내린 메뉴는 지워지지 않고 「수정」 › 「내린 메뉴」에서 다시 올릴 수 있습니다.</li><li>시기를 지난달로 고르면 그 달 끝의 메뉴가 보입니다 (보기만).</li><li>저장할 때 메뉴판 사진을 바꾸지 않았으면 지금 사진이 최신인지 한 번 묻습니다.</li><li>담당에게는 매월 1일 「카페 메뉴 점검」이 나의 할일로 갑니다 (담당이 없으면 첫 화면 공통 업무 · 머리줄 「알림」에서 켜고 끔).</li></ul>`);
+  SY.help($('#helpBtn'), () => `<p>「담당」으로 고른 사람만 「수정」으로 고칠 수 있습니다 (담당이 없으면 누구나 · 관리자 계정은 늘).</p><ul><li>새로 올린 메뉴는 「새 메뉴」, 가격을 바꾼 메뉴는 「가격 바뀜」 이름표가 ${NEW_DAYS}일 동안 붙습니다.</li><li>저장했을 때 새 메뉴 · 가격 바뀜 · 내린 메뉴가 있으면 첫 화면 공지의 「○월 카페 메뉴」 글에 저절로 이어 적힙니다 (그 달 말일까지 게시).</li><li>내린 메뉴는 지워지지 않고 「수정」 › 「내린 메뉴」에서 다시 올릴 수 있습니다.</li><li>시기를 지난달로 고르면 그 달 끝의 메뉴가 보입니다 (보기만).</li><li>「수정」을 누를 때마다 메뉴판 사진을 그대로 둘지 묻고, 새 사진을 올리면 사진의 글자를 읽어 메뉴 이름 · 가격을 먼저 채웁니다 — 노란 칸은 사진에서 넣은 곳, 주황 칸은 사진에서 못 읽은 메뉴입니다 (잘못 읽을 수 있으니 점검하고 저장해 주세요).</li><li>담당에게는 매월 1일 「카페 메뉴 점검」이 나의 할일로 갑니다 (담당이 없으면 첫 화면 공통 업무 · 머리줄 「알림」에서 켜고 끔).</li></ul>`);
 
   // ---------- 창 (공통: × · 바깥 · Esc) ----------
-  const wins = ['#phChk', '#phPick', '#offModal', '#phModal'];
+  const wins = ['#ocrWin', '#phChk', '#phPick', '#offModal', '#phModal'];
   const openWin = id => { $(id).hidden=false; }, closeWin = id => { $(id).hidden=true; };
   document.addEventListener('click', e=>{ const x=e.target.closest('[data-x]'); if(x){ closeWin('#'+x.closest('.pmodal').id); return; }
     if(e.target.classList && e.target.classList.contains('pmodal') && e.target.id!=='askModal' && e.target.id!=='alModal') closeWin('#'+e.target.id); });
@@ -162,20 +165,25 @@
   $('#phEditBtn').onclick=()=>{ $('#phErr').textContent=''; phEditPaint(); openWin('#phModal'); };
   $('#phList').addEventListener('click', e=>{ const b=e.target.closest('[data-phoff]'); if(!b) return; const p=E.photos.find(x=>x.id===b.dataset.phoff); if(p){ p.off=new Date().toISOString(); touch(); phEditPaint(); } });
   $('#phFile').addEventListener('change', async e=>{ const files=[...(e.target.files||[])]; e.target.value=''; if(!files.length || !E) return;
-    const left=PH_MAX-photosOn(E).length, err=$('#phErr'); err.textContent = files.length>left ? `사진은 ${PH_MAX}장까지입니다.` : '';
+    const gate=phGate; phGate=false; const old=gate ? photosOn(E).map(p=>p.id) : [], got=[];
+    const left=PH_MAX-(gate ? 0 : photosOn(E).length), err=gate ? $('#phChkErr') : $('#phErr'); err.textContent = files.length>left ? `사진은 ${PH_MAX}장까지입니다.` : '';
+    $('#phChkFix').disabled=true;
     $('#phAddLab').classList.add('busy');
     for(const f of files.slice(0, Math.max(0, left))){
       try{ const s=await phShrink(f), j=await SY.call({action:'mentImgPut', name:`카페 메뉴판 ${NAME[cur]}.jpg`, mime:s.mime, data:s.data});
-        phCache[j.file.id]=s.url; E.photos.push({id:j.file.id, name:j.file.name, at:new Date().toISOString(), by:me}); touch(); phEditPaint();
+        phCache[j.file.id]=s.url; if(gate && !got.length){ const now=new Date().toISOString(); E.photos.forEach(p=>{ if(old.includes(p.id)) p.off=now; }); }   // 새 사진이 올라간 뒤에 앞 사진을 뺌
+        E.photos.push({id:j.file.id, name:j.file.name, at:new Date().toISOString(), by:me}); got.push(j.file.id); touch(); phEditPaint();
       }catch(er){ err.textContent='사진을 올리지 못했습니다: '+(er.code||er.message||er); } }
-    $('#phAddLab').classList.remove('busy'); });
+    $('#phAddLab').classList.remove('busy'); $('#phChkFix').disabled=false;
+    if(got.length){ closeWin('#phChk'); closeWin('#phModal'); ocrRun(got); } });
 
   // ---------- 고치는 화면 ----------
   const touch = () => { dirty=true; $('#saveBtn').classList.add('dirty'); };
   const catOf = id => E.cats.find(c=>c.id===id);
   const findItem = id => { for(const c of E.cats){ const i=c.items.findIndex(m=>m.id===id); if(i>=0) return {c, i, m:c.items[i]}; } return null; };
-  const rowHTML = (m, c) => `<div class="cf-er" data-mid="${esc(m.id)}">${SY.dragHandle().replace('class="sy-drag"', 'class="sy-drag cf-mdrag"')}`
-    + `<input class="cf-in f-name" data-f="name" value="${esc(m.name)}" placeholder="이름" aria-label="이름" data-ime="ko" maxlength="60" autocomplete="off">`
+  let ocrMark=new Map();   // 메뉴 id → 사진에서 읽어 넣은 표시: n 새 줄 · p 가격 바꿈 · x 사진에서 못 읽음 (화면 표시만 · 저장 자료에 안 들어감)
+  const rowHTML = (m, c) => `<div class="cf-er${ocrMark.has(m.id) ? ' o-'+ocrMark.get(m.id) : ''}" data-mid="${esc(m.id)}">${SY.dragHandle().replace('class="sy-drag"', 'class="sy-drag cf-mdrag"')}`
+    + `<input class="cf-in f-name" data-f="name" value="${esc(m.name)}" placeholder="이름" aria-label="이름" data-ime="ko" maxlength="60" autocomplete="off"${ocrMark.get(m.id)==='x' ? ' title="새 메뉴판 사진에서 읽지 못한 메뉴"' : ''}>`
     + `<input class="cf-in f-en" data-f="en" value="${esc(m.en||'')}" placeholder="영문 이름" aria-label="영문 이름" maxlength="80" autocomplete="off">`
     + `<input class="cf-in f-price" data-f="price" value="${m.price===''||m.price==null ? '' : esc(SY.won(m.price))}" placeholder="가격" aria-label="가격 (원)" inputmode="numeric" maxlength="9" autocomplete="off">`
     + `<select class="sy-sel f-temp" data-f="temp" aria-label="HOT / ICE">${[['','표시 없음'],['both','HOT · ICE'],['hot','HOT만'],['ice','ICE만']].map(([v,l])=>`<option value="${v}"${(m.temp||'')===v?' selected':''}>${l}</option>`).join('')}</select>`
@@ -224,8 +232,8 @@
   async function startEdit(){ if(busy || !loaded) return; busy=true; st('최신 내용을 받는 중…','wait'); await alLoad();
     if(!canEdit()){ busy=false; st('',''); render(); toast('담당만 수정할 수 있습니다.'); return; }
     try{ await fetchAll(true); st('',''); }catch(e){ st('',''); toast(e.code==='bad_key' ? SY.authFail() : '최신 내용을 받지 못했습니다 — 잠시 뒤 다시 해 주세요.'); busy=false; return; }
-    busy=false; const d=D[cur]; E={note:d.note, cats:copy(d.cats), off:copy(d.off), photos:copy(d.photos)}; base=copy(E); dirty=false; photoOk=false; era=''; $('#noNotice').checked=false; render(); }
-  const endEdit = () => { E=null; base=null; dirty=false; wins.forEach(closeWin); render(); };
+    busy=false; const d=D[cur]; E={note:d.note, cats:copy(d.cats), off:copy(d.off), photos:copy(d.photos)}; base=copy(E); dirty=false; era=''; ocrMark=new Map(); $('#noNotice').checked=false; render(); phChkOpen(); }
+  const endEdit = () => { E=null; base=null; dirty=false; ocrMark=new Map(); wins.forEach(closeWin); render(); };
   $('#editBtn').onclick=startEdit;
   $('#cancelBtn').onclick=()=>{ if(!dirty){ endEdit(); return; } ask('저장하지 않은 수정이 있습니다. 버리고 나갈까요?', '버리고 나가기', endEdit); };
   window.addEventListener('beforeunload', e=>{ if(dirty){ e.preventDefault(); e.returnValue=''; } });
@@ -248,13 +256,12 @@
     const bad=check(); if(bad){ renderEdit(); const el=$(bad.sel); if(el){ el.classList.add('bad'); el.scrollIntoView({block:'center'}); el.focus(); } toast(bad.msg); return; }
     const df=diff(), any=df.added.length || df.lowered.length || df.priced.length || df.fixed || df.order || df.photo;
     if(!any){ toast('바뀐 것이 없습니다.'); endEdit(); return; }
-    if(!df.photo && !photoOk){ phChkOpen(); return; }   // 메뉴판 사진을 바꾸지 않았으면 지금 사진이 최신인지 먼저 확인 (2026-12-11 운영팀)
     busy=true; st('저장 중…','wait'); const k=cur, d=D[k], now=new Date().toISOString();
     try{
       df.added.forEach(m=>{ m.addAt=now; delete m.priceAt; delete m.was; }); df.priced.forEach(({m, was})=>{ m.priceAt=now; m.was=was; });
       const wasOff=new Set(base.off.map(m=>m.id));   // 내렸다가 다시 올린 것은 「다시 올린 메뉴」로
       const lines=[...df.added.map(m=>`${wasOff.has(m.id) ? '다시 올린 메뉴' : '새 메뉴'}: ${m.name} ${won(m.price)}`), ...df.priced.map(({m, was})=>`가격 바뀜: ${m.name} ${SY.won(was)} → ${won(m.price)}`), ...df.lowered.map(m=>`내린 메뉴: ${m.name}`)];
-      const what=[...lines, df.fixed ? `고침 ${df.fixed}건` : '', df.order ? '분류 · 순서 · 덧붙임 글' : '', df.photo ? '메뉴판 사진' : photoOk ? (photosOn(E).length ? '메뉴판 사진 확인' : '메뉴판 사진 없이') : ''].filter(Boolean).join(' · ').slice(0, 600);
+      const what=[...lines, df.fixed ? `고침 ${df.fixed}건` : '', df.order ? '분류 · 순서 · 덧붙임 글' : '', df.photo ? '메뉴판 사진' : ''].filter(Boolean).join(' · ').slice(0, 600);
       const log=[...d.log, {at:now, by:me, what}].slice(-200), n=actives(E).length;
       const past={...(d.past||{})}, was=d.row ? ymOf(d.at) : ''; if(was && was<ymOf(now) && !past[was]) past[was]={note:d.note||'', cats:d.cats};   // 달이 바뀐 뒤 처음 저장 = 앞 달 끝의 메뉴를 남김 (시기 고르기)
       const item={...(d.row||{}), id:ID(k), callType:TYPE, saved:(d.row && d.row.saved)||now, takenBy:me, owner:'', summary:`카페 메뉴 ${NAME[k]} ${n}개 · ${what}`.slice(0,120), history:JSON.stringify({note:E.note||'', cats:E.cats, off:E.off, photos:E.photos, log, past, at:now, by:me})};
@@ -268,14 +275,56 @@
       if(post){ try{ await postNotice(k, lines); toast('저장했습니다. 첫 화면 공지에도 올렸습니다.'); }catch(e){ toast('저장했습니다. 공지에는 올리지 못했습니다: '+(e.code||e.message), 5000); } }
       else toast('저장했습니다.');
     }catch(e){ busy=false; st('저장 못 함 — 다시 해 주세요','bad'); toast(e.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+(e.code||e.message)); } };
-  // 저장 전 메뉴판 사진 확인 (2026-12-11 운영팀 「저장을 누를 때 사진을 새로 올리지 않았으면 지금 사진이 최신이 맞는지 확인 · 이상하면 수정」): 「맞음 · 저장」 = 그대로 저장 · 「사진 바꾸기」 = 메뉴판 사진 창(바꾸고 다시 「저장」)
+  // 「수정」을 누를 때마다 메뉴판 사진 확인 (2026-12-11 운영팀 「수정 버튼을 누를 때마다 무조건 확인 · 있으면 유지할지 묻고 없으면 새로 올리라고」): 「그대로 유지」 = 그대로 고치기 · 「새 사진 올리기」 = 앞 사진을 빼고 새 사진으로(지우지 않고 목록에서만 뺌) → 사진의 글자를 읽어 확인 창
+  let phGate=false;   // 지금 올리는 사진이 이 확인 창에서 고른 것인가 (앞 사진을 새 사진으로 바꿈)
   function phChkOpen(){ const P=photosOn(E);
-    $('#phChkMsg').textContent = P.length ? '지금 올라가 있는 메뉴판 사진입니다. 최신 메뉴판이 맞나요?' : '올려 둔 메뉴판 사진이 없습니다. 사진 없이 저장할까요?';
+    $('#phChkMsg').textContent = P.length ? '지금 올라가 있는 메뉴판 사진입니다. 그대로 유지할까요?' : '올려 둔 메뉴판 사진이 없습니다. 새 메뉴판 사진을 올려 주세요.';
     $('#phChkList').innerHTML = P.map((p, i)=>`<img data-ph="${esc(p.id)}" alt="${esc(NAME[cur])} 메뉴판 사진 ${i+1}">`).join(''); $('#phChkList').hidden=!P.length;
-    $('#phChkFix').textContent = P.length ? '사진 바꾸기' : '사진 올리기'; $('#phChkOk').textContent = P.length ? '맞음 · 저장' : '사진 없이 저장';
+    $('#phChkOk').textContent = P.length ? '그대로 유지' : '사진 없이 수정'; $('#phChkFix').textContent = P.length ? '새 사진 올리기' : '사진 올리기';
+    $('#phChkOk').classList.toggle('primary', !!P.length); $('#phChkFix').classList.toggle('primary', !P.length); $('#phChkFix').style.order = P.length ? '' : '1';   // 주된 단추는 늘 오른쪽
+    $('#phChkErr').textContent='';
     openWin('#phChk'); phFill($('#phChkList')); }
-  $('#phChkFix').onclick=()=>{ closeWin('#phChk'); $('#phEditBtn').click(); };
-  $('#phChkOk').onclick=()=>{ closeWin('#phChk'); photoOk=true; $('#saveBtn').click(); };
+  $('#phChkFix').onclick=()=>{ phGate=true; $('#phFile').click(); };
+  $('#phChkOk').onclick=()=>closeWin('#phChk');
+
+  // 메뉴판 사진의 글자 읽기 (2026-12-11 운영팀 「이미지에 있는 글자를 ocr 해서 내용을 채우고 그게 맞는지 확인」): 새 사진을 올리면 이 브라우저 안에서 글자를 읽어(예약 현황의 달력 사진 읽기와 같은 도구 tesseract.js · 사진은 어디에도 더 보내지 않음)
+  //  읽은 것을 고치는 화면에 바로 채움(ocrFill · 노란 칸 = 사진에서 넣은 것 · 주황 칸 = 사진에서 못 읽은 지금 메뉴) — 저장은 담당이 점검하고 「저장」을 눌러야 됨(잘못 읽을 수 있으므로)
+  let tessP=null;
+  const loadTess = () => tessP ||= new Promise((ok, no)=>{ if(window.Tesseract) return ok(); const s=document.createElement('script');
+    s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'; s.onload=ok; s.onerror=()=>{ tessP=null; no(new Error('글자 읽기 도구를 불러오지 못했습니다 (인터넷 연결 확인)')); }; document.head.appendChild(s); });
+  // 한 줄 = 「이름 (영문) 가격」 — 가격은 7,000 · 7000 · 7.0(천 원) · 줄 끝의 것. 가격이 없는 줄(분류 제목 · 설명)은 버림
+  function ocrParse(text, kor){ const out=[], seen=new Set(), cats=(E ? E.cats : []).map(c=>[nkey(c.name), c.id]).filter(x=>x[0].length>=2); let cat='';   // kor = 한글만 읽은 것(이름은 앞쪽 한글 낱말만 · 영문 이름 자리는 깨져 나오므로 버림)
+    String(text||'').split(/\n+/).forEach(raw=>{ const s=raw.replace(/[|·•…_~=—–-]{2,}|[|•…]/g, ' ').replace(/\s+/g, ' ').trim(); if(!s) return;
+      const m=s.match(/^(.*?)[\s.:]*(\d{1,3}[,.]\d{3}|\d{4,6}|\d{1,2}[.,]\d)\s*원?\s*$/); if(!m){ const h=nkey(s), c=cats.find(x=>h===x[0] || h.includes(x[0]) && h.length<=x[0].length+3); if(c) cat=c[1]; return; }
+      const p=m[2], price=/^\d{1,2}[.,]\d$/.test(p) ? Math.round(parseFloat(p.replace(',', '.'))*1000) : +p.replace(/\D/g, ''); if(!(price>=500 && price<=500000)) return;
+      const nm=m[1].trim(), k=nm.match(/^[^A-Za-z]*[가-힣][^A-Za-z]*/), clean=x=>String(x||'').replace(/[^\w가-힣\s&()+'-]/g, ' ').replace(/\s+/g, ' ').trim();
+      const kn=kor ? (nm.match(/^[가-힣]+(?:\s+[가-힣]+)*/)||[''])[0] : '';
+      const name=kor ? clean(kn) : clean(k ? k[0] : nm), en=kor ? '' : (k ? clean(nm.slice(k[0].length)) : ''); if(name.replace(/\s/g, '').length<2 || seen.has(name)) return; seen.add(name); out.push({name, en, price, cat}); });
+    return out; }
+  const nkey = s => String(s||'').toLowerCase().replace(/[^0-9a-z가-힣]/g, '');
+  // 읽은 것을 고치는 화면에 바로 채움 (2026-12-11 운영팀 「사진 내용이 곧 그대로 올라간다 · 직접 넣던 것을 사진에서 뽑아 먼저 넣고 · 확정 전에 담당이 다시 점검」) — 확인 창 없이 바로 · 저장은 사람이 「저장」을 눌러야 됨
+  //  같은 이름(띄어쓰기 · 한두 글자 차이까지)의 메뉴 = 가격만 사진 값으로(영문 이름이 비어 있으면 채움 · 설명 · HOT/ICE · 이름표는 그대로) · 없는 이름 = 새 줄(사진의 분류 제목이 지금 분류와 같으면 그 분류 · 아니면 바로 앞 메뉴의 분류)
+  //  사진에서 못 읽은 지금 메뉴는 지우지 않고 그대로 두고 표시만(ocrMark 'x') — 잘못 읽어 빠진 것일 수 있어 내릴지는 사람이 정함
+  function ocrFill(rows){ const A=actives(E), used=new Set(); let n=0, last=null; ocrMark=new Map();
+    rows.forEach(r=>{ const k=nkey(r.name), m=A.find(x=>!used.has(x.id) && nkey(x.name)===k) || (k.length>=3 ? A.find(x=>!used.has(x.id) && SY.fuzzy(x.name, r.name)>=1 && Math.abs(nkey(x.name).length-k.length)<=1) : null);
+      if(m){ used.add(m.id); const F=findItem(m.id); if(F) last=F.c; if(!m.en && r.en) m.en=r.en; if((+m.price||0)!==r.price){ m.price=r.price; ocrMark.set(m.id, 'p'); n++; } return; }
+      let c=catOf(r.cat) || last || E.cats[0]; if(!c){ c={id:SY.newId('c'), name:'메뉴', note:'', items:[]}; E.cats.push(c); }
+      const it={id:SY.newId('m'), name:r.name, en:r.en||'', price:r.price, temp:'', tags:[], desc:''}; c.items.push(it); ocrMark.set(it.id, 'n'); last=c; n++; });
+    let miss=0; A.forEach(x=>{ if(!used.has(x.id)){ ocrMark.set(x.id, 'x'); miss++; } });
+    return {n, miss}; }
+  async function ocrRun(ids){ if(!E || !ids.length) return; openWin('#ocrWin');
+    const say = t => { $('#ocrBody').innerHTML=`<p class="cf-ocrwait" role="status">${esc(t)}</p>`; }; say('사진의 글자를 읽는 중…');
+    try{ await loadTess();
+      //  두 번 읽음: 한글만(이름 · 가격이 더 정확) → 한글 + 영문(영문 이름 · 영문 분류 제목) — 줄 수가 같으면 영문 이름 · 분류를 같은 순서의 줄에 붙임
+      const read = async (langs, from) => { let out=''; const w=await Tesseract.createWorker(langs, 1, {logger:m=>{ if(m.status==='recognizing text') say(`사진의 글자를 읽는 중… ${Math.round(from+(m.progress||0)*50)}%`); }});
+        try{ for(const id of ids){ const {data}=await w.recognize(await phLoad(id)); out+=(data.text||'')+'\n'; } } finally{ try{ await w.terminate(); }catch(_){} } return out; };
+      const rows=ocrParse(await read(['kor'], 0), 1), both=ocrParse(await read(['kor', 'eng'], 50));
+      if(both.length===rows.length) rows.forEach((r, i)=>{ const b=both[i]; if(b.price!==r.price) return; if(/^[A-Za-z][A-Za-z\s&'-]{2,}$/.test(b.en)) r.en=b.en; if(!r.cat && b.cat) r.cat=b.cat; });
+      if(!E || $('#ocrWin').hidden) return;
+      if(!rows.length){ $('#ocrBody').innerHTML='<p class="hint">사진에서 메뉴 · 가격을 읽지 못했습니다. 메뉴를 직접 넣어 주세요.</p>'; return; }
+      const R=ocrFill(rows); closeWin('#ocrWin'); if(R.n) touch(); renderEdit();
+      toast(R.n || R.miss ? [R.n ? `사진에서 읽은 ${R.n}곳을 넣었습니다 (노란 칸)` : '', R.miss ? `사진에서 못 읽은 메뉴 ${R.miss}개 (주황 칸)` : ''].filter(Boolean).join(' · ')+' — 확인하고 「저장」을 눌러 주세요.' : '사진의 메뉴 · 가격이 지금 메뉴와 같습니다.', 6000);
+    }catch(e){ $('#ocrBody').innerHTML=`<p class="err">글자를 읽지 못했습니다: ${esc(e.message||e)}</p>`; } }
   // 첫 화면 공지(js/portal/04-notice-workers.js 의 noticedb)의 「○월 카페 메뉴」 글 — 달마다 하나(cafeYm) · 세 카페의 바뀐 것을 [날짜 카페] 묶음으로 이어 적음 · 그 달 말일까지 게시
   //  자료 모양은 공지 그대로(+ cafeYm · link {href, label, go:1} — 첫 화면 공지 목록에서 누르면 바로 이 화면으로 · 내용 보기 · 고치기 · 삭제는 공지 「아카이브」에서)
   async function postNotice(k, lines){ const NT='noticedb';
