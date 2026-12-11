@@ -174,7 +174,7 @@ header.top{display:flex; align-items:flex-end; justify-content:space-between; ga
 .warn{font-size:var(--fs-12); color:var(--red); margin-top:6px}
 .modal{position:fixed; inset:0; z-index:50; background:var(--black-a40); display:flex; align-items:center; justify-content:center; padding:16px}
 .modalbox{background:var(--card); color:var(--ink); border-radius:var(--r-12); width:min(1100px,100%); max-height:calc(100vh - 32px); display:flex; flex-direction:column; overflow:hidden; box-shadow:var(--shadow-5)}
-.syscat-box{width:min(1200px,100%); height:calc(100vh - 48px); background:var(--white); border-radius:var(--r-12); overflow:hidden; box-shadow:var(--shadow-5)}
+.syscat-box{width:min(1440px,100%); height:calc(100vh - 48px); background:var(--white); border-radius:var(--r-12); overflow:hidden; box-shadow:var(--shadow-5)}
 .syscat-box iframe{width:100%; height:100%; border:0; display:block}
 .modalhead{display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:14px 16px; border-bottom:1px solid var(--line)}
 .modalhead h2{margin:0; font-size:var(--fs-16); flex:1; min-width:140px}
@@ -192,6 +192,7 @@ header.top{display:flex; align-items:flex-end; justify-content:space-between; ga
 .cattable td{padding:4px 6px; border-bottom:1px solid var(--line); vertical-align:middle}
 .cattable input, .cattable select{width:100%; padding:5px 6px; border:1px solid var(--yellow-79); border-radius:var(--r-5); background:var(--card); font-size:var(--fs-12-5)}
 .cattable input[type=checkbox]{width:auto}
+.cattable select.form-both{-webkit-appearance:none; appearance:none}   /* 발급 「사유원+신라」(과세 · 비과세로 나뉘는 품목 · 고를 수 없음): 화살표 없이 글자가 다 보이게 */
 .cattable input.num{text-align:right}
 .cattable .src{word-break:keep-all; overflow-wrap:anywhere}
 .cattable .sub{display:block; font-size:var(--fs-11); color:var(--yellow-58); margin-top:2px}
@@ -335,11 +336,11 @@ html.cat-only #catalog-modal{background:transparent; padding:0}
 html.cat-only #catalog-modal .modalbox{width:100%; max-height:100vh; height:100vh; border-radius:0; box-shadow:none}
 /* 메뉴에서 연 품목관리 (?catalog=1&page=1): 팝업 모양 없이 페이지로 · × 대신 위쪽 「사유원 운영 시스템」으로 메뉴에 */
 html.cat-page #catalog-modal{padding:16px}   /* 2026-12-04 운영팀 「다른 곳처럼 흰 상자 안에 · 제목 글씨체도」: 다른 화면(.panel)과 같은 바깥 여백 · 흰 상자 · 선 · 모서리 */
-html.cat-page #catalog-modal .modalbox{max-width:1240px; height:100%; max-height:none; background:var(--card); border:1px solid var(--line); border-radius:var(--r-10)}   /* 큰 화면에서도 1240 까지 · 가운데 (「가로로만 길다」) */
+html.cat-page #catalog-modal .modalbox{max-width:1440px; height:100%; max-height:none; background:var(--card); border:1px solid var(--line); border-radius:var(--r-10)}   /* 큰 화면에서도 1440 까지 · 가운데 (「가로로만 길다」 · 2026-12-11 「발급이 잘린다 · 가로폭을 더」 1240 → 1440) */
 html.cat-only #cat-title{font:600 var(--fs-16) var(--serif)}   /* 제목 = 다른 화면 .panel h2 와 같은 글씨 */
 html.cat-only #cat-title .catcount{font-family:var(--sans)}
 html.cat-page #cat-close{display:none !important}
-@media (max-width:700px){ #catalog-modal .cattable{min-width:1100px} }   /* 휴대폰: 표만 상자 안에서 옆으로 넘김 · 칸이 좁아 글자가 잘리지 않게 */
+#catalog-modal .cattable{min-width:1180px}   /* 좁은 창 · 휴대폰: 표만 상자 안에서 옆으로 넘김 · 칸이 좁아 글자가 잘리지 않게 (2026-12-11 구분 · 발급 · 가격 칸은 정해진 폭 · 남는 자리는 상품명 두 칸이 나눠 씀 — 폭은 document/index.html 의 th) */
 
 /* 날짜 칸 (사유원 운영 시스템 공통: 단체 방문일과 같은 방식) */
 .dbox{position:relative;display:block;min-width:0}.dbox .dtxt{width:100%;cursor:pointer;font-variant-numeric:tabular-nums}.dbox .dtxt:not([readonly]){cursor:text}.dbox input.dpick{position:absolute!important;left:0;bottom:0;width:1px!important;height:1px!important;min-width:0!important;opacity:0;pointer-events:none;border:0!important;padding:0!important}

@@ -66,9 +66,12 @@ function dashRecs(items){
   const recs=[], E=engine();
   items.forEach(r=>{
     const ct=r.callType||'단체예약';
-    if(GROUP_TYPES.includes(ct)){
-      if(r.date && (new Date(opsToday()) - new Date(r.date))/864e5 > 30) return;
-      if(ct==='예약취소') return;   // 예약취소는 과업 없음
+    if(GROUP_TYPES.includes(ct) || ct==='예약취소'){   // 예약취소는 취소 리마인드 과업만 (아래)
+      if(r.date && (new Date(opsToday()) - new Date(r.date))/864e5 > 30 && ct!=='예약취소') return;
+      if(ct==='예약취소'){   // 예약취소는 과업 없음 — 취소 리마인드(2026-12-11 · 일정 변경으로 취소하며 고른 날이 되면 · js/group/14-task-sim.js remindOf)만
+        if(E && /취소 리마인드 \d{4}-/.test(String(r.memo||''))){ try{ const own=(r.owner||r.takenBy||'').trim(), by={}; (E.tasksOf(r)||[]).filter(t=>t.id==='remind' && !t.done && !t.removed).forEach(t=>{ const w=SY.whoList(t); (w.length ? w : [own]).forEach(o=>{ (by[o] ||= []).push({id:t.id, title:t.title, due:t.due||dueOf(t,r), who:w}); }); });
+          Object.entries(by).forEach(([o, L])=>recs.push({kind:'단체', rid:r.id, owner:o, name:r.org||r.contact||r.phone||'(업체 미정)', q:[r.org,r.contact,r.phone].join(' '), tasks:L, href:'group.html?open='+encodeURIComponent(r.id)})); }catch(_){} }
+        return; }
       const consult = ct==='예약상담' || ct==='상담';
       if(E){   // 나의 할일과 같은 규칙 (안 끝난 과업 모두 · 마감 = 나의 할일과 같음)
         let ts=[]; try{ ts=(E.tasksOf(r)||[]).filter(t=>!t.done && !t.removed).map(t=>({id:t.id, title:t.title, due:t.due||dueOf(t,r), who:SY.whoList(t)})); }catch(_){ ts=null; }
@@ -93,12 +96,13 @@ function dashRecs(items){
       const tags=[hx.cat, hx.channel].map(s=>String(s||'').trim()).filter(Boolean);   // 2026-11-30 운영팀 요청: 개인고객 응대 화면의 구분 · 채널을 줄에도 (이름표)
       Object.values(by).forEach(({W, L})=>recs.push({kind:'개인', rid:r.id, owner:W[0]||'', owners:W, recOwn:W.length===1 && W[0]===own, inv:inv.filter(n=>!W.includes(n)), tags, name:r.contact||r.phone||'(이름 없음)', q:[r.contact,r.phone,...inv].join(' '), tasks:L, href:'personal.html?open='+encodeURIComponent(r.id)}));
     } else if(ct===OPS_TYPES.task){
-      const j=opsParse(r); if(!j) return; if(j.d && j.d.cm && opsCmEnded(j.d, items)) return;   // 공통 업무에서 배정받은 업무: 원래 일이 끝났으면 뺌 (2026-11-30)
+      const j=opsParse(r); if(!j) return; if(j.d && j.d.cm && opsCmEnded(j.d, items)) return; if(opsTaskOff(j.d)) return;   // 없앤 「근태」 자동 과업 (2026-12-11)
+        // 공통 업무에서 배정받은 업무: 원래 일이 끝났으면 뺌 (2026-11-30)
       const d=j.d||{}, today=opsToday(), tm=new Date(today+'T00:00'); tm.setDate(tm.getDate()+1); const t2=opsYmd(tm);
       const days=opsPending(d, today); if(opsOccurs(d, t2) && !(d.done||{})[t2]) days.push(t2);
       for(let i=2;i<400;i++){ const x=new Date(today+'T00:00'); x.setDate(x.getDate()+i); const day=opsYmd(x); if(opsOccurs(d, day) && !(d.done||{})[day]){ days.push(day); break; } }   // 그 뒤 다음 할 날도 (개인 할일 보기의 이번주 · 전체 숫자용)
       const subs=d.subs||[], subTxt = day => subs.length ? `세부 과업 ${subs.filter(s=>((d.subDone||{})[day]||{})[s.id]).length}/${subs.length}` : opsRepeatLabel(d);
-      if(days.length) recs.push({kind:'기타', rid:r.id, owner:SY.ownersOf(d, r)[0]||'', owners:SY.ownersOf(d, r), name:d.title||'(업무)', q:d.title||'', tasks:days.map(day=>({day, title:subTxt(day), due:day})), list:SY_AUTO.ofTask(d), href:(opsTaskLink(d)||{}).href||'#mypop', acc:d.acc||'', go:(opsTaskLink(d)||{}).href||'', gsrc:(opsTaskLink(d)||{}).src||''});   // acc = 사고현황 접수에서 만든 과업의 사고 id (바로가기 · 2026-11-28)
+      if(days.length) recs.push({kind:'기타', rid:r.id, owner:SY.ownersOf(d, r)[0]||'', owners:SY.ownersOf(d, r), name:d.title||'(업무)', q:d.title||'', tasks:days.map(day=>({day, title:subTxt(day), due:day})), list:SY_AUTO.ofTask(d), href:(opsTaskLink(d)||{}).href||'#mypop', acc:d.acc||'', go:(opsTaskLink(d)||{}).href||'', gsrc:(opsTaskLink(d)||{}).src||'', shared:!!(d.cm || d.acc || opsTaskLink(d) || (String(r.takenBy||'').trim() && !SY.ownersOf(d, r).includes(String(r.takenBy).trim()))), dupCx:!!(d.cm && d.cm.id==='cancel')});   // shared = 혼자 적은 개인 업무가 아닌 것(자동 알림 · 공통 업무 배정 · 사고 · 다른 화면과 이어진 것 · 남이 맡긴 것) → 담당이 없어지면 공통 업무로 (2026-12-11 · 아래 dashRoute)   // acc = 사고현황 접수에서 만든 과업의 사고 id (바로가기 · 2026-11-28)
     }
   });
   // 고객 견적 요청 (2026-11-23 · 2026-11-24 바꿈): 아직 「접수」인 요청 = 담당 없는 공통 업무 (대시보드 4열 2행) · 마감 = 접수한 날
@@ -108,6 +112,16 @@ function dashRecs(items){
     tasks:[{title:((typeof cmRule==='function' && cmRule('quote').text)||'견적서 · 거래명세서 발급')+(r.date?` (방문 ${opsDateLabel(r.date)})`:''), due:String(r.at||'').slice(0,10)||opsToday()}], href:QUOTE})); });   // 이름 · 할 일은 공통 업무 관리(js/commonmgr.js)에서 고침
   return recs;
 }
+// ===== 담당이 멤버관리에서 없어진 과업 → 공통 업무 (2026-12-11 운영팀 「담당자가 멤버관리에서 없어진 경우는 다 공통업무로 · 모두 들어가는 로직」) =====
+//  과업이 누구 줄에 갈지를 정하는 한 곳 — 단체 추후 과업(영업 담당 · 과업 담당) · 개인고객 과업 · 개인 업무 줄(자동 알림 · 공통 업무 배정 · 사고 · 남이 맡긴 것) · 취소 리마인드 모두 dashRecs 가 만든 줄을 여기서 한 번 거름
+//  담당(들)이 지금 멤버에 한 명도 없으면(js/common.js SY.gone) owner 를 비워 「담당 없는 예약 과업」과 같은 길(공통 업무 · noown)로 보내고 ex = 전 담당 이름(줄에 「전 담당 ○○」)
+//  저장된 담당은 고치지 않음(보일 때 판단) → 이미 있던 과업도 바로 적용 · 그 사람이 멤버로 돌아오면 다시 그 사람 줄로
+//  보내지 않는 것: 혼자 적은 개인 업무(shared 아님 — 남에게 보일 일이 아님 · 예전처럼 개인 업무 칸에) · 고객 견적 요청 · 공통 업무 알림 줄 · 예약 취소 요청 담당 업무(dupCx — 취소 요청 자체가 공통 업무에 다시 뜸 · commonExtra)
+function dashRoute(recs, names){ if(!(names||[]).length) return recs||[];
+  return (recs||[]).map(r=>{ if(!r || r.cm || r.src==='quote' || !r.owner) return r; const ex=SY.gone(r.owners||[r.owner], names); if(!ex) return r;
+    if(r.kind==='기타' && r.dupCx) return null; if(r.kind==='기타' && !r.shared) return r;
+    let tasks=r.tasks; if(r.kind==='단체'){ tasks=(r.tasks||[]).filter(t=>!(t.who||[]).length || SY.gone(t.who, names)); if(!tasks.length) return null; }   // 과업 담당이 여럿인데 남은 멤버가 있으면 그 사람 줄에 이미 있음
+    return {...r, tasks, owner:'', owners:[], ex, q:[r.q, ...ex].join(' ')}; }).filter(Boolean); }
 // 받는 동안의 대시보드 자리 (2026-11-27 · js/common.js SY.skel): 진짜와 같은 칸 배치(캘린더 · 오늘 마감 · 공지 · 전화 · 업무)에 회색 줄
 const dashSkel = () => `<div class="dcols d2" aria-busy="true">${[['dcal-col','cal',4],['dpc','list',4],['dgc','list',4],['dtoday','list',3],['dnotice','list',3],['dcommon','list',3],['dmine','list',3]].map(([c,k,n],i)=>`<div class="dcol ${c}">${SY.skel(k, n, {label: i ? ' ' : '할일을 불러오는 중'})}</div>`).join('')}</div>`;
 let pnAsked=false;   // 새 사유원 기사: 오늘 찾기를 이 화면에서 이미 시켰는지
@@ -197,13 +211,7 @@ function commonExtra(today){ const out=[];
   // 다음 달 근무표 만들기 (2026-12-01 · 운영팀 요청 「매월 마지막 주 월요일」): 이번 달 마지막 월요일부터 · 다음 달 근무표(workYYYYMM)를 「확정」하면 빠짐 · 담당(rules 의 work.owner · 근무일정표 머리줄 「알림」)이 있으면 그 사람의 개인 업무(cmAuto) · 누르면 그 달 근무표(work.html?open=)
   //  팀마다 하나 (2026-12-04 운영팀 「담당자는 팀마다 달라야」): 이번 달 · 다음 달에 팀 근무표(work…t…)가 있는 팀마다 열쇠 「YYYY-MM|팀 id」 · 담당 = rules work.ownerBy[팀](없으면 예전 owner · js/work.js 알림 창) · 그 팀 다음 달 근무표를 확정하면 빠짐(opsCmEnded)
   //   팀 근무표가 하나도 없으면(예전) 전처럼 하나(열쇠 「YYYY-MM」 · 모두 확정되면 빠짐)
-  if(cmOn('work') && !devOff('work.html')){ const RW=cmRule('work'), ym=today.slice(0,7), lm=opsWorkLastMon(ym), nx=opsYmAdd(ym, 1), nm=`${RW.title||'다음 달 근무표 만들기'} · ${+nx.slice(0,4)}년 ${+nx.slice(5)}월`;
-    const TS=[...new Set([...opsWorkRows(lastItems, ym), ...opsWorkRows(lastItems, nx)].map(r=>r.team).filter(Boolean))], TH=histOf('teamdb'), OB=RW.ownerBy||{};
-    if(today>=lm && !TS.length && !opsWorkAllFixed(lastItems, nx)) out.push({kind:'공통', owner:'', cm:'work', cmKeys:[nx], made:lm, name:nm, q:'근무표 근무일정표 '+(RW.title||''), href:'work.html?open='+nx,
-      tasks:[{title:RW.text||'', due:lm}]});
-    if(today>=lm) TS.forEach(t=>{ const r=opsWorkRows(lastItems, nx).find(x=>x.team===t); if(r && r.W && r.W.fixed) return; const tn=opsTeamName(TH, t)||'지운 팀';
-      out.push({kind:'공통', owner:'', cm:'work', cmKeys:[nx+'|'+t], made:lm, name:`${nm} · ${tn}`, q:'근무표 근무일정표 '+tn+' '+(RW.title||''), href:`work.html?open=${nx}&team=${t}`,
-        ...(Object.prototype.hasOwnProperty.call(OB, t) ? {to:String(OB[t]||''), toOnly:1} : {}), tasks:[{title:RW.text||'', due:lm}]}); }); }
+  //  (2026-12-11 없앰 — 운영팀 「근태 구분이 필요 없어졌어 · 해당 내용 삭제」: 이 공통 업무를 더는 만들지 않음 · 근무표 확정은 근무일정표에서 그대로)
   // 사번 입력 (2026-12-01 · 운영팀 요청 「운영 시스템에 없는 사람은 이름만 넣어 두고 사번을 넣으라는 공통 업무」): 임시 사번(NEW-…)인 멤버 한 사람 = 공통 업무 하나 · 멤버관리에서 사번을 넣으면 그 멤버가 바뀌어 빠짐 · 누르면 멤버관리(index.html#members)
   if(cmOn('newmem')){ const RN=cmRule('newmem');
     ((typeof dashData!=='undefined' && dashData && dashData.newmem)||[]).forEach(m=>{ const made=/^\d{4}-\d{2}-\d{2}/.test(m.added||'') ? String(m.added).slice(0,10) : today;

@@ -50,11 +50,12 @@ const TCFG_CONDS = [
   ['pplChanged','저장한 예약의 관람 인원이 바뀌면 (단체 화면 · 다음날 고객 응대 준비 · 이 과업 전용)', (r,ctx)=>!!(ctx && ctx.orig && ctx.orig.has('pplchk'))],
   ['erpKeep','전산 내역을 붙여넣고 「예약 내용 그대로」를 고르면 (이 과업 전용)', (r,ctx)=>!!(ctx && ctx.orig && ctx.orig.has('erpkeep'))],
   ['memoNew','영업 담당이 아닌 사람이 예약 메모를 고쳐 저장하면 (원래 메모가 있었든 없었든 · 예약 단계와 상관없이 · 안 읽은 메모가 있는 동안)', ()=>typeof memoNew==='function' && memoNew().length>0],   // 예약 메모 확인 (2026-11-24)
+  ['cancelRemind','예약취소 사유가 「일정 변경」이고 리마인드 날짜를 고르면 (이 과업 전용)', r=>effStage(r)==='예약취소' && !!r.cancelRemind],   // 취소 리마인드 (2026-12-11)
   ['weekend','주말 · 공휴일 방문이면', r=>!!(r.date && isRedDay(r.date))],
   ['pplMin', '관람 인원이 ○명 이상이면', r=>numOf(r.people), 'num'],
   ['pplMax', '관람 인원이 ○명 이하이면', r=>numOf(r.people), 'num'],
 ];
-const TCFG_DUE = [['made','과업이 생긴 날 ○일 뒤'],['visit','방문일 ○일 전'],['prevThu','방문일 전주 목요일 (지났으면 전날)'],['prevFri','방문 전주 금요일 (지났으면 전날)'],['visitMon','방문 주 월요일'],['tbdDate','미정 항목 답변일'],['linkNext','결제링크 보낸 다음날']];
+const TCFG_DUE = [['made','과업이 생긴 날 ○일 뒤'],['visit','방문일 ○일 전'],['prevThu','방문일 전주 목요일 (지났으면 전날)'],['prevFri','방문 전주 금요일 (지났으면 전날)'],['visitMon','방문 주 월요일'],['tbdDate','미정 항목 답변일'],['linkNext','결제링크 보낸 다음날'],['remindDate','취소 리마인드 날짜']];
 const TCFG_N_DUE = new Set(['made','visit']);
 // ----- 원래 과업의 기본값 (코드 규칙과 같음 · 편집 칸에 미리 채워 둠) -----
 const C_ = (k,v) => ({k, v:v||''});
@@ -63,8 +64,9 @@ const TCFG_DEF_WHEN = { tour:[C_('tour')], clergy:[C_('clergy')], tbdcall:[C_('t
   progstaff:[C_('staffMiss')], staffbrief:[C_('date'),C_('progGoods')], goodsprep:[C_('goods')], erp:[C_('booked')], erpcheck:[C_('booked')], erpfix:[C_('erpChanged')],
   prep:[C_('progGoods')],   // 단체 준비 (담당자마다 · 2026-11-24)
   memocheck:[C_('memoNew')],   // 예약 메모 확인 (2026-11-24)
+  remind:[C_('cancelRemind')],   // 취소 리마인드 (2026-12-11)
   quote:[C_('wantQuote')], stmt:[C_('wantStmt')], tax:[C_('pay','세금계산서')], linksend:[C_('pay','결제링크')], paycheck:[C_('pay','결제링크')], pplchk:[C_('pplChanged')], erpkeep:[C_('erpKeep')] };
-const TCFG_DEF_DUE = { tbdcall:{base:'tbdDate'}, onsitecall:{base:'prevThu'}, wkcheck:{base:'prevThu'}, paycheck:{base:'linkNext'}, staffbrief:{base:'prevFri'}, goodsprep:{base:'visit', n:1}, prep:{base:'visit', n:1} };
+const TCFG_DEF_DUE = { tbdcall:{base:'tbdDate'}, onsitecall:{base:'prevThu'}, wkcheck:{base:'prevThu'}, paycheck:{base:'linkNext'}, staffbrief:{base:'prevFri'}, goodsprep:{base:'visit', n:1}, prep:{base:'visit', n:1}, remind:{base:'remindDate'} };
 const tcfgDefDue = id => TCFG_DEF_DUE[id] || {base:'made', n:0};
 const TCFG_DEF_NOTE = { erp:'{전산비고}', erpfix:'{전산비고}', tour:'{답사비고}', mabang:'{마방보고}', coupon:'{쿠폰보고}',
   tax:'[세금계산서] {단체명}\n1. 금액\n- 사유원 : {사유원금액}원\n- 신라 : {신라금액}원\n2. 사업자 등록증 : 파일 첨부\n3. 이메일 : {이메일}\n4. 발행일 : {방문일점}\n5. 실제 방문일 : {방문일점}\n감사합니다~' };
@@ -113,6 +115,7 @@ function tcfgWant(r, want){ const ctx={orig:new Set(want), hasWk: typeof tasks!=
 function tcfgDue(id, r){ const c=tcfgOf(id); if(!c || !c.due || !c.due.base || c.due.base==='orig') return null; const d=c.due, n=Math.max(0, parseInt(d.n)||0), today=ymd(new Date());
   if(d.base==='made'){ const x=new Date(); x.setDate(x.getDate()+n); return ymd(x); }
   if(d.base==='tbdDate') return r.tbdDate || today;
+  if(d.base==='remindDate') return r.cancelRemind || today;
   if(d.base==='linkNext') return ymd(nextDay(r.linkSent || new Date().toISOString()));
   if(!r.date) return today;
   if(d.base==='prevThu') return tbdLimit(r.date);
@@ -206,6 +209,7 @@ const TCFG_AUTO = {
     hand:'과업을 직접 체크해도 같음 · 결제링크 전송을 먼저 끝내야 체크할 수 있음', back:'결제링크 전송을 풀면 입금 확인도 함께 풀려 다시 열림' },
   pplchk: { short:'가장 최근 전산 내역과 예약 내역이 같으면', done:['가장 최근에 붙여 넣은 전산 내역과 지금 예약 내역의 총 금액 · 할인이 같으면 완료 (바뀐 내용이 이미 전산에 반영된 것 · 아래 체크로 끌 수 있음)'], back:'완료한 뒤 관람 인원이 또 바뀌면 다시 열림' },
   memocheck: { short:'안 읽은 메모가 없어지면', done:['안 읽은 메모가 하나도 남지 않으면 완료'], hand:'과업을 직접 체크하면 안 읽은 메모가 모두 「확인함」으로 바뀌고 완료', back:'완료한 뒤(과업을 지운 뒤에도) 영업 담당이 아닌 사람이 예약 메모를 또 고치면 다시 열림 (마감 = 그날)' },
+  remind: { back:'완료한 뒤 취소 사유에서 리마인드 날짜를 새로 고르면 다시 열림 (마감 = 새 날짜)' },   // 2026-12-11
   wkcheck: { short:'예전 한 줄 점검에서 이미 체크해 둔 예약이면', done:['예전 「다음주 예약 점검」 한 줄(나의 할일)에서 이미 체크해 둔 예약은 처음부터 완료'], back:'완료한 뒤 미정 · 미입력 항목이 새로 생기거나 현장 결제로 바뀌면 다시 열림' },
   staffbrief: { back:'새 담당자가 생기면 그 사람 줄이 더해지고 다시 열림' },
   erpkeep: { back:'완료한 뒤 전산 내역을 다시 붙여 넣고 「예약 내용 그대로」를 또 고르면 다시 열림' },
@@ -291,6 +295,7 @@ function tcfgEdHTML(T, c, builtin, id){
     : builtin && id==='coupon' && typeof COUPON_RULES!=='undefined' ? ['음료쿠폰 관련 과업 규칙', COUPON_RULES]
     : builtin && id==='prep' && typeof PREP_RULES!=='undefined' ? ['단체 준비 과업 규칙', PREP_RULES]
     : builtin && id==='memocheck' && typeof MEMOCHECK_RULES!=='undefined' ? ['예약 메모 확인 과업 규칙', MEMOCHECK_RULES]
+    : builtin && id==='remind' && typeof REMIND_RULES!=='undefined' ? ['취소 리마인드 과업 규칙', REMIND_RULES]
     : builtin && id==='pplchk' && typeof PPLCHK_RULES!=='undefined' ? ['예약내역&전산 확인 과업 규칙', PPLCHK_RULES] : null;
   return `<div class="tcfg-ed">
     <div class="tcfg-card tcfg-top">

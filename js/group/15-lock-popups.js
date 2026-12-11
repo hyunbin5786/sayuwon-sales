@@ -468,7 +468,7 @@ function showStart(force){   // force = 휴대폰 「다른 단체 찾기」: �
   { const h=document.querySelector('body > header'); if(h) document.documentElement.style.setProperty('--start-top', Math.round(h.getBoundingClientRect().bottom)+'px'); }   // 머리줄 아래 남은 높이의 가운데에 (css #startBox) setTimeout(()=>{ const q=$('#startQ'); if(q) q.focus(); }, 0);
 }
 function endStart(){ document.documentElement.classList.remove('g-start'); }
-// 찾기: 업체명 · 담당자 이름(띄어쓰기 무시) · 전화번호(숫자 4자리부터). 앞으로 있을 예약(가까운 날부터) → 지난 예약(최근 것부터)
+// 찾기: 업체명 · 담당자 이름(띄어쓰기 무시) · 전화번호(숫자 4자리부터 · - 있든 없든 · 뒷자리만도).  2026-12-11 칸 안내 글 「단체명 혹은 전화번호」 · 전화번호만 넣고 새 통화를 시작하면 업체명이 아니라 첫 담당자 연락처로(PC) 앞으로 있을 예약(가까운 날부터) → 지난 예약(최근 것부터)
 function startHits(q){
   const qs=String(q||'').replace(/\s/g,'').toLowerCase(), qd=String(q||'').replace(/\D/g,''), t=todayYmd(); if(!qs) return [];
   const L=(cache||[]).filter(r=>isGroupRec(r) && ([r.org, r.contact].join(' ').replace(/\s/g,'').toLowerCase().includes(qs) || (qd.length>=4 && String(r.phone||'').replace(/\D/g,'').includes(qd))));
@@ -484,10 +484,12 @@ function paintStart(){
     : `「${q}」(으)로 저장된 예약이 없습니다.`;
   $('#startNew').textContent = q ? `「${q}」 새 통화로 시작` : '단체명 없이 새 통화';
 }
+const startIsTel = q => /^[\d\s()+.-]+$/.test(q) && q.replace(/\D/g,'').length>=8;   // 전화번호로 보이는 글 (숫자 · - 만 · 8자리부터)
 function startOpen(id){ const r=(cache||[]).find(x=>x.id===id); if(r) openRecord(r); }   // openRecord → newCall → endStart
 function startNew(org){
   endStart(); $('#startQ').value='';
-  if(org){ rec.org=org; touched.add('org'); startTimer(); renderForm(); toast(`새 통화를 시작합니다 · 업체명 「${org}」`); }
+  if(org && startIsTel(org) && !isMobG()){ const p=SY.fmtPhone(org); rec.c0_phone=p; touched.add('c0_phone'); startTimer(); renderForm(); toast(`새 통화를 시작합니다 · 연락처 「${p}」`); }   // 전화번호 → 연락처 칸 (휴대폰은 업체명이 있어야 저장돼 예전처럼)
+  else if(org){ rec.org=org; touched.add('org'); startTimer(); renderForm(); toast(`새 통화를 시작합니다 · 업체명 「${org}」`); }
   setTimeout(()=>{ const m=$('#memoBox'); if(m) m.focus(); }, 0);
 }
 $('#startQ').addEventListener('input', paintStart);

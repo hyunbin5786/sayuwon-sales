@@ -6,17 +6,17 @@
 <title>근무일정표 · 사유원 운영 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261211c">
-<link rel="stylesheet" href="css/prep.css?v=20261211c">
-<link rel="stylesheet" href="css/stable.css?v=20261211c">
-<link rel="stylesheet" href="css/work.css?v=20261211c">
-<link rel="stylesheet" href="css/menu.css?v=20261211c">
+<link rel="stylesheet" href="css/tokens.css?v=20261211f">
+<link rel="stylesheet" href="css/prep.css?v=20261211f">
+<link rel="stylesheet" href="css/stable.css?v=20261211f">
+<link rel="stylesheet" href="css/work.css?v=20261211f">
+<link rel="stylesheet" href="css/menu.css?v=20261211f">
 </head>
 <body>
 <!-- 운영보조 › 운영 참고 자료 › 근무일정표 (2026-12-01): 한 달 근무표 — 달마다 휴무 규칙을 묻고 기본 자리로 채운 뒤 이름표를 끌어 고침 · 확정 뒤 변경은 사유 · 수정 기록 · 머리줄 「알림」(매월 마지막 주 월요일 · 담당) — js/work.js · 2026-12-09 전체 팀이 같이 보는 근무표 · 2열 = 그날 근무자 명단(휴무자만 표시) · 「근무유형」 = 근무 기본 창(js/workmem.js) -->
 <header>
   <a class="sys-brand" href="./" title="메뉴로">사유원 운영 시스템</a><span class="sys-crumb">근무일정표</span>
-  <span class="me" id="me"></span><button type="button" class="sy-albtn sy-bell" id="alBtn" title="다음 달 근무표 만들기 알림 · 담당">알림</button>
+  <span class="me" id="me"></span>
 </header>
 <main class="wk-main">
   <section class="panel wk-panel">
@@ -158,21 +158,6 @@
     <div class="wk-tw wk-logtw"><table class="wk-rt wk-logt" id="logTbl"></table></div>
   </section>
 </div>
-<div class="pmodal" id="alModal" hidden>
-  <section class="sy-setwin sy-alwin" role="dialog" aria-modal="true" aria-labelledby="alTitle" tabindex="-1">
-    <h2 class="sy-setttl" id="alTitle">알림 관리 · 근무일정표</h2>
-    <div class="sy-settop"><button type="button" class="btn primary" id="alSave">저장</button></div>
-    <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
-    <div class="sy-setbody"><section class="sy-setsec" data-sec="set" data-label="다음 달 근무표 만들기">
-    <div class="sy-alform">
-      <label class="sy-alon"><input type="checkbox" id="alOn"><span>알림 켜기</span></label>
-      <label><span title="알림이 그 사람의 개인 업무로 · 없으면 공통 업무">담당</span><span id="alOwnBox"></span></label>
-    </div>
-    <p class="err" id="alErr" hidden></p>
-    <div class="sy-allist wk-alsched"><table class="sy-alt" id="alList"></table></div>
-    </section></div>
-  </section>
-</div>
 <div class="pmodal" id="posModal" hidden>
   <section class="panel wk-win wk-poswin" role="dialog" aria-modal="true" aria-labelledby="pgTitle" tabindex="-1">
     <h2 id="pgTitle">구분</h2>
@@ -204,11 +189,11 @@
 </div>
 <datalist id="memList"></datalist>
 <div class="toast" id="toast"></div>
-<script src="js/common.js?v=20261211c"></script>
-<script src="js/opslib.js?v=20261211c"></script>
-<script src="document/js/datebox.js?v=20261211c"></script>
-<script src="js/workmem.js?v=20261211c"></script>
-<script src="js/work.js?v=20261211c"></script>
-<script src="js/menu.js?v=20261211c"></script>
+<script src="js/common.js?v=20261211f"></script>
+<script src="js/opslib.js?v=20261211f"></script>
+<script src="document/js/datebox.js?v=20261211f"></script>
+<script src="js/workmem.js?v=20261211f"></script>
+<script src="js/work.js?v=20261211f"></script>
+<script src="js/menu.js?v=20261211f"></script>
 </body>
 </html>

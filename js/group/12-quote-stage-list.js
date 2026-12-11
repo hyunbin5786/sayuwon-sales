@@ -199,7 +199,7 @@ setTimeout(()=>loadQuoteHist(true), 1500);
 document.querySelectorAll('[data-want]').forEach(c=>c.addEventListener('change', ()=>{ const wk=c.dataset.want; rec[wk]=c.checked?'있음':''; touched.add(wk); startTimer(); renderSide(); }));
 
 // ===================== 예약 단계 (2026-11-18 · 4단계) =====================
-// 1 예약상담(연한 초록) = 상담만 · 2 가예약(중간 초록) = 전산에 등록했지만 결제 방식 미정 · 3 예약확정(초록) = 모든 사항이 정해짐 · 4 예약취소(회색) = 가예약 · 예약확정에서만
+// 1 예약상담(연한 초록) = 상담만 · 2 가예약(중간 초록) = 전산에 등록했지만 결제 방식 미정 · 3 예약확정(초록) = 모든 사항이 정해짐 · 4 예약취소(회색) = 어느 단계에서든 (2026-12-11 운영팀 「예약 상담에서도 예약 취소를」 · 예전엔 가예약 · 예약확정에서만)
 // 자동(점선): 결제 방식을 정했으면 예약확정, 전산 등록만 했으면 가예약, 아니면 예약상담. 버튼으로 직접 고를 수 있음 (예약취소는 직접만)
 // 시트 '통화 구분' 칸에 단계 이름 그대로. 예전 이름: 예약접수 · 공식예약 → 예약확정, 상담 → 예약상담
 const STAGES = ['예약상담','가예약','예약확정','예약취소'];
@@ -213,28 +213,41 @@ const needsErp = r => !quietStage(effStage(r));
 function renderStage(){
   const s=effStage(rec), manual=STAGES.includes(rec.stage);
   document.querySelectorAll('#stageSeg button').forEach(b=>{ b.classList.toggle('on', b.dataset.s===s && manual); b.classList.toggle('guess', b.dataset.s===s && !manual);
-    if(b.dataset.s==='예약취소'){ const base=rec.stage==='예약취소' ? '' : s; b.disabled = base==='예약상담'; b.title = b.disabled ? '예약취소는 가예약 · 예약확정에서만' : '예약 취소 (회색 · 추후 과업 없음)'; } });
-  { const cw=$('#cancelWhyTxt'); if(cw){ const on=s==='예약취소' && !!rec.cancelWhy; cw.hidden=!on; cw.textContent=on ? '사유: '+rec.cancelWhy : ''; cw.title='눌러서 사유 고치기'; } }   // 예약취소 사유를 버튼 옆에
+    if(b.dataset.s==='예약취소'){ b.disabled=false; b.title='예약 취소 (회색 · 추후 과업 없음)'; } });   // 2026-12-11: 예약상담에서도 고를 수 있음
+  { const cw=$('#cancelWhyTxt'); if(cw){ const on=s==='예약취소' && !!rec.cancelWhy; cw.hidden=!on; cw.textContent=on ? '사유: '+rec.cancelWhy+(rec.cancelRemind ? ' · 리마인드 '+dateLabel(rec.cancelRemind) : '') : ''; cw.title='눌러서 사유 · 리마인드 날짜 고치기'; } }   // 예약취소 사유(· 리마인드 날짜)를 버튼 옆에
   const lbl = $('#saveBtn').firstChild; if(lbl) lbl.textContent = '저장'; $('#saveBtn').title = `${s}으로 저장 (Ctrl+S)`;   // 단계는 왼쪽 버튼에 보이므로 글자는 짧게
 }
 // 단계 버튼: 같은 버튼을 다시 누르면 자동으로 · 예약취소는 사유를 받은 뒤 (2026-11-18) · 다른 단계로 바꾸면 취소 사유는 지움
 const CANCEL_REASONS = ['일정 변경','인원 부족','다른 곳 이용','날씨','단체 사정','기타'];
-function setStage(s){ rec.stage=s; touched.add('stage'); if(s!=='예약취소' && rec.cancelWhy){ rec.cancelWhy=''; touched.add('cancelWhy'); } renderSide(); }
+// 취소 리마인드 (2026-12-11 운영팀): 사유에 「일정 변경」이 들어가면 리마인드 날짜를 꼭 고름 → rec.cancelRemind(비고 칸 「취소 리마인드」) → 그날 영업 담당에게 과업 「remind」(09-tasks.js syncAutoTasks · 14-task-sim.js remindOf)
+//  사유를 다른 것으로 바꾸거나 다른 단계로 되살리면 날짜를 지움 → 손대지 않은 과업은 저절로 빠짐
+const CANCEL_REMIND = /일정\s*변경/;
+function setStage(s){ rec.stage=s; touched.add('stage'); if(s!=='예약취소'){ ['cancelWhy','cancelRemind'].forEach(k=>{ if(rec[k]){ rec[k]=''; touched.add(k); } }); } renderSide(); }
 document.querySelectorAll('#stageSeg button').forEach(b=>b.onclick=()=>{
   const s=b.dataset.s;
   if(s==='예약취소' && rec.stage!=='예약취소'){ openCancel(); return; }
   setStage(rec.stage===s ? '' : s); });
 function openCancel(){
   $('#cancelChips').innerHTML = CANCEL_REASONS.map(c=>`<button type="button" class="chip" data-cr="${esc(c)}">${esc(c)}</button>`).join('');
-  $('#cancelWhy').value = rec.cancelWhy||''; $('#cancelModal').hidden=false; setTimeout(()=>$('#cancelWhy').focus(), 0); }
-$('#cancelChips').addEventListener('click', e=>{ const c=e.target.closest('[data-cr]'); if(!c) return; const t=$('#cancelWhy'); t.value = c.dataset.cr==='기타' ? t.value : (t.value.trim() ? t.value.trim()+' · ' : '')+c.dataset.cr; t.focus(); });
+  $('#cancelWhy').value = rec.cancelWhy||''; { const p=$('#cancelRm'); p.min=todayYmd(); p.value=rec.cancelRemind||''; SY.dateBox(p, {bad:m=>toast(m), ph:'날짜 고르기'}); SY.syncDates($('#cancelModal')); } cancelRmPaint();
+  $('#cancelModal').hidden=false; setTimeout(()=>$('#cancelWhy').focus(), 0); }
+function cancelRmPaint(){ $('#cancelRmRow').hidden = !CANCEL_REMIND.test($('#cancelWhy').value); }
+$('#cancelWhy').addEventListener('input', cancelRmPaint);
+$('#cancelChips').addEventListener('click', e=>{ const c=e.target.closest('[data-cr]'); if(!c) return; const t=$('#cancelWhy'); t.value = c.dataset.cr==='기타' ? t.value : (t.value.trim() ? t.value.trim()+' · ' : '')+c.dataset.cr; cancelRmPaint();
+  if(c.dataset.cr==='일정 변경' && !$('#cancelRm').value){ const x=$('#cancelRmRow .dtxt'); if(x){ x.focus(); return; } }   // 일정 변경 → 바로 리마인드 날짜로
+  t.focus(); });
 $('#cancelNo').onclick=()=>{ $('#cancelModal').hidden=true; };
 $('#cancelOk').onclick=()=>{ const v=$('#cancelWhy').value.trim().replace(/\s*\n+\s*/g,' · ');
   if(!v){ toast('취소 사유를 적어 주세요.'); $('#cancelWhy').focus(); return; }
-  $('#cancelModal').hidden=true; rec.cancelWhy=v.replace(/\s\/\s/g,' · '); touched.add('cancelWhy'); setStage('예약취소');
+  const rm = CANCEL_REMIND.test(v) ? $('#cancelRm').value : '';
+  if(CANCEL_REMIND.test(v) && !rm){ toast('리마인드 날짜를 골라 주세요.'); $('#cancelRmRow .dtxt')?.focus(); return; }
+  if(rm && rm<todayYmd() && rm!==rec.cancelRemind){ toast('리마인드 날짜는 오늘부터 고를 수 있습니다.'); $('#cancelRmRow .dtxt')?.focus(); return; }
+  $('#cancelModal').hidden=true; rec.cancelWhy=v.replace(/\s\/\s/g,' · '); touched.add('cancelWhy');
+  if((rec.cancelRemind||'')!==rm){ rec.cancelRemind=rm; touched.add('cancelRemind'); }
+  setStage('예약취소'); renderTasks();
   if(editingId) save({auto:true}); toast(`예약취소로 바꿨습니다 · 사유: ${rec.cancelWhy}`); };
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#cancelModal').hidden){ e.preventDefault(); $('#cancelModal').hidden=true; } });
-LABEL.stage='예약 단계'; LABEL.erp='전산 등록';
+LABEL.stage='예약 단계'; LABEL.erp='전산 등록'; LABEL.cancelWhy='취소 사유'; LABEL.cancelRemind='취소 리마인드 날짜';
 
 // ===================== 단체상담 입력: "항목<탭>값" 줄을 칸으로 =====================
 // 머리말이 달라도 알아듣도록 비슷한 이름을 같이 둔다. 모르는 항목은 예약 메모에 "항목: 값" 으로 남김

@@ -6,6 +6,10 @@
   whoList: t => !t ? [] : SY.names(Array.isArray(t.whos) && t.whos.length ? t.whos : [t.who]),
   setWho: (t, list) => { const L=SY.names(list); if(L.length){ t.who=L[0]; if(L.length>1) t.whos=L; else delete t.whos; } else { delete t.who; delete t.whos; } return t; },
   ownersOf: (d, r) => SY.names(d && Array.isArray(d.owners) && d.owners.length ? d.owners : [(d && d.owner) || (r && r.takenBy)]),
+  // 담당이 멤버관리에서 없어졌는지 (2026-12-11 운영팀 「담당자가 멤버관리에서 없어진 경우는 다 공통업무로 · 모두 들어가는 로직」): 담당들(owners) 가운데 지금 멤버(members)가 한 명도 없으면 그 이름들(= 전 담당), 아니면 null
+  //  멤버 목록을 아직 모르면(빈 목록) 판단하지 않음(null) · 이름만 멤버(임시 사번)도 멤버 · 여러 명 중 한 명이라도 남아 있으면 그대로(남은 사람이 함)
+  //  쓰는 곳: 첫 화면이 과업을 누구 줄에 둘지 정하는 한 곳(js/portal/02-dash-tasks.js dashRoute) — 어느 화면에서 만든 과업이든 여기를 지나감. 저장된 담당 이름은 고치지 않고 보일 때 판단
+  gone: (owners, members) => { const M=SY.names(members), O=SY.names(owners); return M.length && O.length && !O.some(n=>M.includes(n)) ? O : null; },
   setOwners: (d, list) => { const L=SY.names(list); d.owner=L[0]||''; if(L.length>1) d.owners=L; else delete d.owners; return d; },
   // 통화 구분 없이 저장된 개인고객 응대 (2026-11-30 · js/personal.js toItem 에서 callType 이 주석 안에 들어가 빠졌던 것 — 16시쯤부터 새로 받은 응대):
   //  구분이 비면 단체 예약으로 읽혀 첫 화면 단체 칸 · 예약 현황에 뜨고 개인고객 목록에서 빠짐 → 개인고객 응대만 쓰는 수정 기록 칸(eds · reportTo · reserved)으로 알아보고

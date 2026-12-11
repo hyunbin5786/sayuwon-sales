@@ -39,13 +39,22 @@ function simTasks(r){
 // 저장된 예약의 추후 과업 (열지 않은 예약도): 위 simTasks (열었을 때와 같은 규칙). 계산이 안 되면 예전 방식(저장된 과업 + 미정 · 현장 결제 · 점검)
 // 예약 메모 확인 (2026-11-26): 예약상담 · 예약취소 예약도 영업 담당이 아닌 사람이 고친 안 읽은 메모가 있으면 과업이 뜸 (열었을 때와 같게 simTasks 로 계산)
 const recMemoNew = r => { const own=ownerOf(r); return parseHist(r).memos.some(m=>m && !m.seen && m.by && m.by!==own); };
+// 취소 리마인드 (2026-12-11): 예약취소 + 비고 칸 「취소 리마인드 날짜」가 있는 예약 → 그 날짜가 된 날부터 과업 「remind」 하나 (열지 않은 예약 · 저장된 과업이 아직 없어도)
+//  날짜 전에는 나의 할일 · 첫 화면 · 알림에 안 나옴 (remindShown) · 방문일이 30일 넘게 지난 예약이어도 나옴 (taskRecActive)
+const remindDate = r => /취소 리마인드 \d{4}-/.test(String(r.memo||'')) && stageOfRec(r)==='예약취소' ? (unpackExtra(r).cancelRemind||'') : '';
+const remindShown = t => t.id!=='remind' || taskDue(t)<=todayYmd();
+function remindOf(r){ const d=remindDate(r); if(!d || (typeof tcfgOf==='function' && (tcfgOf('remind')||{}).off)) return [];
+  const st=parseHist(r).tasks.find(t=>t.id==='remind'); if(st && st.removed) return [];
+  const t={...(st||{id:'remind', done:false, at:r.saved}), title:(st && st.titleSet && st.title) || AUTO_TASKS.remind}; if(!t.dueSet) t.due=d; if(!t.dueSet && st && st.done && st.due!==d){ t.done=false; t.doneAt=''; }   // 날짜를 새로 잡았으면 다시 열림 (syncAutoTasks 와 같게)
+  if(typeof tcfgWhoApply==='function') tcfgWhoApply([t]);
+  return [t].filter(remindShown).map(x=>({...x, due:taskDue(x)})); }
 function tasksOf(r){
-  if(editingId!==r.id && quietStage(stageOfRec(r)) && recMemoNew(r) && taskRecActive(r)){ const sim=simTasks(r), keep = stageOfRec(r)==='예약취소' ? (t=>t.id==='memocheck') : consultTask;   // 예약취소는 예약 메모 확인만
-    if(sim) return sim.filter(t=>!t.removed && keep(t)).map(t=>({...t, due:taskDue(t)})); }
+  if(editingId!==r.id && quietStage(stageOfRec(r)) && recMemoNew(r) && taskRecActive(r)){ const sim=simTasks(r), keep = stageOfRec(r)==='예약취소' ? (t=>t.id==='memocheck') : (t=>consultTask(t) && t.id!=='remind');   // 예약취소는 예약 메모 확인만 (+ 취소 리마인드)
+    if(sim) return [...sim.filter(t=>!t.removed && keep(t)).map(t=>({...t, due:taskDue(t)})), ...remindOf(r)]; }
   if(stageOfRec(r)==='예약상담' && editingId!==r.id){ const x=xOf(r), all=parseHist(r).tasks, st=all.find(t=>t.id==='tour'), own=all.filter(t=>t.custom).map(t=>({...t, due:taskDue(t)})); return [...(x.tour ? [st ? {...st, due:taskDue(st)} : {id:'tour', title:AUTO_TASKS.tour, done:false, due:ymd(new Date(r.saved||Date.now())), at:r.saved}] : []), ...own]; }   // 예약상담: 사전답사 전산 예약 + 직접 추가한 과업
-  if(editingId===r.id && quietStage(effStage(rec))) return tasks.filter(consultTask).map(t=>({...t, due:taskDue(t)}));
+  if(editingId===r.id && quietStage(effStage(rec))) return tasks.filter(consultTask).filter(remindShown).map(t=>({...t, due:taskDue(t)}));
   if(editingId===r.id) return tasks.map(t=>({...t, due:taskDue(t)}));   // 지금 열어 둔 예약은 화면의 과업
-  if(stageOfRec(r)==='예약취소') return [];   // 예약취소: 추후 과업 없음
+  if(stageOfRec(r)==='예약취소') return remindOf(r);   // 예약취소: 추후 과업 없음 (취소 리마인드만 · 2026-12-11)
   if(taskRecActive(r)){ const sim=simTasks(r); if(sim) return sim.filter(t=>!t.removed).map(t=>({...t, due:taskDue(t)})); }   // 열었을 때와 같은 과업 (2026-11-21 · 방문 뒤 30일이 지난 예약은 나의 할일에 안 나오므로 계산하지 않음)
   const x={...xOf(r)}; syncPayTbd(x);   // 미정 항목은 화면과 같은 기준 (결제 · 몽몽마방 결제 · 차량)
   const ts=settleTasks(parseHist(r).tasks, r, x);
@@ -60,7 +69,7 @@ function tasksOf(r){
     .map(t=>({...t, ...(!t.custom && !t.titleSet && AUTO_TASKS[t.id] ? {title:AUTO_TASKS[t.id]} : t.id==='pplchk' && !t.titleSet ? {title:PPL_TITLE} : {}), due: t.id==='wkcheck' && !t.dueSet && !t.done && x.tbd && x.tbdDate && x.tbdDate < taskDue(t) ? x.tbdDate : taskDue(t)}));
 }
 const openTasksOf = r => tasksOf(r).filter(t=>!t.done).sort((a,b)=>a.due.localeCompare(b.due));
-const taskRecActive = r => !r.date || daysFrom(r.date, ymd(new Date())) <= 30;   // 방문 뒤 30일 지난 예약의 과업은 빼고
+const taskRecActive = r => !r.date || daysFrom(r.date, ymd(new Date())) <= 30 || !!remindDate(r);   // 방문 뒤 30일 지난 예약의 과업은 빼고
 function dueTasks(){   // 마감이 오늘이거나 지난 해결 안 된 과업 (영업 담당이 있으면 내 예약만 + 내가 담당자인 준비 과업)
   const today=ymd(new Date()), me=savedOwner();
   const out=[]; (cache||[]).filter(r=>isGroupRec(r) && (!me || ownerOf(r)===me || mayStaff(r, me)) && taskRecActive(r))

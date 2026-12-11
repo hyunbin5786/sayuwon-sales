@@ -107,7 +107,7 @@ header .db-time{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(-
 #form select.g-add{max-width:420px}
 .mb-cat{border:0;background:none;color:var(--muted);font-size:var(--fs-12);text-decoration:underline;cursor:pointer;padding:0 4px}
 #catModal{padding:24px}
-.cat-frame{width:min(1200px,100%);height:calc(100vh - 48px);background:var(--white);border-radius:var(--r-12);overflow:hidden;box-shadow:var(--shadow-5)}
+.cat-frame{width:min(1440px,100%);height:calc(100vh - 48px);background:var(--white);border-radius:var(--r-12);overflow:hidden;box-shadow:var(--shadow-5)}
 .cat-frame iframe{width:100%;height:100%;border:0;display:block}
 .mb-ck:has(input:checked){background:var(--pine-soft);border-color:var(--pine);color:var(--pine);font-weight:700}
 .row-acts{display:inline-flex;gap:2px;white-space:nowrap}   /* 수정 · 삭제 아이콘 단추 (.ic-btn · 2026-12-03) */
@@ -835,6 +835,13 @@ html.book-guest #bookBody tr{cursor:default}
 .form-head .stage-head{order:2;margin-left:8px}
 .cancel-why{font-size:var(--fs-12);color:var(--muted);max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 #cancelChips{display:flex;flex-wrap:wrap;gap:6px}
+/* 취소 리마인드 날짜 (2026-12-11 · 사유에 「일정 변경」이 있을 때만 보임) */
+.cancel-rm{display:flex;align-items:center;gap:10px;margin-top:10px}
+.cancel-rm label{font-size:var(--fs-13);color:var(--muted);white-space:nowrap}
+.cancel-rm .req{color:var(--red)}
+.cancel-rm .dbox{flex:1;min-width:0}
+.cancel-rm .dbox input.dtxt{width:100%;height:var(--field-h);margin-top:0;box-sizing:border-box;border-radius:var(--r-6);padding:0 9px;font:var(--fs-14) var(--sans)}
+.cancel-rm .dbox input.dpick{margin:0}
 #cancelChips .chip{border:1px solid var(--line);background:var(--white);border-radius:var(--r-pill);padding:4px 12px;font:var(--fs-13) var(--sans);cursor:pointer}
 #cancelChips .chip:hover{border-color:var(--pine);color:var(--pine)}
 /* 다음날 고객 응대 준비에서 바꾼 칸 (group.html?open=…&hl=…) — 12초 동안 노랗게 (2026-11-19) */
