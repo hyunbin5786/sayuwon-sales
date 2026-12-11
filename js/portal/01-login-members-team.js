@@ -40,6 +40,11 @@ const getKey = SY.getKey;
   $('#loginOpen').addEventListener('click', ()=>{ lf.classList.add('open'); $('#inName').focus(); });
   $('#loginX').addEventListener('click', shut); $('#loginBg').addEventListener('click', shut);
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && lf.classList.contains('open')) shut(); }); }
+//  로그인 정보 기억하기 (2026-12-11 운영팀 「로그인 정보 기억하기 버튼을 만들어서 기존에 로그인했던 정보를 기억」): 체크하고 로그인하면 이 브라우저에 이름 · 넣은 번호를 적어 두고(sy_login_keep)
+//   다음에 로그인 창이 뜰 때 채워 둠(「시작하기」는 눌러야 함 — 하루에 한 번 로그인은 그대로) · 체크를 풀고 로그인하면 지움 · 「다시 로그인」 창(js/common/10-login-daily.js)도 같은 값을 채움
+const KEEP_KEY='sy_login_keep';
+{ let k=null; try{ k=JSON.parse(localStorage.getItem(KEEP_KEY)||'null'); }catch(_){}
+  if(k && k.name && k.id){ $('#inName').value=k.name; $('#inEmp').value=k.id; $('#inKeep').checked=true; } }
 $('#loginForm').addEventListener('submit', async e=>{
   e.preventDefault();
   //  이름 + 전화번호 (2026-12-04 운영팀 「사번을 모르는 분들도 많을 것 같아」): 칸 하나에 전화번호 또는 사번 → 서버 login 이 맞는 사람의 사번(j.emp)을 돌려줌
@@ -60,6 +65,7 @@ $('#loginForm').addEventListener('submit', async e=>{
   else if(j.error==='too_many'){ err.textContent='틀린 로그인이 여러 번 이어져 잠시 막혔습니다. 15분쯤 뒤에 다시 해 주세요.'; return; }
   else { err.textContent='확인하지 못했습니다: '+(j.error||''); return; }
   setLS(USER_KEY, JSON.stringify({name, emp, at:new Date().toISOString(), setup}));
+  try{ if($('#inKeep').checked) localStorage.setItem(KEEP_KEY, JSON.stringify({name, id})); else localStorage.removeItem(KEEP_KEY); }catch(_){}   // 로그인 정보 기억하기 — 체크했을 때만 · 풀고 로그인하면 지움
   setLS('sayuwon_owner', name);   // 단체 화면의 영업 담당
   setLS('sy_sender', name);       // 견적서 담당
   //  근태: 로그인한 시각으로 출근 (2026-12-01 운영팀 「출근찍기는 운영 시스템을 로그인한 시각으로 자동으로」 · 그날 출근이 이미 있으면 그대로 · js/opslib.js opsAttPunch)
