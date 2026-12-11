@@ -103,6 +103,11 @@ function opsTaskLink(d){ if(!d) return null;
   if(d.acc) return {href:'accident.html?open='+encodeURIComponent(d.acc), src:'사고'};
   if(d.cm && ok(d.cm.href)) return {href:d.cm.href, src:OPS_CM_SRC[d.cm.id] || '공통 업무'};
   return null; }
+// 카페 메뉴 점검 (2026-12-11 운영팀 「12월에 한번 업로드가 됐으면 담당자가 올리지 않았더라도 12월은 된 것 · 담당자에게 간 알림을 없애 줘」): 그 달(ym 「YYYY-MM」) 안에 카페 메뉴가 한 번이라도 저장됐으면 true
+//  누가 저장했든 · 세 카페(가가빈빈 · 몽몽차방 · 현암) 가운데 어느 곳이든(알림이 달마다 하나라서) · 기준 = 카페 메뉴 화면 오른쪽 아래 「마지막 수정」과 같은 값(그 줄의 history.at) · 아무도 저장하지 않은 처음 자료는 세지 않음(저장한 때가 없음)
+//  읽는 곳: 아래 opsCmEnded(담당에게 가 있던 과업을 가림) · js/portal/02-dash-tasks.js commonExtra(공통 업무에 내지 않음 · 새로 배정하지 않음) — 줄 · 완료 표시는 고치지 않고 읽을 때 가림
+function opsCafeSaved(items, ym){ return !!ym && ['cafegaga','cafemong','cafehyun'].some(id=>{ const it=(items||[]).find(x=>x.id===id && !x.deleted); if(!it) return false;
+  let h=null; try{ h=JSON.parse(it.history||'null'); }catch(_){} if(!h || !Array.isArray(h.cats)) return false; const t=new Date(h.at||it.updated||''); return !isNaN(t) && opsYmd(t).slice(0,7)===ym; }); }
 function opsCmEnded(d, items, today=opsToday()){ const c=d && d.cm; if(!c || !c.id || !items || !items.length) return false;
   const keys=Array.isArray(c.keys) ? c.keys : []; if(!keys.length) return false;
   const H = id => { const it=items.find(x=>x.id===id && !x.deleted); try{ return JSON.parse((it && it.history)||'null'); }catch(_){ return null; } };
@@ -112,6 +117,7 @@ function opsCmEnded(d, items, today=opsToday()){ const c=d && d.cm; if(!c || !c.
     if(c.id==='promo'){ const P=H('promodb'); return keys.every(k=>{ const kind=String(k).split('|').pop(), n=+kind.slice(1)||0; return !opsPromoAlerts(P, today, n ? [n] : null).some(a=>a.id+'|'+a.kind===k); }); }
     if(c.id==='agency'){ const A=H('agencydb'); return !!A && keys.every(k=>{ const p=opsAggOfLabel(k); return p ? opsAggHas(A, p) : (A.records||[]).some(r=>r.label===k); }); }
     if(c.id==='cancel'){ const R=opsCxRows(items); return keys.every(k=>{ const r=R.find(x=>x.id===k); return !r || !!r.done; }); }   // 예약 취소 요청이 처리 완료(또는 없어짐) — 2026-11-30
+    if(c.id==='cafe') return keys.every(k=>opsCafeSaved(items, k));   // 카페 메뉴 점검: 그 달에 메뉴가 저장됨 (2026-12-11)
     if(c.id==='work') return true;   // 2026-12-11 다음 달 근무표 만들기 알림을 없앰 — 배정됐던 과업은 끝난 것으로 봄
     if(c.id==='ment'){ const L=((H('mentdb')||{}).items)||[]; return keys.every(k=>{ const i=String(k).lastIndexOf('|'), m=L.find(x=>x.id===String(k).slice(0,i)); return !m || String(m.until||'')!==String(k).slice(i+1); }); }   // 통화멘트 점검: 그 멘트가 없어졌거나 유효기간을 고침 (2026-12-03 · js/ment.js)
     if(c.id==='stock'){ const S=H('stockcfg'); return !!(S && S.d && S.d.next) && keys.every(k=>S.d.next!==k); }
