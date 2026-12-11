@@ -1,4 +1,4 @@
-/* ===== 운영보조 화면이 같이 쓰는 모양: 분실물(lost) · 사고(accident) · 재고(stock) · 스마트스토어(ship) · 전화응대 멘트(ment) 가 읽음 (초안 2026-11-18 · 예전에는 ops.html 한 화면) ===== */
+/* ===== 운영보조 화면이 같이 쓰는 모양: 분실물(lost) · 사고(accident) · 재고(stock) · 스마트스토어(ship) · 고객 응대 멘트(ment) 가 읽음 (초안 2026-11-18 · 예전에는 ops.html 한 화면) ===== */
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:var(--fs-14)/1.6 var(--sans)}

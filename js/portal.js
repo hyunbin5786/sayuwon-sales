@@ -483,7 +483,7 @@ function commonExtra(today){ const out=[];
   if(cmOn('ment')){ const RM=cmRule('ment'), M=histOf('mentdb');
     ((M && Array.isArray(M.items)) ? M.items : []).forEach(m=>{ const u=String((m && m.until)||''); if(!m || !m.id || !/^\d{4}-\d{2}-\d{2}$/.test(u) || u>today) return;
       const t=String(m.title||'').replace(/^\s*\[?\s*사유원\s*\]\s*/,'').trim()||'멘트';
-      out.push({kind:'공통', owner:'', cm:'ment', cmKeys:[m.id+'|'+u], made:u, name:`${RM.title||'통화멘트 점검'} · ${t}`, q:[RM.title, t, '통화멘트 점검 전화응대 멘트'].join(' '), href:'ment.html?open='+encodeURIComponent(m.id),
+      out.push({kind:'공통', owner:'', cm:'ment', cmKeys:[m.id+'|'+u], made:u, name:`${RM.title||'통화멘트 점검'} · ${t}`, q:[RM.title, t, '통화멘트 점검 고객 응대 멘트 전화응대 멘트'].join(' '), href:'ment.html?open='+encodeURIComponent(m.id),
         tasks:[{title:RM.text||'', due:u}]}); }); }
   // 카페 메뉴 점검 (2026-12-11 · 운영팀 「담당자분께 매달 1일마다 카페 메뉴 점검을 하라는 연락」): 달마다 하나 · 생성일 = 그 달 1일 · 열쇠 「YYYY-MM」 · 누르면 카페 메뉴(cafe.html) · 체크하면 빠짐 · 담당(rules 의 cafe.owner · 카페 메뉴 화면 「담당」)이 있으면 그 사람의 개인 업무(cmAuto)
   if(cmOn('cafe') && !devOff('cafe.html')){ const RC2=cmRule('cafe'), ym=today.slice(0,7), d1=ym+'-01';
