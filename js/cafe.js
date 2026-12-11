@@ -121,7 +121,7 @@
     $('#body').innerHTML = viewHTML(P); if(!P) phWarm(); }
   $('#era').addEventListener('change', e=>{ era=e.target.value; render(); $('#body').scrollTop=0; });
   $('#tabs').addEventListener('click', e=>{ const b=e.target.closest('[data-cafe]'); if(!b || editing()) return; cur=b.dataset.cafe; history.replaceState(null, '', location.pathname+'?cafe='+cur+location.hash); render(); $('#body').scrollTop=0; });
-  SY.help($('#helpBtn'), () => `<p>「담당」으로 고른 사람만 「수정」으로 고칠 수 있습니다 (담당이 없으면 누구나 · 관리자 계정은 늘).</p><ul><li>새로 올린 메뉴는 「새 메뉴」, 가격을 바꾼 메뉴는 「가격 바뀜」 이름표가 ${NEW_DAYS}일 동안 붙습니다.</li><li>저장했을 때 새 메뉴 · 가격 바뀜 · 내린 메뉴가 있으면 첫 화면 공지의 「○월 카페 메뉴」 글에 저절로 이어 적힙니다 (그 달 말일까지 게시).</li><li>내린 메뉴는 지워지지 않고 「수정」 › 「내린 메뉴」에서 다시 올릴 수 있습니다.</li><li>시기를 지난달로 고르면 그 달 끝의 메뉴가 보입니다 (보기만).</li><li>「수정」을 누를 때마다 메뉴판 사진을 그대로 둘지 묻고, 새 사진을 올리면 사진의 글자를 읽어 메뉴 이름 · 가격을 먼저 채웁니다 — 노란 칸은 사진에서 넣은 곳, 주황 칸은 사진에서 못 읽은 메뉴입니다 (잘못 읽을 수 있으니 점검하고 저장해 주세요).</li><li>담당에게는 매월 1일 「카페 메뉴 점검」이 나의 할일로 갑니다 (담당이 없으면 첫 화면 공통 업무 · 머리줄 「알림」에서 켜고 끔).</li></ul>`);
+  SY.help($('#helpBtn'), () => `<p>「담당」으로 고른 사람만 「수정」으로 고칠 수 있습니다 (담당이 없으면 누구나 · 관리자 계정은 늘).</p><ul><li>새로 올린 메뉴는 「새 메뉴」, 가격을 바꾼 메뉴는 「가격 바뀜」 이름표가 ${NEW_DAYS}일 동안 붙습니다.</li><li>저장했을 때 새 메뉴 · 가격 바뀜 · 내린 메뉴가 있으면 첫 화면 공지의 「○월 카페 메뉴」 글에 저절로 이어 적힙니다 (그 달 말일까지 게시).</li><li>내린 메뉴는 지워지지 않고 「수정」 › 「내린 메뉴」에서 다시 올릴 수 있습니다.</li><li>시기를 지난달로 고르면 그 달 끝의 메뉴가 보입니다 (보기만).</li><li>「수정」을 누를 때마다 메뉴판 사진을 그대로 둘지 묻고, 새 사진을 올리면 사진의 글자를 읽어 메뉴 이름 · 영문 이름 · 가격 · 설명 · HOT/ICE 를 먼저 채웁니다 — 노란 칸은 사진에서 넣은 곳, 주황 칸은 사진에서 못 읽은 메뉴입니다 (잘못 읽을 수 있으니 점검하고 저장해 주세요).</li><li>담당에게는 매월 1일 「카페 메뉴 점검」이 나의 할일로 갑니다 (담당이 없으면 첫 화면 공통 업무 · 머리줄 「알림」에서 켜고 끔).</li></ul>`);
 
   // ---------- 창 (공통: × · 바깥 · Esc) ----------
   const wins = ['#ocrWin', '#phChk', '#phPick', '#offModal', '#phModal'];
@@ -181,8 +181,8 @@
   const touch = () => { dirty=true; $('#saveBtn').classList.add('dirty'); };
   const catOf = id => E.cats.find(c=>c.id===id);
   const findItem = id => { for(const c of E.cats){ const i=c.items.findIndex(m=>m.id===id); if(i>=0) return {c, i, m:c.items[i]}; } return null; };
-  let ocrMark=new Map();   // 메뉴 id → 사진에서 읽어 넣은 표시: n 새 줄 · p 가격 바꿈 · x 사진에서 못 읽음 (화면 표시만 · 저장 자료에 안 들어감)
-  const rowHTML = (m, c) => `<div class="cf-er${ocrMark.has(m.id) ? ' o-'+ocrMark.get(m.id) : ''}" data-mid="${esc(m.id)}">${SY.dragHandle().replace('class="sy-drag"', 'class="sy-drag cf-mdrag"')}`
+  let ocrMark=new Map();   // 메뉴 id → 사진에서 읽어 넣은 표시(글자 여럿): n 새 줄 · p 가격 · e 영문 · d 설명 · t HOT/ICE · g 이름표 · x 사진에서 못 읽음 (화면 표시만 · 저장 자료에 안 들어감)
+  const rowHTML = (m, c) => `<div class="cf-er${[...(ocrMark.get(m.id)||'')].map(x=>' o-'+x).join('')}" data-mid="${esc(m.id)}">${SY.dragHandle().replace('class="sy-drag"', 'class="sy-drag cf-mdrag"')}`
     + `<input class="cf-in f-name" data-f="name" value="${esc(m.name)}" placeholder="이름" aria-label="이름" data-ime="ko" maxlength="60" autocomplete="off"${ocrMark.get(m.id)==='x' ? ' title="새 메뉴판 사진에서 읽지 못한 메뉴"' : ''}>`
     + `<input class="cf-in f-en" data-f="en" value="${esc(m.en||'')}" placeholder="영문 이름" aria-label="영문 이름" maxlength="80" autocomplete="off">`
     + `<input class="cf-in f-price" data-f="price" value="${m.price===''||m.price==null ? '' : esc(SY.won(m.price))}" placeholder="가격" aria-label="가격 (원)" inputmode="numeric" maxlength="9" autocomplete="off">`
@@ -302,24 +302,63 @@
       const name=kor ? clean(kn) : clean(k ? k[0] : nm), en=kor ? '' : (k ? clean(nm.slice(k[0].length)) : ''); if(name.replace(/\s/g, '').length<2 || seen.has(name)) return; seen.add(name); out.push({name, en, price, cat}); });
     return out; }
   const nkey = s => String(s||'').toLowerCase().replace(/[^0-9a-z가-힣]/g, '');
+  // 글자 읽기 도구 (2026-12-11 운영팀 「무료 도구인데 더 좋은 것」 → 실제 메뉴판 사진으로 견줘 바꿈): PaddleOCR 한국어 모델(ppu-paddle-ocr · 브라우저 안에서만 · 사진은 어디에도 더 보내지 않음 · cafe.html 머리의 importmap 이 짝)
+  //  줄마다 「조각(글 + 자리)」으로 돌려줌 → 이름 · 영문 이름 · 이름표(Only hot · Signature) · 가격이 조각으로 나뉘어 옴. 못 불러오면(막힌 망 등) 예전 도구(tesseract)로 읽음
+  let padP=null;
+  const loadPad = () => padP ||= import('https://cdn.jsdelivr.net/npm/ppu-paddle-ocr@6.11.0/web/index.js').catch(e=>{ padP=null; throw e; });
+  const toCanvas = src => new Promise((ok, no)=>{ const im=new Image(); im.onload=()=>{ const c=document.createElement('canvas'); c.width=im.naturalWidth; c.height=im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); ok(c); }; im.onerror=()=>no(new Error('사진을 열지 못했습니다')); im.src=src; });
+  const priceIn = t => { const p=String(t||'').replace(/[원₩\s]/g, ''); if(!/^(\d{1,3}[,.]\d{3}|\d{4,6}|\d{1,2}[.,]\d)$/.test(p)) return 0;
+    const v=/^\d{1,2}[.,]\d$/.test(p) ? Math.round(parseFloat(p.replace(',', '.'))*1000) : +p.replace(/\D/g, ''); return v>=500 && v<=500000 ? v : 0; };
+  const HAN=/[가-힣]/, tidy = s => String(s||'').replace(/\s+/g, ' ').trim();
+  const nameIn = s => { const t=tidy(s).split(' '); return t.length>=3 && t.every(x=>x.length===1) ? t.join('') : t.join(' '); };   // 글자 사이가 넓어 「카 페 라 떼」 로 읽힌 이름은 붙임
+  // 줄들 → 메뉴 줄 [{name, en, price, temp, tags, desc, cat(지금 분류 id), catName(사진의 분류 제목)}]
+  //  가격 조각이 나오면 그 앞 조각들이 메뉴 하나(두 단 메뉴판은 한 줄에 메뉴가 둘) · 가격이 없는 줄: 메뉴 이름보다 큰 글씨로 왼쪽 끝에 있으면 분류 제목 · 바로 앞 메뉴와 왼쪽 끝이 같으면 그 메뉴의 설명(두 줄까지)
+  function padRows(lines){ const out=[], cats=(E ? E.cats : []).map(c=>[nkey(c.name), c.id]).filter(x=>x[0].length>=2); let cat='', catName='', prev=null;
+    const L=(lines||[]).map(l=>(l||[]).filter(s=>s && tidy(s.text) && s.box).sort((a, b)=>a.box.x-b.box.x)).filter(l=>l.length);
+    const firsts=L.filter(l=>l.some(s=>priceIn(s.text))).map(l=>l[0].box), mid = a => a.slice().sort((x, y)=>x-y)[Math.floor(a.length/2)]||0;
+    const x0=mid(firsts.map(b=>b.x)), h0=mid(firsts.map(b=>b.height));
+    L.forEach(l=>{ let buf=[], any=false;
+      l.forEach(s=>{ const p=priceIn(s.text); if(!p){ buf.push(s); return; } any=true; const nm=buf.find(b=>HAN.test(b.text)) || buf[0]; if(!nm){ buf=[]; return; }
+        //  이름 조각에 영문 이름이 붙어 읽히기도 함(「바닐라빈 라떼 Vanilla Bean Latte」) → 첫 영문자 앞까지가 이름 · 나머지 글에서 이름표(Only hot · Signature …)를 떼어 내고 남은 것이 영문 이름
+        const sp=tidy(nm.text).match(/^([^A-Za-z]*[가-힣][^A-Za-z]*)(.*)$/) || [0, tidy(nm.text), '']; let R=tidy([sp[2], ...buf.filter(b=>b!==nm).map(b=>b.text)].join(' ')), temp=''; const tags=[];
+        const cut = (re, f) => { if(re.test(R)){ R=tidy(R.replace(re, ' ')); f(); } };
+        cut(/only\s*hot/i, ()=>temp='hot'); cut(/only\s*iced?/i, ()=>temp='ice'); cut(/hot\s*[\/·&]\s*iced?/i, ()=>temp='both'); cut(/signature\s*[★☆*]?|시그니처/i, ()=>tags.push('시그니처')); cut(/\bnew\b/i, ()=>tags.push('NEW')); cut(/\bbest\b/i, ()=>tags.push('BEST'));
+        const name=nameIn(sp[1]), en=/[A-Za-z]{2}/.test(R) ? R.replace(/^[^A-Za-zÀ-ÿ]+|[^A-Za-zÀ-ÿ)]+$/g, '') : '';
+        if(nkey(name).length>=2){ prev={name, en, price:p, temp, tags, desc:'', cat, catName, x:nm.box.x, h:nm.box.height, dn:0}; out.push(prev); } buf=[]; });
+      if(any) return; const f=l[0], t=tidy(f.text), k=nkey(t), c=cats.find(x=>k===x[0] || k.startsWith(x[0]) && k.length<=x[0].length+3);
+      if(c){ cat=c[1]; catName=''; prev=null; return; }
+      if(x0 && Math.abs(f.box.x-x0)<=40 && f.box.height>h0*1.08 && t.length<=24 && k.length>=2){ cat=''; catName=t; prev=null; return; }   // 지금 분류에 없는 제목 = 새 분류
+      if(prev && prev.dn<2 && HAN.test(t) && t.length>=6 && Math.abs(f.box.x-prev.x)<=30 && f.box.height<prev.h){ prev.desc=tidy(prev.desc+' '+l.map(s=>tidy(s.text)).join(' ')); prev.dn++; } });
+    return out; }
+  async function padRead(ids, say){ say('글자 읽기 도구를 준비하는 중…'); const mod=await loadPad(), s=new mod.PaddleOcrService({model:mod.V5_KOREAN_MOBILE_MODEL}); await s.initialize();
+    try{ const out=[]; for(let i=0; i<ids.length; i++){ say(`사진의 글자를 읽는 중…${ids.length>1 ? ` (${i+1} / ${ids.length})` : ''}`); const r=await s.recognize(await toCanvas(await phLoad(ids[i]))); out.push(...padRows(r.lines)); } return out; }
+    finally{ try{ await s.destroy(); }catch(_){} } }
+  //  예전 도구(tesseract)로 읽기 — 두 번 읽음: 한글만(이름 · 가격이 더 정확) → 한글 + 영문(영문 이름 · 영문 분류 제목) — 줄 수가 같으면 영문 이름 · 분류를 같은 순서의 줄에 붙임
+  async function tessRead(ids, say){ await loadTess();
+    const read = async (langs, from) => { let out=''; const w=await Tesseract.createWorker(langs, 1, {logger:m=>{ if(m.status==='recognizing text') say(`사진의 글자를 읽는 중… ${Math.round(from+(m.progress||0)*50)}%`); }});
+      try{ for(const id of ids){ const {data}=await w.recognize(await phLoad(id)); out+=(data.text||'')+'\n'; } } finally{ try{ await w.terminate(); }catch(_){} } return out; };
+    const rows=ocrParse(await read(['kor'], 0), 1), both=ocrParse(await read(['kor', 'eng'], 50));
+    if(both.length===rows.length) rows.forEach((r, i)=>{ const b=both[i]; if(b.price!==r.price) return; if(/^[A-Za-z][A-Za-z\s&'-]{2,}$/.test(b.en)) r.en=b.en; if(!r.cat && b.cat) r.cat=b.cat; });
+    return rows; }
   // 읽은 것을 고치는 화면에 바로 채움 (2026-12-11 운영팀 「사진 내용이 곧 그대로 올라간다 · 직접 넣던 것을 사진에서 뽑아 먼저 넣고 · 확정 전에 담당이 다시 점검」) — 확인 창 없이 바로 · 저장은 사람이 「저장」을 눌러야 됨
-  //  같은 이름(띄어쓰기 · 한두 글자 차이까지)의 메뉴 = 가격만 사진 값으로(영문 이름이 비어 있으면 채움 · 설명 · HOT/ICE · 이름표는 그대로) · 없는 이름 = 새 줄(사진의 분류 제목이 지금 분류와 같으면 그 분류 · 아니면 바로 앞 메뉴의 분류)
+  //  같은 이름(띄어쓰기 · 한두 글자 차이까지)의 메뉴 = 가격은 사진 값으로 · 영문 이름 · 설명 · HOT/ICE · 이름표는 비어 있을 때만 채움(사람이 다듬어 둔 글을 잘못 읽은 글로 덮지 않게)
+  //  없는 이름 = 새 줄(사진의 분류 제목이 지금 분류와 같으면 그 분류 · 지금 분류에 없는 제목이면 새 분류 · 제목이 없으면 바로 앞 메뉴의 분류)
   //  사진에서 못 읽은 지금 메뉴는 지우지 않고 그대로 두고 표시만(ocrMark 'x') — 잘못 읽어 빠진 것일 수 있어 내릴지는 사람이 정함
-  function ocrFill(rows){ const A=actives(E), used=new Set(); let n=0, last=null; ocrMark=new Map();
-    rows.forEach(r=>{ const k=nkey(r.name), m=A.find(x=>!used.has(x.id) && nkey(x.name)===k) || (k.length>=3 ? A.find(x=>!used.has(x.id) && SY.fuzzy(x.name, r.name)>=1 && Math.abs(nkey(x.name).length-k.length)<=1) : null);
-      if(m){ used.add(m.id); const F=findItem(m.id); if(F) last=F.c; if(!m.en && r.en) m.en=r.en; if((+m.price||0)!==r.price){ m.price=r.price; ocrMark.set(m.id, 'p'); n++; } return; }
-      let c=catOf(r.cat) || last || E.cats[0]; if(!c){ c={id:SY.newId('c'), name:'메뉴', note:'', items:[]}; E.cats.push(c); }
-      const it={id:SY.newId('m'), name:r.name, en:r.en||'', price:r.price, temp:'', tags:[], desc:''}; c.items.push(it); ocrMark.set(it.id, 'n'); last=c; n++; });
+  function ocrFill(rows){ const A=actives(E), used=new Set(), seen=new Set(); let n=0, last=null; ocrMark=new Map();
+    rows.forEach(r=>{ const k=nkey(r.name); if(seen.has(k)) return; seen.add(k);
+      const m=A.find(x=>!used.has(x.id) && nkey(x.name)===k) || (k.length>=3 ? A.find(x=>!used.has(x.id) && SY.fuzzy(x.name, r.name)>=1 && Math.abs(nkey(x.name).length-k.length)<=1) : null);
+      if(m){ used.add(m.id); const F=findItem(m.id); if(F) last=F.c; let mk='';
+        if(!m.en && r.en){ m.en=r.en; mk+='e'; } if(!m.desc && r.desc){ m.desc=r.desc; mk+='d'; } if(!m.temp && r.temp){ m.temp=r.temp; mk+='t'; } if(!(m.tags||[]).length && (r.tags||[]).length){ m.tags=r.tags.slice(); mk+='g'; }
+        if((+m.price||0)!==r.price){ m.price=r.price; mk+='p'; } if(mk){ ocrMark.set(m.id, mk); n++; } return; }
+      let c=catOf(r.cat) || (r.catName ? E.cats.find(x=>nkey(x.name)===nkey(r.catName)) : null);
+      if(!c && r.catName){ c={id:SY.newId('c'), name:r.catName, note:'', items:[]}; E.cats.push(c); }
+      c=c || last || E.cats[0]; if(!c){ c={id:SY.newId('c'), name:'메뉴', note:'', items:[]}; E.cats.push(c); }
+      const it={id:SY.newId('m'), name:r.name, en:r.en||'', price:r.price, temp:r.temp||'', tags:(r.tags||[]).slice(), desc:r.desc||''}; c.items.push(it); ocrMark.set(it.id, 'n'); last=c; n++; });
     let miss=0; A.forEach(x=>{ if(!used.has(x.id)){ ocrMark.set(x.id, 'x'); miss++; } });
     return {n, miss}; }
   async function ocrRun(ids){ if(!E || !ids.length) return; openWin('#ocrWin');
     const say = t => { $('#ocrBody').innerHTML=`<p class="cf-ocrwait" role="status">${esc(t)}</p>`; }; say('사진의 글자를 읽는 중…');
-    try{ await loadTess();
-      //  두 번 읽음: 한글만(이름 · 가격이 더 정확) → 한글 + 영문(영문 이름 · 영문 분류 제목) — 줄 수가 같으면 영문 이름 · 분류를 같은 순서의 줄에 붙임
-      const read = async (langs, from) => { let out=''; const w=await Tesseract.createWorker(langs, 1, {logger:m=>{ if(m.status==='recognizing text') say(`사진의 글자를 읽는 중… ${Math.round(from+(m.progress||0)*50)}%`); }});
-        try{ for(const id of ids){ const {data}=await w.recognize(await phLoad(id)); out+=(data.text||'')+'\n'; } } finally{ try{ await w.terminate(); }catch(_){} } return out; };
-      const rows=ocrParse(await read(['kor'], 0), 1), both=ocrParse(await read(['kor', 'eng'], 50));
-      if(both.length===rows.length) rows.forEach((r, i)=>{ const b=both[i]; if(b.price!==r.price) return; if(/^[A-Za-z][A-Za-z\s&'-]{2,}$/.test(b.en)) r.en=b.en; if(!r.cat && b.cat) r.cat=b.cat; });
+    try{ let rows; try{ rows=await padRead(ids, say); }catch(e){ console.warn('PaddleOCR 로 읽지 못해 예전 도구로 읽음', e); rows=await tessRead(ids, say); }
       if(!E || $('#ocrWin').hidden) return;
       if(!rows.length){ $('#ocrBody').innerHTML='<p class="hint">사진에서 메뉴 · 가격을 읽지 못했습니다. 메뉴를 직접 넣어 주세요.</p>'; return; }
       const R=ocrFill(rows); closeWin('#ocrWin'); if(R.n) touch(); renderEdit();
