@@ -59,6 +59,8 @@ main.cafe-main{display:block;max-width:1280px}
 .cf-ech .c-name{font-weight:700}
 .cf-er{display:grid;grid-template-columns:auto minmax(0,1.5fr) minmax(0,1.3fr) 92px 112px minmax(0,1fr) minmax(0,130px) auto;gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line);background:var(--card-2)}
 .cf-er .sy-drag{grid-row:1 / span 2;align-self:center}
+.cf-er.o-n .f-name,.cf-er.o-n .f-en:not(:placeholder-shown),.cf-er.o-n .f-price,.cf-er.o-p .f-price{background:var(--fill)}
+.cf-er.o-x .f-name{background:var(--amber-soft)}
 .cf-er .f-price{text-align:right;font-variant-numeric:tabular-nums}
 .cf-er .f-desc{grid-column:2 / -1}
 .cf-er .sy-sel{min-width:0;width:100%}
@@ -71,7 +73,15 @@ main.cafe-main{display:block;max-width:1280px}
 .cf-off li{padding:8px 0;border-top:1px solid var(--line);display:flex;align-items:center;gap:10px;font-size:var(--fs-13)}
 .cf-off li > span{flex:1;min-width:0}
 .cf-off small{display:block}
-/* 저장 전 메뉴판 사진 확인 — 글자가 읽히게 크게 · 사진만 스크롤 */
+/* 불러오는 동안 — 실제 상자 틀 안의 막대 */
+.cf-skl.sy-skel{display:block}
+.cf-skl .cf-c h3 .sy-skel-b{flex:none}
+.cf-skl .cf-i{align-items:center}
+/* 메뉴판 사진에서 읽은 내용 확인 */
+.pmodal .panel.cf-win.cf-ocrwin{max-width:440px}
+.cf-ocrmiss,.cf-ocrsame,.cf-ocrwait{margin:0 0 4px;font-size:var(--fs-13);color:var(--gray-30);line-height:1.7}
+.cf-ocrsame{margin-top:12px;color:var(--muted)}
+/* 수정 전 메뉴판 사진 확인 — 글자가 읽히게 크게 · 사진만 스크롤 */
 .pmodal .panel.cf-win.cf-chk{max-width:720px;display:flex;flex-direction:column;overflow:hidden}
 .cf-chk > p{margin:0 0 10px}
 .cf-chklist{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;margin:0 0 12px}

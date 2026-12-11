@@ -190,6 +190,158 @@ async function delMember(env, emp, by) {
   return done;
 }
 
+// ---------- 멤버를 빼기 전에: 그 사람이 담당인 것 찾기 · 넘기기 (2026-12-11 · api 36 · 운영팀 「담당으로 지정된 것이 있으면 다른 사람으로 바꾸게 · 담당한 것이 없을 때에만 빠지게」) ----------
+//  「넘겨야 하는 것」 = 앞으로 할 일이 남은 곳에 그 사람 이름이 담당으로 적힌 것. 찾기(memberDuty) · 넘기기(memberHand) · 빼기 막기(memberDel)가 모두 아래 「걷기」 함수 하나를 같이 쓴다 — 한쪽만 아는 곳이 없게
+//   단체 예약(방문일이 30일 전 ~ 앞으로 · 날짜 없는 것 · 취소는 리마인드가 남은 것만): 영업 담당 · 품목 담당(방문일이 오늘부터인 것만) · 안 끝난 추후 과업의 과업 담당
+//   개인고객: 안 끝난 과업이 있는 통화의 담당 · 과업 담당 / 업무(나의 할일): 남이 맡겼거나 다른 화면과 이어진 안 끝난 업무(혼자 적은 개인 업무는 아님)
+//   사고(처리 완료 전) · 예약 취소 요청(처리 전) · 예약 현황에 직접 추가한 줄의 담당(오늘부터) · 기업 프로모션(폐지 전) · 협업 여행사 줄의 담당
+//   설정: 공통 업무 · 자동 알림의 담당(commondb rules) · 멘트 과업 담당(mentTask) · 단체 추후 과업의 담당 설정(taskcfg) · 근태 관리자(workcfg)
+//  넘기지 않는 것(기록): 끝난 과업 · 지난 예약 · 취소 · 삭제된 것 · 수정 기록 속 이름 · 받은 사람(takenBy) · 근무표의 이름 · 팀 · 직책
+//  걷기: visit({k, g, t, d, s, own, solo, href}) 가 바꿀 이름들을 돌려주면(빈 목록 = 이 사람만 뺌 · 혼자 담당이면 안 됨) 그 자리만 고치고 그 기록의 수정 기록에 한 줄 — 다른 칸은 건드리지 않음
+const dNames = v => [...new Set((Array.isArray(v) ? v : String(v == null ? '' : v).split(',')).map(s => String(s == null ? '' : s).trim()).filter(Boolean))];
+const dJ = s => { try { return JSON.parse(s || 'null'); } catch (_) { return null; } };
+const dWho = t => !t ? [] : dNames(Array.isArray(t.whos) && t.whos.length ? t.whos : [t.who]);
+const dSetWho = (t, L) => { if (L.length) { t.who = L[0]; if (L.length > 1) t.whos = L; else delete t.whos; } else { delete t.who; delete t.whos; } };
+const dSetOwners = (d, L) => { d.owner = L[0] || ''; if (L.length > 1) d.owners = L; else delete d.owners; };
+const dSan = s => String(s || '').replace(/[,/:|;=]/g, ' ').trim();   // 비고 칸에 묶어 적는 품목 담당 이름 (js/group/02-state-form.js packExtra 와 같게)
+const D_NO_OWNER = ['quote', 'noowner', 'cancel', 'work'];   // 담당이 없는 공통 업무 알림 · 없앤 알림
+function dutyWalk(o, name, C, visit) {   // o = 기록 한 줄(고쳐 씀) · C = {today, from30, by, now, cx:{요청 id: 바꿀 이름들 | true}} → 바뀌었으면 true
+  const id = String(o.id || ''), ct = o.callType || '', S = dSan(name); let ch = false;
+  // 바꿀 이름들을 물어 새 담당 목록을 만듦 (없으면 그대로)
+  const ask = (it, L) => { const solo = L.length < 2, r = visit({ ...it, own: L, solo }); if (!Array.isArray(r)) return null;
+    const to = dNames(r).filter(n => n !== name); if (!to.length && solo) return null; return dNames(L.flatMap(n => n === name ? to : [n])); };
+  const H = dJ(o.history);
+  // ---- 설정 · 표 한 줄에 모인 것 ----
+  if (id === 'commondb' && H) { const log = [];
+    (Array.isArray(H.rules) ? H.rules : []).forEach(r => { if (!r || r.removed || D_NO_OWNER.includes(r.id)) return; const L = dNames(r.owner); if (!L.includes(name)) return;
+      const n = ask({ k: 's:cm:' + r.id, g: 'alert', t: r.title || '', s: r.id, href: '' }, L); if (n) { r.owner = n.join(', '); log.push(`${r.title || r.id} 담당 ${L.join(', ')} → ${n.join(', ')}`); } });
+    Object.entries(H.mentTask && typeof H.mentTask === 'object' ? H.mentTask : {}).forEach(([mid, c]) => { if (!c) return; const L = dNames(c.who); if (!L.includes(name)) return;
+      const n = ask({ k: 's:mt:' + mid, g: 'ment', t: c.title || '', s: mid, href: 'personal.html#sy-alerts@ment' }, L); if (n) { c.who = n; log.push(`멘트 과업 ${c.title || ''} 담당 ${L.join(', ')} → ${n.join(', ')}`); } });
+    if (log.length) { H.log = [...(Array.isArray(H.log) ? H.log : []), { at: C.now, by: C.by, what: '멤버 정리 · ' + log.join(' · ') }].slice(-200); o.history = JSON.stringify(H); ch = true; }
+    return ch; }
+  if (id === 'taskcfg' && H) { const log = [];
+    const one = (key, c, tid) => { if (!c) return; const L = dNames(c.who); if (!L.includes(name)) return;
+      const n = ask({ k: key, g: 'gcfg', t: c.title || '', s: tid, href: 'group.html#sy-open=tcfgBtn@b:' + tid }, L); if (n) { c.who = n.join(', '); log.push(`${c.title || tid} 담당 ${L.join(', ')} → ${n.join(', ')}`); } };
+    Object.entries(H.b && typeof H.b === 'object' ? H.b : {}).forEach(([tid, c]) => one('s:tb:' + tid, c, tid));
+    (Array.isArray(H.c) ? H.c : []).forEach(c => c && one('s:tc:' + c.id, c, c.id));
+    if (log.length) { H.log = [...(Array.isArray(H.log) ? H.log : []), { at: C.now, by: C.by, what: '멤버 정리 · ' + log.join(' · ') }].slice(-200); o.history = JSON.stringify(H); ch = true; }
+    return ch; }
+  if ((id === 'promodb' || id === 'agencydb') && H) { const pm = id === 'promodb', log = [];
+    (Array.isArray(H.rows) ? H.rows : []).forEach(r => { if (!r || (pm && r.ended)) return; const L = dNames(r.owner); if (!L.includes(name)) return;
+      const n = ask({ k: (pm ? 's:pm:' : 's:ag:') + r.id, g: pm ? 'promo' : 'agency', t: r.name || '', s: pm ? String(r.period || '') : '', href: pm ? 'promo.html' : 'agency.html' }, L);
+      if (n) { r.owner = n.join(', '); if (pm) { r.ownerAt = C.now; delete r.ownerTask; } log.push(`담당자: ${r.name || ''} ${L.join(', ')} → ${n.join(', ')}`); } });
+    if (log.length) { H.log = [...(Array.isArray(H.log) ? H.log : []), { at: C.now, by: C.by, what: '멤버 정리 · ' + log.join(' · ') }].slice(-200); o.history = JSON.stringify(H); ch = true; }
+    return ch; }
+  if (id === 'workcfg' && H) { const log = [];
+    const one = (key, team, cur, set) => { const L = dNames(cur); if (!L.includes(name)) return; const n = ask({ k: key, g: 'att', t: '', s: team, href: 'work.html' }, L); if (n) { set(n.join(', ')); log.push(`근태 관리자 ${L.join(', ')} → ${n.join(', ')}`); } };
+    one('s:wa', '', H.attAdmins, v => { H.attAdmins = v; });
+    Object.keys(H.attAdminsBy && typeof H.attAdminsBy === 'object' ? H.attAdminsBy : {}).forEach(t => one('s:wa:' + t, t, H.attAdminsBy[t], v => { H.attAdminsBy[t] = v; }));
+    if (log.length) { H.log = [...(Array.isArray(H.log) ? H.log : []), { at: C.now, by: C.by, what: '멤버 정리 · ' + log.join(' · ') }].slice(-200); o.history = JSON.stringify(H); ch = true; }
+    return ch; }
+  if (id === 'bookdb' && H) {
+    (Array.isArray(H.rows) ? H.rows : []).forEach(r => { if (!r || String(r.d || '') < C.today || String(r.staff || '').trim() !== name) return;
+      const n = ask({ k: 's:bk:' + r.id, g: 'bk', t: r.org || '', d: r.d, s: [r.item, r.kind, r.place].filter(Boolean).join(' · '), href: 'status.html' }, [name]); if (n) { r.staff = n[0]; ch = true; } });
+    if (ch) { H.at = C.now; H.by = C.by; o.history = JSON.stringify(H); }
+    return ch; }
+  if (ct === '취소요청') { if (!H || !Array.isArray(H.rows) || String(H.at || '') !== C.cxAt) return false;
+    H.rows.forEach(r => { if (!r || r.done) return; const L = dNames(r.owner); if (!L.includes(name)) return;
+      const n = ask({ k: 'c:' + r.id, g: 'cx', t: r.name || r.no || r.phone || '', d: r.date, s: '', href: 'cancel.html?open=' + encodeURIComponent(r.id) }, L);
+      C.cx[r.id] = n || true; if (n) { r.owner = n.join(', '); ch = true; } });
+    if (ch) o.history = JSON.stringify(H);
+    return ch; }
+  // ---- 업무 (나의 할일 · 개인업무) ----
+  if (ct === '개인업무') { if (!H || H.kind !== 'task') return false; const d = H.d || {};
+    if ((d.cm && d.cm.id === 'work') || (d.list === '근태' && (d.cm || d.lv || d.link || d.acc))) return false;   // 없앤 자동 과업 (js/opslib.js opsTaskOff)
+    const L = d.owners && d.owners.length ? dNames(d.owners) : dNames([d.owner || o.takenBy]); if (!L.includes(name)) return false;
+    const rep = ['daily', 'weekly', 'monthly'].includes(d.repeat);
+    if (rep ? (d.stop && String(d.stop) < C.today) : Object.keys(d.done || {}).length) return false;   // 끝난 업무
+    const tb = String(o.takenBy || '').trim(), shared = !!(d.cm || d.acc || d.link || (tb && !L.includes(tb))); if (!shared) return false;   // 혼자 적은 개인 업무는 넘기지 않음
+    let n = null;
+    if (d.cm && d.cm.id === 'cancel') { const key = (Array.isArray(d.cm.keys) ? d.cm.keys : [])[0], x = C.cx[key];   // 예약 취소 요청의 담당 과업 = 그 요청 줄과 같이 감 (요청이 끝났으면 끝난 과업)
+      if (!C.cxOpen.has(key)) return false;
+      if (x) { if (x === true) return false; n = dNames(L.flatMap(m => m === name ? x.filter(y => y !== name) : [m])); if (!n.length) return false; } }
+    if (!n) n = ask({ k: 'o:' + id, g: 'task', t: d.title || '', d: d.due || d.start || '', s: rep ? '반복' : '', href: d.link && d.link.href ? d.link.href : d.acc ? 'accident.html?open=' + encodeURIComponent(d.acc) : d.cm && d.cm.href ? d.cm.href : '' }, L);
+    if (!n) return false;
+    dSetOwners(d, n); o.owner = n[0] || ''; H.d = d; H.log = [...(Array.isArray(H.log) ? H.log : []), { at: C.now, by: C.by, what: `담당 변경 (${L.join(', ')} → ${n.join(', ')}) · 멤버 정리` }].slice(-100);
+    o.history = JSON.stringify(H); return true; }
+  // ---- 사고 ----
+  if (ct === '사고') { if (!H || H.kind !== 'accident') return false; const d = H.d || {}, st = String(d.status || '');
+    if (st === '처리 완료' || (!['사고 발생', '보험 접수', '손해사정사 현장 방문', '손해사정중'].includes(st) && /완료|종결/.test(st))) return false;
+    const L = d.owners && d.owners.length ? dNames(d.owners) : dNames(d.owner || o.owner || o.takenBy); if (!L.includes(name)) return false;
+    const n = ask({ k: 'a:' + id, g: 'acc', t: [d.type, d.place].filter(Boolean).join(' ') || '사고', d: d.date || '', s: st, href: 'accident.html?open=' + encodeURIComponent(id) }, L); if (!n) return false;
+    dSetOwners(d, n); o.owner = n[0] || ''; H.d = d; H.log = [...(Array.isArray(H.log) ? H.log : []), { at: C.now, by: C.by, what: `담당자 ${L.join(', ')} → ${n.join(', ')} · 멤버 정리` }].slice(-60);
+    o.history = JSON.stringify(H); return true; }
+  // ---- 개인고객 통화 (구분이 빠져 저장된 예전 응대도 — js/common.js SY.pcLost) ----
+  const hist = Array.isArray(H) ? { h: H } : (H && typeof H === 'object' ? H : {}), tasks = Array.isArray(hist.tasks) ? hist.tasks : [];
+  if (ct === '개인고객' || (!ct && (hist.eds || hist.reportTo || hist.reserved))) { const open = tasks.filter(t => t && !t.done), log = [];
+    let own = String(o.owner || o.takenBy || '').trim(); const t0 = o.contact || o.org || o.phone || '(이름 없음)', href = 'personal.html?open=' + encodeURIComponent(id), free = open.filter(t => !dWho(t).length).length;
+    if (own === name && free) { const n = ask({ k: 'p:o:' + id, g: 'pown', t: t0, d: o.date || '', s: `안 끝난 과업 ${free}개`, href }, [name]);
+      if (n) { own = n[0]; o.owner = own; hist.ownerSet = { to: own, at: C.now, by: C.by }; log.push(`[담당 변경] ${name} → ${own}`); } }
+    open.forEach(t => { const L = dWho(t); if (!L.includes(name)) return; const n = ask({ k: 'p:t:' + id + ':' + t.id, g: 'ptask', t: t0, d: t.due || o.date || '', s: t.title || '', href }, L);
+      if (n) { t.whoSet = 1; dSetWho(t, n.length === 1 && n[0] === own ? [] : n); log.push(`[과업 담당 변경] ${t.title || ''} ${L.join(', ')} → ${n.join(', ')}`); } });
+    if (log.length) { hist.h = [...(Array.isArray(hist.h) ? hist.h : []), { t: C.now, by: C.by, what: log.join(' · ') + ' (멤버 정리)' }]; hist.tasks = tasks; o.history = JSON.stringify(hist); ch = true; }
+    return ch; }
+  // ---- 단체 예약 ----
+  if (!(ct === '' || ct === '예약취소' || GROUP_TYPES.includes(ct))) return false;
+  const cancel = ct === '예약취소', date = String(o.date || '');
+  if (cancel ? !(/취소 리마인드 \d{4}-/.test(String(o.memo || '')) && !tasks.some(t => t && t.id === 'remind' && (t.done || t.removed))) : (date && date < C.from30)) return false;   // 과업이 뜨는 기간 (js/group/14-task-sim.js taskRecActive)
+  const t0 = o.org || o.contact || o.phone || '(업체 미정)', href = 'group.html?open=' + encodeURIComponent(id), log = [], soon = !cancel && (!date || date >= C.today);
+  let own = String(o.owner || o.takenBy || '').trim();
+  if (own === name) { const n = ask({ k: 'g:o:' + id, g: 'gown', t: t0, d: date, s: ct || '단체예약', href }, [name]);
+    if (n) { own = n[0]; if (String(o.takenBy || '').trim() === name || !String(o.owner || '').trim()) o.takenBy = own; o.owner = own; log.push(`영업 담당 ${name} → ${own}`); } }
+  if (soon && String(o.memo || '').includes(S)) {   // 품목 담당: 비고 칸의 「프로그램 담당 품목:이름, …」 · 동행 도슨트 2회차부터 「항목 시간 더하기 donghaeng=시각|출발지|담당,…」
+    const parts = String(o.memo).split(/\s+\/\s+/); let mch = false;
+    parts.forEach((p, i) => {
+      if (p.startsWith('프로그램 담당 ')) { parts[i] = '프로그램 담당 ' + p.slice(8).split(/\s*,\s*/).map(x => { const m = x.trim().match(/^(.+?):(.+)$/); if (!m || m[2].trim() !== S) return x.trim();
+        const n = ask({ k: 'g:s:' + id + ':' + m[1].trim(), g: 'gstf', t: t0, d: date, s: m[1].trim(), href }, [name]); if (!n) return x.trim(); mch = true; log.push(`${m[1].trim()} 담당 ${name} → ${n[0]}`); return m[1].trim() + ':' + dSan(n[0]); }).join(', '); }
+      else if (p.startsWith('항목 시간 더하기 ')) { parts[i] = '항목 시간 더하기 ' + p.slice(10).split(/\s*;\s*/).map(seg => { const e = seg.indexOf('='); if (e < 0) return seg; const key = seg.slice(0, e).trim();
+        return key + '=' + seg.slice(e + 1).split(',').map((v, j) => { const f = v.split('|'); if (String(f[2] || '').trim() !== S) return v;
+          const n = ask({ k: 'g:i:' + id + ':' + key + ':' + j, g: 'gstf', t: t0, d: date, s: (key === 'donghaeng' ? '동행 도슨트 ' : key + ' ') + (j + 2) + '회차', href }, [name]); if (!n) return v; mch = true; log.push(`${j + 2}회차 담당 ${name} → ${n[0]}`); f[2] = dSan(n[0]); return f.join('|'); }).join(','); }).join('; '); } });
+    if (mch) o.memo = parts.join(' / '); }
+  tasks.forEach(t => { if (!t || t.done || t.removed) return; const L = dWho(t); if (!L.includes(name)) return;
+    if (soon && /^prep:/.test(String(t.id || '')) && !t.whoSet) return;   // 품목 담당을 따라가는 준비 과업 = 위 품목 담당 줄
+    const n = ask({ k: 'g:t:' + id + ':' + t.id, g: 'gtask', t: t0, d: t.due || date, s: t.title || String(t.id || ''), href }, L);
+    if (n) { t.whoSet = 1; dSetWho(t, n.length === 1 && n[0] === own ? [] : n); log.push(`[과업] ${t.title || t.id} 담당 ${L.join(', ')} → ${n.join(', ')}`); } });
+  if (log.length) { hist.h = [...(Array.isArray(hist.h) ? hist.h : []), { t: C.now, by: C.by, what: '[담당 넘김] ' + log.join(' · ') + ' (멤버 정리)' }]; hist.tasks = tasks; o.history = JSON.stringify(hist); ch = true; }
+  return ch;
+}
+// 그 사람 이름이 든 줄만 읽어(SQL 이 먼저 거름) 걷는다 → {items:[넘겨야 하는 것], changed:[{id, base, data}]} · ops = {열쇠: 바꿀 이름들} (없으면 찾기만)
+async function dutyRun(env, name, ops, by) {
+  const today = kstYmd(), C = { today, from30: kstYmd(Date.now() - 30 * 864e5), by: String(by || ''), now: iso(), cx: {}, cxOpen: new Set(), cxAt: '' }, items = [], changed = [];
+  const cxs = await rows(env, "SELECT data, updated FROM calls WHERE deleted='' AND call_type='취소요청'");
+  const cxp = cxs.map(r => ({ r, o: dJ(r.data) })).filter(x => x.o && /^cxreq\d+$/.test(x.o.id || ''));
+  cxp.forEach(x => { const h = dJ(x.o.history); x.at = String((h && h.at) || ''); if (x.at > C.cxAt) C.cxAt = x.at; });   // 가장 나중에 저장한 묶음만 (js/cancel.js fromItems)
+  cxp.forEach(x => { if (x.at !== C.cxAt) return; ((dJ(x.o.history) || {}).rows || []).forEach(r => { if (r && !r.done) C.cxOpen.add(r.id); }); });
+  const fixed = await rows(env, "SELECT data, updated FROM calls WHERE deleted='' AND id IN ('commondb','taskcfg','promodb','agencydb','workcfg','bookdb') AND instr(data, ?1)>0", name);
+  const recs = await rows(env, "SELECT data, updated FROM calls WHERE deleted='' AND instr(data, ?1)>0 AND ((call_type IN ('" + GROUP_TYPES.join("','") + "','') AND (visit_date='' OR visit_date>=?2)) "
+    + "OR (call_type='예약취소' AND instr(data, '취소 리마인드')>0) OR (call_type='개인고객' AND instr(data, 'tasks')>0) OR call_type IN ('개인업무','사고')) "
+    + "AND id NOT IN ('commondb','taskcfg','promodb','agencydb','workcfg','bookdb')", name, C.from30);
+  const visit = it => { if (!ops) { items.push(it); return null; } const to = ops[it.k]; if (!Array.isArray(to)) { items.push(it); return null; } return to; };
+  for (const x of [...cxp.map(x => ({ data: x.r.data, updated: x.r.updated, o: x.o })), ...fixed, ...recs]) {   // 취소 요청을 먼저 (그 담당 과업이 요청 줄을 따라감)
+    const o = x.o || dJ(x.data); if (!o || !o.id) continue;
+    let ch = false; try { ch = dutyWalk(o, name, C, visit); } catch (_) { ch = false; }
+    if (ch) { o.updated = C.now; changed.push({ id: o.id, b: String(x.updated || ''), d: JSON.stringify(o) }); }
+  }
+  return { items, changed, now: C.now };
+}
+// 멤버(사번)의 이름 — 같은 이름의 멤버가 따로 남아 있으면(임시 사번 → 진짜 사번으로 바꾸는 중) same
+async function dutyWho(env, emp) { const e = normEmp(emp), L = await readMembers(env), m = L.find(x => normEmp(x.emp) === e);
+  return m ? { name: String(m.name || '').trim(), same: L.some(x => normEmp(x.emp) !== e && String(x.name || '').trim() === String(m.name || '').trim()), members: L } : null; }
+async function memberDuty(env, emp) { const w = await dutyWho(env, emp); if (!w) throw fail('no_member'); if (w.same) return { name: w.name, items: [] };
+  return { name: w.name, items: (await dutyRun(env, w.name, null, '')).items }; }
+// 넘기기: ops = {열쇠:[새 담당들]} (빈 목록 = 이 사람만 뺌) → 그 자리만 고쳐 한 문장으로 저장 (읽은 뒤 그사이 바뀐 줄은 건너뜀 — 남은 것으로 다시 나옴) → {done, left:[남은 것]}
+async function memberHand(env, emp, ops, by) { const w = await dutyWho(env, emp); if (!w) throw fail('no_member');
+  const ok = new Set(w.members.map(m => String(m.name || '').trim())), O = {};
+  Object.entries(ops && typeof ops === 'object' ? ops : {}).slice(0, 400).forEach(([k, v]) => { const L = dNames(v).filter(n => n !== w.name); if (L.every(n => ok.has(n))) O[String(k)] = L; });   // 멤버가 아닌 사람에게는 넘기지 않음
+  const r = await dutyRun(env, w.name, O, by); let done = 0, pack = [], size = 0;
+  const flush = async () => { if (!pack.length) return;
+    const x = await q(env, "UPDATE calls SET updated=?2, data=j.d FROM (SELECT json_extract(value,'$.id') AS id, json_extract(value,'$.b') AS b, json_extract(value,'$.d') AS d FROM json_each(?1)) AS j WHERE calls.id=j.id AND calls.updated=j.b AND calls.deleted=''", JSON.stringify(pack), r.now).run();
+    done += (x.meta && x.meta.changes) || 0; pack = []; size = 0; };
+  for (const c of r.changed) { if (size + c.d.length > 600000) await flush(); pack.push(c); size += c.d.length + 100; }
+  await flush();
+  return { name: w.name, done, left: (await dutyRun(env, w.name, null, '')).items };
+}
+
 // ---------- 기록 (calls) ----------
 const getItem = async (env, id) => { const r = await q(env, 'SELECT data FROM calls WHERE id=?', id).first(); return r ? JSON.parse(r.data) : null; };
 // 38칸만 · 모두 글자로 (구글 시트가 그랬던 것처럼). inout(입퇴장)은 입장 · 퇴장으로 만듦
@@ -1012,7 +1164,12 @@ export async function api(req, env, origin = '', ip = '') {
   if (a === 'memberRole') { try { await setRole(env, String(req.role || ''), req.emp, !!req.on); await bumpRev(env); return { ok: true, members: await readMembers(env), roles: await readRoles(env) }; } catch (e) { return err('', e); } }   // 담당 지정 (견적서 담당 등)
   if (a === 'memberAdd') { try { return { ok: true, added: await addMembers(env, req.list || [], req.by), members: await readMembers(env), roles: await readRoles(env) }; } catch (e) { return err('', e); } }   // 멤버 추가
   if (a === 'memberPhone') { try { await setMemberPhone(env, req.emp, req.phone); return { ok: true, members: await readMembers(env), roles: await readRoles(env) }; } catch (e) { return err('', e); } }   // 멤버 연락처 고치기 (2026-11-24)
-  if (a === 'memberDel') { try { return { ok: true, removed: await delMember(env, req.emp, req.by), members: await readMembers(env), roles: await readRoles(env) }; } catch (e) { return err('', e); } }   // 멤버 빼기 (지운 표시)
+  if (a === 'memberDuty') { try { return { ok: true, ...(await memberDuty(env, req.emp)), api: 36 }; } catch (e) { return err('', e); } }   // 그 멤버가 담당인 것(넘겨야 하는 것) 찾기 (2026-12-11 · api 36)
+  if (a === 'memberHand') { try { const r = await memberHand(env, req.emp, req.ops, (req.who && req.who.name) || req.by); if (r.done) await bumpRev(env); return { ok: true, ...r, api: 36 }; } catch (e) { return err('', e); } }   // 담당 넘기기 (그 자리만 고침 · 기록마다 수정 기록 한 줄)
+  if (a === 'memberDel') { try {   // 멤버 빼기 (지운 표시) · 담당인 것이 남아 있으면 빼지 않음 (api 36 — 예전 화면은 「실패했습니다: …」 뒤에 아래 글이 보임)
+      const w = await dutyWho(env, req.emp), left = w && !w.same ? (await dutyRun(env, w.name, null, '')).items.length : 0;
+      if (left) return { ok: false, error: `${w.name} 님이 담당으로 지정된 것이 ${left}건 남아 있어 뺄 수 없습니다. 화면을 새로 고친 뒤(Ctrl+F5) 「빼기」를 다시 눌러 담당을 먼저 넘겨 주세요.`, duty: left };
+      return { ok: true, removed: await delMember(env, req.emp, req.by), members: await readMembers(env), roles: await readRoles(env) }; } catch (e) { return err('', e); } }   // 멤버 빼기 (지운 표시)
   // 목록: since(ISO 일시)를 주면 그 뒤에 저장 · 삭제된 줄만 (delta · 삭제된 줄은 deleted 가 채워져 옴). 없으면 최근 2,000줄 중 지워지지 않은 것
   if (a === 'list') {   // 기록 목록: 전체 또는 since 뒤에 바뀐 것만 (예약 · 통화 · 업무 · 설정 줄 모두)
     const now = iso(), tail = ',"now":' + JSON.stringify(now) + ',"admin":' + (await adminRaw(env)) + ',"api":5';
@@ -1042,7 +1199,7 @@ export default {
     if (request.method === 'GET') {
       // 2026-11-23: /file/<id>/<보이는 이름> 도 받음 — 브라우저는 탭 제목 · 저장 이름을 주소 끝에서 가져가므로 화면에 보이는 이름을 주소 끝에 붙임 (뒤 이름은 무시하고 id 로 찾음)
       const m = url.pathname.match(/^\/file\/([a-zA-Z0-9_-]{8,80})(?:\/[^/]*)?$/);
-      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 35, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}), ...(env.KMA_KEY ? { kma: true } : {}), ...(env.NAVER_ID && env.NAVER_SECRET ? { naver: true } : {}) });   // api 33 = upload 가 파워포인트(ppt · pptx)도 받음 (예약 메모 첨부 · 2026-12-10) · api 26 = 새 사유원 기사 찾기(pressNews · pressNewsScan · pressNewsSet · scheduled 에 하루 한 번 · naver 는 네이버 열쇠가 들어 있을 때만 보임 · 2026-12-07) · api 25 = 기자 리스트에 사유원 기사 목록(arts) 칸 (2026-12-07) · api 24 = 기자 리스트에 기사 구분(beat) · 근거 기사(beatsrc) 칸 · pressSave 는 beat 를 보낸 줄만 바꿈 · mirror 가 없는 칸을 빈 값으로 (2026-12-05) · api 23 = 날씨(weather)의 시 · 도마다 시간당 최대 강수 pm (2026-12-05) · api 22 =로그인을 이름 + 전화번호로(login 이 id 를 받고 사번을 돌려줌 · 사번도 그대로) · 멤버 조회(memberDir)는 로그인한 사람만 (2026-12-04) · api 21 = 멤버 조회(memberDir · 로그인 없이 · 사번 없음) · api 20 = 날씨에 기상특보(warn) · api 19 = 첫 화면 날씨(weather · 기상청 · 로그인 없이 · 2026-12-03 · kma 는 기상청 열쇠가 들어 있을 때만 보임) / api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
+      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 36, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}), ...(env.KMA_KEY ? { kma: true } : {}), ...(env.NAVER_ID && env.NAVER_SECRET ? { naver: true } : {}) });   // api 33 = upload 가 파워포인트(ppt · pptx)도 받음 (예약 메모 첨부 · 2026-12-10) · api 26 = 새 사유원 기사 찾기(pressNews · pressNewsScan · pressNewsSet · scheduled 에 하루 한 번 · naver 는 네이버 열쇠가 들어 있을 때만 보임 · 2026-12-07) · api 25 = 기자 리스트에 사유원 기사 목록(arts) 칸 (2026-12-07) · api 24 = 기자 리스트에 기사 구분(beat) · 근거 기사(beatsrc) 칸 · pressSave 는 beat 를 보낸 줄만 바꿈 · mirror 가 없는 칸을 빈 값으로 (2026-12-05) · api 23 = 날씨(weather)의 시 · 도마다 시간당 최대 강수 pm (2026-12-05) · api 22 =로그인을 이름 + 전화번호로(login 이 id 를 받고 사번을 돌려줌 · 사번도 그대로) · 멤버 조회(memberDir)는 로그인한 사람만 (2026-12-04) · api 21 = 멤버 조회(memberDir · 로그인 없이 · 사번 없음) · api 20 = 날씨에 기상특보(warn) · api 19 = 첫 화면 날씨(weather · 기상청 · 로그인 없이 · 2026-12-03 · kma 는 기상청 열쇠가 들어 있을 때만 보임) / api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
       const f = await readFile(env, m[1]);
       if (!f || f.kind !== 'doc') return new Response('파일이 없습니다', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
       const bin = atob(f.data), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);

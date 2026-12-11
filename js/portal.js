@@ -7,7 +7,7 @@
 const $ = s => document.querySelector(s);
 const USER_KEY = 'sy_user';
 const QUOTE = 'document/index.html';   // 견적서 · 거래명세서 (이 사이트 안 document/, 예전 주소 sayuwon-invoice-quotation 도 그대로 있음)
-const getUser = () => { try{ const u=JSON.parse(localStorage.getItem(USER_KEY)||'null'); return u && u.name && u.emp ? u : null; }catch(_){ return null; } };
+const getUser = () => SY.user();   // 공통과 같은 확인 (「다시 로그인」 창으로 덮인 동안에는 그 화면에 있던 사람 — js/common/10-login-daily.js)
 const setLS = (k,v) => { try{ v==null ? localStorage.removeItem(k) : localStorage.setItem(k,v); }catch(_){} };
 
 let view = location.hash==='#members' ? 'members' : 'menu';
@@ -27,7 +27,8 @@ function paint(){
     if(location.hash==='#catalog') openCatalog();
     if(view==='members') loadMembers();
     if(view==='menu') setTimeout(()=>loadDash(), 0);   // 대시보드: 저장해 둔 것을 바로 그리고 새로 받음 (스크립트를 다 읽은 뒤)
-  } else setTimeout(()=>$('#inName').focus(), 0);
+  } else { setTimeout(()=>$('#inName').focus(), 0);
+  }
 }
 const esc = SY.esc;   // 공통 도구 (js/common.js)
 
@@ -40,6 +41,11 @@ const getKey = SY.getKey;
   $('#loginOpen').addEventListener('click', ()=>{ lf.classList.add('open'); $('#inName').focus(); });
   $('#loginX').addEventListener('click', shut); $('#loginBg').addEventListener('click', shut);
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && lf.classList.contains('open')) shut(); }); }
+//  로그인 정보 기억하기 (2026-12-11 운영팀 「로그인 정보 기억하기 버튼을 만들어서 기존에 로그인했던 정보를 기억」): 체크하고 로그인하면 이 브라우저에 이름 · 넣은 번호를 적어 두고(sy_login_keep)
+//   다음에 로그인 창이 뜰 때 채워 둠(「시작하기」는 눌러야 함 — 하루에 한 번 로그인은 그대로) · 체크를 풀고 로그인하면 지움 · 「다시 로그인」 창(js/common/10-login-daily.js)도 같은 값을 채움
+const KEEP_KEY='sy_login_keep';
+{ let k=null; try{ k=JSON.parse(localStorage.getItem(KEEP_KEY)||'null'); }catch(_){}
+  if(k && k.name && k.id){ $('#inName').value=k.name; $('#inEmp').value=k.id; $('#inKeep').checked=true; } }
 $('#loginForm').addEventListener('submit', async e=>{
   e.preventDefault();
   //  이름 + 전화번호 (2026-12-04 운영팀 「사번을 모르는 분들도 많을 것 같아」): 칸 하나에 전화번호 또는 사번 → 서버 login 이 맞는 사람의 사번(j.emp)을 돌려줌
@@ -50,9 +56,8 @@ $('#loginForm').addEventListener('submit', async e=>{
   err.textContent='확인하는 중…'; btn.disabled=true; let emp0='';
   //  짧은 사번 (2026-12-08 운영팀 「짧은 번호로 로그인이 왜 안 돼」): 이 칸은 누르면 010- 이 저절로 붙어 짧은 사번을 치면 「010-○○○○」 이 된다 — 숫자가 9자리가 안 되면 전화번호일 수 없으므로
   //   (서버는 9자리부터 전화번호로 견줌) 앞의 010 을 뗀 값을 사번으로 먼저 물어보고, 아니면 넣은 값 그대로 한 번 더. 서버 코드는 그대로
-  const dg=SY.digits(id), alt = /^[0-9-]+$/.test(id) && /^010/.test(dg) && dg.length>=5 && dg.length<9 ? dg.slice(3) : '';
-  const ask=v=>SY.callRaw({action:'login', name, id:v, emp:v});
-  let j=null; try{ if(alt){ j=await ask(alt); if(j && j.ok && (j.member || j.dup)) emp0=alt; else j=null; } if(!j) j=await ask(id); }catch(_){ j=null; }
+  //   묻는 일은 공통 SY_LOGIN.ask (js/common/10-login-daily.js — 날짜가 바뀐 화면의 「다시 로그인」 창과 같이 씀 · 2026-12-11)
+  const R=await SY_LOGIN.ask(name, id), j=R.j; emp0=R.emp;
   btn.disabled=false;
   if(!j){ err.textContent='확인하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'; return; }
   let setup='', emp=emp0||id;
@@ -61,6 +66,7 @@ $('#loginForm').addEventListener('submit', async e=>{
   else if(j.error==='too_many'){ err.textContent='틀린 로그인이 여러 번 이어져 잠시 막혔습니다. 15분쯤 뒤에 다시 해 주세요.'; return; }
   else { err.textContent='확인하지 못했습니다: '+(j.error||''); return; }
   setLS(USER_KEY, JSON.stringify({name, emp, at:new Date().toISOString(), setup}));
+  try{ if($('#inKeep').checked) localStorage.setItem(KEEP_KEY, JSON.stringify({name, id})); else localStorage.removeItem(KEEP_KEY); }catch(_){}   // 로그인 정보 기억하기 — 체크했을 때만 · 풀고 로그인하면 지움
   setLS('sayuwon_owner', name);   // 단체 화면의 영업 담당
   setLS('sy_sender', name);       // 견적서 담당
   //  근태: 로그인한 시각으로 출근 (2026-12-01 운영팀 「출근찍기는 운영 시스템을 로그인한 시각으로 자동으로」 · 그날 출근이 이미 있으면 그대로 · js/opslib.js opsAttPunch)
@@ -232,10 +238,74 @@ document.addEventListener('change', async e=>{ const p=e.target.closest && e.tar
   if(phone===cur){ p.value=phone; return; }
   const j=await memberCall({action:'memberPhone', emp, phone});
   if(!j){ if($('#memberErr').textContent.includes('bad_action')) $('#memberErr').textContent='연락처 저장은 서버(Cloudflare Worker)를 새 코드로 바꾼 뒤부터 됩니다.'; p.value=cur; return; } });
-document.addEventListener('click', async e=>{ const b=e.target.closest('[data-mdel]'); if(!b) return;
-  const u=getUser()||{}, self=b.dataset.mdel===u.emp;
-  if(!confirm(`${b.dataset.mname}(${b.dataset.mdel}) 님을 멤버에서 뺄까요?${self?'\n본인입니다. 빼면 다음 로그인부터 들어올 수 없습니다.':''}`)) return;
-  memberCall({action:'memberDel', emp:b.dataset.mdel, by:u.name||''}); });
+// ===================== 멤버 빼기 · 담당 넘기기 (2026-12-11 운영팀 「빼려는 사람이 담당으로 지정된 것이 있으면 다른 사람으로 바꾸게 · 담당한 것이 없을 때에만 빠지게 · 선택지는 담당자 변경 · 담당자 해제 둘」) =====================
+//  「빼기」 → 서버 memberDuty 가 그 사람이 담당인 것(앞으로 할 일이 남은 것 · cloudflare/worker.js dutyWalk)을 찾음 → 없으면 지금까지처럼 확인하고 뺌 · 있으면 아래 창
+//  창: 종류별 묶음 · 줄마다 「담당자 변경」(공통 담당 고르기 SY.whoBtn) · 「담당자 해제」(이 사람만 뺌 — 담당이 혼자인 줄은 못 고름) · 묶음 · 전체 한꺼번에 고르기
+//  모두 정하면 「담당을 넘기고 멤버에서 빼기」 → memberHand(그 자리만 고침 · 기록마다 수정 기록 한 줄) → 남은 것이 없을 때만 memberDel · 서버도 남은 것이 있으면 빼기를 거절함
+//  닫으면 아무것도 바뀌지 않음(고른 것이 있으면 한 번 물음) · 예전 서버(memberDuty 없음)면 지금까지처럼 바로 뺌
+const MH_G = [['gown','단체 예약 · 영업 담당'],['gstf','단체 예약 · 품목 담당'],['gtask','단체 예약 · 과업 담당'],['pown','개인고객 · 통화 담당'],['ptask','개인고객 · 과업 담당'],['task','업무 (나의 할일)'],['acc','사고 담당'],['cx','예약 취소 요청 담당'],['bk','예약 현황 직접 추가 · 담당'],['promo','기업 프로모션 담당'],['agency','협업 여행사 담당'],['alert','알림 · 공통 업무 담당'],['gcfg','단체 추후 과업 담당 설정'],['ment','멘트 과업 담당'],['att','근태 관리자']];
+const MH_ONE = ['gown','gstf','pown','bk'];   // 한 사람만 맡는 것 (영업 담당 · 품목 담당 · 통화 담당)
+let mhD=null;   // {emp, name, items, sel:{열쇠:{to:[이름]} | {off:1}}, busy}
+const mhToast = msg => { if(typeof cmToast==='function') cmToast(msg); else if(SY.toast) SY.toast(msg); };
+const mhAuto = id => ((typeof SY_AUTO!=='undefined' && SY_AUTO.LIST)||[]).find(x=>x.id===id) || {};
+function mhLabel(it){   // 줄의 글: 제목 · 작은 글 · 가는 곳 (알림 · 설정은 이름을 자동 알림 목록에서)
+  if(it.g==='alert'){ const A=mhAuto(it.s), c=((typeof SY_AUTO!=='undefined' && SY_AUTO.cmSys && SY_AUTO.cmSys())||[]).find(x=>x.id===it.s)||{}; return {t:it.t||c.title||A.name||'공통 업무', s:'', href:(A.go||{}).href||'index.html#sy-open=cmMgrBtn'}; }
+  if(it.g==='gcfg'){ const A=mhAuto('g:'+it.s); return {t:it.t||A.name||it.s, s:'담당을 따로 정해 둔 추후 과업', href:it.href}; }
+  if(it.g==='att') return {t:'근무일정표 근태 관리자', s:it.s ? opsTeamName(teamH||{}, it.s)||'' : '전체', href:it.href};
+  if(it.g==='ment') return {t:it.t||'멘트 과업', s:'', href:it.href};
+  return {t:it.t||'(이름 없음)', s:[it.d && /^\d{4}-\d{2}-\d{2}/.test(it.d) ? SY.dateDisp(String(it.d).slice(0,10)) : '', it.s].filter(Boolean).join(' · '), href:it.href}; }
+const mhDone = k => { const v=mhD.sel[k]; return !!(v && (v.off || (v.to||[]).length)); };
+const mhNames = () => members.map(m=>m.name).filter(n=>n!==mhD.name).sort((a,b)=>a.localeCompare(b,'ko'));
+function mhPaint(){ if(!mhD) return; const P=$('#mHandBody'), N=mhNames(), all=mhD.items, done=all.filter(x=>mhDone(x.k)).length, multi=all.some(x=>!x.solo);
+  const bulk = g => `<span class="mh-bulk">${SY.whoBtn({sel:[], names:N, def:'모두 변경', need:1, cls:'btn sm', title:(g ? '이 묶음' : '전체')+'을 모두 고른 사람에게 변경', attrs:`data-mhall="${esc(g)}" aria-label="${g ? '이 묶음' : '전체'} 모두 변경"`})}${(g ? all.filter(x=>x.g===g) : all).some(x=>!x.solo) ? `<button type="button" class="btn sm" data-mhoff="${esc(g)}" title="담당이 여러 명인 줄은 ${esc(mhD.name)} 님만 뺌">여러 명인 것은 모두 해제</button>` : ''}</span>`;
+  $('#mHandTtl').textContent=`${mhD.name} 님 담당 넘기기 · ${all.length}건`;
+  P.innerHTML=`<div class="mh-top"><span class="mh-cnt">정한 것 <b>${done}</b> / ${all.length}</span>${bulk('')}</div>`
+    + MH_G.map(([g, gl])=>{ const L=all.filter(x=>x.g===g); if(!L.length) return '';
+      return `<section class="mh-g"><div class="mh-gh"><span>${esc(gl)}</span><span class="n">${L.length}건</span>${bulk(g)}</div>${L.map(it=>{ const lb=mhLabel(it), v=mhD.sel[it.k]||{}, to=v.to||[];
+        return `<div class="mh-r${mhDone(it.k)?' ok':''}"><div class="mh-m"><span class="mh-t"><b>${esc(lb.t)}</b>${lb.s ? `<span class="mh-s">${esc(lb.s)}</span>` : ''}</span><span class="mh-ow">${(it.own||[]).map(n=>`<span class="mh-o${n===mhD.name?' me':''}">${esc(n)}</span>`).join('')}${v.off ? `<span class="mh-ar">→ ${esc((it.own||[]).filter(n=>n!==mhD.name).join(', '))}</span>` : to.length ? `<span class="mh-ar">→ ${esc((it.own||[]).flatMap(n=>n===mhD.name ? to : [n]).filter((n,i,A)=>A.indexOf(n)===i).join(', '))}</span>` : ''}</span></div>`
+          + (lb.href ? SY.openIcon(`target="_blank" rel="noopener"`, {href:lb.href, sm:1}) : '')
+          + `<div class="mh-c">${SY.whoBtn({sel:to, names:N, def:'담당자 변경', need:1, one:MH_ONE.includes(it.g)?1:0, cls:'btn sm mh-ch'+(to.length?' on':''), title:'담당자 변경 — '+mhD.name+' 님 자리를 다른 사람으로', attrs:`data-mhk="${esc(it.k)}" aria-label="${esc(lb.t)} 담당자 변경"`})}<button type="button" class="btn sm mh-off${v.off?' on':''}" data-mhrel="${esc(it.k)}" aria-pressed="${v.off?'true':'false'}"${it.solo ? ' disabled' : ` title="담당자 해제 — ${esc(mhD.name)} 님만 뺌"`}>담당자 해제</button></div></div>`; }).join('')}</section>`; }).join('');
+  const ok = done===all.length && !mhD.busy; $('#mHandGo').disabled=!ok; $('#mHandOnly').disabled=!(done && !mhD.busy);
+  $('#mHandOnly').textContent = done && done<all.length ? `정한 ${done}건만 넘기기` : '담당만 넘기기'; }
+function mhOpen(emp, name, items){ mhD={emp, name, items, sel:{}, busy:false}; $('#mHandErr').textContent=''; $('#mHandModal').hidden=false; mhPaint(); $('#mHandModal .cm-panel').focus(); }
+function mhClose(force){ if(!mhD) return; if(mhD.busy) return; if(!force && Object.keys(mhD.sel).some(mhDone) && !confirm('고른 것을 버리고 닫을까요?\n아무것도 바뀌지 않습니다.')) return; mhD=null; $('#mHandModal').hidden=true; }
+document.addEventListener('sy-who', e=>{ if(!mhD) return; const ds=e.detail.ds||{}, L=SY.names(e.detail.list).filter(n=>n!==mhD.name); if(!L.length) return;
+  if(ds.mhk){ mhD.sel[ds.mhk]={to:L}; mhPaint(); }
+  else if(ds.mhall!==undefined){ mhD.items.filter(x=>!ds.mhall || x.g===ds.mhall).forEach(x=>{ mhD.sel[x.k]={to: MH_ONE.includes(x.g) ? [L[0]] : L}; }); mhPaint(); } });
+document.addEventListener('click', e=>{ if(!mhD || mhD.busy) return; const r=e.target.closest('[data-mhrel]'), o=e.target.closest('[data-mhoff]');
+  if(r){ const k=r.dataset.mhrel, it=mhD.items.find(x=>x.k===k); if(!it || it.solo) return; if((mhD.sel[k]||{}).off) delete mhD.sel[k]; else mhD.sel[k]={off:1}; mhPaint(); }
+  else if(o){ mhD.items.filter(x=>(!o.dataset.mhoff || x.g===o.dataset.mhoff) && !x.solo).forEach(x=>{ mhD.sel[x.k]={off:1}; }); mhPaint(); }
+  else if(e.target.closest('[data-mhx]')) mhClose(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && mhD && !$('#mHandModal').hidden && !document.querySelector('.whopop')){ e.preventDefault(); mhClose(); } });
+async function mhSave(del){ if(!mhD || mhD.busy) return; const u=getUser()||{}, D=mhD, picked=D.items.filter(x=>mhDone(x.k)); if(!picked.length) return;
+  if(del){ if(picked.length!==D.items.length) return;
+    if(!confirm(`담당 ${picked.length}건을 넘기고 ${D.name}(${D.emp}) 님을 멤버에서 뺄까요?${D.emp===u.emp?'\n본인입니다. 빼면 다음 로그인부터 들어올 수 없습니다.':''}`)) return; }
+  D.busy=true; mhPaint(); const err=$('#mHandErr'), t0=Date.now(); err.textContent=''; let left=null, n=0;
+  try{
+    for(let i=0;i<picked.length;i+=60){ const ops={}; picked.slice(i, i+60).forEach(x=>{ const v=D.sel[x.k]; ops[x.k]=v.off ? [] : v.to; });
+      $('#mHandGo').textContent=`넘기는 중… ${Math.min(i+60, picked.length)} / ${picked.length}`;
+      const j=await SY.callRaw({action:'memberHand', emp:D.emp, ops, by:u.name||''});
+      if(!j || !j.ok) throw new Error((j && j.error)==='bad_key' ? SY.authFail() : '넘기지 못했습니다. 다시 눌러 주세요.'+((j && j.error) ? ' ('+j.error+')' : ''));
+      left=j.left||[]; n+=j.done||0; }
+  }catch(e2){ err.textContent=e2.message||'넘기지 못했습니다.'; }
+  D.busy=false; $('#mHandGo').textContent='담당을 넘기고 멤버에서 빼기';
+  if(left){ const keep={}; left.forEach(x=>{ if(D.sel[x.k] && !picked.some(p=>p.k===x.k)) keep[x.k]=D.sel[x.k]; }); D.items=left; D.sel=keep; }   // 서버가 다시 찾은 「남은 것」으로 (그사이 다른 사람이 고친 줄 · 새로 생긴 것 포함)
+  mhD=D; mhD.ms=Date.now()-t0;
+  if(err.textContent){ mhPaint(); return; }
+  if(!D.items.length){ if(del){ mhClose(true); const j=await memberCall({action:'memberDel', emp:D.emp, by:u.name||''}); if(j) mhToast(`${D.name} 님을 멤버에서 뺐습니다 · 담당 ${picked.length}건 넘김`); }
+    else { mhClose(true); mhToast(`${D.name} 님의 담당 ${picked.length}건을 넘겼습니다`); } return; }
+  if(del) err.textContent=`그사이 바뀌었거나 새로 생긴 것이 ${D.items.length}건 남았습니다. 마저 정해 주세요.`;
+  mhPaint(); }
+document.addEventListener('click', async e=>{ const b=e.target.closest('[data-mdel]'); if(!b || b.disabled) return;
+  const u=getUser()||{}, emp=b.dataset.mdel, name=b.dataset.mname, self=emp===u.emp;
+  b.disabled=true; let j=null; try{ j=await SY.callRaw({action:'memberDuty', emp}); }catch(_){} b.disabled=false;
+  if(j && j.error==='bad_key'){ memberCall({action:'members'}); return; }
+  if(j && j.ok && (j.items||[]).length){ mhOpen(emp, j.name||name, j.items); return; }
+  if(!j){ $('#memberErr').textContent='연결하지 못했습니다. 잠시 뒤 다시 해 주세요.'; return; }
+  if(!confirm(`${name}(${emp}) 님을 멤버에서 뺄까요?${self?'\n본인입니다. 빼면 다음 로그인부터 들어올 수 없습니다.':''}`)) return;
+  memberCall({action:'memberDel', emp, by:u.name||''}); });
+window.addEventListener('DOMContentLoaded', ()=>{ const g=$('#mHandGo'), o=$('#mHandOnly'), h=$('#mHandHelp'); if(g) g.onclick=()=>mhSave(true); if(o) o.onclick=()=>mhSave(false);
+  if(h) SY.help(h, ()=>'<p>이 사람이 <b>담당으로 지정된 것 가운데 앞으로 할 일이 남은 것</b>입니다. 모두 넘겨야 멤버에서 뺄 수 있습니다.</p><ul><li>단체 예약: 방문일이 30일 전부터 앞으로인 예약의 영업 담당 · 안 끝난 과업의 담당 · 오늘부터인 예약의 품목 담당</li><li>개인고객: 안 끝난 과업이 있는 통화 · 과업의 담당</li><li>남이 맡겼거나 다른 화면과 이어진 안 끝난 업무 · 사고 · 예약 취소 요청 · 프로모션 · 여행사 · 알림 담당</li></ul><p>끝난 과업 · 지난 예약 · 수정 기록 속 이름 · 혼자 적은 개인 업무는 그대로 둡니다. 담당이 이 사람 혼자인 줄은 「담당자 변경」만 됩니다.</p>'); });
 // 견적서 · 거래명세서 담당 지정 (2026-11-23): 체크하면 바로 저장. 여러 명도 가능 — 2026-11-24 멤버관리 표에서 열을 뺌 (아래 처리는 남겨 둠 · 이미 지정된 사람은 그대로)
 document.addEventListener('change', async e=>{ const c=e.target.closest('[data-mrole]'); if(!c) return;
   const j=await memberCall({action:'memberRole', role:c.dataset.mrole, emp:c.dataset.emp, on:c.checked});
@@ -483,7 +553,7 @@ function commonExtra(today){ const out=[];
   if(cmOn('ment')){ const RM=cmRule('ment'), M=histOf('mentdb');
     ((M && Array.isArray(M.items)) ? M.items : []).forEach(m=>{ const u=String((m && m.until)||''); if(!m || !m.id || !/^\d{4}-\d{2}-\d{2}$/.test(u) || u>today) return;
       const t=String(m.title||'').replace(/^\s*\[?\s*사유원\s*\]\s*/,'').trim()||'멘트';
-      out.push({kind:'공통', owner:'', cm:'ment', cmKeys:[m.id+'|'+u], made:u, name:`${RM.title||'통화멘트 점검'} · ${t}`, q:[RM.title, t, '통화멘트 점검 전화응대 멘트'].join(' '), href:'ment.html?open='+encodeURIComponent(m.id),
+      out.push({kind:'공통', owner:'', cm:'ment', cmKeys:[m.id+'|'+u], made:u, name:`${RM.title||'통화멘트 점검'} · ${t}`, q:[RM.title, t, '통화멘트 점검 고객 응대 멘트 전화응대 멘트'].join(' '), href:'ment.html?open='+encodeURIComponent(m.id),
         tasks:[{title:RM.text||'', due:u}]}); }); }
   // 카페 메뉴 점검 (2026-12-11 · 운영팀 「담당자분께 매달 1일마다 카페 메뉴 점검을 하라는 연락」): 달마다 하나 · 생성일 = 그 달 1일 · 열쇠 「YYYY-MM」 · 누르면 카페 메뉴(cafe.html) · 체크하면 빠짐 · 담당(rules 의 cafe.owner · 카페 메뉴 화면 「담당」)이 있으면 그 사람의 개인 업무(cmAuto)
   if(cmOn('cafe') && !devOff('cafe.html')){ const RC2=cmRule('cafe'), ym=today.slice(0,7), d1=ym+'-01';

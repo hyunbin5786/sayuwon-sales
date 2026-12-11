@@ -1,4 +1,4 @@
-// ===== 고객 응대 보조 · 전화응대 멘트 (ment.html, 2026-11-18) =====
+// ===== 고객 응대 보조 · 고객 응대 멘트 (ment.html, 2026-11-18) =====
 // 자주 쓰는 안내 멘트(문자 · 카톡으로 보내는 글)를 모아 두고 「복사」로 바로 붙여 넣기
 //  - 저장: 공유 기록(서버 DB 의 calls 표 · 단체 화면과 같은 서버)의 한 줄 id=mentdb (통화 구분 '응대멘트')
 //          수정 기록 칸(history)에 JSON {items:[{id, title, body, imgs:[{id, name}]}], at, by}
@@ -60,7 +60,7 @@
   async function push(what){
     if(!logged){ toast('로그인한 사람만 고칠 수 있습니다.'); return false; }
     const now=new Date().toISOString();
-    const item={...(row||{}), id:ID, callType:TYPE, saved:(row&&row.saved)||now, takenBy:user.name, summary:`전화응대 멘트 ${items.length}개`, history:JSON.stringify({items, at:now, by:user.name})};
+    const item={...(row||{}), id:ID, callType:TYPE, saved:(row&&row.saved)||now, takenBy:user.name, summary:`고객 응대 멘트 ${items.length}개`, history:JSON.stringify({items, at:now, by:user.name})};
     delete item.date; delete item.org;
     SY.writeJSON(CACHE_LS, items); render(); setSync('저장 중…');
     pushing=true; try{ await SY.call({action:'put', item}); row=item; pushing=false; setSync(''); toast(what); return true; }
@@ -403,7 +403,7 @@
     ALS.disabled=true;
     try{ await alLoad(); const it=cmItem, h=cmHist(), now=new Date().toISOString(), me=user.name||'', on=$('#alOn').checked, owner=SY.names(alOwn).join(', ');
       const rules=(Array.isArray(h.rules)?h.rules:[]).map(r=>({...r})), i=rules.findIndex(r=>r.id==='ment'), nr={...(i>=0 ? rules[i] : {id:'ment', sys:1}), on, owner}; if(i>=0) rules[i]=nr; else rules.push(nr);
-      const what=`통화멘트 점검 알림 ${on?'켜짐':'꺼짐'} · 담당 ${owner||'없음'} (전화응대 멘트 화면)`;
+      const what=`통화멘트 점검 알림 ${on?'켜짐':'꺼짐'} · 담당 ${owner||'없음'} (고객 응대 멘트 화면)`;
       const item={...(it||{}), id:CMID, callType:(it&&it.callType)||CMTYPE, saved:(it&&it.saved)||now, takenBy:(it&&it.takenBy)||me, owner:'', summary:`공통 업무 알림 · ${what}`.slice(0,120),
         history:JSON.stringify({...h, rules, log:[...(h.log||[]), {at:now, by:me, what}].slice(-200)})};
       delete item.date; delete item.org;

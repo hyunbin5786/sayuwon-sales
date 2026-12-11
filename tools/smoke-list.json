@@ -10,6 +10,7 @@
     "읽기만 하거나 가짜 DB 에만 쓰는 동작만 적는다. 가짜 DB 의 처음 자료: 단체 예약 mock0001(가상여행사) · mock0002 · 개인고객 통화 mock0003 (js/devcf.js)."
   ],
   "checks": [
+    { "page": "index.html",    "name": "로그인 창 번호 칸은 보이는 전화번호 칸 · 로그인 정보 기억하기 · 하루에 한 번 로그인", "js": "document.querySelector('#inEmp').type==='tel' && !document.querySelector('#inEmp').title && !document.querySelector('[data-pw-eye]') && !!document.querySelector('#inKeep') && document.querySelector('#inEmp').closest('form').id==='loginForm' && typeof SY_LOGIN.ask==='function' && typeof SY_LOGIN.hold==='function' && !document.getElementById('syIdleLock')" },
     { "page": "index.html",    "name": "나의 할일 열기",            "click": ["[data-mypop]"],     "see": "#myPop:not([hidden])" },
     { "page": "group.html",    "name": "예약 하나 열기 (가상여행사)", "query": "open=mock0001",      "js": "[...document.querySelectorAll('input,textarea')].some(e=>e.value==='가상여행사')" },
     { "page": "group.html",    "name": "예약을 열어도 막히지 않음 · 저장 때 겹침 확인", "query": "open=mock0001", "js": "!document.body.classList.contains('locked') && !document.querySelector('#lockTag:not([hidden])') && typeof mergeGate==='function' && typeof store.patch==='function' && typeof store.putNow==='function'" },
@@ -26,6 +27,7 @@
     { "page": "lost.html",     "name": "분실물 찾기 칸이 그려짐",                                      "see": "#qKind" },
     { "page": "promo.html",    "name": "프로모션 추가 창 열기",      "click": ["#addBtn"],          "see": "#addModal:not([hidden])" },
     { "page": "agency.html",   "name": "여행사 추가 창 열기",        "click": ["#addBtn"],          "see": "#agWin:not([hidden])" },
+    { "page": "adminlog.html", "name": "관리자 기록은 한 일 하나가 한 줄 · 앞 저장의 것을 다시 적지 않음", "js": "(()=>{ const n=SY.user().name, t=new Date().toISOString(), b={action:'put', item:{id:'smokeadm', history:JSON.stringify({log:[{at:t, by:n, what:'하나'},{at:t, by:n, what:'둘'}]})}}, last=()=>SY.readJSON('sy_adm_q', []).slice(-1)[0]||{}; if(!SY_TEAM.admin()) return typeof SY_ADMLOG.note==='function'; SY_ADMLOG.note(b); const a=last(); SY_ADMLOG.note(b); const c=last(); return String(a.what).split('\\u001e').length===2 && c.what==='' && a.k!==c.k; })()" },
     { "page": "rent.html",     "name": "대관 상품 추가 창 열기",     "click": ["#addBtn"],          "see": "#editModal:not([hidden])" },
     { "page": "press.html",    "name": "기자 추가 창 열기",          "click": ["#addBtn"],          "see": "#addModal:not([hidden])" },
     { "page": "cafe.html",     "name": "카페 메뉴 처음 자료가 그려짐 (가가빈빈 10개)", "js": "document.querySelectorAll('#body .cf-i').length===10" },
@@ -41,6 +43,8 @@
     { "page": "group.html",    "name": "나의 할일 기본 구분에 「근태」 없음", "js": "!CAT_BASE.includes('근태') && CAT_BASE.includes('운영')" },
     { "page": "work.html",     "name": "근무일정표 머리줄에 알림 단추 없음", "js": "!document.querySelector('#alBtn') && !document.querySelector('#alModal') && !!document.querySelector('#state')" },
     { "page": "cafe.html",     "name": "카페 메뉴 확인 전 이름표 없음 · 사진 확인 창 있음", "js": "!!document.querySelector('#body .cf-i') && !document.querySelector('.cf-tag.pre') && !!document.querySelector('#phChk')" },
+    { "page": "index.html",    "name": "멤버 빼기: 담당 넘기기 창 · 해제는 여러 명일 때만", "js": "(()=>{ if(typeof mhOpen!=='function' || !document.querySelector('#mHandModal')) return false; mhOpen('X1','시험',[{k:'a:1',g:'acc',t:'가',own:['시험'],solo:true},{k:'a:2',g:'acc',t:'나',own:['시험','다른이'],solo:false}]); const r=[...document.querySelectorAll('#mHandBody [data-mhrel]')], ok=r.length===2 && r[0].disabled && !r[1].disabled && document.querySelector('#mHandGo').disabled; mhClose(true); return ok && document.querySelector('#mHandModal').hidden; })()" },
+    { "page": "cafe.html",     "name": "카페 메뉴 「수정」을 누르면 메뉴판 사진 확인 창", "click": ["#editBtn"], "see": "#phChk:not([hidden])" },
     { "page": "group.html",    "name": "단체예약 목록: 예약취소는 방문일 칸에 사유 · 단계 줄에는 사유 글 없음", "js": "(async()=>{ if(document.querySelector('#cancelWhyTxt')) return false; listShow['예약취소']=true; await renderList(); const c=[...document.querySelectorAll('#listBody tr.cancel')]; return c.every(tr=>tr.cells[0].querySelector('.cancel-why')) && typeof openCancelFor==='function'; })()" }
   ]
 }
