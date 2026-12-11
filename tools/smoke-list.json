@@ -28,6 +28,7 @@
     { "page": "agency.html",   "name": "여행사 추가 창 열기",        "click": ["#addBtn"],          "see": "#agWin:not([hidden])" },
     { "page": "rent.html",     "name": "대관 상품 추가 창 열기",     "click": ["#addBtn"],          "see": "#editModal:not([hidden])" },
     { "page": "press.html",    "name": "기자 추가 창 열기",          "click": ["#addBtn"],          "see": "#addModal:not([hidden])" },
-    { "page": "document/index.html", "name": "품목 관리: 과세 · 비과세로 나뉘는 품목의 발급 = 사유원+신라", "query": "catalog=1", "see": "#cat-body select.form-both" }
+    { "page": "document/index.html", "name": "품목 관리: 발급이 저절로 정해짐 (잠긴 칸 · 사유원+신라가 있음)", "query": "catalog=1", "js": "document.querySelectorAll('#cat-body .formcell select:not([disabled])').length===0 && [...document.querySelectorAll('#cat-body select.form-auto')].some(s=>s.options[0].text==='사유원+신라')" },
+    { "page": "document/index.html", "name": "품목 관리: 품목 직접 추가 팝업", "query": "catalog=1", "click": ["#cat-add"], "see": "#cat-addbox:not([hidden]) #ca-taxable" }
   ]
 }
