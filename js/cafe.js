@@ -2,7 +2,7 @@
 // 저장: 공유 기록(calls) 카페마다 한 줄 — id cafegaga · cafemong · cafehyun · 통화 구분 「카페메뉴」 · 수정 기록 칸(history) =
 //   {note(카페 덧붙임 글), cats:[{id, name, note, items:[{id, name, en, price, temp('' · both · hot · ice), tags:[글], desc, addAt(새로 올린 때), priceAt · was(가격을 바꾼 때 · 앞 가격)}]}],
 //    off:[내린 메뉴 = 메뉴 + {cat, catName, offAt, offBy}], photos:[{id, name, at, by, off(뺀 때)}], log:[{at, by, what}], past:{'YYYY-MM':{note, cats}}(그 달 끝의 메뉴), at, by}
-//   아직 아무도 저장하지 않은 카페는 아래 DEFAULT(2026-12-11 메뉴판 사진 · 글에서 옮겨 적은 처음 자료)를 보이고 「카페팀 확인 전」 이름표 — 처음 저장할 때부터 DB 의 것
+//   아직 아무도 저장하지 않은 카페는 아래 DEFAULT(2026-12-11 메뉴판 사진 · 글에서 옮겨 적은 처음 자료)를 보임(카페팀 허락을 받은 자료라 따로 표시하지 않음 · 2026-12-11) — 처음 저장할 때부터 DB 의 것
 //   서버 코드는 그대로: 저장 = put + base(연 뒤 다른 저장이 있었으면 서버가 저장하지 않고 알려 줌 · api 34) · 사진 = mentImgPut · mentImgGet(멘트 이미지와 같은 저장소)
 // 메뉴는 지우지 않는다: 「내리기」 = off 로 옮김(「내린 메뉴」 창에서 다시 올림) · 사진을 빼도 줄은 남음(off)
 // 공지: 저장했을 때 새 메뉴 · 가격 바뀜 · 내린 메뉴가 있으면 첫 화면 공지(noticedb)의 「○월 카페 메뉴」 글 하나에(달마다 하나 · 세 카페 함께) 이어 적음 · 그 달 말일까지 게시 · 공지에서 누르면 이 화면으로 · 「공지에 올리지 않음」 체크면 안 올림
@@ -69,6 +69,7 @@
   let cur = (()=>{ const c=new URLSearchParams(location.search).get('cafe'); return NAME[c] ? c : 'gaga'; })();
   let loaded=false, busy=false, E=null, base=null, dirty=false, era='';   // E = 고치는 중인 사본 · base = 고치기 시작할 때의 모습(견줄 것) · era = 보는 시기('' = 지금 · 'YYYY-MM')
   const editing = () => !!E;
+  let teamH=null, photoOk=false;   // teamH = 팀 자료(teamdb) — 담당 후보의 F&B 팀 · photoOk = 이번 수정에서 메뉴판 사진이 최신이라고 확인함
   const actives = d => d.cats.flatMap(c=>c.items);
   const photosOn = d => (d.photos||[]).filter(p=>!p.off);
   // 시기 (지난 메뉴): past['YYYY-MM'] = 그 달 끝의 메뉴 · 저장이 없던 달은 그 앞 달 것 그대로 · 마지막으로 저장한 달부터는 지금 메뉴
@@ -83,7 +84,7 @@
   function fromItems(items, k){ const it=(items||[]).find(x=>x.id===ID(k) && !x.deleted); let h=null; try{ h=JSON.parse((it && it.history)||'null'); }catch(_){}
     if(it && h && Array.isArray(h.cats)) return {note:h.note||'', cats:h.cats.map(c=>({...c, items:Array.isArray(c.items)?c.items:[]})), off:Array.isArray(h.off)?h.off:[], photos:Array.isArray(h.photos)?h.photos:[], log:Array.isArray(h.log)?h.log:[], past:(h.past && typeof h.past==='object') ? h.past : {}, at:h.at||it.updated||'', row:it};
     return {...copy(DEFAULT[k]), past:{}, at:'', row:null}; }
-  async function fetchAll(fresh){ const j=await SY.list(fresh ? {fresh:1} : {}), items=SY.live.apply(j.items||[]); CAFES.forEach(([k])=>{ D[k]=fromItems(items, k); }); return items; }
+  async function fetchAll(fresh){ const j=await SY.list(fresh ? {fresh:1} : {}), items=SY.live.apply(j.items||[]); CAFES.forEach(([k])=>{ D[k]=fromItems(items, k); }); { const tm=items.find(x=>x.id===SY_TEAM.ID && !x.deleted); try{ teamH=JSON.parse((tm && tm.history)||'null')||teamH; }catch(_){} } return items; }
   async function load(){ st('불러오는 중…','wait'); if(!loaded) $('#body').innerHTML=SY.skel('table', 8, {cols:3, label:'카페 메뉴를 불러오는 중'});
     try{ await fetchAll(); loaded=true; st('',''); }
     catch(e){ CAFES.forEach(([k])=>{ if(!D[k]) D[k]={...copy(DEFAULT[k]), past:{}, at:'', row:null}; }); loaded=true; st(e.code==='bad_key' ? SY.authFail() : '불러오지 못함 — 잠시 뒤 다시 열어 주세요', 'bad'); }
@@ -101,7 +102,6 @@
     return cats.length ? `<div class="cf-cols">${cats.map(c=>catBox(c, !!P)).join('')}</div>` : `<p class="hint cf-none">${P ? '메뉴가 없습니다.' : '메뉴가 없습니다. 「수정」으로 넣어 주세요.'}</p>`; }
   function metaHTML(P){ const d=D[cur], L=[];
     if(P){ if(P.note) L.push(`<span class="cf-cnote">※ ${esc(P.note)}</span>`); return L.join(''); }
-    if(!d.row) L.push('<span class="cf-tag pre">카페팀 확인 전</span>');
     if(d.note) L.push(`<span class="cf-cnote">※ ${esc(d.note)}</span>`);
     return L.join(''); }
   function render(){ if(!loaded) return;
@@ -114,14 +114,14 @@
     $('#meta').innerHTML = metaHTML(P); $('#meta').hidden = !$('#meta').innerHTML;
     { const last=d.log[d.log.length-1], F=$('#foot'); F.hidden = !!P || !last; F.textContent = last && !P ? `마지막 수정 ${SY.dateDisp(ymd(new Date(last.at)))} · ${last.by||''}` : ''; }   // 오른쪽 아래 (2026-12-11)
     $('#phBtn').disabled=!n || !!P; $('#phBtn').textContent = n ? '메뉴판 사진 복사' : '메뉴판 사진 없음';
-    $('#editBtn').disabled=!!P;
+    $('#editBtn').disabled=!!P || !canEdit();
     $('#body').innerHTML = viewHTML(P); if(!P) phWarm(); }
   $('#era').addEventListener('change', e=>{ era=e.target.value; render(); $('#body').scrollTop=0; });
   $('#tabs').addEventListener('click', e=>{ const b=e.target.closest('[data-cafe]'); if(!b || editing()) return; cur=b.dataset.cafe; history.replaceState(null, '', location.pathname+'?cafe='+cur+location.hash); render(); $('#body').scrollTop=0; });
-  SY.help($('#helpBtn'), () => `<p>로그인한 누구나 「수정」으로 고칠 수 있습니다.</p><ul><li>새로 올린 메뉴는 「새 메뉴」, 가격을 바꾼 메뉴는 「가격 바뀜」 이름표가 ${NEW_DAYS}일 동안 붙습니다.</li><li>저장했을 때 새 메뉴 · 가격 바뀜 · 내린 메뉴가 있으면 첫 화면 공지의 「○월 카페 메뉴」 글에 저절로 이어 적힙니다 (그 달 말일까지 게시).</li><li>내린 메뉴는 지워지지 않고 「수정」 › 「내린 메뉴」에서 다시 올릴 수 있습니다.</li><li>시기를 지난달로 고르면 그 달 끝의 메뉴가 보입니다 (보기만).</li><li>담당에게는 매월 1일 「카페 메뉴 점검」이 나의 할일로 갑니다 (담당이 없으면 첫 화면 공통 업무 · 머리줄 「알림」에서 켜고 끔).</li></ul>`);
+  SY.help($('#helpBtn'), () => `<p>「담당」으로 고른 사람만 「수정」으로 고칠 수 있습니다 (담당이 없으면 누구나 · 관리자 계정은 늘).</p><ul><li>새로 올린 메뉴는 「새 메뉴」, 가격을 바꾼 메뉴는 「가격 바뀜」 이름표가 ${NEW_DAYS}일 동안 붙습니다.</li><li>저장했을 때 새 메뉴 · 가격 바뀜 · 내린 메뉴가 있으면 첫 화면 공지의 「○월 카페 메뉴」 글에 저절로 이어 적힙니다 (그 달 말일까지 게시).</li><li>내린 메뉴는 지워지지 않고 「수정」 › 「내린 메뉴」에서 다시 올릴 수 있습니다.</li><li>시기를 지난달로 고르면 그 달 끝의 메뉴가 보입니다 (보기만).</li><li>저장할 때 메뉴판 사진을 바꾸지 않았으면 지금 사진이 최신인지 한 번 묻습니다.</li><li>담당에게는 매월 1일 「카페 메뉴 점검」이 나의 할일로 갑니다 (담당이 없으면 첫 화면 공통 업무 · 머리줄 「알림」에서 켜고 끔).</li></ul>`);
 
   // ---------- 창 (공통: × · 바깥 · Esc) ----------
-  const wins = ['#phPick', '#offModal', '#phModal'];
+  const wins = ['#phChk', '#phPick', '#offModal', '#phModal'];
   const openWin = id => { $(id).hidden=false; }, closeWin = id => { $(id).hidden=true; };
   document.addEventListener('click', e=>{ const x=e.target.closest('[data-x]'); if(x){ closeWin('#'+x.closest('.pmodal').id); return; }
     if(e.target.classList && e.target.classList.contains('pmodal') && e.target.id!=='askModal' && e.target.id!=='alModal') closeWin('#'+e.target.id); });
@@ -221,9 +221,10 @@
     let c=catOf(cat) || E.cats.find(x=>x.name===catName) || E.cats[E.cats.length-1]; if(!c){ c={id:SY.newId('c'), name:catName||'메뉴', note:'', items:[]}; E.cats.push(c); }
     c.items.push(m); touch(); offPaint(); renderEdit(); });
 
-  async function startEdit(){ if(busy || !loaded) return; busy=true; st('최신 내용을 받는 중…','wait');
+  async function startEdit(){ if(busy || !loaded) return; busy=true; st('최신 내용을 받는 중…','wait'); await alLoad();
+    if(!canEdit()){ busy=false; st('',''); render(); toast('담당만 수정할 수 있습니다.'); return; }
     try{ await fetchAll(true); st('',''); }catch(e){ st('',''); toast(e.code==='bad_key' ? SY.authFail() : '최신 내용을 받지 못했습니다 — 잠시 뒤 다시 해 주세요.'); busy=false; return; }
-    busy=false; const d=D[cur]; E={note:d.note, cats:copy(d.cats), off:copy(d.off), photos:copy(d.photos)}; base=copy(E); dirty=false; era=''; $('#noNotice').checked=false; render(); }
+    busy=false; const d=D[cur]; E={note:d.note, cats:copy(d.cats), off:copy(d.off), photos:copy(d.photos)}; base=copy(E); dirty=false; photoOk=false; era=''; $('#noNotice').checked=false; render(); }
   const endEdit = () => { E=null; base=null; dirty=false; wins.forEach(closeWin); render(); };
   $('#editBtn').onclick=startEdit;
   $('#cancelBtn').onclick=()=>{ if(!dirty){ endEdit(); return; } ask('저장하지 않은 수정이 있습니다. 버리고 나갈까요?', '버리고 나가기', endEdit); };
@@ -247,12 +248,13 @@
     const bad=check(); if(bad){ renderEdit(); const el=$(bad.sel); if(el){ el.classList.add('bad'); el.scrollIntoView({block:'center'}); el.focus(); } toast(bad.msg); return; }
     const df=diff(), any=df.added.length || df.lowered.length || df.priced.length || df.fixed || df.order || df.photo;
     if(!any){ toast('바뀐 것이 없습니다.'); endEdit(); return; }
+    if(!df.photo && !photoOk){ phChkOpen(); return; }   // 메뉴판 사진을 바꾸지 않았으면 지금 사진이 최신인지 먼저 확인 (2026-12-11 운영팀)
     busy=true; st('저장 중…','wait'); const k=cur, d=D[k], now=new Date().toISOString();
     try{
       df.added.forEach(m=>{ m.addAt=now; delete m.priceAt; delete m.was; }); df.priced.forEach(({m, was})=>{ m.priceAt=now; m.was=was; });
       const wasOff=new Set(base.off.map(m=>m.id));   // 내렸다가 다시 올린 것은 「다시 올린 메뉴」로
       const lines=[...df.added.map(m=>`${wasOff.has(m.id) ? '다시 올린 메뉴' : '새 메뉴'}: ${m.name} ${won(m.price)}`), ...df.priced.map(({m, was})=>`가격 바뀜: ${m.name} ${SY.won(was)} → ${won(m.price)}`), ...df.lowered.map(m=>`내린 메뉴: ${m.name}`)];
-      const what=[...lines, df.fixed ? `고침 ${df.fixed}건` : '', df.order ? '분류 · 순서 · 덧붙임 글' : '', df.photo ? '메뉴판 사진' : ''].filter(Boolean).join(' · ').slice(0, 600);
+      const what=[...lines, df.fixed ? `고침 ${df.fixed}건` : '', df.order ? '분류 · 순서 · 덧붙임 글' : '', df.photo ? '메뉴판 사진' : photoOk ? (photosOn(E).length ? '메뉴판 사진 확인' : '메뉴판 사진 없이') : ''].filter(Boolean).join(' · ').slice(0, 600);
       const log=[...d.log, {at:now, by:me, what}].slice(-200), n=actives(E).length;
       const past={...(d.past||{})}, was=d.row ? ymOf(d.at) : ''; if(was && was<ymOf(now) && !past[was]) past[was]={note:d.note||'', cats:d.cats};   // 달이 바뀐 뒤 처음 저장 = 앞 달 끝의 메뉴를 남김 (시기 고르기)
       const item={...(d.row||{}), id:ID(k), callType:TYPE, saved:(d.row && d.row.saved)||now, takenBy:me, owner:'', summary:`카페 메뉴 ${NAME[k]} ${n}개 · ${what}`.slice(0,120), history:JSON.stringify({note:E.note||'', cats:E.cats, off:E.off, photos:E.photos, log, past, at:now, by:me})};
@@ -266,6 +268,14 @@
       if(post){ try{ await postNotice(k, lines); toast('저장했습니다. 첫 화면 공지에도 올렸습니다.'); }catch(e){ toast('저장했습니다. 공지에는 올리지 못했습니다: '+(e.code||e.message), 5000); } }
       else toast('저장했습니다.');
     }catch(e){ busy=false; st('저장 못 함 — 다시 해 주세요','bad'); toast(e.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+(e.code||e.message)); } };
+  // 저장 전 메뉴판 사진 확인 (2026-12-11 운영팀 「저장을 누를 때 사진을 새로 올리지 않았으면 지금 사진이 최신이 맞는지 확인 · 이상하면 수정」): 「맞음 · 저장」 = 그대로 저장 · 「사진 바꾸기」 = 메뉴판 사진 창(바꾸고 다시 「저장」)
+  function phChkOpen(){ const P=photosOn(E);
+    $('#phChkMsg').textContent = P.length ? '지금 올라가 있는 메뉴판 사진입니다. 최신 메뉴판이 맞나요?' : '올려 둔 메뉴판 사진이 없습니다. 사진 없이 저장할까요?';
+    $('#phChkList').innerHTML = P.map((p, i)=>`<img data-ph="${esc(p.id)}" alt="${esc(NAME[cur])} 메뉴판 사진 ${i+1}">`).join(''); $('#phChkList').hidden=!P.length;
+    $('#phChkFix').textContent = P.length ? '사진 바꾸기' : '사진 올리기'; $('#phChkOk').textContent = P.length ? '맞음 · 저장' : '사진 없이 저장';
+    openWin('#phChk'); phFill($('#phChkList')); }
+  $('#phChkFix').onclick=()=>{ closeWin('#phChk'); $('#phEditBtn').click(); };
+  $('#phChkOk').onclick=()=>{ closeWin('#phChk'); photoOk=true; $('#saveBtn').click(); };
   // 첫 화면 공지(js/portal/04-notice-workers.js 의 noticedb)의 「○월 카페 메뉴」 글 — 달마다 하나(cafeYm) · 세 카페의 바뀐 것을 [날짜 카페] 묶음으로 이어 적음 · 그 달 말일까지 게시
   //  자료 모양은 공지 그대로(+ cafeYm · link {href, label, go:1} — 첫 화면 공지 목록에서 누르면 바로 이 화면으로 · 내용 보기 · 고치기 · 삭제는 공지 「아카이브」에서)
   async function postNotice(k, lines){ const NT='noticedb';
@@ -289,7 +299,11 @@
   let cmItem=null, alOwn='', alBase='', members=[];
   const cmHist = () => { try{ return JSON.parse((cmItem && cmItem.history)||'{}')||{}; }catch(_){ return {}; } };
   const alRule = () => ((cmHist().rules||[]).find(r=>r.id==='cafe')) || {};
-  const whoHTML = (sel, attrs, def) => SY.whoBtn({sel:SY.names(sel), names:[...members].sort((a,b)=>a.localeCompare(b,'ko')), def, team:1, attrs, cls:'sy-sel'});
+  //  담당 후보 = F&B 팀 멤버 먼저(멤버관리의 팀 이름에 F&B · 에프앤비 · 식음이 든 팀) · 「다른 팀 보기」 = 모두 · 그런 팀이 없으면 공통 기본(내 팀) · 관리자 계정은 후보에서 빠짐(공통)
+  //  고칠 수 있는 사람 = 담당으로 고른 사람 · 관리자 계정 · 담당이 아직 없으면 누구나 (2026-12-11 운영팀 「담당으로 눌러진 사람만 수정 · admin 은 모두」) — 메뉴 수정 · 담당 바꾸기 · 알림 설정 모두
+  const fnb = () => { const T=SY_TEAM.list(teamH).filter(x=>/f\s*[&＆n]\s*b|에프앤비|식음/i.test(x.name)).map(x=>x.id); return T.length ? members.filter(n=>SY_TEAM.of(teamH, n).some(id=>T.includes(id))) : []; };
+  const canEdit = () => { const O=SY.names(alRule().owner); return !O.length || O.includes(me) || SY_TEAM.admin(); };
+  const whoHTML = (sel, attrs, def) => { const P=fnb(); return SY.whoBtn({sel:SY.names(sel), names:[...members].sort((a,b)=>a.localeCompare(b,'ko')), def, ...(P.length ? {pool:P} : {}), attrs:attrs+(canEdit() ? '' : ' disabled'), cls:'sy-sel'}); };
   const ownPaint = () => { $('#ownBox').innerHTML=whoHTML(alRule().owner, 'data-cfown="1"', '없음'); };
   const alPaintOwn = () => { $('#alOwnBox').innerHTML=whoHTML(alOwn, 'data-alown="1"', '없음 (공통 업무)'); };
   const alSnap = () => JSON.stringify([$('#alOn').checked, SY.names(alOwn).join(',')]);
@@ -297,21 +311,23 @@
   const alErr = m => { const p=$('#alErr'); p.textContent=m||''; p.hidden=!m; };
   function alBtnText(){ const off=alRule().on===false; SY.bell($('#alBtn'), {off, title:off ? '카페 메뉴 점검 알림 (꺼짐)' : '카페 메뉴 점검 알림 · 매월 1일'}); }   // 종 아이콘 「알림」 (공통 단추 · 헌법 스물둘)
   async function alLoad(){ try{ const j=await SY.call({action:'list'}); cmItem=(j.items||[]).find(x=>x.id===CMID && !x.deleted)||null; }catch(_){} }
-  async function ruleSave(patch){ await alLoad(); const it=cmItem, h=cmHist(), now=new Date().toISOString();
+  async function ruleSave(patch){ await alLoad(); if(!canEdit()){ ownPaint(); throw new Error('담당만 바꿀 수 있습니다'); } const it=cmItem, h=cmHist(), now=new Date().toISOString();
     const rules=(Array.isArray(h.rules)?h.rules:[]).map(r=>({...r})), i=rules.findIndex(r=>r.id==='cafe'), nr={...(i>=0 ? rules[i] : {id:'cafe', sys:1}), ...patch}; if(i>=0) rules[i]=nr; else rules.push(nr);
     const what=`카페 메뉴 점검 알림 ${nr.on===false?'꺼짐':'켜짐'} · 담당 ${nr.owner||'없음'} (카페 메뉴 화면)`;
     const item={...(it||{}), id:CMID, callType:(it && it.callType)||CMTYPE, saved:(it && it.saved)||now, takenBy:(it && it.takenBy)||me, owner:'', summary:`공통 업무 알림 · ${what}`.slice(0,120),
       history:JSON.stringify({...h, rules, log:[...(h.log||[]), {at:now, by:me, what}].slice(-200)})};
     delete item.date; delete item.org;
-    await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item}); cmItem=item; ownPaint(); alBtnText(); }
+    await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item}); cmItem=item; ownSync(); alBtnText(); }
   function alList(){ const on=$('#alOn').checked, done=(cmHist().done||{}).cafe||{}, now=nowYm(), own=SY.names(alOwn);
     $('#alList').innerHTML = `<thead><tr><th>알림 날짜</th><th>알림</th><th>받는 곳</th></tr></thead><tbody>`
       + (on ? [0,1,2,3].map(n=>{ const ym=ymAdd(now, n), d=done[ym], who = d && d.to ? esc(d.to) : (own.length ? esc(own.join(', ')) : '공통 업무'), s = d ? (d.to ? '배정' : '끝냄') : n ? '예정' : '나감';
           return `<tr class="${d?'done':n?'':'now'}"><td>${esc(SY.dateDisp(ym+'-01'))}</td><td>카페 메뉴 점검 · ${+ym.slice(5)}월</td><td>${who}<small>${s}</small></td></tr>`; }).join('')
         : `<tr><td colspan="3" class="empty">알림이 꺼져 있습니다.</td></tr>`) + `</tbody>`; }
   const alClose = () => { AL.hidden=true; };
-  ownPaint(); alLoad().then(()=>{ ownPaint(); alBtnText(); });
-  SY.call({action:'members'}).then(j=>{ members=(j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean); ownPaint(); if(!AL.hidden) alPaintOwn(); }).catch(()=>{});
+  const ownSync = () => { ownPaint(); if(!AL.hidden) alPaintOwn(); if(loaded && !editing()) $('#editBtn').disabled = !!eraOf(D[cur]) || !canEdit(); };
+  ownPaint(); alLoad().then(()=>{ ownSync(); alBtnText(); });
+  document.addEventListener('sy-teams', ownSync); document.addEventListener('sy-teamdata', ownSync);
+  SY.call({action:'members'}).then(j=>{ members=(j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean); ownSync(); }).catch(()=>{});
   $('#alBtn').onclick = async () => { const b=$('#alBtn'); b.disabled=true; await alLoad(); b.disabled=false;
     const R=alRule(); $('#alOn').checked=R.on!==false; alOwn=String(R.owner||''); alPaintOwn(); alErr(''); alBase=alSnap(); alDirty(); alList(); alBtnText(); SY.setWin(AL, {alerts:'cafe'}); SY.setShow(AL, 'set'); AL.hidden=false; AL.querySelector('.sy-alwin').focus(); };   // 사이드바 설정 창 (헌법 열둘)
   $('#alX').onclick = alClose;

@@ -48,7 +48,7 @@ main.cafe-main{display:block;max-width:1280px}
 .cf-temp.ice{border-color:var(--blue-82);color:var(--blue-38)}
 .cf-tag{background:var(--gray-92);color:var(--gray-30)}
 .cf-tag.new{background:var(--pine-soft);color:var(--pine);font-weight:700}
-.cf-tag.chg,.cf-tag.pre{background:var(--amber-soft);color:var(--amber);font-weight:700}
+.cf-tag.chg{background:var(--amber-soft);color:var(--amber);font-weight:700}
 .cf-none{padding:24px 0;text-align:center}
 /* 고치는 화면 */
 .cf-in{height:var(--field-h);min-width:0;width:100%;border:1px solid var(--line);border-radius:var(--r-7);padding:0 9px;font:400 var(--fs-13) var(--sans);color:var(--ink);background:var(--white)}
@@ -71,6 +71,12 @@ main.cafe-main{display:block;max-width:1280px}
 .cf-off li{padding:8px 0;border-top:1px solid var(--line);display:flex;align-items:center;gap:10px;font-size:var(--fs-13)}
 .cf-off li > span{flex:1;min-width:0}
 .cf-off small{display:block}
+/* 저장 전 메뉴판 사진 확인 — 글자가 읽히게 크게 · 사진만 스크롤 */
+.pmodal .panel.cf-win.cf-chk{max-width:720px;display:flex;flex-direction:column;overflow:hidden}
+.cf-chk > p{margin:0 0 10px}
+.cf-chklist{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;margin:0 0 12px}
+.cf-chklist[hidden]{display:none}
+.cf-chklist img{display:block;width:100%;height:auto;min-height:60px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--card-2)}
 .cf-phlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
 .cf-ph{margin:0;display:flex;flex-direction:column;gap:6px;align-items:stretch}
 .cf-ph img{width:100%;height:160px;object-fit:cover;border:1px solid var(--line);border-radius:var(--r-8);background:var(--card-2)}

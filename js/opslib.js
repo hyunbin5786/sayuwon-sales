@@ -112,7 +112,7 @@ function opsCmEnded(d, items, today=opsToday()){ const c=d && d.cm; if(!c || !c.
     if(c.id==='promo'){ const P=H('promodb'); return keys.every(k=>{ const kind=String(k).split('|').pop(), n=+kind.slice(1)||0; return !opsPromoAlerts(P, today, n ? [n] : null).some(a=>a.id+'|'+a.kind===k); }); }
     if(c.id==='agency'){ const A=H('agencydb'); return !!A && keys.every(k=>{ const p=opsAggOfLabel(k); return p ? opsAggHas(A, p) : (A.records||[]).some(r=>r.label===k); }); }
     if(c.id==='cancel'){ const R=opsCxRows(items); return keys.every(k=>{ const r=R.find(x=>x.id===k); return !r || !!r.done; }); }   // 예약 취소 요청이 처리 완료(또는 없어짐) — 2026-11-30
-    if(c.id==='work') return keys.every(k=>{ const [ym, t]=String(k).split('|'); if(!t) return opsWorkAllFixed(items, ym); const r=opsWorkRows(items, ym).find(x=>x.team===t); return !!(r && r.W && r.W.fixed); });   // 「YYYY-MM|팀 id」 = 그 팀 근무표만 (2026-12-04 · 팀마다 담당)   // 팀마다 있으면 모두 (2026-12-03)   // 다음 달 근무표가 확정되면 (2026-12-01 · js/work.js)
+    if(c.id==='work') return true;   // 2026-12-11 다음 달 근무표 만들기 알림을 없앰 — 배정됐던 과업은 끝난 것으로 봄
     if(c.id==='ment'){ const L=((H('mentdb')||{}).items)||[]; return keys.every(k=>{ const i=String(k).lastIndexOf('|'), m=L.find(x=>x.id===String(k).slice(0,i)); return !m || String(m.until||'')!==String(k).slice(i+1); }); }   // 통화멘트 점검: 그 멘트가 없어졌거나 유효기간을 고침 (2026-12-03 · js/ment.js)
     if(c.id==='stock'){ const S=H('stockcfg'); return !!(S && S.d && S.d.next) && keys.every(k=>S.d.next!==k); }
   }catch(_){}
@@ -195,7 +195,10 @@ const OPS_LV_HALF = ['오전 반차', '오후 반차', '반반차'];   // 하루
 function opsLeaves(items){ return (items||[]).filter(it=>!it.deleted && it.callType==='휴가').map(it=>{ let h=null; try{ h=JSON.parse(it.history||'null'); }catch(_){}
   return h && !h.cancel && h.name && h.d1 ? {...h, id:it.id, d2:(h.d2 && h.d2>=h.d1) ? h.d2 : h.d1} : null; }).filter(Boolean).sort((a,b)=>a.d1.localeCompare(b.d1) || String(a.name).localeCompare(String(b.name), 'ko')); }
 const opsLeaveOn = (L, name, d) => (L||[]).find(x=>x.name===name && x.d1<=d && d<=x.d2) || null;
-const OPS_ATT_CAT = SY_AUTO.listOf('근태');   // 나의 할일 구분 — 퇴근 찍기 · 휴가 과업(승인신청서 · 출장 신청서 …) (2026-12-03 운영팀 「구분은 근태로」 · js/work.js ATT_CAT 과 같게)
+const OPS_ATT_CAT = '근태';   // 2026-12-11 「근태」 구분을 없앰 — 예전에 저절로 생긴 근태 과업을 가려내는 데만 씀 (아래 opsTaskOff)
+// 없앤 자동 과업 가리기 (2026-12-11 운영팀 「근태 구분이 필요 없어졌어 · 해당 내용 삭제」): 구분이 「근태」이고 저절로 생긴 것(다른 곳과 이어진 것 — 휴가 · 출장 신청서 d.lv · 공통 업무 배정 d.cm)과 다음 달 근무표 만들기 배정(d.cm.id work)은 나의 할일 · 첫 화면 · 과업 알림에 보이지 않음
+//  줄은 지우지 않음(철칙 2) · 사람이 직접 적어 「근태」에 넣어 둔 업무는 그대로 그 사람의 구분으로 남음
+function opsTaskOff(d){ return !!d && ((d.cm && d.cm.id==='work') || (d.list===OPS_ATT_CAT && !!(d.cm || d.lv || d.link || d.acc))); }   //   // 나의 할일 구분 — 퇴근 찍기 · 휴가 과업(승인신청서 · 출장 신청서 …) (2026-12-03 운영팀 「구분은 근태로」 · js/work.js ATT_CAT 과 같게)
 const OPS_ATT_IN = '08:00';   // 출근 = 그날 처음 접속(로그인) 때 이 시각으로 · 실제 시각은 login (2026-12-02 운영팀 「8시 출근이어서 8시로 우선은」 · js/att.js ATT_IN 과 같게)
 //  기본 출근 · 퇴근 시각 = 근무일정표 「기본 설정」(workcfg 의 attIn · attOut · 2026-12-03) — 없으면 08:00 · 18:00
 //  name · d 를 주면 그 사람 그날의 시각 (2026-12-04 운영팀 「출근시간이 매일 달라지는 사람 · 개인 설정 · 근무일정표에서 그날 시각」):

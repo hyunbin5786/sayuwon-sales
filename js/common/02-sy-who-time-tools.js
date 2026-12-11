@@ -6,6 +6,10 @@
   whoList: t => !t ? [] : SY.names(Array.isArray(t.whos) && t.whos.length ? t.whos : [t.who]),
   setWho: (t, list) => { const L=SY.names(list); if(L.length){ t.who=L[0]; if(L.length>1) t.whos=L; else delete t.whos; } else { delete t.who; delete t.whos; } return t; },
   ownersOf: (d, r) => SY.names(d && Array.isArray(d.owners) && d.owners.length ? d.owners : [(d && d.owner) || (r && r.takenBy)]),
+  // 담당이 멤버관리에서 없어졌는지 (2026-12-11 운영팀 「담당자가 멤버관리에서 없어진 경우는 다 공통업무로 · 모두 들어가는 로직」): 담당들(owners) 가운데 지금 멤버(members)가 한 명도 없으면 그 이름들(= 전 담당), 아니면 null
+  //  멤버 목록을 아직 모르면(빈 목록) 판단하지 않음(null) · 이름만 멤버(임시 사번)도 멤버 · 여러 명 중 한 명이라도 남아 있으면 그대로(남은 사람이 함)
+  //  쓰는 곳: 첫 화면이 과업을 누구 줄에 둘지 정하는 한 곳(js/portal/02-dash-tasks.js dashRoute) — 어느 화면에서 만든 과업이든 여기를 지나감. 저장된 담당 이름은 고치지 않고 보일 때 판단
+  gone: (owners, members) => { const M=SY.names(members), O=SY.names(owners); return M.length && O.length && !O.some(n=>M.includes(n)) ? O : null; },
   setOwners: (d, list) => { const L=SY.names(list); d.owner=L[0]||''; if(L.length>1) d.owners=L; else delete d.owners; return d; },
   // 통화 구분 없이 저장된 개인고객 응대 (2026-11-30 · js/personal.js toItem 에서 callType 이 주석 안에 들어가 빠졌던 것 — 16시쯤부터 새로 받은 응대):
   //  구분이 비면 단체 예약으로 읽혀 첫 화면 단체 칸 · 예약 현황에 뜨고 개인고객 목록에서 빠짐 → 개인고객 응대만 쓰는 수정 기록 칸(eds · reportTo · reserved)으로 알아보고
@@ -19,20 +23,24 @@
   //  고르고 「확인」(또는 바깥을 누름)하면 document 에 'sy-who' 이벤트: detail = {ds:단추의 data-…(복사), list:[고른 이름]} — 화면이 다시 그려져 단추가 없어져도 받음
   //  한 명만 · 볼 수 있는 팀 안에서 (2026-12-04 운영팀 「담당자는 볼 수 있는 팀 안에 있는 사람 중 1명」): one:1 = 하나만 체크(다른 사람을 고르면 앞 사람이 풀림) · team:'메뉴 열쇠'(1 = 지금 화면) = names 를 그 메뉴의 볼 수 있는 팀 소속만으로(SY_TEAM.pool · 팀이 안 정해졌으면 모두)
   //   이미 고른 사람이 팀 밖이면 지우지 않고 단추를 경고 글자색(.whopick.out) · 목록에 「(볼 수 있는 팀 밖)」 — 다시 고르게 · 팀 자료가 늦게 오면 그린 단추도 다시 맞춤(whoTeam)
-  whoBtn: o => { const sel=SY.names(o.sel), lab = sel.length ? sel[0]+(sel.length>1 ? ` 외 ${sel.length-1}` : '') : (o.def||'담당 없음');
+  //  관리자 계정은 담당 후보에서 뺀다 (2026-12-11 운영팀 「담당에 admin 은 선택할 수 없게 · 관리자 계정이니 · 다른 곳도 모두」) — noAdm(이름들) = 멤버관리 직책 「관리자」를 뺀 것 · 이미 담당으로 들어 있는 것은 지우지 않음(목록에 체크된 채)
+  //  pool:[이름] = 먼저 보일 후보를 화면이 정함(카페 메뉴 = F&B 팀) · 목록 아래 「다른 팀 보기」 = 모두 · 팀 밖 고른 사람은 경고 아님
+  noAdm: names => { const N=SY.names(names); return typeof SY_TEAM!=='undefined' ? N.filter(n=>!SY_TEAM.isAdmin(null, n)) : N; },
+  whoBtn: o => { if(!o.what) o={...o, names:SY.noAdm(o.names)}; const sel=SY.names(o.sel), lab = sel.length ? sel[0]+(sel.length>1 ? ` 외 ${sel.length-1}` : '') : (o.def||'담당 없음');
     const tip = o.title || (sel.length ? (o.what||'담당')+': '+sel.join(', ') : (o.what||'담당')+' 고르기'), tk = o.team===1||o.team===true ? '' : String(o.team||'');
     //  only:[이름] · outLab:'이 팀 밖' = 후보를 화면이 직접 정함(근무일정표 = 보고 있는 근무표의 팀 · 2026-12-04) — 팀 밖 표시는 team 과 같음
     const ol = o.outLab || '볼 수 있는 팀 밖', t = o.only ? (()=>{ const ok=SY.names(o.only), names=SY.names(o.names).filter(n=>ok.includes(n)), outs=sel.filter(n=>!names.includes(n));
         return {names, outs, title: outs.length ? tip+' — '+outs.join(', ')+': '+ol+' · 다시 골라 주세요' : tip}; })()
+      : o.pool ? (()=>{ const ok=SY.names(o.pool), names=SY.names(o.names).filter(n=>ok.includes(n)); return {names: names.length ? names : SY.names(o.names), outs:[], title:tip, free:1, pool:1}; })()
       : o.team ? SY.whoTeam({sel, all:SY.names(o.names), key:tk, tip})
       //  기본 = 내 팀 멤버만 (2026-12-05 운영팀 「멤버가 많아져서 담당자를 볼 때 내가 속한 팀에 있는 사람만 · 그게 기본」 · CLAUDE.md 헌법 스물넷) — 팀을 고르는 것(what) · mine:0 은 빼고
       //   이미 고른 팀 밖 사람은 그대로 보이고 체크됨(「(다른 팀)」 · 경고 아님) · 목록 아래 「다른 팀 보기」 = 모두 · 내 팀이 없거나 팀 자료를 아직 모르면 모두
       : (!o.what && o.mine!==0) ? SY.whoTeam({sel, all:SY.names(o.names), tip, mine:1}) : {names:SY.names(o.names), outs:[], title:tip};
-    const mn = !o.only && !o.team && !o.what && o.mine!==0;
-    return `<button type="button" class="whopick${o.cls?' '+o.cls:''}${sel.length?'':' def'}${t.outs.length && !mn && !t.free?' out':''}"${t.free?' data-wfree="1"':''} ${o.attrs||''} data-wsel="${SY.esc(JSON.stringify(sel))}" data-wnames="${SY.esc(JSON.stringify(t.names))}" data-wdef="${SY.esc(o.def||'')}"${o.what?` data-wwhat="${SY.esc(o.what)}"`:''}${o.need?' data-wneed="1"':''}${o.one?' data-wone="1"':''}${o.only?` data-wout="${SY.esc(ol)}"`:''}${o.team && !o.only?` data-wout="볼 수 있는 팀 밖" data-wteam="${SY.esc(tk)}" data-wall="${SY.esc(JSON.stringify(SY.names(o.names)))}" data-wtip="${SY.esc(tip)}"`:''}${mn?` data-wmine="1" data-wall="${SY.esc(JSON.stringify(SY.names(o.names)))}" data-wtip="${SY.esc(tip)}"`:''} title="${SY.esc(t.title)}" aria-haspopup="true">${SY.esc(lab)}</button>`; },
+    const mn = !o.only && !o.team && !o.pool && !o.what && o.mine!==0;
+    return `<button type="button" class="whopick${o.cls?' '+o.cls:''}${sel.length?'':' def'}${t.outs.length && !mn && !t.free?' out':''}"${t.free?' data-wfree="1"':''} ${o.attrs||''} data-wsel="${SY.esc(JSON.stringify(sel))}" data-wnames="${SY.esc(JSON.stringify(t.names))}" data-wdef="${SY.esc(o.def||'')}"${o.what?` data-wwhat="${SY.esc(o.what)}"`:''}${o.need?' data-wneed="1"':''}${o.one?' data-wone="1"':''}${o.only?` data-wout="${SY.esc(ol)}"`:''}${t.pool?` data-wall="${SY.esc(JSON.stringify(SY.names(o.names)))}"`:''}${o.team && !o.only && !o.pool?` data-wout="볼 수 있는 팀 밖" data-wteam="${SY.esc(tk)}" data-wall="${SY.esc(JSON.stringify(SY.names(o.names)))}" data-wtip="${SY.esc(tip)}"`:''}${mn?` data-wmine="1" data-wall="${SY.esc(JSON.stringify(SY.names(o.names)))}" data-wtip="${SY.esc(tip)}"`:''} title="${SY.esc(t.title)}" aria-haspopup="true">${SY.esc(lab)}</button>`; },
   //  팀으로 좁힌 담당 후보 · 팀 밖인 고른 사람 · 말풍선 — x = {sel, all, key, tip} · 단추(.whopick[data-wteam])를 주면 그 단추를 지금 팀 자료로 다시 맞춤
   whoTeam: x => { const el = x && x.nodeType===1 ? x : null; let sel=[], all=[]; if(el){ try{ sel=JSON.parse(el.dataset.wsel||'[]'); all=JSON.parse(el.dataset.wall||'[]'); }catch(_){} }
-    const key = el ? el.dataset.wteam||'' : x.key||'', tip = el ? el.dataset.wtip||'' : x.tip||''; if(!el){ sel=x.sel; all=x.all; }
+    const key = el ? el.dataset.wteam||'' : x.key||'', tip = el ? el.dataset.wtip||'' : x.tip||''; if(!el){ sel=x.sel; all=x.all; } all=SY.noAdm(all);
     const T = typeof SY_TEAM!=='undefined' ? SY_TEAM : null, m0 = el ? el.dataset.wmine!=null : !!x.mine;   // 내 팀 멤버만 (기본 · whoBtn) — 팀 밖 고른 사람은 경고 아님
     //  team 인데 그 메뉴의 「볼 수 있는 팀」이 안 정해졌으면(모두) 기본처럼 내 팀만 · 「다른 팀 보기」 (2026-12-05 · free) — 정해져 있으면 지금처럼 그 팀
     const free = !m0 && !!T && !T.need(key || T.pageKey()).length, mn = m0 || free;
@@ -43,7 +51,7 @@
   //  한 사람만 고르는 맨 고르기 칸(<select>)도 기본은 내 팀 멤버만 (2026-12-05 · 헌법 스물넷 · 단체 영업 담당 · 품목 담당 · 사고 담당자 · 취소 요청 담당자 …)
   //   teamPick(멤버들, 지금 값) → {names: 내 팀 멤버 + 지금 값(팀 밖이어도 그대로), more: 맨 끝에 붙일 「다른 팀 보기…」 항목 HTML(다른 팀 멤버가 있을 때만)}
   //   「다른 팀 보기…」를 고르면 아래 공통 처리가 그 칸에 나머지 멤버를 더하고 앞에 고른 값으로 되돌림 — 화면의 change 처리에는 가지 않음
-  teamPick: (names, keep) => { const N=SY.names(names), K=SY.names(keep), M=typeof SY_TEAM!=='undefined' ? SY_TEAM.mine(N) : N, L=N.filter(n=>M.includes(n) || K.includes(n));
+  teamPick: (names, keep) => { const K=SY.names(keep), N=SY.names(names).filter(n=>K.includes(n) || SY.noAdm([n]).length), M=typeof SY_TEAM!=='undefined' ? SY_TEAM.mine(N) : N, L=N.filter(n=>M.includes(n) || K.includes(n));
     return {names:L, more: L.length<N.length ? `<option value="__allteam" data-all="${SY.esc(JSON.stringify(N))}">다른 팀 보기…</option>` : ''}; },
   // 과업 알림 시각 (2026-12-01 · 2026-12-02 마감 날짜 칸에 합침 — 따로 있던 「시각」 단추는 없앰 · 아래 「마감 날짜 + 알림 시각 고르기」 — 날짜 칸을 누르면 직접 그린 달력 + 시각)
   //  timeAttrs(시각, 이름) = 마감 날짜 칸(.dpick)에 붙일 것 → 날짜를 고르면 시각 고르기가 뜸 · 그 '이름'(data-…)이 'sy-time' 이벤트의 ds 로 감
