@@ -2062,6 +2062,8 @@
       taxable: tx, taxfree: tf, price: tx == null && tf == null ? null : (tx || 0) + (tf || 0), disc: document.getElementById("ca-disc").checked };
   }
   function paintAdd(){
+    var same = document.getElementById("ca-same").checked, nm = document.getElementById("ca-name");   // 「예약 상품명과 같음」: 견적서 품명 칸이 예약 상품명을 따라가고 잠김
+    nm.readOnly = same; if(same) nm.value = document.getElementById("ca-src").value;
     var v = addVals(), has = (v.taxable || 0) + (v.taxfree || 0) > 0;
     document.getElementById("ca-price").value = has ? moneyIn(v.price) : "";
     document.getElementById("ca-form").value = has ? ISSUER_LABEL[v.taxable > 0 && v.taxfree > 0 ? "both" : v.taxfree > 0 ? "sayuwon" : "shilla"] : "";
@@ -2071,7 +2073,7 @@
     document.getElementById("ca-kind").innerHTML = Object.keys(KIND_LABEL).sort(function(a, b){ return KIND_ORDER[a] - KIND_ORDER[b]; }).map(function(k){
       return '<option value="' + k + '"' + (k === (catKind !== "all" && KIND_LABEL[catKind] ? catKind : "food") ? ' selected' : '') + '>' + KIND_LABEL[k] + '</option>'; }).join("");
     ["ca-src", "ca-name", "ca-taxable", "ca-taxfree"].forEach(function(id){ document.getElementById(id).value = ""; });
-    document.getElementById("ca-disc").checked = false;
+    document.getElementById("ca-disc").checked = false; document.getElementById("ca-same").checked = false;
     paintAdd(); elAdd.hidden = false; document.getElementById("ca-src").focus();
   }
   function closeAdd(){ elAdd.hidden = true; }
@@ -2094,6 +2096,7 @@
   document.getElementById("ca-close").addEventListener("click", closeAdd);
   document.getElementById("ca-ok").addEventListener("click", submitAdd);
   elAdd.addEventListener("input", function(e){ if(e.target.classList.contains("money")) moneyFormat(e.target); paintAdd(); });
+  document.getElementById("ca-same").addEventListener("change", paintAdd);
   elAdd.addEventListener("keydown", function(e){
     if(e.key === "Escape"){ e.preventDefault(); e.stopPropagation(); closeAdd(); }
     else if(e.key === "Enter" && e.target.tagName === "INPUT" && !e.isComposing){ e.preventDefault(); submitAdd(); }
