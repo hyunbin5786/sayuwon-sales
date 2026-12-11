@@ -7,7 +7,7 @@
 // 메뉴는 지우지 않는다: 「내리기」 = off 로 옮김(「내린 메뉴」 창에서 다시 올림) · 사진을 빼도 줄은 남음(off)
 // 공지: 저장했을 때 새 메뉴 · 가격 바뀜 · 내린 메뉴가 있으면 첫 화면 공지(noticedb)의 「○월 카페 메뉴」 글 하나에(달마다 하나 · 세 카페 함께) 이어 적음 · 그 달 말일까지 게시 · 공지에서 누르면 이 화면으로 · 「공지에 올리지 않음」 체크면 안 올림
 // 지난 메뉴: 달이 바뀐 뒤 처음 저장할 때 앞 달 끝의 메뉴를 past 에 남김 → 「시기」 고르기로 그 달의 메뉴를 봄(보기만)
-// 담당 · 알림: 공통 업무 설정 줄 commondb rules 의 cafe {on, owner} — 매월 1일 「카페 메뉴 점검」(첫 화면 공통 업무 · 담당이 있으면 그 사람 나의 할일 · js/portal/02-dash-tasks.js commonExtra · 자동 알림 목록 SY_AUTO 의 cafe)
+// 담당 · 알림: 공통 업무 설정 줄 commondb rules 의 cafe {on, owner} — 매월 1일 「카페 메뉴 점검」(첫 화면 공통 업무 · 담당이 있으면 그 사람 나의 할일 · 그 달에 메뉴가 한 번이라도 저장되면 누가 했든 빠짐 — js/opslib.js opsCafeSaved · js/portal/02-dash-tasks.js commonExtra · 자동 알림 목록 SY_AUTO 의 cafe)
 (function(){
   const $ = s => document.querySelector(s), esc = SY.esc;
   const user = SY.user() || {}, me = user.name || ''; $('#me').innerHTML = me ? `👤 <b>${esc(me)}</b>` : '';
@@ -121,7 +121,7 @@
     $('#body').innerHTML = viewHTML(P); if(!P) phWarm(); }
   $('#era').addEventListener('change', e=>{ era=e.target.value; render(); $('#body').scrollTop=0; });
   $('#tabs').addEventListener('click', e=>{ const b=e.target.closest('[data-cafe]'); if(!b || editing()) return; cur=b.dataset.cafe; history.replaceState(null, '', location.pathname+'?cafe='+cur+location.hash); render(); $('#body').scrollTop=0; });
-  SY.help($('#helpBtn'), () => `<p>「담당」으로 고른 사람만 「수정」으로 고칠 수 있습니다 (담당이 없으면 누구나 · 관리자 계정은 늘).</p><ul><li>새로 올린 메뉴는 「새 메뉴」, 가격을 바꾼 메뉴는 「가격 바뀜」 이름표가 ${NEW_DAYS}일 동안 붙습니다.</li><li>저장했을 때 새 메뉴 · 가격 바뀜 · 내린 메뉴가 있으면 첫 화면 공지의 「○월 카페 메뉴」 글에 저절로 이어 적힙니다 (그 달 말일까지 게시).</li><li>내린 메뉴는 지워지지 않고 「수정」 › 「내린 메뉴」에서 다시 올릴 수 있습니다.</li><li>시기를 지난달로 고르면 그 달 끝의 메뉴가 보입니다 (보기만).</li><li>「수정」을 누를 때마다 메뉴판 사진을 그대로 둘지 묻고, 새 사진을 올리면 사진의 글자를 읽어 메뉴 이름 · 영문 이름 · 가격 · 설명 · HOT/ICE 를 먼저 채웁니다 — 노란 칸은 사진에서 넣은 곳, 주황 칸은 사진에서 못 읽은 메뉴입니다 (잘못 읽을 수 있으니 점검하고 저장해 주세요).</li><li>담당에게는 매월 1일 「카페 메뉴 점검」이 나의 할일로 갑니다 (담당이 없으면 첫 화면 공통 업무 · 머리줄 「알림」에서 켜고 끔).</li></ul>`);
+  SY.help($('#helpBtn'), () => `<p>「담당」으로 고른 사람만 「수정」으로 고칠 수 있습니다 (담당이 없으면 누구나 · 관리자 계정은 늘).</p><ul><li>새로 올린 메뉴는 「새 메뉴」, 가격을 바꾼 메뉴는 「가격 바뀜」 이름표가 ${NEW_DAYS}일 동안 붙습니다.</li><li>저장했을 때 새 메뉴 · 가격 바뀜 · 내린 메뉴가 있으면 첫 화면 공지의 「○월 카페 메뉴」 글에 저절로 이어 적힙니다 (그 달 말일까지 게시).</li><li>내린 메뉴는 지워지지 않고 「수정」 › 「내린 메뉴」에서 다시 올릴 수 있습니다.</li><li>시기를 지난달로 고르면 그 달 끝의 메뉴가 보입니다 (보기만).</li><li>「수정」을 누를 때마다 메뉴판 사진을 그대로 둘지 묻고, 새 사진을 올리면 사진의 글자를 읽어 메뉴 이름 · 영문 이름 · 가격 · 설명 · HOT/ICE 를 먼저 채웁니다 — 노란 칸은 사진에서 넣은 곳, 주황 칸은 사진에서 못 읽은 메뉴입니다 (잘못 읽을 수 있으니 점검하고 저장해 주세요).</li><li>담당에게는 매월 1일 「카페 메뉴 점검」이 나의 할일로 갑니다 (담당이 없으면 첫 화면 공통 업무 · 머리줄 「알림」에서 켜고 끔). 그 달에 메뉴를 한 번이라도 저장하면 — 누가 저장했든 — 그 달 점검은 끝난 것으로 보고 사라집니다.</li></ul>`);
 
   // ---------- 창 (공통: × · 바깥 · Esc) ----------
   const wins = ['#ocrWin', '#phChk', '#phPick', '#offModal', '#phModal'];
@@ -406,10 +406,10 @@
       history:JSON.stringify({...h, rules, log:[...(h.log||[]), {at:now, by:me, what}].slice(-200)})};
     delete item.date; delete item.org;
     await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item}); cmItem=item; ownSync(); alBtnText(); }
-  function alList(){ const on=$('#alOn').checked, done=(cmHist().done||{}).cafe||{}, now=nowYm(), own=SY.names(alOwn);
+  function alList(){ const on=$('#alOn').checked, done=(cmHist().done||{}).cafe||{}, now=nowYm(), own=SY.names(alOwn), saved=CAFES.some(([k])=>D[k] && D[k].row && ymOf(D[k].at)===now);   // saved = 이번 달에 메뉴가 저장됨 → 이번 달 점검은 끝난 것 (js/opslib.js opsCafeSaved 와 같은 기준)
     $('#alList').innerHTML = `<thead><tr><th>알림 날짜</th><th>알림</th><th>받는 곳</th></tr></thead><tbody>`
-      + (on ? [0,1,2,3].map(n=>{ const ym=ymAdd(now, n), d=done[ym], who = d && d.to ? esc(d.to) : (own.length ? esc(own.join(', ')) : '공통 업무'), s = d ? (d.to ? '배정' : '끝냄') : n ? '예정' : '나감';
-          return `<tr class="${d?'done':n?'':'now'}"><td>${esc(SY.dateDisp(ym+'-01'))}</td><td>카페 메뉴 점검 · ${+ym.slice(5)}월</td><td>${who}<small>${s}</small></td></tr>`; }).join('')
+      + (on ? [0,1,2,3].map(n=>{ const ym=ymAdd(now, n), d=done[ym], who = d && d.to ? esc(d.to) : (own.length ? esc(own.join(', ')) : '공통 업무'), s = !n && saved ? '메뉴 저장됨' : d ? (d.to ? '배정' : '끝냄') : n ? '예정' : '나감';
+          return `<tr class="${d || (!n && saved) ? 'done' : n ? '' : 'now'}"><td>${esc(SY.dateDisp(ym+'-01'))}</td><td>카페 메뉴 점검 · ${+ym.slice(5)}월</td><td>${who}<small>${s}</small></td></tr>`; }).join('')
         : `<tr><td colspan="3" class="empty">알림이 꺼져 있습니다.</td></tr>`) + `</tbody>`; }
   const alClose = () => { AL.hidden=true; };
   const ownSync = () => { ownPaint(); if(!AL.hidden) alPaintOwn(); if(loaded && !editing()) $('#editBtn').disabled = !!eraOf(D[cur]) || !canEdit(); };
