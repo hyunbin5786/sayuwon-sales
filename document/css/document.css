@@ -207,6 +207,9 @@ header.top{display:flex; align-items:flex-end; justify-content:space-between; ga
 .cataddbody input.num{text-align:right}
 .cataddbody input[readonly]{background:var(--card-2); color:var(--muted)}
 .cataddbody label.ca-check{flex-direction:row; align-items:center; gap:6px; align-self:end; min-height:var(--field-h); color:var(--ink)}
+.cataddbody .ca-namebox{display:grid; grid-template-columns:1fr auto; gap:5px 8px; align-items:center; min-width:0}
+.cataddbody .ca-namebox input[type=text]{grid-column:1 / -1}
+.cataddbody .ca-namebox label.ca-same{min-height:0; align-self:center; font-size:var(--fs-12-5)}
 .cataddbody .warn{margin:0}
 .cataddbody .warn:empty{display:none}
 .cattable input.num{text-align:right}
