@@ -1459,15 +1459,15 @@ const SY_LOGIN = (function(){
   let leaving=false;
   window.addEventListener('beforeunload', e=>{ if(leaving) e.stopImmediatePropagation(); }, true);
   function expire(){ if(leaving || !TOP) return; leaving=true;
-    OUT.forEach(LS.del); try{ sessionStorage.setItem('sy_login_msg', String(Date.now())); }catch(_){}
+    OUT.forEach(LS.del);
     location.href=home(); }
 
   // ---------- 날짜 확인 ----------
   function tick(){ if(leaving || !TOP) return; if(old(real())) expire(); }
   const U0=real(); let me=U0;
   if(U0 && TOP){
-    if(old(U0)){   // 오늘 처음 접속 = 다시 로그인 · 첫 화면이 20초 안에 열리면 로그인 창에 한 줄(sy_login_msg · js/portal/01 paint)
-      OUT.forEach(LS.del); try{ sessionStorage.setItem('sy_login_msg', String(Date.now())); }catch(_){}
+    if(old(U0)){   // 오늘 처음 접속 = 다시 로그인 (로그인 창에 안내 글은 띄우지 않음 — 2026-12-11 운영팀)
+      OUT.forEach(LS.del);
       try{ window.stop(); }catch(_){} location.reload();
     } else {
       setInterval(tick, STEP); ['visibilitychange','focus','pageshow'].forEach(t=>window.addEventListener(t, ()=>tick()));
