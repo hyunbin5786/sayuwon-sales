@@ -1421,7 +1421,7 @@ let syFitGo=null; function syFitRun(){ if(syFitGo) syFitGo(); }
   try{ ro=new ResizeObserver(go); }catch(_){}
   const start = () => { run(); addEventListener('resize', go); addEventListener('load', go); try{ document.fonts.ready.then(go); }catch(_){} };
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', start); else start(); })();
-// ▣ js/common/10-login-daily.js — 하루에 한 번 로그인(SY_LOGIN · 날짜가 바뀌면 다시 로그인) · 하던 화면 위 「다시 로그인」 창 · 로그인 확인 묻기(SY_LOGIN.ask) · 번호 칸 「보기」 눈 단추
+// ▣ js/common/10-login-daily.js — 하루에 한 번 로그인(SY_LOGIN · 날짜가 바뀌면 다시 로그인) · 하던 화면 위 「다시 로그인」 창 · 로그인 확인 묻기(SY_LOGIN.ask)
 // ===== 하루에 한 번 로그인 (2026-12-11 운영팀 「자동 로그아웃 기능은 빼줘 · 대신 하루에 한번 로그인 · 그 사람이 처음 접속할 때에는 꼭 로그인을 하도록」) =====
 //  로그인한 날(sy_user 의 at · 이 컴퓨터 날짜)이 오늘이 아니면 로그인이 끝난 것으로 봄 → 그날 처음 접속할 때 다시 로그인 (같은 날에는 몇 시간을 비워도 그대로 — 「1시간 쓰지 않으면 로그아웃」은 같은 날 만들었다가 뺌)
 //   · 화면을 새로 열 때: 로그인 값을 지우고 다시 엶 → 그 화면의 로그인 확인 줄이 첫 화면(로그인 창)으로 보냄
@@ -1457,14 +1457,6 @@ const SY_LOGIN = (function(){
     const p=new Promise(res=>waiters.push(res)).then(()=>{ pending.delete(key); const u=real(); return go(u && body && body.who ? {...body, who:{name:u.name, emp:u.emp}} : body); });
     if(key) pending.set(key, p); return p; }
 
-  // ---------- 번호 칸 「보기」 눈 단추: <span class="sy-pw"><input type="password" …><button type="button" class="ic-btn sy-pw-eye" data-pw-eye …></button></span> ----------
-  const EYE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>';
-  const eyeBtn = () => `<button type="button" class="ic-btn sy-pw-eye" data-pw-eye title="번호 보기" aria-label="번호 보기" aria-pressed="false">${EYE}</button>`;
-  document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('[data-pw-eye]'); if(!b) return; const i=b.parentNode.querySelector('input'); if(!i) return;
-    const show=i.type==='password'; i.type = show ? 'text' : 'password'; b.setAttribute('aria-pressed', String(show)); b.title = show ? '번호 가리기' : '번호 보기'; b.setAttribute('aria-label', b.title); b.classList.toggle('on', show); try{ i.focus(); }catch(_){} });
-  const fillEyes = () => document.querySelectorAll('[data-pw-eye]:empty').forEach(b=>{ b.innerHTML=EYE; });
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', fillEyes); else fillEyes();
-
   // ---------- 로그아웃된 화면 위 「다시 로그인」 창 ----------
   const FLD='width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-8);padding:0 12px;height:42px;font:400 var(--fs-15) var(--sans);color:var(--ink);background:var(--white)';
   const LAB='display:block;margin:12px 0 4px;font:400 var(--fs-12-5) var(--sans);color:var(--muted);text-align:left';
@@ -1476,7 +1468,7 @@ const SY_LOGIN = (function(){
       +'<h2 id="syIdleT" style="font:600 var(--fs-20) var(--serif);color:var(--ink);margin:0 0 6px;text-align:left">다시 로그인</h2>'
       +`<p style="margin:0 0 6px;font:400 var(--fs-13) var(--sans);color:var(--muted);text-align:left">날짜가 바뀌어 다시 로그인합니다.</p>`
       +`<label for="syIdleName" style="${LAB}">이름</label><input id="syIdleName" name="username" autocomplete="username" lang="ko" maxlength="20" required style="${FLD}">`
-      +`<label for="syIdleId" style="${LAB}">전화번호</label><span class="sy-pw" style="position:relative;display:block"><input id="syIdleId" name="password" type="password" autocomplete="current-password" inputmode="tel" data-tel placeholder="010-0000-0000" maxlength="20" required style="${FLD};padding-right:44px">${eyeBtn()}</span>`
+      +`<label for="syIdleId" style="${LAB}">전화번호</label><input id="syIdleId" name="tel" type="tel" autocomplete="tel" data-tel placeholder="010-0000-0000" maxlength="20" required style="${FLD}">`
       +'<p id="syIdleErr" role="alert" style="margin:8px 0 10px;min-height:1.4em;font:400 var(--fs-12-5) var(--sans);color:var(--red);text-align:left"></p>'
       +'<button type="submit" class="btn lg primary" id="syIdleOk" style="width:100%">로그인</button></form>';
     [...document.body.children].forEach(c=>{ if(!c.inert){ c.inert=true; c.dataset.syIdleInert='1'; } });
@@ -1494,7 +1486,8 @@ const SY_LOGIN = (function(){
       LS.set('sy_user', JSON.stringify(u)); LS.set('sayuwon_owner', name); LS.set('sy_sender', name);
       err.textContent='';
       if(back) unlock(); else go(); });
-    setTimeout(()=>{ try{ g('syIdleName').focus(); }catch(_){} }, 0); }
+    try{ const k=JSON.parse(LS.get('sy_login_keep')||'null'); if(k && k.name && k.id && String(k.name).trim()===String(locked.name||'').trim()){ g('syIdleName').value=k.name; g('syIdleId').value=k.id; } }catch(_){}   // 「로그인 정보 기억하기」로 적어 둔 값(js/portal/01) — 이 화면에 있던 사람의 것일 때만 채움
+    setTimeout(()=>{ try{ g(g('syIdleName').value ? 'syIdleId' : 'syIdleName').focus(); }catch(_){} }, 0); }
   //  다른 사람이 로그인: 앞사람의 화면(저장 안 한 글 포함)은 넘겨주지 않고 첫 화면을 새로 엶 — 「저장 안 한 수정이 있습니다」 확인 창도 띄우지 않음
   function go(){ leaving=true; location.href=home(); }
   window.addEventListener('beforeunload', e=>{ if(leaving) e.stopImmediatePropagation(); }, true);
@@ -1523,5 +1516,5 @@ const SY_LOGIN = (function(){
         if(!u && old(me)) expire(true); else if(u) me=u; });   // 다른 탭이 먼저 덮음(날짜가 바뀌어서) → 이 탭도 바로 · 손으로 로그아웃한 것이면 예전 그대로
     }
   }
-  return (syIdleRef = Object.freeze({ask, hold, ghost:()=>{ const o=outer(); return o ? o.ghost() : locked; }, eyeBtn}));
+  return (syIdleRef = Object.freeze({ask, hold, ghost:()=>{ const o=outer(); return o ? o.ghost() : locked; }}));
 })();
