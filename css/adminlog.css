@@ -20,6 +20,8 @@ main.al-main{display:block;max-width:1200px}
 .al-e{width:100%;border-collapse:collapse;font-size:var(--fs-13);line-height:1.5}
 .al-t .al-e th{background:var(--card-2);color:var(--ink);font-weight:600;position:static}
 .al-t .al-e td,.al-t .al-e tbody tr:nth-child(even) td{background:none;padding:6px 10px;border-bottom:1px solid var(--line)}
+/* 한 일 하나 = 한 줄 (2026-12-11): 줄이 많아지므로 화면 · 한 일 칸은 한 줄로 · 대상 칸은 너무 좁아지지 않게 — 긴 내용은 내용 칸 안에서 줄바꿈 */
+@media (min-width:701px){ .al-e td[data-l="화면"],.al-e td[data-l="한 일"]{white-space:nowrap} .al-e td[data-l="대상"]{min-width:220px} }
 /* 휴대폰: 한 기록 = 카드 한 장 · 칸 이름을 앞에 */
 @media (max-width:700px){
   .al-q{width:100%}

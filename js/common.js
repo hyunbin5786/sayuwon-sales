@@ -681,18 +681,40 @@ const SY_ADMLOG = (function(){
     if(document.body) check(); else document.addEventListener('DOMContentLoaded', check); }
   // ---------- 관리자 계정이 고친 것 (2026-12-08 운영팀 「행을 누르면 이 계정으로 로그인해서 무엇을 수정했는지 자세하게」) ----------
   //  관리자로 로그인한 동안 서버에 보낸 저장 요청(읽기 · 「고치는 중」 표시 말고 전부)을 한 줄씩 — SY.call · SY.callRaw · SY.quote.post 가 성공한 뒤 note(body) 를 부름
-  //  한 줄 = {k, at, acct 관리자 계정, act 서버 동작, id, type 통화 구분, sum 그 기록의 요약, what 그 기록의 수정 기록에 방금 적힌 말, page 화면 이름}
+  //  한 줄 = {k, at, acct 관리자 계정, act 서버 동작, id, type 통화 구분, sum 그 기록의 요약, what 그 저장에서 새로 한 일들(SEP 로 이음 · v:2 · 예전 줄은 v 없음 = 수정 기록의 마지막 줄 통째), page 화면 이름}
   //  먼저 이 브라우저(sy_adm_q)에 쌓고 1.2초 뒤 한꺼번에 calls 설정 줄 admeditYYYYMM {edits:[…]} 에 더함 — 못 보낸 것은 다음 저장 · 다음 화면을 열 때 다시(k 로 겹침을 거름)
   //  접속 기록 한 줄에 딸린 것 = 같은 계정 · 그 접속 시각부터 그 계정의 다음 접속 전까지 (js/adminlog.js)
   const QK='sy_adm_q', EID=/^adm(log|edit)\d{6}$/, READ=/^(login|list|wait|deleted|lock|members|memberDir|memberDuty|weather|export|quoteGet|pressNews|pressNewsScan|syncAdmin|mirror|import)$|(List|Get)$/;
   const isEdit = x => !!x && /^admedit\d{6}$/.test(String(x.id||'')) && !x.deleted;
   const edits = items => (items||[]).filter(isEdit).flatMap(x=>{ try{ const h=JSON.parse(x.history||'null'); return (h && Array.isArray(h.edits)) ? h.edits : []; }catch(_){ return []; } }).filter(e=>e && e.at).sort((a,b)=>String(a.at).localeCompare(String(b.at)));
+  //  한 일 하나 = 한 줄 · 그 저장에서 새로 한 일만 (2026-12-11 운영팀 「내용이 누적 · 무엇을 했는지 한 행씩 · 행이 길어도 다 작성」)
+  //   예전: 그 기록의 수정 기록에서 내 마지막 줄을 통째로 옮김 → 단체 화면은 한 번 연 동안의 바뀜을 한 줄(s 세션 · ch 흐름)에 이어 적으므로 저장할 때마다 앞의 것까지 다시 적혔고, 바뀐 것이 없는 저장은 지난 줄을 또 옮겼음
+  //   지금: ① 이 화면을 연 뒤(T0) 내가 적은 줄 가운데 아직 안 옮긴 것만(SEEN) ② 단체의 이어 적는 줄은 지난번에 옮긴 흐름(ROW)과 견주어 새로 바뀐 칸만 — 칸 하나가 한 줄 · 메모는 앞 글 → 새 글까지
+  //   what = 줄들을 SEP 로 이은 글(v:2) — 표는 js/adminlog.js 가 SEP 로 나눠 한 줄씩 · 단체 예약의 수정 기록(08-history-save.js)은 건드리지 않음(읽기만 · 칸 글은 그 화면의 chText 를 빌림)
+  const SEP='\n\u001e', T0=Date.now()-2000, SEEN={}, ROW={};
+  const chLine = (k, a, b) => { let s=''; try{ if(typeof chText==='function') s=String(chText(k, [a, b])||''); }catch(_){}
+    if(!s) s = !a ? `${k} ${b} 입력` : !b ? `${k} ${a} 지움` : `${k} ${a} → ${b}`;
+    if(/^(tmemo|tnote):/.test(k)) s+=`: ${a||'(빈칸)'} → ${b||'(빈칸)'}`;
+    else if(k==='note') s+= (b.length>a.length && b.startsWith(a)) ? `: ${b.slice(a.length).trim()}` : `: ${a||'(빈칸)'} → ${b||'(빈칸)'}`;
+    else if(k==='erpList' || /^tfile:/.test(k)) s+=`: ${b||'(없음)'}`;
+    return s; };
+  function fresh(it, me){ let h=null; try{ h=JSON.parse(it.history); }catch(_){ return null; } if(!h || typeof h!=='object') return null;
+    const id=String(it.id||''), tm = x => String(x.t||x.at||''), out=[], seen=SEEN[id]||(SEEN[id]=new Set());
+    const all=[...(Array.isArray(h) ? h : []), ...(Array.isArray(h.h) ? h.h : []), ...(Array.isArray(h.log) ? h.log : [])].filter(x=>x && x.by===me && x.what && Date.parse(tm(x))>=T0).sort((x,y)=>tm(x).localeCompare(tm(y)));
+    const isS = x => !!(x.s && x.ch && typeof x.ch==='object'), S=all.filter(isS);
+    all.forEach(x=>{ if(isS(x)) return; const g=tm(x)+'|'+x.what; if(seen.has(g)) return; seen.add(g); out.push(String(x.what)); });
+    if(S.length){ const R=S[S.length-1], p=ROW[id];
+      if(!(p && p.t===tm(R))){ const base=(p && p.o && p.s===R.s) ? p.ch : {};
+        Object.entries(R.ch).forEach(([k,c])=>{ if(!Array.isArray(c) || !c.length) return; const q=Array.isArray(base[k]) && base[k].length ? base[k] : null, a=String((q ? q[q.length-1] : c[0])||''), b=String(c[c.length-1]||'');
+          if(q ? (q.length===c.length && a===b) : c.length<2) return; out.push(chLine(k, a, b)); });
+        let cp={}; try{ cp=JSON.parse(JSON.stringify(R.ch)); }catch(_){} ROW[id]={t:tm(R), o:!!R.o, s:R.s, ch:cp}; } }
+    return {lines:out, hist:Array.isArray(h) || Array.isArray(h.h)}; }
   let qBusy=false, qTm=0; const soon = () => { clearTimeout(qTm); qTm=setTimeout(flush, 1200); };
   function note(b){ const a=b && b.action, u=SY.user(); if(!a || READ.test(a) || !u || !SY_TEAM.admin()) return;
     const it=(b.item && typeof b.item==='object') ? b.item : {}; if(EID.test(String(it.id||''))) return;
-    let what=''; if(it.history){ try{ const h=JSON.parse(it.history), L=[...(Array.isArray(h.h) ? h.h : []), ...(Array.isArray(h.log) ? h.log : [])].filter(x=>x && x.by===u.name && x.what).sort((x,y)=>String(x.t||x.at||'').localeCompare(String(y.t||y.at||''))); if(L.length) what=String(L[L.length-1].what); }catch(_){} }
+    let what=''; if(it.history){ const f=fresh(it, u.name); if(f) what = f.lines.length ? f.lines.join(SEP) : (f.hist && a==='put' && typeof chText==='function' ? '바뀐 내용 없음' : ''); }
     const page=(((document.querySelector('.sys-crumb')||{}).textContent||'').trim() || (/(^|\/)(index\.html)?$/.test(location.pathname) ? '첫 화면' : document.title||'')).slice(0,40);
-    const e={k:SY.newId ? SY.newId() : String(Date.now())+Math.random().toString(36).slice(2,8), at:new Date().toISOString(), acct:u.name, act:a, id:String(it.id||b.id||'').slice(0,80), type:String(it.callType||'').slice(0,30), sum:String(it.summary||it.title||it.name||'').slice(0,120), what:what.slice(0,400), page};
+    const e={k:SY.newId ? SY.newId() : String(Date.now())+Math.random().toString(36).slice(2,8), at:new Date().toISOString(), acct:u.name, act:a, id:String(it.id||b.id||'').slice(0,80), type:String(it.callType||'').slice(0,30), sum:String(it.summary||it.title||it.name||'').slice(0,120), what:what.slice(0,30000), v:2, page};
     if(a==='memberAdd' && Array.isArray(b.list)) e.sum=b.list.map(m=>(m && m.name)||'').filter(Boolean).join(' · ').slice(0,120);
     const Q=SY.readJSON(QK, []); SY.writeJSON(QK, [...(Array.isArray(Q) ? Q : []), e].slice(-500)); soon(); }
   async function flush(){ if(qBusy || !SY.user()) return; const Q=SY.readJSON(QK, []); if(!Array.isArray(Q) || !Q.length) return; qBusy=true; let ok=false;
