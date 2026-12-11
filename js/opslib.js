@@ -94,7 +94,7 @@ function opsCxRows(items){ const ps=(items||[]).filter(x=>!x.deleted && x.callTy
 //  ① d.link = {href, src} — 새로 만드는 자동 과업은 이것을 넣는다 ② d.acc = 사고 id(사고현황 접수) ③ d.cm = 공통 업무에서 배정 · 담당 자동 배정 · 예약 취소 요청(d.cm.href)
 //  href 는 저장소 맨 위 화면 이름으로 시작하는 상대 주소만 (js/menu.js 의 나의 할일 팝업이 같은 모양만 받아 옮겨 감)
 const OPS_LINK_OK = /^(?:[a-z][a-z0-9-]*\.html|document\/)(?:[?#].*)?$/;
-const OPS_CM_SRC = {quote:'고객 견적 요청', acc:'사고현황 접수', stock:'재고관리', promo:'기업 프로모션', agency:'협업 여행사', agyear:'협업 여행사', lost:'분실물', cancel:'예약 취소 요청', bookadd:'예약 현황', work:'근무일정표', newmem:'멤버관리', ment:'전화 멘트', pressnew:'홍보 기자 리스트'};
+const OPS_CM_SRC = {quote:'고객 견적 요청', acc:'사고현황 접수', stock:'재고관리', promo:'기업 프로모션', agency:'협업 여행사', agyear:'협업 여행사', lost:'분실물', cancel:'예약 취소 요청', bookadd:'예약 현황', work:'근무일정표', newmem:'멤버관리', ment:'전화 멘트', pressnew:'홍보 기자 리스트', cafe:'카페 메뉴'};
 function opsTaskLink(d){ if(!d) return null;
   const ok = h => OPS_LINK_OK.test(String(h||''));
   //  없앤 화면(유류비 지불증 fuel.html · 2026-12-05)으로 가던 예전 과업 → 그 출장(근무일정표)으로 · 출장을 모르면 이어진 곳 없음 (저장된 과업은 고치지 않음)
