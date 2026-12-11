@@ -490,6 +490,9 @@ function commonExtra(today){ const out=[];
       const t=String(m.title||'').replace(/^\s*\[?\s*사유원\s*\]\s*/,'').trim()||'멘트';
       out.push({kind:'공통', owner:'', cm:'ment', cmKeys:[m.id+'|'+u], made:u, name:`${RM.title||'통화멘트 점검'} · ${t}`, q:[RM.title, t, '통화멘트 점검 전화응대 멘트'].join(' '), href:'ment.html?open='+encodeURIComponent(m.id),
         tasks:[{title:RM.text||'', due:u}]}); }); }
+  // 카페 메뉴 점검 (2026-12-11 · 운영팀 「담당자분께 매달 1일마다 카페 메뉴 점검을 하라는 연락」): 달마다 하나 · 생성일 = 그 달 1일 · 열쇠 「YYYY-MM」 · 누르면 카페 메뉴(cafe.html) · 체크하면 빠짐 · 담당(rules 의 cafe.owner · 카페 메뉴 화면 「담당」)이 있으면 그 사람의 개인 업무(cmAuto)
+  if(cmOn('cafe') && !devOff('cafe.html')){ const RC2=cmRule('cafe'), ym=today.slice(0,7), d1=ym+'-01';
+    out.push({kind:'공통', owner:'', cm:'cafe', cmKeys:[ym], made:d1, name:`${RC2.title||'카페 메뉴 점검'} · ${+ym.slice(5)}월`, q:[RC2.title, '카페 메뉴 점검 가가빈빈 몽몽차방 현암'].join(' '), href:'cafe.html', tasks:[{title:RC2.text||'', due:d1}]}); }
   // 예약 현황 공유 · 네이버 → 사유원 전산 이관 (2026-12-04 · 운영팀 「8시30분까지 한 사람이 없으면 공통업무에 · 마감은 그날 오전 9시」): 오늘 공통 업무에 띄울 시각(rules 의 from · 처음 08:30)이 지났는데
   //  그 화면의 하루 작업 기록(dailystatus · dailynaver)에 아무도 없으면 하나 · 생성일 = 오늘 · 할 일 = 「오늘 08:30」(공통 업무 시각 · 2026-12-04 마감을 없앰) · 누르면 그 화면 · 하면(엑셀을 넣으면) 빠짐 · 담당이 없을 때만(2026-12-10 · 아래) (js/dailyguard.js · js/commonmgr.js CM_DAILY)
   if(window.syDaily && syDaily.state && lastItems) Object.entries(syDaily.JOBS).forEach(([task, J])=>{ if(!cmOn(J.cm)) return; const S=syDaily.state(lastItems, task); if(!S.show || S.day!==today) return;
@@ -759,12 +762,14 @@ function ntOpenView(r){
   M.hidden=false;
 }
 // 그 곳으로 가는 ↗ (2026-12-11): 다른 화면이 저절로 올린 글(카페 메뉴가 바뀜 — js/cafe.js)은 link {href, label} 를 가짐 → 그 화면으로 · 우리 화면 주소(파일 이름.html?…)만 받음 · 사람이 쓴 글에는 없음
-const ntGo = r => { const L=r && r.link, h=L && String(L.href||''); return h && /^[a-z]+\.html(\?[\w=&%.-]*)?$/.test(h) && !devOff(h) ? SY.openIcon('', {href:h, label:String(L.label||'열기')}) : ''; };
+//  link.go 가 있는 글(「○월 카페 메뉴」)은 첫 화면 공지 목록에서 누르면 창 없이 바로 그 화면으로 — 내용 보기 · 고치기 · 삭제는 「아카이브」에서 (2026-12-11 운영팀 「공지를 누르면 카페 메뉴로 이동」)
+const ntHref = r => { const L=r && r.link, h=L && String(L.href||''); return h && /^[a-z]+\.html(\?[\w=&%.-]*)?$/.test(h) && !devOff(h) ? h : ''; };
+const ntGo = r => { const h=ntHref(r); return h ? SY.openIcon('', {href:h, label:String(r.link.label||'열기')}) : ''; };
 document.addEventListener('keydown', e=>{ if(e.key!=='Escape') return; const M=$('#ntModal'), A=$('#ntArc'); if(M && !M.hidden) ntClose(); else if(A && !A.hidden) ntArcClose(); });   // 위에 뜬 창부터
 document.addEventListener('click', e=>{
   if(e.target.closest('#ntAddBtn')){ ntOpenForm(null); return; }
   const pk=e.target.closest('[data-ntper]'); if(pk){ const has=pk.dataset.ntper==='1', M=$('#ntModal'); M.querySelectorAll('[data-ntper]').forEach(b=>b.classList.toggle('on', b===pk)); M.querySelector('.nt-perdates').hidden=!has; return; }
-  const v=e.target.closest('[data-nt]'); if(v){ const r=ntRows(lastItems).find(x=>x.id===v.dataset.nt); if(r) ntOpenView(r); return; }
+  const v=e.target.closest('[data-nt]'); if(v){ const r=ntRows(lastItems).find(x=>x.id===v.dataset.nt); if(r){ const h=!v.closest('#ntArc') && r.link && r.link.go && ntHref(r); if(h){ location.href=h; return; } ntOpenView(r); } return; }
   const M=$('#ntModal'); if(!M || M.hidden) return;
   if(e.target===M || e.target.closest('[data-ntclose]')){ ntClose(); return; }
   if(e.target.id==='ntEditBtn'){ const r=ntRows(lastItems).find(x=>x.id===ntEditId); if(r) ntOpenForm(r); return; }

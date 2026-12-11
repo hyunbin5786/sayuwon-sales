@@ -815,6 +815,8 @@ const SY_AUTO = (function(){
       cm:{title:'새 사유원 기사', text:'기사를 보고 추가 · 아님 정하기', when:'서버가 하루 한 번 뉴스 검색에서 「사유원」 기사를 찾아 · 아직 정하지 않은 기사가 있으면 (생성일 = 마지막으로 찾은 날 · 누르면 기자 리스트의 「새 사유원 기사」 창 · 기사마다 「추가」(그 기자의 사유원 기사로) · 「아님」을 모두 정하면 빠짐 · 홍보 기자 리스트를 볼 수 있는 팀에게만)', href:'press.html?news=1'}},
     {id:'ment', cat:'운영', kind:'common', name:'통화멘트 점검', where:'전화응대 멘트', when:'멘트에 넣은 유효기간이 된 날부터 · 멘트마다', due:'유효기간', who:'모두 · 담당이 있으면 그 사람 나의 할일', go:{label:'전화응대 멘트 › 알림', href:'ment.html#sy-alerts'}, wf:{from:'전화응대 멘트', act:'유효기간이 됨', to:'common', row:'통화멘트 점검 · 제목'},
       cm:{title:'통화멘트 점검', text:'', when:'전화응대 멘트에 넣은 유효기간이 된 날부터 · 멘트마다 (생성일 = 유효기간 · 누르면 그 멘트가 열림 · 멘트를 고쳐 유효기간을 새로 넣거나 비우면 · 멘트를 삭제하거나 · 체크해 없애면 빠짐 · 담당이 있으면 그 사람의 개인 업무로)', href:'ment.html', noText:1}},
+    {id:'cafe', cat:'운영', kind:'common', name:'카페 메뉴 점검', where:'카페 메뉴', when:'매월 1일부터 · 달마다 하나', due:'매월 1일', who:'모두 · 담당이 있으면 그 사람 나의 할일', go:{label:'카페 메뉴 › 알림', href:'cafe.html#sy-alerts'}, wf:{from:'달력', act:'매월 1일', to:'common', row:'카페 메뉴 점검 · ○월'},   // 2026-12-11 · js/cafe.js 「담당」 · 알림 창
+      cm:{title:'카페 메뉴 점검', text:'', when:'매월 1일부터 · 달마다 하나 (생성일 = 그 달 1일 · 누르면 카페 메뉴 화면 · 체크해 없애면 빠짐 · 담당이 있으면 그 사람의 개인 업무로 · 카페 메뉴 화면의 「담당」 · 머리줄 「알림」에서도 고침)', href:'cafe.html', noText:1}},
     {id:'bookadd', cat:'운영', kind:'common', name:'예약 현황 직접 추가', where:'예약 현황 공유', when:'몽몽마방 · 대관 · 도슨트 · 프로그램 · 음료쿠폰 현황에 예약을 직접 추가하면', due:'추가한 날', who:'모두', go:{label:CM, href:CMGO}, wf:{from:'예약 현황', act:'직접 추가', to:'common', row:'예약 현황 직접 추가 · 대관'},
       cm:{title:'예약 현황 직접 추가', text:'내용을 확인', when:'예약 현황 공유(몽몽마방 · 대관 · 도슨트 · 프로그램 · 음료쿠폰)에 예약을 직접 추가하면 (생성일 = 추가한 날 · 체크해 없애거나 그 예약을 목록에서 빼면 빠짐)', href:'group.html?book=mb'}},
     {id:'cmtask', cat:'운영', kind:'task', name:'공통 업무 배정 · 담당 과업', where:'첫 화면 공통 업무', when:'공통 업무 줄에서 담당을 고르거나 · 그 알림에 담당이 정해져 있으면 그 사람 나의 할일로', due:'고른 날 · 생긴 날', who:'고른 담당', go:{label:CM, href:CMGO}, wf:{from:'첫 화면 공통 업무', act:'담당 고르기', to:'task', row:'분실물 신고 · 우산', src:'분실물'}},
@@ -870,7 +872,7 @@ const SY_AUTO = (function(){
   // 나의 할일 구분 값(d.list) 그대로의 이름표 — 넷이면 위 tag · 사람이 만든 구분은 회색 · 없으면 빈 글자 (첫 화면 공통 업무 · 개인 업무 줄 · 2026-12-04)
   const listTag = v => { if(!v) return ''; const c = catOfList(v); return c ? tag(c) : `<span class="sy-acat" data-acat="기타" title="나의 할일 구분: ${esc(v)}">${esc(v)}</span>`; };
   // 첫 화면 공통 업무 관리의 기본 알림 (예전 js/commonmgr.js CM_SYS 그대로의 모양)
-  const CM_ORDER = ['quote','noowner','stock','promo','agency','agyear','lost','acc','cancel','work','newmem','ment','dstatus','dnaver','bookadd','dprep','pressnew'];   // 관리 창에 보이던 순서 그대로 (새 것은 맨 뒤)
+  const CM_ORDER = ['quote','noowner','stock','promo','agency','agyear','lost','acc','cancel','work','newmem','ment','dstatus','dnaver','bookadd','dprep','pressnew','cafe'];   // 관리 창에 보이던 순서 그대로 (새 것은 맨 뒤)
   const cmSys = () => L.filter(x=>x.cm).map(x=>({id:x.id, ...x.cm})).sort((a, b)=>((CM_ORDER.indexOf(a.id)+1)||99)-((CM_ORDER.indexOf(b.id)+1)||99));
   // ---------- 켜기 · 끄기 (2026-12-04 운영팀 「설정 열기가 없는 것도 설정에서 손볼 수 있도록」) ----------
   //  설정이 따로 없던 알림(근무표 변경 · 퇴근 안 찍은 날 · 쉬는 날 출근 확인 · 오늘 이미 한 작업 · 취소 요청 담당 과업 · 개인고객 과업)의 켜기 · 끄기 한 곳

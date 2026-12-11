@@ -1,12 +1,13 @@
 // ===== 운영보조 › 운영 참고 자료 · 카페 메뉴 (cafe.html · 2026-12-11) — 가가빈빈 · 몽몽차방 · 현암의 메뉴를 보고(전화 · 고객 응대) · 고치고(카페팀) · 바뀌면 첫 화면 공지에 알림 =====
 // 저장: 공유 기록(calls) 카페마다 한 줄 — id cafegaga · cafemong · cafehyun · 통화 구분 「카페메뉴」 · 수정 기록 칸(history) =
 //   {note(카페 덧붙임 글), cats:[{id, name, note, items:[{id, name, en, price, temp('' · both · hot · ice), tags:[글], desc, addAt(새로 올린 때), priceAt · was(가격을 바꾼 때 · 앞 가격)}]}],
-//    off:[내린 메뉴 = 메뉴 + {cat, catName, offAt, offBy}], photos:[{id, name, at, by, off(뺀 때)}], log:[{at, by, what}], at, by}
+//    off:[내린 메뉴 = 메뉴 + {cat, catName, offAt, offBy}], photos:[{id, name, at, by, off(뺀 때)}], log:[{at, by, what}], past:{'YYYY-MM':{note, cats}}(그 달 끝의 메뉴), at, by}
 //   아직 아무도 저장하지 않은 카페는 아래 DEFAULT(2026-12-11 메뉴판 사진 · 글에서 옮겨 적은 처음 자료)를 보이고 「카페팀 확인 전」 이름표 — 처음 저장할 때부터 DB 의 것
 //   서버 코드는 그대로: 저장 = put + base(연 뒤 다른 저장이 있었으면 서버가 저장하지 않고 알려 줌 · api 34) · 사진 = mentImgPut · mentImgGet(멘트 이미지와 같은 저장소)
 // 메뉴는 지우지 않는다: 「내리기」 = off 로 옮김(「내린 메뉴」 창에서 다시 올림) · 사진을 빼도 줄은 남음(off)
-// 공지: 저장했을 때 새 메뉴 · 가격 바뀜 · 내린 메뉴가 있으면 첫 화면 공지(noticedb)에 글 하나 — 같은 날 같은 카페의 글이 있으면 그 글에 이어 적음 · 게시 7일 · 「공지에 올리지 않음」 체크면 안 올림
-// 「글로 한꺼번에 넣기」: 정해진 모양의 글(아래 parseBulk)을 붙여 넣어 한 번에 — 글은 Claude Code 가 메뉴판 사진에서 만들어 줌(docs/화면/카페-메뉴.md). 붙여 넣은 글은 자료로만 읽음
+// 공지: 저장했을 때 새 메뉴 · 가격 바뀜 · 내린 메뉴가 있으면 첫 화면 공지(noticedb)의 「○월 카페 메뉴」 글 하나에(달마다 하나 · 세 카페 함께) 이어 적음 · 그 달 말일까지 게시 · 공지에서 누르면 이 화면으로 · 「공지에 올리지 않음」 체크면 안 올림
+// 지난 메뉴: 달이 바뀐 뒤 처음 저장할 때 앞 달 끝의 메뉴를 past 에 남김 → 「시기」 고르기로 그 달의 메뉴를 봄(보기만)
+// 담당 · 알림: 공통 업무 설정 줄 commondb rules 의 cafe {on, owner} — 매월 1일 「카페 메뉴 점검」(첫 화면 공통 업무 · 담당이 있으면 그 사람 나의 할일 · js/portal/02-dash-tasks.js commonExtra · 자동 알림 목록 SY_AUTO 의 cafe)
 (function(){
   const $ = s => document.querySelector(s), esc = SY.esc;
   const user = SY.user() || {}, me = user.name || ''; $('#me').innerHTML = me ? `👤 <b>${esc(me)}</b>` : '';
@@ -66,57 +67,64 @@
   // ---------- 상태 ----------
   const D = {};   // 카페마다 {note, cats, off, photos, log, row(DB 의 줄 · 없으면 null)}
   let cur = (()=>{ const c=new URLSearchParams(location.search).get('cafe'); return NAME[c] ? c : 'gaga'; })();
-  let loaded=false, busy=false, E=null, base=null, dirty=false;   // E = 고치는 중인 사본 · base = 고치기 시작할 때의 모습(견줄 것)
+  let loaded=false, busy=false, E=null, base=null, dirty=false, era='';   // E = 고치는 중인 사본 · base = 고치기 시작할 때의 모습(견줄 것) · era = 보는 시기('' = 지금 · 'YYYY-MM')
   const editing = () => !!E;
   const actives = d => d.cats.flatMap(c=>c.items);
   const photosOn = d => (d.photos||[]).filter(p=>!p.off);
+  // 시기 (지난 메뉴): past['YYYY-MM'] = 그 달 끝의 메뉴 · 저장이 없던 달은 그 앞 달 것 그대로 · 마지막으로 저장한 달부터는 지금 메뉴
+  const nowYm = () => ymd(new Date()).slice(0,7), ymOf = iso => iso ? ymd(new Date(iso)).slice(0,7) : '';
+  const ymAdd = (ym, n) => { const [y,m]=ym.split('-').map(Number), x=new Date(y, m-1+n, 1); return `${x.getFullYear()}-${pad(x.getMonth()+1)}`; };
+  const ymLab = ym => `${+ym.slice(0,4)}년 ${+ym.slice(5)}월`;
+  const pastKeys = d => Object.keys(d.past||{}).filter(k=>/^\d{4}-\d{2}$/.test(k)).sort();
+  const lastYm = d => (d.row && ymOf(d.at)) || nowYm();   // 지금 메뉴가 된 달
+  function eras(d){ const now=nowYm(), first=[...pastKeys(d), lastYm(d), now].sort()[0], out=[]; for(let m=now, i=0; m>=first && i<240; m=ymAdd(m,-1), i++) out.push(m); return out; }   // 이번 달부터 거꾸로
+  function eraOf(d){ if(!era || era>=lastYm(d)) return null; const k=pastKeys(d).filter(x=>x<=era).pop(); return k ? d.past[k] : null; }   // 그 달의 메뉴 {note, cats} · 지금 메뉴면 null
 
   function fromItems(items, k){ const it=(items||[]).find(x=>x.id===ID(k) && !x.deleted); let h=null; try{ h=JSON.parse((it && it.history)||'null'); }catch(_){}
-    if(it && h && Array.isArray(h.cats)) return {note:h.note||'', cats:h.cats.map(c=>({...c, items:Array.isArray(c.items)?c.items:[]})), off:Array.isArray(h.off)?h.off:[], photos:Array.isArray(h.photos)?h.photos:[], log:Array.isArray(h.log)?h.log:[], row:it};
-    return {...copy(DEFAULT[k]), row:null}; }
+    if(it && h && Array.isArray(h.cats)) return {note:h.note||'', cats:h.cats.map(c=>({...c, items:Array.isArray(c.items)?c.items:[]})), off:Array.isArray(h.off)?h.off:[], photos:Array.isArray(h.photos)?h.photos:[], log:Array.isArray(h.log)?h.log:[], past:(h.past && typeof h.past==='object') ? h.past : {}, at:h.at||it.updated||'', row:it};
+    return {...copy(DEFAULT[k]), past:{}, at:'', row:null}; }
   async function fetchAll(fresh){ const j=await SY.list(fresh ? {fresh:1} : {}), items=SY.live.apply(j.items||[]); CAFES.forEach(([k])=>{ D[k]=fromItems(items, k); }); return items; }
   async function load(){ st('불러오는 중…','wait'); if(!loaded) $('#body').innerHTML=SY.skel('table', 8, {cols:3, label:'카페 메뉴를 불러오는 중'});
     try{ await fetchAll(); loaded=true; st('',''); }
-    catch(e){ CAFES.forEach(([k])=>{ if(!D[k]) D[k]={...copy(DEFAULT[k]), row:null}; }); loaded=true; st(e.code==='bad_key' ? SY.authFail() : '불러오지 못함 — 잠시 뒤 다시 열어 주세요', 'bad'); }
+    catch(e){ CAFES.forEach(([k])=>{ if(!D[k]) D[k]={...copy(DEFAULT[k]), past:{}, at:'', row:null}; }); loaded=true; st(e.code==='bad_key' ? SY.authFail() : '불러오지 못함 — 잠시 뒤 다시 열어 주세요', 'bad'); }
     render(); }
 
   // ---------- 보는 화면 ----------
   const tempTag = t => TEMP[t] ? `<span class="cf-temp ${t}">${TEMP[t]}</span>` : '';
-  const itemLi = (m, extra) => `<li class="cf-i"><div class="cf-il">${extra||''}<span class="cf-n">${esc(m.name)}</span>${m.en ? `<small class="cf-en">${esc(m.en)}</small>` : ''}${tempTag(m.temp)}`
+  const itemLi = (m, old) => `<li class="cf-i"><div class="cf-il"><span class="cf-n">${esc(m.name)}</span>${m.en ? `<small class="cf-en">${esc(m.en)}</small>` : ''}${tempTag(m.temp)}`
     + (m.tags||[]).map(t=>`<span class="cf-tag">${esc(t)}</span>`).join('')
-    + (recent(m.addAt) ? '<span class="cf-tag new">새 메뉴</span>' : recent(m.priceAt) ? `<span class="cf-tag chg" title="${esc(SY.won(m.was))} → ${esc(won(m.price))}">가격 바뀜</span>` : '')
+    + (old ? '' : recent(m.addAt) ? '<span class="cf-tag new">새 메뉴</span>' : recent(m.priceAt) ? `<span class="cf-tag chg" title="${esc(SY.won(m.was))} → ${esc(won(m.price))}">가격 바뀜</span>` : '')
     + `</div><b class="cf-p">${esc(won(m.price))}</b>${m.desc ? `<p class="cf-d">${esc(m.desc)}</p>` : ''}</li>`;
-  const catBox = c => `<section class="cf-c"><h3><span>${esc(c.name)}</span>${c.note ? `<small>${esc(c.note)}</small>` : ''}</h3>`
-    + (c.items.length ? `<ul class="cf-list">${c.items.map(m=>itemLi(m)).join('')}</ul>` : '<p class="hint">메뉴가 없습니다.</p>') + `</section>`;
-  function viewHTML(){
-    const q=SY.norm($('#q').value);
-    if(q){ const hit=[]; CAFES.forEach(([k, nm])=>D[k].cats.forEach(c=>c.items.forEach(m=>{ if(SY.norm([m.name, m.en, m.desc, c.name, (m.tags||[]).join(' ')].join(' ')).includes(q)) hit.push(itemLi(m, `<span class="cf-tag cafe">${esc(nm)}</span>`)); })));
-      return hit.length ? `<section class="cf-c cf-found"><h3><span>찾은 메뉴 ${hit.length}개</span></h3><ul class="cf-list">${hit.join('')}</ul></section>` : '<p class="hint cf-none">찾는 메뉴가 없습니다.</p>'; }
-    const d=D[cur];
-    return d.cats.length ? `<div class="cf-cols">${d.cats.map(catBox).join('')}</div>` : '<p class="hint cf-none">메뉴가 없습니다. 「수정」으로 넣어 주세요.</p>'; }
-  function metaHTML(){ const d=D[cur], last=d.log[d.log.length-1], L=[];
+  const catBox = (c, old) => `<section class="cf-c"><h3><span>${esc(c.name)}</span>${c.note ? `<small>${esc(c.note)}</small>` : ''}</h3>`
+    + ((c.items||[]).length ? `<ul class="cf-list">${c.items.map(m=>itemLi(m, old)).join('')}</ul>` : '<p class="hint">메뉴가 없습니다.</p>') + `</section>`;
+  function viewHTML(P){ const cats=(P || D[cur]).cats||[];
+    return cats.length ? `<div class="cf-cols">${cats.map(c=>catBox(c, !!P)).join('')}</div>` : `<p class="hint cf-none">${P ? '메뉴가 없습니다.' : '메뉴가 없습니다. 「수정」으로 넣어 주세요.'}</p>`; }
+  function metaHTML(P){ const d=D[cur], L=[];
+    if(P){ if(P.note) L.push(`<span class="cf-cnote">※ ${esc(P.note)}</span>`); return L.join(''); }
     if(!d.row) L.push('<span class="cf-tag pre">카페팀 확인 전</span>');
-    if(last) L.push(`<span>마지막 수정 ${esc(SY.dateDisp(ymd(new Date(last.at))))} · ${esc(last.by||'')}</span>`);
     if(d.note) L.push(`<span class="cf-cnote">※ ${esc(d.note)}</span>`);
     return L.join(''); }
   function render(){ if(!loaded) return;
     $('#tabs').innerHTML = CAFES.map(([k, nm])=>`<button type="button" role="tab" class="cf-tab${k===cur?' on':''}" aria-selected="${k===cur}" data-cafe="${k}"${editing()?' disabled':''}>${nm}</button>`).join('');
     $('#viewBar').hidden=editing(); $('#editBar').hidden=!editing();
-    if(editing()){ renderEdit(); return; }
-    const d=D[cur], n=photosOn(d).length, q=$('#q').value.trim();
-    $('#meta').innerHTML = q ? '' : metaHTML(); $('#meta').hidden = !$('#meta').innerHTML;
-    $('#phBtn').disabled=!n; $('#phBtn').textContent = n ? '메뉴판 사진 보기' : '메뉴판 사진 없음';
-    $('#logBtn').disabled=!d.log.length;
-    $('#body').innerHTML = viewHTML(); }
-  $('#q').addEventListener('input', ()=>{ if(!editing()) render(); });
-  $('#tabs').addEventListener('click', e=>{ const b=e.target.closest('[data-cafe]'); if(!b || editing()) return; cur=b.dataset.cafe; $('#q').value=''; history.replaceState(null, '', location.pathname+'?cafe='+cur+location.hash); render(); $('#body').scrollTop=0; });
-  SY.help($('#helpBtn'), () => `<p>로그인한 누구나 「수정」으로 고칠 수 있습니다.</p><ul><li>새로 올린 메뉴는 「새 메뉴」, 가격을 바꾼 메뉴는 「가격 바뀜」 이름표가 ${NEW_DAYS}일 동안 붙습니다.</li><li>저장했을 때 새 메뉴 · 가격 바뀜 · 내린 메뉴가 있으면 첫 화면 공지에 글이 저절로 올라갑니다 (${NEW_DAYS}일 게시 · 같은 날 같은 카페는 한 글에 이어 적음).</li><li>내린 메뉴는 지워지지 않고 「수정」 › 「내린 메뉴」에서 다시 올릴 수 있습니다.</li><li>찾기는 세 카페를 한꺼번에 찾습니다.</li></ul>`);
+    if(editing()){ $('#foot').hidden=true; renderEdit(); return; }
+    const d=D[cur], n=photosOn(d).length, now=nowYm(), EL=eras(d); if(era && (era===now || !EL.includes(era))) era='';
+    $('#era').innerHTML = EL.map(m=>`<option value="${m===now ? '' : m}"${(m===now ? '' : m)===era ? ' selected' : ''}>${ymLab(m)}${m===now ? ' (지금)' : ''}</option>`).join('');
+    const P=eraOf(d);
+    $('#meta').innerHTML = metaHTML(P); $('#meta').hidden = !$('#meta').innerHTML;
+    { const last=d.log[d.log.length-1], F=$('#foot'); F.hidden = !!P || !last; F.textContent = last && !P ? `마지막 수정 ${SY.dateDisp(ymd(new Date(last.at)))} · ${last.by||''}` : ''; }   // 오른쪽 아래 (2026-12-11)
+    $('#phBtn').disabled=!n || !!P; $('#phBtn').textContent = n ? '메뉴판 사진 복사' : '메뉴판 사진 없음';
+    $('#editBtn').disabled=!!P;
+    $('#body').innerHTML = viewHTML(P); if(!P) phWarm(); }
+  $('#era').addEventListener('change', e=>{ era=e.target.value; render(); $('#body').scrollTop=0; });
+  $('#tabs').addEventListener('click', e=>{ const b=e.target.closest('[data-cafe]'); if(!b || editing()) return; cur=b.dataset.cafe; history.replaceState(null, '', location.pathname+'?cafe='+cur+location.hash); render(); $('#body').scrollTop=0; });
+  SY.help($('#helpBtn'), () => `<p>로그인한 누구나 「수정」으로 고칠 수 있습니다.</p><ul><li>새로 올린 메뉴는 「새 메뉴」, 가격을 바꾼 메뉴는 「가격 바뀜」 이름표가 ${NEW_DAYS}일 동안 붙습니다.</li><li>저장했을 때 새 메뉴 · 가격 바뀜 · 내린 메뉴가 있으면 첫 화면 공지의 「○월 카페 메뉴」 글에 저절로 이어 적힙니다 (그 달 말일까지 게시).</li><li>내린 메뉴는 지워지지 않고 「수정」 › 「내린 메뉴」에서 다시 올릴 수 있습니다.</li><li>시기를 지난달로 고르면 그 달 끝의 메뉴가 보입니다 (보기만).</li><li>담당에게는 매월 1일 「카페 메뉴 점검」이 나의 할일로 갑니다 (담당이 없으면 첫 화면 공통 업무 · 머리줄 「알림」에서 켜고 끔).</li></ul>`);
 
   // ---------- 창 (공통: × · 바깥 · Esc) ----------
-  const wins = ['#phWin', '#logModal', '#offModal', '#bulkModal', '#phModal'];
+  const wins = ['#phPick', '#offModal', '#phModal'];
   const openWin = id => { $(id).hidden=false; }, closeWin = id => { $(id).hidden=true; };
-  document.addEventListener('click', e=>{ const x=e.target.closest('[data-x]'); if(x){ closeWin('#'+x.closest('.pmodal,.cf-phview').id); return; }
-    if(e.target.classList && e.target.classList.contains('pmodal') && e.target.id!=='askModal') closeWin('#'+e.target.id); });
+  document.addEventListener('click', e=>{ const x=e.target.closest('[data-x]'); if(x){ closeWin('#'+x.closest('.pmodal').id); return; }
+    if(e.target.classList && e.target.classList.contains('pmodal') && e.target.id!=='askModal' && e.target.id!=='alModal') closeWin('#'+e.target.id); });
   document.addEventListener('keydown', e=>{ if(e.key!=='Escape' || document.documentElement.classList.contains('sy-sorting')) return;
     if(!$('#askModal').hidden){ $('#askModal').hidden=true; return; } const w=wins.find(id=>!$(id).hidden); if(w) closeWin(w); });
   function tell(html){ $('#askMsg').innerHTML=html; $('#askNo').hidden=true; $('#askYes').textContent='확인'; $('#askModal').hidden=false; $('#askYes').onclick=()=>{ $('#askModal').hidden=true; $('#askNo').hidden=false; $('#askYes').onclick=null; }; }
@@ -126,8 +134,22 @@
   const phCache={}, phWait={};
   const phLoad = id => phCache[id] ? Promise.resolve(phCache[id]) : (phWait[id] ||= SY.call({action:'mentImgGet', id}).then(j=>(phCache[id]=`data:${j.file.mime};base64,${j.file.data}`)).catch(e=>{ delete phWait[id]; throw e; }));
   const phFill = root => root.querySelectorAll('img[data-ph]').forEach(im=>{ phLoad(im.dataset.ph).then(u=>{ im.src=u; }).catch(()=>{ im.alt='사진을 불러오지 못했습니다'; im.classList.add('bad'); }); });
-  $('#phBtn').onclick=()=>{ const P=photosOn(D[cur]); if(!P.length) return;
-    $('#phWinBody').innerHTML = P.map(p=>`<img data-ph="${esc(p.id)}" alt="${esc(NAME[cur])} 메뉴판 사진">`).join(''); openWin('#phWin'); phFill($('#phWinBody')); };
+  // 메뉴판 사진 복사 (2026-12-11 운영팀 「사진 보기 대신 복사」 · 전화응대 멘트의 이미지 복사와 같은 방식): 그림을 미리 PNG 로 만들어 두고 누르는 순간 클립보드에 → 카카오톡 등에 붙여넣기 · 휴대폰은 공유 창
+  //  사진이 한 장이면 바로 · 여러 장이면 고르는 창(누른 사진을 복사)
+  const pngCache={}, pngWait={}, isMobile = () => matchMedia('(max-width:700px)').matches;
+  function pngOf(id){ if(pngCache[id]) return Promise.resolve(pngCache[id]);
+    return pngWait[id] ||= phLoad(id).then(url=>new Promise((ok, no)=>{ const im=new Image(); im.onload=()=>{ const c=document.createElement('canvas'); c.width=im.naturalWidth; c.height=im.naturalHeight; c.getContext('2d').drawImage(im,0,0); c.toBlob(b=>{ if(!b) return no(new Error('png')); pngCache[id]=b; ok(b); }, 'image/png'); }; im.onerror=()=>no(new Error('img')); im.src=url; })).catch(e=>{ delete pngWait[id]; throw e; }); }
+  const phWarm = () => photosOn(D[cur]).forEach(p=>{ pngOf(p.id).catch(()=>{}); });
+  async function phCopy(id){
+    try{
+      if(isMobile() && navigator.share){ const f=new File([pngCache[id] || await pngOf(id)], `${NAME[cur]} 메뉴판.png`, {type:'image/png'});
+        if(!navigator.canShare || navigator.canShare({files:[f]})){ await navigator.share({files:[f]}); return; } }
+      await navigator.clipboard.write([new ClipboardItem({'image/png': pngCache[id] || pngOf(id)})]);
+      toast('메뉴판 사진을 복사했습니다. 보낼 곳에 붙여넣으세요 (Ctrl+V).', 3600);
+    }catch(e){ if(e && e.name==='AbortError') return; toast('사진을 복사하지 못했습니다 — 잠시 뒤 다시 눌러 주세요.', 4000); } }
+  $('#phBtn').onclick=()=>{ const P=photosOn(D[cur]); if(!P.length) return; if(P.length===1){ phCopy(P[0].id); return; }
+    $('#phPickList').innerHTML = P.map((p, i)=>`<button type="button" class="cf-phc" data-phcopy="${esc(p.id)}" title="이 사진 복사" aria-label="${i+1}번째 사진 복사"><img data-ph="${esc(p.id)}" alt="${esc(NAME[cur])} 메뉴판 사진 ${i+1}"></button>`).join(''); openWin('#phPick'); phFill($('#phPickList')); };
+  $('#phPickList').addEventListener('click', e=>{ const b=e.target.closest('[data-phcopy]'); if(b) phCopy(b.dataset.phcopy).then(()=>closeWin('#phPick')); });
   function phShrink(file){ return new Promise((ok, no)=>{ const url=URL.createObjectURL(file), im=new Image();
     im.onload=()=>{ try{ const draw = (max, q) => { const k=Math.min(1, max/Math.max(im.naturalWidth, im.naturalHeight)), w=Math.max(1, Math.round(im.naturalWidth*k)), h=Math.max(1, Math.round(im.naturalHeight*k));
           const c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,w,h); g.drawImage(im,0,0,w,h); return c.toDataURL('image/jpeg', q); };
@@ -147,11 +169,6 @@
         phCache[j.file.id]=s.url; E.photos.push({id:j.file.id, name:j.file.name, at:new Date().toISOString(), by:me}); touch(); phEditPaint();
       }catch(er){ err.textContent='사진을 올리지 못했습니다: '+(er.code||er.message||er); } }
     $('#phAddLab').classList.remove('busy'); });
-
-  // ---------- 수정 기록 ----------
-  $('#logBtn').onclick=()=>{ const L=D[cur].log.slice().reverse();
-    $('#logTitle').textContent=`수정 기록 · ${NAME[cur]}`;
-    $('#logList').innerHTML = L.map(x=>{ const t=new Date(x.at); return `<li><small>${esc(SY.dateDisp(ymd(t)))} ${hm(t)} · ${esc(x.by||'')}</small><span>${esc(x.what||'')}</span></li>`; }).join(''); openWin('#logModal'); };
 
   // ---------- 고치는 화면 ----------
   const touch = () => { dirty=true; $('#saveBtn').classList.add('dirty'); };
@@ -206,7 +223,7 @@
 
   async function startEdit(){ if(busy || !loaded) return; busy=true; st('최신 내용을 받는 중…','wait');
     try{ await fetchAll(true); st('',''); }catch(e){ st('',''); toast(e.code==='bad_key' ? SY.authFail() : '최신 내용을 받지 못했습니다 — 잠시 뒤 다시 해 주세요.'); busy=false; return; }
-    busy=false; const d=D[cur]; E={note:d.note, cats:copy(d.cats), off:copy(d.off), photos:copy(d.photos)}; base=copy(E); dirty=false; $('#noNotice').checked=false; $('#q').value=''; render(); }
+    busy=false; const d=D[cur]; E={note:d.note, cats:copy(d.cats), off:copy(d.off), photos:copy(d.photos)}; base=copy(E); dirty=false; era=''; $('#noNotice').checked=false; render(); }
   const endEdit = () => { E=null; base=null; dirty=false; wins.forEach(closeWin); render(); };
   $('#editBtn').onclick=startEdit;
   $('#cancelBtn').onclick=()=>{ if(!dirty){ endEdit(); return; } ask('저장하지 않은 수정이 있습니다. 버리고 나갈까요?', '버리고 나가기', endEdit); };
@@ -237,7 +254,8 @@
       const lines=[...df.added.map(m=>`${wasOff.has(m.id) ? '다시 올린 메뉴' : '새 메뉴'}: ${m.name} ${won(m.price)}`), ...df.priced.map(({m, was})=>`가격 바뀜: ${m.name} ${SY.won(was)} → ${won(m.price)}`), ...df.lowered.map(m=>`내린 메뉴: ${m.name}`)];
       const what=[...lines, df.fixed ? `고침 ${df.fixed}건` : '', df.order ? '분류 · 순서 · 덧붙임 글' : '', df.photo ? '메뉴판 사진' : ''].filter(Boolean).join(' · ').slice(0, 600);
       const log=[...d.log, {at:now, by:me, what}].slice(-200), n=actives(E).length;
-      const item={...(d.row||{}), id:ID(k), callType:TYPE, saved:(d.row && d.row.saved)||now, takenBy:me, owner:'', summary:`카페 메뉴 ${NAME[k]} ${n}개 · ${what}`.slice(0,120), history:JSON.stringify({note:E.note||'', cats:E.cats, off:E.off, photos:E.photos, log, at:now, by:me})};
+      const past={...(d.past||{})}, was=d.row ? ymOf(d.at) : ''; if(was && was<ymOf(now) && !past[was]) past[was]={note:d.note||'', cats:d.cats};   // 달이 바뀐 뒤 처음 저장 = 앞 달 끝의 메뉴를 남김 (시기 고르기)
+      const item={...(d.row||{}), id:ID(k), callType:TYPE, saved:(d.row && d.row.saved)||now, takenBy:me, owner:'', summary:`카페 메뉴 ${NAME[k]} ${n}개 · ${what}`.slice(0,120), history:JSON.stringify({note:E.note||'', cats:E.cats, off:E.off, photos:E.photos, log, past, at:now, by:me})};
       delete item.date; delete item.org; delete item._pending;
       const j=await SY.call({action:'put', item, base:(d.row && d.row.updated)||''});
       if(j.conflict){   // 내가 연 뒤 다른 저장이 있었음 → 덮어쓰지 않고 최신을 받아 다시 고치게
@@ -248,54 +266,66 @@
       if(post){ try{ await postNotice(k, lines); toast('저장했습니다. 첫 화면 공지에도 올렸습니다.'); }catch(e){ toast('저장했습니다. 공지에는 올리지 못했습니다: '+(e.code||e.message), 5000); } }
       else toast('저장했습니다.');
     }catch(e){ busy=false; st('저장 못 함 — 다시 해 주세요','bad'); toast(e.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+(e.code||e.message)); } };
-  // 첫 화면 공지(js/portal/04-notice-workers.js 의 noticedb)에 글 하나 — 자료 모양은 공지 그대로(+ cafe · link 칸 · 공지 보기 창이 link 를 ↗ 단추로 보임)
+  // 첫 화면 공지(js/portal/04-notice-workers.js 의 noticedb)의 「○월 카페 메뉴」 글 — 달마다 하나(cafeYm) · 세 카페의 바뀐 것을 [날짜 카페] 묶음으로 이어 적음 · 그 달 말일까지 게시
+  //  자료 모양은 공지 그대로(+ cafeYm · link {href, label, go:1} — 첫 화면 공지 목록에서 누르면 바로 이 화면으로 · 내용 보기 · 고치기 · 삭제는 공지 「아카이브」에서)
   async function postNotice(k, lines){ const NT='noticedb';
     for(let t=0; t<3; t++){
       const j=await SY.list({fresh:1}), it=(j.items||[]).find(x=>x.id===NT && !x.deleted); let h={}; try{ h=JSON.parse((it||{}).history||'{}')||{}; }catch(_){}
-      const rows=Array.isArray(h.rows) ? h.rows.slice() : [], D0=new Date(), now=D0.toISOString(), today=ymd(D0), to=new Date(D0); to.setDate(to.getDate()+NEW_DAYS);
-      const i=rows.findIndex(r=>r.cafe===k && r.at && ymd(new Date(r.at))===today), title=`카페 메뉴가 바뀌었습니다 — ${NAME[k]}`;
-      if(i>=0) rows[i]={...rows[i], body:`${rows[i].body||''}\n\n[${hm(D0)} ${me}]\n${lines.join('\n')}`.trim(), editBy:me, editAt:now, to:ymd(to)};
-      else rows.push({id:'n'+Date.now().toString(36), title, body:lines.join('\n'), by:me, at:now, from:today, to:ymd(to), cafe:k, link:{href:'cafe.html?cafe='+k, label:'카페 메뉴 열기'}});
+      const rows=Array.isArray(h.rows) ? h.rows.slice() : [], D0=new Date(), now=D0.toISOString(), today=ymd(D0), ym=today.slice(0,7), end=ymd(new Date(D0.getFullYear(), D0.getMonth()+1, 0));
+      const head=`[${D0.getMonth()+1}/${D0.getDate()} ${NAME[k]}]`, i=rows.findIndex(r=>r.cafeYm===ym);
+      if(i>=0){ const b=String(rows[i].body||''), same=b.split('\n\n').pop().startsWith(head+'\n');   // 같은 날 같은 카페를 또 고쳤으면 그 묶음에 줄만 더함
+        rows[i]={...rows[i], body:(same ? `${b}\n${lines.join('\n')}` : `${b}\n\n${head}\n${lines.join('\n')}`).trim(), editBy:me, editAt:now, to:end}; }
+      else rows.push({id:'n'+Date.now().toString(36), title:`${D0.getMonth()+1}월 카페 메뉴`, body:`${head}\n${lines.join('\n')}`, by:me, at:now, from:today, to:end, cafeYm:ym, link:{href:'cafe.html', label:'카페 메뉴 열기', go:1}});
       const item={...(it||{}), id:NT, callType:'공지사항', saved:(it && it.saved)||now, takenBy:me, owner:'', summary:`공지사항 ${rows.length}건 · 카페 메뉴 ${NAME[k]}`.slice(0,120), history:JSON.stringify({rows, at:now, by:me})};
       delete item.date; delete item.org; delete item._pending;
       const r=await SY.call({action:'put', item, base:(it && it.updated)||''}); if(r.conflict) continue;   // 그사이 다른 공지가 올라왔으면 최신을 받아 다시
       item.updated=r.updated||now; SY.live.post({t:'put', item}); return; }
     throw new Error('공지가 계속 바뀌는 중'); }
 
-  // ---------- 글로 한꺼번에 넣기 ----------
-  //  한 줄씩: [분류 이름] 덧붙임 글  /  이름 | 영문 | 가격 | HOT/ICE | 이름표 | 설명  /  ※ 카페 덧붙임 글  /  # 으로 시작하는 줄 · 빈 줄은 건너뜀
-  //  HOT/ICE 칸 = HOT/ICE(둘 다) · HOT · ICE · 비움 / 이름표 여럿은 쉼표 / 뒤 칸은 비워도 됨(이름 | 영문 | 가격 까지는 꼭)
-  function parseBulk(text){ const out={note:'', cats:[], errs:[]}; let c=null;
-    String(text||'').replace(/\r\n?/g,'\n').split('\n').forEach((raw, idx)=>{ const s=raw.trim(), no=idx+1; if(!s || s[0]==='#') return;
-      if(/^[※*]/.test(s)){ out.note=s.replace(/^[※*]\s*/,'').slice(0,100); return; }
-      const cm=s.match(/^\[([^\]]+)\]\s*(.*)$/); if(cm){ c={name:cm[1].trim().slice(0,40), note:cm[2].trim().slice(0,60), items:[]}; out.cats.push(c); return; }
-      const p=s.split('|').map(x=>x.trim());
-      if(p.length<3){ out.errs.push([no, '「이름 | 영문 | 가격」 모양이 아닙니다', s]); return; }
-      if(!c){ out.errs.push([no, '이 줄 위에 [분류 이름] 줄이 없습니다', s]); return; }
-      if(!p[0]){ out.errs.push([no, '이름이 비었습니다', s]); return; }
-      const pr=p[2].replace(/[,\s원]/g,''); if(!/^\d{1,8}$/.test(pr)){ out.errs.push([no, `가격 「${p[2]}」을 숫자로 읽을 수 없습니다`, s]); return; }
-      const tv=(p[3]||'').toUpperCase().replace(/\s/g,''), temp = !tv ? '' : /^(HOT[\/·,]?(ICE|ICED)|(ICE|ICED)[\/·,]?HOT|둘다)$/.test(tv) ? 'both' : /^(HOT|HOT만|ONLYHOT)$/.test(tv) ? 'hot' : /^(ICE|ICED|ICE만|ONLYICE)$/.test(tv) ? 'ice' : null;
-      if(temp===null){ out.errs.push([no, `HOT/ICE 칸 「${p[3]}」은 HOT/ICE · HOT · ICE · 비움 중 하나여야 합니다`, s]); return; }
-      c.items.push({name:p[0].slice(0,60), en:(p[1]||'').slice(0,80), price:+pr, temp, tags:(p[4]||'').split(/[,，]/).map(x=>x.trim()).filter(Boolean), desc:p.slice(5).join(' | ').slice(0,200)}); });
-    return out; }
-  function bulkPaint(){ const P=parseBulk($('#bulkText').value), n=P.cats.reduce((s,c)=>s+c.items.length, 0), has=$('#bulkText').value.trim();
-    $('#bulkPrev').innerHTML = !has ? '' : (P.errs.length ? `<ul class="cf-berr">${P.errs.map(([no, why, s])=>`<li><b>${no}번째 줄</b> ${esc(why)}<code>${esc(s.slice(0,80))}</code></li>`).join('')}</ul>` : '')
-      + (n ? `<p class="cf-bsum">읽은 메뉴 ${n}개 · 분류 ${P.cats.length}개${P.note ? ` · ※ ${esc(P.note)}` : ''}</p>` + P.cats.map(c=>`<section class="cf-c"><h3><span>${esc(c.name)}</span>${c.note ? `<small>${esc(c.note)}</small>` : ''}</h3><ul class="cf-list">${c.items.map(m=>itemLi(m)).join('')}</ul></section>`).join('') : (P.errs.length ? '' : '<p class="hint">읽은 메뉴가 없습니다.</p>'));
-    $('#bulkOk').disabled = !n || !!P.errs.length; return P; }
-  $('#bulkBtn').onclick=()=>{ $('#bulkText').value=''; $('#bulkAdd').checked=true; bulkPaint(); openWin('#bulkModal'); setTimeout(()=>$('#bulkText').focus(), 0); };
-  $('#bulkText').addEventListener('input', bulkPaint);
-  SY.help($('#bulkHelp'), () => `<p>한 줄에 하나씩 적습니다.</p><ul><li><b>[분류 이름] 덧붙임 글</b> — 분류 줄</li><li><b>이름 | 영문 | 가격 | HOT/ICE | 이름표 | 설명</b> — 메뉴 줄 (뒤 칸은 비워도 됨)</li><li>HOT/ICE 칸: HOT/ICE(둘 다) · HOT · ICE · 비움</li><li><b>※ 글</b> — 카페 덧붙임 글</li></ul><p>이름이 같은 메뉴는 새로 더하지 않고 그 메뉴를 고칩니다. 「바꾸기」는 글에 없는 메뉴를 「내린 메뉴」로 보냅니다(지우지 않음). 넣은 뒤 「저장」을 눌러야 저장됩니다.</p>`);
-  $('#bulkOk').onclick=()=>{ const P=bulkPaint(); if($('#bulkOk').disabled || !E) return; const replace=$('#bulkRep').checked, now=new Date().toISOString();
-    const byName=new Map(); actives(E).forEach(m=>{ const key=SY.norm(m.name); if(!byName.has(key)) byName.set(key, m); });
-    const used=new Set(), catBy = nm => E.cats.find(c=>SY.norm(c.name)===SY.norm(nm)), fill = (ex, pi) => { used.add(ex.id); return Object.assign(ex, pi); };
-    if(replace){ const old=E.cats, oldCat=new Map(); old.forEach(c=>c.items.forEach(m=>oldCat.set(m.id, c)));
-      E.cats=P.cats.map(pc=>{ const ec=old.find(c=>SY.norm(c.name)===SY.norm(pc.name));
-        return {id:ec ? ec.id : SY.newId('c'), name:pc.name, note:pc.note, items:pc.items.map(pi=>{ const ex=byName.get(SY.norm(pi.name)); return ex && !used.has(ex.id) ? fill(ex, pi) : {id:SY.newId('m'), ...pi}; })}; });
-      old.forEach(c=>c.items.forEach(m=>{ if(!used.has(m.id)) E.off.push({...m, cat:c.id, catName:c.name, offAt:now, offBy:me}); }));
-    }else P.cats.forEach(pc=>{ let c=catBy(pc.name); if(!c){ c={id:SY.newId('c'), name:pc.name, note:pc.note, items:[]}; E.cats.push(c); } else if(pc.note) c.note=pc.note;
-      pc.items.forEach(pi=>{ const ex=byName.get(SY.norm(pi.name)); if(ex && !used.has(ex.id)) fill(ex, pi); else c.items.push({id:SY.newId('m'), ...pi}); }); });
-    if(P.note) E.note=P.note;
-    touch(); closeWin('#bulkModal'); renderEdit(); toast('넣었습니다. 확인하고 고친 뒤 「저장」을 눌러 주세요.', 4000); };
+  // ---------- 담당 · 알림 관리 (매월 1일 「카페 메뉴 점검」) ----------
+  //  설정 = 공통 업무 설정 줄 commondb(통화 구분 「공통업무설정」) rules[] 의 id 'cafe' {on, owner} — 첫 화면 공통 업무 「관리」 · 머리줄 「담당」과 같은 자리(js/commonmgr.js cmOn · cmAuto 가 읽음 · 다른 칸은 그대로 · 수정 기록 log 에 한 줄)
+  //  화면의 「담당」 칸 = 고르면 바로 저장 · 머리줄 종 「알림」 = 알림 관리 창(켜기 · 담당 · 알림 일정) — 창 모양은 전화응대 멘트 · 기업 프로모션과 같음(css/menu.css .sy-al*)
+  const CMID='commondb', CMTYPE='공통업무설정', AL=$('#alModal'), ALS=$('#alSave');
+  let cmItem=null, alOwn='', alBase='', members=[];
+  const cmHist = () => { try{ return JSON.parse((cmItem && cmItem.history)||'{}')||{}; }catch(_){ return {}; } };
+  const alRule = () => ((cmHist().rules||[]).find(r=>r.id==='cafe')) || {};
+  const whoHTML = (sel, attrs, def) => SY.whoBtn({sel:SY.names(sel), names:[...members].sort((a,b)=>a.localeCompare(b,'ko')), def, team:1, attrs, cls:'sy-sel'});
+  const ownPaint = () => { $('#ownBox').innerHTML=whoHTML(alRule().owner, 'data-cfown="1"', '없음'); };
+  const alPaintOwn = () => { $('#alOwnBox').innerHTML=whoHTML(alOwn, 'data-alown="1"', '없음 (공통 업무)'); };
+  const alSnap = () => JSON.stringify([$('#alOn').checked, SY.names(alOwn).join(',')]);
+  const alDirty = () => ALS.classList.toggle('dirty', alSnap()!==alBase);
+  const alErr = m => { const p=$('#alErr'); p.textContent=m||''; p.hidden=!m; };
+  function alBtnText(){ const off=alRule().on===false; SY.bell($('#alBtn'), {off, title:off ? '카페 메뉴 점검 알림 (꺼짐)' : '카페 메뉴 점검 알림 · 매월 1일'}); }   // 종 아이콘 「알림」 (공통 단추 · 헌법 스물둘)
+  async function alLoad(){ try{ const j=await SY.call({action:'list'}); cmItem=(j.items||[]).find(x=>x.id===CMID && !x.deleted)||null; }catch(_){} }
+  async function ruleSave(patch){ await alLoad(); const it=cmItem, h=cmHist(), now=new Date().toISOString();
+    const rules=(Array.isArray(h.rules)?h.rules:[]).map(r=>({...r})), i=rules.findIndex(r=>r.id==='cafe'), nr={...(i>=0 ? rules[i] : {id:'cafe', sys:1}), ...patch}; if(i>=0) rules[i]=nr; else rules.push(nr);
+    const what=`카페 메뉴 점검 알림 ${nr.on===false?'꺼짐':'켜짐'} · 담당 ${nr.owner||'없음'} (카페 메뉴 화면)`;
+    const item={...(it||{}), id:CMID, callType:(it && it.callType)||CMTYPE, saved:(it && it.saved)||now, takenBy:(it && it.takenBy)||me, owner:'', summary:`공통 업무 알림 · ${what}`.slice(0,120),
+      history:JSON.stringify({...h, rules, log:[...(h.log||[]), {at:now, by:me, what}].slice(-200)})};
+    delete item.date; delete item.org;
+    await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item}); cmItem=item; ownPaint(); alBtnText(); }
+  function alList(){ const on=$('#alOn').checked, done=(cmHist().done||{}).cafe||{}, now=nowYm(), own=SY.names(alOwn);
+    $('#alList').innerHTML = `<thead><tr><th>알림 날짜</th><th>알림</th><th>받는 곳</th></tr></thead><tbody>`
+      + (on ? [0,1,2,3].map(n=>{ const ym=ymAdd(now, n), d=done[ym], who = d && d.to ? esc(d.to) : (own.length ? esc(own.join(', ')) : '공통 업무'), s = d ? (d.to ? '배정' : '끝냄') : n ? '예정' : '나감';
+          return `<tr class="${d?'done':n?'':'now'}"><td>${esc(SY.dateDisp(ym+'-01'))}</td><td>카페 메뉴 점검 · ${+ym.slice(5)}월</td><td>${who}<small>${s}</small></td></tr>`; }).join('')
+        : `<tr><td colspan="3" class="empty">알림이 꺼져 있습니다.</td></tr>`) + `</tbody>`; }
+  const alClose = () => { AL.hidden=true; };
+  ownPaint(); alLoad().then(()=>{ ownPaint(); alBtnText(); });
+  SY.call({action:'members'}).then(j=>{ members=(j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean); ownPaint(); if(!AL.hidden) alPaintOwn(); }).catch(()=>{});
+  $('#alBtn').onclick = async () => { const b=$('#alBtn'); b.disabled=true; await alLoad(); b.disabled=false;
+    const R=alRule(); $('#alOn').checked=R.on!==false; alOwn=String(R.owner||''); alPaintOwn(); alErr(''); alBase=alSnap(); alDirty(); alList(); alBtnText(); SY.setWin(AL, {alerts:'cafe'}); SY.setShow(AL, 'set'); AL.hidden=false; AL.querySelector('.sy-alwin').focus(); };   // 사이드바 설정 창 (헌법 열둘)
+  $('#alX').onclick = alClose;
+  AL.addEventListener('keydown', e=>{ if(e.key==='Escape') alClose(); });
+  $('#alOn').addEventListener('change', ()=>{ alDirty(); alList(); });
+  document.addEventListener('sy-who', e=>{ const ds=e.detail.ds, owner=e.detail.list.join(', ');
+    if(ds.alown!=null && !AL.hidden){ alOwn=owner; alPaintOwn(); alDirty(); alList(); return; }
+    if(ds.cfown!=null){ if(owner===SY.names(alRule().owner).join(', ')) return; st('저장 중…','wait');
+      ruleSave({owner}).then(()=>st(`저장됨 ${hm(new Date())}`, 'ok')).catch(er=>{ ownPaint(); st('',''); toast(er.code==='bad_key' ? SY.authFail() : '담당을 저장하지 못했습니다: '+(er.code||er.message)); }); } });
+  ALS.onclick = async () => { if(alSnap()===alBase){ alClose(); return; }
+    ALS.disabled=true;
+    try{ await ruleSave({on:$('#alOn').checked, owner:SY.names(alOwn).join(', ')}); alClose(); toast('저장했습니다.'); }
+    catch(e){ alErr(e.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+(e.code||e.message)); }
+    finally{ ALS.disabled=false; } };
 
   load();
   SY.live.onRev(()=>{ if(!editing() && !busy) fetchAll().then(render).catch(()=>{}); });   // 다른 컴퓨터에서 바뀌면 바로 (고치는 중에는 그대로 두고 저장할 때 견줌)

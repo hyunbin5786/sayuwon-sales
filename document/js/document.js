@@ -1900,11 +1900,18 @@
       '<td>' + mi("sprice") + '</td><td>' + mi("staxable") + '</td><td>' + mi("staxfree") + taxSplitNote(it, true) + '</td><td></td>' +
       '<td><button class="btn small" type="button" data-act="delstu">학생 빼기</button></td></tr>';
   }
-  function catRowHTML(it){
+  // 발급 칸 (2026-12-11 운영팀 「가격이 과세와 비과세로 나뉘는 상품은 발급을 사유원+신라로」): 과세 · 비과세 금액이 둘 다 있는 품목은 「사유원+신라」 로만 보인다
+  //  (고르기 칸은 잠김 · 문서에서는 지금처럼 비과세분 = 사유원 · 과세분 = 신라철강으로 나뉨 expandRow). 저장 값 form 은 그대로 둔다 — 나눈 금액을 지우면 예전에 고른 발급으로 돌아옴
+  function isTaxSplit(it){ return (Number(it.taxable) > 0 && Number(it.taxfree) > 0) || (it.sprice != null && Number(it.staxable) > 0 && Number(it.staxfree) > 0); }
+  function formSelHTML(it){
+    if(isTaxSplit(it)) return '<select class="form-both" disabled aria-label="발급"><option selected>사유원+신라</option></select>';
     var fixedForm = it.kind === "view" || it.kind === "package";
-    var formSel = '<select data-f="form"' + (fixedForm ? ' disabled' : '') + '>' +
+    return '<select data-f="form"' + (fixedForm ? ' disabled' : '') + '>' +
       '<option value="sayuwon"' + (it.form === "sayuwon" ? ' selected' : '') + '>사유원</option>' +
       '<option value="shilla"' + (it.form === "shilla" ? ' selected' : '') + '>신라철강</option></select>';
+  }
+  function catRowHTML(it){
+    var formSel = formSelHTML(it);
     var kindSel = '<select data-f="kind">' + Object.keys(KIND_LABEL).sort(function(a, b){ return KIND_ORDER[a] - KIND_ORDER[b]; }).map(function(k){
       return '<option value="' + k + '"' + (kindView(it.kind) === k ? ' selected' : '') + '>' + KIND_LABEL[k] + '</option>';
     }).join("") + '</select>';
@@ -1914,7 +1921,7 @@
       '<td><input type="text" data-f="name" value="' + esc(it.name) + '">' +   // 「식사 단가 …원」 글자는 없앰 (2026-12-04 운영팀)
         ((it.kind === "view" || it.kind === "package") && it.sprice == null ? '<button class="btn small stu-add" type="button" data-act="addstu" title="학생 가격이 성인과 다르면 학생 행을 추가">＋ 학생</button>' : '') + '</td>' +
       '<td>' + kindSel + '</td>' +
-      '<td>' + formSel + '</td>' +
+      '<td class="formcell">' + formSel + '</td>' +
       '<td><input class="num money" type="text" inputmode="numeric" autocomplete="off" data-f="price" value="' + moneyIn(it.price) + '" title="' + (it.sprice != null ? '성인 가격' : '가격') + '"></td>' +
       // 과세 · 비과세: 정상가를 나눠 적는 품목만 (예: 새벽 해오름 산책). 합이 정상가와 다르면 알림
       ['taxable','taxfree'].map(function(f){
@@ -1979,6 +1986,8 @@
       var cell = tr.querySelector(stu ? '[data-f="staxfree"]' : '[data-f="taxfree"]').parentNode, old = cell.querySelector(".taxwarn");
       if(old) old.remove();
       cell.insertAdjacentHTML("beforeend", taxSplitNote(product(id), stu));
+      var fc = document.querySelector('#cat-body tr[data-id="' + CSS.escape(id) + '"]:not(.stu-row) .formcell');   // 나눈 금액이 생기거나 없어지면 발급 칸도 바로 (사유원+신라 ↔ 고른 발급)
+      if(fc) fc.innerHTML = formSelHTML(product(id));
     }
     // 구분이 바뀌면 다시 그림(학생 행 · 「＋ 학생」 버튼도)
     if(f === "kind" && e.type === "change"){ renderCatalog(); return; }
