@@ -9,6 +9,36 @@ document.addEventListener('sy-teams', ()=>{ if(!editingId) return; const r=(cach
   lockOwner=o; paintLock(); if(typeof renderTasks==='function') renderTasks(); });
 function notMineMsg(r){ const o=otherOwner(r); if(o){ toast(`${o}님 담당 예약이라 고치거나 지울 수 없습니다. 예약을 열어 메모로 남겨 주세요.`); return true; } return false; }
 const memoLi = (m, own) => `<li class="${own && !m.seen ? 'new' : ''}"><small>${esc(fmt(m.t))} · <b>${esc(m.by||'')}</b>${own ? (m.seen ? ' · 확인함' : ' · <b style="color:var(--red)">새 메모</b>') : ''}</small><br>${esc(String(m.text||'').replace(/^(?:통화|예약) 메모를 남겼습니다 —\n/,'')).replace(/\n/g,'<br>')}</li>`;   // 「예약 메모를 남겼습니다 —」 멘트는 뺌 (2026-11-27 운영팀 · 새로 남기는 메모에는 안 붙이고, 앞서 저장된 것은 보일 때만 뗌)
+// ===================== 영업 담당이 멤버관리에서 없어진 예약: 여는 사람에게 담당을 물음 (2026-12-11 저녁 운영팀) =====================
+//  「담당 없음이 되면 처음으로 거기에 접속한 사람에게 지금 담당이 없는데 너로 해도 되는지 · 자신으로 하기 vs 남 지정하기」
+//  goneOwner(r) = 영업 담당이 지금 멤버 목록에 없으면 그 이름 (멤버 목록을 못 받았으면 '') · 정하기 전까지는 예전처럼 「남이 담당인 예약」으로 잠겨 있음(× 로 닫으면 그대로 · 다음에 여는 사람에게 다시 물음)
+//  정하면 owner 만 바꿔 저장(store.patch · 수정 기록 「[담당 지정] …」) → 다시 열어 잠금이 풀림 · 나의 할일만 · 과업 알림 창 · 예약 현황 공유에서는 묻지 않음
+function goneOwner(r){ const o=ownerOf(r||{}); return o && MEMBER_NAMES.length && SY.gone([o], MEMBER_NAMES) ? o : ''; }
+let ownAskId='';
+async function ownAsk(id){ if(MY_ONLY || ALERT_WIN || BOOK_ONLY || !savedOwner()) return; await loadMemberNames();
+  const r=(cache||[]).find(x=>x.id===id), was=goneOwner(r); if(!r || editingId!==id || !was) return; const me=savedOwner();
+  let m=document.getElementById('ownAsk');
+  if(!m){ m=document.createElement('div'); m.id='ownAsk'; m.className='modal'; m.hidden=true;
+    m.innerHTML='<section class="panel ask-box" role="dialog" aria-modal="true" aria-labelledby="ownAskT" tabindex="-1"><h2 id="ownAskT">담당이 없는 예약입니다</h2><button type="button" class="win-x" id="ownAskX" title="닫기" aria-label="닫기">×</button><p class="ask-msg" id="ownAskMsg"></p><div class="own-ask-pick" id="ownAskPick" hidden><select class="sy-sel" id="ownAskSel" aria-label="영업 담당"></select></div><div class="ask-btns"><button type="button" class="btn" id="ownAskOther">다른 사람 지정</button><button type="button" class="btn primary" id="ownAskMe">내가 담당</button></div></section>';
+    document.body.appendChild(m); m.querySelector('#ownAskX').onclick=()=>{ m.hidden=true; };
+    document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !m.hidden){ e.preventDefault(); m.hidden=true; } });
+    m.querySelector('#ownAskMe').onclick=()=>ownAskSet(savedOwner());
+    m.querySelector('#ownAskOther').onclick=()=>{ const pk=m.querySelector('#ownAskPick'), sel=m.querySelector('#ownAskSel');
+      if(pk.hidden){ pk.hidden=false; m.querySelector('#ownAskOther').textContent='이 사람으로 지정'; sel.focus(); return; }
+      if(!sel.value){ toast('영업 담당을 골라 주세요.'); sel.focus(); return; } ownAskSet(sel.value); }; }
+  ownAskId=id; m.querySelector('#ownAskMsg').innerHTML=`전 담당 <b>${esc(was)}</b>님은 멤버관리에 없습니다. 이 예약의 영업 담당을 <b>${esc(me)}</b>님으로 할까요?`;
+  { const T=SY.teamPick(MEMBER_NAMES.filter(n=>n!==me), ''); m.querySelector('#ownAskSel').innerHTML='<option value="">담당 고르기</option>'+T.names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+T.more; }
+  m.querySelector('#ownAskPick').hidden=true; m.querySelector('#ownAskOther').textContent='다른 사람 지정'; m.hidden=false; m.querySelector('.ask-box').focus(); }
+async function ownAskSet(who){ const id=ownAskId, m=document.getElementById('ownAsk'), r=(cache||[]).find(x=>x.id===id); if(!r || !who) return; const was=ownerOf(r), now=new Date().toISOString();
+  m.querySelectorAll('button').forEach(b=>b.disabled=true);
+  try{ const build = r => { const ph=parseHist(r); ph.h.push({t:now, by:savedOwner()||'', what:`[담당 지정] 영업 담당 ${was}(멤버관리에 없음) → ${who}`});
+      { const ex=`전 영업 담당 ${was}`, rd=remindDate(r); let t=(ph.tasks||[]).find(x=>x.id==='remind');   // 리마인드 과업 메모에 전 담당 이름을 남김 (담당을 바꾼 뒤에도 보이게)
+        if(!t && rd){ t={id:'remind', title:AUTO_TASKS.remind, done:false, at:now, due:rd, memo:'', memoAuto:1}; (ph.tasks=ph.tasks||[]).push(t); }
+        if(t && !t.removed){ if(!t.memo) t.memo=remindMemo(r); if(!String(t.memo).includes(ex)) t.memo=[t.memo, ex].filter(Boolean).join(' · '); t.memoAuto=1; } }
+      return {...r, owner:who, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now}; };
+    const item=await store.patch(id, build); m.hidden=true; if(editingId===id) openRecord((cache||[]).find(x=>x.id===id)||item); toast('영업 담당을 정했습니다.'); }
+  catch(e){ toast('저장하지 못했습니다: '+(e && (e.code||e.message)||'')); }
+  finally{ m.querySelectorAll('button').forEach(b=>b.disabled=false); } }
 // ===================== 같은 예약을 두 PC(창)에서 동시에 고치지 않기 =====================
 // 예약을 열면 서버에 '고치는 중'(lock)을 잡고 1분마다 연장. 이미 다른 창이 잡고 있으면 읽기 전용(editLockBy)으로 열고 30초마다 다시 확인
 // → 풀리면 최신 기록을 받아 다시 열어 고칠 수 있게. 다른 예약을 열거나 새 통화 · 화면을 닫으면 풀어 줌. 서버가 예전 버전이면 아무것도 막지 않음

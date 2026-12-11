@@ -119,7 +119,7 @@ function renderDash(){ if(!dashData) return; paintRange();
   const today=opsToday(), tm=new Date(today+'T00:00'); tm.setDate(tm.getDate()+1); const tomorrow=opsYmd(tm), me=(getUser()||{}).name||'';
   const q=(($('#dashQ')||{}).value||'').trim().toLowerCase(), qd=q.replace(/\D/g,'');
   const hit = r => !q || r.q.toLowerCase().includes(q) || (qd.length>=3 && r.q.replace(/\D/g,'').includes(qd));   // 전화번호는 - 없이도
-  const all = dashRoute(dashData.recs, dashData.names).filter(hit), mine = all.filter(r=>r.owner && !(r.src==='quote' && !cmOn('quote'))), noown = all.filter(r=>!r.owner && r.src!=='quote' && cmOn('noowner'));
+  const all = dashRoute(dashData.recs, dashData.names).filter(hit), gx = r => !!(r.ex && r.kind==='단체'), mine = all.filter(r=>(r.owner || gx(r)) && !(r.src==='quote' && !cmOn('quote'))), noown = all.filter(r=>!r.owner && !gx(r) && r.src!=='quote' && cmOn('noowner'));   // gx = 영업 담당이 멤버관리에서 없어진 단체 예약 → 공통 업무가 아니라 「단체 고객 응대」 칸에 「담당 없음」으로 (2026-12-11 저녁 운영팀 · 그 예약을 열면 담당을 물음 js/group/15-lock-popups.js ownAsk)
   // 공통 업무 (2026-11-28 운영팀 요청 「생성된 날부터 없앨 때까지 계속 · 앞에 체크 칸 · 마감 대신 생성일」): 알림 줄(견적 요청 · 재고조사 · 프로모션 · 여행사 집계 · 분실물 신고 · 예약 현황 직접 추가 · 직접 만든 공통 업무)은
   //  위 마감 기간 버튼과 상관없이 늘 보임 · 생성일이 최근인 것이 위(2026-12-04 바꿈 · 예전엔 오래된 것이 위) · 체크 → 확인 창 → 없앰 표시(공통 업무 설정 줄 done[알림 id][열쇠] = {at, by, what, made} · js/commonmgr.js cmxAsk) · 「관리」 창에서 되살림.
   //  「담당 없는 예약 과업」(noown)만 예전처럼 마감일 · 마감 기간 버튼을 따름 (예약에 딸린 진짜 과업이라 체크로 없애지 않음 — 그 예약에서 끝내거나 담당을 정하면 빠짐)
@@ -159,7 +159,7 @@ function renderDash(){ if(!dashData) return; paintRange();
     const D=r.due.slice().sort((a,b)=>a.due.localeCompare(b.due)), A=r.href ? `a href="${r.href}"` : 'div class="dnolink"';
     return `<li class="drec${late?' late':''}${r.cm?' cm':''}${sw||ro?' dw':''}"><${A}><span class="dr-h">${cat ? catTag(r) : ''}${(r.tags||[]).map(s=>`<span class="dr-tag">${esc(s)}</span>`).join('')}<b>${esc(r.name)}</b></span>`   // 내 이름 칸만 초록 (2026-11-25) · 개인고객 구분 · 채널 이름표 (2026-11-30)
       + D.map(t=>`<span class="dr-t">${dl(t.due)} · ${esc(t.title)}</span>`).join('') + ((r.inv||[]).length ? `<span class="dr-t dr-inv">관여 ${esc(r.inv.join(' · '))}</span>` : '') + (r.ex ? `<span class="dr-t dr-ex">전 담당 ${esc(r.ex.join(', '))}</span>` : '') + `</${r.href?'a':'div'}>`
-      + (sw ? dWho(r) : ro ? dWhoRO((r.owners||[]).length>1 ? `${r.owners[0]} 외 ${r.owners.length-1}` : r.owner, r.kind==='단체' ? '영업 담당 (단체 예약은 그 예약에서)' : '담당') : '')
+      + (sw ? dWho(r) : ro ? dWhoRO((r.owners||[]).length>1 ? `${r.owners[0]} 외 ${r.owners.length-1}` : r.owner, r.kind==='단체' ? (r.ex ? '담당 없음 · 전 담당 '+r.ex.join(', ')+' (예약을 열면 담당을 정합니다)' : '영업 담당 (단체 예약은 그 예약에서)') : '담당') : '')
       + (r.cm ? `<button type="button" class="cm-done" data-cmdone="${esc(r.cm)}" data-day="${esc(r.cmKey||D[0].due)}" title="${r.cmKey ? '확인했으면 누릅니다 (공통 업무에서 빠짐)' : esc(opsDateLabel(D[0].due))+' 것을 끝냄'}">${esc(r.cmBtn||'완료')}</button>` : '') + `</li>`; }).join('');
   const box = (kind, title, src, extraHead, opt={}) => { const {L}=list(src), pre=opt.pre||'', n=L.length+(opt.preN||0);
     return `<div class="dcol${opt.cls?' '+opt.cls:''}"><div class="dcol-h"><b>${title}</b>${extraHead||''}<span class="dn">${n}</span></div>`

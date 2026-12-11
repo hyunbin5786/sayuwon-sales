@@ -2569,7 +2569,7 @@ const tourPeople = r => numOf(tourParse(r.tour).people);
 const tourNote = r => { const pay=tourPeople(r)-1; return `${String(r.org||'').trim()||'단체명'} 사전답사${pay>=1?`/${pay}명 현장 결제 필요`:''}`; };   // 답사 1명은 무료 → 2명 이상이면 (인원 − 1)명 현장 결제 필요 (2026-11-17)
 const tourMemo = r => String(r.tour||'').split(/\s*,\s*/).filter(Boolean).join('\n');
 const AUTO_TASKS = { erpcheck:'전산 내역 대조 (총 금액 · 할인)', tour:'사전답사 전산 예약', onsitecall:'현장 결제 인원 확인 연락', wkcheck:'다음주 예약 점검', mabang:'몽몽마방 관련 과업', coupon:'음료쿠폰 관련 과업', progstaff:'프로그램 · 굿즈 담당 입력', staffbrief:'담당자에게 일정 전달', goodsprep:'굿즈 준비', erp:'전산 예약', erpfix:'전산 예약 수정', quote:'견적서 발급', stmt:'거래명세서 발급', tax:'세금계산서 발행', linksend:'결제링크 전송', paycheck:'입금 확인', clergy:'대구대교구 정보 기입',
-  pplchk:PPL_TITLE, erpkeep:'전산 예약을 예약 내용대로 수정', prep:'단체 준비', memocheck:'예약 메모 확인', remind:'일정 변경으로 취소 · 다시 연락할 날' };   // remind = 예약취소 사유 「일정 변경」의 리마인드 날짜에 영업 담당에게 (2026-12-11 · 아래 REMIND_RULES)   // memocheck = 영업 담당이 아닌 사람이 예약 메모를 고치거나 메모를 남기면 영업 담당에게 (2026-11-24)   // prep = 담당자마다 생기는 「단체 준비 : 동행 도슨트」 (실제 id 는 prep:이름 · 추후과업 메시지 관리의 「단체 준비」 하나로 이름 · 끄기 · 조건 · 마감 · 세부 과업을 정함, 2026-11-24)   // 2026-11-23: 조건이 아니라 「일이 생겼을 때」 만들어지는 자동 과업 두 개도 추후과업 메시지 관리 목록에 (이름 · 마감 · 세부 과업 · 문구 · 끄기)
+  pplchk:PPL_TITLE, erpkeep:'전산 예약을 예약 내용대로 수정', prep:'단체 준비', memocheck:'예약 메모 확인', remind:'예약 취소 · 다시 연락할 날' };   // remind = 예약취소 사유 「일정 변경」의 리마인드 날짜에 영업 담당에게 (2026-12-11 · 아래 REMIND_RULES)   // memocheck = 영업 담당이 아닌 사람이 예약 메모를 고치거나 메모를 남기면 영업 담당에게 (2026-11-24)   // prep = 담당자마다 생기는 「단체 준비 : 동행 도슨트」 (실제 id 는 prep:이름 · 추후과업 메시지 관리의 「단체 준비」 하나로 이름 · 끄기 · 조건 · 마감 · 세부 과업을 정함, 2026-11-24)   // 2026-11-23: 조건이 아니라 「일이 생겼을 때」 만들어지는 자동 과업 두 개도 추후과업 메시지 관리 목록에 (이름 · 마감 · 세부 과업 · 문구 · 끄기)
 // ===== 과업이 끝났는지 (2026-11-23 정리) =====
 //  - 보통 과업: 사람이 체크하면 끝 (어느 화면에서든 · t.done + t.manualDone)
 //  - 아래 여섯 가지는 예약 내용으로 확인한 뒤에만 끝남 (2026-11-23에 「체크만으로 완료」로 바꿨다가 같은 날 되돌림 — 요청):
@@ -2998,8 +2998,9 @@ function syncAutoTasks(){
     if(needAsk && !want.includes('wkcheck') && !(typeof tcfgOf==='function' && (tcfgOf('wkcheck')||{}).off)) want.push('wkcheck'); }   // 방문일이 아직 없어도 물어볼 것이 있으면 점검 과업   // 추후과업 메시지 관리: 끈 과업은 빼고 조건이 맞는 새 과업은 넣음 (2026-11-20)
   if(consult){ const keep=want.filter(id=>id==='tour' || id==='clergy' || id==='memocheck' || id==='remind'); want.length=0; want.push(...keep); }   // 예약상담이면 자동 과업은 사전답사 전산 예약 · 예약 메모 확인(2026-11-26)만 (손대지 않은 것은 아래에서 빠짐)
   mbMigrate();   // 예전 몽몽마방 과업(mbcall · mbmenu) → 몽몽마방 관련 과업 (새로 만들기 전에)
-  want.forEach(id=>{ if(!tasks.some(t=>t.id===id)) tasks.push({id, title:AUTO_TASKS[id], done:false, memo: id==='tour' ? tourMemo(rec) : '', ...(id==='tour' ? {memoTour:tourMemo(rec)} : {}), at:new Date().toISOString(), due:autoDue(id, rec), ...(id==='wkcheck' && editingId && rec.date && wkDone(rec.owner||savedOwner()||'', prevWeekThu(rec.date))[editingId] ? {done:true, doneAt:wkDone(rec.owner||savedOwner()||'', prevWeekThu(rec.date))[editingId]} : {})}); });   // 사전 답사 과업 메모 = 답사 정보
-  { const rm=tasks.find(t=>t.id==='remind' && !t.removed);   // 리마인드 날짜를 고치면 과업 마감도 따라감 · 끝낸 뒤에 날짜를 새로 잡으면 다시 열림 (직접 바꾼 마감은 그대로)
+  want.forEach(id=>{ if(!tasks.some(t=>t.id===id)) tasks.push({id, title:AUTO_TASKS[id], done:false, memo: id==='tour' ? tourMemo(rec) : id==='remind' ? remindMemo(rec) : '', ...(id==='remind' ? {memoAuto:1} : {}), ...(id==='tour' ? {memoTour:tourMemo(rec)} : {}), at:new Date().toISOString(), due:autoDue(id, rec), ...(id==='wkcheck' && editingId && rec.date && wkDone(rec.owner||savedOwner()||'', prevWeekThu(rec.date))[editingId] ? {done:true, doneAt:wkDone(rec.owner||savedOwner()||'', prevWeekThu(rec.date))[editingId]} : {})}); });   // 사전 답사 과업 메모 = 답사 정보
+  { const rm=tasks.find(t=>t.id==='remind' && !t.removed); if(rm && !rm.memo && !rm.memoAuto){ rm.memo=remindMemo(rec); rm.memoAuto=1; }   // 메모 = 고객 담당자 이름(연락처) — 처음 한 번만 채움 (2026-12-11 저녁 · 14-task-sim.js remindMemo)
+      // 리마인드 날짜를 고치면 과업 마감도 따라감 · 끝낸 뒤에 날짜를 새로 잡으면 다시 열림 (직접 바꾼 마감은 그대로)
     if(rm && want.includes('remind') && !rm.dueSet && rm.due!==rec.cancelRemind){ rm.due=rec.cancelRemind; if(rm.done){ rm.done=false; rm.doneAt=''; delete rm.manualDone; delete rm.doneBy; delete rm.autoDone; } } }
   if(typeof tcfgSubs==="function") tcfgSubs(tasks);
   if(typeof tcfgWhoApply==="function") tcfgWhoApply(tasks);   // 추후과업 메시지 관리의 담당 (2026-11-25)
@@ -3439,7 +3440,7 @@ function openRecord(r){
     const cs=splitContacts(r); Object.assign(rec,cs); Object.keys(cs).forEach(k=>{ if(cs[k]) touched.add(k); });
     nContacts=Math.max(1,nContactsOf(rec)); editingId=r.id; openedRaw=rawPick(r); openedObj=liveVals(r); mergeReset(r); noteLoad(r); memoOpened=r.note||'';
     const ph=parseHist(r); hist=ph.h; tasks=ph.tasks; tasksBase=tkCopy(ph.tasks||[]); erpList=ph.erp||[]; memos=ph.memos||[];
-    lockOwner=otherOwner(r); paintLock(); acquireEdit(r.id);   // 남이 담당인 예약: 잠금 (메모만)
+    lockOwner=otherOwner(r); paintLock(); acquireEdit(r.id); if(typeof ownAsk==='function') ownAsk(r.id);   // 남이 담당인 예약: 잠금 (메모만)
     renderContacts(); renderForm(); resetWarn(true); baseSnap=snap(); SID=Math.random().toString(36).slice(2); lastAuto=null; clearTimeout(autoT); renderHist(); paintDirty(); closeList(); window.scrollTo({top:0,behavior:"smooth"}); if(typeof pinScrollTop==="function") pinScrollTop();
     try{ heldOverlay(r.id); }catch(e){ console.warn('heldOverlay', e); }   // 연결이 끊긴 사이 저장했다가 겹쳐서 못 올린 내 수정이 있으면 다시 얹음 (18-merge.js)
     setTimeout(()=>syncSavedTasks(r.id), 1200);   // 화면에서 저절로 바뀐 과업 상태를 저장된 예약에도 (나의 할일 · 대시보드가 같게)
@@ -3464,23 +3465,24 @@ const memoTaskList = () => { const own=String(rec.owner||'').trim(), A=(memos||[
   return L.length && typeof memoLi==='function' ? `<ul class="tk-memos">${L.map(m=>memoLi(m,true)).join('')}</ul>` : ''; };
 // 취소 리마인드 규칙 (추후과업 메시지 관리 「일정 변경으로 취소 · 다시 연락할 날」을 열면 보임 · js/taskcfg.js) — 규칙을 바꾸면 이 글도 같이
 const REMIND_RULES = `■ 무엇
-  예약을 「예약취소」로 바꾸면서 사유에 「일정 변경」을 넣으면 리마인드 날짜를 꼭 고르게 됨
-  그 날짜가 되면 그 예약의 영업 담당에게 이 과업이 생김 (다시 연락해 새 일정을 여쭘)
+  예약을 「예약취소」로 바꿀 때 사유 아래 「리마인드 날짜」를 넣으면 생기는 과업 (다시 연락해 새 일정을 여쭘)
+  어느 사유든 날짜를 넣을 수 있고, 사유에 「일정 변경」이 들어가면 날짜를 꼭 골라야 함
 
 ■ 언제 보이나
-  리마인드 날짜가 되기 전에는 나의 할일 · 첫 화면 · 과업 알림에 보이지 않음 (그 예약을 열면 추후 과업 칸에는 날짜와 함께 보임)
-  리마인드 날짜가 된 날부터 끝낼 때까지 보임 (방문일이 30일 넘게 지난 예약이어도 보임)
+  날짜를 넣어 취소한 때부터 끝낼 때까지 — 마감 = 리마인드 날짜 (방문일이 30일 넘게 지난 예약이어도 보임)
+  나의 할일 「단체예약」 · 첫 화면 「단체 고객 응대」에는 바로 보이고, 「오늘까지」에는 그 날짜가 되면 올라옴
 
 ■ 누구에게
   그 예약의 영업 담당 (메시지 관리에서 담당을 정하면 그 사람)
-  영업 담당이 없거나, 멤버관리에서 없어진 사람이면 첫 화면 「공통 업무」에 보임
+  영업 담당이 멤버관리에서 없어진 사람이면 첫 화면 「단체 고객 응대」에 「담당 없음」으로 보이고,
+  그 예약을 처음 여는 사람에게 「내가 담당」 · 「다른 사람 지정」을 물음
+
+■ 메모
+  과업 메모에 그 예약의 담당자 이름(연락처)이 저절로 들어감 (영업 담당이 없어진 사람이면 「전 영업 담당 ○○」도)
 
 ■ 날짜를 고치거나 취소를 되돌리면
   취소한 예약에서 「사유: …」를 눌러 리마인드 날짜를 고치면 과업 마감도 그 날짜로 바뀜 (이미 끝낸 과업은 다시 열림)
-  사유에서 「일정 변경」을 빼거나 다른 단계로 되살리면 날짜가 지워지고 과업도 빠짐 (이미 끝냈거나 메모를 적은 과업은 기록으로 남음)
-
-■ 끝내기
-  과업을 체크하면 완료 · 과업의 단추를 누르면 그 예약이 열림`;
+  날짜를 지우거나 다른 단계로 되살리면 과업도 빠짐 (이미 끝냈거나 메모를 적은 과업은 기록으로 남음)`;
 // 예약 메모 확인 규칙 (추후과업 메시지 관리 「예약 메모 확인」을 열면 보임 · js/taskcfg.js) — 규칙을 바꾸면 이 글도 같이
 const MEMOCHECK_RULES = `■ 무엇
   영업 담당이 아닌 사람이 남의 단체예약에서 예약 메모를 고쳐 저장하면, 그 예약의 영업 담당에게 「예약 메모 확인」 과업이 생김
@@ -4325,7 +4327,7 @@ function openCancel(){
   $('#cancelChips').innerHTML = CANCEL_REASONS.map(c=>`<button type="button" class="chip" data-cr="${esc(c)}">${esc(c)}</button>`).join('');
   $('#cancelWhy').value = rec.cancelWhy||''; { const p=$('#cancelRm'); p.min=todayYmd(); p.value=rec.cancelRemind||''; SY.dateBox(p, {bad:m=>toast(m), ph:'날짜 고르기'}); SY.syncDates($('#cancelModal')); } cancelRmPaint();
   $('#cancelModal').hidden=false; setTimeout(()=>$('#cancelWhy').focus(), 0); }
-function cancelRmPaint(){ $('#cancelRmRow').hidden = !CANCEL_REMIND.test($('#cancelWhy').value); }
+function cancelRmPaint(){ $('#cancelRmReq').hidden = !CANCEL_REMIND.test($('#cancelWhy').value); }   // 날짜 줄은 늘 보임 · 「일정 변경」이면 꼭(*) (2026-12-11 저녁 운영팀 「어떠한 사유를 누르던 리마인드 날짜를 넣을 수 있게 · 일정 변경은 필수」)
 $('#cancelWhy').addEventListener('input', cancelRmPaint);
 $('#cancelChips').addEventListener('click', e=>{ const c=e.target.closest('[data-cr]'); if(!c) return; const t=$('#cancelWhy'); t.value = c.dataset.cr==='기타' ? t.value : (t.value.trim() ? t.value.trim()+' · ' : '')+c.dataset.cr; cancelRmPaint();
   if(c.dataset.cr==='일정 변경' && !$('#cancelRm').value){ const x=$('#cancelRmRow .dtxt'); if(x){ x.focus(); return; } }   // 일정 변경 → 바로 리마인드 날짜로
@@ -4333,7 +4335,7 @@ $('#cancelChips').addEventListener('click', e=>{ const c=e.target.closest('[data
 $('#cancelNo').onclick=()=>{ $('#cancelModal').hidden=true; };
 $('#cancelOk').onclick=()=>{ const v=$('#cancelWhy').value.trim().replace(/\s*\n+\s*/g,' · ');
   if(!v){ toast('취소 사유를 적어 주세요.'); $('#cancelWhy').focus(); return; }
-  const rm = CANCEL_REMIND.test(v) ? $('#cancelRm').value : '';
+  const rm = $('#cancelRm').value;   // 어느 사유든 날짜를 넣으면 리마인드 과업 · 「일정 변경」만 꼭
   if(CANCEL_REMIND.test(v) && !rm){ toast('리마인드 날짜를 골라 주세요.'); $('#cancelRmRow .dtxt')?.focus(); return; }
   if(rm && rm<todayYmd() && rm!==rec.cancelRemind){ toast('리마인드 날짜는 오늘부터 고를 수 있습니다.'); $('#cancelRmRow .dtxt')?.focus(); return; }
   $('#cancelModal').hidden=true; rec.cancelWhy=v.replace(/\s\/\s/g,' · '); touched.add('cancelWhy');
@@ -4682,12 +4684,17 @@ function simTasks(r){
 // 예약 메모 확인 (2026-11-26): 예약상담 · 예약취소 예약도 영업 담당이 아닌 사람이 고친 안 읽은 메모가 있으면 과업이 뜸 (열었을 때와 같게 simTasks 로 계산)
 const recMemoNew = r => { const own=ownerOf(r); return parseHist(r).memos.some(m=>m && !m.seen && m.by && m.by!==own); };
 // 취소 리마인드 (2026-12-11): 예약취소 + 비고 칸 「취소 리마인드 날짜」가 있는 예약 → 그 날짜가 된 날부터 과업 「remind」 하나 (열지 않은 예약 · 저장된 과업이 아직 없어도)
-//  날짜 전에는 나의 할일 · 첫 화면 · 알림에 안 나옴 (remindShown) · 방문일이 30일 넘게 지난 예약이어도 나옴 (taskRecActive)
+//  (처음엔 날짜 전에는 안 나오게 했다가 같은 날 저녁 바로 나오게 바꿈 — remindShown) · 방문일이 30일 넘게 지난 예약이어도 나옴 (taskRecActive)
 const remindDate = r => /취소 리마인드 \d{4}-/.test(String(r.memo||'')) && stageOfRec(r)==='예약취소' ? (unpackExtra(r).cancelRemind||'') : '';
-const remindShown = t => t.id!=='remind' || taskDue(t)<=todayYmd();
+const remindShown = t => true;   // 2026-12-11 저녁: 날짜 전에도 보임 (운영팀 「첫 화면이랑 나의 할일 단체예약에도 안 떠」 — 처음엔 리마인드 날짜가 된 날부터만 보였음 · 마감 = 그 날짜라 「오늘까지」에는 그날 올라옴)
+// 리마인드 과업의 메모 = 고객 담당자 이름(연락처) · 영업 담당이 멤버관리에서 없어진 사람이면 「전 영업 담당 ○○」도 (2026-12-11 저녁 운영팀 「메모에 전담당자 성함(연락처)」) — r = 열어 둔 rec(c0_name …) 또는 저장된 줄(contact · phone)
+function remindMemo(r){ const c = r && (r.c0_name!==undefined || r.c0_phone!==undefined) ? r : splitContacts(r||{}), nm=String(c.c0_name||'').trim(), ph=String(c.c0_phone||'').trim(), o=ownerOf(r||{});
+  const gone = o && typeof MEMBER_NAMES!=='undefined' && SY.gone([o], MEMBER_NAMES) ? `전 영업 담당 ${o}` : '';
+  return [nm || ph ? `담당자 ${nm}${ph ? (nm ? ' ' : '')+'('+ph+')' : ''}` : '', gone].filter(Boolean).join(' · '); }
 function remindOf(r){ const d=remindDate(r); if(!d || (typeof tcfgOf==='function' && (tcfgOf('remind')||{}).off)) return [];
   const st=parseHist(r).tasks.find(t=>t.id==='remind'); if(st && st.removed) return [];
   const t={...(st||{id:'remind', done:false, at:r.saved}), title:(st && st.titleSet && st.title) || AUTO_TASKS.remind}; if(!t.dueSet) t.due=d; if(!t.dueSet && st && st.done && st.due!==d){ t.done=false; t.doneAt=''; }   // 날짜를 새로 잡았으면 다시 열림 (syncAutoTasks 와 같게)
+  if(!t.memo && !t.memoAuto) t.memo=remindMemo(r);   // 아직 저장된 메모가 없으면 보일 때 채움 (저장은 그 예약을 열어 고칠 때)
   if(typeof tcfgWhoApply==='function') tcfgWhoApply([t]);
   return [t].filter(remindShown).map(x=>({...x, due:taskDue(x)})); }
 function tasksOf(r){
@@ -4979,6 +4986,36 @@ document.addEventListener('sy-teams', ()=>{ if(!editingId) return; const r=(cach
   lockOwner=o; paintLock(); if(typeof renderTasks==='function') renderTasks(); });
 function notMineMsg(r){ const o=otherOwner(r); if(o){ toast(`${o}님 담당 예약이라 고치거나 지울 수 없습니다. 예약을 열어 메모로 남겨 주세요.`); return true; } return false; }
 const memoLi = (m, own) => `<li class="${own && !m.seen ? 'new' : ''}"><small>${esc(fmt(m.t))} · <b>${esc(m.by||'')}</b>${own ? (m.seen ? ' · 확인함' : ' · <b style="color:var(--red)">새 메모</b>') : ''}</small><br>${esc(String(m.text||'').replace(/^(?:통화|예약) 메모를 남겼습니다 —\n/,'')).replace(/\n/g,'<br>')}</li>`;   // 「예약 메모를 남겼습니다 —」 멘트는 뺌 (2026-11-27 운영팀 · 새로 남기는 메모에는 안 붙이고, 앞서 저장된 것은 보일 때만 뗌)
+// ===================== 영업 담당이 멤버관리에서 없어진 예약: 여는 사람에게 담당을 물음 (2026-12-11 저녁 운영팀) =====================
+//  「담당 없음이 되면 처음으로 거기에 접속한 사람에게 지금 담당이 없는데 너로 해도 되는지 · 자신으로 하기 vs 남 지정하기」
+//  goneOwner(r) = 영업 담당이 지금 멤버 목록에 없으면 그 이름 (멤버 목록을 못 받았으면 '') · 정하기 전까지는 예전처럼 「남이 담당인 예약」으로 잠겨 있음(× 로 닫으면 그대로 · 다음에 여는 사람에게 다시 물음)
+//  정하면 owner 만 바꿔 저장(store.patch · 수정 기록 「[담당 지정] …」) → 다시 열어 잠금이 풀림 · 나의 할일만 · 과업 알림 창 · 예약 현황 공유에서는 묻지 않음
+function goneOwner(r){ const o=ownerOf(r||{}); return o && MEMBER_NAMES.length && SY.gone([o], MEMBER_NAMES) ? o : ''; }
+let ownAskId='';
+async function ownAsk(id){ if(MY_ONLY || ALERT_WIN || BOOK_ONLY || !savedOwner()) return; await loadMemberNames();
+  const r=(cache||[]).find(x=>x.id===id), was=goneOwner(r); if(!r || editingId!==id || !was) return; const me=savedOwner();
+  let m=document.getElementById('ownAsk');
+  if(!m){ m=document.createElement('div'); m.id='ownAsk'; m.className='modal'; m.hidden=true;
+    m.innerHTML='<section class="panel ask-box" role="dialog" aria-modal="true" aria-labelledby="ownAskT" tabindex="-1"><h2 id="ownAskT">담당이 없는 예약입니다</h2><button type="button" class="win-x" id="ownAskX" title="닫기" aria-label="닫기">×</button><p class="ask-msg" id="ownAskMsg"></p><div class="own-ask-pick" id="ownAskPick" hidden><select class="sy-sel" id="ownAskSel" aria-label="영업 담당"></select></div><div class="ask-btns"><button type="button" class="btn" id="ownAskOther">다른 사람 지정</button><button type="button" class="btn primary" id="ownAskMe">내가 담당</button></div></section>';
+    document.body.appendChild(m); m.querySelector('#ownAskX').onclick=()=>{ m.hidden=true; };
+    document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !m.hidden){ e.preventDefault(); m.hidden=true; } });
+    m.querySelector('#ownAskMe').onclick=()=>ownAskSet(savedOwner());
+    m.querySelector('#ownAskOther').onclick=()=>{ const pk=m.querySelector('#ownAskPick'), sel=m.querySelector('#ownAskSel');
+      if(pk.hidden){ pk.hidden=false; m.querySelector('#ownAskOther').textContent='이 사람으로 지정'; sel.focus(); return; }
+      if(!sel.value){ toast('영업 담당을 골라 주세요.'); sel.focus(); return; } ownAskSet(sel.value); }; }
+  ownAskId=id; m.querySelector('#ownAskMsg').innerHTML=`전 담당 <b>${esc(was)}</b>님은 멤버관리에 없습니다. 이 예약의 영업 담당을 <b>${esc(me)}</b>님으로 할까요?`;
+  { const T=SY.teamPick(MEMBER_NAMES.filter(n=>n!==me), ''); m.querySelector('#ownAskSel').innerHTML='<option value="">담당 고르기</option>'+T.names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+T.more; }
+  m.querySelector('#ownAskPick').hidden=true; m.querySelector('#ownAskOther').textContent='다른 사람 지정'; m.hidden=false; m.querySelector('.ask-box').focus(); }
+async function ownAskSet(who){ const id=ownAskId, m=document.getElementById('ownAsk'), r=(cache||[]).find(x=>x.id===id); if(!r || !who) return; const was=ownerOf(r), now=new Date().toISOString();
+  m.querySelectorAll('button').forEach(b=>b.disabled=true);
+  try{ const build = r => { const ph=parseHist(r); ph.h.push({t:now, by:savedOwner()||'', what:`[담당 지정] 영업 담당 ${was}(멤버관리에 없음) → ${who}`});
+      { const ex=`전 영업 담당 ${was}`, rd=remindDate(r); let t=(ph.tasks||[]).find(x=>x.id==='remind');   // 리마인드 과업 메모에 전 담당 이름을 남김 (담당을 바꾼 뒤에도 보이게)
+        if(!t && rd){ t={id:'remind', title:AUTO_TASKS.remind, done:false, at:now, due:rd, memo:'', memoAuto:1}; (ph.tasks=ph.tasks||[]).push(t); }
+        if(t && !t.removed){ if(!t.memo) t.memo=remindMemo(r); if(!String(t.memo).includes(ex)) t.memo=[t.memo, ex].filter(Boolean).join(' · '); t.memoAuto=1; } }
+      return {...r, owner:who, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now}; };
+    const item=await store.patch(id, build); m.hidden=true; if(editingId===id) openRecord((cache||[]).find(x=>x.id===id)||item); toast('영업 담당을 정했습니다.'); }
+  catch(e){ toast('저장하지 못했습니다: '+(e && (e.code||e.message)||'')); }
+  finally{ m.querySelectorAll('button').forEach(b=>b.disabled=false); } }
 // ===================== 같은 예약을 두 PC(창)에서 동시에 고치지 않기 =====================
 // 예약을 열면 서버에 '고치는 중'(lock)을 잡고 1분마다 연장. 이미 다른 창이 잡고 있으면 읽기 전용(editLockBy)으로 열고 30초마다 다시 확인
 // → 풀리면 최신 기록을 받아 다시 열어 고칠 수 있게. 다른 예약을 열거나 새 통화 · 화면을 닫으면 풀어 줌. 서버가 예전 버전이면 아무것도 막지 않음

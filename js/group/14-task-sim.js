@@ -40,12 +40,17 @@ function simTasks(r){
 // 예약 메모 확인 (2026-11-26): 예약상담 · 예약취소 예약도 영업 담당이 아닌 사람이 고친 안 읽은 메모가 있으면 과업이 뜸 (열었을 때와 같게 simTasks 로 계산)
 const recMemoNew = r => { const own=ownerOf(r); return parseHist(r).memos.some(m=>m && !m.seen && m.by && m.by!==own); };
 // 취소 리마인드 (2026-12-11): 예약취소 + 비고 칸 「취소 리마인드 날짜」가 있는 예약 → 그 날짜가 된 날부터 과업 「remind」 하나 (열지 않은 예약 · 저장된 과업이 아직 없어도)
-//  날짜 전에는 나의 할일 · 첫 화면 · 알림에 안 나옴 (remindShown) · 방문일이 30일 넘게 지난 예약이어도 나옴 (taskRecActive)
+//  (처음엔 날짜 전에는 안 나오게 했다가 같은 날 저녁 바로 나오게 바꿈 — remindShown) · 방문일이 30일 넘게 지난 예약이어도 나옴 (taskRecActive)
 const remindDate = r => /취소 리마인드 \d{4}-/.test(String(r.memo||'')) && stageOfRec(r)==='예약취소' ? (unpackExtra(r).cancelRemind||'') : '';
-const remindShown = t => t.id!=='remind' || taskDue(t)<=todayYmd();
+const remindShown = t => true;   // 2026-12-11 저녁: 날짜 전에도 보임 (운영팀 「첫 화면이랑 나의 할일 단체예약에도 안 떠」 — 처음엔 리마인드 날짜가 된 날부터만 보였음 · 마감 = 그 날짜라 「오늘까지」에는 그날 올라옴)
+// 리마인드 과업의 메모 = 고객 담당자 이름(연락처) · 영업 담당이 멤버관리에서 없어진 사람이면 「전 영업 담당 ○○」도 (2026-12-11 저녁 운영팀 「메모에 전담당자 성함(연락처)」) — r = 열어 둔 rec(c0_name …) 또는 저장된 줄(contact · phone)
+function remindMemo(r){ const c = r && (r.c0_name!==undefined || r.c0_phone!==undefined) ? r : splitContacts(r||{}), nm=String(c.c0_name||'').trim(), ph=String(c.c0_phone||'').trim(), o=ownerOf(r||{});
+  const gone = o && typeof MEMBER_NAMES!=='undefined' && SY.gone([o], MEMBER_NAMES) ? `전 영업 담당 ${o}` : '';
+  return [nm || ph ? `담당자 ${nm}${ph ? (nm ? ' ' : '')+'('+ph+')' : ''}` : '', gone].filter(Boolean).join(' · '); }
 function remindOf(r){ const d=remindDate(r); if(!d || (typeof tcfgOf==='function' && (tcfgOf('remind')||{}).off)) return [];
   const st=parseHist(r).tasks.find(t=>t.id==='remind'); if(st && st.removed) return [];
   const t={...(st||{id:'remind', done:false, at:r.saved}), title:(st && st.titleSet && st.title) || AUTO_TASKS.remind}; if(!t.dueSet) t.due=d; if(!t.dueSet && st && st.done && st.due!==d){ t.done=false; t.doneAt=''; }   // 날짜를 새로 잡았으면 다시 열림 (syncAutoTasks 와 같게)
+  if(!t.memo && !t.memoAuto) t.memo=remindMemo(r);   // 아직 저장된 메모가 없으면 보일 때 채움 (저장은 그 예약을 열어 고칠 때)
   if(typeof tcfgWhoApply==='function') tcfgWhoApply([t]);
   return [t].filter(remindShown).map(x=>({...x, due:taskDue(x)})); }
 function tasksOf(r){
