@@ -1,6 +1,6 @@
-// ▣ js/personal/06-ment.js — 전화응대 멘트(찾기 · 체크 → 추후 과업) · 머리줄 「알림」 → 알림 관리 창
-// ===== 전화응대 멘트 (2026-12-05 · 운영팀 「추후과업 아래에 전화응대 멘트 · 어떤 멘트를 체크하면 바로 추후과업에 반영 · 검색하고 체크 · 1개 이상 · 과업마다 넣을 추후과업은 알림에」) =====
-//  목록 = 전화응대 멘트 화면과 같은 자료(기록 줄 mentdb · 같이 받는 목록에서 읽음 · 멘트 화면에서 고치면 여기에도) · 찾기 칸 + 체크 칸
+// ▣ js/personal/06-ment.js — 고객 응대 멘트(찾기 · 체크 → 추후 과업) · 머리줄 「알림」 → 알림 관리 창
+// ===== 고객 응대 멘트 (2026-12-05 · 운영팀 「추후과업 아래에 고객 응대 멘트 · 어떤 멘트를 체크하면 바로 추후과업에 반영 · 검색하고 체크 · 1개 이상 · 과업마다 넣을 추후과업은 알림에」) =====
+//  목록 = 고객 응대 멘트 화면과 같은 자료(기록 줄 mentdb · 같이 받는 목록에서 읽음 · 멘트 화면에서 고치면 여기에도) · 찾기 칸 + 체크 칸
 //  체크 → 이 고객(통화)의 추후 과업 하나 {ment:멘트 id, auto:1, list:'@personal'} · 체크를 풀면 그 멘트의 안 끝난 과업을 뺌 · 체크 상태 = 그 멘트 과업이 이 통화에 있나
 //  멘트마다 넣을 과업 = 머리줄 「알림」 창 「멘트 과업」(이름 · 마감 · 담당 — 비우면 「멘트 이름 메시지 전송」 · 그날 · 통화 담당) → 공통 업무 설정 줄 commondb 의 mentTask {멘트 id: {title, due, who}}
 //   due = '0' 그날 · '1' · '2' · '3' · '7' 며칠 뒤 · 'v' 방문 일시 · 'v-1' 그 하루 전 (방문 일시가 비면 그날) · 자동 알림 SY_AUTO 'mentask' (꺼 두면 체크해도 과업이 안 생김)
@@ -28,7 +28,7 @@ window.addEventListener('storage', e=>{ if(!/(^|:)sy_ment_cache$/.test(String(e.
   const v=SY.readJSON('sy_ment_cache', null); if(Array.isArray(v)){ mentItems=v; mentPaint(); if(mentAlW && !mentAlW.root.hidden) mentAlRows(); } });
 $('#mentList').addEventListener('change', e=>{ const c=e.target.closest('[data-mck]'); if(!c) return; const id=c.dataset.mck, m=mentItems.find(x=>x.id===id); if(!m) return;
   if(c.checked){
-    if(!SY_AUTO.isOn('mentask')){ c.checked=false; toast('전화응대 멘트 과업 알림이 꺼져 있습니다 (머리줄 「알림」).'); return; }
+    if(!SY_AUTO.isOn('mentask')){ c.checked=false; toast('고객 응대 멘트 과업 알림이 꺼져 있습니다 (머리줄 「알림」).'); return; }
     const C=mentCfg()[id]||{}; if(C.off){ c.checked=false; toast('추후 과업이 없는 멘트입니다 (머리줄 「알림」 › 「멘트 과업」).'); return; }
     const title=String(C.title||'').trim()||mentDefT(m), due=mentDue(C.due);
     const t={id:SY.newId('m'), title, done:false, memo:'', at:new Date().toISOString(), due, by:user.name||'', auto:1, ment:id, list:SY_AUTO.listOf('mentask')};
@@ -96,7 +96,7 @@ async function mentAlSave(){ const S=mentAlW.root.querySelector('[data-mtsave]')
       const j=await SY.list(), all=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]), it=all.find(x=>x.id==='commondb' && !x.deleted)||null;
       let h={}; try{ h=JSON.parse((it && it.history)||'{}')||{}; }catch(_){}
       const mt={...(h.mentTask||{})}; ids.forEach(k=>{ if(want[k]) mt[k]=want[k]; else delete mt[k]; });
-      const now=new Date().toISOString(), me=user.name||'', what=`전화응대 멘트 과업 ${ids.length}개 고침 (개인고객 응대)`;
+      const now=new Date().toISOString(), me=user.name||'', what=`고객 응대 멘트 과업 ${ids.length}개 고침 (개인고객 응대)`;
       const item={...(it||{}), id:'commondb', callType:(it && it.callType)||'공통업무설정', saved:(it && it.saved)||now, takenBy:(it && it.takenBy)||me, owner:'', summary:`공통 업무 알림 · ${what}`.slice(0,120),
         history:JSON.stringify({...h, mentTask:mt, log:[...(Array.isArray(h.log) ? h.log : []), {at:now, by:me, what}].slice(-200)})};
       delete item.date; delete item.org;
