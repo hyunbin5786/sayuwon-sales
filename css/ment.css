@@ -1,4 +1,4 @@
-/* ===== 고객 응대 보조 · 전화응대 멘트 (ment.html, 2026-11-18) ===== */
+/* ===== 고객 응대 보조 · 고객 응대 멘트 (ment.html, 2026-11-18) ===== */
 .b-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .b-head h2{margin:0;font:600 var(--fs-18) var(--serif)}
 .b-tools{margin-left:auto;display:flex;gap:8px;align-items:center}

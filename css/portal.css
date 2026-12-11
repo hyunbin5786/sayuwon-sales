@@ -26,6 +26,9 @@ main{max-width:1280px;margin:0 auto;padding:40px 16px}
 .login label{display:block;font-size:var(--fs-12-5);color:var(--muted);margin:12px 0 4px}
 .login input{width:100%;height:42px;border:1px solid var(--line);border-radius:var(--r-8);padding:0 12px;font:var(--fs-15) var(--sans);background:var(--white);color:var(--ink)}
 .login input:focus{outline:none;border-color:var(--pine)}
+/* 「로그인 정보 기억하기」 (2026-12-11): 체크하고 로그인하면 이 브라우저가 이름 · 번호를 기억해 다음에 채워 둠 (sy_login_keep · js/portal/01) */
+.login label.login-keep{display:flex;align-items:center;gap:8px;margin:14px 0 0;font-size:var(--fs-13);color:var(--ink);cursor:pointer}
+.login label.login-keep input{width:18px;height:18px;flex:none;margin:0;padding:0;accent-color:var(--pine)}
 .login .err{color:var(--red);font-size:var(--fs-12-5);min-height:18px;margin:8px 0 0}
 .btn-main{width:100%;margin-top:14px;border:0;background:var(--pine);color:var(--white);font:700 var(--fs-15) var(--sans);cursor:pointer}
 .btn-main:hover{filter:brightness(1.08)}

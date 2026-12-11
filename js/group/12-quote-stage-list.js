@@ -231,7 +231,7 @@ function openCancel(){
   $('#cancelChips').innerHTML = CANCEL_REASONS.map(c=>`<button type="button" class="chip" data-cr="${esc(c)}">${esc(c)}</button>`).join('');
   $('#cancelWhy').value = rec.cancelWhy||''; { const p=$('#cancelRm'); p.min=todayYmd(); p.value=rec.cancelRemind||''; SY.dateBox(p, {bad:m=>toast(m), ph:'날짜 고르기'}); SY.syncDates($('#cancelModal')); } cancelRmPaint();
   $('#cancelModal').hidden=false; setTimeout(()=>$('#cancelWhy').focus(), 0); }
-function cancelRmPaint(){ $('#cancelRmRow').hidden = !CANCEL_REMIND.test($('#cancelWhy').value); }
+function cancelRmPaint(){ $('#cancelRmReq').hidden = !CANCEL_REMIND.test($('#cancelWhy').value); }   // 날짜 줄은 늘 보임 · 「일정 변경」이면 꼭(*) (2026-12-11 저녁 운영팀 「어떠한 사유를 누르던 리마인드 날짜를 넣을 수 있게 · 일정 변경은 필수」)
 $('#cancelWhy').addEventListener('input', cancelRmPaint);
 $('#cancelChips').addEventListener('click', e=>{ const c=e.target.closest('[data-cr]'); if(!c) return; const t=$('#cancelWhy'); t.value = c.dataset.cr==='기타' ? t.value : (t.value.trim() ? t.value.trim()+' · ' : '')+c.dataset.cr; cancelRmPaint();
   if(c.dataset.cr==='일정 변경' && !$('#cancelRm').value){ const x=$('#cancelRmRow .dtxt'); if(x){ x.focus(); return; } }   // 일정 변경 → 바로 리마인드 날짜로
@@ -239,7 +239,7 @@ $('#cancelChips').addEventListener('click', e=>{ const c=e.target.closest('[data
 $('#cancelNo').onclick=()=>{ $('#cancelModal').hidden=true; };
 $('#cancelOk').onclick=()=>{ const v=$('#cancelWhy').value.trim().replace(/\s*\n+\s*/g,' · ');
   if(!v){ toast('취소 사유를 적어 주세요.'); $('#cancelWhy').focus(); return; }
-  const rm = CANCEL_REMIND.test(v) ? $('#cancelRm').value : '';
+  const rm = $('#cancelRm').value;   // 어느 사유든 날짜를 넣으면 리마인드 과업 · 「일정 변경」만 꼭
   if(CANCEL_REMIND.test(v) && !rm){ toast('리마인드 날짜를 골라 주세요.'); $('#cancelRmRow .dtxt')?.focus(); return; }
   if(rm && rm<todayYmd() && rm!==rec.cancelRemind){ toast('리마인드 날짜는 오늘부터 고를 수 있습니다.'); $('#cancelRmRow .dtxt')?.focus(); return; }
   $('#cancelModal').hidden=true; rec.cancelWhy=v.replace(/\s\/\s/g,' · '); touched.add('cancelWhy');
@@ -442,7 +442,8 @@ $('#fixOk').onclick=async ()=>{
   const r=cache.find(x=>x.id===fixId); if(!r){ closeFix(); return; }
   if(editingId===r.id && baseSnap && diffSnap(baseSnap, snap()).length){ toast('이 예약을 지금 고치는 중입니다. 먼저 저장한 뒤 수정해 주세요.'); return; }
   const now=new Date().toISOString(), why = /^기타/.test(reason) ? note : reason + (note ? ` · ${note}` : '');
-  const build = r => { const ph=parseHist(r), x=unpackExtra(r);   // 최신 기록에 이 고침만 (그사이 다른 저장이 있었으면 그 위에 다시 · 2026-12-10 store.patch)
+  const exWas = cur.owner!==fixBase.owner ? (fixBase.owner||'') : '', exPhone = exWas ? await exOwnerPhone(exWas) : '';   // 영업 담당을 바꾸면 리마인드 과업 메모에 「전 영업 담당 이름 (연락처)」 (2026-12-11 · exOwnerNote)
+  const build = r => { const ph=parseHist(r), x=unpackExtra(r); if(exWas) exOwnerNote(ph, r, exWas, exPhone, now);   // 최신 기록에 이 고침만 (그사이 다른 저장이 있었으면 그 위에 다시 · 2026-12-10 store.patch)
   // 전산 등록
   const ex={...r, ...x};
   if(cur.erp!==fixBase.erp){ ex.erp = cur.erp ? (x.erp || '목록에서 수정') : ''; const t=ph.tasks.find(t=>t.id==='erp'); if(t){ t.done=!!cur.erp; t.doneAt=cur.erp?now:''; } }

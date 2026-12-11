@@ -36,6 +36,14 @@ html.smenu-open{overflow:hidden}
 /* 휴대폰 좌우 밀림 막기 (2026-12-03 · 헌법 다섯 「좌우 스크롤 절대 없음」): ① 띄어쓰기 없는 긴 글(주소 · 메일 · 긴 숫자)은 칸 끝에서 줄을 바꿈(넘칠 때만 · 보통 글은 그대로) ② 그래도 넘치는 것이 생기면 마지막 안전장치로 화면 폭 밖을 잘라 냄 — clip 은 스크롤 상자를 만들지 않아 머리줄(sticky)이 그대로 붙어 있음(hidden 은 깨짐) · 넓은 표는 각 화면의 .tw 상자 안에서만 옆으로 넘김 · 핀치 확대는 그대로 */
 /*  html 은 hidden(오래된 아이폰 사파리도 아는 값 · html 의 값은 화면 전체로 옮겨 가 html 자체가 스크롤 상자가 되지 않음 → sticky 그대로) · body 는 clip(hidden 이면 body 가 스크롤 상자가 돼 sticky 가 깨짐). 이것으로 아이폰이 처음 열 때 넓은 내용에 맞춰 화면을 축소해 보이던 것도 막음 */
 @media (max-width:700px){ html{overflow-x:hidden} body{overflow-x:clip;overflow-wrap:break-word} }
+/* 휴대폰 팝업은 화면 가운데 (2026-12-11 운영팀 「모바일에서 팝업이 뜰 때에는 항상 화면 중앙 · 다른 곳도 모두」 · 헌법 스물여덟)
+   만드는 법: 할 일 없음 — 창 바깥 가림(.modal · .pmodal · .mn-modal · .cm-modal · .wx-pop)에 창 상자를 넣으면 폭 700 아래에서 저절로 위아래 · 좌우 가운데.
+   PC 에서 위쪽에 붙여 띄우던 창도 휴대폰에서는 가운데 · 화면보다 긴 창은 위에서부터 보이고 가림 안에서 스크롤(위아래 여백 auto — 가운데 맞춤으로 위가 잘리지 않게) · 화면 가득 쓰는 창(.sy-setwin 설정 창 등 가림에 여백이 없는 것)은 그대로.
+   새 가림 이름을 만들면 여기 :is(…) 에 더한다 — 화면 CSS 에 휴대폰 팝업 자리를 따로 적지 않는다. */
+@media (max-width:700px){
+  :is(.modal,.pmodal,.mn-modal,.cm-modal,.wx-pop):not(:has(> .sy-setwin)){padding-top:max(16px,env(safe-area-inset-top,0px));padding-bottom:max(16px,env(safe-area-inset-bottom,0px))}
+  :is(.modal,.pmodal,.mn-modal,.cm-modal,.wx-pop) > :not(.sy-setwin){margin-top:auto;margin-bottom:auto}
+}
 /* 아이폰 입력 칸 글자 16 (2026-12-03): 아이폰 사파리는 글자가 16px 보다 작은 칸을 누르면 화면을 저절로 확대해 좌우로 밀림 → 아이폰(사파리 · -webkit-touch-callout 을 아는 곳)의 휴대폰 폭에서만 입력 칸 글자를 16 으로. 핀치 확대는 그대로 · PC · 안드로이드는 그대로 */
 @supports (-webkit-touch-callout:none){ @media (max-width:700px){ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=button]):not([type=submit]),select,textarea{font-size:var(--fs-16) !important} } }
 @media (max-width:520px){header .smenu-btn span{display:none}}

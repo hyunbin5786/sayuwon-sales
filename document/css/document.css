@@ -192,7 +192,26 @@ header.top{display:flex; align-items:flex-end; justify-content:space-between; ga
 .cattable td{padding:4px 6px; border-bottom:1px solid var(--line); vertical-align:middle}
 .cattable input, .cattable select{width:100%; padding:5px 6px; border:1px solid var(--yellow-79); border-radius:var(--r-5); background:var(--card); font-size:var(--fs-12-5)}
 .cattable input[type=checkbox]{width:auto}
-.cattable select.form-both{-webkit-appearance:none; appearance:none}   /* 발급 「사유원+신라」(과세 · 비과세로 나뉘는 품목 · 고를 수 없음): 화살표 없이 글자가 다 보이게 */
+.cattable select.form-auto{-webkit-appearance:none; appearance:none}   /* 발급(과세 · 비과세에서 저절로 · 고를 수 없음): 화살표 없이 글자가 다 보이게 */
+.cat-thq{display:inline-flex; align-items:center; gap:5px}
+/* 품목 직접 추가 팝업 (#cat-addbox · 품목 관리 창 위에 뜸) */
+.catadd{position:fixed; inset:0; z-index:60; background:var(--black-a40); display:flex; align-items:center; justify-content:center; padding:16px}
+.catadd[hidden]{display:none}
+.cataddbox{background:var(--card); color:var(--ink); border-radius:var(--r-12); width:min(520px,100%); max-height:calc(100vh - 32px); overflow:auto; box-shadow:var(--shadow-5)}
+.cataddhead{display:flex; gap:8px; align-items:center; padding:14px 16px; border-bottom:1px solid var(--line)}
+.cataddhead h2{margin:0; flex:1; font:600 var(--fs-16) var(--serif)}
+.cataddbody{display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:16px}
+.cataddbody label{display:flex; flex-direction:column; gap:5px; min-width:0; font-size:var(--fs-12-5); color:var(--muted)}
+.cataddbody .ca-wide{grid-column:1 / -1}
+.cataddbody input[type=text], .cataddbody select{width:100%; min-height:var(--field-h); padding:5px 8px; border:1px solid var(--yellow-79); border-radius:var(--r-6); background:var(--card); color:var(--ink); font:var(--fs-13) var(--sans)}
+.cataddbody input.num{text-align:right}
+.cataddbody input[readonly]{background:var(--card-2); color:var(--muted)}
+.cataddbody label.ca-check{flex-direction:row; align-items:center; gap:6px; align-self:end; min-height:var(--field-h); color:var(--ink)}
+.cataddbody .ca-namebox{display:grid; grid-template-columns:1fr auto; gap:5px 8px; align-items:center; min-width:0}
+.cataddbody .ca-namebox input[type=text]{grid-column:1 / -1}
+.cataddbody .ca-namebox label.ca-same{min-height:0; align-self:center; font-size:var(--fs-12-5)}
+.cataddbody .warn{margin:0}
+.cataddbody .warn:empty{display:none}
 .cattable input.num{text-align:right}
 .cattable .src{word-break:keep-all; overflow-wrap:anywhere}
 .cattable .sub{display:block; font-size:var(--fs-11); color:var(--yellow-58); margin-top:2px}

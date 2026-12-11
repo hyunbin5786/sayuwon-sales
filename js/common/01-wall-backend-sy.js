@@ -41,10 +41,12 @@ const SY_TEST_API_URL = "https://sayuwon-api-test.serendipity5786-9e7.workers.de
 const SY_TEST_SITE = /^\/sayuwon-sales\/test(\/|$)/.test(location.pathname) || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !SY_MOCK_ON);
 if(SY_TEST_SITE && /^\/sayuwon-sales\/test(\/|$)/.test(location.pathname)) syWall('test:');
 const SY_DB_NAME = SY_MOCK_ON ? '시험용 가짜 DB' : SY_TEST_SITE && SY_TEST_API_URL ? '테스트 DB' : '배포 DB';
+let syIdleRef = null;   // 하루에 한 번 로그인(SY_LOGIN · js/common/10-login-daily.js)이 준비되면 여기에 — 그 전에 부르는 요청 · SY.user() 는 예전 그대로
 const SY_BACKEND = {
   API_URL:   (SY_TEST_SITE && SY_TEST_API_URL) || "https://sayuwon-api.serendipity5786-9e7.workers.dev/",   // 공유 기록 (cloudflare/worker.js · 2026-11-23 구글 시트에서 옮김 · 되돌릴 때: https://script.google.com/macros/s/AKfycbwVW9NxrEhRDNRS-wmuXkgB1fOpt473vxCJpdksCfCmqV91eWnPhNmNgklmXaPc2GHi/exec)
   // Content-Type 을 붙이지 않아야 서버로 사전 확인(preflight) 요청 없이 바로 감 (cloudflare/worker.js 도 그렇게 받음)
-  main(body){ return fetch(this.API_URL, {method:'POST', body:JSON.stringify(body)}).then(r=>r.json()); },
+  //  날짜가 바뀌어 「다시 로그인」 창이 덮인 동안(SY_LOGIN · js/common/10-login-daily.js)에는 요청을 보내지 않고 붙잡아 둠 → 같은 사람이 다시 로그인하면 그때 보냄 (화면이 스스로 부르던 요청이 오류를 쏟아 내지 않게 · 로그인 확인만 바로 감)
+  main(body){ const go=b=>fetch(this.API_URL, {method:'POST', body:JSON.stringify(b)}).then(r=>r.json()); return syIdleRef ? syIdleRef.hold(body, go) : go(body); },
   beacon(body){ const s=JSON.stringify(body); try{ if(navigator.sendBeacon && navigator.sendBeacon(this.API_URL, s)) return; }catch(_){} fetch(this.API_URL, {method:'POST', body:s, keepalive:true}).catch(()=>{}); },
   // 견적서 서버(품목 목록 · 발급 내역)도 2026-11-23부터 같은 서버의 동작(quoteGet · quotePost) — 예전에는 QUOTE_URL(다른 Apps Script · 로그인 확인 없음)로 따로 갔음
   quoteGet(query){ const p=new URLSearchParams(query||''); return this.main(SY.sign({action:'quoteGet', history:p.get('history') ? 1 : 0, limit:+p.get('limit')||0})); },
@@ -94,7 +96,8 @@ const SY = Object.freeze({
   getKey: () => SY.user() ? 'login' : '',
   // 서버가 「확인 안 됨」(bad_key)이면: 팀 비밀번호를 묻지 않고, 로그인을 다시 하도록 안내
   authFail: () => '로그인 정보를 확인할 수 없습니다. 첫 화면에서 이름 · 전화번호로 다시 로그인해 주세요.',
-  user: () => { try{ const u=JSON.parse(localStorage.getItem('sy_user')||'null'); return u && u.name && u.emp ? u : null; }catch(_){ return null; } },
+  //  날짜가 바뀌어 「다시 로그인」 창이 덮인 동안에는 그 화면에 있던 사람을 그대로 돌려줌 — 뒤 화면이 「로그인 안 됨」으로 바뀌지 않고 멈춰 있다가 같은 사람이 다시 로그인하면 그대로 이어지게 (그동안 서버 요청은 나가지 않음 · 저장소의 로그인 값은 지워져 있음)
+  user: () => { const g=syIdleRef && syIdleRef.ghost(); if(g) return g; try{ const u=JSON.parse(localStorage.getItem('sy_user')||'null'); return u && u.name && u.emp ? u : null; }catch(_){ return null; } },
   // 날짜 칸 글자: "2026-12-05" → "2026-12-05 (토)"
   dateDisp: v => { if(!v) return ''; const t=new Date(v+'T00:00'); return isNaN(t) ? v : `${v} (${'일월화수목금토'[t.getDay()]})`; },
   // 직접 친 날짜 → "YYYY-MM-DD" (2026-12-05 · 2026.12.5 · 12/5 · 1205 · 12월 5일). 연도가 없으면 올해, 이미 지났으면 내년. 빈 칸 = '', 알 수 없음 = null

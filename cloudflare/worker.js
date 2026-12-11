@@ -104,6 +104,12 @@ async function readMembers(env) {
   await ensureMemberPhone(env);
   return (await rows(env, "SELECT name, emp, phone, added, \"by\" FROM members WHERE deleted='' AND name<>'' AND emp<>'' ORDER BY rowid"));
 }
+//  빠진 멤버의 연락처 (2026-12-11 · api 35): 단체 예약의 영업 담당을 새로 정할 때 과업 메모에 「전 영업 담당 이름 (연락처)」를 남기려고 — 이름이 같은 줄 가운데 가장 나중 것의 연락처만 (사번 · 다른 칸은 주지 않음 · 로그인한 사람만 · 빠진 멤버도 줄은 남아 있음)
+async function memberWas(env, name) {
+  await ensureMemberPhone(env); name = String(name || '').trim(); if (!name) return '';
+  const R = await rows(env, "SELECT phone FROM members WHERE name=? AND phone<>'' ORDER BY rowid DESC LIMIT 1", name);
+  return R.length ? String(R[0].phone || '') : '';
+}
 //  멤버 조회 (휴대폰 memberview.html · 2026-12-04 · api 21 · 2026-12-04 api 22 부터 로그인한 사람만 — 이름 + 전화번호로 로그인하게 되어서): 이름 · 팀 · 연락처만 — 사번 · 추가 일시 · 추가한 사람은 절대 넣지 않음 · 빠진 멤버 뺌
 //   팀 = calls 설정 줄 teamdb {teams:[{id, name}], of:{이름:팀 id}, ofs:{이름:[팀 id]}} (읽는 법은 js/common.js SY_TEAM.of 와 같게)
 async function memberDir(env) {
@@ -1153,6 +1159,7 @@ export async function api(req, env, origin = '', ip = '') {
   if (a === 'wait') return waitRev(env, String(req.rev || ''));   // 바뀜 기다리기: 다른 화면이 저장하면 그 순간 답함 (다른 컴퓨터에 바로 알리기)
   if (a === 'quoteReqList') return { ok: true, items: await quoteReqList(env), api: 7 };   // 고객 견적 요청 목록
   if (a === 'quoteReqMark') { try { const item = await quoteReqMark(env, req); await bumpRev(env); return { ok: true, item, api: 7 }; } catch (e) { return err('', e); } }   // 고객 견적 요청 처리 표시 (완료 · 삭제)
+  if (a === 'memberWas') { try { return { ok: true, phone: await memberWas(env, req.name), api: 35 }; } catch (e) { return err('', e); } }   // 빠진 멤버의 연락처 (이름으로 · 2026-12-11)
   if (a === 'members') return { ok: true, members: await readMembers(env), roles: await readRoles(env), srv: 15 };   // srv = 서버 번호 (맨 아래 api 와 같은 숫자 · 2026-11-27 · 로그인한 분실물 화면이 「분실물 신고자」 칸을 보여도 되는 서버인지 봄)   // 멤버 목록 · 담당 지정
   if (a === 'memberRole') { try { await setRole(env, String(req.role || ''), req.emp, !!req.on); await bumpRev(env); return { ok: true, members: await readMembers(env), roles: await readRoles(env) }; } catch (e) { return err('', e); } }   // 담당 지정 (견적서 담당 등)
   if (a === 'memberAdd') { try { return { ok: true, added: await addMembers(env, req.list || [], req.by), members: await readMembers(env), roles: await readRoles(env) }; } catch (e) { return err('', e); } }   // 멤버 추가

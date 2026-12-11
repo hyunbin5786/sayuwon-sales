@@ -7,7 +7,7 @@
 const $ = s => document.querySelector(s);
 const USER_KEY = 'sy_user';
 const QUOTE = 'document/index.html';   // 견적서 · 거래명세서 (이 사이트 안 document/, 예전 주소 sayuwon-invoice-quotation 도 그대로 있음)
-const getUser = () => { try{ const u=JSON.parse(localStorage.getItem(USER_KEY)||'null'); return u && u.name && u.emp ? u : null; }catch(_){ return null; } };
+const getUser = () => SY.user();   // 공통과 같은 확인 (「다시 로그인」 창으로 덮인 동안에는 그 화면에 있던 사람 — js/common/10-login-daily.js)
 const setLS = (k,v) => { try{ v==null ? localStorage.removeItem(k) : localStorage.setItem(k,v); }catch(_){} };
 
 let view = location.hash==='#members' ? 'members' : 'menu';
@@ -27,7 +27,8 @@ function paint(){
     if(location.hash==='#catalog') openCatalog();
     if(view==='members') loadMembers();
     if(view==='menu') setTimeout(()=>loadDash(), 0);   // 대시보드: 저장해 둔 것을 바로 그리고 새로 받음 (스크립트를 다 읽은 뒤)
-  } else setTimeout(()=>$('#inName').focus(), 0);
+  } else { setTimeout(()=>$('#inName').focus(), 0);
+    try{ const m=+sessionStorage.getItem('sy_login_msg'); if(m && Date.now()-m<20000 && !$('#loginErr').textContent) $('#loginErr').textContent='오늘 처음 접속입니다. 로그인해 주세요.'; }catch(_){} }   // 하루에 한 번 로그인 (js/common/10-login-daily.js)
 }
 const esc = SY.esc;   // 공통 도구 (js/common.js)
 
@@ -40,6 +41,11 @@ const getKey = SY.getKey;
   $('#loginOpen').addEventListener('click', ()=>{ lf.classList.add('open'); $('#inName').focus(); });
   $('#loginX').addEventListener('click', shut); $('#loginBg').addEventListener('click', shut);
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && lf.classList.contains('open')) shut(); }); }
+//  로그인 정보 기억하기 (2026-12-11 운영팀 「로그인 정보 기억하기 버튼을 만들어서 기존에 로그인했던 정보를 기억」): 체크하고 로그인하면 이 브라우저에 이름 · 넣은 번호를 적어 두고(sy_login_keep)
+//   다음에 로그인 창이 뜰 때 채워 둠(「시작하기」는 눌러야 함 — 하루에 한 번 로그인은 그대로) · 체크를 풀고 로그인하면 지움 · 「다시 로그인」 창(js/common/10-login-daily.js)도 같은 값을 채움
+const KEEP_KEY='sy_login_keep';
+{ let k=null; try{ k=JSON.parse(localStorage.getItem(KEEP_KEY)||'null'); }catch(_){}
+  if(k && k.name && k.id){ $('#inName').value=k.name; $('#inEmp').value=k.id; $('#inKeep').checked=true; } }
 $('#loginForm').addEventListener('submit', async e=>{
   e.preventDefault();
   //  이름 + 전화번호 (2026-12-04 운영팀 「사번을 모르는 분들도 많을 것 같아」): 칸 하나에 전화번호 또는 사번 → 서버 login 이 맞는 사람의 사번(j.emp)을 돌려줌
@@ -50,9 +56,8 @@ $('#loginForm').addEventListener('submit', async e=>{
   err.textContent='확인하는 중…'; btn.disabled=true; let emp0='';
   //  짧은 사번 (2026-12-08 운영팀 「짧은 번호로 로그인이 왜 안 돼」): 이 칸은 누르면 010- 이 저절로 붙어 짧은 사번을 치면 「010-○○○○」 이 된다 — 숫자가 9자리가 안 되면 전화번호일 수 없으므로
   //   (서버는 9자리부터 전화번호로 견줌) 앞의 010 을 뗀 값을 사번으로 먼저 물어보고, 아니면 넣은 값 그대로 한 번 더. 서버 코드는 그대로
-  const dg=SY.digits(id), alt = /^[0-9-]+$/.test(id) && /^010/.test(dg) && dg.length>=5 && dg.length<9 ? dg.slice(3) : '';
-  const ask=v=>SY.callRaw({action:'login', name, id:v, emp:v});
-  let j=null; try{ if(alt){ j=await ask(alt); if(j && j.ok && (j.member || j.dup)) emp0=alt; else j=null; } if(!j) j=await ask(id); }catch(_){ j=null; }
+  //   묻는 일은 공통 SY_LOGIN.ask (js/common/10-login-daily.js — 날짜가 바뀐 화면의 「다시 로그인」 창과 같이 씀 · 2026-12-11)
+  const R=await SY_LOGIN.ask(name, id), j=R.j; emp0=R.emp;
   btn.disabled=false;
   if(!j){ err.textContent='확인하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'; return; }
   let setup='', emp=emp0||id;
@@ -61,6 +66,7 @@ $('#loginForm').addEventListener('submit', async e=>{
   else if(j.error==='too_many'){ err.textContent='틀린 로그인이 여러 번 이어져 잠시 막혔습니다. 15분쯤 뒤에 다시 해 주세요.'; return; }
   else { err.textContent='확인하지 못했습니다: '+(j.error||''); return; }
   setLS(USER_KEY, JSON.stringify({name, emp, at:new Date().toISOString(), setup}));
+  try{ if($('#inKeep').checked) localStorage.setItem(KEEP_KEY, JSON.stringify({name, id})); else localStorage.removeItem(KEEP_KEY); }catch(_){}   // 로그인 정보 기억하기 — 체크했을 때만 · 풀고 로그인하면 지움
   setLS('sayuwon_owner', name);   // 단체 화면의 영업 담당
   setLS('sy_sender', name);       // 견적서 담당
   //  근태: 로그인한 시각으로 출근 (2026-12-01 운영팀 「출근찍기는 운영 시스템을 로그인한 시각으로 자동으로」 · 그날 출근이 이미 있으면 그대로 · js/opslib.js opsAttPunch)
@@ -547,7 +553,7 @@ function commonExtra(today){ const out=[];
   if(cmOn('ment')){ const RM=cmRule('ment'), M=histOf('mentdb');
     ((M && Array.isArray(M.items)) ? M.items : []).forEach(m=>{ const u=String((m && m.until)||''); if(!m || !m.id || !/^\d{4}-\d{2}-\d{2}$/.test(u) || u>today) return;
       const t=String(m.title||'').replace(/^\s*\[?\s*사유원\s*\]\s*/,'').trim()||'멘트';
-      out.push({kind:'공통', owner:'', cm:'ment', cmKeys:[m.id+'|'+u], made:u, name:`${RM.title||'통화멘트 점검'} · ${t}`, q:[RM.title, t, '통화멘트 점검 전화응대 멘트'].join(' '), href:'ment.html?open='+encodeURIComponent(m.id),
+      out.push({kind:'공통', owner:'', cm:'ment', cmKeys:[m.id+'|'+u], made:u, name:`${RM.title||'통화멘트 점검'} · ${t}`, q:[RM.title, t, '통화멘트 점검 고객 응대 멘트 전화응대 멘트'].join(' '), href:'ment.html?open='+encodeURIComponent(m.id),
         tasks:[{title:RM.text||'', due:u}]}); }); }
   // 카페 메뉴 점검 (2026-12-11 · 운영팀 「담당자분께 매달 1일마다 카페 메뉴 점검을 하라는 연락」): 달마다 하나 · 생성일 = 그 달 1일 · 열쇠 「YYYY-MM」 · 누르면 카페 메뉴(cafe.html) · 체크하면 빠짐 · 담당(rules 의 cafe.owner · 카페 메뉴 화면 「담당」)이 있으면 그 사람의 개인 업무(cmAuto)
   if(cmOn('cafe') && !devOff('cafe.html')){ const RC2=cmRule('cafe'), ym=today.slice(0,7), d1=ym+'-01';
@@ -867,7 +873,7 @@ function renderDash(){ if(!dashData) return; paintRange();
   const today=opsToday(), tm=new Date(today+'T00:00'); tm.setDate(tm.getDate()+1); const tomorrow=opsYmd(tm), me=(getUser()||{}).name||'';
   const q=(($('#dashQ')||{}).value||'').trim().toLowerCase(), qd=q.replace(/\D/g,'');
   const hit = r => !q || r.q.toLowerCase().includes(q) || (qd.length>=3 && r.q.replace(/\D/g,'').includes(qd));   // 전화번호는 - 없이도
-  const all = dashRoute(dashData.recs, dashData.names).filter(hit), mine = all.filter(r=>r.owner && !(r.src==='quote' && !cmOn('quote'))), noown = all.filter(r=>!r.owner && r.src!=='quote' && cmOn('noowner'));
+  const all = dashRoute(dashData.recs, dashData.names).filter(hit), gx = r => !!(r.ex && r.kind==='단체'), mine = all.filter(r=>(r.owner || gx(r)) && !(r.src==='quote' && !cmOn('quote'))), noown = all.filter(r=>!r.owner && !gx(r) && r.src!=='quote' && cmOn('noowner'));   // gx = 영업 담당이 멤버관리에서 없어진 단체 예약 → 공통 업무가 아니라 「단체 고객 응대」 칸에 「담당 없음」으로 (2026-12-11 저녁 운영팀 · 그 예약을 열면 담당을 물음 js/group/15-lock-popups.js ownAsk)
   // 공통 업무 (2026-11-28 운영팀 요청 「생성된 날부터 없앨 때까지 계속 · 앞에 체크 칸 · 마감 대신 생성일」): 알림 줄(견적 요청 · 재고조사 · 프로모션 · 여행사 집계 · 분실물 신고 · 예약 현황 직접 추가 · 직접 만든 공통 업무)은
   //  위 마감 기간 버튼과 상관없이 늘 보임 · 생성일이 최근인 것이 위(2026-12-04 바꿈 · 예전엔 오래된 것이 위) · 체크 → 확인 창 → 없앰 표시(공통 업무 설정 줄 done[알림 id][열쇠] = {at, by, what, made} · js/commonmgr.js cmxAsk) · 「관리」 창에서 되살림.
   //  「담당 없는 예약 과업」(noown)만 예전처럼 마감일 · 마감 기간 버튼을 따름 (예약에 딸린 진짜 과업이라 체크로 없애지 않음 — 그 예약에서 끝내거나 담당을 정하면 빠짐)
@@ -907,7 +913,7 @@ function renderDash(){ if(!dashData) return; paintRange();
     const D=r.due.slice().sort((a,b)=>a.due.localeCompare(b.due)), A=r.href ? `a href="${r.href}"` : 'div class="dnolink"';
     return `<li class="drec${late?' late':''}${r.cm?' cm':''}${sw||ro?' dw':''}"><${A}><span class="dr-h">${cat ? catTag(r) : ''}${(r.tags||[]).map(s=>`<span class="dr-tag">${esc(s)}</span>`).join('')}<b>${esc(r.name)}</b></span>`   // 내 이름 칸만 초록 (2026-11-25) · 개인고객 구분 · 채널 이름표 (2026-11-30)
       + D.map(t=>`<span class="dr-t">${dl(t.due)} · ${esc(t.title)}</span>`).join('') + ((r.inv||[]).length ? `<span class="dr-t dr-inv">관여 ${esc(r.inv.join(' · '))}</span>` : '') + (r.ex ? `<span class="dr-t dr-ex">전 담당 ${esc(r.ex.join(', '))}</span>` : '') + `</${r.href?'a':'div'}>`
-      + (sw ? dWho(r) : ro ? dWhoRO((r.owners||[]).length>1 ? `${r.owners[0]} 외 ${r.owners.length-1}` : r.owner, r.kind==='단체' ? '영업 담당 (단체 예약은 그 예약에서)' : '담당') : '')
+      + (sw ? dWho(r) : ro ? dWhoRO((r.owners||[]).length>1 ? `${r.owners[0]} 외 ${r.owners.length-1}` : r.owner, r.kind==='단체' ? (r.ex ? '담당 없음 · 전 담당 '+r.ex.join(', ')+' (예약을 열면 담당을 정합니다)' : '영업 담당 (단체 예약은 그 예약에서)') : '담당') : '')
       + (r.cm ? `<button type="button" class="cm-done" data-cmdone="${esc(r.cm)}" data-day="${esc(r.cmKey||D[0].due)}" title="${r.cmKey ? '확인했으면 누릅니다 (공통 업무에서 빠짐)' : esc(opsDateLabel(D[0].due))+' 것을 끝냄'}">${esc(r.cmBtn||'완료')}</button>` : '') + `</li>`; }).join('');
   const box = (kind, title, src, extraHead, opt={}) => { const {L}=list(src), pre=opt.pre||'', n=L.length+(opt.preN||0);
     return `<div class="dcol${opt.cls?' '+opt.cls:''}"><div class="dcol-h"><b>${title}</b>${extraHead||''}<span class="dn">${n}</span></div>`

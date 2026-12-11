@@ -128,7 +128,7 @@ function save(auto){
   // 개인고객 문의는 처리가 필요한 것만 남기므로, 처음 저장할 때 추후 과업 하나(마감 오늘, 처리되면 체크). 지우면 다시 저장해도 다시 생기지 않음
   // 과업 이름 = 문의 내용 그대로 (2026-11-18 · 예전: 「문의 처리 현황 점검」 + 메모에 문의 내용). 과업 이름을 직접 고치기 전까지는 문의 내용을 고치면 같이 바뀜
   const inqTitle = () => form.note.trim().replace(/\s*\n+\s*/g,' / ') || '문의 처리 현황 점검';
-  //  전화응대 멘트를 체크한 통화는 이 과업을 만들지 않음 (2026-12-05 운영팀 「멘트에서 체크를 하면 문의처리 현황 점검이나 문의 내용을 추후과업으로 올리는 것을 빼기」 · 체크할 때 이미 있던 것도 뺌 — mentList change)
+  //  고객 응대 멘트를 체크한 통화는 이 과업을 만들지 않음 (2026-12-05 운영팀 「멘트에서 체크를 하면 문의처리 현황 점검이나 문의 내용을 추후과업으로 올리는 것을 빼기」 · 체크할 때 이미 있던 것도 뺌 — mentList change)
   if(!cur && SY_AUTO.isOn('pcask', items) && !form.tasks.some(t=>t.id==='inqcheck' || t.ment)) form.tasks.push({id:'inqcheck', title:inqTitle(), done:false, memo:'', titleAuto:1, at:new Date().toISOString(), due:todayYmd(), by:user.name||'', auto:1});
   { const ic=form.tasks.find(t=>t.id==='inqcheck');
     if(ic && ic.memoAuto){ if(ic.memo.trim()===form.note.trim() && !ic.titleSet){ ic.memo=''; ic.titleAuto=1; } delete ic.memoAuto; }   // 예전 모양(메모 = 문의 내용) → 이름 = 문의 내용
