@@ -742,9 +742,11 @@ function ntOpenView(r){
   M.innerHTML = `<div class="cm-panel nt-panel" role="dialog" aria-label="공지사항"><h2>${esc(r.title)}</h2><button type="button" class="win-x" data-ntclose title="닫기 (Esc)" aria-label="닫기">×</button>`
     + `<p class="nt-meta">${esc(r.by||'')} · ${esc(ntDay(r.at))}${r.editAt?` · 고침 ${esc(r.editBy||'')} ${esc(ntDay(r.editAt))}`:''} · 게시 ${esc(ntPer(r))}${ntState(r,opsToday())==='sched'?' (예약)':ntState(r,opsToday())==='past'?' (지남)':''}</p>`
     + `<div class="nt-body">${esc(r.body||'').replace(/\n/g,'<br>')||'<span class="hint">(내용 없음)</span>'}</div>`
-    + `<p class="err" id="ntErr"></p><div class="cm-btns"><button type="button" class="btn-sm" id="ntDelBtn">삭제</button><span class="hint"></span><button type="button" class="btn-sm primary" id="ntEditBtn">고치기</button></div></div>`;
+    + `<p class="err" id="ntErr"></p><div class="cm-btns"><button type="button" class="btn-sm" id="ntDelBtn">삭제</button><span class="hint"></span>${ntGo(r)}<button type="button" class="btn-sm primary" id="ntEditBtn">고치기</button></div></div>`;
   M.hidden=false;
 }
+// 그 곳으로 가는 ↗ (2026-12-11): 다른 화면이 저절로 올린 글(카페 메뉴가 바뀜 — js/cafe.js)은 link {href, label} 를 가짐 → 그 화면으로 · 우리 화면 주소(파일 이름.html?…)만 받음 · 사람이 쓴 글에는 없음
+const ntGo = r => { const L=r && r.link, h=L && String(L.href||''); return h && /^[a-z]+\.html(\?[\w=&%.-]*)?$/.test(h) && !devOff(h) ? SY.openIcon('', {href:h, label:String(L.label||'열기')}) : ''; };
 document.addEventListener('keydown', e=>{ if(e.key!=='Escape') return; const M=$('#ntModal'), A=$('#ntArc'); if(M && !M.hidden) ntClose(); else if(A && !A.hidden) ntArcClose(); });   // 위에 뜬 창부터
 document.addEventListener('click', e=>{
   if(e.target.closest('#ntAddBtn')){ ntOpenForm(null); return; }
