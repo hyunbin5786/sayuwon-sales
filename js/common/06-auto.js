@@ -32,7 +32,7 @@ const SY_AUTO = (function(){
     {id:'ddup', cat:'운영', kind:'popup', name:'오늘 이미 한 작업', where:'예약 현황 공유 · 네이버 이관', when:'오늘 다른 사람이 이미 한 작업을 또 하려 하면', due:'그 화면을 열 때', who:'여는 사람', go:{label:'예약 현황 공유 · 네이버 이관 › 알림', href:'status.html#sy-alerts'}, wf:{from:'네이버 이관', act:'오늘 이미 함', to:'popup', row:'오늘 이미 한 작업입니다'}},
     {id:'quote', cat:'운영', kind:'common', name:'고객 견적 요청', where:'고객 견적 요청', when:'고객이 견적을 요청하고 아직 「접수」인 동안 · 견적서 담당이 있으면 공통 업무 대신 담당의 개인 업무', due:'요청한 날', who:'견적서 담당의 개인 업무 · 담당이 없으면 모두(공통 업무)', go:{label:CM, href:CMGO}, wf:{from:'고객 휴대폰', act:'견적 요청 보냄', to:'common', row:'고객 견적 요청 · ○○님'},
       cm:{title:'고객 견적 요청', text:'견적서 · 거래명세서 발급', when:'고객이 견적을 요청하고 아직 「접수」인 동안 (생성일 = 요청한 날)', href:'document/'}},
-    {id:'noowner', cat:'운영', kind:'common', name:'담당 없는 예약 과업', where:'단체 · 개인고객', when:'단체 · 개인 예약의 과업 중 담당이 정해지지 않은 것', due:'그 과업의 마감', who:'모두', go:{label:CM, href:CMGO}, wf:{from:'단체 예약', act:'과업 담당 없음', to:'common', row:'담당 없는 예약 과업'},
+    {id:'noowner', cat:'운영', kind:'common', name:'담당 없는 예약 과업', where:'단체 · 개인고객 · 개인 업무', when:'단체 · 개인 예약의 과업 중 담당이 정해지지 않은 것 · 담당이 멤버관리에서 없어진 사람인 과업(예약 과업 · 남이 맡긴 업무 · 자동 알림으로 생긴 업무)', due:'그 과업의 마감', who:'모두', go:{label:CM, href:CMGO}, wf:{from:'단체 예약', act:'과업 담당 없음', to:'common', row:'담당 없는 예약 과업'},
       cm:{title:'담당 없는 예약 과업', text:'', when:'단체 · 개인 예약의 과업 중 담당이 정해지지 않은 것', noText:1}},
     {id:'stock', cat:'운영', kind:'common', name:'정기 재고조사', where:'재고관리', when:'재고관리의 다음 조사일이 되면', due:'다음 조사일', who:'모두', go:{label:CM, href:CMGO}, wf:{from:'재고관리', act:'다음 조사일', to:'common', row:'정기 재고조사'},
       cm:{title:'📋 정기 재고조사', text:'붕정 · 차방을 세어 재고관리에 기록', when:'재고관리의 다음 조사일이 되면 (두 곳 모두 세면 다음 주기로)', href:'stock.html'}},
@@ -86,7 +86,8 @@ const SY_AUTO = (function(){
       ['linksend','결제링크 전송','결제 방식이 결제링크이면','그날','결제링크 고름'],
       ['paycheck','입금 확인','결제 방식이 결제링크이면','결제링크 보낸 다음날','결제링크 보냄'],
       ['clergy','대구대교구 정보 기입','대구대교구 특별 할인이 있으면','그날','대교구 할인 넣음'],
-      ['memocheck','예약 메모 확인','영업 담당이 아닌 사람이 예약 메모를 고치거나 남기면','그날','남이 메모 고침']]
+      ['memocheck','예약 메모 확인','영업 담당이 아닌 사람이 예약 메모를 고치거나 남기면','그날','남이 메모 고침'],
+      ['remind','일정 변경으로 취소 · 다시 연락할 날','예약취소 사유 「일정 변경」에서 고른 리마인드 날짜가 되면','리마인드 날짜','일정 변경으로 취소','영업 담당 (없거나 멤버관리에서 없어진 사람이면 공통 업무)']]
       .map(([k, name, when, due, act, who])=>({id:'g:'+k, cat:'단체예약', kind:'task', name, where:'단체고객 응대', when, due, who:who||'영업 담당 (메시지 관리에서 고른 담당)', go:{label:`${TC} › ${name}`, href:`${TCGO}@b:${k}`}, wf:{from:'단체 예약', act, to:'task', row:name}})),
   ];
   const byId = Object.fromEntries(L.map(x=>[x.id, x]));
