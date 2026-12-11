@@ -42,6 +42,7 @@
     { "page": "group.html",    "name": "나의 할일 기본 구분에 「근태」 없음", "js": "!CAT_BASE.includes('근태') && CAT_BASE.includes('운영')" },
     { "page": "work.html",     "name": "근무일정표 머리줄에 알림 단추 없음", "js": "!document.querySelector('#alBtn') && !document.querySelector('#alModal') && !!document.querySelector('#state')" },
     { "page": "cafe.html",     "name": "카페 메뉴 확인 전 이름표 없음 · 사진 확인 창 있음", "js": "!!document.querySelector('#body .cf-i') && !document.querySelector('.cf-tag.pre') && !!document.querySelector('#phChk')" },
-    { "page": "index.html",    "name": "멤버 빼기: 담당 넘기기 창 · 해제는 여러 명일 때만", "js": "(()=>{ if(typeof mhOpen!=='function' || !document.querySelector('#mHandModal')) return false; mhOpen('X1','시험',[{k:'a:1',g:'acc',t:'가',own:['시험'],solo:true},{k:'a:2',g:'acc',t:'나',own:['시험','다른이'],solo:false}]); const r=[...document.querySelectorAll('#mHandBody [data-mhrel]')], ok=r.length===2 && r[0].disabled && !r[1].disabled && document.querySelector('#mHandGo').disabled; mhClose(true); return ok && document.querySelector('#mHandModal').hidden; })()" }
+    { "page": "index.html",    "name": "멤버 빼기: 담당 넘기기 창 · 해제는 여러 명일 때만", "js": "(()=>{ if(typeof mhOpen!=='function' || !document.querySelector('#mHandModal')) return false; mhOpen('X1','시험',[{k:'a:1',g:'acc',t:'가',own:['시험'],solo:true},{k:'a:2',g:'acc',t:'나',own:['시험','다른이'],solo:false}]); const r=[...document.querySelectorAll('#mHandBody [data-mhrel]')], ok=r.length===2 && r[0].disabled && !r[1].disabled && document.querySelector('#mHandGo').disabled; mhClose(true); return ok && document.querySelector('#mHandModal').hidden; })()" },
+    { "page": "cafe.html",     "name": "카페 메뉴 「수정」을 누르면 메뉴판 사진 확인 창", "click": ["#editBtn"], "see": "#phChk:not([hidden])" }
   ]
 }
