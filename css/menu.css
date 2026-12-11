@@ -356,7 +356,7 @@ button.ic-btn:hover,label.ic-btn:hover,.ic-btn:hover{background:var(--bg);color:
 @media (max-width:700px){ button.ic-btn,label.ic-btn,.ic-btn{width:38px;height:38px} .ic-btn svg{width:24px;height:24px} }
 /* 그 곳으로 가는 ↗ 화살표 (2026-12-04 · 헌법 스물 · 「열기」 글자 단추 대신) = SY.openIcon(속성) · 「btn sm」 줄 안이면 {sm:1} → 그 줄 높이(28 · 헌법 열여덟) */
 .ic-btn.sm,button.ic-btn.sm{width:var(--btn-sm-h);height:var(--btn-sm-h)} .ic-btn.sm svg{width:18px;height:18px}
-/* 번호 칸 「보기」 눈 단추 (2026-12-11 · 로그인 창 — 번호 칸이 가려지는(●●●) 칸이 되어서): <span class="sy-pw"><input type="password" …><button class="ic-btn sy-pw-eye" data-pw-eye></button></span> · 그림 · 누르기는 js/common/10-idle.js · 화면 CSS 에는 적지 않음 */
+/* 번호 칸 「보기」 눈 단추 (2026-12-11 · 로그인 창 — 번호 칸이 가려지는(●●●) 칸이 되어서): <span class="sy-pw"><input type="password" …><button class="ic-btn sy-pw-eye" data-pw-eye></button></span> · 그림 · 누르기는 js/common/10-login-daily.js · 화면 CSS 에는 적지 않음 */
 .sy-pw{position:relative;display:block} .sy-pw>input{padding-right:44px !important} .sy-pw>.sy-pw-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%)} .sy-pw>.sy-pw-eye.on{color:var(--ink)}
 a.ic-btn{text-decoration:none}
 /*   ↗ 는 다른 아이콘 단추와 달리 흰 단추(btn)처럼 윤곽선이 있다 (2026-12-04 운영팀 「다른 버튼들처럼 윤곽선이 있어야 · 열기 버튼은 앞으로 이걸로」 · 헌법 스물)
