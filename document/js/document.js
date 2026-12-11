@@ -266,6 +266,8 @@
       if(it.kind === "food" && /^몽몽마방\s/.test(String(it.src || ""))) it.kind = "mabang";   // 예약 상품명이 「몽몽마방 」으로 시작하는 식사 = 식사(몽몽마방) (단체 화면 mbKind 와 같음)
       if(it.kind === "view") it.form = "sayuwon";
       if(it.kind === "package") it.form = "shilla";
+      // 2026-12-11 발급은 품목 관리의 과세 · 비과세에서 저절로: 비과세만 = 사유원 · 과세만(또는 둘 다 — 문서에서 expandRow 가 나눔) = 신라철강. 둘 다 비어 있는 예전 품목만 저장된 발급 그대로
+      if(it.kind !== "view" && it.kind !== "package" && taxSet(it)) it.form = Number(it.taxfree) > 0 && !(Number(it.taxable) > 0) ? "sayuwon" : "shilla";
       // 구분을 '관람+식사'로 바꾼 품목(예: 새벽 해오름 산책(주말))도 이름으로 평일/주말을 정한다 → 식사 단가 = 가격 − 그날 입장료
       if(it.kind === "package" && it.weekend == null) it.weekend = /주말|공휴일/.test(String(it.src || "") + String(it.name || ""));
     });
@@ -299,9 +301,28 @@
     return findBySrc(s) || CATALOG.filter(function(it){ return it.orig === s; })[0] || product("etc_view");   // 예약 상품명을 고친 기본 품목도 처음 이름으로
   }
   // 품목을 골랐을 때 들어갈 단가. 패키지는 관람료를 뺀 식사 부분
+  // ===== 과세 · 비과세 · 발급 = 품목 관리 기준 (2026-12-11 운영팀 「품목관리 내용을 베이스로」) =====
+  //  taxParts(p) = 1인 가격을 과세(신라철강) · 비과세(사유원)로: ① 품목 관리의 과세 · 비과세 금액(가격이 다르면 같은 비율) ② 비어 있으면 예전 규칙 — 관람 = 모두 비과세 · 관람+식사 = 그날 관람 가격만큼 비과세 · 그 밖 = 저장된 발급
+  //  issuerOf(p) = 발급: 둘 다 있으면 both(사유원+신라) · 비과세만 sayuwon · 과세만 shilla. 단체 화면에 같은 규칙: js/group/10-price.js splitOf
+  function taxSet(p){ return (Number(p.taxable) || 0) + (Number(p.taxfree) || 0) > 0; }
+  function taxParts(p){
+    var price = Number(p.price) || 0, tx = Number(p.taxable) || 0, tf = Number(p.taxfree) || 0;
+    if(tx + tf > 0){ if(!(price > 0)) return { tx: tx, tf: tf }; var f = Math.round(price * tf / (tx + tf)); return { tx: price - f, tf: f }; }
+    if(p.kind === "view") return { tx: 0, tf: price };
+    if(p.kind === "package"){ var v = Math.min(price, Number(baseView(p.weekend).price) || 0); return { tx: price - v, tf: v }; }
+    return p.form === "sayuwon" ? { tx: 0, tf: price } : { tx: price, tf: 0 };
+  }
+  function issuerOf(p){
+    var t = taxParts(p);
+    if(t.tx > 0 && t.tf > 0) return "both";
+    if(t.tx > 0) return "shilla";
+    if(t.tf > 0) return "sayuwon";
+    return p.kind === "view" || (p.kind !== "package" && p.form === "sayuwon") ? "sayuwon" : "shilla";   // 가격이 없는 품목
+  }
+  var ISSUER_LABEL = { sayuwon:"사유원", shilla:"신라철강", both:"사유원+신라" };
   function unitPrice(p){
     if(p.price == null) return null;
-    if(p.kind === "package") return Math.max(0, p.price - (Number(baseView(p.weekend).price) || 0));
+    if(p.kind === "package") return taxSet(p) ? taxParts(p).tx : Math.max(0, p.price - (Number(baseView(p.weekend).price) || 0));   // 식사 부분 = 품목 관리의 과세분 (비어 있으면 가격 − 그날 관람 가격)
     return p.price;
   }
   var DOC_TITLE = { quote:"견   적   서", statement:"거 래 명 세 서" };
@@ -1713,6 +1734,7 @@
       var v = placeRow(baseView(hit.weekend).id, qty);
       v.disc = !!hit.disc;
       var f = placeRow(hit.id, qty);
+      if(taxSet(hit) && Number(hit.price) > 0) v.price = Number(hit.price) - (Number(f.price) || 0);   // 관람 부분 = 품목 관리의 비과세분 (2026-12-11 · 비어 있으면 그날 관람 가격 그대로)
       // 단가는 품목 관리 가격 그대로. 품목 관리에 가격이 없을 때만 전산 상품금액으로 채움
       // (전산 상품금액이 예약 전체 금액인 경우가 있어 그대로 나누면 단가가 틀림 · 다르면 아래에서 경고)
       if(!(Number(f.price) > 0) && unit != null) f.price = Math.max(0, unit - (Number(v.price) || 0));
@@ -1900,15 +1922,13 @@
       '<td>' + mi("sprice") + '</td><td>' + mi("staxable") + '</td><td>' + mi("staxfree") + taxSplitNote(it, true) + '</td><td></td>' +
       '<td><button class="btn small" type="button" data-act="delstu">학생 빼기</button></td></tr>';
   }
-  // 발급 칸 (2026-12-11 운영팀 「가격이 과세와 비과세로 나뉘는 상품은 발급을 사유원+신라로」): 과세 · 비과세 금액이 둘 다 있는 품목은 「사유원+신라」 로만 보인다
-  //  (고르기 칸은 잠김 · 문서에서는 지금처럼 비과세분 = 사유원 · 과세분 = 신라철강으로 나뉨 expandRow). 저장 값 form 은 그대로 둔다 — 나눈 금액을 지우면 예전에 고른 발급으로 돌아옴
-  function isTaxSplit(it){ return (Number(it.taxable) > 0 && Number(it.taxfree) > 0) || (it.sprice != null && Number(it.staxable) > 0 && Number(it.staxfree) > 0); }
-  function formSelHTML(it){
-    if(isTaxSplit(it)) return '<select class="form-both" disabled aria-label="발급"><option selected>사유원+신라</option></select>';
-    var fixedForm = it.kind === "view" || it.kind === "package";
-    return '<select data-f="form"' + (fixedForm ? ' disabled' : '') + '>' +
-      '<option value="sayuwon"' + (it.form === "sayuwon" ? ' selected' : '') + '>사유원</option>' +
-      '<option value="shilla"' + (it.form === "shilla" ? ' selected' : '') + '>신라철강</option></select>';
+  // 발급 칸 (2026-12-11 운영팀 「모든 발급은 자동으로 결정되며 수정할 수 없어」): 과세 · 비과세 금액에서 저절로 (issuerOf) — 고르는 칸이 아니라 잠긴 칸 · 금액을 고치면 바로 바뀜
+  function formSelHTML(it){ return '<select class="form-auto" disabled aria-label="발급"><option selected>' + ISSUER_LABEL[issuerOf(it)] + '</option></select>'; }
+  function issuerHelp(){
+    return '<p><b>발급은 과세 · 비과세 금액으로 저절로 정해집니다.</b> 직접 바꿀 수 없습니다.</p>' +
+      '<ul><li>비과세만 있으면 <b>사유원</b></li><li>과세만 있으면 <b>신라철강</b></li><li>둘 다 있으면 <b>사유원+신라</b> (비과세분 = 사유원 · 과세분 = 신라철강)</li></ul>' +
+      '<p>과세 · 비과세를 비워 둔 품목: 관람 = 사유원 · 관람+식사 = 그날 관람 가격만큼 사유원, 나머지 신라철강 · 그 밖 = 예전에 정해 둔 발급</p>' +
+      '<p>견적서 · 거래명세서 · 단체 예약의 금액 나눔도 이 값을 따릅니다.</p>';
   }
   function catRowHTML(it){
     var formSel = formSelHTML(it);
@@ -2033,16 +2053,52 @@
   });
   document.getElementById("cat-search").addEventListener("input", renderCatalog);
   document.getElementById("cat-kinds").addEventListener("click", function(e){ var b = e.target.closest("[data-kind]"); if(!b) return; catKind = b.getAttribute("data-kind"); picked = {}; renderCatalog(); });   // 구분 버튼
-  document.getElementById("cat-add").addEventListener("click", function(){
+  // 「+ 품목 직접 추가」 = 팝업 (2026-12-11): 과세 · 비과세를 적으면 가격(합) · 발급이 저절로 · 「추가」 를 눌러야 목록에 들어감
+  var elAdd = document.getElementById("cat-addbox");
+  function addVals(){
+    var num = function(id){ var d = document.getElementById(id).value.replace(/\D/g, ""); return d === "" ? null : Number(d); };
+    var tx = num("ca-taxable"), tf = num("ca-taxfree");
+    return { src: document.getElementById("ca-src").value.trim(), name: document.getElementById("ca-name").value.trim(), kind: document.getElementById("ca-kind").value,
+      taxable: tx, taxfree: tf, price: tx == null && tf == null ? null : (tx || 0) + (tf || 0), disc: document.getElementById("ca-disc").checked };
+  }
+  function paintAdd(){
+    var v = addVals(), has = (v.taxable || 0) + (v.taxfree || 0) > 0;
+    document.getElementById("ca-price").value = has ? moneyIn(v.price) : "";
+    document.getElementById("ca-form").value = has ? ISSUER_LABEL[v.taxable > 0 && v.taxfree > 0 ? "both" : v.taxfree > 0 ? "sayuwon" : "shilla"] : "";
+    document.getElementById("ca-err").textContent = "";
+  }
+  function openAdd(){
+    document.getElementById("ca-kind").innerHTML = Object.keys(KIND_LABEL).sort(function(a, b){ return KIND_ORDER[a] - KIND_ORDER[b]; }).map(function(k){
+      return '<option value="' + k + '"' + (k === (catKind !== "all" && KIND_LABEL[catKind] ? catKind : "food") ? ' selected' : '') + '>' + KIND_LABEL[k] + '</option>'; }).join("");
+    ["ca-src", "ca-name", "ca-taxable", "ca-taxfree"].forEach(function(id){ document.getElementById(id).value = ""; });
+    document.getElementById("ca-disc").checked = false;
+    paintAdd(); elAdd.hidden = false; document.getElementById("ca-src").focus();
+  }
+  function closeAdd(){ elAdd.hidden = true; }
+  function submitAdd(){
+    var v = addVals(), err = document.getElementById("ca-err");
+    if(!v.src && !v.name){ err.textContent = "예약 상품명이나 견적서 품명을 넣어 주세요."; document.getElementById("ca-src").focus(); return; }
+    if(!((v.taxable || 0) + (v.taxfree || 0) > 0)){ err.textContent = "과세 · 비과세 금액 가운데 하나는 넣어 주세요. 발급이 이 금액으로 정해집니다."; document.getElementById("ca-taxable").focus(); return; }
     catEdits.added = catEdits.added || [];
-    var item = { uid: Date.now(), src:"", name:"", kind:"food", form:"shilla", price:null, disc:false };
+    var item = { uid: Date.now(), src: v.src, name: v.name || v.src, kind: v.kind, form: v.taxfree > 0 && !(v.taxable > 0) ? "sayuwon" : "shilla", price: v.price, disc: v.disc };
+    if(v.taxable != null) item.taxable = v.taxable;
+    if(v.taxfree != null) item.taxfree = v.taxfree;
     catEdits.added.unshift(item);
     queueOp({ op:"add", item: Object.assign({}, item) });
     saveCatEdits(); buildCatalog();
     document.getElementById("cat-search").value = ""; catKind = "all";   // 새 품목이 보이게 전체로
-    renderCatalog();
-    var first = document.querySelector('#cat-body input[data-f="src"]'); if(first) first.focus();
+    closeAdd(); renderCatalog();
+    var row = document.querySelector('#cat-body tr[data-id="u:' + item.uid + '"]'); if(row) row.scrollIntoView({ block:"nearest" });
+  }
+  document.getElementById("cat-add").addEventListener("click", openAdd);
+  document.getElementById("ca-close").addEventListener("click", closeAdd);
+  document.getElementById("ca-ok").addEventListener("click", submitAdd);
+  elAdd.addEventListener("input", function(e){ if(e.target.classList.contains("money")) moneyFormat(e.target); paintAdd(); });
+  elAdd.addEventListener("keydown", function(e){
+    if(e.key === "Escape"){ e.preventDefault(); e.stopPropagation(); closeAdd(); }
+    else if(e.key === "Enter" && e.target.tagName === "INPUT" && !e.isComposing){ e.preventDefault(); submitAdd(); }
   });
+  if(typeof SY !== "undefined" && SY.help){ SY.help(document.getElementById("cat-formhelp"), issuerHelp); SY.help(document.getElementById("ca-formhelp"), issuerHelp); }
   document.getElementById("cat-reset").addEventListener("click", function(){
     if(!confirm("품목 관리에서 바꾸거나 추가한 내용을 모두 지우고 기본 품목 리스트로 되돌릴까요?" + "\n공유 목록이라 모두에게 적용됩니다.")) return;
     catEdits = {}; queueOp({ op:"reset" }); saveCatEdits(); buildCatalog(); renderCatalog();
