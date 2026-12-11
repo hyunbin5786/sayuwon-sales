@@ -475,7 +475,7 @@ function commonExtra(today){ const out=[];
   if(cmOn('ment')){ const RM=cmRule('ment'), M=histOf('mentdb');
     ((M && Array.isArray(M.items)) ? M.items : []).forEach(m=>{ const u=String((m && m.until)||''); if(!m || !m.id || !/^\d{4}-\d{2}-\d{2}$/.test(u) || u>today) return;
       const t=String(m.title||'').replace(/^\s*\[?\s*사유원\s*\]\s*/,'').trim()||'멘트';
-      out.push({kind:'공통', owner:'', cm:'ment', cmKeys:[m.id+'|'+u], made:u, name:`${RM.title||'통화멘트 점검'} · ${t}`, q:[RM.title, t, '통화멘트 점검 전화응대 멘트'].join(' '), href:'ment.html?open='+encodeURIComponent(m.id),
+      out.push({kind:'공통', owner:'', cm:'ment', cmKeys:[m.id+'|'+u], made:u, name:`${RM.title||'통화멘트 점검'} · ${t}`, q:[RM.title, t, '통화멘트 점검 고객 응대 멘트 전화응대 멘트'].join(' '), href:'ment.html?open='+encodeURIComponent(m.id),
         tasks:[{title:RM.text||'', due:u}]}); }); }
   // 예약 현황 공유 · 네이버 → 사유원 전산 이관 (2026-12-04 · 운영팀 「8시30분까지 한 사람이 없으면 공통업무에 · 마감은 그날 오전 9시」): 오늘 공통 업무에 띄울 시각(rules 의 from · 처음 08:30)이 지났는데
   //  그 화면의 하루 작업 기록(dailystatus · dailynaver)에 아무도 없으면 하나 · 생성일 = 오늘 · 할 일 = 「오늘 08:30」(공통 업무 시각 · 2026-12-04 마감을 없앰) · 누르면 그 화면 · 하면(엑셀을 넣으면) 빠짐 · 담당이 없을 때만(2026-12-10 · 아래) (js/dailyguard.js · js/commonmgr.js CM_DAILY)

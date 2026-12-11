@@ -6,10 +6,10 @@
 <title>개인고객 응대 · 사유원 운영 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} if(/[?&]embed=1/.test(location.search) && window.parent!==window) document.documentElement.classList.add("my-embed"); /* 첫 화면 「오늘 마감」 팝업 (2026-11-25) */ })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261211a">
-<link rel="stylesheet" href="css/personal.css?v=20261211a">
-<link rel="stylesheet" href="css/mypop.css?v=20261211a">
-<link rel="stylesheet" href="css/menu.css?v=20261211a">
+<link rel="stylesheet" href="css/tokens.css?v=20261211b">
+<link rel="stylesheet" href="css/personal.css?v=20261211b">
+<link rel="stylesheet" href="css/mypop.css?v=20261211b">
+<link rel="stylesheet" href="css/menu.css?v=20261211b">
 </head>
 <body data-my-tab="personal">
 <header>
@@ -67,9 +67,9 @@
       <form class="task-add" id="taskAdd"><input id="taskAddIn" lang="ko" data-ime="ko" placeholder="과업 직접 추가" autocomplete="off"><button class="btn" type="submit">추가</button></form>
       <ul class="tasks" id="taskList"></ul>
     </section>
-    <!-- 전화응대 멘트 (2026-12-05 · 운영팀 「추후과업 아래에 전화응대 멘트 · 체크하면 바로 추후과업에 반영 · 검색하고 체크 · 1개 이상」): 멘트 목록(mentdb) 찾기 · 체크 → 이 고객의 추후 과업 · 멘트마다 넣을 과업은 머리줄 「알림」 창 (js/personal.js mentPaint · mentCheck) -->
+    <!-- 고객 응대 멘트 (2026-12-05 · 운영팀 「추후과업 아래에 고객 응대 멘트 · 체크하면 바로 추후과업에 반영 · 검색하고 체크 · 1개 이상」): 멘트 목록(mentdb) 찾기 · 체크 → 이 고객의 추후 과업 · 멘트마다 넣을 과업은 머리줄 「알림」 창 (js/personal.js mentPaint · mentCheck) -->
     <section class="panel" id="mentBox">
-      <h2>전화응대 멘트</h2>
+      <h2>고객 응대 멘트</h2>
       <input class="ment-q" id="mentQ" type="search" lang="ko" data-ime="ko" placeholder="멘트 찾기" autocomplete="off">
       <ul class="ment-ck" id="mentList"></ul>
     </section>
@@ -140,13 +140,13 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="js/common.js?v=20261211a"></script>
-<script src="js/personal.js?v=20261211a"></script>
+<script src="js/common.js?v=20261211b"></script>
+<script src="js/personal.js?v=20261211b"></script>
 <!-- 나의 할일 팝업 (메뉴 8번 페이지 group.html?my=1 을 그대로 띄움) -->
 <div class="mypop" id="myPop" hidden><div class="box"><iframe id="myPopFrame" title="나의 할일"></iframe></div></div>
 <script src="https://cdn.jsdelivr.net/npm/hangul-js@0.2.6/hangul.min.js"></script>
-<script src="js/ime.js?v=20261211a"></script>
-<script src="js/keepsize.js?v=20261211a"></script>
-<script src="js/menu.js?v=20261211a"></script>
+<script src="js/ime.js?v=20261211b"></script>
+<script src="js/keepsize.js?v=20261211b"></script>
+<script src="js/menu.js?v=20261211b"></script>
 </body>
 </html>
