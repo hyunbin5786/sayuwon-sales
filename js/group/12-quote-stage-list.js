@@ -214,7 +214,6 @@ function renderStage(){
   const s=effStage(rec), manual=STAGES.includes(rec.stage);
   document.querySelectorAll('#stageSeg button').forEach(b=>{ b.classList.toggle('on', b.dataset.s===s && manual); b.classList.toggle('guess', b.dataset.s===s && !manual);
     if(b.dataset.s==='예약취소'){ b.disabled=false; b.title='예약 취소 (회색 · 추후 과업 없음)'; } });   // 2026-12-11: 예약상담에서도 고를 수 있음
-  { const cw=$('#cancelWhyTxt'); if(cw){ const on=s==='예약취소' && !!rec.cancelWhy; cw.hidden=!on; cw.textContent=on ? '사유: '+rec.cancelWhy+(rec.cancelRemind ? ' · 리마인드 '+dateLabel(rec.cancelRemind) : '') : ''; cw.title='눌러서 사유 · 리마인드 날짜 고치기'; } }   // 예약취소 사유(· 리마인드 날짜)를 버튼 옆에
   const lbl = $('#saveBtn').firstChild; if(lbl) lbl.textContent = '저장'; $('#saveBtn').title = `${s}으로 저장 (Ctrl+S)`;   // 단계는 왼쪽 버튼에 보이므로 글자는 짧게
 }
 // 단계 버튼: 같은 버튼을 다시 누르면 자동으로 · 예약취소는 사유를 받은 뒤 (2026-11-18) · 다른 단계로 바꾸면 취소 사유는 지움
@@ -227,9 +226,26 @@ document.querySelectorAll('#stageSeg button').forEach(b=>b.onclick=()=>{
   const s=b.dataset.s;
   if(s==='예약취소' && rec.stage!=='예약취소'){ openCancel(); return; }
   setStage(rec.stage===s ? '' : s); });
-function openCancel(){
+let cancelFor='';   // 단체예약 목록에서 취소 사유를 고치는 중이면 그 예약 id (비어 있으면 열어 둔 예약을 예약취소로 바꾸는 중)
+// 단체예약 목록의 취소 사유 고치기 (2026-12-11 밤): 같은 사유 창을 그 예약의 값으로 열고, 「저장」 하면 사유 · 리마인드 날짜만 고쳐 저장(store.patch · 수정 기록 「[취소 사유 수정] …」) — 예약을 열지 않아도 됨
+//  남이 담당인 예약은 못 고침(목록 상태 수정과 같게) · 그 예약을 열어 고치는 중이면 먼저 저장하게
+function openCancelFor(id){ const r=cache.find(x=>x.id===id); if(!r) return;
+  if(otherOwner(r)){ toast(`${ownerOf(r)}님 담당 예약이라 취소 사유를 고칠 수 없습니다.`); return; }
+  if(editingId===id && baseSnap && diffSnap(baseSnap, snap()).length){ toast('이 예약을 지금 고치는 중입니다. 먼저 저장한 뒤 고쳐 주세요.'); return; }
+  const x=unpackExtra(r); openCancel({id, why:x.cancelWhy||'', rm:x.cancelRemind||'', who:[r.org||r.contact||'(업체 미정)', r.date&&dateLabel(r.date)].filter(Boolean).join(' · ')}); }
+async function cancelForSave(v, rm){ const id=cancelFor, r=cache.find(x=>x.id===id); if(!r) return; const now=new Date().toISOString(), x0=unpackExtra(r), why=v.replace(/\s\/\s/g,' · ');
+  if((x0.cancelWhy||'')===why && (x0.cancelRemind||'')===rm){ $('#cancelModal').hidden=true; return; }
+  const build = r => { const ph=parseHist(r), x=unpackExtra(r), ex={...r, ...x, cancelWhy:why, cancelRemind:rm}, pk=packExtra(ex);
+    ph.h.push({t:now, by:savedOwner()||'', what:`[취소 사유 수정] ${x.cancelWhy||'(없음)'}${x.cancelRemind ? ' · 리마인드 '+x.cancelRemind : ''} → ${why}${rm ? ' · 리마인드 '+rm : ''}`});
+    return {...r, pay:pk.pay, memo:pk.memo, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now}; };
+  try{ const item=await store.patch(id, build); $('#cancelModal').hidden=true; await renderList();
+    if(editingId===id){ openRecord(cache.find(x=>x.id===id)||item); $('#listModal').hidden=false; }
+    toast('취소 사유를 고쳤습니다.'); }
+  catch(e){ toast('저장하지 못했습니다: '+(e && (e.code||e.message)||'')); } }
+function openCancel(o){ o = o && o.id ? o : null; cancelFor = o ? o.id : ''; const why = o ? o.why : (rec.cancelWhy||''), rm0 = o ? o.rm : (rec.cancelRemind||'');
+  $('#cancelTitle').innerHTML = o ? `예약 취소 사유 <small>${esc(o.who)}</small>` : '예약 취소 사유'; $('#cancelOk').textContent = o ? '저장' : '예약취소로 바꾸기'; $('#cancelRm').dataset.was = rm0;
   $('#cancelChips').innerHTML = CANCEL_REASONS.map(c=>`<button type="button" class="chip" data-cr="${esc(c)}">${esc(c)}</button>`).join('');
-  $('#cancelWhy').value = rec.cancelWhy||''; { const p=$('#cancelRm'); p.min=todayYmd(); p.value=rec.cancelRemind||''; SY.dateBox(p, {bad:m=>toast(m), ph:'날짜 고르기'}); SY.syncDates($('#cancelModal')); } cancelRmPaint();
+  $('#cancelWhy').value = why; { const p=$('#cancelRm'); p.min=todayYmd(); p.value=rm0; SY.dateBox(p, {bad:m=>toast(m), ph:'날짜 고르기'}); SY.syncDates($('#cancelModal')); } cancelRmPaint();
   $('#cancelModal').hidden=false; setTimeout(()=>$('#cancelWhy').focus(), 0); }
 function cancelRmPaint(){ $('#cancelRmReq').hidden = !CANCEL_REMIND.test($('#cancelWhy').value); }   // 날짜 줄은 늘 보임 · 「일정 변경」이면 꼭(*) (2026-12-11 저녁 운영팀 「어떠한 사유를 누르던 리마인드 날짜를 넣을 수 있게 · 일정 변경은 필수」)
 $('#cancelWhy').addEventListener('input', cancelRmPaint);
@@ -241,7 +257,8 @@ $('#cancelOk').onclick=()=>{ const v=$('#cancelWhy').value.trim().replace(/\s*\n
   if(!v){ toast('취소 사유를 적어 주세요.'); $('#cancelWhy').focus(); return; }
   const rm = $('#cancelRm').value;   // 어느 사유든 날짜를 넣으면 리마인드 과업 · 「일정 변경」만 꼭
   if(CANCEL_REMIND.test(v) && !rm){ toast('리마인드 날짜를 골라 주세요.'); $('#cancelRmRow .dtxt')?.focus(); return; }
-  if(rm && rm<todayYmd() && rm!==rec.cancelRemind){ toast('리마인드 날짜는 오늘부터 고를 수 있습니다.'); $('#cancelRmRow .dtxt')?.focus(); return; }
+  if(rm && rm<todayYmd() && rm!==($('#cancelRm').dataset.was||'')){ toast('리마인드 날짜는 오늘부터 고를 수 있습니다.'); $('#cancelRmRow .dtxt')?.focus(); return; }
+  if(cancelFor){ cancelForSave(v, rm); return; }   // 목록에서 연 것: 사유 · 날짜만 저장
   $('#cancelModal').hidden=true; rec.cancelWhy=v.replace(/\s\/\s/g,' · '); touched.add('cancelWhy');
   if((rec.cancelRemind||'')!==rm){ rec.cancelRemind=rm; touched.add('cancelRemind'); }
   setStage('예약취소'); renderTasks();

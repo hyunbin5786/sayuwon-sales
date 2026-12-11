@@ -306,7 +306,6 @@ document.addEventListener('change', async e=>{
 });
 // 예약 현황 아래 그날 목록: 단체 예약에서 온 줄을 누르면 그 예약 열기 (고치던 것은 openRecordG 가 먼저 물어봄)
 document.addEventListener('click', e=>{ const li=e.target.closest?.('#dayAll li[data-bopen]'); if(!li || !li.dataset.bopen) return; const r=cache.find(x=>x.id===li.dataset.bopen); if(r) openRecordG(r); });
-$('#cancelWhyTxt')?.addEventListener('click', openCancel);   // 사유를 누르면 고치기
 
 // ===== 고객 견적 요청 → 견적서 · 거래명세서 담당자의 나의 할일 (2026-11-23) =====
 // 멤버관리에서 「견적서 · 거래명세서 담당」으로 체크한 사람(서버 kv role:quote)에게, 아직 「접수」인 고객 견적 요청을 메인 1열 「오늘 마감」 위에 보여 줌.

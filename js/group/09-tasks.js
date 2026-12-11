@@ -789,12 +789,15 @@ async function renderList(){
   const shown = q ? pool.filter(hit) : pool.filter(r=>stageOn(stageOf(r)) && (cal || inRange(r)));
   document.querySelectorAll('#stageFilter button').forEach(b=>b.classList.toggle('dim', !!q));   // 검색 중에는 단계 버튼이 적용 안 됨
   document.querySelectorAll('#sortSeg button').forEach(b=>b.classList.toggle('on', b.dataset.o===listSort));
-  const stageTag = r => { const s=stageOf(r), cw=s==="예약취소" ? unpackExtra(r).cancelWhy : ""; return `<span class="tag st-${s}"${cw?` title="취소 사유: ${esc(cw)}"`:""}>${s}</span>`; };   // 예약취소는 마우스를 올리면 사유
+  const stageTag = r => `<span class="tag st-${stageOf(r)}">${stageOf(r)}</span>`;
+  // 예약취소는 방문일 칸에 날짜 대신 취소 사유 · 리마인드 날짜 — 누르면 그 자리에서 고침 (2026-12-11 밤 운영팀 「취소된 고객은 방문일이 없으니 방문일 칸에 사유를」 · 예약 화면 단계 줄의 「사유: …」는 없앰 · openCancelFor)
+  const dateCell = r => { if(stageOf(r)!=="예약취소") return dateLabel(r.date); const x=unpackExtra(r), cw=x.cancelWhy||'', rm=x.cancelRemind||'';
+    return `<button type="button" class="cancel-why" data-cw="${r.id}" title="취소 사유 · 리마인드 날짜 고치기">${cw ? esc(cw) : '사유 없음'}${rm ? `<br>리마인드 ${dateLabel(rm)}` : ''}</button>`; };
   // 방문일 순: 가까운 날부터 차례로 (지난 예약을 켜면 옛날 것부터 한 줄로 · 날짜 없음은 맨 아래) · 검색했을 때는 방문일이 늦은 것부터 (내림차순)
   const order = listSort==='date' && q ? (a,b)=>String(b.date||'').localeCompare(String(a.date||'')) || String(b.saved||'').localeCompare(String(a.saved||'')) : listOrder;
   const sorted=shown.slice().sort(order); listView = { shown:sorted, stageOf, erpOf };   // 엑셀로 내려받기에 씀 (표에 보이는 그대로)
   { const pb=$('#pastBar'); pb.classList.toggle('dim', !!q); $('#pastSum').textContent = `${sorted.length}건`; $('#pastSum').title = q ? '검색 결과 (검색 중에는 기간이 적용되지 않습니다)' : ''; $('#pastTo').min = pf || ''; }
-  $('#listBody').innerHTML=sorted.map(r=>`<tr class="r${isPast(r)?' past':''}${stageOf(r)==='예약취소'?' cancel':''}" data-id="${r.id}"><td class="num">${dateLabel(r.date)}</td><td>${stageTag(r)}</td><td>${needCall(r)?'<span class="tag call">전화 필요</span> ':''}${esc(r.org||(needCall(r)?`예약자 ${r.contact||''}`:''))}${needCall(r)?`<br><small class="hint">${esc((r.summary||'').replace(/^자동 등록 · 전화 필요 · /,''))}</small>`:''}</td><td class="contacts-cell">${contactCell(r)}</td><td class="num">${esc(r.people)}</td><td class="num">${esc((r.tin||'')+(r.tout?'~'+r.tout:''))}</td><td>${esc(mealSum(r))}</td><td>${docTag(r,"quote")}</td><td>${docTag(r,"stmt")}</td><td class="owner">${esc(r.owner||r.takenBy)}</td><td class="num">${fmt(recvAt(r))}</td><td class="num">${fmt(r.saved)}</td><td class="acts">${del(r.id)}</td></tr>`).join('')
+  $('#listBody').innerHTML=sorted.map(r=>`<tr class="r${isPast(r)?' past':''}${stageOf(r)==='예약취소'?' cancel':''}" data-id="${r.id}"><td class="num">${dateCell(r)}</td><td>${stageTag(r)}</td><td>${needCall(r)?'<span class="tag call">전화 필요</span> ':''}${esc(r.org||(needCall(r)?`예약자 ${r.contact||''}`:''))}${needCall(r)?`<br><small class="hint">${esc((r.summary||'').replace(/^자동 등록 · 전화 필요 · /,''))}</small>`:''}</td><td class="contacts-cell">${contactCell(r)}</td><td class="num">${esc(r.people)}</td><td class="num">${esc((r.tin||'')+(r.tout?'~'+r.tout:''))}</td><td>${esc(mealSum(r))}</td><td>${docTag(r,"quote")}</td><td>${docTag(r,"stmt")}</td><td class="owner">${esc(r.owner||r.takenBy)}</td><td class="num">${fmt(recvAt(r))}</td><td class="num">${fmt(r.saved)}</td><td class="acts">${del(r.id)}</td></tr>`).join('')
     || `<tr><td colspan="13" class="hint">${q ? `'${esc(q)}'(으)로 찾은 예약이 없습니다.` : !pool.length ? '저장한 단체예약이 없습니다.' : '이 기간 · 보이는 단계에 해당하는 예약이 없습니다. 지난 예약은 기간의 시작 날짜를 앞으로 바꾸세요.'}</td></tr>`;
   if(!sorted.length && !q && gWaiting()) $('#listBody').innerHTML=SY.skel('table', 8, {cols:13, label:'예약 목록을 불러오는 중'});   // 사본이 없고 처음 받는 중이면 「저장한 단체예약이 없습니다」 대신 스켈레톤 (2026-11-27 · js/group/07-store.js gWaiting)
   // 캘린더 보기: 같은 단계 버튼 · 검색으로 고른 예약을 달력에. 검색어가 바뀌면 찾은 예약이 있는 달로 (앞으로 있을 가장 가까운 예약 · 없으면 가장 최근에 지난 예약 — 그 뒤 ‹ › 로 넘기는 것은 그대로)
@@ -802,7 +805,8 @@ async function renderList(){
   const calList = shown;
   paintListView(); if(cal) renderListCal(calList, stageOf, erpOf, needCall);
   document.querySelectorAll('#listBody tr.r').forEach(tr=>tr.onclick=async e=>{
-    const ab=e.target.closest('[data-del],[data-fix]');   // 아이콘 단추: 그림(svg)을 눌러도 단추로
+    const ab=e.target.closest('[data-del],[data-fix],[data-cw]');
+    if(ab && ab.dataset.cw){ e.stopPropagation(); openCancelFor(ab.dataset.cw); return; }   // 아이콘 단추: 그림(svg)을 눌러도 단추로
     if(ab && ab.dataset.del){ e.stopPropagation(); openDel(ab.dataset.del); return; }
     if(ab && ab.dataset.fix){ e.stopPropagation(); openFix(ab.dataset.fix); return; }
     const r=cache.find(x=>x.id===tr.dataset.id); if(!r) return;

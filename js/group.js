@@ -3345,12 +3345,15 @@ async function renderList(){
   const shown = q ? pool.filter(hit) : pool.filter(r=>stageOn(stageOf(r)) && (cal || inRange(r)));
   document.querySelectorAll('#stageFilter button').forEach(b=>b.classList.toggle('dim', !!q));   // 검색 중에는 단계 버튼이 적용 안 됨
   document.querySelectorAll('#sortSeg button').forEach(b=>b.classList.toggle('on', b.dataset.o===listSort));
-  const stageTag = r => { const s=stageOf(r), cw=s==="예약취소" ? unpackExtra(r).cancelWhy : ""; return `<span class="tag st-${s}"${cw?` title="취소 사유: ${esc(cw)}"`:""}>${s}</span>`; };   // 예약취소는 마우스를 올리면 사유
+  const stageTag = r => `<span class="tag st-${stageOf(r)}">${stageOf(r)}</span>`;
+  // 예약취소는 방문일 칸에 날짜 대신 취소 사유 · 리마인드 날짜 — 누르면 그 자리에서 고침 (2026-12-11 밤 운영팀 「취소된 고객은 방문일이 없으니 방문일 칸에 사유를」 · 예약 화면 단계 줄의 「사유: …」는 없앰 · openCancelFor)
+  const dateCell = r => { if(stageOf(r)!=="예약취소") return dateLabel(r.date); const x=unpackExtra(r), cw=x.cancelWhy||'', rm=x.cancelRemind||'';
+    return `<button type="button" class="cancel-why" data-cw="${r.id}" title="취소 사유 · 리마인드 날짜 고치기">${cw ? esc(cw) : '사유 없음'}${rm ? `<br>리마인드 ${dateLabel(rm)}` : ''}</button>`; };
   // 방문일 순: 가까운 날부터 차례로 (지난 예약을 켜면 옛날 것부터 한 줄로 · 날짜 없음은 맨 아래) · 검색했을 때는 방문일이 늦은 것부터 (내림차순)
   const order = listSort==='date' && q ? (a,b)=>String(b.date||'').localeCompare(String(a.date||'')) || String(b.saved||'').localeCompare(String(a.saved||'')) : listOrder;
   const sorted=shown.slice().sort(order); listView = { shown:sorted, stageOf, erpOf };   // 엑셀로 내려받기에 씀 (표에 보이는 그대로)
   { const pb=$('#pastBar'); pb.classList.toggle('dim', !!q); $('#pastSum').textContent = `${sorted.length}건`; $('#pastSum').title = q ? '검색 결과 (검색 중에는 기간이 적용되지 않습니다)' : ''; $('#pastTo').min = pf || ''; }
-  $('#listBody').innerHTML=sorted.map(r=>`<tr class="r${isPast(r)?' past':''}${stageOf(r)==='예약취소'?' cancel':''}" data-id="${r.id}"><td class="num">${dateLabel(r.date)}</td><td>${stageTag(r)}</td><td>${needCall(r)?'<span class="tag call">전화 필요</span> ':''}${esc(r.org||(needCall(r)?`예약자 ${r.contact||''}`:''))}${needCall(r)?`<br><small class="hint">${esc((r.summary||'').replace(/^자동 등록 · 전화 필요 · /,''))}</small>`:''}</td><td class="contacts-cell">${contactCell(r)}</td><td class="num">${esc(r.people)}</td><td class="num">${esc((r.tin||'')+(r.tout?'~'+r.tout:''))}</td><td>${esc(mealSum(r))}</td><td>${docTag(r,"quote")}</td><td>${docTag(r,"stmt")}</td><td class="owner">${esc(r.owner||r.takenBy)}</td><td class="num">${fmt(recvAt(r))}</td><td class="num">${fmt(r.saved)}</td><td class="acts">${del(r.id)}</td></tr>`).join('')
+  $('#listBody').innerHTML=sorted.map(r=>`<tr class="r${isPast(r)?' past':''}${stageOf(r)==='예약취소'?' cancel':''}" data-id="${r.id}"><td class="num">${dateCell(r)}</td><td>${stageTag(r)}</td><td>${needCall(r)?'<span class="tag call">전화 필요</span> ':''}${esc(r.org||(needCall(r)?`예약자 ${r.contact||''}`:''))}${needCall(r)?`<br><small class="hint">${esc((r.summary||'').replace(/^자동 등록 · 전화 필요 · /,''))}</small>`:''}</td><td class="contacts-cell">${contactCell(r)}</td><td class="num">${esc(r.people)}</td><td class="num">${esc((r.tin||'')+(r.tout?'~'+r.tout:''))}</td><td>${esc(mealSum(r))}</td><td>${docTag(r,"quote")}</td><td>${docTag(r,"stmt")}</td><td class="owner">${esc(r.owner||r.takenBy)}</td><td class="num">${fmt(recvAt(r))}</td><td class="num">${fmt(r.saved)}</td><td class="acts">${del(r.id)}</td></tr>`).join('')
     || `<tr><td colspan="13" class="hint">${q ? `'${esc(q)}'(으)로 찾은 예약이 없습니다.` : !pool.length ? '저장한 단체예약이 없습니다.' : '이 기간 · 보이는 단계에 해당하는 예약이 없습니다. 지난 예약은 기간의 시작 날짜를 앞으로 바꾸세요.'}</td></tr>`;
   if(!sorted.length && !q && gWaiting()) $('#listBody').innerHTML=SY.skel('table', 8, {cols:13, label:'예약 목록을 불러오는 중'});   // 사본이 없고 처음 받는 중이면 「저장한 단체예약이 없습니다」 대신 스켈레톤 (2026-11-27 · js/group/07-store.js gWaiting)
   // 캘린더 보기: 같은 단계 버튼 · 검색으로 고른 예약을 달력에. 검색어가 바뀌면 찾은 예약이 있는 달로 (앞으로 있을 가장 가까운 예약 · 없으면 가장 최근에 지난 예약 — 그 뒤 ‹ › 로 넘기는 것은 그대로)
@@ -3358,7 +3361,8 @@ async function renderList(){
   const calList = shown;
   paintListView(); if(cal) renderListCal(calList, stageOf, erpOf, needCall);
   document.querySelectorAll('#listBody tr.r').forEach(tr=>tr.onclick=async e=>{
-    const ab=e.target.closest('[data-del],[data-fix]');   // 아이콘 단추: 그림(svg)을 눌러도 단추로
+    const ab=e.target.closest('[data-del],[data-fix],[data-cw]');
+    if(ab && ab.dataset.cw){ e.stopPropagation(); openCancelFor(ab.dataset.cw); return; }   // 아이콘 단추: 그림(svg)을 눌러도 단추로
     if(ab && ab.dataset.del){ e.stopPropagation(); openDel(ab.dataset.del); return; }
     if(ab && ab.dataset.fix){ e.stopPropagation(); openFix(ab.dataset.fix); return; }
     const r=cache.find(x=>x.id===tr.dataset.id); if(!r) return;
@@ -4312,7 +4316,6 @@ function renderStage(){
   const s=effStage(rec), manual=STAGES.includes(rec.stage);
   document.querySelectorAll('#stageSeg button').forEach(b=>{ b.classList.toggle('on', b.dataset.s===s && manual); b.classList.toggle('guess', b.dataset.s===s && !manual);
     if(b.dataset.s==='예약취소'){ b.disabled=false; b.title='예약 취소 (회색 · 추후 과업 없음)'; } });   // 2026-12-11: 예약상담에서도 고를 수 있음
-  { const cw=$('#cancelWhyTxt'); if(cw){ const on=s==='예약취소' && !!rec.cancelWhy; cw.hidden=!on; cw.textContent=on ? '사유: '+rec.cancelWhy+(rec.cancelRemind ? ' · 리마인드 '+dateLabel(rec.cancelRemind) : '') : ''; cw.title='눌러서 사유 · 리마인드 날짜 고치기'; } }   // 예약취소 사유(· 리마인드 날짜)를 버튼 옆에
   const lbl = $('#saveBtn').firstChild; if(lbl) lbl.textContent = '저장'; $('#saveBtn').title = `${s}으로 저장 (Ctrl+S)`;   // 단계는 왼쪽 버튼에 보이므로 글자는 짧게
 }
 // 단계 버튼: 같은 버튼을 다시 누르면 자동으로 · 예약취소는 사유를 받은 뒤 (2026-11-18) · 다른 단계로 바꾸면 취소 사유는 지움
@@ -4325,9 +4328,26 @@ document.querySelectorAll('#stageSeg button').forEach(b=>b.onclick=()=>{
   const s=b.dataset.s;
   if(s==='예약취소' && rec.stage!=='예약취소'){ openCancel(); return; }
   setStage(rec.stage===s ? '' : s); });
-function openCancel(){
+let cancelFor='';   // 단체예약 목록에서 취소 사유를 고치는 중이면 그 예약 id (비어 있으면 열어 둔 예약을 예약취소로 바꾸는 중)
+// 단체예약 목록의 취소 사유 고치기 (2026-12-11 밤): 같은 사유 창을 그 예약의 값으로 열고, 「저장」 하면 사유 · 리마인드 날짜만 고쳐 저장(store.patch · 수정 기록 「[취소 사유 수정] …」) — 예약을 열지 않아도 됨
+//  남이 담당인 예약은 못 고침(목록 상태 수정과 같게) · 그 예약을 열어 고치는 중이면 먼저 저장하게
+function openCancelFor(id){ const r=cache.find(x=>x.id===id); if(!r) return;
+  if(otherOwner(r)){ toast(`${ownerOf(r)}님 담당 예약이라 취소 사유를 고칠 수 없습니다.`); return; }
+  if(editingId===id && baseSnap && diffSnap(baseSnap, snap()).length){ toast('이 예약을 지금 고치는 중입니다. 먼저 저장한 뒤 고쳐 주세요.'); return; }
+  const x=unpackExtra(r); openCancel({id, why:x.cancelWhy||'', rm:x.cancelRemind||'', who:[r.org||r.contact||'(업체 미정)', r.date&&dateLabel(r.date)].filter(Boolean).join(' · ')}); }
+async function cancelForSave(v, rm){ const id=cancelFor, r=cache.find(x=>x.id===id); if(!r) return; const now=new Date().toISOString(), x0=unpackExtra(r), why=v.replace(/\s\/\s/g,' · ');
+  if((x0.cancelWhy||'')===why && (x0.cancelRemind||'')===rm){ $('#cancelModal').hidden=true; return; }
+  const build = r => { const ph=parseHist(r), x=unpackExtra(r), ex={...r, ...x, cancelWhy:why, cancelRemind:rm}, pk=packExtra(ex);
+    ph.h.push({t:now, by:savedOwner()||'', what:`[취소 사유 수정] ${x.cancelWhy||'(없음)'}${x.cancelRemind ? ' · 리마인드 '+x.cancelRemind : ''} → ${why}${rm ? ' · 리마인드 '+rm : ''}`});
+    return {...r, pay:pk.pay, memo:pk.memo, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now}; };
+  try{ const item=await store.patch(id, build); $('#cancelModal').hidden=true; await renderList();
+    if(editingId===id){ openRecord(cache.find(x=>x.id===id)||item); $('#listModal').hidden=false; }
+    toast('취소 사유를 고쳤습니다.'); }
+  catch(e){ toast('저장하지 못했습니다: '+(e && (e.code||e.message)||'')); } }
+function openCancel(o){ o = o && o.id ? o : null; cancelFor = o ? o.id : ''; const why = o ? o.why : (rec.cancelWhy||''), rm0 = o ? o.rm : (rec.cancelRemind||'');
+  $('#cancelTitle').innerHTML = o ? `예약 취소 사유 <small>${esc(o.who)}</small>` : '예약 취소 사유'; $('#cancelOk').textContent = o ? '저장' : '예약취소로 바꾸기'; $('#cancelRm').dataset.was = rm0;
   $('#cancelChips').innerHTML = CANCEL_REASONS.map(c=>`<button type="button" class="chip" data-cr="${esc(c)}">${esc(c)}</button>`).join('');
-  $('#cancelWhy').value = rec.cancelWhy||''; { const p=$('#cancelRm'); p.min=todayYmd(); p.value=rec.cancelRemind||''; SY.dateBox(p, {bad:m=>toast(m), ph:'날짜 고르기'}); SY.syncDates($('#cancelModal')); } cancelRmPaint();
+  $('#cancelWhy').value = why; { const p=$('#cancelRm'); p.min=todayYmd(); p.value=rm0; SY.dateBox(p, {bad:m=>toast(m), ph:'날짜 고르기'}); SY.syncDates($('#cancelModal')); } cancelRmPaint();
   $('#cancelModal').hidden=false; setTimeout(()=>$('#cancelWhy').focus(), 0); }
 function cancelRmPaint(){ $('#cancelRmReq').hidden = !CANCEL_REMIND.test($('#cancelWhy').value); }   // 날짜 줄은 늘 보임 · 「일정 변경」이면 꼭(*) (2026-12-11 저녁 운영팀 「어떠한 사유를 누르던 리마인드 날짜를 넣을 수 있게 · 일정 변경은 필수」)
 $('#cancelWhy').addEventListener('input', cancelRmPaint);
@@ -4339,7 +4359,8 @@ $('#cancelOk').onclick=()=>{ const v=$('#cancelWhy').value.trim().replace(/\s*\n
   if(!v){ toast('취소 사유를 적어 주세요.'); $('#cancelWhy').focus(); return; }
   const rm = $('#cancelRm').value;   // 어느 사유든 날짜를 넣으면 리마인드 과업 · 「일정 변경」만 꼭
   if(CANCEL_REMIND.test(v) && !rm){ toast('리마인드 날짜를 골라 주세요.'); $('#cancelRmRow .dtxt')?.focus(); return; }
-  if(rm && rm<todayYmd() && rm!==rec.cancelRemind){ toast('리마인드 날짜는 오늘부터 고를 수 있습니다.'); $('#cancelRmRow .dtxt')?.focus(); return; }
+  if(rm && rm<todayYmd() && rm!==($('#cancelRm').dataset.was||'')){ toast('리마인드 날짜는 오늘부터 고를 수 있습니다.'); $('#cancelRmRow .dtxt')?.focus(); return; }
+  if(cancelFor){ cancelForSave(v, rm); return; }   // 목록에서 연 것: 사유 · 날짜만 저장
   $('#cancelModal').hidden=true; rec.cancelWhy=v.replace(/\s\/\s/g,' · '); touched.add('cancelWhy');
   if((rec.cancelRemind||'')!==rm){ rec.cancelRemind=rm; touched.add('cancelRemind'); }
   setStage('예약취소'); renderTasks();
@@ -5992,7 +6013,6 @@ document.addEventListener('change', async e=>{
 });
 // 예약 현황 아래 그날 목록: 단체 예약에서 온 줄을 누르면 그 예약 열기 (고치던 것은 openRecordG 가 먼저 물어봄)
 document.addEventListener('click', e=>{ const li=e.target.closest?.('#dayAll li[data-bopen]'); if(!li || !li.dataset.bopen) return; const r=cache.find(x=>x.id===li.dataset.bopen); if(r) openRecordG(r); });
-$('#cancelWhyTxt')?.addEventListener('click', openCancel);   // 사유를 누르면 고치기
 
 // ===== 고객 견적 요청 → 견적서 · 거래명세서 담당자의 나의 할일 (2026-11-23) =====
 // 멤버관리에서 「견적서 · 거래명세서 담당」으로 체크한 사람(서버 kv role:quote)에게, 아직 「접수」인 고객 견적 요청을 메인 1열 「오늘 마감」 위에 보여 줌.

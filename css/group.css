@@ -836,7 +836,8 @@ html.book-guest #bookBody tr{cursor:default}
 .form-head h2{order:0;margin-right:auto}
 .form-head .tbd-date{order:1;margin-left:0}
 .form-head .stage-head{order:2;margin-left:8px}
-.cancel-why{font-size:var(--fs-12);color:var(--muted);max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.cancel-why{display:block;padding:0;border:0;background:none;font:var(--fs-12)/1.4 var(--sans);color:var(--muted);text-align:left;max-width:200px;white-space:normal;word-break:keep-all;cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}   /* 단체예약 목록: 예약취소는 방문일 칸에 날짜 대신 사유 · 리마인드 — 누르면 고침 (2026-12-11 밤 · 예전엔 예약 화면 단계 줄 옆) */
+.cancel-why:hover{color:var(--ink)}
 #cancelChips{display:flex;flex-wrap:wrap;gap:6px}
 /* 취소 리마인드 날짜 (2026-12-11 · 사유에 「일정 변경」이 있을 때만 보임) */
 .cancel-rm{display:flex;align-items:center;gap:10px;margin-top:10px}
