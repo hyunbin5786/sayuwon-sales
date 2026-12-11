@@ -836,6 +836,7 @@ html.book-guest #bookBody tr{cursor:default}
 .form-head h2{order:0;margin-right:auto}
 .form-head .tbd-date{order:1;margin-left:0}
 .form-head .stage-head{order:2;margin-left:8px}
+.modal .consult #cancelWhy{min-height:0}   /* 예약 취소 사유 칸은 3줄(rows=3) — 상담 입력 창의 큰 칸 높이(340)를 받지 않게 (2026-12-11 운영팀 「세로를 3줄 정도로」) */
 .cancel-why{display:block;padding:0;border:0;background:none;font:var(--fs-12)/1.4 var(--sans);color:var(--muted);text-align:left;max-width:200px;white-space:normal;word-break:keep-all;cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}   /* 단체예약 목록: 예약취소는 방문일 칸에 날짜 대신 사유 · 리마인드 — 누르면 고침 (2026-12-11 밤 · 예전엔 예약 화면 단계 줄 옆) */
 .cancel-why:hover{color:var(--ink)}
 #cancelChips{display:flex;flex-wrap:wrap;gap:6px}
