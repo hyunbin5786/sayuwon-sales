@@ -442,7 +442,8 @@ $('#fixOk').onclick=async ()=>{
   const r=cache.find(x=>x.id===fixId); if(!r){ closeFix(); return; }
   if(editingId===r.id && baseSnap && diffSnap(baseSnap, snap()).length){ toast('이 예약을 지금 고치는 중입니다. 먼저 저장한 뒤 수정해 주세요.'); return; }
   const now=new Date().toISOString(), why = /^기타/.test(reason) ? note : reason + (note ? ` · ${note}` : '');
-  const build = r => { const ph=parseHist(r), x=unpackExtra(r);   // 최신 기록에 이 고침만 (그사이 다른 저장이 있었으면 그 위에 다시 · 2026-12-10 store.patch)
+  const exWas = cur.owner!==fixBase.owner ? (fixBase.owner||'') : '', exPhone = exWas ? await exOwnerPhone(exWas) : '';   // 영업 담당을 바꾸면 리마인드 과업 메모에 「전 영업 담당 이름 (연락처)」 (2026-12-11 · exOwnerNote)
+  const build = r => { const ph=parseHist(r), x=unpackExtra(r); if(exWas) exOwnerNote(ph, r, exWas, exPhone, now);   // 최신 기록에 이 고침만 (그사이 다른 저장이 있었으면 그 위에 다시 · 2026-12-10 store.patch)
   // 전산 등록
   const ex={...r, ...x};
   if(cur.erp!==fixBase.erp){ ex.erp = cur.erp ? (x.erp || '목록에서 수정') : ''; const t=ph.tasks.find(t=>t.id==='erp'); if(t){ t.done=!!cur.erp; t.doneAt=cur.erp?now:''; } }

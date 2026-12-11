@@ -15,26 +15,30 @@ const memoLi = (m, own) => `<li class="${own && !m.seen ? 'new' : ''}"><small>${
 //  정하면 owner 만 바꿔 저장(store.patch · 수정 기록 「[담당 지정] …」) → 다시 열어 잠금이 풀림 · 나의 할일만 · 과업 알림 창 · 예약 현황 공유에서는 묻지 않음
 function goneOwner(r){ const o=ownerOf(r||{}); return o && MEMBER_NAMES.length && SY.gone([o], MEMBER_NAMES) ? o : ''; }
 let ownAskId='';
+// 전 영업 담당의 연락처: 지금 멤버면 멤버 목록에서 · 빠진 멤버면 서버 memberWas (예전 서버면 빈 값 → 이름만)
+async function exOwnerPhone(name){ if(!name) return ''; if(MEMBER_PHONE[name]) return MEMBER_PHONE[name];
+  try{ const j=await SY.callRaw({action:'memberWas', name}); return j && j.ok ? String(j.phone||'') : ''; }catch(_){ return ''; } }
+// 영업 담당이 바뀔 때 그 예약의 열린 과업 메모에 「전 영업 담당 이름 (연락처)」를 남김 — 리마인드 과업(remind)이 있으면 거기에 · 날짜만 있고 과업이 아직 없으면 만들어서 (ownAskSet · 목록 상태 수정 fixOk 가 store.patch 의 build 안에서 부름)
+function exOwnerNote(ph, r, was, phone, now){ if(!was) return; const ex=`전 영업 담당 ${was}${phone ? ' ('+phone+')' : ''}`, rd=remindDate(r); let t=(ph.tasks||[]).find(x=>x.id==='remind');
+  if(!t && rd){ t={id:'remind', title:AUTO_TASKS.remind, done:false, at:now, due:rd, memo:'', memoAuto:1}; (ph.tasks=ph.tasks||[]).push(t); }
+  if(!t || t.removed) return; const old=String(t.memo||'').split(' · ').filter(p=>p && !p.startsWith(`전 영업 담당 ${was}`));   // 이름만 적혀 있던 것은 연락처가 붙은 것으로 바꿈
+  t.memo=[...old, ex].join(' · '); t.memoAuto=1; }
 async function ownAsk(id){ if(MY_ONLY || ALERT_WIN || BOOK_ONLY || !savedOwner()) return; await loadMemberNames();
   const r=(cache||[]).find(x=>x.id===id), was=goneOwner(r); if(!r || editingId!==id || !was) return; const me=savedOwner();
   let m=document.getElementById('ownAsk');
-  if(!m){ m=document.createElement('div'); m.id='ownAsk'; m.className='modal'; m.hidden=true;
-    m.innerHTML='<section class="panel ask-box" role="dialog" aria-modal="true" aria-labelledby="ownAskT" tabindex="-1"><h2 id="ownAskT">담당이 없는 예약입니다</h2><button type="button" class="win-x" id="ownAskX" title="닫기" aria-label="닫기">×</button><p class="ask-msg" id="ownAskMsg"></p><div class="own-ask-pick" id="ownAskPick" hidden><select class="sy-sel" id="ownAskSel" aria-label="영업 담당"></select></div><div class="ask-btns"><button type="button" class="btn" id="ownAskOther">다른 사람 지정</button><button type="button" class="btn primary" id="ownAskMe">내가 담당</button></div></section>';
+  if(!m){ m=document.createElement('div'); m.id='ownAsk'; m.className='modal'; m.hidden=true;   // 고르기 칸이 처음부터 보임 (2026-12-11 밤 운영팀 「둘이 하는 내용이 같으니 고르기 칸이 있는 창만」)
+    m.innerHTML='<section class="panel ask-box" role="dialog" aria-modal="true" aria-labelledby="ownAskT" tabindex="-1"><h2 id="ownAskT">담당이 없는 예약입니다</h2><button type="button" class="win-x" id="ownAskX" title="닫기" aria-label="닫기">×</button><p class="ask-msg" id="ownAskMsg"></p><div class="own-ask-pick"><select class="sy-sel" id="ownAskSel" aria-label="영업 담당"></select></div><div class="ask-btns"><button type="button" class="btn" id="ownAskOther">이 사람으로 지정</button><button type="button" class="btn primary" id="ownAskMe">내가 담당</button></div></section>';
     document.body.appendChild(m); m.querySelector('#ownAskX').onclick=()=>{ m.hidden=true; };
     document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !m.hidden){ e.preventDefault(); m.hidden=true; } });
     m.querySelector('#ownAskMe').onclick=()=>ownAskSet(savedOwner());
-    m.querySelector('#ownAskOther').onclick=()=>{ const pk=m.querySelector('#ownAskPick'), sel=m.querySelector('#ownAskSel');
-      if(pk.hidden){ pk.hidden=false; m.querySelector('#ownAskOther').textContent='이 사람으로 지정'; sel.focus(); return; }
-      if(!sel.value){ toast('영업 담당을 골라 주세요.'); sel.focus(); return; } ownAskSet(sel.value); }; }
+    m.querySelector('#ownAskOther').onclick=()=>{ const sel=m.querySelector('#ownAskSel'); if(!sel.value){ toast('영업 담당을 골라 주세요.'); sel.focus(); return; } ownAskSet(sel.value); }; }
   ownAskId=id; m.querySelector('#ownAskMsg').innerHTML=`전 담당 <b>${esc(was)}</b>님은 멤버관리에 없습니다. 이 예약의 영업 담당을 <b>${esc(me)}</b>님으로 할까요?`;
   { const T=SY.teamPick(MEMBER_NAMES.filter(n=>n!==me), ''); m.querySelector('#ownAskSel').innerHTML='<option value="">담당 고르기</option>'+T.names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+T.more; }
-  m.querySelector('#ownAskPick').hidden=true; m.querySelector('#ownAskOther').textContent='다른 사람 지정'; m.hidden=false; m.querySelector('.ask-box').focus(); }
+  m.hidden=false; m.querySelector('.ask-box').focus(); }
 async function ownAskSet(who){ const id=ownAskId, m=document.getElementById('ownAsk'), r=(cache||[]).find(x=>x.id===id); if(!r || !who) return; const was=ownerOf(r), now=new Date().toISOString();
   m.querySelectorAll('button').forEach(b=>b.disabled=true);
-  try{ const build = r => { const ph=parseHist(r); ph.h.push({t:now, by:savedOwner()||'', what:`[담당 지정] 영업 담당 ${was}(멤버관리에 없음) → ${who}`});
-      { const ex=`전 영업 담당 ${was}`, rd=remindDate(r); let t=(ph.tasks||[]).find(x=>x.id==='remind');   // 리마인드 과업 메모에 전 담당 이름을 남김 (담당을 바꾼 뒤에도 보이게)
-        if(!t && rd){ t={id:'remind', title:AUTO_TASKS.remind, done:false, at:now, due:rd, memo:'', memoAuto:1}; (ph.tasks=ph.tasks||[]).push(t); }
-        if(t && !t.removed){ if(!t.memo) t.memo=remindMemo(r); if(!String(t.memo).includes(ex)) t.memo=[t.memo, ex].filter(Boolean).join(' · '); t.memoAuto=1; } }
+  try{ const phone=await exOwnerPhone(was);
+    const build = r => { const ph=parseHist(r); ph.h.push({t:now, by:savedOwner()||'', what:`[담당 지정] 영업 담당 ${was}(멤버관리에 없음) → ${who}`}); exOwnerNote(ph, r, was, phone, now);
       return {...r, owner:who, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now}; };
     const item=await store.patch(id, build); m.hidden=true; if(editingId===id) openRecord((cache||[]).find(x=>x.id===id)||item); toast('영업 담당을 정했습니다.'); }
   catch(e){ toast('저장하지 못했습니다: '+(e && (e.code||e.message)||'')); }

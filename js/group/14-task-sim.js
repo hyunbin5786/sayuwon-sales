@@ -43,10 +43,9 @@ const recMemoNew = r => { const own=ownerOf(r); return parseHist(r).memos.some(m
 //  (처음엔 날짜 전에는 안 나오게 했다가 같은 날 저녁 바로 나오게 바꿈 — remindShown) · 방문일이 30일 넘게 지난 예약이어도 나옴 (taskRecActive)
 const remindDate = r => /취소 리마인드 \d{4}-/.test(String(r.memo||'')) && stageOfRec(r)==='예약취소' ? (unpackExtra(r).cancelRemind||'') : '';
 const remindShown = t => true;   // 2026-12-11 저녁: 날짜 전에도 보임 (운영팀 「첫 화면이랑 나의 할일 단체예약에도 안 떠」 — 처음엔 리마인드 날짜가 된 날부터만 보였음 · 마감 = 그 날짜라 「오늘까지」에는 그날 올라옴)
-// 리마인드 과업의 메모 = 고객 담당자 이름(연락처) · 영업 담당이 멤버관리에서 없어진 사람이면 「전 영업 담당 ○○」도 (2026-12-11 저녁 운영팀 「메모에 전담당자 성함(연락처)」) — r = 열어 둔 rec(c0_name …) 또는 저장된 줄(contact · phone)
-function remindMemo(r){ const c = r && (r.c0_name!==undefined || r.c0_phone!==undefined) ? r : splitContacts(r||{}), nm=String(c.c0_name||'').trim(), ph=String(c.c0_phone||'').trim(), o=ownerOf(r||{});
-  const gone = o && typeof MEMBER_NAMES!=='undefined' && SY.gone([o], MEMBER_NAMES) ? `전 영업 담당 ${o}` : '';
-  return [nm || ph ? `담당자 ${nm}${ph ? (nm ? ' ' : '')+'('+ph+')' : ''}` : '', gone].filter(Boolean).join(' · '); }
+// 리마인드 과업의 메모 = 전 영업 담당 (2026-12-11 밤 운영팀 「이전 영업담당자를 말하는 거야 — 새 담당이 잘 모르는 내용을 그 사람에게 연락해야 하니까 · 고객 담당자 연락처는 예약 내용에 이미 있으니 안 남겨도 돼」)
+//  영업 담당이 멤버관리에서 없어진 동안은 「전 영업 담당 ○○」(이름만) · 담당을 새로 정하면 exOwnerNote 가 「전 영업 담당 ○○ (연락처)」를 과업 메모에 남김 (js/group/15-lock-popups.js)
+function remindMemo(r){ const o=ownerOf(r||{}); return o && typeof MEMBER_NAMES!=='undefined' && MEMBER_NAMES.length && SY.gone([o], MEMBER_NAMES) ? `전 영업 담당 ${o}` : ''; }
 function remindOf(r){ const d=remindDate(r); if(!d || (typeof tcfgOf==='function' && (tcfgOf('remind')||{}).off)) return [];
   const st=parseHist(r).tasks.find(t=>t.id==='remind'); if(st && st.removed) return [];
   const t={...(st||{id:'remind', done:false, at:r.saved}), title:(st && st.titleSet && st.title) || AUTO_TASKS.remind}; if(!t.dueSet) t.due=d; if(!t.dueSet && st && st.done && st.due!==d){ t.done=false; t.doneAt=''; }   // 날짜를 새로 잡았으면 다시 열림 (syncAutoTasks 와 같게)
