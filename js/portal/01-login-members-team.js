@@ -27,7 +27,7 @@ function paint(){
     if(view==='members') loadMembers();
     if(view==='menu') setTimeout(()=>loadDash(), 0);   // 대시보드: 저장해 둔 것을 바로 그리고 새로 받음 (스크립트를 다 읽은 뒤)
   } else { setTimeout(()=>$('#inName').focus(), 0);
-    try{ const m=+sessionStorage.getItem('sy_login_msg'); if(m && Date.now()-m<20000 && !$('#loginErr').textContent) $('#loginErr').textContent='오늘 처음 접속입니다. 로그인해 주세요.'; }catch(_){} }   // 하루에 한 번 로그인 (js/common/10-login-daily.js)
+  }
 }
 const esc = SY.esc;   // 공통 도구 (js/common.js)
 
