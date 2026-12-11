@@ -6,10 +6,10 @@
 <title>카페 메뉴 · 사유원 운영 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261211b">
-<link rel="stylesheet" href="css/prep.css?v=20261211b">
-<link rel="stylesheet" href="css/cafe.css?v=20261211b">
-<link rel="stylesheet" href="css/menu.css?v=20261211b">
+<link rel="stylesheet" href="css/tokens.css?v=20261211c">
+<link rel="stylesheet" href="css/prep.css?v=20261211c">
+<link rel="stylesheet" href="css/cafe.css?v=20261211c">
+<link rel="stylesheet" href="css/menu.css?v=20261211c">
 </head>
 <body>
 <!-- 운영보조 › 운영 참고 자료 · 카페 메뉴 (2026-12-11): 가가빈빈 · 몽몽차방 · 현암의 메뉴를 분류별로 보고 · 누구나 고치고 · 바뀌면 첫 화면 공지에 알림 — js/cafe.js -->
@@ -51,6 +51,15 @@
   <section class="panel cf-win" role="dialog" aria-modal="true" aria-labelledby="phPickTitle">
     <h2 id="phPickTitle">메뉴판 사진 복사</h2><button type="button" class="win-x" data-x title="닫기 (Esc)" aria-label="닫기">×</button>
     <div class="cf-phlist" id="phPickList"></div>
+  </section>
+</div>
+<!-- 저장 전 메뉴판 사진 확인 -->
+<div class="pmodal" id="phChk" hidden>
+  <section class="panel cf-win cf-chk" role="dialog" aria-modal="true" aria-labelledby="phChkTitle">
+    <h2 id="phChkTitle">메뉴판 사진 확인</h2><button type="button" class="win-x" data-x title="닫기 (Esc)" aria-label="닫기">×</button>
+    <p id="phChkMsg"></p>
+    <div class="cf-chklist" id="phChkList"></div>
+    <div class="dm-btns"><button class="btn" id="phChkFix" type="button">사진 바꾸기</button><button class="btn primary" id="phChkOk" type="button">맞음 · 저장</button></div>
   </section>
 </div>
 <!-- 내린 메뉴 -->
@@ -96,8 +105,8 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="js/common.js?v=20261211b"></script>
-<script src="js/cafe.js?v=20261211b"></script>
-<script src="js/menu.js?v=20261211b"></script>
+<script src="js/common.js?v=20261211c"></script>
+<script src="js/cafe.js?v=20261211c"></script>
+<script src="js/menu.js?v=20261211c"></script>
 </body>
 </html>

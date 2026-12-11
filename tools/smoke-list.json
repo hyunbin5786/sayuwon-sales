@@ -30,6 +30,7 @@
     { "page": "press.html",    "name": "기자 추가 창 열기",          "click": ["#addBtn"],          "see": "#addModal:not([hidden])" },
     { "page": "cafe.html",     "name": "카페 메뉴 처음 자료가 그려짐 (가가빈빈 10개)", "js": "document.querySelectorAll('#body .cf-i').length===10" },
     { "page": "cafe.html",     "name": "카페 메뉴 시기 고르기 · 담당 칸이 그려짐", "query": "cafe=hyun", "js": "document.querySelectorAll('#era option').length>=1 && !!document.querySelector('#ownBox .sy-sel') && document.querySelectorAll('#body .cf-i').length===4" },
-    { "page": "cafe.html",     "name": "카페 메뉴 머리줄 알림 › 알림 관리 창", "click": ["#alBtn"], "see": "#alModal:not([hidden])" }
+    { "page": "cafe.html",     "name": "카페 메뉴 머리줄 알림 › 알림 관리 창", "click": ["#alBtn"], "see": "#alModal:not([hidden])" },
+    { "page": "cafe.html",     "name": "카페 메뉴 확인 전 이름표 없음 · 사진 확인 창 있음", "js": "!!document.querySelector('#body .cf-i') && !document.querySelector('.cf-tag.pre') && !!document.querySelector('#phChk')" }
   ]
 }

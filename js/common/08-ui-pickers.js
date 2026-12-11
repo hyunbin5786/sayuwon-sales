@@ -127,7 +127,7 @@
 // ===== 담당 여러 명 고르기 (2026-11-30 · SY.whoBtn 이 만든 단추): 누르면 단추 아래에 멤버 체크 목록 · 맨 위 「○○ (기본)」(있을 때) = 아무도 안 고름 =====
 //  「확인」 또는 목록 바깥을 누르면 고른 것이 바뀐 때만 'sy-who' 이벤트 · Esc = 바꾸지 않고 닫음 · data-wneed 면 한 명 이상이어야 닫힘
 (function(){ let P=null;
-  const wall = btn => { try{ return JSON.parse(btn.dataset.wall||'[]'); }catch(_){ return []; } };
+  const wall = btn => { try{ return SY.noAdm(JSON.parse(btn.dataset.wall||'[]')); }catch(_){ return []; } };   // 관리자 계정은 후보에서 뺌 (2026-12-11)
   //  내 팀만 보이는 단추(data-wmine)에서 아직 안 보이는 다른 팀 멤버 — 「다른 팀 보기」를 누르면 목록에 더함 (2026-12-05)
   const isMine = btn => btn.dataset.wmine!=null || btn.dataset.wfree!=null;   // 내 팀만 (기본 · 또는 볼 수 있는 팀이 안 정해진 메뉴)
   const mineMore = (btn, shown) => !isMine(btn) ? [] : wall(btn).filter(n=>!shown.includes(n));
