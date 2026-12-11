@@ -106,6 +106,14 @@ if(window.parent!==window && location.hash==='#catalog') location.replace('docum
       <div class="cm-btns win-top"><button class="btn-sm primary" type="submit">추가</button></div>
     </form>
   </div>
+  <div class="cm-modal" id="mHandModal" hidden>
+    <section class="cm-panel mh-panel" role="dialog" aria-labelledby="mHandTtl" tabindex="-1">
+      <h2 class="sy-ttl"><span id="mHandTtl">담당 넘기기</span><button type="button" class="sy-help" id="mHandHelp" aria-label="담당 넘기기 설명">?</button></h2><button type="button" class="win-x" data-mhx title="닫기 (Esc)" aria-label="닫기">×</button>
+      <div id="mHandBody"></div>
+      <p class="err" id="mHandErr"></p>
+      <div class="cm-btns mh-btns"><button type="button" class="btn" id="mHandOnly">담당만 넘기기</button><button type="button" class="btn primary" id="mHandGo">담당을 넘기고 멤버에서 빼기</button></div>
+    </section>
+  </div>
 </main>
 
 <!-- 품목관리: 견적서 사이트의 품목 관리 창을 그대로 띄움 (닫으면 메뉴로) -->
