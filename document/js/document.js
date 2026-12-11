@@ -2346,17 +2346,24 @@
   // ---------- 메일 문구 ----------
   // 출력이 끝나면 자동으로 뜨고, 출력 칸의 "메일 문구" 버튼으로 언제든 다시 연다
   var elMail = document.getElementById("mail-modal"), mailDoc = null;
-  // 수정발행이면 제목 · 본문에 「수정」을 적음 (2026-11-19): 「[사유원] OO님 수정 견적서 송부드립니다.」
+  // 수정발행이면 제목 · 본문에 「수정」을 적음 (2026-11-19) · 글을 다듬음 (2026-12-11): 문서 이름은 본문에 한 번만 · 기관 이름 뒤에 「님」을 붙이지 않음
+  // 받는 이 = 출력물의 「담당」 줄과 같은 방식: 「수신 담당자 담당자님」 / 담당자가 비었으면 「수신 담당자님」 / 수신과 담당자가 같은 이름(개인 고객)이면 「이름님」
+  function mailWho(){
+    var cl = state.client.trim() || "수신";
+    var mgr = String(state.clientMgr || "").trim().replace(/\s*(담당자)?님$/, "");
+    var one = mgr && mgr.replace(/\s/g, "") === cl.replace(/\s/g, "");   // 개인 고객
+    return { subj: one ? mgr + "님" : cl, body: one ? mgr + "님" : cl + (mgr ? " " + mgr : "") + " 담당자님" };
+  }
   function mailFill(){
-    var who = state.client.trim() || "수신";
-    var doc = mailDoc || (lastBoth || state.docBoth ? "견적서 · 거래명세서" : docName());
+    var who = mailWho();
+    var doc = String(mailDoc || (lastBoth || state.docBoth ? "견적서 · 거래명세서" : docName())).replace(/\s*\+\s*/, " · ");   // 위 단추로 고른 「견적서+거래명세서」도 글에는 「견적서 · 거래명세서」
     var rev = lastRevise || !!(issueMeta && issueMeta.kind === "revise");
-    document.getElementById("mail-subject").value = "[사유원] " + who + "님 " + (rev ? "수정 " : "") + doc + " 송부드립니다.";
+    document.getElementById("mail-subject").value = "[사유원] " + who.subj + " " + (rev ? "수정 " : "") + doc + " 송부드립니다.";
     document.getElementById("mail-text").value = rev
-      ? "안녕하세요, 사유원입니다.\n\n" + who + "님 수정된 " + doc + " 송부드립니다.\n앞서 보내드린 " + doc + "에서 내용이 변경되어 수정본으로 다시 보내드립니다. 이전 " + doc + " 대신 이번 " + doc + "를 확인 부탁드립니다.\n\n감사합니다."
-      : "안녕하세요, 사유원입니다.\n\n" + who + "님 " + doc + " 송부드립니다.\n\n감사합니다.";
+      ? "안녕하세요, 사유원입니다.\n\n" + who.body + "께 수정된 " + doc + "를 보내드립니다.\n앞서 보내드린 문서에서 내용이 변경되었으니, 이전 문서 대신 첨부해 드린 수정본으로 확인 부탁드립니다.\n\n감사합니다."
+      : "안녕하세요, 사유원입니다.\n\n" + who.body + "께 " + doc + "를 보내드립니다.\n\n감사합니다.";
     var bs = document.querySelectorAll("#mail-doc button");
-    for(var i=0;i<bs.length;i++) bs[i].classList.toggle("on", bs[i].getAttribute("data-v") === doc);
+    for(var i=0;i<bs.length;i++) bs[i].classList.toggle("on", bs[i].getAttribute("data-v").replace(/\s*\+\s*/, " · ") === doc);
     document.getElementById("mail-status").textContent = "";
   }
   function openMail(){ mailDoc = null; mailFill(); var mt = document.getElementById("mail-to"); if(curReq && curReq.email) mt.value = curReq.email; else if(intakeMail && !mt.value.trim()) mt.value = intakeMail; elMail.hidden = false; paintSteps(); document.getElementById("mail-subject").focus(); }
