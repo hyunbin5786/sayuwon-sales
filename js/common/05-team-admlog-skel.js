@@ -97,7 +97,6 @@ const SY_ADMLOG = (function(){
     await SY.call({action:'put', item}); try{ if(SY.live && SY.live.post) SY.live.post({t:'put', item}); }catch(_){} }
   const FLD='width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;height:var(--field-h);font:400 var(--fs-14) var(--sans);color:var(--ink);background:var(--white)';
   const LAB='display:flex;flex-direction:column;gap:4px;margin:0 0 12px;font:400 var(--fs-12-5) var(--sans);color:var(--muted);text-align:left';
-  const WHY=['멤버 · 팀 관리', '설정 변경', '자료 수정 · 정정', '자료 확인 · 점검', '오류 처리', '기타'];   // 사유 고르기 (2026-12-11 운영팀 「사유는 드롭다운으로 · 자세한 내용은 필요하면」 — 기록의 why = 「사유 — 자세한 내용」 · cat = 사유)
   const close = () => { const d=document.getElementById('syAdmAsk'); if(!d) return; d.remove(); document.documentElement.style.overflow=''; [...document.body.children].forEach(c=>{ if(c.dataset && c.dataset.syAdmInert){ c.inert=false; delete c.dataset.syAdmInert; } }); };
   function show(){ if(document.getElementById('syAdmAsk') || !document.body) return;
     const d=document.createElement('div'); d.id='syAdmAsk';
@@ -106,8 +105,7 @@ const SY_ADMLOG = (function(){
       +'<h2 id="syAdmT" style="font:600 var(--fs-18) var(--serif);color:var(--ink);margin:0 0 16px">관리자 접속 확인</h2>'
       +`<label style="${LAB}">이름 *<input id="syAdmName" style="${FLD}" maxlength="30" autocomplete="off" data-ime="ko"></label>`
       +`<label style="${LAB}">연락처 *<input id="syAdmPhone" type="tel" data-tel style="${FLD}" maxlength="20" inputmode="tel" placeholder="010-0000-0000" autocomplete="off"></label>`
-      +`<label style="${LAB}">사유 *<select id="syAdmCat" style="${FLD}"><option value="">고르기</option>${WHY.map(w=>`<option>${SY.esc(w)}</option>`).join('')}</select></label>`
-      +`<label style="${LAB}">자세한 내용<textarea id="syAdmWhy" style="${FLD};height:84px;padding:8px 10px;line-height:1.5;resize:vertical" maxlength="500"></textarea></label>`
+      +`<label style="${LAB}">사유 *<textarea id="syAdmWhy" style="${FLD};height:84px;padding:8px 10px;line-height:1.5;resize:vertical" maxlength="500"></textarea></label>`
       +'<p id="syAdmErr" role="alert" style="margin:0 0 10px;min-height:1.4em;font-size:var(--fs-13);color:var(--alert);text-align:left"></p>'
       +'<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" id="syAdmOut">로그아웃</button><button type="submit" class="btn primary" id="syAdmOk">확인</button></div></form>';
     [...document.body.children].forEach(c=>{ if(!c.inert && c.id!=='toast'){ c.inert=true; c.dataset.syAdmInert='1'; } });   // 뒤 화면은 누르지도 · 키보드로 가지도 못함
@@ -115,11 +113,10 @@ const SY_ADMLOG = (function(){
     const g=id=>d.querySelector('#'+id), err=g('syAdmErr'); d.addEventListener('input', ()=>{ err.textContent=''; });
     g('syAdmOut').onclick=()=>{ ['sy_user','sayuwon_owner','sy_sender','sy_dash_cache','sy_mv_cache'].forEach(k=>{ try{ localStorage.removeItem(k); }catch(_){} }); location.href=(/\/document\//.test(location.pathname) ? '../' : './'); };
     d.querySelector('form').addEventListener('submit', async e=>{ e.preventDefault();
-      const name=g('syAdmName').value.trim(), pv=g('syAdmPhone').value.trim(), phone=SY.telBlank(pv) ? '' : SY.fmtPhone(pv), cat=g('syAdmCat').value, more=g('syAdmWhy').value.trim();
+      const name=g('syAdmName').value.trim(), pv=g('syAdmPhone').value.trim(), phone=SY.telBlank(pv) ? '' : SY.fmtPhone(pv), why=g('syAdmWhy').value.trim();   // 사유는 글로 꼭 적음 (2026-12-11 운영팀 「드롭다운을 없애고 바로 텍스트 박스에 사유를 · 필수」 — 같은 날 넣었던 사유 고르기는 뺌)
       if(!name){ err.textContent='이름을 적어 주세요.'; g('syAdmName').focus(); return; }
       if(SY.digits(phone).length<9){ err.textContent='연락처를 적어 주세요.'; g('syAdmPhone').focus(); return; }
-      if(!cat){ err.textContent='사유를 골라 주세요.'; g('syAdmCat').focus(); return; }
-      if(cat==='기타' && !more){ err.textContent='「기타」는 자세한 내용을 적어 주세요.'; g('syAdmWhy').focus(); return; }
+      if(!why){ err.textContent='사유를 적어 주세요.'; g('syAdmWhy').focus(); return; }
       const ok=g('syAdmOk'); ok.disabled=true; err.textContent='';
       //  적은 이름 · 연락처가 멤버관리에 지금 있는 멤버의 것인지 서버가 확인 (2026-12-11 운영팀 · 서버 login 동작 그대로 — 빠진 멤버 · 없는 사람 · 번호가 다르면 통과 못 함 · 틀린 횟수 막기도 로그인과 같음)
       //   틀렸을 때 글은 한 가지(이름이 없는지 번호가 틀린지 가려 알리지 않음) · 관리자 계정 자신의 이름으로는 통과 못 함(실제 쓰는 사람을 적는 칸)
@@ -127,8 +124,7 @@ const SY_ADMLOG = (function(){
       if(!j || (!j.ok && j.error!=='too_many')){ err.textContent='확인하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'; ok.disabled=false; return; }
       if(!j.ok){ err.textContent='틀린 입력이 여러 번 이어져 잠시 막혔습니다. 15분쯤 뒤에 다시 해 주세요.'; ok.disabled=false; return; }
       if(!j.member || j.empty || SY_TEAM.isAdmin(null, name)){ err.textContent='멤버관리에 등록된 본인의 이름 · 연락처와 맞지 않습니다.'; ok.disabled=false; g('syAdmPhone').focus(); return; }
-      const why = more ? `${cat} — ${more}` : cat;
-      try{ await add({name, phone, why, cat}); SY.writeJSON(KEY, stamp()); close(); }
+      try{ await add({name, phone, why}); SY.writeJSON(KEY, stamp()); close(); }
       catch(ex){ err.textContent = ex && ex.code==='bad_key' ? '로그인이 맞지 않습니다. 로그아웃한 뒤 다시 로그인해 주세요.' : '저장하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'; ok.disabled=false; } });
     setTimeout(()=>{ try{ g('syAdmName').focus(); }catch(_){} }, 0); }
   const check = () => { if(window.parent!==window) return; if(SY.user() && SY_TEAM.admin() && !done()) show(); else close(); };
