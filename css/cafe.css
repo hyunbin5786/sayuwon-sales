@@ -59,7 +59,7 @@ main.cafe-main{display:block;max-width:1280px}
 .cf-ech .c-name{font-weight:700}
 .cf-er{display:grid;grid-template-columns:auto minmax(0,1.5fr) minmax(0,1.3fr) 92px 112px minmax(0,1fr) minmax(0,130px) auto;gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line);background:var(--card-2)}
 .cf-er .sy-drag{grid-row:1 / span 2;align-self:center}
-.cf-er.o-n .f-name,.cf-er.o-n .f-en:not(:placeholder-shown),.cf-er.o-n .f-price,.cf-er.o-p .f-price{background:var(--fill)}
+.cf-er.o-n .cf-in:not(:placeholder-shown),.cf-er.o-p .f-price,.cf-er.o-e .f-en,.cf-er.o-d .f-desc,.cf-er.o-g .f-tags,.cf-er.o-t .f-temp{background:var(--fill)}
 .cf-er.o-x .f-name{background:var(--amber-soft)}
 .cf-er .f-price{text-align:right;font-variant-numeric:tabular-nums}
 .cf-er .f-desc{grid-column:2 / -1}
