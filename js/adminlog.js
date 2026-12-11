@@ -13,7 +13,7 @@
   const when = iso => { const d=new Date(iso); return isNaN(d) ? '' : `${d.getFullYear()}-${P(d.getMonth()+1)}-${P(d.getDate())} (${'일월화수목금토'[d.getDay()]}) ${P(d.getHours())}:${P(d.getMinutes())}`; };
   const hm = iso => { const d=new Date(iso); return isNaN(d) ? '' : `${d.getMonth()+1}/${d.getDate()} ${P(d.getHours())}:${P(d.getMinutes())}`; };
   //  서버 동작 → 운영팀이 읽는 말
-  const ACT = {put:'저장', del:'삭제', memberAdd:'멤버 추가', memberDel:'멤버 뺌', memberPhone:'멤버 연락처 고침', memberRole:'담당 지정', quotePost:'품목 · 견적 저장', pressSave:'기자 리스트 저장', pressDel:'기자 리스트 삭제',
+  const ACT = {put:'저장', del:'삭제', memberAdd:'멤버 추가', memberDel:'멤버 뺌', memberHand:'담당 넘김 (멤버 정리)',memberPhone:'멤버 연락처 고침', memberRole:'담당 지정', quotePost:'품목 · 견적 저장', pressSave:'기자 리스트 저장', pressDel:'기자 리스트 삭제',
     pressNewsPut:'사유원 기사 저장', pressNewsSet:'사유원 기사 설정', manualSave:'매뉴얼 저장', manualDel:'매뉴얼 삭제', manualFilePut:'매뉴얼 파일 올림', clergyAdd:'무료입장 명부 추가', clergyDel:'무료입장 명부 삭제', clergyImport:'무료입장 명부 불러오기',
     lostAdd:'분실물 접수', accAdd:'사고 접수', bookAdd:'예약 현황 추가', quoteReqMark:'견적 요청 처리', upload:'파일 올림', mentImgPut:'멘트 사진 올림', accImgPut:'사고 사진 올림', lostImgPut:'분실물 사진 올림'};
   //  그 접속의 끝 = 같은 계정의 바로 다음 접속 시각 (없으면 지금까지)

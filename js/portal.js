@@ -238,10 +238,74 @@ document.addEventListener('change', async e=>{ const p=e.target.closest && e.tar
   if(phone===cur){ p.value=phone; return; }
   const j=await memberCall({action:'memberPhone', emp, phone});
   if(!j){ if($('#memberErr').textContent.includes('bad_action')) $('#memberErr').textContent='연락처 저장은 서버(Cloudflare Worker)를 새 코드로 바꾼 뒤부터 됩니다.'; p.value=cur; return; } });
-document.addEventListener('click', async e=>{ const b=e.target.closest('[data-mdel]'); if(!b) return;
-  const u=getUser()||{}, self=b.dataset.mdel===u.emp;
-  if(!confirm(`${b.dataset.mname}(${b.dataset.mdel}) 님을 멤버에서 뺄까요?${self?'\n본인입니다. 빼면 다음 로그인부터 들어올 수 없습니다.':''}`)) return;
-  memberCall({action:'memberDel', emp:b.dataset.mdel, by:u.name||''}); });
+// ===================== 멤버 빼기 · 담당 넘기기 (2026-12-11 운영팀 「빼려는 사람이 담당으로 지정된 것이 있으면 다른 사람으로 바꾸게 · 담당한 것이 없을 때에만 빠지게 · 선택지는 담당자 변경 · 담당자 해제 둘」) =====================
+//  「빼기」 → 서버 memberDuty 가 그 사람이 담당인 것(앞으로 할 일이 남은 것 · cloudflare/worker.js dutyWalk)을 찾음 → 없으면 지금까지처럼 확인하고 뺌 · 있으면 아래 창
+//  창: 종류별 묶음 · 줄마다 「담당자 변경」(공통 담당 고르기 SY.whoBtn) · 「담당자 해제」(이 사람만 뺌 — 담당이 혼자인 줄은 못 고름) · 묶음 · 전체 한꺼번에 고르기
+//  모두 정하면 「담당을 넘기고 멤버에서 빼기」 → memberHand(그 자리만 고침 · 기록마다 수정 기록 한 줄) → 남은 것이 없을 때만 memberDel · 서버도 남은 것이 있으면 빼기를 거절함
+//  닫으면 아무것도 바뀌지 않음(고른 것이 있으면 한 번 물음) · 예전 서버(memberDuty 없음)면 지금까지처럼 바로 뺌
+const MH_G = [['gown','단체 예약 · 영업 담당'],['gstf','단체 예약 · 품목 담당'],['gtask','단체 예약 · 과업 담당'],['pown','개인고객 · 통화 담당'],['ptask','개인고객 · 과업 담당'],['task','업무 (나의 할일)'],['acc','사고 담당'],['cx','예약 취소 요청 담당'],['bk','예약 현황 직접 추가 · 담당'],['promo','기업 프로모션 담당'],['agency','협업 여행사 담당'],['alert','알림 · 공통 업무 담당'],['gcfg','단체 추후 과업 담당 설정'],['ment','멘트 과업 담당'],['att','근태 관리자']];
+const MH_ONE = ['gown','gstf','pown','bk'];   // 한 사람만 맡는 것 (영업 담당 · 품목 담당 · 통화 담당)
+let mhD=null;   // {emp, name, items, sel:{열쇠:{to:[이름]} | {off:1}}, busy}
+const mhToast = msg => { if(typeof cmToast==='function') cmToast(msg); else if(SY.toast) SY.toast(msg); };
+const mhAuto = id => ((typeof SY_AUTO!=='undefined' && SY_AUTO.LIST)||[]).find(x=>x.id===id) || {};
+function mhLabel(it){   // 줄의 글: 제목 · 작은 글 · 가는 곳 (알림 · 설정은 이름을 자동 알림 목록에서)
+  if(it.g==='alert'){ const A=mhAuto(it.s), c=((typeof SY_AUTO!=='undefined' && SY_AUTO.cmSys && SY_AUTO.cmSys())||[]).find(x=>x.id===it.s)||{}; return {t:it.t||c.title||A.name||'공통 업무', s:'', href:(A.go||{}).href||'index.html#sy-open=cmMgrBtn'}; }
+  if(it.g==='gcfg'){ const A=mhAuto('g:'+it.s); return {t:it.t||A.name||it.s, s:'담당을 따로 정해 둔 추후 과업', href:it.href}; }
+  if(it.g==='att') return {t:'근무일정표 근태 관리자', s:it.s ? opsTeamName(teamH||{}, it.s)||'' : '전체', href:it.href};
+  if(it.g==='ment') return {t:it.t||'멘트 과업', s:'', href:it.href};
+  return {t:it.t||'(이름 없음)', s:[it.d && /^\d{4}-\d{2}-\d{2}/.test(it.d) ? SY.dateDisp(String(it.d).slice(0,10)) : '', it.s].filter(Boolean).join(' · '), href:it.href}; }
+const mhDone = k => { const v=mhD.sel[k]; return !!(v && (v.off || (v.to||[]).length)); };
+const mhNames = () => members.map(m=>m.name).filter(n=>n!==mhD.name).sort((a,b)=>a.localeCompare(b,'ko'));
+function mhPaint(){ if(!mhD) return; const P=$('#mHandBody'), N=mhNames(), all=mhD.items, done=all.filter(x=>mhDone(x.k)).length, multi=all.some(x=>!x.solo);
+  const bulk = g => `<span class="mh-bulk">${SY.whoBtn({sel:[], names:N, def:'모두 변경', need:1, cls:'btn sm', title:(g ? '이 묶음' : '전체')+'을 모두 고른 사람에게 변경', attrs:`data-mhall="${esc(g)}" aria-label="${g ? '이 묶음' : '전체'} 모두 변경"`})}${(g ? all.filter(x=>x.g===g) : all).some(x=>!x.solo) ? `<button type="button" class="btn sm" data-mhoff="${esc(g)}" title="담당이 여러 명인 줄은 ${esc(mhD.name)} 님만 뺌">여러 명인 것은 모두 해제</button>` : ''}</span>`;
+  $('#mHandTtl').textContent=`${mhD.name} 님 담당 넘기기 · ${all.length}건`;
+  P.innerHTML=`<div class="mh-top"><span class="mh-cnt">정한 것 <b>${done}</b> / ${all.length}</span>${bulk('')}</div>`
+    + MH_G.map(([g, gl])=>{ const L=all.filter(x=>x.g===g); if(!L.length) return '';
+      return `<section class="mh-g"><div class="mh-gh"><span>${esc(gl)}</span><span class="n">${L.length}건</span>${bulk(g)}</div>${L.map(it=>{ const lb=mhLabel(it), v=mhD.sel[it.k]||{}, to=v.to||[];
+        return `<div class="mh-r${mhDone(it.k)?' ok':''}"><div class="mh-m"><span class="mh-t"><b>${esc(lb.t)}</b>${lb.s ? `<span class="mh-s">${esc(lb.s)}</span>` : ''}</span><span class="mh-ow">${(it.own||[]).map(n=>`<span class="mh-o${n===mhD.name?' me':''}">${esc(n)}</span>`).join('')}${v.off ? `<span class="mh-ar">→ ${esc((it.own||[]).filter(n=>n!==mhD.name).join(', '))}</span>` : to.length ? `<span class="mh-ar">→ ${esc((it.own||[]).flatMap(n=>n===mhD.name ? to : [n]).filter((n,i,A)=>A.indexOf(n)===i).join(', '))}</span>` : ''}</span></div>`
+          + (lb.href ? SY.openIcon(`target="_blank" rel="noopener"`, {href:lb.href, sm:1}) : '')
+          + `<div class="mh-c">${SY.whoBtn({sel:to, names:N, def:'담당자 변경', need:1, one:MH_ONE.includes(it.g)?1:0, cls:'btn sm mh-ch'+(to.length?' on':''), title:'담당자 변경 — '+mhD.name+' 님 자리를 다른 사람으로', attrs:`data-mhk="${esc(it.k)}" aria-label="${esc(lb.t)} 담당자 변경"`})}<button type="button" class="btn sm mh-off${v.off?' on':''}" data-mhrel="${esc(it.k)}" aria-pressed="${v.off?'true':'false'}"${it.solo ? ' disabled' : ` title="담당자 해제 — ${esc(mhD.name)} 님만 뺌"`}>담당자 해제</button></div></div>`; }).join('')}</section>`; }).join('');
+  const ok = done===all.length && !mhD.busy; $('#mHandGo').disabled=!ok; $('#mHandOnly').disabled=!(done && !mhD.busy);
+  $('#mHandOnly').textContent = done && done<all.length ? `정한 ${done}건만 넘기기` : '담당만 넘기기'; }
+function mhOpen(emp, name, items){ mhD={emp, name, items, sel:{}, busy:false}; $('#mHandErr').textContent=''; $('#mHandModal').hidden=false; mhPaint(); $('#mHandModal .cm-panel').focus(); }
+function mhClose(force){ if(!mhD) return; if(mhD.busy) return; if(!force && Object.keys(mhD.sel).some(mhDone) && !confirm('고른 것을 버리고 닫을까요?\n아무것도 바뀌지 않습니다.')) return; mhD=null; $('#mHandModal').hidden=true; }
+document.addEventListener('sy-who', e=>{ if(!mhD) return; const ds=e.detail.ds||{}, L=SY.names(e.detail.list).filter(n=>n!==mhD.name); if(!L.length) return;
+  if(ds.mhk){ mhD.sel[ds.mhk]={to:L}; mhPaint(); }
+  else if(ds.mhall!==undefined){ mhD.items.filter(x=>!ds.mhall || x.g===ds.mhall).forEach(x=>{ mhD.sel[x.k]={to: MH_ONE.includes(x.g) ? [L[0]] : L}; }); mhPaint(); } });
+document.addEventListener('click', e=>{ if(!mhD || mhD.busy) return; const r=e.target.closest('[data-mhrel]'), o=e.target.closest('[data-mhoff]');
+  if(r){ const k=r.dataset.mhrel, it=mhD.items.find(x=>x.k===k); if(!it || it.solo) return; if((mhD.sel[k]||{}).off) delete mhD.sel[k]; else mhD.sel[k]={off:1}; mhPaint(); }
+  else if(o){ mhD.items.filter(x=>(!o.dataset.mhoff || x.g===o.dataset.mhoff) && !x.solo).forEach(x=>{ mhD.sel[x.k]={off:1}; }); mhPaint(); }
+  else if(e.target.closest('[data-mhx]')) mhClose(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && mhD && !$('#mHandModal').hidden && !document.querySelector('.whopop')){ e.preventDefault(); mhClose(); } });
+async function mhSave(del){ if(!mhD || mhD.busy) return; const u=getUser()||{}, D=mhD, picked=D.items.filter(x=>mhDone(x.k)); if(!picked.length) return;
+  if(del){ if(picked.length!==D.items.length) return;
+    if(!confirm(`담당 ${picked.length}건을 넘기고 ${D.name}(${D.emp}) 님을 멤버에서 뺄까요?${D.emp===u.emp?'\n본인입니다. 빼면 다음 로그인부터 들어올 수 없습니다.':''}`)) return; }
+  D.busy=true; mhPaint(); const err=$('#mHandErr'), t0=Date.now(); err.textContent=''; let left=null, n=0;
+  try{
+    for(let i=0;i<picked.length;i+=60){ const ops={}; picked.slice(i, i+60).forEach(x=>{ const v=D.sel[x.k]; ops[x.k]=v.off ? [] : v.to; });
+      $('#mHandGo').textContent=`넘기는 중… ${Math.min(i+60, picked.length)} / ${picked.length}`;
+      const j=await SY.callRaw({action:'memberHand', emp:D.emp, ops, by:u.name||''});
+      if(!j || !j.ok) throw new Error((j && j.error)==='bad_key' ? SY.authFail() : '넘기지 못했습니다. 다시 눌러 주세요.'+((j && j.error) ? ' ('+j.error+')' : ''));
+      left=j.left||[]; n+=j.done||0; }
+  }catch(e2){ err.textContent=e2.message||'넘기지 못했습니다.'; }
+  D.busy=false; $('#mHandGo').textContent='담당을 넘기고 멤버에서 빼기';
+  if(left){ const keep={}; left.forEach(x=>{ if(D.sel[x.k] && !picked.some(p=>p.k===x.k)) keep[x.k]=D.sel[x.k]; }); D.items=left; D.sel=keep; }   // 서버가 다시 찾은 「남은 것」으로 (그사이 다른 사람이 고친 줄 · 새로 생긴 것 포함)
+  mhD=D; mhD.ms=Date.now()-t0;
+  if(err.textContent){ mhPaint(); return; }
+  if(!D.items.length){ if(del){ mhClose(true); const j=await memberCall({action:'memberDel', emp:D.emp, by:u.name||''}); if(j) mhToast(`${D.name} 님을 멤버에서 뺐습니다 · 담당 ${picked.length}건 넘김`); }
+    else { mhClose(true); mhToast(`${D.name} 님의 담당 ${picked.length}건을 넘겼습니다`); } return; }
+  if(del) err.textContent=`그사이 바뀌었거나 새로 생긴 것이 ${D.items.length}건 남았습니다. 마저 정해 주세요.`;
+  mhPaint(); }
+document.addEventListener('click', async e=>{ const b=e.target.closest('[data-mdel]'); if(!b || b.disabled) return;
+  const u=getUser()||{}, emp=b.dataset.mdel, name=b.dataset.mname, self=emp===u.emp;
+  b.disabled=true; let j=null; try{ j=await SY.callRaw({action:'memberDuty', emp}); }catch(_){} b.disabled=false;
+  if(j && j.error==='bad_key'){ memberCall({action:'members'}); return; }
+  if(j && j.ok && (j.items||[]).length){ mhOpen(emp, j.name||name, j.items); return; }
+  if(!j){ $('#memberErr').textContent='연결하지 못했습니다. 잠시 뒤 다시 해 주세요.'; return; }
+  if(!confirm(`${name}(${emp}) 님을 멤버에서 뺄까요?${self?'\n본인입니다. 빼면 다음 로그인부터 들어올 수 없습니다.':''}`)) return;
+  memberCall({action:'memberDel', emp, by:u.name||''}); });
+window.addEventListener('DOMContentLoaded', ()=>{ const g=$('#mHandGo'), o=$('#mHandOnly'), h=$('#mHandHelp'); if(g) g.onclick=()=>mhSave(true); if(o) o.onclick=()=>mhSave(false);
+  if(h) SY.help(h, ()=>'<p>이 사람이 <b>담당으로 지정된 것 가운데 앞으로 할 일이 남은 것</b>입니다. 모두 넘겨야 멤버에서 뺄 수 있습니다.</p><ul><li>단체 예약: 방문일이 30일 전부터 앞으로인 예약의 영업 담당 · 안 끝난 과업의 담당 · 오늘부터인 예약의 품목 담당</li><li>개인고객: 안 끝난 과업이 있는 통화 · 과업의 담당</li><li>남이 맡겼거나 다른 화면과 이어진 안 끝난 업무 · 사고 · 예약 취소 요청 · 프로모션 · 여행사 · 알림 담당</li></ul><p>끝난 과업 · 지난 예약 · 수정 기록 속 이름 · 혼자 적은 개인 업무는 그대로 둡니다. 담당이 이 사람 혼자인 줄은 「담당자 변경」만 됩니다.</p>'); });
 // 견적서 · 거래명세서 담당 지정 (2026-11-23): 체크하면 바로 저장. 여러 명도 가능 — 2026-11-24 멤버관리 표에서 열을 뺌 (아래 처리는 남겨 둠 · 이미 지정된 사람은 그대로)
 document.addEventListener('change', async e=>{ const c=e.target.closest('[data-mrole]'); if(!c) return;
   const j=await memberCall({action:'memberRole', role:c.dataset.mrole, emp:c.dataset.emp, on:c.checked});

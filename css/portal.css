@@ -546,3 +546,29 @@ html.cal-only .cal-r ul{max-height:none!important}
 .mbar #mQ:focus{border-color:var(--pine);outline:none}
 .tm-row .tm-lead{width:130px}
 @media (max-width:700px){ .mbar #mTeamF{flex:0 0 40%;min-width:0} .mbar #mQ{max-width:none} .tm-row{flex-wrap:wrap} .tm-row .tm-name{flex:1 1 100%} .tm-row .tm-lead{flex:1;width:auto;min-width:0} }
+/* ===== 멤버 빼기 · 담당 넘기기 창 (2026-12-11 · js/portal/01-login-members-team.js mhPaint) — 단추 크기 · 색은 공통(btn · whopick) · 여기는 자리만 ===== */
+.cm-panel.mh-panel{position:relative;max-width:860px;display:flex;flex-direction:column;max-height:calc(100vh - 80px);max-height:calc(100dvh - 80px)}   /* 창 높이 안에서 목록만 스크롤 · 아래 단추는 늘 보임 */
+#mHandBody{flex:1;min-height:0;overflow-y:auto;padding-right:8px;scrollbar-gutter:stable}
+.mh-panel .err:empty{display:none}
+.mh-panel:focus{outline:none}
+.mh-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+.mh-cnt{font-size:var(--fs-13);color:var(--muted);margin-right:auto}
+.mh-cnt b{color:var(--pine)}
+.mh-bulk{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mh-g{border:1px solid var(--line);border-radius:var(--r-9);margin-bottom:10px}
+.mh-gh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;background:var(--card-2);border-radius:var(--r-9) var(--r-9) 0 0;font-size:var(--fs-13);font-weight:700;color:var(--ink)}
+.mh-gh .n{color:var(--muted);font-weight:500;margin-right:auto}
+.mh-r{display:flex;align-items:center;gap:8px;padding:8px 10px;border-top:1px solid var(--line)}
+.mh-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.mh-t{font-size:var(--fs-13-5);color:var(--ink);overflow-wrap:anywhere}
+.mh-s{margin-left:8px;font-size:var(--fs-12);color:var(--muted)}
+.mh-ow{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.mh-o{font-size:var(--fs-12);border:1px solid var(--line);border-radius:var(--r-pill);padding:0 8px;background:var(--white);color:var(--ink)}
+.mh-o.me{background:var(--amber-soft);border-color:var(--amber-soft)}
+.mh-ar{font-size:var(--fs-12);font-weight:700;color:var(--pine)}
+.mh-c{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.mh-c .on{background:var(--pine-soft);border-color:var(--pine);color:var(--pine);font-weight:700}
+.mh-btns{justify-content:flex-end}
+@media (max-width:760px){ .cm-panel.mh-panel{max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px)} }
+@media (max-width:700px){ .mh-r{flex-wrap:wrap} .mh-m{flex:1 1 100%} .mh-c{flex:1;margin-left:0} .mh-c > *{flex:1} .mh-btns{flex-wrap:wrap} .mh-btns > .btn{flex:1 1 100%} .mh-bulk{flex:1 1 100%} .mh-bulk > *{flex:1} }
+.mh-c .mh-ch.on::before{content:"변경 → "}

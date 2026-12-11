@@ -684,7 +684,7 @@ const SY_ADMLOG = (function(){
   //  한 줄 = {k, at, acct 관리자 계정, act 서버 동작, id, type 통화 구분, sum 그 기록의 요약, what 그 기록의 수정 기록에 방금 적힌 말, page 화면 이름}
   //  먼저 이 브라우저(sy_adm_q)에 쌓고 1.2초 뒤 한꺼번에 calls 설정 줄 admeditYYYYMM {edits:[…]} 에 더함 — 못 보낸 것은 다음 저장 · 다음 화면을 열 때 다시(k 로 겹침을 거름)
   //  접속 기록 한 줄에 딸린 것 = 같은 계정 · 그 접속 시각부터 그 계정의 다음 접속 전까지 (js/adminlog.js)
-  const QK='sy_adm_q', EID=/^adm(log|edit)\d{6}$/, READ=/^(login|list|wait|deleted|lock|members|memberDir|weather|export|quoteGet|pressNews|pressNewsScan|syncAdmin|mirror|import)$|(List|Get)$/;
+  const QK='sy_adm_q', EID=/^adm(log|edit)\d{6}$/, READ=/^(login|list|wait|deleted|lock|members|memberDir|memberDuty|weather|export|quoteGet|pressNews|pressNewsScan|syncAdmin|mirror|import)$|(List|Get)$/;
   const isEdit = x => !!x && /^admedit\d{6}$/.test(String(x.id||'')) && !x.deleted;
   const edits = items => (items||[]).filter(isEdit).flatMap(x=>{ try{ const h=JSON.parse(x.history||'null'); return (h && Array.isArray(h.edits)) ? h.edits : []; }catch(_){ return []; } }).filter(e=>e && e.at).sort((a,b)=>String(a.at).localeCompare(String(b.at)));
   let qBusy=false, qTm=0; const soon = () => { clearTimeout(qTm); qTm=setTimeout(flush, 1200); };
