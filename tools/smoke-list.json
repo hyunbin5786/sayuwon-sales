@@ -10,7 +10,7 @@
     "읽기만 하거나 가짜 DB 에만 쓰는 동작만 적는다. 가짜 DB 의 처음 자료: 단체 예약 mock0001(가상여행사) · mock0002 · 개인고객 통화 mock0003 (js/devcf.js)."
   ],
   "checks": [
-    { "page": "index.html",    "name": "로그인 창이 브라우저 저장이 되는 모양 · 자동 로그아웃 1시간", "js": "document.querySelector('#inName').autocomplete==='username' && document.querySelector('#inEmp').autocomplete==='current-password' && document.querySelector('#inEmp').closest('form').id==='loginForm' && SY_IDLE.LIMIT_MIN===60 && typeof SY_IDLE.hold==='function' && !document.getElementById('syIdleLock')" },
+    { "page": "index.html",    "name": "로그인 창이 브라우저 저장이 되는 모양 · 하루에 한 번 로그인", "js": "document.querySelector('#inName').autocomplete==='username' && document.querySelector('#inEmp').autocomplete==='current-password' && document.querySelector('#inEmp').closest('form').id==='loginForm' && typeof SY_LOGIN.ask==='function' && typeof SY_LOGIN.hold==='function' && !document.getElementById('syIdleLock')" },
     { "page": "index.html",    "name": "나의 할일 열기",            "click": ["[data-mypop]"],     "see": "#myPop:not([hidden])" },
     { "page": "group.html",    "name": "예약 하나 열기 (가상여행사)", "query": "open=mock0001",      "js": "[...document.querySelectorAll('input,textarea')].some(e=>e.value==='가상여행사')" },
     { "page": "group.html",    "name": "예약을 열어도 막히지 않음 · 저장 때 겹침 확인", "query": "open=mock0001", "js": "!document.body.classList.contains('locked') && !document.querySelector('#lockTag:not([hidden])') && typeof mergeGate==='function' && typeof store.patch==='function' && typeof store.putNow==='function'" },

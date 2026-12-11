@@ -6,7 +6,7 @@
 const $ = s => document.querySelector(s);
 const USER_KEY = 'sy_user';
 const QUOTE = 'document/index.html';   // 견적서 · 거래명세서 (이 사이트 안 document/, 예전 주소 sayuwon-invoice-quotation 도 그대로 있음)
-const getUser = () => SY.user();   // 공통과 같은 확인 (자동 로그아웃으로 덮인 동안에는 그 화면에 있던 사람 — js/common/10-idle.js)
+const getUser = () => SY.user();   // 공통과 같은 확인 (「다시 로그인」 창으로 덮인 동안에는 그 화면에 있던 사람 — js/common/10-login-daily.js)
 const setLS = (k,v) => { try{ v==null ? localStorage.removeItem(k) : localStorage.setItem(k,v); }catch(_){} };
 
 let view = location.hash==='#members' ? 'members' : 'menu';
@@ -27,7 +27,7 @@ function paint(){
     if(view==='members') loadMembers();
     if(view==='menu') setTimeout(()=>loadDash(), 0);   // 대시보드: 저장해 둔 것을 바로 그리고 새로 받음 (스크립트를 다 읽은 뒤)
   } else { setTimeout(()=>$('#inName').focus(), 0);
-    try{ const m=(sessionStorage.getItem('sy_idle_msg')||'').split('|'); if(m[1] && Date.now()-m[0]<20000 && !$('#loginErr').textContent) $('#loginErr').textContent=`${m[1]} 동안 쓰지 않아 로그아웃했습니다.`; }catch(_){} }   // 자동 로그아웃 (js/common/10-idle.js)
+    try{ const m=+sessionStorage.getItem('sy_login_msg'); if(m && Date.now()-m<20000 && !$('#loginErr').textContent) $('#loginErr').textContent='오늘 처음 접속입니다. 로그인해 주세요.'; }catch(_){} }   // 하루에 한 번 로그인 (js/common/10-login-daily.js)
 }
 const esc = SY.esc;   // 공통 도구 (js/common.js)
 
@@ -50,8 +50,8 @@ $('#loginForm').addEventListener('submit', async e=>{
   err.textContent='확인하는 중…'; btn.disabled=true; let emp0='';
   //  짧은 사번 (2026-12-08 운영팀 「짧은 번호로 로그인이 왜 안 돼」): 이 칸은 누르면 010- 이 저절로 붙어 짧은 사번을 치면 「010-○○○○」 이 된다 — 숫자가 9자리가 안 되면 전화번호일 수 없으므로
   //   (서버는 9자리부터 전화번호로 견줌) 앞의 010 을 뗀 값을 사번으로 먼저 물어보고, 아니면 넣은 값 그대로 한 번 더. 서버 코드는 그대로
-  //   묻는 일은 공통 SY_IDLE.ask (js/common/10-idle.js — 오래 쓰지 않아 로그아웃된 화면의 「다시 로그인」 창과 같이 씀 · 2026-12-11)
-  const R=await SY_IDLE.ask(name, id), j=R.j; emp0=R.emp;
+  //   묻는 일은 공통 SY_LOGIN.ask (js/common/10-login-daily.js — 날짜가 바뀐 화면의 「다시 로그인」 창과 같이 씀 · 2026-12-11)
+  const R=await SY_LOGIN.ask(name, id), j=R.j; emp0=R.emp;
   btn.disabled=false;
   if(!j){ err.textContent='확인하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'; return; }
   let setup='', emp=emp0||id;
@@ -59,7 +59,7 @@ $('#loginForm').addEventListener('submit', async e=>{
   else if(j.ok){ err.textContent = j.dup ? '같은 이름 · 번호의 멤버가 여럿입니다. 멤버관리에서 확인해 주세요.' : '이름과 전화번호가 맞지 않습니다. 다시 확인해 주세요.'; $('#inEmp').select(); return; }
   else if(j.error==='too_many'){ err.textContent='틀린 로그인이 여러 번 이어져 잠시 막혔습니다. 15분쯤 뒤에 다시 해 주세요.'; return; }
   else { err.textContent='확인하지 못했습니다: '+(j.error||''); return; }
-  setLS(USER_KEY, JSON.stringify({name, emp, at:new Date().toISOString(), setup})); SY_IDLE.touch();   // 자동 로그아웃 시계를 지금부터
+  setLS(USER_KEY, JSON.stringify({name, emp, at:new Date().toISOString(), setup}));
   setLS('sayuwon_owner', name);   // 단체 화면의 영업 담당
   setLS('sy_sender', name);       // 견적서 담당
   //  근태: 로그인한 시각으로 출근 (2026-12-01 운영팀 「출근찍기는 운영 시스템을 로그인한 시각으로 자동으로」 · 그날 출근이 이미 있으면 그대로 · js/opslib.js opsAttPunch)

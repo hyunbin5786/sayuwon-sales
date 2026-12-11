@@ -42,11 +42,11 @@ const SY_TEST_API_URL = "https://sayuwon-api-test.serendipity5786-9e7.workers.de
 const SY_TEST_SITE = /^\/sayuwon-sales\/test(\/|$)/.test(location.pathname) || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !SY_MOCK_ON);
 if(SY_TEST_SITE && /^\/sayuwon-sales\/test(\/|$)/.test(location.pathname)) syWall('test:');
 const SY_DB_NAME = SY_MOCK_ON ? '시험용 가짜 DB' : SY_TEST_SITE && SY_TEST_API_URL ? '테스트 DB' : '배포 DB';
-let syIdleRef = null;   // 자동 로그아웃(SY_IDLE · js/common/10-idle.js)이 준비되면 여기에 — 그 전에 부르는 요청 · SY.user() 는 예전 그대로
+let syIdleRef = null;   // 하루에 한 번 로그인(SY_LOGIN · js/common/10-login-daily.js)이 준비되면 여기에 — 그 전에 부르는 요청 · SY.user() 는 예전 그대로
 const SY_BACKEND = {
   API_URL:   (SY_TEST_SITE && SY_TEST_API_URL) || "https://sayuwon-api.serendipity5786-9e7.workers.dev/",   // 공유 기록 (cloudflare/worker.js · 2026-11-23 구글 시트에서 옮김 · 되돌릴 때: https://script.google.com/macros/s/AKfycbwVW9NxrEhRDNRS-wmuXkgB1fOpt473vxCJpdksCfCmqV91eWnPhNmNgklmXaPc2GHi/exec)
   // Content-Type 을 붙이지 않아야 서버로 사전 확인(preflight) 요청 없이 바로 감 (cloudflare/worker.js 도 그렇게 받음)
-  //  오래 쓰지 않아 로그아웃된 동안(SY_IDLE · js/common/10-idle.js)에는 요청을 보내지 않고 붙잡아 둠 → 같은 사람이 다시 로그인하면 그때 보냄 (화면이 스스로 부르던 요청이 오류를 쏟아 내지 않게 · 로그인 확인만 바로 감)
+  //  날짜가 바뀌어 「다시 로그인」 창이 덮인 동안(SY_LOGIN · js/common/10-login-daily.js)에는 요청을 보내지 않고 붙잡아 둠 → 같은 사람이 다시 로그인하면 그때 보냄 (화면이 스스로 부르던 요청이 오류를 쏟아 내지 않게 · 로그인 확인만 바로 감)
   main(body){ const go=b=>fetch(this.API_URL, {method:'POST', body:JSON.stringify(b)}).then(r=>r.json()); return syIdleRef ? syIdleRef.hold(body, go) : go(body); },
   beacon(body){ const s=JSON.stringify(body); try{ if(navigator.sendBeacon && navigator.sendBeacon(this.API_URL, s)) return; }catch(_){} fetch(this.API_URL, {method:'POST', body:s, keepalive:true}).catch(()=>{}); },
   // 견적서 서버(품목 목록 · 발급 내역)도 2026-11-23부터 같은 서버의 동작(quoteGet · quotePost) — 예전에는 QUOTE_URL(다른 Apps Script · 로그인 확인 없음)로 따로 갔음
@@ -97,7 +97,7 @@ const SY = Object.freeze({
   getKey: () => SY.user() ? 'login' : '',
   // 서버가 「확인 안 됨」(bad_key)이면: 팀 비밀번호를 묻지 않고, 로그인을 다시 하도록 안내
   authFail: () => '로그인 정보를 확인할 수 없습니다. 첫 화면에서 이름 · 전화번호로 다시 로그인해 주세요.',
-  //  오래 쓰지 않아 로그아웃된 화면(「다시 로그인」 창이 덮인 동안)에서는 그 화면에 있던 사람을 그대로 돌려줌 — 뒤 화면이 「로그인 안 됨」으로 바뀌지 않고 멈춰 있다가 같은 사람이 다시 로그인하면 그대로 이어지게 (그동안 서버 요청은 나가지 않음 · 저장소의 로그인 값은 지워져 있음)
+  //  날짜가 바뀌어 「다시 로그인」 창이 덮인 동안에는 그 화면에 있던 사람을 그대로 돌려줌 — 뒤 화면이 「로그인 안 됨」으로 바뀌지 않고 멈춰 있다가 같은 사람이 다시 로그인하면 그대로 이어지게 (그동안 서버 요청은 나가지 않음 · 저장소의 로그인 값은 지워져 있음)
   user: () => { const g=syIdleRef && syIdleRef.ghost(); if(g) return g; try{ const u=JSON.parse(localStorage.getItem('sy_user')||'null'); return u && u.name && u.emp ? u : null; }catch(_){ return null; } },
   // 날짜 칸 글자: "2026-12-05" → "2026-12-05 (토)"
   dateDisp: v => { if(!v) return ''; const t=new Date(v+'T00:00'); return isNaN(t) ? v : `${v} (${'일월화수목금토'[t.getDay()]})`; },
@@ -1421,34 +1421,24 @@ let syFitGo=null; function syFitRun(){ if(syFitGo) syFitGo(); }
   try{ ro=new ResizeObserver(go); }catch(_){}
   const start = () => { run(); addEventListener('resize', go); addEventListener('load', go); try{ document.fonts.ready.then(go); }catch(_){} };
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', start); else start(); })();
-// ▣ js/common/10-idle.js — 오래 쓰지 않으면 자동 로그아웃(SY_IDLE · 1시간) · 곧 로그아웃 알림 · 로그아웃된 화면 위 「다시 로그인」 창 · 로그인 확인 묻기(SY_IDLE.ask) · 번호 칸 「보기」 눈 단추
-// ===== 자동 로그아웃 (2026-12-11 운영팀 「1시간 이상 미접속시 자동으로 로그아웃」) =====
-//  마지막으로 쓴 때(누르기 · 치기 · 휠 · 터치 · 화면을 새로 엶)로부터 LIMIT_MIN 분이 지나면 로그아웃. 「쓴 때」는 탭마다가 아니라 이 브라우저의 사이트 전체로 셈(localStorage sy_act — 한 탭에서 일하면 다른 탭도 유지)
-//   · 화면이 스스로 하는 일(새 자료 기다리기 · 저절로 새로 고침 · 스크립트가 누른 것)은 쓴 것으로 치지 않음 · 컴퓨터를 닫았다가 한참 뒤에 열면 열자마자 로그아웃
-//  로그아웃되면: 로그인 값(sy_user 등)을 지우고, 열려 있던 화면은 버리지 않고 그 위에 「다시 로그인」 창을 덮음(뒤는 보이지도 눌리지도 않음)
-//   · 같은 사람이 다시 로그인 → 하던 화면 · 적던 글 그대로 이어짐 (그동안 붙잡아 둔 서버 요청을 그때 보냄 — SY_BACKEND.main → hold)
-//   · 다른 사람이 로그인 → 앞사람의 화면은 버리고 첫 화면을 새로 엶
-//   · 다른 탭에서 같은 사람이 로그인해도 이 탭이 저절로 풀림
-//  로그아웃 WARN_MIN 분 전부터 화면 아래에 「곧 로그아웃됩니다 · 계속 쓰기」
-//  로그인하지 않은 화면(예약 현황 공유를 로그인 없이 봄 · 고객 견적 요청 등)은 대상이 아님
-//  화면 쪽 장치다(서버는 요청마다 이름 + 사번만 확인 — 서버에는 로그인 「기간」이 없음). 시간은 아래 LIMIT_MIN 한 곳 · 배포 · 테스트 사이트에서는 주소로 늘리거나 끌 수 없음
-//  시험: 가짜 DB(localhost ?mock=1)에서만 주소 뒤 &idle=1 (분 · 소수도 됨 · 끄기 &idle=0) → 이 브라우저의 가짜 DB 화면 모두에 적용
-const SY_IDLE = (function(){
-  const LIMIT_MIN = 60;   // ★ 이 시간(분) 동안 쓰지 않으면 로그아웃 — 바꿀 곳은 여기 하나
-  const WARN_MIN = 5;     // 로그아웃 몇 분 전부터 알릴지
-  const ACT='sy_act', OUT=['sy_user','sayuwon_owner','sy_sender','sy_dash_cache','sy_mv_cache'], TOP = window.parent===window;
+// ▣ js/common/10-login-daily.js — 하루에 한 번 로그인(SY_LOGIN · 날짜가 바뀌면 다시 로그인) · 하던 화면 위 「다시 로그인」 창 · 로그인 확인 묻기(SY_LOGIN.ask) · 번호 칸 「보기」 눈 단추
+// ===== 하루에 한 번 로그인 (2026-12-11 운영팀 「자동 로그아웃 기능은 빼줘 · 대신 하루에 한번 로그인 · 그 사람이 처음 접속할 때에는 꼭 로그인을 하도록」) =====
+//  로그인한 날(sy_user 의 at · 이 컴퓨터 날짜)이 오늘이 아니면 로그인이 끝난 것으로 봄 → 그날 처음 접속할 때 다시 로그인 (같은 날에는 몇 시간을 비워도 그대로 — 「1시간 쓰지 않으면 로그아웃」은 같은 날 만들었다가 뺌)
+//   · 화면을 새로 열 때: 로그인 값을 지우고 다시 엶 → 그 화면의 로그인 확인 줄이 첫 화면(로그인 창)으로 보냄
+//   · 어제부터 열어 둔 화면: 버리지 않고 그 위에 「다시 로그인」 창을 덮음(뒤는 보이지도 눌리지도 않음 · 날짜가 바뀐 뒤 30초 안 · 누르거나 치는 순간)
+//      같은 사람이 다시 로그인 → 하던 화면 · 적던 글 그대로 이어짐 (그동안 붙잡아 둔 서버 요청을 그때 보냄 — SY_BACKEND.main → hold)
+//      다른 사람이 로그인 → 앞사람의 화면은 버리고 첫 화면을 새로 엶 · 다른 탭에서 같은 사람이 로그인해도 이 탭이 저절로 풀림
+//  로그인하지 않은 화면(예약 현황 공유를 로그인 없이 봄 · 고객 견적 요청 등)은 대상이 아님 · 출근 자동 찍기는 로그인과 따로 돎(js/att.js — 그날 처음 접속)
+//  화면 쪽 장치다(서버는 요청마다 이름 + 사번만 확인 — 서버에는 로그인 「기간」이 없음)
+const SY_LOGIN = (function(){
+  const OUT=['sy_user','sayuwon_owner','sy_sender','sy_dash_cache','sy_mv_cache'], TOP = window.parent===window, STEP=30000;
   const LS = { get:k=>{ try{ return localStorage.getItem(k); }catch(_){ return null; } }, set:(k,v)=>{ try{ localStorage.setItem(k,v); }catch(_){} }, del:k=>{ try{ localStorage.removeItem(k); }catch(_){} } };
-  let limit = LIMIT_MIN*60e3;
-  if(SY_MOCK_ON){ try{ const q=new URLSearchParams(location.search).get('idle'); if(q!=null){ if(+q>0) LS.set('sy_idle_test', String(+q)); else LS.del('sy_idle_test'); }
-    const t=+LS.get('sy_idle_test'); if(t>0) limit=t*60e3; }catch(_){} }
-  const warn = Math.min(WARN_MIN*60e3, limit/2), step = Math.max(500, Math.min(5000, limit/24)), saveGap = Math.min(10000, limit/12);
   const same = (a, b) => !!a && !!b && String(a.name||'').trim()===String(b.name||'').trim() && String(a.emp||'').trim().toUpperCase()===String(b.emp||'').trim().toUpperCase();
   const home = () => /\/document\//.test(location.pathname) ? '../' : './';
   const real = () => { try{ const u=JSON.parse(LS.get('sy_user')||'null'); return u && u.name && u.emp ? u : null; }catch(_){ return null; } };   // 저장소의 진짜 로그인 값 (SY.user() 는 덮인 동안 앞사람을 돌려주므로)
-  let locked=null, lastLocal=0, lastSave=0, leaving=false, waiters=[]; const pending=new Map();
-  const last = () => { const u=real(); return Math.max(lastLocal, +LS.get(ACT)||0, (u && Date.parse(u.at))||0); };
-  const mark = () => { lastLocal=Date.now(); if(lastLocal-lastSave>=saveGap){ lastSave=lastLocal; LS.set(ACT, String(lastLocal)); } };
-  const markNow = () => { lastLocal=lastSave=Date.now(); LS.set(ACT, String(lastLocal)); };
+  const day = t => { const d=new Date(t); return isNaN(d) ? '' : SY.ymd(d); };
+  const old = u => !!u && day(u.at)!==day(Date.now());   // 오늘 로그인한 것이 아님 (로그인 시각이 없는 예전 값도)
+  let locked=null, leaving=false, waiters=[]; const pending=new Map();
 
   // ---------- 로그인 확인 묻기: 첫 화면 로그인 · 「다시 로그인」 창이 같이 씀 ----------
   //  짧은 사번 (2026-12-08): 번호 칸은 누르면 010- 이 저절로 붙어 짧은 사번을 치면 「010-○○○○」 이 된다 — 숫자가 9자리가 안 되면 전화번호일 수 없으므로 앞의 010 을 뗀 값을 사번으로 먼저 물어보고, 아니면 넣은 값 그대로 한 번 더
@@ -1475,26 +1465,16 @@ const SY_IDLE = (function(){
   const fillEyes = () => document.querySelectorAll('[data-pw-eye]:empty').forEach(b=>{ b.innerHTML=EYE; });
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', fillEyes); else fillEyes();
 
-  // ---------- 곧 로그아웃 알림 ----------
-  const span = ms => ms>=3600e3 && ms%3600e3===0 ? `${ms/3600e3}시간` : ms>=60e3 ? `${Math.round(ms/60e3)}분` : `${Math.max(1, Math.round(ms/1000))}초`;
-  function showWarn(left){ if(!TOP || !document.body) return; let w=document.getElementById('syIdleWarn');
-    if(!w){ w=document.createElement('div'); w.id='syIdleWarn'; w.setAttribute('role','status');
-      w.setAttribute('style','position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:99997;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 24px);box-sizing:border-box;padding:10px 12px 10px 16px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-10);box-shadow:var(--shadow-4);font:400 var(--fs-13) var(--sans);color:var(--ink)');
-      w.innerHTML='<span id="syIdleLeft"></span><button type="button" class="btn sm primary" id="syIdleKeep" style="flex:none">계속 쓰기</button>'; document.body.appendChild(w);
-      w.querySelector('#syIdleKeep').onclick=()=>{ markNow(); hideWarn(); }; }
-    const t = left>=60e3 ? `${Math.ceil(left/60e3)}분` : `${Math.max(1, Math.ceil(left/1000))}초`; w.querySelector('#syIdleLeft').textContent=`${t} 뒤 자동으로 로그아웃됩니다`; }
-  const hideWarn = () => { const w=document.getElementById('syIdleWarn'); if(w) w.remove(); };
-
   // ---------- 로그아웃된 화면 위 「다시 로그인」 창 ----------
   const FLD='width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-8);padding:0 12px;height:42px;font:400 var(--fs-15) var(--sans);color:var(--ink);background:var(--white)';
   const LAB='display:block;margin:12px 0 4px;font:400 var(--fs-12-5) var(--sans);color:var(--muted);text-align:left';
-  function showLock(){ if(!TOP || !document.body || document.getElementById('syIdleLock')) return; hideWarn();
+  function showLock(){ if(!TOP || !document.body || document.getElementById('syIdleLock')) return;
     try{ document.activeElement && document.activeElement.blur(); }catch(_){}
     const d=document.createElement('div'); d.id='syIdleLock';
     d.setAttribute('style','position:fixed;inset:0;z-index:99999;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px;font-family:var(--sans);overflow:auto');
     d.innerHTML='<form role="dialog" aria-modal="true" aria-labelledby="syIdleT" style="background:var(--card);border:1px solid var(--line);border-radius:var(--r-12);padding:22px 22px 20px;max-width:380px;width:100%;box-sizing:border-box;box-shadow:var(--shadow-5);margin:auto">'
       +'<h2 id="syIdleT" style="font:600 var(--fs-20) var(--serif);color:var(--ink);margin:0 0 6px;text-align:left">다시 로그인</h2>'
-      +`<p style="margin:0 0 6px;font:400 var(--fs-13) var(--sans);color:var(--muted);text-align:left">${span(limit)} 동안 쓰지 않아 로그아웃했습니다.</p>`
+      +`<p style="margin:0 0 6px;font:400 var(--fs-13) var(--sans);color:var(--muted);text-align:left">날짜가 바뀌어 다시 로그인합니다.</p>`
       +`<label for="syIdleName" style="${LAB}">이름</label><input id="syIdleName" name="username" autocomplete="username" lang="ko" maxlength="20" required style="${FLD}">`
       +`<label for="syIdleId" style="${LAB}">전화번호</label><span class="sy-pw" style="position:relative;display:block"><input id="syIdleId" name="password" type="password" autocomplete="current-password" inputmode="tel" data-tel placeholder="010-0000-0000" maxlength="20" required style="${FLD};padding-right:44px">${eyeBtn()}</span>`
       +'<p id="syIdleErr" role="alert" style="margin:8px 0 10px;min-height:1.4em;font:400 var(--fs-12-5) var(--sans);color:var(--red);text-align:left"></p>'
@@ -1511,52 +1491,37 @@ const SY_IDLE = (function(){
       if(!j.ok){ err.textContent = j.error==='too_many' ? '틀린 로그인이 여러 번 이어져 잠시 막혔습니다. 15분쯤 뒤에 다시 해 주세요.' : '확인하지 못했습니다: '+(j.error||''); return; }
       if(!j.member){ err.textContent = j.dup ? '같은 이름 · 번호의 멤버가 여럿입니다. 멤버관리에서 확인해 주세요.' : '이름과 전화번호가 맞지 않습니다. 다시 확인해 주세요.'; try{ g('syIdleId').select(); }catch(_){} return; }
       const u={name, emp:r.emp, at:new Date().toISOString(), setup:j.empty ? 'empty' : ''}, back=same(u, locked);
-      markNow(); LS.set('sy_user', JSON.stringify(u)); LS.set('sayuwon_owner', name); LS.set('sy_sender', name);
+      LS.set('sy_user', JSON.stringify(u)); LS.set('sayuwon_owner', name); LS.set('sy_sender', name);
       err.textContent='';
       if(back) unlock(); else go(); });
     setTimeout(()=>{ try{ g('syIdleName').focus(); }catch(_){} }, 0); }
   //  다른 사람이 로그인: 앞사람의 화면(저장 안 한 글 포함)은 넘겨주지 않고 첫 화면을 새로 엶 — 「저장 안 한 수정이 있습니다」 확인 창도 띄우지 않음
   function go(){ leaving=true; location.href=home(); }
   window.addEventListener('beforeunload', e=>{ if(leaving) e.stopImmediatePropagation(); }, true);
-  function unlock(){ locked=null; me=real()||me; markNow();
+  function unlock(){ locked=null; me=real()||me;
     const d=document.getElementById('syIdleLock'); if(d){ d.remove(); document.documentElement.style.overflow=''; }
     [...document.body.children].forEach(c=>{ if(c.dataset && c.dataset.syIdleInert){ c.inert=false; delete c.dataset.syIdleInert; } });
     const W=waiters; waiters=[]; W.forEach(f=>{ try{ f(); }catch(_){} });
     try{ SY_ADMLOG.check(); }catch(_){} }   // 관리자 계정이면 접속 확인을 다시 받음 (로그인 한 번에 한 번)
-  function expire(force){ if(locked || !TOP) return; const u=real() || (force && me); if(!u) return;   // force = 다른 탭이 방금 로그아웃시킴(저장소의 로그인 값은 이미 없음) → 이 탭에 있던 사람으로 덮음
+  function expire(force){ if(locked || !TOP) return; const u=real() || (force && me); if(!u) return;   // force = 다른 탭이 방금 덮음(저장소의 로그인 값은 이미 없음) → 이 탭에 있던 사람으로 덮음
     locked={...u}; OUT.forEach(LS.del); showLock(); }
 
-  // ---------- 시계 ----------
-  function tick(){ if(locked || !TOP) return; if(!real()){ hideWarn(); return; }
-    const idle=Date.now()-last();
-    if(idle>=limit) expire(); else if(idle>=limit-warn) showWarn(limit-idle); else hideWarn(); }
-  function acted(e){ if(locked || (e && e.isTrusted===false) || !real()) return;
-    if(e && e.target && e.target.closest && e.target.closest('#syIdleWarn')) return;   // 알림 안에서는 「계속 쓰기」만
-    const idle=Date.now()-last();
-    if(idle>=limit){ expire(); return; }   // 한참 뒤에 돌아와 처음 누른 것은 쓴 것으로 치지 않음
-    if(idle>=limit-warn-saveGap) markNow(); else mark();   // 로그아웃이 가까울 때 쓴 것은 바로 적음 (다른 탭이 모르고 로그아웃시키지 않게)
-    if(document.getElementById('syIdleWarn')) hideWarn(); }
-
+  // ---------- 날짜 확인 ----------
+  function tick(){ if(locked || !TOP) return; if(old(real())) expire(); }
   const U0=real(); let me=U0;
   if(TOP) window.__syIdle = {hold, ghost:()=>locked};
   if(U0){
-    if(!(+LS.get(ACT)) && !Date.parse(U0.at)) markNow();   // 처음(이 기능이 생기기 전에 로그인해 둔 브라우저): 지금부터 셈
-    else if(!(+LS.get(ACT))) LS.set(ACT, String(Math.max(Date.parse(U0.at)||0, Date.now()-limit+warn)));   // 예전에 로그인해 둔 채 쓰던 브라우저가 열자마자 튕기지 않게 — 알림 시간만큼은 남김
-    if(TOP && Date.now()-last()>=limit){   // 한참 뒤에 화면을 새로 엶 = 열자마자 로그아웃 → 다시 열면 그 화면의 로그인 확인 줄이 첫 화면으로 보냄 · 첫 화면이 20초 안에 열리면 로그인 창에 한 줄(sy_idle_msg · js/portal/01 paint)
-      OUT.forEach(LS.del); try{ sessionStorage.setItem('sy_idle_msg', Date.now()+'|'+span(limit)); }catch(_){}
-      if(TOP){ try{ window.stop(); }catch(_){} location.reload(); }
+    if(TOP && old(U0)){   // 오늘 처음 접속 = 다시 로그인 · 첫 화면이 20초 안에 열리면 로그인 창에 한 줄(sy_login_msg · js/portal/01 paint)
+      OUT.forEach(LS.del); try{ sessionStorage.setItem('sy_login_msg', String(Date.now())); }catch(_){}
+      try{ window.stop(); }catch(_){} location.reload();
     } else {
-      let nav=''; try{ nav=(performance.getEntriesByType('navigation')[0]||{}).type||''; }catch(_){}
-      if(TOP && nav!=='reload') mark();   // 화면을 옮긴 것 = 쓴 것 (저절로 새로 고친 것은 아님)
-      ['pointerdown','keydown','wheel','touchstart'].forEach(t=>window.addEventListener(t, acted, {capture:true, passive:true}));
-      if(TOP) setInterval(tick, step);
-      ['visibilitychange','focus','pageshow'].forEach(t=>window.addEventListener(t, ()=>tick()));
+      if(TOP){ setInterval(tick, STEP); ['visibilitychange','focus','pageshow'].forEach(t=>window.addEventListener(t, ()=>tick()));
+        ['pointerdown','keydown'].forEach(t=>window.addEventListener(t, ()=>tick(), {capture:true, passive:true})); }
       window.addEventListener('storage', e=>{ if(e.key && !/sy_user$/.test(e.key)) return;
         const u=real();
         if(locked){ if(!u) return; if(same(u, locked)) unlock(); else if(TOP) go(); return; }   // 다른 탭에서 다시 로그인함
-        if(!u && Date.now()-last()>=limit-2*step-saveGap) expire(true); });   // 다른 탭이 먼저 로그아웃시킴(오래 쓰지 않아서) → 이 탭도 바로 덮음 · 손으로 로그아웃한 것이면 예전 그대로
-      if(document.body) tick(); else document.addEventListener('DOMContentLoaded', tick);
+        if(!u && old(me)) expire(true); else if(u) me=u; });   // 다른 탭이 먼저 덮음(날짜가 바뀌어서) → 이 탭도 바로 · 손으로 로그아웃한 것이면 예전 그대로
     }
   }
-  return (syIdleRef = Object.freeze({ask, hold, ghost:()=>{ const o=outer(); return o ? o.ghost() : locked; }, touch:markNow, eyeBtn, LIMIT_MIN}));
+  return (syIdleRef = Object.freeze({ask, hold, ghost:()=>{ const o=outer(); return o ? o.ghost() : locked; }, eyeBtn}));
 })();
