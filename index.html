@@ -22,12 +22,12 @@ if(window.parent!==window && location.hash==='#catalog') location.replace('docum
 <main>
   <!-- 1) 로그인: 이름 + 전화번호 (2026-12-04 · 칸 하나에 사번을 넣어도 됨 — 서버 login 이 맞는 사람의 사번을 돌려줌 · js/portal.js) -->
   <button class="btn-main login-open" type="button" id="loginOpen">로그인</button>   <!-- 휴대폰(700px 아래) · 로그인 전에만 보임: 누르면 아래 로그인 상자가 창(모달)으로 뜸 (2026-11-27 · css/portal.css .login-open · js/portal.js) -->
-  <form class="panel login" id="loginForm" hidden autocomplete="off">
+  <form class="panel login" id="loginForm" hidden>   <!-- 브라우저의 「로그인 정보 저장」이 알아보는 모양 (2026-12-11): 이름 = username · 번호 = current-password · 저장할지는 브라우저가 그 사람에게 물음 (사이트가 따로 적어 두지 않음) -->
     <h2>로그인</h2>
     <label for="inName">이름</label>
-    <input id="inName" lang="ko" maxlength="20" required>
+    <input id="inName" name="username" autocomplete="username" lang="ko" maxlength="20" required>
     <label for="inEmp">전화번호</label>
-    <input id="inEmp" type="tel" data-tel placeholder="010-0000-0000" maxlength="20" autocomplete="off" title="사번으로도 들어갈 수 있습니다" required>
+    <span class="sy-pw"><input id="inEmp" name="password" type="password" inputmode="tel" data-tel placeholder="010-0000-0000" maxlength="20" autocomplete="current-password" title="사번으로도 들어갈 수 있습니다" required><button type="button" class="ic-btn sy-pw-eye" data-pw-eye title="번호 보기" aria-label="번호 보기" aria-pressed="false"></button></span>
     <p class="err" id="loginErr"></p>
     <button class="btn-main" type="submit">시작하기</button>
     <button class="win-x login-x" type="button" id="loginX" aria-label="닫기" title="닫기">×</button>   <!-- 휴대폰의 로그인 창에서만 보임: 「로그인」 제목과 같은 줄 오른쪽 끝의 × (css 로 자리 잡음 · 보내기 버튼보다 뒤에 둬야 함) -->
