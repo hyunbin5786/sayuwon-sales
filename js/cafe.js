@@ -1,4 +1,4 @@
-// ===== 운영보조 › 운영 참고 자료 · 식음 메뉴 (fnb.html · 2026-12-12 저녁에 새로 짬 — 운영팀 「모든 기능을 갈아엎자 · 이전 코드를 다 없애고 새롭게」) — 업장(카페 · 식당)마다 메뉴판(사진이 있으면 사진 그대로 · 없으면 글)과 메모(알레르기 등)를 보고 누구나 고침 =====
+// ===== 운영보조 › 운영 참고 자료 · 식음업장 메뉴 (2026-12-12 밤 「식음 메뉴」에서 이름을 바꿈 · fnb.html · 2026-12-12 저녁에 새로 짬 — 운영팀 「모든 기능을 갈아엎자 · 이전 코드를 다 없애고 새롭게」) — 업장(카페 · 식당)마다 메뉴판(사진이 있으면 사진 그대로 · 없으면 글)과 메모(알레르기 등)를 보고 누구나 고침 =====
 // 화면: 왼쪽 세로 업장 목록(설정 창처럼) · 1열 메뉴판(제목 옆 「사진 올리기 · 변경」 창 — 올리기 · 빼기 · 지난 사진 다시 올리기 · 바로 저장 / 사진이 없으면 글 메뉴판 칸) · 2열 메모 칸 — 「수정」 · 「저장」 단추 없이 적는 대로 바로 저장(2026-12-12 운영팀 「메모는 수정을 누르지 않아도 바로 입력 · 사진 올리기 및 변경 버튼을 메뉴판 옆에」)
 // 저장: 공유 기록(calls) 업장마다 한 줄 — id 'cafe'+열쇠(cafegaga · cafemong · cafehyun · 더한 곳 cafex…) · 통화 구분 「카페메뉴」 · 수정 기록 칸(history) =
 //   {name(더한 업장의 이름), gone{at, by}(없앤 곳), photos:[{id, name, at, by, off(뺀 때)}], text(글 메뉴판), memo(메모), log:[{at, by, what}], at, by,
@@ -14,7 +14,7 @@
   const toast = (m, ms=2800) => SY.toast(m, ms), st = SY.saveSt;
   const CAFES = [['gaga','가가빈빈'], ['mong','몽몽차방'], ['hyun','현암']], NAME = Object.fromEntries(CAFES), TYPE = '카페메뉴';
   const ID = k => 'cafe'+k, BASE_N = CAFES.length, nmKey = s => String(s||'').toLowerCase().replace(/\s+/g, '');
-  const TEMP = {both:'HOT · ICE', hot:'HOT만', ice:'ICE만'}, PH_MAX = 6;
+  const TEMP = {both:'HOT · ICE', hot:'HOT만', ice:'ICE만'}, PH_MAX = 5;   // 사진은 5장까지 (2026-12-12 운영팀)
   const pad = n => String(n).padStart(2,'0');
   const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`, hm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
   const copy = o => JSON.parse(JSON.stringify(o));
@@ -84,14 +84,14 @@
     ex.sort((a, b)=>String(a[2]).localeCompare(String(b[2])));
     CAFES.slice(BASE_N).forEach(([k])=>{ delete NAME[k]; }); CAFES.length=BASE_N; ex.forEach(([k, nm])=>{ CAFES.push([k, nm]); NAME[k]=nm; }); }
   async function fetchAll(fresh){ const j=await SY.list(fresh ? {fresh:1} : {}), items=SY.live.apply(j.items||[]); cafesFrom(items); CAFES.forEach(([k])=>{ D[k]=fromItems(items, k); }); curFix(); return items; }
-  const skHTML = () => `<div class="sy-skel" role="status" aria-busy="true"><span class="sy-skel-sr">식음 메뉴를 불러오는 중</span>${[62,48,70,40,56].map(w=>`<span class="sy-skel-b" style="width:${w}%"></span>`).join('')}</div>`;
+  const skHTML = () => `<div class="sy-skel" role="status" aria-busy="true"><span class="sy-skel-sr">식음업장 메뉴를 불러오는 중</span>${[62,48,70,40,56].map(w=>`<span class="sy-skel-b" style="width:${w}%"></span>`).join('')}</div>`;
   async function load(){ st('불러오는 중…','wait'); if(!loaded) $('#menuBody').innerHTML=skHTML();
     try{ await fetchAll(); loaded=true; st('',''); }
     catch(e){ CAFES.forEach(([k])=>{ if(!D[k]) D[k]=fromItems([], k); }); curFix(); loaded=true; st(e.code==='bad_key' ? SY.authFail() : '불러오지 못함 — 잠시 뒤 다시 열어 주세요', 'bad'); }
     render(); }
 
   // ---------- 창 ----------
-  const wins = ['#phPick', '#phWin', '#cafeMgr'];
+  const wins = ['#zoomWin', '#phPick', '#phWin', '#cafeMgr'];
   const openWin = id => { const w=$(id); w.hidden=false; (w.querySelector('input:not([type=file]):not([hidden])') || w.querySelector('.panel')).focus({preventScroll:true}); };
   const closeWin = id => { $(id).hidden=true; };
   document.addEventListener('click', e=>{ const x=e.target.closest('.pmodal [data-x]'); if(x){ closeWin('#'+x.closest('.pmodal').id); return; }
@@ -133,33 +133,37 @@
       tell(`그사이 ${who ? `<b>${esc(who)}</b>님이` : '다른 곳에서'} 「${esc(NAME[k])}」을(를) 고쳐 저장했습니다.<br>방금 고친 것은 저장하지 않았습니다. 최신 내용을 받았으니 확인하고 다시 고쳐 주세요.`); return false; }
     item.updated=j.updated||now; SY.live.post({t:'put', item}); D[k]=fromItems([item], k); return true; }
   const fail = e => { st('저장 못 함 — 다시 해 주세요','bad'); toast(e.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+(e.code||e.message)); };
-  // 글 칸(메모 · 글 메뉴판): 적다가 잠깐 멈추거나 칸을 나가면 저장
+  // 글 칸(메모 · 글 메뉴판): 칸을 눌러 바로 적고 · 칸 밖을 누르면(칸을 나가면) 저장 · 저장되면 알림 글 (2026-12-12 운영팀 「텍스트 박스 밖을 누르면 자동 저장 · 저장이 되면 토스트」)
   const draft={}, tm={}, WHAT={memo:'메모', text:'글 메뉴판'};
-  function later(k, f, val){ const x=k+'|'+f; draft[x]=val; clearTimeout(tm[x]); tm[x]=setTimeout(()=>flush(k, f), 900); st('입력 중…','wait'); }
+  function later(k, f, val){ const x=k+'|'+f; draft[x]=val; st('입력 중…','wait'); }
   function flush(k, f){ const x=k+'|'+f; if(!(x in draft)) return; clearTimeout(tm[x]); const val=draft[x]; delete draft[x];
     run(async()=>{ if(!D[k] || val===D[k][f]){ if(!Object.keys(draft).length) st('',''); return; } st('저장 중…','wait');
-      try{ if(await commit(k, {[f]:val}, WHAT[f])){ st(`저장됨 ${hm(new Date())}`, 'ok'); if(k===cur) foot(); } }catch(e){ if(!(x in draft)) draft[x]=val; fail(e); } }); }
+      try{ if(await commit(k, {[f]:val}, WHAT[f])){ st(`저장됨 ${hm(new Date())}`, 'ok'); toast(`${WHAT[f]}를 저장했습니다.`); if(k===cur){ foot(); btnLab(); } } }catch(e){ if(!(x in draft)) draft[x]=val; fail(e); } }); }
   const flushAll = () => Object.keys(draft).forEach(x=>{ const i=x.lastIndexOf('|'); flush(x.slice(0, i), x.slice(i+1)); });
   window.addEventListener('beforeunload', e=>{ if(Object.keys(draft).length){ flushAll(); e.preventDefault(); e.returnValue=''; } });
   document.addEventListener('input', e=>{ const t=e.target; if(t.id==='eMemo' || t.id==='eText') later(t.dataset.k, t.id==='eMemo' ? 'memo' : 'text', t.value); });
   document.addEventListener('focusout', e=>{ const t=e.target; if(t.id==='eMemo' || t.id==='eText') flush(t.dataset.k, t.id==='eMemo' ? 'memo' : 'text'); });
+  document.addEventListener('pointerdown', e=>{ if(!Object.keys(draft).length) return; const t=e.target.closest && e.target.closest('#eMemo, #eText'); Object.keys(draft).forEach(x=>{ const i=x.lastIndexOf('|'), f=x.slice(i+1); if(!t || t.id!==(f==='memo' ? 'eMemo' : 'eText')) flush(x.slice(0, i), f); }); }, true);   // 칸 밖을 누르면 저장 (초점이 안 옮겨 가는 곳을 눌러도)
 
   // ---------- 화면 ----------
   const fig = (p, i, cap) => `<figure class="cf-ph"><img data-ph="${esc(p.id)}" alt="${esc(NAME[cur])} 메뉴판 사진 ${i+1}">${cap||''}</figure>`;
   const val = f => { const x=cur+'|'+f; return x in draft ? draft[x] : D[cur][f]; };
   const typing = id => { const el=$(id); return !!el && el.dataset.k===cur && document.activeElement===el; };   // 적고 있는 칸은 다시 그리지 않음
+  const btnLab = () => { $('#phBtn').textContent = !photosOn(D[cur]).length && val('text').trim() ? '사진으로 변경하기' : '사진 올리기 및 변경'; };   // 글 메뉴판만 있는 업장은 「사진으로 변경하기」
   function foot(){ const last=D[cur].log[D[cur].log.length-1], F=$('#foot'); F.textContent = last ? `마지막 수정 ${SY.dateDisp(ymd(new Date(last.at)))} · ${last.by||''}` : ''; F.hidden=!last; }
   function render(force){ if(!loaded) return; const d=D[cur], P=photosOn(d);
     $('#nav').innerHTML = live().map(([k, nm])=>`<button type="button" role="tab" class="cf-nv${k===cur?' on':''}" aria-selected="${k===cur}" data-cafe="${esc(k)}">${esc(nm)}</button>`).join('');
-    $('#copyBtn').hidden = !P.length && !val('text').trim();
+    $('#copyBtn').hidden = !P.length && !val('text').trim(); btnLab();
     if(P.length){ $('#menuBody').innerHTML = `<div class="cf-phs">${P.map((p, i)=>fig(p, i)).join('')}</div>`; phFill($('#menuBody')); P.forEach(p=>{ pngOf(p.id).catch(()=>{}); }); }
     else if(force || !typing('#eText')) $('#menuBody').innerHTML = `<textarea class="cf-ta" id="eText" data-k="${esc(cur)}" placeholder="글 메뉴판" aria-label="글 메뉴판" data-ime="ko" maxlength="20000">${esc(val('text'))}</textarea>`;
     if(force || !typing('#eMemo')) $('#memoBody').innerHTML = `<textarea class="cf-ta" id="eMemo" data-k="${esc(cur)}" placeholder="알레르기 · 주의할 점" aria-label="메모" data-ime="ko" maxlength="20000">${esc(val('memo'))}</textarea>`;
     foot(); }
   $('#nav').addEventListener('click', e=>{ const b=e.target.closest('[data-cafe]'); if(!b || b.dataset.cafe===cur) return; flushAll(); cur=b.dataset.cafe;
     const q=new URLSearchParams(location.search); q.delete('cafe'); q.set('shop', cur); history.replaceState(null, '', location.pathname+'?'+q.toString()+location.hash); render(true); $('#menuBody').scrollTop=0; });
-  SY.help($('#helpBtn'), () => '<p>업장마다 메뉴판과 메모를 봅니다. 누구나 고칠 수 있습니다.</p><ul><li>메뉴판 사진이 있으면 사진만 보이고, 사진이 없으면 글 메뉴판을 적을 수 있습니다.</li><li>메모와 글 메뉴판은 적으면 바로 저장됩니다.</li><li>사진을 빼도 지워지지 않고 「지난 사진」에 남습니다.</li></ul>');
+  SY.help($('#helpBtn'), () => '<p>업장마다 메뉴판과 메모를 봅니다. 누구나 고칠 수 있습니다.</p><ul><li>메뉴판 사진이 있으면 사진만 보이고, 사진이 없으면 글 메뉴판을 적을 수 있습니다.</li><li>메모와 글 메뉴판은 칸을 눌러 적고, 칸 밖을 누르면 저장됩니다.</li><li>사진을 올리면 글 메뉴판 내용은 없어집니다. 사진은 5장까지입니다.</li><li>사진을 빼도 지워지지 않고 「지난 사진」에 남습니다.</li></ul>');
 
+  // 사진을 누르면 가운데에 크게
+  $('#menuBody').addEventListener('click', e=>{ const im=e.target.closest('.cf-ph img[src]'); if(!im) return; $('#zoomImg').src=im.src; openWin('#zoomWin'); });
   // 복사
   $('#copyBtn').onclick=async()=>{ const P=photosOn(D[cur]);
     if(!P.length){ try{ await SY.copy(val('text')); toast('메뉴판 글을 복사했습니다.'); }catch(_){ toast('복사하지 못했습니다.'); } return; }
@@ -169,24 +173,34 @@
 
   // ---------- 사진 올리기 · 변경 창 (메뉴판 제목 옆 단추 · 올리거나 빼면 바로 저장 · 뺀 사진은 지우지 않고 「지난 사진」에) ----------
   function phPaint(){ const d=D[cur], P=photosOn(d), O=photosOff(d).slice().sort((a, b)=>String(b.off).localeCompare(String(a.off)));
-    $('#phCur').innerHTML = P.length ? P.map((p, i)=>fig(p, i, `<figcaption><button type="button" class="btn sm" data-phoff="${esc(p.id)}">빼기</button></figcaption>`)).join('') : '<p class="hint">올려 둔 사진이 없습니다.</p>';
+    $('#phCur').innerHTML = P.map((p, i)=>fig(p, i, `<button type="button" class="cf-phx" data-phoff="${esc(p.id)}" title="이 사진 빼기" aria-label="${i+1}번째 사진 빼기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg></button>`).replace('<figure class="cf-ph">', `<figure class="cf-ph" data-pid="${esc(p.id)}" title="끌어서 순서 바꾸기">`).replace('<img ', '<img draggable="false" ')).join('');   // 사진 오른쪽 위 － = 빼기 · 사진 옆 같은 높이의 ＋ = 추가 (2026-12-12 운영팀)
+    $('#phAddLab').hidden = P.length>=PH_MAX; $('#phCnt').textContent = `${P.length} / ${PH_MAX}`;
     $('#phPastBox').hidden=!O.length;
     $('#phPast').innerHTML = O.map(p=>`<figure class="cf-ph"><img data-ph="${esc(p.id)}" alt="지난 메뉴판 사진"><figcaption>${esc(SY.dateDisp(ymd(new Date(p.at||p.off))))} ~ ${esc(SY.dateDisp(ymd(new Date(p.off))))} <button type="button" class="btn sm" data-phback="${esc(p.id)}">다시 올리기</button></figcaption></figure>`).join('');
     phFill($('#phWin')); }
   $('#phBtn').onclick=()=>{ if(!loaded) return; flushAll(); $('#phErr').textContent=''; phPaint(); openWin('#phWin'); };
-  const phSave = (k, fn) => { if(busy) return Promise.resolve(); busy=true; st('저장 중…','wait');
-    return run(async()=>{ try{ const next=fn(copy(D[k].photos)); if(next && await commit(k, {photos:next}, '메뉴판 사진')) st(`저장됨 ${hm(new Date())}`, 'ok'); else st('',''); }catch(e){ fail(e); } finally{ busy=false; render(); if(!$('#phWin').hidden) phPaint(); } }); };
+  const phSave = (k, fn, more) => { if(busy) return Promise.resolve(); busy=true; st('저장 중…','wait');
+    return run(async()=>{ try{ const next=fn(copy(D[k].photos)); if(next && await commit(k, {photos:next, ...(more||{})}, '메뉴판 사진')) st(`저장됨 ${hm(new Date())}`, 'ok'); else st('',''); }catch(e){ fail(e); } finally{ busy=false; render(); if(!$('#phWin').hidden) phPaint(); } }); };
   $('#phWin').addEventListener('click', e=>{ const o=e.target.closest('[data-phoff]'), b=e.target.closest('[data-phback]'); if(!o && !b) return; const k=cur, id=(o||b).dataset[o ? 'phoff' : 'phback'];
     if(b && photosOn(D[k]).length>=PH_MAX){ toast(`사진은 ${PH_MAX}장까지입니다.`); return; }
     phSave(k, L=>{ const p=L.find(x=>x.id===id); if(!p) return null; if(o) p.off=new Date().toISOString(); else delete p.off; return L; }); });
-  $('#phFile').addEventListener('change', async e=>{ const files=[...(e.target.files||[])]; e.target.value=''; if(!files.length || busy) return; const k=cur;
+  // 끌어서 순서 바꾸기 (공통 모듈 · 놓으면 바로 저장) · 사진 파일을 창에 끌어다 놓으면 추가 (2026-12-12 운영팀 「드래그앤 드롭으로 최대 5장 · 드래그해서 순서 변경」)
+  SY.sortable($('#phCur'), {item:'.cf-ph', handle:'.cf-ph', onEnd:rows=>{ const k=cur, ids=rows.map(r=>r.dataset.pid);
+    phSave(k, L=>{ const on=ids.map(id=>L.find(p=>p.id===id)).filter(Boolean); if(on.length!==L.filter(p=>!p.off).length) return null; return [...on, ...L.filter(p=>p.off)]; }); }});
+  const hasFiles = e => !!e.dataTransfer && [...(e.dataTransfer.types||[])].includes('Files');
+  const PW=$('#phWin');
+  PW.addEventListener('dragover', e=>{ if(!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect='copy'; $('#phAddLab').classList.add('over'); });
+  PW.addEventListener('dragleave', e=>{ if(!PW.contains(e.relatedTarget)) $('#phAddLab').classList.remove('over'); });
+  PW.addEventListener('drop', e=>{ if(!hasFiles(e)) return; e.preventDefault(); $('#phAddLab').classList.remove('over'); addFiles([...e.dataTransfer.files].filter(f=>/^image\//.test(f.type))); });
+  $('#phFile').addEventListener('change', e=>{ const files=[...(e.target.files||[])]; e.target.value=''; addFiles(files); });
+  async function addFiles(files){ if(!files.length || busy) return; const k=cur;
     const left=PH_MAX-photosOn(D[k]).length, got=[]; let err = files.length>left ? `사진은 ${PH_MAX}장까지입니다.` : '';
     $('#phAddLab').classList.add('busy'); st('사진 올리는 중…','wait');
     for(const f of files.slice(0, Math.max(0, left))){
       try{ const s=await phShrink(f), j=await SY.call({action:'mentImgPut', name:`식음 메뉴판 ${NAME[k]}.jpg`, mime:s.mime, data:s.data}); phCache[j.file.id]=s.url; got.push({id:j.file.id, name:j.file.name, at:new Date().toISOString(), by:me}); }
       catch(er){ err='사진을 올리지 못했습니다: '+(er.code||er.message||er); } }
-    $('#phAddLab').classList.remove('busy'); if(got.length) await phSave(k, L=>[...L, ...got]); else st('','');
-    $('#phErr').textContent=err; });
+    $('#phAddLab').classList.remove('busy'); if(got.length){ delete draft[k+'|text']; await phSave(k, L=>[...L, ...got], {text:''}); } else st('','');   // 사진을 올리면 글 메뉴판 내용은 없앰 (2026-12-12 운영팀 「사진을 업로드하면 텍스트 메뉴 내용은 없어지도록」)
+    $('#phErr').textContent=err; }
 
   // ---------- 업장 관리: 추가 = 이름 → 새 줄을 바로 만듦 · 없애기 = 줄을 지우지 않고 history.gone {at, by}(「없앤 업장」에서 되살리기) · 하나는 남아야 함 ----------
   const caErr = m => { $('#caErr').textContent=m||''; $('#caName').classList.toggle('bad', !!m); };

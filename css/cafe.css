@@ -37,8 +37,24 @@ main.cafe-main{display:block;max-width:1400px}
 .cf-ph img:not([src]),.cf-phc img:not([src]){width:100%;min-height:60px}
 .cf-ph img.bad{min-height:60px;padding:8px;font-size:var(--fs-12);color:var(--alert)}
 .cf-ph figcaption{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;font-size:var(--fs-12);color:var(--muted)}
-.cf-phadd{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
-.cf-phadd .err{margin:0}
+/* 사진 크게 보기 */
+.cf-phs .cf-ph img{cursor:zoom-in}
+.pmodal .panel.cf-win.cf-zoom{max-width:min(1200px,96vw);width:auto;padding:52px 12px 12px}
+.cf-zoom img{display:block;margin:0 auto;width:auto;height:auto;max-width:100%;max-height:calc(100vh - 190px)}
+/* 사진 올리기 및 변경 창: 지금 사진(끌어서 순서 · 오른쪽 위 － = 빼기) · 아래 끌어다 놓는 칸 */
+.cf-phrow{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin:0 0 10px}
+.cf-phrow:empty{display:none}
+.cf-phrow .cf-ph{position:relative;height:200px;flex:0 0 auto;max-width:100%;cursor:grab;touch-action:none}
+.cf-phrow .cf-ph img{height:100%;width:auto;max-width:100%;object-fit:contain;-webkit-user-drag:none;user-select:none}
+.cf-phrow .cf-ph img:not([src]){width:140px}
+.cf-phx{position:absolute;top:6px;right:6px;width:26px;height:26px;margin:0;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:var(--r-circle);background:var(--card);color:var(--muted);cursor:pointer;box-shadow:var(--shadow-1)}
+.cf-phx svg{width:16px;height:16px}
+.cf-phx:hover{color:var(--red);border-color:var(--red)}
+.cf-phx:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
+.cf-drop{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;box-sizing:border-box;min-height:84px;padding:14px;margin:0 0 10px;border:1px dashed var(--line);border-radius:var(--r-8);background:var(--card-2);color:var(--muted);font-size:var(--fs-13);text-align:center;cursor:pointer}
+.cf-drop:hover,.cf-drop.over{color:var(--pine);border-color:var(--pine);background:var(--pine-soft)}
+.cf-drop[hidden]{display:none}
+.cf-dropn{font-size:var(--fs-12)}
 #phAddLab{cursor:pointer}
 #phAddLab.busy{opacity:.5;pointer-events:none}
 /* 창 */
