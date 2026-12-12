@@ -11,6 +11,7 @@
 #   ③ -Prod 는 worker.js 에 저장 안 한 수정이 없고 · origin/test 에 올라간 것과 같고 · 테스트 서버가 이미 그 api 번호일 때만
 # 열쇠 파일: tools\cf-deploy.json  {"accountId":"…","token":"…"}  — 저장소에 올리지 않음(.gitignore) · 없으면 빈 틀을 만들고 멈춤 · 메모장으로 직접 적음
 #   ※ 이 토큰은 테스트 · 배포 두 서버의 코드를 모두 바꿀 수 있는 열쇠 — 저장소 · 답 · 클립보드에 넣지 않고 Claude 에게 말하지 않는다. 이 도구도 화면 · 오류 글에 찍지 않는다.
+#   ※ 폴더 사본(세부 세션)에서 돌리면 저장소 폴더의 열쇠 파일을 그 자리에서 읽고(사본으로 옮기지 않음) -Test 만 된다 · -Prod 는 저장소 폴더에서만
 #   ※ 이 파일이 없는 PC · 도구가 실패했을 때는 지금까지처럼 사람이 Cloudflare 화면에 붙여 넣는다 (스킬 sayuwon-server 7절 · 헌법 스물하나)
 # 종료 코드: 0 = 됐음(또는 이미 같음) · 1 = 올리기 실패 또는 올린 뒤 확인이 안 맞음 · 2 = 올리지 않고 멈춤(열쇠 파일 없음 · 막는 조건)
 param([switch]$Test, [switch]$Prod, [switch]$DryRun, [switch]$Status, [switch]$Force, [switch]$SelfTest)
@@ -20,6 +21,15 @@ $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
 $file = Join-Path $repo 'cloudflare\worker.js'
 $cfgPath = Join-Path $PSScriptRoot 'cf-deploy.json'
+# 폴더 사본(git worktree · 세부 세션)에서 돌리면: 열쇠 파일은 사본에 두지 않고 저장소 폴더의 것을 그 자리에서 읽는다(옮기지 않음) · 올릴 수 있는 곳은 테스트 서버뿐 (2026-12-12 운영팀 「세부 세션에서도 테스트 서버에 · 메인은 메인 세션에서」)
+$inCopy = $false; $cfgShown = 'tools\cf-deploy.json'
+try {
+  $common = [string](git -C $repo rev-parse --path-format=absolute --git-common-dir 2>$null)
+  if ($common) {
+    $mainRepo = [IO.Path]::GetFullPath((Split-Path $common.Trim() -Parent)).TrimEnd('\')
+    if ($mainRepo -ne [IO.Path]::GetFullPath($repo).TrimEnd('\')) { $inCopy = $true; $cfgPath = Join-Path $mainRepo 'tools\cf-deploy.json'; $cfgShown = '저장소 폴더의 tools\cf-deploy.json' }
+  }
+} catch {}
 # 서버는 이 두 개뿐 — 이름을 인자로 받지 않는다 (주소는 js\common.js 에 있는 것과 같음)
 $servers = @{
   test = @{ name = 'sayuwon-api-test'; label = '테스트 서버'; url = 'https://sayuwon-api-test.serendipity5786-9e7.workers.dev/' }
@@ -115,7 +125,7 @@ if ($Status -or (-not $Test -and -not $Prod)) {
   '이 폴더의 파일 : api ' + $fileApi + '  (cloudflare\worker.js)'
   '테스트 서버    : ' + $(if ($jt) { 'api ' + (Api-Of $jt) + $(if ($jt.testSync) { '' } else { '  ⚠ testSync 없음' }) } else { '응답 없음' })
   '배포 서버      : ' + $(if ($jp) { 'api ' + (Api-Of $jp) + $(if ($jp.testSync) { '  ★ 위험: testSync 가 보임 (철칙 4)' } else { '' }) } else { '응답 없음' })
-  '열쇠 파일      : ' + (Cfg-State) + '  (tools\cf-deploy.json)'
+  '열쇠 파일      : ' + (Cfg-State) + "  ($cfgShown)" + $(if ($inCopy) { ' · 폴더 사본 — 테스트 서버에만 올릴 수 있음' } else { '' })
   if (-not $Status) {
     ''
     '쓰는 법 (대상을 적지 않아 아무것도 올리지 않았습니다):'
@@ -128,6 +138,7 @@ if ($Status -or (-not $Test -and -not $Prod)) {
 }
 if ($Test -and $Prod) { '-Test 와 -Prod 를 함께 쓸 수 없습니다 — 테스트 서버에 먼저 올리고, 확인한 뒤 배포 서버에 올립니다.'; exit 2 }
 $target = if ($Prod) { 'prod' } else { 'test' }
+if ($inCopy -and $target -eq 'prod') { '폴더 사본(세부 세션)에서는 배포 서버에 올리지 않습니다 — 배포 서버는 저장소 폴더(큰 대화)에서 「푸시」 때만. 사본에서는 -Test 만 됩니다.'; exit 2 }
 $sv = $servers[$target]
 
 # ---- 지금 상태 · 막는 조건
@@ -154,6 +165,7 @@ if (-not $g.go) { $g.msg; exit $g.code }
 if ($before -and $target -eq 'prod' -and $before.testSync) { '★ 배포 서버에 testSync 가 보입니다 (TEST_SYNC_KEY 가 들어 있음 · 철칙 4) — 올리지 않습니다. Cloudflare › sayuwon-api › Settings › Variables and Secrets 에서 먼저 지웁니다.'; exit 2 }
 
 # ---- 열쇠 파일: 없으면 빈 틀을 만들고 멈춤
+if ($inCopy -and -not (Test-Path -LiteralPath $cfgPath)) { '저장소 폴더에 열쇠 파일(tools\cf-deploy.json)이 없습니다 — 사본에서는 만들지 않습니다. 큰 대화에 알리거나 사람이 Cloudflare 화면에 붙여 넣습니다 (스킬 sayuwon-server 7절).'; exit 2 }
 if (-not (Test-Path -LiteralPath $cfgPath)) {
   [IO.File]::WriteAllText($cfgPath, "{`r`n  `"accountId`": `"`",`r`n  `"token`": `"`"`r`n}`r`n", (New-Object Text.UTF8Encoding $false))
   "열쇠 파일을 만들었습니다: $cfgPath"

@@ -104,14 +104,14 @@ function paintMembers(){
       return !q || String(m.name||'').toLowerCase().includes(q) || String(m.emp||'').toLowerCase().includes(q) || (qd.length>=3 && String(m.phone||'').replace(/\D/g,'').includes(qd)); })
     .sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''), 'ko'));
   $('#memberHint').textContent = members.length ? (L.length===members.length ? `${members.length}명` : `${L.length} / ${members.length}명`) : '';
-  if(members.length && !L.length){ $('#memberList').innerHTML='<tr><td colspan="7" class="hint">맞는 멤버가 없습니다.</td></tr>'; return; }
-  $('#memberList').innerHTML = L.map(m=>`<tr class="${m.emp===u.emp?'me':''}"><td>${esc(m.name)}</td><td>${/^NEW-/.test(m.emp) ? `<input class="mphone memp miss" data-memp="${esc(m.emp)}" placeholder="사번 입력" maxlength="20" title="담당 고르기에서 이름만 만든 멤버 · 사번을 넣고 Enter (같은 이름 · 연락처로 사번만 바뀜)">` : esc(m.emp)}</td><td>${teamSel(m.name)}</td><td>${roleSel(m.name)}</td><td><input class="mphone${SY.telBlank(m.phone) || !String(m.phone||'').trim() ? ' miss' : ''}" type="tel" data-tel data-mphone="${esc(m.emp)}" value="${esc(m.phone||'')}" inputmode="tel" placeholder="010-0000-0000" maxlength="20" title="고치고 Enter 또는 다른 곳을 누르면 저장"></td><td class="hint">${esc(m.added||'')}${m.by?` · ${esc(m.by)}`:''}</td><td class="r"><button type="button" class="btn-sm del" data-mdel="${esc(m.emp)}" data-mname="${esc(m.name)}">빼기</button></td></tr>`).join('')
-    || '<tr><td colspan="7" class="hint">아직 멤버가 없습니다. 위에서 추가하면 그때부터 로그인할 때 이름 · 전화번호(또는 사번)를 확인합니다.</td></tr>';
+  if(members.length && !L.length){ $('#memberList').innerHTML='<tr><td colspan="9" class="hint">맞는 멤버가 없습니다.</td></tr>'; return; }
+  $('#memberList').innerHTML = L.map(m=>`<tr class="${m.emp===u.emp?'me':''}"><td>${esc(m.name)}</td><td>${/^NEW-/.test(m.emp) ? `<input class="mphone memp miss" data-memp="${esc(m.emp)}" placeholder="사번 입력" maxlength="20" title="담당 고르기에서 이름만 만든 멤버 · 사번을 넣고 Enter (같은 이름 · 연락처로 사번만 바뀜)">` : esc(m.emp)}</td><td>${teamSel(m.name)}</td><td>${roleSel(m.name)}</td><td><input class="mphone${SY.telBlank(m.phone) || !String(m.phone||'').trim() ? ' miss' : ''}" type="tel" data-tel data-mphone="${esc(m.emp)}" value="${esc(m.phone||'')}" inputmode="tel" placeholder="010-0000-0000" maxlength="20" title="고치고 Enter 또는 다른 곳을 누르면 저장"></td>${wmCells(m.name)}<td class="r"><button type="button" class="btn-sm del" data-mdel="${esc(m.emp)}" data-mname="${esc(m.name)}">빼기</button></td></tr>`).join('')
+    || '<tr><td colspan="9" class="hint">아직 멤버가 없습니다. 위에서 추가하면 그때부터 로그인할 때 이름 · 전화번호(또는 사번)를 확인합니다.</td></tr>';
 }
 // ===================== 팀 (2026-12-03 운영팀 「멤버관리에서 팀을 추가 · 팀별로 근무 일정표 · 팀은 바뀔 수 있어 설정 버튼」) =====================
 //  저장 = calls 설정 줄 teamdb {teams:[{id, name}], of:{이름:팀 id}, log} (모양 js/opslib.js 「팀」 · 서버 코드는 그대로)
 //  표의 「팀」 칸을 고르면 바로 저장 · 머리 「설정」 = 팀 목록(더하기 · 이름 고치기 · 순서 · 빼기) 설정 창(SY.settings · 「저장」 노란 점)
-let teamH=null;
+let teamH=null, wmH=null, wcfgH=null;   // wmH = 근무 기본(workmem) · wcfgH = 근무일정표 설정(workcfg — 구분 목록) — 표의 「기본 구분 · 근무유형 · 근무 요일」 칸 (2026-12-12)
 //  팀 여럿 (2026-12-04 운영팀 「한 사람이 2개의 팀에 소속 · 멤버관리에서 수정」): 표의 팀 칸 = 체크 목록 단추(SY.whoBtn · what 팀) · 고르면 바로 저장(SY_TEAM.set — of = 첫 팀 · ofs = 모두)
 const teamSel = name => { const T=opsTeams(teamH), v=opsTeamsOf(teamH, name);
   return SY.whoBtn({sel:v.map(id=>opsTeamName(teamH, id)), names:T.map(t=>t.name), def:'팀 없음', what:'팀', cls:'sy-sel mteam', attrs:`data-mteam="${esc(name)}" aria-label="${esc(name)} 팀"`}); };
@@ -128,7 +128,8 @@ document.addEventListener('change', async e=>{ const s=e.target.closest && e.tar
     if(r) teamMsg(''); else { await teamLoad(); teamMsg('관리자는 관리자만 정할 수 있습니다.'); } }
   catch(err){ teamMsg(err && err.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다. 다시 골라 주세요.'); }
   finally{ paintMembers(); } });
-async function teamLoad(){ try{ const j=await SY.list(), L=SY.live.apply(j.items||[]), it=L.find(x=>x.id===OPS_TEAM_ID && !x.deleted); teamH=JSON.parse((it && it.history)||'null'); }catch(_){ return; } paintMembers(); }
+async function teamLoad(){ try{ const j=await SY.list(), L=SY.live.apply(j.items||[]), it=L.find(x=>x.id===OPS_TEAM_ID && !x.deleted); teamH=JSON.parse((it && it.history)||'null');
+    const hh=id=>{ const x=L.find(z=>z.id===id && !z.deleted); try{ return JSON.parse((x && x.history)||'null'); }catch(_){ return null; } }; wmH=hh(OPS_WM_ID)||{}; wcfgH=hh('workcfg')||{}; }catch(_){ return; } paintMembers(); }
 //  최신 줄을 받아 fn 으로 고쳐 저장 (fn 이 false 면 저장하지 않음)
 async function teamPut(fn, what){ const j=await SY.list(), L=SY.live.apply(j.items||[]), it=L.find(x=>x.id===OPS_TEAM_ID && !x.deleted);
   let h=null; try{ h=JSON.parse((it && it.history)||'null'); }catch(_){} h=h||{}; h.teams=Array.isArray(h.teams) ? h.teams : []; h.of=h.of||{};
@@ -165,6 +166,18 @@ function tmOpen(){ tmD={teams:opsTeams(teamH).map(t=>({id:t.id, name:t.name, lea
   tmPaint().open('team'); }
 $('#teamBtn').addEventListener('click', async ()=>{ if(!teamH) await teamLoad(); tmOpen(); });
 //  근무 기본 (2026-12-09 운영팀 「사람 근무유형 · 팀별 기본 구분 — 멤버관리에서도 넣고 근무 화면에서도」): 멤버마다 기본 구분 · 근무유형 · 근무 요일 창 — 근무일정표와 같은 창 (js/workmem.js SY_WM)
+//  표에서 바로 고치기 (2026-12-12 운영팀 「멤버관리에서 근무 기본을 수정할 수 있도록 · 누구나」): 멤버마다 기본 구분 · 근무유형 · 근무 요일 칸 — 근무 기본 창 · 근무일정표 설정과 같은 칸(SY_WM.cells)이고 같은 자료(workmem)
+//   고르면 바로 저장(SY_WM.setOne — 그 사람 것만) · 근무 기본 창 · 근무일정표 설정에서 저장한 것은 'sy-wm' · 다른 창의 바뀜 알림 · 이 창으로 돌아올 때 다시 받아 보임
+const wmCells = name => window.SY_WM && SY_WM.cells && wmH ? SY_WM.cells(name, (wmH.by||{})[name], {teamPos:wmH.teamPos||{}, teamOff:wmH.teamOff||{}}, opsWmTypes(wmH), teamH, opsWorkPos(wcfgH||{})).replace(/<td>/g, '<td class="mwm">') : '<td class="mwm"></td><td class="mwm"></td><td class="mwm"></td>';
+$('#memberList').addEventListener('change', async e=>{ const t=e.target, d=t.dataset||{}; if(d.wmpos==null && d.wmtype==null && d.wmday==null) return; if(!window.SY_WM) return;
+  const name = d.wmday!=null ? d.wmday.split('|')[0] : (d.wmpos!=null ? d.wmpos : d.wmtype), v=t.value, on=t.checked, w = d.wmday!=null ? +d.wmday.split('|')[1] : 0;
+  t.disabled=true;
+  try{ wmH=await SY_WM.setOne(name, o=>{ if(d.wmpos!=null) o.pos=v; else if(d.wmtype!=null) o.type=v; else { const S=new Set(Array.isArray(o.days) ? o.days : [0,1,2,3,4,5,6]); if(on) S.add(w); else S.delete(w); o.days=[...S]; } }); teamMsg(''); }
+  catch(err){ teamMsg(err.message||'저장하지 못했습니다. 다시 골라 주세요.'); }
+  paintMembers(); });
+{ let wmT=0; const again=()=>{ if(view!=='members' || !getUser()) return; clearTimeout(wmT); wmT=setTimeout(()=>{ const a=document.activeElement; if(a && a.closest && a.closest('#memberList') && /^(INPUT|SELECT)$/.test(a.tagName) && a.type!=='checkbox') return; teamLoad(); }, 300); };
+  document.addEventListener('sy-wm', again); window.addEventListener('focus', again);
+  try{ SY.live.on(m=>{ if(m && m.t==='put' && m.item && (m.item.id===OPS_WM_ID || m.item.id==='workcfg')) again(); }); }catch(_){} }
 $('#wmBtn').addEventListener('click', ()=>{ if(window.SY_WM) SY_WM.open().catch(()=>{ $('#memberErr').textContent='불러오지 못했습니다. 다시 눌러 주세요.'; }); });
 document.addEventListener('input', e=>{ const i=e.target.dataset && e.target.dataset.tmi; if(i==null || !tmD) return; tmD.teams[+i].name=e.target.value; tmDirty(); });
 document.addEventListener('click', e=>{ if(!tmD || !e.target.closest('#teamSet')) return;
@@ -856,17 +869,25 @@ document.addEventListener('click', e=>{
 //  캘린더 오른쪽(휴대폰은 아래) 그날 일정 목록 밑의 회색 상자: 근무일정표(work.html · 달 줄 workYYYYMM · 구분 이름은 workcfg)의 그날 구분별 근무자 · 내 이름 강조 · 근무표가 없는 달이면 안 보임
 //  오늘이면 이름을 누르면 그 사람의 근태 창(js/att.js — 출근 · 퇴근 시각 · 누구의 것이든 고침 · 말풍선에 출근 → 퇴근)
 //  예전(같은 날 오전)에는 공지사항 자리에 「오늘 · 내일 근무자」 · 「오늘 근태」 칸을 두었다가 이것으로 옮김 · 배포 사이트에서는 근무일정표를 가리는 동안 안 보임
-function calWorkHTML(d, today, me){ if(devOff('work.html')) return ''; const cfg=histOf('workcfg'), R=opsWorkRows(lastItems, String(d).slice(0,7));   // 그 달 근무표 줄 모두 (팀마다 · 2026-12-03)
+//  2026-12-12 운영팀 「팀을 선택하면 그 팀이 보여질 수 있도록 · 캘린더 위 행사를 보는 것도 매우 중요하니 최대 3줄 · 구분별로 누가 어디에 있는지 — 해설(김수정) 사무실(김선영, 문현빈, 사공유빈)」:
+//   팀 고르기(그 달 근무표가 있는 팀 · 처음 = 내 팀의 근무표, 없으면 첫 근무표 · 다시 열면 처음으로) · 고른 팀의 그날 근무자를 구분마다 「구분(이름, 이름)」 · 나도 넣음(굵게) · 하루 휴가인 사람은 빼고 뒤에 「휴가」
+//   글은 세 줄까지만 보이고 넘치면 … — 마우스를 올리면 말풍선에 전부 · 2026-12-02 의 「이름만 · 나를 제외 · 한 줄」을 바꿈
+let calWkTeam=null;   // null = 아직 고르지 않음 · 팀 id · '' = 팀 없음(예전 근무표)
+function calWorkHTML(d, today, me){ if(devOff('work.html')) return ''; const cfg=histOf('workcfg'), TH=histOf(OPS_TEAM_ID), R=opsWorkRows(lastItems, String(d).slice(0,7));   // 그 달 근무표 줄 모두 (팀마다 · 2026-12-03)
   const LV=(typeof opsLeaves==='function' ? opsLeaves(lastItems) : []).filter(x=>x.d1<=d && d<=x.d2);   // 그날 휴가 신청 (2026-12-02 밤 운영팀 「연차 · 반차 신청한 게 · 캘린더에도」 · js/opslib.js)
   if(!R.length && !LV.length) return '';
-  const L=R.flatMap(r=>opsWorkDay(r.W, cfg, d)), off=new Set(LV.filter(x=>!OPS_LV_HALF.includes(x.kind)).map(x=>x.name));
-  //  이름은 글자만 (2026-12-02 밤 운영팀 「사람 이름을 누르면 팝업이 뜨는데 그 기능은 의미없는 것 같아」 — 예전엔 오늘 이름을 누르면 근태 창)
-  const nm = s => `<span class="cwk-n${me && s===me ? ' me' : ''}">${esc(opsWorkShow(cfg, s))}</span>`;
-  //  2026-12-02 운영팀 「이름만 · 나를 제외한 근무자만 · 더 작은 글씨로 더 작게 · 궁금하면 그 날 확인할 수 있는 정도로」: 구분 · 작성 중 표시를 빼고 한 줄(「근무」 = 근무일정표 링크 + 이름들) · 같은 사람은 한 번 · 하루 휴가인 사람은 근무에서 빼고 「휴가」에
-  const names=[...new Set(L.flatMap(x=>x.list.map(p=>p.s)))].filter(s=>!(me && s===me) && !off.has(s));
-  return `<div class="cal-wk"><a class="cwk-l" href="work.html?ym=${esc(String(d).slice(0,7))}" title="근무일정표 열기">근무</a>`
-    + (names.length ? `<span class="cwk-w">${names.map(nm).join(', ')}</span>` : '<span class="cwk-e">-</span>')
-    + (LV.length ? `<span class="cwk-lv">휴가 ${LV.map(x=>`${nm(x.name)}<small>${esc(x.kind)}</small>`).join(', ')}</span>` : '') + `</div>`; }
+  const mine=SY_TEAM.of(TH, me||''), row = R.find(r=>r.team===calWkTeam) || R.find(r=>mine.includes(r.team)) || R[0] || null, tid=row ? row.team : '';
+  const off=new Set(LV.filter(x=>!OPS_LV_HALF.includes(x.kind)).map(x=>x.name));
+  const inTeam = n => !row || R.length<2 || (tid ? SY_TEAM.of(TH, n).includes(tid) : !SY_TEAM.of(TH, n).some(t=>R.some(r=>r.team===t)));   // 휴가도 고른 팀 사람만 (근무표가 하나뿐이면 모두)
+  const lv=LV.filter(x=>inTeam(x.name));
+  const show = s => opsWorkShow(cfg, s), nm = s => `<span class="cwk-n${me && s===me ? ' me' : ''}">${esc(show(s))}</span>`;
+  const G=(row ? opsWorkDay(row.W, cfg, d) : []).map(x=>({pos:String((x.pos && x.pos.name)||''), list:[...new Set(x.list.map(p=>p.s))].filter(s=>!off.has(s))})).filter(x=>x.list.length);
+  const tip=[...G.map(x=>`${x.pos}(${x.list.map(show).join(', ')})`), ...(lv.length ? ['휴가 '+lv.map(x=>`${show(x.name)} ${x.kind}`).join(', ')] : [])].join('\n');
+  const sel = R.length>1 ? `<select class="sy-sel in-head cwk-t" id="calWkTeam" aria-label="근무를 볼 팀">${R.map(r=>`<option value="${esc(r.team)}"${r.team===tid ? ' selected' : ''}>${esc(r.team ? (opsTeamName(TH, r.team)||'팀') : '팀 없음')}</option>`).join('')}</select>` : '';
+  return `<div class="cal-wk"><a class="cwk-l" href="work.html?ym=${esc(String(d).slice(0,7))}" title="근무일정표 열기">근무</a>${sel}`
+    + `<span class="cwk-w"${tip ? ` title="${esc(tip)}"` : ''}>${G.length ? G.map(x=>`<span class="cwk-g"><b>${esc(x.pos)}</b>(${x.list.map(nm).join(', ')})</span>`).join(' ') : '<span class="cwk-e">-</span>'}`
+    + (lv.length ? ` <span class="cwk-lv">휴가 ${lv.map(x=>`${nm(x.name)}<small>${esc(x.kind)}</small>`).join(', ')}</span>` : '') + `</span></div>`; }
+document.addEventListener('change', e=>{ const s=e.target.closest && e.target.closest('#calWkTeam'); if(!s) return; calWkTeam=s.value; renderDash(); });
 document.addEventListener('sy-att', ()=>dashSoon(300));
 function renderDash(){ if(!dashData) return; paintRange();
   // 2026-11-24 배치: 4열 · 2행 — ① 1행 캘린더(단체 방문 + 일정표) · 2행 공지사항 ② 개인고객 전화 ③ 단체고객 전화 (두 행 통째로) ④ 1행 개인 업무(멤버 고르기 · 기본 전체) · 2행 공통 업무(담당 없는 과업)

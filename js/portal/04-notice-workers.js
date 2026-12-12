@@ -102,17 +102,25 @@ document.addEventListener('click', e=>{
 //  캘린더 오른쪽(휴대폰은 아래) 그날 일정 목록 밑의 회색 상자: 근무일정표(work.html · 달 줄 workYYYYMM · 구분 이름은 workcfg)의 그날 구분별 근무자 · 내 이름 강조 · 근무표가 없는 달이면 안 보임
 //  오늘이면 이름을 누르면 그 사람의 근태 창(js/att.js — 출근 · 퇴근 시각 · 누구의 것이든 고침 · 말풍선에 출근 → 퇴근)
 //  예전(같은 날 오전)에는 공지사항 자리에 「오늘 · 내일 근무자」 · 「오늘 근태」 칸을 두었다가 이것으로 옮김 · 배포 사이트에서는 근무일정표를 가리는 동안 안 보임
-function calWorkHTML(d, today, me){ if(devOff('work.html')) return ''; const cfg=histOf('workcfg'), R=opsWorkRows(lastItems, String(d).slice(0,7));   // 그 달 근무표 줄 모두 (팀마다 · 2026-12-03)
+//  2026-12-12 운영팀 「팀을 선택하면 그 팀이 보여질 수 있도록 · 캘린더 위 행사를 보는 것도 매우 중요하니 최대 3줄 · 구분별로 누가 어디에 있는지 — 해설(김수정) 사무실(김선영, 문현빈, 사공유빈)」:
+//   팀 고르기(그 달 근무표가 있는 팀 · 처음 = 내 팀의 근무표, 없으면 첫 근무표 · 다시 열면 처음으로) · 고른 팀의 그날 근무자를 구분마다 「구분(이름, 이름)」 · 나도 넣음(굵게) · 하루 휴가인 사람은 빼고 뒤에 「휴가」
+//   글은 세 줄까지만 보이고 넘치면 … — 마우스를 올리면 말풍선에 전부 · 2026-12-02 의 「이름만 · 나를 제외 · 한 줄」을 바꿈
+let calWkTeam=null;   // null = 아직 고르지 않음 · 팀 id · '' = 팀 없음(예전 근무표)
+function calWorkHTML(d, today, me){ if(devOff('work.html')) return ''; const cfg=histOf('workcfg'), TH=histOf(OPS_TEAM_ID), R=opsWorkRows(lastItems, String(d).slice(0,7));   // 그 달 근무표 줄 모두 (팀마다 · 2026-12-03)
   const LV=(typeof opsLeaves==='function' ? opsLeaves(lastItems) : []).filter(x=>x.d1<=d && d<=x.d2);   // 그날 휴가 신청 (2026-12-02 밤 운영팀 「연차 · 반차 신청한 게 · 캘린더에도」 · js/opslib.js)
   if(!R.length && !LV.length) return '';
-  const L=R.flatMap(r=>opsWorkDay(r.W, cfg, d)), off=new Set(LV.filter(x=>!OPS_LV_HALF.includes(x.kind)).map(x=>x.name));
-  //  이름은 글자만 (2026-12-02 밤 운영팀 「사람 이름을 누르면 팝업이 뜨는데 그 기능은 의미없는 것 같아」 — 예전엔 오늘 이름을 누르면 근태 창)
-  const nm = s => `<span class="cwk-n${me && s===me ? ' me' : ''}">${esc(opsWorkShow(cfg, s))}</span>`;
-  //  2026-12-02 운영팀 「이름만 · 나를 제외한 근무자만 · 더 작은 글씨로 더 작게 · 궁금하면 그 날 확인할 수 있는 정도로」: 구분 · 작성 중 표시를 빼고 한 줄(「근무」 = 근무일정표 링크 + 이름들) · 같은 사람은 한 번 · 하루 휴가인 사람은 근무에서 빼고 「휴가」에
-  const names=[...new Set(L.flatMap(x=>x.list.map(p=>p.s)))].filter(s=>!(me && s===me) && !off.has(s));
-  return `<div class="cal-wk"><a class="cwk-l" href="work.html?ym=${esc(String(d).slice(0,7))}" title="근무일정표 열기">근무</a>`
-    + (names.length ? `<span class="cwk-w">${names.map(nm).join(', ')}</span>` : '<span class="cwk-e">-</span>')
-    + (LV.length ? `<span class="cwk-lv">휴가 ${LV.map(x=>`${nm(x.name)}<small>${esc(x.kind)}</small>`).join(', ')}</span>` : '') + `</div>`; }
+  const mine=SY_TEAM.of(TH, me||''), row = R.find(r=>r.team===calWkTeam) || R.find(r=>mine.includes(r.team)) || R[0] || null, tid=row ? row.team : '';
+  const off=new Set(LV.filter(x=>!OPS_LV_HALF.includes(x.kind)).map(x=>x.name));
+  const inTeam = n => !row || R.length<2 || (tid ? SY_TEAM.of(TH, n).includes(tid) : !SY_TEAM.of(TH, n).some(t=>R.some(r=>r.team===t)));   // 휴가도 고른 팀 사람만 (근무표가 하나뿐이면 모두)
+  const lv=LV.filter(x=>inTeam(x.name));
+  const show = s => opsWorkShow(cfg, s), nm = s => `<span class="cwk-n${me && s===me ? ' me' : ''}">${esc(show(s))}</span>`;
+  const G=(row ? opsWorkDay(row.W, cfg, d) : []).map(x=>({pos:String((x.pos && x.pos.name)||''), list:[...new Set(x.list.map(p=>p.s))].filter(s=>!off.has(s))})).filter(x=>x.list.length);
+  const tip=[...G.map(x=>`${x.pos}(${x.list.map(show).join(', ')})`), ...(lv.length ? ['휴가 '+lv.map(x=>`${show(x.name)} ${x.kind}`).join(', ')] : [])].join('\n');
+  const sel = R.length>1 ? `<select class="sy-sel in-head cwk-t" id="calWkTeam" aria-label="근무를 볼 팀">${R.map(r=>`<option value="${esc(r.team)}"${r.team===tid ? ' selected' : ''}>${esc(r.team ? (opsTeamName(TH, r.team)||'팀') : '팀 없음')}</option>`).join('')}</select>` : '';
+  return `<div class="cal-wk"><a class="cwk-l" href="work.html?ym=${esc(String(d).slice(0,7))}" title="근무일정표 열기">근무</a>${sel}`
+    + `<span class="cwk-w"${tip ? ` title="${esc(tip)}"` : ''}>${G.length ? G.map(x=>`<span class="cwk-g"><b>${esc(x.pos)}</b>(${x.list.map(nm).join(', ')})</span>`).join(' ') : '<span class="cwk-e">-</span>'}`
+    + (lv.length ? ` <span class="cwk-lv">휴가 ${lv.map(x=>`${nm(x.name)}<small>${esc(x.kind)}</small>`).join(', ')}</span>` : '') + `</span></div>`; }
+document.addEventListener('change', e=>{ const s=e.target.closest && e.target.closest('#calWkTeam'); if(!s) return; calWkTeam=s.value; renderDash(); });
 document.addEventListener('sy-att', ()=>dashSoon(300));
 function renderDash(){ if(!dashData) return; paintRange();
   // 2026-11-24 배치: 4열 · 2행 — ① 1행 캘린더(단체 방문 + 일정표) · 2행 공지사항 ② 개인고객 전화 ③ 단체고객 전화 (두 행 통째로) ④ 1행 개인 업무(멤버 고르기 · 기본 전체) · 2행 공통 업무(담당 없는 과업)

@@ -36,7 +36,7 @@ main{max-width:1280px;margin:0 auto;padding:40px 16px}
 .hello{margin:0 0 18px;font:600 var(--fs-20) var(--serif)}
 .hello small{display:block;font:400 var(--fs-13) var(--sans);color:var(--muted);margin-top:2px}
 .guest .need-login{display:none}
-#memberView{max-width:980px;margin:0 auto}
+#memberView{max-width:none;margin:0 auto}   /* 근무 기본 칸까지 한눈에 — 화면 폭을 다 씀 · 좌우 스크롤 없이 (2026-12-12 운영팀) */
 .note{margin-top:18px;font-size:var(--fs-12);color:var(--muted)}
 /* 멤버관리 */
 .mhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
@@ -510,9 +510,12 @@ html.cal-only .cal-r ul{max-height:none!important}
 .cal-wk{margin-top:6px;background:var(--gray-94a);border-radius:var(--r-6);padding:3px 8px;font-size:var(--fs-11-5);line-height:1.5;color:var(--muted);display:flex;gap:6px;align-items:baseline}
 .cwk-l{flex:none;color:var(--muted);font-weight:700;text-decoration:none}
 .cwk-l:hover{color:var(--pine);text-decoration:underline}
-.cwk-w{min-width:0;overflow-wrap:anywhere;color:var(--gray-36)}
+.cwk-w{flex:1;min-width:0;overflow-wrap:anywhere;color:var(--gray-36);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}   /* 구분(이름, …) — 세 줄까지만 · 넘치면 … · 전부는 말풍선 (2026-12-12 운영팀 「최대 3줄」) */
+.cwk-g b{font-weight:700;color:var(--muted)}
+.cwk-n.me{font-weight:700;color:var(--ink)}
+.cal-wk .cwk-t{flex:none;align-self:flex-start;max-width:46%}
 .cwk-n{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:default}
-.cwk-lv{min-width:0;margin-left:auto;padding-left:6px;color:var(--blue-38);overflow-wrap:anywhere}   /* 그날 휴가 (2026-12-02 밤) */
+.cwk-lv{color:var(--blue-38)}   /* 그날 휴가 (2026-12-02 밤) */
 .cwk-lv small{margin-left:2px;font-size:inherit;color:var(--blue-38)}
 .cwk-e{color:var(--muted)}
 .cal-r > .cal-wk{flex:none;margin-top:auto}   /* 2026-12-02 「캘린더에서 2열로 · 박스 가장 아래」: 오른쪽 그날 목록 칸의 맨 아래 · 목록이 길면 목록만 스크롤 */
@@ -521,6 +524,8 @@ html.cal-only .cal-r ul{max-height:none!important}
 /* ===== 멤버관리 팀 (2026-12-03 · js/portal.js 「팀」 · 설정 창은 공통 SY.settings — 여기는 칸 자리만) ===== */
 .mhead #mAddBtn{margin-left:auto}
 .mtable .mteam{min-width:110px}
+.mtw{overflow-x:auto}   /* 근무 기본 칸이 늘어 좁은 PC 창에서는 표만 옆으로 (2026-12-12) */
+.mtable .mwm .sy-sel{min-width:104px;max-width:170px}
 .mtable .mjob{min-width:84px}   /* 팀장 · 팀원 고르기 (2026-12-05 · 모양은 공통 .sy-sel — 자리만) */
 .tm-list{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
 .tm-row{display:flex;align-items:center;gap:8px}
@@ -530,11 +535,19 @@ html.cal-only .cal-r ul{max-height:none!important}
 .tm-x{border:0;background:none;color:var(--muted);font-size:var(--fs-18);line-height:1;cursor:pointer;width:30px;height:30px;border-radius:var(--r-6)}
 .tm-x:hover{color:var(--red)}
 #teamSet .sy-setwin{--set-w:660px;--set-h:480px}
+.mtable td:first-child{white-space:nowrap}
+/* 좁은 PC 창 · 태블릿 (701 ~ 1099): 표가 옆으로 넘치지 않게 멤버마다 두 줄 — 이름 · 사번 · 팀 · 직책 · 연락처 · 빼기 / 기본 구분 · 근무유형 · 근무 요일 (2026-12-12 운영팀 「좌우로 스크롤이 안 되도록」) */
+@media (min-width:701px) and (max-width:1099px){ .mtable,.mtable tbody{display:block} .mtable thead{display:none}
+  .mtable tbody tr{display:grid;grid-template-columns:minmax(72px,auto) minmax(48px,auto) minmax(0,1fr) minmax(0,.8fr) minmax(0,1.2fr) auto;gap:6px 8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+  .mtable tbody td{border:0;padding:0;min-width:0} .mtable td[colspan]{grid-column:1/-1}
+  .mtable tr > .r{grid-area:1/6} .mtable tr > :nth-child(6){grid-area:2/1/auto/span 3} .mtable tr > :nth-child(7){grid-area:2/4/auto/span 1} .mtable tr > :nth-child(8){grid-area:2/5/auto/span 2}
+  .mtable .mteam,.mtable .mjob,.mtable .mphone,.mtable .mwm .sy-sel{width:100%;min-width:0;max-width:none} }
 @media (max-width:700px){ .mtable .mteam{min-width:0;width:100%;padding:0 4px} .mtable .mphone{width:100%;min-width:0;height:var(--field-h)} .mtable .mjob{min-width:0;width:100%}
   .mtable,.mtable tbody{display:block} .mtable thead{display:none}
   .mtable tbody tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr) minmax(0,1.4fr);gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
   .mtable tbody td{border:0;padding:0;min-width:0} .mtable td[colspan]{grid-column:1/-1}
-  .mtable tr > :nth-child(6){display:none} .mtable tr > :nth-child(7){grid-area:1/3} .mtable tr > :nth-child(3){grid-area:2/1} .mtable tr > :nth-child(4){grid-area:2/2} .mtable tr > :nth-child(5){grid-area:2/3}
+  .mtable tr > .r{grid-area:1/3} .mtable tr > :nth-child(3){grid-area:2/1} .mtable tr > :nth-child(4){grid-area:2/2} .mtable tr > :nth-child(5){grid-area:2/3}
+  .mtable tr > :nth-child(6){grid-area:3/1/auto/span 2} .mtable tr > :nth-child(7){grid-area:3/3} .mtable tr > :nth-child(8){grid-area:4/1/auto/-1} .mtable .mwm .sy-sel{width:100%;min-width:0} .mtable .wm-dows{display:flex} .mtable .wm-dw{flex:1} .mtable .wm-dw span{width:100%;height:var(--field-h)}   /* 근무 기본 칸 (2026-12-12): 셋째 줄 기본 구분 · 근무유형 / 넷째 줄 근무 요일 */
   .mtable [data-mdel],.mtable td:first-child{white-space:nowrap} }   /* 휴대폰: 멤버마다 두 줄(이름 · 사번 · 빼기 / 팀 · 직책 · 연락처) — 직책 칸이 늘어 한 줄에 다 들어가지 않음 (2026-12-05 · 헌법 다섯) */
 .tm-row .btn-sm{min-height:var(--btn-sm-h,28px);padding:2px var(--btn-sm-px,10px);font-size:var(--fs-12)}
 /* 멤버관리 팀별 보기 · 찾기 · 팀장 (2026-12-03 · 모양은 공통 .sy-sel — 자리만) */
