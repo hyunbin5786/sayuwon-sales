@@ -11,7 +11,7 @@
     const DF=attDef();
     cd={attIn:DF.in, attOut:DF.out, staff:roster().map(n=>({name:n, show:def(n).show||'', pos:toM(def(n).pos), t:String(def(n).t||'')})), out:(cfg.out||[]).filter(n=>memNames.includes(n)), pos:P, reasons:reasons().slice()};
     $('#defIn').value=DF.in; $('#defOut').value=DF.out;
-    const M=$('#cfgModal'); let wm=false; if(window.SY_WM && SY_WM.mount && wmOk()){ try{ wm=await SY_WM.mount(M, {onDirty:()=>cfgDirty(), onErr:m=>showErr('#cfgErr', m)}); }catch(_){ wm=false; } }
+    const M=$('#cfgModal'); let wm=false; if(window.SY_WM && SY_WM.mount && wmSee()){ try{ wm=await SY_WM.mount(M, {onDirty:()=>cfgDirty(), onErr:m=>showErr('#cfgErr', m)}); }catch(_){ wm=false; } }
     ['wmmem', 'wmtype'].forEach(k=>{ const s=M.querySelector('[data-sec="'+k+'"]'); if(!s) return; if(wm) delete s.dataset.hide; else s.dataset.hide='1'; });
     cfgBase=cfgSnap(); cfgDraw(); showErr('#cfgErr', ''); SY.setWin(M); SY.setShow(M, wm && sec ? sec : 'wmteam'); openM('#cfgModal'); }   // 2026-12-09 운영팀: 「기본 근무 시각」 항목 없앰(근무유형마다 시각이 달라서 · 저장된 값 attIn · attOut 은 그대로 — 근무유형이 없는 사람의 기본) · 「구분」은 「팀 기본 구분」 항목 안으로 · 순서 = 구분 · 팀 기본 구분 → 멤버 근무유형   // 사이드바 설정 창 (헌법 열둘)
   const upBtn = (k, i) => i ? `<button type="button" class="wk-x" data-up="${k}" data-i="${i}" title="위로" aria-label="위로">↑</button>` : `<span class="wk-x"></span>`;
@@ -87,7 +87,7 @@
   document.addEventListener('click', e=>{ const t=e.target;
     if(t.closest('#makeBtn')){ makeNow(); return; }
     if(t.closest('#cfgBtn')){ cfgOpen(); return; }
-    if(t.closest('#wmBtn')){ if(window.SY_WM && wmOk()) SY_WM.open().catch(er=>toast(errMsg(er))); return; }   // 근무 기본 창 (멤버관리와 같은 창 · js/workmem.js)
+    if(t.closest('#wmBtn')){ if(window.SY_WM && wmSee()) SY_WM.open().catch(er=>toast(errMsg(er))); return; }   // 근무 기본 창 (멤버관리와 같은 창 · js/workmem.js)
     if(t.closest('#prevM') || t.closest('#nextM')){ ym=opsYmAdd(ym, t.closest('#prevM') ? -1 : 1); if(loaded) team=pickTeam(); W=wOf(); medit=false; selDay=''; urlSet(); render(); load(); return; }
     const pe=t.closest('[data-posedit]'); if(pe){ pgOpen(+pe.dataset.posedit); return; }
     if(t.closest('#posAddG')){ pgOpen(null); return; }

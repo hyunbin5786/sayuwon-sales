@@ -20,12 +20,15 @@
   const err=m=>{ if(host){ if(hostErr) hostErr(m||''); return; } const p=api && api.win.querySelector('[data-wmerr]'); if(p){ p.textContent=m||''; p.hidden=!m; } };
   const rowOf=n=>D.by[n]||(D.by[n]={});
   const opt=(v, cur, lab)=>`<option value="${esc(v)}"${v===cur ? ' selected' : ''}>${esc(lab)}</option>`;
+  //  한 사람의 세 칸 (기본 구분 · 근무유형 · 근무 요일) — 이 창의 표와 멤버관리 표(js/portal — SY_WM.cells)가 같이 씀 (2026-12-12 운영팀 「멤버관리에서 근무 기본을 수정」)
+  //   o = 그 사람 값 {pos, type, days} · WH = {teamPos, teamOff} · types = 근무유형 목록 · tH = 팀 자료 · P = 구분 목록
+  const cells=(n, o, WH, types, tH, P)=>{ o=o||{}; const pn=id=>(P.find(p=>p.id===id)||{}).name||'', off=opsWmOff(WH, tH, n), tid=opsWmTeamPos(WH, tH, n), tp=pn(tid), pin=!!tp && o.pos===tid, amb=opsWmTeamPosAll(WH, tH, n).map(pn).filter(Boolean), days=Array.isArray(o.days) ? o.days : DOWS;
+    return ``
+        + `<td><select class="sy-sel" data-wmpos="${esc(n)}" aria-label="${esc(n)} 기본 구분"${off ? ' disabled' : ''}>${off ? opt('', '', '근무표에 넣지 않음') : (pin ? '' : opt('', o.pos||'', tp ? tp : amb.length>1 ? `정해 주세요 (${amb.join(' · ')})` : '없음')) + P.filter(p=>!tp || pin || p.id!==tid).map(p=>opt(p.id, o.pos||'', p.name)).join('')}</select></td>`   // 2026-12-10 운영팀 「팀 기본 (사무실) 말고 그냥 사무실」: 팀 기본을 따르는 선택지(값 '')는 구분 이름만 · 같은 이름이 두 번 나오지 않게 그 구분의 직접 고르기는 목록에서 뺌(값 · 저장은 그대로) · 이미 그 구분으로 직접 정해 둔 사람(pin)은 그 값 그대로 한 번만
+        + `<td><select class="sy-sel" data-wmtype="${esc(n)}" aria-label="${esc(n)} 근무유형">${opt('', o.type||'', '고르기')}${types.map(t=>opt(t.id, o.type||'', opsWmTypeLab(t))).join('')}</select></td>`
+        + `<td><span class="wm-dows">${DOWS.map(w=>`<label class="wm-dw"><input type="checkbox" data-wmday="${esc(n)}|${w}"${days.includes(w) ? ' checked' : ''}><span>${DN[w]}</span></label>`).join('')}</span></td>`; };
   const memRows=()=>{ const L=only ? [only] : names.filter(n=>!tf || (tf==='__none' ? !SY_TEAM.of(teamH, n).length : SY_TEAM.of(teamH, n).includes(tf)));
-    return L.length ? L.map(n=>{ const o=D.by[n]||{}, WH={teamPos:D.teamPos, teamOff:D.teamOff}, off=opsWmOff(WH, teamH, n), tid=opsWmTeamPos(WH, teamH, n), tp=posName(tid), pin=!!tp && o.pos===tid, amb=opsWmTeamPosAll(WH, teamH, n).map(posName).filter(Boolean), days=Array.isArray(o.days) ? o.days : DOWS;
-      return `<tr><td class="wm-n">${esc(n)}</td>`
-        + `<td><select class="sy-sel" data-wmpos="${esc(n)}" aria-label="${esc(n)} 기본 구분"${off ? ' disabled' : ''}>${off ? opt('', '', '근무표에 넣지 않음') : (pin ? '' : opt('', o.pos||'', tp ? tp : amb.length>1 ? `정해 주세요 (${amb.join(' · ')})` : '없음')) + POS.filter(p=>!tp || pin || p.id!==tid).map(p=>opt(p.id, o.pos||'', p.name)).join('')}</select></td>`   // 2026-12-10 운영팀 「팀 기본 (사무실) 말고 그냥 사무실」: 팀 기본을 따르는 선택지(값 '')는 구분 이름만 · 같은 이름이 두 번 나오지 않게 그 구분의 직접 고르기는 목록에서 뺌(값 · 저장은 그대로) · 이미 그 구분으로 직접 정해 둔 사람(pin)은 그 값 그대로 한 번만
-        + `<td><select class="sy-sel" data-wmtype="${esc(n)}" aria-label="${esc(n)} 근무유형">${opt('', o.type||'', '고르기')}${D.types.map(t=>opt(t.id, o.type||'', opsWmTypeLab(t))).join('')}</select></td>`
-        + `<td><span class="wm-dows">${DOWS.map(w=>`<label class="wm-dw"><input type="checkbox" data-wmday="${esc(n)}|${w}"${days.includes(w) ? ' checked' : ''}><span>${DN[w]}</span></label>`).join('')}</span></td></tr>`; }).join('')
+    return L.length ? L.map(n=>`<tr><td class="wm-n">${esc(n)}</td>${cells(n, D.by[n], {teamPos:D.teamPos, teamOff:D.teamOff}, D.types, teamH, POS)}</tr>`).join('')
       : '<tr><td colspan="4" class="empty">맞는 멤버가 없습니다.</td></tr>'; };
   const memHTML=()=>{ const T=opsTeams(teamH);
     return (only || !T.length ? '' : `<div class="wm-bar"><select class="sy-sel" data-wmtf aria-label="팀">${opt('', tf, '전체')}${T.map(t=>opt(t.id, tf, t.name)).join('')}${opt('__none', tf, '팀 없음')}</select></div>`)
@@ -39,12 +42,11 @@
   const newTypeId=()=>{ for(const c of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'){ if(!D.types.some(t=>t.id===c)) return c; } return 'T'+Math.random().toString(36).slice(2,6); };
   async function pull(quiet){ const [j, m]=await Promise.all([SY.list(), SY.call({action:'members'}).catch(()=>null)]); items=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]);
     names=[...new Set(((m && m.members)||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
-    { const A=SY.names((hOf(items, 'workcfg')||{}).attAdmins||'');   // 근태 관리자(와 관리자 계정)만 엶 (2026-12-09 운영팀 「근무유형에는 근태 관리자만」)
-      if(!(A.includes(me()) || SY_TEAM.admin())){ if(!quiet) SY.toast(A.length ? '근태 관리자만 열 수 있습니다' : '근무일정표에서 근태 관리자를 먼저 정해 주세요'); return false; } }
+    //  누구나 엶 (2026-12-12 운영팀 「누구나 다 할 수 있도록」 — 2026-12-09 의 「근태 관리자만」을 바꿈)
     teamH=hOf(items, OPS_TEAM_ID); POS=opsWorkPos(hOf(items, 'workcfg')||{}); const h=hOf(items, OPS_WM_ID)||{};
     D={types:opsWmTypes(h).map(t=>({id:t.id, name:t.name||'', in:t.in, out:t.out})), teamPos:{...(h.teamPos||{})}, teamOff:{...(h.teamOff||{})}, by:{}};
     Object.entries(h.by||{}).forEach(([n, x])=>{ D.by[n]={...(x||{}), ...(Array.isArray(x && x.days) ? {days:x.days.slice()} : {})}; });
-    base=snap(); if(!only && !tfSet){ tf=SY_TEAM.of(teamH, me())[0]||''; tfSet=true; }   // 처음 = 내 팀 (멤버관리와 같게)
+    base=snap(); if(!only && !tfSet){ tf=''; tfSet=true; }   // 처음 = 전체 (멤버관리와 같게 · 2026-12-12)
     return true; }
   async function open(o){ o=o||{}; only=String(o.only||''); host=null; if(!(await pull())) return;
     const secs=[{key:'mem', label:only ? '근무유형' : '멤버', html:box('mem', memHTML())}]; if(!only) secs.push({key:'team', label:'팀 기본 구분', html:box('team', teamHTML())}, {key:'type', label:'근무유형', html:box('type', typeHTML())});
@@ -90,5 +92,16 @@
     try{ await commit(); D=null; api.close(); document.dispatchEvent(new CustomEvent('sy-wm')); }
     catch(x){ err(x.message); }
     finally{ b.disabled=false; } }
-  window.SY_WM={open, mount, unmount, isDirty, commit, setPos};
+  //  한 사람의 근무 기본만 바로 저장 (멤버관리 표 — 고르면 바로 저장 · 2026-12-12): fn(그 사람 값) 으로 고침 · 최신 줄을 받아 그 사람만 바꿔 저장 · 끝나면 'sy-wm' · 돌려줌 = 저장한 근무 기본
+  async function setOne(name, fn){ const who=SY.user()||{};
+    try{ const j=await SY.list(), L=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]), it=L.find(x=>x.id===OPS_WM_ID && !x.deleted), h=hOf(L, OPS_WM_ID)||{}, now=new Date().toISOString();
+      const o={...((h.by||{})[name]||{})}; fn(o); const x={}; if(o.pos) x.pos=o.pos; if(o.type) x.type=o.type; if(Array.isArray(o.days) && o.days.length<7) x.days=o.days.slice().sort();
+      h.by={...(h.by||{})}; if(Object.keys(x).length) h.by[name]=x; else delete h.by[name];
+      h.log=[...(h.log||[]), {at:now, by:who.name||'', what:`근무 기본 저장 · 멤버 1명`}].slice(-200);
+      const item={...(it||{}), id:OPS_WM_ID, callType:(it && it.callType)||OPS_WM_CT, saved:(it && it.saved)||now, takenBy:(it && it.takenBy)||who.name||'', owner:'', summary:'근무 기본 (구분 · 근무유형)', history:JSON.stringify(h)};
+      delete item.date; delete item.org;
+      await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item});
+      document.dispatchEvent(new CustomEvent('sy-wm')); return h; }
+    catch(x){ throw new Error(x && x.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+((x && (x.code||x.message))||'')); } }
+  window.SY_WM={open, mount, unmount, isDirty, commit, setPos, cells, setOne};
 })();
