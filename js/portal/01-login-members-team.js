@@ -199,11 +199,11 @@ async function memberSweep(mem, h){ if(sweepBusy || !getUser() || !h || !h.until
   return n; }
 //  표에서 바로 고치기 (2026-12-12 운영팀 「멤버관리에서 근무 기본을 수정할 수 있도록 · 누구나」): 멤버마다 기본 구분 · 근무유형 · 근무 요일 칸 — 근무 기본 창 · 근무일정표 설정과 같은 칸(SY_WM.cells)이고 같은 자료(workmem)
 //   고르면 바로 저장(SY_WM.setOne — 그 사람 것만) · 근무 기본 창 · 근무일정표 설정에서 저장한 것은 'sy-wm' · 다른 창의 바뀜 알림 · 이 창으로 돌아올 때 다시 받아 보임
-const wmCells = name => window.SY_WM && SY_WM.cells && wmH ? SY_WM.cells(name, (wmH.by||{})[name], {teamPos:wmH.teamPos||{}, teamOff:wmH.teamOff||{}}, opsWmTypes(wmH), teamH, opsWorkPos(wcfgH||{})).replace(/<td>/g, '<td class="mwm">') : '<td class="mwm"></td><td class="mwm"></td><td class="mwm"></td>';
+const wmCells = name => window.SY_WM && SY_WM.cells && wmH ? SY_WM.cells(name, (wmH.by||{})[name], wmH, opsWmTypes(wmH), teamH, opsWorkPos(wcfgH||{})).replace(/<td>/g, '<td class="mwm">') : '<td class="mwm"></td><td class="mwm"></td><td class="mwm"></td>';
 $('#memberList').addEventListener('change', async e=>{ const t=e.target, d=t.dataset||{}; if(d.wmpos==null && d.wmtype==null && d.wmday==null) return; if(!window.SY_WM) return;
   const name = d.wmday!=null ? d.wmday.split('|')[0] : (d.wmpos!=null ? d.wmpos : d.wmtype), v=t.value, on=t.checked, w = d.wmday!=null ? +d.wmday.split('|')[1] : 0;
   t.disabled=true;
-  try{ wmH=await SY_WM.setOne(name, o=>{ if(d.wmpos!=null) o.pos=v; else if(d.wmtype!=null) o.type=v; else { const S=new Set(Array.isArray(o.days) ? o.days : [0,1,2,3,4,5,6]); if(on) S.add(w); else S.delete(w); o.days=[...S]; } }); teamMsg(''); }
+  try{ wmH=await SY_WM.setOne(name, o=>{ if(d.wmpos!=null) o.pos=v; else if(d.wmtype!=null) o.type=v; else { const S=new Set(Array.isArray(o.days) ? o.days : (opsWmTeamDays(wmH, teamH, name)||[0,1,2,3,4,5,6])); if(on) S.add(w); else S.delete(w); o.days=[...S]; if(opsWmDaysSame(o.days, opsWmTeamDays(wmH, teamH, name))) delete o.days; } }); teamMsg(''); }
   catch(err){ teamMsg(err.message||'저장하지 못했습니다. 다시 골라 주세요.'); }
   paintMembers(); });
 { let wmT=0; const again=()=>{ if(view!=='members' || !getUser()) return; clearTimeout(wmT); wmT=setTimeout(()=>{ const a=document.activeElement; if(a && a.closest && a.closest('#memberList') && /^(INPUT|SELECT)$/.test(a.tagName) && a.type!=='checkbox') return; teamLoad(); }, 300); };

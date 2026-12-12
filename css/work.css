@@ -392,15 +392,12 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-pzg:last-child{margin-bottom:0}
 .wk-pzg:has(> .wk-teampos:empty){display:none}
 .wk-subh{margin:0 0 10px;font:700 var(--fs-13) var(--sans);color:var(--ink)}
-.wk-teampos .wm-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 22px;margin:0}
-.wk-teampos .wm-row > span:first-child{width:auto;min-width:72px;max-width:45%;font-weight:600}
-.wk-teampos .wm-row > .sy-sel{max-width:none}
 .wk-teampos p.empty{margin:0;padding:4px 0;text-align:left}
 .wk-pos2{display:block;column-count:2;column-gap:22px;counter-reset:wkpos}
 .wk-pos2 li{break-inside:avoid;margin:0 0 6px;counter-increment:wkpos}
 .wk-pos2 li::before{content:counter(wkpos);flex:none;width:18px;text-align:right;font-size:var(--fs-12);color:var(--muted);font-variant-numeric:tabular-nums}
 .wk-pzg .wk-addrow{margin-top:6px;max-width:calc(50% - 11px);padding-left:22px;box-sizing:border-box}
-@media (max-width:700px){ .wk-teampos .wm-list{grid-template-columns:1fr} .wk-pos2{column-count:1} .wk-pzg .wk-addrow{max-width:none} }
+@media (max-width:700px){ .wk-pos2{column-count:1} .wk-pzg .wk-addrow{max-width:none} }
 
 /* 2026-12-12 한 주 보기 (운영팀 「1열에는 한 주만 · 요일과 일자는 고정」 — js/work/03 gridHTML): 맨 위 줄 = 요일 + 날짜(붙어 있음 · 누르면 그날 근무자) · 다른 달에 걸친 날은 옅게(보기만)
    이름표: 시각 글자 없이 이름만 · 그날만 따로 넣은 시각이면 밑줄(tmd) · 2열 이름 색 = 근무 중 진하게 / 출근 전 · 퇴근 뒤 연하게 */

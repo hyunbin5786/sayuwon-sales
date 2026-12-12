@@ -3,9 +3,120 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>식음 메뉴 · 사유원 운영 시스템</title>
-<!-- 카페 메뉴는 2026-12-12 에 「식음 메뉴」(fnb.html)로 이름 · 주소를 바꿈. 예전 주소(cafe.html?cafe=…) · 즐겨찾기 · 예전 공지의 링크는 새 주소로 넘김 -->
-<script>(function(){ var q=new URLSearchParams(location.search), c=q.get("cafe"); if(c!=null){ q.delete("cafe"); q.set("shop", c); } var s=q.toString(); location.replace("fnb.html"+(s ? "?"+s : "")+location.hash); })();</script>
+<title>카페 메뉴 · 사유원 운영 시스템</title>
+<script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/tokens.css?v=20261212p">
+<link rel="stylesheet" href="css/prep.css?v=20261212p">
+<link rel="stylesheet" href="css/cafe.css?v=20261212p">
+<link rel="stylesheet" href="css/menu.css?v=20261212p">
+<!-- 메뉴판 사진의 글자 읽기 도구(ppu-paddle-ocr · js/cafe.js loadPad)가 찾는 이름들 — 사진을 올릴 때만 내려받음 -->
+<script type="importmap">{"imports":{"onnxruntime-web":"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.26.0/dist/ort.all.bundle.min.mjs","ppu-ocv/web":"https://cdn.jsdelivr.net/npm/ppu-ocv@3.3.0/index.web.js","ppu-ocv/canvas-web":"https://cdn.jsdelivr.net/npm/ppu-ocv@3.3.0/index.canvas-web.js"}}</script>
 </head>
-<body><p style="font:15px sans-serif;padding:20px">식음 메뉴로 이동 중… <a href="fnb.html">식음 메뉴</a></p></body>
+<body>
+<!-- 운영보조 › 운영 참고 자료 · 카페 메뉴 (2026-12-11): 가가빈빈 · 몽몽차방 · 현암의 메뉴를 분류별로 보고 · 누구나 고치고 · 바뀌면 첫 화면 공지에 알림 — js/cafe.js -->
+<header>
+  <a class="sys-brand" href="./" title="메뉴로">사유원 운영 시스템</a><span class="sys-crumb">카페 메뉴</span>
+  <span class="me" id="me"></span><button type="button" class="sy-albtn sy-bell" id="alBtn"></button>
+</header>
+<main class="cafe-main">
+  <section class="panel sy-fit sy-fit-col" data-fit-min="761">
+    <h2 class="sy-ttl"><span>카페 메뉴</span><button type="button" class="sy-help" id="helpBtn" aria-label="카페 메뉴 설명">?</button><span class="save-st" id="st"></span></h2>
+    <div class="cf-top">
+    <div class="cf-tabs" id="tabs" role="tablist" aria-label="카페 고르기"></div>
+    <div class="cf-bar" id="viewBar">
+      <select class="sy-sel cf-era" id="era" aria-label="시기 고르기" title="그 달의 메뉴 보기"></select>
+      <label class="cf-own"><span>담당</span><span id="ownBox"></span></label>
+      <span class="sp"></span>
+      <button class="btn" id="phBtn" type="button">메뉴판 사진 복사</button>
+      <button class="btn primary" id="editBtn" type="button">수정</button>
+    </div>
+    </div>
+    <div class="cf-bar" id="editBar" hidden>
+      <b class="cf-ename" id="eName"></b>
+      <button class="btn" id="catAdd" type="button">＋ 분류</button>
+      <button class="btn" id="phEditBtn" type="button">메뉴판 사진</button>
+      <button class="btn" id="offBtn" type="button">내린 메뉴</button>
+      <span class="sp"></span>
+      <label class="cf-nock"><input type="checkbox" id="noNotice"><span>공지에 올리지 않음</span></label>
+      <button class="btn" id="cancelBtn" type="button">취소</button>
+      <button class="btn primary" id="saveBtn" type="button">저장</button>
+    </div>
+    <div class="cf-meta" id="meta" hidden></div>
+    <div class="cf-body sy-fit-scroll" id="body"></div>
+    <div class="cf-foot" id="foot" hidden></div>
+  </section>
+</main>
+
+<!-- 메뉴판 사진 복사 (사진이 여러 장일 때 고르기) -->
+<div class="pmodal" id="phPick" hidden>
+  <section class="panel cf-win" role="dialog" aria-modal="true" aria-labelledby="phPickTitle">
+    <h2 id="phPickTitle">메뉴판 사진 복사</h2><button type="button" class="win-x" data-x title="닫기 (Esc)" aria-label="닫기">×</button>
+    <div class="cf-phlist" id="phPickList"></div>
+  </section>
+</div>
+<!-- 「수정」을 누를 때마다 메뉴판 사진 확인 -->
+<div class="pmodal" id="phChk" hidden>
+  <section class="panel cf-win cf-chk" role="dialog" aria-modal="true" aria-labelledby="phChkTitle">
+    <h2 id="phChkTitle">메뉴판 사진 확인</h2><button type="button" class="win-x" data-x title="닫기 (Esc)" aria-label="닫기">×</button>
+    <p id="phChkMsg"></p>
+    <div class="cf-chklist" id="phChkList"></div>
+    <p class="err" id="phChkErr"></p>
+    <div class="dm-btns"><button class="btn" id="phChkFix" type="button">새 사진 올리기</button><button class="btn primary" id="phChkOk" type="button">그대로 유지</button></div>
+  </section>
+</div>
+<!-- 메뉴판 사진에서 읽은 내용 확인 -->
+<div class="pmodal" id="ocrWin" hidden>
+  <section class="panel cf-win cf-ocrwin" role="dialog" aria-modal="true" aria-labelledby="ocrTitle">
+    <h2 id="ocrTitle">메뉴판 사진 읽기</h2><button type="button" class="win-x" data-x title="닫기 (Esc)" aria-label="닫기">×</button>
+    <div id="ocrBody"></div>
+  </section>
+</div>
+<!-- 내린 메뉴 -->
+<div class="pmodal" id="offModal" hidden>
+  <section class="panel cf-win" role="dialog" aria-modal="true" aria-labelledby="offTitle">
+    <h2 id="offTitle">내린 메뉴</h2><button type="button" class="win-x" data-x title="닫기 (Esc)" aria-label="닫기">×</button>
+    <ul class="cf-off" id="offList"></ul>
+  </section>
+</div>
+<!-- 메뉴판 사진 올리기 · 빼기 -->
+<div class="pmodal" id="phModal" hidden>
+  <section class="panel cf-win" role="dialog" aria-modal="true" aria-labelledby="phTitle">
+    <h2 id="phTitle">메뉴판 사진</h2><button type="button" class="win-x" data-x title="닫기 (Esc)" aria-label="닫기">×</button>
+    <div class="cf-phlist" id="phList"></div>
+    <p class="err" id="phErr"></p>
+    <div class="dm-btns"><label class="btn primary" id="phAddLab">＋ 사진 올리기<input type="file" id="phFile" accept="image/*" multiple hidden></label></div>
+  </section>
+</div>
+<!-- 알림 관리 · 카페 메뉴 점검 (매월 1일) -->
+<div class="pmodal" id="alModal" hidden>
+  <section class="sy-setwin sy-alwin" role="dialog" aria-modal="true" aria-labelledby="alTitle" tabindex="-1">
+    <h2 class="sy-setttl" id="alTitle">알림 관리 · 카페 메뉴 점검</h2>
+    <div class="sy-settop"><button class="btn primary" id="alSave" type="button">저장</button></div>
+    <button type="button" class="win-x" id="alX" title="닫기 (Esc)" aria-label="닫기">×</button>
+    <div class="sy-setbody"><section class="sy-setsec" data-sec="set" data-label="알림 설정">
+    <div class="sy-alform">
+      <label class="sy-alon"><input type="checkbox" id="alOn"><span>알림 켜기</span></label>
+      <label><span title="알림이 그 사람의 나의 할일로 · 없으면 공통 업무">담당</span><span id="alOwnBox"></span></label>
+    </div>
+    <p class="err" id="alErr" hidden></p>
+    </section><section class="sy-setsec" data-sec="list" data-label="알림 일정">
+    <div class="sy-allist"><table class="sy-alt" id="alList"></table></div>
+    </section></div>
+  </section>
+</div>
+<!-- 확인 -->
+<div class="pmodal" id="askModal" hidden>
+  <section class="panel" role="dialog" aria-modal="true" aria-labelledby="askTitle">
+    <h2 id="askTitle">확인</h2>
+    <p id="askMsg"></p>
+    <div class="dm-btns"><button class="btn" id="askNo" type="button">취소</button><button class="btn primary" id="askYes" type="button">확인</button></div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="js/common.js?v=20261212p"></script>
+<script src="js/cafe.js?v=20261212p"></script>
+<script src="js/menu.js?v=20261212p"></script>
+</body>
 </html>

@@ -141,14 +141,14 @@ const opsWorkUniq = P => { const seen=new Set(); return (P||[]).filter(p=>{ cons
 const OPS_WORK_POS2 = [{id:'office', name:'사무실'}, {id:'chi', name:'치허문'}, {id:'gok', name:'곡신문'}, {id:'guide', name:'해설사'}, {id:'mabang', name:'몽몽마방'}, {id:'chabang', name:'몽몽차방'}, {id:'gagabb', name:'가가빈빈'}, {id:'hyunam', name:'현암'}, {id:'sadam', name:'사담'}, {id:'sumok', name:'수목'}, {id:'mihwa', name:'미화'}];
 const opsWorkPos = cfg => (cfg && cfg.posv===2 && Array.isArray(cfg.pos) && cfg.pos.length) ? opsWorkUniq(cfg.pos) : OPS_WORK_POS2;
 // ===== 근무 기본 (2026-12-09 운영팀 「팀별 기본 구분 · 같은 팀 안에서도 사람마다 · 사람 근무유형」 · 넣는 창 js/workmem.js SY_WM — 멤버관리 · 근무일정표가 같이 씀) =====
-//  설정 줄 workmem (통화 구분 「근무일정설정」 · 서버 코드 그대로) {types:[{id, name, in, out}], teamPos:{팀 id:구분 id}, by:{이름:{pos:구분 id, type:근무유형 id, days:[요일 0=일 … 6=토]}}, log}
+//  설정 줄 workmem (통화 구분 「근무일정설정」 · 서버 코드 그대로) {types:[{id, name, in, out}], teamPos:{팀 id:구분 id}, teamType:{팀 id:근무유형 id}, teamDays:{팀 id:[요일]}, by:{이름:{pos:구분 id, type:근무유형 id, days:[요일 0=일 … 6=토]}}, log}
 //   근무유형 = 출근 · 퇴근 시각 한 쌍(이름은 선택) · 처음 넷은 예전 「팀 근태 보드」의 시간대 · 사람의 기본 구분 = 그 사람 것(by.pos) → 없으면 그 사람 팀의 기본(teamPos)
 //   근무 요일(days)을 정하지 않은 사람은 모든 요일 — 근무 규칙 창의 처음 값(js/work.js ruleOpen)과 그 사람의 출퇴근 시각(opsAttDef · js/att.js DEF · js/work.js effOf)이 읽음
 const OPS_WM_ID = 'workmem', OPS_WM_CT = '근무일정설정';
 const OPS_WM_TYPES = [{id:'A', name:'', in:'08:00', out:'18:00'}, {id:'B', name:'', in:'08:30', out:'18:30'}, {id:'C', name:'', in:'09:00', out:'18:00'}, {id:'D', name:'', in:'08:00', out:'17:00'}];
 const opsWmOkT = t => /^\d{2}:\d{2}$/.test(String(t||'')) ? String(t) : '';
 const opsWmTypes = h => { const L=(h && Array.isArray(h.types) ? h.types : []).filter(t=>t && t.id && opsWmOkT(t.in) && opsWmOkT(t.out)); return L.length ? L : OPS_WM_TYPES; };
-const opsWmTypeLab = t => `${String(t.name||'').trim() ? String(t.name).trim()+' · ' : ''}${t.in}–${t.out}`;
+const opsWmTypeLab = t => `${t.in}–${t.out}`;   // 2026-12-12 운영팀 「근무유형은 이름 넣는 것을 없애줘 · 그냥 시간으로」: 고르는 곳 · 보이는 곳 모두 시간만 — 저장된 이름(types[].name)은 지우지 않고 쓰지 않음
 const opsWmOf = (h, name) => { const o=(h && h.by && h.by[name])||{}; return {pos:String(o.pos||''), type:String(o.type||''), days:Array.isArray(o.days) ? o.days.filter(w=>w>=0 && w<=6) : null}; };
 //  여러 팀에 든 사람 (2026-12-10 운영팀 「직접 고르게」): 그 사람 팀들의 기본 구분이 서로 다르면 한 팀 것을 조용히 고르지 않음 — opsWmTeamPos 는 '' (정해지지 않음) · 후보는 opsWmTeamPosAll · 멤버 근무유형에서 그 사람의 기본 구분을 직접 고름
 //   팀들의 기본 구분이 같거나 한 팀만 있으면 지금처럼 그 구분 · 「근무표에 넣지 않음」 팀은 이 비교에서 뺌
@@ -158,7 +158,16 @@ const opsWmTeamPos = (h, teamH, name) => { const L=opsWmTeamPosAll(h, teamH, nam
 //   그런 팀에만 든 사람 = 근무표 만들기 · 다시 채우기의 근무자에서 빠짐(자기 기본 구분이 있어도) · 넣는 팀에도 함께 든 사람은 넣는 팀 기준으로 들어감 · 팀이 없는 사람은 해당 없음
 const opsWmOff = (h, teamH, name) => { const O=(h && h.teamOff)||{}, L=SY_TEAM.of(teamH, name); return !!L.length && L.every(id=>!!O[id]); };
 const opsWmPos = (h, teamH, name) => opsWmOf(h, name).pos || opsWmTeamPos(h, teamH, name);
-const opsWmTime = (h, name) => { const k=opsWmOf(h, name).type, t=k && opsWmTypes(h).find(x=>x.id===k); return t ? {in:t.in, out:t.out} : {in:'', out:''}; };
+//  팀 기본 근무유형 · 근무 요일 (2026-12-12 운영팀 「팀 기본 구분에 근무유형이랑 근무요일도 · 다르면 개인이 바꿀 거니까」): workmem 의 teamType {팀 id:근무유형 id} · teamDays {팀 id:[요일]} (모든 요일이면 없음)
+//   읽는 순서 = 그 사람 것(by.type · by.days) → 그 사람 팀의 기본 → 지금의 기본(근무유형 없음 · 모든 요일) · 여러 팀에 든 사람은 기본 구분과 같게: 팀들의 값이 하나로 모이면 그것 · 서로 다르면 정해지지 않음 · 「근무표에 넣지 않음」 팀은 뺌
+//   팀 기본을 고르지 않은 팀의 사람은 예전과 똑같음 · teamH 를 주지 않으면 예전처럼 그 사람 것만
+const opsWmTeamTypeAll = (h, teamH, name) => { if(!teamH) return []; const T=(h && h.teamType)||{}, O=(h && h.teamOff)||{}, ok=new Set(opsWmTypes(h).map(t=>t.id)); return [...new Set(SY_TEAM.of(teamH, name).filter(id=>T[id] && !O[id] && ok.has(String(T[id]))).map(id=>String(T[id])))]; };
+const opsWmTeamType = (h, teamH, name) => { const L=opsWmTeamTypeAll(h, teamH, name); return L.length===1 ? L[0] : ''; };
+const opsWmTeamDays = (h, teamH, name) => { if(!teamH) return null; const T=(h && h.teamDays)||{}, O=(h && h.teamOff)||{}, L=[...new Set(SY_TEAM.of(teamH, name).filter(id=>Array.isArray(T[id]) && !O[id]).map(id=>JSON.stringify([...new Set(T[id].filter(w=>w>=0 && w<=6))].sort())))]; return L.length===1 ? JSON.parse(L[0]) : null; };
+const opsWmDaysSame = (a, b) => { const k=L=>[...new Set(L||[0,1,2,3,4,5,6])].sort().join(''); return k(a)===k(b); };   // 요일을 고친 결과가 팀 기본(없으면 모든 요일)과 같으면 자기 값을 두지 않음 = 다시 팀 기본을 따름
+const opsWmType = (h, teamH, name) => opsWmOf(h, name).type || opsWmTeamType(h, teamH, name);
+const opsWmDays = (h, teamH, name) => opsWmOf(h, name).days || opsWmTeamDays(h, teamH, name);   // null = 모든 요일
+const opsWmTime = (h, name, teamH) => { const k=opsWmType(h, teamH, name), t=k && opsWmTypes(h).find(x=>x.id===k); return t ? {in:t.in, out:t.out} : {in:'', out:''}; };
 //  달 줄을 읽을 때 같은 이름의 구분을 하나로 (2026-12-01 · 봉정 두 줄 → 한 줄): 둘째 것(예전 기본 bj2 포함)의 이름들을 첫 것으로 옮기고 휴무 규칙의 기본 자리도 · 다음에 저장할 때 합친 모양으로 남음 (이름은 하나도 버리지 않음)
 function opsWorkNorm(W, cfg){ if(!W) return W;
   const P0=(Array.isArray(W.pos) && W.pos.length) ? W.pos : (cfg && Array.isArray(cfg.pos) && cfg.pos.length) ? cfg.pos : OPS_WORK_POS, first={}, map={}, P=[];
@@ -213,7 +222,7 @@ const OPS_ATT_IN = '08:00';   // 출근 = 그날 처음 접속(로그인) 때 �
 //  name · d 를 주면 그 사람 그날의 시각 (2026-12-04 운영팀 「출근시간이 매일 달라지는 사람 · 개인 설정 · 근무일정표에서 그날 시각」):
 //   그날 근무표 이름표의 in · out(예전 표시 숫자 (9) = 출근 9:00) → 근태 설정 줄 attp{이름 해시} {in, out} → 기본 — js/att.js DEF · js/work.js effOf 와 같은 셈
 const opsAttDef = (items, name, d) => { const h=opsAttHist(items, 'workcfg')||{}, ok=t=>/^\d{2}:\d{2}$/.test(String(t||'')) ? t : '', B={in:ok(h.attIn)||OPS_ATT_IN, out:ok(h.attOut)||'18:00'};
-  if(!name) return B; const P=opsAttHist(items, 'attp'+opsAttHash(name))||{}, O={in:'', out:''}, T=opsWmTime(opsAttHist(items, OPS_WM_ID), name);   // T = 그 사람 근무유형의 시각 (2026-12-09 · 그날 이름표 → 근무유형 → 예전 근태 설정 → 기본)
+  if(!name) return B; const P=opsAttHist(items, 'attp'+opsAttHash(name))||{}, O={in:'', out:''}, T=opsWmTime(opsAttHist(items, OPS_WM_ID), name, opsAttHist(items, OPS_TEAM_ID));   // T = 그 사람 근무유형의 시각 (2026-12-09 · 그날 이름표 → 근무유형(자기 것 → 팀 기본 · 2026-12-12) → 예전 근태 설정 → 기본)
   if(d) opsWorkRows(items, String(d).slice(0,7)).forEach(r=>Object.values((r.W.cells||{})[d]||{}).forEach(L=>(L||[]).forEach(x=>{ if(!x || x.s!==name) return;
     const mk=String(x.m||'').trim().match(/^(\d{1,2})(?:\s*[:시]\s*(\d{2}))?/); O.in = O.in || ok(x.in) || (mk && +mk[1]<24 ? `${String(+mk[1]).padStart(2,'0')}:${mk[2]||'00'}` : ''); O.out = O.out || ok(x.out); })));
   return {in:O.in||T.in||ok(P.in)||B.in, out:O.out||T.out||ok(P.out)||B.out}; };
