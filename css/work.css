@@ -237,8 +237,6 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-at.on{background:var(--pine-soft);color:var(--pine)}
 .wk-at.wait{background:var(--card-2);color:var(--muted)}
 @media (max-width:700px){
-  .wk-attp{margin-top:10px;border-radius:0;border-left:0;border-right:0;padding:12px 16px}
-  .wk-attp .wk-title .right{display:none}
   .wk-sum th,.wk-sum td{padding:6px 4px}
   .wk-att th,.wk-att td{padding:6px 4px}
 }
@@ -357,7 +355,7 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-attp{display:flex;flex-direction:column;overflow:hidden;max-height:calc(100vh - var(--wk-hd,0px) - 24px);max-height:calc(100dvh - var(--wk-hd,0px) - 24px);box-sizing:border-box}
 .wk-attsc{flex:1 1 auto;min-height:0;overflow-y:auto}
 @media (min-width:1280px){ .wk-attp{max-height:100%;overflow:hidden} }
-@media (max-width:700px){ .wk-attp{max-height:calc(100dvh - var(--wk-hd,0px))} }
+@media (max-width:700px){ .wk-attp{display:none} }   /* 휴대폰: 그날 근무자 칸 없음 — 달력 아래 고른 날 목록에 이미 다 보임 (2026-12-12 운영팀) */
 /* 2열 출퇴근 표: 그날 휴무인 사람도 한 줄 · 출근 · 퇴근 · 근무 칸에 「휴무」(휴가면 휴가 종류 — .wk-at.lv) (2026-12-04 · js/work.js offRow) */
 .wk-at.off{background:var(--card-2);color:var(--muted)}
 .wk-att tr.wk-atoff td.wk-atn b{color:var(--muted)}
