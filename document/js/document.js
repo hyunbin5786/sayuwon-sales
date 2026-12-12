@@ -1257,7 +1257,7 @@
   // 출력 버튼은 하나. 내부용 + 외부용이면 내부용 PDF · 외부용 PDF · 엑셀을 한 번에
   function updateButtons(){
     var real = document.getElementById("out-real");
-    real.textContent = "출력";
+    real.textContent = "엑셀/PDF 출력";
     real.disabled = activeForms().length === 0;
     document.getElementById("mail-go").disabled = real.disabled;
   }
@@ -1355,7 +1355,7 @@
       for(var i=0; i<types.length && ok; i++){ state.docType = types[i]; paintModes(); renderDoc(); ok = await makeOutputOne(i < types.length - 1); }
     } finally { bothRun = ""; }
     state.docType = "quote"; paintModes(); renderDoc();
-    if(ok){ lastBoth = true; outSig = JSON.stringify(state); if(mailAfter) openMail(); status("견적서와 거래명세서를 모두 저장했습니다.", "ok"); if(elMail && !elMail.hidden) mailFill(); }
+    if(ok){ lastBoth = true; outSig = JSON.stringify(state); if(mailAfter) openMail(); status(mailAfter ? "견적서와 거래명세서를 메일에 붙일 파일로 만들었습니다." : "견적서와 거래명세서를 모두 저장했습니다.", "ok"); if(elMail && !elMail.hidden) mailFill(); }
   }
   async function makeOutputOne(quiet){
     if(busy) return false;
@@ -1423,9 +1423,12 @@
       }
       var buf = await wb.xlsx.writeBuffer();
 
-      for(var si=0; si<variants.length; si++) await browserDownloads.save({ filename: variants[si].name, data: variants[si].blob });
-      await browserDownloads.save({ filename: xlsxName, data: new Blob([buf]) });
-      status("저장했습니다 · " + variants.map(function(v){ return v.name; }).concat([xlsxName]).join(" · "), "ok");
+      // 「메일 보내기」로 시작했으면 이 PC 에 내려받지 않음 — 메일 첨부로만 (2026-12-12 운영팀 · 내려받기는 「엑셀/PDF 출력」을 눌렀을 때만 · 발급 내역은 똑같이 남음)
+      if(!mailAfter){
+        for(var si=0; si<variants.length; si++) await browserDownloads.save({ filename: variants[si].name, data: variants[si].blob });
+        await browserDownloads.save({ filename: xlsxName, data: new Blob([buf]) });
+        status("저장했습니다 · " + variants.map(function(v){ return v.name; }).concat([xlsxName]).join(" · "), "ok");
+      } else status("메일에 붙일 파일을 만들었습니다 · " + variants.map(function(v){ return v.name; }).join(" · "), "ok");
       // 메일 첨부로 기억 (2026-12-12): 출력한 PDF 모두 — 내부용 + 외부용이면 둘 다 (운영팀: 고객에게 둘 다 감 · 본문에 두 파일의 뜻을 적음 · mailFill)
       variants.forEach(function(v){ mailFiles.push({ name: v.name, blob: v.blob }); }); if(fake) mailFake = true;
       noteIntakeIssued();   // 단체 화면 과업 「생성」 체크 (파일은 드라이브에 올리지 않음, 2026-11-21)
