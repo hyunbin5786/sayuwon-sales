@@ -58,9 +58,13 @@ main.cafe-main{display:block;max-width:1280px}
 .cf-ech .c-name{font-weight:700}
 .cf-er{display:grid;grid-template-columns:auto minmax(0,1.5fr) minmax(0,1.3fr) 92px 112px minmax(0,1fr) minmax(0,130px) auto;gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line);background:var(--card-2)}
 .cf-er .sy-drag{grid-row:1 / span 2;align-self:center}
-.cf-er.o-n .cf-in:not(:placeholder-shown),.cf-er.o-p .f-price,.cf-er.o-e .f-en,.cf-er.o-d .f-desc,.cf-er.o-g .f-tags,.cf-er.o-t .f-temp{background:var(--fill)}
-.cf-er.o-x .f-name{background:var(--amber-soft)}
-.cf-er.o-c .f-price{background:var(--red-soft);border-color:var(--alert)}
+/* 사진에서 읽은 뒤의 색 (2026-12-12 운영팀): 노랑 = 사진에만 있는 새 메뉴 줄의 채워진 칸 모두 · 빨강 = 검토 필요(지금 메뉴와 사진이 다른 칸 · 사진에서 채운 빈 칸 · 사진에서 못 읽은 메뉴의 이름) */
+.cf-er.o-n .cf-in:not(:placeholder-shown),.cf-er.o-n .f-temp:not(.t0){background:var(--fill)}
+.cf-er.o-x .f-name,.cf-er.o-c .f-price,.cf-er:is(.o-e,.o-E) .f-en,.cf-er.o-d .f-desc,.cf-er:is(.o-g,.o-G) .f-tags,.cf-er:is(.o-t,.o-T) .f-temp{background:var(--red-soft);border-color:var(--alert)}
+.cf-legend{display:flex;align-items:center;gap:4px 6px;flex-wrap:wrap;font-size:var(--fs-12-5);color:var(--gray-30)}
+.cf-lg{display:inline-block;font:500 var(--fs-11) var(--sans);line-height:1.7;padding:0 8px;border-radius:var(--r-pill);border:1px solid var(--line);color:var(--ink)}
+.cf-lg.red{background:var(--red-soft);border-color:var(--alert)}
+.cf-lg.yel{background:var(--fill);margin-left:8px}
 .cf-er .f-price{text-align:right;font-variant-numeric:tabular-nums}
 .cf-er .f-desc{grid-column:2 / -1}
 .cf-er .sy-sel{min-width:0;width:100%}
