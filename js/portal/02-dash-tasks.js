@@ -136,6 +136,7 @@ async function loadDash(){
     if(m && m.ok && qr && qr.ok){ const up=s=>String(s||'').trim().toUpperCase(), es=((m.roles||{}).quote||[]).map(up);
       lastReq={items:(qr.items||[]).filter(r=>(r.status||'접수')==='접수').map(r=>({org:r.org, name:r.name, phone:r.phone, date:r.date, at:r.at})), owners:(m.members||[]).filter(x=>es.includes(up(x.emp))).map(x=>String(x.name||'').trim()).filter(Boolean)};
       try{ localStorage.setItem('sy_dash_req', JSON.stringify(lastReq)); }catch(_){} }
+    if(j.ok && m && m.ok){ try{ const ti=SY.live.apply(j.items||[]).find(x=>x.id===OPS_TEAM_ID && !x.deleted), th=JSON.parse((ti && ti.history)||'null'); if(th && th.until) memberSweep(m.members||[], th).then(n=>{ if(n) dashSoon(500); }); }catch(_){} }   // 유효기간이 지난 멤버는 저절로 뺌 (2026-12-12 · js/portal/01 memberSweep)
     if(!j.ok){ if(j.error==='bad_key'){ $('#dashKey').hidden=false; $('#dashBody').innerHTML='<p class="err">'+SY.authFail()+'</p>'; return; } throw new Error(j.error); }
     const names = m && m.ok ? (m.members||[]).map(x=>String(x.name||'').trim()).filter(Boolean) : ((dashData && dashData.names)||[]);
     lastItems=SY.live.apply(j.items||[]); startEngine();   // 방금 다른 화면이 고친 기록이 옛 목록으로 되돌아가지 않게
