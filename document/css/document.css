@@ -218,6 +218,12 @@ header.top{display:flex; align-items:flex-end; justify-content:space-between; ga
 .btn.small{min-height:var(--btn-sm-h,28px); padding:2px 10px; font-size:var(--fs-12); white-space:nowrap}
 .mailbox{width:min(620px,100%)}
 .gapbox{width:min(520px,100%)}
+/* 메일 보내기 (2026-12-12): 첨부 파일 이름 · 보내기 전 확인 창 */
+.mailfiles{display:flex; flex-direction:column; gap:2px; font-size:var(--fs-13); color:var(--muted); overflow-wrap:anywhere}
+.sendlist{display:grid; grid-template-columns:auto minmax(0,1fr); gap:6px 12px; margin:0; font-size:var(--fs-13)}
+.sendlist dt{color:var(--muted); white-space:nowrap}
+.sendlist dd{margin:0; overflow-wrap:anywhere}
+.sendnote{font-size:var(--fs-13); color:var(--alert)}
 .gaplist{display:flex; flex-direction:column; gap:6px; padding:10px 12px; border:1px solid var(--red); border-radius:var(--r-8); font-size:var(--fs-13); font-variant-numeric:tabular-nums}
 .gaplist .gl{display:flex; justify-content:space-between; gap:10px}
 .gaplist .gl b{color:var(--red)}
@@ -239,6 +245,7 @@ header.top{display:flex; align-items:flex-end; justify-content:space-between; ga
 .histtable td.hcase{vertical-align:top; font-weight:700; background:var(--card-2)}
 .histtable tr.canceled td.hcase{color:var(--ink)}
 .histtable .kind.pair{border-color:var(--steel); color:var(--steel)}
+.histtable .kind.mail{border-color:var(--pine); color:var(--pine)}
 .histtable .kind.void{border-color:var(--red); color:var(--red)}
 .histtable .kinds{display:flex; gap:4px; flex-wrap:wrap}
 .histtable .kind.gap{border-color:var(--steel); color:var(--steel); background:var(--steel-soft)}

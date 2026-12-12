@@ -24,7 +24,7 @@
     async run(){ check(sql, args); db.run(sql, args); return { success: true, meta: { changes: db.getRowsModified() } }; },
   });
   const DB = { prepare: sql => stmt(sql), async batch(list){ db.run('BEGIN'); try { const out = []; for (const s of list) out.push(await s.run()); db.run('COMMIT'); return out; } catch (e) { db.run('ROLLBACK'); throw e; } } };
-  const env = { DB };
+  const env = { DB, MOCK: 1 };   // MOCK = 브라우저 안 가짜 서버 (메일 보내기처럼 밖으로 나가는 동작은 흉내만 · cloudflare/worker.js mailSend)
   const ready = (async () => {
     await new Promise((ok, no) => { const s = document.createElement('script'); s.src = CDN + 'sql-wasm.js'; s.onload = ok; s.onerror = () => no(new Error('sql.js 를 불러오지 못함')); document.head.appendChild(s); });
     SQL = await initSqlJs({ locateFile: f => CDN + f });

@@ -4,7 +4,7 @@
 //   응답: { ok:true, … } 또는 { ok:false, error }
 // 연결(바인딩): DB = D1 데이터베이스 (cloudflare/schema.sql 로 표를 만든 것)
 // 견적서 서버(품목 목록 · 발급 내역)도 여기에 (quoteGet · quotePost) · 틀린 로그인이 이어지면 그곳을 15분 막음 (too_many)
-// 비밀 값(Worker 설정 → 변수와 비밀): MIGRATE_KEY (예전 서버에서 자료를 들여올 때만 · 끝나면 지움) · ADMIN_ID · ADMIN_PW (관리자 사이트 자동 가져오기를 쓸 때만)
+// 비밀 값(Worker 설정 → 변수와 비밀): MIGRATE_KEY (예전 서버에서 자료를 들여올 때만 · 끝나면 지움) · ADMIN_ID · ADMIN_PW (관리자 사이트 자동 가져오기를 쓸 때만) · MAIL_USER · MAIL_PASS (견적서 메일 보내기 · 2026-12-12)
 // ── 다른 DB(사내 DB 등)로 옮길 때 (docs 20절) ──
 //   · 화면과의 약속은 api() 의 action 목록뿐 — 새 서버가 같은 요청에 같은 답을 주면 화면은 js/common.js 의 주소만 바꾸면 됨
 //   · 자료는 action 'export' 로 표마다 통째로 내려받음 (tools/export.html) — DB 종류와 상관없는 JSON
@@ -1106,6 +1106,92 @@ async function weather(env) {
   return { ok: true, ...out, api: 23 };
 }
 
+// ---------- 견적서 메일 보내기 (2026-12-12 · api 37 · 동작 mailSend · 로그인한 사람만) ----------
+//  견적서 화면의 「메일 보내기」: 회사 메일 서버(SMTP · 587 · STARTTLS)에 붙어 공용 주소에서 고객에게 보냄 — 받는 사람 + 숨은 참조로 공용 주소에도 한 통(보낸 사본)
+//  비밀 값(Cloudflare › Settings › Variables and Secrets · Type = Secret): MAIL_USER = 메일 주소(로그인 아이디이자 보내는 주소) · MAIL_PASS = 그 메일의 비밀번호. 둘 중 하나라도 없으면 「메일 설정이 아직 안 됐습니다」
+//  테스트 서버(TEST_SYNC_KEY 가 있는 서버)는 받는 주소가 무엇이든 공용 주소로만 보냄 (제목 앞 [테스트] · 본문 맨 위에 원래 받는 주소) — 시험하다가 고객에게 나가지 않게
+//  가짜 DB(js/devcf.js · env.MOCK)는 브라우저 안이라 소켓이 없음 → 메일 글만 만들고(globalThis.SY_MAIL_LAST 로 들여다봄) 보낸 것처럼 답함
+//  첨부는 화면이 base64 를 76자마다 줄바꿈해 보냄 (서버는 그대로 흘려보내기만 — 큰 글을 다시 자르지 않음) · 보낸 기록은 그 발급 내역(quote_history data)의 mails 에 한 줄씩 (새 표 · 새 칸 없음)
+const MAIL_HOST = 'smtp.whoisworks.com', MAIL_PORT = 587, MAIL_MAX = 14 * 1024 * 1024, MAIL_WAIT = 25000;   // 첨부 base64 모두 더해 14MB 글자(파일로는 10MB 쯤)까지
+const MAIL_ADDR = /^[^\s@<>(),;:"\\]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
+const b64utf = s => { const u = new TextEncoder().encode(String(s)); let b = ''; for (let i = 0; i < u.length; i += 0x8000) b += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(b); };
+//  머리줄의 한글 (RFC 2047): 45바이트씩 끊어 =?UTF-8?B?…?= 여러 개로 (글자 가운데를 자르지 않음)
+const mimeWord = s => { const out = []; let cur = '', n = 0; for (const ch of String(s)) { const l = new TextEncoder().encode(ch).length; if (n + l > 45) { out.push(cur); cur = ''; n = 0; } cur += ch; n += l; } if (cur) out.push(cur); return out.map(c => '=?UTF-8?B?' + b64utf(c) + '?=').join('\r\n '); };
+const mimeName = s => encodeURIComponent(s).replace(/['()*!]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());   // 첨부 이름 (RFC 2231 filename*)
+//  메일 글 (머리줄 + 본문 + 첨부) 을 조각들로 — 첨부의 큰 base64 는 따로 한 조각 (이어 붙여 복사하지 않게)
+function mailBuild(m) {
+  const bd = '=_sy_' + rand(12), dom = m.from.split('@')[1] || 'localhost', parts = [];
+  const text = b64utf(String(m.text || '').replace(/\r\n?/g, '\n').replace(/\n/g, '\r\n')).match(/.{1,76}/g) || [''];
+  parts.push(['From: ' + mimeWord(m.fromName) + ' <' + m.from + '>', 'To: ' + m.to.map(a => '<' + a + '>').join(',\r\n '), 'Reply-To: <' + m.from + '>', 'Subject: ' + mimeWord(m.subject),
+    'Date: ' + new Date().toUTCString().replace('GMT', '+0000'), 'Message-ID: <' + rand(16) + '@' + dom + '>', 'MIME-Version: 1.0', 'Content-Type: multipart/mixed;\r\n boundary="' + bd + '"', '',
+    '--' + bd, 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', text.join('\r\n'), ''].join('\r\n'));
+  for (const f of m.files) {
+    parts.push(['--' + bd, 'Content-Type: application/pdf;\r\n name="' + mimeWord(f.name) + '"', 'Content-Transfer-Encoding: base64', "Content-Disposition: attachment;\r\n filename*=UTF-8''" + mimeName(f.name), '', ''].join('\r\n'));
+    parts.push(f.data); parts.push('\r\n');
+  }
+  parts.push('--' + bd + '--\r\n');
+  return parts;
+}
+//  SMTP 로 보내기 — 실패하면 운영팀이 읽을 글로 던짐 (비밀번호 · 계정은 글에 넣지 않음)
+async function smtpSend(env, from, rcpt, parts) {
+  const { connect } = await import('cloudflare:sockets');   // 서버(Cloudflare)에만 있는 것이라 쓸 때 부름 (맨 위에서 부르면 가짜 DB 가 이 파일을 못 읽음)
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  let sock = connect({ hostname: MAIL_HOST, port: MAIL_PORT }, { secureTransport: 'starttls' }), rd, wr, buf = '', timer;
+  const use = s => { rd = s.readable.getReader(); wr = s.writable.getWriter(); buf = ''; };
+  const reply = async () => { for (;;) { const m = buf.match(/^(?:\d{3}-[^\n]*\n)*(\d{3})(?: [^\n]*)?\n/); if (m) { buf = buf.slice(m[0].length); return { code: +m[1], text: m[0].trim() }; }
+    const { value, done } = await rd.read(); if (done) throw fail('메일 서버가 연결을 끊었습니다'); buf += dec.decode(value, { stream: true }); } };
+  const cmd = async (line, want, what, quiet) => { if (line != null) await wr.write(enc.encode(line + '\r\n')); const r = await reply();
+    if (!want.includes(r.code)) throw fail(what + ' (' + r.code + (quiet ? '' : ' · ' + r.text.replace(/\s+/g, ' ').slice(0, 120)) + ')'); return r; };
+  const run = async () => {
+    use(sock);
+    await cmd(null, [220], '메일 서버가 받지 않았습니다');
+    await cmd('EHLO sayuwon.com', [250], '메일 서버 인사에 실패했습니다');
+    await cmd('STARTTLS', [220], '메일 서버와 암호화 연결을 못 했습니다');
+    rd.releaseLock(); wr.releaseLock(); sock = sock.startTls(); use(sock);   // 암호화된 새 연결 (앞 연결은 여기서 끝)
+    const hi = await cmd('EHLO sayuwon.com', [250], '메일 서버 인사에 실패했습니다');
+    const bad = '메일 계정 · 비밀번호가 맞지 않습니다 — Cloudflare 의 비밀 값 MAIL_USER · MAIL_PASS 를 확인해 주세요';
+    if (/AUTH[ =][^\n]*\bLOGIN\b/i.test(hi.text) || !/AUTH[ =][^\n]*\bPLAIN\b/i.test(hi.text)) { await cmd('AUTH LOGIN', [334], bad, 1); await cmd(b64utf(String(env.MAIL_USER).trim()), [334], bad, 1); await cmd(b64utf(String(env.MAIL_PASS)), [235], bad, 1); }
+    else await cmd('AUTH PLAIN ' + b64utf('\0' + String(env.MAIL_USER).trim() + '\0' + String(env.MAIL_PASS)), [235], bad, 1);
+    await cmd('MAIL FROM:<' + from + '>', [250], '보내는 주소를 메일 서버가 받지 않았습니다');
+    for (const a of rcpt) await cmd('RCPT TO:<' + a + '>', [250, 251], '받는 주소를 메일 서버가 받지 않았습니다: ' + a);
+    await cmd('DATA', [354], '메일 서버가 내용을 받지 않았습니다');
+    for (const p of parts) await wr.write(enc.encode(p));
+    await cmd('.', [250], '메일 서버가 메일을 받지 않았습니다');
+    try { await wr.write(enc.encode('QUIT\r\n')); } catch (x) {}
+  };
+  try { await Promise.race([run(), new Promise((_, no) => { timer = setTimeout(() => no(fail('메일 서버가 답하지 않습니다 (시간 초과)')), MAIL_WAIT); })]); }
+  finally { clearTimeout(timer); try { await sock.close(); } catch (x) {} }
+}
+async function mailSend(env, req) {
+  const who = String((req.who && req.who.name) || ''), mock = !!env.MOCK, test = !!env.TEST_SYNC_KEY;
+  const to = [...new Set(String(req.to || '').split(/[,;\s]+/).map(s => s.trim()).filter(Boolean))];
+  if (!to.length) throw fail('받는 사람 주소를 넣어 주세요');
+  const wrong = to.filter(a => !MAIL_ADDR.test(a) || a.length > 200);
+  if (wrong.length) throw fail('메일 주소 모양이 맞지 않습니다: ' + wrong[0].slice(0, 60));
+  if (to.length > 10) throw fail('받는 사람은 10명까지 넣을 수 있습니다');
+  const subject = String(req.subject || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 300), text = String(req.text || '').slice(0, 20000);
+  if (!subject) throw fail('메일 제목을 넣어 주세요');
+  const files = (Array.isArray(req.files) ? req.files : []).slice(0, 6).map(f => ({ name: String((f && f.name) || '').replace(/[\r\n"\\/]+/g, ' ').trim().slice(0, 150), data: String((f && f.data) || '').trim() }));
+  if (!files.length || files.some(f => !f.name || !f.data)) throw fail('첨부할 파일이 없습니다 — 먼저 출력해 주세요');
+  if (files.some(f => !/\.pdf$/i.test(f.name) || f.data.includes('\n.') || f.data.includes('\r.') || (f.data.length > 1000 && !f.data.slice(0, 1000).includes('\n')))) throw fail('첨부 파일을 읽지 못했습니다');
+  if (files.reduce((s, f) => s + f.data.length, 0) > MAIL_MAX) throw fail('첨부 파일이 너무 큽니다 (모두 더해 10MB 까지)');
+  if (!mock && (!env.MAIL_USER || !env.MAIL_PASS)) throw fail('메일 설정이 아직 안 됐습니다');
+  const from = mock ? 'mock@example.com' : String(env.MAIL_USER).trim();
+  if (!MAIL_ADDR.test(from)) throw fail('메일 설정이 아직 안 됐습니다');
+  const m = { from, fromName: '사유원', to: test ? [from] : to, subject: (test ? '[테스트] ' : '') + subject, files,
+    text: (test ? '(테스트 서버에서 보낸 메일입니다 · 원래 받는 주소: ' + to.join(', ') + ')\n\n' : '') + text };
+  const parts = mailBuild(m);
+  if (mock) globalThis.SY_MAIL_LAST = { rcpt: [...new Set([...to, from])], head: parts[0], files: parts.filter((p, i) => i && p.length < 2000) };
+  else await smtpSend(env, from, test ? [from] : [...new Set([...to, from])], parts);   // 받는 사람 + 숨은 참조로 공용 주소 (머리줄에는 적지 않음)
+  // 보낸 기록: 그 발급 내역 줄의 mails 에 한 줄 (보내기에 성공했을 때만 여기까지 옴)
+  const at = iso(), rec = { at, to: to.join(', '), by: who }; let logged = 0;
+  for (const id of (Array.isArray(req.ids) ? req.ids : []).slice(0, 4)) { try {
+    const row = await q(env, 'SELECT data FROM quote_history WHERE id=?', String(id)).first(); if (!row) continue;
+    const h = JSON.parse(row.data); h.mails = (Array.isArray(h.mails) ? h.mails : []).concat([rec]);
+    await q(env, 'UPDATE quote_history SET data=? WHERE id=?', JSON.stringify(h), String(id)).run(); logged++; } catch (x) {} }
+  return { ok: true, ...rec, logged, ...(test ? { test: true } : {}), ...(mock ? { fake: true } : {}), api: 37 };
+}
+
 // ---------- 요청 하나 처리 (예전 Apps Script 의 doPost 와 같은 순서) ----------
 export async function api(req, env, origin = '', ip = '') {
   const a = req.action, err = (pre, e) => ({ ok: false, error: pre + String((e && e.message) || e) });
@@ -1137,6 +1223,7 @@ export async function api(req, env, origin = '', ip = '') {
   if (a === 'quoteGet') return rawRows('history', await rows(env, 'SELECT data FROM (SELECT rowid AS r, data FROM quote_history ORDER BY rowid DESC LIMIT ?) ORDER BY r DESC', Number(req.limit) || 500), '');   // 견적서 발급 내역 (최근 것부터)
   if (a === 'quotePost') { try { return await quotePost(env, req); } catch (e) { return err('', e); } }   // 품목 고치기 · 발급 내역 더하기 · 발급 취소
   // 전체 내려받기 (백업 · 다른 DB 로 옮길 때): 표 하나를 넣은 순서대로 조금씩 — {table, after(마지막으로 받은 seq), limit} → {rows, next}. table 이 없으면 표 이름 목록
+  if (a === 'mailSend') { try { const r = await mailSend(env, req); if (r.logged) await bumpRev(env); return r; } catch (e) { return err('', e); } }   // 견적서 메일 보내기 (SMTP · 비밀 값 MAIL_USER · MAIL_PASS · 보낸 기록은 발급 내역의 mails · 2026-12-12 api 37)
   if (a === 'pressList') { await ensurePress(env); return pressList(env); }   // 홍보 기자 리스트 (2026-11-24)
   if (a === 'pressSave') { try { await ensurePress(env); const ids = await pressSave(env, req); await bumpRev(env); return { ok: true, ids, api: 10 }; } catch (e) { return err('', e); } }   // 기자 리스트 저장 (있으면 고치고 없으면 더함)
   if (a === 'pressNews') { try { return pnView(env, await pnLoad(env), !req.peek, !!req.all); } catch (e) { return err('', e); } }   // 새 사유원 기사 후보 (peek = 수만 · stale = 오늘 아직 안 찾음) (2026-12-07)
@@ -1199,7 +1286,7 @@ export default {
     if (request.method === 'GET') {
       // 2026-11-23: /file/<id>/<보이는 이름> 도 받음 — 브라우저는 탭 제목 · 저장 이름을 주소 끝에서 가져가므로 화면에 보이는 이름을 주소 끝에 붙임 (뒤 이름은 무시하고 id 로 찾음)
       const m = url.pathname.match(/^\/file\/([a-zA-Z0-9_-]{8,80})(?:\/[^/]*)?$/);
-      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 36, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}), ...(env.KMA_KEY ? { kma: true } : {}), ...(env.NAVER_ID && env.NAVER_SECRET ? { naver: true } : {}) });   // api 33 = upload 가 파워포인트(ppt · pptx)도 받음 (예약 메모 첨부 · 2026-12-10) · api 26 = 새 사유원 기사 찾기(pressNews · pressNewsScan · pressNewsSet · scheduled 에 하루 한 번 · naver 는 네이버 열쇠가 들어 있을 때만 보임 · 2026-12-07) · api 25 = 기자 리스트에 사유원 기사 목록(arts) 칸 (2026-12-07) · api 24 = 기자 리스트에 기사 구분(beat) · 근거 기사(beatsrc) 칸 · pressSave 는 beat 를 보낸 줄만 바꿈 · mirror 가 없는 칸을 빈 값으로 (2026-12-05) · api 23 = 날씨(weather)의 시 · 도마다 시간당 최대 강수 pm (2026-12-05) · api 22 =로그인을 이름 + 전화번호로(login 이 id 를 받고 사번을 돌려줌 · 사번도 그대로) · 멤버 조회(memberDir)는 로그인한 사람만 (2026-12-04) · api 21 = 멤버 조회(memberDir · 로그인 없이 · 사번 없음) · api 20 = 날씨에 기상특보(warn) · api 19 = 첫 화면 날씨(weather · 기상청 · 로그인 없이 · 2026-12-03 · kma 는 기상청 열쇠가 들어 있을 때만 보임) / api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
+      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 37, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}), ...(env.MAIL_USER && env.MAIL_PASS ? { mail: true } : {}), ...(env.KMA_KEY ? { kma: true } : {}), ...(env.NAVER_ID && env.NAVER_SECRET ? { naver: true } : {}) });   // api 37 = 견적서 메일 보내기(mailSend · mail 은 메일 비밀 값이 들어 있을 때만 보임 · 2026-12-12) · api 33 = upload 가 파워포인트(ppt · pptx)도 받음 (예약 메모 첨부 · 2026-12-10) · api 26 = 새 사유원 기사 찾기(pressNews · pressNewsScan · pressNewsSet · scheduled 에 하루 한 번 · naver 는 네이버 열쇠가 들어 있을 때만 보임 · 2026-12-07) · api 25 = 기자 리스트에 사유원 기사 목록(arts) 칸 (2026-12-07) · api 24 = 기자 리스트에 기사 구분(beat) · 근거 기사(beatsrc) 칸 · pressSave 는 beat 를 보낸 줄만 바꿈 · mirror 가 없는 칸을 빈 값으로 (2026-12-05) · api 23 = 날씨(weather)의 시 · 도마다 시간당 최대 강수 pm (2026-12-05) · api 22 =로그인을 이름 + 전화번호로(login 이 id 를 받고 사번을 돌려줌 · 사번도 그대로) · 멤버 조회(memberDir)는 로그인한 사람만 (2026-12-04) · api 21 = 멤버 조회(memberDir · 로그인 없이 · 사번 없음) · api 20 = 날씨에 기상특보(warn) · api 19 = 첫 화면 날씨(weather · 기상청 · 로그인 없이 · 2026-12-03 · kma 는 기상청 열쇠가 들어 있을 때만 보임) / api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
       const f = await readFile(env, m[1]);
       if (!f || f.kind !== 'doc') return new Response('파일이 없습니다', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
       const bin = atob(f.data), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
