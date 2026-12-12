@@ -8,7 +8,7 @@ main.cafe-main{display:block;max-width:1280px}
 .cf-top{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
 .cf-top > .cf-tabs{margin:0}
 .cf-top > .cf-bar{flex:1 1 420px;min-width:0;margin:0}
-.cf-tabs{display:flex;gap:6px;margin:0 0 10px}
+.cf-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
 .cf-foot{margin:8px 0 0;text-align:right;font-size:var(--fs-12-5);color:var(--muted)}
 .cf-foot[hidden]{display:none}
 .cf-tab{min-height:var(--btn-h);padding:0 18px;border:1px solid var(--line);border-radius:var(--btn-r);background:var(--card);color:var(--ink);font:500 var(--fs-14) var(--sans);cursor:pointer}
@@ -73,6 +73,7 @@ main.cafe-main{display:block;max-width:1280px}
 .cf-off li{padding:8px 0;border-top:1px solid var(--line);display:flex;align-items:center;gap:10px;font-size:var(--fs-13)}
 .cf-off li > span{flex:1;min-width:0}
 .cf-off small{display:block}
+.pmodal .panel.cf-win.cf-addwin{max-width:380px;--win-top-w:84px}
 /* 불러오는 동안 — 실제 상자 틀 안의 막대 */
 .cf-skl.sy-skel{display:block}
 .cf-skl .cf-c h3 .sy-skel-b{flex:none}
@@ -86,18 +87,20 @@ main.cafe-main{display:block;max-width:1280px}
 .cf-chk > p{margin:0 0 10px}
 .cf-chklist{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;margin:0 0 12px}
 .cf-chklist[hidden]{display:none}
-.cf-chklist img{display:block;width:100%;height:auto;min-height:60px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--card-2)}
-.cf-phlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+/* 메뉴판 사진은 원본 가로 · 세로 비율 그대로 (2026-12-12 운영팀) — 늘이거나 자르지 않고 · 상자보다 크면 비율을 지킨 채 줄어들기만 */
+.cf-chklist img{display:block;flex:none;align-self:center;width:auto;height:auto;max-width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-8);background:var(--card-2)}
+.cf-chklist img:not([src]),.cf-ph img:not([src]),.cf-phc img:not([src]){width:100%;min-height:60px}
+.cf-phlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;align-items:start}
 .cf-ph{margin:0;display:flex;flex-direction:column;gap:6px;align-items:stretch}
-.cf-ph img{width:100%;height:160px;object-fit:cover;border:1px solid var(--line);border-radius:var(--r-8);background:var(--card-2)}
+.cf-ph img{display:block;align-self:center;width:auto;height:auto;max-width:100%;max-height:320px;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-8);background:var(--card-2)}
 #phAddLab{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 #phAddLab.busy{opacity:.5;pointer-events:none}
 .cf-phc{padding:0;border:1px solid var(--line);border-radius:var(--r-8);background:var(--card-2);cursor:pointer;overflow:hidden}
 .cf-phc:hover,.cf-phc:focus-visible{border-color:var(--pine);outline:none}
-.cf-phc img{display:block;width:100%;height:160px;object-fit:cover}
+.cf-phc img{display:block;margin:0 auto;width:auto;height:auto;max-width:100%;max-height:320px}
 /* 휴대폰: 모두 화면 폭에 맞춤 */
 @media (max-width:760px){
-  .cf-tab{flex:1;padding:0 4px;min-width:0}
+  .cf-tab{flex:1 1 30%;padding:0 4px;min-width:0}
   .cf-top > .cf-tabs,.cf-top > .cf-bar{flex:1 1 100%}
   .cf-bar .btn{flex:1;min-width:0;white-space:nowrap}
   .cf-bar .sp{display:none}

@@ -106,7 +106,9 @@ function opsTaskLink(d){ if(!d) return null;
 // 카페 메뉴 점검 (2026-12-11 운영팀 「12월에 한번 업로드가 됐으면 담당자가 올리지 않았더라도 12월은 된 것 · 담당자에게 간 알림을 없애 줘」): 그 달(ym 「YYYY-MM」) 안에 세 카페의 메뉴가 모두 저장됐으면 true
 //  누가 저장했든 · 세 카페(가가빈빈 · 몽몽차방 · 현암) 모두 그 달에 저장돼 있어야(같은 날 운영팀 「세 곳 모두 저장되면 없애고 · 아니면 누군가 완료 체크 — 이 두 가지로만」 · 한두 곳만 저장된 달은 그대로 남아 체크로 끝냄) · 기준 = 카페 메뉴 화면 오른쪽 아래 「마지막 수정」과 같은 값(그 줄의 history.at) · 아무도 저장하지 않은 처음 자료는 세지 않음(저장한 때가 없음)
 //  읽는 곳: 아래 opsCmEnded(담당에게 가 있던 과업을 가림) · js/portal/02-dash-tasks.js commonExtra(공통 업무에 내지 않음 · 새로 배정하지 않음) — 줄 · 완료 표시는 고치지 않고 읽을 때 가림
-function opsCafeSaved(items, ym){ return !!ym && ['cafegaga','cafemong','cafehyun'].every(id=>{ const it=(items||[]).find(x=>x.id===id && !x.deleted); if(!it) return false;
+//  더한 카페(2026-12-12 · 카페 메뉴 화면 「＋ 카페」 — 통화 구분 「카페메뉴」 · id 'cafe…' 줄)도 함께 셈
+function opsCafeSaved(items, ym){ const ids=['cafegaga','cafemong','cafehyun']; (items||[]).forEach(x=>{ if(x && !x.deleted && x.callType==='카페메뉴' && /^cafe./.test(String(x.id)) && !ids.includes(x.id)) ids.push(x.id); });
+  return !!ym && ids.every(id=>{ const it=(items||[]).find(x=>x.id===id && !x.deleted); if(!it) return false;
   let h=null; try{ h=JSON.parse(it.history||'null'); }catch(_){} if(!h || !Array.isArray(h.cats)) return false; const t=new Date(h.at||it.updated||''); return !isNaN(t) && opsYmd(t).slice(0,7)===ym; }); }
 function opsCmEnded(d, items, today=opsToday()){ const c=d && d.cm; if(!c || !c.id || !items || !items.length) return false;
   const keys=Array.isArray(c.keys) ? c.keys : []; if(!keys.length) return false;
