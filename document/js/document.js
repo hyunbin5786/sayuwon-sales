@@ -2627,9 +2627,8 @@
     paintHistFocus();
     if(histFocus) groups = groups.filter(function(g){ return g.versions.some(histFocusHit); });
     if(q) groups = groups.filter(function(g){ return g.versions.some(function(h){ return [h.client, h.sender, h.doc, fmtAt(h.at)].join(" ").toLowerCase().indexOf(q) >= 0; }); });
-    document.getElementById("hist-count").textContent = "· 단체별 " + nCases + "건 (발급 " + all.length + "번)";
     var st = histServer === false ? "⚠ 서버에 저장하지 못했습니다 (로그인이 확인되지 않았거나 연결이 끊김). 지금은 이 브라우저에 보관 중입니다."
-      : histServer ? "공유 내역입니다. 누가 발급해도 모두에게 보입니다." : histFailed ? "⚠ 발급 내역을 불러오지 못했습니다. 잠시 뒤 「새로고침」을 눌러 주세요." : "불러오는 중…";
+      : histFailed ? "⚠ 발급 내역을 불러오지 못했습니다. 잠시 뒤 「새로고침」을 눌러 주세요." : "";   // 잘 될 때는 글 없음 (2026-12-12 운영팀 · 안내 글을 모두 뺌)
     if(cancelServer === false && histCancel.length) st += " ⚠ 발급 취소를 서버에 저장하지 못했습니다 (지금은 이 브라우저에만 표시).";
     document.getElementById("hist-status").textContent = st;
     // 표 모양 (2026-11-26): 단체 한 건 = 수신 · 이용일 칸 하나(여러 줄에 걸침) + 그 아래 문서 종류마다 한 줄(견적서 줄 · 거래명세서 줄). 줄마다 그 문서의 판 고르기 · 버튼
@@ -2641,7 +2640,7 @@
       var top = g.versions[0];   // 수신 · 이용일은 가장 최근 발급의 것
       return names.map(function(d, di){ return histRow(g, d, subs[d], di === 0 ? { rows: names.length, top: top, n: g.versions.length } : null, byId); }).join("");
     }).join("") : histServer === null && !histFailed && !q ? SY.skel("table", 5, { cols: 8, label: "발급 내역을 불러오는 중" })   /* 보여 줄 사본이 없고 아직 받는 중 = 스켈레톤 (2026-11-27 · js/common.js SY.skel) */
-      : '<tr><td colspan="8" style="padding:24px;text-align:center;color:var(--muted)">' + (histFocus ? (histServer ? "이 예약의 발급 내역을 찾지 못했습니다. 「전체 보기」로 찾아 주세요." : "발급 내역을 불러오는 중…") : q ? "찾는 내역이 없습니다." : "아직 발급 내역이 없습니다. 출력하면 여기에 남습니다.") + '</td></tr>';
+      : '<tr><td colspan="8" style="padding:24px;text-align:center;color:var(--muted)">' + (histFocus ? (histServer ? "이 예약의 발급 내역을 찾지 못했습니다." : "발급 내역을 불러오는 중…") : q ? "찾는 내역이 없습니다." : "아직 발급 내역이 없습니다. 출력하면 여기에 남습니다.") + '</td></tr>';
   }
   function histRow(g, d, vs, head, byId){
     {
@@ -2706,14 +2705,13 @@
   }
   function paintHistFocus(){
     var bar = document.getElementById("hist-focus");
-    if(!bar){ bar = document.createElement("div"); bar.id = "hist-focus"; bar.className = "hint"; bar.style.margin = "0 0 8px";
-      document.getElementById("hist-status").insertAdjacentElement("beforebegin", bar);
+    if(!bar){ bar = document.createElement("div"); bar.id = "hist-focus"; bar.className = "hint"; bar.style.margin = "8px 16px";
+      document.getElementById("hist-note").insertAdjacentElement("beforebegin", bar);
       bar.addEventListener("click", function(e){ if(e.target.closest("[data-hfall]")){ histFocus = null; renderHistory(); } }); }
-    bar.hidden = !histFocus;
-    var wn = histFocus ? wantNew() : "";   // 이번에 내려는 문서를 아직 낸 적이 없음 → 앞서 낸 다른 문서의 「수정발행」으로 (2026-11-26)
-    if(histFocus) bar.innerHTML = "단체 예약 <b>" + esc(histFocus.org || "") + "</b> (" + esc(fmtDate(histFocus.date, true)) + ") 발급 내역만 보는 중 (견적서 · 거래명세서 모두) · <button class=\"btn small\" type=\"button\" data-hfall>전체 보기</button>"
-      + (wn ? "<br><b>" + esc(DOC_NAME[wn]) + "는 아직 발급하지 않았고, 앞서 발급한 " + esc(DOC_NAME[wn === "quote" ? "statement" : "quote"]) + "가 있습니다.</b> 그 줄의 <b>「수정발행」</b>을 누르세요 → 지금 예약 내용으로 " + esc(DOC_NAME[wn]) + "를 만들고, 그때의 결제 방식 · 내부용 / 외부용 · 외부용에서 바꾼 품목을 그대로 이어받습니다."
-        : freshIntake ?"<br><b>지금 예약 내용을 받아 왔습니다.</b> 예약이 바뀌어 다시 발급하려면 가장 최근 발급의 <b>「수정발행」</b>을 누르세요 → 새 예약 내용으로 품목을 만들고 지난번 결제 방식 · 내부용 / 외부용 설정을 이어받습니다." : "");
+    var wn = histFocus ? wantNew() : "";
+    bar.hidden = !wn;   // 「○○ 발급 내역만 보는 중 · 전체 보기」 는 뺌 (2026-12-12 운영팀) — 모두 보려면 머리줄 「발급 내역」   // 이번에 내려는 문서를 아직 낸 적이 없음 → 앞서 낸 다른 문서의 「수정발행」으로 (2026-11-26)
+    if(histFocus) bar.innerHTML = (wn ? "<b>" + esc(DOC_NAME[wn]) + "는 아직 발급하지 않았고, 앞서 발급한 " + esc(DOC_NAME[wn === "quote" ? "statement" : "quote"]) + "가 있습니다.</b> 그 줄의 <b>「수정발행」</b>을 누르세요 → 지금 예약 내용으로 " + esc(DOC_NAME[wn]) + "를 만들고, 그때의 결제 방식 · 내부용 / 외부용 · 외부용에서 바꾼 품목을 그대로 이어받습니다."
+        : "");   // 예약이 바뀌었으면 autoRevise 가 바로 수정발행으로 감 (2026-12-12)
   }
   function openHistory(){
     document.getElementById("hist-search").value = "";
@@ -2753,6 +2751,19 @@
     var s = h.snapshot || {};
     if(f.recId && s.intakeRec) return s.intakeRec === f.recId;
     return String(h.client || "").replace(/\s/g, "") === String(f.org || f.client || "").replace(/\s/g, "") && dateOnly(s.useDate || h.useDate) === f.date;
+  }
+  // 단체 화면에서 넘어왔을 때 (2026-12-12 운영팀): 지금 예약 내용이 그 예약의 가장 최근 발급과 다르면 묻지 않고 바로 수정발행으로 · 같으면 발급 내역에서 재발행 / 수정발행을 고름
+  function freshChanged(h){
+    var res = parseBooking(freshIntake.raw); if(!res.blocks.length) return false;
+    var rows = []; res.blocks.forEach(function(b){ rows = rows.concat(blockRows(b, [])); });
+    return !rowsSame(h.snapshot.rows, rows);
+  }
+  function autoRevise(){
+    var f = freshIntake; if(!f || !f.raw || !histFocus || elHist.hidden || histFailed) return;
+    var live = effHistory(allHistory()).filter(function(h){ return !h.canceled && h.snapshot && histFocusHit(h); })
+      .sort(function(a, b){ return String(b.at).localeCompare(String(a.at)); });
+    var want = DOC_NAME[f.doc], h = wantNew() ? live[0] : (want ? live.filter(function(x){ return x.doc === want; })[0] : live[0]);   // 누른 문서를 아직 안 냈으면 앞서 낸 다른 문서에서 이어받음
+    if(h && freshFor(h) && freshChanged(h)) useIssue(h, "revise", true);
   }
   function rowSig(r){ return (r.pid || "") + "|" + (r.name || ""); }
   function rowsSame(a, b){
@@ -3267,7 +3278,8 @@
       if(h.recId) intakeLink = { recId: h.recId, doc: h.doc || "quote", org: h.org || "", date: h.date || "" };   // 거기서 수정발행 · 재발행해도 그 예약에 파일이 붙게
       if(h.raw) freshIntake = h;   // 지금 예약 내용 (2026-11-25): 수정발행을 누르면 이것으로 품목을 다시 만들고 지난 설정을 이어받음
       if(h.email){ intakeMail = String(h.email); document.getElementById("mail-to").value = intakeMail; }
-      closeStart(); openHistory(); return;
+      closeStart(); document.getElementById("hist-search").value = ""; renderHistory(); elHist.hidden = false;
+      flushHistory().then(loadHistory).then(autoRevise); return;
     }
     if(!h || !h.raw || !(Date.now() - (h.at || 0) < 5 * 60000)) return;
     document.getElementById("f-raw").value = h.raw;
