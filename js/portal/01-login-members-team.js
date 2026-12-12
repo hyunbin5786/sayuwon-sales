@@ -103,9 +103,10 @@ function paintMembers(){
       return !q || String(m.name||'').toLowerCase().includes(q) || String(m.emp||'').toLowerCase().includes(q) || (qd.length>=3 && String(m.phone||'').replace(/\D/g,'').includes(qd)); })
     .sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''), 'ko'));
   $('#memberHint').textContent = members.length ? (L.length===members.length ? `${members.length}명` : `${L.length} / ${members.length}명`) : '';
-  if(members.length && !L.length){ $('#memberList').innerHTML='<tr><td colspan="9" class="hint">맞는 멤버가 없습니다.</td></tr>'; return; }
-  $('#memberList').innerHTML = L.map(m=>`<tr class="${m.emp===u.emp?'me':''}"><td>${esc(m.name)}</td><td>${/^NEW-/.test(m.emp) ? `<input class="mphone memp miss" data-memp="${esc(m.emp)}" placeholder="사번 입력" maxlength="20" title="담당 고르기에서 이름만 만든 멤버 · 사번을 넣고 Enter (같은 이름 · 연락처로 사번만 바뀜)">` : esc(m.emp)}</td><td>${teamSel(m.name)}</td><td>${roleSel(m.name)}</td><td><input class="mphone${SY.telBlank(m.phone) || !String(m.phone||'').trim() ? ' miss' : ''}" type="tel" data-tel data-mphone="${esc(m.emp)}" value="${esc(m.phone||'')}" inputmode="tel" placeholder="010-0000-0000" maxlength="20" title="고치고 Enter 또는 다른 곳을 누르면 저장"></td>${wmCells(m.name)}<td class="r"><button type="button" class="btn-sm del" data-mdel="${esc(m.emp)}" data-mname="${esc(m.name)}">빼기</button></td></tr>`).join('')
-    || '<tr><td colspan="9" class="hint">아직 멤버가 없습니다. 위에서 추가하면 그때부터 로그인할 때 이름 · 전화번호(또는 사번)를 확인합니다.</td></tr>';
+  if(members.length && !L.length){ $('#memberList').innerHTML='<tr><td colspan="10" class="hint">맞는 멤버가 없습니다.</td></tr>'; return; }
+  $('#memberList').innerHTML = L.map(m=>`<tr class="${m.emp===u.emp?'me':''}"><td>${esc(m.name)}</td><td>${/^NEW-/.test(m.emp) ? `<input class="mphone memp miss" data-memp="${esc(m.emp)}" placeholder="사번 입력" maxlength="20" title="담당 고르기에서 이름만 만든 멤버 · 사번을 넣고 Enter (같은 이름 · 연락처로 사번만 바뀜)">` : esc(m.emp)}</td><td>${teamSel(m.name)}</td><td>${roleSel(m.name)}</td><td><input class="mphone${SY.telBlank(m.phone) || !String(m.phone||'').trim() ? ' miss' : ''}" type="tel" data-tel data-mphone="${esc(m.emp)}" value="${esc(m.phone||'')}" inputmode="tel" placeholder="010-0000-0000" maxlength="20" title="고치고 Enter 또는 다른 곳을 누르면 저장"></td>${wmCells(m.name)}${untilCell(m.name)}<td class="r"><button type="button" class="btn-sm del" data-mdel="${esc(m.emp)}" data-mname="${esc(m.name)}">빼기</button></td></tr>`).join('')
+    || '<tr><td colspan="10" class="hint">아직 멤버가 없습니다. 위에서 추가하면 그때부터 로그인할 때 이름 · 전화번호(또는 사번)를 확인합니다.</td></tr>';
+  SY.enhanceDates($('#memberList'));
 }
 // ===================== 팀 (2026-12-03 운영팀 「멤버관리에서 팀을 추가 · 팀별로 근무 일정표 · 팀은 바뀔 수 있어 설정 버튼」) =====================
 //  저장 = calls 설정 줄 teamdb {teams:[{id, name}], of:{이름:팀 id}, log} (모양 js/opslib.js 「팀」 · 서버 코드는 그대로)
@@ -128,7 +129,7 @@ document.addEventListener('change', async e=>{ const s=e.target.closest && e.tar
   catch(err){ teamMsg(err && err.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다. 다시 골라 주세요.'); }
   finally{ paintMembers(); } });
 async function teamLoad(){ try{ const j=await SY.list(), L=SY.live.apply(j.items||[]), it=L.find(x=>x.id===OPS_TEAM_ID && !x.deleted); teamH=JSON.parse((it && it.history)||'null');
-    const hh=id=>{ const x=L.find(z=>z.id===id && !z.deleted); try{ return JSON.parse((x && x.history)||'null'); }catch(_){ return null; } }; wmH=hh(OPS_WM_ID)||{}; wcfgH=hh('workcfg')||{}; }catch(_){ return; } paintMembers(); }
+    const hh=id=>{ const x=L.find(z=>z.id===id && !z.deleted); try{ return JSON.parse((x && x.history)||'null'); }catch(_){ return null; } }; wmH=hh(OPS_WM_ID)||{}; wcfgH=hh('workcfg')||{}; }catch(_){ return; } paintMembers(); if(members.length) memberSweep(members, teamH); }
 //  최신 줄을 받아 fn 으로 고쳐 저장 (fn 이 false 면 저장하지 않음)
 async function teamPut(fn, what){ const j=await SY.list(), L=SY.live.apply(j.items||[]), it=L.find(x=>x.id===OPS_TEAM_ID && !x.deleted);
   let h=null; try{ h=JSON.parse((it && it.history)||'null'); }catch(_){} h=h||{}; h.teams=Array.isArray(h.teams) ? h.teams : []; h.of=h.of||{};
@@ -165,6 +166,37 @@ function tmOpen(){ tmD={teams:opsTeams(teamH).map(t=>({id:t.id, name:t.name, lea
   tmPaint().open('team'); }
 $('#teamBtn').addEventListener('click', async ()=>{ if(!teamH) await teamLoad(); tmOpen(); });
 //  근무 기본 (2026-12-09 운영팀 「사람 근무유형 · 팀별 기본 구분 — 멤버관리에서도 넣고 근무 화면에서도」): 멤버마다 기본 구분 · 근무유형 · 근무 요일 창 — 근무일정표와 같은 창 (js/workmem.js SY_WM)
+// ===================== 유효기간 (2026-12-12 운영팀 「단기직원들과 같은 경우 유효기간도 · 있음과 없음 · 있으면 언제까지 · 각 개인마다」 · 「기한이 지나면 저절로 멤버에서 빠짐」 · 누구나 고침) =====================
+//  저장 = 팀 설정 줄 teamdb 의 until {이름:'YYYY-MM-DD'} (그 날까지 멤버 · 서버 코드 · 멤버 표는 그대로) — 표의 「유효기간」 칸: 없음 / 있음 + 날짜(방문일 방식 날짜 칸) · 고르면 바로 저장
+//  그 날이 지나면(다음 날부터) 저절로 빼기 = memberSweep: 첫 화면을 열 때(대시보드가 자료를 받을 때) · 멤버관리를 열 때 「빼기」와 같은 서버 동작(memberDel · 지운 표시)으로 뺌 · 뺀 사람의 until 은 지움
+//   그 사람이 담당인 것이 남아 있으면 서버가 빼기를 거절함 → 멤버에 남고 칸에 「기한 지남」 — 사람이 「빼기」로 담당을 넘기고 뺌 · 거절된 사람은 이 탭에서 그날 다시 시도하지 않음
+const untilOf = (h, name) => { const v=String(((h && h.until)||{})[name]||''); return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : ''; };
+const untilOpen = new Set();   // 「있음」을 골랐지만 아직 날짜를 안 넣은 사람 (이 화면에서만)
+const untilCell = name => { const v=untilOf(teamH, name), on=!!v || untilOpen.has(name), past=!!v && v<opsToday();
+  return `<td class="muntil"><span class="muntil-w"><select class="sy-sel" data-muntil="${esc(name)}" aria-label="${esc(name)} 유효기간"><option value="">없음</option><option value="1"${on ? ' selected' : ''}>있음</option></select>${on ? `<input type="date" data-muntild="${esc(name)}" value="${esc(v)}" aria-label="${esc(name)} 유효기간 날짜">` : ''}${past ? '<span class="muntil-x">기한 지남</span>' : ''}</span></td>`; };
+$('#memberList').addEventListener('change', async e=>{ const t=e.target, d=t.dataset||{};
+  if(d.muntil!=null){ const name=d.muntil;
+    if(t.value){ untilOpen.add(name); paintMembers(); const b=$('#memberList').querySelector(`[data-muntild="${CSS.escape(name)}"]`), x=b && (b.closest('.muntil-w').querySelector('input:not([type=date]),button')||b); if(x) x.focus(); return; }
+    untilOpen.delete(name); if(!untilOf(teamH, name)){ paintMembers(); return; }
+    try{ await teamPut(h=>{ if(h.until) delete h.until[name]; }, `${name} 유효기간 없음`); teamMsg(''); }catch(err){ teamMsg(err && err.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다. 다시 골라 주세요.'); }
+    paintMembers(); return; }
+  if(d.muntild!=null){ const name=d.muntild, v=String(t.value||''); if(!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+    if(v<opsToday()){ teamMsg('유효기간은 오늘이나 그 뒤 날짜로 넣어 주세요.'); paintMembers(); return; }
+    if(v===untilOf(teamH, name)) return;
+    try{ await teamPut(h=>{ h.until={...(h.until||{}), [name]:v}; }, `${name} 유효기간 ${v}`); untilOpen.delete(name); teamMsg(''); }catch(err){ teamMsg(err && err.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다. 다시 넣어 주세요.'); }
+    paintMembers(); } });
+let sweepBusy=false;
+async function memberSweep(mem, h){ if(sweepBusy || !getUser() || !h || !h.until) return 0; const today=opsToday(), by='유효기간';
+  let tried=[]; try{ tried=JSON.parse(sessionStorage.getItem('sy_until_try')||'[]'); if(tried[0]!==today) tried=[today]; }catch(_){ tried=[today]; }
+  const L=(mem||[]).filter(m=>{ const v=untilOf(h, String(m.name||'').trim()); return v && v<today && !tried.includes(m.emp); }); if(!L.length) return 0;
+  sweepBusy=true; let n=0; const gone=[];
+  try{ for(const m of L){ let j=null; try{ j=await SY.callRaw({action:'memberDel', emp:m.emp, by}); }catch(_){}
+      if(j && j.ok){ n++; gone.push(String(m.name||'').trim()); if(j.members){ members=j.members; if(j.roles) roles=j.roles; } } else tried.push(m.emp); }
+    try{ sessionStorage.setItem('sy_until_try', JSON.stringify(tried)); }catch(_){}
+    if(gone.length){ try{ await teamPut(x=>{ if(!x.until) return false; gone.forEach(g=>{ if(!members.some(m=>String(m.name||'').trim()===g)) delete x.until[g]; }); }, `유효기간이 지나 멤버에서 뺌 · ${gone.length}명`); }catch(_){} } }
+  finally{ sweepBusy=false; }
+  if(n && view==='members') paintMembers();
+  return n; }
 //  표에서 바로 고치기 (2026-12-12 운영팀 「멤버관리에서 근무 기본을 수정할 수 있도록 · 누구나」): 멤버마다 기본 구분 · 근무유형 · 근무 요일 칸 — 근무 기본 창 · 근무일정표 설정과 같은 칸(SY_WM.cells)이고 같은 자료(workmem)
 //   고르면 바로 저장(SY_WM.setOne — 그 사람 것만) · 근무 기본 창 · 근무일정표 설정에서 저장한 것은 'sy-wm' · 다른 창의 바뀜 알림 · 이 창으로 돌아올 때 다시 받아 보임
 const wmCells = name => window.SY_WM && SY_WM.cells && wmH ? SY_WM.cells(name, (wmH.by||{})[name], {teamPos:wmH.teamPos||{}, teamOff:wmH.teamOff||{}}, opsWmTypes(wmH), teamH, opsWorkPos(wcfgH||{})).replace(/<td>/g, '<td class="mwm">') : '<td class="mwm"></td><td class="mwm"></td><td class="mwm"></td>';
