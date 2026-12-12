@@ -149,7 +149,8 @@ const opsWmTeamPos = (h, teamH, name) => { const L=opsWmTeamPosAll(h, teamH, nam
 //  근무표에 넣지 않는 팀 (2026-12-10 운영팀 「경영진은 근무일정표에 안 들어가도 돼」): workmem 의 teamOff {팀 id:1} — 설정 「구분 · 팀 기본 구분」에서 그 팀을 「근무표에 넣지 않음」으로 고름
 //   그런 팀에만 든 사람 = 근무표 만들기 · 다시 채우기의 근무자에서 빠짐(자기 기본 구분이 있어도) · 넣는 팀에도 함께 든 사람은 넣는 팀 기준으로 들어감 · 팀이 없는 사람은 해당 없음
 //   사람마다도 (2026-12-12 운영팀 「멤버 근무유형에서 근무표에 넣지 않음도 추가」): by[이름].off = 1 이면 팀과 상관없이 넣지 않음
-const opsWmOff = (h, teamH, name) => { if(h && h.by && h.by[name] && h.by[name].off) return true; const O=(h && h.teamOff)||{}, L=SY_TEAM.of(teamH, name); return !!L.length && L.every(id=>!!O[id]); };
+//   팀의 것은 기본값일 뿐 (2026-12-12 운영팀 「팀 기본 구분은 그 팀 사람들이 디폴트로 가질 것 · 멤버에서 넣지 않음인 사람만 빠지게 · 다시 구분을 지정받으면 다시 나오게」): 멤버가 자기 기본 구분을 정했으면 팀이 「넣지 않음」이어도 들어감 · 자기 구분이 없을 때만 팀의 것을 따름
+const opsWmOff = (h, teamH, name) => { const b=h && h.by && h.by[name]; if(b && b.off) return true; if(b && b.pos) return false; const O=(h && h.teamOff)||{}, L=SY_TEAM.of(teamH, name); return !!L.length && L.every(id=>!!O[id]); };
 const opsWmPos = (h, teamH, name) => opsWmOf(h, name).pos || opsWmTeamPos(h, teamH, name);
 //  팀 기본 근무유형 · 근무 요일 (2026-12-12 운영팀 「팀 기본 구분에 근무유형이랑 근무요일도 · 다르면 개인이 바꿀 거니까」): workmem 의 teamType {팀 id:근무유형 id} · teamDays {팀 id:[요일]} (모든 요일이면 없음)
 //   읽는 순서 = 그 사람 것(by.type · by.days) → 그 사람 팀의 기본 → 지금의 기본(근무유형 없음 · 모든 요일) · 여러 팀에 든 사람은 기본 구분과 같게: 팀들의 값이 하나로 모이면 그것 · 서로 다르면 정해지지 않음 · 「근무표에 넣지 않음」 팀은 뺌

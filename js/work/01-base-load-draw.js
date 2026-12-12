@@ -91,8 +91,12 @@
   //   보이는 것만 거름 — 근무표 자료 · 저장은 그대로 · 이 브라우저에 기억(wk.mineOnly) · 내가 아무 팀에도 없으면 칸을 숨기고 모두 보임
   let mineOnly = SY.readJSON('wk.mineOnly', 0)===1;
   const mineOn = () => mineOnly && !!me && opsTeamsOf(teamH, me).length>0;
-  const myT = n => { if(!mineOn()) return true; if(n===me) return true; const M=opsTeamsOf(teamH, me); return opsTeamsOf(teamH, n).some(t=>M.includes(t)); };
-  const cellsOf = d => { const C=(W && W.cells && W.cells[d]) || {}; if(!LVA.length && !mineOn()) return C;
+  //  멤버 「근무표에 넣지 않음」(근무 기본 by[이름].off · 2026-12-12 운영팀 「이렇게 체크된 사람은 바로 빠지게」): 이미 만든 달에서도 칸 · 휴무 줄 · 2열에 보이지 않음 — 보이는 것만 거름(저장된 이름표는 그대로 · 풀면 다시 보임)
+  //   팀 기본이 「넣지 않음」이고 자기 구분이 없는 멤버도 같음(멤버 칸에 「근무표에 넣지 않음」으로 보이는 사람) · 구분을 지정받으면 다시 보임 — js/opslib.js opsWmOff
+  const memOff = n => opsWmOff(WM(), teamH, n);
+  const anyOff = () => ((W && W.staff)||[]).some(memOff);
+  const myT = n => { if(memOff(n)) return false; if(!mineOn()) return true; if(n===me) return true; const M=opsTeamsOf(teamH, me); return opsTeamsOf(teamH, n).some(t=>M.includes(t)); };
+  const cellsOf = d => { const C=(W && W.cells && W.cells[d]) || {}; if(!LVA.length && !mineOn() && !anyOff()) return C;
     const o={}; for(const k in C) o[k]=(C[k]||[]).filter(x=>!(x && x.s && (fullLv(x.s, d) || !myT(x.s)))); return o; };
   //  근무 기간 (2026-12-04 운영팀 「몇일 이후로는 그 사람을 빼거나 몇일 이후로는 추가」): 그 달 규칙 rules[이름].d1 · d2 = 근무표에 드는 첫날 · 끝날 (비면 처음 · 끝까지) — 기간 밖의 날은 휴무 줄에도 안 보임
   const spanIn = (r, d) => !r || ((!r.d1 || d>=r.d1) && (!r.d2 || d<=r.d2));
