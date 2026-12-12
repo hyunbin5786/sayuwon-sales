@@ -107,7 +107,7 @@
   const tempTag = t => { t=tempOf(t); return TEMP[t] ? `<span class="cf-temp ${t}">${TEMP[t]}</span>` : ''; };
   const itemLi = (m, old) => `<li class="cf-i"><div class="cf-il"><span class="cf-n">${esc(m.name)}</span>${m.en ? `<small class="cf-en">${esc(m.en)}</small>` : ''}${tempTag(m.temp)}`
     + (m.tags||[]).map(t=>`<span class="cf-tag">${esc(t)}</span>`).join('')
-    + (old ? '' : recent(m.addAt) ? '<span class="cf-tag new">새 메뉴</span>' : recent(m.priceAt) ? `<span class="cf-tag chg" title="${esc(SY.won(m.was))} → ${esc(won(m.price))}">가격 바뀜</span>` : '')
+    + (old ? '' : recent(m.addAt) ? '<span class="cf-tag new">새 메뉴</span>' : '')   // 「가격 바뀜」 이름표는 붙이지 않음 (2026-12-12 운영팀 「가격이 바뀌었더라도 가격바뀜이라고 안 뜨게」 · 바꾼 때 priceAt · 앞 가격 was 는 그대로 남김)
     + `</div><b class="cf-p">${esc(won(m.price))}</b>${m.desc ? `<p class="cf-d">${esc(m.desc)}</p>` : ''}</li>`;
   const catBox = (c, old) => `<section class="cf-c"><h3><span>${esc(c.name)}</span>${c.note ? `<small>${esc(c.note)}</small>` : ''}</h3>`
     + ((c.items||[]).length ? `<ul class="cf-list">${c.items.map(m=>itemLi(m, old)).join('')}</ul>` : '<p class="hint">메뉴가 없습니다.</p>') + `</section>`;
@@ -131,7 +131,7 @@
     $('#body').innerHTML = viewHTML(P); if(!P) phWarm(); }
   $('#era').addEventListener('change', e=>{ era=e.target.value; render(); $('#body').scrollTop=0; });
   $('#tabs').addEventListener('click', e=>{ const b=e.target.closest('[data-cafe]'); if(!b || editing()) return; cur=b.dataset.cafe; history.replaceState(null, '', location.pathname+'?shop='+encodeURIComponent(cur)+location.hash); render(); $('#body').scrollTop=0; });
-  SY.help($('#helpBtn'), () => `<p>「담당」으로 고른 사람만 「수정」으로 고칠 수 있습니다 (담당이 없으면 누구나 · 관리자 계정은 늘).</p><ul><li>새로 올린 메뉴는 「새 메뉴」, 가격을 바꾼 메뉴는 「가격 바뀜」 이름표가 ${NEW_DAYS}일 동안 붙습니다.</li><li>저장했을 때 새 메뉴 · 가격 바뀜 · 내린 메뉴가 있으면 첫 화면 공지의 「○월 식음 메뉴」 글에 저절로 이어 적힙니다 (그 달 말일까지 게시).</li><li>내린 메뉴는 지워지지 않고 「수정」 › 「내린 메뉴」에서 다시 올릴 수 있습니다.</li><li>시기를 지난달로 고르면 그 달 끝의 메뉴가 보입니다 (보기만).</li><li>「수정」을 누를 때마다 메뉴판 사진을 그대로 둘지 묻고, 새 사진을 올리면 사진의 글자를 읽어 메뉴 이름 · 영문 이름 · 가격 · 설명 · HOT/ICE 를 먼저 채웁니다 — 노란 칸은 사진에서 넣은 곳, 주황 칸은 사진에서 못 읽은 메뉴입니다 (잘못 읽을 수 있으니 점검하고 저장해 주세요).</li><li>담당에게는 매월 1일 「식음 메뉴 점검」이 나의 할일로 갑니다 (담당이 없으면 첫 화면 공통 업무 · 머리줄 「알림」에서 켜고 끔). 그 달에 모든 카페의 메뉴가 저장되면 — 누가 저장했든 — 그 달 점검은 끝난 것으로 보고 사라지고, 아니면 체크해서 끝냅니다.</li></ul>`);
+  SY.help($('#helpBtn'), () => `<p>「담당」으로 고른 사람만 「수정」으로 고칠 수 있습니다 (담당이 없으면 누구나 · 관리자 계정은 늘).</p><ul><li>새로 올린 메뉴는 「새 메뉴」 이름표가 ${NEW_DAYS}일 동안 붙습니다.</li><li>저장했을 때 새 메뉴 · 가격 바뀜 · 내린 메뉴가 있으면 첫 화면 공지의 「○월 식음 메뉴」 글에 저절로 이어 적힙니다 (그 달 말일까지 게시).</li><li>내린 메뉴는 지워지지 않고 「수정」 › 「내린 메뉴」에서 다시 올릴 수 있습니다.</li><li>시기를 지난달로 고르면 그 달 끝의 메뉴가 보입니다 (보기만).</li><li>「수정」을 누를 때마다 메뉴판 사진을 그대로 둘지 묻고, 새 사진을 올리면 사진의 글자를 읽어 메뉴 이름 · 영문 이름 · 가격 · 설명 · HOT/ICE 를 먼저 채웁니다 — 노란 칸은 사진에서 넣은 곳, 주황 칸은 사진에서 못 읽은 메뉴입니다 (잘못 읽을 수 있으니 점검하고 저장해 주세요).</li><li>담당에게는 매월 1일 「식음 메뉴 점검」이 나의 할일로 갑니다 (담당이 없으면 첫 화면 공통 업무 · 머리줄 「알림」에서 켜고 끔). 그 달에 모든 카페의 메뉴가 저장되면 — 누가 저장했든 — 그 달 점검은 끝난 것으로 보고 사라지고, 아니면 체크해서 끝냅니다.</li></ul>`);
 
   // ---------- 창 (공통: × · 바깥 · Esc) ----------
   const wins = ['#cafeMgr', '#ocrWin', '#phChk', '#phPick', '#offModal', '#phModal'];
