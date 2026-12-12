@@ -1257,9 +1257,10 @@
   // 출력 버튼은 하나. 내부용 + 외부용이면 내부용 PDF · 외부용 PDF · 엑셀을 한 번에
   function updateButtons(){
     var real = document.getElementById("out-real");
-    real.textContent = "엑셀/PDF 출력";
+    real.textContent = MAIL_ON ? "엑셀/PDF 출력" : "출력";
+    real.classList.toggle("primary", !MAIL_ON);   // 메일 보내기가 꺼져 있으면 「출력」 하나가 주된 단추(초록)
     real.disabled = activeForms().length === 0;
-    document.getElementById("mail-go").disabled = real.disabled;
+    var go = document.getElementById("mail-go"); go.disabled = real.disabled; go.style.display = MAIL_ON ? "" : "none";
   }
 
   // ---------- PDF ----------
@@ -1435,7 +1436,7 @@
       await recordIssue(variants.map(function(v){ return v.name; }).concat([xlsxName]));   // 발급 내역에 남김 (둘 다 발급할 때 순서가 섞이지 않게 기다림)
       if(curReq && curReq.status !== "완료") reqMark("완료");   // 고객 견적 요청: 출력하면 바로 끝난 요청으로 (2026-11-23 · 예전엔 「출력」 상태로 두고 「끝난 요청으로」를 따로 눌렀음)
       setMailReady(true);
-      if(!quiet && mailAfter) openMail();   // 「메일 보내기」로 시작했을 때만 이어서 메일 창 (2026-12-12 · 「출력」은 파일만 · 둘 다 발급이면 makeOutput 이 끝에 엶)
+      if(!quiet && (mailAfter || !MAIL_ON)) openMail();   // 「메일 보내기」로 시작했을 때만 이어서 메일 창 (2026-12-12 · 「출력」은 파일만 · 둘 다 발급이면 makeOutput 이 끝에 엶)
       okOut = true;
     } catch(err){
       var code = err && err.code;
@@ -2336,7 +2337,7 @@
     var n = b.getAttribute("data-step");
     if(n === "1") openStart();
     else if(n === "2"){ closeMail(); if(!elStart.hidden) document.getElementById("start-close").click(); }
-    else document.getElementById("mail-go").click();
+    else document.getElementById(MAIL_ON ? "mail-go" : "out-real").click();
   });
   document.getElementById("toggle-edit").addEventListener("click", function(){
     setEditOpen(document.getElementById("editarea").hidden);
@@ -2384,6 +2385,10 @@
     document.getElementById("mail-status").textContent = "";
   }
   // ---- 메일 보내기 (2026-12-12): 방금 출력한 PDF 를 붙여 서버(동작 mailSend · 회사 메일 서버)로 바로 보냄. 복사해서 웹메일에 붙여 넣는 방식도 그대로 ----
+  // ★ 메일 보내기 끔 (2026-12-12 운영팀 「원래대로 롤백 · 후이즈로부터 IMAP 답을 받으면 다시」): 회사 메일은 IMAP 이 닫혀 있어 여기서 보낸 메일이 보낸 편지함에 남지 않음.
+  //   MAIL_ON = false → 「출력」 단추 하나(초록) · 출력하면 내려받고 「메일 문구」 창(복사해서 웹메일로) · 「메일 문구 다시 보기」 · 메일 창의 첨부 줄 · 「메일 보내기」 · 발급 내역 「메일 보냄」 표시는 안 보임.
+  //   다시 켜려면 이 값만 true 로 (서버 mailSend · 비밀 값 MAIL_USER · MAIL_PASS 는 그대로 있음 · 화면은 2026-12-12 저녁 모습: 「메일 보내기」 + 「엑셀/PDF 출력」).
+  var MAIL_ON = false;
   var mailFiles = [], mailIds = [], mailBusy = false, mailFake = false, mailAfter = false, outSig = "";   // mailAfter = 「메일 보내기」로 출력 중 · outSig = 마지막 출력 때의 문서 내용(그 뒤 고쳤으면 다시 출력)
   //   // mailFake = 이번 출력이 내부용 + 외부용 (본문에 두 파일 설명)   // 첨부 [{name, blob}] · 그 출력의 발급 내역 id 들
   var MAIL_ADDR = /^[^\s@<>(),;:"\\]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
@@ -2428,9 +2433,10 @@
     mailBusy = false; btn.textContent = "메일 보내기"; paintMailFiles();
   }
   document.getElementById("mail-send").addEventListener("click", askSend);
-  function openMail(){ paintMailFiles(); mailDoc = null; mailFill(); var mt = document.getElementById("mail-to"); if(prevMailTo && !mt.value.trim()) mt.value = prevMailTo; else if(curReq && curReq.email && !prevMailTo) mt.value = curReq.email; else if(intakeMail && !mt.value.trim()) mt.value = intakeMail; elMail.hidden = false; paintSteps(); document.getElementById("mail-subject").focus(); }
+  function openMail(){ paintMailFiles(); document.getElementById("mail-filesbox").style.display = document.getElementById("mail-sendrow").style.display = MAIL_ON ? "" : "none"; mailDoc = null; mailFill(); var mt = document.getElementById("mail-to"); if(prevMailTo && !mt.value.trim()) mt.value = prevMailTo; else if(curReq && curReq.email && !prevMailTo) mt.value = curReq.email; else if(intakeMail && !mt.value.trim()) mt.value = intakeMail; elMail.hidden = false; paintSteps(); document.getElementById("mail-subject").focus(); }
   function closeMail(){ elMail.hidden = true; paintSteps(); }
-  function setMailReady(v){ if(!v){ mailFiles = []; mailIds = []; mailFake = false; outSig = ""; } }   // 새 문서를 시작하면 붙일 파일을 비움
+  document.getElementById("open-mail").addEventListener("click", openMail);   // 「메일 문구 다시 보기」 — 메일 보내기가 꺼져 있을 때만 · 출력한 뒤에만 보임
+  function setMailReady(v){ document.getElementById("open-mail").hidden = MAIL_ON || !v; if(!v){ mailFiles = []; mailIds = []; mailFake = false; outSig = ""; } }   // 새 문서를 시작하면 붙일 파일을 비움
   document.getElementById("mail-close").addEventListener("click", closeMail);
   elMail.addEventListener("click", function(e){ if(e.target === elMail) closeMail(); });
   document.addEventListener("keydown", function(e){ if(e.key === "Escape" && !elMail.hidden) closeMail(); });
@@ -2665,7 +2671,7 @@
           (h.pair ? '<span class="kind pair" title="견적서와 거래명세서를 한 번에 발급했습니다">함께 발급</span>' : '') +
           // 발급 취소 · 차액 배지는 버튼: 누르면 사유 창
           (off ? '<button type="button" class="kind void" data-note="cancel" title="취소 사유 보기">발급 취소</button>' : '') +
-          (h.mails && h.mails.length ? '<button type="button" class="kind mail" data-note="mail" title="메일 보낸 기록 보기">메일 보냄' + (h.mails.length > 1 ? " " + h.mails.length : "") + '</button>' : '') +
+          (MAIL_ON && h.mails && h.mails.length ? '<button type="button" class="kind mail" data-note="mail" title="메일 보낸 기록 보기">메일 보냄' + (h.mails.length > 1 ? " " + h.mails.length : "") + '</button>' : '') +
           (h.snapshot && h.snapshot.gapNote ? '<button type="button" class="kind gap" data-note="gap" title="외부용 금액 차이 사유 보기">차액</button>' : '') + '</div>' +
           (h.parent ? '<span class="sub">원본 ' + esc(par ? fmtAt(par.at) : "") + '</span>' : h.from ? '<span class="sub">' + esc(byId[h.from] ? (byId[h.from].doc || "다른 문서") + " " + fmtAt(byId[h.from].at) : "다른 문서") + ' 내용으로 발급</span>' : '') +
           // 이 판의 수신 · 이용일이 맨 앞 칸(가장 최근 발급)과 다르면 여기에 적음
