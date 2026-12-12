@@ -157,8 +157,8 @@
     return skBox('근무표를 불러오는 중', `<div class="wk-m"><div class="wk-mcal">${CDOWS.map(w=>`<span class="wk-mh${w===6?' sat':w===0?' sun':''}">${DN[w]}</span>`).join('')}${'<span></span>'.repeat(pad)}`
       + days.map(d=>{ const w=dowOf(d); return `<span class="wk-cd${w===6?' sat':w===0?' sun':''}"><b>${+d.slice(8)}</b>${skB(70, 'sm')}</span>`; }).join('') + `</div>`
       + `<div class="wk-mday"><div class="wk-mdh">${skB(40, 'lg')}</div><ul class="wk-ml">${Array.from({length:Math.max(1, posList().length)+1}, (_, i)=>`<li><span class="wk-mp">${skB(70)}</span><span class="wk-mn">${i%2 ? '' : `<span class="wk-sk-chip">${skB(100)}</span>`}</span></li>`).join('')}</ul></div></div>`); }
-  let attF='';   // 2열 맨 위 필터 ('' = 모두 · on · out · trip · off)
-  document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('#attBody [data-scf]'); if(!b) return; attF = attF===b.dataset.scf ? '' : b.dataset.scf; attPaint(); const n=$(`#attBody [data-scf="${b.dataset.scf}"]`); n && n.focus(); });
+  const attF=new Set(['on', 'out', 'trip', 'off']);   // 2열 맨 위 필터 — 고른 상태들(여러 개 · 처음은 모두)
+  document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('#attBody [data-scf]'); if(!b) return; const k=b.dataset.scf; attF.has(k) ? attF.delete(k) : attF.add(k); attPaint(); const n=$(`#attBody [data-scf="${b.dataset.scf}"]`); n && n.focus(); });
   const skAtt = () => skBox('근무자를 불러오는 중', `<div class="wk-scs">${[44, 56, 44, 44].map(w=>`<span class="wk-sc wk-sk-sc">${skB(w)}</span>`).join('')}</div>`
     + `<dl class="wk-ros">${[70, 46, 58].map(w=>`<div class="wk-rosg"><dt>${skB(60)}</dt><dd><span class="wk-sk-chip">${skB(100)}</span><span class="wk-sk-chip">${skB(100)}</span></dd></div>`).join('')}</dl>`);
   function render(){
@@ -210,12 +210,12 @@
     const offN=n=>{ const lv=opsLeaveOn(LV, n, d); const trip=!!lv && lv.kind===TRIPK; return `<span class="wk-rosn ${trip ? 'trip' : 'off'}${n===me ? ' me' : ''}" data-tm="1"${lv ? '' : ' data-off="1"'} data-day="${d}" data-pos="" data-s="${esc(n)}" tabindex="0" role="button" title="${esc(lv ? offTip(n, lv) : `${show(n)} · 휴무 — 누르면 근무로`)}">${esc(show(n))}${lv && !trip ? `<span class="wk-at lv">${esc(lv.kind)}</span>` : ''}</span>`; };
     const nTripOff=offs.filter(n=>{ const lv=opsLeaveOn(LV, n, d); return !!lv && lv.kind===TRIPK; }).length, nTripOn=[...on].filter(n=>stOf(n)==='trip').length, nTrip=nTripOff+nTripOn;
     const nOn=[...on].filter(n=>stOf(n)==='on').length, GS=G.filter(g=>g.L.length || g.O.length);
-    //  순서 · 필터 (2026-12-12 운영팀 「근무 중 · 근무 시간 외 · 출장 · 휴무 순 · 같은 것 안에서는 ㄱㄴㄷ」 「맨 위 네 가지를 필터처럼」): 구분 줄마다 상태 순 → 이름 순 · 맨 위 네 단추를 누르면 그 상태인 사람만(다시 누르면 모두 · 그날을 바꿔도 그대로 · 새로 열면 모두)
+    //  순서 · 필터 (2026-12-12 운영팀 「근무 중 · 근무 시간 외 · 출장 · 휴무 순 · 같은 것 안에서는 ㄱㄴㄷ」 「맨 위 네 가지를 필터처럼」): 구분 줄마다 상태 순 → 이름 순 · 맨 위 네 단추를 누를 때마다 그 상태를 보이기 · 숨기기(여러 개 고름 · 처음은 모두 고른 상태 · 그날을 바꿔도 그대로 · 새로 열면 모두)
     const kOf=(n, w)=>{ if(w){ const t=stOf(n); return t==='on' ? 'on' : t==='trip' ? 'trip' : 'out'; } const lv=opsLeaveOn(LV, n, d); return lv && lv.kind===TRIPK ? 'trip' : 'off'; };
-    const KO={on:0, out:1, trip:2, off:3}, F=KO[attF]!=null ? attF : '';
-    const rowOf=(L, O, pid)=>[...L.map(n=>({n, k:kOf(n, 1), h:()=>nm(n, pid)})), ...O.map(n=>({n, k:kOf(n, 0), h:()=>offN(n)}))].filter(x=>!F || x.k===F).sort((x, y)=>KO[x.k]-KO[y.k] || show(x.n).localeCompare(show(y.n), 'ko')).map(x=>x.h()).join('');
-    const sc=(k, lab, c)=>`<button type="button" class="wk-sc ${k}${F===k ? ' sel' : ''}" data-scf="${k}" aria-pressed="${F===k}">${lab} <b>${c}</b></button>`;
+    const KO={on:0, out:1, trip:2, off:3}, F=attF.size<4;
+    const rowOf=(L, O, pid)=>[...L.map(n=>({n, k:kOf(n, 1), h:()=>nm(n, pid)})), ...O.map(n=>({n, k:kOf(n, 0), h:()=>offN(n)}))].filter(x=>attF.has(x.k)).sort((x, y)=>KO[x.k]-KO[y.k] || show(x.n).localeCompare(show(y.n), 'ko')).map(x=>x.h()).join('');
+    const sc=(k, lab, c)=>`<button type="button" class="wk-sc ${k}${attF.has(k) ? ' sel' : ''}" data-scf="${k}" aria-pressed="${attF.has(k)}">${lab} <b>${c}</b></button>`;
     const rows=GS.map(g=>({g, h:rowOf(g.L, g.O, g.p.id)})).filter(x=>x.h), restH=rowOf([], rest, '');
-    $('#attBody').innerHTML = `<div class="wk-scs${F ? ' f' : ''}">${sc('on', '근무 중', nOn)}${sc('out', '근무 시간 외', on.size-nOn-nTripOn)}${sc('trip', '출장', nTrip)}${sc('off', '휴무', offs.length-nTripOff)}</div>`
+    $('#attBody').innerHTML = `<div class="wk-scs">${sc('on', '근무 중', nOn)}${sc('out', '근무 시간 외', on.size-nOn-nTripOn)}${sc('trip', '출장', nTrip)}${sc('off', '휴무', offs.length-nTripOff)}</div>`
       + (rows.length || restH ? `<dl class="wk-ros">${rows.map(x=>`<div class="wk-rosg"><dt>${esc(x.g.p.name)}<small>${x.g.L.length}</small></dt><dd>${x.h}</dd></div>`).join('')}`
         + (restH ? `<div class="wk-rosg off"><dt>휴무<small>${rest.length}</small></dt><dd>${restH}</dd></div>` : '') + `</dl>` : `<p class="wk-rosnone">${F ? '해당하는 사람이 없습니다.' : '이날 근무자가 없습니다.'}</p>`); }

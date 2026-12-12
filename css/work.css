@@ -375,10 +375,9 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-rosn.trip{background:var(--teal-93);color:var(--teal-40);cursor:pointer}
 .wk-sc.trip{background:var(--teal-93);border-color:var(--teal-93);color:var(--teal-40)}
 .wk-sc.trip b{color:var(--teal-40)}
-/* 맨 위 네 가지 = 누르는 필터 (2026-12-12) — 고른 것만 또렷 · 나머지는 옅게 */
+/* 맨 위 네 가지 = 누르는 필터 (2026-12-12) — 여러 개 고름 · 고른 것은 또렷 · 끈 것은 옅게 */
 button.wk-sc{font-family:var(--sans);cursor:pointer;line-height:inherit}
-.wk-scs.f button.wk-sc:not(.sel){opacity:.45}
-button.wk-sc.sel{box-shadow:0 0 0 2px var(--card),0 0 0 3px var(--pine)}
+button.wk-sc:not(.sel){opacity:.4}
 button.wk-sc:focus-visible{outline:2px solid var(--pine);outline-offset:2px}
 .wk-shotbox{position:fixed;left:-99999px;top:0}
 .wk-lvform{margin-top:10px}
