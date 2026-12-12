@@ -1,137 +1,72 @@
-/* 식음 메뉴 (2026-12-11 · fnb.html · js/cafe.js · 2026-12-12 카페 메뉴에서 이름을 바꿈) — 기본 모양(머리줄 · 상자 · 단추)은 css/prep.css · 여기는 이 화면의 자리와 목록 모양만 */
-main.cafe-main{display:block;max-width:1280px}
+/* 식음 메뉴 (fnb.html · js/cafe.js · 2026-12-12 저녁에 새로 짬) — 기본 모양(머리줄 · 상자 · 단추)은 css/prep.css · 여기는 이 화면의 자리만: 왼쪽 세로 업장 목록 · 1열 메뉴판 · 2열 메모 */
+main.cafe-main{display:block;max-width:1400px}
+.cf-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.cf-head h2{margin:0}
 .save-st{font:400 var(--fs-12) var(--sans);color:var(--muted);margin-left:auto}
-.save-st:empty{display:none}
 .save-st.ok{color:var(--pine)}.save-st.bad{color:var(--alert)}
-/* 카페 고르기 */
-/* 카페 고르기 + 보는 화면 단추 줄을 한 줄에 (2026-12-11 운영팀 「2행을 1행으로」 · 좁으면 저절로 줄바꿈) */
-.cf-top{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
-.cf-top > .cf-tabs{margin:0}
-.cf-top > .cf-bar{flex:1 1 420px;min-width:0;margin:0}
-.cf-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.cf-head .btn[hidden]{display:none}
+/* 틀: 업장 목록 | 메뉴판 | 메모 — 넓은 화면에서는 창 높이에 맞추고 열마다 따로 스크롤 (화면 맞춤 모듈 sy-fit) */
+.cf-wrap{display:grid;grid-template-columns:180px minmax(0,3fr) minmax(0,2fr);gap:12px;align-items:stretch}
+.sy-fit.on .cf-wrap{flex:1 1 auto;min-height:0;grid-template-rows:minmax(0,1fr)}
+/* 업장 목록 (설정 창의 사이드바처럼 세로로) */
+.cf-side{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;box-sizing:border-box;padding:8px;background:var(--card-2);border:1px solid var(--line);border-radius:var(--r-8);overflow:auto}
+.cf-nav{display:flex;flex-direction:column;gap:2px;flex:1 0 auto}
+.cf-nv{display:block;box-sizing:border-box;width:100%;min-height:36px;margin:0;padding:7px 12px;border:0;border-radius:var(--r-7);background:none;color:var(--ink);font:500 var(--fs-13)/1.35 var(--sans);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cf-nv:hover{background:var(--gray-92)}
+.cf-nv.on{background:var(--pine-soft);color:var(--pine);font-weight:700}
+.cf-nv:focus-visible{outline:2px solid var(--pine);outline-offset:-2px}
+.cf-nv:disabled{cursor:default;opacity:.55}
+.cf-nv.on:disabled{opacity:1}
+/* 열 */
+.cf-col{display:flex;flex-direction:column;min-width:0;min-height:0;box-sizing:border-box;padding:12px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--card)}
+.cf-ch{display:flex;align-items:center;gap:6px;margin:0 0 8px;min-height:var(--btn-sm-h);font:600 var(--fs-14) var(--sans);color:var(--ink)}
+.cf-ch > span{flex:1;min-width:0}
+.cf-ch .btn[hidden]{display:none}
+.cf-cb{flex:1 1 auto;min-height:0;overflow:auto}
+.cf-text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--fs-14);line-height:1.7;color:var(--ink)}
+.cf-none{padding:24px 0;text-align:center}
+.cf-ta{display:block;width:100%;height:100%;min-height:280px;box-sizing:border-box;resize:vertical;border:1px solid var(--line);border-radius:var(--r-7);padding:10px;font:400 var(--fs-14)/1.7 var(--sans);color:var(--ink);background:var(--white)}
+.cf-ta:focus,.cf-in:focus{border-color:var(--pine);outline:none}
 .cf-foot{margin:8px 0 0;text-align:right;font-size:var(--fs-12-5);color:var(--muted)}
 .cf-foot[hidden]{display:none}
-.cf-tab{min-height:var(--btn-h);padding:0 18px;border:1px solid var(--line);border-radius:var(--btn-r);background:var(--card);color:var(--ink);font:500 var(--fs-14) var(--sans);cursor:pointer}
-.cf-tab.on{background:var(--pine-soft);border-color:var(--pine);color:var(--pine);font-weight:700}
-.cf-tab:disabled{cursor:default;opacity:.55}
-.cf-tab.on:disabled{opacity:1}
-/* 단추 줄 */
-.cf-bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
-.cf-bar[hidden]{display:none}
-.cf-bar .sp{flex:1}
-.cf-bar .btn{white-space:nowrap}
-.cf-era{min-width:150px}
-.cf-own{display:flex;align-items:center;gap:6px;font-size:var(--fs-13);color:var(--gray-30);white-space:nowrap;min-width:0}
-.cf-in:focus{border-color:var(--pine);outline:none}
-.cf-ename{font:600 var(--fs-15) var(--serif);color:var(--pine);margin-right:6px}
-.cf-nock{display:flex;align-items:center;gap:5px;font-size:var(--fs-13);color:var(--gray-30);cursor:pointer;white-space:nowrap}
-.cf-meta{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;margin:0 0 10px;font-size:var(--fs-12-5);color:var(--muted)}
-.cf-meta[hidden]{display:none}
-.cf-cnote{color:var(--gray-30)}
-/* 보는 화면: 분류 상자를 여러 단으로 */
-.cf-body{min-width:0}
-.cf-cols{columns:340px 3;column-gap:14px}
-.cf-c{break-inside:avoid;border:1px solid var(--line);border-radius:var(--r-10);background:var(--white);padding:12px 14px;margin:0 0 14px}
-.cf-c h3{margin:0 0 4px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font:600 var(--fs-15) var(--serif);color:var(--pine)}
-.cf-c h3 small{font:400 var(--fs-12) var(--sans);color:var(--muted)}
-.cf-list{list-style:none;margin:0;padding:0}
-.cf-i{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;padding:8px 0;border-top:1px solid var(--yellow-91a)}
-.cf-i:first-child{border-top:0}
-.cf-il{display:flex;align-items:baseline;gap:4px 6px;flex-wrap:wrap;min-width:0}
-.cf-n{font-weight:600;font-size:var(--fs-14);overflow-wrap:anywhere}
-.cf-en{font-size:var(--fs-12);color:var(--muted);overflow-wrap:anywhere}
-.cf-p{font:700 var(--fs-14) var(--sans);font-variant-numeric:tabular-nums;white-space:nowrap}
-.cf-d{grid-column:1 / -1;margin:0;font-size:var(--fs-12-5);color:var(--gray-30);line-height:1.5}
-.cf-temp,.cf-tag{display:inline-block;align-self:center;font:500 var(--fs-11) var(--sans);line-height:1.6;padding:0 7px;border-radius:var(--r-pill);white-space:nowrap}
-.cf-temp{border:1px solid var(--line);color:var(--gray-30);background:var(--card)}
-.cf-temp.hot{border-color:var(--red-84);color:var(--alert)}
-.cf-temp.ice{border-color:var(--blue-82);color:var(--blue-38)}
-.cf-tag{background:var(--gray-92);color:var(--gray-30)}
-.cf-tag.new{background:var(--pine-soft);color:var(--pine);font-weight:700}
-.cf-none{padding:24px 0;text-align:center}
-/* 고치는 화면 */
-.cf-in{height:var(--field-h);min-width:0;width:100%;border:1px solid var(--line);border-radius:var(--r-7);padding:0 9px;font:400 var(--fs-13) var(--sans);color:var(--ink);background:var(--white)}
-.cf-in.bad{border-color:var(--alert);background:var(--red-soft)}
-.cf-enote{max-width:420px}
-.cf-ec{border:1px solid var(--line);border-radius:var(--r-10);background:var(--card-2);padding:10px 12px;margin:0 0 12px}
-.cf-ech{display:grid;grid-template-columns:auto minmax(0,220px) minmax(0,1fr) auto;gap:6px;align-items:center;margin:0 0 8px}
-.cf-ech .c-name{font-weight:700}
-.cf-er{display:grid;grid-template-columns:auto minmax(0,1.5fr) minmax(0,1.3fr) 92px 112px minmax(0,1fr) minmax(0,130px) auto;gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line);background:var(--card-2)}
-.cf-er .sy-drag{grid-row:1 / span 2;align-self:center}
-/* 사진에서 읽은 뒤의 색 (2026-12-12 운영팀): 노랑 = 사진에만 있는 새 메뉴 줄의 채워진 칸 모두 · 빨강 = 검토 필요(지금 메뉴와 사진이 다른 칸 · 사진에서 채운 빈 칸 · 사진에서 못 읽은 메뉴의 이름) */
-.cf-er.o-n .cf-in:not(:placeholder-shown),.cf-er.o-n .f-temp:not(.t0){background:var(--fill)}
-.cf-er.o-x .f-name,.cf-er.o-c .f-price,.cf-er:is(.o-e,.o-E) .f-en,.cf-er.o-d .f-desc,.cf-er:is(.o-g,.o-G) .f-tags,.cf-er:is(.o-t,.o-T) .f-temp{background:var(--red-soft);border-color:var(--alert)}
-.cf-legend{display:flex;align-items:center;gap:4px 6px;flex-wrap:wrap;font-size:var(--fs-12-5);color:var(--gray-30)}
-.cf-lg{display:inline-block;font:500 var(--fs-11) var(--sans);line-height:1.7;padding:0 8px;border-radius:var(--r-pill);border:1px solid var(--line);color:var(--ink)}
-.cf-lg.red{background:var(--red-soft);border-color:var(--alert)}
-.cf-lg.yel{background:var(--fill);margin-left:8px}
-.cf-er .f-price{text-align:right;font-variant-numeric:tabular-nums}
-.cf-er .f-desc{grid-column:2 / -1}
-.cf-er .sy-sel{min-width:0;width:100%}
-.cf-madd{margin-top:8px}
+/* 메뉴판 사진: 원본 비율 그대로 · 열 폭까지만 */
+.cf-phs{display:flex;flex-direction:column;gap:12px;align-items:center}
+.cf-phs:empty{display:none}
+.cf-ph{margin:0;display:flex;flex-direction:column;gap:6px;align-items:center;max-width:100%}
+.cf-ph img{display:block;width:auto;height:auto;max-width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-8);background:var(--card-2)}
+.cf-ph img:not([src]),.cf-phc img:not([src]){width:100%;min-height:60px}
+.cf-ph img.bad{min-height:60px;padding:8px;font-size:var(--fs-12);color:var(--alert)}
+.cf-ph figcaption{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;font-size:var(--fs-12);color:var(--muted)}
+.cf-phadd{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.cf-phadd .err{margin:0}
+#phAddLab{cursor:pointer}
+#phAddLab.busy{opacity:.5;pointer-events:none}
 /* 창 */
 .pmodal .panel.cf-win{max-width:560px;max-height:calc(100vh - 120px);overflow:auto}
-.cf-off{list-style:none;margin:0;padding:0}
-.cf-off li:first-child{border-top:0}
-.cf-off small{color:var(--muted);font-size:var(--fs-12)}
-.cf-off li{padding:8px 0;border-top:1px solid var(--line);display:flex;align-items:center;gap:10px;font-size:var(--fs-13)}
-.cf-off li > span{flex:1;min-width:0}
-.cf-off small{display:block}
-/* 카페 관리 창 */
-.pmodal .panel.cf-win.cf-mgr{max-width:420px}
-.cf-mgradd{display:flex;gap:6px;align-items:center;margin:12px 0 0}
-.cf-mgradd .cf-in{flex:1}
-.cf-mgrh{margin:16px 0 2px;font:600 var(--fs-13) var(--sans);color:var(--muted)}
-/* 불러오는 동안 — 실제 상자 틀 안의 막대 */
-.cf-skl.sy-skel{display:block}
-.cf-skl .cf-c h3 .sy-skel-b{flex:none}
-.cf-skl .cf-i{align-items:center}
-/* 메뉴판 사진에서 읽은 내용 확인 */
-.pmodal .panel.cf-win.cf-ocrwin{max-width:440px}
-.cf-ocrmiss,.cf-ocrsame,.cf-ocrwait{margin:0 0 4px;font-size:var(--fs-13);color:var(--gray-30);line-height:1.7}
-.cf-ocrsame{margin-top:12px;color:var(--muted)}
-/* 수정 전 메뉴판 사진 확인 — 글자가 읽히게 크게 · 사진만 스크롤 */
-.pmodal .panel.cf-win.cf-chk{max-width:720px;display:flex;flex-direction:column;overflow:hidden}
-.cf-chk > p{margin:0 0 10px}
-.cf-chklist{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;margin:0 0 12px}
-.cf-chklist[hidden]{display:none}
-/* 메뉴판 사진은 원본 가로 · 세로 비율 그대로 (2026-12-12 운영팀) — 늘이거나 자르지 않고 · 상자보다 크면 비율을 지킨 채 줄어들기만 */
-.cf-chklist img{display:block;flex:none;align-self:center;width:auto;height:auto;max-width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-8);background:var(--card-2)}
-.cf-chklist img:not([src]),.cf-ph img:not([src]),.cf-phc img:not([src]){width:100%;min-height:60px}
 .cf-phlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;align-items:start}
-.cf-ph{margin:0;display:flex;flex-direction:column;gap:6px;align-items:stretch}
-.cf-ph img{display:block;align-self:center;width:auto;height:auto;max-width:100%;max-height:320px;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-8);background:var(--card-2)}
-#phAddLab{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
-#phAddLab.busy{opacity:.5;pointer-events:none}
+.cf-phlist .cf-ph img{max-height:320px}
 .cf-phc{padding:0;border:1px solid var(--line);border-radius:var(--r-8);background:var(--card-2);cursor:pointer;overflow:hidden}
 .cf-phc:hover,.cf-phc:focus-visible{border-color:var(--pine);outline:none}
 .cf-phc img{display:block;margin:0 auto;width:auto;height:auto;max-width:100%;max-height:320px}
-/* 휴대폰: 모두 화면 폭에 맞춤 */
+/* 업장 관리 창 */
+.pmodal .panel.cf-win.cf-mgr{max-width:420px}
+.cf-in{height:var(--field-h);min-width:0;width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-7);padding:0 9px;font:400 var(--fs-13) var(--sans);color:var(--ink);background:var(--white)}
+.cf-in.bad{border-color:var(--alert);background:var(--red-soft)}
+.cf-off{list-style:none;margin:0;padding:0}
+.cf-off li{padding:8px 0;border-top:1px solid var(--line);display:flex;align-items:center;gap:10px;font-size:var(--fs-13)}
+.cf-off li:first-child{border-top:0}
+.cf-off li > span{flex:1;min-width:0}
+.cf-off small{display:block;color:var(--muted);font-size:var(--fs-12)}
+.cf-mgradd{display:flex;gap:6px;align-items:center;margin:12px 0 0}
+.cf-mgradd .cf-in{flex:1}
+.cf-mgrh{margin:16px 0 2px;font:600 var(--fs-13) var(--sans);color:var(--muted)}
+/* 좁은 화면: 업장 목록은 위쪽 이름표 줄 · 메뉴판 · 메모는 위아래로 */
 @media (max-width:760px){
-  .cf-tab{flex:1 1 30%;padding:0 4px;min-width:0}
-  .cf-top > .cf-tabs,.cf-top > .cf-bar{flex:1 1 100%}
-  .cf-bar .btn{flex:1;min-width:0;white-space:nowrap}
-  .cf-bar .sp{display:none}
-  .cf-ename,.cf-nock{flex:1 1 100%}
-  .cf-era{flex:1 1 40%;min-width:0}
-  .cf-own{flex:1 1 40%}
-  .cf-own > span:last-child{flex:1;min-width:0}
-  .cf-own .sy-sel{width:100%}
-  .cf-cols{columns:auto}
-  .cf-enote{max-width:none}
-  #viewBar .btn{flex:1 1 auto;padding:0 8px}
-  #editBar .btn{flex:1 1 40%}
-  .cf-ech{grid-template-columns:auto minmax(0,1fr) auto}
-  .cf-ech .sy-drag{grid-row:1 / span 2}
-  .cf-ech .c-name{grid-column:2;grid-row:1}
-  .cf-ech .btn{grid-column:3;grid-row:1}
-  .cf-ech .c-note{grid-column:2 / -1;grid-row:2}
-  .cf-er{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr)}
-  .cf-er .sy-drag{grid-row:1 / span 5}
-  .cf-er .f-name,.cf-er .f-en,.cf-er .f-desc,.cf-er .f-tags{grid-column:2 / -1}
-  .cf-er .f-off{grid-column:3;justify-self:end}
-  .cf-er .f-cat{grid-column:2}
-  .pmodal:has(> .cf-win){padding:12px 8px}
+  .cf-wrap{grid-template-columns:minmax(0,1fr)}
+  .cf-side{overflow:visible}
+  .cf-nav{flex-direction:row;flex-wrap:wrap;gap:4px}
+  .cf-nv{flex:1 1 30%;width:auto;text-align:center;border:1px solid var(--line);background:var(--card)}
+  .cf-nv.on{border-color:var(--pine)}
+  .cf-ta{height:auto}
   .pmodal .panel.cf-win{max-height:calc(100vh - 24px)}
-  .cf-win .dm-btns .btn{flex:1}
 }
