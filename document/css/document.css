@@ -220,10 +220,8 @@ header.top{display:flex; align-items:flex-end; justify-content:space-between; ga
 .gapbox{width:min(520px,100%)}
 /* 메일 보내기 (2026-12-12): 첨부 파일 이름 · 보내기 전 확인 창 */
 .mailfiles{display:flex; flex-direction:column; gap:2px; font-size:var(--fs-13); color:var(--muted); overflow-wrap:anywhere}
-.sendlist{display:grid; grid-template-columns:auto minmax(0,1fr); gap:6px 12px; margin:0; font-size:var(--fs-13)}
-.sendlist dt{color:var(--muted); white-space:nowrap}
-.sendlist dd{margin:0; overflow-wrap:anywhere}
-.sendnote{font-size:var(--fs-13); color:var(--alert)}
+.outrow{display:flex; gap:8px}   /* 출력 칸: 「메일 보내기」(초록) · 「출력」(흰) 한 줄 (2026-12-12) */
+.outrow .btn{flex:1 1 0; min-width:0}
 .gaplist{display:flex; flex-direction:column; gap:6px; padding:10px 12px; border:1px solid var(--red); border-radius:var(--r-8); font-size:var(--fs-13); font-variant-numeric:tabular-nums}
 .gaplist .gl{display:flex; justify-content:space-between; gap:10px}
 .gaplist .gl b{color:var(--red)}

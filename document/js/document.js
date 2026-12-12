@@ -1259,6 +1259,7 @@
     var real = document.getElementById("out-real");
     real.textContent = "출력";
     real.disabled = activeForms().length === 0;
+    document.getElementById("mail-go").disabled = real.disabled;
   }
 
   // ---------- PDF ----------
@@ -1346,14 +1347,15 @@
   async function makeOutput(){
     if(busy) return;
     mailFiles = []; mailIds = []; mailFake = false;   // 메일에 붙일 것은 이번 출력의 PDF 만 (2026-12-12)
-    if(!state.docBoth){ lastBoth = false; return makeOutputOne(false); }
+    outSig = "";
+    if(!state.docBoth){ lastBoth = false; var ok1 = await makeOutputOne(false); if(ok1) outSig = JSON.stringify(state); return ok1; }
     var ok = true, types = ["quote", "statement"];
     bothRun = histId();   // 함께 발급한 두 문서의 발급 내역에 같은 짝 번호(pair)를 남김 (2026-11-26 · recordIssue)
     try {
       for(var i=0; i<types.length && ok; i++){ state.docType = types[i]; paintModes(); renderDoc(); ok = await makeOutputOne(i < types.length - 1); }
     } finally { bothRun = ""; }
     state.docType = "quote"; paintModes(); renderDoc();
-    if(ok){ lastBoth = true; status("견적서와 거래명세서를 모두 저장했습니다.", "ok"); if(elMail && !elMail.hidden) mailFill(); }
+    if(ok){ lastBoth = true; outSig = JSON.stringify(state); if(mailAfter) openMail(); status("견적서와 거래명세서를 모두 저장했습니다.", "ok"); if(elMail && !elMail.hidden) mailFill(); }
   }
   async function makeOutputOne(quiet){
     if(busy) return false;
@@ -1430,7 +1432,7 @@
       await recordIssue(variants.map(function(v){ return v.name; }).concat([xlsxName]));   // 발급 내역에 남김 (둘 다 발급할 때 순서가 섞이지 않게 기다림)
       if(curReq && curReq.status !== "완료") reqMark("완료");   // 고객 견적 요청: 출력하면 바로 끝난 요청으로 (2026-11-23 · 예전엔 「출력」 상태로 두고 「끝난 요청으로」를 따로 눌렀음)
       setMailReady(true);
-      if(!quiet) openMail();   // 이어서 메일 문구 (둘 다 발급이면 마지막 것 뒤에만)
+      if(!quiet && mailAfter) openMail();   // 「메일 보내기」로 시작했을 때만 이어서 메일 창 (2026-12-12 · 「출력」은 파일만 · 둘 다 발급이면 makeOutput 이 끝에 엶)
       okOut = true;
     } catch(err){
       var code = err && err.code;
@@ -2331,7 +2333,7 @@
     var n = b.getAttribute("data-step");
     if(n === "1") openStart();
     else if(n === "2"){ closeMail(); if(!elStart.hidden) document.getElementById("start-close").click(); }
-    else document.getElementById("out-real").click();
+    else document.getElementById("mail-go").click();
   });
   document.getElementById("toggle-edit").addEventListener("click", function(){
     setEditOpen(document.getElementById("editarea").hidden);
@@ -2345,6 +2347,12 @@
 
   document.getElementById("reset").addEventListener("click", openStart);   // 새로 작성 = 1단계로
   document.getElementById("out-real").addEventListener("click", function(){ makeOutput(); });
+  // 「메일 보내기」(2026-12-12 운영팀: 출력 왼쪽 · 초록 · 「메일 문구 다시 보기」를 대신함): 지금 내용으로 이미 출력했으면 메일 창만 · 아니면 출력한 뒤 메일 창
+  document.getElementById("mail-go").addEventListener("click", async function(){
+    if(busy) return;
+    if(mailFiles.length && outSig && outSig === JSON.stringify(state)){ openMail(); return; }
+    mailAfter = true; try { await makeOutput(); } finally { mailAfter = false; }
+  });
 
   // ---------- 메일 문구 ----------
   // 출력이 끝나면 자동으로 뜨고, 출력 칸의 "메일 문구" 버튼으로 언제든 다시 연다
@@ -2373,7 +2381,8 @@
     document.getElementById("mail-status").textContent = "";
   }
   // ---- 메일 보내기 (2026-12-12): 방금 출력한 PDF 를 붙여 서버(동작 mailSend · 회사 메일 서버)로 바로 보냄. 복사해서 웹메일에 붙여 넣는 방식도 그대로 ----
-  var mailFiles = [], mailIds = [], mailBusy = false, mailFake = false;   // mailFake = 이번 출력이 내부용 + 외부용 (본문에 두 파일 설명)   // 첨부 [{name, blob}] · 그 출력의 발급 내역 id 들
+  var mailFiles = [], mailIds = [], mailBusy = false, mailFake = false, mailAfter = false, outSig = "";   // mailAfter = 「메일 보내기」로 출력 중 · outSig = 마지막 출력 때의 문서 내용(그 뒤 고쳤으면 다시 출력)
+  //   // mailFake = 이번 출력이 내부용 + 외부용 (본문에 두 파일 설명)   // 첨부 [{name, blob}] · 그 출력의 발급 내역 id 들
   var MAIL_ADDR = /^[^\s@<>(),;:"\\]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
   function mailList(){ return document.getElementById("mail-to").value.split(/[,;\s]+/).map(function(a){ return a.trim(); }).filter(Boolean); }
   function mailMsg(t, cls){ var m = document.getElementById("mail-status"); m.textContent = t; m.className = "status" + (cls ? " " + cls : ""); }
@@ -2382,8 +2391,6 @@
     document.getElementById("mail-send").disabled = !mailFiles.length || mailBusy;
   }
   function blobB64(blob){ return new Promise(function(ok, no){ var r = new FileReader(); r.onload = function(){ ok(String(r.result).replace(/^[^,]*,/, "").replace(/.{76}/g, "$&\r\n")); }; r.onerror = function(){ no(new Error("첨부 파일을 읽지 못했습니다")); }; r.readAsDataURL(blob); }); }   // 76자마다 줄바꿈 (메일 규격 · 서버는 그대로 흘려보냄)
-  var elSend = document.getElementById("send-modal");
-  function closeSend(){ elSend.hidden = true; }
   function askSend(){
     if(mailBusy || !mailFiles.length) return;
     var to = mailList(), mt = document.getElementById("mail-to"), subj = document.getElementById("mail-subject").value.trim();
@@ -2393,15 +2400,10 @@
     if(!subj){ mailMsg("메일 제목을 넣어 주세요.", "err"); document.getElementById("mail-subject").focus(); return; }
     if(mailFiles.reduce(function(s, f){ return s + f.blob.size; }, 0) > 10 * 1024 * 1024){ mailMsg("첨부 파일이 너무 큽니다 (모두 더해 10MB 까지). 복사해서 웹메일로 보내 주세요.", "err"); return; }
     mailMsg("");
-    document.getElementById("send-list").innerHTML = "<dt>받는 사람</dt><dd>" + to.map(esc).join("<br>") + "</dd><dt>제목</dt><dd>" + esc(subj) + "</dd><dt>첨부</dt><dd>" + mailFiles.map(function(f){ return esc(f.name); }).join("<br>") + "</dd>";
-    var note = document.getElementById("send-note"), db = typeof SY_DB_NAME === "string" ? SY_DB_NAME : "";
-    note.textContent = db === "시험용 가짜 DB" ? "시험용 가짜 DB — 실제로는 보내지 않습니다." : db === "테스트 DB" ? "테스트 사이트 — 받는 사람에게 실제로 갑니다 (제목 앞에 [테스트])." : "";
-    note.hidden = !note.textContent;
-    elSend.hidden = false; document.getElementById("send-ok").focus();
+    doSend();   // 다시 묻는 확인 창은 없앰 (2026-12-12 운영팀) — 누르면 바로 보냄
   }
   async function doSend(){
     if(mailBusy) return;
-    closeSend();
     var to = mailList(), btn = document.getElementById("mail-send");
     mailBusy = true; btn.disabled = true; btn.textContent = "보내는 중…"; mailMsg("메일을 보내는 중입니다…");
     try {
@@ -2423,14 +2425,9 @@
     mailBusy = false; btn.textContent = "메일 보내기"; paintMailFiles();
   }
   document.getElementById("mail-send").addEventListener("click", askSend);
-  document.getElementById("send-ok").addEventListener("click", doSend);
-  document.getElementById("send-cancel").addEventListener("click", closeSend);
-  document.addEventListener("keydown", function(e){ if(e.key === "Escape" && !elSend.hidden){ e.stopPropagation(); closeSend(); } }, true);
   function openMail(){ paintMailFiles(); mailDoc = null; mailFill(); var mt = document.getElementById("mail-to"); if(prevMailTo && !mt.value.trim()) mt.value = prevMailTo; else if(curReq && curReq.email && !prevMailTo) mt.value = curReq.email; else if(intakeMail && !mt.value.trim()) mt.value = intakeMail; elMail.hidden = false; paintSteps(); document.getElementById("mail-subject").focus(); }
   function closeMail(){ elMail.hidden = true; paintSteps(); }
-  document.getElementById("open-mail").addEventListener("click", openMail);
-  // 메일 문구 버튼은 출력한 뒤에만 (닫은 메일 창을 다시 열 때). 새 문서를 시작하면 다시 숨김
-  function setMailReady(v){ document.getElementById("open-mail").hidden = !v; if(!v){ mailFiles = []; mailIds = []; mailFake = false; } }
+  function setMailReady(v){ if(!v){ mailFiles = []; mailIds = []; mailFake = false; outSig = ""; } }   // 새 문서를 시작하면 붙일 파일을 비움
   document.getElementById("mail-close").addEventListener("click", closeMail);
   elMail.addEventListener("click", function(e){ if(e.target === elMail) closeMail(); });
   document.addEventListener("keydown", function(e){ if(e.key === "Escape" && !elMail.hidden) closeMail(); });
@@ -2745,7 +2742,7 @@
   //  · 내부용 + 외부용이었으면 외부용에서 바꾼 품목(swaps)을 같은 품목 줄에 그대로 넣고, 수량은 새 금액에 맞춰 같은 규칙(syncFake)으로 다시 맞춤
   //  예약 내용(품목 · 수량 · 할인)이 지난 발급과 같으면 예전처럼 지난 문서 그대로(직접 고친 단가 · 비고도 그대로) 불러옴
   var freshIntake = null;   // { raw, client, clientMgr, sender, doc, recId, org, date }
-  if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__docTest = { state: function(){ return state; }, setFresh: function(v){ freshIntake = v; }, reviseFresh: function(h){ return reviseFresh(h); }, fakeRows: function(){ return fakeRows(); } };   // 이 컴퓨터에서 시험할 때만
+  if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__docTest = { openMail: function(){ openMail(); }, state: function(){ return state; }, setFresh: function(v){ freshIntake = v; }, reviseFresh: function(h){ return reviseFresh(h); }, fakeRows: function(){ return fakeRows(); } };   // 이 컴퓨터에서 시험할 때만
   function freshFor(h){
     var f = freshIntake; if(!f || !f.raw) return false;
     var s = h.snapshot || {};
