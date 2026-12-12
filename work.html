@@ -6,11 +6,11 @@
 <title>근무일정표 · 사유원 운영 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261212z">
-<link rel="stylesheet" href="css/prep.css?v=20261212z">
-<link rel="stylesheet" href="css/stable.css?v=20261212z">
-<link rel="stylesheet" href="css/work.css?v=20261212z">
-<link rel="stylesheet" href="css/menu.css?v=20261212z">
+<link rel="stylesheet" href="css/tokens.css?v=20261212zd">
+<link rel="stylesheet" href="css/prep.css?v=20261212zd">
+<link rel="stylesheet" href="css/stable.css?v=20261212zd">
+<link rel="stylesheet" href="css/work.css?v=20261212zd">
+<link rel="stylesheet" href="css/menu.css?v=20261212zd">
 </head>
 <body>
 <!-- 운영보조 › 운영 참고 자료 › 근무일정표 (2026-12-01): 한 달 근무표 — 달마다 휴무 규칙을 묻고 기본 자리로 채운 뒤 이름표를 끌어 고침 · 확정 뒤 변경은 사유 · 수정 기록 · 머리줄 「알림」(매월 마지막 주 월요일 · 담당) — js/work.js · 2026-12-09 전체 팀이 같이 보는 근무표 · 2열 = 그날 근무자 명단(휴무자만 표시) · 2026-12-12 1열 = 한 주씩(주 단추) · 휴가는 이름표를 눌러 뜨는 창에서 · 2열 이름 색 = 출근 전 · 근무 중 · 퇴근 뒤 · 「근무유형」 = 근무 기본 창(js/workmem.js) -->
@@ -116,11 +116,13 @@
   <section class="panel wk-win wk-chipwin" role="dialog" aria-modal="true" aria-labelledby="chipTitle" tabindex="-1">
     <h2 id="chipTitle"></h2>
     <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
-    <div class="wk-tmrows" id="chipTimes"></div>
     <div class="wk-tmrows wk-form wk-lvform">
-      <div class="wk-tmr"><span>휴가</span><select class="sy-sel" id="lvKind" aria-label="휴가"></select></div>
-      <div class="wk-tmr" id="lvDs"><span>날짜</span><input type="date" id="lvD1" aria-label="휴가 날짜"></div>
-      <div class="wk-tmr" id="lvD2L"><span>끝 날짜</span><input type="date" id="lvD2" aria-label="휴가 끝 날짜"></div>
+      <div class="wk-tmr"><span>근무 상태</span><select class="sy-sel" id="lvKind" aria-label="근무 상태"></select></div>
+    </div>
+    <div class="wk-tmrows" id="chipTimes"></div>
+    <div class="wk-tmrows wk-form wk-lvform" id="lvRows">
+      <div class="wk-tmr" id="lvDs"><span>날짜</span><input type="date" id="lvD1" aria-label="휴가 날짜"><span class="wk-trtm" id="lvT1"></span></div>
+      <div class="wk-tmr" id="lvD2L"><span>끝 날짜</span><input type="date" id="lvD2" aria-label="휴가 끝 날짜"><span class="wk-trtm" id="lvT2"></span></div>
       <div class="wk-tmr" id="lvMemoL"><span>메모</span><input id="lvMemo" maxlength="40" data-ime="ko" autocomplete="off" aria-label="휴가 메모"></div>
     </div>
     <p class="err" id="chipErr" hidden></p>
@@ -166,11 +168,11 @@
 </div>
 <datalist id="memList"></datalist>
 <div class="toast" id="toast"></div>
-<script src="js/common.js?v=20261212z"></script>
-<script src="js/opslib.js?v=20261212z"></script>
-<script src="document/js/datebox.js?v=20261212z"></script>
-<script src="js/workmem.js?v=20261212z"></script>
-<script src="js/work.js?v=20261212z"></script>
-<script src="js/menu.js?v=20261212z"></script>
+<script src="js/common.js?v=20261212zd"></script>
+<script src="js/opslib.js?v=20261212zd"></script>
+<script src="document/js/datebox.js?v=20261212zd"></script>
+<script src="js/workmem.js?v=20261212zd"></script>
+<script src="js/work.js?v=20261212zd"></script>
+<script src="js/menu.js?v=20261212zd"></script>
 </body>
 </html>
