@@ -1,4 +1,4 @@
-/* 카페 메뉴 (2026-12-11 · cafe.html · js/cafe.js) — 기본 모양(머리줄 · 상자 · 단추)은 css/prep.css · 여기는 이 화면의 자리와 목록 모양만 */
+/* 식음 메뉴 (2026-12-11 · fnb.html · js/cafe.js · 2026-12-12 카페 메뉴에서 이름을 바꿈) — 기본 모양(머리줄 · 상자 · 단추)은 css/prep.css · 여기는 이 화면의 자리와 목록 모양만 */
 main.cafe-main{display:block;max-width:1280px}
 .save-st{font:400 var(--fs-12) var(--sans);color:var(--muted);margin-left:auto}
 .save-st:empty{display:none}
@@ -73,7 +73,11 @@ main.cafe-main{display:block;max-width:1280px}
 .cf-off li{padding:8px 0;border-top:1px solid var(--line);display:flex;align-items:center;gap:10px;font-size:var(--fs-13)}
 .cf-off li > span{flex:1;min-width:0}
 .cf-off small{display:block}
-.pmodal .panel.cf-win.cf-addwin{max-width:380px;--win-top-w:84px}
+/* 카페 관리 창 */
+.pmodal .panel.cf-win.cf-mgr{max-width:420px}
+.cf-mgradd{display:flex;gap:6px;align-items:center;margin:12px 0 0}
+.cf-mgradd .cf-in{flex:1}
+.cf-mgrh{margin:16px 0 2px;font:600 var(--fs-13) var(--sans);color:var(--muted)}
 /* 불러오는 동안 — 실제 상자 틀 안의 막대 */
 .cf-skl.sy-skel{display:block}
 .cf-skl .cf-c h3 .sy-skel-b{flex:none}
