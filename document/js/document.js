@@ -2255,7 +2255,7 @@
     if(hasWork() && !confirm("지금 작성 중인 내용을 지우고 새로 시작할까요?")) return;
     document.getElementById("f-raw").value = "";
     document.getElementById("start-err").innerHTML = "";
-    curReq = null; intakeMail = ""; paintReqPick(); paintReqInfo(); document.getElementById("mail-to").value = "";   // 새 문서: 고른 고객 요청 · 넘어온 이메일도 비움
+    curReq = null; intakeMail = ""; prevMailTo = ""; paintReqPick(); paintReqInfo(); document.getElementById("mail-to").value = "";   // 새 문서: 고른 고객 요청 · 넘어온 이메일도 비움
     if(reqItems !== null){ renderReqList(); loadReqs(); }
     document.getElementById("sh-search").value = ""; renderStartHist();   // 발급 내역에서 찾기: 이 브라우저의 사본으로 먼저 · 서버에서 받으면 다시 (2026-12-03)
     flushHistory().then(loadHistory);
@@ -2309,7 +2309,7 @@
     useIssue(h, "revise", true);   // 시작 창을 열 때 이미 물었음
   });
   function startBlank(){
-    curReq = null; paintReqInfo();
+    curReq = null; prevMailTo = ""; paintReqInfo();
     defaultState();
     editMode = "create";
     setMailReady(false);
@@ -2426,7 +2426,7 @@
   document.getElementById("send-ok").addEventListener("click", doSend);
   document.getElementById("send-cancel").addEventListener("click", closeSend);
   document.addEventListener("keydown", function(e){ if(e.key === "Escape" && !elSend.hidden){ e.stopPropagation(); closeSend(); } }, true);
-  function openMail(){ paintMailFiles(); mailDoc = null; mailFill(); var mt = document.getElementById("mail-to"); if(curReq && curReq.email) mt.value = curReq.email; else if(intakeMail && !mt.value.trim()) mt.value = intakeMail; elMail.hidden = false; paintSteps(); document.getElementById("mail-subject").focus(); }
+  function openMail(){ paintMailFiles(); mailDoc = null; mailFill(); var mt = document.getElementById("mail-to"); if(prevMailTo && !mt.value.trim()) mt.value = prevMailTo; else if(curReq && curReq.email && !prevMailTo) mt.value = curReq.email; else if(intakeMail && !mt.value.trim()) mt.value = intakeMail; elMail.hidden = false; paintSteps(); document.getElementById("mail-subject").focus(); }
   function closeMail(){ elMail.hidden = true; paintSteps(); }
   document.getElementById("open-mail").addEventListener("click", openMail);
   // 메일 문구 버튼은 출력한 뒤에만 (닫은 메일 창을 다시 열 때). 새 문서를 시작하면 다시 숨김
@@ -2547,6 +2547,7 @@
       files: files, snapshot: JSON.parse(JSON.stringify(state)) };
     if(bothRun) h.pair = bothRun;   // 견적서 · 거래명세서를 한 번에 발급: 두 줄이 같은 짝 번호 (발급 내역에 「함께 발급」)
     if(fromOther) h.from = fromOther;   // 어느 발급의 내용으로 만들었는지 (발급 내역에 「다른 문서 내용으로 발급」)
+    if(curReq && curReq.id) h.snapshot.reqId = curReq.id;   // 고객 견적 요청으로 만든 문서: 다시 불러와도(재발행 · 수정발행) 그 신청 내역 · 받는 메일이 따라오게 (2026-12-12 · restoreIssue)
     if(intakeLink && intakeLink.recId) h.snapshot.intakeRec = intakeLink.recId;   // 단체 예약 ID: 단체 화면 견적서 버튼 ✓ · 발급 내역 찾기 (2026-11-21)
     if(meta && meta.kind === "revise") setIssueMeta({ kind:"revise", parent: h.id, label: histLabel(h), doc: h.doc });   // 또 고쳐 출력하면 이번 것의 수정발행
     else if(!(fromOther && state.docBoth)) setIssueMeta(null);
@@ -2958,7 +2959,12 @@
     editMode = "edit";
     setMailReady(false);
     document.getElementById("parseinfo").innerHTML = "";
+    // 고객 견적 요청으로 만든 문서면 그 신청 내역을 다시 보임 · 메일 받는 사람도 그때 주소로 (2026-12-12 운영팀 「두 번째부터 신청 내역이 안 보인다」)
     curReq = null; paintReqInfo();
+    var lastMail = h.mails && h.mails.length ? h.mails[h.mails.length - 1].to : "";
+    prevMailTo = lastMail || ""; document.getElementById("mail-to").value = "";
+    var back = function(){ if(curReq) return; curReq = reqOfIssue(h); if(curReq){ state.reqId = curReq.id; paintReqInfo(); } };
+    if(reqItems !== null) back(); else loadReqs().then(back);
     closeStart(); closeHistory(); closeMail();
     paint(); status("");
     setEditOpen(false);
@@ -3123,7 +3129,17 @@
   //  · (「붙여넣기 없이 초안으로 시작」 버튼은 2026-11-23에 없앰 — 고객 요청은 늘 예약 정보를 붙여넣어 만듦)
   // 출력하면 요청 상태 「완료」(끝난 요청 · 2026-11-23 · 예전엔 「출력」), 출력 없이 끝내려면 「끝난 요청으로」. 메일 받는 사람 = 고객이 적은 이메일
   var REQ_PAGE = new URL("request.html", location.href).href.split(/[?#]/)[0];   // 고객에게 보내는 주소 = 지금 사이트의 document/request.html (사이트 주소가 바뀌어도 그대로)
-  var reqItems = null, curReq = null;
+  var reqItems = null, curReq = null, prevMailTo = "";   // prevMailTo = 불러온 발급에 앞서 메일을 보낸 주소 (있으면 그 주소가 먼저)
+  // 그 발급이 어느 고객 견적 요청으로 만든 것인지: 발급에 적힌 요청 번호(reqId) → 없으면(예전 발급) 수신 · 담당자가 같은 요청 가운데 방문일이 같은 것, 그것도 없으면 하나뿐일 때만
+  function reqOfIssue(h){
+    if(!reqItems) return null;
+    var s = h.snapshot || {}, sq = function(v){ return String(v || "").replace(/\s/g, ""); };
+    if(s.reqId) return reqItems.filter(function(r){ return r.id === s.reqId; })[0] || null;
+    var org = sq(s.client || h.client), mgr = sq(s.clientMgr).replace(/(담당자)?님$/, ""); if(!org) return null;
+    var hit = reqItems.filter(function(r){ return sq(r.org) === org && (!mgr || sq(r.name) === mgr); });
+    var day = hit.filter(function(r){ return r.date && r.date === dateOnly(s.useDate || h.useDate); });
+    return day[0] || (hit.length === 1 ? hit[0] : null);
+  }
   function reqErrText(e){
     var c = e && e.code;
     if(c === "bad_key") return "로그인 정보를 확인할 수 없습니다. 첫 화면에서 다시 로그인해 주세요.";
