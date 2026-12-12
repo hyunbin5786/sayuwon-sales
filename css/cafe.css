@@ -60,6 +60,7 @@ main.cafe-main{display:block;max-width:1280px}
 .cf-er .sy-drag{grid-row:1 / span 2;align-self:center}
 .cf-er.o-n .cf-in:not(:placeholder-shown),.cf-er.o-p .f-price,.cf-er.o-e .f-en,.cf-er.o-d .f-desc,.cf-er.o-g .f-tags,.cf-er.o-t .f-temp{background:var(--fill)}
 .cf-er.o-x .f-name{background:var(--amber-soft)}
+.cf-er.o-c .f-price{background:var(--red-soft);border-color:var(--alert)}
 .cf-er .f-price{text-align:right;font-variant-numeric:tabular-nums}
 .cf-er .f-desc{grid-column:2 / -1}
 .cf-er .sy-sel{min-width:0;width:100%}
