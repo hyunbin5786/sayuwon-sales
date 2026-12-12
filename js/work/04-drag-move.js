@@ -81,6 +81,11 @@
   const OFFK='휴무';
   const lvReal = () => { const k=$('#lvKind').value; return k && k!==OFFK ? k : ''; };
   const chipHome = (n, d) => { const P=mpos(), ok=id=>P.some(p=>p.id===id), r=((W && W.rules)||{})[n], by=r ? byOf(r, ok) : {}, v=opsWmPos(WM(), teamH, n); return by[dowOf(d)] || (r && ok(r.pos) ? r.pos : '') || (ok(v) ? v : ''); };
+  //  2열의 회색(휴무) 이름 누르기 = 바로 근무로 (2026-12-12 운영팀 「2열에서는 휴무인 사람을 누르면 근무로 바꿀 수 있도록」): 확인 창 → 자기 구분(chipHome)으로 넣음 · 휴가(연차 · 출장 …)인 사람은 예전처럼 이름표 창
+  async function offToWork(c){ const d=c.dataset.day, n=c.dataset.s, home=chipHome(n, d);
+    if(!home){ toast('기본 구분이 없어 근무로 넣을 수 없습니다. 멤버관리에서 기본 구분을 정해 주세요.'); return; }
+    if(!(await ask(`${show(n)} 님을 ${md(d)} ${posName(home)} 근무로 바꿀까요?`, '근무로 바꾸기'))) return;
+    edit(h=>mvApply(h, {day:d, pos:''}, {day:d, pos:home}, n, false), mvWhat({day:d, pos:'', s:n}, {day:d, pos:home}, false), {mv:mvRec({day:d, pos:''}, {day:d, pos:home}, n)}); }
   let chipCur=null, chipBase='', chipLv=null, chipHasT=false, chipWasOff=false;
   const chipSel = k => $(`#chipTimes [data-chipt="${k}"]`);
   let chipDef={in:'', out:''};   // 그 사람의 기본(근태 설정 → 기본) — 드롭다운에 처음부터 골라져 있고, 그대로면 「기본」(비움)으로 봄 (2026-12-05)
