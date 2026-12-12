@@ -103,6 +103,11 @@ if(window.parent!==window && location.hash==='#catalog') location.replace('docum
       <div class="cal-f"><span class="cal-fl">사번 *</span><input id="mEmp" inputmode="numeric" maxlength="20"></div>
       <div class="cal-f"><span class="cal-fl">연락처</span><input id="mPhone" type="tel" data-tel inputmode="tel" placeholder="010-0000-0000" maxlength="20"></div>
       <div class="cal-f"><span class="cal-fl">팀</span><select class="sy-sel" id="mAddTeam" aria-label="팀"></select></div>
+      <div id="mAddWm">
+        <div class="cal-f"><span class="cal-fl">기본 구분</span><select class="sy-sel" id="mAddPos" aria-label="기본 구분"></select></div>
+        <div class="cal-f"><span class="cal-fl">근무유형</span><select class="sy-sel" id="mAddType" aria-label="근무유형"></select></div>
+        <div class="cal-f"><span class="cal-fl">근무 요일</span><span class="wm-dows" id="mAddDays"></span></div>
+      </div>
       <p class="err" id="mAddErr"></p>
       <div class="cm-btns win-top"><button class="btn-sm primary" type="submit">추가</button></div>
     </form>

@@ -12,7 +12,7 @@
   let host=null, hostCb=null, hostErr=null, api=null, D=null, base='', names=[], teamH=null, POS=[], only='', tf='', tfSet=false, items=[];
   const posName=id=>(POS.find(p=>p.id===id)||{}).name||'';
   const tdOf=n=>opsWmTeamDays({teamDays:D.teamDays, teamOff:D.teamOff}, teamH, n);
-  const clean=()=>{ const by={}; Object.keys(D.by).sort().forEach(n=>{ const o=D.by[n], x={}; if(o.pos) x.pos=o.pos; if(o.type) x.type=o.type; if(Array.isArray(o.days) && (o.days.length<7 || tdOf(n))) x.days=o.days.slice().sort();   /* 팀 기본 요일이 있는 사람은 「모든 요일」도 자기 값으로 남김 */ if(Object.keys(x).length) by[n]=x; });
+  const clean=()=>{ const by={}; Object.keys(D.by).sort().forEach(n=>{ const o=D.by[n], x={}; if(o.pos) x.pos=o.pos; if(o.type) x.type=o.type; if(Array.isArray(o.days)) x.days=o.days.slice().sort();   /* 사람이 정한 요일은 팀 기본 · 모든 요일과 같아도 자기 값으로 남김 (2026-12-12 운영팀 「계약서대로 적는 것 · 팀 기본을 바꿔도 이 사람 것은 안 바뀌게」) */ if(Object.keys(x).length) by[n]=x; });
     const tp={}; Object.keys(D.teamPos).sort().forEach(k=>{ if(D.teamPos[k]) tp[k]=D.teamPos[k]; });
     const to={}; Object.keys(D.teamOff).sort().forEach(k=>{ if(D.teamOff[k]) to[k]=1; });   // 근무표에 넣지 않는 팀 (2026-12-10 · js/opslib.js opsWmOff)
     const tt={}; Object.keys(D.teamType).sort().forEach(k=>{ if(D.teamType[k]) tt[k]=D.teamType[k]; });
@@ -79,9 +79,9 @@
   const IN='#wmWin,[data-wmhost]';
   document.addEventListener('change', e=>{ const t=e.target; if(!D || !t.closest || !t.closest(IN)) return; const d=t.dataset;
     if(d.wmtf!=null){ tf=t.value; const b=R().querySelector('[data-wmbody]'); if(b) b.innerHTML=memRows(); return; }
-    if(d.wmpos!=null){ rowOf(d.wmpos).pos=t.value; }
-    else if(d.wmtype!=null){ rowOf(d.wmtype).type=t.value; }
-    else if(d.wmday!=null){ const [n, w]=d.wmday.split('|'), o=rowOf(n), S=new Set(Array.isArray(o.days) ? o.days : (tdOf(n)||DOWS)); if(t.checked) S.add(+w); else S.delete(+w); o.days=[...S]; if(opsWmDaysSame(o.days, tdOf(n))) delete o.days; }
+    if(d.wmpos!=null){ rowOf(d.wmpos).pos=t.value || opsWmTeamPos(D, teamH, d.wmpos); }   // 팀 기본과 같은 것을 골라도 그 값을 자기 값으로 (2026-12-12 · 팀 기본을 나중에 바꿔도 이 사람 것은 그대로)
+    else if(d.wmtype!=null){ rowOf(d.wmtype).type=t.value || opsWmTeamType(D, teamH, d.wmtype); }
+    else if(d.wmday!=null){ const [n, w]=d.wmday.split('|'), o=rowOf(n), S=new Set(Array.isArray(o.days) ? o.days : (tdOf(n)||DOWS)); if(t.checked) S.add(+w); else S.delete(+w); o.days=[...S]; }
     else if(d.wmteam!=null){ if(t.value==='__off'){ D.teamOff[d.wmteam]=1; D.teamPos[d.wmteam]=''; } else { delete D.teamOff[d.wmteam]; D.teamPos[d.wmteam]=t.value; } paint('team'); const b=R().querySelector('[data-wmbody]'); if(b) b.innerHTML=memRows(); }
     else if(d.wmtty!=null){ D.teamType[d.wmtty]=t.value; const b=R().querySelector('[data-wmbody]'); if(b) b.innerHTML=memRows(); }
     else if(d.wmtday!=null){ const [id, w]=d.wmtday.split('|'), S=new Set(Array.isArray(D.teamDays[id]) ? D.teamDays[id] : DOWS); if(t.checked) S.add(+w); else S.delete(+w); D.teamDays[id]=[...S]; const b=R().querySelector('[data-wmbody]'); if(b) b.innerHTML=memRows(); }
@@ -116,7 +116,7 @@
   //  한 사람의 근무 기본만 바로 저장 (멤버관리 표 — 고르면 바로 저장 · 2026-12-12): fn(그 사람 값) 으로 고침 · 최신 줄을 받아 그 사람만 바꿔 저장 · 끝나면 'sy-wm' · 돌려줌 = 저장한 근무 기본
   async function setOne(name, fn){ const who=SY.user()||{};
     try{ const j=await SY.list(), L=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]), it=L.find(x=>x.id===OPS_WM_ID && !x.deleted), h=hOf(L, OPS_WM_ID)||{}, now=new Date().toISOString();
-      const o={...((h.by||{})[name]||{})}; fn(o); const x={}; if(o.pos) x.pos=o.pos; if(o.type) x.type=o.type; if(Array.isArray(o.days) && (o.days.length<7 || opsWmTeamDays(h, hOf(L, OPS_TEAM_ID), name))) x.days=o.days.slice().sort();
+      const o={...((h.by||{})[name]||{})}; fn(o); const x={}; if(o.pos) x.pos=o.pos; if(o.type) x.type=o.type; if(Array.isArray(o.days)) x.days=o.days.slice().sort();
       h.by={...(h.by||{})}; if(Object.keys(x).length) h.by[name]=x; else delete h.by[name];
       h.log=[...(h.log||[]), {at:now, by:who.name||'', what:`근무 기본 저장 · 멤버 1명`}].slice(-200);
       const item={...(it||{}), id:OPS_WM_ID, callType:(it && it.callType)||OPS_WM_CT, saved:(it && it.saved)||now, takenBy:(it && it.takenBy)||who.name||'', owner:'', summary:'근무 기본 (구분 · 근무유형)', history:JSON.stringify(h)};
