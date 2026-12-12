@@ -1109,7 +1109,7 @@ async function weather(env) {
 // ---------- 견적서 메일 보내기 (2026-12-12 · api 37 · 동작 mailSend · 로그인한 사람만) ----------
 //  견적서 화면의 「메일 보내기」: 회사 메일 서버(SMTP · 587 · STARTTLS)에 붙어 공용 주소에서 고객에게 보냄 — 받는 사람 + 숨은 참조로 공용 주소에도 한 통(보낸 사본)
 //  비밀 값(Cloudflare › Settings › Variables and Secrets · Type = Secret): MAIL_USER = 메일 주소(로그인 아이디이자 보내는 주소) · MAIL_PASS = 그 메일의 비밀번호. 둘 중 하나라도 없으면 「메일 설정이 아직 안 됐습니다」
-//  테스트 서버(TEST_SYNC_KEY 가 있는 서버)는 받는 주소가 무엇이든 공용 주소로만 보냄 (제목 앞 [테스트] · 본문 맨 위에 원래 받는 주소) — 시험하다가 고객에게 나가지 않게
+//  테스트 서버(TEST_SYNC_KEY 가 있는 서버)도 받는 사람에게 실제로 보냄 (2026-12-12 api 38 운영팀 「테스트 사이트에서 고객에게 갈 수 있도록」 · 그 전에는 공용 주소로만) — 제목 앞에 [테스트] 만 붙음
 //  가짜 DB(js/devcf.js · env.MOCK)는 브라우저 안이라 소켓이 없음 → 메일 글만 만들고(globalThis.SY_MAIL_LAST 로 들여다봄) 보낸 것처럼 답함
 //  첨부는 화면이 base64 를 76자마다 줄바꿈해 보냄 (서버는 그대로 흘려보내기만 — 큰 글을 다시 자르지 않음) · 보낸 기록은 그 발급 내역(quote_history data)의 mails 에 한 줄씩 (새 표 · 새 칸 없음)
 const MAIL_HOST = 'smtp.whoisworks.com', MAIL_PORT = 587, MAIL_MAX = 14 * 1024 * 1024, MAIL_WAIT = 25000;   // 첨부 base64 모두 더해 14MB 글자(파일로는 10MB 쯤)까지
@@ -1178,18 +1178,18 @@ async function mailSend(env, req) {
   if (!mock && (!env.MAIL_USER || !env.MAIL_PASS)) throw fail('메일 설정이 아직 안 됐습니다');
   const from = mock ? 'mock@example.com' : String(env.MAIL_USER).trim();
   if (!MAIL_ADDR.test(from)) throw fail('메일 설정이 아직 안 됐습니다');
-  const m = { from, fromName: '사유원', to: test ? [from] : to, subject: (test ? '[테스트] ' : '') + subject, files,
-    text: (test ? '(테스트 서버에서 보낸 메일입니다 · 원래 받는 주소: ' + to.join(', ') + ')\n\n' : '') + text };
+  const m = { from, fromName: '사유원', to, subject: (test ? '[테스트] ' : '') + subject, files,
+    text };
   const parts = mailBuild(m);
   if (mock) globalThis.SY_MAIL_LAST = { rcpt: [...new Set([...to, from])], head: parts[0], files: parts.filter((p, i) => i && p.length < 2000) };
-  else await smtpSend(env, from, test ? [from] : [...new Set([...to, from])], parts);   // 받는 사람 + 숨은 참조로 공용 주소 (머리줄에는 적지 않음)
+  else await smtpSend(env, from, [...new Set([...to, from])], parts);   // 받는 사람 + 숨은 참조로 공용 주소 (머리줄에는 적지 않음)
   // 보낸 기록: 그 발급 내역 줄의 mails 에 한 줄 (보내기에 성공했을 때만 여기까지 옴)
   const at = iso(), rec = { at, to: to.join(', '), by: who }; let logged = 0;
   for (const id of (Array.isArray(req.ids) ? req.ids : []).slice(0, 4)) { try {
     const row = await q(env, 'SELECT data FROM quote_history WHERE id=?', String(id)).first(); if (!row) continue;
     const h = JSON.parse(row.data); h.mails = (Array.isArray(h.mails) ? h.mails : []).concat([rec]);
     await q(env, 'UPDATE quote_history SET data=? WHERE id=?', JSON.stringify(h), String(id)).run(); logged++; } catch (x) {} }
-  return { ok: true, ...rec, logged, ...(test ? { test: true } : {}), ...(mock ? { fake: true } : {}), api: 37 };
+  return { ok: true, ...rec, logged, ...(test ? { test: true } : {}), ...(mock ? { fake: true } : {}), api: 38 };
 }
 
 // ---------- 요청 하나 처리 (예전 Apps Script 의 doPost 와 같은 순서) ----------
@@ -1286,7 +1286,7 @@ export default {
     if (request.method === 'GET') {
       // 2026-11-23: /file/<id>/<보이는 이름> 도 받음 — 브라우저는 탭 제목 · 저장 이름을 주소 끝에서 가져가므로 화면에 보이는 이름을 주소 끝에 붙임 (뒤 이름은 무시하고 id 로 찾음)
       const m = url.pathname.match(/^\/file\/([a-zA-Z0-9_-]{8,80})(?:\/[^/]*)?$/);
-      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 37, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}), ...(env.MAIL_USER && env.MAIL_PASS ? { mail: true } : {}), ...(env.KMA_KEY ? { kma: true } : {}), ...(env.NAVER_ID && env.NAVER_SECRET ? { naver: true } : {}) });   // api 37 = 견적서 메일 보내기(mailSend · mail 은 메일 비밀 값이 들어 있을 때만 보임 · 2026-12-12) · api 33 = upload 가 파워포인트(ppt · pptx)도 받음 (예약 메모 첨부 · 2026-12-10) · api 26 = 새 사유원 기사 찾기(pressNews · pressNewsScan · pressNewsSet · scheduled 에 하루 한 번 · naver 는 네이버 열쇠가 들어 있을 때만 보임 · 2026-12-07) · api 25 = 기자 리스트에 사유원 기사 목록(arts) 칸 (2026-12-07) · api 24 = 기자 리스트에 기사 구분(beat) · 근거 기사(beatsrc) 칸 · pressSave 는 beat 를 보낸 줄만 바꿈 · mirror 가 없는 칸을 빈 값으로 (2026-12-05) · api 23 = 날씨(weather)의 시 · 도마다 시간당 최대 강수 pm (2026-12-05) · api 22 =로그인을 이름 + 전화번호로(login 이 id 를 받고 사번을 돌려줌 · 사번도 그대로) · 멤버 조회(memberDir)는 로그인한 사람만 (2026-12-04) · api 21 = 멤버 조회(memberDir · 로그인 없이 · 사번 없음) · api 20 = 날씨에 기상특보(warn) · api 19 = 첫 화면 날씨(weather · 기상청 · 로그인 없이 · 2026-12-03 · kma 는 기상청 열쇠가 들어 있을 때만 보임) / api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
+      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 38, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}), ...(env.MAIL_USER && env.MAIL_PASS ? { mail: true } : {}), ...(env.KMA_KEY ? { kma: true } : {}), ...(env.NAVER_ID && env.NAVER_SECRET ? { naver: true } : {}) });   // api 38 = 테스트 서버도 메일을 받는 사람에게 실제로 보냄(제목 앞 [테스트] 만 · 2026-12-12) · api 37 = 견적서 메일 보내기(mailSend · mail 은 메일 비밀 값이 들어 있을 때만 보임 · 2026-12-12) · api 33 = upload 가 파워포인트(ppt · pptx)도 받음 (예약 메모 첨부 · 2026-12-10) · api 26 = 새 사유원 기사 찾기(pressNews · pressNewsScan · pressNewsSet · scheduled 에 하루 한 번 · naver 는 네이버 열쇠가 들어 있을 때만 보임 · 2026-12-07) · api 25 = 기자 리스트에 사유원 기사 목록(arts) 칸 (2026-12-07) · api 24 = 기자 리스트에 기사 구분(beat) · 근거 기사(beatsrc) 칸 · pressSave 는 beat 를 보낸 줄만 바꿈 · mirror 가 없는 칸을 빈 값으로 (2026-12-05) · api 23 = 날씨(weather)의 시 · 도마다 시간당 최대 강수 pm (2026-12-05) · api 22 =로그인을 이름 + 전화번호로(login 이 id 를 받고 사번을 돌려줌 · 사번도 그대로) · 멤버 조회(memberDir)는 로그인한 사람만 (2026-12-04) · api 21 = 멤버 조회(memberDir · 로그인 없이 · 사번 없음) · api 20 = 날씨에 기상특보(warn) · api 19 = 첫 화면 날씨(weather · 기상청 · 로그인 없이 · 2026-12-03 · kma 는 기상청 열쇠가 들어 있을 때만 보임) / api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
       const f = await readFile(env, m[1]);
       if (!f || f.kind !== 'doc') return new Response('파일이 없습니다', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
       const bin = atob(f.data), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);

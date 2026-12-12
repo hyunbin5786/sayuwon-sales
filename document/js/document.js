@@ -2395,7 +2395,7 @@
     mailMsg("");
     document.getElementById("send-list").innerHTML = "<dt>받는 사람</dt><dd>" + to.map(esc).join("<br>") + "</dd><dt>제목</dt><dd>" + esc(subj) + "</dd><dt>첨부</dt><dd>" + mailFiles.map(function(f){ return esc(f.name); }).join("<br>") + "</dd>";
     var note = document.getElementById("send-note"), db = typeof SY_DB_NAME === "string" ? SY_DB_NAME : "";
-    note.textContent = db === "시험용 가짜 DB" ? "시험용 가짜 DB — 실제로는 보내지 않습니다." : db === "테스트 DB" ? "테스트 사이트 — 고객에게 가지 않고 공용 메일로만 갑니다." : "";
+    note.textContent = db === "시험용 가짜 DB" ? "시험용 가짜 DB — 실제로는 보내지 않습니다." : db === "테스트 DB" ? "테스트 사이트 — 받는 사람에게 실제로 갑니다 (제목 앞에 [테스트])." : "";
     note.hidden = !note.textContent;
     elSend.hidden = false; document.getElementById("send-ok").focus();
   }
@@ -2415,7 +2415,7 @@
       histList = histList.map(add); writeArr(HIST_CACHE, histList.slice(0, 300));
       histPending = histPending.map(add); writeArr(HIST_PENDING, histPending);   // 아직 서버에 못 올린 발급이면 기록을 같이 실어 올림
       if(!elHist.hidden) renderHistory();
-      mailMsg(res.fake ? "보낸 것으로 기록했습니다 (시험용 가짜 DB — 실제로는 보내지 않음)." : res.test ? "테스트 메일을 공용 메일로 보냈습니다 (고객에게는 가지 않음)." : "메일을 보냈습니다 · " + rec.to, "ok");
+      mailMsg(res.fake ? "보낸 것으로 기록했습니다 (시험용 가짜 DB — 실제로는 보내지 않음)." : "메일을 보냈습니다 · " + rec.to, "ok");
     } catch(e){
       var c = String((e && e.message) || e || "");
       mailMsg(c === "bad_action" ? "서버가 아직 메일 보내기를 지원하지 않습니다. 복사해서 웹메일로 보내 주세요." : /Failed to fetch|NetworkError|Load failed/i.test(c) ? "서버에 연결하지 못했습니다. 잠시 뒤 다시 보내 주세요." : "메일을 보내지 못했습니다 — " + c, "err");
