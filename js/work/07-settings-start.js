@@ -17,8 +17,8 @@
   const upBtn = (k, i) => i ? `<button type="button" class="wk-x" data-up="${k}" data-i="${i}" title="위로" aria-label="위로">↑</button>` : `<span class="wk-x"></span>`;
   const wmPos = () => { if(window.SY_WM && SY_WM.setPos && cd) SY_WM.setPos(cd.pos.map(p=>({id:p.id, name:String(p.name||'').trim()})).filter(p=>p.name)); };   // 고치는 중인 구분을 팀 기본 구분 · 멤버 근무유형의 고르기에 바로
   function cfgDraw(){ const P=cd.pos; wmPos();
-    $('#cfgPos').innerHTML = P.map((p,i)=>`<li><input data-cp="${i}" value="${esc(p.name)}" data-ime="ko" maxlength="16">${upBtn('pos', i)}<button type="button" class="wk-x" data-del="pos" data-i="${i}" title="빼기" aria-label="${esc(p.name)} 빼기">×</button></li>`).join('');
-    $('#cfgWhy').innerHTML = cd.reasons.map((r,i)=>`<li><input data-cw="${i}" value="${esc(r)}" data-ime="ko" maxlength="30">${upBtn('reasons', i)}<button type="button" class="wk-x" data-del="reasons" data-i="${i}" title="빼기" aria-label="${esc(r)} 빼기">×</button></li>`).join('');
+    $('#cfgPos').innerHTML = P.map((p,i)=>`<li data-i="${i}">${SY.dragHandle()}<input data-cp="${i}" value="${esc(p.name)}" data-ime="ko" maxlength="16"><button type="button" class="wk-x" data-del="pos" data-i="${i}" title="빼기" aria-label="${esc(p.name)} 빼기">×</button></li>`).join('');
+    $('#cfgWhy').innerHTML = cd.reasons.map((r,i)=>`<li data-i="${i}">${SY.dragHandle()}<input data-cw="${i}" value="${esc(r)}" data-ime="ko" maxlength="30"><button type="button" class="wk-x" data-del="reasons" data-i="${i}" title="빼기" aria-label="${esc(r)} 빼기">×</button></li>`).join('');
     cfgDirty(); }
   $('#cfgModal').addEventListener('input', e=>{ const t=e.target, d=t.dataset; if(!cd) return;
     if(t.id==='defIn') cd.attIn=t.value; else if(t.id==='defOut') cd.attOut=t.value; else if(d.cp!=null) cd.pos[+d.cp].name=t.value; else if(d.cw!=null) cd.reasons[+d.cw]=t.value; else return; cfgDirty(); });
@@ -26,6 +26,8 @@
   $('#cfgModal').addEventListener('click', e=>{ const u=e.target.closest('[data-up]'), x=e.target.closest('[data-del]'); if(!cd) return;
     if(u){ const L=cd[u.dataset.up], i=+u.dataset.i; [L[i-1], L[i]]=[L[i], L[i-1]]; cfgDraw(); }
     if(x){ cd[x.dataset.del].splice(+x.dataset.i, 1); cfgDraw(); } });
+  //  순서 바꾸기 = 끌어서 (2026-12-12 운영팀 「버튼이 아니라 · 우리가 쓰던 ui 로」 · 헌법 스물셋 SY.sortable) — 구분 · 변경 사유 둘 다 · 「저장」을 눌러야 저장(노란 점)
+  [['#cfgPos', 'pos'], ['#cfgWhy', 'reasons']].forEach(([q, k])=>SY.sortable($(q), {item:'li', onEnd:rows=>{ if(!cd) return; const L=cd[k]; cd[k]=rows.map(r=>L[+r.dataset.i]).filter(x=>x!==undefined); cfgDraw(); }}));
   $('#posAddBtn').onclick = () => { const v=$('#posAdd').value.trim(); if(!v) return; if(cd.pos.some(p=>p.name.trim()===v)){ showErr('#cfgErr', '이미 있는 구분입니다.'); return; } showErr('#cfgErr', ''); cd.pos.push({id:'p'+opsId().slice(-6), name:v}); $('#posAdd').value=''; cfgDraw(); };
   $('#posAdd').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); $('#posAddBtn').click(); } });
   $('#whyAddBtn').onclick = () => { const v=$('#whyAdd').value.trim(); if(!v) return; if(!cd.reasons.includes(v)) cd.reasons.push(v); $('#whyAdd').value=''; cfgDraw(); };

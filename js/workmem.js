@@ -12,7 +12,7 @@
   let host=null, hostCb=null, hostErr=null, api=null, D=null, base='', names=[], teamH=null, POS=[], only='', tf='', tfSet=false, items=[];
   const posName=id=>(POS.find(p=>p.id===id)||{}).name||'';
   const tdOf=n=>opsWmTeamDays({teamDays:D.teamDays, teamOff:D.teamOff}, teamH, n);
-  const clean=()=>{ const by={}; Object.keys(D.by).sort().forEach(n=>{ const o=D.by[n], x={}; if(o.pos) x.pos=o.pos; if(o.type) x.type=o.type; if(Array.isArray(o.days)) x.days=o.days.slice().sort();   /* 사람이 정한 요일은 팀 기본 · 모든 요일과 같아도 자기 값으로 남김 (2026-12-12 운영팀 「계약서대로 적는 것 · 팀 기본을 바꿔도 이 사람 것은 안 바뀌게」) */ if(Object.keys(x).length) by[n]=x; });
+  const clean=()=>{ const by={}; Object.keys(D.by).sort().forEach(n=>{ const o=D.by[n], x={}; if(o.off) x.off=1; if(o.pos) x.pos=o.pos; if(o.type) x.type=o.type; if(Array.isArray(o.days)) x.days=o.days.slice().sort();   /* 사람이 정한 요일은 팀 기본 · 모든 요일과 같아도 자기 값으로 남김 (2026-12-12 운영팀 「계약서대로 적는 것 · 팀 기본을 바꿔도 이 사람 것은 안 바뀌게」) */ if(Object.keys(x).length) by[n]=x; });
     const tp={}; Object.keys(D.teamPos).sort().forEach(k=>{ if(D.teamPos[k]) tp[k]=D.teamPos[k]; });
     const to={}; Object.keys(D.teamOff).sort().forEach(k=>{ if(D.teamOff[k]) to[k]=1; });   // 근무표에 넣지 않는 팀 (2026-12-10 · js/opslib.js opsWmOff)
     const tt={}; Object.keys(D.teamType).sort().forEach(k=>{ if(D.teamType[k]) tt[k]=D.teamType[k]; });
@@ -26,12 +26,12 @@
   const opt=(v, cur, lab)=>`<option value="${esc(v)}"${v===cur ? ' selected' : ''}>${esc(lab)}</option>`;
   //  한 사람의 세 칸 (기본 구분 · 근무유형 · 근무 요일) — 이 창의 표와 멤버관리 표(js/portal — SY_WM.cells)가 같이 씀 (2026-12-12 운영팀 「멤버관리에서 근무 기본을 수정」)
   //   o = 그 사람 값 {pos, type, days} · WH = {teamPos, teamOff, teamType, teamDays} · types = 근무유형 목록 · tH = 팀 자료 · P = 구분 목록
-  const cells=(n, o, WH, types, tH, P)=>{ o=o||{}; const pn=id=>(P.find(p=>p.id===id)||{}).name||'', off=opsWmOff(WH, tH, n), tid=opsWmTeamPos(WH, tH, n), tp=pn(tid), pin=!!tp && o.pos===tid, amb=opsWmTeamPosAll(WH, tH, n).map(pn).filter(Boolean), days=Array.isArray(o.days) ? o.days : (opsWmTeamDays(WH, tH, n)||DOWS);
+  const cells=(n, o, WH, types, tH, P)=>{ o=o||{}; const pn=id=>(P.find(p=>p.id===id)||{}).name||'', moff=!!o.off, off=!moff && opsWmOff(WH, tH, n), pv=moff ? '__off' : o.pos||'', tid=opsWmTeamPos(WH, tH, n), tp=pn(tid), pin=!!tp && o.pos===tid, amb=opsWmTeamPosAll(WH, tH, n).map(pn).filter(Boolean), days=Array.isArray(o.days) ? o.days : (opsWmTeamDays(WH, tH, n)||DOWS);
     const TW={...WH, types}, tl=id=>{ const t=types.find(x=>x.id===id); return t ? opsWmTypeLab(t) : ''; }, ttid=opsWmTeamType(TW, tH, n), ttl=tl(ttid), tpin=!!ttl && o.type===ttid, tamb=opsWmTeamTypeAll(TW, tH, n).map(tl).filter(Boolean);   // 근무유형 · 근무 요일도 기본 구분처럼 팀 기본을 따름 (2026-12-12): 값 '' = 팀 기본(그 시간으로 보임) · 요일은 자기 값이 없으면 팀 기본 요일이 체크돼 보임
     return ``
-        + `<td><select class="sy-sel" data-wmpos="${esc(n)}" aria-label="${esc(n)} 기본 구분"${off ? ' disabled' : ''}>${off ? opt('', '', '근무표에 넣지 않음') : (pin ? '' : opt('', o.pos||'', tp ? tp : amb.length>1 ? `정해 주세요 (${amb.join(' · ')})` : '없음')) + P.filter(p=>!tp || pin || p.id!==tid).map(p=>opt(p.id, o.pos||'', p.name)).join('')}</select></td>`   // 2026-12-10 운영팀 「팀 기본 (사무실) 말고 그냥 사무실」: 팀 기본을 따르는 선택지(값 '')는 구분 이름만 · 같은 이름이 두 번 나오지 않게 그 구분의 직접 고르기는 목록에서 뺌(값 · 저장은 그대로) · 이미 그 구분으로 직접 정해 둔 사람(pin)은 그 값 그대로 한 번만
-        + `<td><select class="sy-sel" data-wmtype="${esc(n)}" aria-label="${esc(n)} 근무유형">${tpin ? '' : opt('', o.type||'', ttl ? ttl : tamb.length>1 ? `정해 주세요 (${tamb.join(' · ')})` : '고르기')}${types.filter(t=>!ttl || tpin || t.id!==ttid).map(t=>opt(t.id, o.type||'', opsWmTypeLab(t))).join('')}</select></td>`
-        + `<td><span class="wm-dows">${DOWS.map(w=>`<label class="wm-dw"><input type="checkbox" data-wmday="${esc(n)}|${w}"${days.includes(w) ? ' checked' : ''}><span>${DN[w]}</span></label>`).join('')}</span></td>`; };
+        + `<td><select class="sy-sel" data-wmpos="${esc(n)}" aria-label="${esc(n)} 기본 구분"${off ? ' disabled' : ''}>${off ? opt('', '', '근무표에 넣지 않음') : (pin ? '' : opt('', pv, tp ? tp : amb.length>1 ? `정해 주세요 (${amb.join(' · ')})` : '없음')) + opt('__off', pv, '근무표에 넣지 않음') + P.filter(p=>!tp || pin || p.id!==tid).map(p=>opt(p.id, pv, p.name)).join('')}</select></td>`   // 2026-12-10 운영팀 「팀 기본 (사무실) 말고 그냥 사무실」: 팀 기본을 따르는 선택지(값 '')는 구분 이름만 · 같은 이름이 두 번 나오지 않게 그 구분의 직접 고르기는 목록에서 뺌(값 · 저장은 그대로) · 이미 그 구분으로 직접 정해 둔 사람(pin)은 그 값 그대로 한 번만
+        + `<td><select class="sy-sel" data-wmtype="${esc(n)}" aria-label="${esc(n)} 근무유형"${moff ? ' disabled' : ''}>${tpin ? '' : opt('', o.type||'', ttl ? ttl : tamb.length>1 ? `정해 주세요 (${tamb.join(' · ')})` : '고르기')}${types.filter(t=>!ttl || tpin || t.id!==ttid).map(t=>opt(t.id, o.type||'', opsWmTypeLab(t))).join('')}</select></td>`
+        + `<td><span class="wm-dows">${DOWS.map(w=>`<label class="wm-dw"><input type="checkbox" data-wmday="${esc(n)}|${w}"${days.includes(w) ? ' checked' : ''}${moff ? ' disabled' : ''}><span>${DN[w]}</span></label>`).join('')}</span></td>`; };
   const memRows=()=>{ const L=only ? [only] : names.filter(n=>!tf || (tf==='__none' ? !SY_TEAM.of(teamH, n).length : SY_TEAM.of(teamH, n).includes(tf)));
     return L.length ? L.map(n=>`<tr><td class="wm-n">${esc(n)}</td>${cells(n, D.by[n], D, D.types, teamH, POS)}</tr>`).join('')
       : '<tr><td colspan="4" class="empty">맞는 멤버가 없습니다.</td></tr>'; };
@@ -79,7 +79,7 @@
   const IN='#wmWin,[data-wmhost]';
   document.addEventListener('change', e=>{ const t=e.target; if(!D || !t.closest || !t.closest(IN)) return; const d=t.dataset;
     if(d.wmtf!=null){ tf=t.value; const b=R().querySelector('[data-wmbody]'); if(b) b.innerHTML=memRows(); return; }
-    if(d.wmpos!=null){ rowOf(d.wmpos).pos=t.value || opsWmTeamPos(D, teamH, d.wmpos); }   // 팀 기본과 같은 것을 골라도 그 값을 자기 값으로 (2026-12-12 · 팀 기본을 나중에 바꿔도 이 사람 것은 그대로)
+    if(d.wmpos!=null){ const o=rowOf(d.wmpos); if(t.value==='__off') o.off=1; else { delete o.off; o.pos=t.value || opsWmTeamPos(D, teamH, d.wmpos); } const b=R().querySelector('[data-wmbody]'); if(b) b.innerHTML=memRows(); }   // 「근무표에 넣지 않음」 = 그 사람만 근무표에서 뺌(off · 기본 구분 값은 그대로 둠 · 2026-12-12)   // 팀 기본과 같은 것을 골라도 그 값을 자기 값으로 (2026-12-12 · 팀 기본을 나중에 바꿔도 이 사람 것은 그대로)
     else if(d.wmtype!=null){ rowOf(d.wmtype).type=t.value || opsWmTeamType(D, teamH, d.wmtype); }
     else if(d.wmday!=null){ const [n, w]=d.wmday.split('|'), o=rowOf(n), S=new Set(Array.isArray(o.days) ? o.days : (tdOf(n)||DOWS)); if(t.checked) S.add(+w); else S.delete(+w); o.days=[...S]; }
     else if(d.wmteam!=null){ if(t.value==='__off'){ D.teamOff[d.wmteam]=1; D.teamPos[d.wmteam]=''; } else { delete D.teamOff[d.wmteam]; D.teamPos[d.wmteam]=t.value; } paint('team'); const b=R().querySelector('[data-wmbody]'); if(b) b.innerHTML=memRows(); }
@@ -116,7 +116,7 @@
   //  한 사람의 근무 기본만 바로 저장 (멤버관리 표 — 고르면 바로 저장 · 2026-12-12): fn(그 사람 값) 으로 고침 · 최신 줄을 받아 그 사람만 바꿔 저장 · 끝나면 'sy-wm' · 돌려줌 = 저장한 근무 기본
   async function setOne(name, fn){ const who=SY.user()||{};
     try{ const j=await SY.list(), L=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]), it=L.find(x=>x.id===OPS_WM_ID && !x.deleted), h=hOf(L, OPS_WM_ID)||{}, now=new Date().toISOString();
-      const o={...((h.by||{})[name]||{})}; fn(o); const x={}; if(o.pos) x.pos=o.pos; if(o.type) x.type=o.type; if(Array.isArray(o.days)) x.days=o.days.slice().sort();
+      const o={...((h.by||{})[name]||{})}; fn(o); const x={}; if(o.off) x.off=1; if(o.pos) x.pos=o.pos; if(o.type) x.type=o.type; if(Array.isArray(o.days)) x.days=o.days.slice().sort();
       h.by={...(h.by||{})}; if(Object.keys(x).length) h.by[name]=x; else delete h.by[name];
       h.log=[...(h.log||[]), {at:now, by:who.name||'', what:`근무 기본 저장 · 멤버 1명`}].slice(-200);
       const item={...(it||{}), id:OPS_WM_ID, callType:(it && it.callType)||OPS_WM_CT, saved:(it && it.saved)||now, takenBy:(it && it.takenBy)||who.name||'', owner:'', summary:'근무 기본 (구분 · 근무유형)', history:JSON.stringify(h)};

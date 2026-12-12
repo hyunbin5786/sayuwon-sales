@@ -203,7 +203,7 @@ const wmCells = name => window.SY_WM && SY_WM.cells && wmH ? SY_WM.cells(name, (
 $('#memberList').addEventListener('change', async e=>{ const t=e.target, d=t.dataset||{}; if(d.wmpos==null && d.wmtype==null && d.wmday==null) return; if(!window.SY_WM) return;
   const name = d.wmday!=null ? d.wmday.split('|')[0] : (d.wmpos!=null ? d.wmpos : d.wmtype), v=t.value, on=t.checked, w = d.wmday!=null ? +d.wmday.split('|')[1] : 0;
   t.disabled=true;
-  try{ wmH=await SY_WM.setOne(name, o=>{ if(d.wmpos!=null) o.pos=v || opsWmTeamPos(wmH, teamH, name); else if(d.wmtype!=null) o.type=v || opsWmTeamType(wmH, teamH, name); else {   /* 팀 기본과 같은 것을 골라도 자기 값으로 남김 (2026-12-12) */ const S=new Set(Array.isArray(o.days) ? o.days : (opsWmTeamDays(wmH, teamH, name)||[0,1,2,3,4,5,6])); if(on) S.add(w); else S.delete(w); o.days=[...S]; } }); teamMsg(''); }
+  try{ wmH=await SY_WM.setOne(name, o=>{ if(d.wmpos!=null){ if(v==='__off') o.off=1; else { delete o.off; o.pos=v || opsWmTeamPos(wmH, teamH, name); } } else if(d.wmtype!=null) o.type=v || opsWmTeamType(wmH, teamH, name); else {   /* 팀 기본과 같은 것을 골라도 자기 값으로 남김 (2026-12-12) */ const S=new Set(Array.isArray(o.days) ? o.days : (opsWmTeamDays(wmH, teamH, name)||[0,1,2,3,4,5,6])); if(on) S.add(w); else S.delete(w); o.days=[...S]; } }); teamMsg(''); }
   catch(err){ teamMsg(err.message||'저장하지 못했습니다. 다시 골라 주세요.'); }
   paintMembers(); });
 { let wmT=0; const again=()=>{ if(view!=='members' || !getUser()) return; clearTimeout(wmT); wmT=setTimeout(()=>{ const a=document.activeElement; if(a && a.closest && a.closest('#memberList') && /^(INPUT|SELECT)$/.test(a.tagName) && a.type!=='checkbox') return; teamLoad(); }, 300); };
