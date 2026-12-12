@@ -5,7 +5,7 @@ main.wk-main{display:block;max-width:none}
 @media (min-width:701px){ .wk-panel h2.wk-title{position:sticky;top:var(--wk-hd,0px);z-index:3;background:var(--card);margin:0;padding:4px 0 12px} }
 .wk-nav{display:inline-flex;align-items:center;gap:4px}
 .wk-nav #ymLabel{min-width:118px;text-align:center}
-.wk-mv{width:32px;height:32px;border:1px solid var(--line);border-radius:var(--r-7);background:var(--white);color:var(--ink);font:400 var(--fs-18) var(--sans);line-height:1;cursor:pointer}
+.wk-mv{width:var(--btn-h);height:var(--btn-h);border:1px solid var(--line);border-radius:var(--r-7);background:var(--white);color:var(--ink);font:400 var(--fs-18) var(--sans);line-height:1;cursor:pointer}
 .wk-mv:hover{background:var(--pine-soft)}
 .wk-state{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font:400 var(--fs-12-5) var(--sans);color:var(--muted)}
 .wk-tag{padding:1px 9px;border-radius:var(--r-pill);background:var(--amber-soft);color:var(--amber);font-weight:600;font-size:var(--fs-12)}
@@ -60,10 +60,6 @@ main.wk-main{display:block;max-width:none}
 .wk-rt tr.wk-undone td{color:var(--muted)}
 .wk-logt td:nth-child(3){min-width:150px}
 .wk-logt td:nth-child(4){min-width:80px}
-.wk-lvwho{margin-left:8px}
-.wk-lvimp input[type=checkbox]{width:16px;min-width:0;height:16px;padding:0}
-.wk-lvimp td:first-child,.wk-lvimp th:first-child{width:28px;text-align:center}
-.wk-sumh .right.lv .btn+.btn{margin-left:4px}
 .wk-rt{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
 .wk-rt th{background:var(--pine);color:var(--white);font-weight:600;text-align:left;padding:6px 8px;white-space:nowrap;position:sticky;top:0}
 .wk-rt td{padding:5px 8px;border-bottom:1px solid var(--gray-92);vertical-align:middle}
@@ -108,7 +104,6 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
   .wk-title .right #cfgBtn,.wk-title .right #ruleBtn{display:none}
   .wk-title .right .save-st:empty{display:none}
   .wk-nav{flex:1;justify-content:space-between}
-  .wk-mv{width:40px;height:40px}
   .wk-m{display:flex;flex-direction:column;gap:12px}
   .wk-mine{margin:0;font-size:var(--fs-13);color:var(--muted)}
   .wk-mcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
@@ -192,8 +187,6 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
   .wk-attp{position:static;align-self:start;max-height:100%;overflow-y:auto;box-sizing:border-box}
 }
 /* 그 달 근무 집계 — 출퇴근 상자 안 아래 (2026-12-02 운영팀 「1열과 3열 합치기」 · js/work.js sumPaint · 엑셀 sumXl · 고침 사유 fixListBtn) */
-.wk-sumh{display:flex;align-items:center;gap:8px;margin:18px 0 10px;padding-top:14px;border-top:1px solid var(--line);font:600 var(--fs-15) var(--serif)}
-.wk-sumh .right{margin-left:auto;display:flex;gap:6px}
 .wk-sume{margin:6px 0}
 .wk-sum{width:100%;border-collapse:collapse;font-size:var(--fs-12-5);table-layout:fixed}
 .wk-sum col.c1{width:56px}
@@ -246,7 +239,6 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 @media (max-width:700px){
   .wk-attp{margin-top:10px;border-radius:0;border-left:0;border-right:0;padding:12px 16px}
   .wk-attp .wk-title .right{display:none}
-  .wk-sumh .right{display:none}
   .wk-sum th,.wk-sum td{padding:6px 4px}
   .wk-att th,.wk-att td{padding:6px 4px}
 }
@@ -254,24 +246,12 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-at.lv{background:var(--blue-94);color:var(--blue-38)}
 .wk-chip .wk-ct.lv{color:var(--blue-38);font-weight:600}
 .wk-chip.me .wk-ct.lv{color:var(--white-a75)}
-.wk-lvl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-.wk-lvl li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:6px 4px;border-bottom:1px solid var(--gray-92);font-size:var(--fs-13)}
-.wk-lvl li.me{background:var(--green-96)}
-.wk-lvl li.past{color:var(--muted)}
-.wk-lvl li.hit{background:var(--amber-soft)}
-.wk-lvl .wk-lvdt{flex:none;font-variant-numeric:tabular-nums}
-.wk-lvl b{font-weight:600}
-.wk-lvl .wk-at{margin-left:0}
-.wk-lvl small{color:var(--muted);font-size:var(--fs-12);min-width:0;overflow-wrap:anywhere}
-.wk-lvl .wk-lvbtn{margin-left:auto;display:flex;gap:4px;flex:none}
-.pmodal .panel.wk-lvwin{max-width:420px}
 .wk-lvd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .wk-lvd label[hidden]{display:none}
 .wk-form .dbox{position:relative;display:block}
 .wk-form input.dtxt{cursor:pointer;font-variant-numeric:tabular-nums}
 .wk-form input.dtxt:not([readonly]){cursor:text}
 .wk-form input.dpick{position:absolute;left:0;bottom:0;width:1px!important;height:1px!important;min-height:0!important;opacity:0;pointer-events:none;border:0;padding:0}
-@media (max-width:700px){ .wk-sumh .right.lv{display:flex} }
 /* 근무 집계 창 (2026-12-02 · 수정 기록 옆 「근무 집계」 — 오른쪽 상자에서 옮김) */
 .pmodal .panel.wk-sumwin{max-width:620px}
 .wk-sumbar{justify-content:flex-end;margin:0 0 10px}
@@ -423,3 +403,31 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-pos2 li::before{content:counter(wkpos);flex:none;width:18px;text-align:right;font-size:var(--fs-12);color:var(--muted);font-variant-numeric:tabular-nums}
 .wk-pzg .wk-addrow{margin-top:6px;max-width:calc(50% - 11px);padding-left:22px;box-sizing:border-box}
 @media (max-width:700px){ .wk-teampos .wm-list{grid-template-columns:1fr} .wk-pos2{column-count:1} .wk-pzg .wk-addrow{max-width:none} }
+
+/* 2026-12-12 한 주 보기 (운영팀 「1열에는 한 주만 · 요일과 일자는 고정」 — js/work/03 gridHTML): 맨 위 줄 = 요일 + 날짜(붙어 있음 · 누르면 그날 근무자) · 다른 달에 걸친 날은 옅게(보기만)
+   이름표: 시각 글자 없이 이름만 · 그날만 따로 넣은 시각이면 밑줄(tmd) · 2열 이름 색 = 근무 중 진하게 / 출근 전 · 퇴근 뒤 연하게 */
+.wk-nav #thisW{margin-left:6px}
+.wk-wk thead th{padding:2px}
+.wk-wk thead th .wk-dl i{font-style:normal;font-weight:500;margin-right:5px}
+.wk-g thead th.sel{background:var(--pine)}
+.wk-g thead th.sel .wk-dl{color:var(--white)}
+.wk-g thead th.sel .wk-dl:hover{background:none}
+.wk-g thead th.today{border-left:2px solid var(--pine);border-right:2px solid var(--pine);border-top:2px solid var(--pine)}
+.wk-g thead th.oth .wk-dl{color:var(--muted)}
+.wk-g thead th.oth.sel .wk-dl{color:var(--white)}
+.wk-wk .wk-cell,.wk-wk .wk-oth{height:44px}
+.wk-g td.wk-oth{text-align:center;background:var(--gray-97)}
+.wk-g td.wk-oth.today{background:var(--gray-97)}
+.wk-chip.ro{cursor:default;opacity:.6}
+.wk-g .wk-chip.ro:hover{border-color:var(--line)}
+.wk-chip.tmd,.wk-rosn.tmd{text-decoration:underline;text-underline-offset:3px}
+.wk-rosn.on{background:var(--pine);color:var(--white);font-weight:600}
+.wk-rosn.bef,.wk-rosn.aft{background:var(--card-2);color:var(--muted)}
+.wk-rosn.me.bef,.wk-rosn.me.aft{background:var(--pine-soft);color:var(--pine)}
+.wk-shotbox{position:fixed;left:-99999px;top:0}
+.wk-lvform{margin-top:10px}
+.wk-chipwin .wk-tmr > span{width:52px}
+.wk-lvform .wk-tmr > select,.wk-lvform .wk-tmr > input,.wk-lvform .wk-tmr > .dbox{flex:1;min-width:0;max-width:280px}
+.wk-tmr[hidden],.wk-tmrows[hidden]{display:none}
+@media (max-width:700px){ .wk-lvform .wk-tmr > select,.wk-lvform .wk-tmr > input,.wk-lvform .wk-tmr > .dbox{max-width:none} }
+@media (max-width:700px){ .wk-nav #thisW{margin-left:0;flex:none} }

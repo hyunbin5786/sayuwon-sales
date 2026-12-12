@@ -164,12 +164,15 @@
   $('#gridXl').onclick = async () => { if(!W) return; const b=$('#gridXl'), v=ym; b.disabled=true;
     try{ await Promise.all([loadJs(()=>window.ExcelJS, 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js'), loadJs(()=>window.html2canvas, 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js')]);
       const wb=await gridBook(v); saveBlob(new Blob([await wb.xlsx.writeBuffer()], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), `근무일정표_${v}${tLab().replace(/ /g,'_')}.xlsx`);
-      const el=document.querySelector('.wk-gw'); if(el){
+      //  그림 = 한 달 표 (화면은 한 주만 보이므로 그림을 만들 때만 화면 밖에 한 달 표를 그렸다 지움 · 2026-12-12)
+      const cur=document.querySelector('#body .wk-gw'), box=document.createElement('div'); box.className='wk-shotbox'; box.style.width=Math.max(1100, cur ? cur.offsetWidth : 0)+'px'; box.innerHTML=monthHTML(); document.body.appendChild(box);
+      try{ const el=box.querySelector('.wk-gw');
         const cv=await html2canvas(el, {scale:2, backgroundColor:tok('--white'), windowWidth:Math.max(document.documentElement.clientWidth, el.scrollWidth),
-          onclone:doc=>{ const g=doc.querySelector('.wk-gw'); if(!g) return; g.style.overflow='visible'; g.style.maxHeight='none'; doc.querySelectorAll('.wk-g thead th').forEach(th=>{ th.style.position='static'; }); doc.querySelectorAll('.wk-g .wk-chip').forEach(c=>{ c.style.display='inline-block'; c.style.whiteSpace='nowrap'; });
-            doc.querySelectorAll('.wk-g .today, .wk-g .sel').forEach(x=>x.classList.remove('today', 'sel'));   // 오늘 · 고른 날 표시 없이 (2026-12-03 운영팀 「오늘 날짜가 선택되지는 않아도 돼 · 사람들에게 공유하려고 이미지 보내는 것」)   // 그림 도구가 inline-flex 이름표 안의 작은 글자를 빠뜨림
+          onclone:doc=>{ const g=doc.querySelector('.wk-shotbox .wk-gw'); if(!g) return; g.style.overflow='visible'; g.style.maxHeight='none'; g.querySelectorAll('.wk-g thead th').forEach(th=>{ th.style.position='static'; }); g.querySelectorAll('.wk-g .wk-chip').forEach(c=>{ c.style.display='inline-block'; c.style.whiteSpace='nowrap'; });
+            g.querySelectorAll('.wk-g .today, .wk-g .sel').forEach(x=>x.classList.remove('today', 'sel'));   // 오늘 · 고른 날 표시 없이 (2026-12-03 운영팀 「오늘 날짜가 선택되지는 않아도 돼 · 사람들에게 공유하려고 이미지 보내는 것」)   // 그림 도구가 inline-flex 이름표 안의 작은 글자를 빠뜨림
             const cap=doc.createElement('div'); cap.className='wk-shotcap'; cap.textContent=`${ymLab(v)}${tLab()} 근무일정표`; g.prepend(cap); } });
         saveBlob(await new Promise(ok=>cv.toBlob(ok, 'image/png')), `근무일정표_${v}${tLab().replace(/ /g,'_')}.png`); }
+      finally{ box.remove(); }
       toast('엑셀과 이미지를 내려받았습니다'); }
     catch(e){ toast('내려받지 못했습니다'); } finally{ b.disabled=false; } };
 

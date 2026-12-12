@@ -24,6 +24,7 @@
     { "page": "personal.html", "name": "통화 하나 열기 (박고객)",    "query": "open=mock0003",      "js": "[...document.querySelectorAll('input,textarea')].some(e=>e.value==='박고객')" },
     { "page": "work.html",     "name": "설정 창 열기",              "click": ["#cfgBtn"],          "see": "#cfgModal:not([hidden])" },
     { "page": "work.html",     "name": "근무표 본문이 그려짐",                                        "see": "#body > *" },
+    { "page": "work.html",     "name": "근무일정표: 주 단추 · 이번 주 · 휴가 목록 없음 · 이름표 창에 휴가 칸", "js": "!!document.querySelector('#thisW') && !document.querySelector('#lvAddBtn') && !document.querySelector('#lvBody') && !!document.querySelector('#chipModal #lvKind') && document.querySelector('#prevM').title !== ''" },
     { "page": "accident.html", "name": "사고 목록 열기",            "click": ["#accListBtn"],      "see": "#accListModal:not([hidden])" },
     { "page": "accident.html", "name": "새 접수 시작",              "click": ["#accStartNew"],     "see": "#editModal:not([hidden])" },
     { "page": "lost.html",     "name": "분실물 찾기 칸이 그려짐",                                      "see": "#qKind" },

@@ -84,17 +84,23 @@
     const open=[...document.querySelectorAll('.pmodal')].filter(m=>!m.hidden && m.id!=='askModal').pop(); if(open){ e.preventDefault(); closeM('#'+open.id); } });
 
   // ---------- 누르기 ----------
+  //  그날(YYYY-MM-DD)로 · 그 달(YYYY-MM)로 — 달이 바뀌면 그 달 근무표를 다시 읽음
+  function goDay(d){ const m=d.slice(0,7), ch=m!==ym; ym=m; selDay = d.length>7 ? d : ''; if(ch){ if(loaded) team=pickTeam(); W=wOf(); medit=false; } urlSet(); render(); if(ch) load(); }
   document.addEventListener('click', e=>{ const t=e.target;
     if(t.closest('#makeBtn')){ makeNow(); return; }
     if(t.closest('#cfgBtn')){ cfgOpen(); return; }
     if(t.closest('#wmBtn')){ if(window.SY_WM && wmSee()) SY_WM.open().catch(er=>toast(errMsg(er))); return; }   // 근무 기본 창 (멤버관리와 같은 창 · js/workmem.js)
-    if(t.closest('#prevM') || t.closest('#nextM')){ ym=opsYmAdd(ym, t.closest('#prevM') ? -1 : 1); if(loaded) team=pickTeam(); W=wOf(); medit=false; selDay=''; urlSet(); render(); load(); return; }
+    //  주 단추 (2026-12-12): PC = 고른 날을 7일 앞 · 뒤로(그 주에 오늘이 있으면 오늘) — 달이 바뀌면 그 달 근무표로 · 휴대폰 = 예전대로 달 · 「이번 주」 = 오늘
+    if(t.closest('#prevM') || t.closest('#nextM')){ const k=t.closest('#prevM') ? -1 : 1;
+      if(MOB.matches){ goDay(''+opsYmAdd(ym, k)); return; }
+      const L=weekOf(addD(selDay, 7*k)); goDay(L.includes(today) ? today : L[0]); return; }
+    if(t.closest('#thisW')){ goDay(today); return; }
     const pe=t.closest('[data-posedit]'); if(pe){ pgOpen(+pe.dataset.posedit); return; }
     if(t.closest('#posAddG')){ pgOpen(null); return; }
     const de=t.closest('[data-dayedit]'); if(de){ dayOpen(de.dataset.dayedit); return; }
     { const ck=t.closest('.wk-chip[data-tm]'); if(ck && !t.closest('[data-mdel]')){ if(W) chipOpen(ck); return; } }   // 근무 자리 이름표 누르기 = 그날 출퇴근 시각 창 (2026-12-04 · 끌어 옮기기는 그대로)
-    if(t.closest('.wk-g .wk-chip')) return;   // 휴무 줄 이름표 = 아무것도 안 함 (2026-12-02 밤 · 끌어 놓기만)
-    const sd=t.closest('[data-sel]'); if(sd){ selDay=sd.dataset.sel; render();
+    if(t.closest('.wk-g .wk-chip')) return;   // 다른 달에 걸친 날의 이름표(보기만)
+    const sd=t.closest('[data-sel]'); if(sd){ if(sd.dataset.sel.slice(0,7)!==ym){ goDay(sd.dataset.sel); return; } selDay=sd.dataset.sel; render();
       if(!MOB.matches && !matchMedia('(min-width:1280px)').matches){ const A=$('#attPanel'); if(A.getBoundingClientRect().top>innerHeight*0.6) A.scrollIntoView({behavior:'smooth', block:'start'}); return; }   // 두 열이 안 되는 폭: 아래 2열로
       const D=$('.wk-mday'); if(D && D.getBoundingClientRect().top>innerHeight*0.6) D.scrollIntoView({behavior:'smooth', block:'start'}); return; }
     if(t.closest('#meditBtn')){ medit=!medit; render(); return; }

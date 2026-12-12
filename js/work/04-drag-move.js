@@ -28,7 +28,7 @@
   //   끌어 놓기 · 이름표 창 「빼기」 · 휴대폰 「고치기」의 × · ＋ 모두 · 맞바꿀 사람 목록에서도 그날 휴가인 사람은 뺌
   const lvOn = (s, days) => { for(const d of days){ const x=opsLeaveOn(LVA, s, d); if(x) return {d, x}; } return null; };
   function lvStop(s, days){ const b=lvOn(s, [...new Set(days)]); if(!b) return false;
-    $('#noMvMsg').textContent=`${show(s)} 님은 ${md(b.d)} 「${b.x.kind}」 휴가가 있어 근무를 옮길 수 없습니다. 휴가를 취소한 뒤에 옮겨 주세요.`; openM('#noMvModal'); return true; }
+    $('#noMvMsg').textContent=`${show(s)} 님은 ${md(b.d)} 「${b.x.kind}」 휴가가 있어 근무를 옮길 수 없습니다. 휴가를 없앤 뒤에 옮겨 주세요.`; openM('#noMvModal'); return true; }
   function moveChip(from, to, copy){ const bad=mvCheck(from, to, copy); if(bad){ if(bad!=='-') toast(bad); return; } if(lvStop(from.s, [from.day, to.day])) return;
     edit(h=>mvApply(h, from, to, from.s, copy), mvWhat(from, to, copy), {mv:mvRec(from, to, from.s, copy)}); }
   const mvRec = (from, to, s, copy, b) => ({s, fd:from.day, fp:from.pos||'', td:to.day, tp:to.pos||'', ...(copy ? {c:1} : {}), ...(b ? {b} : {})});
@@ -74,26 +74,46 @@
   //  2026-12-04 운영팀 「출근시간이 매일 달라지는 사람 · 그 사람을 누르면 출근시간을 따로 입력 · 정말 매일 다를 수도」: 근무 자리의 이름표를 누르면(PC 표 · 휴대폰 고른 날 목록) 그날 출근 · 퇴근
   //   저장 = 그날 그 사람의 이름표(cells 의 {s, in, out}) — 같은 날 구분 둘이면 둘 다 · 「기본」(비움) = 근태 설정 · 기본 시각 · 예전 표시 숫자 (9) 는 시각을 넣거나 비우면 지움(글자 표시는 그대로)
   //   확정 뒤면 다른 고치기처럼 사유를 고름(edit) · 예전 「표시 · 빼기」 창(2026-12-02 밤 없앰)의 자리를 씀
-  let chipCur=null, chipBase='';
+  //  2026-12-12 운영팀 「휴가 신청은 없애고 캘린더에서 변경」: 같은 창에 「휴가」 칸(없음 · 연차 · 반차 …) · 날짜 · 끝 날짜 · 메모 — 휴무 줄 이름표를 눌러도 이 창(시각 칸 없이 휴가만) · 저장 = lvPut(js/work/03)
+  //   하루 휴가인 날 · 그날 근무가 아닌 사람은 시각 칸이 없음 · 휴가를 넣고 바꾸는 데는 사유를 묻지 않음(예전 휴가 신청과 같음) · 시각은 확정 뒤면 사유
+  let chipCur=null, chipBase='', chipLv=null, chipHasT=false;
   const chipSel = k => $(`#chipTimes [data-chipt="${k}"]`);
   let chipDef={in:'', out:''};   // 그 사람의 기본(근태 설정 → 기본) — 드롭다운에 처음부터 골라져 있고, 그대로면 「기본」(비움)으로 봄 (2026-12-05)
-  const chipRd = k => { const v=SY.timeRead(chipSel(k)); return v===chipDef[k] ? '' : v; };
-  const chipSnap = () => JSON.stringify([chipRd('in'), chipRd('out')]);
+  const chipRd = k => { if(!chipHasT) return ''; const v=SY.timeRead(chipSel(k)); return v===chipDef[k] ? '' : v; };
+  const lvHalf = () => OPS_LV_HALF.includes($('#lvKind').value);
+  const lvSync = () => { const k=$('#lvKind').value; $('#lvDs').hidden=!k; $('#lvD2L').hidden=!k || lvHalf(); $('#lvMemoL').hidden=!k; };
+  const chipSnap = () => { const k=$('#lvKind').value; return JSON.stringify([chipRd('in'), chipRd('out'), k, k ? $('#lvD1').value : '', k && !lvHalf() ? $('#lvD2').value : '', k ? $('#lvMemo').value.trim() : '']); };
   const chipDirty = () => $('#chipSave').classList.toggle('dirty', chipSnap()!==chipBase);
   const chipErr = m => showErr('#chipErr', m);
-  function chipOpen(c){ const d=c.dataset.day, n=c.dataset.s, L=(W && W.cells && W.cells[d])||{}, X=Object.values(L).flat().filter(y=>y && y.s===n); if(!X.length) return;
+  let lvPrev='';
+  function chipOpen(c){ const d=c.dataset.day, n=c.dataset.s, L=(W && W.cells && W.cells[d])||{}, X=Object.values(L).flat().filter(y=>y && y.s===n); if(!d || !n) return;
+    const lv=opsLeaveOn(opsLeaves(items), n, d); chipLv=lv; chipHasT = X.length>0 && !(lv && !OPS_LV_HALF.includes(lv.kind));
     chipCur={day:d, pos:c.dataset.pos, s:n};
     const B=attDef(), P=prefOf(n), F={in:P.in||B.in, out:P.out||B.out}, I=X.map(x=>okT(x.in)||mkIn(x)).find(Boolean)||'', O=X.map(x=>okT(x.out)).find(Boolean)||'';
-    $('#chipTitle').textContent=`${show(n)} · ${md(d)} 출퇴근`;
+    $('#chipTitle').textContent=`${show(n)} · ${md(d)}`;
     chipDef=F;
-    $('#chipTimes').innerHTML=`<div class="wk-tmr"><span>출근</span>${SY.timeSel(I, {attrs:'data-chipt="in"', def:F.in, label:'출근'})}</div>`
-      + `<div class="wk-tmr"><span>퇴근</span>${SY.timeSel(O, {attrs:'data-chipt="out"', def:F.out, label:'퇴근'})}</div>`;
-    chipErr(''); chipBase=chipSnap(); chipDirty(); openM('#chipModal'); }
-  $('#chipTimes').addEventListener('change', chipDirty);
-  $('#chipSave').onclick = () => { const c=chipCur; if(!c) return; if(chipSnap()===chipBase){ closeM('#chipModal'); return; }
-    const [i, o]=JSON.parse(chipSnap()), B=attDef(), P=prefOf(c.s), I=i||P.in||B.in, O=o||P.out||B.out;
-    if(tMin(O)<=tMin(I)){ chipErr('퇴근은 출근보다 늦어야 합니다.'); return; }
+    $('#chipTimes').innerHTML = chipHasT ? `<div class="wk-tmr"><span>출근</span>${SY.timeSel(I, {attrs:'data-chipt="in"', def:F.in, label:'출근'})}</div>`
+      + `<div class="wk-tmr"><span>퇴근</span>${SY.timeSel(O, {attrs:'data-chipt="out"', def:F.out, label:'퇴근'})}</div>` : '';
+    $('#chipTimes').hidden=!chipHasT;
+    $('#lvKind').innerHTML=`<option value="">없음</option>`+[...new Set([...OPS_LV_KINDS, ...(lv ? [lv.kind] : [])])].map(k=>`<option${lv && k===lv.kind ? ' selected' : ''}>${esc(k)}</option>`).join('');
+    $('#lvD1').value=lv ? lv.d1 : d; $('#lvD2').value=lv ? lv.d2 : d; lvPrev=$('#lvD1').value; $('#lvMemo').value=lv ? (lv.memo||'') : ''; ['#lvD1', '#lvD2'].forEach(s=>$(s).dispatchEvent(new Event('change')));
+    lvSync(); chipErr(''); chipBase=chipSnap(); chipDirty(); openM('#chipModal'); }
+  //  시작 날짜를 바꾸면 끝 날짜가 비었거나 · 앞 시작 날짜와 같았거나 · 시작보다 앞이면 끝 날짜도 그날로
+  $('#lvD1').addEventListener('change', ()=>{ const a=$('#lvD1').value, e=$('#lvD2'); if(a && a!==lvPrev && (!e.value || e.value===lvPrev || e.value<a)){ e.value=a; e.dispatchEvent(new Event('change')); } lvPrev=a; });
+  $('#chipModal').addEventListener('change', ()=>{ lvSync(); chipDirty(); });
+  $('#chipModal').addEventListener('input', chipDirty);
+  $('#chipSave').onclick = async () => { const c=chipCur; if(!c) return; if(chipSnap()===chipBase){ closeM('#chipModal'); return; }
+    const [i, o, kind, d1, d2v, memo]=JSON.parse(chipSnap()), B0=JSON.parse(chipBase), tCh=chipHasT && (i!==B0[0] || o!==B0[1]), lCh=JSON.stringify([kind, d1, d2v, memo])!==JSON.stringify(B0.slice(2)), E=chipLv;
+    if(tCh){ const B=attDef(), P=prefOf(c.s), I=i||P.in||B.in, O=o||P.out||B.out; if(tMin(O)<=tMin(I)){ chipErr('퇴근은 출근보다 늦어야 합니다.'); return; } }
+    const d2=d2v||d1;
+    if(lCh){ if(E && !lvCan(E)){ chipErr('이 휴가는 본인 · 넣은 사람 · 근태 관리자만 바꿀 수 있습니다.'); return; }
+      if(kind){ if(!d1){ chipErr('날짜를 넣어 주세요.'); return; } if(d2<d1){ chipErr('끝 날짜가 시작 날짜보다 앞입니다.'); return; }
+        const same=opsLeaves(items).find(x=>x.name===c.s && x.d1<=d2 && d1<=x.d2 && (!E || x.id!==E.id));
+        if(same && !(await ask(`${show(c.s)} 님은 ${md2(same)} 에 이미 「${same.kind}」 휴가가 있습니다. 그래도 저장할까요?`, '저장'))) return; } }
+    const b=$('#chipSave'); b.disabled=true; chipErr('');
+    try{ if(lCh) await lvPut(c.s, E, kind, d1, d2, memo); }catch(e){ chipErr(errMsg(e)); return; } finally{ b.disabled=false; }
     closeM('#chipModal');
+    if(!tCh){ render(); toast('저장했습니다'); return; }
     edit(h=>{ const X=Object.values((h.cells||{})[c.day]||{}).flat().filter(y=>y && y.s===c.s); if(!X.length) return false;
         X.forEach(x=>{ if(i) x.in=i; else delete x.in; if(o) x.out=o; else delete x.out; if(mkIn(x)) delete x.m; }); },
       `${show(c.s)} · ${md(c.day)} 출퇴근 ${i||'기본'} ~ ${o||'기본'}`); };
