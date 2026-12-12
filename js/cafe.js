@@ -131,7 +131,7 @@
     $('#body').innerHTML = viewHTML(P); if(!P) phWarm(); }
   $('#era').addEventListener('change', e=>{ era=e.target.value; render(); $('#body').scrollTop=0; });
   $('#tabs').addEventListener('click', e=>{ const b=e.target.closest('[data-cafe]'); if(!b || editing()) return; cur=b.dataset.cafe; history.replaceState(null, '', location.pathname+'?shop='+encodeURIComponent(cur)+location.hash); render(); $('#body').scrollTop=0; });
-  SY.help($('#helpBtn'), () => `<p>「담당」으로 고른 사람만 「수정」으로 고칠 수 있습니다 (담당이 없으면 누구나 · 관리자 계정은 늘).</p><ul><li>새로 올린 메뉴는 「새 메뉴」 이름표가 ${NEW_DAYS}일 동안 붙습니다.</li><li>저장했을 때 새 메뉴 · 가격 바뀜 · 내린 메뉴가 있으면 첫 화면 공지의 「○월 식음 메뉴」 글에 저절로 이어 적힙니다 (그 달 말일까지 게시).</li><li>내린 메뉴는 지워지지 않고 「수정」 › 「내린 메뉴」에서 다시 올릴 수 있습니다.</li><li>시기를 지난달로 고르면 그 달 끝의 메뉴가 보입니다 (보기만).</li><li>「수정」을 누를 때마다 메뉴판 사진을 그대로 둘지 묻고, 새 사진을 올리면 사진의 글자를 읽어 메뉴 이름 · 영문 이름 · 가격 · 설명 · HOT/ICE 를 먼저 채웁니다 — 노란 칸은 사진에서 넣은 곳, 빨간 칸은 지금 메뉴와 가격이 다르게 읽힌 곳(정말 바뀐 것인지 확인), 주황 칸은 사진에서 못 읽은 메뉴입니다 (잘못 읽을 수 있으니 점검하고 저장해 주세요).</li><li>담당에게는 매월 1일 「식음 메뉴 점검」이 나의 할일로 갑니다 (담당이 없으면 첫 화면 공통 업무 · 머리줄 「알림」에서 켜고 끔). 그 달에 모든 카페의 메뉴가 저장되면 — 누가 저장했든 — 그 달 점검은 끝난 것으로 보고 사라지고, 아니면 체크해서 끝냅니다.</li></ul>`);
+  SY.help($('#helpBtn'), () => `<p>「담당」으로 고른 사람만 「수정」으로 고칠 수 있습니다 (담당이 없으면 누구나 · 관리자 계정은 늘).</p><ul><li>새로 올린 메뉴는 「새 메뉴」 이름표가 ${NEW_DAYS}일 동안 붙습니다.</li><li>저장했을 때 새 메뉴 · 가격 바뀜 · 내린 메뉴가 있으면 첫 화면 공지의 「○월 식음 메뉴」 글에 저절로 이어 적힙니다 (그 달 말일까지 게시).</li><li>내린 메뉴는 지워지지 않고 「수정」 › 「내린 메뉴」에서 다시 올릴 수 있습니다.</li><li>시기를 지난달로 고르면 그 달 끝의 메뉴가 보입니다 (보기만).</li><li>「수정」을 누를 때마다 메뉴판 사진을 그대로 둘지 묻고, 새 사진을 올리면 사진의 글자를 읽어 메뉴 이름 · 영문 이름 · 가격 · 설명 · HOT/ICE 를 먼저 채웁니다 — 빨간 칸은 검토가 필요한 곳(지금 메뉴와 사진이 다르거나 · 사진에서 채워 넣었거나 · 사진에서 못 읽은 메뉴), 노란 칸은 지금 메뉴에는 없고 사진에만 있는 새 메뉴입니다 (잘못 읽을 수 있으니 점검하고 저장해 주세요).</li><li>담당에게는 매월 1일 「식음 메뉴 점검」이 나의 할일로 갑니다 (담당이 없으면 첫 화면 공통 업무 · 머리줄 「알림」에서 켜고 끔). 그 달에 모든 카페의 메뉴가 저장되면 — 누가 저장했든 — 그 달 점검은 끝난 것으로 보고 사라지고, 아니면 체크해서 끝냅니다.</li></ul>`);
 
   // ---------- 창 (공통: × · 바깥 · Esc) ----------
   const wins = ['#cafeMgr', '#ocrWin', '#phChk', '#phPick', '#offModal', '#phModal'];
@@ -192,13 +192,15 @@
   const catOf = id => E.cats.find(c=>c.id===id);
   const findItem = id => { for(const c of E.cats){ const i=c.items.findIndex(m=>m.id===id); if(i>=0) return {c, i, m:c.items[i]}; } return null; };
   let ocrMark=new Map();   // 메뉴 id → 사진에서 읽어 넣은 표시(글자 여럿): n 새 줄 · p 가격 · e 영문 · d 설명 · t HOT/ICE · g 이름표 · x 사진에서 못 읽음 · c 지금 메뉴인데 사진의 가격이 다름(빨간 칸 — 정말 바뀐 것인지 잘못 읽은 것인지 사람이 봄 · 앞 가격은 ocrWas) (화면 표시만 · 저장 자료에 안 들어감)
-  let ocrWas=new Map();   // 메뉴 id → 사진을 읽기 전 가격
+  //  색 (2026-12-12 운영팀 「빨강 = 검토 필요한 모든 것 · 노랑 = 지금 메뉴에는 없는데 사진에는 있는 것」): 빨강 = 지금 메뉴의 줄에서 사진과 다르거나(c 가격 · E 영문 · T HOT/ICE · G 이름표 — 가격만 사진 값으로 바꾸고 나머지는 지금 값 그대로 · 사진 값은 말풍선) 사진에서 채운 빈 칸(e · d · t · g) · 사진에서 못 읽은 메뉴의 이름(x) / 노랑 = 사진에만 있는 새 줄(n)의 채워진 칸 모두 · 주황은 없앰
+  let ocrWas=new Map();   // 메뉴 id → {price(사진을 읽기 전 가격), en · temp · tags(사진에서 읽은 값 — 지금 값과 달라 덮어쓰지 않은 것)} — 칸의 말풍선
+  const tipOf = (m, f) => { const t=ocrWas.get(m.id); if(!t || t[f]==null) return ''; return ` title="${esc(f==='price' ? `앞 가격 ${won(t.price)} — 사진에서 읽은 가격이 다릅니다` : `사진에서는 「${t[f]}」`)}"`; };
   const rowHTML = (m, c) => `<div class="cf-er${[...(ocrMark.get(m.id)||'')].map(x=>' o-'+x).join('')}" data-mid="${esc(m.id)}">${SY.dragHandle().replace('class="sy-drag"', 'class="sy-drag cf-mdrag"')}`
     + `<input class="cf-in f-name" data-f="name" value="${esc(m.name)}" placeholder="이름" aria-label="이름" data-ime="ko" maxlength="60" autocomplete="off"${ocrMark.get(m.id)==='x' ? ' title="새 메뉴판 사진에서 읽지 못한 메뉴"' : ''}>`
-    + `<input class="cf-in f-en" data-f="en" value="${esc(m.en||'')}" placeholder="영문 이름" aria-label="영문 이름" maxlength="80" autocomplete="off">`
-    + `<input class="cf-in f-price" data-f="price" value="${m.price===''||m.price==null ? '' : esc(SY.won(m.price))}" placeholder="가격" aria-label="가격 (원)" inputmode="numeric" maxlength="9" autocomplete="off"${ocrWas.has(m.id) ? ` title="앞 가격 ${esc(won(ocrWas.get(m.id)))} — 사진에서 읽은 가격이 다릅니다"` : ''}>`
-    + `<select class="sy-sel f-temp" data-f="temp" aria-label="HOT / ICE">${[['','표시 없음'],['both','HOT · ICE'],['hot','HOT만'],['ice','ICE만']].map(([v,l])=>`<option value="${v}"${tempOf(m.temp)===v?' selected':''}>${l}</option>`).join('')}</select>`
-    + `<input class="cf-in f-tags" data-f="tags" value="${esc((m.tags||[]).join(', '))}" placeholder="이름표 (쉼표로 여럿)" aria-label="이름표" data-ime="ko" maxlength="60" autocomplete="off">`
+    + `<input class="cf-in f-en" data-f="en" value="${esc(m.en||'')}" placeholder="영문 이름" aria-label="영문 이름" maxlength="80" autocomplete="off"${tipOf(m, 'en')}>`
+    + `<input class="cf-in f-price" data-f="price" value="${m.price===''||m.price==null ? '' : esc(SY.won(m.price))}" placeholder="가격" aria-label="가격 (원)" inputmode="numeric" maxlength="9" autocomplete="off"${tipOf(m, 'price')}>`
+    + `<select class="sy-sel f-temp${tempOf(m.temp) ? '' : ' t0'}" data-f="temp" aria-label="HOT / ICE"${tipOf(m, 'temp')}>${[['','표시 없음'],['both','HOT · ICE'],['hot','HOT만'],['ice','ICE만']].map(([v,l])=>`<option value="${v}"${tempOf(m.temp)===v?' selected':''}>${l}</option>`).join('')}</select>`
+    + `<input class="cf-in f-tags" data-f="tags" value="${esc((m.tags||[]).join(', '))}" placeholder="이름표 (쉼표로 여럿)" aria-label="이름표" data-ime="ko" maxlength="60" autocomplete="off"${tipOf(m, 'tags')}>`
     + `<select class="sy-sel f-cat" data-f="cat" aria-label="분류" title="다른 분류로 옮기기">${E.cats.map(x=>`<option value="${esc(x.id)}"${x.id===c.id?' selected':''}>${esc(x.name||'(이름 없는 분류)')}</option>`).join('')}</select>`
     + `<button type="button" class="btn sm f-off" data-moff>내리기</button>`
     + `<input class="cf-in f-desc" data-f="desc" value="${esc(m.desc||'')}" placeholder="설명" aria-label="설명" data-ime="ko" maxlength="200" autocomplete="off"></div>`;
@@ -210,7 +212,8 @@
   function renderEdit(){ const y=$('#body').scrollTop;
     $('#eName').textContent=NAME[cur]; $('#offBtn').textContent=`내린 메뉴 ${E.off.length}`; $('#offBtn').disabled=!E.off.length;
     $('#saveBtn').classList.toggle('dirty', dirty);
-    $('#meta').hidden=false; $('#meta').innerHTML=`<input class="cf-in cf-enote" id="eNote" value="${esc(E.note||'')}" placeholder="카페 덧붙임 글" aria-label="카페 덧붙임 글" data-ime="ko" maxlength="100" autocomplete="off">`;
+    $('#meta').hidden=false; $('#meta').innerHTML=`<input class="cf-in cf-enote" id="eNote" value="${esc(E.note||'')}" placeholder="카페 덧붙임 글" aria-label="카페 덧붙임 글" data-ime="ko" maxlength="100" autocomplete="off">`
+      + (ocrMark.size ? '<span class="cf-legend"><span class="cf-lg red">빨강</span>검토 필요 — 지금 메뉴와 사진이 다르거나 사진에 없는 것<span class="cf-lg yel">노랑</span>지금 메뉴에는 없고 사진에만 있는 것</span>' : '');   // 색의 뜻 (2026-12-12 운영팀 「각 색깔의 의미를 위에도」 · 사진을 읽은 뒤에만)
     $('#body').innerHTML = `<div class="cf-ed" id="edCats">${E.cats.map(ecHTML).join('')}</div>` + (E.cats.length ? '' : '<p class="hint cf-none">분류가 없습니다. 「＋ 분류」를 눌러 주세요.</p>');
     $('#body').scrollTop=y;
     SY.sortable($('#edCats'), {item:'.cf-ec', handle:'.cf-cdrag', onEnd:secs=>{ const ids=secs.map(s=>s.dataset.cid); E.cats.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id)); touch(); }});
@@ -338,7 +341,7 @@
   $('#phChkOk').onclick=()=>closeWin('#phChk');
 
   // 메뉴판 사진의 글자 읽기 (2026-12-11 운영팀 「이미지에 있는 글자를 ocr 해서 내용을 채우고 그게 맞는지 확인」): 새 사진을 올리면 이 브라우저 안에서 글자를 읽어(예약 현황의 달력 사진 읽기와 같은 도구 tesseract.js · 사진은 어디에도 더 보내지 않음)
-  //  읽은 것을 고치는 화면에 바로 채움(ocrFill · 노란 칸 = 사진에서 넣은 것 · 주황 칸 = 사진에서 못 읽은 지금 메뉴) — 저장은 담당이 점검하고 「저장」을 눌러야 됨(잘못 읽을 수 있으므로)
+  //  읽은 것을 고치는 화면에 바로 채움(ocrFill · 빨간 칸 = 검토 필요 · 노란 칸 = 사진에만 있는 새 메뉴) — 저장은 담당이 점검하고 「저장」을 눌러야 됨(잘못 읽을 수 있으므로)
   let tessP=null;
   const loadTess = () => tessP ||= new Promise((ok, no)=>{ if(window.Tesseract) return ok(); const s=document.createElement('script');
     s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'; s.onload=ok; s.onerror=()=>{ tessP=null; no(new Error('글자 읽기 도구를 불러오지 못했습니다 (인터넷 연결 확인)')); }; document.head.appendChild(s); });
@@ -399,8 +402,13 @@
     rows.forEach(r=>{ const k=nkey(r.name); if(seen.has(k)) return; seen.add(k);
       const m=A.find(x=>!used.has(x.id) && nkey(x.name)===k) || (k.length>=3 ? A.find(x=>!used.has(x.id) && SY.fuzzy(x.name, r.name)>=1 && Math.abs(nkey(x.name).length-k.length)<=1) : null);
       if(m){ used.add(m.id); const F=findItem(m.id); if(F) last=F.c; let mk='';
-        if(!m.en && r.en){ m.en=r.en; mk+='e'; } if(!m.desc && r.desc){ m.desc=r.desc; mk+='d'; } if(!m.temp && r.temp){ m.temp=r.temp; mk+='t'; } if(!(m.tags||[]).length && (r.tags||[]).length){ m.tags=r.tags.slice(); mk+='g'; }
-        if((+m.price||0)!==r.price){ ocrWas.set(m.id, +m.price||0); m.price=r.price; mk+='c'; chg++; } if(mk){ ocrMark.set(m.id, mk); n++; } return; }
+        const tip={};
+        if(r.en){ if(!m.en){ m.en=r.en; mk+='e'; } else if(nkey(m.en)!==nkey(r.en)){ mk+='E'; tip.en=r.en; } }
+        if(!m.desc && r.desc){ m.desc=r.desc; mk+='d'; }
+        if(r.temp){ if(!tempOf(m.temp)){ m.temp=r.temp; mk+='t'; } else if(m.temp!==r.temp){ mk+='T'; tip.temp=TEMP[r.temp]; } }
+        if((r.tags||[]).length){ if(!(m.tags||[]).length){ m.tags=r.tags.slice(); mk+='g'; } else if(r.tags.some(t=>!m.tags.includes(t))){ mk+='G'; tip.tags=r.tags.join(', '); } }
+        if((+m.price||0)!==r.price){ tip.price=+m.price||0; m.price=r.price; mk+='c'; }
+        if(mk){ ocrMark.set(m.id, mk); ocrWas.set(m.id, tip); chg++; } return; }
       let c=catOf(r.cat) || (r.catName ? E.cats.find(x=>nkey(x.name)===nkey(r.catName)) : null);
       if(!c && r.catName){ c={id:SY.newId('c'), name:r.catName, note:'', items:[]}; E.cats.push(c); }
       c=c || last || E.cats[0]; if(!c){ c={id:SY.newId('c'), name:'메뉴', note:'', items:[]}; E.cats.push(c); }
@@ -412,8 +420,8 @@
     try{ let rows; try{ rows=await padRead(ids, say); }catch(e){ console.warn('PaddleOCR 로 읽지 못해 예전 도구로 읽음', e); rows=await tessRead(ids, say); }
       if(!E || $('#ocrWin').hidden) return;
       if(!rows.length){ $('#ocrBody').innerHTML='<p class="hint">사진에서 메뉴 · 가격을 읽지 못했습니다. 메뉴를 직접 넣어 주세요.</p>'; return; }
-      const R=ocrFill(rows); closeWin('#ocrWin'); if(R.n) touch(); renderEdit();
-      toast(R.n || R.miss ? [R.n ? `사진에서 읽은 ${R.n}곳을 넣었습니다 (노란 칸)` : '', R.chg ? `가격이 달라진 메뉴 ${R.chg}개 (빨간 칸)` : '', R.miss ? `사진에서 못 읽은 메뉴 ${R.miss}개 (주황 칸)` : ''].filter(Boolean).join(' · ')+' — 확인하고 「저장」을 눌러 주세요.' : '사진의 메뉴 · 가격이 지금 메뉴와 같습니다.', 6000);
+      const R=ocrFill(rows); closeWin('#ocrWin'); if(R.n || R.chg) touch(); renderEdit();
+      toast(R.n || R.chg || R.miss ? [R.chg+R.miss ? `검토할 메뉴 ${R.chg+R.miss}개 (빨간 칸)` : '', R.n ? `사진에만 있는 새 메뉴 ${R.n}개 (노란 칸)` : ''].filter(Boolean).join(' · ')+' — 확인하고 「저장」을 눌러 주세요.' : '사진의 메뉴 · 가격이 지금 메뉴와 같습니다.', 6000);
     }catch(e){ $('#ocrBody').innerHTML=`<p class="err">글자를 읽지 못했습니다: ${esc(e.message||e)}</p>`; } }
   // 첫 화면 공지(js/portal/04-notice-workers.js 의 noticedb)의 「○월 카페 메뉴」 글 — 달마다 하나(cafeYm) · 세 카페의 바뀐 것을 [날짜 카페] 묶음으로 이어 적음 · 그 달 말일까지 게시
   //  자료 모양은 공지 그대로(+ cafeYm · link {href, label, go:1} — 첫 화면 공지 목록에서 누르면 바로 이 화면으로 · 내용 보기 · 고치기 · 삭제는 공지 「아카이브」에서)
