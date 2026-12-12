@@ -70,6 +70,11 @@
   const closedDay = d => { const h=hist('calendardb')||{}, x=(Array.isArray(h.rows) ? h.rows : []).find(r=>r && r.cat==='휴관' && r.d && (r.d2 && r.d2>r.d ? (r.d<=d && d<=r.d2) : r.d===d)); return x ? (String(x.title||'').trim() || '휴관') : ''; };
   const dayInfo = d => { const D=((W && W.days)||{})[d]; if(D && (D.label || D.hol)) return D; const c=d ? closedDay(d) : ''; return c ? {label:c, hol:1} : (D||{}); };
   const dowOf = d => new Date(d+'T00:00').getDay();
+  //  한 주 보기 (2026-12-12 운영팀 「1열에는 한 주만 · 버튼으로 그 다음주로」): PC 캘린더 = 고른 날(selDay)이 든 주(일 ~ 토) 하나 · 주 단추(‹ ›)는 고른 날을 7일씩 옮김 — 달이 바뀌면 그 달 근무표로
+  //   다른 달에 걸친 날은 그 달 근무표를 읽어 보이기만(끌기 · 고치기 없음 · 날짜를 누르면 그 달로) · 휴대폰은 예전대로 한 달 달력(단추 = 달)
+  const addD = (d, n) => { const x=new Date(d+'T00:00'); x.setDate(x.getDate()+n); return opsYmd(x); };
+  const weekOf = d => { const s=addD(d, -dowOf(d)); return CDOWS.map((_, i)=>addD(s, i)); };
+  const wkLab = () => { const L=weekOf(selDay), a=L[0], b=L[6]; return `${a.slice(0,4)===today.slice(0,4) ? '' : `${+a.slice(0,4)}년 `}${+a.slice(5,7)}월 ${+a.slice(8)}일 ~ ${a.slice(0,7)===b.slice(0,7) ? '' : `${+b.slice(5,7)}월 `}${+b.slice(8)}일`; };
   const toast = m => SY.toast(m, 2400);   // 공통 알림 (js/common.js · 칸 #toast 의 class on · 2.4초)
   const setSt = m => { $('#st').textContent=m||''; };
   const errMsg = e => e && e.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+((e && (e.code||e.message))||'');
@@ -94,7 +99,7 @@
     //  ?open=lv… = 그 휴가 (나의 할일 「승인신청서(근태)」에서 · 그 달 · 그날을 고르고 목록에서 표시)
     const lvQ = qlv && opsLeaves(items).find(x=>x.id===qlv); if(lvQ){ ym=lvQ.d1.slice(0,7); selDay=lvQ.d1; }
     loaded=true; cfg=hist(CFG)||{}; teamH=hist(OPS_TEAM_ID); team=pickTeam(); W=wOf(); render();
-    if(qlv){ const li=document.querySelector(`#lvBody [data-lv="${qlv}"]`); qlv=''; if(li){ li.classList.add('hit'); li.scrollIntoView({block:'center'}); } }
+    qlv='';   // 휴가 목록은 2026-12-12 없앰 — 그 휴가의 달 · 날을 고른 채로 열기만
     if(askOpen){ askOpen=false; }
     }
   //  근무유형을 아직 안 넣은 사람이 이 화면에 처음 들어오면 「내 근무유형」 창 (2026-12-09 운영팀 「사람마다 처음 입력할 때 넣을 거야」) — 한 번 띄운 뒤에는 이 브라우저 탭에서 다시 안 띄움 · 관리자 계정(여럿이 같이 씀)은 안 띄움
@@ -134,12 +139,10 @@
   const skB = (w, cls) => `<span class="sy-skel-b${cls ? ' '+cls : ''}" style="width:${w}%"></span>`;
   const skBox = (label, html, cls) => `<div class="sy-skel wk-skl${cls ? ' '+cls : ''}" role="status" aria-busy="true"><span class="sy-skel-sr">${esc(label)}</span>${html}</div>`;
   const skOn = (r, c) => (r*5 + c*3) % 7 < 3;   // 이름표가 있는 칸 (고르게 흩어 보이게)
-  function skGrid(){ const days=monthDays(ym), pad=dowOf(days[0]), nP=Math.max(1, posList().length), weeks=[];
-    for(let i=0; i<Math.min(2, Math.ceil((pad+days.length)/7)); i++) weeks.push(CDOWS.map(w=>days[i*7+w-pad]||''));
-    return skBox('근무표를 불러오는 중', `<div class="wk-gw"><table class="wk-g"><colgroup><col class="wk-c0">${'<col>'.repeat(7)}</colgroup><thead><tr><th>구분</th>${CDOWS.map(w=>`<th class="${w===6?'sat':w===0?'sun':''}">${DN[w]}</th>`).join('')}</tr></thead>`
-      + weeks.map((wk, k)=>`<tbody><tr class="wk-dr"><th>구분</th>${wk.map((d, w)=>`<td class="${d ? (w===6?'sat':w===0?'sun':'') : 'out'}">${d ? `<span class="wk-dl">${+d.slice(8)}</span>` : ''}</td>`).join('')}</tr>`
-        + Array.from({length:nP}, (_, r)=>`<tr class="wk-pr"><th>${skB(60)}</th>${wk.map((d, c)=>d ? `<td class="wk-cell">${skOn(r+k, c) ? `<span class="wk-sk-chip">${skB(100)}</span>` : ''}</td>` : `<td class="out"></td>`).join('')}</tr>`).join('')
-        + `<tr class="wk-or"><th>휴무</th>${wk.map((d, c)=>d ? `<td class="wk-cell off">${c%3===k%3 ? `<span class="wk-sk-chip">${skB(100)}</span>` : ''}</td>` : `<td class="out"></td>`).join('')}</tr></tbody>`).join('')
+  function skGrid(){ const nP=Math.max(1, posList().length), wk=weekOf(selDay || today);
+    return skBox('근무표를 불러오는 중', `<div class="wk-gw"><table class="wk-g"><colgroup><col class="wk-c0">${'<col>'.repeat(7)}</colgroup><thead><tr><th>구분</th>${wk.map((d, w)=>`<th class="${w===6?'sat':w===0?'sun':''}"><span class="wk-dl"><i>${DN[w]}</i>${+d.slice(8)}</span></th>`).join('')}</tr></thead><tbody>`
+      + Array.from({length:nP}, (_, r)=>`<tr class="wk-pr"><th>${skB(60)}</th>${wk.map((d, c)=>`<td class="wk-cell">${skOn(r, c) ? `<span class="wk-sk-chip">${skB(100)}</span>` : ''}</td>`).join('')}</tr>`).join('')
+      + `<tr class="wk-or"><th>휴무</th>${wk.map((d, c)=>`<td class="wk-cell off">${c%3===0 ? `<span class="wk-sk-chip">${skB(100)}</span>` : ''}</td>`).join('')}</tr></tbody>`
       + `</table></div>`); }
   function skMob(){ const days=monthDays(ym), pad=dowOf(days[0]);
     return skBox('근무표를 불러오는 중', `<div class="wk-m"><div class="wk-mcal">${CDOWS.map(w=>`<span class="wk-mh${w===6?' sat':w===0?' sun':''}">${DN[w]}</span>`).join('')}${'<span></span>'.repeat(pad)}`
@@ -148,12 +151,13 @@
   const skAtt = () => skBox('근무자를 불러오는 중', `<div class="wk-scs">${[44, 44].map(w=>`<span class="wk-sc wk-sk-sc">${skB(w)}</span>`).join('')}</div>`
     + `<dl class="wk-ros">${[70, 46, 58].map(w=>`<div class="wk-rosg"><dt>${skB(60)}</dt><dd><span class="wk-sk-chip">${skB(100)}</span><span class="wk-sk-chip">${skB(100)}</span></dd></div>`).join('')}</dl>`);
   function render(){
-    $('#ymLabel').textContent=ymLab(ym); teamPaint();
+    if(!selDay || selDay.slice(0,7)!==ym) selDay = today.slice(0,7)===ym ? today : `${ym}-01`;
+    { const m=MOB.matches; $('#ymLabel').textContent = m ? ymLab(ym) : wkLab(); $('#prevM').title = m ? '지난달' : '지난주'; $('#nextM').title = m ? '다음 달' : '다음 주'; $('#prevM').setAttribute('aria-label', $('#prevM').title); $('#nextM').setAttribute('aria-label', $('#nextM').title);
+      $('#thisW').textContent = m ? '이번 달' : '이번 주'; } teamPaint();
     const st=$('#state');
     st.innerHTML = (W ? (W.fixed ? `<span class="wk-tag ok">확정</span><small>${esc(SY.dateDisp(String(W.fixed.at||'').slice(0,10)))} · ${esc(W.fixed.by||'')}</small>` : `<span class="wk-tag">작성 중</span>`) : '');
     $('#fixBtn').hidden = !W || !!W.fixed; $('#ruleBtn').hidden = true; $('#wmBtn').hidden = true; $('#logBtn').hidden = !W; $('#gridXl').hidden = !W; $('#sumBtn').classList.toggle('wk-deny', !isAdm()); admPaint();
-    if(!selDay || selDay.slice(0,7)!==ym) selDay = today.slice(0,7)===ym ? today : `${ym}-01`;
-    LVA=opsLeaves(items); attPaint(); lvPaint(); sumPaint();
+    LVA=opsLeaves(items); attPaint(); sumPaint();
     if(!loaded){ $('#body').innerHTML=MOB.matches ? skMob() : skGrid(); return; }
     if(!W){ $('#body').innerHTML=`<div class="wk-empty"><button type="button" class="btn primary" id="makeBtn">근무표 만들기</button></div>`; return; }
     $('#body').innerHTML = MOB.matches ? mobHTML() : gridHTML(); }
@@ -177,7 +181,11 @@
     $('#attTitle').innerHTML = `${+d.slice(5,7)}월 ${+d.slice(8)}일 (${DN[dowOf(d)]}) 근무자${d===today ? ' <span class="wk-tag ok">오늘</span>' : ''}${D.label ? ` <span class="wk-lab">${esc(D.label)}</span>` : ''}`;
     if(!loaded){ $('#attBody').innerHTML=skAtt(); return; }
     if(!W){ $('#attBody').innerHTML='<p class="wk-rosnone">근무표가 없습니다.</p>'; return; }
-    const C=cellsOf(d), LV=opsLeaves(items), on=new Set(), nm=n=>`<span class="wk-rosn${n===me ? ' me' : ''}">${esc(show(n))}</span>`;
+    //  2026-12-12 운영팀 「출근을 하면 진하게 · 아직 출근을 안 했으면 연한 색 · 퇴근을 하면 다시 연한 색」: 그 사람 그날의 출근 · 퇴근 시각(effOf)과 지금 시각을 견줌 — 오늘만 진한 색이 생김(지난 날 = 퇴근함 · 앞날 = 출근 전 → 연한 색)
+    //   이름에 올리면 이름과 근무 시간(공통 말풍선 · title) · 그날만 따로 넣은 시각이면 이름에 밑줄
+    const C=cellsOf(d), LV=opsLeaves(items), on=new Set(), OV=ovMonth(d.slice(0,7)), now=nowT();
+    const nm=n=>{ const E=effOf(n, d, OV), st = d!==today ? (d<today ? 'aft' : 'bef') : tMin(now)<tMin(E.in) ? 'bef' : tMin(now)>=tMin(E.out) ? 'aft' : 'on';
+      return `<span class="wk-rosn ${st}${n===me ? ' me' : ''}${E.day ? ' tmd' : ''}" title="${esc(tipOf(n, d, E))}">${esc(show(n))}</span>`; };
     const G=mpos().map(p=>({p, L:[...new Set((C[p.id]||[]).filter(x=>x && x.s).map(x=>x.s))]})).filter(g=>g.L.length); G.forEach(g=>g.L.forEach(n=>on.add(n)));
     const offs=((W && W.staff)||[]).filter(n=>!on.has(n) && spanOn(n, d));
     const offN=n=>{ const lv=opsLeaveOn(LV, n, d); return `<span class="wk-rosn off${n===me ? ' me' : ''}">${esc(show(n))}${lv ? `<span class="wk-at lv" title="${esc(lv.memo||'')}">${esc(lv.kind)}</span>` : '<span class="wk-at off">휴무</span>'}</span>`; };
