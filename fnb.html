@@ -6,10 +6,10 @@
 <title>식음 메뉴 · 사유원 운영 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261212u">
-<link rel="stylesheet" href="css/prep.css?v=20261212u">
-<link rel="stylesheet" href="css/cafe.css?v=20261212u">
-<link rel="stylesheet" href="css/menu.css?v=20261212u">
+<link rel="stylesheet" href="css/tokens.css?v=20261212y">
+<link rel="stylesheet" href="css/prep.css?v=20261212y">
+<link rel="stylesheet" href="css/cafe.css?v=20261212y">
+<link rel="stylesheet" href="css/menu.css?v=20261212y">
 <!-- 메뉴판 사진의 글자 읽기 도구(ppu-paddle-ocr · js/cafe.js loadPad)가 찾는 이름들 — 사진을 올릴 때만 내려받음 -->
 <script type="importmap">{"imports":{"onnxruntime-web":"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.26.0/dist/ort.all.bundle.min.mjs","ppu-ocv/web":"https://cdn.jsdelivr.net/npm/ppu-ocv@3.3.0/index.web.js","ppu-ocv/canvas-web":"https://cdn.jsdelivr.net/npm/ppu-ocv@3.3.0/index.canvas-web.js"}}</script>
 </head>
@@ -126,8 +126,8 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="js/common.js?v=20261212u"></script>
-<script src="js/cafe.js?v=20261212u"></script>
-<script src="js/menu.js?v=20261212u"></script>
+<script src="js/common.js?v=20261212y"></script>
+<script src="js/cafe.js?v=20261212y"></script>
+<script src="js/menu.js?v=20261212y"></script>
 </body>
 </html>
