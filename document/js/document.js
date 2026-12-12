@@ -1345,6 +1345,7 @@
   var bothRun = "";   // 둘 다 발급 중이면 그 한 번의 짝 번호
   async function makeOutput(){
     if(busy) return;
+    mailFiles = []; mailIds = []; mailFake = false;   // 메일에 붙일 것은 이번 출력의 PDF 만 (2026-12-12)
     if(!state.docBoth){ lastBoth = false; return makeOutputOne(false); }
     var ok = true, types = ["quote", "statement"];
     bothRun = histId();   // 함께 발급한 두 문서의 발급 내역에 같은 짝 번호(pair)를 남김 (2026-11-26 · recordIssue)
@@ -1423,6 +1424,8 @@
       for(var si=0; si<variants.length; si++) await browserDownloads.save({ filename: variants[si].name, data: variants[si].blob });
       await browserDownloads.save({ filename: xlsxName, data: new Blob([buf]) });
       status("저장했습니다 · " + variants.map(function(v){ return v.name; }).concat([xlsxName]).join(" · "), "ok");
+      // 메일 첨부로 기억 (2026-12-12): 출력한 PDF 모두 — 내부용 + 외부용이면 둘 다 (운영팀: 고객에게 둘 다 감 · 본문에 두 파일의 뜻을 적음 · mailFill)
+      variants.forEach(function(v){ mailFiles.push({ name: v.name, blob: v.blob }); }); if(fake) mailFake = true;
       noteIntakeIssued();   // 단체 화면 과업 「생성」 체크 (파일은 드라이브에 올리지 않음, 2026-11-21)
       await recordIssue(variants.map(function(v){ return v.name; }).concat([xlsxName]));   // 발급 내역에 남김 (둘 다 발급할 때 순서가 섞이지 않게 기다림)
       if(curReq && curReq.status !== "완료") reqMark("완료");   // 고객 견적 요청: 출력하면 바로 끝난 요청으로 (2026-11-23 · 예전엔 「출력」 상태로 두고 「끝난 요청으로」를 따로 눌렀음)
@@ -2362,15 +2365,72 @@
     document.getElementById("mail-text").value = rev
       ? "안녕하세요, 사유원입니다.\n\n" + who.body + "께 수정된 " + doc + "를 보내드립니다.\n앞서 보내드린 문서에서 내용이 변경되었으니, 이전 문서 대신 첨부해 드린 수정본으로 확인 부탁드립니다.\n\n감사합니다."
       : "안녕하세요, 사유원입니다.\n\n" + who.body + "께 " + doc + "를 보내드립니다.\n\n감사합니다.";
+    // 내부용 + 외부용 PDF 가 함께 나가면 두 파일이 무엇인지 적음 (2026-12-12 운영팀이 준 글 · 하나만 나가면 넣지 않음)
+    if(mailFake){ var mt = document.getElementById("mail-text");
+      mt.value = mt.value.replace(/\n\n감사합니다\.$/, "\n\n- 내부용 : 실제 이용하실 내역 기반 " + doc + "\n- 외부용 : " + (/거래명세서/.test(doc) ? "견적서와 동일한 형식으로 " : "") + "품목 변경된 " + doc + "\n\n감사합니다."); }
     var bs = document.querySelectorAll("#mail-doc button");
     for(var i=0;i<bs.length;i++) bs[i].classList.toggle("on", bs[i].getAttribute("data-v").replace(/\s*\+\s*/, " · ") === doc);
     document.getElementById("mail-status").textContent = "";
   }
-  function openMail(){ mailDoc = null; mailFill(); var mt = document.getElementById("mail-to"); if(curReq && curReq.email) mt.value = curReq.email; else if(intakeMail && !mt.value.trim()) mt.value = intakeMail; elMail.hidden = false; paintSteps(); document.getElementById("mail-subject").focus(); }
+  // ---- 메일 보내기 (2026-12-12): 방금 출력한 PDF 를 붙여 서버(동작 mailSend · 회사 메일 서버)로 바로 보냄. 복사해서 웹메일에 붙여 넣는 방식도 그대로 ----
+  var mailFiles = [], mailIds = [], mailBusy = false, mailFake = false;   // mailFake = 이번 출력이 내부용 + 외부용 (본문에 두 파일 설명)   // 첨부 [{name, blob}] · 그 출력의 발급 내역 id 들
+  var MAIL_ADDR = /^[^\s@<>(),;:"\\]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
+  function mailList(){ return document.getElementById("mail-to").value.split(/[,;\s]+/).map(function(a){ return a.trim(); }).filter(Boolean); }
+  function mailMsg(t, cls){ var m = document.getElementById("mail-status"); m.textContent = t; m.className = "status" + (cls ? " " + cls : ""); }
+  function paintMailFiles(){
+    document.getElementById("mail-files").innerHTML = mailFiles.length ? mailFiles.map(function(f){ return "<span>" + esc(f.name) + "</span>"; }).join("") : "<span>출력한 파일이 없습니다</span>";
+    document.getElementById("mail-send").disabled = !mailFiles.length || mailBusy;
+  }
+  function blobB64(blob){ return new Promise(function(ok, no){ var r = new FileReader(); r.onload = function(){ ok(String(r.result).replace(/^[^,]*,/, "").replace(/.{76}/g, "$&\r\n")); }; r.onerror = function(){ no(new Error("첨부 파일을 읽지 못했습니다")); }; r.readAsDataURL(blob); }); }   // 76자마다 줄바꿈 (메일 규격 · 서버는 그대로 흘려보냄)
+  var elSend = document.getElementById("send-modal");
+  function closeSend(){ elSend.hidden = true; }
+  function askSend(){
+    if(mailBusy || !mailFiles.length) return;
+    var to = mailList(), mt = document.getElementById("mail-to"), subj = document.getElementById("mail-subject").value.trim();
+    if(!to.length){ mailMsg("받는 사람 주소를 넣어 주세요.", "err"); mt.focus(); return; }
+    var wrong = to.filter(function(a){ return !MAIL_ADDR.test(a); });
+    if(wrong.length){ mailMsg("메일 주소 모양이 맞지 않습니다: " + wrong[0], "err"); mt.focus(); return; }
+    if(!subj){ mailMsg("메일 제목을 넣어 주세요.", "err"); document.getElementById("mail-subject").focus(); return; }
+    if(mailFiles.reduce(function(s, f){ return s + f.blob.size; }, 0) > 10 * 1024 * 1024){ mailMsg("첨부 파일이 너무 큽니다 (모두 더해 10MB 까지). 복사해서 웹메일로 보내 주세요.", "err"); return; }
+    mailMsg("");
+    document.getElementById("send-list").innerHTML = "<dt>받는 사람</dt><dd>" + to.map(esc).join("<br>") + "</dd><dt>제목</dt><dd>" + esc(subj) + "</dd><dt>첨부</dt><dd>" + mailFiles.map(function(f){ return esc(f.name); }).join("<br>") + "</dd>";
+    var note = document.getElementById("send-note"), db = typeof SY_DB_NAME === "string" ? SY_DB_NAME : "";
+    note.textContent = db === "시험용 가짜 DB" ? "시험용 가짜 DB — 실제로는 보내지 않습니다." : db === "테스트 DB" ? "테스트 사이트 — 고객에게 가지 않고 공용 메일로만 갑니다." : "";
+    note.hidden = !note.textContent;
+    elSend.hidden = false; document.getElementById("send-ok").focus();
+  }
+  async function doSend(){
+    if(mailBusy) return;
+    closeSend();
+    var to = mailList(), btn = document.getElementById("mail-send");
+    mailBusy = true; btn.disabled = true; btn.textContent = "보내는 중…"; mailMsg("메일을 보내는 중입니다…");
+    try {
+      try { await Promise.race([flushHistory(), new Promise(function(r){ setTimeout(r, 4000); })]); } catch(e){}   // 발급 내역이 서버에 먼저 올라가 있어야 거기에 「메일 보냄」이 남음
+      var files = [];
+      for(var i=0; i<mailFiles.length; i++) files.push({ name: mailFiles[i].name, data: await blobB64(mailFiles[i].blob) });
+      var res = await SY.call({ action:"mailSend", to: to.join(", "), subject: document.getElementById("mail-subject").value.trim(), text: document.getElementById("mail-text").value, files: files, ids: mailIds.slice() });
+      var rec = { at: res.at || new Date().toISOString(), to: res.to || to.join(", "), by: res.by || "" }, hit = {};
+      mailIds.forEach(function(id){ hit[id] = true; });
+      function add(h){ return hit[h.id] ? Object.assign({}, h, { mails: (h.mails || []).concat([rec]) }) : h; }
+      histList = histList.map(add); writeArr(HIST_CACHE, histList.slice(0, 300));
+      histPending = histPending.map(add); writeArr(HIST_PENDING, histPending);   // 아직 서버에 못 올린 발급이면 기록을 같이 실어 올림
+      if(!elHist.hidden) renderHistory();
+      mailMsg(res.fake ? "보낸 것으로 기록했습니다 (시험용 가짜 DB — 실제로는 보내지 않음)." : res.test ? "테스트 메일을 공용 메일로 보냈습니다 (고객에게는 가지 않음)." : "메일을 보냈습니다 · " + rec.to, "ok");
+    } catch(e){
+      var c = String((e && e.message) || e || "");
+      mailMsg(c === "bad_action" ? "서버가 아직 메일 보내기를 지원하지 않습니다. 복사해서 웹메일로 보내 주세요." : /Failed to fetch|NetworkError|Load failed/i.test(c) ? "서버에 연결하지 못했습니다. 잠시 뒤 다시 보내 주세요." : "메일을 보내지 못했습니다 — " + c, "err");
+    }
+    mailBusy = false; btn.textContent = "메일 보내기"; paintMailFiles();
+  }
+  document.getElementById("mail-send").addEventListener("click", askSend);
+  document.getElementById("send-ok").addEventListener("click", doSend);
+  document.getElementById("send-cancel").addEventListener("click", closeSend);
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape" && !elSend.hidden){ e.stopPropagation(); closeSend(); } }, true);
+  function openMail(){ paintMailFiles(); mailDoc = null; mailFill(); var mt = document.getElementById("mail-to"); if(curReq && curReq.email) mt.value = curReq.email; else if(intakeMail && !mt.value.trim()) mt.value = intakeMail; elMail.hidden = false; paintSteps(); document.getElementById("mail-subject").focus(); }
   function closeMail(){ elMail.hidden = true; paintSteps(); }
   document.getElementById("open-mail").addEventListener("click", openMail);
   // 메일 문구 버튼은 출력한 뒤에만 (닫은 메일 창을 다시 열 때). 새 문서를 시작하면 다시 숨김
-  function setMailReady(v){ document.getElementById("open-mail").hidden = !v; }
+  function setMailReady(v){ document.getElementById("open-mail").hidden = !v; if(!v){ mailFiles = []; mailIds = []; mailFake = false; } }
   document.getElementById("mail-close").addEventListener("click", closeMail);
   elMail.addEventListener("click", function(e){ if(e.target === elMail) closeMail(); });
   document.addEventListener("keydown", function(e){ if(e.key === "Escape" && !elMail.hidden) closeMail(); });
@@ -2497,6 +2557,7 @@
       if(same){ h.kind = "revise"; h.parent = same.id; lastRevise = true; if(elMail && !elMail.hidden) mailFill(); }   // 같은 문서가 앞서 있으면 수정발행 → 메일 문구도
     }
     histPending.push(h); writeArr(HIST_PENDING, histPending);
+    mailIds.push(h.id);   // 메일을 보내면 이 발급 내역에 「메일 보냄」 (2026-12-12)
     myIssues[h.id] = true;   // 이 창에서 낸 발급 (둘 다 발급일 때 방금 낸 것과는 견주지 않음 · otherIssue)
     flushHistory();
   }
@@ -2604,6 +2665,7 @@
           (h.pair ? '<span class="kind pair" title="견적서와 거래명세서를 한 번에 발급했습니다">함께 발급</span>' : '') +
           // 발급 취소 · 차액 배지는 버튼: 누르면 사유 창
           (off ? '<button type="button" class="kind void" data-note="cancel" title="취소 사유 보기">발급 취소</button>' : '') +
+          (h.mails && h.mails.length ? '<button type="button" class="kind mail" data-note="mail" title="메일 보낸 기록 보기">메일 보냄' + (h.mails.length > 1 ? " " + h.mails.length : "") + '</button>' : '') +
           (h.snapshot && h.snapshot.gapNote ? '<button type="button" class="kind gap" data-note="gap" title="외부용 금액 차이 사유 보기">차액</button>' : '') + '</div>' +
           (h.parent ? '<span class="sub">원본 ' + esc(par ? fmtAt(par.at) : "") + '</span>' : h.from ? '<span class="sub">' + esc(byId[h.from] ? (byId[h.from].doc || "다른 문서") + " " + fmtAt(byId[h.from].at) : "다른 문서") + ' 내용으로 발급</span>' : '') +
           // 이 판의 수신 · 이용일이 맨 앞 칸(가장 최근 발급)과 다르면 여기에 적음
@@ -2911,6 +2973,12 @@
     var nb = e.target.closest("[data-note]"); if(!nb) return;
     var id = nb.closest("tr").getAttribute("data-id");
     var h = allHistory().filter(function(x){ return x.id === id; })[0]; if(!h) return;
+    if(nb.getAttribute("data-note") === "mail"){   // 메일 보낸 기록 (2026-12-12): 일시 · 받는 주소 · 보낸 사람
+      document.getElementById("note-title").textContent = "메일 보낸 기록";
+      document.getElementById("note-meta").textContent = histLabel(h);
+      document.getElementById("note-text").textContent = (h.mails || []).map(function(m){ return fmtAt(m.at) + " · " + (m.to || "") + (m.by ? " · " + m.by : ""); }).join("\n");
+      elNote.hidden = false; document.getElementById("note-close").focus(); return;
+    }
     var gap = nb.getAttribute("data-note") === "gap";
     document.getElementById("note-title").textContent = gap ? "외부용 금액 차이 사유" : "발급 취소 사유";
     document.getElementById("note-meta").textContent = histLabel(h) + (gap ? "" : " · 취소 " + fmtAt(h.canceled));

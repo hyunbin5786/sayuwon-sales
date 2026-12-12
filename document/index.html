@@ -251,7 +251,7 @@
     <div class="mailbody">
       <div class="field">
         <div class="mailrow"><label for="mail-to">받는 사람</label><button class="btn small" type="button" data-copy="mail-to">주소 복사</button></div>
-        <input id="mail-to" type="email" inputmode="email" autocomplete="off">
+        <input id="mail-to" type="email" multiple inputmode="email" autocomplete="off">
       </div>
       <div class="field">
         <div class="mailrow"><label for="mail-subject">메일 제목</label><button class="btn small" type="button" data-copy="mail-subject">제목 복사</button></div>
@@ -259,9 +259,31 @@
       </div>
       <div class="field">
         <div class="mailrow"><label for="mail-text">메일 본문</label><button class="btn small" type="button" data-copy="mail-text">본문 복사</button></div>
-        <textarea id="mail-text" rows="7"></textarea>
+        <textarea id="mail-text" rows="10"></textarea>
+      </div>
+      <div class="field">
+        <label>첨부</label>
+        <div class="mailfiles" id="mail-files"></div>
       </div>
       <div class="status" id="mail-status" aria-live="polite"></div>
+      <div class="gapacts"><button class="btn primary" type="button" id="mail-send">메일 보내기</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- 메일 보내기 전 확인 (메일은 되돌릴 수 없음) -->
+<div class="modal" id="send-modal" hidden style="z-index:60">
+  <div class="modalbox gapbox" role="dialog" aria-modal="true" aria-labelledby="send-title">
+    <div class="modalhead">
+      <h2 id="send-title">이대로 메일을 보낼까요?</h2>
+    </div>
+    <div class="mailbody">
+      <dl class="sendlist" id="send-list"></dl>
+      <div class="sendnote" id="send-note" hidden></div>
+      <div class="gapacts">
+        <button class="btn" type="button" id="send-cancel">취소</button>
+        <button class="btn primary" type="button" id="send-ok">보내기</button>
+      </div>
     </div>
   </div>
 </div>
