@@ -166,7 +166,7 @@
     LVA=opsLeaves(items); attPaint();
     if(!loaded){ $('#body').innerHTML=MOB.matches ? skMob() : skGrid(); return; }
     if(!W){ $('#body').innerHTML=`<div class="wk-empty"><button type="button" class="btn primary" id="makeBtn">근무표 만들기</button></div>`; return; }
-    $('#body').innerHTML = MOB.matches ? mobHTML() : gridHTML(); }
+    $('#body').innerHTML = MOB.matches ? mobHTML() : gridHTML(); $('#body').classList.toggle('wk-noscroll', !MOB.matches && !offOpen); }   // 휴무 줄이 접혀 있으면 1열은 스크롤하지 않음 (2026-12-12 운영팀)
 
   // ---------- 2열: 고른 날의 출퇴근 기록 + 이달 근무 (2026-12-02 운영팀 「캘린더 1열 · 2열에 매일 출근기록 · 퇴근찍기 가시화 · 각 사람 근무 모습」) ----------
   //  근태 기록 = js/att.js · js/opslib.js opsAttPunch 가 저장하는 calls 줄 att{YYYYMM}{이름 해시} {name, days:{날짜:{in, out}}} — 그 달 줄을 모두 훑어 이름별로
@@ -192,17 +192,18 @@
     //  2026-12-12 운영팀 「휴무가 된 사람은 2열에서 그 사람의 기본 구분에서 휴무색 · 색은 세 가지 — 진한 초록 근무 중 · 연한 초록 · 회색 휴무」: 따로 있던 「휴무」 묶음을 없애고 쉬는 사람을 자기 구분 줄에 회색으로
     //   자기 구분 = 그 달 규칙의 그 요일 구분 → 규칙의 기본 구분 → 근무 기본(자기 것 → 팀 기본) · 어느 것도 없으면 맨 아래 「휴무」 줄 · 회색 이름을 누르면 이름표 창(휴가 칸 「휴무」 → 「없음」 = 다시 근무)
     const C=cellsOf(d), LV=opsLeaves(items), on=new Set(), OV=ovMonth(d.slice(0,7)), now=nowT(), P=mpos(), okP=id=>P.some(p=>p.id===id);
+    //  2열 이름은 모두 누를 수 있음 (2026-12-12 운영팀 「근무 중 · 근무 시간 외인 사람도 휴무로 변경할 수 있게 · 나머지도 다 클릭」): 근무인 이름 = 이름표 창(휴가 칸 「휴무」 · 그날 시각) · 휴무 이름 = 바로 「근무로 바꾸기」 · 휴가 · 출장 = 이름표 창
     //  출장 (2026-12-12 운영팀 「출장이라는 항목을 새롭게 · 초록 계열 · 출장이라는 글씨는 이름 옆에 안 적어도」): 휴가 칸에서 「출장」을 넣은 사람은 회색 휴무가 아니라 청록색(.trip)으로 · 이름 옆 글자 없음(올리면 말풍선에 출장) · 맨 위 숫자 「출장 n」 따로(휴무 수에서 뺌)
     const TRIPK='출장';
     const stOf=n=>{ const E=effOf(n, d, OV); return d!==today ? (d<today ? 'aft' : 'bef') : tMin(now)<tMin(E.in) ? 'bef' : tMin(now)>=tMin(E.out) ? 'aft' : 'on'; };
-    const nm=n=>{ const E=effOf(n, d, OV); return `<span class="wk-rosn ${stOf(n)}${n===me ? ' me' : ''}${E.day ? ' tmd' : ''}" title="${esc(tipOf(n, d, E))}">${esc(show(n))}</span>`; };
+    const nm=(n, pid)=>{ const E=effOf(n, d, OV); return `<span class="wk-rosn ${stOf(n)}${n===me ? ' me' : ''}${E.day ? ' tmd' : ''}" data-tm="1" data-day="${d}" data-pos="${esc(pid)}" data-s="${esc(n)}" tabindex="0" role="button" title=""${esc(tipOf(n, d, E))}">${esc(show(n))}</span>`; };
     const G=P.map(p=>({p, L:[...new Set((C[p.id]||[]).filter(x=>x && x.s).map(x=>x.s))], O:[]})); G.forEach(g=>g.L.forEach(n=>on.add(n)));
     const offs=((W && W.staff)||[]).filter(n=>!on.has(n) && spanOn(n, d) && myT(n)), rest=[];
     const homeOf=n=>{ const r=((W && W.rules)||{})[n], by=r ? byOf(r, okP) : {}, v=opsWmPos(WM(), teamH, n); return by[dowOf(d)] || (r && okP(r.pos) ? r.pos : '') || (okP(v) ? v : ''); };
     offs.forEach(n=>{ const g=G.find(x=>x.p.id===homeOf(n)); (g ? g.O : rest).push(n); });
-    const offN=n=>{ const lv=opsLeaveOn(LV, n, d); const trip=!!lv && lv.kind===TRIPK; return `<span class="wk-rosn ${trip ? 'trip' : 'off'}${n===me ? ' me' : ''}" data-tm="1" data-day="${d}" data-pos="" data-s="${esc(n)}" tabindex="0" role="button" title="${esc(offTip(n, lv))}">${esc(show(n))}${lv && !trip ? `<span class="wk-at lv">${esc(lv.kind)}</span>` : ''}</span>`; };
+    const offN=n=>{ const lv=opsLeaveOn(LV, n, d); const trip=!!lv && lv.kind===TRIPK; return `<span class="wk-rosn ${trip ? 'trip' : 'off'}${n===me ? ' me' : ''}" data-tm="1"${lv ? '' : ' data-off="1"'} data-day="${d}" data-pos="" data-s="${esc(n)}" tabindex="0" role="button" title="${esc(lv ? offTip(n, lv) : `${show(n)} · 휴무 — 누르면 근무로`)}">${esc(show(n))}${lv && !trip ? `<span class="wk-at lv">${esc(lv.kind)}</span>` : ''}</span>`; };
     const nTrip=offs.filter(n=>{ const lv=opsLeaveOn(LV, n, d); return !!lv && lv.kind===TRIPK; }).length;
     const nOn=[...on].filter(n=>stOf(n)==='on').length, GS=G.filter(g=>g.L.length || g.O.length);
     $('#attBody').innerHTML = `<div class="wk-scs"><span class="wk-sc on">근무 중 <b>${nOn}</b></span><span class="wk-sc out">근무 시간 외 <b>${on.size-nOn}</b></span><span class="wk-sc trip">출장 <b>${nTrip}</b></span><span class="wk-sc off">휴무 <b>${offs.length-nTrip}</b></span></div>`
-      + (GS.length || rest.length ? `<dl class="wk-ros">${GS.map(g=>`<div class="wk-rosg"><dt>${esc(g.p.name)}<small>${g.L.length}</small></dt><dd>${g.L.map(nm).join('')}${g.O.map(offN).join('')}</dd></div>`).join('')}`
+      + (GS.length || rest.length ? `<dl class="wk-ros">${GS.map(g=>`<div class="wk-rosg"><dt>${esc(g.p.name)}<small>${g.L.length}</small></dt><dd>${g.L.map(n=>nm(n, g.p.id)).join('')}${g.O.map(offN).join('')}</dd></div>`).join('')}`
         + (rest.length ? `<div class="wk-rosg off"><dt>휴무<small>${rest.length}</small></dt><dd>${rest.map(offN).join('')}</dd></div>` : '') + `</dl>` : '<p class="wk-rosnone">이날 근무자가 없습니다.</p>'); }
