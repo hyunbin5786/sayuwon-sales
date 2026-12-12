@@ -185,6 +185,8 @@ main:has(#menuView:not([hidden]):not(.guest)){max-width:none;padding:10px 12px}
 .mtable .mphone.miss::placeholder{color:var(--red)}
 .cm-panel.madd-panel{position:relative;max-width:420px}   /* 멤버 추가 창 (2026-12-03) */
 .madd-panel .cal-f > .sy-sel{flex:1;min-width:0}
+.madd-panel .cal-f > .wm-dows{display:flex;flex:1;min-width:0} .madd-panel .wm-dw{flex:1} .madd-panel .wm-dw span{width:100%;height:var(--field-h)}   /* 추가 창의 근무 요일 (2026-12-12) */
+.madd-panel #mAddWm[hidden]{display:none}
 @media (max-width:700px){ .madd-panel .cm-btns > .btn-sm{flex:1} }   /* 휴대폰: 「추가」 칸 폭 꽉 (헌법 다섯) */
 /* 정기 재고조사 알림 (2026-11-24 · js/portal.js stockDueHTML) */
 .stock-due{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin:0 0 12px;padding:12px 14px;border:1px solid var(--red-72);background:var(--gray-96a);border-radius:var(--r-10);color:var(--ink);text-decoration:none;font-size:var(--fs-14)}

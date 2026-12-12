@@ -163,7 +163,6 @@ const opsWmPos = (h, teamH, name) => opsWmOf(h, name).pos || opsWmTeamPos(h, tea
 const opsWmTeamTypeAll = (h, teamH, name) => { if(!teamH) return []; const T=(h && h.teamType)||{}, O=(h && h.teamOff)||{}, ok=new Set(opsWmTypes(h).map(t=>t.id)); return [...new Set(SY_TEAM.of(teamH, name).filter(id=>T[id] && !O[id] && ok.has(String(T[id]))).map(id=>String(T[id])))]; };
 const opsWmTeamType = (h, teamH, name) => { const L=opsWmTeamTypeAll(h, teamH, name); return L.length===1 ? L[0] : ''; };
 const opsWmTeamDays = (h, teamH, name) => { if(!teamH) return null; const T=(h && h.teamDays)||{}, O=(h && h.teamOff)||{}, L=[...new Set(SY_TEAM.of(teamH, name).filter(id=>Array.isArray(T[id]) && !O[id]).map(id=>JSON.stringify([...new Set(T[id].filter(w=>w>=0 && w<=6))].sort())))]; return L.length===1 ? JSON.parse(L[0]) : null; };
-const opsWmDaysSame = (a, b) => { const k=L=>[...new Set(L||[0,1,2,3,4,5,6])].sort().join(''); return k(a)===k(b); };   // 요일을 고친 결과가 팀 기본(없으면 모든 요일)과 같으면 자기 값을 두지 않음 = 다시 팀 기본을 따름
 const opsWmType = (h, teamH, name) => opsWmOf(h, name).type || opsWmTeamType(h, teamH, name);
 const opsWmDays = (h, teamH, name) => opsWmOf(h, name).days || opsWmTeamDays(h, teamH, name);   // null = 모든 요일
 const opsWmTime = (h, name, teamH) => { const k=opsWmType(h, teamH, name), t=k && opsWmTypes(h).find(x=>x.id===k); return t ? {in:t.in, out:t.out} : {in:'', out:''}; };

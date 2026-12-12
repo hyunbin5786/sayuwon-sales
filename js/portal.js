@@ -204,7 +204,7 @@ const wmCells = name => window.SY_WM && SY_WM.cells && wmH ? SY_WM.cells(name, (
 $('#memberList').addEventListener('change', async e=>{ const t=e.target, d=t.dataset||{}; if(d.wmpos==null && d.wmtype==null && d.wmday==null) return; if(!window.SY_WM) return;
   const name = d.wmday!=null ? d.wmday.split('|')[0] : (d.wmpos!=null ? d.wmpos : d.wmtype), v=t.value, on=t.checked, w = d.wmday!=null ? +d.wmday.split('|')[1] : 0;
   t.disabled=true;
-  try{ wmH=await SY_WM.setOne(name, o=>{ if(d.wmpos!=null) o.pos=v; else if(d.wmtype!=null) o.type=v; else { const S=new Set(Array.isArray(o.days) ? o.days : (opsWmTeamDays(wmH, teamH, name)||[0,1,2,3,4,5,6])); if(on) S.add(w); else S.delete(w); o.days=[...S]; if(opsWmDaysSame(o.days, opsWmTeamDays(wmH, teamH, name))) delete o.days; } }); teamMsg(''); }
+  try{ wmH=await SY_WM.setOne(name, o=>{ if(d.wmpos!=null) o.pos=v || opsWmTeamPos(wmH, teamH, name); else if(d.wmtype!=null) o.type=v || opsWmTeamType(wmH, teamH, name); else {   /* 팀 기본과 같은 것을 골라도 자기 값으로 남김 (2026-12-12) */ const S=new Set(Array.isArray(o.days) ? o.days : (opsWmTeamDays(wmH, teamH, name)||[0,1,2,3,4,5,6])); if(on) S.add(w); else S.delete(w); o.days=[...S]; } }); teamMsg(''); }
   catch(err){ teamMsg(err.message||'저장하지 못했습니다. 다시 골라 주세요.'); }
   paintMembers(); });
 { let wmT=0; const again=()=>{ if(view!=='members' || !getUser()) return; clearTimeout(wmT); wmT=setTimeout(()=>{ const a=document.activeElement; if(a && a.closest && a.closest('#memberList') && /^(INPUT|SELECT)$/.test(a.tagName) && a.type!=='checkbox') return; teamLoad(); }, 300); };
@@ -258,7 +258,22 @@ async function addList(list){
 function mAddOpen(){ const T=opsTeams(teamH||{}), s=$('#mAddTeam');
   s.innerHTML=`<option value="">팀 없음</option>${T.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}`;
   s.value = mTF && mTF!=='__none' && T.some(t=>t.id===mTF) ? mTF : ''; s.closest('.cal-f').hidden = !T.length;
-  ['#mName','#mEmp','#mPhone'].forEach(k=>{ $(k).value=''; }); $('#mAddErr').textContent=''; $('#mAddModal').hidden=false; setTimeout(()=>$('#mName').focus(), 0); }
+  ['#mName','#mEmp','#mPhone'].forEach(k=>{ $(k).value=''; });
+  //  기본 구분 · 근무유형 · 근무 요일 (2026-12-12 운영팀 「추가를 할 때 채워지게 · 팀을 고르면 팀의 기본값으로 · 변경할 수 있도록」 · 「팀을 다시 바꾸어도 이전의 것을 유지 — 계약서대로 적는 것」)
+  //   팀을 고르면 아직 비어 있는 칸만 그 팀의 기본으로 채움(한 번 채워졌거나 사람이 고친 칸은 팀을 바꿔도 그대로) · 「추가」 때 칸에 든 값은 모두 그 사람의 값으로 저장(SY_WM.setOne) — 나중에 팀 기본을 바꿔도 그대로
+  const W=wmH||{}, P=opsWorkPos(wcfgH||{}), TY=opsWmTypes(W), o=(v, l)=>`<option value="${esc(v)}">${esc(l)}</option>`;
+  $('#mAddPos').innerHTML=o('', '없음')+P.map(p=>o(p.id, p.name)).join(''); $('#mAddType').innerHTML=o('', '고르기')+TY.map(t=>o(t.id, opsWmTypeLab(t))).join('');
+  $('#mAddDays').innerHTML=[1,2,3,4,5,6,0].map(w=>`<label class="wm-dw"><input type="checkbox" data-madday="${w}" checked><span>${SY.DOW[w]}</span></label>`).join(''); mAddDaysSet=false;
+  $('#mAddWm').hidden = !window.SY_WM || !wmH; mAddFill();
+  $('#mAddErr').textContent=''; $('#mAddModal').hidden=false; setTimeout(()=>$('#mName').focus(), 0); }
+let mAddDaysSet=false;
+function mAddFill(){ const t=$('#mAddTeam').value, W=wmH||{}; if(!t || (W.teamOff||{})[t]) return;
+  const p=$('#mAddPos'), y=$('#mAddType'), tp=(W.teamPos||{})[t], tt=(W.teamType||{})[t], td=(W.teamDays||{})[t];
+  if(!p.value && tp && [...p.options].some(x=>x.value===tp)) p.value=tp;
+  if(!y.value && tt && [...y.options].some(x=>x.value===tt)) y.value=tt;
+  if(!mAddDaysSet && Array.isArray(td)){ $('#mAddDays').querySelectorAll('[data-madday]').forEach(c=>{ c.checked=td.includes(+c.dataset.madday); }); mAddDaysSet=true; } }
+$('#mAddTeam').addEventListener('change', mAddFill);
+$('#mAddDays').addEventListener('change', ()=>{ mAddDaysSet=true; });
 const mAddClose = () => { $('#mAddModal').hidden=true; };
 $('#mAddBtn').onclick=mAddOpen;
 $('#mAddModal').addEventListener('click', e=>{ if(e.target===e.currentTarget || e.target.closest('[data-maddx]')) mAddClose(); });
@@ -271,6 +286,8 @@ $('#memberAdd').addEventListener('submit', async e=>{ e.preventDefault(); const 
   try{
     if(!await addList([{name, emp, phone}])){ er.textContent=$('#memberErr').textContent || '추가하지 못했습니다.'; return; }
     if(tv){ try{ await teamPut(h=>{ SY_TEAM.set(h, name, [tv]); },`${name} → ${opsTeamName(teamH, tv)}`); }catch(_){ teamMsg(`${name} 님은 추가했지만 팀을 저장하지 못했습니다. 표에서 팀을 골라 주세요.`); } }
+    if(!$('#mAddWm').hidden && window.SY_WM){ const pv=$('#mAddPos').value, yv=$('#mAddType').value, dv=[...$('#mAddDays').querySelectorAll('[data-madday]')].filter(c=>c.checked).map(c=>+c.dataset.madday);
+      try{ wmH=await SY_WM.setOne(name, o=>{ o.pos=pv; o.type=yv; o.days=dv; }); }catch(_){ teamMsg(`${name} 님은 추가했지만 근무 기본을 저장하지 못했습니다. 표에서 골라 주세요.`); } }
     mAddClose(); paintMembers();
   } finally { btn.disabled=false; } });
 // 멤버 연락처 고치기 (2026-11-24): 표의 칸을 고치고 Enter 또는 다른 곳을 누르면 저장 (분실물 습득 접수 때 습득자 연락처로 자동)
