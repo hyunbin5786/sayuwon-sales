@@ -76,6 +76,16 @@ main.cafe-main{display:block;max-width:1400px}
 .cf-mgradd{display:flex;gap:6px;align-items:center;margin:12px 0 0}
 .cf-mgradd .cf-in{flex:1}
 .cf-mgrh{margin:16px 0 2px;font:600 var(--fs-13) var(--sans);color:var(--muted)}
+/* 메모 열: 위에 영업 요일 · 영업시간 · 아래 메모 */
+.cf-memob{display:flex;flex-direction:column}
+.cf-open{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:center;margin:0 0 12px;font-size:var(--fs-13);color:var(--ink)}
+.cf-ol{font-weight:600;white-space:nowrap}
+.cf-dows{flex-wrap:wrap}
+.cf-dows .wm-dw span{width:32px;height:32px;font-size:var(--fs-13)}
+.cf-hours{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.cf-hours .sy-timesel{flex:0 1 auto}
+.cf-dash{color:var(--muted)}
+.cf-memob .cf-ta{flex:1 1 auto;height:auto}
 /* 좁은 화면: 업장 목록은 위쪽 이름표 줄 · 메뉴판 · 메모는 위아래로 */
 @media (max-width:760px){
   .cf-wrap{grid-template-columns:minmax(0,1fr)}
@@ -84,5 +94,12 @@ main.cafe-main{display:block;max-width:1400px}
   .cf-nv{flex:1 1 30%;width:auto;text-align:center;border:1px solid var(--line);background:var(--card)}
   .cf-nv.on{border-color:var(--pine)}
   .cf-ta{height:auto}
+  .cf-ol{white-space:normal;line-height:1.25}
+  .cf-ol > span{display:block}   /* 휴대폰: 「영업 / 요일」 두 줄 — 요일 단추 · 시각이 한 줄에 들어가게 (2026-12-12 운영팀) */
+  .cf-dows,.cf-hours{flex-wrap:nowrap}
+  .cf-dows .wm-dw span{width:30px;height:30px}
+  .cf-hours .sy-timesel{flex:1 1 0;gap:4px}
+  .cf-hours .sy-timesel select{padding-left:4px;padding-right:0}
+  #mgrBtn{display:none}   /* 휴대폰에서는 업장 관리 없음 (2026-12-12 운영팀) */
   .pmodal .panel.cf-win{max-height:calc(100vh - 24px)}
 }
