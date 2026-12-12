@@ -356,6 +356,10 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-sc.out{background:var(--pine-soft);border-color:var(--pine-soft);color:var(--pine)}
 .wk-sc.out b{color:var(--pine)}
 .wk-sc.off{background:var(--gray-90);border-color:var(--gray-90)}
+/* 출장 = 청록(초록 계열 · 2026-12-12) — 이름 옆 글자 없이 색으로만 */
+.wk-rosn.trip{background:var(--teal-93);color:var(--teal-40);cursor:pointer}
+.wk-sc.trip{background:var(--teal-93);border-color:var(--teal-93);color:var(--teal-40)}
+.wk-sc.trip b{color:var(--teal-40)}
 .wk-shotbox{position:fixed;left:-99999px;top:0}
 .wk-lvform{margin-top:10px}
 .wk-chipwin .wk-tmr > span{width:52px}
