@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>식음 메뉴 · 사유원 운영 시스템</title>
+<title>식음업장 메뉴 · 사유원 운영 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="css/tokens.css?v=20261212zd">
@@ -14,13 +14,13 @@
 <body>
 <!-- 운영보조 › 운영 참고 자료 · 식음 메뉴 (2026-12-12 저녁에 새로 짬): 왼쪽 세로 업장 목록 · 1열 메뉴판(사진이 있으면 사진 · 없으면 글) · 2열 메모 · 누구나 고침 — js/cafe.js -->
 <header>
-  <a class="sys-brand" href="./" title="메뉴로">사유원 운영 시스템</a><span class="sys-crumb">식음 메뉴</span>
+  <a class="sys-brand" href="./" title="메뉴로">사유원 운영 시스템</a><span class="sys-crumb">식음업장 메뉴</span>
   <span class="me" id="me"></span>
 </header>
 <main class="cafe-main">
   <section class="panel sy-fit sy-fit-col" data-fit-min="761">
     <div class="cf-head">
-      <h2 class="sy-ttl"><span>식음 메뉴</span><button type="button" class="sy-help" id="helpBtn" aria-label="식음 메뉴 설명">?</button></h2>
+      <h2 class="sy-ttl"><span>식음업장 메뉴</span><button type="button" class="sy-help" id="helpBtn" aria-label="식음업장 메뉴 설명">?</button></h2>
       <span class="save-st" id="st"></span>
     </div>
     <div class="cf-wrap">
@@ -29,7 +29,7 @@
         <button class="btn sm" id="mgrBtn" type="button">업장 관리</button>
       </div>
       <section class="cf-col cf-menu">
-        <h3 class="cf-ch"><span>메뉴판</span><button class="btn sm" id="phBtn" type="button">사진 올리기 · 변경</button><button class="btn sm" id="copyBtn" type="button" hidden>복사</button></h3>
+        <h3 class="cf-ch"><span>메뉴판</span><button class="btn sm" id="phBtn" type="button">사진 올리기 및 변경</button><button class="btn sm" id="copyBtn" type="button" hidden>복사</button></h3>
         <div class="cf-cb" id="menuBody"></div>
       </section>
       <section class="cf-col cf-memo">
@@ -51,10 +51,18 @@
 <!-- 사진 올리기 · 변경: 지금 사진(빼기) · 올리기 · 지난 사진(다시 올리기) — 바로 저장 -->
 <div class="pmodal" id="phWin" hidden>
   <section class="panel cf-win" role="dialog" aria-modal="true" aria-labelledby="phTitle" tabindex="-1">
-    <h2 id="phTitle">사진 올리기 · 변경</h2><button type="button" class="win-x" data-x title="닫기 (Esc)" aria-label="닫기">×</button>
-    <div class="cf-phlist" id="phCur"></div>
-    <div class="cf-phadd"><label class="btn primary" id="phAddLab">＋ 사진 올리기<input type="file" id="phFile" accept="image/*" multiple hidden></label><span class="err" id="phErr"></span></div>
+    <h2 id="phTitle">사진 올리기 및 변경</h2><button type="button" class="win-x" data-x title="닫기 (Esc)" aria-label="닫기">×</button>
+    <div class="cf-phrow" id="phCur"></div>
+    <label class="cf-drop" id="phAddLab"><span>사진을 여기로 끌어다 놓기 · 눌러서 고르기</span><span class="cf-dropn" id="phCnt"></span><input type="file" id="phFile" accept="image/*" multiple hidden></label>
+    <span class="err" id="phErr"></span>
     <div id="phPastBox" hidden><h3 class="cf-mgrh">지난 사진</h3><div class="cf-phlist" id="phPast"></div></div>
+  </section>
+</div>
+<!-- 메뉴판 사진 크게 보기 (사진을 누르면) -->
+<div class="pmodal" id="zoomWin" hidden>
+  <section class="panel cf-win cf-zoom" role="dialog" aria-modal="true" aria-label="메뉴판 사진 크게 보기" tabindex="-1">
+    <button type="button" class="win-x" data-x title="닫기 (Esc)" aria-label="닫기">×</button>
+    <img id="zoomImg" alt="메뉴판 사진">
   </section>
 </div>
 <!-- 업장 관리: 추가 · 없애기 · 되살리기 -->
