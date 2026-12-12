@@ -41,51 +41,7 @@
   const admOf = t => SY.names(t ? ((cfg.attAdminsBy||{})[t]||'') : (cfg.attAdmins||''));
   const attAdm = () => admOf(team||'');
   const isAdm = () => { const A=attAdm(); return !A.length || A.includes(me) || SY_TEAM.admin(); };   // 관리자(멤버관리 직책 · 2026-12-08)는 어느 팀 근무표에서나 근태 관리자처럼
-  const stamp = at => { const t=new Date(at); return isNaN(t) ? String(at||'') : `${opsYmd(t).slice(5).replace('-','/')} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`; };
-  //  2026-12-03 운영팀 「고침 사유를 수정 및 삭제를 할 수도 있으니」 → 근태 관리자가 사유 고치기 · 지우기 — 지우기는 줄을 남기고 「지움」 표시(fix.del) · 근태 줄의 log 에 한 줄 더 남김
-  function fixRows(v){ const pre='att'+v.replace('-',''), out=[];
-    items.forEach(it=>{ if(it.deleted || !String(it.id||'').startsWith(pre)) return; let h=null; try{ h=JSON.parse(it.history||'null'); }catch(_){} if(!h) return;
-      (h.log||[]).forEach(g=>{ if(g.fix){ out.push({at:g.at, by:g.by, ...g.fix, name:g.fix.name||h.name, rid:it.id}); return; }
-        const m=String(g.what||'').match(/^(\d{1,2})\/(\d{1,2})\S*\s+고침\s*(.*)$/); if(!m) return;   // 예전 것 (2026-12-02 낮까지): 글만
-        const why=(m[3].match(/·\s*사유\s+(.+)$/)||[])[1]||''; out.push({at:g.at, by:g.by, d:`${v.slice(0,4)}-${String(m[1]).padStart(2,'0')}-${String(m[2]).padStart(2,'0')}`, name:h.name, txt:m[3].replace(/\s*·\s*사유\s+.+$/, ''), why, kind:why}); }); });
-    return out.sort((a,b)=>String(b.at).localeCompare(String(a.at))); }
-  const fixWhat = f => { if(f.txt) return f.txt; const w=f.was||{}, n=f.now||{}, L=[];
-    if((w.in||'')!==(n.in||'')) L.push(`출근 ${w.in||'-'} → ${n.in||'없음'}`);
-    if((w.out||'')!==(n.out||'')) L.push(w.out && !n.out ? `퇴근 ${w.out} → 초기화` : `퇴근 ${w.out||'-'} → ${n.out||'없음'}`);
-    return L.join(' · ') || '-'; };
-  let fixAll=[], fixEd=-1;
-  const fixReasons = () => { const W0=(window.syAtt && window.syAtt.WHY)||{}; return [...new Set(Object.values(W0).flat())]; };
-  function fixDraw(){ const who=$('#fixWho').value, kd=$('#fixKind').value, L=fixAll.map((f,i)=>({...f, i})).filter(f=>(!who || f.name===who) && (!kd || f.kind===kd));
-    const why = f => f.i===fixEd ? `<span class="wk-fxed"><input type="text" id="fixWhyIn" list="fixWhyL" value="${esc(f.why||'')}" aria-label="사유"><datalist id="fixWhyL">${fixReasons().map(r=>`<option value="${esc(r)}">`).join('')}</datalist><button type="button" class="btn sm primary" data-fxsave="${f.i}">저장</button></span>`
-      : `${esc(f.why||'')}${f.del ? ` <span class="wk-at bad" title="${esc(`${f.del.by||''} · ${stamp(f.del.at)}`)}">지움</span>` : ''}${f.ed ? `<small class="wk-none" title="${esc(`${f.ed.by||''} · ${stamp(f.ed.at)} · 전 ${f.ed.was||'-'}`)}"> (고침)</small>` : ''}`;
-    const btns = f => !f.rid || f.del || f.i===fixEd ? '' : `<button type="button" class="btn sm" data-fxed="${f.i}">고치기</button><button type="button" class="btn sm" data-fxdel="${f.i}">지우기</button>`;
-    $('#fixTbl').innerHTML = `<thead><tr><th>날짜</th><th>근무자</th><th>고친 것</th><th>사유</th><th>고친 사람</th><th>고친 때</th><th></th></tr></thead><tbody>`
-      + (L.length ? L.map(f=>`<tr${f.del ? ' class="wk-fxdel"' : ''}><td class="wk-nw">${esc(md(f.d))}</td><td class="wk-nw">${esc(show(f.name))}</td><td>${esc(fixWhat(f))}</td><td>${why(f)}</td><td class="wk-nw">${esc(f.by||'')}</td><td class="wk-nw">${esc(stamp(f.at))}</td><td class="wk-nw wk-fxb">${btns(f)}</td></tr>`).join('')
-        : `<tr><td colspan="7" class="empty">고친 기록이 없습니다.</td></tr>`) + `</tbody>`;
-    if(fixEd>=0){ const i=$('#fixWhyIn'); if(i){ i.focus(); i.select(); } } }
-  //  근태 줄 rid 의 log 에서 그 고침(at + by)을 찾아 바꿈 · 그날 기록(days[d].fix)의 사유도 같으면 같이
-  async function fixPut(f, fn, what){ try{ const next=await putRow(f.rid, '근태', h=>{ if(!h) return null; const g=(h.log||[]).find(x=>x.fix && x.at===f.at && x.by===f.by); if(!g) return null;
-        const r=(h.days||{})[f.d]; fn(g.fix, r && r.fix && r.fix.why===g.fix.why ? r.fix : null);
-        h.log=[...(h.log||[]), {at:new Date().toISOString(), by:me, what:`고침 사유 ${what} (${md(f.d)})`}].slice(-200); return h; }, `근태 ${f.name} · 고침 사유 ${what}`);
-      if(!next){ toast('그사이 바뀌었습니다. 다시 열어 주세요.'); }
-      else toast('저장했습니다');
-      fixAll=fixRows(ym); fixEd=-1; fixDraw(); render(); }
-    catch(e){ toast(errMsg(e)); } }
-  $('#fixTbl').addEventListener('click', async e=>{ const b=e.target.closest('button'); if(!b || !isAdm()) return; const ds=b.dataset;
-    if(ds.fxed){ fixEd=+ds.fxed; fixDraw(); return; }
-    if(ds.fxsave){ const f=fixAll[+ds.fxsave], v=($('#fixWhyIn').value||'').trim(); if(!v){ $('#fixWhyIn').focus(); return; } if(v===(f.why||'')){ fixEd=-1; fixDraw(); return; }
-      b.disabled=true; await fixPut(f, (x, r)=>{ x.ed={at:new Date().toISOString(), by:me, was:x.why||''}; x.why=v; x.kind=(fixReasons().includes(v) ? v : '기타'); if(r) r.why=v; }, `「${f.why||'-'}」 → 「${v}」`); return; }
-    if(ds.fxdel){ const f=fixAll[+ds.fxdel]; if(!(await ask(`${md(f.d)} ${show(f.name)} 고침 사유 「${f.why||'-'}」를 지울까요?`, '지우기'))) return;
-      await fixPut(f, (x, r)=>{ x.del={at:new Date().toISOString(), by:me}; if(r) r.del=x.del; }, `지움 「${f.why||'-'}」`); } });
-  $('#fixTbl').addEventListener('keydown', e=>{ if(e.target.id!=='fixWhyIn') return;
-    if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); const s=$('#fixTbl [data-fxsave]'); s && s.click(); }
-    else if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); fixEd=-1; fixDraw(); } });
-  $('#fixListBtn').onclick = () => { if(!isAdm()) return; fixAll=fixRows(ym); fixEd=-1; $('#fixTitle').textContent=`${+ym.slice(5)}월 근태 고침 사유`;
-    const names=[...new Set(fixAll.map(f=>f.name))], kinds=[...new Set(fixAll.map(f=>f.kind).filter(Boolean))];
-    $('#fixWho').innerHTML=`<option value="">근무자 모두</option>${names.map(n=>`<option value="${esc(n)}">${esc(show(n))}</option>`).join('')}`;
-    $('#fixKind').innerHTML=`<option value="">사유 모두</option>${kinds.map(k=>`<option value="${esc(k)}">${esc(k)}</option>`).join('')}`;
-    fixDraw(); openM('#fixModal'); };
-  $('#fixWho').onchange = fixDraw; $('#fixKind').onchange = fixDraw;
+  //  근태 고침 사유 모아 보기 창(근무 집계 창의 「고침 사유」)은 2026-12-12 근무 집계와 함께 없앰 — 근태 줄의 기록(log 의 fix)은 그대로 남아 있음
 
   // ---------- 수정 기록 ----------
   //  「되돌리기」는 2026-12-05 없앰(운영팀 「되돌리기 버튼은 없애줘」) — 예전에 되돌린 줄(undone)은 「되돌림」 표시만 남음
