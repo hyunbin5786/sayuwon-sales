@@ -10,21 +10,21 @@
     for(const tid of [...new Set([x.task, ...(x.tasks||[])].filter(Boolean))]){ const t=items.find(y=>y.id===tid && !y.deleted); let tj=null; try{ tj=JSON.parse((t && t.history)||'null'); }catch(_){}
       if(t && !(tj && tj.d && tj.d.done && Object.keys(tj.d.done).length)){ await SY.call({action:'del', id:t.id}).catch(()=>{}); if(SY.live && SY.live.post) SY.live.post({t:'del', id:t.id}); items=items.filter(y=>y.id!==t.id); } } }
   //  넣기(E 없음) · 바꾸기(E 있고 kind 있음) · 없애기(E 있고 kind 없음) — 못 하면 던짐
-  async function lvPut(name, E, kind, d1, d2, memo){ const at=new Date().toISOString();
+  async function lvPut(name, E, kind, d1, d2, memo, t1, t2){ const at=new Date().toISOString(), TT=kind==='출장' && t1 && t2 ? {t1, t2} : {}, tl=TT.t1 ? ` ${t1} ~ ${t2}` : '';   // t1 · t2 = 출장 시간 (시작 날의 시작 · 끝 날의 끝)
     if(!E){ if(!kind) return;
-      await putRow('lv'+opsId(), LVT, ()=>({name, kind, d1, d2, memo, at, by:me, cancel:null, task:'', tasks:[], log:[{at, by:me, what:`신청 ${kind} ${md2({d1, d2})}${memo ? ` · ${memo}` : ''} (근무 캘린더에서)`}]}), `휴가 ${name} ${kind} ${d1}`); return; }
+      await putRow('lv'+opsId(), LVT, ()=>({name, kind, d1, d2, ...TT, memo, at, by:me, cancel:null, task:'', tasks:[], log:[{at, by:me, what:`신청 ${kind} ${md2({d1, d2})}${tl}${memo ? ` · ${memo}` : ''} (근무 캘린더에서)`}]}), `휴가 ${name} ${kind} ${d1}`); return; }
     if(!kind){ const ok=await putRow(E.id, LVT, h=>{ if(!h || h.cancel) return null; return {...h, cancel:{at, by:me}, log:[...(h.log||[]), {at, by:me, what:'취소'}]}; }, `휴가 ${E.name} ${E.kind} ${E.d1} (취소)`);
       if(ok) await lvDropTasks(E); return; }
     const re = kind!==E.kind || d1!==E.d1 || d2!==E.d2;
-    const ch=[kind!==E.kind ? `${E.kind} → ${kind}` : '', d1!==E.d1 || d2!==E.d2 ? `${md2(E)} → ${md2({d1, d2})}` : '', memo!==String(E.memo||'') ? `메모 ${memo || '없음'}` : ''].filter(Boolean).join(' · ');
-    const ok=await putRow(E.id, LVT, h=>{ if(!h || h.cancel) return null; return {...h, kind, d1, d2, memo, ...(re ? {task:'', tasks:[]} : {}), log:[...(h.log||[]), {at, by:me, what:`수정 ${ch}`}]}; }, `휴가 ${name} ${kind} ${d1}`);
+    const ch=[kind!==E.kind ? `${E.kind} → ${kind}` : '', d1!==E.d1 || d2!==E.d2 ? `${md2(E)} → ${md2({d1, d2})}` : '', (TT.t1||'')!==String(E.t1||'') || (TT.t2||'')!==String(E.t2||'') ? `시간${tl || ' 없음'}` : '', memo!==String(E.memo||'') ? `메모 ${memo || '없음'}` : ''].filter(Boolean).join(' · ');
+    const ok=await putRow(E.id, LVT, h=>{ if(!h || h.cancel) return null; const g={...h, kind, d1, d2, memo, ...(re ? {task:'', tasks:[]} : {})}; delete g.t1; delete g.t2; return {...g, ...TT, log:[...(h.log||[]), {at, by:me, what:`수정 ${ch}`}]}; }, `휴가 ${name} ${kind} ${d1}`);
     if(!ok) throw {message:'이미 없앤 휴가입니다'};
     if(re) await lvDropTasks(E); }
 
   //  캘린더의 이름표: 이름만 (끌어 옮기는 단추) + 휴가 종류 — 근태(근무 시간 · 근무 중 · 미퇴근)는 붙이지 않음 (2026-12-02 운영팀)
   let gL=[];
   //  2026-12-02 밤 운영팀 「가운데에 미출근은 빼줘」: 캘린더 이름표에는 미출근을 붙이지 않음 (출퇴근 상자 · 집계에는 그대로) · 휴가 신청이 있으면 그 종류(연차 · 오전 반차 …)를 먼저
-  const chipAtt = (d, pid, nm) => { const lv=opsLeaveOn(gL, nm, d), lt=lv ? [' lv', `<i class="wk-ct lv">${esc(lv.kind)}</i>`, ` · ${lv.kind}${lv.memo ? ` (${lv.memo})` : ''}`] : null;
+  const chipAtt = (d, pid, nm) => { const lv=opsLeaveOn(gL, nm, d), lt=lv ? [lv.kind==='출장' ? ' lv trip' : ' lv', `<i class="wk-ct lv">${esc(lv.kind)}</i>`, ` · ${lv.kind}${lv.memo ? ` (${lv.memo})` : ''}`] : null;
     return lt || ['', '']; };   // 2026-12-02 운영팀 「캘린더에 실제 근무시간을 적어줄 필요는 없어 · 사람 이름만 드래그할 수 있는 버튼」: 근무 시간 · 근무 중 · 미퇴근을 붙이지 않음 (출퇴근 상자 · 집계에는 그대로)
   //  2026-12-02 밤 운영팀 「사람 이름을 누르면 팝업이 뜨는데 그 기능은 의미없는 것 같아」: 이름표를 눌러 여는 「표시 · 빼기」 창을 없앰 (옮기기 · 휴무로 빼기는 끌어 놓기로)
   //  2026-12-04 운영팀 「출근일시가 8시 출근 6시 퇴근이 아닌 경우 그 사람은 표시 · 그 사람을 누르면 출근시간을 따로」: 근무 자리 이름표 = 기본과 다른 출퇴근 시각을 이름 뒤에(tmTag) · 누르면 그날 시각 창(chipOpen)
@@ -32,8 +32,9 @@
   //   PC 캘린더 이름표 = 이름만(휴가 종류는 그대로) · 그날만 따로 넣은 시각이 있으면 밑줄(tmd) · 올리면 공통 말풍선에 「이름 · 출근 ~ 퇴근」(tipOf) · 휴무 줄 이름표도 누르면 같은 창(휴가 넣기 · 바꾸기)
   //   휴대폰 고른 날 목록은 말풍선이 없어 기본과 다른 시각 글자(tmTag)를 그대로 둠
   let gOV={};
-  const tipOf = (n, d, E, lv) => `${show(n)} · ${E.in} ~ ${E.out}${E.day ? ' (이날만)' : ''}${lv ? ` · ${lv.kind}${lv.memo ? ` (${lv.memo})` : ''}` : ''}`;
-  const offTip = (n, lv) => `${show(n)} · ${lv ? `${lv.kind}${lv.memo ? ` (${lv.memo})` : ''}` : '휴무'}`;
+  const lvTxt = lv => `${lv.kind}${lv.kind==='출장' && (lv.t1 || lv.t2) ? ` ${md(lv.d1)} ${lv.t1||''} ~ ${lv.d2!==lv.d1 ? md(lv.d2)+' ' : ''}${lv.t2||''}` : ''}${lv.memo ? ` (${lv.memo})` : ''}`;   // 출장은 시간까지
+  const tipOf = (n, d, E, lv) => `${show(n)} · ${E.in} ~ ${E.out}${E.day ? ' (이날만)' : ''}${lv ? ` · ${lvTxt(lv)}` : ''}`;
+  const offTip = (n, lv) => `${show(n)} · ${lv ? lvTxt(lv) : '휴무'}`;
   const tmTag = (d, nm) => { const E=effOf(nm, d, gOV); return E.diff ? `<i class="wk-ct tm${E.day ? ' day' : ''}">${esc(tmTxt(E))}</i>` : ''; };
   const chip = (d, pid, x) => { const nm=x.s, mine=me && nm===me, lv=opsLeaveOn(gL, nm, d), [ac, at]=chipAtt(d, pid, nm), E=pid ? effOf(nm, d, gOV) : null;
     return `<span class="wk-chip${mine?' me':''}${pid?'':' off'}${ac}${E && E.day ? ' tmd' : ''}" draggable="true" data-day="${d}" data-pos="${esc(pid)}" data-s="${esc(nm)}" data-tm="1" tabindex="0" role="button" title="${esc(E ? tipOf(nm, d, E, lv) : offTip(nm, lv))}">${esc(show(nm))}${x.m && !mkIn(x)?`<small>(${esc(x.m)})</small>`:''}${at}</span>`; };
@@ -44,7 +45,7 @@
     const wOth = d => { const m=d.slice(0,7); if(!(m in OW)){ OW[m]=opsWorkNorm(hist(opsWorkId(m, team)), cfg)||null; OVo[m]=ovMonth(m); } return OW[m]; };
     const dInfo = d => { if(inM(d)) return dayInfo(d); const W2=wOth(d), D=((W2 && W2.days)||{})[d]; if(D && (D.label || D.hol)) return D; const c=closedDay(d); return c ? {label:c, hol:1} : (D||{}); };
     const dcls = d => { const w=dowOf(d), D=dInfo(d); return [w===6?'sat':'', (w===0||D.hol)?'sun':'', d===today?'today':'', d===selDay?'sel':'', inM(d)?'':'oth'].filter(Boolean).join(' '); };
-    const full = (n, d) => { const x=opsLeaveOn(gL, n, d); return !!x && !OPS_LV_HALF.includes(x.kind); };
+    const full = (n, d) => lvFullOf(opsLeaveOn(gL, n, d), n, d);
     const roChip = (d, n, off) => { const lv=opsLeaveOn(gL, n, d), E=effOf(n, d, OVo[d.slice(0,7)]);
       return `<span class="wk-chip ro${me && n===me ? ' me' : ''}${off ? ' off' : ''}${lv ? ' lv' : ''}${!off && E.day ? ' tmd' : ''}" title="${esc(off ? offTip(n, lv) : tipOf(n, d, E, lv))}">${esc(show(n))}${lv ? `<i class="wk-ct lv">${esc(lv.kind)}</i>` : ''}</span>`; };
     const othCell = (d, p) => { const W2=wOth(d); if(!W2) return ''; const C=(W2.cells && W2.cells[d])||{}, q=(W2.pos||[]).find(x=>x.id===p.id) || (W2.pos||[]).find(x=>x.name===p.name);
