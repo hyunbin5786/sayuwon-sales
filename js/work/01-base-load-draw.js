@@ -148,13 +148,13 @@
   function skGrid(){ const nP=Math.max(1, posList().length), wk=weekOf(selDay || today);
     return skBox('근무표를 불러오는 중', `<div class="wk-gw"><table class="wk-g"><colgroup><col class="wk-c0">${'<col>'.repeat(7)}</colgroup><thead><tr><th>구분</th>${wk.map((d, w)=>`<th class="${w===6?'sat':w===0?'sun':''}"><span class="wk-dl"><i>${DN[w]}</i>${+d.slice(8)}</span></th>`).join('')}</tr></thead><tbody>`
       + Array.from({length:nP}, (_, r)=>`<tr class="wk-pr"><th>${skB(60)}</th>${wk.map((d, c)=>`<td class="wk-cell">${skOn(r, c) ? `<span class="wk-sk-chip">${skB(100)}</span>` : ''}</td>`).join('')}</tr>`).join('')
-      + `<tr class="wk-or"><th>휴무</th>${wk.map((d, c)=>`<td class="wk-cell off">${c%3===0 ? `<span class="wk-sk-chip">${skB(100)}</span>` : ''}</td>`).join('')}</tr></tbody>`
+      + `</tbody>`
       + `</table></div>`); }
   function skMob(){ const days=monthDays(ym), pad=dowOf(days[0]);
     return skBox('근무표를 불러오는 중', `<div class="wk-m"><div class="wk-mcal">${CDOWS.map(w=>`<span class="wk-mh${w===6?' sat':w===0?' sun':''}">${DN[w]}</span>`).join('')}${'<span></span>'.repeat(pad)}`
       + days.map(d=>{ const w=dowOf(d); return `<span class="wk-cd${w===6?' sat':w===0?' sun':''}"><b>${+d.slice(8)}</b>${skB(70, 'sm')}</span>`; }).join('') + `</div>`
       + `<div class="wk-mday"><div class="wk-mdh">${skB(40, 'lg')}</div><ul class="wk-ml">${Array.from({length:Math.max(1, posList().length)+1}, (_, i)=>`<li><span class="wk-mp">${skB(70)}</span><span class="wk-mn">${i%2 ? '' : `<span class="wk-sk-chip">${skB(100)}</span>`}</span></li>`).join('')}</ul></div></div>`); }
-  const skAtt = () => skBox('근무자를 불러오는 중', `<div class="wk-scs">${[44, 44].map(w=>`<span class="wk-sc wk-sk-sc">${skB(w)}</span>`).join('')}</div>`
+  const skAtt = () => skBox('근무자를 불러오는 중', `<div class="wk-scs">${[44, 56, 44].map(w=>`<span class="wk-sc wk-sk-sc">${skB(w)}</span>`).join('')}</div>`
     + `<dl class="wk-ros">${[70, 46, 58].map(w=>`<div class="wk-rosg"><dt>${skB(60)}</dt><dd><span class="wk-sk-chip">${skB(100)}</span><span class="wk-sk-chip">${skB(100)}</span></dd></div>`).join('')}</dl>`);
   function render(){
     if(!selDay || selDay.slice(0,7)!==ym) selDay = today.slice(0,7)===ym ? today : `${ym}-01`;
@@ -189,12 +189,17 @@
     if(!W){ $('#attBody').innerHTML='<p class="wk-rosnone">근무표가 없습니다.</p>'; return; }
     //  2026-12-12 운영팀 「출근을 하면 진하게 · 아직 출근을 안 했으면 연한 색 · 퇴근을 하면 다시 연한 색」: 그 사람 그날의 출근 · 퇴근 시각(effOf)과 지금 시각을 견줌 — 오늘만 진한 색이 생김(지난 날 = 퇴근함 · 앞날 = 출근 전 → 연한 색)
     //   이름에 올리면 이름과 근무 시간(공통 말풍선 · title) · 그날만 따로 넣은 시각이면 이름에 밑줄
-    const C=cellsOf(d), LV=opsLeaves(items), on=new Set(), OV=ovMonth(d.slice(0,7)), now=nowT();
-    const nm=n=>{ const E=effOf(n, d, OV), st = d!==today ? (d<today ? 'aft' : 'bef') : tMin(now)<tMin(E.in) ? 'bef' : tMin(now)>=tMin(E.out) ? 'aft' : 'on';
-      return `<span class="wk-rosn ${st}${n===me ? ' me' : ''}${E.day ? ' tmd' : ''}" title="${esc(tipOf(n, d, E))}">${esc(show(n))}</span>`; };
-    const G=mpos().map(p=>({p, L:[...new Set((C[p.id]||[]).filter(x=>x && x.s).map(x=>x.s))]})).filter(g=>g.L.length); G.forEach(g=>g.L.forEach(n=>on.add(n)));
-    const offs=((W && W.staff)||[]).filter(n=>!on.has(n) && spanOn(n, d) && myT(n));
-    const offN=n=>{ const lv=opsLeaveOn(LV, n, d); return `<span class="wk-rosn off${n===me ? ' me' : ''}">${esc(show(n))}${lv ? `<span class="wk-at lv" title="${esc(lv.memo||'')}">${esc(lv.kind)}</span>` : '<span class="wk-at off">휴무</span>'}</span>`; };
-    $('#attBody').innerHTML = `<div class="wk-scs"><span class="wk-sc">근무 <b>${on.size}</b></span><span class="wk-sc">휴무 <b>${offs.length}</b></span></div>`
-      + (G.length || offs.length ? `<dl class="wk-ros">${G.map(g=>`<div class="wk-rosg"><dt>${esc(g.p.name)}<small>${g.L.length}</small></dt><dd>${g.L.map(nm).join('')}</dd></div>`).join('')}`
-        + (offs.length ? `<div class="wk-rosg off"><dt>휴무<small>${offs.length}</small></dt><dd>${offs.map(offN).join('')}</dd></div>` : '') + `</dl>` : '<p class="wk-rosnone">이날 근무자가 없습니다.</p>'); }
+    //  2026-12-12 운영팀 「휴무가 된 사람은 2열에서 그 사람의 기본 구분에서 휴무색 · 색은 세 가지 — 진한 초록 근무 중 · 연한 초록 · 회색 휴무」: 따로 있던 「휴무」 묶음을 없애고 쉬는 사람을 자기 구분 줄에 회색으로
+    //   자기 구분 = 그 달 규칙의 그 요일 구분 → 규칙의 기본 구분 → 근무 기본(자기 것 → 팀 기본) · 어느 것도 없으면 맨 아래 「휴무」 줄 · 회색 이름을 누르면 이름표 창(휴가 칸 「휴무」 → 「없음」 = 다시 근무)
+    const C=cellsOf(d), LV=opsLeaves(items), on=new Set(), OV=ovMonth(d.slice(0,7)), now=nowT(), P=mpos(), okP=id=>P.some(p=>p.id===id);
+    const stOf=n=>{ const E=effOf(n, d, OV); return d!==today ? (d<today ? 'aft' : 'bef') : tMin(now)<tMin(E.in) ? 'bef' : tMin(now)>=tMin(E.out) ? 'aft' : 'on'; };
+    const nm=n=>{ const E=effOf(n, d, OV); return `<span class="wk-rosn ${stOf(n)}${n===me ? ' me' : ''}${E.day ? ' tmd' : ''}" title="${esc(tipOf(n, d, E))}">${esc(show(n))}</span>`; };
+    const G=P.map(p=>({p, L:[...new Set((C[p.id]||[]).filter(x=>x && x.s).map(x=>x.s))], O:[]})); G.forEach(g=>g.L.forEach(n=>on.add(n)));
+    const offs=((W && W.staff)||[]).filter(n=>!on.has(n) && spanOn(n, d) && myT(n)), rest=[];
+    const homeOf=n=>{ const r=((W && W.rules)||{})[n], by=r ? byOf(r, okP) : {}, v=opsWmPos(WM(), teamH, n); return by[dowOf(d)] || (r && okP(r.pos) ? r.pos : '') || (okP(v) ? v : ''); };
+    offs.forEach(n=>{ const g=G.find(x=>x.p.id===homeOf(n)); (g ? g.O : rest).push(n); });
+    const offN=n=>{ const lv=opsLeaveOn(LV, n, d); return `<span class="wk-rosn off${n===me ? ' me' : ''}" data-tm="1" data-day="${d}" data-pos="" data-s="${esc(n)}" tabindex="0" role="button" title="${esc(offTip(n, lv))}">${esc(show(n))}${lv ? `<span class="wk-at lv">${esc(lv.kind)}</span>` : ''}</span>`; };
+    const nOn=[...on].filter(n=>stOf(n)==='on').length, GS=G.filter(g=>g.L.length || g.O.length);
+    $('#attBody').innerHTML = `<div class="wk-scs"><span class="wk-sc on">근무 중 <b>${nOn}</b></span><span class="wk-sc out">근무 시간 외 <b>${on.size-nOn}</b></span><span class="wk-sc off">휴무 <b>${offs.length}</b></span></div>`
+      + (GS.length || rest.length ? `<dl class="wk-ros">${GS.map(g=>`<div class="wk-rosg"><dt>${esc(g.p.name)}<small>${g.L.length}</small></dt><dd>${g.L.map(nm).join('')}${g.O.map(offN).join('')}</dd></div>`).join('')}`
+        + (rest.length ? `<div class="wk-rosg off"><dt>휴무<small>${rest.length}</small></dt><dd>${rest.map(offN).join('')}</dd></div>` : '') + `</dl>` : '<p class="wk-rosnone">이날 근무자가 없습니다.</p>'); }
