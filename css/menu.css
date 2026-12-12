@@ -602,9 +602,7 @@ header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 �
 .wm-dw input:focus-visible + span{outline:2px solid var(--pine);outline-offset:1px}
 .wm-list{display:flex;flex-direction:column;gap:8px;margin:0 0 10px}
 .wm-row{display:flex;align-items:center;gap:8px;min-width:0}
-.wm-row > span:first-child{flex:none;width:130px;font-size:var(--fs-13)}
-.wm-row > .sy-sel{flex:1;min-width:0;max-width:260px}
-.wm-ty > input{flex:1;min-width:0;max-width:140px;height:var(--field-h);box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;font:var(--fs-13) var(--sans);background:var(--white);color:var(--ink)}
+.wm-tyerr{margin:8px 0 0}
 .wm-ty .sy-timesel{flex:none}
 .wm-dash{flex:none;color:var(--muted)}
-@media (max-width:700px){ .wm-t thead{display:none} .wm-t tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;padding:10px 0;border-bottom:1px solid var(--line)} .wm-t td{padding:0;border:0;min-width:0} .wm-t td.wm-n,.wm-t td:last-child,.wm-t td.empty{grid-column:1/-1} .wm-t .sy-sel{min-width:0} .wm-dows{display:flex} .wm-dw{flex:1} .wm-dw span{width:100%;height:34px} .wm-row > span:first-child{width:92px} .wm-ty{flex-wrap:wrap} .wm-ty > input{max-width:none;flex:1 1 100%} }
+@media (max-width:700px){ .wm-t thead{display:none} .wm-t tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;padding:10px 0;border-bottom:1px solid var(--line)} .wm-t td{padding:0;border:0;min-width:0} .wm-t td.wm-n,.wm-t td:last-child,.wm-t td.empty{grid-column:1/-1} .wm-t .sy-sel{min-width:0} .wm-dows{display:flex} .wm-dw{flex:1} .wm-dw span{width:100%;height:34px} }

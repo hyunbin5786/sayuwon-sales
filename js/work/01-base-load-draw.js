@@ -104,7 +104,7 @@
     }
   //  근무유형을 아직 안 넣은 사람이 이 화면에 처음 들어오면 「내 근무유형」 창 (2026-12-09 운영팀 「사람마다 처음 입력할 때 넣을 거야」) — 한 번 띄운 뒤에는 이 브라우저 탭에서 다시 안 띄움 · 관리자 계정(여럿이 같이 씀)은 안 띄움
   let wmAsked=false;
-  function wmFirst(){ if(wmAsked || !me || !window.SY_WM || SY_TEAM.isAdmin(teamH||{}, me) || opsWmOf(WM(), me).type) return; wmAsked=true;
+  function wmFirst(){ if(wmAsked || !me || !window.SY_WM || SY_TEAM.isAdmin(teamH||{}, me) || opsWmType(WM(), teamH, me)) return; wmAsked=true;   // 팀 기본 근무유형이 있으면 묻지 않음 (2026-12-12)
     try{ if(sessionStorage.getItem('sy_wm_ask')===me) return; sessionStorage.setItem('sy_wm_ask', me); }catch(_){}
     if([...document.querySelectorAll('.pmodal')].some(m=>!m.hidden)) return; memP.then(()=>{ if(memNames.includes(me)) SY_WM.open({only:me}).catch(()=>{}); }); }
   document.addEventListener('sy-wm', async ()=>{ await load(); wmApply().catch(e=>toast(errMsg(e))); });   // 근무유형을 저장하면 보고 있는 달 근무표도 근무유형대로 (묻고 나서)

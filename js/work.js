@@ -105,7 +105,7 @@
     }
   //  근무유형을 아직 안 넣은 사람이 이 화면에 처음 들어오면 「내 근무유형」 창 (2026-12-09 운영팀 「사람마다 처음 입력할 때 넣을 거야」) — 한 번 띄운 뒤에는 이 브라우저 탭에서 다시 안 띄움 · 관리자 계정(여럿이 같이 씀)은 안 띄움
   let wmAsked=false;
-  function wmFirst(){ if(wmAsked || !me || !window.SY_WM || SY_TEAM.isAdmin(teamH||{}, me) || opsWmOf(WM(), me).type) return; wmAsked=true;
+  function wmFirst(){ if(wmAsked || !me || !window.SY_WM || SY_TEAM.isAdmin(teamH||{}, me) || opsWmType(WM(), teamH, me)) return; wmAsked=true;   // 팀 기본 근무유형이 있으면 묻지 않음 (2026-12-12)
     try{ if(sessionStorage.getItem('sy_wm_ask')===me) return; sessionStorage.setItem('sy_wm_ask', me); }catch(_){}
     if([...document.querySelectorAll('.pmodal')].some(m=>!m.hidden)) return; memP.then(()=>{ if(memNames.includes(me)) SY_WM.open({only:me}).catch(()=>{}); }); }
   document.addEventListener('sy-wm', async ()=>{ await load(); wmApply().catch(e=>toast(errMsg(e))); });   // 근무유형을 저장하면 보고 있는 달 근무표도 근무유형대로 (묻고 나서)
@@ -209,7 +209,7 @@
   const prefOf = n => { const h=hist('attp'+opsAttHash(n))||{}; return {in:okT(h.in), out:okT(h.out)}; };
   const ovMonth = v => { const M={}; rowsOf(v).forEach(r=>Object.entries(r.W.cells||{}).forEach(([d, C])=>Object.values(C||{}).forEach(L=>(L||[]).forEach(x=>{ if(!x || !x.s) return;
     const o=M[x.s+'|'+d]||(M[x.s+'|'+d]={in:'', out:''}); o.in=o.in||okT(x.in)||mkIn(x); o.out=o.out||okT(x.out); })))); return M; };
-  const effOf = (n, d, OV) => { const B=attDef(), P=prefOf(n), T=opsWmTime(WM(), n), O=(OV||ovMonth(d.slice(0,7)))[n+'|'+d]||{}, i=O.in||T.in||P.in||B.in, o=O.out||T.out||P.out||B.out;   // T = 근무유형 (2026-12-09)
+  const effOf = (n, d, OV) => { const B=attDef(), P=prefOf(n), T=opsWmTime(WM(), n, teamH), O=(OV||ovMonth(d.slice(0,7)))[n+'|'+d]||{}, i=O.in||T.in||P.in||B.in, o=O.out||T.out||P.out||B.out;   // T = 근무유형 (2026-12-09 · 자기 것 → 팀 기본 2026-12-12)
     return {in:i, out:o, day:!!(O.in||O.out), own:!!(T.in||P.in||P.out), diff:i!==B.in || o!==B.out}; };
   //  기본과 다른 것만 글로 (2026-12-05 운영팀 「개인 출근시간이 바뀌면 9시 출근 · 퇴근시간이 바뀌면 17시 퇴근」): 「9시 출근」 · 「17시 퇴근」 · 둘 다 「9시 출근 · 17시 퇴근」 · 분이 있으면 「9시 30분 출근」
   const hmTxt = t => { const h=+t.slice(0,2), m=+t.slice(3); return m ? `${h}시 ${m}분` : `${h}시`; };
@@ -552,7 +552,7 @@
   function chipOpen(c){ const d=c.dataset.day, n=c.dataset.s, L=(W && W.cells && W.cells[d])||{}, X=Object.values(L).flat().filter(y=>y && y.s===n); if(!d || !n) return;
     const lv=opsLeaveOn(opsLeaves(items), n, d); chipLv=lv; chipHasT = X.length>0 && !(lv && !OPS_LV_HALF.includes(lv.kind));
     chipCur={day:d, pos:c.dataset.pos, s:n};
-    const B=attDef(), P=prefOf(n), F={in:P.in||B.in, out:P.out||B.out}, I=X.map(x=>okT(x.in)||mkIn(x)).find(Boolean)||'', O=X.map(x=>okT(x.out)).find(Boolean)||'';
+    const B=attDef(), P=prefOf(n), T=opsWmTime(WM(), n, teamH), F={in:T.in||P.in||B.in, out:T.out||P.out||B.out}, I=   /* 기본으로 골라져 있는 시각 = 근무유형(자기 것 → 팀 기본) → 근태 설정 → 기본 — effOf 와 같은 순서 (2026-12-12) */ X.map(x=>okT(x.in)||mkIn(x)).find(Boolean)||'', O=X.map(x=>okT(x.out)).find(Boolean)||'';
     $('#chipTitle').textContent=`${show(n)} · ${md(d)}`;
     chipDef=F;
     $('#chipTimes').innerHTML = chipHasT ? `<div class="wk-tmr"><span>출근</span>${SY.timeSel(I, {attrs:'data-chipt="in"', def:F.in, label:'출근'})}</div>`
@@ -567,7 +567,7 @@
   $('#chipModal').addEventListener('input', chipDirty);
   $('#chipSave').onclick = async () => { const c=chipCur; if(!c) return; if(chipSnap()===chipBase){ closeM('#chipModal'); return; }
     const [i, o, kind, d1, d2v, memo]=JSON.parse(chipSnap()), B0=JSON.parse(chipBase), tCh=chipHasT && (i!==B0[0] || o!==B0[1]), lCh=JSON.stringify([kind, d1, d2v, memo])!==JSON.stringify(B0.slice(2)), E=chipLv;
-    if(tCh){ const B=attDef(), P=prefOf(c.s), I=i||P.in||B.in, O=o||P.out||B.out; if(tMin(O)<=tMin(I)){ chipErr('퇴근은 출근보다 늦어야 합니다.'); return; } }
+    if(tCh){ const B=attDef(), P=prefOf(c.s), T=opsWmTime(WM(), c.s, teamH), I=i||T.in||P.in||B.in, O=o||T.out||P.out||B.out; if(tMin(O)<=tMin(I)){ chipErr('퇴근은 출근보다 늦어야 합니다.'); return; } }
     const d2=d2v||d1;
     if(lCh){ if(E && !lvCan(E)){ chipErr('이 휴가는 본인 · 넣은 사람 · 근태 관리자만 바꿀 수 있습니다.'); return; }
       if(kind){ if(!d1){ chipErr('날짜를 넣어 주세요.'); return; } if(d2<d1){ chipErr('끝 날짜가 시작 날짜보다 앞입니다.'); return; }
@@ -619,7 +619,7 @@
   //  새 달은 지난달 것을 그대로 받아옴 (2026-12-01 운영팀 「우선 전달에 있는 것을 그대로」): 지난달의 근무자 · 근무 규칙 · 구분 → 지난달에 없던 새 멤버(뺀 사람 말고)는 뒤에 · 지난달이 없으면 설정
   //  팀 (2026-12-03): 만들 때 창 위 「팀」에서 고름(rteam · 그 달에 아직 근무표가 없는 팀만) · 근무자 = 그 팀의 지난달 근무자 + 그 팀 멤버(멤버관리의 팀) — 그 팀의 지난달이 없으면 그 팀 멤버 모두 (구분 · 규칙은 팀 없음의 지난달을 빌려 옴)
   let rteam='';
-  const memRule = (n, ok) => { const p=opsWmPos(WM(), teamH, n), o=opsWmOf(WM(), n); return p && ok(p) ? {pos:p, off:o.days ? CDOWS.filter(w=>!o.days.includes(w)) : []} : null; };
+  const memRule = (n, ok) => { const p=opsWmPos(WM(), teamH, n), dy=opsWmDays(WM(), teamH, n); return p && ok(p) ? {pos:p, off:dy ? CDOWS.filter(w=>!dy.includes(w)) : []} : null; };   // 근무 요일 = 자기 것 → 팀 기본 → 모든 요일 (2026-12-12)
   //  근무 규칙 = 근무유형 (2026-12-09 운영팀 「근무규칙이랑 근무유형이 하나로 합쳐지게 · 근무유형대로 근무규칙이 정해지는 걸로」): 「근무 규칙」 단추 · 창을 쓰지 않고, 근무 기본(js/workmem.js)의 멤버마다 기본 구분 · 근무 요일이 곧 규칙
   //   근무자 = 기본 구분이 있는 멤버(자기 것 · 없으면 팀의 것) · 근무 요일 = 그 구분 · 나머지 = 휴무 — 「근무표 만들기」는 이대로 바로 만들고, 근무유형을 저장하면 보고 있는 달도 이대로 다시 채울지 물음
   //   근무유형 창 = 근태 관리자(와 관리자 계정)만 · 근태 관리자는 멤버관리 「직책」이 팀장인 사람 가운데서 고름

@@ -33,7 +33,7 @@
         o.in = o.in || normT(x.in) || (mk && +mk[1]<24 ? `${String(+mk[1]).padStart(2,'0')}:${mk[2]||'00'}` : ''); o.out = o.out || normT(x.out) || ''; })); });
     return o; };
   //  근무유형 (2026-12-09 · 설정 줄 workmem {types:[{id, in, out}], by:{이름:{type}}} · js/opslib.js opsWmTime 과 같은 셈 — opslib 을 읽지 않는 화면에서도 되게 여기서 직접): 그날 이름표 → 근무유형 → 예전 근태 설정 → 기본
-  const typeOf=name=>{ const h=hist('workmem')||{}, k=((h.by||{})[name]||{}).type, L=(Array.isArray(h.types) ? h.types : []).filter(t=>t && t.id && normT(t.in) && normT(t.out));
+  const typeOf=name=>{ const h=hist('workmem')||{}, tH=hist(SY_TEAM.ID), TT=h.teamType||{}, TO=h.teamOff||{}, tk=tH ? [...new Set(SY_TEAM.of(tH, name).filter(id=>TT[id] && !TO[id]).map(id=>String(TT[id])))] : [], k=((h.by||{})[name]||{}).type || (tk.length===1 ? tk[0] : ''), L=   /* 자기 근무유형 → 팀 기본 근무유형 (2026-12-12 · js/opslib.js opsWmType 과 같은 셈) */ (Array.isArray(h.types) ? h.types : []).filter(t=>t && t.id && normT(t.in) && normT(t.out));
     const t=k && (L.length ? L : [{id:'A', in:'08:00', out:'18:00'}, {id:'B', in:'08:30', out:'18:30'}, {id:'C', in:'09:00', out:'18:00'}, {id:'D', in:'08:00', out:'17:00'}]).find(x=>x.id===k); return t ? {in:normT(t.in), out:normT(t.out)} : {in:'', out:''}; };
   const DEF=(name, d)=>{ name=name||ME; d=d||seoul().d; const B=BASE(), P=prefOf(name), O=dayOv(name, d), T=typeOf(name); return {in:O.in||T.in||P.in||B.in, out:O.out||T.out||P.out||B.out}; };
   //  출근으로 적을 시각 (2026-12-04 운영팀 「7시반~8시반 사이에 접속하면 그냥 8시 · 그 이후면 8시인지 그 이후인지 묻는 팝업 · 8시 이후면 사유를 꼭」 · 예전 2026-12-03 「9시 넘으면 지금 시각」을 바꿈):
