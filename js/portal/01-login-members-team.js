@@ -90,16 +90,16 @@ $('#brand').addEventListener('click', e=>{ if(!getUser()) return; e.preventDefau
 
 // ===================== 멤버관리 (로그인으로 확인, 2026-11-21) =====================
 let members=[], roles=null;   // roles = {quote:[사번…]} 견적서 · 거래명세서 담당 (2026-11-23 · 서버가 예전 것이면 null)
-//  팀별 보기 · 찾기 (2026-12-03 운영팀 「팀별로 볼 수 있도록 · 전체를 기본 · ㄱㄴㄷ 순 · 검색창 · 내가 속한 팀을 디폴트」): 처음 = 내 팀(팀이 없으면 전체) · 늘 가나다 순 · 찾기 = 이름 · 사번 · 연락처(숫자만도)
-let mTF=null;   // '' 전체 · '__none' 팀 없음 · 팀 id
-function mFilterPaint(){ const s=$('#mTeamF'); if(!s) return; const T=opsTeams(teamH);
-  if(mTF==null && teamH!==null){ mTF=opsTeamOf(teamH, (getUser()||{}).name||'') || ''; }
-  if(mTF && mTF!=='__none' && !T.some(t=>t.id===mTF)) mTF='';
-  s.innerHTML=`<option value="">전체</option>${T.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}<option value="__none">팀 없음</option>`; s.value=mTF||''; }
+//  팀별 보기 · 찾기 (2026-12-03 운영팀 「팀별로 볼 수 있도록 · ㄱㄴㄷ 순 · 검색창」 · 2026-12-12 운영팀 「기본은 전체로 · 무조건 전체에서 검색」): 처음 = 늘 전체(내 팀이 무엇이든 · 다시 열어도) · 늘 가나다 순 · 찾기 = 이름 · 사번 · 연락처(숫자만도)
+//   찾기 칸에 글이 있으면 고른 팀과 상관없이 모든 멤버에서 찾음 — 그동안 팀 고르기는 「전체」로 보이고, 찾기 칸을 비우면 고른 팀 보기로 돌아감 · 찾는 중에 팀을 고르면 찾기 칸을 비우고 그 팀을 보임
+let mTF='';   // '' 전체 · '__none' 팀 없음 · 팀 id
+function mFilterPaint(all){ const s=$('#mTeamF'); if(!s) return; const T=opsTeams(teamH);
+  if(mTF && mTF!=='__none' && teamH!==null && !T.some(t=>t.id===mTF)) mTF='';
+  s.innerHTML=`<option value="">전체</option>${T.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}<option value="__none">팀 없음</option>`; s.value=all ? '' : (mTF||''); }
 function paintMembers(){
-  const u=getUser()||{}; mFilterPaint();
-  const q=(($('#mQ')||{}).value||'').trim().toLowerCase(), qd=q.replace(/\D/g,'');
-  const L=members.filter(m=>{ const t=opsTeamsOf(teamH, m.name); if(mTF==='__none' ? t.length : (mTF && !t.includes(mTF))) return false;   // 팀 여럿이면 그 팀들 어디서나 보임 (2026-12-04)
+  const u=getUser()||{};
+  const q=(($('#mQ')||{}).value||'').trim().toLowerCase(), qd=q.replace(/\D/g,''); mFilterPaint(!!q);
+  const L=members.filter(m=>{ const t=opsTeamsOf(teamH, m.name); if(!q && (mTF==='__none' ? t.length : (mTF && !t.includes(mTF)))) return false;   // 팀 여럿이면 그 팀들 어디서나 보임 (2026-12-04)
       return !q || String(m.name||'').toLowerCase().includes(q) || String(m.emp||'').toLowerCase().includes(q) || (qd.length>=3 && String(m.phone||'').replace(/\D/g,'').includes(qd)); })
     .sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''), 'ko'));
   $('#memberHint').textContent = members.length ? (L.length===members.length ? `${members.length}명` : `${L.length} / ${members.length}명`) : '';
@@ -172,7 +172,7 @@ document.addEventListener('click', e=>{ if(!tmD || !e.target.closest('#teamSet')
   if(up){ const i=+up.dataset.tmup; if(i>0){ const T=tmD.teams; [T[i-1], T[i]]=[T[i], T[i-1]]; tmPaint(); } return; }
   if(x){ tmD.teams.splice(+x.dataset.tmx, 1); tmPaint(); return; }
   if(e.target.closest('#tmSave')) tmSave(); });
-$('#mTeamF').addEventListener('change', e=>{ mTF=e.target.value; paintMembers(); });
+$('#mTeamF').addEventListener('change', e=>{ mTF=e.target.value; $('#mQ').value=''; paintMembers(); });
 $('#mQ').addEventListener('input', ()=>paintMembers());
 async function tmSave(){ if(!tmD) return; const err=$('#tmErr'), T=tmD.teams.map(t=>({id:t.id, name:t.name.trim().replace(/\s+/g,' '), ...(t.lead ? {lead:t.lead} : {})})).filter(t=>t.name);
   const dup=T.find((t,i)=>T.findIndex(z=>z.name===t.name)!==i); if(dup){ err.textContent=`「${dup.name}」 팀이 둘 있습니다.`; return; }
