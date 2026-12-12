@@ -104,7 +104,7 @@ const etcMemoHTML = d => d && String(d.memo||'').trim() ? `<div class="etc-memo"
 // 마감 없는 업무 (2026-11-20): 날짜 없이 「마감 없음」에 모아 둠 · 이름을 누르면 고치기(「반복 없음」으로 바꾸면 마감일) · 체크하면 오늘 완료
 function etcLaterHTML(list){ if(!list.length) return '';   // 과업 줄 모양은 모두 같음 (js/mytask.js tkHTML, 2026-11-21)
   const today=opsToday();
-  return `<div class="etc-cat-h">마감 없음 <small>${list.length}개</small></div>` + tkListHTML(tkManual(list.slice().sort((a,b)=>String(a.r.saved||'').localeCompare(String(b.r.saved||''))).map(o=>tkFromE(o, today)))); }   // 2026-12-05 끌어서 바꾼 순서대로 (js/mytask.js tkManual)
+  return `<div class="etc-cat-h">마감 없음 <small>${list.length}개</small></div>` + tkListHTML(tkSort(list.map(o=>tkFromE(o, today)))); }   // 2026-12-12 다른 목록과 같은 정렬 하나(js/mytask.js tkSort) — 마감이 없으니 늦게 등록한 것이 위 · 끌어서 바꾼 차례 (예전엔 먼저 등록한 것이 위)
 // 구분(개인예약 · 단체예약)에 직접 넣은 업무: 업무마다 한 줄 — 오늘 할 날이면 오늘(「오늘 마감」과 같은 줄), 아니면 안 한 지난 날 중 가장 이른 날, 없으면 다음 날짜
 // (2026-11-20 · 예전엔 반복 업무가 늘 가장 이른 안 한 날이라, 「오늘 마감」에서 오늘 것을 체크해도 이 목록은 어제 것이 남아 안 바뀐 것처럼 보였음)
 function etcDaysOf(c){ const today=opsToday();
@@ -140,7 +140,7 @@ function myDueList(){
   // 근태 「출근 찍기」 · 「퇴근 찍기」 (2026-12-01 · 모두에게 오늘 마감 · 근태 기록을 읽어 만듦 · 찍으면 빠짐 — js/opslib.js opsAttTasks · 체크 = attDone)
   if(typeof opsAttTasks==='function') opsAttTasks(cache, savedOwner()||'', today).forEach(T=>list.push(T));
   if(typeof tkSort!=='function') return list.sort((a,b)=>(a.due||'').localeCompare(b.due||'') || (a.time||'99:99').localeCompare(b.time||'99:99'));   // js/mytask.js 를 읽기 전(화면을 막 여는 중)
-  return tkSort(list);   // 2026-12-04: 시각 있는 과업(날 · 시각 순) 위 · 시각 없는 과업(최근 등록이 위) 아래 · 사이 가로선 (js/mytask.js tkOrder) — 예전엔 마감 · 시각 순
+  return tkSort(list);   // 2026-12-12: 마감일 순 · 같은 마감일은 늦게 등록한 것이 위 (js/mytask.js tkOrder)
 }
 function todayDueHTML(){
   const today=ymd(new Date()), list=myDueList();

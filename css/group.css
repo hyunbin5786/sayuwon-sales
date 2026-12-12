@@ -977,7 +977,6 @@ input.tcfg-in{height:34px}
 /* ===== 나의 할일 과업 한 줄 (2026-11-21, js/mytask.js): 시스템 과업 · 직접 넣은 업무 모두 같은 모양, 줄 안의 버튼으로 바로 고침 ===== */
 .tk-list{display:flex;flex-direction:column;gap:6px}
 .tk-list > li.tk{display:block;border:1px solid var(--line);border-radius:var(--r-8);background:var(--white);padding:7px 9px;cursor:default}
-.tk-list > li.tk-sep{list-style:none;height:0;min-height:0;padding:0;margin:4px 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none;box-shadow:none}   /* 2026-12-04 시각 있는 과업 · 없는 과업 사이 가로선 (js/mytask.js tkListHTML) */
 li.tk.today{border-color:var(--yellow-80);background:var(--yellow-99)}
 li.tk.late{border-color:var(--red-77);background:var(--gray-96a)}
 li.tk.done{background:var(--card-2)}

@@ -51,8 +51,10 @@ const ETC_NOCAT='구분 없음';
 const CAT_BASE = ['운영'];   // 2026-12-11 「근태」를 뺌 (운영팀 「해당 구분이 필요 없어졌어」)   // 모두에게 기본으로 있는 구분 (2026-12-04 운영팀 「자동으로 들어가는 것은 근태 · 운영 · 개인예약 · 단체예약」) — 지울 수 없음
 const etcCatRec = () => { const me=savedOwner(); return (cache||[]).find(r=>r.callType==='개인업무목록' && (r.owner||r.takenBy)===me) || null; };
 function etcCats(){ let saved=[]; try{ saved=(JSON.parse((etcCatRec()||{}).history||'{}').lists)||[]; }catch(_){}
-  const used=etcMine().map(o=>o.d.list).filter(Boolean), att=typeof opsAttTasks==='function' && opsAttTasks(cache, savedOwner()||'', opsToday()).length ? [OPS_ATT_CAT] : [];   // 퇴근 찍기가 있으면 「근태」 구분도 (2026-12-03)
-  return [...new Set([...CAT_BASE, ...saved, ...used, ...att])].filter(c=>c && c!=='작업' && !/^@/.test(c)); }   // 근태 · 운영 = 모두에게 늘 있는 기본 구분 (2026-12-04 · 자동 과업은 근태 · 운영 · 개인예약 · 단체예약 넷 중 하나 — js/common.js SY_AUTO)   // @personal · @group (개인예약 · 단체예약에 넣은 업무)은 내 구분이 아님
+  const used=etcMine().map(o=>o.d.list).filter(Boolean);
+  //  2026-12-12 운영팀 「근태라는 구분이 지금 모두에게 들어가져 있는데 이는 빼주기」: 2026-12-11 에 기본 구분에서는 뺐지만, 그 전에 사람마다 저장된 구분 목록(개인업무목록 줄의 lists — 설정을 한 번이라도 저장하면 기본 구분까지 함께 적혔음)에 「근태」가 남아 계속 보였음
+  //   → 저장된 목록 · 업무에 적힌 값과 상관없이 「근태」는 구분으로 치지 않음 (자료는 고치지 않음 · 그 구분에 직접 넣어 둔 업무는 「구분 없음」에 보임 — 아래 etcCatOf)
+  return [...new Set([...CAT_BASE, ...saved, ...used])].filter(c=>c && c!=='작업' && c!==OPS_ATT_CAT && !/^@/.test(c)); }   // 근태 · 운영 = 모두에게 늘 있는 기본 구분 (2026-12-04 · 자동 과업은 근태 · 운영 · 개인예약 · 단체예약 넷 중 하나 — js/common.js SY_AUTO)   // @personal · @group (개인예약 · 단체예약에 넣은 업무)은 내 구분이 아님
 async function etcSaveCats(lists, order, what){ const me=savedOwner()||'', now=new Date().toISOString(), old=etcCatRec();   // what (2026-11-30): 수정 기록(log)에 남길 말
   let prev={}; try{ prev=JSON.parse((old||{}).history||'{}')||{}; }catch(_){}
   const log = what ? [...(prev.log||[]), {at:now, by:me, what}].slice(-60) : prev.log;
@@ -92,9 +94,9 @@ async function etcSaveAgain(v){ v=SY_ALERT.setAgain(v); const me=savedOwner()||'
 //  그 목록에 없는 과업의 차례는 그대로 · keys 는 예전에 그 가운데 맨 앞이던 자리에 한 덩어리로 · 기록이 없어진 과업의 열쇠는 뺌 · 많아야 600개
 async function etcSaveTorder(keys){ const me=savedOwner()||'', now=new Date().toISOString(), old=etcCatRec();
   let prev={}; try{ prev=JSON.parse((old||{}).history||'{}')||{}; }catch(_){}
-  const ids=new Set((cache||[]).map(r=>r.id)), set=new Set(keys), G=(Array.isArray(prev.torder) ? prev.torder : []).filter(k=>ids.has(String(k).split('|')[1]));
+  const ids=new Set((cache||[]).map(r=>r.id)), set=new Set(keys), G=(Array.isArray(prev.tord2) ? prev.tord2 : []).filter(k=>ids.has(String(k).split('|')[1]));
   const at=G.findIndex(k=>set.has(k)), rest=G.filter(k=>!set.has(k)); rest.splice(at<0 ? rest.length : at, 0, ...keys);
-  const item={...(old||{}), id: old ? old.id : 'el'+tdHash(me), callType:'개인업무목록', saved:(old&&old.saved)||now, takenBy:me, owner:me, summary:(old&&old.summary)||'나의 할일 설정', history:JSON.stringify({...prev, lists: prev.lists || etcCats(), order: prev.order || [], torder: rest.slice(0, 600)})};
+  const item={...(old||{}), id: old ? old.id : 'el'+tdHash(me), callType:'개인업무목록', saved:(old&&old.saved)||now, takenBy:me, owner:me, summary:(old&&old.summary)||'나의 할일 설정', history:JSON.stringify({...prev, lists: prev.lists || etcCats(), order: prev.order || [], tord2: rest.slice(0, 600)})   /* 2026-12-12 tord2 = 마감일이 같은 과업끼리의 차례 (예전 torder 는 그대로 남김 · js/mytask.js tkManual) */};
   await store.put(item); const i=cache.findIndex(x=>x.id===item.id); if(i>=0) cache[i]=item; else cache.push(item); }
 document.addEventListener('change', async e=>{ if(e.target.dataset?.alagain==null) return; await etcSaveAgain(e.target.value); alRepaint(); toast(`시각이 지난 뒤: ${SY_ALERT.againSay(SY_ALERT.again())}`); });
 document.addEventListener('change', async e=>{ if(e.target.dataset?.allead==null) return; await etcSaveLead(e.target.value); alRepaint(); toast(`시각을 넣은 과업: ${SY_ALERT.leadSay(SY_ALERT.lead())} 알림`); });
@@ -134,7 +136,7 @@ document.addEventListener('click', e=>{ const b=e.target.closest?.('[data-catdel
       if(etcForm.cat===c) etcForm.cat=''; if(etcCatFilter===c){ etcCatFilter=''; try{ localStorage.setItem('sy_etc_cat', ''); }catch(_){} }
       renderMy(); if(typeof paintMySet==='function') paintMySet(); toast(`구분 「${c}」을 삭제했습니다.`); }
     catch(err){ toast('삭제하지 못했습니다: '+(err.code||err.message)); renderMy(); } }); });
-const etcCatOf = d => (d.list && d.list!=='작업') ? d.list : (typeof SY_AUTO!=='undefined' ? SY_AUTO.ofTask(d) : '');   // 구분 없이 만든 예전 자동 과업(사고 · 공통 업무 배정 · 취소 요청)은 어디서 왔는지로 (2026-12-04 · SY_AUTO.ofTask)
+const etcCatOf = d => d.list===OPS_ATT_CAT ? '' /* 없앤 「근태」 구분에 직접 넣어 둔 업무 = 구분 없음 (2026-12-12 · 자료는 그대로) */ : (d.list && d.list!=='작업') ? d.list : (typeof SY_AUTO!=='undefined' ? SY_AUTO.ofTask(d) : '');   // 구분 없이 만든 예전 자동 과업(사고 · 공통 업무 배정 · 취소 요청)은 어디서 왔는지로 (2026-12-04 · SY_AUTO.ofTask)
 let etcCatFilter = (()=>{ try{ return localStorage.getItem('sy_etc_cat')||''; }catch(_){ return ''; } })(), etcCatAdding=false;   // 전체 탭에서 고른 구분 ('' = 모두)
 const etcCatSelHTML = (id, v) => `<select id="${id}" class="etc-cat sy-sel" title="구분 (안 고르면 구분 없음)"><option value="">${ETC_NOCAT}</option>${catOrder().filter(c=>c!==CAT_N).map(c=>`<option value="${esc(c)}"${c===v?' selected':''}>${esc(catLabel(c))}</option>`).join('')}</select>`;   // 개인예약 · 단체예약도 고를 수 있음 (2026-11-19)
 document.addEventListener('change', e=>{
@@ -142,7 +144,7 @@ document.addEventListener('change', e=>{
   if(e.target.id==='etcECat' && etcEdit) etcEdit.d.list=e.target.value;
   if(e.target.id==='etcCatFilter'){ etcCatFilter=e.target.value; try{ localStorage.setItem('sy_etc_cat', etcCatFilter); }catch(_){} renderMy(); } });
 document.addEventListener('click', e=>{ if(e.target.closest?.('[data-etccatadd]')){ e.preventDefault(); etcCatAdding=true; etcRepaint(); setTimeout(()=>$('#etcCatIn')?.focus(), 0); } });
-async function catAddFromIn(){ const el=$('#etcCatIn'); if(!el) return; const v=el.value.trim(); if(!v){ etcCatAdding=false; etcRepaint(); return; } if(v===ETC_NOCAT){ toast('다른 이름을 적어 주세요.'); el.focus(); return; }
+async function catAddFromIn(){ const el=$('#etcCatIn'); if(!el) return; const v=el.value.trim(); if(!v){ etcCatAdding=false; etcRepaint(); return; } if(v===ETC_NOCAT || v===OPS_ATT_CAT){ toast('다른 이름을 적어 주세요.'); el.focus(); return; }
   const cs=etcCats(); etcCatAdding=false; if(!cs.includes(v)) await etcSaveCats([...cs, v]); etcForm.cat=v; etcRepaint(); toast(`구분 「${v}」을 만들었습니다.`); }
 document.addEventListener('keydown', async e=>{ if(e.target.id!=='etcCatIn') return; if(e.key==='Escape'){ etcCatAdding=false; etcRepaint(); return; } if(e.key!=='Enter' || e.isComposing) return; e.preventDefault(); await catAddFromIn(); });
 document.addEventListener('mousedown', e=>{ if(e.target.closest?.('[data-catok]')) e.preventDefault(); });   // 칸을 벗어나며 닫히지 않게
@@ -368,7 +370,7 @@ function etcCatAllHTML(c){
   const att = typeof opsAttTasks==='function' && c===OPS_ATT_CAT ? opsAttTasks(cache, savedOwner()||'', today) : [];   // 「근태」 구분 = 퇴근 찍기도 (2026-12-03 운영팀 「퇴근 찍기도 근태라는 구분으로」)
   return `<h3 class="my-h">${esc(c ? catLabel(c) : ETC_NOCAT)} <small>할 일 ${list.length+att.length}개${late?` · <b class="late">밀린 것 ${late}개</b>`:''}</small></h3>`
     + etcAddHTML(c) + '<!--fx-->'   /* 여기까지(제목 · 입력 상자)는 고정, 아래 목록만 스크롤 (2026-11-27 · js/group/14-task-sim.js fxCol) */
-    + ((L=>L.length ? tkListHTML(L) : '<p class="hint">할 업무가 없습니다.</p>')(tkSort([...att, ...list.map(o=>tkFromE(o, o.day, {before:o.before}))])))   // 2026-12-04 시각 있는 것 위 · 없는 것 최근 등록 위 · 사이 선
+    + ((L=>L.length ? tkListHTML(L) : '<p class="hint">할 업무가 없습니다.</p>')(tkSort([...att, ...list.map(o=>tkFromE(o, o.day, {before:o.before}))])))   // 2026-12-12 마감일 순 · 같은 마감일은 늦게 등록한 것이 위 (js/mytask.js tkSort)
     + etcLaterHTML(mine.filter(o=>o.d.repeat==='later'))
     + (doneToday.length ? `<details class="etc-more"${etcOpenDone?' open':''} data-etcfold="done"><summary>오늘 완료한 것 ${doneToday.length}개</summary>${tkListHTML(doneToday.map(o=>({...tkFromE(o, today), done:true})))}</details>` : '');
 }

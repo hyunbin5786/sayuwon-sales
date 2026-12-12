@@ -33,22 +33,25 @@ const tkTimeKey = T => T.time || '99:99';
 //  ① 시각이 있는 과업 = 그 날 · 시각이 이른 것부터 ② 시각이 없는 과업 = 등록한 때가 늦은 것부터(tkAt) — 두 묶음 사이 가로선(tkListHTML · 목록에 _split 표시)
 //  등록한 때 = 단체 · 개인고객 과업의 t.at(없으면 그 기록의 saved) · 직접 넣은 업무의 기록 saved(처음 넣은 때 · 고쳐도 그대로) · 근태는 오늘
 const tkAt = T => { const r=T._r||{}, t=T._t||{}; return String(T.at || t.at || r.saved || ''); };
-const tkOrder = (a,b) => { const ta=!!a.time, tb=!!b.time; if(ta!==tb) return ta ? -1 : 1;
-  if(ta) return (a.due||'9999').localeCompare(b.due||'9999') || a.time.localeCompare(b.time) || String(a.title).localeCompare(String(b.title),'ko');
-  return tkAt(b).localeCompare(tkAt(a)) || String(b.rid+b.tid).localeCompare(String(a.rid+a.tid)); };
-const tkSplit = L => { L._split=true; return L; };
+//  2026-12-12 운영팀 「나의 할일은 모든 각 구분에서 다 마감일 순으로 · 같은 마감일인 경우 늦게 등록된 순으로」: 위 2026-12-04 규칙(시각 있는 것 위 · 사이 가로선)을 바꿈
+//  → 어느 목록이나 ① 마감일이 이른 것부터(지난 것이 맨 위 · 마감 없음은 맨 아래) ② 마감일이 같으면 등록한 때가 늦은 것부터(tkAt) — 시각이 있든 없든 같음 · 가로선 없음
+//  이 한 함수(tkOrder · tkSort)를 오늘까지 · 개인예약 · 단체예약 · 내가 만든 구분 · 구분 없음 · 마감 없음 · 과업 알림 · 첫 화면이 모두 씀
+const tkDueKey = T => T.due || '9999-99-99';
+const tkOrder = (a,b) => tkDueKey(a).localeCompare(tkDueKey(b)) || tkAt(b).localeCompare(tkAt(a)) || String(b.rid+b.tid).localeCompare(String(a.rid+a.tid));
 //  2026-12-05 운영팀 「나의 할일에서 과업들 순서를 드래그로」 (헌법 스물셋 · SY.sortable): 시각이 없는 과업은 손잡이를 끌어 순서를 바꿈 — 시각이 있는 과업은 그대로 위에서 시각 순
 //  저장 = 내 개인업무목록 줄(etcCatRec)의 torder (과업 열쇠 「kind|기록id|과업id」의 차례 · 사람마다 · js/group/16-etc-tasks.js etcSaveTorder) — 과업 · 예약 자료는 건드리지 않음
 //  그릴 때(tkManual): 기본 차례(최근 등록이 위)로 놓은 뒤, 순서가 저장된 과업끼리만 저장된 차례로 그 자리들에 다시 놓음 → 새로 생긴 과업은 기본 자리(위) 그대로 · 한 번 끌면 그 목록의 과업은 모두 저장된 차례
 //  같은 과업이 여러 목록(오늘까지 · 구분)에 나와도 차례는 하나 · 못 끄는 것: 시각 있는 과업 · 완료한 과업 · 그때그때 만드는 근태 과업(kind a)
 const tkOKey = T => [T.kind, T.rid, T.tid].join('|');
-const tkOrdSaved = () => { try{ const o=JSON.parse((etcCatRec()||{}).history||'{}').torder; return Array.isArray(o) ? o : []; }catch(_){ return []; } };
+//  2026-12-12: 끌어서 바꾼 차례는 「마감일이 같은 과업끼리」만 — 마감일 순이 늘 먼저(다른 날짜 사이로 끌어 놓으면 마감일 자리로 돌아감)
+//   저장 칸을 torder → tord2 로 바꿈: 예전에 끌어 둔 차례(torder · 그대로 남겨 둠 · 읽지 않음) 때문에 같은 마감일의 「늦게 등록된 순」이 처음부터 어긋나지 않게
+const tkOrdSaved = () => { try{ const o=JSON.parse((etcCatRec()||{}).history||'{}').tord2; return Array.isArray(o) ? o : []; }catch(_){ return []; } };
 const tkMovable = T => !T.time && !T.done && T.kind!=='a';
 function tkManual(list){ list._drag=true; const G=tkOrdSaved(); if(!G.length) return list;
-  const rk=new Map(G.map((k,i)=>[k,i])), slots=[], got=[]; list.forEach((T,i)=>{ if(tkMovable(T) && rk.has(tkOKey(T))){ slots.push(i); got.push(T); } });
-  if(got.length>1){ got.sort((a,b)=>rk.get(tkOKey(a))-rk.get(tkOKey(b))); slots.forEach((i,n)=>{ list[i]=got[n]; }); }
+  const rk=new Map(G.map((k,i)=>[k,i])), by=new Map(); list.forEach((T,i)=>{ if(tkMovable(T) && rk.has(tkOKey(T))){ const k=tkDueKey(T); if(!by.has(k)) by.set(k, {slots:[], got:[]}); by.get(k).slots.push(i); by.get(k).got.push(T); } });
+  by.forEach(({slots, got})=>{ if(got.length>1){ got.sort((a,b)=>rk.get(tkOKey(a))-rk.get(tkOKey(b))); slots.forEach((i,n)=>{ list[i]=got[n]; }); } });
   return list; }
-const tkSort = list => tkSplit(tkManual(list.slice().sort(tkOrder)));
+const tkSort = list => tkManual(list.slice().sort(tkOrder));
 
 // ---------- 줄 그리기 ----------
 function tkDueTxt(due){ const today=ymd(new Date()), n=daysFrom(today, due); return n<0 ? `<b class="late">${-n}일 지남</b>` : n===0 ? '<b class="late">오늘</b>' : `${n}일 남음`; }
@@ -90,11 +93,10 @@ function tkHTML(T, mv){   // mv (2026-12-05): 1 = 끌 수 있는 줄(손잡이) 
     + `<textarea class="tk-ctl tk-memoin" data-tkmemoin data-fold="3" data-ime="ko" rows="1" placeholder="메모">${esc(T.memo)}</textarea>`   // 긴 메모(메일 전문 등)는 3줄 · 「자세히」 (2026-12-03 · js/keepsize.js)
     + `</li>`;
 }
-//  시각 있는 묶음과 없는 묶음 사이 가로선 (2026-12-04 · tkSort 로 정렬한 목록만 · 한쪽이 비면 없음)
+//  (시각 있는 묶음과 없는 묶음 사이 가로선은 2026-12-12 없앰 — 마감일 순 한 가지로)
 const tkListHTML = (list, empty) => { if(!list.length) return empty ? `<p class="hint">${empty}</p>` : '';
-  const cut = list._split ? list.findIndex(T=>!T.time) : -1;
   const mv = !!list._drag && list.filter(tkMovable).length>1;   // 끌 수 있는 과업이 둘 이상일 때만 손잡이 (tkSort · tkManual 을 거친 목록)
-  return `<ul class="pc-list tk-list">${list.map((T,i)=>(i && i===cut ? '<li class="tk-sep" role="separator" aria-hidden="true"></li>' : '')+tkHTML(T, mv ? (tkMovable(T) ? 1 : 2) : 0)).join('')}</ul>`; };
+  return `<ul class="pc-list tk-list">${list.map(T=>tkHTML(T, mv ? (tkMovable(T) ? 1 : 2) : 0)).join('')}</ul>`; };
 //  끌어서 놓으면 바로 저장 (공통 모듈 SY.sortable · 나의 할일 상자 #myBody 에 한 번 — 안을 다시 그려도 그대로 돎)
 if(typeof SY!=='undefined' && SY.sortable) SY.sortable(document.getElementById('myBody'), {item:'li.tk-mv', onEnd: async rows=>{
   try{ await etcSaveTorder(rows.map(li=>li.dataset.tk.split('|').slice(0,3).join('|'))); }catch(err){ toast('저장하지 못했습니다: '+(err.code||err.message)); }
