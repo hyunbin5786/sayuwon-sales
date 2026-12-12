@@ -6,10 +6,10 @@
 <title>관리자 접속 기록 · 사유원 운영 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261212p">
-<link rel="stylesheet" href="css/prep.css?v=20261212p">
-<link rel="stylesheet" href="css/adminlog.css?v=20261212p">
-<link rel="stylesheet" href="css/menu.css?v=20261212p">
+<link rel="stylesheet" href="css/tokens.css?v=20261212o">
+<link rel="stylesheet" href="css/prep.css?v=20261212o">
+<link rel="stylesheet" href="css/adminlog.css?v=20261212o">
+<link rel="stylesheet" href="css/menu.css?v=20261212o">
 </head>
 <body>
 <!-- 기타 설정 › 관리자 접속 기록 (2026-12-08): 관리자 계정으로 로그인한 사람이 접속 확인 창에 적은 이름 · 연락처 · 이유를 최근 것부터 — 보기만 · js/adminlog.js · 적는 곳은 js/common.js SY_ADMLOG -->
@@ -25,9 +25,9 @@
     <div class="tw sy-fit-scroll"><table class="al-t"><thead><tr><th>접속 일시</th><th>관리자 계정</th><th>이름</th><th>연락처</th><th>관리자로 접속한 이유</th></tr></thead><tbody id="alBody"></tbody></table></div>
   </section>
 </main>
-<script src="js/common.js?v=20261212p"></script>
-<script src="js/adminlog.js?v=20261212p"></script>
-<script src="js/ime.js?v=20261212p"></script>
-<script src="js/menu.js?v=20261212p"></script>
+<script src="js/common.js?v=20261212o"></script>
+<script src="js/adminlog.js?v=20261212o"></script>
+<script src="js/ime.js?v=20261212o"></script>
+<script src="js/menu.js?v=20261212o"></script>
 </body>
 </html>
