@@ -47,14 +47,12 @@
       return `<span class="wk-chip ro${me && n===me ? ' me' : ''}${off ? ' off' : ''}${lv ? ' lv' : ''}${!off && E.day ? ' tmd' : ''}" title="${esc(off ? offTip(n, lv) : tipOf(n, d, E, lv))}">${esc(show(n))}${lv ? `<i class="wk-ct lv">${esc(lv.kind)}</i>` : ''}</span>`; };
     const othCell = (d, p) => { const W2=wOth(d); if(!W2) return ''; const C=(W2.cells && W2.cells[d])||{}, q=(W2.pos||[]).find(x=>x.id===p.id) || (W2.pos||[]).find(x=>x.name===p.name);
       return q ? [...new Set((C[q.id]||[]).filter(x=>x && x.s && !full(x.s, d) && myT(x.s)).map(x=>x.s))].map(n=>roChip(d, n)).join('') : ''; };
-    const othOff = d => { const W2=wOth(d); if(!W2) return ''; const C=(W2.cells && W2.cells[d])||{}, on=new Set(Object.values(C).flat().filter(x=>x && x.s && !full(x.s, d)).map(x=>x.s));
-      return (W2.staff||[]).filter(n=>!on.has(n) && spanIn((W2.rules||{})[n], d) && myT(n)).map(n=>roChip(d, n, 1)).join(''); };
     const span=[]; P.forEach((p,i)=>{ span[i] = i && P[i-1].name===p.name ? 0 : P.slice(i).findIndex((q,k)=>k && q.name!==p.name); if(span[i]<0) span[i]=P.length-i; });
     const dnum = d => inM(d) ? `${+d.slice(8)}` : `${+d.slice(5,7)}/${+d.slice(8)}`;
     return `<div class="wk-gw wk-wk"><table class="wk-g"><colgroup><col class="wk-c0">${'<col>'.repeat(7)}</colgroup><thead><tr><th>구분</th>${wk.map(d=>`<th class="${dcls(d)}"><button type="button" class="wk-dl" data-sel="${d}" title="이날 근무자"><i>${DN[dowOf(d)]}</i>${dnum(d)}${dInfo(d).label ? `<span>${esc(dInfo(d).label)}</span>` : ''}</button></th>`).join('')}</tr></thead><tbody>`
       + P.map((p,i)=>`<tr class="wk-pr">${span[i] ? `<th rowspan="${span[i]}"><button type="button" class="wk-pl" data-posedit="${i}" title="구분 고치기 · 삭제">${esc(p.name)}</button></th>` : ''}${wk.map(d=>inM(d) ? `<td class="wk-cell ${dcls(d)}" data-day="${d}" data-pos="${esc(p.id)}">${(cellsOf(d)[p.id]||[]).filter(x=>x && x.s).map(x=>chip(d, p.id, x)).join('')}</td>` : `<td class="wk-oth ${dcls(d)}">${othCell(d, p)}</td>`).join('')}</tr>`).join('')
-      + `<tr class="wk-or"><th>휴무</th>${wk.map(d=>inM(d) ? `<td class="wk-cell off ${dcls(d)}" data-day="${d}" data-pos="">${offOf(d).map(n=>chip(d, '', {s:n})).join('')}</td>` : `<td class="wk-oth off ${dcls(d)}">${othOff(d)}</td>`).join('')}</tr></tbody>`
-      + `</table></div>`; }   // 표 아래 「＋ 구분」 없앰 (2026-12-12 운영팀 「설정에서 다 조율할 수 있으니」 · 구분 더하기 = 설정 창 「구분」)
+      + `</tbody>`
+      + `</table></div>`; }   // 휴무 줄 없앰 (2026-12-12 운영팀 「1열에 휴무라는 구분은 없애고 · 휴가 드롭다운에서 휴무」 — 쉬는 사람은 2열 명단에 회색으로 · 휴대폰 고른 날 목록의 휴무 줄은 그대로) · 표 아래 「＋ 구분」 없앰 (2026-12-12 운영팀 「설정에서 다 조율할 수 있으니」 · 구분 더하기 = 설정 창 「구분」)
   //  한 달 표 (주마다 날짜 줄 + 구분 줄 + 휴무 줄) — 화면에는 안 쓰고 「내려받기」의 이미지를 만들 때만 (2026-12-12 · 화면은 한 주지만 공유하는 그림은 한 달 그대로)
   function monthHTML(){ gL=opsLeaves(items); gOV=ovMonth(ym); const P=mpos(), days=monthDays(ym), first=new Date(days[0]+'T00:00'), start=new Date(first); start.setDate(start.getDate()-first.getDay());
     const weeks=[]; for(let d=new Date(start); ; ){ const wk=[]; for(let i=0;i<7;i++){ const s=opsYmd(d); wk.push(s.slice(0,7)===ym ? s : ''); d.setDate(d.getDate()+1); } weeks.push(wk); if(opsYmd(d)>days[days.length-1]) break; }

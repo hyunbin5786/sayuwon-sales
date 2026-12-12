@@ -317,7 +317,7 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-rosg dt small{margin-left:5px;font-weight:500;font-size:var(--fs-12);color:var(--muted)}
 .wk-rosg dd{flex:1;min-width:0;margin:0;display:flex;flex-wrap:wrap;gap:5px}
 .wk-rosn{display:inline-flex;align-items:center;gap:5px;min-height:24px;padding:1px 8px;border-radius:var(--r-6);background:var(--card-2);font-size:var(--fs-13);color:var(--ink)}
-.wk-rosn.me{font-weight:700;background:var(--pine-soft);color:var(--pine)}
+.wk-rosn.me{font-weight:700}
 .wk-rosg.off dt,.wk-rosn.off{color:var(--muted)}
 .wk-rosn .wk-at{margin:0}
 .wk-rosnone{margin:14px 0;text-align:center;color:var(--muted);font-size:var(--fs-13)}
@@ -348,8 +348,14 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-g .wk-chip.ro:hover{border-color:var(--line)}
 .wk-chip.tmd,.wk-rosn.tmd{text-decoration:underline;text-underline-offset:3px}
 .wk-rosn.on{background:var(--pine);color:var(--white);font-weight:600}
-.wk-rosn.bef,.wk-rosn.aft{background:var(--card-2);color:var(--muted)}
-.wk-rosn.me.bef,.wk-rosn.me.aft{background:var(--pine-soft);color:var(--pine)}
+/* 2열 이름 색 = 세 가지 (2026-12-12 운영팀): 진한 초록 근무 중(.on) · 연한 초록 근무 시간 외(.bef · .aft) · 회색 휴무(.off — 누르면 이름표 창) · 맨 위 숫자 이름표도 같은 색 */
+.wk-rosn.bef,.wk-rosn.aft{background:var(--pine-soft);color:var(--pine)}
+.wk-rosn.off{background:var(--gray-90);color:var(--muted);cursor:pointer}
+.wk-sc.on{background:var(--pine);border-color:var(--pine);color:var(--white)}
+.wk-sc.on b{color:var(--white)}
+.wk-sc.out{background:var(--pine-soft);border-color:var(--pine-soft);color:var(--pine)}
+.wk-sc.out b{color:var(--pine)}
+.wk-sc.off{background:var(--gray-90);border-color:var(--gray-90)}
 .wk-shotbox{position:fixed;left:-99999px;top:0}
 .wk-lvform{margin-top:10px}
 .wk-chipwin .wk-tmr > span{width:52px}
