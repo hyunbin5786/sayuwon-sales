@@ -52,6 +52,7 @@ header.top{display:flex; align-items:flex-end; justify-content:space-between; ga
 .panel .body{padding:16px; display:flex; flex-direction:column; gap:13px}
 
 .field{display:flex; flex-direction:column; gap:5px}
+.field[hidden]{display:none}   /* 서류마다 발행일 칸: 고르지 않은 서류의 칸은 숨김 (2026-12-14) */
 .field label{font-size:var(--fs-11-5); letter-spacing:.05em; color:var(--muted); font-weight:500}
 .field input, .field select, .field textarea{
   width:100%; padding:8px 10px; border:1px solid var(--yellow-79); border-radius:var(--r-6);

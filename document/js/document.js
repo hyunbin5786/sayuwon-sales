@@ -357,8 +357,8 @@
     var d = new Date(), tz = d.getTimezoneOffset()*60000;
     return new Date(d.getTime()-tz).toISOString().slice(0,10);
   }
-  // 거래명세서는 언제나 오늘 날짜로 발행, 견적서는 입력한 발행일
-  function issueDate(){ return state.docType === "statement" ? todayISO() : state.quoteDate; }
+  // 견적서는 입력한 발행일(quoteDate) · 거래명세서는 따로 정한 발행일(stmtDate — 고객 견적 요청의 거래명세서 발급일 · 직원이 칸에서 고친 날)이 있으면 그 날, 없으면 오늘 (2026-12-14 · 예전 발급에는 stmtDate 가 없음 → 예전처럼 오늘)
+  function issueDate(){ return state.docType === "statement" ? (state.stmtDate || todayISO()) : state.quoteDate; }
   // 행은 품목에서 발급처(form)와 할인 대상(disc)을 복사해 갖는다
   function makeRow(id){
     var p = product(id);
@@ -2184,11 +2184,15 @@
       for(var i=0;i<btns.length;i++) btns[i].classList.toggle("on", (m[1] === "docType" && state.docBoth) || btns[i].getAttribute("data-v") === state[m[1]]);
     });
     // 견적서 · 거래명세서 둘 다 (2026-11-23): 두 버튼이 모두 켜진 상태 = 출력하면 견적서와 거래명세서를 이어서 한 번에 발급. 미리보기에도 둘 다
-    // 거래명세서는 발행일을 오늘로 고정하고 고칠 수 없게 한다
-    var qd = document.getElementById("f-quotedate"), stmt = state.docType === "statement";
-    qd.disabled = stmt;
-    qd.value = issueDate();
-    qd.title = stmt ? "거래명세서는 오늘 날짜로 발행됩니다" : "";
+    // 발행일 칸은 서류마다 하나 (2026-12-14): 견적서 칸 = quoteDate · 거래명세서 칸 = stmtDate (비어 있으면 오늘). 고른 서류의 칸만 보이고, 둘 다면 칸 이름에 서류 이름이 붙음
+    var both = !!state.docBoth, stmt = !both && state.docType === "statement";
+    var qd = document.getElementById("f-quotedate"), sd = document.getElementById("f-stmtdate");
+    qd.closest(".field").hidden = stmt;
+    sd.closest(".field").hidden = !both && !stmt;
+    document.getElementById("l-quotedate").textContent = both ? "견적서 발행일" : "발행일";
+    document.getElementById("l-stmtdate").textContent = both ? "거래명세서 발행일" : "발행일";
+    qd.value = state.quoteDate;
+    sd.value = state.stmtDate || todayISO();
   }
   function bindMode(id, key){
     document.getElementById(id).addEventListener("click", function(e){
@@ -2227,6 +2231,7 @@
   bindField("f-clientmgr", "clientMgr");
   bindField("f-usedate", "useDate");
   bindField("f-quotedate", "quoteDate");
+  bindField("f-stmtdate", "stmtDate");
   bindField("f-sender", "sender", { after: function(){ saveSender(state.sender); } });
   document.getElementById("f-sender").addEventListener("change", function(e){ rememberSender(e.target.value); });
   document.getElementById("parse").addEventListener("click", applyBooking);
@@ -3220,7 +3225,7 @@
       if(r.pax && state.pax && Number(r.pax) !== Number(state.pax)) warn += (warn ? " " : "") + "예약 인원 " + state.pax + "명 / 요청 인원 " + r.pax + "명";
     }
     // 요청서에 고객이 고른 것을 문서 설정에 그대로 (2026-11-23): 요청사항의 [서류] · [결제] · [요청] 줄 (request.js memoText 가 만드는 줄)
-    //  서류 = 견적서 / 거래명세서 / 둘 다 · 견적서 발급일 → 견적일 · 결제 = 늘 현장 결제 · [요청](체험비로 바꾸기 등 내용 변경)이 있으면 내부용 + 외부용
+    //  서류 = 견적서 / 거래명세서 / 둘 다 · 견적서 발급일 → 견적서 발행일 · 거래명세서 발급일 → 거래명세서 발행일 · 결제 = 늘 현장 결제 · [요청](체험비로 바꾸기 등 내용 변경)이 있으면 내부용 + 외부용
     var line = function(tag){ var m = String(r.memo || "").match(new RegExp("^\\[" + tag + "\\]\\s*(.*)$", "m")); return m ? m[1] : null; };
     var docs = line("서류");
     if(docs !== null){   // 새 요청서로 들어온 요청만 (예전 요청은 이 줄이 없음 → 설정을 건드리지 않음)
@@ -3228,6 +3233,7 @@
       if(q || s){ state.docBoth = q && s; state.docType = q ? "quote" : "statement"; }
       var qd = (docs.match(/견적서\s*\(발급일\s*(\d{4}-\d{2}-\d{2})\)/) || [])[1];
       if(q && qd) state.quoteDate = qd;
+      state.stmtDate = (s && (docs.match(/거래명세서\s*\(발급일\s*(\d{4}-\d{2}-\d{2})\)/) || [])[1]) || "";   // 거래명세서 발급일도 고객이 적은 날로 (2026-12-14 · 예전에는 읽지 않아 늘 오늘이었음) · 없으면 오늘
       state.docUse = line("요청") ? "fake" : "real";
     }
     state.payMode = "site";   // 고객 요청서(매표소에서 받는 요청)로 들어온 문서는 늘 현장 결제 = 사유원 · 신라철강 따로 발급 (2026-11-23 · 요청서의 「현장에서 재결제했습니다」 칸을 없애고 이것으로)
