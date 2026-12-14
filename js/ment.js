@@ -116,29 +116,11 @@
     return pngWait[id];
   }
   function preloadImgs(){ items.forEach(m=>(m.imgs||[]).forEach(x=>{ pngOf(x.id).catch(()=>{}); })); }
-  async function copyImg(id, name){
-    const fileOf = b => new File([b], (String(name||'이미지').replace(/[\/:*?"<>|]+/g,' ').trim()||'이미지')+'.png', {type:'image/png'});
-    if(isMobile() && navigator.share){
-      const b=pngCache[id] || await pngOf(id), f=fileOf(b);
-      if(!navigator.canShare || navigator.canShare({files:[f]})){ await navigator.share({files:[f]}); return 'share'; }
-    }
-    // 클립보드: 누르는 순간 바로 쓰기 (그림이 아직이면 받는 중인 것을 넘김 — 사파리 · 크롬 모두)
-    const data = pngCache[id] || pngOf(id);
-    await navigator.clipboard.write([new ClipboardItem({'image/png': data})]);
-    return 'copy';
-  }
-  // 휴대폰: 「이미지 저장」 버튼 하나로 그 멘트의 그림을 모두 갤러리에 저장 (2026-11-19)
-  //  - 아이폰 · 아이패드: 공유 창 → 「이미지 n개 저장」(사진 앱) · 사파리는 내려받기를 파일 앱에 넣어서
-  //  - 안드로이드: 내려받기(Download 폴더 → 갤러리 앱에 보임)
-  const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints>1);
-  async function saveImgs(m){
-    const imgs=m.imgs||[], base=(String(ttl(m)||'이미지').replace(/[\/:*?"<>|]+/g,' ').trim()||'이미지');
-    const blobs=imgs.every(x=>pngCache[x.id]) ? imgs.map(x=>pngCache[x.id]) : await Promise.all(imgs.map(x=>pngOf(x.id)));
-    const files=blobs.map((b,i)=>new File([b], `${base}${imgs.length>1?'_'+(i+1):''}.png`, {type:'image/png'}));
-    if(isIOS() && navigator.share && (!navigator.canShare || navigator.canShare({files}))){ await navigator.share({files}); return 'share'; }
-    for(const f of files){ const u=URL.createObjectURL(f), a=document.createElement('a'); a.href=u; a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u), 4000); await new Promise(r=>setTimeout(r, 400)); }
-    return 'download';
-  }
+  // 복사 · 저장은 공통 모듈(js/common/11-img-share.js · 2026-12-14 식음업장 메뉴도 같이 쓰게 옮김)
+  const copyImg = (id, name) => SY_IMG.copy(pngCache[id] || pngOf(id), name);
+  // 휴대폰: 「이미지 저장」 버튼 하나로 그 멘트의 그림을 모두 갤러리에 저장 (2026-11-19) — 아이폰 · 아이패드: 공유 창 → 「이미지 n개 저장」 · 안드로이드: 내려받기
+  async function saveImgs(m){ const imgs=m.imgs||[];
+    return SY_IMG.save(imgs.every(x=>pngCache[x.id]) ? imgs.map(x=>pngCache[x.id]) : await Promise.all(imgs.map(x=>pngOf(x.id))), ttl(m)); }
 
   // 다시 그려도 보던 자리 그대로 (2026-12-04 · 운영팀 「클릭하면 갑자기 처음으로 스크롤이 돼 · 그 위치에 그대로」): 목록(#list)을 통째로 다시 그려
   //  컴퓨터 왼쪽 멘트 목록(.m-nav · 칸 안에서 스크롤)이 누를 때마다 맨 위로 가던 것 → 왼쪽 목록 · 페이지 스크롤을 다시 그리기 전 값으로 되돌림

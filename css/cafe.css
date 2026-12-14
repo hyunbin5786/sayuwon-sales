@@ -103,3 +103,8 @@ main.cafe-main{display:block;max-width:1400px}
   #mgrBtn{display:none}   /* 휴대폰에서는 업장 관리 없음 (2026-12-12 운영팀) */
   .pmodal .panel.cf-win{max-height:calc(100vh - 24px)}
 }
+/* 로그인 없이 보기 (2026-12-14): 고치는 단추 없음 · 메모 없음(서버가 주지 않음) · 영업 요일 · 시간은 보기만 */
+html.guest #phBtn,html.guest #mgrBtn,html.guest #st,html.guest #foot{display:none}
+html.guest .cf-open{margin:0}
+html.guest .cf-open .wm-dw input{cursor:default}
+html.guest .cf-open select:disabled{opacity:1;color:var(--ink)}
