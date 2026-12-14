@@ -73,6 +73,7 @@ description: 사유원 운영 시스템의 화면 규칙. 화면에 보이는 �
 | 설정 창(사이드바) | `SY.settings({id, title, sections, top})` · HTML 로 적은 창은 `SY.setWin(창)` | 「설정 창」 (헌법 열둘) |
 | 접히는 긴 글(긴 메모 3줄 + 「자세히 ▾」) | `<textarea data-fold="3">` (숫자 = 접었을 때 줄 수 · 짧으면 단추 없이 자동 높이 그대로) | `js/keepsize.js` (그 파일을 읽는 화면 · 본보기 개인고객 과업 메모 · `js/mytask.js` 메모) |
 | 날짜 칸(방문일 방식) | `<input type="date">` 를 `SY.dateBox(칸)` · 한꺼번에 `SY.enhanceDates(root)` · 글자 `SY.dateDisp` · `SY.ymd` · `SY.parseDateText` | `js/common.js` (8절) |
+| 그 날이 공휴일인가 | `syIsHoliday('2026-12-25')` → true / false (토 · 일은 부르는 쪽이 따로 봄 · 목록은 공통 달력의 `CP_HOLI` — 해마다 더함) · 본보기 견적서 화면 `isOffDay` | `js/common/08-ui-pickers.js` (2026-12-14) |
 | 전화번호 칸 | `<input type="tel" data-tel>` · `SY.fmtPhone` · 빈 값 `SY.telBlank` | `js/common.js` 맨 아래 (8절) |
 | 시각 단추 | `SY.timeBtn(time, attrs, label)` · `SY.timeOk` | `js/common.js` |
 | 시각 고르기 (창 없이 칸 안 드롭다운) | `SY.timeSel(시각, {attrs, none, label, def})` → [00시 ▾][00분 ▾] HTML(캘린더 시각 칸과 같은 모양 · 24시간 · 10분) · 읽기 `SY.timeRead(칸)` = `14:30` 또는 빈 값 · 기본 시각이 있는 칸은 `def:'08:00'` = 빈 선택지 없이 그 시각이 골라져 있음(기본과 같은지는 부르는 쪽이 견줌 · 본보기 근무일정표 이름표 창 · 근태 설정) | `js/common.js` · `css/menu.css` 「시각 고르기」 `.sy-timesel` |

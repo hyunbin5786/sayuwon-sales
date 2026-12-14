@@ -702,8 +702,19 @@
 
   // keep: 지금 행이 쓰는 품목은 숨긴(삭제한) 품목이어도 목록에 남겨 빈칸으로 보이지 않게
   // 관람+식사는 「+ 관람」 줄의 목록에 들어간다 (2026-12-14 운영팀 「직접 생성할 때에는 관람이라는 카테고리에」) — 고르면 관람 줄 · 식사 줄로 나뉨 (rowCard · packRows). 식음 · 프로그램 목록에서는 뺌 (이미 그 품목인 줄만 그대로 보임)
+  // 이용일에 맞는 품목만 (2026-12-14 운영팀 「이용일을 평일로 선택하면 주말과 공휴일에 해당하는 것은 안 보이게」): 이름에 「주말 · 공휴일」 이 든 품목은 토 · 일 · 공휴일에만, 「평일」 이 든 품목은 그 밖의 날에만 · 둘 다 없거나 둘 다 든 품목은 늘 · 이용일이 비어 있으면 모두 · 이미 그 줄에 든 품목(keep)은 그대로
+  function dayKind(p){
+    var t = [p.src, p.name, p.label].join(" "), e = /주말|공휴일/.test(t), d = /평일/.test(t);
+    return e && !d ? "end" : d && !e ? "day" : "any";
+  }
+  function isOffDay(iso){ return isWeekend(iso) || (typeof syIsHoliday === "function" && syIsHoliday(iso)); }
+  function dayOk(p){
+    if(!state || !state.useDate) return true;
+    var k = dayKind(p);
+    return k === "any" || (k === "end") === isOffDay(state.useDate);
+  }
   function optionsFor(form, keep){
-    return CATALOG.filter(function(p){ var f = p.kind === "package" && p.id !== keep ? "sayuwon" : p.form; return f === form && (p.id === keep || (!p.hidden && (p.sys || p.src))); })
+    return CATALOG.filter(function(p){ var f = p.kind === "package" && p.id !== keep ? "sayuwon" : p.form; return f === form && (p.id === keep || (!p.hidden && (p.sys || p.src) && dayOk(p))); })
       .sort(function(a, b){ return (a.sys ? 1 : 0) - (b.sys ? 1 : 0) || byKind(a, b); })
       .map(function(p){
         var u = p.kind === "package" && p.id !== keep ? p.price : unitPrice(p);   // 관람 목록 안의 관람+식사는 나뉘기 전 1인 가격
@@ -2258,7 +2269,7 @@
   bindMode("m-use", "docUse");
   bindField("f-client", "client");
   bindField("f-clientmgr", "clientMgr");
-  bindField("f-usedate", "useDate");
+  bindField("f-usedate", "useDate", { after: renderRows });   // 이용일이 바뀌면 품목 고르기 목록을 그 날(평일 / 주말 · 공휴일)에 맞게 다시
   bindField("f-quotedate", "quoteDate");
   bindField("f-stmtdate", "stmtDate");
   bindField("f-sender", "sender", { after: function(){ saveSender(state.sender); } });
@@ -2382,7 +2393,7 @@
     setEditOpen(document.getElementById("editarea").hidden);
   });
   document.getElementById("add-view").addEventListener("click", function(){
-    state.rows.push(makeRow(baseView(isWeekend(state.useDate)).id)); renderRows(); renderDoc();
+    state.rows.push(makeRow(baseView(isOffDay(state.useDate)).id)); renderRows(); renderDoc();   // 공휴일도 주말 관람으로 (2026-12-14 · 목록과 같은 기준)
   });
   document.getElementById("add-food").addEventListener("click", function(){
     state.rows.push(makeRow("etc_item")); renderRows(); renderDoc();
