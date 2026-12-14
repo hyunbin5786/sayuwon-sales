@@ -687,11 +687,12 @@
   var elRows = document.getElementById("rows");
 
   // keep: 지금 행이 쓰는 품목은 숨긴(삭제한) 품목이어도 목록에 남겨 빈칸으로 보이지 않게
+  // 관람+식사는 「+ 관람」 줄의 목록에 들어간다 (2026-12-14 운영팀 「직접 생성할 때에는 관람이라는 카테고리에」) — 고르면 관람 줄 · 식사 줄로 나뉨 (rowCard · packRows). 식음 · 프로그램 목록에서는 뺌 (이미 그 품목인 줄만 그대로 보임)
   function optionsFor(form, keep){
-    return CATALOG.filter(function(p){ return p.form === form && (p.id === keep || (!p.hidden && (p.sys || p.src))); })
+    return CATALOG.filter(function(p){ var f = p.kind === "package" && p.id !== keep ? "sayuwon" : p.form; return f === form && (p.id === keep || (!p.hidden && (p.sys || p.src))); })
       .sort(function(a, b){ return (a.sys ? 1 : 0) - (b.sys ? 1 : 0) || byKind(a, b); })
       .map(function(p){
-        var u = unitPrice(p);
+        var u = p.kind === "package" && p.id !== keep ? p.price : unitPrice(p);   // 관람 목록 안의 관람+식사는 나뉘기 전 1인 가격
         return '<option value="'+esc(p.id)+'">'+esc(p.label || p.src)+(u != null ? ' · ' + won(u) + '원' : '')+'</option>';
       }).join("");
   }
@@ -962,8 +963,17 @@
     var sel = card.querySelector('[data-f="pid"]');
     sel.value = r.pid;
     sel.addEventListener("change", function(){
+      var p = product(sel.value);
+      // 관람 줄에서 관람+식사를 고르면: 붙여넣기와 똑같이 관람 줄 + 식사 줄 (수량은 이 줄 것 그대로 · 2026-12-14)
+      if(p.kind === "package" && r.form === "sayuwon" && p.id === sel.value){
+        var pair = packRows(p, function(id){ var x = makeRow(id); x.qty = r.qty; x.tQty = r.tQty; x.qtyFixed = r.qtyFixed; return x; });
+        pair.forEach(function(x){ x.rate = autoRate(x); x.note = autoNote(x.rate); });
+        var at = state.rows.indexOf(r);
+        state.rows.splice.apply(state.rows, [at, 1].concat(pair));
+        renderRows(); renderDoc();
+        return;
+      }
       r.pid = sel.value;
-      var p = product(r.pid);
       r.name = p.name; r.tName = false;
       r.disc = !!p.disc;
       if(unitPrice(p) != null) r.price = unitPrice(p);
@@ -1728,6 +1738,14 @@
   }
   function cleanName(s){ return s.replace(/\((수정|변경)\)/g, "").replace(/\s*\d부$/, "").replace(/\(\s*\d{1,2}:\d{2}\s*~\s*\d{1,2}:\d{2}\s*\)/g, "").trim(); }
 
+  // 관람+식사 품목 → 관람 줄(사유원) + 식사 줄(신라철강). 붙여넣기(blockRows)와 직접 생성(rowCard 의 품목 고르기)이 같이 씀 (2026-12-14)
+  function packRows(hit, mk){
+    var v = mk(baseView(hit.weekend).id);
+    v.disc = !!hit.disc;
+    var f = mk(hit.id);
+    if(taxSet(hit) && Number(hit.price) > 0) v.price = Number(hit.price) - (Number(f.price) || 0);   // 관람 부분 = 품목 관리의 비과세분 (2026-12-11 · 비어 있으면 그날 관람 가격 그대로)
+    return [v, f];
+  }
   function placeRow(id, qty){
     var r = makeRow(id);
     r.qty = qty; r.tQty = true;
@@ -1740,10 +1758,7 @@
     var qty = b.qty || 1, unit = b.price ? Math.round(b.price / qty) : null, rows = [];
     var hit = findBySrc(b.product);
     if(hit && hit.kind === "package"){
-      var v = placeRow(baseView(hit.weekend).id, qty);
-      v.disc = !!hit.disc;
-      var f = placeRow(hit.id, qty);
-      if(taxSet(hit) && Number(hit.price) > 0) v.price = Number(hit.price) - (Number(f.price) || 0);   // 관람 부분 = 품목 관리의 비과세분 (2026-12-11 · 비어 있으면 그날 관람 가격 그대로)
+      var pk = packRows(hit, function(id){ return placeRow(id, qty); }), v = pk[0], f = pk[1];
       // 단가는 품목 관리 가격 그대로. 품목 관리에 가격이 없을 때만 전산 상품금액으로 채움
       // (전산 상품금액이 예약 전체 금액인 경우가 있어 그대로 나누면 단가가 틀림 · 다르면 아래에서 경고)
       if(!(Number(f.price) > 0) && unit != null) f.price = Math.max(0, unit - (Number(v.price) || 0));
