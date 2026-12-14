@@ -90,6 +90,7 @@ main.cafe-main{display:block;max-width:1400px}
 /* 좁은 화면: 업장 목록은 위쪽 이름표 줄 · 메뉴판 · 메모는 위아래로 */
 @media (max-width:760px){
   .cf-ch{flex-wrap:wrap;row-gap:4px;justify-content:flex-end}
+  .cf-ch > span:first-child{flex:1 0 auto;white-space:nowrap}
   .cf-wrap{grid-template-columns:minmax(0,1fr)}
   .cf-side{overflow:visible}
   .cf-nav{flex-direction:row;flex-wrap:wrap;gap:4px}

@@ -170,7 +170,7 @@
   function render(force){ if(!loaded) return; const d=D[cur], P=photosOn(d);
     $('#nav').innerHTML = live().map(([k, nm])=>`<button type="button" role="tab" class="cf-nv${k===cur?' on':''}" aria-selected="${k===cur}" data-cafe="${esc(k)}">${esc(nm)}</button>`).join('');
     $('#copyBtn').hidden = !P.length && !val('text').trim(); btnLab(); { const each = P.length>1 && isMobile(); $('#copyBtn').textContent = P.length && isMobile() ? '이미지 저장' : '복사'; if(each) $('#copyBtn').hidden=true;
-      $('#saveBtns').innerHTML = each ? P.map((p, i)=>`<button type="button" class="btn sm" data-phsave="${i}">이미지${i+1} 저장</button>`).join('') : ''; }
+      $('#saveBtns').innerHTML = each ? P.map((p, i)=>`<button type="button" class="btn sm" data-phsave="${i}" title="이 사진 저장" aria-label="이미지${i+1} 저장">이미지${i+1}</button>`).join('') : ''; }
     if(P.length){ $('#menuBody').innerHTML = `<div class="cf-phs">${P.map((p, i)=>fig(p, i)).join('')}</div>`; phFill($('#menuBody')); P.forEach(p=>{ pngOf(p.id).catch(()=>{}); }); }
     else if(GUEST) $('#menuBody').innerHTML = val('text').trim() ? `<div class="cf-text">${esc(val('text'))}</div>` : '<p class="hint cf-none">메뉴판이 없습니다.</p>';
     else if(force || !typing('#eText')) $('#menuBody').innerHTML = `<textarea class="cf-ta" id="eText" data-k="${esc(cur)}" placeholder="글 메뉴판" aria-label="글 메뉴판" data-ime="ko" maxlength="20000">${esc(val('text'))}</textarea>`;
