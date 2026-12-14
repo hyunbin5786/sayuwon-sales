@@ -382,7 +382,10 @@
       fakeRate: {}    // 외부용에서만 다른 할인율(%): 행 key → 할인율. 내부용 할인율과 따로 (2026-12-03) · 금액 차이는 수량과 같은 규칙
     };
   }
+  // 발신 담당자: 처음 값 = 로그인한 본인 (2026-12-14 운영팀 「우선 본인이 처음으로 입력」 · 예전에는 이 PC 에서 마지막에 쓴 이름) · 로그인을 모를 때만 예전 값
   function loadSender(){
+    var u = typeof SY !== "undefined" && SY.user && SY.user();
+    if(u && u.name) return u.name;
     try { return localStorage.getItem("sy_sender") || ""; } catch(e){ return ""; }
   }
   function saveSender(v){ try { localStorage.setItem("sy_sender", v); } catch(e){} }
@@ -398,9 +401,20 @@
     try { localStorage.setItem("sy_senders", JSON.stringify(list.slice(0, 20))); } catch(e){}
     renderSenderList();
   }
+  // 발신 담당자 고르기 칸의 목록 = 견적서 / 거래명세서 메뉴를 볼 수 있는 팀의 팀원 모두 (2026-12-14 · SY_TEAM.pool — 볼 수 있는 팀을 정하지 않았으면 모든 멤버 · 관리자 계정은 뺌) + 본인 + 지금 값(예전 발급의 담당자 등 목록 밖 이름도 그대로)
+  var senderMembers = [];
+  function senderNames(){
+    var L = senderMembers.length && typeof SY_TEAM !== "undefined" ? SY_TEAM.pool(SY.noAdm(senderMembers)) : [];
+    var u = SY.user && SY.user(), cur = state ? String(state.sender || "").trim() : "";
+    if(u && u.name && L.indexOf(u.name) < 0) L.unshift(u.name);
+    if(cur && L.indexOf(cur) < 0) L.unshift(cur);
+    return L;
+  }
   function renderSenderList(){
-    document.getElementById("sender-list").innerHTML =
-      loadSenders().map(function(x){ return '<option value="' + esc(x) + '">'; }).join("");
+    var el = document.getElementById("f-sender"), cur = state ? String(state.sender || "").trim() : "";
+    el.innerHTML = (cur ? "" : '<option value=""></option>') +
+      senderNames().map(function(x){ return '<option value="' + esc(x) + '"' + (x === cur ? " selected" : "") + '>' + esc(x) + '</option>'; }).join("");
+    el.value = cur;
   }
 
   // ---------- rules ----------
@@ -2222,7 +2236,7 @@
     document.getElementById("f-client").value = state.client;
     document.getElementById("f-clientmgr").value = state.clientMgr;
     document.getElementById("f-usedate").value = state.useDate;
-    document.getElementById("f-sender").value = state.sender;
+    renderSenderList();   // 고르기 칸: 지금 담당자를 목록에 넣고 고름
     document.getElementById("f-pax").value = state.pax == null ? "" : state.pax;
     snapPax();
     document.getElementById("f-footnote").value = state.footnote;
@@ -2251,6 +2265,11 @@
   document.getElementById("f-sender").addEventListener("change", function(e){ rememberSender(e.target.value); });
   document.getElementById("parse").addEventListener("click", applyBooking);
   renderSenderList();
+  SY.call({ action:"members" }).then(function(j){
+    senderMembers = (j.members || []).filter(function(x){ return !x.deleted; }).map(function(x){ return String(x.name || "").trim(); }).filter(Boolean);
+    renderSenderList();
+  }).catch(function(){});
+  document.addEventListener("sy-teamdata", renderSenderList);   // 팀 자료를 늦게 받아도 목록을 다시 맞춤
   bindField("f-pax", "pax", { num:true, after: applyPax });
   bindField("f-footnote", "footnote");
 
