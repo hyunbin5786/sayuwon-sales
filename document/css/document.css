@@ -188,7 +188,7 @@ header.top{display:flex; align-items:flex-end; justify-content:space-between; ga
 .catkinds button.on{background:var(--pine); border-color:var(--pine); color:var(--white)}
 .catkinds button.on small{color:var(--white-a75)}
 .catscroll{overflow:auto; flex:1; min-height:0}
-.cattable{width:100%; min-width:860px; border-collapse:collapse; font-size:var(--fs-12-5); table-layout:fixed}
+.cattable{width:100%; min-width:992px; border-collapse:collapse; font-size:var(--fs-12-5); table-layout:fixed}
 .cattable th{position:sticky; top:0; background:var(--card-2); text-align:left; font-weight:500; color:var(--muted); padding:8px 6px; border-bottom:1px solid var(--line); z-index:1}
 .cattable td{padding:4px 6px; border-bottom:1px solid var(--line); vertical-align:middle}
 .cattable input, .cattable select{width:100%; padding:5px 6px; border:1px solid var(--yellow-79); border-radius:var(--r-5); background:var(--card); font-size:var(--fs-12-5)}
@@ -365,7 +365,7 @@ html.cat-page #catalog-modal .modalbox{max-width:1440px; height:100%; max-height
 html.cat-only #cat-title{font:600 var(--fs-16) var(--serif)}   /* 제목 = 다른 화면 .panel h2 와 같은 글씨 */
 html.cat-only #cat-title .catcount{font-family:var(--sans)}
 html.cat-page #cat-close{display:none !important}
-#catalog-modal .cattable{min-width:1180px}   /* 좁은 창 · 휴대폰: 표만 상자 안에서 옆으로 넘김 · 칸이 좁아 글자가 잘리지 않게 (2026-12-11 구분 · 발급 · 가격 칸은 정해진 폭 · 남는 자리는 상품명 두 칸이 나눠 씀 — 폭은 document/index.html 의 th) */
+#catalog-modal .cattable{min-width:1312px}   /* 좁은 창 · 휴대폰: 표만 상자 안에서 옆으로 넘김 · 칸이 좁아 글자가 잘리지 않게 (2026-12-11 구분 · 발급 · 가격 칸은 정해진 폭 · 남는 자리는 상품명 두 칸이 나눠 씀 — 폭은 document/index.html 의 th) */
 
 /* 날짜 칸 (사유원 운영 시스템 공통: 단체 방문일과 같은 방식) */
 .dbox{position:relative;display:block;min-width:0}.dbox .dtxt{width:100%;cursor:pointer;font-variant-numeric:tabular-nums}.dbox .dtxt:not([readonly]){cursor:text}.dbox input.dpick{position:absolute!important;left:0;bottom:0;width:1px!important;height:1px!important;min-width:0!important;opacity:0;pointer-events:none;border:0!important;padding:0!important}
