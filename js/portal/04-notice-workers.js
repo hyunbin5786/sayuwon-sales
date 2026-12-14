@@ -7,7 +7,8 @@ const ntRows = items => { const it=(items||[]).find(x=>x.id===NT_ID && !x.delete
 const ntDay = iso => { const s=String(iso||''); return s ? opsDateLabel(opsYmd(new Date(s))) : ''; };
 const ntIsNew = r => Date.now()-new Date(r.at||0).getTime() < 3*864e5;   // 3일 안에 올린 글 = 새 글
 // 게시 기간 (2026-11-24): from · to 가 있으면 그 기간에만 목록에 뜸 (from 이 오늘보다 뒤 = 예약 공지) · 없으면 기한 없음
-const ntState = (r, today) => !r.to ? (r.from && r.from>today ? 'sched' : 'on') : r.from && r.from>today ? 'sched' : r.to<today ? 'past' : 'on';
+//  2026-12-14 운영팀 「메뉴가 바뀌어도 공지에 안 올라가기로 했는데 아직 올라가 있다」: 예전 식음(카페) 메뉴 화면이 저절로 올린 글(cafeYm 이 있는 줄 — 「○월 식음 · 카페 메뉴」 · 2026-12-12 부터는 새로 안 생김)은 게시 기간이 남아 있어도 '지남' 으로 봄 → 공지 칸에 안 보임 · 줄은 그대로(아카이브에 「지남」으로) · 사람이 쓴 글에는 cafeYm 이 없음
+const ntState = (r, today) => r.cafeYm ? 'past' : !r.to ? (r.from && r.from>today ? 'sched' : 'on') : r.from && r.from>today ? 'sched' : r.to<today ? 'past' : 'on';
 const ntPer = r => r.to ? `${opsDateLabel(r.from||'')} ~ ${opsDateLabel(r.to)}` : '기한 없음';
 // 2026-11-30 (운영팀 요청): 칸에는 지금 게시 중인 것만 · 목록 아래 「예약 · 지난 공지 보기」 접기 버튼을 없애고 「게시물 등록」 옆 「아카이브」 → 창에서 등록된 게시물 전부(게시 중 · 지남 · 예약)
 const ntSorted = () => ntRows(lastItems).slice().sort((a,b)=>String(b.at).localeCompare(String(a.at)));
