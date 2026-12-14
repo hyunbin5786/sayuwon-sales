@@ -236,9 +236,9 @@
     const bl=blocks.filter(b=>b.date || b.product || b.name);
     return (bl.length || head.no || pays.length) ? {blocks:bl, no:head.no||'', pays, total:head.total||head.paid||0, product:head.product||'', people:head.people||''} : null;
   }
-  // 결제수단 가르기 (2026-11-30 운영팀): 「PG-웹사이트 - 신용카드」만 신용카드 · 「가상계좌」면 가상계좌 · 그 밖(PG-수기결제 - 신용카드 · 무통장 · 계좌이체 · 현장 결제 · 포인트 … · 결제수단 줄이 없음)은 모두 기타.
+  // 결제수단 가르기 (2026-11-30 운영팀): 「PG-웹사이트 - 신용카드」 · 「PG-결제링크 - 신용카드」(고객이 결제링크로 직접 카드 결제 · 2026-12-14 더함)만 신용카드 · 「가상계좌」면 가상계좌 · 그 밖(PG-수기결제 - 신용카드 · 무통장 · 계좌이체 · 현장 결제 · 포인트 … · 결제수단 줄이 없음)은 모두 기타.
   //  결제가 여러 번이면 「완료」인 결제(없으면 첫 결제)로 · 그중 하나라도 신용카드가 아니면 그것으로 (환불 계좌가 필요한 쪽)
-  const payKind = s => { const t=String(s||'').replace(/\s/g,''); return /웹사이트/.test(t) && /신용카드/.test(t) ? '신용카드' : /가상계좌/.test(t) ? '가상계좌' : '기타'; };
+  const payKind = s => { const t=String(s||'').replace(/\s/g,''); return /웹사이트|결제링크/.test(t) && /신용카드/.test(t) ? '신용카드' : /가상계좌/.test(t) ? '가상계좌' : '기타'; };
   function payOf(pays){ const L=pays.filter(p=>!/취소/.test(p.st||'')); const use=(L.length ? L : pays).filter(p=>p.pay);
     if(!use.length) return {pay:'기타', payTxt:''};
     const pick=use.find(p=>payKind(p.pay)!=='신용카드') || use[0];
