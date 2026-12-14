@@ -208,7 +208,12 @@ function contactsOf(r){
 }
 function nContactsOf(r){ let n=0; Object.keys(r).forEach(k=>{ const m=k.match(/^c(\d+)_/); if(m && r[k]) n=Math.max(n,+m[1]+1); }); return n; }
 function joinContacts(r){ const cs=contactsOf(r); return { contact:cs.map(c=>c.name).join(' / '), phone:cs.map(c=>c.phone).join(' / '), email:cs.map(c=>c.email).join(' / ') }; }
-function splitContacts(r){   // 시트에서 읽은 "가 / 나" 를 담당자 줄로
+// 고객 쪽 담당자 한 사람(맨 위)을 「이름(전화번호)」 한 글로 (2026-12-14 · 몽몽마방 예약 목록 「담당자」 칸 · 그날 예약 현황 · 과업 문구 {담당자연락처} · 과업 알림이 같이 씀)
+//  이름만 있으면 이름 · 번호만 있으면 번호 · 둘 다 없으면 빈 글 · 화면의 예약(c0_name …)과 저장된 예약(contact · phone 「가 / 나」) 둘 다 읽음
+function contactLabel(r){ r=r||{}; const c=contactsOf(r)[0], sp=v=>String(v||'').split(/\s*\/\s*/)[0].trim();
+  const n = c ? String(c.name||'').trim() : sp(r.contact); let p = c ? String(c.phone||'').trim() : sp(r.phone); if(SY.telBlank(p)) p='';
+  return n ? (p ? `${n}(${p})` : n) : p; }
+function splitContacts(r){  // 시트에서 읽은 "가 / 나" 를 담당자 줄로
   const sp=v=>String(v||'').split(/\s*\/\s*/);
   const a=sp(r.contact), b=sp(r.phone), c=sp(r.email); const n=Math.max(a.length,b.length,c.length);
   const o={}; for(let i=0;i<n;i++){ o[`c${i}_name`]=(a[i]||'').trim(); o[`c${i}_phone`]=(b[i]||'').trim(); o[`c${i}_email`]=(c[i]||'').trim(); } return o;
@@ -1419,7 +1424,7 @@ function dayPicked(d, rows){
   return cats.map(c=>{
     let li=[];
     if(c==='mb'){ const list=[...mbDbOn(d), ...mbAutoRows().filter(x=>x.d===d && !x.cur)].sort((a,b)=>String(a.t||'99').localeCompare(String(b.t||'99')));
-      li=list.map(x=>`<li${x.auto?` data-bopen="${esc(x.id)}" class="r"`:''}><span class="dp-t">${esc(x.t||'시간 미정')}</span><b>${esc(x.n||'')}</b>${x.p?` · ${esc(x.p)}명`:''}${x.m?` · ${esc(x.m)}`:''}${x.pay==='마방'?' · 마방 결제':''}</li>`); }
+      li=list.map(x=>`<li${x.auto?` data-bopen="${esc(x.id)}" class="r"`:''}><span class="dp-t">${esc(x.t||'시간 미정')}</span><b>${esc(x.n||'')}</b>${x.p?` · ${esc(x.p)}명`:''}${x.m?` · ${esc(x.m)}`:''}${x.pay==='마방'?' · 마방 결제':''}${x.ct?` · ${esc(x.ct)}`:''}</li>`); }   // 2026-12-14: 끝에 고객 담당자 「이름(전화번호)」 (contactLabel)
     else { const list=rows.filter(x=>x.cat===c).sort((a,b)=>String(a.tm||'99').localeCompare(String(b.tm||'99')));
       li=list.map(x=>`<li${x.manual?'':` data-bopen="${esc(x.id)}" class="r"`}><span class="dp-t">${esc(x.tm||'시간 미정')}</span><b>${esc(x.org||'')}</b>${x.ppl?` · ${x.ppl}${c==='coupon'?'장':'명'}`:''}${c==='rent'||c==='docent' ? [x.place, c==='docent'?x.kind:''].filter(Boolean).map(v=>` · ${esc(v)}`).join('') : x.item?` · ${esc(x.item)}`:''}${x.staff?` <small>(담당 ${esc(x.staff)})</small>`:''}</li>`); }
     return `<div class="dp-box"><div class="dp-h">${esc(dateLabel(d))} ${c==='mb'?'몽몽마방':BOOK_CATS[c]} <small>${li.length?`다른 예약 ${li.length}건`:'다른 예약 없음'}</small></div>${li.length?`<ul class="dp-list">${li.join('')}</ul>`:''}</div>`;
@@ -1519,12 +1524,12 @@ const BOOK_COLS = { rent:['일자','업체','인원','장소 · 시간','담당�
 const BK_CONTENT = { mb:'메뉴', rent:'장소', docent:'종류 · 장소', prog:'프로그램', coupon:'쿠폰 종류' };
 const BK_COLS = c => ['구분','날짜','시간','업체','인원'+(c==='coupon'?' (매수)':''),BK_CONTENT[c]||'내용','담당자','비고'];   // 2026-11-28: 끝의 빈 열(수정 · × 자리)을 없앰 — 비고가 마지막 열 (고치기 = 줄을 누름 · 빼기 = 고치는 창의 「이 예약 빼기」)
 const BK_CLS = ['c-k','c-d','c-t','c-o','c-n','c-x','c-s','c-m'];
-const bkHeadHTML = c => `<tr>${BK_COLS(c).map((h,i)=>`<th class="${BK_CLS[i]}">${h}</th>`).join('')}</tr>`;
+const bkHeadHTML = c => `<tr>${BK_COLS(c).map((h,i)=>`<th class="${BK_CLS[i]}${c==='mb' && i===6 ? ' ct' : ''}">${h}</th>`).join('')}</tr>`;   // 몽몽마방의 「담당자」 = 고객 쪽 담당자 이름(전화번호) 라 칸이 넓음 (c-s ct · 2026-12-14)
 // 「구분」 열 (2026-11-28 · 날짜 앞): 단체 예약에서 온 줄 = 「단체예약」 · 직접 넣은 줄 = 「직접 추가」 (v.src = 'g' | 'm' · 색은 css .bk-src)
 const BK_SRC = { g:'단체예약', m:'직접 추가' };
 const bkSrcTag = s => `<span class="tag bk-src ${s==='m'?'m':'g'}">${BK_SRC[s==='m'?'m':'g']}</span>`;
 // 한 줄: v = {src, d, tm, org, n, x, staff, note} · cls/attr = 줄 표시 · acts = 오른쪽 끝
-const bkRowHTML = (v, cls, attr, acts) => `<tr class="${cls}"${attr}><td class="c-k">${bkSrcTag(v.src)}${acts||''}</td><td class="c-d">${esc(dateLabel(v.d))}</td><td class="c-t">${esc(v.tm||'')}</td><td class="c-o"><b>${esc(v.org||'')}</b></td><td class="c-n num">${esc(v.n||'')}</td><td class="c-x">${v.x||''}</td><td class="c-s" style="white-space:pre-line">${esc(v.staff||'')}</td><td class="c-m note">${v.note||''}</td></tr>`;   // acts = 구분 칸 안에 더 넣을 것 (지금은 없음 · 열어 둔 예약은 tr.now 로 줄 바탕만 노랗게 — 2026-11-28)
+const bkRowHTML = (v, cls, attr, acts) => `<tr class="${cls}"${attr}><td class="c-k">${bkSrcTag(v.src)}${acts||''}</td><td class="c-d">${esc(dateLabel(v.d))}</td><td class="c-t">${esc(v.tm||'')}</td><td class="c-o"><b>${esc(v.org||'')}</b></td><td class="c-n num">${esc(v.n||'')}</td><td class="c-x">${v.x||''}</td><td class="c-s${v.ct?' ct':''}" style="white-space:pre-line">${esc(v.staff||'')}</td><td class="c-m note">${v.note||''}</td></tr>`;   // acts = 구분 칸 안에 더 넣을 것 (지금은 없음 · 열어 둔 예약은 tr.now 로 줄 바탕만 노랗게 — 2026-11-28)
 function manualRows(){ try{ return bkDb().rows.map(x=>({...x, manual:true, ppl:+x.ppl||0})); }catch(_){ return []; } }   // 직접 넣은 대관 · 도슨트 · 프로그램
 // ===== 예약 목록 찾기 (2026-11-25 · 2026-11-27 「기간 설정」 단추 없앰): 날짜 칸 두 개를 바로 누름 (비어 있으면 전체 · 하나만 고르면 그날 하루 · 둘이 다르면 기간 · 끝은 시작보다 앞설 수 없음 · 「초기화」 = 전체로) + 검색어(프로그램 · 업체명 · 담당자 이름 · 띄어 쓰면 모두 맞는 것) =====
 function bkFind(){ const v=id=>(document.getElementById(id)||{}).value||'', q=v('bfQ').trim().toLowerCase();
@@ -1593,7 +1598,7 @@ function paintBookAll(F){
   $('#bookMb').hidden=true; $('#bookGen').hidden=true; $('#bookAll').hidden=false; if($('#bookMineL')) $('#bookMineL').hidden=false;
   bkFillNames();
   const me=bkMe(), mine=$('#bookMine').checked && !!me;
-  const rows=[...mbAllRows().map(x=>({k:'mb', src:x.auto?'g':'m', d:x.d, t:String(x.t||''), staff:x.staff||'', hay:{org:x.n, staff:x.staff, what:x.m, note:x.note, rest:[x.t, '몽몽마방']}, x})),
+  const rows=[...mbAllRows().map(x=>({k:'mb', src:x.auto?'g':'m', d:x.d, t:String(x.t||''), staff:x.staff||'', hay:{org:x.n, staff:mbCtHay(x), what:x.m, note:x.note, rest:[x.t, '몽몽마방']}, x})),
     ...[...bookRows(true), ...manualRows()].filter(x=>BOOK_CATS[x.cat]).map(x=>({k:x.cat, src:x.manual?'m':'g', d:x.d, t:x.tm||'99', staff:x.staff||'', hay:{org:x.org, staff:x.staff, what:[x.item,x.kind,x.place], note:x.note, rest:[x.tm, BOOK_CATS[x.cat]]}, x}))];
   const list=rows.filter(v=>(past || F.dated || v.d>=today) && (!mine || isMine(v, me)) && (!F.src || v.src===F.src) && bkFindOk(F, v.d, bkHay(F, v.hay)))
     .sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t) || keys.indexOf(a.k)-keys.indexOf(b.k));
@@ -1939,19 +1944,21 @@ function mbMealsOf(x){ const out=[];
   return out; }
 function mbAutoRows(){ try{
   const others = (cache||[]).filter(r=>isGroupRec(r) && r.id!==editingId && r.date && isBooked(stageOfRec(r))).map(r=>({r, x:xOf(r)}))
-    .flatMap(({r,x})=>mbMealsOf(x).map(m=>({auto:true, id:r.id, d:x.date, n:x.org||x.contact||'(업체 미정)', ...m})));
+    .flatMap(({r,x})=>mbMealsOf(x).map(m=>({auto:true, id:r.id, d:x.date, n:x.org||x.contact||'(업체 미정)', ct:contactLabel(x), ...m})));   // ct = 고객 쪽 담당자 「이름(전화번호)」 (2026-12-14 · 로그인 없이 보는 목록은 서버가 연락처를 빼고 주므로 비어 있음)
   // 지금 입력 중인 예약도: 예약 내역에 몽몽마방(또는 관람+몽몽마방)을 넣으면 저장 · 예약접수 전이라도 바로 (2026-11-16)
-  const mine = !BOOK_ONLY && rec && rec.date ? mbMealsOf(rec).map(m=>({auto:true, cur:true, id:'', d:rec.date, n:rec.org||(contactsOf(rec)[0]||{}).name||'(지금 예약)', ...m})) : [];
+  const mine = !BOOK_ONLY && rec && rec.date ? mbMealsOf(rec).map(m=>({auto:true, cur:true, id:'', d:rec.date, n:rec.org||(contactsOf(rec)[0]||{}).name||'(지금 예약)', ct:contactLabel(rec), ...m})) : [];
   return [...others, ...mine];
 }catch(_){ return []; } }
 function mbAllRows(){ return [...mbDb().rows.map((x,i)=>({...x, i})), ...mbAutoRows()]; }   // 직접 넣은 것(i = 몇 번째) + 단체 예약에서 자동
 // 몽몽마방 한 줄 (tag = 모든 목록에서 찾을 때 내용 칸 앞의 목록 이름표)
-function mbRow(x, today, tag){ return bkRowHTML({src:x.auto?'g':'m', d:x.d, tm:x.t, org:x.n, n:x.p?x.p+'명':'', x:esc(x.m||''), staff:x.staff||'', note:[x.pay==='마방'?'마방 결제':'', esc(x.note||'')].filter(Boolean).join(' · ')},
+// 몽몽마방 목록의 「담당자」 칸 = 고객 쪽 담당자 「이름(전화번호)」 (2026-12-14 · 단체 예약에서 온 줄만 · 직접 추가한 줄은 담당자 자료가 없어 빈칸) · 찾기에는 번호를 숫자만으로도 걸리게
+const mbCtHay = x => [x.staff, x.ct, String(x.ct||'').replace(/\D/g,'')];
+function mbRow(x, today, tag){ return bkRowHTML({src:x.auto?'g':'m', d:x.d, tm:x.t, org:x.n, n:x.p?x.p+'명':'', x:esc(x.m||''), staff:x.staff||x.ct||'', ct:1, note:[x.pay==='마방'?'마방 결제':'', esc(x.note||'')].filter(Boolean).join(' · ')},
       `${x.auto?'r ':''}${x.d<today?'past':''}${rec.date && x.d===rec.date?' same':''}${x.cur?' now':''}`, x.auto ? (x.cur ? ' title="지금 화면에서 입력 중인 예약 (저장 전이어도 바로)"' : ` data-bopen="${esc(x.id)}"`) : ` data-mbrow="${x.i}" data-bcat="mb" title="누르면 고치는 창이 뜹니다 (직접 추가한 예약 · 빼기도 그 창에서)"`, ''); }   // 지금 열어 둔 예약 = 줄 바탕만 노랗게 (tr.now · 2026-11-28: 「지금 이 예약」 이름표는 없앰)
 function paintMbDb(){
   const db=mbDb(), today=todayYmd(), past=$('#bookPast').checked;   // 지난 예약도 보기 (예약 목록 창 공통)
   const all=mbAllRows();
-  const F=bkFind(), list=all.filter(x=>(past || F.dated || x.d>=today) && bkFindOk(F, x.d, bkHay(F, {org:x.n, staff:x.staff, what:x.m, note:x.note, rest:x.t}))).sort((a,b)=>(a.d+String(a.t)).localeCompare(b.d+String(b.t)));
+  const F=bkFind(), list=all.filter(x=>(past || F.dated || x.d>=today) && bkFindOk(F, x.d, bkHay(F, {org:x.n, staff:mbCtHay(x), what:x.m, note:x.note, rest:x.t}))).sort((a,b)=>(a.d+String(a.t)).localeCompare(b.d+String(b.t)));
   bkFindPaint(list.length);
   $('#mbdbSum').textContent = all.length ? `${all.length}건 · 단체 예약(가예약 · 예약확정)에서 자동으로 들어옴 + 직접 추가` : '아직 없음';   // 「＋ 직접 추가」를 없애며 「직접 추가 마지막 저장」 글도 뺌 (2026-11-27)
   $('#mbdbHead').innerHTML = bkHeadHTML('mb');
@@ -2775,6 +2782,8 @@ const MABANG_RULES = `■ 무엇
 ■ 복사 멘트 (마방측에 보고할 글)
   기본 {마방보고} = 방문일 시작 시각 단체명 인원 메뉴 + 「있습니다」 — 넣은 것만 · 예약 내용이 바뀌면 글도 바뀜
   예) 12/5(토) 12:00 중앙교육연수원 10명 사유의 밥상 있습니다
+  둘째 줄 「담당자 {담당자연락처}」 = 고객 쪽 담당자(맨 위 한 사람) 이름(전화번호) — 번호가 없으면 이름만 · 둘 다 없으면 줄이 안 나옴
+  예) 담당자 김담당(010-0000-0000)
   「예약 목록 이미지 복사」 (컴퓨터에서만 보임): 오늘부터 앞으로 있는 몽몽마방 예약을 모두 표 이미지로 복사 → 메신저에 Ctrl+V 로 붙여 글과 같이 보냄
     · 이번에 보고하는 예약(지금 열어 둔 예약)은 줄 바탕이 노란색 · 복사가 안 되는 브라우저에서는 파일로 내려받음
   과업에서 글을 직접 고칠 수도 있음 (고친 뒤 「다시 만들기」를 누르면 예약 내용으로)
@@ -2848,6 +2857,7 @@ const COUPON_RULES = `■ 무엇
 ■ 복사 멘트 (담당자에게 보낼 글)
   기본 {쿠폰보고} = 방문일 단체명 쿠폰 종류 매수(비고) + 「있습니다」 — 넣은 것만 · 예약 내용이 바뀌면 글도 바뀜
   예) 12/5(토) 중앙교육연수원 음료쿠폰(가가빈빈) 40장 있습니다
+  둘째 줄 「담당자 {담당자연락처}」 = 고객 쪽 담당자(맨 위 한 사람) 이름(전화번호) — 번호가 없으면 이름만 · 둘 다 없으면 줄이 안 나옴
   「예약 목록 이미지 복사」 (컴퓨터에서만 보임): 오늘부터 앞으로 있는 음료쿠폰 예약을 모두 표 이미지로 복사 (예약 현황 「음료쿠폰」 목록과 같은 자료 · 일자 · 단체 · 쿠폰 종류 · 매수)
     · 이번에 보내는 예약(지금 열어 둔 예약)은 줄 바탕이 노란색 · 복사가 안 되는 브라우저에서는 파일로 내려받음
   과업에서 글을 직접 고칠 수도 있음 (고친 뒤 「다시 만들기」를 누르면 예약 내용으로)
@@ -2927,7 +2937,8 @@ function staffBy(r){
   return by;
 }
 const taskAuto = t => { const base=taskAutoBase(t); return typeof tcfgNote==='function' ? tcfgNote(t, base) : base; };   // 추후과업 메시지 관리에서 고친 문구 틀이 있으면 그것 (js/taskcfg.js, 2026-11-20)
-const taskAutoBase = t => t.id==='erp' ? erpNote(rec) : t.id==='erpfix' ? erpNote(rec, true) : t.id==='tax' ? taxMsg(rec) : t.id==='tour' ? tourNote(rec) : t.id==='mabang' ? mbReport(rec) : t.id==='coupon' ? cpReport(rec) : '';   // 음료쿠폰 관련 과업: 담당자에게 보낼 글 (2026-12-04)   // 몽몽마방 관련 과업: 마방측에 보고할 글 (2026-11-27)   // 단체 준비(prep:이름)는 문구 없음 (2026-11-24 · 예전 [단체예약 준비] 문구는 없앰)   // 사전답사 전산 예약: 전산 비고 <단체명> 사전답사(/n명 현장 결제 필요)   // 자동으로 만든 문구
+const withCt = s => { const c=contactLabel(rec); return c ? s+'\n담당자 '+c : s; };   // 몽몽마방 · 음료쿠폰 복사 멘트의 둘째 줄: 고객 쪽 담당자 (없으면 줄 없음 · 메시지 관리의 기본 틀 {담당자연락처} 와 같은 글)
+const taskAutoBase = t => t.id==='erp' ? erpNote(rec) : t.id==='erpfix' ? erpNote(rec, true) : t.id==='tax' ? taxMsg(rec) : t.id==='tour' ? tourNote(rec) : t.id==='mabang' ? withCt(mbReport(rec)) : t.id==='coupon' ? withCt(cpReport(rec)) : '';   // 2026-12-14: 둘째 줄 「담당자 이름(전화번호)」 (withCt)   // 음료쿠폰 관련 과업: 담당자에게 보낼 글 (2026-12-04)   // 몽몽마방 관련 과업: 마방측에 보고할 글 (2026-11-27)   // 단체 준비(prep:이름)는 문구 없음 (2026-11-24 · 예전 [단체예약 준비] 문구는 없앰)   // 사전답사 전산 예약: 전산 비고 <단체명> 사전답사(/n명 현장 결제 필요)   // 자동으로 만든 문구
 const taskText = t => taskAuto(t) ? (t.noteEdit || taskAuto(t)) : '';   // 직접 고쳤으면 그 글 (전산 비고 등)
 // 과업 기한(due): 생기면 그날이 기본, 각자 바꿀 수 있음(dueSet). 미정 항목 연락 = 답변일, 현장 결제 인원 확인 = 전주 목요일(지났으면 전날), 결제 확인 = 다음날
 const todayYmd = () => ymd(new Date());
@@ -4641,7 +4652,7 @@ const stageOfRec = r => /^adm/.test(r.id) && !STAGES.includes(normStage(r.callTy
 const isGroupRec = r => ['단체예약',...STAGES,...Object.keys(OLD_STAGE)].includes(r.callType||'단체예약');
 const ownerOf = r => (r.owner||r.takenBy||'').trim();
 const daysFrom = (a,b) => Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5);   // a → b 며칠
-const firstContact = r => { const n=String(r.contact||'').split(/\s*\/\s*/)[0]||'', p=String(r.phone||'').split(/\s*\/\s*/)[0]||''; return n||p ? `${n}${p?`(${p})`:''}` : ''; };
+const firstContact = r => contactLabel(r);   // 담당자 「이름(전화번호)」 — 만드는 곳은 contactLabel 하나 (js/group/02-state-form.js · 2026-12-14)
 
 // ===================== 나의 할일: 내가 영업 담당인 예약 =====================
 // 헤더 '영업 담당' 이름과 같은 예약만. 연락할 미정 항목 · 남은 과업 · 방문 예정 순서로

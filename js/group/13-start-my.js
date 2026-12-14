@@ -10,7 +10,7 @@ const stageOfRec = r => /^adm/.test(r.id) && !STAGES.includes(normStage(r.callTy
 const isGroupRec = r => ['단체예약',...STAGES,...Object.keys(OLD_STAGE)].includes(r.callType||'단체예약');
 const ownerOf = r => (r.owner||r.takenBy||'').trim();
 const daysFrom = (a,b) => Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5);   // a → b 며칠
-const firstContact = r => { const n=String(r.contact||'').split(/\s*\/\s*/)[0]||'', p=String(r.phone||'').split(/\s*\/\s*/)[0]||''; return n||p ? `${n}${p?`(${p})`:''}` : ''; };
+const firstContact = r => contactLabel(r);   // 담당자 「이름(전화번호)」 — 만드는 곳은 contactLabel 하나 (js/group/02-state-form.js · 2026-12-14)
 
 // ===================== 나의 할일: 내가 영업 담당인 예약 =====================
 // 헤더 '영업 담당' 이름과 같은 예약만. 연락할 미정 항목 · 남은 과업 · 방문 예정 순서로

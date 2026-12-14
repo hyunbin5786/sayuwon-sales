@@ -23,7 +23,12 @@ function contactsOf(r){
 }
 function nContactsOf(r){ let n=0; Object.keys(r).forEach(k=>{ const m=k.match(/^c(\d+)_/); if(m && r[k]) n=Math.max(n,+m[1]+1); }); return n; }
 function joinContacts(r){ const cs=contactsOf(r); return { contact:cs.map(c=>c.name).join(' / '), phone:cs.map(c=>c.phone).join(' / '), email:cs.map(c=>c.email).join(' / ') }; }
-function splitContacts(r){   // 시트에서 읽은 "가 / 나" 를 담당자 줄로
+// 고객 쪽 담당자 한 사람(맨 위)을 「이름(전화번호)」 한 글로 (2026-12-14 · 몽몽마방 예약 목록 「담당자」 칸 · 그날 예약 현황 · 과업 문구 {담당자연락처} · 과업 알림이 같이 씀)
+//  이름만 있으면 이름 · 번호만 있으면 번호 · 둘 다 없으면 빈 글 · 화면의 예약(c0_name …)과 저장된 예약(contact · phone 「가 / 나」) 둘 다 읽음
+function contactLabel(r){ r=r||{}; const c=contactsOf(r)[0], sp=v=>String(v||'').split(/\s*\/\s*/)[0].trim();
+  const n = c ? String(c.name||'').trim() : sp(r.contact); let p = c ? String(c.phone||'').trim() : sp(r.phone); if(SY.telBlank(p)) p='';
+  return n ? (p ? `${n}(${p})` : n) : p; }
+function splitContacts(r){  // 시트에서 읽은 "가 / 나" 를 담당자 줄로
   const sp=v=>String(v||'').split(/\s*\/\s*/);
   const a=sp(r.contact), b=sp(r.phone), c=sp(r.email); const n=Math.max(a.length,b.length,c.length);
   const o={}; for(let i=0;i<n;i++){ o[`c${i}_name`]=(a[i]||'').trim(); o[`c${i}_phone`]=(b[i]||'').trim(); o[`c${i}_email`]=(c[i]||'').trim(); } return o;

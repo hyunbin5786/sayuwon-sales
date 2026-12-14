@@ -1308,6 +1308,7 @@ html.alert-only #tbdModal .panel{width:100%;max-width:none;margin:0}
   .book .mbdb-t .c-n{width:64px}
   .book .mbdb-t .c-x{width:14%}
   .book .mbdb-t .c-s{width:96px}
+  .book .mbdb-t .c-s.ct{width:168px}   /* 몽몽마방 목록의 담당자 = 고객 쪽 담당자 「이름(전화번호)」 (2026-12-14) */
   .book .mbdb-t .c-a{width:84px;text-align:right}
 }
 /* 찾기 날짜 (2026-11-25 다시): 기본 = 전체(날짜 칸 흐림) · 「기간 설정」 = 오늘 ~ 오늘로 켜짐 */
