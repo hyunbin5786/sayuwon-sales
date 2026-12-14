@@ -703,10 +703,13 @@
   // keep: 지금 행이 쓰는 품목은 숨긴(삭제한) 품목이어도 목록에 남겨 빈칸으로 보이지 않게
   // 관람+식사는 「+ 관람」 줄의 목록에 들어간다 (2026-12-14 운영팀 「직접 생성할 때에는 관람이라는 카테고리에」) — 고르면 관람 줄 · 식사 줄로 나뉨 (rowCard · packRows). 식음 · 프로그램 목록에서는 뺌 (이미 그 품목인 줄만 그대로 보임)
   // 이용일에 맞는 품목만 (2026-12-14 운영팀 「이용일을 평일로 선택하면 주말과 공휴일에 해당하는 것은 안 보이게」): 이름에 「주말 · 공휴일」 이 든 품목은 토 · 일 · 공휴일에만, 「평일」 이 든 품목은 그 밖의 날에만 · 둘 다 없거나 둘 다 든 품목은 늘 · 이용일이 비어 있으면 모두 · 이미 그 줄에 든 품목(keep)은 그대로
-  function dayKind(p){
+  //  요일은 품목 관리의 「요일」 칸(p.day = any 요일 무관 · day 평일 · end 주말 · 공휴일 · 2026-12-14)이 먼저 — 아직 고르지 않은 품목만 이름으로(dayByName)
+  var DAY_LABEL = { any:"요일 무관", day:"평일", end:"주말 · 공휴일" };
+  function dayByName(p){
     var t = [p.src, p.name, p.label].join(" "), e = /주말|공휴일/.test(t), d = /평일/.test(t);
     return e && !d ? "end" : d && !e ? "day" : "any";
   }
+  function dayKind(p){ return DAY_LABEL[p.day] ? p.day : dayByName(p); }
   function isOffDay(iso){ return isWeekend(iso) || (typeof syIsHoliday === "function" && syIsHoliday(iso)); }
   function dayOk(p){
     if(!state || !state.useDate) return true;
@@ -1967,7 +1970,7 @@
   // 학생 행 (2026-11-20): 성인 품목 바로 아래 「└ 학생」 — 학생 가격 · 과세 · 비과세를 따로. 「학생 빼기」면 학생 가격 없음 (인원을 한꺼번에)
   function stuRowHTML(it){
     var mi = function(f, ph){ return '<input class="num money" type="text" inputmode="numeric" autocomplete="off" data-f="' + f + '" value="' + moneyIn(it[f]) + '"' + (ph ? ' placeholder="' + ph + '"' : '') + '>'; };
-    return '<tr class="stu-row" data-id="' + esc(it.id) + '" data-stu="1"><td></td><td class="src stu-lab">└ 학생</td><td colspan="3"></td>' +
+    return '<tr class="stu-row" data-id="' + esc(it.id) + '" data-stu="1"><td></td><td class="src stu-lab">└ 학생</td><td colspan="4"></td>' +
       '<td>' + mi("sprice") + '</td><td>' + mi("staxable") + '</td><td>' + mi("staxfree") + taxSplitNote(it, true) + '</td><td></td>' +
       '<td><button class="btn small" type="button" data-act="delstu">학생 빼기</button></td></tr>';
   }
@@ -1990,6 +1993,7 @@
       '<td><input type="text" data-f="name" value="' + esc(it.name) + '">' +   // 「식사 단가 …원」 글자는 없앰 (2026-12-04 운영팀)
         ((it.kind === "view" || it.kind === "package") && it.sprice == null ? '<button class="btn small stu-add" type="button" data-act="addstu" title="학생 가격이 성인과 다르면 학생 행을 추가">＋ 학생</button>' : '') + '</td>' +
       '<td>' + kindSel + '</td>' +
+      '<td><select data-f="day" aria-label="요일">' + ["any", "day", "end"].map(function(k){ return '<option value="' + k + '"' + (dayKind(it) === k ? ' selected' : '') + '>' + DAY_LABEL[k] + '</option>'; }).join("") + '</select></td>' +   // 요일 (2026-12-14): 아직 고르지 않은 품목은 이름으로 본 값이 골라져 보임 · 고르면 그 값으로 저장
       '<td class="formcell">' + formSel + '</td>' +
       '<td><input class="num money" type="text" inputmode="numeric" autocomplete="off" data-f="price" value="' + moneyIn(it.price) + '" title="' + (it.sprice != null ? '성인 가격' : '가격') + '"></td>' +
       // 과세 · 비과세: 정상가를 나눠 적는 품목만 (예: 새벽 해오름 산책). 합이 정상가와 다르면 알림
@@ -2037,7 +2041,7 @@
       return (ea - eb) || byKind(a, b);
     });
     document.getElementById("cat-body").innerHTML = items.map(catRowHTML).join("") ||
-      '<tr><td colspan="10" style="padding:18px;text-align:center;color:var(--muted)">찾는 품목이 없습니다.</td></tr>';
+      '<tr><td colspan="11" style="padding:18px;text-align:center;color:var(--muted)">찾는 품목이 없습니다.</td></tr>';
     document.getElementById("cat-count").textContent = "· " + CATALOG.filter(function(it){ return !it.sys && !it.hidden; }).length + "개";
     syncPicks();
   }
@@ -2108,11 +2112,12 @@
     var num = function(id){ var d = document.getElementById(id).value.replace(/\D/g, ""); return d === "" ? null : Number(d); };
     var tx = num("ca-taxable"), tf = num("ca-taxfree");
     return { src: document.getElementById("ca-src").value.trim(), name: document.getElementById("ca-name").value.trim(), kind: document.getElementById("ca-kind").value,
-      taxable: tx, taxfree: tf, price: tx == null && tf == null ? null : (tx || 0) + (tf || 0), disc: document.getElementById("ca-disc").checked };
+      taxable: tx, taxfree: tf, price: tx == null && tf == null ? null : (tx || 0) + (tf || 0), disc: document.getElementById("ca-disc").checked, day: document.getElementById("ca-day").value };
   }
   function paintAdd(){
     var same = document.getElementById("ca-same").checked, nm = document.getElementById("ca-name");   // 「예약 상품명과 같음」: 견적서 품명 칸이 예약 상품명을 따라가고 잠김
     nm.readOnly = same; if(same) nm.value = document.getElementById("ca-src").value;
+    var dy = document.getElementById("ca-day"); if(!dy.getAttribute("data-touched")) dy.value = dayByName({ src: document.getElementById("ca-src").value, name: nm.value });   // 요일: 직접 고르기 전에는 이름을 따라감
     var v = addVals(), has = (v.taxable || 0) + (v.taxfree || 0) > 0;
     document.getElementById("ca-price").value = has ? moneyIn(v.price) : "";
     document.getElementById("ca-form").value = has ? ISSUER_LABEL[v.taxable > 0 && v.taxfree > 0 ? "both" : v.taxfree > 0 ? "sayuwon" : "shilla"] : "";
@@ -2123,6 +2128,8 @@
       return '<option value="' + k + '"' + (k === (catKind !== "all" && KIND_LABEL[catKind] ? catKind : "food") ? ' selected' : '') + '>' + KIND_LABEL[k] + '</option>'; }).join("");
     ["ca-src", "ca-name", "ca-taxable", "ca-taxfree"].forEach(function(id){ document.getElementById(id).value = ""; });
     document.getElementById("ca-disc").checked = false; document.getElementById("ca-same").checked = false;
+    var dy = document.getElementById("ca-day"); dy.removeAttribute("data-touched");
+    dy.innerHTML = ["any", "day", "end"].map(function(k){ return '<option value="' + k + '">' + DAY_LABEL[k] + '</option>'; }).join("");
     paintAdd(); elAdd.hidden = false; document.getElementById("ca-src").focus();
   }
   function closeAdd(){ elAdd.hidden = true; }
@@ -2131,7 +2138,7 @@
     if(!v.src && !v.name){ err.textContent = "예약 상품명이나 견적서 품명을 넣어 주세요."; document.getElementById("ca-src").focus(); return; }
     if(!((v.taxable || 0) + (v.taxfree || 0) > 0)){ err.textContent = "과세 · 비과세 금액 가운데 하나는 넣어 주세요. 발급이 이 금액으로 정해집니다."; document.getElementById("ca-taxable").focus(); return; }
     catEdits.added = catEdits.added || [];
-    var item = { uid: Date.now(), src: v.src, name: v.name || v.src, kind: v.kind, form: v.taxfree > 0 && !(v.taxable > 0) ? "sayuwon" : "shilla", price: v.price, disc: v.disc };
+    var item = { uid: Date.now(), src: v.src, name: v.name || v.src, kind: v.kind, form: v.taxfree > 0 && !(v.taxable > 0) ? "sayuwon" : "shilla", price: v.price, disc: v.disc, day: v.day };
     if(v.taxable != null) item.taxable = v.taxable;
     if(v.taxfree != null) item.taxfree = v.taxfree;
     catEdits.added.unshift(item);
@@ -2144,7 +2151,7 @@
   document.getElementById("cat-add").addEventListener("click", openAdd);
   document.getElementById("ca-close").addEventListener("click", closeAdd);
   document.getElementById("ca-ok").addEventListener("click", submitAdd);
-  elAdd.addEventListener("input", function(e){ if(e.target.classList.contains("money")) moneyFormat(e.target); paintAdd(); });
+  elAdd.addEventListener("input", function(e){ if(e.target.classList.contains("money")) moneyFormat(e.target); if(e.target.id === "ca-day") e.target.setAttribute("data-touched", "1"); paintAdd(); });   // 요일을 직접 고른 뒤에는 이름을 따라가지 않음
   document.getElementById("ca-same").addEventListener("change", paintAdd);
   elAdd.addEventListener("keydown", function(e){
     if(e.key === "Escape"){ e.preventDefault(); e.stopPropagation(); closeAdd(); }
@@ -2281,6 +2288,7 @@
     renderSenderList();
   }).catch(function(){});
   document.addEventListener("sy-teamdata", renderSenderList);   // 팀 자료를 늦게 받아도 목록을 다시 맞춤
+  document.addEventListener("sy-teams", renderSenderList);      // 팀 목록(새 팀 · 내 팀)이 바뀐 것은 sy-teamdata 뒤에 알려 옴 — 그때도 다시 (2026-12-14)
   bindField("f-pax", "pax", { num:true, after: applyPax });
   bindField("f-footnote", "footnote");
 

@@ -146,7 +146,8 @@ try {
           $r = WaitJs ("(()=>{ const e=document.querySelector(" + (JsStr $sel) + "); if(!e) return 'none'; if(!e.getClientRects().length) return 'hidden'; e.click(); return 'ok'; })()") 6
           if ($r -ne 'ok') { $bad = "누를 것을 찾지 못함: $sel" + $(if ($r -eq 'hidden') { ' (있지만 숨어 있음)' } else { '' }); break }; Pump 250 }
         if (-not $bad -and $a.see) { $r = WaitJs ("(()=>{ const e=document.querySelector(" + (JsStr $a.see) + "); return e && e.getClientRects().length ? 'ok' : 'none'; })()") 8; if ($r -ne 'ok') { $bad = "보여야 할 것이 안 보임: $($a.see)" } }
-        if (-not $bad -and $a.js) { $r = WaitJs ("(()=>{ try{ return (" + $a.js + ") ? 'ok' : 'none'; }catch(e){ return 'none'; } })()") 8; if ($r -ne 'ok') { $bad = "확인 식이 참이 아님: $($a.js)" } }
+        if (-not $bad -and $a.js) { $r = WaitJs ("(async()=>{ try{ return (await (" + $a.js + ")) ? 'ok' : 'none'; }catch(e){ return 'none'; } })()") 8;   # await: 확인 식이 (async()=>…)() 이면 끝난 값을 봄 (2026-12-14 — 전에는 약속 자체가 참이라 늘 통과)
+          if ($r -ne 'ok') { $bad = "확인 식이 참이 아님: $($a.js)" } }
         Pump 300
         if ($bad) { $why.Add("동작 「$($a.name)」: $bad") } else { $done++ }
       }
