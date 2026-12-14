@@ -30,7 +30,7 @@ function pkgSplit(src){
   const p=priceOf(src); if(p==null) return null;
   const tx=taxOf(src); if(tx && tx.tx>0 && tx.tf>0 && tx.tx+tx.tf===p) return {v:tx.tf, m:tx.tx};
   if(!/\(관람,/.test(src)) return null;
-  const v=priceOf(viewSrcOf(rec)); return v!=null && v<p ? {v, m:p-v} : null;
+  const v=priceOf(pkgViewSrc(src, rec)); return v!=null && v<p ? {v, m:p-v} : null;   // 요일 칸을 골라 둔 품목은 그 요일의 관람권 (10-price.js pkgViewSrc)
 }
 document.addEventListener('click', e=>{ const b=e.target.closest?.('#itemsBox [data-idisc]'); if(!b) return;
   const k=b.dataset.idisc, v=b.dataset.dv;

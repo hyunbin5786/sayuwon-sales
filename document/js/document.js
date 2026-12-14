@@ -269,7 +269,11 @@
       // 2026-12-11 발급은 품목 관리의 과세 · 비과세에서 저절로: 비과세만 = 사유원 · 과세만(또는 둘 다 — 문서에서 expandRow 가 나눔) = 신라철강. 둘 다 비어 있는 예전 품목만 저장된 발급 그대로
       if(it.kind !== "view" && it.kind !== "package" && taxSet(it)) it.form = Number(it.taxfree) > 0 && !(Number(it.taxable) > 0) ? "sayuwon" : "shilla";
       // 구분을 '관람+식사'로 바꾼 품목(예: 새벽 해오름 산책(주말))도 이름으로 평일/주말을 정한다 → 식사 단가 = 가격 − 그날 입장료
-      if(it.kind === "package" && it.weekend == null) it.weekend = /주말|공휴일/.test(String(it.src || "") + String(it.name || ""));
+      // 2026-12-14 품목 관리의 「요일」 칸(day · end)이 먼저 — 그 칸으로 평일 / 주말 관람 가격을 정함. 고르지 않았거나 요일 무관이면 지금처럼 이름으로
+      if(it.kind === "package"){
+        if(it.day === "day" || it.day === "end") it.weekend = it.day === "end";
+        else if(it.weekend == null) it.weekend = /주말|공휴일/.test(String(it.src || "") + String(it.name || ""));
+      }
     });
     mergeStudents(list);
     // 직접 입력용
@@ -447,7 +451,7 @@
     if(p.id !== r.pid || p.kind === "package" || p.kind === "view" || !(tx > 0) || !(tf > 0) || price <= 0) return [r];
     var free = Math.round(price * tf / (tx + tf));
     return [
-      Object.assign({}, r, { price: free, form: "sayuwon", split: "free", weekend: /주말|공휴일/.test(p.src || r.name || "") }),
+      Object.assign({}, r, { price: free, form: "sayuwon", split: "free", weekend: dayKind(p) === "end" }),   // 관람 줄 이름(평일 관람 / 주말 관람) = 품목 관리의 요일 칸 먼저 · 없으면 이름 (2026-12-14)
       Object.assign({}, r, { price: price - free, form: "shilla", split: "tax" })
     ];
   }
@@ -709,7 +713,7 @@
     var t = [p.src, p.name, p.label].join(" "), e = /주말|공휴일/.test(t), d = /평일/.test(t);
     return e && !d ? "end" : d && !e ? "day" : "any";
   }
-  function dayKind(p){ return DAY_LABEL[p.day] ? p.day : dayByName(p); }
+  function dayKind(p){ return p.day === "any" || p.day === "day" || p.day === "end" ? p.day : dayByName(p); }   // DAY_LABEL 을 쓰지 않음 — 맨 처음 buildCatalog 때(그 값이 아직 없음)도 불림
   function isOffDay(iso){ return isWeekend(iso) || (typeof syIsHoliday === "function" && syIsHoliday(iso)); }
   function dayOk(p){
     if(!state || !state.useDate) return true;
@@ -1799,7 +1803,7 @@
       warns.push('"' + b.product + '" 은(는) 품목 리스트에 없습니다. 품목 관리에서 추가해 주세요.');
       // 리스트에 없으면 "○○(관람, 식사)" 형태만 나눠 보고, 나머지는 기타로 넣는다
       var inner = b.product.match(/\(([^)]*,[^)]*)\)/);
-      var weekend = /주말|공휴일/.test(b.product) || (!/평일/.test(b.product) && isWeekend(b.date));
+      var weekend = /주말|공휴일/.test(b.product) || (!/평일/.test(b.product) && isOffDay(b.date));   // 공휴일도 주말 관람 (2026-12-14)
       var open = [];
       (inner ? inner[1].split(",") : [b.product]).map(function(s){ return s.trim(); }).filter(Boolean).forEach(function(part){
         if(isViewName(part)){ rows.push(placeRow(baseView(weekend).id, qty)); return; }
@@ -1818,7 +1822,7 @@
         var p = product(r.pid);
         if(!p || p.kind !== "view" || /학생/.test(p.src || "") || stu > (Number(r.qty) || 0)){ split.push(r); return; }
         // 학생 품목도 성인 관람과 같은 시간대(09:00~18:00 / 13:00~18:00)로. 시간대가 없으면 09:00~18:00
-        var base = /주말|공휴일/.test(p.src || p.name || "") ? "주말/공휴일 관람(학생)" : "평일 관람(학생)";
+        var base = dayKind(p) === "end" ? "주말/공휴일 관람(학생)" : "평일 관람(학생)";   // 요일 칸 먼저 · 없으면 이름 (2026-12-14)
         var time = (String(p.src || "").match(/\(\d{1,2}:\d{2}~\d{1,2}:\d{2}\)/) || [])[0] || "(09:00~18:00)";
         var sv = findBySrc(base + time) || findBySrc(base + "(09:00~18:00)");
         if(!sv){ warns.push("학생 관람 품목이 품목 목록에 없어 학생 " + stu + "명을 나누지 못했습니다."); split.push(r); return; }
@@ -3279,7 +3283,7 @@
       state.useDate = r.date || "";
       state.quoteDate = state.useDate && todayISO() > state.useDate ? state.useDate : todayISO();
       state.pax = Number(r.pax) || null;
-      if(!state.rows.length && state.useDate) state.rows = [makeRow(baseView(isWeekend(state.useDate)).id)];
+      if(!state.rows.length && state.useDate) state.rows = [makeRow(baseView(isOffDay(state.useDate)).id)];   // 공휴일도 주말 관람 (2026-12-14 · 직접 생성 「+ 관람」 과 같은 기준)
     } else {
       if(!state.useDate) state.useDate = r.date;
       else if(r.date && state.useDate !== r.date) warn = "붙여넣은 예약의 이용일(" + reqDateDisp(state.useDate) + ")이 고객 요청의 방문 희망일(" + reqDateDisp(r.date) + ")과 다릅니다.";

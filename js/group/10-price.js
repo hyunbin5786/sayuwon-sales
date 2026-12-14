@@ -70,10 +70,10 @@ function catalogBuild(){
     const e = (quoteCat.edits||{})[src] || {};
     if(e.hidden) return;
     const src2 = String(e.src||'').trim() || src;   // 품목 관리에서 고친 예약 상품명 (2026-12-04)
-    out.push({ src: src2, orig: src, name: e.name, price: e.price!=null ? Number(e.price) : (price ? Number(price) : null), sprice: e.sprice!=null ? Number(e.sprice) : null, staxable: e.staxable!=null ? Number(e.staxable) : null, staxfree: e.staxfree!=null ? Number(e.staxfree) : null, nostu: !!e.nostu, disc: e.disc!=null ? !!e.disc : disc==='1', form: e.form || (/관람권/.test(src) ? 'sayuwon' : 'shilla'), kind: mbKind((e.kind==='food' && MB_DEF.some(m=>normSrc(m[0])===normSrc(src))) ? 'mabang' : (e.kind || kindOf(src)), src2),
+    out.push({ src: src2, orig: src, name: e.name, day: e.day, price: e.price!=null ? Number(e.price) : (price ? Number(price) : null), sprice: e.sprice!=null ? Number(e.sprice) : null, staxable: e.staxable!=null ? Number(e.staxable) : null, staxfree: e.staxfree!=null ? Number(e.staxfree) : null, nostu: !!e.nostu, disc: e.disc!=null ? !!e.disc : disc==='1', form: e.form || (/관람권/.test(src) ? 'sayuwon' : 'shilla'), kind: mbKind((e.kind==='food' && MB_DEF.some(m=>normSrc(m[0])===normSrc(src))) ? 'mabang' : (e.kind || kindOf(src)), src2),
       taxable: e.taxable!=null ? Number(e.taxable) : ((quoteCat.tax||{})[src]||[])[0], taxfree: e.taxfree!=null ? Number(e.taxfree) : ((quoteCat.tax||{})[src]||[])[1] });   // 과세 · 비과세 (품목 관리 값 우선)   // 예전에 '식사'로 바꿔 둔 기본 몽몽마방 메뉴도 메뉴로
   });
-  (quoteCat.added||[]).forEach(a=>{ if(a.hidden) return; out.push({ src: a.src || a.name, name: a.name, price: a.price!=null ? Number(a.price) : null, sprice: a.sprice!=null ? Number(a.sprice) : null, staxable: a.staxable!=null ? Number(a.staxable) : null, staxfree: a.staxfree!=null ? Number(a.staxfree) : null, nostu: !!a.nostu, disc: !!a.disc, form: a.form || 'shilla', kind: mbKind(a.kind || 'food', a.src || a.name), taxable: a.taxable!=null ? Number(a.taxable) : undefined, taxfree: a.taxfree!=null ? Number(a.taxfree) : undefined }); });
+  (quoteCat.added||[]).forEach(a=>{ if(a.hidden) return; out.push({ src: a.src || a.name, name: a.name, day: a.day, price: a.price!=null ? Number(a.price) : null, sprice: a.sprice!=null ? Number(a.sprice) : null, staxable: a.staxable!=null ? Number(a.staxable) : null, staxfree: a.staxfree!=null ? Number(a.staxfree) : null, nostu: !!a.nostu, disc: !!a.disc, form: a.form || 'shilla', kind: mbKind(a.kind || 'food', a.src || a.name), taxable: a.taxable!=null ? Number(a.taxable) : undefined, taxfree: a.taxfree!=null ? Number(a.taxfree) : undefined }); });
   // 성인 · 학생 가격 (2026-11-20 · 견적서 품목 관리와 같음): 「(학생)」 품목은 그 성인 품목의 학생 가격(sprice)으로 합치고 merged 로 표시 (고르는 목록엔 안 보임 · 상품명으로 찾으면 가격 = 학생 가격)
   const by={}; out.forEach(it=>{ by[normSrc(it.src)] ||= it; });
   out.forEach(it=>{ const s=String(it.src||''); if(s.indexOf('(학생)')<0) return; it.merged=true;   /* 학생 품목은 성인 품목이 없어도(숨김 등) 고르는 목록에서 뺌 */ const base=[s.replace('(학생)',''), s.replace(/\s*관람\(학생\)/,'(관람)')].map(b=>by[normSrc(b)]).find(b=>b && b!==it); if(!base) return;
@@ -198,16 +198,22 @@ const itemStu = k => istuMap(rec)[dkey(k)] || 0;
 function setItemStu(k, n){ const m=istuMap(rec), kk=dkey(k); n=Math.max(0, parseInt(n)||0); if(n) m[kk]=n; else delete m[kk]; const s=Object.entries(m).map(([a,b])=>`${a}=${b}`).join('; '); if(s!==String(rec.istu||'')){ rec.istu=s; touched.add('istu'); } }
 function stuDiffOf(src){ const it=stuItemOf(src); return it ? it.price-it.sprice : 0; }   // 학생 1명당 차이 (성인 가격 − 학생 가격, 그 품목의 학생 행)
 // 학생 1인 가격을 과세 · 비과세로: 학생 행의 과세 · 비과세(비율) → 관람+식사는 그날 관람권의 학생 가격(없으면 성인)만큼 비과세 → 관람권은 모두 비과세 → 그 밖은 과세
+// 관람+식사를 나눌 때 볼 관람권 (2026-12-14): 품목 관리의 「요일」 칸을 평일 · 주말 · 공휴일로 골라 둔 품목이면 그 요일의 관람권, 아니면 지금처럼 방문일의 관람권 (견적서 화면 document/js/document.js buildCatalog 의 it.weekend 와 같은 뜻)
+function pkgViewSrc(src, r){
+  const s=viewSrcOf(r), it=catalogItems().find(x=>normSrc(x.src)===normSrc(src));
+  if(it && (it.day==='day' || it.day==='end')){ const t=String(s).replace(/^(평일|주말\/공휴일)/, it.day==='end' ? '주말/공휴일' : '평일'); if(priceOf(t)!=null) return t; }
+  return s;
+}
 function stuSplitOf(src, sp, r){
   const it=catalogItems().find(x=>normSrc(x.src)===normSrc(src)); if(!it) return {tx:sp, tf:0};
   const tx=Number(it.staxable)||0, tf=Number(it.staxfree)||0; if((it.staxable!=null || it.staxfree!=null) && tx+tf>0){ const f=Math.round(sp*tf/(tx+tf)); return {tx:sp-f, tf:f}; }
-  if(/\(관람,/.test(src)){ const v=catalogItems().find(x=>normSrc(x.src)===normSrc(viewSrcOf(r||rec))), vp = v ? (v.sprice!=null && !v.nostu ? v.sprice : v.price) : null; if(vp!=null && vp<sp) return {tx:sp-vp, tf:vp}; }
+  if(/\(관람,/.test(src)){ const v=catalogItems().find(x=>normSrc(x.src)===normSrc(pkgViewSrc(src, r||rec))), vp = v ? (v.sprice!=null && !v.nostu ? v.sprice : v.price) : null; if(vp!=null && vp<sp) return {tx:sp-vp, tf:vp}; }
   if(it.kind==='view' || (it.kind!=='package' && it.form==='sayuwon')) return {tx:0, tf:sp};   // 과세 · 비과세가 비어 있는 품목은 품목 관리의 발급대로 (2026-12-11)
   return {tx:sp, tf:0}; }
 // 1인 가격을 과세(신라) · 비과세(사유원)로 — 품목 관리 기준 (견적서 화면 document/js/document.js taxParts 와 같은 규칙 · 바꾸면 둘 다): 품목 관리의 과세 · 비과세(비율) → 비어 있으면 관람+식사는 그날 관람권 가격만큼 비과세 → 관람권은 모두 비과세 → 그 밖은 품목 관리의 발급대로(사유원 = 비과세 · 신라철강 = 과세 · 2026-12-11)
 function splitOf(src, price, r){
   const tax=taxOf(src); if(tax){ const tf=Math.round(price*tax.tf/(tax.tx+tax.tf)); return {tx:price-tf, tf}; }
-  if(/\(관람,/.test(src)){ const vp=priceOf(viewSrcOf(r||rec)); if(vp!=null && vp<price) return {tx:price-vp, tf:vp}; }
+  if(/\(관람,/.test(src)){ const vp=priceOf(pkgViewSrc(src, r||rec)); if(vp!=null && vp<price) return {tx:price-vp, tf:vp}; }
   const it=catalogItems().find(x=>normSrc(x.src)===normSrc(src)); if(it && (it.kind==='view' || (it.kind!=='package' && it.form==='sayuwon'))) return {tx:0, tf:price};
   return {tx:price, tf:0};
 }
