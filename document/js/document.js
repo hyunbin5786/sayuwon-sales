@@ -2419,6 +2419,7 @@
   // ---------- 메일 문구 ----------
   // 출력이 끝나면 자동으로 뜨고, 출력 칸의 "메일 문구" 버튼으로 언제든 다시 연다
   var elMail = document.getElementById("mail-modal"), mailDoc = null;
+  var mailRev = null;   // 메일 문구의 초안 / 수정 (2026-12-14 운영팀): null = 저절로(수정발행이면 수정) · true / false = 창의 「초안 · 수정」 단추로 고른 것 — 다음 출력 때 다시 저절로
   // 수정발행이면 제목 · 본문에 「수정」을 적음 (2026-11-19) · 글을 다듬음 (2026-12-11): 문서 이름은 본문에 한 번만 · 기관 이름 뒤에 「님」을 붙이지 않음
   // 받는 이 = 출력물의 「담당」 줄과 같은 방식: 「수신 담당자 담당자님」 / 담당자가 비었으면 「수신 담당자님」 / 수신과 담당자가 같은 이름(개인 고객)이면 「이름님」
   function mailWho(){
@@ -2430,7 +2431,9 @@
   function mailFill(){
     var who = mailWho();
     var doc = String(mailDoc || (lastBoth || state.docBoth ? "견적서 · 거래명세서" : docName())).replace(/\s*\+\s*/, " · ");   // 위 단추로 고른 「견적서+거래명세서」도 글에는 「견적서 · 거래명세서」
-    var rev = lastRevise || !!(issueMeta && issueMeta.kind === "revise");
+    var rev = mailRev != null ? mailRev : lastRevise || !!(issueMeta && issueMeta.kind === "revise");
+    var rb = document.querySelectorAll("#mail-rev button");
+    for(var j=0;j<rb.length;j++){ var on = (rb[j].getAttribute("data-v") === "1") === rev; rb[j].classList.toggle("on", on); rb[j].setAttribute("aria-pressed", on ? "true" : "false"); }
     document.getElementById("mail-subject").value = "[사유원] " + who.subj + " " + (rev ? "수정 " : "") + doc + " 송부드립니다.";
     document.getElementById("mail-text").value = rev
       ? "안녕하세요, 사유원입니다.\n\n" + who.body + "께 수정된 " + doc + "를 보내드립니다.\n앞서 보내드린 문서에서 내용이 변경되었으니, 이전 문서 대신 첨부해 드린 수정본으로 확인 부탁드립니다.\n\n감사합니다."
@@ -2501,6 +2504,10 @@
   document.getElementById("mail-doc").addEventListener("click", function(e){
     var b = e.target.closest("button"); if(!b) return;
     mailDoc = b.getAttribute("data-v"); mailFill();
+  });
+  document.getElementById("mail-rev").addEventListener("click", function(e){   // 초안 / 수정을 손으로 고름 — 제목 · 본문을 그 글로 다시
+    var b = e.target.closest("button"); if(!b) return;
+    mailRev = b.getAttribute("data-v") === "1"; mailFill();
   });
   elMail.addEventListener("click", function(e){
     var b = e.target.closest("[data-copy]"); if(!b) return;
@@ -2604,6 +2611,7 @@
     var meta = issueMeta, fromOther = "";
     if(meta && meta.doc && meta.doc !== docName()){ fromOther = meta.parent; meta = null; }   // 원본과 문서 종류가 다름 → 수정발행 · 재발행이 아니라 이 문서의 새 발급 (같은 종류의 지난 발급이 있으면 아래에서 그것의 수정발행으로)
     lastRevise = !!(meta && meta.kind === "revise");   // 메일 문구에 「수정」 (mailFill)
+    mailRev = null;   // 새로 출력했으니 초안 / 수정은 다시 저절로
     var h = { id: histId(), at: new Date().toISOString(),
       kind: meta ? meta.kind : "new", parent: meta ? meta.parent : "",
       doc: docName(), client: state.client.trim(), useDate: state.useDate, issueDate: issueDate(),
