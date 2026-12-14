@@ -22,6 +22,7 @@ main.cafe-main{display:block;max-width:1400px}
 .cf-ch{display:flex;align-items:center;gap:6px;margin:0 0 8px;min-height:var(--btn-sm-h);font:600 var(--fs-14) var(--sans);color:var(--ink)}
 .cf-ch > span{flex:1;min-width:0}
 .cf-ch .btn[hidden]{display:none}
+.cf-saves{display:contents}   /* 휴대폰 · 사진 여러 장: 장마다 저장 단추 — 제목 줄의 단추로 그대로 놓임 */
 .cf-cb{flex:1 1 auto;min-height:0;overflow:auto}
 .cf-text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--fs-14);line-height:1.7;color:var(--ink)}
 .cf-none{padding:24px 0;text-align:center}
@@ -88,6 +89,7 @@ main.cafe-main{display:block;max-width:1400px}
 .cf-memob .cf-ta{flex:1 1 auto;height:auto}
 /* 좁은 화면: 업장 목록은 위쪽 이름표 줄 · 메뉴판 · 메모는 위아래로 */
 @media (max-width:760px){
+  .cf-ch{flex-wrap:wrap;row-gap:4px;justify-content:flex-end}
   .cf-wrap{grid-template-columns:minmax(0,1fr)}
   .cf-side{overflow:visible}
   .cf-nav{flex-direction:row;flex-wrap:wrap;gap:4px}

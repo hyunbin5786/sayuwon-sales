@@ -118,7 +118,7 @@
     try{ const how=await SY_IMG.copy(pngCache[id] || pngOf(id), `${NAME[cur]} 메뉴판`); toast(how==='share' ? '그림을 보냈습니다.' : '메뉴판 사진을 복사했습니다. 보낼 곳에 붙여넣으세요 (Ctrl+V).', 3600); }
     catch(e){ if(e && e.name==='AbortError') return; toast('사진을 복사하지 못했습니다 — 잠시 뒤 다시 눌러 주세요.', 4000); } }
   async function phSaveAll(P, nm){
-    try{ const how=await SY_IMG.save(P.every(p=>pngCache[p.id]) ? P.map(p=>pngCache[p.id]) : await Promise.all(P.map(p=>pngOf(p.id))), nm || `${NAME[cur]} 메뉴판`); toast(how==='share' ? '「이미지 저장」을 고르면 사진 앱에 저장됩니다.' : how==='send' ? `그림 ${P.length}장을 공유 창에 담았습니다.` : `그림 ${P.length}장을 저장했습니다 (갤러리 · Download 폴더).`, 3200); }
+    try{ const how=await SY_IMG.save(P.every(p=>pngCache[p.id]) ? P.map(p=>pngCache[p.id]) : await Promise.all(P.map(p=>pngOf(p.id))), nm || `${NAME[cur]} 메뉴판`); toast(how==='share' ? '「이미지 저장」을 고르면 사진 앱에 저장됩니다.' : `그림 ${P.length}장을 저장했습니다 (갤러리 · Download 폴더).`, 3200); }
     catch(e){ if(e && e.name==='AbortError') return; toast('그림을 저장하지 못했습니다 — 잠시 뒤 다시 눌러 주세요.', 4000); } }
   function phShrink(file){ return new Promise((ok, no)=>{ const url=URL.createObjectURL(file), im=new Image();
     im.onload=()=>{ try{ const draw = (max, q) => { const k=Math.min(1, max/Math.max(im.naturalWidth, im.naturalHeight)), w=Math.max(1, Math.round(im.naturalWidth*k)), h=Math.max(1, Math.round(im.naturalHeight*k));
@@ -169,7 +169,8 @@
   function foot(){ const last=D[cur].log[D[cur].log.length-1], F=$('#foot'); F.textContent = last ? `마지막 수정 ${SY.dateDisp(ymd(new Date(last.at)))} · ${last.by||''}` : ''; F.hidden=!last; }
   function render(force){ if(!loaded) return; const d=D[cur], P=photosOn(d);
     $('#nav').innerHTML = live().map(([k, nm])=>`<button type="button" role="tab" class="cf-nv${k===cur?' on':''}" aria-selected="${k===cur}" data-cafe="${esc(k)}">${esc(nm)}</button>`).join('');
-    $('#copyBtn').hidden = !P.length && !val('text').trim(); btnLab(); $('#copyBtn').textContent = P.length && isMobile() ? `이미지 저장${P.length>1 ? ` (${P.length})` : ''}` : '복사';
+    $('#copyBtn').hidden = !P.length && !val('text').trim(); btnLab(); { const each = P.length>1 && isMobile(); $('#copyBtn').textContent = P.length && isMobile() ? '이미지 저장' : '복사'; if(each) $('#copyBtn').hidden=true;
+      $('#saveBtns').innerHTML = each ? P.map((p, i)=>`<button type="button" class="btn sm" data-phsave="${i}">이미지${i+1} 저장</button>`).join('') : ''; }
     if(P.length){ $('#menuBody').innerHTML = `<div class="cf-phs">${P.map((p, i)=>fig(p, i)).join('')}</div>`; phFill($('#menuBody')); P.forEach(p=>{ pngOf(p.id).catch(()=>{}); }); }
     else if(GUEST) $('#menuBody').innerHTML = val('text').trim() ? `<div class="cf-text">${esc(val('text'))}</div>` : '<p class="hint cf-none">메뉴판이 없습니다.</p>';
     else if(force || !typing('#eText')) $('#menuBody').innerHTML = `<textarea class="cf-ta" id="eText" data-k="${esc(cur)}" placeholder="글 메뉴판" aria-label="글 메뉴판" data-ime="ko" maxlength="20000">${esc(val('text'))}</textarea>`;
@@ -185,13 +186,13 @@
   $('#menuBody').addEventListener('click', e=>{ const im=e.target.closest('.cf-ph img[src]'); if(!im) return; $('#zoomImg').src=im.src; openWin('#zoomWin'); });
   // 복사
   $('#copyBtn').onclick=async()=>{ const P=photosOn(D[cur]);
-    if(P.length && isMobile() && !(P.length>1 && SY_IMG.each())){ phSaveAll(P); return; }   // 휴대폰: 전화응대 멘트처럼 「이미지 저장」
+    if(P.length && isMobile()){ phSaveAll(P); return; }   // 휴대폰: 전화응대 멘트처럼 「이미지 저장」
     if(!P.length){ try{ await SY.copy(val('text')); toast('메뉴판 글을 복사했습니다.'); }catch(_){ toast('복사하지 못했습니다.'); } return; }
     if(P.length===1){ phCopy(P[0].id); return; }
-    $('#phPickList').innerHTML = P.map((p, i)=>`<button type="button" class="cf-phc" data-phcopy="${esc(p.id)}" title="이 사진 복사" aria-label="${i+1}번째 사진 복사"><img data-ph="${esc(p.id)}" alt="${esc(NAME[cur])} 메뉴판 사진 ${i+1}"></button>`).join(''); $('#phPickTitle').textContent = isMobile() ? '메뉴판 사진 저장' : '메뉴판 사진 복사'; openWin('#phPick'); phFill($('#phPickList')); };
-  $('#phPickList').addEventListener('click', e=>{ const b=e.target.closest('[data-phcopy]'); if(!b) return;
-    if(isMobile()){ const P=photosOn(D[cur]), i=P.findIndex(p=>p.id===b.dataset.phcopy); if(i>=0) phSaveAll([P[i]], `${NAME[cur]} 메뉴판_${i+1}`); return; }   // 휴대폰(공유 창에 못 담는 브라우저): 누를 때마다 한 장 저장 · 창은 그대로
-    phCopy(b.dataset.phcopy).then(()=>closeWin('#phPick')); });
+    $('#phPickList').innerHTML = P.map((p, i)=>`<button type="button" class="cf-phc" data-phcopy="${esc(p.id)}" title="이 사진 복사" aria-label="${i+1}번째 사진 복사"><img data-ph="${esc(p.id)}" alt="${esc(NAME[cur])} 메뉴판 사진 ${i+1}"></button>`).join(''); openWin('#phPick'); phFill($('#phPickList')); };
+  $('#phPickList').addEventListener('click', e=>{ const b=e.target.closest('[data-phcopy]'); if(b) phCopy(b.dataset.phcopy).then(()=>closeWin('#phPick')); });
+  // 휴대폰 · 사진 여러 장: 장마다 단추(「이미지1 저장」 …) — 누른 장만 저장 (전화응대 멘트와 같은 모양)
+  $('#saveBtns').addEventListener('click', e=>{ const b=e.target.closest('[data-phsave]'); if(!b) return; const P=photosOn(D[cur]), i=+b.dataset.phsave; if(P[i]) phSaveAll([P[i]], `${NAME[cur]} 메뉴판_${i+1}`); });
 
   // ---------- 사진 올리기 및 변경 창 (메뉴판 제목 옆 단추) — 올리기 · 빼기 · 순서 · 다시 올리기를 창 안에서 모아 두었다가 「저장」 을 눌러야 저장 (2026-12-12 운영팀 「저장 버튼을 만들어줘」 · 노란 점 · 뺀 사진은 지우지 않고 「지난 사진」에) ----------
   let S=null, sDirty=false, sAdded=false;   // S = 창에서 고치는 사진 목록 사본
