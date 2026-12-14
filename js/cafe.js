@@ -10,7 +10,10 @@
 // 남긴 것: 업장 관리(추가 · 없애기 · 되살리기 — 줄은 지우지 않고 history.gone) · 메뉴판 복사(사진 = 클립보드 · 휴대폰은 공유 / 글 = 글자) · 지난 사진(뺀 사진 보기 · 다시 올리기)
 (function(){
   const $ = s => document.querySelector(s), esc = SY.esc;
-  const user = SY.user() || {}, me = user.name || ''; $('#me').innerHTML = me ? `👤 <b>${esc(me)}</b>` : '';
+  const user = SY.user() || {}, me = user.name || '';
+  // 로그인 없이 보기 (2026-12-14): 메뉴설정에서 이 메뉴의 「로그인 없이」 를 켜 두면 로그인하지 않은 사람도 메뉴판 · 영업 요일 · 시간을 봄(보기만 · 서버 fnbList — 메모 · 수정 기록 · 고친 사람은 오지 않음). 꺼져 있거나 없는 업장 주소면 첫 화면(로그인)으로
+  const GUEST = !(user.name && user.emp); if(GUEST) document.documentElement.classList.add('guest');
+  const toLogin = () => { location.replace('./'); }; $('#me').innerHTML = me ? `👤 <b>${esc(me)}</b>` : '';
   const toast = (m, ms=2800) => SY.toast(m, ms), st = SY.saveSt;
   const CAFES = [['gaga','가가빈빈'], ['mong','몽몽차방'], ['hyun','현암']], NAME = Object.fromEntries(CAFES), TYPE = '카페메뉴';
   const ID = k => 'cafe'+k, BASE_N = CAFES.length, nmKey = s => String(s||'').toLowerCase().replace(/\s+/g, '');
@@ -83,11 +86,14 @@
       let h=null; try{ h=JSON.parse(it.history||'null'); }catch(_){} const nm=h && String(h.name||'').trim(); if(nm) ex.push([k, nm, it.saved||'']); });
     ex.sort((a, b)=>String(a[2]).localeCompare(String(b[2])));
     CAFES.slice(BASE_N).forEach(([k])=>{ delete NAME[k]; }); CAFES.length=BASE_N; ex.forEach(([k, nm])=>{ CAFES.push([k, nm]); NAME[k]=nm; }); }
-  async function fetchAll(fresh){ const j=await SY.list(fresh ? {fresh:1} : {}), items=SY.live.apply(j.items||[]); cafesFrom(items); CAFES.forEach(([k])=>{ D[k]=fromItems(items, k); }); curFix(); return items; }
+  async function fetchAll(fresh){
+    if(GUEST){ const j=await SY.callRaw({action:'fnbList'}).catch(()=>null); if(!j || !j.ok || j.off || !Array.isArray(j.items)){ toLogin(); throw new Error('guest_off'); }
+      const want=cur; cafesFrom(j.items); CAFES.forEach(([k])=>{ D[k]=fromItems(j.items, k); }); if(!NAME[want] || (D[want] && D[want].gone)){ toLogin(); throw new Error('guest_shop'); } return j.items; }
+    const j=await SY.list(fresh ? {fresh:1} : {}), items=SY.live.apply(j.items||[]); cafesFrom(items); CAFES.forEach(([k])=>{ D[k]=fromItems(items, k); }); curFix(); return items; }
   const skHTML = () => `<div class="sy-skel" role="status" aria-busy="true"><span class="sy-skel-sr">식음업장 메뉴를 불러오는 중</span>${[62,48,70,40,56].map(w=>`<span class="sy-skel-b" style="width:${w}%"></span>`).join('')}</div>`;
   async function load(){ st('불러오는 중…','wait'); if(!loaded) $('#menuBody').innerHTML=skHTML();
     try{ await fetchAll(); loaded=true; st('',''); }
-    catch(e){ CAFES.forEach(([k])=>{ if(!D[k]) D[k]=fromItems([], k); }); curFix(); loaded=true; st(e.code==='bad_key' ? SY.authFail() : '불러오지 못함 — 잠시 뒤 다시 열어 주세요', 'bad'); }
+    catch(e){ if(GUEST) return; CAFES.forEach(([k])=>{ if(!D[k]) D[k]=fromItems([], k); }); curFix(); loaded=true; st(e.code==='bad_key' ? SY.authFail() : '불러오지 못함 — 잠시 뒤 다시 열어 주세요', 'bad'); }
     render(); }
 
   // ---------- 창 ----------
@@ -107,13 +113,13 @@
   // 복사: 그림을 미리 PNG 로 만들어 두고 누르는 순간 클립보드에 (전화응대 멘트의 이미지 복사와 같은 방식) · 휴대폰은 공유 창
   function pngOf(id){ if(pngCache[id]) return Promise.resolve(pngCache[id]);
     return pngWait[id] ||= phLoad(id).then(url=>new Promise((ok, no)=>{ const im=new Image(); im.onload=()=>{ const c=document.createElement('canvas'); c.width=im.naturalWidth; c.height=im.naturalHeight; c.getContext('2d').drawImage(im,0,0); c.toBlob(b=>{ if(!b) return no(new Error('png')); pngCache[id]=b; ok(b); }, 'image/png'); }; im.onerror=()=>no(new Error('img')); im.src=url; })).catch(e=>{ delete pngWait[id]; throw e; }); }
+  // 공통 모듈(js/common/11-img-share.js — 전화응대 멘트와 같은 것): 컴퓨터 = 클립보드에 그림 · 휴대폰 = 「이미지 저장」(아이폰 공유 창 · 안드로이드 내려받기)
   async function phCopy(id){
-    try{
-      if(isMobile() && navigator.share){ const f=new File([pngCache[id] || await pngOf(id)], `${NAME[cur]} 메뉴판.png`, {type:'image/png'});
-        if(!navigator.canShare || navigator.canShare({files:[f]})){ await navigator.share({files:[f]}); return; } }
-      await navigator.clipboard.write([new ClipboardItem({'image/png': pngCache[id] || pngOf(id)})]);
-      toast('메뉴판 사진을 복사했습니다. 보낼 곳에 붙여넣으세요 (Ctrl+V).', 3600);
-    }catch(e){ if(e && e.name==='AbortError') return; toast('사진을 복사하지 못했습니다 — 잠시 뒤 다시 눌러 주세요.', 4000); } }
+    try{ const how=await SY_IMG.copy(pngCache[id] || pngOf(id), `${NAME[cur]} 메뉴판`); toast(how==='share' ? '그림을 보냈습니다.' : '메뉴판 사진을 복사했습니다. 보낼 곳에 붙여넣으세요 (Ctrl+V).', 3600); }
+    catch(e){ if(e && e.name==='AbortError') return; toast('사진을 복사하지 못했습니다 — 잠시 뒤 다시 눌러 주세요.', 4000); } }
+  async function phSaveAll(P){
+    try{ const how=await SY_IMG.save(P.every(p=>pngCache[p.id]) ? P.map(p=>pngCache[p.id]) : await Promise.all(P.map(p=>pngOf(p.id))), `${NAME[cur]} 메뉴판`); toast(how==='share' ? '「이미지 저장」을 고르면 사진 앱에 저장됩니다.' : `그림 ${P.length}장을 저장했습니다 (갤러리 · Download 폴더).`, 3200); }
+    catch(e){ if(e && e.name==='AbortError') return; toast('그림을 저장하지 못했습니다 — 잠시 뒤 다시 눌러 주세요.', 4000); } }
   function phShrink(file){ return new Promise((ok, no)=>{ const url=URL.createObjectURL(file), im=new Image();
     im.onload=()=>{ try{ const draw = (max, q) => { const k=Math.min(1, max/Math.max(im.naturalWidth, im.naturalHeight)), w=Math.max(1, Math.round(im.naturalWidth*k)), h=Math.max(1, Math.round(im.naturalHeight*k));
           const c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,w,h); g.drawImage(im,0,0,w,h); return c.toDataURL('image/jpeg', q); };
@@ -152,9 +158,10 @@
   const btnLab = () => { $('#phBtn').textContent = !photosOn(D[cur]).length && val('text').trim() ? '사진으로 변경하기' : '사진 올리기 및 변경'; };   // 글 메뉴판만 있는 업장은 「사진으로 변경하기」
   // 영업 요일(요일 단추 — 근무 기본 창과 같은 모양) · 영업시간(시각 고르기 공통 모듈 `SY.timeSel`) — 누르는 대로 바로 저장 (2026-12-12 운영팀 「텍스트가 아니라 터치로 · 이미 다른 곳에서 쓰는 ui」)
   function openPaint(){ const d=D[cur];
-    $('#openBox').innerHTML = `<span class="cf-ol">영업 <span>요일</span></span><span class="wm-dows cf-dows">${DOWS.map(w=>`<label class="wm-dw"><input type="checkbox" data-oday="${w}"${d.days.includes(w) ? ' checked' : ''}><span>${w}</span></label>`).join('')}</span>`
-      + `<span class="cf-ol">영업<span>시간</span></span><span class="cf-hours">${SY.timeSel(d.open, {attrs:'data-otime="open"', label:'여는 시각'})}<span class="cf-dash">~</span>${SY.timeSel(d.close, {attrs:'data-otime="close"', label:'닫는 시각'})}</span>`; }
-  const openSave = (k, patch, what) => { st('저장 중…','wait'); run(async()=>{ try{ if(await commit(k, patch, what)){ st(`저장됨 ${hm(new Date())}`, 'ok'); toast(`${what}을 저장했습니다.`); } }catch(e){ fail(e); } finally{ if(k===cur){ foot(); if($('#openBox') && !$('#openBox').contains(document.activeElement)) openPaint(); } } }); };
+    $('#openBox').innerHTML = `<span class="cf-ol">영업 <span>요일</span></span><span class="wm-dows cf-dows">${DOWS.map(w=>`<label class="wm-dw"><input type="checkbox" data-oday="${w}"${d.days.includes(w) ? ' checked' : ''}${GUEST ? ' disabled' : ''}><span>${w}</span></label>`).join('')}</span>`
+      + `<span class="cf-ol">영업<span>시간</span></span><span class="cf-hours">${SY.timeSel(d.open, {attrs:'data-otime="open"', label:'여는 시각'})}<span class="cf-dash">~</span>${SY.timeSel(d.close, {attrs:'data-otime="close"', label:'닫는 시각'})}</span>`; openLock(); }
+  const openLock = () => { if(GUEST) $('#openBox').querySelectorAll('select').forEach(x=>{ x.disabled=true; }); };
+  const openSave = (k, patch, what) => { if(GUEST) return; st('저장 중…','wait'); run(async()=>{ try{ if(await commit(k, patch, what)){ st(`저장됨 ${hm(new Date())}`, 'ok'); toast(`${what}을 저장했습니다.`); } }catch(e){ fail(e); } finally{ if(k===cur){ foot(); if($('#openBox') && !$('#openBox').contains(document.activeElement)) openPaint(); } } }); };
   document.addEventListener('change', e=>{ const t=e.target, k=cur; if(!t.closest || !t.closest('#openBox')) return;
     if(t.dataset.oday){ const on=[...document.querySelectorAll('#openBox [data-oday]:checked')].map(x=>x.dataset.oday); openSave(k, {days:DOWS.filter(w=>on.includes(w))}, '영업 요일'); return; }
     const box=t.closest('[data-otime]'); if(!box) return; const m=box.querySelector('[data-cpm]'); if(t.matches('[data-cph]')) m.disabled = t.value==='';
@@ -162,9 +169,11 @@
   function foot(){ const last=D[cur].log[D[cur].log.length-1], F=$('#foot'); F.textContent = last ? `마지막 수정 ${SY.dateDisp(ymd(new Date(last.at)))} · ${last.by||''}` : ''; F.hidden=!last; }
   function render(force){ if(!loaded) return; const d=D[cur], P=photosOn(d);
     $('#nav').innerHTML = live().map(([k, nm])=>`<button type="button" role="tab" class="cf-nv${k===cur?' on':''}" aria-selected="${k===cur}" data-cafe="${esc(k)}">${esc(nm)}</button>`).join('');
-    $('#copyBtn').hidden = !P.length && !val('text').trim(); btnLab();
+    $('#copyBtn').hidden = !P.length && !val('text').trim(); btnLab(); $('#copyBtn').textContent = P.length && isMobile() ? `이미지 저장${P.length>1 ? ` (${P.length})` : ''}` : '복사';
     if(P.length){ $('#menuBody').innerHTML = `<div class="cf-phs">${P.map((p, i)=>fig(p, i)).join('')}</div>`; phFill($('#menuBody')); P.forEach(p=>{ pngOf(p.id).catch(()=>{}); }); }
+    else if(GUEST) $('#menuBody').innerHTML = val('text').trim() ? `<div class="cf-text">${esc(val('text'))}</div>` : '<p class="hint cf-none">메뉴판이 없습니다.</p>';
     else if(force || !typing('#eText')) $('#menuBody').innerHTML = `<textarea class="cf-ta" id="eText" data-k="${esc(cur)}" placeholder="글 메뉴판" aria-label="글 메뉴판" data-ime="ko" maxlength="20000">${esc(val('text'))}</textarea>`;
+    if(GUEST){ $('#memoBody').innerHTML = `<div class="cf-open" id="openBox"></div>`; openPaint(); $('#foot').hidden=true; return; }
     if(force || !typing('#eMemo')) $('#memoBody').innerHTML = `<div class="cf-open" id="openBox"></div><h3 class="cf-ch"><span>메모</span></h3><textarea class="cf-ta" id="eMemo" data-k="${esc(cur)}" aria-label="메모" data-ime="ko" maxlength="20000">${esc(val('memo'))}</textarea>`;
     if(!$('#openBox').contains(document.activeElement)) openPaint();
     foot(); }
@@ -176,6 +185,7 @@
   $('#menuBody').addEventListener('click', e=>{ const im=e.target.closest('.cf-ph img[src]'); if(!im) return; $('#zoomImg').src=im.src; openWin('#zoomWin'); });
   // 복사
   $('#copyBtn').onclick=async()=>{ const P=photosOn(D[cur]);
+    if(P.length && isMobile()){ phSaveAll(P); return; }   // 휴대폰: 전화응대 멘트처럼 「이미지 저장」
     if(!P.length){ try{ await SY.copy(val('text')); toast('메뉴판 글을 복사했습니다.'); }catch(_){ toast('복사하지 못했습니다.'); } return; }
     if(P.length===1){ phCopy(P[0].id); return; }
     $('#phPickList').innerHTML = P.map((p, i)=>`<button type="button" class="cf-phc" data-phcopy="${esc(p.id)}" title="이 사진 복사" aria-label="${i+1}번째 사진 복사"><img data-ph="${esc(p.id)}" alt="${esc(NAME[cur])} 메뉴판 사진 ${i+1}"></button>`).join(''); openWin('#phPick'); phFill($('#phPickList')); };
@@ -191,7 +201,7 @@
     $('#phPastBox').hidden=!O.length;
     $('#phPast').innerHTML = O.map(p=>`<figure class="cf-ph"><img data-ph="${esc(p.id)}" alt="지난 메뉴판 사진"><figcaption>${esc(SY.dateDisp(ymd(new Date(p.at||p.off))))} ~ ${esc(SY.dateDisp(ymd(new Date(p.off))))} <button type="button" class="btn sm" data-phback="${esc(p.id)}">다시 올리기</button></figcaption></figure>`).join('');
     phFill($('#phWin')); }
-  $('#phBtn').onclick=()=>{ if(!loaded) return; flushAll(); $('#phErr').textContent=''; sMark(false); S=null; phPaint(); openWin('#phWin'); };
+  $('#phBtn').onclick=()=>{ if(!loaded || GUEST) return; flushAll(); $('#phErr').textContent=''; sMark(false); S=null; phPaint(); openWin('#phWin'); };
   $('#phWin').addEventListener('click', e=>{ const o=e.target.closest('[data-phoff]'), b=e.target.closest('[data-phback]'); if(!o && !b) return; const id=(o||b).dataset[o ? 'phoff' : 'phback'];
     if(b && S.filter(p=>!p.off).length>=PH_MAX){ toast(`사진은 ${PH_MAX}장까지입니다.`); return; }
     const p=S.find(x=>x.id===id); if(!p) return; if(o) p.off=new Date().toISOString(); else delete p.off; sMark(true); phPaint(); });
@@ -256,5 +266,5 @@
     ask(`「${esc(NAME[k])}」을(를) 없앨까요?<br>메뉴판 · 메모는 지워지지 않고 「없앤 업장」에서 되살릴 수 있습니다.`, '없애기', ()=>goneSet(k, true)); });
 
   load();
-  SY.live.onRev(()=>{ if(!busy) fetchAll().then(()=>{ render(); if(!$('#cafeMgr').hidden) mgrPaint(); if(!$('#phWin').hidden && !sDirty) phPaint(); }).catch(()=>{}); });   // 다른 컴퓨터에서 바뀌면 바로 (고치는 중에는 그대로 두고 저장할 때 견줌)
+  if(!GUEST) SY.live.onRev(()=>{ if(!busy) fetchAll().then(()=>{ render(); if(!$('#cafeMgr').hidden) mgrPaint(); if(!$('#phWin').hidden && !sDirty) phPaint(); }).catch(()=>{}); });   // 다른 컴퓨터에서 바뀌면 바로 (고치는 중에는 그대로 두고 저장할 때 견줌)
 })();
