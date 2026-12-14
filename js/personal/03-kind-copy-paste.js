@@ -106,15 +106,21 @@ function parseAdminText(text){
   return (r.name || r.phone || r.date || r.people || r.product) ? r : null;   // 채울 것(이름 · 연락처 · 일시 · 인원 · 상품 정보)이 하나도 없으면 못 찾은 것으로
 }
 const closePaste = () => { $('#pasteModal').hidden=true; };
-$('#pasteBtn').onclick=()=>{ $('#pasteIn').value=''; $('#pasteMsg').textContent=''; $('#pasteModal').hidden=false; setTimeout(()=>$('#pasteIn').focus(),0); };
+// 첫 화면 「예약 내역 붙여넣기」(#startPaste · 2026-12-14): 같은 창 · 같은 읽기 — 「새 통화로 시작」 을 누르면 새 통화를 시작하면서 칸을 채움(못 읽으면 시작하지 않음 · 휴대폰에서도 보임)
+let pasteStart=false;
+const openPaste = st => { pasteStart=!!st; $('#pasteDo').textContent = st ? '새 통화로 시작' : '채우기'; $('#pasteIn').value=''; $('#pasteMsg').textContent=''; $('#pasteModal').hidden=false; setTimeout(()=>$('#pasteIn').focus(),0); };
+$('#startPaste').onclick=()=>openPaste(true);
+$('#pasteBtn').onclick=()=>openPaste(false);
 $('#pasteDo').onclick=()=>{
   const r=parseAdminText($('#pasteIn').value);
   if(!r){ $('#pasteMsg').textContent = $('#pasteIn').value.trim() ? '예약 정보를 찾지 못했습니다. 전산의 예약 정보(방문일자 · 방문자정보 · 예약인원 …)를 복사해 붙여 넣어 주세요.' : '전산에서 복사한 예약 정보를 붙여 넣어 주세요.'; return; }
+  if(pasteStart){ closePaste(); endStart(); $('#startQ').value=''; if(!newCall()) return; }   // 첫 화면에서: 「전화번호 없이 새 통화」 와 같은 시작 뒤 아래에서 채움
   const kept=[];   // 이미 다른 값이 적혀 있어 그대로 둔 칸
   [['name','고객님 성함'],['phone','연락처'],['date','일시'],['people','인원'],['product','상품 정보']].forEach(([k,label])=>{
     if(!r[k]) return; const now=String(form[k]||'').trim();
     if(!now || (k==='phone' && /^010-?$/.test(now))) form[k]=r[k]; else if(now!==r[k]) kept.push(label); });
   closePaste(); touch(); paintForm(true);   // 문의 내용은 건드리지 않음 (2026-11-27 운영팀: 상품 · 금액 · 할인 · 등록을 문의 내용에 넣던 것 없앰)
+  if(pasteStart){ pasteStart=false; setTimeout(()=>{ const el=$('#fNote'); if(el) el.focus(); }, 0); }
   toast(kept.length ? `이미 적혀 있던 ${kept.join(' · ')} 칸은 그대로 두었습니다 (빈 칸만 채움).` : '칸을 채웠습니다. 확인한 뒤 저장해 주세요.');
 };
 $('#pasteClose').onclick=closePaste;
