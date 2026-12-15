@@ -304,8 +304,9 @@
     list.push({ id:"etc_view", src:"", sys:true, kind:"view", form:"sayuwon", name:"", price:null, disc:true, label:"관람 · 기타 (직접 입력)" });
     list.push({ id:"etc_item", src:"", sys:true, kind:"food", form:"shilla", name:"", price:null, disc:false, label:"기타 (직접 입력)" });
     // 수수료 (2026-12-15 운영팀): 「기타 (직접 입력)」처럼 고정 품목 — 품목 관리 목록에는 안 보이고(지우거나 가격을 매기지 않음) 금액은 문서마다 적음 · 단체 화면이 넘기면 상품금액이 단가로 (js/group 의 FEE)
-    list.push({ id:"fee_saw", src:"수수료(사유원)", sys:true, kind:"food", form:"sayuwon", name:"수수료(사유원)", price:null, disc:false, label:"수수료(사유원) (금액 직접 입력)" });
-    list.push({ id:"fee_shi", src:"수수료(신라철강)", sys:true, kind:"food", form:"shilla", name:"수수료(신라철강)", price:null, disc:false, label:"수수료(신라철강) (금액 직접 입력)" });
+    //  문서에 찍히는 품명은 둘 다 「수수료」 (2026-12-15 운영팀 「수수료(사유원) 수수료(신라철강) 모두 견적서 · 거래명세서에서는 수수료라는 이름으로」) — 어느 쪽인지는 id · src(단체 화면이 넘기는 이름) · 고르기 목록의 label 로 가림
+    list.push({ id:"fee_saw", src:"수수료(사유원)", sys:true, kind:"food", form:"sayuwon", name:"수수료", price:null, disc:false, label:"수수료(사유원) (금액 직접 입력)" });
+    list.push({ id:"fee_shi", src:"수수료(신라철강)", sys:true, kind:"food", form:"shilla", name:"수수료", price:null, disc:false, label:"수수료(신라철강) (금액 직접 입력)" });
     CATALOG = list;
   }
   buildCatalog();
