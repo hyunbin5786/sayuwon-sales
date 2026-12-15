@@ -25,6 +25,7 @@
       const scan=SY_PRESS.scan(n, ()=>load(true)); if(scan) st('새 기사 찾는 중…','wait');   // 오늘 아직 안 찾았으면 서버가 찾게 함 (예전 기자 리스트 「새 기사」 창이 하던 것)
       const ms=[...new Set(arts.map(a=>a.m).filter(Boolean))].sort((a,b)=>a.localeCompare(b)), mv=$('#mSel').value;
       $('#mSel').innerHTML='<option value="">매체 전체</option>'+ms.map(m=>`<option${m===mv?' selected':''}>${esc(m)}</option>`).join('');
+      const at=n && n.at ? new Date(n.at) : null; $('#lastScan').textContent = at && !isNaN(at) ? '마지막 검색 '+at.toLocaleString('ko-KR', {month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit', hour12:false}) : '';   // 단추 옆에 늘 보임 (2026-12-15 운영팀 「누를지 말지 판단하게」)
       loaded=true; if(!scan) st(n && n.err ? '찾지 못한 곳이 있음 — 잠시 뒤 「기사 검색하기」' : '', n && n.err ? 'bad' : ''); render(); }
     catch(e){ st(e.code==='bad_key' ? SY.authFail() : e.code==='bad_action' ? '서버(Cloudflare)를 새 코드로 올려야 쓸 수 있습니다' : '불러오지 못함 — 잠시 뒤 다시', 'bad'); if(!loaded) $('#body').innerHTML='<tr><td class="empty" colspan="5">불러오지 못했습니다.</td></tr>'; } }
 

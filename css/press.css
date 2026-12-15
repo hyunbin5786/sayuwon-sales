@@ -162,3 +162,5 @@ main.press-main{display:block;max-width:none}
 @media (min-width:1101px){ .pr-top{flex-wrap:nowrap} .pr-top .pr-bar{flex:1 1 auto;min-width:0;flex-wrap:nowrap} .pr-top .pr-bar>*{flex:none} .pr-top .pr-bar input[type=search]{flex:1 1 240px;min-width:120px;max-width:260px} .pr-top .pr-bar .sp{flex:1 1 0} .pr-top .pr-bar label{white-space:nowrap} }
 @media (max-width:760px){ .pr-top .pr-bar input[type=search]{flex:1 1 100%} .pr-top .pr-bar .sy-sel{flex:1 1 0;min-width:0} .pr-top .pr-bar .sp{display:none} .pr-top .pr-bar .btn{flex:1 1 auto} }
 .pr-top .save-st:empty{display:none}
+.pa-last{color:var(--muted);font-size:var(--fs-12);white-space:nowrap}   /* 사유원 기사 「마지막 검색 …」 (2026-12-15) */
+@media (max-width:760px){ .pr-top .pr-bar .pa-last{flex:1 1 100%;text-align:right} }

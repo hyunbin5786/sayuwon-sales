@@ -136,7 +136,11 @@ try {
   $js = New-Object Web.Script.Serialization.JavaScriptSerializer; $js.MaxJsonLength = 2147483647
   $res = @(); $okN = 0
   foreach ($s in $apis) {
-    try { $add = 0; $r = $null
+    try { $add = 0; $r = $null; $bn = 0
+      # 먼저 서버에게 빙(Bing) 뉴스도 찾게 함 (2026-12-15 운영팀 「PC 가 찾을 때 구글이랑 빙이랑 같이」 · 서버 pressNewsScan force · api 44 부터 빙 · 넣기(pressNewsPut) 뒤에 부르면 「방금 찾음(5분)」 으로 거절돼서 먼저)
+      try { $wc0 = New-Object Net.WebClient; $wc0.Encoding = $utf8; $wc0.Headers['Content-Type'] = 'text/plain;charset=UTF-8'
+        $r0 = $js.DeserializeObject($wc0.UploadString($s[1], 'POST', $js.Serialize(@{ action = 'pressNewsScan'; force = 1; who = @{ name = [string]$cfg.name; emp = [string]$cfg.emp } }))); $wc0.Dispose()
+        if ($r0.ok -and $r0.scanned) { $bn = [int]$r0.added } } catch { }
       for ($i = 0; $i -lt $items.Count; $i += 300) {   # 서버가 한 번에 300건까지 받음
         $part = @($items[$i..([Math]::Min($i + 299, $items.Count - 1))])
         $body = $js.Serialize(@{ action = 'pressNewsPut'; items = $part; who = @{ name = [string]$cfg.name; emp = [string]$cfg.emp } })
@@ -144,7 +148,7 @@ try {
         $r = $js.DeserializeObject($wc.UploadString($s[1], 'POST', $body)); $wc.Dispose()
         if (-not $r.ok) { break }; $add += [int]$r.added
       }
-      if ($r.ok) { $okN++; $res += "$($s[0]) 새 기사 $($add)건 (정하기 전 $($r.n)건)" }
+      if ($r.ok) { $okN++; $res += "$($s[0]) 새 기사 구글 $($add)건 · 빙 $($bn)건 (정하기 전 $($r.n)건)" }
       elseif ($r.error -eq 'bad_action') { $res += "$($s[0]) 건너뜀 (서버가 예전 코드)" }
       elseif ($r.error -eq 'bad_key') { $res += "$($s[0]) 로그인이 확인되지 않음" }
       else { $res += "$($s[0]) 거절: $($r.error)" } }
