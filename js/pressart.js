@@ -6,12 +6,13 @@
 //  줄 끝 ↗(SY.openIcon) = 기사를 새 창으로 · 줄을 누르면 「기사 고치기」 창(2026-12-08): 제목 · 주소 · 매체 · 날짜 고치기(주소 = 잘못 들어간 링크를 바로잡음) — 기자에게 달린 기사는 그 기자들의 arts 를 pressSave 로 · 찾아 둔 기사는 서버 pressNewsSet 의 edit 로(api 30)
 //   기자 칸(2026-12-09): 기자 리스트의 기자를 찾아 달거나(없으면 새 기자로 — 리스트에 만들어짐) 빼기 → 저장하면 그 기자들의 arts 가 바뀜 = 기자 리스트와 이어짐 · 찾아 둔 기사는 기자를 달면 「기자에게 달림」, 안 달았으면 상태(정하기 전 · 아님)
 //  기사 본문은 가져와 저장하지 않는다(저작권 · 원문은 새 창으로)
+//  2026-12-15: 열 제목을 누르면 정렬(SY_SORT · 오름 → 내림 → 기본 = 새 기사가 위) · 기사 구분 목록 · 「자동」 짐작은 js/presslib.js(SY_PRESS) 한 곳 · 새 기자의 수정일 = 오늘
 (function(){
   const $ = s => document.querySelector(s), esc = SY.esc;
   const user = SY.user() || {}; $('#me').innerHTML = user.name ? `👤 <b>${esc(user.name)}</b>` : '';
   const st = SY.saveSt, toast = (m, ms=2600) => SY.toast(m, ms);
   const ST = {on:['기자에게 달림','new'], new:['정하기 전','dup'], no:['아님','']};   // 이름표 모양은 기자 리스트와 같은 것(css/press.css .pr-tag)
-  let arts=[], rows=[], loaded=false, limit=400;
+  let arts=[], rows=[], loaded=false, limit=400, sortS=null;   // sortS = 열 제목 정렬 (2026-12-15)
   const host = u => { try{ return new URL(u).hostname.replace(/^(www|m|news)\./,''); }catch(_){ return ''; } };
 
   async function load(quiet){ if(!quiet) st('불러오는 중…','wait');
@@ -39,7 +40,9 @@
   function filtered(){ const q=$('#q').value.trim(), s=$('#stSel').value, m=$('#mSel').value;
     let L=arts.filter(a=>(s ? a.st===s : a.st!=='no') && (!m || a.m===m));   // 「아님」은 상태에서 골랐을 때만
     if(q) L=L.map(a=>[SY.fuzzy([a.t, a.m, a.whoT].join(' '), q), a]).filter(x=>x[0]).sort((x,y)=>y[0]-x[0]).map(x=>x[1]);
+    if(sortS) L=L.slice().sort(SY_SORT.cmp(sortS, (a,k)=>k==='st' ? ST[a.st][0] : a[k], {d:'date'}));   // 열 제목 정렬 · 같은 값은 지금 순서 그대로 (2026-12-15)
     return L; }
+  SY_SORT.bind($('#head'), ()=>sortS, s=>{ sortS=s; limit=400; render(); });
   const tag = a => `<span class="pr-tag ${ST[a.st][1]}">${ST[a.st][0]}</span>`;
   function render(){ const L=filtered();
     $('#sum').textContent = loaded ? `${L.length}건` : '';
@@ -53,14 +56,13 @@
   const M=$('#editModal'), F=$('#eForm'); let cur=null, orig='', eWho=[];
   const artsOf = r => { let a=[]; try{ a=JSON.parse(r.arts||'[]'); }catch(_){ a=[]; } return (Array.isArray(a)?a:[]).filter(x=>x && /^https?:\/\//.test(String(x.u||''))); };
   // 새 기자 칸 (2026-12-09): 이름 · 매체 · 휴대폰 · 이메일 + 매체 구분 · 직위 · 기사 구분 · 메모 — 매체 구분은 리스트에서 같은 매체의 기자가 가진 값(가장 많은 것)으로 저절로 채움(손으로 고치면 그대로 둠)
-  const BEATS = ['여행 · 레저','호텔 · 유통','문화 · 공연','미술 · 건축 · 디자인','라이프스타일 · 리빙','패션 · 뷰티','푸드 · 와인','경제 · 산업','사회 · 지역','연예 · 스포츠','정치 · 국제','확인 필요'];   // js/press.js 의 BEATS 와 같은 목록 — 바꾸면 둘 다
-  function catOf(media){ const k=SY.key(media||''); if(!k) return ''; const n=new Map(); rows.forEach(r=>{ if(r.cat && SY.key(r.media||'')===k) n.set(r.cat, (n.get(r.cat)||0)+1); }); return [...n.entries()].sort((x,y)=>y[1]-x[1]).map(x=>x[0])[0]||''; }
-  // 기사 구분 자동 (2026-12-10): 같은 매체 기자들이 가장 많이 가진 기사 구분 하나 → 「자동」 · 못 채우면 「AI 대기」 · 사람이 고르면 표시 없음 (js/press.js 에 같은 것)
-  function beatOf(media){ const k=SY.key(media||''); if(!k) return ''; const n=new Map(); rows.forEach(r=>{ if(SY.key(r.media||'')===k) String(r.beat||'').split(',').map(s=>s.trim()).forEach(b=>{ if(b!=='확인 필요' && BEATS.includes(b)) n.set(b, (n.get(b)||0)+1); }); }); return [...n.entries()].sort((x,y)=>y[1]-x[1]).map(x=>x[0])[0]||''; }
+  const BEATS = SY_PRESS.BEATS, catOf = media => SY_PRESS.catOf(rows, media);   // 기사 구분 목록 · 매체 구분 짐작 = js/presslib.js 한 곳 (2026-12-15)
+  // 기사 구분 자동 (2026-12-10 · 2026-12-15 근거를 늘려 js/presslib.js 한 곳으로): 짐작되면 「자동」 · 못 채우면 「AI 대기」 · 사람이 고르면 표시 없음
+  const beatGuess = () => { const q=c=>(F.querySelector(c)||{}).value||''; return SY_PRESS.guess(rows, {media:q('.pn-nm'), pos:q('.pn-ns'), email:q('.pn-ne'), phone:q('.pn-np')}); };
   function tagPaint(){ const c=F.querySelector('.pn-nc'); if(!c) return; F.querySelector('.pn-ct').hidden=!c.dataset.auto; const any=!!F.querySelector('.pn-nb:checked'), au=any && !!F.querySelector('.pr-beats').dataset.auto, tg=F.querySelector('.pn-btg'); tg.hidden=any && !au; tg.textContent=au?'자동':'AI 대기'; tg.classList.toggle('chk', !au); }
   function catAuto(){ const c=F.querySelector('.pn-nc'), m=F.querySelector('.pn-nm'); if(!c || !m) return;
     if(!c.value || c.dataset.auto){ const v=catOf(m.value); c.value=v; if(v) c.dataset.auto='1'; else delete c.dataset.auto; }
-    const bb=F.querySelector('.pr-beats'); if(!F.querySelector('.pn-nb:checked') || bb.dataset.auto){ const v=beatOf(m.value); F.querySelectorAll('.pn-nb').forEach(x=>{ x.checked = !!v && x.value===v; }); if(v) bb.dataset.auto='1'; else delete bb.dataset.auto; }
+    const bb=F.querySelector('.pr-beats'); if(!F.querySelector('.pn-nb:checked') || bb.dataset.auto){ const g=beatGuess(), v=g ? g.b : ''; F.querySelectorAll('.pn-nb').forEach(x=>{ x.checked = !!v && x.value===v; }); if(v) bb.dataset.auto='1'; else delete bb.dataset.auto; }
     tagPaint(); }
   function reps(q){ q=String(q||'').trim(); const a=cur, mk=r=>SY.fuzzy(r.media||'', a.m||''), has=new Set(eWho.map(w=>w.id)); const L=rows.filter(r=>!has.has(r.id));
     if(q) return L.map(r=>[SY.fuzzy([r.name, r.media].join(' '), q), r]).filter(x=>x[0]).sort((x,y)=>y[0]-x[0]).slice(0, 8).map(x=>x[1]);
@@ -91,7 +93,7 @@
       + `</div>`;
     SY.enhanceDates(F); whoPaint(''); orig=eKey(); eDirty(); $('#eSave').disabled=false; M.hidden=false; M.querySelector('.pr-win').focus(); }
   function closeEdit(){ M.hidden=true; cur=null; eWho=[]; F.innerHTML=''; $('#eSave').classList.remove('dirty'); }
-  F.addEventListener('input', e=>{ if(e.target.classList.contains('pn-nm')) catAuto(); if(e.target.classList.contains('pn-nc')){ delete e.target.dataset.auto; tagPaint(); } if(e.target.classList.contains('pn-q')) F.querySelector('.pn-opts').innerHTML=optsHTML(reps(e.target.value)); eDirty(); });
+  F.addEventListener('input', e=>{ if(e.target.matches('.pn-nm,.pn-ns,.pn-ne,.pn-np')) catAuto(); if(e.target.classList.contains('pn-nc')){ delete e.target.dataset.auto; tagPaint(); } if(e.target.classList.contains('pn-q')) F.querySelector('.pn-opts').innerHTML=optsHTML(reps(e.target.value)); eDirty(); });
   F.addEventListener('change', e=>{ const t=e.target;
     if(t.name==='ePid'){ if(t.value==='+'){ F.querySelector('.pn-new').hidden=false; const qv=F.querySelector('.pn-q').value.trim(); if(qv) F.querySelector('.pn-nn').value=qv;   // 찾던 말을 이름 칸에 (2026-12-10)
         catAuto(); F.querySelector('.pn-nn').focus(); return; }
@@ -120,7 +122,7 @@
     try{
       const newW=eWho.filter(w=>!w.id);   // 새 기자 → 리스트에 먼저 만듦 (기사는 아래에서 함께 넣음)
       if(newW.length){ let ord=rows.reduce((m,x)=>Math.min(m, +x.ord||0), 0);
-        const list=newW.map(w=>({list:'새 기사', cat:w.cat||'', media:w.media, name:w.name, pos:w.pos||'', phone:w.phone||'', email:w.email||'', memo:w.memo||'', beat:w.beat||'', arts:'', ord:--ord})), j=await SY.call({action:'pressSave', rows:list});
+        const list=newW.map(w=>({list:'새 기사', upd:SY.ymd(new Date()), cat:w.cat||'', media:w.media, name:w.name, pos:w.pos||'', phone:w.phone||'', email:w.email||'', memo:w.memo||'', beat:w.beat||'', arts:'', ord:--ord})), j=await SY.call({action:'pressSave', rows:list});
         newW.forEach((w,i)=>{ w.id=(j.ids||[])[i]||''; if(w.id) rows.push({...list[i], id:w.id}); }); }
       const T=new Set(eWho.map(w=>w.id).filter(Boolean)), ids=new Set([...a.who.map(w=>w.id), ...T]), out=[];
       ids.forEach(id=>{ const r=rows.find(x=>x.id===id); if(!r) return; const A=artsOf(r), old=A.find(x=>x.u===a.u), rest=A.filter(x=>x.u!==a.u && x.u!==v.u);
