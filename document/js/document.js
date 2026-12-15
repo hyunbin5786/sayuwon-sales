@@ -967,8 +967,9 @@
 
   function renderFakePanel(){
     var panel = document.getElementById("fakepanel");
-    panel.hidden = state.docUse !== "fake";
-    if(panel.hidden) return;
+    paintEditTabs();
+    panel.hidden = state.docUse !== "fake" || editTab !== "fake";
+    if(state.docUse !== "fake") return;
     var list = document.getElementById("swaplist");
     if(!state.rows.length){ list.innerHTML = '<div class="swaplock">예약 정보를 먼저 채워 주세요.</div>'; renderSwapSum(); return; }
     var cards = fakeCardRows().filter(function(r){ return !(r.isDiscount || isDiscRow(r)); });   // 할인 줄은 바꾸지 않음 (외부용에서는 할인 한 줄에 합쳐짐)
@@ -1420,8 +1421,8 @@
       elPreview.innerHTML = "";   // 품목이 없으면 오른쪽은 비워 둔다
     } else {
       var fake = state.docUse === "fake", pre = "";
-      var wrap = function(label, html){
-        return '<div class="sheetwrap"><div class="sheetlabel">' + esc(pre + label) + '</div>' +
+      var wrap = function(label, html, side){
+        return '<div class="sheetwrap' + (side ? " " + side : "") + '"><div class="sheetlabel">' + esc(pre + label) + '</div>' +
           '<div class="scaler"><div class="sheetbox">' + html + '</div></div></div>';
       };
       // 견적서 · 거래명세서를 둘 다 골랐으면 미리보기에도 둘 다 (2026-11-25): 양식마다 견적서(왼쪽) · 거래명세서(오른쪽)
@@ -1448,8 +1449,8 @@
               });
               ps.sort(function(a, b){ return (b.changed ? 1 : 0) - (a.changed ? 1 : 0); });
               return ps.map(function(p){
-                return wrap(DOC_NAME[d] + " · 내부용 · " + sheetLabelOf(p.f), p.inner) +
-                       (p.outer ? wrap(DOC_NAME[d] + " · 외부용 · " + sheetLabelOf(p.f), p.outer) : '<div class="sheetwrap"></div>');
+                return wrap(DOC_NAME[d] + " · 내부용 · " + sheetLabelOf(p.f), p.inner, "inner") +
+                       (p.outer ? wrap(DOC_NAME[d] + " · 외부용 · " + sheetLabelOf(p.f), p.outer, "outer") : '<div class="sheetwrap outer"></div>');
               }).join("");
             });
           }).join("");
@@ -1463,13 +1464,14 @@
         });
         pairs.sort(function(a, b){ return (b.changed ? 1 : 0) - (a.changed ? 1 : 0); });
         return pairs.map(function(p){
-          return wrap("내부용 · " + sheetLabelOf(p.f), p.inner) +
-                 (p.outer ? wrap("외부용 · " + sheetLabelOf(p.f), p.outer) : '<div class="sheetwrap"></div>');
+          return wrap("내부용 · " + sheetLabelOf(p.f), p.inner, "inner") +
+                 (p.outer ? wrap("외부용 · " + sheetLabelOf(p.f), p.outer, "outer") : '<div class="sheetwrap outer"></div>');
         }).join("");
       }); }).join("");
       fitSheets();
     }
     renderSummary();
+    paintEditTabs();
     renderWarnings();
     updateButtons();
     paintOther();   // 다른 종류의 문서가 먼저 나갔으면 그 문서와 견준 내용 (2026-11-26)
@@ -2638,6 +2640,9 @@
     paintModes(); renderRows(); renderDoc(); setIssueMeta(issueMeta);
   });
   bindMode("m-pay", "payMode");
+  document.getElementById("m-use").addEventListener("click", function(e){
+    var v = e.target.getAttribute && e.target.getAttribute("data-v"); if(v === "fake" && state.docUse !== "fake") editTab = "fake";
+  }, true);   // 내부용 + 외부용을 고르면 외부용 탭부터
   bindMode("m-use", "docUse");
   document.getElementById("m-split").addEventListener("click", function(e){
     var v = e.target.getAttribute && e.target.getAttribute("data-v"); if(!v) return;
@@ -2661,9 +2666,36 @@
   bindField("f-pax", "pax", { num:true, after: applyPax });
   bindField("f-footnote", "footnote");
 
+  // 내부용 + 외부용일 때 편집을 탭으로 나눔 (2026-12-15 운영팀 「내부용이랑 외부용 문서 설정을 잘 나누어서」):
+  //  기본 정보는 늘 위 · 「내부용」 탭 = 품목 · 안내문구 (펼친 채) · 「외부용」 탭 = 외부용 품목 바꾸기 · 탭마다 합계 금액
+  //  미리보기는 고치는 쪽 문서를 진하게 · 다른 쪽은 흐리게 · 내부용만이면 탭 없이 예전 그대로 (「내부용 문서 편집」 펼침 단추)
+  var editTab = "fake", editOpenWas = false;
+  function sumAll(){ return totalOf("sayuwon") + totalOf("shilla"); }
+  function paintEditTabs(){
+    var fake = state.docUse === "fake", tabs = document.getElementById("edit-tabs");
+    tabs.hidden = !fake;
+    document.getElementById("toggle-edit").hidden = fake;
+    var area = document.getElementById("editarea");
+    if(fake){ if(!tabs.dataset.on){ editOpenWas = !area.hidden; tabs.dataset.on = "1"; } area.hidden = editTab !== "real"; }
+    else if(tabs.dataset.on){ delete tabs.dataset.on; area.hidden = !editOpenWas; }
+    elPreview.classList.toggle("focus-real", fake && editTab === "real");
+    elPreview.classList.toggle("focus-fake", fake && editTab === "fake");
+    if(!fake) return;
+    var bs = tabs.querySelectorAll("button");
+    for(var i=0;i<bs.length;i++){ var on = bs[i].getAttribute("data-v") === editTab; bs[i].classList.toggle("on", on); bs[i].setAttribute("aria-selected", on ? "true" : "false"); }
+    var has = state.rows.length > 0;
+    document.getElementById("tab-real-amt").textContent = has ? won(sumAll()) + "원" : "";
+    document.getElementById("tab-fake-amt").textContent = has ? won(withRows(fakeRows(), sumAll)) + "원" : "";
+  }
+  document.getElementById("edit-tabs").addEventListener("click", function(e){
+    var b = e.target.closest && e.target.closest("button[data-v]"); if(!b) return;
+    editTab = b.getAttribute("data-v"); renderFakePanel(); paintEditTabs();
+  });
+
   // 예약에서 채운 문서는 "내부용 문서 편집", 직접 만드는 문서는 "문서 생성하기" (같은 품목 편집 칸)
   var editMode = "edit";
   function setEditOpen(open){
+    if(state.docUse === "fake"){ editOpenWas = open; if(open && !document.getElementById("edit-tabs").hidden) editTab = "real"; paintEditTabs(); return; }
     document.getElementById("editarea").hidden = !open;
     var b = document.getElementById("toggle-edit");
     // 예약에서 채운 문서: 「내부용 문서 편집」, 직접 만드는 문서: 「문서 생성하기」 (같은 품목 편집 칸)

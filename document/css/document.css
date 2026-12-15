@@ -524,3 +524,10 @@ html.reqhtml, html.reqhtml body{height:auto; min-height:100%; overflow:visible}
 @media (max-width:700px){ html,html.reqhtml{overflow-x:hidden} body,html.reqhtml body{overflow-x:clip;overflow-wrap:break-word} }
 @supports (-webkit-touch-callout:none){ @media (max-width:700px){ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=button]):not([type=submit]),select,textarea{font-size:var(--fs-16) !important} } }
 #hist-note:has(#hist-status:empty){display:none}   /* 발급 내역: 알릴 것이 없으면 글 줄 자체를 숨김 (2026-12-12) */
+/* 내부용 · 외부용 편집 탭 (2026-12-15) · 미리보기는 고치는 쪽을 진하게 */
+.edittabs{margin-top:16px; position:sticky; top:0; z-index:3; box-shadow:var(--shadow-1)}
+.edittabs button{display:flex; justify-content:center; align-items:baseline; gap:8px; padding:9px 6px; font-size:var(--fs-13)}
+.edittabs .tabamt{font-weight:500; font-variant-numeric:tabular-nums}
+.previewpane.focus-real .sheetwrap.outer, .previewpane.focus-fake .sheetwrap.inner{opacity:.4; transition:opacity .15s}
+.previewpane.focus-real .sheetwrap.outer:hover, .previewpane.focus-fake .sheetwrap.inner:hover{opacity:.8}
+@media (max-width:700px){ .edittabs{position:static} .fqline{grid-template-columns:auto 64px auto 56px} .fqline .lamt{grid-column:1 / -1; margin-top:-4px} }
