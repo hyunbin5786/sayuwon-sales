@@ -854,6 +854,7 @@
   }
 
   function renderRows(){
+    if(document.documentElement.classList.contains("sy-sorting")) return;   // 끄는 동안은 다시 그리지 않음
     elRows.innerHTML = "";
     if(!state.rows.length){
       var e = document.createElement("div");
@@ -1025,64 +1026,21 @@
   // ---------- 품목 순서 (내부용 · 외부용) ----------
   // ⋮⋮ 손잡이를 끌어 놓거나 ▲▼로 문서의 품목 순서를 바꾼다. 할인 줄은 늘 맨 아래.
   // 끌다가 커서가 화면(입력 칸) 위 · 아래 끝에 가까워지거나 밖으로 나가면 저절로 스크롤된다.
-  function ordDragging(){ return document.documentElement.classList.contains("sy-sorting"); }   // 끄는 중 (공통 모듈 SY.sortable)
-  function orderHTML(title, groups){
-    groups = groups.filter(function(g){ return g.items.length; });
-    if(!groups.length) return "";
-    return '<div class="ordhead">' + title + ' <span class="small">손잡이를 끌어 놓거나 ▲▼로 바꿈 · 할인 줄은 늘 맨 아래</span></div>' +
-      groups.map(function(g){
-        return '<div class="ordform">' + COMPANY[g.f].name + '</div><div class="ordlist" data-form="' + g.f + '">' +
-          g.items.map(function(it, i){
-            return '<div class="orditem" data-k="' + esc(it.k) + '">' +
-              SY.dragHandle() +
-              '<span class="ordname">' + esc(it.name) + '</span>' +
-              '<span class="ordamt">' + won(it.qty) + ' · ' + won(it.amt) + '원</span>' +
-              '<button class="iconbtn" type="button" data-ord="up" aria-label="위로"' + (i ? '' : ' disabled') + '>▲</button>' +
-              '<button class="iconbtn" type="button" data-ord="down" aria-label="아래로"' + (i < g.items.length - 1 ? '' : ' disabled') + '>▼</button>' +
-            '</div>';
-          }).join("") + '</div>';
-      }).join("");
-  }
-  function orderGroups(keyOf){
-    return activeForms().map(function(f){
-      return { f: f, items: rowsOf(f).filter(function(r){ return !isDiscRow(r); }).map(function(r){
-        return { k: keyOf(r), name: r.name || "(품명 없음)", qty: Number(r.qty) || 0, amt: amount(r) };
-      }) };
-    });
-  }
-  function boxKeys(box){ return [].map.call(box.querySelectorAll(".orditem"), function(el){ return el.getAttribute("data-k"); }); }
-
-  // 내부용: 품목(state.rows) 순서 자체를 바꾼다 (외부용은 따로 정하지 않았으면 이 순서를 따름)
-  function renderRealOrder(){
-    var box = document.getElementById("realorder");
-    if(ordDragging() || !box) return;
-    box.innerHTML = state.rows.length ? orderHTML("내부용 품목 순서", orderGroups(function(r){ return String(r.key); })) : "";
-  }
-  function saveRealOrder(box){
-    var keys = boxKeys(box), byKey = {};
+  // 내부용 순서: 품목 칸의 카드를 끌어서 (2026-12-15 운영팀 「내부용도 외부용처럼」 — 따로 있던 「내부용 품목 순서」 칸 없앰 · 공통 모듈 SY.sortable)
+  //  카드 순서 = state.rows 순서 = 문서의 품목 순서(양식마다 그 양식 줄끼리 차례대로) · 외부용은 따로 정하지 않았으면 이 순서를 따름
+  SY.sortable(elRows, { item: ".rowcard", handle: ".rowhead > .sy-drag", onEnd: function(){
+    var byKey = {};
     state.rows.forEach(function(r){ byKey[String(r.key)] = r; });
-    var moved = keys.map(function(k){ return byKey[k]; }).filter(function(r, i, a){ return r && a.indexOf(r) === i; });   // 과세 · 비과세로 나뉜 품목은 같은 열쇠가 두 번
-    state.rows = moved.concat(state.rows.filter(function(r){ return moved.indexOf(r) < 0; }));   // 할인 줄 등 목록에 없는 줄은 뒤에
+    var moved = [].map.call(elRows.querySelectorAll(".rowcard"), function(el){ return byKey[el.getAttribute("data-key")]; }).filter(Boolean);
+    state.rows = moved.concat(state.rows.filter(function(r){ return moved.indexOf(r) < 0; }));
     renderRows(); renderDoc();
-  }
-  function setupOrderBox(box, save){
-    box.addEventListener("click", function(e){
-      var b = e.target.closest("[data-ord]"); if(!b) return;
-      var it = b.closest(".orditem"), list = it.parentElement;
-      if(b.getAttribute("data-ord") === "up" && it.previousElementSibling) list.insertBefore(it, it.previousElementSibling);
-      else if(b.getAttribute("data-ord") === "down" && it.nextElementSibling) list.insertBefore(it.nextElementSibling, it);
-      save(box);
-    });
-    // 끌기: 공통 모듈 SY.sortable (../js/common.js · 2026-12-05 헌법 스물셋 — 끄는 줄이 떠서 따라오고 놓일 자리가 보임 · 마우스 · 터치 · 끝 가까이 저절로 스크롤)
-    SY.sortable(box, { item: ".orditem", onEnd: function(){ save(box); } });
-  }
+  } });
   // 외부용 순서: 「외부용 품목 바꾸기」 칸의 카드 · 바꾼 품목을 끌어서 (공통 모듈 SY.sortable · 2026-12-15) — 카드는 #swaplist 에서, 바꾼 품목은 카드 안(.swaplines)에서만
   (function(){
     function saveDom(){ state.fakeOrder = fakeOrderFrom(snapFakePanel()); renderFakePanel(); renderDoc(); }
     SY.sortable(document.getElementById("swaplist"), { item: ".swapcard", handle: ".swaphead > .sy-drag", onEnd: saveDom });
     SY.sortable(document.getElementById("fakepanel"), { item: ".swapline", handle: ".swapline > .sy-drag", onEnd: saveDom });
   })();
-  setupOrderBox(document.getElementById("realorder"), saveRealOrder);
 
 
   (function(){
@@ -1175,8 +1133,9 @@
     var form = r.form;
     var card = document.createElement("div");
     card.className = "rowcard";
+    card.setAttribute("data-key", String(r.key));
     card.innerHTML =
-      '<div class="rowhead">' +
+      '<div class="rowhead">' + (state.rows.length > 1 ? SY.dragHandle() : '') +
         '<span class="tag ' + (formOf(r) === "sayuwon" ? "green" : "steel") + '">' + (formOf(r) === "sayuwon" ? "사유원" : "신라철강") + '</span>' +
         '<select data-f="pid">' + optionsFor(form, r.pid) + '</select>' +
         '<button class="iconbtn" type="button" data-act="del" aria-label="행 삭제">✕</button>' +
@@ -1413,7 +1372,6 @@
   }
 
   function renderDoc(){
-    renderRealOrder();   // 내부용 품목 순서 목록 (수량 · 금액 표시가 바뀌므로 같이)
     renderSplitBar();    // 여러 장으로 나누기: 문서마다 이름 · 금액
     renderFreeInfo();    // 품목과 상관없이 직접 작성: 사유
     var groups = outGroups();
