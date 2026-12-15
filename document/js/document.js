@@ -403,6 +403,7 @@
     return r;
   }
   function defaultState(){
+    editTab = "fake";   // 새 문서 · 불러온 문서는 늘 외부용 탭부터 (2026-12-16 · 내부용 + 외부용일 때)
     state = {
       client: "", clientMgr: "",
       useDate: "", useDateText: "", quoteDate: todayISO(),
@@ -863,7 +864,10 @@
       elRows.appendChild(e);
     }
     state.rows.forEach(function(r){ elRows.appendChild(rowCard(r)); });
-    document.getElementById("itemcount").textContent = state.rows.length ? "· " + state.rows.length + "개" : "";
+    // 오른쪽 숫자 (2026-12-16): 무엇을 세는지 글자로 · 여러 장이면 문서 장수도
+    var cnt = state.rows.length ? ["품목 " + state.rows.length + "개"] : [];
+    if(splitOn()) cnt.push("문서 " + sp().docs.length + "장");
+    document.getElementById("itemcount").textContent = cnt.length ? "· " + cnt.join(" · ") : "";
     syncFake();
   }
   // 문서 수정(품목)이 모든 문서의 기준: 품목을 고치면 외부용도 그 금액에 맞춰 다시 맞춘다
@@ -1449,7 +1453,7 @@
         return '<div class="splitdoc" data-doc="' + g.doc.id + '"><span class="no">' + docNo(g.no) + '</span>' +
           '<input type="text" data-dn value="' + esc(g.doc.name || "") + '" placeholder="문서 이름" aria-label="' + docNo(g.no) + ' 문서 이름">' +
           '<span class="amt" data-damt></span>' +
-          (g.doc.unit || s.docs.length < 2 ? '' : '<button class="iconbtn" type="button" data-dx aria-label="이 문서 빼기" title="이 문서 빼기">✕</button>') + '</div>';
+          (g.doc.unit || s.docs.length < 2 ? '<span class="dxgap" aria-hidden="true"></span>' : '<button class="iconbtn" type="button" data-dx aria-label="이 문서 빼기" title="이 문서 빼기">✕</button>') + '</div>';   // × 가 없는 줄도 자리를 비워 금액 자리를 맞춤 (2026-12-16)
       }).join("") + '<button class="btn sm" type="button" data-dadd>+ 문서 더하기</button>';
       refreshDocSelects();
     }
@@ -1558,7 +1562,7 @@
   window.addEventListener("resize", function(){ fitSheets(); });
 
   function renderSummary(){
-    var s = document.getElementById("summary");
+    var s = document.getElementById("summary"); if(!s) return;   // 「합계」 칸은 2026-12-16 화면에서 뺌
     var a = totalOf("sayuwon"), b = totalOf("shilla");
     var supply = Math.round(b/1.1), vat = b - supply;
     var html = "";
@@ -2237,7 +2241,7 @@
     info.innerHTML = warns.length ? '<div class="small" style="font-weight:600;margin-bottom:4px">예약 정보 확인</div>' +
       warns.map(function(w){ return '<div class="warn">' + esc(w) + '</div>'; }).join("") : "";
     paintOther();   // 수정발행 알림 상자를 지웠으니 「다른 문서와 견준 내용」을 다시 봄 (2026-11-26)
-    setEditOpen(warns.length > 0);   // 확인할 게 있으면 품목란을 펼쳐 둔다
+    setEditOpen(warns.length > 0, warns.length > 0);   // 확인할 게 있으면 품목란을 펼쳐 둔다
   }
 
   // ---------- 품목 관리 ----------
@@ -2562,7 +2566,7 @@
     document.getElementById("l-stmtdate").textContent = both ? "거래명세서 발행일" : "발행일";
     qd.value = state.quoteDate;
     sd.value = state.stmtDate || todayISO();
-    document.getElementById("start-free").hidden = !(intakeLink && intakeLink.recId);   // 직접 작성은 단체 화면에서 연 예약이 있을 때만
+    paintFreeBtns();
     var sb = document.getElementById("m-split").querySelectorAll("button");   // 한 장 / 여러 장으로 나누기 (2026-12-15)
     for(var k=0;k<sb.length;k++) sb[k].classList.toggle("on", sb[k].getAttribute("data-v") === (splitOn() ? "many" : "one"));
   }
@@ -2582,7 +2586,6 @@
     renderSenderList();   // 고르기 칸: 지금 담당자를 목록에 넣고 고름
     document.getElementById("f-pax").value = state.pax == null ? "" : state.pax;
     snapPax();
-    document.getElementById("f-footnote").value = state.footnote;
     renderRows();
     renderDoc();
   }
@@ -2622,7 +2625,7 @@
   document.addEventListener("sy-teamdata", renderSenderList);   // 팀 자료를 늦게 받아도 목록을 다시 맞춤
   document.addEventListener("sy-teams", renderSenderList);      // 팀 목록(새 팀 · 내 팀)이 바뀐 것은 sy-teamdata 뒤에 알려 옴 — 그때도 다시 (2026-12-14)
   bindField("f-pax", "pax", { num:true, after: applyPax });
-  bindField("f-footnote", "footnote");
+  // 「하단 안내문구」 칸 · 「합계」 칸은 화면에서 뺌 (2026-12-16 운영팀 「사용 안 함」) — 이미 적힌 문구(state.footnote)는 출력물에 그대로
 
   // 내부용 + 외부용일 때 편집을 탭으로 나눔 (2026-12-15 운영팀 「내부용이랑 외부용 문서 설정을 잘 나누어서」):
   //  기본 정보는 늘 위 · 「내부용」 탭 = 품목 · 안내문구 (펼친 채) · 「외부용」 탭 = 외부용 품목 바꾸기 · 탭마다 합계 금액
@@ -2636,6 +2639,8 @@
     var area = document.getElementById("editarea");
     if(fake){ if(!tabs.dataset.on){ editOpenWas = !area.hidden; tabs.dataset.on = "1"; } area.hidden = editTab !== "real"; }
     else if(tabs.dataset.on){ delete tabs.dataset.on; area.hidden = !editOpenWas; }
+    document.getElementById("fakepanel").hidden = !fake || editTab !== "fake";   // 탭과 보이는 칸이 늘 같게 (2026-12-16 · 예전엔 탭만 바뀌고 외부용 칸이 남음)
+    document.getElementById("items-title").textContent = fake ? "내부용 품목 바꾸기" : "품목";
     elPreview.classList.toggle("focus-real", fake && editTab === "real");
     elPreview.classList.toggle("focus-fake", fake && editTab === "fake");
     if(!fake) return;
@@ -2652,8 +2657,9 @@
 
   // 예약에서 채운 문서는 "내부용 문서 편집", 직접 만드는 문서는 "문서 생성하기" (같은 품목 편집 칸)
   var editMode = "edit";
-  function setEditOpen(open){
-    if(state.docUse === "fake"){ editOpenWas = open; if(open && !document.getElementById("edit-tabs").hidden) editTab = "real"; paintEditTabs(); return; }
+  // toReal: 내부용 + 외부용일 때 내부용 탭으로 옮김 (확인할 것이 있어 품목란을 펼칠 때만) · 그 밖에는 고른 탭 그대로 — 처음은 외부용 (2026-12-16)
+  function setEditOpen(open, toReal){
+    if(state.docUse === "fake"){ editOpenWas = open; if(open && toReal) editTab = "real"; renderFakePanel(); return; }
     document.getElementById("editarea").hidden = !open;
     var b = document.getElementById("toggle-edit");
     // 예약에서 채운 문서: 「내부용 문서 편집」, 직접 만드는 문서: 「문서 생성하기」 (같은 품목 편집 칸)
@@ -2675,7 +2681,7 @@
   }
   function hasWork(){ return state.rows.length > 0 || !!state.client.trim(); }
   function openStart(){
-    document.getElementById("start-free").hidden = !(intakeLink && intakeLink.recId);   // 단체 화면에서 연 예약이 있을 때만
+    paintFreeBtns();
     if(hasWork() && !confirm("지금 작성 중인 내용을 지우고 새로 시작할까요?")) return;
     document.getElementById("f-raw").value = "";
     document.getElementById("start-err").innerHTML = "";
@@ -2746,19 +2752,30 @@
   }
   document.getElementById("start-blank").addEventListener("click", startBlank);
   // 품목과 상관없이 직접 작성 (2026-12-15 운영팀): 단체 화면에서 연 예약의 문서로 치되 품목은 자유롭게 · 누르자마자 사유(꼭) → 수신 · 담당 · 이용일 · 발신만 이어받은 빈 문서
-  document.getElementById("start-free").addEventListener("click", function(){
+  // 2026-12-16: 단체 화면에서 열면 시작 창을 건너뛰므로(예약 → 바로 문서 · 이미 발급 → 발급 내역) 같은 단추를 출력 칸(「새로 작성」 옆) · 발급 내역 창에도 둠
+  function paintFreeBtns(){
+    var on = !!(intakeLink && intakeLink.recId);   // 단체 화면에서 연 예약이 있을 때만
+    document.getElementById("start-free").hidden = document.getElementById("free-go").hidden = !on;
+    document.getElementById("hist-free").hidden = !(on && histFocus);   // 발급 내역 창은 단체 화면에서 그 예약으로 열었을 때만
+  }
+  function startFree(){
     askReason({ title: "품목과 상관없이 직접 작성", what: freeWhat(), ok: "작성 시작", prefill: state.freeDoc ? state.freeDoc.why : "" }).then(function(why){
       if(why === null) return;
       var keep = { client: state.client, clientMgr: state.clientMgr, useDate: state.useDate, useDateText: state.useDateText, sender: state.sender, docType: state.docType, footnote: state.footnote, pax: state.pax };
+      var f = freshIntake || {};   // 이미 발급한 예약을 열었으면(발급 내역) 지금 문서가 비어 있음 → 단체 화면에서 넘어온 값으로
+      closeHistory();
       startBlank();
       Object.keys(keep).forEach(function(k){ if(keep[k] != null && keep[k] !== "") state[k] = keep[k]; });
-      if(!state.client && intakeLink && intakeLink.org) state.client = intakeLink.org;
+      if(!state.client) state.client = f.client || (intakeLink && intakeLink.org) || "";
+      if(!state.clientMgr && f.clientMgr) state.clientMgr = f.clientMgr;
+      if(f.sender && !keep.client) state.sender = f.sender;   // 빈 문서에서 시작했으면 단체 화면의 담당
       if(!state.useDate && intakeLink && /^\d{4}-\d{2}-\d{2}$/.test(intakeLink.date || "")) state.useDate = intakeLink.date;
       var u = SY.user && SY.user();
       state.freeDoc = { why: why, at: new Date().toISOString(), by: (u && u.name) || state.sender || "" };
       paint();
     });
-  });
+  }
+  ["start-free", "free-go", "hist-free"].forEach(function(id){ document.getElementById(id).addEventListener("click", startFree); });
   document.getElementById("start-close").addEventListener("click", function(){
     if(!hasWork()) editMode = "create", setEditOpen(true);   // 아무것도 고르지 않고 닫으면 직접 생성
     closeStart();
@@ -3157,6 +3174,7 @@
     if(!bar){ bar = document.createElement("div"); bar.id = "hist-focus"; bar.className = "hint"; bar.style.margin = "8px 16px";
       document.getElementById("hist-note").insertAdjacentElement("beforebegin", bar);
       bar.addEventListener("click", function(e){ if(e.target.closest("[data-hfall]")){ histFocus = null; renderHistory(); } }); }
+    paintFreeBtns();
     var wn = histFocus ? wantNew() : "";
     bar.hidden = !wn;   // 「○○ 발급 내역만 보는 중 · 전체 보기」 는 뺌 (2026-12-12 운영팀) — 모두 보려면 머리줄 「발급 내역」   // 이번에 내려는 문서를 아직 낸 적이 없음 → 앞서 낸 다른 문서의 「수정발행」으로 (2026-11-26)
     if(histFocus) bar.innerHTML = (wn ? "<b>" + esc(DOC_NAME[wn]) + "는 아직 발급하지 않았고, 앞서 발급한 " + esc(DOC_NAME[wn === "quote" ? "statement" : "quote"]) + "가 있습니다.</b> 그 줄의 <b>「수정발행」</b>을 누르세요 → 지금 예약 내용으로 " + esc(DOC_NAME[wn]) + "를 만들고, 그때의 결제 방식 · 내부용 / 외부용 · 외부용에서 바꾼 품목을 그대로 이어받습니다."
