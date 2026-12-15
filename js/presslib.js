@@ -54,5 +54,27 @@ const SY_PRESS = (function(){
   function catOf(rows, media){ const k=K(media); if(!k) return ''; const n=new Map(); (rows||[]).forEach(r=>{ if(r.cat && K(r.media)===k) n.set(r.cat, (n.get(r.cat)||0)+1); }); return [...n.entries()].sort((x,y)=>y[1]-x[1]).map(x=>x[0])[0]||''; }
   // 「AI 대기」 대상 = 새로 들어온 기자(새 기사 · 직접 추가)인데 기사 구분이 빈 줄 (2026-12-10 규칙 그대로)
   const waiting = r => (r.list==='새 기사' || r.list==='직접 추가') && !beatsOf(r).length;
-  return Object.freeze({BEATS, beatsOf, index, guess, beatOf, catOf, waiting, mNorm});
+  // ---------- 기자 리스트 · 사유원 기사가 같이 쓰는 것 (2026-12-15) ----------
+  //  기사 한 줄로 모으기 (사유원 기사 화면): rows = 기자(pressList) · items = 찾아 둔 기사(pressNews all)
+  //   같은 주소는 한 줄(기자 여럿) · 기자에게 달린 기사 = 등록(on) · 찾아 둔 기사 중 아직 안 정한 것 = 판단전(new) · 삭제(del) · 예전 「아님」(no) · 기자에게서 뺀 것(add) 은 뺌
+  const host = u => { try{ return new URL(u).hostname.replace(/^(www|m|news)\./,''); }catch(_){ return ''; } };
+  function merge(rows, items){ const by=new Map();
+    (rows||[]).forEach(r=>{ let a=[]; try{ a=JSON.parse(r.arts||'[]'); }catch(_){ a=[]; }
+      (Array.isArray(a)?a:[]).forEach(x=>{ const u=String((x && x.u)||''); if(!/^https?:\/\//.test(u)) return;
+        let o=by.get(u); if(!o){ o={u, t:String(x.t||''), m:String(x.m||r.media||''), d:String(x.d||''), s:'', st:'on', who:[]}; by.set(u, o); }
+        if(!o.t && x.t) o.t=String(x.t); if(!o.d && x.d) o.d=String(x.d);
+        o.who.push({id:r.id, name:String(r.name||''), media:String(r.media||'')}); }); });
+    const tk=t=>SY.key(t||''), titles=new Map([...by.values()].filter(o=>o.t).map(o=>[tk(o.t), o]));
+    (items||[]).forEach(c=>{ const u=String(c.u||''); if(!/^https?:\/\//.test(u)) return; const had=by.get(u)||titles.get(tk(c.t));
+      if(had){ if(!had.s && c.s) had.s=String(c.s); if(!had.d && c.d) had.d=String(c.d); if(!had.cid) had.cid=String(c.id||''); return; }
+      if(c.st==='add' || c.st==='no' || c.st==='del') return;
+      by.set(u, {id:String(c.id||''), u, t:String(c.t||''), m:String(c.m||''), d:String(c.d||''), s:String(c.s||''), st:'new', who:[], by:String(c.by||'')}); });
+    return [...by.values()].map(o=>({...o, m:o.m||host(o.u), whoT:o.who.length ? o.who.map(w=>w.name||w.media).join(', ') : (o.by||'')}))
+      .sort((a,b)=>String(b.d).localeCompare(String(a.d)) || a.t.localeCompare(b.t)); }
+  //  새 사유원 기사 후보 받기 (예전 서버면 null) · 오늘 아직 안 찾았으면(stale) 서버가 찾게 한 번 부르고 끝나면 after() — 예전에 기자 리스트의 「새 기사」 창이 하던 것
+  let scanning=false;
+  async function news(){ try{ return await SY.call({action:'pressNews', all:1}); }catch(_){ return null; } }
+  function scan(j, after, force){ if(scanning || !j || (!force && !j.stale)) return false; scanning=true;
+    SY.call(force ? {action:'pressNewsScan', force:1} : {action:'pressNewsScan'}).then(()=>{ scanning=false; if(after) after(); }, ()=>{ scanning=false; if(after) after(); }); return true; }
+  return Object.freeze({BEATS, beatsOf, index, guess, beatOf, catOf, waiting, mNorm, news, scan, merge});
 })();
