@@ -18,13 +18,16 @@ function parseQuotePage(html){
   let tax={}; try{ tax=JSON.parse((html.match(/var TAX_SPLIT = (\{[\s\S]*?\});/)||[])[1]||'{}'); }catch(_){}   // 기본 과세 · 비과세 [과세, 비과세]
   return { raw, gtime:list('GROUP_TIME'), geach:list('GROUP_EACH'), goods:list('GOODS'), mabang:list('MABANG'), mbName, tax };
 }
+// DB 의 기본 품목 목록(kv catalog 의 base · 2026-12-15 · 견적서 화면 document.js useBase 와 같은 모양) → parseQuotePage 와 같은 모양으로
+const quoteBase = shared => { const b = shared && shared.data && shared.data.base; if(!b || !Array.isArray(b.raw) || !b.raw.length) return null;
+  return { raw:b.raw.slice(), gtime:b.gtime||[], geach:b.geach||[], goods:b.goods||[], mabang:b.mabang||[], mbName:b.mbName||{}, tax:b.tax||{} }; };
 async function loadQuotePrices(){
   try{
     const [html, shared] = await Promise.all([
-      fetch(QUOTE_DATA + '?t=' + Date.now()).then(r=>r.text()),
+      fetch(QUOTE_DATA + '?t=' + Date.now()).then(r=>r.text()).catch(()=>''),
       SY.quote.get().catch(()=>null)
     ]);
-    const p = parseQuotePage(html);
+    const p = quoteBase(shared) || parseQuotePage(html);   // 기본 품목: DB(품목 자료의 base)가 먼저 · 없으면 견적서 코드 (2026-12-15)
     const data = (shared && shared.data) || (quoteCat && {edits:quoteCat.edits, added:quoteCat.added}) || {};
     quoteCat = { ...p, edits: data.edits||{}, added: data.added||[], at: new Date().toISOString() };
     writeJSON('sayuwon_quote_cat', quoteCat); priceLoaded = true; simVer++;   // 품목이 바뀌면 열지 않은 예약의 과업도 다시 계산
