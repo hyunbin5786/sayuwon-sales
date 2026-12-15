@@ -21,16 +21,19 @@
 </header>
 <main class="press-main">
   <section class="panel sy-fit sy-fit-col" data-fit-min="761">
-    <h2>홍보 기자 리스트 <small id="sum"></small>
-      <span class="right"><span class="save-st" id="st"></span><button class="btn primary" id="addBtn" type="button">＋ 기자 추가</button><button class="btn" id="xlOut" type="button">엑셀로 내려받기</button></span></h2>
-    <div class="pr-bar">
-      <select class="sy-sel" id="beat"><option value="">기사 구분 전체</option></select>
-      <select class="sy-sel" id="cat"><option value="">매체 구분 전체</option></select>
-      <input id="q" type="search" placeholder="매체 · 이름 · 이메일 · 메모로 찾기" data-ime="ko" autocomplete="off">
-      <label class="hint"><input type="checkbox" id="artOnly"> 사유원 기사 있는 기자만</label>
-      <span class="sp"></span>
-      <button class="btn primary" id="copyMail" type="button" title="체크한 기자(없으면 지금 보이는 기자 모두)의 이메일을 「주소, 주소, …」로 복사 — 메일 받는 사람 · 숨은참조 칸에 바로 붙여 넣기">메일 주소 복사</button>
-      <button class="btn" id="delSel" type="button" disabled>선택 삭제</button>
+    <div class="pr-top">   <!-- 제목 · 거르기 · 단추를 한 줄에 (2026-12-15 운영팀) -->
+      <h2>홍보 기자 리스트 <small id="sum"></small></h2>
+      <div class="pr-bar">
+        <select class="sy-sel" id="beat"><option value="">기사 구분 전체</option></select>
+        <select class="sy-sel" id="cat"><option value="">매체 구분 전체</option></select>
+        <input id="q" type="search" placeholder="매체 · 이름 · 이메일 · 메모로 찾기" data-ime="ko" autocomplete="off">
+        <label class="hint"><input type="checkbox" id="artOnly"> 사유원 기사 있는 기자만</label>
+        <span class="sp"></span>
+        <span class="save-st" id="st"></span>
+        <button class="btn primary" id="copyMail" type="button" title="체크한 기자(없으면 지금 보이는 기자 모두)의 이메일을 「주소, 주소, …」로 복사 — 메일 받는 사람 · 숨은참조 칸에 바로 붙여 넣기">메일 주소 복사</button>
+        <button class="btn" id="delSel" type="button" disabled>선택 삭제</button>
+        <button class="btn primary" id="addBtn" type="button">＋ 기자 추가</button><button class="btn" id="xlOut" type="button">엑셀로 내려받기</button>
+      </div>
     </div>
     <div class="tw pr-tw sy-fit-scroll"><table class="pr-t"><thead id="head"></thead><tbody id="body"></tbody></table></div>
     <p class="hint" id="more"></p>

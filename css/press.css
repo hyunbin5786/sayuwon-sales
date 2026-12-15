@@ -154,3 +154,11 @@ main.press-main{display:block;max-width:none}
 .pa-chip b{font-weight:700}
 .pa-chipx{width:24px;height:24px;border:0;border-radius:var(--r-circle);background:transparent;color:var(--pine);font:var(--fs-14) var(--sans);cursor:pointer}
 .pa-chipx:hover{background:var(--white-a40)}
+/* 제목 · 거르기 · 단추를 한 줄에 (2026-12-15 운영팀 「표 위 두 줄을 한 줄로」) — 좁으면 아래로 넘어감 */
+.pr-top{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin:0 0 8px}
+.pr-top h2{margin:0;flex:none}
+.pr-top .pr-bar{flex:1 1 560px;margin:0}
+.pr-top .pr-bar input[type=search]{min-width:0;flex:0 1 240px}
+@media (min-width:1101px){ .pr-top{flex-wrap:nowrap} .pr-top .pr-bar{flex:1 1 auto;min-width:0;flex-wrap:nowrap} .pr-top .pr-bar>*{flex:none} .pr-top .pr-bar input[type=search]{flex:1 1 240px;min-width:120px;max-width:260px} .pr-top .pr-bar .sp{flex:1 1 0} .pr-top .pr-bar label{white-space:nowrap} }
+@media (max-width:760px){ .pr-top .pr-bar input[type=search]{flex:1 1 100%} .pr-top .pr-bar .sy-sel{flex:1 1 0;min-width:0} .pr-top .pr-bar .sp{display:none} .pr-top .pr-bar .btn{flex:1 1 auto} }
+.pr-top .save-st:empty{display:none}

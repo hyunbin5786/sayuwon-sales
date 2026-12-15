@@ -23,7 +23,6 @@
     try{ const [p, n] = await Promise.all([SY.call({action:'pressList'}), SY_PRESS.news()]);   // 예전 서버면 찾아 둔 기사 없이 기자에게 달린 것만
       rows=p.items||[]; news=n; arts=SY_PRESS.merge(rows, n && n.items);   // 모으는 셈은 js/presslib.js 한 곳 — 기자 리스트 탭의 숫자와 같게 (2026-12-15)
       const scan=SY_PRESS.scan(n, ()=>load(true)); if(scan) st('새 기사 찾는 중…','wait');   // 오늘 아직 안 찾았으면 서버가 찾게 함 (예전 기자 리스트 「새 기사」 창이 하던 것)
-      $('#scanBtn').hidden=!(n && n.naver);
       const ms=[...new Set(arts.map(a=>a.m).filter(Boolean))].sort((a,b)=>a.localeCompare(b)), mv=$('#mSel').value;
       $('#mSel').innerHTML='<option value="">매체 전체</option>'+ms.map(m=>`<option${m===mv?' selected':''}>${esc(m)}</option>`).join('');
       loaded=true; if(!scan) st(n && n.err ? '찾지 못한 곳이 있음 — 잠시 뒤 「지금 찾기」' : '', n && n.err ? 'bad' : ''); render(); }
@@ -33,15 +32,15 @@
     let L=arts.filter(a=>(!s || a.st===s) && (!m || a.m===m) && (!whoF || a.who.some(w=>w.id===whoF)));
     if(q) L=L.map(a=>[SY.fuzzy([a.t, a.m, a.whoT].join(' '), q), a]).filter(x=>x[0]).sort((x,y)=>y[0]-x[0]).map(x=>x[1]);
     if(sortS) L=L.slice().sort(SY_SORT.cmp(sortS, (a,k)=>k==='st' ? ST[a.st][0] : a[k], {d:'date'}));   // 열 제목 정렬 · 같은 값은 지금 순서 그대로 (2026-12-15)
-    return L.slice().sort((a,b)=>(b.st==='new')-(a.st==='new')); }   // 판단전은 어떤 정렬 · 찾기에서도 늘 맨 위 (2026-12-15 운영팀)
+    return sortS && sortS.k==='st' ? L : L.slice().sort((a,b)=>(b.st==='new')-(a.st==='new')); }   // 판단전은 늘 맨 위 (2026-12-15 운영팀) — 상태 열 제목으로 정렬할 때만 그 순서대로
   SY_SORT.bind($('#head'), ()=>sortS, s=>{ sortS=s; limit=400; render(); });
   const tag = a => `<span class="pr-tag ${ST[a.st][1]}">${ST[a.st][0]}</span>`;
-  const act = a => a.u!==sel ? '' : `<span class="pa-act">${a.st==='on' ? '<button type="button" class="btn sm" data-edit>고치기</button>' : '<button type="button" class="btn sm primary" data-reg>등록</button><button type="button" class="btn sm" data-del>삭제</button>'}</span>`;
+  const act = a => `<span class="pa-act">${a.st==='on' ? '<button type="button" class="btn sm" data-edit>고치기</button>' : '<button type="button" class="btn sm primary" data-reg>등록</button><button type="button" class="btn sm" data-del>삭제</button>'}${SY.openIcon('data-go', {label:'기사 열기', sm:1})}</span>`;   // 줄마다 늘 보임 (2026-12-15 운영팀 「누르기 전에도 · 바로가기도」)
   // 기자 하나만 보기 칩 (기자 리스트의 「기사 n」 → pressart.html?who=id · 2026-12-15)
   function head(){ const r=whoF && rows.find(x=>x.id===whoF); $('#whoChip').hidden=!whoF; if(whoF) $('#whoChip').innerHTML=`<span>기자 <b>${esc(r ? r.name||r.media||'' : '')}</b>${r && r.name && r.media ? ' '+esc(r.media) : ''}</span><button type="button" class="pa-chipx" data-whox title="모든 기자" aria-label="기자 거르기 풀기">×</button>`; }
   function render(){ const L=filtered(); head();
     $('#sum').textContent = loaded ? `${L.length}건` : '';
-    $('#body').innerHTML = L.length ? L.slice(0, limit).map(a=>`<tr class="pr-r${a.u===sel?' sel':''}" data-u="${esc(a.u)}" tabindex="0"><td class="pa-d">${esc(a.d ? SY.dateDisp(a.d) : '')}</td><td class="pa-tt">${esc(a.t||'(제목 없음)')}</td><td class="c-media">${esc(a.m)}</td><td class="c-name">${a.who.length ? a.who.map(w=>`<a class="pa-wl" href="press.html?open=${encodeURIComponent(w.id)}" title="기자 리스트에서 보기">${esc(w.name||w.media||'(이름 없음)')}</a>`).join(', ') : esc(a.whoT)}</td><td class="pa-s">${tag(a)}${act(a)}</td></tr>${a.u===sel ? `<tr class="pa-actrow" data-au="${esc(a.u)}"><td colspan="5">${act(a)}</td></tr>` : ''}`).join('')   // pa-actrow = 휴대폰에서만 보이는 단추 줄(표가 옆으로 길어 상태 칸이 화면 밖이라)
+    $('#body').innerHTML = L.length ? L.slice(0, limit).map(a=>`<tr class="pr-r${a.u===sel?' sel':''}" data-u="${esc(a.u)}" tabindex="0"><td class="pa-d">${esc(a.d ? SY.dateDisp(a.d) : '')}</td><td class="pa-tt">${esc(a.t||'(제목 없음)')}</td><td class="c-media">${esc(a.m)}</td><td class="c-name">${a.who.length ? a.who.map(w=>`<a class="pa-wl" href="press.html?open=${encodeURIComponent(w.id)}" title="기자 리스트에서 보기">${esc(w.name||w.media||'(이름 없음)')}</a>`).join(', ') : esc(a.whoT)}</td><td class="pa-s">${tag(a)}${act(a)}</td></tr><tr class="pa-actrow" data-au="${esc(a.u)}"><td colspan="5">${act(a)}</td></tr>`).join('')   // pa-actrow = 휴대폰에서만 보이는 단추 줄(표가 옆으로 길어 상태 칸이 화면 밖이라)
       : `<tr><td class="empty" colspan="5">${loaded && !arts.length ? '모아 둔 사유원 기사가 없습니다.' : '찾는 기사가 없습니다.'}</td></tr>`;
     $('#more').innerHTML = L.length>limit ? `<button type="button" class="btn sm" id="moreBtn">더 보기 (${L.length-limit}건 남음)</button>` : ''; }
 
@@ -70,8 +69,8 @@
   const eVal = () => ({u:$('#e_u').value.trim(), t:$('#e_t').value.trim(), m:$('#e_m').value.trim(), d:$('#e_d').value||'', st:$('#e_st') ? $('#e_st').value : 'new'});
   const eKey = () => { const v=eVal(); return JSON.stringify([v.u, v.t, v.m, v.d, v.st, eWho.map(w=>w.id||JSON.stringify(w))]); };
   const eDirty = () => $('#eSave').classList.toggle('dirty', !!cur && eKey()!==orig);
-  function openEdit(u, reg){ const a=arts.find(x=>x.u===u); if(!a) return; cur=a; eWho=a.who.map(w=>({...w})); eReg=!!reg && a.st!=='on';
-    $('#eTitle').textContent=eReg ? '기자 등록' : '기사 고치기'; $('#eSave').textContent=eReg ? '등록' : '저장';
+  function openEdit(u, reg){ const a=u==null ? {u:'', t:'', m:'', d:SY.ymd(new Date()), s:'', st:'new', who:[], by:'', add:1} : arts.find(x=>x.u===u); if(!a) return; cur=a; eWho=a.who.map(w=>({...w})); eReg=!!reg && a.st!=='on';   // u 없이 = 「＋ 기사 추가」 (2026-12-15)
+    $('#eTitle').textContent=a.add ? '기사 추가' : eReg ? '기자 등록' : '기사 고치기'; $('#eSave').textContent=a.add ? '추가' : eReg ? '등록' : '저장';
     F.innerHTML=`<div class="pr-form">`
       + `<label class="pr-f pr-f-memo"><span>제목</span><input id="e_t" value="${esc(a.t)}" data-ime="ko" autocomplete="off"></label>`
       + `<label class="pr-f pr-f-memo"><span>주소</span><input id="e_u" type="url" value="${esc(a.u)}" inputmode="url" autocomplete="off" spellcheck="false"></label>`
@@ -113,11 +112,14 @@
   const fail = e => { st('저장 못 함','bad'); toast(e.code==='bad_key' ? SY.authFail() : e.code==='bad_action' ? '서버(Cloudflare)를 새 코드로 올려야 저장됩니다.' : '저장하지 못했습니다: '+(e.code||e.message), 4000); };
   const rowOut = (r, A) => ({...r, beat:undefined, beatsrc:undefined, arts:JSON.stringify(A)});   // 기사 구분은 보내지 않음(서버가 그대로 둠) · arts 만 바꿈
   $('#eSave').onclick=async()=>{ const a=cur; if(!a) return;
-    if(eReg){ const nw=F.querySelector('.pn-new'); if(!eWho.length && nw && !nw.hidden && (F.querySelector('.pn-nn').value.trim() || F.querySelector('.pn-nm').value.trim())) addNew();   // 새 기자 칸을 채우고 「더하기」 없이 「등록」 → 그대로 더함
-      if(!eWho.length){ toast('등록할 기자를 골라 주세요.'); return; } }
+    if(eReg || a.add){ const nw=F.querySelector('.pn-new'); if(!eWho.length && nw && !nw.hidden && (F.querySelector('.pn-nn').value.trim() || F.querySelector('.pn-nm').value.trim())) addNew();   // 새 기자 칸을 채우고 「더하기」 없이 「등록」 · 「추가」 → 그대로 더함
+      if(eReg && !eWho.length){ toast('등록할 기자를 골라 주세요.'); return; } }
     const v=eVal(), B=$('#eSave'); if(!v.t){ toast('제목을 적어 주세요.'); return; }
     if(!/^https?:\/\/\S+$/.test(v.u)){ toast('주소는 http:// 나 https:// 로 시작해야 합니다.'); return; }
     if(v.u!==a.u && arts.some(x=>x!==a && x.u===v.u)){ toast('같은 주소의 기사가 이미 있습니다.'); return; }
+    if(a.add && !eWho.length){ B.disabled=true; st('저장 중…','wait');   // 기자 없이 추가 = 판단전 후보로 (서버 pressNewsPut · 같은 기사가 있으면 넣지 않음)
+      try{ const j=await SY.call({action:'pressNewsPut', items:[{u:v.u, t:v.t, m:v.m, d:v.d, src:'web'}]}); st(`저장됨 ${new Date().toTimeString().slice(0,5)}`,'ok'); closeEdit(); toast(j.added ? '판단전으로 추가했습니다.' : '이미 있는 기사입니다.'); await load(true); }
+      catch(e){ fail(e); B.disabled=false; } return; }
     const cid=a.id||a.cid||'';   // 찾아 둔 기사(kv pressnews)의 id — 기자에게 달린 기사도 거기서 온 것이면 있음
     if(a.st==='on' && !eWho.length && !cid){ toast('기자가 한 명은 있어야 합니다 — 기사를 없애려면 기자 리스트에서'); return; }
     B.disabled=true; st('저장 중…','wait');
@@ -151,6 +153,7 @@
     if(e.target.closest('[data-reg]')){ openEdit(u, true); return; }
     if(e.target.closest('[data-del]')){ discard(a); return; }
     if(e.target.closest('[data-edit]')){ openEdit(u); return; }
+    if(e.target.closest('[data-go]')){ openArt(u); return; }
     if(e.target.closest('button, a, input, select, label') || !tr.dataset.u) return;
     openArt(u); });
   $('#body').addEventListener('keydown', e=>{ const tr=e.target.closest('tr[data-u]'); if(!tr || e.target!==tr) return;
@@ -158,7 +161,13 @@
 
   document.addEventListener('click', e=>{
     if(e.target.closest('[data-whox]')){ whoF=''; history.replaceState(null, '', location.pathname); limit=400; render(); } });
-  $('#scanBtn').onclick=()=>{ if(SY_PRESS.scan(news, ()=>{ $('#scanBtn').disabled=false; load(true); }, 1)){ $('#scanBtn').disabled=true; st('새 기사 찾는 중…','wait'); } };
+  // 「기사 검색하기」 = 지금 다시 찾기 (서버 pressNewsScan force · 네이버 검색 열쇠가 서버에 있어야 함 · 5분에 한 번) (2026-12-15)
+  $('#scanBtn').onclick=()=>{ const B=$('#scanBtn');
+    if(news && !news.naver){ toast('지금 바로 찾으려면 서버에 네이버 검색 열쇠가 있어야 합니다 — 지금은 매일 오전 8시 30분에 담당 PC 가 찾습니다.', 5000); return; }
+    if(SY_PRESS.scan(news, r=>{ B.disabled=false; st('',''); toast(!r ? '찾지 못했습니다 — 잠시 뒤 다시' : r.scanned ? (r.added ? `새 기사 ${r.added}건을 찾았습니다.` : '새로 찾은 기사가 없습니다.') : '방금 찾았습니다 — 5분 뒤 다시'); load(true); }, 1)){ B.disabled=true; st('기사 찾는 중…','wait'); } };
+  $('#addArt').onclick=()=>openEdit(null);   // 「＋ 기사 추가」 = 직접 넣기 (기자를 달면 등록 · 안 달면 판단전)
+  // 제목 옆 「?」: 자동으로 찾는 때 (헌법 열하나 · 지금 서버 값을 읽어 씀)
+  SY.help($('#findHelp'), () => `<p><b>자동으로 찾는 때</b></p><ul><li>매일 오전 8시 30분 — 담당 PC 가 구글 뉴스에서 「사유원」을 찾아 넣음 (그 PC 가 꺼져 있었으면 켠 뒤에)</li>${news && news.naver ? '<li>매일 오전 7시 뒤 처음 한 번 — 서버가 네이버 뉴스에서 찾음 · 이 화면을 열었을 때 오늘 아직이면 그때</li>' : ''}</ul><p>마지막으로 찾은 때: ${news && news.at ? esc(new Date(news.at).toLocaleString('ko-KR', {month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit'})) : '—'}</p><p>찾은 기사는 「판단전」으로 맨 위에 — 「등록」(기자에게 달기) · 「삭제」를 정합니다. 「기사 검색하기」 = 지금 다시 찾기${news && news.naver ? ' (5분에 한 번)' : ' (서버에 네이버 검색 열쇠가 있어야 됨)'}.</p>`);
   ['q','stSel','mSel'].forEach(id=>$('#'+id).addEventListener(id==='q'?'input':'change', ()=>{ limit=400; render(); }));
   $('#more').addEventListener('click', e=>{ if(e.target.id==='moreBtn'){ limit+=400; render(); } });
   $('#xlOut').onclick=()=>{ const L=filtered(); if(!L.length){ toast('내려받을 기사가 없습니다.'); return; }

@@ -20,13 +20,17 @@
 </header>
 <main class="press-main">
   <section class="panel sy-fit sy-fit-col" data-fit-min="761">
-    <h2>사유원 기사 <small id="sum"></small>
-      <span class="right"><span class="save-st" id="st"></span><button class="btn" id="scanBtn" type="button" hidden>지금 찾기</button><button class="btn" id="xlOut" type="button">엑셀로 내려받기</button></span></h2>
-    <div class="pr-bar">
-      <select class="sy-sel" id="stSel"><option value="">상태 전체</option><option value="new">판단전</option><option value="on">등록</option></select>
-      <select class="sy-sel" id="mSel"><option value="">매체 전체</option></select>
-      <input id="q" type="search" placeholder="제목 · 매체 · 기자로 찾기" data-ime="ko" autocomplete="off">
-      <span class="pa-chip" id="whoChip" hidden></span>
+    <div class="pr-top">   <!-- 제목 · 거르기 · 단추를 한 줄에 (2026-12-15 운영팀) -->
+      <h2 class="sy-ttl"><span>사유원 기사</span><button type="button" class="sy-help" id="findHelp" aria-label="기사를 자동으로 찾는 때">?</button><small id="sum"></small></h2>
+      <div class="pr-bar">
+        <select class="sy-sel" id="stSel"><option value="">상태 전체</option><option value="new">판단전</option><option value="on">등록</option></select>
+        <select class="sy-sel" id="mSel"><option value="">매체 전체</option></select>
+        <input id="q" type="search" placeholder="제목 · 매체 · 기자로 찾기" data-ime="ko" autocomplete="off">
+        <span class="pa-chip" id="whoChip" hidden></span>
+        <span class="sp"></span>
+        <span class="save-st" id="st"></span>
+        <button class="btn" id="scanBtn" type="button">기사 검색하기</button><button class="btn" id="addArt" type="button">＋ 기사 추가</button><button class="btn" id="xlOut" type="button">엑셀로 내려받기</button>
+      </div>
     </div>
     <div class="tw pr-tw sy-fit-scroll"><table class="pr-t pa-t"><thead id="head"><tr><th><button type="button" class="sy-sortbtn" data-sy-sort="d">날짜</button></th><th><button type="button" class="sy-sortbtn" data-sy-sort="t">제목</button></th><th><button type="button" class="sy-sortbtn" data-sy-sort="m">매체</button></th><th><button type="button" class="sy-sortbtn" data-sy-sort="whoT">기자</button></th><th><button type="button" class="sy-sortbtn" data-sy-sort="st">상태</button></th></tr></thead><tbody id="body"></tbody></table></div>
     <p class="hint" id="more"></p>
