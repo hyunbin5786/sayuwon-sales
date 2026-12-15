@@ -724,6 +724,86 @@
     try { return fn(); } finally { state.rows = keep; }
   }
 
+  // ---------- 여러 장으로 나누기 (2026-12-15 운영팀 「하나의 예약인데 여러 개의 견적서로」) ----------
+  // state.split = { on, docs:[{id, name, unit}], of:{행 key: 문서 id | "each"}, units:{행 key: [문서 id …]} }
+  //  of 가 없는 줄 = 첫 문서 · "each" = 수량만큼 한 장씩(그 줄을 수량 1 로 나눠 문서마다 하나 · 문서는 저절로 생기고 수량을 따라감 · 20장까지)
+  //  수신 · 담당 · 이용일은 모든 문서가 같고, 문서 이름은 수신 아래 「건명」 줄과 파일 이름에. 발급 내역은 한 줄(파일 여러 개) · 엑셀은 문서마다 시트
+  var CIRC = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳㉑㉒㉓㉔㉕";
+  var MAX_UNITS = 20;
+  var curGroup = null;   // 지금 그리는 문서 (sheetHTML 의 건명 줄 · fileName · drawForm)
+  function splitOn(){ return !!(state && state.split && state.split.on); }
+  function newDocId(){ return "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function sp(){
+    var s = state.split || (state.split = { on:false });
+    s.docs = s.docs || []; s.of = s.of || {}; s.units = s.units || {};
+    if(!s.docs.length) s.docs.push({ id: newDocId(), name: "" });
+    return s;
+  }
+  function docById(id){ return sp().docs.filter(function(d){ return d.id === id; })[0] || null; }
+  function docNo(i){ return CIRC.charAt(i) || String(i + 1); }
+  function docUsed(id){
+    var s = sp();
+    return state.rows.some(function(r){ return s.of[r.key] === id; }) ||
+      Object.keys(s.units).some(function(k){ return (s.units[k] || []).indexOf(id) >= 0; });
+  }
+  function dropDoc(id){ var s = sp(); s.docs = s.docs.filter(function(d){ return d.id !== id; }); }
+  function syncSplit(){
+    if(!splitOn()) return;
+    var s = sp(), live = {};
+    state.rows.forEach(function(r){ live[r.key] = r; });
+    Object.keys(s.of).forEach(function(k){
+      var v = s.of[k], r = live[k];
+      if(!r || (v !== "each" && !docById(v))) delete s.of[k];
+      else if(v === "each" && !(Number(r.qty) >= 1 && Number(r.qty) <= MAX_UNITS)) delete s.of[k];   // 수량이 없거나 20 을 넘으면 첫 문서로
+    });
+    Object.keys(s.units).forEach(function(k){
+      var want = s.of[k] === "each" ? Math.floor(Number(live[k].qty) || 0) : 0;
+      var L = (s.units[k] || []).filter(docById), extra = L.splice(want);
+      s.units[k] = L;
+      extra.forEach(function(id){ var d = docById(id); if(d && d.unit && !docUsed(id)) dropDoc(id); });
+      if(!L.length) delete s.units[k];
+    });
+    state.rows.forEach(function(r){
+      if(s.of[r.key] !== "each") return;
+      var L = s.units[r.key] || (s.units[r.key] = []), n = Math.floor(Number(r.qty) || 0);
+      while(L.length < n){
+        var d = { id: newDocId(), name: "", unit: true };
+        var at = L.length ? s.docs.indexOf(docById(L[L.length - 1])) + 1 : s.docs.length;   // 그 줄의 낱장 문서 바로 뒤에
+        s.docs.splice(at, 0, d); L.push(d.id);
+      }
+    });
+    if(!s.docs.length) s.docs.push({ id: newDocId(), name: "" });
+  }
+  function splitGroups(){
+    var s = sp(), first = s.docs[0].id;
+    return s.docs.map(function(d, i){
+      var rows = [];
+      state.rows.forEach(function(r){
+        var v = s.of[r.key];
+        if(v === "each"){ if((s.units[r.key] || []).indexOf(d.id) >= 0) rows.push(Object.assign({}, r, { qty: 1, unitOf: r.key })); }
+        else if((v || first) === d.id) rows.push(r);
+      });
+      return { doc: d, no: i, rows: rows };
+    });
+  }
+  function groupName(g){ return String(g.doc.name || "").trim(); }
+  function groupLabel(g){ return groupName(g) || (g.no + 1) + "번 문서"; }
+  // 그 문서의 줄로 바꿔 놓고 fn (외부용도 그 문서 것만). 수량만큼 나눈 줄은 외부용 수량 · 바꾼 품목 · 외부용 할인율을 쓰지 않음
+  function withGroup(g, fn){
+    var keep = { rows: state.rows, fq: state.fakeQty, sw: state.swaps, fr: state.fakeRate, g: curGroup }, cut = {};
+    g.rows.forEach(function(x){ if(x.unitOf != null) cut[x.unitOf] = true; });
+    function strip(o){ var c = {}; Object.keys(o || {}).forEach(function(k){ if(!cut[k]) c[k] = o[k]; }); return c; }
+    state.rows = g.rows; state.fakeQty = strip(keep.fq); state.swaps = strip(keep.sw); state.fakeRate = strip(keep.fr); curGroup = g;
+    try { return fn(); } finally { state.rows = keep.rows; state.fakeQty = keep.fq; state.swaps = keep.sw; state.fakeRate = keep.fr; curGroup = keep.g; }
+  }
+  function outGroups(){ return splitOn() ? splitGroups().filter(function(g){ return g.rows.length; }) : [null]; }
+  function inGroup(g, fn){ return g ? withGroup(g, fn) : fn(); }
+  function docOptions(r){
+    var s = sp(), v = s.of[r.key] || s.docs[0].id, q = Number(r.qty) || 0;
+    return s.docs.map(function(d, i){ return '<option value="' + d.id + '"' + (v === d.id ? " selected" : "") + '>' + docNo(i) + (d.name ? " " + esc(d.name) : "") + '</option>'; }).join("") +
+      '<option value="each"' + (v === "each" ? " selected" : "") + (q >= 1 && q <= MAX_UNITS ? "" : " disabled") + '>수량만큼 한 장씩</option>';
+  }
+
   // ---------- format ----------
   function won(n){ return (Number(n)||0).toLocaleString("ko-KR"); }
   var DOW = ["일","월","화","수","목","금","토"];
@@ -798,6 +878,7 @@
       state.swaps[k].forEach(function(l){ var cap = maxQtyOf(l.pid); if((Number(l.qty) || 0) > cap) l.qty = cap; });
     });
     optimizeForm("sayuwon"); optimizeForm("shilla");
+    syncSplit();
     renderFakePanel();
   }
 
@@ -1033,6 +1114,26 @@
       keepFakeOrder(snap);
       renderFakePanel(); renderDoc();
     });
+    // 관람 줄의 외부용 수량을 0 으로 하면 사유 창 · 닫으면 예전 값으로 (2026-12-15)
+    var fqWas = null;
+    list.addEventListener("input", function(e){   // 고치기 전 값 (아래 input 처리보다 먼저 불림)
+      if(!e.target.hasAttribute("data-fq") || fqWas) return;
+      var cr = ctx(e.target).r; if(cr) fqWas = { key: cr.key, v: (state.fakeQty || {})[cr.key] };
+    });
+    list.addEventListener("change", function(e){
+      if(!e.target.hasAttribute("data-fq")) return;
+      var cr = ctx(e.target).r, was = fqWas; fqWas = null; if(!cr || !was || was.key !== cr.key) return;
+      var before = was.v != null ? Number(was.v) : (Number(cr.qty) || 0), now = fakeQtyOf(cr);
+      if(!isViewRow(cr) || now == null || Number(now) > 0 || !(before > 0)) return;
+      var what = cutWhat(cr.name, before, 0, true);
+      askReason({ title: "관람료 빼기", what: what, ok: "빼기", prefill: state.viewCutNote }).then(function(why){
+        if(why !== null){ noteViewCut(what, why); return; }
+        var snap = snapFakePanel();
+        if(was.v == null) delete state.fakeQty[cr.key]; else state.fakeQty[cr.key] = was.v;
+        keepFakeOrder(snap);
+        renderFakePanel(); renderDoc();
+      });
+    });
     list.addEventListener("input", function(e){
       if(e.target.hasAttribute("data-fq") || e.target.hasAttribute("data-fr")){
         var cr = ctx(e.target).r; if(!cr) return;
@@ -1078,6 +1179,7 @@
         '<select data-f="pid">' + optionsFor(form, r.pid) + '</select>' +
         '<button class="iconbtn" type="button" data-act="del" aria-label="행 삭제">✕</button>' +
       '</div>' +
+      (splitOn() ? '<div class="docpick"><span class="numlabel">문서</span><select data-f="doc" aria-label="이 품목이 들어갈 문서">' + docOptions(r) + '</select></div>' : '') +
       '<div><span class="numlabel">품명</span><input type="text" data-f="name" placeholder="품명을 입력하세요"></div>' +
       '<div class="grid3">' +
         '<div><span class="numlabel">' + "수량" + '</span><input class="num" type="number" min="0" step="1" inputmode="numeric" data-f="qty"></div>' +
@@ -1109,8 +1211,29 @@
     });
 
     card.querySelector('[data-act="del"]').addEventListener("click", function(){
-      state.rows = state.rows.filter(function(x){ return x !== r; });
-      renderRows(); renderDoc();
+      var gone = function(){ state.rows = state.rows.filter(function(x){ return x !== r; }); renderRows(); renderDoc(); };
+      if(!(isViewRow(r) && Number(r.qty) > 0)) return gone();
+      var what = cutWhat(r.name, r.qty, null);   // 관람 줄을 지우면 사유부터 (2026-12-15)
+      askReason({ title: "관람료 빼기", what: what, ok: "빼기", prefill: state.viewCutNote }).then(function(why){ if(why === null) return; noteViewCut(what, why); gone(); });
+    });
+    var dsel = card.querySelector('[data-f="doc"]');
+    if(dsel) dsel.addEventListener("change", function(){
+      var s = sp();
+      if(dsel.value === s.docs[0].id) delete s.of[r.key]; else s.of[r.key] = dsel.value;
+      syncSplit(); renderRows(); renderDoc();
+    });
+    // 관람 줄 수량을 0(또는 빈칸)으로 하면 사유 창 · 닫으면 그 줄 그대로 (2026-12-15)
+    var qtyEl = card.querySelector('[data-f="qty"]'), qtyWas = null;
+    qtyEl.addEventListener("input", function(){ if(!qtyWas) qtyWas = JSON.parse(JSON.stringify(r)); });   // 고치기 전 값 (아래 bindNum 보다 먼저 불림)
+    qtyEl.addEventListener("change", function(){
+      var was = qtyWas; qtyWas = null;
+      if(!was || !isViewRow(r) || !(Number(was.qty) > 0) || Number(r.qty) > 0) return;
+      var what = cutWhat(r.name, was.qty, 0);
+      askReason({ title: "관람료 빼기", what: what, ok: "빼기", prefill: state.viewCutNote }).then(function(why){
+        if(why !== null){ noteViewCut(what, why); return; }
+        Object.keys(was).forEach(function(k){ r[k] = was[k]; });
+        syncCard(card, r); paintNoteLabel(card, r); syncFake(); renderDoc();
+      });
     });
 
     bindText(card, r, "name", "tName");
@@ -1262,6 +1385,7 @@
       '<div class="meta">' +
         '<div class="col">' +
           '<div>수     신 : ' + esc(state.client) + '</div>' +
+          (curGroup && groupName(curGroup) ? '<div>건     명 : ' + esc(groupName(curGroup)) + '</div>' : '') +   // 여러 장으로 나눈 문서의 이름 (2026-12-15)
           '<div>담     당 : ' + esc(mgr ? mgr + " 담당자님" : "담당자님") + '</div>' +
           '<div>이 용 일 : ' + esc(useTxt) + '</div>' +
         '</div>' +
@@ -1288,40 +1412,47 @@
 
   function renderDoc(){
     renderRealOrder();   // 내부용 품목 순서 목록 (수량 · 금액 표시가 바뀌므로 같이)
-    var forms = activeForms();
-    if(!forms.length){
+    renderSplitBar();    // 여러 장으로 나누기: 문서마다 이름 · 금액
+    renderFreeInfo();    // 품목과 상관없이 직접 작성: 사유
+    var groups = outGroups();
+    if(!groups.some(function(g){ return inGroup(g, function(){ return activeForms().length > 0; }); })){
       elPreview.innerHTML = "";   // 품목이 없으면 오른쪽은 비워 둔다
     } else {
-      var fake = state.docUse === "fake";
+      var fake = state.docUse === "fake", pre = "";
       var wrap = function(label, html){
-        return '<div class="sheetwrap"><div class="sheetlabel">' + esc(label) + '</div>' +
+        return '<div class="sheetwrap"><div class="sheetlabel">' + esc(pre + label) + '</div>' +
           '<div class="scaler"><div class="sheetbox">' + html + '</div></div></div>';
       };
       // 견적서 · 거래명세서를 둘 다 골랐으면 미리보기에도 둘 다 (2026-11-25): 양식마다 견적서(왼쪽) · 거래명세서(오른쪽)
       var both = !!state.docBoth, docs = both ? ["quote", "statement"] : [state.docType];
-      elPreview.classList.toggle("pairs", fake || both);
-      if(!fake){
-        elPreview.innerHTML = forms.map(function(f){
-          return docs.map(function(d){ return withDoc(d, function(){ return wrap((both ? DOC_NAME[d] + " · " : "") + sheetLabelOf(f), sheetHTML(f)); }); }).join("");
-        }).join("");
-      } else if(both){
-        // 외부용 + 둘 다: 견적서의 내부용 · 외부용 줄들, 이어서 거래명세서의 내부용 · 외부용 줄들
-        var fr2 = fakeRows();
-        elPreview.innerHTML = docs.map(function(d){
-          return withDoc(d, function(){
-            var ps = forms.map(function(f){
-              var inner = sheetHTML(f);
-              var outer = withRows(fr2, function(){ return rowsOf(f).length ? sheetHTML(f) : ""; });
-              return { f:f, inner:inner, outer:outer, changed: inner !== outer };
+      elPreview.classList.toggle("pairs", fake || both || groups.length > 1);   // 여러 장이면 두 칸씩 · 아래로 스크롤
+      // 여러 장으로 나눴으면 문서마다 차례로 (이름표 앞에 ① 이름)
+      elPreview.innerHTML = groups.map(function(g){ return inGroup(g, function(){
+        var forms = activeForms(); if(!forms.length) return "";
+        pre = g ? docNo(g.no) + " " + groupLabel(g) + " · " : "";
+        if(!fake){
+          return forms.map(function(f){
+            return docs.map(function(d){ return withDoc(d, function(){ return wrap((both ? DOC_NAME[d] + " · " : "") + sheetLabelOf(f), sheetHTML(f)); }); }).join("");
+          }).join("");
+        }
+        if(both){
+          // 외부용 + 둘 다: 견적서의 내부용 · 외부용 줄들, 이어서 거래명세서의 내부용 · 외부용 줄들
+          var fr2 = fakeRows();
+          return docs.map(function(d){
+            return withDoc(d, function(){
+              var ps = forms.map(function(f){
+                var inner = sheetHTML(f);
+                var outer = withRows(fr2, function(){ return rowsOf(f).length ? sheetHTML(f) : ""; });
+                return { f:f, inner:inner, outer:outer, changed: inner !== outer };
+              });
+              ps.sort(function(a, b){ return (b.changed ? 1 : 0) - (a.changed ? 1 : 0); });
+              return ps.map(function(p){
+                return wrap(DOC_NAME[d] + " · 내부용 · " + sheetLabelOf(p.f), p.inner) +
+                       (p.outer ? wrap(DOC_NAME[d] + " · 외부용 · " + sheetLabelOf(p.f), p.outer) : '<div class="sheetwrap"></div>');
+              }).join("");
             });
-            ps.sort(function(a, b){ return (b.changed ? 1 : 0) - (a.changed ? 1 : 0); });
-            return ps.map(function(p){
-              return wrap(DOC_NAME[d] + " · 내부용 · " + sheetLabelOf(p.f), p.inner) +
-                     (p.outer ? wrap(DOC_NAME[d] + " · 외부용 · " + sheetLabelOf(p.f), p.outer) : '<div class="sheetwrap"></div>');
-            }).join("");
-          });
-        }).join("");
-      } else {
+          }).join("");
+        }
         // 외부용: 양식마다 내부용(왼쪽) · 외부용(오른쪽)을 나란히. 바뀐 양식이 먼저
         var fr = fakeRows();
         var pairs = forms.map(function(f){
@@ -1330,17 +1461,122 @@
           return { f:f, inner:inner, outer:outer, changed: inner !== outer };
         });
         pairs.sort(function(a, b){ return (b.changed ? 1 : 0) - (a.changed ? 1 : 0); });
-        elPreview.innerHTML = pairs.map(function(p){
+        return pairs.map(function(p){
           return wrap("내부용 · " + sheetLabelOf(p.f), p.inner) +
                  (p.outer ? wrap("외부용 · " + sheetLabelOf(p.f), p.outer) : '<div class="sheetwrap"></div>');
         }).join("");
-      }
+      }); }).join("");
       fitSheets();
     }
     renderSummary();
     renderWarnings();
     updateButtons();
     paintOther();   // 다른 종류의 문서가 먼저 나갔으면 그 문서와 견준 내용 (2026-11-26)
+  }
+
+  // 여러 장으로 나누기 막대: 문서마다 번호 · 이름 칸 · 금액 · ✕ + 「문서 더하기」 (이름을 치는 동안 다시 그리지 않게, 문서 목록이 바뀔 때만 새로 그림)
+  var splitSig = "";
+  function renderSplitBar(){
+    var bar = document.getElementById("splitbar");
+    if(!splitOn()){ bar.hidden = true; if(splitSig){ bar.innerHTML = ""; splitSig = ""; } return; }
+    bar.hidden = false;
+    var s = sp(), gs = splitGroups();
+    var sig = s.docs.map(function(d){ return d.id + (d.unit ? "u" : ""); }).join(",");
+    if(sig !== splitSig){
+      splitSig = sig;
+      bar.innerHTML = gs.map(function(g){
+        return '<div class="splitdoc" data-doc="' + g.doc.id + '"><span class="no">' + docNo(g.no) + '</span>' +
+          '<input type="text" data-dn value="' + esc(g.doc.name || "") + '" placeholder="문서 이름" aria-label="' + docNo(g.no) + ' 문서 이름">' +
+          '<span class="amt" data-damt></span>' +
+          (g.doc.unit || s.docs.length < 2 ? '' : '<button class="iconbtn" type="button" data-dx aria-label="이 문서 빼기" title="이 문서 빼기">✕</button>') + '</div>';
+      }).join("") + '<button class="btn sm" type="button" data-dadd>+ 문서 더하기</button>';
+      refreshDocSelects();
+    }
+    gs.forEach(function(g){
+      var el = bar.querySelector('[data-doc="' + g.doc.id + '"] [data-damt]');
+      if(el) el.textContent = g.rows.length ? won(withGroup(g, function(){ return totalOf("sayuwon") + totalOf("shilla"); })) + "원" : "비어 있음";
+    });
+  }
+  function refreshDocSelects(){
+    var cards = elRows.querySelectorAll(".rowcard");
+    for(var i=0;i<cards.length && i<state.rows.length;i++){
+      var sel = cards[i].querySelector('[data-f="doc"]');
+      if(sel && sel !== document.activeElement) sel.innerHTML = docOptions(state.rows[i]);
+    }
+  }
+  (function(){
+    var bar = document.getElementById("splitbar");
+    bar.addEventListener("input", function(e){
+      if(!e.target.hasAttribute("data-dn")) return;
+      var d = docById(e.target.closest("[data-doc]").getAttribute("data-doc"));
+      if(d){ d.name = e.target.value; renderDoc(); }
+    });
+    bar.addEventListener("change", function(e){ if(e.target.hasAttribute("data-dn")) refreshDocSelects(); });
+    bar.addEventListener("click", function(e){
+      if(e.target.closest("[data-dadd]")){
+        var nd = { id: newDocId(), name: "" };
+        sp().docs.push(nd); renderRows(); renderDoc();
+        var inp = bar.querySelector('[data-doc="' + nd.id + '"] [data-dn]'); if(inp) inp.focus();
+        return;
+      }
+      var x = e.target.closest("[data-dx]"); if(!x) return;
+      var id = x.closest("[data-doc]").getAttribute("data-doc"), s = sp();
+      Object.keys(s.of).forEach(function(k){ if(s.of[k] === id) delete s.of[k]; });   // 그 문서의 품목은 첫 문서로
+      dropDoc(id); renderRows(); renderDoc();
+    });
+  })();
+
+  // 품목과 상관없이 직접 작성한 문서 (2026-12-15): 맨 위에 사유 · ✎ 로 고침
+  function renderFreeInfo(){
+    var el = document.getElementById("freeinfo");
+    if(!state.freeDoc){ el.hidden = true; el.innerHTML = ""; return; }
+    el.hidden = false;
+    el.innerHTML = '<span class="freetag">직접 작성</span><span class="freewhy">' + esc(state.freeDoc.why || "") + '</span>' +
+      '<button class="btn sm" type="button" id="free-edit">사유 고치기</button>';
+    document.getElementById("free-edit").onclick = function(){
+      askReason({ title: "품목과 상관없이 직접 작성", what: freeWhat(), ok: "저장", prefill: state.freeDoc.why }).then(function(why){
+        if(why !== null){ state.freeDoc.why = why; renderDoc(); }
+      });
+    };
+  }
+  function freeWhat(){ return (intakeLink && intakeLink.org || state.client || "") + (state.useDate ? " · " + fmtDate(state.useDate, true) : ""); }
+
+  // ---------- 사유 창 (2026-12-15): 관람료 빼기 · 품목과 상관없이 직접 작성 ----------
+  // 사유를 적어야 단추가 켜짐 · × · Esc · 바깥을 누르면 null (그 일을 하지 않음)
+  var elWhy = document.getElementById("why-modal"), whyOpen = false;
+  function askReason(o){
+    if(whyOpen) return Promise.resolve(null);
+    whyOpen = true;
+    document.getElementById("why-title").textContent = o.title;
+    var list = document.getElementById("why-list");
+    list.hidden = !o.what; list.innerHTML = o.what ? '<div class="gl"><span>' + esc(o.what) + '</span></div>' : "";
+    var note = document.getElementById("why-note"), ok = document.getElementById("why-ok");
+    ok.textContent = o.ok || "확인";
+    note.value = o.prefill || "";
+    ok.disabled = !note.value.trim();
+    elWhy.hidden = false; note.focus();
+    return new Promise(function(done){
+      function finish(v){
+        elWhy.hidden = true; whyOpen = false;
+        note.oninput = ok.onclick = elWhy.onclick = null;
+        document.getElementById("why-close").onclick = null;
+        document.removeEventListener("keydown", esc_, true);
+        done(v);
+      }
+      function esc_(e){ if(e.key === "Escape"){ e.stopPropagation(); e.preventDefault(); finish(null); } }
+      note.oninput = function(){ ok.disabled = !note.value.trim(); };
+      ok.onclick = function(){ if(note.value.trim()) finish(note.value.trim()); };
+      document.getElementById("why-close").onclick = function(){ finish(null); };
+      elWhy.onclick = function(e){ if(e.target === elWhy) finish(null); };
+      document.addEventListener("keydown", esc_, true);
+    });
+  }
+  // 관람료를 뺀 일: state.viewCuts = [{what, why, at, by}] → 발급 내역 「관람료 뺌」 · 단체 예약 메모 (출력할 때 noteIntakeWhy)
+  function cutWhat(name, from, to, ext){ return (name || "관람") + (ext ? " (외부용)" : "") + " " + won(Number(from) || 0) + "명 → " + (to == null ? "줄 지움" : won(to) + "명"); }
+  function noteViewCut(what, why){
+    var u = SY.user && SY.user();
+    state.viewCuts = (state.viewCuts || []).concat([{ what: what, why: why, at: new Date().toISOString(), by: (u && u.name) || state.sender || "" }]);
+    state.viewCutNote = why;
   }
 
   var wideQuery = window.matchMedia("(min-width:981px)");
@@ -1462,7 +1698,8 @@
   function fileName(tag){
     var who = (state.client.trim() || "수신").replace(/[\\/:*?"<>|]/g, " ").trim();
     var d = (issueDate() || todayISO()).replace(/-/g, "");
-    return "사유원_" + docName() + "_" + who + "_" + d + (tag ? "_" + tag : "") + ".pdf";
+    var part = curGroup ? "_" + groupLabel(curGroup).replace(/[\\/:*?"<>|]/g, " ").trim() : "";   // 여러 장으로 나눈 문서의 이름 (2026-12-15)
+    return "사유원_" + docName() + "_" + who + part + "_" + d + (tag ? "_" + tag : "") + ".pdf";
   }
   // ---------- 단체 예약 도우미에서 열었을 때: 출력한 파일을 도우미의 구글 드라이브 폴더에도 저장 ----------
   // 도우미(sayuwon-sales)와 같은 사이트라 로그인(이름 · 사번)으로 확인 (2026-11-21 · 팀 비밀번호 없음). 올린 링크는 sy_intake_docs 로 도우미에 돌려준다.
@@ -1472,6 +1709,17 @@
   function noteIntakeIssued(){
     if(!intakeLink || !intakeLink.recId) return;
     try { var list = JSON.parse(localStorage.getItem("sy_intake_docs") || "[]"); list.push({ recId: intakeLink.recId, doc: state.docType, files: [], at: new Date().toISOString() }); localStorage.setItem("sy_intake_docs", JSON.stringify(list)); } catch(e){}
+  }
+
+  // 단체 화면에서 연 문서: 관람료를 뺀 사유 · 직접 작성한 사유를 그 예약 메모에 한 줄씩 (서버 noteAdd · 같은 줄이 이미 있으면 서버가 건너뜀 · 2026-12-15)
+  function noteIntakeWhy(){
+    if(!intakeLink || !intakeLink.recId) return;
+    var lines = [];
+    if(state.freeDoc && state.freeDoc.why) lines.push("품목과 상관없이 직접 작성한 견적 · 사유: " + state.freeDoc.why);
+    if((state.viewCuts || []).length) lines.push("관람료 뺌 · " + state.viewCuts.map(function(c){ return c.what + " · 사유: " + c.why; }).join(" / "));
+    lines.forEach(function(text){
+      SY.call({ action: "noteAdd", id: intakeLink.recId, text: text }).catch(function(){ status("예약 메모에 사유를 남기지 못했습니다. 단체 화면 예약 메모에 직접 적어 주세요.", "err"); });
+    });
   }
 
   // 출력: 사유원 · 신라철강 양식을 모두 담은 PDF + 엑셀 한 개를 함께 저장
@@ -1511,14 +1759,22 @@
       state.gapNote = why;
     } else delete state.gapNote;
 
-    var variants = fake ? [{ rows: state.rows, tag: "내부용" }, { rows: fakeRows(), tag: "외부용" }] : [{ rows: state.rows, tag: "" }];
-    variants.forEach(function(v){
-      v.sheets = withRows(v.rows, function(){
-        return activeForms().map(function(f){ return { form:f, html: sheetHTML(f) }; });
+    // 여러 장으로 나눴으면 문서마다 PDF (외부용이면 문서마다 내부용 · 외부용) · 엑셀은 한 파일에 문서마다 시트 (2026-12-15)
+    var variants = [];
+    outGroups().forEach(function(g){
+      inGroup(g, function(){
+        var vs = fake ? [{ rows: state.rows, tag: "내부용" }, { rows: fakeRows(), tag: "외부용" }] : [{ rows: state.rows, tag: "" }];
+        vs.forEach(function(v){
+          v.g = g;
+          v.sheets = withRows(v.rows, function(){
+            return activeForms().map(function(f){ return { form:f, html: sheetHTML(f) }; });
+          });
+          v.name = fileName(v.tag);
+          if(v.sheets.length || !g) variants.push(v);
+        });
       });
-      v.name = fileName(v.tag);
     });
-    if(!variants[0].sheets.length) return false;
+    if(!variants.length || !variants[0].sheets.length) return false;
     var xlsxName = fileName("").replace(/\.pdf$/, ".xlsx");
 
     busy = true;
@@ -1552,12 +1808,12 @@
       var wb = new ExcelJS.Workbook();
       wb.creator = "견적서&거래명세서 발행기";
       wb.created = new Date();
-      if(state.docUse === "fake"){
-        addFormSheet(wb, "내부용", state.rows);
-        addFormSheet(wb, "외부용", fakeRows());
-      } else {
-        addFormSheet(wb, docName(), state.rows);
-      }
+      var xlUsed = {};
+      variants.forEach(function(v){
+        var nm = (v.g ? docNo(v.g.no) + " " + groupLabel(v.g) + (v.tag ? " " + v.tag : "") : (v.tag || docName())).replace(/[\\\/?*\[\]:]/g, " ").slice(0, 28);
+        var u = nm, n = 2; while(xlUsed[u]) u = nm + " " + n++; xlUsed[u] = true;
+        inGroup(v.g, function(){ addFormSheet(wb, u, v.rows); });
+      });
       var buf = await wb.xlsx.writeBuffer();
 
       // 「메일 보내기」로 시작했으면 이 PC 에 내려받지 않음 — 메일 첨부로만 (2026-12-12 운영팀 · 내려받기는 「엑셀/PDF 출력」을 눌렀을 때만 · 발급 내역은 똑같이 남음)
@@ -1569,6 +1825,7 @@
       // 메일 첨부로 기억 (2026-12-12): 출력한 PDF 모두 — 내부용 + 외부용이면 둘 다 (운영팀: 고객에게 둘 다 감 · 본문에 두 파일의 뜻을 적음 · mailFill)
       variants.forEach(function(v){ mailFiles.push({ name: v.name, blob: v.blob }); }); if(fake) mailFake = true;
       noteIntakeIssued();   // 단체 화면 과업 「생성」 체크 (파일은 드라이브에 올리지 않음, 2026-11-21)
+      noteIntakeWhy();      // 관람료 뺀 사유 · 직접 작성 사유 → 예약 메모 (2026-12-15)
       await recordIssue(variants.map(function(v){ return v.name; }).concat([xlsxName]));   // 발급 내역에 남김 (둘 다 발급할 때 순서가 섞이지 않게 기다림)
       if(curReq && curReq.status !== "완료") reqMark("완료");   // 고객 견적 요청: 출력하면 바로 끝난 요청으로 (2026-11-23 · 예전엔 「출력」 상태로 두고 「끝난 요청으로」를 따로 눌렀음)
       setMailReady(true);
@@ -1716,15 +1973,16 @@
     var left  = ["수     신 : " + state.client,
                  "담     당 : " + (mgr ? mgr + " 담당자님" : "담당자님"),
                  "이 용 일 : " + useTxt];
+    if(curGroup && groupName(curGroup)) left.splice(1, 0, "건     명 : " + groupName(curGroup));   // 여러 장으로 나눈 문서 (sheetHTML 과 같게)
     var right = ["발     신 : " + c.name,
                  "담     당 : " + state.sender,
                  "발 행 일 : " + fmtDate(issueDate(), true)];
-    for(var i=0;i<3;i++){
+    for(var i=0;i<left.length;i++){
       var mr = rowTo(m.meta[i].b);
       ws.mergeCells(mr, C0, mr, XL_META);
       ws.mergeCells(mr, XL_META + 1, mr, CN);
       cell(mr, C0, left[i], { size:11, bold:true });
-      cell(mr, XL_META + 1, right[i], { size:11, bold:true });
+      cell(mr, XL_META + 1, right[i] || "", { size:11, bold:true });
     }
 
     // 견적금액 (아래 굵은 선)
@@ -2343,6 +2601,9 @@
     document.getElementById("l-stmtdate").textContent = both ? "거래명세서 발행일" : "발행일";
     qd.value = state.quoteDate;
     sd.value = state.stmtDate || todayISO();
+    document.getElementById("start-free").hidden = !(intakeLink && intakeLink.recId);   // 직접 작성은 단체 화면에서 연 예약이 있을 때만
+    var sb = document.getElementById("m-split").querySelectorAll("button");   // 한 장 / 여러 장으로 나누기 (2026-12-15)
+    for(var k=0;k<sb.length;k++) sb[k].classList.toggle("on", sb[k].getAttribute("data-v") === (splitOn() ? "many" : "one"));
   }
   function bindMode(id, key){
     document.getElementById(id).addEventListener("click", function(e){
@@ -2377,6 +2638,10 @@
   });
   bindMode("m-pay", "payMode");
   bindMode("m-use", "docUse");
+  document.getElementById("m-split").addEventListener("click", function(e){
+    var v = e.target.getAttribute && e.target.getAttribute("data-v"); if(!v) return;
+    sp().on = v === "many"; paintModes(); renderRows(); renderDoc();
+  });
   bindField("f-client", "client");
   bindField("f-clientmgr", "clientMgr");
   bindField("f-usedate", "useDate", { after: renderRows });   // 이용일이 바뀌면 품목 고르기 목록을 그 날(평일 / 주말 · 공휴일)에 맞게 다시
@@ -2419,6 +2684,7 @@
   }
   function hasWork(){ return state.rows.length > 0 || !!state.client.trim(); }
   function openStart(){
+    document.getElementById("start-free").hidden = !(intakeLink && intakeLink.recId);   // 단체 화면에서 연 예약이 있을 때만
     if(hasWork() && !confirm("지금 작성 중인 내용을 지우고 새로 시작할까요?")) return;
     document.getElementById("f-raw").value = "";
     document.getElementById("start-err").innerHTML = "";
@@ -2488,6 +2754,20 @@
     document.getElementById("f-client").focus();
   }
   document.getElementById("start-blank").addEventListener("click", startBlank);
+  // 품목과 상관없이 직접 작성 (2026-12-15 운영팀): 단체 화면에서 연 예약의 문서로 치되 품목은 자유롭게 · 누르자마자 사유(꼭) → 수신 · 담당 · 이용일 · 발신만 이어받은 빈 문서
+  document.getElementById("start-free").addEventListener("click", function(){
+    askReason({ title: "품목과 상관없이 직접 작성", what: freeWhat(), ok: "작성 시작", prefill: state.freeDoc ? state.freeDoc.why : "" }).then(function(why){
+      if(why === null) return;
+      var keep = { client: state.client, clientMgr: state.clientMgr, useDate: state.useDate, useDateText: state.useDateText, sender: state.sender, docType: state.docType, footnote: state.footnote, pax: state.pax };
+      startBlank();
+      Object.keys(keep).forEach(function(k){ if(keep[k] != null && keep[k] !== "") state[k] = keep[k]; });
+      if(!state.client && intakeLink && intakeLink.org) state.client = intakeLink.org;
+      if(!state.useDate && intakeLink && /^\d{4}-\d{2}-\d{2}$/.test(intakeLink.date || "")) state.useDate = intakeLink.date;
+      var u = SY.user && SY.user();
+      state.freeDoc = { why: why, at: new Date().toISOString(), by: (u && u.name) || state.sender || "" };
+      paint();
+    });
+  });
   document.getElementById("start-close").addEventListener("click", function(){
     if(!hasWork()) editMode = "create", setEditOpen(true);   // 아무것도 고르지 않고 닫으면 직접 생성
     closeStart();
@@ -2841,7 +3121,10 @@
           // 발급 취소 · 차액 배지는 버튼: 누르면 사유 창
           (off ? '<button type="button" class="kind void" data-note="cancel" title="취소 사유 보기">발급 취소</button>' : '') +
           (MAIL_ON && h.mails && h.mails.length ? '<button type="button" class="kind mail" data-note="mail" title="메일 보낸 기록 보기">메일 보냄' + (h.mails.length > 1 ? " " + h.mails.length : "") + '</button>' : '') +
-          (h.snapshot && h.snapshot.gapNote ? '<button type="button" class="kind gap" data-note="gap" title="외부용 금액 차이 사유 보기">차액</button>' : '') + '</div>' +
+          (h.snapshot && h.snapshot.gapNote ? '<button type="button" class="kind gap" data-note="gap" title="외부용 금액 차이 사유 보기">차액</button>' : '') +
+          (h.snapshot && h.snapshot.freeDoc ? '<button type="button" class="kind gap" data-note="free" title="직접 작성한 사유 보기">직접 작성</button>' : '') +
+          (h.snapshot && h.snapshot.viewCuts && h.snapshot.viewCuts.length ? '<button type="button" class="kind gap" data-note="cut" title="관람료를 뺀 사유 보기">관람료 뺌</button>' : '') +
+          (h.snapshot && h.snapshot.split && h.snapshot.split.on ? '<span class="kind pair" title="여러 장으로 나눠 발급했습니다">' + splitCount(h) + '장</span>' : '') + '</div>' +
           (h.parent ? '<span class="sub">원본 ' + esc(par ? fmtAt(par.at) : "") + '</span>' : h.from ? '<span class="sub">' + esc(byId[h.from] ? (byId[h.from].doc || "다른 문서") + " " + fmtAt(byId[h.from].at) : "다른 문서") + ' 내용으로 발급</span>' : '') +
           // 이 판의 수신 · 이용일이 맨 앞 칸(가장 최근 발급)과 다르면 여기에 적음
           (String(h.client || "") !== String(g.versions[0].client || "") ? '<span class="sub">수신 ' + esc(h.client || "") + '</span>' : '') + '</td>' +
@@ -3003,6 +3286,14 @@
       state.fakeOrder = (old.fakeOrder || []).map(function(x){ var m = String(x).match(/^r:(.+)$/); if(!m) return x;
         var o = oldRows.filter(function(r){ return String(r.key) === m[1]; })[0], n = o && map[o.key]; return n ? "r:" + n.key : null; }).filter(Boolean);
     }
+    if(old.split && old.split.on){   // 여러 장으로 나누기: 문서 · 이름은 그대로, 줄은 새 줄로 (2026-12-15)
+      var os = old.split, ns = { on: true, docs: os.docs || [], of: {}, units: {} };
+      var mapKey = function(k){ var o = oldRows.filter(function(r){ return String(r.key) === String(k); })[0]; return o && map[o.key] ? map[o.key].key : null; };
+      Object.keys(os.of || {}).forEach(function(k){ var nk = mapKey(k); if(nk != null) ns.of[nk] = os.of[k]; });
+      Object.keys(os.units || {}).forEach(function(k){ var nk = mapKey(k); if(nk != null) ns.units[nk] = os.units[k]; });
+      state.split = ns;
+    }
+    if(old.viewCutNote) state.viewCutNote = old.viewCutNote;   // 관람료를 다시 빼면 지난 사유가 채워져 있게
     setIssueMeta({ kind:"revise", parent: h.id, label: histLabel(h), doc: h.doc });
     closeHistory();
     paint();   // 품목 · 외부용 다시 계산 (바꾼 품목 수량은 새 금액에 맞춰 syncFake 가 다시 정함)
@@ -3155,6 +3446,7 @@
     paint(); status("");
     setEditOpen(false);
   }
+  function splitCount(h){ var n = (h.files || []).filter(function(f){ return /\.pdf$/i.test(f); }).length; return Math.max(1, h.use === "fake" ? Math.round(n / 2) : n); }
   // 「발급 취소」 · 「차액」 배지: 사유 창
   var elNote = document.getElementById("note-modal");
   function closeNote(){ elNote.hidden = true; }
@@ -3171,7 +3463,16 @@
       document.getElementById("note-text").textContent = (h.mails || []).map(function(m){ return fmtAt(m.at) + " · " + (m.to || "") + (m.by ? " · " + m.by : ""); }).join("\n");
       elNote.hidden = false; document.getElementById("note-close").focus(); return;
     }
-    var gap = nb.getAttribute("data-note") === "gap";
+    var nk = nb.getAttribute("data-note");
+    if(nk === "cut" || nk === "free"){   // 관람료 뺌 · 직접 작성 (2026-12-15)
+      document.getElementById("note-title").textContent = nk === "cut" ? "관람료를 뺀 사유" : "직접 작성한 사유";
+      document.getElementById("note-meta").textContent = histLabel(h);
+      document.getElementById("note-text").textContent = nk === "cut"
+        ? (h.snapshot.viewCuts || []).map(function(c){ return c.what + "\n  " + c.why + (c.by ? " · " + c.by : ""); }).join("\n")
+        : (h.snapshot.freeDoc.why || "적힌 사유가 없습니다.");
+      elNote.hidden = false; document.getElementById("note-close").focus(); return;
+    }
+    var gap = nk === "gap";
     document.getElementById("note-title").textContent = gap ? "외부용 금액 차이 사유" : "발급 취소 사유";
     document.getElementById("note-meta").textContent = histLabel(h) + (gap ? "" : " · 취소 " + fmtAt(h.canceled));
     var txt = gap ? (h.snapshot && h.snapshot.gapNote) : h.cancelNote;
@@ -3194,7 +3495,7 @@
     // 단체 화면에서 누른 문서를 아직 낸 적이 없고 이 줄이 그 예약의 다른 종류 문서면: 이 줄의 내용 · 설정 · 외부용을 이어받아 그 종류로 만든다 (2026-11-26)
     var cross = act === "revise" && intakeWant && wantHit(h) ? wantNew() : "";
     if(cross && h.doc === DOC_NAME[cross]) cross = "";
-    if(act === "revise" && freshFor(h) && reviseFresh(h, cross)){ closeStart(); return; }   // 단체 화면에서 넘어온 예약이 바뀌었으면 새 예약 내용으로 수정발행 (2026-11-25)
+    if(act === "revise" && !h.snapshot.freeDoc && freshFor(h) && reviseFresh(h, cross)){ closeStart(); return; }   // 단체 화면에서 넘어온 예약이 바뀌었으면 새 예약 내용으로 수정발행 (2026-11-25)
     restoreIssue(h);
     if(cross){   // 예약 내용이 그때와 같음: 그 문서 그대로(외부용 포함) 불러와 문서 종류만 바꿈. 외부용을 어떻게 넣었는지는 왼쪽 위 상자(paintOther)에
       state.docType = cross; paint();

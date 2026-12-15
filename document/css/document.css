@@ -227,6 +227,26 @@ header.top{display:flex; align-items:flex-end; justify-content:space-between; ga
 .gaplist .gl{display:flex; justify-content:space-between; gap:10px}
 .gaplist .gl b{color:var(--red)}
 .gapacts{display:flex; justify-content:flex-end; gap:8px}
+/* 사유 창 (2026-12-15 · 관람료 빼기 · 직접 작성): 무엇을 하는지 한 줄 */
+.gaplist.whylist{border-color:var(--line)}
+.gaplist.whylist[hidden]{display:none}
+/* 품목과 상관없이 직접 작성: 맨 위에 사유 (2026-12-15) */
+.freeinfo{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:16px; padding:10px 12px; border:1px solid var(--line); border-radius:var(--r-10); background:var(--amber-soft)}
+.freeinfo[hidden]{display:none}
+.freeinfo .freetag{font-weight:700; color:var(--amber)}
+.freeinfo .freewhy{flex:1; min-width:0; font-size:var(--fs-13)}
+/* 여러 장으로 나누기 (2026-12-15): 품목 위 문서 막대 · 줄마다 문서 고르기 */
+.splitbar{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:12px}
+.splitbar[hidden]{display:none}
+.splitdoc{display:flex; align-items:center; gap:6px; padding:4px 6px 4px 10px; border:1px solid var(--yellow-79); border-radius:var(--r-8); background:var(--card)}
+.splitdoc .no{font-weight:700; color:var(--pine)}
+.splitdoc input{width:96px; padding:4px 6px; border:1px solid var(--yellow-79); border-radius:var(--r-6); background:var(--card); font:inherit}
+.splitdoc .amt{font-size:var(--fs-12); color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap}
+.rowcard .docpick{display:flex; align-items:center; gap:8px}
+.rowcard .docpick .numlabel{margin:0; white-space:nowrap}
+.rowcard .docpick select{flex:1; min-width:0; padding:6px 8px; border:1px solid var(--yellow-79); border-radius:var(--r-6); background:var(--card)}
+.startcard.blankcard{flex-wrap:wrap; gap:8px}
+@media (max-width:700px){ .splitdoc{flex:1 1 100%; min-width:0; box-sizing:border-box} .splitdoc input{flex:1; min-width:0; width:auto} .splitbar > .btn{flex:1 1 100%} }
 .histtable{min-width:1140px}
 /* 발급 내역 창: 높이는 최대 720px(화면이 작으면 화면 높이 - 32px), 넘치는 내역은 표 안에서 스크롤 · 머리줄 고정 */
 #history-modal .modalbox{width:min(1320px,100%); max-height:min(720px, calc(100vh - 32px))}
