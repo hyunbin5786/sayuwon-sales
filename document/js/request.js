@@ -44,10 +44,12 @@
   const KIND = { gtime: '단체 프로그램 (시간 단위)', geach: '단체 프로그램 (1인 단위)', goods: '굿즈' };
   async function loadCatalog(){
     if(catalog) return catalog;
-    const [code, shared] = await Promise.all([fetch('js/document.js?t=' + Date.now()).then(r => r.text()), SY.quote.get().catch(() => null)]);
-    const m = code.match(/var CATALOG_RAW = \[([\s\S]*?)\];/); if(!m) throw new Error('품목 목록을 찾지 못함');
-    const raw = [...m[1].matchAll(/"([^"]+)"/g)].map(x => x[1]);
-    const list = name => { const mm = code.match(new RegExp('\\[([^\\]]*)\\]\\.forEach\\(function\\(n\\)\\{\\s*' + name + '\\[n\\]')); return mm ? [...mm[1].matchAll(/"([^"]+)"/g)].map(x => x[1]) : []; };
+    const [code, shared] = await Promise.all([fetch('js/document.js?t=' + Date.now()).then(r => r.text()).catch(() => ''), SY.quote.get().catch(() => null)]);
+    const B = shared && shared.data && shared.data.base, useB = B && Array.isArray(B.raw) && B.raw.length;   // 기본 품목: DB(품목 자료의 base · 2026-12-15)가 먼저 · 없으면 견적서 코드
+    const m = useB ? null : code.match(/var CATALOG_RAW = \[([\s\S]*?)\];/); if(!useB && !m) throw new Error('품목 목록을 찾지 못함');
+    const raw = useB ? B.raw : [...m[1].matchAll(/"([^"]+)"/g)].map(x => x[1]);
+    const list = name => { if(useB) return B[{ GROUP_TIME:'gtime', GROUP_EACH:'geach', GOODS:'goods' }[name]] || [];
+      const mm = code.match(new RegExp('\\[([^\\]]*)\\]\\.forEach\\(function\\(n\\)\\{\\s*' + name + '\\[n\\]')); return mm ? [...mm[1].matchAll(/"([^"]+)"/g)].map(x => x[1]) : []; };
     const ns = s => String(s || '').replace(/\s/g, ''), sets = { gtime: list('GROUP_TIME').map(ns), geach: list('GROUP_EACH').map(ns), goods: list('GOODS').map(ns) };
     const d = (shared && shared.data) || {}, edits = d.edits || {}, out = [], seen = {};
     raw.forEach(line => { const [src, price] = line.split('|'); if(seen[ns(src)]) return; seen[ns(src)] = 1; const e = edits[src] || {}; if(e.hidden) return;

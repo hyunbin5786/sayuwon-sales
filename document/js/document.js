@@ -206,7 +206,7 @@
   function pullShared(){
     if(syncQ.length || syncBusy) return;
     SY.quote.get()
-      .then(function(res){ if(!syncQ.length && !syncBusy && res && res.data) { applyShared(res.data); setSync(""); } })
+      .then(function(res){ if(!syncQ.length && !syncBusy && res && res.data) { applyShared(res.data); setSync(""); sendBase(res.data); } })
       .catch(function(){});
   }
   function elCatModal(){ return document.getElementById("catalog-modal"); }
@@ -240,7 +240,31 @@
       it.price = base.sprice != null ? base.sprice : it.price; it.taxable = base.staxable; it.taxfree = base.staxfree;
     });
   }
+  // 기본 품목 목록 (2026-12-15 · 코드에서 DB 로 옮기는 중 1단계): DB(kv catalog)의 base 가 있으면 그것을, 없으면 이 코드의 목록(CODE_BASE)을 씀
+  //  base = { raw:["상품명|정상가|할인 대상 1"], goods, gtime, geach, mabang:[상품명], mbName:{}, tax:{상품명:[과세, 비과세]} } — 단체 · 운영보조 · 고객 견적 요청 화면도 같은 base 를 읽음
+  var CODE_BASE = null;
+  function codeBase(){
+    return CODE_BASE || (CODE_BASE = { raw: CATALOG_RAW.slice(), goods: Object.keys(GOODS), gtime: Object.keys(GROUP_TIME), geach: Object.keys(GROUP_EACH),
+      mabang: Object.keys(MABANG), mbName: JSON.parse(JSON.stringify(MABANG_NAME)), tax: JSON.parse(JSON.stringify(TAX_SPLIT)) });
+  }
+  function useBase(b){
+    var c = codeBase(), ok = b && Array.isArray(b.raw) && b.raw.length; if(!ok) b = c;
+    var set = function(arr){ var m = {}; (arr || []).forEach(function(n){ m[n] = true; }); return m; };
+    CATALOG_RAW = b.raw.slice(); GOODS = set(b.goods); GROUP_TIME = set(b.gtime); GROUP_EACH = set(b.geach); MABANG = set(b.mabang);
+    MABANG_NAME = b.mbName || {}; TAX_SPLIT = b.tax || {};
+  }
+  // 한 번 옮기기: DB 에 base 가 아직 없으면 로그인한 사람의 화면이 이 코드의 목록을 그대로 넣음 (서버가 이미 있으면 그대로 둠 · op 'base' · api 40)
+  var baseSent = false;
+  function sendBase(data){
+    if(baseSent || !data || data.base || syncQ.length || syncBusy) return;
+    var u = null; try { u = SY.user && SY.user(); } catch(e){} if(!u || !u.emp) return;
+    baseSent = true;
+    SY.quote.post({ ops: [{ op:"base", base: codeBase() }] })
+      .then(function(res){ var b = res && res.data && res.data.base; if(!b) return; catEdits.base = b; savedEdits.base = b; saveCatEdits(); })
+      .catch(function(){ baseSent = false; });
+  }
   function buildCatalog(){
+    useBase(catEdits.base);
     var seen = {}, list = [], edits = catEdits.edits || {};
     CATALOG_RAW.forEach(function(line){
       var c = line.split("|"), src = c[0];
