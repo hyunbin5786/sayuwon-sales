@@ -15,7 +15,7 @@
   const $ = s => document.querySelector(s), esc = SY.esc;
   const user = SY.user() || {}; $('#me').innerHTML = user.name ? `👤 <b>${esc(user.name)}</b>` : '';
   const toast = (m, ms=2600) => SY.toast(m, ms), st = SY.saveSt;   // 알림 · 저장 상태 = 공통 (js/common.js)
-  const COLS = [['beat','기사 구분'],['cat','매체 구분'],['media','매체'],['name','이름'],['arts','사유원 기사'],['pos','직위 · 소속'],['phone','휴대폰'],['email','이메일'],['memo','메모'],['upd','수정일']];
+  const COLS = [['beat','기사 구분'],['cat','매체 구분'],['media','매체'],['name','이름'],['arts','사유원 기사'],['pos','직위 · 소속'],['phone','휴대폰'],['email','이메일'],['upd','수정일'],['memo','메모']];   // 수정일 → 메모 순서 (2026-12-15 운영팀)
   const FIELDS = COLS.filter(([k])=>k!=='beat' && k!=='arts' && k!=='upd');   // 칸에 적는 것 · 엑셀 열이 들어갈 수 있는 칸
   const INFO = ['cat','media','name','pos','phone','email'];   // 고쳐 저장하면 수정일이 오늘이 되는 칸 (2026-12-15)
   const BEATS = SY_PRESS.BEATS, beatsOf = SY_PRESS.beatsOf;   // 기사 구분 목록 · 읽기 = js/presslib.js 한 곳 (2026-12-15)
