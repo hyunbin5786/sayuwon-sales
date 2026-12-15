@@ -75,6 +75,6 @@ const SY_PRESS = (function(){
   let scanning=false;
   async function news(){ try{ return await SY.call({action:'pressNews', all:1}); }catch(_){ return null; } }
   function scan(j, after, force){ if(scanning || !j || (!force && !j.stale)) return false; scanning=true;
-    SY.call(force ? {action:'pressNewsScan', force:1} : {action:'pressNewsScan'}).then(()=>{ scanning=false; if(after) after(); }, ()=>{ scanning=false; if(after) after(); }); return true; }
+    SY.call(force ? {action:'pressNewsScan', force:1} : {action:'pressNewsScan'}).then(r=>{ scanning=false; if(after) after(r); }, ()=>{ scanning=false; if(after) after(null); }); return true; }
   return Object.freeze({BEATS, beatsOf, index, guess, beatOf, catOf, waiting, mNorm, news, scan, merge});
 })();
