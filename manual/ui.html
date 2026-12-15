@@ -1,4 +1,4 @@
-<!-- 첫 화면 매뉴얼의 「UI 용어」 탭 (2026-12-03) — 화면 부품 24가지의 이름을 그림으로. js/menu.js 가 「UI 용어」 탭을 누를 때 읽어 넣음 (스크립트는 돌지 않으므로 움직임 · 누르기는 CSS 로만). 용어 목록은 유튜브 「바이브코더가 반드시 알아야 할 필수 용어 24가지」(코드깎는노인)를 보고 우리 말로 다시 쓰고 그림은 새로 그림. 색 · 글자 크기는 css/tokens.css 이름만 -->
+<!-- 첫 화면 매뉴얼의 「UI 용어」 탭 (2026-12-03 · 2026-12-15 24가지 → 78가지 · 여덟 무리) — 화면 부품의 이름을 그림으로. js/menu.js 가 「UI 용어」 탭을 누를 때 읽어 넣음 (스크립트는 돌지 않으므로 움직임 · 누르기는 CSS 로만 · 카드마다 content-visibility 로 화면 밖 그림은 그리지 않아 탭이 무겁지 않음). 참고한 자료: 유튜브 「바이브코더가 반드시 알아야 할 필수 용어 24가지」(코드깎는노인 · https://www.youtube.com/watch?v=mlhKEy-2bgI) · 브런치 「두고두고 써먹는 UI 용어집」(https://brunch.co.kr/@lovelylucia/153) · 구글 머티리얼 디자인(https://m3.material.io/components) · 애플 Human Interface Guidelines(https://developer.apple.com/design/human-interface-guidelines) 의 부품 이름 — 글은 우리 말로 새로 쓰고 그림은 새로 그림 (옮기지 않음). 색 · 글자 크기는 css/tokens.css 이름만 -->
 <style>
 .uiw{--uf:var(--card-2)}
 .uiw .ui-lead{color:var(--muted);margin:0 0 14px}
@@ -197,6 +197,293 @@
 @keyframes ui-s2{0%,30%{opacity:0}33%,60%{opacity:1}63%,100%{opacity:0}}
 @keyframes ui-s3{0%,60%{opacity:0;transform:scale(.6)}66%,96%{opacity:1;transform:none}100%{opacity:0}}
 @keyframes ui-spin{to{transform:rotate(360deg)}}
+/* ── 2026-12-15 더한 용어 ── */
+.uiw .ui-c{content-visibility:auto;contain-intrinsic-size:auto 330px}
+.uiw .ui-chips .ui-cat{min-width:5.5em;text-align:left}
+.uiw .ui-pad{padding:12px}
+.uiw .ui-mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;height:100%;padding:10px;box-sizing:border-box}
+.uiw .ui-col{display:flex;flex-direction:column;gap:6px;padding:14px 16px}
+.uiw .ui-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.uiw .ui-ic{width:16px;height:16px;flex:none}
+/* 입력 칸 · 레이블 · 안내 · 오류 */
+.uiw .ui-lb{font:600 var(--fs-12) var(--sans);color:var(--ink)}
+.uiw .ui-lb b{color:var(--red-48)}
+.uiw .ui-in{display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid var(--gray-80);border-radius:var(--r-7);background:var(--white);font:var(--fs-13) var(--sans);color:var(--ink);box-sizing:border-box;width:100%}
+.uiw .ui-in.ph{color:var(--gray-63)}
+.uiw .ui-in.foc{border-color:var(--pine);box-shadow:0 0 0 3px var(--pine-a12)}
+.uiw .ui-in.bad{border-color:var(--red-48);box-shadow:0 0 0 3px var(--red-soft)}
+.uiw .ui-in.ok{border-color:var(--green-51)}
+.uiw .ui-in .tail{margin-left:auto;color:var(--muted);display:flex}
+.uiw input.ui-in{font:var(--fs-13) var(--sans);outline:0}
+.uiw input.ui-in::placeholder{color:var(--gray-63)}
+.uiw input.ui-in:focus{border-color:var(--pine);box-shadow:0 0 0 3px var(--pine-a12)}
+.uiw .ui-hp{font:var(--fs-11-5) var(--sans);color:var(--muted)}
+.uiw .ui-et{font:600 var(--fs-11-5) var(--sans);color:var(--alert);display:flex;align-items:center;gap:4px}
+.uiw .ui-caret{display:inline-block;width:1px;height:15px;background:var(--ink);margin-left:-4px;animation:ui-blink 1s steps(1) infinite}
+@keyframes ui-blink{50%{opacity:0}}
+.uiw .ui-type{display:inline-block;overflow:hidden;white-space:nowrap;vertical-align:bottom;animation:ui-typing 4s steps(6,end) infinite}
+@keyframes ui-typing{0%{width:0}50%,90%{width:6.2em}100%{width:0}}
+.uiw .ui-mk{display:inline-block;font:700 var(--fs-10-5) var(--sans);color:var(--white);background:var(--red-48);border-radius:var(--r-pill);padding:0 6px;margin-left:4px;vertical-align:1px}
+/* 고르기 목록 (자동완성 · 콤보) */
+.uiw .ui-ls{list-style:none;margin:3px 0 0;padding:4px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--white);box-shadow:var(--shadow-3)}
+.uiw .ui-ls li{margin:0;padding:3px 8px;border-radius:var(--r-5);font:var(--fs-12-5) var(--sans);color:var(--ink)}
+.uiw .ui-ls li.on{background:var(--pine-soft)}
+.uiw .ui-ls mark{background:none;color:var(--pine);font-weight:700}
+/* 여러 줄 칸 */
+.uiw .ui-ta{position:relative;border:1px solid var(--gray-80);border-radius:var(--r-7);background:var(--white);padding:8px 10px 14px;height:84px;box-sizing:border-box}
+.uiw .ui-ta::after{content:"";position:absolute;right:4px;bottom:4px;width:8px;height:8px;border-right:2px solid var(--gray-63);border-bottom:2px solid var(--gray-63)}
+/* 숫자 늘리고 줄이기 */
+.uiw .ui-num{display:inline-flex;align-items:center;border:1px solid var(--gray-80);border-radius:var(--r-7);overflow:hidden;background:var(--white);height:32px}
+.uiw .ui-num i{display:flex;align-items:center;justify-content:center;width:32px;height:100%;font:700 var(--fs-16) var(--sans);font-style:normal;color:var(--pine);background:var(--card-2)}
+.uiw .ui-num b{min-width:46px;text-align:center;font:700 var(--fs-15) var(--sans);color:var(--ink);border-left:1px solid var(--line);border-right:1px solid var(--line);line-height:32px}
+.uiw .ui-num b span::after{content:"12";animation:ui-count-t 3s steps(1) infinite}
+@keyframes ui-count-t{0%{content:"12"}33%{content:"13"}66%{content:"14"}}
+.uiw .ui-spinin{display:inline-flex;align-items:center;gap:0;height:30px;border:1px solid var(--gray-80);border-radius:var(--r-7);background:var(--white);padding-left:10px;font:var(--fs-13) var(--sans)}
+.uiw .ui-spinin span{width:40px}
+.uiw .ui-spinin em{display:flex;flex-direction:column;border-left:1px solid var(--line);height:100%;font-style:normal}
+.uiw .ui-spinin em i{flex:1;display:flex;align-items:center;justify-content:center;width:18px;font:var(--fs-9) var(--sans);font-style:normal;color:var(--muted)}
+.uiw .ui-spinin em i+i{border-top:1px solid var(--line)}
+/* 달력 */
+.uiw .ui-cal{width:170px;margin:0 auto;border:1px solid var(--line);border-radius:var(--r-8);background:var(--white);padding:6px;box-shadow:var(--shadow-3)}
+.uiw .ui-cal .hd{display:flex;justify-content:space-between;font:700 var(--fs-12) var(--sans);padding:0 4px 4px}
+.uiw .ui-cal .gd{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font:var(--fs-10-5) var(--sans)}
+.uiw .ui-cal .gd i{font-style:normal;padding:2px 0;border-radius:var(--r-circle)}
+.uiw .ui-cal .gd .w{color:var(--muted);font-weight:600}
+.uiw .ui-cal .gd .s{color:var(--red-48)}
+.uiw .ui-cal .gd .on{background:var(--pine);color:var(--white);font-weight:700}
+.uiw .ui-cal .gd .td{outline:1px solid var(--pine);outline-offset:-1px}
+.uiw .ui-dateb{display:flex;align-items:center;justify-content:space-between;width:170px;margin:0 auto 6px}
+/* 시각 */
+.uiw .ui-sel{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 8px 0 10px;border:1px solid var(--gray-80);border-radius:var(--r-7);background:var(--white);font:var(--fs-13) var(--sans)}
+.uiw .ui-sel svg{width:12px;height:12px;color:var(--muted)}
+.uiw .ui-wheel{display:flex;gap:6px;justify-content:center}
+.uiw .ui-wheel div{width:44px;height:84px;overflow:hidden;border-radius:var(--r-6);background:var(--white);border:1px solid var(--line);position:relative}
+.uiw .ui-wheel div::before{content:"";position:absolute;left:0;right:0;top:28px;height:26px;background:var(--pine-soft);z-index:0}
+.uiw .ui-wheel ul{list-style:none;margin:0;padding:0;position:relative;z-index:1;text-align:center;font:var(--fs-13)/26px var(--sans);color:var(--muted);animation:ui-wheel 4s ease-in-out infinite}
+.uiw .ui-wheel div+div ul{animation-delay:.4s}
+@keyframes ui-wheel{0%,25%{transform:translateY(2px)}45%,75%{transform:translateY(-24px)}95%,100%{transform:translateY(2px)}}
+/* 파일 올리기 */
+.uiw .ui-drop{border:2px dashed var(--gray-80);border-radius:var(--r-10);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:100%;color:var(--muted);font:var(--fs-12) var(--sans);box-sizing:border-box;animation:ui-dropin 4s ease-in-out infinite}
+.uiw .ui-drop svg{width:26px;height:26px}
+@keyframes ui-dropin{0%,40%,100%{border-color:var(--gray-80);background:var(--white)}55%,80%{border-color:var(--pine);background:var(--green-96)}}
+.uiw .ui-file{position:absolute;left:50%;top:6px;display:flex;align-items:center;gap:4px;background:var(--white);border:1px solid var(--line);border-radius:var(--r-6);padding:3px 8px;font:600 var(--fs-11) var(--sans);box-shadow:var(--shadow-2);animation:ui-fly 4s ease-in-out infinite}
+@keyframes ui-fly{0%{transform:translate(40px,-30px);opacity:0}15%{opacity:1}45%,60%{transform:translate(-50%,48px);opacity:1}75%,100%{transform:translate(-50%,48px);opacity:0}}
+/* 버튼 */
+.uiw .ui-bt{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:30px;padding:0 13px;border-radius:var(--r-7);font:600 var(--fs-12-5) var(--sans);border:1px solid var(--line);background:var(--white);color:var(--ink);white-space:nowrap}
+.uiw .ui-bt.p{background:var(--pine);border-color:var(--pine);color:var(--white);font-weight:700}
+.uiw .ui-bt.t{border-color:transparent;background:none;color:var(--blue-38);text-decoration:underline}
+.uiw .ui-bt.off{background:var(--gray-94);border-color:var(--gray-90);color:var(--gray-63)}
+.uiw .ui-bt.sm{height:24px;padding:0 9px;font-size:var(--fs-11-5)}
+.uiw .ui-cap{font:600 var(--fs-10-5) var(--sans);color:var(--muted);text-align:center;margin-top:3px;white-space:nowrap}
+/* FAB */
+.uiw .ui-fab{position:absolute;right:12px;bottom:12px;width:40px;height:40px;border-radius:var(--r-circle);background:var(--pine);color:var(--white);display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-4);animation:ui-fabp 3s ease-in-out infinite}
+.uiw .ui-fab svg{width:20px;height:20px}
+@keyframes ui-fabp{0%,70%,100%{transform:none}80%{transform:scale(.9)}}
+/* 체크 · 라디오 · 토글 · 칩 · 세그먼트 · 슬라이더 (실제로 눌러 볼 수 있음) */
+.uiw .ui-opt{display:flex;align-items:center;gap:8px;font:var(--fs-13) var(--sans);color:var(--ink);cursor:pointer}
+.uiw .ui-opt input{accent-color:var(--pine);width:17px;height:17px;margin:0;cursor:pointer}
+.uiw .ui-tg{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;font:var(--fs-13) var(--sans);cursor:pointer;padding:4px 0}
+.uiw .ui-tg input{position:absolute;opacity:0;pointer-events:none}
+.uiw .ui-tg i{flex:none;position:relative;width:44px;height:24px;border-radius:var(--r-pill);background:var(--gray-80);transition:background .2s}
+.uiw .ui-tg i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:var(--r-circle);background:var(--white);box-shadow:var(--shadow-1);transition:transform .2s}
+.uiw .ui-tg input:checked + i{background:var(--pine)}
+.uiw .ui-tg input:checked + i::after{transform:translateX(20px)}
+.uiw .ui-tg input:focus-visible + i{outline:2px solid var(--pine);outline-offset:2px}
+.uiw .ui-chipw{display:flex;flex-wrap:wrap;gap:6px}
+.uiw .ui-chip{position:relative;cursor:pointer}
+.uiw .ui-chip input{position:absolute;opacity:0;pointer-events:none}
+.uiw .ui-chip span{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--gray-80);border-radius:var(--r-pill);padding:3px 11px;font:500 var(--fs-12-5) var(--sans);background:var(--white);color:var(--ink);transition:background .15s,color .15s}
+.uiw .ui-chip input:checked + span{background:var(--pine-soft);border-color:var(--pine);color:var(--pine);font-weight:700}
+.uiw .ui-chip input:checked + span::before{content:"✓"}
+.uiw .ui-chip input:focus-visible + span{outline:2px solid var(--pine);outline-offset:2px}
+.uiw .ui-tagx{display:inline-flex;align-items:center;gap:5px;border-radius:var(--r-pill);padding:2px 6px 2px 10px;font:500 var(--fs-12) var(--sans);background:var(--blue-94);color:var(--blue-38)}
+.uiw .ui-tagx i{font-style:normal;font-size:var(--fs-11);opacity:.7}
+.uiw .ui-seg{position:relative;display:inline-flex;background:var(--gray-94);border-radius:var(--r-8);padding:3px;gap:2px}
+.uiw .ui-seg input{position:absolute;opacity:0;pointer-events:none}
+.uiw .ui-seg label{padding:5px 12px;border-radius:var(--r-6);font:600 var(--fs-12-5) var(--sans);color:var(--muted);cursor:pointer;transition:background .15s}
+.uiw #uiSg1:checked ~ [for=uiSg1],.uiw #uiSg2:checked ~ [for=uiSg2],.uiw #uiSg3:checked ~ [for=uiSg3]{background:var(--white);color:var(--pine);box-shadow:var(--shadow-1)}
+.uiw .ui-seg input:focus-visible ~ label{outline:0}
+.uiw .ui-rng{width:100%;accent-color:var(--pine);margin:0;cursor:pointer}
+.uiw .ui-rng-l{display:flex;justify-content:space-between;font:var(--fs-11) var(--sans);color:var(--muted)}
+/* 우클릭 메뉴 */
+.uiw .ui-ctx{position:absolute;left:44%;top:36px;width:118px;background:var(--white);border:1px solid var(--line);border-radius:var(--r-8);box-shadow:var(--shadow-3);padding:4px;animation:ui-ctxin 4s ease-out infinite}
+.uiw .ui-ctx div{padding:3px 8px;border-radius:var(--r-4);font:var(--fs-12) var(--sans)}
+.uiw .ui-ctx div.on{background:var(--pine-soft);color:var(--pine)}
+.uiw .ui-ctx hr{border:0;border-top:1px solid var(--line);margin:3px 0}
+@keyframes ui-ctxin{0%,25%{opacity:0;transform:scale(.9);transform-origin:0 0}32%,90%{opacity:1;transform:none}100%{opacity:0}}
+.uiw .ui-mouse{position:absolute;left:calc(44% - 6px);top:28px;width:22px;height:30px;border:2px solid var(--gray-50);border-radius:11px;background:var(--white)}
+.uiw .ui-mouse::before{content:"";position:absolute;left:50%;top:0;bottom:60%;border-left:2px solid var(--gray-50)}
+.uiw .ui-mouse::after{content:"";position:absolute;right:0;top:0;width:9px;height:11px;border-radius:0 9px 0 0;background:var(--red-48);animation:ui-rclick 4s steps(1) infinite}
+@keyframes ui-rclick{0%,20%{opacity:0}22%,30%{opacity:1}32%,100%{opacity:0}}
+/* 확인 창 */
+.uiw .ui-dlg .q{font:700 var(--fs-13) var(--sans);margin-bottom:4px}
+.uiw .ui-dlg .bt2{display:flex;justify-content:flex-end;gap:5px;margin-top:10px}
+/* 바텀 시트 · 사이드 시트 · 휴대폰 틀 */
+.uiw .ui-ph{position:relative;width:96px;height:150px;margin:0 auto;border:3px solid var(--gray-30);border-radius:var(--r-14);background:var(--white);overflow:hidden;box-sizing:border-box}
+.uiw .ui-ph .bar{height:10px;background:var(--gray-94)}
+.uiw .ui-phs{display:flex;justify-content:center;gap:18px}
+.uiw .ui-bs{position:absolute;left:0;right:0;bottom:0;height:58%;background:var(--white);border-radius:var(--r-12) var(--r-12) 0 0;box-shadow:var(--shadow-4);padding:5px 8px;box-sizing:border-box;animation:ui-up 5s ease-in-out infinite}
+.uiw .ui-bs::before{content:"";display:block;width:24px;height:3px;border-radius:var(--r-pill);background:var(--gray-80);margin:0 auto 6px}
+@keyframes ui-up{0%,15%{transform:translateY(105%)}35%,80%{transform:none}95%,100%{transform:translateY(105%)}}
+.uiw .ui-ss{position:absolute;top:0;right:0;bottom:0;width:60%;background:var(--white);box-shadow:var(--shadow-side);padding:8px 6px;box-sizing:border-box;animation:ui-slide 5s ease-in-out infinite;animation-delay:.6s}
+.uiw .ui-dim{position:absolute;inset:0;background:var(--overlay);animation:ui-fade 5s ease-in-out infinite}
+.uiw .ui-ss + .ui-dim,.uiw .ui-dim.d2{animation-delay:.6s}
+/* 스크림 */
+.uiw .ui-scrim{position:absolute;top:0;bottom:0;left:0;width:55%;background:var(--overlay)}
+.uiw .ui-scrim + .pn{position:absolute;top:0;right:0;bottom:0;width:45%;background:var(--white);padding:10px;box-shadow:var(--shadow-side);box-sizing:border-box}
+/* 팝오버 */
+.uiw .ui-popw{position:relative;display:flex;flex-direction:column;align-items:center;padding-top:8px}
+.uiw .ui-pop{position:relative;width:170px;background:var(--white);border:1px solid var(--line);border-radius:var(--r-10);box-shadow:var(--shadow-3);padding:9px 11px;text-align:left;margin-bottom:9px}
+.uiw .ui-pop::after{content:"";position:absolute;left:50%;bottom:-6px;width:10px;height:10px;margin-left:-5px;background:var(--white);border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:rotate(45deg)}
+.uiw .ui-pop b{font:700 var(--fs-12-5) var(--sans);color:var(--ink);display:block}
+.uiw .ui-pop .bt2{display:flex;justify-content:flex-end;gap:5px;margin-top:6px}
+.uiw .ui-q{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:var(--r-circle);border:1px solid var(--pine);color:var(--pine);font:700 var(--fs-12) var(--sans);background:var(--white)}
+/* 스낵바 */
+.uiw .ui-snack{position:absolute;left:10px;right:10px;bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--gray-25);color:var(--white);font:500 var(--fs-12) var(--sans);padding:8px 10px 8px 12px;border-radius:var(--r-6);box-shadow:var(--shadow-3);animation:ui-toast2 5s ease-in-out infinite}
+.uiw .ui-snack b{color:var(--green-71);font-weight:700;white-space:nowrap}
+@keyframes ui-toast2{0%,10%{opacity:0;transform:translateY(16px)}20%,80%{opacity:1;transform:none}90%,100%{opacity:0;transform:translateY(16px)}}
+/* 배지 */
+.uiw .ui-bdw{position:relative;display:inline-flex}
+.uiw .ui-bdw svg{width:30px;height:30px;color:var(--gray-36)}
+.uiw .ui-bd{position:absolute;top:-4px;right:-7px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:var(--r-pill);background:var(--red-48);color:var(--white);font:700 var(--fs-11)/18px var(--sans);text-align:center;border:2px solid var(--white)}
+.uiw .ui-bd.dot{min-width:12px;width:12px;height:12px;padding:0;top:-1px;right:-1px}
+.uiw .ui-pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:var(--r-7);background:var(--pine);color:var(--white);font:600 var(--fs-12) var(--sans);white-space:nowrap}
+.uiw .ui-pill i{font-style:normal;background:var(--white);color:var(--pine);border-radius:var(--r-pill);padding:0 6px;font:700 var(--fs-11) var(--sans)}
+/* 스피너 · 진행 막대 */
+.uiw .ui-spn{width:30px;height:30px;border:3px solid var(--pine-soft);border-top-color:var(--pine);border-radius:var(--r-circle);animation:ui-spin .8s linear infinite}
+.uiw .ui-dots3{display:flex;gap:5px}
+.uiw .ui-dots3 i{width:8px;height:8px;border-radius:var(--r-circle);background:var(--pine);animation:ui-jump 1s ease-in-out infinite}
+.uiw .ui-dots3 i:nth-child(2){animation-delay:.15s} .uiw .ui-dots3 i:nth-child(3){animation-delay:.3s}
+@keyframes ui-jump{0%,60%,100%{transform:none;opacity:.4}30%{transform:translateY(-6px);opacity:1}}
+.uiw .ui-prg{width:100%;height:8px;border-radius:var(--r-pill);background:var(--gray-90);overflow:hidden}
+.uiw .ui-prg i{display:block;height:100%;width:0;border-radius:var(--r-pill);background:var(--pine);animation:ui-fill 4s ease-in-out infinite}
+@keyframes ui-fill{0%,8%{width:0}70%,90%{width:100%}100%{width:100%}}
+.uiw .ui-prg.ind i{width:40%;animation:ui-indet 1.6s ease-in-out infinite}
+@keyframes ui-indet{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+.uiw .ui-prgt{display:flex;justify-content:space-between;width:100%;font:600 var(--fs-11-5) var(--sans);color:var(--muted)}
+/* 빈 화면 */
+.uiw .ui-empty svg{width:40px;height:40px;color:var(--gray-80)}
+.uiw .ui-empty b{font:600 var(--fs-13) var(--sans);color:var(--muted)}
+/* 배너 */
+.uiw .ui-bnr{display:flex;align-items:center;gap:6px;padding:7px 10px;background:var(--amber-soft);color:var(--orange-36);font:600 var(--fs-12) var(--sans)}
+.uiw .ui-bnr .x{margin-left:auto;color:var(--muted);font-weight:400}
+/* 비활성 · 포커스 */
+.uiw .ui-key{display:inline-flex;align-items:center;justify-content:center;min-width:42px;height:26px;padding:0 6px;border:1px solid var(--gray-80);border-bottom-width:3px;border-radius:var(--r-6);background:var(--white);font:700 var(--fs-11) var(--sans);color:var(--gray-36);animation:ui-press 3s ease-in-out infinite}
+@keyframes ui-press{0%,20%,30%,100%{transform:none;border-bottom-width:3px}24%{transform:translateY(2px);border-bottom-width:1px}}
+.uiw .ui-fa .ui-in{animation:ui-ring 3s steps(1) infinite}
+.uiw .ui-fa .ui-in + .ui-in{animation-name:ui-ring2}
+@keyframes ui-ring{0%,24%{border-color:var(--pine);box-shadow:0 0 0 3px var(--pine-a12)}25%,100%{border-color:var(--gray-80);box-shadow:none}}
+@keyframes ui-ring2{0%,24%{border-color:var(--gray-80);box-shadow:none}25%,100%{border-color:var(--pine);box-shadow:0 0 0 3px var(--pine-a12)}}
+.uiw .ui-no{position:relative}
+.uiw .ui-no svg{position:absolute;right:-12px;bottom:-12px;width:20px;height:20px;color:var(--red-48)}
+/* 코치마크 · 온보딩 */
+.uiw .ui-coach{position:absolute;right:12px;top:30px;width:42px;height:28px;border-radius:var(--r-8);box-shadow:0 0 0 999px var(--overlay-55);outline:2px dashed var(--white);outline-offset:3px}
+.uiw .ui-coachb{position:absolute;right:12px;top:70px;width:150px;background:var(--white);border-radius:var(--r-8);padding:7px 9px;font:600 var(--fs-11-5) var(--sans);color:var(--ink);box-shadow:var(--shadow-4)}
+.uiw .ui-coachb::before{content:"";position:absolute;right:16px;top:-5px;width:10px;height:10px;background:var(--white);transform:rotate(45deg)}
+.uiw .ui-coachb .ft{display:flex;justify-content:space-between;align-items:center;margin-top:5px;color:var(--muted);font-weight:500}
+.uiw .ui-onb{display:flex;width:300%;height:100px;animation:ui-onb 7.5s ease-in-out infinite}
+.uiw .ui-onb > div{flex:0 0 33.333%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.uiw .ui-onb svg{width:28px;height:28px;color:var(--pine)}
+@keyframes ui-onb{0%,26%{transform:none}33%,59%{transform:translateX(-33.333%)}66%,92%{transform:translateX(-66.666%)}100%{transform:none}}
+.uiw .ui-onbd{display:flex;justify-content:center;gap:4px;margin-top:4px}
+.uiw .ui-onbd i{width:6px;height:6px;border-radius:var(--r-circle);background:var(--gray-80);animation:ui-onbd 7.5s steps(1) infinite}
+.uiw .ui-onbd i:nth-child(2){animation-name:ui-onbd2} .uiw .ui-onbd i:nth-child(3){animation-name:ui-onbd3}
+@keyframes ui-onbd{0%,32%{background:var(--pine)}33%,100%{background:var(--gray-80)}}
+@keyframes ui-onbd2{0%,32%{background:var(--gray-80)}33%,65%{background:var(--pine)}66%,100%{background:var(--gray-80)}}
+@keyframes ui-onbd3{0%,65%{background:var(--gray-80)}66%,99%{background:var(--pine)}100%{background:var(--gray-80)}}
+/* 스플래시 */
+.uiw .ui-splash{position:absolute;inset:0;background:var(--pine);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--white);font:700 var(--fs-11) var(--sans);animation:ui-splash 5s ease-in-out infinite}
+.uiw .ui-splash i{width:30px;height:30px;border-radius:var(--r-9);background:var(--white-a90);display:block}
+@keyframes ui-splash{0%,55%{opacity:1}68%,92%{opacity:0}100%{opacity:1}}
+/* 이동: 아래 메뉴 막대 · 메뉴 그림들 · 경로 · 쪽 번호 · 단계 */
+.uiw .ui-tbar{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-around;padding:4px 0 5px;border-top:1px solid var(--line);background:var(--white)}
+.uiw .ui-tbar span{display:flex;flex-direction:column;align-items:center;gap:1px;font:600 var(--fs-9) var(--sans);color:var(--gray-63)}
+.uiw .ui-tbar span.on{color:var(--pine)}
+.uiw .ui-tbar svg{width:14px;height:14px}
+.uiw .ui-mic{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 4px;text-align:center;padding:12px 4px 0}
+.uiw .ui-mic div{display:flex;flex-direction:column;align-items:center;gap:4px;white-space:nowrap;font:600 var(--fs-11) var(--sans);color:var(--ink)}
+.uiw .ui-mic svg{width:26px;height:26px;color:var(--ink);border:1px solid var(--line);border-radius:var(--r-7);padding:5px;background:var(--white)}
+.uiw .ui-mic small{font:var(--fs-10) var(--sans);color:var(--muted);margin-top:-4px}
+.uiw .ui-hb{position:absolute;left:0;top:22px;bottom:0;width:58%;background:var(--white);box-shadow:var(--shadow-side-l);padding:8px;box-sizing:border-box;animation:ui-slidel 5s ease-in-out infinite}
+@keyframes ui-slidel{0%,15%{transform:translateX(-105%)}35%,80%{transform:none}95%,100%{transform:translateX(-105%)}}
+.uiw .ui-hbic{position:absolute;left:6px;top:3px;width:16px;height:16px;color:var(--white)}
+.uiw .ui-crumb{display:flex;align-items:center;flex-wrap:wrap;gap:4px;font:var(--fs-12-5) var(--sans);color:var(--blue-38)}
+.uiw .ui-crumb i{font-style:normal;color:var(--gray-63)}
+.uiw .ui-crumb b{color:var(--ink);font-weight:700}
+.uiw .ui-pg{display:flex;justify-content:center;gap:4px}
+.uiw .ui-pg span{min-width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:var(--r-6);font:600 var(--fs-12) var(--sans);color:var(--ink);border:1px solid var(--line);background:var(--white)}
+.uiw .ui-pg span.on{background:var(--pine);border-color:var(--pine);color:var(--white)}
+.uiw .ui-pg span.dd{border:0;background:none;color:var(--muted)}
+.uiw .ui-steps{display:flex;align-items:flex-start;padding:22px 8px 0}
+.uiw .ui-steps > div{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;position:relative;font:600 var(--fs-11) var(--sans);color:var(--muted)}
+.uiw .ui-steps > div::before{content:"";position:absolute;top:12px;left:-50%;right:50%;height:2px;background:var(--gray-88);z-index:0}
+.uiw .ui-steps > div:first-child::before{display:none}
+.uiw .ui-steps > div.dn::before,.uiw .ui-steps > div.on::before{background:var(--pine)}
+.uiw .ui-steps i{position:relative;z-index:1;width:24px;height:24px;border-radius:var(--r-circle);border:2px solid var(--gray-80);background:var(--white);display:flex;align-items:center;justify-content:center;font:700 var(--fs-11) var(--sans);font-style:normal;color:var(--gray-63);box-sizing:border-box}
+.uiw .ui-steps .dn i{background:var(--pine);border-color:var(--pine);color:var(--white)}
+.uiw .ui-steps .on i{border-color:var(--pine);color:var(--pine);box-shadow:0 0 0 4px var(--pine-a12)}
+.uiw .ui-steps .on{color:var(--pine)}
+/* 보여 주기: 리스트 · 표 · 정렬 · 아바타 · 스크롤바 · 달력 보기 */
+.uiw .ui-li{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid var(--line)}
+.uiw .ui-li .ui-b{margin:3px 0}
+.uiw .ui-li > div{flex:1;min-width:0}
+.uiw .ui-li svg{width:14px;height:14px;color:var(--gray-63);flex:none}
+.uiw .ui-av{flex:none;width:28px;height:28px;border-radius:var(--r-circle);background:var(--pine-soft);color:var(--pine);display:flex;align-items:center;justify-content:center;font:700 var(--fs-12) var(--sans);border:2px solid var(--white);box-sizing:border-box}
+.uiw .ui-av.b{background:var(--blue-94);color:var(--blue-38)} .uiw .ui-av.o{background:var(--amber-soft);color:var(--orange-36)}
+.uiw .ui-av.lg{width:46px;height:46px;font-size:var(--fs-17)}
+.uiw .ui-av svg{width:60%;height:60%}
+.uiw .ui-avs{display:flex} .uiw .ui-avs .ui-av{margin-left:-8px} .uiw .ui-avs .ui-av:first-child{margin-left:0}
+.uiw .ui-av.on{position:relative}
+.uiw .ui-av.on::after{content:"";position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;border-radius:var(--r-circle);background:var(--green-51);border:2px solid var(--white)}
+.uiw .ui-tb{width:100%;border-collapse:collapse;font:var(--fs-11-5) var(--sans)}
+.uiw .ui-tb th,.uiw .ui-tb td{border:0;border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;white-space:nowrap}
+.uiw .ui-tb th{background:var(--bg);font-weight:700;color:var(--ink)}
+.uiw .ui-tb td:first-child{white-space:nowrap}
+.uiw .ui-tb tr.on td{background:var(--yellow-96a)}
+.uiw .ui-tb .r{text-align:right}
+.uiw .ui-tb th.s{color:var(--pine)}
+.uiw .ui-tb th.s::after{content:" ▲";font-size:var(--fs-9)}
+.uiw .ui-sortb tbody tr:nth-child(1){animation:ui-o1 4s steps(1) infinite} .uiw .ui-sortb tbody tr:nth-child(2){animation:ui-o2 4s steps(1) infinite} .uiw .ui-sortb tbody tr:nth-child(3){animation:ui-o3 4s steps(1) infinite}
+.uiw .ui-sortb tbody{display:flex;flex-direction:column}
+.uiw .ui-sortb thead,.uiw .ui-sortb tr{display:table;width:100%;table-layout:fixed}
+@keyframes ui-o1{0%{order:1}50%{order:3}} @keyframes ui-o2{0%{order:2}50%{order:1}} @keyframes ui-o3{0%{order:3}50%{order:2}}
+.uiw .ui-sortb th.s::after{animation:ui-arrow 4s steps(1) infinite}
+@keyframes ui-arrow{0%{content:""}50%{content:" ▲"}}
+.uiw .ui-sbw{position:relative;height:100%;padding:8px 22px 8px 10px;box-sizing:border-box;overflow:hidden}
+.uiw .ui-sbw .flow{animation:ui-sbf 5s ease-in-out infinite alternate}
+.uiw .ui-sbw .flow .ui-box{height:30px;margin-bottom:6px}
+.uiw .ui-sbt{position:absolute;right:6px;top:6px;bottom:6px;width:8px;border-radius:var(--r-pill);background:var(--gray-94)}
+.uiw .ui-sbt i{position:absolute;left:0;right:0;top:0;height:40%;border-radius:var(--r-pill);background:var(--gray-63);animation:ui-sbm 5s ease-in-out infinite alternate}
+@keyframes ui-sbf{0%,10%{transform:none}90%,100%{transform:translateY(-110px)}}
+@keyframes ui-sbm{0%,10%{top:0}90%,100%{top:60%}}
+.uiw .ui-mcal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding:6px;height:calc(100% - 22px);box-sizing:border-box}
+.uiw .ui-mcal > div{border-radius:var(--r-3);background:var(--gray-97);padding:2px;font:600 var(--fs-9) var(--sans);color:var(--muted);display:flex;flex-direction:column;gap:2px;overflow:hidden}
+.uiw .ui-mcal > div.w{background:none;text-align:center;justify-content:center}
+.uiw .ui-mcal em{display:block;height:5px;border-radius:var(--r-2);background:var(--pine)}
+.uiw .ui-mcal em.b{background:var(--blue-50)} .uiw .ui-mcal em.o{background:var(--orange-55)}
+.uiw .ui-mcal > div.td{outline:1px solid var(--pine);outline-offset:-1px;color:var(--pine)}
+/* 걸러 보기 */
+.uiw .ui-flt{display:flex;align-items:center;gap:5px;padding:8px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.uiw .ui-flt svg{width:15px;height:15px;color:var(--muted)}
+/* 끌어서 놓기 */
+.uiw .ui-dnd{position:relative;padding:10px}
+.uiw .ui-dnd .rw{display:flex;align-items:center;gap:6px;height:24px;margin-bottom:6px;padding:0 8px;border:1px solid var(--line);border-radius:var(--r-6);background:var(--white);font:600 var(--fs-11-5) var(--sans);color:var(--ink);box-sizing:border-box}
+.uiw .ui-dnd .rw svg{width:12px;height:12px;color:var(--gray-63)}
+.uiw .ui-dnd .gh{position:absolute;left:14px;right:6px;top:10px;box-shadow:var(--shadow-4);border-color:var(--pine);animation:ui-drag 4s ease-in-out infinite;z-index:2}
+.uiw .ui-dnd .hole{border:2px dashed var(--pine);background:var(--green-96);animation:ui-hole 4s ease-in-out infinite}
+.uiw .ui-dnd .r2,.uiw .ui-dnd .r3{animation:ui-shift 4s ease-in-out infinite}
+@keyframes ui-drag{0%,10%{transform:none;opacity:0}15%{opacity:1;transform:rotate(-1.5deg)}55%,75%{transform:translateY(60px) rotate(-1.5deg);opacity:1}85%,100%{transform:translateY(60px);opacity:0}}
+@keyframes ui-hole{0%,15%{transform:none}55%,85%{transform:translateY(60px)}100%{transform:none}}
+@keyframes ui-shift{0%,15%{transform:none}55%,85%{transform:translateY(-30px)}100%{transform:none}}
+/* 당겨서 새로고침 */
+.uiw .ui-ptr .cnt{padding:16px 8px 0;animation:ui-pull 4s ease-in-out infinite}
+.uiw .ui-ptr .cnt .ui-box{height:24px;margin-bottom:5px}
+.uiw .ui-ptr .sp{position:absolute;left:50%;top:14px;margin-left:-9px;width:18px;height:18px;border:2px solid var(--pine-soft);border-top-color:var(--pine);border-radius:var(--r-circle);box-sizing:border-box;animation:ui-spin .8s linear infinite,ui-ptrs 4s ease-in-out infinite}
+@keyframes ui-pull{0%,10%{transform:none}35%,70%{transform:translateY(28px)}85%,100%{transform:none}}
+@keyframes ui-ptrs{0%,15%,85%,100%{opacity:0}35%,70%{opacity:1}}
+.uiw .ui-hand{position:absolute;left:58%;width:18px;height:18px;color:var(--ink);animation:ui-handm 4s ease-in-out infinite}
+@keyframes ui-handm{0%,8%{top:30px;opacity:0}12%{opacity:1}35%{top:70px;opacity:1}45%,100%{top:70px;opacity:0}}
+@media (prefers-reduced-motion:reduce){ .uiw .ui-ctx,.uiw .ui-bs,.uiw .ui-ss,.uiw .ui-hb,.uiw .ui-snack{transform:none;opacity:1} .uiw .ui-dnd .gh,.uiw .ui-file,.uiw .ui-hand{display:none} }
 @media (prefers-reduced-motion:reduce){ .uiw *{animation:none!important} .uiw .ui-save .s1,.uiw .ui-save .s2{opacity:0} }
 @media (max-width:760px){ .uiw .ui-grid{grid-template-columns:1fr} }
 </style>
@@ -209,19 +496,39 @@
   <div class="ui-fm b">어떻게 움직이나<span>오른쪽에서 열림</span></div><div class="ui-plus">+</div>
   <div class="ui-fm a">언제 · 어떤 조건<span>설정을 누르면 · Esc 로 닫힘</span></div>
 </div>
-<p class="ui-src">용어 목록: 유튜브 <a href="https://www.youtube.com/watch?v=mlhKEy-2bgI" target="_blank" rel="noopener">「바이브코더가 반드시 알아야 할 필수 용어 24가지」 (코드깎는노인)</a> — 그림은 우리 시스템 모양으로 새로 그림</p>
+<p class="ui-src">참고한 자료: 유튜브 <a href="https://www.youtube.com/watch?v=mlhKEy-2bgI" target="_blank" rel="noopener">「바이브코더가 반드시 알아야 할 필수 용어 24가지」 (코드깎는노인)</a> · 브런치 <a href="https://brunch.co.kr/@lovelylucia/153" target="_blank" rel="noopener">「두고두고 써먹는 UI 용어집」</a> · 구글 머티리얼 디자인 · 애플 디자인 가이드의 부품 이름 — 설명과 그림은 우리 말 · 우리 시스템 모양으로 새로 씀</p>
 
 <div class="ui-chips">
   <button type="button" class="ui-cat" tabindex="-1">뼈대</button>
-  <button type="button" data-manjump="ui-hero">히어로<em>Hero</em></button><button type="button" data-manjump="ui-resp">반응형<em>Responsive</em></button><button type="button" data-manjump="ui-card">카드<em>Card</em></button><button type="button" data-manjump="ui-bento">벤토<em>Bento</em></button><button type="button" data-manjump="ui-side">사이드바<em>Sidebar</em></button><button type="button" data-manjump="ui-sticky">스티키 헤더<em>Sticky</em></button><button type="button" data-manjump="ui-split">스플릿<em>Split</em></button>
+  <button type="button" data-manjump="ui-hero">히어로<em>Hero</em></button><button type="button" data-manjump="ui-resp">반응형<em>Responsive</em></button><button type="button" data-manjump="ui-card">카드<em>Card</em></button><button type="button" data-manjump="ui-bento">벤토<em>Bento</em></button><button type="button" data-manjump="ui-side">사이드바<em>Sidebar</em></button><button type="button" data-manjump="ui-sticky">스티키 헤더<em>Sticky</em></button><button type="button" data-manjump="ui-split">스플릿<em>Split</em></button><button type="button" data-manjump="ui-splash">스플래시<em>Splash</em></button>
 </div>
 <div class="ui-chips">
-  <button type="button" class="ui-cat" tabindex="-1">부품</button>
-  <button type="button" data-manjump="ui-tabs">탭<em>Tabs</em></button><button type="button" data-manjump="ui-acc">아코디언<em>Accordion</em></button><button type="button" data-manjump="ui-modal">모달<em>Modal</em></button><button type="button" data-manjump="ui-drawer">드로어<em>Drawer</em></button><button type="button" data-manjump="ui-dd">드롭다운<em>Dropdown</em></button><button type="button" data-manjump="ui-tip">툴팁<em>Tooltip</em></button><button type="button" data-manjump="ui-toast">토스트<em>Toast</em></button><button type="button" data-manjump="ui-car">캐러셀<em>Carousel</em></button><button type="button" data-manjump="ui-skel">스켈레톤<em>Skeleton</em></button>
+  <button type="button" class="ui-cat" tabindex="-1">입력</button>
+  <button type="button" data-manjump="ui-field">입력 칸<em>Text Field</em></button><button type="button" data-manjump="ui-label">레이블<em>Label</em></button><button type="button" data-manjump="ui-ph">플레이스홀더<em>Placeholder</em></button><button type="button" data-manjump="ui-helper">헬퍼 텍스트<em>Helper</em></button><button type="button" data-manjump="ui-err">에러 메시지<em>Validation</em></button><button type="button" data-manjump="ui-search">검색창<em>Search</em></button><button type="button" data-manjump="ui-auto">자동완성<em>Autocomplete</em></button><button type="button" data-manjump="ui-combo">콤보박스<em>ComboBox</em></button><button type="button" data-manjump="ui-ta">텍스트 영역<em>Textarea</em></button><button type="button" data-manjump="ui-num">스피너 컨트롤<em>Number</em></button><button type="button" data-manjump="ui-date">데이트 피커<em>Date Picker</em></button><button type="button" data-manjump="ui-time">타임 피커<em>Time Picker</em></button><button type="button" data-manjump="ui-upload">파일 업로드<em>Upload</em></button>
+</div>
+<div class="ui-chips">
+  <button type="button" class="ui-cat" tabindex="-1">고르기 · 누르기</button>
+  <button type="button" data-manjump="ui-btn">버튼<em>Button</em></button><button type="button" data-manjump="ui-icbtn">아이콘 버튼<em>Icon Button</em></button><button type="button" data-manjump="ui-fab">플로팅 버튼<em>FAB</em></button><button type="button" data-manjump="ui-dd">드롭다운<em>Dropdown</em></button><button type="button" data-manjump="ui-check">체크박스<em>Checkbox</em></button><button type="button" data-manjump="ui-radio">라디오 버튼<em>Radio</em></button><button type="button" data-manjump="ui-toggle">토글 스위치<em>Toggle</em></button><button type="button" data-manjump="ui-chip">칩<em>Chip</em></button><button type="button" data-manjump="ui-seg">세그먼트<em>Segmented</em></button><button type="button" data-manjump="ui-slider">슬라이더<em>Slider</em></button><button type="button" data-manjump="ui-ctx">컨텍스트 메뉴<em>Context Menu</em></button>
+</div>
+<div class="ui-chips">
+  <button type="button" class="ui-cat" tabindex="-1">창 · 겹쳐 뜨는 것</button>
+  <button type="button" data-manjump="ui-modal">모달<em>Modal</em></button><button type="button" data-manjump="ui-confirm">확인 창<em>Confirm</em></button><button type="button" data-manjump="ui-drawer">드로어<em>Drawer</em></button><button type="button" data-manjump="ui-sheet">바텀 시트<em>Bottom Sheet</em></button><button type="button" data-manjump="ui-scrim">스크림 · 딤<em>Scrim</em></button><button type="button" data-manjump="ui-pop">팝오버<em>Popover</em></button><button type="button" data-manjump="ui-tip">툴팁<em>Tooltip</em></button>
+</div>
+<div class="ui-chips">
+  <button type="button" class="ui-cat" tabindex="-1">알림 · 상태 · 안내</button>
+  <button type="button" data-manjump="ui-toast">토스트<em>Toast</em></button><button type="button" data-manjump="ui-snack">스낵바<em>Snackbar</em></button><button type="button" data-manjump="ui-badge">배지<em>Badge</em></button><button type="button" data-manjump="ui-banner">배너<em>Banner</em></button><button type="button" data-manjump="ui-spin">로딩 스피너<em>Spinner</em></button><button type="button" data-manjump="ui-prog">프로그레스 바<em>Progress</em></button><button type="button" data-manjump="ui-skel">스켈레톤<em>Skeleton</em></button><button type="button" data-manjump="ui-empty">빈 화면<em>Empty State</em></button><button type="button" data-manjump="ui-dis">비활성<em>Disabled</em></button><button type="button" data-manjump="ui-focus">포커스<em>Focus</em></button><button type="button" data-manjump="ui-coach">코치마크<em>Coachmark</em></button><button type="button" data-manjump="ui-onb">온보딩<em>Onboarding</em></button>
+</div>
+<div class="ui-chips">
+  <button type="button" class="ui-cat" tabindex="-1">이동</button>
+  <button type="button" data-manjump="ui-navbar">내비게이션 바<em>Tab Bar</em></button><button type="button" data-manjump="ui-hamb">햄버거 메뉴<em>Hamburger</em></button><button type="button" data-manjump="ui-kebab">케밥 · 미트볼<em>Kebab</em></button><button type="button" data-manjump="ui-tabs">탭<em>Tabs</em></button><button type="button" data-manjump="ui-crumb">브레드크럼<em>Breadcrumb</em></button><button type="button" data-manjump="ui-page">페이지네이션<em>Pagination</em></button><button type="button" data-manjump="ui-more">더 보기<em>Load More</em></button><button type="button" data-manjump="ui-steps">스테퍼<em>Stepper</em></button>
+</div>
+<div class="ui-chips">
+  <button type="button" class="ui-cat" tabindex="-1">보여 주기</button>
+  <button type="button" data-manjump="ui-list">리스트<em>List</em></button><button type="button" data-manjump="ui-table">테이블<em>Table</em></button><button type="button" data-manjump="ui-sort">정렬<em>Sort</em></button><button type="button" data-manjump="ui-filter">필터<em>Filter</em></button><button type="button" data-manjump="ui-calv">캘린더 뷰<em>Calendar</em></button><button type="button" data-manjump="ui-avatar">아바타<em>Avatar</em></button><button type="button" data-manjump="ui-acc">아코디언<em>Accordion</em></button><button type="button" data-manjump="ui-car">캐러셀<em>Carousel</em></button><button type="button" data-manjump="ui-sbar">스크롤바<em>Scrollbar</em></button>
 </div>
 <div class="ui-chips">
   <button type="button" class="ui-cat" tabindex="-1">움직임</button>
-  <button type="button" data-manjump="ui-hover">호버<em>Hover</em></button><button type="button" data-manjump="ui-reveal">스크롤 리빌<em>Reveal</em></button><button type="button" data-manjump="ui-stagger">스태거<em>Stagger</em></button><button type="button" data-manjump="ui-trans">트랜지션<em>Transition</em></button><button type="button" data-manjump="ui-glass">글래스모피즘<em>Glass</em></button><button type="button" data-manjump="ui-plx">패럴랙스<em>Parallax</em></button><button type="button" data-manjump="ui-snap">스크롤 스냅<em>Snap</em></button><button type="button" data-manjump="ui-micro">마이크로 인터랙션<em>Micro</em></button>
+  <button type="button" data-manjump="ui-hover">호버<em>Hover</em></button><button type="button" data-manjump="ui-reveal">스크롤 리빌<em>Reveal</em></button><button type="button" data-manjump="ui-stagger">스태거<em>Stagger</em></button><button type="button" data-manjump="ui-trans">트랜지션<em>Transition</em></button><button type="button" data-manjump="ui-glass">글래스모피즘<em>Glass</em></button><button type="button" data-manjump="ui-plx">패럴랙스<em>Parallax</em></button><button type="button" data-manjump="ui-snap">스크롤 스냅<em>Snap</em></button><button type="button" data-manjump="ui-micro">마이크로 인터랙션<em>Micro</em></button><button type="button" data-manjump="ui-dnd">드래그 앤 드롭<em>Drag &amp; Drop</em></button><button type="button" data-manjump="ui-ptr">당겨서 새로고침<em>Pull to Refresh</em></button>
 </div>
 
 <h2>[1] 뼈대 — 화면을 어떻게 나누나 (레이아웃)</h2>
@@ -231,40 +538,277 @@
     <div class="ui-pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg></div></div>
     <span class="ui-tag" style="right:8px;bottom:8px">CTA = 눌러 주길 바라는 단추</span></div></div>
     <div class="ui-tx"><h3>히어로 섹션<small>Hero Section</small></h3><p>들어오자마자 보이는 맨 위 큰 소개 칸.</p><p class="ui-our">우리: 첫 화면 「시작하기」 큰 단추 = CTA</p></div></article>
-
   <article class="ui-c" id="ui-resp"><div class="ui-fig"><div class="ui-dev">
     <div><div class="ui-dv pc"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="ui-mini">PC 3열</div></div>
     <div><div class="ui-dv tb"><i></i><i></i><i></i><i></i></div><div class="ui-mini">태블릿 2열</div></div>
     <div><div class="ui-dv ph"><i></i><i></i><i></i></div><div class="ui-mini">휴대폰 1열</div></div></div></div>
     <div class="ui-tx"><h3>반응형 레이아웃<small>Responsive</small></h3><p>화면 폭에 맞춰 배치가 바뀜.</p><p class="ui-our">우리: 폭 700 아래 = 휴대폰 모양 · 가로로 꽉 차게</p></div></article>
-
   <article class="ui-c" id="ui-card"><div class="ui-fig"><div class="ui-scr"><div class="ui-cards">
     <div class="ui-card"><div class="ic"></div><span class="ui-b d" style="width:70%"></span><span class="ui-b"></span><span class="ui-b" style="width:60%"></span></div>
     <div class="ui-card"><div class="ic"></div><span class="ui-b d" style="width:60%"></span><span class="ui-b"></span><span class="ui-b" style="width:70%"></span></div>
     <div class="ui-card"><div class="ic"></div><span class="ui-b d" style="width:80%"></span><span class="ui-b"></span><span class="ui-b" style="width:50%"></span></div></div></div></div>
     <div class="ui-tx"><h3>카드 레이아웃<small>Card Layout</small></h3><p>같은 모양 상자를 나란히 — 상품 · 글 목록.</p></div></article>
-
   <article class="ui-c" id="ui-bento"><div class="ui-fig"><div class="ui-scr"><div class="ui-bento"><i class="big"></i><i class="wide"></i><i></i><i class="y"></i></div></div></div>
     <div class="ui-tx"><h3>벤토 그리드<small>Bento Grid</small></h3><p>도시락처럼 — 중요한 칸은 크게, 나머지는 작게.</p></div></article>
-
   <article class="ui-c" id="ui-side"><div class="ui-fig"><div class="ui-scr"><div class="ui-side">
     <div class="sb"><span class="ui-b on" style="width:80%"></span><span class="ui-b"></span><span class="ui-b" style="width:70%"></span><span class="ui-b"></span><span class="ui-b" style="width:60%"></span></div>
     <div class="mn"><span class="ui-b d t" style="width:50%"></span><div class="ui-box" style="height:96px;margin-top:8px"></div></div></div></div></div>
     <div class="ui-tx"><h3>사이드바 레이아웃<small>Sidebar</small></h3><p>왼쪽 메뉴 · 오른쪽 작업 칸. 바뀌는 건 오른쪽뿐.</p><p class="ui-our">우리: 첫 화면 왼쪽 ☰ 메뉴 (PC)</p></div></article>
-
   <article class="ui-c" id="ui-sticky"><div class="ui-fig"><div class="ui-scr ui-sticky"><div class="ui-nav"><i></i><i></i><i></i></div>
     <div class="flow"><div class="ui-box"></div><div class="ui-box"></div><div class="ui-box"></div><div class="ui-box"></div><div class="ui-box"></div></div>
     <span class="ui-tag" style="right:8px;top:30px">내려도 그대로</span></div></div>
     <div class="ui-tx"><h3>스티키 헤더<small>Sticky Header</small></h3><p>아래로 내려도 맨 위에 붙어 있는 머리줄.</p><p class="ui-our">우리: 모든 화면의 초록 머리줄</p></div></article>
-
   <article class="ui-c" id="ui-split"><div class="ui-fig"><div class="ui-scr"><div class="ui-split">
     <div class="ui-pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg></div>
     <div class="tx"><span class="ui-b d t" style="width:80%"></span><span class="ui-b"></span><span class="ui-b" style="width:85%"></span><span class="ui-b" style="width:60%"></span></div></div></div></div>
     <div class="ui-tx"><h3>스플릿 레이아웃<small>Split</small></h3><p>그림과 글을 좌우 반반. 휴대폰에선 위아래로.</p></div></article>
+  <article class="ui-c" id="ui-splash"><div class="ui-fig"><div class="ui-ph"><div class="bar"></div><div class="ui-col" style="padding:8px"><span class="ui-b d"></span><span class="ui-b"></span><div class="ui-box" style="height:40px"></div><span class="ui-b" style="width:70%"></span></div>
+    <div class="ui-splash"><i></i>사유원</div></div></div>
+    <div class="ui-tx"><h3>스플래시 스크린<small>Splash Screen</small></h3><p>앱을 켤 때 잠깐 먼저 뜨는 로고 화면. 준비가 끝나면 본 화면으로.</p></div></article>
 </div>
 
-<h2>[2] 부품 — 누르고 고르는 것 (컴포넌트)</h2>
+<h2>[2] 입력 — 글자 · 숫자 · 날짜를 넣는 칸</h2>
 <div class="ui-grid">
+  <article class="ui-c" id="ui-field"><div class="ui-fig"><div class="ui-scr"><div class="ui-col">
+    <div class="ui-in">홍길동</div><div class="ui-in foc"><span class="ui-type">010-1234</span><span class="ui-caret"></span></div><div class="ui-in ph">비어 있는 칸</div></div>
+    <span class="ui-tag" style="right:8px;bottom:8px">초록 테두리 = 지금 치는 칸</span></div></div>
+    <div class="ui-tx"><h3>입력 칸<small>Text Field · Input</small></h3><p>글자를 치는 네모 칸. 누르면 테두리가 바뀌고 깜빡이는 커서가 생김.</p><p class="ui-our">우리: 모든 화면의 글자 칸 (높이 34 로 통일)</p></div></article>
+
+  <article class="ui-c" id="ui-label"><div class="ui-fig"><div class="ui-scr"><div class="ui-col">
+    <span class="ui-lb">예약자 이름 <b>*</b></span><div class="ui-in">홍길동</div>
+    <span class="ui-lb" style="margin-top:6px">방문 인원</span><div class="ui-in">24</div></div>
+    <span class="ui-tag" style="right:8px;top:12px">← 레이블</span></div></div>
+    <div class="ui-tx"><h3>레이블<small>Label</small></h3><p>칸 · 단추 위에 붙은 이름표. 「이 칸에 무엇을 넣는지」 알려 줌.</p><p class="ui-our">우리: 칸 위의 칸 이름 · 꼭 넣는 칸은 *</p></div></article>
+
+  <article class="ui-c" id="ui-ph"><div class="ui-fig"><div class="ui-scr"><div class="ui-col">
+    <span class="ui-lb">연락처</span><input class="ui-in" type="text" placeholder="010-0000-0000" aria-label="플레이스홀더 해 보기" data-notrim>
+    <span class="ui-lb" style="margin-top:6px">찾기</span><input class="ui-in" type="text" placeholder="단체명 · 연락처로 찾기" aria-label="플레이스홀더 해 보기 2" data-notrim></div>
+    <span class="ui-tag" style="right:8px;top:8px">글자를 치면 사라짐</span></div></div>
+    <div class="ui-tx"><h3>플레이스홀더<small>Placeholder</small></h3><p>빈 칸 안에 흐리게 보이는 예시 글. 치기 시작하면 사라짐. 칸에 직접 쳐 보세요.</p><p class="ui-our">우리: 전화번호 칸의 「010-0000-0000」</p><p class="ui-say">이름표(레이블) 대신 쓰면 치는 순간 무슨 칸인지 잊으니 함께 씀</p></div></article>
+
+  <article class="ui-c" id="ui-helper"><div class="ui-fig"><div class="ui-scr"><div class="ui-col">
+    <span class="ui-lb">비밀번호</span><div class="ui-in">••••••</div><span class="ui-hp">영문 · 숫자 섞어 8자 이상</span></div>
+    <span class="ui-tag" style="right:8px;top:72px">헬퍼 텍스트</span></div></div>
+    <div class="ui-tx"><h3>헬퍼 텍스트<small>Helper Text</small></h3><p>칸 아래 작은 회색 안내 글. 어떻게 넣어야 하는지 미리 알려 줌.</p><p class="ui-our">우리: 칸 아래 안내 줄은 안 쓰고 제목 옆 「?」 말풍선으로</p></div></article>
+
+  <article class="ui-c" id="ui-err"><div class="ui-fig"><div class="ui-scr"><div class="ui-col">
+    <span class="ui-lb">이메일 <b>*</b></span><div class="ui-in bad">sayuwon@</div>
+    <span class="ui-et"><svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>이메일 형식이 아닙니다</span>
+    <span class="ui-lb" style="margin-top:4px">연락처</span><div class="ui-in ok">010-1234-5678<span class="tail" style="color:var(--green-51)"><svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span></div></div></div></div>
+    <div class="ui-tx"><h3>에러 메시지 · 유효성 검사<small>Validation</small></h3><p>잘못 넣으면 칸이 빨개지고 무엇이 틀렸는지 바로 아래에 알려 줌. 맞으면 초록 ✓.</p><p class="ui-our">우리: 꼭 넣는 칸을 비우고 저장하면 막히는 글</p></div></article>
+
+  <article class="ui-c" id="ui-search"><div class="ui-fig"><div class="ui-scr"><div class="ui-col">
+    <div class="ui-in foc"><svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--muted)"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>사유원 단체<span class="ui-caret" style="margin-left:0"></span><span class="tail">✕</span></div>
+    <div class="ui-li" style="padding:5px 2px"><div><span class="ui-b d" style="width:70%"></span></div></div><div class="ui-li" style="padding:5px 2px"><div><span class="ui-b d" style="width:55%"></span></div></div><div class="ui-li" style="padding:5px 2px;border:0"><div><span class="ui-b d" style="width:62%"></span></div></div></div></div></div>
+    <div class="ui-tx"><h3>검색창<small>Search Bar</small></h3><p>돋보기가 붙은 찾기 칸. 오른쪽 ✕ 로 한 번에 지움.</p><p class="ui-our">우리: 단체 첫 화면의 찾기 칸</p></div></article>
+
+  <article class="ui-c" id="ui-auto"><div class="ui-fig"><div class="ui-scr"><div class="ui-col" style="gap:0">
+    <div class="ui-in foc">김사<span class="ui-caret" style="margin-left:0"></span></div>
+    <ul class="ui-ls"><li class="on"><mark>김사</mark>랑</li><li><mark>김사</mark>원</li><li><mark>김사</mark>무엘</li></ul></div></div></div>
+    <div class="ui-tx"><h3>자동완성<small>Autocomplete</small></h3><p>몇 글자만 쳐도 맞는 것을 아래에 띄워 줌. 골라서 끝.</p><p class="ui-our">우리: 근무일정표 이름 칸 — 치면 멤버 이름이 뜸</p></div></article>
+
+  <article class="ui-c" id="ui-combo"><div class="ui-fig"><div class="ui-scr"><div class="ui-col" style="gap:0">
+    <div class="ui-in foc">우산<span class="ui-caret" style="margin-left:0"></span><span class="tail"><svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></div>
+    <ul class="ui-ls"><li class="on">우산</li><li>지갑</li><li style="color:var(--muted)">없으면 직접 쓰기</li></ul></div></div></div>
+    <div class="ui-tx"><h3>콤보박스<small>ComboBox</small></h3><p>드롭다운 + 입력 칸. 목록에서 고르거나, 없으면 직접 씀.</p><p class="ui-our">우리: 운영보조(분실물 · 사고) 일부 칸</p></div></article>
+
+  <article class="ui-c" id="ui-ta"><div class="ui-fig"><div class="ui-scr"><div class="ui-col">
+    <span class="ui-lb">예약 메모</span><div class="ui-ta"><span class="ui-b d" style="width:85%"></span><span class="ui-b d" style="width:92%"></span><span class="ui-b d" style="width:50%"></span></div></div>
+    <span class="ui-tag" style="right:8px;bottom:8px">↘ 끌어서 크기 조절</span></div></div>
+    <div class="ui-tx"><h3>텍스트 영역<small>Textarea</small></h3><p>여러 줄을 쓰는 큰 입력 칸. 메모 · 요청 사항.</p><p class="ui-our">우리: 긴 메모 칸 — 3줄이 넘으면 「자세히 ▾」</p></div></article>
+
+  <article class="ui-c" id="ui-num"><div class="ui-fig"><div class="ui-scr"><div class="ui-mid" style="gap:14px">
+    <div><div class="ui-num"><i>−</i><b><span></span></b><i>+</i></div><div class="ui-cap">스테퍼 (휴대폰)</div></div>
+    <div><div class="ui-spinin"><span>24</span><em><i>▲</i><i>▼</i></em></div><div class="ui-cap">스피너 컨트롤 (PC)</div></div></div></div></div>
+    <div class="ui-tx"><h3>스피너 컨트롤 · 스테퍼<small>Spinner Control · Stepper</small></h3><p>숫자를 ＋ − 나 ▲▼ 로 한 칸씩 올리고 내림. 인원 · 수량.</p><p class="ui-our">우리: 견적서 「인원」 칸</p><p class="ui-say">「스테퍼」는 진행 단계 표시를 뜻하기도 함 → 이동의 「스테퍼」</p></div></article>
+
+  <article class="ui-c" id="ui-date"><div class="ui-fig"><div class="ui-scr" style="padding-top:6px;box-sizing:border-box">
+    <div class="ui-dateb"><div class="ui-in foc" style="height:24px;font-size:var(--fs-12)">2026-12-18 (금)</div></div>
+    <div class="ui-cal"><div class="hd"><span>‹</span>2026년 12월<span>›</span></div><div class="gd"><i class="w s">일</i><i class="w">월</i><i class="w">화</i><i class="w">수</i><i class="w">목</i><i class="w">금</i><i class="w">토</i><i class="s">13</i><i>14</i><i class="td">15</i><i>16</i><i>17</i><i class="on">18</i><i>19</i><i class="s">20</i><i>21</i><i>22</i><i>23</i><i>24</i><i class="s">25</i><i>26</i></div></div></div></div>
+    <div class="ui-tx"><h3>데이트 피커<small>Date Picker</small></h3><p>날짜를 치지 않고 달력에서 눌러 고름.</p><p class="ui-our">우리: 방문일 칸 — 누르면 달력 · 다시 누르면 직접 입력</p></div></article>
+
+  <article class="ui-c" id="ui-time"><div class="ui-fig"><div class="ui-scr"><div class="ui-mid" style="flex-direction:row;gap:18px">
+    <div><div class="ui-row"><span class="ui-sel">14시<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span><span class="ui-sel">30분<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></div><div class="ui-cap">고르기 칸</div></div>
+    <div><div class="ui-wheel"><div><ul><li>13</li><li>14</li><li>15</li><li>16</li></ul></div><div><ul><li>20</li><li>30</li><li>40</li><li>50</li></ul></div></div><div class="ui-cap">휠 (휴대폰)</div></div></div></div></div>
+    <div class="ui-tx"><h3>타임 피커<small>Time Picker</small></h3><p>시 · 분을 골라 시각을 넣음. 휴대폰은 돌리는 바퀴 모양도.</p><p class="ui-our">우리: 시각 칸 [00시 ▾] [00분 ▾]</p></div></article>
+
+  <article class="ui-c" id="ui-upload"><div class="ui-fig"><div class="ui-scr" style="padding:12px;box-sizing:border-box">
+    <div class="ui-drop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>여기에 끌어 놓거나 눌러서 고르기</div>
+    <span class="ui-file"><svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/></svg>견적서.pdf</span></div></div>
+    <div class="ui-tx"><h3>파일 업로드<small>File Upload · Dropzone</small></h3><p>파일을 끌어다 놓거나 눌러서 골라 올리는 칸.</p><p class="ui-our">우리: 예약 메모의 클립 단추 · 사진 붙여넣기</p></div></article>
+</div>
+
+<h2>[3] 고르기 · 누르기 — 단추와 선택</h2>
+<div class="ui-grid">
+  <article class="ui-c" id="ui-btn"><div class="ui-fig"><div class="ui-scr"><div class="ui-mid" style="flex-direction:row;gap:10px;flex-wrap:wrap">
+    <div><span class="ui-bt p">저장</span><div class="ui-cap">주 버튼</div></div><div><span class="ui-bt">취소</span><div class="ui-cap">보조 버튼</div></div><div><span class="ui-bt t">자세히</span><div class="ui-cap">텍스트 버튼</div></div><div><span class="ui-bt sm">수정</span><div class="ui-cap">작은 버튼</div></div></div></div></div>
+    <div class="ui-tx"><h3>버튼 — 주 · 보조<small>Primary · Secondary Button</small></h3><p>가장 중요한 하나만 진하게(주 버튼), 나머지는 옅게(보조).</p><p class="ui-our">우리: 중요한 단추 하나만 초록 · 나머지 흰색 · 크기는 보통 · 작은 · 큰 세 가지</p></div></article>
+
+  <article class="ui-c" id="ui-icbtn"><div class="ui-fig"><div class="ui-scr"><div class="ui-mid" style="flex-direction:row;gap:16px">
+    <div><span class="ic-btn" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.6-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></span><div class="ui-cap">첨부</div></div>
+    <div><span class="ic-btn" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></span><div class="ui-cap">휴지통</div></div>
+    <div><span class="ic-btn ic-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span><div class="ui-cap">열기</div></div></div></div></div>
+    <div class="ui-tx"><h3>아이콘 버튼<small>Icon Button</small></h3><p>글자 없이 그림만 있는 단추. 무엇인지는 마우스를 올리면 말풍선으로.</p><p class="ui-our">우리: 클립 · 휴지통 · ↗ 열기 (이모지 말고 선 그림)</p></div></article>
+
+  <article class="ui-c" id="ui-fab"><div class="ui-fig"><div class="ui-scr"><div class="ui-nav"><i></i><i></i></div><div class="ui-pad"><span class="ui-b d" style="width:50%"></span><span class="ui-b"></span><span class="ui-b" style="width:80%"></span><span class="ui-b"></span><span class="ui-b" style="width:60%"></span><span class="ui-b" style="width:75%"></span></div>
+    <span class="ui-fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></div></div>
+    <div class="ui-tx"><h3>플로팅 액션 버튼<small>FAB</small></h3><p>화면 구석에 둥둥 떠 있는 동그란 단추. 스크롤해도 그 자리 — 가장 자주 하는 일 하나(새로 쓰기).</p></div></article>
+
+  <article class="ui-c" id="ui-dd"><div class="ui-fig"><div class="ui-scr"><div class="ui-dd">
+    <div class="bt">최신순<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
+    <ul><li class="on">최신순</li><li>인기순</li><li>이름순</li></ul></div></div></div>
+    <div class="ui-tx"><h3>드롭다운<small>Dropdown</small></h3><p>단추 아래로 고를 목록이 펼쳐짐.</p><p class="ui-our">우리: 고르기 칸 공통 모양 sy-sel</p></div></article>
+
+  <article class="ui-c" id="ui-check"><div class="ui-fig"><div class="ui-scr"><div class="ui-col">
+    <label class="ui-opt"><input type="checkbox" checked>김담당</label><label class="ui-opt"><input type="checkbox" checked>이담당</label><label class="ui-opt"><input type="checkbox">박담당</label><label class="ui-opt"><input type="checkbox">최담당</label></div></div></div>
+    <div class="ui-tx"><h3>체크박스<small>Checkbox</small></h3><p>네모 칸 — 여러 개를 함께 고를 수 있음. 눌러 보세요.</p><p class="ui-our">우리: 담당 여러 명 고르기</p></div></article>
+
+  <article class="ui-c" id="ui-radio"><div class="ui-fig"><div class="ui-scr"><div class="ui-col">
+    <label class="ui-opt"><input type="radio" name="uiRd" checked>무료 단독</label><label class="ui-opt"><input type="radio" name="uiRd">일행 있음</label><label class="ui-opt"><input type="radio" name="uiRd">아직 모름</label></div></div></div>
+    <div class="ui-tx"><h3>라디오 버튼<small>Radio Button</small></h3><p>동그라미 — 여럿 중 딱 하나만. 하나를 고르면 다른 것은 풀림.</p><p class="ui-our">우리: 무료입장 명부 「무료 단독 · 일행 있음」</p></div></article>
+
+  <article class="ui-c" id="ui-toggle"><div class="ui-fig"><div class="ui-scr"><div class="ui-col">
+    <label class="ui-tg">입금 확인 알림<input type="checkbox" checked><i></i></label><label class="ui-tg">메모 확인 알림<input type="checkbox"><i></i></label><label class="ui-tg">다음날 준비 알림<input type="checkbox" checked><i></i></label></div></div></div>
+    <div class="ui-tx"><h3>토글 스위치<small>Toggle · Switch</small></h3><p>켜기 · 끄기 둘 중 하나. 누르는 즉시 바뀜. 눌러 보세요.</p><p class="ui-our">우리: 알림 켜기 · 끄기</p></div></article>
+
+  <article class="ui-c" id="ui-chip"><div class="ui-fig"><div class="ui-scr"><div class="ui-col">
+    <div class="ui-chipw"><label class="ui-chip"><input type="checkbox" checked><span>개인</span></label><label class="ui-chip"><input type="checkbox"><span>단체</span></label><label class="ui-chip"><input type="checkbox"><span>대관</span></label><label class="ui-chip"><input type="checkbox" checked><span>전화</span></label><label class="ui-chip"><input type="checkbox"><span>네이버</span></label></div>
+    <div class="ui-chipw" style="margin-top:8px"><span class="ui-tagx">#가족<i>✕</i></span><span class="ui-tagx">#재방문<i>✕</i></span></div></div></div></div>
+    <div class="ui-tx"><h3>칩<small>Chip</small></h3><p>알약 모양 작은 단추 — 구분 · 걸러 보기 · 태그. 눌러서 켜고 끔, ✕ 로 뺌.</p><p class="ui-our">우리: 개인고객 구분 · 채널 이름표</p></div></article>
+
+  <article class="ui-c" id="ui-seg"><div class="ui-fig"><div class="ui-scr"><div class="ui-mid">
+    <div class="ui-seg"><input type="radio" name="uiSg" id="uiSg1" checked><input type="radio" name="uiSg" id="uiSg2"><input type="radio" name="uiSg" id="uiSg3"><label for="uiSg1">표</label><label for="uiSg2">캘린더</label><label for="uiSg3">지도</label></div></div></div></div>
+    <div class="ui-tx"><h3>세그먼트 컨트롤<small>Segmented Control</small></h3><p>붙어 있는 단추 묶음에서 하나 고르기 — 보기 방식 바꾸기. 눌러 보세요.</p><p class="ui-our">우리: 단체 예약 목록 「몽몽마방 · 대관」</p></div></article>
+
+  <article class="ui-c" id="ui-slider"><div class="ui-fig"><div class="ui-scr"><div class="ui-col" style="padding-top:34px">
+    <span class="ui-lb">글자 크기</span><input class="ui-rng" type="range" min="80" max="140" value="100" aria-label="슬라이더 해 보기"><div class="ui-rng-l"><span>가</span><span style="font-size:var(--fs-15)">가</span></div></div></div></div>
+    <div class="ui-tx"><h3>슬라이더<small>Slider</small></h3><p>막대 위 동그라미를 끌어 정도를 정함 — 크기 · 소리 · 가격 범위. 끌어 보세요.</p><p class="ui-our">우리: 머리줄 「글자 크기」</p></div></article>
+
+  <article class="ui-c" id="ui-ctx"><div class="ui-fig"><div class="ui-scr"><div class="ui-pad"><div class="ui-li"><div><span class="ui-b d" style="width:60%"></span></div></div><div class="ui-li" style="background:var(--green-96)"><div><span class="ui-b d" style="width:45%"></span></div></div><div class="ui-li"><div><span class="ui-b d" style="width:70%"></span></div></div></div>
+    <span class="ui-mouse" aria-hidden="true"></span>
+    <div class="ui-ctx"><div class="on">복사</div><div>이름 바꾸기</div><hr><div style="color:var(--red-48)">삭제</div></div></div></div>
+    <div class="ui-tx"><h3>컨텍스트 메뉴<small>Context Menu</small></h3><p>오른쪽 클릭(휴대폰은 길게 누르기)하면 그 자리에 뜨는 메뉴.</p></div></article>
+</div>
+
+<h2>[4] 창 · 겹쳐 뜨는 것 — 화면 위에 올라오는 칸</h2>
+<div class="ui-grid">
+  <article class="ui-c" id="ui-modal"><div class="ui-fig"><div class="ui-scr"><div style="padding:10px"><span class="ui-b d t" style="width:40%"></span><span class="ui-b"></span><span class="ui-b"></span><span class="ui-b" style="width:70%"></span></div>
+    <div class="ui-ov"><div class="ui-dlg"><span class="x">✕</span><span class="ui-b d" style="width:55%"></span><span class="ui-b" style="width:85%"></span><div class="bt"><i></i></div></div></div>
+    <span class="ui-tag" style="left:8px;bottom:8px">오버레이 (뒤를 어둡게)</span></div></div>
+    <div class="ui-tx"><h3>모달 · 다이얼로그<small>Modal</small></h3><p>가운데 창을 띄워 이것부터 처리하게 함.</p><p class="ui-our">우리: 모든 창 · 오른쪽 위 × 로 닫기</p></div></article>
+
+  <article class="ui-c" id="ui-confirm"><div class="ui-fig"><div class="ui-scr"><div style="padding:10px"><span class="ui-b d t" style="width:40%"></span><span class="ui-b"></span><span class="ui-b" style="width:70%"></span></div>
+    <div class="ui-ov"><div class="ui-dlg" style="width:70%"><div class="q">이 예약을 삭제할까요?</div><span class="ui-b" style="width:85%"></span><div class="bt2"><span class="ui-bt sm">취소</span><span class="ui-bt sm p">삭제</span></div></div></div></div></div>
+    <div class="ui-tx"><h3>확인 창 · 얼럿<small>Confirm · Alert Dialog</small></h3><p>되돌리기 어려운 일 앞에서 「정말요?」를 묻는 작은 창. 답하기 전엔 다른 것을 못 누름.</p><p class="ui-our">우리: 「삭제 / 취소」 확인 창</p></div></article>
+
+  <article class="ui-c" id="ui-drawer"><div class="ui-fig"><div class="ui-scr ui-drw"><div style="padding:10px"><span class="ui-b d t" style="width:40%"></span><span class="ui-b"></span><span class="ui-b"></span><span class="ui-b" style="width:70%"></span><span class="ui-b"></span></div>
+    <div class="ov"></div><div class="pn"><div class="hd"></div><span class="ui-b"></span><span class="ui-b" style="width:70%"></span><span class="ui-b"></span></div></div></div>
+    <div class="ui-tx"><h3>드로어<small>Drawer</small></h3><p>옆에서 서랍처럼 밀려 나오는 칸.</p><p class="ui-our">우리: 지금 보고 있는 이 매뉴얼 창</p></div></article>
+
+  <article class="ui-c" id="ui-sheet"><div class="ui-fig"><div class="ui-phs">
+    <div><div class="ui-ph"><div class="bar"></div><div style="padding:6px"><span class="ui-b d"></span><span class="ui-b"></span><span class="ui-b" style="width:70%"></span></div><div class="ui-dim"></div><div class="ui-bs"><span class="ui-b d" style="width:60%"></span><span class="ui-b"></span><span class="ui-b g" style="height:12px;margin-top:6px"></span></div></div><div class="ui-mini">바텀 시트</div></div>
+    <div><div class="ui-ph"><div class="bar"></div><div style="padding:6px"><span class="ui-b d"></span><span class="ui-b"></span><span class="ui-b" style="width:70%"></span></div><div class="ui-dim d2"></div><div class="ui-ss"><span class="ui-b d"></span><span class="ui-b"></span><span class="ui-b"></span></div></div><div class="ui-mini">사이드 시트</div></div></div></div>
+    <div class="ui-tx"><h3>바텀 시트 · 사이드 시트<small>Bottom · Side Sheet</small></h3><p>아래에서(바텀) 또는 옆에서(사이드) 올라오는 판. 휴대폰에서 고르기 · 짧은 일.</p><p class="ui-our">우리: 고객 견적 요청 화면(고객 휴대폰) — 아래에서 올라오는 창</p></div></article>
+
+  <article class="ui-c" id="ui-scrim"><div class="ui-fig"><div class="ui-scr"><div style="padding:10px"><span class="ui-b d t" style="width:40%"></span><span class="ui-b"></span><span class="ui-b"></span><span class="ui-b" style="width:70%"></span><span class="ui-b"></span></div>
+    <div class="ui-scrim"></div><div class="pn"><span class="ui-b g t"></span><span class="ui-b"></span><span class="ui-b" style="width:70%"></span></div>
+    <span class="ui-tag" style="left:8px;bottom:8px">스크림 = 뒤를 덮는 반투명 막</span></div></div>
+    <div class="ui-tx"><h3>스크림 · 딤<small>Scrim · Dim</small></h3><p>창 · 드로어 뒤에 까는 어두운 반투명 막. 「지금은 앞의 것만」이라는 표시이고, 누르면 닫히기도 함.</p><p class="ui-our">우리: 이 매뉴얼 창 바깥의 어두운 곳 — 누르면 닫힘</p></div></article>
+
+  <article class="ui-c" id="ui-pop"><div class="ui-fig"><div class="ui-scr"><div class="ui-popw">
+    <div class="ui-pop"><b>근무 집계 세는 법</b><span class="ui-b" style="width:90%"></span><span class="ui-b" style="width:70%"></span><div class="bt2"><span class="ui-bt sm">닫기</span></div></div>
+    <span class="ui-q">?</span></div></div></div>
+    <div class="ui-tx"><h3>팝오버<small>Popover</small></h3><p>눌렀을 때 그 옆에 붙어 뜨는 작은 상자. 툴팁보다 크고, 안에 단추도 둠 · 누를 때까지 그대로.</p><p class="ui-our">우리: 제목 옆 「?」 를 누르면 붙어 있는 설명</p></div></article>
+
+  <article class="ui-c" id="ui-tip"><div class="ui-fig"><div class="ui-scr"><div class="ui-tipw">
+    <div class="ui-tipb"><span class="tip">휴지통 열기</span><span class="ic-btn" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></span></div>
+    <span class="ic-btn" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.6-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></span></div></div></div>
+    <div class="ui-tx"><h3>툴팁<small>Tooltip</small></h3><p>마우스를 올리면 뜨는 작은 말풍선.</p><p class="ui-our">우리: 그림 단추(클립 · 휴지통)에 올리면 뜨는 말</p></div></article>
+</div>
+
+<h2>[5] 알림 · 상태 · 안내 — 지금 어떤 상태인지 알려 줌</h2>
+<div class="ui-grid">
+  <article class="ui-c" id="ui-toast"><div class="ui-fig"><div class="ui-scr"><div style="padding:10px"><span class="ui-b d t" style="width:40%"></span><span class="ui-b"></span><span class="ui-b" style="width:70%"></span></div>
+    <div class="ui-toast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>저장되었습니다</div></div></div>
+    <div class="ui-tx"><h3>토스트<small>Toast</small></h3><p>아래에 잠깐 떴다가 저절로 사라지는 알림. 누를 단추가 없음.</p><p class="ui-our">우리: 저장 뒤 「저장됨」 알림</p></div></article>
+
+  <article class="ui-c" id="ui-snack"><div class="ui-fig"><div class="ui-scr"><div style="padding:10px"><span class="ui-b d t" style="width:40%"></span><span class="ui-b"></span><span class="ui-b" style="width:70%"></span></div>
+    <div class="ui-snack">메모 1건을 지웠습니다<b>되돌리기</b></div></div></div>
+    <div class="ui-tx"><h3>스낵바<small>Snackbar</small></h3><p>토스트처럼 잠깐 뜨지만 「되돌리기 · 다시 시도」 같은 누를 단추가 붙어 있음.</p></div></article>
+
+  <article class="ui-c" id="ui-badge"><div class="ui-fig"><div class="ui-scr"><div class="ui-mid" style="flex-direction:row;gap:16px">
+    <div><span class="ui-bdw"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span class="ui-bd">3</span></span><div class="ui-cap">숫자 배지</div></div>
+    <div><span class="ui-bdw"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="ui-bd dot"></span></span><div class="ui-cap">점 배지</div></div>
+    <div><span class="ui-pill">나의 할일<i>과업 5</i></span><div class="ui-cap">우리 머리줄</div></div></div></div></div>
+    <div class="ui-tx"><h3>배지<small>Badge</small></h3><p>그림 · 단추 귀퉁이의 작은 숫자 · 점. 「새것이 몇 개 있다」.</p><p class="ui-our">우리: 머리줄 「나의 할일」 옆 「과업 n」</p></div></article>
+
+  <article class="ui-c" id="ui-banner"><div class="ui-fig"><div class="ui-scr"><div class="ui-nav"><i></i><i></i></div>
+    <div class="ui-bnr"><svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3zM12 10v4M12 17h.01"/></svg>오늘 18시 점검 예정<span class="x">✕</span></div>
+    <div class="ui-pad"><span class="ui-b d t" style="width:40%"></span><span class="ui-b"></span><span class="ui-b" style="width:70%"></span></div></div></div>
+    <div class="ui-tx"><h3>배너 · 알림 띠<small>Banner · Alert</small></h3><p>화면 맨 위에 가로로 길게 깔리는 안내. 내가 닫을 때까지 남아 있음(토스트와 다름).</p></div></article>
+
+  <article class="ui-c" id="ui-spin"><div class="ui-fig"><div class="ui-scr"><div class="ui-mid" style="flex-direction:row;gap:30px">
+    <div class="ui-mid" style="padding:0"><div class="ui-spn"></div><div class="ui-cap">돌아가는 원</div></div>
+    <div class="ui-mid" style="padding:0"><div class="ui-dots3"><i></i><i></i><i></i></div><div class="ui-cap">통통 점</div></div></div></div></div>
+    <div class="ui-tx"><h3>로딩 스피너<small>Loading Spinner</small></h3><p>「기다려 주세요」 — 빙글빙글 도는 표시. 얼마나 남았는지는 모를 때.</p><p class="ui-say">뺑글이 · 로더라고도 부르지만 정식 이름은 스피너</p></div></article>
+
+  <article class="ui-c" id="ui-prog"><div class="ui-fig"><div class="ui-scr"><div class="ui-col" style="padding-top:28px;gap:10px">
+    <div class="ui-prgt"><span>사진 올리는 중</span><span>3 / 4</span></div><div class="ui-prg"><i></i></div>
+    <div class="ui-prgt" style="margin-top:8px"><span>얼마나 남았는지 모를 때</span></div><div class="ui-prg ind"><i></i></div></div></div></div>
+    <div class="ui-tx"><h3>프로그레스 바<small>Progress Bar</small></h3><p>얼마나 됐는지 막대로 차오름. 남은 양을 모르면 왔다 갔다 흐름.</p></div></article>
+
+  <article class="ui-c" id="ui-skel"><div class="ui-fig"><div class="ui-scr ui-skel"><div class="sy-skel" aria-hidden="true">
+    <div class="sy-skel-card"><span class="sy-skel-b lg" style="width:40%"></span><span class="sy-skel-b" style="width:80%"></span><span class="sy-skel-b" style="width:55%"></span></div>
+    <div class="sy-skel-card"><span class="sy-skel-b lg" style="width:50%"></span><span class="sy-skel-b" style="width:70%"></span><span class="sy-skel-b" style="width:60%"></span></div>
+    <div class="sy-skel-card"><span class="sy-skel-b lg" style="width:35%"></span><span class="sy-skel-b" style="width:75%"></span><span class="sy-skel-b" style="width:50%"></span></div>
+    <div class="sy-skel-card"><span class="sy-skel-b lg" style="width:45%"></span><span class="sy-skel-b" style="width:65%"></span><span class="sy-skel-b" style="width:58%"></span></div></div></div></div>
+    <div class="ui-tx"><h3>스켈레톤 로딩<small>Skeleton</small></h3><p>불러오는 동안 빈 화면 대신 회색 윤곽.</p><p class="ui-our">우리: 서버에서 받는 동안의 회색 덩어리 (SY.skel)</p></div></article>
+
+  <article class="ui-c" id="ui-empty"><div class="ui-fig"><div class="ui-scr"><div class="ui-mid ui-empty">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h5l2 3h4l2-3h5"/><path d="M5.5 5h13L21 12v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6z"/></svg><b>오늘 할 일이 없습니다</b><span class="ui-bt sm p">＋ 새로 만들기</span></div></div></div>
+    <div class="ui-tx"><h3>빈 화면<small>Empty State</small></h3><p>보여 줄 것이 없을 때의 화면. 비었다는 것과 다음에 할 일을 알려 줌.</p><p class="ui-our">우리: 목록의 「…이 없습니다」 글</p></div></article>
+
+  <article class="ui-c" id="ui-dis"><div class="ui-fig"><div class="ui-scr"><div class="ui-mid" style="flex-direction:row;gap:22px">
+    <div><span class="ui-bt p">저장</span><div class="ui-cap">누를 수 있음</div></div>
+    <div><span class="ui-bt off ui-no">저장<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="m6.5 6.5 11 11"/></svg></span><div class="ui-cap">비활성</div></div></div></div></div>
+    <div class="ui-tx"><h3>비활성<small>Disabled</small></h3><p>지금은 못 누르는 상태 — 흐리게 보이고 마우스가 금지 표시로.</p><p class="ui-our">우리: 남이 담당인 예약의 막힌 칸 · 단추</p></div></article>
+
+  <article class="ui-c" id="ui-focus"><div class="ui-fig"><div class="ui-scr"><div class="ui-col ui-fa">
+    <span class="ui-lb">이름</span><div class="ui-in">홍길동</div><span class="ui-lb">연락처</span><div class="ui-in">010-1234-5678</div></div>
+    <span class="ui-key" style="position:absolute;right:10px;top:10px">Tab</span></div></div>
+    <div class="ui-tx"><h3>포커스<small>Focus</small></h3><p>지금 키보드가 가리키는 곳. Tab 키로 옮기면 테두리가 따라감.</p><p class="ui-our">우리: 키보드로 옮기면 초록 테두리</p></div></article>
+
+  <article class="ui-c" id="ui-coach"><div class="ui-fig"><div class="ui-scr"><div class="ui-nav"><i></i><i></i></div><div class="ui-pad"><span class="ui-b d t" style="width:40%"></span><span class="ui-b"></span><span class="ui-b" style="width:70%"></span></div>
+    <span class="ui-bt sm p" style="position:absolute;right:12px;top:30px;height:28px">＋ 추가</span><div class="ui-coach"></div>
+    <div class="ui-coachb">새 예약은 여기서 만들어요<div class="ft"><span>1 / 3</span><span class="ui-bt sm p">다음</span></div></div></div></div>
+    <div class="ui-tx"><h3>코치마크<small>Coachmark</small></h3><p>처음 쓰는 사람에게 화면의 한 곳만 밝게 비추고 「여기를 누르세요」 하고 차례로 짚어 줌.</p></div></article>
+
+  <article class="ui-c" id="ui-onb"><div class="ui-fig"><div class="ui-ph" style="width:118px"><div class="bar"></div>
+    <div style="overflow:hidden"><div class="ui-onb"><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg><span class="ui-b d" style="width:60%"></span></div><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/></svg><span class="ui-b d" style="width:60%"></span></div><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="ui-b d" style="width:60%"></span></div></div></div>
+    <div class="ui-onbd"><i></i><i></i><i></i></div><div style="text-align:center;margin-top:5px"><span class="ui-bt sm p" style="height:20px">다음</span></div></div></div>
+    <div class="ui-tx"><h3>온보딩 · 워크스루<small>Onboarding · Walkthrough</small></h3><p>처음 켰을 때 몇 장으로 넘기며 쓰는 법을 소개. 코치마크도 이 가운데 하나.</p></div></article>
+</div>
+
+<h2>[6] 이동 — 다른 화면으로 가는 길 (내비게이션)</h2>
+<div class="ui-grid">
+  <article class="ui-c" id="ui-navbar"><div class="ui-fig"><div class="ui-ph" style="width:118px"><div class="bar"></div><div style="padding:6px"><span class="ui-b d" style="width:60%"></span><div class="ui-box" style="height:44px;margin-top:6px"></div><span class="ui-b"></span></div>
+    <div class="ui-tbar"><span class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 3l9 8v10H3z"/></svg>홈</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>찾기</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18"/></svg>예약</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>나</span></div></div></div>
+    <div class="ui-tx"><h3>내비게이션 바 · 탭 바<small>Navigation Bar · Tab Bar</small></h3><p>휴대폰 맨 아래 큰 메뉴 줄 — 그림 + 짧은 이름 4~5개. 안드로이드는 내비게이션 바, 아이폰은 탭 바라고 부름.</p></div></article>
+
+  <article class="ui-c" id="ui-hamb"><div class="ui-fig"><div class="ui-scr"><div class="ui-nav"><i style="visibility:hidden"></i><i></i></div>
+    <svg class="ui-hbic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    <div class="ui-pad"><span class="ui-b d t" style="width:40%"></span><span class="ui-b"></span><span class="ui-b" style="width:70%"></span><span class="ui-b"></span></div>
+    <div class="ui-hb"><span class="ui-b g"></span><span class="ui-b"></span><span class="ui-b" style="width:70%"></span><span class="ui-b"></span><span class="ui-b" style="width:60%"></span></div></div></div>
+    <div class="ui-tx"><h3>햄버거 메뉴<small>Hamburger Menu</small></h3><p>줄 세 개(☰) 그림. 누르면 숨겨 둔 전체 메뉴가 펼쳐짐 — 빵 · 고기 · 빵을 닮아서.</p><p class="ui-our">우리: 머리줄 왼쪽 ☰ 메뉴</p></div></article>
+
+  <article class="ui-c" id="ui-kebab"><div class="ui-fig"><div class="ui-scr"><div class="ui-mic">
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>햄버거<small>☰</small></div>
+    <div><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>케밥<small>세로 점</small></div>
+    <div><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>미트볼<small>가로 점</small></div>
+    <div><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="5" r="1.8"/><circle cx="12" cy="5" r="1.8"/><circle cx="19" cy="5" r="1.8"/><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/><circle cx="5" cy="19" r="1.8"/><circle cx="12" cy="19" r="1.8"/><circle cx="19" cy="19" r="1.8"/></svg>벤토<small>점 9개</small></div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M6 10h12M8 14h8M10 18h4"/></svg>되네르<small>줄어드는 줄</small></div></div></div></div>
+    <div class="ui-tx"><h3>메뉴 그림 이름들<small>Kebab · Meatball · Bento · Döner</small></h3><p>점 세 개(케밥 · 미트볼)는 「이 줄의 더 많은 기능」, 점 아홉 개(벤토)는 「다른 앱 · 서비스로」, 줄어드는 줄(되네르)은 「걸러 보기」.</p></div></article>
+
   <article class="ui-c" id="ui-tabs"><div class="ui-fig"><div class="ui-scr ui-tabs">
     <input type="radio" name="uiT" id="uiT1" checked><input type="radio" name="uiT" id="uiT2"><input type="radio" name="uiT" id="uiT3">
     <div class="ui-tabbar"><label for="uiT1">개요</label><label for="uiT2">기능</label><label for="uiT3">요금</label></div>
@@ -273,35 +817,65 @@
     <div class="ui-tp p3"><span class="ui-b g t" style="width:30%"></span><span class="ui-b" style="width:55%"></span><span class="ui-b" style="width:45%"></span></div></div></div>
     <div class="ui-tx"><h3>탭<small>Tabs</small></h3><p>한 칸 안에서 내용만 바꿔 보기 (옆으로). 눌러 보세요.</p><p class="ui-our">우리: 이 매뉴얼 위 「사용법 · UI 용어」</p></div></article>
 
+  <article class="ui-c" id="ui-crumb"><div class="ui-fig"><div class="ui-scr"><div class="ui-col" style="padding-top:34px">
+    <div class="ui-crumb"><span>첫 화면</span><i>›</i><span>단체고객 응대</span><i>›</i><b>예약 상세</b></div>
+    <div class="ui-box" style="height:70px;margin-top:8px"></div></div>
+    <span class="ui-tag" style="left:10px;top:4px">지금 어디쯤인지 = 빵 부스러기 길</span></div></div>
+    <div class="ui-tx"><h3>브레드크럼<small>Breadcrumb</small></h3><p>「처음 › 중간 › 지금」 지나온 길을 한 줄로. 앞 이름을 누르면 거기로 돌아감.</p><p class="ui-our">우리: 머리줄 「사유원 › 화면 이름」</p></div></article>
+
+  <article class="ui-c" id="ui-page"><div class="ui-fig"><div class="ui-scr"><div class="ui-pad"><div class="ui-li"><div><span class="ui-b d" style="width:60%"></span></div></div><div class="ui-li"><div><span class="ui-b d" style="width:75%"></span></div></div><div class="ui-li" style="border:0"><div><span class="ui-b d" style="width:50%"></span></div></div>
+    <div class="ui-pg" style="margin-top:8px"><span>‹</span><span>1</span><span class="on">2</span><span>3</span><span class="dd">…</span><span>9</span><span>›</span></div></div></div></div>
+    <div class="ui-tx"><h3>페이지네이션<small>Pagination</small></h3><p>긴 목록을 쪽으로 나누고 아래 번호로 넘김.</p></div></article>
+
+  <article class="ui-c" id="ui-more"><div class="ui-fig"><div class="ui-scr"><div class="ui-pad"><div class="ui-li"><div><span class="ui-b d" style="width:60%"></span></div></div><div class="ui-li"><div><span class="ui-b d" style="width:75%"></span></div></div><div class="ui-li" style="border:0"><div><span class="ui-b d" style="width:50%"></span></div></div>
+    <div style="text-align:center;margin-top:8px"><span class="ui-bt sm">더 보기 (12건 남음)</span></div></div></div></div>
+    <div class="ui-tx"><h3>더 보기 · 무한 스크롤<small>Load More · Infinite Scroll</small></h3><p>쪽 번호 대신 「더 보기」를 누르면 아래에 이어 붙음. 내리기만 해도 저절로 붙으면 무한 스크롤.</p><p class="ui-our">우리: 사유원 기사 「더 보기」</p></div></article>
+
+  <article class="ui-c" id="ui-steps"><div class="ui-fig"><div class="ui-scr"><div class="ui-steps">
+    <div class="dn"><i>✓</i>상담</div><div class="dn"><i>✓</i>가예약</div><div class="on"><i>3</i>확정</div><div><i>4</i>방문</div></div>
+    <div class="ui-pad" style="padding-top:14px"><div class="ui-box" style="height:40px"></div></div></div></div>
+    <div class="ui-tx"><h3>스테퍼 (진행 단계)<small>Stepper · Progress Steps</small></h3><p>여러 단계 중 지금 몇 번째인지 — 지난 단계는 ✓, 지금은 진하게.</p><p class="ui-our">우리: 단체 화면의 예약 단계 (예약상담 → 가예약 → …)</p></div></article>
+</div>
+
+<h2>[7] 보여 주기 — 자료를 늘어놓는 방법</h2>
+<div class="ui-grid">
+  <article class="ui-c" id="ui-list"><div class="ui-fig"><div class="ui-scr">
+    <div class="ui-li"><span class="ui-av">김</span><div><span class="ui-b d" style="width:55%"></span><span class="ui-b" style="width:80%"></span></div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></div>
+    <div class="ui-li"><span class="ui-av b">이</span><div><span class="ui-b d" style="width:45%"></span><span class="ui-b" style="width:70%"></span></div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></div>
+    <div class="ui-li"><span class="ui-av o">박</span><div><span class="ui-b d" style="width:60%"></span><span class="ui-b" style="width:65%"></span></div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></div></div></div>
+    <div class="ui-tx"><h3>리스트<small>List</small></h3><p>한 줄에 하나씩 위아래로 쌓은 목록. 줄을 누르면 자세히.</p><p class="ui-our">우리: 나의 할일 과업 줄</p></div></article>
+
+  <article class="ui-c" id="ui-table"><div class="ui-fig"><div class="ui-scr"><table class="ui-tb"><thead><tr><th>날짜</th><th>단체</th><th class="r">인원</th></tr></thead><tbody><tr><td>12-18</td><td>○○초등</td><td class="r">42</td></tr><tr class="on"><td>12-19</td><td>△△회사</td><td class="r">18</td></tr><tr><td>12-20</td><td>□□교회</td><td class="r">30</td></tr><tr><td>12-21</td><td>◇◇여행</td><td class="r">25</td></tr></tbody></table>
+    <span class="ui-tag" style="right:8px;bottom:8px">맨 윗줄 = 열 제목(헤더)</span></div></div>
+    <div class="ui-tx"><h3>테이블 · 표<small>Data Table</small></h3><p>가로 줄(행) · 세로 칸(열)으로 자료를 맞춰 늘어놓음. 숫자는 오른쪽 맞춤.</p><p class="ui-our">우리: 무료입장 명부 · 기업 프로모션 표 — 열 제목은 붙어 있고 줄만 스크롤</p></div></article>
+
+  <article class="ui-c" id="ui-sort"><div class="ui-fig"><div class="ui-scr"><table class="ui-tb ui-sortb"><thead><tr><th>단체</th><th class="r s">인원</th></tr></thead><tbody><tr><td>○○초등</td><td class="r">42</td></tr><tr><td>△△회사</td><td class="r">18</td></tr><tr><td>□□교회</td><td class="r">30</td></tr></tbody></table>
+    <svg class="ui-cur" viewBox="0 0 24 24" style="fill:var(--white);left:auto;right:40px;top:14px" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 8-6 1.5L10 19z"/></svg></div></div>
+    <div class="ui-tx"><h3>정렬<small>Sort</small></h3><p>열 제목을 누르면 그 열 기준으로 줄을 다시 세움 — 한 번 오름(▲), 또 누르면 내림(▼).</p><p class="ui-our">우리: 품목관리 표의 열 제목</p></div></article>
+
+  <article class="ui-c" id="ui-filter"><div class="ui-fig"><div class="ui-scr">
+    <div class="ui-flt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg><span class="ui-tagx">내 팀<i>✕</i></span><span class="ui-tagx">이번 주<i>✕</i></span></div>
+    <div class="ui-li"><div><span class="ui-b d" style="width:60%"></span></div></div><div class="ui-li"><div><span class="ui-b d" style="width:45%"></span></div></div><div class="ui-li"><div><span class="ui-b d" style="width:70%"></span></div></div></div></div>
+    <div class="ui-tx"><h3>필터<small>Filter</small></h3><p>조건을 걸어 맞는 것만 남김 — 줄이 없어지는 게 아니라 잠깐 안 보이는 것.</p><p class="ui-our">우리: 첫 화면 「개인 업무」의 「내 팀 · 모든 팀」</p></div></article>
+
+  <article class="ui-c" id="ui-calv"><div class="ui-fig"><div class="ui-scr"><div class="ui-nav"><i></i><i></i></div><div class="ui-mcal">
+    <div class="w">일</div><div class="w">월</div><div class="w">화</div><div class="w">수</div><div class="w">목</div><div class="w">금</div><div class="w">토</div>
+    <div>1</div><div>2<em></em></div><div>3</div><div>4<em class="b"></em><em></em></div><div>5</div><div>6<em class="o"></em></div><div>7</div>
+    <div>8</div><div>9<em class="b"></em></div><div>10</div><div class="td">11<em></em></div><div>12</div><div>13<em></em><em class="o"></em></div><div>14</div>
+    <div>15</div><div>16</div><div>17<em class="b"></em></div><div>18</div><div>19<em></em></div><div>20</div><div>21</div></div></div></div>
+    <div class="ui-tx"><h3>캘린더 뷰<small>Calendar View</small></h3><p>목록을 달력 위에 펼쳐 날짜별로 한눈에.</p><p class="ui-our">우리: 단체 예약 목록 「캘린더」 보기 · 첫 화면 캘린더</p></div></article>
+
+  <article class="ui-c" id="ui-avatar"><div class="ui-fig"><div class="ui-scr"><div class="ui-mid" style="flex-direction:row;gap:22px">
+    <div class="ui-mid" style="padding:0"><span class="ui-av lg">김</span><div class="ui-cap">글자</div></div>
+    <div class="ui-mid" style="padding:0"><span class="ui-av lg b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></span><div class="ui-cap">사람 그림</div></div>
+    <div class="ui-mid" style="padding:0"><span class="ui-avs"><span class="ui-av">김</span><span class="ui-av b">이</span><span class="ui-av o on">박</span></span><div class="ui-cap">여럿 · 접속 중</div></div></div></div></div>
+    <div class="ui-tx"><h3>아바타<small>Avatar</small></h3><p>사람을 나타내는 동그라미 — 사진 · 첫 글자 · 사람 그림.</p><p class="ui-our">우리: 머리줄 이름 앞 사람 그림</p></div></article>
+
   <article class="ui-c" id="ui-acc"><div class="ui-fig"><div class="ui-scr ui-acc">
     <details open><summary>주차는 어디에?</summary><div class="ans"><span class="ui-b" style="width:80%"></span><span class="ui-b" style="width:55%"></span></div></details>
     <details><summary>단체 할인은?</summary><div class="ans"><span class="ui-b" style="width:70%"></span></div></details>
     <details><summary>취소는 언제까지?</summary><div class="ans"><span class="ui-b" style="width:60%"></span></div></details></div></div>
-    <div class="ui-tx"><h3>아코디언<small>Accordion</small></h3><p>누르면 아래로 펼치고 다시 누르면 접기. 눌러 보세요.</p><p class="ui-our">우리: 제목 옆 「?」 설명 · 매뉴얼의 접는 칸</p></div></article>
-
-  <article class="ui-c" id="ui-modal"><div class="ui-fig"><div class="ui-scr"><div style="padding:10px"><span class="ui-b d t" style="width:40%"></span><span class="ui-b"></span><span class="ui-b"></span><span class="ui-b" style="width:70%"></span></div>
-    <div class="ui-ov"><div class="ui-dlg"><span class="x">✕</span><span class="ui-b d" style="width:55%"></span><span class="ui-b" style="width:85%"></span><div class="bt"><i></i></div></div></div>
-    <span class="ui-tag" style="left:8px;bottom:8px">오버레이 (뒤를 어둡게)</span></div></div>
-    <div class="ui-tx"><h3>모달 · 다이얼로그<small>Modal</small></h3><p>가운데 창을 띄워 이것부터 처리하게 함.</p><p class="ui-our">우리: 모든 창 · 오른쪽 위 × 로 닫기</p></div></article>
-
-  <article class="ui-c" id="ui-drawer"><div class="ui-fig"><div class="ui-scr ui-drw"><div style="padding:10px"><span class="ui-b d t" style="width:40%"></span><span class="ui-b"></span><span class="ui-b"></span><span class="ui-b" style="width:70%"></span><span class="ui-b"></span></div>
-    <div class="ov"></div><div class="pn"><div class="hd"></div><span class="ui-b"></span><span class="ui-b" style="width:70%"></span><span class="ui-b"></span></div></div></div>
-    <div class="ui-tx"><h3>드로어<small>Drawer</small></h3><p>옆에서 서랍처럼 밀려 나오는 칸.</p><p class="ui-our">우리: 지금 보고 있는 이 매뉴얼 창</p></div></article>
-
-  <article class="ui-c" id="ui-dd"><div class="ui-fig"><div class="ui-scr"><div class="ui-dd">
-    <div class="bt">최신순<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
-    <ul><li class="on">최신순</li><li>인기순</li><li>이름순</li></ul></div></div></div>
-    <div class="ui-tx"><h3>드롭다운<small>Dropdown</small></h3><p>단추 아래로 고를 목록이 펼쳐짐.</p><p class="ui-our">우리: 고르기 칸 공통 모양 sy-sel</p></div></article>
-
-  <article class="ui-c" id="ui-tip"><div class="ui-fig"><div class="ui-scr"><div class="ui-tipw">
-    <div class="ui-tipb"><span class="tip">휴지통 열기</span><span class="ic-btn" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></span></div>
-    <span class="ic-btn" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.6-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></span></div></div></div>
-    <div class="ui-tx"><h3>툴팁<small>Tooltip</small></h3><p>마우스를 올리면 뜨는 작은 말풍선.</p><p class="ui-our">우리: 그림 단추(클립 · 휴지통)에 올리면 뜨는 말</p></div></article>
-
-  <article class="ui-c" id="ui-toast"><div class="ui-fig"><div class="ui-scr"><div style="padding:10px"><span class="ui-b d t" style="width:40%"></span><span class="ui-b"></span><span class="ui-b" style="width:70%"></span></div>
-    <div class="ui-toast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>저장되었습니다</div></div></div>
-    <div class="ui-tx"><h3>토스트 · 스낵바<small>Toast</small></h3><p>아래에 잠깐 떴다가 저절로 사라지는 알림.</p><p class="ui-our">우리: 저장 뒤 「저장됨」 알림</p></div></article>
-
+    <div class="ui-tx"><h3>아코디언<small>Accordion</small></h3><p>누르면 아래로 펼치고 다시 누르면 접기. 눌러 보세요.</p><p class="ui-our">우리: 매뉴얼 「사용법」의 접는 칸</p></div></article>
   <article class="ui-c" id="ui-car"><div class="ui-fig"><div class="ui-scr">
     <span class="ui-arr" style="left:6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></span>
     <span class="ui-arr" style="right:6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span>
@@ -309,47 +883,47 @@
     <div class="ui-dots"><i class="on"></i><i></i><i></i></div></div></div>
     <div class="ui-tx"><h3>캐러셀<small>Carousel</small></h3><p>여러 장을 옆으로 넘겨 보기. 밀어 보세요.</p></div></article>
 
-  <article class="ui-c" id="ui-skel"><div class="ui-fig"><div class="ui-scr ui-skel"><div class="sy-skel" aria-hidden="true">
-    <div class="sy-skel-card"><span class="sy-skel-b lg" style="width:40%"></span><span class="sy-skel-b" style="width:80%"></span><span class="sy-skel-b" style="width:55%"></span></div>
-    <div class="sy-skel-card"><span class="sy-skel-b lg" style="width:50%"></span><span class="sy-skel-b" style="width:70%"></span><span class="sy-skel-b" style="width:60%"></span></div>
-    <div class="sy-skel-card"><span class="sy-skel-b lg" style="width:35%"></span><span class="sy-skel-b" style="width:75%"></span><span class="sy-skel-b" style="width:50%"></span></div>
-    <div class="sy-skel-card"><span class="sy-skel-b lg" style="width:45%"></span><span class="sy-skel-b" style="width:65%"></span><span class="sy-skel-b" style="width:58%"></span></div></div></div></div>
-    <div class="ui-tx"><h3>스켈레톤 로딩<small>Skeleton</small></h3><p>불러오는 동안 빈 화면 대신 회색 윤곽.</p><p class="ui-our">우리: 서버에서 받는 동안의 회색 덩어리 (SY.skel)</p></div></article>
+  <article class="ui-c" id="ui-sbar"><div class="ui-fig"><div class="ui-scr"><div class="ui-sbw"><div class="flow"><div class="ui-box"></div><div class="ui-box"></div><div class="ui-box"></div><div class="ui-box"></div><div class="ui-box"></div><div class="ui-box"></div><div class="ui-box"></div></div><div class="ui-sbt"><i></i></div></div>
+    <span class="ui-tag" style="right:22px;top:8px">손잡이 →</span></div></div>
+    <div class="ui-tx"><h3>스크롤바<small>Scrollbar</small></h3><p>상자 오른쪽의 길쭉한 막대. 손잡이 길이 = 지금 보이는 양, 자리 = 지금 위치.</p><p class="ui-our">우리: PC 에서 화면 전체 대신 표 상자 안만 스크롤</p></div></article>
 </div>
 
-<h2>[3] 움직임 — 더 매끄럽게 (효과 · 인터랙션)</h2>
+<h2>[8] 움직임 — 더 매끄럽게 (효과 · 인터랙션)</h2>
 <div class="ui-grid">
   <article class="ui-c" id="ui-hover"><div class="ui-fig"><div class="ui-scr ui-hov"><div class="ui-card"><div class="ic"></div><span class="ui-b d" style="width:70%"></span><span class="ui-b"></span></div>
     <svg class="ui-cur" viewBox="0 0 24 24" style="fill:var(--white)" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 8-6 1.5L10 19z"/></svg></div></div>
     <div class="ui-tx"><h3>호버 효과<small>Hover Effect</small></h3><p>마우스를 올리면 색 · 크기 · 그림자가 바뀜 → 「누를 수 있다」.</p><p class="ui-our">우리: 단추에 올리면 진해짐</p></div></article>
-
   <article class="ui-c" id="ui-reveal"><div class="ui-fig"><div class="ui-scr ui-rv"><div class="flow"><div></div><div></div><div></div><div></div></div></div></div>
     <div class="ui-tx"><h3>스크롤 리빌<small>Scroll Reveal</small></h3><p>내리다 보면 칸이 아래에서 스르르 나타남.</p></div></article>
-
   <article class="ui-c" id="ui-stagger"><div class="ui-fig"><div class="ui-scr ui-stg"><i></i><i></i><i></i><i></i></div></div>
     <div class="ui-tx"><h3>스태거 애니메이션<small>Stagger</small></h3><p>한꺼번에가 아니라 하나씩 차례로 등장.</p></div></article>
-
   <article class="ui-c" id="ui-trans"><div class="ui-fig"><div class="ui-scr ui-trw">
     <div class="ui-tr"><span>뚝</span><div class="ui-sw hard"><i></i></div></div>
     <div class="ui-tr"><span>부드럽게</span><div class="ui-sw soft"><i></i></div></div></div></div>
     <div class="ui-tx"><h3>스무스 트랜지션<small>Transition</small></h3><p>바뀔 때 끊기지 않고 0.2초쯤 스르르.</p></div></article>
-
   <article class="ui-c" id="ui-glass"><div class="ui-fig"><div class="ui-glass"><i class="bl g"></i><i class="bl y"></i><i class="bl o"></i>
     <div class="pane"><span class="ui-b d t" style="width:50%"></span><span class="ui-b" style="width:80%;background:var(--white-a60)"></span><span class="ui-b" style="width:60%;background:var(--white-a60)"></span></div></div></div>
     <div class="ui-tx"><h3>글래스모피즘<small>Glassmorphism</small></h3><p>뒤가 흐릿하게 비치는 젖빛 유리. 글자가 잘 읽히게.</p></div></article>
-
   <article class="ui-c" id="ui-plx"><div class="ui-fig"><div class="ui-plx"><i class="sun"></i>
     <div class="ly far"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="ly near"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <span class="lb" style="left:8px;top:8px">먼 산 = 천천히</span><span class="lb" style="left:8px;bottom:8px">가까운 언덕 = 빨리</span></div></div>
     <div class="ui-tx"><h3>패럴랙스 스크롤링<small>Parallax</small></h3><p>앞과 뒤가 다른 속도로 움직여 깊이가 생김. 약하게.</p><p class="ui-say">휴대폰의 「동작 줄이기」 설정이면 끄기</p></div></article>
-
   <article class="ui-c" id="ui-snap"><div class="ui-fig"><div class="ui-scr"><div class="ui-snap" tabindex="0" aria-label="위아래로 넘겨 보기"><div class="c1">1</div><div class="c2">2</div><div class="c3">3</div></div></div></div>
     <div class="ui-tx"><h3>스크롤 스냅<small>Scroll Snap</small></h3><p>스크롤을 놓으면 칸 하나에 딱 맞춰 멈춤. 굴려 보세요.</p></div></article>
-
   <article class="ui-c" id="ui-micro"><div class="ui-fig"><div class="ui-scr ui-micro">
     <label class="ui-heart"><input type="checkbox" aria-label="좋아요"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.4-9.3-9A5.2 5.2 0 0 1 12 6.4 5.2 5.2 0 0 1 21.3 12C19 16.6 12 21 12 21z"/></svg>눌러 보기</label>
     <div class="ui-save" aria-hidden="true"><span class="s1">저장</span><span class="s2"><i></i></span><span class="s3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span></div></div></div>
     <div class="ui-tx"><h3>마이크로 인터랙션<small>Micro-interaction</small></h3><p>누르자마자 돌아오는 작은 반응 (톡 튀는 하트 · 체크로 바뀌는 저장).</p><p class="ui-our">우리: 「저장」 단추의 노란 점 (저장 안 한 수정)</p></div></article>
+
+  <article class="ui-c" id="ui-dnd"><div class="ui-fig"><div class="ui-scr"><div class="ui-dnd">
+    <div class="rw hole"></div><div class="rw r2"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>단체고객 응대</div><div class="rw r3"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>개인고객 응대</div><div class="rw"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>근무일정표</div>
+    <div class="rw gh"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>나의 할일</div></div></div></div>
+    <div class="ui-tx"><h3>드래그 앤 드롭<small>Drag &amp; Drop</small></h3><p>점 여섯 개 손잡이를 잡고 끌어 원하는 자리에 놓기. 놓일 자리는 점선 칸, 옆 줄은 비켜 줌.</p><p class="ui-our">우리: 순서 바꾸기는 모두 끌어서 (메뉴설정 「내 메뉴」 · 과업 줄)</p></div></article>
+
+  <article class="ui-c" id="ui-ptr"><div class="ui-fig"><div class="ui-ph ui-ptr" style="width:118px"><div class="bar"></div><span class="sp"></span>
+    <div class="cnt"><div class="ui-box"></div><div class="ui-box"></div><div class="ui-box"></div><div class="ui-box"></div></div>
+    <svg class="ui-hand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5" style="fill:var(--white-a60)"/></svg></div></div>
+    <div class="ui-tx"><h3>당겨서 새로고침<small>Pull to Refresh</small></h3><p>휴대폰에서 맨 위를 손가락으로 끌어내렸다 놓으면 빙글 돌고 새 내용을 받아 옴.</p></div></article>
 </div>
 </div>
