@@ -146,3 +146,11 @@ main.press-main{display:block;max-width:none}
 .pr-bt.auto{background:var(--card-2);color:var(--muted);font-weight:500}
 .pr-t td.c-beat:has(.pr-bt.auto){white-space:nowrap}
 .pr-t td.c-upd{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted)}
+/* 사유원 기사: 기자 이름 → 기자 리스트의 그 기자 · 기자 하나만 보기 칩 (2026-12-15) */
+.pa-wl{color:var(--ink);text-decoration:none;border-bottom:1px dotted var(--muted)}   /* 사유원 기사 표의 기자 이름 → 기자 리스트의 그 기자 */
+.pa-wl:hover{color:var(--pine);border-bottom-color:var(--pine)}
+.pa-chip{display:inline-flex;align-items:center;gap:6px;min-height:var(--field-h);box-sizing:border-box;padding:2px 4px 2px 12px;border:1px solid var(--pine);border-radius:var(--r-pill);background:var(--pine-soft);color:var(--pine);font-size:var(--fs-13)}
+.pa-chip[hidden]{display:none}
+.pa-chip b{font-weight:700}
+.pa-chipx{width:24px;height:24px;border:0;border-radius:var(--r-circle);background:transparent;color:var(--pine);font:var(--fs-14) var(--sans);cursor:pointer}
+.pa-chipx:hover{background:var(--white-a40)}

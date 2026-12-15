@@ -6,10 +6,10 @@
 <title>사유원 기사 · 사유원 운영 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261215p">
-<link rel="stylesheet" href="css/prep.css?v=20261215p">
-<link rel="stylesheet" href="css/press.css?v=20261215p">
-<link rel="stylesheet" href="css/menu.css?v=20261215p">
+<link rel="stylesheet" href="css/tokens.css?v=20261215q">
+<link rel="stylesheet" href="css/prep.css?v=20261215q">
+<link rel="stylesheet" href="css/press.css?v=20261215q">
+<link rel="stylesheet" href="css/menu.css?v=20261215q">
 </head>
 <body>
 <!-- 홍보 보조 › 사유원 기사 (2026-12-07): 사유원에 대해 쓴 기사를 한 표에 모아 봄 — 기자에게 달린 기사(press 표의 arts) + 서버가 찾아 둔 기사(kv pressnews) · 줄을 누르면 기사 열기 + 그 줄에 「등록하기 · 폐기하기」(2026-12-15 · 예전 줄 끝 ↗ 는 없앰) — js/pressart.js
@@ -21,11 +21,12 @@
 <main class="press-main">
   <section class="panel sy-fit sy-fit-col" data-fit-min="761">
     <h2>사유원 기사 <small id="sum"></small>
-      <span class="right"><span class="save-st" id="st"></span><a class="btn" id="newsGo" href="press.html?news=1" hidden>새 기사</a><button class="btn" id="xlOut" type="button">엑셀로 내려받기</button></span></h2>
+      <span class="right"><span class="save-st" id="st"></span><button class="btn" id="scanBtn" type="button" hidden>지금 찾기</button><button class="btn" id="xlOut" type="button">엑셀로 내려받기</button></span></h2>
     <div class="pr-bar">
       <select class="sy-sel" id="stSel"><option value="">상태 전체</option><option value="new">판단전</option><option value="on">등록</option></select>
       <select class="sy-sel" id="mSel"><option value="">매체 전체</option></select>
       <input id="q" type="search" placeholder="제목 · 매체 · 기자로 찾기" data-ime="ko" autocomplete="off">
+      <span class="pa-chip" id="whoChip" hidden></span>
     </div>
     <div class="tw pr-tw sy-fit-scroll"><table class="pr-t pa-t"><thead id="head"><tr><th><button type="button" class="sy-sortbtn" data-sy-sort="d">날짜</button></th><th><button type="button" class="sy-sortbtn" data-sy-sort="t">제목</button></th><th><button type="button" class="sy-sortbtn" data-sy-sort="m">매체</button></th><th><button type="button" class="sy-sortbtn" data-sy-sort="whoT">기자</button></th><th><button type="button" class="sy-sortbtn" data-sy-sort="st">상태</button></th></tr></thead><tbody id="body"></tbody></table></div>
     <p class="hint" id="more"></p>
@@ -52,9 +53,9 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="js/common.js?v=20261215p"></script>
-<script src="js/presslib.js?v=20261215p"></script>
-<script src="js/pressart.js?v=20261215p"></script>
-<script src="js/menu.js?v=20261215p"></script>
+<script src="js/common.js?v=20261215q"></script>
+<script src="js/presslib.js?v=20261215q"></script>
+<script src="js/pressart.js?v=20261215q"></script>
+<script src="js/menu.js?v=20261215q"></script>
 </body>
 </html>
