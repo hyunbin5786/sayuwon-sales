@@ -94,6 +94,7 @@ function paintItemPrices(){
   const upHTML = src => { const sp=pkgSplit(src); if(sp) return `<span><i>비과세(사유원)</i>${won(sp.v)}원</span><span><i>과세(신라)</i>${won(sp.m)}원</span>`; const p=src?priceOf(src):null; return p==null ? '' : `<span><i>${/대관|도슨트|세미나/.test(src)?'회당':'1인'}</i>${won(p)}</span>`; };
   document.querySelectorAll('#itemsBox [data-ip]').forEach(el=>{ const k=el.dataset.ip, src=itemSrc(k), up=document.querySelector(`#itemsBox [data-iup="${CSS.escape(k)}"]`), am=document.querySelector(`#itemsBox [data-iamt="${CSS.escape(k)}"]`);
     let h='', amt='';
+    if(itemKind(k)==='fee'){ const a=feeAmt(k); if(up) up.innerHTML=''; el.innerHTML = a ? cell(FEE[k].side==='tf'?'비과세(사유원)':'과세(신라)', won(a)+'원') + cell('금액', `<b>${won(a)}</b>`, 'amt') : ''; if(am) am.innerHTML=''; return; }   // 수수료 줄: 할인 없이 적은 금액 그대로 (2026-12-15)
     // 가격 칸: 할인까지 빼고 실제로 결제하는 금액을 과세(신라) · 비과세(사유원)로 (전산 내역 모드 · 금액을 모르면 1인 가격)
     // 전산 내역이 있으면 전산 금액 · 할인을 그 품목의 과세 · 비과세 비율로 나눔
     const ex = E && E.m[k] ? erpRowMoney(k, E.m[k]) : null;
@@ -112,7 +113,8 @@ function paintItemPrices(){
     else if(!priceInfo || !(src && priceInfo[normSrc(src)]) && !(k==='view')){
       const unitW=itemUnit(k)==='명'?'인원':'수량', known = src && priceOf(src)!=null, q=numOf(itemQty(k));
       const tryKey = k+'|'+q+'|'+rec.date+'|'+rec.people, retry = known && q && priceInfo && Date.now()-(PRICE_RETRIED.get(tryKey)||0) > 2000;
-      const msg = !rec.date || !numOf(rec.people) && !effViewN(rec) ? `<small>방문일 · 관람 인원을 넣으면 계산</small>` : !known ? '가격 없음' : !q ? `<small>${unitW}을 넣으면 계산</small>` : retry ? '<small>계산 중…</small>' : '가격 없음';
+      const msg = !rec.date || !numOf(rec.people) && !effViewN(rec) ? '' :   // 「방문일 · 관람 인원을 넣으면 계산」 글씨는 없앰 (2026-12-15 운영팀)
+      !known ? '가격 없음' : !q ? `<small>${unitW}을 넣으면 계산</small>` : retry ? '<small>계산 중…</small>' : '가격 없음';
       if(retry){ PRICE_RETRIED.set(tryKey, Date.now()); setTimeout(()=>{ renderSide(); paintItemPrices(); }, 0); }   // 가격 · 수량은 있는데 계산이 한 박자 늦은 것 → 한 번만 바로 다시 계산 (그래도 없으면 가격 없음)
       h = `<span class="im dsel" title="${unitW}을 넣으면 할인을 고를 수 있습니다">${DISC_OPTS.map(([v,l])=>`<button type="button" class="dbtn${v==='none'?' on':''}" disabled>${l}</button>`).join('')}${spBtnHTML(k)}</span>` + `<span class="im amt${known?'':' warn'}"><i>금액</i>${msg}</span>`; }
     else { const x=src ? priceInfo[normSrc(src)] : null;
@@ -130,7 +132,7 @@ function paintItemPrices(){
     el.innerHTML=h; if(am) am.innerHTML=amt; });
   // 전산에만 있는 상품 (예약 내역 줄로 못 옮긴 것)
   if(E) erpList.forEach(x=>{ const k=erpKeyOf(x.product); if(k && !itemRows.includes(k) && !E.other.includes(x)) E.other.push(x); });   // 품목은 알지만 예약 내역에 줄이 없는 것도
-  const ex=$('#erpExtra'); if(ex){ ex.innerHTML = E && E.other.length ? `<div class="it-row it-erponly"><b>전산에만 있는 상품</b>${E.other.map(x=>`<div class="it-money">${`<span class="im"><i>상품</i>${esc(x.product)}</span><span class="im"><i>인원</i>${x.people}</span><span class="im"><i>할인</i>${x.disc?'-'+won(x.disc):'없음'}</span><span class="im amt"><i>금액</i><b>${won(x.amount)}</b></span>`}<span class="erp-acts">${erpKeyOf(x.product) ? `<button type="button" class="btn it-erpadd" data-erpadd="${erpList.indexOf(x)}" title="이 상품을 예약 내역 줄로 추가 (인원 · 수량은 전산 그대로)">＋ 항목으로 추가</button>` : `<span class="im warn">품목 관리에 없는 상품</span><button type="button" class="btn it-erpadd" data-erpcat="${erpList.indexOf(x)}" title="이 상품을 품목 관리에 추가하고(가격 = 전산 상품금액 ÷ 인원) 예약 내역 줄로도 넣습니다">＋ 품목 관리에 추가</button>`}<button type="button" class="btn it-erpadd it-erpdrop" data-erpdrop="${erpList.indexOf(x)}" title="필요 없는 상품: 붙여 넣은 전산 내역에서 뺌 (전산 합계 · 대조에서도 빠짐 · 전산 내역을 다시 붙여 넣으면 돌아옴)">빼기</button></span></div>`).join('')}</div>` : ''; }
+  const ex=$('#erpExtra'); if(ex){ ex.innerHTML = E && E.other.length ? `<div class="it-row it-erponly"><b>전산에만 있는 상품</b>${E.other.map(x=>`<div class="it-money">${`<span class="im"><i>상품</i>${esc(x.product)}</span><span class="im"><i>인원</i>${x.people}</span><span class="im"><i>할인</i>${x.disc?'-'+won(x.disc):'없음'}</span><span class="im amt"><i>금액</i><b>${won(x.amount)}</b></span>`}<span class="erp-acts">${erpKeyOf(x.product) ? `<button type="button" class="btn it-erpadd" data-erpadd="${erpList.indexOf(x)}" title="이 상품을 예약 내역 줄로 추가 (인원 · 수량은 전산 그대로)">＋ 항목으로 추가</button>` : inCatalog(x.product) ? '' : `<span class="im warn">품목 관리에 없는 상품</span><button type="button" class="btn it-erpadd" data-erpcat="${erpList.indexOf(x)}" title="사유원 · 신라철강 금액을 나눠 품목 관리에 추가하고 예약 내역 줄로도 넣습니다">＋ 품목 관리에 추가</button>`}<button type="button" class="btn it-erpadd it-erpdrop" data-erpdrop="${erpList.indexOf(x)}" title="필요 없는 상품: 붙여 넣은 전산 내역에서 뺌 (전산 합계 · 대조에서도 빠짐 · 전산 내역을 다시 붙여 넣으면 돌아옴)">빼기</button></span></div>`).join('')}</div>` : ''; }
 }
 // 전산에만 있는 상품 「빼기」 (2026-11-21): 필요 없는 상품은 붙여 넣은 전산 내역에서 뺌 → 합계 · 대조에서도 빠짐 (다시 붙여 넣으면 돌아옴)
 document.addEventListener('click', e=>{ const b=e.target.closest('#itemsBox [data-erpdrop]'); if(!b) return; const x=erpList[+b.dataset.erpdrop]; if(!x) return;
@@ -143,24 +145,8 @@ document.addEventListener('click', e=>{ const b=e.target.closest('#itemsBox [dat
   setItemQty(k, String(numOf(itemQty(k)) + (x.people||0))); if(!itemRows.includes(k)) itemRows.push(k);
   itemChanged(true); toast(`${itemLabel(x.product)} ${x.people}${erpUnit(x)}을(를) 예약 내역에 추가했습니다. 담당 · 비고를 확인하세요.`);
 });
-// 품목 관리에 없는 전산 상품 → 품목 관리(공유 품목 목록)에 자동 추가 → 바로 예약 내역 줄로 (2026-11-16)
-//  가격 = 전산 상품금액(할인 전) ÷ 인원 · 구분: 이름에 관람 → 관람(비과세 · 사유원, 할인 대상) / 식사 · 런치 등 → 식사 / 그 밖 → 굿즈 (과세 · 신라). 품목 관리에서 고칠 수 있음
-document.addEventListener('click', async e=>{ const b=e.target.closest('#itemsBox [data-erpcat]'); if(!b) return; const x=erpList[+b.dataset.erpcat]; if(!x) return;
-  const name=String(x.product||'').trim(), n=Math.max(1, x.people||1), unit=Math.round((x.base||x.amount||0)/n);
-  if(!name){ toast('상품 이름이 없습니다.'); return; }
-  if(catalogItems().some(it=>normSrc(it.src)===normSrc(name))){ toast('이미 품목 관리에 있는 상품입니다. 화면을 새로고침해 주세요.'); return; }
-  const kind = /관람/.test(name) && !/관람권|관람식사권/.test(name) ? 'view' : /식사|정식|런치|디너|밥상|도시락|비빔밥/.test(name) ? 'food' : /음료쿠폰/.test(name) ? 'coupon' : 'goods', KL={view:'관람', food:'식사', goods:'굿즈', coupon:'음료쿠폰'};   // 이름에 「음료쿠폰」 = 구분 음료쿠폰 (2026-12-04)
-  if(!confirm(`품목 관리에 추가할까요? (모두가 쓰는 품목 목록)\n\n상품: ${name}\n가격: ${won(unit)}원 (${kind==='goods'||kind==='coupon'?'1개':'1인'} · 전산 상품금액 ${won(x.base||x.amount)}원 ÷ ${n})\n구분: ${KL[kind]} · ${kind==='view'?'비과세(사유원)':'과세(신라)'}\n\n추가한 뒤 이 예약 내역에도 줄로 넣습니다. 가격 · 구분은 품목 관리에서 고칠 수 있습니다.`)) return;
-  b.disabled=true; b.textContent='추가하는 중…';
-  const item={uid:Date.now(), src:name, name, kind, form: kind==='view'?'sayuwon':'shilla', price:unit, disc: kind==='view'};
-  try{
-    const r=await SY.quote.post({ops:[{op:'add', item}]});
-    if(!r || r.ok===false) throw new Error((r && r.error) || '저장 실패');
-    if(r.data && quoteCat){ quoteCat.added=r.data.added||quoteCat.added; quoteCat.edits=r.data.edits||quoteCat.edits; writeJSON('sayuwon_quote_cat', quoteCat); }
-    else if(quoteCat){ (quoteCat.added ||= []).unshift(item); writeJSON('sayuwon_quote_cat', quoteCat); }
-    markDb('cat');
-  }catch(err){ b.disabled=false; b.textContent='＋ 품목 관리에 추가'; toast('품목 관리에 추가하지 못했습니다: '+err.message); return; }
-  toast(`「${name}」을(를) 품목 관리에 추가했습니다 (${KL[kind]} · ${won(unit)}원).`);
-  renderSide(); paintItemPrices();
-  const k=erpKeyOf(x.product); if(k){ setItemQty(k, String(numOf(itemQty(k)) + (x.people||0))); if(!itemRows.includes(k)) itemRows.push(k); itemChanged(true); }   // 그대로 예약 내역 줄로
+// 품목 관리에 없는 전산 상품 → 사유원 / 신라철강 금액을 나눠 품목 관리에 추가 → 바로 예약 내역 줄로 (2026-11-16 · 2026-12-15 부터 나누기 창 하나로 · 11-erp-paste.js askNewItems)
+document.addEventListener('click', e=>{ const b=e.target.closest('#itemsBox [data-erpcat]'); if(!b) return; const x=erpList[+b.dataset.erpcat]; if(!x) return;
+  if(inCatalog(x.product)){ toast('이미 품목 관리에 있는 상품입니다. 화면을 새로고침해 주세요.'); return; }
+  askNewItems(erpList, {rows:true, first:x.product});
 });

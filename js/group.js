@@ -51,7 +51,9 @@ const FIELDS = [
   ['굿즈','islots','항목 시간 더하기','','',null],   // 차방 · 당두봉갈 대관에 더한 시작 · 끝 "chabang=15:00~16:00,17:00~18:00; dangdu=10:00~11:00" (첫 시간대는 예전처럼 tm_키 · 2026-11-27 · 시트 비고 칸 '항목 시간 더하기')
   ['굿즈','erpSame','전산 같은 품목','','',null],   // 전산 품목 이름은 다르지만 같은 것 "seminar>dangdu" (전산 세미나 도슨트 = 예약 당두봉갈 대관, 2026-11-21 · 시트 비고 칸)
   ['굿즈','isp','항목 특별 할인','','',null],   // 줄마다 특별 할인 인원 · 기타 할인 "v:…=dKansong:2|0:10000|재방문 감사" (시트 비고 칸 '항목 특별 할인')
-  ['굿즈','idamt','항목 할인액','','',null],   // 할인액을 직접 고친 줄 "sadam1=200000:125000" (과세(신라):비과세(사유원), 시트 비고 칸 '항목 할인액')
+  ['굿즈','idamt','항목 할인액','','',null],
+  ['굿즈','feeSaw','수수료(사유원)','','',null],   // 수수료 금액 (2026-12-15 · 예약 내역 줄 「수수료(사유원)」 · 단가 없이 매번 금액을 적음 · 전산 결제 정보의 발생수수료를 나눠 넣음 · 시트 비고 칸 '수수료 사유원')
+  ['굿즈','feeShi','수수료(신라철강)','','',null],   // 수수료 금액 신라철강 몫 (같은 날 · 줄 「수수료(신라철강)」 · 시트 비고 칸 '수수료 신라철강')   // 할인액을 직접 고친 줄 "sadam1=200000:125000" (과세(신라):비과세(사유원), 시트 비고 칸 '항목 할인액')
 ];
 // 프로그램 · 굿즈 담당: 프로그램마다 'stf_키' 칸을 바로 뒤에. 모두 필수, 기본은 영업 담당 (바꿀 수 있음)
 const STAFF_FREE = new Set();   // 예전엔 차방 · 당두봉갈 대관 제외 → 이제 모두 담당 필수
@@ -228,7 +230,7 @@ const DATE_KEYS = new Set(['date','payContact','tbdDate']);
 // 시트에는 열을 늘리지 않고 기존 칸에 함께 적는다: 결제 칸 "미정 (연락 2026-11-20)", 비고 칸 "미정 항목 입력 기한 2026-11-25"
 // 비고 칸에 " / " 로 이어 적는 선택 항목 (시트 열을 늘리지 않음)
 const MEAL_KEYS = ['sadam1','sadam2','sadamD','mabangL'];   // 누르면 방문 인원이 먼저 들어가는 식사 칸
-const MEMO_PARTS = [['tbd','미정 체크'],['tbdDate','미정 항목 답변일'],['erp','전산 등록'],['gate','입장문'],['pchg','인원 변경'],['onsite','현장 재결제'],['wantQuote','견적서 요청'],['wantStmt','거래명세서 요청'],['tbdLate','입력 기한 늦춘 사유'],['mabangTime','마방 시간'],['mabangPrice','마방 단가'],['mabangPay','마방 결제'],['mabangNote','마방 비고'],['tour','사전 답사'],['goods','굿즈'],['etcDisc','기타할인 금액'],['etcDiscTo','기타할인 대상'],['etcDiscWhy','기타할인 사유'],['etcDiscTx','기타할인 과세'],['etcDiscTf','기타할인 비과세'],['readDone','확인 멘트 말씀드림'],['inotes','항목 비고'],['idisc','항목 할인'],['idamt','항목 할인액'],['isp','항목 특별 할인'],['linkSent','결제링크 전송'],['paidAt','입금 확인'],['viewSrc','관람 종류'],['views','관람 품목'],['viewN','관람권 인원'],['cancelWhy','취소 사유'],['cancelRemind','취소 리마인드'],['istu','항목 학생'],['erpSame','전산 같은 품목'],['islots','항목 시간 더하기']];   // 항목 시간 더하기 = 대관에 더한 시작 · 끝 (2026-11-27)   // 항목 학생 · 전산 같은 품목: 빠져 있어 저장 뒤 다시 열면 사라지던 것 (2026-11-21)
+const MEMO_PARTS = [['tbd','미정 체크'],['tbdDate','미정 항목 답변일'],['erp','전산 등록'],['gate','입장문'],['pchg','인원 변경'],['onsite','현장 재결제'],['wantQuote','견적서 요청'],['wantStmt','거래명세서 요청'],['tbdLate','입력 기한 늦춘 사유'],['mabangTime','마방 시간'],['mabangPrice','마방 단가'],['mabangPay','마방 결제'],['mabangNote','마방 비고'],['tour','사전 답사'],['goods','굿즈'],['etcDisc','기타할인 금액'],['etcDiscTo','기타할인 대상'],['etcDiscWhy','기타할인 사유'],['etcDiscTx','기타할인 과세'],['etcDiscTf','기타할인 비과세'],['readDone','확인 멘트 말씀드림'],['inotes','항목 비고'],['idisc','항목 할인'],['idamt','항목 할인액'],['isp','항목 특별 할인'],['linkSent','결제링크 전송'],['paidAt','입금 확인'],['viewSrc','관람 종류'],['views','관람 품목'],['viewN','관람권 인원'],['cancelWhy','취소 사유'],['cancelRemind','취소 리마인드'],['istu','항목 학생'],['erpSame','전산 같은 품목'],['islots','항목 시간 더하기'],['feeSaw','수수료 사유원'],['feeShi','수수료 신라철강']];   // 항목 시간 더하기 = 대관에 더한 시작 · 끝 (2026-11-27)   // 항목 학생 · 전산 같은 품목: 빠져 있어 저장 뒤 다시 열면 사라지던 것 (2026-11-21)
 const GATES = ['치허문','곡신문','미정'];
 const CHECKS = { pchg:'가능성 있음', onsite:'재결제 있음', wantQuote:'요청함', wantStmt:'요청함' };   // 칸 이름(인원 변경 · 현장 재결제 · 견적서 · 거래명세서) 아래 체크 글자
 // 아직 안 정해진 항목 체크 (rec.tbd = "업체, 방문일" 처럼 이름으로 저장)
@@ -321,7 +323,13 @@ function mbMenuHTML(v){
 // 줄 key: 'sadam1' 'sadam2' 'sadamD' · 'mb'(몽몽마방, 하나) · 프로그램 키 · 'g:품목'(굿즈) · 'new:…'(아직 안 고른 줄)
 let itemRows = [], itemPend = new Set();   // itemPend: 수량을 아직 안 넣은 줄 (값이 없어도 보이게)
 const SADAM_ITEMS = [['sadam1','사담 런치 1부'],['sadam2','사담 런치 2부'],['sadamD','사담 디너']];
-const itemKind = k => k==='view' ? 'view' : /^v:/.test(k) ? 'varea' : /^sadam/.test(k) ? 'sadam' : k==='mb' ? 'mb' : /^g:/.test(k) ? 'goods' : /^new:/.test(k) ? 'new' : 'prog';   // view: 관람 인원 (첫 줄, 관람 인원 칸과 같은 값)
+// 수수료 줄 (2026-12-15 운영팀 「수수료라는 항목을 따로 · 매번 금액을 입력 · 견적서와 거래명세서에 들어가야」): 단가 없이 금액만 적는 줄 두 개 — 사유원 몫(비과세) · 신라철강 몫(과세)
+//  예약에는 rec.feeSaw · rec.feeShi(금액 숫자)로 저장 · 견적서 · 거래명세서에는 상품명 그대로(견적서 화면 document.js 의 고정 품목 fee_saw · fee_shi)
+const FEE = { 'fee:s':{f:'feeSaw', src:'수수료(사유원)', side:'tf'}, 'fee:l':{f:'feeShi', src:'수수료(신라철강)', side:'tx'} };
+const FEE_KEYS = Object.keys(FEE);
+const feeAmt = (k, r) => Math.max(0, parseInt(String(((r||rec)||{})[FEE[k].f]||'').replace(/\D/g,''))||0);
+const feeOfRec = r => ({ saw:feeAmt('fee:s', r), shilla:feeAmt('fee:l', r) });
+const itemKind = k => k==='view' ? 'view' : /^fee:/.test(k) ? 'fee' : /^v:/.test(k) ? 'varea' : /^sadam/.test(k) ? 'sadam' : k==='mb' ? 'mb' : /^g:/.test(k) ? 'goods' : /^new:/.test(k) ? 'new' : 'prog';   // view: 관람 인원 (첫 줄, 관람 인원 칸과 같은 값)
 // 항목 비고: rec.inotes = "sadam1=창가 자리; g:모과청(new)=선물 포장"
 const inotesMap = () => Object.fromEntries(String(rec.inotes||'').split(/\s*;\s*/).map(s=>{ const i=s.indexOf('='); return i>0 ? [s.slice(0,i).trim(), s.slice(i+1).trim()] : null; }).filter(Boolean));
 const itemNote = k => inotesMap()[k] || '';
@@ -390,19 +398,20 @@ document.addEventListener('input', e=>{ const el=e.target; if(!el.closest?.('#sp
 document.addEventListener('focusout', e=>{ const el=e.target; if(el.id==='spTf' || el.id==='spTx'){ const n=parseInt(el.value.replace(/\D/g,''))||0; el.value = n ? wonTxt(n) : ''; } });
 document.addEventListener('keydown', e=>{ if($('#spModal').hidden) return; if(!$('#spdModal').hidden){ if(e.key==='Escape'){ e.preventDefault(); e.stopImmediatePropagation(); closeSpd(); } else if(e.key==='Enter' && !e.isComposing && e.target.tagName==='INPUT'){ e.preventDefault(); } return; } if(e.key==='Escape'){ e.preventDefault(); e.stopImmediatePropagation(); $('#spModal').hidden=true; spKey=null; } else if(e.key==='Enter' && e.target.closest?.('#spModal')){ e.preventDefault(); spApply(); } }, true);
 function setItemNote(k, v){ const m=inotesMap(); v=String(v||'').replace(/[;=]/g,',').trim(); if(v) m[k]=v; else delete m[k]; rec.inotes=Object.entries(m).map(([a,b])=>`${a}=${b}`).join('; '); touched.add('inotes'); }
-const itemName = k => k==='view' ? '관람' : /^v:/.test(k) ? itemLabel(daySrc(k.slice(2), rec)) : k==='mb' ? '몽몽마방 '+(rec.mabangMenu||'') : /^g:/.test(k) ? goodsName(k.slice(2)) : (SADAM_ITEMS.find(x=>x[0]===k)||[])[1] || LABEL[k] || k;
+const itemName = k => k==='view' ? '관람' : FEE[k] ? FEE[k].src : /^v:/.test(k) ? itemLabel(daySrc(k.slice(2), rec)) : k==='mb' ? '몽몽마방 '+(rec.mabangMenu||'') : /^g:/.test(k) ? goodsName(k.slice(2)) : (SADAM_ITEMS.find(x=>x[0]===k)||[])[1] || LABEL[k] || k;
 const itemNotesText = () => Object.entries(inotesMap()).filter(([k])=>itemKeysFromRec().includes(k) || (k==='seminar2' && rec.seminar && sem2On(rec)) || semXKeys(rec).includes(k) || (rec[DH_KEY] && dhNoteKeys(rec).includes(k))).map(([k,v])=>`${isSemX(k) ? '세미나 도슨트' : itemName(k)}: ${v}`);   // 비고가 있는 항목만
-const itemUnit = k => itemKind(k)==='goods' ? '개' : itemKind(k)==='prog' ? UNIT(k) : '명';
+const itemUnit = k => itemKind(k)==='fee' ? '원' : itemKind(k)==='goods' ? '개' : itemKind(k)==='prog' ? UNIT(k) : '명';
 const itemHasStaff = k => ['prog','goods'].includes(itemKind(k));
 const itemStfKey = k => itemKind(k)==='goods' ? 'stf_goods' : 'stf_'+k;   // 굿즈 담당은 굿즈 전체 하나
 function itemKeysFromRec(){
   return [   /* 관람 자동 줄 없음: 관람권도 「항목 추가」로 직접 */ ...viewsParse(rec.views).map(v=>'v:'+v.src), ...SADAM_ITEMS.map(x=>x[0]).filter(k=>rec[k]), ...(rec.mabangL||rec.mabangMenu||rec.mabangTime ? ['mb'] : []),
-    ...PROG_KEYS().filter(k=>rec[k]), ...goodsParse(rec.goods).map(g=>'g:'+g.src)];
+    ...PROG_KEYS().filter(k=>rec[k]), ...goodsParse(rec.goods).map(g=>'g:'+g.src), ...FEE_KEYS.filter(k=>rec[FEE[k].f])];   // 수수료 줄은 맨 끝 (2026-12-15)
 }
 function itemQty(k){ const t=itemKind(k);
   if(t==='view') return String(effViewN(rec));   // 기본 관람 줄 = 관람 인원 − 다른 관람 영역 (직접 줄였으면 그 수)
   if(t==='varea'){ const v=viewsParse(rec.views).find(x=>x.src===k.slice(2)); return v ? String(v.qty) : ''; }
   if(t==='mb') return rec.mabangL||'';
+  if(t==='fee') return String(rec[FEE[k].f]||'');   // 수수료: 금액 (2026-12-15)
   if(t==='goods'){ const g=goodsParse(rec.goods).find(x=>x.src===k.slice(2)); return g ? String(g.qty) : ''; }
   return t==='new' ? '' : (rec[k]||''); }
 function setItemQty(k, v){ const t=itemKind(k); v=String(v||'').trim();
@@ -410,6 +419,7 @@ function setItemQty(k, v){ const t=itemKind(k); v=String(v||'').trim();
     if(!numOf(rec.people)){ rec.people=v; touched.add('people'); if(rec.viewN){ rec.viewN=''; touched.add('viewN'); } return; }
     const nv = numOf(v)===viewAuto(rec) ? '' : v; if(String(rec.viewN||'')!==nv){ rec.viewN=nv; touched.add('viewN'); } return; }
   if(t==='varea'){ const list=viewsParse(rec.views), src=k.slice(2), q=Math.max(0, parseInt(v)||0), x=list.find(y=>y.src===src); if(x) x.qty=q; else if(q) list.push({src, qty:q}); rec.views=goodsJoin(list); touched.add('views'); if(q) itemPend.delete(k); else itemPend.add(k); syncPeopleFromArea(); return; }
+  if(t==='fee'){ v=v.replace(/\D/g,''); if(String(rec[FEE[k].f]||'')!==v){ rec[FEE[k].f]=v; touched.add(FEE[k].f); } if(v && v!=='0') itemPend.delete(k); else itemPend.add(k); return; }   // 수수료 금액 (2026-12-15)
   if(t==='mb'){ rec.mabangL=v; touched.add('mabangL');
     if(v && !rec.mabangTime){ const tt=fmtTime(rec.tin); if(tt){ rec.mabangTime=`${tt}~${String(Math.min(+tt.slice(0,2)+1,23)).padStart(2,'0')}${tt.slice(2)}`; touched.add('mabangTime'); } }
     if(v) mbPayDefault(); }   // 몽몽마방 시간 기본 = 입장부터 1시간 · 결제방식 기본 = 미정
@@ -437,6 +447,7 @@ function clearItem(k){ const t=itemKind(k);
   if(PAX_KEYS.includes(k) && slotsMap(rec)[paxKey(k)]) setItemSlots(paxKey(k), []);   // 회차 인원도 (2026-12-07)
   if(SLOT_KEYS.includes(k) && slotsMap(rec)[k]) setItemSlots(k, []);   // 대관에 더한 시작 · 끝도 (2026-11-27)
   if(t==='view') return;   // 관람 줄은 관람 인원 칸으로만
+  if(t==='fee'){ if(rec[FEE[k].f]){ rec[FEE[k].f]=''; touched.add(FEE[k].f); } itemPend.delete(k); return; }   // 수수료 줄 빼기 (2026-12-15)
   if(t==='varea'){ rec.views=goodsJoin(viewsParse(rec.views).filter(x=>x.src!==k.slice(2))); touched.add('views'); itemPend.delete(k); return; }
   if(t==='mb'){ ['mabangL','mabangMenu','mabangTime','mabangPay'].forEach(x=>{ if(rec[x]){ rec[x]=''; touched.add(x); } }); syncPayTbd(rec); touched.add('tbd'); }   // 몽몽마방을 빼면 미정 항목 '몽몽마방 결제'도
   else if(t==='goods'){ rec.goods=goodsJoin(goodsParse(rec.goods).filter(x=>x.src!==k.slice(2))); touched.add('goods'); if(!rec.goods && rec.stf_goods){ rec.stf_goods=''; touched.add('stf_goods'); } }
@@ -508,6 +519,7 @@ function itemSelectHTML(k, rows){
   const gs = [...gi].sort((a,b)=>(isDrinkSrc(b.src)?1:0)-(isDrinkSrc(a.src)?1:0));   // 음료쿠폰이 맨 위, 나머지는 가나다
   const stray = itemKind(k)==='goods' && !gi.some(it=>'g:'+it.src===k) ? k : '';   // 품목 관리에서 지운(이름을 바꾼) 굿즈가 예전 기록에 남아 있으면 그 줄에서만 보임 (예: 예전 아메리카노(몽몽차방))
   h+=`<optgroup label="굿즈">${cpFix.map(c=>opt(c, LABEL[c]||c, used.has(c), k===c)).join('')}${gs.map(it=>opt(gv(it), gl(it), used.has(gv(it)), k===gv(it))).join('')}${stray ? opt(stray, stray.slice(2), false, true) : ''}</optgroup>`;
+  h+=`<optgroup label="수수료">${FEE_KEYS.map(f=>opt(f, FEE[f].src, used.has(f), k===f)).join('')}</optgroup>`;   // 수수료(사유원) · 수수료(신라철강): 금액을 직접 (2026-12-15)
   return `<select class="it-sel sy-sel" data-isel="${esc(k)}" aria-label="항목">${h}</select>`;
 }
 const dhHVal = () => numOf(itemQty(DH_KEY)) ? String(dhEach(rec)) : esc(itemQty(DH_KEY));   // 동행 도슨트 「시간」 칸에 보일 값 (한 회의 시간)
@@ -546,6 +558,7 @@ function itemRowHTML(k, rows){
         + `<label title="학생 인원 (넣으면 그만큼 성인에서 빠짐) · 학생은 품목 관리의 학생 관람 가격 (관람+식사는 관람 부분만)"><b>학생</b><input data-istu="${esc(k)}" inputmode="numeric" data-ime="num" placeholder="0" value="${s||''}"></label></span>`; })()
     : k===DH_KEY ? `<span class="it-q it-q2 it-dh"><label title="한 회의 시간"><input data-dhh="${esc(k)}" inputmode="numeric" data-ime="num" placeholder="시간" value="${dhHVal()}"><b>시간씩</b></label>`   // 동행 도슨트: 한 회 시간 × 횟수 (2026-12-07 · 수량 = 둘을 곱한 시간)
         + `<label title="횟수"><input data-dhc="${esc(k)}" inputmode="numeric" data-ime="num" placeholder="회" value="${dhCount(rec)}"><b>회</b></label></span>`
+    : t==='fee' ? `<span class="it-q it-fee"><input data-ifee="${esc(k)}" inputmode="numeric" data-ime="num" placeholder="금액" title="${esc(FEE[k].src)} 금액" value="${feeAmt(k) ? won(feeAmt(k)) : ''}"><i>원</i></span>`   // 수수료: 수량 대신 금액 (2026-12-15)
     : `<span class="it-q"><input data-iq="${esc(k)}" inputmode="numeric" data-ime="num" placeholder="수량" value="${esc(itemQty(k))}"${t==='new'?' disabled':''}><i>${itemUnit(k)}</i></span>`;
   return `<div class="it-row${t==='new'?' it-new':''}" data-irow="${esc(k)}">${itemSelectHTML(k, rows)}<span class="it-p" data-iup="${esc(k)}"></span>`
     + qtyHTML
@@ -562,9 +575,11 @@ function renderItems(force){
   itemRows = itemRows.filter(k=>recKeys.includes(k) || itemPend.has(k));
   recKeys.forEach(k=>{ if(!itemRows.includes(k)) itemRows.push(k); });
   if(itemRows.includes('view')) itemRows=['view', ...itemRows.filter(k=>k!=='view')];   // 관람 인원은 항상 첫 줄
+  if(itemRows.some(k=>FEE[k])) itemRows=[...itemRows.filter(k=>!FEE[k]), ...itemRows.filter(k=>FEE[k])];   // 수수료 줄은 늘 맨 끝 (붙여 넣을 때 먼저 들어가도 · 2026-12-15)
   const sig=itemRows.join('|') + (rec.seminar && sem2On(rec) ? '|sem'+(semXKeys(rec).length||1) : '') + '|sl'+SLOT_KEYS.map(k=>rawSlots(k).length).join(',');   // 세미나 도슨트 두 번째 줄이 생기고 없어질 때도 다시 그림
   if(!force && box.dataset.sig===sig && box.contains(document.activeElement)){   // 쓰는 중: 줄은 그대로 두고 값만 맞춤
-    box.querySelectorAll('[data-iq],[data-iqa],[data-istu],[data-is],[data-ix],[data-inote],[data-dhh],[data-dhc]').forEach(el=>{ if(el===document.activeElement) return;
+    box.querySelectorAll('[data-iq],[data-iqa],[data-istu],[data-is],[data-ix],[data-inote],[data-dhh],[data-dhc],[data-ifee]').forEach(el=>{ if(el===document.activeElement) return;
+      if(el.dataset.ifee!=null){ const v=feeAmt(el.dataset.ifee) ? won(feeAmt(el.dataset.ifee)) : ''; if(el.value!==v) el.value=v; return; }
       const stuT = k => Math.min(itemStu(k), numOf(itemQty(k)));   // 성인 · 학생 칸 (2026-11-20)
       const v = el.dataset.dhh!=null ? (numOf(itemQty(DH_KEY)) ? String(dhEach(rec)) : itemQty(DH_KEY)) : el.dataset.dhc!=null ? String(dhCount(rec)) : el.dataset.iqa!=null ? (numOf(itemQty(el.dataset.iqa)) ? String(numOf(itemQty(el.dataset.iqa))-stuT(el.dataset.iqa)) : itemQty(el.dataset.iqa)) : el.dataset.istu!=null ? (stuT(el.dataset.istu) ? String(stuT(el.dataset.istu)) : '') : el.dataset.iq!=null ? itemQty(el.dataset.iq) : el.dataset.is!=null ? String(rec[itemStfKey(el.dataset.is)]||'') : el.dataset.inote!=null ? itemNote(el.dataset.inote) : el.dataset.ix==='mbS' ? mbTimes()[0] : el.dataset.ix==='mbE' ? mbTimes()[1] : /^tm[SE]:/.test(el.dataset.ix) ? tmTimes(el.dataset.ix.slice(4))[el.dataset.ix[2]==='S'?0:1] : /^sl[SE]:/.test(el.dataset.ix) ? slotIxVal(el.dataset.ix) : /^crs_/.test(el.dataset.ix) ? crsNorm(rec[el.dataset.ix]) : String(rec[el.dataset.ix]||''); if(el.value!==v) el.value=v; });
     paintItemState(); paintItemPrices(); return;
@@ -696,6 +711,7 @@ function paintItemPrices(){
   const upHTML = src => { const sp=pkgSplit(src); if(sp) return `<span><i>비과세(사유원)</i>${won(sp.v)}원</span><span><i>과세(신라)</i>${won(sp.m)}원</span>`; const p=src?priceOf(src):null; return p==null ? '' : `<span><i>${/대관|도슨트|세미나/.test(src)?'회당':'1인'}</i>${won(p)}</span>`; };
   document.querySelectorAll('#itemsBox [data-ip]').forEach(el=>{ const k=el.dataset.ip, src=itemSrc(k), up=document.querySelector(`#itemsBox [data-iup="${CSS.escape(k)}"]`), am=document.querySelector(`#itemsBox [data-iamt="${CSS.escape(k)}"]`);
     let h='', amt='';
+    if(itemKind(k)==='fee'){ const a=feeAmt(k); if(up) up.innerHTML=''; el.innerHTML = a ? cell(FEE[k].side==='tf'?'비과세(사유원)':'과세(신라)', won(a)+'원') + cell('금액', `<b>${won(a)}</b>`, 'amt') : ''; if(am) am.innerHTML=''; return; }   // 수수료 줄: 할인 없이 적은 금액 그대로 (2026-12-15)
     // 가격 칸: 할인까지 빼고 실제로 결제하는 금액을 과세(신라) · 비과세(사유원)로 (전산 내역 모드 · 금액을 모르면 1인 가격)
     // 전산 내역이 있으면 전산 금액 · 할인을 그 품목의 과세 · 비과세 비율로 나눔
     const ex = E && E.m[k] ? erpRowMoney(k, E.m[k]) : null;
@@ -714,7 +730,8 @@ function paintItemPrices(){
     else if(!priceInfo || !(src && priceInfo[normSrc(src)]) && !(k==='view')){
       const unitW=itemUnit(k)==='명'?'인원':'수량', known = src && priceOf(src)!=null, q=numOf(itemQty(k));
       const tryKey = k+'|'+q+'|'+rec.date+'|'+rec.people, retry = known && q && priceInfo && Date.now()-(PRICE_RETRIED.get(tryKey)||0) > 2000;
-      const msg = !rec.date || !numOf(rec.people) && !effViewN(rec) ? `<small>방문일 · 관람 인원을 넣으면 계산</small>` : !known ? '가격 없음' : !q ? `<small>${unitW}을 넣으면 계산</small>` : retry ? '<small>계산 중…</small>' : '가격 없음';
+      const msg = !rec.date || !numOf(rec.people) && !effViewN(rec) ? '' :   // 「방문일 · 관람 인원을 넣으면 계산」 글씨는 없앰 (2026-12-15 운영팀)
+      !known ? '가격 없음' : !q ? `<small>${unitW}을 넣으면 계산</small>` : retry ? '<small>계산 중…</small>' : '가격 없음';
       if(retry){ PRICE_RETRIED.set(tryKey, Date.now()); setTimeout(()=>{ renderSide(); paintItemPrices(); }, 0); }   // 가격 · 수량은 있는데 계산이 한 박자 늦은 것 → 한 번만 바로 다시 계산 (그래도 없으면 가격 없음)
       h = `<span class="im dsel" title="${unitW}을 넣으면 할인을 고를 수 있습니다">${DISC_OPTS.map(([v,l])=>`<button type="button" class="dbtn${v==='none'?' on':''}" disabled>${l}</button>`).join('')}${spBtnHTML(k)}</span>` + `<span class="im amt${known?'':' warn'}"><i>금액</i>${msg}</span>`; }
     else { const x=src ? priceInfo[normSrc(src)] : null;
@@ -732,7 +749,7 @@ function paintItemPrices(){
     el.innerHTML=h; if(am) am.innerHTML=amt; });
   // 전산에만 있는 상품 (예약 내역 줄로 못 옮긴 것)
   if(E) erpList.forEach(x=>{ const k=erpKeyOf(x.product); if(k && !itemRows.includes(k) && !E.other.includes(x)) E.other.push(x); });   // 품목은 알지만 예약 내역에 줄이 없는 것도
-  const ex=$('#erpExtra'); if(ex){ ex.innerHTML = E && E.other.length ? `<div class="it-row it-erponly"><b>전산에만 있는 상품</b>${E.other.map(x=>`<div class="it-money">${`<span class="im"><i>상품</i>${esc(x.product)}</span><span class="im"><i>인원</i>${x.people}</span><span class="im"><i>할인</i>${x.disc?'-'+won(x.disc):'없음'}</span><span class="im amt"><i>금액</i><b>${won(x.amount)}</b></span>`}<span class="erp-acts">${erpKeyOf(x.product) ? `<button type="button" class="btn it-erpadd" data-erpadd="${erpList.indexOf(x)}" title="이 상품을 예약 내역 줄로 추가 (인원 · 수량은 전산 그대로)">＋ 항목으로 추가</button>` : `<span class="im warn">품목 관리에 없는 상품</span><button type="button" class="btn it-erpadd" data-erpcat="${erpList.indexOf(x)}" title="이 상품을 품목 관리에 추가하고(가격 = 전산 상품금액 ÷ 인원) 예약 내역 줄로도 넣습니다">＋ 품목 관리에 추가</button>`}<button type="button" class="btn it-erpadd it-erpdrop" data-erpdrop="${erpList.indexOf(x)}" title="필요 없는 상품: 붙여 넣은 전산 내역에서 뺌 (전산 합계 · 대조에서도 빠짐 · 전산 내역을 다시 붙여 넣으면 돌아옴)">빼기</button></span></div>`).join('')}</div>` : ''; }
+  const ex=$('#erpExtra'); if(ex){ ex.innerHTML = E && E.other.length ? `<div class="it-row it-erponly"><b>전산에만 있는 상품</b>${E.other.map(x=>`<div class="it-money">${`<span class="im"><i>상품</i>${esc(x.product)}</span><span class="im"><i>인원</i>${x.people}</span><span class="im"><i>할인</i>${x.disc?'-'+won(x.disc):'없음'}</span><span class="im amt"><i>금액</i><b>${won(x.amount)}</b></span>`}<span class="erp-acts">${erpKeyOf(x.product) ? `<button type="button" class="btn it-erpadd" data-erpadd="${erpList.indexOf(x)}" title="이 상품을 예약 내역 줄로 추가 (인원 · 수량은 전산 그대로)">＋ 항목으로 추가</button>` : inCatalog(x.product) ? '' : `<span class="im warn">품목 관리에 없는 상품</span><button type="button" class="btn it-erpadd" data-erpcat="${erpList.indexOf(x)}" title="사유원 · 신라철강 금액을 나눠 품목 관리에 추가하고 예약 내역 줄로도 넣습니다">＋ 품목 관리에 추가</button>`}<button type="button" class="btn it-erpadd it-erpdrop" data-erpdrop="${erpList.indexOf(x)}" title="필요 없는 상품: 붙여 넣은 전산 내역에서 뺌 (전산 합계 · 대조에서도 빠짐 · 전산 내역을 다시 붙여 넣으면 돌아옴)">빼기</button></span></div>`).join('')}</div>` : ''; }
 }
 // 전산에만 있는 상품 「빼기」 (2026-11-21): 필요 없는 상품은 붙여 넣은 전산 내역에서 뺌 → 합계 · 대조에서도 빠짐 (다시 붙여 넣으면 돌아옴)
 document.addEventListener('click', e=>{ const b=e.target.closest('#itemsBox [data-erpdrop]'); if(!b) return; const x=erpList[+b.dataset.erpdrop]; if(!x) return;
@@ -745,26 +762,10 @@ document.addEventListener('click', e=>{ const b=e.target.closest('#itemsBox [dat
   setItemQty(k, String(numOf(itemQty(k)) + (x.people||0))); if(!itemRows.includes(k)) itemRows.push(k);
   itemChanged(true); toast(`${itemLabel(x.product)} ${x.people}${erpUnit(x)}을(를) 예약 내역에 추가했습니다. 담당 · 비고를 확인하세요.`);
 });
-// 품목 관리에 없는 전산 상품 → 품목 관리(공유 품목 목록)에 자동 추가 → 바로 예약 내역 줄로 (2026-11-16)
-//  가격 = 전산 상품금액(할인 전) ÷ 인원 · 구분: 이름에 관람 → 관람(비과세 · 사유원, 할인 대상) / 식사 · 런치 등 → 식사 / 그 밖 → 굿즈 (과세 · 신라). 품목 관리에서 고칠 수 있음
-document.addEventListener('click', async e=>{ const b=e.target.closest('#itemsBox [data-erpcat]'); if(!b) return; const x=erpList[+b.dataset.erpcat]; if(!x) return;
-  const name=String(x.product||'').trim(), n=Math.max(1, x.people||1), unit=Math.round((x.base||x.amount||0)/n);
-  if(!name){ toast('상품 이름이 없습니다.'); return; }
-  if(catalogItems().some(it=>normSrc(it.src)===normSrc(name))){ toast('이미 품목 관리에 있는 상품입니다. 화면을 새로고침해 주세요.'); return; }
-  const kind = /관람/.test(name) && !/관람권|관람식사권/.test(name) ? 'view' : /식사|정식|런치|디너|밥상|도시락|비빔밥/.test(name) ? 'food' : /음료쿠폰/.test(name) ? 'coupon' : 'goods', KL={view:'관람', food:'식사', goods:'굿즈', coupon:'음료쿠폰'};   // 이름에 「음료쿠폰」 = 구분 음료쿠폰 (2026-12-04)
-  if(!confirm(`품목 관리에 추가할까요? (모두가 쓰는 품목 목록)\n\n상품: ${name}\n가격: ${won(unit)}원 (${kind==='goods'||kind==='coupon'?'1개':'1인'} · 전산 상품금액 ${won(x.base||x.amount)}원 ÷ ${n})\n구분: ${KL[kind]} · ${kind==='view'?'비과세(사유원)':'과세(신라)'}\n\n추가한 뒤 이 예약 내역에도 줄로 넣습니다. 가격 · 구분은 품목 관리에서 고칠 수 있습니다.`)) return;
-  b.disabled=true; b.textContent='추가하는 중…';
-  const item={uid:Date.now(), src:name, name, kind, form: kind==='view'?'sayuwon':'shilla', price:unit, disc: kind==='view'};
-  try{
-    const r=await SY.quote.post({ops:[{op:'add', item}]});
-    if(!r || r.ok===false) throw new Error((r && r.error) || '저장 실패');
-    if(r.data && quoteCat){ quoteCat.added=r.data.added||quoteCat.added; quoteCat.edits=r.data.edits||quoteCat.edits; writeJSON('sayuwon_quote_cat', quoteCat); }
-    else if(quoteCat){ (quoteCat.added ||= []).unshift(item); writeJSON('sayuwon_quote_cat', quoteCat); }
-    markDb('cat');
-  }catch(err){ b.disabled=false; b.textContent='＋ 품목 관리에 추가'; toast('품목 관리에 추가하지 못했습니다: '+err.message); return; }
-  toast(`「${name}」을(를) 품목 관리에 추가했습니다 (${KL[kind]} · ${won(unit)}원).`);
-  renderSide(); paintItemPrices();
-  const k=erpKeyOf(x.product); if(k){ setItemQty(k, String(numOf(itemQty(k)) + (x.people||0))); if(!itemRows.includes(k)) itemRows.push(k); itemChanged(true); }   // 그대로 예약 내역 줄로
+// 품목 관리에 없는 전산 상품 → 사유원 / 신라철강 금액을 나눠 품목 관리에 추가 → 바로 예약 내역 줄로 (2026-11-16 · 2026-12-15 부터 나누기 창 하나로 · 11-erp-paste.js askNewItems)
+document.addEventListener('click', e=>{ const b=e.target.closest('#itemsBox [data-erpcat]'); if(!b) return; const x=erpList[+b.dataset.erpcat]; if(!x) return;
+  if(inCatalog(x.product)){ toast('이미 품목 관리에 있는 상품입니다. 화면을 새로고침해 주세요.'); return; }
+  askNewItems(erpList, {rows:true, first:x.product});
 });
 // ▣ js/group/05-item-rows.js — 칸 그리기: 양식 만들기(buildForm · renderForm) · 값과 빨강/노랑/초록 색(paintFields) · 날짜 · 시각 · 전화 · 차량 입력 · 미정 기한
 // 예약 내역: 품목을 고르면 비고를 뺀 모든 칸(인원 · 수량 · 시작 · 끝 · 장소 · 코스 · 결제 등)이 비었을 때 빨간 칸 — 고객님께 여쭤볼 정보 (2026-11-18)
@@ -797,7 +798,7 @@ document.addEventListener('change', e=>{
   const s=e.target.closest?.('#itemsBox [data-isel]'); if(!s) return;
   const old=s.dataset.isel, val=s.value; if(!val) return;
   const nk = val.startsWith('mb:') ? 'mb' : val;
-  let q=itemQty(old); const st=itemHasStaff(old) ? String(rec[itemStfKey(old)]||'') : '', so=canStu(old) ? itemStu(old) : 0;
+  let q=(itemKind(nk)==='fee')!==(itemKind(old)==='fee') ? '' : itemQty(old); const st=itemHasStaff(old) ? String(rec[itemStfKey(old)]||'') : '', so=canStu(old) ? itemStu(old) : 0;
   if(nk!==old) clearItem(old);
   if(nk!==old && !numOf(q) && (itemKind(nk)==='sadam' || (itemKind(nk)==='varea' && !/학생|해오름/.test(nk)))){ const n0=numOf(rec.people), rest=n0-areaOthers(rec); q = rest>0 ? String(rest) : n0 ? String(n0) : ''; }   // 관람 · 관람+식사: 기본 = 관람 인원(다른 줄에 넣은 만큼 빼고) 모두 성인 (2026-11-20)
   if(nk!==old && !numOf(q) && numOf(rec.people) && (itemKind(nk)==='goods' ? isDrinkSrc(nk.slice(2)) : itemKind(nk)==='prog' && isCoupon(nk))) q=String(numOf(rec.people));   // 음료쿠폰: 기본 매수 = 관람 인원 (2026-12-15 운영팀 「다른 식사 상품들과 마찬가지로」 · 고른 그때 한 번 · 인원이 비어 있으면 예전처럼 1)
@@ -805,11 +806,12 @@ document.addEventListener('change', e=>{
   const i=itemRows.indexOf(old); if(i>=0) itemRows[i]=nk; else itemRows.push(nk);
   if(nk!==old){ setItemQty(nk, q || (itemKind(nk)==='goods' ? '1' : '')); if(itemHasStaff(nk) && st && !String(rec[itemStfKey(nk)]||'').trim()){ rec[itemStfKey(nk)]=st; touched.add(itemStfKey(nk)); } if(so && canStu(nk)) setItemStu(nk, Math.min(so, numOf(itemQty(nk)))); }
   itemChanged(true);
-  const qi=document.querySelector(`#itemsBox [data-iq="${CSS.escape(nk)}"], #itemsBox [data-iqa="${CSS.escape(nk)}"], #itemsBox [data-dhh="${CSS.escape(nk)}"]`); if(qi && !qi.value) qi.focus();
+  const qi=document.querySelector(`#itemsBox [data-iq="${CSS.escape(nk)}"], #itemsBox [data-iqa="${CSS.escape(nk)}"], #itemsBox [data-dhh="${CSS.escape(nk)}"], #itemsBox [data-ifee="${CSS.escape(nk)}"]`); if(qi && !qi.value) qi.focus();
 });
 document.addEventListener('input', e=>{
   const el=e.target; if(!el.closest?.('#itemsBox')) return;
   if(el.dataset.dhh!=null || el.dataset.dhc!=null){ dhInput(el); return; }
+  if(el.dataset.ifee!=null){ const d=el.value.replace(/\D/g,''), f=d ? won(+d) : ''; if(f!==el.value){ const back=el.value.length-(el.selectionStart??el.value.length); el.value=f; const at=Math.max(0, f.length-back); try{ el.setSelectionRange(at, at); }catch(_){} } setItemQty(el.dataset.ifee, d); itemChanged(false, true); return; }   // 수수료 금액: 치는 동안 쉼표 · 합계 · 나눔이 바로 (2026-12-15)
   if(el.dataset.iq!=null){ const k=el.dataset.iq, c=el.value.replace(/[^\d+]/g,''), was=itemQty(k); if(c!==el.value) el.value=c; setItemQty(k, el.value);
     if(k==='seminar' && semLines(was)!==semLines(el.value)){ itemChanged(true, !!was); const q=document.querySelector('#itemsBox [data-iq="seminar"]'); if(q){ q.focus(); const n=q.value.length; try{ q.setSelectionRange(n,n); }catch(_){} } if(semLines(el.value)>=2 && semLines(was)<2) openSemGuide(semLines(el.value)); return; }   // 세미나 도슨트 횟수가 바뀌면 회차 줄(시작 · 끝 · 장소 · 담당 · 비고)을 그 수만큼 (2026-11-27 · 줄어든 회차의 값은 화면에 있는 동안은 남고, 저장할 때 빠짐 — 예전 2 → 1 과 같음)
     if(itemKind(k)==='prog' && itemUnit(k)==='시간' && numOf(el.value) && numOf(el.value)!==numOf(was)){ const [s]=tmTimes(k); if(s && fmtTime(s)){ const en=plusH(s, progHours(k)); rec['tm_'+k]=`${s}~${en}`; touched.add('tm_'+k); const b=el.closest('.it-row')?.querySelector(`[data-ix="tmE:${CSS.escape(k)}"]`); if(b) b.value=en; paintTmMissing(); } }   // 시간 프로그램(대관 등): 수량(시간)을 바꾸면 끝 = 시작 + 그 시간 (2026-11-18)
@@ -2617,7 +2619,7 @@ const memoLines = () => $('#memoBox').value.split('\n').map(s=>s.trim()).filter(
 // 전산 내역 대조: 예약 내용으로 계산한 총 금액 · 할인 합계 = 전산 내역의 금액 · 할인 합계인지 (할인 버튼 % + 기타 할인 기준, 줄에서 고친 할인액은 넣지 않음)
 function erpCheck(){
   if(!erpList.length) return {ok:false, pasted:false};
-  const eTot=erpList.reduce((s,x)=>s+(+x.amount||0),0), eDisc=erpList.reduce((s,x)=>s+(+x.disc||0),0);
+  const eTot=erpList.reduce((s,x)=>s+(+x.amount||0),0)+erpFeeOf(), eDisc=erpList.reduce((s,x)=>s+(+x.disc||0),0);
   if(!quoteCat || !rec.date) return {ok:false, pasted:true, eTot, eDisc, why:'방문일 · 품목 가격이 있어야 대조할 수 있습니다'};
   const plain={...rec, idamt:''}, {blocks, skipped}=quoteBlocks(rec); let tot=0, disc=0, missing=[...skipped];
   blocks.forEach(b=>{ const m=blockMoney(b, plain); if(!m){ missing.push(itemLabel(b.product)); return; } tot+=m.amount; disc+=m.full-m.amount; });
@@ -3098,7 +3100,7 @@ function erpBaseUp(b, T){ if(!b || b.v===5) return b;
   const s={...snap()}; for(let j=hist.length-1;j>=0;j--){ const h=hist[j]; if(!h || !(String(h.t||'')>T)) break; Object.entries(h.ch||{}).forEach(([k,c])=>{ if(Array.isArray(c)) s[k]=c[0]||''; }); }
   return {v:5, s:contentSnap(s)}; }
 // 예약 내역(품목 · 인원 · 할인)이 전산에 올린 때와 다른지 (2026-11-19): 다르면 「전산 예약 수정」을 끝낼 때 전산 내역을 다시 붙여넣음, 아니면 체크만
-const ERP_ITEM_KEY = k => ['people','istu','views','viewN','viewSrc','sadam1','sadam2','sadamD','mabangL','mabangD','mabangMenu','goods','idisc','isp','idamt','etcDisc','etcDiscTo','etcDiscTx','etcDiscTf'].includes(k) || PROG_KEYS().includes(k) || SPECIAL.some(s=>s.k===k);
+const ERP_ITEM_KEY = k => ['people','istu','views','viewN','viewSrc','sadam1','sadam2','sadamD','mabangL','mabangD','mabangMenu','goods','idisc','isp','idamt','etcDisc','etcDiscTo','etcDiscTx','etcDiscTf','feeSaw','feeShi'].includes(k) || PROG_KEYS().includes(k) || SPECIAL.some(s=>s.k===k);
 function erpItemsChanged(){ const e0=tasks.find(t=>t.id==='erp'); if(!e0 || !e0.base || e0.base.v!==5) return true;
   const a=e0.base.s||{}, b=contentSnap(snap()); return [...new Set([...Object.keys(a), ...Object.keys(b)])].some(k=>ERP_ITEM_KEY(k) && (a[k]||'')!==(b[k]||'')); }
 const erpDiff = (a,b) => { if(!a || a.v!==5 || !a.s) return [];
@@ -3777,7 +3779,7 @@ function blockMoney(b, r){
   const p = b.price ?? priceOf(b.product), a = blockAmount(b, p); if(!a) return null;
   // 성인 · 학생 따로 (2026-11-20): 학생은 학생 가격 · 학생 과세 · 비과세 (품목 관리의 학생 행)
   const ns = Math.min(b.stu||0, b.qty), na = b.qty-ns, sp = p-(b.stuDiff||0);
-  const u = b.price!=null ? {tx:p, tf:0} : splitOf(b.product, p, r), us = ns ? (b.price!=null ? {tx:sp, tf:0} : stuSplitOf(b.product, sp, r)) : {tx:0, tf:0};
+  const u = b.fee==='tf' ? {tx:0, tf:p} : b.price!=null ? {tx:p, tf:0} : splitOf(b.product, p, r), us = ns ? (b.price!=null ? {tx:sp, tf:0} : stuSplitOf(b.product, sp, r)) : {tx:0, tf:0};
   const fTx=u.tx*na + us.tx*ns, fTf=u.tf*na + us.tf*ns, full=fTx+fTf;
   const d=full-a.amount, aTf = full ? Math.round(d*fTf/full) : 0, aTx=d-aTf;   // 할인 버튼(%)으로 계산한 할인을 과세 · 비과세 비율로
   const ov=idamtMap(r||rec)[dkey(b.key||'')];
@@ -3863,7 +3865,7 @@ function parseErp(text){
     const m=t.match(/^([^\t:：]+?)\s*(?:\t+|[:：]\s*|\s{2,})(.*)$/) || (line.match(/\t\s*$/) ? [t, t, ''] : null);
     const key=m ? m[1].replace(/\s/g,'') : '', val=m ? m[2].trim() : '';
     if(sect==='pay'){   // 결제 정보: "면세금액(입장료)<탭>" 다음 줄에 금액이 오기도 함
-      const take=(k,v)=>{ if(/^결제금액$/.test(k)) pay.total=wonNum(v); else if(/^과세금액$/.test(k)) pay.taxable=wonNum(v); else if(/^면세금액/.test(k)) pay.free=wonNum(v); else if(/^결제수단$/.test(k)) pay.method=v; else if(/^결제상태$/.test(k)) pay.state=v; };
+      const take=(k,v)=>{ if(/^결제금액$/.test(k)) pay.total=wonNum(v); else if(/^과세금액$/.test(k)) pay.taxable=wonNum(v); else if(/^면세금액/.test(k)) pay.free=wonNum(v); else if(/^결제수단$/.test(k)) pay.method=v; else if(/^결제상태$/.test(k)) pay.state=v; else if(/^발생수수료$/.test(k)) pay.fee=wonNum(v); else if(/^합계$/.test(k)) pay.sum=wonNum(v); };   // 발생수수료 = 예약 내역의 수수료 줄로 (2026-12-15)
       if(key==='방문일자(순번)') sect='item';
       else { if(m && val){ take(key,val); pend=''; } else if(m) pend=key; else if(pend && /^[\d,]+$/.test(t)){ take(pend,t); pend=''; } else pend=t.replace(/\s/g,''); return; }
     }
@@ -3880,7 +3882,7 @@ function parseErp(text){
   });
   if(cur) out.push(cur);
   const list=out.filter(x=>x.product).map(x=>({...x, amount: x.amount || Math.max(0, x.base-x.disc)}));
-  if(list.length && (pay.total || pay.free!=null || pay.taxable!=null)) list[0].payInfo=pay;   // 결제 정보(결제 금액 · 과세 · 면세)는 첫 줄에 붙여 함께 저장
+  if(list.length && (pay.total || pay.free!=null || pay.taxable!=null || pay.fee)) list[0].payInfo=pay;   // 결제 정보(결제 금액 · 과세 · 면세)는 첫 줄에 붙여 함께 저장
   return list;
 }
 // 사유원 / 신라 나누기: 관람 = 사유원, 관람+식사 패키지 = 관람료만큼 사유원 나머지 신라, 그 밖 = 신라
@@ -3909,23 +3911,31 @@ function erpSplit(x){
 const erpUnit = x => goodsItems().some(g=>normSrc(g.src)===normSrc(x.product)) ? '개' : '명';   // 굿즈는 개
 function erpTotals(list=erpList, raw){   // raw: 붙여넣은 전산 금액 그대로 (예약 내역 줄에서 고친 할인은 반영 안 함 · 예약 내용 / 전산 비교의 「전산」 열, 2026-11-20)
   let tot=0, saw=0, shilla=0; list.forEach(x=>{ const s=erpSplit(x); tot+=x.amount; saw+=s.saw; shilla+=s.shilla; });
-  const pi=(list[0]||{}).payInfo;
+  let pi=(list[0]||{}).payInfo;
   // 예약 내역 줄에서 할인액을 직접 고친 상품이 있으면: 그 줄은 고친 금액으로 다시 더함 (전산 결제 정보보다 우선)
   const ov=idamtMap(rec), E = !raw && list===erpList && Object.keys(ov).length ? erpByKey() : null, keys = E ? Object.keys(E.m).filter(k=>ov[dkey(k)]) : [];
   if(keys.length){ tot=0; saw=0; shilla=0;
     list.forEach(x=>{ const k=erpKeyOf(x.product); if(k && keys.includes(k)) return; const s=erpSplit(x); tot+=x.amount; saw+=s.saw; shilla+=s.shilla; });
     keys.forEach(k=>{ const m=erpRowMoney(k, E.m[k]); tot+=m.amount; saw+=m.tf; shilla+=m.tx; });
-    return {tot, saw, shilla, pi:null}; }
-  if(pi && pi.free!=null && pi.taxable!=null){ saw=pi.free; shilla=pi.taxable; }
-  return {tot, saw, shilla, pi};
+    pi=null; }
+  const piSplit = pi && pi.free!=null && pi.taxable!=null;
+  if(piSplit){ saw=pi.free; shilla=pi.taxable; }
+  // 수수료 (2026-12-15): 「전산」 열(raw)은 전산 결제 정보의 발생수수료(나눔은 예약의 수수료 줄과 합이 같으면 그 나눔 · 아니면 모두 사유원) · 그 밖은 예약 내역의 수수료 줄
+  const fe = raw ? erpFeeSplit(pi) : (f=>({tot:f.saw+f.shilla, saw:f.saw, shilla:f.shilla}))(feeOfRec(rec));
+  if(fe.tot){ const inPi = piSplit && Math.abs(pi.free+pi.taxable-(tot+fe.tot))<1;   // 전산 과세 · 면세 금액에 수수료가 이미 들어 있으면 나눔은 그대로
+    tot+=fe.tot; if(!inPi){ saw+=fe.saw; shilla+=fe.shilla; } }
+  return {tot, saw, shilla, pi, fee:fe.tot};
 }
+// 전산 발생수수료를 사유원 / 신라철강으로: 예약의 수수료 줄 합이 발생수수료와 같으면 그 나눔, 아니면 모두 사유원 (2026-12-15)
+function erpFeeSplit(pi){ const f=+((pi||{}).fee)||0; if(!f) return {tot:0, saw:0, shilla:0}; const r=feeOfRec(rec); return r.saw+r.shilla===f ? {tot:f, saw:r.saw, shilla:r.shilla} : {tot:f, saw:f, shilla:0}; }
+const erpFeeOf = (list=erpList) => +(((list[0]||{}).payInfo||{}).fee)||0;
 // 예약 내역에는 있는데 전산 내역에 없는 품목(예: 몽몽마방 식사를 전산에 안 넣음): 품목 관리 가격으로 계산 (관람 = 사유원, 그 밖 = 신라 · 할인 버튼 · 할인액 반영)
 // atMabang: 몽몽마방 결제가 '마방'(손님이 식당에서 결제)이라 현장결제 금액에는 넣지 않음
 function erpMissing(){
   if(!erpList.length || !quoteCat || !rec.date) return [];
   const E=erpByKey();
   const has = k => E.m[k] || (k==='seminar2' && E.m.seminar) || (/^v:/.test(k) && /\(학생\)/.test(k) && E.m[k.replace(/\(학생\)/,'')]);   // 관람(학생)은 전산에서 관람 한 줄(어른 · 학생 함께)에 들어 있음 → 빠진 것 아님 (2026-11-17)
-  return quoteBlocks(rec).blocks.filter(b=>b.key && !has(b.key)).map(b=>({b, key:b.key, m:blockMoney(b, rec), atMabang: b.key==='mb' && rec.mabangPay==='마방'})).filter(x=>x.m);
+  return quoteBlocks(rec).blocks.filter(b=>b.key && !FEE[b.key] && !has(b.key)).map(b=>({b, key:b.key, m:blockMoney(b, rec), atMabang: b.key==='mb' && rec.mabangPay==='마방'})).filter(x=>x.m);
 }
 function renderErp(){
   const box=$('#erpBox'); if(!box) return;
@@ -3944,6 +3954,7 @@ function renderErp(){
     + `<tr class="sum"><td>총 금액</td>${cell(r&&r.tot)}${cell(t0.tot)}${mark(r&&r.tot, t0.tot)}</tr>`
     + `<tr class="split-row"><td>└ 사유원 (비과세)</td>${cell(r&&r.saw)}${cell(t0.saw)}${mark(r&&r.saw, t0.saw)}</tr>`
     + `<tr class="split-row"><td>└ 신라 (과세)</td>${cell(r&&r.shilla)}${cell(t0.shilla)}${mark(r&&r.shilla, t0.shilla)}</tr>`
+    + (()=>{ const fr=feeOfRec(rec), fm=fr.saw+fr.shilla, fe=erpFeeOf(); return fm||fe ? `<tr class="split-row"><td>└ 수수료</td>${cell(fm)}${cell(fe)}${mark(fm, fe)}</tr>` : ''; })()   // 수수료 줄 ↔ 전산 발생수수료 (2026-12-15)
     + `<tr><td>할인 합계</td>${cell(r&&r.disc)}${cell(c.pasted?c.eDisc:null)}${mark(r&&r.disc, c.eDisc)}</tr>`
     + (pi&&pi.total ? `<tr class="split-row"><td>전산 결제 ${esc([pi.state, pi.method].filter(Boolean).join(' · '))}</td><td></td>${cell(pi.total)}<td></td></tr>` : '')
     + (miss.some(x=>!x.atMabang) ? `<tr class="split-row"><td>전산 + 전산에 없는 품목</td><td></td>${cell(tot)}<td></td></tr>` : '')
@@ -4023,6 +4034,7 @@ function fillFromErp(list){
   if(org && !rec.org) set('org', org);
   if(phone && !rec.c0_phone) set('c0_phone', fmtPhone(phone));
   SPECIAL.forEach(s=>{ if(sp[s.k]) set(s.k, String(sp[s.k])); });
+  { const fe=erpFeeOf(list), fr=feeOfRec(rec); if(fe && fr.saw+fr.shilla!==fe){ set('feeSaw', String(fe)); set('feeShi', ''); } }   // 전산이 맞음: 수수료 줄 합 = 발생수수료 (나눔을 모르면 모두 사유원 · 2026-12-15)
   if(rec.isp && (SPECIAL.some(s=>sp[s.k]) || etc)){ rec.isp=''; touched.add('isp'); }   // 전산에서 읽은 특별 · 기타 할인은 예약 전체로 (줄마다 넣은 것은 지움)
   if(etc){ set('etcDisc',''); set('etcDiscTo',''); set('etcDiscTx', etcTo==='사유원' ? '' : String(etc)); set('etcDiscTf', etcTo==='사유원' ? String(etc) : ''); if(!rec.etcDiscWhy) set('etcDiscWhy', '전산 기타할인'); }   // 전산 기타할인: 전산이 알려 준 쪽(기본 신라 = 과세)으로
   else if(rec.etcDiscWhy==='전산 기타할인'){ ['etcDisc','etcDiscTx','etcDiscTf','etcDiscWhy'].forEach(k=>set(k,'')); }   // 전산에서 읽었던 기타 할인이 이번 내역에 없으면 뺌 (직접 넣은 할인은 그대로)
@@ -4048,6 +4060,7 @@ function erpCompare(list){
     .map(k=>({k, label:k==='goods'?'굿즈':k==='views'?'관람 · 관람+식사':k==='viewN'?'기본 관람권 인원':LABEL[k]||k, mine:show(k,mv(k)), erp:show(k,o[k])}));
   if(!stuSame) d.push({k:'istu', label:'학생 인원', mine:stuTx(mS), erp:stuTx(eS)});
   unknown.forEach(p=>d.push({k:'?', label:'알아보지 못한 전산 상품', mine:'-', erp:p}));
+  { const fe=erpFeeOf(list), fr=feeOfRec(rec); if(fe && fr.saw+fr.shilla!==fe) d.push({k:'fee', label:'수수료', mine: fr.saw+fr.shilla ? `${won(fr.saw+fr.shilla)}원` : '없음', erp:`${won(fe)}원 (발생수수료)`}); }   // 수수료 (2026-12-15 · 붙여 넣을 때 나누기 창에서 넣으므로 보통은 같음)
   return d;
 }
 // 전산 내역 적용: how = 'fill'(예약 칸을 전산대로) · 'keep'(예약 칸 그대로, 전산 수정 과업) · 'same'(같음)
@@ -4069,16 +4082,106 @@ function applyErpList(list, how, diff){
   startTimer(); renderTasks(); renderSide(); autoSave();
   toast(how==='fill' ? `전산 내역 ${list.length}건 · 예약 내용을 전산 내역대로 맞췄습니다.` : how==='keep' ? `전산 내역 ${list.length}건 · 예약 내용은 그대로 두고 추후 과업 '전산 예약을 예약 내용대로 수정'을 만들었습니다.` : `전산 내역 ${list.length}건 · 예약 내용과 일치합니다.`);
 }
-function takeErpText(text){
+async function takeErpText(text){
   const list=parseErp(text);
   if(!list.length) return 0;
-  const empty = !itemKeysFromRec().length && !numOf(rec.people);   // 예약 칸이 비어 있으면 그냥 채움
+  const empty = !itemKeysFromRec().filter(k=>!FEE[k]).length && !numOf(rec.people);   // 예약 칸이 비어 있으면 그냥 채움 (수수료 줄은 빼고 봄)
+  await askNewItems(list);   // 품목 관리에 없는 상품 → 사유원 / 신라철강 금액을 나눠 품목 관리에 (2026-12-15)
+  const fee=erpFeeOf(list); if(fee) await askFee(fee);   // 결제 정보의 발생수수료 → 수수료(사유원) / 수수료(신라철강) 줄 (2026-12-15)
   const diff = empty ? [] : erpCompare(list);
   if(empty) applyErpList(list, 'fill');
   else if(!diff.length) applyErpList(list, 'same');
   else openErpDiff(list, diff);
   return {count:list.length};
 }
+// ===== 품목 관리에 없는 전산 상품: 사유원 / 신라철강 금액을 나눠 한꺼번에 추가 (2026-12-15 운영팀 「그 금액 중 얼마나 사유원으로 가고 얼마나 신라철강으로 가는지 선택」) =====
+//  예전(2026-11-16~)은 상품마다 「＋ 품목 관리에 추가」 확인 창 · 가격 = 전산 상품금액 ÷ 인원을 총액으로만 넣었음 → 이제 한 창에서 상품마다 1인 · 1개 금액을 사유원(비과세) · 신라철강(과세)으로 나눔 (처음 = 모두 사유원 · 합이 단가와 같아야 추가)
+//  품목 관리에는 과세 = 신라철강 · 비과세 = 사유원 금액으로 들어감 (발급 · 나눔은 그 금액에서 저절로 · 10-price.js splitOf · document.js taxParts)
+const NI_KIND = {view:'관람', food:'식사', goods:'굿즈', coupon:'음료쿠폰'};
+const niGuess = name => /관람/.test(name) && !/관람권|관람식사권/.test(name) ? 'view' : /식사|정식|런치|디너|밥상|도시락|비빔밥/.test(name) ? 'food' : /음료쿠폰/.test(name) ? 'coupon' : 'goods';   // 이름으로 구분 (예전 「＋ 품목 관리에 추가」와 같음)
+const inCatalog = name => catalogItems().some(it=>normSrc(it.src)===normSrc(name));
+function newErpItems(list){   // 품목 관리에 없는 전산 상품 (같은 상품이 순번 여러 개면 합침) → [{name, n, unit, base}]
+  const m=new Map();
+  list.forEach(x=>{ const name=String(x.product||'').trim(); if(!name || erpKeyOf(name) || inCatalog(name)) return;
+    const o=m.get(normSrc(name)) || {name, n:0, base:0}; o.n+=Math.max(0, x.people||0); o.base+=(x.base||x.amount||0); m.set(normSrc(name), o); });
+  return [...m.values()].map(o=>({...o, n:Math.max(1, o.n), unit:Math.round(o.base/Math.max(1, o.n))}));
+}
+let niWait=null, niRows=[], niAddRows=false;
+const niNum = v => Math.max(0, parseInt(String(v||'').replace(/\D/g,''))||0);
+function niPaint(){
+  let bad=0, on=0;
+  document.querySelectorAll('#niBody .ni-row').forEach(row=>{ const i=+row.dataset.ni, x=niRows[i], ck=row.querySelector('.ni-ck').checked;
+    const a=niNum(row.querySelector('[data-nis]').value), b=niNum(row.querySelector('[data-nil]').value), left=x.unit-a-b;
+    row.classList.toggle('off', !ck); const lf=row.querySelector('.ni-left');
+    lf.textContent = !ck ? '추가 안 함' : left ? `남은 금액 ${left>0?'':'-'}${won(Math.abs(left))}원` : '';
+    lf.classList.toggle('bad', ck && !!left);
+    if(ck){ on++; if(left) bad++; } });
+  const ok=$('#niOk'); ok.disabled = !on || bad>0;
+  $('#niMsg').textContent = bad ? '사유원 · 신라철강 금액의 합이 단가와 같아야 추가됩니다.' : '';
+}
+function askNewItems(list, opts){
+  const items=newErpItems(list); if(!items.length) return Promise.resolve(false);
+  niRows=items; niAddRows=!!(opts && opts.rows);
+  const first=opts && opts.first ? normSrc(opts.first) : '';
+  if(first) niRows.sort((a,b)=>(normSrc(b.name)===first)-(normSrc(a.name)===first));
+  $('#niBody').innerHTML = niRows.map((x,i)=>{ const k=niGuess(x.name);
+    return `<div class="ni-row" data-ni="${i}"><label class="ni-name"><input type="checkbox" class="ni-ck" checked title="품목 관리에 추가"><b>${esc(x.name)}</b></label>`
+      + `<span class="ni-unit"><i>단가 (${k==='goods'||k==='coupon'?'1개':'1인'})</i>${won(x.unit)}원</span>`
+      + `<label class="ni-f"><i>구분</i><select class="sy-sel ni-kind">${Object.entries(NI_KIND).map(([v,l])=>`<option value="${v}"${v===k?' selected':''}>${l}</option>`).join('')}</select></label>`
+      + `<label class="ni-f"><i>사유원</i><input data-nis inputmode="numeric" data-ime="num" value="${won(x.unit)}"></label>`
+      + `<label class="ni-f"><i>신라철강</i><input data-nil inputmode="numeric" data-ime="num" value="0"></label>`
+      + `<span class="ni-left"></span></div>`; }).join('');
+  niPaint(); $('#niModal').hidden=false; setTimeout(()=>$('#niBody [data-nis]')?.focus(), 0);
+  return new Promise(res=>{ niWait=res; });
+}
+function niDone(v){ $('#niModal').hidden=true; const w=niWait; niWait=null; if(w) w(v); }
+document.addEventListener('input', e=>{ const el=e.target; if(!el.closest?.('#niBody')) return;
+  if(el.matches('[data-nis],[data-nil]')){ const d=el.value.replace(/\D/g,''), f=d ? won(+d) : ''; if(f!==el.value) el.value=f;   // 치는 동안 쉼표 · 다른 칸은 남은 금액으로 저절로
+    const row=el.closest('.ni-row'), x=niRows[+row.dataset.ni], other=row.querySelector(el.matches('[data-nis]') ? '[data-nil]' : '[data-nis]'), rest=x.unit-niNum(d);
+    if(rest>=0) other.value=won(rest); }
+  niPaint(); });
+document.addEventListener('change', e=>{ if(e.target.closest?.('#niBody') && e.target.classList.contains('ni-ck')) niPaint(); });
+$('#niClose').onclick=()=>niDone(false);
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#niModal').hidden){ e.preventDefault(); e.stopImmediatePropagation(); niDone(false); } }, true);
+$('#niOk').onclick=async()=>{ niPaint(); if($('#niOk').disabled) return;
+  const add=[...document.querySelectorAll('#niBody .ni-row')].filter(r=>r.querySelector('.ni-ck').checked).map(row=>{ const x=niRows[+row.dataset.ni], kind=row.querySelector('.ni-kind').value, tf=niNum(row.querySelector('[data-nis]').value), tx=niNum(row.querySelector('[data-nil]').value);
+    const item={uid:Date.now()+(+row.dataset.ni), src:x.name, name:x.name, kind, form: tf>0 && !tx ? 'sayuwon' : 'shilla', price:x.unit, disc: kind==='view'};
+    if(tx) item.taxable=tx; if(tf) item.taxfree=tf; return {x, item}; });
+  if(!add.length) return;
+  const b=$('#niOk'); b.disabled=true; b.textContent='추가하는 중…';
+  try{
+    const r=await SY.quote.post({ops:add.map(a=>({op:'add', item:a.item}))});
+    if(!r || r.ok===false) throw new Error((r && r.error) || '저장 실패');
+    if(r.data && quoteCat){ quoteCat.added=r.data.added||quoteCat.added; quoteCat.edits=r.data.edits||quoteCat.edits; writeJSON('sayuwon_quote_cat', quoteCat); }
+    else if(quoteCat){ quoteCat.added=[...add.map(a=>a.item), ...(quoteCat.added||[])]; writeJSON('sayuwon_quote_cat', quoteCat); }
+    markDb('cat');
+  }catch(err){ b.disabled=false; b.textContent='품목 관리에 추가'; toast('품목 관리에 추가하지 못했습니다: '+err.message); return; }
+  b.textContent='품목 관리에 추가';
+  toast(`품목 관리에 ${add.length}개를 추가했습니다: ${add.map(a=>a.item.name).join(', ')}`, 3600);
+  if(niAddRows){ add.forEach(a=>{ erpList.filter(y=>normSrc(y.product)===normSrc(a.x.name)).forEach(y=>{ const k=erpKeyOf(y.product); if(!k) return; setItemQty(k, String(numOf(itemQty(k)) + (y.people||0))); if(!itemRows.includes(k)) itemRows.push(k); }); }); itemChanged(true); }   // 「＋ 품목 관리에 추가」로 연 것: 그대로 예약 내역 줄로
+  renderSide(); paintItemPrices();
+  niDone(true); };
+// ===== 발생수수료 나누기 (2026-12-15 운영팀 「발생수수료 금액을 수수료(사유원) / 수수료(신라철강)에 얼마씩 넣을지 매번 고르기 · 처음은 전부 사유원」) =====
+let feeWait=null, feeTot=0;
+function feePaint(){ const a=niNum($('#feeSawIn').value), b=niNum($('#feeShiIn').value), left=feeTot-a-b;
+  $('#feeLeft').textContent = left ? `남은 금액 ${left>0?'':'-'}${won(Math.abs(left))}원` : ''; $('#feeLeft').classList.toggle('bad', !!left); $('#feeOk').disabled = !!left; }
+function askFee(total){
+  feeTot=total; const r=feeOfRec(rec), same=r.saw+r.shilla===total;   // 이미 나눠 둔 것이 있고 합이 같으면 그 나눔 · 아니면 모두 사유원
+  $('#feeTotal').textContent=won(total); $('#feeSawIn').value=won(same ? r.saw : total); $('#feeShiIn').value=won(same ? r.shilla : 0);
+  feePaint(); $('#feeModal').hidden=false; setTimeout(()=>{ $('#feeSawIn').focus(); $('#feeSawIn').select(); }, 0);
+  return new Promise(res=>{ feeWait=res; });
+}
+function feeDone(v){ $('#feeModal').hidden=true; const w=feeWait; feeWait=null; if(w) w(v); }
+document.addEventListener('input', e=>{ const el=e.target; if(el.id!=='feeSawIn' && el.id!=='feeShiIn') return;
+  const d=el.value.replace(/\D/g,''), f=d ? won(+d) : ''; if(f!==el.value) el.value=f;
+  const rest=feeTot-niNum(d); if(rest>=0) $(el.id==='feeSawIn' ? '#feeShiIn' : '#feeSawIn').value=won(rest); feePaint(); });
+$('#feeClose').onclick=()=>feeDone(false);
+document.addEventListener('keydown', e=>{ if($('#feeModal').hidden) return; if(e.key==='Escape'){ e.preventDefault(); e.stopImmediatePropagation(); feeDone(false); } else if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); $('#feeOk').click(); } }, true);
+$('#feeOk').onclick=()=>{ feePaint(); if($('#feeOk').disabled) return;
+  const a=niNum($('#feeSawIn').value), b=niNum($('#feeShiIn').value);
+  setItemQty('fee:s', a ? String(a) : ''); setItemQty('fee:l', b ? String(b) : '');   // 다시 붙여 넣어도 줄이 늘지 않고 금액만 바뀜
+  FEE_KEYS.forEach(k=>{ if(!feeAmt(k)) itemPend.delete(k); });
+  itemChanged(true, true); feeDone(true); };
 function openErpDiff(list, diff){
   erpDiffList={list, diff};
   $('#erpDiffBody').innerHTML = `<table class="ptable"><thead><tr><th>항목</th><th>예약 내용</th><th>전산 내역</th></tr></thead><tbody>${diff.map(x=>`<tr><td>${esc(x.label)}</td><td>${esc(x.mine)}</td><td><b>${esc(x.erp)}</b></td></tr>`).join('')}</tbody></table>`;
@@ -4088,7 +4191,7 @@ function openErpDiff(list, diff){
   $('#erpDiffModal').hidden=false; $('#erpDiffFill').focus();
 }
 // 「같은 품목 (이름만 다름)」 짝: 예약에만 있는 칸 ↔ 전산에만 있는 칸 (관람 · 굿즈 · 인원 · 방문일 · 알아보지 못한 상품은 빼고), 나온 순서대로
-function erpSamePairs(diff){ const ok=x=>!['views','goods','people','date','viewN','istu','?'].includes(x.k);
+function erpSamePairs(diff){ const ok=x=>!['views','goods','people','date','viewN','istu','fee','?'].includes(x.k);
   const onlyMine=diff.filter(x=>ok(x) && x.erp==='없음' && x.mine!=='없음'), onlyErp=diff.filter(x=>ok(x) && x.mine==='없음' && x.erp!=='없음');
   return onlyMine.slice(0, onlyErp.length).map((r,i)=>[r, onlyErp[i]]); }
 $('#erpDiffSame').onclick=()=>{ const d=erpDiffList; if(!d) return; const pr=erpSamePairs(d.diff);
@@ -4185,6 +4288,7 @@ function quoteBlocks(r){
   // 프로그램: 개별은 인원(숫자가 없으면 전체 인원), 시간은 시간 수(숫자가 없으면 1시간). 같은 견적서 품목이면 합침
   PROG_KEYS().forEach(k=>{ if(!r[k]) return; const src=progSrc(k, r); const q = UNIT(k)==='시간' ? (numOf(r[k])||1) : cnt(r[k]);
     if(!src){ skipped.push(LABEL[k]); return; } const b=blocks.find(b=>b.product===src); if(b) b.qty+=q; else add(src, q, false, k); });
+  FEE_KEYS.forEach(k=>{ const a=feeAmt(k, r); if(!a) return; add(FEE[k].src, 1, false, k); const b=blocks[blocks.length-1]; b.price=a; b.fee=FEE[k].side; });   // 수수료: 수량 1 · 금액 = 적은 금액 · 할인 없음 (2026-12-15)
   if(r.teaMed) skipped.push('티하우스 명상'); if(r.gayageum) skipped.push('가야금'); if(r.cabin) skipped.push('유루 캐빈');
   // 할인 줄: 특별 할인 인원을 할인 대상 블록에 앞에서부터 나눠 넣고, 나머지는 단체 할인
   const g = Math.round(groupRate(n)*100), gName = n>=20 ? '단체예약' : '사전예약';
@@ -4208,7 +4312,7 @@ function quoteBlocks(r){
 }
 function quoteRaw(r, blocks){
   const d = r.date.replace(/-/g,'.');
-  return blocks.map(b=>[`방문일자(순번)\t${d} (0)`, `상품정보\t${b.product}`, `방문자정보\t${r.org||''}`, `예약인원\t${b.qty}명${b.stu ? `(어른 : ${b.qty-b.stu}명,학생 : ${b.stu}명)` : ''}`, ...b.notes].join('\n')).join('\n\n');
+  return blocks.map(b=>[`방문일자(순번)\t${d} (0)`, `상품정보\t${b.product}`, `방문자정보\t${r.org||''}`, `예약인원\t${b.qty}명${b.stu ? `(어른 : ${b.qty-b.stu}명,학생 : ${b.stu}명)` : ''}`, ...(b.fee ? [`상품금액\t${b.price}`] : []), ...b.notes].join('\n')).join('\n\n');
 }
 // 관람 인원이 바뀌었는데 예약 내역의 관람 줄은 그대로일 때 (2026-11-19): 시간대 관람권 줄(9~18 · 13~18) 인원을 「관람 인원 − 다른 관람 영역」에 맞춤
 //  관람 인원을 고칠 때 · 견적서 · 거래명세서 · 사전답사를 누를 때. 줄이 없거나 맞추면 0명 이하가 되면 그대로
