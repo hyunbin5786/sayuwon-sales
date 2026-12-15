@@ -242,15 +242,16 @@ async function mbListImg(){
   const today=todayYmd(), rows=mbAllRows().filter(x=>x.d && x.d>=today).sort((a,b)=>(a.d+String(a.t)).localeCompare(b.d+String(b.t)));
   //  2026-12-04 운영팀 「카카오톡에 넣으니 가로가 짤려 · 구분은 몽몽마방측에 전달할 필요가 없어서」 → 「구분」 열(단체예약 / 직접 추가 · 2026-11-28)을 빼고 폭 1020 → 760
   return listTableImg({ title:'몽몽마방 예약 목록', rows, empty:'앞으로 있을 몽몽마방 예약이 없습니다',
-    cols:[['일자',120,'c',x=>({t:dateLabel(x.d), red:isRedDay(x.d)})], ['시간',140,'c',x=>({t:x.t||'미정', red:!x.t})], ['단체',0,'l',x=>({t:x.n, px:21, b:1})], ['인원',70,'c',x=>({t:x.p ? x.p+'명' : '-'})], ['메뉴',180,'l',x=>({t:x.m||''})]] }); }
+    cols:[['일자',120,'c',x=>({t:dateLabel(x.d), red:isRedDay(x.d)})], ['시간',140,'c',x=>({t:x.t||'미정', red:!x.t})], ['단체',0,'l',x=>({t:x.n, px:21, b:1, sub:x.ct||''})], ['인원',70,'c',x=>({t:x.p ? x.p+'명' : '-'})], ['메뉴',180,'l',x=>({t:x.m||''})]] }); }
 // 예약 목록 표 이미지 (몽몽마방 · 음료쿠폰 같이 씀 · 2026-12-04 mbListImg 에서 떼어 냄 — 모양은 그대로): 폭 760(카카오톡에서 안 잘림) · 제목 · 「○ 기준 · 앞으로 있을 예약 n건」 · 이번 예약(x.cur) 줄 바탕 노랑
-//  cols = [[열 이름, 폭(0 = 나머지), 'c'|'l', x => {t:글, red, px, b}]] · 칸보다 긴 글은 끝에 「…」
+//  cols = [[열 이름, 폭(0 = 나머지), 'c'|'l', x => {t:글, red, px, b, sub}]] · 칸보다 긴 글은 끝에 「…」
+//  sub (2026-12-14) = 그 칸 글 아래 작은 회색 둘째 줄 — 단체 이름 아래 고객 쪽 담당자 「이름(전화번호)」 (contactLabel · 폭 760 을 지키려고 열을 늘리지 않음) · sub 가 있는 줄만 조금 높음
 async function listTableImg({title, rows, cols, empty}){
   const today=todayYmd(), W=760, PAD=24, FONT=getComputedStyle(document.body).fontFamily || 'sans-serif', f=(px,b)=>`${b?'700 ':''}${px}px ${FONT}`;
   const COLS=cols.map(c=>c.slice()), TW=W-PAD*2; { const fl=COLS.find(c=>!c[1]); if(fl) fl[1]=TW-COLS.reduce((s,c)=>s+c[1],0); }
   const probe=document.createElement('canvas').getContext('2d');
   const cut=(text,w,px,b)=>{ probe.font=f(px,b); let s=String(text||''); if(probe.measureText(s).width<=w) return s; while(s && probe.measureText(s+'…').width>w) s=s.slice(0,-1); return s+'…'; };
-  const RH=56, HEAD=118, TH=52, FOOT=24, body=(rows.length||1)*RH, H=HEAD+TH+body+FOOT;
+  const RH=56, RH2=80, HEAD=118, TH=52, FOOT=24, rh=x=>COLS.some(c=>(c[3](x)||{}).sub) ? RH2 : RH, body=rows.reduce((s,x)=>s+rh(x),0)||RH, H=HEAD+TH+body+FOOT;
   const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const ctx=cv.getContext('2d'); ctx.textBaseline='middle';
   ctx.fillStyle='#f5f3ee'; ctx.fillRect(0,0,W,H);
   ctx.fillStyle='#2b2a26'; ctx.font=f(32,1); ctx.fillText(title, PAD, 44);
@@ -260,10 +261,11 @@ async function listTableImg({title, rows, cols, empty}){
   ctx.fillStyle='#3f5440'; ctx.fillRect(tx,ty,TW,TH);
   { let cx=tx; ctx.font=f(19,1); ctx.fillStyle='#fff'; COLS.forEach(([n,w,al])=>{ ctx.textAlign=al==='c'?'center':'left'; ctx.fillText(n, al==='c'?cx+w/2:cx+14, ty+TH/2); cx+=w; }); ctx.textAlign='left'; }
   let y=ty+TH;
-  rows.forEach((x,i)=>{ const cur=!!x.cur; ctx.fillStyle = cur ? '#ffe9b0' : i%2 ? '#faf8f3' : '#fff'; ctx.fillRect(tx,y,TW,RH); if(i){ ctx.fillStyle='#ebe7dd'; ctx.fillRect(tx,y,TW,1); }
+  rows.forEach((x,i)=>{ const cur=!!x.cur, RH=rh(x); ctx.fillStyle = cur ? '#ffe9b0' : i%2 ? '#faf8f3' : '#fff'; ctx.fillRect(tx,y,TW,RH); if(i){ ctx.fillStyle='#ebe7dd'; ctx.fillRect(tx,y,TW,1); }
     let cx=tx; const mid=y+RH/2, ink='#2b2a26';
-    COLS.forEach(([,w,al,get])=>{ const v=get(x)||{}, px=v.px||20; ctx.font=f(px, v.b); ctx.fillStyle = v.red ? '#b3412e' : ink;
-      if(al==='c'){ ctx.textAlign='center'; ctx.fillText(cut(v.t, w-12, px, v.b), cx+w/2, mid); } else { ctx.textAlign='left'; ctx.fillText(cut(v.t, w-22, px, v.b), cx+14, mid); }
+    COLS.forEach(([,w,al,get])=>{ const v=get(x)||{}, px=v.px||20, my=v.sub ? mid-13 : mid; ctx.font=f(px, v.b); ctx.fillStyle = v.red ? '#b3412e' : ink;
+      if(al==='c'){ ctx.textAlign='center'; ctx.fillText(cut(v.t, w-12, px, v.b), cx+w/2, my); } else { ctx.textAlign='left'; ctx.fillText(cut(v.t, w-22, px, v.b), cx+14, my); }
+      if(v.sub){ ctx.font=f(17); ctx.fillStyle = cur ? '#6b5a2e' : '#7a766b'; ctx.fillText(cut(v.sub, w-(al==='c'?12:22), 17), al==='c'?cx+w/2:cx+14, mid+16); }
       cx+=w; });
     y+=RH; });
   ctx.textAlign='left';
@@ -312,7 +314,7 @@ const cpReport = r => [r.date && dateLabel(r.date), String(r.org||'').trim(), co
 function cpListImg(){
   const today=todayYmd(), rows=[...bookRows(true), ...manualRows()].filter(x=>x.cat==='coupon' && x.d && x.d>=today).map(x=>({...x, cur:!!x.me})).sort((a,b)=>(a.d+(a.tm||'99')).localeCompare(b.d+(b.tm||'99')));
   return listTableImg({ title:'음료쿠폰 예약 목록', rows, empty:'앞으로 있을 음료쿠폰 예약이 없습니다',
-    cols:[['일자',120,'c',x=>({t:dateLabel(x.d), red:isRedDay(x.d)})], ['단체',0,'l',x=>({t:x.org, px:21, b:1})], ['쿠폰 종류',220,'l',x=>({t:x.item||'음료쿠폰'})], ['매수',90,'c',x=>({t:x.ppl ? x.ppl+'장' : '-'})]] }); }
+    cols:[['일자',120,'c',x=>({t:dateLabel(x.d), red:isRedDay(x.d)})], ['단체',0,'l',x=>({t:x.org, px:21, b:1, sub:x.ct||''})], ['쿠폰 종류',220,'l',x=>({t:x.item||'음료쿠폰'})], ['매수',90,'c',x=>({t:x.ppl ? x.ppl+'장' : '-'})]] }); }
 document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('#taskList [data-cpimg]'); if(b) listImgCopy(b, cpListImg, '음료쿠폰'); });
 // 예전 과업 옮기기: 저장된 예약의 mbcall(시간 확인) · mbmenu(메뉴 선택) → mabang. 예약을 열 때 · 열지 않은 예약을 셀 때(simTasks) 돌고, 저장하면 그 모양으로 남음 (자료를 한꺼번에 고치지 않음)
 //  - 묶음이 아직 없으면 예전 과업을 그 자리에서 묶음으로 바꿈 (메모 · 마감 · 순서 · 파일 · 세부 과제 · 지운 표시 그대로) · 직접 고친 제목은 메모로
