@@ -120,7 +120,8 @@ const teamSel = name => { const T=opsTeams(teamH), v=opsTeamsOf(teamH, name);
 //  관리자 (2026-12-08 운영팀 「모든 것을 다 볼 수 있는 계정」): 같은 칸의 셋째 값 「관리자」 (SY_TEAM.setAdmin — teamdb admins {이름:1} · 권한은 SY_TEAM.admin() 을 보는 곳들이 풂)
 //   관리자를 주고 빼는 것은 이미 관리자인 사람만 · 관리자가 (지금 멤버 가운데) 한 명도 없을 때만 누구나 첫 관리자를 정함 — 그 밖의 사람에게는 「관리자」 선택지가 없고 관리자의 칸은 꺼져 있음 · 저장 직전에 최신 자료로 한 번 더 봄
 const adminAny = h => members.some(m=>SY_TEAM.isAdmin(h||{}, m.name));
-const adminCan = h => { const me=(getUser()||{}).name||''; return !adminAny(h) || SY_TEAM.isAdmin(h||{}, me); };
+const adminCan = h => { const me=SY.acct();   // 로그인한 계정(관리자 계정으로 들어와 본인을 확인해도 관리자 · 2026-12-15)
+  return !adminAny(h) || SY_TEAM.isAdmin(h||{}, me); };
 const roleSel = name => { const adm=SY_TEAM.isAdmin(teamH||{}, name), on=!adm && SY_TEAM.isLead(teamH||{}, name), can=adminCan(teamH);
   return `<select class="sy-sel mjob" data-mjob="${esc(name)}" aria-label="${esc(name)} 직책"${adm && !can ? ' disabled' : ''}><option value=""${on||adm?'':' selected'}>팀원</option><option value="1"${on?' selected':''}>팀장</option>${adm || can ? `<option value="a"${adm?' selected':''}>관리자</option>` : ''}</select>`; };
 document.addEventListener('change', async e=>{ const s=e.target.closest && e.target.closest('select[data-mjob]'); if(!s) return; const name=s.dataset.mjob, adm=s.value==='a', on=s.value==='1';
@@ -267,7 +268,7 @@ async function addList(list){
   const before=members.length, j=await memberCall({action:'memberAdd', list:ok, by:(getUser()||{}).name||''}); if(!j) return false;
   const skipped=ok.length-j.added;
   $('#memberErr').textContent = [skipped?`${skipped}명은 이미 있는 사번이라 건너뜀`:'', bad.length?`읽지 못한 줄: ${bad.map(b=>b.bad).join(' / ')}`:''].filter(Boolean).join(' · ');   // 추가한 수는 글로 알리지 않음 — 목록에 보임 (2026-12-05)
-  if(before===0 && j.added){ const u=getUser(); if(u && u.setup==='empty'){ u.setup=''; setLS(USER_KEY, JSON.stringify(u)); $('#setupBar').hidden=true; } }
+  if(before===0 && j.added){ const u=SY.acctUser(); if(u && u.setup==='empty'){ u.setup=''; setLS(USER_KEY, JSON.stringify(u)); $('#setupBar').hidden=true; } }
   return true;
 }
 // 멤버 추가 창 (2026-12-03 운영팀 「추가랑 검색이 잘 구분이 안 돼 · 추가는 모달로」): 제목 줄 「추가」 → 이름 · 사번 · 연락처 · 팀 → 「추가」
@@ -399,7 +400,7 @@ const askClose = () => $('#catFrame').contentWindow?.postMessage({type:'sy-catal
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#catWrap').hidden){ e.preventDefault(); askClose(); } });
 paint();
 // 이미 로그인한 브라우저도 첫 화면을 열 때 다시 확인: 멤버에서 빠졌거나 이름 · 사번이 다르면 로그아웃
-(async()=>{ const u=getUser(); if(!u) return; let j=null; try{ j=await SY.callRaw({action:'login', name:u.name, emp:u.emp}); }catch(_){ return; }
+(async()=>{ const u=SY.acctUser(); if(!u) return; let j=null; try{ j=await SY.callRaw({action:'login', name:u.name, emp:u.emp}); }catch(_){ return; }   // 로그인한 계정 그대로(관리자 계정으로 들어와 본인을 확인한 사람도 계정으로 확인 · 저장소에 다시 적음 · 2026-12-15)
   if(!j || !j.ok) return;   // 연결 안 됨 · 예전 버전이면 그대로 둠
   if(!j.member){ [USER_KEY,'sayuwon_owner','sy_sender','sy_dash_cache','sy_mv_cache'].forEach(k=>setLS(k,null)); view='menu'; paint(); window.syMenu && window.syMenu(false); $('#loginErr').textContent='등록된 멤버가 아니어서 로그아웃했습니다. 이름과 전화번호로 다시 로그인해 주세요.'; return; }
   const setup = j.empty ? 'empty' : ''; if((u.setup||'')!==setup){ u.setup=setup; setLS(USER_KEY, JSON.stringify(u)); paint(); } })();

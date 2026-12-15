@@ -5,7 +5,7 @@
 const OPS_TYPES = { task:'개인업무', lost:'분실물', accident:'사고', stock:'재고', ship:'스마트스토어' };
 const opsKey = SY.getKey;   // 팀 비밀번호 대신 로그인 (2026-11-21, js/common.js)
 // 서버 요청은 SY.call (js/common.js)
-const opsUser = () => SY.readJSON(SY.USER_LS, {}) || {};
+const opsUser = () => SY.user() || SY.readJSON(SY.USER_LS, {}) || {};   // 관리자 계정으로 들어와 본인을 확인한 사람 = 그 사람 (2026-12-15)
 const opsYmd = d => { const x=new Date(d); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`; };
 const opsToday = () => opsYmd(new Date());
 const OPS_DOW = SY.DOW;   // 요일 글자 = 공통 (js/common.js · 일월화수목금토)

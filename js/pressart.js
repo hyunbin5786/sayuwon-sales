@@ -163,11 +163,11 @@
     if(e.target.closest('[data-whox]')){ whoF=''; history.replaceState(null, '', location.pathname); limit=400; render(); } });
   // 「기사 검색하기」 = 지금 다시 찾기 (서버 pressNewsScan force · 네이버 검색 열쇠가 서버에 있어야 함 · 5분에 한 번) (2026-12-15)
   $('#scanBtn').onclick=()=>{ const B=$('#scanBtn');
-    if(news && !news.naver){ toast('지금 바로 찾으려면 서버에 네이버 검색 열쇠가 있어야 합니다 — 지금은 매일 오전 8시 30분에 담당 PC 가 찾습니다.', 5000); return; }
-    if(SY_PRESS.scan(news, r=>{ B.disabled=false; st('',''); toast(!r ? '찾지 못했습니다 — 잠시 뒤 다시' : r.scanned ? (r.added ? `새 기사 ${r.added}건을 찾았습니다.` : '새로 찾은 기사가 없습니다.') : '방금 찾았습니다 — 5분 뒤 다시'); load(true); }, 1)){ B.disabled=true; st('기사 찾는 중…','wait'); } };
+    if(news && !news.scan && !news.naver){ toast('서버가 아직 예전 코드라 지금 바로 찾을 수 없습니다 — 매일 오전 8시 30분에 담당 PC 가 찾습니다.', 5000); return; }   // scan = 서버가 빙 뉴스로 찾을 수 있음(api 44)
+    if(SY_PRESS.scan(news, r=>{ B.disabled=false; st('',''); toast(!r || (r.scanned && r.err && !r.added) ? '기사를 찾지 못했습니다 — 잠시 뒤 다시 눌러 주세요.' : r.scanned ? (r.added ? `새 기사 ${r.added}건을 찾았습니다.` : '새로 찾은 기사가 없습니다.') : '방금 찾았습니다 — 5분 뒤 다시'); load(true); }, 1)){ B.disabled=true; st('기사 찾는 중…','wait'); } };
   $('#addArt').onclick=()=>openEdit(null);   // 「＋ 기사 추가」 = 직접 넣기 (기자를 달면 등록 · 안 달면 판단전)
   // 제목 옆 「?」: 자동으로 찾는 때 (헌법 열하나 · 지금 서버 값을 읽어 씀)
-  SY.help($('#findHelp'), () => `<p><b>자동으로 찾는 때</b></p><ul><li>매일 오전 8시 30분 — 담당 PC 가 구글 뉴스에서 「사유원」을 찾아 넣음 (그 PC 가 꺼져 있었으면 켠 뒤에)</li>${news && news.naver ? '<li>매일 오전 7시 뒤 처음 한 번 — 서버가 네이버 뉴스에서 찾음 · 이 화면을 열었을 때 오늘 아직이면 그때</li>' : ''}</ul><p>마지막으로 찾은 때: ${news && news.at ? esc(new Date(news.at).toLocaleString('ko-KR', {month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit'})) : '—'}</p><p>찾은 기사는 「판단전」으로 맨 위에 — 「등록」(기자에게 달기) · 「삭제」를 정합니다. 「기사 검색하기」 = 지금 다시 찾기${news && news.naver ? ' (5분에 한 번)' : ' (서버에 네이버 검색 열쇠가 있어야 됨)'}.</p>`);
+  SY.help($('#findHelp'), () => `<p><b>자동으로 찾는 때</b></p><ul><li>매일 오전 8시 30분 — 담당 PC 가 구글 뉴스에서 「사유원」을 찾아 넣음 (그 PC 가 꺼져 있었으면 켠 뒤에)</li>${news && (news.scan || news.naver) ? `<li>매일 오전 7시 뒤 처음 한 번 — 서버가 ${news.naver ? '네이버 · 빙' : '빙'} 뉴스에서 찾음 · 이 화면을 열었을 때 오늘 아직이면 그때</li>` : ''}</ul><p>마지막으로 찾은 때: ${news && news.at ? esc(new Date(news.at).toLocaleString('ko-KR', {month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit'})) : '—'}</p><p>찾은 기사는 「판단전」으로 맨 위에 — 「등록」(기자에게 달기) · 「삭제」를 정합니다. 「기사 검색하기」 = 지금 다시 찾기${news && (news.scan || news.naver) ? ' (5분에 한 번)' : ''}.</p>`);
   ['q','stSel','mSel'].forEach(id=>$('#'+id).addEventListener(id==='q'?'input':'change', ()=>{ limit=400; render(); }));
   $('#more').addEventListener('click', e=>{ if(e.target.id==='moreBtn'){ limit+=400; render(); } });
   $('#xlOut').onclick=()=>{ const L=filtered(); if(!L.length){ toast('내려받을 기사가 없습니다.'); return; }

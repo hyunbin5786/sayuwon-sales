@@ -44,38 +44,6 @@ async function ownAskSet(who){ const id=ownAskId, m=document.getElementById('own
     const item=await store.patch(id, build); m.hidden=true; if(editingId===id) openRecord((cache||[]).find(x=>x.id===id)||item); toast('영업 담당을 정했습니다.'); }
   catch(e){ toast('저장하지 못했습니다: '+(e && (e.code||e.message)||'')); }
   finally{ m.querySelectorAll('button').forEach(b=>b.disabled=false); } }
-// ===================== 관리자 계정은 담당이 되지 않음: 관리자가 만든(담당이 빈) 예약을 떠날 때 영업 담당을 물음 (2026-12-15 운영팀) =====================
-//  「admin 이 생성한 예약을 끌 때 단체예약 담당자를 지정해 주세요 라는 팝업」 — guardLeave(새 통화 · 다른 예약 · 다른 화면)가 먼저 부름
-//  고르고 「지정」 = rec.owner 를 그 사람으로 저장한 뒤 이어서 떠남 · × / Esc = 지정하지 않고 그대로 떠남(다음에 떠날 때 다시 물음)
-var ownPickSkip=false, ownPickMine=false;   // 이 예약에서 한 번 물었으면(지정 · ×) 떠나는 동안 다시 묻지 않음 — 새 예약을 열면(resetState) 다시 · ownPickMine = 이번에 열어 둔 동안 이 사람이 저장한 예약(관리자가 만들거나 고친 것만 묻고 · 보기만 한 담당 없는 예약은 묻지 않음)
-const needOwnerPick = () => !ownPickSkip && !MY_ONLY && !ALERT_WIN && !BOOK_ONLY && !lockOwner && !editLockBy && SY_TEAM.admin() && !String(rec.owner||'').trim() && canSave() && (ownPickMine || isDirty());
-//  first = 관리자가 새 예약을 시작할 때 맨 먼저 (2026-12-15 운영팀 「admin 이 예약을 넣게 되면 가장 먼저 팝업에 영업 담당자를 선택해 주세요」) — 고르면 영업 담당만 넣고(저장은 예약 칸이 찬 뒤 평소처럼) · × 면 빈 채로(떠날 때 다시 물음)
-//  후보 = 단체고객 응대 메뉴를 볼 수 있는 팀의 멤버(SY.teamPick 의 'group.html' · 메뉴설정에 팀이 안 정해졌으면 내 팀 + 다른 팀 보기) · 관리자는 후보에 없음
-function askOwnerPick(next, opt){
-  const first=!!(opt && opt.first);
-  let m=document.getElementById('ownPick');
-  if(!m){ m=document.createElement('div'); m.id='ownPick'; m.className='modal'; m.hidden=true;
-    m.innerHTML='<section class="panel ask-box" role="dialog" aria-modal="true" aria-labelledby="ownPickT" tabindex="-1"><h2 id="ownPickT"></h2><button type="button" class="win-x" id="ownPickX" title="닫기" aria-label="닫기">×</button><div class="own-ask-pick"><select class="sy-sel" id="ownPickSel" aria-label="영업 담당"></select></div><div class="ask-btns win-top"><button type="button" class="btn primary" id="ownPickOk"></button></div></section>';
-    document.body.appendChild(m);
-    const go = () => { m.hidden=true; if(!m._first) ownPickSkip=true; const f=m._next; m._next=null; f && f(); };
-    m.querySelector('#ownPickX').onclick=go;
-    document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !m.hidden){ e.preventDefault(); go(); } });
-    m.querySelector('#ownPickOk').onclick=async()=>{ const sel=m.querySelector('#ownPickSel'); if(!sel.value){ toast('영업 담당을 골라 주세요.'); sel.focus(); return; }
-      rec.owner=sel.value; touched.add('owner'); staffDefaults();
-      if(m._first){ renderForm(); renderSide(); paintDirty(); go(); return; }
-      m.querySelector('#ownPickOk').disabled=true;
-      try{ await save(true); } finally{ m.querySelector('#ownPickOk').disabled=false; }
-      if(String(rec.owner||'').trim()) go(); }; }
-  m._next=next; m._first=first;
-  m.querySelector('#ownPickT').textContent = first ? '영업 담당자를 선택해 주세요' : '단체예약 담당자를 지정해 주세요';
-  m.querySelector('#ownPickOk').textContent = first ? '선택' : '지정';
-  const paint = () => { const T=SY.teamPick(MEMBER_NAMES, '', 'group.html'); m.querySelector('#ownPickSel').innerHTML='<option value="">담당 고르기</option>'+T.names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+T.more; };
-  paint(); m.hidden=false; m.querySelector('.ask-box').focus(); loadMemberNames().then(()=>{ if(!m.hidden && !m.querySelector('#ownPickSel').value) paint(); });
-}
-//  관리자가 새 예약을 시작하면(첫 화면 「새 통화로 시작」 · 전산내역 입력) 맨 먼저 영업 담당을 물음
-function adminFirstPick(){ return new Promise(res=>{ if(MY_ONLY || ALERT_WIN || BOOK_ONLY || editingId || !SY_TEAM.admin() || String(rec.owner||'').trim()) return res(); askOwnerPick(res, {first:true}); }); }   // 창을 닫으면(선택 · ×) 끝남
-document.addEventListener('sy-teams', ()=>{ if(editingId || !SY_TEAM.admin()) return; const me=savedOwner(); let ch=false;   // 관리자인지 늦게 알게 됐을 때: 새 예약에 들어간 내 이름(영업 담당 · 굿즈 담당)을 뺌
-  if(me && rec.owner===me){ rec.owner=''; ch=true; } if(me && rec.stf_goods===me){ rec.stf_goods=''; ch=true; } if(ch){ renderForm(); renderSide(); } });
 // ===================== 같은 예약을 두 PC(창)에서 동시에 고치지 않기 =====================
 // 예약을 열면 서버에 '고치는 중'(lock)을 잡고 1분마다 연장. 이미 다른 창이 잡고 있으면 읽기 전용(editLockBy)으로 열고 30초마다 다시 확인
 // → 풀리면 최신 기록을 받아 다시 열어 고칠 수 있게. 다른 예약을 열거나 새 통화 · 화면을 닫으면 풀어 줌. 서버가 예전 버전이면 아무것도 막지 않음
@@ -557,7 +525,6 @@ function startNew(org){
   if(org && startIsTel(org) && !isMobG()){ const p=SY.fmtPhone(org); rec.c0_phone=p; touched.add('c0_phone'); startTimer(); renderForm(); toast(`새 통화를 시작합니다 · 연락처 「${p}」`); }   // 전화번호 → 연락처 칸 (휴대폰은 업체명이 있어야 저장돼 예전처럼)
   else if(org){ rec.org=org; touched.add('org'); startTimer(); renderForm(); toast(`새 통화를 시작합니다 · 업체명 「${org}」`); }
   setTimeout(()=>{ const m=$('#memoBox'); if(m) m.focus(); }, 0);
-  adminFirstPick();   // 관리자: 맨 먼저 영업 담당 (2026-12-15)
 }
 $('#startQ').addEventListener('input', paintStart);
 $('#startQ').addEventListener('keydown', e=>{ if(e.key!=='Enter' || e.isComposing || e.keyCode===229) return; e.preventDefault();

@@ -51,7 +51,7 @@
   let items=[];
   const pull=async()=>{ const j=await SY.list(); items=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]); return items; };
   const hist=id=>{ const it=items.find(x=>x.id===id && !x.deleted); try{ return JSON.parse((it && it.history)||'null'); }catch(_){ return null; } };
-  const isAdm=()=>{ const h=hist(SY_TEAM.ID); return h ? SY_TEAM.isAdmin(h, ME) : SY_TEAM.admin(); };   // 관리자 계정인가 — 방금 받은 팀 자료(teamdb)로 · 아직 못 받았으면 이 브라우저가 기억한 것
+  const isAdm=()=>{ const h=hist(SY_TEAM.ID); return h ? SY_TEAM.isAdmin(h, SY.acct()||ME) : SY_TEAM.admin(); };   // 관리자 계정으로 들어와 본인을 확인한 사람도 관리자 (2026-12-15 · ME 는 그 사람)   // 관리자 계정인가 — 방금 받은 팀 자료(teamdb)로 · 아직 못 받았으면 이 브라우저가 기억한 것
   const recOf=(name, d)=>{ const h=hist(idOf(name, d)); return (h && h.days && h.days[d]) || {}; };
   //  최신을 받아 그 사람 · 그날 기록을 fn 으로 바꿔 저장 (fn 이 false 면 저장 안 함)
   async function save(name, d, fn, what, extra){ await pull(); const id=idOf(name, d), it=items.find(x=>x.id===id && !x.deleted), h=hist(id)||{name, ym:d.slice(0,7), days:{}, log:[]};

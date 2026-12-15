@@ -418,7 +418,7 @@ function bkStaffList(){ const today=todayYmd(), set=new Set(); [...bookRows(true
 function bkFillNames(){ try{ bkFillNames0(); }catch(e){ console.warn('담당 이름 목록', e); } }
 function bkFillNames0(){ const el=document.getElementById('bookMeName'); if(!el || el.tagName!=='SELECT') return;
   const names=bkStaffList(); let cur=el.value || el.dataset.saved || '';
-  if(!cur){ try{ cur=(JSON.parse(localStorage.getItem('sy_user')||'null')||{}).name || localStorage.getItem('sy_guest_name') || ''; }catch(_){} if(!names.includes(cur)) cur=''; }   // 처음: 로그인 이름이 담당 목록에 있으면 그 이름
+  if(!cur){ try{ cur=(SY.user()||{}).name || localStorage.getItem('sy_guest_name') || ''; }catch(_){} if(!names.includes(cur)) cur=''; }   // 처음: 로그인 이름이 담당 목록에 있으면 그 이름
   const list=cur && !names.includes(cur) ? [cur, ...names] : names, T=SY.teamPick(list, cur), sig=T.names.join('|')+'#'+cur+'#'+list.length;   // 고른 이름이 목록에서 없어져도 그대로 둠 · 기본은 내 팀 멤버만 + 「다른 팀 보기…」 (2026-12-05 · 헌법 스물넷)
   if(el.dataset.sig===sig) return; el.dataset.sig=sig;
   el.innerHTML = `<option value="">담당자 고르기</option>` + T.names.map(n=>`<option${n===cur?' selected':''}>${esc(n)}</option>`).join('') + T.more; el.value=cur; }

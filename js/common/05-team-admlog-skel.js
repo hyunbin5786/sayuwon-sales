@@ -36,7 +36,7 @@ const SY_TEAM = (function(){
     const all=(C && Array.isArray(C.teams)) ? C.teams : null; return all ? T.map(id=>all.find(t=>t.id===id)).filter(Boolean) : T.map(id=>({id, name:''})); };
   //  볼 수 있나 — 내 팀을 아직 모르면 보임(메뉴가 잘못 빠지지 않게 · 알게 되면 다시 그림)
   const ok = key => { if(EXEMPT[key] || !SY.user() || admin()) return true; const T=need(key); if(!T.length || !known()) return true; return T.some(t=>C.ids.includes(t.id)); };
-  const fromHist = h => { const u=SY.user(); if(!u) return; const n={name:u.name, ids:of(h, u.name), teams:list(h).map(t=>({id:t.id, name:t.name}))}; if(isAdmin(h, u.name)) n.adm=1;
+  const fromHist = h => { const u=SY.user(); if(!u) return; const n={name:u.name, ids:of(h, u.name), teams:list(h).map(t=>({id:t.id, name:t.name}))}; if(isAdmin(h, u.acct||u.name)) n.adm=1;   // 내 팀 = 그 사람의 팀 · 관리자인가 = 로그인한 계정(관리자 계정으로 들어와 본인을 확인한 사람도 권한은 관리자 · 2026-12-15)
     if(JSON.stringify(n)===JSON.stringify(C)) return; C=n; SY.writeJSON(KEY, n); document.dispatchEvent(new Event('sy-teams')); };
   let TH=null;   // 팀 자료(teamdb 의 수정 기록 칸) — 담당 후보를 팀으로 좁힐 때(pool)
   const fromItems = items => { if(!Array.isArray(items)) return; const it=items.find(x=>x && x.id===ID && !x.deleted); let h=null; try{ h=JSON.parse((it && it.history)||'null'); }catch(_){}
@@ -86,9 +86,9 @@ const SY_TEAM = (function(){
 const SY_ADMLOG = (function(){
   const KEY='sy_adm_ok', TYPE='관리자접속', isRow = x => !!x && /^admlog\d{6}$/.test(String(x.id||'')) && !x.deleted;
   const rows = items => (items||[]).filter(isRow).flatMap(x=>{ try{ const h=JSON.parse(x.history||'null'); return (h && Array.isArray(h.log)) ? h.log : []; }catch(_){ return []; } }).filter(e=>e && e.at).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
-  const stamp = () => { const u=SY.user()||{}; return (u.name||'')+'|'+(u.at||''); };
+  const stamp = () => { const u=SY.acctUser()||{}; return (u.name||'')+'|'+(u.at||''); };   // 관리자 계정 이름 · 로그인 시각 (본인 확인 뒤 SY.user() 는 그 사람이라 계정으로)
   const done = () => SY.readJSON(KEY, '')===stamp();
-  async function add(e){ const now=new Date(), id='admlog'+now.getFullYear()+String(now.getMonth()+1).padStart(2,'0'), iso=now.toISOString(), me=(SY.user()||{}).name||'';
+  async function add(e){ const now=new Date(), id='admlog'+now.getFullYear()+String(now.getMonth()+1).padStart(2,'0'), iso=now.toISOString(), me=SY.acct();
     const j=await SY.list(), L=(SY.live && SY.live.apply) ? SY.live.apply(j.items||[]) : (j.items||[]), it=L.find(x=>x.id===id && !x.deleted);
     let h=null; try{ h=JSON.parse((it && it.history)||'null'); }catch(_){} h=(h && Array.isArray(h.log)) ? h : {log:[]};
     h.log.push({at:iso, acct:me, ...e});
@@ -124,7 +124,7 @@ const SY_ADMLOG = (function(){
       if(!j || (!j.ok && j.error!=='too_many')){ err.textContent='확인하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'; ok.disabled=false; return; }
       if(!j.ok){ err.textContent='틀린 입력이 여러 번 이어져 잠시 막혔습니다. 15분쯤 뒤에 다시 해 주세요.'; ok.disabled=false; return; }
       if(!j.member || j.empty || SY_TEAM.isAdmin(null, name)){ err.textContent='멤버관리에 등록된 본인의 이름 · 연락처와 맞지 않습니다.'; ok.disabled=false; g('syAdmPhone').focus(); return; }
-      try{ await add({name, phone, why}); SY.writeJSON(KEY, stamp()); close(); }
+      try{ await add({name, phone, why}); SY.writeJSON(KEY, stamp()); SY.writeJSON('sy_adm_as', {k:stamp(), name}); close(); location.reload(); }   // 이 로그인 동안 「누가」 = 확인한 그 사람 (SY.user · 2026-12-15) — 이미 그린 화면(이름 · 새 예약의 담당 등)도 그 사람으로 다시 그림
       catch(ex){ err.textContent = ex && ex.code==='bad_key' ? '로그인이 맞지 않습니다. 로그아웃한 뒤 다시 로그인해 주세요.' : '저장하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'; ok.disabled=false; } });
     setTimeout(()=>{ try{ g('syAdmName').focus(); }catch(_){} }, 0); }
   const check = () => { if(window.parent!==window) return; if(SY.user() && SY_TEAM.admin() && !done()) show(); else close(); };
@@ -165,7 +165,7 @@ const SY_ADMLOG = (function(){
     const it=(b.item && typeof b.item==='object') ? b.item : {}; if(EID.test(String(it.id||''))) return;
     let what=''; if(it.history){ const f=fresh(it, u.name); if(f) what = f.lines.length ? f.lines.join(SEP) : (f.hist && a==='put' && typeof chText==='function' ? '바뀐 내용 없음' : ''); }
     const page=(((document.querySelector('.sys-crumb')||{}).textContent||'').trim() || (/(^|\/)(index\.html)?$/.test(location.pathname) ? '첫 화면' : document.title||'')).slice(0,40);
-    const e={k:SY.newId ? SY.newId() : String(Date.now())+Math.random().toString(36).slice(2,8), at:new Date().toISOString(), acct:u.name, act:a, id:String(it.id||b.id||'').slice(0,80), type:String(it.callType||'').slice(0,30), sum:String(it.summary||it.title||it.name||'').slice(0,120), what:what.slice(0,30000), v:2, page};
+    const e={k:SY.newId ? SY.newId() : String(Date.now())+Math.random().toString(36).slice(2,8), at:new Date().toISOString(), acct:u.acct||u.name, act:a, id:String(it.id||b.id||'').slice(0,80), type:String(it.callType||'').slice(0,30), sum:String(it.summary||it.title||it.name||'').slice(0,120), what:what.slice(0,30000), v:2, page};
     if(a==='memberAdd' && Array.isArray(b.list)) e.sum=b.list.map(m=>(m && m.name)||'').filter(Boolean).join(' · ').slice(0,120);
     const Q=SY.readJSON(QK, []); SY.writeJSON(QK, [...(Array.isArray(Q) ? Q : []), e].slice(-500)); soon(); }
   async function flush(){ if(qBusy || !SY.user()) return; const Q=SY.readJSON(QK, []); if(!Array.isArray(Q) || !Q.length) return; qBusy=true; let ok=false;
