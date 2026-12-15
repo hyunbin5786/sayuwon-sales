@@ -526,7 +526,4 @@ html.reqhtml, html.reqhtml body{height:auto; min-height:100%; overflow:visible}
 /* 용도 · 문서 장수를 한 줄에 (2026-12-15 · 칸 이름은 따로) */
 .moderow.usesplit{align-items:stretch}
 .moderow.usesplit > .field{flex:1; min-width:0; display:flex; flex-direction:column}
-.moderow.usesplit > .field:first-child{flex:1.35}
 .moderow.usesplit .seg{flex:1}
-.moderow.usesplit .seg button{white-space:normal; line-height:1.3}
-@media (max-width:480px){ .moderow.usesplit{flex-direction:column; gap:12px} .moderow.usesplit .seg button{white-space:nowrap} }
