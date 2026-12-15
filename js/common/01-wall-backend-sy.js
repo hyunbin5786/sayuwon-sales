@@ -60,7 +60,7 @@ const SY = Object.freeze({
   DOW: '일월화수목금토',
   // ---- 서버 요청 ----
   // 요청에 로그인을 붙임 (이미 who 가 있으면 그대로)
-  //  관리자 계정으로 들어와 본인을 확인한 사람(SY.user().acct 가 있음)은 로그인은 관리자 계정으로 · 「누가」는 as 로 그 사람 (2026-12-15 · 서버 api 44 가 받음 · 예전 서버는 as 를 버리고 관리자 계정 이름 그대로)
+  //  관리자 계정으로 들어와 본인을 확인한 사람(SY.user().acct 가 있음)은 로그인은 관리자 계정으로 · 「누가」는 as 로 그 사람 (2026-12-15 · 서버 api 45 가 받음 · 예전 서버는 as 를 버리고 관리자 계정 이름 그대로)
   sign: body => { const b={...body}, u=SY.user(); if(u && !b.who) b.who = u.acct ? {name:u.acct, emp:u.emp, as:u.name} : {name:u.name, emp:u.emp}; return b; },
   // 시험용 가짜 예약(id mock0001 · fake001 · tst001 …)은 배포 DB 에 절대 저장하지 않음 (테스트 DB · 시험용 DB 는 됨) (2026-11-25 사고 뒤 안전장치 · 저장 대기열에 남아 있어도 「된 것」으로 치고 버림)
   callRaw: body => SY.fakePut(body) ? Promise.resolve({ok:true, skipped:'fake'}) : SY_BACKEND.main(SY.sign(body)).then(j=>{ if(j && j.ok) syAdmNote(body); return j; }),
