@@ -601,7 +601,7 @@ html.my-only .my-col{max-height:calc(100vh - 150px)}
 .erp-ck .ck.bad{color:var(--red);font-weight:700}
 /* 예약 현황 공유 (첫 화면 3열 → group.html?book=…): 단체 화면은 숨기고 예약 목록 창만 한 페이지로. 로그인 안 했으면(book-guest) 보기만 */
 html.book-guest header > *:not(.sys-brand):not(.sys-crumb):not(.sync):not(.smenu-btn:not(.man-btn)){display:none!important}   /* 로그인 없이 볼 때: 메뉴 버튼(☰) · 이름 · 동기화만 (2026-11-21) */
-html.book-only:not(.book-guest) header > :is(#ko-toggle,#timer,#newBtn,#tcfgBtn,#consultOpenBtn,#listOpenBtn,[data-open-cat]){display:none!important}   /* 로그인하면 다른 화면과 같은 공통 머리줄(이름 · 나의 할일 · 출근 · 글자 크기 — js/menu.js) · 단체 화면 전용 단추만 숨김 (2026-12-15 운영팀 「다른 곳들과 헤더 모양이 달라」) */
+html.book-only:not(.book-guest) header > :is(#ko-toggle,#timer,#newBtn,#tcfgBtn,#listOpenBtn,[data-open-cat]){display:none!important}   /* 로그인하면 다른 화면과 같은 공통 머리줄(이름 · 나의 할일 · 출근 · 글자 크기 — js/menu.js) · 단체 화면 전용 단추만 숨김 (2026-12-15 운영팀 「다른 곳들과 헤더 모양이 달라」) */
 html.book-only .layout{display:none!important}
 html.book-only #bookModal{position:static;background:none;padding:12px max(16px,env(safe-area-inset-left,0px));display:block}
 html.book-only #bookModal[hidden]{display:none}
@@ -1558,7 +1558,7 @@ html.g-start #startBox{display:flex;flex-direction:column;justify-content:center
    나의 할일(html.my-only) · 예약현황 공유(html.book-only) · 과업 알림 창(html.alert-only)은 .layout 을 통째로 숨기므로 이 규칙과 상관없음. PC 폭에서는 아래 두 줄(숨김)만 걸림 */
 .mob-head,.mob-note{display:none}
 @media (max-width:700px){
-  header > #newBtn, header > #tcfgBtn, header > #consultOpenBtn, header > #listOpenBtn, header > [data-open-cat], header > #ko-toggle, header > #timer{display:none !important}
+  #startBox #consultOpenBtn, header > #newBtn, header > #tcfgBtn, header > #listOpenBtn, header > [data-open-cat], header > #ko-toggle, header > #timer{display:none !important}
   .layout{grid-template-columns:minmax(0,1fr);gap:12px;padding:10px 12px 28px}
   .layout > .form-col, .layout #checkPanel, .layout #dayPanel, .layout #histWrap{display:none !important}
   .layout > .mob-head{display:block;order:0;background:var(--card);border:1px solid var(--line);border-radius:var(--r-10);padding:12px 14px;min-width:0}
