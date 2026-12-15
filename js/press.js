@@ -107,7 +107,6 @@
       + f('cat', '매체 구분') + f('media', '매체') + f('name', '이름') + f('pos', '직위 · 소속')
       + f('phone', '휴대폰', `type="tel" data-tel inputmode="tel" autocomplete="off" placeholder="010-0000-0000"`) + f('email', '이메일', `type="email" autocomplete="off" spellcheck="false"`)
       + `<label class="pr-f pr-f-memo"><span>메모</span><textarea id="${p}_memo" rows="3" data-ime="ko">${esc(r.memo||'')}</textarea></label>`
-      + (p==='pe' ? `<label class="pr-f pr-f-upd"><span>수정일</span><input id="pe_upd" type="date" value="${esc(r.upd||'')}" data-ph="미정"></label>` : '')   // 수정일 (2026-12-15 · 수정 창만 · 추가는 오늘)
       + `<div class="pr-f pr-f-arts"><span>사유원 기사</span><div class="pr-arts" data-artbox="${p}">${artsOf(r).map(artRow).join('')}</div><div><button type="button" class="btn sm" data-artadd="${p}">＋ 기사 추가</button></div></div>`
       + `</div><div class="pr-dup"><p class="err" id="${p}_err"></p><button type="button" class="btn sm" data-dupgo="${p}" hidden>이 기자의 기사로 넣기</button></div>`; }
   // 기사 한 줄 (제목 · 주소 · 날짜 · 열기 · 빼기) — 매체 · 어떻게 들어왔는지는 줄에 실어 둠 (2026-12-07)
@@ -121,7 +120,7 @@
     if(add){ const box=document.querySelector(`[data-artbox="${add.dataset.artadd}"]`); box.insertAdjacentHTML('beforeend', artRow()); SY.enhanceDates(box, {bad:toast}); box.lastElementChild.querySelector('.pr-a-t').focus(); return; }
     const del=e.target.closest && e.target.closest('[data-artdel]'); if(del){ const box=del.closest('.pr-arts'); del.closest('.pr-art').remove(); box.dispatchEvent(new Event('input', {bubbles:true})); } });
   const formVal = p => { const o={}; FIELDS.forEach(([k])=>{ const el=document.getElementById(p+'_'+k); o[k]=el ? el.value.trim() : ''; }); if(SY.telBlank(o.phone)) o.phone='';
-    o.beat=[...document.querySelectorAll(`[data-beat="${p}"]:checked`)].map(x=>x.value).join(', '); o.arts=artsVal(p); const u=document.getElementById(p+'_upd'); if(u) o.upd=u.value||''; return o; };
+    o.beat=[...document.querySelectorAll(`[data-beat="${p}"]:checked`)].map(x=>x.value).join(', '); o.arts=artsVal(p); return o; };
   // 적는 동안 이미 있는 사람인지 알림 (막지는 않음 — 「추가」 · 「저장」 때 한 번 더 물음)
   function dupMsg(p, skipId){ const r=formVal(p), d=dupOf(r, dupIndex(rows), skipId), el=document.getElementById(p+'_err');
     if(el) el.textContent = d ? `이미 있는 기자와 ${d.why}이(가) 같습니다: ${who(d.o)}` : '';
@@ -164,7 +163,7 @@
     if(artsBad('pe')){ toast('기사 주소는 http:// 또는 https:// 로 시작해야 합니다.'); return; }
     if(eKey()===eOrig){ closeM(EM); return; }
     if(!v.name && !v.email && !v.media){ toast('매체 · 이름 · 이메일 중 하나는 적어 주세요.'); return; }
-    if(INFO.some(k=>(v[k]||'')!==(r[k]||'')) && (v.upd||'')===(r.upd||'')) v.upd=today();   // 기자 정보를 고쳤고 수정일은 손대지 않았으면 오늘로 (2026-12-15)
+    v.upd=today();   // 화면에 바로 보이게만 — 수정일은 서버가 바뀐 줄에 오늘로 적음(api 43 · 고친 것이 없으면 위에서 닫힘)
     const go = async () => { const nr={...r, ...v, beatsrc:r.beatsrc||''}; try{ await save([nr], `${v.name||v.media||''} 수정`); Object.assign(r, v); r.by=user.name||''; closeM(EM); render(); toast('고쳤습니다.'); }catch(_){} };
     const d=dupOf(v, dupIndex(rows), r.id);
     if(d) SY_ask(`이미 있는 기자 <b>${esc(who(d.o))}</b>와 ${d.why}이(가) 같습니다. 그래도 저장할까요?`, '그래도 저장', go); else go(); }
@@ -376,8 +375,6 @@
   NM.querySelector('.win-x').onclick=()=>{ NM.hidden=true; };
   NM.addEventListener('keydown', e=>{ if(e.key==='Escape' && $('#askModal').hidden) NM.hidden=true; });
 
-  // 수정일 채우기(한 번 쓰는 관리 기능 · js/pressupd.js)가 쓰는 길 (2026-12-15) — 그 파일을 지우면 이 줄도 지움
-  window.SY_PRESS_PAGE = {rows:()=>rows, save:(list, what)=>save(list, what), reload:()=>load(true)};
   load().then(async()=>{ const op=new URLSearchParams(location.search).get('open'); if(op) openEdit(op);   // 「사유원 기사」 화면의 「기자 보기」(press.html?open=id) → 그 기자의 수정 창
     await loadNews(); if(news && /[?&]news=1/.test(location.search)) openNews(); });
   SY.live.onRev(()=>{ if(EM.hidden && AM.hidden && RM.hidden) load(true); if(NM.hidden) loadNews(); });   // 다른 컴퓨터에서 바뀌면 바로 (창이 열려 있으면 다음에)
