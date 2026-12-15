@@ -118,6 +118,7 @@
     //  ?open=lv… = 그 휴가 (나의 할일 「승인신청서(근태)」에서 · 그 달 · 그날을 고르고 목록에서 표시)
     const lvQ = qlv && opsLeaves(items).find(x=>x.id===qlv); if(lvQ){ ym=lvQ.d1.slice(0,7); selDay=lvQ.d1; }
     loaded=true; cfg=hist(CFG)||{}; teamH=hist(OPS_TEAM_ID); team=pickTeam(); W=wOf(); render();
+    wmAskSoon();
     qlv='';   // 휴가 목록은 2026-12-12 없앰 — 그 휴가의 달 · 날을 고른 채로 열기만
     if(askOpen){ askOpen=false; }
     }
@@ -126,7 +127,7 @@
   function wmFirst(){ if(wmAsked || !me || !window.SY_WM || SY_TEAM.isAdmin(teamH||{}, me) || opsWmType(WM(), teamH, me)) return; wmAsked=true;   // 팀 기본 근무유형이 있으면 묻지 않음 (2026-12-12)
     try{ if(sessionStorage.getItem('sy_wm_ask')===me) return; sessionStorage.setItem('sy_wm_ask', me); }catch(_){}
     if([...document.querySelectorAll('.pmodal')].some(m=>!m.hidden)) return; memP.then(()=>{ if(memNames.includes(me)) SY_WM.open({only:me}).catch(()=>{}); }); }
-  document.addEventListener('sy-wm', async ()=>{ await load({mem:1}); wmApply().catch(e=>toast(errMsg(e))); });   // 근무유형을 저장하면 보고 있는 달 근무표도 근무유형대로 (묻고 나서)
+  document.addEventListener('sy-wm', ()=>{ load({mem:1}); });   // 근무 기본을 저장하면 다시 받음 → 바뀐 사람이 있으면 사람마다 반영할지 묻는 창 (wmAskSoon · 2026-12-15 — 예전 「이 달 전체를 다시 채울까요?」 를 바꿈)   // 근무유형을 저장하면 보고 있는 달 근무표도 근무유형대로 (묻고 나서)
   //  최신 목록을 받아 그 줄의 수정 기록(JSON)을 fn 으로 바꿔 저장 (fn 이 null/false 를 돌려주면 저장하지 않음)
   async function putRow(id, type, fn, sum){
     const j=await SY.list(); items=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]);
@@ -604,12 +605,42 @@
       if(!next){ toast('그사이 다른 사람이 이 달 근무표를 만들었습니다.'); load(); return; }
       team=''; urlSet(); W=opsWorkNorm(next, cfg); render(); toast(`${ymLab(ym)} 근무표를 만들었습니다.${need.length ? ` 기본 구분을 정하지 않아 빠진 사람: ${need.map(show).join(', ')}` : ''}`); }
     catch(e){ toast(errMsg(e)); } }
-  async function wmApply(){ if(!W || !wmOk()) return; await memP; rpos=mpos(); const {rules, staff, need}=wmRules(rpos); if(!staff.length) return;
-    (W.staff||[]).forEach(n=>{ if(!staff.includes(n) && (opsWmOff(WM(), teamH, n) || need.includes(n)) && W.rules && W.rules[n]){ staff.push(n); rules[n]=W.rules[n]; } });   // 이미 만든 달에 들어 있는 「넣지 않는 팀」 사람은 그대로 둠 — 이름을 지우지 않음 (2026-12-10)
-    const ok=id=>rpos.some(p=>p.id===id), sig=(S, R)=>JSON.stringify(S.slice().sort().map(n=>[n, DOWS.map(w=>byOf(R[n]||{}, ok)[w]||'')]));
-    if(sig(W.staff||[], W.rules||{})===sig(staff, rules)) return;
-    if(!(await ask(`${ymLab(ym)} 근무표를 근무유형대로 다시 채울까요?\n손으로 고친 칸도 근무유형대로 바뀝니다.`, '다시 채우기'))) return;
-    await edit(h=>{ h.rules=rules; h.staff=staff; h.ruleOut=[]; h.cells=fillCells(rules, staff); }, '근무유형대로 다시 채움'); }
+  //  사람마다 바뀐 근무 기본 묻기 (2026-12-15 운영팀 「설정이 바뀌었더라도 초기화를 누르지 않으면 반영이 안 돼 · 어떤 팀의 누구가 이렇게 변경되었으니 반영할지 말지 물어보는 팝업」)
+  //   보고 있는 달 근무표의 그 사람 규칙(W.rules — 요일별 구분)과 지금 근무 기본(멤버관리 · 설정 › 멤버 근무유형)의 규칙이 다르면 그 사람을 창에 보임 — 팀 · 이름 · 예전 → 새 것 · 고른 사람만 반영
+  //   묻는 사람 = 초기화를 할 수 있는 사람(rsOk) · 팀장은 자기 팀 사람만 · 지난 달은 묻지 않음 · 반영은 이 달이면 오늘부터(지난 날 칸은 그대로) · 다음 달 이후면 그 달 전부 · 확정한 달이면 변경 사유(edit)
+  //   「반영 안 함」 · 체크를 뺀 사람 = 이 브라우저에 그 값으로 기억(wk.wmSkip.YYYY-MM) — 그 사람 값이 또 바뀌면 다시 물음 · × = 이 창에서는 다시 묻지 않음(새로 열면 다시)
+  //   근무유형(시각) · 「근무표에 넣지 않음」 은 묻지 않음 — 근무표에 적지 않고 지금 값을 바로 읽음(effOf · memOff)
+  const ruleTxt = (r, P) => { const ok=id=>P.some(p=>p.id===id), by=byOf(r||{}, ok), L=DOWS.filter(w=>by[w]); if(!L.length) return '근무 없음';
+    const ps=[...new Set(L.map(w=>by[w]))], nm=id=>(P.find(p=>p.id===id)||{}).name||'';
+    return ps.length===1 ? `${nm(ps[0])} · ${L.map(w=>DN[w]).join('')}` : L.map(w=>`${DN[w]} ${nm(by[w])}`).join(' · '); };
+  const skipKey = () => 'wk.wmSkip.'+ym, skipOf = () => SY.readJSON(skipKey(), {})||{};
+  const wmSeen = new Set();   // 이 창에서 × 로 닫은 것 (이름|값)
+  function wmDiff(){ if(!W || !rsOk() || ym<today.slice(0,7)) return []; const P=mpos(), ok=id=>P.some(p=>p.id===id), {rules, staff}=wmRules(P), M=opsTeamsOf(teamH, me), lead=!wmOk() && M.length>0,   /* 팀장은 자기 팀 사람만 — 팀이 없으면 모두(헌법 스물넷과 같게) */ S=skipOf(), out=[];
+    const sig = r => JSON.stringify(DOWS.map(w=>byOf(r||{}, ok)[w]||''));
+    staff.forEach(n=>{ if(lead && !opsTeamsOf(teamH, n).some(t=>M.includes(t))) return;
+      const o=((W.rules||{})[n]), had=(W.staff||[]).includes(n) && !!o, b=sig(rules[n]);
+      if(had && sig(o)===b) return; if(S[n]===b || wmSeen.has(n+'|'+b)) return;
+      out.push({n, b, from:had ? ruleTxt(o, P) : '', to:ruleTxt(rules[n], P), team:opsTeamsOf(teamH, n).map(t=>opsTeamName(teamH, t)).filter(Boolean).join(', ')}); });
+    return out.sort((x, y)=>x.team.localeCompare(y.team, 'ko') || show(x.n).localeCompare(show(y.n), 'ko')); }
+  let wmAskL=[], wmAskT=0;
+  function wmAskSoon(ms){ clearTimeout(wmAskT); wmAskT=setTimeout(()=>{ if(!$('#wmAskModal').hidden) return; if(syncBusy()){ wmAskSoon(1500); return; } memP.then(wmAskOpen); }, ms==null ? 600 : ms); }
+  function wmAskOpen(){ if(!$('#wmAskModal').hidden || syncBusy()) return; const L=wmDiff(); if(!L.length) return; wmAskL=L;
+    $('#wmAskList').innerHTML = L.map((x, i)=>`<label class="wk-rst wk-wma"><input type="checkbox" data-wma="${i}" checked><span class="wk-wmw"><b>${esc(show(x.n))}</b>${x.team ? `<small>${esc(x.team)}</small>` : ''}<span class="wk-wmch">${x.from ? `${esc(x.from)} → ` : '새로 · '}${esc(x.to)}</span></span></label>`).join('');
+    showErr('#wmAskErr', ''); openM('#wmAskModal'); }
+  const wmAskPick = () => [...document.querySelectorAll('#wmAskList [data-wma]')].map(c=>({x:wmAskL[+c.dataset.wma], on:c.checked})).filter(o=>o.x);
+  const wmSkipSave = L => { if(!L.length) return; const S=skipOf(); L.forEach(x=>{ S[x.n]=x.b; }); SY.writeJSON(skipKey(), S); };
+  $('#wmAskModal .win-x').addEventListener('click', ()=>{ wmAskL.forEach(x=>wmSeen.add(x.n+'|'+x.b)); });
+  $('#wmAskNo').onclick = () => { wmSkipSave(wmAskL); closeM('#wmAskModal'); };
+  $('#wmAskOk').onclick = async () => { const A=wmAskPick(), L=A.filter(o=>o.on).map(o=>o.x); if(!L.length){ showErr('#wmAskErr', '반영할 사람을 골라 주세요'); return; }
+    if(!W) return; rpos=mpos(); const {rules}=wmRules(rpos), names=L.map(x=>x.n), from = ym===today.slice(0,7) ? today : `${ym}-01`;
+    if(names.some(n=>!rules[n])){ closeM('#wmAskModal'); toast('그사이 근무 기본이 또 바뀌었습니다. 잠시 뒤 다시 물어봅니다.'); return; }
+    closeM('#wmAskModal'); wmSkipSave(A.filter(o=>!o.on).map(o=>o.x));
+    await edit(h=>{ const S=new Set(names); h.rules=h.rules||{}; h.staff=h.staff||[]; h.cells=h.cells||{};
+      names.forEach(n=>{ const o=h.rules[n]||{}; h.rules[n]={...rules[n], ...(o.d1 ? {d1:o.d1} : {}), ...(o.d2 ? {d2:o.d2} : {})}; if(!h.staff.includes(n)) h.staff.push(n); });
+      h.ruleOut=(h.ruleOut||[]).filter(n=>!S.has(n));
+      Object.keys(h.cells).forEach(d=>{ if(d<from) return; const C=h.cells[d]||{}; Object.keys(C).forEach(p=>{ C[p]=(C[p]||[]).filter(x=>!(x && S.has(x.s))); if(!C[p].length) delete C[p]; }); if(!Object.keys(C).length) delete h.cells[d]; });
+      const F=fillCells(h.rules, names); Object.keys(F).forEach(d=>{ if(d<from) return; const C=h.cells[d]=h.cells[d]||{}; Object.keys(F[d]).forEach(p=>{ C[p]=[...(C[p]||[]), ...F[d][p]]; }); }); },
+      `근무 기본 반영 · ${names.map(show).join(', ')}${from>`${ym}-01` ? ` (${+from.slice(8)}일부터)` : ''}`); };
   //  초기화 (2026-12-12 운영팀 「초기화 버튼 · 어떤 팀까지 초기화할지 선택 · 선택한 영역에 대해서만」): 고른 팀의 근무자만 이 달 칸을 근무유형(기본 구분 · 근무 요일)대로 다시 채움
   //   다른 팀 사람의 칸 · 날 이름 · 구분은 그대로 · 그 사람의 근무 기간(d1 · d2)은 지킴 · 손으로 옮긴 칸 · 그날만 넣은 시각 · 이름표 메모는 근무유형대로 돌아감 · 여러 팀에 든 사람은 그 팀 가운데 하나라도 고르면 들어감
   //   단추 = 근태 관리자 · 관리자 계정 · 팀장만(rsOk) · 확정 뒤에는 변경 사유를 물음(edit) · 수정 기록에 「초기화 · 팀 이름」

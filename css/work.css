@@ -19,6 +19,13 @@ main.wk-main{display:block;max-width:none}
 .wk-rst:hover{background:var(--card-2)}
 .wk-rst input{margin:0;accent-color:var(--pine)}
 .wk-rst small{margin-left:auto;color:var(--muted);font-size:var(--fs-12)}
+/* 근무 기본이 바뀐 사람 창 (2026-12-15): 한 줄 = 체크 · 이름 · 팀 / 아래 줄 예전 → 새 것 */
+.wk-rst.wk-wma{align-items:flex-start;padding:6px}
+.wk-rst.wk-wma input{margin-top:3px}
+.wk-wmw{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;flex:1;min-width:0}
+.wk-wmw small{margin-left:0}
+.wk-wmch{flex-basis:100%;color:var(--muted);font-size:var(--fs-12-5)}
+@media (min-width:701px){ .wk-wmaskwin{width:min(460px, calc(100vw - 32px));max-width:none} }
 .wk-dev{margin:10px 0 6px}
 .wk-title .right{margin-left:auto;display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font:400 var(--fs-13) var(--sans)}
 /* 근무표가 없는 달: 「근무표 만들기」 단추만 1열 가운데 (2026-12-03 운영팀 「글 삭제 · 단추는 1열 중앙」) · 휴대폰 폭은 단추가 가로로 꽉 차게 */
