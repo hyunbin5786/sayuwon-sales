@@ -606,3 +606,14 @@ header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 �
 .wm-ty .sy-timesel{flex:none}
 .wm-dash{flex:none;color:var(--muted)}
 @media (max-width:700px){ .wm-t thead{display:none} .wm-t tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;padding:10px 0;border-bottom:1px solid var(--line)} .wm-t td{padding:0;border:0;min-width:0} .wm-t td.wm-n,.wm-t td:last-child,.wm-t td.empty{grid-column:1/-1} .wm-t .sy-sel{min-width:0} .wm-dows{display:flex} .wm-dw{flex:1} .wm-dw span{width:100%;height:34px} }
+
+/* ── 열 제목 정렬 (2026-12-15 · 공통 모듈 · 동작 js/common/12-col-sort.js SY_SORT) ──
+   만드는 법: <th><button type="button" class="sy-sortbtn" data-sy-sort="열쇠">열 이름</button></th> + SY_SORT.bind(thead, 읽기, 쓰기)
+   글자는 열 제목 그대로(글꼴 · 크기 · 색을 물려받음) · 뒤에 선 그림 화살표(정렬 전 위아래 · 오름 ↑ · 내림 ↓ · 정렬 중인 열만 초록) · 화면 CSS 에는 자리만 */
+:where(.sy-sortbtn){font:inherit;color:inherit}
+.sy-sortbtn{display:inline-flex;align-items:center;gap:2px;max-width:100%;margin:0;padding:0;border:0;background:none;box-shadow:none;cursor:pointer;text-align:inherit;line-height:inherit;white-space:nowrap;vertical-align:baseline}
+.sy-sortbtn .sy-sortic{display:inline-flex;flex:none}
+.sy-sortbtn svg{width:12px;height:12px;flex:none;opacity:.5}
+.sy-sortbtn:hover,.sy-sortbtn.on{color:var(--ink)}
+.sy-sortbtn.on svg{opacity:1;color:var(--pine)}
+.sy-sortbtn:focus-visible{outline:2px solid var(--pine);outline-offset:2px;border-radius:var(--r-5)}
