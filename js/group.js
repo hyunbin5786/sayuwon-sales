@@ -3894,6 +3894,19 @@ function parseErp(text){
   if(list.length && (pay.total || pay.free!=null || pay.taxable!=null || pay.fee)) list[0].payInfo=pay;   // 결제 정보(결제 금액 · 과세 · 면세)는 첫 줄에 붙여 함께 저장
   return list;
 }
+// 전산내역 입력 창(2026-12-15 운영팀 「조금 부족하게 정보를 입력했어도 있는 정보는 그대로 넣고 부족한 정보는 입력 전 그대로」):
+//  ERP_LINE = 전산 예약 글이 시작되는 줄(예약정보 · 상품정보 · 결제정보) — 그 앞은 상담 내역으로 읽음
+//  parseErpLoose = 상품정보가 없어 parseErp 가 읽지 못한 전산 글에서 방문일 · 예약인원 · 방문자(업체 · 연락처)만 (있는 것만)
+const ERP_LINE = /^\s*(방문일자\s*\(순번\)|상품\s*정보|방문자\s*정보|예약\s*인원|상품\s*금액|할인\s*금액|결제\s*정보|결제\s*\/\s*취소\s*이력|과세금액표시)(?=[\t:：\s]|$)/;
+function parseErpLoose(text){
+  const o={};
+  String(text||'').split(/\r?\n/).forEach(line=>{ const m=line.trim().match(/^([^\t:：]+?)\s*(?:\t+|[:：]\s*|\s{2,})(.+)$/); if(!m) return;
+    const k=m[1].replace(/\s/g,''), v=m[2].trim();
+    if(k==='방문일자(순번)' && !o.date){ const d=v.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/); if(d) o.date=`${d[1]}-${d[2].padStart(2,'0')}-${d[3].padStart(2,'0')}`; }
+    else if(k==='예약인원' && !o.people){ const n=v.match(/\d+/); if(n) o.people=n[0]; }
+    else if(k==='방문자정보' && !o.org){ const vm=v.match(/^(.*?)\s*\(([^)]*)\)\s*$/), org=(vm?vm[1]:v).trim(); if(org) o.org=org; if(vm && /\d{2,}/.test(vm[2])) o.c0_phone=fmtPhone(vm[2]); } });
+  return o;
+}
 // 사유원 / 신라 나누기: 관람 = 사유원, 관람+식사 패키지 = 관람료만큼 사유원 나머지 신라, 그 밖 = 신라
 // 전산 상품금액(할인 전) 중 비과세(사유원) 몫: 어른 = 품목 비과세, 학생 = 학생 행의 비과세 (2026-11-20 · 예전엔 학생도 어른 비과세로 계산해 차이가 남)
 function erpFullTf(x){
@@ -4091,10 +4104,10 @@ function applyErpList(list, how, diff){
   startTimer(); renderTasks(); renderSide(); autoSave();
   toast(how==='fill' ? `전산 내역 ${list.length}건 · 예약 내용을 전산 내역대로 맞췄습니다.` : how==='keep' ? `전산 내역 ${list.length}건 · 예약 내용은 그대로 두고 추후 과업 '전산 예약을 예약 내용대로 수정'을 만들었습니다.` : `전산 내역 ${list.length}건 · 예약 내용과 일치합니다.`);
 }
-async function takeErpText(text){
+async function takeErpText(text, opt){   // opt.fill = 예약 칸이 새 예약이었으면 견주지 않고 전산대로 채움 (전산내역 입력 창에서 상담 내역과 함께 붙여 넣었을 때 · 2026-12-15)
   const list=parseErp(text);
   if(!list.length) return 0;
-  const empty = !itemKeysFromRec().filter(k=>!FEE[k]).length && !numOf(rec.people);   // 예약 칸이 비어 있으면 그냥 채움 (수수료 줄은 빼고 봄)
+  const empty = (opt && opt.fill) || (!itemKeysFromRec().filter(k=>!FEE[k]).length && !numOf(rec.people));   // 예약 칸이 비어 있으면 그냥 채움 (수수료 줄은 빼고 봄)
   await askNewItems(list);   // 품목 관리에 없는 상품 → 사유원 / 신라철강 금액을 나눠 품목 관리에 (2026-12-15)
   const fee=erpFeeOf(list); if(fee) await askFee(fee);   // 결제 정보의 발생수수료 → 수수료(사유원) / 수수료(신라철강) 줄 (2026-12-15)
   const diff = empty ? [] : erpCompare(list);
@@ -4504,7 +4517,7 @@ $('#cancelOk').onclick=()=>{ const v=$('#cancelWhy').value.trim().replace(/\s*\n
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#cancelModal').hidden){ e.preventDefault(); $('#cancelModal').hidden=true; } });
 LABEL.stage='예약 단계'; LABEL.erp='전산 등록'; LABEL.cancelWhy='취소 사유'; LABEL.cancelRemind='취소 리마인드 날짜';
 
-// ===================== 단체상담 입력: "항목<탭>값" 줄을 칸으로 =====================
+// ===================== 전산내역 입력(예전 이름 단체상담 입력): 상담 내역 "항목<탭>값" 줄을 칸으로 · 전산 예약 글은 11-erp-paste.js 로 =====================
 // 머리말이 달라도 알아듣도록 비슷한 이름을 같이 둔다. 모르는 항목은 예약 메모에 "항목: 값" 으로 남김
 const CONSULT_KEYS = [
   [/^(신청\s*번호|상담\s*번호|접수\s*번호)$/, 'consultNo'],
@@ -4574,21 +4587,26 @@ $('#consultOpenBtn').onclick=openConsult;
 $('#consultCloseBtn').onclick=closeConsult;
 $('#consultModal').addEventListener('mousedown', e=>{ if(e.target.id==='consultModal') closeConsult(); });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#consultModal').hidden){ e.preventDefault(); closeConsult(); } });
-$('#consultApplyBtn').onclick=()=>{
-  if((lockOwner || editLockBy) && (!$('#consultNew').checked || isErpText($('#consultBox').value))){ closeConsult(); lockPopup(); return; }   // 남이 담당인 예약 · 다른 PC 에서 고치는 중: 지금 연 예약에 채우지 않음 (「새 통화로」는 됨 · 전산 내역은 안 됨 · 2026-12-03)
-  if(isErpText($('#consultBox').value) && parseErp($('#consultBox').value).length){ const v=$('#consultBox').value; closeConsult(); $('#consultBox').value=''; erpPendingTask=null; takeErpText(v); return; }   // 전산 상품 정보를 여기에 붙여넣어도 전산 내역으로 (예약 칸도 채움)
-  const {fields, extra} = parseConsult($('#consultBox').value);
-  const n=Object.keys(fields).length;
-  if(!n){ $('#consultMsg').textContent='알아볼 수 있는 항목이 없습니다. "항목 [탭] 값" 형식인지 확인해 주세요.'; return; }
+$('#consultApplyBtn').onclick=async()=>{   // 전산내역 입력 (2026-12-15 운영팀): 상담 내역 · 전산 예약 글(예약정보 · 상품정보 · 결제정보) 어느 것이든 · 함께든 — 읽은 것만 채우고 없는 칸은 그대로
+  const text=$('#consultBox').value, L=text.split(/\r?\n/), at=L.findIndex(l=>ERP_LINE.test(l));
+  const cText = at<0 ? text : L.slice(0,at).join('\n'), eText = at<0 ? '' : L.slice(at).join('\n');   // 전산 예약 글이 시작되는 줄부터는 전산으로, 그 앞은 상담 내역으로
+  const list = eText ? parseErp(eText) : [], loose = eText && !list.length ? parseErpLoose(eText) : {};   // 상품정보가 없으면 방문일 · 인원 · 방문자만
+  if((lockOwner || editLockBy) && (!$('#consultNew').checked || list.length || Object.keys(loose).length)){ closeConsult(); lockPopup(); return; }   // 남이 담당인 예약 · 다른 PC 에서 고치는 중: 지금 연 예약에 채우지 않음 (「새 통화로」는 됨 · 전산 내역은 안 됨 · 2026-12-03)
+  const {fields, extra} = parseConsult(cText);
+  const n=Object.keys(fields).length, nl=Object.keys(loose).length;
+  if(!n && !list.length && !nl){ $('#consultMsg').textContent='알아볼 수 있는 항목이 없습니다. 상담 내역은 "항목 [탭] 값", 전산은 방문일자(순번) · 상품정보 줄이 있는지 확인해 주세요.'; return; }
   if($('#consultNew').checked) newCall(false);
+  const fresh = !itemKeysFromRec().filter(k=>!FEE[k]).length && !numOf(rec.people);   // 채우기 전 예약 내역이 비어 있었나 (그러면 전산대로 바로 채움)
   Object.entries(fields).forEach(([k,v])=>{ rec[k]=v; touched.add(k); });
+  Object.entries(loose).forEach(([k,v])=>{ if(k==='org' && fields.org) return; rec[k]=v; touched.add(k); });   // 상담 내역의 기관명이 먼저
   if(fields.tour){ rec.tour=tourJoin(tourWithDefaults(rec, fields.tour)); syncTourTask(); }   // 답사 신청: 성명 · 연락처가 없으면 담당자 이름 · 연락처 → 과업 「사전답사 전산 예약」 메모도
   staffDefaults();   // 단체상담 상품으로 채운 프로그램 담당 = 영업 담당
   Object.keys(fields).forEach(k=>{ const g=OPT[GROUP_OF[k]]; if(g) optOpen.add(g.id); });   // 식사 · 프로그램이 채워졌으면 그 묶음을 펼침
   if(extra.length){ const box=$('#memoBox'); box.value = (box.value ? box.value.replace(/\s*$/,'\n') : '') + extra.join('\n'); }
   nContacts=Math.max(nContacts, nContactsOf(rec)); renderContacts(); startTimer(); renderForm();
   closeConsult(); $('#consultBox').value='';
-  toast(`${n}개 항목을 채웠습니다${extra.length?` · ${extra.length}줄은 예약 메모에`:''}`);
+  if(n || nl) toast(`${n+nl}개 항목을 채웠습니다${extra.length?` · ${extra.length}줄은 예약 메모에`:''}`);
+  if(list.length){ erpPendingTask=null; await takeErpText(eText, {fill:fresh}); }   // 전산 상품 정보 → 전산 내역으로 (예약 칸도 채움)
 };
 
 // ===================== 단체예약 목록 엑셀로 내려받기 (2026-11-26 되살림 · 목록 창 머리줄의 버튼): 표에 보이는 예약 그대로 · 같은 순서 =====================

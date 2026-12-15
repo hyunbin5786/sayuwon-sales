@@ -31,6 +31,19 @@ function parseErp(text){
   if(list.length && (pay.total || pay.free!=null || pay.taxable!=null || pay.fee)) list[0].payInfo=pay;   // 결제 정보(결제 금액 · 과세 · 면세)는 첫 줄에 붙여 함께 저장
   return list;
 }
+// 전산내역 입력 창(2026-12-15 운영팀 「조금 부족하게 정보를 입력했어도 있는 정보는 그대로 넣고 부족한 정보는 입력 전 그대로」):
+//  ERP_LINE = 전산 예약 글이 시작되는 줄(예약정보 · 상품정보 · 결제정보) — 그 앞은 상담 내역으로 읽음
+//  parseErpLoose = 상품정보가 없어 parseErp 가 읽지 못한 전산 글에서 방문일 · 예약인원 · 방문자(업체 · 연락처)만 (있는 것만)
+const ERP_LINE = /^\s*(방문일자\s*\(순번\)|상품\s*정보|방문자\s*정보|예약\s*인원|상품\s*금액|할인\s*금액|결제\s*정보|결제\s*\/\s*취소\s*이력|과세금액표시)(?=[\t:：\s]|$)/;
+function parseErpLoose(text){
+  const o={};
+  String(text||'').split(/\r?\n/).forEach(line=>{ const m=line.trim().match(/^([^\t:：]+?)\s*(?:\t+|[:：]\s*|\s{2,})(.+)$/); if(!m) return;
+    const k=m[1].replace(/\s/g,''), v=m[2].trim();
+    if(k==='방문일자(순번)' && !o.date){ const d=v.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/); if(d) o.date=`${d[1]}-${d[2].padStart(2,'0')}-${d[3].padStart(2,'0')}`; }
+    else if(k==='예약인원' && !o.people){ const n=v.match(/\d+/); if(n) o.people=n[0]; }
+    else if(k==='방문자정보' && !o.org){ const vm=v.match(/^(.*?)\s*\(([^)]*)\)\s*$/), org=(vm?vm[1]:v).trim(); if(org) o.org=org; if(vm && /\d{2,}/.test(vm[2])) o.c0_phone=fmtPhone(vm[2]); } });
+  return o;
+}
 // 사유원 / 신라 나누기: 관람 = 사유원, 관람+식사 패키지 = 관람료만큼 사유원 나머지 신라, 그 밖 = 신라
 // 전산 상품금액(할인 전) 중 비과세(사유원) 몫: 어른 = 품목 비과세, 학생 = 학생 행의 비과세 (2026-11-20 · 예전엔 학생도 어른 비과세로 계산해 차이가 남)
 function erpFullTf(x){
@@ -228,10 +241,10 @@ function applyErpList(list, how, diff){
   startTimer(); renderTasks(); renderSide(); autoSave();
   toast(how==='fill' ? `전산 내역 ${list.length}건 · 예약 내용을 전산 내역대로 맞췄습니다.` : how==='keep' ? `전산 내역 ${list.length}건 · 예약 내용은 그대로 두고 추후 과업 '전산 예약을 예약 내용대로 수정'을 만들었습니다.` : `전산 내역 ${list.length}건 · 예약 내용과 일치합니다.`);
 }
-async function takeErpText(text){
+async function takeErpText(text, opt){   // opt.fill = 예약 칸이 새 예약이었으면 견주지 않고 전산대로 채움 (전산내역 입력 창에서 상담 내역과 함께 붙여 넣었을 때 · 2026-12-15)
   const list=parseErp(text);
   if(!list.length) return 0;
-  const empty = !itemKeysFromRec().filter(k=>!FEE[k]).length && !numOf(rec.people);   // 예약 칸이 비어 있으면 그냥 채움 (수수료 줄은 빼고 봄)
+  const empty = (opt && opt.fill) || (!itemKeysFromRec().filter(k=>!FEE[k]).length && !numOf(rec.people));   // 예약 칸이 비어 있으면 그냥 채움 (수수료 줄은 빼고 봄)
   await askNewItems(list);   // 품목 관리에 없는 상품 → 사유원 / 신라철강 금액을 나눠 품목 관리에 (2026-12-15)
   const fee=erpFeeOf(list); if(fee) await askFee(fee);   // 결제 정보의 발생수수료 → 수수료(사유원) / 수수료(신라철강) 줄 (2026-12-15)
   const diff = empty ? [] : erpCompare(list);
