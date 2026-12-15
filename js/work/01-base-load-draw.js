@@ -103,6 +103,16 @@
   const spanOn = (n, d) => spanIn(((W && W.rules)||{})[n], d);
   const offOf = d => {   // 캘린더 휴관일도 근무자 모두를 휴무 줄에 보임 — 휴관 중 출근하는 사람을 휴무에서 근무 칸으로 옮길 수 있게 (2026-12-05 운영팀)
     const C=cellsOf(d), on=new Set(Object.values(C).flat().map(x=>x && x.s)); return ((W && W.staff)||[]).filter(n=>!on.has(n) && spanOn(n, d) && myT(n)); };
+  //  사람이 없는 구분 줄은 그리지 않음 (2026-12-15 운영팀 「특정한 구분에 사람이 없으면 그 행을 근무일정표에 없애줘 · 그 구분에 속해 있지만 근무일정표에는 필요 없는 사람일 수 있으니까」)
+  //   줄을 보이는 때 = ① 그 달 그 구분 칸에 이름표가 하나라도 있음(휴가로 휴무 줄에 간 사람 포함 · 「넣지 않음」 · 내 팀만으로 안 보이는 사람은 뺌) ② 보이는 근무자 중 그 구분이 자기 구분인 사람이 있음(그 달 규칙의 요일 구분 · 기본 구분 → 근무 기본(자기 것 → 팀 기본))
+  //   구분 목록 자체(설정 창 · 멤버관리 · 순서)는 그대로 — 그리기만 뺌 · 모든 줄이 비면 모두 보임(표가 통째로 비지 않게) · 돌려주는 것 = [{p, i}] (i = 그 달 구분 목록 mpos() 의 자리 — 구분 고치기 data-posedit 가 씀)
+  function posVis(){ const P=mpos(), ok=id=>P.some(p=>p.id===id), use=new Set(), cs=(W && W.cells)||{};
+    for(const d in cs){ if(d.slice(0,7)!==ym) continue; const C=cs[d]||{}; for(const k in C) if((C[k]||[]).some(x=>x && x.s && myT(x.s))) use.add(k); }
+    const byName = id => { if(!id || ok(id)) return id||''; const nm=(posList().find(p=>p.id===id)||{}).name; return (P.find(p=>p.name===nm)||{}).id || ''; };
+    ((W && W.staff)||[]).filter(myT).forEach(n=>{ const r=((W && W.rules)||{})[n];
+      if(r){ Object.values(byOf(r, ok)).forEach(v=>v && use.add(v)); if(ok(r.pos)) use.add(r.pos); }
+      const v=byName(opsWmPos(WM(), teamH, n)); if(v) use.add(v); });
+    const V=P.map((p, i)=>({p, i})).filter(x=>use.has(x.p.id)); return V.length ? V : P.map((p, i)=>({p, i})); }
 
   // ---------- 받기 · 저장 ----------
   //  o.auto = 저절로 다시 받기(20초마다 · 다른 창 · 다른 PC 에서 바뀜 — 07 조각 syncSoon): 받은 것이 지금과 같으면 다시 그리지 않고 · 받는 사이 창을 열었거나 끌기 시작했으면 버리고 조금 뒤 다시
