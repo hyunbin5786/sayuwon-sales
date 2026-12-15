@@ -105,9 +105,15 @@
     const C=cellsOf(d), on=new Set(Object.values(C).flat().map(x=>x && x.s)); return ((W && W.staff)||[]).filter(n=>!on.has(n) && spanOn(n, d) && myT(n)); };
 
   // ---------- 받기 · 저장 ----------
-  async function load(){
-    try{ const j=await SY.list(); items=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]); }
-    catch(e){ if(!loaded){ $('#body').innerHTML=`<p class="err">${e.code==='bad_key' ? esc(SY.authFail()) : '불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'}</p>`; } return; }
+  //  o.auto = 저절로 다시 받기(20초마다 · 다른 창 · 다른 PC 에서 바뀜 — 07 조각 syncSoon): 받은 것이 지금과 같으면 다시 그리지 않고 · 받는 사이 창을 열었거나 끌기 시작했으면 버리고 조금 뒤 다시
+    //  o.mem = 멤버 목록도 꼭 새로 (그 밖에는 15초 안에 받았으면 그대로 · memPull)
+    let listSig='';
+    const sigOf = L => L.length+'|'+L.map(x=>x.id+'~'+(x.updated||'')+(x.deleted ? 'x' : '')).join(',')+'|'+memNames.join(',');
+    async function load(o){ o=o||{};
+    try{ const [j]=await Promise.all([SY.list(), memPull(!!o.mem)]), L=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]), sig=sigOf(L);
+      if(o.auto && loaded){ if(syncBusy()){ syncSoon(1500, o); return; } if(sig===listSig) return; }
+      items=L; listSig=sig; }
+    catch(e){ if(o.auto) return; if(!loaded){ $('#body').innerHTML=`<p class="err">${e.code==='bad_key' ? esc(SY.authFail()) : '불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'}</p>`; } return; }
     //  ?open=lv… = 그 휴가 (나의 할일 「승인신청서(근태)」에서 · 그 달 · 그날을 고르고 목록에서 표시)
     const lvQ = qlv && opsLeaves(items).find(x=>x.id===qlv); if(lvQ){ ym=lvQ.d1.slice(0,7); selDay=lvQ.d1; }
     loaded=true; cfg=hist(CFG)||{}; teamH=hist(OPS_TEAM_ID); team=pickTeam(); W=wOf(); render();
@@ -119,7 +125,7 @@
   function wmFirst(){ if(wmAsked || !me || !window.SY_WM || SY_TEAM.isAdmin(teamH||{}, me) || opsWmType(WM(), teamH, me)) return; wmAsked=true;   // 팀 기본 근무유형이 있으면 묻지 않음 (2026-12-12)
     try{ if(sessionStorage.getItem('sy_wm_ask')===me) return; sessionStorage.setItem('sy_wm_ask', me); }catch(_){}
     if([...document.querySelectorAll('.pmodal')].some(m=>!m.hidden)) return; memP.then(()=>{ if(memNames.includes(me)) SY_WM.open({only:me}).catch(()=>{}); }); }
-  document.addEventListener('sy-wm', async ()=>{ await load(); wmApply().catch(e=>toast(errMsg(e))); });   // 근무유형을 저장하면 보고 있는 달 근무표도 근무유형대로 (묻고 나서)
+  document.addEventListener('sy-wm', async ()=>{ await load({mem:1}); wmApply().catch(e=>toast(errMsg(e))); });   // 근무유형을 저장하면 보고 있는 달 근무표도 근무유형대로 (묻고 나서)
   //  최신 목록을 받아 그 줄의 수정 기록(JSON)을 fn 으로 바꿔 저장 (fn 이 null/false 를 돌려주면 저장하지 않음)
   async function putRow(id, type, fn, sum){
     const j=await SY.list(); items=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]);

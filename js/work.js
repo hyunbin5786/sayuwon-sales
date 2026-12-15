@@ -106,9 +106,15 @@
     const C=cellsOf(d), on=new Set(Object.values(C).flat().map(x=>x && x.s)); return ((W && W.staff)||[]).filter(n=>!on.has(n) && spanOn(n, d) && myT(n)); };
 
   // ---------- 받기 · 저장 ----------
-  async function load(){
-    try{ const j=await SY.list(); items=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]); }
-    catch(e){ if(!loaded){ $('#body').innerHTML=`<p class="err">${e.code==='bad_key' ? esc(SY.authFail()) : '불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'}</p>`; } return; }
+  //  o.auto = 저절로 다시 받기(20초마다 · 다른 창 · 다른 PC 에서 바뀜 — 07 조각 syncSoon): 받은 것이 지금과 같으면 다시 그리지 않고 · 받는 사이 창을 열었거나 끌기 시작했으면 버리고 조금 뒤 다시
+    //  o.mem = 멤버 목록도 꼭 새로 (그 밖에는 15초 안에 받았으면 그대로 · memPull)
+    let listSig='';
+    const sigOf = L => L.length+'|'+L.map(x=>x.id+'~'+(x.updated||'')+(x.deleted ? 'x' : '')).join(',')+'|'+memNames.join(',');
+    async function load(o){ o=o||{};
+    try{ const [j]=await Promise.all([SY.list(), memPull(!!o.mem)]), L=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]), sig=sigOf(L);
+      if(o.auto && loaded){ if(syncBusy()){ syncSoon(1500, o); return; } if(sig===listSig) return; }
+      items=L; listSig=sig; }
+    catch(e){ if(o.auto) return; if(!loaded){ $('#body').innerHTML=`<p class="err">${e.code==='bad_key' ? esc(SY.authFail()) : '불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'}</p>`; } return; }
     //  ?open=lv… = 그 휴가 (나의 할일 「승인신청서(근태)」에서 · 그 달 · 그날을 고르고 목록에서 표시)
     const lvQ = qlv && opsLeaves(items).find(x=>x.id===qlv); if(lvQ){ ym=lvQ.d1.slice(0,7); selDay=lvQ.d1; }
     loaded=true; cfg=hist(CFG)||{}; teamH=hist(OPS_TEAM_ID); team=pickTeam(); W=wOf(); render();
@@ -120,7 +126,7 @@
   function wmFirst(){ if(wmAsked || !me || !window.SY_WM || SY_TEAM.isAdmin(teamH||{}, me) || opsWmType(WM(), teamH, me)) return; wmAsked=true;   // 팀 기본 근무유형이 있으면 묻지 않음 (2026-12-12)
     try{ if(sessionStorage.getItem('sy_wm_ask')===me) return; sessionStorage.setItem('sy_wm_ask', me); }catch(_){}
     if([...document.querySelectorAll('.pmodal')].some(m=>!m.hidden)) return; memP.then(()=>{ if(memNames.includes(me)) SY_WM.open({only:me}).catch(()=>{}); }); }
-  document.addEventListener('sy-wm', async ()=>{ await load(); wmApply().catch(e=>toast(errMsg(e))); });   // 근무유형을 저장하면 보고 있는 달 근무표도 근무유형대로 (묻고 나서)
+  document.addEventListener('sy-wm', async ()=>{ await load({mem:1}); wmApply().catch(e=>toast(errMsg(e))); });   // 근무유형을 저장하면 보고 있는 달 근무표도 근무유형대로 (묻고 나서)
   //  최신 목록을 받아 그 줄의 수정 기록(JSON)을 fn 으로 바꿔 저장 (fn 이 null/false 를 돌려주면 저장하지 않음)
   async function putRow(id, type, fn, sum){
     const j=await SY.list(); items=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]);
@@ -587,7 +593,7 @@
     memNames.filter(n=>!out.has(n) && !opsWmOff(WM(), teamH, n)).forEach(n=>{ const m=memRule(n, ok); if(!m){ if(opsWmTeamPosAll(WM(), teamH, n).filter(ok).length>1) need.push(n); return; }   /* 근무표에 넣지 않는 팀에만 든 사람은 뺌 (2026-12-10) */ const by=Object.fromEntries(DOWS.map(w=>[w, m.off.includes(w) ? '' : m.pos]));
       rules[n]={by, pos:m.pos, off:DOWS.filter(w=>!by[w]).sort()}; staff.push(n); });
     return {rules, staff, need}; }
-  async function makeNow(){ if(W) return; await memP; rteam='';
+  async function makeNow(){ if(W) return; await memP; await load({mem:1}); if(W) return; rteam='';   // 만들기 직전에 멤버 · 근무 기본을 새로 받음 — 방금 멤버관리에서 고친 것으로 만들게 (2026-12-15)
     const prev=opsWorkNorm(hist(opsWorkId(opsYmAdd(ym,-1))), cfg); rpos = prev && prev.posv===2 && Array.isArray(prev.pos) && prev.pos.length ? clone(prev.pos) : clone(posList());
     const {rules, staff, need}=wmRules(rpos);
     if(!staff.length){ toast(need.length ? `멤버 근무유형에서 기본 구분을 정해 주세요: ${need.map(show).join(', ')}` :wmOk() ? '근무유형에서 멤버의 기본 구분을 먼저 넣어 주세요' : '근태 관리자가 근무유형을 먼저 넣어야 합니다'); if(wmOk()) cfgOpen('wmmem'); return; }
@@ -608,7 +614,7 @@
   //   단추 = 근태 관리자 · 관리자 계정 · 팀장만(rsOk) · 확정 뒤에는 변경 사유를 물음(edit) · 수정 기록에 「초기화 · 팀 이름」
   const rsOk = () => wmOk() || (!!me && SY_TEAM.isLead(teamH, me));   // 근태 관리자 · 관리자 계정 · 팀장(멤버관리 「직책」)
   const rsNone='-';   // 팀이 없는 근무자 묶음
-  async function resetOpen(){ if(!W || !rsOk()) return; await memP; rpos=mpos(); const {staff}=wmRules(rpos), mineL=opsTeamsOf(teamH, me);
+  async function resetOpen(){ if(!W || !rsOk()) return; await memP; await load({mem:1}); if(!W) return;   /* 초기화도 새로 받은 근무 기본으로 (2026-12-15) */ rpos=mpos(); const {staff}=wmRules(rpos), mineL=opsTeamsOf(teamH, me);
     const cnt=id=>staff.filter(n=>id===rsNone ? !opsTeamsOf(teamH, n).length : opsTeamsOf(teamH, n).includes(id)).length;
     const T=TEAMS().map(t=>({id:t.id, name:t.name})).concat([{id:rsNone, name:'팀 없음'}]).filter(t=>cnt(t.id));
     const row=(attr, name, n, on)=>`<label class="wk-rst"><input type="checkbox" ${attr}${on ? ' checked' : ''}><span>${esc(name)}</span>${n!=null ? `<small>${n}명</small>` : ''}</label>`;
@@ -693,7 +699,7 @@
   //  근무자 더하기: 멤버가 아니면 멤버관리에 이름만 만듦 (임시 사번 NEW-… · js/group/05-item-rows.js newMemberAsk 와 같음) → 첫 화면 공통 업무 「사번 입력」
   async function ensureMember(name){ if(memNames.includes(name)) return true;
     const emp='NEW-'+Math.random().toString(36).slice(2,8).toUpperCase(), j=await SY.call({action:'memberAdd', list:[{name, emp}], by:me});
-    if(!j || !j.added) return false; memNames=[...new Set([...memNames, name])].sort((a,b)=>a.localeCompare(b,'ko')); paintMemList(); toast(`「${name}」 님을 멤버로 만들었습니다 (사번은 멤버관리에서)`); return true; }
+    if(!j || !j.added) return false; try{ if(SY.live.mem) SY.live.mem(); }catch(_){} memNames=[...new Set([...memNames, name])].sort((a,b)=>a.localeCompare(b,'ko')); paintMemList(); toast(`「${name}」 님을 멤버로 만들었습니다 (사번은 멤버관리에서)`); return true; }
   async function addName(inp, has, errId){ const name=inp.value.trim().replace(/\s+/g,' '); if(!name) return null;
     if(has(name)){ showErr(errId, '이미 있는 근무자입니다.'); return null; }
     try{ if(!(await ensureMember(name))){ showErr(errId, '멤버를 만들지 못했습니다. 다시 눌러 주세요.'); return null; } }
@@ -839,7 +845,7 @@
   const wmDirty = () => !!(window.SY_WM && SY_WM.isDirty && SY_WM.isDirty());
   const cfgDirty = () => $('#cfgSave').classList.toggle('dirty', cfgSnap()!==cfgBase || wmDirty());
   //  설정 + 근무유형 한 창 (2026-12-09 운영팀 「설정이랑 근무유형을 하나로 합치자 · 근무일정표가 안 만들어져도 근무유형이 보여지도록」): 근무 기본(js/workmem.js)의 세 항목을 이 창 맨 앞에 끼움 — 근태 관리자(와 관리자 계정)에게만 보임 · 「저장」 하나로 둘 다 저장
-  async function cfgOpen(sec){ await memP; const def = n => (cfg.staff||[]).find(s=>s.name===n)||{};
+  async function cfgOpen(sec){ await memP; await load({mem:1});   /* 창을 열기 직전에 새로 받음 — 다른 사람이 방금 더한 구분 · 사유를 옛 목록으로 덮어쓰지 않게 (2026-12-15) */ const def = n => (cfg.staff||[]).find(s=>s.name===n)||{};
     //  구분 = 지금 보고 있는 달의 구분 (2026-12-02 운영팀 「설정에서 구분을 변경했을 때 캘린더에 바로바로」) · 근무자의 구분은 이름이 같은 그 달 구분으로 맞춤
     const P=clone(W ? mpos() : posList()), toM = id => { if(!id || P.some(p=>p.id===id)) return id||''; const nm=(posList().find(p=>p.id===id)||{}).name; return (P.find(p=>p.name===nm)||{}).id || id; };
     const DF=attDef();
@@ -938,14 +944,33 @@
 
   // ---------- 시작 ----------
   const paintMemList = () => { $('#memList').innerHTML=memNames.map(n=>`<option value="${esc(n)}">`).join(''); };
-  const memP = SY.call({action:'members'}).then(j=>{ memNames=[...new Set((j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko')); paintMemList(); }).catch(()=>{});
-  memP.then(()=>admPaint());   // 근태 관리자 드롭다운에 멤버 목록
+  //  멤버 목록 (2026-12-15 운영팀 「멤버관리에서 바뀐 것이 근무일정표에 반영이 안 돼」 — 예전에는 화면을 열 때 한 번만 받았음): 저절로 다시 받을 때마다 같이 받음 · 15초 안에 받았으면 그대로(force 면 꼭) · 바뀌었으면 이름 목록 · 근태 관리자 칸을 다시
+  let memAt=0, memBusy=null;
+  const memPull = force => { if(memBusy) return memBusy; if(!force && memAt && Date.now()-memAt<15000) return Promise.resolve();
+    memBusy=SY.call({action:'members'}).then(j=>{ memAt=Date.now(); const L=[...new Set((j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
+      if(L.join('\n')!==memNames.join('\n')){ memNames=L; paintMemList(); admPaint(); } }).catch(()=>{}).finally(()=>{ memBusy=null; }); return memBusy; };
+  const memP = memPull(true);
   render(); load();
   //  머리줄(초록 띠) 높이 → --wk-hd: 캘린더 요일 줄 · 2열 상자가 그 바로 아래에 따라붙음 (2026-12-02 · 글자 크기 · 폭이 바뀌어도)
   //  + 캘린더 제목 줄(달 이동 · 단추) 높이 → --wk-th: 요일 줄이 그 아래에 (PC 만 · 휴대폰은 제목 줄이 붙지 않음)
   const hdEl=document.querySelector('body > header'), thEl=$('.wk-panel h2.wk-title'), hdSet=()=>{ const S=document.documentElement.style; S.setProperty('--wk-hd', (hdEl ? hdEl.offsetHeight : 0)+'px'); S.setProperty('--wk-th', (thEl && !MOB.matches ? thEl.offsetHeight : 0)+'px'); };
   hdSet(); if(window.ResizeObserver){ const ro=new ResizeObserver(hdSet); if(hdEl) ro.observe(hdEl); if(thEl) ro.observe(thEl); } addEventListener('resize', hdSet);
   document.addEventListener('sy-att', ()=>load());   // 근태 창에서 찍거나 고치면 2열도 바로
-  document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible' && ![...document.querySelectorAll('.pmodal')].some(m=>!m.hidden)) load(); });
-  setInterval(()=>{ if(document.visibilityState==='visible' && !drag && ![...document.querySelectorAll('.pmodal')].some(m=>!m.hidden)) load(); }, 60000);
+  //  다른 창 · 다른 PC 에서 바뀐 것을 저절로 받기 (2026-12-15 운영팀 「나의 할일이 실시간으로 연동되듯 여기에서도」 — 첫 화면 대시보드(js/portal/05-today-due.js)와 같은 길 · 같은 간격)
+  //   같은 브라우저의 다른 창이 저장하면 그 순간(SY.live.on · 멤버를 더하고 뺀 것은 SY.live.onMem) · 다른 PC 가 저장하면 약 1초 안(SY.live.onRev) · 20초마다 · 이 창으로 돌아올 때
+  //   예전: 60초마다 한 번 + 멤버 목록은 화면을 열 때 한 번뿐 → 멤버관리에서 고친 직후 「근무표 만들기」 · 「초기화」 가 옛 값으로 돌았음
+  //   창이 열려 있거나 · 끄는 중이거나 · 칸을 고르는 중이면 미뤘다가(1.5초마다 다시 봄 · 서버에는 묻지 않음) 끝나면 반영 — 손으로 채운 칸은 건드리지 않음(받아서 다시 그리기만 · 근무표에 쓰는 일은 없음)
+  const syncBusy = () => { const a=document.activeElement;
+    return !!drag || document.documentElement.classList.contains('sy-sorting') || !!document.querySelector('.pmodal:not([hidden]), .sy-set:not([hidden]), .whopop:not([hidden])')
+      || !!(a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && a.type!=='checkbox' && a.getClientRects().length); };
+  let syncT=0, syncO={};
+  function syncSoon(ms, o){ o=o||{}; syncO={force:syncO.force || o.force || o.auto===false, mem:syncO.mem || o.mem}; clearTimeout(syncT);
+    syncT=setTimeout(()=>{ if(document.visibilityState!=='visible' || !loaded) return;   // 안 보이는 창은 돌아올 때(visibilitychange) 한 번에
+      if(syncBusy()){ syncSoon(1500); return; }
+      const q=syncO; syncO={}; load({auto:!q.force, mem:q.mem}); }, ms||0); }
+  const syncRel = m => { const id=String(m.t==='del' ? m.id : (m.item||{}).id||''); return m.t==='del' || /^(work|att)/.test(id) || id===OPS_TEAM_ID || id==='calendardb' || (m.item||{}).callType==='휴가'; };   // 근무표가 읽는 줄
+  try{ SY.live.on(m=>syncSoon(150, {force:syncRel(m)})); SY.live.onRev(()=>syncSoon(0)); if(SY.live.onMem) SY.live.onMem(()=>syncSoon(150, {mem:1})); }catch(_){}
+  setInterval(()=>syncSoon(0), 20000);
+  window.addEventListener('focus', ()=>syncSoon(0));
+  document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') syncSoon(0); });
 })();

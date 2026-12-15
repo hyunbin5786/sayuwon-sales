@@ -22,7 +22,7 @@
     memNames.filter(n=>!out.has(n) && !opsWmOff(WM(), teamH, n)).forEach(n=>{ const m=memRule(n, ok); if(!m){ if(opsWmTeamPosAll(WM(), teamH, n).filter(ok).length>1) need.push(n); return; }   /* 근무표에 넣지 않는 팀에만 든 사람은 뺌 (2026-12-10) */ const by=Object.fromEntries(DOWS.map(w=>[w, m.off.includes(w) ? '' : m.pos]));
       rules[n]={by, pos:m.pos, off:DOWS.filter(w=>!by[w]).sort()}; staff.push(n); });
     return {rules, staff, need}; }
-  async function makeNow(){ if(W) return; await memP; rteam='';
+  async function makeNow(){ if(W) return; await memP; await load({mem:1}); if(W) return; rteam='';   // 만들기 직전에 멤버 · 근무 기본을 새로 받음 — 방금 멤버관리에서 고친 것으로 만들게 (2026-12-15)
     const prev=opsWorkNorm(hist(opsWorkId(opsYmAdd(ym,-1))), cfg); rpos = prev && prev.posv===2 && Array.isArray(prev.pos) && prev.pos.length ? clone(prev.pos) : clone(posList());
     const {rules, staff, need}=wmRules(rpos);
     if(!staff.length){ toast(need.length ? `멤버 근무유형에서 기본 구분을 정해 주세요: ${need.map(show).join(', ')}` :wmOk() ? '근무유형에서 멤버의 기본 구분을 먼저 넣어 주세요' : '근태 관리자가 근무유형을 먼저 넣어야 합니다'); if(wmOk()) cfgOpen('wmmem'); return; }
@@ -43,7 +43,7 @@
   //   단추 = 근태 관리자 · 관리자 계정 · 팀장만(rsOk) · 확정 뒤에는 변경 사유를 물음(edit) · 수정 기록에 「초기화 · 팀 이름」
   const rsOk = () => wmOk() || (!!me && SY_TEAM.isLead(teamH, me));   // 근태 관리자 · 관리자 계정 · 팀장(멤버관리 「직책」)
   const rsNone='-';   // 팀이 없는 근무자 묶음
-  async function resetOpen(){ if(!W || !rsOk()) return; await memP; rpos=mpos(); const {staff}=wmRules(rpos), mineL=opsTeamsOf(teamH, me);
+  async function resetOpen(){ if(!W || !rsOk()) return; await memP; await load({mem:1}); if(!W) return;   /* 초기화도 새로 받은 근무 기본으로 (2026-12-15) */ rpos=mpos(); const {staff}=wmRules(rpos), mineL=opsTeamsOf(teamH, me);
     const cnt=id=>staff.filter(n=>id===rsNone ? !opsTeamsOf(teamH, n).length : opsTeamsOf(teamH, n).includes(id)).length;
     const T=TEAMS().map(t=>({id:t.id, name:t.name})).concat([{id:rsNone, name:'팀 없음'}]).filter(t=>cnt(t.id));
     const row=(attr, name, n, on)=>`<label class="wk-rst"><input type="checkbox" ${attr}${on ? ' checked' : ''}><span>${esc(name)}</span>${n!=null ? `<small>${n}명</small>` : ''}</label>`;
@@ -128,7 +128,7 @@
   //  근무자 더하기: 멤버가 아니면 멤버관리에 이름만 만듦 (임시 사번 NEW-… · js/group/05-item-rows.js newMemberAsk 와 같음) → 첫 화면 공통 업무 「사번 입력」
   async function ensureMember(name){ if(memNames.includes(name)) return true;
     const emp='NEW-'+Math.random().toString(36).slice(2,8).toUpperCase(), j=await SY.call({action:'memberAdd', list:[{name, emp}], by:me});
-    if(!j || !j.added) return false; memNames=[...new Set([...memNames, name])].sort((a,b)=>a.localeCompare(b,'ko')); paintMemList(); toast(`「${name}」 님을 멤버로 만들었습니다 (사번은 멤버관리에서)`); return true; }
+    if(!j || !j.added) return false; try{ if(SY.live.mem) SY.live.mem(); }catch(_){} memNames=[...new Set([...memNames, name])].sort((a,b)=>a.localeCompare(b,'ko')); paintMemList(); toast(`「${name}」 님을 멤버로 만들었습니다 (사번은 멤버관리에서)`); return true; }
   async function addName(inp, has, errId){ const name=inp.value.trim().replace(/\s+/g,' '); if(!name) return null;
     if(has(name)){ showErr(errId, '이미 있는 근무자입니다.'); return null; }
     try{ if(!(await ensureMember(name))){ showErr(errId, '멤버를 만들지 못했습니다. 다시 눌러 주세요.'); return null; } }
