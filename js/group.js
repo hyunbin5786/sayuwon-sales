@@ -5299,8 +5299,7 @@ window.addEventListener('pagehide', ()=>releaseEdit(true));
 function paintLock(){
   document.body.classList.toggle('locked', !!(lockOwner || editLockBy));
   { const lp=document.getElementById('lockPop'); if(lp && !lockOwner && !editLockBy) lp.hidden=true; }   // 풀렸으면 안내 창도 닫음 (2026-12-10)
-  { const h=$('#memoLockHint'), mb=$('#memoBox');   // 영업 담당이 아니면 예약 메모 위에 흐린 안내 · 빈 칸 안내 글 (2026-11-24)
-    if(h){ h.hidden=!lockOwner; h.textContent = lockOwner ? `수정 사안이 있다면 예약 메모에 남겨 두세요. 저장하면 ${lockOwner}님께 「예약 메모 확인」 과업이 갑니다.` : ''; }
+  { const mb=$('#memoBox');   // 영업 담당이 아니면 빈 칸 안내 글 (2026-11-24 · 예약 메모 위 흐린 안내 줄은 2026-12-15 없앰 — 운영팀 「더 심플하게」)
     if(mb) mb.placeholder = lockOwner ? '수정 사안이 있다면 예약 메모에 남겨 두세요.' : '메모 입력 (Enter 저장 · Shift+Enter 줄바꿈)';
     if(typeof renderNotes==='function') renderNotes(); }   // 고치기 · 지우기 버튼은 담당 · 「고치는 중」에 따라 달라짐
   const box=$('#ownerMemo'); if(!box) return;
