@@ -60,7 +60,8 @@ const SY = Object.freeze({
   DOW: '일월화수목금토',
   // ---- 서버 요청 ----
   // 요청에 로그인을 붙임 (이미 who 가 있으면 그대로)
-  sign: body => { const b={...body}, u=SY.user(); if(u && !b.who) b.who={name:u.name, emp:u.emp}; return b; },
+  //  관리자 계정으로 들어와 본인을 확인한 사람(SY.user().acct 가 있음)은 로그인은 관리자 계정으로 · 「누가」는 as 로 그 사람 (2026-12-15 · 서버 api 44 가 받음 · 예전 서버는 as 를 버리고 관리자 계정 이름 그대로)
+  sign: body => { const b={...body}, u=SY.user(); if(u && !b.who) b.who = u.acct ? {name:u.acct, emp:u.emp, as:u.name} : {name:u.name, emp:u.emp}; return b; },
   // 시험용 가짜 예약(id mock0001 · fake001 · tst001 …)은 배포 DB 에 절대 저장하지 않음 (테스트 DB · 시험용 DB 는 됨) (2026-11-25 사고 뒤 안전장치 · 저장 대기열에 남아 있어도 「된 것」으로 치고 버림)
   callRaw: body => SY.fakePut(body) ? Promise.resolve({ok:true, skipped:'fake'}) : SY_BACKEND.main(SY.sign(body)).then(j=>{ if(j && j.ok) syAdmNote(body); return j; }),
   fakePut: body => SY_DB_NAME==='배포 DB' && !!body && body.action==='put' && !!body.item && /^(mock\d{4}|fake\d{3}|tst\d{3})$/.test(String(body.item.id||'')),
@@ -97,7 +98,13 @@ const SY = Object.freeze({
   // 서버가 「확인 안 됨」(bad_key)이면: 팀 비밀번호를 묻지 않고, 로그인을 다시 하도록 안내
   authFail: () => '로그인 정보를 확인할 수 없습니다. 첫 화면에서 이름 · 전화번호로 다시 로그인해 주세요.',
   //  날짜가 바뀌어 「다시 로그인」 창이 덮인 동안에는 그 화면에 있던 사람을 그대로 돌려줌 — 뒤 화면이 「로그인 안 됨」으로 바뀌지 않고 멈춰 있다가 같은 사람이 다시 로그인하면 그대로 이어지게 (그동안 서버 요청은 나가지 않음 · 저장소의 로그인 값은 지워져 있음)
-  user: () => { const g=syIdleRef && syIdleRef.ghost(); if(g) return g; try{ const u=JSON.parse(localStorage.getItem('sy_user')||'null'); return u && u.name && u.emp ? u : null; }catch(_){ return null; } },
+  //  관리자 계정으로 들어온 사람 (2026-12-15 운영팀 「admin 으로 활동하려면 이름 · 전화번호로 그 사람이 누구인지 확인하잖아 · 그 사람이 한 것」): 관리자 접속 확인 창(SY_ADMLOG)이 확인한 본인을 sy_adm_as {k:「관리자 계정|로그인 시각」, name} 에 기억
+  //   → 그 로그인 동안 name = 그 사람(담당 · 발급자 · 수정 기록 · 과업 보낸 사람 모두) · acct = 관리자 계정 이름(로그인 · 관리자 권한은 이것으로 · SY.acct()) · 다시 로그인하면(시각이 바뀜) 확인 창이 다시 묻고 새로 기억
+  //   예전에 확인만 하고 기억이 없는 브라우저는 관리자 계정 이름 그대로(다시 로그인하면 바뀜)
+  user: () => { const g=syIdleRef && syIdleRef.ghost(); if(g) return g; const u=SY.acctUser(); if(!u) return null;
+    try{ const a=JSON.parse(localStorage.getItem('sy_adm_as')||'null'); if(a && a.name && a.k===u.name+'|'+(u.at||'') && a.name!==u.name) return {...u, name:a.name, acct:u.name}; }catch(_){} return u; },
+  acctUser: () => { try{ const u=JSON.parse(localStorage.getItem('sy_user')||'null'); return u && u.name && u.emp ? u : null; }catch(_){ return null; } },   // 로그인한 계정 그대로(관리자 계정이면 그 이름)
+  acct: () => (SY.acctUser()||{}).name||'',
   // 날짜 칸 글자: "2026-12-05" → "2026-12-05 (토)"
   dateDisp: v => { if(!v) return ''; const t=new Date(v+'T00:00'); return isNaN(t) ? v : `${v} (${'일월화수목금토'[t.getDay()]})`; },
   // 직접 친 날짜 → "YYYY-MM-DD" (2026-12-05 · 2026.12.5 · 12/5 · 1205 · 12월 5일). 연도가 없으면 올해, 이미 지났으면 내년. 빈 칸 = '', 알 수 없음 = null

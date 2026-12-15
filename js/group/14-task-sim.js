@@ -7,7 +7,7 @@
 function recFromRecord(r){
   const o=blank(); KEYS.forEach(k=>{ o[k]=r[k]||''; });
   LEGACY_KEYS.forEach(k=>{ if(r[k]) o[k]=r[k]; }); if(r.mabangD) o.mabangD=r.mabangD;
-  if(!o.owner) o.owner=ownerDefault(); o.tbd='';
+  if(!o.owner) o.owner=savedOwner(); o.tbd='';
   Object.assign(o, unpackExtra(r));
   if(!o.pay) o.pay='미정'; if(!o.gate) o.gate='미정';
   if(o.seminar2){ o.seminar=String((numOf(o.seminar)||1)+(numOf(o.seminar2)||1)); o.seminar2=''; }

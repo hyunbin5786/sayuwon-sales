@@ -128,12 +128,12 @@ function layoutProg(){
 }
 // 들어간 프로그램 · 굿즈의 담당이 비어 있으면 영업 담당 이름으로 (바뀐 게 있으면 true)
 function staffDefaults(){
-  const me=(rec.owner||ownerDefault()||'').trim(); if(!me) return false;
+  const me=(rec.owner||savedOwner()||'').trim(); if(!me) return false;
   return syncGoodsStaff();   // 2026-11-14: 프로그램 담당은 자동으로 넣지 않음 (직접 입력 · 비면 과업 「프로그램 · 굿즈 담당 입력」). 굿즈 담당만 늘 영업 담당
 }
 // 굿즈 담당: 비어 있으면 영업 담당으로 채움 (고칠 수 있음). 굿즈가 없으면 비움
 function syncGoodsStaff(){
-  const me=(rec.owner||ownerDefault()||'').trim(), want = rec.goods ? me : '';
+  const me=(rec.owner||savedOwner()||'').trim(), want = rec.goods ? me : '';
   if(!want && !rec.goods && !rec.stf_goods) return false;
   if(rec.goods && !me) return false;   // 영업 담당 이름이 없으면 그대로 (담당 입력 과업이 알려 줌)
   if(rec.goods && String(rec.stf_goods||'').trim()) return false;   // 직접 고친(또는 이미 들어간) 굿즈 담당은 그대로 (2026-11-16: 고칠 수 있게)
