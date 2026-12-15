@@ -257,7 +257,7 @@ main:has(#menuView:not([hidden]):not(.guest)){max-width:none;padding:10px 12px}
 .cal-end{display:flex;align-items:center;gap:6px;width:100%;font-size:var(--fs-11-5);color:var(--muted)}
 .cal-end input{flex:1;min-width:0;height:26px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 4px;font:inherit;font-size:var(--fs-12)}
 .cal-day li.per-i{background:var(--blue-94)}
-.cal-day li b.per{font-weight:700;color:var(--blue-38)}
+.cal-day li b.per{font-weight:700}   /* 기간 글자 = 시간 글자(b.ctm)와 같은 색(그 줄의 본문 글자색) · 2026-12-15 운영팀 「시간처럼 검정색 · 통일감」 — 예전 파랑(--blue-38)을 뺌 */
 /* 대시보드 마감 기간 버튼 (2026-11-24): 왼쪽 버튼 · 오른쪽 검색 (같은 줄) */
 .dash-h .drange{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .dash-h #dashQ{margin-left:auto}
