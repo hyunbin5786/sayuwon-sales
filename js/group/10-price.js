@@ -244,7 +244,7 @@ function renderPrice(){
   const useErp = erpList.length>0;
   $('.disc-box').style.display = useErp ? 'none' : '';
   $('#selTitle').hidden = useErp; box.hidden = useErp;
-  $('#erpPasteBtn').textContent = '전산 내역 붙여넣기'; $('#erpPasteBtn').parentElement.hidden = useErp;   // 붙여넣은 뒤에는 전산 합계 제목 옆 「전산 내역 다시 붙여넣기」 (2026-11-19)
+  $('#erpPasteBtn').textContent = '전산 내역 붙여넣기';   // 단추는 늘 예약 내역 제목 줄 오른쪽 (2026-12-15 · 예전엔 붙여넣은 뒤 전산 합계 제목 옆 「다시 붙여넣기」)
   priceInfo = null;
   if(useErp){ box.innerHTML=''; $('#priceHint').textContent = '전산 내역 기준'; }
   // 1) 선택한 항목

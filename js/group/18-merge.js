@@ -15,7 +15,7 @@ const TK_ASPECT = { task:'완료', tmemo:'메모', tfile:'파일', tdue:'마감'
 const TK_RE = /^(task|tmemo|tadd|tfile|tsub|tnote|tdue|tttl|twho|ttime):(.+)$/;
 // 저장된 기록 → 화면에 불러왔을 때의 값 (openRecord 가 하는 일 가운데 값만 · 화면은 건드리지 않음)
 function recLoad(r){ r=r||{}; const R={}; KEYS.forEach(k=>{ R[k]=r[k]||''; }); LEGACY_KEYS.forEach(k=>{ if(r[k]) R[k]=r[k]; }); if(r.mabangD) R.mabangD=r.mabangD;
-  if(!R.owner) R.owner=savedOwner(); R.tbd=''; Object.assign(R, unpackExtra(r)); if(!R.pay) R.pay='미정'; if(!R.gate) R.gate='미정';
+  if(!R.owner) R.owner=ownerDefault(); R.tbd=''; Object.assign(R, unpackExtra(r)); if(!R.pay) R.pay='미정'; if(!R.gate) R.gate='미정';
   if(R.seminar2){ R.seminar=String((numOf(R.seminar)||1)+(numOf(R.seminar2)||1)); R.seminar2=''; }
   { const gl=goodsParse(R.goods), mv=gl.filter(g=>goodsKeyOf(g.src)); if(mv.length){ mv.forEach(g=>{ const c=goodsKeyOf(g.src); R[c]=String((numOf(R[c])||0)+(g.qty||0)); }); R.goods=goodsJoin(gl.filter(g=>!goodsKeyOf(g.src))); } }
   syncPayTbd(R); if(/^adm/.test(String(r.id||'')) && !R.erp) R.erp='관리자 예약';
