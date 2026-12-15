@@ -146,20 +146,3 @@ main.press-main{display:block;max-width:none}
 .pr-bt.auto{background:var(--card-2);color:var(--muted);font-weight:500}
 .pr-t td.c-beat:has(.pr-bt.auto){white-space:nowrap}
 .pr-t td.c-upd{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted)}
-.pr-f-upd .dbox{position:relative;display:block;min-width:0}
-.pr-f-upd .dbox .dtxt{box-sizing:border-box;width:100%;min-height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-7);padding:0 8px;font:var(--fs-13-5) var(--sans);color:var(--ink);background:var(--white);cursor:pointer;font-variant-numeric:tabular-nums}
-.pr-f-upd .dbox .dtxt:not([readonly]){cursor:text}
-.pr-f-upd .dbox .dpick{position:absolute;left:0;bottom:0;width:1px!important;height:1px!important;opacity:0;pointer-events:none;border:0;padding:0}
-/* 수정일 채우기 (2026-12-15 · 한 번 쓰는 관리 기능 · js/pressupd.js · 지울 때 이 묶음도) — 자리 · 너비만 */
-.pmodal .panel.pr-win.pu-win{max-width:760px}
-.pu-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.pu-bar label.btn{display:inline-flex;align-items:center;cursor:pointer}
-.pu-ref{font-size:var(--fs-12-5);color:var(--muted);overflow-wrap:anywhere}
-.pu-sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin:10px 0;font-size:var(--fs-13)}
-.pu-sum div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--gray-92)}
-.pu-days{display:flex;flex-wrap:wrap;margin:0 0 10px;max-height:120px;overflow:auto}
-.pu-ext{max-height:260px;overflow:auto;border:1px solid var(--gray-92);border-radius:var(--r-6)}
-.pu-ex-t td{white-space:pre-wrap;max-width:none;width:50%}
-.pu-empty{color:var(--muted)}
-.pu-st{font-size:var(--fs-13);color:var(--pine);min-height:1em}
-@media (max-width:700px){ .pu-sum{grid-template-columns:minmax(0,1fr)} }
