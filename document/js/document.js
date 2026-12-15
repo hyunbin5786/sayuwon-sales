@@ -2031,6 +2031,14 @@
     document.getElementById("cat-kinds").innerHTML = [["all", "전체", all.length]].concat(kinds.map(function(k){ return [k, KIND_LABEL[k] || k, cnt[k] || 0]; }))
       .map(function(x){ return '<button type="button" data-kind="' + x[0] + '"' + (catKind === x[0] ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + esc(x[1]) + '<small>' + x[2] + '</small></button>'; }).join("");
   }
+  // 열 제목 정렬 (2026-12-15 · 공통 모듈 SY_SORT): 보기만 바꿈 — 저장 자료 · 기본 순서는 그대로 · 창을 다시 열면 기본 순서
+  var catSort = null;   // null = 기본 순서 · {k:열, d:1 오름 | -1 내림}
+  var CAT_SORT_TYPE = { price:"num", taxable:"num", taxfree:"num", disc:"num" };
+  function catSortVal(it, k){
+    return k === "kind" ? (KIND_LABEL[kindView(it.kind)] || it.kind) : k === "day" ? DAY_LABEL[dayKind(it)] : k === "form" ? ISSUER_LABEL[issuerOf(it)] :
+      k === "disc" ? (it.disc ? 0 : 1) : it[k];   // 할인 대상: 오름차순이면 체크한 품목 먼저
+  }
+  SY_SORT.bind(document.querySelector("#catalog-modal .cattable thead"), function(){ return catSort; }, function(s){ catSort = s; renderCatalog(); });
   function renderCatalog(){
     var q = normName(document.getElementById("cat-search").value).toLowerCase();
     paintCatKinds();
@@ -2039,10 +2047,11 @@
       if(catKind !== "all" && kindView(it.kind) !== catKind) return false;
       return !q || (normName(it.src) + normName(it.name)).toLowerCase().indexOf(q) >= 0;
     });
-    // 막 추가해 비어 있는 품목이 맨 위, 그다음 관람 → 관람+식사 → 식사 → 굿즈
+    // 막 추가해 비어 있는 품목이 맨 위, 그다음 관람 → 관람+식사 → 식사 → 굿즈 (기본 순서). 열 제목을 눌러 정렬 중이면 그 열 먼저 · 같은 값끼리는 기본 순서 · 학생 행은 성인 줄에 딸려 감
+    var sortBy = catSort ? SY_SORT.cmp(catSort, catSortVal, CAT_SORT_TYPE) : null;
     items.sort(function(a, b){
       var ea = !a.def && !a.src ? 0 : 1, eb = !b.def && !b.src ? 0 : 1;
-      return (ea - eb) || byKind(a, b);
+      return (ea - eb) || (sortBy ? sortBy(a, b) : 0) || byKind(a, b);
     });
     document.getElementById("cat-body").innerHTML = items.map(catRowHTML).join("") ||
       '<tr><td colspan="11" style="padding:18px;text-align:center;color:var(--muted)">찾는 품목이 없습니다.</td></tr>';
