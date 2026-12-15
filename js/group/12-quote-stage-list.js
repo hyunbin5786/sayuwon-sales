@@ -60,6 +60,7 @@ function quoteBlocks(r){
   // 프로그램: 개별은 인원(숫자가 없으면 전체 인원), 시간은 시간 수(숫자가 없으면 1시간). 같은 견적서 품목이면 합침
   PROG_KEYS().forEach(k=>{ if(!r[k]) return; const src=progSrc(k, r); const q = UNIT(k)==='시간' ? (numOf(r[k])||1) : cnt(r[k]);
     if(!src){ skipped.push(LABEL[k]); return; } const b=blocks.find(b=>b.product===src); if(b) b.qty+=q; else add(src, q, false, k); });
+  FEE_KEYS.forEach(k=>{ const a=feeAmt(k, r); if(!a) return; add(FEE[k].src, 1, false, k); const b=blocks[blocks.length-1]; b.price=a; b.fee=FEE[k].side; });   // 수수료: 수량 1 · 금액 = 적은 금액 · 할인 없음 (2026-12-15)
   if(r.teaMed) skipped.push('티하우스 명상'); if(r.gayageum) skipped.push('가야금'); if(r.cabin) skipped.push('유루 캐빈');
   // 할인 줄: 특별 할인 인원을 할인 대상 블록에 앞에서부터 나눠 넣고, 나머지는 단체 할인
   const g = Math.round(groupRate(n)*100), gName = n>=20 ? '단체예약' : '사전예약';
@@ -83,7 +84,7 @@ function quoteBlocks(r){
 }
 function quoteRaw(r, blocks){
   const d = r.date.replace(/-/g,'.');
-  return blocks.map(b=>[`방문일자(순번)\t${d} (0)`, `상품정보\t${b.product}`, `방문자정보\t${r.org||''}`, `예약인원\t${b.qty}명${b.stu ? `(어른 : ${b.qty-b.stu}명,학생 : ${b.stu}명)` : ''}`, ...b.notes].join('\n')).join('\n\n');
+  return blocks.map(b=>[`방문일자(순번)\t${d} (0)`, `상품정보\t${b.product}`, `방문자정보\t${r.org||''}`, `예약인원\t${b.qty}명${b.stu ? `(어른 : ${b.qty-b.stu}명,학생 : ${b.stu}명)` : ''}`, ...(b.fee ? [`상품금액\t${b.price}`] : []), ...b.notes].join('\n')).join('\n\n');
 }
 // 관람 인원이 바뀌었는데 예약 내역의 관람 줄은 그대로일 때 (2026-11-19): 시간대 관람권 줄(9~18 · 13~18) 인원을 「관람 인원 − 다른 관람 영역」에 맞춤
 //  관람 인원을 고칠 때 · 견적서 · 거래명세서 · 사전답사를 누를 때. 줄이 없거나 맞추면 0명 이하가 되면 그대로
@@ -266,7 +267,7 @@ $('#cancelOk').onclick=()=>{ const v=$('#cancelWhy').value.trim().replace(/\s*\n
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#cancelModal').hidden){ e.preventDefault(); $('#cancelModal').hidden=true; } });
 LABEL.stage='예약 단계'; LABEL.erp='전산 등록'; LABEL.cancelWhy='취소 사유'; LABEL.cancelRemind='취소 리마인드 날짜';
 
-// ===================== 단체상담 입력: "항목<탭>값" 줄을 칸으로 =====================
+// ===================== 전산내역 입력(예전 이름 단체상담 입력): 상담 내역 "항목<탭>값" 줄을 칸으로 · 전산 예약 글은 11-erp-paste.js 로 =====================
 // 머리말이 달라도 알아듣도록 비슷한 이름을 같이 둔다. 모르는 항목은 예약 메모에 "항목: 값" 으로 남김
 const CONSULT_KEYS = [
   [/^(신청\s*번호|상담\s*번호|접수\s*번호)$/, 'consultNo'],
@@ -336,21 +337,27 @@ $('#consultOpenBtn').onclick=openConsult;
 $('#consultCloseBtn').onclick=closeConsult;
 $('#consultModal').addEventListener('mousedown', e=>{ if(e.target.id==='consultModal') closeConsult(); });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#consultModal').hidden){ e.preventDefault(); closeConsult(); } });
-$('#consultApplyBtn').onclick=()=>{
-  if((lockOwner || editLockBy) && (!$('#consultNew').checked || isErpText($('#consultBox').value))){ closeConsult(); lockPopup(); return; }   // 남이 담당인 예약 · 다른 PC 에서 고치는 중: 지금 연 예약에 채우지 않음 (「새 통화로」는 됨 · 전산 내역은 안 됨 · 2026-12-03)
-  if(isErpText($('#consultBox').value) && parseErp($('#consultBox').value).length){ const v=$('#consultBox').value; closeConsult(); $('#consultBox').value=''; erpPendingTask=null; takeErpText(v); return; }   // 전산 상품 정보를 여기에 붙여넣어도 전산 내역으로 (예약 칸도 채움)
-  const {fields, extra} = parseConsult($('#consultBox').value);
-  const n=Object.keys(fields).length;
-  if(!n){ $('#consultMsg').textContent='알아볼 수 있는 항목이 없습니다. "항목 [탭] 값" 형식인지 확인해 주세요.'; return; }
-  if($('#consultNew').checked) newCall(false);
+$('#consultApplyBtn').onclick=async()=>{   // 전산내역 입력 (2026-12-15 운영팀): 상담 내역 · 전산 예약 글(예약정보 · 상품정보 · 결제정보) 어느 것이든 · 함께든 — 읽은 것만 채우고 없는 칸은 그대로
+  const text=$('#consultBox').value, L=text.split(/\r?\n/), at=L.findIndex(l=>ERP_LINE.test(l));
+  const cText = at<0 ? text : L.slice(0,at).join('\n'), eText = at<0 ? '' : L.slice(at).join('\n');   // 전산 예약 글이 시작되는 줄부터는 전산으로, 그 앞은 상담 내역으로
+  const list = eText ? parseErp(eText) : [], loose = eText && !list.length ? parseErpLoose(eText) : {};   // 상품정보가 없으면 방문일 · 인원 · 방문자만
+  if((lockOwner || editLockBy) && (!$('#consultNew').checked || list.length || Object.keys(loose).length)){ closeConsult(); lockPopup(); return; }   // 남이 담당인 예약 · 다른 PC 에서 고치는 중: 지금 연 예약에 채우지 않음 (「새 통화로」는 됨 · 전산 내역은 안 됨 · 2026-12-03)
+  const {fields, extra} = parseConsult(cText);
+  const n=Object.keys(fields).length, nl=Object.keys(loose).length;
+  if(!n && !list.length && !nl){ $('#consultMsg').textContent='알아볼 수 있는 항목이 없습니다. 상담 내역은 "항목 [탭] 값", 전산은 방문일자(순번) · 상품정보 줄이 있는지 확인해 주세요.'; return; }
+  closeConsult(); $('#consultBox').value='';
+  if($('#consultNew').checked){ newCall(false); await adminFirstPick(); }   // 관리자: 채우기 전에 영업 담당부터 (2026-12-15)
+  const fresh = !itemKeysFromRec().filter(k=>!FEE[k]).length && !numOf(rec.people);   // 채우기 전 예약 내역이 비어 있었나 (그러면 전산대로 바로 채움)
   Object.entries(fields).forEach(([k,v])=>{ rec[k]=v; touched.add(k); });
+  Object.entries(loose).forEach(([k,v])=>{ if(k==='org' && fields.org) return; rec[k]=v; touched.add(k); });   // 상담 내역의 기관명이 먼저
   if(fields.tour){ rec.tour=tourJoin(tourWithDefaults(rec, fields.tour)); syncTourTask(); }   // 답사 신청: 성명 · 연락처가 없으면 담당자 이름 · 연락처 → 과업 「사전답사 전산 예약」 메모도
   staffDefaults();   // 단체상담 상품으로 채운 프로그램 담당 = 영업 담당
   Object.keys(fields).forEach(k=>{ const g=OPT[GROUP_OF[k]]; if(g) optOpen.add(g.id); });   // 식사 · 프로그램이 채워졌으면 그 묶음을 펼침
   if(extra.length){ const box=$('#memoBox'); box.value = (box.value ? box.value.replace(/\s*$/,'\n') : '') + extra.join('\n'); }
   nContacts=Math.max(nContacts, nContactsOf(rec)); renderContacts(); startTimer(); renderForm();
-  closeConsult(); $('#consultBox').value='';
-  toast(`${n}개 항목을 채웠습니다${extra.length?` · ${extra.length}줄은 예약 메모에`:''}`);
+  // (창은 위에서 닫음)
+  if(n || nl) toast(`${n+nl}개 항목을 채웠습니다${extra.length?` · ${extra.length}줄은 예약 메모에`:''}`);
+  if(list.length){ erpPendingTask=null; await takeErpText(eText, {fill:fresh}); }   // 전산 상품 정보 → 전산 내역으로 (예약 칸도 채움)
 };
 
 // ===================== 단체예약 목록 엑셀로 내려받기 (2026-11-26 되살림 · 목록 창 머리줄의 버튼): 표에 보이는 예약 그대로 · 같은 순서 =====================
@@ -518,6 +525,6 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#delModal')
 
 document.addEventListener('keydown', e=>{
   if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='s'){ e.preventDefault(); save(); }
-  if(e.altKey && e.key.toLowerCase()==='n'){ e.preventDefault(); guardLeave(()=>newCall()); }
+  if(e.altKey && e.key.toLowerCase()==='n'){ e.preventDefault(); $('#newBtn').click(); }   // 새 통화 단추와 같음 (첫 화면으로 · 2026-12-15)
 });
 

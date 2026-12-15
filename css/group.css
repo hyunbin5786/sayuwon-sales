@@ -361,6 +361,9 @@ textarea.readback.said{min-height:56px;background:var(--bg);color:var(--gray-63a
 .crow .up:hover{border-color:var(--pine);color:var(--pine)}
 .addc{align-self:flex-start;margin-top:4px;min-height:var(--btn-sm-h,28px);padding:2px var(--btn-sm-px,10px);font-size:var(--fs-12)}
 .grp-t{display:flex;justify-content:space-between;align-items:center}
+.grp-t-r{display:flex;align-items:center;gap:8px;margin-left:auto;letter-spacing:0}   /* 예약 내역 제목 줄 오른쪽: 가격 기준 글씨 + 「전산 내역 붙여넣기」 (2026-12-15) */
+.grp-t-r #priceHint{font-weight:400}
+#ownPick .ask-box{position:relative;width:min(440px,100%)}   /* 관리자가 만든 예약 — 떠날 때 영업 담당 지정 (2026-12-15 · js/group/15-lock-popups.js askOwnerPick) */
 /* 그날 예약 현황 */
 .dayinfo{margin-top:8px;background:var(--pine-soft);border-radius:var(--r-8);padding:8px 10px;font-size:var(--fs-12-5);min-height:36px}
 .dayinfo b{color:var(--pine)}
@@ -598,7 +601,7 @@ html.my-only .my-col{max-height:calc(100vh - 150px)}
 .erp-ck .ck.bad{color:var(--red);font-weight:700}
 /* 예약 현황 공유 (첫 화면 3열 → group.html?book=…): 단체 화면은 숨기고 예약 목록 창만 한 페이지로. 로그인 안 했으면(book-guest) 보기만 */
 html.book-guest header > *:not(.sys-brand):not(.sys-crumb):not(.sync):not(.smenu-btn:not(.man-btn)){display:none!important}   /* 로그인 없이 볼 때: 메뉴 버튼(☰) · 이름 · 동기화만 (2026-11-21) */
-html.book-only:not(.book-guest) header > :is(#ko-toggle,#timer,#newBtn,#tcfgBtn,#consultOpenBtn,#listOpenBtn,[data-open-cat]){display:none!important}   /* 로그인하면 다른 화면과 같은 공통 머리줄(이름 · 나의 할일 · 출근 · 글자 크기 — js/menu.js) · 단체 화면 전용 단추만 숨김 (2026-12-15 운영팀 「다른 곳들과 헤더 모양이 달라」) */
+html.book-only:not(.book-guest) header > :is(#ko-toggle,#timer,#newBtn,#tcfgBtn,#listOpenBtn,[data-open-cat]){display:none!important}   /* 로그인하면 다른 화면과 같은 공통 머리줄(이름 · 나의 할일 · 출근 · 글자 크기 — js/menu.js) · 단체 화면 전용 단추만 숨김 (2026-12-15 운영팀 「다른 곳들과 헤더 모양이 달라」) */
 html.book-only .layout{display:none!important}
 html.book-only #bookModal{position:static;background:none;padding:12px max(16px,env(safe-area-inset-left,0px));display:block}
 html.book-only #bookModal[hidden]{display:none}
@@ -1036,6 +1039,36 @@ li.tk.done .tk-title s{color:var(--muted);font-weight:400}
 .erp-acts{display:inline-flex;gap:6px;margin-left:auto;flex:none;align-items:center}.it-erpdrop{color:var(--muted);border-color:var(--line);font-weight:600}   /* 전산에만 있는 상품: 추가 · 빼기 (2026-11-21) */
 .modal .consult.erpdiff-pop{width:min(820px,100%)}.erpdiff-pop .row-btns .btn{white-space:nowrap}   /* 전산 · 예약 다름 팝업: 버튼 한 줄 (2026-11-21) */
 @media (max-width:760px){ .erpdiff-pop .row-btns{flex-wrap:wrap !important} }
+/* 품목 관리에 없는 상품 나누기 · 발생수수료 나누기 (2026-12-15 · js/group/11-erp-paste.js) */
+.modal .consult.ni-pop{width:min(760px,100%)}
+.ni-list{display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow:auto}
+.ni-row{display:grid;grid-template-columns:minmax(0,1fr) 110px 110px 120px 120px;gap:6px 8px;align-items:end;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--card)}
+.ni-row.off{background:var(--bg);color:var(--muted)}
+.ni-name{grid-column:1 / -1;display:flex;align-items:center;gap:8px;min-width:0;font-size:var(--fs-14)}
+.ni-name b{overflow-wrap:anywhere}
+.ni-unit,.ni-f{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:var(--fs-13)}
+.ni-unit i,.ni-f i{font-style:normal;font-size:var(--fs-12);color:var(--muted)}
+.ni-unit{grid-column:1;font-weight:700;font-variant-numeric:tabular-nums}
+.ni-f input{height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-6);padding:0 8px;text-align:right;font:600 var(--fs-14) var(--sans);font-variant-numeric:tabular-nums;width:100%;min-width:0}
+.ni-f .sy-sel{width:100%}
+.ni-left{font-size:var(--fs-12);color:var(--muted);align-self:center;min-width:0}
+.ni-left.bad,.fee-left.bad{color:var(--alert);font-weight:700}
+.ni-row.off .ni-f, .ni-row.off .ni-unit{opacity:.5}
+.modal .consult.fee-pop{width:min(400px,100%)}
+.fee-tot{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:8px 0 10px;border-bottom:1px solid var(--line);margin-bottom:10px;font-size:var(--fs-14)}
+.fee-tot b{font-size:var(--fs-16);font-variant-numeric:tabular-nums}
+.fee-f{display:grid;grid-template-columns:minmax(0,1fr) 150px auto;align-items:center;gap:6px;margin:0 0 8px;font-size:var(--fs-14)}
+.fee-f input{height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-6);padding:0 8px;text-align:right;font:600 var(--fs-14) var(--sans);font-variant-numeric:tabular-nums;width:100%;min-width:0}
+.fee-f i{font-style:normal;font-size:var(--fs-12);color:var(--muted)}
+.fee-left{margin:0;min-height:1.2em;font-size:var(--fs-13);text-align:right}
+.it-q.it-fee i{min-width:0}
+@container (max-width:560px){ .it-row:has(.it-fee){grid-template-columns:128px minmax(0,1fr) 32px} }   /* 수수료 줄: 금액(1,000,000 까지)이 잘리지 않게 금액 칸만 넓게 */
+@media (max-width:700px){
+  .ni-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .ni-unit{grid-column:1 / -1}
+  .ni-left{grid-column:1 / -1}
+  .fee-f{grid-template-columns:minmax(0,1fr) minmax(0,140px) auto}
+}
 /* 나의 할일 과업 카드 (2026-11-21): 삭제 = 오른쪽 위 × · 세부 과업 · 메모 칸은 단체예약 추후 과업처럼 늘 보임 */
 .tk-list > li.tk{position:relative}
 li.tk.has-x .tk-main{padding-right:22px}
@@ -1198,7 +1231,6 @@ select.twho option{color:var(--ink);background:var(--white);font-weight:400}
 .memo-panel .memo-save{flex:none;height:34px;padding:0 14px;font-size:var(--fs-13)}
 .memo-panel .memo-st{font:400 var(--fs-12) var(--sans);color:var(--muted)}
 .memo-panel .memo-st.ok{color:var(--pine)}
-.memo-lock-hint{margin:-2px 0 6px;color:var(--yellow-62);font-size:var(--fs-12-5)}
 /* 예약 메모 = 쌓이는 기록 (2026-11-27): 칸 크기는 예전 글 상자(300px)와 같고, 지난 기록이 많아지면 칸 안에서만 스크롤 — 아래 내용을 밀어내지 않음.
    위 = 지난 기록(.note-list · 적는 자리 96px 은 늘 남김) · 아래 = 새 메모 적는 자리(#memoBox · 기록이 없으면 칸 전체). 기록 구분은 옅은 선 · 배경색으로 (왼쪽 색 띠 없음) */
 .memo-stack{display:flex;flex-direction:column;height:300px;min-height:200px;resize:vertical;overflow:hidden;border:1px solid var(--line);border-radius:var(--r-8);background:var(--white)}
@@ -1525,7 +1557,7 @@ html.g-start #startBox{display:flex;flex-direction:column;justify-content:center
    나의 할일(html.my-only) · 예약현황 공유(html.book-only) · 과업 알림 창(html.alert-only)은 .layout 을 통째로 숨기므로 이 규칙과 상관없음. PC 폭에서는 아래 두 줄(숨김)만 걸림 */
 .mob-head,.mob-note{display:none}
 @media (max-width:700px){
-  header > #newBtn, header > #tcfgBtn, header > #consultOpenBtn, header > #listOpenBtn, header > [data-open-cat], header > #ko-toggle, header > #timer{display:none !important}
+  #startBox #consultOpenBtn, header > #newBtn, header > #tcfgBtn, header > #listOpenBtn, header > [data-open-cat], header > #ko-toggle, header > #timer{display:none !important}
   .layout{grid-template-columns:minmax(0,1fr);gap:12px;padding:10px 12px 28px}
   .layout > .form-col, .layout #checkPanel, .layout #dayPanel, .layout #histWrap{display:none !important}
   .layout > .mob-head{display:block;order:0;background:var(--card);border:1px solid var(--line);border-radius:var(--r-10);padding:12px 14px;min-width:0}

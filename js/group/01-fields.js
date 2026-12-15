@@ -50,7 +50,9 @@ const FIELDS = [
   ['굿즈','islots','항목 시간 더하기','','',null],   // 차방 · 당두봉갈 대관에 더한 시작 · 끝 "chabang=15:00~16:00,17:00~18:00; dangdu=10:00~11:00" (첫 시간대는 예전처럼 tm_키 · 2026-11-27 · 시트 비고 칸 '항목 시간 더하기')
   ['굿즈','erpSame','전산 같은 품목','','',null],   // 전산 품목 이름은 다르지만 같은 것 "seminar>dangdu" (전산 세미나 도슨트 = 예약 당두봉갈 대관, 2026-11-21 · 시트 비고 칸)
   ['굿즈','isp','항목 특별 할인','','',null],   // 줄마다 특별 할인 인원 · 기타 할인 "v:…=dKansong:2|0:10000|재방문 감사" (시트 비고 칸 '항목 특별 할인')
-  ['굿즈','idamt','항목 할인액','','',null],   // 할인액을 직접 고친 줄 "sadam1=200000:125000" (과세(신라):비과세(사유원), 시트 비고 칸 '항목 할인액')
+  ['굿즈','idamt','항목 할인액','','',null],
+  ['굿즈','feeSaw','수수료(사유원)','','',null],   // 수수료 금액 (2026-12-15 · 예약 내역 줄 「수수료(사유원)」 · 단가 없이 매번 금액을 적음 · 전산 결제 정보의 발생수수료를 나눠 넣음 · 시트 비고 칸 '수수료 사유원')
+  ['굿즈','feeShi','수수료(신라철강)','','',null],   // 수수료 금액 신라철강 몫 (같은 날 · 줄 「수수료(신라철강)」 · 시트 비고 칸 '수수료 신라철강')   // 할인액을 직접 고친 줄 "sadam1=200000:125000" (과세(신라):비과세(사유원), 시트 비고 칸 '항목 할인액')
 ];
 // 프로그램 · 굿즈 담당: 프로그램마다 'stf_키' 칸을 바로 뒤에. 모두 필수, 기본은 영업 담당 (바꿀 수 있음)
 const STAFF_FREE = new Set();   // 예전엔 차방 · 당두봉갈 대관 제외 → 이제 모두 담당 필수
@@ -126,12 +128,12 @@ function layoutProg(){
 }
 // 들어간 프로그램 · 굿즈의 담당이 비어 있으면 영업 담당 이름으로 (바뀐 게 있으면 true)
 function staffDefaults(){
-  const me=(rec.owner||savedOwner()||'').trim(); if(!me) return false;
+  const me=(rec.owner||ownerDefault()||'').trim(); if(!me) return false;
   return syncGoodsStaff();   // 2026-11-14: 프로그램 담당은 자동으로 넣지 않음 (직접 입력 · 비면 과업 「프로그램 · 굿즈 담당 입력」). 굿즈 담당만 늘 영업 담당
 }
 // 굿즈 담당: 비어 있으면 영업 담당으로 채움 (고칠 수 있음). 굿즈가 없으면 비움
 function syncGoodsStaff(){
-  const me=(rec.owner||savedOwner()||'').trim(), want = rec.goods ? me : '';
+  const me=(rec.owner||ownerDefault()||'').trim(), want = rec.goods ? me : '';
   if(!want && !rec.goods && !rec.stf_goods) return false;
   if(rec.goods && !me) return false;   // 영업 담당 이름이 없으면 그대로 (담당 입력 과업이 알려 줌)
   if(rec.goods && String(rec.stf_goods||'').trim()) return false;   // 직접 고친(또는 이미 들어간) 굿즈 담당은 그대로 (2026-11-16: 고칠 수 있게)
