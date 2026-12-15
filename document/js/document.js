@@ -1945,7 +1945,7 @@
     }
     saveCatEdits(); buildCatalog();
   }
-  // 삭제: 추가한 품목은 지우고, 기본 품목은 목록에서 뺀다 ("기본값으로"를 누르면 돌아옴)
+  // 삭제: 추가한 품목은 지우고, 기본 품목은 목록에서 뺀다 (「기본값으로」 단추는 2026-12-15 없앰)
   function removeCat(id){
     if(id.indexOf("u:") === 0){
       catEdits.added = (catEdits.added || []).filter(function(a){ return "u:" + a.uid !== id; });
@@ -2171,10 +2171,6 @@
     else if(e.key === "Enter" && e.target.tagName === "INPUT" && !e.isComposing){ e.preventDefault(); submitAdd(); }
   });
   if(typeof SY !== "undefined" && SY.help){ SY.help(document.getElementById("cat-formhelp"), issuerHelp); SY.help(document.getElementById("ca-formhelp"), issuerHelp); }
-  document.getElementById("cat-reset").addEventListener("click", function(){
-    if(!confirm("품목 관리에서 바꾸거나 추가한 내용을 모두 지우고 기본 품목 리스트로 되돌릴까요?" + "\n공유 목록이라 모두에게 적용됩니다.")) return;
-    catEdits = {}; queueOp({ op:"reset" }); saveCatEdits(); buildCatalog(); renderCatalog();
-  });
   document.getElementById("cat-upload").addEventListener("click", function(){
     if(!confirm("이 컴퓨터에서 고친 품목 목록으로 공유 목록 전체를 바꿀까요?\n다른 사람이 공유 목록에서 바꾼 내용은 이 목록으로 덮어씁니다.")) return;
     catEdits = JSON.parse(JSON.stringify(legacyEdits));
