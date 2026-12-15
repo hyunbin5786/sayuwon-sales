@@ -123,7 +123,11 @@ main.press-main{display:block;max-width:none}
 .pa-who{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 4px}
 .pa-who small{color:var(--muted);font-weight:400}
 .panel h2 .right a.btn{text-decoration:none}
-.pa-t th.pa-go,.pa-t td.pa-go{width:36px;text-align:center;padding-top:2px;padding-bottom:2px}
+.pa-t tr.pr-r.sel td{background:var(--pine-soft)}   /* 지금 연 기사 줄 (2026-12-15) */
+.pa-act{display:inline-flex;gap:6px;margin-left:8px;vertical-align:middle}
+.pa-t tr.pa-actrow{display:none}
+.pa-t tr.pa-actrow td{background:var(--pine-soft);padding-top:0}
+@media (max-width:700px){ .pa-t td.pa-s .pa-act{display:none} .pa-t tr.pa-actrow{display:table-row} .pa-t tr.pa-actrow .pa-act{position:sticky;left:10px;margin:0} }   /* 휴대폰: 단추는 그 줄 바로 아래 (2026-12-15) */
 .pa-whos{display:flex;flex-direction:column;gap:2px;font-size:var(--fs-13-5);color:var(--ink)}
 .pa-whob{display:flex;align-items:center;gap:6px;flex:none}
 .pa-by{font-weight:400;color:var(--muted)}
