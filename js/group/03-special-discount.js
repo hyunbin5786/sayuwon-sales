@@ -53,19 +53,20 @@ document.addEventListener('input', e=>{ const el=e.target; if(!el.closest?.('#sp
 document.addEventListener('focusout', e=>{ const el=e.target; if(el.id==='spTf' || el.id==='spTx'){ const n=parseInt(el.value.replace(/\D/g,''))||0; el.value = n ? wonTxt(n) : ''; } });
 document.addEventListener('keydown', e=>{ if($('#spModal').hidden) return; if(!$('#spdModal').hidden){ if(e.key==='Escape'){ e.preventDefault(); e.stopImmediatePropagation(); closeSpd(); } else if(e.key==='Enter' && !e.isComposing && e.target.tagName==='INPUT'){ e.preventDefault(); } return; } if(e.key==='Escape'){ e.preventDefault(); e.stopImmediatePropagation(); $('#spModal').hidden=true; spKey=null; } else if(e.key==='Enter' && e.target.closest?.('#spModal')){ e.preventDefault(); spApply(); } }, true);
 function setItemNote(k, v){ const m=inotesMap(); v=String(v||'').replace(/[;=]/g,',').trim(); if(v) m[k]=v; else delete m[k]; rec.inotes=Object.entries(m).map(([a,b])=>`${a}=${b}`).join('; '); touched.add('inotes'); }
-const itemName = k => k==='view' ? '관람' : /^v:/.test(k) ? itemLabel(daySrc(k.slice(2), rec)) : k==='mb' ? '몽몽마방 '+(rec.mabangMenu||'') : /^g:/.test(k) ? goodsName(k.slice(2)) : (SADAM_ITEMS.find(x=>x[0]===k)||[])[1] || LABEL[k] || k;
+const itemName = k => k==='view' ? '관람' : FEE[k] ? FEE[k].src : /^v:/.test(k) ? itemLabel(daySrc(k.slice(2), rec)) : k==='mb' ? '몽몽마방 '+(rec.mabangMenu||'') : /^g:/.test(k) ? goodsName(k.slice(2)) : (SADAM_ITEMS.find(x=>x[0]===k)||[])[1] || LABEL[k] || k;
 const itemNotesText = () => Object.entries(inotesMap()).filter(([k])=>itemKeysFromRec().includes(k) || (k==='seminar2' && rec.seminar && sem2On(rec)) || semXKeys(rec).includes(k) || (rec[DH_KEY] && dhNoteKeys(rec).includes(k))).map(([k,v])=>`${isSemX(k) ? '세미나 도슨트' : itemName(k)}: ${v}`);   // 비고가 있는 항목만
-const itemUnit = k => itemKind(k)==='goods' ? '개' : itemKind(k)==='prog' ? UNIT(k) : '명';
+const itemUnit = k => itemKind(k)==='fee' ? '원' : itemKind(k)==='goods' ? '개' : itemKind(k)==='prog' ? UNIT(k) : '명';
 const itemHasStaff = k => ['prog','goods'].includes(itemKind(k));
 const itemStfKey = k => itemKind(k)==='goods' ? 'stf_goods' : 'stf_'+k;   // 굿즈 담당은 굿즈 전체 하나
 function itemKeysFromRec(){
   return [   /* 관람 자동 줄 없음: 관람권도 「항목 추가」로 직접 */ ...viewsParse(rec.views).map(v=>'v:'+v.src), ...SADAM_ITEMS.map(x=>x[0]).filter(k=>rec[k]), ...(rec.mabangL||rec.mabangMenu||rec.mabangTime ? ['mb'] : []),
-    ...PROG_KEYS().filter(k=>rec[k]), ...goodsParse(rec.goods).map(g=>'g:'+g.src)];
+    ...PROG_KEYS().filter(k=>rec[k]), ...goodsParse(rec.goods).map(g=>'g:'+g.src), ...FEE_KEYS.filter(k=>rec[FEE[k].f])];   // 수수료 줄은 맨 끝 (2026-12-15)
 }
 function itemQty(k){ const t=itemKind(k);
   if(t==='view') return String(effViewN(rec));   // 기본 관람 줄 = 관람 인원 − 다른 관람 영역 (직접 줄였으면 그 수)
   if(t==='varea'){ const v=viewsParse(rec.views).find(x=>x.src===k.slice(2)); return v ? String(v.qty) : ''; }
   if(t==='mb') return rec.mabangL||'';
+  if(t==='fee') return String(rec[FEE[k].f]||'');   // 수수료: 금액 (2026-12-15)
   if(t==='goods'){ const g=goodsParse(rec.goods).find(x=>x.src===k.slice(2)); return g ? String(g.qty) : ''; }
   return t==='new' ? '' : (rec[k]||''); }
 function setItemQty(k, v){ const t=itemKind(k); v=String(v||'').trim();
@@ -73,6 +74,7 @@ function setItemQty(k, v){ const t=itemKind(k); v=String(v||'').trim();
     if(!numOf(rec.people)){ rec.people=v; touched.add('people'); if(rec.viewN){ rec.viewN=''; touched.add('viewN'); } return; }
     const nv = numOf(v)===viewAuto(rec) ? '' : v; if(String(rec.viewN||'')!==nv){ rec.viewN=nv; touched.add('viewN'); } return; }
   if(t==='varea'){ const list=viewsParse(rec.views), src=k.slice(2), q=Math.max(0, parseInt(v)||0), x=list.find(y=>y.src===src); if(x) x.qty=q; else if(q) list.push({src, qty:q}); rec.views=goodsJoin(list); touched.add('views'); if(q) itemPend.delete(k); else itemPend.add(k); syncPeopleFromArea(); return; }
+  if(t==='fee'){ v=v.replace(/\D/g,''); if(String(rec[FEE[k].f]||'')!==v){ rec[FEE[k].f]=v; touched.add(FEE[k].f); } if(v && v!=='0') itemPend.delete(k); else itemPend.add(k); return; }   // 수수료 금액 (2026-12-15)
   if(t==='mb'){ rec.mabangL=v; touched.add('mabangL');
     if(v && !rec.mabangTime){ const tt=fmtTime(rec.tin); if(tt){ rec.mabangTime=`${tt}~${String(Math.min(+tt.slice(0,2)+1,23)).padStart(2,'0')}${tt.slice(2)}`; touched.add('mabangTime'); } }
     if(v) mbPayDefault(); }   // 몽몽마방 시간 기본 = 입장부터 1시간 · 결제방식 기본 = 미정
@@ -100,6 +102,7 @@ function clearItem(k){ const t=itemKind(k);
   if(PAX_KEYS.includes(k) && slotsMap(rec)[paxKey(k)]) setItemSlots(paxKey(k), []);   // 회차 인원도 (2026-12-07)
   if(SLOT_KEYS.includes(k) && slotsMap(rec)[k]) setItemSlots(k, []);   // 대관에 더한 시작 · 끝도 (2026-11-27)
   if(t==='view') return;   // 관람 줄은 관람 인원 칸으로만
+  if(t==='fee'){ if(rec[FEE[k].f]){ rec[FEE[k].f]=''; touched.add(FEE[k].f); } itemPend.delete(k); return; }   // 수수료 줄 빼기 (2026-12-15)
   if(t==='varea'){ rec.views=goodsJoin(viewsParse(rec.views).filter(x=>x.src!==k.slice(2))); touched.add('views'); itemPend.delete(k); return; }
   if(t==='mb'){ ['mabangL','mabangMenu','mabangTime','mabangPay'].forEach(x=>{ if(rec[x]){ rec[x]=''; touched.add(x); } }); syncPayTbd(rec); touched.add('tbd'); }   // 몽몽마방을 빼면 미정 항목 '몽몽마방 결제'도
   else if(t==='goods'){ rec.goods=goodsJoin(goodsParse(rec.goods).filter(x=>x.src!==k.slice(2))); touched.add('goods'); if(!rec.goods && rec.stf_goods){ rec.stf_goods=''; touched.add('stf_goods'); } }
@@ -171,6 +174,7 @@ function itemSelectHTML(k, rows){
   const gs = [...gi].sort((a,b)=>(isDrinkSrc(b.src)?1:0)-(isDrinkSrc(a.src)?1:0));   // 음료쿠폰이 맨 위, 나머지는 가나다
   const stray = itemKind(k)==='goods' && !gi.some(it=>'g:'+it.src===k) ? k : '';   // 품목 관리에서 지운(이름을 바꾼) 굿즈가 예전 기록에 남아 있으면 그 줄에서만 보임 (예: 예전 아메리카노(몽몽차방))
   h+=`<optgroup label="굿즈">${cpFix.map(c=>opt(c, LABEL[c]||c, used.has(c), k===c)).join('')}${gs.map(it=>opt(gv(it), gl(it), used.has(gv(it)), k===gv(it))).join('')}${stray ? opt(stray, stray.slice(2), false, true) : ''}</optgroup>`;
+  h+=`<optgroup label="수수료">${FEE_KEYS.map(f=>opt(f, FEE[f].src, used.has(f), k===f)).join('')}</optgroup>`;   // 수수료(사유원) · 수수료(신라철강): 금액을 직접 (2026-12-15)
   return `<select class="it-sel sy-sel" data-isel="${esc(k)}" aria-label="항목">${h}</select>`;
 }
 const dhHVal = () => numOf(itemQty(DH_KEY)) ? String(dhEach(rec)) : esc(itemQty(DH_KEY));   // 동행 도슨트 「시간」 칸에 보일 값 (한 회의 시간)
@@ -209,6 +213,7 @@ function itemRowHTML(k, rows){
         + `<label title="학생 인원 (넣으면 그만큼 성인에서 빠짐) · 학생은 품목 관리의 학생 관람 가격 (관람+식사는 관람 부분만)"><b>학생</b><input data-istu="${esc(k)}" inputmode="numeric" data-ime="num" placeholder="0" value="${s||''}"></label></span>`; })()
     : k===DH_KEY ? `<span class="it-q it-q2 it-dh"><label title="한 회의 시간"><input data-dhh="${esc(k)}" inputmode="numeric" data-ime="num" placeholder="시간" value="${dhHVal()}"><b>시간씩</b></label>`   // 동행 도슨트: 한 회 시간 × 횟수 (2026-12-07 · 수량 = 둘을 곱한 시간)
         + `<label title="횟수"><input data-dhc="${esc(k)}" inputmode="numeric" data-ime="num" placeholder="회" value="${dhCount(rec)}"><b>회</b></label></span>`
+    : t==='fee' ? `<span class="it-q it-fee"><input data-ifee="${esc(k)}" inputmode="numeric" data-ime="num" placeholder="금액" title="${esc(FEE[k].src)} 금액" value="${feeAmt(k) ? won(feeAmt(k)) : ''}"><i>원</i></span>`   // 수수료: 수량 대신 금액 (2026-12-15)
     : `<span class="it-q"><input data-iq="${esc(k)}" inputmode="numeric" data-ime="num" placeholder="수량" value="${esc(itemQty(k))}"${t==='new'?' disabled':''}><i>${itemUnit(k)}</i></span>`;
   return `<div class="it-row${t==='new'?' it-new':''}" data-irow="${esc(k)}">${itemSelectHTML(k, rows)}<span class="it-p" data-iup="${esc(k)}"></span>`
     + qtyHTML
@@ -225,9 +230,11 @@ function renderItems(force){
   itemRows = itemRows.filter(k=>recKeys.includes(k) || itemPend.has(k));
   recKeys.forEach(k=>{ if(!itemRows.includes(k)) itemRows.push(k); });
   if(itemRows.includes('view')) itemRows=['view', ...itemRows.filter(k=>k!=='view')];   // 관람 인원은 항상 첫 줄
+  if(itemRows.some(k=>FEE[k])) itemRows=[...itemRows.filter(k=>!FEE[k]), ...itemRows.filter(k=>FEE[k])];   // 수수료 줄은 늘 맨 끝 (붙여 넣을 때 먼저 들어가도 · 2026-12-15)
   const sig=itemRows.join('|') + (rec.seminar && sem2On(rec) ? '|sem'+(semXKeys(rec).length||1) : '') + '|sl'+SLOT_KEYS.map(k=>rawSlots(k).length).join(',');   // 세미나 도슨트 두 번째 줄이 생기고 없어질 때도 다시 그림
   if(!force && box.dataset.sig===sig && box.contains(document.activeElement)){   // 쓰는 중: 줄은 그대로 두고 값만 맞춤
-    box.querySelectorAll('[data-iq],[data-iqa],[data-istu],[data-is],[data-ix],[data-inote],[data-dhh],[data-dhc]').forEach(el=>{ if(el===document.activeElement) return;
+    box.querySelectorAll('[data-iq],[data-iqa],[data-istu],[data-is],[data-ix],[data-inote],[data-dhh],[data-dhc],[data-ifee]').forEach(el=>{ if(el===document.activeElement) return;
+      if(el.dataset.ifee!=null){ const v=feeAmt(el.dataset.ifee) ? won(feeAmt(el.dataset.ifee)) : ''; if(el.value!==v) el.value=v; return; }
       const stuT = k => Math.min(itemStu(k), numOf(itemQty(k)));   // 성인 · 학생 칸 (2026-11-20)
       const v = el.dataset.dhh!=null ? (numOf(itemQty(DH_KEY)) ? String(dhEach(rec)) : itemQty(DH_KEY)) : el.dataset.dhc!=null ? String(dhCount(rec)) : el.dataset.iqa!=null ? (numOf(itemQty(el.dataset.iqa)) ? String(numOf(itemQty(el.dataset.iqa))-stuT(el.dataset.iqa)) : itemQty(el.dataset.iqa)) : el.dataset.istu!=null ? (stuT(el.dataset.istu) ? String(stuT(el.dataset.istu)) : '') : el.dataset.iq!=null ? itemQty(el.dataset.iq) : el.dataset.is!=null ? String(rec[itemStfKey(el.dataset.is)]||'') : el.dataset.inote!=null ? itemNote(el.dataset.inote) : el.dataset.ix==='mbS' ? mbTimes()[0] : el.dataset.ix==='mbE' ? mbTimes()[1] : /^tm[SE]:/.test(el.dataset.ix) ? tmTimes(el.dataset.ix.slice(4))[el.dataset.ix[2]==='S'?0:1] : /^sl[SE]:/.test(el.dataset.ix) ? slotIxVal(el.dataset.ix) : /^crs_/.test(el.dataset.ix) ? crsNorm(rec[el.dataset.ix]) : String(rec[el.dataset.ix]||''); if(el.value!==v) el.value=v; });
     paintItemState(); paintItemPrices(); return;

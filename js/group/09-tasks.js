@@ -53,7 +53,7 @@ const memoLines = () => $('#memoBox').value.split('\n').map(s=>s.trim()).filter(
 // 전산 내역 대조: 예약 내용으로 계산한 총 금액 · 할인 합계 = 전산 내역의 금액 · 할인 합계인지 (할인 버튼 % + 기타 할인 기준, 줄에서 고친 할인액은 넣지 않음)
 function erpCheck(){
   if(!erpList.length) return {ok:false, pasted:false};
-  const eTot=erpList.reduce((s,x)=>s+(+x.amount||0),0), eDisc=erpList.reduce((s,x)=>s+(+x.disc||0),0);
+  const eTot=erpList.reduce((s,x)=>s+(+x.amount||0),0)+erpFeeOf(), eDisc=erpList.reduce((s,x)=>s+(+x.disc||0),0);
   if(!quoteCat || !rec.date) return {ok:false, pasted:true, eTot, eDisc, why:'방문일 · 품목 가격이 있어야 대조할 수 있습니다'};
   const plain={...rec, idamt:''}, {blocks, skipped}=quoteBlocks(rec); let tot=0, disc=0, missing=[...skipped];
   blocks.forEach(b=>{ const m=blockMoney(b, plain); if(!m){ missing.push(itemLabel(b.product)); return; } tot+=m.amount; disc+=m.full-m.amount; });
@@ -534,7 +534,7 @@ function erpBaseUp(b, T){ if(!b || b.v===5) return b;
   const s={...snap()}; for(let j=hist.length-1;j>=0;j--){ const h=hist[j]; if(!h || !(String(h.t||'')>T)) break; Object.entries(h.ch||{}).forEach(([k,c])=>{ if(Array.isArray(c)) s[k]=c[0]||''; }); }
   return {v:5, s:contentSnap(s)}; }
 // 예약 내역(품목 · 인원 · 할인)이 전산에 올린 때와 다른지 (2026-11-19): 다르면 「전산 예약 수정」을 끝낼 때 전산 내역을 다시 붙여넣음, 아니면 체크만
-const ERP_ITEM_KEY = k => ['people','istu','views','viewN','viewSrc','sadam1','sadam2','sadamD','mabangL','mabangD','mabangMenu','goods','idisc','isp','idamt','etcDisc','etcDiscTo','etcDiscTx','etcDiscTf'].includes(k) || PROG_KEYS().includes(k) || SPECIAL.some(s=>s.k===k);
+const ERP_ITEM_KEY = k => ['people','istu','views','viewN','viewSrc','sadam1','sadam2','sadamD','mabangL','mabangD','mabangMenu','goods','idisc','isp','idamt','etcDisc','etcDiscTo','etcDiscTx','etcDiscTf','feeSaw','feeShi'].includes(k) || PROG_KEYS().includes(k) || SPECIAL.some(s=>s.k===k);
 function erpItemsChanged(){ const e0=tasks.find(t=>t.id==='erp'); if(!e0 || !e0.base || e0.base.v!==5) return true;
   const a=e0.base.s||{}, b=contentSnap(snap()); return [...new Set([...Object.keys(a), ...Object.keys(b)])].some(k=>ERP_ITEM_KEY(k) && (a[k]||'')!==(b[k]||'')); }
 const erpDiff = (a,b) => { if(!a || a.v!==5 || !a.s) return [];

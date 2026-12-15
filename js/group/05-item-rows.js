@@ -29,7 +29,7 @@ document.addEventListener('change', e=>{
   const s=e.target.closest?.('#itemsBox [data-isel]'); if(!s) return;
   const old=s.dataset.isel, val=s.value; if(!val) return;
   const nk = val.startsWith('mb:') ? 'mb' : val;
-  let q=itemQty(old); const st=itemHasStaff(old) ? String(rec[itemStfKey(old)]||'') : '', so=canStu(old) ? itemStu(old) : 0;
+  let q=(itemKind(nk)==='fee')!==(itemKind(old)==='fee') ? '' : itemQty(old); const st=itemHasStaff(old) ? String(rec[itemStfKey(old)]||'') : '', so=canStu(old) ? itemStu(old) : 0;
   if(nk!==old) clearItem(old);
   if(nk!==old && !numOf(q) && (itemKind(nk)==='sadam' || (itemKind(nk)==='varea' && !/학생|해오름/.test(nk)))){ const n0=numOf(rec.people), rest=n0-areaOthers(rec); q = rest>0 ? String(rest) : n0 ? String(n0) : ''; }   // 관람 · 관람+식사: 기본 = 관람 인원(다른 줄에 넣은 만큼 빼고) 모두 성인 (2026-11-20)
   if(nk!==old && !numOf(q) && numOf(rec.people) && (itemKind(nk)==='goods' ? isDrinkSrc(nk.slice(2)) : itemKind(nk)==='prog' && isCoupon(nk))) q=String(numOf(rec.people));   // 음료쿠폰: 기본 매수 = 관람 인원 (2026-12-15 운영팀 「다른 식사 상품들과 마찬가지로」 · 고른 그때 한 번 · 인원이 비어 있으면 예전처럼 1)
@@ -37,11 +37,12 @@ document.addEventListener('change', e=>{
   const i=itemRows.indexOf(old); if(i>=0) itemRows[i]=nk; else itemRows.push(nk);
   if(nk!==old){ setItemQty(nk, q || (itemKind(nk)==='goods' ? '1' : '')); if(itemHasStaff(nk) && st && !String(rec[itemStfKey(nk)]||'').trim()){ rec[itemStfKey(nk)]=st; touched.add(itemStfKey(nk)); } if(so && canStu(nk)) setItemStu(nk, Math.min(so, numOf(itemQty(nk)))); }
   itemChanged(true);
-  const qi=document.querySelector(`#itemsBox [data-iq="${CSS.escape(nk)}"], #itemsBox [data-iqa="${CSS.escape(nk)}"], #itemsBox [data-dhh="${CSS.escape(nk)}"]`); if(qi && !qi.value) qi.focus();
+  const qi=document.querySelector(`#itemsBox [data-iq="${CSS.escape(nk)}"], #itemsBox [data-iqa="${CSS.escape(nk)}"], #itemsBox [data-dhh="${CSS.escape(nk)}"], #itemsBox [data-ifee="${CSS.escape(nk)}"]`); if(qi && !qi.value) qi.focus();
 });
 document.addEventListener('input', e=>{
   const el=e.target; if(!el.closest?.('#itemsBox')) return;
   if(el.dataset.dhh!=null || el.dataset.dhc!=null){ dhInput(el); return; }
+  if(el.dataset.ifee!=null){ const d=el.value.replace(/\D/g,''), f=d ? won(+d) : ''; if(f!==el.value){ const back=el.value.length-(el.selectionStart??el.value.length); el.value=f; const at=Math.max(0, f.length-back); try{ el.setSelectionRange(at, at); }catch(_){} } setItemQty(el.dataset.ifee, d); itemChanged(false, true); return; }   // 수수료 금액: 치는 동안 쉼표 · 합계 · 나눔이 바로 (2026-12-15)
   if(el.dataset.iq!=null){ const k=el.dataset.iq, c=el.value.replace(/[^\d+]/g,''), was=itemQty(k); if(c!==el.value) el.value=c; setItemQty(k, el.value);
     if(k==='seminar' && semLines(was)!==semLines(el.value)){ itemChanged(true, !!was); const q=document.querySelector('#itemsBox [data-iq="seminar"]'); if(q){ q.focus(); const n=q.value.length; try{ q.setSelectionRange(n,n); }catch(_){} } if(semLines(el.value)>=2 && semLines(was)<2) openSemGuide(semLines(el.value)); return; }   // 세미나 도슨트 횟수가 바뀌면 회차 줄(시작 · 끝 · 장소 · 담당 · 비고)을 그 수만큼 (2026-11-27 · 줄어든 회차의 값은 화면에 있는 동안은 남고, 저장할 때 빠짐 — 예전 2 → 1 과 같음)
     if(itemKind(k)==='prog' && itemUnit(k)==='시간' && numOf(el.value) && numOf(el.value)!==numOf(was)){ const [s]=tmTimes(k); if(s && fmtTime(s)){ const en=plusH(s, progHours(k)); rec['tm_'+k]=`${s}~${en}`; touched.add('tm_'+k); const b=el.closest('.it-row')?.querySelector(`[data-ix="tmE:${CSS.escape(k)}"]`); if(b) b.value=en; paintTmMissing(); } }   // 시간 프로그램(대관 등): 수량(시간)을 바꾸면 끝 = 시작 + 그 시간 (2026-11-18)

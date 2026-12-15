@@ -303,6 +303,9 @@
     // 직접 입력용
     list.push({ id:"etc_view", src:"", sys:true, kind:"view", form:"sayuwon", name:"", price:null, disc:true, label:"관람 · 기타 (직접 입력)" });
     list.push({ id:"etc_item", src:"", sys:true, kind:"food", form:"shilla", name:"", price:null, disc:false, label:"기타 (직접 입력)" });
+    // 수수료 (2026-12-15 운영팀): 「기타 (직접 입력)」처럼 고정 품목 — 품목 관리 목록에는 안 보이고(지우거나 가격을 매기지 않음) 금액은 문서마다 적음 · 단체 화면이 넘기면 상품금액이 단가로 (js/group 의 FEE)
+    list.push({ id:"fee_saw", src:"수수료(사유원)", sys:true, kind:"food", form:"sayuwon", name:"수수료(사유원)", price:null, disc:false, label:"수수료(사유원) (금액 직접 입력)" });
+    list.push({ id:"fee_shi", src:"수수료(신라철강)", sys:true, kind:"food", form:"shilla", name:"수수료(신라철강)", price:null, disc:false, label:"수수료(신라철강) (금액 직접 입력)" });
     CATALOG = list;
   }
   buildCatalog();
@@ -1941,7 +1944,7 @@
     reqFill(false);   // 고객 견적 요청을 골랐으면 수신 · 담당자는 요청에서 (2026-11-21)
     paint();
 
-    var booked = res.blocks.reduce(function(s,b){ return s + (b.amount || b.price); }, 0);
+    var booked = res.blocks.every(function(b){ return b.amount || b.price; }) ? res.blocks.reduce(function(s,b){ return s + (b.amount || b.price); }, 0) : 0;   // 금액이 일부 줄에만 있으면(단체 화면에서 넘어온 수수료 줄) 비교하지 않음 (2026-12-15)
     var made = totalOf("sayuwon") + totalOf("shilla");
     // 문제가 있을 때만 알린다
     if(booked && made !== booked) warns.unshift("견적 합계 " + won(made) + "원 / 예약 금액 " + won(booked) + "원 (차이 " + won(made - booked) + "원)");   // 예약 접수 도우미에서 넘어온 것은 금액이 없어 비교하지 않음
@@ -3388,6 +3391,8 @@
       flushHistory().then(loadHistory).then(autoRevise); return;
     }
     if(!h || !h.raw || !(Date.now() - (h.at || 0) < 5 * 60000)) return;
+    // 단체 화면에서 방금 품목 관리에 추가한 품목도 알아보게, 넘겨받은 예약은 공유 품목 목록을 먼저 받은 뒤 읽음 (2026-12-15 · 못 받으면 이 브라우저의 사본으로)
+    var take = function(){
     document.getElementById("f-raw").value = h.raw;
     applyBooking();
     if(h.client) state.client = h.client;
@@ -3398,6 +3403,9 @@
     if(h.recId) intakeLink = { recId: h.recId, doc: h.doc || "quote", org: h.org || state.client, date: h.date || "" };
     if(h.email){ intakeMail = String(h.email); document.getElementById("mail-to").value = intakeMail; }   // 담당자 이메일 중 맨 위 것 → 메일 받는 사람
     paint();
+    };
+    if(syncQ.length || syncBusy) take();
+    else SY.quote.get().then(function(res){ if(res && res.data && !syncQ.length && !syncBusy) applyShared(res.data); }).catch(function(){}).then(take);
   })();
 })();
 
