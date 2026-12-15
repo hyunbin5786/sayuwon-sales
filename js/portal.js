@@ -627,7 +627,7 @@ function commonExtra(today){ const out=[];
   // 새 사유원 기사 (2026-12-07 · 운영팀 「하루 1회 인터넷에 사유원을 검색해서 … 사람이 추가 / 삭제 결정」): 서버가 찾아 둔 후보 가운데 아직 정하지 않은 것이 있으면 공통 업무 하나 · 생성일 = 마지막으로 찾은 날 · 누르면 기자 리스트의 「새 사유원 기사」 창(press.html?news=1) · 모두 추가 · 아님으로 정하면 빠짐 · 기자 리스트를 볼 수 있는 팀에게만
   if(cmOn('pressnew') && !devOff('press.html') && SY_TEAM.ok('press.html')){ const RP=cmRule('pressnew'), P=(typeof dashData!=='undefined' && dashData && dashData.pressnew)||null;
     if(P && P.n>0){ const made=/^d{4}-d{2}-d{2}$/.test(P.last) ? P.last : today;
-      out.push({kind:'공통', owner:'', cm:'pressnew', cmKeys:[made], made, name:`${RP.title||'새 사유원 기사'} ${P.n}건`, q:[RP.title, '새 사유원 기사 기자 리스트 홍보'].join(' '), href:'press.html?news=1', tasks:[{title:RP.text||'기사를 보고 추가 · 아님 정하기', due:made}]}); } }
+      out.push({kind:'공통', owner:'', cm:'pressnew', cmKeys:[made], made, name:`${RP.title||'새 사유원 기사'} ${P.n}건`, q:[RP.title, '새 사유원 기사 판단전 홍보'].join(' '), href:'pressart.html?st=new', tasks:[{title:RP.text||'기사를 보고 등록 · 삭제 정하기', due:made}]}); } }
   // 통화멘트 점검 (2026-12-03 · 운영팀 「시즌에 따라 바뀌어야 하는 멘트 · 유효기간이 되면 공통 업무에」): 유효기간(until)이 오늘이거나 지난 멘트 하나 = 공통 업무 하나 · 생성일 = 유효기간 · 누르면 그 멘트(ment.html?open=)
   //  따로 저장하지 않고 멘트 설정 줄(mentdb)을 읽어 보임 · 열쇠 「멘트 id|유효기간」 → 유효기간을 새로 넣거나 비우면(js/ment.js) · 멘트를 삭제하면 빠짐 · 체크 · 담당(cmAuto)은 다른 공통 업무와 같음
   if(cmOn('ment')){ const RM=cmRule('ment'), M=histOf('mentdb');

@@ -146,3 +146,19 @@ main.press-main{display:block;max-width:none}
 .pr-bt.auto{background:var(--card-2);color:var(--muted);font-weight:500}
 .pr-t td.c-beat:has(.pr-bt.auto){white-space:nowrap}
 .pr-t td.c-upd{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted)}
+/* 사유원 기사: 기자 이름 → 기자 리스트의 그 기자 · 기자 하나만 보기 칩 (2026-12-15) */
+.pa-wl{color:var(--ink);text-decoration:none;border-bottom:1px dotted var(--muted)}   /* 사유원 기사 표의 기자 이름 → 기자 리스트의 그 기자 */
+.pa-wl:hover{color:var(--pine);border-bottom-color:var(--pine)}
+.pa-chip{display:inline-flex;align-items:center;gap:6px;min-height:var(--field-h);box-sizing:border-box;padding:2px 4px 2px 12px;border:1px solid var(--pine);border-radius:var(--r-pill);background:var(--pine-soft);color:var(--pine);font-size:var(--fs-13)}
+.pa-chip[hidden]{display:none}
+.pa-chip b{font-weight:700}
+.pa-chipx{width:24px;height:24px;border:0;border-radius:var(--r-circle);background:transparent;color:var(--pine);font:var(--fs-14) var(--sans);cursor:pointer}
+.pa-chipx:hover{background:var(--white-a40)}
+/* 제목 · 거르기 · 단추를 한 줄에 (2026-12-15 운영팀 「표 위 두 줄을 한 줄로」) — 좁으면 아래로 넘어감 */
+.pr-top{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin:0 0 8px}
+.pr-top h2{margin:0;flex:none}
+.pr-top .pr-bar{flex:1 1 560px;margin:0}
+.pr-top .pr-bar input[type=search]{min-width:0;flex:0 1 240px}
+@media (min-width:1101px){ .pr-top{flex-wrap:nowrap} .pr-top .pr-bar{flex:1 1 auto;min-width:0;flex-wrap:nowrap} .pr-top .pr-bar>*{flex:none} .pr-top .pr-bar input[type=search]{flex:1 1 240px;min-width:120px;max-width:260px} .pr-top .pr-bar .sp{flex:1 1 0} .pr-top .pr-bar label{white-space:nowrap} }
+@media (max-width:760px){ .pr-top .pr-bar input[type=search]{flex:1 1 100%} .pr-top .pr-bar .sy-sel{flex:1 1 0;min-width:0} .pr-top .pr-bar .sp{display:none} .pr-top .pr-bar .btn{flex:1 1 auto} }
+.pr-top .save-st:empty{display:none}
