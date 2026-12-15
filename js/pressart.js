@@ -1,4 +1,4 @@
-// ===== 홍보 보조 › 사유원 기사 (pressart.html · 2026-12-07) — 사유원에 대해 쓴 기사를 한 표에 모아 보고 · 줄을 누르면 기사 열기 + 그 줄에 「등록하기 · 폐기하기」 =====
+// ===== 홍보 보조 › 사유원 기사 (pressart.html · 2026-12-07) — 사유원에 대해 쓴 기사를 한 표에 모아 보고 · 줄을 누르면 기사 열기 + 그 줄에 「등록 · 삭제」 · 상태 = 판단전 · 등록 · 삭제(안 보임) =====
 //  2026-12-15 등록 순서 바꿈: 줄을 누르면 예전 ↗ 처럼 기사가 열리고(PC = 오른쪽 창 sy_art · 휴대폰 = 새 탭) 그 줄이 골라짐(sel · 이 탭에 기억 → 돌아와도 그대로)
 //   골라진 줄: 아직 안 정한 기사(정하기 전 · 아님) = 「등록하기」(기자 등록 창 = 고치기 창의 등록 모드 · 기자를 달아 저장하면 기자 리스트에 들어감 = 정식 편입 · 새 기자는 list 「새 기사」) · 「폐기하기」(서버 pressNewsSet st 'del' · 줄은 지우지 않고 표시만 · 어느 목록에도 안 보이고 다시 찾아도 안 올라옴 · api 42)
 //   기자에게 달린 기사 = 「고치기」(예전 고치기 창) · 줄 끝 ↗ 칸은 없앰
@@ -14,7 +14,7 @@
   const $ = s => document.querySelector(s), esc = SY.esc;
   const user = SY.user() || {}; $('#me').innerHTML = user.name ? `👤 <b>${esc(user.name)}</b>` : '';
   const st = SY.saveSt, toast = (m, ms=2600) => SY.toast(m, ms);
-  const ST = {on:['기자에게 달림','new'], new:['정하기 전','dup'], no:['아님','']};   // 이름표 모양은 기자 리스트와 같은 것(css/press.css .pr-tag)
+  const ST = {on:['등록','new'], new:['판단전','dup']};   // 상태는 셋 — 판단전 · 등록 · 삭제(서버 del · 예전 「아님」 no 도 삭제로 봄 · 이 화면에 안 나옴) (2026-12-15 운영팀)   // 이름표 모양은 기자 리스트와 같은 것(css/press.css .pr-tag)
   let arts=[], rows=[], loaded=false, limit=400, sortS=null, sel=sessionStorage.getItem('sy_pa_sel')||'';   // sel = 지금 연 기사 주소 (2026-12-15)   // sortS = 열 제목 정렬 (2026-12-15)
   const host = u => { try{ return new URL(u).hostname.replace(/^(www|m|news)\./,''); }catch(_){ return ''; } };
 
@@ -30,8 +30,8 @@
       const tk=t=>SY.key(t||''), titles=new Map([...by.values()].filter(o=>o.t).map(o=>[tk(o.t), o]));
       ((n && n.items)||[]).forEach(c=>{ const u=String(c.u||''); if(!/^https?:\/\//.test(u)) return; const had=by.get(u)||titles.get(tk(c.t));
         if(had){ if(!had.s && c.s) had.s=String(c.s); if(!had.d && c.d) had.d=String(c.d); if(!had.cid) had.cid=String(c.id||''); return; }   // 기자에게 달린 것과 같은 기사 → 요약 · 날짜만 보탬
-        if(c.st==='add') return;   // 추가했다가 기자에게서 뺀 기사
-        by.set(u, {id:String(c.id||''), u, t:String(c.t||''), m:String(c.m||''), d:String(c.d||''), s:String(c.s||''), st:c.st==='no'?'no':'new', who:[], by:String(c.by||'')}); });   // st add 인데 어느 기자에게도 없는 것(기자에게서 뺀 기사)은 위에서 빠짐 — 고치기 창에서 모두 빼면 정하기 전으로 되돌림
+        if(c.st==='add' || c.st==='no') return;   // 추가했다가 기자에게서 뺀 기사 · 예전 「아님」(= 삭제로 봄 · 2026-12-15)
+        by.set(u, {id:String(c.id||''), u, t:String(c.t||''), m:String(c.m||''), d:String(c.d||''), s:String(c.s||''), st:'new', who:[], by:String(c.by||'')}); });   // st add 인데 어느 기자에게도 없는 것(기자에게서 뺀 기사)은 위에서 빠짐 — 고치기 창에서 모두 빼면 정하기 전으로 되돌림
       arts=[...by.values()].map(o=>({...o, m:o.m||host(o.u), whoT:o.who.length ? o.who.map(w=>w.name||w.media).join(', ') : (o.by||'')}))
         .sort((a,b)=>String(b.d).localeCompare(String(a.d)) || a.t.localeCompare(b.t));
       const pend=arts.filter(a=>a.st==='new').length, g=$('#newsGo'); g.hidden=!pend; g.textContent=`새 기사 ${pend}`;
@@ -41,13 +41,13 @@
     catch(e){ st(e.code==='bad_key' ? SY.authFail() : e.code==='bad_action' ? '서버(Cloudflare)를 새 코드로 올려야 쓸 수 있습니다' : '불러오지 못함 — 잠시 뒤 다시', 'bad'); if(!loaded) $('#body').innerHTML='<tr><td class="empty" colspan="5">불러오지 못했습니다.</td></tr>'; } }
 
   function filtered(){ const q=$('#q').value.trim(), s=$('#stSel').value, m=$('#mSel').value;
-    let L=arts.filter(a=>(s ? a.st===s : a.st!=='no') && (!m || a.m===m));   // 「아님」은 상태에서 골랐을 때만
+    let L=arts.filter(a=>(!s || a.st===s) && (!m || a.m===m));
     if(q) L=L.map(a=>[SY.fuzzy([a.t, a.m, a.whoT].join(' '), q), a]).filter(x=>x[0]).sort((x,y)=>y[0]-x[0]).map(x=>x[1]);
     if(sortS) L=L.slice().sort(SY_SORT.cmp(sortS, (a,k)=>k==='st' ? ST[a.st][0] : a[k], {d:'date'}));   // 열 제목 정렬 · 같은 값은 지금 순서 그대로 (2026-12-15)
     return L; }
   SY_SORT.bind($('#head'), ()=>sortS, s=>{ sortS=s; limit=400; render(); });
   const tag = a => `<span class="pr-tag ${ST[a.st][1]}">${ST[a.st][0]}</span>`;
-  const act = a => a.u!==sel ? '' : `<span class="pa-act">${a.st==='on' ? '<button type="button" class="btn sm" data-edit>고치기</button>' : '<button type="button" class="btn sm primary" data-reg>등록하기</button><button type="button" class="btn sm" data-del>폐기하기</button>'}</span>`;
+  const act = a => a.u!==sel ? '' : `<span class="pa-act">${a.st==='on' ? '<button type="button" class="btn sm" data-edit>고치기</button>' : '<button type="button" class="btn sm primary" data-reg>등록</button><button type="button" class="btn sm" data-del>삭제</button>'}</span>`;
   function render(){ const L=filtered();
     $('#sum').textContent = loaded ? `${L.length}건` : '';
     $('#body').innerHTML = L.length ? L.slice(0, limit).map(a=>`<tr class="pr-r${a.u===sel?' sel':''}" data-u="${esc(a.u)}" tabindex="0"><td class="pa-d">${esc(a.d ? SY.dateDisp(a.d) : '')}</td><td class="pa-tt">${esc(a.t||'(제목 없음)')}</td><td class="c-media">${esc(a.m)}</td><td class="c-name">${esc(a.whoT)}</td><td class="pa-s">${tag(a)}${act(a)}</td></tr>${a.u===sel ? `<tr class="pa-actrow" data-au="${esc(a.u)}"><td colspan="5">${act(a)}</td></tr>` : ''}`).join('')   // pa-actrow = 휴대폰에서만 보이는 단추 줄(표가 옆으로 길어 상태 칸이 화면 밖이라)
@@ -94,7 +94,7 @@
           + `<div class="pr-f pr-f-beat"><span>기사 구분<span class="pr-bt pn-btg chk">AI 대기</span></span><div class="pr-beats">${BEATS.map(b=>`<label class="pr-bk"><input type="checkbox" class="pn-nb" value="${esc(b)}"><span>${esc(b)}</span></label>`).join('')}</div></div>`
           + `<label class="pr-f pr-f-memo"><span>메모</span><textarea class="pn-nt" rows="2" data-ime="ko"></textarea></label>`
           + `<div class="dm-btns"><button type="button" class="btn sm" data-newgo>더하기</button></div></div></div></div>`
-      + (a.st==='on' || eReg ? '' : `<label class="pr-f"><span>상태</span><select class="sy-sel" id="e_st"><option value="new"${a.st==='new'?' selected':''}>정하기 전</option><option value="no"${a.st==='no'?' selected':''}>아님</option></select></label>`)
+      // 상태 고르기 칸은 없앰 — 판단전 → 등록 · 삭제는 줄의 단추로 (2026-12-15)
       + `</div>`;
     SY.enhanceDates(F); whoPaint(''); orig=eKey(); eDirty(); $('#eSave').disabled=false; M.hidden=false; M.querySelector('.pr-win').focus();
     if(eReg && !F.querySelector('input[name=ePid]:not([value="+"])')){ F.querySelector('.pn-new').hidden=false; F.querySelector('input[name=ePid][value="+"]').checked=true; catAuto(); }   // 등록: 리스트에 맞는 기자가 안 보이면 새 기자 칸을 바로 펼침
@@ -152,9 +152,9 @@
     const tr=[...$('#body').querySelectorAll('tr[data-u]')].find(x=>x.dataset.u===u); if(tr) tr.focus({preventScroll:true});
     if(!artWin(u)) window.open(u, '_blank', 'noopener'); }
   function discard(a){ if(!a || !a.id) return;
-    SY.ask(`<b>${esc(a.t||'(제목 없음)')}</b> 기사를 폐기할까요?`, async()=>{ st('폐기 중…','wait');
-      try{ await SY.call({action:'pressNewsSet', id:a.id, st:'del'}); sel=''; try{ sessionStorage.removeItem('sy_pa_sel'); }catch(_){} st('',''); toast('폐기했습니다.'); await load(true); }
-      catch(e){ st('폐기 못 함','bad'); toast(e.code==='bad_key' ? SY.authFail() : e.code==='bad_st' || e.code==='bad_action' ? '서버(Cloudflare)를 새 코드로 올려야 폐기됩니다.' : '폐기하지 못했습니다: '+(e.code||e.message), 4000); } }, '폐기'); }
+    SY.ask(`<b>${esc(a.t||'(제목 없음)')}</b> 기사를 삭제할까요?`, async()=>{ st('삭제 중…','wait');
+      try{ await SY.call({action:'pressNewsSet', id:a.id, st:'del'}); sel=''; try{ sessionStorage.removeItem('sy_pa_sel'); }catch(_){} st('',''); toast('삭제했습니다.'); await load(true); }
+      catch(e){ st('삭제 못 함','bad'); toast(e.code==='bad_key' ? SY.authFail() : e.code==='bad_st' || e.code==='bad_action' ? '서버(Cloudflare)를 새 코드로 올려야 삭제됩니다.' : '삭제하지 못했습니다: '+(e.code||e.message), 4000); } }, '삭제'); }
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#askModal').hidden){ e.stopPropagation(); $('#askModal').hidden=true; } }, true);
   $('#body').addEventListener('click', e=>{ const tr=e.target.closest('tr[data-u],tr[data-au]'); if(!tr) return; const u=tr.dataset.u||tr.dataset.au, a=arts.find(x=>x.u===u);
     if(e.target.closest('[data-reg]')){ openEdit(u, true); return; }
