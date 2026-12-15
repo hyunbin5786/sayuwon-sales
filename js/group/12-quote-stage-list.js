@@ -345,7 +345,8 @@ $('#consultApplyBtn').onclick=async()=>{   // 전산내역 입력 (2026-12-15 �
   const {fields, extra} = parseConsult(cText);
   const n=Object.keys(fields).length, nl=Object.keys(loose).length;
   if(!n && !list.length && !nl){ $('#consultMsg').textContent='알아볼 수 있는 항목이 없습니다. 상담 내역은 "항목 [탭] 값", 전산은 방문일자(순번) · 상품정보 줄이 있는지 확인해 주세요.'; return; }
-  if($('#consultNew').checked) newCall(false);
+  closeConsult(); $('#consultBox').value='';
+  if($('#consultNew').checked){ newCall(false); await adminFirstPick(); }   // 관리자: 채우기 전에 영업 담당부터 (2026-12-15)
   const fresh = !itemKeysFromRec().filter(k=>!FEE[k]).length && !numOf(rec.people);   // 채우기 전 예약 내역이 비어 있었나 (그러면 전산대로 바로 채움)
   Object.entries(fields).forEach(([k,v])=>{ rec[k]=v; touched.add(k); });
   Object.entries(loose).forEach(([k,v])=>{ if(k==='org' && fields.org) return; rec[k]=v; touched.add(k); });   // 상담 내역의 기관명이 먼저
@@ -354,7 +355,7 @@ $('#consultApplyBtn').onclick=async()=>{   // 전산내역 입력 (2026-12-15 �
   Object.keys(fields).forEach(k=>{ const g=OPT[GROUP_OF[k]]; if(g) optOpen.add(g.id); });   // 식사 · 프로그램이 채워졌으면 그 묶음을 펼침
   if(extra.length){ const box=$('#memoBox'); box.value = (box.value ? box.value.replace(/\s*$/,'\n') : '') + extra.join('\n'); }
   nContacts=Math.max(nContacts, nContactsOf(rec)); renderContacts(); startTimer(); renderForm();
-  closeConsult(); $('#consultBox').value='';
+  // (창은 위에서 닫음)
   if(n || nl) toast(`${n+nl}개 항목을 채웠습니다${extra.length?` · ${extra.length}줄은 예약 메모에`:''}`);
   if(list.length){ erpPendingTask=null; await takeErpText(eText, {fill:fresh}); }   // 전산 상품 정보 → 전산 내역으로 (예약 칸도 채움)
 };
@@ -524,6 +525,6 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#delModal')
 
 document.addEventListener('keydown', e=>{
   if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='s'){ e.preventDefault(); save(); }
-  if(e.altKey && e.key.toLowerCase()==='n'){ e.preventDefault(); guardLeave(()=>newCall()); }
+  if(e.altKey && e.key.toLowerCase()==='n'){ e.preventDefault(); $('#newBtn').click(); }   // 새 통화 단추와 같음 (첫 화면으로 · 2026-12-15)
 });
 
