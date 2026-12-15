@@ -800,6 +800,7 @@ document.addEventListener('change', e=>{
   let q=itemQty(old); const st=itemHasStaff(old) ? String(rec[itemStfKey(old)]||'') : '', so=canStu(old) ? itemStu(old) : 0;
   if(nk!==old) clearItem(old);
   if(nk!==old && !numOf(q) && (itemKind(nk)==='sadam' || (itemKind(nk)==='varea' && !/학생|해오름/.test(nk)))){ const n0=numOf(rec.people), rest=n0-areaOthers(rec); q = rest>0 ? String(rest) : n0 ? String(n0) : ''; }   // 관람 · 관람+식사: 기본 = 관람 인원(다른 줄에 넣은 만큼 빼고) 모두 성인 (2026-11-20)
+  if(nk!==old && !numOf(q) && numOf(rec.people) && (itemKind(nk)==='goods' ? isDrinkSrc(nk.slice(2)) : itemKind(nk)==='prog' && isCoupon(nk))) q=String(numOf(rec.people));   // 음료쿠폰: 기본 매수 = 관람 인원 (2026-12-15 운영팀 「다른 식사 상품들과 마찬가지로」 · 고른 그때 한 번 · 인원이 비어 있으면 예전처럼 1)
   if(val.startsWith('mb:') && val.length>3){ rec.mabangMenu=val.slice(3); touched.add('mabangMenu'); mbPayDefault(); }
   const i=itemRows.indexOf(old); if(i>=0) itemRows[i]=nk; else itemRows.push(nk);
   if(nk!==old){ setItemQty(nk, q || (itemKind(nk)==='goods' ? '1' : '')); if(itemHasStaff(nk) && st && !String(rec[itemStfKey(nk)]||'').trim()){ rec[itemStfKey(nk)]=st; touched.add(itemStfKey(nk)); } if(so && canStu(nk)) setItemStu(nk, Math.min(so, numOf(itemQty(nk)))); }
@@ -1393,7 +1394,7 @@ function bookRows0(withMe){
   recs.forEach(({r,x,me})=>{
     const notes = Object.fromEntries(String(x.inotes||'').split(/\s*;\s*/).map(s=>{ const i=s.indexOf('='); return i>0 ? [s.slice(0,i).trim(), s.slice(i+1).trim()] : null; }).filter(Boolean));
     PROG_KEYS().forEach(k=>{ const v=x[k]; if(!v) return; const cat=bookCat(k), unit=UNIT(k);
-      out.push({ cat, id:r.id, me:!!me, d:x.date, org:x.org||x.contact||'(업체 미정)',
+      out.push({ cat, id:r.id, me:!!me, d:x.date, org:x.org||x.contact||'(업체 미정)', ct:contactLabel(x),   /* ct = 고객 쪽 담당자 이름(전화번호) — 음료쿠폰 예약 목록 이미지가 씀 (2026-12-14) */
         ppl: (cat==='prog' || cat==='coupon') && unit!=='시간' ? (numOf(v)||numOf(x.people)) : numOf(x.people),
         hrs: unit==='시간' ? ((k===DH_KEY ? dhEach(x) : numOf(v))||1) : 0, place:RENT_PLACE[k]||x['plc_'+k]||'', kind:DOCENT_KIND[k]||(cat==='docent'?LABEL[k]:''), item:LABEL[k]||k,
         tm:x['tm_'+k]||'', staff:String(x['stf_'+k]||'').trim()||x.owner||'', note:[notes[k], x['crs_'+k]&&`출발지 ${crsNorm(x['crs_'+k])}`].filter(Boolean).join(' · ') });
@@ -1403,7 +1404,7 @@ function bookRows0(withMe){
         else itemSlotTimes(x, k).forEach(v=>out.push({...o, tm:v})); }   // 대관에 더한 시작 · 끝: 시간대마다 한 줄 (2026-11-27)
     });
     // 굿즈로 넣은 음료쿠폰(예: 음료쿠폰(몽몽차방)) · 몽몽차방 · 가가빈빈 음료도 예약 현황 「음료쿠폰」에 (2026-11-18 · 음료 2026-11-21)
-    goodsParse(x.goods).filter(g=>isDrinkSrc(g.src)).forEach(g=>out.push({ cat:'coupon', id:r.id, me:!!me, d:x.date, org:x.org||x.contact||'(업체 미정)', ppl:g.qty||0, hrs:0, place:'', kind:'', item:goodsName(g.src), tm:'', staff:String(x.stf_goods||'').trim()||x.owner||'', note:notes['g:'+g.src]||'' }));
+    goodsParse(x.goods).filter(g=>isDrinkSrc(g.src)).forEach(g=>out.push({ cat:'coupon', id:r.id, me:!!me, d:x.date, org:x.org||x.contact||'(업체 미정)', ct:contactLabel(x), ppl:g.qty||0, hrs:0, place:'', kind:'', item:goodsName(g.src), tm:'', staff:String(x.stf_goods||'').trim()||x.owner||'', note:notes['g:'+g.src]||'' }));
   });
   return out.sort((a,b)=>(a.d+(a.tm||'99')).localeCompare(b.d+(b.tm||'99')));
 }
@@ -2805,15 +2806,16 @@ async function mbListImg(){
   const today=todayYmd(), rows=mbAllRows().filter(x=>x.d && x.d>=today).sort((a,b)=>(a.d+String(a.t)).localeCompare(b.d+String(b.t)));
   //  2026-12-04 운영팀 「카카오톡에 넣으니 가로가 짤려 · 구분은 몽몽마방측에 전달할 필요가 없어서」 → 「구분」 열(단체예약 / 직접 추가 · 2026-11-28)을 빼고 폭 1020 → 760
   return listTableImg({ title:'몽몽마방 예약 목록', rows, empty:'앞으로 있을 몽몽마방 예약이 없습니다',
-    cols:[['일자',120,'c',x=>({t:dateLabel(x.d), red:isRedDay(x.d)})], ['시간',140,'c',x=>({t:x.t||'미정', red:!x.t})], ['단체',0,'l',x=>({t:x.n, px:21, b:1})], ['인원',70,'c',x=>({t:x.p ? x.p+'명' : '-'})], ['메뉴',180,'l',x=>({t:x.m||''})]] }); }
+    cols:[['일자',120,'c',x=>({t:dateLabel(x.d), red:isRedDay(x.d)})], ['시간',140,'c',x=>({t:x.t||'미정', red:!x.t})], ['단체',0,'l',x=>({t:x.n, px:21, b:1, sub:x.ct||''})], ['인원',70,'c',x=>({t:x.p ? x.p+'명' : '-'})], ['메뉴',180,'l',x=>({t:x.m||''})]] }); }
 // 예약 목록 표 이미지 (몽몽마방 · 음료쿠폰 같이 씀 · 2026-12-04 mbListImg 에서 떼어 냄 — 모양은 그대로): 폭 760(카카오톡에서 안 잘림) · 제목 · 「○ 기준 · 앞으로 있을 예약 n건」 · 이번 예약(x.cur) 줄 바탕 노랑
-//  cols = [[열 이름, 폭(0 = 나머지), 'c'|'l', x => {t:글, red, px, b}]] · 칸보다 긴 글은 끝에 「…」
+//  cols = [[열 이름, 폭(0 = 나머지), 'c'|'l', x => {t:글, red, px, b, sub}]] · 칸보다 긴 글은 끝에 「…」
+//  sub (2026-12-14) = 그 칸 글 아래 작은 회색 둘째 줄 — 단체 이름 아래 고객 쪽 담당자 「이름(전화번호)」 (contactLabel · 폭 760 을 지키려고 열을 늘리지 않음) · sub 가 있는 줄만 조금 높음
 async function listTableImg({title, rows, cols, empty}){
   const today=todayYmd(), W=760, PAD=24, FONT=getComputedStyle(document.body).fontFamily || 'sans-serif', f=(px,b)=>`${b?'700 ':''}${px}px ${FONT}`;
   const COLS=cols.map(c=>c.slice()), TW=W-PAD*2; { const fl=COLS.find(c=>!c[1]); if(fl) fl[1]=TW-COLS.reduce((s,c)=>s+c[1],0); }
   const probe=document.createElement('canvas').getContext('2d');
   const cut=(text,w,px,b)=>{ probe.font=f(px,b); let s=String(text||''); if(probe.measureText(s).width<=w) return s; while(s && probe.measureText(s+'…').width>w) s=s.slice(0,-1); return s+'…'; };
-  const RH=56, HEAD=118, TH=52, FOOT=24, body=(rows.length||1)*RH, H=HEAD+TH+body+FOOT;
+  const RH=56, RH2=80, HEAD=118, TH=52, FOOT=24, rh=x=>COLS.some(c=>(c[3](x)||{}).sub) ? RH2 : RH, body=rows.reduce((s,x)=>s+rh(x),0)||RH, H=HEAD+TH+body+FOOT;
   const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const ctx=cv.getContext('2d'); ctx.textBaseline='middle';
   ctx.fillStyle='#f5f3ee'; ctx.fillRect(0,0,W,H);
   ctx.fillStyle='#2b2a26'; ctx.font=f(32,1); ctx.fillText(title, PAD, 44);
@@ -2823,10 +2825,11 @@ async function listTableImg({title, rows, cols, empty}){
   ctx.fillStyle='#3f5440'; ctx.fillRect(tx,ty,TW,TH);
   { let cx=tx; ctx.font=f(19,1); ctx.fillStyle='#fff'; COLS.forEach(([n,w,al])=>{ ctx.textAlign=al==='c'?'center':'left'; ctx.fillText(n, al==='c'?cx+w/2:cx+14, ty+TH/2); cx+=w; }); ctx.textAlign='left'; }
   let y=ty+TH;
-  rows.forEach((x,i)=>{ const cur=!!x.cur; ctx.fillStyle = cur ? '#ffe9b0' : i%2 ? '#faf8f3' : '#fff'; ctx.fillRect(tx,y,TW,RH); if(i){ ctx.fillStyle='#ebe7dd'; ctx.fillRect(tx,y,TW,1); }
+  rows.forEach((x,i)=>{ const cur=!!x.cur, RH=rh(x); ctx.fillStyle = cur ? '#ffe9b0' : i%2 ? '#faf8f3' : '#fff'; ctx.fillRect(tx,y,TW,RH); if(i){ ctx.fillStyle='#ebe7dd'; ctx.fillRect(tx,y,TW,1); }
     let cx=tx; const mid=y+RH/2, ink='#2b2a26';
-    COLS.forEach(([,w,al,get])=>{ const v=get(x)||{}, px=v.px||20; ctx.font=f(px, v.b); ctx.fillStyle = v.red ? '#b3412e' : ink;
-      if(al==='c'){ ctx.textAlign='center'; ctx.fillText(cut(v.t, w-12, px, v.b), cx+w/2, mid); } else { ctx.textAlign='left'; ctx.fillText(cut(v.t, w-22, px, v.b), cx+14, mid); }
+    COLS.forEach(([,w,al,get])=>{ const v=get(x)||{}, px=v.px||20, my=v.sub ? mid-13 : mid; ctx.font=f(px, v.b); ctx.fillStyle = v.red ? '#b3412e' : ink;
+      if(al==='c'){ ctx.textAlign='center'; ctx.fillText(cut(v.t, w-12, px, v.b), cx+w/2, my); } else { ctx.textAlign='left'; ctx.fillText(cut(v.t, w-22, px, v.b), cx+14, my); }
+      if(v.sub){ ctx.font=f(17); ctx.fillStyle = cur ? '#6b5a2e' : '#7a766b'; ctx.fillText(cut(v.sub, w-(al==='c'?12:22), 17), al==='c'?cx+w/2:cx+14, mid+16); }
       cx+=w; });
     y+=RH; });
   ctx.textAlign='left';
@@ -2875,7 +2878,7 @@ const cpReport = r => [r.date && dateLabel(r.date), String(r.org||'').trim(), co
 function cpListImg(){
   const today=todayYmd(), rows=[...bookRows(true), ...manualRows()].filter(x=>x.cat==='coupon' && x.d && x.d>=today).map(x=>({...x, cur:!!x.me})).sort((a,b)=>(a.d+(a.tm||'99')).localeCompare(b.d+(b.tm||'99')));
   return listTableImg({ title:'음료쿠폰 예약 목록', rows, empty:'앞으로 있을 음료쿠폰 예약이 없습니다',
-    cols:[['일자',120,'c',x=>({t:dateLabel(x.d), red:isRedDay(x.d)})], ['단체',0,'l',x=>({t:x.org, px:21, b:1})], ['쿠폰 종류',220,'l',x=>({t:x.item||'음료쿠폰'})], ['매수',90,'c',x=>({t:x.ppl ? x.ppl+'장' : '-'})]] }); }
+    cols:[['일자',120,'c',x=>({t:dateLabel(x.d), red:isRedDay(x.d)})], ['단체',0,'l',x=>({t:x.org, px:21, b:1, sub:x.ct||''})], ['쿠폰 종류',220,'l',x=>({t:x.item||'음료쿠폰'})], ['매수',90,'c',x=>({t:x.ppl ? x.ppl+'장' : '-'})]] }); }
 document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('#taskList [data-cpimg]'); if(b) listImgCopy(b, cpListImg, '음료쿠폰'); });
 // 예전 과업 옮기기: 저장된 예약의 mbcall(시간 확인) · mbmenu(메뉴 선택) → mabang. 예약을 열 때 · 열지 않은 예약을 셀 때(simTasks) 돌고, 저장하면 그 모양으로 남음 (자료를 한꺼번에 고치지 않음)
 //  - 묶음이 아직 없으면 예전 과업을 그 자리에서 묶음으로 바꿈 (메모 · 마감 · 순서 · 파일 · 세부 과제 · 지운 표시 그대로) · 직접 고친 제목은 메모로
@@ -4552,7 +4555,7 @@ function openFix(id){
   fixId=id; fixBase=fixStateOf(r);
   ['#fixStage','#fixErp','#fixQuote','#fixStmt'].forEach(s=>{ $(s).disabled=other; $(s).title=other?`${o}님 담당 예약이라 영업 담당만 바꿀 수 있습니다.`:''; });
   // 2026-11-25: 영업 담당 = 멤버관리의 사람 모두 (고르기) · 지금 담당이 멤버가 아니면 「(멤버 아님)」으로 그대로
-  const paintOwner=()=>{ const cur=fixBase.owner, L=MEMBER_NAMES.slice(), T=SY.teamPick(L, cur);   // 기본은 내 팀 멤버만 · 「다른 팀 보기…」 (2026-12-05 · 헌법 스물넷)
+  const paintOwner=()=>{ const cur=fixBase.owner, L=MEMBER_NAMES.slice(), T=SY.teamPick(L, cur, 'group.html');   // 단체고객 응대 메뉴를 볼 수 있는 팀의 멤버만 (2026-12-15 · 메뉴설정에 볼 수 있는 팀이 안 정해졌으면 예전처럼 내 팀 멤버 + 「다른 팀 보기…」 · 헌법 스물넷)
     $('#fixOwner').innerHTML=(cur?'':'<option value="">담당 고르기</option>') + T.names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('') + (cur && !L.includes(cur) ? `<option value="${esc(cur)}">${esc(cur)} (멤버 아님)</option>` : '') + T.more; $('#fixOwner').value=cur; };
   paintOwner(); loadMemberNames().then(()=>{ if(fixId===id && $('#fixOwner').value===fixBase.owner){ paintOwner(); paintFixDiff(); } });
   // 예약 단계 목록은 지금 단계 이름(STAGES)으로 — 예전 목록(예약상담 · 예약접수)엔 가예약 · 예약확정이 없어 그 예약을 고치면 단계가 비던 것 (2026-11-25)

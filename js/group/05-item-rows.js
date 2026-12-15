@@ -32,6 +32,7 @@ document.addEventListener('change', e=>{
   let q=itemQty(old); const st=itemHasStaff(old) ? String(rec[itemStfKey(old)]||'') : '', so=canStu(old) ? itemStu(old) : 0;
   if(nk!==old) clearItem(old);
   if(nk!==old && !numOf(q) && (itemKind(nk)==='sadam' || (itemKind(nk)==='varea' && !/학생|해오름/.test(nk)))){ const n0=numOf(rec.people), rest=n0-areaOthers(rec); q = rest>0 ? String(rest) : n0 ? String(n0) : ''; }   // 관람 · 관람+식사: 기본 = 관람 인원(다른 줄에 넣은 만큼 빼고) 모두 성인 (2026-11-20)
+  if(nk!==old && !numOf(q) && numOf(rec.people) && (itemKind(nk)==='goods' ? isDrinkSrc(nk.slice(2)) : itemKind(nk)==='prog' && isCoupon(nk))) q=String(numOf(rec.people));   // 음료쿠폰: 기본 매수 = 관람 인원 (2026-12-15 운영팀 「다른 식사 상품들과 마찬가지로」 · 고른 그때 한 번 · 인원이 비어 있으면 예전처럼 1)
   if(val.startsWith('mb:') && val.length>3){ rec.mabangMenu=val.slice(3); touched.add('mabangMenu'); mbPayDefault(); }
   const i=itemRows.indexOf(old); if(i>=0) itemRows[i]=nk; else itemRows.push(nk);
   if(nk!==old){ setItemQty(nk, q || (itemKind(nk)==='goods' ? '1' : '')); if(itemHasStaff(nk) && st && !String(rec[itemStfKey(nk)]||'').trim()){ rec[itemStfKey(nk)]=st; touched.add(itemStfKey(nk)); } if(so && canStu(nk)) setItemStu(nk, Math.min(so, numOf(itemQty(nk)))); }

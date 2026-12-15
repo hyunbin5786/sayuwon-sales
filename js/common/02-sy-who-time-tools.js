@@ -51,8 +51,9 @@
   //  한 사람만 고르는 맨 고르기 칸(<select>)도 기본은 내 팀 멤버만 (2026-12-05 · 헌법 스물넷 · 단체 영업 담당 · 품목 담당 · 사고 담당자 · 취소 요청 담당자 …)
   //   teamPick(멤버들, 지금 값) → {names: 내 팀 멤버 + 지금 값(팀 밖이어도 그대로), more: 맨 끝에 붙일 「다른 팀 보기…」 항목 HTML(다른 팀 멤버가 있을 때만)}
   //   「다른 팀 보기…」를 고르면 아래 공통 처리가 그 칸에 나머지 멤버를 더하고 앞에 고른 값으로 되돌림 — 화면의 change 처리에는 가지 않음
-  teamPick: (names, keep) => { const K=SY.names(keep), N=SY.names(names).filter(n=>K.includes(n) || SY.noAdm([n]).length), M=typeof SY_TEAM!=='undefined' ? SY_TEAM.mine(N) : N, L=N.filter(n=>M.includes(n) || K.includes(n));
-    return {names:L, more: L.length<N.length ? `<option value="__allteam" data-all="${SY.esc(JSON.stringify(N))}">다른 팀 보기…</option>` : ''}; },
+  //   teamPick(멤버들, 지금 값, '메뉴 열쇠') (2026-12-15 운영팀 「해당 메뉴를 볼 수 있는 사람만 담당자가 되도록」 · 단체예약 목록의 영업 담당) = 그 메뉴의 「볼 수 있는 팀」 소속만(SY_TEAM.pool · SY.whoBtn 의 team 과 같은 기준) · 이때는 「다른 팀 보기…」 없음 · 지금 값은 팀 밖이어도 그대로 · 그 메뉴에 볼 수 있는 팀이 안 정해졌으면(모두) 열쇠 없이 부른 것과 같음
+  teamPick: (names, keep, key) => { const K=SY.names(keep), N=SY.names(names).filter(n=>K.includes(n) || SY.noAdm([n]).length), T=typeof SY_TEAM!=='undefined' ? SY_TEAM : null, strict=!!(T && key && T.need(key).length), M=!T ? N : strict ? T.pool(N, key) : T.mine(N), L=N.filter(n=>M.includes(n) || K.includes(n));
+    return {names:L, more: !strict && L.length<N.length ? `<option value="__allteam" data-all="${SY.esc(JSON.stringify(N))}">다른 팀 보기…</option>` : ''}; },
   // 과업 알림 시각 (2026-12-01 · 2026-12-02 마감 날짜 칸에 합침 — 따로 있던 「시각」 단추는 없앰 · 아래 「마감 날짜 + 알림 시각 고르기」 — 날짜 칸을 누르면 직접 그린 달력 + 시각)
   //  timeAttrs(시각, 이름) = 마감 날짜 칸(.dpick)에 붙일 것 → 날짜를 고르면 시각 고르기가 뜸 · 그 '이름'(data-…)이 'sy-time' 이벤트의 ds 로 감
   //  timeBtn(시각, 이름) = 시각이 있을 때만 날짜 칸 옆 「14:30」(누르면 바꾸기 · 빼기) · label 을 주면 늘 보임(날짜 칸이 없는 반복 업무의 「12/1(화) 오늘」 글자)
