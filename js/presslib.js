@@ -72,9 +72,9 @@ const SY_PRESS = (function(){
     return [...by.values()].map(o=>({...o, m:o.m||host(o.u), whoT:o.who.length ? o.who.map(w=>w.name||w.media).join(', ') : (o.by||'')}))
       .sort((a,b)=>String(b.d).localeCompare(String(a.d)) || a.t.localeCompare(b.t)); }
   //  새 사유원 기사 후보 받기 (예전 서버면 null) · 오늘 아직 안 찾았으면(stale) 서버가 찾게 한 번 부르고 끝나면 after() — 예전에 기자 리스트의 「새 기사」 창이 하던 것
-  let scanning=false;
+  let scanning=false, tried=false;   // tried = 이 화면에서 저절로 찾기를 이미 한 번 함 — 찾기가 실패해 stale 이 남아도 다시 부르지 않음(끝없이 되풀이되던 것 · 2026-12-15)
   async function news(){ try{ return await SY.call({action:'pressNews', all:1}); }catch(_){ return null; } }
-  function scan(j, after, force){ if(scanning || !j || (!force && !j.stale)) return false; scanning=true;
+  function scan(j, after, force){ if(scanning || !j || (!force && (!j.stale || tried))) return false; scanning=true; if(!force) tried=true;
     SY.call(force ? {action:'pressNewsScan', force:1} : {action:'pressNewsScan'}).then(r=>{ scanning=false; if(after) after(r); }, ()=>{ scanning=false; if(after) after(null); }); return true; }
   return Object.freeze({BEATS, beatsOf, index, guess, beatOf, catOf, waiting, mNorm, news, scan, merge});
 })();
