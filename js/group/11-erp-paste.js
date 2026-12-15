@@ -94,7 +94,7 @@ function renderErp(){
   const c=erpCheck(), r=resTotals(), ok=(a,b)=>Math.abs((a||0)-(b||0))<1;
   const mark = (a,b) => r ? `<td class="ck ${ok(a,b)?'ok':'bad'}">${ok(a,b)?'✓ 같음':`✗ ${won(Math.abs((a||0)-(b||0)))} 차이`}</td>` : '<td></td>';
   const cell = v => `<td class="tot">${v==null?'-':won(v)}</td>`;
-  box.innerHTML = `<div class="psec-t">전산 내역 합계 (${erpList.length}건${miss.length?` + 전산에 없는 ${miss.length}건`:''} · 상품별은 위 예약 내역 줄에) <button type="button" class="btn sm" id="erpRepaste" style="margin-left:6px" title="사유원 전산의 상품 정보를 다시 복사해 붙여넣기">전산 내역 다시 붙여넣기</button></div>`
+  box.innerHTML = ``   // 「전산 내역 합계 (n건 · …) 전산 내역 다시 붙여넣기」 제목 줄은 없앰 — 표만 (2026-12-15 운영팀 · 붙여넣기는 예약 내역 제목 줄의 단추)
     + (missRows ? `<table class="ptable sel"><tbody>${missRows}</tbody></table>` : '')
     + `<table class="ptable erp-cmp"><thead><tr><th></th><th>예약 내용</th><th>전산</th><th></th></tr></thead><tbody>`
     + `<tr class="sum"><td>총 금액</td>${cell(r&&r.tot)}${cell(t0.tot)}${mark(r&&r.tot, t0.tot)}</tr>`
@@ -115,7 +115,7 @@ function resTotals(){
   const es=etcSplit(rec); tot-=es.tx+es.tf; saw-=es.tf; shilla-=es.tx; disc+=es.tx+es.tf;
   return {tot, saw, shilla, disc};
 }
-document.addEventListener('click', e=>{ if(e.target.id==='erpRepaste') $('#erpPasteBtn').click(); });
+// (예전 「전산 내역 다시 붙여넣기」 단추 #erpRepaste 는 2026-12-15 없앰)
 // 전산 내역 → 예약 내용 칸: 관람 · 관람+사담 · 몽몽마방 메뉴 · 프로그램 · 굿즈 · 방문일 · 인원 · 기타 할인 · 특별 할인
 function erpFields(list){
   const o={}, goods=[], views=[], unknown=[], sp={}; let view=0, etc=0, etcTo='';

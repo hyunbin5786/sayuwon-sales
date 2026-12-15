@@ -181,7 +181,7 @@ async function save(opt){
   if(editingId && taskSync()) renderTasks();   // 그사이 다른 사람이 체크한 과업을 먼저 받음 — 예전 상태로 덮지 않게 (2026-12-01)
   // 저장할 때 겹침 확인 (2026-12-10 · 18-merge.js): 그사이 남이 저장한 것을 칸마다 합침 · 같은 칸이 겹치면 고르는 창(닫으면 저장 안 함) · 자동 저장은 겹친 칸(skip)만 그쪽 값 그대로 두고 나머지를 저장
   let skip=[]; if(editingId){ const g=await mergeGate(auto); if(g===false) return; skip=g; if(saving) return save(opt); }
-  if(!rec.owner) rec.owner=savedOwner();
+  if(!rec.owner) rec.owner=ownerDefault(); if(rec.owner && SY_TEAM.isAdmin(null, rec.owner)) rec.owner=''; if(typeof ownPickMine!=='undefined') ownPickMine=true;   // 관리자 계정은 영업 담당이 되지 않음 (2026-12-15)
   let swap=null; if(skip.length){ swap={rec, tasks, erpList}; rec={...rec}; tasks=tkCopy(tasks); erpList=tkCopy(erpList); skip.forEach(k=>{ const h=confHold.get(k); if(h) mergeApply(k, h.T); }); }
   const wasSaved=!!editingId, now=new Date().toISOString(), cur=snap(), me=savedOwner()||rec.owner||'', prevBase=baseSnap ? {...baseSnap} : null;
   // 이 세션의 줄(열려 있는 줄)에 이어 적기
@@ -227,6 +227,10 @@ window.addEventListener('beforeunload', e=>{ if(isDirty()){ e.preventDefault(); 
 document.addEventListener('visibilitychange', ()=>{ if(document.hidden && isDirty() && canSave()) save({auto:true}); });   // 다른 창으로 가면 바로 자동 저장
 let leaveNext=null;
 function guardLeave(fn){
+  if(typeof needOwnerPick==='function' && needOwnerPick()){ askOwnerPick(()=>guardLeave0(fn)); return; }   // 관리자가 만든 예약: 떠나기 전에 영업 담당 지정 (2026-12-15 · 15-lock-popups.js)
+  guardLeave0(fn);
+}
+function guardLeave0(fn){
   if(!isDirty()){ fn(); return; }
   leaveNext=fn;
   $('#leaveList').innerHTML = diffSnap(refSnap(), snap()).slice(0,12).map(s=>`<li>${esc(s)}</li>`).join('');
@@ -235,7 +239,7 @@ function guardLeave(fn){
   $('#leaveModal').hidden=false; setTimeout(()=>($('#leaveSave').hidden?$('#leaveCancel'):$('#leaveSave')).focus(),0);
 }
 const closeLeave = () => { $('#leaveModal').hidden=true; };
-$('#leaveCancel').onclick=()=>{ leaveNext=null; closeLeave(); };
+$('#leaveCancel').onclick=()=>{ leaveNext=null; closeLeave(); if(typeof ownPickSkip!=='undefined') ownPickSkip=false; };   // 머무르면 다음에 떠날 때 담당을 다시 물음
 $('#leaveDiscard').onclick=()=>{ const f=leaveNext; leaveNext=null; closeLeave(); clearTimeout(autoT); baseSnap=snap(); emptySnap=baseSnap; f&&f(); };   // 버리고 이동
 $('#leaveSave').onclick=async()=>{ const f=leaveNext; leaveNext=null; closeLeave(); await save(); if(!isDirty()) f&&f(); };
 $('#leaveModal').addEventListener('click', e=>{ if(e.target.id==='leaveModal') $('#leaveCancel').click(); });

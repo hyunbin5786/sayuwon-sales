@@ -250,10 +250,12 @@ function mergePriceLayout(){
   const dp=$('#dayPanel'), box=$('#itemsBox'); if(!dp || !box || $('#priceWrap')) return;
   const w=document.createElement('div'); w.id='priceWrap'; w.className='price-panel price-wrap';
   ['.disc-box','#selTitle','#priceBox','#erpBox','#priceAll','#priceSrc'].forEach(s=>{ const el=dp.querySelector(s); if(el) w.appendChild(el); });
-  const btns=$('#erpPasteBtn')?.parentElement; if(btns) w.insertBefore(btns, $('#erpBox'));
+  const pb=$('#erpPasteBtn'), btns=pb?.parentElement; if(btns) btns.remove();
   box.after(w);
   $('#selTitle').textContent='할인 · 합계';
-  const ph=$('#priceHint'); if(ph) box.closest('.grp')?.querySelector('.grp-t')?.appendChild(ph);   // "11/27(금) → 평일 가격"
+  // 예약 내역 제목 줄 오른쪽: "11/27(금) → 평일 가격"(전산을 붙여 넣었으면 「전산 내역 기준」) + 「전산 내역 붙여넣기」 (2026-12-15 운영팀 · 예전엔 할인 · 합계 아래 줄)
+  const ph=$('#priceHint'), gt=box.closest('.grp')?.querySelector('.grp-t');
+  if(gt){ const r=document.createElement('span'); r.className='grp-t-r'; if(ph) r.appendChild(ph); if(pb){ pb.classList.add('sm'); r.appendChild(pb); } gt.appendChild(r); }
   dp.querySelector('h2').innerHTML='예약 현황';
   dp.querySelector('h2').insertAdjacentHTML('afterend','<div class="dayinfo day-all" id="dayAll"></div>');
   const info=$('#itemsInfo'); if(info) dp.appendChild(info);
