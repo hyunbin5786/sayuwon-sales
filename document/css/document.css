@@ -39,7 +39,7 @@ header.top{display:flex; align-items:flex-end; justify-content:space-between; ga
 .chip.steel{background:var(--steel-soft); color:var(--steel); border-color:color-mix(in srgb, var(--steel) 25%, transparent)}
 
 .app{display:grid; grid-template-columns:minmax(330px,430px) minmax(0,1fr); gap:26px; align-items:start}
-@media (max-width:980px){ .app{grid-template-columns:1fr} }
+@media (max-width:980px){ .app{grid-template-columns:minmax(0,1fr)} }
 
 /* ---------- editor ---------- */
 .panel{background:var(--card); border:1px solid var(--line); border-radius:var(--r-10); overflow:hidden}
@@ -296,10 +296,21 @@ header.top{display:flex; align-items:flex-end; justify-content:space-between; ga
 .btn.danger:hover{border-color:var(--red)}
 #fakepanel{margin-top:16px}
 .swapcard{border:1px solid var(--line); border-radius:var(--r-9); padding:10px 12px; background:var(--card-2); display:flex; flex-direction:column; gap:8px}
-.swaphead{display:flex; justify-content:space-between; gap:8px; font-size:var(--fs-13); font-variant-numeric:tabular-nums}
+.swaphead{display:flex; align-items:center; gap:8px; font-size:var(--fs-13); font-variant-numeric:tabular-nums}
+.swaphead > b{flex:1; min-width:0}
+.swaphead > .sy-drag{margin:-4px 0 -4px -6px}
 .swaphead .amt{color:var(--muted); white-space:nowrap}
-.swapline{display:grid; grid-template-columns:minmax(0,1fr) 64px 92px 30px; gap:6px; align-items:center}
-#fakeorder:not(:empty){margin-top:14px; padding-top:12px; border-top:1px solid var(--line)}
+.swaplines{display:flex; flex-direction:column; gap:8px}
+.swapline{display:grid; grid-template-columns:auto minmax(0,1fr) 64px 92px 30px; gap:6px; align-items:center}
+.swapline > .sy-drag{margin-left:-6px}
+.swapline > .sy-drag.off{visibility:hidden}
+@media (max-width:700px){   /* 휴대폰: 바꾼 품목 줄의 금액은 아래 줄로 (고르기 칸이 좁아지지 않게) · 카드 제목의 금액도 아래 줄로 */
+  .swapline{grid-template-columns:auto minmax(0,1fr) 64px 30px}
+  .swapline > .lamt{grid-column:2 / 4; grid-row:2; margin-top:-2px}
+  .swaphead{flex-wrap:wrap}
+  .swaphead > b{flex-basis:calc(100% - 40px)}
+  .swaphead .amt{margin-left:auto}
+}
 .ordhead{font-size:var(--fs-13); font-weight:600; margin-bottom:8px}
 .ordhead .small{font-weight:400; color:var(--muted); margin-left:6px; font-size:var(--fs-11-5)}
 .ordform{font-size:var(--fs-11-5); color:var(--muted); margin:8px 0 4px}

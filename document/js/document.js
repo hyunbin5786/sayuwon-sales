@@ -648,14 +648,32 @@
     if(fr != null){ cp.rate = fr; cp.note = autoNote(fr); }
     return cp;
   }
+  // 외부용 줄 열쇠 (외부용 순서 state.fakeOrder 가 이 열쇠로 기억됨): 합쳐지는 줄 = "m:" + 품목 · 발급처 · 단가 · 이름 / 그 밖 = "r:" + 행 key
+  // 같은 품목 · 같은 단가 · 같은 발급처면 한 줄로 합쳐 수량만 더한다
+  function fakeMergeKey(x){ return x.pid + "|" + formOf(x) + "|" + (Number(x.price) || 0) + "|" + (x.name || ""); }
+  // 할인 없는 기존 품목은 바꾼 품목과 합칠 수 있도록
+  function fakeCanMerge(r, cp){ return !isViewRow(r) && !Number(cp.rate) && r.pid && r.pid.indexOf("etc_") !== 0; }
+  // 바꾼 품목 한 줄 → 외부용 줄 (정가 그대로)
+  function swapOutRow(r, l, i){
+    var p = product(l.pid);
+    return { key: r.key + "-" + i, pid: p.id, name: p.name, qty: Number(l.qty) || 0, price: Number(p.price) || 0,
+             rate: 0, note: "", form: r.form, disc: false };
+  }
+  function isFakeDiscRow(r){ var ls = state.swaps[r.key]; return r.isDiscount || (!isViewRow(r) && (Number(r.price) || 0) < 0 && !(ls && ls.length)); }
+  // 그 행이 외부용 문서에 내는 줄의 열쇠들 (할인 줄은 없음 · 바꾼 행은 바꾼 품목마다 하나 · 같은 품목은 같은 열쇠)
+  function rowOutKeys(r){
+    var ls = state.swaps[r.key];
+    if(isFakeDiscRow(r)) return [];
+    if(isViewRow(r) || !ls || !ls.length){ var cp = fakeCopy(r); return [fakeCanMerge(r, cp) ? "m:" + fakeMergeKey(cp) : "r:" + r.key]; }
+    return ls.map(function(l, i){ return "m:" + fakeMergeKey(swapOutRow(r, l, i)); });
+  }
   // 내부용 행 → 외부용 행. 관람은 그대로, 바꾼 품목은 정가로 넣고 늘어난 금액은 양식별 '할인' 한 줄로
   function fakeRows(){
     // pre: 예약에서 이미 받은 금액 할인(기타할인 등). 외부용에서는 늘어난 금액과 합쳐 '할인' 한 줄로
     var out = [], diff = { sayuwon:0, shilla:0 }, pre = { sayuwon:0, shilla:0 }, same = {};
     // 같은 품목 · 같은 단가 · 같은 발급처면 한 줄로 합쳐 수량만 더한다
-    function mergeKey(x){ return x.pid + "|" + formOf(x) + "|" + (Number(x.price) || 0) + "|" + (x.name || ""); }
     function pushMerged(x){
-      var k = mergeKey(x);
+      var k = fakeMergeKey(x);
       if(same[k]){ same[k].qty = (Number(same[k].qty) || 0) + (Number(x.qty) || 0); return; }
       x.ok = "m:" + k;   // 외부용 순서를 기억할 때 쓰는 열쇠
       same[k] = x; out.push(x);
@@ -663,20 +681,18 @@
     state.rows.forEach(function(r){
       var lines = state.swaps[r.key];
       // 할인 줄(예약의 금액 할인 · 직접 넣은 마이너스 줄)은 외부용에서 늘어난 금액과 합쳐 '할인' 한 줄로. 비고(내부용 메모)는 외부용에 안 나옴
-      if(r.isDiscount || (!isViewRow(r) && (Number(r.price) || 0) < 0 && !(lines && lines.length))){ pre[formOf(r)] -= amount(r); return; }
+      if(isFakeDiscRow(r)){ pre[formOf(r)] -= amount(r); return; }
       if(isViewRow(r) || !lines || !lines.length){
         var cp = fakeCopy(r);
         // 외부용에서만 수량(인원수) · 할인율을 바꿨으면, 달라진 금액은 할인 한 줄에서 맞춘다
         if(fakeQtyOf(r) != null || fakeRateOf(r) != null){ addDiff(diff, cp, 1); addDiff(diff, r, -1); }
         // 할인 없는 기존 품목은 바꾼 품목과 합칠 수 있도록 복사해서 넣는다
-        if(!isViewRow(r) && !Number(cp.rate) && r.pid && r.pid.indexOf("etc_") !== 0) pushMerged(cp);
+        if(fakeCanMerge(r, cp)) pushMerged(cp);
         else out.push(Object.assign(cp, { ok: "r:" + r.key }));
         return;
       }
       lines.forEach(function(l, i){
-        var p = product(l.pid);
-        var nr = { key: r.key + "-" + i, pid: p.id, name: p.name, qty: Number(l.qty) || 0, price: Number(p.price) || 0,
-                   rate: 0, note: "", form: r.form, disc: false };
+        var nr = swapOutRow(r, l, i);
         addDiff(diff, nr, 1);   // 과세 · 비과세로 나뉘는 품목은 양식별로 나눠 셈
         pushMerged(nr);
       });
@@ -786,11 +802,13 @@
   }
 
   // ---------- 외부용 품목 바꾸기 패널 ----------
-  function swapLineHTML(l, i){
+  // drag: 이 행의 바꾼 품목이 둘 이상이면 손잡이 (외부용 문서에 나올 순서 · 2026-12-15)
+  function swapLineHTML(r, l, i, drag){
     var opts = swapOptions().map(function(p){
       return '<option value="' + esc(p.id) + '"' + (p.id === l.pid ? ' selected' : '') + '>' + esc(p.src) + ' · ' + won(p.price) + '원</option>';
     }).join("");
-    return '<div class="swapline" data-i="' + i + '">' +
+    return '<div class="swapline" data-i="' + i + '"">' +
+      (drag ? SY.dragHandle() : '<span class="sy-drag off" aria-hidden="true"></span>') +
       '<select data-sw="pid">' + opts + '</select>' +
       '<input type="number" min="1" step="1" inputmode="numeric" data-sw="qty"' + (l.fixed ? ' class="fixed"' : '') + ' value="' + (l.qty || "") + '"' +
         (isFinite(maxQtyOf(l.pid)) ? ' max="' + maxQtyOf(l.pid) + '" title="최대 ' + maxQtyOf(l.pid) + '개"' : '') + ' aria-label="수량">' +
@@ -818,20 +836,69 @@
     if(fakeQtyOf(r) == null && fakeRateOf(r) == null) return '';
     return '<span title="' + won(cp.qty) + ' × ' + won(discPrice(cp)) + '원">' + won(amount(cp)) + '원</span>';
   }
+  // 외부용 품목 순서 (2026-12-15 운영팀 「외부용 품목 바꾸기 칸에서 바로 한꺼번에」 · 예전 따로 있던 「외부용 품목 순서」 칸을 없앰)
+  //  카드(내부용 품목 한 줄)를 끌면 외부용 문서에서 그 품목(바꾼 품목들)의 자리가 · 카드 안의 바꾼 품목을 끌면 그 품목들끼리의 순서가 바뀜
+  //  저장은 예전과 같은 state.fakeOrder (외부용 줄 열쇠 목록 · fakeRows 가 그 순서로 냄 · 비어 있으면 내부용 순서 그대로)
+  function ordIndex(ord, k){ var j = ord.indexOf(k); return j < 0 ? Infinity : j; }
+  // 카드 순서: 그 행이 내는 줄 가운데 맨 앞 줄의 자리 (정한 적 없는 행은 뒤에 · 같으면 내부용 순서)
+  function fakeCardRows(){
+    var ord = state.fakeOrder || [];
+    return state.rows.map(function(r, i){
+      var k = Infinity; rowOutKeys(r).forEach(function(x){ k = Math.min(k, ordIndex(ord, x)); });
+      return { r: r, i: i, k: k };
+    }).sort(function(a, b){ return a.k - b.k || a.i - b.i; }).map(function(o){ return o.r; });
+  }
+  // 카드 안 바꾼 품목의 보이는 순서 (data-i 는 state.swaps 의 자리 그대로 — 자동 수량 셈이 바뀌지 않게 배열은 건드리지 않음)
+  function fakeLineOrder(r){
+    var ord = state.fakeOrder || [], ls = state.swaps[r.key] || [];
+    return ls.map(function(l, i){ return { l: l, i: i, k: ordIndex(ord, "m:" + fakeMergeKey(swapOutRow(r, l, i))) }; })
+      .sort(function(a, b){ return a.k - b.k || a.i - b.i; });
+  }
+  // 지금 칸에 보이는 순서를 떠 둠 (바꾼 품목은 줄 자체를 기억 — 빼거나 더해 자리 번호가 바뀌어도 따라가게)
+  function snapFakePanel(){
+    return [].map.call(document.querySelectorAll("#swaplist > .swapcard"), function(card){
+      var key = card.getAttribute("data-key"), ls = state.swaps[key] || [];
+      return { key: key, lines: [].map.call(card.querySelectorAll(".swapline"), function(el){ return ls[Number(el.getAttribute("data-i"))]; }) };
+    });
+  }
+  // 떠 둔 순서(와 지금 품목)로 외부용 순서를 다시 적음 · 칸에 없던 행 · 새로 더한 품목은 그 뒤에
+  function fakeOrderFrom(snap){
+    var keys = [], seen = {};
+    function add(k){ if(!seen[k]){ seen[k] = true; keys.push(k); } }
+    function addRow(r, shown){
+      var ls = state.swaps[r.key] || [];
+      if(isViewRow(r) || !ls.length){ rowOutKeys(r).forEach(add); return; }
+      var order = (shown || []).filter(function(l){ return ls.indexOf(l) >= 0; });
+      ls.forEach(function(l){ if(order.indexOf(l) < 0) order.push(l); });
+      order.forEach(function(l){ add("m:" + fakeMergeKey(swapOutRow(r, l, ls.indexOf(l)))); });
+    }
+    var done = {};
+    snap.forEach(function(c){
+      var r = state.rows.filter(function(x){ return String(x.key) === c.key; })[0];
+      if(r){ done[c.key] = true; addRow(r, c.lines); }
+    });
+    state.rows.forEach(function(r){ if(!done[String(r.key)]) addRow(r); });
+    return keys;
+  }
+  // 칸에서 품목 · 수량 · 할인율을 고칠 때: 외부용 순서를 정해 둔 문서면 지금 보이는 순서를 지킴 (새 줄 열쇠가 맨 뒤로 밀리지 않게)
+  function keepFakeOrder(snap){ if((state.fakeOrder || []).length) state.fakeOrder = fakeOrderFrom(snap); }
+
   function renderFakePanel(){
     var panel = document.getElementById("fakepanel");
     panel.hidden = state.docUse !== "fake";
     if(panel.hidden) return;
     var list = document.getElementById("swaplist");
     if(!state.rows.length){ list.innerHTML = '<div class="swaplock">예약 정보를 먼저 채워 주세요.</div>'; renderSwapSum(); return; }
-    list.innerHTML = state.rows.map(function(r){
-      var head = '<div class="swaphead"><b>' + esc(r.name || "(품명 없음)") + '</b><span class="amt">' +
+    var cards = fakeCardRows().filter(function(r){ return !(r.isDiscount || isDiscRow(r)); });   // 할인 줄은 바꾸지 않음 (외부용에서는 할인 한 줄에 합쳐짐)
+    var many = cards.length > 1;
+    list.innerHTML = cards.map(function(r){
+      var head = '<div class="swaphead">' + (many ? SY.dragHandle() : '') + '<b>' + esc(r.name || "(품명 없음)") + '</b><span class="amt">' +
         won(r.qty) + ' × ' + won(discPrice(r)) + ' = ' + won(amount(r)) + '원</span></div>';
-      if(r.isDiscount || isDiscRow(r)) return '';   // 할인 줄은 바꾸지 않음 (외부용에서는 할인 한 줄에 합쳐짐)
       if(isViewRow(r)) return '<div class="swapcard" data-key="' + r.key + '">' + head + fakeQtyHTML(r) + '</div>';   // 관람 안내 글은 「외부용 품목 바꾸기」 ⓘ 설명으로 (2026-12-03)
       var lines = state.swaps[r.key] || [];
       return '<div class="swapcard" data-key="' + r.key + '">' + head +
-        (lines.length ? lines.map(swapLineHTML).join("") : fakeQtyHTML(r) + '<div class="swaplock">품목은 그대로 사용</div>') +
+        (lines.length ? '<div class="swaplines">' + fakeLineOrder(r).map(function(o){ return swapLineHTML(r, o.l, o.i, lines.length > 1); }).join("") + '</div>'
+                      : fakeQtyHTML(r) + '<div class="swaplock">품목은 그대로 사용</div>') +
         '<div><button class="btn small" type="button" data-sw="add">' + (lines.length ? '+ 품목 더하기' : '바꿀 품목 고르기') + '</button></div>' +
       '</div>';
     }).join("");
@@ -848,8 +915,10 @@
     var b = e.target.closest("[data-sugg]"); if(!b) return;
     var key = b.getAttribute("data-row");
     var r = state.rows.filter(function(x){ return String(x.key) === key; })[0]; if(!r) return;
+    var snap = snapFakePanel();
     (state.swaps[r.key] = state.swaps[r.key] || []).push({ pid: b.getAttribute("data-pid"), qty: 1 });
     optimizeForm(b.getAttribute("data-sugg"));
+    keepFakeOrder(snap);
     renderFakePanel(); renderDoc();
   });
   function renderSwapSum(){
@@ -868,7 +937,6 @@
       }).join("");
     });
     document.getElementById("swapsum").innerHTML = html;
-    renderFakeOrder();
   }
 
   // ---------- 품목 순서 (내부용 · 외부용) ----------
@@ -901,17 +969,6 @@
   }
   function boxKeys(box){ return [].map.call(box.querySelectorAll(".orditem"), function(el){ return el.getAttribute("data-k"); }); }
 
-  // 외부용: 외부용 문서에만 적용 (state.fakeOrder)
-  function renderFakeOrder(){
-    var box = document.getElementById("fakeorder");
-    if(ordDragging()) return;   // 끄는 중에는 다시 그리지 않음
-    if(state.docUse !== "fake" || !state.rows.length){ box.innerHTML = ""; return; }
-    box.innerHTML = withRows(fakeRows(), function(){ return orderHTML("외부용 품목 순서", orderGroups(function(r){ return r.ok; })); });
-  }
-  function saveFakeOrder(box){
-    state.fakeOrder = boxKeys(box);
-    renderFakeOrder(); renderDoc();
-  }
   // 내부용: 품목(state.rows) 순서 자체를 바꾼다 (외부용은 따로 정하지 않았으면 이 순서를 따름)
   function renderRealOrder(){
     var box = document.getElementById("realorder");
@@ -936,7 +993,12 @@
     // 끌기: 공통 모듈 SY.sortable (../js/common.js · 2026-12-05 헌법 스물셋 — 끄는 줄이 떠서 따라오고 놓일 자리가 보임 · 마우스 · 터치 · 끝 가까이 저절로 스크롤)
     SY.sortable(box, { item: ".orditem", onEnd: function(){ save(box); } });
   }
-  setupOrderBox(document.getElementById("fakeorder"), saveFakeOrder);
+  // 외부용 순서: 「외부용 품목 바꾸기」 칸의 카드 · 바꾼 품목을 끌어서 (공통 모듈 SY.sortable · 2026-12-15) — 카드는 #swaplist 에서, 바꾼 품목은 카드 안(.swaplines)에서만
+  (function(){
+    function saveDom(){ state.fakeOrder = fakeOrderFrom(snapFakePanel()); renderFakePanel(); renderDoc(); }
+    SY.sortable(document.getElementById("swaplist"), { item: ".swapcard", handle: ".swaphead > .sy-drag", onEnd: saveDom });
+    SY.sortable(document.getElementById("fakepanel"), { item: ".swapline", handle: ".swapline > .sy-drag", onEnd: saveDom });
+  })();
   setupOrderBox(document.getElementById("realorder"), saveRealOrder);
 
 
@@ -952,25 +1014,29 @@
     list.addEventListener("click", function(e){
       var b = e.target.closest("[data-sw]"); if(!b || b.tagName !== "BUTTON") return;
       var c = ctx(b); if(!c.r) return;
+      var snap = snapFakePanel();
       var lines = state.swaps[c.r.key] = state.swaps[c.r.key] || [];
       if(b.getAttribute("data-sw") === "add") lines.push({ pid: swapOptions()[0].id, qty: 1 });
       else lines.splice(c.i, 1);
       optimizeForm(formOf(c.r));
+      keepFakeOrder(snap);
       renderFakePanel(); renderDoc();
     });
     list.addEventListener("change", function(e){
       var sw = e.target.getAttribute("data-sw");
       if(sw !== "pid" && sw !== "qty") return;
-      var c = ctx(e.target), lines = state.swaps[c.r.key], l = lines[c.i];
+      var c = ctx(e.target), lines = state.swaps[c.r.key], l = lines[c.i], snap = snapFakePanel();
       if(sw === "pid"){ l.pid = e.target.value; l.fixed = false; }   // 품목을 바꾸면 그 줄은 다시 자동
       // 수량을 직접 고치면 그 줄은 고정하고 나머지를 다시 맞춘다. 비우면 자동으로 돌아감
       else l.fixed = e.target.value !== "";
       optimizeForm(formOf(c.r));
+      keepFakeOrder(snap);
       renderFakePanel(); renderDoc();
     });
     list.addEventListener("input", function(e){
       if(e.target.hasAttribute("data-fq") || e.target.hasAttribute("data-fr")){
         var cr = ctx(e.target).r; if(!cr) return;
+        var snap = snapFakePanel();
         if(e.target.hasAttribute("data-fq")){
           state.fakeQty = state.fakeQty || {};
           if(e.target.value === "") delete state.fakeQty[cr.key]; else state.fakeQty[cr.key] = Math.max(0, Math.floor(Number(e.target.value) || 0));
@@ -981,6 +1047,7 @@
           e.target.classList.toggle("fixed", fakeRateOf(cr) != null);
         }
         e.target.closest(".swapcard").querySelector("[data-fqamt]").innerHTML = fakeLineAmt(cr);
+        keepFakeOrder(snap);   // 할인율을 정하면 그 줄은 합쳐지지 않는 줄이 되어 열쇠가 바뀜 — 자리는 그대로
         renderSwapSum(); renderDoc();
         return;
       }

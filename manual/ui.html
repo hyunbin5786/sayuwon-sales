@@ -11,12 +11,6 @@
 .uiw .ui-fm.b{background:var(--blue-94);color:var(--blue-38)}
 .uiw .ui-fm.a{background:var(--amber-soft);color:var(--orange-36)}
 .uiw .ui-plus{display:flex;align-items:center;font:700 var(--fs-20) var(--sans);color:var(--muted)}
-/* 한눈에 */
-.uiw .ui-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
-.uiw .ui-chips button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:var(--r-pill);padding:3px 11px;font:500 var(--fs-13) var(--sans);cursor:pointer}
-.uiw .ui-chips button:hover{border-color:var(--pine);color:var(--pine)}
-.uiw .ui-chips em{font-style:normal;color:var(--muted);font-size:var(--fs-11-5);margin-left:3px}
-.uiw .ui-chips .ui-cat{border:0;background:none;color:var(--muted);font-weight:700;cursor:default;padding-left:0}
 /* 카드 */
 .uiw .ui-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin:12px 0 6px}
 .uiw .ui-c{border:1px solid var(--line);border-radius:var(--r-12);background:var(--card);overflow:hidden;display:flex;flex-direction:column;scroll-margin-top:12px}
@@ -199,7 +193,6 @@
 @keyframes ui-spin{to{transform:rotate(360deg)}}
 /* ── 2026-12-15 더한 용어 ── */
 .uiw .ui-c{content-visibility:auto;contain-intrinsic-size:auto 330px}
-.uiw .ui-chips .ui-cat{min-width:5.5em;text-align:left}
 .uiw .ui-pad{padding:12px}
 .uiw .ui-mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;height:100%;padding:10px;box-sizing:border-box}
 .uiw .ui-col{display:flex;flex-direction:column;gap:6px;padding:14px 16px}
@@ -498,38 +491,6 @@
 </div>
 <p class="ui-src">참고한 자료: 유튜브 <a href="https://www.youtube.com/watch?v=mlhKEy-2bgI" target="_blank" rel="noopener">「바이브코더가 반드시 알아야 할 필수 용어 24가지」 (코드깎는노인)</a> · 브런치 <a href="https://brunch.co.kr/@lovelylucia/153" target="_blank" rel="noopener">「두고두고 써먹는 UI 용어집」</a> · 구글 머티리얼 디자인 · 애플 디자인 가이드의 부품 이름 — 설명과 그림은 우리 말 · 우리 시스템 모양으로 새로 씀</p>
 
-<div class="ui-chips">
-  <button type="button" class="ui-cat" tabindex="-1">뼈대</button>
-  <button type="button" data-manjump="ui-hero">히어로<em>Hero</em></button><button type="button" data-manjump="ui-resp">반응형<em>Responsive</em></button><button type="button" data-manjump="ui-card">카드<em>Card</em></button><button type="button" data-manjump="ui-bento">벤토<em>Bento</em></button><button type="button" data-manjump="ui-side">사이드바<em>Sidebar</em></button><button type="button" data-manjump="ui-sticky">스티키 헤더<em>Sticky</em></button><button type="button" data-manjump="ui-split">스플릿<em>Split</em></button><button type="button" data-manjump="ui-splash">스플래시<em>Splash</em></button>
-</div>
-<div class="ui-chips">
-  <button type="button" class="ui-cat" tabindex="-1">입력</button>
-  <button type="button" data-manjump="ui-field">입력 칸<em>Text Field</em></button><button type="button" data-manjump="ui-label">레이블<em>Label</em></button><button type="button" data-manjump="ui-ph">플레이스홀더<em>Placeholder</em></button><button type="button" data-manjump="ui-helper">헬퍼 텍스트<em>Helper</em></button><button type="button" data-manjump="ui-err">에러 메시지<em>Validation</em></button><button type="button" data-manjump="ui-search">검색창<em>Search</em></button><button type="button" data-manjump="ui-auto">자동완성<em>Autocomplete</em></button><button type="button" data-manjump="ui-combo">콤보박스<em>ComboBox</em></button><button type="button" data-manjump="ui-ta">텍스트 영역<em>Textarea</em></button><button type="button" data-manjump="ui-num">스피너 컨트롤<em>Number</em></button><button type="button" data-manjump="ui-date">데이트 피커<em>Date Picker</em></button><button type="button" data-manjump="ui-time">타임 피커<em>Time Picker</em></button><button type="button" data-manjump="ui-upload">파일 업로드<em>Upload</em></button>
-</div>
-<div class="ui-chips">
-  <button type="button" class="ui-cat" tabindex="-1">고르기 · 누르기</button>
-  <button type="button" data-manjump="ui-btn">버튼<em>Button</em></button><button type="button" data-manjump="ui-icbtn">아이콘 버튼<em>Icon Button</em></button><button type="button" data-manjump="ui-fab">플로팅 버튼<em>FAB</em></button><button type="button" data-manjump="ui-dd">드롭다운<em>Dropdown</em></button><button type="button" data-manjump="ui-check">체크박스<em>Checkbox</em></button><button type="button" data-manjump="ui-radio">라디오 버튼<em>Radio</em></button><button type="button" data-manjump="ui-toggle">토글 스위치<em>Toggle</em></button><button type="button" data-manjump="ui-chip">칩<em>Chip</em></button><button type="button" data-manjump="ui-seg">세그먼트<em>Segmented</em></button><button type="button" data-manjump="ui-slider">슬라이더<em>Slider</em></button><button type="button" data-manjump="ui-ctx">컨텍스트 메뉴<em>Context Menu</em></button>
-</div>
-<div class="ui-chips">
-  <button type="button" class="ui-cat" tabindex="-1">창 · 겹쳐 뜨는 것</button>
-  <button type="button" data-manjump="ui-modal">모달<em>Modal</em></button><button type="button" data-manjump="ui-confirm">확인 창<em>Confirm</em></button><button type="button" data-manjump="ui-drawer">드로어<em>Drawer</em></button><button type="button" data-manjump="ui-sheet">바텀 시트<em>Bottom Sheet</em></button><button type="button" data-manjump="ui-scrim">스크림 · 딤<em>Scrim</em></button><button type="button" data-manjump="ui-pop">팝오버<em>Popover</em></button><button type="button" data-manjump="ui-tip">툴팁<em>Tooltip</em></button>
-</div>
-<div class="ui-chips">
-  <button type="button" class="ui-cat" tabindex="-1">알림 · 상태 · 안내</button>
-  <button type="button" data-manjump="ui-toast">토스트<em>Toast</em></button><button type="button" data-manjump="ui-snack">스낵바<em>Snackbar</em></button><button type="button" data-manjump="ui-badge">배지<em>Badge</em></button><button type="button" data-manjump="ui-banner">배너<em>Banner</em></button><button type="button" data-manjump="ui-spin">로딩 스피너<em>Spinner</em></button><button type="button" data-manjump="ui-prog">프로그레스 바<em>Progress</em></button><button type="button" data-manjump="ui-skel">스켈레톤<em>Skeleton</em></button><button type="button" data-manjump="ui-empty">빈 화면<em>Empty State</em></button><button type="button" data-manjump="ui-dis">비활성<em>Disabled</em></button><button type="button" data-manjump="ui-focus">포커스<em>Focus</em></button><button type="button" data-manjump="ui-coach">코치마크<em>Coachmark</em></button><button type="button" data-manjump="ui-onb">온보딩<em>Onboarding</em></button>
-</div>
-<div class="ui-chips">
-  <button type="button" class="ui-cat" tabindex="-1">이동</button>
-  <button type="button" data-manjump="ui-navbar">내비게이션 바<em>Tab Bar</em></button><button type="button" data-manjump="ui-hamb">햄버거 메뉴<em>Hamburger</em></button><button type="button" data-manjump="ui-kebab">케밥 · 미트볼<em>Kebab</em></button><button type="button" data-manjump="ui-tabs">탭<em>Tabs</em></button><button type="button" data-manjump="ui-crumb">브레드크럼<em>Breadcrumb</em></button><button type="button" data-manjump="ui-page">페이지네이션<em>Pagination</em></button><button type="button" data-manjump="ui-more">더 보기<em>Load More</em></button><button type="button" data-manjump="ui-steps">스테퍼<em>Stepper</em></button>
-</div>
-<div class="ui-chips">
-  <button type="button" class="ui-cat" tabindex="-1">보여 주기</button>
-  <button type="button" data-manjump="ui-list">리스트<em>List</em></button><button type="button" data-manjump="ui-table">테이블<em>Table</em></button><button type="button" data-manjump="ui-sort">정렬<em>Sort</em></button><button type="button" data-manjump="ui-filter">필터<em>Filter</em></button><button type="button" data-manjump="ui-calv">캘린더 뷰<em>Calendar</em></button><button type="button" data-manjump="ui-avatar">아바타<em>Avatar</em></button><button type="button" data-manjump="ui-acc">아코디언<em>Accordion</em></button><button type="button" data-manjump="ui-car">캐러셀<em>Carousel</em></button><button type="button" data-manjump="ui-sbar">스크롤바<em>Scrollbar</em></button>
-</div>
-<div class="ui-chips">
-  <button type="button" class="ui-cat" tabindex="-1">움직임</button>
-  <button type="button" data-manjump="ui-hover">호버<em>Hover</em></button><button type="button" data-manjump="ui-reveal">스크롤 리빌<em>Reveal</em></button><button type="button" data-manjump="ui-stagger">스태거<em>Stagger</em></button><button type="button" data-manjump="ui-trans">트랜지션<em>Transition</em></button><button type="button" data-manjump="ui-glass">글래스모피즘<em>Glass</em></button><button type="button" data-manjump="ui-plx">패럴랙스<em>Parallax</em></button><button type="button" data-manjump="ui-snap">스크롤 스냅<em>Snap</em></button><button type="button" data-manjump="ui-micro">마이크로 인터랙션<em>Micro</em></button><button type="button" data-manjump="ui-dnd">드래그 앤 드롭<em>Drag &amp; Drop</em></button><button type="button" data-manjump="ui-ptr">당겨서 새로고침<em>Pull to Refresh</em></button>
-</div>
 
 <h2>[1] 뼈대 — 화면을 어떻게 나누나 (레이아웃)</h2>
 <div class="ui-grid">
