@@ -118,7 +118,7 @@ async function loadMemberNames(again){ try{ const j=await SY.callRaw({action:'me
     const L=[...new Set((j.members||[]).map(m=>String(m.name||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
     const changed=L.join('|')!==MEMBER_NAMES.join('|'); MEMBER_NAMES=L; try{ localStorage.setItem('sy_member_names', JSON.stringify(L)); }catch(_){}
     if((changed || again) && typeof renderItems==='function' && document.getElementById('itemsBox')) renderItems(true); }catch(_){} }
-const staffSelHTML = (k, v, title, ph) => { const cur=String(v||'').trim(), has=MEMBER_NAMES.includes(cur), T=SY.teamPick(MEMBER_NAMES, cur);   // 기본은 내 팀 멤버만 (2026-12-05 · 헌법 스물넷)
+const staffSelHTML = (k, v, title, ph) => { const cur=String(v||'').trim(), has=MEMBER_NAMES.includes(cur), T=SY.teamPick(MEMBER_NAMES, cur, 'group.html');   // 단체고객 응대 메뉴를 볼 수 있는 팀의 멤버만 (2026-12-15 운영팀 · 메뉴설정에 팀이 안 정해졌으면 예전처럼 내 팀 멤버 + 다른 팀 보기 · 헌법 스물넷)
   return `<select class="it-stfsel" data-is="${esc(k)}" title="${esc(title||'담당')}"><option value="">${ph||'담당 고르기 (필수)'}</option>${T.names.map(n=>`<option value="${esc(n)}"${n===cur?' selected':''}>${esc(n)}</option>`).join('')}`
     + (cur && !has ? `<option value="${esc(cur)}" selected>${esc(cur)} (멤버 아님)</option>` : '') + T.more + `<option value="__new">＋ 새 멤버 추가…</option></select>`; };
 // 대관에 더한 시작 · 끝 (2026-11-27): rec.islots 에 줄마다 "시작~끝" (js/group/01-fields.js slotsMap) — 첫 시간대는 예전처럼 tm_키

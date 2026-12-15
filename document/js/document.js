@@ -3388,7 +3388,8 @@
       if(h.raw) freshIntake = h;   // 지금 예약 내용 (2026-11-25): 수정발행을 누르면 이것으로 품목을 다시 만들고 지난 설정을 이어받음
       if(h.email){ intakeMail = String(h.email); document.getElementById("mail-to").value = intakeMail; }
       closeStart(); document.getElementById("hist-search").value = ""; renderHistory(); elHist.hidden = false;
-      flushHistory().then(loadHistory).then(autoRevise); return;
+      // 단체 화면에서 방금 품목 관리에 추가한 품목도 알아보게 공유 품목 목록을 먼저 받은 뒤 견줌 (2026-12-15 · 예전엔 이 브라우저의 사본으로 견줘 새 품목이 빠진 채 「지난 발급과 같음」이 됨)
+      flushHistory().then(loadHistory).then(function(){ if(syncQ.length || syncBusy) return; return SY.quote.get().then(function(res){ if(res && res.data && !syncQ.length && !syncBusy) applyShared(res.data); }).catch(function(){}); }).then(autoRevise); return;
     }
     if(!h || !h.raw || !(Date.now() - (h.at || 0) < 5 * 60000)) return;
     // 단체 화면에서 방금 품목 관리에 추가한 품목도 알아보게, 넘겨받은 예약은 공유 품목 목록을 먼저 받은 뒤 읽음 (2026-12-15 · 못 받으면 이 브라우저의 사본으로)

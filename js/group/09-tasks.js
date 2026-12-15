@@ -912,8 +912,10 @@ function newCall(withToast=true){
 }
 $('#newBtn').onclick=async()=>{   // 새 통화: 고치던 내용이 있으면 바로 저장하고 새 통화 (저장할 수 없으면 예전처럼 묻기, 2026-11-17)
   if(typeof needOwnerPick==='function' && needOwnerPick()){ askOwnerPick(()=>$('#newBtn').onclick()); return; }   // 관리자가 만든 예약: 떠나기 전에 영업 담당 지정 (2026-12-15)
-  if(isDirty() && canSave() && !lockOwner){ await save({auto:true}); if(!isDirty()){ newCall(false); toast('고치던 내용을 저장하고 새 통화를 시작합니다.'); $('#f_org')?.focus(); return; } }
-  guardLeave(()=>newCall()); };
+  if(isDirty() && canSave() && !lockOwner){ await save({auto:true}); if(!isDirty()){ newToStart(); toast('고치던 내용을 저장했습니다.'); return; } }
+  guardLeave(newToStart); };   // 새 통화 = 첫 화면 「어느 단체인가요?」 (2026-12-15 운영팀 · 예전엔 빈 입력 화면)
+// 새 통화 단추 · Alt+N: 빈 예약으로 바꾼 뒤 첫 화면(단체명 · 전화번호 찾기 · 전산내역 입력 · 새 통화로 시작)을 보임 (2026-12-15)
+function newToStart(){ newCall(false); if(typeof showStart!=='function'){ $('#f_org')?.focus(); return; } $('#startQ').value=''; showStart(true); window.scrollTo(0,0); setTimeout(()=>$('#startQ').focus(), 0); }
 // 안 읽은 메모: 영업 담당이 아닌 사람이 예약 메모를 고친 것 · 남긴 메모 (2026-11-24 · 예약 메모 확인 과업)
 const memoNew = () => (memos||[]).filter(m=>m && !m.seen && m.by && m.by!==String(rec.owner||'').trim());
 // 「예약 메모 확인」 과업 안의 메모 (최근 것부터): 아직 확인 안 한 것만 · 모두 확인했으면 마지막에 한꺼번에 확인한 것만 (2026-12-10 운영팀 「과거에 수정한 것까지 내용이 들어가서 혼란」 — 예전엔 확인한 옛 메모까지 모두 · 옛 메모는 예약 메모 기록에 그대로 있음)
