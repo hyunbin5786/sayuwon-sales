@@ -421,6 +421,7 @@ body.locked #saveBtn{display:none}
 .mbdb-t{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
 .mbdb-t th,.mbdb-t td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;white-space:nowrap}
 .mbdb-t td.num{text-align:right}
+.mbdb-t .bk-sub{display:block;font-size:var(--fs-12);font-weight:400;color:var(--muted)}   /* 몽몽마방 목록: 업체 이름 아래 고객 담당자 「이름(전화번호)」 (2026-12-15) */
 .mbdb-t tr.past td{color:var(--muted)}
 .mbdb-t .del{border:0;background:none;color:var(--muted);cursor:pointer;font-size:var(--fs-16)}
 .mbdb-t .del:hover{color:var(--red)}
@@ -1309,7 +1310,7 @@ html.alert-only #tbdModal .panel{width:100%;max-width:none;margin:0}
   .book .mbdb-t .c-n{width:64px}
   .book .mbdb-t .c-x{width:14%}
   .book .mbdb-t .c-s{width:96px}
-  .book .mbdb-t .c-s.ct{width:168px}   /* 몽몽마방 목록의 담당자 = 고객 쪽 담당자 「이름(전화번호)」 (2026-12-14) */
+  .mbdb-t .bk-org{display:block;min-width:0}
   .book .mbdb-t .c-a{width:84px;text-align:right}
 }
 /* 찾기 날짜 (2026-11-25 다시): 기본 = 전체(날짜 칸 흐림) · 「기간 설정」 = 오늘 ~ 오늘로 켜짐 */
