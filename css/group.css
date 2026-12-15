@@ -379,7 +379,7 @@ textarea.readback.said{min-height:56px;background:var(--bg);color:var(--gray-63a
 .day-all .da-h{display:inline-block;min-width:58px;font-weight:700;color:var(--pine);margin-right:6px}
 .day-all .mb-cat{margin-left:6px}
 .modal .mbdb{width:min(860px,100%)}
-.modal .book{width:min(1100px,100%);overflow:auto}   /* 예약 목록 창: 표 + 직접 추가 칸이 창 안에서 스크롤 */
+.modal .book{width:min(1480px,100%);overflow:auto}   /* 예약 목록 창: 표 + 직접 추가 칸이 창 안에서 스크롤 */
 .modal .book .tw{flex:none}
 #trashModal{z-index:25}   /* 단체예약 목록 위에 뜸 */
 #trashSearch{flex:none;max-width:380px}   /* 세로로 늘어나지 않게 */
@@ -606,11 +606,11 @@ html.book-only #bookClose{display:none}
 html.book-guest #bookBody td.acts,html.book-guest #mbdbBody td.acts{display:none}
 /* (2026-11-28) 끝의 빈 열을 없애 비고가 마지막 열이 됨 — 로그인 없이 볼 때 「마지막 머리글 숨김」 규칙은 뺌 (비고가 숨겨지므로) */
 html.book-guest #bookBody tr{cursor:default}
-/* 몽몽마방 줄: 시작 · 끝 · 결제 칸 앞 작은 이름. 결제 미정은 노란색 (미정 항목) */
+/* 몽몽마방 줄: 시작 · 끝 · 결제 칸 앞 작은 이름. 결제 미정은 빨간색 (2026-12-15 운영팀 · 예전 노란색) */
 .it-extra .it-xl{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-12);color:var(--muted);white-space:nowrap}
 .it-extra .it-xl .it-x{min-width:0;width:70px}
 .it-extra .it-xl select.it-x{width:auto;min-width:80px}
-.it-extra .it-xl.tbd select{background:var(--yellow-96b);border-color:var(--yellow-80)}
+.it-extra .it-xl.tbd select{background:var(--red-soft);border-color:var(--red-73)}
 /* 품목마다 특별 할인: 줄의 「특별할인」 버튼 · 팝업 */
 .it-extra .spbtn{height:30px;border:1px solid var(--yellow-74);background:var(--gray-90);border-radius:var(--r-6);padding:0 12px;font:600 var(--fs-12-5) var(--sans);color:var(--gray-25);cursor:pointer;white-space:nowrap}   /* 회색 버튼 (눈에 띄게) */
 .it-extra .spbtn:hover{background:var(--gray-86);border-color:var(--yellow-58)}
@@ -1271,7 +1271,7 @@ html.alert-only #tbdModal .panel{width:100%;max-width:none;margin:0}
    좁은 화면 · 단체 화면 안 팝업: 예전처럼 위아래 */
 .bk-sh{display:none}
 @media (min-width:1000px){
-  html.book-only #bookModal > section{max-width:1360px;margin:0 auto}
+  html.book-only #bookModal > section{max-width:1760px;margin:0 auto}   /* 2026-12-14: 1360 → 1760 (운영팀 「좌우를 늘리자 · 업체명이 다음 열을 침범」) */
   html.book-only .bk-wrap{display:grid;grid-template-columns:290px minmax(0,1fr);gap:18px;align-items:start}
   html.book-only .bk-side{position:sticky;top:12px;display:flex;flex-direction:column;gap:12px}
   html.book-only .bk-sh{display:block;font-size:var(--fs-13-5);color:var(--pine);margin:0 0 2px}
@@ -1304,7 +1304,8 @@ html.alert-only #tbdModal .panel{width:100%;max-width:none;margin:0}
   .book .mbdb-t .c-k{width:72px;white-space:nowrap}
   .book .mbdb-t .c-d{width:88px;white-space:nowrap}
   .book .mbdb-t .c-t{width:108px}
-  .book .mbdb-t .c-o{width:16%}
+  .book .mbdb-t .c-o{width:22%}
+  .book .mbdb-t td.c-o,.book .mbdb-t td.c-x{white-space:normal}   /* 긴 업체 이름 · 내용은 옆 칸으로 넘어가지 않고 칸 안에서 줄을 바꿈 (2026-12-14) */
   .book .mbdb-t .c-n{width:64px}
   .book .mbdb-t .c-x{width:14%}
   .book .mbdb-t .c-s{width:96px}
