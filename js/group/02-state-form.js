@@ -13,13 +13,11 @@ var openedRec = null, openedUpd = '';   // 이 화면이 바탕으로 삼은 서
 var confHold = new Map(), confSig = '', goneRec = '';   // 같은 칸이 겹쳐 아직 고르지 않은 것(칸 → 그쪽 값) · 자동 저장이 그 칸을 건너뛰고 저장한 표시 · 고치는 사이 지워진 예약
 let openedObj = null;   // 그때의 칸 값 (liveVals) — 다른 곳에서 바뀐 칸만 골라 받기 (liveSync)
    // openDone: 펼쳐 본 끝난 과업   // erpList: 붙여넣은 전산 예약 내역   // 수정 기록 · 추후 과업
-function savedOwner(){ try{ return localStorage.getItem('sayuwon_owner')||''; }catch(_){ return ''; } }
-// 새 예약 · 담당이 빈 예약의 영업 담당 기본값 = 로그인한 사람. 관리자 계정은 어떤 담당도 되지 않음 → 빈 값 (2026-12-15 운영팀 「admin 은 영업 담당도 · 예약 내역의 담당도 될 수 없어」 · 예약을 떠날 때 담당 지정 창 askOwnerPick)
-function ownerDefault(){ const me=savedOwner(); return me && typeof SY_TEAM!=='undefined' && SY_TEAM.admin() ? '' : me; }
-function blank(){ const o={}; KEYS.forEach(k=>o[k]=''); o.owner=ownerDefault(); o.pay='미정'; o.gate='미정'; o.vehicle='미정'; o.tbd='차량 대수, 결제 방법'; return o; }   // 결제 · 입장문 · 차량은 기본 미정 (차량 2026-11-18)   // 결제는 기본 미정
+function savedOwner(){ const u=SY.user(); if(u && u.acct) return u.name; try{ return localStorage.getItem('sayuwon_owner')||''; }catch(_){ return ''; } }   // 관리자 계정으로 들어와 본인을 확인한 사람 = 그 사람 (2026-12-15 · 새 예약의 영업 담당 · 수정 기록 · 과업)
+function blank(){ const o={}; KEYS.forEach(k=>o[k]=''); o.owner=savedOwner(); o.pay='미정'; o.gate='미정'; o.vehicle='미정'; o.tbd='차량 대수, 결제 방법'; return o; }   // 결제 · 입장문 · 차량은 기본 미정 (차량 2026-11-18)   // 결제는 기본 미정
 let peopleAuto=false;   // 관람 인원을 예약 내역 관람 줄 인원 합으로 채운 중 (syncPeopleFromArea)
 let discBand=null;   // 품목(줄)마다 인원 구간 {key: 1 = 19명까지 · 2 = 20명부터}, followDiscBand
-function resetState(){ if(typeof ownPickSkip!=='undefined'){ ownPickSkip=false; ownPickMine=false; } discBand=null; vehAutoN=0; peopleAuto=false; itemRows=[]; itemPend=new Set(); rec=blank(); touched=new Set(['owner']); startedAt=null; editingId=null; nContacts=1; optOpen=new Set(); }
+function resetState(){ discBand=null; vehAutoN=0; peopleAuto=false; itemRows=[]; itemPend=new Set(); rec=blank(); touched=new Set(['owner']); startedAt=null; editingId=null; nContacts=1; optOpen=new Set(); }
 function contactsOf(r){
   const out=[]; for(let i=0;i<nContactsOf(r);i++){ const c={name:r[`c${i}_name`]||'',phone:r[`c${i}_phone`]||'',email:r[`c${i}_email`]||''}; if(c.name||c.phone||c.email) out.push(c); } return out;
 }

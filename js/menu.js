@@ -324,13 +324,14 @@ const im=e.target.closest('.man-body img'); if(im){ const z=document.createEleme
   //  앞의 사람 그림은 이모지 👤(Windows 에서 보라색)가 아니라 흰 선 그림 (헌법 열 · 운영팀 「보라색 아이콘 말고 흰색」) — 화면 JS 가 「👤 이름」을 넣어도 여기서 그림으로 바꿈
   if(logged){
     const ME_SVG='<svg class="me-ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>';
-    let meName=''; try{ meName=(JSON.parse(localStorage.getItem('sy_user')||'null')||{}).name||''; }catch(_){}
+    let meName=''; try{ meName=((typeof SY!=='undefined' && SY.user && SY.user()) || JSON.parse(localStorage.getItem('sy_user')||'null')||{}).name||''; }catch(_){}   // 관리자 계정으로 들어와 본인을 확인한 사람은 그 이름 (2026-12-15)
     const meFix = el => { if(el.querySelector('.me-ic')) return; const w=document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n, hit=false;
       while((n=w.nextNode())) if(n.nodeValue.includes('👤')){ n.nodeValue=n.nodeValue.replace(/👤\s*/g,''); hit=true; }
       if(hit) el.insertAdjacentHTML('afterbegin', ME_SVG); };
     let meEl=hd.querySelector('#whoName') || hd.querySelector('.me, .sys-me');
     if(!meEl && meName){ meEl=document.createElement('span'); meEl.className='me'; const my=hd.querySelector('[data-mypop], #myOpenBtn'); if(my) my.before(meEl); else hd.appendChild(meEl); }
-    if(meEl){ if(meName && !meEl.textContent.trim()) meEl.innerHTML=`👤 <b>${esc(meName)}</b>`;
+    const acctN=(typeof SY!=='undefined' && SY.acct) ? SY.acct() : '';   // 화면 머리에서 저장소의 로그인 이름(관리자 계정)을 바로 넣은 화면도 본인 확인한 사람 이름으로 (2026-12-15)
+    if(meEl){ if(meName && (!meEl.textContent.trim() || (acctN && acctN!==meName && meEl.textContent.includes(acctN)))) meEl.innerHTML=`👤 <b>${esc(meName)}</b>`;
       meFix(meEl); try{ new MutationObserver(()=>meFix(meEl)).observe(meEl, {childList:true, subtree:true, characterData:true}); }catch(_){} }
   }
   // 나의 할일: 모든 화면 헤더에 (없는 화면 · 네이버 이관 · 견적서 등은 여기서 버튼과 팝업을 만듦, 2026-11-18). 메뉴에서는 뺌

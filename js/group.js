@@ -129,12 +129,12 @@ function layoutProg(){
 }
 // 들어간 프로그램 · 굿즈의 담당이 비어 있으면 영업 담당 이름으로 (바뀐 게 있으면 true)
 function staffDefaults(){
-  const me=(rec.owner||ownerDefault()||'').trim(); if(!me) return false;
+  const me=(rec.owner||savedOwner()||'').trim(); if(!me) return false;
   return syncGoodsStaff();   // 2026-11-14: 프로그램 담당은 자동으로 넣지 않음 (직접 입력 · 비면 과업 「프로그램 · 굿즈 담당 입력」). 굿즈 담당만 늘 영업 담당
 }
 // 굿즈 담당: 비어 있으면 영업 담당으로 채움 (고칠 수 있음). 굿즈가 없으면 비움
 function syncGoodsStaff(){
-  const me=(rec.owner||ownerDefault()||'').trim(), want = rec.goods ? me : '';
+  const me=(rec.owner||savedOwner()||'').trim(), want = rec.goods ? me : '';
   if(!want && !rec.goods && !rec.stf_goods) return false;
   if(rec.goods && !me) return false;   // 영업 담당 이름이 없으면 그대로 (담당 입력 과업이 알려 줌)
   if(rec.goods && String(rec.stf_goods||'').trim()) return false;   // 직접 고친(또는 이미 들어간) 굿즈 담당은 그대로 (2026-11-16: 고칠 수 있게)
@@ -200,13 +200,11 @@ var openedRec = null, openedUpd = '';   // 이 화면이 바탕으로 삼은 서
 var confHold = new Map(), confSig = '', goneRec = '';   // 같은 칸이 겹쳐 아직 고르지 않은 것(칸 → 그쪽 값) · 자동 저장이 그 칸을 건너뛰고 저장한 표시 · 고치는 사이 지워진 예약
 let openedObj = null;   // 그때의 칸 값 (liveVals) — 다른 곳에서 바뀐 칸만 골라 받기 (liveSync)
    // openDone: 펼쳐 본 끝난 과업   // erpList: 붙여넣은 전산 예약 내역   // 수정 기록 · 추후 과업
-function savedOwner(){ try{ return localStorage.getItem('sayuwon_owner')||''; }catch(_){ return ''; } }
-// 새 예약 · 담당이 빈 예약의 영업 담당 기본값 = 로그인한 사람. 관리자 계정은 어떤 담당도 되지 않음 → 빈 값 (2026-12-15 운영팀 「admin 은 영업 담당도 · 예약 내역의 담당도 될 수 없어」 · 예약을 떠날 때 담당 지정 창 askOwnerPick)
-function ownerDefault(){ const me=savedOwner(); return me && typeof SY_TEAM!=='undefined' && SY_TEAM.admin() ? '' : me; }
-function blank(){ const o={}; KEYS.forEach(k=>o[k]=''); o.owner=ownerDefault(); o.pay='미정'; o.gate='미정'; o.vehicle='미정'; o.tbd='차량 대수, 결제 방법'; return o; }   // 결제 · 입장문 · 차량은 기본 미정 (차량 2026-11-18)   // 결제는 기본 미정
+function savedOwner(){ const u=SY.user(); if(u && u.acct) return u.name; try{ return localStorage.getItem('sayuwon_owner')||''; }catch(_){ return ''; } }   // 관리자 계정으로 들어와 본인을 확인한 사람 = 그 사람 (2026-12-15 · 새 예약의 영업 담당 · 수정 기록 · 과업)
+function blank(){ const o={}; KEYS.forEach(k=>o[k]=''); o.owner=savedOwner(); o.pay='미정'; o.gate='미정'; o.vehicle='미정'; o.tbd='차량 대수, 결제 방법'; return o; }   // 결제 · 입장문 · 차량은 기본 미정 (차량 2026-11-18)   // 결제는 기본 미정
 let peopleAuto=false;   // 관람 인원을 예약 내역 관람 줄 인원 합으로 채운 중 (syncPeopleFromArea)
 let discBand=null;   // 품목(줄)마다 인원 구간 {key: 1 = 19명까지 · 2 = 20명부터}, followDiscBand
-function resetState(){ if(typeof ownPickSkip!=='undefined'){ ownPickSkip=false; ownPickMine=false; } discBand=null; vehAutoN=0; peopleAuto=false; itemRows=[]; itemPend=new Set(); rec=blank(); touched=new Set(['owner']); startedAt=null; editingId=null; nContacts=1; optOpen=new Set(); }
+function resetState(){ discBand=null; vehAutoN=0; peopleAuto=false; itemRows=[]; itemPend=new Set(); rec=blank(); touched=new Set(['owner']); startedAt=null; editingId=null; nContacts=1; optOpen=new Set(); }
 function contactsOf(r){
   const out=[]; for(let i=0;i<nContactsOf(r);i++){ const c={name:r[`c${i}_name`]||'',phone:r[`c${i}_phone`]||'',email:r[`c${i}_email`]||''}; if(c.name||c.phone||c.email) out.push(c); } return out;
 }
@@ -1767,7 +1765,7 @@ function bkStaffList(){ const today=todayYmd(), set=new Set(); [...bookRows(true
 function bkFillNames(){ try{ bkFillNames0(); }catch(e){ console.warn('담당 이름 목록', e); } }
 function bkFillNames0(){ const el=document.getElementById('bookMeName'); if(!el || el.tagName!=='SELECT') return;
   const names=bkStaffList(); let cur=el.value || el.dataset.saved || '';
-  if(!cur){ try{ cur=(JSON.parse(localStorage.getItem('sy_user')||'null')||{}).name || localStorage.getItem('sy_guest_name') || ''; }catch(_){} if(!names.includes(cur)) cur=''; }   // 처음: 로그인 이름이 담당 목록에 있으면 그 이름
+  if(!cur){ try{ cur=(SY.user()||{}).name || localStorage.getItem('sy_guest_name') || ''; }catch(_){} if(!names.includes(cur)) cur=''; }   // 처음: 로그인 이름이 담당 목록에 있으면 그 이름
   const list=cur && !names.includes(cur) ? [cur, ...names] : names, T=SY.teamPick(list, cur), sig=T.names.join('|')+'#'+cur+'#'+list.length;   // 고른 이름이 목록에서 없어져도 그대로 둠 · 기본은 내 팀 멤버만 + 「다른 팀 보기…」 (2026-12-05 · 헌법 스물넷)
   if(el.dataset.sig===sig) return; el.dataset.sig=sig;
   el.innerHTML = `<option value="">담당자 고르기</option>` + T.names.map(n=>`<option${n===cur?' selected':''}>${esc(n)}</option>`).join('') + T.more; el.value=cur; }
@@ -2470,7 +2468,7 @@ async function save(opt){
   if(editingId && taskSync()) renderTasks();   // 그사이 다른 사람이 체크한 과업을 먼저 받음 — 예전 상태로 덮지 않게 (2026-12-01)
   // 저장할 때 겹침 확인 (2026-12-10 · 18-merge.js): 그사이 남이 저장한 것을 칸마다 합침 · 같은 칸이 겹치면 고르는 창(닫으면 저장 안 함) · 자동 저장은 겹친 칸(skip)만 그쪽 값 그대로 두고 나머지를 저장
   let skip=[]; if(editingId){ const g=await mergeGate(auto); if(g===false) return; skip=g; if(saving) return save(opt); }
-  if(!rec.owner) rec.owner=ownerDefault(); if(rec.owner && SY_TEAM.isAdmin(null, rec.owner)) rec.owner=''; if(typeof ownPickMine!=='undefined') ownPickMine=true;   // 관리자 계정은 영업 담당이 되지 않음 (2026-12-15)
+  if(!rec.owner) rec.owner=savedOwner();
   let swap=null; if(skip.length){ swap={rec, tasks, erpList}; rec={...rec}; tasks=tkCopy(tasks); erpList=tkCopy(erpList); skip.forEach(k=>{ const h=confHold.get(k); if(h) mergeApply(k, h.T); }); }
   const wasSaved=!!editingId, now=new Date().toISOString(), cur=snap(), me=savedOwner()||rec.owner||'', prevBase=baseSnap ? {...baseSnap} : null;
   // 이 세션의 줄(열려 있는 줄)에 이어 적기
@@ -2516,10 +2514,6 @@ window.addEventListener('beforeunload', e=>{ if(isDirty()){ e.preventDefault(); 
 document.addEventListener('visibilitychange', ()=>{ if(document.hidden && isDirty() && canSave()) save({auto:true}); });   // 다른 창으로 가면 바로 자동 저장
 let leaveNext=null;
 function guardLeave(fn){
-  if(typeof needOwnerPick==='function' && needOwnerPick()){ askOwnerPick(()=>guardLeave0(fn)); return; }   // 관리자가 만든 예약: 떠나기 전에 영업 담당 지정 (2026-12-15 · 15-lock-popups.js)
-  guardLeave0(fn);
-}
-function guardLeave0(fn){
   if(!isDirty()){ fn(); return; }
   leaveNext=fn;
   $('#leaveList').innerHTML = diffSnap(refSnap(), snap()).slice(0,12).map(s=>`<li>${esc(s)}</li>`).join('');
@@ -2528,7 +2522,7 @@ function guardLeave0(fn){
   $('#leaveModal').hidden=false; setTimeout(()=>($('#leaveSave').hidden?$('#leaveCancel'):$('#leaveSave')).focus(),0);
 }
 const closeLeave = () => { $('#leaveModal').hidden=true; };
-$('#leaveCancel').onclick=()=>{ leaveNext=null; closeLeave(); if(typeof ownPickSkip!=='undefined') ownPickSkip=false; };   // 머무르면 다음에 떠날 때 담당을 다시 물음
+$('#leaveCancel').onclick=()=>{ leaveNext=null; closeLeave(); };
 $('#leaveDiscard').onclick=()=>{ const f=leaveNext; leaveNext=null; closeLeave(); clearTimeout(autoT); baseSnap=snap(); emptySnap=baseSnap; f&&f(); };   // 버리고 이동
 $('#leaveSave').onclick=async()=>{ const f=leaveNext; leaveNext=null; closeLeave(); await save(); if(!isDirty()) f&&f(); };
 $('#leaveModal').addEventListener('click', e=>{ if(e.target.id==='leaveModal') $('#leaveCancel').click(); });
@@ -2699,7 +2693,7 @@ const ERP_NOTE_RULES = `■ 모양
   · 규칙(순서 · 이름 · 쓰는 말) 자체를 바꾸려면: js/group/09-tasks.js 의 erpNote (코드) — 이 글(ERP_NOTE_RULES)도 같이 고치기`;
 function erpNote(r, noMeal){   // noMeal: 「전산 예약 수정」 과업 문구는 런치 · 디너를 뺌 (2026-11-19)
   const items=[];
-  const who=(r.owner||ownerDefault()||'').trim();   // 끝에 항상 (영업 담당 이름)
+  const who=(r.owner||savedOwner()||'').trim();   // 끝에 항상 (영업 담당 이름)
   // 2026-11-27: 항목 담당자도 괄호 안에 「김철수 담당」 — 괄호는 항목마다 하나(쉼표로 나눔) · 영업 담당과 같은 사람이거나 비어 있으면 안 씀 · 여러 명이면 「김철수·이영희 담당」
   const stfTag = v => { const L=String(v||'').split(/\s*,\s*/).map(w=>w.trim()).filter(Boolean); return !L.length || (L.length===1 && L[0]===who) ? '' : `${L.join('·')} 담당`; };
   const withStf = (s, v) => s + (stfTag(v) ? `(${stfTag(v)})` : '');
@@ -3456,7 +3450,7 @@ function openRecord(r){
     KEYS.forEach(k=>{ rec[k]=r[k]||''; if(rec[k]) touched.add(k); });
     LEGACY_KEYS.forEach(k=>{ if(r[k]) rec[k]=r[k]; });   // 예전 프로그램 값은 그대로 들고 있다가 다시 저장
     if(r.mabangD) rec.mabangD=r.mabangD;   // 예전 '마방 디너' 값도 그대로
-    if(!rec.owner) rec.owner=ownerDefault();   // 자동 등록된 예약 등 담당이 비어 있으면 이 컴퓨터의 영업 담당
+    if(!rec.owner) rec.owner=savedOwner();   // 자동 등록된 예약 등 담당이 비어 있으면 이 컴퓨터의 영업 담당
     rec.tbd='';   // 새 통화 기본 미정(차량 대수 · 결제 방법)이 저장된 예약에 섞이지 않게 — 그 예약의 미정 항목만 (2026-11-18)
     const ex=unpackExtra(r); Object.assign(rec,ex); Object.keys(ex).forEach(k=>touched.add(k));
     if(!rec.pay) rec.pay='미정';   // 결제를 안 고른 예전 기록은 미정으로
@@ -3470,7 +3464,7 @@ function openRecord(r){
     nContacts=Math.max(1,nContactsOf(rec)); editingId=r.id; openedRaw=rawPick(r); openedObj=liveVals(r); mergeReset(r); noteLoad(r); memoOpened=r.note||'';
     const ph=parseHist(r); hist=ph.h; tasks=ph.tasks; tasksBase=tkCopy(ph.tasks||[]); erpList=ph.erp||[]; memos=ph.memos||[];
     lockOwner=otherOwner(r); paintLock(); acquireEdit(r.id); if(typeof ownAsk==='function') ownAsk(r.id);   // 남이 담당인 예약: 잠금 (메모만)
-    renderContacts(); renderForm(); resetWarn(true); baseSnap=snap(); SID=Math.random().toString(36).slice(2); ownPickSkip=false; ownPickMine=false; lastAuto=null; clearTimeout(autoT); renderHist(); paintDirty(); closeList(); window.scrollTo({top:0,behavior:"smooth"}); if(typeof pinScrollTop==="function") pinScrollTop();
+    renderContacts(); renderForm(); resetWarn(true); baseSnap=snap(); SID=Math.random().toString(36).slice(2); lastAuto=null; clearTimeout(autoT); renderHist(); paintDirty(); closeList(); window.scrollTo({top:0,behavior:"smooth"}); if(typeof pinScrollTop==="function") pinScrollTop();
     try{ heldOverlay(r.id); }catch(e){ console.warn('heldOverlay', e); }   // 연결이 끊긴 사이 저장했다가 겹쳐서 못 올린 내 수정이 있으면 다시 얹음 (18-merge.js)
     setTimeout(()=>syncSavedTasks(r.id), 1200);   // 화면에서 저절로 바뀐 과업 상태를 저장된 예약에도 (나의 할일 · 대시보드가 같게)
 }
@@ -3485,7 +3479,6 @@ function newCall(withToast=true){
   if(withToast){ toast('새 통화를 시작합니다.'); $('#memoBox').focus(); }
 }
 $('#newBtn').onclick=async()=>{   // 새 통화: 고치던 내용이 있으면 바로 저장하고 새 통화 (저장할 수 없으면 예전처럼 묻기, 2026-11-17)
-  if(typeof needOwnerPick==='function' && needOwnerPick()){ askOwnerPick(()=>$('#newBtn').onclick()); return; }   // 관리자가 만든 예약: 떠나기 전에 영업 담당 지정 (2026-12-15)
   if(isDirty() && canSave() && !lockOwner){ await save({auto:true}); if(!isDirty()){ newToStart(); toast('고치던 내용을 저장했습니다.'); return; } }
   guardLeave(newToStart); };   // 새 통화 = 첫 화면 「어느 단체인가요?」 (2026-12-15 운영팀 · 예전엔 빈 입력 화면)
 // 새 통화 단추 · Alt+N: 빈 예약으로 바꾼 뒤 첫 화면(단체명 · 전화번호 찾기 · 전산내역 입력 · 새 통화로 시작)을 보임 (2026-12-15)
@@ -4598,7 +4591,7 @@ $('#consultApplyBtn').onclick=async()=>{   // 전산내역 입력 (2026-12-15 �
   const n=Object.keys(fields).length, nl=Object.keys(loose).length;
   if(!n && !list.length && !nl){ $('#consultMsg').textContent='알아볼 수 있는 항목이 없습니다. 상담 내역은 "항목 [탭] 값", 전산은 방문일자(순번) · 상품정보 줄이 있는지 확인해 주세요.'; return; }
   closeConsult(); $('#consultBox').value='';
-  if($('#consultNew').checked){ newCall(false); await adminFirstPick(); }   // 관리자: 채우기 전에 영업 담당부터 (2026-12-15)
+  if($('#consultNew').checked) newCall(false);
   const fresh = !itemKeysFromRec().filter(k=>!FEE[k]).length && !numOf(rec.people);   // 채우기 전 예약 내역이 비어 있었나 (그러면 전산대로 바로 채움)
   Object.entries(fields).forEach(([k,v])=>{ rec[k]=v; touched.add(k); });
   Object.entries(loose).forEach(([k,v])=>{ if(k==='org' && fields.org) return; rec[k]=v; touched.add(k); });   // 상담 내역의 기관명이 먼저
@@ -4832,7 +4825,7 @@ function settleTasks(list, r, x){
 function recFromRecord(r){
   const o=blank(); KEYS.forEach(k=>{ o[k]=r[k]||''; });
   LEGACY_KEYS.forEach(k=>{ if(r[k]) o[k]=r[k]; }); if(r.mabangD) o.mabangD=r.mabangD;
-  if(!o.owner) o.owner=ownerDefault(); o.tbd='';
+  if(!o.owner) o.owner=savedOwner(); o.tbd='';
   Object.assign(o, unpackExtra(r));
   if(!o.pay) o.pay='미정'; if(!o.gate) o.gate='미정';
   if(o.seminar2){ o.seminar=String((numOf(o.seminar)||1)+(numOf(o.seminar2)||1)); o.seminar2=''; }
@@ -5201,38 +5194,6 @@ async function ownAskSet(who){ const id=ownAskId, m=document.getElementById('own
     const item=await store.patch(id, build); m.hidden=true; if(editingId===id) openRecord((cache||[]).find(x=>x.id===id)||item); toast('영업 담당을 정했습니다.'); }
   catch(e){ toast('저장하지 못했습니다: '+(e && (e.code||e.message)||'')); }
   finally{ m.querySelectorAll('button').forEach(b=>b.disabled=false); } }
-// ===================== 관리자 계정은 담당이 되지 않음: 관리자가 만든(담당이 빈) 예약을 떠날 때 영업 담당을 물음 (2026-12-15 운영팀) =====================
-//  「admin 이 생성한 예약을 끌 때 단체예약 담당자를 지정해 주세요 라는 팝업」 — guardLeave(새 통화 · 다른 예약 · 다른 화면)가 먼저 부름
-//  고르고 「지정」 = rec.owner 를 그 사람으로 저장한 뒤 이어서 떠남 · × / Esc = 지정하지 않고 그대로 떠남(다음에 떠날 때 다시 물음)
-var ownPickSkip=false, ownPickMine=false;   // 이 예약에서 한 번 물었으면(지정 · ×) 떠나는 동안 다시 묻지 않음 — 새 예약을 열면(resetState) 다시 · ownPickMine = 이번에 열어 둔 동안 이 사람이 저장한 예약(관리자가 만들거나 고친 것만 묻고 · 보기만 한 담당 없는 예약은 묻지 않음)
-const needOwnerPick = () => !ownPickSkip && !MY_ONLY && !ALERT_WIN && !BOOK_ONLY && !lockOwner && !editLockBy && SY_TEAM.admin() && !String(rec.owner||'').trim() && canSave() && (ownPickMine || isDirty());
-//  first = 관리자가 새 예약을 시작할 때 맨 먼저 (2026-12-15 운영팀 「admin 이 예약을 넣게 되면 가장 먼저 팝업에 영업 담당자를 선택해 주세요」) — 고르면 영업 담당만 넣고(저장은 예약 칸이 찬 뒤 평소처럼) · × 면 빈 채로(떠날 때 다시 물음)
-//  후보 = 단체고객 응대 메뉴를 볼 수 있는 팀의 멤버(SY.teamPick 의 'group.html' · 메뉴설정에 팀이 안 정해졌으면 내 팀 + 다른 팀 보기) · 관리자는 후보에 없음
-function askOwnerPick(next, opt){
-  const first=!!(opt && opt.first);
-  let m=document.getElementById('ownPick');
-  if(!m){ m=document.createElement('div'); m.id='ownPick'; m.className='modal'; m.hidden=true;
-    m.innerHTML='<section class="panel ask-box" role="dialog" aria-modal="true" aria-labelledby="ownPickT" tabindex="-1"><h2 id="ownPickT"></h2><button type="button" class="win-x" id="ownPickX" title="닫기" aria-label="닫기">×</button><div class="own-ask-pick"><select class="sy-sel" id="ownPickSel" aria-label="영업 담당"></select></div><div class="ask-btns win-top"><button type="button" class="btn primary" id="ownPickOk"></button></div></section>';
-    document.body.appendChild(m);
-    const go = () => { m.hidden=true; if(!m._first) ownPickSkip=true; const f=m._next; m._next=null; f && f(); };
-    m.querySelector('#ownPickX').onclick=go;
-    document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !m.hidden){ e.preventDefault(); go(); } });
-    m.querySelector('#ownPickOk').onclick=async()=>{ const sel=m.querySelector('#ownPickSel'); if(!sel.value){ toast('영업 담당을 골라 주세요.'); sel.focus(); return; }
-      rec.owner=sel.value; touched.add('owner'); staffDefaults();
-      if(m._first){ renderForm(); renderSide(); paintDirty(); go(); return; }
-      m.querySelector('#ownPickOk').disabled=true;
-      try{ await save(true); } finally{ m.querySelector('#ownPickOk').disabled=false; }
-      if(String(rec.owner||'').trim()) go(); }; }
-  m._next=next; m._first=first;
-  m.querySelector('#ownPickT').textContent = first ? '영업 담당자를 선택해 주세요' : '단체예약 담당자를 지정해 주세요';
-  m.querySelector('#ownPickOk').textContent = first ? '선택' : '지정';
-  const paint = () => { const T=SY.teamPick(MEMBER_NAMES, '', 'group.html'); m.querySelector('#ownPickSel').innerHTML='<option value="">담당 고르기</option>'+T.names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+T.more; };
-  paint(); m.hidden=false; m.querySelector('.ask-box').focus(); loadMemberNames().then(()=>{ if(!m.hidden && !m.querySelector('#ownPickSel').value) paint(); });
-}
-//  관리자가 새 예약을 시작하면(첫 화면 「새 통화로 시작」 · 전산내역 입력) 맨 먼저 영업 담당을 물음
-function adminFirstPick(){ return new Promise(res=>{ if(MY_ONLY || ALERT_WIN || BOOK_ONLY || editingId || !SY_TEAM.admin() || String(rec.owner||'').trim()) return res(); askOwnerPick(res, {first:true}); }); }   // 창을 닫으면(선택 · ×) 끝남
-document.addEventListener('sy-teams', ()=>{ if(editingId || !SY_TEAM.admin()) return; const me=savedOwner(); let ch=false;   // 관리자인지 늦게 알게 됐을 때: 새 예약에 들어간 내 이름(영업 담당 · 굿즈 담당)을 뺌
-  if(me && rec.owner===me){ rec.owner=''; ch=true; } if(me && rec.stf_goods===me){ rec.stf_goods=''; ch=true; } if(ch){ renderForm(); renderSide(); } });
 // ===================== 같은 예약을 두 PC(창)에서 동시에 고치지 않기 =====================
 // 예약을 열면 서버에 '고치는 중'(lock)을 잡고 1분마다 연장. 이미 다른 창이 잡고 있으면 읽기 전용(editLockBy)으로 열고 30초마다 다시 확인
 // → 풀리면 최신 기록을 받아 다시 열어 고칠 수 있게. 다른 예약을 열거나 새 통화 · 화면을 닫으면 풀어 줌. 서버가 예전 버전이면 아무것도 막지 않음
@@ -5714,7 +5675,6 @@ function startNew(org){
   if(org && startIsTel(org) && !isMobG()){ const p=SY.fmtPhone(org); rec.c0_phone=p; touched.add('c0_phone'); startTimer(); renderForm(); toast(`새 통화를 시작합니다 · 연락처 「${p}」`); }   // 전화번호 → 연락처 칸 (휴대폰은 업체명이 있어야 저장돼 예전처럼)
   else if(org){ rec.org=org; touched.add('org'); startTimer(); renderForm(); toast(`새 통화를 시작합니다 · 업체명 「${org}」`); }
   setTimeout(()=>{ const m=$('#memoBox'); if(m) m.focus(); }, 0);
-  adminFirstPick();   // 관리자: 맨 먼저 영업 담당 (2026-12-15)
 }
 $('#startQ').addEventListener('input', paintStart);
 $('#startQ').addEventListener('keydown', e=>{ if(e.key!=='Enter' || e.isComposing || e.keyCode===229) return; e.preventDefault();
@@ -6371,7 +6331,7 @@ const TK_ASPECT = { task:'완료', tmemo:'메모', tfile:'파일', tdue:'마감'
 const TK_RE = /^(task|tmemo|tadd|tfile|tsub|tnote|tdue|tttl|twho|ttime):(.+)$/;
 // 저장된 기록 → 화면에 불러왔을 때의 값 (openRecord 가 하는 일 가운데 값만 · 화면은 건드리지 않음)
 function recLoad(r){ r=r||{}; const R={}; KEYS.forEach(k=>{ R[k]=r[k]||''; }); LEGACY_KEYS.forEach(k=>{ if(r[k]) R[k]=r[k]; }); if(r.mabangD) R.mabangD=r.mabangD;
-  if(!R.owner) R.owner=ownerDefault(); R.tbd=''; Object.assign(R, unpackExtra(r)); if(!R.pay) R.pay='미정'; if(!R.gate) R.gate='미정';
+  if(!R.owner) R.owner=savedOwner(); R.tbd=''; Object.assign(R, unpackExtra(r)); if(!R.pay) R.pay='미정'; if(!R.gate) R.gate='미정';
   if(R.seminar2){ R.seminar=String((numOf(R.seminar)||1)+(numOf(R.seminar2)||1)); R.seminar2=''; }
   { const gl=goodsParse(R.goods), mv=gl.filter(g=>goodsKeyOf(g.src)); if(mv.length){ mv.forEach(g=>{ const c=goodsKeyOf(g.src); R[c]=String((numOf(R[c])||0)+(g.qty||0)); }); R.goods=goodsJoin(gl.filter(g=>!goodsKeyOf(g.src))); } }
   syncPayTbd(R); if(/^adm/.test(String(r.id||'')) && !R.erp) R.erp='관리자 예약';
