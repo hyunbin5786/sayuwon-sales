@@ -63,7 +63,8 @@
   //  SY.live.onRev(fn)   다른 컴퓨터에서 바뀜 (2026-11-23): 서버의 「바뀜 기다리기」(동작 wait · cloudflare/worker.js)가 답하면 fn() — 화면은 여기서 목록을 다시 받음 (약 1초 안)
   //    브라우저 하나에서 창(탭 · 팝업) 하나만 서버에 묻고(Web Locks 'sy-watch'), 나머지 창에는 이 통로로 알림 → 창이 많아도 요청은 하나. 그 창을 닫으면 다른 창이 이어받음
   //    서버가 예전 것이면(wait 를 모름) 조용히 그만둠 → 예전처럼 20~30초마다 받기만
-  live: (()=>{ let ch=null; const subs=[], over=new Map(), revSubs=[]; let watching=false;
+  //  SY.live.mem() · SY.live.onMem(fn)  멤버 목록(members 표 — 기록 줄이 아님)을 더하고 뺐음을 같은 브라우저의 다른 창에 알림 (2026-12-15 · 근무일정표 · 멤버관리가 멤버를 바로 다시 받음 · 다른 PC 는 20초마다 받기로)
+  live: (()=>{ let ch=null; const subs=[], over=new Map(), revSubs=[], memSubs=[]; let watching=false;
     const fireRev = () => revSubs.forEach(f=>{ try{ f(); }catch(_){} });
     const sleep = ms => new Promise(r=>setTimeout(r, ms));
     const watchLoop = async () => { let rev='', fail=0;
@@ -84,7 +85,7 @@
     const idOf = m => m.t==='del' ? m.id : (m.item || {}).id;
     const pendDel = () => { const s=new Set(); ['sayuwon_personal_pending', 'sayuwon_intake_pending'].forEach(k=>{ try{ (JSON.parse(localStorage.getItem(k)||'[]')||[]).forEach(p=>{ if(p && (p.action==='del' || p.action==='delete') && p.id) s.add(p.id); }); }catch(_){} }); return s; };   // 저장 대기 중인 삭제 (apply)
     const take = m => { const id=idOf(m); if(!id) return false; over.set(id, {m, at:Date.now()}); return true; };
-    try{ ch=new BroadcastChannel('sy-live'); ch.onmessage = e => { const m=e.data; if(m && m.t==='rev'){ fireRev(); return; } if(!m || !take(m)) return; subs.forEach(f=>{ try{ f(m); }catch(_){} }); }; }catch(_){ ch=null; }
+    try{ ch=new BroadcastChannel('sy-live'); ch.onmessage = e => { const m=e.data; if(m && m.t==='rev'){ fireRev(); return; } if(m && m.t==='mem'){ memSubs.forEach(f=>{ try{ f(); }catch(_){} }); return; } if(!m || !take(m)) return; subs.forEach(f=>{ try{ f(m); }catch(_){} }); }; }catch(_){ ch=null; }
     const patch = async m => { try{ const st=await SY.idb.get('sy_list_v1'); if(!st || !Array.isArray(st.items)) return; const id=idOf(m), i=st.items.findIndex(x=>x.id===id);
       if(m.t==='del'){ if(i<0) return; st.items.splice(i,1); } else { const it={...m.item}; delete it._pending; if(i>=0) st.items[i]={...st.items[i], ...it}; else st.items.push(it); }
       await SY.idb.set('sy_list_v1', st); }catch(_){} };
@@ -92,6 +93,8 @@
       post: m => { if(!take(m)) return; try{ ch && ch.postMessage(JSON.parse(JSON.stringify(m))); }catch(_){} patch(m); },
       on: f => { subs.push(f); },
       onRev: f => { revSubs.push(f); startWatch(); },
+      mem: () => { try{ ch && ch.postMessage({t:'mem'}); }catch(_){} },
+      onMem: f => { memSubs.push(f); },
       //  2026-12-05: 이 브라우저에서 지우고 아직 서버로 못 보낸 기록(단체 · 개인고객 화면의 저장 대기 'del')도 뺌 — 지운 화면을 바로 떠나면 삭제가 다음에 그 화면을 열 때까지 대기열에만 있어, 첫 화면 · 나의 할일에 과업이 남았음
       apply: items => { const gone=pendDel(); if(!over.size && !gone.size) return items; const now=Date.now(), map=new Map((items||[]).map(x=>[x.id, x]));
         over.forEach((o, id)=>{ const s=map.get(id), stamp = s ? String(s.updated||'') : null;

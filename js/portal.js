@@ -192,7 +192,7 @@ async function memberSweep(mem, h){ if(sweepBusy || !getUser() || !h || !h.until
   const L=(mem||[]).filter(m=>{ const v=untilOf(h, String(m.name||'').trim()); return v && v<today && !tried.includes(m.emp); }); if(!L.length) return 0;
   sweepBusy=true; let n=0; const gone=[];
   try{ for(const m of L){ let j=null; try{ j=await SY.callRaw({action:'memberDel', emp:m.emp, by}); }catch(_){}
-      if(j && j.ok){ n++; gone.push(String(m.name||'').trim()); if(j.members){ members=j.members; if(j.roles) roles=j.roles; } } else tried.push(m.emp); }
+      if(j && j.ok){ n++; gone.push(String(m.name||'').trim()); try{ if(SY.live.mem) SY.live.mem(); }catch(_){} if(j.members){ members=j.members; if(j.roles) roles=j.roles; } } else tried.push(m.emp); }
     try{ sessionStorage.setItem('sy_until_try', JSON.stringify(tried)); }catch(_){}
     if(gone.length){ try{ await teamPut(x=>{ if(!x.until) return false; gone.forEach(g=>{ if(!members.some(m=>String(m.name||'').trim()===g)) delete x.until[g]; }); }, `유효기간이 지나 멤버에서 뺌 · ${gone.length}명`); }catch(_){} } }
   finally{ sweepBusy=false; }
@@ -207,9 +207,24 @@ $('#memberList').addEventListener('change', async e=>{ const t=e.target, d=t.dat
   try{ wmH=await SY_WM.setOne(name, o=>{ if(d.wmpos!=null){ if(v==='__off') o.off=1; else { delete o.off; o.pos=v || opsWmTeamPos(wmH, teamH, name); } } else if(d.wmtype!=null) o.type=v || opsWmTeamType(wmH, teamH, name); else {   /* 팀 기본과 같은 것을 골라도 자기 값으로 남김 (2026-12-12) */ const S=new Set(Array.isArray(o.days) ? o.days : (opsWmTeamDays(wmH, teamH, name)||[0,1,2,3,4,5,6])); if(on) S.add(w); else S.delete(w); o.days=[...S]; } }); teamMsg(''); }
   catch(err){ teamMsg(err.message||'저장하지 못했습니다. 다시 골라 주세요.'); }
   paintMembers(); });
-{ let wmT=0; const again=()=>{ if(view!=='members' || !getUser()) return; clearTimeout(wmT); wmT=setTimeout(()=>{ const a=document.activeElement; if(a && a.closest && a.closest('#memberList') && /^(INPUT|SELECT)$/.test(a.tagName) && a.type!=='checkbox') return; teamLoad(); }, 300); };
-  document.addEventListener('sy-wm', again); window.addEventListener('focus', again);
-  try{ SY.live.on(m=>{ if(m && m.t==='put' && m.item && (m.item.id===OPS_WM_ID || m.item.id==='workcfg')) again(); }); }catch(_){} }
+//  다른 창 · 다른 PC 에서 바뀐 것도 저절로 (2026-12-15 운영팀 「나의 할일이 실시간으로 연동되듯 · 양쪽에서 변경된 자료가 자동으로」 — 첫 화면 대시보드 · 근무일정표와 같은 길 · 같은 간격):
+//   같은 브라우저의 다른 창이 저장하면 그 순간(SY.live.on — 근무 기본 · 근무일정표 설정 · 팀 · 멤버를 더하고 뺀 것은 onMem) · 다른 PC 가 저장하면 약 1초 안(SY.live.onRev) · 20초마다 · 이 창으로 돌아올 때
+//   멤버 목록(이름 · 사번 · 연락처)도 같이 다시 받음(mem) — 받은 것이 지금과 같으면 다시 그리지 않음 · 표의 칸을 고치는 중(글자 칸 · 고르기 칸에 커서 · 팀 고르기 목록이 열림)이면 건너뛰고 1.5초 뒤 다시 봄
+{ let wmT=0, wmMem=false, wmSig='';
+  const busy=()=>{ const a=document.activeElement; return !!(a && a.closest && a.closest('#memberList') && /^(INPUT|SELECT)$/.test(a.tagName) && a.type!=='checkbox') || !!document.querySelector('.whopop:not([hidden])') || document.documentElement.classList.contains('sy-sorting'); };
+  const pull=async mem=>{ let L=null, M=null;
+    try{ const [j, m]=await Promise.all([SY.list(), mem ? SY.callRaw({action:'members'}).catch(()=>null) : null]); L=SY.live.apply(j.items||[]); if(m && m.ok && m.members) M=m; }catch(_){ return; }
+    if(view!=='members' || !getUser()) return; if(busy()){ again(mem, 1500); return; }
+    const row=id=>{ const x=L.find(z=>z.id===id && !z.deleted); return (x && x.history)||''; }, sig=[row(OPS_TEAM_ID), row(OPS_WM_ID), row('workcfg'), M ? JSON.stringify([M.members, M.roles||null]) : JSON.stringify([members, roles])].join('\u0001');
+    const hh=id=>{ try{ return JSON.parse(row(id)||'null'); }catch(_){ return null; } };
+    if(M && !$('#memberBody').hidden){ members=M.members; if(M.roles) roles=M.roles; }
+    if(sig===wmSig) return; wmSig=sig; teamH=hh(OPS_TEAM_ID); wmH=hh(OPS_WM_ID)||{}; wcfgH=hh('workcfg')||{}; paintMembers(); };
+  function again(mem, ms){ if(mem) wmMem=true; if(view!=='members' || !getUser()) return; clearTimeout(wmT);
+    wmT=setTimeout(()=>{ if(view!=='members' || document.visibilityState!=='visible') return; if(busy()){ again(false, 1500); return; } const m=wmMem; wmMem=false; pull(m); }, ms==null ? 300 : ms); }
+  document.addEventListener('sy-wm', ()=>again()); window.addEventListener('focus', ()=>again(true));
+  document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') again(true); });
+  setInterval(()=>again(true), 20000);
+  try{ SY.live.on(m=>{ if(m && m.t==='put' && m.item && (m.item.id===OPS_WM_ID || m.item.id==='workcfg' || m.item.id===OPS_TEAM_ID)) again(); }); SY.live.onRev(()=>again());   /* 멤버 목록까지는 20초마다 · 돌아올 때 · onMem 에서만 — 예약이 저장될 때마다 멤버를 다시 묻지 않게 */ if(SY.live.onMem) SY.live.onMem(()=>again(true)); }catch(_){} }
 $('#wmBtn').addEventListener('click', ()=>{ if(window.SY_WM) SY_WM.open().catch(()=>{ $('#memberErr').textContent='불러오지 못했습니다. 다시 눌러 주세요.'; }); });
 document.addEventListener('input', e=>{ const i=e.target.dataset && e.target.dataset.tmi; if(i==null || !tmD) return; tmD.teams[+i].name=e.target.value; tmDirty(); });
 document.addEventListener('click', e=>{ if(!tmD || !e.target.closest('#teamSet')) return;
@@ -238,7 +253,9 @@ async function memberCall(body){
   if(j.error==='bad_action' || (j.ok && !j.members)){ $('#memberErr').textContent='멤버 목록을 받지 못했습니다: '+(j.error||''); $('#memberBody').hidden=false; $('#memberKey').hidden=true; return null; }
   if(!j.ok){ $('#memberErr').textContent='실패했습니다: '+(j.error||''); return null; }
   $('#memberKey').hidden=true; $('#memberBody').hidden=false;
-  members=j.members||[]; if(j.roles) roles=j.roles; paintMembers(); return j;
+  members=j.members||[]; if(j.roles) roles=j.roles; paintMembers();
+  if(body.action!=='members'){ try{ if(SY.live.mem) SY.live.mem(); }catch(_){} }   // 멤버를 더하고 뺐으면 열려 있는 다른 창(근무일정표 등)이 멤버를 바로 다시 받게 (2026-12-15)
+  return j;
 }
 const loadMembers = () => { if(!getKey()){ $('#memberKey').hidden=false; $('#memberBody').hidden=true; return; }
   if(!members.length && $('#memberBody').hidden && !$('#memberSkel')) $('#memberBody').insertAdjacentHTML('beforebegin', `<div id="memberSkel">${SY.skel('list', 5, {lines:1, label:'멤버 목록을 불러오는 중'})}</div>`);   // 처음 받는 동안 (2026-11-27)
