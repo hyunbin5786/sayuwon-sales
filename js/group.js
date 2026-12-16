@@ -1931,9 +1931,9 @@ function bkShotCond(n){ const F=bkFind(), me=bkMe(), mine=$('#bookMine').checked
 // 몽몽마방 목록의 이미지 출력 (2026-12-16 운영팀 「이미지가 깨져서 나옴 · 추후과업 몽몽마방 것처럼」): 추후과업 「몽몽마방 관련 과업」의 예약 목록 이미지와 같은 그리기(listTableImg) —
 //  단체 이름 아래 고객 담당자 「이름(전화번호)」 를 작은 둘째 줄로 · 지금 보이는 목록(찾기 · 지난 예약 그대로) · 결제(미정 빨강) · 담당(영업 담당) · 비고까지 · 폭 1280
 async function mbShotImg(){ const list=mbVisible(), title=$('#bookTitle').textContent||'몽몽마방 예약 목록';
-  const r=await listTableImg({ title, rows:list, w:1280, head:`사유원 예약 현황 · ${bkShotCond(list.length)}`, empty:'보이는 몽몽마방 예약이 없습니다',
-    cols:[['일자',120,'c',x=>({t:dateLabel(x.d), red:isRedDay(x.d)})], ['시간',130,'c',x=>({t:x.t||'미정', red:!x.t})], ['단체',0,'l',x=>({t:x.n, px:21, b:1, sub:x.ct||''})], ['인원',70,'c',x=>({t:x.p ? x.p+'명' : '-'})], ['메뉴',170,'l',x=>({t:x.m||''})],
-      ['결제',110,'c',x=>({t:mbPayTxt(x.pay).replace(/ ?결제 ?/,'')||'', red:x.pay==='미정'})], ['담당',90,'c',x=>({t:x.staff||''})], ['비고',300,'l',x=>({t:x.note||'', wrap:1})]] });   // 비고는 줄임표 없이 칸 안에서 줄을 바꿔 모두 (2026-12-16)
+  const r=await listTableImg({ title, rows:list, w:900, head:`사유원 예약 현황 · ${bkShotCond(list.length)}`, empty:'보이는 몽몽마방 예약이 없습니다', note:x=>x.note,
+    cols:[['일자',110,'c',x=>({t:dateLabel(x.d), red:isRedDay(x.d)})], ['시간',124,'c',x=>({t:x.t||'미정', red:!x.t})], ['단체',0,'l',x=>({t:x.n, px:21, b:1, sub:x.ct||''})], ['인원',64,'c',x=>({t:x.p ? x.p+'명' : '-'})], ['메뉴',150,'l',x=>({t:x.m||''})],
+      ['결제',76,'c',x=>({t:mbPayTxt(x.pay).replace(/ ?결제 ?/,'')||'', red:x.pay==='미정'})], ['담당',76,'c',x=>({t:x.staff||''})]] });   /* 비고는 열이 아니라 그 줄 아래 표 폭 가득 · 폭 900 (2026-12-16 운영팀 「추후과업처럼 · 카카오톡에서 한눈에」) */
   return { ...r, title, name:`예약현황_몽몽마방_${todayYmd().replace(/-/g,'')}.png` }; }
 async function bookShot(){
   if(document.querySelector('#bookModal .book-pane:not([hidden]) [aria-busy]')){ toast('예약 목록을 불러오는 중입니다. 잠시 뒤에 눌러 주세요.'); return; }
