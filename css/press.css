@@ -172,7 +172,7 @@ main.press-main{display:block;max-width:none}
 .pr-top .save-st:empty{display:none}
 .pa-last{color:var(--muted);font-size:var(--fs-12);white-space:nowrap}   /* 사유원 기사 「마지막 검색 …」 (2026-12-15) */
 @media (max-width:760px){ .pr-top .pr-bar .pa-last{flex:1 1 100%;text-align:right} }
-/* 사유원 기사 판단 창 (2026-12-16 · js/pressart.js openEdit): 맨 위 상 · 중 · 하 · 삭제 · 왼쪽 기사(iframe) · 오른쪽 기사 칸 · 기자 — 자리 · 너비만 */
+/* 사유원 기사 판단 창 (2026-12-16 · js/pressart.js openEdit · readArt): 맨 위 상 · 중 · 하 · 삭제 · 왼쪽 기사(서버가 받아 온 것) · 오른쪽 기사 칸 · 기자 — 자리 · 너비만 */
 .pa-t tr.pr-r{cursor:pointer}
 .pr-tag.pa-imp{min-width:22px;text-align:center}
 .pr-tag.pa-imp.i1{background:var(--pine);color:var(--white)}
@@ -190,9 +190,15 @@ main.press-main{display:block;max-width:none}
 .pa-view[hidden]{display:none}
 .pa-vbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px 6px 12px;border-bottom:1px solid var(--line);background:var(--card-2);color:var(--muted);font-size:var(--fs-12)}
 .pa-vbar #eHost{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pa-view iframe{display:block;width:100%;height:72vh;border:0;background:var(--white)}
+.pa-vbody{position:relative;height:72vh}
+.pa-view iframe{display:block;width:100%;height:100%;border:0;background:var(--white)}
+.pa-view iframe[hidden]{display:none}
+.pa-vmsg{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;height:100%;padding:16px;box-sizing:border-box;color:var(--muted);font-size:var(--fs-13)}
+.pa-vmsg:has(.sy-skel){display:block}
+.pa-vmsg[hidden]{display:none}
+.pa-vmsg p{margin:0}
 .pa-jwin .pa-side{max-height:calc(72vh + 40px);overflow:auto;min-width:0}
 .pa-jwin .pa-side .pr-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 #eAddBtns[hidden]{display:none}
-@media (max-width:900px){ .pa-split{grid-template-columns:minmax(0,1fr)} .pa-view iframe{height:45vh} .pa-jwin .pa-side{max-height:none;overflow:visible} }
+@media (max-width:900px){ .pa-split{grid-template-columns:minmax(0,1fr)} .pa-vbody{height:55vh} .pa-jwin .pa-side{max-height:none;overflow:visible} }
 @media (max-width:700px){ .pmodal .panel.pr-win.pa-jwin{width:auto} .pa-judge .btn{max-width:none} .pa-judge .btn[data-imp=del]{margin-left:0} .pa-jwin .pa-side .pr-form{grid-template-columns:minmax(0,1fr)} }
