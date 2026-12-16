@@ -245,9 +245,10 @@ main:has(#menuView:not([hidden]):not(.guest)){max-width:none;padding:10px 12px}
 .cal-add input{min-width:0;height:28px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 6px;font:inherit;font-size:var(--fs-12-5)}
 .cal-add #calTitle{flex:1}
 .cal-add #calTm{width:58px}
-/* 관리자 계정은 「오늘까지 · 내 과업」 칸 없음 (2026-12-16 · html.sy-nomy = SY_TEAM.noMy) — 넓은 화면은 공지사항이 그 자리까지 */
-html.sy-nomy .dcols.d2 > .dtoday{display:none!important}
-@media (min-width:1101px){ html.sy-nomy .dcols.d2 > .dnotice{grid-column:1 / span 2} }
+/* 관리자 계정은 「오늘까지」 칸을 그대로 두고 비움 (2026-12-16 운영팀 「레이아웃은 동일하게」 · html.sy-nomy = SY_TEAM.noMy) — 과업 · 수 · 이름 대신 「관리자 계정이라 비어 있습니다」 */
+.dtoday .dtd-adm{display:none}
+html.sy-nomy .dtoday > :not(.dcol-h, .dtd-adm), html.sy-nomy .dtoday :is(.dn, .dtd-me){display:none!important}
+html.sy-nomy .dtoday .dtd-adm{display:block}
 @media (max-width:1100px){ .dcols.d2{grid-template-rows:none} .dcols.d2 > :is(.dcal-col,.dtoday,.dnotice,.dpc,.dgc,.dmine,.dcommon){grid-row:auto;grid-column:auto} .dcols.d2 > :is(.dpc,.dcommon){contain:none} }
 /* 기간 일정 선 (2026-12-01): 칸 아래쪽을 가로지름 · 옆 칸과 이어지게 칸 밖(테두리 · 칸 사이)까지 · 시작 · 끝은 둥글게 안쪽에서 */
 .cal-g .cd b.ck{position:relative;z-index:1}

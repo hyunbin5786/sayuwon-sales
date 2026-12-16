@@ -63,8 +63,8 @@ header:has(> .smenu-btn) [data-mypop]:hover,header:has(> .smenu-btn) #myOpenBtn:
 /* 나의 할일 과업 수 (2026-12-04 · 만드는 법: 화면에서 할 일 없음 — js/menu.js 가 머리줄 「나의 할일」 안에 <span class="sy-mycnt">과업 n</span> 을 넣음 · 단체 · 개인고객 화면의 #myCount(.tag.call)와 같은 모양) */
 .sy-mycnt{display:inline-block;font:700 var(--fs-11) var(--sans);padding:1px 7px;border-radius:var(--r-pill);background:var(--red-soft);color:var(--red);line-height:1.5;margin-left:6px}
 header:has(> .smenu-btn) .sy-mycnt{margin-left:0}
-/* 관리자 계정은 「나의 할일」 없음 (2026-12-16 · 만드는 법: 화면에서 할 일 없음 — js/common.js SY_TEAM.noMy() 가 <html class="sy-nomy"> 를 붙임) — 머리줄 · ☰ 메뉴의 나의 할일 단추 · 과업 수 · 나의 할일 창 · 알림 모아보기의 「나의 할일 설정」 열기 */
-html.sy-nomy :is(header [data-mypop], #myOpenBtn, .smenu-my, .smenu .sm-m, #myPop, .mypop:not(.recpop), a.ic-go[href*="sy-myset"]){display:none!important}
+/* 관리자 계정은 「나의 할일」 없음 (2026-12-16 · 만드는 법: 화면에서 할 일 없음 — js/common.js SY_TEAM.noMy() 가 <html class="sy-nomy"> 를 붙임) — 머리줄 · ☰ 메뉴의 나의 할일 단추 · 과업 수 · 나의 할일 창 · 알림 모아보기의 「나의 할일 설정」 열기 · 근태(머리줄 「출근」 · 휴대폰 첫 화면 근태 줄 — 관리자 계정은 출근을 세지 않음 · 같은 날) */
+html.sy-nomy :is(header [data-mypop], #myOpenBtn, .smenu-my, .smenu .sm-m, #myPop, .mypop:not(.recpop), a.ic-go[href*="sy-myset"], header .att-hd, .att-mbar){display:none!important}
 .sy-mycnt[hidden]{display:none}
 /* 메뉴 위 제목 없앰 (2026-11-18): 맨 위 줄은 × 만 오른쪽에 */
 .smenu .sm-top{justify-content:flex-end;background:var(--bg);padding:8px 10px 0}

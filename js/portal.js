@@ -1042,8 +1042,10 @@ function renderDash(){ if(!dashData) return; paintRange();
       if(r.kind==='기타') return `<li class="dtd">${r.due.map(t=>`<div class="dtd-t">${ck(r,t)}${SY_AUTO.listTag(r.list)}${r.acc || r.gsrc || !r.list ? `<span class="dk ${k[1]}">${r.acc ? '사고' : r.gsrc || k[0]}</span>` : ''}${tm(t)}${r.go ? `<a class="dtd-x" href="${esc(r.go)}" title="그 화면으로 (등록된 곳)">${esc(r.name)}</a>` : `<button type="button" class="dtd-x" ${open(r)} title="나의 할일에서 고치기">${esc(r.name)}</button>`}${late(t)}</div>`).join('')}</li>`;   // go = 그 과업이 등록된 화면 (2026-11-30 · js/opslib.js opsTaskLink — 사고 · 공통 업무 배정 · 예약 취소 요청 …) · 이름을 누르면 그 화면으로, 구분 이름표는 그 화면 이름 · 돋보기 바로가기는 없앰 (같은 날 운영팀)
       return `<li class="dtd"><div class="dtd-h">${SY_AUTO.tag(r.kind==='개인' ? '개인예약' : '단체예약')}<button type="button" class="dtd-x dtd-name" ${open(r)} title="눌러서 바로 고치기 (팝업)">${esc(r.name)}</button></div>`   // 돋보기 바로가기는 없앰 (2026-11-30 운영팀 — 이름을 누르면 그 예약 · 통화가 열림)
         + r.due.map(t=>`<div class="dtd-t">${ck(r,t)}${tm(t)}<button type="button" class="dtd-x" ${open(r)} title="눌러서 바로 고치기 (팝업)">${esc(t.title)}</button>${late(t)}</div>`).join('') + `</li>`; };
-    return `<div class="dcol dtoday"><div class="dcol-h"><b>오늘까지${me?` · ${esc(me)}`:''}</b><span class="dn">${n}</span></div>`
-      + (L.length ? `<ul class="dlist dtd-list">${L.map(li).join('')}</ul>` : `<p class="hint dempty">${q?'검색에 맞는 것이 없습니다.':'마감인 내 과업이 없습니다.'}</p>`) + `</div>`; };
+    //  관리자 계정(admin)은 칸만 두고 비움 (2026-12-16 운영팀 「칸은 만들어 두고 admin 계정이라서 비워져 있습니다 · 레이아웃은 동일하게」) — 팀 자료가 늦게 와도 맞게 둘 다 그리고 css/portal.css 의 html.sy-nomy 로 바꿔 보임
+    return `<div class="dcol dtoday"><div class="dcol-h"><b>오늘까지<span class="dtd-me">${me?` · ${esc(me)}`:''}</span></b><span class="dn">${n}</span></div>`
+      + (L.length ? `<ul class="dlist dtd-list">${L.map(li).join('')}</ul>` : `<p class="hint dempty">${q?'검색에 맞는 것이 없습니다.':'마감인 내 과업이 없습니다.'}</p>`)
+      + `<p class="hint dempty dtd-adm">관리자 계정이라 비어 있습니다.</p></div>`; };
   const commonBox = () => { const {L}=list(noown), n=L.length+alerts.length;
     return `<div class="dcol dcommon"><div class="dcol-h"><b>공통 업무</b>${cmMgrBtn}<span class="dn">${n}</span></div>`
       + (n ? `<ul class="dlist">${alerts.map(cmLi).join('')}${items(L, true, false, true)}</ul>` : `<p class="hint dempty">${q?'검색에 맞는 것이 없습니다.':'공통 업무가 없습니다.'}</p>`) + `</div>`; };
