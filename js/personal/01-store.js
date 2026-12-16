@@ -47,6 +47,7 @@ async function pull(inFlush){
     const j=await SY.list();   // 같이 쓰는 사본 + 바뀐 것만 (2026-11-21)
     j.items=SY.live.apply(j.items||[]);   // 방금 다른 화면이 고친 기록이 옛 목록으로 되돌아가지 않게
     { const was=pWaiting(); items=(j.items||[]).filter(r=>r.callType===CALL_TYPE); writeJSON(CACHE_LS, items.slice(-500)); pPulled=true; if(was && !$('#allModal').hidden) setTimeout(renderAll, 0); }   // 스켈레톤을 보이던 중이면 받은 것으로 다시 그림 (2026-11-27)
+    try{ SY_ADMLOG.feed(j.items); }catch(_){}   // 관리자 접속 기록 → 옛 기록의 관리자 계정 이름을 그때 쓴 사람으로 (SY.realName · 2026-12-16)
     mentRows(j.items);   // 고객 응대 멘트 · 멘트 과업 설정 (2026-12-05 · 아래 「고객 응대 멘트」)
     { const pc=(j.items||[]).find(r=>r.id==='pcats'); if(pc && !pending.some(p=>p.action==='put' && p.item.id==='pcats')){ pcatRec=pc; writeJSON(PCATS_LS, pc); }
       const pn=(j.items||[]).find(r=>r.id===PCHANS_ID); if(pn && !pending.some(p=>p.action==='put' && p.item.id===PCHANS_ID)){ pchanRec=pn; writeJSON(PCHANS_LS, pn); }
@@ -107,7 +108,8 @@ const todayYmd = () => ymd(new Date());
 const tasksOfItem = r => { try{ const h=JSON.parse(r.history||'{}'); return Array.isArray(h.tasks) ? h.tasks : []; }catch(_){ return []; } };
 const FIELDS=[['fName','name'],['fPhone','phone'],['fEmail','email'],['fDate','date'],['fPeople','people'],['fProduct','product'],['fNote','note'],['fMail','mail']];   // mail = 메일 전문 (2026-12-03 · 채널 메일 · 기록의 history.mail · 예전 기록은 비어 있음)
 // 관여한 사람 (2026-11-30 · SY.involved): 이름마다 한 칸 · 담당은 초록 · 마우스를 올리면 한 일(담당 · 받음 · 과업 추가 · 과업 완료 · 고침)
-const invHtml = r => SY.involved(r).map(o=>`<span class="pv-n${o.roles.includes('담당')?' own':''}" title="${esc(o.roles.join(' · '))}">${esc(o.name)}</span>`).join('');
+//  옛 기록에 관리자 계정 이름으로 남은 것은 그때 그 계정을 쓴 사람으로 보임(SY.realName · 2026-12-16) — 말풍선 끝에 「관리자 계정으로」
+const invHtml = r => SY.involved(r).map(o=>`<span class="pv-n${o.roles.includes('담당')?' own':''}" title="${esc(o.roles.join(' · ')+(o.adm?' (관리자 계정으로)':''))}">${esc(o.name)}</span>`).join('');
 function paintForm(force){
   FIELDS.forEach(([id,k])=>{ const el=$('#'+id); if((force || document.activeElement!==el) && el.value!==(form[k]||'')) el.value=form[k]||''; });   // ||'' = 예전 사본에 없던 칸(이메일 · 2026-11-30)
   paintTasks(); paintChips(); paintMail(); mentPaint();   // 고객 응대 멘트 체크 (2026-12-05)

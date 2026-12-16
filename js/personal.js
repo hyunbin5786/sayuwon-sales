@@ -48,6 +48,7 @@ async function pull(inFlush){
     const j=await SY.list();   // 같이 쓰는 사본 + 바뀐 것만 (2026-11-21)
     j.items=SY.live.apply(j.items||[]);   // 방금 다른 화면이 고친 기록이 옛 목록으로 되돌아가지 않게
     { const was=pWaiting(); items=(j.items||[]).filter(r=>r.callType===CALL_TYPE); writeJSON(CACHE_LS, items.slice(-500)); pPulled=true; if(was && !$('#allModal').hidden) setTimeout(renderAll, 0); }   // 스켈레톤을 보이던 중이면 받은 것으로 다시 그림 (2026-11-27)
+    try{ SY_ADMLOG.feed(j.items); }catch(_){}   // 관리자 접속 기록 → 옛 기록의 관리자 계정 이름을 그때 쓴 사람으로 (SY.realName · 2026-12-16)
     mentRows(j.items);   // 고객 응대 멘트 · 멘트 과업 설정 (2026-12-05 · 아래 「고객 응대 멘트」)
     { const pc=(j.items||[]).find(r=>r.id==='pcats'); if(pc && !pending.some(p=>p.action==='put' && p.item.id==='pcats')){ pcatRec=pc; writeJSON(PCATS_LS, pc); }
       const pn=(j.items||[]).find(r=>r.id===PCHANS_ID); if(pn && !pending.some(p=>p.action==='put' && p.item.id===PCHANS_ID)){ pchanRec=pn; writeJSON(PCHANS_LS, pn); }
@@ -108,7 +109,8 @@ const todayYmd = () => ymd(new Date());
 const tasksOfItem = r => { try{ const h=JSON.parse(r.history||'{}'); return Array.isArray(h.tasks) ? h.tasks : []; }catch(_){ return []; } };
 const FIELDS=[['fName','name'],['fPhone','phone'],['fEmail','email'],['fDate','date'],['fPeople','people'],['fProduct','product'],['fNote','note'],['fMail','mail']];   // mail = 메일 전문 (2026-12-03 · 채널 메일 · 기록의 history.mail · 예전 기록은 비어 있음)
 // 관여한 사람 (2026-11-30 · SY.involved): 이름마다 한 칸 · 담당은 초록 · 마우스를 올리면 한 일(담당 · 받음 · 과업 추가 · 과업 완료 · 고침)
-const invHtml = r => SY.involved(r).map(o=>`<span class="pv-n${o.roles.includes('담당')?' own':''}" title="${esc(o.roles.join(' · '))}">${esc(o.name)}</span>`).join('');
+//  옛 기록에 관리자 계정 이름으로 남은 것은 그때 그 계정을 쓴 사람으로 보임(SY.realName · 2026-12-16) — 말풍선 끝에 「관리자 계정으로」
+const invHtml = r => SY.involved(r).map(o=>`<span class="pv-n${o.roles.includes('담당')?' own':''}" title="${esc(o.roles.join(' · ')+(o.adm?' (관리자 계정으로)':''))}">${esc(o.name)}</span>`).join('');
 function paintForm(force){
   FIELDS.forEach(([id,k])=>{ const el=$('#'+id); if((force || document.activeElement!==el) && el.value!==(form[k]||'')) el.value=form[k]||''; });   // ||'' = 예전 사본에 없던 칸(이메일 · 2026-11-30)
   paintTasks(); paintChips(); paintMail(); mentPaint();   // 고객 응대 멘트 체크 (2026-12-05)
@@ -158,7 +160,7 @@ function subsHTML(t){
 //  2026-11-30 여러 명: 체크 목록(js/common.js SY.whoBtn) · t.who(첫 사람) + t.whos(모두) · 고른 사람 모두의 나의 할일에 · 누구든 체크하면 끝남
 const tOwn = () => String((cur && (cur.owner||cur.takenBy)) || user.name || '').trim();
 function tWhoSel(t){ const own=tOwn(); let L=SY.whoList(t); if(L.length===1 && L[0]===own) L=[];
-  return SY.whoBtn({sel:L, names:[...memberNames].sort((a,b)=>a.localeCompare(b,'ko')), def:own||'통화 담당', attrs:`data-twho="${esc(t.id)}" aria-label="과업 담당"`, cls:'twho'+(L.length?' set':'')+(L.includes(user.name) && user.name!==own?' me':'')}); }
+  return SY.whoBtn({sel:L, names:[...memberNames].sort((a,b)=>a.localeCompare(b,'ko')), def:(own && !SY.noAdm([own]).length ? '' : own)||'통화 담당', attrs:`data-twho="${esc(t.id)}" aria-label="과업 담당"`, cls:'twho'+(L.length?' set':'')+(L.includes(user.name) && user.name!==own?' me':'')}); }
 document.addEventListener('sy-who', e=>{ const id=e.detail.ds.twho; if(id==null) return; const t=taskOf(id); if(!t) return; const own=tOwn(), L=e.detail.list;
   SY.setWho(t, L.length===1 && L[0]===own ? [] : L); t.whoSet=1; taskChanged(); });
 // 과업 알림 시각 (2026-12-01 · SY.timeBtn): t.time = '14:30' · 빼면 지움 — 담당 모두에게 그 시각 몇 분 전에 과업 알림 (js/group/15-lock-popups.js checkTimed)
@@ -308,7 +310,7 @@ setTimeout(loadMembers, 500); setInterval(loadMembers, 2*60e3); window.addEventL
 // 예약 여부 칸은 없앰 (2026-11-18 · 안 씀). 예전 통화에 적힌 값은 기록에만 남음
 // ===================== 카카오톡 보고용 글자 복사 =====================
 // [구분] / 고객 이름 / 연락처 / 일시 / 인원 / 문의내용 (비어 있는 줄은 뺌)
-function reportText(){ const f=form, who=(cur && cur.takenBy) || user.name || '';
+function reportText(){ const f=form, who=(cur && SY.realName(cur.takenBy, cur)) || user.name || '';   // 옛 기록의 관리자 계정 이름은 그때 쓴 사람 (SY.realName · 2026-12-16)
   // 비어 있는 항목은 줄째 빼고 (첫 줄은 늘)
   const phone = /^010-?$/.test(String(f.phone||'').trim()) ? '' : f.phone;
   // 메일 (2026-12-04 운영팀 「이메일은 문의 내용이 아니라 메일 제목으로 · 메일 포워딩은 채널 : 메일을 넣을 필요 없어」)
@@ -416,7 +418,7 @@ const shown = () => { const m=new Map(items.map(x=>[x.id,x])); pending.forEach(p
 function rowHTML(r){
   const f=fromItem(r), open=f.tasks.filter(t=>!t.done).length;
   return `<li data-id="${esc(r.id)}"><div><b>${esc(f.name||'(이름 없음)')}</b> <span class="meta">${esc(f.phone)}${f.date?` · ${esc(dLabel(f.date))}`:''}${f.people?` · ${esc(f.people)}명`:''}</span></div>`
-    + `<div class="r">${esc(dtLabel(r.saved))}<br>${esc(r.takenBy||'')}</div>`
+    + `<div class="r">${esc(dtLabel(r.saved))}<br>${esc(SY.realName(r.takenBy, r))}</div>`
     + `<div class="txt">${open?`<span class="tag cb">추후 과업 ${open}</span>`:''}${esc(f.note.split(/\n/)[0]||'')}</div></li>`;
 }
 function renderLists(){ if(!$('#cbList')) return;   // 오른쪽 목록은 없앰 (2026-11-14) · 문의 매뉴얼로
@@ -455,12 +457,12 @@ const TRASH_HEAD = '<tr><th>삭제 일시</th><th>삭제한 사람</th><th>사�
 let allTrash=false, trashItems=null, trashErr='', allPast=false;   // 통화 기록 전체: 두 열(왼쪽 내가 받은 통화 · 오른쪽 다른 사람이 받은 통화, 2026-11-27) · 기본 = 오늘 통화 · 「지난 통화 보기」
 function renderTrash(q, qd){
   if(trashItems==null){ $('#allCount').textContent=''; $('#allBody').innerHTML = trashErr ? `<tr><td colspan="8" class="empty">${esc(trashErr)}</td></tr>` : SY.skel('table', 6, {cols:8, label:'삭제된 통화를 불러오는 중'}); return; }   // 받는 동안 스켈레톤 (2026-11-27)
-  const info = r => { let h={}; try{ h=JSON.parse(r.history||'{}')||{}; }catch(_){} const e=[...(Array.isArray(h.h)?h.h:[])].reverse().find(x=>/^\[삭제\]/.test(x.what||'')); return { by:e?e.by:'', why:e?String(e.what).replace(/^\[삭제\]\s*/,''):'(사유 기록 없음)' }; };
+  const info = r => { let h={}; try{ h=JSON.parse(r.history||'{}')||{}; }catch(_){} const e=[...(Array.isArray(h.h)?h.h:[])].reverse().find(x=>/^\[삭제\]/.test(x.what||'')); return { by:e?e.by:'', t:e?(e.t||''):'', why:e?String(e.what).replace(/^\[삭제\]\s*/,''):'(사유 기록 없음)' }; };
   const all=trashItems.filter(r=>r.callType===CALL_TYPE).map(r=>({r, ...info(r)})).sort((a,b)=>String(b.r.deleted).localeCompare(String(a.r.deleted)));
   const list=all.filter(o=>!q || [o.r.contact, o.r.note, o.r.takenBy, o.why, o.by].join(' ').replace(/\s/g,'').toLowerCase().includes(q) || (qd.length>=3 && String(o.r.phone||'').replace(/\D/g,'').includes(qd)));
   $('#allCount').textContent = `${all.length}건${q?` · 찾은 ${list.length}건`:''}`;
   $('#allBody').innerHTML = list.map(o=>{ const d=String(o.r.date||'').slice(0,10);
-    return `<tr class="trash"><td>${esc(dtLabel(o.r.deleted))}</td><td>${esc(o.by)}</td><td class="note">${esc(o.why)}</td><td><b>${esc(o.r.contact||'(이름 없음)')}</b></td><td>${esc(o.r.phone||'')}</td><td>${d?esc(dLabel(d)):''}</td><td class="note">${esc(String(o.r.note||'').split(/\n/)[0].slice(0,80))}</td><td class="owner">${esc(o.r.takenBy||o.r.owner||'')}</td></tr>`; }).join('')
+    return `<tr class="trash"><td>${esc(dtLabel(o.r.deleted))}</td><td>${esc(SY.realName(o.by, o.t||o.r.deleted))}</td><td class="note">${esc(o.why)}</td><td><b>${esc(o.r.contact||'(이름 없음)')}</b></td><td>${esc(o.r.phone||'')}</td><td>${d?esc(dLabel(d)):''}</td><td class="note">${esc(String(o.r.note||'').split(/\n/)[0].slice(0,80))}</td><td class="owner">${esc(SY.realName(o.r.takenBy||o.r.owner, o.r))}</td></tr>`; }).join('')
     || `<tr><td colspan="8" class="empty">${q?'찾은 통화가 없습니다.':'삭제된 개인고객 통화가 없습니다.'}</td></tr>`;
 }
 async function setAllTrash(on){
@@ -477,7 +479,7 @@ function renderAll(){
   if(allTrash) return renderTrash(q, qd);
   // 두 열 (2026-11-27): 왼쪽 = 내가 받은 통화 · 오른쪽 = 다른 사람이 받은 통화. 기본 = 지난주부터 통화(2026-12-04) · 「지난 통화 보기」 = 그 전 · 검색하면 모든 날짜에서 (두 열 모두에 걸림)
   // 「내가 받은」 = 받은 사람 칸에 보이는 이름(takenBy, 없으면 owner)이 로그인한 이름과 같은 것 — owner 는 마지막에 저장한 사람으로 바뀌므로 takenBy 가 먼저
-  const me=String(user.name||'').trim(), today=ymd(new Date()), mineOf = r => !!me && String(r.takenBy||r.owner||'').trim()===me, dayOf = r => { const x=new Date(r.callStart||r.saved||''); return isNaN(x) ? '' : ymd(x); };
+  const me=String(user.name||'').trim(), today=ymd(new Date()), mineOf = r => !!me && SY.realName(String(r.takenBy||r.owner||'').trim(), r)===me,   /* 옛 기록의 관리자 계정 이름은 그때 쓴 사람 (2026-12-16) */ dayOf = r => { const x=new Date(r.callStart||r.saved||''); return isNaN(x) ? '' : ymd(x); };
   const all=shown().sort((a,b)=>String(b.saved).localeCompare(String(a.saved)));
   const hit = r => !q || [r.contact, r.note, r.takenBy, r.history].join(' ').replace(/\s/g,'').toLowerCase().includes(q) || (qd.length>=3 && String(r.phone||'').replace(/\D/g,'').includes(qd));
   // 기본 = 지난주 월요일부터 오늘까지 · 「지난 통화 보기」 = 그 전 통화 (2026-12-04 · 예전 기본은 오늘만 · 지난 통화는 모든 날짜)
@@ -529,6 +531,8 @@ $('#allSearch').addEventListener('input', renderAll);
 $('#allPast').onclick=()=>{ allPast=!allPast; renderAll(); };
 $('#allCols').addEventListener('click', e=>{ const del=e.target.closest('[data-pdel]'); if(del){ openPdel(del.dataset.pdel); return; } const tr=e.target.closest('tr[data-id]'); if(!tr) return; $('#allModal').hidden=true; openItem(tr.dataset.id); });
 
+// 관리자 접속 기록을 새로 받으면(SY_ADMLOG.feed) 옛 기록의 관리자 계정 이름이 그때 쓴 사람으로 바뀌어 보이게 다시 그림 (2026-12-16)
+document.addEventListener('sy-admlog', ()=>{ try{ renderLists(); if(!$('#allModal').hidden) renderAll(); if(typeof paintTasks==='function') paintTasks(); }catch(_){} });
 // ▣ js/personal/05-due-start.js — 마감이 된 추후 과업 알림 창 · ?open= 으로 통화 열기 · 첫 화면(전화번호로 먼저 찾기) · 삭제 확인 · 단체고객 응대로 변경 · 저장 안 한 변경 표시(노란 점)
 // ===================== 마감이 된 추후 과업 알림: 오전 8시 · 11시 · 오후 1시 · 5시 =====================
 // 그 시각이 지나고 처음 화면을 볼 때 (시각마다 한 번, 단체 화면과 같은 기록이라 두 화면에서 두 번 뜨지 않음). 내 개인고객 과업 + 내가 영업 담당인 단체 과업
@@ -617,7 +621,7 @@ const startReg = r => r.callStart || r.saved || '';   // 등록일 = 그 통화�
 function paintStart(){
   const v=String($('#startQ').value||'').trim(), qd=startDigits(), typed=!SY.telBlank(v) && !!qd, L=startHits();
   $('#startList').innerHTML = L.slice(0,30).map(r=>{ const f=fromItem(r), left=f.tasks.filter(t=>!t.done && !t.removed).length, d=new Date(startReg(r));
-    return `<li><button type="button" class="start-it" data-sid="${esc(r.id)}"><span class="num">${isNaN(d)?'':esc((d.getFullYear()!==new Date().getFullYear()?d.getFullYear()+'. ':'')+dLabel(ymd(d)))}</span>${f.cat?`<span class="tag">${esc(f.cat)}</span>`:''}<b>${esc(f.name||'(이름 없음)')}</b><small>${[esc(f.phone), esc(String(f.note||'').split(/\n/)[0].slice(0,60)), left?`남은 과업 ${left}`:'', esc(r.takenBy||r.owner||'')].filter(Boolean).join(' · ')}</small></button></li>`; }).join('');
+    return `<li><button type="button" class="start-it" data-sid="${esc(r.id)}"><span class="num">${isNaN(d)?'':esc((d.getFullYear()!==new Date().getFullYear()?d.getFullYear()+'. ':'')+dLabel(ymd(d)))}</span>${f.cat?`<span class="tag">${esc(f.cat)}</span>`:''}<b>${esc(f.name||'(이름 없음)')}</b><small>${[esc(f.phone), esc(String(f.note||'').split(/\n/)[0].slice(0,60)), left?`남은 과업 ${left}`:'', esc(SY.realName(r.takenBy||r.owner, r))].filter(Boolean).join(' · ')}</small></button></li>`; }).join('');
   $('#startHint').textContent = !typed || qd.length<startMin(qd) ? ''
     : pWaiting() ? '저장된 통화를 받는 중입니다…'
     : L.length ? `이 번호로 저장된 통화 ${L.length}건${L.length>30?' (최근 30건만 보임)':''}`

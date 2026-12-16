@@ -139,12 +139,21 @@ const SY = Object.freeze({
   },
   // 개인고객 통화에 관여한 사람 (2026-11-30 · 운영팀 요청 「다른 사람이 와서 추후과업을 추가하기도 하니 관여한 사람을 모두」): [{name, roles:[…]}] — 담당이 맨 앞
   //  담당(owner) · 받음(takenBy) · 과업 추가(tasks[].by) · 과업 완료(tasks[].doneBy) · 고침(수정 기록 h[].by · 저장한 사람 eds — js/personal.js toItem 이 적음). js/personal.js · js/portal.js 가 씀
+  //  관리자 계정 이름(2026-12-16 전 개인고객 화면이 남긴 것)은 그때 그 계정을 쓴 사람으로 보임 — SY.realName · 그 사람을 가릴 수 없으면 관리자 계정 이름 그대로 (o.adm = 관리자 계정으로 한 일)
   involved: r => { let h={}; try{ h=JSON.parse((r&&r.history)||'{}')||{}; }catch(_){} const out=[];
-    const add = (n, role) => { n=String(n||'').trim(); if(!n) return; let o=out.find(x=>x.name===n); if(!o) out.push(o={name:n, roles:[]}); if(!o.roles.includes(role)) o.roles.push(role); };
+    const add = (n0, role) => { n0=String(n0||'').trim(); if(!n0) return; const n=SY.realName(n0, r); let o=out.find(x=>x.name===n); if(!o) out.push(o={name:n, roles:[]}); if(n!==n0) o.adm=1; if(!o.roles.includes(role)) o.roles.push(role); };
     add(r&&r.owner, '담당'); add(r&&r.takenBy, '받음');
     (Array.isArray(h.tasks)?h.tasks:[]).forEach(t=>{ if(t){ SY.whoList(t).forEach(n=>add(n, '과업 담당')); add(t.by, '과업 추가'); add(t.doneBy, '과업 완료'); } });
     [...(Array.isArray(h.eds)?h.eds:[]), ...(Array.isArray(h.h)?h.h:[]).map(e=>e&&e.by)].forEach(n=>add(n, '고침'));
     return out; },
+  //  보일 이름 (2026-12-16): 관리자 계정 이름이면 그때 그 계정을 쓴 사람(SY_ADMLOG.real) · 그 밖의 이름은 그대로 — 저장된 자료는 고치지 않음
+  //   r = 그 기록(처음 · 마지막 시각을 기록 전체에서 찾음) 또는 시각 글(그 한 일의 시각) · 가릴 수 없으면 받은 이름 그대로
+  realName: (n, r) => { n=String(n||'').trim(); if(!n || typeof SY_TEAM==='undefined' || typeof SY_ADMLOG==='undefined' || !SY_TEAM.isAdmin(null, n)) return n;
+    let from='', to=''; if(typeof r==='string'){ from=to=r; }
+    else if(r){ let h={}; try{ h=JSON.parse(r.history||'{}')||{}; }catch(_){} const T=[r.callStart, r.saved, r.updated];
+      (Array.isArray(h.tasks)?h.tasks:[]).forEach(t=>{ if(t){ T.push(t.at, t.doneAt); } }); (Array.isArray(h.h)?h.h:[]).forEach(e=>{ if(e) T.push(e.t||e.at); });
+      const L=T.map(x=>{ const d=new Date(x||''); return isNaN(d) ? '' : d.toISOString(); }).filter(Boolean).sort(); from=L[0]||''; to=L[L.length-1]||''; }
+    return SY_ADMLOG.real(n, from, to) || n; },
 // ▣ js/common/02-sy-who-time-tools.js — SY 묶음 계속: 담당 여러 명(names · whoList · whoBtn · teamPick) · 과업 알림 시각(timeBtn · timeSel) · 작은 도구(toast · saveSt · ask)
   // ---- 담당 여러 명 (2026-11-30 · 운영팀 「추후과업에서 담당자를 1명 이상 · 모든 곳에서 마찬가지」) ----
   //  과업(단체 · 개인고객 추후 과업 t): t.who = 첫 사람(예전 화면이 읽음) · t.whos = 두 사람 이상일 때 모두. 누구든 체크하면 그 과업은 끝남(과업은 하나)
@@ -754,7 +763,23 @@ const SY_ADMLOG = (function(){
       const sent=new Set(Q.map(e=>e.k)), now=SY.readJSON(QK, []); SY.writeJSON(QK, (Array.isArray(now) ? now : []).filter(e=>!sent.has(e.k))); ok=true; }
     catch(_){} finally{ qBusy=false; if(ok){ const r=SY.readJSON(QK, []); if(Array.isArray(r) && r.length) soon(); } } }
   if(SY.user() && window.parent===window){ const go=()=>{ const r=SY.readJSON(QK, []); if(Array.isArray(r) && r.length) soon(); }; if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', go); else go(); }
-  return Object.freeze({rows, isRow, done, check, note, edits, isEdit, flush});
+  // ---------- 옛 기록의 관리자 계정 이름 → 그때 그 계정을 쓴 사람 (2026-12-16 운영팀 「관여한 사람에서 admin 이 나오면 안 되지 · admin 로그인한 사람이 나오게」) ----------
+  //  2026-12-16 전(개인고객 화면) 저장된 기록에는 「누가」 가 관리자 계정 이름으로 남은 것이 있음 — 저장된 이름은 고치지 않고 보일 때만 바꿈
+  //  하루에 한 번 로그인(2026-12-11 부터)이라 그날 관리자 계정으로 한 일은 그날 관리자 접속 확인을 한 사람 가운데 누군가가 한 것
+  //   → 그 일의 날(그날 0시) ~ 그 일의 시각 사이에 그 계정으로 확인한 사람이 딱 한 명이면 그 사람 · 둘 이상이거나 없거나 12-11 전이면 '' (관리자 계정 이름 그대로 보임)
+  //  읽는 자료 = 관리자 접속 기록(admlogYYYYMM)의 {at, acct, name} 만 — 이 브라우저에 sy_admlog_who 로 사본(연락처 · 사유는 담지 않음)
+  const WK='sy_admlog_who', DAILY='2026-12-11';
+  let WHO=(()=>{ const v=SY.readJSON(WK, []); return Array.isArray(v) ? v : []; })();
+  function feed(items){ const add=rows(items).filter(e=>e.acct && e.name).map(e=>({at:String(e.at), acct:String(e.acct), name:String(e.name)})); if(!add.length) return;
+    const k=e=>e.at+'|'+e.acct, have=new Set(WHO.map(k)), nw=add.filter(e=>!have.has(k(e))); if(!nw.length) return;
+    WHO=[...WHO, ...nw].sort((a,b)=>a.at.localeCompare(b.at)).slice(-3000); SY.writeJSON(WK, WHO); try{ document.dispatchEvent(new Event('sy-admlog')); }catch(_){} }
+  const dayStart = t => { const d=new Date(t); if(isNaN(d)) return ''; d.setHours(0,0,0,0); return d.toISOString(); };
+  //  real(관리자 계정 이름, 처음 시각, 끝 시각) — 처음 시각이 속한 날 0시 ~ 끝 시각 사이에 확인한 사람이 한 명이면 그 이름
+  function real(acct, from, to){ acct=String(acct||'').trim(); const F=String(from||''), T=String(to||from||''); if(!acct || !F || F.slice(0,10)<DAILY) return '';
+    const s=dayStart(F); if(!s) return ''; const N=[...new Set(WHO.filter(e=>e.acct===acct && e.at>=s && e.at<=T).map(e=>e.name))]; return N.length===1 ? N[0] : ''; }
+  if(SY.user() && window.parent===window){ SY.listCached().then(feed).catch(()=>{}); setTimeout(()=>{ SY.list().then(j=>feed(j && j.items)).catch(()=>{}); }, 700);
+    try{ SY.live.on(m=>{ if(m && m.t==='put' && m.item && isRow(m.item)) feed([m.item]); }); }catch(_){} }
+  return Object.freeze({rows, isRow, done, check, note, edits, isEdit, flush, feed, real});
 })();
 
 // ===== 스켈레톤 모양 (2026-11-27 · SY.skel 이 만드는 것) — 모든 화면이 이 파일을 읽으므로 여기서 직접 넣음 =====

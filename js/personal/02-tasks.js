@@ -18,7 +18,7 @@ function subsHTML(t){
 //  2026-11-30 여러 명: 체크 목록(js/common.js SY.whoBtn) · t.who(첫 사람) + t.whos(모두) · 고른 사람 모두의 나의 할일에 · 누구든 체크하면 끝남
 const tOwn = () => String((cur && (cur.owner||cur.takenBy)) || user.name || '').trim();
 function tWhoSel(t){ const own=tOwn(); let L=SY.whoList(t); if(L.length===1 && L[0]===own) L=[];
-  return SY.whoBtn({sel:L, names:[...memberNames].sort((a,b)=>a.localeCompare(b,'ko')), def:own||'통화 담당', attrs:`data-twho="${esc(t.id)}" aria-label="과업 담당"`, cls:'twho'+(L.length?' set':'')+(L.includes(user.name) && user.name!==own?' me':'')}); }
+  return SY.whoBtn({sel:L, names:[...memberNames].sort((a,b)=>a.localeCompare(b,'ko')), def:(own && !SY.noAdm([own]).length ? '' : own)||'통화 담당', attrs:`data-twho="${esc(t.id)}" aria-label="과업 담당"`, cls:'twho'+(L.length?' set':'')+(L.includes(user.name) && user.name!==own?' me':'')}); }
 document.addEventListener('sy-who', e=>{ const id=e.detail.ds.twho; if(id==null) return; const t=taskOf(id); if(!t) return; const own=tOwn(), L=e.detail.list;
   SY.setWho(t, L.length===1 && L[0]===own ? [] : L); t.whoSet=1; taskChanged(); });
 // 과업 알림 시각 (2026-12-01 · SY.timeBtn): t.time = '14:30' · 빼면 지움 — 담당 모두에게 그 시각 몇 분 전에 과업 알림 (js/group/15-lock-popups.js checkTimed)

@@ -60,7 +60,7 @@ setTimeout(loadMembers, 500); setInterval(loadMembers, 2*60e3); window.addEventL
 // 예약 여부 칸은 없앰 (2026-11-18 · 안 씀). 예전 통화에 적힌 값은 기록에만 남음
 // ===================== 카카오톡 보고용 글자 복사 =====================
 // [구분] / 고객 이름 / 연락처 / 일시 / 인원 / 문의내용 (비어 있는 줄은 뺌)
-function reportText(){ const f=form, who=(cur && cur.takenBy) || user.name || '';
+function reportText(){ const f=form, who=(cur && SY.realName(cur.takenBy, cur)) || user.name || '';   // 옛 기록의 관리자 계정 이름은 그때 쓴 사람 (SY.realName · 2026-12-16)
   // 비어 있는 항목은 줄째 빼고 (첫 줄은 늘)
   const phone = /^010-?$/.test(String(f.phone||'').trim()) ? '' : f.phone;
   // 메일 (2026-12-04 운영팀 「이메일은 문의 내용이 아니라 메일 제목으로 · 메일 포워딩은 채널 : 메일을 넣을 필요 없어」)

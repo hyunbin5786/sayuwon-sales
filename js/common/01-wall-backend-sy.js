@@ -138,9 +138,18 @@ const SY = Object.freeze({
   },
   // 개인고객 통화에 관여한 사람 (2026-11-30 · 운영팀 요청 「다른 사람이 와서 추후과업을 추가하기도 하니 관여한 사람을 모두」): [{name, roles:[…]}] — 담당이 맨 앞
   //  담당(owner) · 받음(takenBy) · 과업 추가(tasks[].by) · 과업 완료(tasks[].doneBy) · 고침(수정 기록 h[].by · 저장한 사람 eds — js/personal.js toItem 이 적음). js/personal.js · js/portal.js 가 씀
+  //  관리자 계정 이름(2026-12-16 전 개인고객 화면이 남긴 것)은 그때 그 계정을 쓴 사람으로 보임 — SY.realName · 그 사람을 가릴 수 없으면 관리자 계정 이름 그대로 (o.adm = 관리자 계정으로 한 일)
   involved: r => { let h={}; try{ h=JSON.parse((r&&r.history)||'{}')||{}; }catch(_){} const out=[];
-    const add = (n, role) => { n=String(n||'').trim(); if(!n) return; let o=out.find(x=>x.name===n); if(!o) out.push(o={name:n, roles:[]}); if(!o.roles.includes(role)) o.roles.push(role); };
+    const add = (n0, role) => { n0=String(n0||'').trim(); if(!n0) return; const n=SY.realName(n0, r); let o=out.find(x=>x.name===n); if(!o) out.push(o={name:n, roles:[]}); if(n!==n0) o.adm=1; if(!o.roles.includes(role)) o.roles.push(role); };
     add(r&&r.owner, '담당'); add(r&&r.takenBy, '받음');
     (Array.isArray(h.tasks)?h.tasks:[]).forEach(t=>{ if(t){ SY.whoList(t).forEach(n=>add(n, '과업 담당')); add(t.by, '과업 추가'); add(t.doneBy, '과업 완료'); } });
     [...(Array.isArray(h.eds)?h.eds:[]), ...(Array.isArray(h.h)?h.h:[]).map(e=>e&&e.by)].forEach(n=>add(n, '고침'));
     return out; },
+  //  보일 이름 (2026-12-16): 관리자 계정 이름이면 그때 그 계정을 쓴 사람(SY_ADMLOG.real) · 그 밖의 이름은 그대로 — 저장된 자료는 고치지 않음
+  //   r = 그 기록(처음 · 마지막 시각을 기록 전체에서 찾음) 또는 시각 글(그 한 일의 시각) · 가릴 수 없으면 받은 이름 그대로
+  realName: (n, r) => { n=String(n||'').trim(); if(!n || typeof SY_TEAM==='undefined' || typeof SY_ADMLOG==='undefined' || !SY_TEAM.isAdmin(null, n)) return n;
+    let from='', to=''; if(typeof r==='string'){ from=to=r; }
+    else if(r){ let h={}; try{ h=JSON.parse(r.history||'{}')||{}; }catch(_){} const T=[r.callStart, r.saved, r.updated];
+      (Array.isArray(h.tasks)?h.tasks:[]).forEach(t=>{ if(t){ T.push(t.at, t.doneAt); } }); (Array.isArray(h.h)?h.h:[]).forEach(e=>{ if(e) T.push(e.t||e.at); });
+      const L=T.map(x=>{ const d=new Date(x||''); return isNaN(d) ? '' : d.toISOString(); }).filter(Boolean).sort(); from=L[0]||''; to=L[L.length-1]||''; }
+    return SY_ADMLOG.real(n, from, to) || n; },

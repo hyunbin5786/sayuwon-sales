@@ -190,7 +190,23 @@ const SY_ADMLOG = (function(){
       const sent=new Set(Q.map(e=>e.k)), now=SY.readJSON(QK, []); SY.writeJSON(QK, (Array.isArray(now) ? now : []).filter(e=>!sent.has(e.k))); ok=true; }
     catch(_){} finally{ qBusy=false; if(ok){ const r=SY.readJSON(QK, []); if(Array.isArray(r) && r.length) soon(); } } }
   if(SY.user() && window.parent===window){ const go=()=>{ const r=SY.readJSON(QK, []); if(Array.isArray(r) && r.length) soon(); }; if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', go); else go(); }
-  return Object.freeze({rows, isRow, done, check, note, edits, isEdit, flush});
+  // ---------- 옛 기록의 관리자 계정 이름 → 그때 그 계정을 쓴 사람 (2026-12-16 운영팀 「관여한 사람에서 admin 이 나오면 안 되지 · admin 로그인한 사람이 나오게」) ----------
+  //  2026-12-16 전(개인고객 화면) 저장된 기록에는 「누가」 가 관리자 계정 이름으로 남은 것이 있음 — 저장된 이름은 고치지 않고 보일 때만 바꿈
+  //  하루에 한 번 로그인(2026-12-11 부터)이라 그날 관리자 계정으로 한 일은 그날 관리자 접속 확인을 한 사람 가운데 누군가가 한 것
+  //   → 그 일의 날(그날 0시) ~ 그 일의 시각 사이에 그 계정으로 확인한 사람이 딱 한 명이면 그 사람 · 둘 이상이거나 없거나 12-11 전이면 '' (관리자 계정 이름 그대로 보임)
+  //  읽는 자료 = 관리자 접속 기록(admlogYYYYMM)의 {at, acct, name} 만 — 이 브라우저에 sy_admlog_who 로 사본(연락처 · 사유는 담지 않음)
+  const WK='sy_admlog_who', DAILY='2026-12-11';
+  let WHO=(()=>{ const v=SY.readJSON(WK, []); return Array.isArray(v) ? v : []; })();
+  function feed(items){ const add=rows(items).filter(e=>e.acct && e.name).map(e=>({at:String(e.at), acct:String(e.acct), name:String(e.name)})); if(!add.length) return;
+    const k=e=>e.at+'|'+e.acct, have=new Set(WHO.map(k)), nw=add.filter(e=>!have.has(k(e))); if(!nw.length) return;
+    WHO=[...WHO, ...nw].sort((a,b)=>a.at.localeCompare(b.at)).slice(-3000); SY.writeJSON(WK, WHO); try{ document.dispatchEvent(new Event('sy-admlog')); }catch(_){} }
+  const dayStart = t => { const d=new Date(t); if(isNaN(d)) return ''; d.setHours(0,0,0,0); return d.toISOString(); };
+  //  real(관리자 계정 이름, 처음 시각, 끝 시각) — 처음 시각이 속한 날 0시 ~ 끝 시각 사이에 확인한 사람이 한 명이면 그 이름
+  function real(acct, from, to){ acct=String(acct||'').trim(); const F=String(from||''), T=String(to||from||''); if(!acct || !F || F.slice(0,10)<DAILY) return '';
+    const s=dayStart(F); if(!s) return ''; const N=[...new Set(WHO.filter(e=>e.acct===acct && e.at>=s && e.at<=T).map(e=>e.name))]; return N.length===1 ? N[0] : ''; }
+  if(SY.user() && window.parent===window){ SY.listCached().then(feed).catch(()=>{}); setTimeout(()=>{ SY.list().then(j=>feed(j && j.items)).catch(()=>{}); }, 700);
+    try{ SY.live.on(m=>{ if(m && m.t==='put' && m.item && isRow(m.item)) feed([m.item]); }); }catch(_){} }
+  return Object.freeze({rows, isRow, done, check, note, edits, isEdit, flush, feed, real});
 })();
 
 // ===== 스켈레톤 모양 (2026-11-27 · SY.skel 이 만드는 것) — 모든 화면이 이 파일을 읽으므로 여기서 직접 넣음 =====

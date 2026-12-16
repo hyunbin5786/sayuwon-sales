@@ -86,7 +86,7 @@ const startReg = r => r.callStart || r.saved || '';   // 등록일 = 그 통화�
 function paintStart(){
   const v=String($('#startQ').value||'').trim(), qd=startDigits(), typed=!SY.telBlank(v) && !!qd, L=startHits();
   $('#startList').innerHTML = L.slice(0,30).map(r=>{ const f=fromItem(r), left=f.tasks.filter(t=>!t.done && !t.removed).length, d=new Date(startReg(r));
-    return `<li><button type="button" class="start-it" data-sid="${esc(r.id)}"><span class="num">${isNaN(d)?'':esc((d.getFullYear()!==new Date().getFullYear()?d.getFullYear()+'. ':'')+dLabel(ymd(d)))}</span>${f.cat?`<span class="tag">${esc(f.cat)}</span>`:''}<b>${esc(f.name||'(이름 없음)')}</b><small>${[esc(f.phone), esc(String(f.note||'').split(/\n/)[0].slice(0,60)), left?`남은 과업 ${left}`:'', esc(r.takenBy||r.owner||'')].filter(Boolean).join(' · ')}</small></button></li>`; }).join('');
+    return `<li><button type="button" class="start-it" data-sid="${esc(r.id)}"><span class="num">${isNaN(d)?'':esc((d.getFullYear()!==new Date().getFullYear()?d.getFullYear()+'. ':'')+dLabel(ymd(d)))}</span>${f.cat?`<span class="tag">${esc(f.cat)}</span>`:''}<b>${esc(f.name||'(이름 없음)')}</b><small>${[esc(f.phone), esc(String(f.note||'').split(/\n/)[0].slice(0,60)), left?`남은 과업 ${left}`:'', esc(SY.realName(r.takenBy||r.owner, r))].filter(Boolean).join(' · ')}</small></button></li>`; }).join('');
   $('#startHint').textContent = !typed || qd.length<startMin(qd) ? ''
     : pWaiting() ? '저장된 통화를 받는 중입니다…'
     : L.length ? `이 번호로 저장된 통화 ${L.length}건${L.length>30?' (최근 30건만 보임)':''}`
