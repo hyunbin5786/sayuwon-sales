@@ -136,10 +136,6 @@ main.press-main{display:block;max-width:none}
 .pa-who small{color:var(--muted);font-weight:400}
 .panel h2 .right a.btn{text-decoration:none}
 .pa-t tr.pr-r.sel td{background:var(--pine-soft)}   /* 지금 연 기사 줄 (2026-12-15) */
-.pa-act{display:inline-flex;gap:6px;margin-left:8px;vertical-align:middle}
-.pa-t tr.pa-actrow{display:none}
-.pa-t tr.pa-actrow td{background:var(--pine-soft);padding-top:0}
-@media (max-width:700px){ .pa-t td.pa-s .pa-act{display:none} .pa-t tr.pa-actrow{display:table-row} .pa-t tr.pa-actrow .pa-act{position:sticky;left:10px;margin:0} }   /* 휴대폰: 단추는 그 줄 바로 아래 (2026-12-15) */
 .pa-whos{display:flex;flex-direction:column;gap:2px;font-size:var(--fs-13-5);color:var(--ink)}
 .pa-whob{display:flex;align-items:center;gap:6px;flex:none}
 .pa-by{font-weight:400;color:var(--muted)}
@@ -176,3 +172,27 @@ main.press-main{display:block;max-width:none}
 .pr-top .save-st:empty{display:none}
 .pa-last{color:var(--muted);font-size:var(--fs-12);white-space:nowrap}   /* 사유원 기사 「마지막 검색 …」 (2026-12-15) */
 @media (max-width:760px){ .pr-top .pr-bar .pa-last{flex:1 1 100%;text-align:right} }
+/* 사유원 기사 판단 창 (2026-12-16 · js/pressart.js openEdit): 맨 위 상 · 중 · 하 · 삭제 · 왼쪽 기사(iframe) · 오른쪽 기사 칸 · 기자 — 자리 · 너비만 */
+.pa-t tr.pr-r{cursor:pointer}
+.pr-tag.pa-imp{min-width:22px;text-align:center}
+.pr-tag.pa-imp.i1{background:var(--pine);color:var(--white)}
+.pr-tag.pa-imp.i2{background:var(--pine-soft);color:var(--pine)}
+.pr-tag.pa-imp.i3{background:var(--card-2);color:var(--muted)}
+.pmodal .panel.pr-win.pa-jwin{max-width:1400px;width:96vw;box-sizing:border-box}
+.pr-modal:has(.pa-jwin){padding-top:24px}
+.pa-judge{display:flex;gap:8px;margin:4px 0 12px}
+.pa-judge[hidden]{display:none}
+.pa-judge .btn{flex:1;max-width:140px}
+.pa-judge .btn[data-imp=del]{margin-left:auto}
+.pa-split{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+.pr-win:not(.pa-jwin) .pa-split{display:block}
+.pa-view{display:flex;flex-direction:column;min-width:0;border:1px solid var(--line);border-radius:var(--r-8);overflow:hidden;background:var(--card)}
+.pa-view[hidden]{display:none}
+.pa-vbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px 6px 12px;border-bottom:1px solid var(--line);background:var(--card-2);color:var(--muted);font-size:var(--fs-12)}
+.pa-vbar #eHost{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pa-view iframe{display:block;width:100%;height:72vh;border:0;background:var(--white)}
+.pa-jwin .pa-side{max-height:calc(72vh + 40px);overflow:auto;min-width:0}
+.pa-jwin .pa-side .pr-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#eAddBtns[hidden]{display:none}
+@media (max-width:900px){ .pa-split{grid-template-columns:minmax(0,1fr)} .pa-view iframe{height:45vh} .pa-jwin .pa-side{max-height:none;overflow:visible} }
+@media (max-width:700px){ .pmodal .panel.pr-win.pa-jwin{width:auto} .pa-judge .btn{max-width:none} .pa-judge .btn[data-imp=del]{margin-left:0} .pa-jwin .pa-side .pr-form{grid-template-columns:minmax(0,1fr)} }

@@ -57,8 +57,10 @@ const SY_PRESS = (function(){
   // ---------- 기자 리스트 · 사유원 기사가 같이 쓰는 것 (2026-12-15) ----------
   //  기사 한 줄로 모으기 (사유원 기사 화면): rows = 기자(pressList) · items = 찾아 둔 기사(pressNews all)
   //   같은 주소는 한 줄(기자 여럿) · 기자에게 달린 기사 = 등록(on) · 찾아 둔 기사 중 아직 안 정한 것 = 판단전(new) · 삭제(del) · 예전 「아님」(no) · 기자에게서 뺀 것(add) 은 뺌
+  const IMPS = ['상','중','하'];   // 기사 판단 중요도 (2026-12-16)
   const host = u => { try{ return new URL(u).hostname.replace(/^(www|m|news)\./,''); }catch(_){ return ''; } };
-  function merge(rows, items){ const by=new Map();
+  //   imps = 기사 판단 {주소: 상|중|하|del} (서버 pressNews all · api 50 · 2026-12-16): 기자가 달려 있어도 판단(상 · 중 · 하)이 없으면 판단전(new) — 예전 「등록」 은 다시 판단 · del = 삭제(안 보임 · 기자 줄의 기사는 그대로)
+  function merge(rows, items, imps){ const by=new Map(), I=imps && typeof imps==='object' ? imps : null;
     (rows||[]).forEach(r=>{ let a=[]; try{ a=JSON.parse(r.arts||'[]'); }catch(_){ a=[]; }
       (Array.isArray(a)?a:[]).forEach(x=>{ const u=String((x && x.u)||''); if(!/^https?:\/\//.test(u)) return;
         let o=by.get(u); if(!o){ o={u, t:String(x.t||''), m:String(x.m||r.media||''), d:String(x.d||''), s:'', st:'on', who:[]}; by.set(u, o); }
@@ -69,12 +71,13 @@ const SY_PRESS = (function(){
       if(had){ if(!had.s && c.s) had.s=String(c.s); if(!had.d && c.d) had.d=String(c.d); if(!had.cid) had.cid=String(c.id||''); return; }
       if(c.st==='add' || c.st==='no' || c.st==='del') return;
       by.set(u, {id:String(c.id||''), u, t:String(c.t||''), m:String(c.m||''), d:String(c.d||''), s:String(c.s||''), st:'new', who:[], by:String(c.by||'')}); });
-    return [...by.values()].map(o=>({...o, m:o.m||host(o.u), whoT:o.who.length ? o.who.map(w=>w.name||w.media).join(', ') : (o.by||'')}))
+    return [...by.values()].filter(o=>!I || I[o.u]!=='del').map(o=>{ const imp=I && IMPS.includes(I[o.u]) ? I[o.u] : ''; return {...o, imp, st:I ? (o.who.length && imp ? 'on' : 'new') : o.st}; })
+      .map(o=>({...o, m:o.m||host(o.u), whoT:o.who.length ? o.who.map(w=>w.name||w.media).join(', ') : (o.by||'')}))
       .sort((a,b)=>String(b.d).localeCompare(String(a.d)) || a.t.localeCompare(b.t)); }
   //  새 사유원 기사 후보 받기 (예전 서버면 null) · 오늘 아직 안 찾았으면(stale) 서버가 찾게 한 번 부르고 끝나면 after() — 예전에 기자 리스트의 「새 기사」 창이 하던 것
   let scanning=false, tried=false;   // tried = 이 화면에서 저절로 찾기를 이미 한 번 함 — 찾기가 실패해 stale 이 남아도 다시 부르지 않음(끝없이 되풀이되던 것 · 2026-12-15)
   async function news(){ try{ return await SY.call({action:'pressNews', all:1}); }catch(_){ return null; } }
   function scan(j, after, force){ if(scanning || !j || (!force && (!j.stale || tried))) return false; scanning=true; if(!force) tried=true;
     SY.call(force ? {action:'pressNewsScan', force:1} : {action:'pressNewsScan'}).then(r=>{ scanning=false; if(after) after(r); }, ()=>{ scanning=false; if(after) after(null); }); return true; }
-  return Object.freeze({BEATS, beatsOf, index, guess, beatOf, catOf, waiting, mNorm, news, scan, merge});
+  return Object.freeze({IMPS, BEATS, beatsOf, index, guess, beatOf, catOf, waiting, mNorm, news, scan, merge});
 })();
