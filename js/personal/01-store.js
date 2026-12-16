@@ -12,7 +12,7 @@ const dLabel = d => { const t=new Date(String(d).slice(0,10)+'T00:00'); return i
 const dtLabel = s => { const t=new Date(s); return isNaN(t)?'':`${t.getMonth()+1}/${t.getDate()}(${DOW[t.getDay()]}) ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`; };
 const ymd = SY.ymd;
 function toast(m){ SY.toast(m, 2600); }   // 공통 (js/common.js)
-const user = readJSON('sy_user', {}) || {};
+const user = SY.user() || readJSON('sy_user', {}) || {};   // 관리자 계정으로 들어와 본인을 확인한 사람 = 그 사람 (2026-12-16 · 예전엔 관리자 계정 이름이 받은 사람 · 담당 · 과업 담당으로 들어갔음 — SY.user)
 $('#me').innerHTML = user.name ? `👤 <b>${esc(user.name)}</b>` : '';
 // 머리줄 「알림」 = 「＋ 새 응대」 바로 오른쪽 (2026-12-05 운영팀) — 개인고객 과업 · 멘트 과업 켜기 · 끄기 + 멘트마다 넣을 과업 (아래 「고객 응대 멘트」 mentAlOpen)
 

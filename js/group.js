@@ -200,7 +200,7 @@ var openedRec = null, openedUpd = '';   // 이 화면이 바탕으로 삼은 서
 var confHold = new Map(), confSig = '', goneRec = '';   // 같은 칸이 겹쳐 아직 고르지 않은 것(칸 → 그쪽 값) · 자동 저장이 그 칸을 건너뛰고 저장한 표시 · 고치는 사이 지워진 예약
 let openedObj = null;   // 그때의 칸 값 (liveVals) — 다른 곳에서 바뀐 칸만 골라 받기 (liveSync)
    // openDone: 펼쳐 본 끝난 과업   // erpList: 붙여넣은 전산 예약 내역   // 수정 기록 · 추후 과업
-function savedOwner(){ const u=SY.user(); if(u && u.acct) return u.name; try{ return localStorage.getItem('sayuwon_owner')||''; }catch(_){ return ''; } }   // 관리자 계정으로 들어와 본인을 확인한 사람 = 그 사람 (2026-12-15 · 새 예약의 영업 담당 · 수정 기록 · 과업)
+function savedOwner(){ const u=SY.user(); if(u && u.acct) return u.name; let v=''; try{ v=localStorage.getItem('sayuwon_owner')||''; }catch(_){} return v && !SY.noAdm([v]).length ? '' : v; }   // 관리자 계정 이름은 영업 담당 · 과업 담당의 기본이 되지 않음 → 빈 값(담당 없는 예약) (2026-12-16 · 본인 확인 전)   // 관리자 계정으로 들어와 본인을 확인한 사람 = 그 사람 (2026-12-15 · 새 예약의 영업 담당 · 수정 기록 · 과업)
 function blank(){ const o={}; KEYS.forEach(k=>o[k]=''); o.owner=savedOwner(); o.pay='미정'; o.gate='미정'; o.vehicle='미정'; o.tbd='차량 대수, 결제 방법'; return o; }   // 결제 · 입장문 · 차량은 기본 미정 (차량 2026-11-18)   // 결제는 기본 미정
 let peopleAuto=false;   // 관람 인원을 예약 내역 관람 줄 인원 합으로 채운 중 (syncPeopleFromArea)
 let discBand=null;   // 품목(줄)마다 인원 구간 {key: 1 = 19명까지 · 2 = 20명부터}, followDiscBand
@@ -4899,7 +4899,7 @@ function dueTasks(){   // 마감이 오늘이거나 지난 해결 안 된 과업
   return out.sort((a,b)=>a.t.due.localeCompare(b.t.due));
 }
 // 과업 담당 (2026-11-24): 과업에 who(담당자 준비 과업)가 있으면 그 사람 것 — 영업 담당에게는 안 보임 · 없으면 예약의 영업 담당 것
-const taskForMe = (r, t, me) => { const L=SY.whoList(t); return L.length ? L.includes(me) : ownerOf(r)===me; };   // 2026-11-30 과업 담당 여러 명 (SY.whoList)
+const taskForMe = (r, t, me) => { const L=SY.whoList(t); return L.length ? L.includes(me) : !!me && SY.taskOwn(r)===me; };   // 관리자 계정은 과업 담당이 아님 (2026-12-16 · SY.taskOwn)   // 2026-11-30 과업 담당 여러 명 (SY.whoList)
 const mayStaff = (r, me) => !!me && (String(r.memo||'').includes(me) || String(r.history||'').includes('"'+me+'"') || (typeof tcfgWhoSet==='function' && tcfgWhoSet().has(me)));   // 2026-11-25: 추후과업 메시지 관리에서 과업 담당으로 정해진 사람은 모든 예약을 훑음   // 저장된 비고(프로그램 담당 …)에 내 이름이 있는 예약만 계산 (빠르게)   // 2026-11-30: 과업 담당으로 고른 사람(수정 기록 칸에 이름이 들어 있음)도 그 예약을 훑음
 // 내가 영업 담당이 아니지만 담당자로 들어간 예약의 준비 과업
 const myStaffRecs = me => (cache||[]).filter(r=>isGroupRec(r) && ownerOf(r)!==me && mayStaff(r, me) && taskRecActive(r) && isBooked(stageOfRec(r)))
@@ -4909,7 +4909,7 @@ const isPersonalRec = r => r && r.callType==='개인고객';
 let myTab = (()=>{ const fix=t=>(!t || t==='all' || t==='etc') ? 'main' : t; const q=new URLSearchParams(location.search).get('tab'); return q ? fix(q) : 'main'; })();   // 열 때는 늘 메인 (주소에 tab= 이 있을 때만 그 탭, 2026-11-19)   // 2026-11-19: 메인 · personal(개인예약) · group(단체예약) · cat:구분 (예전 all · etc 는 메인)   // 나의 할일 탭: all · personal · group (개인고객 화면에서 열면 ?tab=personal → 개인부터)
 const MY_ONLY = new URLSearchParams(location.search).get('my')==='1';   // 나의 할일만 보는 모드 (group.html?my=1 — 팝업(embed=1) 안에서 씀)
 // 개인고객 과업을 할 사람 (2026-11-30 · 운영팀 요청 「추후과업에서 담당자를 드롭다운으로」): 과업 담당(t.who)이 있으면 그 사람, 없으면 지금처럼 통화 담당(owner · 없으면 받은 사람) — js/personal.js pMine · js/portal.js dashRecs 와 같음
-const pTaskWho = (r, t) => { const L=SY.whoList(t); return L.length ? L : SY.names([r.owner||r.takenBy]); };   // 2026-11-30 여러 명: 할 사람들의 목록 (과업 담당이 없으면 통화 담당 한 명)
+const pTaskWho = (r, t) => { const L=SY.whoList(t); return L.length ? L : SY.names([SY.taskOwn(r)]); };   // 통화 담당이 관리자 계정이면 할 사람 없음 (2026-12-16)   // 2026-11-30 여러 명: 할 사람들의 목록 (과업 담당이 없으면 통화 담당 한 명)
 function myPersonalOpen(){
   const me=savedOwner(); if(!me) return [];
   return (cache||[]).filter(r=>isPersonalRec(r)).map(r=>{ let ts=[]; try{ ts=(JSON.parse(r.history||'{}').tasks)||[]; }catch(_){}

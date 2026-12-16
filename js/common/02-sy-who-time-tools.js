@@ -3,7 +3,11 @@
   //  과업(단체 · 개인고객 추후 과업 t): t.who = 첫 사람(예전 화면이 읽음) · t.whos = 두 사람 이상일 때 모두. 누구든 체크하면 그 과업은 끝남(과업은 하나)
   //  개인 업무(「개인업무」 줄 d): d.owner = 첫 사람 · d.owners = 두 사람 이상일 때 모두. 「A, B」 처럼 쉼표로 적힌 글(설정 · 프로모션 담당자)도 SY.names 로 나눔
   names: v => [...new Set((Array.isArray(v) ? v : String(v||'').split(/\s*[,，]\s*/)).map(s=>String(s||'').trim()).filter(Boolean))],
-  whoList: t => !t ? [] : SY.names(Array.isArray(t.whos) && t.whos.length ? t.whos : [t.who]),
+  //  관리자 계정(admin)은 과업 담당이 될 수 없다 (2026-12-16 운영팀 「admin 은 단체고객과 개인고객 모두에서 추후과업의 담당자가 될 수 없어」): 과업 담당 · 과업을 할 사람을 읽는 곳은 관리자 계정 이름을 빼고 읽음
+  //   저장된 이름은 고치지 않음(보일 때 판단) — 과업 담당이 관리자 계정뿐이면 담당이 없는 것으로 읽혀 기본(영업 담당 · 통화 담당)이 하고, 그 담당도 관리자 계정이면 taskOwn 이 비어 「담당 없는 예약 과업」(공통 업무)으로
+  whoList: t => !t ? [] : SY.noAdm(Array.isArray(t.whos) && t.whos.length ? t.whos : [t.who]),
+  //  예약 · 응대의 과업을 기본으로 할 사람 = 담당(owner · 없으면 받은 사람) · 관리자 계정이면 '' (위 whoList 와 같은 규칙 · 단체 나의 할일 taskForMe · 개인고객 pMine · pTaskWho · 첫 화면 dashRecs)
+  taskOwn: r => { const o=String((r && (r.owner||r.takenBy)) || '').trim(); return o && !SY.noAdm([o]).length ? '' : o; },
   setWho: (t, list) => { const L=SY.names(list); if(L.length){ t.who=L[0]; if(L.length>1) t.whos=L; else delete t.whos; } else { delete t.who; delete t.whos; } return t; },
   ownersOf: (d, r) => SY.names(d && Array.isArray(d.owners) && d.owners.length ? d.owners : [(d && d.owner) || (r && r.takenBy)]),
   // 담당이 멤버관리에서 없어졌는지 (2026-12-11 운영팀 「담당자가 멤버관리에서 없어진 경우는 다 공통업무로 · 모두 들어가는 로직」): 담당들(owners) 가운데 지금 멤버(members)가 한 명도 없으면 그 이름들(= 전 담당), 아니면 null

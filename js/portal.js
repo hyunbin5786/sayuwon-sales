@@ -477,14 +477,14 @@ function dashRecs(items){
     if(GROUP_TYPES.includes(ct) || ct==='예약취소'){   // 예약취소는 취소 리마인드 과업만 (아래)
       if(r.date && (new Date(opsToday()) - new Date(r.date))/864e5 > 30 && ct!=='예약취소') return;
       if(ct==='예약취소'){   // 예약취소는 과업 없음 — 취소 리마인드(2026-12-11 · 일정 변경으로 취소하며 고른 날이 되면 · js/group/14-task-sim.js remindOf)만
-        if(E && /취소 리마인드 \d{4}-/.test(String(r.memo||''))){ try{ const own=(r.owner||r.takenBy||'').trim(), by={}; (E.tasksOf(r)||[]).filter(t=>t.id==='remind' && !t.done && !t.removed).forEach(t=>{ const w=SY.whoList(t); (w.length ? w : [own]).forEach(o=>{ (by[o] ||= []).push({id:t.id, title:t.title, due:t.due||dueOf(t,r), who:w}); }); });
+        if(E && /취소 리마인드 \d{4}-/.test(String(r.memo||''))){ try{ const own=SY.taskOwn(r), by={}; (E.tasksOf(r)||[]).filter(t=>t.id==='remind' && !t.done && !t.removed).forEach(t=>{ const w=SY.whoList(t); (w.length ? w : [own]).forEach(o=>{ (by[o] ||= []).push({id:t.id, title:t.title, due:t.due||dueOf(t,r), who:w}); }); });
           Object.entries(by).forEach(([o, L])=>recs.push({kind:'단체', rid:r.id, owner:o, name:r.org||r.contact||r.phone||'(업체 미정)', q:[r.org,r.contact,r.phone].join(' '), tasks:L, href:'group.html?open='+encodeURIComponent(r.id)})); }catch(_){} }
         return; }
       const consult = ct==='예약상담' || ct==='상담';
       if(E){   // 나의 할일과 같은 규칙 (안 끝난 과업 모두 · 마감 = 나의 할일과 같음)
         let ts=[]; try{ ts=(E.tasksOf(r)||[]).filter(t=>!t.done && !t.removed).map(t=>({id:t.id, title:t.title, due:t.due||dueOf(t,r), who:SY.whoList(t)})); }catch(_){ ts=null; }
         // 담당자 준비 과업(who)은 그 담당자의 줄로 따로 (2026-11-24 · 영업 담당 줄에는 안 나옴)
-        if(ts){ const own=(r.owner||r.takenBy||'').trim(), by={}; ts.forEach(t=>{ (t.who.length ? t.who : [own]).forEach(w=>{ (by[w] ||= []).push(t); }); });
+        if(ts){ const own=SY.taskOwn(r), by={}; ts.forEach(t=>{ (t.who.length ? t.who : [own]).forEach(w=>{ (by[w] ||= []).push(t); }); });
           Object.entries(by).forEach(([o, L])=>recs.push({kind:'단체', rid:r.id, owner:o, name:r.org||r.contact||r.phone||'(업체 미정)', q:[r.org,r.contact,r.phone].join(' '), tasks:L, href:'group.html?open='+encodeURIComponent(r.id)})); return; } }
       const d00=String(r.date||'').slice(0,10), wkSoon = histTasks(r).some(t=>t.id==='wkcheck' && !t.removed) || (booked(r) && d00>=opsToday());   // 다음주 예약 점검이 따로 나올 예약인지
       const ts=histTasks(r).filter(t=>!t.done && !t.removed && !doneByRec(t, r) && (!consult || ['tour','clergy'].includes(t.id) || t.custom) && !((t.id==='tbdcall' || t.id==='onsitecall') && wkSoon))   // 예전 「미정 항목 확인 연락」 · 「현장 결제 인원 확인 연락」은 다음주 예약 점검에 합침 (2026-11-23)
@@ -493,10 +493,10 @@ function dashRecs(items){
       const d0=String(r.date||'').slice(0,10), o0=(r.owner||r.takenBy||'').trim();
       if(booked(r) && d0>=opsToday() && !histTasks(r).some(t=>t.id==='wkcheck')){ const thu=wkPrevThu(d0), w=items.find(x=>x.id==='wk'+wkHash(o0)+thu.replace(/-/g,'')); let dn={}; try{ dn=(JSON.parse((w||{}).history||'{}')||{}).done||{}; }catch(_){}
         if(!dn[r.id]) ts.push({id:'wkcheck', title:'다음주 예약 점검', due:wkLimit(d0)}); }
-      { const own=(r.owner||r.takenBy||'').trim(), by={}; ts.forEach(t=>{ (t.who.length ? t.who : [own]).forEach(w=>{ (by[w] ||= []).push(t); }); }); Object.entries(by).forEach(([o, L])=>recs.push({kind:'단체', rid:r.id, owner:o, name:r.org||r.contact||r.phone||'(업체 미정)', q:[r.org,r.contact,r.phone].join(' '), tasks:L, href:'group.html?open='+encodeURIComponent(r.id)})); }   // 담당자 준비 과업은 그 담당자 줄로 (2026-11-24)
+      { const own=SY.taskOwn(r), by={}; ts.forEach(t=>{ (t.who.length ? t.who : [own]).forEach(w=>{ (by[w] ||= []).push(t); }); }); Object.entries(by).forEach(([o, L])=>recs.push({kind:'단체', rid:r.id, owner:o, name:r.org||r.contact||r.phone||'(업체 미정)', q:[r.org,r.contact,r.phone].join(' '), tasks:L, href:'group.html?open='+encodeURIComponent(r.id)})); }   // 담당자 준비 과업은 그 담당자 줄로 (2026-11-24)
     } else if(ct==='개인고객'){
       const ts=histTasks(r).filter(t=>!t.done).map(t=>({id:t.id, title:t.title, due:dueOf(t,r), who:SY.whoList(t)}));
-      const own=(r.owner||r.takenBy||'').trim(), inv=SY.involved(r).map(o=>o.name).filter(n=>n!==own);   // inv = 담당 말고 관여한 사람 (2026-11-30 · 줄 아래 「관여」)
+      const own=SY.taskOwn(r), inv=SY.involved(r).map(o=>o.name).filter(n=>n!==own);   // inv = 담당 말고 관여한 사람 (2026-11-30 · 줄 아래 「관여」)
       // 과업 담당(who · 2026-11-30)이 정해진 과업은 그 사람의 줄로 따로 (단체와 같음) · 통화 담당 줄에만 담당자 바꾸기(recOwn)
       //  2026-11-30 운영팀 「같은 과업이 2명에게 할당되었으니까 하나로」: 사람마다가 아니라 담당 묶음(t.whos 전체)마다 한 줄 · owners = 그 묶음 → 담당 칸은 「첫 사람 외 n」(SY.whoBtn)
       const by={}; ts.forEach(t=>{ const W=t.who.length ? t.who : [own]; (by[JSON.stringify(W)] ||= {W, L:[]}).L.push(t); });
