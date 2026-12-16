@@ -738,10 +738,10 @@
   // ---------- 여러 장으로 나누기 (2026-12-15 운영팀 「하나의 예약인데 여러 개의 견적서로」) ----------
   // state.split = { on, docs:[{id, name, unit}], of:{행 key: 문서 id | "each"}, units:{행 key: [문서 id …]} }
   //  of 가 없는 줄 = 첫 문서 · "each" = 수량만큼 한 장씩(그 줄을 수량 1 로 나눠 문서마다 하나 · 문서는 저절로 생기고 수량을 따라감 · 20장까지)
-  //  수신 · 담당 · 이용일은 모든 문서가 같고, 문서 이름은 수신 아래 「건명」 줄과 파일 이름에. 발급 내역은 한 줄(파일 여러 개) · 엑셀은 문서마다 시트
+  //  수신 · 담당 · 이용일은 모든 문서가 같고, 문서 이름은 파일 이름에만(문서 안 「건명」 줄은 2026-12-16 뺌). 발급 내역은 한 줄(파일 여러 개) · 엑셀은 문서마다 시트
   var CIRC = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳㉑㉒㉓㉔㉕";
   var MAX_UNITS = 20;
-  var curGroup = null;   // 지금 그리는 문서 (sheetHTML 의 건명 줄 · fileName · drawForm)
+  var curGroup = null;   // 지금 그리는 문서 (fileName · drawForm)
   // 여러 장은 외부용 문서에서만 (2026-12-16 운영팀 「내부용은 우리꺼 그대로 · 외부용이 바뀌어야」): 내부용은 늘 한 장 · 「내부용만」 이면 나누지 않음 (나눈 설정은 남겨 둠)
   function splitOn(){ return !!(state && state.split && state.split.on && state.docUse === "fake"); }
   // 외부용을 품목과 상관없이 직접 작성 (2026-12-16): state.fakeFree = [{ key, pid, name, qty, price, rate, form, doc } | { key, adj:true, name, amt, form, doc }]
@@ -1379,7 +1379,6 @@
       '<div class="meta">' +
         '<div class="col">' +
           '<div>수     신 : ' + esc(state.client) + '</div>' +
-          (curGroup && groupName(curGroup) ? '<div>건     명 : ' + esc(groupName(curGroup)) + '</div>' : '') +   // 여러 장으로 나눈 문서의 이름 (2026-12-15)
           '<div>담     당 : ' + esc(mgr ? mgr + " 담당자님" : "담당자님") + '</div>' +
           '<div>이 용 일 : ' + esc(useTxt) + '</div>' +
         '</div>' +
@@ -1424,13 +1423,14 @@
         elPreview.innerHTML = docs.map(function(d){ return withDoc(d, function(){
           var dn = both ? DOC_NAME[d] + " · " : "";
           pre = "";
+          // 왼쪽 칸 = 내부용 · 오른쪽 칸 = 외부용 문서들을 아래로 (2026-12-16 운영팀 「외부용 미리보기 아래에만」)
           var inner = activeForms().map(function(f){ return wrap(dn + "내부용 · " + sheetLabelOf(f), sheetHTML(f), "inner"); }).join("");
-          return inner + outGroups().map(function(g){ return inGroup(g, function(){
+          return '<div class="pcol">' + inner + '</div><div class="pcol">' + outGroups().map(function(g){ return inGroup(g, function(){
             var fr = fakeRows();
             pre = g ? docNo(g.no) + " " + groupLabel(g) + " · " : "";
             var h = withRows(fr, function(){ return activeForms().map(function(f){ return wrap(dn + "외부용 · " + sheetLabelOf(f), sheetHTML(f), "outer"); }).join(""); });
             pre = ""; return h;
-          }); }).join("");
+          }); }).join("") + '</div>';
         }); }).join("");
         fitSheets();
       } else {
@@ -2068,7 +2068,6 @@
     var left  = ["수     신 : " + state.client,
                  "담     당 : " + (mgr ? mgr + " 담당자님" : "담당자님"),
                  "이 용 일 : " + useTxt];
-    if(curGroup && groupName(curGroup)) left.splice(1, 0, "건     명 : " + groupName(curGroup));   // 여러 장으로 나눈 문서 (sheetHTML 과 같게)
     var right = ["발     신 : " + c.name,
                  "담     당 : " + state.sender,
                  "발 행 일 : " + fmtDate(issueDate(), true)];

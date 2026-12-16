@@ -125,6 +125,8 @@ header.top{display:flex; align-items:flex-end; justify-content:space-between; ga
 }
 /* 외부용: 내부용 | 외부용 두 칸씩 */
 .previewpane.pairs{display:grid; grid-template-columns:1fr 1fr; align-content:start; gap:18px}
+.previewpane .pcol{display:flex; flex-direction:column; gap:18px; min-width:0}   /* 내부용 칸 | 외부용 문서들 (2026-12-16) */
+.splitfield{margin-bottom:12px}
 .sheetlabel{
   font-size:var(--fs-11-5); letter-spacing:.07em; color:var(--muted); margin-bottom:8px;
   display:flex; align-items:center; gap:8px;
