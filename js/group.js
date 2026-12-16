@@ -565,6 +565,7 @@ function itemRowHTML(k, rows){
     + (t==='goods' ? `<span class="it-s${sv.trim()?'':' missing'}">${staffSelHTML(k, sv, '굿즈 담당 (기본 = 영업 담당 · 굿즈 모두 같은 담당)')}</span>`
       : k===DH_KEY && rawSlots(k).length ? `<span class="it-s none"><input disabled placeholder="회차마다 담당 ↓" title="동행 도슨트 2회 이상: 아래 회차마다 담당을 넣습니다"></span>`   // 2026-12-07
       : k==='seminar' && sem2On(rec) ? `<span class="it-s none"><input disabled placeholder="회차마다 담당 ↓" title="세미나 도슨트 2회 이상: 아래 회차마다 담당을 넣습니다"></span>`   // 2026-11-21
+      : t==='mb' ? (o=>`<span class="it-s it-mbown${o?'':' none'}"><input disabled value="${esc(o)}" placeholder="영업 담당" title="몽몽마방 담당 = 영업 담당 (영업 담당을 바꾸면 따라감)"></span>`)(String(rec.owner||savedOwner()||'').trim())   // 2026-12-16 운영팀 「몽몽마방 담당은 자동으로 영업 담당」
       : stf ? `<span class="it-s${sv.trim()?'':' missing'}">${staffSelHTML(k, sv, '프로그램 담당')}</span>` : `<span class="it-s none"><input disabled placeholder="${t==='new'?'항목을 먼저 고르세요':'담당 없음'}"></span>`)
     + `<button type="button" class="it-del" data-idel="${esc(k)}" title="이 항목 빼기">×</button>`
     + (t==='new' ? '' : `<div class="it-money" data-ip="${esc(k)}"></div><div class="it-extra">${extra}<span class="it-amt" data-iamt="${esc(k)}"></span></div>`) + `</div>`;   // 둘째 줄: 할인(할인 대상만) · 셋째 줄: 비고 (할인이 없으면 바로 비고, 금액은 그 줄 끝)
@@ -1429,9 +1430,9 @@ function dayPicked(d, rows){
   return cats.map(c=>{
     let li=[];
     if(c==='mb'){ const list=[...mbDbOn(d), ...mbAutoRows().filter(x=>x.d===d && !x.cur)].sort((a,b)=>String(a.t||'99').localeCompare(String(b.t||'99')));
-      li=list.map(x=>`<li${x.auto?` data-bopen="${esc(x.id)}" class="r"`:''}><span class="dp-t">${esc(x.t||'시간 미정')}</span><b>${esc(x.n||'')}</b>${x.p?` · ${esc(x.p)}명`:''}${x.m?` · ${esc(x.m)}`:''}${x.pay==='마방'?' · 마방 결제':''}${x.ct?` · ${esc(x.ct)}`:''}</li>`); }   // 2026-12-14: 끝에 고객 담당자 「이름(전화번호)」 (contactLabel)
+      li=list.map(x=>`<li${x.auto?` data-bopen="${esc(x.id)}" class="r"`:''}><span class="dp-t">${esc(x.t||'시간 미정')}</span><b>${esc(x.n||'')}</b>${x.p?` · ${esc(x.p)}명`:''}${x.m?` · ${esc(x.m)}`:''}${x.pay?` · ${mbPayHTML(x.pay)}`:''}${x.ct?` · ${esc(x.ct)}`:''}${x.staff?` <small>(담당 ${esc(x.staff)})</small>`:''}${x.note?`<span class="dp-note">비고 ${esc(x.note)}</span>`:''}</li>`); }   // 2026-12-16: 결제(사무실 · 마방 · 미정) · 담당(영업 담당) · 비고   // 2026-12-14: 끝에 고객 담당자 「이름(전화번호)」 (contactLabel)
     else { const list=rows.filter(x=>x.cat===c).sort((a,b)=>String(a.tm||'99').localeCompare(String(b.tm||'99')));
-      li=list.map(x=>`<li${x.manual?'':` data-bopen="${esc(x.id)}" class="r"`}><span class="dp-t">${esc(x.tm||'시간 미정')}</span><b>${esc(x.org||'')}</b>${x.ppl?` · ${x.ppl}${c==='coupon'?'장':'명'}`:''}${c==='rent'||c==='docent' ? [x.place, c==='docent'?x.kind:''].filter(Boolean).map(v=>` · ${esc(v)}`).join('') : x.item?` · ${esc(x.item)}`:''}${x.staff?` <small>(담당 ${esc(x.staff)})</small>`:''}</li>`); }
+      li=list.map(x=>`<li${x.manual?'':` data-bopen="${esc(x.id)}" class="r"`}><span class="dp-t">${esc(x.tm||'시간 미정')}</span><b>${esc(x.org||'')}</b>${x.ppl?` · ${x.ppl}${c==='coupon'?'장':'명'}`:''}${c==='rent'||c==='docent' ? [x.place, c==='docent'?x.kind:''].filter(Boolean).map(v=>` · ${esc(v)}`).join('') : x.item?` · ${esc(x.item)}`:''}${x.staff?` <small>(담당 ${esc(x.staff)})</small>`:''}${x.note?`<span class="dp-note">비고 ${esc(x.note)}</span>`:''}</li>`); }   // 비고가 있으면 줄 아래 (2026-12-16)
     return `<div class="dp-box"><div class="dp-h">${esc(dateLabel(d))} ${c==='mb'?'몽몽마방':BOOK_CATS[c]} <small>${li.length?`다른 예약 ${li.length}건`:'다른 예약 없음'}</small></div>${li.length?`<ul class="dp-list">${li.join('')}</ul>`:''}</div>`;
   }).join('');
 }
@@ -1527,14 +1528,15 @@ let bookCatNow='rent', bookEdit=null;   // bookEdit: 고치는 줄 (몽몽마방
 const BOOK_COLS = { rent:['일자','업체','인원','장소 · 시간','담당자 이름','비고사항',''], docent:['일자','업체','인원','시간','종류','담당자 이름','비고사항',''], prog:['일자','업체','인원','프로그램 항목','담당자 이름','비고사항',''], coupon:['일자','업체','매수','쿠폰 종류','담당자 이름','비고사항',''] };
 // 예약 목록 표 (2026-11-25 통일): 다섯 목록 모두 같은 칸 · 같은 순서 — 날짜 · 시간 · 업체 · 인원 · 내용(목록마다 이름만 다름) · 담당자 · 비고 · (구분) / 줄마다 날짜
 const BK_CONTENT = { mb:'메뉴', rent:'장소', docent:'종류 · 장소', prog:'프로그램', coupon:'쿠폰 종류' };
-const BK_COLS = c => ['구분','날짜','시간','업체','인원'+(c==='coupon'?' (매수)':''),BK_CONTENT[c]||'내용','담당자','비고'];   // 2026-11-28: 끝의 빈 열(수정 · × 자리)을 없앰 — 비고가 마지막 열 (고치기 = 줄을 누름 · 빼기 = 고치는 창의 「이 예약 빼기」)
+const BK_COLS = c => ['구분','날짜','시간','업체','인원'+(c==='coupon'?' (매수)':''),BK_CONTENT[c]||'내용','담당자', ...(c==='mb'?['결제']:[]),'비고'];   // 몽몽마방만 「결제」 열 (사무실 · 마방 · 미정 · 기타 · 2026-12-16 운영팀 「결제 열을 따로」)   // 2026-11-28: 끝의 빈 열(수정 · × 자리)을 없앰 — 비고가 마지막 열 (고치기 = 줄을 누름 · 빼기 = 고치는 창의 「이 예약 빼기」)
 const BK_CLS = ['c-k','c-d','c-t','c-o','c-n','c-x','c-s','c-m'];
-const bkHeadHTML = c => `<tr>${BK_COLS(c).map((h,i)=>`<th class="${BK_CLS[i]}">${h}</th>`).join('')}</tr>`;
+const bkClsOf = c => c==='mb' ? [...BK_CLS.slice(0,7),'c-p','c-m'] : BK_CLS;
+const bkHeadHTML = c => `<tr>${BK_COLS(c).map((h,i)=>`<th class="${bkClsOf(c)[i]}">${h}</th>`).join('')}</tr>`;
 // 「구분」 열 (2026-11-28 · 날짜 앞): 단체 예약에서 온 줄 = 「단체예약」 · 직접 넣은 줄 = 「직접 추가」 (v.src = 'g' | 'm' · 색은 css .bk-src)
 const BK_SRC = { g:'단체예약', m:'직접 추가' };
 const bkSrcTag = s => `<span class="tag bk-src ${s==='m'?'m':'g'}">${BK_SRC[s==='m'?'m':'g']}</span>`;
 // 한 줄: v = {src, d, tm, org, n, x, staff, note} · cls/attr = 줄 표시 · acts = 오른쪽 끝
-const bkRowHTML = (v, cls, attr, acts) => `<tr class="${cls}"${attr}><td class="c-k">${bkSrcTag(v.src)}${acts||''}</td><td class="c-d">${esc(dateLabel(v.d))}</td><td class="c-t">${esc(v.tm||'')}</td><td class="c-o">${v.sub ? `<span class="bk-org"><b>${esc(v.org||'')}</b><span class="bk-sub">${esc(v.sub)}</span></span>` : `<b>${esc(v.org||'')}</b>`}</td><td class="c-n num">${esc(v.n||'')}</td><td class="c-x">${v.x||''}</td><td class="c-s" style="white-space:pre-line">${esc(v.staff||'')}</td><td class="c-m note">${v.note||''}</td></tr>`;   // acts = 구분 칸 안에 더 넣을 것 (지금은 없음 · 열어 둔 예약은 tr.now 로 줄 바탕만 노랗게 — 2026-11-28)
+const bkRowHTML = (v, cls, attr, acts) => `<tr class="${cls}"${attr}><td class="c-k">${bkSrcTag(v.src)}${acts||''}</td><td class="c-d">${esc(dateLabel(v.d))}</td><td class="c-t">${esc(v.tm||'')}</td><td class="c-o">${v.sub ? `<span class="bk-org"><b>${esc(v.org||'')}</b><span class="bk-sub">${esc(v.sub)}</span></span>` : `<b>${esc(v.org||'')}</b>`}</td><td class="c-n num">${esc(v.n||'')}</td><td class="c-x">${v.x||''}</td><td class="c-s" style="white-space:pre-line">${esc(v.staff||'')}</td>${v.pay!=null ? `<td class="c-p">${v.pay}</td>` : ''}<td class="c-m note">${v.note||''}</td></tr>`;   // acts = 구분 칸 안에 더 넣을 것 (지금은 없음 · 열어 둔 예약은 tr.now 로 줄 바탕만 노랗게 — 2026-11-28)
 function manualRows(){ try{ return bkDb().rows.map(x=>({...x, manual:true, ppl:+x.ppl||0})); }catch(_){ return []; } }   // 직접 넣은 대관 · 도슨트 · 프로그램
 // ===== 예약 목록 찾기 (2026-11-25 · 2026-11-27 「기간 설정」 단추 없앰): 날짜 칸 두 개를 바로 누름 (비어 있으면 전체 · 하나만 고르면 그날 하루 · 둘이 다르면 기간 · 끝은 시작보다 앞설 수 없음 · 「초기화」 = 전체로) + 검색어(프로그램 · 업체명 · 담당자 이름 · 띄어 쓰면 모두 맞는 것) =====
 function bkFind(){ const v=id=>(document.getElementById(id)||{}).value||'', q=v('bfQ').trim().toLowerCase();
@@ -1578,7 +1580,7 @@ function paintBook(){
   const c=bookCatNow, today=todayYmd(), past=$('#bookPast').checked;
   bkFillNames();   // 담당 이름 목록 (새 예약 · 담당이 생기면)
   const me=bkMe(), mine=$('#bookMine').checked && !!me;   // 내 담당만 보기 (2026-11-21)
-  const all=[...bookRows(true), ...manualRows()].filter(x=>x.cat===c).sort((a,b)=>(a.d+(a.tm||'99')).localeCompare(b.d+(b.tm||'99'))), list=all.filter(x=>(past || F.dated || x.d>=today) && (!mine || isMine(x, me)) && bkFindOk(F, x.d, bkHay(F, {org:x.org, staff:x.staff, what:[x.item,x.kind,x.place], note:x.note, rest:x.tm})));
+  const all=[...bookRows(true), ...manualRows()].filter(x=>x.cat===c).sort((a,b)=>(a.d+(a.tm||'99')).localeCompare(b.d+(b.tm||'99'))), list=all.filter(x=>(past || F.dated || x.d>=today) && (!mine || isMine(x, me)) && bkFindOk(F, x.d, bkHay(F, {org:x.org, staff:mbCtHay(x), what:[x.item,x.kind,x.place], note:x.note, rest:x.tm})));
   bkFindPaint(list.length);
   $('#bookTitle').textContent = `${BOOK_CATS[c]} 예약 목록`; { const bs=$('#bookSum'); if(bs){ bs.textContent=''; bs.hidden=true; } }   // 건수 · 「단체 예약에서 자동 + 직접 추가」 문구는 없앰 (2026-11-21)
   $('#bookHead').innerHTML = bkHeadHTML(c);
@@ -1589,7 +1591,7 @@ function paintBook(){
 }
 // 대관 · 도슨트 · 프로그램 · 음료쿠폰 한 줄 (tag = 모든 목록에서 찾을 때 내용 칸 앞의 목록 이름표 · 수정 단추의 data-bcat = 그 줄의 목록)
 const bkWhat = x => x.cat==='rent' ? (x.place||'(장소 미정)') : x.cat==='docent' ? [x.kind, x.place].filter(Boolean).join(' · ') : (x.item||'');   // 내용 칸
-const bkGenRow = (x, today, tag) => bkRowHTML({src:x.manual?'m':'g', d:x.d, tm:(x.tm||(x.cat==='docent'?'(미정)':'')),   /* 2026-11-28: 시간 뒤의 「(1시간)」 은 안 보임 (운영팀 요청 · 대관 · 도슨트 · 프로그램 · 음료쿠폰 모두) */  org:x.org, n:x.ppl?x.ppl+(x.cat==='coupon'?'장':'명'):'', x:esc(bkWhat(x)), staff:x.staff, note:esc(x.note||'')},
+const bkGenRow = (x, today, tag) => bkRowHTML({src:x.manual?'m':'g', d:x.d, tm:(x.tm||(x.cat==='docent'?'(미정)':'')),   /* 2026-11-28: 시간 뒤의 「(1시간)」 은 안 보임 (운영팀 요청 · 대관 · 도슨트 · 프로그램 · 음료쿠폰 모두) */  org:x.org, n:x.ppl?x.ppl+(x.cat==='coupon'?'장':'명'):'', x:esc(bkWhat(x)), staff:x.staff, sub:x.ct||'', note:esc(x.note||'')},   /* sub = 업체 이름 아래 고객 담당자 「이름(전화번호)」 (2026-12-16 운영팀 · 몽몽마방과 같게 · 직접 추가한 줄은 자료가 없어 빈칸) */
       `r${x.d<today?' past':''}${rec.date && x.d===rec.date?' same':''}${!x.manual && x.me?' now':''}`, x.manual?` data-bkrow="${esc(x.id)}" data-bcat="${esc(x.cat)}" title="누르면 고치는 창이 뜹니다 (직접 추가한 예약 · 빼기도 그 창에서)"`:` data-bopen="${esc(x.id)}"${x.me?' title="지금 화면에서 열어 둔 예약 (저장 전 내용도 바로)"':''}`, '');   // 끝 열의 「단체예약」 이름표는 없앰 (2026-11-27 · 줄을 누르면 그 예약이 열리는 것은 그대로)
 // ===== 모든 목록에서 찾기 (2026-11-27): 찾기 칸에 글자를 넣으면 고른 목록 하나가 아니라 몽몽마방 · 대관 · 도슨트 · 프로그램 · 음료쿠폰 다섯 목록을 한 표에 (한 사람이 여러 목록의 담당일 때가 있어서)
 //  (2026-11-27 다시) 줄마다 이름표를 붙이지 않고 목록마다 상자를 나눠 그 안에 (#bookAll · 상자 제목 = 목록 이름 + 건수 · 표의 칸 이름은 그 목록 것) · 글자를 지우면 고른 목록으로 돌아감 · 날짜만 고른 것은 예전처럼 고른 목록 안에서 · 탭을 누르면 검색어를 지우고 그 목록으로
@@ -1604,7 +1606,7 @@ function paintBookAll(F){
   bkFillNames();
   const me=bkMe(), mine=$('#bookMine').checked && !!me;
   const rows=[...mbAllRows().map(x=>({k:'mb', src:x.auto?'g':'m', d:x.d, t:String(x.t||''), staff:x.staff||'', hay:{org:x.n, staff:mbCtHay(x), what:x.m, note:x.note, rest:[x.t, '몽몽마방']}, x})),
-    ...[...bookRows(true), ...manualRows()].filter(x=>BOOK_CATS[x.cat]).map(x=>({k:x.cat, src:x.manual?'m':'g', d:x.d, t:x.tm||'99', staff:x.staff||'', hay:{org:x.org, staff:x.staff, what:[x.item,x.kind,x.place], note:x.note, rest:[x.tm, BOOK_CATS[x.cat]]}, x}))];
+    ...[...bookRows(true), ...manualRows()].filter(x=>BOOK_CATS[x.cat]).map(x=>({k:x.cat, src:x.manual?'m':'g', d:x.d, t:x.tm||'99', staff:x.staff||'', hay:{org:x.org, staff:mbCtHay(x), what:[x.item,x.kind,x.place], note:x.note, rest:[x.tm, BOOK_CATS[x.cat]]}, x}))];
   const list=rows.filter(v=>(past || F.dated || v.d>=today) && (!mine || isMine(v, me)) && (!F.src || v.src===F.src) && bkFindOk(F, v.d, bkHay(F, v.hay)))
     .sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t) || keys.indexOf(a.k)-keys.indexOf(b.k));
   bkFindPaint(list.length, keys.map(k=>{ const n=list.filter(v=>v.k===k).length; return n ? `${BK_ALL_NAME[k]} ${n}` : ''; }).filter(Boolean).join(' · '));
@@ -1875,10 +1877,12 @@ async function bookPrintAll(){
 // ===== 이미지 출력 (2026-12-04 운영팀 요청 · 제목 줄 #bookShot): 담당을 고르지 않고 지금 보이는 목록(고른 보기 · 찾기 · 지난 예약 · 이 담당만 보기 그대로)을 표 이미지 한 장으로
 //  화면의 표를 읽어 그림판에 그림 — 보기마다 칸이 같음(BK_COLS) · 모든 목록에서 찾은 결과는 목록마다 묶음 · 휴대폰은 담당 일정과 같은 이미지 보기 창(bkSave)
 function bkShotParts(){
-  const read = tb => [...tb.querySelectorAll('tr:not(.sy-skel-tr)')].filter(tr=>tr.cells.length>1).map(tr=>[...tr.cells].map((td,i)=>{ const t=(i===6 ? td.innerText : td.textContent)||''; return t.replace(/\s*\n\s*/g,' · ').replace(/\s+/g,' ').trim(); }));
+  const read = tb => [...tb.querySelectorAll('tr:not(.sy-skel-tr)')].filter(tr=>tr.cells.length>1).map(tr=>[...tr.cells].map((td,i)=>{ const o=td.querySelector('.bk-org'), t=(o ? [...o.children].map(e=>e.textContent.trim()).filter(Boolean).join('\u0001') : i===6 ? td.innerText : td.textContent)||'';   /* 업체 이름 + 아래 고객 담당자 줄은 붙지 않게 「 · 」 로 (2026-12-16 · 예전엔 「가상고등학교이선생(…)」 처럼 붙어 나옴) */ return t.replace(/\s*\n\s*/g,' · ').replace(/\s+/g,' ').trim(); }));
   if(!$('#bookAll').hidden) return [...document.querySelectorAll('#bookAll .bk-all-box')].map(b=>{ const k=(b.querySelector('tbody')||{}).id||''; return { k:k.replace('bkAllB-',''), rows:read(b.querySelector('tbody')) }; });
   return [{ k:bookCatNow, rows:read(bookCatNow==='mb' ? $('#mbdbBody') : $('#bookBody')) }];
 }
+// 몽몽마방 줄은 「결제」 열이 하나 더 있음 → 다른 목록과 같은 8칸 그림에서는 결제를 비고 앞에 붙임 (모든 목록에서 찾은 결과 이미지)
+const bkShot8 = (k, c) => k==='mb' && c.length===9 ? [...c.slice(0,7), [c[7] && `${c[7]} 결제`.replace('미정 결제','결제 미정'), c[8]].filter(Boolean).join(' · ')] : c;
 async function bkShotImg(){
   const parts=bkShotParts(), n=parts.reduce((s,p)=>s+p.rows.length,0), all=!$('#bookAll').hidden;
   const W=1600, PAD=48, FONT=getComputedStyle(document.body).fontFamily || 'sans-serif', f=(px,b)=>`${b?'700 ':''}${px}px ${FONT}`;
@@ -1891,18 +1895,18 @@ async function bkShotImg(){
     if(line.trim()) out.push(line.trim());
     if(out.length>max){ const k=out.slice(0,max); let l=k[max-1]; while(l && probe.measureText(l+'…').width>w) l=l.slice(0,-1); k[max-1]=l+'…'; return k; } return out; };
   const LH=36, SEC=all?70:0, TH=72, HEAD=190, FOOT=86;
-  const secs=parts.map(p=>({...p, rows:p.rows.map(c=>{ const lines=c.map((t,i)=>i===0?[t]:wrap(t, CW[i]-28, i===3?27:26, i===3, 6)); return {c, lines, h:Math.max(78, 26+Math.max(...lines.map(l=>l.length))*LH)}; })}));
+  const secs=parts.map(p=>({...p, rows:p.rows.map(c0=>{ let sub3=99; const c=bkShot8(p.k, c0), lines=c.map((t,i)=>i===0?[t]:i===3?(([a,b])=>{ const L=wrap(a, CW[3]-28, 27, true, 6); sub3=L.length; return b ? [...L, ...wrap(b.replace(/\s*\(/,' ('), CW[3]-28, 22, false, 3)] : L; })(String(t).split('\u0001')):wrap(t, CW[i]-28, 26, false, i===7?99:6));   /* 비고는 줄임표 없이 끝까지 (2026-12-16 운영팀 「모든 사안이 잘 보이게」) */ return {c, lines, sub3, h:Math.max(78, 26+Math.max(...lines.map(l=>l.length))*LH)}; })}));
   const body=secs.reduce((s,p)=>s+SEC+TH+(p.rows.reduce((a,r)=>a+r.h,0)||110)+(all?24:0),0);
   const H=HEAD+body+FOOT, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const ctx=cv.getContext('2d'); ctx.textBaseline='top';
   ctx.fillStyle='#f5f3ee'; ctx.fillRect(0,0,W,H);
-  const title=$('#bookTitle').textContent||'예약 목록', F=bkFind(), me=bkMe(), mine=$('#bookMine').checked && !!me, past=$('#bookPast').checked;
+  const title=$('#bookTitle').textContent||'예약 목록';
   ctx.fillStyle='#2b2a26'; ctx.font=f(52,1); ctx.fillText(title, PAD, 48);
-  const cond=[F.from||F.to ? `날짜 ${F.from===F.to||!F.to ? dateLabel(F.from||F.to) : `${dateLabel(F.from)} ~ ${dateLabel(F.to)}`}` : (past?'지난 예약 포함':'오늘부터'), F.q?`찾기 「${$('#bfQ').value.trim()}」`:'', mine?`담당 「${me}」`:'', `${n}건`].filter(Boolean).join(' · ');
+  const cond=bkShotCond(n);
   ctx.fillStyle='#7a766b'; ctx.font=f(28); ctx.fillText(`사유원 예약 현황 · ${cond}`, PAD, 122);
   let y=HEAD;
   secs.forEach(p=>{
     if(all){ const [bg,fg]=(BK_ALL_COLOR[p.k]||[]).map(v=>v.startsWith('var(')?getComputedStyle(document.documentElement).getPropertyValue(v.slice(4,-1)).trim()||'#ddd':v); ctx.font=f(28,1); const nm=`${BK_ALL_NAME[p.k]||''}`, kw=ctx.measureText(nm).width+36; ctx.fillStyle=bg; ctx.fillRect(PAD, y+12, kw, 44); ctx.fillStyle=fg; ctx.fillText(nm, PAD+18, y+20); ctx.fillStyle='#7a766b'; ctx.font=f(24); ctx.fillText(`${p.rows.length}건`, PAD+kw+14, y+24); y+=SEC; }
-    const heads=BK_COLS(p.k), th=TH+(p.rows.reduce((a,r)=>a+r.h,0)||110), R=16;
+    const heads=BK_COLS(p.k).filter(h=>h!=='결제'), th=TH+(p.rows.reduce((a,r)=>a+r.h,0)||110), R=16;
     ctx.save(); ctx.beginPath(); ctx.moveTo(PAD+R,y); ctx.arcTo(PAD+TW,y,PAD+TW,y+th,R); ctx.arcTo(PAD+TW,y+th,PAD,y+th,R); ctx.arcTo(PAD,y+th,PAD,y,R); ctx.arcTo(PAD,y,PAD+TW,y,R); ctx.closePath(); ctx.clip();
     ctx.fillStyle='#fff'; ctx.fillRect(PAD,y,TW,th); ctx.fillStyle='#3f5440'; ctx.fillRect(PAD,y,TW,TH);
     { let cx=PAD; ctx.font=f(26,1); ctx.fillStyle='#fff'; heads.forEach((h,i)=>{ ctx.textAlign=AL[i]==='c'?'center':'left'; ctx.fillText(h, AL[i]==='c'?cx+CW[i]/2:cx+14, y+22); cx+=CW[i]; }); ctx.textAlign='left'; }
@@ -1910,7 +1914,7 @@ async function bkShotImg(){
     p.rows.forEach((r,ri)=>{ ctx.fillStyle=ri%2?'#faf8f3':'#fff'; ctx.fillRect(PAD,ry,TW,r.h); if(ri){ ctx.fillStyle='#ebe7dd'; ctx.fillRect(PAD,ry,TW,2); }
       let cx=PAD; const mid=ry+r.h/2;
       r.lines.forEach((ls,i)=>{ if(i===0){ const m=r.c[0]===BK_SRC.m; ctx.textAlign='center'; ctx.font=f(21,1); const kw=ctx.measureText(r.c[0]).width+22; ctx.fillStyle=m?'#f6ecdc':'#e7efe2'; ctx.fillRect(cx+CW[0]/2-kw/2, mid-16, kw, 32); ctx.fillStyle=m?'#8a5a1c':'#4f6b3f'; ctx.fillText(r.c[0], cx+CW[0]/2, mid-11); }
-        else { ctx.font=f(i===3?27:26, i===3); ctx.fillStyle=i===7?'#4a4740':'#2b2a26'; ctx.textAlign=AL[i]==='c'?'center':'left'; let yy=mid-ls.length*LH/2+4; ls.forEach(s=>{ ctx.fillText(s, AL[i]==='c'?cx+CW[i]/2:cx+14, yy); yy+=LH; }); }
+        else { ctx.textAlign=AL[i]==='c'?'center':'left'; let yy=mid-ls.length*LH/2+4; ls.forEach((s,k)=>{ const sb=i===3 && k>=r.sub3;   /* 업체 아래 고객 담당자 줄 = 작은 회색 (2026-12-16) */ ctx.font=sb ? f(22) : f(i===3?27:26, i===3); ctx.fillStyle=sb ? '#7a766b' : i===7?'#4a4740':'#2b2a26'; ctx.fillText(s, AL[i]==='c'?cx+CW[i]/2:cx+14, yy+(sb?4:0)); yy+=LH; }); }
         cx+=CW[i]; });
       ctx.textAlign='left'; ry+=r.h; });
     if(!p.rows.length){ ctx.textAlign='center'; ctx.font=f(28); ctx.fillStyle='#7a766b'; ctx.fillText('예약이 없습니다', PAD+TW/2, ry+40); ctx.textAlign='left'; }
@@ -1921,10 +1925,20 @@ async function bkShotImg(){
   const nm=all ? '찾기' : (bookCatNow==='mb' ? '몽몽마방' : BOOK_CATS[bookCatNow]);
   return { blob, n, title, name:`예약현황_${nm}_${todayYmd().replace(/-/g,'')}.png` };
 }
+// 이미지 위 작은 줄: 고른 날짜 · 찾기 · 담당 · 건수
+function bkShotCond(n){ const F=bkFind(), me=bkMe(), mine=$('#bookMine').checked && !!me && bookCatNow!=='mb', past=$('#bookPast').checked;
+  return [F.from||F.to ? `날짜 ${F.from===F.to||!F.to ? dateLabel(F.from||F.to) : `${dateLabel(F.from)} ~ ${dateLabel(F.to)}`}` : (past?'지난 예약 포함':'오늘부터'), F.q?`찾기 「${$('#bfQ').value.trim()}」`:'', mine?`담당 「${me}」`:'', `${n}건`].filter(Boolean).join(' · '); }
+// 몽몽마방 목록의 이미지 출력 (2026-12-16 운영팀 「이미지가 깨져서 나옴 · 추후과업 몽몽마방 것처럼」): 추후과업 「몽몽마방 관련 과업」의 예약 목록 이미지와 같은 그리기(listTableImg) —
+//  단체 이름 아래 고객 담당자 「이름(전화번호)」 를 작은 둘째 줄로 · 지금 보이는 목록(찾기 · 지난 예약 그대로) · 결제(미정 빨강) · 담당(영업 담당) · 비고까지 · 폭 1280
+async function mbShotImg(){ const list=mbVisible(), title=$('#bookTitle').textContent||'몽몽마방 예약 목록';
+  const r=await listTableImg({ title, rows:list, w:1280, head:`사유원 예약 현황 · ${bkShotCond(list.length)}`, empty:'보이는 몽몽마방 예약이 없습니다',
+    cols:[['일자',120,'c',x=>({t:dateLabel(x.d), red:isRedDay(x.d)})], ['시간',130,'c',x=>({t:x.t||'미정', red:!x.t})], ['단체',0,'l',x=>({t:x.n, px:21, b:1, sub:x.ct||''})], ['인원',70,'c',x=>({t:x.p ? x.p+'명' : '-'})], ['메뉴',170,'l',x=>({t:x.m||''})],
+      ['결제',110,'c',x=>({t:mbPayTxt(x.pay).replace(/ ?결제 ?/,'')||'', red:x.pay==='미정'})], ['담당',90,'c',x=>({t:x.staff||''})], ['비고',300,'l',x=>({t:x.note||'', wrap:1})]] });   // 비고는 줄임표 없이 칸 안에서 줄을 바꿔 모두 (2026-12-16)
+  return { ...r, title, name:`예약현황_몽몽마방_${todayYmd().replace(/-/g,'')}.png` }; }
 async function bookShot(){
   if(document.querySelector('#bookModal .book-pane:not([hidden]) [aria-busy]')){ toast('예약 목록을 불러오는 중입니다. 잠시 뒤에 눌러 주세요.'); return; }
   const btn=$('#bookShot')||{}; btn.disabled=true;
-  try{ const r=await bkShotImg(); if(!r.blob){ toast('이미지를 만들지 못했습니다.'); return; }
+  try{ const r=await ($('#bookAll').hidden && bookCatNow==='mb' ? mbShotImg() : bkShotImg()); if(!r.blob){ toast('이미지를 만들지 못했습니다.'); return; }
     if(await bkSave([new File([r.blob], r.name, {type:'image/png'})], r.title)) toast(r.n ? `${r.title} ${r.n}건을 표 이미지로 저장했습니다.` : '보이는 예약이 없습니다 (빈 표를 저장했습니다).', 3000); }
   finally{ btn.disabled=false; }
 }
@@ -1943,34 +1957,41 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#bookModal'
 function mbYear(m,d){ const t=new Date(); t.setHours(0,0,0,0); let y=t.getFullYear(); const c=new Date(y,m-1,d); if(c-t < -120*864e5) y++; else if(c-t > 245*864e5) y--; return y; }   // 연도가 없으면 오늘에 가까운 쪽
 // 몽몽마방 예약 목록 = 직접 넣은 예약 + 단체 예약(예약접수)의 몽몽마방 식사 자동 (대관 · 도슨트 · 프로그램처럼, 지금 열어 둔 예약은 빼고) (2026-11-16)
 // 몽몽마방 예약 현황에 들어갈 식사: 몽몽마방 줄(mabangL · 시간 · 메뉴) + 관람+식사 패키지 중 몽몽마방이 든 것(예: 「관람 + 몽몽마방 사유의 밥상」)
-function mbMealsOf(x){ const out=[];
-  if(x.mabangL || x.mabangTime || x.mabangMenu) out.push({t:x.mabangTime||'', p:numOf(x.mabangL)||'', m:x.mabangMenu||'', pay:x.mabangPay||''});
-  viewsParse(x.views).forEach(v=>{ const pm=String(v.src).match(/\(관람,\s*(몽몽마방[^)]*)\)/); if(pm && v.qty) out.push({t:x.mabangTime||'', p:v.qty, m:pm[1].replace(/^몽몽마방\s*/,'')+' (관람 포함)', pay:''}); });
+//  2026-12-16 운영팀: 담당 = 그 예약의 영업 담당(owner · 몽몽마방은 따로 담당 칸이 없음 · 영업 담당을 바꾸면 따라감) · 결제(사무실 · 마방 · 미정 · 기타) · 비고(예약 내역 몽몽마방 줄의 비고 · 예전 마방 비고)
+const mbNotesOf = x => Object.fromEntries(String(x.inotes||'').split(/\s*;\s*/).map(s=>{ const i=s.indexOf('='); return i>0 ? [s.slice(0,i).trim(), s.slice(i+1).trim()] : null; }).filter(Boolean));
+function mbMealsOf(x){ const out=[], nt=mbNotesOf(x), staff=String(x.owner||'').trim();
+  if(x.mabangL || x.mabangTime || x.mabangMenu) out.push({t:x.mabangTime||'', p:numOf(x.mabangL)||'', m:x.mabangMenu||'', pay:x.mabangPay||'', staff, note:[nt.mb, x.mabangNote].filter(Boolean).join(' · ')});
+  viewsParse(x.views).forEach(v=>{ const pm=String(v.src).match(/\(관람,\s*(몽몽마방[^)]*)\)/); if(pm && v.qty) out.push({t:x.mabangTime||'', p:v.qty, m:pm[1].replace(/^몽몽마방\s*/,'')+' (관람 포함)', pay:'', staff, note:nt[dkey('v:'+v.src)]||nt['v:'+v.src]||''}); });
   return out; }
+// 몽몽마방 결제 글 (예약 현황 · 예약 목록 · 이미지가 같이 씀) · 미정은 빨간 글자
+const MB_PAY_TXT = { '사무실':'사무실 결제', '마방':'마방 결제', '미정':'결제 미정', '기타':'결제 기타' };
+const mbPayTxt = p => MB_PAY_TXT[p]||'';
+const mbPayHTML = p => mbPayTxt(p) ? `<span class="bk-pay${p==='미정'?' tbd':''}">${mbPayTxt(p)}</span>` : '';
 function mbAutoRows(){ try{
   const others = (cache||[]).filter(r=>isGroupRec(r) && r.id!==editingId && r.date && isBooked(stageOfRec(r))).map(r=>({r, x:xOf(r)}))
     .flatMap(({r,x})=>mbMealsOf(x).map(m=>({auto:true, id:r.id, d:x.date, n:x.org||x.contact||'(업체 미정)', ct:contactLabel(x), ...m})));   // ct = 고객 쪽 담당자 「이름(전화번호)」 (2026-12-14 · 로그인 없이 보는 목록은 서버가 연락처를 빼고 주므로 비어 있음)
   // 지금 입력 중인 예약도: 예약 내역에 몽몽마방(또는 관람+몽몽마방)을 넣으면 저장 · 예약접수 전이라도 바로 (2026-11-16)
-  const mine = !BOOK_ONLY && rec && rec.date ? mbMealsOf(rec).map(m=>({auto:true, cur:true, id:'', d:rec.date, n:rec.org||(contactsOf(rec)[0]||{}).name||'(지금 예약)', ct:contactLabel(rec), ...m})) : [];
+  const mine = !BOOK_ONLY && rec && rec.date ? mbMealsOf({...rec, owner:rec.owner||savedOwner()||''}).map(m=>({auto:true, cur:true, id:'', d:rec.date, n:rec.org||(contactsOf(rec)[0]||{}).name||'(지금 예약)', ct:contactLabel(rec), ...m})) : [];
   return [...others, ...mine];
 }catch(_){ return []; } }
 function mbAllRows(){ return [...mbDb().rows.map((x,i)=>({...x, i})), ...mbAutoRows()]; }   // 직접 넣은 것(i = 몇 번째) + 단체 예약에서 자동
 // 몽몽마방 한 줄 (tag = 모든 목록에서 찾을 때 내용 칸 앞의 목록 이름표)
 // 몽몽마방 목록의 「담당자」 칸 = 고객 쪽 담당자 「이름(전화번호)」 (2026-12-14 · 단체 예약에서 온 줄만 · 직접 추가한 줄은 담당자 자료가 없어 빈칸) · 찾기에는 번호를 숫자만으로도 걸리게
 const mbCtHay = x => [x.staff, x.ct, String(x.ct||'').replace(/\D/g,'')];
-function mbRow(x, today, tag){ return bkRowHTML({src:x.auto?'g':'m', d:x.d, tm:x.t, org:x.n, n:x.p?x.p+'명':'', x:esc(x.m||''), staff:x.staff||'', sub:x.ct||'',   /* 고객 쪽 담당자 「이름(전화번호)」 는 따로 열이 아니라 업체 이름 아래 작은 줄로 (2026-12-15 운영팀 「따로 열로 하지 말고 업체 아래에」 · 예약 목록 이미지와 같은 모양) */ note:[x.pay==='마방'?'마방 결제':'', esc(x.note||'')].filter(Boolean).join(' · ')},
+function mbRow(x, today, tag){ return bkRowHTML({src:x.auto?'g':'m', d:x.d, tm:x.t, org:x.n, n:x.p?x.p+'명':'', x:esc(x.m||''), staff:x.staff||'', sub:x.ct||'',   /* 고객 쪽 담당자 「이름(전화번호)」 는 따로 열이 아니라 업체 이름 아래 작은 줄로 (2026-12-15 운영팀 「따로 열로 하지 말고 업체 아래에」 · 예약 목록 이미지와 같은 모양) */ pay:mbPayHTML(x.pay).replace(/(결제 |\s결제)/,''), note:esc(x.note||'')},   /* 결제는 따로 열 (2026-12-16 운영팀) — 「사무실 · 마방 · 미정(빨강) · 기타」 */
       `${x.auto?'r ':''}${x.d<today?'past':''}${rec.date && x.d===rec.date?' same':''}${x.cur?' now':''}`, x.auto ? (x.cur ? ' title="지금 화면에서 입력 중인 예약 (저장 전이어도 바로)"' : ` data-bopen="${esc(x.id)}"`) : ` data-mbrow="${x.i}" data-bcat="mb" title="누르면 고치는 창이 뜹니다 (직접 추가한 예약 · 빼기도 그 창에서)"`, ''); }   // 지금 열어 둔 예약 = 줄 바탕만 노랗게 (tr.now · 2026-11-28: 「지금 이 예약」 이름표는 없앰)
+// 지금 몽몽마방 목록에 보이는 줄 (화면 표 · 이미지 출력이 같이 씀)
+function mbVisible(){ const today=todayYmd(), past=$('#bookPast').checked, F=bkFind();   // 지난 예약도 보기 (예약 목록 창 공통)
+  return mbAllRows().filter(x=>(past || F.dated || x.d>=today) && bkFindOk(F, x.d, bkHay(F, {org:x.n, staff:mbCtHay(x), what:x.m, note:[x.note, mbPayTxt(x.pay)].filter(Boolean).join(' '), rest:x.t}))).sort((a,b)=>(a.d+String(a.t)).localeCompare(b.d+String(b.t))); }
 function paintMbDb(){
-  const db=mbDb(), today=todayYmd(), past=$('#bookPast').checked;   // 지난 예약도 보기 (예약 목록 창 공통)
-  const all=mbAllRows();
-  const F=bkFind(), list=all.filter(x=>(past || F.dated || x.d>=today) && bkFindOk(F, x.d, bkHay(F, {org:x.n, staff:mbCtHay(x), what:x.m, note:x.note, rest:x.t}))).sort((a,b)=>(a.d+String(a.t)).localeCompare(b.d+String(b.t)));
+  const today=todayYmd(), all=mbAllRows(), F=bkFind(), list=mbVisible();
   bkFindPaint(list.length);
   $('#mbdbSum').textContent = all.length ? `${all.length}건 · 단체 예약(가예약 · 예약확정)에서 자동으로 들어옴 + 직접 추가` : '아직 없음';   // 「＋ 직접 추가」를 없애며 「직접 추가 마지막 저장」 글도 뺌 (2026-11-27)
   $('#mbdbHead').innerHTML = bkHeadHTML('mb');
   $('#mbdbBody').innerHTML = list.map(x=>mbRow(x, today, '')).join('')
-    || `<tr><td colspan="8" class="empty">${F.on?'찾는 조건에 맞는 예약이 없습니다.':all.length?'앞으로 있을 몽몽마방 예약이 없습니다.':'몽몽마방 예약이 없습니다.'}</td></tr>`;
+    || `<tr><td colspan="9" class="empty">${F.on?'찾는 조건에 맞는 예약이 없습니다.':all.length?'앞으로 있을 몽몽마방 예약이 없습니다.':'몽몽마방 예약이 없습니다.'}</td></tr>`;
   labelCells('#mbdbBody', BK_COLS('mb'));   // 휴대폰: 칸마다 이름 (카드 모양, 2026-11-21)
-  if(!list.length && gWaiting()) $('#mbdbBody').innerHTML=SY.skel('table', 6, {cols:8, label:'예약 목록을 불러오는 중'});   // 사본이 없고 처음 받는 중 (2026-11-27)
+  if(!list.length && gWaiting()) $('#mbdbBody').innerHTML=SY.skel('table', 6, {cols:9, label:'예약 목록을 불러오는 중'});   // 사본이 없고 처음 받는 중 (2026-11-27)
 }
 async function mbDbSave(rows, msg){
   if(BOOK_GUEST){ toast('로그인한 사람만 고칠 수 있습니다.'); return; }
@@ -2810,31 +2831,41 @@ async function mbListImg(){
   const today=todayYmd(), rows=mbAllRows().filter(x=>x.d && x.d>=today).sort((a,b)=>(a.d+String(a.t)).localeCompare(b.d+String(b.t)));
   //  2026-12-04 운영팀 「카카오톡에 넣으니 가로가 짤려 · 구분은 몽몽마방측에 전달할 필요가 없어서」 → 「구분」 열(단체예약 / 직접 추가 · 2026-11-28)을 빼고 폭 1020 → 760
   return listTableImg({ title:'몽몽마방 예약 목록', rows, empty:'앞으로 있을 몽몽마방 예약이 없습니다',
-    cols:[['일자',120,'c',x=>({t:dateLabel(x.d), red:isRedDay(x.d)})], ['시간',140,'c',x=>({t:x.t||'미정', red:!x.t})], ['단체',0,'l',x=>({t:x.n, px:21, b:1, sub:x.ct||''})], ['인원',70,'c',x=>({t:x.p ? x.p+'명' : '-'})], ['메뉴',180,'l',x=>({t:x.m||''})]] }); }
+    cols:[['일자',120,'c',x=>({t:dateLabel(x.d), red:isRedDay(x.d)})], ['시간',140,'c',x=>({t:x.t||'미정', red:!x.t})], ['단체',0,'l',x=>({t:x.n, px:21, b:1, sub:x.ct||''})], ['인원',70,'c',x=>({t:x.p ? x.p+'명' : '-'})], ['메뉴',180,'l',x=>({t:x.m||''})]], note:x=>x.note }); }
 // 예약 목록 표 이미지 (몽몽마방 · 음료쿠폰 같이 씀 · 2026-12-04 mbListImg 에서 떼어 냄 — 모양은 그대로): 폭 760(카카오톡에서 안 잘림) · 제목 · 「○ 기준 · 앞으로 있을 예약 n건」 · 이번 예약(x.cur) 줄 바탕 노랑
 //  cols = [[열 이름, 폭(0 = 나머지), 'c'|'l', x => {t:글, red, px, b, sub}]] · 칸보다 긴 글은 끝에 「…」
 //  sub (2026-12-14) = 그 칸 글 아래 작은 회색 둘째 줄 — 단체 이름 아래 고객 쪽 담당자 「이름(전화번호)」 (contactLabel · 폭 760 을 지키려고 열을 늘리지 않음) · sub 가 있는 줄만 조금 높음
-async function listTableImg({title, rows, cols, empty}){
-  const today=todayYmd(), W=760, PAD=24, FONT=getComputedStyle(document.body).fontFamily || 'sans-serif', f=(px,b)=>`${b?'700 ':''}${px}px ${FONT}`;
+async function listTableImg({title, rows, cols, empty, w, head, note}){   // note = x => 비고 글 (2026-12-16 운영팀 「과업 이미지에도 비고」): 열을 늘리지 않고(폭 760 그대로) 그 줄 아래에 표 폭 가득 「비고 …」 로 줄임표 없이 모두   // w = 이미지 폭(기본 760) · head = 제목 아래 작은 줄(기본 「○ 기준 · 앞으로 있을 예약 n건」) — 예약 현황 공유 몽몽마방 이미지 출력이 1280 · 고른 조건으로 씀 (2026-12-16)
+  const today=todayYmd(), W=w||760, PAD=24, FONT=getComputedStyle(document.body).fontFamily || 'sans-serif', f=(px,b)=>`${b?'700 ':''}${px}px ${FONT}`;
   const COLS=cols.map(c=>c.slice()), TW=W-PAD*2; { const fl=COLS.find(c=>!c[1]); if(fl) fl[1]=TW-COLS.reduce((s,c)=>s+c[1],0); }
   const probe=document.createElement('canvas').getContext('2d');
   const cut=(text,w,px,b)=>{ probe.font=f(px,b); let s=String(text||''); if(probe.measureText(s).width<=w) return s; while(s && probe.measureText(s+'…').width>w) s=s.slice(0,-1); return s+'…'; };
-  const RH=56, RH2=80, HEAD=118, TH=52, FOOT=24, rh=x=>COLS.some(c=>(c[3](x)||{}).sub) ? RH2 : RH, body=rows.reduce((s,x)=>s+rh(x),0)||RH, H=HEAD+TH+body+FOOT;
+  //  wrap (2026-12-16 · 예약 현황 공유 몽몽마방 이미지의 비고): 줄임표 없이 칸 안에서 줄을 바꿔 모두 — 띄어쓰기에서 먼저, 한 낱말이 길면 글자 단위로 · 그 줄만 높아짐
+  const wrapL=(text,w,px,b)=>{ probe.font=f(px,b); const fits=s=>probe.measureText(s).width<=w, out=[]; let line='';
+    for(const tok of String(text||'').split(/(?<=\s)/)){ if(fits(line+tok)){ line+=tok; continue; } if(line.trim()){ out.push(line.trim()); line=''; }
+      for(const ch of tok){ if(!fits(line+ch) && line){ out.push(line); line=ch; } else line+=ch; } }
+    if(line.trim()) out.push(line.trim()); return out.length ? out : ['']; };
+  const subL=(t,w,al)=>wrapL(String(t||'').replace(/\s*\(/,' ('), w-(al==='c'?12:22), 17), SLH=20, subN=x=>Math.max(1, ...COLS.map(([,w,al,get])=>{ const v=get(x)||{}; return v.sub ? subL(v.sub, w, al).length : 1; }));   // 고객 담당자 줄이 칸보다 길면 「…」 대신 이름 / (전화번호) 두 줄로 (2026-12-16)
+  const LH=28, linesOf=x=>COLS.map(([,w,al,get])=>{ const v=get(x)||{}; return v.wrap ? wrapL(v.t, w-22, v.px||20, v.b) : null; });
+  const NLH=26, noteL=x=>{ const t=note ? String(note(x)||'').trim() : ''; return t ? wrapL('비고  '+t, TW-28, 18) : []; }, noteH=x=>{ const n=noteL(x).length; return n ? n*NLH+12 : 0; };
+  const RH=56, RH2=80, HEAD=118, TH=52, FOOT=24, rh0=x=>Math.max(COLS.some(c=>(c[3](x)||{}).sub) ? RH2+(subN(x)-1)*SLH : RH, 28+Math.max(0, ...linesOf(x).map(l=>l ? l.length : 0))*LH), rh=x=>rh0(x)+noteH(x), body=rows.reduce((s,x)=>s+rh(x),0)||RH, H=HEAD+TH+body+FOOT;
   const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const ctx=cv.getContext('2d'); ctx.textBaseline='middle';
   ctx.fillStyle='#f5f3ee'; ctx.fillRect(0,0,W,H);
   ctx.fillStyle='#2b2a26'; ctx.font=f(32,1); ctx.fillText(title, PAD, 44);
-  ctx.fillStyle='#7a766b'; ctx.font=f(18); ctx.fillText(`${dateLabel(today)} 기준 · 앞으로 있을 예약 ${rows.length}건`, PAD, 86);
+  ctx.fillStyle='#7a766b'; ctx.font=f(18); ctx.fillText(head || `${dateLabel(today)} 기준 · 앞으로 있을 예약 ${rows.length}건`, PAD, 86);
   if(rows.some(x=>x.cur)){ const lx=W-PAD-250; ctx.fillStyle='#ffe9b0'; ctx.fillRect(lx, 74, 26, 24); ctx.fillStyle='#8a5a00'; ctx.font=f(18,1); ctx.fillText('이번에 추가된 예약', lx+36, 86); }
   const tx=PAD, ty=HEAD;
   ctx.fillStyle='#3f5440'; ctx.fillRect(tx,ty,TW,TH);
   { let cx=tx; ctx.font=f(19,1); ctx.fillStyle='#fff'; COLS.forEach(([n,w,al])=>{ ctx.textAlign=al==='c'?'center':'left'; ctx.fillText(n, al==='c'?cx+w/2:cx+14, ty+TH/2); cx+=w; }); ctx.textAlign='left'; }
   let y=ty+TH;
   rows.forEach((x,i)=>{ const cur=!!x.cur, RH=rh(x); ctx.fillStyle = cur ? '#ffe9b0' : i%2 ? '#faf8f3' : '#fff'; ctx.fillRect(tx,y,TW,RH); if(i){ ctx.fillStyle='#ebe7dd'; ctx.fillRect(tx,y,TW,1); }
-    let cx=tx; const mid=y+RH/2, ink='#2b2a26';
-    COLS.forEach(([,w,al,get])=>{ const v=get(x)||{}, px=v.px||20, my=v.sub ? mid-13 : mid; ctx.font=f(px, v.b); ctx.fillStyle = v.red ? '#b3412e' : ink;
-      if(al==='c'){ ctx.textAlign='center'; ctx.fillText(cut(v.t, w-12, px, v.b), cx+w/2, my); } else { ctx.textAlign='left'; ctx.fillText(cut(v.t, w-22, px, v.b), cx+14, my); }
-      if(v.sub){ ctx.font=f(17); ctx.fillStyle = cur ? '#6b5a2e' : '#7a766b'; ctx.fillText(cut(v.sub, w-(al==='c'?12:22), 17), al==='c'?cx+w/2:cx+14, mid+16); }
+    let cx=tx; const mid=y+rh0(x)/2, ink='#2b2a26';
+    COLS.forEach(([,w,al,get])=>{ const v=get(x)||{}, px=v.px||20, sl=v.sub ? subL(v.sub, w, al) : [], my=v.sub ? mid-13-(sl.length-1)*SLH/2 : mid; ctx.font=f(px, v.b); ctx.fillStyle = v.red ? '#b3412e' : ink;
+      if(v.wrap){ const L=wrapL(v.t, w-22, px, v.b); ctx.textAlign='left'; L.forEach((s,k)=>ctx.fillText(s, cx+14, mid-(L.length-1)*LH/2+k*LH)); }
+      else if(al==='c'){ ctx.textAlign='center'; ctx.fillText(cut(v.t, w-12, px, v.b), cx+w/2, my); } else { ctx.textAlign='left'; ctx.fillText(cut(v.t, w-22, px, v.b), cx+14, my); }
+      if(v.sub){ ctx.font=f(17); ctx.fillStyle = cur ? '#6b5a2e' : '#7a766b'; sl.forEach((s,k)=>ctx.fillText(s, al==='c'?cx+w/2:cx+14, my+29+k*SLH)); }
       cx+=w; });
+    { const L=noteL(x); if(L.length){ const ny=y+rh0(x); ctx.textAlign='left'; ctx.font=f(18); ctx.fillStyle = cur ? '#6b5a2e' : '#4a4740'; L.forEach((s,k)=>ctx.fillText(s, tx+14, ny+NLH/2+k*NLH)); } }   // 그 줄 아래 비고 (줄임표 없이)
     y+=RH; });
   ctx.textAlign='left';
   if(!rows.length){ ctx.fillStyle='#fff'; ctx.fillRect(tx,y,TW,RH); ctx.textAlign='center'; ctx.font=f(19); ctx.fillStyle='#7a766b'; ctx.fillText(empty, tx+TW/2, y+RH/2); ctx.textAlign='left'; }
@@ -2882,7 +2913,7 @@ const cpReport = r => [r.date && dateLabel(r.date), String(r.org||'').trim(), co
 function cpListImg(){
   const today=todayYmd(), rows=[...bookRows(true), ...manualRows()].filter(x=>x.cat==='coupon' && x.d && x.d>=today).map(x=>({...x, cur:!!x.me})).sort((a,b)=>(a.d+(a.tm||'99')).localeCompare(b.d+(b.tm||'99')));
   return listTableImg({ title:'음료쿠폰 예약 목록', rows, empty:'앞으로 있을 음료쿠폰 예약이 없습니다',
-    cols:[['일자',120,'c',x=>({t:dateLabel(x.d), red:isRedDay(x.d)})], ['단체',0,'l',x=>({t:x.org, px:21, b:1, sub:x.ct||''})], ['쿠폰 종류',220,'l',x=>({t:x.item||'음료쿠폰'})], ['매수',90,'c',x=>({t:x.ppl ? x.ppl+'장' : '-'})]] }); }
+    cols:[['일자',120,'c',x=>({t:dateLabel(x.d), red:isRedDay(x.d)})], ['단체',0,'l',x=>({t:x.org, px:21, b:1, sub:x.ct||''})], ['쿠폰 종류',220,'l',x=>({t:x.item||'음료쿠폰'})], ['매수',90,'c',x=>({t:x.ppl ? x.ppl+'장' : '-'})]], note:x=>x.note }); }
 document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('#taskList [data-cpimg]'); if(b) listImgCopy(b, cpListImg, '음료쿠폰'); });
 // 예전 과업 옮기기: 저장된 예약의 mbcall(시간 확인) · mbmenu(메뉴 선택) → mabang. 예약을 열 때 · 열지 않은 예약을 셀 때(simTasks) 돌고, 저장하면 그 모양으로 남음 (자료를 한꺼번에 고치지 않음)
 //  - 묶음이 아직 없으면 예전 과업을 그 자리에서 묶음으로 바꿈 (메모 · 마감 · 순서 · 파일 · 세부 과제 · 지운 표시 그대로) · 직접 고친 제목은 메모로

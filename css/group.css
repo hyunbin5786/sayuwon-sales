@@ -782,6 +782,9 @@ html.book-guest #bookBody tr{cursor:default}
 .dp-list li.r{cursor:pointer}
 .dp-list li.r:hover{background:var(--pine-soft)}
 .dp-list li small{color:var(--muted)}
+.dp-note{display:block;padding-left:74px;color:var(--muted);font-size:var(--fs-12);overflow-wrap:anywhere}   /* 예약 현황 줄 아래 비고 (2026-12-16) */
+.bk-pay.tbd{color:var(--red);font-weight:700}   /* 몽몽마방 결제 미정 = 빨강 (예약 현황 · 예약 목록 · 2026-12-16) */
+.it-s.it-mbown input{color:var(--ink);background:var(--card-2);border:1px solid var(--line)}   /* 몽몽마방 담당 = 영업 담당 (고를 수 없는 칸 · 2026-12-16) */
 .dp-t{display:inline-block;min-width:74px;font-variant-numeric:tabular-nums;color:var(--muted)}
 /* ===== 나의 할일 · 기타 개인 업무: 오늘 할 일 · 세부 과업 체크 · 그 자리에서 고치기 · 전체 (2026-11-18, 예전 운영보조 화면 대신) ===== */
 .my-etc{flex-wrap:wrap}
@@ -1342,6 +1345,9 @@ html.alert-only #tbdModal .panel{width:100%;max-width:none;margin:0}
   .book .mbdb-t .c-n{width:64px}
   .book .mbdb-t .c-x{width:14%}
   .book .mbdb-t .c-s{width:96px}
+  .book .mbdb-t .c-p{width:72px;white-space:nowrap}   /* 몽몽마방 「결제」 열 (2026-12-16) */
+  .book .mbdb-t:has(th.c-p) .c-o{width:17%}   /* 몽몽마방 표는 결제 열이 하나 더 있어 업체 · 메뉴 칸을 조금 줄여 비고를 넓게 */
+  .book .mbdb-t:has(th.c-p) .c-x{width:11%}
   .mbdb-t .bk-org{display:block;min-width:0}
   .book .mbdb-t .c-a{width:84px;text-align:right}
 }

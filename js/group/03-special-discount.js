@@ -220,6 +220,7 @@ function itemRowHTML(k, rows){
     + (t==='goods' ? `<span class="it-s${sv.trim()?'':' missing'}">${staffSelHTML(k, sv, '굿즈 담당 (기본 = 영업 담당 · 굿즈 모두 같은 담당)')}</span>`
       : k===DH_KEY && rawSlots(k).length ? `<span class="it-s none"><input disabled placeholder="회차마다 담당 ↓" title="동행 도슨트 2회 이상: 아래 회차마다 담당을 넣습니다"></span>`   // 2026-12-07
       : k==='seminar' && sem2On(rec) ? `<span class="it-s none"><input disabled placeholder="회차마다 담당 ↓" title="세미나 도슨트 2회 이상: 아래 회차마다 담당을 넣습니다"></span>`   // 2026-11-21
+      : t==='mb' ? (o=>`<span class="it-s it-mbown${o?'':' none'}"><input disabled value="${esc(o)}" placeholder="영업 담당" title="몽몽마방 담당 = 영업 담당 (영업 담당을 바꾸면 따라감)"></span>`)(String(rec.owner||savedOwner()||'').trim())   // 2026-12-16 운영팀 「몽몽마방 담당은 자동으로 영업 담당」
       : stf ? `<span class="it-s${sv.trim()?'':' missing'}">${staffSelHTML(k, sv, '프로그램 담당')}</span>` : `<span class="it-s none"><input disabled placeholder="${t==='new'?'항목을 먼저 고르세요':'담당 없음'}"></span>`)
     + `<button type="button" class="it-del" data-idel="${esc(k)}" title="이 항목 빼기">×</button>`
     + (t==='new' ? '' : `<div class="it-money" data-ip="${esc(k)}"></div><div class="it-extra">${extra}<span class="it-amt" data-iamt="${esc(k)}"></span></div>`) + `</div>`;   // 둘째 줄: 할인(할인 대상만) · 셋째 줄: 비고 (할인이 없으면 바로 비고, 금액은 그 줄 끝)
