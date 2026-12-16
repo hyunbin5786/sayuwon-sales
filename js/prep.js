@@ -34,10 +34,16 @@ async function loadGroups(){
 //  입장 상품이 없으면(식사 · 프로그램만) 가장 큰 상품 인원 (같은 사람이 여러 상품을 함 · 더하지 않음). 상품 이름으로 가리는 규칙은 여기 한 곳 (ADMIT_RE)
 //  관람 없이는 예약할 수 없으므로(2026-12-07 운영팀) 입장 상품이 없는 줄은 같은 단체의 관람 줄이 따로 있는 것 — 성명(빈칸 무시)이나 연락처(숫자)가 같은
 //  다른 줄에 입장 상품이 있으면 그 줄은 0명 (관람 줄에서 이미 셈 · 중복 빼기). 같은 줄이 없으면 위 「가장 큰 상품 인원」 (이름에 「관람」이 없는 관람 포함 상품 대비)
+// 2026-12-16 운영팀 「품목관리에서 관람, 관람+식사에 해당하는 것만 카운팅」: 품목관리 목록을 읽었으면(SY_KIND · js/common/13-cat-kind.js) 입장 상품 = 품목관리 구분이
+//  관람 · 관람+식사인 상품만 · 그런 상품이 없는 줄(굿즈 · 식사 · 프로그램만 · 품목관리에 없는 상품만)은 0명. 품목관리에 없는 상품 이름은 파일 요약 줄에 ⚠ 로.
+//  목록을 아직 못 읽었으면(드묾) 아래 예전 이름 규칙(ADMIT_RE · 가장 큰 상품 인원) 그대로. 엑셀을 넣을 때마다 · 화면을 열 때 새로 읽어 다시 셈
 const ADMIT_RE = /관람|해오름/;
-const hasAdmit = items => (items||[]).some(i=>i && i.p && ADMIT_RE.test(i.p));
-const visitPpl = items => { const L=(items||[]).filter(i=>i && i.p); if(!L.length) return null; const a=L.filter(i=>ADMIT_RE.test(i.p));
-  return a.length ? a.reduce((s,i)=>s+(+i.n||0),0) : Math.max(0, ...L.map(i=>+i.n||0)); };
+const isAdmit = p => SY_KIND.ready() ? SY_KIND.counts(p) : ADMIT_RE.test(p);
+const hasAdmit = items => (items||[]).some(i=>i && i.p && isAdmit(i.p));
+const visitPpl = items => { const L=(items||[]).filter(i=>i && i.p); if(!L.length) return null; const a=L.filter(i=>isAdmit(i.p));
+  return a.length ? a.reduce((s,i)=>s+(+i.n||0),0) : SY_KIND.ready() ? 0 : Math.max(0, ...L.map(i=>+i.n||0)); };
+const missProds = st => SY_KIND.ready() && st ? [...new Set(st.rows.flatMap(x=>(x.items||[]).filter(i=>i.p && +i.n>0 && SY_KIND.of(i.p)===undefined).map(i=>i.p)))] : [];   // 품목관리에 없는 상품 (인원이 있는 것만)
+window.syPrepPpl = async items => { await SY_KIND.load(); return visitPpl(items); };   // 전 화면 자동 점검(tools/smoke-list.json)이 인원 셈을 확인하는 곳
 const fixPpl = st => { if(!st || !Array.isArray(st.rows)) return st;   // 예전에 모두 더해 저장된 날짜도 열 때 다시 셈
   const nm=s=>String(s||'').replace(/\s/g,''), ph=s=>String(s||'').replace(/\D/g,''), adm=st.rows.filter(x=>hasAdmit(x.items));
   st.rows.forEach(x=>{ const n=visitPpl(x.items); if(n==null) return;
@@ -83,6 +89,7 @@ async function readFile(f){
     const buf=await f.arrayBuffer(), head=new Uint8Array(buf.slice(0,4));
     if(head[0]===0x50 && head[1]===0x4b) throw new Error('.xlsx 파일입니다. 전산 방문자내역에서 내려받은 .xls 파일을 그대로 넣어 주세요.');
     if(head[0]===0xd0 && head[1]===0xcf) throw new Error('예전 엑셀(.xls 바이너리) 파일입니다. 전산 방문자내역에서 내려받은 파일을 그대로 넣어 주세요.');
+    await SY_KIND.load();   // 품목관리 구분을 넣을 때마다 새로 (2026-12-16)
     const text=new TextDecoder('utf-8').decode(buf), v=parseVisitors(text);
     if(!v.rows.length) throw new Error('예약 줄을 찾지 못했습니다.');
     if(v.date && v.date!==prepDate){ showDateModal(`넣은 엑셀의 방문일은 <b>${esc(dLab(v.date))}</b>인데, 준비할 날짜는 <b>${esc(dLab(prepDate))}</b>입니다.<br>${esc(dLab(prepDate))} 방문자내역 엑셀로 바꿔 주세요.`); return; }   // 다음날(준비할 날짜) 파일이 아니면 읽지 않음 (2026-11-18)
@@ -418,7 +425,7 @@ function render(){
   $('#noticeBox').innerHTML = s ? noticeBoxHTML() : '';   // 안내 명단 상품 (2026-11-19)
   if(!s){ $('#fileSum').innerHTML=''; $('#listBody').innerHTML=''; $('#outBody').innerHTML=''; $('#outFoot').innerHTML=''; return; }
   const total=s.rows.reduce((a,x)=>a+x.ppl,0), dg=dayGroups();
-  $('#fileSum').innerHTML = `<span>파일 <b>${esc(s.file)}</b></span><span>방문일 <b>${esc(dLab(s.date))}</b></span><span>예약 <b>${s.rows.length}</b>건</span><span>방문 인원 <b>${total}</b>명</span><button class="btn" id="clearBtn" type="button">지우기</button>`;
+  $('#fileSum').innerHTML = `<span>파일 <b>${esc(s.file)}</b></span><span>방문일 <b>${esc(dLab(s.date))}</b></span><span>예약 <b>${s.rows.length}</b>건</span><span>방문 인원 <b>${total}</b>명</span>${(m=>m.length ? `<span class="tag warn">⚠ 품목관리에 없는 상품 ${m.length}개: ${m.map(esc).join(' · ')}</span>` : '')(missProds(s))}<button class="btn" id="clearBtn" type="button">지우기</button>`;
   // ② 목록
   // 연결: 「연결 안 함」 하나 + 그날 단체예약 (2026-11-19 · 자동으로 찾기 · 개인으로를 합침). 처음에는 자동으로 찾아 맞는 단체가 있으면 그것이 골라져 있음
   const linkOpts = (k, curId) => `<select class="link-sel sy-sel" data-link="${esc(k)}"><option value="none"${s.link[k]==='none' || !curId?' selected':''}>연결 안 함</option>${dg.map(r=>`<option value="${esc(r.id)}"${(s.link[k]||curId)===r.id?' selected':''}>${esc(r.org||r.contact||'(업체 미정)')} · ${esc(r.people||'')}명</option>`).join('')}</select>`;
@@ -540,5 +547,6 @@ $("#saveEdits").onclick=onSaveClick;   // ③ 응대 표에서 고친 것 저장
 
 if(state) build(false); else render();
 paintHist(); loadGroups();
+SY_KIND.load().then(()=>{ if(state && SY_KIND.ready()){ fixPpl(state); build(false); } });   // 품목관리 구분으로 인원 다시 셈 (2026-12-16 · 예전에 넣어 둔 날짜도)
 paintPrepDate();
 if(state && state.date && state.date!==prepDate){ const d=prepDate; prepDate=state.date; switchDate(d); } else pullShared();   // 어제 것이 남아 있으면: 그것은 저장하고 내일(준비할 날짜)은 빈 화면 (팀이 준비해 둔 것이 있으면 그것)

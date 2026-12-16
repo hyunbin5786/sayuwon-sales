@@ -65,37 +65,12 @@
     if(!date) throw new Error('엑셀에서 날짜를 찾지 못했습니다.');
     return {date, rows};
   }
-  // ---------- 품목관리 구분 (2026-12-16 운영팀 「관람 · 관람+식사 구분만」): 엑셀의 상품 이름 → 품목관리 품목의 구분 ----------
-  //  관람(view) · 관람+식사(package) 인 상품만 셈 (굿즈 · 식사 · 음료쿠폰 등은 뺌). 품목관리에 없는 이름은 세지 않고 그 날짜에 「품목관리에 없는 상품」 으로 보임
-  //  품목 목록 = 단체 화면(js/group/10-price.js)과 같은 자료: DB 품목 자료의 base(없으면 견적서 코드 CATALOG_RAW) + 품목관리에서 고친 것(edits · added) · 이름은 빈칸을 빼고 견줌(normSrc)
-  //  구분을 정하는 법은 품목관리(document/js/document.js 의 classify · 고친 구분이 먼저)와 같음 · 엑셀을 넣을 때마다 새로 읽음 → 품목관리를 고치면 다음에 넣을 때 반영
-  const QUOTE_DATA='document/js/document.js', COUNT_KINDS={view:1, package:1}, KINDS={view:1, package:1, food:1, gtime:1, geach:1, goods:1, mabang:1, coupon:1};
-  const ns = s => String(s||'').replace(/\s/g,'');
-  let catKinds=null;   // { 상품 이름(빈칸 뺌): 구분 }
-  function kindsFrom(raw, L, edits, added){
-    const has=(a,s)=>(a||[]).some(x=>ns(x)===ns(s));
-    const cls = src => /\(관람,/.test(src) ? 'package' : (/관람/.test(src) && !/관람권|관람식사권/.test(src)) ? 'view' : has(L.mabang,src) ? 'mabang' : has(L.gtime,src) ? 'gtime' : has(L.geach,src) ? 'geach' : has(L.goods,src) ? 'goods' : 'food';
-    const out={}, put=(n,k)=>{ if(n && !(ns(n) in out)) out[ns(n)]=k; };
-    raw.forEach(line=>{ const src=String(line).split('|')[0].trim(); if(!src) return; const e=(edits||{})[src]||{}, src2=String(e.src||'').trim()||src;
-      put(src2, KINDS[e.kind] ? e.kind : cls(src2)); put(src, KINDS[e.kind] ? e.kind : cls(src2)); });   // 숨긴 품목도 품목관리에 있는 것으로 (구분 그대로)
-    (added||[]).forEach(a=>{ const n=String(a.src||a.name||'').trim(); put(n, KINDS[a.kind] ? a.kind : cls(n)); });
-    return out;
-  }
-  async function loadKinds(){
-    try{ const [html, shared]=await Promise.all([fetch(QUOTE_DATA+'?t='+Date.now()).then(r=>r.ok?r.text():'').catch(()=>''), SY.quote.get().catch(()=>null)]);
-      const B=shared && shared.data && shared.data.base; let raw, L;
-      if(B && Array.isArray(B.raw) && B.raw.length){ raw=B.raw; L=B; }   // 기본 품목: DB 가 먼저 (2026-12-15)
-      else { const m=html.match(/var CATALOG_RAW = \[([\s\S]*?)\];/); if(!m) return catKinds;
-        raw=[...m[1].matchAll(/"([^"]+)"/g)].map(x=>x[1]);
-        const list = name => { const mm=html.match(new RegExp('\\[([^\\]]*)\\]\\.forEach\\(function\\(n\\)\\{\\s*' + name + '\\[n\\]')); return mm ? [...mm[1].matchAll(/"([^"]+)"/g)].map(x=>x[1]) : []; };
-        L={goods:list('GOODS'), gtime:list('GROUP_TIME'), geach:list('GROUP_EACH'), mabang:list('MABANG')}; }
-      const old=SY.readJSON('sayuwon_quote_cat', null)||{}, d=(shared && shared.data) || {edits:old.edits, added:old.added};   // 서버를 못 읽으면 단체 화면이 받아 둔 것
-      catKinds=kindsFrom(raw, L, d.edits||{}, d.added||[]);
-    }catch(_){}
-    return catKinds;
-  }
-  const kindOf = p => catKinds ? catKinds[ns(p)] : 'view';   // 품목 목록을 못 읽었으면(드묾) 예전처럼 모두 셈
-  window.syStatusKind = async p => { await loadKinds(); return kindOf(p); };   // 전 화면 자동 점검(tools/smoke-list.json)이 구분을 확인하는 곳
+  // ---------- 품목관리 구분 (2026-12-16 운영팀 「관람 · 관람+식사 구분만」): 관람(view) · 관람+식사(package) 인 상품만 셈 (굿즈 · 식사 · 음료쿠폰 등은 뺌) ----------
+  //  품목관리에 없는 이름은 세지 않고 그 날짜에 「품목관리에 없는 상품」 으로 보임 · 읽는 법은 공통 SY_KIND (js/common/13-cat-kind.js · 다음날 준비 prep.html 도 같이 씀)
+  //  엑셀을 넣을 때마다 새로 읽음 → 품목관리를 고치면 다음에 넣을 때 반영
+  const kindOf = p => SY_KIND.ready() ? SY_KIND.of(p) : 'view';   // 품목 목록을 못 읽었으면(드묾) 예전처럼 모두 셈
+  const counted = k => k==='view' || k==='package';
+  window.syStatusKind = async p => { await SY_KIND.load(); return kindOf(p); };   // 전 화면 자동 점검(tools/smoke-list.json)이 구분을 확인하는 곳
   // 상품 → 구분
   const ORDER=['오전입장','오후입장','사담 런치 1부','사담 런치 2부','사담 디너','몽몽마방 사유의 밥상'];
   // 방문자내역의 상품 이름이 「네이버 …」로 시작하면 네이버 예약 (2026-11-26 · 예: 「네이버 평일 관람(09:00~18:00)」) → 구분은 같은 줄, 인원은 「네이버」 칸
@@ -116,7 +91,7 @@
       const ppl = x.items.reduce((a,it)=>a+(+it.n||0),0);
       const isGroup = /단체관람/.test(x.disc) || ppl>=10;
       const gName = String(x.name||'').trim();
-      x.items.forEach(it=>{ if(!it.n) return; const k=kindOf(it.p); if(k===undefined){ if(!miss.includes(it.p)) miss.push(it.p); return; } if(!COUNT_KINDS[k]) return;   // 관람 · 관람+식사만 (2026-12-16)
+      x.items.forEach(it=>{ if(!it.n) return; const k=kindOf(it.p); if(k===undefined){ if(!miss.includes(it.p)) miss.push(it.p); return; } if(!counted(k)) return;   // 관람 · 관람+식사만 (2026-12-16)
         const c=catOf(it.p); if(!c) return; const r=row(c); r[NV_RE.test(it.p)?'naver':'home']+=it.n; if(isGroup) r.groups.push(`${gName} ${it.n}명`); });   // 「네이버 …」 상품은 네이버 칸 (2026-11-26)
     });
     ORDER.forEach(c=>{ if(c==='오전입장' || c==='오후입장') row(c); });   // 입장은 0명이어도 줄
@@ -218,7 +193,7 @@
   async function readFiles(files){
     if(window.syDaily && files && files.length) syDaily.mark('status', '엑셀 넣음');   // 하루 한 번 작업 기록 (2026-11-24 · js/dailyguard.js)
     $('#fileErr').textContent=''; const got=[], errs=[], nvGot=[], skip=[], newDays=[]; let nvFail='';   // nvFail: 네이버 엑셀을 못 읽은 이유 → 직접 입력 팝업
-    await loadKinds();   // 품목관리 구분을 넣을 때마다 새로 (2026-12-16)
+    await SY_KIND.load();   // 품목관리 구분을 넣을 때마다 새로 (2026-12-16)
     for(const f of files){
       try{ const buf=await f.arrayBuffer(), h=new Uint8Array(buf.slice(0,4));
         if(isNaverFile(h)){
