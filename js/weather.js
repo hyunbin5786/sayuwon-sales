@@ -1,16 +1,21 @@
-// ===== 첫 화면 공지사항의 맨 위 고정 공지 「군위 날씨 · 날짜」 (2026-12-03 · index.html 만 읽음 · 모양은 css/weather.css) =====
+// ===== 첫 화면 공지사항의 맨 위 고정 공지 「12/16(수) 날씨」 · ‹ › 로 다른 날 (2026-12-03 · 2026-12-16 · index.html 만 읽음 · 모양은 css/weather.css) =====
 //  자료: 기상청 단기예보 — 서버 동작 weather(cloudflare/worker.js · 열쇠는 서버 비밀 값 KMA_KEY · 30분 기억) · 체감온도는 기상청 셈법으로 여기서 셈
 //        기상청을 못 받으면(서버에 열쇠가 없음 · 기상청 오류) Open-Meteo(열쇠 없이 브라우저에서 바로)로 · 상자 오른쪽 아래 출처 글자가 「기상청」 / 「Open-Meteo」
 //  사유원 = 경북 군위 부계면의 대략 좌표(공개 장소) · 오늘 8시 ~ 18시 한 시간마다
 //  그 시간대에 비 · 눈이 있으면 전국 17개 시 · 도(도청 · 시청 자리 한 곳씩)를 한 번에 받아 작은 지도로 · 지도를 누르면 크게(이름 · 강수량)
 //  지도 경계: Natural Earth 1:10m 시 · 도 경계(저작권 없음 · public domain)를 줄여 아래 WX_SHAPE 에 둠 (제주는 위로 당겨 그림 · 울릉 · 서해 먼 섬은 뺌)
 //  같은 자료는 이 브라우저에 30분 동안 기억(localStorage sy_wx2) · 화면을 열어 둔 동안 30분마다 다시 받음
+//  다른 날짜 보기 (2026-12-16 운영팀 「다른 날짜로 볼 수 있도록 · 과거와 미래 둘다」): 제목 「12/16(수) 날씨」 양옆 ‹ › 로 하루씩 · 「오늘」 로 돌아옴(오늘이 아닐 때만)
+//    오늘 = 지금처럼 기상청(서버) · 다른 날 = Open-Meteo 를 브라우저에서 바로(서버를 고치지 않음 · 기상청 단기예보는 오늘 것만 서버가 받음)
+//    지난 날 = Open-Meteo 지난 기록(archive · 재분석 자료)이 먼저 · 아직 비어 있는 최근 며칠은 예보 주소의 지난 값(start_date) · 앞날 = 예보
+//    볼 수 있는 기간 = 지난 365일 ~ 앞으로 15일(Open-Meteo 예보가 주는 끝 · 오늘 포함 16일) · 끝에 닿으면 그쪽 단추가 흐려짐 · 다른 날 자료는 이 화면에서만 30분 기억
 //  자리: js/portal.js renderDash 가 대시보드를 다시 그릴 때마다 .dnotice 의 「공지사항」 제목 바로 아래(공지 목록 맨 위 · 매일의 고정 공지)에 다시 끼움(MutationObserver) — portal.js 는 고치지 않음
 (function(){
   if(!document.getElementById('dashBody')) return;
   const esc = SY.esc;
   const HERE = {lat:36.06, lon:128.66};   // 사유원 (경북 군위 부계면 · 대략)
-  const PLACE = "경북 군위 부계면";   // 제목 「경북 군위 부계면 날씨 · 12/3 (목)」 (2026-12-03 운영팀 「지역 날씨 날짜」 → 「경북 군위 부계면 날씨」)
+  const PLACE = "경북 군위 부계면";   // 상자 이름(aria-label)만 · 제목은 「12/16(수) 날씨」 (2026-12-16 운영팀 — 지명을 빼고 보고 있는 날짜)
+  const BACK = 365, AHEAD = 15;   // 볼 수 있는 기간: 오늘에서 지난 365일 ~ 앞으로 15일 (Open-Meteo 예보는 오늘 포함 16일까지)
   const H0 = 8, H1 = 18, TTL = 30*60*1000, OM_TTL = 5*60*1000, KEY = "sy_wx3";   // sy_wx3 = 2026-12-05 시간당 강수 · 받아 온 시각(got)으로 바꾸며 (예전 합계 기억을 읽지 않게)   // 2026-12-03 기상청으로 바꾸며 기억 칸 이름도 바꿈 (예전 모양의 기억을 읽지 않게)
   // 17개 시 · 도: 코드(지도 모양 열쇠) · 이름 · 짧은 이름 · 날씨를 받을 자리(도청 · 시청) · 큰 지도의 이름 자리(lx, ly · 작은 곳은 바다 쪽으로 빼고 선으로 이음)
   const REG = [
@@ -90,7 +95,8 @@
 
   // ---- 받기: 기상청(서버 동작 weather · 열쇠는 서버의 비밀 값) → 못 받으면 Open-Meteo ----
   const todayYmd = () => { const d=new Date(Date.now()+9*36e5); return d.toISOString().slice(0,10); };   // 한국 날짜
-  const todayLabel = () => { const d=new Date(Date.now()+9*36e5); return `${d.getUTCMonth()+1}/${d.getUTCDate()} (${"일월화수목금토"[d.getUTCDay()]})`; };
+  const dayLabel = ymd => { const d=new Date(ymd+'T00:00:00Z'); return `${ymd.slice(0,4)!==todayYmd().slice(0,4) ? d.getUTCFullYear()+'년 ' : ''}${d.getUTCMonth()+1}/${d.getUTCDate()}(${"일월화수목금토"[d.getUTCDay()]})`; };   // 「12/16(수)」 · 다른 해면 「2025년 12/16(화)」
+  const addDays = (ymd, n) => new Date(Date.parse(ymd+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);
   // 시간마다 {h, t 기온, f 체감, rh 습도, p 강수 수, pd 강수 글자, w 그림 종류, n 날씨 이름, ws 풍속, wd 풍향} · 시 · 도마다 {k, p, pd, w, n, hi, lo}
   async function fetchKma(){
     const j=await SY.call({action:'weather'});
@@ -100,22 +106,28 @@
     return {at:Date.now(), got:j.at||Date.now(), day:todayYmd(), rows, nat, warn:Array.isArray(j.warn) ? j.warn : null, src:'kma'};   // warn = 군위에 걸린 기상특보 이름들 (서버 api 20 · 못 받으면 null) · got = 서버가 기상청에서 받아 온 시각(서버 30분 기억)
   }
   const OM = 'https://api.open-meteo.com/v1/forecast';
-  const omUrl = (lat, lon, vars) => `${OM}?latitude=${lat}&longitude=${lon}&hourly=${vars}&wind_speed_unit=ms&timezone=Asia%2FSeoul&forecast_days=1`;
+  const OM_ARC = 'https://archive-api.open-meteo.com/v1/archive';   // 지난 기록 (재분석 · 최근 며칠은 아직 비어 있음)
+  const omUrl = (lat, lon, vars, ymd, arc) => `${arc ? OM_ARC : OM}?latitude=${lat}&longitude=${lon}&hourly=${vars}&wind_speed_unit=ms&timezone=Asia%2FSeoul&` + (ymd ? `start_date=${ymd}&end_date=${ymd}` : 'forecast_days=1');
   const getJ = async u => { const r=await fetch(u); if(!r.ok) throw new Error('http '+r.status); return r.json(); };
   const pick = (h, keys) => { const out=[]; (h.time||[]).forEach((t,i)=>{ const hh=+t.slice(11,13); if(hh>=H0 && hh<=H1){ const o={h:hh}; keys.forEach(k=>o[k]=h[k][i]); out.push(o); } }); return out; };
-  async function fetchOm(){
-    const j=await getJ(omUrl(HERE.lat, HERE.lon, 'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m'));
-    const rows=pick(j.hourly, ['temperature_2m','apparent_temperature','relative_humidity_2m','precipitation','weather_code','wind_speed_10m','wind_direction_10m'])
+  // ymd 를 주면 그날(다른 날 보기) · arc = 지난 기록 주소로
+  async function fetchOm(ymd, arc){
+    const j=await getJ(omUrl(HERE.lat, HERE.lon, 'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m', ymd, arc));
+    const rows=pick(j.hourly||{time:[]}, ['temperature_2m','apparent_temperature','relative_humidity_2m','precipitation','weather_code','wind_speed_10m','wind_direction_10m']).filter(o=>o.temperature_2m!=null && o.weather_code!=null)
       .map(o=>({h:o.h, t:o.temperature_2m, f:o.apparent_temperature, rh:o.relative_humidity_2m, p:o.precipitation||0, pd:o.precipitation>0 ? mm(o.precipitation) : '', w:wmoKind(o.weather_code), n:wmoName(o.weather_code), ws:o.wind_speed_10m, wd:o.wind_direction_10m, c:o.weather_code}));
-    if(!rows.length) throw new Error('empty');
+    if(rows.length < H1-H0+1) throw new Error('empty');   // 지난 기록이 아직 덜 찬 날 → 부르는 쪽이 예보 주소로 다시
     let nat=null;
     if(rows.some(r=>r.p>0 || wmoWet(r.c))){
-      const J=await getJ(omUrl(REG.map(r=>r[3]).join(','), REG.map(r=>r[4]).join(','), 'temperature_2m,precipitation,weather_code')), A=Array.isArray(J) ? J : [J];
-      nat=REG.map((r,i)=>{ const rs=pick((A[i]||{}).hourly||{time:[]}, ['temperature_2m','precipitation','weather_code']), T=rs.map(x=>x.temperature_2m), c=rs.length ? Math.max(...rs.map(x=>x.weather_code)) : 0, p=Math.max(0, ...rs.map(x=>x.precipitation||0));   // 시간당 최대
-        return {k:r[0], p, pd:hrShort(p, 'om'), w:wmoKind(c), n:wmoName(c), hi:T.length?Math.max(...T):null, lo:T.length?Math.min(...T):null}; });
+      try{
+        const J=await getJ(omUrl(REG.map(r=>r[3]).join(','), REG.map(r=>r[4]).join(','), 'temperature_2m,precipitation,weather_code', ymd, arc)), A=Array.isArray(J) ? J : [J];
+        nat=REG.map((r,i)=>{ const rs=pick((A[i]||{}).hourly||{time:[]}, ['temperature_2m','precipitation','weather_code']).filter(x=>x.temperature_2m!=null), T=rs.map(x=>x.temperature_2m), c=rs.length ? Math.max(...rs.map(x=>x.weather_code||0)) : 0, p=Math.max(0, ...rs.map(x=>x.precipitation||0));   // 시간당 최대
+          return {k:r[0], p, pd:hrShort(p, 'om'), w:wmoKind(c), n:wmoName(c), hi:T.length?Math.max(...T):null, lo:T.length?Math.min(...T):null}; });
+      }catch(e){ if(!ymd) throw e; }   // 다른 날은 전국을 못 받아도 사유원 날씨는 보임
     }
-    const now=Date.now(); return {at:now, got:now, day:todayYmd(), rows, nat, src:'om'};
+    const now=Date.now(); return {at:now, got:now, day:ymd||todayYmd(), rows, nat, src:'om', ...(ymd ? {kind: ymd<todayYmd() ? 'past' : 'fc'} : {})};
   }
+  // 다른 날 (오늘이 아닌 날): 지난 날 = 지난 기록 → 안 되면 예보 주소의 지난 값 · 앞날 = 예보
+  const fetchDay = async ymd => { if(ymd<todayYmd()){ try{ return await fetchOm(ymd, true); }catch(e){ if(ymd<addDays(todayYmd(), -92)) throw e; } } return await fetchOm(ymd, false); };
   const fetchAll = async () => { try{ return await fetchKma(); }catch(e){ return await fetchOm(); } };   // 기상청을 못 받으면(서버에 열쇠가 아직 없음 · 기상청 오류) Open-Meteo 로 · 상자 오른쪽 아래 출처 글자가 바뀜
 
   // ---- 그리기 ----
@@ -136,13 +148,25 @@
   // 기상특보 한 줄 (군위에 발효 중인 것 · 경보는 빨강 · 주의보는 주황 · 누르면 기상청 특보 화면)
   const WARN_IC = '<svg class="wx-wic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17h.01"/></svg>';
   const warnHTML = w => !w || !w.length ? '' : `<a class="wx-warn${w.some(k=>/경보$/.test(k))?' hi':''}" href="https://www.weather.go.kr/w/special-report/overall.do" target="_blank" rel="noopener" title="기상청 특보 보기">${WARN_IC}<span>기상특보</span>${w.map(k=>`<b class="${/경보$/.test(k)?'hi':''}">${esc(k)}</b>`).join('')}</a>`;
+  // 제목 줄: ‹ 「12/16(수) 날씨」 › [오늘] (2026-12-16) — 끝 날짜면 그쪽 단추가 흐려짐 · 「오늘」 은 오늘이 아닐 때만
+  const CHEV = d => `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  function headHTML(sum){
+    const t=todayYmd(), v=view||t, lo=addDays(t, -BACK), hi=addDays(t, AHEAD);
+    return `<div class="wx-h"><span class="wx-nav"><button type="button" class="btn sm wx-nb" data-wxnav="-1" title="이전 날" aria-label="이전 날"${v<=lo?' disabled':''}>${CHEV('M15 5l-7 7 7 7')}</button>`
+      + `<b>${dayLabel(v)} 날씨</b>`
+      + `<button type="button" class="btn sm wx-nb" data-wxnav="1" title="다음 날" aria-label="다음 날"${v>=hi?' disabled':''}>${CHEV('M9 5l7 7-7 7')}</button>`
+      + (view ? `<button type="button" class="btn sm" data-wxnav="0">오늘</button>` : '') + `</span>${sum||''}</div>`;
+  }
+  const cur = () => view ? other[view] : data;   // 보고 있는 날의 자료
   function boxHTML(){
-    if(!data) return state==='err' ? `<p class="err wx-err">날씨를 불러오지 못했습니다.</p>` : SY.skel('list', 3, {lines:1, label:'날씨 불러오는 중'});
-    const R=data.rows, now=+new Date(Date.now()+9*36e5).toISOString().slice(11,13), T=R.map(r=>r.t), P=Math.max(0, ...R.map(r=>r.p||0));   // P = 시간당 최대
+    const data = cur(), st = view ? (otherSt[view]||'load') : state;
+    if(!data) return headHTML() + (st==='err' ? `<p class="err wx-err">${view ? '그날 날씨를 불러오지 못했습니다.' : '날씨를 불러오지 못했습니다.'}</p>` : SY.skel('list', 3, {lines:1, label:'날씨 불러오는 중'}));
+    const R=data.rows, T=R.map(r=>r.t), P=Math.max(0, ...R.map(r=>r.p||0));   // P = 시간당 최대
+    const now = view ? (view<todayYmd() ? 99 : -1) : +new Date(Date.now()+9*36e5).toISOString().slice(11,13);   // 지난 날 = 모두 지난 칸 · 앞날 = 표시 없음
     const cell = (r, inner, title) => `<td class="${r.h===now?'now':r.h<now?'past':''}"${title?` title="${esc(title)}"`:''}>${inner}</td>`;
     const row = (lab, f, tf) => `<tr><th scope="row">${lab}</th>${R.map(r=>cell(r, f(r), tf && tf(r))).join('')}</tr>`;
-    let h=`<div class="wx-h"><b>${PLACE} 날씨 · ${todayLabel()}</b><span class="wx-sum">${deg(Math.min(...T))} ~ ${deg(Math.max(...T))}${P>0?` · 시간당 최대 ${hrMm(P, data.src)}`:''}</span></div>`
-      + warnHTML(data.warn)
+    let h=headHTML(`<span class="wx-sum">${deg(Math.min(...T))} ~ ${deg(Math.max(...T))}${P>0?` · 시간당 최대 ${hrMm(P, data.src)}`:''}</span>`)
+      + warnHTML(view ? null : data.warn)
       + `<div class="wx-tw"><table class="wx-t"><thead><tr><th scope="col">시</th>${R.map(r=>`<th scope="col" class="${r.h===now?'now':r.h<now?'past':''}">${r.h}</th>`).join('')}</tr></thead><tbody>`
       + row("날씨", r=>icon(r.w), r=>`${r.h}시 ${r.n}`)
       + row('기온', r=>deg(r.t), r=>`${r.h}시 기온 ${r.t}°`)
@@ -153,6 +177,7 @@
       h+=`<div class="wx-nat"><div class="wx-mapcol"><button type="button" class="wx-mapbtn" data-wxmap title="전국 지도 크게 보기" aria-label="전국 지도 크게 보기">${mapSVG(data.nat)}</button><button type="button" class="btn-sm wx-more" data-wxmap>자세히 보기</button></div>`
         + `<div class="wx-natl"><b>전국</b>${wet.length ? `<ul>${wet.map(n=>`<li><span>${esc(nm(n.k))}</span><em>${n.p>0?esc(n.pd):esc(n.n||"")}</em></li>`).join('')}</ul>` : `<p class="wx-none">비 · 눈 없음</p>`}</div></div>` + legend(true);   // 작은 지도 아래 「자세히 보기」(큰 지도 창) · 범례는 작은 지도에도 (2026-12-03 운영팀)
     }
+    if(view) return h + `<div class="wx-src"><span>${data.kind==='past' ? '지난 기록' : '예보'}</span> · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></div>`;   // 다른 날: 받아 온 시각 대신 기록 · 예보
     const at = data.got||data.at;   // 받아 온 시각 (기상청 = 서버가 기상청에서 받은 시각 · 2026-12-05 운영팀 「가지고 온 날짜를 적었으면」)
     return h + `<div class="wx-src"${at?` title="${esc(atLabel(at))}에 받아 온 예보"`:''}>${at?`<span>${esc(atLabel(at))} 기준</span> · `:''}`
       + (data.src==="kma" ? `<a href="https://www.weather.go.kr/" target="_blank" rel="noopener">기상청</a>` : `<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>`) + `</div>`;
@@ -169,6 +194,23 @@
     catch(e){ if(!data) state='err'; }
     finally{ busy=false; paint(); }
   }
+  // ---- 다른 날 보기 (2026-12-16) ----
+  let view=null;   // null = 오늘 · 'YYYY-MM-DD' = 보고 있는 다른 날
+  const other={}, otherSt={};   // 다른 날 자료 (이 화면에서만 · 30분)
+  async function loadDay(ymd){
+    const c=other[ymd]; if(c && Date.now()-c.at<TTL) return;
+    if(otherSt[ymd]==='busy') return; otherSt[ymd]='busy'; if(!c) paint();
+    try{ other[ymd]=await fetchDay(ymd); otherSt[ymd]='ok'; }
+    catch(e){ otherSt[ymd]= other[ymd] ? 'ok' : 'err'; }
+    if(view===ymd) paint();
+  }
+  function go(n, ymd){   // n = -1 이전 날 · 1 다음 날 · 0 오늘 · ymd 를 주면 그날로 (확인용 syWx.go)
+    const t=todayYmd(), v=ymd || (n===0 ? t : addDays(view||t, n));
+    if(v<addDays(t, -BACK) || v>addDays(t, AHEAD)) return;
+    view = v===t ? null : v; paint();
+    if(view) loadDay(view); else load();
+  }
+  document.addEventListener('click', e=>{ const b=e.target.closest('[data-wxnav]'); if(!b || b.disabled) return; go(+b.dataset.wxnav); });
   new MutationObserver(mount).observe(document.getElementById('dashBody'), {childList:true, subtree:true});
   mount();
   setInterval(()=>{ if(document.querySelector('.wx-box')) load(); else paint(); }, 5*60*1000);   // 5분마다 확인 · 30분 지났으면 다시 받음 (지금 시각 칸도 옮김)
@@ -176,15 +218,14 @@
 
   // ---- 큰 지도 창 ----
   function openMap(){
-    if(!data || !data.nat) return;
+    const data=cur(); if(!data || !data.nat) return;
     let M=document.getElementById('wxPop');
     if(!M){ M=document.createElement('div'); M.id='wxPop'; M.className='wx-pop'; document.body.appendChild(M);
       M.addEventListener('click', e=>{ if(e.target===M || e.target.closest('.win-x')) M.hidden=true; }); }
-    const d=new Date(Date.now()+9*36e5), wd='일월화수목금토'[d.getUTCDay()];
-    M.innerHTML=`<div class="wx-pop-box" role="dialog" aria-modal="true" aria-label="전국 날씨" tabindex="-1"><h2>전국 날씨 · ${d.getUTCMonth()+1}/${d.getUTCDate()} (${wd}) ${H0}~${H1}시</h2>${data.got?`<p class="wx-popat">${esc(atLabel(data.got))} 기준 · 시간당 최대 강수</p>`:''}<button type="button" class="win-x" title="닫기 (Esc)" aria-label="닫기">×</button>${mapSVG(data.nat, true)}${legend()}</div>`;
+    M.innerHTML=`<div class="wx-pop-box" role="dialog" aria-modal="true" aria-label="전국 날씨" tabindex="-1"><h2>전국 날씨 · ${dayLabel(view||todayYmd())} ${H0}~${H1}시</h2>${data.got && !view?`<p class="wx-popat">${esc(atLabel(data.got))} 기준 · 시간당 최대 강수</p>`:''}<button type="button" class="win-x" title="닫기 (Esc)" aria-label="닫기">×</button>${mapSVG(data.nat, true)}${legend()}</div>`;
     M.hidden=false; M.querySelector('.wx-pop-box').focus();
   }
   document.addEventListener('click', e=>{ if(e.target.closest('[data-wxmap]')) openMap(); });
   window.addEventListener('keydown', e=>{ const M=document.getElementById('wxPop'); if(e.key==='Escape' && M && !M.hidden){ e.preventDefault(); e.stopPropagation(); M.hidden=true; } }, true);   // 다른 Esc 처리(메뉴 등)보다 먼저
-  window.syWx = {paint:d=>{ data=d; state='ok'; paint(); }, get data(){ return data; }, reload:()=>load(true)};   // 확인용 (콘솔에서 비 오는 날 자료로 바꿔 그려 보기)
+  window.syWx = {paint:d=>{ data=d; state='ok'; paint(); }, get data(){ return data; }, reload:()=>load(true), go:ymd=>go(0, ymd), get view(){ return view||todayYmd(); }, range:()=>[addDays(todayYmd(), -BACK), addDays(todayYmd(), AHEAD)]};   // 확인용 (콘솔에서 비 오는 날 자료로 바꿔 그려 보기)
 })();
