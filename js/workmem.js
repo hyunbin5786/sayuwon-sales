@@ -18,7 +18,7 @@
     const tt={}; Object.keys(D.teamType).sort().forEach(k=>{ if(D.teamType[k]) tt[k]=D.teamType[k]; });
     const td={}; Object.keys(D.teamDays).sort().forEach(k=>{ const L=D.teamDays[k]; if(Array.isArray(L) && L.length<7) td[k]=L.slice().sort(); });   // 팀 기본 근무유형 · 근무 요일 (2026-12-12 · 모든 요일이면 적지 않음)
     return {types:D.types.map(t=>({id:t.id, name:String(t.name||'').trim(), in:t.in, out:t.out})), teamPos:tp, teamOff:to, teamType:tt, teamDays:td, by}; };
-  const snap=()=>JSON.stringify(clean());
+  const snap=()=>JSON.stringify(clean())+((D.tAdd||[]).length || (D.tDel||[]).length ? '\u0001'+JSON.stringify([D.tAdd, D.tDel]) : '');   // 팀 더하기 · 지우기 (2026-12-16) — 저장 전까지 들고 있음 · base 는 늘 뒤 꼬리 없이(저장 뒤 비움)
   const R=()=>host || (api && api.body);
   const dirty=()=>{ if(host){ if(hostCb) hostCb(snap()!==base); return; } const b=api && api.win.querySelector('[data-wmsave]'); if(b) b.classList.toggle('dirty', snap()!==base); };
   const err=m=>{ if(host){ if(hostErr) hostErr(m||''); return; } const p=api && api.win.querySelector('[data-wmerr]'); if(p){ p.textContent=m||''; p.hidden=!m; } };
@@ -39,12 +39,23 @@
     return (only || !T.length ? '' : `<div class="wm-bar"><select class="sy-sel" data-wmtf aria-label="팀">${opt('', tf, '전체')}${T.map(t=>opt(t.id, tf, t.name)).join('')}${opt('__none', tf, '팀 없음')}</select></div>`)
       + `<div class="wm-tw"><table class="wm-t"><thead><tr><th>이름</th><th>기본 구분</th><th>근무유형</th><th>근무 요일</th></tr></thead><tbody data-wmbody>${memRows()}</tbody></table></div>`; };
   //  팀 기본 (2026-12-12): 팀마다 기본 구분 · 근무유형 · 근무 요일 — 멤버 표와 같은 모양의 표 · 근무유형 「없음」 · 모든 요일 = 고르지 않음(예전과 같음)
-  const teamHTML=()=>{ const T=opsTeams(teamH);
-    return T.length ? `<div class="wm-tw"><table class="wm-t"><thead><tr><th>팀</th><th>기본 구분</th><th>근무유형</th><th>근무 요일</th></tr></thead><tbody>${T.map(t=>{ const off=!!D.teamOff[t.id], pv=off ? '__off' : D.teamPos[t.id]||'', tv=D.teamType[t.id]||'', dy=Array.isArray(D.teamDays[t.id]) ? D.teamDays[t.id] : DOWS;
-      return `<tr><td class="wm-n">${esc(t.name)}</td>`
+  //  팀 더하기 · 지우기 (2026-12-16 운영팀 「팀 기본 구분 : 팀을 추가하고 삭제할 수 있는 버튼」): 팀 목록(teamdb teams)을 이 표에서 — 「＋ 팀 추가」 = 이름 칸이 있는 새 줄(맨 아래) · 줄 끝 쓰레기통 = 그 팀에 멤버가 있으면 막음 · 없으면 확인 뒤 지움
+  //   「저장」 때 teamdb 를 먼저 (최신 줄을 받아 더한 팀 · 지운 팀만 바꿈 · 멤버를 다시 셈) 그다음 근무 기본 · 지운 팀의 지난 근무표 · 기록은 그대로(근무표는 「지운 팀」 · 기록은 적힌 글 그대로)
+  const TNAME_MAX=20, tName=v=>String(v||'').trim().replace(/\s+/g, ' ');
+  const teamList=()=>[...opsTeams(teamH).filter(t=>!D.tDel.includes(t.id)), ...D.tAdd.map(t=>({...t, isNew:1}))];
+  const tCount=(h, id)=>names.filter(n=>opsTeamsOf(h, n).includes(id)).length;
+  const tNewId=()=>{ const has=new Set([...opsTeams(teamH), ...D.tAdd].map(t=>t.id)); for(;;){ const id='t'+Math.random().toString(36).slice(2,8).replace(/[^a-z0-9]/g,'0').padEnd(6,'0'); if(!has.has(id)) return id; } };
+  const tErr=m=>{ const p=R() && R().querySelector('[data-wmteamerr]'); if(p){ p.textContent=m||''; p.hidden=!m; } };
+  const tBad=()=>{ const T=teamList(); for(const t of D.tAdd){ const nm=tName(t.name); if(!nm) return '새 팀의 이름을 넣어 주세요.'; if(T.some(x=>x.id!==t.id && tName(x.name)===nm)) return `「${nm}」 팀이 이미 있습니다.`; } return ''; };
+  const TRASH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';
+  const teamHTML=()=>{ const T=teamList();
+    return (T.length ? `<div class="wm-tw"><table class="wm-t wm-tt"><thead><tr><th>팀</th><th>기본 구분</th><th>근무유형</th><th>근무 요일</th><th></th></tr></thead><tbody>${T.map(t=>{ const off=!!D.teamOff[t.id], pv=off ? '__off' : D.teamPos[t.id]||'', tv=D.teamType[t.id]||'', dy=Array.isArray(D.teamDays[t.id]) ? D.teamDays[t.id] : DOWS;
+      return `<tr><td class="wm-n">${t.isNew ? `<input type="text" class="wm-tname" data-wmtname="${esc(t.id)}" value="${esc(t.name)}" maxlength="${TNAME_MAX}" placeholder="팀 이름" aria-label="새 팀 이름">` : esc(t.name)}</td>`
         + `<td><select class="sy-sel" data-wmteam="${esc(t.id)}" aria-label="${esc(t.name)} 기본 구분">${opt('', pv, '없음')}${opt('__off', pv, '근무표에 넣지 않음')}${POS.map(p=>opt(p.id, pv, p.name)).join('')}</select></td>`
         + `<td><select class="sy-sel" data-wmtty="${esc(t.id)}" aria-label="${esc(t.name)} 기본 근무유형"${off ? ' disabled' : ''}>${opt('', tv, '없음')}${D.types.map(x=>opt(x.id, tv, opsWmTypeLab(x))).join('')}</select></td>`
-        + `<td><span class="wm-dows">${DOWS.map(w=>`<label class="wm-dw"><input type="checkbox" data-wmtday="${esc(t.id)}|${w}"${dy.includes(w) ? ' checked' : ''}${off ? ' disabled' : ''}><span>${DN[w]}</span></label>`).join('')}</span></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="empty">팀이 없습니다.</p>'; };
+        + `<td class="wm-dcell"><span class="wm-dows">${DOWS.map(w=>`<label class="wm-dw"><input type="checkbox" data-wmtday="${esc(t.id)}|${w}"${dy.includes(w) ? ' checked' : ''}${off ? ' disabled' : ''}><span>${DN[w]}</span></label>`).join('')}</span></td>`
+        + `<td class="wm-tx"><button type="button" class="ic-btn" data-wmtdel="${esc(t.id)}" title="팀 지우기" aria-label="${esc(t.name||'새 팀')} 지우기">${TRASH}</button></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="empty">팀이 없습니다.</p>')
+      + `<div class="sy-setrow"><button type="button" class="btn" data-wmteamadd>＋ 팀 추가</button></div><p class="err wm-tyerr" data-wmteamerr hidden></p>`; };
   //  근무유형 = 시간만 (2026-12-12 운영팀 「이름 넣는 것을 없애줘 · 그냥 시간으로」): 이름 칸 없음 · 저장된 이름(name)은 그대로 둠 · 같은 시간이 이미 있으면 새로 더하거나 그 시간으로 바꾸지 못함(예전부터 같은 시간인 둘은 그대로)
   const tKey=t=>t.in+'|'+t.out;
   const dupNew=()=>{ let B=[]; try{ B=(JSON.parse(base).types||[]); }catch(_){} const was={}; B.forEach(t=>{ was[t.id]=tKey(t); });
@@ -61,7 +72,7 @@
     names=[...new Set(((m && m.members)||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
     //  누구나 엶 (2026-12-12 운영팀 「누구나 다 할 수 있도록」 — 2026-12-09 의 「근태 관리자만」을 바꿈)
     teamH=hOf(items, OPS_TEAM_ID); POS=opsWorkPos(hOf(items, 'workcfg')||{}); const h=hOf(items, OPS_WM_ID)||{};
-    D={types:opsWmTypes(h).map(t=>({id:t.id, name:t.name||'', in:t.in, out:t.out})), teamPos:{...(h.teamPos||{})}, teamOff:{...(h.teamOff||{})}, teamType:{...(h.teamType||{})}, teamDays:{}, by:{}};
+    D={types:opsWmTypes(h).map(t=>({id:t.id, name:t.name||'', in:t.in, out:t.out})), teamPos:{...(h.teamPos||{})}, teamOff:{...(h.teamOff||{})}, teamType:{...(h.teamType||{})}, teamDays:{}, by:{}, tAdd:[], tDel:[]};
     Object.entries(h.teamDays||{}).forEach(([k, L])=>{ if(Array.isArray(L)) D.teamDays[k]=L.filter(w=>w>=0 && w<=6); });
     Object.entries(h.by||{}).forEach(([n, x])=>{ D.by[n]={...(x||{}), ...(Array.isArray(x && x.days) ? {days:x.days.slice()} : {})}; });
     base=snap(); if(!only && !tfSet){ tf=''; tfSet=true; }   // 처음 = 전체 (멤버관리와 같게 · 2026-12-12)
@@ -90,9 +101,30 @@
   document.addEventListener('click', e=>{ const t=e.target; if(!D || !t.closest || !t.closest(IN)) return;
     if(t.closest('[data-wmtadd]')){ const f=freeTime(); if(!f){ tyErr('근무유형이 너무 많습니다. 쓰지 않는 것을 먼저 빼 주세요.'); return; } D.types.push({id:newTypeId(), name:'', in:f.in, out:f.out}); paint('type'); paint('mem'); paint('team'); dirty(); return; }
     const x=t.closest('[data-wmtx]'); if(x){ if(D.types.length<2){ err('근무유형을 하나 이상 두어 주세요.'); return; } const [g]=D.types.splice(+x.dataset.wmtx, 1); Object.values(D.by).forEach(o=>{ if(o.type===g.id) o.type=''; }); Object.keys(D.teamType).forEach(k=>{ if(D.teamType[k]===g.id) D.teamType[k]=''; }); err(''); paint('type'); paint('mem'); paint('team'); dirty(); return; }
+    if(t.closest('[data-wmteamadd]')){ const id=tNewId(); D.tAdd.push({id, name:''}); tErr(''); paint('team'); dirty(); const i=R().querySelector(`[data-wmtname="${id}"]`); if(i) i.focus(); return; }
+    const td=t.closest('[data-wmtdel]'); if(td){ const id=td.dataset.wmtdel, k=D.tAdd.findIndex(x=>x.id===id);
+      if(k>=0){ D.tAdd.splice(k, 1); delete D.teamPos[id]; delete D.teamOff[id]; delete D.teamType[id]; delete D.teamDays[id]; tErr(''); paint('team'); dirty(); return; }   // 아직 저장하지 않은 새 팀 = 그냥 뺌
+      const n=tCount(teamH, id), nm=opsTeamName(teamH, id); if(n){ tErr(`${n}명이 이 팀에 있습니다 — 먼저 옮겨 주세요.`); return; }
+      if(!confirm(`「${nm}」 팀을 지울까요?`)) return; D.tDel.push(id); tErr(''); paint('team'); dirty(); return; }
     if(t.closest('[data-wmsave]')) save(t.closest('[data-wmsave]')); });
+  document.addEventListener('input', e=>{ const t=e.target; if(!D || !t.closest || !t.closest(IN) || t.dataset.wmtname==null) return; const x=D.tAdd.find(z=>z.id===t.dataset.wmtname); if(!x) return; x.name=t.value; tErr(''); dirty(); });
+  //  팀 목록 저장 (teamdb) — 최신 줄에 더한 팀 · 지운 팀만 · 그사이 지울 팀에 멤버가 들어왔거나 같은 이름이 생겼으면 저장하지 않음
+  async function teamCommit(){ const who=SY.user()||{}, j=await SY.list(), L=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]), it=L.find(x=>x.id===OPS_TEAM_ID && !x.deleted), now=new Date().toISOString();
+    let h=null; try{ h=JSON.parse((it && it.history)||'null'); }catch(_){} h=h||{}; h.teams=Array.isArray(h.teams) ? h.teams : []; h.of=h.of||{};
+    const del=D.tDel.filter(id=>h.teams.some(t=>t && t.id===id)), add=D.tAdd.map(t=>({id:t.id, name:tName(t.name)}));
+    for(const id of del){ const n=tCount(h, id); if(n) throw new Error(`「${opsTeamName(h, id)}」 팀에 ${n}명이 있습니다 — 먼저 옮겨 주세요.`); }
+    const keep=h.teams.filter(t=>!(t && del.includes(t.id)));
+    for(const t of add){ if(opsTeams({teams:keep}).some(x=>tName(x.name)===t.name)) throw new Error(`「${t.name}」 팀이 이미 있습니다.`); }
+    const what=[...add.map(t=>`더함 ${t.name}`), ...del.map(id=>`뺌 ${opsTeamName(h, id)}`)].join(' · ');
+    h.teams=[...keep, ...add]; h.log=[...(h.log||[]), {at:now, by:who.name||'', what:'팀 목록 · '+what}].slice(-200);
+    const item={...(it||{}), id:OPS_TEAM_ID, callType:(it && it.callType)||'팀설정', saved:(it && it.saved)||now, takenBy:(it && it.takenBy)||who.name||'', owner:'', summary:('팀 · 팀 목록 · '+what).slice(0,120), history:JSON.stringify(h)};
+    delete item.date; delete item.org;
+    await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item}); if(window.SY_TEAM && SY_TEAM.take) SY_TEAM.take([item]); teamH=h; }
   //  commit = 저장만 (바뀐 것이 없으면 false · 못 하면 글이 든 Error) — 창을 닫고 'sy-wm' 을 알리는 것은 부르는 쪽
   async function commit(){ if(snap()===base) return false;
+    { const tb=tBad(); if(tb){ tErr(tb); throw new Error(tb); } }
+    if(D.tAdd.length || D.tDel.length){ try{ await teamCommit(); }catch(x){ const m=x && x.code==='bad_key' ? SY.authFail() : x && x.message && !x.code ? x.message : '팀을 저장하지 못했습니다: '+((x && (x.code||x.message))||''); tErr(m); throw new Error(m); }
+      D.tAdd=[]; D.tDel=[]; paint('team'); paint('mem'); if(snap()===base) return true; }
     const C=clean(), bad=C.types.find(t=>!t.in || !t.out || t.out<=t.in); if(bad) throw new Error('근무유형의 퇴근은 출근보다 늦어야 합니다.'); const dp=dupNew(); if(dp){ tyErr(dupMsg(dp)); throw new Error(dupMsg(dp)); }
     const B=JSON.parse(base), who=SY.user()||{}, ch=[...new Set([...Object.keys(B.by), ...Object.keys(C.by)])].filter(n=>JSON.stringify(B.by[n]||null)!==JSON.stringify(C.by[n]||null));
     try{ const j=await SY.list(), L=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]), it=L.find(x=>x.id===OPS_WM_ID && !x.deleted), h=hOf(L, OPS_WM_ID)||{}, now=new Date().toISOString();
