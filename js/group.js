@@ -2876,7 +2876,7 @@ async function listTableImg({title, rows, cols, empty, w, head, note}){   // not
       ctx.font=f(C.px, v.b); ctx.fillStyle = v.red ? '#b3412e' : ink; C.main.forEach((s,k)=>ctx.fillText(s, tx0, top+LHo(C.px)/2+k*LHo(C.px)));
       if(C.sub.length){ ctx.font=f(17); ctx.fillStyle = cur ? '#6b5a2e' : '#7a766b'; const sy=top+C.main.length*LHo(C.px)+2; C.sub.forEach((s,k)=>ctx.fillText(s, tx0, sy+SLH/2+k*SLH)); }
       cx+=w; });
-    { const L=noteL(x); if(L.length){ const ny=y+rh0(x); ctx.textAlign='left'; ctx.font=f(18); ctx.fillStyle = cur ? '#6b5a2e' : '#4a4740'; L.forEach((s,k)=>ctx.fillText(s, tx+14, ny+NLH/2+k*NLH)); } }   // 그 줄 아래 비고 (줄임표 없이)
+    { const L=noteL(x); if(L.length){ const ny=y+rh0(x); ctx.textAlign='left'; ctx.font=f(18); ctx.fillStyle = cur ? '#6b5a2e' : '#4a4740'; L.forEach((s,k)=>ctx.fillText(s, tx+14, ny+NLH/2+k*NLH)); ctx.fillRect(tx+14, ny+NLH/2+11, ctx.measureText('비고').width, 1.5);   /* 「비고」 글자에 밑줄 (2026-12-16 운영팀 「잘 구분이 안 됨」) */ } }   // 그 줄 아래 비고 (줄임표 없이)
     y+=RH; });
   ctx.textAlign='left';
   if(!rows.length){ ctx.fillStyle='#fff'; ctx.fillRect(tx,y,TW,RH); ctx.textAlign='center'; ctx.font=f(19); ctx.fillStyle='#7a766b'; ctx.fillText(empty, tx+TW/2, y+RH/2); ctx.textAlign='left'; }
