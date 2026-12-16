@@ -84,14 +84,26 @@ main.press-main{display:block;max-width:none}
 .pn-i.done .pn-t b{font-weight:500;color:var(--muted)}
 .pn-pick{margin:8px 0 2px;padding:10px;border-radius:var(--r-8);background:var(--card-2)}
 .pn-q{box-sizing:border-box;width:100%;height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-7);padding:0 8px;font:var(--fs-13-5) var(--sans);color:var(--ink);background:var(--white)}
-.pn-opts{display:flex;flex-direction:column;gap:2px;margin:8px 0 0}
-.pn-o{display:flex;align-items:center;gap:6px;padding:3px 2px;font-size:var(--fs-13);color:var(--ink);cursor:pointer}
-.pn-o input{margin:0;accent-color:var(--pine)}
-.pn-o small{color:var(--muted);font-size:var(--fs-12)}
+/* 기자 찾기 결과 표 (사유원 기사 창 · 2026-12-16): 이름 · 매체 · 직위 · 이메일 · 전화번호 · 줄을 누르면 그 기자를 닮 · 열 제목 고정 · 길면 표 안에서 스크롤 · 휴대폰은 이름 · 매체 두 열(이메일 · 전화는 이름 아래) */
+.pn-opts{margin:8px 0 0}
+.pn-tw{max-height:264px;overflow:auto;border:1px solid var(--line);border-radius:var(--r-7);background:var(--white)}
+.pn-tbl{table-layout:fixed}
+.pn-tbl th{position:sticky;top:0;z-index:1;white-space:nowrap}
+.pn-tbl td{overflow-wrap:anywhere;color:var(--ink)}
+.pn-tbl tr:last-child td{border-bottom:0}
+.pn-tbl tr.pn-o{cursor:pointer}
+.pn-tbl tr.pn-o:hover td,.pn-tbl tr.pn-o:focus-visible td{background:var(--pine-soft)}
+.pn-tbl tr.pn-o:focus-visible{outline:none}
+.pn-tbl td.empty{text-align:center;color:var(--muted);padding:14px}
+.pn-c-n{width:17%}.pn-c-m{width:18%}.pn-c-p{width:17%}.pn-c-e{width:29%}.pn-c-t{width:19%}
+.pn-nil{color:var(--muted)}
+.pn-sub{display:none}
+.pn-add{margin:8px 0 0}
 .pn-new{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin:6px 0 0}
 .pn-new[hidden]{display:none}
 .pn-new .pr-f-beat,.pn-new .pr-f-memo,.pn-new .dm-btns{grid-column:1/-1}
 .pn-pick .dm-btns{margin-top:10px}
+@media (max-width:700px){ .pn-tbl .pn-c-x{display:none} .pn-c-n{width:56%} .pn-c-m{width:44%} .pn-sub{display:block;margin-top:2px;color:var(--muted);font-size:var(--fs-12)} }
 @media (max-width:700px){ .pn-h{flex-wrap:wrap} .pn-t{flex:1 1 100%} .pn-new{grid-template-columns:minmax(0,1fr)} .pn-list{max-height:none} }
 @media (max-width:700px){ .pr-arts{gap:14px} .pr-art{grid-template-columns:minmax(0,1fr) 28px auto} .pr-art .pr-a-t,.pr-art .pr-a-u{grid-column:1/-1} }
 .pr-xlbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}
