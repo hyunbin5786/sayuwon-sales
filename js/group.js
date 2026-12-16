@@ -5138,7 +5138,9 @@ function paintMyCount(){ const n=myDueCount();   // 마감이 오늘이거나 �
   // 과업 계산 창이면: 목록이 바뀔 때마다 띄운 화면에 알림 → 그 화면이 숫자 · 「오늘 마감」 칸을 다시 그림 (같은 내용이면 안 보냄)
   if(MY_ENGINE && window.__tasksReady){ try{ const sig=myDueList().map(T=>[T.kind, T.rid, T.tid, T.day, T.due, T.title, (T.before||[]).length].join('|')).join('\n');
     if(sig!==myDueSig){ myDueSig=sig; window.parent.postMessage({type:'sy-my', ev:'due', n}, location.origin); } }catch(_){} } }
-function openMy(fromGroup){ myTab='main'; $('#myModal').hidden=false; renderMy(); loadMyQuoteReq();   // 나의 할일 버튼은 어디서든 메인부터 (2026-11-19)
+function openMy(fromGroup){
+  if(SY_TEAM.noMy() && !/[?&]engine=/.test(location.search)){ if(MY_EMBED) window.parent.postMessage({type:'sy-my', ev:'close'}, '*'); else if(MY_ONLY) location.replace('./'); return; }   // 관리자 계정에서는 나의 할일을 열지 않음 — 과업 계산 창(engine)만 그대로 (2026-12-16 · SY_TEAM.noMy)
+  myTab='main'; $('#myModal').hidden=false; renderMy(); loadMyQuoteReq();   // 나의 할일 버튼은 어디서든 메인부터 (2026-11-19)
   if(pending.length) flush(); else pull();
   const p=$('#myModal > section'); if(p){ p.tabIndex=-1; try{ p.focus({preventScroll:true}); }catch(_){ p.focus(); } } }   // 초점은 창 상자에 (2026-11-27 · 예전엔 × 단추에 줘서 열자마자 × 에 까만 초점 테두리가 떴음 — css/group.css #myModal > section:focus)
 // group.html?open=예약ID → 그 예약을 엶 (팝업 나의 할일에서 단체 줄을 누른 경우 · 목록을 받은 뒤)
@@ -5502,6 +5504,7 @@ function paintAlert(due){ const today=ymd(new Date());
   $('#tbdLater').title=`닫기 (다음 알림 시각 ${SY_ALERT.label()}에 다시)`;
   $('#tbdModal').hidden=false; }
 function checkTbdPopup(force){
+  if(SY_TEAM.noMy()) return;   // 관리자 계정에서는 과업 알림 없음 (2026-12-16)
   alertSync(); if(ALERT_WIN) force=true;
   const ENG=/[?&]engine=/.test(location.search);   // 첫 화면의 과업 계산 창: 새 창으로만 알림 (2026-11-25 · 첫 화면만 켜 둬도 알림)
   if(BOOK_ONLY || (MY_EMBED && !ENG)) return;   // 예약 현황 공유 페이지 · 나의 할일 팝업 안에서는 안 함

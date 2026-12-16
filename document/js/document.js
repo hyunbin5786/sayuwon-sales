@@ -1812,15 +1812,19 @@
     try { var list = JSON.parse(localStorage.getItem("sy_intake_docs") || "[]"); list.push({ recId: intakeLink.recId, doc: state.docType, files: [], at: new Date().toISOString() }); localStorage.setItem("sy_intake_docs", JSON.stringify(list)); } catch(e){}
   }
 
-  // 단체 화면에서 연 문서: 관람료를 뺀 사유 · 직접 작성한 사유를 그 예약 메모에 한 줄씩 (서버 noteAdd · 같은 줄이 이미 있으면 서버가 건너뜀 · 2026-12-15)
+  // 단체 화면에서 연 문서: 관람료를 뺀 사유 · 직접 작성한 사유 · 외부용 차액 사유를 그 예약 메모에 한 줄씩 (서버 noteAdd · 같은 줄이 이미 있으면 서버가 건너뜀 · 2026-12-15 · 차액 2026-12-16)
+  function noteMemo(recId, text){
+    SY.call({ action: "noteAdd", id: recId, text: text }).catch(function(){ status("예약 메모에 사유를 남기지 못했습니다. 단체 화면 예약 메모에 직접 적어 주세요.", "err"); });
+  }
   function noteIntakeWhy(){
     if(!intakeLink || !intakeLink.recId) return;
     var lines = [];
+    // 차액: 출력 때 받은 사유(state.gapNote)가 있고 외부용이 아직 모자라면 · 금액은 확인 창(askGapReason)에 보인 그대로 (2026-12-16)
+    var gaps = state.docUse === "fake" && state.gapNote ? fakeShort() : [];
+    if(gaps.length) lines.push(docName() + " 외부용 차액 · " + gaps.map(function(g){ return COMPANY[g.form].name + " " + won(g.gap) + "원 적음"; }).join(" / ") + " · 사유: " + state.gapNote);
     if(freeOn() && state.freeDoc.why) lines.push("외부용을 품목과 상관없이 직접 작성 · 사유: " + state.freeDoc.why + (state.freeDoc.ok ? " · 결재: " + state.freeDoc.ok : ""));
     if((state.viewCuts || []).length) lines.push("관람료 뺌 · " + state.viewCuts.map(function(c){ return c.what + " · 사유: " + c.why; }).join(" / "));
-    lines.forEach(function(text){
-      SY.call({ action: "noteAdd", id: intakeLink.recId, text: text }).catch(function(){ status("예약 메모에 사유를 남기지 못했습니다. 단체 화면 예약 메모에 직접 적어 주세요.", "err"); });
-    });
+    lines.forEach(function(text){ noteMemo(intakeLink.recId, text); });
   }
 
   // 출력: 사유원 · 신라철강 양식을 모두 담은 PDF + 엑셀 한 개를 함께 저장
@@ -3174,7 +3178,7 @@
       total: totalOf("sayuwon") + totalOf("shilla"), sender: state.sender, use: state.docUse,
       files: files, snapshot: JSON.parse(JSON.stringify(state)) };
     if(!freeOn()){ delete h.snapshot.freeDoc; delete h.snapshot.fakeFree; }   // 「내부용만」 으로 낸 문서에는 직접 작성 표시를 남기지 않음 (2026-12-16)
-    if(bothRun) h.pair = bothRun;   // 견적서 · 거래명세서를 한 번에 발급: 두 줄이 같은 짝 번호 (발급 내역에 「함께 발급」)
+    if(bothRun) h.pair = bothRun;   // 견적서 · 거래명세서를 한 번에 발급: 두 줄이 같은 짝 번호 (2026-12-16 부터 화면 · 엑셀에는 안 보임 · 자료만)
     if(fromOther) h.from = fromOther;   // 어느 발급의 내용으로 만들었는지 (발급 내역에 「다른 문서 내용으로 발급」)
     if(curReq && curReq.id) h.snapshot.reqId = curReq.id;   // 고객 견적 요청으로 만든 문서: 다시 불러와도(재발행 · 수정발행) 그 신청 내역 · 받는 메일이 따라오게 (2026-12-12 · restoreIssue)
     if(intakeLink && intakeLink.recId) h.snapshot.intakeRec = intakeLink.recId;   // 단체 예약 ID: 단체 화면 견적서 버튼 ✓ · 발급 내역 찾기 (2026-11-21)
@@ -3290,11 +3294,10 @@
       return '<tr data-id="' + esc(h.id) + '" class="' + cls + '">' + caseTd +
         '<td class="ln"><b>' + esc(h.doc || "") + '</b>' + useTxt + '</td>' +
         '<td>' + when + (h.pending ? '<span class="sub">' + (histServer === false ? '이 브라우저에 보관' : '저장 중') + '</span>' : '') + '</td>' +
-        // 구분 = 신규발행 · 수정발행(· 재발행)만 · 그 밖의 표시(차액 · 직접 작성 · 관람료 뺌 · 발급 취소 · 함께 발급 · 장수 · 메일)는 「비고사항」 칸으로 (2026-12-16 운영팀)
+        // 구분 = 신규발행 · 수정발행(· 재발행)만 · 그 밖의 표시(차액 · 직접 작성 · 관람료 뺌 · 발급 취소 · 장수 · 메일)는 「비고사항」 칸으로 (2026-12-16 운영팀 · 「함께 발급」 은 같은 날 뺌 — 저장된 pair 는 그대로)
         '<td><div class="kinds"><span class="kind' + (h.kind === "revise" ? " revise" : "") + '">' + kind + '</span></div>' +
           (h.parent ? '<span class="sub">원본 ' + esc(par ? fmtAt(par.at) : "") + '</span>' : h.from ? '<span class="sub">' + esc(byId[h.from] ? (byId[h.from].doc || "다른 문서") + " " + fmtAt(byId[h.from].at) : "다른 문서") + ' 내용으로 발급</span>' : '') + '</td>' +
         '<td><div class="kinds">' +
-          (h.pair ? '<span class="kind pair" title="견적서와 거래명세서를 한 번에 발급했습니다">함께 발급</span>' : '') +
           // 발급 취소 · 차액 배지는 버튼: 누르면 사유 창
           (off ? '<button type="button" class="kind void" data-note="cancel" title="취소 사유 보기">발급 취소</button>' : '') +
           (MAIL_ON && h.mails && h.mails.length ? '<button type="button" class="kind mail" data-note="mail" title="메일 보낸 기록 보기">메일 보냄' + (h.mails.length > 1 ? " " + h.mails.length : "") + '</button>' : '') +
@@ -3370,6 +3373,9 @@
       histCancel = histCancel.filter(function(c){ return c.id !== h.id; }).concat([mark]);
       writeArr(HIST_CANCEL, histCancel);
     }
+    // 단체 예약으로 낸 문서를 취소하면 그 예약 메모에 한 줄 (2026-12-16 · 철회는 남기지 않음)
+    var rec = on && h.snapshot && h.snapshot.intakeRec;
+    if(rec) noteMemo(rec, (h.doc || "문서") + " (발급일 " + (dateOnly(h.issueDate) || fmtAt(h.at)) + ") 발급 취소" + (mark.cancelNote ? " · 사유: " + mark.cancelNote : ""));
     renderHistory();
     flushHistory();
   }

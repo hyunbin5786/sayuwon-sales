@@ -7,7 +7,7 @@
   const DAY_LS='sy_popbar_day', today=()=>{ const d=new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; };
   //  2026-12-04 운영팀 「이 안내는 PC 에서만 · 휴대폰은 팝업이 아니라 화면 안 모달」: 휴대폰(SY_ALERT.mobile — 과업 알림을 모달로 띄우는 것과 같은 판단) · 좁은 창(폭 700 아래 = 휴대폰 모양)이면 안내도 · 팝업 검사(창을 열어 봄)도 안 함
   const place = () => { try{ return window.top===window && !/[?&](alert|book|embed|engine)=/.test(location.search) && !/\/document\/request\.html$/.test(location.pathname) && !SY_ALERT.mobile() && innerWidth>=700; }catch(_){ return false; } };
-  const want = () => { try{ return place() && !!SY.user() && SY_ALERT.popState()==='no' && localStorage.getItem(DAY_LS)!==today(); }catch(_){ return false; } };
+  const want = () => { try{ return place() && !!SY.user() && !SY_TEAM.noMy() && SY_ALERT.popState()==='no' && localStorage.getItem(DAY_LS)!==today(); }catch(_){ return false; } };
   let bar=null;
   const hide = () => { if(bar){ bar.remove(); bar=null; } };
   const paint = () => { if(!want()){ hide(); return; }
@@ -21,9 +21,9 @@
     SY_ALERT.guide(); });
   const start = () => { if(!place()) return;
     paint(); setInterval(paint, 30000);   // 같은 탭에서 로그인 · 로그아웃해도
-    addEventListener('sy-popup', paint);
+    addEventListener('sy-popup', paint); document.addEventListener('sy-teams', paint); document.addEventListener('sy-teamdata', paint);   // 관리자 계정(SY_TEAM.noMy)은 과업 알림이 없어 이 안내도 없음 (2026-12-16)
     addEventListener('storage', e=>{ if(e.key==null || /sy_user|sy_popup_ok|sy_popbar_day/.test(e.key)) paint(); });   // 다른 탭에서 재거나 로그인 · ×
-    let n=0; const t=setInterval(()=>{ n++; if(n>60){ clearInterval(t); return; } if(!SY.user() || SY_ALERT.popState()==='yes'){ if(SY_ALERT.popState()==='yes') clearInterval(t); return; }   // 로그인하면 · 아직 모르거나 막혀 있으면 한 번 재어 봄
+    let n=0; const t=setInterval(()=>{ n++; if(n>60){ clearInterval(t); return; } if(!SY.user() || SY_TEAM.noMy() || SY_ALERT.popState()==='yes'){ if(SY_ALERT.popState()==='yes') clearInterval(t); return; }   // 로그인하면 · 아직 모르거나 막혀 있으면 한 번 재어 봄
       if(document.hidden || !place()) return; const r=SY_ALERT.popCheck(); if(r!=null){ clearInterval(t); paint(); } }, 2000); };
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', ()=>setTimeout(start, 1500)); else setTimeout(start, 1500);
 })();

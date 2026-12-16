@@ -321,6 +321,7 @@ function paintAlert(due){ const today=ymd(new Date());
   $('#tbdLater').title=`닫기 (다음 알림 시각 ${SY_ALERT.label()}에 다시)`;
   $('#tbdModal').hidden=false; }
 function checkTbdPopup(force){
+  if(SY_TEAM.noMy()) return;   // 관리자 계정에서는 과업 알림 없음 (2026-12-16)
   alertSync(); if(ALERT_WIN) force=true;
   const ENG=/[?&]engine=/.test(location.search);   // 첫 화면의 과업 계산 창: 새 창으로만 알림 (2026-11-25 · 첫 화면만 켜 둬도 알림)
   if(BOOK_ONLY || (MY_EMBED && !ENG)) return;   // 예약 현황 공유 페이지 · 나의 할일 팝업 안에서는 안 함

@@ -75,6 +75,7 @@ const SY_ALERT = (function(){
     if(typeof T.openMyPop==='function'){ T.openMyPop('group.html?alert=1'+(q||'')); return true; }
     if(fallback){ fallback(); return true; } }catch(_){} return false; };
   const show = (fallback, count, key, text, q) => {   // q = 알림 창 주소에 덧붙임 (2026-12-02 · 시각 알림은 '&only=그 과업들' — 그 과업만 보임)
+    if(typeof SY_TEAM!=='undefined' && SY_TEAM.noMy()) return;   // 관리자 계정에서는 과업 알림 창을 띄우지 않음 — 나의 할일이 없음 (2026-12-16)
     if(mobile()){ const k=key||keyNow(); if(!k || seen(k)) return;
       try{ const D=topWin().document; if(D.readyState==='loading'){ if(!domWait){ domWait=true; D.addEventListener('DOMContentLoaded', ()=>{ domWait=false; show(fallback, count, key, text, q); }, {once:true}); } return; } }catch(_){}   // 창 틀(js/menu.js)은 화면 맨 끝에 읽힘 — 다 읽은 뒤에
       if(inPage(fallback, q)) mark(k); return; }
