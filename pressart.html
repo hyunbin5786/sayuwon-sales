@@ -37,14 +37,14 @@
   </section>
 </main>
 
-<!-- 기사 판단 (줄을 누르면 · 2026-12-16): 맨 위 상 · 중 · 하 · 삭제 · 왼쪽 기사(서버가 받아 와 이 안에 · pressRead — 기사 사이트가 남의 화면 안에 띄우기를 거부해서 · 못 받으면 ↗ 새 창) · 오른쪽 기사 칸 · 기자 — 「＋ 기사 추가」 는 같은 창의 칸만 -->
+<!-- 기사 판단 (줄을 누르면 · 2026-12-16): 맨 위 상 · 중 · 하 · 삭제 · 왼쪽 기사(사이트가 막으면 ↗ 새 창) · 오른쪽 기사 칸 · 기자 — 「＋ 기사 추가」 는 같은 창의 칸만 -->
 <div class="pmodal pr-modal" id="editModal" hidden>
   <section class="panel pr-win" role="dialog" aria-modal="true" aria-labelledby="eTitle" tabindex="-1">
     <h2 id="eTitle">기사 판단</h2>
     <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
     <div class="pa-judge" id="eJudge" role="group" aria-label="판단"></div>
     <div class="pa-split">
-      <div class="pa-view" id="eView"><div class="pa-vbar"><span id="eHost"></span><span id="eOpen"></span></div><div class="pa-vbody"><iframe id="eFrame" title="기사" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe><div class="pa-vmsg" id="eMsg" hidden></div></div></div>
+      <div class="pa-view" id="eView"><div class="pa-vbar"><span id="eHost"></span><span id="eOpen"></span></div><iframe id="eFrame" title="기사" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups allow-forms"></iframe></div>
       <div class="pa-side"><div id="eForm"></div></div>
     </div>
     <div class="dm-btns" id="eAddBtns"><button class="btn primary" id="eSave" type="button">추가</button></div>
