@@ -1191,8 +1191,9 @@ const WX_ASOS_REG = { '11': 108, '26': 159, '27': 143, '28': 112, '29': 156, '30
 async function wxAsos(env, stn, ymd8) {
   const k = String(env.KMA_KEY).trim(), key = k.includes('%') ? k : encodeURIComponent(k);
   const r = await fetch(`https://apis.data.go.kr/1360000/AsosHourlyInfoService/getWthrDataList?serviceKey=${key}&pageNo=1&numOfRows=24&dataType=JSON&dataCd=ASOS&dateCd=HR&startDt=${ymd8}&startHh=08&endDt=${ymd8}&endHh=18&stnIds=${stn}`);
-  let j; try { j = JSON.parse(await r.text()); } catch (e) { throw new Error('asos_bad_response ' + r.status); }   // 활용신청이 안 됐으면 JSON 이 아닌 글자로 답함
-  const h = j && j.response && j.response.header; if (!h || h.resultCode !== '00') throw new Error('asos_' + ((h && h.resultCode) || 'err') + (h && h.resultMsg ? ' ' + h.resultMsg : ''));
+  const tx = await r.text(), peek = () => ' ' + r.status + ' ' + tx.replace(/\s+/g, ' ').slice(0, 160);   // 못 받았을 때 기상청이 준 글 앞부분(열쇠는 들어 있지 않음)
+  let j; try { j = JSON.parse(tx); } catch (e) { throw new Error('asos_bad_response' + peek()); }   // 활용신청이 안 됐으면 JSON 이 아닌 글자로 답함
+  const h = j && j.response && j.response.header; if (!h || h.resultCode !== '00') throw new Error('asos_' + ((h && h.resultCode) || 'err') + (h && h.resultMsg ? ' ' + h.resultMsg : '') + (h ? '' : peek()));
   const num = v => (v === '' || v == null || isNaN(+v)) ? null : +v;
   return ((((j.response.body || {}).items || {}).item) || []).map(it => {
     const hh = +String(it.tm || '').slice(11, 13), t = num(it.ta), p = num(it.rn) || 0, c = num(it.dc10Tca);
