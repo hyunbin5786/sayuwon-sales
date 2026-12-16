@@ -182,6 +182,7 @@ async function save(opt){
   // 저장할 때 겹침 확인 (2026-12-10 · 18-merge.js): 그사이 남이 저장한 것을 칸마다 합침 · 같은 칸이 겹치면 고르는 창(닫으면 저장 안 함) · 자동 저장은 겹친 칸(skip)만 그쪽 값 그대로 두고 나머지를 저장
   let skip=[]; if(editingId){ const g=await mergeGate(auto); if(g===false) return; skip=g; if(saving) return save(opt); }
   if(!rec.owner) rec.owner=savedOwner();
+  if(typeof syncAutoTasks==='function') syncAutoTasks();   // 저장 직전에 자동 과업을 지금 칸 값에 맞춤 — 칸을 고치고 바로 「저장」을 누르면 과업이 고치기 전 모양으로 저장되던 것 (2026-12-16 · 몽몽마방 인원 · 음료쿠폰 매수가 바뀌어 다시 열린 과업)
   let swap=null; if(skip.length){ swap={rec, tasks, erpList}; rec={...rec}; tasks=tkCopy(tasks); erpList=tkCopy(erpList); skip.forEach(k=>{ const h=confHold.get(k); if(h) mergeApply(k, h.T); }); }
   const wasSaved=!!editingId, now=new Date().toISOString(), cur=snap(), me=savedOwner()||rec.owner||'', prevBase=baseSnap ? {...baseSnap} : null;
   // 이 세션의 줄(열려 있는 줄)에 이어 적기

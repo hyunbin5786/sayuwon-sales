@@ -2500,6 +2500,7 @@ async function save(opt){
   // 저장할 때 겹침 확인 (2026-12-10 · 18-merge.js): 그사이 남이 저장한 것을 칸마다 합침 · 같은 칸이 겹치면 고르는 창(닫으면 저장 안 함) · 자동 저장은 겹친 칸(skip)만 그쪽 값 그대로 두고 나머지를 저장
   let skip=[]; if(editingId){ const g=await mergeGate(auto); if(g===false) return; skip=g; if(saving) return save(opt); }
   if(!rec.owner) rec.owner=savedOwner();
+  if(typeof syncAutoTasks==='function') syncAutoTasks();   // 저장 직전에 자동 과업을 지금 칸 값에 맞춤 — 칸을 고치고 바로 「저장」을 누르면 과업이 고치기 전 모양으로 저장되던 것 (2026-12-16 · 몽몽마방 인원 · 음료쿠폰 매수가 바뀌어 다시 열린 과업)
   let swap=null; if(skip.length){ swap={rec, tasks, erpList}; rec={...rec}; tasks=tkCopy(tasks); erpList=tkCopy(erpList); skip.forEach(k=>{ const h=confHold.get(k); if(h) mergeApply(k, h.T); }); }
   const wasSaved=!!editingId, now=new Date().toISOString(), cur=snap(), me=savedOwner()||rec.owner||'', prevBase=baseSnap ? {...baseSnap} : null;
   // 이 세션의 줄(열려 있는 줄)에 이어 적기
@@ -2814,6 +2815,7 @@ const MABANG_RULES = `■ 무엇
   그 예약의 영업 담당에게 (아래 담당 칸에서 바꿀 수 있음) — 나의 할일 · 첫 화면 · 과업 알림에 과업 하나로 셈
   가예약 · 예약확정 단계에서 생김 · 마감 = 과업이 생긴 날 (아래 마감 칸에서 바꿀 수 있음)
   몽몽마방 식사를 빼면: 손대지 않은 과업은 목록에서 빠지고, 직접 체크했거나 메모를 적은 과업은 남음
+  과업을 끝낸 뒤 몽몽마방 인원이 늘거나 줄면 다시 열림 (마감 = 그날 · 「마방측에 내용 보고하기」가 풀림 — 바뀐 인원을 다시 보고) · 날짜 · 시간 · 메뉴만 바뀐 것은 그대로
 
 ■ 복사 멘트 (마방측에 보고할 글)
   기본 {마방보고} = 방문일 시작 시각 단체명 인원 메뉴 + 「있습니다」 — 넣은 것만 · 예약 내용이 바뀌면 글도 바뀜
@@ -2821,7 +2823,7 @@ const MABANG_RULES = `■ 무엇
   둘째 줄 「담당자 {담당자연락처}」 = 고객 쪽 담당자(맨 위 한 사람) 이름(전화번호) — 번호가 없으면 이름만 · 둘 다 없으면 줄이 안 나옴
   예) 담당자 김담당(010-0000-0000)
   「예약 목록 이미지 복사」 (컴퓨터에서만 보임): 오늘부터 앞으로 있는 몽몽마방 예약을 모두 표 이미지로 복사 → 메신저에 Ctrl+V 로 붙여 글과 같이 보냄
-    · 이번에 보고하는 예약(지금 열어 둔 예약)은 줄 바탕이 노란색 · 복사가 안 되는 브라우저에서는 파일로 내려받음
+    · 이번에 보고하는 예약(지금 열어 둔 예약)은 줄 바탕이 노란색 · 오른쪽 위 「이번에 추가/변경된 예약」 · 복사가 안 되는 브라우저에서는 파일로 내려받음
   과업에서 글을 직접 고칠 수도 있음 (고친 뒤 「다시 만들기」를 누르면 예약 내용으로)
 
 ■ 다른 과업과 겹치는 것
@@ -2865,7 +2867,7 @@ async function listTableImg({title, rows, cols, empty, w, head, note}){   // not
   ctx.fillStyle='#f5f3ee'; ctx.fillRect(0,0,W,H);
   ctx.fillStyle='#2b2a26'; ctx.font=f(32,1); ctx.fillText(title, PAD, 44);
   ctx.fillStyle='#7a766b'; ctx.font=f(18); ctx.fillText(head || `${dateLabel(today)} 기준 · 앞으로 있을 예약 ${rows.length}건`, PAD, 86);
-  if(rows.some(x=>x.cur)){ const lx=W-PAD-250; ctx.fillStyle='#ffe9b0'; ctx.fillRect(lx, 74, 26, 24); ctx.fillStyle='#8a5a00'; ctx.font=f(18,1); ctx.fillText('이번에 추가된 예약', lx+36, 86); }
+  if(rows.some(x=>x.cur)){ const lx=W-PAD-290; ctx.fillStyle='#ffe9b0'; ctx.fillRect(lx, 74, 26, 24); ctx.fillStyle='#8a5a00'; ctx.font=f(18,1); ctx.fillText('이번에 추가/변경된 예약', lx+36, 86); }
   const tx=PAD, ty=HEAD;
   ctx.fillStyle='#3f5440'; ctx.fillRect(tx,ty,TW,TH);
   { let cx=tx; ctx.font=f(19,1); ctx.fillStyle='#fff'; COLS.forEach(([n,w,al])=>{ ctx.textAlign=al==='c'?'center':'left'; ctx.fillText(n, al==='c'?cx+w/2:cx+14, ty+TH/2); cx+=w; }); ctx.textAlign='left'; }
@@ -2902,13 +2904,14 @@ const COUPON_RULES = `■ 무엇
   그 예약의 영업 담당에게 (아래 담당 칸에서 바꿀 수 있음) — 나의 할일 · 첫 화면 · 과업 알림에 과업 하나로 셈
   가예약 · 예약확정 단계에서 생김 · 마감 = 과업이 생긴 날 (아래 마감 칸에서 바꿀 수 있음) · 방문일이 지난 예약에는 새로 생기지 않음
   음료쿠폰을 빼면: 손대지 않은 과업은 목록에서 빠지고, 직접 체크했거나 메모를 적은 과업은 남음
+  과업을 끝낸 뒤 음료쿠폰 매수가 늘거나 줄면(쿠폰 종류가 바뀌어도) 다시 열림 (마감 = 그날) · 날짜만 바뀐 것은 그대로
 
 ■ 복사 멘트 (담당자에게 보낼 글)
   기본 {쿠폰보고} = 방문일 단체명 쿠폰 종류 매수(비고) + 「있습니다」 — 넣은 것만 · 예약 내용이 바뀌면 글도 바뀜
   예) 12/5(토) 중앙교육연수원 음료쿠폰(가가빈빈) 40장 있습니다
   둘째 줄 「담당자 {담당자연락처}」 = 고객 쪽 담당자(맨 위 한 사람) 이름(전화번호) — 번호가 없으면 이름만 · 둘 다 없으면 줄이 안 나옴
   「예약 목록 이미지 복사」 (컴퓨터에서만 보임): 오늘부터 앞으로 있는 음료쿠폰 예약을 모두 표 이미지로 복사 (예약 현황 「음료쿠폰」 목록과 같은 자료 · 일자 · 단체 · 쿠폰 종류 · 매수)
-    · 이번에 보내는 예약(지금 열어 둔 예약)은 줄 바탕이 노란색 · 복사가 안 되는 브라우저에서는 파일로 내려받음
+    · 이번에 보내는 예약(지금 열어 둔 예약)은 줄 바탕이 노란색 · 오른쪽 위 「이번에 추가/변경된 예약」 · 복사가 안 되는 브라우저에서는 파일로 내려받음
   과업에서 글을 직접 고칠 수도 있음 (고친 뒤 「다시 만들기」를 누르면 예약 내용으로)
 
 ■ 다른 과업과 겹치는 것
@@ -3113,6 +3116,14 @@ function syncAutoTasks(){
       const on=want.includes('mabang'), au=mb.au ||= {};
       [['pay', on && !!rec.mabangPay && rec.mabangPay!=='미정'], ['menu', on && !mbNeed]].forEach(([k,ok])=>{ if(!ds.some(([x])=>x===k)) return;
         if(ok && !au[k]){ au[k]=1; mb.subs[k]=true; } if(!ok && au[k]){ au[k]=0; mb.subs[k]=false; } }); } }
+  // 몽몽마방 인원 · 음료쿠폰 매수가 바뀌면 다시 (2026-12-16 운영팀 「인원이 줄거나 늘었을 때 다 공유해야」): 과업마다 마지막으로 본 수(t.qty)를 두고, 끝낸 뒤에 수가 달라지면 다시 열림(마감 = 그날)
+  //  몽몽마방은 세부 과업 「마방측에 내용 보고하기」 · 음료쿠폰은 메시지 관리에서 더한 세부 과업(c:)을 풀어 다시 보내게 · 열려 있는 동안 바뀌면 수만 따라감(겹쳐 만들지 않음) · 처음 보는 예전 과업은 수만 적어 둠 · 날짜 · 시간 · 메뉴만 바뀐 것은 그대로
+  { const now=new Date().toISOString();
+    [['mabang', String(numOf(rec.mabangL)||'')], ['coupon', couponList(rec).map(c=>c.name+' '+c.qty).join(', ')]].forEach(([id,q])=>{ const t=tasks.find(x=>x.id===id && !x.removed); if(!t || !want.includes(id)) return;
+      if(t.qty===undefined || t.qty===q){ t.qty=q; return; }
+      if(t.done){ t.done=false; t.doneAt=''; delete t.manualDone; delete t.doneBy; delete t.autoDone; t.due=todayYmd(); delete t.dueSet; t.at=now;
+        if(id==='mabang' && t.subs) t.subs.report=false; (t.xsubs||[]).forEach(x=>{ if(/^c:/.test(String(x.id))) x.done=false; }); }
+      t.qty=q; }); }
   tasks.forEach(t=>{ if(t.removed) return; const ds=DOC_SUBS[t.id]; if(ds && !t.subs) t.subs=Object.fromEntries(ds.map(([k])=>[k, !!t.done]));   // 삭제한 과업은 그대로
     if(ds && t.subs && t.done) ds.forEach(([k])=>{ if(!(k in t.subs)) t.subs[k]=true; });   // 추후과업 메시지 관리에서 세부 과업을 더해도 이미 끝난 과업은 다시 열리지 않게 (2026-11-21)
     if(['erp','erpcheck','progstaff'].includes(t.id)) return;
