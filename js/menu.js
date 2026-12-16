@@ -331,8 +331,12 @@ const im=e.target.closest('.man-body img'); if(im){ const z=document.createEleme
     let meEl=hd.querySelector('#whoName') || hd.querySelector('.me, .sys-me');
     if(!meEl && meName){ meEl=document.createElement('span'); meEl.className='me'; const my=hd.querySelector('[data-mypop], #myOpenBtn'); if(my) my.before(meEl); else hd.appendChild(meEl); }
     const acctN=(typeof SY!=='undefined' && SY.acct) ? SY.acct() : '';   // 화면 머리에서 저장소의 로그인 이름(관리자 계정)을 바로 넣은 화면도 본인 확인한 사람 이름으로 (2026-12-15)
-    if(meEl){ if(meName && (!meEl.textContent.trim() || (acctN && acctN!==meName && meEl.textContent.includes(acctN)))) meEl.innerHTML=`👤 <b>${esc(meName)}</b>`;
-      meFix(meEl); try{ new MutationObserver(()=>meFix(meEl)).observe(meEl, {childList:true, subtree:true, characterData:true}); }catch(_){} }
+    //  머리줄 이름 = 로그인한 계정 (2026-12-16 운영팀 「admin 으로 로그인했으면 헤더에는 admin · 다른 곳(담당 · 과업 · 수정 기록 등)에 이름이 들어가면 확인한 그 사람」)
+    //   관리자 계정으로 들어와 본인을 확인한 사람: 화면 JS 가 머리줄에 그 사람 이름(SY.user().name)을 넣어도 여기서 관리자 계정 이름(SY.acct())으로 바꿈 — 글자만 바꾸므로 칸 안의 다른 것(단체 화면 #f_owner 등)은 그대로 · 화면이 다시 넣어도 다시 바꿈
+    const hdName = acctN || meName, swapAcct = el => { if(!acctN || !meName || acctN===meName) return; const w=document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n;
+      while((n=w.nextNode())) if(n.nodeValue.includes(meName) && !n.nodeValue.includes(acctN)) n.nodeValue=n.nodeValue.split(meName).join(acctN); };
+    if(meEl){ if(hdName && !meEl.textContent.trim()) meEl.innerHTML=`👤 <b>${esc(hdName)}</b>`;
+      const fixAll = () => { swapAcct(meEl); meFix(meEl); }; fixAll(); try{ new MutationObserver(fixAll).observe(meEl, {childList:true, subtree:true, characterData:true}); }catch(_){} }
   }
   // 나의 할일: 모든 화면 헤더에 (없는 화면 · 네이버 이관 · 견적서 등은 여기서 버튼과 팝업을 만듦, 2026-11-18). 메뉴에서는 뺌
   if(logged && !hd.querySelector('[data-mypop], #myOpenBtn')){

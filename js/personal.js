@@ -13,7 +13,7 @@ const dLabel = d => { const t=new Date(String(d).slice(0,10)+'T00:00'); return i
 const dtLabel = s => { const t=new Date(s); return isNaN(t)?'':`${t.getMonth()+1}/${t.getDate()}(${DOW[t.getDay()]}) ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`; };
 const ymd = SY.ymd;
 function toast(m){ SY.toast(m, 2600); }   // 공통 (js/common.js)
-const user = readJSON('sy_user', {}) || {};
+const user = SY.user() || readJSON('sy_user', {}) || {};   // 관리자 계정으로 들어와 본인을 확인한 사람 = 그 사람 (2026-12-16 · 예전엔 관리자 계정 이름이 받은 사람 · 담당 · 과업 담당으로 들어갔음 — SY.user)
 $('#me').innerHTML = user.name ? `👤 <b>${esc(user.name)}</b>` : '';
 // 머리줄 「알림」 = 「＋ 새 응대」 바로 오른쪽 (2026-12-05 운영팀) — 개인고객 과업 · 멘트 과업 켜기 · 끄기 + 멘트마다 넣을 과업 (아래 「고객 응대 멘트」 mentAlOpen)
 
@@ -546,7 +546,7 @@ function startMyEngine(){ if(myEng || (/[?&]embed=1/.test(location.search) && wi
   myEng.src='group.html?my=1&embed=1&engine=1&t='+Date.now(); document.body.appendChild(myEng);
   let n=0; const t=setInterval(()=>{ n++; if(myEngine()){ clearInterval(t); paintMyCount(); } else if(n>80) clearInterval(t); }, 500); }
 window.addEventListener('message', e=>{ if(myEng && e.source===myEng.contentWindow && e.data && e.data.type==='sy-my' && e.data.ev==='due') paintMyCount(); });   // 목록이 바뀌면 계산 창이 알림
-const pMine = (r, t, me) => { if(!me) return false; const L=SY.whoList(t); return L.length ? L.includes(me) : String(r.owner||r.takenBy||'').trim()===me; };   // 개인고객 과업이 나의 것인지: 과업 담당(who · 2026-11-30)이 있으면 그 사람, 없으면 통화 담당
+const pMine = (r, t, me) => { if(!me) return false; const L=SY.whoList(t); return L.length ? L.includes(me) : SY.taskOwn(r)===me; };   // 관리자 계정은 과업 담당이 아님 (2026-12-16 · SY.taskOwn)   // 개인고객 과업이 나의 것인지: 과업 담당(who · 2026-11-30)이 있으면 그 사람, 없으면 통화 담당
 const myGroupTask = (t, me) => !t.done && !t.removed && (!SY.whoList(t).length || SY.whoList(t).includes(me));
 function myDueRough(){ const today=todayYmd(), me=user.name||''; let n=0;
   shown().forEach(r=>tasksOfItem(r).forEach(t=>{ if(pMine(r, t, me) && !t.done && (t.due||today)<=today) n++; }));

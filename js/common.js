@@ -150,7 +150,11 @@ const SY = Object.freeze({
   //  과업(단체 · 개인고객 추후 과업 t): t.who = 첫 사람(예전 화면이 읽음) · t.whos = 두 사람 이상일 때 모두. 누구든 체크하면 그 과업은 끝남(과업은 하나)
   //  개인 업무(「개인업무」 줄 d): d.owner = 첫 사람 · d.owners = 두 사람 이상일 때 모두. 「A, B」 처럼 쉼표로 적힌 글(설정 · 프로모션 담당자)도 SY.names 로 나눔
   names: v => [...new Set((Array.isArray(v) ? v : String(v||'').split(/\s*[,，]\s*/)).map(s=>String(s||'').trim()).filter(Boolean))],
-  whoList: t => !t ? [] : SY.names(Array.isArray(t.whos) && t.whos.length ? t.whos : [t.who]),
+  //  관리자 계정(admin)은 과업 담당이 될 수 없다 (2026-12-16 운영팀 「admin 은 단체고객과 개인고객 모두에서 추후과업의 담당자가 될 수 없어」): 과업 담당 · 과업을 할 사람을 읽는 곳은 관리자 계정 이름을 빼고 읽음
+  //   저장된 이름은 고치지 않음(보일 때 판단) — 과업 담당이 관리자 계정뿐이면 담당이 없는 것으로 읽혀 기본(영업 담당 · 통화 담당)이 하고, 그 담당도 관리자 계정이면 taskOwn 이 비어 「담당 없는 예약 과업」(공통 업무)으로
+  whoList: t => !t ? [] : SY.noAdm(Array.isArray(t.whos) && t.whos.length ? t.whos : [t.who]),
+  //  예약 · 응대의 과업을 기본으로 할 사람 = 담당(owner · 없으면 받은 사람) · 관리자 계정이면 '' (위 whoList 와 같은 규칙 · 단체 나의 할일 taskForMe · 개인고객 pMine · pTaskWho · 첫 화면 dashRecs)
+  taskOwn: r => { const o=String((r && (r.owner||r.takenBy)) || '').trim(); return o && !SY.noAdm([o]).length ? '' : o; },
   setWho: (t, list) => { const L=SY.names(list); if(L.length){ t.who=L[0]; if(L.length>1) t.whos=L; else delete t.whos; } else { delete t.who; delete t.whos; } return t; },
   ownersOf: (d, r) => SY.names(d && Array.isArray(d.owners) && d.owners.length ? d.owners : [(d && d.owner) || (r && r.takenBy)]),
   // 담당이 멤버관리에서 없어졌는지 (2026-12-11 운영팀 「담당자가 멤버관리에서 없어진 경우는 다 공통업무로 · 모두 들어가는 로직」): 담당들(owners) 가운데 지금 멤버(members)가 한 명도 없으면 그 이름들(= 전 담당), 아니면 null
@@ -586,7 +590,8 @@ const SY_TEAM = (function(){
   //   로그인한 사람이 관리자인가 = SY_TEAM.admin() (막는 곳은 모두 이 함수 하나만 봄 · 코드에 이름 · 번호를 적지 않음) · 어떤 사람이 관리자인가 isAdmin(h, 이름) · 쓰기 setAdmin(h, 이름, true|false)
   //   풀리는 것: 메뉴의 볼 수 있는 팀(ok · 주소로 열기) · 단체 예약의 영업 담당 잠금 · 사고 담당자 잠금 · 근무일정표 근태 관리자 — 풀리지 않는 것: 로그인 확인 · 「고치는 중」 · 덜 만든 화면(DEV_PAGES) · 삭제 사유 · 수정 기록(그 사람 이름으로 남음)
   //   화면에서 가리는 방식이다(서버는 로그인만 확인) · 내 팀과 같이 이 브라우저에 기억(sy_my_teams 의 adm)해 화면을 열자마자 맞음
-  const isAdmin = (h, name) => { h=h||TH; return !!(h && name && h.admins && typeof h.admins==='object' && h.admins[name]); };
+  //   팀 자료를 아직 못 받았으면 이 브라우저가 지난번에 받은 관리자 이름(sy_admins)으로 — 과업 담당에서 관리자 계정을 뺄 때(SY.noAdm · SY.whoList) 화면을 열자마자 맞게 (2026-12-16)
+  const isAdmin = (h, name) => { h=h||TH; if(!h){ const A=SY.readJSON('sy_admins', null); return !!(name && A && typeof A==='object' && A[name]); } return !!(name && h.admins && typeof h.admins==='object' && h.admins[name]); };
   const setAdmin = (h, name, on) => { h.admins=(h.admins && typeof h.admins==='object' && !Array.isArray(h.admins)) ? h.admins : {};
     if(on) h.admins[name]=1; else delete h.admins[name]; if(!Object.keys(h.admins).length) delete h.admins; return h; };
   const admin = () => known() && !!C.adm;
@@ -600,7 +605,7 @@ const SY_TEAM = (function(){
     if(JSON.stringify(n)===JSON.stringify(C)) return; C=n; SY.writeJSON(KEY, n); document.dispatchEvent(new Event('sy-teams')); };
   let TH=null;   // 팀 자료(teamdb 의 수정 기록 칸) — 담당 후보를 팀으로 좁힐 때(pool)
   const fromItems = items => { if(!Array.isArray(items)) return; const it=items.find(x=>x && x.id===ID && !x.deleted); let h=null; try{ h=JSON.parse((it && it.history)||'null'); }catch(_){}
-    if(it && JSON.stringify(h)!==JSON.stringify(TH)){ TH=h; document.querySelectorAll('.whopick[data-wteam],.whopick[data-wmine]').forEach(b=>SY.whoTeam(b)); document.dispatchEvent(new Event('sy-teamdata')); }   // 이미 그린 담당 단추도 새 팀 자료로 · 고르기 칸을 그리는 화면은 sy-teamdata 를 받아 다시 그림
+    if(it && JSON.stringify(h)!==JSON.stringify(TH)){ TH=h; SY.writeJSON('sy_admins', (h && h.admins && typeof h.admins==='object') ? h.admins : {}); document.querySelectorAll('.whopick[data-wteam],.whopick[data-wmine]').forEach(b=>SY.whoTeam(b)); document.dispatchEvent(new Event('sy-teamdata')); }   // 이미 그린 담당 단추도 새 팀 자료로 · 고르기 칸을 그리는 화면은 sy-teamdata 를 받아 다시 그림
     fromHist(h); };
   //  그 메뉴의 담당 후보 = 볼 수 있는 팀에 속한 멤버만 (2026-12-04 · SY.whoBtn team) — 팀이 안 정해졌거나(모두) 정한 팀이 모두 지워졌거나 팀 자료를 아직 모르면 names 그대로
   const pool = (names, key) => { const N=SY.names(names), T=need(key||pageKey()).map(t=>t.id); if(!T.length || !TH) return N;
@@ -687,7 +692,8 @@ const SY_ADMLOG = (function(){
       try{ await add({name, phone, why}); SY.writeJSON(KEY, stamp()); SY.writeJSON('sy_adm_as', {k:stamp(), name}); close(); location.reload(); }   // 이 로그인 동안 「누가」 = 확인한 그 사람 (SY.user · 2026-12-15) — 이미 그린 화면(이름 · 새 예약의 담당 등)도 그 사람으로 다시 그림
       catch(ex){ err.textContent = ex && ex.code==='bad_key' ? '로그인이 맞지 않습니다. 로그아웃한 뒤 다시 로그인해 주세요.' : '저장하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'; ok.disabled=false; } });
     setTimeout(()=>{ try{ g('syAdmName').focus(); }catch(_){} }, 0); }
-  const check = () => { if(window.parent!==window) return; if(SY.user() && SY_TEAM.admin() && !done()) show(); else close(); };
+  //  확인은 했지만 그 사람이 기억되지 않은 로그인(2026-12-15 전에 확인한 브라우저 등 · SY.user().acct 없음)도 다시 물음 — 그대로 두면 관리자 계정 이름이 담당 · 과업 담당 · 받은 사람으로 들어감 (2026-12-16 운영팀 「admin 은 추후과업의 담당자가 될 수 없어」)
+  const check = () => { if(window.parent!==window) return; const u=SY.user(); if(u && SY_TEAM.admin() && (!done() || !u.acct)) show(); else close(); };
   if(SY.user()){ document.addEventListener('sy-teams', check); window.addEventListener('storage', e=>{ if(!e.key || e.key===KEY || e.key==='sy_user') check(); });   // 다른 탭에서 적었으면 이 탭의 창도 닫힘
     if(document.body) check(); else document.addEventListener('DOMContentLoaded', check); }
   // ---------- 관리자 계정이 고친 것 (2026-12-08 운영팀 「행을 누르면 이 계정으로 로그인해서 무엇을 수정했는지 자세하게」) ----------
