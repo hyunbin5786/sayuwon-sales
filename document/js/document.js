@@ -1546,11 +1546,12 @@
     var el = document.getElementById("freeinfo");
     if(!freeOn()){ el.hidden = true; el.innerHTML = ""; return; }
     el.hidden = false;
-    el.innerHTML = '<span class="freetag">외부용 직접 작성</span><span class="freewhy">' + esc(state.freeDoc.why || "") + '</span>' +
-      '<button class="btn sm" type="button" id="free-edit">사유 고치기</button>';   // 원래대로 돌아가기는 외부용 칸 맨 위 단추 하나로 (2026-12-16)
+    el.innerHTML = '<span class="freetag">외부용 직접 작성</span><span class="freewhy">' + esc(state.freeDoc.why || "") +
+      ' · 결재 ' + (state.freeDoc.ok ? esc(state.freeDoc.ok) : '<b class="freeneed">없음</b>') + '</span>' +
+      '<button class="btn sm" type="button" id="free-edit">사유 · 결재 고치기</button>';   // 원래대로 돌아가기는 외부용 칸 맨 위 단추 하나로 (2026-12-16)
     document.getElementById("free-edit").onclick = function(){
-      askReason({ title: "품목과 상관없이 직접 작성", what: freeWhat(), ok: "저장", prefill: state.freeDoc.why }).then(function(why){
-        if(why !== null){ state.freeDoc.why = why; renderDoc(); }
+      askReason({ title: "품목과 상관없이 직접 작성", what: freeWhat(), ok: "저장", prefill: state.freeDoc.why, approve: true, approver: state.freeDoc.ok }).then(function(r){
+        if(r !== null){ state.freeDoc.why = r.why; state.freeDoc.ok = r.ok; renderDoc(); }
       });
     };
   }
@@ -1631,25 +1632,44 @@
     var list = document.getElementById("why-list");
     list.hidden = !o.what; list.innerHTML = o.what ? '<div class="gl"><span>' + esc(o.what) + '</span></div>' : "";
     var note = document.getElementById("why-note"), ok = document.getElementById("why-ok");
+    // 결재자 (2026-12-16 운영팀 「직접 작성은 결재가 필요 · 팀장은 자기 이름도 · 팀원은 팀장 이상의 이름」): o.approve 면 칸을 보이고 {why, ok} 로 돌려줌
+    var apF = document.getElementById("why-okfield"), ap = document.getElementById("why-approver");
+    apF.hidden = !o.approve;
+    if(o.approve){
+      var L = approverNames(), pre = o.approver && L.indexOf(o.approver) >= 0 ? o.approver : (L.indexOf(myName()) >= 0 ? myName() : "");
+      ap.innerHTML = (L.length ? '<option value="">결재자 고르기</option>' : '<option value="">팀장으로 정한 사람이 없습니다 (멤버관리 「직책」)</option>') +
+        L.map(function(n){ return '<option value="' + esc(n) + '"' + (n === pre ? " selected" : "") + '>' + esc(n) + '</option>'; }).join("");
+      ap.value = pre;
+    }
+    function ready(){ return !!note.value.trim() && (!o.approve || !!ap.value); }
     ok.textContent = o.ok || "확인";
     note.value = o.prefill || "";
-    ok.disabled = !note.value.trim();
+    ok.disabled = !ready();
     elWhy.hidden = false; note.focus();
     return new Promise(function(done){
       function finish(v){
         elWhy.hidden = true; whyOpen = false;
-        note.oninput = ok.onclick = elWhy.onclick = null;
+        note.oninput = ok.onclick = elWhy.onclick = ap.onchange = null;
         document.getElementById("why-close").onclick = null;
         document.removeEventListener("keydown", esc_, true);
         done(v);
       }
       function esc_(e){ if(e.key === "Escape"){ e.stopPropagation(); e.preventDefault(); finish(null); } }
-      note.oninput = function(){ ok.disabled = !note.value.trim(); };
-      ok.onclick = function(){ if(note.value.trim()) finish(note.value.trim()); };
+      note.oninput = ap.onchange = function(){ ok.disabled = !ready(); };
+      ok.onclick = function(){ if(ready()) finish(o.approve ? { why: note.value.trim(), ok: ap.value } : note.value.trim()); };
       document.getElementById("why-close").onclick = function(){ finish(null); };
       elWhy.onclick = function(e){ if(e.target === elWhy) finish(null); };
       document.addEventListener("keydown", esc_, true);
     });
+  }
+  // 결재자 후보 = 멤버관리 「직책」 이 팀장인 사람 (관리자 계정은 뺌) · 나 → 내 팀 팀장 → 다른 팀 팀장 순 — 팀장이면 자기 이름도(후보에 들어 있음) · 팀원은 팀장만 고를 수 있음
+  function myName(){ var u = SY.user && SY.user(); return (u && u.name) || ""; }
+  function approverNames(){
+    if(typeof SY_TEAM === "undefined") return [];
+    var L = SY.noAdm(senderMembers).filter(function(n){ return SY_TEAM.isLead(null, n); });
+    var me = myName(), mine = SY_TEAM.mine(L);
+    if(me && SY_TEAM.isLead(null, me) && L.indexOf(me) < 0) L.unshift(me);
+    return L.filter(function(n){ return n === me; }).concat(mine.filter(function(n){ return n !== me; }), L.filter(function(n){ return n !== me && mine.indexOf(n) < 0; }));
   }
   // 관람료를 뺀 일: state.viewCuts = [{what, why, at, by}] → 발급 내역 「관람료 뺌」 · 단체 예약 메모 (출력할 때 noteIntakeWhy)
   function cutWhat(name, from, to, ext){ return (name || "관람") + (ext ? " (외부용)" : "") + " " + won(Number(from) || 0) + "명 → " + (to == null ? "줄 지움" : won(to) + "명"); }
@@ -1726,6 +1746,7 @@
     if(!state.client.trim()) return "수신 거래처명을 입력해 주세요.";
     if(!state.useDateText.trim() && !state.useDate) return "이용일을 입력해 주세요.";
     if(!issueDate()) return "발행일을 입력해 주세요.";
+    if(freeOn() && !state.freeDoc.ok) return "직접 작성한 외부용은 결재자가 있어야 합니다. 맨 위 「사유 · 결재 고치기」 에서 골라 주세요.";   // 결재자 없이 저장된 예전 직접 작성 (2026-12-16)
     if(state.docType === "quote" && state.useDate && state.quoteDate > state.useDate) return "발행일이 이용일보다 늦습니다. 이용일 이후 요청이면 발행일을 이용일과 같게 맞춰 주세요.";
     return null;   // 외부용이 내부용보다 적은 경우는 출력할 때 사유를 받고 허용 (askGapReason)
   }
@@ -1795,7 +1816,7 @@
   function noteIntakeWhy(){
     if(!intakeLink || !intakeLink.recId) return;
     var lines = [];
-    if(freeOn() && state.freeDoc.why) lines.push("외부용을 품목과 상관없이 직접 작성 · 사유: " + state.freeDoc.why);
+    if(freeOn() && state.freeDoc.why) lines.push("외부용을 품목과 상관없이 직접 작성 · 사유: " + state.freeDoc.why + (state.freeDoc.ok ? " · 결재: " + state.freeDoc.ok : ""));
     if((state.viewCuts || []).length) lines.push("관람료 뺌 · " + state.viewCuts.map(function(c){ return c.what + " · 사유: " + c.why; }).join(" / "));
     lines.forEach(function(text){
       SY.call({ action: "noteAdd", id: intakeLink.recId, text: text }).catch(function(){ status("예약 메모에 사유를 남기지 못했습니다. 단체 화면 예약 메모에 직접 적어 주세요.", "err"); });
@@ -2899,8 +2920,9 @@
   }
   // 누르면 사유 → 지금 외부용 문서의 줄(바꾼 품목 · 할인 줄 · 여러 장이면 문서마다)을 그대로 옮겨 놓고 직접 고침 · 내부용은 그대로
   function startFree(){
-    askReason({ title: "품목과 상관없이 직접 작성", what: freeWhat(), ok: "작성 시작", prefill: state.freeDoc ? state.freeDoc.why : "" }).then(function(why){
-      if(why === null) return;
+    askReason({ title: "품목과 상관없이 직접 작성", what: freeWhat(), ok: "작성 시작", prefill: state.freeDoc ? state.freeDoc.why : "", approve: true, approver: state.freeDoc ? state.freeDoc.ok : "" }).then(function(r){
+      if(r === null) return;
+      var why = r.why;
       var L = [];
       outGroups().forEach(function(g){
         inGroup(g, function(){
@@ -2912,7 +2934,7 @@
         });
       });
       var u = SY.user && SY.user();
-      state.freeDoc = { why: why, at: new Date().toISOString(), by: (u && u.name) || state.sender || "" };
+      state.freeDoc = { why: why, ok: r.ok, at: new Date().toISOString(), by: (u && u.name) || state.sender || "" };   // ok = 결재자 (2026-12-16)
       state.fakeFree = L;
       editTab = "fake";
       renderFakePanel(); renderDoc();
@@ -3223,7 +3245,7 @@
     var mine = histPending.filter(function(h){ return !have[h.id]; }).map(function(h){ return Object.assign({ pending:true }, h); }).reverse();
     return applyCancels(mine.concat(histList));
   }
-  var KIND_NAME = { "new":"신규", reissue:"재발행", revise:"수정발행" };
+  var KIND_NAME = { "new":"신규발행", reissue:"재발행", revise:"수정발행" };   // 「신규」 → 「신규발행」 (2026-12-16 운영팀)
   // 한 줄 = 한 문서. 여러 번 발급(수정발행 · 재발행)했으면 발급 일시 칸에서 버전을 골라 그때 내용으로 재발행 · 수정발행
   var selVer = {};   // 원본 id → 고른 버전 id
   var histFailed = false;   // 발급 내역을 서버에서 못 받음 (2026-11-27)
@@ -3246,14 +3268,14 @@
       names.sort(function(a, b){ return (DOC_ORDER[a] == null ? 9 : DOC_ORDER[a]) - (DOC_ORDER[b] == null ? 9 : DOC_ORDER[b]); });
       var top = g.versions[0];   // 수신 · 이용일은 가장 최근 발급의 것
       return names.map(function(d, di){ return histRow(g, d, subs[d], di === 0 ? { rows: names.length, top: top, n: g.versions.length } : null, byId); }).join("");
-    }).join("") : histServer === null && !histFailed && !q ? SY.skel("table", 5, { cols: 8, label: "발급 내역을 불러오는 중" })   /* 보여 줄 사본이 없고 아직 받는 중 = 스켈레톤 (2026-11-27 · js/common.js SY.skel) */
-      : '<tr><td colspan="8" style="padding:24px;text-align:center;color:var(--muted)">' + (histFocus ? (histServer ? "이 예약의 발급 내역을 찾지 못했습니다." : "발급 내역을 불러오는 중…") : q ? "찾는 내역이 없습니다." : "아직 발급 내역이 없습니다. 출력하면 여기에 남습니다.") + '</td></tr>';
+    }).join("") : histServer === null && !histFailed && !q ? SY.skel("table", 5, { cols: 9, label: "발급 내역을 불러오는 중" })   /* 보여 줄 사본이 없고 아직 받는 중 = 스켈레톤 (2026-11-27 · js/common.js SY.skel) */
+      : '<tr><td colspan="9" style="padding:24px;text-align:center;color:var(--muted)">' + (histFocus ? (histServer ? "이 예약의 발급 내역을 찾지 못했습니다." : "발급 내역을 불러오는 중…") : q ? "찾는 내역이 없습니다." : "아직 발급 내역이 없습니다. 출력하면 여기에 남습니다.") + '</td></tr>';
   }
   function histRow(g, d, vs, head, byId){
     {
       var selKey = g.root + "|" + d, h = vs.filter(function(x){ return x.id === selVer[selKey]; })[0] || vs[0];
       var par = h.parent && byId[h.parent];
-      var kind = KIND_NAME[h.kind] || "신규";
+      var kind = KIND_NAME[h.kind] || "신규발행";
       var useTxt = h.use === "fake" ? '<span class="sub">내부용 + 외부용</span>' : "";
       var off = !!h.canceled;
       var n = vs.length, no = n - vs.indexOf(h);   // 몇 번째 판 (1 = 처음 발급 · 문서 종류마다 따로)
@@ -3268,22 +3290,24 @@
       return '<tr data-id="' + esc(h.id) + '" class="' + cls + '">' + caseTd +
         '<td class="ln"><b>' + esc(h.doc || "") + '</b>' + useTxt + '</td>' +
         '<td>' + when + (h.pending ? '<span class="sub">' + (histServer === false ? '이 브라우저에 보관' : '저장 중') + '</span>' : '') + '</td>' +
-        '<td><div class="kinds"><span class="kind' + (h.kind === "revise" ? " revise" : "") + '">' + kind + '</span>' +
+        // 구분 = 신규발행 · 수정발행(· 재발행)만 · 그 밖의 표시(차액 · 직접 작성 · 관람료 뺌 · 발급 취소 · 함께 발급 · 장수 · 메일)는 「비고사항」 칸으로 (2026-12-16 운영팀)
+        '<td><div class="kinds"><span class="kind' + (h.kind === "revise" ? " revise" : "") + '">' + kind + '</span></div>' +
+          (h.parent ? '<span class="sub">원본 ' + esc(par ? fmtAt(par.at) : "") + '</span>' : h.from ? '<span class="sub">' + esc(byId[h.from] ? (byId[h.from].doc || "다른 문서") + " " + fmtAt(byId[h.from].at) : "다른 문서") + ' 내용으로 발급</span>' : '') + '</td>' +
+        '<td><div class="kinds">' +
           (h.pair ? '<span class="kind pair" title="견적서와 거래명세서를 한 번에 발급했습니다">함께 발급</span>' : '') +
           // 발급 취소 · 차액 배지는 버튼: 누르면 사유 창
           (off ? '<button type="button" class="kind void" data-note="cancel" title="취소 사유 보기">발급 취소</button>' : '') +
           (MAIL_ON && h.mails && h.mails.length ? '<button type="button" class="kind mail" data-note="mail" title="메일 보낸 기록 보기">메일 보냄' + (h.mails.length > 1 ? " " + h.mails.length : "") + '</button>' : '') +
           (h.snapshot && h.snapshot.gapNote ? '<button type="button" class="kind gap" data-note="gap" title="외부용 금액 차이 사유 보기">차액</button>' : '') +
-          (h.snapshot && h.snapshot.freeDoc ? '<button type="button" class="kind gap" data-note="free" title="직접 작성한 사유 보기">직접 작성</button>' : '') +
+          (h.snapshot && h.snapshot.freeDoc ? '<button type="button" class="kind gap" data-note="free" title="직접 작성한 사유 · 결재자 보기">직접 작성</button>' : '') +
           (h.snapshot && h.snapshot.viewCuts && h.snapshot.viewCuts.length ? '<button type="button" class="kind gap" data-note="cut" title="관람료를 뺀 사유 보기">관람료 뺌</button>' : '') +
           (h.snapshot && h.snapshot.split && h.snapshot.split.on ? '<span class="kind pair" title="여러 장으로 나눠 발급했습니다">' + splitCount(h) + '장</span>' : '') + '</div>' +
-          (h.parent ? '<span class="sub">원본 ' + esc(par ? fmtAt(par.at) : "") + '</span>' : h.from ? '<span class="sub">' + esc(byId[h.from] ? (byId[h.from].doc || "다른 문서") + " " + fmtAt(byId[h.from].at) : "다른 문서") + ' 내용으로 발급</span>' : '') +
           // 이 판의 수신 · 이용일이 맨 앞 칸(가장 최근 발급)과 다르면 여기에 적음
           (String(h.client || "") !== String(g.versions[0].client || "") ? '<span class="sub">수신 ' + esc(h.client || "") + '</span>' : '') + '</td>' +
         '<td class="num ln">' + won(h.total) + '원</td>' +
         '<td class="ln">' + esc(h.sender || "") + '</td>' +
         '<td><div class="acts">' + (off
-          // 취소한 줄: 버튼 왼쪽에 취소 일시만 (사유는 구분 칸의 「발급 취소」 버튼을 누르면 창으로)
+          // 취소한 줄: 버튼 왼쪽에 취소 일시만 (사유는 비고사항 칸의 「발급 취소」 버튼을 누르면 창으로)
           ? '<span class="cancelinfo">취소 ' + esc(fmtAt(h.canceled).slice(5)) + '</span>' +
             '<button class="btn small" type="button" data-h="uncancel">취소 철회</button>'
           : (h.snapshot ? '<button class="btn small" type="button" data-h="reissue">재발행</button><button class="btn small" type="button" data-h="revise">수정발행</button>' : '') +
@@ -3623,7 +3647,7 @@
       document.getElementById("note-meta").textContent = histLabel(h);
       document.getElementById("note-text").textContent = nk === "cut"
         ? (h.snapshot.viewCuts || []).map(function(c){ return c.what + "\n  " + c.why + (c.by ? " · " + c.by : ""); }).join("\n")
-        : (h.snapshot.freeDoc.why || "적힌 사유가 없습니다.");
+        : (h.snapshot.freeDoc.why || "적힌 사유가 없습니다.") + (h.snapshot.freeDoc.ok ? "\n결재: " + h.snapshot.freeDoc.ok : "");
       elNote.hidden = false; document.getElementById("note-close").focus(); return;
     }
     var gap = nk === "gap";
@@ -3722,14 +3746,15 @@
         { header:"취소 일시", key:"canceled", width:17 },
         { header:"취소 사유", key:"cancelNote", width:24 },
         { header:"외부용 금액 차이 사유", key:"gapNote", width:30 },
-        { header:"품목", key:"items", width:48 },
-        { header:"파일", key:"files", width:48 }
+        { header:"직접 작성 사유", key:"freeWhy", width:30 },   // 품목과 상관없이 직접 작성 (2026-12-16 운영팀) · 「파일」 열은 뺌
+        { header:"결재자", key:"freeOk", width:12 },
+        { header:"품목", key:"items", width:48 }
       ];
       list.forEach(function(h){
         var s = h.snapshot || {};
         var row = ws.addRow({
           gno: gNo[h.id] || "", ver: vNo[h.id] || "",
-          at: fmtAt(h.at), kind: KIND_NAME[h.kind] || "신규",
+          at: fmtAt(h.at), kind: KIND_NAME[h.kind] || "신규발행",
           parent: h.parent ? (byId[h.parent] ? fmtAt(byId[h.parent].at) : h.parent) : "",
           doc: h.doc || "", use: h.use === "fake" ? "내부용 + 외부용" : "내부용",
           client: h.client || "",
@@ -3738,7 +3763,8 @@
           total: Number(h.total) || 0, sender: h.sender || "",
           state: h.canceled ? "발급 취소" : "정상",
           canceled: h.canceled ? fmtAt(h.canceled) : "", cancelNote: h.cancelNote || "", gapNote: s.gapNote || "",
-          items: histItems(h), files: (h.files || []).join(", ")
+          freeWhy: s.freeDoc ? (s.freeDoc.why || "") : "", freeOk: s.freeDoc ? (s.freeDoc.ok || "") : "",
+          items: histItems(h)
         });
         row.getCell("total").numFmt = "#,##0";
         if(h.canceled) row.font = { color:{ argb:"FF999999" }, strike:true };
@@ -3746,7 +3772,7 @@
       var head = ws.getRow(1);
       head.font = { bold:true }; head.alignment = { vertical:"middle", horizontal:"center" }; head.height = 22;
       head.eachCell(function(c){ c.fill = { type:"pattern", pattern:"solid", fgColor:{ argb:"FFEFEFEF" } }; c.border = { bottom:{ style:"thin" } }; });
-      ws.autoFilter = { from:"A1", to:"R1" };
+      ws.autoFilter = { from:"A1", to:"S1" };
       ws.eachRow(function(r, i){ if(i > 1) r.alignment = { vertical:"top", wrapText:true }; });
 
       var buf = await wb.xlsx.writeBuffer();

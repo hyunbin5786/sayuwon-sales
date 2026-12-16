@@ -236,6 +236,7 @@ header.top{display:flex; align-items:flex-end; justify-content:space-between; ga
 .freeinfo{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:16px; padding:10px 12px; border:1px solid var(--line); border-radius:var(--r-10); background:var(--amber-soft)}
 .freeinfo[hidden]{display:none}
 .freeinfo .freetag{font-weight:700; color:var(--amber)}
+.freeinfo .freeneed{color:var(--alert)}
 .freeinfo .freewhy{flex:1 1 160px; min-width:0; font-size:var(--fs-13)}   /* 좁으면 단추가 다음 줄로 (2026-12-16) */
 /* 여러 장으로 나누기 (2026-12-15): 품목 위 문서 막대 · 줄마다 문서 고르기 */
 /* 2026-12-16 정비: 문서마다 한 줄 · 같은 높이 · 번호 | 이름(남는 폭 모두) | 금액(오른쪽 맞춤) | × 칸 · 「+ 문서 더하기」는 맨 아래 */
@@ -263,7 +264,7 @@ header.top{display:flex; align-items:flex-end; justify-content:space-between; ga
 .btn.freego.on:hover{background:var(--amber-soft); filter:brightness(.97)}
 .seg button:disabled{background:var(--card-2); color:var(--muted); cursor:not-allowed; font-weight:500}
 .rowcard.freecard .tag.disc{background:var(--amber-soft); color:var(--amber)}
-.histtable{min-width:1140px}
+.histtable{min-width:1236px}   /* 「비고사항」 칸 더함 (2026-12-16) */
 /* 발급 내역 창: 높이는 최대 720px(화면이 작으면 화면 높이 - 32px), 넘치는 내역은 표 안에서 스크롤 · 머리줄 고정 */
 #history-modal .modalbox{width:min(1320px,100%); max-height:min(720px, calc(100vh - 32px))}
 .histtable td{padding:7px 6px; font-variant-numeric:tabular-nums}
