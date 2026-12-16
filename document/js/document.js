@@ -671,6 +671,7 @@
   }
   // 내부용 행 → 외부용 행. 관람은 그대로, 바꾼 품목은 정가로 넣고 늘어난 금액은 양식별 '할인' 한 줄로
   function fakeRows(){
+    if(freeOn()) return freeRows();   // 직접 작성한 외부용 (할인도 적은 그대로 · 저절로 맞추지 않음)
     // pre: 예약에서 이미 받은 금액 할인(기타할인 등). 외부용에서는 늘어난 금액과 합쳐 '할인' 한 줄로
     var out = [], diff = { sayuwon:0, shilla:0 }, pre = { sayuwon:0, shilla:0 }, same = {};
     // 같은 품목 · 같은 단가 · 같은 발급처면 한 줄로 합쳐 수량만 더한다
@@ -712,6 +713,14 @@
     });
     return out;
   }
+  function freeRows(){
+    var L = curGroup ? (curGroup.free || []) : (state.fakeFree || []);
+    return L.map(function(x){
+      if(x.adj) return { key: "f" + x.key, adj: true, pid: "etc_item", name: String(x.name || "").trim() || "할인", qty: 1, price: -(Number(x.amt) || 0), rate: 0, note: "", form: x.form || "sayuwon", disc: false };
+      var rate = Number(x.rate) || 0;
+      return { key: "f" + x.key, pid: x.pid || "etc_item", name: x.name || "", qty: Number(x.qty) || 0, price: Number(x.price) || 0, rate: rate, note: autoNote(rate), form: x.form || "sayuwon", disc: false };
+    });
+  }
   // 외부용 금액이 내부용보다 모자란 양식 (할인으로는 맞출 수 없음)
   function fakeShort(){
     var real = { sayuwon: totalOf("sayuwon"), shilla: totalOf("shilla") };
@@ -733,7 +742,10 @@
   var CIRC = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳㉑㉒㉓㉔㉕";
   var MAX_UNITS = 20;
   var curGroup = null;   // 지금 그리는 문서 (sheetHTML 의 건명 줄 · fileName · drawForm)
-  function splitOn(){ return !!(state && state.split && state.split.on); }
+  // 여러 장은 외부용 문서에서만 (2026-12-16 운영팀 「내부용은 우리꺼 그대로 · 외부용이 바뀌어야」): 내부용은 늘 한 장 · 「내부용만」 이면 나누지 않음 (나눈 설정은 남겨 둠)
+  function splitOn(){ return !!(state && state.split && state.split.on && state.docUse === "fake"); }
+  // 외부용을 품목과 상관없이 직접 작성 (2026-12-16): state.fakeFree = [{ key, pid, name, qty, price, rate, form, doc } | { key, adj:true, name, amt, form, doc }]
+  function freeOn(){ return !!(state && state.docUse === "fake" && state.freeDoc && Array.isArray(state.fakeFree)); }
   function newDocId(){ return "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function sp(){
     var s = state.split || (state.split = { on:false });
@@ -785,7 +797,8 @@
         if(v === "each"){ if((s.units[r.key] || []).indexOf(d.id) >= 0) rows.push(Object.assign({}, r, { qty: 1, unitOf: r.key })); }
         else if((v || first) === d.id) rows.push(r);
       });
-      return { doc: d, no: i, rows: rows };
+      var free = (state.fakeFree || []).filter(function(x){ return ((x.doc && docById(x.doc)) ? x.doc : first) === d.id; });
+      return { doc: d, no: i, rows: rows, free: free };
     });
   }
   function groupName(g){ return String(g.doc.name || "").trim(); }
@@ -798,7 +811,7 @@
     state.rows = g.rows; state.fakeQty = strip(keep.fq); state.swaps = strip(keep.sw); state.fakeRate = strip(keep.fr); curGroup = g;
     try { return fn(); } finally { state.rows = keep.rows; state.fakeQty = keep.fq; state.swaps = keep.sw; state.fakeRate = keep.fr; curGroup = keep.g; }
   }
-  function outGroups(){ return splitOn() ? splitGroups().filter(function(g){ return g.rows.length; }) : [null]; }
+  function outGroups(){ return splitOn() ? splitGroups().filter(function(g){ return freeOn() ? g.free.length : g.rows.length; }) : [null]; }
   function inGroup(g, fn){ return g ? withGroup(g, fn) : fn(); }
   function docOptions(r){
     var s = sp(), v = s.of[r.key] || s.docs[0].id, q = Number(r.qty) || 0;
@@ -865,9 +878,8 @@
     }
     state.rows.forEach(function(r){ elRows.appendChild(rowCard(r)); });
     // 오른쪽 숫자 (2026-12-16): 무엇을 세는지 글자로 · 여러 장이면 문서 장수도
-    var cnt = state.rows.length ? ["품목 " + state.rows.length + "개"] : [];
-    if(splitOn()) cnt.push("문서 " + sp().docs.length + "장");
-    document.getElementById("itemcount").textContent = cnt.length ? "· " + cnt.join(" · ") : "";
+    document.getElementById("itemcount").textContent = state.rows.length ? "· 품목 " + state.rows.length + "개" : "";
+    document.getElementById("fakecount").textContent = splitOn() ? "· 문서 " + sp().docs.length + "장" : "";   // 여러 장은 외부용 칸 제목 옆 (2026-12-16)
     syncFake();
   }
   // 문서 수정(품목)이 모든 문서의 기준: 품목을 고치면 외부용도 그 금액에 맞춰 다시 맞춘다
@@ -970,11 +982,29 @@
   // 칸에서 품목 · 수량 · 할인율을 고칠 때: 외부용 순서를 정해 둔 문서면 지금 보이는 순서를 지킴 (새 줄 열쇠가 맨 뒤로 밀리지 않게)
   function keepFakeOrder(snap){ if((state.fakeOrder || []).length) state.fakeOrder = fakeOrderFrom(snap); }
 
+  // 여러 장: 이 품목이 들어갈 외부용 문서 (2026-12-16 · 예전엔 내부용 품목 카드에 있었음)
+  function docPickHTML(r){
+    return splitOn() ? '<div class="docpick"><span class="numlabel">문서</span><select data-sdoc aria-label="이 품목이 들어갈 외부용 문서">' + docOptions(r) + '</select></div>' : '';
+  }
+  document.getElementById("swaplist").addEventListener("change", function(e){
+    if(!e.target.hasAttribute("data-sdoc")) return;
+    var key = e.target.closest(".swapcard").getAttribute("data-key"), s = sp();
+    if(e.target.value === s.docs[0].id) delete s.of[key]; else s.of[key] = e.target.value;
+    syncSplit(); renderRows(); renderDoc();
+  });
   function renderFakePanel(){
     var panel = document.getElementById("fakepanel");
     paintEditTabs();
     panel.hidden = state.docUse !== "fake" || editTab !== "fake";
     if(state.docUse !== "fake") return;
+    var free = freeOn();   // 직접 작성이면 「외부용 품목 바꾸기」 대신 직접 적는 칸 (2026-12-16)
+    document.getElementById("fake-title").textContent = free ? "외부용 직접 작성" : "외부용 품목 바꾸기";
+    document.getElementById("swap-info").hidden = free;
+    document.getElementById("freebox").hidden = !free;
+    document.getElementById("swaplist").hidden = free;
+    document.getElementById("swapsum").hidden = free;
+    paintFreeBtns();
+    if(free){ renderFreeList(); return; }
     var list = document.getElementById("swaplist");
     if(!state.rows.length){ list.innerHTML = '<div class="swaplock">예약 정보를 먼저 채워 주세요.</div>'; renderSwapSum(); return; }
     var cards = fakeCardRows().filter(function(r){ return !(r.isDiscount || isDiscRow(r)); });   // 할인 줄은 바꾸지 않음 (외부용에서는 할인 한 줄에 합쳐짐)
@@ -982,9 +1012,9 @@
     list.innerHTML = cards.map(function(r){
       var head = '<div class="swaphead">' + (many ? SY.dragHandle() : '') + '<b>' + esc(r.name || "(품명 없음)") + '</b><span class="amt">' +
         won(r.qty) + ' × ' + won(discPrice(r)) + ' = ' + won(amount(r)) + '원</span></div>';
-      if(isViewRow(r)) return '<div class="swapcard" data-key="' + r.key + '">' + head + fakeQtyHTML(r) + '</div>';   // 관람 안내 글은 「외부용 품목 바꾸기」 ⓘ 설명으로 (2026-12-03)
+      if(isViewRow(r)) return '<div class="swapcard" data-key="' + r.key + '">' + head + docPickHTML(r) + fakeQtyHTML(r) + '</div>';   // 관람 안내 글은 「외부용 품목 바꾸기」 ⓘ 설명으로 (2026-12-03)
       var lines = state.swaps[r.key] || [];
-      return '<div class="swapcard" data-key="' + r.key + '">' + head +
+      return '<div class="swapcard" data-key="' + r.key + '">' + head + docPickHTML(r) +
         (lines.length ? '<div class="swaplines">' + fakeLineOrder(r).map(function(o){ return swapLineHTML(r, o.l, o.i, lines.length > 1); }).join("") + '</div>'
                       : fakeQtyHTML(r) + '<div class="swaplock">품목은 그대로 사용</div>') +
         '<div><button class="btn small" type="button" data-sw="add">' + (lines.length ? '+ 품목 더하기' : '바꿀 품목 고르기') + '</button></div>' +
@@ -1144,7 +1174,6 @@
         '<select data-f="pid">' + optionsFor(form, r.pid) + '</select>' +
         '<button class="iconbtn" type="button" data-act="del" aria-label="행 삭제">✕</button>' +
       '</div>' +
-      (splitOn() ? '<div class="docpick"><span class="numlabel">문서</span><select data-f="doc" aria-label="이 품목이 들어갈 문서">' + docOptions(r) + '</select></div>' : '') +
       '<div><span class="numlabel">품명</span><input type="text" data-f="name" placeholder="품명을 입력하세요"></div>' +
       '<div class="grid3">' +
         '<div><span class="numlabel">' + "수량" + '</span><input class="num" type="number" min="0" step="1" inputmode="numeric" data-f="qty"></div>' +
@@ -1379,7 +1408,7 @@
     renderSplitBar();    // 여러 장으로 나누기: 문서마다 이름 · 금액
     renderFreeInfo();    // 품목과 상관없이 직접 작성: 사유
     var groups = outGroups();
-    if(!groups.some(function(g){ return inGroup(g, function(){ return activeForms().length > 0; }); })){
+    if(!groups.some(function(g){ return inGroup(g, function(){ return activeForms().length > 0; }); }) && !(freeOn() && state.fakeFree.length && state.rows.length)){
       elPreview.innerHTML = "";   // 품목이 없으면 오른쪽은 비워 둔다
     } else {
       var fake = state.docUse === "fake", pre = "";
@@ -1390,6 +1419,21 @@
       // 견적서 · 거래명세서를 둘 다 골랐으면 미리보기에도 둘 다 (2026-11-25): 양식마다 견적서(왼쪽) · 거래명세서(오른쪽)
       var both = !!state.docBoth, docs = both ? ["quote", "statement"] : [state.docType];
       elPreview.classList.toggle("pairs", fake || both || groups.length > 1);   // 여러 장이면 두 칸씩 · 아래로 스크롤
+      // 외부용을 여러 장으로 나눴거나 직접 작성했으면 (2026-12-16): 내부용은 한 장(모든 품목) · 이어서 외부용 문서마다
+      if(fake && (splitOn() || freeOn())){
+        elPreview.innerHTML = docs.map(function(d){ return withDoc(d, function(){
+          var dn = both ? DOC_NAME[d] + " · " : "";
+          pre = "";
+          var inner = activeForms().map(function(f){ return wrap(dn + "내부용 · " + sheetLabelOf(f), sheetHTML(f), "inner"); }).join("");
+          return inner + outGroups().map(function(g){ return inGroup(g, function(){
+            var fr = fakeRows();
+            pre = g ? docNo(g.no) + " " + groupLabel(g) + " · " : "";
+            var h = withRows(fr, function(){ return activeForms().map(function(f){ return wrap(dn + "외부용 · " + sheetLabelOf(f), sheetHTML(f), "outer"); }).join(""); });
+            pre = ""; return h;
+          }); }).join("");
+        }); }).join("");
+        fitSheets();
+      } else {
       // 여러 장으로 나눴으면 문서마다 차례로 (이름표 앞에 ① 이름)
       elPreview.innerHTML = groups.map(function(g){ return inGroup(g, function(){
         var forms = activeForms(); if(!forms.length) return "";
@@ -1431,6 +1475,7 @@
         }).join("");
       }); }).join("");
       fitSheets();
+      }
     }
     renderSummary();
     paintEditTabs();
@@ -1459,15 +1504,20 @@
     }
     gs.forEach(function(g){
       var el = bar.querySelector('[data-doc="' + g.doc.id + '"] [data-damt]');
-      if(el) el.textContent = g.rows.length ? won(withGroup(g, function(){ return totalOf("sayuwon") + totalOf("shilla"); })) + "원" : "비어 있음";
+      if(!el) return;   // 금액 = 그 외부용 문서의 합계 (2026-12-16 · 여러 장은 외부용만)
+      var fr = withGroup(g, fakeRows), has = fr.some(function(x){ return !x.adj; });
+      el.textContent = has ? won(withRows(fr, function(){ return totalOf("sayuwon") + totalOf("shilla"); })) + "원" : "비어 있음";
     });
   }
-  function refreshDocSelects(){
-    var cards = elRows.querySelectorAll(".rowcard");
-    for(var i=0;i<cards.length && i<state.rows.length;i++){
-      var sel = cards[i].querySelector('[data-f="doc"]');
-      if(sel && sel !== document.activeElement) sel.innerHTML = docOptions(state.rows[i]);
-    }
+  function refreshDocSelects(){   // 외부용 칸의 「문서」 고르기들 (품목 바꾸기 카드 · 직접 작성 줄)
+    var fp = document.getElementById("fakepanel");
+    [].forEach.call(fp.querySelectorAll("[data-sdoc]"), function(sel){
+      var key = sel.closest(".swapcard").getAttribute("data-key"), r = state.rows.filter(function(x){ return String(x.key) === key; })[0];
+      if(r && sel !== document.activeElement) sel.innerHTML = docOptions(r);
+    });
+    [].forEach.call(fp.querySelectorAll("[data-ff=doc]"), function(sel){
+      var x = freeItem(sel); if(x && sel !== document.activeElement) sel.innerHTML = freeDocOptions(x);
+    });
   }
   (function(){
     var bar = document.getElementById("splitbar");
@@ -1494,16 +1544,87 @@
   // 품목과 상관없이 직접 작성한 문서 (2026-12-15): 맨 위에 사유 · ✎ 로 고침
   function renderFreeInfo(){
     var el = document.getElementById("freeinfo");
-    if(!state.freeDoc){ el.hidden = true; el.innerHTML = ""; return; }
+    if(!freeOn()){ el.hidden = true; el.innerHTML = ""; return; }
     el.hidden = false;
-    el.innerHTML = '<span class="freetag">직접 작성</span><span class="freewhy">' + esc(state.freeDoc.why || "") + '</span>' +
-      '<button class="btn sm" type="button" id="free-edit">사유 고치기</button>';
+    el.innerHTML = '<span class="freetag">외부용 직접 작성</span><span class="freewhy">' + esc(state.freeDoc.why || "") + '</span>' +
+      '<button class="btn sm" type="button" id="free-edit">사유 고치기</button>' +
+      '<button class="btn sm" type="button" id="free-off">품목 바꾸기로 돌아가기</button>';
+    document.getElementById("free-off").onclick = function(){
+      if(!confirm("직접 적은 외부용 줄을 지우고 「외부용 품목 바꾸기」 로 돌아갈까요?")) return;
+      delete state.freeDoc; delete state.fakeFree;
+      renderFakePanel(); renderDoc();
+    };
     document.getElementById("free-edit").onclick = function(){
       askReason({ title: "품목과 상관없이 직접 작성", what: freeWhat(), ok: "저장", prefill: state.freeDoc.why }).then(function(why){
         if(why !== null){ state.freeDoc.why = why; renderDoc(); }
       });
     };
   }
+  // ---------- 외부용 직접 작성 칸 (2026-12-16) ----------
+  function newFreeKey(){ return "x" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function freeItem(el){
+    var c = el.closest(".freecard"), k = c && c.getAttribute("data-fk");
+    return (state.fakeFree || []).filter(function(x){ return x.key === k; })[0] || null;
+  }
+  function freeDocOptions(x){
+    var s = sp(), v = x.doc && docById(x.doc) ? x.doc : s.docs[0].id;
+    return s.docs.map(function(d, i){ return '<option value="' + d.id + '"' + (v === d.id ? " selected" : "") + '>' + docNo(i) + (d.name ? " " + esc(d.name) : "") + '</option>'; }).join("");
+  }
+  function renderFreeList(){
+    var box = document.getElementById("freelist"), L = state.fakeFree || [];
+    if(!L.length){ box.innerHTML = '<div class="empty">아래 버튼으로 품목을 더하세요.</div>'; return; }
+    var site = state.payMode === "site";
+    function num(lab, f, v, step){ return '<div><span class="numlabel">' + lab + '</span><input class="num" type="number" min="0" step="' + step + '" inputmode="numeric" data-ff="' + f + '" value="' + esc(v == null ? "" : v) + '"></div>'; }
+    box.innerHTML = L.map(function(x){
+      var form = site ? (x.form === "shilla" ? "shilla" : "sayuwon") : "sayuwon";
+      var formEl = site ? '<select data-ff="form" aria-label="발급"><option value="sayuwon"' + (form === "sayuwon" ? " selected" : "") + '>사유원</option><option value="shilla"' + (form === "shilla" ? " selected" : "") + '>신라철강</option></select>'
+        : '<span class="tag green">사유원</span><span style="flex:1"></span>';
+      var doc = splitOn() ? '<div class="docpick"><span class="numlabel">문서</span><select data-ff="doc" aria-label="이 줄이 들어갈 외부용 문서">' + freeDocOptions(x) + '</select></div>' : '';
+      var head = '<div class="rowhead">' + (L.length > 1 ? SY.dragHandle() : '') + (x.adj ? '<span class="tag disc">할인</span>' : '') + formEl +
+        '<button class="iconbtn" type="button" data-fx aria-label="줄 빼기" title="줄 빼기">✕</button></div>';
+      if(x.adj) return '<div class="rowcard freecard" data-fk="' + esc(x.key) + '">' + head +
+        '<div class="grid2"><div><span class="numlabel">품명</span><input type="text" data-ff="name" value="' + esc(x.name || "") + '" placeholder="할인"></div>' + num("할인 금액", "amt", x.amt, 100) + '</div>' + doc + '</div>';
+      return '<div class="rowcard freecard" data-fk="' + esc(x.key) + '">' + head +
+        '<div><span class="numlabel">품명</span><input type="text" data-ff="name" value="' + esc(x.name || "") + '" placeholder="품명을 입력하세요"></div>' +
+        '<div class="grid3">' + num("수량", "qty", x.qty, 1) + num("단가", "price", x.price, 100) + num("할인율 %", "rate", x.rate || 0, 1) + '</div>' + doc + '</div>';
+    }).join("");
+  }
+  (function(){
+    var box = document.getElementById("freelist");
+    function set(e){
+      var f = e.target.getAttribute("data-ff"), x = f && freeItem(e.target); if(!x) return;
+      var v = e.target.value;
+      if(f === "qty" || f === "price" || f === "amt") x[f] = v === "" ? null : Math.max(0, Number(v) || 0);
+      else if(f === "rate") x.rate = v === "" ? 0 : Math.min(100, Math.max(0, Number(v) || 0));
+      else if(f === "doc") x.doc = v === sp().docs[0].id ? undefined : v;
+      else x[f] = v;
+      if(f === "name" && !x.adj) x.pid = "etc_item";   // 이름을 고치면 품목과 상관없는 줄 (과세 · 비과세 나눔 없이 고른 발급 그대로)
+      renderDoc();
+    }
+    box.addEventListener("input", set);
+    box.addEventListener("change", function(e){ if(e.target.tagName === "SELECT") set(e); });
+    box.addEventListener("click", function(e){
+      if(!e.target.closest("[data-fx]")) return;
+      var x = freeItem(e.target); if(!x) return;
+      state.fakeFree = state.fakeFree.filter(function(y){ return y !== x; });
+      renderFreeList(); renderDoc();
+    });
+    document.getElementById("free-add").addEventListener("click", function(){
+      state.fakeFree.push({ key: newFreeKey(), pid: "etc_item", name: "", qty: state.pax || 1, price: null, rate: 0, form: "sayuwon" });
+      renderFreeList(); renderDoc();
+      var ins = box.querySelectorAll('[data-ff="name"]'); if(ins.length) ins[ins.length - 1].focus();
+    });
+    document.getElementById("free-disc").addEventListener("click", function(){
+      state.fakeFree.push({ key: newFreeKey(), adj: true, name: "할인", amt: null, form: "sayuwon" });
+      renderFreeList(); renderDoc();
+      var ins = box.querySelectorAll('[data-ff="amt"]'); if(ins.length) ins[ins.length - 1].focus();
+    });
+    SY.sortable(box, { item: ".freecard", handle: ".freecard > .rowhead > .sy-drag", onEnd: function(){
+      var order = [].map.call(box.querySelectorAll(".freecard"), function(el){ return el.getAttribute("data-fk"); });
+      state.fakeFree.sort(function(a, b){ return order.indexOf(a.key) - order.indexOf(b.key); });
+      renderFreeList(); renderDoc();
+    } });
+  })();
   function freeWhat(){ return (intakeLink && intakeLink.org || state.client || "") + (state.useDate ? " · " + fmtDate(state.useDate, true) : ""); }
 
   // ---------- 사유 창 (2026-12-15): 관람료 빼기 · 품목과 상관없이 직접 작성 ----------
@@ -1680,7 +1801,7 @@
   function noteIntakeWhy(){
     if(!intakeLink || !intakeLink.recId) return;
     var lines = [];
-    if(state.freeDoc && state.freeDoc.why) lines.push("품목과 상관없이 직접 작성한 견적 · 사유: " + state.freeDoc.why);
+    if(freeOn() && state.freeDoc.why) lines.push("외부용을 품목과 상관없이 직접 작성 · 사유: " + state.freeDoc.why);
     if((state.viewCuts || []).length) lines.push("관람료 뺌 · " + state.viewCuts.map(function(c){ return c.what + " · 사유: " + c.why; }).join(" / "));
     lines.forEach(function(text){
       SY.call({ action: "noteAdd", id: intakeLink.recId, text: text }).catch(function(){ status("예약 메모에 사유를 남기지 못했습니다. 단체 화면 예약 메모에 직접 적어 주세요.", "err"); });
@@ -1726,6 +1847,15 @@
 
     // 여러 장으로 나눴으면 문서마다 PDF (외부용이면 문서마다 내부용 · 외부용) · 엑셀은 한 파일에 문서마다 시트 (2026-12-15)
     var variants = [];
+    if(fake && (splitOn() || freeOn())){   // 내부용 한 장 + 외부용 문서마다 (2026-12-16)
+      [{ g: null, rows: state.rows, tag: "내부용" }].concat(outGroups().map(function(g){ return { g: g, rows: inGroup(g, fakeRows), tag: "외부용" }; })).forEach(function(v){
+        inGroup(v.g, function(){
+          v.sheets = withRows(v.rows, function(){ return activeForms().map(function(f){ return { form:f, html: sheetHTML(f) }; }); });
+          v.name = fileName(v.tag);
+        });
+        if(v.sheets.length) variants.push(v);
+      });
+    } else
     outGroups().forEach(function(g){
       inGroup(g, function(){
         var vs = fake ? [{ rows: state.rows, tag: "내부용" }, { rows: fakeRows(), tag: "외부용" }] : [{ rows: state.rows, tag: "" }];
@@ -2568,7 +2698,7 @@
     sd.value = state.stmtDate || todayISO();
     paintFreeBtns();
     var sb = document.getElementById("m-split").querySelectorAll("button");   // 한 장 / 여러 장으로 나누기 (2026-12-15)
-    for(var k=0;k<sb.length;k++) sb[k].classList.toggle("on", sb[k].getAttribute("data-v") === (splitOn() ? "many" : "one"));
+    for(var k=0;k<sb.length;k++){ sb[k].classList.toggle("on", sb[k].getAttribute("data-v") === (splitOn() ? "many" : "one")); sb[k].disabled = state.docUse !== "fake"; }   // 문서 장수는 외부용에서만 (2026-12-16)
   }
   function bindMode(id, key){
     document.getElementById(id).addEventListener("click", function(e){
@@ -2607,6 +2737,7 @@
   bindMode("m-use", "docUse");
   document.getElementById("m-split").addEventListener("click", function(e){
     var v = e.target.getAttribute && e.target.getAttribute("data-v"); if(!v) return;
+    if(state.docUse !== "fake") return;
     sp().on = v === "many"; paintModes(); renderRows(); renderDoc();
   });
   bindField("f-client", "client");
@@ -2753,29 +2884,32 @@
   document.getElementById("start-blank").addEventListener("click", startBlank);
   // 품목과 상관없이 직접 작성 (2026-12-15 운영팀): 단체 화면에서 연 예약의 문서로 치되 품목은 자유롭게 · 누르자마자 사유(꼭) → 수신 · 담당 · 이용일 · 발신만 이어받은 빈 문서
   // 2026-12-16: 단체 화면에서 열면 시작 창을 건너뛰므로(예약 → 바로 문서 · 이미 발급 → 발급 내역) 같은 단추를 출력 칸(「새로 작성」 옆) · 발급 내역 창에도 둠
+  // 「품목과 상관없이 직접 작성」 = 외부용만 (2026-12-16 운영팀 「내부용은 우리꺼 그대로 유지 · 외부용이 바뀌어야」): 외부용 탭 맨 아래 단추 하나 · 단체 화면에서 연 예약일 때만
   function paintFreeBtns(){
-    var on = !!(intakeLink && intakeLink.recId);   // 단체 화면에서 연 예약이 있을 때만
-    document.getElementById("start-free").hidden = document.getElementById("free-go").hidden = !on;
-    document.getElementById("hist-free").hidden = !(on && histFocus);   // 발급 내역 창은 단체 화면에서 그 예약으로 열었을 때만
+    document.getElementById("free-go").hidden = !(intakeLink && intakeLink.recId) || state.docUse !== "fake" || freeOn();
   }
+  // 누르면 사유 → 지금 외부용 문서의 줄(바꾼 품목 · 할인 줄 · 여러 장이면 문서마다)을 그대로 옮겨 놓고 직접 고침 · 내부용은 그대로
   function startFree(){
     askReason({ title: "품목과 상관없이 직접 작성", what: freeWhat(), ok: "작성 시작", prefill: state.freeDoc ? state.freeDoc.why : "" }).then(function(why){
       if(why === null) return;
-      var keep = { client: state.client, clientMgr: state.clientMgr, useDate: state.useDate, useDateText: state.useDateText, sender: state.sender, docType: state.docType, footnote: state.footnote, pax: state.pax };
-      var f = freshIntake || {};   // 이미 발급한 예약을 열었으면(발급 내역) 지금 문서가 비어 있음 → 단체 화면에서 넘어온 값으로
-      closeHistory();
-      startBlank();
-      Object.keys(keep).forEach(function(k){ if(keep[k] != null && keep[k] !== "") state[k] = keep[k]; });
-      if(!state.client) state.client = f.client || (intakeLink && intakeLink.org) || "";
-      if(!state.clientMgr && f.clientMgr) state.clientMgr = f.clientMgr;
-      if(f.sender && !keep.client) state.sender = f.sender;   // 빈 문서에서 시작했으면 단체 화면의 담당
-      if(!state.useDate && intakeLink && /^\d{4}-\d{2}-\d{2}$/.test(intakeLink.date || "")) state.useDate = intakeLink.date;
+      var L = [];
+      outGroups().forEach(function(g){
+        inGroup(g, function(){
+          fakeRows().forEach(function(r){
+            var d = g && g.no > 0 ? g.doc.id : undefined;
+            if(isDiscRow(r)) L.push({ key: newFreeKey(), adj: true, name: r.adj ? "할인" : (r.name || "할인"), amt: -amount(r), form: r.form, doc: d });
+            else L.push({ key: newFreeKey(), pid: r.pid, name: r.name, qty: Number(r.qty) || 0, price: Number(r.price) || 0, rate: Number(r.rate) || 0, form: r.form, doc: d });
+          });
+        });
+      });
       var u = SY.user && SY.user();
       state.freeDoc = { why: why, at: new Date().toISOString(), by: (u && u.name) || state.sender || "" };
-      paint();
+      state.fakeFree = L;
+      editTab = "fake";
+      renderFakePanel(); renderDoc();
     });
   }
-  ["start-free", "free-go", "hist-free"].forEach(function(id){ document.getElementById(id).addEventListener("click", startFree); });
+  document.getElementById("free-go").addEventListener("click", startFree);
   document.getElementById("start-close").addEventListener("click", function(){
     if(!hasWork()) editMode = "create", setEditOpen(true);   // 아무것도 고르지 않고 닫으면 직접 생성
     closeStart();
@@ -3008,6 +3142,7 @@
       doc: docName(), client: state.client.trim(), useDate: state.useDate, issueDate: issueDate(),
       total: totalOf("sayuwon") + totalOf("shilla"), sender: state.sender, use: state.docUse,
       files: files, snapshot: JSON.parse(JSON.stringify(state)) };
+    if(!freeOn()){ delete h.snapshot.freeDoc; delete h.snapshot.fakeFree; }   // 「내부용만」 으로 낸 문서에는 직접 작성 표시를 남기지 않음 (2026-12-16)
     if(bothRun) h.pair = bothRun;   // 견적서 · 거래명세서를 한 번에 발급: 두 줄이 같은 짝 번호 (발급 내역에 「함께 발급」)
     if(fromOther) h.from = fromOther;   // 어느 발급의 내용으로 만들었는지 (발급 내역에 「다른 문서 내용으로 발급」)
     if(curReq && curReq.id) h.snapshot.reqId = curReq.id;   // 고객 견적 요청으로 만든 문서: 다시 불러와도(재발행 · 수정발행) 그 신청 내역 · 받는 메일이 따라오게 (2026-12-12 · restoreIssue)
@@ -3455,7 +3590,7 @@
     paint(); status("");
     setEditOpen(false);
   }
-  function splitCount(h){ var n = (h.files || []).filter(function(f){ return /\.pdf$/i.test(f); }).length; return Math.max(1, h.use === "fake" ? Math.round(n / 2) : n); }
+  function splitCount(h){ var n = (h.files || []).filter(function(f){ return /\.pdf$/i.test(f); }).length; return Math.max(1, h.use === "fake" ? n - 1 : n); }   // 외부용 장수 (내부용은 한 장 · 2026-12-16)
   // 「발급 취소」 · 「차액」 배지: 사유 창
   var elNote = document.getElementById("note-modal");
   function closeNote(){ elNote.hidden = true; }

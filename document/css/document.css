@@ -234,7 +234,7 @@ header.top{display:flex; align-items:flex-end; justify-content:space-between; ga
 .freeinfo{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:16px; padding:10px 12px; border:1px solid var(--line); border-radius:var(--r-10); background:var(--amber-soft)}
 .freeinfo[hidden]{display:none}
 .freeinfo .freetag{font-weight:700; color:var(--amber)}
-.freeinfo .freewhy{flex:1; min-width:0; font-size:var(--fs-13)}
+.freeinfo .freewhy{flex:1 1 160px; min-width:0; font-size:var(--fs-13)}   /* 좁으면 단추가 다음 줄로 (2026-12-16) */
 /* 여러 장으로 나누기 (2026-12-15): 품목 위 문서 막대 · 줄마다 문서 고르기 */
 /* 2026-12-16 정비: 문서마다 한 줄 · 같은 높이 · 번호 | 이름(남는 폭 모두) | 금액(오른쪽 맞춤) | × 칸 · 「+ 문서 더하기」는 맨 아래 */
 .splitbar{display:flex; flex-direction:column; gap:6px; margin-bottom:12px}
@@ -246,13 +246,19 @@ header.top{display:flex; align-items:flex-end; justify-content:space-between; ga
 .splitdoc .amt{font-size:var(--fs-12); color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; text-align:right}
 .splitdoc .dxgap{width:30px; height:30px}
 .splitbar > .btn{align-self:flex-start}
-.rowcard .docpick{display:flex; align-items:center; gap:8px}
-.rowcard .docpick .numlabel{margin:0; white-space:nowrap}
-.rowcard .docpick select{flex:1; min-width:0; padding:6px 8px; border:1px solid var(--yellow-79); border-radius:var(--r-6); background:var(--card)}
+.docpick{display:flex; align-items:center; gap:8px}
+.docpick .numlabel{margin:0; white-space:nowrap}
+.swapcard .docpick{margin-top:8px}
+.docpick select{flex:1; min-width:0; padding:6px 8px; border:1px solid var(--yellow-79); border-radius:var(--r-6); background:var(--card)}
 .startcard.blankcard{flex-wrap:wrap; gap:8px}
 @media (max-width:700px){ .splitdoc{grid-template-columns:auto minmax(0,1fr) 84px 30px; gap:6px} .splitbar > .btn{align-self:stretch} }
-.resetrow{display:flex; flex-wrap:wrap; gap:8px}   /* 출력 칸 「새로 작성」 · 「품목과 상관없이 직접 작성」 (2026-12-16) */
-@media (max-width:700px){ .resetrow .btn{flex:1 1 100%} }
+/* 2026-12-16: 머리줄 「+ 새 문서」 = 흰 바탕 · 외부용 「품목과 상관없이 직접 작성」 = 옅은 초록 바탕 · 문서 장수는 외부용에서만 */
+.sys-hd .hb.newdoc{background:var(--white); border-color:var(--white); color:var(--pine); font-weight:700}
+.sys-hd .hb.newdoc:hover{background:var(--card)}
+.btn.freego{width:100%; margin-top:12px; background:var(--pine-soft); border-color:var(--green-86); color:var(--pine); font-weight:700}
+.btn.freego:hover{background:var(--green-88)}
+.seg button:disabled{background:var(--card-2); color:var(--muted); cursor:not-allowed; font-weight:500}
+.rowcard.freecard .tag.disc{background:var(--amber-soft); color:var(--amber)}
 .histtable{min-width:1140px}
 /* 발급 내역 창: 높이는 최대 720px(화면이 작으면 화면 높이 - 32px), 넘치는 내역은 표 안에서 스크롤 · 머리줄 고정 */
 #history-modal .modalbox{width:min(1320px,100%); max-height:min(720px, calc(100vh - 32px))}
