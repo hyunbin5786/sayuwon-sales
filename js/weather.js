@@ -6,16 +6,16 @@
 //  지도 경계: Natural Earth 1:10m 시 · 도 경계(저작권 없음 · public domain)를 줄여 아래 WX_SHAPE 에 둠 (제주는 위로 당겨 그림 · 울릉 · 서해 먼 섬은 뺌)
 //  같은 자료는 이 브라우저에 30분 동안 기억(localStorage sy_wx2) · 화면을 열어 둔 동안 30분마다 다시 받음
 //  다른 날짜 보기 (2026-12-16 운영팀 「다른 날짜로 볼 수 있도록 · 과거와 미래 둘다」): 제목 「12/16(수) 날씨」 양옆 ‹ › 로 하루씩 · 「오늘」 로 돌아옴(오늘이 아닐 때만)
-//    오늘 = 지금처럼 기상청(서버) · 다른 날 = Open-Meteo 를 브라우저에서 바로(서버를 고치지 않음 · 기상청 단기예보는 오늘 것만 서버가 받음)
-//    지난 날 = Open-Meteo 지난 기록(archive · 재분석 자료)이 먼저 · 아직 비어 있는 최근 며칠은 예보 주소의 지난 값(start_date) · 앞날 = 예보
-//    볼 수 있는 기간 = 지난 365일 ~ 앞으로 15일(Open-Meteo 예보가 주는 끝 · 오늘 포함 16일) · 끝에 닿으면 그쪽 단추가 흐려짐 · 다른 날 자료는 이 화면에서만 30분 기억
+//    모든 날 기상청 (같은 날 운영팀 「모든 날씨는 기상청에서」): 오늘 = 서버 동작 weather · 다른 날 = weather 에 day(api 48) — 지난 날 = 대구 관측소(ASOS) 시간 기록 · 앞날 = 단기예보
+//    기상청을 못 받을 때만 Open-Meteo(지난 날 = archive 지난 기록 · 앞날 = 예보) · 오른쪽 아래 글자가 「대구 관측소 기록 · 기상청」 / 「예보 · 기상청」 / 「… · Open-Meteo」
+//    볼 수 있는 기간 = 지난 365일 ~ 글피(기상청 단기예보의 끝) · 끝에 닿으면 그쪽 단추가 흐려짐 · 다른 날 자료는 이 화면에서만 30분 기억
 //  자리: js/portal.js renderDash 가 대시보드를 다시 그릴 때마다 .dnotice 의 「공지사항」 제목 바로 아래(공지 목록 맨 위 · 매일의 고정 공지)에 다시 끼움(MutationObserver) — portal.js 는 고치지 않음
 (function(){
   if(!document.getElementById('dashBody')) return;
   const esc = SY.esc;
   const HERE = {lat:36.06, lon:128.66};   // 사유원 (경북 군위 부계면 · 대략)
   const PLACE = "경북 군위 부계면";   // 상자 이름(aria-label)만 · 제목은 「12/16(수) 날씨」 (2026-12-16 운영팀 — 지명을 빼고 보고 있는 날짜)
-  const BACK = 365, AHEAD = 15;   // 볼 수 있는 기간: 오늘에서 지난 365일 ~ 앞으로 15일 (Open-Meteo 예보는 오늘 포함 16일까지)
+  const BACK = 365, AHEAD = 3;   // 볼 수 있는 기간: 오늘에서 지난 365일 ~ 글피(3일 뒤 · 기상청 단기예보가 주는 끝 · 2026-12-16 운영팀)
   const H0 = 8, H1 = 18, TTL = 30*60*1000, OM_TTL = 5*60*1000, KEY = "sy_wx3";   // sy_wx3 = 2026-12-05 시간당 강수 · 받아 온 시각(got)으로 바꾸며 (예전 합계 기억을 읽지 않게)   // 2026-12-03 기상청으로 바꾸며 기억 칸 이름도 바꿈 (예전 모양의 기억을 읽지 않게)
   // 17개 시 · 도: 코드(지도 모양 열쇠) · 이름 · 짧은 이름 · 날씨를 받을 자리(도청 · 시청) · 큰 지도의 이름 자리(lx, ly · 작은 곳은 바다 쪽으로 빼고 선으로 이음)
   const REG = [
@@ -127,7 +127,18 @@
     const now=Date.now(); return {at:now, got:now, day:ymd||todayYmd(), rows, nat, src:'om', ...(ymd ? {kind: ymd<todayYmd() ? 'past' : 'fc'} : {})};
   }
   // 다른 날 (오늘이 아닌 날): 지난 날 = 지난 기록 → 안 되면 예보 주소의 지난 값 · 앞날 = 예보
-  const fetchDay = async ymd => { if(ymd<todayYmd()){ try{ return await fetchOm(ymd, true); }catch(e){ if(ymd<addDays(todayYmd(), -92)) throw e; } } return await fetchOm(ymd, false); };
+  //  (2026-12-16 운영팀 「모든 날씨는 기상청에서」) 먼저 기상청 — 서버 동작 weather 에 day(api 48 · 지난 날 = 대구 관측소 기록 · 앞날 = 단기예보 글피까지)
+  //  기상청을 못 받으면(서버가 api 48 전 · ASOS 활용신청 전 · 글피 예보가 아직 없음 · 기상청 오류) 그때만 Open-Meteo 로 · 오른쪽 아래 출처 글자가 바뀜
+  async function fetchKmaDay(ymd){
+    const j=await SY.call({action:'weather', day:ymd});
+    if(!j || !j.ok || String(j.day)!==ymd.replace(/-/g,'')) throw new Error((j && j.error) || 'old_server');   // 예전 서버는 day 를 모르고 오늘 것을 줌 → 쓰지 않음
+    const rows=(j.here||[]).map(o=>{ const [w,n]=kmaWx(o.sky, o.pty); return {h:o.h, t:o.t, f:feels(o.t, o.rh, o.ws), rh:o.rh, p:o.p||0, pd:/미만/.test(o.pt||'') ? '<1' : (o.p>0 ? mm(o.p) : ''), w, n, ws:o.ws, wd:o.wd}; });
+    if(!rows.length) throw new Error('empty');
+    const nat = j.nat ? j.nat.filter(n=>!n.err).map(n=>{ const [w,nm]=kmaWx(n.sky, n.pty), pm=n.pm!=null ? n.pm : (n.p||0); return {k:n.k, p:pm, pd:hrShort(pm, 'kma'), w, n:nm, hi:n.hi, lo:n.lo}; }) : null;
+    return {at:Date.now(), got:j.at||Date.now(), day:ymd, rows, nat, src:'kma', kind:j.kind==='past' ? 'past' : 'fc'};
+  }
+  const fetchOmDay = async ymd => { if(ymd<todayYmd()){ try{ return await fetchOm(ymd, true); }catch(e){ if(ymd<addDays(todayYmd(), -92)) throw e; } } return await fetchOm(ymd, false); };
+  const fetchDay = async ymd => { try{ return await fetchKmaDay(ymd); }catch(e){ return await fetchOmDay(ymd); } };
   const fetchAll = async () => { try{ return await fetchKma(); }catch(e){ return await fetchOm(); } };   // 기상청을 못 받으면(서버에 열쇠가 아직 없음 · 기상청 오류) Open-Meteo 로 · 상자 오른쪽 아래 출처 글자가 바뀜
 
   // ---- 그리기 ----
@@ -152,9 +163,9 @@
   const CHEV = d => `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
   function headHTML(sum){
     const t=todayYmd(), v=view||t, lo=addDays(t, -BACK), hi=addDays(t, AHEAD);
-    return `<div class="wx-h"><span class="wx-nav"><button type="button" class="btn sm wx-nb" data-wxnav="-1" title="이전 날" aria-label="이전 날"${v<=lo?' disabled':''}>${CHEV('M15 5l-7 7 7 7')}</button>`
+    return `<div class="wx-h"><span class="wx-nav"><button type="button" class="btn sm wx-nb" data-wxnav="-1" title="이전 날" aria-label="이전 날"${v<=lo?' disabled':''}>${CHEV('M15 6l-6 6 6 6')}</button>`
       + `<b>${dayLabel(v)} 날씨</b>`
-      + `<button type="button" class="btn sm wx-nb" data-wxnav="1" title="다음 날" aria-label="다음 날"${v>=hi?' disabled':''}>${CHEV('M9 5l7 7-7 7')}</button>`
+      + `<button type="button" class="btn sm wx-nb" data-wxnav="1" title="다음 날" aria-label="다음 날"${v>=hi?' disabled':''}>${CHEV('M9 6l6 6-6 6')}</button>`
       + (view ? `<button type="button" class="btn sm" data-wxnav="0">오늘</button>` : '') + `</span>${sum||''}</div>`;
   }
   const cur = () => view ? other[view] : data;   // 보고 있는 날의 자료
@@ -177,7 +188,7 @@
       h+=`<div class="wx-nat"><div class="wx-mapcol"><button type="button" class="wx-mapbtn" data-wxmap title="전국 지도 크게 보기" aria-label="전국 지도 크게 보기">${mapSVG(data.nat)}</button><button type="button" class="btn-sm wx-more" data-wxmap>자세히 보기</button></div>`
         + `<div class="wx-natl"><b>전국</b>${wet.length ? `<ul>${wet.map(n=>`<li><span>${esc(nm(n.k))}</span><em>${n.p>0?esc(n.pd):esc(n.n||"")}</em></li>`).join('')}</ul>` : `<p class="wx-none">비 · 눈 없음</p>`}</div></div>` + legend(true);   // 작은 지도 아래 「자세히 보기」(큰 지도 창) · 범례는 작은 지도에도 (2026-12-03 운영팀)
     }
-    if(view) return h + `<div class="wx-src"><span>${data.kind==='past' ? '지난 기록' : '예보'}</span> · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></div>`;   // 다른 날: 받아 온 시각 대신 기록 · 예보
+    if(view) return h + `<div class="wx-src"><span>${data.kind==='past' ? (data.src==='kma' ? '대구 관측소 기록' : '지난 기록') : '예보'}</span> · ` + (data.src==='kma' ? `<a href="https://www.weather.go.kr/" target="_blank" rel="noopener">기상청</a>` : `<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>`) + `</div>`;   // 다른 날: 받아 온 시각 대신 기록 · 예보 + 출처
     const at = data.got||data.at;   // 받아 온 시각 (기상청 = 서버가 기상청에서 받은 시각 · 2026-12-05 운영팀 「가지고 온 날짜를 적었으면」)
     return h + `<div class="wx-src"${at?` title="${esc(atLabel(at))}에 받아 온 예보"`:''}>${at?`<span>${esc(atLabel(at))} 기준</span> · `:''}`
       + (data.src==="kma" ? `<a href="https://www.weather.go.kr/" target="_blank" rel="noopener">기상청</a>` : `<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>`) + `</div>`;

@@ -2,8 +2,8 @@
 .wx-box{flex:none;position:relative;margin:0;padding:7px 8px 14px;background:var(--white);border-bottom:1px solid var(--line)}   /* 공지 한 줄과 같은 여백 · 아래 줄로 직접 올린 공지와 나눔 */
 .wx-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 6px;padding:0 0 4px}
 .wx-nav{display:flex;align-items:center;gap:4px;min-width:0}   /* ‹ 「12/16(수) 날씨」 › [오늘] (2026-12-16) — 단추는 btn sm 그대로(크기 · 색은 공통) */
-.wx-nb{width:var(--btn-sm-h);padding:0;justify-content:center}   /* ‹ › 정사각형 */
-.wx-nb svg{display:block;margin:auto}
+.wx-h .wx-nb{width:var(--btn-sm-h);padding:0;display:inline-flex;align-items:center;justify-content:center}   /* ‹ › 정사각형 · 화살표는 단추 한가운데 (공통 btn sm 의 좌우 여백을 이김 · 2026-12-16) */
+.wx-nb svg{display:block;flex:none}
 .wx-h b{white-space:nowrap;font-weight:700;font-size:var(--fs-13-5);color:var(--ink)}   /* 공지 제목(.nt-t)과 같은 모양 */
 .wx-sum{font-size:var(--fs-12);color:var(--muted);white-space:nowrap}
 .wx-tw{overflow-x:auto}

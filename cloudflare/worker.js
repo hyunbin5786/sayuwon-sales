@@ -1181,6 +1181,53 @@ async function weather(env) {
   return { ok: true, ...out, api: 23 };
 }
 
+// 다른 날 날씨 (2026-12-16 · api 48 · 운영팀 「오늘 이외의 날씨도 모두 기상청에서」 · 동작 weather 에 day:'YYYY-MM-DD' — day 가 없으면 예전 그대로 오늘)
+//  앞날(내일 ~ 글피) = 기상청 단기예보(같은 getVilageFcst · 가장 최근 발표) · 지난 날(어제 ~ 365일 전) = 기상청 종관(ASOS) 시간자료 대구 관측소(143 · 사유원에서 약 20km)
+//  ASOS 는 공공데이터포털에서 「기상청_지상(종관, ASOS) 시간자료 조회서비스」 도 활용신청해야 함(같은 열쇠 KMA_KEY) — 안 돼 있으면 오류 → 화면이 그때만 Open-Meteo 로
+//  돌려주는 모양은 오늘과 같음: here = [{h, t, rh, ws, wd, sky, pty, p, pt}] · 지난 날 sky 는 전운량(0~5 맑음 · 6~8 구름많음 · 9~10 흐림)으로 · 비/눈은 시간 강수량 + 기온(0° 이하면 눈)
+//  비 · 눈이 있으면 nat(17개 시 · 도) — 앞날은 도청 · 시청 자리 예보 · 지난 날은 시 · 도마다 대표 ASOS 관측소 · kv 'wxdays' 에 날마다 기억(지난 날 = 그대로 · 어제는 3시간 · 앞날은 30분 · 최근 40날만)
+const WX_ASOS_HERE = 143;   // 대구 (2026-12-16 운영팀이 고름)
+const WX_ASOS_REG = { '11': 108, '26': 159, '27': 143, '28': 112, '29': 156, '30': 133, '31': 152, '50': 239, '41': 119, '42': 101, '43': 131, '44': 177, '45': 146, '46': 165, '47': 136, '48': 155, '49': 184 };   // 서울 · 부산 · 대구 · 인천 · 광주 · 대전 · 울산 · 세종 · 수원 · 춘천 · 청주 · 홍성 · 전주 · 목포 · 안동 · 창원 · 제주
+async function wxAsos(env, stn, ymd8) {
+  const k = String(env.KMA_KEY).trim(), key = k.includes('%') ? k : encodeURIComponent(k);
+  const r = await fetch(`https://apis.data.go.kr/1360000/AsosHourlyInfoService/getWthrDataList?serviceKey=${key}&pageNo=1&numOfRows=24&dataType=JSON&dataCd=ASOS&dateCd=HR&startDt=${ymd8}&startHh=08&endDt=${ymd8}&endHh=18&stnIds=${stn}`);
+  let j; try { j = JSON.parse(await r.text()); } catch (e) { throw new Error('asos_bad_response ' + r.status); }   // 활용신청이 안 됐으면 JSON 이 아닌 글자로 답함
+  const h = j && j.response && j.response.header; if (!h || h.resultCode !== '00') throw new Error('asos_' + ((h && h.resultCode) || 'err') + (h && h.resultMsg ? ' ' + h.resultMsg : ''));
+  const num = v => (v === '' || v == null || isNaN(+v)) ? null : +v;
+  return ((((j.response.body || {}).items || {}).item) || []).map(it => {
+    const hh = +String(it.tm || '').slice(11, 13), t = num(it.ta), p = num(it.rn) || 0, c = num(it.dc10Tca);
+    return { h: hh, t, rh: num(it.hm), ws: num(it.ws), wd: num(it.wd), sky: c == null ? null : c <= 5 ? 1 : c <= 8 ? 3 : 4, pty: p > 0 ? (t != null && t <= 0 ? 3 : 1) : 0, p, pt: p > 0 ? p + 'mm' : '' };
+  }).filter(o => o.h >= 8 && o.h <= 18 && o.t != null).sort((a, b) => a.h - b.h);
+}
+async function weatherDay(env, day) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new Error('bad_day');
+  const today = wxKst().toISOString().slice(0, 10); if (day === today) return weather(env);
+  if (!env.KMA_KEY) return { ok: false, error: 'no_key', api: 48 };
+  const dd = Math.round((Date.parse(day) - Date.parse(today)) / 864e5); if (dd < -365 || dd > 3) return { ok: false, error: 'out_of_range', api: 48 };
+  const d8 = day.replace(/-/g, ''), past = dd < 0;
+  let all = {}; try { all = JSON.parse((await kvGet(env, 'wxdays')) || '{}') || {}; } catch (x) { all = {}; }
+  const c = all[d8], ttl = past ? (dd === -1 ? 3 * 36e5 : Infinity) : 30 * 60 * 1000;
+  if (c && Date.now() - c.at < ttl) return { ok: true, ...c, cached: true, api: 48 };
+  let here, nat = null, base = null;
+  const wet = rs => rs.some(o => o.p > 0 || o.pty > 0);
+  const natOf = rs => { const T = rs.map(o => o.t), RK = { 3: 4, 2: 3, 1: 2, 4: 1 }, pty = rs.reduce((m, o) => (RK[o.pty] || 0) > (RK[m] || 0) ? o.pty : m, 0);
+    return { p: +rs.reduce((s, o) => s + (o.p || 0), 0).toFixed(1), pm: Math.max(0, ...rs.map(o => o.p || 0)), pty, sky: Math.max(0, ...rs.map(o => o.sky || 0)), hi: T.length ? Math.max(...T) : null, lo: T.length ? Math.min(...T) : null }; };
+  if (past) {
+    here = await wxAsos(env, WX_ASOS_HERE, d8);
+    if (!here.length) throw new Error('asos_empty');
+    if (wet(here)) nat = await Promise.all(WX_REG.map(async ([k]) => { try { return { k, ...natOf(await wxAsos(env, WX_ASOS_REG[k], d8)) }; } catch (e) { return { k, err: 1 }; } }));
+  } else {
+    const bs = wxBases(); base = bs[bs.length - 1]; const [nx, ny] = wxGrid(WX_HERE[0], WX_HERE[1]);
+    here = Object.values(wxHours(await wxFetch(env, base, nx, ny, 1500), d8)).filter(o => o.t != null).sort((a, b) => a.h - b.h);
+    if (here.length < 11) throw new Error('kma_not_yet');   // 그날 8~18시가 아직 예보에 다 없음(글피 · 이른 발표) → 화면이 Open-Meteo 로
+    if (wet(here)) nat = await Promise.all(WX_REG.map(async ([k, la, lo]) => { try { const [x, y] = wxGrid(la, lo); return { k, ...natOf(Object.values(wxHours(await wxFetch(env, base, x, y, 1500), d8)).filter(o => o.t != null)) }; } catch (e) { return { k, err: 1 }; } }));
+  }
+  const out = { at: Date.now(), day: d8, kind: past ? 'past' : 'fc', stn: past ? WX_ASOS_HERE : null, base: base ? [base.date + base.time] : null, here, nat, src: 'kma' };
+  all[d8] = out; const keys = Object.keys(all).sort((a, b) => all[b].at - all[a].at); keys.slice(40).forEach(x => delete all[x]);
+  await kvSet(env, 'wxdays', JSON.stringify(all));
+  return { ok: true, ...out, api: 48 };
+}
+
 // ---------- 견적서 메일 보내기 (2026-12-12 · api 37 · 동작 mailSend · 로그인한 사람만) ----------
 //  견적서 화면의 「메일 보내기」: 회사 메일 서버(SMTP · 587 · STARTTLS)에 붙어 공용 주소에서 고객에게 보냄 — 받는 사람 + 숨은 참조로 공용 주소에도 한 통(보낸 사본)
 //  비밀 값(Cloudflare › Settings › Variables and Secrets · Type = Secret): MAIL_USER = 메일 주소(로그인 아이디이자 보내는 주소) · MAIL_PASS = 그 메일의 비밀번호. 둘 중 하나라도 없으면 「메일 설정이 아직 안 됐습니다」
@@ -1290,7 +1337,7 @@ export async function api(req, env, origin = '', ip = '') {
   if (a === 'quoteReqAdd') { try { const id = await quoteReqAdd(env, req.item || {}); await bumpRev(env); return { ok: true, id, api: 7 }; } catch (e) { return err('', e); } }   // 고객 견적 요청 넣기 (고객이 로그인 없이)
   if (a === 'import') { try { return { ok: true, imported: await importData(env, req) }; } catch (e) { return err('', e); } }   // 백업에서 되살리기 (서버에 MIGRATE_KEY 가 있을 때만)
   if (a === 'mirror') { try { return { ok: true, ...(await mirror(env, req)) }; } catch (e) { return err('', e); } }   // 테스트 서버에서만 (TEST_SYNC_KEY)
-  if (a === 'weather') { try { return await weather(env); } catch (e) { return { ok: false, error: String((e && e.message) || e), api: 23 }; } }   // 첫 화면 「군위 날씨」 (기상청 · 비밀 값 KMA_KEY · 30분 기억 · 2026-12-03 · api 19)
+  if (a === 'weather') { try { return req.day ? await weatherDay(env, String(req.day)) : await weather(env); } catch (e) { return { ok: false, error: String((e && e.message) || e), api: 23 }; } }   // 첫 화면 「군위 날씨」 (기상청 · 비밀 값 KMA_KEY · 30분 기억 · 2026-12-03 · api 19)
   // 여기부터 로그인(멤버)만
   if (req.who && isBlocked(await failState(env, ip))) return { ok: false, error: 'too_many' };
   if (!(await authOk(env, req))) { if (req.who) await noteFail(env, ip, req.who.name, req.who.emp); return { ok: false, error: 'bad_key' }; }
@@ -1366,7 +1413,7 @@ export default {
     if (request.method === 'GET') {
       // 2026-11-23: /file/<id>/<보이는 이름> 도 받음 — 브라우저는 탭 제목 · 저장 이름을 주소 끝에서 가져가므로 화면에 보이는 이름을 주소 끝에 붙임 (뒤 이름은 무시하고 id 로 찾음)
       const m = url.pathname.match(/^\/file\/([a-zA-Z0-9_-]{8,80})(?:\/[^/]*)?$/);
-      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 47, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}), ...(env.MAIL_USER && env.MAIL_PASS ? { mail: true } : {}), ...(env.KMA_KEY ? { kma: true } : {}), ...(env.NAVER_ID && env.NAVER_SECRET ? { naver: true } : {}) });   // api 43 = 기자 리스트 수정일을 서버가 적음(바뀐 줄 = 오늘 · 관리자 fillUpd = 보낸 값 · 2026-12-15) · api 42 = 새 사유원 기사 폐기(pressNewsSet st 'del' · 목록에서 빠짐 · 2026-12-15) · api 41 = 기자 리스트에 수정일(upd) 칸 · pressSave 는 upd 를 보낸 줄만 바꿈 (2026-12-15) · api 40 = 품목 목록 kv 'catalog' 에 기본 품목 base(op 'base' · 한 번만 · reset · replace 가 지우지 않음 · 2026-12-15) · api 38 = 테스트 서버도 메일을 받는 사람에게 실제로 보냄(제목 앞 [테스트] 만 · 2026-12-12) · api 37 = 견적서 메일 보내기(mailSend · mail 은 메일 비밀 값이 들어 있을 때만 보임 · 2026-12-12) · api 33 = upload 가 파워포인트(ppt · pptx)도 받음 (예약 메모 첨부 · 2026-12-10) · api 26 = 새 사유원 기사 찾기(pressNews · pressNewsScan · pressNewsSet · scheduled 에 하루 한 번 · naver 는 네이버 열쇠가 들어 있을 때만 보임 · 2026-12-07) · api 25 = 기자 리스트에 사유원 기사 목록(arts) 칸 (2026-12-07) · api 24 = 기자 리스트에 기사 구분(beat) · 근거 기사(beatsrc) 칸 · pressSave 는 beat 를 보낸 줄만 바꿈 · mirror 가 없는 칸을 빈 값으로 (2026-12-05) · api 23 = 날씨(weather)의 시 · 도마다 시간당 최대 강수 pm (2026-12-05) · api 22 =로그인을 이름 + 전화번호로(login 이 id 를 받고 사번을 돌려줌 · 사번도 그대로) · 멤버 조회(memberDir)는 로그인한 사람만 (2026-12-04) · api 21 = 멤버 조회(memberDir · 로그인 없이 · 사번 없음) · api 20 = 날씨에 기상특보(warn) · api 19 = 첫 화면 날씨(weather · 기상청 · 로그인 없이 · 2026-12-03 · kma 는 기상청 열쇠가 들어 있을 때만 보임) / api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
+      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 48, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}), ...(env.MAIL_USER && env.MAIL_PASS ? { mail: true } : {}), ...(env.KMA_KEY ? { kma: true } : {}), ...(env.NAVER_ID && env.NAVER_SECRET ? { naver: true } : {}) });   // api 48 = 날씨 weather 에 day(다른 날 · 앞날 = 단기예보 · 지난 날 = 대구 ASOS 시간자료 · kv 'wxdays' · 2026-12-16) · api 43 = 기자 리스트 수정일을 서버가 적음(바뀐 줄 = 오늘 · 관리자 fillUpd = 보낸 값 · 2026-12-15) · api 42 = 새 사유원 기사 폐기(pressNewsSet st 'del' · 목록에서 빠짐 · 2026-12-15) · api 41 = 기자 리스트에 수정일(upd) 칸 · pressSave 는 upd 를 보낸 줄만 바꿈 (2026-12-15) · api 40 = 품목 목록 kv 'catalog' 에 기본 품목 base(op 'base' · 한 번만 · reset · replace 가 지우지 않음 · 2026-12-15) · api 38 = 테스트 서버도 메일을 받는 사람에게 실제로 보냄(제목 앞 [테스트] 만 · 2026-12-12) · api 37 = 견적서 메일 보내기(mailSend · mail 은 메일 비밀 값이 들어 있을 때만 보임 · 2026-12-12) · api 33 = upload 가 파워포인트(ppt · pptx)도 받음 (예약 메모 첨부 · 2026-12-10) · api 26 = 새 사유원 기사 찾기(pressNews · pressNewsScan · pressNewsSet · scheduled 에 하루 한 번 · naver 는 네이버 열쇠가 들어 있을 때만 보임 · 2026-12-07) · api 25 = 기자 리스트에 사유원 기사 목록(arts) 칸 (2026-12-07) · api 24 = 기자 리스트에 기사 구분(beat) · 근거 기사(beatsrc) 칸 · pressSave 는 beat 를 보낸 줄만 바꿈 · mirror 가 없는 칸을 빈 값으로 (2026-12-05) · api 23 = 날씨(weather)의 시 · 도마다 시간당 최대 강수 pm (2026-12-05) · api 22 =로그인을 이름 + 전화번호로(login 이 id 를 받고 사번을 돌려줌 · 사번도 그대로) · 멤버 조회(memberDir)는 로그인한 사람만 (2026-12-04) · api 21 = 멤버 조회(memberDir · 로그인 없이 · 사번 없음) · api 20 = 날씨에 기상특보(warn) · api 19 = 첫 화면 날씨(weather · 기상청 · 로그인 없이 · 2026-12-03 · kma 는 기상청 열쇠가 들어 있을 때만 보임) / api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
       const f = await readFile(env, m[1]);
       if (!f || f.kind !== 'doc') return new Response('파일이 없습니다', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
       const bin = atob(f.data), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
