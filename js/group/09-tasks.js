@@ -256,10 +256,12 @@ async function listTableImg({title, rows, cols, empty, w, head, note}){   // not
     for(const tok of String(text||'').split(/(?<=\s)/)){ if(fits(line+tok)){ line+=tok; continue; } if(line.trim()){ out.push(line.trim()); line=''; }
       for(const ch of tok){ if(!fits(line+ch) && line){ out.push(line); line=ch; } else line+=ch; } }
     if(line.trim()) out.push(line.trim()); return out.length ? out : ['']; };
-  const subL=(t,w,al)=>wrapL(String(t||'').replace(/\s*\(/,' ('), w-(al==='c'?12:22), 17), SLH=20, subN=x=>Math.max(1, ...COLS.map(([,w,al,get])=>{ const v=get(x)||{}; return v.sub ? subL(v.sub, w, al).length : 1; }));   // 고객 담당자 줄이 칸보다 길면 「…」 대신 이름 / (전화번호) 두 줄로 (2026-12-16)
-  const LH=28, linesOf=x=>COLS.map(([,w,al,get])=>{ const v=get(x)||{}; return v.wrap ? wrapL(v.t, w-22, v.px||20, v.b) : null; });
+  //  (2026-12-16 운영팀 「담당자 이름도 절대 안 잘리게」) 어느 칸도 「…」 로 줄이지 않음 — 칸보다 길면 그 칸 안에서 줄을 바꿈(단체 이름 · 고객 담당자 · 담당 · 메뉴 모두) · 그 줄만 높아짐
   const NLH=26, noteL=x=>{ const t=note ? String(note(x)||'').trim() : ''; return t ? wrapL('비고  '+t, TW-28, 18) : []; }, noteH=x=>{ const n=noteL(x).length; return n ? n*NLH+12 : 0; };
-  const RH=56, RH2=80, HEAD=118, TH=52, FOOT=24, rh0=x=>Math.max(COLS.some(c=>(c[3](x)||{}).sub) ? RH2+(subN(x)-1)*SLH : RH, 28+Math.max(0, ...linesOf(x).map(l=>l ? l.length : 0))*LH), rh=x=>rh0(x)+noteH(x), body=rows.reduce((s,x)=>s+rh(x),0)||RH, H=HEAD+TH+body+FOOT;
+  const padOf=al=>al==='c'?12:22, SLH=20, LHo=px=>px+8;
+  const cellOf=(c,x)=>{ const [,w,al,get]=c, v=get(x)||{}, px=v.px||20, main=wrapL(v.t, w-padOf(al), px, v.b), sub=v.sub ? wrapL(String(v.sub).replace(/\s*\(/,' ('), w-padOf(al), 17) : [];
+    return { v, px, main, sub, h: main.length*LHo(px) + (sub.length ? 2+sub.length*SLH : 0) }; };
+  const RH=56, HEAD=118, TH=52, FOOT=24, rh0=x=>Math.max(RH, 26+Math.max(...COLS.map(c=>cellOf(c,x).h))), rh=x=>rh0(x)+noteH(x), body=rows.reduce((s,x)=>s+rh(x),0)||RH, H=HEAD+TH+body+FOOT;
   const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const ctx=cv.getContext('2d'); ctx.textBaseline='middle';
   ctx.fillStyle='#f5f3ee'; ctx.fillRect(0,0,W,H);
   ctx.fillStyle='#2b2a26'; ctx.font=f(32,1); ctx.fillText(title, PAD, 44);
@@ -271,10 +273,9 @@ async function listTableImg({title, rows, cols, empty, w, head, note}){   // not
   let y=ty+TH;
   rows.forEach((x,i)=>{ const cur=!!x.cur, RH=rh(x); ctx.fillStyle = cur ? '#ffe9b0' : i%2 ? '#faf8f3' : '#fff'; ctx.fillRect(tx,y,TW,RH); if(i){ ctx.fillStyle='#ebe7dd'; ctx.fillRect(tx,y,TW,1); }
     let cx=tx; const mid=y+rh0(x)/2, ink='#2b2a26';
-    COLS.forEach(([,w,al,get])=>{ const v=get(x)||{}, px=v.px||20, sl=v.sub ? subL(v.sub, w, al) : [], my=v.sub ? mid-13-(sl.length-1)*SLH/2 : mid; ctx.font=f(px, v.b); ctx.fillStyle = v.red ? '#b3412e' : ink;
-      if(v.wrap){ const L=wrapL(v.t, w-22, px, v.b); ctx.textAlign='left'; L.forEach((s,k)=>ctx.fillText(s, cx+14, mid-(L.length-1)*LH/2+k*LH)); }
-      else if(al==='c'){ ctx.textAlign='center'; ctx.fillText(cut(v.t, w-12, px, v.b), cx+w/2, my); } else { ctx.textAlign='left'; ctx.fillText(cut(v.t, w-22, px, v.b), cx+14, my); }
-      if(v.sub){ ctx.font=f(17); ctx.fillStyle = cur ? '#6b5a2e' : '#7a766b'; sl.forEach((s,k)=>ctx.fillText(s, al==='c'?cx+w/2:cx+14, my+29+k*SLH)); }
+    COLS.forEach(c=>{ const [,w,al]=c, C=cellOf(c,x), v=C.v, top=mid-C.h/2, tx0=al==='c'?cx+w/2:cx+14; ctx.textAlign=al==='c'?'center':'left';
+      ctx.font=f(C.px, v.b); ctx.fillStyle = v.red ? '#b3412e' : ink; C.main.forEach((s,k)=>ctx.fillText(s, tx0, top+LHo(C.px)/2+k*LHo(C.px)));
+      if(C.sub.length){ ctx.font=f(17); ctx.fillStyle = cur ? '#6b5a2e' : '#7a766b'; const sy=top+C.main.length*LHo(C.px)+2; C.sub.forEach((s,k)=>ctx.fillText(s, tx0, sy+SLH/2+k*SLH)); }
       cx+=w; });
     { const L=noteL(x); if(L.length){ const ny=y+rh0(x); ctx.textAlign='left'; ctx.font=f(18); ctx.fillStyle = cur ? '#6b5a2e' : '#4a4740'; L.forEach((s,k)=>ctx.fillText(s, tx+14, ny+NLH/2+k*NLH)); } }   // 그 줄 아래 비고 (줄임표 없이)
     y+=RH; });

@@ -232,7 +232,7 @@ function paintBook(){
   const c=bookCatNow, today=todayYmd(), past=$('#bookPast').checked;
   bkFillNames();   // 담당 이름 목록 (새 예약 · 담당이 생기면)
   const me=bkMe(), mine=$('#bookMine').checked && !!me;   // 내 담당만 보기 (2026-11-21)
-  const all=[...bookRows(true), ...manualRows()].filter(x=>x.cat===c).sort((a,b)=>(a.d+(a.tm||'99')).localeCompare(b.d+(b.tm||'99'))), list=all.filter(x=>(past || F.dated || x.d>=today) && (!mine || isMine(x, me)) && bkFindOk(F, x.d, bkHay(F, {org:x.org, staff:mbCtHay(x), what:[x.item,x.kind,x.place], note:x.note, rest:x.tm})));
+  const { all, list }=genVisible(c);
   bkFindPaint(list.length);
   $('#bookTitle').textContent = `${BOOK_CATS[c]} 예약 목록`; { const bs=$('#bookSum'); if(bs){ bs.textContent=''; bs.hidden=true; } }   // 건수 · 「단체 예약에서 자동 + 직접 추가」 문구는 없앰 (2026-11-21)
   $('#bookHead').innerHTML = bkHeadHTML(c);
@@ -242,6 +242,10 @@ function paintBook(){
   if(!list.length && gWaiting()) $('#bookBody').innerHTML=SY.skel('table', 6, {cols:8, label:'예약 목록을 불러오는 중'});   // 사본이 없고 처음 받는 중 (2026-11-27 · 로그인 없이 볼 때 등)
 }
 // 대관 · 도슨트 · 프로그램 · 음료쿠폰 한 줄 (tag = 모든 목록에서 찾을 때 내용 칸 앞의 목록 이름표 · 수정 단추의 data-bcat = 그 줄의 목록)
+// 대관 · 도슨트 · 프로그램 · 음료쿠폰 목록에 지금 보이는 줄 (찾기 · 지난 예약 · 내 담당만 그대로 · 화면 표와 이미지 출력이 같이 씀 · 2026-12-16)
+function genVisible(c){ const F=bkFind(), today=todayYmd(), past=$('#bookPast').checked, me=bkMe(), mine=$('#bookMine').checked && !!me;
+  const all=[...bookRows(true), ...manualRows()].filter(x=>x.cat===c).sort((a,b)=>(a.d+(a.tm||'99')).localeCompare(b.d+(b.tm||'99')));
+  return { all, list: all.filter(x=>(past || F.dated || x.d>=today) && (!mine || isMine(x, me)) && bkFindOk(F, x.d, bkHay(F, {org:x.org, staff:mbCtHay(x), what:[x.item,x.kind,x.place], note:x.note, rest:x.tm}))) }; }
 const bkWhat = x => x.cat==='rent' ? (x.place||'(장소 미정)') : x.cat==='docent' ? [x.kind, x.place].filter(Boolean).join(' · ') : (x.item||'');   // 내용 칸
 const bkGenRow = (x, today, tag) => bkRowHTML({src:x.manual?'m':'g', d:x.d, tm:(x.tm||(x.cat==='docent'?'(미정)':'')),   /* 2026-11-28: 시간 뒤의 「(1시간)」 은 안 보임 (운영팀 요청 · 대관 · 도슨트 · 프로그램 · 음료쿠폰 모두) */  org:x.org, n:x.ppl?x.ppl+(x.cat==='coupon'?'장':'명'):'', x:esc(bkWhat(x)), staff:x.staff, sub:x.ct||'', note:esc(x.note||'')},   /* sub = 업체 이름 아래 고객 담당자 「이름(전화번호)」 (2026-12-16 운영팀 · 몽몽마방과 같게 · 직접 추가한 줄은 자료가 없어 빈칸) */
       `r${x.d<today?' past':''}${rec.date && x.d===rec.date?' same':''}${!x.manual && x.me?' now':''}`, x.manual?` data-bkrow="${esc(x.id)}" data-bcat="${esc(x.cat)}" title="누르면 고치는 창이 뜹니다 (직접 추가한 예약 · 빼기도 그 창에서)"`:` data-bopen="${esc(x.id)}"${x.me?' title="지금 화면에서 열어 둔 예약 (저장 전 내용도 바로)"':''}`, '');   // 끝 열의 「단체예약」 이름표는 없앰 (2026-11-27 · 줄을 누르면 그 예약이 열리는 것은 그대로)
@@ -584,13 +588,19 @@ function bkShotCond(n){ const F=bkFind(), me=bkMe(), mine=$('#bookMine').checked
 //  단체 이름 아래 고객 담당자 「이름(전화번호)」 를 작은 둘째 줄로 · 지금 보이는 목록(찾기 · 지난 예약 그대로) · 결제(미정 빨강) · 담당(영업 담당) · 비고까지 · 폭 1280
 async function mbShotImg(){ const list=mbVisible(), title=$('#bookTitle').textContent||'몽몽마방 예약 목록';
   const r=await listTableImg({ title, rows:list, w:900, head:`사유원 예약 현황 · ${bkShotCond(list.length)}`, empty:'보이는 몽몽마방 예약이 없습니다', note:x=>x.note,
-    cols:[['일자',110,'c',x=>({t:dateLabel(x.d), red:isRedDay(x.d)})], ['시간',124,'c',x=>({t:x.t||'미정', red:!x.t})], ['단체',0,'l',x=>({t:x.n, px:21, b:1, sub:x.ct||''})], ['인원',64,'c',x=>({t:x.p ? x.p+'명' : '-'})], ['메뉴',150,'l',x=>({t:x.m||''})],
-      ['결제',76,'c',x=>({t:mbPayTxt(x.pay).replace(/ ?결제 ?/,'')||'', red:x.pay==='미정'})], ['담당',76,'c',x=>({t:x.staff||''})]] });   /* 비고는 열이 아니라 그 줄 아래 표 폭 가득 · 폭 900 (2026-12-16 운영팀 「추후과업처럼 · 카카오톡에서 한눈에」) */
+    cols:[['일자',110,'c',x=>({t:dateLabel(x.d), red:isRedDay(x.d)})], ['시간',124,'c',x=>({t:x.t||'미정', red:!x.t})], ['단체',0,'l',x=>({t:x.n, px:21, b:1, sub:x.ct||''})], ['인원',64,'c',x=>({t:x.p ? x.p+'명' : '-'})], ['메뉴',140,'l',x=>({t:x.m||''})],
+      ['결제',72,'c',x=>({t:mbPayTxt(x.pay).replace(/ ?결제 ?/,'')||'', red:x.pay==='미정'})], ['담당',100,'c',x=>({t:x.staff||''})]] });   /* 비고는 열이 아니라 그 줄 아래 표 폭 가득 · 폭 900 (2026-12-16 운영팀 「추후과업처럼 · 카카오톡에서 한눈에」) */
   return { ...r, title, name:`예약현황_몽몽마방_${todayYmd().replace(/-/g,'')}.png` }; }
+// 대관 · 도슨트 · 프로그램 · 음료쿠폰 이미지 출력도 몽몽마방과 같게 (2026-12-16 운영팀): 폭 900 · 단체 아래 고객 담당자 · 비고는 그 줄 아래 표 폭 가득 · 어느 칸도 줄이지 않음
+async function genShotImg(c){ const list=genVisible(c).list, title=$('#bookTitle').textContent||`${BOOK_CATS[c]} 예약 목록`;
+  const r=await listTableImg({ title, rows:list, w:900, head:`사유원 예약 현황 · ${bkShotCond(list.length)}`, empty:`보이는 ${BOOK_CATS[c]} 예약이 없습니다`, note:x=>x.note,
+    cols:[['일자',110,'c',x=>({t:dateLabel(x.d), red:isRedDay(x.d)})], ['시간',124,'c',x=>({t:x.tm||(c==='docent'?'미정':'-')})], ['단체',0,'l',x=>({t:x.org, px:21, b:1, sub:x.ct||''})],
+      ['인원',64,'c',x=>({t:x.ppl ? x.ppl+(c==='coupon'?'장':'명') : '-'})], [BK_CONTENT[c]||'내용',170,'l',x=>({t:bkWhat(x)})], ['담당',110,'c',x=>({t:x.staff||''})]] });
+  return { ...r, title, name:`예약현황_${BOOK_CATS[c]}_${todayYmd().replace(/-/g,'')}.png` }; }
 async function bookShot(){
   if(document.querySelector('#bookModal .book-pane:not([hidden]) [aria-busy]')){ toast('예약 목록을 불러오는 중입니다. 잠시 뒤에 눌러 주세요.'); return; }
   const btn=$('#bookShot')||{}; btn.disabled=true;
-  try{ const r=await ($('#bookAll').hidden && bookCatNow==='mb' ? mbShotImg() : bkShotImg()); if(!r.blob){ toast('이미지를 만들지 못했습니다.'); return; }
+  try{ const r=await (!$('#bookAll').hidden ? bkShotImg() : bookCatNow==='mb' ? mbShotImg() : genShotImg(bookCatNow)); if(!r.blob){ toast('이미지를 만들지 못했습니다.'); return; }
     if(await bkSave([new File([r.blob], r.name, {type:'image/png'})], r.title)) toast(r.n ? `${r.title} ${r.n}건을 표 이미지로 저장했습니다.` : '보이는 예약이 없습니다 (빈 표를 저장했습니다).', 3000); }
   finally{ btn.disabled=false; }
 }
