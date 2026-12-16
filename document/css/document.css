@@ -257,8 +257,10 @@ header.top{display:flex; align-items:flex-end; justify-content:space-between; ga
 /* 2026-12-16: 머리줄 「+ 새 문서」 = 흰 바탕 · 외부용 「품목과 상관없이 직접 작성」 = 옅은 초록 바탕 · 문서 장수는 외부용에서만 */
 .sys-hd .hb.newdoc{background:var(--white); border-color:var(--white); color:var(--pine); font-weight:700}
 .sys-hd .hb.newdoc:hover{background:var(--card)}
-.btn.freego{width:100%; margin-top:12px; background:var(--pine-soft); border-color:var(--green-86); color:var(--pine); font-weight:700}
+.btn.freego{width:100%; margin-bottom:14px; background:var(--pine-soft); border-color:var(--green-86); color:var(--pine); font-weight:700}
 .btn.freego:hover{background:var(--green-88)}
+.btn.freego.on{background:var(--amber-soft); border-color:var(--amber); color:var(--amber)}   /* 직접 작성 중 (2026-12-16) */
+.btn.freego.on:hover{background:var(--amber-soft); filter:brightness(.97)}
 .seg button:disabled{background:var(--card-2); color:var(--muted); cursor:not-allowed; font-weight:500}
 .rowcard.freecard .tag.disc{background:var(--amber-soft); color:var(--amber)}
 .histtable{min-width:1140px}

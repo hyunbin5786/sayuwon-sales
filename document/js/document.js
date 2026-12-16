@@ -1384,7 +1384,7 @@
         '</div>' +
         '<div class="col right">' +
           '<div>발     신 : <span class="sendname">' + esc(c.name) +
-            '<img class="seal" alt="" src="' + SEAL[form] + '"></span></div>' +
+            (state.noSeal ? '' : '<img class="seal" alt="" src="' + SEAL[form] + '">') + '</span></div>' +   // 직인 미입력이면 그리지 않음 → PDF · 엑셀에도 없음 (2026-12-16)
           '<div>담     당 : ' + esc(state.sender) + '</div>' +
           '<div>발 행 일 : ' + esc(fmtDate(issueDate(), true)) + '</div>' +
         '</div>' +
@@ -1547,13 +1547,7 @@
     if(!freeOn()){ el.hidden = true; el.innerHTML = ""; return; }
     el.hidden = false;
     el.innerHTML = '<span class="freetag">외부용 직접 작성</span><span class="freewhy">' + esc(state.freeDoc.why || "") + '</span>' +
-      '<button class="btn sm" type="button" id="free-edit">사유 고치기</button>' +
-      '<button class="btn sm" type="button" id="free-off">품목 바꾸기로 돌아가기</button>';
-    document.getElementById("free-off").onclick = function(){
-      if(!confirm("직접 적은 외부용 줄을 지우고 「외부용 품목 바꾸기」 로 돌아갈까요?")) return;
-      delete state.freeDoc; delete state.fakeFree;
-      renderFakePanel(); renderDoc();
-    };
+      '<button class="btn sm" type="button" id="free-edit">사유 고치기</button>';   // 원래대로 돌아가기는 외부용 칸 맨 위 단추 하나로 (2026-12-16)
     document.getElementById("free-edit").onclick = function(){
       askReason({ title: "품목과 상관없이 직접 작성", what: freeWhat(), ok: "저장", prefill: state.freeDoc.why }).then(function(why){
         if(why !== null){ state.freeDoc.why = why; renderDoc(); }
@@ -2695,6 +2689,8 @@
     document.getElementById("l-stmtdate").textContent = both ? "거래명세서 발행일" : "발행일";
     qd.value = state.quoteDate;
     sd.value = state.stmtDate || todayISO();
+    var se = document.getElementById("m-seal").querySelectorAll("button");   // 직인 입력 / 미입력 (2026-12-16 · 기본 입력)
+    for(var j=0;j<se.length;j++) se[j].classList.toggle("on", se[j].getAttribute("data-v") === (state.noSeal ? "off" : "on"));
     paintFreeBtns();
     var sb = document.getElementById("m-split").querySelectorAll("button");   // 한 장 / 여러 장으로 나누기 (2026-12-15)
     for(var k=0;k<sb.length;k++){ sb[k].classList.toggle("on", sb[k].getAttribute("data-v") === (splitOn() ? "many" : "one")); sb[k].disabled = state.docUse !== "fake"; }   // 문서 장수는 외부용에서만 (2026-12-16)
@@ -2734,6 +2730,11 @@
     var v = e.target.getAttribute && e.target.getAttribute("data-v"); if(v === "fake" && state.docUse !== "fake") editTab = "fake";
   }, true);   // 내부용 + 외부용을 고르면 외부용 탭부터
   bindMode("m-use", "docUse");
+  document.getElementById("m-seal").addEventListener("click", function(e){   // 직인: 「미입력」 이면 state.noSeal = true (예전 발급 · 새 문서 = 입력)
+    var v = e.target.getAttribute && e.target.getAttribute("data-v"); if(!v) return;
+    if(v === "off") state.noSeal = true; else delete state.noSeal;
+    paintModes(); renderDoc();
+  });
   document.getElementById("m-split").addEventListener("click", function(e){
     var v = e.target.getAttribute && e.target.getAttribute("data-v"); if(!v) return;
     if(state.docUse !== "fake") return;
@@ -2883,9 +2884,18 @@
   document.getElementById("start-blank").addEventListener("click", startBlank);
   // 품목과 상관없이 직접 작성 (2026-12-15 운영팀): 단체 화면에서 연 예약의 문서로 치되 품목은 자유롭게 · 누르자마자 사유(꼭) → 수신 · 담당 · 이용일 · 발신만 이어받은 빈 문서
   // 2026-12-16: 단체 화면에서 열면 시작 창을 건너뛰므로(예약 → 바로 문서 · 이미 발급 → 발급 내역) 같은 단추를 출력 칸(「새로 작성」 옆) · 발급 내역 창에도 둠
-  // 「품목과 상관없이 직접 작성」 = 외부용만 (2026-12-16 운영팀 「내부용은 우리꺼 그대로 유지 · 외부용이 바뀌어야」): 외부용 탭 맨 아래 단추 하나 · 단체 화면에서 연 예약일 때만
+  // 「품목과 상관없이 직접 작성」 = 외부용만 (2026-12-16 운영팀 「내부용은 우리꺼 그대로 유지 · 외부용이 바뀌어야」)
+  // 2026-12-16 저녁 운영팀 「안 뜨기도 한다 · 외부용을 누르면 늘 그 아래 · 다시 누르면 원래대로」: 외부용 칸 맨 위에 늘 (예전: 칸 맨 아래 · 단체 화면에서 연 예약일 때만 · 켜면 사라짐)
+  //   켜고 끄는 단추 — 켜져 있으면 「직접 작성 중 · 누르면 원래대로」 · 끄면 직접 적은 줄 · 사유를 지우고 「외부용 품목 바꾸기」 그대로(바꾼 품목 · 수량 · 할인율은 직접 작성 동안 그대로 남아 있음)
   function paintFreeBtns(){
-    document.getElementById("free-go").hidden = !(intakeLink && intakeLink.recId) || state.docUse !== "fake" || freeOn();
+    var b = document.getElementById("free-go"), on = freeOn();
+    b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.textContent = on ? "직접 작성 중 · 누르면 원래대로" : "품목과 상관없이 직접 작성";
+  }
+  function stopFree(){
+    if(!confirm("직접 적은 외부용 줄과 사유를 지우고 원래대로(외부용 품목 바꾸기) 돌아갈까요?")) return;
+    delete state.freeDoc; delete state.fakeFree;
+    renderFakePanel(); renderDoc();
   }
   // 누르면 사유 → 지금 외부용 문서의 줄(바꾼 품목 · 할인 줄 · 여러 장이면 문서마다)을 그대로 옮겨 놓고 직접 고침 · 내부용은 그대로
   function startFree(){
@@ -2908,7 +2918,7 @@
       renderFakePanel(); renderDoc();
     });
   }
-  document.getElementById("free-go").addEventListener("click", startFree);
+  document.getElementById("free-go").addEventListener("click", function(){ if(freeOn()) stopFree(); else startFree(); });
   document.getElementById("start-close").addEventListener("click", function(){
     if(!hasWork()) editMode = "create", setEditOpen(true);   // 아무것도 고르지 않고 닫으면 직접 생성
     closeStart();
@@ -3387,6 +3397,7 @@
     state.docType = crossDoc || old.docType || (h.doc === "거래명세서" ? "statement" : "quote");   // crossDoc: 아직 안 낸 다른 종류로 만드는 중 (2026-11-26)
     if(old.footnote) state.footnote = old.footnote;
     if(old.gapNote) state.gapNote = old.gapNote;
+    if(old.noSeal) state.noSeal = true;   // 직인 미입력 이어받기 (2026-12-16)
     if(f.client) state.client = f.client;
     state.clientMgr = f.clientMgr || old.clientMgr || "";
     if(f.sender){ state.sender = f.sender; } else if(old.sender) state.sender = old.sender;
