@@ -1826,7 +1826,7 @@
       for(var i=0; i<types.length && ok; i++){ state.docType = types[i]; paintModes(); renderDoc(); ok = await makeOutputOne(i < types.length - 1); }
     } finally { bothRun = ""; }
     state.docType = "quote"; paintModes(); renderDoc();
-    if(ok){ lastBoth = true; outSig = JSON.stringify(state); if(mailAfter) openMail(); status(mailAfter ? "견적서와 거래명세서를 메일에 붙일 파일로 만들었습니다." : "견적서와 거래명세서를 모두 저장했습니다.", "ok"); if(elMail && !elMail.hidden) mailFill(); }
+    if(ok){ lastBoth = true; outSig = JSON.stringify(state); if(mailAfter) openMail(); status(""); if(elMail && !elMail.hidden) mailFill(); }
   }
   async function makeOutputOne(quiet){
     if(busy) return false;
@@ -1915,8 +1915,8 @@
       if(!mailAfter){
         for(var si=0; si<variants.length; si++) await browserDownloads.save({ filename: variants[si].name, data: variants[si].blob });
         await browserDownloads.save({ filename: xlsxName, data: new Blob([buf]) });
-        status("저장했습니다 · " + variants.map(function(v){ return v.name; }).concat([xlsxName]).join(" · "), "ok");
-      } else status("메일에 붙일 파일을 만들었습니다 · " + variants.map(function(v){ return v.name; }).join(" · "), "ok");
+        status("");   // 「저장했습니다 · 파일 이름」 줄은 보이지 않게 (2026-12-16 운영팀 · 실패 알림만 이 자리에)
+      } else status("");
       // 메일 첨부로 기억 (2026-12-12): 출력한 PDF 모두 — 내부용 + 외부용이면 둘 다 (운영팀: 고객에게 둘 다 감 · 본문에 두 파일의 뜻을 적음 · mailFill)
       variants.forEach(function(v){ mailFiles.push({ name: v.name, blob: v.blob }); }); if(fake) mailFake = true;
       noteIntakeIssued();   // 단체 화면 과업 「생성」 체크 (파일은 드라이브에 올리지 않음, 2026-11-21)

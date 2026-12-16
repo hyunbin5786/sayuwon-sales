@@ -19,9 +19,9 @@ header.top{display:flex; align-items:flex-end; justify-content:space-between; ga
 .sys-crumb::before{content:"›"; margin:0 10px 0 2px; opacity:.55; font-weight:400}
 .sys-hd .hb{border:1px solid var(--white-a40); background:var(--white-a10); color:var(--bg); border-radius:var(--r-7); padding:4px 12px; font:500 var(--fs-13) "Noto Sans KR",system-ui,sans-serif; cursor:pointer}
 .sys-hd .hb:hover{background:var(--white-a20)}
-.sys-hd #open-history{margin-left:auto}   /* 발급 내역 · 품목 관리는 오른쪽 끝, 글자 크기 버튼 바로 왼쪽 (2026-11-30) */
-.sys-hd #open-history ~ .fz-wrap{margin-left:0 !important}
-@media (max-width:700px){ .sys-hd #open-history{margin-left:0} }   /* 휴대폰: 예전대로 (글자 크기 버튼이 없고 줄이 바뀌므로) */
+.sys-hd #reset{margin-left:auto}   /* 새 문서 · 발급 내역 · 품목 관리는 오른쪽 끝, 글자 크기 버튼 바로 왼쪽 (2026-11-30 · 새 문서는 발급 내역 바로 왼쪽 2026-12-16) */
+.sys-hd #reset ~ .fz-wrap{margin-left:0 !important}
+@media (max-width:700px){ .sys-hd #reset{margin-left:0} }   /* 휴대폰: 예전대로 (글자 크기 버튼이 없고 줄이 바뀌므로) */
 .sys-hd .kobtn.on{background:var(--white-a90); color:var(--pine); border-color:var(--white)}
 .sys-me{font-size:var(--fs-13); white-space:nowrap}
 .brand{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap}
