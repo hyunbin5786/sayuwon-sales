@@ -639,7 +639,14 @@ const SY_TEAM = (function(){
     document.addEventListener('sy-menucfg', ()=>document.querySelectorAll('.whopick[data-wteam]').forEach(b=>SY.whoTeam(b)));   // 메뉴의 볼 수 있는 팀이 바뀌면 담당 단추도
     if(document.body) check(); else document.addEventListener('DOMContentLoaded', check);
   }
-  return Object.freeze({ID, EXEMPT, list, of, set, isLead, setLead, isAdmin, setAdmin, admin, pageKey, need, ok, known, check, pool, mine, take:fromItems});   // take([teamdb 줄]) = 이 창에서 방금 저장한 팀 자료로 내 팀을 바로 맞춤
+  //  관리자 계정(admin)에서는 「나의 할일」 이 없다 (2026-12-16 운영팀 「admin 으로 로그인한 사람은 자신이 말한 내용을 간략하게 처리하고 다시 자신의 본 계정으로 돌아가야 하니까」)
+  //   noMy() = 로그인한 계정이 관리자 계정인가(본인을 확인한 사람이 있어도 · 팀 자료를 아직 못 받았으면 이 브라우저가 기억한 관리자 이름 sy_admins 로)
+  //   → <html class="sy-nomy"> : 머리줄 · ☰ 메뉴의 나의 할일 단추 · 과업 수 · 나의 할일 창 · 첫 화면 「오늘까지」 칸을 숨김(css/menu.css · css/portal.css) · 나의 할일 창 열기 · 과업 알림 창은 js 가 막음(js/menu.js · SY_ALERT.show · js/group/14-task-sim.js · 15-lock-popups.js)
+  const noMy = () => { const a=SY.acct(); return !!a && (admin() || isAdmin(null, a)); };
+  const nomyPaint = () => { try{ document.documentElement.classList.toggle('sy-nomy', noMy()); }catch(_){} };
+  nomyPaint(); document.addEventListener('sy-teams', nomyPaint); document.addEventListener('sy-teamdata', nomyPaint);
+  window.addEventListener('storage', e=>{ if(!e.key || e.key===KEY || e.key==='sy_user' || e.key==='sy_admins') nomyPaint(); });
+  return Object.freeze({ID, EXEMPT, list, of, set, isLead, setLead, isAdmin, setAdmin, admin, noMy, pageKey, need, ok, known, check, pool, mine, take:fromItems});   // take([teamdb 줄]) = 이 창에서 방금 저장한 팀 자료로 내 팀을 바로 맞춤
 })();
 
 // ===== 관리자 접속 확인 · 관리자 접속 기록 (2026-12-08 운영팀 「관리자로 로그인하면 팝업으로 실제 로그인한 사람의 이름 · 연락처 · 이유를 적게 · 이것을 볼 수 있는 메뉴도」) =====
@@ -1101,6 +1108,7 @@ const SY_ALERT = (function(){
     if(typeof T.openMyPop==='function'){ T.openMyPop('group.html?alert=1'+(q||'')); return true; }
     if(fallback){ fallback(); return true; } }catch(_){} return false; };
   const show = (fallback, count, key, text, q) => {   // q = 알림 창 주소에 덧붙임 (2026-12-02 · 시각 알림은 '&only=그 과업들' — 그 과업만 보임)
+    if(typeof SY_TEAM!=='undefined' && SY_TEAM.noMy()) return;   // 관리자 계정에서는 과업 알림 창을 띄우지 않음 — 나의 할일이 없음 (2026-12-16)
     if(mobile()){ const k=key||keyNow(); if(!k || seen(k)) return;
       try{ const D=topWin().document; if(D.readyState==='loading'){ if(!domWait){ domWait=true; D.addEventListener('DOMContentLoaded', ()=>{ domWait=false; show(fallback, count, key, text, q); }, {once:true}); } return; } }catch(_){}   // 창 틀(js/menu.js)은 화면 맨 끝에 읽힘 — 다 읽은 뒤에
       if(inPage(fallback, q)) mark(k); return; }
@@ -1158,7 +1166,7 @@ const SY_ALERT = (function(){
   const DAY_LS='sy_popbar_day', today=()=>{ const d=new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; };
   //  2026-12-04 운영팀 「이 안내는 PC 에서만 · 휴대폰은 팝업이 아니라 화면 안 모달」: 휴대폰(SY_ALERT.mobile — 과업 알림을 모달로 띄우는 것과 같은 판단) · 좁은 창(폭 700 아래 = 휴대폰 모양)이면 안내도 · 팝업 검사(창을 열어 봄)도 안 함
   const place = () => { try{ return window.top===window && !/[?&](alert|book|embed|engine)=/.test(location.search) && !/\/document\/request\.html$/.test(location.pathname) && !SY_ALERT.mobile() && innerWidth>=700; }catch(_){ return false; } };
-  const want = () => { try{ return place() && !!SY.user() && SY_ALERT.popState()==='no' && localStorage.getItem(DAY_LS)!==today(); }catch(_){ return false; } };
+  const want = () => { try{ return place() && !!SY.user() && !SY_TEAM.noMy() && SY_ALERT.popState()==='no' && localStorage.getItem(DAY_LS)!==today(); }catch(_){ return false; } };
   let bar=null;
   const hide = () => { if(bar){ bar.remove(); bar=null; } };
   const paint = () => { if(!want()){ hide(); return; }
@@ -1172,9 +1180,9 @@ const SY_ALERT = (function(){
     SY_ALERT.guide(); });
   const start = () => { if(!place()) return;
     paint(); setInterval(paint, 30000);   // 같은 탭에서 로그인 · 로그아웃해도
-    addEventListener('sy-popup', paint);
+    addEventListener('sy-popup', paint); document.addEventListener('sy-teams', paint); document.addEventListener('sy-teamdata', paint);   // 관리자 계정(SY_TEAM.noMy)은 과업 알림이 없어 이 안내도 없음 (2026-12-16)
     addEventListener('storage', e=>{ if(e.key==null || /sy_user|sy_popup_ok|sy_popbar_day/.test(e.key)) paint(); });   // 다른 탭에서 재거나 로그인 · ×
-    let n=0; const t=setInterval(()=>{ n++; if(n>60){ clearInterval(t); return; } if(!SY.user() || SY_ALERT.popState()==='yes'){ if(SY_ALERT.popState()==='yes') clearInterval(t); return; }   // 로그인하면 · 아직 모르거나 막혀 있으면 한 번 재어 봄
+    let n=0; const t=setInterval(()=>{ n++; if(n>60){ clearInterval(t); return; } if(!SY.user() || SY_TEAM.noMy() || SY_ALERT.popState()==='yes'){ if(SY_ALERT.popState()==='yes') clearInterval(t); return; }   // 로그인하면 · 아직 모르거나 막혀 있으면 한 번 재어 봄
       if(document.hidden || !place()) return; const r=SY_ALERT.popCheck(); if(r!=null){ clearInterval(t); paint(); } }, 2000); };
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', ()=>setTimeout(start, 1500)); else setTimeout(start, 1500);
 })();

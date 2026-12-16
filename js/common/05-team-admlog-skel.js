@@ -75,7 +75,14 @@ const SY_TEAM = (function(){
     document.addEventListener('sy-menucfg', ()=>document.querySelectorAll('.whopick[data-wteam]').forEach(b=>SY.whoTeam(b)));   // 메뉴의 볼 수 있는 팀이 바뀌면 담당 단추도
     if(document.body) check(); else document.addEventListener('DOMContentLoaded', check);
   }
-  return Object.freeze({ID, EXEMPT, list, of, set, isLead, setLead, isAdmin, setAdmin, admin, pageKey, need, ok, known, check, pool, mine, take:fromItems});   // take([teamdb 줄]) = 이 창에서 방금 저장한 팀 자료로 내 팀을 바로 맞춤
+  //  관리자 계정(admin)에서는 「나의 할일」 이 없다 (2026-12-16 운영팀 「admin 으로 로그인한 사람은 자신이 말한 내용을 간략하게 처리하고 다시 자신의 본 계정으로 돌아가야 하니까」)
+  //   noMy() = 로그인한 계정이 관리자 계정인가(본인을 확인한 사람이 있어도 · 팀 자료를 아직 못 받았으면 이 브라우저가 기억한 관리자 이름 sy_admins 로)
+  //   → <html class="sy-nomy"> : 머리줄 · ☰ 메뉴의 나의 할일 단추 · 과업 수 · 나의 할일 창 · 첫 화면 「오늘까지」 칸을 숨김(css/menu.css · css/portal.css) · 나의 할일 창 열기 · 과업 알림 창은 js 가 막음(js/menu.js · SY_ALERT.show · js/group/14-task-sim.js · 15-lock-popups.js)
+  const noMy = () => { const a=SY.acct(); return !!a && (admin() || isAdmin(null, a)); };
+  const nomyPaint = () => { try{ document.documentElement.classList.toggle('sy-nomy', noMy()); }catch(_){} };
+  nomyPaint(); document.addEventListener('sy-teams', nomyPaint); document.addEventListener('sy-teamdata', nomyPaint);
+  window.addEventListener('storage', e=>{ if(!e.key || e.key===KEY || e.key==='sy_user' || e.key==='sy_admins') nomyPaint(); });
+  return Object.freeze({ID, EXEMPT, list, of, set, isLead, setLead, isAdmin, setAdmin, admin, noMy, pageKey, need, ok, known, check, pool, mine, take:fromItems});   // take([teamdb 줄]) = 이 창에서 방금 저장한 팀 자료로 내 팀을 바로 맞춤
 })();
 
 // ===== 관리자 접속 확인 · 관리자 접속 기록 (2026-12-08 운영팀 「관리자로 로그인하면 팝업으로 실제 로그인한 사람의 이름 · 연락처 · 이유를 적게 · 이것을 볼 수 있는 메뉴도」) =====

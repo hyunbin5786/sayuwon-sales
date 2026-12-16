@@ -48,7 +48,8 @@ window.syMyPop = (function(){
       if(!document.querySelector('link[href*="mypop.css"]')){ const l=document.createElement('link'); l.rel='stylesheet'; l.href=base+'css/mypop.css?v='+VER; document.head.appendChild(l); }
       pop=document.createElement('div'); pop.className='mypop'; pop.hidden=true; pop.innerHTML='<div class="box"><iframe title="나의 할일"></iframe></div>'; document.body.appendChild(pop); }
     const fr=pop.querySelector('iframe'), close=()=>{ pop.hidden=true; fr.src='about:blank'; };
-    window.openMyPop = path => { fr.src=base+(typeof path==='string' && path ? path : 'group.html?my=1&embed=1')+'&t='+Date.now(); fr.title = /[?&]alert=1/.test(path||'') ? '과업 알림' : '나의 할일'; pop.hidden=false; };   // 어디서든 메인부터 (2026-11-19) · path = 휴대폰 과업 알림(group.html?alert=1 · 2026-12-04 SY_ALERT.show)
+    window.openMyPop = path => { if(typeof SY_TEAM!=='undefined' && SY_TEAM.noMy()) return;   // 관리자 계정에서는 나의 할일 · 과업 알림 창을 열지 않음 (2026-12-16 · SY_TEAM.noMy)
+      fr.src=base+(typeof path==='string' && path ? path : 'group.html?my=1&embed=1')+'&t='+Date.now(); fr.title = /[?&]alert=1/.test(path||'') ? '과업 알림' : '나의 할일'; pop.hidden=false; };   // 어디서든 메인부터 (2026-11-19) · path = 휴대폰 과업 알림(group.html?alert=1 · 2026-12-04 SY_ALERT.show)
     window.myPopOpen = () => !pop.hidden;
     window.addEventListener('message', e=>{ if(!e.data || e.data.type!=='sy-my' || e.source!==fr.contentWindow) return; if(e.data.ev==='close') close();
       if(e.data.ev==='go' && e.data.url==='index.html#att' && window.syAtt){ close(); window.syAtt.open(); return; }   // 근태 (2026-12-01): 이 화면에서 근태 창
@@ -367,7 +368,7 @@ const im=e.target.closest('.man-body img'); if(im){ const z=document.createEleme
         if(![...document.querySelectorAll('iframe')].some(f=>f.contentWindow===e.source && /[?&]engine=1/.test(f.getAttribute('src')||''))) return;   // 계산 창이 보낸 것만
         n=+d.n; paint(); });
       if(!document.getElementById('dashEngine')){   // 첫 화면이 아닌 화면: 계산 창 하나 (화면이 다 그려진 뒤 · 개인고객 화면 startMyEngine 과 같은 방식)
-        const go = () => { if(document.querySelector('iframe[src*="engine=1"]')) return; const f=document.createElement('iframe'); f.hidden=true; f.style.display='none'; f.title='과업 계산'; f.setAttribute('aria-hidden','true'); f.tabIndex=-1;
+        const go = () => { if(document.querySelector('iframe[src*="engine=1"]') || (typeof SY_TEAM!=='undefined' && SY_TEAM.noMy())) return;   /* 관리자 계정은 과업 수를 세지 않음 (나의 할일 없음 · 2026-12-16) */ const f=document.createElement('iframe'); f.hidden=true; f.style.display='none'; f.title='과업 계산'; f.setAttribute('aria-hidden','true'); f.tabIndex=-1;
           f.src=base+'group.html?my=1&embed=1&engine=1&t='+Date.now(); document.body.appendChild(f); };
         if(document.readyState==='complete') setTimeout(go, 1500); else window.addEventListener('load', ()=>setTimeout(go, 1500)); }
     }
