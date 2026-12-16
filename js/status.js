@@ -65,6 +65,12 @@
     if(!date) throw new Error('엑셀에서 날짜를 찾지 못했습니다.');
     return {date, rows};
   }
+  // ---------- 품목관리 구분 (2026-12-16 운영팀 「관람 · 관람+식사 구분만」): 관람(view) · 관람+식사(package) 인 상품만 셈 (굿즈 · 식사 · 음료쿠폰 등은 뺌) ----------
+  //  품목관리에 없는 이름은 세지 않고 그 날짜에 「품목관리에 없는 상품」 으로 보임 · 읽는 법은 공통 SY_KIND (js/common/13-cat-kind.js · 다음날 준비 prep.html 도 같이 씀)
+  //  엑셀을 넣을 때마다 새로 읽음 → 품목관리를 고치면 다음에 넣을 때 반영
+  const kindOf = p => SY_KIND.ready() ? SY_KIND.of(p) : 'view';   // 품목 목록을 못 읽었으면(드묾) 예전처럼 모두 셈
+  const counted = k => k==='view' || k==='package';
+  window.syStatusKind = async p => { await SY_KIND.load(); return kindOf(p); };   // 전 화면 자동 점검(tools/smoke-list.json)이 구분을 확인하는 곳
   // 상품 → 구분
   const ORDER=['오전입장','오후입장','사담 런치 1부','사담 런치 2부','사담 디너','몽몽마방 사유의 밥상'];
   // 방문자내역의 상품 이름이 「네이버 …」로 시작하면 네이버 예약 (2026-11-26 · 예: 「네이버 평일 관람(09:00~18:00)」) → 구분은 같은 줄, 인원은 「네이버」 칸
@@ -79,20 +85,21 @@
   }
   function buildDay(v){
     // 2026-11-19: 단체예약 등 다른 기록과 연결하지 않고 엑셀 표 그대로 — 단체 = 할인 「단체관람」이거나 10명 이상, 이름 = 엑셀 성명 그대로
-    const map={};
+    const map={}, miss=[];
     const row = c => map[c] ||= {cat:c, home:0, naver:0, groups:[]};
     v.rows.forEach(x=>{
       const ppl = x.items.reduce((a,it)=>a+(+it.n||0),0);
       const isGroup = /단체관람/.test(x.disc) || ppl>=10;
       const gName = String(x.name||'').trim();
-      x.items.forEach(it=>{ const c=catOf(it.p); if(!c || !it.n) return; const r=row(c); r[NV_RE.test(it.p)?'naver':'home']+=it.n; if(isGroup) r.groups.push(`${gName} ${it.n}명`); });   // 「네이버 …」 상품은 네이버 칸 (2026-11-26)
+      x.items.forEach(it=>{ if(!it.n) return; const k=kindOf(it.p); if(k===undefined){ if(!miss.includes(it.p)) miss.push(it.p); return; } if(!counted(k)) return;   // 관람 · 관람+식사만 (2026-12-16)
+        const c=catOf(it.p); if(!c) return; const r=row(c); r[NV_RE.test(it.p)?'naver':'home']+=it.n; if(isGroup) r.groups.push(`${gName} ${it.n}명`); });   // 「네이버 …」 상품은 네이버 칸 (2026-11-26)
     });
     ORDER.forEach(c=>{ if(c==='오전입장' || c==='오후입장') row(c); });   // 입장은 0명이어도 줄
     const rows=Object.values(map).sort((a,b)=>{ const ia=ORDER.indexOf(a.cat), ib=ORDER.indexOf(b.cat); return (ia<0?99:ia)-(ib<0?99:ib) || a.cat.localeCompare(b.cat,'ko'); })
       .filter(r=>r.home>0 || r.naver>0 || ORDER.slice(0,2).includes(r.cat)).map(r=>({cat:r.cat, home:r.home, naver:r.naver, groups:r.groups.join('\n')}));
     // nvx = 방문자내역에서 센 네이버 인원 (날짜 아래 요약 글에 씀). 예전에 넣어 둔 네이버 엑셀 · 직접 입력 값을 입힐지는 readFiles 가 정함 (나중에 넣은 것이 이김)
     const nvAll=rows.reduce((a,r)=>a+r.naver,0), nvOf=c=>(rows.find(r=>r.cat===c)||{}).naver||0;
-    return {date:v.date, rows, nvx: nvAll ? {am:nvOf('오전입장'), pm:nvOf('오후입장'), all:nvAll} : null};
+    return {date:v.date, rows, nvx: nvAll ? {am:nvOf('오전입장'), pm:nvOf('오후입장'), all:nvAll} : null, miss};
   }
   // ---------- 네이버 예약자관리 엑셀 (2026-11-19): 날짜마다 오전 · 오후 인원 → 그 날짜의 오전입장 · 오후입장 줄 「네이버」 칸 ----------
   st.naver ||= {};   // { 'YYYY-MM-DD': {am, pm, n, full, partial, check:[]} } · 방문자내역을 나중에 넣어도 들어감
@@ -186,6 +193,7 @@
   async function readFiles(files){
     if(window.syDaily && files && files.length) syDaily.mark('status', '엑셀 넣음');   // 하루 한 번 작업 기록 (2026-11-24 · js/dailyguard.js)
     $('#fileErr').textContent=''; const got=[], errs=[], nvGot=[], skip=[], newDays=[]; let nvFail='';   // nvFail: 네이버 엑셀을 못 읽은 이유 → 직접 입력 팝업
+    await SY_KIND.load();   // 품목관리 구분을 넣을 때마다 새로 (2026-12-16)
     for(const f of files){
       try{ const buf=await f.arrayBuffer(), h=new Uint8Array(buf.slice(0,4));
         if(isNaverFile(h)){
@@ -255,6 +263,7 @@
     return st.days.map((d,di)=>{ const home=sum(d,'home'), nav=sum(d,'naver');
       return `<div class="ed-day" data-di="${di}"><div class="ed-h"><b>${esc(dLab(d.date))}</b><span class="hint">홈페이지 ${home} · 네이버 ${nav} · 합계 ${home+nav}명</span><span class="sp"></span><button type="button" class="btn sm" data-addrow="${di}">＋ 줄 추가</button><button type="button" class="btn sm" data-delday="${di}">이 날짜 빼기</button></div>`
         + naverSum(d.date)
+        + ((d.miss||[]).length ? `<p class="nv-sum"><span class="warn">⚠ 품목관리에 없는 상품 ${d.miss.length}개: ${d.miss.map(esc).join(' · ')}</span></p>` : '')
         + `<table class="ed-t"><thead><tr><th>구분</th><th>홈페이지</th><th>네이버</th><th>인원</th><th>단체 예약 포함 (한 줄에 하나)</th><th></th></tr></thead><tbody>`
         + d.rows.map((r,ri)=>`<tr><td><input data-f="${di}|${ri}|cat" data-ime="ko" value="${esc(r.cat)}"></td><td><input class="n" inputmode="numeric" data-f="${di}|${ri}|home" value="${+r.home||0}"></td><td><input class="n nv" inputmode="numeric" data-f="${di}|${ri}|naver" value="${+r.naver||0}"></td><td class="tot">${(+r.home||0)+(+r.naver||0)}명</td><td><textarea data-f="${di}|${ri}|groups" data-ime="ko" rows="1">${esc(r.groups||'')}</textarea></td><td><button type="button" class="ed-x" data-delrow="${di}|${ri}" title="이 줄 빼기">×</button></td></tr>`).join('')
         + `</tbody></table></div>`; }).join('')
