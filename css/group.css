@@ -1304,30 +1304,31 @@ html.alert-only #tbdModal .panel{width:100%;max-width:none;margin:0}
 @media (max-width:700px){ .book-find{font-size:var(--fs-16)} .book-find select,.book-find .bf-q,.book-find .dbox input.dtxt{height:42px;font-size:var(--fs-16)} .book-find .bf-q{min-width:0;width:100%} }
 /* ===== 예약 현황 공유 배치 (2026-11-25) =====
    넓은 화면(예약 현황 공유 페이지): 왼쪽 = 찾기 · 담당 일정(세로 카드) / 오른쪽 = 날짜별로 묶은 목록 (가운데로 모아 너무 길지 않게)
-   좁은 화면 · 단체 화면 안 팝업: 예전처럼 위아래 */
+   좁은 화면: 예전처럼 위아래 · 단체 화면 안 팝업도 넓으면 같은 배치 (2026-12-16) */
 .bk-sh{display:none}
 @media (min-width:1000px){
   html.book-only #bookModal > section{max-width:1760px;margin:0 auto}   /* 2026-12-14: 1360 → 1760 (운영팀 「좌우를 늘리자 · 업체명이 다음 열을 침범」) */
-  html.book-only .bk-wrap{display:grid;grid-template-columns:290px minmax(0,1fr);gap:18px;align-items:start}
-  html.book-only .bk-side{position:sticky;top:12px;display:flex;flex-direction:column;gap:12px}
-  html.book-only .bk-sh{display:block;font-size:var(--fs-13-5);color:var(--pine);margin:0 0 2px}
-  html.book-only .bk-side .book-find,html.book-only .bk-side .book-me{flex-direction:column;align-items:stretch;gap:10px;margin:0;padding:14px;background:var(--white);border:1px solid var(--line);border-radius:var(--r-12)}
-  html.book-only .bk-side label{display:grid;grid-template-columns:3.2em minmax(0,1fr);align-items:center;gap:8px}
-  html.book-only .bk-side label.bm-mine{display:flex;gap:6px}
-  html.book-only .bk-side select,html.book-only .bk-side .bf-q,html.book-only .bk-side #bookMeName,html.book-only .bk-side #bookRange{width:100%;min-width:0;height:34px}
-  html.book-only .bk-side .bf-q{min-width:0;flex:none}
-  html.book-only .bk-side .bf-dt{display:flex;flex-direction:column;align-items:stretch;gap:6px}
-  html.book-only .bk-side .bf-dt[hidden]{display:none}
-  html.book-only .bk-side .dbox{display:flex}
-  html.book-only .bk-side .dbox input.dtxt{width:100%;height:34px}
-  html.book-only .bk-side #bfReset{align-self:flex-end}
-  html.book-only .bk-side .bf-n{color:var(--pine);font-weight:700}
-  html.book-only .bk-side .bm-btns{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
-  html.book-only .bk-side .bm-btns .btn{width:100%}
-  html.book-only .bk-main{background:var(--white);border:1px solid var(--line);border-radius:var(--r-12);padding:6px 10px 10px;min-width:0}
-  html.book-only .bk-main .mbdb-t{width:100%}
-  html.book-only .bk-main .mbdb-t th{position:sticky;top:0;background:var(--white);z-index:1}
-  html.book-only .bk-main .mbdb-t tr.r td{padding-top:9px;padding-bottom:9px}
+  #bookModal > section{background:var(--bg)}   /* 단체 화면 안 예약 현황 창도 공유 페이지와 같은 배치 · 같은 바탕 (2026-12-16 운영팀 「?book= 랑 동일하게」 · 공유 페이지는 위 html.book-only 규칙이 바탕을 비움) */
+  #bookModal .bk-wrap{display:grid;grid-template-columns:290px minmax(0,1fr);gap:18px;align-items:start}
+  #bookModal .bk-side{position:sticky;top:12px;display:flex;flex-direction:column;gap:12px}
+  #bookModal .bk-sh{display:block;font-size:var(--fs-13-5);color:var(--pine);margin:0 0 2px}
+  #bookModal .bk-side .book-find,#bookModal .bk-side .book-me{flex-direction:column;align-items:stretch;gap:10px;margin:0;padding:14px;background:var(--white);border:1px solid var(--line);border-radius:var(--r-12)}
+  #bookModal .bk-side label{display:grid;grid-template-columns:3.2em minmax(0,1fr);align-items:center;gap:8px}
+  #bookModal .bk-side label.bm-mine{display:flex;gap:6px}
+  #bookModal .bk-side select,#bookModal .bk-side .bf-q,#bookModal .bk-side #bookMeName,#bookModal .bk-side #bookRange{width:100%;min-width:0;height:34px}
+  #bookModal .bk-side .bf-q{min-width:0;flex:none}
+  #bookModal .bk-side .bf-dt{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+  #bookModal .bk-side .bf-dt[hidden]{display:none}
+  #bookModal .bk-side .dbox{display:flex}
+  #bookModal .bk-side .dbox input.dtxt{width:100%;height:34px}
+  #bookModal .bk-side #bfReset{align-self:flex-end}
+  #bookModal .bk-side .bf-n{color:var(--pine);font-weight:700}
+  #bookModal .bk-side .bm-btns{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  #bookModal .bk-side .bm-btns .btn{width:100%}
+  #bookModal .bk-main{background:var(--white);border:1px solid var(--line);border-radius:var(--r-12);padding:6px 10px 10px;min-width:0}
+  #bookModal .bk-main .mbdb-t{width:100%}
+  #bookModal .bk-main .mbdb-t th{position:sticky;top:0;background:var(--white);z-index:1}
+  #bookModal .bk-main .mbdb-t tr.r td{padding-top:9px;padding-bottom:9px}
 }
 /* (날짜 머리 줄은 2026-11-25 같은 날 없앰 — 줄마다 날짜) */
 @media (max-width:760px){
@@ -1358,10 +1359,10 @@ html.alert-only #tbdModal .panel{width:100%;max-width:none;margin:0}
 .book-find .bf-dt.off .dtxt{background:var(--bg);color:var(--yellow-62);cursor:not-allowed;border-style:dashed}
 .book-find .bf-til{color:var(--muted)}
 @media (min-width:1000px){
-  html.book-only .bk-side .bf-date{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:8px;align-items:center}
-  html.book-only .bk-side .bf-date .bf-dt{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:4px;align-items:center}
-  html.book-only .bk-side .bf-date .bf-dt .dbox input.dtxt{width:100%;font-size:var(--fs-12-5);padding:0 4px}
-  html.book-only .bk-side #bfRangeBtn{grid-column:2;justify-self:start}
+  #bookModal .bk-side .bf-date{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:8px;align-items:center}
+  #bookModal .bk-side .bf-date .bf-dt{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:4px;align-items:center}
+  #bookModal .bk-side .bf-date .bf-dt .dbox input.dtxt{width:100%;font-size:var(--fs-12-5);padding:0 4px}
+  #bookModal .bk-side #bfRangeBtn{grid-column:2;justify-self:start}
 }
 /* ===== 예약 현황 공유 휴대폰 다시 (2026-11-27 · 너비 760px 아래 · html.book-only 에만) =====
    ① 글자를 조금 줄임 (2026-11-21 의 큰 글씨가 너무 커서 — 예약 한 건 카드 18px → 15px · 제목 22px → 19px · 단추 높이도 그만큼)
