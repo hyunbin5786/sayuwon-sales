@@ -280,7 +280,7 @@
           + d.rows.map(r=>{ const tot=(+r.home||0)+(+r.naver||0), g=String(r.groups||'').trim();
             return `<tr><td class="c1">${esc(r.cat)}</td><td class="c2" style="background:${n};color:${c}">${tot}명</td><td class="c3">${+r.naver ? `홈페이지 예약 ${+r.home||0}명<br>네이버 예약 ${+r.naver}명` : '—'}</td><td class="c4">${g ? esc(g).replace(/\n/g,'<br>') : '—'}</td></tr>`; }).join('')
           + `</tbody></table></div>`; }).join('')
-      + `<div class="sh-foot">${esc(st.foot)}</div></div>`;
+      + `</div>`;   // 아래 집계 기준 글은 없앰 (2026-12-18 운영팀 「집계 기준을 밝힐 필요는 없어」 · st.foot 은 예전 화면을 위해 자료에만 남김)
   }
   // 날짜 아래 네이버 엑셀 요약 (몇 건 · 전액환불 · 일부 환불 · 확인할 것)
   const naverSum = date => { const v=st.naver[date], x=(st.days.find(d=>d.date===date)||{}).nvx;
@@ -298,8 +298,7 @@
         + ((d.miss||[]).length ? `<p class="nv-sum"><span class="warn">⚠ 품목관리에 없는 상품 ${d.miss.length}개: ${d.miss.map(esc).join(' · ')}</span></p>` : '')
         + `<table class="ed-t"><thead><tr><th>구분</th><th>홈페이지</th><th>네이버</th><th>인원</th><th>단체 예약 포함 (한 줄에 하나)</th><th></th></tr></thead><tbody>`
         + d.rows.map((r,ri)=>`<tr><td><input data-f="${di}|${ri}|cat" data-ime="ko" value="${esc(r.cat)}"></td><td><input class="n" inputmode="numeric" data-f="${di}|${ri}|home" value="${+r.home||0}"></td><td><input class="n nv" inputmode="numeric" data-f="${di}|${ri}|naver" value="${+r.naver||0}"></td><td class="tot">${(+r.home||0)+(+r.naver||0)}명</td><td><textarea data-f="${di}|${ri}|groups" data-ime="ko" rows="1">${esc(r.groups||'')}</textarea></td><td><button type="button" class="ed-x" data-delrow="${di}|${ri}" title="이 줄 빼기">×</button></td></tr>`).join('')
-        + `</tbody></table></div>`; }).join('')
-      + (st.days.length ? `<label class="ed-foot">아래 글 <input data-foot data-ime="ko" value="${esc(st.foot)}"></label>` : '');
+        + `</tbody></table></div>`; }).join('');
   }
   function paintShot(){ $('#stPrev').innerHTML=shotHTML(); requestAnimationFrame(fitPrev); }
   // 미리보기는 스크롤 없이 한눈에 (2026-11-19): 오른쪽 칸 너비 · 화면 높이(고정 헤더 · 버튼 줄 빼고)에 맞춰 통째로 줄임
@@ -323,7 +322,6 @@
   }
   // 고치기 (칠 때마다 미리보기 · 합계만 다시)
   document.addEventListener('input', e=>{ const t=e.target;
-    if(t.hasAttribute('data-foot')){ st.foot=t.value; save(); paintShot(); return; }
     if(t.dataset.tot!=null){ const d=st.days[+t.dataset.tot]; if(!d) return; t.value=t.value.replace(/\D/g,'');
       if(t.value==='') delete d.total; else d.total=+t.value;   // 비우면 자동 합계
       t.classList.toggle('man', d.total!=null); t.title=totTip(d); save(); paintShot(); return; }

@@ -27,8 +27,6 @@ main.st-main > .panel{margin-bottom:14px}
 .ed-t td:first-child{width:180px}
 .ed-x{border:0;background:none;color:var(--muted);font-size:var(--fs-18);cursor:pointer;padding:4px 6px}
 .ed-x:hover{color:var(--red)}
-.ed-foot{display:flex;align-items:center;gap:8px;font-size:var(--fs-12-5);color:var(--muted)}
-.ed-foot input{flex:1;height:32px;border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;font:var(--fs-13) var(--sans)}
 /* 미리보기 (사진과 같은 모양) */
 .st-pv{position:sticky;top:72px}   /* 고정 헤더 아래 (2026-11-19) */
 .pv-h{font-size:var(--fs-12);color:var(--muted);margin:0 0 6px}
@@ -56,7 +54,6 @@ main.st-main > .panel{margin-bottom:14px}
 .sh-card .c2{width:11%;text-align:center;font:700 var(--fs-19) var(--sans)}
 .sh-card .c3{width:26%;color:var(--blue-43);font-size:var(--fs-14)}
 .sh-card .c4{color:var(--blue-43);font-size:var(--fs-14)}
-.sh-foot{font-size:var(--fs-13-5);color:var(--blue-49);margin-top:6px}
 /* 네이버 예약자관리 엑셀 (2026-11-19) */
 .nv-pw{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:var(--fs-13);color:var(--muted)}
 .nv-pw label{display:flex;align-items:center;gap:6px}
