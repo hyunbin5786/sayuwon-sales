@@ -487,6 +487,24 @@ header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 �
 .sy-adet dl{flex:1 1 220px;min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;margin:0;font:var(--fs-12-5)/1.5 var(--sans)}
 .sy-adet dt{color:var(--muted)}
 .sy-adet dd{margin:0;color:var(--ink)}
+/* 매뉴얼 「자동 알림」 탭 (2026-12-17 · 머리줄 「알림」 모아보기를 옮김 · js/common.js SY_AUTO.manual · js/menu.js) — 줄 모양은 위 .sy-alist · .sy-arow 그대로, 매뉴얼 글 모양(.man-body ul · li · b · h2)만 덮음 */
+.sy-aman .sy-amtop{position:sticky;top:-20px;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:4px -26px 6px;padding:10px 26px;background:var(--card);border-bottom:1px solid var(--line)}
+.sy-aman .sy-amfind{flex:0 1 240px;min-width:0;height:var(--field-h);box-sizing:border-box;padding:0 10px;border:1px solid var(--line);border-radius:var(--r-7);background:var(--card);font:var(--fs-13) var(--sans);color:var(--ink)}
+.sy-aman .sy-amfind:focus{outline:none;border-color:var(--pine)}
+.sy-amchips{display:flex;flex-wrap:wrap;gap:6px}
+.sy-amchips button{height:30px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--card);color:var(--muted);font:500 var(--fs-13) var(--sans);cursor:pointer;white-space:nowrap}
+.sy-amchips button:hover{color:var(--ink)}
+.sy-amchips button.on{background:var(--pine);border-color:var(--pine);color:var(--white);font-weight:600}
+.sy-amchips button:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
+.sy-aman .sy-amsec[hidden]{display:none}
+.sy-aman h2 small{font:500 var(--fs-14) var(--sans);color:var(--muted);margin-left:4px}
+.man-body .sy-aman .sy-alist{padding:0;margin:0}
+.man-body .sy-aman .sy-arow{margin:0}
+.man-body .sy-aman .sy-aname{color:var(--ink);font-size:var(--fs-14)}
+.sy-awhen{margin:2px 0 0;font:var(--fs-12-5)/1.5 var(--sans);color:var(--muted)}
+.sy-arow:has(.sy-adet:not([hidden])) > .sy-awhen{display:none}
+.sy-amine{display:inline-flex;align-items:center;flex:none;height:20px;padding:0 8px;border-radius:var(--r-pill);font:600 var(--fs-11-5)/1 var(--sans);white-space:nowrap;background:var(--amber-soft);color:var(--orange-36)}
+@media (max-width:760px){ .sy-aman .sy-amtop{top:-16px;margin:4px -16px 6px;padding:10px 16px} .sy-aman .sy-amfind{flex:1 1 100%} }
 @media (max-width:700px){
   .sy-arow{padding:9px 10px}
   .sy-abtns{margin-left:0;flex:1 1 100%}
