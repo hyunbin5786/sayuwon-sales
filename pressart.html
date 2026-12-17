@@ -6,10 +6,10 @@
 <title>사유원 기사 · 사유원 운영 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261217b">
-<link rel="stylesheet" href="css/prep.css?v=20261217b">
-<link rel="stylesheet" href="css/press.css?v=20261217b">
-<link rel="stylesheet" href="css/menu.css?v=20261217b">
+<link rel="stylesheet" href="css/tokens.css?v=20261217d">
+<link rel="stylesheet" href="css/prep.css?v=20261217d">
+<link rel="stylesheet" href="css/press.css?v=20261217d">
+<link rel="stylesheet" href="css/menu.css?v=20261217d">
 </head>
 <body>
 <!-- 홍보 보조 › 사유원 기사 (2026-12-07): 사유원에 대해 쓴 기사를 한 표에 모아 봄 — 기자에게 달린 기사(press 표의 arts) + 서버가 찾아 둔 기사(kv pressnews) · 줄을 누르면 판단 창(왼쪽 기사 · 오른쪽 기자 · 맨 위 상 · 중 · 하 · 삭제 · 2026-12-16) — js/pressart.js
@@ -37,14 +37,14 @@
   </section>
 </main>
 
-<!-- 기사 판단 (줄을 누르면 · 2026-12-16): 맨 위 상 · 중 · 하 · 삭제 · 왼쪽 기사(사이트가 막으면 ↗ 새 창) · 오른쪽 기사 칸 · 기자 — 「＋ 기사 추가」 는 같은 창의 칸만 -->
+<!-- 기사 판단 (줄을 누르면 · 2026-12-16): 맨 위 상 · 중 · 하 · 삭제 · 왼쪽 기사(서버가 받아 와 이 안에 · pressRead — 기사 사이트가 남의 화면 안에 띄우기를 거부해서 · 못 받으면 ↗ 새 창) · 오른쪽 기사 칸 · 기자 — 「＋ 기사 추가」 는 같은 창의 칸만 -->
 <div class="pmodal pr-modal" id="editModal" hidden>
   <section class="panel pr-win" role="dialog" aria-modal="true" aria-labelledby="eTitle" tabindex="-1">
     <h2 id="eTitle">기사 판단</h2>
     <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
     <div class="pa-judge" id="eJudge" role="group" aria-label="판단"></div>
     <div class="pa-split">
-      <div class="pa-view" id="eView"><div class="pa-vbar"><span id="eHost"></span><span id="eOpen"></span></div><iframe id="eFrame" title="기사" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups allow-forms"></iframe></div>
+      <div class="pa-view" id="eView"><div class="pa-vbar"><span id="eHost"></span><span id="eOpen"></span></div><div class="pa-vbody"><iframe id="eFrame" title="기사" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe><div class="pa-vmsg" id="eMsg" hidden></div></div></div>
       <div class="pa-side"><div id="eForm"></div></div>
     </div>
     <div class="dm-btns" id="eAddBtns"><button class="btn primary" id="eSave" type="button">추가</button></div>
@@ -61,9 +61,9 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="js/common.js?v=20261217b"></script>
-<script src="js/presslib.js?v=20261217b"></script>
-<script src="js/pressart.js?v=20261217b"></script>
-<script src="js/menu.js?v=20261217b"></script>
+<script src="js/common.js?v=20261217d"></script>
+<script src="js/presslib.js?v=20261217d"></script>
+<script src="js/pressart.js?v=20261217d"></script>
+<script src="js/menu.js?v=20261217d"></script>
 </body>
 </html>

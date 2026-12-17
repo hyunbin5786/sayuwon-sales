@@ -180,7 +180,7 @@ main.press-main{display:block;max-width:none}
 .pr-tag.pa-imp.i3{background:var(--card-2);color:var(--muted)}
 .pmodal .panel.pr-win.pa-jwin{max-width:1400px;width:96vw;box-sizing:border-box}
 .pr-modal:has(.pa-jwin){padding-top:24px}
-.pa-judge{display:flex;gap:8px;margin:4px 0 12px}
+.pa-judge{display:flex;gap:8px;margin:4px 0 12px;padding:10px;background:var(--bg);border:1px solid var(--line);border-radius:var(--r-8)}
 .pa-judge[hidden]{display:none}
 .pa-judge .btn{flex:1;max-width:140px}
 .pa-judge .btn[data-imp=del]{margin-left:auto}
