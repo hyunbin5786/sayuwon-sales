@@ -169,11 +169,12 @@
   // 왼쪽 기사 (2026-12-16 운영팀 「한 번에 보는 게 가장 좋다」): 기사 사이트들이 남의 화면 안에 띄우기(iframe 주소)를 거부해서(「연결을 거부했습니다」) 서버가 기사 쪽을 받아 와(pressRead · api 51 · 저장 안 함) 이 안에(srcdoc) 보임
   //  스크립트는 돌지 않음(sandbox) · 기사 안 링크는 새 창 · 못 받으면(구글 뉴스 주소인데 원문을 못 찾음 · 사이트가 막음 · 예전 서버) 그 자리에 ↗ 단추 · 받은 것은 이 탭에서만 잠깐 기억(같은 기사를 다시 열 때 바로)
   const RD=new Map(); let rdTok=0;
-  async function readArt(a){ const f=$('#eFrame'), msg=$('#eMsg'), tok=++rdTok, go=u=>{ $('#eOpen').innerHTML=SY.openIcon('target="_blank" rel="noopener noreferrer"', {href:u, label:'새 창으로 열기', sm:1}); };
-    const show=(html, u)=>{ if(tok!==rdTok) return; go(u||a.u); if(html){ msg.hidden=true; f.hidden=false; f.srcdoc=html; } else { f.hidden=true; f.removeAttribute('srcdoc'); msg.hidden=false; msg.innerHTML=`<p>이 기사는 여기서 볼 수 없습니다.</p>${SY.openIcon('target="_blank" rel="noopener noreferrer"', {href:u||a.u, label:'새 창으로 열기'})}`; } };
-    go(a.u); if(RD.has(a.u)){ const r=RD.get(a.u); show(r.html, r.u); return; }
+  async function readArt(a){ const f=$('#eFrame'), msg=$('#eMsg'), tok=++rdTok, go=(u,cp)=>{ $('#eOpen').innerHTML=(cp ? '<span class="pa-vnote">원문을 보려면 바로가기 버튼을 누르세요</span>' : '')+SY.openIcon('target="_blank" rel="noopener noreferrer"', {href:u, label:'새 창으로 열기', sm:1}); };
+    const show=(html, u, cp)=>{ if(tok!==rdTok) return; go(u||a.u, html && cp);   // cp = 네이버 뉴스에 실린 사본을 보임(사이트가 서버를 막을 때 · api 59) → ↗ 옆에 원문 안내 (2026-12-17 운영팀이 넣으라고 한 글)
+    if(html){ msg.hidden=true; f.hidden=false; f.srcdoc=html; } else { f.hidden=true; f.removeAttribute('srcdoc'); msg.hidden=false; msg.innerHTML=`<p>이 기사는 여기서 볼 수 없습니다.</p>${SY.openIcon('target="_blank" rel="noopener noreferrer"', {href:u||a.u, label:'새 창으로 열기'})}`; } };
+    go(a.u); if(RD.has(a.u)){ const r=RD.get(a.u); show(r.html, r.u, r.cp); return; }
     f.hidden=true; f.removeAttribute('srcdoc'); msg.hidden=false; msg.innerHTML='<span class="sy-spin" role="status" aria-label="기사를 불러오는 중"></span>';   // 스켈레톤 대신 스피너 (2026-12-17 운영팀)
-    try{ const j=await SY.call({action:'pressRead', u:a.u, t:a.t, m:a.m}); const r={html:String(j.html||''), u:String(j.u||a.u)}; RD.set(a.u, r); if(RD.size>20) RD.delete(RD.keys().next().value); show(r.html, r.u); }
+    try{ const j=await SY.call({action:'pressRead', u:a.u, t:a.t, m:a.m}); const r={html:String(j.html||''), u:String(j.u||a.u), cp:j.copy==='naver'}; RD.set(a.u, r); if(RD.size>20) RD.delete(RD.keys().next().value); show(r.html, r.u, r.cp); }
     catch(e){ show('', a.u); } }
   function pick0(u){ sel=u; try{ sessionStorage.setItem('sy_pa_sel', u); }catch(_){} render(); openEdit(u); }   // 줄을 누르면 판단 창 (2026-12-16 · 예전 오른쪽 창 sy_art · 줄의 ↗ 는 없앰)
   // 삭제 = 예전 폐기 · 기자가 달린 기사는 기자 줄의 기사 목록은 그대로 두고 판단만 del(목록에서 빠짐 · api 50)
