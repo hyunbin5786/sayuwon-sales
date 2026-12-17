@@ -225,6 +225,6 @@
 
   { const q0=new URLSearchParams(location.search).get('st'); if(q0==='new') $('#stSel').value=q0; }   // 기자 리스트 · 첫 화면 「새 사유원 기사」 → 판단전만
   if(user.name) SY_AUTO.headBtn(['pressnew'], '사유원 기사');   // 머리줄 종 「알림」 — 공통 업무 「새 사유원 기사」 켜기 · 끄기 (2026-12-15)
-  head(); load();
+  head(); load().then(()=>{ const o=new URLSearchParams(location.search).get('open'); if(o && arts.some(x=>x.u===o)) pick0(o); });   // ?open=기사 주소 → 그 기사의 판단 창 (기자 리스트 「사유원 기사」 창의 「수정하기」 · 2026-12-17)
   SY.live.onRev(()=>load(true));
 })();

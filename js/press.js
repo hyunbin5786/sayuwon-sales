@@ -303,7 +303,7 @@
     if(!L.length){ $('#aList').innerHTML='<p class="empty">사유원 기사가 없습니다.</p>'; AV.stop(); return; }
     if(!L.some(a=>a.u===aSel)){ aSel=L[0].u; AV.read(L[0]); }
     $('#aList').innerHTML=L.map(a=>{ const c=aCur(a);
-      return `<div class="pr-acard${a.u===aSel?' sel':''}" data-au="${esc(a.u)}"><div class="pr-ac-top"><span>${esc(a.d ? SY.dateDisp(a.d) : '')}</span><span>${esc(a.m||'')}</span><span class="sp"></span>${SY.openIcon('target="_blank" rel="noopener noreferrer"', {href:a.u, label:'새 창으로 열기', sm:1})}</div>`
+      return `<div class="pr-acard${a.u===aSel?' sel':''}" data-au="${esc(a.u)}"><div class="pr-ac-top"><span>${esc(a.d ? SY.dateDisp(a.d) : '')}</span><span>${esc(a.m||'')}</span><span class="sp"></span><a class="btn sm" href="pressart.html?who=${encodeURIComponent(aRow.id)}&open=${encodeURIComponent(a.u)}">수정하기</a></div>`
         + `<input class="pr-ac-t" value="${esc(c.t)}" aria-label="제목" data-ime="ko" autocomplete="off">`
         + `<div class="pr-ac-j" role="group" aria-label="판단">${SY_PRESS.IMPS.concat(['del']).map(v=>`<button type="button" class="btn sm${c.imp===v?' primary':''}" data-imp="${v}" aria-pressed="${c.imp===v}">${v==='del'?'삭제':v}</button>`).join('')}</div></div>`; }).join('');
     arDirty(); }
@@ -336,14 +336,14 @@
 
   // ---------- 「기사 구분 채우기」 (2026-12-17 운영팀 「AI 대기를 한꺼번에 시키는 버튼」) ----------
   //  「AI 대기」 기자 가운데 자동 짐작(js/presslib.js guess — 직위 · 같은 기자 · 같은 매체 · 매체 이름 · 같은 회사 메일)이 되는 기자의 기사 구분을 그 값으로 저장 · 근거가 없는 기자는 그대로 AI 대기
-  $('#beatFill').onclick=()=>{ guessAll(); const W=rows.filter(r=>SY_PRESS.waiting(r)), P=W.filter(r=>G.get(r.id));
+  //  2026-12-17 운영팀 「AI 대기를 모두 확인하고 모르겠으면 확인 필요로」 → 근거가 없는 기자는 「확인 필요」로 저장(사람이 직접 확인) · 그래서 누르고 나면 AI 대기가 남지 않음
+  $('#beatFill').onclick=()=>{ guessAll(); const W=rows.filter(r=>SY_PRESS.waiting(r)), P=W.filter(r=>G.get(r.id)), N=W.length-P.length;
     if(!W.length){ toast('AI 대기 기자가 없습니다.'); return; }
-    if(!P.length){ toast(`AI 대기 ${W.length}명 모두 짐작할 근거가 없습니다.`, 3500); return; }
-    SY_ask(`AI 대기 <b>${W.length}명</b> 가운데 <b>${P.length}명</b>의 기사 구분을 채워 저장할까요?${W.length>P.length ? ` (${W.length-P.length}명은 근거가 없어 그대로)` : ''}`, '채우기', async()=>{
+    SY_ask(`AI 대기 <b>${W.length}명</b>을 확인합니다 — ${P.length ? `<b>${P.length}명</b>은 기사 구분을 채우고` : ''}${P.length && N ? ' · ' : ''}${N ? `<b>${N}명</b>은 「확인 필요」로` : ''} 저장할까요?`, '채우기', async()=>{
       const B=$('#beatFill'); B.disabled=true;
-      try{ const L=P.map(r=>({...r, beat:G.get(r.id).b, beatsrc:r.beatsrc||'', _arts:undefined, _artsRaw:undefined}));
+      try{ const L=W.map(r=>{ const g=G.get(r.id); return {...r, beat:g ? g.b : '확인 필요', beatsrc:r.beatsrc||'', _arts:undefined, _artsRaw:undefined}; });
         for(let i=0;i<L.length;i+=200) await save(L.slice(i, i+200), '기사 구분 채우기');
-        L.forEach(o=>{ const r=rows.find(x=>x.id===o.id); if(r) r.beat=o.beat; }); render(); toast(`${P.length}명의 기사 구분을 채웠습니다.`); }
+        L.forEach(o=>{ const r=rows.find(x=>x.id===o.id); if(r) r.beat=o.beat; }); render(); toast(`${P.length}명 채움 · ${N}명 확인 필요`, 3500); }
       catch(_){} finally{ B.disabled=false; } }); };
 
   // ---------- 「새 기사」 창은 없앰 (2026-12-15 · 판단전 기사는 사유원 기사 화면 맨 위에) ----------
