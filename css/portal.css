@@ -543,14 +543,14 @@ html.cal-only .cal-r ul{max-height:none!important}
 @media (min-width:900px) and (max-width:1399px){ .mtable,.mtable tbody{display:block} .mtable thead{display:none}
   .mtable tbody tr{display:grid;grid-template-columns:minmax(72px,auto) minmax(48px,auto) minmax(0,1fr) minmax(232px,1fr) minmax(0,1.2fr) auto;gap:6px 8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
   .mtable tbody td{border:0;padding:0;min-width:0} .mtable td[colspan]{grid-column:1/-1}
-  .mtable tr > .r{grid-area:1/6} .mtable tr > :nth-child(6){grid-area:2/1/auto/span 2} .mtable tr > :nth-child(7){grid-area:2/3/auto/span 1} .mtable tr > :nth-child(8){grid-area:2/4/auto/span 1} .mtable tr > :nth-child(9){grid-area:2/5/auto/span 2}
+  .mtable tr > .r{grid-area:1/6} .mtable tr > :nth-child(6){grid-area:2/1/auto/span 2} .mtable tr > :nth-child(7){grid-area:2/3/auto/span 1} .mtable tr > :nth-child(8){grid-area:2/4/auto/span 1} .mtable tr > :nth-child(9){grid-area:2/5/auto/span 1} .mtable tr > :nth-child(10){grid-area:2/6/auto/span 1}   /* 공휴일 칸 (2026-12-17) = 근무 요일 오른쪽 */
   .mtable .mteam,.mtable .mjob,.mtable .mphone,.mtable .mwm .sy-sel{width:100%;min-width:0;max-width:none} }
 @media (max-width:899px){ .mtable .mteam{min-width:0;width:100%;padding:0 4px} .mtable .mphone{width:100%;min-width:0;height:var(--field-h)} .mtable .mjob{min-width:0;width:100%}
   .mtable,.mtable tbody{display:block} .mtable thead{display:none}
   .mtable tbody tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr) minmax(0,1.4fr);gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
   .mtable tbody td{border:0;padding:0;min-width:0} .mtable td[colspan]{grid-column:1/-1}
   .mtable tr > .r{grid-area:1/3} .mtable tr > :nth-child(3){grid-area:2/1} .mtable tr > :nth-child(4){grid-area:2/2} .mtable tr > :nth-child(5){grid-area:2/3}
-  .mtable tr > :nth-child(6){grid-area:3/1/auto/span 2} .mtable tr > :nth-child(7){grid-area:3/3} .mtable tr > :nth-child(8){grid-area:4/1/auto/-1} .mtable tr > :nth-child(9){grid-area:5/1/auto/-1} .mtable .muntil .dbox{max-width:none} .mtable .mwm .sy-sel{width:100%;min-width:0} .mtable .wm-dows{display:flex} .mtable .wm-dw{flex:1} .mtable .wm-dw span{width:100%;height:var(--field-h)}   /* 근무 기본 칸 (2026-12-12): 셋째 줄 기본 구분 · 근무유형 / 넷째 줄 근무 요일 */
+  .mtable tr > :nth-child(6){grid-area:3/1/auto/span 2} .mtable tr > :nth-child(7){grid-area:3/3} .mtable tr > :nth-child(8){grid-area:4/1/auto/-1} .mtable tr > :nth-child(9){grid-area:5/1} .mtable tr > :nth-child(10){grid-area:5/2/auto/-1} .mtable .mwm .wm-hol{width:100%} .mtable .muntil .dbox{max-width:none} .mtable .mwm .sy-sel{width:100%;min-width:0} .mtable .wm-dows{display:flex} .mtable .wm-dw{flex:1} .mtable .wm-dw span{width:100%;height:var(--field-h)}   /* 근무 기본 칸 (2026-12-12): 셋째 줄 기본 구분 · 근무유형 / 넷째 줄 근무 요일 */
   .mtable [data-mdel],.mtable td:first-child{white-space:nowrap} }   /* 휴대폰: 멤버마다 두 줄(이름 · 사번 · 빼기 / 팀 · 직책 · 연락처) — 직책 칸이 늘어 한 줄에 다 들어가지 않음 (2026-12-05 · 헌법 다섯) */
 /* 멤버관리 팀별 보기 · 찾기 · 팀장 (2026-12-03 · 모양은 공통 .sy-sel — 자리만) */
 .mbar{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin:0 0 8px}   /* 팀 · 찾기 = 오른쪽 (2026-12-03) */
