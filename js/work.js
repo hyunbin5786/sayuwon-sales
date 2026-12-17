@@ -262,7 +262,7 @@
   const prefOf = n => { const h=hist('attp'+opsAttHash(n))||{}; return {in:okT(h.in), out:okT(h.out)}; };
   const ovMonth = v => { const M={}; rowsOf(v).forEach(r=>Object.entries(r.W.cells||{}).forEach(([d, C])=>Object.values(C||{}).forEach(L=>(L||[]).forEach(x=>{ if(!x || !x.s) return;
     const o=M[x.s+'|'+d]||(M[x.s+'|'+d]={in:'', out:''}); o.in=o.in||okT(x.in)||mkIn(x); o.out=o.out||okT(x.out); })))); return M; };
-  const effOf = (n, d, OV) => { const B=attDef(), P=prefOf(n), T=opsWmTime(WM(), n, teamH), O=(OV||ovMonth(d.slice(0,7)))[n+'|'+d]||{}, i=O.in||T.in||P.in||B.in, o=O.out||T.out||P.out||B.out;   // T = 근무유형 (2026-12-09 · 자기 것 → 팀 기본 2026-12-12)
+  const effOf = (n, d, OV) => { const B=attDef(), P=prefOf(n), T=opsWmTime(WM(), n, teamH), O=(OV||ovMonth(d.slice(0,7)))[n+'|'+d]||{}, lv=opsLeaveOn(LVA, n, d), H=(lv && OPS_HALF_T[lv.kind])||{}, i=O.in||H.in||T.in||P.in||B.in, o=O.out||H.out||T.out||P.out||B.out;   /* H = 반차 날 기본 시각 (2026-12-17 · opslib OPS_HALF_T) */   // T = 근무유형 (2026-12-09 · 자기 것 → 팀 기본 2026-12-12)
     return {in:i, out:o, day:!!(O.in||O.out), own:!!(T.in||P.in||P.out), diff:i!==B.in || o!==B.out}; };
   //  기본과 다른 것만 글로 (2026-12-05 운영팀 「개인 출근시간이 바뀌면 9시 출근 · 퇴근시간이 바뀌면 17시 퇴근」): 「9시 출근」 · 「17시 퇴근」 · 둘 다 「9시 출근 · 17시 퇴근」 · 분이 있으면 「9시 30분 출근」
   const hmTxt = t => { const h=+t.slice(0,2), m=+t.slice(3); return m ? `${h}시 ${m}분` : `${h}시`; };
@@ -401,12 +401,56 @@
     tabs.querySelectorAll('[data-astab]').forEach(b=>{ const on=b.dataset.astab===sumTab; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     { const q=otList(v).filter(x=>x.ot.st==='신청').length; $('#sumOtN').textContent = q ? q : ''; }
     $('#sumTitle').textContent = sumOk() ? '근무 집계' : '추가 근무 신청';
+    $('#sumFillBtn').hidden = $('#sumXlsBtn').hidden = !(sumOk() && sumTab==='grid');
     const B=$('#sumBody'), sx=B.querySelector('.wk-astw'), keep=sx ? [sx.scrollLeft, sx.scrollTop] : null;
     if(!loaded){ B.innerHTML=SY.skel('list', 4, {label:'집계를 불러오는 중'}); return; }
     B.innerHTML = sumTab==='ot' ? sumOtHTML(v) : sumWho ? sumPersonHTML(v, sumWho) : sumGridHTML(v);
     const nx=B.querySelector('.wk-astw'); if(nx && keep){ nx.scrollLeft=keep[0]; nx.scrollTop=keep[1]; } }
   function sumOpen(){ if(!sumSee()){ toast('근태 관리자 · 팀장만 볼 수 있습니다'); return; } sumYm=ym; sumWho=''; sumSel.clear(); sumTab=sumOk() ? 'grid' : 'ot'; openM('#sumModal'); sumPaint(); }
   $('#sumBtn').onclick = sumOpen;
+  //  「기록 없음 → 정상 근무로 채우기」 (2026-12-17 운영팀 「기록 없음을 모두 정상 근무로 채우기 버튼 · 한꺼번에」): 지금 보는 달 · 팀(한 사람 보기면 그 사람)에서 근무일인데 출근 기록이 없는 날(오늘까지)을
+  //   근태 관리자 고침(adm) 「정상」 + 그날 출근 · 퇴근 시각(근무유형 · 반차 기본)으로 한꺼번에 — 사람마다 근태 줄 하나씩 저장 · 「출근 안 함」을 누른 날은 넣지 않음(본인이 안 왔다고 한 날) · 내가 고칠 수 있는 사람만(canMan)
+  const FILL_WHY = '기록 없음 일괄 채우기';
+  function fillList(v){ const S=sumData(v), out=[];
+    S.groups.forEach(g=>g.rows.forEach(r=>{ if(sumWho && r.n!==sumWho) return; if(!canMan(r.n)) return; const D=r.cells.filter(x=>x.k==='miss' && x.d<=today && !(x.r && x.r.none)); if(D.length) out.push({n:r.n, D}); }));
+    return out; }
+  $('#sumFillBtn').onclick = async () => { const v=sumYm||ym, L=fillList(v), cnt=L.reduce((s, x)=>s+x.D.length, 0);
+    if(!cnt){ toast('채울 기록 없음 칸이 없습니다'); return; }
+    if(!(await ask(`${ymLab(v)} 기록 없음 ${cnt}칸(${L.length}명)을 정상 근무로 채울까요?`, '채우기'))) return;
+    const b=$('#sumFillBtn'); b.disabled=true; let ok=0;
+    try{ for(const P of L){ const at=new Date().toISOString();
+        await putRow(opsAttId(P.n, P.D[0].d), '근태', h=>{ h=h||{name:P.n, ym:v, days:{}, log:[]}; h.days=h.days||{};
+          P.D.forEach(x=>{ const r={...(h.days[x.d]||{})}; if(r.in || r.none || r.adm) return; r.adm={st:'정상', in:x.E.in, out:x.E.out, why:FILL_WHY, by:me, at, was:'기록 없음'}; h.days[x.d]=r; });
+          h.log=[...(h.log||[]), {at, by:me, what:`근태 관리자 ${P.D.length}일 기록 없음 → 정상 (${P.D.map(x=>md(x.d)).join(', ')}) · 사유 ${FILL_WHY}`}].slice(-300); return h; }, `근태 ${P.n} ${v}`);
+        ok+=P.D.length; document.dispatchEvent(new CustomEvent('sy-att', {detail:{name:P.n, d:P.D[0].d}})); }
+      toast(`${ok}칸을 정상 근무로 채웠습니다`); }
+    catch(e){ toast(errMsg(e)); }
+    finally{ b.disabled=false; sumPaint(); } };
+  //  엑셀 내려받기 (2026-12-17 운영팀 「근무 집계에 있는 내용은 엑셀로 · 형식은 첨부」): 운영팀이 쓰던 엑셀과 같은 모양 —
+  //   ① 「종합 요약」 시트 = 날짜(요일 · 일) × 사람 · 칸은 「출근~퇴근」 · 휴 · 연차 · 출장 … · 기록 없음은 - ② 사람마다 시트 = 날짜 · 요일 · 구분 · 출근 · 퇴근 · 상태 · 휴가 구분 · 사유 · 메모
+  //   지금 보는 달 · 팀 그대로(화면에 보이는 것과 같은 셈 sumDay) · 엑셀 쓰기는 다른 화면과 같은 SheetJS 를 누를 때 받아 옴
+  async function xlsLoad(){ if(window.XLSX) return; await new Promise((ok, no)=>{ const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload=ok; s.onerror=()=>no(new Error('엑셀 도구를 불러오지 못했습니다')); document.head.appendChild(s); }); }
+  const xlsCell = x => x.in || x.out ? `${x.in||''}~${x.out||''}` : x.k==='off' ? '휴' : ['miss','plan'].includes(x.k) || !x.st ? '-' : x.st;
+  const xlsSt = x => x.k==='plan' ? '' : x.st==='정상' && x.ot && x.ot.st==='승인' ? '초과근무' : x.k==='off' ? '휴무' : x.st;
+  $('#sumXlsBtn').onclick = async () => { const v=sumYm||ym, S=sumData(v), g=S.groups[0];
+    if(!g || !g.rows.length){ toast('내려받을 근무자가 없습니다'); return; }
+    const b=$('#sumXlsBtn'); b.disabled=true;
+    try{ await xlsLoad(); const X=window.XLSX, wb=X.utils.book_new(), yy=v.slice(2,4), mm=+v.slice(5,7), tn=/팀$/.test(g.name) ? g.name : g.name+'팀', base=today.slice(2).replace(/-/g,'')+' 기준', rows=sumWho ? g.rows.filter(r=>r.n===sumWho) : g.rows;
+      const A=[[`${yy}년 ${mm}월 ${tn} 근무 현황`, ...Array(rows.length).fill('')], [], [`${yy}년`, `${mm}월`, ...rows.map(r=>show(r.n))]];
+      A[0][rows.length+1]=base;
+      S.days.forEach((d, i)=>A.push([DN[dowOf(d)], +d.slice(8), ...rows.map(r=>xlsCell(r.cells[i]))]));
+      A.push(['서명']);
+      const s0=X.utils.aoa_to_sheet(A); s0['!cols']=[{wch:7}, {wch:8}, ...rows.map(()=>({wch:14}))]; s0['!merges']=[{s:{r:A.length-1, c:0}, e:{r:A.length-1, c:1}}];
+      X.utils.book_append_sheet(wb, s0, '종합 요약');
+      const used=new Set(['종합 요약']);
+      rows.forEach(r=>{ const B=[[`[${yy}${String(mm).padStart(2,'0')}] ${tn} 근태 현황`], [], [show(r.n), '', '', '', '', '', '', base], ['날짜', '요일', '구분', '출근', '퇴근', '상태', '휴가 구분', '사유 · 메모']];
+        r.cells.forEach(x=>B.push([x.d, DN[dowOf(x.d)], x.hol ? `공휴일 (${x.hol})` : x.sched ? '근무일' : '휴무일', x.in||'', x.out||'', xlsSt(x), x.lv && x.lv!==x.st ? x.lv : x.k==='lv' ? x.st : '', [x.why, ...(x.memo||[])].filter(Boolean).join(' · ')]));
+        const s=X.utils.aoa_to_sheet(B); s['!cols']=[{wch:12}, {wch:6}, {wch:16}, {wch:8}, {wch:8}, {wch:16}, {wch:12}, {wch:34}]; s['!merges']=[{s:{r:0, c:0}, e:{r:0, c:7}}];
+        let nm=String(show(r.n)).replace(/[\\/?*[\]:]/g, '').slice(0, 31) || '이름'; for(let k=2; used.has(nm); k++) nm=`${nm.slice(0, 28)} ${k}`; used.add(nm);
+        X.utils.book_append_sheet(wb, s, nm); });
+      X.writeFile(wb, `[${yy}${String(mm).padStart(2,'0')}] ${tn} 근무 집계${sumWho ? ' · '+show(sumWho) : ''}.xlsx`); }
+    catch(e){ toast(errMsg(e)); }
+    finally{ b.disabled=false; } };
   $('#sumModal').addEventListener('click', e=>{ const t=e.target;
     const tb=t.closest('[data-astab]'); if(tb){ sumTab=tb.dataset.astab; sumPaint(); return; }
     const mv=t.closest('[data-asmv]'); if(mv){ sumYm=opsYmAdd(sumYm||ym, +mv.dataset.asmv); sumSel.clear(); sumPaint(); return; }
@@ -757,7 +801,9 @@
   //   쉬는 사람의 창은 「휴무」가 골라져 있고 「없음」으로 바꿔 저장하면 자기 구분(그 달 규칙의 그 요일 → 규칙의 기본 구분 → 근무 기본)으로 다시 넣음 · 휴무는 그날 하루만(날짜 · 메모 칸 없음) · 확정 뒤면 사유
   const OFFK='휴무';
   const lvReal = () => { const k=$('#lvKind').value; return k && k!==OFFK ? k : ''; };
-  const chipHome = (n, d) => { const P=mpos(), ok=id=>P.some(p=>p.id===id), r=((W && W.rules)||{})[n], by=r ? byOf(r, ok) : {}, v=opsWmPos(WM(), teamH, n); return by[dowOf(d)] || (r && ok(r.pos) ? r.pos : '') || (ok(v) ? v : ''); };
+  const chipHome = (n, d) => { const P=mpos(), ok=id=>P.some(p=>p.id===id), r=((W && W.rules)||{})[n], by=r ? byOf(r, ok) : {}, v=opsWmPos(WM(), teamH, n); return by[dowOf(d)] || (r && ok(r.pos) ? r.pos : '') || (ok(v) ? v : '') || chipOft(n, ok); };
+  //  기본 구분이 없으면 그 달 근무표에서 그 사람이 가장 많이 들어간 구분 (2026-12-17 운영팀 「반차는 근무에 있어야」 — 기본 구분을 안 정한 사람도 근무 줄로)
+  const chipOft = (n, ok) => { const c={}; Object.values((W && W.cells)||{}).forEach(D=>Object.entries(D||{}).forEach(([p, L])=>{ if(ok(p) && (L||[]).some(x=>x && x.s===n)) c[p]=(c[p]||0)+1; })); return Object.keys(c).sort((a, b)=>c[b]-c[a])[0]||''; };
   //  2열의 회색(휴무) 이름 누르기 = 바로 근무로 (2026-12-12 운영팀 「2열에서는 휴무인 사람을 누르면 근무로 바꿀 수 있도록」): 확인 창 → 자기 구분(chipHome)으로 넣음 · 휴가(연차 · 출장 …)인 사람은 예전처럼 이름표 창
   async function offToWork(c){ const d=c.dataset.day, n=c.dataset.s, home=chipHome(n, d);
     if(!home){ toast('기본 구분이 없어 근무로 넣을 수 없습니다. 멤버관리에서 기본 구분을 정해 주세요.'); return; }
@@ -769,7 +815,12 @@
   const chipRd = k => { if(!chipHasT && !chipWasOff) return '';   /* 쉬던 사람을 「근무」로 바꿀 때 넣은 시각도 읽음 (2026-12-12) */ const v=SY.timeRead(chipSel(k)); return v===chipDef[k] ? '' : v; };
   const lvHalf = () => OPS_LV_HALF.includes($('#lvKind').value);
   //  근무 상태 (2026-12-12 운영팀 「근무 · 출장 · 휴가를 다 근무 상태로 보고 가장 위에서 선택 · 상태에 따라 아래 칸이 다르게」): 근무 = 출근 · 퇴근 / 출장 = 날짜 + 시작 시각 · 끝 날짜 + 끝 시각 · 메모(끝나면 바로 자기 구분 근무 — opsTripSpan) / 반차 · 반반차 = 출근 · 퇴근 · 날짜 · 메모 / 하루 휴가 = 날짜 · 끝 날짜 · 메모 / 휴무 = 칸 없음
-  const lvSync = () => { const raw=$('#lvKind').value, k=lvReal(), trip=k==='출장'; $('#chipTimes').hidden=!(raw==='' || lvHalf()); $('#lvRows').hidden=!k; $('#lvDs').hidden=!k; $('#lvD2L').hidden=!k || lvHalf(); $('#lvT1').hidden=$('#lvT2').hidden=!trip; $('#chipModal .panel').classList.toggle('trip', trip); $('#lvMemoL').hidden=!k; };
+    //  반차를 고르면 출근 · 퇴근 칸의 기본 시각도 반차 시각으로 (opslib OPS_HALF_T · 고친 시각은 그대로)
+  let chipF0={in:'', out:''};
+  const chipDefPaint = () => { const H=OPS_HALF_T[$('#lvKind').value]||{}, F={in:H.in||chipF0.in, out:H.out||chipF0.out}; if(F.in===chipDef.in && F.out===chipDef.out) return;
+    const v={in:SY.timeRead(chipSel('in')), out:SY.timeRead(chipSel('out'))}; const I = v.in===chipDef.in ? '' : v.in, O = v.out===chipDef.out ? '' : v.out; chipDef=F;
+    $('#chipTimes').innerHTML = `<div class="wk-tmr"><span>출근</span>${SY.timeSel(I, {attrs:'data-chipt="in"', def:F.in, label:'출근'})}</div><div class="wk-tmr"><span>퇴근</span>${SY.timeSel(O, {attrs:'data-chipt="out"', def:F.out, label:'퇴근'})}</div>`; };
+  const lvSync = () => { chipDefPaint(); const raw=$('#lvKind').value, k=lvReal(), trip=k==='출장'; $('#chipTimes').hidden=!(raw==='' || lvHalf()); $('#lvRows').hidden=!k; $('#lvDs').hidden=!k; $('#lvD2L').hidden=!k || lvHalf(); $('#lvT1').hidden=$('#lvT2').hidden=!trip; $('#chipModal .panel').classList.toggle('trip', trip); $('#lvMemoL').hidden=!k; };
   const chipSnap = () => { const k=lvReal(); return JSON.stringify([chipRd('in'), chipRd('out'), $('#lvKind').value, k ? $('#lvD1').value : '', k && !lvHalf() ? $('#lvD2').value : '', k ? $('#lvMemo').value.trim() : '', k==='출장' ? SY.timeRead($('[data-tript="a"]')) : '', k==='출장' ? SY.timeRead($('[data-tript="b"]')) : '']); };
   const chipDirty = () => $('#chipSave').classList.toggle('dirty', chipSnap()!==chipBase);
   const chipErr = m => showErr('#chipErr', m);
@@ -780,7 +831,7 @@
     chipCur={day:d, pos:c.dataset.pos, s:n}; chipWasOff=!X.length;
     const B=attDef(), P=prefOf(n), T=opsWmTime(WM(), n, teamH), F={in:T.in||P.in||B.in, out:T.out||P.out||B.out}, I=   /* 기본으로 골라져 있는 시각 = 근무유형(자기 것 → 팀 기본) → 근태 설정 → 기본 — effOf 와 같은 순서 (2026-12-12) */ X.map(x=>okT(x.in)||mkIn(x)).find(Boolean)||'', O=X.map(x=>okT(x.out)).find(Boolean)||'';
     $('#chipTitle').textContent=`${show(n)} · ${md(d)}`;
-    chipDef=F;
+    chipDef=F; chipF0={in:T.in||P.in||B.in, out:T.out||P.out||B.out};
     $('#chipTimes').innerHTML = `<div class="wk-tmr"><span>출근</span>${SY.timeSel(I, {attrs:'data-chipt="in"', def:F.in, label:'출근'})}</div>`
       + `<div class="wk-tmr"><span>퇴근</span>${SY.timeSel(O, {attrs:'data-chipt="out"', def:F.out, label:'퇴근'})}</div>`;
     $('#lvT1').innerHTML=SY.timeSel(lv && lv.t1, {attrs:'data-tript="a"', def:F.in, label:'출장 시작 시각'}); $('#lvT2').innerHTML=SY.timeSel(lv && lv.t2, {attrs:'data-tript="b"', def:F.out, label:'출장 끝 시각'});
@@ -791,9 +842,9 @@
   $('#lvD1').addEventListener('change', ()=>{ const a=$('#lvD1').value, e=$('#lvD2'); if(a && a!==lvPrev && (!e.value || e.value===lvPrev || e.value<a)){ e.value=a; e.dispatchEvent(new Event('change')); } lvPrev=a; });
   $('#chipModal').addEventListener('change', ()=>{ lvSync(); chipDirty(); });
   $('#chipModal').addEventListener('input', chipDirty);
-  $('#chipSave').onclick = async () => { const c=chipCur; if(!c) return; if(chipSnap()===chipBase){ closeM('#chipModal'); return; }
+  $('#chipSave').onclick = async () => { const c=chipCur; if(!c) return; if(chipSnap()===chipBase && !(chipWasOff && lvHalf())){ closeM('#chipModal'); return; }   // 쉬는 날에 반차가 있던 예전 자료는 그대로 저장해도 근무 줄로
     const [i, o, kraw, d1, d2v, memo, t1, t2]=JSON.parse(chipSnap()), B0=JSON.parse(chipBase), kind = kraw===OFFK ? '' : kraw, k0 = B0[2]===OFFK ? '' : B0[2], E=chipLv;
-    const goOff = kraw===OFFK && !chipWasOff, goOn = kraw==='' && chipWasOff, home = goOn ? chipHome(c.s, c.day) : '';
+    const goOff = kraw===OFFK && !chipWasOff, goOn = (kraw==='' || OPS_LV_HALF.includes(kraw)) && chipWasOff,   /* 반차 · 반반차 = 근무 줄 (2026-12-17 운영팀 「반차와 반반차는 근무에 있어야 · 휴무에서 바뀌면 근무로 다시 옮겨져야」) */ home = goOn ? chipHome(c.s, c.day) : '';
     const tCh=chipHasT && !goOff && (i!==B0[0] || o!==B0[1]), lCh=JSON.stringify([kind, d1, d2v, memo, t1, t2])!==JSON.stringify([k0, ...B0.slice(3)]);
     if(goOn && (i || o)){ const B=attDef(), P=prefOf(c.s), T=opsWmTime(WM(), c.s, teamH); if(tMin(o||T.out||P.out||B.out)<=tMin(i||T.in||P.in||B.in)){ chipErr('퇴근은 출근보다 늦어야 합니다.'); return; } }
     if(goOn && !home){ chipErr('기본 구분이 없어 근무로 넣을 수 없습니다. 멤버관리에서 기본 구분을 정해 주세요.'); return; }

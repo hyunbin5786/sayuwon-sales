@@ -36,7 +36,11 @@
   //  근무유형 (2026-12-09 · 설정 줄 workmem {types:[{id, in, out}], by:{이름:{type}}} · js/opslib.js opsWmTime 과 같은 셈 — opslib 을 읽지 않는 화면에서도 되게 여기서 직접): 그날 이름표 → 근무유형 → 예전 근태 설정 → 기본
   const typeOf=name=>{ const h=hist('workmem')||{}, tH=hist(SY_TEAM.ID), TT=h.teamType||{}, TO=h.teamOff||{}, tk=tH ? [...new Set(SY_TEAM.of(tH, name).filter(id=>TT[id] && !TO[id]).map(id=>String(TT[id])))] : [], k=((h.by||{})[name]||{}).type || (tk.length===1 ? tk[0] : ''), L=   /* 자기 근무유형 → 팀 기본 근무유형 (2026-12-12 · js/opslib.js opsWmType 과 같은 셈) */ (Array.isArray(h.types) ? h.types : []).filter(t=>t && t.id && normT(t.in) && normT(t.out));
     const t=k && (L.length ? L : [{id:'A', in:'08:00', out:'18:00'}, {id:'B', in:'08:30', out:'18:30'}, {id:'C', in:'09:00', out:'18:00'}, {id:'D', in:'08:00', out:'17:00'}]).find(x=>x.id===k); return t ? {in:normT(t.in), out:normT(t.out)} : {in:'', out:''}; };
-  const DEF=(name, d)=>{ name=name||ME; d=d||seoul().d; const B=BASE(), P=prefOf(name), O=dayOv(name, d), T=typeOf(name); return {in:O.in||T.in||P.in||B.in, out:O.out||T.out||P.out||B.out}; };
+  const DEF=(name, d)=>{ name=name||ME; d=d||seoul().d; const B=BASE(), P=prefOf(name), O=dayOv(name, d), T=typeOf(name), H=halfT(name, d); return {in:O.in||H.in||T.in||P.in||B.in, out:O.out||H.out||T.out||P.out||B.out}; };
+  //  반차 날의 기본 시각 (2026-12-17 운영팀 · js/opslib.js OPS_HALF_T 와 같게 — opslib 을 읽지 않는 화면에서도 되게 여기서 직접)
+  const HALF_T={'오전 반차':{in:'13:00'}, '오후 반차':{in:'08:00', out:'12:00'}};
+  function halfT(name, d){ for(const it of items){ if(!it || it.deleted || it.callType!=='휴가') continue; let h=null; try{ h=JSON.parse(it.history||'null'); }catch(_){}
+      if(!h || h.cancel || h.name!==name || !h.d1) continue; const d2=h.d2 && h.d2>=h.d1 ? h.d2 : h.d1; if(h.d1<=d && d<=d2 && HALF_T[h.kind]) return HALF_T[h.kind]; } return {}; }
   //  출근으로 적을 시각 (2026-12-04 운영팀 「7시반~8시반 사이에 접속하면 그냥 8시 · 그 이후면 8시인지 그 이후인지 묻는 팝업 · 8시 이후면 사유를 꼭」 · 예전 2026-12-03 「9시 넘으면 지금 시각」을 바꿈):
   //   내 출근 + 30분(처음 08:30)까지는 내 출근 시각(그 전도 지금처럼) · 그 뒤면 null → 묻는 창(askIn) — 출근 찍기 · 자동 출근 · js/opslib.js opsAttInAt 과 같은 셈 (오늘 · 나)
   //  2026-12-17 운영팀 「멤버관리에서 입력한 출근시간이 찍히게 · 출근시간 +2시간 이후에 접속하면 팝업으로 계약서대로 출근한게 맞는지 아니면 어떠한 사유로 늦게 온건지」:
