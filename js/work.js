@@ -544,7 +544,7 @@
     const cell = d => { const x=sumDay(me, d, X), lvx=opsLeaveOn(X.LV, me, d), trip=!!lvx && lvx.kind==='출장', w=dowOf(d), hol=x.hol, k=kOf(x, trip);
       const tip=`${md(d)} · ${x.k==='lv' ? x.st : x.in || x.out ? `${x.in||'-'} ~ ${x.out||'-'}${x.k==='plan' ? ' (예정)' : ` · ${x.st}`}` : x.k==='miss' ? (x.r.none ? '미출근' : '기록 없음') : hol || '휴무'}${trip ? ' · 출장' : ''}${x.lv && x.k!=='lv' ? ` · ${x.lv}` : ''}${x.ot ? ` · 추가 근무 ~${x.ot.out} ${x.ot.st}` : ''}`;
       return `<button type="button" class="wk-mycd${k ? ' c-'+k : ''}${x.ot ? ' ot' : ''}${d===today ? ' now' : ''}${w===0 || hol ? ' sun' : w===6 ? ' sat' : ''}" data-mycgo="${d}" title="${esc(tip)}" aria-label="${esc(tip)}">${+d.slice(8)}</button>`; };
-    const LG=[['ok','정상 출근'],['late','지각'],['trip','출장'],['lv','휴가'],['half','반차'],['miss','기록 없음']];
+    const LG=[['ok','정상 출근'],['late','지각'],['trip','출장'],['lv','휴가'],['half','반차'],['miss','기록 없음'],['plan','근무 예정']];
     $('#myCalBody').innerHTML = `<div class="wk-mycal">${[...DN].map((n, i)=>`<div class="h${i===0 ? ' sun' : i===6 ? ' sat' : ''}">${n}</div>`).join('')}${'<div></div>'.repeat(pad)}${days.map(cell).join('')}</div>`
       + `<div class="wk-mylg">${LG.map(([k, t])=>`<span><i class="c-${k}"></i>${t}</span>`).join('')}<span><i class="dot"></i>추가 근무</span></div>`; }
   $('#myListBtn').onclick = () => { openM('#myListModal'); };
