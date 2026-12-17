@@ -228,3 +228,6 @@ main.press-main{display:block;max-width:none}
 .pr-acard .pr-ac-j .btn{flex:1}
 .pr-acard .pr-ac-j .btn[data-imp=del]{flex:none;margin-left:auto}
 .pr-t td.c-arts .pr-acnt{min-width:36px;justify-content:center;font-variant-numeric:tabular-nums}
+
+/* 알림 글(토스트)을 창(.pmodal z 60) 위에 (2026-12-17 운영팀 「저장이 안 될 때 토스트가 떠야」 — prep.css 의 z 40 은 창 뒤에 가려졌음) · 홍보 기자 리스트 · 사유원 기사만 */
+#toast.toast{z-index:70}
