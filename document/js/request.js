@@ -4,7 +4,7 @@
 //  - 매표소에서 직원이 고객님께 보여 드리는 화면 (고객님이 직접 입력). 서류는 체크한 것만 발급일 칸(견적서 = 방문일 · 거래명세서 = 오늘이 기본) (결제 칸은 없앰 · 직원 화면에서 늘 현장 결제)
 //  - 서버에 보내는 칸은 예전 그대로 (org · name · phone · email · date · pax · memo). 2026-11-23에 더한 것(필요한 서류 · 견적서 발급일 · 현장 결제 · 고른 요청 · 체험비 품목)은
 //    모두 memo 글자 안에 「[서류] … / [결제] … / [요청] … / [기타] …」 줄로 적어 보냄 → 서버 · DB 는 바꿀 것 없고, 직원 화면의 요청사항에 그대로 보임 (memo 는 1,000자까지)
-//  - 체험비 품목 목록 = 견적서 품목 중 단체(시간) · 단체(개별) · 굿즈 (document.js 의 기본 목록 + 품목 관리에서 바꾼 것 · 숨긴 품목은 뺌)
+//  - 체험비 품목 목록 = 견적서 품목 중 단체(시간) · 단체(개별) · 굿즈 (DB 품목 자료의 기본 목록 base + 품목 관리에서 바꾼 것 · 숨긴 품목은 뺌)
 (function(){
   const $ = id => document.getElementById(id), esc = SY.esc;
   const form = $('req-form'), err = $('q-err'), send = $('q-send');
@@ -44,12 +44,9 @@
   const KIND = { gtime: '단체 프로그램 (시간 단위)', geach: '단체 프로그램 (1인 단위)', goods: '굿즈' };
   async function loadCatalog(){
     if(catalog) return catalog;
-    const [code, shared] = await Promise.all([fetch('js/document.js?t=' + Date.now()).then(r => r.text()).catch(() => ''), SY.quote.get().catch(() => null)]);
-    const B = shared && shared.data && shared.data.base, useB = B && Array.isArray(B.raw) && B.raw.length;   // 기본 품목: DB(품목 자료의 base · 2026-12-15)가 먼저 · 없으면 견적서 코드
-    const m = useB ? null : code.match(/var CATALOG_RAW = \[([\s\S]*?)\];/); if(!useB && !m) throw new Error('품목 목록을 찾지 못함');
-    const raw = useB ? B.raw : [...m[1].matchAll(/"([^"]+)"/g)].map(x => x[1]);
-    const list = name => { if(useB) return B[{ GROUP_TIME:'gtime', GROUP_EACH:'geach', GOODS:'goods' }[name]] || [];
-      const mm = code.match(new RegExp('\\[([^\\]]*)\\]\\.forEach\\(function\\(n\\)\\{\\s*' + name + '\\[n\\]')); return mm ? [...mm[1].matchAll(/"([^"]+)"/g)].map(x => x[1]) : []; };
+    const shared = await SY.quote.get().catch(() => null);
+    const B = shared && shared.data && shared.data.base; if(!B || !Array.isArray(B.raw) || !B.raw.length) throw new Error('품목 목록을 찾지 못함');   // 기본 품목은 DB(품목 자료의 base)에만 (2026-12-15) · 못 받으면 「품목을 불러오지 못했습니다」
+    const raw = B.raw, list = name => B[{ GROUP_TIME:'gtime', GROUP_EACH:'geach', GOODS:'goods' }[name]] || [];
     const ns = s => String(s || '').replace(/\s/g, ''), sets = { gtime: list('GROUP_TIME').map(ns), geach: list('GROUP_EACH').map(ns), goods: list('GOODS').map(ns) };
     const d = (shared && shared.data) || {}, edits = d.edits || {}, out = [], seen = {};
     raw.forEach(line => { const [src, price] = line.split('|'); if(seen[ns(src)]) return; seen[ns(src)] = 1; const e = edits[src] || {}; if(e.hidden) return;

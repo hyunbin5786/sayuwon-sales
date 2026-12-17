@@ -40,6 +40,9 @@
       ]) { queries = 0; await mod.api({ action: 'put', who, item }, env); }
       persist();
     }
+    // 품목 기본 목록(kv catalog 의 base · 2026-12-15 부터 DB 에만): 가짜 DB 에 없으면 js/devcf-catalog.json 을 넣음 (고친 것 · 추가한 것은 그대로) · 「base 없음」을 시험하려면 catalog 에 noBaseTest:1 을 넣어 둠
+    try { const r = db.exec("SELECT v FROM kv WHERE k='catalog'"), d = r[0] ? JSON.parse(r[0].values[0][0] || '{}') || {} : {};
+      if (!d.base && !d.noBaseTest) { d.base = (await (await fetch(base + 'js/devcf-catalog.json?t=' + Date.now())).json()).base; db.run("INSERT OR REPLACE INTO kv (k, v) VALUES ('catalog', ?)", [JSON.stringify(d)]); persist(); } } catch (e) { console.warn('[cf] 품목 기본 목록을 넣지 못함', e); }
     // 지금 로그인한 사람도 시험용 멤버로 (2026-11-25 · 테스트 사이트에서 진짜 이름으로 로그인한 채 시험용 모드를 켜도 저장이 막히지 않게 · 같은 사번은 한 번만)
     try { const u = JSON.parse(localStorage.getItem('sy_user') || 'null'); if (u && u.name && u.emp) { queries = 0; await mod.api({ action: 'memberAdd', who: { name: '테스트', emp: 'T001' }, by: '시험', list: [{ name: u.name, emp: u.emp }] }, env); persist(); } } catch (e) { console.warn('[cf] 로그인한 사람을 시험용 멤버로 넣지 못함', e); }
     return mod;
