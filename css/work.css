@@ -408,11 +408,13 @@ button.wk-sc:focus-visible{outline:2px solid var(--pine);outline-offset:2px}
 /* 근무 집계 (2026-12-17 · js/work/02-summary.js sumPaint · 월 표 · 사람마다 표 · 추가 근무 신청) — 색 = 상태 (정상 흰 · 지각 주황 · 기록 없음 빨강 · 휴일근무 초록 · 반차 · 휴가 파랑 · 휴무 회색) */
 #sumModal{padding:16px;align-items:center}
 .pmodal .panel.wk-sumwin{max-width:min(1500px, 100%);height:min(860px, calc(100vh - 32px));display:flex;flex-direction:column;box-sizing:border-box}
-.wk-sumwin h2.sy-ttl{margin:0 0 10px;padding-right:44px}
-.wk-asbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px}
+.wk-sumwin h2.sy-ttl{margin:0 6px 0 0}   /* 제목 · 팀 · 탭 · 단추는 한 줄 왼쪽 · 달만 오른쪽 (2026-12-17 운영팀) */
+.wk-asbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding-right:44px}
+.wk-asbar .wk-asnav{margin-left:auto}
+.wk-asbar .btn[hidden]{display:none}
 .wk-astabs{display:inline-flex;border:1px solid var(--line);border-radius:var(--r-7);overflow:hidden;background:var(--white)}
 .wk-astabs[hidden]{display:none}
-.wk-astabs button{min-height:var(--btn-h);padding:0 14px;border:0;background:none;color:var(--ink);font:500 var(--fs-13) var(--sans);cursor:pointer}
+.wk-astabs button{min-height:calc(var(--btn-h) - 2px);padding:0 14px;border:0;background:none;color:var(--ink);font:500 var(--fs-13) var(--sans);cursor:pointer}
 .wk-astabs button + button{border-left:1px solid var(--line)}
 .wk-astabs button.on{background:var(--pine);color:var(--white);font-weight:700}
 .wk-astabs button b{margin-left:6px;padding:0 6px;border-radius:var(--r-pill);background:var(--amber-soft);color:var(--amber);font-size:var(--fs-12)}
@@ -566,3 +568,5 @@ button.wk-sc:focus-visible{outline:2px solid var(--pine);outline-offset:2px}
 .wk-myst.no{background:var(--red-soft);color:var(--red)}
 .wk-myreq .wk-none{color:var(--muted);font-size:var(--fs-13);text-align:center;padding:16px 0;margin:0}
 @media (max-width:700px){ .wk-side{margin-top:12px} }   /* 휴대폰: 그날 근무자 상자는 없고(위 .wk-attp) 나의 근무 기록 상자만 달력 아래 */
+/* 휴무 줄의 내 이름표 = 이름 · 휴가 종류 · 시각 모두 초록 글씨 (2026-12-17 운영팀 「휴무에서 자기 관련된 거는 모두 다 초록색 글씨로」 · 예전 휴가 종류가 흰 글씨라 안 보임) */
+:is(.wk-g,.wk-mn) .wk-chip.off.me .wk-ct.wk-ct{color:var(--pine)}

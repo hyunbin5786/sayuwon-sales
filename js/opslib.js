@@ -209,6 +209,7 @@ const opsWorkAllFixed = (items, ym) => { const R=opsWorkRows(items, ym); return 
 //  신청 · 목록 · 취소 = 근무일정표 (js/work.js lv…) · 근무일정표 캘린더 이름표 · 첫 화면 캘린더 「근무」 줄(js/portal.js calWorkHTML)이 읽음
 const OPS_LV_KINDS = ['연차', '오전 반차', '오후 반차', '반반차', '대체 휴무', '병가', '경조 휴가', '출장', '기타'];   // 출장 = 2026-12-03 운영팀 보고 양식에 있음 · 하루 휴가처럼 휴무 줄로 · 출근으로 셈
 const OPS_LV_HALF = ['오전 반차', '오후 반차', '반반차'];   // 하루 안 (끝 날짜 없음)
+const OPS_HALF_T = {'오전 반차':{in:'13:00'}, '오후 반차':{in:'08:00', out:'12:00'}};   // 반차 날의 기본 출근 · 퇴근 (2026-12-17 운영팀 「오전 반차 출근 13시 퇴근 예정대로 · 오후 반차 출근 8시 퇴근 12시 · 수정은 할 수 있게」) — 그날 이름표에 넣은 시각이 있으면 그것 · js/att.js HALF_T 와 같게
 function opsLeaves(items){ return (items||[]).filter(it=>!it.deleted && it.callType==='휴가').map(it=>{ let h=null; try{ h=JSON.parse(it.history||'null'); }catch(_){}
   return h && !h.cancel && h.name && h.d1 ? {...h, id:it.id, d2:(h.d2 && h.d2>=h.d1) ? h.d2 : h.d1} : null; }).filter(Boolean).sort((a,b)=>a.d1.localeCompare(b.d1) || String(a.name).localeCompare(String(b.name), 'ko')); }
 //  출장 시간 (2026-12-12 운영팀 「시작하는 날 옆에 시간 · 끝나는 날 옆에 시간 · 출장이 끝나면 바로 구분대로 복귀」): 출장 휴가에 t1(시작 날의 시작 시각) · t2(끝 날의 끝 시각) — 없으면(예전 것) 하루 종일
@@ -227,7 +228,8 @@ const opsAttDef = (items, name, d) => { const h=opsAttHist(items, 'workcfg')||{}
   if(!name) return B; const P=opsAttHist(items, 'attp'+opsAttHash(name))||{}, O={in:'', out:''}, T=opsWmTime(opsAttHist(items, OPS_WM_ID), name, opsAttHist(items, OPS_TEAM_ID));   // T = 그 사람 근무유형의 시각 (2026-12-09 · 그날 이름표 → 근무유형(자기 것 → 팀 기본 · 2026-12-12) → 예전 근태 설정 → 기본)
   if(d) opsWorkRows(items, String(d).slice(0,7)).forEach(r=>Object.values((r.W.cells||{})[d]||{}).forEach(L=>(L||[]).forEach(x=>{ if(!x || x.s!==name) return;
     const mk=String(x.m||'').trim().match(/^(\d{1,2})(?:\s*[:시]\s*(\d{2}))?/); O.in = O.in || ok(x.in) || (mk && +mk[1]<24 ? `${String(+mk[1]).padStart(2,'0')}:${mk[2]||'00'}` : ''); O.out = O.out || ok(x.out); })));
-  return {in:O.in||T.in||ok(P.in)||B.in, out:O.out||T.out||ok(P.out)||B.out}; };
+  const lv=d ? opsLeaveOn(opsLeaves(items), name, d) : null, H=(lv && OPS_HALF_T[lv.kind])||{};   // 반차 날 = 반차 기본 시각
+  return {in:O.in||H.in||T.in||ok(P.in)||B.in, out:O.out||H.out||T.out||ok(P.out)||B.out}; };
 //  출근으로 적을 시각 (2026-12-04 운영팀 「7시반~8시반 사이면 그냥 8시 · 그 이후면 8시인지 그 이후인지 묻기」): 기본 출근 + 30분(처음 08:00 → 08:30)까지는 기본 출근 시각 · 그 뒤면 null(= 근태의 묻는 창 · js/att.js askIn) — js/att.js inAt 과 같은 셈
 const opsAttInAt = (def, t) => { const m=s=>+String(s).slice(0,2)*60 + +String(s).slice(3,5); return m(t) > m(def)+120 ? null : def; };   // 2026-12-17 운영팀 「출근시간 +2시간 이후 접속하면 팝업」 — + 2시간까지는 내 출근 시각(근무유형) · 그 뒤면 null (js/att.js inAt 과 같은 셈 · 예전 + 30분)
 const opsAttHash = s => { let h=5381; for(const c of String(s)) h=((h*33)^c.codePointAt(0))>>>0; return h.toString(36); };

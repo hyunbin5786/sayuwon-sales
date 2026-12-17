@@ -351,8 +351,10 @@ const im=e.target.closest('.man-body img'); if(im){ const z=document.createEleme
   //  화면 JS 가 머리줄에 단추를 더 넣어도(알림 관리 · 담당 · 퇴근 찍기 …) 이름과 나의 할일 사이에 끼지 않게 — 머리줄이 바뀔 때마다 나의 할일을 이름 뒤로 옮김(바로 뒤면 그대로)
   if(logged){
     const pinMy = () => { const me=hd.querySelector('#whoName') || hd.querySelector('.me, .sys-me'), my=hd.querySelector('[data-mypop], #myOpenBtn, .smenu-my');
-      if(me && my && me.parentNode===my.parentNode && me.nextElementSibling!==my) me.after(my); };
-    pinMy(); try{ new MutationObserver(pinMy).observe(hd, {childList:true}); }catch(_){}
+      if(me && my && me.parentNode===my.parentNode && me.nextElementSibling!==my) me.after(my);
+      //  머리줄 「출근」(js/att.js .att-hd)은 늘 나의 할일 바로 뒤 (2026-12-17 운영팀 「출근 버튼은 나의 할일 옆에 고정 · 몇 번째 적용이 안 됨」 — 근무일정표처럼 출근이 나의 할일보다 먼저 그려지거나 다른 묶음에 들어가 오른쪽 끝에 붙던 것)
+      const at=hd.querySelector('.att-hd'); if(my && at && my.nextElementSibling!==at) my.after(at); };
+    pinMy(); try{ new MutationObserver(pinMy).observe(hd, {childList:true, subtree:true}); }catch(_){}
   }
   // 「나의 할일」 옆 과업 수 (2026-12-04 운영팀 「근무일정표에서 오늘 마감 과업이 있는데 안 세진다 · 숫자 붙여 줘」): 모든 화면 머리줄에 단체 · 개인고객 화면과 같은 「과업 n」
   //  숫자 = 나의 할일 「오늘까지 n개」 그대로 — 보이지 않는 과업 계산 창(group.html?my=1&embed=1&engine=1 · js/group/14-task-sim.js paintMyCount)이 목록이 바뀔 때마다 보내는 n
