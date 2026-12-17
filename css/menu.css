@@ -641,3 +641,10 @@ header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 �
 .sy-sortbtn:hover,.sy-sortbtn.on{color:var(--ink)}
 .sy-sortbtn.on svg{opacity:1;color:var(--pine)}
 .sy-sortbtn:focus-visible{outline:2px solid var(--pine);outline-offset:2px;border-radius:var(--r-5)}
+
+/* ===== 로딩 스피너 (2026-12-17 운영팀 「뉴스가 로딩될 때 스켈레톤이 아니라 로딩 스피너로」) =====
+   만드는 법: <span class="sy-spin" role="status" aria-label="불러오는 중"></span> — 빙글 도는 동그라미 하나(초록 · 32px).
+   스켈레톤(SY.skel)은 표 · 목록처럼 모양을 미리 보일 수 있을 때 · 이것은 모양을 모를 때(남의 쪽 · 기사 등). 크기 · 색은 여기 한 곳에서만. */
+.sy-spin{display:inline-block;width:32px;height:32px;border:3px solid var(--line);border-top-color:var(--pine);border-radius:var(--r-circle);animation:sy-spin .8s linear infinite;box-sizing:border-box}
+@keyframes sy-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.sy-spin{animation-duration:2.4s}}
