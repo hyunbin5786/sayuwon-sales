@@ -283,13 +283,17 @@ window.syMyPop = (function(){
   if(manOn) hd.appendChild(mbk);
   // 자동 알림 모아보기 단추는 2026-12-17 머리줄에서 뺌 (운영팀 「헤더에 있을 내용이 아닌 것 같아 · 매뉴얼에 새 탭으로」) → 첫 화면 「매뉴얼」 › 「자동 알림」 탭 (아래 MAN_TABS · js/common.js SY_AUTO.manual)
   //  담당 한눈에 보기 (2026-12-05 운영팀 「알림 좌측 · 글자크기 우측에 담당자를 통합적으로」 · js/ownmgr.js SY_OWN · 휴대폰은 숨김): 「매뉴얼」 바로 왼쪽
-  if(isHomePg && manOn && SY.user && SY.user() && typeof SY_OWN!=="undefined") mbk.before(SY_OWN.btn());   // 담당 단추는 지금처럼 첫 화면에만 (2026-12-17 매뉴얼만 모든 화면으로)
+  //  2026-12-17 헌법 서른: 묶음 ② (담당 · 알림) 이라 「가가」 왼쪽으로 — 예전에는 가가와 매뉴얼 사이
+  const ownB = (isHomePg && manOn && SY.user && SY.user() && typeof SY_OWN!=="undefined") ? SY_OWN.btn() : null;
+  if(ownB) fw.before(ownB);   // 담당 단추는 지금처럼 첫 화면에만 (2026-12-17 매뉴얼만 모든 화면으로)
   // 2026-11-26: 글자 크기 버튼(fw)이 모든 화면의 오른쪽 끝에 생김 → 밀어 붙이는 것은 fw, 매뉴얼 버튼은 그 바로 뒤
   if(manOn) mbk.style.marginLeft='0';
-  const manPlace = () => { fw.style.marginLeft='8px'; const hr=hd.getBoundingClientRect(), pr=parseFloat(getComputedStyle(hd).paddingRight)||0, last=(manOn && mbk.offsetParent) ? mbk : fw;
-    if(hr.right-pr-last.getBoundingClientRect().right > 4) fw.style.marginLeft='auto'; };
+  //  2026-12-17 헌법 서른 3: 「가가」 앞은 묶음 간격(--hd-grp-gap · css/menu.css) · 첫 화면은 「담당」이 오른쪽 묶음의 맨 앞이라 그것을 밀어 붙임
+  const manPlace = () => { fw.style.marginLeft='var(--hd-grp-gap)'; const lead=(ownB && ownB.isConnected && ownB.offsetParent) ? ownB : fw; if(lead!==fw) lead.style.marginLeft='';
+    const hr=hd.getBoundingClientRect(), pr=parseFloat(getComputedStyle(hd).paddingRight)||0, last=(manOn && mbk.offsetParent) ? mbk : fw;
+    if(hr.right-pr-last.getBoundingClientRect().right > 4) lead.style.marginLeft='auto'; };
   requestAnimationFrame(manPlace); window.addEventListener('load', manPlace);
-  try{ new ResizeObserver(()=>requestAnimationFrame(manPlace)).observe(hd); new MutationObserver(ms=>{ if(ms.some(m=>m.target!==mbk && !mbk.contains(m.target) && m.target!==fw && !fw.contains(m.target))) requestAnimationFrame(manPlace); }).observe(hd, {subtree:true, attributes:true, attributeFilter:['hidden','style','class'], childList:true}); }catch(_){}
+  try{ new ResizeObserver(()=>requestAnimationFrame(manPlace)).observe(hd); new MutationObserver(ms=>{ if(ms.some(m=>m.target!==mbk && !mbk.contains(m.target) && m.target!==fw && !fw.contains(m.target) && !(ownB && (m.target===ownB || ownB.contains(m.target))))) requestAnimationFrame(manPlace); }).observe(hd, {subtree:true, attributes:true, attributeFilter:['hidden','style','class'], childList:true}); }catch(_){}
   //  머리줄 높이 → --sy-hd-h (2026-12-03): 휴대폰에서 나의 할일을 머리줄 바로 아래부터 채워 ☰ 메뉴가 늘 보이게 (css/mypop.css · css/group.css #myModal)
   const hdH = () => document.documentElement.style.setProperty('--sy-hd-h', Math.round(hd.getBoundingClientRect().height)+'px');
   hdH(); try{ new ResizeObserver(hdH).observe(hd); }catch(_){}

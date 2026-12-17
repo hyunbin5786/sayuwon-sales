@@ -738,9 +738,9 @@ $('#mentList').addEventListener('change', e=>{ const c=e.target.closest('[data-m
     if(!(form.tasks||[]).some(t=>t.ment===id && !t.done)){ c.checked=true; toast('이미 끝낸 과업이라 그대로 둡니다.'); return; }
     form.tasks=form.tasks.filter(t=>!(t.ment===id && !t.done)); taskChanged(); toast(`「${mentTtl(m)}」 과업을 뺐습니다.`); }
 });
-// ---- 머리줄 「알림」(「＋ 새 응대」 오른쪽) → 알림 관리 창: 켜기 · 끄기 + 멘트 과업 ----
+// ---- 머리줄 「알림」(「고객 응대 목록」 오른쪽 · 2026-12-17 헌법 서른 — 예전 「＋ 새 응대」 오른쪽) → 알림 관리 창: 켜기 · 끄기 + 멘트 과업 ----
 const mentBell = SY.bellBtn({cls:'sy-albtn', title:'개인고객 응대 알림 · 멘트 과업', onClick:()=>mentAlOpen()});
-if(user.name) $('#newBtn').after(mentBell);
+if(user.name) $('#allCallsBtn').after(mentBell);
 //  멘트마다 「추후 과업 만들기」 체크를 끄면 off:1 = 추후 과업 없음 → 개인고객 응대의 체크 목록에서 빠짐 (2026-12-05 운영팀 「모든 통화응대가 다 추후과업이 필요한 게 아니야」)
 //  「멘트 과업」 = 왼쪽 멘트 찾기 · 목록(넣을 과업 · 마감 · 세부 n 요약) / 오른쪽 고른 멘트의 과업 이름 · 마감 · 담당 · 세부 과업(여럿 · 2026-12-05 운영팀 「멘트 과업에서 세부과업도」)
 var mentAlW=null, mentAlBase='', mentAlFrom={}, mentAlDraft={}, mentAlSel='';
