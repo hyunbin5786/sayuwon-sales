@@ -40,19 +40,23 @@
     el.style.height=h+'px'; if(keep!==el.style.height){ /* 높이 바뀜 */ }
   }
   // ===== 접히는 긴 글 (2026-12-03 · 개인고객 메일 전문 → 과업 메모) =====
-  //  만드는 법: <textarea data-fold="3"> (숫자 = 접었을 때 보이는 줄 수 · 없으면 3) — 글이 그보다 길면 그 줄 수만 보이고 바로 아래 「자세히 ▾」(btn sm) · 누르면 다 보임 · 「접기 ▴」
+  //  만드는 법: <textarea data-fold="3"> (숫자 = 접었을 때 보이는 줄 수 · 없으면 3) — 글이 그보다 길면 그 줄 수만 보이고 바로 아래 가운데 「더 보기 ⌄」 · 누르면 다 보임 · 「접기 ⌃」
   //  짧으면 단추 없이 위 자동 높이 그대로 · 칸을 다시 그려도 펼친 것은 펼친 채(칸 이름 = id · data-tm · 이 화면 안에서만)
   const foldOpen = new Set();
   const foldKey = el => el.id || (el.dataset.tm ? 'tm:'+el.dataset.tm : '') || (el.closest('[data-tk]') ? 'tk:'+el.closest('[data-tk]').dataset.tk : '');
+  //  펼침 단추 (2026-12-17 운영팀이 고름): 메모 바로 아래 가운데 옅은 글자 「더 보기 ⌄」 · 펼치면 「접기 ⌃」 · 접혀 있을 때는 메모 아래쪽이 흐려짐(css/menu.css 「접히는 긴 글」)
+  const CHEV = up => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${up?'M6 15l6-6 6 6':'M6 9l6 6 6-6'}"/></svg>`;
   function fold(el){
     if(!el.dataset.minh){ const h=el.offsetHeight; if(!h) return; el.dataset.minh=String(h); }
     const cs=getComputedStyle(el), border=(parseFloat(cs.borderTopWidth)||0)+(parseFloat(cs.borderBottomWidth)||0), pad=(parseFloat(cs.paddingTop)||0)+(parseFloat(cs.paddingBottom)||0);
     const lh=parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize)||13)*1.5, min=+el.dataset.minh, cap=Math.max(min, Math.ceil((+el.dataset.fold||3)*lh+pad+border));
     el.style.overflowY='hidden'; el.style.height=min+'px'; const need=el.scrollHeight+border, long=need>cap+2, k=foldKey(el), open=long && foldOpen.has(k);
     let b=el.nextElementSibling; if(b && !b.hasAttribute('data-foldbtn')) b=null;
-    if(long && !b){ b=document.createElement('button'); b.type='button'; b.className='btn sm'; b.setAttribute('data-foldbtn',''); b.style.marginTop='4px'; el.after(b); }
+    if(long && !b){ b=document.createElement('button'); b.type='button'; b.className='sy-foldbtn'; b.setAttribute('data-foldbtn',''); el.after(b); }
     if(!long && b){ b.remove(); b=null; }
-    if(b){ b.textContent=open?'접기 ▴':'자세히 ▾'; b.setAttribute('aria-expanded', String(open)); }
+    if(b){ b.innerHTML=(open?'접기':'더 보기')+CHEV(open); b.setAttribute('aria-expanded', String(open));
+      b.style.marginLeft=cs.marginLeft; b.style.width=el.offsetWidth+'px'; }   // 메모 칸과 같은 폭 · 그 가운데
+    el.classList.toggle('sy-folded', long && !open);
     el.style.overflowY = long && !open && document.activeElement===el ? 'auto' : 'hidden';   // 접혀 있어도 그 칸에서 글을 고칠 때는 스크롤
     el.style.height = (long && !open ? cap : Math.max(min, need))+'px';
   }

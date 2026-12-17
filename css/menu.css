@@ -661,3 +661,10 @@ header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 �
 .sy-seg > button:hover{color:var(--ink)}
 .sy-seg > button[aria-pressed="true"]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:var(--shadow-1);cursor:default}
 .sy-seg > button:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
+
+/* ===== 접히는 긴 글 (js/keepsize.js · <textarea data-fold="3">) — 접혀 있으면 아래쪽이 흐려지고, 바로 아래 가운데 옅은 글자 「더 보기 ⌄」 · 펼치면 「접기 ⌃」 (2026-12-17) ===== */
+textarea.sy-folded{-webkit-mask-image:linear-gradient(to bottom, var(--black) calc(100% - 26px), transparent);mask-image:linear-gradient(to bottom, var(--black) calc(100% - 26px), transparent)}
+.sy-foldbtn{display:flex;align-items:center;justify-content:center;gap:3px;box-sizing:border-box;height:22px;max-width:100%;border:0;background:transparent;color:var(--muted);font:var(--fs-12) var(--sans);cursor:pointer;padding:0}
+.sy-foldbtn svg{width:16px;height:16px;flex:none}
+.sy-foldbtn:hover{color:var(--pine)}
+.sy-foldbtn:focus-visible{outline:2px solid var(--pine);outline-offset:1px;border-radius:var(--r-6)}

@@ -71,7 +71,7 @@ description: 사유원 운영 시스템의 화면 규칙. 화면에 보이는 �
 | 머리줄 알림 단추(종 아이콘 「알림」) | JS 로 `SY.bellBtn({id, cls:'sy-albtn', title, onClick})` → 단추 · HTML 로 `<button type="button" class="sy-albtn sy-bell" id="alBtn"></button>`(저절로 그려짐) · 꺼짐 · 말풍선 `SY.bell(단추, {off, title})` · 휴대폰에서는 숨김 | `js/common.js` `SY.bell` · `SY.bellBtn` · `css/menu.css` 「알림 단추」 `.sy-bell` (헌법 스물둘) |
 | 알림 관리 창 | 창 `section.panel.sy-alwin` · `.sy-alform` · `.sy-allist` (창 제목은 「알림 관리 · 무엇」 그대로) | 「알림 관리」 (본보기 `js/promo.js` · `js/agency.js` · `js/ment.js`) |
 | 설정 창(사이드바) | `SY.settings({id, title, sections, top})` · HTML 로 적은 창은 `SY.setWin(창)` | 「설정 창」 (헌법 열둘) |
-| 접히는 긴 글(긴 메모 3줄 + 「자세히 ▾」) | `<textarea data-fold="3">` (숫자 = 접었을 때 줄 수 · 짧으면 단추 없이 자동 높이 그대로) | `js/keepsize.js` (그 파일을 읽는 화면 · 본보기 개인고객 과업 메모 · `js/mytask.js` 메모) |
+| 접히는 긴 글(긴 메모 3줄 · 아래쪽 흐림 + 바로 아래 가운데 옅은 글자 「더 보기 ⌄」 · 펼치면 「접기 ⌃」 · 모양 `css/menu.css` 「접히는 긴 글」 `.sy-foldbtn` · 2026-12-17) | `<textarea data-fold="3">` (숫자 = 접었을 때 줄 수 · 짧으면 단추 없이 자동 높이 그대로) | `js/keepsize.js` (그 파일을 읽는 화면 · 본보기 개인고객 과업 메모 · `js/mytask.js` 메모) |
 | 날짜 칸(방문일 방식) | `<input type="date">` 를 `SY.dateBox(칸)` · 한꺼번에 `SY.enhanceDates(root)` · 글자 `SY.dateDisp` · `SY.ymd` · `SY.parseDateText` | `js/common.js` (8절) |
 | 그 날이 공휴일인가 | `syIsHoliday('2026-12-25')` → true / false (토 · 일은 부르는 쪽이 따로 봄 · 목록은 공통 달력의 `CP_HOLI` — 해마다 더함) · 본보기 견적서 화면 `isOffDay` | `js/common/08-ui-pickers.js` (2026-12-14) |
 | 전화번호 칸 | `<input type="tel" data-tel>` · `SY.fmtPhone` · 빈 값 `SY.telBlank` | `js/common.js` 맨 아래 (8절) |
