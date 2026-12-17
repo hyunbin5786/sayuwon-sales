@@ -98,6 +98,7 @@
   const chipErr = m => showErr('#chipErr', m);
   let lvPrev='';
   function chipOpen(c){ const d=c.dataset.day, n=c.dataset.s, L=(W && W.cells && W.cells[d])||{}, X=Object.values(L).flat().filter(y=>y && y.s===n); if(!d || !n) return;
+    if(!(wmOk() || n===me)){ toast('근태 관리자와 본인만 고칠 수 있습니다.'); return; }   // 근무 · 휴가 · 출장 신청과 수정 = 근태 관리자 · 관리자 계정 · 본인만 (2026-12-17 운영팀) — 1열 이름표를 끌어 옮기기는 그대로
     const lv=opsLeaveOn(opsLeaves(items), n, d); chipLv=lv; chipHasT = X.length>0 && !lvFullOf(lv, n, d);
     chipCur={day:d, pos:c.dataset.pos, s:n}; chipWasOff=!X.length;
     const B=attDef(), P=prefOf(n), T=opsWmTime(WM(), n, teamH), F={in:T.in||P.in||B.in, out:T.out||P.out||B.out}, I=   /* 기본으로 골라져 있는 시각 = 근무유형(자기 것 → 팀 기본) → 근태 설정 → 기본 — effOf 와 같은 순서 (2026-12-12) */ X.map(x=>okT(x.in)||mkIn(x)).find(Boolean)||'', O=X.map(x=>okT(x.out)).find(Boolean)||'';

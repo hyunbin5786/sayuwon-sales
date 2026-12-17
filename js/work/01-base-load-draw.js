@@ -189,7 +189,7 @@
     const st=$('#state');
     st.innerHTML = (W ? (W.fixed ? `<span class="wk-tag ok">확정</span><small>${esc(SY.dateDisp(String(W.fixed.at||'').slice(0,10)))} · ${esc(W.fixed.by||'')}</small>` : `<span class="wk-tag">작성 중</span>`) : '');
     $('#fixBtn').hidden = !W || !!W.fixed; $('#ruleBtn').hidden = true; $('#wmBtn').hidden = true; $('#logBtn').hidden = !W; $('#resetBtn').hidden = !W || !rsOk(); $('#mineBox').hidden = !(me && opsTeamsOf(teamH, me).length); $('#mineOnly').checked = mineOnly; admPaint();
-    LVA=opsLeaves(items); attPaint();
+    LVA=opsLeaves(items); attPaint(); myReqPaint();
     if(!loaded){ $('#body').innerHTML=MOB.matches ? skMob() : skGrid(); return; }
     if(!W){ $('#body').innerHTML=`<div class="wk-empty"><button type="button" class="btn primary" id="makeBtn">근무표 만들기</button></div>`; return; }
     $('#body').innerHTML = MOB.matches ? mobHTML() : gridHTML(); $('#body').classList.toggle('wk-noscroll', !MOB.matches && !offOpen); }   // 휴무 줄이 접혀 있으면 1열은 스크롤하지 않음 (2026-12-12 운영팀)
@@ -224,12 +224,13 @@
     const tripNow=n=>{ const lv=opsLeaveOn(LV, n, d); if(!lv || lv.kind!==TRIPK || d!==today) return false; const S=opsTripSpan(lv, d); return tMin(now)>=tMin(S.a) && tMin(now)<tMin(S.b); };   // 근무 칸에 남은 출장(시간 있는 출장): 지금이 출장 시간 안이면 청록 · 끝나면 바로 근무 중
     const stOf=n=>{ if(tripNow(n)) return 'trip'; const E=effOf(n, d, OV); return d!==today ? (d<today ? 'aft' : 'bef') : tMin(now)<tMin(E.in) ? 'bef' : tMin(now)>=tMin(E.out) ? 'aft' : 'on'; };
     //  2026-12-15 운영팀 「근무 시간 외라는 탭을 없애 · 출장 색을 그 연한 녹색으로」: 출근 전 · 퇴근 뒤(bef · aft)도 근무 중과 같은 진한 초록 · 같은 「근무 중」 묶음 — 연한 녹색은 이제 출장
-    const nm=(n, pid)=>{ const E=effOf(n, d, OV); return `<span class="wk-rosn ${stOf(n)==='trip' ? 'trip' : 'on'}${n===me ? ' me' : ''}${E.day ? ' tmd' : ''}" data-tm="1" data-day="${d}" data-pos="${esc(pid)}" data-s="${esc(n)}" tabindex="0" role="button" title="${esc(tipOf(n, d, E, opsLeaveOn(LV, n, d)))}">${esc(show(n))}</span>`; };
+    const canEd=n=>wmOk() || n===me;   // 2열 이름을 눌러 근무 · 휴가 · 출장을 넣고 고치는 것 = 근태 관리자 · 관리자 계정 · 본인만 (2026-12-17 운영팀) — 다른 사람은 이름만 보임
+    const nm=(n, pid)=>{ const E=effOf(n, d, OV); return `<span class="wk-rosn ${stOf(n)==='trip' ? 'trip' : 'on'}${n===me ? ' me' : ''}${E.day ? ' tmd' : ''}"${canEd(n) ? ' data-tm="1" tabindex="0" role="button"' : ''} data-day="${d}" data-pos="${esc(pid)}" data-s="${esc(n)}" title="${esc(tipOf(n, d, E, opsLeaveOn(LV, n, d)))}">${esc(show(n))}</span>`; };
     const G=P.map(p=>({p, L:[...new Set((C[p.id]||[]).filter(x=>x && x.s).map(x=>x.s))], O:[]})); G.forEach(g=>g.L.forEach(n=>on.add(n)));
     const offs=((W && W.staff)||[]).filter(n=>!on.has(n) && spanOn(n, d) && myT(n)), rest=[];
     const homeOf=n=>{ const r=((W && W.rules)||{})[n], by=r ? byOf(r, okP) : {}, v=opsWmPos(WM(), teamH, n); return by[dowOf(d)] || (r && okP(r.pos) ? r.pos : '') || (okP(v) ? v : ''); };
     offs.forEach(n=>{ const g=G.find(x=>x.p.id===homeOf(n)); (g ? g.O : rest).push(n); });
-    const offN=n=>{ const lv=opsLeaveOn(LV, n, d); const trip=!!lv && lv.kind===TRIPK; return `<span class="wk-rosn ${trip ? 'trip' : 'off'}${n===me ? ' me' : ''}" data-tm="1"${lv ? '' : ' data-off="1"'} data-day="${d}" data-pos="" data-s="${esc(n)}" tabindex="0" role="button" title="${esc(lv ? offTip(n, lv) : `${show(n)} · 휴무 — 누르면 근무로`)}">${esc(show(n))}${lv && !trip ? `<span class="wk-at lv">${esc(lv.kind)}</span>` : ''}</span>`; };
+    const offN=n=>{ const lv=opsLeaveOn(LV, n, d); const trip=!!lv && lv.kind===TRIPK; return `<span class="wk-rosn ${trip ? 'trip' : 'off'}${n===me ? ' me' : ''}"${canEd(n) ? ` data-tm="1"${lv ? '' : ' data-off="1"'} tabindex="0" role="button"` : ''} data-day="${d}" data-pos="" data-s="${esc(n)}" title="${esc(lv ? offTip(n, lv) : `${show(n)} · 휴무${canEd(n) ? ' — 누르면 근무로' : ''}`)}">${esc(show(n))}${lv && !trip ? `<span class="wk-at lv">${esc(lv.kind)}</span>` : ''}</span>`; };
     const nTripOff=offs.filter(n=>{ const lv=opsLeaveOn(LV, n, d); return !!lv && lv.kind===TRIPK; }).length, nTripOn=[...on].filter(n=>stOf(n)==='trip').length, nTrip=nTripOff+nTripOn;
     const nOn=on.size-nTripOn, GS=G.filter(g=>g.L.length || g.O.length);
     //  순서 · 필터 (2026-12-12 운영팀 「근무 중 · 근무 시간 외 · 출장 · 휴무 순 · 같은 것 안에서는 ㄱㄴㄷ」 「맨 위 네 가지를 필터처럼」): 구분 줄마다 상태 순 → 이름 순 · 맨 위 네 단추를 누를 때마다 그 상태를 보이기 · 숨기기(여러 개 고름 · 처음은 모두 고른 상태 · 그날을 바꿔도 그대로 · 새로 열면 모두)

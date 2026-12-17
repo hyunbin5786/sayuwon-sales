@@ -20,7 +20,7 @@
   const wmSee = () => !!me;   // 근무 기본(멤버 근무유형 · 팀 기본 구분 · 근무유형)을 보고 고치는 것은 누구나 (2026-12-12 운영팀 「누구나 다 할 수 있도록」 · 멤버관리 표와 같은 자료) — 저장 뒤 그 달 근무표를 다시 채울지 묻는 것(wmApply)은 예전대로 근태 관리자만
   function wmRules(P){ const ok=id=>P.some(p=>p.id===id), out=new Set(cfg.out||[]), rules={}, staff=[], need=[];   // need = 여러 팀의 기본 구분이 서로 달라 직접 정해야 하는 사람 (2026-12-10 · 정하기 전에는 근무자로 넣지 않음)
     memNames.filter(n=>!out.has(n) && !opsWmOff(WM(), teamH, n)).forEach(n=>{ const m=memRule(n, ok); if(!m){ if(opsWmTeamPosAll(WM(), teamH, n).filter(ok).length>1) need.push(n); return; }   /* 근무표에 넣지 않는 팀에만 든 사람은 뺌 (2026-12-10) */ const by=Object.fromEntries(DOWS.map(w=>[w, m.off.includes(w) ? '' : m.pos]));
-      rules[n]={by, pos:m.pos, off:DOWS.filter(w=>!by[w]).sort()}; staff.push(n); });
+      rules[n]={by, pos:m.pos, off:DOWS.filter(w=>!by[w]).sort(), ...(opsWmHolOff(WM(), teamH, n) ? {hol:'off'} : {})}; staff.push(n); });   // hol:'off' = 공휴일 휴무 (2026-12-17 · 팀 기본)
     return {rules, staff, need}; }
   async function makeNow(){ if(W) return; await memP; await load({mem:1}); if(W) return; rteam='';   // 만들기 직전에 멤버 · 근무 기본을 새로 받음 — 방금 멤버관리에서 고친 것으로 만들게 (2026-12-15)
     const prev=opsWorkNorm(hist(opsWorkId(opsYmAdd(ym,-1))), cfg); rpos = prev && prev.posv===2 && Array.isArray(prev.pos) && prev.pos.length ? clone(prev.pos) : clone(posList());
@@ -39,11 +39,11 @@
   //   근무유형(시각) · 「근무표에 넣지 않음」 은 묻지 않음 — 근무표에 적지 않고 지금 값을 바로 읽음(effOf · memOff)
   const ruleTxt = (r, P) => { const ok=id=>P.some(p=>p.id===id), by=byOf(r||{}, ok), L=DOWS.filter(w=>by[w]); if(!L.length) return '근무 없음';
     const ps=[...new Set(L.map(w=>by[w]))], nm=id=>(P.find(p=>p.id===id)||{}).name||'';
-    return ps.length===1 ? `${nm(ps[0])} · ${L.map(w=>DN[w]).join('')}` : L.map(w=>`${DN[w]} ${nm(by[w])}`).join(' · '); };
+    return (ps.length===1 ? `${nm(ps[0])} · ${L.map(w=>DN[w]).join('')}` : L.map(w=>`${DN[w]} ${nm(by[w])}`).join(' · ')) + (r && r.hol==='off' ? ' · 공휴일 휴무' : ''); };
   const skipKey = () => 'wk.wmSkip.'+ym, skipOf = () => SY.readJSON(skipKey(), {})||{};
   const wmSeen = new Set();   // 이 창에서 × 로 닫은 것 (이름|값)
   function wmDiff(){ if(!W || !rsOk() || ym<today.slice(0,7)) return []; const P=mpos(), ok=id=>P.some(p=>p.id===id), {rules, staff}=wmRules(P), M=opsTeamsOf(teamH, me), lead=!wmOk() && M.length>0,   /* 팀장은 자기 팀 사람만 — 팀이 없으면 모두(헌법 스물넷과 같게) */ S=skipOf(), out=[];
-    const sig = r => JSON.stringify(DOWS.map(w=>byOf(r||{}, ok)[w]||''));
+    const sig = r => JSON.stringify(DOWS.map(w=>byOf(r||{}, ok)[w]||'').concat(r && r.hol==='off' ? ['hol'] : []));
     staff.forEach(n=>{ if(lead && !opsTeamsOf(teamH, n).some(t=>M.includes(t))) return;
       const o=((W.rules||{})[n]), had=(W.staff||[]).includes(n) && !!o, b=sig(rules[n]);
       if(had && sig(o)===b) return; if(S[n]===b || wmSeen.has(n+'|'+b)) return;
@@ -170,9 +170,11 @@
       const n=await addName($('#ruleAdd'), x=>rrows.some(r=>r.name===x), '#ruleErr'); if(n){ const base=(cfg.staff||[]).find(s=>s.name===n)||{}; const okP=id=>rpos.some(p=>p.id===id); rrows.push({name:n, by:byOf(memRule(n, okP)||{pos:base.pos||''}, okP)}); rsort(rrows); ruleDraw(); } }
     finally{ b.disabled=false; } };
   $('#ruleAdd').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); $('#ruleAddBtn').click(); } });
-  const rulesObj = () => Object.fromEntries(rrows.map(r=>[r.name, {by:{...r.by}, pos:mainPos(r.by), off:DOWS.filter(w=>!r.by[w]).sort(), ...(r.d1 ? {d1:r.d1} : {}), ...(r.d2 ? {d2:r.d2} : {})}]));
+  //  공휴일인가 (2026-12-17): 고정 공휴일(HOL) · 공통 달력의 공휴일(syIsHoliday — 설 · 추석 · 대체공휴일 …) · 이 달 근무표에서 공휴일로 적은 날
+  const holDay = d => !!(HOL[d.slice(5)] || (typeof syIsHoliday==='function' && syIsHoliday(d)) || (((W && W.days)||{})[d]||{}).hol);
+  const rulesObj = () => Object.fromEntries(rrows.map(r=>[r.name, {by:{...r.by}, pos:mainPos(r.by), off:DOWS.filter(w=>!r.by[w]).sort(), ...(opsWmHolOff(WM(), teamH, r.name) ? {hol:'off'} : {}), ...(r.d1 ? {d1:r.d1} : {}), ...(r.d2 ? {d2:r.d2} : {})}]));
   function fillCells(rules, staff){ const C={};
-    monthDays(ym).forEach(d=>{ if(closedDay(d)) return; const w=dowOf(d); staff.forEach(n=>{ if(!spanIn(rules[n], d)) return; const p=byOf(rules[n]||{}, id=>rpos.some(q=>q.id===id))[w]; if(!p) return;   // 요일별 구분 (예전 규칙 pos · off 도 byOf 가 읽음) · 근무 기간 밖의 날은 넣지 않음
+    monthDays(ym).forEach(d=>{ if(closedDay(d)) return; const w=dowOf(d), hd=holDay(d); staff.forEach(n=>{ if(!spanIn(rules[n], d) || (hd && (rules[n]||{}).hol==='off')) return;   /* 공휴일 휴무인 사람은 공휴일 칸에 넣지 않음 (2026-12-17) */ const p=byOf(rules[n]||{}, id=>rpos.some(q=>q.id===id))[w]; if(!p) return;   // 요일별 구분 (예전 규칙 pos · off 도 byOf 가 읽음) · 근무 기간 밖의 날은 넣지 않음
       C[d]=C[d]||{}; (C[d][p]=C[d][p]||[]).push({s:n}); }); });
     return C; }
   //  「규칙만 저장」 때 근무 기간이 바뀐 사람 · 새로 더한 사람의 칸만 고침 (2026-12-04): 기간에서 빠진 날 = 그 사람을 그날 칸에서 뺌 · 새로 든 날 = 규칙(요일별 구분)대로 넣음 · 나머지 날(그 앞의 칸)은 그대로
@@ -182,7 +184,7 @@
     staff.forEach(n=>{ const o=old[n], r=rules[n]||{}; if(spanSame(o, r)) return; const by=byOf(r, ok);
       monthDays(ym).forEach(d=>{ const was=!!o && spanIn(o, d), now=spanIn(r, d); if(was===now) return; const D=C[d]=C[d]||{};
         if(was){ Object.keys(D).forEach(k=>{ const L=D[k]||[], M=L.filter(x=>!(x && x.s===n)); if(M.length!==L.length){ D[k]=M; did=true; } }); return; }
-        const p=by[dowOf(d)]; if(!p || closedDay(d) || Object.values(D).some(L=>(L||[]).some(x=>x && x.s===n))) return; (D[p]=D[p]||[]).push({s:n}); did=true; }); });
+        const p=by[dowOf(d)]; if(!p || closedDay(d) || (r.hol==='off' && holDay(d)) || Object.values(D).some(L=>(L||[]).some(x=>x && x.s===n))) return; (D[p]=D[p]||[]).push({s:n}); did=true; }); });
     return did; }
   //  수정 기록 · 사유 창에 보일 글: 기간이 바뀐 사람 · 새로 더한 사람
   const spanWhat = () => { const old=W ? spanOld(W) : {}; return rrows.filter(r=>!spanSame(old[r.name], r)).map(r=>old[r.name] ? `${show(r.name)} 근무 기간 ${spanTxt(old[r.name])} → ${spanTxt(r)}` : `${show(r.name)} 더함 (${spanTxt(r)})`).concat(W ? rout.filter(r=>(W.staff||[]).includes(r.name)).map(r=>`${show(r.name)} 뺌`) : []); };

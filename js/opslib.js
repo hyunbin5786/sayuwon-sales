@@ -164,6 +164,9 @@ const opsWmTeamType = (h, teamH, name) => { const L=opsWmTeamTypeAll(h, teamH, n
 const opsWmTeamDays = (h, teamH, name) => { if(!teamH) return null; const T=(h && h.teamDays)||{}, O=(h && h.teamOff)||{}, L=[...new Set(SY_TEAM.of(teamH, name).filter(id=>Array.isArray(T[id]) && !O[id]).map(id=>JSON.stringify([...new Set(T[id].filter(w=>w>=0 && w<=6))].sort())))]; return L.length===1 ? JSON.parse(L[0]) : null; };
 const opsWmType = (h, teamH, name) => opsWmOf(h, name).type || opsWmTeamType(h, teamH, name);
 const opsWmDays = (h, teamH, name) => opsWmOf(h, name).days || opsWmTeamDays(h, teamH, name);   // null = 모든 요일
+//  공휴일 휴무 (2026-12-17 운영팀 「근무 기본에 공휴일 근무가 휴무인지 아닌지도 · 팀마다 다름」): 팀 기본의 teamHolOff[팀]=1 이면 그 팀 사람은 공휴일에 근무표를 채우지 않음
+//   여러 팀에 든 사람 = 그 팀들(근무표에 넣는 팀)이 모두 「휴무」일 때만 휴무 · 하나라도 「근무」면 근무 (예전처럼 공휴일도 근무)
+const opsWmHolOff = (h, teamH, name) => { const m=(h && h.by && h.by[name] && h.by[name].hol)||''; if(m==='off') return true; if(m==='on') return false;   /* 사람마다 정한 값(멤버 근무유형 「공휴일」)이 먼저 → 팀 기본 */ if(!teamH) return false; const H=(h && h.teamHolOff)||{}, O=(h && h.teamOff)||{}, T=SY_TEAM.of(teamH, name).filter(id=>!O[id]); return T.length>0 && T.every(id=>!!H[id]); };
 const opsWmTime = (h, name, teamH) => { const k=opsWmType(h, teamH, name), t=k && opsWmTypes(h).find(x=>x.id===k); return t ? {in:t.in, out:t.out} : {in:'', out:''}; };
 //  달 줄을 읽을 때 같은 이름의 구분을 하나로 (2026-12-01 · 봉정 두 줄 → 한 줄): 둘째 것(예전 기본 bj2 포함)의 이름들을 첫 것으로 옮기고 휴무 규칙의 기본 자리도 · 다음에 저장할 때 합친 모양으로 남음 (이름은 하나도 버리지 않음)
 function opsWorkNorm(W, cfg){ if(!W) return W;
@@ -227,7 +230,7 @@ const opsAttDef = (items, name, d) => { const h=opsAttHist(items, 'workcfg')||{}
     const mk=String(x.m||'').trim().match(/^(\d{1,2})(?:\s*[:시]\s*(\d{2}))?/); O.in = O.in || ok(x.in) || (mk && +mk[1]<24 ? `${String(+mk[1]).padStart(2,'0')}:${mk[2]||'00'}` : ''); O.out = O.out || ok(x.out); })));
   return {in:O.in||T.in||ok(P.in)||B.in, out:O.out||T.out||ok(P.out)||B.out}; };
 //  출근으로 적을 시각 (2026-12-04 운영팀 「7시반~8시반 사이면 그냥 8시 · 그 이후면 8시인지 그 이후인지 묻기」): 기본 출근 + 30분(처음 08:00 → 08:30)까지는 기본 출근 시각 · 그 뒤면 null(= 근태의 묻는 창 · js/att.js askIn) — js/att.js inAt 과 같은 셈
-const opsAttInAt = (def, t) => { const m=s=>+String(s).slice(0,2)*60 + +String(s).slice(3,5); return m(t) > m(def)+30 ? null : def; };
+const opsAttInAt = (def, t) => { const m=s=>+String(s).slice(0,2)*60 + +String(s).slice(3,5); return m(t) > m(def)+120 ? null : def; };   // 2026-12-17 운영팀 「출근시간 +2시간 이후 접속하면 팝업」 — + 2시간까지는 내 출근 시각(근무유형) · 그 뒤면 null (js/att.js inAt 과 같은 셈 · 예전 + 30분)
 const opsAttHash = s => { let h=5381; for(const c of String(s)) h=((h*33)^c.codePointAt(0))>>>0; return h.toString(36); };
 const opsAttId = (name, d) => 'att'+String(d).slice(0,7).replace('-','')+opsAttHash(name);
 const opsAttHist = (items, id) => { const it=(items||[]).find(x=>x.id===id && !x.deleted); try{ return JSON.parse((it && it.history)||'null'); }catch(_){ return null; } };
@@ -252,6 +255,8 @@ async function opsAttPunch(name, tid, from){ const o={}; new Intl.DateTimeFormat
   if(tid==="out" && !r.out && name===me && window.syAtt && window.syAtt.band && window.syAtt.band(t)) return window.syAtt.punch("out");   // 기본 퇴근 ±1시간 밖이면 근태 창에서 사유를 고르게 (2026-12-03 · 저장은 그 창에서)
   if(tid==='in'){ if(r.in || r.none) return it;   // 「출근 안 함」 한 날은 로그인해도 출근을 찍지 않음 (2026-12-04)
     let v=opsAttInAt(DF.in, t);
+    //  2026-12-17: 내 출근 + 2시간 뒤 · 근무표에 쉬는 날 · 하루 휴가인 날은 여기서 적지 않음 → 화면을 다시 연 뒤 js/att.js 자동 출근이 묻는 창(늦은 접속 출근 확인 · 쉬는 날 출근 확인)을 띄움
+    if(from==='로그인' && (!v || !opsAttWork(items, name, d) || (()=>{ const lv=opsLeaveOn(opsLeaves(items), name, d); return !!lv && !OPS_LV_HALF.includes(lv.kind); })())) return it;
     if(!v) v=t;   // 기본 출근 + 30분 뒤 = 저장하지 않고 근태의 묻는 창 (로그인 때는 화면을 다시 연 뒤 js/att.js 자동 출근이 물음)
     r.in=v; r.login=t; } else { if(r.out) return it; r.out=t; delete r.none; if(!r.in){ r.in=DF.in; r.auto=1; } } h.days[d]=r;   // 이미 찍은 퇴근은 덮지 않음 — 고치기는 근태 창에서 사유와 함께 (2026-12-02)
   const at=new Date().toISOString(); h.log=[...(h.log||[]), {at, by:me, what:`${+d.slice(5,7)}/${+d.slice(8)} ${tid==='in' ? `출근 ${r.in} (접속 ${t})` : `퇴근 ${t}`} (${from||'나의 할일'})`}].slice(-300);

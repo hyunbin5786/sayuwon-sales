@@ -613,6 +613,7 @@ header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 �
 .wm-t td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 .wm-t .wm-n{font-weight:700;white-space:nowrap}
 .wm-t .sy-sel{width:100%;min-width:120px}
+.wm-t select.wm-hol{min-width:0;width:auto} .wm-t:has(.wm-hol) :is(th,td){padding-left:6px;padding-right:6px} .wm-t:has(.wm-hol) .sy-sel:not(.wm-hol){min-width:108px}   /* 멤버 「공휴일」 칸 = 글자만큼 (2026-12-17 · 표가 옆으로 밀리지 않게) */
 .wm-t .empty,#wmWin p.empty{color:var(--muted);text-align:center;padding:18px;font-size:var(--fs-13)}
 .wm-dows{display:inline-flex;gap:4px}
 .wm-dw{position:relative;display:inline-flex}
@@ -629,7 +630,7 @@ header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 �
 .wm-tname:focus{border-color:var(--pine);outline:none}
 .wm-tnw{display:flex;align-items:center;gap:4px;min-width:0} .wm-tnw .wm-tname{flex:1;min-width:0}   /* 팀 이름 칸 앞 끄는 손잡이 (2026-12-17 · 팀 순서) */
 .wm-t td.wm-tx{width:1%;padding-left:0;padding-right:0;text-align:right}
-.wm-tt .sy-sel{min-width:96px} .wm-tt .wm-tname{min-width:84px} .wm-tt th,.wm-tt td{padding-left:6px;padding-right:6px}
+.wm-tt .sy-sel{min-width:90px} .wm-tt select[data-wmthol]{min-width:64px} .wm-tt .wm-tname{min-width:84px} .wm-tt th,.wm-tt td{padding-left:6px;padding-right:6px}
 @media (max-width:700px){ .wm-t thead{display:none} .wm-t tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;padding:10px 0;border-bottom:1px solid var(--line)} .wm-t td{padding:0;border:0;min-width:0} .wm-t td.wm-n,.wm-t td:last-child,.wm-t td.empty{grid-column:1/-1} .wm-t .sy-sel{min-width:0} .wm-dows{display:flex} .wm-dw{flex:1} .wm-dw span{width:100%;height:34px} .wm-tt tr{position:relative} .wm-tt td.wm-n{padding-right:44px;min-height:var(--field-h);display:flex;align-items:center} .wm-tt td.wm-dcell{grid-column:1/-1} .wm-tt td.wm-tx{position:absolute;top:8px;right:0;width:auto} .wm-tname{min-width:0} }
 
 /* ── 열 제목 정렬 (2026-12-15 · 공통 모듈 · 동작 js/common/12-col-sort.js SY_SORT) ──
