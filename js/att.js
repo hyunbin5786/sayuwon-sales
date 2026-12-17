@@ -531,13 +531,16 @@ header .att-hbtn.done:hover{background:var(--green-86)}
     <p class="att-msq" id="attRQ"></p><div class="att-go"><button type="button" class="btn primary" id="attRGo">확인</button></div></section>`;
   document.body.appendChild(MR);
   const admOf=()=>{ const c=hist('workcfg')||{}, tH=hist(SY_TEAM.ID), T=tH ? SY_TEAM.of(tH, ME) : [], L=[]; T.forEach(t=>L.push(...SY.names((c.attAdminsBy||{})[t]||''))); if(!L.length) L.push(...SY.names(c.attAdmins||'')); return [...new Set(L)].filter(n=>n!==ME); };
-  function lvNotice(kind, d1, d2){ if(!kind || kind==='출장' || kind===OFFK || isAdm()) return; const A=admOf(), rng=d2 && d2!==d1 ? `${dlab(d1)} ~ ${dlab(d2)}` : dlab(d1);
-    MR.querySelector('#attRQ').innerHTML=`<b>${esc(kind)}</b> · ${esc(rng)} 을(를) 등록했습니다.<br>근태 관리자${A.length ? `(<b>${esc(A.join(', '))}</b>)` : ''}에게 꼭 보고해 주세요.`;
+  function lvNotice(kind, d1, d2){ if(!kind || kind==='출장' || kind===OFFK || isAdm()) return; const rng=d2 && d2!==d1 ? `${dlab(d1)} ~ ${dlab(d2)}` : dlab(d1);
+    rShow(`<b>${esc(kind)}</b> · ${esc(rng)} 을(를) 등록했습니다.`); }
+  //  근무표를 바꾼 것(근무일정표 1열 끌어 옮기기 등 · 근태 관리자가 아닌 사람이 했을 때)도 같은 창 — what = 수정 기록의 글 (2026-12-17)
+  function report(what){ if(isAdm()) return; rShow(`근무표를 바꿨습니다 — <b>${esc(what)}</b>`); }
+  function rShow(head){ const A=admOf(); MR.querySelector('#attRQ').innerHTML=`${head}<br>근태 관리자${A.length ? `(<b>${esc(A.join(', '))}</b>)` : ''}에게 꼭 보고해 주세요.`;
     MR.hidden=false; MR.querySelector('#attRGo').focus(); }
   const rClose=()=>{ MR.hidden=true; };
   MR.querySelector('#attRGo').onclick=rClose;   // 「확인」 하나만 (2026-12-17 운영팀 · × 없음 · Esc 도 확인과 같음)
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !MR.hidden){ e.preventDefault(); e.stopImmediatePropagation(); rClose(); } }, true);
-  window.syAtt={open, lvNotice, rec:recOf, idOf, pull, def:DEF, base:BASE, pref:prefOf, setOpen, band, WHY:ATT_WHY, ETC:ATT_ETC, punch:k=>k==='in' ? punchIn() : Promise.resolve(null), get IN(){ return DEF().in; }};
+  window.syAtt={open, lvNotice, report, rec:recOf, idOf, pull, def:DEF, base:BASE, pref:prefOf, setOpen, band, WHY:ATT_WHY, ETC:ATT_ETC, punch:k=>k==='in' ? punchIn() : Promise.resolve(null), get IN(){ return DEF().in; }};
   //  나의 할일 · 첫 화면 오늘까지 · 과업 알림의 「출근 찍기」 · 「퇴근 찍기」 (js/opslib.js opsAttTasks · 2026-12-01): 이름 · 「열기」 = 이 창 / 거기서 찍으면 머리줄도 바로
   document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest('[data-attgo]')){ e.preventDefault(); open(ME, seoul().d); } });
   document.addEventListener('sy-att', ()=>{ pull().then(paint).catch(()=>{}); });

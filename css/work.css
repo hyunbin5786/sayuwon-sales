@@ -56,9 +56,6 @@ main.wk-main{display:block;max-width:none}
 .wk-cell.over{background:var(--pine-soft);outline:2px dashed var(--pine);outline-offset:-3px}
 .wk-g tr.wk-or th{background:var(--gray-94);color:var(--muted)}
 /* 휴무 줄 접기 · 펼치기 (2026-12-12) — 접히면 낮은 줄에 쉬는 사람 수만 */
-.wk-offtg{width:100%;display:inline-flex;align-items:center;justify-content:center;gap:4px;border:0;background:none;font:600 var(--fs-12-5) var(--sans);color:var(--muted);cursor:pointer;padding:4px 2px;border-radius:var(--r-4)}
-.wk-offtg:hover{background:var(--pine-soft);color:var(--pine)}
-.wk-offtg i{font-style:normal;font-size:var(--fs-11)}
 .wk-g tr.wk-or.shut td{height:auto;padding-top:3px;padding-bottom:3px;text-align:center;vertical-align:middle}
 .wk-offn{font-size:var(--fs-12);color:var(--muted)}
 /* 휴무 줄은 표 맨 아래에 늘 붙어 보임 (2026-12-12 운영팀 「맨 아랫줄에 안 보여」) · 접혀 있으면 1열 스크롤 없음(#body.wk-noscroll) */
@@ -253,8 +250,8 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
   .wk-att th,.wk-att td{padding:6px 4px}
 }
 /* 휴가 신청 (2026-12-02 밤 · js/work.js lvPaint · lvModal · js/opslib.js opsLeaves) — 목록 · 이름표 · 출퇴근 칸의 휴가 이름표 = 파랑 */
-.wk-at.lv{background:var(--steel-soft);color:var(--steel)}   /* 휴가 이름표 = 청회색 (2026-12-17 운영팀 「파란색이 있는 거 매우 마음에 들지 않아」) */
-.wk-chip .wk-ct.lv{color:var(--steel);font-weight:600}
+.wk-at.lv{background:none;color:var(--ink);text-decoration:underline;text-underline-offset:3px}   /* 휴가 이름표 = 청회색 (2026-12-17 운영팀 「파란색이 있는 거 매우 마음에 들지 않아」) */
+.wk-chip .wk-ct.lv{color:var(--muted);font-weight:500}   /* 2026-12-17 운영팀 「파란 배경이 아니라 밑줄」 */
 .wk-chip.me .wk-ct.lv{color:var(--white-a75)}
 .wk-lvd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .wk-lvd label[hidden]{display:none}
@@ -263,10 +260,12 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-form input.dtxt:not([readonly]){cursor:text}
 .wk-form input.dpick{position:absolute;left:0;bottom:0;width:1px!important;height:1px!important;min-height:0!important;opacity:0;pointer-events:none;border:0;padding:0}
 /* 캘린더의 휴가 이름표 = 옅은 청회색 (2026-12-02 「어두운 색으로」 → 2026-12-03 운영팀 「너무 검정색으로 하지 말고 더 연한 색깔로 · 지금은 너무 눈에 띄어」) · 휴무 줄 · 내 이름표도 같게 (내 것은 굵게) · 근무 집계 달력 .wk-sk.lv · 엑셀 SK.lv 도 같은 색 */
-.wk-g .wk-chip.lv,.wk-mn .wk-chip.lv{background:var(--steel-soft);border:1px solid var(--blue-85);color:var(--steel)}
-.wk-g .wk-chip.lv .wk-ct.lv,.wk-mn .wk-chip.lv .wk-ct.lv{color:var(--steel)}
+/*  → 2026-12-17 운영팀 「연차 · 병가 등은 파란 배경이 아니라 밑줄 · 휴무 줄도」: 휴가 이름표 = 보통 이름표 그대로 + 밑줄 · 휴가 이름은 보조 글자색 (출장은 아래 초록 그대로) */
+.wk-g .wk-chip.lv,.wk-mn .wk-chip.lv{text-decoration:underline;text-underline-offset:3px}
+.wk-g .wk-chip.lv .wk-ct.lv,.wk-mn .wk-chip.lv .wk-ct.lv{color:var(--muted);font-weight:500}
+.wk-g .wk-chip.lv.me .wk-ct.lv,.wk-mn .wk-chip.lv.me .wk-ct.lv{color:var(--white-a75)}
 /* 출장 이름표 = 청록(초록 계열 · 2열과 같은 색 · 2026-12-12) */
-.wk-g .wk-chip.lv.trip,.wk-mn .wk-chip.lv.trip{background:var(--pine-soft);border-color:var(--green-89);color:var(--pine)}
+.wk-g .wk-chip.lv.trip,.wk-mn .wk-chip.lv.trip{background:var(--pine-soft);border:1px solid var(--green-89);color:var(--pine);text-decoration:none}
 .wk-g .wk-chip.lv.trip .wk-ct.lv,.wk-mn .wk-chip.lv.trip .wk-ct.lv{color:var(--pine)}
 /* 반차 · 반반차 (일부만 근무) = 보통 근무 이름표(흰 바탕) + 밑줄만 · 파란 글자 없음 (2026-12-17 운영팀 「파란색 말고」 → 「배경색은 흰색 · 밑줄만」) */
 .wk-chip.part{text-decoration:underline;text-underline-offset:3px}
@@ -511,6 +510,8 @@ button.wk-sc:focus-visible{outline:2px solid var(--pine);outline-offset:2px}
 .wk-myp h2.wk-mytt{display:flex;align-items:center;gap:8px;margin:0 0 10px}
 .wk-myp h2.wk-mytt > span:first-child{flex:1;min-width:0}
 .wk-myp .wk-asnav{gap:4px}
+.wk-myp h2.wk-mytt > span:first-child{display:inline-flex;align-items:center;gap:2px}
+.wk-myp .wk-mylb{margin:-4px 0}   /* 목록 보기 = 제목 옆 아이콘 (2026-12-17 운영팀) · 크기는 공통 .ic-btn · 줄 높이를 키우지 않게 위아래만 */
 .wk-myp .wk-mv{width:var(--btn-sm-h);height:var(--btn-sm-h);background:var(--card)}   /* 옆 「목록 보기」(btn sm)와 높이 · 바탕 같게 (2026-12-17 운영팀) */
 .wk-myp .wk-mv:hover{background:var(--pine-soft)}
 .wk-myp .wk-asnav b{min-width:0;font-size:var(--fs-13);font-family:var(--sans);font-weight:600}
@@ -540,8 +541,8 @@ button.wk-sc:focus-visible{outline:2px solid var(--pine);outline-offset:2px}
 :is(.wk-mycd,.wk-mylg i).c-plan{border-color:var(--gray-63)}   /* 근무 예정일만 테두리 · 쉬는 날은 테두리 없음 (2026-12-17 운영팀 「근무일에만 테두리 · 범례에도」) */
 .wk-mycd.now:is(.c-ok,.c-late,.c-trip,.c-lv,.c-half,.c-miss,.c-plan){border-color:var(--pine)}
 .wk-mycd.ot::after,.wk-mylg i.dot{content:'';position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:var(--r-circle);background:var(--amber)}
-.wk-mylg{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:8px;font-size:var(--fs-11);color:var(--muted)}
-.wk-mylg span{display:inline-flex;align-items:center;gap:4px}
+.wk-mylg{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 6px;margin-top:8px;font-size:var(--fs-11);color:var(--muted)}
+.wk-mylg span{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
 .wk-mylg i{display:inline-block;width:12px;height:12px;border-radius:var(--r-3);border:1px solid var(--line)}
 .wk-mylg i.dot{position:static;width:6px;height:6px;border:0}
 @media (max-width:700px){ .wk-mycal{gap:2px} .wk-mycd{height:34px}
