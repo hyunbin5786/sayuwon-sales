@@ -48,7 +48,6 @@ main{max-width:1280px;margin:0 auto;padding:40px 16px}
 .inline input:focus{outline:none;border-color:var(--pine)}
 .btn-sm{border:1px solid var(--line);background:var(--white);font:500 var(--fs-13) var(--sans);cursor:pointer;color:var(--ink)}
 .btn-sm.primary{background:var(--pine);border-color:var(--pine);color:var(--white)}
-.btn-sm.del{min-height:var(--btn-sm-h,28px);padding:2px var(--btn-sm-px,10px);font-size:var(--fs-12);color:var(--red);border-color:var(--red);font-weight:500}
 .keybox p{margin:0 0 8px;font-size:var(--fs-13)}
 .mtable{width:100%;border-collapse:collapse;margin-top:8px;font-size:var(--fs-14)}
 .mtable th,.mtable td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left}
