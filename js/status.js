@@ -277,8 +277,8 @@
   window.syStatusTot = totOf;   // 전 화면 자동 점검(tools/smoke-list.json)이 합계 셈을 확인하는 곳
   const hTip = (d,k) => hMan(d,k) ? `직접 고친 ${HD[k][1]} · 비우면 자동(${hAuto(d,k)}명)` : `${HD[k][1]} · 직접 고칠 수 있음`;
   //  → 같은 날 자리를 옮김 (운영팀 「합계는 표 아래 · 홈페이지 열 아래 홈페이지 합계 · 네이버 열 아래 네이버 합계 · 인원 총 인원은 자동 · 네이버는 노랑 홈페이지는 흰색 (위 표와 같게)」): 표 맨 아래 「합계」 줄
-  const hInput = (d,di,k) => `<input class="n ed-tot${k==='naver'?' nv':''}" inputmode="numeric" data-hd="${di}|${k}" value="${hVal(d,k)}" placeholder="${hAuto(d,k)}" title="${hTip(d,k)}">`;
-  const hPaint = (box,d) => { box.querySelectorAll('[data-hd]').forEach(i=>{ const k=i.dataset.hd.split('|')[1]; i.placeholder=hAuto(d,k); i.title=hTip(d,k); if(!hMan(d,k) && document.activeElement!==i) i.value=hAuto(d,k); }); const sm=box.querySelector('.ed-sum'); if(sm) sm.textContent=`${totOf(d)}명`; };   // 직접 고친 칸은 그대로 · 합계는 늘 다시
+  const hInput = (d,di,k) => `<input class="n ed-tot${k==='naver'?' nv':''}" inputmode="numeric" data-hd="${di}|${k}" value="${hVal(d,k)}" title="${hTip(d,k)}">`;
+  const hPaint = (box,d) => { box.querySelectorAll('[data-hd]').forEach(i=>{ const k=i.dataset.hd.split('|')[1]; i.title=hTip(d,k); if(!hMan(d,k) && document.activeElement!==i) i.value=hAuto(d,k); }); const sm=box.querySelector('.ed-sum'); if(sm) sm.textContent=`${totOf(d)}명`; };   // 직접 고친 칸은 그대로 · 합계는 늘 다시
   function shotHTML(){
     const days=st.days, range = days.length ? (days.length===1 ? dLong(days[0].date) : `${dLong(days[0].date)} – ${dLong(days[days.length-1].date).replace(/^\d{4}\.\s*/,'')}`) : '';
     return `<div class="sh-wrap"><div class="sh-title">${esc(st.title)}</div><div class="sh-range">${esc(range)}</div>`
@@ -339,6 +339,7 @@
     const tr=t.closest('tr'); if(tr) tr.querySelector('.tot').textContent=`${(+r.home||0)+(+r.naver||0)}명`;
     hPaint(t.closest('.ed-day'), st.days[+di]);
     save(); paintShot(); });
+  document.addEventListener('focusin', e=>{ const t=e.target; if(t.dataset && t.dataset.hd) setTimeout(()=>{ if(document.activeElement===t) t.select(); }, 0); });   // 합계 칸을 누르면 숫자 전체가 골라짐 → 바로 새 숫자를 침 (2026-12-18 운영팀 「42를 37로 바꾸는데 437에서 4를 지우는 방식이라 불편」 · 비운 칸에 흐린 자동 숫자(placeholder)도 없앰 — 안 지워진 것처럼 보여서)
   document.addEventListener('focusout', e=>{ const t=e.target; if(t.dataset && t.dataset.hd && t.value===''){ const [di,k]=t.dataset.hd.split('|'), d=st.days[+di]; if(d) t.value=hAuto(d,k); } });   // 비운 채 나가면 자동 값을 보임
   document.addEventListener('click', e=>{
     const q=e.target.closest('[data-askday]'); if(q){ const d=st.days[+q.dataset.askday]; if(d) openAsk([d], true); return; }
