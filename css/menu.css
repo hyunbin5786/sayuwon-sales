@@ -53,6 +53,7 @@ header .smenu-my{flex:none;margin-left:auto;height:30px;padding:0 12px;border:1p
 header .smenu-my:hover{background:var(--white-a25)}
 .smenu .sm-i span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* 회색 설명은 한 줄 */
 /* ===== 헤더 왼쪽 통일 (2026-11-18): ☰ 메뉴 · 사유원 운영 시스템 › 화면 이름 · 👤 이름 · 나의 할일 → 그 뒤에 화면마다 버튼 ===== */
+header{--hd-grp-gap:10px}   /* 머리줄 단추 묶음 사이 더 띄우기 (2026-12-17 헌법 서른 3) — ① 이 화면의 일 · ② 담당 · 알림 · ③ 가가 · 매뉴얼 사이는 단추 사이(gap 12)에 이만큼 더 · 값은 여기 한 곳 */
 header:has(> .smenu-btn){padding:10px max(16px,env(safe-area-inset-left,0px)) !important;gap:12px !important;min-height:50px;box-sizing:border-box;align-items:center !important;flex-wrap:wrap}
 header:has(> .smenu-btn) .sys-brand{font:600 var(--fs-18) var(--serif) !important;letter-spacing:.02em;color:var(--bg)}
 header:has(> .smenu-btn) .sys-crumb{font:600 var(--fs-15) var(--sans) !important;color:var(--bg);margin-right:0 !important}
@@ -424,7 +425,7 @@ header .sy-albtn:hover{background:var(--white-a25)}
 header .sy-albtn.off{opacity:.7}
 header .sy-albtn:focus-visible{outline:2px solid var(--white);outline-offset:1px}
 header .sy-albtn[hidden]{display:none}
-header .sy-albtn + .sy-albtn{margin-left:6px}   /* 「담당 · 이름 ▾」 + 「알림 관리」 처럼 둘이 나란히 (2026-12-04 · js/dailyguard.js) */
+header .sy-albtn + .sy-albtn{margin-left:0}   /* 「담당 · 이름 ▾」 + 「알림 관리」 처럼 둘이 나란히 (2026-12-04 · js/dailyguard.js) — 같은 묶음이라 단추 사이 간격 그대로 (2026-12-17 헌법 서른 · 예전 6px 더) */
 header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 화면이나 머리줄 오른쪽 「가가」 바로 왼쪽 (이름이 오른쪽으로 미는 화면도 그 몫을 단추가 가짐) */
 .sy-alform .whopick{min-width:180px}
 .sy-alwin{outline:none}   /* 2026-12-03 부터 설정 창(.sy-setwin) 안 — 「알림 설정」 · 「알림 일정」 두 항목 */

@@ -148,7 +148,7 @@ const SY_AUTO = (function(){
   //  창이 없던 화면의 머리줄 종 아이콘 「알림」 (공통 단추 SY.bellBtn · 헌법 스물둘 · 휴대폰에서는 숨김) → 켜기 · 끄기 창 하나
   function headBtn(ids, where){ const hd=document.querySelector('header'); if(!hd || hd.querySelector('.sy-albtn.sy-aswbtn')) return null;
     const b=SY.bellBtn({cls:'sy-albtn sy-aswbtn', title:`${where} 알림 켜기 · 끄기`});
-    const me=hd.querySelector('.me'); if(me) me.after(b); else hd.appendChild(b);
+    const fz=hd.querySelector(':scope > .fz-wrap'); if(fz) fz.before(b); else hd.appendChild(b);   // 자리 = 이 화면의 일(새 · 목록 · 관리) 뒤 · 「가가」 앞 (2026-12-17 헌법 서른 ②) — 「가가」가 아직 없으면 끝(js/menu.js 가 그 뒤에 가가 · 매뉴얼을 붙임)
     let W=null, base='';
     b.onclick = async () => { b.disabled=true; let items=null; try{ const j=await SY.list(); items=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]); }catch(_){} b.disabled=false;
       if(!W){ W=SY.settings({id:'syAswWin', title:`알림 관리 · ${where}`, alerts:ids, top:'<button type="button" class="btn primary" data-aswsave>저장</button>', sections:[{key:'set', label:'알림 켜기 · 끄기', html:'<div data-aswbox></div><p class="err" data-aswerr hidden></p>'}]});
