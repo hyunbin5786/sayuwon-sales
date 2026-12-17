@@ -271,17 +271,19 @@ window.syMyPop = (function(){
     document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !fp.hidden){ fopen(false); fb.focus(); } }); }
   // ===== 매뉴얼 (2026-11-21): 헤더 맨 오른쪽 위 책 버튼 → 이 페이지의 매뉴얼(manual/페이지.html)을 큰 창으로 =====
   //  형식(노션 「네이버→사유원 예약 이관」 따라): [1단계] 제목 · 화면 사진(번호 표시) · 짧은 설명 · 접는 칸(이럴 때는 …). 아직 없는 페이지는 「준비 중」
-  const MAN_KEY = herePath==='document/' ? 'document' : herePath==='group.html' ? (hereQ.get('my') ? 'my' : hereQ.get('book') ? 'book' : 'group') : herePath.replace(/\.html$/,'');
-  const MAN_NAME = (document.title||'').split(' · ')[0] || '이 페이지';
+  //  2026-12-17 운영팀 「매뉴얼은 모든 메뉴의 헤더에」: 어느 화면에서 열어도 첫 화면과 같은 매뉴얼(탭 셋 · manual/index.html) — 화면마다 따로 있던 매뉴얼 파일(manual/페이지.html)은 없음
+  const MAN_KEY = 'index';
+  const MAN_NAME = '사유원 운영 시스템';
   const mbk=document.createElement('button'); mbk.type='button'; mbk.className='smenu-btn man-btn'; mbk.title=`${MAN_NAME} 매뉴얼 (사용 방법)`; mbk.setAttribute('aria-label','매뉴얼');
   mbk.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M12 6.5C10.2 5 7.6 4.3 4 4.5v13c3.6-.2 6.2.5 8 2 1.8-1.5 4.4-2.2 8-2v-13c-3.6-.2-6.2.5-8 2Zm0 0v13"/></svg><span>매뉴얼</span>';
   // 위치 (2026-11-21 변경): 헤더 맨 오른쪽. 오른쪽에 다른 것(이름 · 나의 할일 · 로그아웃 등)이 있으면 그 뒤, 없으면 오른쪽 끝으로 밀어 붙임
-  // 2026-11-24: 매뉴얼 버튼은 첫 화면에만 (다른 화면의 매뉴얼 버튼은 모두 없앰 — 요청). 첫 화면의 버튼은 지우면 안 됨
-  const manOn = isHomePg;
+  // 2026-11-24: 매뉴얼 버튼은 첫 화면에만 → 2026-12-17 운영팀 「모든 메뉴의 헤더에」: 머리줄이 있는 모든 화면에 (첫 화면과 같은 자리 · 같은 모양 · 휴대폰은 css/menu.css 대로 숨김)
+  //  빼는 곳: 고객 응대 매뉴얼 화면(manual.html) 자신 · 로그인 없이 보는 공유 화면(group.html?book=) · 팝업 안(위 window.parent 검사)
+  const manOn = herePath!=='manual.html' && !(herePath==='group.html' && hereQ.get('book'));
   if(manOn) hd.appendChild(mbk);
   // 자동 알림 모아보기 단추는 2026-12-17 머리줄에서 뺌 (운영팀 「헤더에 있을 내용이 아닌 것 같아 · 매뉴얼에 새 탭으로」) → 첫 화면 「매뉴얼」 › 「자동 알림」 탭 (아래 MAN_TABS · js/common.js SY_AUTO.manual)
   //  담당 한눈에 보기 (2026-12-05 운영팀 「알림 좌측 · 글자크기 우측에 담당자를 통합적으로」 · js/ownmgr.js SY_OWN · 휴대폰은 숨김): 「매뉴얼」 바로 왼쪽
-  if(manOn && SY.user && SY.user() && typeof SY_OWN!=="undefined") mbk.before(SY_OWN.btn());
+  if(isHomePg && manOn && SY.user && SY.user() && typeof SY_OWN!=="undefined") mbk.before(SY_OWN.btn());   // 담당 단추는 지금처럼 첫 화면에만 (2026-12-17 매뉴얼만 모든 화면으로)
   // 2026-11-26: 글자 크기 버튼(fw)이 모든 화면의 오른쪽 끝에 생김 → 밀어 붙이는 것은 fw, 매뉴얼 버튼은 그 바로 뒤
   if(manOn) mbk.style.marginLeft='0';
   const manPlace = () => { fw.style.marginLeft='8px'; const hr=hd.getBoundingClientRect(), pr=parseFloat(getComputedStyle(hd).paddingRight)||0, last=(manOn && mbk.offsetParent) ? mbk : fw;
