@@ -73,7 +73,7 @@
           return `<tr class="pn-o" data-pid="${esc(r.id)}" tabindex="0" title="이 기자로 달기"><td><b>${esc(r.name||'(이름 없음)')}</b>${sub ? `<span class="pn-sub">${esc(sub)}</span>` : ''}</td><td>${cell(r.media)}</td><td class="pn-c-x">${cell(r.pos)}</td><td class="pn-c-x">${cell(r.email)}</td><td class="pn-c-x">${cell(r.phone)}</td></tr>`; }).join('')
         : `<tr><td class="empty" colspan="5">찾는 기자가 없습니다.</td></tr>`) + `</tbody></table></div>` : '')
     + `<div class="pn-add"><button type="button" class="btn sm" data-pnew>＋ 새 기자로 추가</button></div>`;
-  const whoHTML = () => eWho.map((w,i)=>`<span class="pa-who"><span>${esc(w.name||'(이름 없음)')} <small>${esc(w.media||'')}${w.id?'':' · 새 기자'}</small></span><span class="pa-whob">${w.id ? SY.openIcon('', {href:'press.html?open='+encodeURIComponent(w.id), label:'기자 리스트에서 보기', sm:1}) : ''}<button type="button" class="btn sm" data-rm="${i}">빼기</button></span></span>`).join('');
+  const whoHTML = () => eWho.map((w,i)=>`<span class="pa-who"><span>${esc(w.name||'(이름 없음)')} <small>${esc(w.media||'')}${w.id?'':' · 새 기자'}</small></span><span class="pa-whob">${w.id ? SY.openIcon('target="_blank" rel="noopener noreferrer"', {href:'press.html?open='+encodeURIComponent(w.id), label:'기자 리스트에서 보기', sm:1}) : ''}<button type="button" class="btn sm" data-rm="${i}">빼기</button></span></span>`).join('');
   function whoPaint(q){ $('#eWho').innerHTML=whoHTML(); { const qq=q==null ? F.querySelector('.pn-q').value : q; F.querySelector('.pn-opts').innerHTML=optsHTML(reps(qq), String(qq||'').trim()); } F.querySelector('.pn-new').hidden=true; const s=$('#e_st'); if(s) s.closest('.pr-f').hidden=eWho.length>0; }
   const eVal = () => ({u:$('#e_u').value.trim(), t:$('#e_t').value.trim(), m:$('#e_m').value.trim(), d:$('#e_d').value||'', st:$('#e_st') ? $('#e_st').value : 'new'});
   const eKey = () => { const v=eVal(); return JSON.stringify([v.u, v.t, v.m, v.d, v.st, eWho.map(w=>w.id||JSON.stringify(w))]); };
@@ -169,8 +169,8 @@
   // 왼쪽 기사 (2026-12-16 운영팀 「한 번에 보는 게 가장 좋다」): 기사 사이트들이 남의 화면 안에 띄우기(iframe 주소)를 거부해서(「연결을 거부했습니다」) 서버가 기사 쪽을 받아 와(pressRead · api 51 · 저장 안 함) 이 안에(srcdoc) 보임
   //  스크립트는 돌지 않음(sandbox) · 기사 안 링크는 새 창 · 못 받으면(구글 뉴스 주소인데 원문을 못 찾음 · 사이트가 막음 · 예전 서버) 그 자리에 ↗ 단추 · 받은 것은 이 탭에서만 잠깐 기억(같은 기사를 다시 열 때 바로)
   const RD=new Map(); let rdTok=0;
-  async function readArt(a){ const f=$('#eFrame'), msg=$('#eMsg'), tok=++rdTok, go=u=>{ $('#eOpen').innerHTML=SY.openIcon('', {href:u, label:'새 창으로 열기', sm:1}); };
-    const show=(html, u)=>{ if(tok!==rdTok) return; go(u||a.u); if(html){ msg.hidden=true; f.hidden=false; f.srcdoc=html; } else { f.hidden=true; f.removeAttribute('srcdoc'); msg.hidden=false; msg.innerHTML=`<p>이 기사는 여기서 볼 수 없습니다.</p>${SY.openIcon('', {href:u||a.u, label:'새 창으로 열기'})}`; } };
+  async function readArt(a){ const f=$('#eFrame'), msg=$('#eMsg'), tok=++rdTok, go=u=>{ $('#eOpen').innerHTML=SY.openIcon('target="_blank" rel="noopener noreferrer"', {href:u, label:'새 창으로 열기', sm:1}); };
+    const show=(html, u)=>{ if(tok!==rdTok) return; go(u||a.u); if(html){ msg.hidden=true; f.hidden=false; f.srcdoc=html; } else { f.hidden=true; f.removeAttribute('srcdoc'); msg.hidden=false; msg.innerHTML=`<p>이 기사는 여기서 볼 수 없습니다.</p>${SY.openIcon('target="_blank" rel="noopener noreferrer"', {href:u||a.u, label:'새 창으로 열기'})}`; } };
     go(a.u); if(RD.has(a.u)){ const r=RD.get(a.u); show(r.html, r.u); return; }
     f.hidden=true; f.removeAttribute('srcdoc'); msg.hidden=false; msg.innerHTML=SY.skel('text', 6, {label:'기사를 불러오는 중'});
     try{ const j=await SY.call({action:'pressRead', u:a.u, t:a.t}); const r={html:String(j.html||''), u:String(j.u||a.u)}; RD.set(a.u, r); if(RD.size>20) RD.delete(RD.keys().next().value); show(r.html, r.u); }
