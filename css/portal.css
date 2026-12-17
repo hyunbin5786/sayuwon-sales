@@ -525,7 +525,7 @@ html.cal-only .cal-r ul{max-height:none!important}
 .cal-r > ul:has(+ .cal-wk){flex:0 1 auto;min-height:0;overflow-y:auto}
 /* ===== 멤버관리 팀 (2026-12-03 · js/portal.js 「팀」 · 설정 창은 공통 SY.settings — 여기는 칸 자리만) ===== */
 .mhead #mAddBtn{margin-left:auto}
-.mtable .mteam{min-width:110px}
+.mtable .mteam{min-width:110px;width:100%;justify-content:space-between}   /* 팀 칸 단추는 줄마다 같은 폭(그 열의 가장 긴 것) · ▾ 는 오른쪽 끝 (2026-12-17 운영팀 「외 1 과 팀만 들어간 것의 가로폭을 맞추기」) */
 /* 유효기간 칸 (2026-12-12): 없음 / 있음 + 날짜 — 자리만 (모양은 공통 .sy-sel · 날짜 칸) */
 .muntil-w{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .mtable .muntil .sy-sel{flex:none;width:72px;min-width:0}
