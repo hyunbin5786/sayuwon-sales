@@ -25,7 +25,7 @@
   const admPaint = () => { const box=$('#admPick'); if(!box) return; const A=attAdm();
     box.innerHTML = SY.whoBtn({sel:A, names:memNames, only:memNames.filter(n=>!team || opsTeamsOf(teamH, n).includes(team)), outLab:'이 팀 밖',   /* 근태 관리자 = 그 팀 멤버 누구나 · 여러 명 (2026-12-17 운영팀 「팀장이 아니라 팀원도 · 한 팀에 복수명」 · 예전 팀장만) */ def:'선택', need:1, attrs:'data-admfirst="1" aria-label="근태 관리자"'+(isAdm() ? '' : ' disabled'), cls:'sy-sel wk-admpick', title:A.length ? A.map(show).join(', ') : '근태 관리자 선택'});
     const b=box.firstElementChild; if(b && A.length) b.textContent=`${show(A[0])}${A.length>1 ? ` 외 ${A.length-1}` : ''}`;
-    $('#sumBtn').hidden = !sumSee(); $('#sumBtn').textContent = sumOk() ? '근무 집계' : '추가 근무 신청';   // 근무 집계 = 근태 관리자 · 관리자 · 팀장(추가 근무 신청만) (2026-12-17)
+    $('#sumBtn').hidden = !sumSee(); $('#sumBtn').textContent = sumOk() ? '월별 근태 관리' : '추가 근무 신청';   /* 2026-12-17 운영팀 「근무 집계 → 월별 근태 관리」 */   // 근무 집계 = 근태 관리자 · 관리자 · 팀장(추가 근무 신청만) (2026-12-17)
     if(wmOk() && !bellOn){ bellOn=!!SY_AUTO.headBtn(['attlate', 'attoff'], '근무일정표'); }   // 출근 확인 팝업 켜기 · 끄기 = 근태 관리자 · 관리자에게만 머리줄 종 「알림」 (헌법 열여섯 4-1)
     sumPaint(); };
   let bellOn=false;
@@ -58,7 +58,7 @@
   const sameLead = n => leadTeams().some(t=>opsTeamsOf(teamH, n).includes(t));
   const myTeams = () => me ? opsTeamsOf(teamH, me) : [];
   const otSee = n => myTeams().some(t=>opsTeamsOf(teamH, n).includes(t)) || (SY_TEAM.admin() && !myTeams().length);   // 추가 근무 신청은 내가 속한 팀 것만 (2026-12-17 운영팀 「다른 팀의 것은 못 보고」) · 팀이 없는 관리자 계정만 모두
-  const otCan = n => otSee(n) && (SY_TEAM.admin() || sameLead(n));   // 승인 · 반려 = 그 사람 팀의 팀장 · 관리자 (근태 관리자라도 다른 팀이면 보기만)
+  const otCan = n => otSee(n) && (SY_TEAM.admin() || sameLead(n) || (wmOk() && (n===me || sameTm(n))));   // 승인 · 반려 = 그 사람 팀의 팀장 · 관리자 · 같은 팀 근태 관리자(본인 신청도 · 2026-12-17 운영팀 「근태 관리자 본인에 대한 승인과 반려는 가능」) · 다른 팀이면 보기만
   const sumSee = () => !!me && (sumOk() || leadTeams().length>0);
   const sumW = v => v===ym ? W : opsWorkNorm(hist(opsWorkId(v, '')), cfg);
   const holOf = (Wv, d) => { const D=((Wv && Wv.days)||{})[d]||{}; if(D.hol) return D.label||'공휴일'; const c=closedDay(d); if(c) return c;
@@ -140,7 +140,7 @@
       + `</tbody></table></div>`; }
   const sumHelp = () => `<p><b>칸</b> = 그날 출근 ~ 퇴근 (위 · 아래)</p><ul><li>출근 = 근태 기록(그날 처음 접속 · 출근 찍기). 들어온 시각이 내 출근 시각 + 2시간 안이면 근무유형의 출근 시각입니다.</li>`
     + `<li>퇴근 = 계약 퇴근 시각(근무유형). 추가 근무가 승인되면 그 시각입니다.</li><li>근무표에 근무인데 출근 기록이 없으면 「없음」(빨강) — 눌러서 상태를 정합니다.</li><li>근무표에 쉬는 날인데 출근이 있으면 「휴일근무」 입니다.</li>`
-    + `<li>휴가는 근무일정표의 휴가(연차 · 반차 · 경조 …)를 그대로 읽습니다.</li></ul><p><b>추가 근무 신청</b> — 직원이 머리줄 「출근」 › 근태 창에서 신청하면 여기에 쌓입니다. 내가 속한 팀의 신청만 보이고, 그 팀의 팀장이 골라서 승인 · 반려합니다.</p>`;
+    + `<li>휴가는 근무일정표의 휴가(연차 · 반차 · 경조 …)를 그대로 읽습니다.</li></ul><p><b>추가 근무 신청</b> — 직원이 머리줄 「출근」 › 근태 창에서 신청하면 여기에 쌓입니다. 내가 속한 팀의 신청만 보이고, 그 팀의 팀장 · 근태 관리자가 골라서 승인 · 반려합니다(근태 관리자 본인 신청도).</p>`;
   SY.help($('#sumHelpBtn'), sumHelp);
   function sumPaint(){ const v=sumYm||ym, M=$('#sumModal'); if(M.hidden) return;
     $('#sumYm').textContent=ymLab(v);
@@ -149,7 +149,7 @@
       ts.innerHTML=TT.map(t=>`<option value="${esc(t.id)}"${t.id===sumTeam ? ' selected' : ''}>${esc(t.name)}</option>`).join(''); ts.hidden = sumTab!=='grid' || !TT.length; }
     tabs.querySelectorAll('[data-astab]').forEach(b=>{ const on=b.dataset.astab===sumTab; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     { const q=otList(v).filter(x=>x.ot.st==='신청').length; $('#sumOtN').textContent = q ? q : ''; }
-    $('#sumTitle').textContent = sumOk() ? '근무 집계' : '추가 근무 신청';
+    $('#sumTitle').textContent = sumOk() ? '월별 근태 관리' : '추가 근무 신청';
     $('#sumFillBtn').hidden = $('#sumXlsBtn').hidden = !(sumOk() && sumTab==='grid');
     const B=$('#sumBody'), sx=B.querySelector('.wk-astw'), keep=sx ? [sx.scrollLeft, sx.scrollTop] : null;
     if(!loaded){ B.innerHTML=SY.skel('list', 4, {label:'집계를 불러오는 중'}); return; }
@@ -194,26 +194,46 @@
   //  엑셀 내려받기 (2026-12-17 운영팀 「근무 집계에 있는 내용은 엑셀로 · 형식은 첨부」): 운영팀이 쓰던 엑셀과 같은 모양 —
   //   ① 「종합 요약」 시트 = 날짜(요일 · 일) × 사람 · 칸은 「출근~퇴근」 · 휴 · 연차 · 출장 … · 기록 없음은 - ② 사람마다 시트 = 날짜 · 요일 · 구분 · 출근 · 퇴근 · 상태 · 휴가 구분 · 사유 · 메모
   //   지금 보는 달 · 팀 그대로(화면에 보이는 것과 같은 셈 sumDay) · 엑셀 쓰기는 다른 화면과 같은 SheetJS 를 누를 때 받아 옴
-  async function xlsLoad(){ if(window.XLSX) return; await new Promise((ok, no)=>{ const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload=ok; s.onerror=()=>no(new Error('엑셀 도구를 불러오지 못했습니다')); document.head.appendChild(s); }); }
+  //  엑셀 내려받기 — 서식은 팀장님이 쓰시던 근무 기록 엑셀 그대로 (2026-12-17 운영팀 「색깔이나 서식을 차용 · 관리자가 익숙한 형태」)
+  //   종합 요약: 맑은 고딕 11 · 1행 제목(굵게 12) + 끝 열 「YYMMDD 기준」 · 2행 머리(연 · 월 회색 · 굵게 · 굵은 위아래 선) · 3행 비움 · 요일 · 날짜 열 고정
+  //            공휴일 줄의 요일 · 날짜 칸 붉은 바탕 · 바깥 선 굵게 · 맨 아래 「서명」 줄 · A3 가로
+  //   사람마다: 1행 제목(굵게 14 · 가운데 · A~H 합침) · 2행 이름(노란 바탕 굵게) + 기준 · 4행 머리(옅은 보라 · 굵게) · 휴가 · 지각 · 결근 · 기록 없음 · 근태 관리자 고침 줄은 노란 바탕
+  async function xlsLoad(){ if(window.ExcelJS) return; await new Promise((ok, no)=>{ const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'; s.onload=ok; s.onerror=()=>no(new Error('엑셀 도구를 불러오지 못했습니다')); document.head.appendChild(s); }); }
   const xlsCell = x => x.in || x.out ? `${x.in||''}~${x.out||''}` : x.k==='off' ? '휴' : ['miss','plan'].includes(x.k) || !x.st ? '-' : x.st;
   const xlsSt = x => x.k==='plan' ? '' : x.st==='정상' && x.ot && x.ot.st==='승인' ? '초과근무' : x.k==='off' ? '휴무' : x.st;
+  const XL={grey:'FFD9D9D9', hol:'FFD99694', head:'FFE4DFEC', yel:'FFFFFF00', white:'FFFFFFFF'};
+  //  칸 하나 채우기 — o: b 굵게 · sz 글자 · h 가로 맞춤 · wrap · fill 바탕 · bd {t,l,b,r} 선(thin · medium)
+  function xlsPut(c, v, o={}){ if(v!==undefined) c.value=v; c.font={name:'맑은 고딕', size:o.sz||11, bold:!!o.b}; c.alignment={horizontal:o.h||'center', vertical:'middle', wrapText:!!o.wrap};
+    if(o.fill) c.fill={type:'pattern', pattern:'solid', fgColor:{argb:o.fill}};
+    if(o.bd){ const B={}; [['t', 'top'], ['l', 'left'], ['b', 'bottom'], ['r', 'right']].forEach(([k, n])=>{ if(o.bd[k]) B[n]={style:o.bd[k]}; }); c.border=B; } }
+  const xlsMark = x => ['lv','half','late','abs','miss','etc'].includes(x.k) || !!x.lv || !!x.adm;
+  async function xlsSave(wb, name){ const buf=await wb.xlsx.writeBuffer(), u=URL.createObjectURL(new Blob([buf], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})), a=document.createElement('a');
+    a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u), 4000); }
   $('#sumXlsBtn').onclick = async () => { const v=sumYm||ym, S=sumData(v), g=S.groups[0];
     if(!g || !g.rows.length){ toast('내려받을 근무자가 없습니다'); return; }
     const b=$('#sumXlsBtn'); b.disabled=true;
-    try{ await xlsLoad(); const X=window.XLSX, wb=X.utils.book_new(), yy=v.slice(2,4), mm=+v.slice(5,7), tn=/팀$/.test(g.name) ? g.name : g.name+'팀', base=today.slice(2).replace(/-/g,'')+' 기준', rows=sumWho ? g.rows.filter(r=>r.n===sumWho) : g.rows;
-      const A=[[`${yy}년 ${mm}월 ${tn} 근무 현황`, ...Array(rows.length).fill('')], [], [`${yy}년`, `${mm}월`, ...rows.map(r=>show(r.n))]];
-      A[0][rows.length+1]=base;
-      S.days.forEach((d, i)=>A.push([DN[dowOf(d)], +d.slice(8), ...rows.map(r=>xlsCell(r.cells[i]))]));
-      A.push(['서명']);
-      const s0=X.utils.aoa_to_sheet(A); s0['!cols']=[{wch:7}, {wch:8}, ...rows.map(()=>({wch:14}))]; s0['!merges']=[{s:{r:A.length-1, c:0}, e:{r:A.length-1, c:1}}];
-      X.utils.book_append_sheet(wb, s0, '종합 요약');
+    try{ await xlsLoad(); const wb=new window.ExcelJS.Workbook(), yy=v.slice(2,4), mm=+v.slice(5,7), m2=String(mm).padStart(2,'0'), tn=/팀$/.test(g.name) ? g.name : g.name+'팀', base=today.slice(2).replace(/-/g,'')+' 기준', rows=sumWho ? g.rows.filter(r=>r.n===sumWho) : g.rows;
+      const L=rows.length+2, T='thin', M='medium';
+      const ws=wb.addWorksheet('종합 요약', {views:[{state:'frozen', xSplit:2, ySplit:3}], pageSetup:{paperSize:8, orientation:'landscape'}});
+      ws.columns=[{width:7.25}, {width:7.875}, ...rows.map(()=>({width:14.375}))];
+      xlsPut(ws.getCell(1, 1), `${yy}년 ${mm}월 ${tn} 근무 현황`, {b:1, sz:12, h:'left'}); xlsPut(ws.getCell(1, L), base); ws.getRow(1).height=17.25;
+      xlsPut(ws.getCell(2, 1), `${yy}년`, {b:1, fill:XL.grey, bd:{t:M, l:M, b:M, r:T}}); xlsPut(ws.getCell(2, 2), `${mm}월`, {b:1, fill:XL.grey, bd:{t:M, l:T, b:M, r:T}});
+      rows.forEach((r, j)=>xlsPut(ws.getCell(2, j+3), show(r.n), {b:1, bd:{t:M, l:T, b:M, r:j+3===L ? M : T}})); ws.getRow(2).height=18;
+      S.days.forEach((d, i)=>{ const R=i+4, hol=rows.some(r=>r.cells[i] && r.cells[i].hol), f=hol ? XL.hol : XL.white;
+        xlsPut(ws.getCell(R, 1), DN[dowOf(d)], {fill:f, bd:{t:T, l:M, b:T, r:T}}); xlsPut(ws.getCell(R, 2), +d.slice(8), {fill:f, bd:{t:T, l:T, b:T, r:T}});
+        rows.forEach((r, j)=>xlsPut(ws.getCell(R, j+3), xlsCell(r.cells[i]), {bd:{t:T, l:T, b:T, r:j+3===L ? M : T}})); });
+      const SR=S.days.length+4; ws.mergeCells(SR, 1, SR, 2); xlsPut(ws.getCell(SR, 1), '서명', {b:1, bd:{t:M, l:M, b:M, r:T}});
+      for(let c=3; c<=L; c++) xlsPut(ws.getCell(SR, c), '', {bd:{t:M, l:T, b:M, r:c===L ? M : T}}); ws.getRow(SR).height=31.5;
       const used=new Set(['종합 요약']);
-      rows.forEach(r=>{ const B=[[`[${yy}${String(mm).padStart(2,'0')}] ${tn} 근태 현황`], [], [show(r.n), '', '', '', '', '', '', base], ['날짜', '요일', '구분', '출근', '퇴근', '상태', '휴가 구분', '사유 · 메모']];
-        r.cells.forEach(x=>B.push([x.d, DN[dowOf(x.d)], x.hol ? `공휴일 (${x.hol})` : x.sched ? '근무일' : '휴무일', x.in||'', x.out||'', xlsSt(x), x.lv && x.lv!==x.st ? x.lv : x.k==='lv' ? x.st : '', [x.why, ...(x.memo||[])].filter(Boolean).join(' · ')]));
-        const s=X.utils.aoa_to_sheet(B); s['!cols']=[{wch:12}, {wch:6}, {wch:16}, {wch:8}, {wch:8}, {wch:16}, {wch:12}, {wch:34}]; s['!merges']=[{s:{r:0, c:0}, e:{r:0, c:7}}];
-        let nm=String(show(r.n)).replace(/[\\/?*[\]:]/g, '').slice(0, 31) || '이름'; for(let k=2; used.has(nm); k++) nm=`${nm.slice(0, 28)} ${k}`; used.add(nm);
-        X.utils.book_append_sheet(wb, s, nm); });
-      X.writeFile(wb, `[${yy}${String(mm).padStart(2,'0')}] ${tn} 근무 집계${sumWho ? ' · '+show(sumWho) : ''}.xlsx`); }
+      rows.forEach(r=>{ let nm=String(show(r.n)).replace(/[\\/?*[\]:]/g, '').slice(0, 31) || '이름'; for(let k=2; used.has(nm); k++) nm=`${nm.slice(0, 28)} ${k}`; used.add(nm);
+        const s=wb.addWorksheet(nm, {views:[{state:'frozen', ySplit:4}]});
+        s.columns=[{width:12}, {width:6}, {width:16}, {width:8}, {width:8}, {width:16}, {width:12}, {width:34}];
+        s.mergeCells(1, 1, 1, 8); xlsPut(s.getCell(1, 1), `[${yy}${m2}] ${tn} 근태 현황`, {b:1, sz:14}); s.getRow(1).height=20.25;
+        xlsPut(s.getCell(2, 1), show(r.n), {b:1, fill:XL.yel}); xlsPut(s.getCell(2, 8), base); s.getRow(2).height=20.25;
+        ['날짜', '요일', '구분', '출근', '퇴근', '상태', '휴가 구분', '사유 · 메모'].forEach((t, j)=>xlsPut(s.getCell(4, j+1), t, {b:1, fill:XL.head, bd:{t:T, l:T, b:T, r:T}}));
+        r.cells.forEach((x, i)=>{ const V=[x.d, DN[dowOf(x.d)], x.hol ? `공휴일 (${x.hol})` : x.sched ? '근무일' : '휴무일', x.in||'', x.out||'', xlsSt(x), x.lv && x.lv!==x.st ? x.lv : x.k==='lv' ? x.st : '', [x.why, ...(x.memo||[])].filter(Boolean).join(' · ')], f=xlsMark(x) ? XL.yel : null;
+          V.forEach((val, j)=>xlsPut(s.getCell(i+5, j+1), val, {fill:f, wrap:j===7, bd:{t:T, l:T, b:T, r:T}})); }); });
+      await xlsSave(wb, `[${yy}${m2}] ${tn} 근무 집계${sumWho ? ' · '+show(sumWho) : ''}.xlsx`); }
     catch(e){ toast(errMsg(e)); }
     finally{ b.disabled=false; } };
   $('#sumModal').addEventListener('click', e=>{ const t=e.target;

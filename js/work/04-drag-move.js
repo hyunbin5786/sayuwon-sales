@@ -128,6 +128,10 @@
     if(goOn && (i || o)){ const B=attDef(), P=prefOf(c.s), T=opsWmTime(WM(), c.s, teamH); if(tMin(o||T.out||P.out||B.out)<=tMin(i||T.in||P.in||B.in)){ chipErr('퇴근은 출근보다 늦어야 합니다.'); return; } }
     if(goOn && !home){ chipErr('기본 구분이 없어 근무로 넣을 수 없습니다. 멤버관리에서 기본 구분을 정해 주세요.'); return; }
     if(tCh){ const B=attDef(), P=prefOf(c.s), T=opsWmTime(WM(), c.s, teamH), I=i||T.in||P.in||B.in, O=o||T.out||P.out||B.out; if(tMin(O)<=tMin(I)){ chipErr('퇴근은 출근보다 늦어야 합니다.'); return; } }
+    //  내 이름표의 퇴근을 계약 시각보다 늦게 고치면 「추가 근무 신청인가요?」 → 맞으면 저장하지 않고 머리줄 「출근」 에서 신청하라고 안내 (2026-12-17 운영팀)
+    { const C=(OPS_HALF_T[kraw]||{}).out || chipF0.out; if(c.s===me && (kraw==='' || OPS_LV_HALF.includes(kraw)) && o && o!==B0[1] && C && tMin(o)>tMin(C)
+        && await ask(`퇴근 ${o} 은 계약 퇴근 ${C} 보다 늦습니다. 추가 근무 신청인가요?`, '맞아요', '아니요')){
+        closeM('#chipModal'); await ask('추가 근무는 머리줄 「출근」 단추를 눌러 「추가 근무 신청」 으로 신청해 주세요.', '확인', false); return; } }
     const d2=d2v||d1;
     if(lCh){ if(E && !lvCan(E)){ chipErr('이 휴가는 본인 · 넣은 사람 · 근태 관리자만 바꿀 수 있습니다.'); return; }
       if(kind){ if(!d1){ chipErr('날짜를 넣어 주세요.'); return; } if(d2<d1){ chipErr('끝 날짜가 시작 날짜보다 앞입니다.'); return; } if(kind==='출장' && d1===d2 && tMin(t2)<=tMin(t1)){ chipErr('출장 끝 시각은 시작 시각보다 늦어야 합니다.'); return; }
