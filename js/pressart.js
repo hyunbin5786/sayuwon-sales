@@ -182,7 +182,9 @@
       try{ await SY.call({action:'pressNewsSet', ...(cid ? {id:cid, st:'del'} : {}), imp:{u:a.u, v:'del'}}); closeEdit(); sel=''; try{ sessionStorage.removeItem('sy_pa_sel'); }catch(_){} st('',''); toast('삭제했습니다.'); await load(true); }
       catch(e){ st('삭제 못 함','bad'); toast(e.code==='bad_key' ? SY.authFail() : e.code==='bad_st' || e.code==='bad_action' ? '서버(Cloudflare)를 새 코드로 올려야 삭제됩니다.' : '삭제하지 못했습니다: '+(e.code||e.message), 4000); } }, '삭제'); }
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#askModal').hidden){ e.stopPropagation(); $('#askModal').hidden=true; } }, true);
-  $('#body').addEventListener('click', e=>{ const tr=e.target.closest('tr[data-u]'); if(!tr || e.target.closest('a')) return; pick0(tr.dataset.u); });   // 기자 이름(기자 리스트로 가는 글자)만 빼고 줄 어디든
+  const mark=u=>{ sel=u; try{ sessionStorage.setItem('sy_pa_sel', u); }catch(_){} $('#body').querySelectorAll('tr.sel').forEach(r=>r.classList.remove('sel')); const tr=[...$('#body').querySelectorAll('tr[data-u]')].find(r=>r.dataset.u===u); if(tr) tr.classList.add('sel'); };   // 다시 그리지 않고 고른 줄 표시만 (두 번 누르기가 끊기지 않게)
+  $('#body').addEventListener('click', e=>{ const tr=e.target.closest('tr[data-u]'); if(!tr || e.target.closest('a')) return; mark(tr.dataset.u); });   // 한 번 누르면 그 줄만 고름
+  $('#body').addEventListener('dblclick', e=>{ const tr=e.target.closest('tr[data-u]'); if(!tr || e.target.closest('a')) return; try{ getSelection().removeAllRanges(); }catch(_){} pick0(tr.dataset.u); });   // 두 번 누르면 판단 창 (2026-12-17 운영팀 「더블클릭을 해야 열리게」 · 기자 이름 글자만 빼고 줄 어디든 · Enter 도 그대로)
   $('#body').addEventListener('keydown', e=>{ const tr=e.target.closest('tr[data-u]'); if(!tr || e.target!==tr) return;
     if(e.key==='Enter'){ pick0(tr.dataset.u); } else if(e.key==='ArrowDown' || e.key==='ArrowUp'){ const n=e.key==='ArrowDown' ? tr.nextElementSibling : tr.previousElementSibling; if(n && n.dataset.u){ e.preventDefault(); n.focus(); } } });
 
