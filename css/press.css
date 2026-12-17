@@ -136,6 +136,7 @@ main.press-main{display:block;max-width:none}
 .pa-who small{color:var(--muted);font-weight:400}
 .panel h2 .right a.btn{text-decoration:none}
 .pa-t tr.pr-r.sel td{background:var(--pine-soft)}   /* 지금 연 기사 줄 (2026-12-15) */
+.pa-t tbody tr[data-u]{user-select:none;-webkit-user-select:none}   /* 줄을 누르거나 두 번 눌러도 글자가 파랗게 골라지지 않게 (2026-12-17 운영팀) */
 .pa-whos{display:flex;flex-direction:column;gap:2px;font-size:var(--fs-13-5);color:var(--ink)}
 .pa-whob{display:flex;align-items:center;gap:6px;flex:none}
 .pa-by{font-weight:400;color:var(--muted)}
