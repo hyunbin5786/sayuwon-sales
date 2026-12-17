@@ -102,7 +102,7 @@
     M.querySelector('.pr-win').classList.toggle('pa-jwin', !a.add); $('#eJudge').hidden=!!a.add; $('#eAddBtns').hidden=false; $('#eView').hidden=!!a.add;
     jPick=jPick0=a.add ? '' : (a.imp||''); rcNow = a.add || a.st==='on' ? null : recOf(a);   // 판단전 기사에만 추천 윤곽선 (2026-12-17 운영팀)
     judgePaint();
-    if(!a.add){ $('#eHost').textContent=a.m||a.u; readArt(a); }
+    if(!a.add){ $('#eHost').textContent=a.m||a.u; readArt(a, true); }
     F.innerHTML=`<div class="pr-form">`
       + `<label class="pr-f pr-f-memo"><span>제목</span><input id="e_t" value="${esc(a.t)}" data-ime="ko" autocomplete="off"></label>`
       + `<label class="pr-f pr-f-memo"><span>주소</span><input id="e_u" type="url" value="${esc(a.u)}" inputmode="url" autocomplete="off" spellcheck="false"></label>`
@@ -193,14 +193,14 @@
   // 읽기 화면 · 원본 (2026-12-17 운영팀 「기본은 리더 모드 · 원본도 볼 수 있게 — 리더 모드에서 기자 이름이 안 보이는 경우가 있어」): ↗ 옆 「원본 보기」 ↔ 「읽기 화면」 · 원본 = 서버 raw:1 (api 64) · 창을 열 때마다 읽기 화면부터
   let rdRaw=false;
   async function readArt(a, raw){ rdRaw=!!raw; const f=$('#eFrame'), msg=$('#eMsg'), tok=++rdTok, ck=(raw ? 'raw:' : '')+a.u;
-    const go=(u,cp,rd)=>{ $('#eOpen').innerHTML=(cp ? '<span class="pa-vnote">원문을 보려면 바로가기 버튼을 누르세요</span>' : '')+(rd || raw ? `<div class="sy-seg" id="eRaw" role="group" aria-label="기사 보기"><button type="button" data-raw="0" aria-pressed="${!raw}">읽기 화면</button><button type="button" data-raw="1" aria-pressed="${!!raw}">원본</button></div>` : '')+SY.openIcon('target="_blank" rel="noopener noreferrer"', {href:u, label:'새 창으로 열기', sm:1}); };
-    const show=(html, u, cp, rd)=>{ if(tok!==rdTok) return; go(u||a.u, html && cp, html && rd);   // cp = 네이버 뉴스에 실린 사본을 보임(사이트가 서버를 막을 때 · api 59) → ↗ 옆에 원문 안내 (2026-12-17 운영팀이 넣으라고 한 글)
+    const go=(u,cp,rd)=>{ $('#eOpen').innerHTML=(cp ? '<span class="pa-vnote">원문을 보려면 바로가기 버튼을 누르세요</span>' : '')+(rd ? `<div class="sy-seg" id="eRaw" role="group" aria-label="기사 보기"><button type="button" data-raw="1" aria-pressed="${!!raw}">원본</button><button type="button" data-raw="0" aria-pressed="${!raw}">읽기 화면</button></div>` : '')+SY.openIcon('target="_blank" rel="noopener noreferrer"', {href:u, label:'새 창으로 열기', sm:1}); };
+    const show=(html, u, cp, rd)=>{ if(tok!==rdTok) return; go(u||a.u, html && cp, !!html);   // cp = 네이버 뉴스에 실린 사본을 보임(사이트가 서버를 막을 때 · api 59) → ↗ 옆에 원문 안내 (2026-12-17 운영팀이 넣으라고 한 글)
     if(html){ msg.hidden=true; f.hidden=false; f.srcdoc=html; } else { f.hidden=true; f.removeAttribute('srcdoc'); msg.hidden=false; msg.innerHTML=`<p>이 기사는 여기서 볼 수 없습니다.</p>${SY.openIcon('target="_blank" rel="noopener noreferrer"', {href:u||a.u, label:'새 창으로 열기'})}`; } };
     go(a.u); if(RD.has(ck)){ const r=RD.get(ck); show(r.html, r.u, r.cp, r.rd); return; }
     f.hidden=true; f.removeAttribute('srcdoc'); msg.hidden=false; msg.innerHTML='<span class="sy-spin" role="status" aria-label="기사를 불러오는 중"></span>';   // 스켈레톤 대신 스피너 (2026-12-17 운영팀)
     try{ const j=await SY.call({action:'pressRead', u:a.u, t:a.t, m:a.m, ...(raw ? {raw:1} : {})}); const r={html:String(j.html||''), u:String(j.u||a.u), cp:j.copy==='naver', rd:!!j.reader}; RD.set(ck, r); if(RD.size>20) RD.delete(RD.keys().next().value); show(r.html, r.u, r.cp, r.rd); }
     catch(e){ show('', a.u); } }
-  $('#eOpen').addEventListener('click', e=>{ const b=e.target.closest('#eRaw [data-raw]'); if(b && cur && (b.dataset.raw==='1')!==rdRaw) readArt(cur, b.dataset.raw==='1'); });   // 「읽기 화면 | 원본」 세그먼트 컨트롤 (2026-12-17 · 열 때마다 읽기 화면)
+  $('#eOpen').addEventListener('click', e=>{ const b=e.target.closest('#eRaw [data-raw]'); if(b && cur && (b.dataset.raw==='1')!==rdRaw) readArt(cur, b.dataset.raw==='1'); });   // 「원본 | 읽기 화면」 세그먼트 컨트롤 (2026-12-17 · 열 때마다 원본 · 운영팀 「원본을 기본으로 · 읽기 화면은 선택」)
   function pick0(u){ sel=u; try{ sessionStorage.setItem('sy_pa_sel', u); }catch(_){} render(); openEdit(u); }   // 줄을 누르면 판단 창 (2026-12-16 · 예전 오른쪽 창 sy_art · 줄의 ↗ 는 없앰)
   // 삭제 = 예전 폐기 · 기자가 달린 기사는 기자 줄의 기사 목록은 그대로 두고 판단만 del(목록에서 빠짐 · api 50)
   function discard(a){ if(!a || a.add) return; const cid=a.id||a.cid||'';
