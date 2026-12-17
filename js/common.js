@@ -1282,7 +1282,7 @@ const SY_ALERT = (function(){
 //  운영팀 「브라우저 달력을 불러오면 시간 고르기가 달력 뒤로 가서 고를 수 없다 → 달력을 직접 그려서 날짜와 시간을 같이 입력」
 //  ① 시각을 받는 날짜 칸(.dpick 에 data-timeok · SY.timeAttrs)을 누르면 브라우저 달력 대신 이 창: 위 = 달(‹ 2026년 12월 ›) · 날짜 칸 / 아래 = 시각(시각 없음 · 오전 12시 ~ 오후 11시 · 분 10분 단위) / 「확인」
 //     날짜를 바꾸면 그 날짜 칸에 값을 넣고 input · change (그 화면이 예전처럼 저장) → 시각이 바뀌었으면 'sy-time' 이벤트 {ds:날짜 칸의 data-…, time:'14:30' 또는 ''}
-//     data-nodue 가 있는 칸은 「마감 없음」(값을 비움 = 예전 달력의 「삭제」)
+//     data-nodue 가 있는 칸은 「마감 없음」(값을 비움 = 예전 달력의 「삭제」 · 단추 글자는 data-nonelab 으로 바꿈) · data-notime 이 있는 칸은 시각 줄 없이 날짜만 (2026-12-17 · 멤버관리 유효기간 「없음으로」)
 //  ② 날짜 칸 옆 「14:30」(SY.timeBtn) · 반복 업무의 「12/2(수) 오늘」 글자: 옆에 날짜 칸이 있으면 같은 창, 없으면 시각만
 //  화면 가운데 모달(뒤 가림 · 제목 · 오른쪽 위 ×) · ×(Esc · 뒤를 누름) = 바꾸지 않고 닫음
 (function(){ let P=null;
@@ -1320,15 +1320,15 @@ const SY_ALERT = (function(){
     return h+'</div>'; };
   // 2026-12-02 저녁: 날짜 칸 아래에 붙여 띄우던 것 → 화면 가운데 모달(뒤 가림 · 제목 · 오른쪽 위 × · 운영팀 「모달로 뜨게」)
   // 날짜 + 시각 창 (pick = 날짜 칸 · 그 칸이 없으면 시각만)
-  const open = (anchor, pick, ds, btn) => { close(); const range=ds.trange!=null, cur=range ? rangeOf(ds.tval).filter(Boolean).join('~') : SY.timeOk(ds.tval), sel=pick ? (pick.value||'') : '';
+  const open = (anchor, pick, ds, btn) => { close(); const range=ds.trange!=null, nt=ds.notime!=null, cur=nt ? '' : range ? rangeOf(ds.tval).filter(Boolean).join('~') : SY.timeOk(ds.tval), sel=pick ? (pick.value||'') : '';
     const title = ds.ttitle || (pick ? '마감 날짜 · 알림 시각' : '알림 시각');
     const wrap=document.createElement('div'); wrap.className='calmodal';
     const box=document.createElement('div'); box.className='calpop'+(pick?'':' only-time')+(range?' range':''); box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-label', title); box.tabIndex=-1;
     P={wrap, box, pick, ds, btn, cur, sel, range, ym:(sel||ymdOf(new Date())).slice(0,7)};
     const two = pick && pick.dataset.nodue!=null;   // 버튼이 하나(확인)면 × 옆으로 (CLAUDE.md 8절 · .win-top — 휴대폰은 아래 그대로)
     box.innerHTML = `<h2 class="cp-title">${SY.esc(title)}</h2><button type="button" class="win-x" title="닫기" aria-label="닫기" data-cpx>×</button>`
-      + (pick ? `<div class="cp-cal">${gridHTML()}</div>` : '') + timeHTML(cur, range)
-      + `<div class="cp-foot row-btns${two?'':' win-top'}">${two ? '<button type="button" class="btn" data-cpnone>마감 없음</button>' : ''}<button type="button" class="btn primary" data-cpok>확인</button></div>`;
+      + (pick ? `<div class="cp-cal">${gridHTML()}</div>` : '') + (nt && pick ? '' : timeHTML(cur, range))
+      + `<div class="cp-foot row-btns${two?'':' win-top'}">${two ? `<button type="button" class="btn" data-cpnone>${SY.esc(pick.dataset.nonelab||'마감 없음')}</button>` : ''}<button type="button" class="btn primary" data-cpok>확인</button></div>`;
     wrap.appendChild(box); document.body.appendChild(wrap);
     (box.querySelector('.cp-d.on') || box.querySelector('[data-cph]') || box).focus(); };
   const findPick = b => { const ok = x => x && x.dataset.timeok!=null ? x : null;
@@ -1362,7 +1362,7 @@ const SY_ALERT = (function(){
     //  창을 연 사이 그 화면이 다시 그려졌으면(30초마다 받기 등) 같은 이름의 날짜 칸을 다시 찾음 — 떨어져 나간 칸에 넣으면 저장되지 않음
     let {pick}=P; const {ds, btn, cur, sel}=P, same = x => Object.keys(ds).every(k=>k==='tval' || k==='dbox' || x.dataset[k]===ds[k]) && (!pick.id || x.id===pick.id);
     if(pick && !pick.isConnected) pick=[...document.querySelectorAll('.dpick[data-timeok]')].find(same) || pick;
-    const oldDate=pick ? (pick.value||'') : '', t=none ? cur : readTime(P.box, P.range), date = none ? '' : sel, range=P.range;
+    const oldDate=pick ? (pick.value||'') : '', t=none || !P.box.querySelector('[data-cph]') ? cur : readTime(P.box, P.range), date = none ? '' : sel, range=P.range;
     close();
     if(pick && date!==oldDate && (date || none)){ pick.value=date; pick.dispatchEvent(new Event('input', {bubbles:true})); pick.dispatchEvent(new Event('change', {bubbles:true})); }
     if(none ? cur : (t!==cur && (!pick || date))) fire(ds, none ? '' : t, btn); });   // 마감 없음 = 시각도 뺌

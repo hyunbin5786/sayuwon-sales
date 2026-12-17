@@ -146,45 +146,24 @@ document.addEventListener('sy-who', async e=>{ const d=e.detail||{}, name=d.ds &
   try{ await teamPut(h=>{ SY_TEAM.set(h, name, ids); }, `${name} → ${tn}`); teamMsg(''); }   // 바꾼 내용을 글로 되풀이하지 않음 — 칸에 보임 (2026-12-05)
   catch(err){ teamMsg(err && err.code==='bad_key' ? SY.authFail() : '팀을 저장하지 못했습니다. 다시 골라 주세요.'); }
   finally{ paintMembers(); } });
-//  설정 창 — 팀 목록
-let tmD=null;   // {teams:[{id, name, lead}], was} · lead = 팀장 이름 (2026-12-03 운영팀 「팀마다 팀장 지정 · 권한은 나중에」 — 지정만)
-const tmSnap = () => JSON.stringify((tmD && tmD.teams || []).map(t=>[t.id, t.name.trim(), t.lead||'']));
-const tmNewId = () => 't'+Math.random().toString(36).slice(2,8).replace(/[^a-z0-9]/g,'0').padEnd(6,'0');
-function tmPaint(){ if(!tmD) return; const cnt = id => members.filter(m=>opsTeamsOf(teamH, m.name).includes(id)).length;
-  const S=SY.settings({id:'teamSet', sections:[{key:'team', label:'팀', html:
-    `<div class="tm-list">${tmD.teams.map((t,i)=>`<div class="tm-row"><input class="tm-name" data-tmi="${i}" value="${esc(t.name)}" maxlength="20" placeholder="팀 이름" aria-label="팀 이름">${tmLeadSel(t, i)}<span class="tm-cnt">${cnt(t.id)}명</span>`
-      + `<button type="button" class="btn-sm" data-tmup="${i}" title="위로"${i?'':' disabled'}>위로</button><button type="button" class="tm-x" data-tmx="${i}" title="이 팀 빼기" aria-label="${esc(t.name||'팀')} 빼기">×</button></div>`).join('') || '<p class="hint">팀이 없습니다.</p>'}</div>`
-    + `<div class="sy-setrow"><button type="button" class="btn-sm primary" id="tmAdd">＋ 팀 추가</button></div><p class="err" id="tmErr"></p>`}]});
-  tmDirty(); return S; }
-const tmDirty = () => { const b=$('#tmSave'); if(b && tmD) b.classList.toggle('dirty', tmSnap()!==tmD.was); };
-//  팀장 고르기 = 그 팀 멤버 (가나다) · 예전에 정한 사람이 그 팀에서 빠졌어도 그 이름 한 줄
-const tmLeadSel = (t, i) => { const N=members.filter(m=>opsTeamsOf(teamH, m.name).includes(t.id)).map(m=>String(m.name||'')).sort((a,b)=>a.localeCompare(b,'ko')); if(t.lead && !N.includes(t.lead)) N.unshift(t.lead);
-  return `<select class="sy-sel tm-lead" data-tml="${i}" aria-label="${esc(t.name||'팀')} 팀장"><option value="">팀장 없음</option>${N.map(n=>`<option value="${esc(n)}"${n===t.lead?' selected':''}>${esc(n)}</option>`).join('')}</select>`; };
-document.addEventListener('change', e=>{ const i=e.target.dataset && e.target.dataset.tml; if(i==null || !tmD) return; tmD.teams[+i].lead=e.target.value; tmDirty(); });
-function tmOpen(){ tmD={teams:opsTeams(teamH).map(t=>({id:t.id, name:t.name, lead:t.lead||''}))}; tmD.was=tmSnap();
-  SY.settings({id:'teamSet', title:'멤버 설정', top:'<button type="button" class="btn-sm primary" id="tmSave">저장</button>', active:'team',
-    onClose:()=>{ if(tmD && tmSnap()!==tmD.was && !confirm('저장하지 않은 수정이 있습니다. 닫을까요?')) return false; tmD=null; }});
-  tmPaint().open('team'); }
-$('#teamBtn').addEventListener('click', async ()=>{ if(!teamH) await teamLoad(); tmOpen(); });
+//  「설정」 단추(팀 목록 창 · 이름 · 순서 · 팀장 · 더하기 · 빼기)는 2026-12-17 없앰 (운영팀 「설정이라는 버튼은 없애줘」) — 팀 더하기 · 빼기 · 이름 · 순서 = 「근무 기본」 › 팀 기본 구분 (js/workmem.js) · 팀장 = 표의 「직책」 칸
 //  근무 기본 (2026-12-09 운영팀 「사람 근무유형 · 팀별 기본 구분 — 멤버관리에서도 넣고 근무 화면에서도」): 멤버마다 기본 구분 · 근무유형 · 근무 요일 창 — 근무일정표와 같은 창 (js/workmem.js SY_WM)
 // ===================== 유효기간 (2026-12-12 운영팀 「단기직원들과 같은 경우 유효기간도 · 있음과 없음 · 있으면 언제까지 · 각 개인마다」 · 「기한이 지나면 저절로 멤버에서 빠짐」 · 누구나 고침) =====================
-//  저장 = 팀 설정 줄 teamdb 의 until {이름:'YYYY-MM-DD'} (그 날까지 멤버 · 서버 코드 · 멤버 표는 그대로) — 표의 「유효기간」 칸: 없음 / 있음 + 날짜(방문일 방식 날짜 칸) · 고르면 바로 저장
+//  저장 = 팀 설정 줄 teamdb 의 until {이름:'YYYY-MM-DD'} (그 날까지 멤버 · 서버 코드 · 멤버 표는 그대로) — 표의 「유효기간」 칸 = 날짜 칸 하나 · 고르면 바로 저장
+//   2026-12-17 운영팀 「있음 없음을 해서 있음일 때 달력이 나오게 하지 말고 · 기본으로는 유효기간 없음 · 누르면 달력으로 설정」: 「없음 / 있음」 고르기를 없앰 — 칸에 「유효기간 없음」 또는 「2026-12-31 (목)」
+//   누르면 공통 날짜 창(js/common/08-ui-pickers.js · data-timeok · 시각 없이 data-notime) · 창의 「없음으로」(data-nodue · data-nonelab) = 유효기간 없음(until 에서 뺌) · 숫자를 치면 직접 입력(SY.dateBox)
 //  그 날이 지나면(다음 날부터) 저절로 빼기 = memberSweep: 첫 화면을 열 때(대시보드가 자료를 받을 때) · 멤버관리를 열 때 「빼기」와 같은 서버 동작(memberDel · 지운 표시)으로 뺌 · 뺀 사람의 until 은 지움
 //   그 사람이 담당인 것이 남아 있으면 서버가 빼기를 거절함 → 멤버에 남고 칸에 「기한 지남」 — 사람이 「빼기」로 담당을 넘기고 뺌 · 거절된 사람은 이 탭에서 그날 다시 시도하지 않음
 const untilOf = (h, name) => { const v=String(((h && h.until)||{})[name]||''); return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : ''; };
-const untilOpen = new Set();   // 「있음」을 골랐지만 아직 날짜를 안 넣은 사람 (이 화면에서만)
-const untilCell = name => { const v=untilOf(teamH, name), on=!!v || untilOpen.has(name), past=!!v && v<opsToday();
-  return `<td class="muntil"><span class="muntil-w"><select class="sy-sel" data-muntil="${esc(name)}" aria-label="${esc(name)} 유효기간"><option value="">없음</option><option value="1"${on ? ' selected' : ''}>있음</option></select>${on ? `<input type="date" data-muntild="${esc(name)}" value="${esc(v)}" aria-label="${esc(name)} 유효기간 날짜">` : ''}${past ? '<span class="muntil-x">기한 지남</span>' : ''}</span></td>`; };
+const untilCell = name => { const v=untilOf(teamH, name), past=!!v && v<opsToday();
+  return `<td class="muntil"><span class="muntil-w"><span class="dbox"><input class="dtxt" readonly placeholder="유효기간 없음" value="${esc(SY.dateDisp(v))}" title="누르면 달력" aria-label="${esc(name)} 유효기간" inputmode="numeric">`
+    + `<input type="date" class="dpick" tabindex="-1" data-muntild="${esc(name)}" data-timeok data-notime data-nodue data-nonelab="없음으로" data-ttitle="유효기간" value="${esc(v)}" aria-hidden="true"></span>${past ? '<span class="muntil-x">기한 지남</span>' : ''}</span></td>`; };
 $('#memberList').addEventListener('change', async e=>{ const t=e.target, d=t.dataset||{};
-  if(d.muntil!=null){ const name=d.muntil;
-    if(t.value){ untilOpen.add(name); paintMembers(); const b=$('#memberList').querySelector(`[data-muntild="${CSS.escape(name)}"]`), x=b && (b.closest('.muntil-w').querySelector('input:not([type=date]),button')||b); if(x) x.focus(); return; }
-    untilOpen.delete(name); if(!untilOf(teamH, name)){ paintMembers(); return; }
-    try{ await teamPut(h=>{ if(h.until) delete h.until[name]; }, `${name} 유효기간 없음`); teamMsg(''); }catch(err){ teamMsg(err && err.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다. 다시 골라 주세요.'); }
-    paintMembers(); return; }
-  if(d.muntild!=null){ const name=d.muntild, v=String(t.value||''); if(!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
-    if(v<opsToday()){ teamMsg('유효기간은 오늘이나 그 뒤 날짜로 넣어 주세요.'); paintMembers(); return; }
-    if(v===untilOf(teamH, name)) return;
-    try{ await teamPut(h=>{ h.until={...(h.until||{}), [name]:v}; }, `${name} 유효기간 ${v}`); untilOpen.delete(name); teamMsg(''); }catch(err){ teamMsg(err && err.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다. 다시 넣어 주세요.'); }
+  if(d.muntild!=null){ const name=d.muntild, v=String(t.value||''), was=untilOf(teamH, name);
+    if(v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+    if(v===was) return;
+    if(v && v<opsToday()){ teamMsg('유효기간은 오늘이나 그 뒤 날짜로 넣어 주세요.'); paintMembers(); return; }
+    try{ await teamPut(h=>{ if(v) h.until={...(h.until||{}), [name]:v}; else if(h.until) delete h.until[name]; }, `${name} 유효기간 ${v || '없음'}`); teamMsg(''); }catch(err){ teamMsg(err && err.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다. 다시 넣어 주세요.'); }
     paintMembers(); } });
 let sweepBusy=false;
 async function memberSweep(mem, h){ if(sweepBusy || !getUser() || !h || !h.until) return 0; const today=opsToday(), by='유효기간';
@@ -226,24 +205,8 @@ $('#memberList').addEventListener('change', async e=>{ const t=e.target, d=t.dat
   setInterval(()=>again(true), 20000);
   try{ SY.live.on(m=>{ if(m && m.t==='put' && m.item && (m.item.id===OPS_WM_ID || m.item.id==='workcfg' || m.item.id===OPS_TEAM_ID)) again(); }); SY.live.onRev(()=>again());   /* 멤버 목록까지는 20초마다 · 돌아올 때 · onMem 에서만 — 예약이 저장될 때마다 멤버를 다시 묻지 않게 */ if(SY.live.onMem) SY.live.onMem(()=>again(true)); }catch(_){} }
 $('#wmBtn').addEventListener('click', ()=>{ if(window.SY_WM) SY_WM.open().catch(()=>{ $('#memberErr').textContent='불러오지 못했습니다. 다시 눌러 주세요.'; }); });
-document.addEventListener('input', e=>{ const i=e.target.dataset && e.target.dataset.tmi; if(i==null || !tmD) return; tmD.teams[+i].name=e.target.value; tmDirty(); });
-document.addEventListener('click', e=>{ if(!tmD || !e.target.closest('#teamSet')) return;
-  const up=e.target.closest('[data-tmup]'), x=e.target.closest('[data-tmx]');
-  if(e.target.closest('#tmAdd')){ tmD.teams.push({id:tmNewId(), name:''}); tmPaint(); const L=document.querySelectorAll('#teamSet .tm-name'); if(L.length) L[L.length-1].focus(); return; }
-  if(up){ const i=+up.dataset.tmup; if(i>0){ const T=tmD.teams; [T[i-1], T[i]]=[T[i], T[i-1]]; tmPaint(); } return; }
-  if(x){ tmD.teams.splice(+x.dataset.tmx, 1); tmPaint(); return; }
-  if(e.target.closest('#tmSave')) tmSave(); });
 $('#mTeamF').addEventListener('change', e=>{ mTF=e.target.value; $('#mQ').value=''; paintMembers(); });
 $('#mQ').addEventListener('input', ()=>paintMembers());
-async function tmSave(){ if(!tmD) return; const err=$('#tmErr'), T=tmD.teams.map(t=>({id:t.id, name:t.name.trim().replace(/\s+/g,' '), ...(t.lead ? {lead:t.lead} : {})})).filter(t=>t.name);
-  const dup=T.find((t,i)=>T.findIndex(z=>z.name===t.name)!==i); if(dup){ err.textContent=`「${dup.name}」 팀이 둘 있습니다.`; return; }
-  const gone=opsTeams(teamH).filter(t=>!T.some(z=>z.id===t.id)), n=members.filter(m=>{ const M=opsTeamsOf(teamH, m.name); return M.length && M.every(id=>gone.some(t=>t.id===id)); }).length;   // 남는 팀이 없는 사람만 「팀 없음」
-  if(n && !confirm(`${gone.map(t=>`「${t.name}」`).join(' · ')} 팀을 빼면 그 팀 멤버 ${n}명은 「팀 없음」이 됩니다. 저장할까요?`)) return;
-  const b=$('#tmSave'); b.disabled=true; err.textContent='';
-  try{ const was=opsTeams(teamH), what=[...T.filter(t=>!was.some(z=>z.id===t.id)).map(t=>`더함 ${t.name}`), ...gone.map(t=>`뺌 ${t.name}`), ...T.filter(t=>{ const o=was.find(z=>z.id===t.id); return o && o.name!==t.name; }).map(t=>`이름 ${opsTeamName(teamH, t.id)} → ${t.name}`), ...T.filter(t=>{ const o=was.find(z=>z.id===t.id); return o && (o.lead||'')!==(t.lead||''); }).map(t=>`팀장 ${t.name} ${t.lead||'없음'}`)].join(' · ') || '순서';
-    await teamPut(h=>{ h.teams=T; }, '팀 목록 · '+what); tmD.teams=T; tmD.was=tmSnap(); tmPaint(); paintMembers(); const ok=$('#tmErr'); ok.textContent='저장했습니다.'; ok.style.color='var(--pine)'; }
-  catch(e){ err.textContent = e && e.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+((e && (e.code||e.message))||''); }
-  finally{ b.disabled=false; } }
 async function memberCall(body){
   $('#memberErr').textContent='';
   let j=null; try{ j=await SY.callRaw(body); }catch(_){}
