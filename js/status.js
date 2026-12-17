@@ -238,7 +238,7 @@
         // 협업 여행사 당일 누적 (2026-11-30): 오늘 · 내일 방문자내역을 넣을 때마다 그 날짜의 여행사별 건수 · 인원 · 매출을 agencydb 에 적어 둠 (여행사별 합만 · 못 적어도 이 화면은 그대로)
         if(inTwo(v.date) && window.AG) AG.saveDay(v.date, v.rows.map(x=>({text:`${x.name} ${x.note||''}`, lines:x.items.map(it=>it.n), amt:x.amt}))).catch(()=>{});
         if(!inTwo(v.date)){ skip.push(dLab(v.date)); continue; }   // 오늘 · 내일이 아닌 방문자내역은 넣지 않음 (2026-11-21)
-        const old=st.days.find(d=>d.date===v.date)||{}, day=buildDay(v, old.ask); if(old.total!=null) day.total=old.total;   // 직접 고친 합계는 엑셀을 다시 넣어도 유지 (2026-12-18)
+        const old=st.days.find(d=>d.date===v.date)||{}, day=buildDay(v, old.ask); ['homeTot','naverTot'].forEach(f=>{ if(old[f]!=null) day[f]=old[f]; });   // 직접 고친 머리줄 숫자는 엑셀을 다시 넣어도 유지 (2026-12-18)
         askedDays.delete(day.date);   // 같은 날짜를 다시 넣으면 그 날짜의 답 유지 · 답 없는 줄은 다시 물음 (2026-12-17)
         st.days=st.days.filter(d=>d.date!==day.date); st.days.push(day); newDays.push(day); got.push(dLab(day.date)); }
       catch(e){ errs.push(`${f.name}: ${e.message||'읽지 못했습니다.'}`); }
@@ -268,13 +268,20 @@
   const PAL=[['var(--green-35)','var(--gray-94)','var(--gray-97a)'],['var(--blue-33)','var(--blue-94)','var(--gray-96)'],['var(--orange-36a)','var(--yellow-95)','var(--yellow-97)'],['var(--purple-31)','var(--purple-92)','var(--gray-96b)']];   // 날짜마다 색 (글자 · 머리 · 인원 칸)
   const sum = (d,k) => d.rows.reduce((a,r)=>a+(+r[k]||0),0);
   // 합계 직접 고치기 (2026-12-18 운영팀 「아래 인원에는 넣지만 총 인원에서는 빼는 경우가 있어」): d.total = 사람이 고친 합계(없으면 아래 인원을 더한 값) · 칸을 비우면 다시 자동
-  const autoTot = d => sum(d,'home')+sum(d,'naver'), totOf = d => d.total!=null && d.total!=='' ? +d.total||0 : autoTot(d);
+  //  → 같은 날 바꿈 (운영팀 「홈페이지랑 네이버 각각의 숫자를 바꾸고 그 둘을 합쳐 합계가 자동으로 · 합계 칸은 건드릴 수 없게」): 날짜 머리줄 「홈페이지」 · 「네이버」 숫자 칸(d.homeTot · d.naverTot · 비우면 아래 인원의 합) · 합계 = 그 둘을 더한 값(고칠 수 없음 · 잠깐 있던 d.total 은 쓰지 않음)
+  const HD={home:['homeTot','홈페이지'], naver:['naverTot','네이버']};
+  const hMan = (d,k) => d[HD[k][0]]!=null && d[HD[k][0]]!=='';
+  const hAuto = (d,k) => sum(d,k);
+  const hVal = (d,k) => hMan(d,k) ? +d[HD[k][0]]||0 : hAuto(d,k);
+  const totOf = d => hVal(d,'home')+hVal(d,'naver');
   window.syStatusTot = totOf;   // 전 화면 자동 점검(tools/smoke-list.json)이 합계 셈을 확인하는 곳
-  const totTip = d => d.total!=null ? `직접 고친 합계 · 비우면 자동 합계(${autoTot(d)}명)` : '합계 · 직접 고칠 수 있음';
+  const hTip = (d,k) => hMan(d,k) ? `직접 고친 ${HD[k][1]} · 비우면 자동(${hAuto(d,k)}명)` : `${HD[k][1]} · 직접 고칠 수 있음`;
+  const hInput = (d,di,k) => `<input class="ed-tot${hMan(d,k)?' man':''}" inputmode="numeric" data-hd="${di}|${k}" value="${hVal(d,k)}" placeholder="${hAuto(d,k)}" title="${hTip(d,k)}">`;
+  const hPaint = (box,d) => { box.querySelectorAll('[data-hd]').forEach(i=>{ const k=i.dataset.hd.split('|')[1]; i.placeholder=hAuto(d,k); i.title=hTip(d,k); i.classList.toggle('man', hMan(d,k)); if(!hMan(d,k) && document.activeElement!==i) i.value=hAuto(d,k); }); const sm=box.querySelector('.ed-sum'); if(sm) sm.textContent=totOf(d); };   // 직접 고친 칸은 그대로 · 합계는 늘 다시
   function shotHTML(){
     const days=st.days, range = days.length ? (days.length===1 ? dLong(days[0].date) : `${dLong(days[0].date)} – ${dLong(days[days.length-1].date).replace(/^\d{4}\.\s*/,'')}`) : '';
     return `<div class="sh-wrap"><div class="sh-title">${esc(st.title)}</div><div class="sh-range">${esc(range)}</div>`
-      + days.map((d,i)=>{ const [c,h,n]=PAL[i%PAL.length], home=sum(d,'home'), nav=sum(d,'naver');
+      + days.map((d,i)=>{ const [c,h,n]=PAL[i%PAL.length], home=hVal(d,'home'), nav=hVal(d,'naver');
         return `<div class="sh-card"><div class="sh-head"><b style="color:${c}">${esc(dLab(d.date))} 예약 현황</b><div class="sh-total" style="background:${h}"><span><b style="color:${c}">합계</b><small>홈페이지 ${home}${nav?` · 네이버 확정 ${nav}`:''}</small></span><em style="color:${c}">${totOf(d)}명</em></div></div>`
           + `<table><thead><tr style="background:${h}"><th>구분</th><th>인원</th><th>세부</th><th>단체 예약 포함</th></tr></thead><tbody>`
           + d.rows.map(r=>{ const tot=(+r.home||0)+(+r.naver||0), g=String(r.groups||'').trim();
@@ -291,8 +298,8 @@
     return `<p class="nv-sum">네이버 엑셀: 예약 ${v.n}건 → 오전 <b>${v.am}</b>명 · 오후 <b>${v.pm}</b>명${v.full?` · 전액환불 ${v.full}건 뺌`:''}${v.partial?` · 일부 환불 ${v.partial}건 인원 뺌`:''}`
       + (v.check||[]).map(c=>`<span class="warn">⚠ ${esc(c)}</span>`).join('') + `</p>`; };
   function editHTML(){
-    return st.days.map((d,di)=>{ const home=sum(d,'home'), nav=sum(d,'naver');
-      return `<div class="ed-day" data-di="${di}"><div class="ed-h"><b>${esc(dLab(d.date))}</b><span class="hint">홈페이지 ${home} · 네이버 ${nav}</span><label class="ed-totl">합계 <input class="ed-tot${d.total!=null?' man':''}" inputmode="numeric" data-tot="${di}" value="${totOf(d)}" placeholder="${home+nav}" title="${totTip(d)}">명</label>${(()=>{ const A=d.askRows||[], p=A.filter(a=>(d.ask||{})[a.k]==null).length;   // 인원 확인 (2026-12-17 · 누르면 묻는 창 · 답을 바꿀 때)
+    return st.days.map((d,di)=>{
+      return `<div class="ed-day" data-di="${di}"><div class="ed-h"><b>${esc(dLab(d.date))}</b><span class="ed-hd"><label class="ed-totl">홈페이지 ${hInput(d,di,'home')}</label><label class="ed-totl">네이버 ${hInput(d,di,'naver')}</label><span class="ed-totl">합계 <b class="ed-sum">${totOf(d)}</b>명</span></span>${(()=>{ const A=d.askRows||[], p=A.filter(a=>(d.ask||{})[a.k]==null).length;   // 인원 확인 (2026-12-17 · 누르면 묻는 창 · 답을 바꿀 때)
           return A.length ? `<button type="button" class="tag vx-tag${p?' warn':''}" data-askday="${di}" title="0명으로 셀 예약 — 눌러서 인원에 넣을지 고르기">${p ? `⚠ 인원 확인 ${p}건` : `인원 확인 ${A.length}건 · 넣기 ${A.filter(a=>d.ask[a.k]===true).length}`}</button>` : ''; })()}<span class="sp"></span><button type="button" class="btn sm" data-addrow="${di}">＋ 줄 추가</button><button type="button" class="btn sm" data-delday="${di}">이 날짜 빼기</button></div>`
         + naverSum(d.date)
         + ((d.miss||[]).length ? `<p class="nv-sum"><span class="warn">⚠ 품목관리에 없는 상품 ${d.miss.length}개: ${d.miss.map(esc).join(' · ')}</span></p>` : '')
@@ -322,17 +329,16 @@
   }
   // 고치기 (칠 때마다 미리보기 · 합계만 다시)
   document.addEventListener('input', e=>{ const t=e.target;
-    if(t.dataset.tot!=null){ const d=st.days[+t.dataset.tot]; if(!d) return; t.value=t.value.replace(/\D/g,'');
-      if(t.value==='') delete d.total; else d.total=+t.value;   // 비우면 자동 합계
-      t.classList.toggle('man', d.total!=null); t.title=totTip(d); save(); paintShot(); return; }
+    if(t.dataset.hd){ const [di,k]=t.dataset.hd.split('|'), d=st.days[+di]; if(!d) return; t.value=t.value.replace(/\D/g,'');
+      if(t.value==='') delete d[HD[k][0]]; else d[HD[k][0]]=+t.value;   // 비우면 자동
+      hPaint(t.closest('.ed-day'), d); save(); paintShot(); return; }
     const f=t.dataset.f; if(!f) return; const [di,ri,k]=f.split('|'), r=st.days[+di].rows[+ri];
     r[k] = k==='home'||k==='naver' ? (t.value=t.value.replace(/\D/g,''), +t.value||0) : t.value;
     if(t.tagName==='TEXTAREA'){ t.style.height='auto'; t.style.height=t.scrollHeight+'px'; }
     const tr=t.closest('tr'); if(tr) tr.querySelector('.tot').textContent=`${(+r.home||0)+(+r.naver||0)}명`;
-    const d=st.days[+di], h=t.closest('.ed-day').querySelector('.ed-h .hint'); h.textContent=`홈페이지 ${sum(d,'home')} · 네이버 ${sum(d,'naver')}`;
-    const ti=t.closest('.ed-day').querySelector('[data-tot]'); if(ti){ ti.placeholder=autoTot(d); ti.title=totTip(d); if(d.total==null) ti.value=autoTot(d); }   // 직접 고친 합계는 그대로
+    hPaint(t.closest('.ed-day'), st.days[+di]);
     save(); paintShot(); });
-  document.addEventListener('focusout', e=>{ const t=e.target; if(t.dataset && t.dataset.tot!=null && t.value===''){ const d=st.days[+t.dataset.tot]; if(d) t.value=autoTot(d); } });   // 비운 채 나가면 자동 합계를 보임
+  document.addEventListener('focusout', e=>{ const t=e.target; if(t.dataset && t.dataset.hd && t.value===''){ const [di,k]=t.dataset.hd.split('|'), d=st.days[+di]; if(d) t.value=hAuto(d,k); } });   // 비운 채 나가면 자동 값을 보임
   document.addEventListener('click', e=>{
     const q=e.target.closest('[data-askday]'); if(q){ const d=st.days[+q.dataset.askday]; if(d) openAsk([d], true); return; }
     const a=e.target.closest('[data-addrow]'); if(a){ st.days[+a.dataset.addrow].rows.push({cat:'', home:0, naver:0, groups:''}); save(); render(); return; }
