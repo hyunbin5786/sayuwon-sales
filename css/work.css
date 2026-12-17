@@ -196,6 +196,22 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-rt .wk-rspan.on{color:var(--pine);font-weight:700}
 .pmodal .panel.wk-spwin{max-width:420px}
 #askMsg{white-space:pre-line}
+/* 근무 집계 「기록 없음 → 정상」 확인 창 = 바뀔 칸을 모두 나열 (2026-12-17 운영팀 「수정 이력을 다시 한번 검토할 수 있도록 다 나열 · 길어도」) — 표만 창 안에서 스크롤 */
+.pmodal .panel.wk-fillwin{max-width:560px;max-height:calc(100vh - 48px);display:flex;flex-direction:column;box-sizing:border-box}
+.wk-fillsum{margin:0 0 10px;color:var(--ink);font-size:var(--fs-13)}
+.wk-filltw{flex:1;min-height:0;overflow:auto;border:1px solid var(--line);border-radius:var(--r-7)}
+.wk-fillt{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
+.wk-fillt th,.wk-fillt td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.wk-fillt thead th{position:sticky;top:0;background:var(--card-2);color:var(--muted);font-weight:600;font-size:var(--fs-12)}
+.wk-fillt tr.pp td{background:var(--card-2);padding:5px 10px}
+.wk-fillt tr.pp label{display:inline-flex;align-items:center;gap:6px;font-weight:600;cursor:pointer}
+.wk-fillt tr.pp small{color:var(--muted);font-weight:500;font-size:var(--fs-12)}
+.wk-fillt tr.off td{color:var(--muted);text-decoration:line-through}
+.wk-fillt td.was{color:var(--alert)}
+.wk-fillt td.now{color:var(--pine)}
+.wk-fillt tr:last-child td{border-bottom:0}
+/* 근무 집계 창의 × = 머리 줄 단추들과 같은 높이에 (2026-12-17 운영팀 「버튼들 높이가 안 맞아」) */
+.pmodal .panel.wk-sumwin > .win-x{top:16px;right:16px}
 /* 2열: 고른 날 출퇴근 (2026-12-02 · js/work.js attPaint) — PC 넓은 폭은 캘린더 오른쪽 · 그보다 좁으면 캘린더 아래 */
 .wk-attp{margin-top:14px}
 @media (min-width:1280px){
@@ -486,8 +502,6 @@ button.wk-sc:focus-visible{outline:2px solid var(--pine);outline-offset:2px}
 .wk-asot tr[data-otk]:hover td{background:var(--card-2)}
 /* 그날 상태 정하기 창 */
 .pmodal .panel.wk-asedwin{max-width:420px}
-.wk-asnow{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 12px !important;font-variant-numeric:tabular-nums}
-.wk-asnow small{flex-basis:100%;color:var(--muted);font-size:var(--fs-12);line-height:1.5}
 .wk-asf{display:flex;align-items:center;gap:10px;margin:0 0 10px}
 .wk-asf > :first-child{flex:none;width:40px;color:var(--muted);font-size:var(--fs-13)}
 .wk-asf > :last-child{flex:1;min-width:0}
