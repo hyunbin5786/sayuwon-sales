@@ -55,8 +55,9 @@
   function filtered(){ const q=nsK($('#q').value), cat=$('#cat').value, beat=$('#beat').value, artOnly=$('#artOnly').checked;
     const F=rows.filter(r=>(!cat || r.cat===cat) && (!beat || (beat==='-' ? !effBeats(r).length : effBeats(r).includes(beat)))
       && (!q || nsK(COLS.map(([k])=>cellText(r, k)).join(' ')).includes(q)) && (!artOnly || artsOf(r).length));
-    const def = artOnly ? (a,b)=>artsOf(b).length-artsOf(a).length : ()=>0;   // 기본 순서 = 명단 순서 · 「사유원 기사 있는 기자만」이면 기사가 많은 기자부터
-    return (sortS || artOnly) ? F.slice().sort((a,b)=>(sortS ? SY_SORT.cmp(sortS, sortVal, {arts:'num', upd:'date'})(a,b) : 0) || def(a,b)) : F; }
+    const nm = (a,b)=>{ const x=String(a.name||'').trim(), y=String(b.name||'').trim(); return (!x)-(!y) || x.localeCompare(y, 'ko'); };   // 기본 순서 = 기자 이름 가나다 (이름 없는 줄은 맨 아래 · 2026-12-17 운영팀)
+    const def = artOnly ? (a,b)=>artsOf(b).length-artsOf(a).length || nm(a,b) : nm;   // 「사유원 기사 있는 기자만」이면 기사가 많은 기자부터 · 같으면 이름순
+    return F.slice().sort((a,b)=>(sortS ? SY_SORT.cmp(sortS, sortVal, {arts:'num', upd:'date'})(a,b) : 0) || def(a,b)); }
   const sortVal = (r, k) => k==='beat' ? effBeats(r).join(', ') : k==='arts' ? (artsOf(r).length || '') : (r[k]||'');   // 열 제목 정렬 값 (2026-12-15)
   // 겹침 = 같은 이메일이 두 줄 넘게 (메일 주소 복사는 어차피 한 번만) · 표의 이메일 칸을 노랗게
   function dupCount(){ const m=new Map(); rows.forEach(r=>emailOf(r).forEach(e=>m.set(e,(m.get(e)||0)+1))); return m; }
