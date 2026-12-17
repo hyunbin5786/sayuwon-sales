@@ -78,10 +78,25 @@
   const eVal = () => ({u:$('#e_u').value.trim(), t:$('#e_t').value.trim(), m:$('#e_m').value.trim(), d:$('#e_d').value||'', st:$('#e_st') ? $('#e_st').value : 'new'});
   const eKey = () => { const v=eVal(); return JSON.stringify([v.u, v.t, v.m, v.d, v.st, eWho.map(w=>w.id||JSON.stringify(w))]); };
   const eDirty = () => $('#eSave').classList.toggle('dirty', !!cur && eKey()!==orig);
+  // 판단 추천 (2026-12-17 운영팀 「사람들이 입력한 상중하를 보고 상 · 중 · 하 · 삭제 중 하나를 추천 · 단추에 윤곽선」)
+  //   이미 판단한 기사(상 · 중 · 하 = 판단한 기사 · 삭제 = 지운 기사) 가운데 이 기사와 닮은 것을 찾아 그 판단으로 표를 모음
+  //   닮음 = 제목 글자 두 개씩 묶음이 겹치는 정도(0~1) × 0.6 + 같은 매체 0.3 + 같은 기자 0.1 · 0.15 넘는 것 중 닮은 순 7개 · 닮음만큼 표 · 가장 많은 판단(표 합이 0.4 넘을 때만 · 판단한 기사가 5개 넘을 때만)
+  const bg = t => { const x=String(t||'').toLowerCase().replace(/[^0-9a-z가-힣]/g,''), S=new Set(); for(let i=0;i<x.length-1;i++) S.add(x.slice(i,i+2)); return S; };
+  function recOf(a){
+    const L=arts.filter(x=>x.st==='on' && x.imp && x.u!==a.u).map(x=>({t:x.t, m:x.m, by:x.by, v:x.imp}));
+    const I=news && news.imps || {}; (news && Array.isArray(news.items) ? news.items : []).forEach(x=>{ if(x.u!==a.u && (x.st==='del' || I[x.u]==='del')) L.push({t:x.t, m:x.m, by:x.by, v:'del'}); });
+    if(L.length<5) return '';
+    const A=bg(a.t), mm=SY_PRESS.mNorm ? SY_PRESS.mNorm(a.m) : a.m;
+    const sc=L.map(x=>{ const B=bg(x.t); let n=0; A.forEach(k=>{ if(B.has(k)) n++; }); const j=A.size && B.size ? n/(A.size+B.size-n) : 0;
+      return {v:x.v, s:j*0.6 + (a.m && (SY_PRESS.mNorm ? SY_PRESS.mNorm(x.m) : x.m)===mm ? 0.3 : 0) + (a.by && x.by===a.by ? 0.1 : 0)}; }).filter(x=>x.s>0.15).sort((p,q)=>q.s-p.s).slice(0,7);
+    const V={}; sc.forEach(x=>{ V[x.v]=(V[x.v]||0)+x.s; }); const best=Object.keys(V).sort((p,q)=>V[q]-V[p])[0];
+    return best && V[best]>0.4 ? best : '';
+  }
   function openEdit(u, reg){ const a=u==null ? {u:'', t:'', m:'', d:SY.ymd(new Date()), s:'', st:'new', who:[], by:'', add:1} : arts.find(x=>x.u===u); if(!a) return; cur=a; eWho=a.who.map(w=>({...w})); eReg=!a.add;   // u 없이 = 「＋ 기사 추가」 (2026-12-15) · 그 밖은 늘 판단 창 (2026-12-16)
     $('#eTitle').textContent=a.add ? '기사 추가' : '기사 판단'; $('#eSave').textContent='추가';
     M.querySelector('.pr-win').classList.toggle('pa-jwin', !a.add); $('#eJudge').hidden=!!a.add; $('#eAddBtns').hidden=!a.add; $('#eView').hidden=!!a.add;
-    $('#eJudge').innerHTML=SY_PRESS.IMPS.map(v=>`<button type="button" class="btn${a.st==='on' && a.imp===v ? ' primary' : ''}" data-imp="${v}" aria-pressed="${a.st==='on' && a.imp===v}">${v}</button>`).join('')+'<button type="button" class="btn" data-imp="del">삭제</button>';
+    const rc = a.add || a.st==='on' ? '' : recOf(a), rcT = ' title="추천 — 비슷한 기사(제목 · 매체 · 기자)를 사람들이 어떻게 판단했는지 보고 고름"';   // 판단전 기사에만 추천 윤곽선 (2026-12-17 운영팀)
+    $('#eJudge').innerHTML=SY_PRESS.IMPS.map(v=>`<button type="button" class="btn${a.st==='on' && a.imp===v ? ' primary' : ''}${rc===v ? ' pa-rec' : ''}" data-imp="${v}" aria-pressed="${a.st==='on' && a.imp===v}"${rc===v ? rcT : ''}>${v}</button>`).join('')+`<button type="button" class="btn${rc==='del' ? ' pa-rec' : ''}" data-imp="del"${rc==='del' ? rcT : ''}>삭제</button>`;
     if(!a.add){ $('#eHost').textContent=a.m||a.u; readArt(a); }
     F.innerHTML=`<div class="pr-form">`
       + `<label class="pr-f pr-f-memo"><span>제목</span><input id="e_t" value="${esc(a.t)}" data-ime="ko" autocomplete="off"></label>`
