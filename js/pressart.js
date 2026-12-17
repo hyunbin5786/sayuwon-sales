@@ -120,7 +120,8 @@
       else eWho.push({id:'', name, media, phone:g('.pn-np'), email:g('.pn-ne'), cat:g('.pn-nc'), pos:g('.pn-ns'), memo:g('.pn-nt'), beat:[...F.querySelectorAll('.pn-nb:checked')].map(x=>x.value).join(', ')});
       F.querySelectorAll('.pn-new input:not([type=checkbox]), .pn-new textarea').forEach(x=>{ x.value=''; }); F.querySelectorAll('.pn-nb').forEach(x=>{ x.checked=false; }); delete F.querySelector('.pn-nc').dataset.auto; delete F.querySelector('.pr-beats').dataset.auto; tagPaint();
       F.querySelector('.pn-q').value=''; whoPaint(''); eDirty(); } }
-  M.addEventListener('click', e=>{ if(e.target.closest('.win-x')) closeEdit(); });
+  let mDownOut=false; M.addEventListener('mousedown', e=>{ mDownOut = e.target===M; });   // 창 안에서 누르고 밖에서 뗀 것(글 고르기)은 닫지 않음
+  M.addEventListener('click', e=>{ if(e.target.closest('.win-x') || (e.target===M && mDownOut)) closeEdit(); });   // 창 바깥(어두운 곳)을 눌러도 닫힘 (2026-12-17 운영팀)
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !M.hidden) closeEdit(); });
   const fail = e => { st('저장 못 함','bad'); toast(e.code==='bad_key' ? SY.authFail() : e.code==='bad_action' ? '서버(Cloudflare)를 새 코드로 올려야 저장됩니다.' : '저장하지 못했습니다: '+(e.code||e.message), 4000); };
   const rowOut = (r, A) => ({...r, beat:undefined, beatsrc:undefined, arts:JSON.stringify(A)});   // 기사 구분은 보내지 않음(서버가 그대로 둠) · arts 만 바꿈

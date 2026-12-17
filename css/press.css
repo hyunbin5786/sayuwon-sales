@@ -202,5 +202,14 @@ main.press-main{display:block;max-width:none}
 .pa-jwin .pa-side{max-height:calc(72vh + 40px);overflow:auto;min-width:0}
 .pa-jwin .pa-side .pr-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 #eAddBtns[hidden]{display:none}
+/* 판단 창은 넓은 화면에서 창 높이에 딱 맞게 고정 — 창 자체는 스크롤되지 않고 기사 칸 · 오른쪽 칸만 각자 스크롤 (2026-12-17 운영팀) */
+@media (min-width:901px){
+  .pr-modal:has(.pa-jwin){overflow:hidden;padding-top:24px;padding-bottom:24px}
+  .pmodal .panel.pr-win.pa-jwin{height:calc(100vh - 48px);max-height:none;display:flex;flex-direction:column;margin-top:0;margin-bottom:0}
+  .pa-jwin .pa-split{flex:1;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}
+  .pa-jwin .pa-view{min-height:0}
+  .pa-jwin .pa-vbody{height:auto;flex:1;min-height:0}
+  .pa-jwin .pa-side{max-height:none;min-height:0;overflow:auto}
+}
 @media (max-width:900px){ .pa-split{grid-template-columns:minmax(0,1fr)} .pa-vbody{height:55vh} .pa-jwin .pa-side{max-height:none;overflow:visible} }
 @media (max-width:700px){ .pmodal .panel.pr-win.pa-jwin{width:auto} .pa-judge .btn{max-width:none} .pa-judge .btn[data-imp=del]{margin-left:0} .pa-jwin .pa-side .pr-form{grid-template-columns:minmax(0,1fr)} }
