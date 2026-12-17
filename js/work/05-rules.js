@@ -42,7 +42,7 @@
     return ps.length===1 ? `${nm(ps[0])} · ${L.map(w=>DN[w]).join('')}` : L.map(w=>`${DN[w]} ${nm(by[w])}`).join(' · '); };
   const skipKey = () => 'wk.wmSkip.'+ym, skipOf = () => SY.readJSON(skipKey(), {})||{};
   const wmSeen = new Set();   // 이 창에서 × 로 닫은 것 (이름|값)
-  function wmDiff(){ if(!W || !rsOk() || ym<today.slice(0,7)) return []; const P=mpos(), ok=id=>P.some(p=>p.id===id), {rules, staff}=wmRules(P), M=opsTeamsOf(teamH, me), lead=!wmOk() && M.length>0,   /* 팀장은 자기 팀 사람만 — 팀이 없으면 모두(헌법 스물넷과 같게) */ S=skipOf(), out=[];
+  function wmDiff(){ if(!W || !askOk() || ym<today.slice(0,7)) return []; const P=mpos(), ok=id=>P.some(p=>p.id===id), {rules, staff}=wmRules(P), M=opsTeamsOf(teamH, me), lead=!wmOk() && M.length>0,   /* 팀장은 자기 팀 사람만 — 팀이 없으면 모두(헌법 스물넷과 같게) */ S=skipOf(), out=[];
     const sig = r => JSON.stringify(DOWS.map(w=>byOf(r||{}, ok)[w]||''));
     staff.forEach(n=>{ if(lead && !opsTeamsOf(teamH, n).some(t=>M.includes(t))) return;
       const o=((W.rules||{})[n]), had=(W.staff||[]).includes(n) && !!o, b=sig(rules[n]);
@@ -71,18 +71,26 @@
   //  초기화 (2026-12-12 운영팀 「초기화 버튼 · 어떤 팀까지 초기화할지 선택 · 선택한 영역에 대해서만」): 고른 팀의 근무자만 이 달 칸을 근무유형(기본 구분 · 근무 요일)대로 다시 채움
   //   다른 팀 사람의 칸 · 날 이름 · 구분은 그대로 · 그 사람의 근무 기간(d1 · d2)은 지킴 · 손으로 옮긴 칸 · 그날만 넣은 시각 · 이름표 메모는 근무유형대로 돌아감 · 여러 팀에 든 사람은 그 팀 가운데 하나라도 고르면 들어감
   //   단추 = 근태 관리자 · 관리자 계정 · 팀장만(rsOk) · 확정 뒤에는 변경 사유를 물음(edit) · 수정 기록에 「초기화 · 팀 이름」
-  const rsOk = () => wmOk() || (!!me && SY_TEAM.isLead(teamH, me));   // 근태 관리자 · 관리자 계정 · 팀장(멤버관리 「직책」)
+  //  누가 어느 팀을 (2026-12-17 운영팀 「팀별 초기화는 근태 관리자만 자신이 속한 팀에 대해서 · 여기에 기록된 팀은 멤버 관리에 있는 것을 근거로」):
+  //   관리자(멤버관리 직책) = 모든 팀 + 팀 없음 · 근태 관리자 = 멤버관리에서 자기가 든 팀만(팀별 근태 관리자 attAdminsBy 에 이름이 있는 팀도) · 그 밖(팀장 · 일반 직원) = 단추가 없음
+  //   팀 목록 · 사람 수는 늘 멤버관리의 팀(teamdb · 열 때 새로 받음) — 근무표에 적힌 옛 팀 이름은 쓰지 않음 · 화면에서 가리는 방식(다른 설정 · 근태 관리자 칸과 같음)
+  const rsTeams = () => { if(!me) return []; if(SY_TEAM.admin()) return [...TEAMS().map(t=>t.id), rsNone];
+    const S=new Set(attAdm().includes(me) ? opsTeamsOf(teamH, me) : []); TEAMS().forEach(t=>{ if(admOf(t.id).includes(me)) S.add(t.id); });
+    return TEAMS().map(t=>t.id).filter(id=>S.has(id)); };
+  const rsOk = () => rsTeams().length>0;
+  const askOk = () => wmOk() || (!!me && SY_TEAM.isLead(teamH, me));   // 바뀐 근무 기본 반영을 묻는 사람(wmDiff) — 예전 그대로: 근태 관리자 · 관리자 계정 · 팀장(팀장은 자기 팀 사람만)
   const rsNone='-';   // 팀이 없는 근무자 묶음
   async function resetOpen(){ if(!W || !rsOk()) return; await memP; await load({mem:1}); if(!W) return;   /* 초기화도 새로 받은 근무 기본으로 (2026-12-15) */ rpos=mpos(); const {staff}=wmRules(rpos), mineL=opsTeamsOf(teamH, me);
-    const cnt=id=>staff.filter(n=>id===rsNone ? !opsTeamsOf(teamH, n).length : opsTeamsOf(teamH, n).includes(id)).length;
-    const T=TEAMS().map(t=>({id:t.id, name:t.name})).concat([{id:rsNone, name:'팀 없음'}]).filter(t=>cnt(t.id));
+    const cnt=id=>staff.filter(n=>id===rsNone ? !opsTeamsOf(teamH, n).length : opsTeamsOf(teamH, n).includes(id)).length, can=new Set(rsTeams());
+    if(!can.size){ render(); return; }   // 새로 받아 보니 권한이 없어짐(근태 관리자에서 빠짐 · 팀이 바뀜)
+    const T=TEAMS().map(t=>({id:t.id, name:t.name})).concat([{id:rsNone, name:'팀 없음'}]).filter(t=>can.has(t.id) && cnt(t.id));
     const row=(attr, name, n, on)=>`<label class="wk-rst"><input type="checkbox" ${attr}${on ? ' checked' : ''}><span>${esc(name)}</span>${n!=null ? `<small>${n}명</small>` : ''}</label>`;
-    $('#resetTeams').innerHTML = T.length ? row('data-rsall', '전체', null, 0) + T.map(t=>row(`data-rst="${esc(t.id)}"`, t.name, cnt(t.id), mineL.includes(t.id))).join('') : '<p class="empty">근무유형이 정해진 근무자가 없습니다.</p>';
+    $('#resetTeams').innerHTML = T.length ? (T.length>1 ? row('data-rsall', '전체', null, 0) : '') + T.map(t=>row(`data-rst="${esc(t.id)}"`, t.name, cnt(t.id), T.length===1 || mineL.includes(t.id))).join('') : '<p class="empty">근무유형이 정해진 근무자가 없습니다.</p>';
     $('#resetOk').disabled=!T.length; rsSync(); showErr('#resetErr', ''); openM('#resetModal'); }
   const rsSync = () => { const A=$('#resetTeams [data-rsall]'), L=[...document.querySelectorAll('#resetTeams [data-rst]')]; if(A) A.checked = L.length>0 && L.every(c=>c.checked); };
   $('#resetTeams').addEventListener('change', e=>{ const t=e.target; if(t.dataset.rsall!=null) document.querySelectorAll('#resetTeams [data-rst]').forEach(c=>{ c.checked=t.checked; }); else rsSync(); showErr('#resetErr', ''); });
   $('#resetBtn').onclick = resetOpen;
-  $('#resetOk').onclick = async () => { if(!W || !rsOk()) return; const ids=[...document.querySelectorAll('#resetTeams [data-rst]:checked')].map(c=>c.dataset.rst);
+  $('#resetOk').onclick = async () => { if(!W || !rsOk()) return; const can=new Set(rsTeams()), ids=[...document.querySelectorAll('#resetTeams [data-rst]:checked')].map(c=>c.dataset.rst).filter(id=>can.has(id));
     if(!ids.length){ showErr('#resetErr', '초기화할 팀을 골라 주세요'); return; }
     rpos=mpos(); const {rules, staff}=wmRules(rpos), hit=n=>{ const L=opsTeamsOf(teamH, n); return L.length ? L.some(t=>ids.includes(t)) : ids.includes(rsNone); }, L=staff.filter(hit);
     if(!L.length){ showErr('#resetErr', '고른 팀에 근무자가 없습니다'); return; }

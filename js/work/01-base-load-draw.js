@@ -99,20 +99,31 @@
   const sameTm = n => { const M=opsTeamsOf(teamH, me); return opsTeamsOf(teamH, n).some(t=>M.includes(t)); };
   const canMan = n => !!me && (n===me || SY_TEAM.admin() || (wmOk() && sameTm(n)));
   const myT = n => { if(memOff(n)) return false; if(!mineOn()) return true; if(n===me) return true; const M=opsTeamsOf(teamH, me); return opsTeamsOf(teamH, n).some(t=>M.includes(t)); };
-  const cellsOf = d => { const C=(W && W.cells && W.cells[d]) || {}; if(!LVA.length && !mineOn() && !anyOff()) return C;
-    const o={}; for(const k in C) o[k]=(C[k]||[]).filter(x=>!(x && x.s && (fullLv(x.s, d) || !myT(x.s)))); return o; };
+  //  멤버관리와 맞추기 (2026-12-17 운영팀 「멤버관리에서 없앤 사람들이 아직 근무 일정표에 남아있어」): 근무표는 그 달 근무자 · 칸의 이름표를 그 달 줄(W.staff · W.cells)에 따로 적어 두므로
+    //  멤버관리에서 빼도 그 줄은 그대로였음 → 그리기 때 멤버 목록(memNames · 화면을 열 때 · 다시 받을 때 새로 받음)에 없는 사람은 오늘 · 앞날에서 보이지 않음 — 지난 날은 그대로(근무 기록 · 월별 근태 관리 · 엑셀)
+    //   저장된 근무표는 고치지 않음(보이는 것만 거름 · 멤버를 다시 넣으면 다시 보임) · 멤버 목록을 못 받았으면(빈 목록) 거르지 않음
+    //   멤버관리에서 새로 넣은 사람(근무 기본에 구분이 있고 · 「근무표에 넣지 않음」 · 설정에서 뺀 사람 · 이 달에 × 로 뺀 사람이 아님)은 오늘 · 앞날의 휴무 줄 · 고르기 목록에 보임 → 끌어서 넣으면 그 달 근무자가 됨
+  const gone = n => memNames.length>0 && !memNames.includes(n);
+  const fut = d => !!d && d>=today;
+  const goneAny = () => ((W && W.staff)||[]).some(gone) || Object.values((W && W.cells)||{}).some(C=>Object.values(C||{}).some(L=>(L||[]).some(x=>x && x.s && gone(x.s))));
+  const newcomers = () => { if(!W || !memNames.length) return []; const S=new Set(W.staff||[]), out=new Set([...(cfg.out||[]), ...(W.ruleOut||[])]);
+    return memNames.filter(n=>!S.has(n) && !out.has(n) && !SY_TEAM.isAdmin(teamH, n) && !memOff(n) && !!opsWmPos(WM(), teamH, n)); };
+  const staffOn = d => { const L=((W && W.staff)||[]); return fut(d) ? [...L.filter(n=>!gone(n)), ...newcomers()] : L; };
+  const cellsOf = d => { const C=(W && W.cells && W.cells[d]) || {}, g=fut(d) && goneAny(); if(!LVA.length && !mineOn() && !anyOff() && !g) return C;
+    const o={}; for(const k in C) o[k]=(C[k]||[]).filter(x=>!(x && x.s && (fullLv(x.s, d) || !myT(x.s) || (g && gone(x.s))))); return o; };
   //  근무 기간 (2026-12-04 운영팀 「몇일 이후로는 그 사람을 빼거나 몇일 이후로는 추가」): 그 달 규칙 rules[이름].d1 · d2 = 근무표에 드는 첫날 · 끝날 (비면 처음 · 끝까지) — 기간 밖의 날은 휴무 줄에도 안 보임
   const spanIn = (r, d) => !r || ((!r.d1 || d>=r.d1) && (!r.d2 || d<=r.d2));
   const spanOn = (n, d) => spanIn(((W && W.rules)||{})[n], d);
   const offOf = d => {   // 캘린더 휴관일도 근무자 모두를 휴무 줄에 보임 — 휴관 중 출근하는 사람을 휴무에서 근무 칸으로 옮길 수 있게 (2026-12-05 운영팀)
-    const C=cellsOf(d), on=new Set(Object.values(C).flat().map(x=>x && x.s)); return ((W && W.staff)||[]).filter(n=>!on.has(n) && spanOn(n, d) && myT(n)); };
+    const C=cellsOf(d), on=new Set(Object.values(C).flat().map(x=>x && x.s)); return staffOn(d).filter(n=>!on.has(n) && spanOn(n, d) && myT(n)); };
   //  사람이 없는 구분 줄은 그리지 않음 (2026-12-15 운영팀 「특정한 구분에 사람이 없으면 그 행을 근무일정표에 없애줘 · 그 구분에 속해 있지만 근무일정표에는 필요 없는 사람일 수 있으니까」)
   //   줄을 보이는 때 = ① 그 달 그 구분 칸에 이름표가 하나라도 있음(휴가로 휴무 줄에 간 사람 포함 · 「넣지 않음」 · 내 팀만으로 안 보이는 사람은 뺌) ② 보이는 근무자 중 그 구분이 자기 구분인 사람이 있음(그 달 규칙의 요일 구분 · 기본 구분 → 근무 기본(자기 것 → 팀 기본))
   //   구분 목록 자체(설정 창 · 멤버관리 · 순서)는 그대로 — 그리기만 뺌 · 모든 줄이 비면 모두 보임(표가 통째로 비지 않게) · 돌려주는 것 = [{p, i}] (i = 그 달 구분 목록 mpos() 의 자리 — 구분 고치기 data-posedit 가 씀)
   function posVis(){ const P=mpos(), ok=id=>P.some(p=>p.id===id), use=new Set(), cs=(W && W.cells)||{};
     for(const d in cs){ if(d.slice(0,7)!==ym) continue; const C=cs[d]||{}; for(const k in C) if((C[k]||[]).some(x=>x && x.s && myT(x.s))) use.add(k); }
     const byName = id => { if(!id || ok(id)) return id||''; const nm=(posList().find(p=>p.id===id)||{}).name; return (P.find(p=>p.name===nm)||{}).id || ''; };
-    ((W && W.staff)||[]).filter(myT).forEach(n=>{ const r=((W && W.rules)||{})[n];
+    const nowM = ym>=today.slice(0,7);   // 이번 달 · 앞 달은 멤버관리에서 뺀 사람을 빼고 새 사람을 더해 봄 (2026-12-17)
+    (nowM ? staffOn(today>`${ym}-01` ? today : `${ym}-01`) : ((W && W.staff)||[])).filter(myT).forEach(n=>{ const r=((W && W.rules)||{})[n];
       if(r){ Object.values(byOf(r, ok)).forEach(v=>v && use.add(v)); if(ok(r.pos)) use.add(r.pos); }
       const v=byName(opsWmPos(WM(), teamH, n)); if(v) use.add(v); });
     const V=P.map((p, i)=>({p, i})).filter(x=>use.has(x.p.id)); return V.length ? V : P.map((p, i)=>({p, i})); }
@@ -193,7 +204,7 @@
       $('#thisW').textContent = m ? '이번 달' : '이번 주'; } teamPaint();
     const st=$('#state');
     st.innerHTML = (W ? (W.fixed ? `<span class="wk-tag ok">확정</span><small>${esc(SY.dateDisp(String(W.fixed.at||'').slice(0,10)))} · ${esc(W.fixed.by||'')}</small>` : `<span class="wk-tag">작성 중</span>`) : '');
-    $('#fixBtn').hidden = !W || !!W.fixed; $('#ruleBtn').hidden = true; $('#wmBtn').hidden = true; $('#logBtn').hidden = !W; $('#resetBtn').hidden = !W || !rsOk(); $('#mineBox').hidden = !(me && opsTeamsOf(teamH, me).length); $('#mineOnly').checked = mineOnly; admPaint();
+    $('#fixBtn').hidden = !W || !!W.fixed; $('#ruleBtn').hidden = true; $('#wmBtn').hidden = true; $('#logBtn').hidden = !W || !W.fixed; $('#resetBtn').hidden = !W || !rsOk(); $('#mineBox').hidden = !(me && opsTeamsOf(teamH, me).length); $('#mineOnly').checked = mineOnly; admPaint();
     LVA=opsLeaves(items); attPaint(); myReqPaint();
     if(!loaded){ $('#body').innerHTML=MOB.matches ? skMob() : skGrid(); return; }
     if(!W){ $('#body').innerHTML=`<div class="wk-empty"><button type="button" class="btn primary" id="makeBtn">근무표 만들기</button></div>`; return; }
@@ -232,7 +243,7 @@
     const canEd=canMan;   // 2열 이름을 눌러 근무 · 휴가 · 출장을 넣고 고치는 것 = 근태 관리자 · 관리자 계정 · 본인만 (2026-12-17 운영팀) — 다른 사람은 이름만 보임
     const nm=(n, pid)=>{ const E=effOf(n, d, OV); return `<span class="wk-rosn ${stOf(n)==='trip' ? 'trip' : 'on'}${n===me ? ' me' : ''}${E.day ? ' tmd' : ''}"${canEd(n) ? ' data-tm="1" tabindex="0" role="button"' : ''} data-day="${d}" data-pos="${esc(pid)}" data-s="${esc(n)}" title="${esc(tipOf(n, d, E, opsLeaveOn(LV, n, d)))}">${esc(show(n))}</span>`; };
     const G=P.map(p=>({p, L:[...new Set((C[p.id]||[]).filter(x=>x && x.s).map(x=>x.s))], O:[]})); G.forEach(g=>g.L.forEach(n=>on.add(n)));
-    const offs=((W && W.staff)||[]).filter(n=>!on.has(n) && spanOn(n, d) && myT(n)), rest=[];
+    const offs=staffOn(d).filter(n=>!on.has(n) && spanOn(n, d) && myT(n)), rest=[];
     const homeOf=n=>{ const r=((W && W.rules)||{})[n], by=r ? byOf(r, okP) : {}, v=opsWmPos(WM(), teamH, n); return by[dowOf(d)] || (r && okP(r.pos) ? r.pos : '') || (okP(v) ? v : ''); };
     offs.forEach(n=>{ const g=G.find(x=>x.p.id===homeOf(n)); (g ? g.O : rest).push(n); });
     const offN=n=>{ const lv=opsLeaveOn(LV, n, d); const trip=!!lv && lv.kind===TRIPK; return `<span class="wk-rosn ${trip ? 'trip' : 'off'}${n===me ? ' me' : ''}"${canEd(n) ? ` data-tm="1"${lv ? '' : ' data-off="1"'} tabindex="0" role="button"` : ''} data-day="${d}" data-pos="" data-s="${esc(n)}" title="${esc(lv ? offTip(n, lv) : `${show(n)} · 휴무${canEd(n) ? ' — 누르면 근무로' : ''}`)}">${esc(show(n))}${lv && !trip ? `<span class="wk-at lv">${esc(lv.kind)}</span>` : ''}</span>`; };
