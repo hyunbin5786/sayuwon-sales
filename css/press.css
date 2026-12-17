@@ -136,6 +136,7 @@ main.press-main{display:block;max-width:none}
 .pa-who small{color:var(--muted);font-weight:400}
 .panel h2 .right a.btn{text-decoration:none}
 .pa-t tr.pr-r.sel td{background:var(--pine-soft)}   /* 지금 연 기사 줄 (2026-12-15) */
+.pa-t tbody tr[data-u]{user-select:none;-webkit-user-select:none}   /* 줄을 누르거나 두 번 눌러도 글자가 파랗게 골라지지 않게 (2026-12-17 운영팀) */
 .pa-whos{display:flex;flex-direction:column;gap:2px;font-size:var(--fs-13-5);color:var(--ink)}
 .pa-whob{display:flex;align-items:center;gap:6px;flex:none}
 .pa-by{font-weight:400;color:var(--muted)}
@@ -174,7 +175,8 @@ main.press-main{display:block;max-width:none}
 @media (max-width:760px){ .pr-top .pr-bar .pa-last{flex:1 1 100%;text-align:right} }
 /* 사유원 기사 판단 창 (2026-12-16 · js/pressart.js openEdit · readArt): 맨 위 상 · 중 · 하 · 삭제 · 왼쪽 기사(서버가 받아 온 것) · 오른쪽 기사 칸 · 기자 — 자리 · 너비만 */
 .pa-t tr.pr-r{cursor:pointer}
-.pr-tag.pa-imp{min-width:22px;text-align:center}
+.pr-tag.pa-imp{text-align:center}
+.pa-t td .pr-tag{display:inline-block;width:52px;box-sizing:border-box;padding:1px 0;text-align:center;font-weight:600}   /* 상태 이름표(판단전 · 상 · 중 · 하)는 폭 · 모양을 모두 같게 (2026-12-17 운영팀) */
 .pr-tag.pa-imp.i1{background:var(--pine);color:var(--white)}
 .pr-tag.pa-imp.i2{background:var(--pine-soft);color:var(--pine)}
 .pr-tag.pa-imp.i3{background:var(--card-2);color:var(--muted)}
@@ -184,12 +186,15 @@ main.press-main{display:block;max-width:none}
 .pa-judge[hidden]{display:none}
 .pa-judge .btn{flex:1;max-width:140px}
 .pa-judge .btn[data-imp=del]{margin-left:auto}
+.pa-judge .btn.pa-rec{border-color:var(--pine);box-shadow:inset 0 0 0 1px var(--pine)}   /* 추천 판단 = 초록 윤곽선 (2026-12-17) */
 .pa-split{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
 .pr-win:not(.pa-jwin) .pa-split{display:block}
 .pa-view{display:flex;flex-direction:column;min-width:0;border:1px solid var(--line);border-radius:var(--r-8);overflow:hidden;background:var(--card)}
 .pa-view[hidden]{display:none}
 .pa-vbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px 6px 12px;border-bottom:1px solid var(--line);background:var(--card-2);color:var(--muted);font-size:var(--fs-12)}
 .pa-vbar #eHost{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pa-vbar #eOpen{display:flex;align-items:center;gap:8px;flex:none}
+.pa-vnote{color:var(--alert);font-size:var(--fs-12)}
 .pa-vbody{position:relative;height:72vh}
 .pa-view iframe{display:block;width:100%;height:100%;border:0;background:var(--white)}
 .pa-view iframe[hidden]{display:none}
@@ -199,5 +204,14 @@ main.press-main{display:block;max-width:none}
 .pa-jwin .pa-side{max-height:calc(72vh + 40px);overflow:auto;min-width:0}
 .pa-jwin .pa-side .pr-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 #eAddBtns[hidden]{display:none}
+/* 판단 창은 넓은 화면에서 창 높이에 딱 맞게 고정 — 창 자체는 스크롤되지 않고 기사 칸 · 오른쪽 칸만 각자 스크롤 (2026-12-17 운영팀) */
+@media (min-width:901px){
+  .pr-modal:has(.pa-jwin){overflow:hidden;padding-top:24px;padding-bottom:24px}
+  .pmodal .panel.pr-win.pa-jwin{height:calc(100vh - 48px);max-height:none;display:flex;flex-direction:column;margin-top:0;margin-bottom:0}
+  .pa-jwin .pa-split{flex:1;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}
+  .pa-jwin .pa-view{min-height:0}
+  .pa-jwin .pa-vbody{height:auto;flex:1;min-height:0}
+  .pa-jwin .pa-side{max-height:none;min-height:0;overflow:auto}
+}
 @media (max-width:900px){ .pa-split{grid-template-columns:minmax(0,1fr)} .pa-vbody{height:55vh} .pa-jwin .pa-side{max-height:none;overflow:visible} }
 @media (max-width:700px){ .pmodal .panel.pr-win.pa-jwin{width:auto} .pa-judge .btn{max-width:none} .pa-judge .btn[data-imp=del]{margin-left:0} .pa-jwin .pa-side .pr-form{grid-template-columns:minmax(0,1fr)} }
