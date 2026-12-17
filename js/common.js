@@ -1684,10 +1684,10 @@ const SY_SORT = (function(){
 //  품목 목록 = 단체 화면(js/group/10-price.js)과 같은 자료: DB 품목 자료의 base(2026-12-15 부터 DB 에만) + 품목관리에서 고친 것(edits · added)
 //  구분을 정하는 법 = 품목관리(document/js/document.js 의 classify)와 같음 — 고친 구분이 먼저 · 없으면 이름으로. 숨긴 품목도 품목관리에 있는 것으로(구분 그대로)
 //  이름은 빈칸을 빼고 견줌(단체 화면 normSrc 와 같음). 쓰는 법: await SY_KIND.load() → SY_KIND.of(상품 이름) = 'view' · 'package' · 'goods' … · 품목관리에 없으면 undefined
-//   SY_KIND.counts(이름) = 관람 · 관람+식사이면 true · SY_KIND.ready() = 목록을 읽었는지(못 읽었으면 화면이 예전 규칙으로)
+//   SY_KIND.counts(이름) = 관람 · 관람+식사 · 프로그램(입장 포함)이면 true · SY_KIND.ready() = 목록을 읽었는지(못 읽었으면 화면이 예전 규칙으로)
 //  load() 는 부를 때마다 새로 읽음 → 품목관리를 고치면 다음에 엑셀을 넣을 때 반영. 서버를 못 읽으면 단체 화면이 받아 둔 것(sayuwon_quote_cat)의 고친 것
 const SY_KIND = (function(){
-  const KINDS={view:1, package:1, food:1, gtime:1, geach:1, goods:1, mabang:1, coupon:1}, COUNT={view:1, package:1};
+  const KINDS={view:1, package:1, food:1, gtime:1, geach:1, goods:1, mabang:1, coupon:1, program:1}, COUNT={view:1, package:1, program:1};   // program = 「프로그램(입장 포함)」(2026-12-17 운영팀 · 법진스님 스페셜 차회처럼 입장이 들어 있는 프로그램 · 이름으로 저절로 정해지지 않고 품목관리에서 고름)
   const ns = s => String(s||'').replace(/\s/g,'');
   let map=null, busy=null;
   function build(raw, L, edits, added){

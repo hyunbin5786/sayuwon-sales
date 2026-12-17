@@ -88,7 +88,7 @@ function itemLabel(src){
 }
 // 전체 가격표: 묶음별로, 평일·주말 짝은 한 줄로
 function priceSections(){
-  const SEC = { view:'관람', package:'관람 + 식사', food:'식사', gtime:'단체 프로그램 (회당)', geach:'단체 프로그램 (1인)' };   // 품목 관리와 같은 순서, 몽몽마방 메뉴도 식사로
+  const SEC = { view:'관람', package:'관람 + 식사', food:'식사', gtime:'단체 프로그램 (회당)', geach:'단체 프로그램 (1인)', program:'프로그램 (입장 포함)' };   // 품목 관리와 같은 순서, 몽몽마방 메뉴도 식사로
   const groups = {};
   catalogItems().forEach(it=>{
     if(!SEC[it.kind] || PRICE_EXCLUDE.test(it.src) || it.price==null) return;

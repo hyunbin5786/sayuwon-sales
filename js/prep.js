@@ -44,12 +44,31 @@ const visitPpl = items => { const L=(items||[]).filter(i=>i && i.p); if(!L.lengt
   return a.length ? a.reduce((s,i)=>s+(+i.n||0),0) : SY_KIND.ready() ? 0 : Math.max(0, ...L.map(i=>+i.n||0)); };
 const missProds = st => SY_KIND.ready() && st ? [...new Set(st.rows.flatMap(x=>(x.items||[]).filter(i=>i.p && +i.n>0 && SY_KIND.of(i.p)===undefined).map(i=>i.p)))] : [];   // 품목관리에 없는 상품 (인원이 있는 것만)
 window.syPrepPpl = async items => { await SY_KIND.load(); return visitPpl(items); };   // 전 화면 자동 점검(tools/smoke-list.json)이 인원 셈을 확인하는 곳
+// 0명이 될 예약은 묻기 (2026-12-17 운영팀 「고치지 말고 물어보는 걸로 · 사용자가 판단」 · 예: 법진스님 스페셜 차회): 인원이 있는데 세는 상품이 없는 줄(같은 사람의 관람 줄이 따로 있는 중복은 빼고)
+//  = 묻는 줄(x.askable). 답은 그날 state.ask[줄 id] = true(넣기) · false(안 넣기) — 그날 그 엑셀에만 (품목관리는 그대로) · 같은 날 엑셀을 다시 넣어도 같은 줄이면 답 유지(줄 id 유지)
+//  넣기 = 예약 인원(상품이 여럿이면 가장 큰 상품 인원 · 예전 규칙과 같음) · 목록을 못 읽었으면(SY_KIND.ready() 아님) 묻지 않음 · 창 = VisitXL.ask (js/visitxl.js)
+//  묻는 때: 엑셀을 넣을 때 늘 · 저장된 날짜를 열 때는 답 없는 줄이 있으면 이 화면을 연 동안 그 날짜에 한 번(× 로 닫으면 파일 요약 줄 「⚠ 인원 확인」 으로)
+const rowN = items => (items||[]).reduce((s,i)=>s+(+i.n||0),0);
+const askPpl = items => Math.max(0, ...(items||[]).map(i=>+i.n||0));
 const fixPpl = st => { if(!st || !Array.isArray(st.rows)) return st;   // 예전에 모두 더해 저장된 날짜도 열 때 다시 셈
   const nm=s=>String(s||'').replace(/\s/g,''), ph=s=>String(s||'').replace(/\D/g,''), adm=st.rows.filter(x=>hasAdmit(x.items));
   st.rows.forEach(x=>{ const n=visitPpl(x.items); if(n==null) return;
     const dup=!hasAdmit(x.items) && adm.some(y=>y!==x && ((nm(x.name) && nm(y.name)===nm(x.name)) || (ph(x.phone).length>=8 && ph(y.phone)===ph(x.phone))));
-    x.ppl = dup ? 0 : n; });
+    x.askable = !dup && SY_KIND.ready() && !hasAdmit(x.items) && rowN(x.items)>0;   // 묻는 줄 (2026-12-17)
+    x.ppl = dup ? 0 : x.askable && (st.ask||{})[x.id]===true ? askPpl(x.items) : n; });
   return st; };
+const askedDays = new Set();   // 이 화면을 연 동안 이미 물은 날짜 (30초마다 받아 와도 다시 뜨지 않게)
+let asking = false;
+async function openAsk(all){   // all = 답한 줄까지 모두 (요약 줄 「인원 확인」 을 눌렀을 때)
+  if(!state || asking) return; const d=state.date, A=state.rows.filter(x=>x.askable && (all || (state.ask||{})[x.id]==null)); if(!A.length) return;
+  asking=true; askedDays.add(d);
+  const ans=await VisitXL.ask(A.map(x=>({name:x.name, n:askPpl(x.items), prod:(x.items||[]).filter(i=>i.p).map(i=>`${i.p} ${+i.n||0}명`).join(' · '), on:(state.ask||{})[x.id]}))).finally(()=>{ asking=false; });
+  if(!ans || !state || state.date!==d) return;
+  state.ask ||= {}; let ch=0; A.forEach((x,i)=>{ if(ans[i]!=null && state.ask[x.id]!==ans[i]){ state.ask[x.id]=ans[i]; ch++; } });
+  if(!ch) return; fixPpl(state); build(false); saveState();
+}
+const askSoon = () => { if(state && !asking && !askedDays.has(state.date) && state.rows.some(x=>x.askable && (state.ask||{})[x.id]==null)) setTimeout(()=>openAsk(false), 0); };
+document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest('#askBtn')) openAsk(true); });
 const cellLines = td => VisitXL.lines(td);   // 전산 방문자내역 읽기 공통 = js/visitxl.js (2026-12-17 리팩토링 · 예약 현황 공유와 같이 씀)
 function parseVisitors(text){
   const V=VisitXL.read(text), ix=V.ix;
@@ -90,12 +109,12 @@ async function readFile(f){
     const d=v.date||prepDate;
     if(window.syDaily) syDaily.mark('prep', '엑셀 넣음');   // 매일 과업 「했다」 = 그날 방문자내역 엑셀을 넣음 (2026-12-04 · js/dailyguard.js · 16:00 공통 업무에서 빠짐)
     if(state && state.date===d && Array.isArray(state.rows) && state.rows.length){   // 같은 날 엑셀을 다시 넣으면: 성명이 같으면 유지 · 없어진 성명은 지움 · 새 성명은 추가 (2026-11-20)
-      const m=mergeVisitors(state.rows, v.rows); state.rows=m.rows; state.file=f.name;
-      m.gone.forEach(x=>{ delete state.sel[x.id]; delete state.link[x.id]; delete state.edit[x.id]; if(state.saved) delete state.saved[x.id]; });   // 지운 줄의 고른 것 · 연결 · 고친 것도
+      const m=mergeVisitors(state.rows, v.rows); state.rows=m.rows; state.file=f.name; fixPpl(state); askedDays.delete(d);   // 남은 줄은 그날 답(state.ask)으로 다시 셈 · 답 없는 0명 줄은 다시 물음
+      m.gone.forEach(x=>{ if(state.ask) delete state.ask[x.id]; delete state.sel[x.id]; delete state.link[x.id]; delete state.edit[x.id]; if(state.saved) delete state.saved[x.id]; });   // 지운 줄의 고른 것 · 연결 · 고친 것도
       build(true); saveState();
       const parts=[m.added?`새 예약 ${m.added}건 추가`:'', m.gone.length?`없어진 예약 ${m.gone.length}건 삭제 (${m.gone.map(x=>x.name).join(', ')})`:'', `그대로 ${m.kept}건`].filter(Boolean);
       toast(m.added || m.gone.length ? parts.join(' · ') : `바뀐 예약이 없습니다 (그대로 ${m.kept}건)`, 4000); return; }
-    state={ file:f.name, date:d, rows:v.rows, sel:{}, link:{}, edit:{} };
+    state={ file:f.name, date:d, rows:v.rows, sel:{}, link:{}, edit:{}, ask:{} }; askedDays.delete(d);
     build(true); saveState(); toast(`${v.rows.length}건을 읽었습니다.`);
   }catch(e){ $('#fileErr').textContent = e.message || '파일을 읽지 못했습니다.'; }
 }
@@ -419,7 +438,9 @@ function render(){
   $('#noticeBox').innerHTML = s ? noticeBoxHTML() : '';   // 안내 명단 상품 (2026-11-19)
   if(!s){ $('#fileSum').innerHTML=''; $('#listBody').innerHTML=''; $('#outBody').innerHTML=''; $('#outFoot').innerHTML=''; return; }
   const total=s.rows.reduce((a,x)=>a+x.ppl,0), dg=dayGroups();
-  $('#fileSum').innerHTML = `<span>파일 <b>${esc(s.file)}</b></span><span>방문일 <b>${esc(dLab(s.date))}</b></span><span>예약 <b>${s.rows.length}</b>건</span><span>방문 인원 <b>${total}</b>명</span>${(m=>m.length ? `<span class="tag warn">⚠ 품목관리에 없는 상품 ${m.length}개: ${m.map(esc).join(' · ')}</span>` : '')(missProds(s))}<button class="btn" id="clearBtn" type="button">지우기</button>`;
+  $('#fileSum').innerHTML = `<span>파일 <b>${esc(s.file)}</b></span><span>방문일 <b>${esc(dLab(s.date))}</b></span><span>예약 <b>${s.rows.length}</b>건</span><span>방문 인원 <b>${total}</b>명</span>${(m=>m.length ? `<span class="tag warn">⚠ 품목관리에 없는 상품 ${m.length}개: ${m.map(esc).join(' · ')}</span>` : '')(missProds(s))}${(()=>{ const A=s.rows.filter(x=>x.askable), p=A.filter(x=>(s.ask||{})[x.id]==null).length;   // 인원 확인 표시 (2026-12-17 · 누르면 묻는 창 · 답을 바꿀 때)
+    return A.length ? `<button type="button" class="tag vx-tag${p?' warn':''}" id="askBtn" title="0명으로 셀 예약 — 눌러서 인원에 넣을지 고르기">${p ? `⚠ 인원 확인 ${p}건` : `인원 확인 ${A.length}건 · 넣기 ${A.filter(x=>s.ask[x.id]===true).length}`}</button>` : ''; })()}<button class="btn" id="clearBtn" type="button">지우기</button>`;
+  askSoon();
   // ② 목록
   // 연결: 「연결 안 함」 하나 + 그날 단체예약 (2026-11-19 · 자동으로 찾기 · 개인으로를 합침). 처음에는 자동으로 찾아 맞는 단체가 있으면 그것이 골라져 있음
   const linkOpts = (k, curId) => `<select class="link-sel sy-sel" data-link="${esc(k)}"><option value="none"${s.link[k]==='none' || !curId?' selected':''}>연결 안 함</option>${dg.map(r=>`<option value="${esc(r.id)}"${(s.link[k]||curId)===r.id?' selected':''}>${esc(r.org||r.contact||'(업체 미정)')} · ${esc(r.people||'')}명</option>`).join('')}</select>`;

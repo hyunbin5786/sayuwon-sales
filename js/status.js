@@ -64,7 +64,7 @@
   //  품목관리에 없는 이름은 세지 않고 그 날짜에 「품목관리에 없는 상품」 으로 보임 · 읽는 법은 공통 SY_KIND (js/common/13-cat-kind.js · 다음날 준비 prep.html 도 같이 씀)
   //  엑셀을 넣을 때마다 새로 읽음 → 품목관리를 고치면 다음에 넣을 때 반영
   const kindOf = p => SY_KIND.ready() ? SY_KIND.of(p) : 'view';   // 품목 목록을 못 읽었으면(드묾) 예전처럼 모두 셈
-  const counted = k => k==='view' || k==='package';
+  const counted = k => k==='view' || k==='package' || k==='program';   // program = 프로그램(입장 포함) (2026-12-17)
   window.syStatusKind = async p => { await SY_KIND.load(); return kindOf(p); };   // 전 화면 자동 점검(tools/smoke-list.json)이 구분을 확인하는 곳
   // 상품 → 구분
   const ORDER=['오전입장','오후입장','사담 런치 1부','사담 런치 2부','사담 디너','몽몽마방 사유의 밥상'];
@@ -78,15 +78,46 @@
     if(/관람\(13:00~18:00\)/.test(s)) return '오후입장';
     return s;
   }
-  function buildDay(v){
+  // ---------- 0명이 될 예약은 묻기 (2026-12-17 운영팀 「고치지 말고 물어보는 걸로 · 사용자가 판단」 · 예: 법진스님 스페셜 차회) ----------
+  //  인원이 있는데 세는 상품(관람 · 관람+식사 · 프로그램(입장 포함))이 하나도 없는 예약 = 묻는 줄. 같은 사람(성명 · 연락처)의 세는 줄이 따로 있으면(중복) 묻지 않음 · 품목 목록을 못 읽었으면 묻지 않음
+  //  답 = 그 날짜 day.ask[줄 열쇠] = true(넣기) · false(안 넣기) — 그 날짜의 그 엑셀에만(품목관리는 그대로) · 같은 날짜 엑셀을 다시 넣으면 같은 줄(열쇠 = 성명 · 연락처 · 상품)의 답 유지
+  //  넣기 = 그 예약의 상품마다 구분 줄(상품 이름 그대로)에 인원 · 단체면 「단체 예약 포함」 에도. 나중에 바꾸면 그 줄 인원만 더하고 뺌(직접 고친 다른 칸은 그대로)
+  //  day.askRows = 묻는 줄 [{k, name, items, grp}] (나중에 바꾸려고 둠) · 창 = VisitXL.ask (js/visitxl.js) · 고르기 = 날짜 머리줄 「인원 확인」
+  const askKey = x => [norm(x.name), digits(x.phone), x.items.map(i=>i.p).join('+')].join('|');
+  function askAdd(day, a, sign){   // 넣기(+1) · 빼기(-1): 그 예약 인원을 표 줄에
+    a.items.forEach(it=>{ if(!it.n) return; const c=catOf(it.p); if(!c) return; let r=day.rows.find(x=>x.cat===c);
+      if(!r){ if(sign<0) return; r={cat:c, home:0, naver:0, groups:''}; day.rows.push(r); }
+      const f=NV_RE.test(it.p)?'naver':'home'; r[f]=Math.max(0, (+r[f]||0)+sign*it.n);
+      if(a.grp){ const line=`${a.name} ${it.n}명`, L=String(r.groups||'').split('\n').filter(Boolean); if(sign>0) L.push(line); else { const i=L.indexOf(line); if(i>=0) L.splice(i,1); } r.groups=L.join('\n'); }
+      if(sign<0 && !(+r.home) && !(+r.naver) && !ORDER.slice(0,2).includes(r.cat) && !String(r.groups||'').trim()) day.rows.splice(day.rows.indexOf(r),1); });
+  }
+  const askedDays=new Set(); let asking=false;
+  async function openAsk(days, all){   // days = 물을 날짜들 · all = 답한 줄까지 모두 (날짜 머리줄 「인원 확인」)
+    if(asking) return; const L=[]; days.forEach(d=>(d.askRows||[]).forEach(a=>{ const on=(d.ask||{})[a.k]; if(all || on==null) L.push({d, a, on}); }));
+    if(!L.length) return; asking=true; days.forEach(d=>askedDays.add(d.date));
+    const many=new Set(L.map(x=>x.d.date)).size>1;
+    const ans=await VisitXL.ask(L.map(x=>({name:x.a.name, n:Math.max(0, ...x.a.items.map(i=>+i.n||0)), prod:(many?dLab(x.d.date)+' · ':'')+x.a.items.map(i=>`${i.p} ${+i.n||0}명`).join(' · '), on:x.on}))).finally(()=>{ asking=false; });
+    if(!ans) return; let ch=0;
+    L.forEach((x,i)=>{ const v=ans[i]; if(v==null || !st.days.includes(x.d)) return; const was=(x.d.ask||{})[x.a.k]===true; (x.d.ask ||= {})[x.a.k]=v; ch++;
+      if(v && !was) askAdd(x.d, x.a, 1); else if(!v && was) askAdd(x.d, x.a, -1); });
+    if(ch){ save(); render(); }
+  }
+  const askSoon = () => { const P=st.days.filter(d=>!askedDays.has(d.date) && (d.askRows||[]).some(a=>(d.ask||{})[a.k]==null)); if(P.length && !asking) setTimeout(()=>openAsk(P, false), 0); };
+  function buildDay(v, ask){
     // 2026-11-19: 단체예약 등 다른 기록과 연결하지 않고 엑셀 표 그대로 — 단체 = 할인 「단체관람」이거나 10명 이상, 이름 = 엑셀 성명 그대로
-    const map={}, miss=[];
+    const map={}, miss=[], askRows=[], ans={};
     const row = c => map[c] ||= {cat:c, home:0, naver:0, groups:[]};
+    const cnt = x => x.items.some(it=>it.n && counted(kindOf(it.p))), nm=s=>String(s||'').replace(/\s/g,''), ph=s=>digits(s);
+    const cRows = v.rows.filter(cnt);
     v.rows.forEach(x=>{
       const ppl = x.items.reduce((a,it)=>a+(+it.n||0),0);
       const isGroup = /단체관람/.test(x.disc) || ppl>=10;
       const gName = String(x.name||'').trim();
-      x.items.forEach(it=>{ if(!it.n) return; const k=kindOf(it.p); if(k===undefined){ if(!miss.includes(it.p)) miss.push(it.p); return; } if(!counted(k)) return;   // 관람 · 관람+식사만 (2026-12-16)
+      let yes=false;   // 묻는 줄 (2026-12-17)
+      if(SY_KIND.ready() && ppl>0 && !cnt(x) && !cRows.some(y=>(nm(x.name) && nm(y.name)===nm(x.name)) || (ph(x.phone).length>=8 && ph(y.phone)===ph(x.phone)))){
+        const k=askKey(x); if(!askRows.some(a=>a.k===k)){ askRows.push({k, name:gName, items:x.items.map(i=>({p:i.p, n:+i.n||0})), grp:isGroup}); if(ask && ask[k]!=null) ans[k]=ask[k]; }
+        yes = ans[k]===true; }
+      x.items.forEach(it=>{ if(!it.n) return; const k=kindOf(it.p); if(k===undefined && !miss.includes(it.p)) miss.push(it.p); if(!yes && (k===undefined || !counted(k))) return;   // 관람 · 관람+식사(· 프로그램(입장 포함))만 (2026-12-16) · 「넣기」 로 답한 예약은 모두 (2026-12-17)
         const c=catOf(it.p); if(!c) return; const r=row(c); r[NV_RE.test(it.p)?'naver':'home']+=it.n; if(isGroup) r.groups.push(`${gName} ${it.n}명`); });   // 「네이버 …」 상품은 네이버 칸 (2026-11-26)
     });
     ORDER.forEach(c=>{ if(c==='오전입장' || c==='오후입장') row(c); });   // 입장은 0명이어도 줄
@@ -94,7 +125,7 @@
       .filter(r=>r.home>0 || r.naver>0 || ORDER.slice(0,2).includes(r.cat)).map(r=>({cat:r.cat, home:r.home, naver:r.naver, groups:r.groups.join('\n')}));
     // nvx = 방문자내역에서 센 네이버 인원 (날짜 아래 요약 글에 씀). 예전에 넣어 둔 네이버 엑셀 · 직접 입력 값을 입힐지는 readFiles 가 정함 (나중에 넣은 것이 이김)
     const nvAll=rows.reduce((a,r)=>a+r.naver,0), nvOf=c=>(rows.find(r=>r.cat===c)||{}).naver||0;
-    return {date:v.date, rows, nvx: nvAll ? {am:nvOf('오전입장'), pm:nvOf('오후입장'), all:nvAll} : null, miss};
+    return {date:v.date, rows, nvx: nvAll ? {am:nvOf('오전입장'), pm:nvOf('오후입장'), all:nvAll} : null, miss, ...(askRows.length ? {askRows, ask:ans} : {})};
   }
   // ---------- 네이버 예약자관리 엑셀 (2026-11-19): 날짜마다 오전 · 오후 인원 → 그 날짜의 오전입장 · 오후입장 줄 「네이버」 칸 ----------
   st.naver ||= {};   // { 'YYYY-MM-DD': {am, pm, n, full, partial, check:[]} } · 방문자내역을 나중에 넣어도 들어감
@@ -207,7 +238,7 @@
         // 협업 여행사 당일 누적 (2026-11-30): 오늘 · 내일 방문자내역을 넣을 때마다 그 날짜의 여행사별 건수 · 인원 · 매출을 agencydb 에 적어 둠 (여행사별 합만 · 못 적어도 이 화면은 그대로)
         if(inTwo(v.date) && window.AG) AG.saveDay(v.date, v.rows.map(x=>({text:`${x.name} ${x.note||''}`, lines:x.items.map(it=>it.n), amt:x.amt}))).catch(()=>{});
         if(!inTwo(v.date)){ skip.push(dLab(v.date)); continue; }   // 오늘 · 내일이 아닌 방문자내역은 넣지 않음 (2026-11-21)
-        const day=buildDay(v);
+        const day=buildDay(v, (st.days.find(d=>d.date===v.date)||{}).ask); askedDays.delete(day.date);   // 같은 날짜를 다시 넣으면 그 날짜의 답 유지 · 답 없는 줄은 다시 물음 (2026-12-17)
         st.days=st.days.filter(d=>d.date!==day.date); st.days.push(day); newDays.push(day); got.push(dLab(day.date)); }
       catch(e){ errs.push(`${f.name}: ${e.message||'읽지 못했습니다.'}`); }
     }
@@ -256,7 +287,8 @@
       + (v.check||[]).map(c=>`<span class="warn">⚠ ${esc(c)}</span>`).join('') + `</p>`; };
   function editHTML(){
     return st.days.map((d,di)=>{ const home=sum(d,'home'), nav=sum(d,'naver');
-      return `<div class="ed-day" data-di="${di}"><div class="ed-h"><b>${esc(dLab(d.date))}</b><span class="hint">홈페이지 ${home} · 네이버 ${nav} · 합계 ${home+nav}명</span><span class="sp"></span><button type="button" class="btn sm" data-addrow="${di}">＋ 줄 추가</button><button type="button" class="btn sm" data-delday="${di}">이 날짜 빼기</button></div>`
+      return `<div class="ed-day" data-di="${di}"><div class="ed-h"><b>${esc(dLab(d.date))}</b><span class="hint">홈페이지 ${home} · 네이버 ${nav} · 합계 ${home+nav}명</span>${(()=>{ const A=d.askRows||[], p=A.filter(a=>(d.ask||{})[a.k]==null).length;   // 인원 확인 (2026-12-17 · 누르면 묻는 창 · 답을 바꿀 때)
+          return A.length ? `<button type="button" class="tag vx-tag${p?' warn':''}" data-askday="${di}" title="0명으로 셀 예약 — 눌러서 인원에 넣을지 고르기">${p ? `⚠ 인원 확인 ${p}건` : `인원 확인 ${A.length}건 · 넣기 ${A.filter(a=>d.ask[a.k]===true).length}`}</button>` : ''; })()}<span class="sp"></span><button type="button" class="btn sm" data-addrow="${di}">＋ 줄 추가</button><button type="button" class="btn sm" data-delday="${di}">이 날짜 빼기</button></div>`
         + naverSum(d.date)
         + ((d.miss||[]).length ? `<p class="nv-sum"><span class="warn">⚠ 품목관리에 없는 상품 ${d.miss.length}개: ${d.miss.map(esc).join(' · ')}</span></p>` : '')
         + `<table class="ed-t"><thead><tr><th>구분</th><th>홈페이지</th><th>네이버</th><th>인원</th><th>단체 예약 포함 (한 줄에 하나)</th><th></th></tr></thead><tbody>`
@@ -282,6 +314,7 @@
     $('#stEdit').innerHTML = has ? `<div class="st-ed">${editHTML()}</div>` : '';
     if(has) paintShot();
     document.querySelectorAll('.ed-t textarea').forEach(t=>{ t.style.height='auto'; t.style.height=t.scrollHeight+'px'; });
+    askSoon();   // 답 없는 0명 예약이 있으면 묻기 (2026-12-17 · 이 화면을 연 동안 날짜마다 한 번 · 엑셀을 넣으면 다시)
   }
   // 고치기 (칠 때마다 미리보기 · 합계만 다시)
   document.addEventListener('input', e=>{ const t=e.target;
@@ -293,6 +326,7 @@
     const d=st.days[+di], h=t.closest('.ed-day').querySelector('.ed-h .hint'); h.textContent=`홈페이지 ${sum(d,'home')} · 네이버 ${sum(d,'naver')} · 합계 ${sum(d,'home')+sum(d,'naver')}명`;
     save(); paintShot(); });
   document.addEventListener('click', e=>{
+    const q=e.target.closest('[data-askday]'); if(q){ const d=st.days[+q.dataset.askday]; if(d) openAsk([d], true); return; }
     const a=e.target.closest('[data-addrow]'); if(a){ st.days[+a.dataset.addrow].rows.push({cat:'', home:0, naver:0, groups:''}); save(); render(); return; }
     const x=e.target.closest('[data-delrow]'); if(x){ const [di,ri]=x.dataset.delrow.split('|').map(Number); st.days[di].rows.splice(ri,1); save(); render(); return; }
     const dd=e.target.closest('[data-delday]'); if(dd){ const d=st.days[+dd.dataset.delday]; if(!confirm(`${dLab(d.date)} 예약 현황을 뺄까요?`)) return; st.days.splice(+dd.dataset.delday,1); save(); render(); return; }

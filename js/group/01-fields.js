@@ -153,8 +153,8 @@ function addCatalogProgs(cat){
   const known = new Set([...PROG_KNOWN, ...Object.values(PROG_SRC)].map(nm));
   const items = [];
   cat.raw.forEach(line=>{ const src=line.split('|')[0], e=(cat.edits||{})[src]||{}; if(e.hidden) return;
-    const kind = e.kind || ((cat.gtime||[]).some(x=>nm(x)===nm(src)) ? 'gtime' : (cat.geach||[]).some(x=>nm(x)===nm(src)) ? 'geach' : ''); if(PROG_GRP[kind]) items.push([src,kind]); });
-  (cat.added||[]).forEach(a=>{ if(!a.hidden && PROG_GRP[a.kind]) items.push([a.src||a.name, a.kind]); });
+    const kind = (e.kind==='program' ? 'geach' : e.kind) || ((cat.gtime||[]).some(x=>nm(x)===nm(src)) ? 'gtime' : (cat.geach||[]).some(x=>nm(x)===nm(src)) ? 'geach' : ''); if(PROG_GRP[kind]) items.push([src,kind]); });
+  (cat.added||[]).forEach(a=>{ const ak=a.kind==='program' ? 'geach' : a.kind; if(!a.hidden && PROG_GRP[ak]) items.push([a.src||a.name, ak]); });   // 프로그램(입장 포함) = 단체 화면에서는 단체(개별)처럼 (2026-12-17)
   items.forEach(([src,kind])=>{
     const label=String(src).replace(/\((수정|변경|단체)\)/g,'').trim() || src, k='px:'+nm(label);
     if(known.has(nm(src)) || FIELDS.some(f=>f[1]===k)) return;
