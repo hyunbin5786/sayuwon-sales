@@ -163,6 +163,8 @@ const opsWmTeamTypeAll = (h, teamH, name) => { if(!teamH) return []; const T=(h 
 const opsWmTeamType = (h, teamH, name) => { const L=opsWmTeamTypeAll(h, teamH, name); return L.length===1 ? L[0] : ''; };
 const opsWmTeamDays = (h, teamH, name) => { if(!teamH) return null; const T=(h && h.teamDays)||{}, O=(h && h.teamOff)||{}, L=[...new Set(SY_TEAM.of(teamH, name).filter(id=>Array.isArray(T[id]) && !O[id]).map(id=>JSON.stringify([...new Set(T[id].filter(w=>w>=0 && w<=6))].sort())))]; return L.length===1 ? JSON.parse(L[0]) : null; };
 const opsWmType = (h, teamH, name) => opsWmOf(h, name).type || opsWmTeamType(h, teamH, name);
+//  공휴일 근무 (2026-12-17 운영팀 「공휴일에 휴무를 하는 계약이 있고 근무를 하는 계약이 있어」): by[이름].hol=1 = 공휴일에도 근무 · 없으면 휴무(처음 값) — 근무표를 만들거나 다시 채울 때 휴무인 사람은 공휴일 칸에 넣지 않음
+const opsWmHolWork = (h, name) => !!(h && h.by && h.by[name] && h.by[name].hol);
 const opsWmDays = (h, teamH, name) => opsWmOf(h, name).days || opsWmTeamDays(h, teamH, name);   // null = 모든 요일
 const opsWmTime = (h, name, teamH) => { const k=opsWmType(h, teamH, name), t=k && opsWmTypes(h).find(x=>x.id===k); return t ? {in:t.in, out:t.out} : {in:'', out:''}; };
 //  달 줄을 읽을 때 같은 이름의 구분을 하나로 (2026-12-01 · 봉정 두 줄 → 한 줄): 둘째 것(예전 기본 bj2 포함)의 이름들을 첫 것으로 옮기고 휴무 규칙의 기본 자리도 · 다음에 저장할 때 합친 모양으로 남음 (이름은 하나도 버리지 않음)

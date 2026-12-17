@@ -182,11 +182,11 @@ async function memberSweep(mem, h){ if(sweepBusy || !getUser() || !h || !h.until
   return n; }
 //  표에서 바로 고치기 (2026-12-12 운영팀 「멤버관리에서 근무 기본을 수정할 수 있도록 · 누구나」): 멤버마다 기본 구분 · 근무유형 · 근무 요일 칸 — 근무 기본 창 · 근무일정표 설정과 같은 칸(SY_WM.cells)이고 같은 자료(workmem)
 //   고르면 바로 저장(SY_WM.setOne — 그 사람 것만) · 근무 기본 창 · 근무일정표 설정에서 저장한 것은 'sy-wm' · 다른 창의 바뀜 알림 · 이 창으로 돌아올 때 다시 받아 보임
-const wmCells = name => window.SY_WM && SY_WM.cells && wmH ? SY_WM.cells(name, (wmH.by||{})[name], wmH, opsWmTypes(wmH), teamH, opsWorkPos(wcfgH||{})).replace(/<td>/g, '<td class="mwm">') : '<td class="mwm"></td><td class="mwm"></td><td class="mwm"></td>';
-$('#memberList').addEventListener('change', async e=>{ const t=e.target, d=t.dataset||{}; if(d.wmpos==null && d.wmtype==null && d.wmday==null) return; if(!window.SY_WM) return;
-  const name = d.wmday!=null ? d.wmday.split('|')[0] : (d.wmpos!=null ? d.wmpos : d.wmtype), v=t.value, on=t.checked, w = d.wmday!=null ? +d.wmday.split('|')[1] : 0;
+const wmCells = name => window.SY_WM && SY_WM.cells && wmH ? SY_WM.cells(name, (wmH.by||{})[name], wmH, opsWmTypes(wmH), teamH, opsWorkPos(wcfgH||{})).replace(/<td>/g, '<td class="mwm">') : '<td class="mwm"></td><td class="mwm"></td><td class="mwm"></td><td class="mwm"></td>';
+$('#memberList').addEventListener('change', async e=>{ const t=e.target, d=t.dataset||{}; if(d.wmpos==null && d.wmtype==null && d.wmday==null && d.wmhol==null) return; if(!window.SY_WM) return;
+  const name = d.wmday!=null ? d.wmday.split('|')[0] : d.wmhol!=null ? d.wmhol : (d.wmpos!=null ? d.wmpos : d.wmtype), v=t.value, on=t.checked, w = d.wmday!=null ? +d.wmday.split('|')[1] : 0;
   t.disabled=true;
-  try{ wmH=await SY_WM.setOne(name, o=>{ if(d.wmpos!=null){ if(v==='__off') o.off=1; else { delete o.off; o.pos=v || opsWmTeamPos(wmH, teamH, name); } } else if(d.wmtype!=null) o.type=v || opsWmTeamType(wmH, teamH, name); else {   /* 팀 기본과 같은 것을 골라도 자기 값으로 남김 (2026-12-12) */ const S=new Set(Array.isArray(o.days) ? o.days : (opsWmTeamDays(wmH, teamH, name)||[0,1,2,3,4,5,6])); if(on) S.add(w); else S.delete(w); o.days=[...S]; } }); teamMsg(''); }
+  try{ wmH=await SY_WM.setOne(name, o=>{ if(d.wmhol!=null){ if(v) o.hol=1; else delete o.hol; } else if(d.wmpos!=null){ if(v==='__off') o.off=1; else { delete o.off; o.pos=v || opsWmTeamPos(wmH, teamH, name); } } else if(d.wmtype!=null) o.type=v || opsWmTeamType(wmH, teamH, name); else {   /* 팀 기본과 같은 것을 골라도 자기 값으로 남김 (2026-12-12) */ const S=new Set(Array.isArray(o.days) ? o.days : (opsWmTeamDays(wmH, teamH, name)||[0,1,2,3,4,5,6])); if(on) S.add(w); else S.delete(w); o.days=[...S]; } }); teamMsg(''); }
   catch(err){ teamMsg(err.message||'저장하지 못했습니다. 다시 골라 주세요.'); }
   paintMembers(); });
 //  다른 창 · 다른 PC 에서 바뀐 것도 저절로 (2026-12-15 운영팀 「나의 할일이 실시간으로 연동되듯 · 양쪽에서 변경된 자료가 자동으로」 — 첫 화면 대시보드 · 근무일정표와 같은 길 · 같은 간격):
@@ -246,7 +246,7 @@ function mAddOpen(){ const T=opsTeams(teamH||{}), s=$('#mAddTeam');
   //   팀을 고르면 아직 비어 있는 칸만 그 팀의 기본으로 채움(한 번 채워졌거나 사람이 고친 칸은 팀을 바꿔도 그대로) · 「추가」 때 칸에 든 값은 모두 그 사람의 값으로 저장(SY_WM.setOne) — 나중에 팀 기본을 바꿔도 그대로
   const W=wmH||{}, P=opsWorkPos(wcfgH||{}), TY=opsWmTypes(W), o=(v, l)=>`<option value="${esc(v)}">${esc(l)}</option>`;
   $('#mAddPos').innerHTML=o('', '없음')+P.map(p=>o(p.id, p.name)).join(''); $('#mAddType').innerHTML=o('', '고르기')+TY.map(t=>o(t.id, opsWmTypeLab(t))).join('');
-  $('#mAddDays').innerHTML=[1,2,3,4,5,6,0].map(w=>`<label class="wm-dw"><input type="checkbox" data-madday="${w}" checked><span>${SY.DOW[w]}</span></label>`).join(''); mAddDaysSet=false;
+  $('#mAddHol').value=''; $('#mAddDays').innerHTML=[1,2,3,4,5,6,0].map(w=>`<label class="wm-dw"><input type="checkbox" data-madday="${w}" checked><span>${SY.DOW[w]}</span></label>`).join(''); mAddDaysSet=false;
   $('#mAddWm').hidden = !window.SY_WM || !wmH; mAddFill();
   $('#mAddErr').textContent=''; $('#mAddModal').hidden=false; setTimeout(()=>$('#mName').focus(), 0); }
 let mAddDaysSet=false;
@@ -270,7 +270,7 @@ $('#memberAdd').addEventListener('submit', async e=>{ e.preventDefault(); const 
     if(!await addList([{name, emp, phone}])){ er.textContent=$('#memberErr').textContent || '추가하지 못했습니다.'; return; }
     if(tv){ try{ await teamPut(h=>{ SY_TEAM.set(h, name, [tv]); },`${name} → ${opsTeamName(teamH, tv)}`); }catch(_){ teamMsg(`${name} 님은 추가했지만 팀을 저장하지 못했습니다. 표에서 팀을 골라 주세요.`); } }
     if(!$('#mAddWm').hidden && window.SY_WM){ const pv=$('#mAddPos').value, yv=$('#mAddType').value, dv=[...$('#mAddDays').querySelectorAll('[data-madday]')].filter(c=>c.checked).map(c=>+c.dataset.madday);
-      try{ wmH=await SY_WM.setOne(name, o=>{ o.pos=pv; o.type=yv; o.days=dv; }); }catch(_){ teamMsg(`${name} 님은 추가했지만 근무 기본을 저장하지 못했습니다. 표에서 골라 주세요.`); } }
+      try{ wmH=await SY_WM.setOne(name, o=>{ o.pos=pv; o.type=yv; o.days=dv; if($('#mAddHol').value) o.hol=1; }); }catch(_){ teamMsg(`${name} 님은 추가했지만 근무 기본을 저장하지 못했습니다. 표에서 골라 주세요.`); } }
     mAddClose(); paintMembers();
   } finally { btn.disabled=false; } });
 // 멤버 연락처 고치기 (2026-11-24): 표의 칸을 고치고 Enter 또는 다른 곳을 누르면 저장 (분실물 습득 접수 때 습득자 연락처로 자동)
