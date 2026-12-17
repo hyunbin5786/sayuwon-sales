@@ -41,7 +41,6 @@ document.addEventListener('click', e=>{
   if(e.target.id==='recPop' || e.target.closest('#recPopX')){ recPopClose(); return; }
   const w=e.target.closest('[data-dwho]'); if(w){ dashWho = dashWho===w.dataset.dwho ? '' : w.dataset.dwho; renderDash(); }
 });
-if($('#dashQ')) $('#dashQ').addEventListener('input', ()=>renderDash());
 // 나의 할일은 팝업으로만 (2026-11-24): 대시보드의 「기타 개인 할일」 줄(href="#mypop")을 누르면 팝업 · 예전 주소(group.html?my=1 · mypage.html · ops.html?p=task)로 들어오면 여기(./#mypop)로 넘어와 팝업을 엶
 const openMyHash = () => { if(location.hash!=='#mypop') return; history.replaceState(null,'',location.pathname+location.search); if(getUser() && window.openMyPop) window.openMyPop(); };
 document.addEventListener('click', e=>{ const a=e.target.closest?.('a[href="#mypop"]'); if(!a) return; e.preventDefault(); if(window.openMyPop) window.openMyPop(); });

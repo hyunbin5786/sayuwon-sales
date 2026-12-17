@@ -126,16 +126,15 @@ document.addEventListener('sy-att', ()=>dashSoon(300));
 function renderDash(){ if(!dashData) return; paintRange();
   // 2026-11-24 배치: 4열 · 2행 — ① 1행 캘린더(단체 방문 + 일정표) · 2행 공지사항 ② 개인고객 전화 ③ 단체고객 전화 (두 행 통째로) ④ 1행 개인 업무(멤버 고르기 · 기본 전체) · 2행 공통 업무(담당 없는 과업)
   const today=opsToday(), tm=new Date(today+'T00:00'); tm.setDate(tm.getDate()+1); const tomorrow=opsYmd(tm), me=(getUser()||{}).name||'';
-  const q=(($('#dashQ')||{}).value||'').trim().toLowerCase(), qd=q.replace(/\D/g,'');
-  const hit = r => !q || r.q.toLowerCase().includes(q) || (qd.length>=3 && r.q.replace(/\D/g,'').includes(qd));   // 전화번호는 - 없이도
-  const all = dashRoute(dashData.recs, dashData.names).filter(hit), gx = r => !!(r.ex && r.kind==='단체'), mine = all.filter(r=>(r.owner || gx(r)) && !(r.src==='quote' && !cmOn('quote'))), noown = all.filter(r=>!r.owner && !gx(r) && r.src!=='quote' && cmOn('noowner'));   // gx = 영업 담당이 멤버관리에서 없어진 단체 예약 → 공통 업무가 아니라 「단체 고객 응대」 칸에 「담당 없음」으로 (2026-12-11 저녁 운영팀 · 그 예약을 열면 담당을 물음 js/group/15-lock-popups.js ownAsk)
+  // 검색 칸(#dashQ)은 2026-12-17 운영팀 「검색창 삭제」로 없앰 — 모든 줄을 그대로 보임
+  const all = dashRoute(dashData.recs, dashData.names), gx = r => !!(r.ex && r.kind==='단체'), mine = all.filter(r=>(r.owner || gx(r)) && !(r.src==='quote' && !cmOn('quote'))), noown = all.filter(r=>!r.owner && !gx(r) && r.src!=='quote' && cmOn('noowner'));   // gx = 영업 담당이 멤버관리에서 없어진 단체 예약 → 공통 업무가 아니라 「단체 고객 응대」 칸에 「담당 없음」으로 (2026-12-11 저녁 운영팀 · 그 예약을 열면 담당을 물음 js/group/15-lock-popups.js ownAsk)
   // 공통 업무 (2026-11-28 운영팀 요청 「생성된 날부터 없앨 때까지 계속 · 앞에 체크 칸 · 마감 대신 생성일」): 알림 줄(견적 요청 · 재고조사 · 프로모션 · 여행사 집계 · 분실물 신고 · 예약 현황 직접 추가 · 직접 만든 공통 업무)은
   //  위 마감 기간 버튼과 상관없이 늘 보임 · 생성일이 최근인 것이 위(2026-12-04 바꿈 · 예전엔 오래된 것이 위) · 체크 → 확인 창 → 없앰 표시(공통 업무 설정 줄 done[알림 id][열쇠] = {at, by, what, made} · js/commonmgr.js cmxAsk) · 「관리」 창에서 되살림.
   //  「담당 없는 예약 과업」(noown)만 예전처럼 마감일 · 마감 기간 버튼을 따름 (예약에 딸린 진짜 과업이라 체크로 없애지 않음 — 그 예약에서 끝내거나 담당을 정하면 빠짐)
   const RS = cmRule('stock'), st = cmOn('stock') && !devOff('stock.html') ? stockDue(today) : '';
   const alerts = [...all.filter(r=>!r.owner && r.src==='quote' && cmOn('quote')).map(r=>r.cm ? r : {...r, cm:'quote', cmKeys:[r.name], made:(r.tasks[0]||{}).due||today}),
-      ...(st ? [{cm:'stock', cmKeys:[st], made:st, name:RS.title||'📋 정기 재고조사', q:(RS.title||'')+' 정기 재고조사', href:'stock.html', tasks:[{title:RS.text||'붕정 · 차방을 세어 재고관리에 기록'}]}].filter(hit) : []),
-      ...commonExtra(today).filter(hit)]
+      ...(st ? [{cm:'stock', cmKeys:[st], made:st, name:RS.title||'📋 정기 재고조사', q:(RS.title||'')+' 정기 재고조사', href:'stock.html', tasks:[{title:RS.text||'붕정 · 차방을 세어 재고관리에 기록'}]}] : []),
+      ...commonExtra(today)]
     .filter(r=>!(r.cmKeys||[]).every(k=>cmGone(r.cm, k))).sort((a,b)=>String(b.made).localeCompare(String(a.made)) || String(b.at||'').localeCompare(String(a.at||'')) || a.name.localeCompare(b.name, 'ko'));
   //  2026-12-04 운영팀 「공통업무에서는 등록된 순으로 내림차순 · 그래야 오늘 접수된 것을 확인」: 생성일(made)이 최근인 것이 맨 위 (예전엔 오래된 것이 위) · 같은 날이면 접수 시각(at — 견적 요청 · 분실물 · 사고 · 취소 요청 · 직접 추가 · 사번 입력) 최근 순 · 시각이 없는 줄은 그날 맨 아래
   //  담당 없는 예약 과업(noown · 생성일이 없고 마감일을 따름)은 이 목록 아래 (아래 commonBox)
@@ -172,7 +171,7 @@ function renderDash(){ if(!dashData) return; paintRange();
       + (r.cm ? `<button type="button" class="cm-done" data-cmdone="${esc(r.cm)}" data-day="${esc(r.cmKey||D[0].due)}" title="${r.cmKey ? '확인했으면 누릅니다 (공통 업무에서 빠짐)' : esc(opsDateLabel(D[0].due))+' 것을 끝냄'}">${esc(r.cmBtn||'완료')}</button>` : '') + `</li>`; }).join('');
   const box = (kind, title, src, extraHead, opt={}) => { const {L}=list(src), pre=opt.pre||'', n=L.length+(opt.preN||0);
     return `<div class="dcol${opt.cls?' '+opt.cls:''}"><div class="dcol-h"><b>${title}</b>${extraHead||''}<span class="dn">${n}</span></div>`
-      + (n ? `<ul class="dlist">${pre}${items(L, opt.owner!==false, opt.who, opt.cat)}</ul>` : `<p class="hint dempty">${q?'검색에 맞는 것이 없습니다.':`${esc(rLabel)} 기준 할 것이 없습니다.`}</p>`) + `</div>`; };
+      + (n ? `<ul class="dlist">${pre}${items(L, opt.owner!==false, opt.who, opt.cat)}</ul>` : `<p class="hint dempty">${esc(rLabel)} 기준 할 것이 없습니다.</p>`) + `</div>`; };
   // ③ 개인 업무: 멤버 고르기 (기본 전체 = 모두의 것)
   const names=[...new Set([...(dashData.names||[]), ...mine.filter(r=>r.kind==='기타').flatMap(r=>r.owners||[r.owner])])].filter(Boolean).sort((a,b)=>a.localeCompare(b,'ko'));
   if(dashMem && dashMem!=='*' && !names.includes(dashMem)) dashMem='';
@@ -196,7 +195,7 @@ function renderDash(){ if(!dashData) return; paintRange();
         const k=T.kind+'|'+T.rid;
         if(!by.has(k)) by.set(k, {kind:P?'개인':'단체', rid:T.rid, name:P ? (r.contact||r.phone||'(이름 없음)') : (r.org||r.contact||r.phone||'(업체 미정)'), q:(P ? [r.contact,r.phone] : [r.org,r.contact,r.phone]).join(' '), href:(P?'personal.html':'group.html')+'?open='+encodeURIComponent(T.rid), due:[]});
         by.get(k).due.push({id:T.tid, title:T.title, due:T.due, time:T.time||''}); });
-      return [...by.values()].filter(hit);
+      return [...by.values()];
     }catch(_){ return null; } };
   const todayBox = () => { const L=(dueFromMy() || all.filter(r=>me && (r.owners||[r.owner]).includes(me)).map(r=>one({...r, due:r.tasks.filter(t=>t.due<=today).sort((a,b)=>a.due.localeCompare(b.due))})).filter(r=>r.due.length)).sort((a,b)=>first(a).localeCompare(first(b)) || a.name.localeCompare(b.name));
     const n=L.reduce((s,r)=>s+r.due.length, 0);
@@ -211,11 +210,11 @@ function renderDash(){ if(!dashData) return; paintRange();
         + r.due.map(t=>`<div class="dtd-t">${ck(r,t)}${tm(t)}<button type="button" class="dtd-x" ${open(r)} title="눌러서 바로 고치기 (팝업)">${esc(t.title)}</button>${late(t)}</div>`).join('') + `</li>`; };
     //  관리자 계정(admin)은 칸만 두고 비움 (2026-12-16 운영팀 「칸은 만들어 두고 admin 계정이라서 비워져 있습니다 · 레이아웃은 동일하게」) — 팀 자료가 늦게 와도 맞게 둘 다 그리고 css/portal.css 의 html.sy-nomy 로 바꿔 보임
     return `<div class="dcol dtoday"><div class="dcol-h"><b>오늘까지<span class="dtd-me">${me?` · ${esc(me)}`:''}</span></b><span class="dn">${n}</span></div>`
-      + (L.length ? `<ul class="dlist dtd-list">${L.map(li).join('')}</ul>` : `<p class="hint dempty">${q?'검색에 맞는 것이 없습니다.':'마감인 내 과업이 없습니다.'}</p>`)
+      + (L.length ? `<ul class="dlist dtd-list">${L.map(li).join('')}</ul>` : `<p class="hint dempty">마감인 내 과업이 없습니다.</p>`)
       + `<p class="hint dempty dtd-adm">관리자 계정이라 비어 있습니다.</p></div>`; };
   const commonBox = () => { const {L}=list(noown), n=L.length+alerts.length;
     return `<div class="dcol dcommon"><div class="dcol-h"><b>공통 업무</b>${cmMgrBtn}<span class="dn">${n}</span></div>`
-      + (n ? `<ul class="dlist">${alerts.map(cmLi).join('')}${items(L, true, false, true)}</ul>` : `<p class="hint dempty">${q?'검색에 맞는 것이 없습니다.':'공통 업무가 없습니다.'}</p>`) + `</div>`; };
+      + (n ? `<ul class="dlist">${alerts.map(cmLi).join('')}${items(L, true, false, true)}</ul>` : `<p class="hint dempty">공통 업무가 없습니다.</p>`) + `</div>`; };
   $('#dashBody').innerHTML = `<div class="dcols d2">`
     // 2026-11-25 배치: 1행 = 캘린더(1 · 2열) · 개인고객 전화(3열) · 개인 업무(4열) / 2행 = 오늘 마감(1열) · 공지사항(2열) · 단체고객 전화(3열) · 공통 업무(4열)
     + `<div class="dcol dcal-col">${calHTML(today)}</div>`
