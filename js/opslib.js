@@ -141,7 +141,9 @@ const opsWorkPos = cfg => (cfg && cfg.posv===2 && Array.isArray(cfg.pos) && cfg.
 const OPS_WM_ID = 'workmem', OPS_WM_CT = '근무일정설정';
 const OPS_WM_TYPES = [{id:'A', name:'', in:'08:00', out:'18:00'}, {id:'B', name:'', in:'08:30', out:'18:30'}, {id:'C', name:'', in:'09:00', out:'18:00'}, {id:'D', name:'', in:'08:00', out:'17:00'}];
 const opsWmOkT = t => /^\d{2}:\d{2}$/.test(String(t||'')) ? String(t) : '';
-const opsWmTypes = h => { const L=(h && Array.isArray(h.types) ? h.types : []).filter(t=>t && t.id && opsWmOkT(t.in) && opsWmOkT(t.out)); return L.length ? L : OPS_WM_TYPES; };
+//  근무유형 순서 = 출근 시각 오름차순 · 같으면 퇴근 시각 오름차순 (2026-12-17 운영팀 「시작 시간부터 오름차순 · 동일한 시작 시간이면 끝나는 시간 기준」) — 목록 · 고르기 칸 모두 이 순서
+const opsWmTSort = L => L.slice().sort((a,b)=>String(a.in||'').localeCompare(String(b.in||'')) || String(a.out||'').localeCompare(String(b.out||'')));
+const opsWmTypes = h => { const L=(h && Array.isArray(h.types) ? h.types : []).filter(t=>t && t.id && opsWmOkT(t.in) && opsWmOkT(t.out)); return opsWmTSort(L.length ? L : OPS_WM_TYPES); };
 const opsWmTypeLab = t => `${t.in}–${t.out}`;   // 2026-12-12 운영팀 「근무유형은 이름 넣는 것을 없애줘 · 그냥 시간으로」: 고르는 곳 · 보이는 곳 모두 시간만 — 저장된 이름(types[].name)은 지우지 않고 쓰지 않음
 const opsWmOf = (h, name) => { const o=(h && h.by && h.by[name])||{}; return {pos:String(o.pos||''), type:String(o.type||''), days:Array.isArray(o.days) ? o.days.filter(w=>w>=0 && w<=6) : null}; };
 //  여러 팀에 든 사람 (2026-12-10 운영팀 「직접 고르게」): 그 사람 팀들의 기본 구분이 서로 다르면 한 팀 것을 조용히 고르지 않음 — opsWmTeamPos 는 '' (정해지지 않음) · 후보는 opsWmTeamPosAll · 멤버 근무유형에서 그 사람의 기본 구분을 직접 고름
