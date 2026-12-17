@@ -7,10 +7,10 @@
 <script>/* 예전 주소 press.html?news=1 (새 사유원 기사 창) → 사유원 기사 화면의 판단전 (2026-12-15) */ if(/[?&]news=1/.test(location.search)) location.replace("pressart.html?st=new");</script>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261217za">
-<link rel="stylesheet" href="css/prep.css?v=20261217za">
-<link rel="stylesheet" href="css/press.css?v=20261217za">
-<link rel="stylesheet" href="css/menu.css?v=20261217za">
+<link rel="stylesheet" href="css/tokens.css?v=20261217zb">
+<link rel="stylesheet" href="css/prep.css?v=20261217zb">
+<link rel="stylesheet" href="css/press.css?v=20261217zb">
+<link rel="stylesheet" href="css/menu.css?v=20261217zb">
 </head>
 <body>
 <!-- 홍보 보조 › 홍보 기자 리스트 (2026-11-24 · 2026-12-05 줄을 누르면 수정 창 · 기자 추가 = 직접 · 엑셀 · 기사 구분 · 리스트 구분 없앰): 메일 보낼 때 쓰는 「주소, 주소, …」 모양으로 복사 — js/press.js
@@ -30,9 +30,10 @@
         <label class="hint"><input type="checkbox" id="artOnly"> 사유원 기사 있는 기자만</label>
         <span class="sp"></span>
         <span class="save-st" id="st"></span>
-        <button class="btn primary" id="copyMail" type="button" title="체크한 기자(없으면 지금 보이는 기자 모두)의 이메일을 「주소, 주소, …」로 복사 — 메일 받는 사람 · 숨은참조 칸에 바로 붙여 넣기">메일 주소 복사</button>
+        <button class="btn" id="beatFill" type="button" title="「AI 대기」 기자의 기사 구분을 자동 짐작(직위 · 같은 매체 · 같은 회사 메일 …)으로 한꺼번에 채워 저장">기사 구분 채우기</button>
+        <button class="btn primary" id="addBtn" type="button">＋ 기자 추가</button>
         <button class="btn" id="delSel" type="button" disabled>선택 삭제</button>
-        <button class="btn primary" id="addBtn" type="button">＋ 기자 추가</button><button class="btn" id="xlOut" type="button">엑셀로 내려받기</button>
+        <button class="btn" id="copyMail" type="button" title="체크한 기자(없으면 지금 보이는 기자 모두)의 이메일을 「주소, 주소, …」로 복사 — 메일 받는 사람 · 숨은참조 칸에 바로 붙여 넣기">메일 주소 복사</button><button class="btn" id="xlOut" type="button">엑셀로 내려받기</button>
       </div>
     </div>
     <div class="tw pr-tw sy-fit-scroll"><table class="pr-t"><thead id="head"></thead><tbody id="body"></tbody></table></div>
@@ -49,7 +50,18 @@
     <div class="dm-btns"><button class="btn" id="eDel" type="button">삭제</button><button class="btn primary" id="eSave" type="button">저장</button></div>
   </section>
 </div>
-<!-- 사유원 기사 목록 (표의 「기사 n」을 누르면 · 2026-12-07) -->
+<!-- 사유원 기사 창 (표의 「사유원 기사」 숫자를 누르면 · 2026-12-17 · 예전에는 사유원 기사 화면으로 넘어갔음): 왼쪽 기사 보기 · 오른쪽 그 기자의 기사 카드(판단 · 제목) · 저장하면 사유원 기사 화면과 같은 자료 -->
+<div class="pmodal pr-modal" id="artModal" hidden>
+  <section class="panel pr-win pa-jwin" role="dialog" aria-modal="true" aria-labelledby="artTitle" tabindex="-1">
+    <h2 id="artTitle">사유원 기사</h2>
+    <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
+    <div class="pa-split">
+      <div class="pa-view"><div class="pa-vbar"><span id="aHost"></span><span id="aOpen"></span></div><div class="pa-vbody" data-notip><iframe id="aFrame" title="기사" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe><div class="pa-vmsg" id="aMsg" hidden></div></div></div>
+      <div class="pa-side"><div class="pr-acards" id="aList"></div></div>
+    </div>
+    <div class="dm-btns win-top"><button class="btn primary" id="aSave" type="button">저장</button></div>
+  </section>
+</div>
 <!-- 기자 추가 (직접 · 엑셀) -->
 <div class="pmodal pr-modal" id="addModal" hidden>
   <section class="panel pr-win" role="dialog" aria-modal="true" aria-labelledby="addTitle" tabindex="-1">
@@ -75,9 +87,9 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="js/common.js?v=20261217za"></script>
-<script src="js/presslib.js?v=20261217za"></script>
-<script src="js/press.js?v=20261217za"></script>
-<script src="js/menu.js?v=20261217za"></script>
+<script src="js/common.js?v=20261217zb"></script>
+<script src="js/presslib.js?v=20261217zb"></script>
+<script src="js/press.js?v=20261217zb"></script>
+<script src="js/menu.js?v=20261217zb"></script>
 </body>
 </html>
