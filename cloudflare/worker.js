@@ -890,14 +890,18 @@ async function pnPage(u, full) {   // full = 기사 보기(pressRead) — 보통
 //  기사 사이트들은 남의 화면 안에 띄우기(iframe)를 거부함(X-Frame-Options · 「연결을 거부했습니다」) → 서버가 기사 쪽을 받아 와 화면이 자기 안(srcdoc)에 보임 — 운영팀 「한 번에 보는 게 가장 좋다」
 //  저장하지 않음(그때 받아 바로 돌려줌 · 로그인한 사람만) · 스크립트 · 끼워 넣은 창 · 새로 고침 · 보안 정책 줄은 뺌(화면도 sandbox 로 스크립트를 막음) · 그림 · 모양은 원래 주소에서(base · 보내는 곳 숨김)
 //  구글 뉴스 주소(news.google.com/rss/articles/…)는 원문이 아니라 → 제목으로 빙 뉴스에서 원문 주소를 찾아 그것을 받음(못 찾으면 빈 것 · 화면은 ↗ 새 창)
-async function pnFind(t) {   // 제목 → 원문 주소 (네이버 뉴스 검색 · 제목 앞 12자가 같은 링크 → 없으면 빙 뉴스 RSS · 앞 20자 → 덕덕고 · 앞 12자)
+async function pnFind(t, md) {   // 제목 → 원문 주소 (네이버 뉴스 검색 → 네이버 통합 검색 · 제목 앞 12자가 같은 링크 · 매체 이름 md 가 곁에 있는 것 먼저 → 없으면 빙 뉴스 RSS · 앞 20자 → 덕덕고 · 앞 12자)
   const k = pnKey(t).slice(0, 20); if (k.length < 6) return '';
-  // 네이버 뉴스 검색 화면에서 제목 앞 12자가 같은 바깥(언론사) 링크 (2026-12-17 · api 53 · PC 에서 구글 뉴스 기사 30건 중 24건을 찾음 — 빙 · 덕덕고는 거의 못 찾음)
-  try { const k2 = k.slice(0, 12), r = await fetch('https://search.naver.com/search.naver?where=news&query=' + encodeURIComponent(t), { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', 'Accept-Language': 'ko-KR,ko;q=0.9' }, signal: AbortSignal.timeout(8000) });
-    if (r.ok) { const x = await r.text();
+  // 네이버 뉴스 검색(api 53 · 30건 중 24건) → 없으면 네이버 통합 검색(api 59 · 네이버 뉴스에 안 들어가는 작은 매체 — 바끄로뉴스 · 간호사신문 · 대구경북일보)
+  const md2 = String(md || '').replace(/\s+/g, '');
+  for (const w of ['where=news&', '']) {
+    try { const k2 = k.slice(0, 12), r = await fetch('https://search.naver.com/search.naver?' + w + 'query=' + encodeURIComponent(t), { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', 'Accept-Language': 'ko-KR,ko;q=0.9' }, signal: AbortSignal.timeout(8000) });
+      if (!r.ok) continue; const x = await r.text(), hits = [];
       for (const m of x.matchAll(/<a\s[^>]*href="(https?:\/\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/g)) { const u = pnText(m[1]); if (/naver\.com\//.test(u) || !/^https?:\/\/\S+$/.test(u)) continue;
-        if (pnKey(pnText(m[2].replace(/<[^>]*>/g, ''))).startsWith(k2)) return u.slice(0, 600); } }
-  } catch (e) { /* 못 찾음 */ }
+        if (pnKey(pnText(m[2].replace(/<[^>]*>/g, ''))).startsWith(k2)) { hits.push({ u, i: m.index }); if (hits.length >= 6) break; } }
+      if (hits.length) { const near = md2 ? hits.find(h => x.slice(Math.max(0, h.i - 1500), h.i + 1500).replace(/<[^>]*>|\s+/g, '').includes(md2)) : null; return (near || hits[0]).u.slice(0, 600); }
+    } catch (e) { /* 못 찾음 */ }
+  }
   try { const r = await fetch('https://www.bing.com/news/search?q=' + encodeURIComponent(t) + '&format=rss&count=20&setlang=ko&cc=KR', { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; sayuwon-news/1.0)', 'Accept-Language': 'ko-KR,ko;q=0.9' } }); if (!r.ok) return '';
     const x = await r.text();
     for (const b of x.split('<item>').slice(1)) { const m = b.match(/<title>([\s\S]*?)<\/title>/), l = b.match(/<link>([\s\S]*?)<\/link>/); if (!m || !l || !pnKey(pnText(m[1])).startsWith(k)) continue;
@@ -930,11 +934,14 @@ function pnClean(html, base) {
 async function pressRead(req) {
   let u = String(req.u || '').trim(); if (!/^https?:\/\/\S+$/.test(u) || u.length > 600) throw fail('bad_url');
   if (typeof window !== 'undefined') return { ok: true, html: '', u, why: 'mock', api: 51 };   // 가짜 DB(브라우저 안 서버 코드)는 바깥 사이트를 부르지 않음(CORS)
-  if (/^https?:\/\/news\.google\.com\//i.test(u)) { const f = await pnFind(pnText(req.t).slice(0, 200)); if (!f) return { ok: true, html: '', u, why: 'google', api: 51 }; u = f; }
+  const md = pnText(req.m).slice(0, 60);
+  if (/^https?:\/\/news\.google\.com\//i.test(u)) { const f = await pnFind(pnText(req.t).slice(0, 200), md); if (!f) return { ok: true, html: '', u, why: 'google', api: 51 }; u = f; }
   if (/^https?:\/\/(www\.)?msn\.com\//i.test(u)) { const o = await pnMsn(u); if (o) u = o; }   // MSN 은 쪽을 스크립트로 그려 빈 쪽 → 원문 주소로 (api 58)
-  const p = await pnPage(u, true); if (!p || !p.html) return { ok: true, html: '', u, why: 'fetch', api: 51 };
-  const rd = pnReader(p.html, p.url); if (rd) return { ok: true, html: rd, u: p.url, why: '', reader: 1, api: 56 };   // 본문을 스크립트로 채우는 사이트는 읽기 화면으로 (api 55)
-  const html = pnClean(p.html, p.url); return { ok: true, html, u: p.url, why: html ? '' : 'big', api: 51 };
+  let p = await pnPage(u, true);
+  if ((!p || !p.html) && req.t) { const c = await pnNaverCopy(pnText(req.t).slice(0, 200)); if (c) { const q = await pnPage(c, true); if (q && q.html) p = { html: q.html, url: q.url || c, orig: u }; } }   // 사이트가 서버를 막으면(헤럴드경제) 네이버 뉴스에 실린 같은 기사로 (api 59 · ↗ 는 원래 주소 그대로)
+  if (!p || !p.html) return { ok: true, html: '', u, why: 'fetch', api: 51 };
+  const rd = pnReader(p.html, p.url); if (rd) return { ok: true, html: rd, u: p.orig || p.url, why: '', reader: 1, api: 56 };   // 본문을 스크립트로 채우는 사이트는 읽기 화면으로 (api 55)
+  const html = pnClean(p.html, p.url); return { ok: true, html, u: p.orig || p.url, why: html ? '' : 'big', ...(p.orig ? { copy: 'naver' } : {}), api: 51 };
 }
 // MSN 기사(…/ar-AA…) → 원문 주소 (2026-12-17 · api 58): MSN 쪽은 본문을 스크립트로 그려 우리 창에서 빈 화면 → MSN 이 공개로 주는 기사 정보(assets.msn.com · 로그인 없음)의 sourceHref(원래 신문사 주소)
 async function pnMsn(u) {
@@ -942,6 +949,15 @@ async function pnMsn(u) {
   try { const r = await fetch('https://assets.msn.com/content/view/v2/Detail/' + m[1].toLowerCase() + '/' + m[2], { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; sayuwon-news/1.0)' }, signal: AbortSignal.timeout(8000) }); if (!r.ok) return '';
     const d = await r.json(), s = String(d && d.sourceHref || ''); return /^https?:\/\/\S+$/.test(s) && !/msn\.com\//i.test(s) ? s.slice(0, 600) : '';
   } catch (e) { return ''; }
+}
+// 네이버 뉴스에 실린 같은 기사(n.news.naver.com) 주소 (2026-12-17 · api 59): 네이버 뉴스 검색 화면에서 제목 앞 12자가 같은 링크 곁(앞뒤 3000자)의 「네이버뉴스」 링크 — 기사 쪽이 서버를 막을 때만 씀
+async function pnNaverCopy(t) {
+  const k = pnKey(t).slice(0, 12); if (k.length < 6) return '';
+  try { const r = await fetch('https://search.naver.com/search.naver?where=news&query=' + encodeURIComponent(t), { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', 'Accept-Language': 'ko-KR,ko;q=0.9' }, signal: AbortSignal.timeout(8000) }); if (!r.ok) return '';
+    const x = await r.text();
+    for (const m of x.matchAll(/<a\s[^>]*href="(https?:\/\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/g)) { if (!pnKey(pnText(m[2].replace(/<[^>]*>/g, ''))).startsWith(k)) continue;
+      const w = x.slice(Math.max(0, m.index - 3000), m.index + 3000).match(/https:\/\/n\.news\.naver\.com\/mnews\/article\/\d+\/\d+/); if (w) return w[0]; }
+  } catch (e) { /* 못 찾음 */ } return '';
 }
 // 읽기 화면 (2026-12-17 · api 55): 쪽을 받을 때 본문이 비어 있고 스크립트가 따로 채우는 사이트(예: 경북신문 — 본문은 나중에 json 으로 받음)는 스크립트를 뺀 우리 창에서 본문이 안 보임
 //   → 검색 엔진용으로 숨겨 둔 본문(itemprop="articleBody" · JSON-LD "articleBody")이 있는데 그 첫머리가 보이는 글에 없으면, 제목 · 매체 · 날짜 · 대표 그림 · 본문만으로 된 쪽을 만들어 돌려줌 (보이는 글에 있으면 null = 원래 쪽 그대로)
@@ -1502,7 +1518,7 @@ export default {
     if (request.method === 'GET') {
       // 2026-11-23: /file/<id>/<보이는 이름> 도 받음 — 브라우저는 탭 제목 · 저장 이름을 주소 끝에서 가져가므로 화면에 보이는 이름을 주소 끝에 붙임 (뒤 이름은 무시하고 id 로 찾음)
       const m = url.pathname.match(/^\/file\/([a-zA-Z0-9_-]{8,80})(?:\/[^/]*)?$/);
-      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 58, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}), ...(env.MAIL_USER && env.MAIL_PASS ? { mail: true } : {}), ...(env.KMA_KEY ? { kma: true } : {}), ...(env.NAVER_ID && env.NAVER_SECRET ? { naver: true } : {}) });   // api 58 = 기사 보기: MSN 주소는 원문(sourceHref)으로(2026-12-17) · api 57 = 기사 보기에서 끼운 창(iframe) 태그만 빼고 사이 내용은 남김(매일경제 머리 · 틀이 지워지던 것 · 2026-12-17) · api 56 = 읽기 화면은 본문 칸이 숨겨져 있을 때만(대경일보 · 매일신문은 원래 쪽 · 2026-12-17) · api 55 = 기사 보기: 본문을 스크립트로 채우는 사이트는 읽기 화면(pnReader · 2026-12-17) · api 54 = 기사 보기에서 넓은 기사는 좌우로 스크롤(예전엔 오른쪽을 잘라 냄) · 기사 안 title 말풍선 뺌( · 2026-12-17) · api 53 = 구글 뉴스 원문 찾기에 네이버 뉴스 검색을 맨 먼저(2026-12-17) · api 52 = 기사 보기의 구글 뉴스 원문 찾기에 덕덕고(빙 뉴스에 없을 때 · 2026-12-17) · api 51 = 기사 보기(pressRead · 서버가 기사 쪽을 받아 와 돌려줌 · 저장 안 함 · 2026-12-16) · api 50 = 사유원 기사 판단(상 · 중 · 하 · 삭제)을 기사 주소마다 kv pressnews 의 imps 에(pressNewsSet · pressSave news 의 imp · pressNews all 이 imps 를 돌려줌 · 2026-12-16) · api 48 = 날씨 weather 에 day(다른 날 · 앞날 = 단기예보 · 지난 날 = 대구 ASOS 시간자료 · kv 'wxdays' · 2026-12-16) · api 43 = 기자 리스트 수정일을 서버가 적음(바뀐 줄 = 오늘 · 관리자 fillUpd = 보낸 값 · 2026-12-15) · api 42 = 새 사유원 기사 폐기(pressNewsSet st 'del' · 목록에서 빠짐 · 2026-12-15) · api 41 = 기자 리스트에 수정일(upd) 칸 · pressSave 는 upd 를 보낸 줄만 바꿈 (2026-12-15) · api 40 = 품목 목록 kv 'catalog' 에 기본 품목 base(op 'base' · 한 번만 · reset · replace 가 지우지 않음 · 2026-12-15) · api 38 = 테스트 서버도 메일을 받는 사람에게 실제로 보냄(제목 앞 [테스트] 만 · 2026-12-12) · api 37 = 견적서 메일 보내기(mailSend · mail 은 메일 비밀 값이 들어 있을 때만 보임 · 2026-12-12) · api 33 = upload 가 파워포인트(ppt · pptx)도 받음 (예약 메모 첨부 · 2026-12-10) · api 26 = 새 사유원 기사 찾기(pressNews · pressNewsScan · pressNewsSet · scheduled 에 하루 한 번 · naver 는 네이버 열쇠가 들어 있을 때만 보임 · 2026-12-07) · api 25 = 기자 리스트에 사유원 기사 목록(arts) 칸 (2026-12-07) · api 24 = 기자 리스트에 기사 구분(beat) · 근거 기사(beatsrc) 칸 · pressSave 는 beat 를 보낸 줄만 바꿈 · mirror 가 없는 칸을 빈 값으로 (2026-12-05) · api 23 = 날씨(weather)의 시 · 도마다 시간당 최대 강수 pm (2026-12-05) · api 22 =로그인을 이름 + 전화번호로(login 이 id 를 받고 사번을 돌려줌 · 사번도 그대로) · 멤버 조회(memberDir)는 로그인한 사람만 (2026-12-04) · api 21 = 멤버 조회(memberDir · 로그인 없이 · 사번 없음) · api 20 = 날씨에 기상특보(warn) · api 19 = 첫 화면 날씨(weather · 기상청 · 로그인 없이 · 2026-12-03 · kma 는 기상청 열쇠가 들어 있을 때만 보임) / api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
+      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 59, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}), ...(env.MAIL_USER && env.MAIL_PASS ? { mail: true } : {}), ...(env.KMA_KEY ? { kma: true } : {}), ...(env.NAVER_ID && env.NAVER_SECRET ? { naver: true } : {}) });   // api 59 = 기사 보기: 원문 찾기에 네이버 통합 검색 · 매체 이름이 곁에 있는 결과 먼저(req.m) · 사이트가 서버를 막으면 네이버 뉴스에 실린 같은 기사(2026-12-17) · api 58 = 기사 보기: MSN 주소는 원문(sourceHref)으로(2026-12-17) · api 57 = 기사 보기에서 끼운 창(iframe) 태그만 빼고 사이 내용은 남김(매일경제 머리 · 틀이 지워지던 것 · 2026-12-17) · api 56 = 읽기 화면은 본문 칸이 숨겨져 있을 때만(대경일보 · 매일신문은 원래 쪽 · 2026-12-17) · api 55 = 기사 보기: 본문을 스크립트로 채우는 사이트는 읽기 화면(pnReader · 2026-12-17) · api 54 = 기사 보기에서 넓은 기사는 좌우로 스크롤(예전엔 오른쪽을 잘라 냄) · 기사 안 title 말풍선 뺌( · 2026-12-17) · api 53 = 구글 뉴스 원문 찾기에 네이버 뉴스 검색을 맨 먼저(2026-12-17) · api 52 = 기사 보기의 구글 뉴스 원문 찾기에 덕덕고(빙 뉴스에 없을 때 · 2026-12-17) · api 51 = 기사 보기(pressRead · 서버가 기사 쪽을 받아 와 돌려줌 · 저장 안 함 · 2026-12-16) · api 50 = 사유원 기사 판단(상 · 중 · 하 · 삭제)을 기사 주소마다 kv pressnews 의 imps 에(pressNewsSet · pressSave news 의 imp · pressNews all 이 imps 를 돌려줌 · 2026-12-16) · api 48 = 날씨 weather 에 day(다른 날 · 앞날 = 단기예보 · 지난 날 = 대구 ASOS 시간자료 · kv 'wxdays' · 2026-12-16) · api 43 = 기자 리스트 수정일을 서버가 적음(바뀐 줄 = 오늘 · 관리자 fillUpd = 보낸 값 · 2026-12-15) · api 42 = 새 사유원 기사 폐기(pressNewsSet st 'del' · 목록에서 빠짐 · 2026-12-15) · api 41 = 기자 리스트에 수정일(upd) 칸 · pressSave 는 upd 를 보낸 줄만 바꿈 (2026-12-15) · api 40 = 품목 목록 kv 'catalog' 에 기본 품목 base(op 'base' · 한 번만 · reset · replace 가 지우지 않음 · 2026-12-15) · api 38 = 테스트 서버도 메일을 받는 사람에게 실제로 보냄(제목 앞 [테스트] 만 · 2026-12-12) · api 37 = 견적서 메일 보내기(mailSend · mail 은 메일 비밀 값이 들어 있을 때만 보임 · 2026-12-12) · api 33 = upload 가 파워포인트(ppt · pptx)도 받음 (예약 메모 첨부 · 2026-12-10) · api 26 = 새 사유원 기사 찾기(pressNews · pressNewsScan · pressNewsSet · scheduled 에 하루 한 번 · naver 는 네이버 열쇠가 들어 있을 때만 보임 · 2026-12-07) · api 25 = 기자 리스트에 사유원 기사 목록(arts) 칸 (2026-12-07) · api 24 = 기자 리스트에 기사 구분(beat) · 근거 기사(beatsrc) 칸 · pressSave 는 beat 를 보낸 줄만 바꿈 · mirror 가 없는 칸을 빈 값으로 (2026-12-05) · api 23 = 날씨(weather)의 시 · 도마다 시간당 최대 강수 pm (2026-12-05) · api 22 =로그인을 이름 + 전화번호로(login 이 id 를 받고 사번을 돌려줌 · 사번도 그대로) · 멤버 조회(memberDir)는 로그인한 사람만 (2026-12-04) · api 21 = 멤버 조회(memberDir · 로그인 없이 · 사번 없음) · api 20 = 날씨에 기상특보(warn) · api 19 = 첫 화면 날씨(weather · 기상청 · 로그인 없이 · 2026-12-03 · kma 는 기상청 열쇠가 들어 있을 때만 보임) / api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
       const f = await readFile(env, m[1]);
       if (!f || f.kind !== 'doc') return new Response('파일이 없습니다', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
       const bin = atob(f.data), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);

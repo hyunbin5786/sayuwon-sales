@@ -173,7 +173,7 @@
     const show=(html, u)=>{ if(tok!==rdTok) return; go(u||a.u); if(html){ msg.hidden=true; f.hidden=false; f.srcdoc=html; } else { f.hidden=true; f.removeAttribute('srcdoc'); msg.hidden=false; msg.innerHTML=`<p>이 기사는 여기서 볼 수 없습니다.</p>${SY.openIcon('target="_blank" rel="noopener noreferrer"', {href:u||a.u, label:'새 창으로 열기'})}`; } };
     go(a.u); if(RD.has(a.u)){ const r=RD.get(a.u); show(r.html, r.u); return; }
     f.hidden=true; f.removeAttribute('srcdoc'); msg.hidden=false; msg.innerHTML='<span class="sy-spin" role="status" aria-label="기사를 불러오는 중"></span>';   // 스켈레톤 대신 스피너 (2026-12-17 운영팀)
-    try{ const j=await SY.call({action:'pressRead', u:a.u, t:a.t}); const r={html:String(j.html||''), u:String(j.u||a.u)}; RD.set(a.u, r); if(RD.size>20) RD.delete(RD.keys().next().value); show(r.html, r.u); }
+    try{ const j=await SY.call({action:'pressRead', u:a.u, t:a.t, m:a.m}); const r={html:String(j.html||''), u:String(j.u||a.u)}; RD.set(a.u, r); if(RD.size>20) RD.delete(RD.keys().next().value); show(r.html, r.u); }
     catch(e){ show('', a.u); } }
   function pick0(u){ sel=u; try{ sessionStorage.setItem('sy_pa_sel', u); }catch(_){} render(); openEdit(u); }   // 줄을 누르면 판단 창 (2026-12-16 · 예전 오른쪽 창 sy_art · 줄의 ↗ 는 없앰)
   // 삭제 = 예전 폐기 · 기자가 달린 기사는 기자 줄의 기사 목록은 그대로 두고 판단만 del(목록에서 빠짐 · api 50)
