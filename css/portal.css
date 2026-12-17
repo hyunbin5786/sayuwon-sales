@@ -539,6 +539,12 @@ html.cal-only .cal-r ul{max-height:none!important}
 .mtable .mwm .sy-sel{min-width:104px;max-width:170px}
 .mtable .mjob{min-width:84px}   /* 팀장 · 팀원 고르기 (2026-12-05 · 모양은 공통 .sy-sel — 자리만) */
 .mtable td:first-child{white-space:nowrap}
+/* 멤버관리 넓게 · 사번 좁게 · 유효기간 넓게 (2026-12-17 운영팀 「박스를 더 넓게 · 사번은 숫자 6자리이니 폭을 줄이고 · 유효기간은 한 줄에」) */
+main:has(> #memberView:not([hidden])){max-width:1760px}
+.mtable th:nth-child(2),.mtable td:nth-child(2){width:1%;white-space:nowrap}
+.mtable th{white-space:nowrap}
+@media (min-width:900px){ .mtable .muntil .dbox{flex:0 0 150px;max-width:none} }
+.mtable .muntil .dbox .dtxt{white-space:nowrap;text-overflow:ellipsis}
 /* 좁은 PC 창 (900 ~ 1399 · 그보다 좁으면 아래 휴대폰 배치): 표가 옆으로 넘치지 않게 멤버마다 두 줄 — 이름 · 사번 · 팀 · 직책 · 연락처 · 빼기 / 기본 구분 · 근무유형 · 유효기간 · 근무 요일 (2026-12-12 운영팀 「좌우로 스크롤이 안 되도록」) */
 @media (min-width:900px) and (max-width:1399px){ .mtable,.mtable tbody{display:block} .mtable thead{display:none}
   .mtable tbody tr{display:grid;grid-template-columns:minmax(72px,auto) minmax(48px,auto) minmax(0,1fr) minmax(232px,1fr) minmax(0,1.2fr) auto;gap:6px 8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
