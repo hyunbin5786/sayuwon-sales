@@ -192,8 +192,8 @@ main.press-main{display:block;max-width:none}
 .pa-view{display:flex;flex-direction:column;min-width:0;border:1px solid var(--line);border-radius:var(--r-8);overflow:hidden;background:var(--card)}
 .pa-view[hidden]{display:none}
 .pa-vbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px 6px 12px;border-bottom:1px solid var(--line);background:var(--card-2);color:var(--muted);font-size:var(--fs-12)}
-.pa-vbar #eHost{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pa-vbar #eOpen{display:flex;align-items:center;gap:8px;flex:none}
+.pa-vbar #eHost,.pa-vbar #aHost{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pa-vbar #eOpen,.pa-vbar #aOpen{display:flex;align-items:center;gap:8px;flex:none}
 .pa-vnote{color:var(--alert);font-size:var(--fs-12)}
 .pa-vbody{position:relative;height:72vh}
 .pa-view iframe{display:block;width:100%;height:100%;border:0;background:var(--white)}
@@ -215,3 +215,20 @@ main.press-main{display:block;max-width:none}
 }
 @media (max-width:900px){ .pa-split{grid-template-columns:minmax(0,1fr)} .pa-vbody{height:55vh} .pa-jwin .pa-side{max-height:none;overflow:visible} }
 @media (max-width:700px){ .pmodal .panel.pr-win.pa-jwin{width:auto} .pa-judge .btn{max-width:none} .pa-judge .btn[data-imp=del]{margin-left:0} .pa-jwin .pa-side .pr-form{grid-template-columns:minmax(0,1fr)} }
+
+/* 기자 리스트 「사유원 기사」 창의 기사 카드 (2026-12-17 · js/press.js artOpen): 카드 하나 = 기사 하나 · 누르면 왼쪽에 그 기사 · 고른 카드 = 옅은 초록 */
+.pr-acards{display:flex;flex-direction:column;gap:8px}
+.pr-acard{border:1px solid var(--line);border-radius:var(--r-8);padding:10px;background:var(--card);cursor:pointer;display:flex;flex-direction:column;gap:6px}
+.pr-acard:hover{border-color:var(--gray-80)}
+.pr-acard.sel{background:var(--pine-soft);border-color:var(--pine)}
+.pr-acard .pr-ac-top{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:var(--fs-12)}
+.pr-acard .pr-ac-top .sp{flex:1}
+.pr-acard .pr-ac-t{box-sizing:border-box;width:100%;min-width:0;height:var(--btn-sm-h);border:1px solid var(--line);border-radius:var(--r-7);padding:0 8px;font:var(--fs-13) var(--sans);background:var(--card);color:var(--ink)}
+.pr-acard .pr-ac-j{display:flex;gap:6px}
+.pr-acard .pr-ac-j .btn{flex:1}
+.pr-acard .pr-ac-j .btn[data-imp=del]{flex:none;margin-left:auto}
+.pr-t td.c-arts .pr-acnt{min-width:36px;justify-content:center;font-variant-numeric:tabular-nums}
+
+/* 알림 글(토스트)을 창(.pmodal z 60) 위에 (2026-12-17 운영팀 「저장이 안 될 때 토스트가 떠야」 — prep.css 의 z 40 은 창 뒤에 가려졌음) · 홍보 기자 리스트 · 사유원 기사만 */
+#toast.toast{z-index:70}
+.pr-acard .pr-ac-top a.btn{text-decoration:none}   /* 「수정하기」 = 사유원 기사 화면의 그 기사 판단 창으로 (2026-12-17) */

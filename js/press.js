@@ -65,8 +65,12 @@
   //  2026-12-15: 짐작이 되면(js/presslib.js) 그 구분 + 「자동」 (말풍선 = 근거) · 짐작이 안 되면 그대로 「AI 대기」
   const beatTags = r => { const g=!beatsOf(r).length && G.get(r.id); if(g) return `<span class="pr-bt" title="자동 · ${esc(g.why)}">${esc(g.b)}</span><span class="pr-bt auto">자동</span>`;
     return beatsOf(r).map(b=>`<span class="pr-bt${b==='확인 필요'?' chk':''}">${esc(b)}</span>`).join('') || (SY_PRESS.waiting(r) ? '<span class="pr-bt chk">AI 대기</span>' : ''); };
-  const artBtn = r => { const n=artsOf(r).length; return n ? `<a class="btn sm" href="pressart.html?who=${encodeURIComponent(r.id)}" title="사유원 기사에서 보기">기사 ${n}</a>` : ''; };   // 2026-12-15 창 대신 사유원 기사 화면(그 기자만)
-  function render(){
+  // 「사유원 기사」 열 = 숫자 단추 (2026-12-17 운영팀 「갯수가 뜨게 · 사유원 기사 화면으로 넘어가지 말고 팝업으로」) — 수는 사유원 기사 화면과 같은 셈(삭제한 기사는 빼고 · js/presslib.js merge)
+  const artBtn = r => { const n=artN(r); return n ? `<button type="button" class="btn sm pr-acnt" data-arts="${esc(r.id)}" title="사유원 기사 ${n}건 보기">${n}</button>` : ''; };
+  let news=null, AL=null;   // news = 찾아 둔 기사 · 판단(pressNews all) · AL = 기자 id → 그 기자의 사유원 기사(merge) — 그릴 때마다 다시
+  const artMap = () => { const m=new Map(); SY_PRESS.merge(rows, news && news.items, news && news.imps).forEach(a=>a.who.forEach(w=>{ if(!m.has(w.id)) m.set(w.id, []); m.get(w.id).push(a); })); return m; };
+  const artN = r => { if(!AL) AL=artMap(); return (AL.get(r.id)||[]).length; };   // 2026-12-15 창 대신 사유원 기사 화면(그 기자만)
+  function render(){ AL=null;
     if(!loaded) return;
     const cats=[...new Set(rows.map(r=>r.cat).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko')), cs=$('#cat'), cv=cs.value;
     cs.innerHTML = `<option value="">매체 구분 전체</option>` + cats.map(c=>`<option${c===cv?' selected':''}>${esc(c)}</option>`).join('');
@@ -284,11 +288,69 @@
     catch(e){ $('#xlErr').textContent=`넣다가 멈췄습니다 (${n}명 넣음): `+(e.code||e.message); await load(true); reJudge(); }
     finally{ b.disabled=false; topLabel(); } }
 
+  // ---------- 「사유원 기사」 창 (표의 숫자를 누르면 · 2026-12-17 운영팀 「팝업으로 · 여러 개를 동시에 · 양방향」) ----------
+  //  왼쪽 = 고른 기사(js/presslib.js 기사 보기 칸 · 원본 기본) · 오른쪽 = 그 기자의 기사 카드 모두(날짜 · 매체 · 제목 칸 · 상 · 중 · 하 · 삭제) — 카드를 누르면 왼쪽이 그 기사
+  //  「저장」 = 고친 카드만: 제목 → 그 기사가 달린 기자들의 arts(pressSave) · 판단 → 기사 판단 imps(pressNewsSet · 사유원 기사 판단 창과 같은 값) · 삭제 → 판단 del(사유원 기사 화면의 삭제와 같음 · 확인 창)
+  //  두 화면이 같은 자료(press 표 arts · kv pressnews)를 쓰고 바뀜 알림(SY.live)으로 서로 다시 받음 → 한쪽에서 고치면 다른 쪽에도
+  const AR=$('#artModal'), AV=SY_PRESS.viewer({frame:$('#aFrame'), msg:$('#aMsg'), open:$('#aOpen'), host:$('#aHost')});
+  let aRow=null, aSel='', aEd=new Map();   // aEd = 기사 주소 → {t, imp} 고친 값 (저장 전)
+  const aList = () => (artMap().get(aRow && aRow.id)||[]);
+  const aCur = a => ({t:(aEd.get(a.u)||{}).t ?? a.t, imp:(aEd.get(a.u)||{}).imp ?? (a.st==='on' ? a.imp : (a.imp||''))});
+  const aDirtyNow = () => !AR.hidden && [...aEd.entries()].some(([u, e])=>{ const a=aList().find(x=>x.u===u); return a && ((e.t!=null && e.t.trim()!==a.t) || (e.imp!=null && e.imp!==(a.imp||''))); });
+  const arDirty = () => $('#aSave').classList.toggle('dirty', aDirtyNow());
+  function artPaint(){ if(!aRow) return; const L=aList();
+    $('#artTitle').textContent=`${aRow.name||''}${aRow.name && aRow.media ? ' · ' : ''}${aRow.media||''} — 사유원 기사 ${L.length}건`;
+    if(!L.length){ $('#aList').innerHTML='<p class="empty">사유원 기사가 없습니다.</p>'; AV.stop(); return; }
+    if(!L.some(a=>a.u===aSel)){ aSel=L[0].u; AV.read(L[0]); }
+    $('#aList').innerHTML=L.map(a=>{ const c=aCur(a);
+      return `<div class="pr-acard${a.u===aSel?' sel':''}" data-au="${esc(a.u)}"><div class="pr-ac-top"><span>${esc(a.d ? SY.dateDisp(a.d) : '')}</span><span>${esc(a.m||'')}</span><span class="sp"></span><a class="btn sm" href="pressart.html?who=${encodeURIComponent(aRow.id)}&open=${encodeURIComponent(a.u)}">수정하기</a></div>`
+        + `<input class="pr-ac-t" value="${esc(c.t)}" aria-label="제목" data-ime="ko" autocomplete="off">`
+        + `<div class="pr-ac-j" role="group" aria-label="판단">${SY_PRESS.IMPS.concat(['del']).map(v=>`<button type="button" class="btn sm${c.imp===v?' primary':''}" data-imp="${v}" aria-pressed="${c.imp===v}">${v==='del'?'삭제':v}</button>`).join('')}</div></div>`; }).join('');
+    arDirty(); }
+  function artOpen(id){ const r=rows.find(x=>x.id===id); if(!r) return; aRow=r; aSel=''; aEd=new Map(); openM(AR); artPaint(); AR.querySelector('section').focus(); }
+  function artClose(){ AR.hidden=true; AV.stop(); aRow=null; aEd=new Map(); $('#aSave').classList.remove('dirty'); }
+  document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('[data-arts]'); if(b) artOpen(b.dataset.arts); });
+  AR.addEventListener('input', e=>{ const c=e.target.closest('.pr-acard'); if(c && e.target.classList.contains('pr-ac-t')){ const o=aEd.get(c.dataset.au)||{}; o.t=e.target.value; aEd.set(c.dataset.au, o); arDirty(); } });
+  AR.addEventListener('click', e=>{ const c=e.target.closest('.pr-acard'); if(!c) return; const u=c.dataset.au, a=aList().find(x=>x.u===u); if(!a) return;
+    const j=e.target.closest('[data-imp]');
+    if(j){ const o=aEd.get(u)||{}, now=aCur(a).imp; o.imp = now===j.dataset.imp ? '' : j.dataset.imp; aEd.set(u, o); }   // 누르면 고름(초록) · 다시 누르면 풂 — 「저장」 때 저장 (사유원 기사 판단 창과 같음)
+    if(u!==aSel && !e.target.closest('input,a')){ aSel=u; AV.read(a); }
+    if(j || u===aSel){ const y=$('#aList').scrollTop; artPaint(); $('#aList').scrollTop=y; } });
+  let aDown=false; AR.addEventListener('mousedown', e=>{ aDown = e.target===AR; });
+  AR.addEventListener('click', e=>{ if(e.target.closest('.win-x') || (e.target===AR && aDown)) artClose(); });   // 바깥을 눌러도 닫힘 (사유원 기사 판단 창과 같음)
+  AR.addEventListener('keydown', e=>{ if(e.key==='Escape' && $('#askModal').hidden) artClose(); });
+  $('#aSave').onclick=()=>{ if(!aRow) return; const L=aList(), T=[], J=[], D=[];
+    aEd.forEach((e, u)=>{ const a=L.find(x=>x.u===u); if(!a) return; if(e.t!=null && e.t.trim() && e.t.trim()!==a.t) T.push([a, e.t.trim()]); if(e.imp!=null && e.imp!==(a.imp||'')) (e.imp==='del' ? D : J).push([a, e.imp]); });
+    if(!T.length && !J.length && !D.length){ artClose(); return; }
+    const go = async () => { const B=$('#aSave'); B.disabled=true; st('저장 중…','wait');
+      try{ const by=new Map();   // 제목 = 그 기사가 달린 기자들의 arts 안 제목
+        T.forEach(([a, t])=>a.who.forEach(w=>{ const r=rows.find(x=>x.id===w.id); if(!r) return; const A=by.get(r.id) || artsOf(r).map(x=>({...x})); A.forEach(x=>{ if(x.u===a.u) x.t=t; }); by.set(r.id, A); }));
+        const out=[...by.entries()].map(([id, A])=>{ const r=rows.find(x=>x.id===id); return {...r, beat:undefined, beatsrc:undefined, _arts:undefined, _artsRaw:undefined, arts:JSON.stringify(A)}; });
+        if(out.length){ await SY.call({action:'pressSave', rows:out}); out.forEach(o=>{ const r=rows.find(x=>x.id===o.id); if(r){ r.arts=o.arts; delete r._arts; } }); }
+        for(const [a, v] of J) await SY.call({action:'pressNewsSet', imp:{u:a.u, v}});
+        for(const [a] of D) await SY.call({action:'pressNewsSet', ...((a.id||a.cid) ? {id:a.id||a.cid, st:'del'} : {}), imp:{u:a.u, v:'del'}});
+        st(`저장됨 ${new Date().toTimeString().slice(0,5)}`,'ok'); aEd=new Map(); await loadNews(); render(); artPaint(); toast('저장했습니다.'); }
+      catch(e){ st('저장 못 함','bad'); toast(e.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+(e.code||e.message), 4000); }
+      finally{ B.disabled=false; } };
+    D.length ? SY_ask(`${D.length}건을 삭제할까요? (사유원 기사 목록에서 빠집니다)`, '삭제', go) : go(); };
+
+  // ---------- 「기사 구분 채우기」 (2026-12-17 운영팀 「AI 대기를 한꺼번에 시키는 버튼」) ----------
+  //  「AI 대기」 기자 가운데 자동 짐작(js/presslib.js guess — 직위 · 같은 기자 · 같은 매체 · 매체 이름 · 같은 회사 메일)이 되는 기자의 기사 구분을 그 값으로 저장 · 근거가 없는 기자는 그대로 AI 대기
+  //  2026-12-17 운영팀 「AI 대기를 모두 확인하고 모르겠으면 확인 필요로」 → 근거가 없는 기자는 「확인 필요」로 저장(사람이 직접 확인) · 그래서 누르고 나면 AI 대기가 남지 않음
+  $('#beatFill').onclick=()=>{ guessAll(); const W=rows.filter(r=>SY_PRESS.waiting(r)), P=W.filter(r=>G.get(r.id)), N=W.length-P.length;
+    if(!W.length){ toast('AI 대기 기자가 없습니다.'); return; }
+    SY_ask(`AI 대기 <b>${W.length}명</b>을 확인합니다 — ${P.length ? `<b>${P.length}명</b>은 기사 구분을 채우고` : ''}${P.length && N ? ' · ' : ''}${N ? `<b>${N}명</b>은 「확인 필요」로` : ''} 저장할까요?`, '채우기', async()=>{
+      const B=$('#beatFill'); B.disabled=true;
+      try{ const L=W.map(r=>{ const g=G.get(r.id); return {...r, beat:g ? g.b : '확인 필요', beatsrc:r.beatsrc||'', _arts:undefined, _artsRaw:undefined}; });
+        for(let i=0;i<L.length;i+=200) await save(L.slice(i, i+200), '기사 구분 채우기');
+        L.forEach(o=>{ const r=rows.find(x=>x.id===o.id); if(r) r.beat=o.beat; }); render(); toast(`${P.length}명 채움 · ${N}명 확인 필요`, 3500); }
+      catch(_){} finally{ B.disabled=false; } }); };
+
   // ---------- 「새 기사」 창은 없앰 (2026-12-15 · 판단전 기사는 사유원 기사 화면 맨 위에) ----------
   //  오늘 아직 뉴스를 안 찾았으면(stale) 이 화면을 열 때도 서버가 찾게 함 (예전 창이 하던 것) · 예전 주소 press.html?news=1 → pressart.html?st=new (press.html 머리)
-  const loadNews = async () => SY_PRESS.scan(await SY_PRESS.news());
+  const loadNews = async () => { const j=await SY_PRESS.news(); if(j){ news=j; render(); if(!AR.hidden) artPaint(); } SY_PRESS.scan(j, ()=>loadNews()); };
 
   load().then(async()=>{ const op=new URLSearchParams(location.search).get('open'); if(op) openEdit(op);   // 「사유원 기사」 화면의 기자 이름(press.html?open=id) → 그 기자의 수정 창
     await loadNews(); });
-  SY.live.onRev(()=>{ if(EM.hidden && AM.hidden) load(true); });   // 다른 컴퓨터에서 바뀌면 바로 (창이 열려 있으면 다음에)
+  SY.live.onRev(()=>{ if(EM.hidden && AM.hidden && !aDirtyNow()){ load(true).then(()=>{ if(!AR.hidden) artPaint(); }); loadNews(); } });   // 사유원 기사 화면에서 판단 · 제목을 바꾸면 여기도 (2026-12-17 · 「사유원 기사」 창은 저장 안 한 수정이 없을 때만 다시 그림)   // 다른 컴퓨터에서 바뀌면 바로 (창이 열려 있으면 다음에)
 })();

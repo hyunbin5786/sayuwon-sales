@@ -102,7 +102,7 @@
     M.querySelector('.pr-win').classList.toggle('pa-jwin', !a.add); $('#eJudge').hidden=!!a.add; $('#eAddBtns').hidden=false; $('#eView').hidden=!!a.add;
     jPick=jPick0=a.add ? '' : (a.imp||''); rcNow = a.add || a.st==='on' ? null : recOf(a);   // 판단전 기사에만 추천 윤곽선 (2026-12-17 운영팀)
     judgePaint();
-    if(!a.add){ $('#eHost').textContent=a.m||a.u; readArt(a, true); }
+    if(!a.add) VW.read(a);
     F.innerHTML=`<div class="pr-form">`
       + `<label class="pr-f pr-f-memo"><span>제목</span><input id="e_t" value="${esc(a.t)}" data-ime="ko" autocomplete="off"></label>`
       + `<label class="pr-f pr-f-memo"><span>주소</span><input id="e_u" type="url" value="${esc(a.u)}" inputmode="url" autocomplete="off" spellcheck="false"></label>`
@@ -121,7 +121,7 @@
     SY.enhanceDates(F); whoPaint(''); orig=eKey(); eDirty(); $('#eSave').disabled=false; M.hidden=false; M.querySelector('.pr-win').focus();
     if(eReg && !F.querySelector('.pn-o[data-pid]')){ F.querySelector('.pn-new').hidden=false; catAuto(); }   // 등록: 리스트에 맞는 기자가 안 보이면 새 기자 칸을 바로 펼침
   }
-  function closeEdit(){ M.hidden=true; rdTok++; { const f=$('#eFrame'); f.removeAttribute('srcdoc'); } cur=null; eWho=[]; eReg=false; F.innerHTML=''; $('#eSave').classList.remove('dirty'); }
+  function closeEdit(){ M.hidden=true; VW.stop(); cur=null; eWho=[]; eReg=false; F.innerHTML=''; $('#eSave').classList.remove('dirty'); }
   F.addEventListener('input', e=>{ if(e.target.matches('.pn-nm,.pn-ns,.pn-ne,.pn-np')) catAuto(); if(e.target.classList.contains('pn-nc')){ delete e.target.dataset.auto; tagPaint(); } if(e.target.classList.contains('pn-q')) F.querySelector('.pn-opts').innerHTML=optsHTML(reps(e.target.value), e.target.value.trim()); eDirty(); });
   function pickNew(){ F.querySelector('.pn-new').hidden=false; const qv=F.querySelector('.pn-q').value.trim(); if(qv) F.querySelector('.pn-nn').value=qv;   // 찾던 말을 이름 칸에 (2026-12-10)
     catAuto(); F.querySelector('.pn-nn').focus(); }
@@ -148,7 +148,11 @@
   // 저장 · 등록 (2026-12-16 운영팀 「등록이 오래 걸린다」 · 빠르게): 예전 = 새 기자 만들기 → 기자들 arts 저장 → 찾아 둔 기사 표시 → 기자 · 기사 전체 다시 받기(차례로 4번 + 바뀜 알림으로 전체를 두세 번 더)
   //  지금 = 새 기자 · 고칠 기자를 pressSave 한 번에 + 찾아 둔 기사 표시도 그 안에(news · api 49) → 창을 닫고 받은 것으로 바로 다시 그림 · 전체 다시 받기는 바뀜 알림으로 뒤에서 한 번
   //  예전 서버(news 를 모름 · 답에 news 가 없음)면 pressNewsSet 을 따로 한 번 · 저장되는 자료는 예전과 같음(새 기자 list 「새 기사」 · 수정일 upd = 서버가 오늘 · 기사 상태 등록)
-  $('#eSave').onclick=()=>{ if(cur && jPick==='del' && jPick0!=='del') discard(cur); else judge(cur && !cur.add && SY_PRESS.IMPS.includes(jPick) ? jPick : '', $('#eSave')); };   // 판단 창 · 「＋ 기사 추가」 창 모두 (2026-12-17 판단 창에도)
+  $('#eSave').onclick=()=>{ if(cur && !cur.add){   // 판단 창: 상 · 중 · 하 · 삭제를 골라야 저장 · 상 · 중 · 하는 기자가 있어야 저장 (2026-12-17 운영팀)
+      if(!jPick){ toast('상 · 중 · 하 · 삭제 가운데 하나를 골라 주세요.'); return; }
+      const nw=F.querySelector('.pn-new'), pend=nw && !nw.hidden && !!(F.querySelector('.pn-nn').value.trim() || F.querySelector('.pn-nm').value.trim());
+      if(jPick!=='del' && !eWho.length && !pend){ toast('기자를 골라 주세요.'); return; } }
+    if(cur && jPick==='del' && jPick0!=='del') discard(cur); else judge(cur && !cur.add && SY_PRESS.IMPS.includes(jPick) ? jPick : '', $('#eSave')); };   // 판단 창 · 「＋ 기사 추가」 창 모두 (2026-12-17 판단 창에도)
   $('#eJudge').addEventListener('click', e=>{ const b=e.target.closest('[data-imp]'); if(!b || !cur) return; jPick = jPick===b.dataset.imp ? '' : b.dataset.imp; judgePaint(); eDirty(); });   // 누르면 고름(초록) · 다시 누르면 풂 — 「저장」 때 저장 (2026-12-17 운영팀)
   async function judge(imp, B){ const a=cur; if(!a || B.disabled) return;
     if(eReg || a.add){ const nw=F.querySelector('.pn-new'); if(!eWho.length && nw && !nw.hidden && (F.querySelector('.pn-nn').value.trim() || F.querySelector('.pn-nm').value.trim())) addNew();   // 새 기자 칸을 채우고 「더하기」 없이 「등록」 · 「추가」 → 그대로 더함
@@ -189,18 +193,7 @@
   const pressArtsKey = A => { let x=A; try{ x=typeof A==='string' ? JSON.parse(A||'[]') : A; }catch(_){ x=[]; } return JSON.stringify((Array.isArray(x)?x:[]).filter(y=>y && y.u).map(y=>[y.u, y.t||'', y.m||'', y.d||'', y.src||''])); };   // 기사 목록이 바뀌었나(수정일을 화면에서도 오늘로 · 서버와 같은 셈)
   // 왼쪽 기사 (2026-12-16 운영팀 「한 번에 보는 게 가장 좋다」): 기사 사이트들이 남의 화면 안에 띄우기(iframe 주소)를 거부해서(「연결을 거부했습니다」) 서버가 기사 쪽을 받아 와(pressRead · api 51 · 저장 안 함) 이 안에(srcdoc) 보임
   //  스크립트는 돌지 않음(sandbox) · 기사 안 링크는 새 창 · 못 받으면(구글 뉴스 주소인데 원문을 못 찾음 · 사이트가 막음 · 예전 서버) 그 자리에 ↗ 단추 · 받은 것은 이 탭에서만 잠깐 기억(같은 기사를 다시 열 때 바로)
-  const RD=new Map(); let rdTok=0;
-  // 읽기 화면 · 원본 (2026-12-17 운영팀 「기본은 리더 모드 · 원본도 볼 수 있게 — 리더 모드에서 기자 이름이 안 보이는 경우가 있어」): ↗ 옆 「원본 보기」 ↔ 「읽기 화면」 · 원본 = 서버 raw:1 (api 64) · 창을 열 때마다 읽기 화면부터
-  let rdRaw=false;
-  async function readArt(a, raw){ rdRaw=!!raw; const f=$('#eFrame'), msg=$('#eMsg'), tok=++rdTok, ck=(raw ? 'raw:' : '')+a.u;
-    const go=(u,cp,rd)=>{ $('#eOpen').innerHTML=(cp ? '<span class="pa-vnote">원문을 보려면 바로가기 버튼을 누르세요</span>' : '')+(rd ? `<div class="sy-seg" id="eRaw" role="group" aria-label="기사 보기"><button type="button" data-raw="1" aria-pressed="${!!raw}">원본</button><button type="button" data-raw="0" aria-pressed="${!raw}">읽기 화면</button></div>` : '')+SY.openIcon('target="_blank" rel="noopener noreferrer"', {href:u, label:'새 창으로 열기', sm:1}); };
-    const show=(html, u, cp, rd)=>{ if(tok!==rdTok) return; go(u||a.u, html && cp, !!html);   // cp = 네이버 뉴스에 실린 사본을 보임(사이트가 서버를 막을 때 · api 59) → ↗ 옆에 원문 안내 (2026-12-17 운영팀이 넣으라고 한 글)
-    if(html){ msg.hidden=true; f.hidden=false; f.srcdoc=html; } else { f.hidden=true; f.removeAttribute('srcdoc'); msg.hidden=false; msg.innerHTML=`<p>이 기사는 여기서 볼 수 없습니다.</p>${SY.openIcon('target="_blank" rel="noopener noreferrer"', {href:u||a.u, label:'새 창으로 열기'})}`; } };
-    go(a.u); if(RD.has(ck)){ const r=RD.get(ck); show(r.html, r.u, r.cp, r.rd); return; }
-    f.hidden=true; f.removeAttribute('srcdoc'); msg.hidden=false; msg.innerHTML='<span class="sy-spin" role="status" aria-label="기사를 불러오는 중"></span>';   // 스켈레톤 대신 스피너 (2026-12-17 운영팀)
-    try{ const j=await SY.call({action:'pressRead', u:a.u, t:a.t, m:a.m, ...(raw ? {raw:1} : {})}); const r={html:String(j.html||''), u:String(j.u||a.u), cp:j.copy==='naver', rd:!!j.reader}; RD.set(ck, r); if(RD.size>20) RD.delete(RD.keys().next().value); show(r.html, r.u, r.cp, r.rd); }
-    catch(e){ show('', a.u); } }
-  $('#eOpen').addEventListener('click', e=>{ const b=e.target.closest('#eRaw [data-raw]'); if(b && cur && (b.dataset.raw==='1')!==rdRaw) readArt(cur, b.dataset.raw==='1'); });   // 「원본 | 읽기 화면」 세그먼트 컨트롤 (2026-12-17 · 열 때마다 원본 · 운영팀 「원본을 기본으로 · 읽기 화면은 선택」)
+  const VW=SY_PRESS.viewer({frame:$('#eFrame'), msg:$('#eMsg'), open:$('#eOpen'), host:$('#eHost')});   // 왼쪽 기사 = js/presslib.js 「기사 보기 칸」 (기자 리스트 「기사 n」 창과 같이 씀 · 2026-12-17)
   function pick0(u){ sel=u; try{ sessionStorage.setItem('sy_pa_sel', u); }catch(_){} render(); openEdit(u); }   // 줄을 누르면 판단 창 (2026-12-16 · 예전 오른쪽 창 sy_art · 줄의 ↗ 는 없앰)
   // 삭제 = 예전 폐기 · 기자가 달린 기사는 기자 줄의 기사 목록은 그대로 두고 판단만 del(목록에서 빠짐 · api 50)
   function discard(a){ if(!a || a.add) return; const cid=a.id||a.cid||'';
@@ -232,6 +225,6 @@
 
   { const q0=new URLSearchParams(location.search).get('st'); if(q0==='new') $('#stSel').value=q0; }   // 기자 리스트 · 첫 화면 「새 사유원 기사」 → 판단전만
   if(user.name) SY_AUTO.headBtn(['pressnew'], '사유원 기사');   // 머리줄 종 「알림」 — 공통 업무 「새 사유원 기사」 켜기 · 끄기 (2026-12-15)
-  head(); load();
+  head(); load().then(()=>{ const o=new URLSearchParams(location.search).get('open'); if(o && arts.some(x=>x.u===o)) pick0(o); });   // ?open=기사 주소 → 그 기사의 판단 창 (기자 리스트 「사유원 기사」 창의 「수정하기」 · 2026-12-17)
   SY.live.onRev(()=>load(true));
 })();
