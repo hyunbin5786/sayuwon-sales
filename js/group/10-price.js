@@ -1,33 +1,21 @@
 // ▣ js/group/10-price.js — 가격표: 견적서 화면의 품목 · 가격 읽기 · 품목 관리 창 · 특별 할인 종류 편집 · 단체 할인율(groupRate) · 학생 인원 · 금액 계산
 // ===================== 가격표 =====================
 // 가격은 견적서&거래명세서 사이트에서 그때그때 읽어 온다 → 그 사이트의 품목·가격이 바뀌면 여기도 바뀜
-//  · 기본 품목: 그 사이트 페이지의 CATALOG_RAW (품목 | 가격 | 할인 대상)와 굿즈·단체 프로그램 목록
-//  · 품목 관리에서 바꾼 것: 견적서 서버(SY.quote)의 가격·숨김·추가 품목
+//  · 기본 품목: 견적서 서버(SY.quote) 품목 자료의 base (품목 | 가격 | 할인 대상 · 굿즈 · 단체 프로그램 목록 · 2026-12-15 부터 DB 에만 — 예전에는 견적서 코드를 글자로 읽었음)
+//  · 품목 관리에서 바꾼 것: 같은 품목 자료의 가격·숨김·추가 품목
 // 불러오기 전이나 실패하면 마지막으로 받은 것을 쓴다
 const QUOTE_PAGE = 'document/index.html';   // 견적서 사이트 (이 사이트 안 document/ · 예전 주소 sayuwon-invoice-quotation 도 그대로)
-const QUOTE_DATA = 'document/js/document.js';   // 품목 목록(CATALOG_RAW · 굿즈 · 단체 프로그램 · TAX_SPLIT)이 들어 있는 견적서 코드
 // 견적서 서버(품목 관리에서 바꾼 것 · 발급 내역)는 SY.quote (js/common.js)
 const PRICE_EXCLUDE = /쉐프\s*특선|^네이버/;   // 가격표에서 뺀 품목 (음료쿠폰(몽몽차방)은 품목 관리에서 굿즈가 되어 가격표에도 보임, 2026-11-18)
 let quoteCat = readJSON('sayuwon_quote_cat', null), priceLoaded = null;
 const normSrc = s => String(s||'').replace(/\s/g,'');
-function parseQuotePage(html){
-  const m = html.match(/var CATALOG_RAW = \[([\s\S]*?)\];/); if(!m) throw new Error('품목 목록을 찾지 못함');
-  const raw = [...m[1].matchAll(/"([^"]+)"/g)].map(x=>x[1]);
-  const list = name => { const mm = html.match(new RegExp('\\[([^\\]]*)\\]\\.forEach\\(function\\(n\\)\\{\\s*' + name + '\\[n\\]')); return mm ? [...mm[1].matchAll(/"([^"]+)"/g)].map(x=>x[1]) : []; };
-  let mbName={}; try{ mbName=JSON.parse((html.match(/var MABANG_NAME = (\{[^}]*\});/)||[])[1]||'{}'); }catch(_){}
-  let tax={}; try{ tax=JSON.parse((html.match(/var TAX_SPLIT = (\{[\s\S]*?\});/)||[])[1]||'{}'); }catch(_){}   // 기본 과세 · 비과세 [과세, 비과세]
-  return { raw, gtime:list('GROUP_TIME'), geach:list('GROUP_EACH'), goods:list('GOODS'), mabang:list('MABANG'), mbName, tax };
-}
-// DB 의 기본 품목 목록(kv catalog 의 base · 2026-12-15 · 견적서 화면 document.js useBase 와 같은 모양) → parseQuotePage 와 같은 모양으로
+// DB 의 기본 품목 목록(kv catalog 의 base · 2026-12-15 · 견적서 화면 document.js useBase 와 같은 모양) → {raw, gtime, geach, goods, mabang, mbName, tax}
 const quoteBase = shared => { const b = shared && shared.data && shared.data.base; if(!b || !Array.isArray(b.raw) || !b.raw.length) return null;
   return { raw:b.raw.slice(), gtime:b.gtime||[], geach:b.geach||[], goods:b.goods||[], mabang:b.mabang||[], mbName:b.mbName||{}, tax:b.tax||{} }; };
 async function loadQuotePrices(){
   try{
-    const [html, shared] = await Promise.all([
-      fetch(QUOTE_DATA + '?t=' + Date.now()).then(r=>r.text()).catch(()=>''),
-      SY.quote.get().catch(()=>null)
-    ]);
-    const p = quoteBase(shared) || parseQuotePage(html);   // 기본 품목: DB(품목 자료의 base)가 먼저 · 없으면 견적서 코드 (2026-12-15)
+    const shared = await SY.quote.get().catch(()=>null);
+    const p = quoteBase(shared); if(!p) throw new Error('품목 목록을 불러오지 못함');   // 기본 품목은 DB(품목 자료의 base)에만 (2026-12-15) · 못 받으면 마지막으로 받은 것(quoteCat) 그대로 + 알림 줄
     const data = (shared && shared.data) || (quoteCat && {edits:quoteCat.edits, added:quoteCat.added}) || {};
     quoteCat = { ...p, edits: data.edits||{}, added: data.added||[], at: new Date().toISOString() };
     writeJSON('sayuwon_quote_cat', quoteCat); priceLoaded = true; simVer++;   // 품목이 바뀌면 열지 않은 예약의 과업도 다시 계산
@@ -280,7 +268,7 @@ function renderPrice(){
   const all=$('#priceAll'); if(all && !all.hidden) all.innerHTML = fullPriceHTML(day, g);
   renderErp();   // 붙여넣은 전산 내역
   paintItemPrices();   // 예약 내역 줄마다 금액
-  $('#priceSrc').textContent = priceLoaded===false ? '견적서 사이트를 불러오지 못해 마지막으로 받은 가격으로 표시' : '';
+  $('#priceSrc').textContent = priceLoaded===false ? (quoteCat ? '품목 목록을 불러오지 못해 마지막으로 받은 가격으로 표시' : '품목 목록을 불러오지 못했습니다') : '';
 }
 function fullPriceHTML(day, g){
   let html='';

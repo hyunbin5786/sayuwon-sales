@@ -14,95 +14,9 @@
   };
 
   // ---------- 품목 리스트 ----------
-  // 예약 시스템 상품 목록 (상품명|정상가|사전예약자 할인 대상이면 1). 견적서는 정상가 기준
-  var CATALOG_RAW = [
-    "스프링 앳 가든 디퓨저|43000|0",
-    "고추장|35000|0",
-    "고추장＆된장 세트|70000|0",
-    "공휴일(관람)|69000|1",
-    "구골목서|80000|0",
-    "내심낙원 미니어쳐|88000|0",
-    "네이버 주말/공휴일 관람(09:00~18:00)|69000|1",
-    "네이버 주말/공휴일 관람(13:00~18:00)|69000|1",
-    "네이버 평일 관람(09:00~18:00)|50000|1",
-    "네이버 평일 관람(13:00~18:00)|50000|1",
-    "대관|3000000|0",
-    "댄싱웨일 스킨핏 썬|32000|0",
-    "덴싱웨일 클렌징 오일|32000|0",
-    "된장|35000|0",
-    "모과 북마크|65000|0",
-    "모과 생과|2500|0",
-    "모과 티백|18000|0",
-    "모과 풍경|150000|0",
-    "모과에이드|8000|0",
-    "모과청(new)|35000|0",
-    "몽몽마방 단품|17000|0",
-    "몽몽마방 런치|22000|0",
-    "몽몽마방(식사 등)|25000|0",
-    "보자기 포장(모과청)|5000|0",
-    "복태|38000|0",
-    "브로슈어|28000|0",
-    "사운드워킹|30000|0",
-    "사유원 새벽 해오름 산책(평일)|120000|0",
-    "사유원 새벽 해오름 산책(주말)|139000|0",
-    "사유원 티셔츠(판매용)|40000|0",
-    "사유원 패브릭 스프레이|28000|0",
-    "사유의 노트|18000|0",
-    "사유의 밥상(단체)|38000|0",
-    "사유의 숨결 세트|11000|0",
-    "사유의 저녁: Only Dining|100000|0",
-    "사유의 향|35000|0",
-    "세미나|500000|0",
-    "소주＆맥주|5000|0",
-    "쉐프특선코스요리(12만) 사담|120000|0",
-    "쉐프특선코스요리(30만)몽몽마방|300000|0",
-    "쉐프특선코스요리(30만)사담|300000|0",
-    "시자 자화상 에코백|33000|0",
-    "알바로시자 시계|380000|0",
-    "에코백(시자 누드스케치 에코백)|35000|0",
-    "와인(무알콜)|60000|0",
-    "와인(샴페인)|120000|0",
-    "와인(화이트, 레드)|100000|0",
-    "요가프로그램(단체)|30000|0",
-    "음료쿠폰(가가빈빈)|8000|0",
-    "음료쿠폰(몽몽차방)|8000|0",
-    "임원도슨트(수정)|1000000|0",
-    "주말/공휴일 관람(09:00~18:00)|69000|1",
-    "주말/공휴일 관람(13:00~18:00)|69000|1",
-    "주말/공휴일(관람)|69000|1",
-    "주말/공휴일(관람, 몽몽마방 사유의 밥상)|107000|0",
-    "주말/공휴일(관람, 사담 디너)|149000|1",
-    "주말/공휴일(관람, 사담 런치1부)|149000|1",
-    "주말/공휴일(관람, 사담 런치2부)|149000|1",
-    "주말/공휴일(관람, 사담 윈터 스페셜 다이닝 디너)|219000|1",
-    "주말/공휴일(관람, 사담 윈터 스페셜 다이닝 런치)|219000|1",
-    "주말/공휴일(사담 다이닝 썸머 스페셜 디너)|189000|0",
-    "주말/공휴일(사담 다이닝 썸머 스페셜 런치)|189000|0",
-    "패브릭미스트|28000|0",
-    "평일 관람(09:00~18:00)|50000|1",
-    "평일 관람(13:00~18:00)|50000|1",
-    "평일(관람)|50000|1",
-    "평일 관람(학생)(09:00~18:00)|45000|1",
-    "평일 관람(학생)(13:00~18:00)|45000|1",
-    "주말/공휴일 관람(학생)(09:00~18:00)|62000|1",
-    "주말/공휴일 관람(학생)(13:00~18:00)|62000|1",
-    // 예전 학생 품목(시간대 없음): 목록에서는 숨기고, 예전 발급 내역을 불러올 때만 쓴다
-    "평일 관람(학생)|45000|1|old",
-    "주말/공휴일 관람(학생)|62000|1|old",
-    "평일(관람, 몽몽마방 사유의 밥상)|88000|0",
-    "평일(관람, 사담 디너)|130000|1",
-    "평일(관람, 사담 런치1부)|130000|1",
-    "평일(관람, 사담 런치2부)|130000|1",
-    "평일(관람, 사담 윈터 스페셜 다이닝 디너)|200000|1",
-    "평일(관람, 사담 윈터 스페셜 다이닝 런치)|200000|1",
-    "평일(사담 다이닝 썸머 스페셜 디너)|170000|0",
-    "평일(사담 다이닝 썸머 스페셜 런치)|170000|0",
-    "해설사도슨트(수정)|300000|0",
-    "핸드워시|29000|0",
-    "핸드워시 타월 세트|50000|0",
-    "햄&루꼴라 크로아상|15000|0",
-    "후드 티셔츠|80000|0"
-  ];
+  // 기본 품목 목록은 DB 에만 있다 (2026-12-15 2단계 · 예전에는 여기 코드에 있었음): 품목 자료(kv catalog)의 base 를 useBase 가 아래 값들에 채움
+  //  CATALOG_RAW = ["상품명|정상가|할인 대상이면 1"] (예약 시스템 상품 목록 · 견적서는 정상가 기준)
+  var CATALOG_RAW = [];
 
   // 품목 종류: view = 관람(사유원), package = "평일(관람, 사담 디너)" 처럼 관람 + 식사 (식사 부분), item = 그 외
   function normName(s){ return String(s || "").replace(/\s/g, ""); }
@@ -115,24 +29,12 @@
     return { kind: GROUP_TIME[src] ? "gtime" : GROUP_EACH[src] ? "geach" : GOODS[src] ? "goods" : "food", form: /관람권/.test(src) ? "sayuwon" : "shilla", name: src.replace(/\((수정|변경)\)/g, "").trim() };
   }
   // 예약 시스템에서 '굿즈'로 묶인 상품과 판매용 물품
-  var GOODS = {};
-  ["스프링 앳 가든 디퓨저","고추장","고추장＆된장 세트","구골목서","내심낙원 미니어쳐","댄싱웨일 스킨핏 썬",
-   "덴싱웨일 클렌징 오일","된장","모과 북마크","모과 생과","모과 티백","모과 풍경","모과청(new)",
-   "보자기 포장(모과청)","복태","브로슈어","사유원 티셔츠(판매용)","사유원 패브릭 스프레이","사유의 노트",
-   "사유의 숨결 세트","시자 자화상 에코백","알바로시자 시계","에코백(시자 누드스케치 에코백)","패브릭미스트",
-   "핸드워시","핸드워시 타월 세트","후드 티셔츠",
-   // 음료 · 간식도 굿즈로
-   "모과에이드","소주＆맥주","음료쿠폰(가가빈빈)","음료쿠폰(몽몽차방)",   // 몽몽차방 · 가가빈빈 음료(아메리카노 · 모과차)는 음료쿠폰으로 통합 (2026-11-21)
-   "와인(무알콜)","와인(샴페인)","와인(화이트, 레드)","햄&루꼴라 크로아상"].forEach(function(n){ GOODS[n] = true; });
+  var GOODS = {};   // DB base.goods
   // 구분 순서: 관람 → 관람+식사 → 식사 → 굿즈
   // 단체(시간): 시간 단위로 받는 단체 프로그램 / 단체(개별): 인원 수만큼 받는 단체 프로그램
-  var GROUP_TIME = {}, GROUP_EACH = {};
-  ["대관","세미나","해설사도슨트(수정)","임원도슨트(수정)"].forEach(function(n){ GROUP_TIME[n] = true; });
-  ["사운드워킹","사유의 향","요가프로그램(단체)","사유원 새벽 해오름 산책(평일)","사유원 새벽 해오름 산책(주말)"].forEach(function(n){ GROUP_EACH[n] = true; });
+  var GROUP_TIME = {}, GROUP_EACH = {};   // DB base.gtime · base.geach
   // 몽몽마방 메뉴: 단체예약 도우미의 몽몽마방 식사에서 고르는 메뉴 (1인 고정가). 품목 관리에서는 '식사'로 보이고, 새 메뉴는 예약상품명을 '몽몽마방 ○○'으로 추가하면 단체 화면 메뉴에 나옴
-  var MABANG = {};
-  var MABANG_NAME = {"사유의 밥상(단체)":"사유의 밥상","몽몽마방 런치":"비빔밥+녹두전+매실차","몽몽마방 단품":"더덕비빔밥"};
-  ["사유의 밥상(단체)","몽몽마방 런치","몽몽마방 단품"].forEach(function(n){ MABANG[n] = true; });
+  var MABANG = {}, MABANG_NAME = {};   // DB base.mabang · base.mbName (몽몽마방 메뉴 · 단체 화면 메뉴 이름)
   // 2026-11-14: 순서 관람 → 관람+식사 → 식사 → 단체(시간) → 단체(개별) → 굿즈. 몽몽마방 메뉴는 화면에서 따로 구분하지 않고 식사로 (안에서는 mabang 으로 남겨 단체 화면 몽몽마방 메뉴 고르기에 씀)
   var KIND_LABEL = { view:"관람", package:"관람+식사", food:"식사", gtime:"단체(시간)", geach:"단체(개별)", goods:"굿즈", mabang:"식사(몽몽마방)", coupon:"음료쿠폰" };   // 2026-12-04: 구분 「음료쿠폰」 — 단체 예약의 굿즈 묶음 맨 위 · 예약 현황 「음료쿠폰」 · 음료쿠폰 관련 과업 (단체 화면이 굿즈처럼 씀)
   var KIND_ORDER = { view:0, package:1, food:2, mabang:2.5, gtime:3, geach:4, coupon:4.5, goods:5 };
@@ -163,6 +65,7 @@
     if(b){ b.hidden = false; b.disabled = syncBusy || !catDirty(); b.textContent = syncBusy ? "저장 중…" : "저장"; b.classList.toggle("dirty", catDirty()); }   // 저장 안 한 수정 노란 점 (헌법 여섯)
   }
   function syncText(){
+    if(catNoBase && catPullFail && !syncBusy) return NO_BASE_MSG;   // 기본 품목 목록(DB)을 못 받음 (2026-12-15)
     if(syncState === "saving") return "공유 목록에 저장 중…";
     if(syncState === "error") return "저장하지 못했습니다. 인터넷 연결을 확인하고 「저장」을 다시 눌러 주세요.";
     if(syncState === "saved") return "저장했습니다. 모두에게 반영됩니다.";
@@ -175,7 +78,9 @@
     clearTimeout(autoSaveT); autoSaveT = setTimeout(flushOps, 2000);   // 자동 저장: 마지막으로 고치고 2초 뒤 (「저장」을 눌러도 바로 저장)
   }
   function applyShared(data){
-    catEdits = data || {}; saveCatEdits(); buildCatalog();
+    data = data || {};
+    if(!(data.base && data.base.raw && data.base.raw.length) && catEdits.base) data.base = catEdits.base;   // 서버에 기본 품목 목록이 없으면 이 브라우저에 받아 둔 것을 그대로 보임 (알림 줄은 「불러오지 못했습니다」 · 저장은 고친 것만 보내므로 서버 자료는 바뀌지 않음 · 2026-12-15)
+    catEdits = data; saveCatEdits(); buildCatalog();
     savedEdits = JSON.parse(JSON.stringify(catEdits));
     if(!elCatModal().hidden && !(document.activeElement && document.activeElement.closest && document.activeElement.closest("#cat-body"))) renderCatalog();
     paintUpload();
@@ -206,8 +111,8 @@
   function pullShared(){
     if(syncQ.length || syncBusy) return;
     SY.quote.get()
-      .then(function(res){ if(!syncQ.length && !syncBusy && res && res.data) { applyShared(res.data); setSync(""); sendBase(res.data); } })
-      .catch(function(){});
+      .then(function(res){ if(!syncQ.length && !syncBusy && res && res.data) { catPullFail = !(res.data.base && res.data.base.raw && res.data.base.raw.length); applyShared(res.data); setSync(""); noBaseNote(); } })
+      .catch(function(){ catPullFail = true; noBaseNote(); });
   }
   function elCatModal(){ return document.getElementById("catalog-modal"); }
   // 예전에 이 브라우저에서 고친 목록이 있으면, 그 목록으로 공유 목록을 통일할 수 있게
@@ -218,10 +123,8 @@
 
   var CATALOG = [];
   // 정상가를 과세 · 비과세로 나눠 적는 품목: [과세, 비과세]
-  var TAX_SPLIT = {
-    "사유원 새벽 해오름 산책(평일)": [70000, 50000],
-    "사유원 새벽 해오름 산책(주말)": [70000, 69000]
-  };
+  var TAX_SPLIT = {};   // DB base.tax = {상품명:[과세, 비과세]}
+
   // ===== 성인 · 학생 가격 (2026-11-20) =====
   // 품목마다 price = 성인 가격, sprice = 학생 가격(없으면 비움). 예약 상품명에 「(학생)」이 있는 품목은 그 성인 품목의 학생 가격으로 합침
   //  예) "평일 관람(학생)(09:00~18:00)" → "평일 관람(09:00~18:00)" 의 학생 가격 · "평일 관람(학생)" → "평일(관람)"
@@ -240,28 +143,20 @@
       it.price = base.sprice != null ? base.sprice : it.price; it.taxable = base.staxable; it.taxfree = base.staxfree;
     });
   }
-  // 기본 품목 목록 (2026-12-15 · 코드에서 DB 로 옮기는 중 1단계): DB(kv catalog)의 base 가 있으면 그것을, 없으면 이 코드의 목록(CODE_BASE)을 씀
-  //  base = { raw:["상품명|정상가|할인 대상 1"], goods, gtime, geach, mabang:[상품명], mbName:{}, tax:{상품명:[과세, 비과세]} } — 단체 · 운영보조 · 고객 견적 요청 화면도 같은 base 를 읽음
-  var CODE_BASE = null;
-  function codeBase(){
-    return CODE_BASE || (CODE_BASE = { raw: CATALOG_RAW.slice(), goods: Object.keys(GOODS), gtime: Object.keys(GROUP_TIME), geach: Object.keys(GROUP_EACH),
-      mabang: Object.keys(MABANG), mbName: JSON.parse(JSON.stringify(MABANG_NAME)), tax: JSON.parse(JSON.stringify(TAX_SPLIT)) });
-  }
+  // 기본 품목 목록 = DB(kv catalog)의 base 만 (2026-12-15 2단계 · 코드 안 목록은 지움)
+  //  base = { raw:["상품명|정상가|할인 대상 1"], goods, gtime, geach, mabang:[상품명], mbName:{}, tax:{상품명:[과세, 비과세]} } — 단체 · 운영보조 · 고객 견적 요청 · 구분 읽기(SY_KIND)도 같은 base 를 읽음
+  //  base 가 없으면(처음 여는 브라우저에서 아직 못 받음 · 서버에 닿지 않음) 기본 품목 없이 추가한 품목만 · 못 받았으면 「품목 목록을 불러오지 못했습니다」 (catNoBase · catPullFail)
+  var catNoBase = true, catPullFail = false;
   function useBase(b){
-    var c = codeBase(), ok = b && Array.isArray(b.raw) && b.raw.length; if(!ok) b = c;
+    var ok = !!(b && Array.isArray(b.raw) && b.raw.length); catNoBase = !ok; if(!ok) b = {};
     var set = function(arr){ var m = {}; (arr || []).forEach(function(n){ m[n] = true; }); return m; };
-    CATALOG_RAW = b.raw.slice(); GOODS = set(b.goods); GROUP_TIME = set(b.gtime); GROUP_EACH = set(b.geach); MABANG = set(b.mabang);
+    CATALOG_RAW = (b.raw || []).slice(); GOODS = set(b.goods); GROUP_TIME = set(b.gtime); GROUP_EACH = set(b.geach); MABANG = set(b.mabang);
     MABANG_NAME = b.mbName || {}; TAX_SPLIT = b.tax || {};
   }
-  // 한 번 옮기기: DB 에 base 가 아직 없으면 로그인한 사람의 화면이 이 코드의 목록을 그대로 넣음 (서버가 이미 있으면 그대로 둠 · op 'base' · api 40)
-  var baseSent = false;
-  function sendBase(data){
-    if(baseSent || !data || data.base || syncQ.length || syncBusy) return;
-    var u = null; try { u = SY.user && SY.user(); } catch(e){} if(!u || !u.emp) return;
-    baseSent = true;
-    SY.quote.post({ ops: [{ op:"base", base: codeBase() }] })
-      .then(function(res){ var b = res && res.data && res.data.base; if(!b) return; catEdits.base = b; savedEdits.base = b; saveCatEdits(); })
-      .catch(function(){ baseSent = false; });
+  var NO_BASE_MSG = "품목 목록을 불러오지 못했습니다. 인터넷 연결을 확인하고 화면을 다시 열어 주세요.";
+  function noBaseNote(){   // 못 받았으면 알림 줄에: 품목관리 = 저장 상태 줄(syncText) · 견적서 = 아래 알림 줄(status)
+    if(!(catNoBase && catPullFail)) return;
+    if(elCatModal() && !elCatModal().hidden) setSync(syncState); else status(NO_BASE_MSG, "err");
   }
   function buildCatalog(){
     useBase(catEdits.base);
@@ -2519,7 +2414,7 @@
       return (ea - eb) || (sortBy ? sortBy(a, b) : 0) || byKind(a, b);
     });
     document.getElementById("cat-body").innerHTML = items.map(catRowHTML).join("") ||
-      '<tr><td colspan="11" style="padding:18px;text-align:center;color:var(--muted)">찾는 품목이 없습니다.</td></tr>';
+      '<tr><td colspan="11" style="padding:18px;text-align:center;color:var(--muted)">' + (catNoBase && !CATALOG.some(function(it){ return !it.sys; }) ? (catPullFail ? '품목 목록을 불러오지 못했습니다.' : '품목 목록을 불러오는 중…') : '찾는 품목이 없습니다.') + '</td></tr>';
     document.getElementById("cat-count").textContent = "· " + CATALOG.filter(function(it){ return !it.sys && !it.hidden; }).length + "개";
     syncPicks();
   }

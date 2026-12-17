@@ -22,9 +22,8 @@ function opsPending(d, today=opsToday()){ return SY_TASK.pending(d, today); }
 const opsRepeatLabel = d => d.repeat==='daily' ? '매일' : d.repeat==='weekly' ? `매주 ${(d.dows||[]).slice().sort((a,b)=>((a+6)%7)-((b+6)%7)).map(i=>OPS_DOW[i]).join('·')||'(요일 없음)'}` : d.repeat==='monthly' ? `매달 ${+d.dom>=31?'말일':(d.dom||1)+'일'}` : d.repeat==='later' ? '마감 없음' : '반복 없음';
 
 // ---- 굿즈 품목 (품목관리 · 견적서 품목 목록 중 굿즈): 스마트스토어 발송 보고의 상품명 ----
-// 단체 화면과 같은 자료: 기본 품목(DB 품목 자료의 base · 없으면 견적서 코드 document/js/document.js 의 CATALOG_RAW · GOODS) + 품목관리에서 고친 것(공유 · edits · added)
+// 단체 화면과 같은 자료: 기본 품목(DB 품목 자료의 base · 2026-12-15 부터 DB 에만) + 품목관리에서 고친 것(공유 · edits · added)
 // 단체 화면이 받아 둔 것(sayuwon_quote_cat)을 바로 쓰고, 새로 받아서 바꿈
-const OPS_QUOTE_DATA = 'document/js/document.js';
 function opsGoodsFrom(qc){
   if(!qc || !qc.raw) return [];
   const ns=s=>String(s||'').replace(/\s/g,''), isG=src=>(qc.goods||[]).some(x=>ns(x)===ns(src)), out=[], seen={};
@@ -36,12 +35,9 @@ function opsGoodsFrom(qc){
 let opsGoodsCache = opsGoodsFrom(SY.readJSON('sayuwon_quote_cat', null));
 async function opsLoadGoods(){
   try{
-    const [html, shared] = await Promise.all([fetch(OPS_QUOTE_DATA+'?t='+Date.now()).then(r=>r.text()).catch(()=>''), SY.quote.get().catch(()=>null)]);
-    const B=shared && shared.data && shared.data.base; let raw, goods;   // 기본 품목: DB(품목 자료의 base · 2026-12-15)가 먼저 · 없으면 견적서 코드
-    if(B && Array.isArray(B.raw) && B.raw.length){ raw=B.raw; goods=B.goods||[]; }
-    else { const m=html.match(/var CATALOG_RAW = \[([\s\S]*?)\];/); if(!m) return opsGoodsCache;
-      raw=[...m[1].matchAll(/"([^"]+)"/g)].map(x=>x[1]);
-      const gm=html.match(/\[([^\]]*)\]\.forEach\(function\(n\)\{\s*GOODS\[n\]/); goods=gm ? [...gm[1].matchAll(/"([^"]+)"/g)].map(x=>x[1]) : []; }
+    const shared = await SY.quote.get().catch(()=>null);
+    const B=shared && shared.data && shared.data.base; if(!B || !Array.isArray(B.raw) || !B.raw.length) return opsGoodsCache;   // 기본 품목은 DB(품목 자료의 base)에만 (2026-12-15) · 못 받으면 마지막으로 받은 것
+    const raw=B.raw, goods=B.goods||[];
     const old=SY.readJSON('sayuwon_quote_cat', null)||{}, d=(shared && shared.data) || {edits:old.edits, added:old.added};
     opsGoodsCache = opsGoodsFrom({raw, goods, edits:d.edits||{}, added:d.added||[]});
   }catch(_){}
