@@ -50,25 +50,19 @@ const fixPpl = st => { if(!st || !Array.isArray(st.rows)) return st;   // 예전
     const dup=!hasAdmit(x.items) && adm.some(y=>y!==x && ((nm(x.name) && nm(y.name)===nm(x.name)) || (ph(x.phone).length>=8 && ph(y.phone)===ph(x.phone))));
     x.ppl = dup ? 0 : n; });
   return st; };
-const cellLines = td =>td ? td.innerHTML.split(/<br\s*\/?>/i).map(h=>{ const d=document.createElement('div'); d.innerHTML=h; return d.textContent.replace(/\s+/g,' ').trim(); }).filter((s,i,a)=>s!=='' || i<a.length-1) : [];
+const cellLines = td => VisitXL.lines(td);   // 전산 방문자내역 읽기 공통 = js/visitxl.js (2026-12-17 리팩토링 · 예약 현황 공유와 같이 씀)
 function parseVisitors(text){
-  const doc=new DOMParser().parseFromString(text, 'text/html'), trs=[...doc.querySelectorAll('tr')];
-  const hi=trs.findIndex(tr=>/성명/.test(tr.textContent) && /연락처/.test(tr.textContent)); if(hi<0) throw new Error('방문자내역 표(성명 · 연락처 열)를 찾지 못했습니다.');
-  const cols=[]; const sub=[...(trs[hi+1]||{children:[]}).children].map(td=>td.textContent.trim()); let si=0;
-  [...trs[hi].children].forEach(td=>{ const n=+td.getAttribute('colspan')||1, h=td.textContent.replace(/\s/g,''); if(n>1) for(let i=0;i<n;i++) cols.push(h+'·'+(sub[si++]||i)); else cols.push(h); });
-  const ix = re => cols.findIndex(c=>re.test(c));
+  const V=VisitXL.read(text), ix=V.ix;
   const C={ kind:ix(/^구분$/), date:ix(/^방문일/), name:ix(/^성명/), phone:ix(/^연락처/), at:ix(/^예약일시/), prog:ix(/^프로그램/), adult:ix(/어른/), student:ix(/학생/), pay:ix(/^결제수단/), note:ix(/^비고/) };
-  const title=(doc.querySelector('title')||{}).textContent||'', head=trs.slice(0,hi).map(t=>t.textContent).join(' ');
   const rows=[];
-  trs.slice(hi+1).forEach((tr,i)=>{ const tds=[...tr.children]; if(tds.length<cols.length-2 || !tds[C.name]) return; const name=tds[C.name].textContent.trim(); if(!name) return;
+  V.each(C.name, (tds, name, i)=>{
     const prods=cellLines(tds[C.prog]).filter(Boolean), ad=cellLines(tds[C.adult]).map(v=>+v||0), st=cellLines(tds[C.student]).map(v=>+v||0);
     const items=prods.map((p,k)=>({p, n:(ad[k]||0)+(st[k]||0)}));
     rows.push({ id:'x'+i, at:C.at>=0 ? (tds[C.at]?.textContent||'').replace(/\s+/g,' ').trim() : '', kind:tds[C.kind]?.textContent.trim()||'', date:(tds[C.date]?.textContent.match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/)||[]).slice(1).map((v,j)=>j?v.padStart(2,'0'):v).join('-'),
       name, phone:tds[C.phone]?.textContent.trim()||'', items, ppl: visitPpl(items) ?? (ad.reduce((s,v)=>s+v,0)+st.reduce((s,v)=>s+v,0)),
       pay:cellLines(tds[C.pay]).filter(Boolean).join(', '), note:C.note>=0 ? tds[C.note].innerHTML.replace(/<\/p>|<br\s*\/?>/gi,' / ').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').replace(/(\s*\/\s*)+$/,'').trim() : '' });   // 비고: 문단은 ' / '로
   });
-  const dm=(title+' '+head).match(/(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/);
-  const date = dm ? `${dm[1]}-${dm[2].padStart(2,'0')}-${dm[3].padStart(2,'0')}` : (rows.find(r=>r.date)||{}).date || '';
+  const date = V.date || (rows.find(r=>r.date)||{}).date || '';
   return fixPpl({ date, rows });
 }
 // 같은 날 엑셀을 다시 넣을 때 (2026-11-20 · 성명 기준): 예약이 늘거나 취소돼서 새로 받은 엑셀
