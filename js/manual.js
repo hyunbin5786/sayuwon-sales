@@ -1,3 +1,5 @@
+// !! 자동으로 합친 파일 — 직접 고치지 마세요. 소스는 js/manual/*.js, 고친 뒤 tools/build.ps1 실행 (어느 조각에 무엇이 있는지: docs/코드-지도.md 3절) !!
+// ▣ js/manual/01-base.js — 고객 응대 매뉴얼(manual.html)의 바탕: 맨 위 설명(저장 모양) · 장(목차 CH · PARTS) · 서버(받기 · 저장 · 지우기 · 고친 이력)
 // ===== 고객 응대 매뉴얼 (2026-11-24 · manual.html) =====
 // 노션 「고객응대(주로 전화)」를 이 시스템으로 옮김. 내용은 서버 DB manual 표 (cloudflare/worker.js manualList · manualSave · manualDel · manualFilePut · manualFileGet)
 // 한 줄(row) = {id, kind, cat, title, start, end, ord, data:{…}}  kind:
@@ -60,6 +62,7 @@
   const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
   const withHist = (old, next) => { const {hist, ...od}=old.data||{}; const h=[...(hist||[]), {at:new Date().toISOString(), by:user.name||'', title:old.title, cat:old.cat, start:old.start, end:old.end, data:od}].slice(-30); return {...next, data:{...next.data, hist:h}}; };
 
+// ▣ js/manual/02-render.js — 기간 · 글 그리기(작은 마크다운 md) · 화면 그리기(장 · 상품 · 자주 묻는 질문)
   // ---------- 기간 ----------
   const phase = r => { const t=today(); return r.end && r.end<t ? 'past' : r.start && r.start>t ? 'soon' : 'live'; };
   const md2 = d => d ? `${+d.slice(5,7)}/${+d.slice(8)}` : '';
@@ -157,6 +160,7 @@
   const emptyHTML = () => `<div class="mn-empty"><p><b>아직 매뉴얼 내용이 없습니다.</b></p><p class="hint">노션에서 옮긴 파일(<code>manual-import.json</code>)을 불러오면 1~10장 · 상품 · FAQ · 내부 절차가 한 번에 들어갑니다.</p>`
     + `<p><label class="btn primary">매뉴얼 파일 불러오기<input type="file" id="impFile" accept=".json" hidden></label></p><p class="hint">또는 왼쪽 장을 골라 「＋ 글 더하기」로 직접 적을 수 있습니다.</p></div>`;
 
+// ▣ js/manual/03-edit.js — 자세히 보기(오른쪽 옆) · 고치기 창 · 보이는 대로 고치는 편집기
   // ---------- 자세히 보기 (오른쪽 옆) ----------
   let peekId='';
   function peek(id){ const r=rows.find(x=>x.id===id); if(!r){ closePeek(); return; } peekId=id; const d=r.data||{}, P=$('#peek');
@@ -322,6 +326,7 @@
     return out.join('\n\n').replace(/\n{3,}/g,'\n\n').trim();
   }
 
+// ▣ js/manual/04-search.js — 찾기(조사 떼기 · 비슷한 말 SYN · 점수)
   // ---------- 찾기 ----------
   // 비슷한 말: 한 묶음 안의 말은 서로 같게 봄 (자주 묻는 것 위주 · 늘려 가면 됨)
   const SYN = [
@@ -415,6 +420,7 @@
     view = partOf(r.kind==='faq' ? 'faq' : r.cat) || 'home'; if(phase(r)==='past') showPast=true; if(r.kind==='faq') faqCat='';
     paint(); const el=document.getElementById('r-'+id); if(el){ if(el.tagName==='DETAILS') el.open=true; el.scrollIntoView({block:'center'}); el.style.outline='3px solid var(--yellow-82)'; setTimeout(()=>el.style.outline='',2200); } }
 
+// ▣ js/manual/05-notice.js — 안내문 · 반영 제안 · Claude Code 에 맡길 묶음 내려받기 · 불러오기(노션 옮긴 파일 · 정리 결과)
   // ---------- 안내문 · 반영 제안 ----------
   const fileIcon = m => /^image/.test(m) ? '🖼' : /pdf/.test(m) ? '📄' : /word/.test(m) ? '📝' : '📃';
   function noticeHTML(){
@@ -533,6 +539,7 @@
     toast('사유원 매뉴얼 파일 모양이 아닙니다.');
   }
 
+// ▣ js/manual/06-events.js — 이벤트(누르기 · 입력) · 처음 불러오기 · SY_MANUAL
   // ---------- 이벤트 ----------
   document.addEventListener('click', async e=>{
     const t=e.target.closest('#ccOut,[data-go],[data-pcat],[data-fcat],[data-peek],[data-close],[data-edit],[data-add],[data-del],[data-fclose],#fSave,[data-goto],[data-file],#ntSave,[data-nself],[data-nselff],[data-nhold],[data-papply],[data-phold],[data-padd],[data-hview],[data-hback]'); if(!t) return;
