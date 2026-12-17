@@ -13,11 +13,9 @@ main.st-main > .panel{margin-bottom:14px}
 .ed-h{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
 .ed-h b{font:600 var(--fs-17) var(--serif);color:var(--pine)}
 .ed-h .sp{flex:1}
-.ed-hd{display:inline-flex;align-items:center;gap:12px;flex-wrap:wrap}
-.ed-totl{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-12-5);color:var(--muted)}
-.ed-tot{width:64px;height:28px;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-6);padding:0 7px;text-align:right;font:700 var(--fs-13) var(--sans);color:var(--pine);background:var(--white)}
-.ed-tot.man{background:var(--fill)}
-.ed-totl .ed-sum{font:700 var(--fs-13) var(--sans);color:var(--pine)}
+.ed-sumrow td{border-bottom:0;border-top:1px solid var(--line);padding-top:6px}
+.ed-sumrow td:first-child{font-weight:700;color:var(--pine);padding:11px 4px 0 8px}
+.ed-t input.ed-tot{font-weight:700;color:var(--pine)}
 .ed-t{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
 @media (max-width:700px){ .ed-t{min-width:620px} }   /* 휴대폰: 표만 카드 안에서 옆으로 (2026-12-18) */
 .ed-t th{font-size:var(--fs-11-5);color:var(--muted);font-weight:500;text-align:left;padding:4px 4px;border-bottom:1px solid var(--line)}

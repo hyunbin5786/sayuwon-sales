@@ -276,8 +276,9 @@
   const totOf = d => hVal(d,'home')+hVal(d,'naver');
   window.syStatusTot = totOf;   // 전 화면 자동 점검(tools/smoke-list.json)이 합계 셈을 확인하는 곳
   const hTip = (d,k) => hMan(d,k) ? `직접 고친 ${HD[k][1]} · 비우면 자동(${hAuto(d,k)}명)` : `${HD[k][1]} · 직접 고칠 수 있음`;
-  const hInput = (d,di,k) => `<input class="ed-tot${hMan(d,k)?' man':''}" inputmode="numeric" data-hd="${di}|${k}" value="${hVal(d,k)}" placeholder="${hAuto(d,k)}" title="${hTip(d,k)}">`;
-  const hPaint = (box,d) => { box.querySelectorAll('[data-hd]').forEach(i=>{ const k=i.dataset.hd.split('|')[1]; i.placeholder=hAuto(d,k); i.title=hTip(d,k); i.classList.toggle('man', hMan(d,k)); if(!hMan(d,k) && document.activeElement!==i) i.value=hAuto(d,k); }); const sm=box.querySelector('.ed-sum'); if(sm) sm.textContent=totOf(d); };   // 직접 고친 칸은 그대로 · 합계는 늘 다시
+  //  → 같은 날 자리를 옮김 (운영팀 「합계는 표 아래 · 홈페이지 열 아래 홈페이지 합계 · 네이버 열 아래 네이버 합계 · 인원 총 인원은 자동 · 네이버는 노랑 홈페이지는 흰색 (위 표와 같게)」): 표 맨 아래 「합계」 줄
+  const hInput = (d,di,k) => `<input class="n ed-tot${k==='naver'?' nv':''}" inputmode="numeric" data-hd="${di}|${k}" value="${hVal(d,k)}" placeholder="${hAuto(d,k)}" title="${hTip(d,k)}">`;
+  const hPaint = (box,d) => { box.querySelectorAll('[data-hd]').forEach(i=>{ const k=i.dataset.hd.split('|')[1]; i.placeholder=hAuto(d,k); i.title=hTip(d,k); if(!hMan(d,k) && document.activeElement!==i) i.value=hAuto(d,k); }); const sm=box.querySelector('.ed-sum'); if(sm) sm.textContent=`${totOf(d)}명`; };   // 직접 고친 칸은 그대로 · 합계는 늘 다시
   function shotHTML(){
     const days=st.days, range = days.length ? (days.length===1 ? dLong(days[0].date) : `${dLong(days[0].date)} – ${dLong(days[days.length-1].date).replace(/^\d{4}\.\s*/,'')}`) : '';
     return `<div class="sh-wrap"><div class="sh-title">${esc(st.title)}</div><div class="sh-range">${esc(range)}</div>`
@@ -299,13 +300,13 @@
       + (v.check||[]).map(c=>`<span class="warn">⚠ ${esc(c)}</span>`).join('') + `</p>`; };
   function editHTML(){
     return st.days.map((d,di)=>{
-      return `<div class="ed-day" data-di="${di}"><div class="ed-h"><b>${esc(dLab(d.date))}</b><span class="ed-hd"><label class="ed-totl">홈페이지 ${hInput(d,di,'home')}</label><label class="ed-totl">네이버 ${hInput(d,di,'naver')}</label><span class="ed-totl">합계 <b class="ed-sum">${totOf(d)}</b>명</span></span>${(()=>{ const A=d.askRows||[], p=A.filter(a=>(d.ask||{})[a.k]==null).length;   // 인원 확인 (2026-12-17 · 누르면 묻는 창 · 답을 바꿀 때)
+      return `<div class="ed-day" data-di="${di}"><div class="ed-h"><b>${esc(dLab(d.date))}</b>${(()=>{ const A=d.askRows||[], p=A.filter(a=>(d.ask||{})[a.k]==null).length;   // 인원 확인 (2026-12-17 · 누르면 묻는 창 · 답을 바꿀 때)
           return A.length ? `<button type="button" class="tag vx-tag${p?' warn':''}" data-askday="${di}" title="0명으로 셀 예약 — 눌러서 인원에 넣을지 고르기">${p ? `⚠ 인원 확인 ${p}건` : `인원 확인 ${A.length}건 · 넣기 ${A.filter(a=>d.ask[a.k]===true).length}`}</button>` : ''; })()}<span class="sp"></span><button type="button" class="btn sm" data-addrow="${di}">＋ 줄 추가</button><button type="button" class="btn sm" data-delday="${di}">이 날짜 빼기</button></div>`
         + naverSum(d.date)
         + ((d.miss||[]).length ? `<p class="nv-sum"><span class="warn">⚠ 품목관리에 없는 상품 ${d.miss.length}개: ${d.miss.map(esc).join(' · ')}</span></p>` : '')
         + `<table class="ed-t"><thead><tr><th>구분</th><th>홈페이지</th><th>네이버</th><th>인원</th><th>단체 예약 포함 (한 줄에 하나)</th><th></th></tr></thead><tbody>`
         + d.rows.map((r,ri)=>`<tr><td><input data-f="${di}|${ri}|cat" data-ime="ko" value="${esc(r.cat)}"></td><td><input class="n" inputmode="numeric" data-f="${di}|${ri}|home" value="${+r.home||0}"></td><td><input class="n nv" inputmode="numeric" data-f="${di}|${ri}|naver" value="${+r.naver||0}"></td><td class="tot">${(+r.home||0)+(+r.naver||0)}명</td><td><textarea data-f="${di}|${ri}|groups" data-ime="ko" rows="1">${esc(r.groups||'')}</textarea></td><td><button type="button" class="ed-x" data-delrow="${di}|${ri}" title="이 줄 빼기">×</button></td></tr>`).join('')
-        + `</tbody></table></div>`; }).join('');
+        + `</tbody><tfoot><tr class="ed-sumrow"><td>합계</td><td>${hInput(d,di,'home')}</td><td>${hInput(d,di,'naver')}</td><td class="tot ed-sum">${totOf(d)}명</td><td></td><td></td></tr></tfoot></table></div>`; }).join('');
   }
   function paintShot(){ $('#stPrev').innerHTML=shotHTML(); requestAnimationFrame(fitPrev); }
   // 미리보기는 스크롤 없이 한눈에 (2026-11-19): 오른쪽 칸 너비 · 화면 높이(고정 헤더 · 버튼 줄 빼고)에 맞춰 통째로 줄임
