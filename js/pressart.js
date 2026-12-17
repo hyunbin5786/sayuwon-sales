@@ -148,7 +148,11 @@
   // 저장 · 등록 (2026-12-16 운영팀 「등록이 오래 걸린다」 · 빠르게): 예전 = 새 기자 만들기 → 기자들 arts 저장 → 찾아 둔 기사 표시 → 기자 · 기사 전체 다시 받기(차례로 4번 + 바뀜 알림으로 전체를 두세 번 더)
   //  지금 = 새 기자 · 고칠 기자를 pressSave 한 번에 + 찾아 둔 기사 표시도 그 안에(news · api 49) → 창을 닫고 받은 것으로 바로 다시 그림 · 전체 다시 받기는 바뀜 알림으로 뒤에서 한 번
   //  예전 서버(news 를 모름 · 답에 news 가 없음)면 pressNewsSet 을 따로 한 번 · 저장되는 자료는 예전과 같음(새 기자 list 「새 기사」 · 수정일 upd = 서버가 오늘 · 기사 상태 등록)
-  $('#eSave').onclick=()=>{ if(cur && jPick==='del' && jPick0!=='del') discard(cur); else judge(cur && !cur.add && SY_PRESS.IMPS.includes(jPick) ? jPick : '', $('#eSave')); };   // 판단 창 · 「＋ 기사 추가」 창 모두 (2026-12-17 판단 창에도)
+  $('#eSave').onclick=()=>{ if(cur && !cur.add){   // 판단 창: 상 · 중 · 하 · 삭제를 골라야 저장 · 상 · 중 · 하는 기자가 있어야 저장 (2026-12-17 운영팀)
+      if(!jPick){ toast('상 · 중 · 하 · 삭제 가운데 하나를 골라 주세요.'); return; }
+      const nw=F.querySelector('.pn-new'), pend=nw && !nw.hidden && !!(F.querySelector('.pn-nn').value.trim() || F.querySelector('.pn-nm').value.trim());
+      if(jPick!=='del' && !eWho.length && !pend){ toast('기자를 골라 주세요.'); return; } }
+    if(cur && jPick==='del' && jPick0!=='del') discard(cur); else judge(cur && !cur.add && SY_PRESS.IMPS.includes(jPick) ? jPick : '', $('#eSave')); };   // 판단 창 · 「＋ 기사 추가」 창 모두 (2026-12-17 판단 창에도)
   $('#eJudge').addEventListener('click', e=>{ const b=e.target.closest('[data-imp]'); if(!b || !cur) return; jPick = jPick===b.dataset.imp ? '' : b.dataset.imp; judgePaint(); eDirty(); });   // 누르면 고름(초록) · 다시 누르면 풂 — 「저장」 때 저장 (2026-12-17 운영팀)
   async function judge(imp, B){ const a=cur; if(!a || B.disabled) return;
     if(eReg || a.add){ const nw=F.querySelector('.pn-new'); if(!eWho.length && nw && !nw.hidden && (F.querySelector('.pn-nn').value.trim() || F.querySelector('.pn-nm').value.trim())) addNew();   // 새 기자 칸을 채우고 「더하기」 없이 「등록」 · 「추가」 → 그대로 더함
