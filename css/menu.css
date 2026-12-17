@@ -650,3 +650,13 @@ header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 �
 .sy-spin{display:inline-block;width:32px;height:32px;border:3px solid var(--line);border-top-color:var(--pine);border-radius:var(--r-circle);animation:sy-spin .8s linear infinite;box-sizing:border-box}
 @keyframes sy-spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.sy-spin{animation-duration:2.4s}}
+
+/* ── 세그먼트 컨트롤 (2026-12-17 · 운영팀 「원문 보기 · 읽기 화면을 버튼이 아니라 세그먼트 컨트롤로」 · 처음 쓴 곳: 사유원 기사 판단 창 「읽기 화면 | 원본」)
+   둘 ~ 넷 가운데 하나를 고르는 붙은 단추 묶음 — 고른 칸만 흰 바탕 · 진한 글자.
+   만드는 법: <div class="sy-seg" role="group" aria-label="무엇"><button type="button" aria-pressed="true">하나</button><button type="button" aria-pressed="false">둘</button></div>
+   고르면 화면 JS 가 aria-pressed 만 바꾼다(모양은 이 묶음 한 곳) · 높이 = 작은 단추(btn sm 28) · 화면 CSS 에는 자리만 */
+.sy-seg{display:inline-flex;align-items:stretch;gap:2px;height:var(--btn-sm-h);padding:2px;box-sizing:border-box;background:var(--card-2);border:1px solid var(--line);border-radius:var(--btn-r);flex:none}
+.sy-seg > button{border:0;background:transparent;color:var(--muted);font:var(--fs-12) var(--sans);padding:0 10px;border-radius:var(--r-6);cursor:pointer;white-space:nowrap}
+.sy-seg > button:hover{color:var(--ink)}
+.sy-seg > button[aria-pressed="true"]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:var(--shadow-1);cursor:default}
+.sy-seg > button:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
