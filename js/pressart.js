@@ -51,7 +51,7 @@
   // ---------- 기사 고치기 창 (줄을 누르면 · 2026-12-08 · 2026-12-09 기자 칸) ----------
   //  기자 칸 = 기자 리스트(press.html)와 이어짐: 기자를 찾아 고르면(또는 새 기자로) 저장할 때 그 기자의 사유원 기사 목록(arts)에 이 기사가 들어가고 · 「빼기」 하면 그 기자의 목록에서 빠짐
   //  eWho = 저장하면 이 기사가 달려 있을 기자들 [{id, name, media}] (새 기자는 id 없이 · 저장할 때 리스트에 만들어짐)
-  const M=$('#editModal'), F=$('#eForm'); let cur=null, orig='', eWho=[], eReg=false;   // eReg = 「등록하기」로 연 창 (2026-12-15)
+  const M=$('#editModal'), F=$('#eForm'); let cur=null, orig='', eWho=[], eReg=false, jPick='', jPick0='';   // jPick = 판단 창에서 고른 판단(상 · 중 · 하 · del) — 「저장」을 눌러야 저장 (2026-12-17 운영팀)   // eReg = 「등록하기」로 연 창 (2026-12-15)
   const artsOf = r => { let a=[]; try{ a=JSON.parse(r.arts||'[]'); }catch(_){ a=[]; } return (Array.isArray(a)?a:[]).filter(x=>x && /^https?:\/\//.test(String(x.u||''))); };
   // 새 기자 칸 (2026-12-09): 이름 · 매체 · 휴대폰 · 이메일 + 매체 구분 · 직위 · 기사 구분 · 메모 — 매체 구분은 리스트에서 같은 매체의 기자가 가진 값(가장 많은 것)으로 저절로 채움(손으로 고치면 그대로 둠)
   const BEATS = SY_PRESS.BEATS, catOf = media => SY_PRESS.catOf(rows, media);   // 기사 구분 목록 · 매체 구분 짐작 = js/presslib.js 한 곳 (2026-12-15)
@@ -77,26 +77,31 @@
   function whoPaint(q){ $('#eWho').innerHTML=whoHTML(); { const qq=q==null ? F.querySelector('.pn-q').value : q; F.querySelector('.pn-opts').innerHTML=optsHTML(reps(qq), String(qq||'').trim()); } F.querySelector('.pn-new').hidden=true; const s=$('#e_st'); if(s) s.closest('.pr-f').hidden=eWho.length>0; }
   const eVal = () => ({u:$('#e_u').value.trim(), t:$('#e_t').value.trim(), m:$('#e_m').value.trim(), d:$('#e_d').value||'', st:$('#e_st') ? $('#e_st').value : 'new'});
   const eKey = () => { const v=eVal(); return JSON.stringify([v.u, v.t, v.m, v.d, v.st, eWho.map(w=>w.id||JSON.stringify(w))]); };
-  const eDirty = () => $('#eSave').classList.toggle('dirty', !!cur && eKey()!==orig);
+  const eDirty = () => $('#eSave').classList.toggle('dirty', !!cur && (eKey()!==orig || jPick!==jPick0));
   // 판단 추천 (2026-12-17 운영팀 「사람들이 입력한 상중하를 보고 상 · 중 · 하 · 삭제 중 하나를 추천 · 단추에 윤곽선」)
   //   이미 판단한 기사(상 · 중 · 하 = 판단한 기사 · 삭제 = 지운 기사) 가운데 이 기사와 닮은 것을 찾아 그 판단으로 표를 모음
   //   닮음 = 제목 글자 두 개씩 묶음이 겹치는 정도(0~1) × 0.6 + 같은 매체 0.3 + 같은 기자 0.1 · 0.15 넘는 것 중 닮은 순 7개 · 닮음만큼 표 · 가장 많은 판단(표 합이 0.4 넘을 때만 · 판단한 기사가 5개 넘을 때만)
   const bg = t => { const x=String(t||'').toLowerCase().replace(/[^0-9a-z가-힣]/g,''), S=new Set(); for(let i=0;i<x.length-1;i++) S.add(x.slice(i,i+2)); return S; };
+  let rcNow=null;
+  const IMPL = v => v==='del' ? '삭제' : v;
+  function judgePaint(){ const rc=rcNow && rcNow.v;
+    $('#eJudge').innerHTML=SY_PRESS.IMPS.concat(['del']).map(v=>{ const on=jPick===v, r=rc===v;
+      return `<button type="button" class="btn${on ? ' primary' : ''}${r ? ' pa-rec' : ''}" data-imp="${v}" aria-pressed="${on}"${r ? ` title="추천 · 비슷한 기사 ${rcNow.n}건 가운데 ${rcNow.k}건이 「${IMPL(v)}」"` : ''}>${IMPL(v)}</button>`; }).join(''); }
   function recOf(a){
     const L=arts.filter(x=>x.st==='on' && x.imp && x.u!==a.u).map(x=>({t:x.t, m:x.m, by:x.by, v:x.imp}));
     const I=news && news.imps || {}; (news && Array.isArray(news.items) ? news.items : []).forEach(x=>{ if(x.u!==a.u && (x.st==='del' || I[x.u]==='del')) L.push({t:x.t, m:x.m, by:x.by, v:'del'}); });
-    if(L.length<5) return '';
+    if(L.length<5) return null;
     const A=bg(a.t), mm=SY_PRESS.mNorm ? SY_PRESS.mNorm(a.m) : a.m;
     const sc=L.map(x=>{ const B=bg(x.t); let n=0; A.forEach(k=>{ if(B.has(k)) n++; }); const j=A.size && B.size ? n/(A.size+B.size-n) : 0;
       return {v:x.v, s:j*0.6 + (a.m && (SY_PRESS.mNorm ? SY_PRESS.mNorm(x.m) : x.m)===mm ? 0.3 : 0) + (a.by && x.by===a.by ? 0.1 : 0)}; }).filter(x=>x.s>0.15).sort((p,q)=>q.s-p.s).slice(0,7);
     const V={}; sc.forEach(x=>{ V[x.v]=(V[x.v]||0)+x.s; }); const best=Object.keys(V).sort((p,q)=>V[q]-V[p])[0];
-    return best && V[best]>0.4 ? best : '';
+    return best && V[best]>0.4 ? {v:best, n:sc.length, k:sc.filter(x=>x.v===best).length} : null;
   }
   function openEdit(u, reg){ const a=u==null ? {u:'', t:'', m:'', d:SY.ymd(new Date()), s:'', st:'new', who:[], by:'', add:1} : arts.find(x=>x.u===u); if(!a) return; cur=a; eWho=a.who.map(w=>({...w})); eReg=!a.add;   // u 없이 = 「＋ 기사 추가」 (2026-12-15) · 그 밖은 늘 판단 창 (2026-12-16)
-    $('#eTitle').textContent=a.add ? '기사 추가' : '기사 판단'; $('#eSave').textContent='추가';
-    M.querySelector('.pr-win').classList.toggle('pa-jwin', !a.add); $('#eJudge').hidden=!!a.add; $('#eAddBtns').hidden=!a.add; $('#eView').hidden=!!a.add;
-    const rc = a.add || a.st==='on' ? '' : recOf(a), rcT = ' title="추천 — 비슷한 기사(제목 · 매체 · 기자)를 사람들이 어떻게 판단했는지 보고 고름"';   // 판단전 기사에만 추천 윤곽선 (2026-12-17 운영팀)
-    $('#eJudge').innerHTML=SY_PRESS.IMPS.map(v=>`<button type="button" class="btn${a.st==='on' && a.imp===v ? ' primary' : ''}${rc===v ? ' pa-rec' : ''}" data-imp="${v}" aria-pressed="${a.st==='on' && a.imp===v}"${rc===v ? rcT : ''}>${v}</button>`).join('')+`<button type="button" class="btn${rc==='del' ? ' pa-rec' : ''}" data-imp="del"${rc==='del' ? rcT : ''}>삭제</button>`;
+    $('#eTitle').textContent=a.add ? '기사 추가' : '기사 판단'; $('#eSave').textContent=a.add ? '추가' : '저장';
+    M.querySelector('.pr-win').classList.toggle('pa-jwin', !a.add); $('#eJudge').hidden=!!a.add; $('#eAddBtns').hidden=false; $('#eView').hidden=!!a.add;
+    jPick=jPick0=a.add ? '' : (a.imp||''); rcNow = a.add || a.st==='on' ? null : recOf(a);   // 판단전 기사에만 추천 윤곽선 (2026-12-17 운영팀)
+    judgePaint();
     if(!a.add){ $('#eHost').textContent=a.m||a.u; readArt(a); }
     F.innerHTML=`<div class="pr-form">`
       + `<label class="pr-f pr-f-memo"><span>제목</span><input id="e_t" value="${esc(a.t)}" data-ime="ko" autocomplete="off"></label>`
@@ -143,8 +148,8 @@
   // 저장 · 등록 (2026-12-16 운영팀 「등록이 오래 걸린다」 · 빠르게): 예전 = 새 기자 만들기 → 기자들 arts 저장 → 찾아 둔 기사 표시 → 기자 · 기사 전체 다시 받기(차례로 4번 + 바뀜 알림으로 전체를 두세 번 더)
   //  지금 = 새 기자 · 고칠 기자를 pressSave 한 번에 + 찾아 둔 기사 표시도 그 안에(news · api 49) → 창을 닫고 받은 것으로 바로 다시 그림 · 전체 다시 받기는 바뀜 알림으로 뒤에서 한 번
   //  예전 서버(news 를 모름 · 답에 news 가 없음)면 pressNewsSet 을 따로 한 번 · 저장되는 자료는 예전과 같음(새 기자 list 「새 기사」 · 수정일 upd = 서버가 오늘 · 기사 상태 등록)
-  $('#eSave').onclick=()=>judge('', $('#eSave'));   // 「＋ 기사 추가」 창만
-  $('#eJudge').addEventListener('click', e=>{ const b=e.target.closest('[data-imp]'); if(!b || !cur) return; if(b.dataset.imp==='del') discard(cur); else judge(b.dataset.imp, b); });
+  $('#eSave').onclick=()=>{ if(cur && jPick==='del' && jPick0!=='del') discard(cur); else judge(cur && !cur.add && SY_PRESS.IMPS.includes(jPick) ? jPick : '', $('#eSave')); };   // 판단 창 · 「＋ 기사 추가」 창 모두 (2026-12-17 판단 창에도)
+  $('#eJudge').addEventListener('click', e=>{ const b=e.target.closest('[data-imp]'); if(!b || !cur) return; jPick = jPick===b.dataset.imp ? '' : b.dataset.imp; judgePaint(); eDirty(); });   // 누르면 고름(초록) · 다시 누르면 풂 — 「저장」 때 저장 (2026-12-17 운영팀)
   async function judge(imp, B){ const a=cur; if(!a || B.disabled) return;
     if(eReg || a.add){ const nw=F.querySelector('.pn-new'); if(!eWho.length && nw && !nw.hidden && (F.querySelector('.pn-nn').value.trim() || F.querySelector('.pn-nm').value.trim())) addNew();   // 새 기자 칸을 채우고 「더하기」 없이 「등록」 · 「추가」 → 그대로 더함
       if(eReg && !eWho.length){ toast('기자를 골라 주세요 — 상 · 중 · 하로 정하면 그 기자가 기자 리스트에 들어갑니다.'); return; } }
@@ -185,13 +190,17 @@
   // 왼쪽 기사 (2026-12-16 운영팀 「한 번에 보는 게 가장 좋다」): 기사 사이트들이 남의 화면 안에 띄우기(iframe 주소)를 거부해서(「연결을 거부했습니다」) 서버가 기사 쪽을 받아 와(pressRead · api 51 · 저장 안 함) 이 안에(srcdoc) 보임
   //  스크립트는 돌지 않음(sandbox) · 기사 안 링크는 새 창 · 못 받으면(구글 뉴스 주소인데 원문을 못 찾음 · 사이트가 막음 · 예전 서버) 그 자리에 ↗ 단추 · 받은 것은 이 탭에서만 잠깐 기억(같은 기사를 다시 열 때 바로)
   const RD=new Map(); let rdTok=0;
-  async function readArt(a){ const f=$('#eFrame'), msg=$('#eMsg'), tok=++rdTok, go=(u,cp)=>{ $('#eOpen').innerHTML=(cp ? '<span class="pa-vnote">원문을 보려면 바로가기 버튼을 누르세요</span>' : '')+SY.openIcon('target="_blank" rel="noopener noreferrer"', {href:u, label:'새 창으로 열기', sm:1}); };
-    const show=(html, u, cp)=>{ if(tok!==rdTok) return; go(u||a.u, html && cp);   // cp = 네이버 뉴스에 실린 사본을 보임(사이트가 서버를 막을 때 · api 59) → ↗ 옆에 원문 안내 (2026-12-17 운영팀이 넣으라고 한 글)
+  // 읽기 화면 · 원본 (2026-12-17 운영팀 「기본은 리더 모드 · 원본도 볼 수 있게 — 리더 모드에서 기자 이름이 안 보이는 경우가 있어」): ↗ 옆 「원본 보기」 ↔ 「읽기 화면」 · 원본 = 서버 raw:1 (api 64) · 창을 열 때마다 읽기 화면부터
+  let rdRaw=false;
+  async function readArt(a, raw){ rdRaw=!!raw; const f=$('#eFrame'), msg=$('#eMsg'), tok=++rdTok, ck=(raw ? 'raw:' : '')+a.u;
+    const go=(u,cp,rd)=>{ $('#eOpen').innerHTML=(cp ? '<span class="pa-vnote">원문을 보려면 바로가기 버튼을 누르세요</span>' : '')+(rd || raw ? `<button type="button" class="btn sm" id="eRaw" aria-pressed="${!!raw}">${raw ? '읽기 화면' : '원본 보기'}</button>` : '')+SY.openIcon('target="_blank" rel="noopener noreferrer"', {href:u, label:'새 창으로 열기', sm:1}); };
+    const show=(html, u, cp, rd)=>{ if(tok!==rdTok) return; go(u||a.u, html && cp, html && rd);   // cp = 네이버 뉴스에 실린 사본을 보임(사이트가 서버를 막을 때 · api 59) → ↗ 옆에 원문 안내 (2026-12-17 운영팀이 넣으라고 한 글)
     if(html){ msg.hidden=true; f.hidden=false; f.srcdoc=html; } else { f.hidden=true; f.removeAttribute('srcdoc'); msg.hidden=false; msg.innerHTML=`<p>이 기사는 여기서 볼 수 없습니다.</p>${SY.openIcon('target="_blank" rel="noopener noreferrer"', {href:u||a.u, label:'새 창으로 열기'})}`; } };
-    go(a.u); if(RD.has(a.u)){ const r=RD.get(a.u); show(r.html, r.u, r.cp); return; }
+    go(a.u); if(RD.has(ck)){ const r=RD.get(ck); show(r.html, r.u, r.cp, r.rd); return; }
     f.hidden=true; f.removeAttribute('srcdoc'); msg.hidden=false; msg.innerHTML='<span class="sy-spin" role="status" aria-label="기사를 불러오는 중"></span>';   // 스켈레톤 대신 스피너 (2026-12-17 운영팀)
-    try{ const j=await SY.call({action:'pressRead', u:a.u, t:a.t, m:a.m}); const r={html:String(j.html||''), u:String(j.u||a.u), cp:j.copy==='naver'}; RD.set(a.u, r); if(RD.size>20) RD.delete(RD.keys().next().value); show(r.html, r.u, r.cp); }
+    try{ const j=await SY.call({action:'pressRead', u:a.u, t:a.t, m:a.m, ...(raw ? {raw:1} : {})}); const r={html:String(j.html||''), u:String(j.u||a.u), cp:j.copy==='naver', rd:!!j.reader}; RD.set(ck, r); if(RD.size>20) RD.delete(RD.keys().next().value); show(r.html, r.u, r.cp, r.rd); }
     catch(e){ show('', a.u); } }
+  $('#eOpen').addEventListener('click', e=>{ if(e.target.closest('#eRaw') && cur) readArt(cur, !rdRaw); });
   function pick0(u){ sel=u; try{ sessionStorage.setItem('sy_pa_sel', u); }catch(_){} render(); openEdit(u); }   // 줄을 누르면 판단 창 (2026-12-16 · 예전 오른쪽 창 sy_art · 줄의 ↗ 는 없앰)
   // 삭제 = 예전 폐기 · 기자가 달린 기사는 기자 줄의 기사 목록은 그대로 두고 판단만 del(목록에서 빠짐 · api 50)
   function discard(a){ if(!a || a.add) return; const cid=a.id||a.cid||'';
