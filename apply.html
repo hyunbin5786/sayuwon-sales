@@ -9,9 +9,9 @@
      → 서버 grpApplyAdd 가 신청서(「단체신청」)와 단체 예약(예약상담)을 함께 만듦 (id 만 돌려줌) · 직원은 첫 화면 「고객 요청사안」 → 그 예약 · 단체 화면 「고객 신청서」 단추 · 화면 JS = js/apply.js
      PC(폭 900 부터) = 왼쪽 입력 · 품목 표 + 오른쪽 선택 요약 · 휴대폰 = 한 줄 카드 + 아래 고정 줄(예상 금액 · 신청 보내기) -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261218s">
-<link rel="stylesheet" href="css/menu.css?v=20261218s">
-<link rel="stylesheet" href="css/apply.css?v=20261218s">
+<link rel="stylesheet" href="css/tokens.css?v=20261218r">
+<link rel="stylesheet" href="css/menu.css?v=20261218r">
+<link rel="stylesheet" href="css/apply.css?v=20261218r">
 </head>
 <body class="ap-body">
 <div class="ap-hd"><span class="ap-brand">사유원</span><span class="ap-crumb">단체예약 신청</span></div>
@@ -19,7 +19,7 @@
   <div class="ap-wrap" id="apWrap">
   <form id="apForm" novalidate>
     <h1 class="ap-title">단체예약 신청</h1>
-    <div class="ap-notice">사유원을 찾아 주셔서 감사합니다. 예약 상담을 도와드리기 위해 아래 내용을 여쭙고 있어요.<br>아직 정해지지 않은 일정이나 인원은 지금 예상하시는 대로 편하게 적어 주세요. 나중에 바뀌어도 괜찮습니다.<br>궁금하신 점이나 바뀐 내용이 생기면 언제든 예약 담당자나 사유원 대표전화(<a href="tel:054-383-1278">054-383-1278</a>)로 편하게 연락 주세요.</div>
+    <div class="ap-notice">방문 인원 · 일정 등은 바뀔 수 있다는 것을 알고 있습니다. 다만 신청을 위해 필요한 내용이니, 지금 상황에서 예상되는 내용을 적어 주세요.<br>신청 이후 바뀌는 내용이 생기면 예약 담당자 또는 사유원 대표전화(<a href="tel:054-383-1278">054-383-1278</a>)로 연락해 주세요.</div>
 
     <section class="ap-card">
       <h2>예약 정보</h2>
@@ -27,14 +27,14 @@
         <div class="ap-f"><div class="ap-lab"><label for="aOrg">단체명 <b class="ap-req">*</b></label></div><input id="aOrg" type="text" maxlength="60" autocomplete="organization"></div>
         <div class="ap-f"><div class="ap-lab"><label for="aName">담당자 성함 <b class="ap-req">*</b></label></div><input id="aName" type="text" maxlength="30" autocomplete="name"></div>
         <div class="ap-f"><div class="ap-lab"><label for="aPhone">연락처 <b class="ap-req">*</b></label></div><input id="aPhone" type="tel" data-tel maxlength="14" autocomplete="tel" placeholder="010-0000-0000"></div>
-        <div class="ap-f"><div class="ap-lab"><label for="aEmail">이메일 <b class="ap-req">*</b></label><button type="button" class="sy-help" id="hEmail" aria-label="이메일을 받는 까닭">?</button></div><input id="aEmail" type="email" maxlength="100" autocomplete="email" inputmode="email"></div>
+        <div class="ap-f"><div class="ap-lab"><label for="aEmail">이메일 <b class="ap-req">*</b></label></div><input id="aEmail" type="email" maxlength="100" autocomplete="email" inputmode="email"></div>
         <div class="ap-f" data-tbdf="date"><div class="ap-lab"><label for="aDate">방문일 <b class="ap-req">*</b></label><label class="ap-tbd"><input type="checkbox" id="tbd_date"> 미정</label></div><div class="ap-in"><input id="aDate" type="date"></div></div>
-        <div class="ap-f" data-tbdf="tin"><div class="ap-lab"><label>입장 시각 <b class="ap-req">*</b></label><button type="button" class="sy-help" id="hTin" aria-label="입장 시각 안내">?</button><label class="ap-tbd"><input type="checkbox" id="tbd_tin"> 미정</label></div><div class="ap-in" id="aTin"></div></div>
+        <div class="ap-f" data-tbdf="tin"><div class="ap-lab"><label>입장 시각 <b class="ap-req">*</b></label><label class="ap-tbd"><input type="checkbox" id="tbd_tin"> 미정</label></div><div class="ap-in" id="aTin"></div></div>
         <div class="ap-f ap-span" id="fPeople" data-tbdf="people"><div class="ap-lab"><label for="aAdult">관람 인원 <b class="ap-req">*</b></label><label class="ap-tbd"><input type="checkbox" id="tbd_people"> 미정</label></div>
           <div class="ap-in"><div class="ap-ppl"><span class="ap-unit"><i>성인</i><input id="aAdult" type="number" min="0" max="99999" step="1" inputmode="numeric"><span>명</span></span><span class="ap-unit"><i>학생</i><input id="aStu" type="number" min="0" max="99999" step="1" inputmode="numeric" aria-label="학생 인원"><span>명</span></span><b class="ap-tot" id="aTot"></b></div></div>
           <label class="ap-ck"><input type="checkbox" id="aPchg"> 인원이 바뀔 수 있음</label></div>
-        <div class="ap-f" data-tbdf="veh"><div class="ap-lab"><label for="aVtype">차량 <b class="ap-req">*</b></label><label class="ap-tbd"><input type="checkbox" id="tbd_veh"> 미정</label></div><div class="ap-in ap-veh"><select class="sy-sel" id="aVtype"></select><span class="ap-unit" id="vOne"><input id="aVn" type="number" min="1" max="999" step="1" inputmode="numeric" aria-label="차량 대수"><span>대</span></span><span class="ap-vmix" id="vMix" hidden><span class="ap-unit"><i>버스</i><input id="aVbus" type="number" min="0" max="999" step="1" inputmode="numeric" aria-label="버스 대수"><span>대</span></span><span class="ap-unit"><i>승용</i><input id="aVcar" type="number" min="0" max="999" step="1" inputmode="numeric" aria-label="승용차 대수"><span>대</span></span></span></div></div>
-        <div class="ap-f ap-span" data-tbdf="pay"><div class="ap-lab"><label for="aPay">결제 방법 <b class="ap-req">*</b></label><label class="ap-tbd"><input type="checkbox" id="tbd_pay"> 미정</label></div><div class="ap-in ap-pay"><select class="sy-sel" id="aPay"></select><input id="aPayEtc" type="text" maxlength="40" placeholder="결제 방법" aria-label="결제 방법" hidden></div><div class="ap-payx" id="pxLink" hidden><label class="ap-ck"><input type="checkbox" id="aOnsite"> 현장에서 카드로 다시 결제할 수 있음</label></div><div class="ap-payx" id="pxTax" hidden><div class="ap-lab"><label for="aTaxDate">세금계산서 발행일</label></div><input id="aTaxDate" type="date"></div><div class="ap-payx" id="pxTbd" hidden><div class="ap-lab"><label for="aTbdDate">결제 방법 답변일</label></div><input id="aTbdDate" type="date"></div></div>
+        <div class="ap-f" data-tbdf="veh"><div class="ap-lab"><label id="lVeh">차량 <b class="ap-req">*</b></label><label class="ap-tbd"><input type="checkbox" id="tbd_veh"> 미정</label></div><div class="ap-in ap-veh"><div class="sy-seg ap-seg" role="group" aria-labelledby="lVeh" id="aVtype"></div><span class="ap-unit"><input id="aVn" type="number" min="1" max="999" step="1" inputmode="numeric" aria-label="차량 대수"><span>대</span></span></div></div>
+        <div class="ap-f ap-span" data-tbdf="pay"><div class="ap-lab"><label id="lPay">결제 방법 <b class="ap-req">*</b></label><label class="ap-tbd"><input type="checkbox" id="tbd_pay"> 미정</label></div><div class="ap-in ap-pay"><div class="sy-seg ap-seg" role="group" aria-labelledby="lPay" id="aPay"></div><input id="aPayEtc" type="text" maxlength="40" placeholder="결제 방법" hidden></div></div>
       </div>
     </section>
 
@@ -65,8 +65,7 @@
     <button class="btn" type="button" id="apAgain">다른 신청 보내기</button>
   </section>
 </main>
-<div class="modal ap-modal" id="apPop" hidden><section class="ap-pop" role="dialog" aria-modal="true" aria-labelledby="apPopT" tabindex="-1"><h2 id="apPopT"></h2><p id="apPopMsg"></p><div class="ap-pop-btns" id="apPopBtns"></div></section></div>
-<script src="js/common.js?v=20261218s"></script>
-<script src="js/apply.js?v=20261218s"></script>
+<script src="js/common.js?v=20261218r"></script>
+<script src="js/apply.js?v=20261218r"></script>
 </body>
 </html>

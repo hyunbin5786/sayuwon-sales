@@ -21,6 +21,7 @@
   // 품목 종류: view = 관람(사유원), package = "평일(관람, 사담 디너)" 처럼 관람 + 식사 (식사 부분), item = 그 외
   function normName(s){ return String(s || "").replace(/\s/g, ""); }
   function isViewName(n){ return /관람/.test(n) && !/관람권|관람식사권|\(관람,/.test(n); }
+  function isPkg(k){ return k === "package" || k === "vprog"; }   // 관람+식사 · 관람+프로그램 (2026-12-18) — 관람 줄 + 나머지 줄로 나뉘는 패키지
   function classify(src){
     var pkg = src.match(/\(관람,\s*([^)]*)\)/);
     if(pkg) return { kind:"package", form:"shilla", name: pkg[1].replace(/\d부$/, "").trim(), weekend: /주말|공휴일/.test(src) };
@@ -36,8 +37,8 @@
   // 몽몽마방 메뉴: 단체예약 도우미의 몽몽마방 식사에서 고르는 메뉴 (1인 고정가). 품목 관리에서는 '식사'로 보이고, 새 메뉴는 예약상품명을 '몽몽마방 ○○'으로 추가하면 단체 화면 메뉴에 나옴
   var MABANG = {}, MABANG_NAME = {};   // DB base.mabang · base.mbName (몽몽마방 메뉴 · 단체 화면 메뉴 이름)
   // 2026-11-14: 순서 관람 → 관람+식사 → 식사 → 단체(시간) → 단체(개별) → 굿즈. 몽몽마방 메뉴는 화면에서 따로 구분하지 않고 식사로 (안에서는 mabang 으로 남겨 단체 화면 몽몽마방 메뉴 고르기에 씀)
-  var KIND_LABEL = { view:"관람", package:"관람+식사", food:"식사", gtime:"단체(시간)", geach:"단체(개별)", goods:"굿즈", mabang:"식사(몽몽마방)", coupon:"음료쿠폰", program:"프로그램(입장 포함)" };   // 2026-12-17: 구분 「프로그램(입장 포함)」 — 다음날 준비 · 예약 현황 공유가 인원으로 셈(관람처럼 · js/common/13-cat-kind.js) · 그 밖에는 단체(개별)처럼 · 이름으로 저절로 정하지 않음   // 2026-12-04: 구분 「음료쿠폰」 — 단체 예약의 굿즈 묶음 맨 위 · 예약 현황 「음료쿠폰」 · 음료쿠폰 관련 과업 (단체 화면이 굿즈처럼 씀)
-  var KIND_ORDER = { view:0, package:1, food:2, mabang:2.5, gtime:3, geach:4, program:4.2, coupon:4.5, goods:5 };
+  var KIND_LABEL = { view:"관람", package:"관람+식사", food:"식사", gtime:"단체(시간)", geach:"단체(개별)", goods:"굿즈", mabang:"식사(몽몽마방)", coupon:"음료쿠폰", program:"프로그램(입장 포함)", vprog:"관람+프로그램" };   // 2026-12-18: 구분 「관람+프로그램」(vprog) — 관람+식사와 같은 방식(관람 부분 = 사유원 · 프로그램 부분 = 신라철강 · 인원으로 셈) · isPkg 로 함께 다룸 · 이름으로 저절로 정하지 않음   // 2026-12-17: 구분 「프로그램(입장 포함)」 — 다음날 준비 · 예약 현황 공유가 인원으로 셈(관람처럼 · js/common/13-cat-kind.js) · 그 밖에는 단체(개별)처럼 · 이름으로 저절로 정하지 않음   // 2026-12-04: 구분 「음료쿠폰」 — 단체 예약의 굿즈 묶음 맨 위 · 예약 현황 「음료쿠폰」 · 음료쿠폰 관련 과업 (단체 화면이 굿즈처럼 씀)
+  var KIND_ORDER = { view:0, package:1, vprog:1.5, food:2, mabang:2.5, gtime:3, geach:4, program:4.2, coupon:4.5, goods:5 };
   var kindView = function(k){ return k; };   // 2026-12-04: 몽몽마방 메뉴는 구분 「식사(몽몽마방)」 로 따로 보임 (단체 화면 몽몽마방 메뉴 = 이 구분의 품목)
   function byKind(a, b){
     return (KIND_ORDER[a.kind] - KIND_ORDER[b.kind]) || String(a.src).localeCompare(String(b.src), "ko");
@@ -184,12 +185,12 @@
       if(!KIND_LABEL[it.kind]) it.kind = classify(it.src || "").kind;   // 예전 '일반' 구분
       if(it.kind === "food" && /^몽몽마방\s/.test(String(it.src || ""))) it.kind = "mabang";   // 예약 상품명이 「몽몽마방 」으로 시작하는 식사 = 식사(몽몽마방) (단체 화면 mbKind 와 같음)
       if(it.kind === "view") it.form = "sayuwon";
-      if(it.kind === "package") it.form = "shilla";
+      if(isPkg(it.kind)) it.form = "shilla";
       // 2026-12-11 발급은 품목 관리의 과세 · 비과세에서 저절로: 비과세만 = 사유원 · 과세만(또는 둘 다 — 문서에서 expandRow 가 나눔) = 신라철강. 둘 다 비어 있는 예전 품목만 저장된 발급 그대로
-      if(it.kind !== "view" && it.kind !== "package" && taxSet(it)) it.form = Number(it.taxfree) > 0 && !(Number(it.taxable) > 0) ? "sayuwon" : "shilla";
+      if(it.kind !== "view" && !isPkg(it.kind) && taxSet(it)) it.form = Number(it.taxfree) > 0 && !(Number(it.taxable) > 0) ? "sayuwon" : "shilla";
       // 구분을 '관람+식사'로 바꾼 품목(예: 새벽 해오름 산책(주말))도 이름으로 평일/주말을 정한다 → 식사 단가 = 가격 − 그날 입장료
       // 2026-12-14 품목 관리의 「요일」 칸(day · end)이 먼저 — 그 칸으로 평일 / 주말 관람 가격을 정함. 고르지 않았거나 요일 무관이면 지금처럼 이름으로
-      if(it.kind === "package"){
+      if(isPkg(it.kind)){
         if(it.day === "day" || it.day === "end") it.weekend = it.day === "end";
         else if(it.weekend == null) it.weekend = /주말|공휴일/.test(String(it.src || "") + String(it.name || ""));
       }
@@ -236,7 +237,7 @@
     var price = Number(p.price) || 0, tx = Number(p.taxable) || 0, tf = Number(p.taxfree) || 0;
     if(tx + tf > 0){ if(!(price > 0)) return { tx: tx, tf: tf }; var f = Math.round(price * tf / (tx + tf)); return { tx: price - f, tf: f }; }
     if(p.kind === "view") return { tx: 0, tf: price };
-    if(p.kind === "package"){ var v = Math.min(price, Number(baseView(p.weekend).price) || 0); return { tx: price - v, tf: v }; }
+    if(isPkg(p.kind)){ var v = Math.min(price, Number(baseView(p.weekend).price) || 0); return { tx: price - v, tf: v }; }
     return p.form === "sayuwon" ? { tx: 0, tf: price } : { tx: price, tf: 0 };
   }
   function issuerOf(p){
@@ -244,12 +245,12 @@
     if(t.tx > 0 && t.tf > 0) return "both";
     if(t.tx > 0) return "shilla";
     if(t.tf > 0) return "sayuwon";
-    return p.kind === "view" || (p.kind !== "package" && p.form === "sayuwon") ? "sayuwon" : "shilla";   // 가격이 없는 품목
+    return p.kind === "view" || (!isPkg(p.kind) && p.form === "sayuwon") ? "sayuwon" : "shilla";   // 가격이 없는 품목
   }
   var ISSUER_LABEL = { sayuwon:"사유원", shilla:"신라철강", both:"사유원+신라" };
   function unitPrice(p){
     if(p.price == null) return null;
-    if(p.kind === "package") return taxSet(p) ? taxParts(p).tx : Math.max(0, p.price - (Number(baseView(p.weekend).price) || 0));   // 식사 부분 = 품목 관리의 과세분 (비어 있으면 가격 − 그날 관람 가격)
+    if(isPkg(p.kind)) return taxSet(p) ? taxParts(p).tx : Math.max(0, p.price - (Number(baseView(p.weekend).price) || 0));   // 식사 부분 = 품목 관리의 과세분 (비어 있으면 가격 − 그날 관람 가격)
     return p.price;
   }
   var DOC_TITLE = { quote:"견   적   서", statement:"거 래 명 세 서" };
@@ -372,7 +373,7 @@
     if(!r || r.adj || r.isDiscount || !r.pid) return [r];
     var p = product(r.pid), tx = Number(p.taxable), tf = Number(p.taxfree), price = Number(r.price) || 0;
     // 관람+식사는 이미 관람 줄 · 식사 줄로 나뉘어 들어가므로(식사 단가) 다시 나누지 않는다
-    if(p.id !== r.pid || p.kind === "package" || p.kind === "view" || !(tx > 0) || !(tf > 0) || price <= 0) return [r];
+    if(p.id !== r.pid || isPkg(p.kind) || p.kind === "view" || !(tx > 0) || !(tf > 0) || price <= 0) return [r];
     var free = Math.round(price * tf / (tx + tf));
     return [
       Object.assign({}, r, { price: free, form: "sayuwon", split: "free", weekend: dayKind(p) === "end" }),   // 관람 줄 이름(평일 관람 / 주말 관람) = 품목 관리의 요일 칸 먼저 · 없으면 이름 (2026-12-14)
@@ -418,7 +419,7 @@
   var SWAP_FIRST = ["대관","세미나","해설사도슨트(수정)","임원도슨트(수정)","사운드워킹","요가프로그램(단체)"];
   function swapOptions(){
     function rank(p){ var i = SWAP_FIRST.indexOf(p.src); return i < 0 ? 99 : i; }
-    return CATALOG.filter(function(p){ return !p.sys && !p.hidden && p.src && p.kind !== "view" && p.kind !== "package" && Number(p.price) > 0; })
+    return CATALOG.filter(function(p){ return !p.sys && !p.hidden && p.src && p.kind !== "view" && !isPkg(p.kind) && Number(p.price) > 0; })
       .sort(function(a, b){ return (rank(a) - rank(b)) || byKind(a, b); });
   }
   // 바꾼 품목들의 수량을 정한다: 각 1개 이상, 합계가 원래 금액 이상이면서 할인(넘치는 금액)이 가장 작게
@@ -754,10 +755,10 @@
     return k === "any" || (k === "end") === isOffDay(state.useDate);
   }
   function optionsFor(form, keep){
-    return CATALOG.filter(function(p){ var f = p.kind === "package" && p.id !== keep ? "sayuwon" : p.form; return f === form && (p.id === keep || (!p.hidden && (p.sys || p.src) && dayOk(p))); })
+    return CATALOG.filter(function(p){ var f = isPkg(p.kind) && p.id !== keep ? "sayuwon" : p.form; return f === form && (p.id === keep || (!p.hidden && (p.sys || p.src) && dayOk(p))); })
       .sort(function(a, b){ return (a.sys ? 1 : 0) - (b.sys ? 1 : 0) || byKind(a, b); })
       .map(function(p){
-        var u = p.kind === "package" && p.id !== keep ? p.price : unitPrice(p);   // 관람 목록 안의 관람+식사는 나뉘기 전 1인 가격
+        var u = isPkg(p.kind) && p.id !== keep ? p.price : unitPrice(p);   // 관람 목록 안의 관람+식사는 나뉘기 전 1인 가격
         return '<option value="'+esc(p.id)+'">'+esc(p.label || p.src)+(u != null ? ' · ' + won(u) + '원' : '')+'</option>';
       }).join("");
   }
@@ -1082,7 +1083,7 @@
     sel.addEventListener("change", function(){
       var p = product(sel.value);
       // 관람 줄에서 관람+식사를 고르면: 붙여넣기와 똑같이 관람 줄 + 식사 줄 (수량은 이 줄 것 그대로 · 2026-12-14)
-      if(p.kind === "package" && r.form === "sayuwon" && p.id === sel.value){
+      if(isPkg(p.kind) && r.form === "sayuwon" && p.id === sel.value){
         var pair = packRows(p, function(id){ var x = makeRow(id); x.qty = r.qty; x.tQty = r.tQty; x.qtyFixed = r.qtyFixed; return x; });
         pair.forEach(function(x){ x.rate = autoRate(x); x.note = autoNote(x.rate); });
         var at = state.rows.indexOf(r);
@@ -2149,7 +2150,7 @@
   function blockRows(b, warns){
     var qty = b.qty || 1, unit = b.price ? Math.round(b.price / qty) : null, rows = [];
     var hit = findBySrc(b.product);
-    if(hit && hit.kind === "package"){
+    if(hit && isPkg(hit.kind)){
       var pk = packRows(hit, function(id){ return placeRow(id, qty); }), v = pk[0], f = pk[1];
       // 단가는 품목 관리 가격 그대로. 품목 관리에 가격이 없을 때만 전산 상품금액으로 채움
       // (전산 상품금액이 예약 전체 금액인 경우가 있어 그대로 나누면 단가가 틀림 · 다르면 아래에서 경고)
@@ -2355,7 +2356,7 @@
       '<td style="text-align:center"><input type="checkbox" class="pick" aria-label="선택"' + (picked[it.id] ? ' checked' : '') + '></td>' +
       '<td class="src">' + '<input type="text" data-f="src" value="' + esc(it.src) + '" placeholder="' + (it.def ? esc(it.orig) : '예약 시스템 상품명') + '"' + (it.def && it.src !== it.orig ? ' title="처음 이름: ' + esc(it.orig) + '"' : '') + '>' + '</td>' +
       '<td><input type="text" data-f="name" value="' + esc(it.name) + '">' +   // 「식사 단가 …원」 글자는 없앰 (2026-12-04 운영팀)
-        ((it.kind === "view" || it.kind === "package") && it.sprice == null ? '<button class="btn small stu-add" type="button" data-act="addstu" title="학생 가격이 성인과 다르면 학생 행을 추가">＋ 학생</button>' : '') + '</td>' +
+        ((it.kind === "view" || isPkg(it.kind)) && it.sprice == null ? '<button class="btn small stu-add" type="button" data-act="addstu" title="학생 가격이 성인과 다르면 학생 행을 추가">＋ 학생</button>' : '') + '</td>' +
       '<td>' + kindSel + '</td>' +
       '<td><select data-f="day" aria-label="요일">' + ["any", "day", "end"].map(function(k){ return '<option value="' + k + '"' + (dayKind(it) === k ? ' selected' : '') + '>' + DAY_LABEL[k] + '</option>'; }).join("") + '</select></td>' +   // 요일 (2026-12-14): 아직 고르지 않은 품목은 이름으로 본 값이 골라져 보임 · 고르면 그 값으로 저장
       '<td class="formcell">' + formSel + '</td>' +
