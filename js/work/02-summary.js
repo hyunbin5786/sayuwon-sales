@@ -92,11 +92,11 @@
   function sumTot(L){ const c=k=>L.filter(x=>x.k===k).length, lvd=L.reduce((s, x)=>s+(x.k==='lv' ? 1 : x.lv && OPS_LV_HALF.includes(x.lv) ? (x.lv==='반반차' ? .25 : .5) : 0), 0);
     return {sched:L.filter(x=>x.sched).length, came:L.filter(x=>['ok','late','half','hw','etc'].includes(x.k) && x.in).length, late:c('late'), miss:c('miss')+c('abs'), abs:c('abs'),   /* 「기록 없음」 칸 = 기록 없음 + 결근 (예전 「출근 안 함」 을 여기서 셌던 것과 같게) */ hw:c('hw'), lv:lvd,
       ot:L.filter(x=>x.ot && x.ot.st==='승인').length, otq:L.filter(x=>x.ot && x.ot.st==='신청').length}; }
-  //  그 달 표 자료 — 사람은 그 달 근무표의 근무자(「근무표에 넣지 않음」 · 「내 팀만」 은 화면과 같게 뺌) · 팀 순서대로 묶음(여러 팀이면 첫 팀) · 팀 없는 사람은 맨 뒤
+  //  그 달 표 자료 — 사람은 그 달 근무표의 근무자(멤버관리에 없는 사람(gone · 2026-12-18 · 지난 달도) · 「근무표에 넣지 않음」 · 「내 팀만」 은 화면과 같게 뺌) · 팀 순서대로 묶음(여러 팀이면 첫 팀) · 팀 없는 사람은 맨 뒤
   //  팀 하나씩 (2026-12-17 운영팀 「근무집계에서는 자신이 속한 팀만 보고 수정 · 팀 단위로」): 고를 수 있는 팀 = 내가 속한 팀(관리자 직책은 모든 팀) 가운데 그 달 근무자가 있는 팀 · 여러 팀에 든 사람은 그 팀마다 보임
   const sumTeamsOf = staff => { const T=TEAMS(), mine=myTeams(), all=SY_TEAM.admin(), has=id=>staff.some(n=>id ? opsTeamsOf(teamH, n).includes(id) : !opsTeamsOf(teamH, n).length);
     return [...T.filter(t=>(all || mine.includes(t.id)) && has(t.id)), ...(all && has('') ? [{id:'', name:'팀 없음'}] : [])]; };
-  function sumData(v){ const X=sumCtx(v), days=monthDays(v), staff=((X.Wv && X.Wv.staff)||[]).filter(n=>!memOff(n)), TT=sumTeamsOf(staff);
+  function sumData(v){ const X=sumCtx(v), days=monthDays(v), staff=((X.Wv && X.Wv.staff)||[]).filter(n=>!gone(n) && !memOff(n)), TT=sumTeamsOf(staff);
     if(!TT.some(t=>t.id===sumTeam)) sumTeam=(TT.find(t=>t.id===team) || TT[0] || {id:''}).id;
     const t=TT.find(x=>x.id===sumTeam), rows=!t ? [] : staff.filter(n=>t.id ? opsTeamsOf(teamH, n).includes(t.id) : !opsTeamsOf(teamH, n).length).map(n=>{ const cells=days.map(d=>sumDay(n, d, X)); return {n, cells, tot:sumTot(cells)}; });
     return {v, days, X, teams:TT, groups:t && rows.length ? [{id:t.id, name:t.name, rows}] : []}; }
@@ -124,7 +124,7 @@
       + `</tbody></table></div>`; }
   //  추가 근무 신청 — 그 달 · 내가 속한 팀 것만 · 「신청 중」 / 「모두」 · 골라서 한꺼번에 승인 · 반려
   function otList(v){ const A=attMonth(v), L=[];
-    Object.keys(A).forEach(n=>{ if(!otSee(n)) return; Object.entries(A[n]||{}).forEach(([d, r])=>{ if(r && r.ot && d.slice(0,7)===v) L.push({n, d, ot:r.ot, E:effOf(n, d)}); }); });
+    Object.keys(A).forEach(n=>{ if(!otSee(n) || gone(n)) return;   /* 멤버관리에 없는 사람은 빼고 (2026-12-18) */ Object.entries(A[n]||{}).forEach(([d, r])=>{ if(r && r.ot && d.slice(0,7)===v) L.push({n, d, ot:r.ot, E:effOf(n, d)}); }); });
     return L.sort((a, b)=>a.d.localeCompare(b.d) || show(a.n).localeCompare(show(b.n), 'ko')); }
   const otKey = x => x.n+'|'+x.d;
   function sumOtHTML(v){ const all=otList(v), L=all.filter(x=>sumOtAll || x.ot.st==='신청'), canAny=L.some(x=>x.ot.st==='신청' && otCan(x.n));
@@ -145,7 +145,7 @@
   function sumPaint(){ const v=sumYm||ym, M=$('#sumModal'); if(M.hidden) return;
     $('#sumYm').textContent=ymLab(v);
     const tabs=$('#sumTabs'); tabs.hidden=!sumOk(); if(!sumOk()) sumTab='ot';
-    { const ts=$('#sumTeamSel'), X=sumW(v), TT=sumTeamsOf(((X && X.staff)||[]).filter(n=>!memOff(n))); if(!TT.some(t=>t.id===sumTeam)) sumTeam=(TT.find(t=>t.id===team) || TT[0] || {id:''}).id;
+    { const ts=$('#sumTeamSel'), X=sumW(v), TT=sumTeamsOf(((X && X.staff)||[]).filter(n=>!gone(n) && !memOff(n))); if(!TT.some(t=>t.id===sumTeam)) sumTeam=(TT.find(t=>t.id===team) || TT[0] || {id:''}).id;
       ts.innerHTML=TT.map(t=>`<option value="${esc(t.id)}"${t.id===sumTeam ? ' selected' : ''}>${esc(t.name)}</option>`).join(''); ts.hidden = sumTab!=='grid' || !TT.length; }
     tabs.querySelectorAll('[data-astab]').forEach(b=>{ const on=b.dataset.astab===sumTab; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     { const q=otList(v).filter(x=>x.ot.st==='신청').length; $('#sumOtN').textContent = q ? q : ''; }

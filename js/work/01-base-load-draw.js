@@ -98,19 +98,22 @@
   //  이름표를 눌러 근무 · 휴가 · 출장을 넣고 고치는 사람 (2026-12-17 운영팀 「근태 관리자가 아닌 사람은 본인만 · 근태 관리자는 자신이 속한 팀만 · 1열 주간 캘린더도 동일」): 본인 · 관리자(직책) · 이 근무표의 근태 관리자 중 그 사람과 같은 팀에 든 사람
   const sameTm = n => { const M=opsTeamsOf(teamH, me); return opsTeamsOf(teamH, n).some(t=>M.includes(t)); };
   const canMan = n => !!me && (n===me || SY_TEAM.admin() || (wmOk() && sameTm(n)));
-  const myT = n => { if(memOff(n)) return false; if(!mineOn()) return true; if(n===me) return true; const M=opsTeamsOf(teamH, me); return opsTeamsOf(teamH, n).some(t=>M.includes(t)); };
+  //  멤버관리에 있는 사람만 (2026-12-18 운영팀 「멤버관리에 있는 사람만 넣어지도록」 · 12-17 의 「지난 날은 남김」을 바꿈): 멤버 목록(memNames · 지워진 줄 빼고 · 앞뒤 빈칸 없앤 이름)에 없는 사람은
+  //   근무일정표(1열 · 2열 · 휴대폰 · 이웃 달 칸) · 월별 근태 관리(화면 · 엑셀) 어디에서도, 지난 날 · 지난 달도 보이지 않음 — 판단은 이 한 줄(gone)
+  //   저장된 근무표 · 근태 줄은 고치지 않음(보이는 것만 거름 · 저장은 늘 저장된 줄을 사람마다 고침 → 숨긴 사람 자료는 그대로 · 멤버를 다시 넣으면 다시 보임) · 멤버 목록을 아직 못 받았거나 못 받으면(빈 목록) 거르지 않음
+  const gone = n => memNames.length>0 && !!n && !memNames.includes(String(n).trim());
+  const myT = n => { if(gone(n) || memOff(n)) return false; if(!mineOn()) return true; if(n===me) return true; const M=opsTeamsOf(teamH, me); return opsTeamsOf(teamH, n).some(t=>M.includes(t)); };
   //  멤버관리와 맞추기 (2026-12-17 운영팀 「멤버관리에서 없앤 사람들이 아직 근무 일정표에 남아있어」): 근무표는 그 달 근무자 · 칸의 이름표를 그 달 줄(W.staff · W.cells)에 따로 적어 두므로
-    //  멤버관리에서 빼도 그 줄은 그대로였음 → 그리기 때 멤버 목록(memNames · 화면을 열 때 · 다시 받을 때 새로 받음)에 없는 사람은 오늘 · 앞날에서 보이지 않음 — 지난 날은 그대로(근무 기록 · 월별 근태 관리 · 엑셀)
+    //  멤버관리에서 빼도 그 줄은 그대로였음 → 그리기 때 멤버 목록(memNames · 화면을 열 때 · 다시 받을 때 새로 받음)에 없는 사람은 보이지 않음(2026-12-18 부터 지난 날도 — 위 gone)
     //   저장된 근무표는 고치지 않음(보이는 것만 거름 · 멤버를 다시 넣으면 다시 보임) · 멤버 목록을 못 받았으면(빈 목록) 거르지 않음
     //   멤버관리에서 새로 넣은 사람(근무 기본에 구분이 있고 · 「근무표에 넣지 않음」 · 설정에서 뺀 사람 · 이 달에 × 로 뺀 사람이 아님)은 오늘 · 앞날의 휴무 줄 · 고르기 목록에 보임 → 끌어서 넣으면 그 달 근무자가 됨
-  const gone = n => memNames.length>0 && !memNames.includes(n);
   const fut = d => !!d && d>=today;
   const goneAny = () => ((W && W.staff)||[]).some(gone) || Object.values((W && W.cells)||{}).some(C=>Object.values(C||{}).some(L=>(L||[]).some(x=>x && x.s && gone(x.s))));
   const newcomers = () => { if(!W || !memNames.length) return []; const S=new Set(W.staff||[]), out=new Set([...(cfg.out||[]), ...(W.ruleOut||[])]);
     return memNames.filter(n=>!S.has(n) && !out.has(n) && !SY_TEAM.isAdmin(teamH, n) && !memOff(n) && !!opsWmPos(WM(), teamH, n)); };
-  const staffOn = d => { const L=((W && W.staff)||[]); return fut(d) ? [...L.filter(n=>!gone(n)), ...newcomers()] : L; };
-  const cellsOf = d => { const C=(W && W.cells && W.cells[d]) || {}, g=fut(d) && goneAny(); if(!LVA.length && !mineOn() && !anyOff() && !g) return C;
-    const o={}; for(const k in C) o[k]=(C[k]||[]).filter(x=>!(x && x.s && (fullLv(x.s, d) || !myT(x.s) || (g && gone(x.s))))); return o; };
+  const staffOn = d => { const L=((W && W.staff)||[]); return fut(d) ? [...L.filter(n=>!gone(n)), ...newcomers()] : L.filter(n=>!gone(n)); };
+  const cellsOf = d => { const C=(W && W.cells && W.cells[d]) || {}, g=goneAny(); if(!LVA.length && !mineOn() && !anyOff() && !g) return C;
+    const o={}; for(const k in C) o[k]=(C[k]||[]).filter(x=>!(x && x.s && (fullLv(x.s, d) || !myT(x.s)))); return o; };
   //  근무 기간 (2026-12-04 운영팀 「몇일 이후로는 그 사람을 빼거나 몇일 이후로는 추가」): 그 달 규칙 rules[이름].d1 · d2 = 근무표에 드는 첫날 · 끝날 (비면 처음 · 끝까지) — 기간 밖의 날은 휴무 줄에도 안 보임
   const spanIn = (r, d) => !r || ((!r.d1 || d>=r.d1) && (!r.d2 || d<=r.d2));
   const spanOn = (n, d) => spanIn(((W && W.rules)||{})[n], d);
@@ -123,7 +126,7 @@
     for(const d in cs){ if(d.slice(0,7)!==ym) continue; const C=cs[d]||{}; for(const k in C) if((C[k]||[]).some(x=>x && x.s && myT(x.s))) use.add(k); }
     const byName = id => { if(!id || ok(id)) return id||''; const nm=(posList().find(p=>p.id===id)||{}).name; return (P.find(p=>p.name===nm)||{}).id || ''; };
     const nowM = ym>=today.slice(0,7);   // 이번 달 · 앞 달은 멤버관리에서 뺀 사람을 빼고 새 사람을 더해 봄 (2026-12-17)
-    (nowM ? staffOn(today>`${ym}-01` ? today : `${ym}-01`) : ((W && W.staff)||[])).filter(myT).forEach(n=>{ const r=((W && W.rules)||{})[n];
+    (nowM ? staffOn(today>`${ym}-01` ? today : `${ym}-01`) : staffOn(`${ym}-01`)).filter(myT).forEach(n=>{ const r=((W && W.rules)||{})[n];
       if(r){ Object.values(byOf(r, ok)).forEach(v=>v && use.add(v)); if(ok(r.pos)) use.add(r.pos); }
       const v=byName(opsWmPos(WM(), teamH, n)); if(v) use.add(v); });
     const V=P.map((p, i)=>({p, i})).filter(x=>use.has(x.p.id)); return V.length ? V : P.map((p, i)=>({p, i})); }
