@@ -33,7 +33,7 @@ const dueOf = (t, r) => t.due || (t.at ? opsYmd(t.at) : r.saved ? opsYmd(r.saved
 //  빠르게: 마지막으로 받은 내용을 이 브라우저에 두고(sy_dash_cache) 바로 그린 뒤 새로 받아 다시 그림
 const DASH_LS = 'sy_dash_cache';
 let dashData = (()=>{ try{ const c=JSON.parse(localStorage.getItem(DASH_LS)||'null'); return c && c.recs ? c : null; }catch(_){ return null; } })();
-const PW_REQ_CM = ['quote','lost','cancel'];   // 고객 요청 사안 칸으로 옮기는 공통 업무 알림 (고객 견적서 · 거래명세서 요청 · 분실물 신고 · 예약 취소 요청(담당이 없는 것 — 담당을 정하면 그 사람의 할일로 · 2026-12-18)) — 고객용 단체예약 신청이 생기면 여기에 그 알림 id 를 더함
+const PW_REQ_CM = ['quote','lost','cancel','gapply'];   // 고객 요청 사안 칸으로 옮기는 공통 업무 알림 (고객 견적서 · 거래명세서 요청 · 분실물 신고 · 예약 취소 요청(담당이 없는 것 — 담당을 정하면 그 사람의 할일로 · 2026-12-18)) — 고객용 단체예약 신청이 생기면 여기에 그 알림 id 를 더함
 let pwAll = [];
 //  고객 요청 사안을 맡은 사람의 할일 (2026-12-18 운영팀 「모든 사안에 담당 지정 · 담당이 있어도 고객 요청 사안에 계속」): 그 요청(알림 id · 열쇠)을 가리키는 개인 업무 줄(d.cm) — 첫 화면 배정 · 취소 요청 화면 담당 · 담당 자동 배정 모두
 const pwReqTask = (cm, keys) => SY_REQ.task(lastItems, cm, keys);   // 담당의 진짜 자리는 js/common/15-req-owner.js 한 곳
@@ -191,6 +191,15 @@ function commonExtra(today){ const out=[];
       const made=/^\d{4}-\d{2}-\d{2}$/.test(d.date||'') ? d.date : opsYmd(r.saved||today);
       out.push({kind:'공통', owner:'', cm:'acc', cmKeys:[r.id], made, at:String(r.saved||''), name:`${RA2.title||'사고 접수'} · ${d.place||'(장소 없음)'}`, q:[RA2.title, d.place, d.type, '사고 접수'].join(' '), href:'accident.html?open='+encodeURIComponent(r.id),
         tasks:[{title:`${d.type ? d.type+' · ' : ''}${RA2.text||'담당자를 정해 사고 처리'}`, due:made}]}); }); }
+  // 고객 단체예약 신청 (2026-12-18 · apply.html · 서버 grpApplyAdd): 신청서(통화 구분 「단체신청」) 하나 = 고객 요청 사안 한 줄 · 생성일 = 신청한 날 · 누르면 서버가 같이 만든 단체 예약(예약상담 · history.gid)이 열림
+  //  따로 저장하지 않고 신청서 · 그 예약을 읽어 보임. 빠지는 때: 그 예약에 영업 담당이 정해짐 · 그 예약 삭제 · 체크. 고객 연락처는 넣지 않음 (단체명 · 방문일 · 인원만)
+  if(cmOn('gapply')){ const RG=cmRule('gapply');
+    (lastItems||[]).forEach(r=>{ if(r.deleted || r.callType!=='단체신청') return;
+      const j=opsParse(r), d=(j && j.d)||{}, gid=j && j.gid; if(!gid) return;
+      const g=(lastItems||[]).find(x=>x.id===gid); if(!g || g.deleted || SY.taskOwn(g)) return;
+      const made=opsYmd(r.saved||today), when=[d.date ? opsDateLabel(d.date) : '방문일 미정', d.people ? d.people+'명' : '인원 미정'].join(' · ');
+      out.push({kind:'공통', owner:'', cm:'gapply', cmKeys:[r.id], made, at:String(r.saved||''), name:`${RG.title||'단체예약 신청'} · ${d.org||g.org||'(단체명 없음)'}`, q:[RG.title, d.org, '단체예약 신청'].join(' '), href:'group.html?open='+encodeURIComponent(gid),
+        tasks:[{title:`${when}${RG.text ? ' · '+RG.text : ''}`, due:made}]}); }); }
   // 분실물 신고 (2026-11-27): 새로 접수돼 아직 「찾는 중」인 신고 하나 = 공통 업무 하나 · 마감 = 접수일 · 누르면 그 신고가 열림 (lost.html?open=) · 분실물 찾기에서 「처리완료」로 바꾸면(또는 삭제하면) 빠짐.
   //  따로 저장하지 않고 분실물 기록(통화 구분 「분실물」)을 읽어 보임 → 같은 신고가 두 번 생기지 않고, 로그인 없이 접수한 신고도 그대로 나옴. 고객 이름 · 전화번호는 넣지 않음.
   //  LOST_TASK_FROM 보다 먼저 접수된 예전 신고는 올리지 않음 (이 기능을 넣은 날부터). 켜기 · 이름 · 할 일은 공통 업무 「관리」(js/commonmgr.js CM_SYS 의 lost)

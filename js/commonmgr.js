@@ -145,7 +145,7 @@ function cmToast(msg, undo){ let T=document.getElementById('cmToast'); if(!T){ T
 //  기업 프로모션은 그 줄의 담당자(promodb rows[].owner · promo.html)가 먼저, 없으면 알림의 담당. 담당이 없거나 멤버에서 빠진 사람이면 지금처럼 공통 업무.
 //  고객 견적 요청(견적서 담당 지정이 따로) · 담당 없는 예약 과업(그 예약에서 정함) · 예약 취소 요청(취소 요청 화면의 담당자)은 대상 아님.
 //  첫 화면을 연 사람의 화면이 만든다 — 개인 업무 줄 id 는 알림 id · 열쇠로 정해서(cmAutoId) 두 사람이 같이 열어도 한 줄. 「배정 되돌리기」 한 것은 다시 하지 않음 (noauto)
-const CM_NO_OWNER = ['quote','noowner','cancel'];
+const CM_NO_OWNER = ['quote','noowner','cancel','gapply'];   // gapply = 고객 단체예약 신청 (담당은 그 단체 예약의 영업 담당 · 2026-12-18)
 const cmHash = s => { let h=5381; for(const c of String(s)) h=((h*33) ^ c.codePointAt(0))>>>0; return h.toString(36); };
 const cmAutoId = r => 'cma'+cmHash(r.cm+'|'+(r.cmKeys||[]).join(','));
 //  2026-11-30 여러 명: 담당은 쉼표 글(「A, B」) → 멤버인 사람들만 · 개인 업무 하나에 모두(d.owners)

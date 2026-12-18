@@ -536,7 +536,7 @@ const SY = Object.freeze({
 // 이 컴퓨터에서 배포 사이트처럼 보기: 주소 끝에 ?asprod=1
 const SY_DEV = (function(){
   const DEV_PAGES = {
-    'stock.html':'재고관리', 'manual.html':'고객 응대 매뉴얼', 'apply.html':'단체예약 신청', 'applies.html':'고객 단체예약 신청 목록',   // 2026-12-18 고객 단체예약 신청 초안 (다듬는 중)   // 2026-12-11 카페 메뉴(cafe.html)는 뺌 = 배포 사이트에서도 보임 · 2026-12-09 홍보 보조(press.html · pressart.html)는 뺌 = 배포 사이트에서도 보임
+    'stock.html':'재고관리', 'manual.html':'고객 응대 매뉴얼', 'apply.html':'단체예약 신청',   // 2026-12-18 고객 단체예약 신청 초안 (다듬는 중)   // 2026-12-11 카페 메뉴(cafe.html)는 뺌 = 배포 사이트에서도 보임 · 2026-12-09 홍보 보조(press.html · pressart.html)는 뺌 = 배포 사이트에서도 보임
   };
   const host=location.hostname, path=location.pathname;
   const isLocal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host) || /\.localhost$/.test(host);
@@ -887,6 +887,8 @@ const SY_AUTO = (function(){
       cm:{title:'협업 여행사 집계기록 넣기', text:'방문기록 엑셀을 넣어 여행사별 집계', when:'집계 기간(반기 · 분기)이 끝났는데 그 기간 기록이 없으면', href:'agency.html'}},
     {id:'agyear', end:'체크 · 배정 · 다음 해 1월 31일이 지나면', again:'2달 전을 끝내도 1달 전이 되면 새 줄로', cat:'운영', kind:'common', name:'협업 여행사 점검 (협업 만료)', where:'협업 여행사', when:'협업 끝(12월 31일) 몇 달 전 · 여행사마다', due:'만료 n달 전', who:'모두 · 담당자가 있으면 그 사람 나의 할일', go:{label:'협업 여행사 › 알림', href:'agency.html#sy-alerts'}, wf:{from:'협업 여행사', act:'12/31 두 달 전', to:'common', row:'협업 여행사 점검 · ○○'},
       cm:{title:'협업 여행사 점검', text:'', when:'협업 끝(그 해 12월 31일) 몇 달 전 · 명단의 여행사마다 (담당자가 있으면 그 사람에게 · 공통 업무에서 배정하면 그 사람이 담당자로)', months:'2, 1', href:'agency.html', noText:1}},
+    {id:'gapply', end:'그 단체 예약에 영업 담당을 정해 저장 · 그 예약을 삭제 · 체크', again:'없음', cat:'단체예약', kind:'common', name:'고객 단체예약 신청', where:'고객 단체예약 신청', when:'고객이 단체예약 신청서를 보내면 · 단체 예약(예약상담)이 저절로 만들어지고 영업 담당이 정해지기 전까지', due:'신청한 날', who:'모두 (첫 화면 「고객 요청사안」)', go:{label:CM, href:CMGO}, wf:{from:'고객 휴대폰 · PC', act:'단체예약 신청서 보냄', to:'common', row:'고객 단체예약 신청 · 단체명'},
+      cm:{title:'단체예약 신청', text:'예약 상담을 열어 영업 담당 정하기', when:'고객이 단체예약 신청서를 보내 예약 상담이 만들어지고 아직 영업 담당이 없는 동안 (생성일 = 신청한 날 · 그 예약에 영업 담당을 정해 저장하거나 삭제 · 체크하면 빠짐)', href:'group.html'}},
     {id:'lost', end:'반환 · 폐기 · 처리완료로 바꾸거나 삭제 · 체크', again:'상태를 「찾는 중」으로 되돌리면 다시 (체크로 없앤 것은 안 옴)', cat:'운영', kind:'common', name:'분실물 신고', where:'분실물', when:'분실물 신고가 접수되고 「찾는 중」인 동안', due:'접수한 날', who:'모두 · 「관리」에서 담당을 정하면 그 사람 나의 할일', go:{label:CM, href:CMGO}, wf:{from:'분실물', act:'분실 신고 접수', to:'common', row:'분실물 신고 · 우산'},
       cm:{title:'분실물 신고', text:'찾아보고 신고자에게 안내', when:'분실물 신고가 새로 접수되고 「찾는 중」인 동안 (생성일 = 접수일 · 분실물 찾기에서 「처리완료」로 바꾸거나 체크해 없애면 빠짐)', href:'lost.html'}},
     {id:'acc', end:'그 사고를 열어 저장(담당 정해짐) · 처리 완료 · 삭제 · 체크', again:'담당이 다시 비면 다시', cat:'운영', kind:'common', name:'사고 접수 (담당자 없음)', where:'사고현황 접수', when:'로그인 없이(휴대폰) 사고가 접수되고 아직 담당자가 없는 동안', due:'접수한 날', who:'모두 · 「관리」에서 담당을 정하면 그 사람 나의 할일', go:{label:CM, href:CMGO}, wf:{from:'휴대폰 사고 접수', act:'담당자 없이 접수', to:'common', row:'사고 접수 · 장소'},

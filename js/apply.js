@@ -172,7 +172,7 @@
       if(r.type==='mb' && !p.menu){ bad.push([r.key,'need_menu']); return; }
       const q=qtyOf(r,p), st=split(r) ? num(p.stu) : 0;
       if(!q && !tbd('people')){ bad.push([r.key,'need_qty']); return; }
-      out.push({ src:r.src, name:r.name, menu:r.type==='mb' ? p.menu : '', qty:String(q||''), stu:String(st||''), time:p.time||'', price:r.price!=null ? String(r.price) : '', sprice:r.sprice!=null && st ? String(r.sprice) : '', amt:String(amtOf(r,p)||'') }); });
+      out.push({ src:r.src, name:r.name, kind:r.type, pk:/^pg\|/.test(r.key) ? r.key.slice(3) : '', menu:r.type==='mb' ? p.menu : '', qty:String(q||''), stu:String(st||''), time:p.time||'', price:r.price!=null ? String(r.price) : '', sprice:r.sprice!=null && st ? String(r.sprice) : '', amt:String(amtOf(r,p)||'') }); });
     return {out, bad}; }
   function collect(){
     const a=topAdult(), s=topStu();

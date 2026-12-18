@@ -151,7 +151,7 @@ function renderDash(){ if(!dashData) return; paintRange();
       attrs:`data-dreown="${esc(r.kind)}" data-rid="${esc(r.rid)}" data-name="${esc(r.name)}" data-cur="${esc(JSON.stringify(SY.names(cur)))}"${r.recOwn===false ? '' : ' data-recown="1"'}${tids ? ` data-tids="${esc(JSON.stringify(tids))}"` : ''} aria-label="${esc(r.name)} 담당자"`}); };
   // 바꿀 수 없는 줄의 담당 (2026-11-30 · 운영팀 「변경이 되는 거랑 비슷한 느낌으로 통일성 있게」): 고르기 칸과 같은 자리 · 같은 모양(화살표만 없음)
   const dWhoRO = (name, title) => `<span class="cmx-who dwho dwho-ro${me && name===me ? ' me' : ''}" title="${esc(title)}">${esc(name||'담당 없음')}</span>`;
-  const cmWho = (r, t) => r.cm==='quote' ? dWhoRO((lastReq.owners||[]).join(', '), '견적서 담당 (견적서 화면에서 정함)') : r.daily ? dWhoRO(r.daily.join(', '), '담당 (그 화면 「알림 관리」에서 정함)') : !memNames.length ? '' : SY.whoBtn({sel:[], names:memNames, def:'담당 없음', cls:'cmx-who', title:'담당자 배정 (여러 명 가능)',
+  const cmWho = (r, t) => r.cm==='quote' ? dWhoRO((lastReq.owners||[]).join(', '), '견적서 담당 (견적서 화면에서 정함)') : r.cm==='gapply' ? dWhoRO('', '영업 담당 (예약을 열어 정합니다)') : r.daily ? dWhoRO(r.daily.join(', '), '담당 (그 화면 「알림 관리」에서 정함)') : !memNames.length ? '' : SY.whoBtn({sel:[], names:memNames, def:'담당 없음', cls:'cmx-who', title:'담당자 배정 (여러 명 가능)',
       attrs:`data-cmwho="${esc(r.cm)}" data-keys="${esc(JSON.stringify(r.cmKeys))}" data-name="${esc(r.name)}" data-made="${esc(r.made)}" data-text="${esc(t||'')}" data-href="${esc(r.href||'')}" aria-label="${esc(r.name)} 담당자"`});   // 2026-11-30 여러 명
   const cmLi = (r, who) => { if(typeof who!=='function') who=cmWho; const A=r.href ? `a href="${esc(r.href)}"` : 'div class="dnolink"', t=(r.tasks[0]||{}).title, end=r.end ? `만료일 ${SY.dateDisp(r.end)}` : '';
     return `<li class="drec cmx"><label class="cmx-ck" title="체크하면 없앨지 묻습니다"><input type="checkbox" data-cmx="${esc(r.cm)}"${who===reqWho ? ' data-req="1"' : ''} data-keys="${esc(JSON.stringify(r.cmKeys))}" data-name="${esc(r.name)}" data-made="${esc(r.made)}" aria-label="${esc(r.name)} 없애기"></label>`
@@ -233,7 +233,7 @@ function renderDash(){ if(!dashData) return; paintRange();
     + box('단체','단체 고객 응대', mine.filter(r=>r.kind==='단체'), '', {cls:'dgc'})
     + commonBox()   // 2026-11-30: 4열은 공통 업무가 위 · 개인 업무가 아래 (운영팀 요청 · 자리는 css/portal.css)
     + `<div class="dcol dmine dreq"><div class="dcol-h"><b>고객 요청 사안</b><span class="dn">${reqs.length}</span>${reqMgrBtn}</div>`
-    + (reqs.length ? `<ul class="dlist">${reqs.map(r=>cmLi(r, reqWho)).join('')}</ul>` : `<p class="hint dempty">고객 요청 사안이 없습니다.</p>`) + `</div>`
+    + (reqs.length ? `<ul class="dlist">${reqs.map(r=>cmLi(r, r.cm==='gapply' ? cmWho : reqWho)).join('')}</ul>` : `<p class="hint dempty">고객 요청 사안이 없습니다.</p>`) + `</div>`
     + `</div>`;
   calRestore(); ntArcPaint();
 }

@@ -155,18 +155,3 @@ div.ap-it.on + .ap-it{border-top-color:transparent}
   .ap-tm{width:100%}
   .ap-tm .sy-timesel{flex:1;width:auto}
 }
-
-/* ---------- 직원용 신청 목록 (applies.html) ---------- */
-.apl-t tbody tr{cursor:pointer}
-.apl-t tbody tr:hover td{background:var(--pine-soft)}
-.apl-t td{white-space:nowrap}
-.apl-none{color:var(--muted);text-align:center;padding:18px 8px}
-.pmodal .panel.apl-det{max-width:640px;position:relative}
-.apl-det .win-x{position:absolute;top:14px;right:14px}
-.apl-dl{display:grid;grid-template-columns:90px 1fr;gap:4px 12px;margin:0 0 12px;font-size:var(--fs-13)}
-.apl-dl dt{color:var(--muted)}
-.apl-dl dd{margin:0}
-.apl-h3{font:600 var(--fs-14) var(--sans);margin:12px 0 6px}
-.apl-memo{white-space:pre-wrap;font-size:var(--fs-13)}
-.apl-src{color:var(--muted);font-size:var(--fs-12)}
-.apl-items tfoot th{text-align:right;font-weight:500;color:var(--muted)}

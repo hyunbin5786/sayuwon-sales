@@ -145,6 +145,7 @@ function stateAt(i){
   return s;
 }
 function renderHist(){
+  if(typeof gaPaint==='function') gaPaint();   // 「고객 신청서」 단추 (이 예약이 고객 단체예약 신청으로 만들어졌을 때만 · 19-apply-view.js)
   $('#histWrap').hidden = !hist.length; $('#histCount').textContent = hist.length ? hist.length+'건' : '';
   const n=hist.length;
   $('#histBox').innerHTML = hist.map((h,i)=>({h,i})).reverse().map(({h,i})=>`<li><time>${esc(fmtTime_(h.t))}</time><b>${esc(h.by||'담당 미입력')}</b>${esc(h.what)}`

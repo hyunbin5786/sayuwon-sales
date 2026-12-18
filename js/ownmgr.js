@@ -7,7 +7,7 @@
 //  저장할 때 최신을 다시 받아 고친 줄의 owner 만 덮음(그 사이 다른 사람이 고친 다른 줄 · 다른 칸은 그대로)
 const SY_OWN = (function(){
   const CM='commondb', CMT='공통업무설정';
-  const NO_OWNER=['quote','noowner','cancel'];   // 담당이 따로 있는 알림(견적서 담당 · 그 예약 · 취소 요청 화면) — js/commonmgr.js CM_NO_OWNER
+  const NO_OWNER=['quote','noowner','cancel','gapply'];   // 담당이 따로 있는 알림(견적서 담당 · 그 예약 · 취소 요청 화면) — js/commonmgr.js CM_NO_OWNER
   const esc=s=>SY.esc(s), names=v=>SY.names(v);
   let items=[], members=[], ops={}, api=null, me='';
   const hist = id => { const it=items.find(x=>x && x.id===id && !x.deleted); try{ return JSON.parse((it && it.history)||'{}')||{}; }catch(_){ return {}; } };
