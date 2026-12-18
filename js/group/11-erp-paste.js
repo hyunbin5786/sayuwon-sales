@@ -56,9 +56,9 @@ function erpSplit(x){
   if(t){ const fTf=erpFullTf(x);
     let saw = x.discShilla!=null && x.people ? fTf - Math.max(0, x.disc-x.discShilla) : x.students && x.base && fTf!=null ? Math.round(x.amount*fTf/x.base) : Math.round(x.amount*t.tf/(t.tx+t.tf));
     saw=Math.max(0, Math.min(x.amount, saw)); return {saw, shilla:x.amount-saw}; }
-  const isView = /관람/.test(x.product) && !/\(관람,/.test(x.product) && !/관람권|관람식사권/.test(x.product);
+  const isView = /관람/.test(x.product) && !isPkgSrc(x.product) && !/관람권|관람식사권/.test(x.product);
   if(isView) return {saw:x.amount, shilla:0};
-  if(/\(관람,/.test(x.product) && x.people){
+  if(isPkgSrc(x.product) && x.people){   // 관람+프로그램도 (2026-12-18)
     const vsrc=viewSrcOf({date:x.date, tin:''}), vp=priceOf(vsrc) || priceOf(`${x.date && isRedDay(x.date)?'주말/공휴일':'평일'}(관람)`) || 0;
     const vit=catalogItems().find(y=>normSrc(y.src)===normSrc(vsrc)), vsp = vit && vit.sprice!=null && !vit.nostu ? vit.sprice : vp;   // 학생은 그날 관람권의 학생 가격
     const ns=Math.min(x.students||0, x.people), vFull=vp*(x.people-ns)+vsp*ns;
@@ -145,12 +145,12 @@ function erpFields(list){
     else if(/\(관람,\s*사담\s*런치\s*2부\)/.test(p)) add('sadam2',n);
     else if(/\(관람,\s*사담\s*디너\)/.test(p)) add('sadamD',n);
     else if(/해오름/.test(p)) add('haeorum',n);   // 평일 · 주말 품목 모두
-    else if(/\(관람,/.test(p) || (/관람/.test(p) && !/관람권|관람식사권/.test(p))){   // 관람권 · 관람+식사 패키지
+    else if(isPkgSrc(p) || (/관람/.test(p) && !/관람권|관람식사권/.test(p))){   // 관람권 · 관람+식사 패키지
       const isBase = false;   // 관람 자동 줄 없음: 전산의 관람권도 모두 항목 줄(관람 · 관람+식사)로
       const put=(src,q)=>{ if(!q) return; const v=views.find(y=>normSrc(y.src)===normSrc(src)); if(v) v.qty+=q; else views.push({src, qty:q}); };
       // 전산은 관람권 한 줄(46명)에 어른 · 학생이 함께 들어옴 (예약인원 「어른 : 4명,학생 : 42명」 · 할인 줄 「학생 42명」) → 예약 내역처럼 관람 · 관람(학생)으로 나눔 (2026-11-17)
       const stN = x.students || +(((x.notes||[]).map(t=>t.match(/학생\s*(\d+)\s*명/)).find(Boolean)||[])[1] || 0);
-      const stSrc = !/학생|\(관람,/.test(p) ? p.replace(/^(.*?관람)(\(.*\))?\s*$/, (a,b,c)=>`${b}(학생)${c||''}`) : '';
+      const stSrc = !/학생|\(관람,/.test(p) && !isPkgSrc(p) ? p.replace(/^(.*?관람)(\(.*\))?\s*$/, (a,b,c)=>`${b}(학생)${c||''}`) : '';
       if(isBase) view+=n; else if(stN && stSrc && stSrc!==p){ const sn=Math.min(n, stN); put(stSrc, sn); put(p, n-sn); } else put(p, n); }
     else if(progBy[ns]) add(progBy[ns], n);
     else { const mb=mbs.find(m=>normSrc(m.src)===ns);

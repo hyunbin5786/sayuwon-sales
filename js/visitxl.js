@@ -20,7 +20,7 @@ window.VisitXL = (function(){
     return {doc, cols, ix, date, each};
   }
   // ---------- 0명이 될 예약 묻기 (2026-12-17 운영팀 「고치지 말고 물어보는 걸로 · 사용자가 판단」) ----------
-  //  인원이 있는데 품목관리 구분이 관람 · 관람+식사 · 프로그램(입장 포함)인 상품이 없어 0명으로 셀 예약(예: 법진스님 스페셜 차회)을 줄마다 묻는 창
+  //  인원이 있는데 품목관리 구분이 관람 · 관람+식사 · 관람+프로그램 · 프로그램(입장 포함)인 상품이 없어 0명으로 셀 예약(예: 법진스님 스페셜 차회)을 줄마다 묻는 창
   //  ask(list) · list = [{name, prod, n, on}] (on = 지난 답 true · false · 없으면 아직) → Promise: 줄마다 true · false · null(안 고름) 배열 · × · Esc 면 null
   //  답을 어디에 두는지는 화면이 정함(다음날 준비 = 그날 state.ask · 예약 현황 공유 = 그 날짜 day.ask) · 모양 = 창 .pmodal .panel(css/prep.css) + 세그먼트 .sy-seg(css/menu.css)
   function ask(list){
@@ -32,7 +32,7 @@ window.VisitXL = (function(){
         + `<div class="dm-btns win-top"><button type="button" class="btn primary vx-ok">확인</button></div></section>`;
       document.body.appendChild(w);
       const box=w.querySelector('.panel');
-      SY.help(w.querySelector('.sy-help'), ()=>'<p>품목관리에서 구분이 관람 · 관람+식사 · 프로그램(입장 포함)인 상품이 없어 <b>0명</b>으로 셀 예약입니다.</p><ul><li>넣기 = 예약 인원을 그대로 셈</li><li>고른 것은 이 날짜의 이 엑셀에만 (품목관리는 그대로)</li><li>늘 세려면 품목관리에서 그 상품의 구분을 「프로그램(입장 포함)」으로</li></ul>');
+      SY.help(w.querySelector('.sy-help'), ()=>'<p>품목관리에서 구분이 관람 · 관람+식사 · 관람+프로그램 · 프로그램(입장 포함)인 상품이 없어 <b>0명</b>으로 셀 예약입니다.</p><ul><li>넣기 = 예약 인원을 그대로 셈</li><li>고른 것은 이 날짜의 이 엑셀에만 (품목관리는 그대로)</li><li>늘 세려면 품목관리에서 그 상품의 구분을 「프로그램(입장 포함)」으로</li></ul>');
       const end = v => { document.removeEventListener('keydown', key, true); w.remove(); done(v); };
       const key = e => { if(e.key==='Escape'){ e.stopPropagation(); end(null); } };
       document.addEventListener('keydown', key, true);
