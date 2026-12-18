@@ -172,13 +172,14 @@ function renderDash(){ if(!dashData) return; paintRange();
   const box = (kind, title, src, extraHead, opt={}) => { const {L}=list(src), pre=opt.pre||'', n=L.length+(opt.preN||0);
     return `<div class="dcol${opt.cls?' '+opt.cls:''}"><div class="dcol-h"><b>${title}</b>${extraHead||''}<span class="dn">${n}</span></div>`
       + (n ? `<ul class="dlist">${pre}${items(L, opt.owner!==false, opt.who, opt.cat)}</ul>` : `<p class="hint dempty">${esc(rLabel)} 기준 할 것이 없습니다.</p>`) + `</div>`; };
-  // ③ 개인 업무: 멤버 고르기 (기본 전체 = 모두의 것)
-  const names=[...new Set([...(dashData.names||[]), ...mine.filter(r=>r.kind==='기타').flatMap(r=>r.owners||[r.owner])])].filter(Boolean).sort((a,b)=>a.localeCompare(b,'ko'));
-  if(dashMem && dashMem!=='*' && !names.includes(dashMem)) dashMem='';
-  //  기본 = 내 팀 멤버의 개인 업무만 (2026-12-05 운영팀 · 헌법 스물넷) — '' = 내 팀 · '*' = 모든 팀(이 칸을 다시 그릴 때까지만 · 저장 안 함) · 내가 팀이 없으면 예전처럼 모두
-  const tNames = typeof SY_TEAM!=='undefined' ? SY_TEAM.mine(names) : names, hasOut = tNames.length<names.length, wide = dashMem==='*' || (dashMem && !tNames.includes(dashMem));
-  const memSel = `<select id="dashMem" class="dmem sy-sel in-head" title="이 사람의 개인 업무만"><option value="">${hasOut?'내 팀':'전체'}</option>${(wide?names:tNames).map(n=>`<option${n===dashMem?' selected':''}>${esc(n)}</option>`).join('')}${hasOut?`<option value="*"${dashMem==='*'?' selected':''}>모든 팀</option>`:''}</select>`;
-  const etc = mine.filter(r=>r.kind==='기타' && (dashMem==='*' ? true : dashMem ? (r.owners||[r.owner]).includes(dashMem) : !hasOut || SY.names(r.owners||[r.owner]).some(n=>tNames.includes(n))));
+  // ③ 고객 요청사안 (2026-12-18 운영팀 「개인업무가 있는 칸은 고객 요청사안 보드로 · 공통업무의 과업 형태랑 동일하게」): 고객이 넣은 요청(PW_REQ_CM — 고객 견적서 · 거래명세서 요청 · 분실물 신고)은
+  //  공통 업무에서 빼 이 칸에 · 모양 · 체크 · 담당 배정은 공통 업무 줄(cmLi) 그대로 · 견적서 담당이 정해져 담당의 개인 업무로 간 견적 요청도 처리 전이면 여기 그대로(담당 = 견적서 담당 · 바꿀 수 없음)
+  //  예전 「개인 업무」 칸(멤버 고르기로 나열)은 「공통 업무」 제목 옆 「개인업무」 단추(팀장 · 관리자만 · js/portal/06-team-work.js)로 옮김
+  const reqs = [...alerts.filter(r=>PW_REQ_CM.includes(r.cm)),
+      ...all.filter(r=>r.src==='quote' && r.owner && cmOn('quote')).map(r=>({...r, cm:'quote'})).filter(r=>!(r.cmKeys||[]).every(k=>cmGone('quote', k)))]
+    .sort((a,b)=>String(b.made).localeCompare(String(a.made)) || String(b.at||'').localeCompare(String(a.at||'')) || a.name.localeCompare(b.name, 'ko'));
+  const commonAlerts = alerts.filter(r=>!PW_REQ_CM.includes(r.cm));
+  pwAll = all; pwRepaint();
   // ④ 2행 공통 업무: 담당이 없는 과업 (고객 견적 요청 · 담당 없는 예약 과업 등) + 정기 재고조사 날
   // 2026-11-25 · 1열 2행 「오늘 마감」: 내 것(단체 · 개인 · 개인 업무) 중 오늘 마감 + 지난 마감 — 위 마감 기간 버튼과 상관없이 늘 오늘 · 초록 「나의 할일」 = 팝업 열기
   //  2026-11-25 고침: 제목 「오늘 마감 · 내 이름」 · 줄마다 구분 표시 · 과업마다 체크 칸(바로 완료) · 이름 · 과업을 누르면 그 예약을 팝업으로 열어 바로 고침 · 단체 · 개인고객은 「바로가기」(그 화면으로) · 「오늘」 글자는 안 씀 (지난 것만 「지남 날짜」)
@@ -212,9 +213,9 @@ function renderDash(){ if(!dashData) return; paintRange();
     return `<div class="dcol dtoday"><div class="dcol-h"><b>오늘까지<span class="dtd-me">${me?` · ${esc(me)}`:''}</span></b><span class="dn">${n}</span></div>`
       + (L.length ? `<ul class="dlist dtd-list">${L.map(li).join('')}</ul>` : `<p class="hint dempty">마감인 내 과업이 없습니다.</p>`)
       + `<p class="hint dempty dtd-adm">관리자 계정이라 비어 있습니다.</p></div>`; };
-  const commonBox = () => { const {L}=list(noown), n=L.length+alerts.length;
-    return `<div class="dcol dcommon"><div class="dcol-h"><b>공통 업무</b>${cmMgrBtn}<span class="dn">${n}</span></div>`
-      + (n ? `<ul class="dlist">${alerts.map(cmLi).join('')}${items(L, true, false, true)}</ul>` : `<p class="hint dempty">공통 업무가 없습니다.</p>`) + `</div>`; };
+  const commonBox = () => { const {L}=list(noown), n=L.length+commonAlerts.length;
+    return `<div class="dcol dcommon"><div class="dcol-h"><b>공통 업무</b>${pwBtn()}${cmMgrBtn}<span class="dn">${n}</span></div>`
+      + (n ? `<ul class="dlist">${commonAlerts.map(cmLi).join('')}${items(L, true, false, true)}</ul>` : `<p class="hint dempty">공통 업무가 없습니다.</p>`) + `</div>`; };
   $('#dashBody').innerHTML = `<div class="dcols d2">`
     // 2026-11-25 배치: 1행 = 캘린더(1 · 2열) · 개인고객 전화(3열) · 개인 업무(4열) / 2행 = 오늘 마감(1열) · 공지사항(2열) · 단체고객 전화(3열) · 공통 업무(4열)
     + `<div class="dcol dcal-col">${calHTML(today)}</div>`
@@ -223,7 +224,8 @@ function renderDash(){ if(!dashData) return; paintRange();
     + box('개인','개인 고객 응대', mine.filter(r=>r.kind==='개인'), '', {cls:'dpc', who:1})
     + box('단체','단체 고객 응대', mine.filter(r=>r.kind==='단체'), '', {cls:'dgc'})
     + commonBox()   // 2026-11-30: 4열은 공통 업무가 위 · 개인 업무가 아래 (운영팀 요청 · 자리는 css/portal.css)
-    + box('기타','개인 업무', etc, memSel, {cls:'dmine', who:1, cat:1})
+    + `<div class="dcol dmine dreq"><div class="dcol-h"><b>고객 요청사안</b><span class="dn">${reqs.length}</span></div>`
+    + (reqs.length ? `<ul class="dlist">${reqs.map(cmLi).join('')}</ul>` : `<p class="hint dempty">고객 요청사안이 없습니다.</p>`) + `</div>`
     + `</div>`;
   calRestore(); ntArcPaint();
 }

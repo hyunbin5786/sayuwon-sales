@@ -406,6 +406,8 @@ const dueOf = (t, r) => t.due || (t.at ? opsYmd(t.at) : r.saved ? opsYmd(r.saved
 //  빠르게: 마지막으로 받은 내용을 이 브라우저에 두고(sy_dash_cache) 바로 그린 뒤 새로 받아 다시 그림
 const DASH_LS = 'sy_dash_cache';
 let dashData = (()=>{ try{ const c=JSON.parse(localStorage.getItem(DASH_LS)||'null'); return c && c.recs ? c : null; }catch(_){ return null; } })();
+const PW_REQ_CM = ['quote','lost'];   // 고객 요청사안 칸으로 옮기는 공통 업무 알림 (고객 견적서 · 거래명세서 요청 · 분실물 신고) — 고객용 단체예약 신청이 생기면 여기에 그 알림 id 를 더함
+let pwAll = [];   // renderDash 가 넣음 — 「개인업무」 창(js/portal/06-team-work.js)이 읽음
 let dashTomorrow = new Set(), dashWho = '', dashLoading = false, dashMem = (()=>{ try{ return localStorage.getItem('sy_dash_mem')||''; }catch(_){ return ''; } })();   // dashMem: 개인 업무에서 고른 멤버 (2026-11-24 · '' = 전체)
 // ===== 대시보드 마감 기간 버튼 (2026-11-24): 위 왼쪽 — 오늘 마감 · 내일 마감 · 이번주 마감 · 이번달 마감 · 기간설정(시작일 ~ 끝날) · 오른쪽 = 검색 =====
 //  오늘 · 내일 · 이번주(이번 일요일까지) · 이번달(말일까지) = 그날까지 마감인 것 (지난 것 포함) · 기간설정 = 고른 시작일 ~ 끝날 마감인 것만
@@ -970,13 +972,14 @@ function renderDash(){ if(!dashData) return; paintRange();
   const box = (kind, title, src, extraHead, opt={}) => { const {L}=list(src), pre=opt.pre||'', n=L.length+(opt.preN||0);
     return `<div class="dcol${opt.cls?' '+opt.cls:''}"><div class="dcol-h"><b>${title}</b>${extraHead||''}<span class="dn">${n}</span></div>`
       + (n ? `<ul class="dlist">${pre}${items(L, opt.owner!==false, opt.who, opt.cat)}</ul>` : `<p class="hint dempty">${esc(rLabel)} 기준 할 것이 없습니다.</p>`) + `</div>`; };
-  // ③ 개인 업무: 멤버 고르기 (기본 전체 = 모두의 것)
-  const names=[...new Set([...(dashData.names||[]), ...mine.filter(r=>r.kind==='기타').flatMap(r=>r.owners||[r.owner])])].filter(Boolean).sort((a,b)=>a.localeCompare(b,'ko'));
-  if(dashMem && dashMem!=='*' && !names.includes(dashMem)) dashMem='';
-  //  기본 = 내 팀 멤버의 개인 업무만 (2026-12-05 운영팀 · 헌법 스물넷) — '' = 내 팀 · '*' = 모든 팀(이 칸을 다시 그릴 때까지만 · 저장 안 함) · 내가 팀이 없으면 예전처럼 모두
-  const tNames = typeof SY_TEAM!=='undefined' ? SY_TEAM.mine(names) : names, hasOut = tNames.length<names.length, wide = dashMem==='*' || (dashMem && !tNames.includes(dashMem));
-  const memSel = `<select id="dashMem" class="dmem sy-sel in-head" title="이 사람의 개인 업무만"><option value="">${hasOut?'내 팀':'전체'}</option>${(wide?names:tNames).map(n=>`<option${n===dashMem?' selected':''}>${esc(n)}</option>`).join('')}${hasOut?`<option value="*"${dashMem==='*'?' selected':''}>모든 팀</option>`:''}</select>`;
-  const etc = mine.filter(r=>r.kind==='기타' && (dashMem==='*' ? true : dashMem ? (r.owners||[r.owner]).includes(dashMem) : !hasOut || SY.names(r.owners||[r.owner]).some(n=>tNames.includes(n))));
+  // ③ 고객 요청사안 (2026-12-18 운영팀 「개인업무가 있는 칸은 고객 요청사안 보드로 · 공통업무의 과업 형태랑 동일하게」): 고객이 넣은 요청(PW_REQ_CM — 고객 견적서 · 거래명세서 요청 · 분실물 신고)은
+  //  공통 업무에서 빼 이 칸에 · 모양 · 체크 · 담당 배정은 공통 업무 줄(cmLi) 그대로 · 견적서 담당이 정해져 담당의 개인 업무로 간 견적 요청도 처리 전이면 여기 그대로(담당 = 견적서 담당 · 바꿀 수 없음)
+  //  예전 「개인 업무」 칸(멤버 고르기로 나열)은 「공통 업무」 제목 옆 「개인업무」 단추(팀장 · 관리자만 · js/portal/06-team-work.js)로 옮김
+  const reqs = [...alerts.filter(r=>PW_REQ_CM.includes(r.cm)),
+      ...all.filter(r=>r.src==='quote' && r.owner && cmOn('quote')).map(r=>({...r, cm:'quote'})).filter(r=>!(r.cmKeys||[]).every(k=>cmGone('quote', k)))]
+    .sort((a,b)=>String(b.made).localeCompare(String(a.made)) || String(b.at||'').localeCompare(String(a.at||'')) || a.name.localeCompare(b.name, 'ko'));
+  const commonAlerts = alerts.filter(r=>!PW_REQ_CM.includes(r.cm));
+  pwAll = all; pwRepaint();
   // ④ 2행 공통 업무: 담당이 없는 과업 (고객 견적 요청 · 담당 없는 예약 과업 등) + 정기 재고조사 날
   // 2026-11-25 · 1열 2행 「오늘 마감」: 내 것(단체 · 개인 · 개인 업무) 중 오늘 마감 + 지난 마감 — 위 마감 기간 버튼과 상관없이 늘 오늘 · 초록 「나의 할일」 = 팝업 열기
   //  2026-11-25 고침: 제목 「오늘 마감 · 내 이름」 · 줄마다 구분 표시 · 과업마다 체크 칸(바로 완료) · 이름 · 과업을 누르면 그 예약을 팝업으로 열어 바로 고침 · 단체 · 개인고객은 「바로가기」(그 화면으로) · 「오늘」 글자는 안 씀 (지난 것만 「지남 날짜」)
@@ -1010,9 +1013,9 @@ function renderDash(){ if(!dashData) return; paintRange();
     return `<div class="dcol dtoday"><div class="dcol-h"><b>오늘까지<span class="dtd-me">${me?` · ${esc(me)}`:''}</span></b><span class="dn">${n}</span></div>`
       + (L.length ? `<ul class="dlist dtd-list">${L.map(li).join('')}</ul>` : `<p class="hint dempty">마감인 내 과업이 없습니다.</p>`)
       + `<p class="hint dempty dtd-adm">관리자 계정이라 비어 있습니다.</p></div>`; };
-  const commonBox = () => { const {L}=list(noown), n=L.length+alerts.length;
-    return `<div class="dcol dcommon"><div class="dcol-h"><b>공통 업무</b>${cmMgrBtn}<span class="dn">${n}</span></div>`
-      + (n ? `<ul class="dlist">${alerts.map(cmLi).join('')}${items(L, true, false, true)}</ul>` : `<p class="hint dempty">공통 업무가 없습니다.</p>`) + `</div>`; };
+  const commonBox = () => { const {L}=list(noown), n=L.length+commonAlerts.length;
+    return `<div class="dcol dcommon"><div class="dcol-h"><b>공통 업무</b>${pwBtn()}${cmMgrBtn}<span class="dn">${n}</span></div>`
+      + (n ? `<ul class="dlist">${commonAlerts.map(cmLi).join('')}${items(L, true, false, true)}</ul>` : `<p class="hint dempty">공통 업무가 없습니다.</p>`) + `</div>`; };
   $('#dashBody').innerHTML = `<div class="dcols d2">`
     // 2026-11-25 배치: 1행 = 캘린더(1 · 2열) · 개인고객 전화(3열) · 개인 업무(4열) / 2행 = 오늘 마감(1열) · 공지사항(2열) · 단체고객 전화(3열) · 공통 업무(4열)
     + `<div class="dcol dcal-col">${calHTML(today)}</div>`
@@ -1021,7 +1024,8 @@ function renderDash(){ if(!dashData) return; paintRange();
     + box('개인','개인 고객 응대', mine.filter(r=>r.kind==='개인'), '', {cls:'dpc', who:1})
     + box('단체','단체 고객 응대', mine.filter(r=>r.kind==='단체'), '', {cls:'dgc'})
     + commonBox()   // 2026-11-30: 4열은 공통 업무가 위 · 개인 업무가 아래 (운영팀 요청 · 자리는 css/portal.css)
-    + box('기타','개인 업무', etc, memSel, {cls:'dmine', who:1, cat:1})
+    + `<div class="dcol dmine dreq"><div class="dcol-h"><b>고객 요청사안</b><span class="dn">${reqs.length}</span></div>`
+    + (reqs.length ? `<ul class="dlist">${reqs.map(cmLi).join('')}</ul>` : `<p class="hint dempty">고객 요청사안이 없습니다.</p>`) + `</div>`
     + `</div>`;
   calRestore(); ntArcPaint();
 }
@@ -1113,3 +1117,54 @@ if(document.documentElement.classList.contains('cal-only')){
   new MutationObserver(()=>requestAnimationFrame(calFit)).observe(document.body, {childList:true, subtree:true});
   window.addEventListener('load', ()=>{ setTimeout(calFit, 300); setTimeout(calFit, 1200); });
 }
+// ▣ js/portal/06-team-work.js — 첫 화면 「공통 업무」 옆 「개인업무」 단추: 팀장 · 관리자가 팀원마다 지금 들고 있는 할일을 한눈에 보는 창 · 고객 요청사안 칸에 넣을 알림 (2026-12-18)
+// 2026-12-18 운영팀 「개인업무는 공통 업무 옆 개인업무 버튼으로 · 각 개인이 어떤 할일을 하고 있는지 정리된 대시보드 · 드롭다운으로 골라 나열하지 않고 · 그 팀의 팀장만」
+//  볼 수 있는 사람: 팀장(멤버관리 「직책」 팀장 — SY_TEAM.isLead)은 자기 팀(여럿이면 팀마다 나눠) · 관리자(SY_TEAM.admin)는 모든 팀 + 팀 없음 — 그 밖의 사람에게는 단추가 없음 (화면에서 가림 · 서버는 로그인만 확인)
+//  내용: 대시보드 계산 결과(renderDash 의 all = dashRoute — 나의 할일과 같은 과업 · 단체 · 개인고객 · 개인 업무) 를 사람마다 묶음 · 마감 기간 단추와 상관없이 안 끝난 것 모두
+//  줄을 누르면 그 과업이 등록된 곳(그 예약 · 통화 · 화면 — 헌법 여덟) · 등록된 곳이 없는 개인 업무(혼자 적은 것)는 누르지 못함
+//  PW_REQ_CM · pwAll 은 js/portal/02-dash-tasks.js 맨 위에 (화면을 열자마자 사본으로 renderDash 가 돌 수 있어서)
+function pwTeamH(){ if(typeof teamH!=='undefined' && teamH) return teamH; const it=(lastItems||[]).find(x=>x.id===OPS_TEAM_ID && !x.deleted); try{ return JSON.parse((it && it.history)||'null'); }catch(_){ return null; } }
+//  [{id, name}] — 볼 수 있는 팀 · 관리자는 모든 팀(+ 팀 없음 id '')
+function pwTeams(){ const me=(getUser()||{}).name||'', h=pwTeamH(); if(!me || !h) return [];
+  const T=SY_TEAM.list(h);
+  if(SY_TEAM.admin()) return [...T.map(t=>({id:t.id, name:t.name})), {id:'', name:'팀 없음'}];
+  if(!SY_TEAM.isLead(h, me)) return [];
+  const M=SY_TEAM.of(h, me); return T.filter(t=>M.includes(t.id) || t.lead===me).map(t=>({id:t.id, name:t.name})); }
+function pwBtn(){ return `<button type="button" class="cm-btn pw-btn" id="pwBtn" title="팀원마다 지금 들고 있는 할일 (팀장만)">개인업무</button>`; }   // 2026-12-18 운영팀 「팀장이 아닌 사람이 누르면 팀장만 누를 수 있다고」: 단추는 모두에게 · 누르면 pwOpen 이 막고 알림
+function pwPeople(){ const h=pwTeamH(), names=SY.noAdm((typeof dashData!=='undefined' && dashData && dashData.names)||[]).sort((a,b)=>a.localeCompare(b,'ko')), today=opsToday();
+  const tm=new Date(today+'T00:00'); tm.setDate(tm.getDate()+1); const tomorrow=opsYmd(tm);
+  const tasksOf = n => pwAll.filter(r=>SY.names(r.owners||[r.owner]).includes(n)).flatMap(r=>(r.tasks||[]).map(t=>({r, t, due:t.due||''})))
+    .sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999') || String(a.r.name).localeCompare(String(b.r.name),'ko'));
+  return pwTeams().map(T=>({T, people:names.filter(n=>{ const ids=SY_TEAM.of(h, n); return T.id ? ids.includes(T.id) : !ids.length; }).map(n=>{ const L=tasksOf(n);
+    return {name:n, L, late:L.filter(x=>x.due && x.due<today).length, today:L.filter(x=>x.due===today).length, soon:L.filter(x=>x.due>today).length}; })})).filter(g=>g.T.id || g.people.length)
+    .map(g=>({...g, today, tomorrow})); }
+//  창 = 설정 창 공통 모듈(SY.settings · 헌법 열둘)의 사이드바 모양 (2026-12-18 운영팀 「더 리스트 방식으로 · 우리 설정처럼 · 한 사람을 누르면 그 사람에 대한 페이지 가득」):
+//   왼쪽 맨 위 = 팀 고르기(드롭다운 · 팀이 둘 이상일 때 · 운영팀 같은 날) · 그 아래 = 그 팀 사람 이름 + 할일 수(지난 것이 있으면 빨강) · 오른쪽 = 고른 사람의 지남 · 오늘 · 앞으로 수와 할일
+//   할일은 예약 · 통화 · 업무 하나마다 한 묶음(첫 화면 「단체 고객 응대」 칸처럼 이름 아래 「마감 · 할 일」 줄 · 운영팀 같은 날) · 묶음은 가장 이른 마감 순
+//   고른 팀 · 사람은 다시 열어도 그대로(이 화면을 연 동안)
+let pwOn = '', pwTeam = null;
+function pwSections(){ const esc=SY.esc, G=pwPeople();
+  if(pwTeam===null || !G.some(g=>g.T.id===pwTeam)){ const me=(getUser()||{}).name||'', h=pwTeamH(), M=h ? SY_TEAM.of(h, me) : []; pwTeam=((G.find(g=>M.includes(g.T.id))||G[0]||{}).T||{}).id||''; }
+  const g=G.find(x=>x.T.id===pwTeam);
+  const dl = d => !d ? '' : d<g.today ? `<span class="late">지남 ${esc(opsDateLabel(d))}</span>` : d===g.today ? '오늘' : d===g.tomorrow ? '내일' : esc(opsDateLabel(d));
+  const tag = r => r.kind==='단체' ? SY_AUTO.tag('단체예약') : r.kind==='개인' ? SY_AUTO.tag('개인예약') : (SY_AUTO.listTag(r.list) || `<span class="pw-k">${r.gsrc ? esc(r.gsrc) : r.acc ? '사고' : '개인 업무'}</span>`);
+  const block = L => { const r=L[0].r, href=r.href && r.href!=='#mypop' ? r.href : '', A=href ? `a class="pw-r" href="${esc(href)}"` : 'div class="pw-r dnolink"';
+    return `<li><${A}><span class="pw-rh">${tag(r)}<b>${esc(r.name)}</b></span>${L.map(x=>`<span class="pw-t">${dl(x.due)}${x.t.title && !(r.kind==='기타' && !/^세부 과업/.test(x.t.title)) ? ` · ${esc(x.t.title)}` : ''}</span>`).join('')}</${href?'a':'div'}></li>`; };
+  const page = p => { const by=new Map(); p.L.forEach(x=>{ const k=x.r.kind+'|'+(x.r.rid||x.r.name)+'|'+(x.r.href||''); if(!by.has(k)) by.set(k, []); by.get(k).push(x); });
+    return `<div class="pw-st"><span class="pw-s${p.late ? ' late' : ''}">지남 <b>${p.late}</b></span><span class="pw-s">오늘 <b>${p.today}</b></span><span class="pw-s">앞으로 <b>${p.soon}</b></span><span class="pw-s">전체 <b>${p.L.length}</b></span></div>`
+      + (p.L.length ? `<ul class="pw-list">${[...by.values()].map(block).join('')}</ul>` : `<p class="hint dempty">할일이 없습니다.</p>`); };
+  const out=[], meta={};
+  if(g){ if(!g.people.length) out.push({key:'t|'+g.T.id, label:'(멤버 없음)', html:`<p class="hint dempty">이 팀에 멤버가 없습니다.</p>`});
+    g.people.forEach(p=>{ const key=g.T.id+'|'+p.name; meta[key]={n:p.L.length, late:p.late}; out.push({key, label:p.name, html:page(p)}); }); }
+  const sel = G.length>1 ? `<select class="sy-sel pw-tsel" id="pwTeamSel" aria-label="팀">${G.map(x=>`<option value="${esc(x.T.id)}"${x.T.id===pwTeam ? ' selected' : ''}>${esc(x.T.name)}</option>`).join('')}</select>` : (g ? `<div class="pw-tone">${esc(g.T.name)}</div>` : '');
+  return {out, meta, sel}; }
+function pwPaint(){ const {out, meta, sel}=pwSections();
+  const S=SY.settings({id:'pwWin', title:'개인업무', sections: out.length ? out : [{key:'none', label:'개인업무', html:`<p class="hint dempty">볼 수 있는 팀이 없습니다.</p>`}], active: pwOn && out.some(x=>x.key===pwOn) ? pwOn : undefined, onShow:k=>{ pwOn=k; }});
+  S.root.classList.add('pw-set');
+  const nav=S.win.querySelector('.sy-setnav'); let top=nav.querySelector('.pw-navtop'); if(!top){ top=document.createElement('div'); top.className='pw-navtop'; } top.innerHTML=sel; nav.prepend(top);
+  S.win.querySelectorAll('.sy-setnav > [data-setgo]').forEach(b=>{ const m=meta[b.dataset.setgo]; if(m) b.insertAdjacentHTML('beforeend', `<span class="pw-nb${m.late ? ' late' : ''}" title="${m.late ? `지남 ${m.late} · ` : ''}할일 ${m.n}">${m.n}</span>`); });
+  pwOn = S.win.dataset.setOn || pwOn; return S; }
+function pwOpen(){ if(!pwTeams().length){ cmToast('개인업무는 팀장만 볼 수 있습니다.'); return; } pwPaint().open(); }
+function pwRepaint(){ const R=document.getElementById('pwWin'); if(R && !R.hidden){ if(!pwTeams().length){ R.hidden=true; return; } pwPaint(); } }
+document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest('#pwBtn')) pwOpen(); });
+document.addEventListener('change', e=>{ if(e.target.id==='pwTeamSel'){ pwTeam=e.target.value; pwOn=''; pwPaint(); } });

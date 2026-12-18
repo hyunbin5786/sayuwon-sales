@@ -48,8 +48,8 @@ html,body{margin:0}
 .ap-agree.bad{color:var(--red)}
 
 /* 단추로 고르기(차량 · 결제 방법) · 요금 표시 */
-.ap-seg{display:flex;width:100%;height:var(--field-h);flex-wrap:nowrap}
-.ap-seg > button{flex:1 1 auto;font-size:var(--fs-13);padding:0 8px}
+.ap-seg{display:flex;width:100%;height:auto;min-height:var(--field-h);flex-wrap:wrap}
+.ap-seg > button{flex:1 1 auto;min-height:calc(var(--field-h) - 6px);font-size:var(--fs-13);padding:0 8px}
 .ap-seg > button:disabled{cursor:default}
 .ap-f.bad .ap-seg{border-color:var(--red);background:var(--red-soft)}
 .ap-pay{display:grid;grid-template-columns:1fr;gap:6px}

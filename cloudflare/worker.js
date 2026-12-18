@@ -588,7 +588,7 @@ async function quoteReqMark(env, req) {
 //  고객이 넣은 것을 calls 에 한 줄(callType 「단체신청」)로 저장 — 새 표 없음. 돌려주는 것은 id 하나뿐(다른 예약 · 고객 자료를 읽는 길 없음)
 //  품목은 품목 관리(kv catalog)에 있고 숨기지 않은 것만 받음 · 길이 · 개수 제한 · 10분에 20건 넘으면 잠시 막음 · 보이지 않는 칸(hp)이 채워지면 저장하지 않고 성공처럼
 //  직원은 로그인한 뒤 list 로 읽음(단체 신청 목록 applies.html) · 단체예약으로 옮기는 것은 다음 단계
-const GA_PAYS = ['미정', '세금계산서', '결제링크', '현장 결제', '기타'], GA_VEH = ['버스', '승용', '혼합', '미정'];   // 화면 목록(js/common/14-grp-opts.js SY_GOPT.PAYS · VTYPES)과 같은 이름 — 더하면 둘 다
+const GA_PAYS = ['미정', '결제링크', '현장 결제', '세금계산서', '수기카드', '기타'], GA_VEH = ['버스', '승용', '혼합', '미정'];   // 화면 목록(js/common/14-grp-opts.js SY_GOPT.PAYS · VTYPES)과 같은 이름 — 더하면 둘 다
 const gaTime = v => { const s = String(v || '').trim(); return /^([01]\d|2[0-3]):[0-5]\d$/.test(s) ? s : ''; };
 function gaCatalogNames(cat) {   // 품목 관리에서 숨기지 않은 품목 이름(빈칸 뺀 것) — 고객이 보낸 품목이 진짜 있는지 견줌
   const ns = s => String(s || '').replace(/\s/g, ''), out = new Set(), B = (cat && cat.base) || {}, ed = (cat && cat.edits) || {};
