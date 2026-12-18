@@ -638,11 +638,13 @@ html.book-guest #bookBody tr{cursor:default}
 #cdw_id > label select{flex:none;width:auto;margin:-4px 0}   /* 칸 이름 자리의 고르기가 줄 높이를 키우지 않게 (옆 칸과 입력 칸 높이 맞춤) */
 #cd_no,#cd_exp,#cd_id,#cd_pw{font-variant-numeric:tabular-nums;letter-spacing:.02em}
 /* 세금계산서: 사업자등록증 · 통장사본 칸 (2026-12-18 · paintTax) */
-.tx-biz,.tx-bank{display:flex;gap:6px;align-items:center;min-width:0}
+.tx-biz{display:flex;gap:6px;align-items:center;min-width:0}
 .tx-file{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-12-5);color:var(--pine)}
 .tx-biz .btn{flex:none}
-.tx-bank .btn{flex:1 1 0;min-width:0;gap:4px;white-space:nowrap;overflow:hidden;color:var(--ink);text-decoration:none}
-.tx-bank .btn svg{width:16px;height:16px;flex:none}
+.btn.tx-dl{gap:4px;white-space:nowrap;color:var(--ink);text-decoration:none}   /* 세금계산서 과업의 통장사본 내려받기 */
+.btn.tx-dl svg{width:16px;height:16px;flex:none}
+#w_taxDate .dbox{display:flex;width:100%}
+#w_taxDate .dbox input.dtxt{width:100%;height:36px;border-radius:var(--r-6);padding:6px 8px;font:var(--fs-13-5) var(--sans)}   /* 발행일 칸 = 다른 칸과 같은 높이 · 글자 */
 /* 가격표: 특별 할인 요약 · 안내 문구 없앰 → 비면 칸도 숨김 */
 .disc-line:empty,.disc-box:has(.disc-line:empty){display:none}
 .task-h .tsave{margin-left:auto;flex:none;border:1px solid var(--pine);background:var(--pine);color:var(--white);cursor:pointer;font:var(--fs-12) var(--sans);padding:3px 8px;border-radius:var(--r-5)}

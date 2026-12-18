@@ -22,7 +22,7 @@ const TCFG_VARS = [
   ['메모고친사람', (r,t)=>(t && t.memoBy)||''],   // 예약 메모 확인: 예약 메모를 고치거나 메모를 남긴 사람 (2026-11-24)
   ['전산비고', r=>erpNote(r)], ['답사비고', r=>tourNote(r)],
   ['사유원금액', r=>{ const m=moneySplit(r); return m ? won(m.saw) : ''; }], ['신라금액', r=>{ const m=moneySplit(r); return m ? won(m.shilla) : ''; }],
-  ['이메일', r=>(contactsOf(r).find(c=>c.email)||{}).email||''], ['방문일점', r=>r.date ? r.date.replace(/-/g,'.')+' '+dowTag(r.date) : '']];
+  ['이메일', r=>(contactsOf(r).find(c=>c.email)||{}).email||''], ['방문일점', r=>r.date ? r.date.replace(/-/g,'.')+' '+dowTag(r.date) : ''], ['발행일', r=>{ const d=r.taxDate||r.date; return d ? d.replace(/-/g,'.')+' '+dowTag(d) : ''; }]];   // 발행일 = 예약 내용의 「세금계산서 발행일」(비면 방문일 · 2026-12-18)
 // 조건 (모두 맞을 때 생김). [키, 이름, 값(r, ctx), 고르는 값 | 'num']
 const TCFG_CONDS = [
   ['booked', '가예약 · 예약확정이면', r=>!quietStage(effStage(r))],
@@ -70,7 +70,7 @@ const TCFG_DEF_DUE = { tbdcall:{base:'tbdDate'}, onsitecall:{base:'prevThu'}, wk
 const tcfgDefDue = id => TCFG_DEF_DUE[id] || {base:'made', n:0};
 const TCFG_DEF_NOTE = { erp:'{전산비고}', erpfix:'{전산비고}', tour:'{답사비고}', mabang:'{마방보고}\n담당자 {담당자연락처}', coupon:'{쿠폰보고}\n담당자 {담당자연락처}',   // 2026-12-14: 둘째 줄에 고객 쪽 담당자 「이름(전화번호)」 (없으면 그 줄이 안 나옴 · tcfgFill)
  
-  tax:'[세금계산서] {단체명}\n1. 금액\n- 사유원 : {사유원금액}원\n- 신라 : {신라금액}원\n2. 사업자 등록증 : 파일 첨부\n3. 이메일 : {이메일}\n4. 발행일 : {방문일점}\n5. 실제 방문일 : {방문일점}\n감사합니다~' };
+  tax:'[세금계산서] {단체명}\n1. 금액\n- 사유원 : {사유원금액}원\n- 신라 : {신라금액}원\n2. 사업자 등록증 : 파일 첨부\n3. 이메일 : {이메일}\n4. 발행일 : {발행일}\n5. 실제 방문일 : {방문일점}\n감사합니다~' };
 // 과업 아래 안내 줄의 원래 틀 (과업 제목 아래에 자동으로 붙는 글). 지금 자동으로 붙는 것은 「전날 확인 변경 → 예약내역&전산 확인」의 바뀐 내용 하나
 const TCFG_DEF_DESC = { pplchk:'바뀐 내용: {바뀐내용}', progstaff:'담당이 비어 있는 칸: {빈담당}' };   // 몽몽마방 관련 과업(mabang)의 안내 두 줄은 없앰 (2026-11-27 · 쓰는 법은 메시지 관리의 「📋 몽몽마방 관련 과업 규칙」에)   // progstaff: 어느 품목의 담당이 비었는지 (2026-11-27 · 예전엔 과업 이름만 보였음)   // memocheck 안내 줄 「고친 사람: ○○」은 없앰 (2026-11-24 · 과업 안 메모 목록에 이름이 나옴)
 // 세부 과업 이름 → 원래 키 (체크 기록이 그대로 이어지게)
@@ -152,7 +152,7 @@ function tcfgFill(tpl, r, base, t){ let s=String(tpl||''); s=s.replace(/\{자동
   if(s.indexOf('{담당자연락처}')>=0){ let ct=''; try{ ct=contactLabel(r); }catch(_){} if(!ct) s=s.split('\n').filter(l=>l.indexOf('{담당자연락처}')<0).join('\n'); }   // 담당자 이름 · 번호가 둘 다 없으면 그 줄을 통째로 뺌 (「담당자」 · 빈 괄호만 남지 않게 · 2026-12-14)
   TCFG_VARS.forEach(([k,f])=>{ if(s.indexOf('{'+k+'}')<0) return; let v=''; try{ v=f(r,t); }catch(_){} s=s.split('{'+k+'}').join(String(v||'')); }); return s.trim(); }
 // 과업 문구 (전산 비고 · 세금계산서 요청 등): 고친 틀이 있으면 그 틀(비우면 없음), 없으면 원래 문구
-function tcfgNote(t, base){ const c=tcfgOf(t.id), tpl=c&&c.note; if(tpl==null) return base; return tcfgFill(tpl, rec, base, t); }
+function tcfgNote(t, base){ const c=tcfgOf(t.id); let tpl=c&&c.note; if(tpl==null) return base; if(t.id==='tax') tpl=String(tpl).replace(/(발행일\s*:\s*)\{방문일점\}/, '$1{발행일}');   /* 예전에 저장한 세금계산서 틀의 「발행일 : {방문일점}」 도 예약 내용의 발행일로 (2026-12-18) */ return tcfgFill(tpl, rec, base, t); }
 // 과업 아래 안내 줄 (2026-11-23): 단체 화면 추후 과업에서 과업 제목 아래에 자동으로 붙는 글 (예: 「바뀐 내용: 관람 인원 20 → 25 (단체 화면)」). 틀을 고칠 수 있고, 비우면 없음
 //  {바뀐내용} · {빈담당} 을 쓴 틀은 그 값이 하나도 없으면 줄을 안 보임 (바뀐 것이 없는데 「바뀐 내용:」만 보이지 않게)
 function tcfgDesc(t){ const c=tcfgOf(t.id), tpl=String(c && c.desc!=null ? c.desc : (TCFG_DEF_DESC[t.id]||'')); if(!tpl.trim()) return '';
@@ -336,6 +336,7 @@ const TCFG_VAR_SHOW = [
   ['단체명','예약의 업체(단체) 이름','중앙교육연수원'],
   ['방문일','방문일 (요일)','11/28(토)'],
   ['방문일점','방문일을 점 날짜로 (세금계산서 요청 글)','2026.11.28 (토)'],
+  ['발행일','세금계산서 발행일을 점 날짜로 — 예약 내용의 「세금계산서 발행일」 · 비면 방문일 (세금계산서 요청 글)','2026.11.30 (월)'],
   ['입장시간','입장 시각','10:00'],
   ['바뀐내용','예약에서 바뀐 것 (예약내역&전산 확인 · 전산 예약 수정) — 바뀐 것이 없으면 그 줄은 안 보임','관람 인원 20 → 25 · 입장 10:00 → 11:00'],
   ['메모고친사람','예약 메모를 고치거나 메모를 남긴 사람 (예약 메모 확인)','김수정'],

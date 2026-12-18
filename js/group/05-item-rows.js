@@ -375,6 +375,7 @@ function paintFields(changed=[]){
   if(os){ const ok=rec.pay==='결제링크'; os.disabled=!ok; os.closest('.ckf').title = ok ? '' : '결제 방식이 결제링크일 때만 체크할 수 있습니다';
     if(!ok && rec.onsite){ rec.onsite=''; os.checked=false; } }
   const pc=document.getElementById('w_payContact'); if(pc) pc.hidden = rec.pay!=='미정';
+  { const tw=document.getElementById('w_taxDate'), tp=document.getElementById('f_taxDate'); if(tw) tw.hidden = rec.pay!=='세금계산서'; if(tp){ if(!tp.dataset.dbox) SY.dateBox(tp, {bad:m=>toast(m), clearKey:1}); tp.__paintBox?.(); } }   // 세금계산서 발행일: 세금계산서일 때만 · 방문일 방식 날짜 칸 (값은 그대로 둠)
   paintPayLink();
   paintCard(); paintTax();
   paintOpt();
@@ -510,28 +511,27 @@ function paintCard(){
     cardFor=rec; }
   CARD_FIELDS.forEach(([k])=>{ const w=document.getElementById('cdw_'+k); if(w) w.classList.toggle('missing', !cardOk[k](c)); });
 }
-// 세금계산서: 결제 옆에 「사업자등록증」(올리기 · 올린 파일) · 「통장사본」(사유원 · 신라철강 내려받기) (2026-12-18 · 화면 초안)
+// 세금계산서: 결제 옆에 「세금계산서 발행일」 · 「사업자등록증」(올리기 · 올린 파일) · 통장사본(사유원 · 신라철강 내려받기)은 세금계산서 과업의 「문구 복사」 옆 (2026-12-18)
 // 사업자등록증 = 세금계산서 과업(tax)의 files 와 같은 곳 (과업 창의 「사업자등록증 올리기」와 같은 서버 동작 upload) · 과업이 아직 없으면(예약상담) 올린 것을 잠시 들고 있다가 과업이 생기면 넣음
 // 통장사본 = 공개 저장소에 두지 않고 DB 의 설정 한 줄(id bankcopy · 종류 「통장사본」)에 파일 링크만 — 아직 없으면 단추를 눌러 한 번 올림
 let bizPend=[], bizBusy=false;
-const BANK_ID='bankcopy', BANK_TYPE='통장사본', BANKS=[['saw','사유원 통장사본','사유원'],['shi','신라철강 통장사본','신라철강']];   // 단추 글자는 짧게(칸 이름이 「통장사본」)
+const BANK_ID='bankcopy', BANK_TYPE='통장사본', BANKS=[['saw','사유원 통장사본'],['shi','신라철강 통장사본']];
 const bankRow = () => (cache||[]).find(r=>r.id===BANK_ID && !r.deleted) || null;
 const bankFiles = () => { try{ return (JSON.parse(bankRow()?.history||'{}').files)||{}; }catch(_){ return {}; } };
 const taxTask = () => tasks.find(t=>t.id==='tax');
 const DL_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>';
+// 통장사본 단추 둘 (세금계산서 과업의 「문구 복사」 옆 · 09-tasks.js renderTasks) — 파일이 있으면 내려받기, 없으면 눌러서 한 번 올림
+const bankBtnsHTML = () => { const bf=bankFiles(); return BANKS.map(([k,l])=>bf[k] ? `<a class="btn tx-dl" href="${esc(bf[k].url)}" target="_blank" rel="noopener" title="${l} 내려받기">${DL_SVG}${l}</a>` : `<label class="btn tx-dl" title="${l} 파일이 아직 없습니다 · 눌러서 올리기">${DL_SVG}${l}<input type="file" data-bank="${k}" accept="application/pdf,image/*" hidden></label>`).join(''); };
 function paintTax(){
   const pay=document.getElementById('w_pay'); if(!pay) return;
   const on=rec.pay==='세금계산서';
   const em=document.getElementById('w_c0_email'); if(em) em.classList.toggle('req', on);   // 이메일 * (빨간 칸은 paintFields 의 REQUIRED)
-  let biz=document.getElementById('txw_biz'), bank=document.getElementById('txw_bank');
-  if(!on){ biz?.remove(); bank?.remove(); return; }
+  let biz=document.getElementById('txw_biz');
+  if(!on){ biz?.remove(); return; }
   const t=taxTask(); if(t && bizPend.length){ (t.files ||= []).push(...bizPend); bizPend=[]; if(typeof autoSave==='function') autoSave(); }
   const files=[...((t && t.files)||[]), ...bizPend];
-  if(!biz){ biz=document.createElement('div'); biz.className='f tx-f'; biz.id='txw_biz'; pay.after(biz); }
+  if(!biz){ biz=document.createElement('div'); biz.className='f w2 tx-f'; biz.id='txw_biz'; (document.getElementById('w_taxDate')||pay).after(biz); }   // 결제 · 발행일 · 사업자등록증(2칸)
   biz.innerHTML=`<label for="tx_bizFile"><span>사업자등록증</span></label><div class="inbox tx-biz">${files.map(f=>`<a class="tx-file" href="${esc(f.url)}" target="_blank" rel="noopener" title="${esc(f.name)}">${esc(f.name)}</a>`).join('')}<label class="btn${bizBusy?' busy':''}">${bizBusy?'올리는 중…':files.length?'추가':'올리기'}<input type="file" id="tx_bizFile" accept="image/*,application/pdf" hidden${bizBusy?' disabled':''}></label></div>`;
-  if(!bank){ bank=document.createElement('div'); bank.className='f w2 tx-f'; bank.id='txw_bank'; biz.after(bank); }
-  const bf=bankFiles();
-  bank.innerHTML=`<label><span>통장사본</span></label><div class="inbox tx-bank">${BANKS.map(([k,l,sh])=>bf[k] ? `<a class="btn" href="${esc(bf[k].url)}" target="_blank" rel="noopener" title="${l} 내려받기">${DL_SVG}${sh}</a>` : `<label class="btn" title="${l} 파일이 아직 없습니다 · 눌러서 올리기">${DL_SVG}${sh}<input type="file" data-bank="${k}" accept="application/pdf,image/*" hidden></label>`).join('')}</div>`;
 }
 const fileData = file => new Promise((ok,no)=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result).split(',')[1]); fr.onerror=()=>no(fr.error); fr.readAsDataURL(file); });
 const fileOk = file => { if(!/^(image\/|application\/pdf$)/.test(file.type)){ toast('사진이나 PDF만 올릴 수 있습니다.'); return false; } if(file.size>10*1024*1024){ toast('10MB 이하 파일만 올릴 수 있습니다.'); return false; } if(!getKey()){ toast('공유 기록에 연결된 뒤에 올릴 수 있습니다.'); return false; } return true; };
@@ -551,7 +551,7 @@ document.addEventListener('change', async e=>{ const el=e.target;
       delete item.date; delete item.org;
       await SY.call({action:'put', item}); try{ SY.live?.post?.({t:'put', item}); }catch(_){}
       const i=(cache||[]).findIndex(r=>r.id===BANK_ID); if(i>=0) cache[i]=item; else (cache ||= []).push(item);
-      toast(`${lab}을 올렸습니다.`); paintTax(); }
+      toast(`${lab}을 올렸습니다.`); if(typeof renderTasks==='function') renderTasks(); }
     catch(err){ toast('올리지 못했습니다: '+err.message); } }
 });
 document.addEventListener('input', e=>{ const el=e.target, k=el.dataset?.card; if(!k || k==='idType' || k==='inst' || !cardFmt[k]) return;
