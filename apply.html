@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사유원 단체예약 신청</title>
+<meta name="robots" content="noindex">
+<!-- 고객 단체예약 사전 신청 (2026-12-18 초안 · 다듬는 중): 고객님이 로그인 없이 휴대폰 · PC 에서 단체예약 정보와 원하는 품목을 넣음
+     → 서버 grpApplyAdd 가 calls 에 「단체신청」 한 줄로 저장 (id 만 돌려줌) · 직원은 단체 신청 목록(applies.html)에서 봄 · 화면 JS = js/apply.js
+     PC(폭 900 부터) = 왼쪽 입력 · 품목 표 + 오른쪽 선택 요약 · 휴대폰 = 한 줄 카드 + 아래 고정 줄(예상 금액 · 신청 보내기) -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/tokens.css?v=20261218k">
+<link rel="stylesheet" href="css/menu.css?v=20261218k">
+<link rel="stylesheet" href="css/apply.css?v=20261218k">
+</head>
+<body class="ap-body">
+<div class="ap-hd"><span class="ap-brand">사유원</span><span class="ap-crumb">단체예약 신청</span></div>
+<main class="ap-main" id="apMain">
+  <div class="ap-wrap" id="apWrap">
+  <form id="apForm" novalidate>
+    <h1 class="ap-title">단체예약 신청</h1>
+    <div class="ap-notice">방문 인원 · 일정 등은 바뀔 수 있다는 것을 알고 있습니다. 다만 신청을 위해 필요한 내용이니, 지금 상황에서 예상되는 내용을 적어 주세요.<br>신청 이후 바뀌는 내용이 생기면 예약 담당자 또는 사유원 대표전화(<a href="tel:054-383-1278">054-383-1278</a>)로 연락해 주세요.</div>
+
+    <section class="ap-card">
+      <h2>예약 정보</h2>
+      <div class="ap-grid">
+        <div class="ap-f"><div class="ap-lab"><label for="aOrg">단체명 <b class="ap-req">*</b></label></div><input id="aOrg" type="text" maxlength="60" autocomplete="organization"></div>
+        <div class="ap-f"><div class="ap-lab"><label for="aName">담당자 성함 <b class="ap-req">*</b></label></div><input id="aName" type="text" maxlength="30" autocomplete="name"></div>
+        <div class="ap-f"><div class="ap-lab"><label for="aPhone">연락처 <b class="ap-req">*</b></label></div><input id="aPhone" type="tel" data-tel maxlength="14" autocomplete="tel" placeholder="010-0000-0000"></div>
+        <div class="ap-f"><div class="ap-lab"><label for="aEmail">이메일 <b class="ap-req">*</b></label></div><input id="aEmail" type="email" maxlength="100" autocomplete="email" inputmode="email"></div>
+        <div class="ap-f" data-tbdf="date"><div class="ap-lab"><label for="aDate">방문일 <b class="ap-req">*</b></label><label class="ap-tbd"><input type="checkbox" id="tbd_date"> 미정</label></div><div class="ap-in"><input id="aDate" type="date"></div></div>
+        <div class="ap-f" data-tbdf="tin"><div class="ap-lab"><label>입장 시각 <b class="ap-req">*</b></label><label class="ap-tbd"><input type="checkbox" id="tbd_tin"> 미정</label></div><div class="ap-in" id="aTin"></div></div>
+        <div class="ap-f ap-span" id="fPeople" data-tbdf="people"><div class="ap-lab"><label for="aAdult">관람 인원 <b class="ap-req">*</b></label><label class="ap-tbd"><input type="checkbox" id="tbd_people"> 미정</label></div>
+          <div class="ap-in"><div class="ap-ppl"><span class="ap-unit"><i>성인</i><input id="aAdult" type="number" min="0" max="99999" step="1" inputmode="numeric"><span>명</span></span><span class="ap-unit"><i>학생</i><input id="aStu" type="number" min="0" max="99999" step="1" inputmode="numeric" aria-label="학생 인원"><span>명</span></span><b class="ap-tot" id="aTot"></b></div></div>
+          <label class="ap-ck"><input type="checkbox" id="aPchg"> 인원이 바뀔 수 있음</label></div>
+        <div class="ap-f" data-tbdf="veh"><div class="ap-lab"><label id="lVeh">차량 <b class="ap-req">*</b></label><label class="ap-tbd"><input type="checkbox" id="tbd_veh"> 미정</label></div><div class="ap-in ap-veh"><div class="sy-seg ap-seg" role="group" aria-labelledby="lVeh" id="aVtype"></div><span class="ap-unit"><input id="aVn" type="number" min="1" max="999" step="1" inputmode="numeric" aria-label="차량 대수"><span>대</span></span></div></div>
+        <div class="ap-f ap-span" data-tbdf="pay"><div class="ap-lab"><label id="lPay">결제 방법 <b class="ap-req">*</b></label><label class="ap-tbd"><input type="checkbox" id="tbd_pay"> 미정</label></div><div class="ap-in ap-pay"><div class="sy-seg ap-seg" role="group" aria-labelledby="lPay" id="aPay"></div><input id="aPayEtc" type="text" maxlength="40" placeholder="결제 방법" hidden></div></div>
+      </div>
+    </section>
+
+    <section class="ap-card">
+      <h2 class="ap-h2f">원하는 품목<span class="ap-fare" id="apFare"></span></h2>
+      <div id="apCats"><span class="sy-spin" role="status" aria-label="불러오는 중"></span></div>
+    </section>
+
+    <div class="ap-f ap-memo"><div class="ap-lab"><label for="aMemo">기타 문의</label></div><textarea id="aMemo" rows="4" maxlength="1000"></textarea></div>
+
+    <div class="ap-hp" aria-hidden="true"><label for="aHp">비워 두세요</label><input id="aHp" type="text" tabindex="-1" autocomplete="off"></div>
+    <label class="ap-agree"><input id="aAgree" type="checkbox"> <span><b>개인정보 수집 · 이용에 동의합니다</b> <b class="ap-req">*</b><br>
+      <small>수집 항목: 단체명 · 담당자 성함 · 연락처 · 이메일 / 목적: 단체예약 상담 / 보관: 1년 후 파기</small></span></label>
+  </form>
+
+  <aside class="ap-side" id="apSide">
+    <h2 class="ap-side-h">선택한 품목</h2>
+    <ul class="ap-sum" id="apSum"></ul>
+    <div class="ap-total"><span id="apTotLab">예상 금액</span><b id="apTotal">0원</b></div>
+    <div id="apErr" class="ap-err" role="alert"></div>
+    <button class="btn lg primary" type="submit" form="apForm" id="apSend">신청 보내기</button>
+  </aside>
+  </div>
+
+  <section class="ap-card ap-done" id="apDone" hidden>
+    <h2>신청이 접수되었습니다</h2>
+    <p id="apDoneText"></p>
+    <button class="btn" type="button" id="apAgain">다른 신청 보내기</button>
+  </section>
+</main>
+<script src="js/common.js?v=20261218k"></script>
+<script src="js/apply.js?v=20261218k"></script>
+</body>
+</html>
