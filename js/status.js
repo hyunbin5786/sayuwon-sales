@@ -310,12 +310,14 @@
     if(!v) return `<p class="nv-sum">네이버: 예약자관리 엑셀이나 사진을 아직 넣지 않음 (넣거나 「네이버」 칸에 직접)</p>`;
     if(v.src==='manual') return `<p class="nv-sum">네이버 직접 입력: 오전 <b>${v.am}</b>명 · 오후 <b>${v.pm}</b>명</p>`;
     if(v.src==='img') return `<p class="nv-sum">네이버 사진: 오전 <b>${v.am}</b>명 · 오후 <b>${v.pm}</b>명${Object.entries(v.extra||{}).map(([c,n])=>` · ${esc(c)} <b>${n}</b>명`).join('')} (사진의 확정 인원)</p>`;
-    return `<p class="nv-sum">네이버 엑셀: 예약 ${v.n}건 → 오전 <b>${v.am}</b>명 · 오후 <b>${v.pm}</b>명${v.full?` · 전액환불 ${v.full}건 뺌`:''}${v.partial?` · 일부 환불 ${v.partial}건 인원 뺌`:''}`
-      + (v.check||[]).map(c=>`<span class="warn">⚠ ${esc(c)}</span>`).join('') + `</p>`; };
+    // 네이버 엑셀 요약 글(예약 n건 → 오전 · 오후 · 전액환불)은 없앰 (2026-12-19 운영팀 「멘트 빼기」) · 확인할 것(⚠)만 남김 · 읽고 세는 것은 그대로
+    return (v.check||[]).length ? `<p class="nv-sum">` + v.check.map(c=>`<span class="warn">⚠ ${esc(c)}</span>`).join('') + `</p>` : ''; };
   function editHTML(){
     return st.days.map((d,di)=>{
       return `<div class="ed-day" data-di="${di}"><div class="ed-h"><b>${esc(dLab(d.date))}</b>${(()=>{ const A=d.askRows||[], p=A.filter(a=>(d.ask||{})[a.k]==null).length;   // 인원 확인 (2026-12-17 · 누르면 묻는 창 · 답을 바꿀 때)
-          return A.length ? `<button type="button" class="tag vx-tag${p?' warn':''}" data-askday="${di}" title="0명으로 셀 예약 — 눌러서 인원에 넣을지 고르기">${p ? `⚠ 인원 확인 ${p}건` : `인원 확인 ${A.length}건 · 넣기 ${A.filter(a=>d.ask[a.k]===true).length}`}</button>` : ''; })()}<span class="sp"></span><button type="button" class="btn sm" data-addrow="${di}">＋ 줄 추가</button><button type="button" class="btn sm" data-delday="${di}">이 날짜 빼기</button></div>`
+          // 다 답했으면 글 없이 아이콘 단추만 (2026-12-19 운영팀 「인원 확인 n건 · 넣기 n 멘트 빼기」 · 답 안 한 것이 있으면 ⚠ 표시 그대로)
+          return !A.length ? '' : p ? `<button type="button" class="tag vx-tag warn" data-askday="${di}" title="0명으로 셀 예약 — 눌러서 인원에 넣을지 고르기">⚠ 인원 확인 ${p}건</button>`
+            : `<button type="button" class="ic-btn vx-ic" data-askday="${di}" title="인원 확인" aria-label="인원 확인"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="m15.5 11 2 2 4-4"/></svg></button>`; })()}<span class="sp"></span><button type="button" class="btn sm" data-addrow="${di}">＋ 줄 추가</button><button type="button" class="btn sm" data-delday="${di}">이 날짜 빼기</button></div>`
         + naverSum(d.date)
         + ((d.miss||[]).length ? `<p class="nv-sum"><span class="warn">⚠ 품목관리에 없는 상품 ${d.miss.length}개: ${d.miss.map(esc).join(' · ')}</span></p>` : '')
         + `<table class="ed-t"><thead><tr><th>구분</th><th>홈페이지</th><th>네이버</th><th>인원</th><th>단체 예약 포함 (한 줄에 하나)</th><th></th></tr></thead><tbody>`
