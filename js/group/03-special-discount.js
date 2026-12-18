@@ -197,9 +197,14 @@ function itemSelectHTML(k, rows){
   // 음료쿠폰 (2026-11-21): 몽몽차방 · 가가빈빈 음료(아메리카노 · 모과차 등)는 품목에서 지우고 음료쿠폰으로 통합 → 음료쿠폰(가가빈빈 · 몽몽차방)은 굿즈 묶음 맨 위. 저장은 그대로 (gaga 칸 · 굿즈 g:품목)
   const gk = it => goodsKeyOf(it.src), gv = it => gk(it) || 'g:'+it.src, gl = it => String(it.name||'').trim()||it.src;
   const cpFix = COUPON_IN_GOODS.filter(c=>FIELDS.some(f=>f[1]===c) && !gi.some(it=>gk(it)===c));   // 품목 관리에서 아직 굿즈가 아니어도(예전 목록) 음료쿠폰(가가빈빈)은 늘 보이게
-  const gs = [...gi].sort((a,b)=>(isDrinkSrc(b.src)?1:0)-(isDrinkSrc(a.src)?1:0));   // 음료쿠폰이 맨 위, 나머지는 가나다
+  //  음료쿠폰은 굿즈와 따로 묶음 · 둘 다 보이는 이름 가나다순 (2026-12-18 운영팀 · 저장 값은 그대로 — gaga 칸 · 굿즈 g:품목)
+  const byName = (a,b)=>gl(a).localeCompare(gl(b),'ko');
+  const cps = gi.filter(it=>isDrinkSrc(it.src)).sort(byName), gs = gi.filter(it=>!isDrinkSrc(it.src)).sort(byName);
   const stray = itemKind(k)==='goods' && !gi.some(it=>'g:'+it.src===k) ? k : '';   // 품목 관리에서 지운(이름을 바꾼) 굿즈가 예전 기록에 남아 있으면 그 줄에서만 보임 (예: 예전 아메리카노(몽몽차방))
-  h+=`<optgroup label="굿즈">${cpFix.map(c=>opt(c, LABEL[c]||c, used.has(c), k===c)).join('')}${gs.map(it=>opt(gv(it), gl(it), used.has(gv(it)), k===gv(it))).join('')}${stray ? opt(stray, stray.slice(2), false, true) : ''}</optgroup>`;
+  const strayCp = stray && isDrinkSrc(stray.slice(2));
+  h+=`<optgroup label="굿즈">${gs.map(it=>opt(gv(it), gl(it), used.has(gv(it)), k===gv(it))).join('')}${stray && !strayCp ? opt(stray, stray.slice(2), false, true) : ''}</optgroup>`;
+  const cpo = cpFix.map(c=>opt(c, LABEL[c]||c, used.has(c), k===c)).join('') + cps.map(it=>opt(gv(it), gl(it), used.has(gv(it)), k===gv(it))).join('') + (strayCp ? opt(stray, stray.slice(2), false, true) : '');
+  if(cpo) h+=`<optgroup label="음료쿠폰">${cpo}</optgroup>`;
   h+=`<optgroup label="수수료">${FEE_KEYS.map(f=>opt(f, FEE[f].src, used.has(f), k===f)).join('')}</optgroup>`;   // 수수료(사유원) · 수수료(신라철강): 금액을 직접 (2026-12-15)
   return `<select class="it-sel sy-sel" data-isel="${esc(k)}" aria-label="항목">${h}</select>`;
 }

@@ -61,6 +61,8 @@ const SY_APPLY = (function(){
       push(L.prog, { key:'pg|'+p.key, name:p.label, type:t ? 'pt' : 'pe', unit:t ? (/^seminar/.test(p.key) ? '회' : '시간') : '명', time:true, price:it ? it.price : null, sprice:t ? null : stuP(it), src }); });
     //  음료쿠폰은 굿즈와 따로 묶음 (2026-12-18 운영팀 · 품목 관리 구분 coupon 이거나 이름에 「음료쿠폰」)
     items.filter(it=>(it.kind==='goods' || it.kind==='coupon') && !it.merged).forEach(it=>push(it.kind==='coupon' || /음료쿠폰/.test(it.src) ? L.coupon : L.goods, { key:'gd|'+ns(it.src), name:String(it.name||'').trim()||it.src, type:'gd', unit:'개', time:false, price:it.price, sprice:null, src:it.src }));
+    //  굿즈 · 음료쿠폰은 보이는 이름 가나다순 (2026-12-18 운영팀 · 신청서 관리 · 고객 신청서 같음)
+    [L.goods, L.coupon].forEach(a=>a.sort((x,y)=>String(x.name).localeCompare(String(y.name),'ko')));
     return L;
   }
   return Object.freeze({ build, lines, cfgOf, mbKey, viewLabel, ns });
