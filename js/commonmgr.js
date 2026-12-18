@@ -59,7 +59,7 @@ document.addEventListener('click', async e=>{ const b=e.target.closest && e.targ
 let cmxPick=null;
 function cmxClose(){ const M=document.getElementById('cmxModal'); if(M){ M.hidden=true; M.innerHTML=''; } cmxPick=null; document.querySelectorAll('[data-cmx]:checked').forEach(x=>{ x.checked=false; }); }
 function cmxAsk(inp){ let keys=[]; try{ keys=JSON.parse(inp.dataset.keys||'[]'); }catch(_){}
-  cmxPick={id:inp.dataset.cmx, keys, name:inp.dataset.name||'', made:inp.dataset.made||'', req:!!inp.dataset.req};   // req = 첫 화면 「고객 요청사안」의 체크 = 완료 (2026-12-18 · 맡은 사람의 할일도 함께 끝냄)
+  cmxPick={id:inp.dataset.cmx, keys, name:inp.dataset.name||'', made:inp.dataset.made||'', req:!!inp.dataset.req};   // req = 첫 화면 「고객 요청 사안」의 체크 = 완료 (2026-12-18 · 맡은 사람의 할일도 함께 끝냄)
   let M=document.getElementById('cmxModal'); if(!M){ M=document.createElement('div'); M.id='cmxModal'; M.className='cm-modal'; document.body.appendChild(M); }
   M.innerHTML = `<div class="cm-panel cmx-panel" role="dialog" aria-modal="true" aria-labelledby="cmxT" tabindex="-1"><h2 id="cmxT">${cmxPick.req ? '이 요청을 완료할까요?' : '이 공통 업무를 없앨까요?'}</h2><button type="button" class="win-x" data-cmxno title="닫기 (Esc)" aria-label="닫기">×</button>`
     + `<p class="cmx-what"><b>${cmEsc(cmxPick.name)}</b><span>생성일 ${cmEsc(SY.dateDisp(cmxPick.made))}</span></p>`
@@ -122,7 +122,7 @@ async function cmAgOwner(keys, to, from){ const ids=(keys||[]).map(k=>String(k).
   await cmPut("agencydb", "협업여행사", h=>{ if(!Array.isArray(h.rows)) return null; let n=0; h.rows.forEach(r=>{ if(ids.includes(r.id) && String(r.owner||"").trim()===from){ r.owner=to; n++; } }); if(!n) return null;
     h.log=[...(h.log||[]), {at:new Date().toISOString(), by:(SY.user()||{}).name||"", what:`담당자 ${to||"없음"} (공통 업무 ${to?"배정":"배정 되돌림"})`}].slice(-200); return h; }, "협업 여행사 담당자"); }
 // 예약 취소 요청의 담당 → 그 요청 줄의 담당자 칸 (2026-12-18 운영팀 「여기서 담당을 바꾸면 취소요청 칸에서도 바뀌도록」 · cancel.html 담당 열과 같은 값 r.owner 「A, B」)
-//  첫 화면(고객 요청사안 · 공통 업무)에서 배정 · 담당 바꿈 · 배정 되돌림 때 · 요청 목록(cxreq0 · 1 … 가장 최근 저장분)에서 그 요청이 든 조각만 다시 저장
+//  첫 화면(고객 요청 사안 · 공통 업무)에서 배정 · 담당 바꿈 · 배정 되돌림 때 · 요청 목록(cxreq0 · 1 … 가장 최근 저장분)에서 그 요청이 든 조각만 다시 저장
 async function cmCxOwner(keys, to){ const K=(keys||[]).map(String); if(!K.length) return;
   const j=await SY.list(); lastItems=SY.live.apply(j.items||[]);
   const ps=lastItems.filter(x=>!x.deleted && x.callType==='취소요청' && /^cxreq\d+$/.test(x.id||'')).map(x=>{ let h=null; try{ h=JSON.parse(x.history||'null'); }catch(_){} return h && Array.isArray(h.rows) ? {x, h} : null; }).filter(Boolean);
@@ -226,13 +226,15 @@ document.addEventListener('click', async e=>{ const M=document.getElementById('d
 
 // ---------- 관리 창 ----------
 const cmMgrBtn = `<button type="button" class="cm-btn" id="cmMgrBtn" title="공통 업무에 무엇을 알릴지 고치기 · 추가 · 삭제">관리</button>`;
+const reqMgrBtn = `<button type="button" class="cm-btn" id="reqMgrBtn" title="고객 요청 사안에 무엇을 알릴지 고치기 · 켜고 끄기">관리</button>`;   // 2026-12-18 운영팀 「공통 업무의 관리처럼 고객 요청 사안에도 관리」 — 같은 창(cmOpen('req'))에서 고객 요청 사안 알림(PW_REQ_CM)만
+let cmMode='common';   // 'common' = 공통 업무 알림 관리 · 'req' = 고객 요청 사안 관리 (같은 창 · 같은 저장 줄 commondb · 보이는 알림만 다름)
 let cmDraft=null;   // 창에서 고치는 중인 것 {rules, stock:{next, cycle}, agency:{cycle}}
-function cmOpen(){
+function cmOpen(mode){ cmMode = mode==='req' ? 'req' : 'common';
   const st=(histOf('stockcfg')||{}).d||{}, ag=histOf('agencydb')||{};
   cmDraft={rules:cmData().rules.map(r=>({...r})), stock:{next:st.next||'', cycle:String(st.cycle||14)}, agency:{cycle:String(ag.cycle||6)}, del:new Set()};
   cmDraft.was=cmSnap();
   // 2026-12-03 공통 설정 창(SY.settings · 헌법 열둘): 사이드바 = 기본 알림 · 추가한 업무 · 지운 · 배정한 업무 · 「저장」 = × 왼쪽 · 창 상자에 cm-panel 도 붙여 이 화면의 칸 모양(날짜 칸 등)을 그대로 씀
-  const S=SY.settings({id:'cmModal', title:'공통 업무 알림 관리', alerts:['운영'], top:'<span class="err" id="cmErr"></span><button type="button" class="btn-sm primary" id="cmOk">저장</button>', active:'all', onClose:()=>{ cmDraft=null; }});
+  const S=SY.settings({id:'cmModal', title: cmMode==='req' ? '고객 요청 사안 관리' : '공통 업무 알림 관리', alerts:['운영'], top:'<span class="err" id="cmErr"></span><button type="button" class="btn-sm primary" id="cmOk">저장</button>', active:'all', onClose:()=>{ cmDraft=null; }});
   S.win.classList.add('cm-panel'); cmPaint(); S.open('all');
 }
 const cmSnap = () => cmDraft ? JSON.stringify([cmDraft.rules, cmDraft.stock, cmDraft.agency, [...cmDraft.del]]) : '';
@@ -271,13 +273,13 @@ function cmPaint(){
       + `<div class="cm-l2">${r.sys ? `<span class="cm-tag">기본</span>${SY_AUTO.tag(r.id)}<span class="cm-when">${cmEsc(r.when)}</span>${cmSysSet(r)}${cmOwnSel(r)}` : `<span class="cm-tag new">추가</span>${SY_AUTO.tag('cmcustom')}${cmCustSet(r)}<label>누르면 갈 화면 <input data-cf="href" data-rid="${cmEsc(r.id)}" value="${cmEsc(r.href)}" placeholder="(없어도 됨) 예: stock.html" class="cm-href"></label>${cmOwnSel(r)}`}</div></div>`
       + (dz ? `<button type="button" class="btn-sm" data-cmundo="${cmEsc(r.id)}">되돌리기</button>` : `<button type="button" class="cm-x" data-cmdel="${cmEsc(r.id)}" title="${r.sys?'지우기 (목록 맨 아래에서 되살릴 수 있음)':'지우기'}">×</button>`)
       + `</div>`; };
-  // 2026-12-18 운영팀 「고객 요청사안으로 옮겨진 알림은 없애 · 기본 알림과 추가한 업무를 나누지 말고 한꺼번에 · 지운 · 배정한 업무 칸은 지워」:
-  //  항목 하나에 기본 알림 · 직접 추가한 업무를 함께(＋ 새 공통 업무는 맨 위 · 새로 더한 것은 맨 아래) · 고객 요청사안 칸으로 옮긴 알림(js/portal/02-dash-tasks.js PW_REQ_CM — 견적 요청 · 분실물 신고 · 예약 취소 요청)은 이 창에 안 보임(설정 값은 그대로)
-  //  지운 기본 알림은 따로 된 칸 없이 목록 맨 아래에 흐리게 · 「되살리기」(지운 것을 되돌릴 길은 남김) · 없앤 · 배정한 공통 업무 목록 창(cmlOpen)은 단추를 없앰 — 배정 되돌리기는 고객 요청사안 · 공통 업무 줄의 담당 고르기에서
-  const REQ = typeof PW_REQ_CM!=='undefined' ? PW_REQ_CM : [], shown = r => !REQ.includes(r.id);
+  // 2026-12-18 운영팀 「고객 요청 사안으로 옮겨진 알림은 없애 · 기본 알림과 추가한 업무를 나누지 말고 한꺼번에 · 지운 · 배정한 업무 칸은 지워」:
+  //  항목 하나에 기본 알림 · 직접 추가한 업무를 함께(＋ 새 공통 업무는 맨 위 · 새로 더한 것은 맨 아래) · 고객 요청 사안 칸으로 옮긴 알림(js/portal/02-dash-tasks.js PW_REQ_CM — 견적 요청 · 분실물 신고 · 예약 취소 요청)은 이 창에 안 보임(설정 값은 그대로)
+  //  지운 기본 알림은 따로 된 칸 없이 목록 맨 아래에 흐리게 · 「되살리기」(지운 것을 되돌릴 길은 남김) · 없앤 · 배정한 공통 업무 목록 창(cmlOpen)은 단추를 없앰 — 배정 되돌리기는 고객 요청 사안 · 공통 업무 줄의 담당 고르기에서
+  const REQ = typeof PW_REQ_CM!=='undefined' ? PW_REQ_CM : [], R = cmMode==='req', shown = r => R ? REQ.includes(r.id) : !REQ.includes(r.id);   // 고객 요청 사안 관리(cmMode 'req')면 그 알림만
   const lg=cmLastLog(), list=live.filter(shown), gn=gone.filter(shown);
   SY.settings({id:'cmModal', sections:[
-    {key:'all', label:'공통 업무 알림', html:`<div class="sy-setrow"><button type="button" class="btn-sm primary" id="cmAdd">＋ 새 공통 업무</button></div><div class="cm-list">${list.map(row).join('') || '<p class="hint">공통 업무 알림이 없습니다.</p>'}</div>`
+    {key:'all', label: R ? '고객 요청 사안 알림' : '공통 업무 알림', html:`${R ? '' : '<div class="sy-setrow"><button type="button" class="btn-sm primary" id="cmAdd">＋ 새 공통 업무</button></div>'}<div class="cm-list">${list.map(row).join('') || `<p class="hint">${R ? '고객 요청 사안' : '공통 업무'} 알림이 없습니다.</p>`}</div>`
       + (gn.length ? `<div class="cm-list cm-gone">${gn.map(r=>`<div class="cm-g1"><b>${cmEsc(r.title)}</b> <span class="hint">${cmEsc(r.when)}</span><button type="button" class="btn-sm" data-cmback="${cmEsc(r.id)}">되살리기</button></div>`).join('')}</div>` : '')
       + (lg ? `<p class="hint" id="cmLog">${lg}</p>` : '')}]});
   m.querySelectorAll('.dpick').forEach(p=>cmDateBox(p));
@@ -308,6 +310,7 @@ document.addEventListener('input', e=>{ if(e.target.closest && e.target.closest(
 document.addEventListener('change', e=>{ if(!(e.target.closest && e.target.closest('#cmModal'))) return; if(cmField(e.target)) cmPaint(); else cmDirtyMark(); });
 document.addEventListener('click', async e=>{
   if(e.target.closest && e.target.closest('#cmMgrBtn')){ e.preventDefault(); cmOpen(); return; }
+  if(e.target.closest && e.target.closest('#reqMgrBtn')){ e.preventDefault(); cmOpen('req'); return; }
   const m=document.getElementById('cmModal'); if(!m || m.hidden || !m.contains(e.target) || !cmDraft) return;
   if(e.target.closest('#cmAdd')){ const id='c'+Date.now().toString(36); cmDraft.rules.push({id, title:'', text:'', href:'', repeat:'none', start:opsToday(), on:true, sys:0}); cmPaint(); SY.setShow(m, 'all'); const t=m.querySelector(`[data-row="${id}"] .cm-title`); if(t){ t.scrollIntoView({block:'center'}); t.focus(); } return; }
   const d=e.target.closest('[data-cmdel]'); if(d){ cmDraft.del.add(d.dataset.cmdel); cmPaint(); return; }
