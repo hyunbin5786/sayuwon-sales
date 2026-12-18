@@ -1734,7 +1734,5 @@ html.book-guest .mbdb-t tr[data-bkrow]:hover td,html.book-guest .mbdb-t tr[data-
 .gam-n{min-width:160px}
 .gam-day{display:flex;align-items:center;gap:10px;padding:2px 0}
 .gam-dl{min-width:76px;font-size:var(--fs-12);color:var(--gray-30)}
-.gam-cat{min-width:150px;color:var(--muted);font-size:var(--fs-12)}
-.gam-in{display:inline-flex;align-items:center;gap:6px}
-.gam-in i{font-style:normal;font-size:var(--fs-12);color:var(--gray-30)}
-.gam-p{width:96px;height:var(--btn-sm-h);border:1px solid var(--line);border-radius:var(--r-6);background:var(--white);font:var(--fs-13) var(--sans);padding:0 8px;text-align:right}
+.gam-cat{white-space:nowrap}
+@media (max-width:700px){ .gam-n{min-width:0} .gam-ck{width:36px} .gam-day{flex-wrap:wrap;gap:0 8px} .gam-dl{min-width:0} .gam-cat{white-space:normal} }

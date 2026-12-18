@@ -1770,13 +1770,13 @@ var SY_REQ = (() => {
   const owners = (items, cm, keys, fallback) => { const t=task(items, cm, keys); return t ? SY.ownersOf(t.d, t.it) : SY.names(fallback||''); };
   return Object.freeze({task, owners});
 })();
-// ▣ js/common/16-apply-items.js — 고객 단체예약 신청(apply.html)의 「원하는 품목」 목록 한 곳(SY_APPLY): 품목 관리 → 고객에게 보일 줄 · 단체 화면 「신청서 관리」(보일지 · 고객 가격)가 같이 씀 (2026-12-18)
+// ▣ js/common/16-apply-items.js — 고객 단체예약 신청(apply.html)의 「원하는 품목」 목록 한 곳(SY_APPLY): 품목 관리 → 고객에게 보일 줄 · 단체 화면 「신청서 관리」(보일지)가 같이 씀 (2026-12-18)
 // ===== 고객 신청 품목 목록 (2026-12-18 운영팀 「원하는 품목에 들어가는 상품이 무엇인지 · 가격을 다 관리 · 품목관리에 있는 모든 것을 고객에게 보일 필요는 없다」) =====
 //  build(품목 자료) = 품목 관리 → 품목 목록 (단체 화면 catalogBuild 와 같은 규칙) · lines(품목 자료, items, {we, menu}) = 고객에게 보일 줄 묶음 {view, meal, prog, goods}
 //  묶음 = view 관람 · meal 관람+식사 · prog 프로그램 · coupon 음료쿠폰 · goods 굿즈
 //  줄: {key, name, type(vw 관람 · pk 관람+식사 · mb 관람+몽몽마방 · pe 프로그램(개별) · pt 프로그램(시간) · gd 굿즈), unit, time, price, sprice, src, menus?}
 //  신청서 관리 설정 = 품목 자료의 apply 칸 {hide:{열쇠:1}, p:{열쇠:{a 평일 성인, s 평일 학생, wa 주말 성인, ws 주말 학생}}} — 몽몽마방 메뉴의 열쇠는 'mb:'+메뉴 이름(빈칸 뺌)
-//   저장 = SY.quote.post({ops:[{op:'apply', apply}]}) (서버 applyOp · 로그인한 사람만) · 비어 있는 가격 = 품목 관리 가격 · raw:true 로 부르면 설정을 쓰지 않은 목록(관리 화면용)
+//   저장 = SY.quote.post({ops:[{op:'apply', apply}]}) (서버 applyOp · 로그인한 사람만) · 가격은 늘 품목 관리 가격(p 는 예전 자료로 남아 있어도 쓰지 않음 · 2026-12-18) · raw:true 로 부르면 설정을 쓰지 않은 목록(관리 화면용)
 const SY_APPLY = (function(){
   const ns = s => String(s||'').replace(/\s/g,'');
   function build(d){
@@ -1797,9 +1797,8 @@ const SY_APPLY = (function(){
   const viewLabel = src => { const m=String(src).match(/\((\d\d):00~(\d\d):00\)/); return '관람' + (m ? ` (${+m[1]}~${+m[2]}시)` : ''); };
   const cfgOf = d => { const a=(d&&d.apply)||{}; return { hide:a.hide||{}, p:a.p||{} }; };
   const mbKey = name => 'mb:'+ns(name);
-  //  설정 가격 → 줄 (we = 주말 · 공휴일)
-  const priced = (cfg, key, we, price, sprice) => { const o=cfg.p[key]||{}, a=we ? o.wa : o.a, s=we ? o.ws : o.s;
-    return { price: a!=null && a!=='' ? Number(a) : price, sprice: s!=null && s!=='' ? Number(s) : sprice }; };
+  //  가격은 늘 품목 관리 가격 (2026-12-18 운영팀 「신청서 관리에서는 가격을 못 바꾸게 · 품목관리 가격과 같아야」) — 예전에 저장된 고객 가격(apply.p)은 지우지 않고 쓰지 않음
+  const priced = (cfg, key, we, price, sprice) => ({ price, sprice });
   function lines(d, items, o){
     o=o||{}; const we=!!o.we, pre=we ? '주말/공휴일' : '평일', cfg=o.raw ? {hide:{}, p:{}} : cfgOf(d), off=k=>!!cfg.hide[k];
     const find = src => items.find(x=>ns(x.src)===ns(src));
