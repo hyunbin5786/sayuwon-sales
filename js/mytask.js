@@ -19,7 +19,7 @@ function tkFromP(r, t){
     src:`개인 · ${r.contact||'(이름 없음)'}${r.date?' · '+dateLabel(String(r.date).slice(0,10)):''}`, srcAttr:`data-popen="${esc(r.id)}"`, canDel:false };
 }
 function tkFromE(o, day, extra){
-  const d=o.d, rep=d.repeat||'none', sd=((d.subDone||{})[day])||{};
+  const d=o.d, rep=d.repeat||'none', sd=SY_TASK.subsOf(d, day);   // 반복 없음 · 마감 없음은 마감일이 바뀌어도 같은 체크 (2026-12-19)
   const acc = d.acc ? accTkSrc(d) : null;   // 사고현황 접수에서 만든 과업 (2026-11-28): 단체 과업 줄처럼 — 이름은 과업 글만 · 「사고 · 장소 · 사고일」 단추(누르면 그 사고) · 구분 · 반복 칸 없이 마감만
   //  2026-11-30: 다른 화면에서 생긴 과업도 모두 같게 (js/opslib.js opsTaskLink — 공통 업무 배정 · 담당 자동 배정 · 예약 취소 요청 · d.link) — 「분실물」 · 「기업 프로모션」 … 단추(누르면 그 화면)
   const lk = !acc && typeof opsTaskLink==='function' ? opsTaskLink(d) : null;
