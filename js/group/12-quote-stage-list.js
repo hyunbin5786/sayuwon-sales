@@ -69,15 +69,20 @@ function quoteBlocks(r){
   const sp = ispOn ? [] : specialCounts(r).map(s=>({...s, left:s.n})), ov = idiscMap(r);
   blocks.forEach(b=>{
     b.notes=[];
+    const line = b.fee ? 'other' : spLineOf(b.product);   // 할인되는 곳 (2026-12-18 · 10-price.js spRates)
+    if((line==='sadam' || line==='pkg') && b.price==null){ const p0=priceOf(b.product); if(p0!=null){ b.vA=splitOf(b.product, p0, r).tf; if(b.stu) b.vS=stuSplitOf(b.product, p0-(b.stuDiff||0), r).tf; } }   // 관람 부분 (1명)
     // 할인 버튼: 자동 = 할인 대상 품목이면 인원으로(19명까지 사전예약 5% · 20명부터 단체예약 10%), 줄마다 버튼으로 바꾼 것(항목 할인)이 있으면 그것
     // 2026-11-21: 그 품목(줄) 인원으로 — 관람만이든 관람+식사든 그 줄이 20명 이상이면 단체예약 10% (예전엔 전체 관람 인원)
     const autoP = b.disc ? Math.round(groupRate(b.qty)*100) : 0, o = ov[dkey(b.key||'')], pct = o==='none' ? 0 : o==='pre' ? 5 : o==='grp' ? 10 : autoP, nm = pct===10 ? '단체예약' : '사전예약';
     b.dauto = DISC_OF(autoP); b.dsel = o && DISC_OPTS.some(x=>x[0]===o) ? o : b.dauto; b.gN=0;   // gN = 사전예약 · 단체예약 할인을 받는 인원 (특별 할인이 더 큰 사람은 빼고)
-    const mine = ispOn ? SPECIAL.filter(s=>((im[dkey(b.key||'')]||{}).sp||{})[s.k]).map(s=>({...s, left:im[dkey(b.key||'')].sp[s.k]})) : (b.disc ? sp : []);
+    const mine = ispOn ? Object.entries((im[dkey(b.key||'')]||{}).sp||{}).map(([a,n])=>{ const s=spDef(a); return s && {...s, left:n}; }).filter(Boolean) : (b.disc ? sp : []);
     if(!mine.length && (o==='none' || (!b.disc && !pct))) return;
     let left=b.qty;
-    mine.forEach(s=>{ const c=Math.min(s.left,left); if(c<=0) return; s.left-=c; left-=c;
-      const sp2=Math.max(Math.round(s.rate*100), pct); if(sp2===pct) b.gN+=c; b.notes.push(`* ${sp2===pct?nm:s.short} ${c}명 ${sp2}%`); });
+    // 사람마다 단체 할인과 견줘 큰 쪽 — 관람 부분 · 나머지 부분을 따로 견줌 · 할인되는 곳이 아닌 줄은 건너뜀(예전 기록의 예약 전체 인원은 다음 줄로)
+    mine.forEach(s=>{ const R=spRates(s, line); if(!R) return; const c=Math.min(s.left,left); if(c<=0) return; s.left-=c; left-=c;
+      const vp=Math.max(R.v, pct), fp=Math.max(line==='sadam' || line==='pkg' ? R.f : R.v, pct);
+      if(vp===pct && fp===pct){ b.gN+=c; b.notes.push(`* ${nm} ${c}명 ${pct}%`); return; }
+      b.notes.push(`* ${s.short} ${c}명 ${vp}%${vp!==fp ? ` (관람만${fp ? ` · 나머지 ${fp}%` : ''})` : ''}`); });
     if(left>0 && pct){ b.notes.push(`* ${nm} ${left}명 ${pct}%`); b.gN+=left; }
   });
   return {blocks, skipped};

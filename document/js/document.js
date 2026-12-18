@@ -2109,6 +2109,7 @@
     return { blocks: blocks, visitor: visitor };
   }
 
+  var GRP_DISC = /^(사전예약|단체예약|단체|20인)/;   // 사전예약 · 단체예약 할인 줄 (할인 대상 품목에만)
   // "* 군위주민(50%) 성인 1명 50% - 34,500()" → { qty:1, pct:50, note:"군위주민 할인 50% 적용" }
   function discGroups(notes){
     var out = [];
@@ -2119,7 +2120,9 @@
       var pct = Number(m[4]);
       // cat: 이 할인이 어느 인원에 붙는지 (학생 / 성인). 관람이 성인 · 학생 줄로 나뉘었을 때 맞는 줄에만 적용
       var cat = m[2] === "학생" ? "student" : /성인|어른|대인/.test(m[2] || "") ? "adult" : "";
-      out.push({ qty: Number(m[3]), pct: pct, cat: cat, note: (name ? name + " " : "") + "할인 " + pct + "% 적용" });
+      // 「(관람만 · 나머지 10%)」 = 관람+식사의 관람 줄에만 그 %, 식사 · 프로그램 줄은 나머지 % (단체 화면 js/group/12-quote-stage-list.js quoteBlocks 가 넘김 · 할인되는 곳 2026-12-18)
+      var vo = s.match(/\(관람만(?:\s*·\s*나머지\s*(\d+(?:\.\d+)?)\s*%)?\)/);
+      out.push({ qty: Number(m[3]), pct: pct, cat: cat, note: (name ? name + " " : "") + "할인 " + pct + "% 적용", viewOnly: !!vo, rest: vo && vo[1] ? Number(vo[1]) : 0 });
     });
     return out;
   }
@@ -2205,14 +2208,19 @@
     if(groups.length){
       var out = [];
       rows.forEach(function(r){
-        if(!r.disc){ r.rate = 0; r.tRate = true; r.note = ""; out.push(r); return; }
+        // 할인 대상이 아닌 품목(예: 관람+마방)에도 이름 있는 특별 할인(간송 · 국가유공자 · 제휴 기업 …)은 넣음 — 단체 화면 quoteBlocks 와 같게 · 사전예약 · 단체예약은 할인 대상에만 (2026-12-18)
+        var mine = groups.filter(function(g){ return (!r.cat || !g.cat || g.cat === r.cat) && (r.disc || !GRP_DISC.test(g.note)); });
+        if(!mine.length){ r.rate = 0; r.tRate = true; r.note = ""; out.push(r); return; }
         var left = Number(r.qty) || 0, parts = [];
-        groups.filter(function(g){ return !r.cat || !g.cat || g.cat === r.cat; }).forEach(function(g){
+        mine.forEach(function(g){
           var n = Math.min(g.qty, left); if(n <= 0) return;
           left -= n;
-          parts.push(Object.assign({}, r, { key: uid++, qty: n, rate: g.pct, tRate: true, note: g.note, tNote: true }));
+          var gp = g.viewOnly && product(r.pid).kind !== "view" ? g.rest : g.pct;   // 관람만 할인되는 것은 관람 줄에만
+          parts.push(Object.assign({}, r, { key: uid++, qty: n, rate: gp, tRate: true, note: gp === g.pct ? g.note : autoNote(gp), tNote: true }));
         });
         if(left > 0){ r.qty = left; r.rate = 0; r.tRate = true; r.note = ""; parts.push(r); }   // 할인 없는 인원
+        parts = parts.reduce(function(acc, x){ var y = acc.filter(function(z){ return (Number(z.rate) || 0) === (Number(x.rate) || 0) && z.note === x.note; })[0];   // 관람만 할인되는 것은 식사 줄에서 같은 %가 되므로 한 줄로
+          if(y) y.qty = (Number(y.qty) || 0) + (Number(x.qty) || 0); else acc.push(x); return acc; }, []);
         // 같은 품목 안에서는 수량 많은 줄부터, 수량이 같으면 할인율 작은 줄부터
         parts.sort(function(a, c){ return (Number(c.qty) || 0) - (Number(a.qty) || 0) || (Number(a.rate) || 0) - (Number(c.rate) || 0); });
         out = out.concat(parts);
