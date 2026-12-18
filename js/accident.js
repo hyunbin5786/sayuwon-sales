@@ -1,3 +1,5 @@
+// !! 자동으로 합친 파일 — 직접 고치지 마세요. 소스는 js/accident/*.js, 고친 뒤 tools/build.ps1 실행 (어느 조각에 무엇이 있는지: docs/코드-지도.md 3절) !!
+// ▣ js/accident/01-base.js — 사고현황 접수(accident.html)의 바탕: 맨 위 설명 · 진행 단계 · 담당 · 고칠 수 있는 사람 · 추후과업 「언제」 · 작은 도구
 // ===== 사고현황 접수 (accident.html) — 이 페이지의 칸 · 목록 · 담당자 잠금 · 추후과업 · 메모. 저장 · 접수 창은 js/opsboard.js (운영보조 공통 엔진) =====
 // 2026-11-28 다시 만듦: 예전 사고 현황판(인수인계 자료)의 항목을 이 시스템의 화면 모양으로 옮김 — 자세한 규칙은 docs/화면/46-사고현황-접수.md
 //  · 칸: {k 저장 이름, l 화면 이름, type, req 꼭 넣기, def 처음 값, show 보일 조건, w:2 두 칸 너비, ph 안내 글씨, list 고를 값(직접 적어도 됨)} · type:'head' = 묶음 제목 · html = 직접 그리는 칸
@@ -35,6 +37,7 @@ const accKey = d => { const m=/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/.exec(String(d.da
 const accByWhen = (a, b) => accKey(b.d)-accKey(a.d) || String(b.r.saved||'').localeCompare(String(a.r.saved||''));
 const accWon = n => (Math.round(+n||0)).toLocaleString('ko-KR');
 
+// ▣ js/accident/02-side.js — 추후과업(개인업무 줄 · d.acc) · 창의 오른쪽 「진행」 · 보고 글(보험사 전달용 사고 경위 보고)
 // ---------- 추후과업 (개인업무 줄 · d.acc = 사고 id) ----------
 const accTasks = id => (window.opsItems||[]).filter(r=>r.callType===OPS_TYPES.task).map(r=>({r, j:opsParse(r)})).filter(o=>o.j && o.j.d && o.j.d.acc===id).map(o=>({r:o.r, j:o.j, d:o.j.d}))
   .sort((a,b)=>String(a.r.saved||'').localeCompare(String(b.r.saved||'')));
@@ -133,6 +136,7 @@ function accReport(d){ const L=['사고 경위 보고',''], line=(k,v)=>L.push(k
   if(d.cctv && d.cctv!=='미확인') para('CCTV', '사고 장소 CCTV '+d.cctv+(d.cctvKept && d.cctvKept!=='미확인' ? ' / 영상 '+d.cctvKept : ''));
   return L.join('\n'); }
 
+// ▣ js/accident/03-list.js — 창 안의 단추들 · 목록(PC = 표 · 휴대폰 = 카드)
 // ---------- 창 안의 단추들 ----------
 document.addEventListener('input', e=>{ const t=e.target; if(t.id==='accTkIn') accDraft.tk=t.value; else if(t.id==='accNoteIn') accDraft.note=t.value; else if(t.id==='accNoteEd') accDraft.edTx=t.value; });
 document.addEventListener('change', async e=>{ const t=e.target;
@@ -192,6 +196,7 @@ function accRender(hit){
       + `</tr>`; }).join('')}</tbody></table></div>`;
 }
 
+// ▣ js/accident/04-guest.js — 접수 칸 정의(ACC_FIELDS) · 화면 설정(OPS_PAGE) · 휴대폰 · 로그인 없이 접수(ACC_GUEST · 접수 끝 화면)
 // ---------- 휴대폰 · 로그인 없이 접수 (2026-12-01 · 운영팀 「모바일에서 로그인 없이 · 편하게 등록」 · 분실물 찾기와 같은 방식) ----------
 //  로그인하지 않았으면(ACC_GUEST) 접수만: 아래 짧은 칸(ACC_QFIELDS)으로 서버 accAdd · 사진 accImgPut (목록 · 고치기 · 개인정보 보기는 로그인한 사람만 — 서버에 읽는 동작이 없음)
 //   담당자 없이 「접수」로 저장 → 첫 화면 공통 업무 「사고 접수」(js/portal.js · 누르면 accident.html?open=) · 로그인한 사람이 열어 저장하면 그 사람이(또는 고른 담당자가) 담당 → 공통 업무에서 빠짐
@@ -288,6 +293,7 @@ let accGDone=false;   // 로그인 없이 접수가 끝났음 → 「접수되�
 if(ACC_GUEST) Object.assign(OPS_PAGE, { guest:1, guestList:null, guestAdd:'accAdd', guestImg:'accImgPut', members:false, fields:ACC_QFIELDS, render:()=>{}, lockBy:()=> '', afterSave:()=>{ accGDone=true; },
   afterPaint:()=>{ accSidePaint(null, ''); $('#eTitle').textContent='사고 접수'; $('#eSave').textContent='접수'; accDirtyPaint(); } });
 
+// ▣ js/accident/05-main.js — 첫 화면(사고 한 건 접수 · 고치기) · 사고 대상자 · 예약 내역 넣기(전산 글 accErpApply) · 담당자 · 단계 접기 · 찾기 · 노란 점 · 단계 자동 넘김 · 줄 누르면 열림
 // ---------- 첫 화면 = 사고 한 건을 접수 · 고치는 곳 · 목록은 헤더의 「사고 목록」 (2026-11-28 · 단체 화면처럼) ----------
 //  공통 엔진(opsboard.js)은 저장 · 삭제 · Esc 때 #editModal 을 숨긴다 — 이 화면에서는 늘 떠 있어야 하므로 숨겨지면 바로 다시 보인다:
 //   저장한 뒤 = 저장한 그 사고를 다시 엶(accGo) · 삭제한 뒤 = 빈 새 접수(afterDel) · 그 밖(Esc 등) = 적던 것 그대로 다시 보임
@@ -403,6 +409,7 @@ document.addEventListener('focusout', e=>{ const t=e.target; if(t.closest && t.c
 // ---------- 목록의 줄을 누르면 열림 (2026-11-28 · 「열기」 · 「보기」 단추를 없앰 — 줄 · 카드에 data-edit · 공통 엔진이 엶) · 키보드: 줄에서 Enter ----------
 document.addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.matches && e.target.matches('#list [data-edit]')){ e.preventDefault(); e.target.click(); } });
 
+// ▣ js/accident/06-tasks.js — 담당자 한 번에 넘기기(?handover=1) · 저절로 생기는 추후과업 · 추후과업 관리 창
 // ---------- 담당자 한 번에 넘기기 (2026-11-28 · 주소 끝에 ?handover=1 을 붙여 열었을 때만 목록 위에 보임) ----------
 //  예전 현황판에서 옮긴 기록은 옮긴 사람이 담당자로 들어가 있다 — 그 사람이 로그인해서 「내가 담당인 것」을 한 번에 다른 멤버에게 넘긴다(남은 추후과업도 같이).
 //  직원 이름을 코드에 넣지 않으려고 화면에서 고르게 했다(공개 저장소 · CLAUDE.md 철칙 11). 평소에는 보이지 않는다 — 담당자는 사고를 열어 제목 줄에서 바꾼다

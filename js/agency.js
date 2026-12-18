@@ -1,3 +1,5 @@
+// !! 자동으로 합친 파일 — 직접 고치지 마세요. 소스는 js/agency/*.js, 고친 뒤 tools/build.ps1 실행 (어느 조각에 무엇이 있는지: docs/코드-지도.md 3절) !!
+// ▣ js/agency/01-base.js — 협업 여행사 할인 현황(agency.html)의 바탕: 맨 위 설명(저장 모양) · 구분 · 표 칸(COLS) · 연도 · 주소로 열기
 // ===== 예약보조 › 고객 응대 보조 › 협업 여행사 할인 현황 (agency.html · 2026-11-24) =====
 // ① 표 = 구분 · 여행사 · 소재지 · 할인율 · 비고 · 찾는 이름(다른 이름 · 쉼표) — 칸을 눌러 바로 고치기 · ＋ 추가 · × 삭제 (js/stable.js)
 // ② 집계기록 = 기간(분기 · 반기)마다 방문기록 엑셀을 넣으면 줄마다 여행사 이름을 찾아 여행사별 예약 건수 · 방문 명수 · 인원 비중 · 매출액 · 매출 비중
@@ -38,6 +40,7 @@
     const r=AG.listOf(T.data(), Y).find(x=>x.id===id) || (()=>{ const x=T.data().rows.find(y=>y.id===id); if(!x) return null; const ys=Object.keys(AG.yearsOf(x)).map(Number).sort((a,b)=>b-a); if(ys.length){ Y=ys[0]; T.render(); paintRecords(T.data()); } return AG.listOf(T.data(), Y).find(y=>y.id===id); })();
     if(r){ openWin(r); const tr=document.querySelector(`#tbl tr[data-sid="${CSS.escape(id)}"]`); if(tr) tr.scrollIntoView({block:'center'}); } }
 
+// ▣ js/agency/02-agwin.js — 여행사 추가 · 수정 창(줄을 누르면 열림 · 저장 · 삭제) · 다음 해 명단 만들기
   // ---------- 여행사 추가 · 수정 창 (2026-11-30): 표에서 바로 고치지 않고 줄을 누르면 이 창 · 삭제도 여기서 (줄 끝 × 없음) ----------
   const WM=$('#agWin'), WF=$('#agForm'), WS=$('#agSave'); let editId='', base='', rawCat='';   // editId 가 비면 추가 · base = 열었을 때의 값 · rawCat = 저장돼 있던 구분 글자
   const wVals = () => { const o={}; WF.querySelectorAll('[data-f]').forEach(el=>{ o[el.dataset.f]=el.value.trim(); }); return o; };
@@ -86,6 +89,7 @@
     $('#year').innerHTML=[...ys].filter(Boolean).sort((a,b)=>b-a).map(y=>`<option value="${y}"${y===Y?' selected':''}>${y}년</option>`).join('');
     const nb=$('#nextYear'); nb.hidden=GUEST || Y<ly || ly>+opsToday().slice(0,4); nb.textContent=`${ly+1}년 명단 만들기`; }   // 가장 늦은 해를 볼 때 · 올해 다음 해까지만 미리 만들 수 있음
 
+// ▣ js/agency/03-records.js — 집계 기록 · 그림(기간별 기둥 · 구분 비중 · 여행사 비중 · 달별) · 기간 단위(분기 · 반기)
   // ---------- 집계 기록 ----------
   const pct = (a, b) => b ? (a/b*100).toFixed(1)+'%' : '-';
   const per = (a, b, unit) => b ? (unit==='원' ? won(a/b) : (a/b).toFixed(1))+unit : '-';
@@ -245,6 +249,7 @@
   document.addEventListener('click', e=>{ const b=e.target.closest('[data-recdel]'); if(!b) return; const r=(T.data().records||[]).find(x=>x.id===b.dataset.recdel); if(!r) return;
     ask(`「<b>${esc(r.label)}</b>」 집계 기록을 삭제할까요?`, ()=>T.change(d=>{ d.records=(d.records||[]).filter(x=>x.id!==r.id); return d; }, `집계 삭제: ${r.label}`)); });
 
+// ▣ js/agency/04-excel.js — 방문 엑셀 → 집계(readSheet · 칸 고르기 · 이름 찾기) · 여행사로 보이는 줄 확인 창
   // ---------- 방문 엑셀 → 집계 ----------
   let X=null;   // {file, head:[칸 이름], rows:[[…]], textCols:Set, pplCols:Set, amtCols:Set, dateCol, label}
   const NUMS = v => (String(v??'').match(/-?\d[\d,]*(\.\d+)?/g)||[]).map(s=>+s.replace(/,/g,''));
@@ -378,6 +383,7 @@
       if(await T.change(d=>{ d.records=[...(d.records||[]).filter(r=>!labels.includes(r.label)), ...recs]; d.ppl=ppl; return d; }, `집계 ${labels.join(' · ')}`.slice(0,80))){ $('#aggModal').hidden=true; X=null; view = labels.length>1 ? 'all' : labels[0]; paintRecords(T.data()); toast(`「${labels.join(' · ')}」 집계를 저장했습니다.`, 3600); } };
     if(have.length) ask(`「<b>${esc(have.join(' · '))}</b>」 집계 기록이 이미 있습니다. 이 엑셀 집계로 바꿀까요?`, go, '바꾸기'); else go(); };
 
+// ▣ js/agency/05-alerts.js — 만료 알림(2달 · 1달 전) · 알림 관리 · 처음 불러오기
   // ---------- 만료 알림 (2026-12-01 운영팀 「기업 프로모션 할인처럼 2달이랑 1달 전 알림」 → 「만료 알림이라고 이름을 바꾸고 promo.html 과 같은 형태로」) ----------
   //  머리줄 「알림 관리」(꺼져 있으면 「알림 관리 · 꺼짐」 · 2026-12-03 이름 · 창 모양을 모든 알림과 같게 css/menu.css .sy-al*) → 창: 알림 켜기 · 횟수(1 ~ 4번) · 횟수만큼 「만료 n달 전」 고르기 · 기본 담당 · 아래에 나갈 알림 목록 — 기업 프로모션 화면의 창과 같은 모양(css/promo.css .pm-al*)
   //  설정 = 공통 업무 설정 줄(commondb · 통화 구분 「공통업무설정」) rules 의 agyear {on, months:'2, 1', owner} — 첫 화면 공통 업무 「관리」의 「협업 여행사 점검」과 같은 값 (js/commonmgr.js · 이름 등 다른 칸은 그대로)

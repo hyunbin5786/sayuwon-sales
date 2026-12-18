@@ -167,7 +167,7 @@ README 에는 고객 자료 · 직원 이름 · 사번 · 열쇠를 적지 않�
 - 화면: 빌드 없는 정적 HTML · CSS · JS. `main` · `test` 에 올리면 GitHub Actions 「사이트 배포」가 1~2분 안에 올린다.
 - 서버: `cloudflare/worker.js` 파일 하나를 두 서버가 같이 쓴다. **`git push` 로는 올라가지 않는다** — 이 PC 에 열쇠 파일(`tools\cf-deploy.json`)이 있으면 Claude 가 도구 `tools\deploy.ps1` 로 올리고(테스트 서버는 스스로 · 배포 서버는 「푸시」 때만), 없으면 사람이 Cloudflare 화면에 붙여 넣는다 (7절).
 - 화면이 서버를 부르는 길은 `js/common.js` 의 `SY.call({action:'…'})` 하나뿐이다. 어느 서버로 갈지는 주소로 정해진다: 배포 사이트 → 배포 서버 / 테스트 사이트 · `localhost` → 테스트 서버 / `localhost` + `?mock=1` → 브라우저 안 가짜 DB.
-- **합쳐 만드는 파일은 직접 고치지 않는다 — 조각을 고친다** (2026-12-10 큰 파일 나누기): `js/○○/NN-*.js` 조각 폴더가 있는 파일(`js/group.js` 단체 화면 · `js/personal.js` 개인고객 · `js/portal.js` 첫 화면 · `js/work.js` 근무일정표 · `js/common.js` 공통 · `js/manual.js` 고객 응대 매뉴얼 — 지금 목록과 조각마다 무엇이 들었는지는 `docs/코드-지도.md` 3절)은 조각을 이름 순서대로 이어 붙여 만든 것이다. 고칠 곳은 `js/○○/` 의 조각이고, 고친 뒤 `tools\build.ps1` 로 합친다. 합친 `js/○○.js` 를 직접 고치면 다음에 합칠 때 사라진다(`tools\check.ps1` · `tools\build.ps1 -Check` 가 어긋남을 알려 준다). HTML 은 그대로 `js/○○.js` 를 읽는다.
+- **합쳐 만드는 파일은 직접 고치지 않는다 — 조각을 고친다** (2026-12-10 큰 파일 나누기): `js/○○/NN-*.js` 조각 폴더가 있는 파일(`js/group.js` 단체 화면 · `js/personal.js` 개인고객 · `js/portal.js` 첫 화면 · `js/work.js` 근무일정표 · `js/common.js` 공통 · `js/manual.js` 고객 응대 매뉴얼 · `js/agency.js` 협업 여행사 · `js/accident.js` 사고현황(2026-12-18) — 지금 목록과 조각마다 무엇이 들었는지는 `docs/코드-지도.md` 3절)은 조각을 이름 순서대로 이어 붙여 만든 것이다. 고칠 곳은 `js/○○/` 의 조각이고, 고친 뒤 `tools\build.ps1` 로 합친다. 합친 `js/○○.js` 를 직접 고치면 다음에 합칠 때 사라진다(`tools\check.ps1` · `tools\build.ps1 -Check` 가 어긋남을 알려 준다). HTML 은 그대로 `js/○○.js` 를 읽는다.
 
 ## 4. DB 는 이렇게 생겼다
 
