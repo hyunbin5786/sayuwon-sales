@@ -121,6 +121,7 @@ div.ap-it.on + .ap-it{border-top-color:transparent}
 .ap-dn > input,.ap-dn > select{flex:1;min-width:0;max-width:260px}
 .ap-dn input{height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-6);background:var(--white);font:var(--fs-14) var(--sans);padding:0 8px;color:var(--ink)}
 .ap-dn .ap-unit input{width:80px;flex:none;text-align:right}
+.ap-dn2{display:flex;flex-wrap:wrap;gap:8px 12px;justify-content:flex-end}   /* 할인 인원 성인 · 학생 두 칸 (2026-12-18) */
 .ap-dwarn{color:var(--alert)}
 .ap-dwarn a{color:inherit;font-weight:700}
 .ap-derr{color:var(--alert);font-size:var(--fs-13)}
