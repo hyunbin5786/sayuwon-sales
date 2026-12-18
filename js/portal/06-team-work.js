@@ -1,4 +1,4 @@
-// ▣ js/portal/06-team-work.js — 첫 화면 「공통 업무」 옆 「개인업무」 단추: 팀장 · 관리자가 팀원마다 지금 들고 있는 할일을 한눈에 보는 창 · 고객 요청사안 칸에 넣을 알림 (2026-12-18)
+// ▣ js/portal/06-team-work.js — 첫 화면 「공통 업무」 옆 「개인업무」 단추: 팀장 · 관리자가 팀원마다 지금 들고 있는 할일을 한눈에 보는 창 · 고객 요청 사안 칸에 넣을 알림 (2026-12-18)
 // 2026-12-18 운영팀 「개인업무는 공통 업무 옆 개인업무 버튼으로 · 각 개인이 어떤 할일을 하고 있는지 정리된 대시보드 · 드롭다운으로 골라 나열하지 않고 · 그 팀의 팀장만」
 //  볼 수 있는 사람: 팀장(멤버관리 「직책」 팀장 — SY_TEAM.isLead)은 자기 팀(여럿이면 팀마다 나눠) · 관리자(SY_TEAM.admin)는 모든 팀 + 팀 없음 — 그 밖의 사람에게는 단추가 없음 (화면에서 가림 · 서버는 로그인만 확인)
 //  내용: 대시보드 계산 결과(renderDash 의 all = dashRoute — 나의 할일과 같은 과업 · 단체 · 개인고객 · 개인 업무) 를 사람마다 묶음 · 마감 기간 단추와 상관없이 안 끝난 것 모두
@@ -89,8 +89,8 @@ document.addEventListener('change', async e=>{ const c=e.target.closest && e.tar
   const [kind, rid, tid, day]=c.dataset.pwck.split('|'), row=c.closest('.pw-rec');
   if(kind==='기타'){ c.disabled=true; try{ await pwEtcDone(rid, day||opsToday()); cmToast('완료로 표시했습니다.'); dashSoon(300); }catch(er){ c.disabled=false; c.checked=false; cmToast('완료로 표시하지 못했습니다: '+(er.code||er.message)); } return; }
   c.dataset.dck=[kind, rid, tid, day].join('|'); dashCheck(c); if(c.disabled) cmToast('완료로 표시했습니다.'); });
-// 고객 요청사안의 담당 고르기 (2026-12-18 · js/portal/04-notice-workers.js reqWho): 담당이 아직 없으면 공통 업무 배정과 같은 창(마감 · js/commonmgr.js cmwAsk) → 그 사람의 개인 업무
-//  이미 맡은 사람이 있으면 그 개인 업무의 담당만 바꿈(마감 · 메모 그대로 · 기록에 남김) · 모두 빼면 배정을 되돌림(cmUnassign — 개인 업무는 삭제 표시) · 줄은 어느 경우에도 고객 요청사안에 남음
+// 고객 요청 사안의 담당 고르기 (2026-12-18 · js/portal/04-notice-workers.js reqWho): 담당이 아직 없으면 공통 업무 배정과 같은 창(마감 · js/commonmgr.js cmwAsk) → 그 사람의 개인 업무
+//  이미 맡은 사람이 있으면 그 개인 업무의 담당만 바꿈(마감 · 메모 그대로 · 기록에 남김) · 모두 빼면 배정을 되돌림(cmUnassign — 개인 업무는 삭제 표시) · 줄은 어느 경우에도 고객 요청 사안에 남음
 document.addEventListener('sy-who', async e=>{ const ds=(e.detail||{}).ds||{}; if(ds.reqwho==null) return;
   const to=SY.names(e.detail.list), keys=(()=>{ try{ return JSON.parse(ds.keys||'[]'); }catch(_){ return []; } })(), cur=(()=>{ try{ return JSON.parse(ds.cur||'[]'); }catch(_){ return []; } })();
   if(to.join(',')===cur.join(',')) return;
@@ -100,7 +100,7 @@ document.addEventListener('sy-who', async e=>{ const ds=(e.detail||{}).ds||{}; i
   try{
     if(!to.length){ await cmUnassign({id:ds.reqwho, keys, what:ds.name||'', task:T.id, to:cur.join(', ')}); cmToast('담당을 뺐습니다.'); return; }
     const j=opsParse(T)||{kind:'task', log:[]}, d=SY.setOwners({...(j.d||{})}, to);
-    const item={...T, owner:d.owner, history:JSON.stringify({...j, kind:'task', d, log:[...(j.log||[]), {at, by:me, what:`담당 바꿈 ${cur.join(', ')} → ${to.join(', ')} (고객 요청사안)`}].slice(-60)})};
+    const item={...T, owner:d.owner, history:JSON.stringify({...j, kind:'task', d, log:[...(j.log||[]), {at, by:me, what:`담당 바꿈 ${cur.join(', ')} → ${to.join(', ')} (고객 요청 사안)`}].slice(-60)})};
     await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item});
     lastItems=[...lastItems.filter(x=>x.id!==T.id), item];
     await cmPut(CM_ID, CM_TYPE, h=>{ const o=(h.done||{})[ds.reqwho]; if(!o || !keys.some(k=>o[k] && o[k].to)) return null; h.done={...h.done}; h.done[ds.reqwho]={...o}; keys.forEach(k=>{ if(o[k] && o[k].to) h.done[ds.reqwho][k]={...o[k], to:to.join(', ')}; }); return h; }, `담당 바꿈 ${ds.name||''} → ${to.join(', ')}`.slice(0,80)).catch(()=>{});
