@@ -2,7 +2,7 @@
 // 직원이 취소 담당자에게 예약 취소 처리를 부탁하는 요청서 (예전 엑셀 「사유원 예약 취소 요청」을 옮김)
 //  ① 취소 요청하기: 방문일 · 예약 사이트 · 예약자 이름 · 연락처 · 예약 번호 · 취소 내용(전체 환불 / 부분 취소 + 취소할 인원 / 기타 취소 — 따로 걸린 규칙 없음 · 2026-12-05) · 취소 사유(하나만 · 기타면 자세히) · 증빙 서류(+ PDF · JPG · PNG 올리기) · 환불 계좌(가상계좌 결제 시: 은행 · 계좌번호 · 본인 / 타인 계좌 + 이름) · 요청자 = 로그인 이름
 //     빠진 정보가 있어도 보낼 수 있음 (확인 팝업) → 요청 목록에서 「정보 채우기」 · 「증빙 올리기」로 나중에 채움 (2026-11-23)
-//  ② 요청 목록 · 처리: 처리 전 / 처리 완료 / 전체 · 「정보 덜 된 것만」 · 찾기 · 「처리 완료」(처리 메모 · 처리한 사람 · 시각) · 「되돌리기」 · 「엑셀 불러오기」(예전 엑셀 줄을 더함)
+//  ② 요청 목록 · 처리: 처리 전 / 처리 완료 / 전체 · 「정보 덜 된 것만」 · 찾기 · 「처리 완료」(처리 메모 · 처리한 사람 · 시각) · 「되돌리기」
 //  저장: 공유 기록(calls) 통화 구분 「취소요청」, 4만 자씩 나눠 id cxreq0 · cxreq1 … ({part, of, at, rows:[요청…]}). 저장 직전 최신 목록을 다시 받아 그 위에 반영
 //  요청 한 줄: {id, at, by, date, site, name, phone, no, kind, amt(취소 내용 글), ppl(예약 인원), cnt(취소할 인원), erp(전산 예약 상품 · 인원 · 금액), why, whyTxt, doc, files:[{name,url,at,by}], acc(글), accBank, accNo, accOwn(본인|타인), accName, done, edited}
 (function(){
@@ -453,31 +453,6 @@
     cardUp=id; render(); const got=await upFiles(fl, r); cardUp=null;
     if(!got.length){ render(); return; }
     if(!await change(list=>list.map(x=>x.id===id ? {...x, files:[...(x.files||[]), ...got], doc:'받음'} : x), `「${r.name||r.no}」 요청에 증빙 서류 ${got.length}개를 올렸습니다.`)) render(); }
-
-  // ---------- 예전 엑셀 불러오기 (줄을 더함 · 같은 예약 번호 + 이름은 건너뜀) ----------
-  const toYmd = v => { if(v==null || v==='') return ''; if(typeof v==='number'){ const p=XLSX.SSF.parse_date_code(v); return p ? `${p.y}-${String(p.m).padStart(2,'0')}-${String(p.d).padStart(2,'0')}` : String(v); }
-    const m=String(v).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/); return m ? `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}` : String(v).trim(); };
-  function parseXl(buf){
-    const wb=XLSX.read(buf, {type:'array'}), A=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, raw:true, defval:''});
-    const hi=A.findIndex(r=>r.some(c=>/예약자\s*이름/.test(String(c)))); if(hi<0) throw new Error('머리줄(예약자 이름 · 예약 번호 …)을 찾지 못했습니다.');
-    const H=A[hi].map(c=>String(c).replace(/\s/g,'')), ix=re=>H.findIndex(h=>re.test(h));
-    const C={at:ix(/^요청날짜/), date:ix(/^방문일/), site:ix(/^예약사이트/), name:ix(/^예약자이름/), phone:ix(/^예약자연락처/), no:ix(/^예약번호/), amt:ix(/^취소내용/), why:ix(/^취소사유/), by:ix(/^요청자/), done:ix(/^처리/), acc:ix(/^환불계좌/)};
-    const g=(r,k)=>C[k]>=0 ? String(r[C[k]]??'').trim() : '';
-    return A.slice(hi+1).map((r,i)=>{ const name=g(r,'name'), no=g(r,'no'); if(!name && !no) return null;
-      if(name==='홍길동' && digits(g(r,'phone'))==='01012345678') return null;   // 엑셀 맨 위 보기 줄
-      const amt=g(r,'amt'), dn=g(r,'done'), at=C.at>=0 ? toYmd(r[C.at]) : '';
-      return { id:newId()+i.toString(36), at: at ? at+'T09:00:00' : '', by:g(r,'by'), date:C.date>=0 ? toYmd(r[C.date]) : '', site:g(r,'site').replace(/^홈페이$/,'홈페이지'), name, phone:g(r,'phone'), no,
-        kind: /전체|전제/.test(amt) ? '전체 환불' : '부분 취소', amt, why:'', doc:'', whyTxt:g(r,'why'), acc:g(r,'acc'),
-        done: /처리\s*완료|완료/.test(dn) ? {at:'', by:'', memo:dn} : null, ...( !/완료/.test(dn) && dn ? {note:dn} : {}) };
-    }).filter(Boolean);
-  }
-  $('#xlBtn').onclick=()=>{ if(!SY.getKey()){ $('#keyBox').hidden=false; toast(SY.authFail()); return; } $('#xlFile').click(); };
-  $('#xlFile').addEventListener('change', async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
-    let add; try{ add=parseXl(await f.arrayBuffer()); }catch(err){ toast('엑셀을 읽지 못했습니다: '+(err.message||err), 4000); return; }
-    const key=r=>(r.no+'|'+r.name).replace(/\s/g,''), have=new Set(reqs.map(key)), fresh=add.filter(r=>!have.has(key(r)));
-    if(!fresh.length){ toast(add.length ? '엑셀의 요청이 이미 모두 목록에 있습니다.' : '엑셀에서 요청 줄을 찾지 못했습니다.'); return; }
-    ask(`<p>엑셀에서 <b>${add.length}건</b>을 읽었습니다. 목록에 없는 <b>${fresh.length}건</b>을 더할까요?</p>`, '더하기',
-      ()=>change(list=>{ const h=new Set(list.map(key)); return [...list, ...fresh.filter(r=>!h.has(key(r)))]; }, `${fresh.length}건을 목록에 더했습니다.`)); });
 
   // 첫 화면 · 나의 할일에서 누르면 cancel.html?open=요청 id → 그 요청을 요청서에 불러옴 (2026-11-30)
   let openedUrl=false, hitId='';
