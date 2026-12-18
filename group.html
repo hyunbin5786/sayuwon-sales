@@ -85,6 +85,13 @@
     <div class="row-btns"><button class="btn primary" id="noteCopy">복사</button><button class="btn" id="noteApply" hidden title="추후 과업 「전산 예약」에 직접 고쳐 둔 비고 문구를 이 멘트로 바꿈">과업 문구도 이걸로 바꾸기</button></div>
   </section>
 </div>
+<!-- 고객 단체예약 신청서 (고객이 apply.html 로 보낸 그대로 · 보기만 · js/group/19-apply-view.js) -->
+<div class="modal" id="gaModal" hidden>
+  <section class="panel consult ga-win" role="dialog" aria-modal="true" aria-labelledby="gaTitle" tabindex="-1">
+    <h2 id="gaTitle">고객 신청서</h2><button type="button" class="win-x" id="gaClose" title="닫기 (Esc)" aria-label="닫기">×</button>
+    <div id="gaBox"></div>
+  </section>
+</div>
 <!-- 삭제된 단체 예약 (시트에만 남아 있던 것을 보기 전용으로) -->
 <div class="modal" id="trashModal" hidden>
   <section class="list panel mbdb book" role="dialog" aria-modal="true" aria-labelledby="trashTitle">
@@ -300,6 +307,7 @@
       <span class="doc-pair"><label class="doc-ck" title="체크하면 추후 과업에 '견적서 발급'이 생깁니다"><input type="checkbox" id="ckQuote" data-want="wantQuote"></label><button class="btn" id="quoteBtn" title="견적서 발급">견적서</button></span>
       <span class="doc-pair"><label class="doc-ck" title="체크하면 추후 과업에 '거래명세서 발급'이 생깁니다"><input type="checkbox" id="ckStmt" data-want="wantStmt"></label><button class="btn" id="stmtBtn" title="거래명세서 발급">거래명세서</button></span>
       <button class="btn" id="copyTextBtn" title="내용 텍스트 복사 (카카오톡 보고용)">텍스트 복사</button>
+      <button class="btn" id="gaBtn" title="고객님이 처음 보낸 단체예약 신청서" hidden>고객 신청서</button>
       <button class="btn" id="noteRegenBtn" title="지금 예약 내용으로 전산 비고 멘트를 다시 만들어 보여 줍니다 (복사 가능)">비고멘트</button>
       <button class="btn primary save-r" id="saveBtn">저장<kbd>Ctrl+S</kbd></button>
       </div>
