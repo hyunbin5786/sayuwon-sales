@@ -194,7 +194,11 @@
   function syncKind(){ const part=segVal('fKind')==='부분 취소'; $('#fCntBox').hidden=!part; $('#fPplBox').hidden=!part; cntCheck(); }
   ['fCnt','fPpl'].forEach(id=>$('#'+id).addEventListener('input', cntCheck));
   function syncDoc(){ $('#fFilesRow').hidden = !segVal('fDoc') && !formFiles.length; $('#fFiles').innerHTML=fileLinks(formFiles, 'data-frm');
-    $('#fUpBtn').classList.toggle('busy', upBusy); $('#fUpBtn').firstChild.textContent = upBusy ? '올리는 중…' : formFiles.length ? '증빙 서류 더 올리기' : '증빙 서류 올리기'; $('#fUp').disabled=upBusy; }
+    if(upBusy) $('#fFiles').insertAdjacentHTML('beforeend', '<span class="cx-busy">올리는 중…</span>');
+    $('#fPick').classList.toggle('busy', upBusy); $('#fUp').disabled=upBusy; }
+  // 증빙 서류 칸 바탕을 누르면 파일 고르기 (2026-12-18 운영팀 「버튼을 없애고 배경을 누르면」) — 파일 링크 · 빼기 × 는 그대로 · 키보드는 Enter · 빈칸
+  $('#fPick').addEventListener('click', e=>{ if(upBusy || e.target.closest('a,button,input')) return; $('#fUp').click(); });
+  $('#fPick').addEventListener('keydown', e=>{ if((e.key==='Enter' || e.key===' ') && e.target===e.currentTarget){ e.preventDefault(); if(!upBusy) $('#fUp').click(); } });
   $('#fUp').addEventListener('change', e=>{ const fl=[...e.target.files]; e.target.value=''; formUp(fl); });
   async function formUp(fl){ if(!fl.length || upBusy) return;
     upBusy=true; syncDoc(); const got=await upFiles(fl, {name:$('#fName').value.trim(), date:$('#fDate').value}); upBusy=false;
