@@ -4,7 +4,7 @@
 // 예약 전체 칸(간송 · 국가유공자 · 군위 주민 · 대구대교구 인원, 기타 할인 비과세 · 과세 · 사유)은 줄마다 넣은 것의 합 → 안내 문구 · 전산 대조 · 합계가 그대로 씀
 const SP_KEYS = Object.keys(SPECIAL_LABEL);
 const ispMap = r => { const o={}; String((r&&r.isp)||'').split(/\s*;\s*/).forEach(s=>{ const i=s.indexOf('='); if(i<=0) return; const [cnt, money, why] = s.slice(i+1).split('|'), [tf, tx]=String(money||'').split(':'); const sp={};
-  String(cnt||'').split(',').forEach(p=>{ const [a,n]=p.split(':'); if(SP_KEYS.includes(a) && +n>0) sp[a]=+n; });
+  String(cnt||'').split(',').forEach(p=>{ const [a,n]=p.split(':'); if((SP_KEYS.includes(a) || PM_RE.test(a)) && +n>0) sp[a]=+n; });
   o[s.slice(0,i).trim()]={sp, tf:Math.max(0,parseInt(tf)||0), tx:Math.max(0,parseInt(tx)||0), why:String(why||'').trim()}; }); return o; };
 const ispEmpty = v => !v || (!Object.keys(v.sp||{}).length && !v.tf && !v.tx);
 const ispStr = m => Object.entries(m).filter(([,v])=>!ispEmpty(v)).map(([k,v])=>`${k}=${Object.entries(v.sp).map(([a,n])=>`${a}:${n}`).join(',')}|${v.tf||0}:${v.tx||0}|${String(v.why||'').replace(/[;|=\/]/g,' ').trim()}`).join('; ');
@@ -29,27 +29,42 @@ function setItemSp(k, val){   // val = {sp, tf, tx, why} · null = 이 줄 특�
 }
 const ispOf = k => ispMap(rec)[dkey(k)];
 function spBtnHTML(k){ const v=ispOf(k), on=!ispEmpty(v);
-  const t = on ? [...Object.entries(v.sp).map(([a,n])=>`${SPECIAL_LABEL[a].replace(/ 할인$/,'')} ${n}명`), (v.tf||v.tx) && `기타 -${wonTxt(v.tf+v.tx)}원`].filter(Boolean).join(' · ') : '';
+  const t = on ? [...Object.entries(v.sp).map(([a,n])=>`${(SPECIAL_LABEL[a] || (spDef(a)||{}).short || '').replace(/ 할인$/,'')} ${n}명`), (v.tf||v.tx) && `기타 -${wonTxt(v.tf+v.tx)}원`].filter(Boolean).join(' · ') : '';
   return `<span class="spwrap" data-spwrap="${esc(k)}"><button type="button" class="spbtn${on?' on':''}" data-spopen="${esc(k)}" title="이 품목에 특별 할인(간송 · 국가유공자 · 군위 주민 · 대구대교구 · 직원) · 기타 할인 넣기">특별할인${t?` <b>${esc(t)}</b>`:''}</button></span>`; }
 let spKey=null;
 function openSp(k){ spKey=k; ispMigrate(k); $('#spMain').hidden=false; $('#spEditBtn').hidden=false; document.querySelectorAll('#itemsBox [data-spwrap]').forEach(b=>{ b.outerHTML=spBtnHTML(b.dataset.spwrap); });   // 예전 기록이면 그 할인이 들어간 줄에 먼저 표시
-  const v=ispOf(k) || {sp:{}, tf:0, tx:0, why:''};
+  const v=ispOf(k) || {sp:{}, tf:0, tx:0, why:''}, line=spKeyLine(k);
   $('#spTitle').textContent = `특별 할인 · ${itemName(k)}`;
-  $('#spPeople').innerHTML = SPECIAL.filter(s=>!s.off || v.sp[s.k]).map(s=>`<label title="${esc(s.name)} · ${s.rate===1?'무료':Math.round(s.rate*100)+'%'}${s.proof?" · 지참: "+esc(s.proof):""}">${esc(s.short)} <small>${s.rate===1?'무료':Math.round(s.rate*100)+'%'}</small><input data-spk="${s.k}" inputmode="numeric" data-ime="num" maxlength="3" autocomplete="off" value="${v.sp[s.k]||''}">명</label>`).join('');
+  // 할인되는 곳이 아닌 줄(예: 간송을 굿즈 · 프로그램 줄에)은 칸을 막음 · 관람+식사 줄은 관람 부분만 할인되는 것도 넣을 수 있음 (2026-12-18)
+  const pctTxt = s => s.rate===1 ? '무료' : Math.round(s.rate*100)+'%';
+  $('#spPeople').innerHTML = SPECIAL.filter(s=>!s.off || v.sp[s.k]).map(s=>{ const ok=!!spRates(s, line), part = ok && s.on!=='all' && (line==='sadam' || line==='pkg') && !(s.on==='sadam' && line==='sadam');
+    return `<label class="${ok?'':'sp-no'}"${ok ? ` title="${esc(s.name)} · ${pctTxt(s)}${part?' · 관람 부분만':''}${s.proof?" · 지참: "+esc(s.proof):""}"` : ''}>${esc(s.short)} <small>${pctTxt(s)}${part?' · 관람':''}</small><input data-spk="${s.k}" inputmode="numeric" data-ime="num" maxlength="3" autocomplete="off" value="${v.sp[s.k]||''}"${ok?'':' disabled'}>명</label>`; }).join('');
+  { const pm=Object.keys(v.sp).find(a=>PM_RE.test(a)), L=promoList(rec.date), cur=pm ? spDef(pm) : null, ok=line!=='other';   // 제휴 기업 (기업 프로모션 화면의 업체 · 2026-12-18)
+    const opts=L.map(x=>({k:`pm.${x.id}.${x.v}.${x.f}`, short:x.name, v:x.v, f:x.f})); if(cur && !opts.some(o=>o.k===pm)) opts.unshift({k:pm, short:cur.short, v:cur.v, f:cur.f});
+    const lab = o => `${o.short} · 관람 ${o.v}%${o.f?` · 식사 등 ${o.f}%`:''}`;
+    $('#spPromo').innerHTML = `<span class="sp-pml">제휴 기업</span><select class="sy-sel" id="spPmSel"${ok && opts.length?'':' disabled'}><option value="">${opts.length ? '고르기' : '진행 중인 제휴 없음'}</option>${opts.map(o=>`<option value="${esc(o.k)}"${o.k===pm?' selected':''}${spRates(spDef(o.k)||{pm:1,v:o.v,f:o.f}, line)?'':' disabled'}>${esc(lab(o))}</option>`).join('')}</select><input id="spPmN" inputmode="numeric" data-ime="num" maxlength="3" autocomplete="off" value="${pm?v.sp[pm]:''}"${ok && opts.length?'':' disabled'}>명`;
+    $('#spPromo').classList.toggle('sp-no', !ok || !opts.length); }
+  spWarn();
   $('#spTf').value = v.tf ? wonTxt(v.tf) : ''; $('#spTx').value = v.tx ? wonTxt(v.tx) : ''; $('#spWhy').value = v.why||'';
   const n=numOf(itemQty(k));
-  $('#spModal').hidden=false; setTimeout(()=>$('#spPeople input')?.focus(), 0); }
+  $('#spModal').hidden=false; setTimeout(()=>$('#spPeople input:not(:disabled)')?.focus(), 0); }
+// 대구대교구처럼 안내가 있는 할인을 넣으면 창에 빨간 글씨 (SPECIAL 의 warn · 2026-12-18)
+function spWarn(){ const el=$('#spWarn'); if(!el) return; const L=SPECIAL.filter(s=>s.warn && (parseInt(($(`#spPeople [data-spk="${s.k}"]`)||{}).value)||0)>0); el.textContent=L.map(s=>`${s.short}: ${s.warn}`).join(' · '); el.hidden=!L.length; }
+function spMemo(sp){   // 안내가 있는 할인을 넣으면 예약 메모에도 한 번 (이미 같은 글이 있으면 그대로)
+  const all=noteFull(); SPECIAL.filter(s=>s.warn && sp[s.k]).forEach(s=>{ const t=`${s.short} 할인 — ${s.warn}`; if(all.includes(t) || (all.includes(s.short) && all.includes(String(s.warn).split(' ')[0]))) return;   // 고객 신청서가 남긴 「대구대교구 할인 신청 — … 대표전화로 …」 가 있어도 다시 안 씀
+    const n={id:noteNewId(), t:new Date().toISOString(), by:savedOwner()||rec.owner||'', text:t}; notes=noteSort([...notes, n]); noteOwn.add(n.id); noteTouched(); }); }
 function spApply(){ if(spKey==null) return;
-  const sp={}; document.querySelectorAll('#spPeople [data-spk]').forEach(el=>{ const n=parseInt(el.value.replace(/\D/g,''))||0; if(n>0) sp[el.dataset.spk]=n; });
+  const sp={}; document.querySelectorAll('#spPeople [data-spk]:not(:disabled)').forEach(el=>{ const n=parseInt(el.value.replace(/\D/g,''))||0; if(n>0) sp[el.dataset.spk]=n; });
+  { const pk=$('#spPmSel')?.value||'', pn=parseInt(($('#spPmN')?.value||'').replace(/\D/g,''))||0; if(pk && pn>0 && !$('#spPmSel').disabled) sp[pk]=pn; else if(!pk && pn>0){ toast('제휴 기업을 골라 주세요.'); $('#spPmSel')?.focus(); return; } }
   const tot=Object.values(sp).reduce((a,b)=>a+b,0), q=numOf(itemQty(spKey));
   if(q && tot>q){ toast(`특별 할인 인원(${tot}명)이 이 품목 수량(${q})보다 많습니다.`); return; }
   const num=id=>Math.max(0, parseInt($(id).value.replace(/\D/g,''))||0), tf=num('#spTf'), tx=num('#spTx'), why=$('#spWhy').value.trim();
   if((tf||tx) && !why){ toast('기타 할인 사유를 적어 주세요.'); $('#spWhy').focus(); return; }
-  setItemSp(spKey, {sp, tf, tx, why}); $('#spModal').hidden=true; spKey=null; itemChanged(false, true); renderSide(); startTimer(); }
+  setItemSp(spKey, {sp, tf, tx, why}); spMemo(sp); $('#spModal').hidden=true; spKey=null; itemChanged(false, true); renderSide(); startTimer(); }
 document.addEventListener('click', e=>{ const b=e.target.closest?.('#itemsBox [data-spopen]'); if(b){ openSp(b.dataset.spopen); return; }
   if(e.target.id==='spOk') spApply(); else if(e.target.id==='spCancel' || e.target.id==='spModal') { $('#spModal').hidden=true; spKey=null; }
   else if(e.target.id==='spClear' && spKey!=null){ setItemSp(spKey, null); $('#spModal').hidden=true; spKey=null; itemChanged(false, true); renderSide(); startTimer(); } });
-document.addEventListener('input', e=>{ const el=e.target; if(!el.closest?.('#spMain') || el.id==='spWhy') return; const c=el.value.replace(/[^\d,]/g,''); if(c!==el.value) el.value=c; });
+document.addEventListener('input', e=>{ const el=e.target; if(!el.closest?.('#spMain') || el.id==='spWhy' || el.tagName==='SELECT') return; const c=el.value.replace(/[^\d,]/g,''); if(c!==el.value) el.value=c; if(el.dataset.spk) spWarn(); });
 document.addEventListener('focusout', e=>{ const el=e.target; if(el.id==='spTf' || el.id==='spTx'){ const n=parseInt(el.value.replace(/\D/g,''))||0; el.value = n ? wonTxt(n) : ''; } });
 document.addEventListener('keydown', e=>{ if($('#spModal').hidden) return; if(!$('#spdModal').hidden){ if(e.key==='Escape'){ e.preventDefault(); e.stopImmediatePropagation(); closeSpd(); } else if(e.key==='Enter' && !e.isComposing && e.target.tagName==='INPUT'){ e.preventDefault(); } return; } if(e.key==='Escape'){ e.preventDefault(); e.stopImmediatePropagation(); $('#spModal').hidden=true; spKey=null; } else if(e.key==='Enter' && e.target.closest?.('#spModal')){ e.preventDefault(); spApply(); } }, true);
 function setItemNote(k, v){ const m=inotesMap(); v=String(v||'').replace(/[;=]/g,',').trim(); if(v) m[k]=v; else delete m[k]; rec.inotes=Object.entries(m).map(([a,b])=>`${a}=${b}`).join('; '); touched.add('inotes'); }
@@ -182,9 +197,14 @@ function itemSelectHTML(k, rows){
   // 음료쿠폰 (2026-11-21): 몽몽차방 · 가가빈빈 음료(아메리카노 · 모과차 등)는 품목에서 지우고 음료쿠폰으로 통합 → 음료쿠폰(가가빈빈 · 몽몽차방)은 굿즈 묶음 맨 위. 저장은 그대로 (gaga 칸 · 굿즈 g:품목)
   const gk = it => goodsKeyOf(it.src), gv = it => gk(it) || 'g:'+it.src, gl = it => String(it.name||'').trim()||it.src;
   const cpFix = COUPON_IN_GOODS.filter(c=>FIELDS.some(f=>f[1]===c) && !gi.some(it=>gk(it)===c));   // 품목 관리에서 아직 굿즈가 아니어도(예전 목록) 음료쿠폰(가가빈빈)은 늘 보이게
-  const gs = [...gi].sort((a,b)=>(isDrinkSrc(b.src)?1:0)-(isDrinkSrc(a.src)?1:0));   // 음료쿠폰이 맨 위, 나머지는 가나다
+  //  음료쿠폰은 굿즈와 따로 묶음 · 둘 다 보이는 이름 가나다순 (2026-12-18 운영팀 · 저장 값은 그대로 — gaga 칸 · 굿즈 g:품목)
+  const byName = (a,b)=>gl(a).localeCompare(gl(b),'ko');
+  const cps = gi.filter(it=>isDrinkSrc(it.src)).sort(byName), gs = gi.filter(it=>!isDrinkSrc(it.src)).sort(byName);
   const stray = itemKind(k)==='goods' && !gi.some(it=>'g:'+it.src===k) ? k : '';   // 품목 관리에서 지운(이름을 바꾼) 굿즈가 예전 기록에 남아 있으면 그 줄에서만 보임 (예: 예전 아메리카노(몽몽차방))
-  h+=`<optgroup label="굿즈">${cpFix.map(c=>opt(c, LABEL[c]||c, used.has(c), k===c)).join('')}${gs.map(it=>opt(gv(it), gl(it), used.has(gv(it)), k===gv(it))).join('')}${stray ? opt(stray, stray.slice(2), false, true) : ''}</optgroup>`;
+  const strayCp = stray && isDrinkSrc(stray.slice(2));
+  h+=`<optgroup label="굿즈">${gs.map(it=>opt(gv(it), gl(it), used.has(gv(it)), k===gv(it))).join('')}${stray && !strayCp ? opt(stray, stray.slice(2), false, true) : ''}</optgroup>`;
+  const cpo = cpFix.map(c=>opt(c, LABEL[c]||c, used.has(c), k===c)).join('') + cps.map(it=>opt(gv(it), gl(it), used.has(gv(it)), k===gv(it))).join('') + (strayCp ? opt(stray, stray.slice(2), false, true) : '');
+  if(cpo) h+=`<optgroup label="음료쿠폰">${cpo}</optgroup>`;
   h+=`<optgroup label="수수료">${FEE_KEYS.map(f=>opt(f, FEE[f].src, used.has(f), k===f)).join('')}</optgroup>`;   // 수수료(사유원) · 수수료(신라철강): 금액을 직접 (2026-12-15)
   return `<select class="it-sel sy-sel" data-isel="${esc(k)}" aria-label="항목">${h}</select>`;
 }

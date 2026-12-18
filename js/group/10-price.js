@@ -109,13 +109,46 @@ function priceSections(){
 // 단체 할인: 20명 미만 사전예약 5%, 20명 이상 단체예약 10% → 관람 · 관람+사담(런치 · 디너) 상품에만
 // 특별 할인(사람마다): 그 사람은 단체 할인과 비교해 큰 쪽 하나만
 const SPECIAL = [
-  {k:'dKansong', name:'간송미술관 제휴', short:'간송', rate:.15, proof:'간송미술관 방문 티켓 (방문일 기준 6개월 이내 것)'},
-  {k:'dMerit',   name:'국가유공자',       short:'국가유공자', rate:.30, proof:'국가유공자 증서'},
-  {k:'dGunwi',   name:'군위 주민',        short:'군위 주민', rate:.50, proof:'주민등록증 또는 등본 (거주지 확인)'},
-  {k:'dClergy',  name:'대구대교구 신부·수녀·신학생', short:'대구대교구', rate:1, proof:'소속 증명서 또는 신분증'},
-  {k:'dStaff',   name:'직원',             short:'직원', rate:.30, proof:'사원증 (직원 확인)'},   // 2026-11-17 직원 할인 30%
-  {k:'dGuide',   name:'가이드(무료)',     short:'가이드(무료)', rate:1, proof:''},   // 2026-11-20 여행사 가이드 무료 (전산: * 가이드(무료) 성인 1명 100%) · 증빙 없음
+  {k:'dKansong', name:'간송미술관 제휴', short:'간송', rate:.15, proof:'간송미술관 방문 티켓 (방문일 기준 6개월 이내 것)', on:'view'},
+  {k:'dMerit',   name:'국가유공자',       short:'국가유공자', rate:.30, proof:'국가유공자 증서', on:'sadam'},
+  {k:'dGunwi',   name:'군위 주민',        short:'군위 주민', rate:.50, proof:'주민등록증 또는 등본 (거주지 확인)', on:'view'},
+  {k:'dClergy',  name:'대구대교구 신부·수녀·신학생', short:'대구대교구', rate:1, proof:'소속 증명서 또는 신분증', on:'view', warn:'대표전화로 꼭 연락'},
+  {k:'dStaff',   name:'직원',             short:'직원', rate:.30, proof:'사원증 (직원 확인)', on:'all'},   // 2026-11-17 직원 할인 30%
+  {k:'dGuide',   name:'가이드(무료)',     short:'가이드(무료)', rate:1, proof:'', on:'view'},   // 2026-11-20 여행사 가이드 무료 (전산: * 가이드(무료) 성인 1명 100%) · 증빙 없음
 ];
+// ===== 할인되는 곳 (2026-12-18 운영팀 「어떤 거는 관람만 되고 · 조건이 안 맞는 데에는 자동으로 안 눌리게」) =====
+//  on = view(관람료만) · sadam(관람료 + 사담 식사) · all(모든 품목 — 예전과 같음 · 직원 · 새로 더한 할인의 기본)
+//  관람 줄 = 다 · 관람+식사 · 관람+프로그램 줄 = 관람 부분(비과세 · splitOf 의 tf)만, sadam 이면 관람+사담 줄은 다 · 그 밖의 줄(굿즈 · 프로그램 · 몽몽마방 · 수수료) = all 만
+//  사람마다 단체 할인과 견줘 큰 쪽 하나만(관람 부분만 받는 할인이 이기면 식사 부분은 할인 없음 · 12-quote-stage-list.js quoteBlocks · 고객 신청서 js/apply.js calcDisc 와 같은 셈)
+//  기업 프로모션(promo.html · promodb)의 업체도 줄마다 고를 수 있음: 관람 % = 관람 부분 · 식사 등 % = 관람+사담 줄의 식사 부분 (isp 열쇠 pm.줄id.관람%.식사%)
+//  견적서 화면(document/js/document.js discGroups · blockRows)은 넘겨받은 글 「* 간송 2명 15% (관람만 · 나머지 10%)」 를 같은 뜻으로 읽음 — 바꾸면 둘 다
+const SP_ON = [['view','관람료만'],['sadam','관람료 + 사담'],['all','모든 품목']];
+const spOnOk = v => SP_ON.some(x=>x[0]===v);
+function spLineOf(src){ src=String(src||''); if(!src) return 'other'; if(isPkgSrc(src)) return /사담/.test(src) ? 'sadam' : 'pkg';
+  const it=catalogItems().find(x=>normSrc(x.src)===normSrc(src)); if(it) return it.kind==='view' ? 'view' : 'other';
+  return /관람/.test(src) ? 'view' : 'other'; }   // 'view' 관람 · 'sadam' 관람+사담 · 'pkg' 관람+그 밖 · 'other' 굿즈 · 프로그램 등
+function spKeyLine(k, r=rec){ const t=itemKind(k); return t==='view' ? 'view' : t==='sadam' ? 'sadam' : t==='varea' ? spLineOf(daySrc(k.slice(2), r)) : 'other'; }   // 예약 내역 줄(열쇠) → 줄 종류
+// 기업 프로모션 업체: 「pm.줄id.관람%.식사%」 (할인율을 열쇠에 같이 두어 나중에 프로모션 표가 바뀌어도 넣은 예약의 금액은 그대로)
+const PM_RE = /^pm\.([\w-]+)\.(\d{1,3})\.(\d{1,3})$/;
+const pmPct = v => { const m=String(v||'').match(/(\d{1,3})\s*%/); return m ? Math.min(100, +m[1]) : 0; };
+function promoRows(){ const r=(cache||[]).find(x=>x.id==='promodb' && !x.deleted); let h={}; try{ h=JSON.parse((r&&r.history)||'{}')||{}; }catch(_){} return Array.isArray(h.rows) ? h.rows : []; }
+function promoList(day){   // 방문일(없으면 오늘)에 진행 중이고 관람 · 식사 할인(%)이 있는 업체
+  const d=day || todayYmd();
+  return promoRows().filter(x=>x && x.id && !x.ended).map(x=>{ const p=typeof opsPeriod==='function' ? opsPeriod(x.period) : {from:'', to:''};
+    return {id:String(x.id), name:String(x.name||'').split('\n')[0].trim(), v:pmPct(x.view), f:pmPct(x.food), from:p.from, to:p.to}; })
+    .filter(x=>x.name && (x.v || x.f) && (!x.from || x.from<=d) && (!x.to || x.to>=d)).sort((a,b)=>a.name.localeCompare(b.name, 'ko')); }
+function spDef(a){   // isp 의 열쇠 → {k, short, rate, on} 또는 업체 {k, short, pm:1, v, f}
+  const s=SPECIAL.find(x=>x.k===a); if(s) return s;
+  const m=String(a).match(PM_RE); if(!m) return null;
+  const p=promoRows().find(x=>String(x.id)===m[1]); return {k:a, pm:1, short:(p ? String(p.name||'').split('\n')[0].trim() : '') || '제휴 기업', name:'제휴 기업', v:+m[2], f:+m[3], rate:Math.max(+m[2], +m[3])/100}; }
+function spRates(s, line){   // 그 할인의 관람 부분 · 나머지 부분 % (null = 이 줄에는 안 됨)
+  if(!s) return null;
+  if(s.pm){ if(line==='other') return null; const v=s.v||0, f=line==='view' ? v : line==='sadam' ? (s.f||0) : 0; return v||f ? {v, f} : null; }   // 식사 등 % = 관람+사담 줄의 식사 부분만 (몽몽마방 · 차방은 프로모션 표의 다른 칸 · 고객 신청서와 같게)
+  const R=Math.round((s.rate||0)*100), on=spOnOk(s.on) ? s.on : 'all';
+  if(on==='all') return {v:R, f:R};
+  if(line==='other') return null;
+  if(line==='view') return {v:R, f:R};
+  return {v:R, f: on==='sadam' && line==='sadam' ? R : 0}; }
 // ===== 특별 할인 종류 편집 (2026-11-17): 특별할인 팝업의 「편집」 → 이름 · 할인율 · 증빙을 고치고, 새 할인 추가 · 빼기 =====
 // 공유 기록 한 줄(id spdisc, 통화 구분 '특별할인설정')의 수정 기록 칸에 {list:[{k,name,short,rate,proof,off,olds}], at, by} → 모든 직원이 같은 목록
 //  k(저장 키)는 바뀌지 않음 → 이미 저장된 예약 인원은 그대로. 뺀 할인(off)은 팝업에서만 숨김 (그 할인이 들어간 예약은 계산 · 비고 그대로). 이름을 바꾸면 예전 이름(olds)도 읽음
@@ -125,32 +158,35 @@ let spdSig='';
 function spdList(){ const r=(cache||[]).find(x=>x.id===SPD_ID); let j={}; try{ j=JSON.parse((r&&r.history)||'{}')||{}; }catch(_){} return Array.isArray(j.list)&&j.list.length ? j.list.concat(SPECIAL_BASE.filter(b=>!j.list.some(x=>x&&x.k===b.k))) : SPECIAL_BASE; }   // 공유 목록에 없는 새 기본 할인(가이드 무료 등)은 뒤에 붙임
 function applySpd(){ try{
   const list=spdList(), sig=JSON.stringify(list); if(sig===spdSig) return false; spdSig=sig;
-  SPECIAL.splice(0, SPECIAL.length, ...list.filter(s=>s && s.k && (s.short||s.name)).map(s=>({k:s.k, name:String(s.name||s.short), short:String(s.short||s.name), rate:Math.min(1, Math.max(0, +s.rate||0)), proof:String(s.proof||''), off:!!s.off, olds:Array.isArray(s.olds)?s.olds:[]})));
+  SPECIAL.splice(0, SPECIAL.length, ...list.filter(s=>s && s.k && (s.short||s.name)).map(s=>{ const b=SPECIAL_BASE.find(x=>x.k===s.k)||{}; return {k:s.k, name:String(s.name||s.short), short:String(s.short||s.name), rate:Math.min(1, Math.max(0, +s.rate||0)), proof:String(s.proof||''), off:!!s.off, olds:Array.isArray(s.olds)?s.olds:[], on: spOnOk(s.on) ? s.on : (b.on||'all'), ...(b.warn ? {warn:b.warn} : {})}; }));   // 할인되는 곳(on)이 없는 예전 목록 = 기본 할인은 기본 값 · 새로 더한 할인은 모든 품목 (2026-12-18)
   SPECIAL.forEach(s=>{ const b=SPECIAL_BASE.find(x=>x.k===s.k); SPECIAL_LABEL[s.k] = b && b.short===s.short ? SPECIAL_LABEL_BASE[s.k] : s.short+' 할인'; LABEL[s.k]=SPECIAL_LABEL[s.k]; if(!SP_KEYS.includes(s.k)) SP_KEYS.push(s.k); });
   if(typeof spKey!=='undefined' && spKey!=null && !$('#spModal').hidden && $('#spdModal').hidden) openSp(spKey);   // 다른 직원이 바꾼 목록을 받으면 열린 팝업도
   return true; }catch(_){ return false; } }
 function spdRowHTML(s){ return `<tr data-spdk="${esc(s.k)}"${s.off?' class="off"':''}><td><input class="spd-short" value="${esc(s.short)}" data-ime="ko" maxlength="20"></td>`
   + `<td><input class="spd-rate" value="${s.rate>=1?100:Math.round((s.rate||0)*100)||''}" inputmode="numeric" maxlength="3" placeholder="30">%</td>`
+  + `<td><select class="sy-sel spd-on">${SP_ON.map(([v,l])=>`<option value="${v}"${(s.on||'all')===v?' selected':''}>${l}</option>`).join('')}</select></td>`
   + `<td><input class="spd-proof" value="${esc(s.proof)}" data-ime="ko" placeholder="방문 때 지참"></td>`
-  + `<td><label class="spd-off" title="빼면 팝업에 안 보임 (이미 넣은 예약은 그대로)"><input type="checkbox" class="spd-offck"${s.off?' checked':''}> 빼기</label></td></tr>`; }
+  + `<td><button type="button" class="spd-del" title="빼기 (이미 넣은 예약은 그대로)" aria-label="빼기">−</button></td></tr>`; }   // 2026-12-18: 「빼기」 체크칸 → 빨간 − 단추 (누르면 그 줄이 표에서 빠지고 「저장」 때 빠진 것으로 저장 · 운영팀이 빨간색을 정함)
 // 2026-12-03: 특별 할인 팝업 안에서 화면을 바꾸던 것 → 그 위에 뜨는 공통 설정 창 #spdModal (사이드바 · × · 「저장」 = × 왼쪽 · 저장 안 한 수정은 노란 점 · 헌법 열둘 · 여섯)
 let spdBase='';
-const spdSnap = () => [...document.querySelectorAll('#spEditBody tr')].map(tr=>[tr.querySelector('.spd-short').value, tr.querySelector('.spd-rate').value, tr.querySelector('.spd-proof').value, tr.querySelector('.spd-offck').checked].join('|')).join('\n');
+const spdSnap = () => [...document.querySelectorAll('#spEditBody tr')].map(tr=>[tr.dataset.spdk, tr.querySelector('.spd-short').value, tr.querySelector('.spd-rate').value, tr.querySelector('.spd-on').value, tr.querySelector('.spd-proof').value].join('|')).join('\n');
 const spdDirty = () => $('#spEditSave').classList.toggle('dirty', spdSnap()!==spdBase);
-function openSpd(){ $('#spEditBody').innerHTML = SPECIAL.map(spdRowHTML).join(''); spdBase=spdSnap(); spdDirty(); SY.setWin($('#spdModal')); $('#spdModal').hidden=false; $('#spdModal .sy-setwin').focus();
+let spdOff=[];   // 이번에 − 로 뺀 줄 (저장하면 off)
+function openSpd(){ spdOff=[]; $('#spEditBody').innerHTML = SPECIAL.filter(s=>!s.off).map(spdRowHTML).join(''); spdBase=spdSnap(); spdDirty(); SY.setWin($('#spdModal')); $('#spdModal').hidden=false; $('#spdModal .sy-setwin').focus();
   $('#spEditMsg').textContent = (()=>{ const r=(cache||[]).find(x=>x.id===SPD_ID); let j={}; try{ j=JSON.parse((r&&r.history)||'{}')||{}; }catch(_){} return j.at ? `마지막 수정 ${fmt(j.at)}${j.by?' · '+j.by:''}` : ''; })(); }
 function closeSpd(){ $('#spdModal').hidden=true; }
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#spdModal').hidden){ e.preventDefault(); e.stopImmediatePropagation(); closeSpd(); } }, true);   // 위에 뜬 설정 창부터 닫힘 (아래 특별 할인 팝업은 그대로)
 document.addEventListener('input', e=>{ if(e.target.closest?.('#spdModal')) spdDirty(); });
 async function saveSpd(){
   const rows=[...document.querySelectorAll('#spEditBody tr')], prev=Object.fromEntries(SPECIAL.map(s=>[s.k,s])), list=[];
-  for(const tr of rows){ const short=tr.querySelector('.spd-short').value.trim(), rv=tr.querySelector('.spd-rate').value.replace(/\D/g,''), proof=tr.querySelector('.spd-proof').value.trim(), off=tr.querySelector('.spd-offck').checked, k=tr.dataset.spdk;
+  for(const tr of rows){ const short=tr.querySelector('.spd-short').value.trim(), rv=tr.querySelector('.spd-rate').value.replace(/\D/g,''), proof=tr.querySelector('.spd-proof').value.trim(), on=tr.querySelector('.spd-on').value, off=false, k=tr.dataset.spdk;
     if(!short && !rv && !proof && !prev[k]) continue;   // 비워 둔 새 줄은 건너뜀
     if(!short){ toast('할인 이름을 넣어 주세요.'); tr.querySelector('.spd-short').focus(); return; }
     const rate=+rv; if(!rv || rate<=0 || rate>100){ toast(`${short}: 할인율을 1~100으로 넣어 주세요 (100 = 무료).`); tr.querySelector('.spd-rate').focus(); return; }
     if(list.some(x=>x.short===short)){ toast(`'${short}' 이름이 두 번 있습니다.`); return; }
     const p=prev[k], olds=[...((p&&p.olds)||[])]; if(p && p.short!==short && !olds.includes(p.short)) olds.push(p.short);   // 이름을 바꾸면 예전 이름도 기억 (저장된 예약을 읽을 때)
-    list.push({k, name: p && p.short===short ? p.name : short, short, rate: rate>=100 ? 1 : rate/100, proof, off, ...(olds.length?{olds}:{})}); }
+    list.push({k, name: p && p.short===short ? p.name : short, short, rate: rate>=100 ? 1 : rate/100, proof, on: spOnOk(on) ? on : 'all', off, ...(olds.length?{olds}:{})}); }
+  SPECIAL.filter(s=>s.off || spdOff.includes(s.k)).forEach(s=>{ if(!list.some(x=>x.k===s.k)) list.push({k:s.k, name:s.name, short:s.short, rate:s.rate, proof:s.proof, on:s.on||'all', off:true, ...(s.olds && s.olds.length ? {olds:s.olds} : {})}); });   // 뺀 것도 목록에 남김 (이미 넣은 예약의 이름 · 계산 그대로 · 예전 「빼기」와 같음)
   if(!list.some(s=>!s.off)){ toast('쓰는 특별 할인이 하나는 있어야 합니다.'); return; }
   const old=(cache||[]).find(x=>x.id===SPD_ID), now=new Date().toISOString(), me=savedOwner()||'';
   const item={...(old||{}), id:SPD_ID, callType:SPD_TYPE, saved:now, takenBy:me, summary:`특별 할인 종류 ${list.filter(s=>!s.off).length}개`, history:JSON.stringify({list, at:now, by:me})};
@@ -162,9 +198,10 @@ document.addEventListener('click', e=>{
   if(e.target.id==='spEditBtn'){ openSpd(); return; }
   if(e.target.id==='spEditCancel'){ closeSpd(); return; }
   if(e.target.id==='spEditSave'){ saveSpd(); return; }
-  if(e.target.id==='spEditAdd'){ $('#spEditBody').insertAdjacentHTML('beforeend', spdRowHTML({k:'dx'+Date.now().toString(36), short:'', rate:0, proof:''})); $('#spEditBody tr:last-child .spd-short').focus(); spdDirty(); return; }
+  if(e.target.id==='spEditAdd'){ $('#spEditBody').insertAdjacentHTML('beforeend', spdRowHTML({k:'dx'+Date.now().toString(36), short:'', rate:0, proof:'', on:'all'})); $('#spEditBody tr:last-child .spd-short').focus(); spdDirty(); return; }
+  const del=e.target.closest?.('#spEditBody .spd-del'); if(del){ const tr=del.closest('tr'); if(SPECIAL.some(s=>s.k===tr.dataset.spdk)) spdOff.push(tr.dataset.spdk); tr.remove(); spdDirty(); return; }
 });
-document.addEventListener('change', e=>{ if(e.target.classList?.contains('spd-offck')){ e.target.closest('tr').classList.toggle('off', e.target.checked); spdDirty(); } });
+document.addEventListener('change', e=>{ if(e.target.closest?.('#spdModal')) spdDirty(); });
 applySpd();
 function groupRate(n){ return !n ? 0 : n>=20 ? .10 : .05; }   // 인원 0 = 0% · 1~19명 사전예약 5% · 20명부터 단체예약 10% (2026-11-17, 견적서와 같게). n 은 전체 인원이 아니라 「그 품목 줄의 인원」 (2026-11-21 · 부르는 곳: 12-quote-stage-list.js quoteBlocks · 05-item-rows.js followDiscBand). 견적서 화면에는 같은 규칙이 따로 있음: document/js/document.js autoRate — 바꾸면 둘 다
 function specialCounts(r){ return SPECIAL.map(s=>({...s, n: Math.max(0, parseInt(r[s.k])||0)})).filter(s=>s.n>0); }
@@ -173,12 +210,16 @@ const discPct = name => (/관람/.test(name) && !isPkgSrc(name)) || /사담\s*�
 function blockAmount(b, price){
   if(price==null) return null;
   // 학생(b.stu명)은 1인 가격이 b.stuDiff 만큼 낮음 (품목 관리의 학생 관람 가격) — 앞에서부터 성인, 뒤가 학생으로 셈 (2026-11-20)
-  const ns=Math.min(b.stu||0, b.qty), na=b.qty-ns, sd=b.stuDiff||0; let pos=0;
-  const val=(c, pct)=>{ const aC=Math.max(0, Math.min(c, na-pos)); pos+=c; return (aC*price + (c-aC)*(price-sd))*(1-pct/100); };
+  const ns=Math.min(b.stu||0, b.qty), na=b.qty-ns, sd=b.stuDiff||0; let pos=0, dV=0;
+  // 관람+식사 · 관람+프로그램 줄(b.vA = 성인 1명의 관람 부분 · b.vS = 학생)은 관람 부분 · 나머지 부분을 따로: 「(관람만 · 나머지 10%)」 = 관람 부분만 그 %, 나머지는 10% (2026-12-18 할인되는 곳)
+  const val=(c, pct, rest)=>{ const aC=Math.max(0, Math.min(c, na-pos)), sC=c-aC; pos+=c; const all=aC*price + sC*(price-sd);
+    if(b.vA==null) return all*(1-pct/100);
+    const v=aC*Math.min(b.vA, price) + sC*Math.min(b.vS ?? b.vA, price-sd), r2=rest==null ? pct : rest; dV+=v*pct/100;
+    return v*(1-pct/100) + (all-v)*(1-r2/100); };
   let left=b.qty, sum=0; const parts=[];
-  (b.notes||[]).forEach(nt=>{ const m=nt.match(/(\d+)\s*명\s+(\d+)%/); if(!m) return; const c=Math.min(+m[1],left), p=+m[2]; left-=c; sum+=val(c, p); parts.push(`${p}% ${c}명`); });
+  (b.notes||[]).forEach(nt=>{ const m=nt.match(/(\d+)\s*명\s+(\d+)%(?:\s*\(관람만(?:\s*·\s*나머지\s*(\d+)%)?\))?/); if(!m) return; const c=Math.min(+m[1],left), p=+m[2], only=/\(관람만/.test(m[0]), r2=only ? +(m[3]||0) : null; left-=c; sum+=val(c, p, r2); parts.push(`${p}%${only?(r2?` (관람만 · 나머지 ${r2}%)`:' (관람만)'):''} ${c}명`); });
   sum+=val(left, 0);
-  return { amount: Math.round(sum), disc: parts.join(' · ') };
+  return { amount: Math.round(sum), disc: parts.join(' · '), ...(b.vA!=null ? {dV:Math.round(dV)} : {}) };
 }
 // ===== 학생 (2026-11-20): 관람 · 관람+식사 줄은 모두 성인이 기본, 줄마다 「학생」 인원을 넣으면 그만큼 학생 가격 =====
 // rec.istu = "sadam1=5; v:관람(09:00~18:00)=3" (줄 key = 할인 버튼과 같은 dkey) · 학생 가격 = 품목 관리의 「○○ 관람(학생)(시간대)」 · 관람+식사는 관람 부분만 학생 가격 (견적서와 같음)
@@ -217,7 +258,7 @@ function blockMoney(b, r){
   const ns = Math.min(b.stu||0, b.qty), na = b.qty-ns, sp = p-(b.stuDiff||0);
   const u = b.fee==='tf' ? {tx:0, tf:p} : b.price!=null ? {tx:p, tf:0} : splitOf(b.product, p, r), us = ns ? (b.price!=null ? {tx:sp, tf:0} : stuSplitOf(b.product, sp, r)) : {tx:0, tf:0};
   const fTx=u.tx*na + us.tx*ns, fTf=u.tf*na + us.tf*ns, full=fTx+fTf;
-  const d=full-a.amount, aTf = full ? Math.round(d*fTf/full) : 0, aTx=d-aTf;   // 할인 버튼(%)으로 계산한 할인을 과세 · 비과세 비율로
+  const d=full-a.amount, aTf = a.dV!=null && b.fee!=='tf' && b.price==null ? Math.min(a.dV, d, fTf) : full ? Math.round(d*fTf/full) : 0, aTx=d-aTf;   // 할인 버튼(%)으로 계산한 할인을 과세 · 비과세 비율로 · 관람+식사 줄은 관람 부분(비과세) 할인 · 나머지 부분(과세) 할인을 따로 (2026-12-18)
   const ov=idamtMap(r||rec)[dkey(b.key||'')];
   const dTx = ov ? Math.min(ov.tx, fTx) : aTx, dTf = ov ? Math.min(ov.tf, fTf) : aTf;
   return { p, full, fTx, fTf, aTx, aTf, dTx, dTf, ov:!!ov, tx:fTx-dTx, tf:fTf-dTf, amount:full-dTx-dTf, disc:a.disc };

@@ -684,10 +684,30 @@ html.book-guest #bookBody tr{cursor:default}
 .spd-tbl .spd-short{width:110px}
 .spd-tbl .spd-rate{width:52px;text-align:right;margin-right:3px}
 .spd-tbl .spd-proof{width:100%;min-width:160px}
-.spd-tbl td:nth-child(3){width:100%}
-.spd-tbl .spd-off{display:flex;align-items:center;gap:3px;font-size:var(--fs-12);color:var(--muted);cursor:pointer}
-.spd-tbl tr.off input:not([type=checkbox]){opacity:.45;text-decoration:line-through}
-@media (max-width:700px){.spd-tbl .spd-short{width:84px}.spd-tbl .spd-proof{min-width:0}}
+.spd-tbl td:nth-child(4){width:100%}
+.spd-tbl .spd-on{width:auto;min-width:128px}
+.spd-tbl .spd-del{width:30px;height:30px;border:1px solid var(--red);border-radius:var(--r-6);background:var(--red);color:var(--white);font:700 var(--fs-16) var(--sans);line-height:1;cursor:pointer;padding:0}   /* 빼기 − = 빨간 단추 (2026-12-18 운영팀이 빨간색을 정함) */
+.spd-tbl .spd-del:hover{filter:brightness(.92)}
+.spd-tbl .spd-del:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
+@media (max-width:700px){   /* 휴대폰: 한 할인 = 두 줄 (이름 · 할인율 · − / 할인되는 곳 · 증빙) — 좌우로 밀리지 않게 (헌법 다섯) */
+  .spd-tbl,.spd-tbl tbody{display:block}
+  .spd-tbl thead{display:none}
+  .spd-tbl tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+  .spd-tbl td{padding:0;width:auto}
+  .spd-tbl td:nth-child(3),.spd-tbl td:nth-child(4){grid-column:1 / -1;grid-row:2}
+  .spd-tbl td:nth-child(3){grid-column:1}
+  .spd-tbl td:nth-child(4){grid-column:2 / -1}
+  .spd-tbl td:nth-child(5){grid-column:3;grid-row:1}
+  .spd-tbl .spd-short{width:100%}
+  .spd-tbl .spd-proof{min-width:0;width:100%}
+  .spd-tbl td:nth-child(4){width:auto;min-width:0}
+}
+.sp-people label.sp-no,.sp-promo.sp-no{opacity:.45}
+.sp-people input:disabled,.sp-promo :disabled{background:var(--card-2);cursor:not-allowed}
+.sp-promo{display:flex;align-items:center;gap:6px;font-size:var(--fs-13)}
+.sp-promo .sy-sel{flex:1;min-width:0}
+.sp-promo input{width:56px;height:32px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 8px;font:var(--fs-14) var(--sans);text-align:right}
+.sp-warn{margin:0;color:var(--red);font-weight:700;font-size:var(--fs-13)}
 .sp-pop{width:min(640px,94vw)}
 /* 사전답사 팝업 */
 .tour-box{width:min(560px,100%)}
@@ -1734,7 +1754,5 @@ html.book-guest .mbdb-t tr[data-bkrow]:hover td,html.book-guest .mbdb-t tr[data-
 .gam-n{min-width:160px}
 .gam-day{display:flex;align-items:center;gap:10px;padding:2px 0}
 .gam-dl{min-width:76px;font-size:var(--fs-12);color:var(--gray-30)}
-.gam-cat{min-width:150px;color:var(--muted);font-size:var(--fs-12)}
-.gam-in{display:inline-flex;align-items:center;gap:6px}
-.gam-in i{font-style:normal;font-size:var(--fs-12);color:var(--gray-30)}
-.gam-p{width:96px;height:var(--btn-sm-h);border:1px solid var(--line);border-radius:var(--r-6);background:var(--white);font:var(--fs-13) var(--sans);padding:0 8px;text-align:right}
+.gam-cat{white-space:nowrap}
+@media (max-width:700px){ .gam-n{min-width:0} .gam-ck{width:36px} .gam-day{flex-wrap:wrap;gap:0 8px} .gam-dl{min-width:0} .gam-cat{white-space:normal} }
