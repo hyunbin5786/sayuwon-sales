@@ -68,12 +68,14 @@ const TCFG_DEF_WHEN = { tour:[C_('tour')], clergy:[C_('clergy')], tbdcall:[C_('t
   quote:[C_('wantQuote')], stmt:[C_('wantStmt')], tax:[C_('pay','세금계산서')], linksend:[C_('pay','결제링크')], paycheck:[C_('pay','결제링크')], pplchk:[C_('pplChanged')], erpkeep:[C_('erpKeep')] };
 const TCFG_DEF_DUE = { tbdcall:{base:'tbdDate'}, onsitecall:{base:'prevThu'}, wkcheck:{base:'prevThu'}, paycheck:{base:'linkNext'}, staffbrief:{base:'prevFri'}, goodsprep:{base:'visit', n:1}, prep:{base:'visit', n:1}, remind:{base:'remindDate'} };
 const tcfgDefDue = id => TCFG_DEF_DUE[id] || {base:'made', n:0};
-const TCFG_DEF_NOTE = { erp:'{전산비고}', erpfix:'{전산비고}', tour:'{답사비고}', mabang:'{마방보고}\n담당자 {담당자연락처}', coupon:'{쿠폰보고}\n담당자 {담당자연락처}',   // 2026-12-14: 둘째 줄에 고객 쪽 담당자 「이름(전화번호)」 (없으면 그 줄이 안 나옴 · tcfgFill)
+const TCFG_DEF_NOTE = { clergy: typeof CLERGY_MSG==='string' ? CLERGY_MSG : '', erp:'{전산비고}', erpfix:'{전산비고}', tour:'{답사비고}', mabang:'{마방보고}\n담당자 {담당자연락처}', coupon:'{쿠폰보고}\n담당자 {담당자연락처}',   // 2026-12-14: 둘째 줄에 고객 쪽 담당자 「이름(전화번호)」 (없으면 그 줄이 안 나옴 · tcfgFill)
  
   tax:'[세금계산서] {단체명}\n1. 금액\n- 사유원 : {사유원금액}원\n- 신라 : {신라금액}원\n2. 사업자 등록증 : 파일 첨부\n3. 이메일 : {이메일}\n4. 발행일 : {발행일}\n5. 실제 방문일 : {방문일점}\n감사합니다~' };
 // 과업 아래 안내 줄의 원래 틀 (과업 제목 아래에 자동으로 붙는 글). 지금 자동으로 붙는 것은 「전날 확인 변경 → 예약내역&전산 확인」의 바뀐 내용 하나
 const TCFG_DEF_DESC = { pplchk:'바뀐 내용: {바뀐내용}', progstaff:'담당이 비어 있는 칸: {빈담당}' };   // 몽몽마방 관련 과업(mabang)의 안내 두 줄은 없앰 (2026-11-27 · 쓰는 법은 메시지 관리의 「📋 몽몽마방 관련 과업 규칙」에)   // progstaff: 어느 품목의 담당이 비었는지 (2026-11-27 · 예전엔 과업 이름만 보였음)   // memocheck 안내 줄 「고친 사람: ○○」은 없앰 (2026-11-24 · 과업 안 메모 목록에 이름이 나옴)
 // 세부 과업 이름 → 원래 키 (체크 기록이 그대로 이어지게)
+const TCFG_DOC_OLD = { clergy:{'예약자에게 정보 요청':'고객에게 정보 받기', '대구대교구 시트 기입':'대구대교구 입력'} };   // 이름을 바꾼 원래 세부 과업 (2026-12-18) — 예전 이름으로 저장된 설정도 같은 세부 과업으로
+const tcfgDocOld = (id, l) => (TCFG_DOC_OLD[id]||{})[l] || l;
 const tcfgDocKey = (id, l) => { const b=(TCFG_BASE_DOC[id]||[]).find(x=>x[1]===l); if(b) return b[0]; let h=0; for(const ch of String(l)) h=(h*31+ch.charCodeAt(0))|0; return 'u'+(h>>>0).toString(36); };
 
 let tcfg = {b:{}, c:[]}, tcfgSig='';
@@ -90,7 +92,7 @@ function tcfgApply(){ try{ const j=tcfgRead(), sig=JSON.stringify([j.b, j.c]); i
   Object.keys(TCFG_BASE_DOC).forEach(id=>{ DOC_SUBS[id]=TCFG_BASE_DOC[id].map(x=>[...x]); });
   Object.keys(TCFG_BASE_TITLES).forEach(id=>{ const b=j.b[id]||{}, t=String(b.title||'').trim(); AUTO_TASKS[id] = t || TCFG_BASE_TITLES[id];
     if(b.due && b.due.base && b.due.base!=='orig'){ if(b.due.base==='made') FOLLOW_DUE.delete(id); else FOLLOW_DUE.add(id); }
-    if(Array.isArray(b.docSubs) && TCFG_BASE_DOC[id]) DOC_SUBS[id]=b.docSubs.map(l=>[tcfgDocKey(id,l), l]); });
+    if(Array.isArray(b.docSubs) && TCFG_BASE_DOC[id]) DOC_SUBS[id]=b.docSubs.map(l=>tcfgDocOld(id,l)).map(l=>[tcfgDocKey(id,l), l]); });
   j.c.forEach(c=>{ if(c && c.id){ AUTO_TASKS[c.id] = String(c.title||'').trim() || '(이름 없는 과업)'; if(c.due && c.due.base!=='made') FOLLOW_DUE.add(c.id); } });
   return true; }catch(_){ return false; } }
 const tcfgCustom = id => (tcfg.c||[]).find(c=>c && c.id===id) || null;
@@ -169,7 +171,7 @@ const tcfgClone = o => JSON.parse(JSON.stringify(o));
 function tcfgEff(id, b){ b=b||{};
   return { title: String(b.title||''), conds: tcfgClone(Array.isArray(b.when) ? b.when : [...(TCFG_DEF_WHEN[id]||[]), ...(b.conds||[])]),
     due: b.due && b.due.base && b.due.base!=='orig' ? {...b.due} : {...tcfgDefDue(id)},
-    subs: TCFG_BASE_DOC[id] ? [...(Array.isArray(b.docSubs) ? b.docSubs : TCFG_BASE_DOC[id].map(x=>x[1])), ...(b.subs||[])] : [...(b.subs||[])],
+    subs: TCFG_BASE_DOC[id] ? [...(Array.isArray(b.docSubs) ? b.docSubs.map(l=>tcfgDocOld(id,l)) : TCFG_BASE_DOC[id].map(x=>x[1])), ...(b.subs||[])] : [...(b.subs||[])],
     note: b.note!=null ? b.note : (TCFG_DEF_NOTE[id]||''), desc: b.desc!=null ? b.desc : (TCFG_DEF_DESC[id]||''), off: !!b.off, who: String(b.who||''), autoSubs: !b.noAutoSubs, onsiteSub: id==='wkcheck' ? !tcfgNoOnsiteSub() : true, autoDone: !b.noAutoDone }; }   // autoDone: 예약내역&전산 확인 — 전산 내역이 이미 같으면 저절로 완료 (2026-11-24) · who: 담당 (2026-11-25 · 비우면 영업 담당)
 const tcfgCleanConds = cs => (cs||[]).map(q=>({k:q.k, v:String(q.v??'')})).filter(q=>{ const x=TCFG_CONDS.find(y=>y[0]===q.k); return x && (x[3]!=='num' || q.v!==''); });
 const tcfgDueNorm = d => { d=d||{}; return TCFG_N_DUE.has(d.base) ? {base:d.base, n:Math.max(0, parseInt(d.n)||0)} : {base:d.base||'made'}; };

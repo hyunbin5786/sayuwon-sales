@@ -283,7 +283,7 @@ function goodsHTML(v){
     + `<input type="number" min="1" step="1" data-gq="${i}" value="${g.qty}" aria-label="수량"><span class="g-unit">개</span><button type="button" class="g-del" data-gdel="${i}" title="빼기">×</button></div>`; }).join('');
   const nm=it=>String(it.name||'').trim()||it.src, left=items.filter(it=>!list.some(g=>normSrc(g.src)===normSrc(it.src))).sort((a,b)=>nm(a).localeCompare(nm(b),'ko'));   // 굿즈 · 음료쿠폰 따로 · 이름 가나다순 (2026-12-18)
   const og=(l,a)=>a.length ? `<optgroup label="${l}">${a.map(it=>`<option value="${esc(it.src)}">${esc(nm(it))} · ${wonTxt(it.price)}원</option>`).join('')}</optgroup>` : '';
-  const opts=og('굿즈', left.filter(it=>!isDrinkSrc(it.src))) + og('음료쿠폰', left.filter(it=>isDrinkSrc(it.src)));
+  const opts=og('음료쿠폰', left.filter(it=>isDrinkSrc(it.src))) + og('굿즈', left.filter(it=>!isDrinkSrc(it.src)));   // 음료쿠폰이 굿즈 위
   return rows + `<select class="g-add sy-sel" data-gadd><option value="">＋ 굿즈 추가${items.length?'':' (품목을 불러오는 중)'}</option>${opts}</select>`;
 }
 function setGoods(list){ rec.goods=goodsJoin(list); touched.add('goods'); staffDefaults(); startTimer(); const el=$('#f_goods'); if(el){ el.dataset.h=''; el.innerHTML=goodsHTML(rec.goods); el.dataset.h=el.innerHTML; } paintFields(); renderSide(); }
@@ -375,15 +375,10 @@ function openSp(k){ spKey=k; ispMigrate(k); $('#spMain').hidden=false; $('#spEdi
     const lab = o => `${o.short} · 관람 ${o.v}%${o.f?` · 식사 등 ${o.f}%`:''}`;
     $('#spPromo').innerHTML = `<span class="sp-pml">제휴 기업</span><select class="sy-sel" id="spPmSel"${ok && opts.length?'':' disabled'}><option value="">${opts.length ? '고르기' : '진행 중인 제휴 없음'}</option>${opts.map(o=>`<option value="${esc(o.k)}"${o.k===pm?' selected':''}${spRates(spDef(o.k)||{pm:1,v:o.v,f:o.f}, line)?'':' disabled'}>${esc(lab(o))}</option>`).join('')}</select><input id="spPmN" inputmode="numeric" data-ime="num" maxlength="3" autocomplete="off" value="${pm?v.sp[pm]:''}"${ok && opts.length?'':' disabled'}>명`;
     $('#spPromo').classList.toggle('sp-no', !ok || !opts.length); }
-  spWarn();
   $('#spTf').value = v.tf ? wonTxt(v.tf) : ''; $('#spTx').value = v.tx ? wonTxt(v.tx) : ''; $('#spWhy').value = v.why||'';
   const n=numOf(itemQty(k));
   $('#spModal').hidden=false; setTimeout(()=>$('#spPeople input:not(:disabled)')?.focus(), 0); }
-// 대구대교구처럼 안내가 있는 할인을 넣으면 창에 빨간 글씨 (SPECIAL 의 warn · 2026-12-18)
-function spWarn(){ const el=$('#spWarn'); if(!el) return; const L=SPECIAL.filter(s=>s.warn && (parseInt(($(`#spPeople [data-spk="${s.k}"]`)||{}).value)||0)>0); el.textContent=L.map(s=>`${s.short}: ${s.warn}`).join(' · '); el.hidden=!L.length; }
-function spMemo(sp){   // 안내가 있는 할인을 넣으면 예약 메모에도 한 번 (이미 같은 글이 있으면 그대로)
-  const all=noteFull(); SPECIAL.filter(s=>s.warn && sp[s.k]).forEach(s=>{ const t=`${s.short} 할인 — ${s.warn}`; if(all.includes(t) || (all.includes(s.short) && all.includes(String(s.warn).split(' ')[0]))) return;   // 고객 신청서가 남긴 「대구대교구 할인 신청 — … 대표전화로 …」 가 있어도 다시 안 씀
-    const n={id:noteNewId(), t:new Date().toISOString(), by:savedOwner()||rec.owner||'', text:t}; notes=noteSort([...notes, n]); noteOwn.add(n.id); noteTouched(); }); }
+// (2026-12-18 저녁 운영팀 「대표전화로 연락 멘트는 없애줘」: 대구대교구 빨간 안내 · 예약 메모 한 줄을 없앰 → 추후 과업 「대구대교구 정보 기입」 의 소속 확인 문구로)
 function spApply(){ if(spKey==null) return;
   const sp={}; document.querySelectorAll('#spPeople [data-spk]:not(:disabled)').forEach(el=>{ const n=parseInt(el.value.replace(/\D/g,''))||0; if(n>0) sp[el.dataset.spk]=n; });
   { const pk=$('#spPmSel')?.value||'', pn=parseInt(($('#spPmN')?.value||'').replace(/\D/g,''))||0; if(pk && pn>0 && !$('#spPmSel').disabled) sp[pk]=pn; else if(!pk && pn>0){ toast('제휴 기업을 골라 주세요.'); $('#spPmSel')?.focus(); return; } }
@@ -391,11 +386,11 @@ function spApply(){ if(spKey==null) return;
   if(q && tot>q){ toast(`특별 할인 인원(${tot}명)이 이 품목 수량(${q})보다 많습니다.`); return; }
   const num=id=>Math.max(0, parseInt($(id).value.replace(/\D/g,''))||0), tf=num('#spTf'), tx=num('#spTx'), why=$('#spWhy').value.trim();
   if((tf||tx) && !why){ toast('기타 할인 사유를 적어 주세요.'); $('#spWhy').focus(); return; }
-  setItemSp(spKey, {sp, tf, tx, why}); spMemo(sp); $('#spModal').hidden=true; spKey=null; itemChanged(false, true); renderSide(); startTimer(); }
+  setItemSp(spKey, {sp, tf, tx, why}); $('#spModal').hidden=true; spKey=null; itemChanged(false, true); renderSide(); startTimer(); }
 document.addEventListener('click', e=>{ const b=e.target.closest?.('#itemsBox [data-spopen]'); if(b){ openSp(b.dataset.spopen); return; }
   if(e.target.id==='spOk') spApply(); else if(e.target.id==='spCancel' || e.target.id==='spModal') { $('#spModal').hidden=true; spKey=null; }
   else if(e.target.id==='spClear' && spKey!=null){ setItemSp(spKey, null); $('#spModal').hidden=true; spKey=null; itemChanged(false, true); renderSide(); startTimer(); } });
-document.addEventListener('input', e=>{ const el=e.target; if(!el.closest?.('#spMain') || el.id==='spWhy' || el.tagName==='SELECT') return; const c=el.value.replace(/[^\d,]/g,''); if(c!==el.value) el.value=c; if(el.dataset.spk) spWarn(); });
+document.addEventListener('input', e=>{ const el=e.target; if(!el.closest?.('#spMain') || el.id==='spWhy' || el.tagName==='SELECT') return; const c=el.value.replace(/[^\d,]/g,''); if(c!==el.value) el.value=c; });
 document.addEventListener('focusout', e=>{ const el=e.target; if(el.id==='spTf' || el.id==='spTx'){ const n=parseInt(el.value.replace(/\D/g,''))||0; el.value = n ? wonTxt(n) : ''; } });
 document.addEventListener('keydown', e=>{ if($('#spModal').hidden) return; if(!$('#spdModal').hidden){ if(e.key==='Escape'){ e.preventDefault(); e.stopImmediatePropagation(); closeSpd(); } else if(e.key==='Enter' && !e.isComposing && e.target.tagName==='INPUT'){ e.preventDefault(); } return; } if(e.key==='Escape'){ e.preventDefault(); e.stopImmediatePropagation(); $('#spModal').hidden=true; spKey=null; } else if(e.key==='Enter' && e.target.closest?.('#spModal')){ e.preventDefault(); spApply(); } }, true);
 function setItemNote(k, v){ const m=inotesMap(); v=String(v||'').replace(/[;=]/g,',').trim(); if(v) m[k]=v; else delete m[k]; rec.inotes=Object.entries(m).map(([a,b])=>`${a}=${b}`).join('; '); touched.add('inotes'); }
@@ -533,9 +528,10 @@ function itemSelectHTML(k, rows){
   const cps = gi.filter(it=>isDrinkSrc(it.src)).sort(byName), gs = gi.filter(it=>!isDrinkSrc(it.src)).sort(byName);
   const stray = itemKind(k)==='goods' && !gi.some(it=>'g:'+it.src===k) ? k : '';   // 품목 관리에서 지운(이름을 바꾼) 굿즈가 예전 기록에 남아 있으면 그 줄에서만 보임 (예: 예전 아메리카노(몽몽차방))
   const strayCp = stray && isDrinkSrc(stray.slice(2));
-  h+=`<optgroup label="굿즈">${gs.map(it=>opt(gv(it), gl(it), used.has(gv(it)), k===gv(it))).join('')}${stray && !strayCp ? opt(stray, stray.slice(2), false, true) : ''}</optgroup>`;
+  //  음료쿠폰 묶음은 시간 프로그램 바로 아래 · 굿즈 위 (2026-12-18 운영팀)
   const cpo = cpFix.map(c=>opt(c, LABEL[c]||c, used.has(c), k===c)).join('') + cps.map(it=>opt(gv(it), gl(it), used.has(gv(it)), k===gv(it))).join('') + (strayCp ? opt(stray, stray.slice(2), false, true) : '');
   if(cpo) h+=`<optgroup label="음료쿠폰">${cpo}</optgroup>`;
+  h+=`<optgroup label="굿즈">${gs.map(it=>opt(gv(it), gl(it), used.has(gv(it)), k===gv(it))).join('')}${stray && !strayCp ? opt(stray, stray.slice(2), false, true) : ''}</optgroup>`;
   h+=`<optgroup label="수수료">${FEE_KEYS.map(f=>opt(f, FEE[f].src, used.has(f), k===f)).join('')}</optgroup>`;   // 수수료(사유원) · 수수료(신라철강): 금액을 직접 (2026-12-15)
   return `<select class="it-sel sy-sel" data-isel="${esc(k)}" aria-label="항목">${h}</select>`;
 }
@@ -3104,7 +3100,24 @@ function staffBy(r){
 }
 const taskAuto = t => { const base=taskAutoBase(t); return typeof tcfgNote==='function' ? tcfgNote(t, base) : base; };   // 추후과업 메시지 관리에서 고친 문구 틀이 있으면 그것 (js/taskcfg.js, 2026-11-20)
 const withCt = s => { const c=contactLabel(rec); return c ? s+'\n담당자 '+c : s; };   // 몽몽마방 · 음료쿠폰 복사 멘트의 둘째 줄: 고객 쪽 담당자 (없으면 줄 없음 · 메시지 관리의 기본 틀 {담당자연락처} 와 같은 글)
-const taskAutoBase = t => t.id==='erp' ? erpNote(rec) : t.id==='erpfix' ? erpNote(rec, true) : t.id==='tax' ? taxMsg(rec) : t.id==='tour' ? tourNote(rec) : t.id==='mabang' ? withCt(mbReport(rec)) : t.id==='coupon' ? withCt(cpReport(rec)) : '';   // 2026-12-14: 둘째 줄 「담당자 이름(전화번호)」 (withCt)   // 음료쿠폰 관련 과업: 담당자에게 보낼 글 (2026-12-04)   // 몽몽마방 관련 과업: 마방측에 보고할 글 (2026-11-27)   // 단체 준비(prep:이름)는 문구 없음 (2026-11-24 · 예전 [단체예약 준비] 문구는 없앰)   // 사전답사 전산 예약: 전산 비고 <단체명> 사전답사(/n명 현장 결제 필요)   // 자동으로 만든 문구
+const taskAutoBase = t => t.id==='erp' ? erpNote(rec) : t.id==='erpfix' ? erpNote(rec, true) : t.id==='tax' ? taxMsg(rec) : t.id==='tour' ? tourNote(rec) : t.id==='mabang' ? withCt(mbReport(rec)) : t.id==='coupon' ? withCt(cpReport(rec)) : t.id==='clergy' ? CLERGY_MSG : '';   // 2026-12-14: 둘째 줄 「담당자 이름(전화번호)」 (withCt)   // 음료쿠폰 관련 과업: 담당자에게 보낼 글 (2026-12-04)   // 몽몽마방 관련 과업: 마방측에 보고할 글 (2026-11-27)   // 단체 준비(prep:이름)는 문구 없음 (2026-11-24 · 예전 [단체예약 준비] 문구는 없앰)   // 사전답사 전산 예약: 전산 비고 <단체명> 사전답사(/n명 현장 결제 필요)   // 자동으로 만든 문구
+// 대구대교구 정보 기입: 고객에게 보낼 소속 확인 문구 (2026-12-18 운영팀 · 추후과업 메시지 관리에서 고칠 수 있음 · 아래 「문구 복사」)
+const CLERGY_MSG = `[사유원] 대구대교구 소속 확인
+안녕하세요, 사유원입니다.
+
+대구대교구 소속 신부/수녀/신학생 예약을 도와드리기 위해 다음의 정보를 요청드립니다.
+
+<대구대교구 소속자 정보>
+- 소속
+- 성함
+- 직책(신부, 수녀, 신학생 중 택1)
+- 연락처
+**대구대교구 소속인 분들 모두의 정보를 적어주세요.
+
+아래의 정보를 입력해주시면 예약 도와드리겠습니다.
+방문하실 때 대구대교구 소속을 증명하는 증빙서류 지참해주세요. (소속증명서는 본당에 요청하면 발급받으실 수 있습니다.)
+
+감사합니다.`;
 const taskText = t => taskAuto(t) ? (t.noteEdit || taskAuto(t)) : '';   // 직접 고쳤으면 그 글 (전산 비고 등)
 // 과업 기한(due): 생기면 그날이 기본, 각자 바꿀 수 있음(dueSet). 미정 항목 연락 = 답변일, 현장 결제 인원 확인 = 전주 목요일(지났으면 전날), 결제 확인 = 다음날
 const todayYmd = () => ymd(new Date());
@@ -3120,7 +3133,7 @@ function autoDue(id, r){
   return todayYmd();
 }
 const taskDue = t => t.due || (t.at ? ymd(new Date(t.at)) : todayYmd());   // 예전 과업은 생긴 날
-const DOC_SUBS = { quote:[['make','견적서 생성'],['send','견적서 전송'],['nas','견적서 NAS에 업로드']], stmt:[['make','거래명세서 생성'],['send','거래명세서 전송'],['nas','거래명세서 NAS에 업로드']] , clergy:[['ask','예약자에게 정보 요청'],['sheet','대구대교구 시트 기입']],
+const DOC_SUBS = { quote:[['make','견적서 생성'],['send','견적서 전송'],['nas','견적서 NAS에 업로드']], stmt:[['make','거래명세서 생성'],['send','거래명세서 전송'],['nas','거래명세서 NAS에 업로드']] , clergy:[['ask','고객에게 정보 받기'],['sheet','대구대교구 입력']],   // 2026-12-18 이름 바꿈(예전 「예약자에게 정보 요청 · 대구대교구 시트 기입」 · 저장된 체크는 열쇠 ask · sheet 그대로)
   mabang:[['time','시간 확인'],['pay','결제방식 정하기'],['report','마방측에 내용 보고하기'],['menu','메뉴 선택']] };   // 몽몽마방 관련 과업 (2026-11-27 · MABANG_RULES)   // 대구대교구 특별 할인이 들어가면 (2026-11-17)
 const ONSITE_SUB = '현장 결제 인원 확인 연락';   // 다음주 예약 점검의 세부 과업 (현장 결제일 때 · 2026-11-23 · 예전엔 따로 과업 onsitecall)
 // 방문 전주 금요일 (방문 주 월요일 − 3일). 이미 지났으면 방문일 전날, 그것도 지났으면 오늘 (전주 목요일 tbdLimit 와 같은 규칙)
@@ -3278,7 +3291,8 @@ const nextDay = iso => { const d=new Date(iso); d.setDate(d.getDate()+1); return
 // 하위 과업 칸: 기본 하위 과업(견적서 · 거래명세서) + 직접 추가한 세부 과제(× 로 빼기) + 추가 입력칸
 function subsHTML(t){
   const ds=DOC_SUBS[t.id]||[];
-  const rows=[...ds.map(([k,l])=>`<label class="tsub${t.subs&&t.subs[k]?' on':''}"><input type="checkbox" data-tsub="${esc(t.id)}|${k}"${t.subs&&t.subs[k]?' checked':''}> ${l}</label>`),
+  const go = k => t.id==='clergy' && k==='sheet' ? SY.openIcon('target="_blank" rel="noopener"', {href:'clergy.html', label:'대구대교구 무료입장 명부 열기', sm:1}) : '';   // 대구대교구 입력 → 무료입장 명부 바로가기 (2026-12-18)
+  const rows=[...ds.map(([k,l])=>{ const lb=`<label class="tsub${t.subs&&t.subs[k]?' on':''}"><input type="checkbox" data-tsub="${esc(t.id)}|${k}"${t.subs&&t.subs[k]?' checked':''}> ${l}</label>`, g=go(k); return g ? `<div class="tsub-row">${lb}${g}</div>` : lb; }),
     ...(t.xsubs||[]).map(x=>`<div class="tsub-row"><label class="tsub${x.done?' on':''}"><input type="checkbox" data-xsub="${esc(t.id)}|${esc(x.id)}"${x.done?' checked':''}> ${esc(x.title)}</label><button type="button" class="tsub-del" data-xdel="${esc(t.id)}|${esc(x.id)}" title="세부 과제 빼기">×</button></div>`)];
   return `<div class="tsubs">${rows.join('')}<div class="tsub-add"><input data-ime="ko" data-xadd="${esc(t.id)}" placeholder="+ 세부 과제 추가 (적고 Enter)" autocomplete="off"><button type="button" class="btn" data-xaddbtn="${esc(t.id)}">추가</button></div></div>`;
 }
@@ -3834,7 +3848,7 @@ const SPECIAL = [
   {k:'dKansong', name:'간송미술관 제휴', short:'간송', rate:.15, proof:'간송미술관 방문 티켓 (방문일 기준 6개월 이내 것)', on:'view'},
   {k:'dMerit',   name:'국가유공자',       short:'국가유공자', rate:.30, proof:'국가유공자 증서', on:'sadam'},
   {k:'dGunwi',   name:'군위 주민',        short:'군위 주민', rate:.50, proof:'주민등록증 또는 등본 (거주지 확인)', on:'view'},
-  {k:'dClergy',  name:'대구대교구 신부·수녀·신학생', short:'대구대교구', rate:1, proof:'소속 증명서 또는 신분증', on:'view', warn:'대표전화로 꼭 연락'},
+  {k:'dClergy',  name:'대구대교구 신부·수녀·신학생', short:'대구대교구', rate:1, proof:'소속 증명서 또는 신분증', on:'view'},
   {k:'dStaff',   name:'직원',             short:'직원', rate:.30, proof:'사원증 (직원 확인)', on:'all'},   // 2026-11-17 직원 할인 30%
   {k:'dGuide',   name:'가이드(무료)',     short:'가이드(무료)', rate:1, proof:'', on:'view'},   // 2026-11-20 여행사 가이드 무료 (전산: * 가이드(무료) 성인 1명 100%) · 증빙 없음
 ];
@@ -3880,7 +3894,7 @@ let spdSig='';
 function spdList(){ const r=(cache||[]).find(x=>x.id===SPD_ID); let j={}; try{ j=JSON.parse((r&&r.history)||'{}')||{}; }catch(_){} return Array.isArray(j.list)&&j.list.length ? j.list.concat(SPECIAL_BASE.filter(b=>!j.list.some(x=>x&&x.k===b.k))) : SPECIAL_BASE; }   // 공유 목록에 없는 새 기본 할인(가이드 무료 등)은 뒤에 붙임
 function applySpd(){ try{
   const list=spdList(), sig=JSON.stringify(list); if(sig===spdSig) return false; spdSig=sig;
-  SPECIAL.splice(0, SPECIAL.length, ...list.filter(s=>s && s.k && (s.short||s.name)).map(s=>{ const b=SPECIAL_BASE.find(x=>x.k===s.k)||{}; return {k:s.k, name:String(s.name||s.short), short:String(s.short||s.name), rate:Math.min(1, Math.max(0, +s.rate||0)), proof:String(s.proof||''), off:!!s.off, olds:Array.isArray(s.olds)?s.olds:[], on: spOnOk(s.on) ? s.on : (b.on||'all'), ...(b.warn ? {warn:b.warn} : {})}; }));   // 할인되는 곳(on)이 없는 예전 목록 = 기본 할인은 기본 값 · 새로 더한 할인은 모든 품목 (2026-12-18)
+  SPECIAL.splice(0, SPECIAL.length, ...list.filter(s=>s && s.k && (s.short||s.name)).map(s=>{ const b=SPECIAL_BASE.find(x=>x.k===s.k)||{}; return {k:s.k, name:String(s.name||s.short), short:String(s.short||s.name), rate:Math.min(1, Math.max(0, +s.rate||0)), proof:String(s.proof||''), off:!!s.off, olds:Array.isArray(s.olds)?s.olds:[], on: spOnOk(s.on) ? s.on : (b.on||'all')}; }));   // 할인되는 곳(on)이 없는 예전 목록 = 기본 할인은 기본 값 · 새로 더한 할인은 모든 품목 (2026-12-18)
   SPECIAL.forEach(s=>{ const b=SPECIAL_BASE.find(x=>x.k===s.k); SPECIAL_LABEL[s.k] = b && b.short===s.short ? SPECIAL_LABEL_BASE[s.k] : s.short+' 할인'; LABEL[s.k]=SPECIAL_LABEL[s.k]; if(!SP_KEYS.includes(s.k)) SP_KEYS.push(s.k); });
   if(typeof spKey!=='undefined' && spKey!=null && !$('#spModal').hidden && $('#spdModal').hidden) openSp(spKey);   // 다른 직원이 바꾼 목록을 받으면 열린 팝업도
   return true; }catch(_){ return false; } }

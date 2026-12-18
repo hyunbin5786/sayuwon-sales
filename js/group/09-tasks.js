@@ -390,7 +390,24 @@ function staffBy(r){
 }
 const taskAuto = t => { const base=taskAutoBase(t); return typeof tcfgNote==='function' ? tcfgNote(t, base) : base; };   // 추후과업 메시지 관리에서 고친 문구 틀이 있으면 그것 (js/taskcfg.js, 2026-11-20)
 const withCt = s => { const c=contactLabel(rec); return c ? s+'\n담당자 '+c : s; };   // 몽몽마방 · 음료쿠폰 복사 멘트의 둘째 줄: 고객 쪽 담당자 (없으면 줄 없음 · 메시지 관리의 기본 틀 {담당자연락처} 와 같은 글)
-const taskAutoBase = t => t.id==='erp' ? erpNote(rec) : t.id==='erpfix' ? erpNote(rec, true) : t.id==='tax' ? taxMsg(rec) : t.id==='tour' ? tourNote(rec) : t.id==='mabang' ? withCt(mbReport(rec)) : t.id==='coupon' ? withCt(cpReport(rec)) : '';   // 2026-12-14: 둘째 줄 「담당자 이름(전화번호)」 (withCt)   // 음료쿠폰 관련 과업: 담당자에게 보낼 글 (2026-12-04)   // 몽몽마방 관련 과업: 마방측에 보고할 글 (2026-11-27)   // 단체 준비(prep:이름)는 문구 없음 (2026-11-24 · 예전 [단체예약 준비] 문구는 없앰)   // 사전답사 전산 예약: 전산 비고 <단체명> 사전답사(/n명 현장 결제 필요)   // 자동으로 만든 문구
+const taskAutoBase = t => t.id==='erp' ? erpNote(rec) : t.id==='erpfix' ? erpNote(rec, true) : t.id==='tax' ? taxMsg(rec) : t.id==='tour' ? tourNote(rec) : t.id==='mabang' ? withCt(mbReport(rec)) : t.id==='coupon' ? withCt(cpReport(rec)) : t.id==='clergy' ? CLERGY_MSG : '';   // 2026-12-14: 둘째 줄 「담당자 이름(전화번호)」 (withCt)   // 음료쿠폰 관련 과업: 담당자에게 보낼 글 (2026-12-04)   // 몽몽마방 관련 과업: 마방측에 보고할 글 (2026-11-27)   // 단체 준비(prep:이름)는 문구 없음 (2026-11-24 · 예전 [단체예약 준비] 문구는 없앰)   // 사전답사 전산 예약: 전산 비고 <단체명> 사전답사(/n명 현장 결제 필요)   // 자동으로 만든 문구
+// 대구대교구 정보 기입: 고객에게 보낼 소속 확인 문구 (2026-12-18 운영팀 · 추후과업 메시지 관리에서 고칠 수 있음 · 아래 「문구 복사」)
+const CLERGY_MSG = `[사유원] 대구대교구 소속 확인
+안녕하세요, 사유원입니다.
+
+대구대교구 소속 신부/수녀/신학생 예약을 도와드리기 위해 다음의 정보를 요청드립니다.
+
+<대구대교구 소속자 정보>
+- 소속
+- 성함
+- 직책(신부, 수녀, 신학생 중 택1)
+- 연락처
+**대구대교구 소속인 분들 모두의 정보를 적어주세요.
+
+아래의 정보를 입력해주시면 예약 도와드리겠습니다.
+방문하실 때 대구대교구 소속을 증명하는 증빙서류 지참해주세요. (소속증명서는 본당에 요청하면 발급받으실 수 있습니다.)
+
+감사합니다.`;
 const taskText = t => taskAuto(t) ? (t.noteEdit || taskAuto(t)) : '';   // 직접 고쳤으면 그 글 (전산 비고 등)
 // 과업 기한(due): 생기면 그날이 기본, 각자 바꿀 수 있음(dueSet). 미정 항목 연락 = 답변일, 현장 결제 인원 확인 = 전주 목요일(지났으면 전날), 결제 확인 = 다음날
 const todayYmd = () => ymd(new Date());
@@ -406,7 +423,7 @@ function autoDue(id, r){
   return todayYmd();
 }
 const taskDue = t => t.due || (t.at ? ymd(new Date(t.at)) : todayYmd());   // 예전 과업은 생긴 날
-const DOC_SUBS = { quote:[['make','견적서 생성'],['send','견적서 전송'],['nas','견적서 NAS에 업로드']], stmt:[['make','거래명세서 생성'],['send','거래명세서 전송'],['nas','거래명세서 NAS에 업로드']] , clergy:[['ask','예약자에게 정보 요청'],['sheet','대구대교구 시트 기입']],
+const DOC_SUBS = { quote:[['make','견적서 생성'],['send','견적서 전송'],['nas','견적서 NAS에 업로드']], stmt:[['make','거래명세서 생성'],['send','거래명세서 전송'],['nas','거래명세서 NAS에 업로드']] , clergy:[['ask','고객에게 정보 받기'],['sheet','대구대교구 입력']],   // 2026-12-18 이름 바꿈(예전 「예약자에게 정보 요청 · 대구대교구 시트 기입」 · 저장된 체크는 열쇠 ask · sheet 그대로)
   mabang:[['time','시간 확인'],['pay','결제방식 정하기'],['report','마방측에 내용 보고하기'],['menu','메뉴 선택']] };   // 몽몽마방 관련 과업 (2026-11-27 · MABANG_RULES)   // 대구대교구 특별 할인이 들어가면 (2026-11-17)
 const ONSITE_SUB = '현장 결제 인원 확인 연락';   // 다음주 예약 점검의 세부 과업 (현장 결제일 때 · 2026-11-23 · 예전엔 따로 과업 onsitecall)
 // 방문 전주 금요일 (방문 주 월요일 − 3일). 이미 지났으면 방문일 전날, 그것도 지났으면 오늘 (전주 목요일 tbdLimit 와 같은 규칙)
@@ -564,7 +581,8 @@ const nextDay = iso => { const d=new Date(iso); d.setDate(d.getDate()+1); return
 // 하위 과업 칸: 기본 하위 과업(견적서 · 거래명세서) + 직접 추가한 세부 과제(× 로 빼기) + 추가 입력칸
 function subsHTML(t){
   const ds=DOC_SUBS[t.id]||[];
-  const rows=[...ds.map(([k,l])=>`<label class="tsub${t.subs&&t.subs[k]?' on':''}"><input type="checkbox" data-tsub="${esc(t.id)}|${k}"${t.subs&&t.subs[k]?' checked':''}> ${l}</label>`),
+  const go = k => t.id==='clergy' && k==='sheet' ? SY.openIcon('target="_blank" rel="noopener"', {href:'clergy.html', label:'대구대교구 무료입장 명부 열기', sm:1}) : '';   // 대구대교구 입력 → 무료입장 명부 바로가기 (2026-12-18)
+  const rows=[...ds.map(([k,l])=>{ const lb=`<label class="tsub${t.subs&&t.subs[k]?' on':''}"><input type="checkbox" data-tsub="${esc(t.id)}|${k}"${t.subs&&t.subs[k]?' checked':''}> ${l}</label>`, g=go(k); return g ? `<div class="tsub-row">${lb}${g}</div>` : lb; }),
     ...(t.xsubs||[]).map(x=>`<div class="tsub-row"><label class="tsub${x.done?' on':''}"><input type="checkbox" data-xsub="${esc(t.id)}|${esc(x.id)}"${x.done?' checked':''}> ${esc(x.title)}</label><button type="button" class="tsub-del" data-xdel="${esc(t.id)}|${esc(x.id)}" title="세부 과제 빼기">×</button></div>`)];
   return `<div class="tsubs">${rows.join('')}<div class="tsub-add"><input data-ime="ko" data-xadd="${esc(t.id)}" placeholder="+ 세부 과제 추가 (적고 Enter)" autocomplete="off"><button type="button" class="btn" data-xaddbtn="${esc(t.id)}">추가</button></div></div>`;
 }
