@@ -202,9 +202,10 @@ function itemSelectHTML(k, rows){
   const cps = gi.filter(it=>isDrinkSrc(it.src)).sort(byName), gs = gi.filter(it=>!isDrinkSrc(it.src)).sort(byName);
   const stray = itemKind(k)==='goods' && !gi.some(it=>'g:'+it.src===k) ? k : '';   // 품목 관리에서 지운(이름을 바꾼) 굿즈가 예전 기록에 남아 있으면 그 줄에서만 보임 (예: 예전 아메리카노(몽몽차방))
   const strayCp = stray && isDrinkSrc(stray.slice(2));
-  h+=`<optgroup label="굿즈">${gs.map(it=>opt(gv(it), gl(it), used.has(gv(it)), k===gv(it))).join('')}${stray && !strayCp ? opt(stray, stray.slice(2), false, true) : ''}</optgroup>`;
+  //  음료쿠폰 묶음은 시간 프로그램 바로 아래 · 굿즈 위 (2026-12-18 운영팀)
   const cpo = cpFix.map(c=>opt(c, LABEL[c]||c, used.has(c), k===c)).join('') + cps.map(it=>opt(gv(it), gl(it), used.has(gv(it)), k===gv(it))).join('') + (strayCp ? opt(stray, stray.slice(2), false, true) : '');
   if(cpo) h+=`<optgroup label="음료쿠폰">${cpo}</optgroup>`;
+  h+=`<optgroup label="굿즈">${gs.map(it=>opt(gv(it), gl(it), used.has(gv(it)), k===gv(it))).join('')}${stray && !strayCp ? opt(stray, stray.slice(2), false, true) : ''}</optgroup>`;
   h+=`<optgroup label="수수료">${FEE_KEYS.map(f=>opt(f, FEE[f].src, used.has(f), k===f)).join('')}</optgroup>`;   // 수수료(사유원) · 수수료(신라철강): 금액을 직접 (2026-12-15)
   return `<select class="it-sel sy-sel" data-isel="${esc(k)}" aria-label="항목">${h}</select>`;
 }

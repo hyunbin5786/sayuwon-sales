@@ -283,7 +283,7 @@ function goodsHTML(v){
     + `<input type="number" min="1" step="1" data-gq="${i}" value="${g.qty}" aria-label="수량"><span class="g-unit">개</span><button type="button" class="g-del" data-gdel="${i}" title="빼기">×</button></div>`; }).join('');
   const nm=it=>String(it.name||'').trim()||it.src, left=items.filter(it=>!list.some(g=>normSrc(g.src)===normSrc(it.src))).sort((a,b)=>nm(a).localeCompare(nm(b),'ko'));   // 굿즈 · 음료쿠폰 따로 · 이름 가나다순 (2026-12-18)
   const og=(l,a)=>a.length ? `<optgroup label="${l}">${a.map(it=>`<option value="${esc(it.src)}">${esc(nm(it))} · ${wonTxt(it.price)}원</option>`).join('')}</optgroup>` : '';
-  const opts=og('굿즈', left.filter(it=>!isDrinkSrc(it.src))) + og('음료쿠폰', left.filter(it=>isDrinkSrc(it.src)));
+  const opts=og('음료쿠폰', left.filter(it=>isDrinkSrc(it.src))) + og('굿즈', left.filter(it=>!isDrinkSrc(it.src)));   // 음료쿠폰이 굿즈 위
   return rows + `<select class="g-add sy-sel" data-gadd><option value="">＋ 굿즈 추가${items.length?'':' (품목을 불러오는 중)'}</option>${opts}</select>`;
 }
 function setGoods(list){ rec.goods=goodsJoin(list); touched.add('goods'); staffDefaults(); startTimer(); const el=$('#f_goods'); if(el){ el.dataset.h=''; el.innerHTML=goodsHTML(rec.goods); el.dataset.h=el.innerHTML; } paintFields(); renderSide(); }
@@ -533,9 +533,10 @@ function itemSelectHTML(k, rows){
   const cps = gi.filter(it=>isDrinkSrc(it.src)).sort(byName), gs = gi.filter(it=>!isDrinkSrc(it.src)).sort(byName);
   const stray = itemKind(k)==='goods' && !gi.some(it=>'g:'+it.src===k) ? k : '';   // 품목 관리에서 지운(이름을 바꾼) 굿즈가 예전 기록에 남아 있으면 그 줄에서만 보임 (예: 예전 아메리카노(몽몽차방))
   const strayCp = stray && isDrinkSrc(stray.slice(2));
-  h+=`<optgroup label="굿즈">${gs.map(it=>opt(gv(it), gl(it), used.has(gv(it)), k===gv(it))).join('')}${stray && !strayCp ? opt(stray, stray.slice(2), false, true) : ''}</optgroup>`;
+  //  음료쿠폰 묶음은 시간 프로그램 바로 아래 · 굿즈 위 (2026-12-18 운영팀)
   const cpo = cpFix.map(c=>opt(c, LABEL[c]||c, used.has(c), k===c)).join('') + cps.map(it=>opt(gv(it), gl(it), used.has(gv(it)), k===gv(it))).join('') + (strayCp ? opt(stray, stray.slice(2), false, true) : '');
   if(cpo) h+=`<optgroup label="음료쿠폰">${cpo}</optgroup>`;
+  h+=`<optgroup label="굿즈">${gs.map(it=>opt(gv(it), gl(it), used.has(gv(it)), k===gv(it))).join('')}${stray && !strayCp ? opt(stray, stray.slice(2), false, true) : ''}</optgroup>`;
   h+=`<optgroup label="수수료">${FEE_KEYS.map(f=>opt(f, FEE[f].src, used.has(f), k===f)).join('')}</optgroup>`;   // 수수료(사유원) · 수수료(신라철강): 금액을 직접 (2026-12-15)
   return `<select class="it-sel sy-sel" data-isel="${esc(k)}" aria-label="항목">${h}</select>`;
 }
