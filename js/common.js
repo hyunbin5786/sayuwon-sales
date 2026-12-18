@@ -1755,10 +1755,10 @@ const SY_GOPT = (function(){
   }
   return Object.freeze({ PAYS, VTYPES, PROGS, HAEORUM_WE, PROG_KNOWN, extraProgs });
 })();
-// ▣ js/common/15-req-owner.js — 고객 요청사안(견적 요청 · 분실물 신고 · 예약 취소 요청)의 담당은 한 곳에서 읽음 (SY_REQ · 2026-12-18)
+// ▣ js/common/15-req-owner.js — 고객 요청 사안(견적 요청 · 분실물 신고 · 예약 취소 요청)의 담당은 한 곳에서 읽음 (SY_REQ · 2026-12-18)
 // 2026-12-18 운영팀 「다른 곳에서 담당을 바꾸면 여기서도 바뀌어 보이고 · 여기서 바꾸면 다른 곳에서도 바뀌는 · 상호적으로 다 바뀌는 구성」:
 //  담당의 진짜 자리 = 그 요청을 가리키는 개인 업무 줄 하나(통화 구분 「개인업무」 · d.cm = {id:'quote'|'lost'|'cancel', keys:[요청 열쇠]}) — 담당 = 그 줄의 d.owners
-//  쓰는 곳: 첫 화면 「고객 요청사안」 · 「개인업무」 창 · 공통 업무 배정(js/commonmgr.js) · 예약 취소 요청 화면 담당 열(js/cancel.js syncTask 가 같은 줄을 만듦 · ownerOf 가 이 줄을 먼저 읽음)
+//  쓰는 곳: 첫 화면 「고객 요청 사안」 · 「개인업무」 창 · 공통 업무 배정(js/commonmgr.js) · 예약 취소 요청 화면 담당 열(js/cancel.js syncTask 가 같은 줄을 만듦 · ownerOf 가 이 줄을 먼저 읽음)
 //   · 나의 할일 「고객 견적 요청」 · 과업 알림(요청마다 담당을 따로 정한 견적 요청은 견적서 담당에게서 빠지고 그 담당의 개인 업무로만)
 //  그 줄이 없으면 그 요청 쪽 값(취소 요청 줄의 owner · 견적서 담당)을 담당으로 봄 — fallback
 //  task(items, 알림 id, 열쇠들) → {it, d} 또는 null · owners(items, 알림 id, 열쇠들, fallback) → ['이름', …]
@@ -1769,4 +1769,70 @@ var SY_REQ = (() => {
     return null; };
   const owners = (items, cm, keys, fallback) => { const t=task(items, cm, keys); return t ? SY.ownersOf(t.d, t.it) : SY.names(fallback||''); };
   return Object.freeze({task, owners});
+})();
+// ▣ js/common/16-apply-items.js — 고객 단체예약 신청(apply.html)의 「원하는 품목」 목록 한 곳(SY_APPLY): 품목 관리 → 고객에게 보일 줄 · 단체 화면 「신청서 관리」(보일지 · 고객 가격)가 같이 씀 (2026-12-18)
+// ===== 고객 신청 품목 목록 (2026-12-18 운영팀 「원하는 품목에 들어가는 상품이 무엇인지 · 가격을 다 관리 · 품목관리에 있는 모든 것을 고객에게 보일 필요는 없다」) =====
+//  build(품목 자료) = 품목 관리 → 품목 목록 (단체 화면 catalogBuild 와 같은 규칙) · lines(품목 자료, items, {we, menu}) = 고객에게 보일 줄 묶음 {view, meal, prog, goods}
+//  묶음 = view 관람 · meal 관람+식사 · prog 프로그램 · coupon 음료쿠폰 · goods 굿즈
+//  줄: {key, name, type(vw 관람 · pk 관람+식사 · mb 관람+몽몽마방 · pe 프로그램(개별) · pt 프로그램(시간) · gd 굿즈), unit, time, price, sprice, src, menus?}
+//  신청서 관리 설정 = 품목 자료의 apply 칸 {hide:{열쇠:1}, p:{열쇠:{a 평일 성인, s 평일 학생, wa 주말 성인, ws 주말 학생}}} — 몽몽마방 메뉴의 열쇠는 'mb:'+메뉴 이름(빈칸 뺌)
+//   저장 = SY.quote.post({ops:[{op:'apply', apply}]}) (서버 applyOp · 로그인한 사람만) · 비어 있는 가격 = 품목 관리 가격 · raw:true 로 부르면 설정을 쓰지 않은 목록(관리 화면용)
+const SY_APPLY = (function(){
+  const ns = s => String(s||'').replace(/\s/g,'');
+  function build(d){
+    const B=(d&&d.base)||{}, has=(a,s)=>(a||[]).some(x=>ns(x)===ns(s));
+    const kindOf = src => /\(관람,/.test(src) ? 'package' : has(B.mabang, src) ? 'mabang' : has(B.gtime,src) ? 'gtime' : has(B.geach,src) ? 'geach' : has(B.goods,src) ? 'goods' : (/관람/.test(src) && !/관람권|관람식사권/.test(src)) ? 'view' : 'food';
+    const out=[], seen={};
+    (B.raw||[]).forEach(line=>{ const c=String(line).split('|'), src0=c[0], price=c[1]; if(seen[ns(src0)]) return; seen[ns(src0)]=1; const e=((d&&d.edits)||{})[src0]||{};
+      const src=String(e.src||'').trim()||src0; out.push({ src, orig:src0, name:e.name, kind:e.kind||kindOf(src0), hidden:!!e.hidden || c[3]==='old', price:e.price!=null ? Number(e.price) : (price ? Number(price) : null), sprice:e.sprice!=null ? Number(e.sprice) : null, nostu:!!e.nostu }); });
+    ((d&&d.added)||[]).forEach(a=>{ const src=a.src||a.name; out.push({ src, name:a.name, kind:a.kind||kindOf(src), hidden:!!a.hidden, price:a.price!=null ? Number(a.price) : null, sprice:a.sprice!=null ? Number(a.sprice) : null, nostu:!!a.nostu }); });
+    const by={}; out.forEach(it=>{ by[ns(it.src)] ||= it; });
+    out.forEach(it=>{ const s=String(it.src||''); if(s.indexOf('(학생)')<0) return; it.merged=true;   // 「(학생)」 품목 → 그 성인 품목의 학생 가격
+      const base=[s.replace('(학생)',''), s.replace(/\s*관람\(학생\)/,'(관람)')].map(b=>by[ns(b)]).find(b=>b && b!==it); if(!base || base.nostu) return;
+      if(base.sprice==null && it.price!=null) base.sprice=it.price; });
+    return out.filter(it=>!it.hidden);
+  }
+  const stuP = it => !!it && !it.merged && it.sprice!=null && it.price!=null && it.sprice!==it.price ? it.sprice : null;   // 학생 가격이 성인과 다른 품목 (단체 화면 stuItemOf)
+  const MB_DEF = {'사유의 밥상(단체)':'사유의 밥상','몽몽마방 런치':'비빔밥+녹두전+매실차','몽몽마방 단품':'더덕비빔밥'};   // 단체 화면 MB_DEF 이름
+  const viewLabel = src => { const m=String(src).match(/\((\d\d):00~(\d\d):00\)/); return '관람' + (m ? ` (${+m[1]}~${+m[2]}시)` : ''); };
+  const cfgOf = d => { const a=(d&&d.apply)||{}; return { hide:a.hide||{}, p:a.p||{} }; };
+  const mbKey = name => 'mb:'+ns(name);
+  //  설정 가격 → 줄 (we = 주말 · 공휴일)
+  const priced = (cfg, key, we, price, sprice) => { const o=cfg.p[key]||{}, a=we ? o.wa : o.a, s=we ? o.ws : o.s;
+    return { price: a!=null && a!=='' ? Number(a) : price, sprice: s!=null && s!=='' ? Number(s) : sprice }; };
+  function lines(d, items, o){
+    o=o||{}; const we=!!o.we, pre=we ? '주말/공휴일' : '평일', cfg=o.raw ? {hide:{}, p:{}} : cfgOf(d), off=k=>!!cfg.hide[k];
+    const find = src => items.find(x=>ns(x.src)===ns(src));
+    const dayIt = it => !/네이버/.test(it.src) && String(it.src).startsWith(pre) && it.price!=null && !it.merged;
+    const L={view:[], meal:[], prog:[], coupon:[], goods:[]};
+    const push = (arr, r) => { if(off(r.key)) return; Object.assign(r, priced(cfg, r.key, we, r.price, r.sprice)); arr.push(r); };
+    const views=items.filter(it=>it.kind==='view' && dayIt(it)), timed=views.filter(it=>/\(\d\d:00~/.test(it.src));
+    (timed.length ? timed : views).forEach(it=>push(L.view, { key:'vw|'+ns(viewLabel(it.src)), name:viewLabel(it.src), type:'vw', unit:'명', time:false, price:it.price, sprice:stuP(it), src:it.src }));
+    //  몽몽마방 메뉴 = 기본 몽몽마방 메뉴(base.mabang) + 「(관람, 몽몽마방 ○○)」 묶음이 있는 메뉴 (2026-12-18 운영팀 「사유의 밥상은 넣고 한식 스페셜은 빼고」)
+    const mbName = it => String(it.name||'').trim() || (((d&&d.base)||{}).mbName||{})[it.orig||it.src] || MB_DEF[it.orig||it.src] || it.src;
+    const mbBase = new Set((((d&&d.base)||{}).mabang||[]).map(ns));
+    const mbPkg = n => items.find(it=>it.kind==='package' && dayIt(it) && ns(it.src).includes(ns('(관람,몽몽마방'+n+')')));
+    const anyPkg = n => items.some(it=>it.kind==='package' && ns(it.src).includes(ns('(관람,몽몽마방'+n+')')));
+    const menus = items.filter(it=>it.price!=null && !it.merged && ((it.orig && mbBase.has(ns(it.orig))) || (it.kind==='mabang' && anyPkg(mbName(it)))))
+      .map(it=>({ src:it.src, name:mbName(it), price:it.price })).sort((a,b)=>b.price-a.price);
+    items.filter(it=>it.kind==='package' && dayIt(it) && !/몽몽마방/.test(it.src)).forEach(it=>{ const m=String(it.src).match(/\(관람,\s*(.+)\)$/); if(!m) return; const name='관람 + '+m[1].trim();
+      push(L.meal, { key:'pk|'+ns(name), name, type:'pk', unit:'명', time:false, price:it.price, sprice:stuP(it), src:it.src }); });
+    if(menus.length && !off('mb')){ const vb=timed[0] || views[0];
+      const ms=menus.map(m=>{ const p=mbPkg(m.name); return { key:mbKey(m.name), name:m.name, src:p ? p.src : m.src, price:p ? p.price : (vb ? vb.price + m.price : m.price), sprice:p ? stuP(p) : (vb && stuP(vb)!=null ? stuP(vb) + m.price : null) }; })
+        .filter(m=>!off(m.key)).map(m=>Object.assign(m, priced(cfg, m.key, we, m.price, m.sprice)));
+      if(ms.length){ const r={ key:'mb', name:'관람 + 몽몽마방', type:'mb', unit:'명', time:true, menus:ms }, cur=ms.find(m=>m.name===o.menu) || null;
+        Object.assign(r, cur ? { price:cur.price, sprice:cur.sprice, src:cur.src } : { price:null, sprice:null, src:'' }); L.meal.push(r); } }
+    //  차방 대관 · 당두봉갈 대관 = 「장소 대관」 한 줄 (2026-12-18 운영팀 「장소는 우리가 정함」 · 열쇠 pg|rent · 서버가 예약 메모에 「대관 신청 들어옴」)
+    const RENT = Object.freeze({grp:'프로그램(시간)', key:'rent', label:'장소 대관', src:'대관'});
+    const progs = [];
+    [...SY_GOPT.PROGS.filter(p=>p.key!=='gaga' && p.key!=='seminar2'), ...SY_GOPT.extraProgs((d&&d.base) ? {...d.base, edits:d.edits, added:d.added} : d)].forEach(p=>{
+      if(p.key==='chabang' || p.key==='dangdu'){ if(!progs.includes(RENT)) progs.push(RENT); return; } progs.push(p); });
+    progs.forEach(p=>{
+      const t=p.grp==='프로그램(시간)', src=p.key==='haeorum' && we ? SY_GOPT.HAEORUM_WE : p.src, it=find(src);
+      push(L.prog, { key:'pg|'+p.key, name:p.label, type:t ? 'pt' : 'pe', unit:t ? (/^seminar/.test(p.key) ? '회' : '시간') : '명', time:true, price:it ? it.price : null, sprice:t ? null : stuP(it), src }); });
+    //  음료쿠폰은 굿즈와 따로 묶음 (2026-12-18 운영팀 · 품목 관리 구분 coupon 이거나 이름에 「음료쿠폰」)
+    items.filter(it=>(it.kind==='goods' || it.kind==='coupon') && !it.merged).forEach(it=>push(it.kind==='coupon' || /음료쿠폰/.test(it.src) ? L.coupon : L.goods, { key:'gd|'+ns(it.src), name:String(it.name||'').trim()||it.src, type:'gd', unit:'개', time:false, price:it.price, sprice:null, src:it.src }));
+    return L;
+  }
+  return Object.freeze({ build, lines, cfgOf, mbKey, viewLabel, ns });
 })();

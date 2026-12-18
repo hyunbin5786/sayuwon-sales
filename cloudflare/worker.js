@@ -63,6 +63,15 @@ async function noteFail(env, ip, name, emp) {
 //  품목 목록: kv 'catalog' = { base:{raw:['상품명|정상가|할인 대상 1'], goods, gtime, geach, mabang:[상품명], mbName:{}, tax:{상품명:[과세, 비과세]}}(기본 품목 · 2026-12-15 코드에서 DB 로 · op 'base' 로 한 번만), edits:{예약상품명:{바꾼 칸:값}}, added:[{uid, src, name, kind, form, price, disc}] } — 읽기는 로그인 없이(가격표), 고치기는 로그인한 사람만
 //  발급 내역: quote_history 한 줄 = 한 번 발급 (data = 내역 전체 JSON). 읽기 · 쓰기 모두 로그인한 사람만 (고객 이름 · 금액이 들어 있음)
 const readCatalog = async env => { try { return JSON.parse((await kvGet(env, 'catalog')) || '{}') || {}; } catch (x) { return {}; } };
+//  신청서 관리 설정 다듬기: {hide:{열쇠:1}, p:{열쇠:{a, s, wa, ws}}} — 열쇠 300개 · 열쇠 80자 · 가격은 숫자 9자리까지 (빈 값 = 품목 관리 가격)
+function gaApplyCfg(x) {
+  const okKey = k => typeof k === 'string' && k.length > 0 && k.length <= 80, hide = {}, p = {}, src = x && typeof x === 'object' ? x : {};
+  Object.keys(src.hide || {}).filter(okKey).slice(0, 300).forEach(k => { if (src.hide[k]) hide[k] = 1; });
+  Object.keys(src.p || {}).filter(okKey).slice(0, 300).forEach(k => { const v = src.p[k] || {}, o = {};
+    ['a', 's', 'wa', 'ws'].forEach(f => { const n = String(v[f] == null ? '' : v[f]).replace(/\D/g, '').slice(0, 9); if (n) o[f] = +n; });
+    if (Object.keys(o).length) p[k] = o; });
+  return { hide, p };
+}
 function applyOp(d, o) {
   d = d || {};
   const keep = d.base;
@@ -72,6 +81,7 @@ function applyOp(d, o) {
   else if (o.op === 'delAdded') d.added = (d.added || []).filter(a => String(a.uid) !== String(o.uid));
   else if (o.op === 'reset') d = {};
   else if (o.op === 'replace') d = o.data || {};
+  else if (o.op === 'apply') d.apply = gaApplyCfg(o.apply);   // 고객 단체예약 신청에 보일 품목 · 고객 가격 (단체 화면 「신청서 관리」 · js/common/16-apply-items.js SY_APPLY · 2026-12-18 api 68)
   else if (o.op === 'base') { if (!d.base && o.base && Array.isArray(o.base.raw) && o.base.raw.length) d.base = o.base; }   // 기본 품목 목록을 DB 로 옮김 — 한 번만(이미 있으면 그대로 · 2026-12-15 api 40)
   if (keep && !d.base) d.base = keep;   // 「기본값으로」 · 「이 컴퓨터 목록으로 통일」(예전 화면)도 DB 의 기본 품목 목록(base)은 지우지 않음
   return d;
@@ -604,7 +614,11 @@ async function grpApplyAdd(env, it) {
   const d = { org: t(it.org, 60), name: t(it.name, 30), phone: t(it.phone, 20), email: t(it.email, 100),
     dateTbd: !!it.dateTbd, tinTbd: !!it.tinTbd, peopleTbd: !!it.peopleTbd,   // 미정 체크 (단체 화면 「미정」 · 그 칸은 비워도 됨)
     date: it.dateTbd ? '' : String(it.date || ''), people: it.peopleTbd ? '' : dg(it.people, 5), stu: it.peopleTbd ? '' : dg(it.stu, 5), pchg: it.pchg ? '있음' : '', tin: it.tinTbd ? '' : gaTime(it.tin),
-    vtype: GA_VEH.includes(it.vtype) ? it.vtype : '', vn: dg(it.vn, 3), pay: GA_PAYS.includes(it.pay) ? it.pay : '', payEtc: it.pay === '기타' ? t(it.payEtc, 40) : '', memo: t(it.memo, 1000) };
+    vtype: GA_VEH.includes(it.vtype) ? it.vtype : '', vn: dg(it.vn, 3), vbus: it.vtype === '혼합' ? dg(it.vbus, 3) : '', vcar: it.vtype === '혼합' ? dg(it.vcar, 3) : '',   // 혼합 = 버스 · 승용 대수 따로 (2026-12-18 · 예전 화면은 vn 하나)
+    pay: GA_PAYS.includes(it.pay) ? it.pay : '', payEtc: it.pay === '기타' ? t(it.payEtc, 40) : '', memo: t(it.memo, 1000),
+    //  결제 방법마다 단체 화면에 있는 칸 (2026-12-18 운영팀 「칸은 만들어 두되 필수로 넣지는 말 것」) — 결제링크 = 현장 재결제 · 세금계산서 = 발행일 · 미정 = 답변일 · 모두 비워도 됨
+    onsite: it.pay === '결제링크' && !!it.onsite, taxDate: it.pay === '세금계산서' && /^\d{4}-\d{2}-\d{2}$/.test(String(it.taxDate || '')) ? String(it.taxDate) : '',
+    tbdDate: it.pay === '미정' && /^\d{4}-\d{2}-\d{2}$/.test(String(it.tbdDate || '')) ? String(it.tbdDate) : '' };
   if (!d.org || !d.name) throw fail('need_name');
   if (d.phone.replace(/\D/g, '').length < 9) throw fail('bad_phone');
   if (!d.email) throw fail('need_email');   // 이메일 필수 (2026-12-18 운영팀)
@@ -613,6 +627,7 @@ async function grpApplyAdd(env, it) {
   if (!d.peopleTbd && !(+d.people > 0)) throw fail('need_people');
   if (+d.stu > +d.people) d.stu = d.people;
   if (!d.tinTbd && !d.tin) throw fail('need_tin');
+  if (d.vtype === '혼합' && (d.vbus || d.vcar)) d.vn = String((+d.vbus || 0) + (+d.vcar || 0));
   if (!d.vtype || (d.vtype !== '미정' && !(+d.vn > 0))) throw fail('need_vehicle');
   if (!d.pay) throw fail('need_pay');
   if (!it.agree) throw fail('need_agree');
@@ -625,7 +640,8 @@ async function grpApplyAdd(env, it) {
       price: dg(x && x.price, 9), sprice: dg(x && x.sprice, 9), amt: dg(x && x.amt, 10) }))
     .filter(x => x.src && (+x.qty > 0 || d.peopleTbd)).map(x => (+x.stu > +x.qty ? { ...x, stu: x.qty } : x));
   if (items.some(x => !names.has(ns(x.src)))) throw fail('bad_item');
-  const now = iso(), vehicle = d.vtype === '미정' ? '미정' : `${d.vtype} ${d.vn}대`, pay = d.pay === '기타' && d.payEtc ? '기타(' + d.payEtc + ')' : d.pay;
+  const vmix = [+d.vbus && `버스 ${+d.vbus}대`, +d.vcar && `승용 ${+d.vcar}대`].filter(Boolean).join(' + ');   // 단체 화면 vehJoin 과 같은 글 「혼합 (버스 1대 + 승용 2대)」
+  const now = iso(), vehicle = d.vtype === '미정' ? '미정' : d.vtype === '혼합' && vmix ? `혼합 (${vmix})` : `${d.vtype} ${d.vn}대`, pay = d.pay === '기타' && d.payEtc ? '기타(' + d.payEtc + ')' : d.pay;
   const g = gaGroupRec(d, items, vehicle, pay, now);
   const item = { id: 'ga' + Date.now().toString(36) + rand(3), callType: '단체신청', saved: now, takenBy: '', owner: '', date: d.date, org: d.org, people: d.people, pay, vehicle,
     contact: d.name, phone: d.phone, email: d.email, tin: d.tin, memo: d.memo, summary: `${d.org} ${d.date || '방문일 미정'} ${d.people ? d.people + '명' : '인원 미정'} · 고객 신청`.slice(0, 120),
@@ -643,12 +659,13 @@ const GA_SHEET = new Set(['yoga', 'gaga', 'chabang', 'dangdu', 'donghaeng']);
 function gaGroupRec(d, items, vehicle, pay, now) {
   const clean = v => String(v || '').replace(/[/;=¦,]/g, ' ').replace(/\s+/g, ' ').trim();
   const g = { id: Date.now().toString(36) + rand(3), callType: '예약상담', saved: now, takenBy: '', owner: '', callStart: '', date: d.date, org: d.org, people: d.people, tin: d.tin,
-    vehicle: d.vtype === '혼합' ? '혼합' : vehicle, pay: d.pay === '기타' ? '기타' : pay, contact: d.name, phone: d.phone, email: d.email };
-  const views = [], istu = [], inotes = [], xprog = [], tms = [], goods = [], parts = [];
+    vehicle: d.vtype === '혼합' && !/\(/.test(vehicle) ? '혼합' : vehicle, pay: d.pay === '기타' ? '기타' : pay, contact: d.name, phone: d.phone, email: d.email };
+  const views = [], istu = [], inotes = [], xprog = [], tms = [], goods = [], parts = [], rent = [];
   const plus = (k, n) => { g[k] = String((+g[k] || 0) + (+n || 0) || ''); };
   items.forEach(x => {
     const n = +x.qty || 0, st = +x.stu || 0, nm = String(x.name || ''), want = x.time ? '희망 ' + x.time : '';
     if (x.kind === 'mb') { plus('mabangL', n); if (x.menu) g.mabangMenu = x.menu; if (x.time) g.mabangTime = x.time; return; }
+    if (x.kind === 'pt' && x.pk === 'rent') { rent.push((n ? n + '시간' : '') + (x.time ? ' · 시작 ' + x.time : '')); return; }   // 장소 대관 = 장소는 직원이 정함 → 예약 메모 「대관 신청 들어옴」 (2026-12-18)
     if (x.kind === 'pe' || x.kind === 'pt') {
       const k = GA_PROG[x.pk] ? x.pk : /^px:/.test(x.pk || '') ? x.pk : '';
       if (!k) { xprog.push(clean(nm) + ' ' + (n || '')); return; }
@@ -661,8 +678,11 @@ function gaGroupRec(d, items, vehicle, pay, now) {
     views.push(x.src + ' x' + n); if (st) istu.push('v:' + x.src.replace(/^(평일|주말\/공휴일)/, '').replace(/\//g, '·') + '=' + st);   // 단체 화면 dkey 와 같은 열쇠 (요일 앞말 뺌 · / → ·)
   });
   const tbd = [!d.date && '방문일', !d.people && '관람 인원', !d.tin && '입장시각', d.vtype === '미정' && '차량 대수', d.pay === '미정' && '결제 방법'].filter(Boolean);
+  if (d.taxDate) parts.push('세금계산서 발행일 ' + d.taxDate);
   if (tbd.length) parts.push('미정 체크 ' + tbd.join(', '));
+  if (tbd.length && d.tbdDate) parts.push('미정 항목 답변일 ' + d.tbdDate);
   if (d.pchg) parts.push('인원 변경 가능성 있음');
+  if (d.onsite) parts.push('현장 재결제 재결제 있음');
   if (g.mabangTime) parts.push('마방 시간 ' + g.mabangTime);
   if (goods.length) parts.push('굿즈 ' + goods.join(' · '));
   if (inotes.length) parts.push('항목 비고 ' + inotes.join('; '));
@@ -673,7 +693,7 @@ function gaGroupRec(d, items, vehicle, pay, now) {
   g.memo = parts.join(' / ');
   delete g.mabangTime;
   const etc = d.pay === '기타' && d.payEtc ? '결제 방법: ' + d.payEtc : '';
-  const memoTxt = ['[고객 기타 문의] ' + (d.memo || '없음'), etc, d.vtype === '혼합' && d.vn ? '차량: 혼합 ' + d.vn + '대' : ''].filter(Boolean).join('\n');
+  const memoTxt = ['[고객 기타 문의] ' + (d.memo || '없음'), etc, rent.length ? '대관 신청 들어옴' + (rent.filter(Boolean).length ? ' (' + rent.filter(Boolean).join(', ') + ')' : '') : '', d.vtype === '혼합' && !/\(/.test(vehicle) && d.vn ? '차량: 혼합 ' + d.vn + '대' : ''].filter(Boolean).join('\n');
   g.note = '[' + kstDate(Date.parse(now)).toISOString().slice(0, 16).replace('T', ' ') + ' 고객 신청] ' + memoTxt;
   g.summary = `${d.org} ${d.date || '방문일 미정'} ${d.people ? d.people + '명' : ''} · 고객 단체예약 신청`.replace(/\s+/g, ' ').slice(0, 120);
   g.history = JSON.stringify({ h: [{ t: now, by: '(고객 신청)', what: '고객 단체예약 신청으로 만듦', first: 1 }], tasks: [], erp: [], memos: [], notes: [{ id: 'q' + Date.now().toString(36) + rand(2), t: now, by: '고객 신청', text: memoTxt }] });
@@ -1670,7 +1690,7 @@ export default {
     if (request.method === 'GET') {
       // 2026-11-23: /file/<id>/<보이는 이름> 도 받음 — 브라우저는 탭 제목 · 저장 이름을 주소 끝에서 가져가므로 화면에 보이는 이름을 주소 끝에 붙임 (뒤 이름은 무시하고 id 로 찾음)
       const m = url.pathname.match(/^\/file\/([a-zA-Z0-9_-]{8,80})(?:\/[^/]*)?$/);
-      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 67, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}), ...(env.MAIL_USER && env.MAIL_PASS ? { mail: true } : {}), ...(env.KMA_KEY ? { kma: true } : {}), ...(env.NAVER_ID && env.NAVER_SECRET ? { naver: true } : {}) });   // api 66 = 고객 단체예약 사전 신청(grpApplyAdd · 로그인 없이 · calls 의 「단체신청」 줄 · 2026-12-18) · api 65 = api 64 에서 읽기 화면이 꺼져 있던 것 바로잡음(2026-12-17) · api 64 = 기사 보기 raw:1 = 읽기 화면 없이 원래 쪽(판단 창 「원본 보기」)(2026-12-17) · api 63 = 읽기 화면 다듬기(&hellip; 같은 글자 · 제목 끝 매체 이름 · 20261120 날짜 · 문단 없는 본문 나눔)(2026-12-17) · api 62 = 기사 보기는 어느 매체든 읽기 화면(pnArticle · 본문 칸을 못 찾으면 예전 길)(2026-12-17) · api 61 = 통합 검색 결과는 그 쪽을 열어 매체 이름이 있는지 봄(2026-12-17) · api 60 = 원문 찾기의 네이버 통합 검색은 같은 매체 이름이 곁에 있을 때만 · 아니면 빙 · 덕덕고도 건너뛰고 볼 수 없음(2026-12-17) · api 59 = 기사 보기: 원문 찾기에 네이버 통합 검색 · 매체 이름이 곁에 있는 결과 먼저(req.m) · 사이트가 서버를 막으면 네이버 뉴스에 실린 같은 기사(2026-12-17) · api 58 = 기사 보기: MSN 주소는 원문(sourceHref)으로(2026-12-17) · api 57 = 기사 보기에서 끼운 창(iframe) 태그만 빼고 사이 내용은 남김(매일경제 머리 · 틀이 지워지던 것 · 2026-12-17) · api 56 = 읽기 화면은 본문 칸이 숨겨져 있을 때만(대경일보 · 매일신문은 원래 쪽 · 2026-12-17) · api 55 = 기사 보기: 본문을 스크립트로 채우는 사이트는 읽기 화면(pnReader · 2026-12-17) · api 54 = 기사 보기에서 넓은 기사는 좌우로 스크롤(예전엔 오른쪽을 잘라 냄) · 기사 안 title 말풍선 뺌( · 2026-12-17) · api 53 = 구글 뉴스 원문 찾기에 네이버 뉴스 검색을 맨 먼저(2026-12-17) · api 52 = 기사 보기의 구글 뉴스 원문 찾기에 덕덕고(빙 뉴스에 없을 때 · 2026-12-17) · api 51 = 기사 보기(pressRead · 서버가 기사 쪽을 받아 와 돌려줌 · 저장 안 함 · 2026-12-16) · api 50 = 사유원 기사 판단(상 · 중 · 하 · 삭제)을 기사 주소마다 kv pressnews 의 imps 에(pressNewsSet · pressSave news 의 imp · pressNews all 이 imps 를 돌려줌 · 2026-12-16) · api 48 = 날씨 weather 에 day(다른 날 · 앞날 = 단기예보 · 지난 날 = 대구 ASOS 시간자료 · kv 'wxdays' · 2026-12-16) · api 43 = 기자 리스트 수정일을 서버가 적음(바뀐 줄 = 오늘 · 관리자 fillUpd = 보낸 값 · 2026-12-15) · api 42 = 새 사유원 기사 폐기(pressNewsSet st 'del' · 목록에서 빠짐 · 2026-12-15) · api 41 = 기자 리스트에 수정일(upd) 칸 · pressSave 는 upd 를 보낸 줄만 바꿈 (2026-12-15) · api 40 = 품목 목록 kv 'catalog' 에 기본 품목 base(op 'base' · 한 번만 · reset · replace 가 지우지 않음 · 2026-12-15) · api 38 = 테스트 서버도 메일을 받는 사람에게 실제로 보냄(제목 앞 [테스트] 만 · 2026-12-12) · api 37 = 견적서 메일 보내기(mailSend · mail 은 메일 비밀 값이 들어 있을 때만 보임 · 2026-12-12) · api 33 = upload 가 파워포인트(ppt · pptx)도 받음 (예약 메모 첨부 · 2026-12-10) · api 26 = 새 사유원 기사 찾기(pressNews · pressNewsScan · pressNewsSet · scheduled 에 하루 한 번 · naver 는 네이버 열쇠가 들어 있을 때만 보임 · 2026-12-07) · api 25 = 기자 리스트에 사유원 기사 목록(arts) 칸 (2026-12-07) · api 24 = 기자 리스트에 기사 구분(beat) · 근거 기사(beatsrc) 칸 · pressSave 는 beat 를 보낸 줄만 바꿈 · mirror 가 없는 칸을 빈 값으로 (2026-12-05) · api 23 = 날씨(weather)의 시 · 도마다 시간당 최대 강수 pm (2026-12-05) · api 22 =로그인을 이름 + 전화번호로(login 이 id 를 받고 사번을 돌려줌 · 사번도 그대로) · 멤버 조회(memberDir)는 로그인한 사람만 (2026-12-04) · api 21 = 멤버 조회(memberDir · 로그인 없이 · 사번 없음) · api 20 = 날씨에 기상특보(warn) · api 19 = 첫 화면 날씨(weather · 기상청 · 로그인 없이 · 2026-12-03 · kma 는 기상청 열쇠가 들어 있을 때만 보임) / api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
+      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 68, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}), ...(env.MAIL_USER && env.MAIL_PASS ? { mail: true } : {}), ...(env.KMA_KEY ? { kma: true } : {}), ...(env.NAVER_ID && env.NAVER_SECRET ? { naver: true } : {}) });   // api 66 = 고객 단체예약 사전 신청(grpApplyAdd · 로그인 없이 · calls 의 「단체신청」 줄 · 2026-12-18) · api 65 = api 64 에서 읽기 화면이 꺼져 있던 것 바로잡음(2026-12-17) · api 64 = 기사 보기 raw:1 = 읽기 화면 없이 원래 쪽(판단 창 「원본 보기」)(2026-12-17) · api 63 = 읽기 화면 다듬기(&hellip; 같은 글자 · 제목 끝 매체 이름 · 20261120 날짜 · 문단 없는 본문 나눔)(2026-12-17) · api 62 = 기사 보기는 어느 매체든 읽기 화면(pnArticle · 본문 칸을 못 찾으면 예전 길)(2026-12-17) · api 61 = 통합 검색 결과는 그 쪽을 열어 매체 이름이 있는지 봄(2026-12-17) · api 60 = 원문 찾기의 네이버 통합 검색은 같은 매체 이름이 곁에 있을 때만 · 아니면 빙 · 덕덕고도 건너뛰고 볼 수 없음(2026-12-17) · api 59 = 기사 보기: 원문 찾기에 네이버 통합 검색 · 매체 이름이 곁에 있는 결과 먼저(req.m) · 사이트가 서버를 막으면 네이버 뉴스에 실린 같은 기사(2026-12-17) · api 58 = 기사 보기: MSN 주소는 원문(sourceHref)으로(2026-12-17) · api 57 = 기사 보기에서 끼운 창(iframe) 태그만 빼고 사이 내용은 남김(매일경제 머리 · 틀이 지워지던 것 · 2026-12-17) · api 56 = 읽기 화면은 본문 칸이 숨겨져 있을 때만(대경일보 · 매일신문은 원래 쪽 · 2026-12-17) · api 55 = 기사 보기: 본문을 스크립트로 채우는 사이트는 읽기 화면(pnReader · 2026-12-17) · api 54 = 기사 보기에서 넓은 기사는 좌우로 스크롤(예전엔 오른쪽을 잘라 냄) · 기사 안 title 말풍선 뺌( · 2026-12-17) · api 53 = 구글 뉴스 원문 찾기에 네이버 뉴스 검색을 맨 먼저(2026-12-17) · api 52 = 기사 보기의 구글 뉴스 원문 찾기에 덕덕고(빙 뉴스에 없을 때 · 2026-12-17) · api 51 = 기사 보기(pressRead · 서버가 기사 쪽을 받아 와 돌려줌 · 저장 안 함 · 2026-12-16) · api 50 = 사유원 기사 판단(상 · 중 · 하 · 삭제)을 기사 주소마다 kv pressnews 의 imps 에(pressNewsSet · pressSave news 의 imp · pressNews all 이 imps 를 돌려줌 · 2026-12-16) · api 48 = 날씨 weather 에 day(다른 날 · 앞날 = 단기예보 · 지난 날 = 대구 ASOS 시간자료 · kv 'wxdays' · 2026-12-16) · api 43 = 기자 리스트 수정일을 서버가 적음(바뀐 줄 = 오늘 · 관리자 fillUpd = 보낸 값 · 2026-12-15) · api 42 = 새 사유원 기사 폐기(pressNewsSet st 'del' · 목록에서 빠짐 · 2026-12-15) · api 41 = 기자 리스트에 수정일(upd) 칸 · pressSave 는 upd 를 보낸 줄만 바꿈 (2026-12-15) · api 40 = 품목 목록 kv 'catalog' 에 기본 품목 base(op 'base' · 한 번만 · reset · replace 가 지우지 않음 · 2026-12-15) · api 38 = 테스트 서버도 메일을 받는 사람에게 실제로 보냄(제목 앞 [테스트] 만 · 2026-12-12) · api 37 = 견적서 메일 보내기(mailSend · mail 은 메일 비밀 값이 들어 있을 때만 보임 · 2026-12-12) · api 33 = upload 가 파워포인트(ppt · pptx)도 받음 (예약 메모 첨부 · 2026-12-10) · api 26 = 새 사유원 기사 찾기(pressNews · pressNewsScan · pressNewsSet · scheduled 에 하루 한 번 · naver 는 네이버 열쇠가 들어 있을 때만 보임 · 2026-12-07) · api 25 = 기자 리스트에 사유원 기사 목록(arts) 칸 (2026-12-07) · api 24 = 기자 리스트에 기사 구분(beat) · 근거 기사(beatsrc) 칸 · pressSave 는 beat 를 보낸 줄만 바꿈 · mirror 가 없는 칸을 빈 값으로 (2026-12-05) · api 23 = 날씨(weather)의 시 · 도마다 시간당 최대 강수 pm (2026-12-05) · api 22 =로그인을 이름 + 전화번호로(login 이 id 를 받고 사번을 돌려줌 · 사번도 그대로) · 멤버 조회(memberDir)는 로그인한 사람만 (2026-12-04) · api 21 = 멤버 조회(memberDir · 로그인 없이 · 사번 없음) · api 20 = 날씨에 기상특보(warn) · api 19 = 첫 화면 날씨(weather · 기상청 · 로그인 없이 · 2026-12-03 · kma 는 기상청 열쇠가 들어 있을 때만 보임) / api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
       const f = await readFile(env, m[1]);
       if (!f || f.kind !== 'doc') return new Response('파일이 없습니다', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
       const bin = atob(f.data), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
