@@ -195,10 +195,21 @@
   ['fCnt','fPpl'].forEach(id=>$('#'+id).addEventListener('input', cntCheck));
   function syncDoc(){ $('#fFilesRow').hidden = !segVal('fDoc') && !formFiles.length; $('#fFiles').innerHTML=fileLinks(formFiles, 'data-frm');
     $('#fUpBtn').classList.toggle('busy', upBusy); $('#fUpBtn').firstChild.textContent = upBusy ? '올리는 중…' : formFiles.length ? '증빙 서류 더 올리기' : '증빙 서류 올리기'; $('#fUp').disabled=upBusy; }
-  $('#fUp').addEventListener('change', async e=>{ const fl=[...e.target.files]; e.target.value=''; if(!fl.length || upBusy) return;
+  $('#fUp').addEventListener('change', e=>{ const fl=[...e.target.files]; e.target.value=''; formUp(fl); });
+  async function formUp(fl){ if(!fl.length || upBusy) return;
     upBusy=true; syncDoc(); const got=await upFiles(fl, {name:$('#fName').value.trim(), date:$('#fDate').value}); upBusy=false;
     if(got.length){ formFiles.push(...got); if(!segVal('fDoc') || segVal('fDoc')==='받을 예정') setSeg('fDoc','받음'); toast(`${got.length}개 올렸습니다. ${editId?'「고친 내용 저장」':'「취소 요청 보내기」'}를 누르면 요청에 함께 저장됩니다.`, 3400); }
-    syncDoc(); });
+    syncDoc(); }
+  // 끌어다 놓기 (2026-12-18 운영팀): 「증빙 서류 파일」 줄 · 요청 목록의 「증빙 올리기」 칸에 파일을 놓으면 단추로 고른 것과 같이 올림 (파일만 · 글자는 무시)
+  //  놓을 곳은 .cx-dz.over 로 강조 · 그 밖의 곳에 파일을 놓아도 브라우저가 파일을 열지 않게 막음
+  const hasFiles = e => [...(e.dataTransfer?.types||[])].includes('Files');
+  const dzOf = e => { const t=e.target.closest ? e.target : e.target.parentElement; if(!t) return null;
+    const td=t.closest('#list td.c-doc'); return t.closest('#fFilesRow:not([hidden])') || (td && td.querySelector('[data-cxup]') ? td : null); };
+  let dzOn=null; const dzSet = el => { if(dzOn===el) return; dzOn?.classList.remove('over'); dzOn=el; el?.classList.add('over'); };
+  document.addEventListener('dragover', e=>{ if(!hasFiles(e)) return; e.preventDefault(); const dz=dzOf(e); e.dataTransfer.dropEffect = dz && !(dz.id==='fFilesRow' ? upBusy : cardUp) ? 'copy' : 'none'; dzSet(dz||null); });
+  document.addEventListener('dragleave', e=>{ if(!e.relatedTarget || !document.documentElement.contains(e.relatedTarget)) dzSet(null); });
+  document.addEventListener('drop', e=>{ if(!hasFiles(e)) return; e.preventDefault(); const dz=dzOf(e); dzSet(null); const fl=[...e.dataTransfer.files]; if(!dz || !fl.length) return;
+    if(dz.id==='fFilesRow') formUp(fl); else if(!cardUp) listUp(dz.querySelector('[data-cxup]').dataset.cxup, fl); });
   $('#fFiles').addEventListener('click', e=>{ const b=e.target.closest('[data-frm]'); if(!b) return; formFiles.splice(+b.dataset.frm, 1); syncDoc(); });
 
   // ---------- 전산 예약 붙여넣기 (2026-11-21): 방문일 · 예약자 이름 · 연락처 · 예약 사이트(홈페이지) · 예약 인원 · 상품 · 금액 저절로 ----------
@@ -432,11 +443,12 @@
     const ok=await change(list=>list.map(x=>x.id===id ? {...x, owner:v} : x), v ? `담당자를 ${v} 님으로 정했습니다.` : '담당자를 비웠습니다 → 첫 화면 공통 업무');
     const row=reqs.find(x=>x.id===id); if(ok && row){ try{ await syncTask(row, wantOf(v)); }catch(er){ toast('담당자에게 보내지 못했습니다: '+(er.code||er.message), 4200); } }
     render(); });
-  $('#list').addEventListener('change', async e=>{ const id=e.target.dataset && e.target.dataset.cxup; if(!id) return;
-    const fl=[...e.target.files]; e.target.value=''; const r=reqs.find(x=>x.id===id); if(!r || !fl.length || cardUp) return;
+  $('#list').addEventListener('change', e=>{ const id=e.target.dataset && e.target.dataset.cxup; if(!id) return;
+    const fl=[...e.target.files]; e.target.value=''; listUp(id, fl); });
+  async function listUp(id, fl){ const r=reqs.find(x=>x.id===id); if(!r || !fl.length || cardUp) return;
     cardUp=id; render(); const got=await upFiles(fl, r); cardUp=null;
     if(!got.length){ render(); return; }
-    if(!await change(list=>list.map(x=>x.id===id ? {...x, files:[...(x.files||[]), ...got], doc:'받음'} : x), `「${r.name||r.no}」 요청에 증빙 서류 ${got.length}개를 올렸습니다.`)) render(); });
+    if(!await change(list=>list.map(x=>x.id===id ? {...x, files:[...(x.files||[]), ...got], doc:'받음'} : x), `「${r.name||r.no}」 요청에 증빙 서류 ${got.length}개를 올렸습니다.`)) render(); }
 
   // ---------- 예전 엑셀 불러오기 (줄을 더함 · 같은 예약 번호 + 이름은 건너뜀) ----------
   const toYmd = v => { if(v==null || v==='') return ''; if(typeof v==='number'){ const p=XLSX.SSF.parse_date_code(v); return p ? `${p.y}-${String(p.m).padStart(2,'0')}-${String(p.d).padStart(2,'0')}` : String(v); }
