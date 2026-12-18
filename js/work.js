@@ -99,19 +99,22 @@
   //  이름표를 눌러 근무 · 휴가 · 출장을 넣고 고치는 사람 (2026-12-17 운영팀 「근태 관리자가 아닌 사람은 본인만 · 근태 관리자는 자신이 속한 팀만 · 1열 주간 캘린더도 동일」): 본인 · 관리자(직책) · 이 근무표의 근태 관리자 중 그 사람과 같은 팀에 든 사람
   const sameTm = n => { const M=opsTeamsOf(teamH, me); return opsTeamsOf(teamH, n).some(t=>M.includes(t)); };
   const canMan = n => !!me && (n===me || SY_TEAM.admin() || (wmOk() && sameTm(n)));
-  const myT = n => { if(memOff(n)) return false; if(!mineOn()) return true; if(n===me) return true; const M=opsTeamsOf(teamH, me); return opsTeamsOf(teamH, n).some(t=>M.includes(t)); };
+  //  멤버관리에 있는 사람만 (2026-12-18 운영팀 「멤버관리에 있는 사람만 넣어지도록」 · 12-17 의 「지난 날은 남김」을 바꿈): 멤버 목록(memNames · 지워진 줄 빼고 · 앞뒤 빈칸 없앤 이름)에 없는 사람은
+  //   근무일정표(1열 · 2열 · 휴대폰 · 이웃 달 칸) · 월별 근태 관리(화면 · 엑셀) 어디에서도, 지난 날 · 지난 달도 보이지 않음 — 판단은 이 한 줄(gone)
+  //   저장된 근무표 · 근태 줄은 고치지 않음(보이는 것만 거름 · 저장은 늘 저장된 줄을 사람마다 고침 → 숨긴 사람 자료는 그대로 · 멤버를 다시 넣으면 다시 보임) · 멤버 목록을 아직 못 받았거나 못 받으면(빈 목록) 거르지 않음
+  const gone = n => memNames.length>0 && !!n && !memNames.includes(String(n).trim());
+  const myT = n => { if(gone(n) || memOff(n)) return false; if(!mineOn()) return true; if(n===me) return true; const M=opsTeamsOf(teamH, me); return opsTeamsOf(teamH, n).some(t=>M.includes(t)); };
   //  멤버관리와 맞추기 (2026-12-17 운영팀 「멤버관리에서 없앤 사람들이 아직 근무 일정표에 남아있어」): 근무표는 그 달 근무자 · 칸의 이름표를 그 달 줄(W.staff · W.cells)에 따로 적어 두므로
-    //  멤버관리에서 빼도 그 줄은 그대로였음 → 그리기 때 멤버 목록(memNames · 화면을 열 때 · 다시 받을 때 새로 받음)에 없는 사람은 오늘 · 앞날에서 보이지 않음 — 지난 날은 그대로(근무 기록 · 월별 근태 관리 · 엑셀)
+    //  멤버관리에서 빼도 그 줄은 그대로였음 → 그리기 때 멤버 목록(memNames · 화면을 열 때 · 다시 받을 때 새로 받음)에 없는 사람은 보이지 않음(2026-12-18 부터 지난 날도 — 위 gone)
     //   저장된 근무표는 고치지 않음(보이는 것만 거름 · 멤버를 다시 넣으면 다시 보임) · 멤버 목록을 못 받았으면(빈 목록) 거르지 않음
     //   멤버관리에서 새로 넣은 사람(근무 기본에 구분이 있고 · 「근무표에 넣지 않음」 · 설정에서 뺀 사람 · 이 달에 × 로 뺀 사람이 아님)은 오늘 · 앞날의 휴무 줄 · 고르기 목록에 보임 → 끌어서 넣으면 그 달 근무자가 됨
-  const gone = n => memNames.length>0 && !memNames.includes(n);
   const fut = d => !!d && d>=today;
   const goneAny = () => ((W && W.staff)||[]).some(gone) || Object.values((W && W.cells)||{}).some(C=>Object.values(C||{}).some(L=>(L||[]).some(x=>x && x.s && gone(x.s))));
   const newcomers = () => { if(!W || !memNames.length) return []; const S=new Set(W.staff||[]), out=new Set([...(cfg.out||[]), ...(W.ruleOut||[])]);
     return memNames.filter(n=>!S.has(n) && !out.has(n) && !SY_TEAM.isAdmin(teamH, n) && !memOff(n) && !!opsWmPos(WM(), teamH, n)); };
-  const staffOn = d => { const L=((W && W.staff)||[]); return fut(d) ? [...L.filter(n=>!gone(n)), ...newcomers()] : L; };
-  const cellsOf = d => { const C=(W && W.cells && W.cells[d]) || {}, g=fut(d) && goneAny(); if(!LVA.length && !mineOn() && !anyOff() && !g) return C;
-    const o={}; for(const k in C) o[k]=(C[k]||[]).filter(x=>!(x && x.s && (fullLv(x.s, d) || !myT(x.s) || (g && gone(x.s))))); return o; };
+  const staffOn = d => { const L=((W && W.staff)||[]); return fut(d) ? [...L.filter(n=>!gone(n)), ...newcomers()] : L.filter(n=>!gone(n)); };
+  const cellsOf = d => { const C=(W && W.cells && W.cells[d]) || {}, g=goneAny(); if(!LVA.length && !mineOn() && !anyOff() && !g) return C;
+    const o={}; for(const k in C) o[k]=(C[k]||[]).filter(x=>!(x && x.s && (fullLv(x.s, d) || !myT(x.s)))); return o; };
   //  근무 기간 (2026-12-04 운영팀 「몇일 이후로는 그 사람을 빼거나 몇일 이후로는 추가」): 그 달 규칙 rules[이름].d1 · d2 = 근무표에 드는 첫날 · 끝날 (비면 처음 · 끝까지) — 기간 밖의 날은 휴무 줄에도 안 보임
   const spanIn = (r, d) => !r || ((!r.d1 || d>=r.d1) && (!r.d2 || d<=r.d2));
   const spanOn = (n, d) => spanIn(((W && W.rules)||{})[n], d);
@@ -124,7 +127,7 @@
     for(const d in cs){ if(d.slice(0,7)!==ym) continue; const C=cs[d]||{}; for(const k in C) if((C[k]||[]).some(x=>x && x.s && myT(x.s))) use.add(k); }
     const byName = id => { if(!id || ok(id)) return id||''; const nm=(posList().find(p=>p.id===id)||{}).name; return (P.find(p=>p.name===nm)||{}).id || ''; };
     const nowM = ym>=today.slice(0,7);   // 이번 달 · 앞 달은 멤버관리에서 뺀 사람을 빼고 새 사람을 더해 봄 (2026-12-17)
-    (nowM ? staffOn(today>`${ym}-01` ? today : `${ym}-01`) : ((W && W.staff)||[])).filter(myT).forEach(n=>{ const r=((W && W.rules)||{})[n];
+    (nowM ? staffOn(today>`${ym}-01` ? today : `${ym}-01`) : staffOn(`${ym}-01`)).filter(myT).forEach(n=>{ const r=((W && W.rules)||{})[n];
       if(r){ Object.values(byOf(r, ok)).forEach(v=>v && use.add(v)); if(ok(r.pos)) use.add(r.pos); }
       const v=byName(opsWmPos(WM(), teamH, n)); if(v) use.add(v); });
     const V=P.map((p, i)=>({p, i})).filter(x=>use.has(x.p.id)); return V.length ? V : P.map((p, i)=>({p, i})); }
@@ -353,11 +356,11 @@
   function sumTot(L){ const c=k=>L.filter(x=>x.k===k).length, lvd=L.reduce((s, x)=>s+(x.k==='lv' ? 1 : x.lv && OPS_LV_HALF.includes(x.lv) ? (x.lv==='반반차' ? .25 : .5) : 0), 0);
     return {sched:L.filter(x=>x.sched).length, came:L.filter(x=>['ok','late','half','hw','etc'].includes(x.k) && x.in).length, late:c('late'), miss:c('miss')+c('abs'), abs:c('abs'),   /* 「기록 없음」 칸 = 기록 없음 + 결근 (예전 「출근 안 함」 을 여기서 셌던 것과 같게) */ hw:c('hw'), lv:lvd,
       ot:L.filter(x=>x.ot && x.ot.st==='승인').length, otq:L.filter(x=>x.ot && x.ot.st==='신청').length}; }
-  //  그 달 표 자료 — 사람은 그 달 근무표의 근무자(「근무표에 넣지 않음」 · 「내 팀만」 은 화면과 같게 뺌) · 팀 순서대로 묶음(여러 팀이면 첫 팀) · 팀 없는 사람은 맨 뒤
+  //  그 달 표 자료 — 사람은 그 달 근무표의 근무자(멤버관리에 없는 사람(gone · 2026-12-18 · 지난 달도) · 「근무표에 넣지 않음」 · 「내 팀만」 은 화면과 같게 뺌) · 팀 순서대로 묶음(여러 팀이면 첫 팀) · 팀 없는 사람은 맨 뒤
   //  팀 하나씩 (2026-12-17 운영팀 「근무집계에서는 자신이 속한 팀만 보고 수정 · 팀 단위로」): 고를 수 있는 팀 = 내가 속한 팀(관리자 직책은 모든 팀) 가운데 그 달 근무자가 있는 팀 · 여러 팀에 든 사람은 그 팀마다 보임
   const sumTeamsOf = staff => { const T=TEAMS(), mine=myTeams(), all=SY_TEAM.admin(), has=id=>staff.some(n=>id ? opsTeamsOf(teamH, n).includes(id) : !opsTeamsOf(teamH, n).length);
     return [...T.filter(t=>(all || mine.includes(t.id)) && has(t.id)), ...(all && has('') ? [{id:'', name:'팀 없음'}] : [])]; };
-  function sumData(v){ const X=sumCtx(v), days=monthDays(v), staff=((X.Wv && X.Wv.staff)||[]).filter(n=>!memOff(n)), TT=sumTeamsOf(staff);
+  function sumData(v){ const X=sumCtx(v), days=monthDays(v), staff=((X.Wv && X.Wv.staff)||[]).filter(n=>!gone(n) && !memOff(n)), TT=sumTeamsOf(staff);
     if(!TT.some(t=>t.id===sumTeam)) sumTeam=(TT.find(t=>t.id===team) || TT[0] || {id:''}).id;
     const t=TT.find(x=>x.id===sumTeam), rows=!t ? [] : staff.filter(n=>t.id ? opsTeamsOf(teamH, n).includes(t.id) : !opsTeamsOf(teamH, n).length).map(n=>{ const cells=days.map(d=>sumDay(n, d, X)); return {n, cells, tot:sumTot(cells)}; });
     return {v, days, X, teams:TT, groups:t && rows.length ? [{id:t.id, name:t.name, rows}] : []}; }
@@ -385,7 +388,7 @@
       + `</tbody></table></div>`; }
   //  추가 근무 신청 — 그 달 · 내가 속한 팀 것만 · 「신청 중」 / 「모두」 · 골라서 한꺼번에 승인 · 반려
   function otList(v){ const A=attMonth(v), L=[];
-    Object.keys(A).forEach(n=>{ if(!otSee(n)) return; Object.entries(A[n]||{}).forEach(([d, r])=>{ if(r && r.ot && d.slice(0,7)===v) L.push({n, d, ot:r.ot, E:effOf(n, d)}); }); });
+    Object.keys(A).forEach(n=>{ if(!otSee(n) || gone(n)) return;   /* 멤버관리에 없는 사람은 빼고 (2026-12-18) */ Object.entries(A[n]||{}).forEach(([d, r])=>{ if(r && r.ot && d.slice(0,7)===v) L.push({n, d, ot:r.ot, E:effOf(n, d)}); }); });
     return L.sort((a, b)=>a.d.localeCompare(b.d) || show(a.n).localeCompare(show(b.n), 'ko')); }
   const otKey = x => x.n+'|'+x.d;
   function sumOtHTML(v){ const all=otList(v), L=all.filter(x=>sumOtAll || x.ot.st==='신청'), canAny=L.some(x=>x.ot.st==='신청' && otCan(x.n));
@@ -406,7 +409,7 @@
   function sumPaint(){ const v=sumYm||ym, M=$('#sumModal'); if(M.hidden) return;
     $('#sumYm').textContent=ymLab(v);
     const tabs=$('#sumTabs'); tabs.hidden=!sumOk(); if(!sumOk()) sumTab='ot';
-    { const ts=$('#sumTeamSel'), X=sumW(v), TT=sumTeamsOf(((X && X.staff)||[]).filter(n=>!memOff(n))); if(!TT.some(t=>t.id===sumTeam)) sumTeam=(TT.find(t=>t.id===team) || TT[0] || {id:''}).id;
+    { const ts=$('#sumTeamSel'), X=sumW(v), TT=sumTeamsOf(((X && X.staff)||[]).filter(n=>!gone(n) && !memOff(n))); if(!TT.some(t=>t.id===sumTeam)) sumTeam=(TT.find(t=>t.id===team) || TT[0] || {id:''}).id;
       ts.innerHTML=TT.map(t=>`<option value="${esc(t.id)}"${t.id===sumTeam ? ' selected' : ''}>${esc(t.name)}</option>`).join(''); ts.hidden = sumTab!=='grid' || !TT.length; }
     tabs.querySelectorAll('[data-astab]').forEach(b=>{ const on=b.dataset.astab===sumTab; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     { const q=otList(v).filter(x=>x.ot.st==='신청').length; $('#sumOtN').textContent = q ? q : ''; }
@@ -1106,14 +1109,13 @@
   $('#ruleTbl').addEventListener('click', e=>{ const s=e.target.closest('[data-rspan]'); if(s){ spanOpen(+s.dataset.rspan); return; }
     const k=e.target.closest('[data-rback]'); if(k){ const [r]=rout.splice(+k.dataset.rback, 1); if(r){ rrows.push(r); rsort(rrows); } ruleDraw(); return; }
     const b=e.target.closest('[data-rx]'); if(!b) return; const [r]=rrows.splice(+b.dataset.rx, 1); if(r){ rout.push(r); rsort(rout); } ruleDraw(); });   // × = 뺀 사람 줄로(지우지 않음)
-  //  근무자 더하기: 멤버가 아니면 멤버관리에 이름만 만듦 (임시 사번 NEW-… · js/group/05-item-rows.js newMemberAsk 와 같음) → 첫 화면 공통 업무 「사번 입력」
-  async function ensureMember(name){ if(memNames.includes(name)) return true;
-    const emp='NEW-'+Math.random().toString(36).slice(2,8).toUpperCase(), j=await SY.call({action:'memberAdd', list:[{name, emp}], by:me});
-    if(!j || !j.added) return false; try{ if(SY.live.mem) SY.live.mem(); }catch(_){} memNames=[...new Set([...memNames, name])].sort((a,b)=>a.localeCompare(b,'ko')); paintMemList(); toast(`「${name}」 님을 멤버로 만들었습니다 (사번은 멤버관리에서)`); return true; }
+  //  근무자 더하기: 멤버관리에 있는 사람만 (2026-12-18 운영팀 「멤버관리에 있는 사람만 넣어지도록」 — 예전에는 멤버가 아니면 멤버관리에 이름만 만들었음(임시 사번 NEW-…))
+  //   멤버 목록을 아직 못 받았으면 한 번 더 받아 보고 · 그래도 없으면 넣지 않음
   async function addName(inp, has, errId){ const name=inp.value.trim().replace(/\s+/g,' '); if(!name) return null;
     if(has(name)){ showErr(errId, '이미 있는 근무자입니다.'); return null; }
-    try{ if(!(await ensureMember(name))){ showErr(errId, '멤버를 만들지 못했습니다. 다시 눌러 주세요.'); return null; } }
-    catch(e){ showErr(errId, errMsg(e)); return null; }
+    if(!memNames.includes(name)) await memPull(true);
+    if(!memNames.length){ showErr(errId, '멤버 목록을 받지 못했습니다. 다시 눌러 주세요.'); return null; }
+    if(!memNames.includes(name)){ showErr(errId, '멤버관리에 없는 사람입니다. 멤버관리에서 먼저 넣어 주세요.'); return null; }
     inp.value=''; showErr(errId, ''); return name; }
   $('#ruleAddBtn').onclick = async () => { const b=$('#ruleAddBtn'); b.disabled=true;
     try{ const nm=$('#ruleAdd').value.trim().replace(/\s+/g,' '), oi=rout.findIndex(r=>r.name===nm);

@@ -163,14 +163,13 @@
   $('#ruleTbl').addEventListener('click', e=>{ const s=e.target.closest('[data-rspan]'); if(s){ spanOpen(+s.dataset.rspan); return; }
     const k=e.target.closest('[data-rback]'); if(k){ const [r]=rout.splice(+k.dataset.rback, 1); if(r){ rrows.push(r); rsort(rrows); } ruleDraw(); return; }
     const b=e.target.closest('[data-rx]'); if(!b) return; const [r]=rrows.splice(+b.dataset.rx, 1); if(r){ rout.push(r); rsort(rout); } ruleDraw(); });   // × = 뺀 사람 줄로(지우지 않음)
-  //  근무자 더하기: 멤버가 아니면 멤버관리에 이름만 만듦 (임시 사번 NEW-… · js/group/05-item-rows.js newMemberAsk 와 같음) → 첫 화면 공통 업무 「사번 입력」
-  async function ensureMember(name){ if(memNames.includes(name)) return true;
-    const emp='NEW-'+Math.random().toString(36).slice(2,8).toUpperCase(), j=await SY.call({action:'memberAdd', list:[{name, emp}], by:me});
-    if(!j || !j.added) return false; try{ if(SY.live.mem) SY.live.mem(); }catch(_){} memNames=[...new Set([...memNames, name])].sort((a,b)=>a.localeCompare(b,'ko')); paintMemList(); toast(`「${name}」 님을 멤버로 만들었습니다 (사번은 멤버관리에서)`); return true; }
+  //  근무자 더하기: 멤버관리에 있는 사람만 (2026-12-18 운영팀 「멤버관리에 있는 사람만 넣어지도록」 — 예전에는 멤버가 아니면 멤버관리에 이름만 만들었음(임시 사번 NEW-…))
+  //   멤버 목록을 아직 못 받았으면 한 번 더 받아 보고 · 그래도 없으면 넣지 않음
   async function addName(inp, has, errId){ const name=inp.value.trim().replace(/\s+/g,' '); if(!name) return null;
     if(has(name)){ showErr(errId, '이미 있는 근무자입니다.'); return null; }
-    try{ if(!(await ensureMember(name))){ showErr(errId, '멤버를 만들지 못했습니다. 다시 눌러 주세요.'); return null; } }
-    catch(e){ showErr(errId, errMsg(e)); return null; }
+    if(!memNames.includes(name)) await memPull(true);
+    if(!memNames.length){ showErr(errId, '멤버 목록을 받지 못했습니다. 다시 눌러 주세요.'); return null; }
+    if(!memNames.includes(name)){ showErr(errId, '멤버관리에 없는 사람입니다. 멤버관리에서 먼저 넣어 주세요.'); return null; }
     inp.value=''; showErr(errId, ''); return name; }
   $('#ruleAddBtn').onclick = async () => { const b=$('#ruleAddBtn'); b.disabled=true;
     try{ const nm=$('#ruleAdd').value.trim().replace(/\s+/g,' '), oi=rout.findIndex(r=>r.name===nm);
