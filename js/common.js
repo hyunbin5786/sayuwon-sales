@@ -887,8 +887,8 @@ const SY_AUTO = (function(){
       cm:{title:'협업 여행사 집계기록 넣기', text:'방문기록 엑셀을 넣어 여행사별 집계', when:'집계 기간(반기 · 분기)이 끝났는데 그 기간 기록이 없으면', href:'agency.html'}},
     {id:'agyear', end:'체크 · 배정 · 다음 해 1월 31일이 지나면', again:'2달 전을 끝내도 1달 전이 되면 새 줄로', cat:'운영', kind:'common', name:'협업 여행사 점검 (협업 만료)', where:'협업 여행사', when:'협업 끝(12월 31일) 몇 달 전 · 여행사마다', due:'만료 n달 전', who:'모두 · 담당자가 있으면 그 사람 나의 할일', go:{label:'협업 여행사 › 알림', href:'agency.html#sy-alerts'}, wf:{from:'협업 여행사', act:'12/31 두 달 전', to:'common', row:'협업 여행사 점검 · ○○'},
       cm:{title:'협업 여행사 점검', text:'', when:'협업 끝(그 해 12월 31일) 몇 달 전 · 명단의 여행사마다 (담당자가 있으면 그 사람에게 · 공통 업무에서 배정하면 그 사람이 담당자로)', months:'2, 1', href:'agency.html', noText:1}},
-    {id:'gapply', end:'그 단체 예약에 영업 담당을 정해 저장 · 그 예약을 삭제 · 체크', again:'없음', cat:'단체예약', kind:'common', name:'고객 단체예약 신청', where:'고객 단체예약 신청', when:'고객이 단체예약 신청서를 보내면 · 단체 예약(예약상담)이 저절로 만들어지고 영업 담당이 정해지기 전까지', due:'신청한 날', who:'모두 (첫 화면 「고객 요청사안」)', go:{label:CM, href:CMGO}, wf:{from:'고객 휴대폰 · PC', act:'단체예약 신청서 보냄', to:'common', row:'고객 단체예약 신청 · 단체명'},
-      cm:{title:'단체예약 신청', text:'예약 상담을 열어 영업 담당 정하기', when:'고객이 단체예약 신청서를 보내 예약 상담이 만들어지고 아직 영업 담당이 없는 동안 (생성일 = 신청한 날 · 그 예약에 영업 담당을 정해 저장하거나 삭제 · 체크하면 빠짐)', href:'group.html'}},
+    {id:'gapply', end:'고객 요청 사안에서 체크(완료) · 그 예약을 삭제 (영업 담당은 그 줄에서 고름 · 정해도 체크할 때까지 남음)', again:'없음', cat:'단체예약', kind:'common', name:'고객 단체예약 신청', where:'고객 단체예약 신청', when:'고객이 단체예약 신청서를 보내면 · 단체 예약(예약상담)이 저절로 만들어지고 영업 담당이 정해지기 전까지', due:'신청한 날', who:'모두 (첫 화면 「고객 요청사안」)', go:{label:CM, href:CMGO}, wf:{from:'고객 휴대폰 · PC', act:'단체예약 신청서 보냄', to:'common', row:'고객 단체예약 신청 · 단체명'},
+      cm:{title:'단체예약 신청', text:'예약 상담을 열어 영업 담당 정하기', when:'고객이 단체예약 신청서를 보내 예약 상담이 만들어지면 (생성일 = 신청한 날 · 영업 담당은 고객 요청 사안 줄에서 고름 · 그 예약을 삭제하거나 체크하면 빠짐)', href:'group.html'}},
     {id:'lost', end:'반환 · 폐기 · 처리완료로 바꾸거나 삭제 · 체크', again:'상태를 「찾는 중」으로 되돌리면 다시 (체크로 없앤 것은 안 옴)', cat:'운영', kind:'common', name:'분실물 신고', where:'분실물', when:'분실물 신고가 접수되고 「찾는 중」인 동안', due:'접수한 날', who:'모두 · 「관리」에서 담당을 정하면 그 사람 나의 할일', go:{label:CM, href:CMGO}, wf:{from:'분실물', act:'분실 신고 접수', to:'common', row:'분실물 신고 · 우산'},
       cm:{title:'분실물 신고', text:'찾아보고 신고자에게 안내', when:'분실물 신고가 새로 접수되고 「찾는 중」인 동안 (생성일 = 접수일 · 분실물 찾기에서 「처리완료」로 바꾸거나 체크해 없애면 빠짐)', href:'lost.html'}},
     {id:'acc', end:'그 사고를 열어 저장(담당 정해짐) · 처리 완료 · 삭제 · 체크', again:'담당이 다시 비면 다시', cat:'운영', kind:'common', name:'사고 접수 (담당자 없음)', where:'사고현황 접수', when:'로그인 없이(휴대폰) 사고가 접수되고 아직 담당자가 없는 동안', due:'접수한 날', who:'모두 · 「관리」에서 담당을 정하면 그 사람 나의 할일', go:{label:CM, href:CMGO}, wf:{from:'휴대폰 사고 접수', act:'담당자 없이 접수', to:'common', row:'사고 접수 · 장소'},
@@ -1755,7 +1755,7 @@ const SY_GOPT = (function(){
   }
   return Object.freeze({ PAYS, VTYPES, PROGS, HAEORUM_WE, PROG_KNOWN, extraProgs });
 })();
-// ▣ js/common/15-req-owner.js — 고객 요청 사안(견적 요청 · 분실물 신고 · 예약 취소 요청)의 담당은 한 곳에서 읽음 (SY_REQ · 2026-12-18)
+// ▣ js/common/15-req-owner.js — 고객 요청 사안(견적 요청 · 분실물 신고 · 예약 취소 요청 · 단체예약 신청 …)의 담당은 한 곳에서 읽음 (SY_REQ · 2026-12-18)
 // 2026-12-18 운영팀 「다른 곳에서 담당을 바꾸면 여기서도 바뀌어 보이고 · 여기서 바꾸면 다른 곳에서도 바뀌는 · 상호적으로 다 바뀌는 구성」:
 //  담당의 진짜 자리 = 그 요청을 가리키는 개인 업무 줄 하나(통화 구분 「개인업무」 · d.cm = {id:'quote'|'lost'|'cancel', keys:[요청 열쇠]}) — 담당 = 그 줄의 d.owners
 //  쓰는 곳: 첫 화면 「고객 요청 사안」 · 「개인업무」 창 · 공통 업무 배정(js/commonmgr.js) · 예약 취소 요청 화면 담당 열(js/cancel.js syncTask 가 같은 줄을 만듦 · ownerOf 가 이 줄을 먼저 읽음)
@@ -1767,8 +1767,26 @@ var SY_REQ = (() => {
   const task = (items, cm, keys) => { const K=[].concat(keys||[]).map(String); if(!K.length) return null;
     for(const x of (items||[])){ if(!x || x.deleted || x.callType!=='개인업무') continue; const j=parse(x), d=j && j.d; if(d && d.cm && d.cm.id===cm && (d.cm.keys||[]).some(k=>K.includes(String(k)))) return {it:x, j, d}; }
     return null; };
-  const owners = (items, cm, keys, fallback) => { const t=task(items, cm, keys); return t ? SY.ownersOf(t.d, t.it) : SY.names(fallback||''); };
-  return Object.freeze({task, owners});
+  // 담당이 다른 기록에 있는 종류 (2026-12-18 운영팀 「고객 요청 사안에 입력되는 모든 거는 다 담당자를 거기에서 지정」): 알림 id → {opts(담당 고르기 단추에 더할 것), owners(items, keys), set(items, keys, 고른 이름들) → Promise}
+  //  여기 없는 종류는 모두 위 개인 업무 줄이 담당(첫 화면 reqWho · 고르면 공통 업무 배정 창 → 개인 업무) — 새 종류가 보드에 더해져도 담당 고르기가 저절로 붙음
+  //  gapply 고객 단체예약 신청 = 신청서가 가리키는 단체 예약(history.gid)의 영업 담당(한 명 · group.html 목록 상태 수정 · 담당 없는 예약 창과 같은 칸 owner) — 고르면 그 예약의 영업 담당이 바뀌어 단체 추후 과업이 그 사람의 나의 할일로
+  const grpOf = (items, keys) => { const K=[].concat(keys||[]).map(String), a=(items||[]).find(x=>x && !x.deleted && K.includes(String(x.id))), j=a && parse(a), gid=j && j.gid;
+    return gid ? (items||[]).find(x=>x && x.id===gid && !x.deleted) || null : null; };
+  const grpPut = async (g, to) => { const me=(SY.user()||{}).name||'', at=new Date().toISOString(), was=SY.taskOwn(g)||'';
+    const build = r => { let j; try{ j=JSON.parse(r.history||'null'); }catch(_){ j=null; } const line={t:at, by:me, what:`[담당 지정] 영업 담당 ${was||'없음'} → ${to} (고객 요청 사안)`};
+      const hist = Array.isArray(j) ? [...j, line] : {...(j||{}), h:[...((j && j.h)||[]), line]};
+      return {...r, owner:to, history:JSON.stringify(hist), saved:at}; };
+    let item=build(g), res=await SY.call({action:'put', item, base:String(g.updated||'')});
+    if(res && res.conflict==='changed' && res.item){ item=build(res.item); res=await SY.call({action:'put', item, base:String(res.item.updated||'')}); }   // 그사이 단체 화면에서 고친 것이 있으면 그 최신 기록 위에 한 번 더
+    if(res && res.conflict) throw new Error('그사이 이 예약이 고쳐졌습니다. 다시 골라 주세요');
+    item={...item, updated:(res && res.updated)||item.updated}; if(SY.live && SY.live.post) SY.live.post({t:'put', item}); return item; };
+  const VIA = {
+    gapply: { opts:{one:1, need:1, team:'group.html', def:'담당 없음'}, what:'영업 담당',
+      owners: (items, keys) => { const g=grpOf(items, keys), o=g && SY.taskOwn(g); return o ? [o] : []; },
+      set: async (items, keys, to) => { const g=grpOf(items, keys); if(!g) throw new Error('신청으로 만든 단체 예약을 찾지 못했습니다'); if(!to[0]) throw new Error('영업 담당은 비울 수 없습니다'); return grpPut(g, to[0]); } } };
+  const via = cm => VIA[cm] || null;
+  const owners = (items, cm, keys, fallback) => { const v=via(cm); if(v) return v.owners(items, keys); const t=task(items, cm, keys); return t ? SY.ownersOf(t.d, t.it) : SY.names(fallback||''); };
+  return Object.freeze({task, owners, via});
 })();
 // ▣ js/common/16-apply-items.js — 고객 단체예약 신청(apply.html)의 「원하는 품목」 목록 한 곳(SY_APPLY): 품목 관리 → 고객에게 보일 줄 · 단체 화면 「신청서 관리」(보일지)가 같이 씀 (2026-12-18)
 // ===== 고객 신청 품목 목록 (2026-12-18 운영팀 「원하는 품목에 들어가는 상품이 무엇인지 · 가격을 다 관리 · 품목관리에 있는 모든 것을 고객에게 보일 필요는 없다」) =====
