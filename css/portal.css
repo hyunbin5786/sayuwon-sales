@@ -592,3 +592,28 @@ main:has(> #memberView:not([hidden])){max-width:1760px}
 @media (max-width:760px){ .cm-panel.mh-panel{max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px)} }
 @media (max-width:700px){ .mh-r{flex-wrap:wrap} .mh-m{flex:1 1 100%} .mh-c{flex:1;margin-left:0} .mh-c > *{flex:1} .mh-btns{flex-wrap:wrap} .mh-btns > .btn{flex:1 1 100%} .mh-bulk{flex:1 1 100%} .mh-bulk > *{flex:1} }
 .mh-c .mh-ch.on::before{content:"변경 → "}
+/* 「공통 업무」 옆 「개인업무」 단추 · 창 (2026-12-18 · js/portal/06-team-work.js): 팀장 · 관리자만 단추가 보임 · 흰 단추(주된 단추 아님) · 높이는 「관리」와 같음 */
+.cm-btn.pw-btn{background:var(--white);color:var(--pine)}
+.dcol-h .pw-btn + .cm-btn{margin-left:0}
+.pw-set{--set-w:1080px;--set-h:760px}
+.pw-set .sy-setnav > [data-setgo]{display:flex;align-items:center;gap:6px}
+.pw-nb{margin-left:auto;min-width:22px;text-align:center;font-size:var(--fs-11-5);font-weight:700;color:var(--muted);background:var(--card-2);border-radius:var(--r-pill);padding:0 6px}
+.pw-set .pw-nb.late{color:var(--white);background:var(--red)}
+.pw-set .late{color:var(--red)}
+.pw-st{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:4px 0 14px}
+.pw-s{text-align:center;font-size:var(--fs-12);color:var(--muted);background:var(--card-2);border-radius:var(--r-8);padding:8px 0}
+.pw-s b{display:block;font-size:var(--fs-20);color:var(--ink)}
+.pw-s.late{background:var(--red-soft)}
+.pw-s.late b{color:var(--red)}
+.pw-navtop{padding:0 0 8px}
+.pw-navtop .sy-sel{width:100%}
+.pw-tone{font-weight:700;color:var(--pine);font-size:var(--fs-13);padding:4px 2px}
+.pw-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--gray-92)}
+.pw-list li{border-bottom:1px solid var(--gray-92)}
+.pw-r{display:block;padding:8px 6px;text-decoration:none;color:var(--ink)}
+a.pw-r:hover{background:var(--pine-soft)}
+.pw-rh{display:flex;align-items:center;gap:6px;margin-bottom:2px}
+.pw-rh b{font-size:var(--fs-14);overflow-wrap:anywhere}
+.pw-k{flex:none;font-size:var(--fs-11);padding:0 7px;border-radius:var(--r-pill);background:var(--gray-92);color:var(--muted);white-space:nowrap}
+.pw-t{display:block;font-size:var(--fs-12-5);color:var(--muted);padding-left:2px}
+@media (max-width:700px){ .pw-st{grid-template-columns:repeat(2,minmax(0,1fr))} .pw-navtop{padding:0 0 6px;width:100%} }
