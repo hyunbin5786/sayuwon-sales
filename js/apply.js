@@ -25,9 +25,9 @@
   let CAT = null, ITEMS = [];
   const build = d => SY_APPLY.build(d);
   // 묶음마다 보일 줄: {key, name, type, unit, time, price, sprice, src, menus?} — type: vw 관람 · pk 관람+식사 · mb 관람+몽몽마방 · pe 프로그램(개별) · pt 프로그램(시간) · gd 굿즈
-  //  관람은 한 줄 「관람」 (2026-12-18 운영팀 「관람은 하나로 통일 · 2개 나눌 필요 없어」) — 그날 첫 관람권(9~18시)을 쓰고 직원에게는 원래 이름(oname)으로 보냄
+  //  관람은 한 줄 「관람」 (2026-12-18 운영팀 「관람은 하나로 통일 · 2개 나눌 필요 없어」) — 그날 첫 관람권(9~18시)을 쓰고 직원에게는 원래 이름(oname)으로 보냄 · 신청서 관리에서 고객 이름을 정했으면 그 이름(cname)
   const lines = () => { const L=SY_APPLY.lines(CAT, ITEMS, { we:offDay(dateV()), menu:(picks.get('mb')||{}).menu });
-    L.view = L.view.slice(0,1).map(r=>Object.assign({}, r, { oname:r.name, name:'관람' })); return L; };
+    return L; };   // 관람 두 줄은 고객 이름 「관람」 · 가격이 같으면 SY_APPLY.lines 가 하나로 합침 (2026-12-18)
   const allLines = () => { const L=lines(); return [...L.view, ...L.meal, ...L.prog, ...L.coupon, ...L.goods]; };
 
   // ---------- 고른 품목: key → {on, adult, stu, qty, time, menu} ----------
@@ -80,7 +80,7 @@
   const box = (cls, v, lab, unit, hideLab) => `<span class="ap-unit"><i${hideLab?' class="ap-sr"':''}>${lab}</i><input type="number" class="${cls}" min="0" max="9999" step="1" inputmode="numeric" value="${esc(v||'')}" aria-label="${lab}"><span>${unit}</span></span>`;
   const qtyHTML = (r, p, pc) => split(r) ? box('ap-a', p.adult, '성인', '명') + box('ap-s', p.stu, '학생', '명')
     : box('ap-n', p.qty, r.type==='pt' ? (r.unit==='회' ? '횟수' : '이용 시간') : r.type==='gd' ? '수량' : '인원', r.unit, pc);
-  const menuHTML = (r, p) => r.type!=='mb' ? '' : `<select class="sy-sel ap-menu" aria-label="몽몽마방 메뉴"><option value="">메뉴 고르기</option>${r.menus.map(m=>`<option${m.name===p.menu?' selected':''}>${esc(m.name)}</option>`).join('')}</select>`;
+  const menuHTML = (r, p) => r.type!=='mb' ? '' : `<select class="sy-sel ap-menu" aria-label="몽몽마방 메뉴"><option value="">메뉴 고르기</option>${r.menus.map(m=>`<option value="${esc(m.name)}"${m.name===p.menu?' selected':''}>${esc(m.label||m.name)}</option>`).join('')}</select>`;
   const timeHTML = (r, p, pc) => !r.time ? '' : r.type==='mb'   // 몽몽마방 = 「식사 시작시간」 이름 + ? (2026-12-18 운영팀)
     ? `<span class="ap-unit ap-tm ap-tml"><span class="ap-tl">식사 시작시간<button type="button" class="sy-help ap-mbhelp" aria-label="식사 시간 안내">?</button></span>${SY.timeSel(p.time||'', {none:'미정', label:'식사 시작시간'})}</span>`
     : `<span class="ap-unit ap-tm ap-tml"><span class="ap-tl">시작시간</span>${SY.timeSel(p.time||'', {none:'미정', label:r.name+' 시작시간'})}</span>`;   // 시각은 모두 시작시간 (2026-12-18 운영팀)
@@ -119,7 +119,7 @@
     if(!CAT) return;
     let sum=0, dsum=0; const li=[];
     allLines().forEach(r=>{ const p=picks.get(r.key)||{}; if(!p.on) return; const a=netOf(r,p), q=qtyOf(r,p), x=D.get(r.key); if(a) sum+=a; if(x) dsum+=x.d;
-      li.push(`<li><span>${esc(r.name)}${r.type==='mb' && p.menu ? ` <small>${esc(p.menu)}</small>` : ''}</span><em>${q ? `${q}${r.unit}` : ''}</em><b>${a ? tot(a) : ''}</b></li>`); });
+      li.push(`<li><span>${esc(r.name)}${r.type==='mb' && p.menu ? ` <small>${esc(((r.menus||[]).find(m=>m.name===p.menu)||{}).label||p.menu)}</small>` : ''}</span><em>${q ? `${q}${r.unit}` : ''}</em><b>${a ? tot(a) : ''}</b></li>`); });
     //  할인은 종류마다 한 줄: 사전예약 할인 · 단체예약 할인 · 그 밖(간송 · 군위 주민 … · 제휴 기업) (2026-12-18 운영팀)
     const P={}; allLines().forEach(r=>{ const p=picks.get(r.key)||{}, x=D.get(r.key); if(p.on && x && x.parts) Object.entries(x.parts).forEach(([n,v])=>{ P[n]=(P[n]||0)+v; }); });
     const pOrd=n=>n==='사전예약' ? 0 : n==='단체예약' ? 1 : 2;
@@ -160,7 +160,7 @@
     $('apPopBtns').onclick = e=>{ const b=e.target.closest('button'); if(!b) return; M.hidden=true; const f=btns[+b.dataset.i].fn; if(f) f(); };
     M.hidden=false; M.querySelector('.ap-pop').focus(); }
   const isMeal = r => !!r && (r.type==='pk' || r.type==='mb'), isView = r => !!r && r.type==='vw';
-  const needNotice = r => !!r && (r.type==='mb' || (r.type==='pk' && /사담/.test(r.name)));
+  const needNotice = r => !!r && (r.type==='mb' || (r.type==='pk' && /사담/.test(r.oname||r.name)));
   const notice = r => { if(needNotice(r)) pop('예약 안내', '현재 예약 상황에 따라 희망하신 상품은 예약이 되지 않을 수 있습니다.', [{label:'확인', primary:1}]); };
   const offWhere = test => { allLines().forEach(x=>{ if(test(x)){ const q=picks.get(x.key); if(q && q.on){ q.on=false; picks.set(x.key, q); } } }); paint(); };
   function afterCheck(r){ if(!r) return;
@@ -212,8 +212,8 @@
   const TEL = () => { const a=document.querySelector('.ap-notice a[href^="tel:"]'); return a ? a.textContent.trim() : ''; };
   async function spLoad(){ let j=null; try{ j=await SY.call({action:'grpApplyDisc'}); }catch(_){}
     const hide=SY_APPLY.cfgOf(CAT).hide;
-    SPL = ((j && j.ok && Array.isArray(j.list)) ? j.list : []).filter(s=>s && s.k && !['dStaff','dGuide'].includes(s.k) && !hide['sp:'+s.k]);   // 직원 · 가이드는 고객이 고르지 않음
-    PARTNERS = hide['sp:promo'] ? [] : ((j && j.ok && Array.isArray(j.partners)) ? j.partners : []).filter(p=>p && p.id && p.name);
+    SPL = ((j && j.ok && Array.isArray(j.list)) ? j.list : []).filter(s=>s && s.k && !SY_APPLY.hidden({hide}, 'sp:'+s.k));   // 신청서 관리 「특별 할인」 체크대로 (직원 · 가이드는 처음엔 숨김 · 2026-12-18)
+    PARTNERS = SY_APPLY.hidden({hide}, 'sp:promo') ? [] : ((j && j.ok && Array.isArray(j.partners)) ? j.partners : []).filter(p=>p && p.id && p.name);
     $('fSp').hidden = !SPL.length && !PARTNERS.length; spPaint(); window.__apPlace();
     $('apDTog').onclick = () => spFold($('aSp').hidden);   // 할인 단추는 처음에 접힘 (2026-12-18)
     SY.help($('hSp'), spHelp); $('aSp').addEventListener('click', e=>{ const b=e.target.closest('[data-dk]'); if(b) dOpen(b.dataset.dk); }); }
