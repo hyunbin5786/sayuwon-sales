@@ -479,7 +479,7 @@ function dashRecs(items){
       const d=j.d||{}, today=opsToday(), tm=new Date(today+'T00:00'); tm.setDate(tm.getDate()+1); const t2=opsYmd(tm);
       const days=opsPending(d, today); if(opsOccurs(d, t2) && !(d.done||{})[t2]) days.push(t2);
       for(let i=2;i<400;i++){ const x=new Date(today+'T00:00'); x.setDate(x.getDate()+i); const day=opsYmd(x); if(opsOccurs(d, day) && !(d.done||{})[day]){ days.push(day); break; } }   // 그 뒤 다음 할 날도 (개인 할일 보기의 이번주 · 전체 숫자용)
-      const subs=d.subs||[], subTxt = day => subs.length ? `세부 과업 ${subs.filter(s=>((d.subDone||{})[day]||{})[s.id]).length}/${subs.length}` : opsRepeatLabel(d);
+      const subs=d.subs||[], subTxt = day => subs.length ? `세부 과업 ${subs.filter(s=>SY_TASK.subsOf(d, day)[s.id]).length}/${subs.length}` : opsRepeatLabel(d);
       if(days.length) recs.push({kind:'기타', rid:r.id, owner:SY.ownersOf(d, r)[0]||'', owners:SY.ownersOf(d, r), name:d.title||'(업무)', q:d.title||'', tasks:days.map(day=>({day, title:subTxt(day), due:day})), list:SY_AUTO.ofTask(d), href:(opsTaskLink(d)||{}).href||'#mypop', acc:d.acc||'', go:(opsTaskLink(d)||{}).href||'', gsrc:(opsTaskLink(d)||{}).src||'', shared:!!(d.cm || d.acc || opsTaskLink(d) || (String(r.takenBy||'').trim() && !SY.ownersOf(d, r).includes(String(r.takenBy).trim()))), dupCx:!!(d.cm && d.cm.id==='cancel')});   // shared = 혼자 적은 개인 업무가 아닌 것(자동 알림 · 공통 업무 배정 · 사고 · 다른 화면과 이어진 것 · 남이 맡긴 것) → 담당이 없어지면 공통 업무로 (2026-12-11 · 아래 dashRoute)   // acc = 사고현황 접수에서 만든 과업의 사고 id (바로가기 · 2026-11-28)
     }
   });
