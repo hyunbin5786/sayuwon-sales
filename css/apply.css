@@ -54,7 +54,7 @@ html,body{margin:0}
 .ap-f input:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px var(--white) inset;box-shadow:0 0 0 1000px var(--white) inset;-webkit-text-fill-color:var(--ink);caret-color:var(--ink)}
 .ap-f.bad input:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px var(--red-soft) inset;box-shadow:0 0 0 1000px var(--red-soft) inset}
 /* 미정 체크 (단체 화면 「미정」과 같은 뜻 · 칸 이름 줄 오른쪽) */
-.ap-tbd{margin-left:auto;display:inline-flex;align-items:center;gap:4px;padding:0 8px;height:22px;border:1px solid var(--line);border-radius:var(--r-pill);font-size:var(--fs-12);font-weight:600;color:var(--muted);cursor:pointer;background:var(--white)}
+.ap-tbd{display:inline-flex;align-items:center;gap:4px;padding:0 8px;height:22px;border:1px solid var(--line);border-radius:var(--r-pill);font-size:var(--fs-12);font-weight:600;color:var(--muted);cursor:pointer;background:var(--white)}   /* 미정 체크는 칸 이름 바로 옆 (2026-12-18 운영팀 「미정 버튼이 너무 멀리 있으니 가까이」 · 예전 margin-left:auto = 줄 맨 오른쪽) */
 .ap-tbd input{width:13px;height:13px;margin:0;accent-color:var(--amber)}
 .ap-tbd:has(input:checked){color:var(--amber);background:var(--amber-soft);border-color:var(--amber)}
 .ap-f.tbd .ap-in{opacity:.4;pointer-events:none}
