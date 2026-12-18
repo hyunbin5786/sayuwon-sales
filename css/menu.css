@@ -44,6 +44,13 @@ html.smenu-open{overflow:hidden}
   :is(.modal,.pmodal,.mn-modal,.cm-modal,.wx-pop):not(:has(> .sy-setwin)){padding-top:max(16px,env(safe-area-inset-top,0px));padding-bottom:max(16px,env(safe-area-inset-bottom,0px))}
   :is(.modal,.pmodal,.mn-modal,.cm-modal,.wx-pop) > :not(.sy-setwin){margin-top:auto;margin-bottom:auto}
 }
+/* 높이 맞춤 창 (2026-12-18 운영팀 「기록 없음 → 정상 을 누르면 채우기 버튼이 잘리네 · 팝업이 중앙에 배치가 안 되어 있어서」): 긴 목록 · 표가 든 창 — PC · 휴대폰 어느 폭에서나 화면 가운데 · 창 높이는 화면 안 · 맨 아래 단추는 늘 보이고 목록만 창 안에서 스크롤
+   만드는 법: 창 상자(가림 .modal · .pmodal 의 바로 아래)에 class="sy-fitwin" · 스크롤될 부분(창의 바로 아래 자식 하나)에 class="sy-fitwin-scroll" — 화면 CSS 에 창 자리 · 높이(100vh − …)를 따로 적지 않는다(너비만)
+   예전: .pmodal 의 위 여백 80px(css/prep.css) + 창 높이(100vh − 48px)가 화면보다 커 아래 단추가 잘렸음 · 화면 가득 쓰는 휴대폰 창은 그 화면 CSS 가 max-height:none 으로 풂 */
+:is(.modal,.pmodal):has(> .sy-fitwin){align-items:center;padding-top:max(16px,env(safe-area-inset-top,0px));padding-bottom:max(16px,env(safe-area-inset-bottom,0px))}
+:is(.modal,.pmodal) > .sy-fitwin{margin-top:auto;margin-bottom:auto;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;box-sizing:border-box}
+:where(.sy-fitwin) > *{flex:none}
+.sy-fitwin > .sy-fitwin-scroll{flex:1 1 auto;min-height:0;overflow:auto}
 /* 아이폰 입력 칸 글자 16 (2026-12-03): 아이폰 사파리는 글자가 16px 보다 작은 칸을 누르면 화면을 저절로 확대해 좌우로 밀림 → 아이폰(사파리 · -webkit-touch-callout 을 아는 곳)의 휴대폰 폭에서만 입력 칸 글자를 16 으로. 핀치 확대는 그대로 · PC · 안드로이드는 그대로 */
 @supports (-webkit-touch-callout:none){ @media (max-width:700px){ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=button]):not([type=submit]),select,textarea{font-size:var(--fs-16) !important} } }
 @media (max-width:520px){header .smenu-btn span{display:none}}
