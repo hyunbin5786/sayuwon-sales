@@ -1300,6 +1300,7 @@
   }
 
   function renderDoc(){
+    paintUndo();         // 내부용 품목 「되돌리기」: 고친 것이 있을 때만 켜짐
     renderSplitBar();    // 여러 장으로 나누기: 문서마다 이름 · 금액
     renderFreeInfo();    // 품목과 상관없이 직접 작성: 사유
     var groups = outGroups();
@@ -2097,7 +2098,7 @@
       }
       if(!cur) return;
       if(label === "상품정보") cur.product = val;
-      else if(label === "방문자정보") visitor = val.replace(/\(.*\)/, "").trim();
+      else if(label === "방문자정보"){ visitor = val.replace(/\(.*\)/, "").trim(); cur.visitor = val.replace(/\s+/g, ""); }
       else if(label === "예약인원"){
         cur.qty = toNum((val.match(/(\d+)\s*명/) || [])[1]);
         cur.student = toNum((val.match(/학생\s*[:：]?\s*(\d+)/) || [])[1]);   // 24명(어른 : 10명,학생 : 14명)
@@ -2106,7 +2107,26 @@
       else if(label === "할인금액") cur.discount = toNum(val);
       else if(label === "금액") cur.amount = toNum(val);
     });
-    return { blocks: blocks, visitor: visitor };
+    return { blocks: mergeSame(blocks), visitor: visitor };
+  }
+  // 같은 사람이 예약을 두 건으로 나눠 한 것(방문일 · 방문자 이름(연락처) · 상품정보가 모두 같음)은 한 건으로 합친다 (2026-12-19 운영팀 「16명 3명으로 따로 보는 게 아니라 19명」)
+  //  인원(학생 포함) · 상품금액 · 할인금액 · 금액은 더하고 할인 줄(*)은 이어 붙임 — 같은 할인율 줄은 blockRows 에서 한 줄로 모임
+  //  연락처(숫자)가 있는 방문자정보만 — 단체 화면이 넘기는 글(방문자정보 = 단체 이름만)은 그대로
+  function mergeSame(blocks){
+    var out = [], seen = {};
+    blocks.forEach(function(b){
+      var k = b.date && b.product && /\(\D*\d[\d\-\s]{6,}\)/.test(b.visitor || "") ? [b.date, b.visitor, b.product.replace(/\s+/g, "")].join("|") : "";
+      var a = k && seen[k];
+      if(!a){ if(k) seen[k] = b; out.push(b); return; }
+      a.qty = (Number(a.qty) || 0) + (Number(b.qty) || 0);
+      a.student = (Number(a.student) || 0) + (Number(b.student) || 0);
+      a.price = (Number(a.price) || 0) + (Number(b.price) || 0);
+      a.discount = (Number(a.discount) || 0) + (Number(b.discount) || 0);
+      a.amount = (Number(a.amount) || 0) + (Number(b.amount) || 0);
+      a.notes = a.notes.concat(b.notes);
+      a.merged = (a.merged || 1) + 1;
+    });
+    return out;
   }
 
   var GRP_DISC = /^(사전예약|단체예약|단체|20인)/;   // 사전예약 · 단체예약 할인 줄 (할인 대상 품목에만)
@@ -2294,6 +2314,7 @@
       warns.map(function(w){ return '<div class="warn">' + esc(w) + '</div>'; }).join("") : "";
     paintOther();   // 수정발행 알림 상자를 지웠으니 「다른 문서와 견준 내용」을 다시 봄 (2026-11-26)
     setEditOpen(warns.length > 0, warns.length > 0);   // 확인할 게 있으면 품목란을 펼쳐 둔다
+    markBase();   // 「되돌리기」의 처음 값
   }
 
   // ---------- 품목 관리 ----------
@@ -2728,6 +2749,34 @@
     b.setAttribute("aria-expanded", open ? "true" : "false");
   }
 
+  // ---------- 내부용 품목 「되돌리기」 (2026-12-19 운영팀 「되돌리기 버튼 · 원래 처음 기본값대로」) ----------
+  //  처음 값 = 문서를 새로 만들거나(붙여넣기 · 직접 생성) 불러온(발급 내역 · 수정발행) 그때의 품목 · 총 인원 (markBase)
+  //  누르면 확인 뒤 품목 · 총 인원만 그때로 · 수신 · 날짜 · 문서 종류 같은 다른 칸은 그대로
+  //  외부용 설정(바꾼 품목 · 외부용 수량 · 할인율)은 지금 것 그대로 두고, 지운 줄 때문에 사라진 것만 그때 것으로 채움
+  //  고친 것이 없으면 단추가 흐림 (renderDoc 마다 paintUndo)
+  var baseSnap = null;
+  function rowsKey(){ return JSON.stringify({ rows: state.rows, pax: state.pax == null ? null : state.pax }); }
+  function markBase(){
+    baseSnap = { key: rowsKey(), swaps: JSON.stringify(state.swaps || {}), fakeQty: JSON.stringify(state.fakeQty || {}), fakeRate: JSON.stringify(state.fakeRate || {}) };
+    paintUndo();
+  }
+  function paintUndo(){
+    var b = document.getElementById("undo-rows"); if(!b) return;
+    b.disabled = !baseSnap || rowsKey() === baseSnap.key;
+  }
+  document.getElementById("undo-rows").addEventListener("click", function(){
+    if(!baseSnap || rowsKey() === baseSnap.key) return;
+    if(!confirm("내부용 품목에서 고친 것을 모두 버리고 처음 값으로 되돌릴까요?")) return;
+    var b = JSON.parse(baseSnap.key);
+    state.rows = b.rows; state.pax = b.pax;
+    state.rows.forEach(function(r){ if(Number(r.key) >= uid) uid = Number(r.key) + 1; });
+    [["swaps", baseSnap.swaps], ["fakeQty", baseSnap.fakeQty], ["fakeRate", baseSnap.fakeRate]].forEach(function(x){
+      var was = JSON.parse(x[1]), now = state[x[0]] = state[x[0]] || {};
+      Object.keys(was).forEach(function(k){ if(!(k in now)) now[k] = was[k]; });
+    });
+    paint();
+  });
+
   // ---------- 단계: 1 시작 → 2 문서 작성 → 3 출력 · 메일 ----------
   var elStart = document.getElementById("start-modal");
   function paintSteps(){
@@ -2808,6 +2857,7 @@
     document.getElementById("parseinfo").innerHTML = "";
     paint(); status("");
     setEditOpen(true);
+    markBase();
     document.getElementById("f-client").focus();
   }
   document.getElementById("start-blank").addEventListener("click", startBlank);
@@ -3386,6 +3436,7 @@
     closeHistory();
     paint();   // 품목 · 외부용 다시 계산 (바꾼 품목 수량은 새 금액에 맞춰 syncFake 가 다시 정함)
     setEditOpen(true);
+    markBase();
     // 알림: 무엇을 이어받았고 무엇이 바뀌었는지
     // 표로 보여 줌 (2026-11-25 · 예전엔 글 여러 줄): 이어받은 설정 · 바뀐 예약 내용(품목 | 지난번 | 이번) · 외부용 바꾼 품목(원래 품목 | 지난번 | 이번) · 못 옮긴 것
     var swapNow = swapNotes.map(function(s){ var ls = state.swaps[s.key] || [];
@@ -3533,6 +3584,7 @@
     closeStart(); closeHistory(); closeMail();
     paint(); status("");
     setEditOpen(false);
+    markBase();
   }
   function splitCount(h){ var n = (h.files || []).filter(function(f){ return /\.pdf$/i.test(f); }).length; return Math.max(1, h.use === "fake" ? n - 1 : n); }   // 외부용 장수 (내부용은 한 장 · 2026-12-16)
   // 「발급 취소」 · 「차액」 배지: 사유 창
