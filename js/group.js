@@ -18,6 +18,7 @@ const FIELDS = [
   ['방문','owner','영업 담당','E','',  null],
   ['방문','pay','결제','F','',  '결제는 세금계산서, 결제링크, 현장 결제 중 어떻게 하실까요?'],
   ['방문','onsite','현장 재결제','','',  null],   // 다른 방식이어도 현장에서 카드로 다시 결제하는 경우
+  ['방문','taxDate','세금계산서 발행일','','',  null],   // 결제가 세금계산서일 때만 보임 (2026-12-18 · 세금계산서 과업 글의 「4. 발행일」 · 비면 방문일)
   ['방문','tbdDate','미정 항목 답변일','','',  null],   // 미정 항목(인원 · 결제 방법 등)을 언제까지 알려주기로 했는지
   ['사담','sadam1','1부','J','',null],
   ['사담','sadam2','2부','K','',null],
@@ -209,11 +210,11 @@ MISS_LABEL.payContact='결제 연락일';
 // 결제 연락 예정일은 결제가 '미정'일 때만 필수
 const REQUIRED = () => [...FIELDS.filter(f=>f[5] && (f[1]!=='payContact' || rec?.pay==='미정')).map(f=>[f[1],MISS_LABEL[f[1]]||f[2],f[5]]), ...CFIELDS.filter(([f])=>f!=='memo').map(([f,l,q])=>[`c0_${f}`,MISS_LABEL[f]||l,q])];   // 담당자 메모는 필수 아님 · 이메일은 결제와 상관없이 늘 필수 (2026-12-18 운영팀 「단체예약 신청과 단체 화면 모두 이메일 필수」 · 같은 날 「세금계산서면 필수」를 넓힘)
 const PAYS = SY_GOPT.PAYS;   // 목록 · 순서는 js/common/14-grp-opts.js 한 곳 (고객 단체예약 신청과 같이 씀 · 2026-12-18) · 수기카드 = 카드 정보 칸 (paintCard) · 세금계산서 = 사업자등록증 · 통장사본 칸 (paintTax) · 결제링크만 현장 재결제 · 전송 · 입금 확인   // 기타 = 예약 메모에 결제 방법을 남김 (고르면 팝업)   // 기본 미정 ('선택' 없음)
-const DATE_KEYS = new Set(['date','payContact','tbdDate']);
+const DATE_KEYS = new Set(['date','payContact','tbdDate','taxDate']);
 // 시트에는 열을 늘리지 않고 기존 칸에 함께 적는다: 결제 칸 "미정 (연락 2026-11-20)", 비고 칸 "미정 항목 입력 기한 2026-11-25"
 // 비고 칸에 " / " 로 이어 적는 선택 항목 (시트 열을 늘리지 않음)
 const MEAL_KEYS = ['sadam1','sadam2','sadamD','mabangL'];   // 누르면 방문 인원이 먼저 들어가는 식사 칸
-const MEMO_PARTS = [['tbd','미정 체크'],['tbdDate','미정 항목 답변일'],['erp','전산 등록'],['gate','입장문'],['pchg','인원 변경'],['onsite','현장 재결제'],['wantQuote','견적서 요청'],['wantStmt','거래명세서 요청'],['tbdLate','입력 기한 늦춘 사유'],['mabangTime','마방 시간'],['mabangPrice','마방 단가'],['mabangPay','마방 결제'],['mabangNote','마방 비고'],['tour','사전 답사'],['goods','굿즈'],['etcDisc','기타할인 금액'],['etcDiscTo','기타할인 대상'],['etcDiscWhy','기타할인 사유'],['etcDiscTx','기타할인 과세'],['etcDiscTf','기타할인 비과세'],['readDone','확인 멘트 말씀드림'],['inotes','항목 비고'],['idisc','항목 할인'],['idamt','항목 할인액'],['isp','항목 특별 할인'],['linkSent','결제링크 전송'],['paidAt','입금 확인'],['viewSrc','관람 종류'],['views','관람 품목'],['viewN','관람권 인원'],['cancelWhy','취소 사유'],['cancelRemind','취소 리마인드'],['istu','항목 학생'],['erpSame','전산 같은 품목'],['islots','항목 시간 더하기'],['feeSaw','수수료 사유원'],['feeShi','수수료 신라철강']];   // 항목 시간 더하기 = 대관에 더한 시작 · 끝 (2026-11-27)   // 항목 학생 · 전산 같은 품목: 빠져 있어 저장 뒤 다시 열면 사라지던 것 (2026-11-21)
+const MEMO_PARTS = [['taxDate','세금계산서 발행일'],['tbd','미정 체크'],['tbdDate','미정 항목 답변일'],['erp','전산 등록'],['gate','입장문'],['pchg','인원 변경'],['onsite','현장 재결제'],['wantQuote','견적서 요청'],['wantStmt','거래명세서 요청'],['tbdLate','입력 기한 늦춘 사유'],['mabangTime','마방 시간'],['mabangPrice','마방 단가'],['mabangPay','마방 결제'],['mabangNote','마방 비고'],['tour','사전 답사'],['goods','굿즈'],['etcDisc','기타할인 금액'],['etcDiscTo','기타할인 대상'],['etcDiscWhy','기타할인 사유'],['etcDiscTx','기타할인 과세'],['etcDiscTf','기타할인 비과세'],['readDone','확인 멘트 말씀드림'],['inotes','항목 비고'],['idisc','항목 할인'],['idamt','항목 할인액'],['isp','항목 특별 할인'],['linkSent','결제링크 전송'],['paidAt','입금 확인'],['viewSrc','관람 종류'],['views','관람 품목'],['viewN','관람권 인원'],['cancelWhy','취소 사유'],['cancelRemind','취소 리마인드'],['istu','항목 학생'],['erpSame','전산 같은 품목'],['islots','항목 시간 더하기'],['feeSaw','수수료 사유원'],['feeShi','수수료 신라철강']];   // 항목 시간 더하기 = 대관에 더한 시작 · 끝 (2026-11-27)   // 항목 학생 · 전산 같은 품목: 빠져 있어 저장 뒤 다시 열면 사라지던 것 (2026-11-21)
 const GATES = ['치허문','곡신문','미정'];
 const CHECKS = { pchg:'가능성 있음', onsite:'재결제 있음', wantQuote:'요청함', wantStmt:'요청함' };   // 칸 이름(인원 변경 · 현장 재결제 · 견적서 · 거래명세서) 아래 체크 글자
 // 아직 안 정해진 항목 체크 (rec.tbd = "업체, 방문일" 처럼 이름으로 저장)
@@ -1130,6 +1131,7 @@ function paintFields(changed=[]){
   if(os){ const ok=rec.pay==='결제링크'; os.disabled=!ok; os.closest('.ckf').title = ok ? '' : '결제 방식이 결제링크일 때만 체크할 수 있습니다';
     if(!ok && rec.onsite){ rec.onsite=''; os.checked=false; } }
   const pc=document.getElementById('w_payContact'); if(pc) pc.hidden = rec.pay!=='미정';
+  { const tw=document.getElementById('w_taxDate'), tp=document.getElementById('f_taxDate'); if(tw) tw.hidden = rec.pay!=='세금계산서'; if(tp){ if(!tp.dataset.dbox) SY.dateBox(tp, {bad:m=>toast(m), clearKey:1}); tp.__paintBox?.(); } }   // 세금계산서 발행일: 세금계산서일 때만 · 방문일 방식 날짜 칸 (값은 그대로 둠)
   paintPayLink();
   paintCard(); paintTax();
   paintOpt();
@@ -1265,28 +1267,27 @@ function paintCard(){
     cardFor=rec; }
   CARD_FIELDS.forEach(([k])=>{ const w=document.getElementById('cdw_'+k); if(w) w.classList.toggle('missing', !cardOk[k](c)); });
 }
-// 세금계산서: 결제 옆에 「사업자등록증」(올리기 · 올린 파일) · 「통장사본」(사유원 · 신라철강 내려받기) (2026-12-18 · 화면 초안)
+// 세금계산서: 결제 옆에 「세금계산서 발행일」 · 「사업자등록증」(올리기 · 올린 파일) · 통장사본(사유원 · 신라철강 내려받기)은 세금계산서 과업의 「문구 복사」 옆 (2026-12-18)
 // 사업자등록증 = 세금계산서 과업(tax)의 files 와 같은 곳 (과업 창의 「사업자등록증 올리기」와 같은 서버 동작 upload) · 과업이 아직 없으면(예약상담) 올린 것을 잠시 들고 있다가 과업이 생기면 넣음
 // 통장사본 = 공개 저장소에 두지 않고 DB 의 설정 한 줄(id bankcopy · 종류 「통장사본」)에 파일 링크만 — 아직 없으면 단추를 눌러 한 번 올림
 let bizPend=[], bizBusy=false;
-const BANK_ID='bankcopy', BANK_TYPE='통장사본', BANKS=[['saw','사유원 통장사본','사유원'],['shi','신라철강 통장사본','신라철강']];   // 단추 글자는 짧게(칸 이름이 「통장사본」)
+const BANK_ID='bankcopy', BANK_TYPE='통장사본', BANKS=[['saw','사유원 통장사본'],['shi','신라철강 통장사본']];
 const bankRow = () => (cache||[]).find(r=>r.id===BANK_ID && !r.deleted) || null;
 const bankFiles = () => { try{ return (JSON.parse(bankRow()?.history||'{}').files)||{}; }catch(_){ return {}; } };
 const taxTask = () => tasks.find(t=>t.id==='tax');
 const DL_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>';
+// 통장사본 단추 둘 (세금계산서 과업의 「문구 복사」 옆 · 09-tasks.js renderTasks) — 파일이 있으면 내려받기, 없으면 눌러서 한 번 올림
+const bankBtnsHTML = () => { const bf=bankFiles(); return BANKS.map(([k,l])=>bf[k] ? `<a class="btn tx-dl" href="${esc(bf[k].url)}" target="_blank" rel="noopener" title="${l} 내려받기">${DL_SVG}${l}</a>` : `<label class="btn tx-dl" title="${l} 파일이 아직 없습니다 · 눌러서 올리기">${DL_SVG}${l}<input type="file" data-bank="${k}" accept="application/pdf,image/*" hidden></label>`).join(''); };
 function paintTax(){
   const pay=document.getElementById('w_pay'); if(!pay) return;
   const on=rec.pay==='세금계산서';
   const em=document.getElementById('w_c0_email'); if(em) em.classList.add('req');   // 이메일 * 는 결제와 상관없이 늘 (2026-12-18 운영팀 · 빨간 칸은 paintFields 의 REQUIRED)
-  let biz=document.getElementById('txw_biz'), bank=document.getElementById('txw_bank');
-  if(!on){ biz?.remove(); bank?.remove(); return; }
+  let biz=document.getElementById('txw_biz');
+  if(!on){ biz?.remove(); return; }
   const t=taxTask(); if(t && bizPend.length){ (t.files ||= []).push(...bizPend); bizPend=[]; if(typeof autoSave==='function') autoSave(); }
   const files=[...((t && t.files)||[]), ...bizPend];
-  if(!biz){ biz=document.createElement('div'); biz.className='f tx-f'; biz.id='txw_biz'; pay.after(biz); }
+  if(!biz){ biz=document.createElement('div'); biz.className='f w2 tx-f'; biz.id='txw_biz'; (document.getElementById('w_taxDate')||pay).after(biz); }   // 결제 · 발행일 · 사업자등록증(2칸)
   biz.innerHTML=`<label for="tx_bizFile"><span>사업자등록증</span></label><div class="inbox tx-biz">${files.map(f=>`<a class="tx-file" href="${esc(f.url)}" target="_blank" rel="noopener" title="${esc(f.name)}">${esc(f.name)}</a>`).join('')}<label class="btn${bizBusy?' busy':''}">${bizBusy?'올리는 중…':files.length?'추가':'올리기'}<input type="file" id="tx_bizFile" accept="image/*,application/pdf" hidden${bizBusy?' disabled':''}></label></div>`;
-  if(!bank){ bank=document.createElement('div'); bank.className='f w2 tx-f'; bank.id='txw_bank'; biz.after(bank); }
-  const bf=bankFiles();
-  bank.innerHTML=`<label><span>통장사본</span></label><div class="inbox tx-bank">${BANKS.map(([k,l,sh])=>bf[k] ? `<a class="btn" href="${esc(bf[k].url)}" target="_blank" rel="noopener" title="${l} 내려받기">${DL_SVG}${sh}</a>` : `<label class="btn" title="${l} 파일이 아직 없습니다 · 눌러서 올리기">${DL_SVG}${sh}<input type="file" data-bank="${k}" accept="application/pdf,image/*" hidden></label>`).join('')}</div>`;
 }
 const fileData = file => new Promise((ok,no)=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result).split(',')[1]); fr.onerror=()=>no(fr.error); fr.readAsDataURL(file); });
 const fileOk = file => { if(!/^(image\/|application\/pdf$)/.test(file.type)){ toast('사진이나 PDF만 올릴 수 있습니다.'); return false; } if(file.size>10*1024*1024){ toast('10MB 이하 파일만 올릴 수 있습니다.'); return false; } if(!getKey()){ toast('공유 기록에 연결된 뒤에 올릴 수 있습니다.'); return false; } return true; };
@@ -1306,7 +1307,7 @@ document.addEventListener('change', async e=>{ const el=e.target;
       delete item.date; delete item.org;
       await SY.call({action:'put', item}); try{ SY.live?.post?.({t:'put', item}); }catch(_){}
       const i=(cache||[]).findIndex(r=>r.id===BANK_ID); if(i>=0) cache[i]=item; else (cache ||= []).push(item);
-      toast(`${lab}을 올렸습니다.`); paintTax(); }
+      toast(`${lab}을 올렸습니다.`); if(typeof renderTasks==='function') renderTasks(); }
     catch(err){ toast('올리지 못했습니다: '+err.message); } }
 });
 document.addEventListener('input', e=>{ const el=e.target, k=el.dataset?.card; if(!k || k==='idType' || k==='inst' || !cardFmt[k]) return;
@@ -2837,7 +2838,7 @@ function erpNote(r, noMeal){   // noMeal: 「전산 예약 수정」 과업 문�
 // 세금계산서 발행 요청 문구
 function taxMsg(r){
   const m=moneySplit(r), email=(contactsOf(r).find(c=>c.email)||{}).email;
-  return `[세금계산서] ${r.org||'(단체명)'}\n1. 금액\n- 사유원 : ${m?won(m.saw):'      '}원\n- 신라 : ${m?won(m.shilla):'      '}원\n2. 사업자 등록증 : 파일 첨부\n3. 이메일 : ${email||'(담당자 이메일)'}\n4. 발행일 : ${r.date?r.date.replace(/-/g,'.')+' '+dowTag(r.date):'(방문일자)'}\n5. 실제 방문일 : ${r.date?r.date.replace(/-/g,'.')+' '+dowTag(r.date):'(방문일자)'}\n감사합니다~`;   // 5. 실제 방문일 (2026-11-19)
+  return `[세금계산서] ${r.org||'(단체명)'}\n1. 금액\n- 사유원 : ${m?won(m.saw):'      '}원\n- 신라 : ${m?won(m.shilla):'      '}원\n2. 사업자 등록증 : 파일 첨부\n3. 이메일 : ${email||'(담당자 이메일)'}\n4. 발행일 : ${(r.taxDate||r.date)?(r.taxDate||r.date).replace(/-/g,'.')+' '+dowTag(r.taxDate||r.date):'(방문일자)'}\n5. 실제 방문일 : ${r.date?r.date.replace(/-/g,'.')+' '+dowTag(r.date):'(방문일자)'}\n감사합니다~`;   // 5. 실제 방문일 (2026-11-19)
 }
 // 현장 결제 인원 확인 연락: 전주 목요일에 읽을 문구
 const onsiteMsg = r => `안녕하세요, 사유원입니다. ${r.org?`<${r.org}> `:''}${r.date?mdLabel(r.date)+' ':''}방문 건으로 연락드렸습니다.\n최종 인원이 ${r.people?`총 ${r.people}명`:'몇 분'} 맞으신가요?\n현장 결제로 진행되기 때문에 당일에는 인원 변경이 어려운 점 다시 한번 안내드립니다.\n변경이 있으시면 지금 말씀해 주세요. 감사합니다.`;
@@ -3223,7 +3224,7 @@ function syncAutoTasks(){
 // 전산 예약 수정 (2026-11-19 v:5): 전산 등록(또는 전산 내역 다시 붙여넣기)을 마친 뒤 「예약 내용」이 하나라도 바뀌면 생김 (관람 인원 · 날짜 · 시간 · 식사 · 프로그램 · 결제 · 차량 …)
 //  기준 = 전산에 올린 때의 예약 내용(erp 과업 base.s). 지금 내용이 기준과 같아지면(되돌리면) 전산 내역을 다시 붙여 넣지 않아도 저절로 완료
 //  담당자 · 예약 메모 · 과업 · 전산 내역 · 미정 체크 · 견적서 요청 · 결제링크 · 사전답사처럼 전산 예약과 상관없는 칸은 보지 않음
-const ERP_SKIP = /^(task|tmemo|tadd|tfile|tsub|tnote|tdue|tttl|twho|ttime):|^(note|taskOrder|readDone|erp|erpList|tbd|tbdLate|tbdDate|stage|owner|wantQuote|wantStmt|linkSent|paidAt|tour|payContact|etcDiscWhy|inotes|cancelWhy|cancelRemind)$/;
+const ERP_SKIP = /^(task|tmemo|tadd|tfile|tsub|tnote|tdue|tttl|twho|ttime):|^(note|taskOrder|readDone|erp|erpList|tbd|tbdLate|tbdDate|stage|owner|wantQuote|wantStmt|linkSent|paidAt|tour|payContact|taxDate|etcDiscWhy|inotes|cancelWhy|cancelRemind)$/;
 const contentSnap = s => Object.fromEntries(Object.entries(s||{}).filter(([k,v])=>!ERP_SKIP.test(k) && !isCKey(k) && String(v??'').trim()!=='').map(([k,v])=>[k, String(v).trim()]));
 const erpSnap = () => ({v:5, s:contentSnap(snap())});
 // 예전 기준(v:3 · v:4)은 수정 기록으로 되살림: 전산에 올린 때(T) 뒤의 기록을 거꾸로 되돌린 내용
@@ -3304,10 +3305,7 @@ function renderTasks(){
       <div class="task-h">${t.done?'':`${SY.dragHandle()}`}<span class="task-c"><input type="checkbox" data-tk="${esc(t.id)}"${t.done?' checked':''} title="체크하면 완료"><input class="ttl" data-tttl="${esc(t.id)}" value="${esc(t.title)}" data-ime="ko" spellcheck="false" autocomplete="off" title="눌러서 제목 고치기 (Enter로 확정)"></span>${t.done && subsDone?`<button type="button" class="texp" data-texp="${esc(t.id)}">${fold?'자세히 ▾':'접기 ▴'}</button>`:''}<span class="tctl">${tWhoSel(t)}
         <label class="tdue" title="마감일 · 바꿀 수 있음">${late?'기한 지남 ':due==='9999-12-31'?'마감 없음 ':'마감 '}${dboxHTML(t.done ? `data-tdue="${esc(t.id)}"` : SY.timeAttrs(t.time, `data-tdue="${esc(t.id)}" data-nodue data-ttime="${esc(t.id)}"`), due==="9999-12-31" ? "" : due)}</label>${!t.done && due!=="9999-12-31" ? SY.timeBtn(t.time, `data-ttime="${esc(t.id)}"`) : ""}<button type="button" class="tsave" data-tsave="${esc(t.id)}" title="이 과업의 고친 내용(체크 · 제목 · 마감일 · 메모 · 세부 과제)을 지금 저장">저장</button><button type="button" class="del" data-tdel="${esc(t.id)}" title="이 과업 삭제 (확인 뒤)" aria-label="과업 삭제">×</button></span></div>
       ${typeof tcfgDescHTML==='function' ? tcfgDescHTML(t) : (t.id==='pplchk' && pplChanges(t).length ? `<div class="tk-chg tchg-line">바뀐 내용: ${pplChanges(t).map(esc).join(' · ')}</div>` : '')}${t.id==='memocheck'?memoTaskList():''}${subsHTML(t)}${docBtn}${files}
-      ${txt?`<textarea class="tnote${t.noteEdit?' edited':''}" id="tpre_${esc(t.id)}" data-tnote="${esc(t.id)}" spellcheck="false" title="자동으로 만든 문구 · 직접 고칠 수 있음">${esc(txt)}</textarea><div class="tbtn">${t.id==='mabang' && innerWidth>=700 && !matchMedia('(pointer:coarse)').matches ? `<button type="button" class="btn" data-mbimg="1" title="오늘부터 앞으로 있는 몽몽마방 예약을 모두 표 이미지로 복사합니다 (이 예약은 다른 색) · 메신저에 Ctrl+V 로 붙여넣기">예약 목록 이미지 복사</button>` : ''}${t.id==='coupon' && innerWidth>=700 && !matchMedia('(pointer:coarse)').matches ? `<button type="button" class="btn" data-cpimg="1" title="오늘부터 앞으로 있는 음료쿠폰 예약을 모두 표 이미지로 복사합니다 (이 예약은 다른 색) · 메신저에 Ctrl+V 로 붙여넣기">예약 목록 이미지 복사</button>` : ''}<button type="button" class="btn" data-tcopy="${esc(t.id)}">${t.id.startsWith('erp')||t.id==='tour'?'비고 문구 복사':'문구 복사'}</button>${t.noteEdit?`<button type="button" class="btn" data-tregen="${esc(t.id)}" title="고친 내용을 버리고 예약 내용으로 다시 만들기">다시 만들기</button><span class="hint" style="margin:0">직접 고친 문구</span>`:''}<span id="tchg_${esc(t.id)}">${changeTag(t)}</span></div>`:''}
-      ${t.id==='tax' ? `<div class="tfiles">${(t.files||[]).map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener">📄 ${esc(f.name)}</a>`).join('')}
-        <label class="btn up${upBusy?' busy':''}">${upBusy?'올리는 중…':(t.files||[]).length?'사업자등록증 추가로 올리기':'사업자등록증 올리기'}<input type="file" data-tup="${esc(t.id)}" accept="image/*,application/pdf" hidden${upBusy?' disabled':''}></label>
-        <span class="hint" style="margin:0">사진 · PDF, 10MB 이하</span></div>` : ''}
+      ${txt?`<textarea class="tnote${t.noteEdit?' edited':''}" id="tpre_${esc(t.id)}" data-tnote="${esc(t.id)}" spellcheck="false" title="자동으로 만든 문구 · 직접 고칠 수 있음">${esc(txt)}</textarea><div class="tbtn">${t.id==='mabang' && innerWidth>=700 && !matchMedia('(pointer:coarse)').matches ? `<button type="button" class="btn" data-mbimg="1" title="오늘부터 앞으로 있는 몽몽마방 예약을 모두 표 이미지로 복사합니다 (이 예약은 다른 색) · 메신저에 Ctrl+V 로 붙여넣기">예약 목록 이미지 복사</button>` : ''}${t.id==='coupon' && innerWidth>=700 && !matchMedia('(pointer:coarse)').matches ? `<button type="button" class="btn" data-cpimg="1" title="오늘부터 앞으로 있는 음료쿠폰 예약을 모두 표 이미지로 복사합니다 (이 예약은 다른 색) · 메신저에 Ctrl+V 로 붙여넣기">예약 목록 이미지 복사</button>` : ''}<button type="button" class="btn" data-tcopy="${esc(t.id)}">${t.id.startsWith('erp')||t.id==='tour'?'비고 문구 복사':'문구 복사'}</button>${t.id==='tax' && typeof bankBtnsHTML==='function' ? bankBtnsHTML() : ''}${t.noteEdit?`<button type="button" class="btn" data-tregen="${esc(t.id)}" title="고친 내용을 버리고 예약 내용으로 다시 만들기">다시 만들기</button><span class="hint" style="margin:0">직접 고친 문구</span>`:''}<span id="tchg_${esc(t.id)}">${changeTag(t)}</span></div>`:''}
       ${/^prep:/.test(t.id) ? "" : `<textarea data-tm="${esc(t.id)}" placeholder="메모">${esc(t.memo||"")}</textarea>`}   <!-- 단체 준비 과업은 메모 칸 없음 (2026-11-24) -->
     </li>`; }).join('');
   if(typeof paintDirty==='function' && window.__autoReady) paintDirty();   // 다시 그린 과업 「저장」에도 노란 점
