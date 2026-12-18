@@ -60,6 +60,9 @@
 .cx-file a:hover{text-decoration:underline}
 .cx-file button{border:0;background:none;cursor:pointer;color:var(--muted);font-size:var(--fs-15);line-height:1;padding:0 4px}
 .cx-up.busy,.cx-acts .busy{opacity:.6;pointer-events:none}
+/* 끌어다 놓기 (2026-12-18): 파일을 끌고 올라온 놓을 곳 — 점선 테두리 + 옅은 초록 (js/cancel.js formUp · listUp) */
+#fFilesRow,#list td.c-doc{outline:2px dashed transparent;outline-offset:4px;border-radius:var(--r-8);transition:outline-color .12s,background .12s}
+#fFilesRow.over,#list td.c-doc.over{outline-color:var(--pine);background:var(--pine-soft)}
 .cx-edit{margin:0;padding:10px 12px;border:1px solid var(--pine);background:var(--pine-soft);border-radius:var(--r-8);font-size:var(--fs-13-5);color:var(--ink);line-height:1.6}
 .cx-edit small{color:var(--muted)}
 .cx-tools .cx-ck{display:inline-flex;align-items:center;gap:5px;font-size:var(--fs-13-5);cursor:pointer}
