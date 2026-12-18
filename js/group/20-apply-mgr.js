@@ -1,11 +1,11 @@
 // ▣ js/group/20-apply-mgr.js — 단체 화면 머리줄 「신청서 관리」: 고객 단체예약 신청(apply.html) 「원하는 품목」에 보일 품목 (설정 창 모듈 SY.settings · 목록은 js/common/16-apply-items.js SY_APPLY · 2026-12-18)
 // ===== 신청서 관리 (2026-12-18 운영팀 「원하는 품목에 들어가는 상품들이 무엇인지 · 가격을 다 관리 · 품목관리에 있는 모든 것을 다 고객에게 보여줄 필요는 없다」) =====
-//  관람 · 관람 + 식사 · 몽몽마방 메뉴 · 프로그램은 줄을 끌어 순서를 바꿈(apply.order · 고객 신청서도 그 순서) · 줄마다 「보이기」 체크 · 품목 관리 가격(글자로만 · 고칠 수 없음 · 2026-12-18) — 평일 · 주말 가격이 다른 줄은 평일 · 주말 따로 · 학생 가격이 있는 줄은 학생도
+//  관람 · 관람 + 식사 · 몽몽마방 메뉴 · 프로그램은 줄을 끌어 순서를 바꿈(apply.order · 고객 신청서도 그 순서) · 줄마다 「보이기」 체크 · 고객에게 보일 이름(비우면 원래 이름 · apply.nm) · 품목 관리 가격(글자로만 · 고칠 수 없음 · 2026-12-18) — 평일 · 주말 가격이 다른 줄은 평일 · 주말 따로 · 학생 가격이 있는 줄은 학생도
 //  저장 = 품목 자료의 apply 칸 (SY.quote.post op 'apply' · 서버 gaApplyCfg) — 품목 관리 자료와 같은 곳이라 신청 화면이 로그인 없이 읽음
 (function(){
   const btn = document.getElementById('gaMgrBtn'); if(!btn) return;
   const ns = SY_APPLY.ns, won = n => n==null ? '' : Number(n).toLocaleString('ko-KR');
-  let D = null, cfg = {hide:{}, p:{}, order:{}}, base = '', api = null;
+  let D = null, cfg = {hide:{}, p:{}, order:{}, nm:{}}, base = '', api = null;
   const SORT = new Set(['view','meal','mbm','prog']);   // 끌어서 순서 바꾸는 묶음 (2026-12-18 · 굿즈 · 음료쿠폰은 늘 가나다순 · 특별 할인은 그대로)
   const GRPS = [['view','관람'],['meal','관람 + 식사'],['mbm','몽몽마방 메뉴'],['prog','프로그램'],['coupon','음료쿠폰'],['goods','굿즈'],['sp','특별 할인']];   // 특별 할인 = 신청서 「할인 대상」에 보일 것만 고름 (이름 · 할인율은 「특별 할인 설정」 · 열쇠 sp:열쇠 · 2026-12-18)
   //  평일 · 주말 두 목록을 열쇠로 묶음 → [{key, name, wd:{price, sprice}, we:{…}}]
@@ -13,17 +13,19 @@
     const items = SY_APPLY.build(D), A = SY_APPLY.lines(D, items, {we:false, raw:true, order:cfg.order}), B = SY_APPLY.lines(D, items, {we:true, raw:true, order:cfg.order}), out = {};
     const add = (g, r, day) => { const k=r.key; (out[g] ||= new Map()); const m=out[g]; if(!m.has(k)) m.set(k, {key:k, name:r.name}); m.get(k)[day] = {price:r.price, sprice:r.sprice}; };
     [[A,'wd'],[B,'we']].forEach(([L, day])=>{ ['view','meal','prog','coupon','goods'].forEach(g=>L[g].forEach(r=>{ if(r.type==='mb'){ add('meal', {key:'mb', name:r.name}, day); r.menus.forEach(m=>add('mbm', m, day)); } else add(g, r, day); })); });
-    out.sp = new Map([...(typeof SPECIAL!=='undefined' ? SPECIAL : []).filter(s=>!s.off && s.rate>0 && !['dStaff','dGuide'].includes(s.k)).map(s=>['sp:'+s.k, {key:'sp:'+s.k, name:`${s.name} ${Math.round(s.rate*100)}%`}]), ['sp:promo', {key:'sp:promo', name:'제휴 기업 (기업 프로모션 할인 · 진행 중인 업체)'}]]);   // 직원 · 가이드는 고객 신청서에 없음 (2026-12-18)
+    out.sp = new Map([...(typeof SPECIAL!=='undefined' ? SPECIAL : []).filter(s=>s && s.k && !s.off).map(s=>['sp:'+s.k, {key:'sp:'+s.k, name: !(s.rate>0) ? String(s.name||s.k) : `${s.name} ${Math.round(s.rate*100)}%`}]), ['sp:promo', {key:'sp:promo', name:'제휴 기업 (기업 프로모션 할인 · 진행 중인 업체)'}]]);   // 예약 내역 특별 할인 목록 전체(끈 것만 빼고) · 직원 · 가이드는 처음엔 체크 안 됨 — SY_APPLY.hidden (2026-12-18 운영팀 「예약 내역 특별 할인과 연동 · 다 넣고 체크로」)
     return Object.fromEntries(GRPS.map(([g])=>[g, [...((out[g]||new Map()).values())]]));
   }
   //  가격은 품목 관리 가격을 글자로만 (2026-12-18 운영팀 「가격은 못 바꾸게 · 보이기 체크박스만」)
+  const defOf = r => SY_APPLY.defName({type:/^vw\|/.test(r.key) ? 'vw' : '', name:r.name});   // 기본 고객 이름 (관람 = 「관람」)
   function rowHTML(r, g){ const wd=r.wd||{}, we=r.we||{}, same = (wd.price===we.price && wd.sprice===we.sprice) || !r.wd || !r.we, stu = (wd.sprice!=null || we.sprice!=null);
     const dayCells = (lab, d) => `<div class="gam-day">${lab ? `<span class="gam-dl">${lab}</span>` : ''}<span class="gam-cat">${d.price!=null ? won(d.price)+'원' : '가격 없음'}${stu && d.sprice!=null ? ` · 학생 ${won(d.sprice)}원` : ''}</span></div>`;
-    const on = !cfg.hide[r.key];
+    const on = !SY_APPLY.hidden(cfg, r.key);
     return `<tr class="${on ? '' : 'off'}" data-k="${esc(r.key)}">${SORT.has(g) ? `<td class="gam-gr">${SY.dragHandle()}</td>` : ''}<td class="gam-ck"><input type="checkbox" data-show="${esc(r.key)}"${on ? ' checked' : ''} aria-label="${esc(r.name)} 신청서에 보이기"></td><td class="gam-n">${esc(r.name)}</td>`
+      + (g==='sp' ? '' : `<td class="gam-nm"><input type="text" class="gam-nmi" data-nm="${esc(r.key)}" data-orig="${esc(defOf(r))}" value="${esc(cfg.nm[r.key] || (defOf(r)!==r.name ? defOf(r) : ''))}" placeholder="${esc(defOf(r))}" maxlength="60" aria-label="${esc(r.name)} 고객에게 보일 이름"></td>`)
       + `<td>${r.key==='mb' || /^sp:/.test(r.key) ? '' : same ? dayCells('', r.wd||r.we) : dayCells('평일', wd) + dayCells('주말 · 공휴일', we)}</td></tr>`; }
   const tbl = (list, g) => !list.length ? '<p class="hint">품목이 없습니다.</p>'
-    : `<table class="gam-tbl"><thead><tr>${SORT.has(g) ? '<th class="gam-gr"></th>' : ''}<th>보이기</th><th>품목</th><th>가격</th></tr></thead><tbody${SORT.has(g) ? ` data-ord="${g}"` : ''}>${list.map(r=>rowHTML(r, g)).join('')}</tbody></table>`;
+    : `<table class="gam-tbl"><thead><tr>${SORT.has(g) ? '<th class="gam-gr"></th>' : ''}<th>보이기</th><th>품목</th>${g==='sp' ? '' : '<th>고객에게 보일 이름</th>'}<th>가격</th></tr></thead><tbody${SORT.has(g) ? ` data-ord="${g}"` : ''}>${list.map(r=>rowHTML(r, g)).join('')}</tbody></table>`;
   const snap = () => JSON.stringify(cfg);
   const dirty = () => api && api.win.querySelector('[data-gamsave]').classList.toggle('dirty', snap()!==base);
   function paint(){ const R=rows(), act=api ? api.win.dataset.setOn : '';
@@ -38,7 +40,10 @@
     const c = SY_APPLY.cfgOf(D); cfg = JSON.parse(JSON.stringify(c)); base = snap(); api = null; paint(); api.open(); }
   btn.addEventListener('click', open);
   document.addEventListener('change', e=>{ const w=e.target.closest && e.target.closest('#gaMgrWin'); if(!w) return; const k=e.target.dataset.show;
-    if(k!=null){ if(e.target.checked) delete cfg.hide[k]; else cfg.hide[k]=1; e.target.closest('tr').classList.toggle('off', !e.target.checked); dirty(); } });
+    if(k!=null){ if(e.target.checked){ if(SY_APPLY.DEF_OFF.has(k)) cfg.hide[k]=0; else delete cfg.hide[k]; } else cfg.hide[k]=1; e.target.closest('tr').classList.toggle('off', !e.target.checked); dirty(); } });
+  //  고객에게 보일 이름 (2026-12-18 운영팀 「고객에게 보이는 이름을 우리가 · 다르게 입력하면 다르게」) — 비우거나 원래 이름과 같으면 원래 이름
+  document.addEventListener('input', e=>{ const t=e.target; if(!t.classList || !t.classList.contains('gam-nmi') || !t.closest('#gaMgrWin')) return;
+    const k=t.dataset.nm, v=String(t.value).trim(); cfg.nm ||= {}; if(v && v!==t.dataset.orig) cfg.nm[k]=v; else delete cfg.nm[k]; dirty(); });
   document.addEventListener('click', async e=>{ const b=e.target.closest && e.target.closest('#gaMgrWin [data-gamsave]'); if(!b) return;
     if(snap()===base){ api.close(); return; }
     b.disabled=true;
