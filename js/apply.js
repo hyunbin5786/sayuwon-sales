@@ -25,7 +25,9 @@
   let CAT = null, ITEMS = [];
   const build = d => SY_APPLY.build(d);
   // 묶음마다 보일 줄: {key, name, type, unit, time, price, sprice, src, menus?} — type: vw 관람 · pk 관람+식사 · mb 관람+몽몽마방 · pe 프로그램(개별) · pt 프로그램(시간) · gd 굿즈
-  const lines = () => SY_APPLY.lines(CAT, ITEMS, { we:offDay(dateV()), menu:(picks.get('mb')||{}).menu });
+  //  관람은 한 줄 「관람」 (2026-12-18 운영팀 「관람은 하나로 통일 · 2개 나눌 필요 없어」) — 그날 첫 관람권(9~18시)을 쓰고 직원에게는 원래 이름(oname)으로 보냄
+  const lines = () => { const L=SY_APPLY.lines(CAT, ITEMS, { we:offDay(dateV()), menu:(picks.get('mb')||{}).menu });
+    L.view = L.view.slice(0,1).map(r=>Object.assign({}, r, { oname:r.name, name:'관람' })); return L; };
   const allLines = () => { const L=lines(); return [...L.view, ...L.meal, ...L.prog, ...L.coupon, ...L.goods]; };
 
   // ---------- 고른 품목: key → {on, adult, stu, qty, time, menu} ----------
@@ -53,19 +55,19 @@
       const ba = r.dpart!=null ? Math.min(r.dpart, r.price) : r.price, bs = sp ? (r.sdpart!=null ? Math.min(r.sdpart, r.sprice) : r.sprice) : 0;
       const base = i => i<na ? ba : bs, vp = i => Math.min(base(i), r.vpart!=null ? (i<na ? r.vpart : (r.svpart!=null ? r.svpart : r.vpart)) : base(i));
       const whole = k => (SCOPE[k]||'vs')==='vs' && (r.type!=='pk' || r.sadam);
-      let pos=0, d=0, gN=0, xf=0, xt=0; const notes=[], al={}, why=new Set();
+      let pos=0, d=0, gN=0, xf=0, xt=0; const notes=[], al={}, why=new Set(), parts={}, pa=(n, v)=>{ parts[n]=(parts[n]||0)+v; };   // parts = 할인 종류마다 금액 (오른쪽 「선택한 품목」 할인 줄)
       SPL.forEach(s=>{ const c=Math.min(left[s.k]||0, q-pos); if(c<=0) return; left[s.k]-=c; let won=0;
         for(let i=0; i<c; i++, pos++){ const gA=base(pos)*g/100;
-          if(whole(s.k)){ al[s.k]=(al[s.k]||0)+1; const a=Math.max(base(pos)*s.rate, gA); d+=a; if(a>gA) won++; else gN++; }
-          else { const a=vp(pos)*s.rate; if(a>gA){ d+=a; xf+=a-gA; won++; why.add(s.short); } else { d+=gA; gN++; } } }
+          if(whole(s.k)){ al[s.k]=(al[s.k]||0)+1; const a=Math.max(base(pos)*s.rate, gA); d+=a; if(a>gA){ won++; pa(s.short, a); } else { gN++; pa(gName, gA); } }
+          else { const a=vp(pos)*s.rate; if(a>gA){ d+=a; xf+=a-gA; won++; why.add(s.short); pa(s.short, a); } else { d+=gA; gN++; pa(gName, gA); } } }
         if(won) notes.push(`${s.short} ${won}명 ${whole(s.k) ? pct(s.rate) : '관람료 '+pct(s.rate)}`); });
       if(pt && pLeft>0){ const c=Math.min(pLeft, q-pos); pLeft-=c; let won=0;
         for(let i=0; i<c; i++, pos++){ const gA=base(pos)*g/100, av=vp(pos)*pt.view, af=(r.type==='pk' && r.sadam ? base(pos)-vp(pos) : 0)*pt.food, a=av+af;
-          if(a>gA){ d+=a; const ex=a-gA, f=ex*av/a; xf+=f; xt+=ex-f; won++; } else { d+=gA; gN++; } }
+          if(a>gA){ d+=a; const ex=a-gA, f=ex*av/a; xf+=f; xt+=ex-f; won++; pa('제휴 기업', a); } else { d+=gA; gN++; pa(gName, gA); } }
         if(won){ notes.push(`제휴 ${won}명`); why.add('제휴 '+pt.name); } }
-      if(q-pos>0){ gN+=q-pos; d+=Array.from({length:q-pos}, (_, i)=>base(pos+i)*g/100).reduce((a,b)=>a+b,0); pos=q; }
+      if(q-pos>0){ gN+=q-pos; const ga=Array.from({length:q-pos}, (_, i)=>base(pos+i)*g/100).reduce((a,b)=>a+b,0); d+=ga; pa(gName, ga); pos=q; }
       const full = (gN ? [notes.length ? `${gName} ${gN}명 ${g}%` : `${gName} ${g}%`] : []).concat(notes).join(' · ');   // full = 직원이 보는 신청서 · 화면 금액 아래는 특별 할인만 (사전 · 단체예약은 2열에)
-      D.set(r.key, { d:Math.round(d), note:notes.join(' · '), full, sp:Object.entries(al).map(([k,c])=>k+':'+c).join(','), pxf:Math.round(xf), pxt:Math.round(xt), pxr:[...why].join(' · ') }); }); }
+      D.set(r.key, { d:Math.round(d), parts, note:notes.join(' · '), full, sp:Object.entries(al).map(([k,c])=>k+':'+c).join(','), pxf:Math.round(xf), pxt:Math.round(xt), pxr:[...why].join(' · ') }); }); }
   const netOf = (r, p) => { const a=amtOf(r,p); if(a==null) return null; const x=D.get(r.key); return x ? a-x.d : a; };
   const amtHTML = (r, p) => { const a=amtOf(r,p); if(!a) return ''; const x=D.get(r.key);
     return x && x.d ? `${tot(a-x.d)}${x.note ? `<small class="ap-dc">${esc(x.note)}</small>` : ""}` : tot(a); };
@@ -118,7 +120,10 @@
     let sum=0, dsum=0; const li=[];
     allLines().forEach(r=>{ const p=picks.get(r.key)||{}; if(!p.on) return; const a=netOf(r,p), q=qtyOf(r,p), x=D.get(r.key); if(a) sum+=a; if(x) dsum+=x.d;
       li.push(`<li><span>${esc(r.name)}${r.type==='mb' && p.menu ? ` <small>${esc(p.menu)}</small>` : ''}</span><em>${q ? `${q}${r.unit}` : ''}</em><b>${a ? tot(a) : ''}</b></li>`); });
-    if(dsum) li.push(`<li class="ap-dline"><span>할인</span><em></em><b>-${won(dsum)}</b></li>`);
+    //  할인은 종류마다 한 줄: 사전예약 할인 · 단체예약 할인 · 그 밖(간송 · 군위 주민 … · 제휴 기업) (2026-12-18 운영팀)
+    const P={}; allLines().forEach(r=>{ const p=picks.get(r.key)||{}, x=D.get(r.key); if(p.on && x && x.parts) Object.entries(x.parts).forEach(([n,v])=>{ P[n]=(P[n]||0)+v; }); });
+    const pOrd=n=>n==='사전예약' ? 0 : n==='단체예약' ? 1 : 2;
+    Object.keys(P).sort((a,b)=>pOrd(a)-pOrd(b)).forEach(n=>{ const v=Math.round(P[n]); if(v) li.push(`<li class="ap-dline"><span>${esc(n)} 할인</span><em></em><b>-${won(v)}</b></li>`); });
     $('apSum').innerHTML = li.join('') || '<li class="ap-none">아직 고른 품목이 없습니다</li>';
     $('apTotal').textContent = tot(sum);
     $('apTotLab').innerHTML = `예상 금액<small>${esc(fareTxt())}</small>`;
@@ -178,7 +183,7 @@
   SY.help($('hEmail'), ()=>'사유원 안내서와 견적서 등 방문에 필요한 서류를 보내 드리기 위해 미리 여쭙습니다.');
   //  차량 · 결제 방법: 드롭다운(sy-sel · 2026-12-18 운영팀 「세그먼트가 아니라 드롭다운」) · 「미정」은 칸 이름 줄의 미정 체크 (목록은 SY_GOPT — 미정은 드롭다운에서 뺌)
   const selPaint = (sel, list) => { sel.innerHTML = '<option value="">선택</option>' + list.filter(t=>t!=='미정').map(t=>`<option>${esc(t)}</option>`).join(''); };
-  selPaint($('aVtype'), SY_GOPT.VTYPES); selPaint($('aPay'), SY_GOPT.PAYS);
+  selPaint($('aVtype'), SY_GOPT.VTYPES); selPaint($('aPay'), SY_GOPT.PAYS.filter(t=>t!=='현장 결제'));   // 현장 결제는 고객 신청에서 뺌 (2026-12-18 운영팀)
   const vehV = () => tbd('veh') ? '미정' : $('aVtype').value, payV = () => tbd('pay') ? '미정' : $('aPay').value;
   SY.enhanceDates(document);
   $('aDate').addEventListener('change', paint);
@@ -192,9 +197,10 @@
   function vehPaint(){ const v=vehV(), mix=v==='혼합'; $('vOne').hidden=mix; $('vMix').hidden=!mix; $('aVn').disabled = !v || v==='미정'; if($('aVn').disabled) $('aVn').value=''; if(!mix){ $('aVbus').value=''; $('aVcar').value=''; } }
   //  결제 방법마다 단체 화면에 있는 칸 (필수 아님 · 2026-12-18 운영팀): 결제링크 = 현장 재결제 · 세금계산서 = 발행일 · 미정 = 답변일 · 기타 = 결제 방법 글 · 수기카드 = 카드 정보는 받지 않음
   function payPaint(focus){ const v=payV(), etc=v==='기타'; $('aPayEtc').hidden=!etc; if(etc && focus) $('aPayEtc').focus();
-    $('pxLink').hidden = v!=='결제링크'; $('pxTax').hidden = v!=='세금계산서'; $('pxTbd').hidden = v!=='미정'; }
+    $('pxCard').hidden = v!=='수기카드'; $('pxLink').hidden = v!=='결제링크'; $('pxTax').hidden = v!=='세금계산서'; $('pxTbd').hidden = v!=='미정'; }
   $('aVtype').addEventListener('change', vehPaint); vehPaint();
   $('aPay').addEventListener('change', ()=>payPaint(true));
+  //  수기카드: 카드 정보는 받지 않고 담당자가 연락해 여쭤본다는 안내만 (#pxCard · 2026-12-18 운영팀 「정보 받지는 말기」)
   ['input','change'].forEach(ev=>$('apForm').addEventListener(ev, e=>{ const f=e.target.closest('.ap-f'); if(f) f.classList.remove('bad'); if(e.target.id==='aAgree') e.target.closest('.ap-agree').classList.remove('bad'); }));
 
   (async()=>{ try{ const j=await SY.quote.get().catch(()=>null), d=(j && j.data)||{};
@@ -213,12 +219,12 @@
     SY.help($('hSp'), spHelp); $('aSp').addEventListener('click', e=>{ const b=e.target.closest('[data-dk]'); if(b) dOpen(b.dataset.dk); }); }
   //  PC(폭 900 이상)는 할인을 오른쪽 열 「선택한 품목」 위 카드로 · 휴대폰은 관람 인원 아래 그대로 (2026-12-18 운영팀)
   { const home=$('fPeople').querySelector('.ap-in'), card=$('apDCard'), mq=matchMedia('(min-width:900px)');
-    const place = () => { const f=$('fSp'); if(mq.matches){ if(f.parentNode!==card) card.appendChild(f); } else if(f.parentNode!==home) home.appendChild(f); card.hidden = !mq.matches || f.hidden; $('apDTog').classList.toggle('btn', !mq.matches); $('apDTog').classList.toggle('sm', !mq.matches); };   // 카드에서는 「할인 ⌄」가 제목
+    const place = () => { const f=$('fSp'); if(mq.matches){ if(f.parentNode!==card) card.appendChild(f); } else if(f.parentNode!==home) home.appendChild(f); card.hidden = !mq.matches || f.hidden; spFold(mq.matches); /* PC 는 늘 펼침 · 휴대폰은 처음에 접힘 */ $('apDTog').classList.toggle('btn', !mq.matches); $('apDTog').classList.toggle('sm', !mq.matches); };   // 카드에서는 「할인 ⌄」가 제목
     mq.addEventListener('change', place); place(); window.__apPlace = place; }
   function spFold(open){ $('aSp').hidden=!open; $('apDTog').setAttribute('aria-expanded', open ? 'true' : 'false'); }
   function spPaint(){
     const btn = (k, label, n) => `<button type="button" class="btn sm ap-dbtn${n ? ' on' : ''}" data-dk="${esc(k)}" aria-pressed="${n ? 'true' : 'false'}" title="${esc(label)}${n ? ' '+n+'명' : ''}"><span>${esc(label)}</span>${n ? `<b>${n}명</b>` : ''}</button>`;
-    $('aSp').innerHTML = SPL.map(s=>btn(s.k, SPN[s.k] ? s.short : `${s.short} ${pct(s.rate)}`, SPN[s.k]||0)).join('') + (PARTNERS.length ? btn('promo', PROMO ? (partnerOf()||{}).name || '제휴 기업' : '제휴 기업', PROMO ? PROMO.n : 0) : ''); }
+    $('aSp').innerHTML = '<p class="ap-dnote">증빙 서류를 꼭 지참해 주세요. 지참하지 않으시면 현장에서 할인 차액을 결제하셔야 합니다.</p>' + SPL.map(s=>btn(s.k, SPN[s.k] ? s.short : `${s.short} ${pct(s.rate)}`, SPN[s.k]||0)).join('') + (PARTNERS.length ? btn('promo', PROMO ? (partnerOf()||{}).name || '제휴 기업' : '제휴 기업', PROMO ? PROMO.n : 0) : ''); }
   function spHelp(){
     const on = [...SPL.filter(s=>SPN[s.k]>0).map(s=>`<li>${esc(s.short)} ${SPN[s.k]}명 — ${esc(s.proof || '증빙 없음')}${s.k==='dClergy' ? ` · 신청 뒤 대표전화(${esc(TEL())})로 꼭 연락 주세요` : ''}</li>`),
       ...(PROMO && partnerOf() ? [`<li>제휴 ${esc(partnerOf().name)} ${PROMO.n}명 — ${esc(partnerOf().proof || '업체에서 안내한 증빙')}</li>`] : [])];
@@ -241,7 +247,7 @@
     else { const s=SPL.find(x=>x.k===k); if(!s) return;
       $('apDT').textContent = `${s.name} 할인 ${pct(s.rate)}`;
       $('apDBody').innerHTML = `<p>${esc(SP_NOTE[k] || `${s.name}께는 ${(SCOPE[k]||'vs')==='v' ? '관람료' : '관람료와 사담 식사'}를 할인해 드립니다.`)}</p>`
-        + (s.proof ? `<p><b>증빙</b> ${esc(s.proof)} — 방문하실 때 가져와 주세요.</p>` : '')
+        + (s.proof ? `<p><b>증빙</b> ${esc(s.proof)}</p>` : '')
         + (k==='dClergy' ? `<p class="ap-dwarn">명단에 등록해야 하므로 신청하신 뒤 대표전화 <a href="tel:${esc(TEL().replace(/\D/g,''))}">${esc(TEL())}</a> 로 꼭 연락해 주세요.</p>` : '')
         + nIn(SPN[k], '할인 받으실 인원'); }
     $('apDOff').hidden = k==='promo' ? !PROMO : !SPN[k];
@@ -265,7 +271,7 @@
       if(r.type==='mb' && !p.menu){ bad.push([r.key,'need_menu']); return; }
       const q=qtyOf(r,p), st=split(r) ? num(p.stu) : 0;
       if(!q && !tbd('people')){ bad.push([r.key,'need_qty']); return; }
-      out.push({ src:r.src, name:r.name, kind:r.type, pk:/^pg\|/.test(r.key) ? r.key.slice(3) : '', menu:r.type==='mb' ? p.menu : '', qty:String(q||''), stu:String(st||''), time:p.time||'', price:r.price!=null ? String(r.price) : '', sprice:r.sprice!=null && st ? String(r.sprice) : '', dc:(D.get(r.key)||{}).full||'', sp:(D.get(r.key)||{}).sp||'', pxf:String((D.get(r.key)||{}).pxf||''), pxt:String((D.get(r.key)||{}).pxt||''), pxr:(D.get(r.key)||{}).pxr||'', amt:String(netOf(r,p)||'') }); });   // 금액 = 할인 뒤 · dc = 할인 이름
+      out.push({ src:r.src, name:r.oname||r.name, kind:r.type, pk:/^pg\|/.test(r.key) ? r.key.slice(3) : '', menu:r.type==='mb' ? p.menu : '', qty:String(q||''), stu:String(st||''), time:p.time||'', price:r.price!=null ? String(r.price) : '', sprice:r.sprice!=null && st ? String(r.sprice) : '', dc:(D.get(r.key)||{}).full||'', sp:(D.get(r.key)||{}).sp||'', pxf:String((D.get(r.key)||{}).pxf||''), pxt:String((D.get(r.key)||{}).pxt||''), pxr:(D.get(r.key)||{}).pxr||'', amt:String(netOf(r,p)||'') }); });   // 금액 = 할인 뒤 · dc = 할인 이름
     return {out, bad}; }
   function collect(){
     const a=topAdult(), s=topStu();

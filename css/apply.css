@@ -23,7 +23,7 @@ html,body{margin:0}
 .ap-span{grid-column:1/-1}
 .ap-lab{display:flex;align-items:center;gap:8px;min-height:22px}
 .ap-lab > label:first-child{flex:none;font-size:var(--fs-13);font-weight:500;color:var(--gray-30)}
-.ap-f input[type=text],.ap-f input[type=tel],.ap-f input[type=email],.ap-f input[type=number],.ap-f .dtxt,.ap-f textarea{width:100%;min-width:0;height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-6);background:var(--white);color:var(--ink);font:var(--fs-14) var(--sans);padding:0 10px}
+.ap-f input[type=text],.ap-f input[type=tel],.ap-f input[type=email],.ap-f input[type=number],.ap-f input[type=password],.ap-f .dtxt,.ap-f textarea{width:100%;min-width:0;height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-6);background:var(--white);color:var(--ink);font:var(--fs-14) var(--sans);padding:0 10px}
 .ap-f textarea{height:auto;padding:8px 10px;resize:vertical;line-height:1.5}
 .ap-f .dbox{display:block;position:relative}
 .ap-f .dbox input.dpick{position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
@@ -47,9 +47,9 @@ html,body{margin:0}
 .ap-veh [hidden]{display:none}
 .ap-veh input:disabled{opacity:.5}
 .ap-pay input[hidden]{display:none}
-.ap-payx{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.ap-payx{display:inline-flex;align-items:center;gap:6px;min-width:0;font-size:var(--fs-13);color:var(--gray-30)}
 .ap-payx[hidden]{display:none}
-.ap-payx .dbox{max-width:260px}
+.ap-payx .dbox{width:170px}
 /* 자동 완성(브라우저가 저장해 둔 이메일 · 이름)으로 채운 칸도 흰 바탕 (2026-12-18 운영팀 · 단체 화면 css/group.css 와 같은 방법) */
 .ap-f input:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px var(--white) inset;box-shadow:0 0 0 1000px var(--white) inset;-webkit-text-fill-color:var(--ink);caret-color:var(--ink)}
 .ap-f.bad input:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px var(--red-soft) inset;box-shadow:0 0 0 1000px var(--red-soft) inset}
@@ -62,7 +62,10 @@ html,body{margin:0}
 .ap-agree.bad{color:var(--red)}
 
 /* 결제 방법 · 요금 표시 */
-.ap-pay{display:grid;grid-template-columns:1fr;gap:6px}
+.ap-pay{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}   /* 결제 방법 + 그 결제의 칸 한 줄 (2026-12-18) */
+.ap-pay > .sy-sel{flex:0 0 auto;width:130px}
+.ap-f .ap-pay > #aPayEtc{flex:1 1 160px;width:auto}
+.ap-cdf{flex:1 1 260px;white-space:normal;line-height:1.5}   /* 수기카드 안내 (카드 정보는 받지 않음) */
 .ap-h2f{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .ap-fare{font:600 var(--fs-12) var(--sans);color:var(--pine);background:var(--pine-soft);border-radius:var(--r-pill);padding:2px 10px}
 .ap-fare:empty{display:none}
@@ -108,6 +111,7 @@ div.ap-it.on + .ap-it{border-top-color:transparent}
 .ap-dbtn span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ap-dbtn b{flex:none}
 .ap-gd{display:block;font:500 var(--fs-12) var(--sans);color:var(--pine)}   /* 2열 사전예약 · 단체예약 할인 */
+.ap-dnote{grid-column:1/-1;margin:0 0 2px;font-size:var(--fs-12);color:var(--gray-30);line-height:1.5}
 .ap-dbtn.on{background:var(--pine-soft);border-color:var(--pine);color:var(--pine)}
 .ap-dwin{position:relative}
 .ap-dwin .win-x{position:absolute;top:14px;right:14px}
@@ -133,7 +137,8 @@ div.ap-it.on + .ap-it{border-top-color:transparent}
 .ap-pop p{margin:0 0 16px;font-size:var(--fs-14);line-height:1.6}
 .ap-pop-btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .ap-pop-btns .btn{flex:1 1 0;min-width:0}
-.ap-tbl .ap-tt .ap-tml{display:inline-flex}
+.ap-tbl .ap-tt .ap-tml{display:inline-flex;flex-direction:row;align-items:center;gap:6px}   /* 표에서는 열 제목이 「시작시간」 → 칸 안 이름을 숨겨 줄 가운데 맞춤 (몽몽마방은 「식사 ?」 를 옆에) */
+.ap-tbl .ap-tt .ap-tml:not(:has(.ap-mbhelp)) .ap-tl{display:none}
 
 /* 원하는 품목 — PC 표 */
 .ap-tbl{width:100%;border-collapse:collapse;font-size:var(--fs-14)}
@@ -143,6 +148,7 @@ div.ap-it.on + .ap-it{border-top-color:transparent}
 .ap-tbl td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 .ap-tbl tr.on td{background:var(--pine-soft)}
 .ap-tbl .ap-tc{width:34px}
+.ap-tbl .ap-tc .ap-c{display:block}   /* 체크 칸을 줄 가운데에 (글자 기준선에 붙어 3px 위로 떠 있던 것) */
 .ap-tbl .ap-tn{min-width:170px}
 .ap-tbl .ap-tq input{width:58px}
 .ap-tbl .ap-tn .ap-menu{display:block;margin-top:6px;min-width:0;width:100%;max-width:240px}
@@ -186,9 +192,12 @@ div.ap-it.on + .ap-it{border-top-color:transparent}
   .ap-dcard .ap-dis{margin:0}
   .ap-dcard .ap-dlab{width:100%}
   .ap-dcard .ap-dtog{flex:1;justify-content:space-between;border:0;background:none;padding:0;cursor:pointer;font:600 var(--fs-16) var(--serif);color:var(--ink)}
+  .ap-dcard .ap-dtog{pointer-events:none}
+  .ap-dcard .ap-dtog svg{display:none}
   .ap-dcard .ap-dbtns{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:4px}
   .ap-grid{grid-template-columns:1fr 1fr 1fr}
   .ap-span{grid-column:span 2}
+  .ap-payf{grid-column:1/-1}   /* 결제 방법은 한 줄 전체 (수기카드 칸까지 한 줄에) */
   .ap-done{max-width:640px;margin:0 auto}
 }
 /* 휴대폰 · 좁은 화면: 한 줄 · 요약은 아래 고정 줄(예상 금액 + 신청 보내기) */

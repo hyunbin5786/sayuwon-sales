@@ -9,9 +9,9 @@
      → 서버 grpApplyAdd 가 신청서(「단체신청」)와 단체 예약(예약상담)을 함께 만듦 (id 만 돌려줌) · 직원은 첫 화면 「고객 요청사안」 → 그 예약 · 단체 화면 「고객 신청서」 단추 · 화면 JS = js/apply.js
      PC(폭 900 부터) = 왼쪽 입력 · 품목 표 + 오른쪽 선택 요약 · 휴대폰 = 한 줄 카드 + 아래 고정 줄(예상 금액 · 신청 보내기) -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261218ze">
-<link rel="stylesheet" href="css/menu.css?v=20261218ze">
-<link rel="stylesheet" href="css/apply.css?v=20261218ze">
+<link rel="stylesheet" href="css/tokens.css?v=20261218zf">
+<link rel="stylesheet" href="css/menu.css?v=20261218zf">
+<link rel="stylesheet" href="css/apply.css?v=20261218zf">
 </head>
 <body class="ap-body">
 <div class="ap-hd"><span class="ap-brand">사유원</span><span class="ap-crumb">단체예약 신청</span></div>
@@ -34,7 +34,7 @@
           <div class="ap-in"><div class="ap-ppl"><span class="ap-unit"><i>성인</i><input id="aAdult" type="number" min="0" max="99999" step="1" inputmode="numeric"><span>명</span></span><span class="ap-unit"><i>학생</i><input id="aStu" type="number" min="0" max="99999" step="1" inputmode="numeric" aria-label="학생 인원"><span>명</span></span><b class="ap-tot" id="aTot"></b></div><div class="ap-dis" id="fSp" hidden><span class="ap-dlab"><button type="button" class="btn sm ap-dtog" id="apDTog" aria-expanded="false" aria-controls="aSp">할인<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><button type="button" class="sy-help" id="hSp" aria-label="할인 안내">?</button></span><span class="ap-dbtns" id="aSp" hidden></span></div></div>
 </div>
                 <div class="ap-f" data-tbdf="veh"><div class="ap-lab"><label for="aVtype">차량 <b class="ap-req">*</b></label><label class="ap-tbd"><input type="checkbox" id="tbd_veh"> 미정</label></div><div class="ap-in ap-veh"><select class="sy-sel" id="aVtype"></select><span class="ap-unit" id="vOne"><input id="aVn" type="number" min="1" max="999" step="1" inputmode="numeric" aria-label="차량 대수"><span>대</span></span><span class="ap-vmix" id="vMix" hidden><span class="ap-unit"><i>버스</i><input id="aVbus" type="number" min="0" max="999" step="1" inputmode="numeric" aria-label="버스 대수"><span>대</span></span><span class="ap-unit"><i>승용</i><input id="aVcar" type="number" min="0" max="999" step="1" inputmode="numeric" aria-label="승용차 대수"><span>대</span></span></span></div></div>
-        <div class="ap-f ap-span" data-tbdf="pay"><div class="ap-lab"><label for="aPay">결제 방법 <b class="ap-req">*</b></label><label class="ap-tbd"><input type="checkbox" id="tbd_pay"> 미정</label></div><div class="ap-in ap-pay"><select class="sy-sel" id="aPay"></select><input id="aPayEtc" type="text" maxlength="40" placeholder="결제 방법" aria-label="결제 방법" hidden></div><div class="ap-payx" id="pxLink" hidden><label class="ap-ck"><input type="checkbox" id="aOnsite"> 현장에서 카드로 다시 결제할 수 있음</label></div><div class="ap-payx" id="pxTax" hidden><div class="ap-lab"><label for="aTaxDate">세금계산서 발행일</label></div><input id="aTaxDate" type="date"></div><div class="ap-payx" id="pxTbd" hidden><div class="ap-lab"><label for="aTbdDate">결제 방법 답변일</label></div><input id="aTbdDate" type="date"></div></div>
+        <div class="ap-f ap-span ap-payf" data-tbdf="pay"><div class="ap-lab"><label for="aPay">결제 방법 <b class="ap-req">*</b></label><label class="ap-tbd"><input type="checkbox" id="tbd_pay"> 미정</label></div><div class="ap-in ap-pay"><select class="sy-sel" id="aPay"></select><input id="aPayEtc" type="text" maxlength="40" placeholder="결제 방법" aria-label="결제 방법" hidden><span class="ap-payx" id="pxLink" hidden><label class="ap-ck"><input type="checkbox" id="aOnsite"> 현장에서 카드로 다시 결제할 수 있음</label></span><span class="ap-payx" id="pxTax" hidden><label for="aTaxDate">발행일</label><input id="aTaxDate" type="date"></span><span class="ap-payx ap-cdf" id="pxCard" hidden>담당자가 연락드려 카드번호 · 유효기간 · 생년월일(법인카드는 사업자번호) · 비밀번호 앞 2자리 · 할부 개월을 여쭤봅니다.</span><span class="ap-payx" id="pxTbd" hidden><label for="aTbdDate">답변일</label><input id="aTbdDate" type="date"></span></div></div>
       </div>
     </section>
 
@@ -70,7 +70,7 @@
 </main>
 <div class="modal ap-modal" id="apDisc" hidden><section class="ap-pop ap-dwin" role="dialog" aria-modal="true" aria-labelledby="apDT" tabindex="-1"><button type="button" class="win-x" id="apDX" title="닫기" aria-label="닫기">×</button><h2 id="apDT"></h2><div id="apDBody"></div><p class="ap-derr" id="apDErr" hidden></p><div class="ap-pop-btns"><button type="button" class="btn" id="apDOff">할인 빼기</button><button type="button" class="btn primary" id="apDOk">적용</button></div></section></div>
 <div class="modal ap-modal" id="apPop" hidden><section class="ap-pop" role="dialog" aria-modal="true" aria-labelledby="apPopT" tabindex="-1"><h2 id="apPopT"></h2><p id="apPopMsg"></p><div class="ap-pop-btns" id="apPopBtns"></div></section></div>
-<script src="js/common.js?v=20261218ze"></script>
-<script src="js/apply.js?v=20261218ze"></script>
+<script src="js/common.js?v=20261218zf"></script>
+<script src="js/apply.js?v=20261218zf"></script>
 </body>
 </html>
