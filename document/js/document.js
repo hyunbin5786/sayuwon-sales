@@ -2112,6 +2112,11 @@
   // 같은 사람이 예약을 두 건으로 나눠 한 것(방문일 · 방문자 이름(연락처) · 상품정보가 모두 같음)은 한 건으로 합친다 (2026-12-19 운영팀 「16명 3명으로 따로 보는 게 아니라 19명」)
   //  인원(학생 포함) · 상품금액 · 할인금액 · 금액은 더하고 할인 줄(*)은 이어 붙임 — 같은 할인율 줄은 blockRows 에서 한 줄로 모임
   //  연락처(숫자)가 있는 방문자정보만 — 단체 화면이 넘기는 글(방문자정보 = 단체 이름만)은 그대로
+  function noteSig(n){
+    var m = String(n).match(/^(.*?)(\d+)(\s*명\s+\d+(?:\.\d+)?\s*%)(.*)$/); if(!m) return null;
+    var tail = m[4].replace(/\s*-\s*[\d,]+\s*(\([\d,]*\))?\s*$/, "");
+    return { head: m[1], n: Number(m[2]), mid: m[3], tail: tail, sig: m[1] + "#" + m[3] + tail };
+  }
   function mergeSame(blocks){
     var out = [], seen = {};
     blocks.forEach(function(b){
@@ -2123,7 +2128,12 @@
       a.price = (Number(a.price) || 0) + (Number(b.price) || 0);
       a.discount = (Number(a.discount) || 0) + (Number(b.discount) || 0);
       a.amount = (Number(a.amount) || 0) + (Number(b.amount) || 0);
-      a.notes = a.notes.concat(b.notes);
+      b.notes.forEach(function(n){   // 같은 할인 줄(「사전예약자 성인 3명 5%」 + 「… 16명 5%」)은 인원을 더해 한 줄로 · 금액(「- 19,500(12,000)」)은 뺌
+        var x = noteSig(n), i = x ? a.notes.map(noteSig).map(function(y){ return y && y.sig; }).indexOf(x.sig) : -1;
+        if(i < 0){ a.notes.push(n); return; }
+        var y = noteSig(a.notes[i]);
+        a.notes[i] = y.head + (y.n + x.n) + y.mid + y.tail;
+      });
       a.merged = (a.merged || 1) + 1;
     });
     return out;
