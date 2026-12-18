@@ -28,6 +28,7 @@ window.VisitXL = (function(){
       const esc=SY.esc, ans=list.map(x=>x.on===true ? true : x.on===false ? false : null);
       const w=document.createElement('div'); w.className='pmodal vx-ask';
       w.innerHTML=`<section class="panel" role="dialog" aria-modal="true" aria-labelledby="vxAskT" tabindex="-1"><h2 class="sy-ttl" id="vxAskT"><span>이 예약, 인원에 넣을까요?</span><button type="button" class="sy-help" aria-label="인원에 넣기 설명">?</button></h2><button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>`
+        + (list.length>1 ? `<div class="vx-all"><button type="button" class="btn sm" data-all="1">모두 넣기</button><button type="button" class="btn sm" data-all="0">모두 빼기</button></div>` : '')   // 한꺼번에 고르기 (2026-12-19 운영팀)
         + `<ul class="vx-list">${list.map((x,i)=>`<li><div class="vx-who"><b>${esc(x.name)}</b><em>${+x.n||0}명</em><small>${esc(x.prod)}</small></div><div class="sy-seg" role="group" aria-label="${esc(x.name)} 인원에 넣기"><button type="button" data-i="${i}" data-v="1" aria-pressed="${ans[i]===true}">넣기</button><button type="button" data-i="${i}" data-v="0" aria-pressed="${ans[i]===false}">안 넣기</button></div></li>`).join('')}</ul>`
         + `<div class="dm-btns win-top"><button type="button" class="btn primary vx-ok">확인</button></div></section>`;
       document.body.appendChild(w);
@@ -36,7 +37,9 @@ window.VisitXL = (function(){
       const end = v => { document.removeEventListener('keydown', key, true); w.remove(); done(v); };
       const key = e => { if(e.key==='Escape'){ e.stopPropagation(); end(null); } };
       document.addEventListener('keydown', key, true);
-      w.addEventListener('click', e=>{ const b=e.target.closest('[data-v]');
+      w.addEventListener('click', e=>{ const all=e.target.closest('[data-all]');
+        if(all){ const v=all.dataset.all; w.querySelectorAll(`.vx-list [data-v]`).forEach(x=>{ x.setAttribute('aria-pressed', String(x.dataset.v===v)); ans[+x.dataset.i]=v==='1'; }); return; }
+        const b=e.target.closest('[data-v]');
         if(b){ const i=+b.dataset.i; ans[i]=b.dataset.v==='1'; b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed', String(x===b))); return; }
         if(e.target.closest('.win-x')) end(null);
         else if(e.target.closest('.vx-ok')) end(ans); });
