@@ -192,13 +192,14 @@ function commonExtra(today){ const out=[];
       out.push({kind:'공통', owner:'', cm:'acc', cmKeys:[r.id], made, at:String(r.saved||''), name:`${RA2.title||'사고 접수'} · ${d.place||'(장소 없음)'}`, q:[RA2.title, d.place, d.type, '사고 접수'].join(' '), href:'accident.html?open='+encodeURIComponent(r.id),
         tasks:[{title:`${d.type ? d.type+' · ' : ''}${RA2.text||'담당자를 정해 사고 처리'}`, due:made}]}); }); }
   // 고객 단체예약 신청 (2026-12-18 · apply.html · 서버 grpApplyAdd): 신청서(통화 구분 「단체신청」) 하나 = 고객 요청 사안 한 줄 · 생성일 = 신청한 날 · 누르면 서버가 같이 만든 단체 예약(예약상담 · history.gid)이 열림
-  //  따로 저장하지 않고 신청서 · 그 예약을 읽어 보임. 빠지는 때: 그 예약에 영업 담당이 정해짐 · 그 예약 삭제 · 체크. 고객 연락처는 넣지 않음 (단체명 · 방문일 · 인원만)
+  //  따로 저장하지 않고 신청서 · 그 예약을 읽어 보임. 빠지는 때: 그 예약 삭제 · 체크. 고객 연락처는 넣지 않음 (단체명 · 방문일 · 인원만)
+  //  2026-12-18 저녁: 영업 담당이 정해져도 빠지지 않음(다른 고객 요청 사안과 같게 · 체크할 때까지) — 담당은 이 줄에서 고름 = 그 예약의 영업 담당(js/common/15-req-owner.js SY_REQ.via)
   if(cmOn('gapply')){ const RG=cmRule('gapply');
     (lastItems||[]).forEach(r=>{ if(r.deleted || r.callType!=='단체신청') return;
       const j=opsParse(r), d=(j && j.d)||{}, gid=j && j.gid; if(!gid) return;
-      const g=(lastItems||[]).find(x=>x.id===gid); if(!g || g.deleted || SY.taskOwn(g)) return;
+      const g=(lastItems||[]).find(x=>x.id===gid); if(!g || g.deleted) return;
       const made=opsYmd(r.saved||today), when=[d.date ? opsDateLabel(d.date) : '방문일 미정', d.people ? d.people+'명' : '인원 미정'].join(' · ');
-      out.push({kind:'공통', owner:'', cm:'gapply', cmKeys:[r.id], made, at:String(r.saved||''), name:`${RG.title||'단체예약 신청'} · ${d.org||g.org||'(단체명 없음)'}`, q:[RG.title, d.org, '단체예약 신청'].join(' '), href:'group.html?open='+encodeURIComponent(gid),
+      out.push({kind:'공통', owner:'', cm:'gapply', cmKeys:[r.id], ...(SY.taskOwn(g) ? {own:1} : {}), made, at:String(r.saved||''), name:`${RG.title||'단체예약 신청'} · ${d.org||g.org||'(단체명 없음)'}`, q:[RG.title, d.org, '단체예약 신청'].join(' '), href:'group.html?open='+encodeURIComponent(gid),
         tasks:[{title:`${when}${RG.text ? ' · '+RG.text : ''}`, due:made}]}); }); }
   // 분실물 신고 (2026-11-27): 새로 접수돼 아직 「찾는 중」인 신고 하나 = 공통 업무 하나 · 마감 = 접수일 · 누르면 그 신고가 열림 (lost.html?open=) · 분실물 찾기에서 「처리완료」로 바꾸면(또는 삭제하면) 빠짐.
   //  따로 저장하지 않고 분실물 기록(통화 구분 「분실물」)을 읽어 보임 → 같은 신고가 두 번 생기지 않고, 로그인 없이 접수한 신고도 그대로 나옴. 고객 이름 · 전화번호는 넣지 않음.

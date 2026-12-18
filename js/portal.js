@@ -565,13 +565,14 @@ function commonExtra(today){ const out=[];
       out.push({kind:'공통', owner:'', cm:'acc', cmKeys:[r.id], made, at:String(r.saved||''), name:`${RA2.title||'사고 접수'} · ${d.place||'(장소 없음)'}`, q:[RA2.title, d.place, d.type, '사고 접수'].join(' '), href:'accident.html?open='+encodeURIComponent(r.id),
         tasks:[{title:`${d.type ? d.type+' · ' : ''}${RA2.text||'담당자를 정해 사고 처리'}`, due:made}]}); }); }
   // 고객 단체예약 신청 (2026-12-18 · apply.html · 서버 grpApplyAdd): 신청서(통화 구분 「단체신청」) 하나 = 고객 요청 사안 한 줄 · 생성일 = 신청한 날 · 누르면 서버가 같이 만든 단체 예약(예약상담 · history.gid)이 열림
-  //  따로 저장하지 않고 신청서 · 그 예약을 읽어 보임. 빠지는 때: 그 예약에 영업 담당이 정해짐 · 그 예약 삭제 · 체크. 고객 연락처는 넣지 않음 (단체명 · 방문일 · 인원만)
+  //  따로 저장하지 않고 신청서 · 그 예약을 읽어 보임. 빠지는 때: 그 예약 삭제 · 체크. 고객 연락처는 넣지 않음 (단체명 · 방문일 · 인원만)
+  //  2026-12-18 저녁: 영업 담당이 정해져도 빠지지 않음(다른 고객 요청 사안과 같게 · 체크할 때까지) — 담당은 이 줄에서 고름 = 그 예약의 영업 담당(js/common/15-req-owner.js SY_REQ.via)
   if(cmOn('gapply')){ const RG=cmRule('gapply');
     (lastItems||[]).forEach(r=>{ if(r.deleted || r.callType!=='단체신청') return;
       const j=opsParse(r), d=(j && j.d)||{}, gid=j && j.gid; if(!gid) return;
-      const g=(lastItems||[]).find(x=>x.id===gid); if(!g || g.deleted || SY.taskOwn(g)) return;
+      const g=(lastItems||[]).find(x=>x.id===gid); if(!g || g.deleted) return;
       const made=opsYmd(r.saved||today), when=[d.date ? opsDateLabel(d.date) : '방문일 미정', d.people ? d.people+'명' : '인원 미정'].join(' · ');
-      out.push({kind:'공통', owner:'', cm:'gapply', cmKeys:[r.id], made, at:String(r.saved||''), name:`${RG.title||'단체예약 신청'} · ${d.org||g.org||'(단체명 없음)'}`, q:[RG.title, d.org, '단체예약 신청'].join(' '), href:'group.html?open='+encodeURIComponent(gid),
+      out.push({kind:'공통', owner:'', cm:'gapply', cmKeys:[r.id], ...(SY.taskOwn(g) ? {own:1} : {}), made, at:String(r.saved||''), name:`${RG.title||'단체예약 신청'} · ${d.org||g.org||'(단체명 없음)'}`, q:[RG.title, d.org, '단체예약 신청'].join(' '), href:'group.html?open='+encodeURIComponent(gid),
         tasks:[{title:`${when}${RG.text ? ' · '+RG.text : ''}`, due:made}]}); }); }
   // 분실물 신고 (2026-11-27): 새로 접수돼 아직 「찾는 중」인 신고 하나 = 공통 업무 하나 · 마감 = 접수일 · 누르면 그 신고가 열림 (lost.html?open=) · 분실물 찾기에서 「처리완료」로 바꾸면(또는 삭제하면) 빠짐.
   //  따로 저장하지 않고 분실물 기록(통화 구분 「분실물」)을 읽어 보임 → 같은 신고가 두 번 생기지 않고, 로그인 없이 접수한 신고도 그대로 나옴. 고객 이름 · 전화번호는 넣지 않음.
@@ -967,14 +968,16 @@ function renderDash(){ if(!dashData) return; paintRange();
       attrs:`data-dreown="${esc(r.kind)}" data-rid="${esc(r.rid)}" data-name="${esc(r.name)}" data-cur="${esc(JSON.stringify(SY.names(cur)))}"${r.recOwn===false ? '' : ' data-recown="1"'}${tids ? ` data-tids="${esc(JSON.stringify(tids))}"` : ''} aria-label="${esc(r.name)} 담당자"`}); };
   // 바꿀 수 없는 줄의 담당 (2026-11-30 · 운영팀 「변경이 되는 거랑 비슷한 느낌으로 통일성 있게」): 고르기 칸과 같은 자리 · 같은 모양(화살표만 없음)
   const dWhoRO = (name, title) => `<span class="cmx-who dwho dwho-ro${me && name===me ? ' me' : ''}" title="${esc(title)}">${esc(name||'담당 없음')}</span>`;
-  const cmWho = (r, t) => r.cm==='quote' ? dWhoRO((lastReq.owners||[]).join(', '), '견적서 담당 (견적서 화면에서 정함)') : r.cm==='gapply' ? dWhoRO('', '영업 담당 (예약을 열어 정합니다)') : r.daily ? dWhoRO(r.daily.join(', '), '담당 (그 화면 「알림 관리」에서 정함)') : !memNames.length ? '' : SY.whoBtn({sel:[], names:memNames, def:'담당 없음', cls:'cmx-who', title:'담당자 배정 (여러 명 가능)',
+  const cmWho = (r, t) => r.cm==='quote' ? dWhoRO((lastReq.owners||[]).join(', '), '견적서 담당 (견적서 화면에서 정함)') : r.daily ? dWhoRO(r.daily.join(', '), '담당 (그 화면 「알림 관리」에서 정함)') : !memNames.length ? '' : SY.whoBtn({sel:[], names:memNames, def:'담당 없음', cls:'cmx-who', title:'담당자 배정 (여러 명 가능)',
       attrs:`data-cmwho="${esc(r.cm)}" data-keys="${esc(JSON.stringify(r.cmKeys))}" data-name="${esc(r.name)}" data-made="${esc(r.made)}" data-text="${esc(t||'')}" data-href="${esc(r.href||'')}" aria-label="${esc(r.name)} 담당자"`});   // 2026-11-30 여러 명
   const cmLi = (r, who) => { if(typeof who!=='function') who=cmWho; const A=r.href ? `a href="${esc(r.href)}"` : 'div class="dnolink"', t=(r.tasks[0]||{}).title, end=r.end ? `만료일 ${SY.dateDisp(r.end)}` : '';
     return `<li class="drec cmx"><label class="cmx-ck" title="체크하면 없앨지 묻습니다"><input type="checkbox" data-cmx="${esc(r.cm)}"${who===reqWho ? ' data-req="1"' : ''} data-keys="${esc(JSON.stringify(r.cmKeys))}" data-name="${esc(r.name)}" data-made="${esc(r.made)}" aria-label="${esc(r.name)} 없애기"></label>`
       + `<${A}><span class="dr-h">${SY_AUTO.tag(SY_AUTO.get(r.cm) ? r.cm : 'cmcustom')}<b>${esc(r.name)}</b></span>${t ? `<span class="dr-t">${esc(t)}</span>` : ''}<span class="dr-t cmx-made">생성일 ${esc(SY.dateDisp(r.made))}${end ? ` · ${esc(end)}` : ''}${r.more ? ` · 안 한 날 ${r.more}일 더` : ''}</span></${r.href?'a':'div'}>${who(r, t||end)}</li>`; };   // 배정하면 만료일이 그 개인 업무의 메모로
   //  고객 요청 사안의 담당 (2026-12-18): 모든 줄에서 고름 · 지금 담당 = 배정한 개인 업무의 담당(없으면 견적서 담당) · 바꾸면 그 개인 업무의 담당을 바꿈 · 모두 빼면 배정을 되돌림 (js/portal/06-team-work.js data-reqwho)
-  const reqWho = (r, t) => { const cur = SY_REQ.owners(lastItems, r.cm, r.cmKeys, r.qown ? (lastReq.owners||[]).join(', ') : r.rowOwn||'');   // 담당 = 그 요청의 개인 업무 → 없으면 요청 쪽 값(견적서 담당 · 취소 요청 화면의 담당자) · js/common/15-req-owner.js
-    return !memNames.length ? dWhoRO(cur.join(', '), '담당') : SY.whoBtn({sel:cur, names:memNames, def:'담당 없음', cls:'cmx-who dwho'+(me && cur.includes(me) ? ' me' : ''), title: cur.length ? '담당자 변경 · '+cur.join(', ') : '담당자 배정 (여러 명 가능)',
+  //  담당이 다른 기록에 있는 종류(SY_REQ.via — 단체예약 신청 = 그 예약의 영업 담당 한 명)는 그 값을 읽고 그 고르기 방식(한 명 · 볼 수 있는 팀)으로 · 그 밖은 모두 여러 명 (2026-12-18 저녁 · 줄 종류마다 따로 두지 않음)
+  const reqWho = (r, t) => { const V=SY_REQ.via(r.cm), cur = SY_REQ.owners(lastItems, r.cm, r.cmKeys, r.qown ? (lastReq.owners||[]).join(', ') : r.rowOwn||'');   // 담당 = 그 요청의 개인 업무 → 없으면 요청 쪽 값(견적서 담당 · 취소 요청 화면의 담당자) · js/common/15-req-owner.js
+    const lab = (V && V.what) || '담당자';
+    return !memNames.length ? dWhoRO(cur.join(', '), lab) : SY.whoBtn({def:'담당 없음', ...((V && V.opts)||{}), sel:cur, names:memNames, cls:'cmx-who dwho'+(me && cur.includes(me) ? ' me' : ''), title: cur.length ? lab+' 변경 · '+cur.join(', ') : V ? lab+' 정하기' : '담당자 배정 (여러 명 가능)',
       attrs:`data-reqwho="${esc(r.cm)}" data-keys="${esc(JSON.stringify(r.cmKeys))}" data-name="${esc(r.name)}" data-made="${esc(r.made)}" data-text="${esc(t||'')}" data-href="${esc(r.href||'')}" data-task="${esc(r.asg ? r.asg.it.id : '')}" data-cur="${esc(JSON.stringify(cur))}" aria-label="${esc(r.name)} 담당자"`}); };
   const dl = d => d<today ? `<span class="late">지남 ${esc(opsDateLabel(d))}</span>` : d===today ? '오늘' : d===tomorrow ? '내일' : esc(opsDateLabel(d));
   const first = r => r.due.reduce((m,t)=>{ const k=(t.due||'9999')+' '+(t.time||'99:99'); return k<m?k:m; }, '9999');   // 같은 날이면 알림 시각 순 (2026-12-01)
@@ -1049,7 +1052,7 @@ function renderDash(){ if(!dashData) return; paintRange();
     + box('단체','단체 고객 응대', mine.filter(r=>r.kind==='단체'), '', {cls:'dgc'})
     + commonBox()   // 2026-11-30: 4열은 공통 업무가 위 · 개인 업무가 아래 (운영팀 요청 · 자리는 css/portal.css)
     + `<div class="dcol dmine dreq"><div class="dcol-h"><b>고객 요청 사안</b><span class="dn">${reqs.length}</span>${reqMgrBtn}</div>`
-    + (reqs.length ? `<ul class="dlist">${reqs.map(r=>cmLi(r, r.cm==='gapply' ? cmWho : reqWho)).join('')}</ul>` : `<p class="hint dempty">고객 요청 사안이 없습니다.</p>`) + `</div>`
+    + (reqs.length ? `<ul class="dlist">${reqs.map(r=>cmLi(r, reqWho)).join('')}</ul>` : `<p class="hint dempty">고객 요청 사안이 없습니다.</p>`) + `</div>`
     + `</div>`;
   calRestore(); ntArcPaint();
 }
@@ -1232,11 +1235,14 @@ document.addEventListener('change', async e=>{ const c=e.target.closest && e.tar
   const [kind, rid, tid, day]=c.dataset.pwck.split('|'), row=c.closest('.pw-rec');
   if(kind==='기타'){ c.disabled=true; try{ await pwEtcDone(rid, day||opsToday()); cmToast('완료로 표시했습니다.'); dashSoon(300); }catch(er){ c.disabled=false; c.checked=false; cmToast('완료로 표시하지 못했습니다: '+(er.code||er.message)); } return; }
   c.dataset.dck=[kind, rid, tid, day].join('|'); dashCheck(c); if(c.disabled) cmToast('완료로 표시했습니다.'); });
-// 고객 요청 사안의 담당 고르기 (2026-12-18 · js/portal/04-notice-workers.js reqWho): 담당이 아직 없으면 공통 업무 배정과 같은 창(마감 · js/commonmgr.js cmwAsk) → 그 사람의 개인 업무
+// 고객 요청 사안의 담당 고르기 (2026-12-18 · js/portal/04-notice-workers.js reqWho · 모든 종류): 담당이 다른 기록에 있는 종류(SY_REQ.via)는 그 기록을 고침 · 그 밖은 담당이 아직 없으면 공통 업무 배정과 같은 창(마감 · js/commonmgr.js cmwAsk) → 그 사람의 개인 업무
 //  이미 맡은 사람이 있으면 그 개인 업무의 담당만 바꿈(마감 · 메모 그대로 · 기록에 남김) · 모두 빼면 배정을 되돌림(cmUnassign — 개인 업무는 삭제 표시) · 줄은 어느 경우에도 고객 요청 사안에 남음
 document.addEventListener('sy-who', async e=>{ const ds=(e.detail||{}).ds||{}; if(ds.reqwho==null) return;
   const to=SY.names(e.detail.list), keys=(()=>{ try{ return JSON.parse(ds.keys||'[]'); }catch(_){ return []; } })(), cur=(()=>{ try{ return JSON.parse(ds.cur||'[]'); }catch(_){ return []; } })();
   if(to.join(',')===cur.join(',')) return;
+  const V=SY_REQ.via(ds.reqwho);   // 담당이 다른 기록에 있는 종류(단체예약 신청 = 그 예약의 영업 담당) — 그 기록을 바로 고침 · 배정 창 · 개인 업무 없음 (js/common/15-req-owner.js)
+  if(V){ try{ const it=await V.set(lastItems, keys, to); if(it && it.id) lastItems=[...lastItems.filter(x=>x.id!==it.id), it]; cmToast(`${V.what||'담당'}을 ${to.join(', ')} 님으로 정했습니다.`); dashSoon(200); }
+    catch(er){ cmToast(`${V.what||'담당'}을 정하지 못했습니다: `+(er.code||er.message)); renderDash(); } return; }
   const T=ds.task && (lastItems||[]).find(x=>x.id===ds.task && !x.deleted);
   if(!T){ if(to.length) cmwAsk({...ds, cmwho:ds.reqwho}, to); return; }
   const me=(SY.user()||{}).name||'', at=new Date().toISOString();

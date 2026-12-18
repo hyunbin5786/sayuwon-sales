@@ -151,14 +151,16 @@ function renderDash(){ if(!dashData) return; paintRange();
       attrs:`data-dreown="${esc(r.kind)}" data-rid="${esc(r.rid)}" data-name="${esc(r.name)}" data-cur="${esc(JSON.stringify(SY.names(cur)))}"${r.recOwn===false ? '' : ' data-recown="1"'}${tids ? ` data-tids="${esc(JSON.stringify(tids))}"` : ''} aria-label="${esc(r.name)} 담당자"`}); };
   // 바꿀 수 없는 줄의 담당 (2026-11-30 · 운영팀 「변경이 되는 거랑 비슷한 느낌으로 통일성 있게」): 고르기 칸과 같은 자리 · 같은 모양(화살표만 없음)
   const dWhoRO = (name, title) => `<span class="cmx-who dwho dwho-ro${me && name===me ? ' me' : ''}" title="${esc(title)}">${esc(name||'담당 없음')}</span>`;
-  const cmWho = (r, t) => r.cm==='quote' ? dWhoRO((lastReq.owners||[]).join(', '), '견적서 담당 (견적서 화면에서 정함)') : r.cm==='gapply' ? dWhoRO('', '영업 담당 (예약을 열어 정합니다)') : r.daily ? dWhoRO(r.daily.join(', '), '담당 (그 화면 「알림 관리」에서 정함)') : !memNames.length ? '' : SY.whoBtn({sel:[], names:memNames, def:'담당 없음', cls:'cmx-who', title:'담당자 배정 (여러 명 가능)',
+  const cmWho = (r, t) => r.cm==='quote' ? dWhoRO((lastReq.owners||[]).join(', '), '견적서 담당 (견적서 화면에서 정함)') : r.daily ? dWhoRO(r.daily.join(', '), '담당 (그 화면 「알림 관리」에서 정함)') : !memNames.length ? '' : SY.whoBtn({sel:[], names:memNames, def:'담당 없음', cls:'cmx-who', title:'담당자 배정 (여러 명 가능)',
       attrs:`data-cmwho="${esc(r.cm)}" data-keys="${esc(JSON.stringify(r.cmKeys))}" data-name="${esc(r.name)}" data-made="${esc(r.made)}" data-text="${esc(t||'')}" data-href="${esc(r.href||'')}" aria-label="${esc(r.name)} 담당자"`});   // 2026-11-30 여러 명
   const cmLi = (r, who) => { if(typeof who!=='function') who=cmWho; const A=r.href ? `a href="${esc(r.href)}"` : 'div class="dnolink"', t=(r.tasks[0]||{}).title, end=r.end ? `만료일 ${SY.dateDisp(r.end)}` : '';
     return `<li class="drec cmx"><label class="cmx-ck" title="체크하면 없앨지 묻습니다"><input type="checkbox" data-cmx="${esc(r.cm)}"${who===reqWho ? ' data-req="1"' : ''} data-keys="${esc(JSON.stringify(r.cmKeys))}" data-name="${esc(r.name)}" data-made="${esc(r.made)}" aria-label="${esc(r.name)} 없애기"></label>`
       + `<${A}><span class="dr-h">${SY_AUTO.tag(SY_AUTO.get(r.cm) ? r.cm : 'cmcustom')}<b>${esc(r.name)}</b></span>${t ? `<span class="dr-t">${esc(t)}</span>` : ''}<span class="dr-t cmx-made">생성일 ${esc(SY.dateDisp(r.made))}${end ? ` · ${esc(end)}` : ''}${r.more ? ` · 안 한 날 ${r.more}일 더` : ''}</span></${r.href?'a':'div'}>${who(r, t||end)}</li>`; };   // 배정하면 만료일이 그 개인 업무의 메모로
   //  고객 요청 사안의 담당 (2026-12-18): 모든 줄에서 고름 · 지금 담당 = 배정한 개인 업무의 담당(없으면 견적서 담당) · 바꾸면 그 개인 업무의 담당을 바꿈 · 모두 빼면 배정을 되돌림 (js/portal/06-team-work.js data-reqwho)
-  const reqWho = (r, t) => { const cur = SY_REQ.owners(lastItems, r.cm, r.cmKeys, r.qown ? (lastReq.owners||[]).join(', ') : r.rowOwn||'');   // 담당 = 그 요청의 개인 업무 → 없으면 요청 쪽 값(견적서 담당 · 취소 요청 화면의 담당자) · js/common/15-req-owner.js
-    return !memNames.length ? dWhoRO(cur.join(', '), '담당') : SY.whoBtn({sel:cur, names:memNames, def:'담당 없음', cls:'cmx-who dwho'+(me && cur.includes(me) ? ' me' : ''), title: cur.length ? '담당자 변경 · '+cur.join(', ') : '담당자 배정 (여러 명 가능)',
+  //  담당이 다른 기록에 있는 종류(SY_REQ.via — 단체예약 신청 = 그 예약의 영업 담당 한 명)는 그 값을 읽고 그 고르기 방식(한 명 · 볼 수 있는 팀)으로 · 그 밖은 모두 여러 명 (2026-12-18 저녁 · 줄 종류마다 따로 두지 않음)
+  const reqWho = (r, t) => { const V=SY_REQ.via(r.cm), cur = SY_REQ.owners(lastItems, r.cm, r.cmKeys, r.qown ? (lastReq.owners||[]).join(', ') : r.rowOwn||'');   // 담당 = 그 요청의 개인 업무 → 없으면 요청 쪽 값(견적서 담당 · 취소 요청 화면의 담당자) · js/common/15-req-owner.js
+    const lab = (V && V.what) || '담당자';
+    return !memNames.length ? dWhoRO(cur.join(', '), lab) : SY.whoBtn({def:'담당 없음', ...((V && V.opts)||{}), sel:cur, names:memNames, cls:'cmx-who dwho'+(me && cur.includes(me) ? ' me' : ''), title: cur.length ? lab+' 변경 · '+cur.join(', ') : V ? lab+' 정하기' : '담당자 배정 (여러 명 가능)',
       attrs:`data-reqwho="${esc(r.cm)}" data-keys="${esc(JSON.stringify(r.cmKeys))}" data-name="${esc(r.name)}" data-made="${esc(r.made)}" data-text="${esc(t||'')}" data-href="${esc(r.href||'')}" data-task="${esc(r.asg ? r.asg.it.id : '')}" data-cur="${esc(JSON.stringify(cur))}" aria-label="${esc(r.name)} 담당자"`}); };
   const dl = d => d<today ? `<span class="late">지남 ${esc(opsDateLabel(d))}</span>` : d===today ? '오늘' : d===tomorrow ? '내일' : esc(opsDateLabel(d));
   const first = r => r.due.reduce((m,t)=>{ const k=(t.due||'9999')+' '+(t.time||'99:99'); return k<m?k:m; }, '9999');   // 같은 날이면 알림 시각 순 (2026-12-01)
@@ -233,7 +235,7 @@ function renderDash(){ if(!dashData) return; paintRange();
     + box('단체','단체 고객 응대', mine.filter(r=>r.kind==='단체'), '', {cls:'dgc'})
     + commonBox()   // 2026-11-30: 4열은 공통 업무가 위 · 개인 업무가 아래 (운영팀 요청 · 자리는 css/portal.css)
     + `<div class="dcol dmine dreq"><div class="dcol-h"><b>고객 요청 사안</b><span class="dn">${reqs.length}</span>${reqMgrBtn}</div>`
-    + (reqs.length ? `<ul class="dlist">${reqs.map(r=>cmLi(r, r.cm==='gapply' ? cmWho : reqWho)).join('')}</ul>` : `<p class="hint dempty">고객 요청 사안이 없습니다.</p>`) + `</div>`
+    + (reqs.length ? `<ul class="dlist">${reqs.map(r=>cmLi(r, reqWho)).join('')}</ul>` : `<p class="hint dempty">고객 요청 사안이 없습니다.</p>`) + `</div>`
     + `</div>`;
   calRestore(); ntArcPaint();
 }

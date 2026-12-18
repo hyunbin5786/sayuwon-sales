@@ -89,11 +89,14 @@ document.addEventListener('change', async e=>{ const c=e.target.closest && e.tar
   const [kind, rid, tid, day]=c.dataset.pwck.split('|'), row=c.closest('.pw-rec');
   if(kind==='기타'){ c.disabled=true; try{ await pwEtcDone(rid, day||opsToday()); cmToast('완료로 표시했습니다.'); dashSoon(300); }catch(er){ c.disabled=false; c.checked=false; cmToast('완료로 표시하지 못했습니다: '+(er.code||er.message)); } return; }
   c.dataset.dck=[kind, rid, tid, day].join('|'); dashCheck(c); if(c.disabled) cmToast('완료로 표시했습니다.'); });
-// 고객 요청 사안의 담당 고르기 (2026-12-18 · js/portal/04-notice-workers.js reqWho): 담당이 아직 없으면 공통 업무 배정과 같은 창(마감 · js/commonmgr.js cmwAsk) → 그 사람의 개인 업무
+// 고객 요청 사안의 담당 고르기 (2026-12-18 · js/portal/04-notice-workers.js reqWho · 모든 종류): 담당이 다른 기록에 있는 종류(SY_REQ.via)는 그 기록을 고침 · 그 밖은 담당이 아직 없으면 공통 업무 배정과 같은 창(마감 · js/commonmgr.js cmwAsk) → 그 사람의 개인 업무
 //  이미 맡은 사람이 있으면 그 개인 업무의 담당만 바꿈(마감 · 메모 그대로 · 기록에 남김) · 모두 빼면 배정을 되돌림(cmUnassign — 개인 업무는 삭제 표시) · 줄은 어느 경우에도 고객 요청 사안에 남음
 document.addEventListener('sy-who', async e=>{ const ds=(e.detail||{}).ds||{}; if(ds.reqwho==null) return;
   const to=SY.names(e.detail.list), keys=(()=>{ try{ return JSON.parse(ds.keys||'[]'); }catch(_){ return []; } })(), cur=(()=>{ try{ return JSON.parse(ds.cur||'[]'); }catch(_){ return []; } })();
   if(to.join(',')===cur.join(',')) return;
+  const V=SY_REQ.via(ds.reqwho);   // 담당이 다른 기록에 있는 종류(단체예약 신청 = 그 예약의 영업 담당) — 그 기록을 바로 고침 · 배정 창 · 개인 업무 없음 (js/common/15-req-owner.js)
+  if(V){ try{ const it=await V.set(lastItems, keys, to); if(it && it.id) lastItems=[...lastItems.filter(x=>x.id!==it.id), it]; cmToast(`${V.what||'담당'}을 ${to.join(', ')} 님으로 정했습니다.`); dashSoon(200); }
+    catch(er){ cmToast(`${V.what||'담당'}을 정하지 못했습니다: `+(er.code||er.message)); renderDash(); } return; }
   const T=ds.task && (lastItems||[]).find(x=>x.id===ds.task && !x.deleted);
   if(!T){ if(to.length) cmwAsk({...ds, cmwho:ds.reqwho}, to); return; }
   const me=(SY.user()||{}).name||'', at=new Date().toISOString();
