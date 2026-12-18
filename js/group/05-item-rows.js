@@ -152,7 +152,7 @@ FIELDS.forEach(f=>{ if(/^tm_/.test(f[1])) NUM_ONLY[f[1]]=/[^\d:~]/g; });   // �
 //  0505 등 050X-123-4567 · 대표번호 1588-1234 · 그 밖 1234-5678. 010- 이 자동으로 들어간 칸에 0 으로 시작하는 번호(02 · 031 …)를 치면 010 은 뗌
 const PHONE = k => /^c\d+_phone$/.test(k);
 function fmtPhone(v){ return SY.fmtPhone(v); }   // 공통 (js/common.js)
-const VTYPES = ['버스','승용','혼합','미정'];
+const VTYPES = SY_GOPT.VTYPES;   // js/common/14-grp-opts.js
 // 차량 값: "버스 2대" · "승용 3대" · "혼합 (버스 1대 + 승용 2대)" · "미정"
 function vehParts(v){ v=String(v||'');
   if(/^미정/.test(v)) return {t:'미정',n:'',bus:'',car:''};

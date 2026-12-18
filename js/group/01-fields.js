@@ -27,16 +27,7 @@ const FIELDS = [
   ['몽몽마방','mabangPay','결제','','',null],
   ['몽몽마방','mabangMenu','메뉴','','w4',null],
   // 프로그램(개별): 인원 단위 · 프로그램(시간): 1시간 단위. 견적서 품목 리스트에 단체(개별)·단체(시간) 품목이 새로 생기면 아래에 자동으로 붙음
-  ['프로그램(개별)','yoga','요가','R','',null],
-  ['프로그램(개별)','gaga','음료쿠폰(가가빈빈)','S','',null],
-  ['프로그램(개별)','sound','사운드워킹','','',null],   // 시트 열 없음 → 비고 칸 '추가 프로그램'에
-  ['프로그램(개별)','scent','사유의 향','','',null],   // 시트 열 없음 → 비고 칸 '추가 프로그램'에
-  ['프로그램(개별)','haeorum','새벽 해오름 산책','','',null],   // 시트 열 없음 → 비고 칸 '추가 프로그램'에. 금 120,000 · 토/일(공휴일) 139,000, 관람료 포함(관람권 따로 없음) · 할인 없음
-  ['프로그램(시간)','chabang','차방 대관','O','',null],
-  ['프로그램(시간)','dangdu','당두봉갈 대관','Q','',null],
-  ['프로그램(시간)','donghaeng','동행 도슨트','P','',null],
-  ['프로그램(시간)','seminar','세미나 도슨트','','',null],   // 시트 열 없음 → 비고 칸 '추가 프로그램'에
-  ['프로그램(시간)','seminar2','세미나 도슨트(2)','','',null],   // 두 장소에서 함께 할 때 두 번째 세미나 도슨트 (견적서 · 전산은 세미나 한 품목으로 합침)
+  ...SY_GOPT.PROGS.map(p=>[p.grp, p.key, p.label, p.col, '', null]),   // 프로그램 칸 목록은 js/common/14-grp-opts.js 한 곳 (2026-12-18 · 고객 단체예약 신청과 같이 씀)
   ['굿즈','goods','굿즈 품목','','w4',null],   // 굿즈 구매: 견적서 품목 리스트의 굿즈 품목에서 골라 수량 (값: "고추장 x2 · 모과청(new) x1")
   ['굿즈','stf_goods','굿즈 담당','','',null],   // 굿즈도 담당 필수 (기본 = 영업 담당)
   ['굿즈','viewSrc','관람 종류','','',null],
@@ -74,11 +65,11 @@ for(let i=FIELDS.length-1;i>=0;i--){ const f=FIELDS[i]; if(/^프로그램/.test(
 const SEM_MAX = 6;   // 회차 줄은 여기까지 (그보다 많은 횟수는 수량만)
 for(let n=3;n<=SEM_MAX;n++){ const at=FIELDS.findIndex(f=>f[1]==='stf_seminar'+(n-1)); FIELDS.splice(at+1,0,...['tm','plc','stf'].map(p=>['프로그램(시간)', `${p}_seminar${n}`, `세미나 도슨트(${n}) ${SUB_NAME[p]}`, '', '', null])); }
 // 프로그램 품목 ↔ 견적서 품목 (견적서·금액 계산용)
-const PROG_SRC = { yoga:'요가프로그램(단체)', gaga:'음료쿠폰(가가빈빈)', chabang:'대관', dangdu:'대관', donghaeng:'해설사도슨트(수정)', seminar:'세미나', seminar2:'세미나', sound:'사운드워킹', scent:'사유의 향', haeorum:'사유원 새벽 해오름 산책(평일)' };
-const HAEORUM_WE = '사유원 새벽 해오름 산책(주말)';
+const PROG_SRC = Object.fromEntries(SY_GOPT.PROGS.map(p=>[p.key, p.src]));   // 칸 → 예약 상품명 (js/common/14-grp-opts.js · 아래 addCatalogProgs 가 새 프로그램을 더함)
+const HAEORUM_WE = SY_GOPT.HAEORUM_WE;
 const progSrc = (k, r) => k==='haeorum' && r && r.date && isRedDay(r.date) ? HAEORUM_WE : PROG_SRC[k];   // 해오름 산책: 토/일 · 공휴일은 주말 품목
 // 지금 견적서 품목 리스트에 있는 단체 품목 (이것 말고 새로 추가된 것만 프로그램 칸으로 붙임)
-const PROG_KNOWN = ['사유원 새벽 해오름 산책(주말)','대관','세미나','해설사도슨트(수정)','임원도슨트(수정)','사운드워킹','사유의 향','요가프로그램(단체)','음료쿠폰(가가빈빈)','음료쿠폰(몽몽차방)','사유의 밥상(단체)','당두봉갈 대관'];
+const PROG_KNOWN = [...SY_GOPT.PROG_KNOWN];   // js/common/14-grp-opts.js
 const PROG_GRP = { geach:'프로그램(개별)', gtime:'프로그램(시간)' };
 const UNIT = k => /^seminar\d?$/.test(k) ? '회' : COUPON_IN_GOODS.includes(k) ? '개' : (FIELDS.find(f=>f[1]===k)||[])[0]==='프로그램(시간)' ? '시간' : '명';   // 세미나 도슨트는 회 (2026-11-18)
 // 세미나 도슨트 수량 2 = 두 번(두 장소): 두 번째의 시작 · 끝 · 장소 · 비고는 예전 「세미나 도슨트(2)」 칸(tm_seminar2 · plc_seminar2 · 비고 seminar2)에 둠 (2026-11-18)
@@ -147,18 +138,10 @@ const SHEET_PROG = new Set(['yoga','gaga','chabang','dangdu','donghaeng']);   //
 const isXProg = k => /^(프로그램)/.test(GROUP_OF[k]||'') && !SHEET_PROG.has(k) && !isSub(k);   // 비고 칸에 적는 프로그램
 // 견적서 품목에 새로 생긴 단체(개별)·단체(시간) 품목을 프로그램 칸으로 (key: px:품목)
 function addCatalogProgs(cat){
-  const out=[];
-  if(!cat || !Array.isArray(cat.raw)) return out;
-  const nm = s => String(s||'').replace(/\s/g,'');
-  const known = new Set([...PROG_KNOWN, ...Object.values(PROG_SRC)].map(nm));
-  const items = [];
-  cat.raw.forEach(line=>{ const src=line.split('|')[0], e=(cat.edits||{})[src]||{}; if(e.hidden) return;
-    const kind = (e.kind==='program' ? 'geach' : e.kind) || ((cat.gtime||[]).some(x=>nm(x)===nm(src)) ? 'gtime' : (cat.geach||[]).some(x=>nm(x)===nm(src)) ? 'geach' : ''); if(PROG_GRP[kind]) items.push([src,kind]); });
-  (cat.added||[]).forEach(a=>{ const ak=a.kind==='program' ? 'geach' : a.kind; if(!a.hidden && PROG_GRP[ak]) items.push([a.src||a.name, ak]); });   // 프로그램(입장 포함) = 단체 화면에서는 단체(개별)처럼 (2026-12-17)
-  items.forEach(([src,kind])=>{
-    const label=String(src).replace(/\((수정|변경|단체)\)/g,'').trim() || src, k='px:'+nm(label);
+  const out=[], nm = s => String(s||'').replace(/\s/g,''), known = new Set(Object.values(PROG_SRC).map(nm));   // 고를 품목은 js/common/14-grp-opts.js extraProgs (고객 단체예약 신청과 같은 목록 · 2026-12-18)
+  SY_GOPT.extraProgs(cat).forEach(({grp, key:k, label, src})=>{
     if(known.has(nm(src)) || FIELDS.some(f=>f[1]===k)) return;
-    const grp=PROG_GRP[kind], last=FIELDS.map(f=>f[0]).lastIndexOf(grp);
+    const last=FIELDS.map(f=>f[0]).lastIndexOf(grp);
     const f=[grp,k,label,'','',null], ss=subRows(f); FIELDS.splice(last+1,0,f,...ss); LABEL[k]=label; PROG_SRC[k]=src;
     [f,...ss].forEach(x=>{ KEYS.push(x[1]); GROUP_OF[x[1]]=grp; LABEL[x[1]]=x[2]; out.push(x); });
   });
