@@ -641,6 +641,7 @@ html.book-guest #bookBody tr{cursor:default}
 .tx-biz{display:flex;gap:6px;align-items:center;min-width:0}
 .tx-file{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-12-5);color:var(--pine)}
 .tx-biz .btn{flex:none}
+.f.missing .tx-biz .btn{border-color:var(--red-66);background:var(--gray-96a)}   /* 사업자등록증 아직 없음 = 다른 필수 칸과 같은 빨간 칸 */
 .btn.tx-dl{gap:4px;white-space:nowrap;color:var(--ink);text-decoration:none}   /* 세금계산서 과업의 통장사본 내려받기 */
 .btn.tx-dl svg{width:16px;height:16px;flex:none}
 #w_taxDate .dbox{display:flex;width:100%}

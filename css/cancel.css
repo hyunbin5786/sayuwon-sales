@@ -89,7 +89,7 @@
 .cx-form [hidden]{display:none!important}   /* label · .cx-f 의 display:flex 가 hidden 을 이기지 않게 */
 /* 2026-11-23: 2열 — 1열 취소 요청하기(좁게) · 2열 요청 목록 · 처리(넓게, 요청 한 건 = 표 한 줄) */
 .cx-main{display:block;max-width:none;margin-left:auto;margin-right:auto}   /* prep.css 의 main 격자를 쓰지 않음 · 화면 폭 다 씀 */
-.cx-top{display:flex;justify-content:flex-end;min-height:18px;margin:0 0 4px}
+.cx-lh .save-st{margin-left:auto}   /* 저장 상태 글 = 요청 목록 머리줄 오른쪽 끝 (2026-12-18 · 예전 머리줄 아래 따로 한 줄 .cx-top 이 만들던 여백을 없앰) */
 .cx-cols{display:grid;grid-template-columns:400px minmax(0,1fr);gap:16px;align-items:start}
 .cx-cols > .panel{margin:0;min-width:0}
 #pReq{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
@@ -146,14 +146,13 @@
 .cx-tb .c-erp{min-width:100px;max-width:150px}
 .cx-tb .c-acc{min-width:100px;max-width:140px}
 .cx-tb .cx-file a{max-width:100px}
-/* 2026-11-23: 요청 목록 머리 한 줄 (제목 · 처리 전/완료/전체 · 정보 덜 된 것만 · 찾기 · 엑셀 불러오기) */
+/* 2026-11-23: 요청 목록 머리 한 줄 (제목 · 처리 전/완료/전체 · 정보 덜 된 것만 · 찾기) */
 .cx-lh{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:0 0 6px}
 .cx-lh h2{margin:0}
 .cx-lh .cx-ck{display:inline-flex;align-items:center;gap:5px;font-size:var(--fs-13-5);cursor:pointer;white-space:nowrap}
 .cx-lh .cx-ck b{display:inline-block;min-width:18px;padding:0 6px;border-radius:var(--r-pill);background:var(--yellow-72a);color:var(--white);font-size:var(--fs-12);text-align:center}
 .cx-lh .cx-ck b:empty{display:none}
 .cx-lh input[type=search]{height:34px;flex:0 1 300px;min-width:180px;border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;font:inherit;font-size:var(--fs-13-5)}
-.cx-lh #xlBtn{margin-left:auto;white-space:nowrap}
 /* 2026-11-30: 결제수단 · 꼭 넣는 칸 표시 · 담당 (색 · 크기는 있는 변수만) */
 .cx-req{color:var(--pine)}
 .cx-req[hidden]{display:none}
@@ -162,7 +161,7 @@
 .cx-tb tr.hit td{background:var(--pine-soft)}
 /* 2026-11-30: 좁은 화면 = 위아래 한 열 (위에서 380px · 420px 로 다시 정한 열 너비가 1000px 아래 규칙을 덮어 휴대폰에서 옆으로 밀리던 것) */
 @media (max-width:1000px){ .cx-cols{grid-template-columns:minmax(0,1fr)} #pReq{position:static;max-height:none} }
-@media (max-width:700px){ .cx-lh #flt{display:flex;width:100%} .cx-lh #flt button{flex:1 1 0} .cx-lh #q,.cx-lh #xlBtn{flex:1 1 100%;width:100%;max-width:none;min-width:0;box-sizing:border-box} }
+@media (max-width:700px){ .cx-lh #flt{display:flex;width:100%} .cx-lh #flt button{flex:1 1 0} .cx-lh #q{flex:1 1 100%;width:100%;max-width:none;min-width:0;box-sizing:border-box} }
 /* 2026-11-30: 요청 목록 「담당」 열 · 요청서 담당자 */
 .cx-tb .c-own{min-width:96px}
 .cx-tb .cx-ownsel{width:100%;max-width:100%}

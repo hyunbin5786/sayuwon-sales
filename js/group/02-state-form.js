@@ -37,7 +37,7 @@ const allKeys = () => { const ks=[...KEYS]; for(let i=0;i<nContacts;i++) CFIELDS
 const MISS_LABEL = { phone:'연락처(010)' };   // 물어볼 것에 보이는 이름
 MISS_LABEL.payContact='결제 연락일';
 // 결제 연락 예정일은 결제가 '미정'일 때만 필수
-const REQUIRED = () => [...FIELDS.filter(f=>f[5] && (f[1]!=='payContact' || rec?.pay==='미정')).map(f=>[f[1],MISS_LABEL[f[1]]||f[2],f[5]]), ...CFIELDS.filter(([f])=>f!=='memo').map(([f,l,q])=>[`c0_${f}`,MISS_LABEL[f]||l,q])];   // 담당자 메모는 필수 아님 · 이메일은 결제와 상관없이 늘 필수 (2026-12-18 운영팀 「단체예약 신청과 단체 화면 모두 이메일 필수」 · 같은 날 「세금계산서면 필수」를 넓힘)
+const REQUIRED = () => [...FIELDS.filter(f=>f[5] && (f[1]!=='payContact' || rec?.pay==='미정')).map(f=>[f[1],MISS_LABEL[f[1]]||f[2],f[5]]), ...(rec?.pay==='세금계산서' ? [['taxDate','세금계산서 발행일','세금계산서 발행일은 언제로 해 드릴까요?'], ['taxBiz','사업자등록증','사업자등록증 사본을 보내 주실 수 있을까요?']] : []),   /* 세금계산서면 발행일 · 사업자등록증 필수 (2026-12-18 운영팀) — taxBiz 는 칸이 아니라 올린 파일(reqHas) */ ...CFIELDS.filter(([f])=>f!=='memo').map(([f,l,q])=>[`c0_${f}`,MISS_LABEL[f]||l,q])];   // 담당자 메모는 필수 아님 · 이메일은 결제와 상관없이 늘 필수 (2026-12-18 운영팀 「단체예약 신청과 단체 화면 모두 이메일 필수」 · 같은 날 「세금계산서면 필수」를 넓힘)
 const PAYS = SY_GOPT.PAYS;   // 목록 · 순서는 js/common/14-grp-opts.js 한 곳 (고객 단체예약 신청과 같이 씀 · 2026-12-18) · 수기카드 = 카드 정보 칸 (paintCard) · 세금계산서 = 사업자등록증 · 통장사본 칸 (paintTax) · 결제링크만 현장 재결제 · 전송 · 입금 확인   // 기타 = 예약 메모에 결제 방법을 남김 (고르면 팝업)   // 기본 미정 ('선택' 없음)
 const DATE_KEYS = new Set(['date','payContact','tbdDate','taxDate']);
 // 시트에는 열을 늘리지 않고 기존 칸에 함께 적는다: 결제 칸 "미정 (연락 2026-11-20)", 비고 칸 "미정 항목 입력 기한 2026-11-25"
