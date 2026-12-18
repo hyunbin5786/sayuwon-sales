@@ -1,0 +1,172 @@
+/* 고객 단체예약 사전 신청 (apply.html · 2026-12-18 초안 · 고객 휴대폰 · PC) — 색 · 크기는 css/tokens.css 이름만 · 단추 · 고르기 칸 · 시각 고르기 · 휴대폰 좌우 밀림 막기는 css/menu.css 공통
+   PC(폭 900 부터) = 왼쪽 입력 + 품목 표 · 오른쪽 선택 요약(붙어 따라옴) / 휴대폰 = 한 줄 카드 · 아래 고정 줄(예상 금액 · 신청 보내기) */
+*{box-sizing:border-box}
+html,body{margin:0}
+.ap-body{background:var(--bg);color:var(--ink);font:var(--fs-14)/1.6 var(--sans)}
+.ap-hd{background:var(--pine);color:var(--bg);padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top,0px));display:flex;align-items:center;gap:10px}
+.ap-brand{font:600 var(--fs-19) var(--serif);letter-spacing:.04em}
+.ap-crumb{font:600 var(--fs-15) var(--sans)}
+.ap-crumb::before{content:"›";margin:0 10px 0 2px;opacity:.55;font-weight:400}
+.ap-main{max-width:760px;margin:0 auto;padding:18px 16px 56px}
+.ap-title{font:600 var(--fs-22) var(--serif);margin:4px 0 14px}
+#apForm{display:flex;flex-direction:column;gap:14px;min-width:0}
+.ap-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-10);padding:16px;min-width:0}
+.ap-card h2{font:600 var(--fs-16) var(--serif);margin:0 0 12px}
+.ap-req{color:var(--red);font-weight:700}
+.ap-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ap-notice{background:var(--amber-soft);border-radius:var(--r-8);padding:12px 14px;font-size:var(--fs-14);line-height:1.7}
+.ap-notice a{color:inherit;font-weight:700}
+
+/* 칸 */
+.ap-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
+.ap-f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ap-span{grid-column:1/-1}
+.ap-lab{display:flex;align-items:center;gap:8px;min-height:22px}
+.ap-lab > label:first-child{flex:1;font-size:var(--fs-13);font-weight:500;color:var(--gray-30)}
+.ap-f input[type=text],.ap-f input[type=tel],.ap-f input[type=email],.ap-f input[type=number],.ap-f .dtxt,.ap-f textarea{width:100%;min-width:0;height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-6);background:var(--white);color:var(--ink);font:var(--fs-14) var(--sans);padding:0 10px}
+.ap-f textarea{height:auto;padding:8px 10px;resize:vertical;line-height:1.5}
+.ap-f .dbox{display:block;position:relative}
+.ap-f .dbox input.dpick{position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
+.ap-f .sy-sel{width:100%}
+.ap-unit{display:flex;align-items:center;gap:6px;min-width:0;position:relative}
+.ap-unit input{flex:1}
+.ap-unit > span{font-size:var(--fs-13);color:var(--muted);flex:none}
+.ap-unit i{font-style:normal;font-size:var(--fs-13);color:var(--gray-30);flex:none}
+.ap-ppl{display:grid;grid-template-columns:1fr 1fr auto;gap:8px 14px;align-items:center}
+.ap-tot{font-size:var(--fs-13);color:var(--pine)}
+.ap-ck{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-13);color:var(--gray-30);cursor:pointer;margin-top:2px;width:max-content}
+.ap-ck input{width:16px;height:16px;margin:0}
+.ap-veh{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:6px}
+.ap-veh input:disabled{opacity:.5}
+.ap-pay input[hidden]{display:none}
+/* 미정 체크 (단체 화면 「미정」과 같은 뜻 · 칸 이름 줄 오른쪽) */
+.ap-tbd{display:inline-flex;align-items:center;gap:4px;padding:0 8px;height:22px;border:1px solid var(--line);border-radius:var(--r-pill);font-size:var(--fs-12);font-weight:600;color:var(--muted);cursor:pointer;background:var(--white)}
+.ap-tbd input{width:13px;height:13px;margin:0;accent-color:var(--amber)}
+.ap-tbd:has(input:checked){color:var(--amber);background:var(--amber-soft);border-color:var(--amber)}
+.ap-f.tbd .ap-in{opacity:.4;pointer-events:none}
+.ap-f.bad input,.ap-f.bad .sy-sel,.ap-f.bad .sy-timesel select,.ap-f.bad .dtxt{border-color:var(--red);background:var(--red-soft)}
+.ap-agree.bad{color:var(--red)}
+
+/* 단추로 고르기(차량 · 결제 방법) · 요금 표시 */
+.ap-seg{display:flex;width:100%;height:auto;min-height:var(--field-h);flex-wrap:wrap}
+.ap-seg > button{flex:1 1 auto;min-height:calc(var(--field-h) - 6px);font-size:var(--fs-13);padding:0 8px}
+.ap-seg > button:disabled{cursor:default}
+.ap-f.bad .ap-seg{border-color:var(--red);background:var(--red-soft)}
+.ap-pay{display:grid;grid-template-columns:1fr;gap:6px}
+.ap-h2f{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ap-fare{font:600 var(--fs-12) var(--sans);color:var(--pine);background:var(--pine-soft);border-radius:var(--r-pill);padding:2px 10px}
+.ap-fare:empty{display:none}
+.ap-total span small{display:block;font-size:var(--fs-12);color:var(--pine)}
+
+/* 원하는 품목 — 휴대폰 카드 */
+#apCats{display:flex;flex-direction:column;gap:16px;min-width:0}
+.ap-grp h3{font:600 var(--fs-14) var(--sans);margin:0 0 4px;color:var(--gray-30)}
+.ap-empty{margin:0;color:var(--muted);font-size:var(--fs-13)}
+div.ap-it{border-top:1px solid var(--line);padding:8px 10px;border-radius:var(--r-6)}
+div.ap-it.on{background:var(--pine-soft);border-top-color:transparent}
+div.ap-it.on + .ap-it{border-top-color:transparent}
+.ap-it.bad,.ap-it.bad td{background:var(--red-soft)}
+.ap-it-top{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:28px}
+.ap-it input.ap-c{width:18px;height:18px;margin:0;flex:none;cursor:pointer}
+.ap-it-n{flex:1;min-width:0;font-size:var(--fs-14)}
+.ap-it-p{flex:none;font-size:var(--fs-13);color:var(--muted);text-align:right}
+.ap-it.on .ap-it-n{font-weight:700;color:var(--pine)}
+.ap-it-more{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:8px 0 2px 28px}
+.ap-it .ap-unit input{width:72px;flex:none;height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-6);background:var(--white);font:var(--fs-14) var(--sans);padding:0 8px;text-align:right}
+.ap-it.bad input,.ap-it.bad .ap-menu{border-color:var(--red)}
+.ap-tm .sy-timesel{width:180px}
+.ap-menu{width:auto;min-width:200px}
+.ap-amt{margin-left:auto;font-size:var(--fs-14);color:var(--pine)}
+.ap-gtog{width:100%;display:flex;align-items:center;gap:8px;padding:0;border:0;background:none;cursor:pointer;text-align:left;color:var(--gray-30);font:600 var(--fs-14) var(--sans);margin-bottom:4px}
+.ap-gtog span{flex:1}
+.ap-cnt{min-width:22px;height:22px;padding:0 7px;border-radius:var(--r-pill);background:var(--pine);color:var(--white);font:700 var(--fs-12) var(--sans);display:inline-flex;align-items:center;justify-content:center}
+.ap-chev{width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:0 6px 4px}
+.ap-chev.up{transform:rotate(-135deg);margin:4px 6px 0}
+
+/* 원하는 품목 — PC 표 */
+.ap-tbl{width:100%;border-collapse:collapse;font-size:var(--fs-14)}
+.ap-tbl thead th{font-size:var(--fs-12);font-weight:500;color:var(--muted);text-align:left;padding:0 8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.ap-tbl .ap-gh th{text-align:left;padding:16px 8px 6px;font:600 var(--fs-14) var(--sans);color:var(--gray-30)}
+.ap-tbl .ap-gh .ap-gtog{margin:0}
+.ap-tbl td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.ap-tbl tr.on td{background:var(--pine-soft)}
+.ap-tbl .ap-tc{width:34px}
+.ap-tbl .ap-tn{min-width:170px}
+.ap-tbl .ap-tq input{width:58px}
+.ap-tbl .ap-tn .ap-menu{display:block;margin-top:6px;min-width:0;width:100%;max-width:240px}
+.ap-tbl .ap-tp{white-space:nowrap;color:var(--muted);font-size:var(--fs-13);line-height:1.5}
+.ap-tbl .ap-tq .ap-unit{display:inline-flex;margin-right:10px}
+.ap-tbl .ap-tq{white-space:nowrap}
+.ap-tbl .ap-tt .sy-timesel{width:150px}
+.ap-tbl .ap-ta{text-align:right;white-space:nowrap;font-weight:700;color:var(--pine);width:100px}
+
+/* 기타 문의 · 동의 */
+.ap-memo{padding:0 2px}
+.ap-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.ap-agree{display:flex;gap:8px;align-items:flex-start;font-size:var(--fs-14);cursor:pointer}
+.ap-agree input{margin-top:5px;width:18px;height:18px;flex:none}
+.ap-agree small{color:var(--muted);font-size:var(--fs-12)}
+.ap-err{color:var(--red);font-size:var(--fs-13)}
+.ap-err:empty{display:none}
+.ap-done p{margin:0 0 14px}
+
+/* 선택 요약 · 보내기 */
+.ap-side{background:var(--card);border:1px solid var(--line);border-radius:var(--r-10);padding:16px;display:flex;flex-direction:column;gap:10px}
+.ap-side-h{font:600 var(--fs-16) var(--serif);margin:0}
+.ap-sum{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:var(--fs-13)}
+.ap-sum li{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:baseline}
+.ap-sum li small{color:var(--muted)}
+.ap-sum em{font-style:normal;color:var(--muted)}
+.ap-sum .ap-none{display:block;color:var(--muted)}
+.ap-total{display:flex;align-items:baseline;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:10px}
+.ap-total span{font-size:var(--fs-13);color:var(--gray-30)}
+.ap-total b{font-size:var(--fs-19);color:var(--pine)}
+.ap-side .btn{width:100%}
+
+/* PC: 두 칸 (왼쪽 입력 · 오른쪽 요약이 화면을 따라옴) */
+@media (min-width:900px){
+  .ap-main{max-width:1240px;padding:22px 24px 60px}
+  .ap-wrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
+  .ap-wrap[hidden]{display:none}
+  .ap-side{position:sticky;top:16px;margin-top:52px}
+  .ap-grid{grid-template-columns:1fr 1fr 1fr}
+  .ap-span{grid-column:span 2}
+  .ap-done{max-width:640px;margin:0 auto}
+}
+/* 휴대폰 · 좁은 화면: 한 줄 · 요약은 아래 고정 줄(예상 금액 + 신청 보내기) */
+@media (max-width:899px){
+  .ap-main{padding-bottom:110px}
+  .ap-side{position:fixed;left:0;right:0;bottom:0;z-index:20;border-radius:0;border-width:1px 0 0;box-shadow:var(--shadow-4);padding:10px 16px;padding-bottom:max(10px,env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center}
+  .ap-side-h,.ap-sum{display:none}
+  .ap-total{border:0;padding:0;flex-direction:column;align-items:flex-start;gap:0}
+  .ap-total b{font-size:var(--fs-17)}
+  .ap-side .btn{width:auto;grid-row:1;grid-column:2}
+  .ap-err{grid-column:1/-1}
+  .ap-wrap{display:block}
+  .ap-wrap > #apForm{margin-bottom:0}
+}
+@media (max-width:700px){
+  .ap-main{padding:14px 12px 110px}
+  .ap-grid{grid-template-columns:1fr}
+  .ap-ppl{grid-template-columns:1fr 1fr}
+  .ap-tot{grid-column:1/-1}
+  .ap-it-more{margin-left:0}
+  .ap-menu{width:100%}
+  .ap-tm{width:100%}
+  .ap-tm .sy-timesel{flex:1;width:auto}
+}
+
+/* ---------- 직원용 신청 목록 (applies.html) ---------- */
+.apl-t tbody tr{cursor:pointer}
+.apl-t tbody tr:hover td{background:var(--pine-soft)}
+.apl-t td{white-space:nowrap}
+.apl-none{color:var(--muted);text-align:center;padding:18px 8px}
+.pmodal .panel.apl-det{max-width:640px;position:relative}
+.apl-det .win-x{position:absolute;top:14px;right:14px}
+.apl-dl{display:grid;grid-template-columns:90px 1fr;gap:4px 12px;margin:0 0 12px;font-size:var(--fs-13)}
+.apl-dl dt{color:var(--muted)}
+.apl-dl dd{margin:0}
+.apl-h3{font:600 var(--fs-14) var(--sans);margin:12px 0 6px}
+.apl-memo{white-space:pre-wrap;font-size:var(--fs-13)}
+.apl-src{color:var(--muted);font-size:var(--fs-12)}
+.apl-items tfoot th{text-align:right;font-weight:500;color:var(--muted)}

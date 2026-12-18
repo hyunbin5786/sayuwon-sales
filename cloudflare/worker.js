@@ -584,6 +584,53 @@ async function quoteReqMark(env, req) {
   return o;
 }
 
+// ---------- 고객 단체예약 사전 신청 (2026-12-18 초안 · apply.html · 로그인 없이 · api 66) ----------
+//  고객이 넣은 것을 calls 에 한 줄(callType 「단체신청」)로 저장 — 새 표 없음. 돌려주는 것은 id 하나뿐(다른 예약 · 고객 자료를 읽는 길 없음)
+//  품목은 품목 관리(kv catalog)에 있고 숨기지 않은 것만 받음 · 길이 · 개수 제한 · 10분에 20건 넘으면 잠시 막음 · 보이지 않는 칸(hp)이 채워지면 저장하지 않고 성공처럼
+//  직원은 로그인한 뒤 list 로 읽음(단체 신청 목록 applies.html) · 단체예약으로 옮기는 것은 다음 단계
+const GA_PAYS = ['미정', '결제링크', '현장 결제', '세금계산서', '수기카드', '기타'], GA_VEH = ['버스', '승용', '혼합', '미정'];   // 화면 목록(js/common/14-grp-opts.js SY_GOPT.PAYS · VTYPES)과 같은 이름 — 더하면 둘 다
+const gaTime = v => { const s = String(v || '').trim(); return /^([01]\d|2[0-3]):[0-5]\d$/.test(s) ? s : ''; };
+function gaCatalogNames(cat) {   // 품목 관리에서 숨기지 않은 품목 이름(빈칸 뺀 것) — 고객이 보낸 품목이 진짜 있는지 견줌
+  const ns = s => String(s || '').replace(/\s/g, ''), out = new Set(), B = (cat && cat.base) || {}, ed = (cat && cat.edits) || {};
+  (B.raw || []).forEach(line => { const src = String(line).split('|')[0].trim(), e = ed[src] || {}; if (src && !e.hidden) { out.add(ns(src)); if (e.name) out.add(ns(e.name)); } });
+  ((cat && cat.added) || []).forEach(a => { if (!a.hidden) [a.src, a.name].forEach(n => n && out.add(ns(n))); });
+  return out;
+}
+async function grpApplyAdd(env, it) {
+  if (it.hp) return '';
+  if (!(await rateOk(env, 'ga_rate', 20))) throw fail('busy');
+  const t = qrText, dg = (v, n) => String(v || '').replace(/\D/g, '').slice(0, n);
+  const d = { org: t(it.org, 60), name: t(it.name, 30), phone: t(it.phone, 20), email: t(it.email, 100),
+    dateTbd: !!it.dateTbd, tinTbd: !!it.tinTbd, peopleTbd: !!it.peopleTbd,   // 미정 체크 (단체 화면 「미정」 · 그 칸은 비워도 됨)
+    date: it.dateTbd ? '' : String(it.date || ''), people: it.peopleTbd ? '' : dg(it.people, 5), stu: it.peopleTbd ? '' : dg(it.stu, 5), pchg: it.pchg ? '있음' : '', tin: it.tinTbd ? '' : gaTime(it.tin),
+    vtype: GA_VEH.includes(it.vtype) ? it.vtype : '', vn: dg(it.vn, 3), pay: GA_PAYS.includes(it.pay) ? it.pay : '', payEtc: it.pay === '기타' ? t(it.payEtc, 40) : '', memo: t(it.memo, 1000) };
+  if (!d.org || !d.name) throw fail('need_name');
+  if (d.phone.replace(/\D/g, '').length < 9) throw fail('bad_phone');
+  if (!d.email) throw fail('need_email');   // 이메일 필수 (2026-12-18 운영팀)
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) throw fail('bad_email');
+  if (!d.dateTbd && (!/^\d{4}-\d{2}-\d{2}$/.test(d.date) || d.date < kstYmd(Date.now()))) throw fail('bad_date');
+  if (!d.peopleTbd && !(+d.people > 0)) throw fail('need_people');
+  if (+d.stu > +d.people) d.stu = d.people;
+  if (!d.tinTbd && !d.tin) throw fail('need_tin');
+  if (!d.vtype || (d.vtype !== '미정' && !(+d.vn > 0))) throw fail('need_vehicle');
+  if (!d.pay) throw fail('need_pay');
+  if (!it.agree) throw fail('need_agree');
+  const names = gaCatalogNames(await readCatalog(env)), ns = s => String(s || '').replace(/\s/g, '');
+  const raw = Array.isArray(it.items) ? it.items : [];
+  if (raw.length > 60) throw fail('too_many_items');
+  //  가격 · 금액은 고객 화면이 품목 관리 가격으로 셈한 예상 값(직원 참고용 · 할인 없음) — 숫자만 · 9자리까지
+  const items = raw.map(x => ({ src: t(x && x.src, 100), name: t(x && x.name, 60), menu: t(x && x.menu, 40), qty: dg(x && x.qty, 4), stu: dg(x && x.stu, 4), time: gaTime(x && x.time),
+      price: dg(x && x.price, 9), sprice: dg(x && x.sprice, 9), amt: dg(x && x.amt, 10) }))
+    .filter(x => x.src && (+x.qty > 0 || d.peopleTbd)).map(x => (+x.stu > +x.qty ? { ...x, stu: x.qty } : x));
+  if (items.some(x => !names.has(ns(x.src)))) throw fail('bad_item');
+  const now = iso(), vehicle = d.vtype === '미정' ? '미정' : `${d.vtype} ${d.vn}대`, pay = d.pay === '기타' && d.payEtc ? '기타(' + d.payEtc + ')' : d.pay;
+  const item = { id: 'ga' + Date.now().toString(36) + rand(3), callType: '단체신청', saved: now, takenBy: '', owner: '', date: d.date, org: d.org, people: d.people, pay, vehicle,
+    contact: d.name, phone: d.phone, email: d.email, tin: d.tin, memo: d.memo, summary: `${d.org} ${d.date || '방문일 미정'} ${d.people ? d.people + '명' : '인원 미정'} · 고객 신청`.slice(0, 120),
+    history: JSON.stringify({ kind: 'groupApply', d, items, status: '접수', log: [{ at: now, by: '(고객)', what: '신청' }] }) };
+  await put(env, item);
+  return item.id;
+}
+
 // ---------- 예약 고치는 중 표시: { id, sid(창마다 다른 값), by(이름), release? } ----------
 async function editLock(env, req) {
   const id = String(req.id || ''), sid = String(req.sid || '');
@@ -1491,6 +1538,7 @@ export async function api(req, env, origin = '', ip = '') {
   if (a === 'lostImgPut') { try { return { ok: true, file: await lostImgPut(env, req), api: 9 }; } catch (e) { return err('', e); } }   // 습득물 사진 올리기
   if (a === 'bookAdd') { try { const item = await bookAdd(env, req); await bumpRev(env); return { ok: true, item, api: 6 }; } catch (e) { return err('bookadd: ', e); } }   // 예약 현황에 직접 추가
   if (a === 'quoteReqAdd') { try { const id = await quoteReqAdd(env, req.item || {}); await bumpRev(env); return { ok: true, id, api: 7 }; } catch (e) { return err('', e); } }   // 고객 견적 요청 넣기 (고객이 로그인 없이)
+  if (a === 'grpApplyAdd') { try { const id = await grpApplyAdd(env, req.item || {}); await bumpRev(env); return { ok: true, id, api: 66 }; } catch (e) { return err('', e); } }   // 고객 단체예약 사전 신청 (로그인 없이 · id 만 돌려줌 · 2026-12-18 초안 · api 66)
   if (a === 'import') { try { return { ok: true, imported: await importData(env, req) }; } catch (e) { return err('', e); } }   // 백업에서 되살리기 (서버에 MIGRATE_KEY 가 있을 때만)
   if (a === 'mirror') { try { return { ok: true, ...(await mirror(env, req)) }; } catch (e) { return err('', e); } }   // 테스트 서버에서만 (TEST_SYNC_KEY)
   if (a === 'weather') { try { return req.day ? await weatherDay(env, String(req.day)) : await weather(env); } catch (e) { return { ok: false, error: String((e && e.message) || e), api: 23 }; } }   // 첫 화면 「군위 날씨」 (기상청 · 비밀 값 KMA_KEY · 30분 기억 · 2026-12-03 · api 19)
@@ -1573,7 +1621,7 @@ export default {
     if (request.method === 'GET') {
       // 2026-11-23: /file/<id>/<보이는 이름> 도 받음 — 브라우저는 탭 제목 · 저장 이름을 주소 끝에서 가져가므로 화면에 보이는 이름을 주소 끝에 붙임 (뒤 이름은 무시하고 id 로 찾음)
       const m = url.pathname.match(/^\/file\/([a-zA-Z0-9_-]{8,80})(?:\/[^/]*)?$/);
-      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 65, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}), ...(env.MAIL_USER && env.MAIL_PASS ? { mail: true } : {}), ...(env.KMA_KEY ? { kma: true } : {}), ...(env.NAVER_ID && env.NAVER_SECRET ? { naver: true } : {}) });   // api 65 = api 64 에서 읽기 화면이 꺼져 있던 것 바로잡음(2026-12-17) · api 64 = 기사 보기 raw:1 = 읽기 화면 없이 원래 쪽(판단 창 「원본 보기」)(2026-12-17) · api 63 = 읽기 화면 다듬기(&hellip; 같은 글자 · 제목 끝 매체 이름 · 20261120 날짜 · 문단 없는 본문 나눔)(2026-12-17) · api 62 = 기사 보기는 어느 매체든 읽기 화면(pnArticle · 본문 칸을 못 찾으면 예전 길)(2026-12-17) · api 61 = 통합 검색 결과는 그 쪽을 열어 매체 이름이 있는지 봄(2026-12-17) · api 60 = 원문 찾기의 네이버 통합 검색은 같은 매체 이름이 곁에 있을 때만 · 아니면 빙 · 덕덕고도 건너뛰고 볼 수 없음(2026-12-17) · api 59 = 기사 보기: 원문 찾기에 네이버 통합 검색 · 매체 이름이 곁에 있는 결과 먼저(req.m) · 사이트가 서버를 막으면 네이버 뉴스에 실린 같은 기사(2026-12-17) · api 58 = 기사 보기: MSN 주소는 원문(sourceHref)으로(2026-12-17) · api 57 = 기사 보기에서 끼운 창(iframe) 태그만 빼고 사이 내용은 남김(매일경제 머리 · 틀이 지워지던 것 · 2026-12-17) · api 56 = 읽기 화면은 본문 칸이 숨겨져 있을 때만(대경일보 · 매일신문은 원래 쪽 · 2026-12-17) · api 55 = 기사 보기: 본문을 스크립트로 채우는 사이트는 읽기 화면(pnReader · 2026-12-17) · api 54 = 기사 보기에서 넓은 기사는 좌우로 스크롤(예전엔 오른쪽을 잘라 냄) · 기사 안 title 말풍선 뺌( · 2026-12-17) · api 53 = 구글 뉴스 원문 찾기에 네이버 뉴스 검색을 맨 먼저(2026-12-17) · api 52 = 기사 보기의 구글 뉴스 원문 찾기에 덕덕고(빙 뉴스에 없을 때 · 2026-12-17) · api 51 = 기사 보기(pressRead · 서버가 기사 쪽을 받아 와 돌려줌 · 저장 안 함 · 2026-12-16) · api 50 = 사유원 기사 판단(상 · 중 · 하 · 삭제)을 기사 주소마다 kv pressnews 의 imps 에(pressNewsSet · pressSave news 의 imp · pressNews all 이 imps 를 돌려줌 · 2026-12-16) · api 48 = 날씨 weather 에 day(다른 날 · 앞날 = 단기예보 · 지난 날 = 대구 ASOS 시간자료 · kv 'wxdays' · 2026-12-16) · api 43 = 기자 리스트 수정일을 서버가 적음(바뀐 줄 = 오늘 · 관리자 fillUpd = 보낸 값 · 2026-12-15) · api 42 = 새 사유원 기사 폐기(pressNewsSet st 'del' · 목록에서 빠짐 · 2026-12-15) · api 41 = 기자 리스트에 수정일(upd) 칸 · pressSave 는 upd 를 보낸 줄만 바꿈 (2026-12-15) · api 40 = 품목 목록 kv 'catalog' 에 기본 품목 base(op 'base' · 한 번만 · reset · replace 가 지우지 않음 · 2026-12-15) · api 38 = 테스트 서버도 메일을 받는 사람에게 실제로 보냄(제목 앞 [테스트] 만 · 2026-12-12) · api 37 = 견적서 메일 보내기(mailSend · mail 은 메일 비밀 값이 들어 있을 때만 보임 · 2026-12-12) · api 33 = upload 가 파워포인트(ppt · pptx)도 받음 (예약 메모 첨부 · 2026-12-10) · api 26 = 새 사유원 기사 찾기(pressNews · pressNewsScan · pressNewsSet · scheduled 에 하루 한 번 · naver 는 네이버 열쇠가 들어 있을 때만 보임 · 2026-12-07) · api 25 = 기자 리스트에 사유원 기사 목록(arts) 칸 (2026-12-07) · api 24 = 기자 리스트에 기사 구분(beat) · 근거 기사(beatsrc) 칸 · pressSave 는 beat 를 보낸 줄만 바꿈 · mirror 가 없는 칸을 빈 값으로 (2026-12-05) · api 23 = 날씨(weather)의 시 · 도마다 시간당 최대 강수 pm (2026-12-05) · api 22 =로그인을 이름 + 전화번호로(login 이 id 를 받고 사번을 돌려줌 · 사번도 그대로) · 멤버 조회(memberDir)는 로그인한 사람만 (2026-12-04) · api 21 = 멤버 조회(memberDir · 로그인 없이 · 사번 없음) · api 20 = 날씨에 기상특보(warn) · api 19 = 첫 화면 날씨(weather · 기상청 · 로그인 없이 · 2026-12-03 · kma 는 기상청 열쇠가 들어 있을 때만 보임) / api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
+      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 66, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}), ...(env.MAIL_USER && env.MAIL_PASS ? { mail: true } : {}), ...(env.KMA_KEY ? { kma: true } : {}), ...(env.NAVER_ID && env.NAVER_SECRET ? { naver: true } : {}) });   // api 66 = 고객 단체예약 사전 신청(grpApplyAdd · 로그인 없이 · calls 의 「단체신청」 줄 · 2026-12-18) · api 65 = api 64 에서 읽기 화면이 꺼져 있던 것 바로잡음(2026-12-17) · api 64 = 기사 보기 raw:1 = 읽기 화면 없이 원래 쪽(판단 창 「원본 보기」)(2026-12-17) · api 63 = 읽기 화면 다듬기(&hellip; 같은 글자 · 제목 끝 매체 이름 · 20261120 날짜 · 문단 없는 본문 나눔)(2026-12-17) · api 62 = 기사 보기는 어느 매체든 읽기 화면(pnArticle · 본문 칸을 못 찾으면 예전 길)(2026-12-17) · api 61 = 통합 검색 결과는 그 쪽을 열어 매체 이름이 있는지 봄(2026-12-17) · api 60 = 원문 찾기의 네이버 통합 검색은 같은 매체 이름이 곁에 있을 때만 · 아니면 빙 · 덕덕고도 건너뛰고 볼 수 없음(2026-12-17) · api 59 = 기사 보기: 원문 찾기에 네이버 통합 검색 · 매체 이름이 곁에 있는 결과 먼저(req.m) · 사이트가 서버를 막으면 네이버 뉴스에 실린 같은 기사(2026-12-17) · api 58 = 기사 보기: MSN 주소는 원문(sourceHref)으로(2026-12-17) · api 57 = 기사 보기에서 끼운 창(iframe) 태그만 빼고 사이 내용은 남김(매일경제 머리 · 틀이 지워지던 것 · 2026-12-17) · api 56 = 읽기 화면은 본문 칸이 숨겨져 있을 때만(대경일보 · 매일신문은 원래 쪽 · 2026-12-17) · api 55 = 기사 보기: 본문을 스크립트로 채우는 사이트는 읽기 화면(pnReader · 2026-12-17) · api 54 = 기사 보기에서 넓은 기사는 좌우로 스크롤(예전엔 오른쪽을 잘라 냄) · 기사 안 title 말풍선 뺌( · 2026-12-17) · api 53 = 구글 뉴스 원문 찾기에 네이버 뉴스 검색을 맨 먼저(2026-12-17) · api 52 = 기사 보기의 구글 뉴스 원문 찾기에 덕덕고(빙 뉴스에 없을 때 · 2026-12-17) · api 51 = 기사 보기(pressRead · 서버가 기사 쪽을 받아 와 돌려줌 · 저장 안 함 · 2026-12-16) · api 50 = 사유원 기사 판단(상 · 중 · 하 · 삭제)을 기사 주소마다 kv pressnews 의 imps 에(pressNewsSet · pressSave news 의 imp · pressNews all 이 imps 를 돌려줌 · 2026-12-16) · api 48 = 날씨 weather 에 day(다른 날 · 앞날 = 단기예보 · 지난 날 = 대구 ASOS 시간자료 · kv 'wxdays' · 2026-12-16) · api 43 = 기자 리스트 수정일을 서버가 적음(바뀐 줄 = 오늘 · 관리자 fillUpd = 보낸 값 · 2026-12-15) · api 42 = 새 사유원 기사 폐기(pressNewsSet st 'del' · 목록에서 빠짐 · 2026-12-15) · api 41 = 기자 리스트에 수정일(upd) 칸 · pressSave 는 upd 를 보낸 줄만 바꿈 (2026-12-15) · api 40 = 품목 목록 kv 'catalog' 에 기본 품목 base(op 'base' · 한 번만 · reset · replace 가 지우지 않음 · 2026-12-15) · api 38 = 테스트 서버도 메일을 받는 사람에게 실제로 보냄(제목 앞 [테스트] 만 · 2026-12-12) · api 37 = 견적서 메일 보내기(mailSend · mail 은 메일 비밀 값이 들어 있을 때만 보임 · 2026-12-12) · api 33 = upload 가 파워포인트(ppt · pptx)도 받음 (예약 메모 첨부 · 2026-12-10) · api 26 = 새 사유원 기사 찾기(pressNews · pressNewsScan · pressNewsSet · scheduled 에 하루 한 번 · naver 는 네이버 열쇠가 들어 있을 때만 보임 · 2026-12-07) · api 25 = 기자 리스트에 사유원 기사 목록(arts) 칸 (2026-12-07) · api 24 = 기자 리스트에 기사 구분(beat) · 근거 기사(beatsrc) 칸 · pressSave 는 beat 를 보낸 줄만 바꿈 · mirror 가 없는 칸을 빈 값으로 (2026-12-05) · api 23 = 날씨(weather)의 시 · 도마다 시간당 최대 강수 pm (2026-12-05) · api 22 =로그인을 이름 + 전화번호로(login 이 id 를 받고 사번을 돌려줌 · 사번도 그대로) · 멤버 조회(memberDir)는 로그인한 사람만 (2026-12-04) · api 21 = 멤버 조회(memberDir · 로그인 없이 · 사번 없음) · api 20 = 날씨에 기상특보(warn) · api 19 = 첫 화면 날씨(weather · 기상청 · 로그인 없이 · 2026-12-03 · kma 는 기상청 열쇠가 들어 있을 때만 보임) / api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
       const f = await readFile(env, m[1]);
       if (!f || f.kind !== 'doc') return new Response('파일이 없습니다', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
       const bin = atob(f.data), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);

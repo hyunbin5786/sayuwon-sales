@@ -152,7 +152,7 @@ FIELDS.forEach(f=>{ if(/^tm_/.test(f[1])) NUM_ONLY[f[1]]=/[^\d:~]/g; });   // �
 //  0505 등 050X-123-4567 · 대표번호 1588-1234 · 그 밖 1234-5678. 010- 이 자동으로 들어간 칸에 0 으로 시작하는 번호(02 · 031 …)를 치면 010 은 뗌
 const PHONE = k => /^c\d+_phone$/.test(k);
 function fmtPhone(v){ return SY.fmtPhone(v); }   // 공통 (js/common.js)
-const VTYPES = ['버스','승용','혼합','미정'];
+const VTYPES = SY_GOPT.VTYPES;   // js/common/14-grp-opts.js
 // 차량 값: "버스 2대" · "승용 3대" · "혼합 (버스 1대 + 승용 2대)" · "미정"
 function vehParts(v){ v=String(v||'');
   if(/^미정/.test(v)) return {t:'미정',n:'',bus:'',car:''};
@@ -525,7 +525,7 @@ const bankBtnsHTML = () => { const bf=bankFiles(); return BANKS.map(([k,l])=>bf[
 function paintTax(){
   const pay=document.getElementById('w_pay'); if(!pay) return;
   const on=rec.pay==='세금계산서';
-  const em=document.getElementById('w_c0_email'); if(em) em.classList.toggle('req', on);   // 이메일 * (빨간 칸은 paintFields 의 REQUIRED)
+  const em=document.getElementById('w_c0_email'); if(em) em.classList.add('req');   // 이메일 * 는 결제와 상관없이 늘 (2026-12-18 운영팀 · 빨간 칸은 paintFields 의 REQUIRED)
   let biz=document.getElementById('txw_biz');
   if(!on){ biz?.remove(); return; }
   const t=taxTask(); if(t && bizPend.length){ (t.files ||= []).push(...bizPend); bizPend=[]; if(typeof autoSave==='function') autoSave(); }

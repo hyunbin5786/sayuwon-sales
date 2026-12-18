@@ -29,16 +29,7 @@ const FIELDS = [
   ['몽몽마방','mabangPay','결제','','',null],
   ['몽몽마방','mabangMenu','메뉴','','w4',null],
   // 프로그램(개별): 인원 단위 · 프로그램(시간): 1시간 단위. 견적서 품목 리스트에 단체(개별)·단체(시간) 품목이 새로 생기면 아래에 자동으로 붙음
-  ['프로그램(개별)','yoga','요가','R','',null],
-  ['프로그램(개별)','gaga','음료쿠폰(가가빈빈)','S','',null],
-  ['프로그램(개별)','sound','사운드워킹','','',null],   // 시트 열 없음 → 비고 칸 '추가 프로그램'에
-  ['프로그램(개별)','scent','사유의 향','','',null],   // 시트 열 없음 → 비고 칸 '추가 프로그램'에
-  ['프로그램(개별)','haeorum','새벽 해오름 산책','','',null],   // 시트 열 없음 → 비고 칸 '추가 프로그램'에. 금 120,000 · 토/일(공휴일) 139,000, 관람료 포함(관람권 따로 없음) · 할인 없음
-  ['프로그램(시간)','chabang','차방 대관','O','',null],
-  ['프로그램(시간)','dangdu','당두봉갈 대관','Q','',null],
-  ['프로그램(시간)','donghaeng','동행 도슨트','P','',null],
-  ['프로그램(시간)','seminar','세미나 도슨트','','',null],   // 시트 열 없음 → 비고 칸 '추가 프로그램'에
-  ['프로그램(시간)','seminar2','세미나 도슨트(2)','','',null],   // 두 장소에서 함께 할 때 두 번째 세미나 도슨트 (견적서 · 전산은 세미나 한 품목으로 합침)
+  ...SY_GOPT.PROGS.map(p=>[p.grp, p.key, p.label, p.col, '', null]),   // 프로그램 칸 목록은 js/common/14-grp-opts.js 한 곳 (2026-12-18 · 고객 단체예약 신청과 같이 씀)
   ['굿즈','goods','굿즈 품목','','w4',null],   // 굿즈 구매: 견적서 품목 리스트의 굿즈 품목에서 골라 수량 (값: "고추장 x2 · 모과청(new) x1")
   ['굿즈','stf_goods','굿즈 담당','','',null],   // 굿즈도 담당 필수 (기본 = 영업 담당)
   ['굿즈','viewSrc','관람 종류','','',null],
@@ -76,11 +67,11 @@ for(let i=FIELDS.length-1;i>=0;i--){ const f=FIELDS[i]; if(/^프로그램/.test(
 const SEM_MAX = 6;   // 회차 줄은 여기까지 (그보다 많은 횟수는 수량만)
 for(let n=3;n<=SEM_MAX;n++){ const at=FIELDS.findIndex(f=>f[1]==='stf_seminar'+(n-1)); FIELDS.splice(at+1,0,...['tm','plc','stf'].map(p=>['프로그램(시간)', `${p}_seminar${n}`, `세미나 도슨트(${n}) ${SUB_NAME[p]}`, '', '', null])); }
 // 프로그램 품목 ↔ 견적서 품목 (견적서·금액 계산용)
-const PROG_SRC = { yoga:'요가프로그램(단체)', gaga:'음료쿠폰(가가빈빈)', chabang:'대관', dangdu:'대관', donghaeng:'해설사도슨트(수정)', seminar:'세미나', seminar2:'세미나', sound:'사운드워킹', scent:'사유의 향', haeorum:'사유원 새벽 해오름 산책(평일)' };
-const HAEORUM_WE = '사유원 새벽 해오름 산책(주말)';
+const PROG_SRC = Object.fromEntries(SY_GOPT.PROGS.map(p=>[p.key, p.src]));   // 칸 → 예약 상품명 (js/common/14-grp-opts.js · 아래 addCatalogProgs 가 새 프로그램을 더함)
+const HAEORUM_WE = SY_GOPT.HAEORUM_WE;
 const progSrc = (k, r) => k==='haeorum' && r && r.date && isRedDay(r.date) ? HAEORUM_WE : PROG_SRC[k];   // 해오름 산책: 토/일 · 공휴일은 주말 품목
 // 지금 견적서 품목 리스트에 있는 단체 품목 (이것 말고 새로 추가된 것만 프로그램 칸으로 붙임)
-const PROG_KNOWN = ['사유원 새벽 해오름 산책(주말)','대관','세미나','해설사도슨트(수정)','임원도슨트(수정)','사운드워킹','사유의 향','요가프로그램(단체)','음료쿠폰(가가빈빈)','음료쿠폰(몽몽차방)','사유의 밥상(단체)','당두봉갈 대관'];
+const PROG_KNOWN = [...SY_GOPT.PROG_KNOWN];   // js/common/14-grp-opts.js
 const PROG_GRP = { geach:'프로그램(개별)', gtime:'프로그램(시간)' };
 const UNIT = k => /^seminar\d?$/.test(k) ? '회' : COUPON_IN_GOODS.includes(k) ? '개' : (FIELDS.find(f=>f[1]===k)||[])[0]==='프로그램(시간)' ? '시간' : '명';   // 세미나 도슨트는 회 (2026-11-18)
 // 세미나 도슨트 수량 2 = 두 번(두 장소): 두 번째의 시작 · 끝 · 장소 · 비고는 예전 「세미나 도슨트(2)」 칸(tm_seminar2 · plc_seminar2 · 비고 seminar2)에 둠 (2026-11-18)
@@ -149,18 +140,10 @@ const SHEET_PROG = new Set(['yoga','gaga','chabang','dangdu','donghaeng']);   //
 const isXProg = k => /^(프로그램)/.test(GROUP_OF[k]||'') && !SHEET_PROG.has(k) && !isSub(k);   // 비고 칸에 적는 프로그램
 // 견적서 품목에 새로 생긴 단체(개별)·단체(시간) 품목을 프로그램 칸으로 (key: px:품목)
 function addCatalogProgs(cat){
-  const out=[];
-  if(!cat || !Array.isArray(cat.raw)) return out;
-  const nm = s => String(s||'').replace(/\s/g,'');
-  const known = new Set([...PROG_KNOWN, ...Object.values(PROG_SRC)].map(nm));
-  const items = [];
-  cat.raw.forEach(line=>{ const src=line.split('|')[0], e=(cat.edits||{})[src]||{}; if(e.hidden) return;
-    const kind = (e.kind==='program' ? 'geach' : e.kind) || ((cat.gtime||[]).some(x=>nm(x)===nm(src)) ? 'gtime' : (cat.geach||[]).some(x=>nm(x)===nm(src)) ? 'geach' : ''); if(PROG_GRP[kind]) items.push([src,kind]); });
-  (cat.added||[]).forEach(a=>{ const ak=a.kind==='program' ? 'geach' : a.kind; if(!a.hidden && PROG_GRP[ak]) items.push([a.src||a.name, ak]); });   // 프로그램(입장 포함) = 단체 화면에서는 단체(개별)처럼 (2026-12-17)
-  items.forEach(([src,kind])=>{
-    const label=String(src).replace(/\((수정|변경|단체)\)/g,'').trim() || src, k='px:'+nm(label);
+  const out=[], nm = s => String(s||'').replace(/\s/g,''), known = new Set(Object.values(PROG_SRC).map(nm));   // 고를 품목은 js/common/14-grp-opts.js extraProgs (고객 단체예약 신청과 같은 목록 · 2026-12-18)
+  SY_GOPT.extraProgs(cat).forEach(({grp, key:k, label, src})=>{
     if(known.has(nm(src)) || FIELDS.some(f=>f[1]===k)) return;
-    const grp=PROG_GRP[kind], last=FIELDS.map(f=>f[0]).lastIndexOf(grp);
+    const last=FIELDS.map(f=>f[0]).lastIndexOf(grp);
     const f=[grp,k,label,'','',null], ss=subRows(f); FIELDS.splice(last+1,0,f,...ss); LABEL[k]=label; PROG_SRC[k]=src;
     [f,...ss].forEach(x=>{ KEYS.push(x[1]); GROUP_OF[x[1]]=grp; LABEL[x[1]]=x[2]; out.push(x); });
   });
@@ -225,8 +208,8 @@ const allKeys = () => { const ks=[...KEYS]; for(let i=0;i<nContacts;i++) CFIELDS
 const MISS_LABEL = { phone:'연락처(010)' };   // 물어볼 것에 보이는 이름
 MISS_LABEL.payContact='결제 연락일';
 // 결제 연락 예정일은 결제가 '미정'일 때만 필수
-const REQUIRED = () => [...FIELDS.filter(f=>f[5] && (f[1]!=='payContact' || rec?.pay==='미정')).map(f=>[f[1],MISS_LABEL[f[1]]||f[2],f[5]]), ...CFIELDS.filter(([f])=>f!=='memo' && (f!=='email' || rec?.pay==='세금계산서')).map(([f,l,q])=>[`c0_${f}`,MISS_LABEL[f]||l,q])];   // 담당자 이메일 · 메모는 필수 아님 (빨간 칸 아님, 2026-11-18) · 결제가 세금계산서면 첫 담당자 이메일은 필수 (2026-12-18)
-const PAYS = ['미정','결제링크','현장 결제','세금계산서','수기카드','기타'];   // 순서 2026-12-18 운영팀 · 수기카드 = 카드 정보 칸 (paintCard) · 세금계산서 = 사업자등록증 · 통장사본 칸 (paintTax) · 결제링크만 현장 재결제 · 전송 · 입금 확인   // 기타 = 예약 메모에 결제 방법을 남김 (고르면 팝업)   // 기본 미정 ('선택' 없음)
+const REQUIRED = () => [...FIELDS.filter(f=>f[5] && (f[1]!=='payContact' || rec?.pay==='미정')).map(f=>[f[1],MISS_LABEL[f[1]]||f[2],f[5]]), ...CFIELDS.filter(([f])=>f!=='memo').map(([f,l,q])=>[`c0_${f}`,MISS_LABEL[f]||l,q])];   // 담당자 메모는 필수 아님 · 이메일은 결제와 상관없이 늘 필수 (2026-12-18 운영팀 「단체예약 신청과 단체 화면 모두 이메일 필수」 · 같은 날 「세금계산서면 필수」를 넓힘)
+const PAYS = SY_GOPT.PAYS;   // 목록 · 순서는 js/common/14-grp-opts.js 한 곳 (고객 단체예약 신청과 같이 씀 · 2026-12-18) · 수기카드 = 카드 정보 칸 (paintCard) · 세금계산서 = 사업자등록증 · 통장사본 칸 (paintTax) · 결제링크만 현장 재결제 · 전송 · 입금 확인   // 기타 = 예약 메모에 결제 방법을 남김 (고르면 팝업)   // 기본 미정 ('선택' 없음)
 const DATE_KEYS = new Set(['date','payContact','tbdDate','taxDate']);
 // 시트에는 열을 늘리지 않고 기존 칸에 함께 적는다: 결제 칸 "미정 (연락 2026-11-20)", 비고 칸 "미정 항목 입력 기한 2026-11-25"
 // 비고 칸에 " / " 로 이어 적는 선택 항목 (시트 열을 늘리지 않음)
@@ -925,7 +908,7 @@ FIELDS.forEach(f=>{ if(/^tm_/.test(f[1])) NUM_ONLY[f[1]]=/[^\d:~]/g; });   // �
 //  0505 등 050X-123-4567 · 대표번호 1588-1234 · 그 밖 1234-5678. 010- 이 자동으로 들어간 칸에 0 으로 시작하는 번호(02 · 031 …)를 치면 010 은 뗌
 const PHONE = k => /^c\d+_phone$/.test(k);
 function fmtPhone(v){ return SY.fmtPhone(v); }   // 공통 (js/common.js)
-const VTYPES = ['버스','승용','혼합','미정'];
+const VTYPES = SY_GOPT.VTYPES;   // js/common/14-grp-opts.js
 // 차량 값: "버스 2대" · "승용 3대" · "혼합 (버스 1대 + 승용 2대)" · "미정"
 function vehParts(v){ v=String(v||'');
   if(/^미정/.test(v)) return {t:'미정',n:'',bus:'',car:''};
@@ -1298,7 +1281,7 @@ const bankBtnsHTML = () => { const bf=bankFiles(); return BANKS.map(([k,l])=>bf[
 function paintTax(){
   const pay=document.getElementById('w_pay'); if(!pay) return;
   const on=rec.pay==='세금계산서';
-  const em=document.getElementById('w_c0_email'); if(em) em.classList.toggle('req', on);   // 이메일 * (빨간 칸은 paintFields 의 REQUIRED)
+  const em=document.getElementById('w_c0_email'); if(em) em.classList.add('req');   // 이메일 * 는 결제와 상관없이 늘 (2026-12-18 운영팀 · 빨간 칸은 paintFields 의 REQUIRED)
   let biz=document.getElementById('txw_biz');
   if(!on){ biz?.remove(); return; }
   const t=taxTask(); if(t && bizPend.length){ (t.files ||= []).push(...bizPend); bizPend=[]; if(typeof autoSave==='function') autoSave(); }
