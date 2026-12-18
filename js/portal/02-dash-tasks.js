@@ -33,8 +33,11 @@ const dueOf = (t, r) => t.due || (t.at ? opsYmd(t.at) : r.saved ? opsYmd(r.saved
 //  빠르게: 마지막으로 받은 내용을 이 브라우저에 두고(sy_dash_cache) 바로 그린 뒤 새로 받아 다시 그림
 const DASH_LS = 'sy_dash_cache';
 let dashData = (()=>{ try{ const c=JSON.parse(localStorage.getItem(DASH_LS)||'null'); return c && c.recs ? c : null; }catch(_){ return null; } })();
-const PW_REQ_CM = ['quote','lost'];   // 고객 요청사안 칸으로 옮기는 공통 업무 알림 (고객 견적서 · 거래명세서 요청 · 분실물 신고) — 고객용 단체예약 신청이 생기면 여기에 그 알림 id 를 더함
-let pwAll = [];   // renderDash 가 넣음 — 「개인업무」 창(js/portal/06-team-work.js)이 읽음
+const PW_REQ_CM = ['quote','lost','cancel'];   // 고객 요청사안 칸으로 옮기는 공통 업무 알림 (고객 견적서 · 거래명세서 요청 · 분실물 신고 · 예약 취소 요청(담당이 없는 것 — 담당을 정하면 그 사람의 할일로 · 2026-12-18)) — 고객용 단체예약 신청이 생기면 여기에 그 알림 id 를 더함
+let pwAll = [];
+//  고객 요청사안을 맡은 사람의 할일 (2026-12-18 운영팀 「모든 사안에 담당 지정 · 담당이 있어도 고객 요청사안에 계속」): 그 요청(알림 id · 열쇠)을 가리키는 개인 업무 줄(d.cm) — 첫 화면 배정 · 취소 요청 화면 담당 · 담당 자동 배정 모두
+const pwReqTask = (cm, keys) => SY_REQ.task(lastItems, cm, keys);   // 담당의 진짜 자리는 js/common/15-req-owner.js 한 곳
+const pwReqDone = t => !!(t && t.d && (t.d.done||{})[t.d.due||t.d.start||'']);   // renderDash 가 넣음 — 「개인업무」 창(js/portal/06-team-work.js)이 읽음
 let dashTomorrow = new Set(), dashWho = '', dashLoading = false, dashMem = (()=>{ try{ return localStorage.getItem('sy_dash_mem')||''; }catch(_){ return ''; } })();   // dashMem: 개인 업무에서 고른 멤버 (2026-11-24 · '' = 전체)
 // ===== 대시보드 마감 기간 버튼 (2026-11-24): 위 왼쪽 — 오늘 마감 · 내일 마감 · 이번주 마감 · 이번달 마감 · 기간설정(시작일 ~ 끝날) · 오른쪽 = 검색 =====
 //  오늘 · 내일 · 이번주(이번 일요일까지) · 이번달(말일까지) = 그날까지 마감인 것 (지난 것 포함) · 기간설정 = 고른 시작일 ~ 끝날 마감인 것만
@@ -110,7 +113,8 @@ function dashRecs(items){
   // 고객 견적 요청 (2026-11-23 · 2026-11-24 바꿈): 아직 「접수」인 요청 = 담당 없는 공통 업무 (대시보드 4열 2행) · 마감 = 접수한 날
   //  2026-12-10 운영팀 「견적서 담당이 정해지면 개인업무 · 담당이 없으면 공통업무」: 견적서 · 거래명세서 담당(멤버관리 · lastReq.owners)이 있으면 그 사람들의 개인 업무 줄로(공통 업무에서 빠짐 · 체크 없이 견적서 화면에서 끝내면 모두에게서 빠짐 · 구분 「운영」) — 없으면 예전처럼 공통 업무
   const qOwn=SY.names(lastReq.owners||[]);
-  (lastReq.items||[]).forEach(r=>{ [qOwn[0]||''].forEach(o=>recs.push({kind:'기타', owner:o, src:'quote', ...(o ? {owners:qOwn, list:SY_AUTO.listOf('quote')} : {cm:'quote'}), cmKeys:[String(r.at||[r.org,r.name,r.date].join('|'))], made:String(r.at||'').slice(0,10)||opsToday(), at:String(r.at||''), name:`${(typeof cmRule==='function' && cmRule('quote').title)||'견적 요청'} · ${r.org||''} ${r.name?r.name+'님':''}`.trim(), q:[r.org,r.name,r.phone].join(' '),
+  (lastReq.items||[]).forEach(r=>{ const qk=String(r.at||[r.org,r.name,r.date].join('|')), qa=pwReqTask('quote', [qk]);   // 이 요청에 담당을 따로 정했으면(고객 요청사안의 담당 · 2026-12-18) 견적서 담당 대신 그 사람(배정한 개인 업무)
+    [(qa || r.ended ? '' : qOwn[0])||''].forEach(o=>recs.push({kind:'기타', owner:o, src:'quote', ...(r.ended ? {ended:1} : {}), ...(o ? {owners:qOwn, list:SY_AUTO.listOf('quote')} : {cm:'quote'}), cmKeys:[String(r.at||[r.org,r.name,r.date].join('|'))], made:String(r.at||'').slice(0,10)||opsToday(), at:String(r.at||''), name:`${(typeof cmRule==='function' && cmRule('quote').title)||'견적 요청'} · ${r.org||''} ${r.name?r.name+'님':''}`.trim(), q:[r.org,r.name,r.phone].join(' '),
     tasks:[{title:((typeof cmRule==='function' && cmRule('quote').text)||'견적서 · 거래명세서 발급')+(r.date?` (방문 ${opsDateLabel(r.date)})`:''), due:String(r.at||'').slice(0,10)||opsToday()}], href:QUOTE})); });   // 이름 · 할 일은 공통 업무 관리(js/commonmgr.js)에서 고침
   return recs;
 }
@@ -136,7 +140,7 @@ async function loadDash(){
   try{
     const [j, m, qr, pn] = await Promise.all([SY.list(), SY.callRaw({action:'members'}).catch(()=>null), SY.callRaw({action:'quoteReqList'}).catch(()=>null), SY.callRaw({action:'pressNews', peek:1}).catch(()=>null)]);   // 목록 · 멤버 · 고객 견적 요청을 함께 받음
     if(m && m.ok && qr && qr.ok){ const up=s=>String(s||'').trim().toUpperCase(), es=((m.roles||{}).quote||[]).map(up);
-      lastReq={items:(qr.items||[]).filter(r=>(r.status||'접수')==='접수').map(r=>({org:r.org, name:r.name, phone:r.phone, date:r.date, at:r.at})), owners:(m.members||[]).filter(x=>es.includes(up(x.emp))).map(x=>String(x.name||'').trim()).filter(Boolean)};
+      lastReq={items:(qr.items||[]).filter(r=>(r.status||'접수')==='접수' || String(r.at||'')>=REQ_KEEP_FROM).map(r=>({org:r.org, name:r.name, phone:r.phone, date:r.date, at:r.at, ...((r.status||'접수')==='접수' ? {} : {ended:1})})), owners:(m.members||[]).filter(x=>es.includes(up(x.emp))).map(x=>String(x.name||'').trim()).filter(Boolean)};
       try{ localStorage.setItem('sy_dash_req', JSON.stringify(lastReq)); }catch(_){} }
     if(j.ok && m && m.ok){ try{ const ti=SY.live.apply(j.items||[]).find(x=>x.id===OPS_TEAM_ID && !x.deleted), th=JSON.parse((ti && ti.history)||'null'); if(th && th.until) memberSweep(m.members||[], th).then(n=>{ if(n) dashSoon(500); }); }catch(_){} }   // 유효기간이 지난 멤버는 저절로 뺌 (2026-12-12 · js/portal/01 memberSweep)
     if(!j.ok){ if(j.error==='bad_key'){ $('#dashKey').hidden=false; $('#dashBody').innerHTML='<p class="err">'+SY.authFail()+'</p>'; return; } throw new Error(j.error); }
@@ -157,6 +161,9 @@ const histOf = id => { const it=(lastItems||[]).find(x=>x.id===id && !x.deleted)
 //  2026-11-24: 무엇을 알릴지(켜기 · 이름 · 할 일 · 만료 몇 달 전 · 새 공통 업무)는 「공통 업무」 옆 「관리」 — js/commonmgr.js (cmOn · cmRule · cmRecs)
 const devOff = p => typeof SY_DEV!=='undefined' && SY_DEV.off(p);   // 배포 사이트에서 개발 중인 화면(재고관리 · 기업 프로모션 · 협업 여행사)의 알림은 숨김 (2026-11-24 · js/common.js SY_DEV)
 var CX_TASK_FROM = '2026-11-30';   // 이 날(보낸 시각 기준)부터 보낸 예약 취소 요청만 공통 업무에 올림 (아래 commonExtra · js/cancel.js CX_FROM 과 같음)
+// 고객 요청사안은 체크로 완료할 때까지 남음 (2026-12-18 운영팀 「담당자가 있어도 체크표시를 해서 완료를 하지 않는 한 계속 · 고객 요청사안의 모든 항목」):
+//  원래 일이 끝나도(견적 처리 · 분실물 반환 · 취소 처리 완료) 빠지지 않고 ended 표시로 남음 — 이 날부터 들어온 요청만(그 전에 이미 끝난 요청이 한꺼번에 올라오지 않게)
+var REQ_KEEP_FROM = '2026-12-18';
 var LOST_TASK_FROM = '2026-11-27';   // 이 날(저장 시각 기준)부터 접수된 분실물 신고만 공통 업무에 올림 (아래 commonExtra)
 function commonExtra(today){ const out=[];
   // 2026-11-30 고침: 「만료 n달 전」 알림은 그 날짜(a.due)가 된 날부터만 — 11-28 에 마감 기간 거르기를 없앤 뒤로 아직 때가 안 된 알림(생성일이 앞날)까지 미리 떠 있었음
@@ -189,9 +196,9 @@ function commonExtra(today){ const out=[];
   //  LOST_TASK_FROM 보다 먼저 접수된 예전 신고는 올리지 않음 (이 기능을 넣은 날부터). 켜기 · 이름 · 할 일은 공통 업무 「관리」(js/commonmgr.js CM_SYS 의 lost)
   if(cmOn('lost')){ const RL=cmRule('lost');
     (lastItems||[]).forEach(r=>{ if(r.deleted || r.callType!==OPS_TYPES.lost || String(r.saved||'')<LOST_TASK_FROM) return;
-      const j=opsParse(r), d=j && j.d; if(!d || d.kind!=='분실 신고' || /반환|폐기|완료/.test(d.status||'')) return;   // 찾는 중만 (js/lost.js lostStatus 와 같은 기준)
+      const j=opsParse(r), d=j && j.d, end=!!d && /반환|폐기|완료/.test(d.status||''); if(!d || d.kind!=='분실 신고' || (end && String(r.saved||'')<REQ_KEEP_FROM)) return;   // 찾는 중만 · 끝난 신고는 고객 요청사안에만(ended · 2026-12-18) (js/lost.js lostStatus 와 같은 기준)
       const due=/^\d{4}-\d{2}-\d{2}$/.test(d.date||'') ? d.date : opsYmd(r.saved||today);
-      out.push({kind:'공통', owner:'', cm:'lost', cmKeys:[r.id], made:due, at:String(r.saved||''), name:`${RL.title||'분실물 신고'} · ${d.item||'(물품 없음)'}`, q:[RL.title, d.item, d.feature, d.place, '분실물 신고'].join(' '), href:'lost.html?open='+encodeURIComponent(r.id),
+      out.push({kind:'공통', owner:'', cm:'lost', cmKeys:[r.id], ...(end ? {ended:1} : {}), made:due, at:String(r.saved||''), name:`${RL.title||'분실물 신고'} · ${d.item||'(물품 없음)'}`, q:[RL.title, d.item, d.feature, d.place, '분실물 신고'].join(' '), href:'lost.html?open='+encodeURIComponent(r.id),
         tasks:[{title:`${d.place ? d.place+' · ' : ''}${RL.text||'찾아보고 신고자에게 안내'}`, due}]}); }); }
   // 예약 현황 직접 추가 (2026-11-28 · 운영팀 요청 「분실물 신고 접수처럼」): 예약 현황 공유에 직접 넣은 예약 한 건 = 공통 업무 하나 · 마감 = 넣은 날 · 누르면 그 목록이 열림 (group.html?book=)
   //  따로 저장하지 않고 직접 추가 줄(설정 줄 bookdb · mabangdb 의 rows)을 읽어 보임 — 넣은 일시(at)가 있는 줄만 (이 기능을 넣은 뒤에 추가한 것 · js/group/06-booking-status.js bookAddSave)
@@ -207,9 +214,9 @@ function commonExtra(today){ const out=[];
   //  빠지는 때: 취소 요청을 처리 완료 · 체크해 없앰 · 「담당」에서 배정(그 사람의 개인 업무로). CX_TASK_FROM 보다 먼저 보낸 예전 요청은 올리지 않음. 켜기 · 이름 · 할 일은 공통 업무 「관리」(js/commonmgr.js CM_SYS 의 cancel)
   if(cmOn('cancel') && typeof opsCxRows==='function'){ const RC=cmRule('cancel'), names=new Set(((typeof dashData!=='undefined' && dashData && dashData.names)||[]).map(s=>String(s).trim())), act = n => !!n && (!names.size || names.has(n));
     const owned=new Set(); (lastItems||[]).forEach(x=>{ if(x.deleted || x.callType!==OPS_TYPES.task) return; const j=opsParse(x), d=j && j.d; if(d && d.cm && d.cm.id==='cancel' && act(String(d.owner||x.owner||'').trim())) (d.cm.keys||[]).forEach(k=>owned.add(k)); });
-    opsCxRows(lastItems).forEach(r=>{ if(!r || !r.id || r.done || String(r.at||'')<CX_TASK_FROM || owned.has(r.id)) return;
+    opsCxRows(lastItems).forEach(r=>{ if(!r || !r.id || String(r.at||'')<CX_TASK_FROM || (r.done && String(r.at||'')<REQ_KEEP_FROM)) return;   // 처리 완료한 요청은 고객 요청사안에만(ended · 2026-12-18)   // 담당이 정해진 요청도 올림(own · 고객 요청사안에 담당과 함께 · 2026-12-18) — 공통 업무에는 안 나옴
       const made=opsYmd(r.at||today), who=String(r.owner||'').trim();
-      out.push({kind:'공통', owner:'', cm:'cancel', cmKeys:[r.id], made, at:String(r.at||''), name:`${RC.title||'예약 취소 요청'} · ${r.name||r.no||'(이름 없음)'}`, q:[RC.title, r.name, r.no, r.phone, who, '예약 취소 요청'].join(' '), href:'cancel.html?open='+encodeURIComponent(r.id),
+      out.push({kind:'공통', owner:'', cm:'cancel', cmKeys:[r.id], ...(owned.has(r.id) ? {own:1} : {}), ...(r.done ? {ended:1} : {}), rowOwn:who, made, at:String(r.at||''), name:`${RC.title||'예약 취소 요청'} · ${r.name||r.no||'(이름 없음)'}`, q:[RC.title, r.name, r.no, r.phone, who, '예약 취소 요청'].join(' '), href:'cancel.html?open='+encodeURIComponent(r.id),
         tasks:[{title:`${r.date ? opsDateLabel(r.date)+' 방문 · ' : ''}${who ? who+' (멤버 아님) · ' : ''}${RC.text||'담당자를 정해 취소 처리'}`, due:made}]}); }); }
   // 다음 달 근무표 만들기 (2026-12-01 · 운영팀 요청 「매월 마지막 주 월요일」): 이번 달 마지막 월요일부터 · 다음 달 근무표(workYYYYMM)를 「확정」하면 빠짐 · 담당(rules 의 work.owner · 근무일정표 머리줄 「알림」)이 있으면 그 사람의 개인 업무(cmAuto) · 누르면 그 달 근무표(work.html?open=)
   //  팀마다 하나 (2026-12-04 운영팀 「담당자는 팀마다 달라야」): 이번 달 · 다음 달에 팀 근무표(work…t…)가 있는 팀마다 열쇠 「YYYY-MM|팀 id」 · 담당 = rules work.ownerBy[팀](없으면 예전 owner · js/work.js 알림 창) · 그 팀 다음 달 근무표를 확정하면 빠짐(opsCmEnded)
