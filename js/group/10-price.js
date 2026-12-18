@@ -119,7 +119,8 @@ const SPECIAL = [
 // ===== 할인되는 곳 (2026-12-18 운영팀 「어떤 거는 관람만 되고 · 조건이 안 맞는 데에는 자동으로 안 눌리게」) =====
 //  on = view(관람료만) · sadam(관람료 + 사담 식사) · all(모든 품목 — 예전과 같음 · 직원 · 새로 더한 할인의 기본)
 //  관람 줄 = 다 · 관람+식사 · 관람+프로그램 줄 = 관람 부분(비과세 · splitOf 의 tf)만, sadam 이면 관람+사담 줄은 다 · 그 밖의 줄(굿즈 · 프로그램 · 몽몽마방 · 수수료) = all 만
-//  기업 프로모션(promo.html · promodb)의 업체도 줄마다 고를 수 있음: 관람 % = 관람 부분 · 식사 등 % = 관람+식사 줄의 식사 부분 (isp 열쇠 pm.줄id.관람%.식사%)
+//  사람마다 단체 할인과 견줘 큰 쪽 하나만(관람 부분만 받는 할인이 이기면 식사 부분은 할인 없음 · 12-quote-stage-list.js quoteBlocks · 고객 신청서 js/apply.js calcDisc 와 같은 셈)
+//  기업 프로모션(promo.html · promodb)의 업체도 줄마다 고를 수 있음: 관람 % = 관람 부분 · 식사 등 % = 관람+사담 줄의 식사 부분 (isp 열쇠 pm.줄id.관람%.식사%)
 //  견적서 화면(document/js/document.js discGroups · blockRows)은 넘겨받은 글 「* 간송 2명 15% (관람만 · 나머지 10%)」 를 같은 뜻으로 읽음 — 바꾸면 둘 다
 const SP_ON = [['view','관람료만'],['sadam','관람료 + 사담'],['all','모든 품목']];
 const spOnOk = v => SP_ON.some(x=>x[0]===v);
@@ -142,7 +143,7 @@ function spDef(a){   // isp 의 열쇠 → {k, short, rate, on} 또는 업체 {k
   const p=promoRows().find(x=>String(x.id)===m[1]); return {k:a, pm:1, short:(p ? String(p.name||'').split('\n')[0].trim() : '') || '제휴 기업', name:'제휴 기업', v:+m[2], f:+m[3], rate:Math.max(+m[2], +m[3])/100}; }
 function spRates(s, line){   // 그 할인의 관람 부분 · 나머지 부분 % (null = 이 줄에는 안 됨)
   if(!s) return null;
-  if(s.pm){ if(line==='other') return null; const v=s.v||0, f=line==='view' ? v : (line==='sadam' || line==='pkg') ? (s.f||0) : 0; return v||f ? {v, f} : null; }
+  if(s.pm){ if(line==='other') return null; const v=s.v||0, f=line==='view' ? v : line==='sadam' ? (s.f||0) : 0; return v||f ? {v, f} : null; }   // 식사 등 % = 관람+사담 줄의 식사 부분만 (몽몽마방 · 차방은 프로모션 표의 다른 칸 · 고객 신청서와 같게)
   const R=Math.round((s.rate||0)*100), on=spOnOk(s.on) ? s.on : 'all';
   if(on==='all') return {v:R, f:R};
   if(line==='other') return null;

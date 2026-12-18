@@ -51,7 +51,7 @@ function openSp(k){ spKey=k; ispMigrate(k); $('#spMain').hidden=false; $('#spEdi
 // 대구대교구처럼 안내가 있는 할인을 넣으면 창에 빨간 글씨 (SPECIAL 의 warn · 2026-12-18)
 function spWarn(){ const el=$('#spWarn'); if(!el) return; const L=SPECIAL.filter(s=>s.warn && (parseInt(($(`#spPeople [data-spk="${s.k}"]`)||{}).value)||0)>0); el.textContent=L.map(s=>`${s.short}: ${s.warn}`).join(' · '); el.hidden=!L.length; }
 function spMemo(sp){   // 안내가 있는 할인을 넣으면 예약 메모에도 한 번 (이미 같은 글이 있으면 그대로)
-  const all=noteFull(); SPECIAL.filter(s=>s.warn && sp[s.k]).forEach(s=>{ const t=`${s.short} 할인 — ${s.warn}`; if(all.includes(t)) return;
+  const all=noteFull(); SPECIAL.filter(s=>s.warn && sp[s.k]).forEach(s=>{ const t=`${s.short} 할인 — ${s.warn}`; if(all.includes(t) || (all.includes(s.short) && all.includes(String(s.warn).split(' ')[0]))) return;   // 고객 신청서가 남긴 「대구대교구 할인 신청 — … 대표전화로 …」 가 있어도 다시 안 씀
     const n={id:noteNewId(), t:new Date().toISOString(), by:savedOwner()||rec.owner||'', text:t}; notes=noteSort([...notes, n]); noteOwn.add(n.id); noteTouched(); }); }
 function spApply(){ if(spKey==null) return;
   const sp={}; document.querySelectorAll('#spPeople [data-spk]:not(:disabled)').forEach(el=>{ const n=parseInt(el.value.replace(/\D/g,''))||0; if(n>0) sp[el.dataset.spk]=n; });

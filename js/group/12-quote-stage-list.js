@@ -78,12 +78,16 @@ function quoteBlocks(r){
     const mine = ispOn ? Object.entries((im[dkey(b.key||'')]||{}).sp||{}).map(([a,n])=>{ const s=spDef(a); return s && {...s, left:n}; }).filter(Boolean) : (b.disc ? sp : []);
     if(!mine.length && (o==='none' || (!b.disc && !pct))) return;
     let left=b.qty;
-    // 사람마다 단체 할인과 견줘 큰 쪽 — 관람 부분 · 나머지 부분을 따로 견줌 · 할인되는 곳이 아닌 줄은 건너뜀(예전 기록의 예약 전체 인원은 다음 줄로)
+    // 사람마다 단체 할인과 견줘 큰 쪽 하나만 (예전부터) · 할인되는 곳이 아닌 줄은 건너뜀(예전 기록의 예약 전체 인원은 다음 줄로)
+    //  관람 부분만 할인되는 것(관람+식사 줄의 간송 등)은 한 사람 할인액(관람 부분 × % + 나머지 × 나머지 %)을 단체 할인액(줄 가격 × %)과 견줌 — 고객 단체예약 신청(js/apply.js calcDisc)과 같은 셈
+    const p0 = b.price ?? priceOf(b.product); let gW=0;   // gW = 특별 할인을 넣었지만 단체 할인이 더 큰 사람 (끝에 단체 할인 줄 하나로 합침)
     mine.forEach(s=>{ const R=spRates(s, line); if(!R) return; const c=Math.min(s.left,left); if(c<=0) return; s.left-=c; left-=c;
-      const vp=Math.max(R.v, pct), fp=Math.max(line==='sadam' || line==='pkg' ? R.f : R.v, pct);
-      if(vp===pct && fp===pct){ b.gN+=c; b.notes.push(`* ${nm} ${c}명 ${pct}%`); return; }
-      b.notes.push(`* ${s.short} ${c}명 ${vp}%${vp!==fp ? ` (관람만${fp ? ` · 나머지 ${fp}%` : ''})` : ''}`); });
-    if(left>0 && pct){ b.notes.push(`* ${nm} ${left}명 ${pct}%`); b.gN+=left; }
+      const part = (line==='sadam' || line==='pkg') && R.v!==R.f && b.vA!=null && p0!=null;
+      if(!part){ const sp2=Math.max(R.v, pct); if(sp2===pct) gW+=c; else b.notes.push(`* ${s.short} ${c}명 ${sp2}%`); return; }
+      const A=b.vA*R.v + (p0-b.vA)*R.f, G=p0*pct;
+      if(A<=G){ gW+=c; return; }
+      b.notes.push(`* ${s.short} ${c}명 ${R.v}% (관람만${R.f ? ` · 나머지 ${R.f}%` : ''})`); });
+    if(left+gW>0 && pct){ b.notes.push(`* ${nm} ${left+gW}명 ${pct}%`); b.gN+=left+gW; }
   });
   return {blocks, skipped};
 }

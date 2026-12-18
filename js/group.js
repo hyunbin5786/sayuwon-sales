@@ -380,7 +380,7 @@ function openSp(k){ spKey=k; ispMigrate(k); $('#spMain').hidden=false; $('#spEdi
 // 대구대교구처럼 안내가 있는 할인을 넣으면 창에 빨간 글씨 (SPECIAL 의 warn · 2026-12-18)
 function spWarn(){ const el=$('#spWarn'); if(!el) return; const L=SPECIAL.filter(s=>s.warn && (parseInt(($(`#spPeople [data-spk="${s.k}"]`)||{}).value)||0)>0); el.textContent=L.map(s=>`${s.short}: ${s.warn}`).join(' · '); el.hidden=!L.length; }
 function spMemo(sp){   // 안내가 있는 할인을 넣으면 예약 메모에도 한 번 (이미 같은 글이 있으면 그대로)
-  const all=noteFull(); SPECIAL.filter(s=>s.warn && sp[s.k]).forEach(s=>{ const t=`${s.short} 할인 — ${s.warn}`; if(all.includes(t)) return;
+  const all=noteFull(); SPECIAL.filter(s=>s.warn && sp[s.k]).forEach(s=>{ const t=`${s.short} 할인 — ${s.warn}`; if(all.includes(t) || (all.includes(s.short) && all.includes(String(s.warn).split(' ')[0]))) return;   // 고객 신청서가 남긴 「대구대교구 할인 신청 — … 대표전화로 …」 가 있어도 다시 안 씀
     const n={id:noteNewId(), t:new Date().toISOString(), by:savedOwner()||rec.owner||'', text:t}; notes=noteSort([...notes, n]); noteOwn.add(n.id); noteTouched(); }); }
 function spApply(){ if(spKey==null) return;
   const sp={}; document.querySelectorAll('#spPeople [data-spk]:not(:disabled)').forEach(el=>{ const n=parseInt(el.value.replace(/\D/g,''))||0; if(n>0) sp[el.dataset.spk]=n; });
@@ -3834,7 +3834,8 @@ const SPECIAL = [
 // ===== 할인되는 곳 (2026-12-18 운영팀 「어떤 거는 관람만 되고 · 조건이 안 맞는 데에는 자동으로 안 눌리게」) =====
 //  on = view(관람료만) · sadam(관람료 + 사담 식사) · all(모든 품목 — 예전과 같음 · 직원 · 새로 더한 할인의 기본)
 //  관람 줄 = 다 · 관람+식사 · 관람+프로그램 줄 = 관람 부분(비과세 · splitOf 의 tf)만, sadam 이면 관람+사담 줄은 다 · 그 밖의 줄(굿즈 · 프로그램 · 몽몽마방 · 수수료) = all 만
-//  기업 프로모션(promo.html · promodb)의 업체도 줄마다 고를 수 있음: 관람 % = 관람 부분 · 식사 등 % = 관람+식사 줄의 식사 부분 (isp 열쇠 pm.줄id.관람%.식사%)
+//  사람마다 단체 할인과 견줘 큰 쪽 하나만(관람 부분만 받는 할인이 이기면 식사 부분은 할인 없음 · 12-quote-stage-list.js quoteBlocks · 고객 신청서 js/apply.js calcDisc 와 같은 셈)
+//  기업 프로모션(promo.html · promodb)의 업체도 줄마다 고를 수 있음: 관람 % = 관람 부분 · 식사 등 % = 관람+사담 줄의 식사 부분 (isp 열쇠 pm.줄id.관람%.식사%)
 //  견적서 화면(document/js/document.js discGroups · blockRows)은 넘겨받은 글 「* 간송 2명 15% (관람만 · 나머지 10%)」 를 같은 뜻으로 읽음 — 바꾸면 둘 다
 const SP_ON = [['view','관람료만'],['sadam','관람료 + 사담'],['all','모든 품목']];
 const spOnOk = v => SP_ON.some(x=>x[0]===v);
@@ -3857,7 +3858,7 @@ function spDef(a){   // isp 의 열쇠 → {k, short, rate, on} 또는 업체 {k
   const p=promoRows().find(x=>String(x.id)===m[1]); return {k:a, pm:1, short:(p ? String(p.name||'').split('\n')[0].trim() : '') || '제휴 기업', name:'제휴 기업', v:+m[2], f:+m[3], rate:Math.max(+m[2], +m[3])/100}; }
 function spRates(s, line){   // 그 할인의 관람 부분 · 나머지 부분 % (null = 이 줄에는 안 됨)
   if(!s) return null;
-  if(s.pm){ if(line==='other') return null; const v=s.v||0, f=line==='view' ? v : (line==='sadam' || line==='pkg') ? (s.f||0) : 0; return v||f ? {v, f} : null; }
+  if(s.pm){ if(line==='other') return null; const v=s.v||0, f=line==='view' ? v : line==='sadam' ? (s.f||0) : 0; return v||f ? {v, f} : null; }   // 식사 등 % = 관람+사담 줄의 식사 부분만 (몽몽마방 · 차방은 프로모션 표의 다른 칸 · 고객 신청서와 같게)
   const R=Math.round((s.rate||0)*100), on=spOnOk(s.on) ? s.on : 'all';
   if(on==='all') return {v:R, f:R};
   if(line==='other') return null;
@@ -4510,12 +4511,16 @@ function quoteBlocks(r){
     const mine = ispOn ? Object.entries((im[dkey(b.key||'')]||{}).sp||{}).map(([a,n])=>{ const s=spDef(a); return s && {...s, left:n}; }).filter(Boolean) : (b.disc ? sp : []);
     if(!mine.length && (o==='none' || (!b.disc && !pct))) return;
     let left=b.qty;
-    // 사람마다 단체 할인과 견줘 큰 쪽 — 관람 부분 · 나머지 부분을 따로 견줌 · 할인되는 곳이 아닌 줄은 건너뜀(예전 기록의 예약 전체 인원은 다음 줄로)
+    // 사람마다 단체 할인과 견줘 큰 쪽 하나만 (예전부터) · 할인되는 곳이 아닌 줄은 건너뜀(예전 기록의 예약 전체 인원은 다음 줄로)
+    //  관람 부분만 할인되는 것(관람+식사 줄의 간송 등)은 한 사람 할인액(관람 부분 × % + 나머지 × 나머지 %)을 단체 할인액(줄 가격 × %)과 견줌 — 고객 단체예약 신청(js/apply.js calcDisc)과 같은 셈
+    const p0 = b.price ?? priceOf(b.product); let gW=0;   // gW = 특별 할인을 넣었지만 단체 할인이 더 큰 사람 (끝에 단체 할인 줄 하나로 합침)
     mine.forEach(s=>{ const R=spRates(s, line); if(!R) return; const c=Math.min(s.left,left); if(c<=0) return; s.left-=c; left-=c;
-      const vp=Math.max(R.v, pct), fp=Math.max(line==='sadam' || line==='pkg' ? R.f : R.v, pct);
-      if(vp===pct && fp===pct){ b.gN+=c; b.notes.push(`* ${nm} ${c}명 ${pct}%`); return; }
-      b.notes.push(`* ${s.short} ${c}명 ${vp}%${vp!==fp ? ` (관람만${fp ? ` · 나머지 ${fp}%` : ''})` : ''}`); });
-    if(left>0 && pct){ b.notes.push(`* ${nm} ${left}명 ${pct}%`); b.gN+=left; }
+      const part = (line==='sadam' || line==='pkg') && R.v!==R.f && b.vA!=null && p0!=null;
+      if(!part){ const sp2=Math.max(R.v, pct); if(sp2===pct) gW+=c; else b.notes.push(`* ${s.short} ${c}명 ${sp2}%`); return; }
+      const A=b.vA*R.v + (p0-b.vA)*R.f, G=p0*pct;
+      if(A<=G){ gW+=c; return; }
+      b.notes.push(`* ${s.short} ${c}명 ${R.v}% (관람만${R.f ? ` · 나머지 ${R.f}%` : ''})`); });
+    if(left+gW>0 && pct){ b.notes.push(`* ${nm} ${left+gW}명 ${pct}%`); b.gN+=left+gW; }
   });
   return {blocks, skipped};
 }
@@ -6702,13 +6707,13 @@ function gaOpen(){
   const tot = items.reduce((s,it)=>s+(+it.amt||0), 0);
   document.getElementById('gaBox').innerHTML =
     `<dl class="ga-dl">${kv('신청', when(r.saved))}${kv('단체명', r.org)}${kv('담당자', r.contact)}${kv('연락처', r.phone)}${kv('이메일', r.email)}`
-    + `${kv('방문일', d.dateTbd ? '미정' : SY.dateDisp(r.date))}${kv('입장 시각', d.tinTbd ? '미정' : r.tin)}${kv('관람 인원', ppl+(d.pchg ? ' · 인원이 바뀔 수 있음' : ''))}`
+    + `${kv('방문일', d.dateTbd ? '미정' : SY.dateDisp(r.date))}${kv('입장 시각', d.tinTbd ? '미정' : r.tin)}${kv('관람 인원', ppl+(d.pchg ? ' · 인원이 바뀔 수 있음' : ''))}${kv('할인 대상', Object.entries(d.sp||{}).map(([k,n])=>`${(typeof SPECIAL!=='undefined' && (SPECIAL.find(s=>s.k===k)||{}).short)||k} ${n}명`).join(' · '))}${kv('제휴 기업', d.promo ? `${d.promo.name} · 코드 ${d.promo.code} · ${d.promo.n}명` : '')}`
     + `${kv('차량', d.vtype==='혼합' && d.vn && !/\(/.test(r.vehicle||'') ? `혼합 ${d.vn}대` : r.vehicle)}${kv('결제 방법', [r.pay, d.onsite && '현장 재결제 있음', d.taxDate && '세금계산서 발행일 '+SY.dateDisp(d.taxDate), d.tbdDate && '답변일 '+SY.dateDisp(d.tbdDate)].filter(Boolean).join(' · '))}</dl>`
     + `<h3 class="ga-h3">원하는 품목</h3>`
     + (items.length ? `<div class="ga-tw"><table class="ga-items"><thead><tr><th>품목</th><th class="num">인원 · 수량</th><th class="num">학생</th><th class="num">가격</th><th>희망 시각</th><th class="num">예상 금액</th></tr></thead><tbody>`
       + items.map(it=>`<tr><td>${e((it.name||it.src)+(it.menu ? ' · '+it.menu : ''))}<br><small class="ga-src">${e(it.src)}</small></td><td class="num">${e(it.qty||'')}</td><td class="num">${e(it.stu||'')}</td>`
-        + `<td class="num">${e(won(it.price))}${+it.sprice ? `<br><small>학생 ${e(won(it.sprice))}</small>` : ''}</td><td>${e(it.time||'')}</td><td class="num">${e(won(it.amt))}</td></tr>`).join('')
-      + `</tbody>${tot ? `<tfoot><tr><th colspan="5">예상 금액 (품목 관리 가격 · 할인 전)</th><td class="num"><b>${e(won(tot))}</b></td></tr></tfoot>` : ''}</table></div>`
+        + `<td class="num">${e(won(it.price))}${+it.sprice ? `<br><small>학생 ${e(won(it.sprice))}</small>` : ''}</td><td>${e(it.time||'')}</td><td class="num">${e(won(it.amt))}${it.dc ? `<br><small>${e(it.dc)}</small>` : ''}</td></tr>`).join('')
+      + `</tbody>${tot ? `<tfoot><tr><th colspan="5">${items.some(it=>it.dc) ? '예상 금액 (할인 포함)' : '예상 금액 (품목 관리 가격)'}</th><td class="num"><b>${e(won(tot))}</b></td></tr></tfoot>` : ''}</table></div>`
       : '<p class="ga-none">고른 품목이 없습니다</p>')
     + `<h3 class="ga-h3">기타 문의</h3>` + (r.memo ? `<p class="ga-memo">${e(r.memo)}</p>` : '<p class="ga-none">없음</p>');
   const m=document.getElementById('gaModal'); m.hidden=false; m.querySelector('[role=dialog]').focus();
@@ -6718,31 +6723,31 @@ function gaOpen(){
   document.getElementById('gaClose').onclick = close;
   document.addEventListener('keydown', ev=>{ if(ev.key==='Escape' && !document.getElementById('gaModal').hidden) close(); });
   gaPaint(); }
-// ▣ js/group/20-apply-mgr.js — 단체 화면 머리줄 「신청서 관리」: 고객 단체예약 신청(apply.html) 「원하는 품목」에 보일 품목 · 고객 가격 (설정 창 모듈 SY.settings · 목록은 js/common/16-apply-items.js SY_APPLY · 2026-12-18)
+// ▣ js/group/20-apply-mgr.js — 단체 화면 머리줄 「신청서 관리」: 고객 단체예약 신청(apply.html) 「원하는 품목」에 보일 품목 (설정 창 모듈 SY.settings · 목록은 js/common/16-apply-items.js SY_APPLY · 2026-12-18)
 // ===== 신청서 관리 (2026-12-18 운영팀 「원하는 품목에 들어가는 상품들이 무엇인지 · 가격을 다 관리 · 품목관리에 있는 모든 것을 다 고객에게 보여줄 필요는 없다」) =====
-//  줄마다 「보이기」 체크 · 품목 관리 가격 · 고객 가격(비우면 품목 관리 가격) — 평일 · 주말 가격이 다른 줄은 평일 · 주말 칸 따로 · 학생 가격이 있는 줄은 학생 칸도
+//  줄마다 「보이기」 체크 · 품목 관리 가격(글자로만 · 고칠 수 없음 · 2026-12-18) — 평일 · 주말 가격이 다른 줄은 평일 · 주말 따로 · 학생 가격이 있는 줄은 학생도
 //  저장 = 품목 자료의 apply 칸 (SY.quote.post op 'apply' · 서버 gaApplyCfg) — 품목 관리 자료와 같은 곳이라 신청 화면이 로그인 없이 읽음
 (function(){
   const btn = document.getElementById('gaMgrBtn'); if(!btn) return;
   const ns = SY_APPLY.ns, won = n => n==null ? '' : Number(n).toLocaleString('ko-KR');
   let D = null, cfg = {hide:{}, p:{}}, base = '', api = null;
-  const GRPS = [['view','관람'],['meal','관람 + 식사'],['mbm','몽몽마방 메뉴'],['prog','프로그램'],['coupon','음료쿠폰'],['goods','굿즈']];
+  const GRPS = [['view','관람'],['meal','관람 + 식사'],['mbm','몽몽마방 메뉴'],['prog','프로그램'],['coupon','음료쿠폰'],['goods','굿즈'],['sp','특별 할인']];   // 특별 할인 = 신청서 「할인 대상」에 보일 것만 고름 (이름 · 할인율은 「특별 할인 설정」 · 열쇠 sp:열쇠 · 2026-12-18)
   //  평일 · 주말 두 목록을 열쇠로 묶음 → [{key, name, wd:{price, sprice}, we:{…}}]
   function rows(){
     const items = SY_APPLY.build(D), A = SY_APPLY.lines(D, items, {we:false, raw:true}), B = SY_APPLY.lines(D, items, {we:true, raw:true}), out = {};
     const add = (g, r, day) => { const k=r.key; (out[g] ||= new Map()); const m=out[g]; if(!m.has(k)) m.set(k, {key:k, name:r.name}); m.get(k)[day] = {price:r.price, sprice:r.sprice}; };
     [[A,'wd'],[B,'we']].forEach(([L, day])=>{ ['view','meal','prog','coupon','goods'].forEach(g=>L[g].forEach(r=>{ if(r.type==='mb'){ add('meal', {key:'mb', name:r.name}, day); r.menus.forEach(m=>add('mbm', m, day)); } else add(g, r, day); })); });
+    out.sp = new Map([...(typeof SPECIAL!=='undefined' ? SPECIAL : []).filter(s=>!s.off && s.rate>0 && !['dStaff','dGuide'].includes(s.k)).map(s=>['sp:'+s.k, {key:'sp:'+s.k, name:`${s.name} ${Math.round(s.rate*100)}%`}]), ['sp:promo', {key:'sp:promo', name:'제휴 기업 (기업 프로모션 할인 · 진행 중인 업체)'}]]);   // 직원 · 가이드는 고객 신청서에 없음 (2026-12-18)
     return Object.fromEntries(GRPS.map(([g])=>[g, [...((out[g]||new Map()).values())]]));
   }
-  const pin = (k, f, v, ph) => `<input type="text" inputmode="numeric" class="gam-p" data-k="${esc(k)}" data-f="${f}" value="${v==null ? '' : esc(won(v))}" placeholder="${esc(won(ph))}" aria-label="고객 가격">`;
-  function rowHTML(r){ const o=cfg.p[r.key]||{}, wd=r.wd||{}, we=r.we||{}, same = (wd.price===we.price && wd.sprice===we.sprice) || !r.wd || !r.we, stu = (wd.sprice!=null || we.sprice!=null);
-    const dayCells = (lab, d, fa, fs) => `<div class="gam-day">${lab ? `<span class="gam-dl">${lab}</span>` : ''}<span class="gam-cat">${d.price!=null ? won(d.price)+'원' : '가격 없음'}${stu && d.sprice!=null ? ` · 학생 ${won(d.sprice)}원` : ''}</span>`
-      + `<span class="gam-in">${pin(r.key, fa, o[fa], d.price)}${stu ? `<i>학생</i>${pin(r.key, fs, o[fs], d.sprice)}` : ''}</span></div>`;
+  //  가격은 품목 관리 가격을 글자로만 (2026-12-18 운영팀 「가격은 못 바꾸게 · 보이기 체크박스만」)
+  function rowHTML(r){ const wd=r.wd||{}, we=r.we||{}, same = (wd.price===we.price && wd.sprice===we.sprice) || !r.wd || !r.we, stu = (wd.sprice!=null || we.sprice!=null);
+    const dayCells = (lab, d) => `<div class="gam-day">${lab ? `<span class="gam-dl">${lab}</span>` : ''}<span class="gam-cat">${d.price!=null ? won(d.price)+'원' : '가격 없음'}${stu && d.sprice!=null ? ` · 학생 ${won(d.sprice)}원` : ''}</span></div>`;
     const on = !cfg.hide[r.key];
     return `<tr class="${on ? '' : 'off'}"><td class="gam-ck"><input type="checkbox" data-show="${esc(r.key)}"${on ? ' checked' : ''} aria-label="${esc(r.name)} 신청서에 보이기"></td><td class="gam-n">${esc(r.name)}</td>`
-      + `<td>${r.key==='mb' ? '' : same ? dayCells('', r.wd||r.we, 'a', 's') : dayCells('평일', wd, 'a', 's') + dayCells('주말 · 공휴일', we, 'wa', 'ws')}</td></tr>`; }
+      + `<td>${r.key==='mb' || /^sp:/.test(r.key) ? '' : same ? dayCells('', r.wd||r.we) : dayCells('평일', wd) + dayCells('주말 · 공휴일', we)}</td></tr>`; }
   const tbl = list => !list.length ? '<p class="hint">품목이 없습니다.</p>'
-    : `<table class="gam-tbl"><thead><tr><th>보이기</th><th>품목</th><th>품목 관리 가격 · 고객 가격</th></tr></thead><tbody>${list.map(rowHTML).join('')}</tbody></table>`;
+    : `<table class="gam-tbl"><thead><tr><th>보이기</th><th>품목</th><th>가격</th></tr></thead><tbody>${list.map(rowHTML).join('')}</tbody></table>`;
   const snap = () => JSON.stringify(cfg);
   const dirty = () => api && api.win.querySelector('[data-gamsave]').classList.toggle('dirty', snap()!==base);
   function paint(){ const R=rows(), act=api ? api.win.dataset.setOn : '';
@@ -6755,12 +6760,6 @@ function gaOpen(){
   btn.addEventListener('click', open);
   document.addEventListener('change', e=>{ const w=e.target.closest && e.target.closest('#gaMgrWin'); if(!w) return; const k=e.target.dataset.show;
     if(k!=null){ if(e.target.checked) delete cfg.hide[k]; else cfg.hide[k]=1; e.target.closest('tr').classList.toggle('off', !e.target.checked); dirty(); } });
-  document.addEventListener('input', e=>{ const t=e.target; if(!t.classList || !t.classList.contains('gam-p') || !t.closest('#gaMgrWin')) return;
-    const n=String(t.value).replace(/\D/g,'').slice(0,9); t.value = n ? won(+n) : ''; const k=t.dataset.k, f=t.dataset.f, o=(cfg.p[k] ||= {});
-    if(n) o[f]=+n; else delete o[f]; if(!Object.keys(o).length) delete cfg.p[k];
-    //  평일 · 주말이 같은 줄(칸 하나)은 주말 가격도 같게
-    if(!t.closest('td').querySelector('[data-f="wa"]') && (f==='a' || f==='s')){ const g=f==='a' ? 'wa' : 'ws'; const p=(cfg.p[k] ||= {}); if(n) p[g]=+n; else delete p[g]; if(!Object.keys(p).length) delete cfg.p[k]; }
-    dirty(); });
   document.addEventListener('click', async e=>{ const b=e.target.closest && e.target.closest('#gaMgrWin [data-gamsave]'); if(!b) return;
     if(snap()===base){ api.close(); return; }
     b.disabled=true;

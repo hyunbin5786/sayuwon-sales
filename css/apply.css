@@ -93,6 +93,32 @@ div.ap-it.on + .ap-it{border-top-color:transparent}
 .ap-chev{width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:0 6px 4px}
 .ap-chev.up{transform:rotate(-135deg);margin:4px 6px 0}
 
+/* 할인 대상(특별 할인 인원) · 줄 금액 아래 할인 이름 */
+/* 할인 단추 (인원 옆 · 2026-12-18) · 누르면 그 할인 창 */
+.ap-dis{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ap-dlab{display:inline-flex;align-items:center;gap:6px}
+.ap-dtog{display:inline-flex;align-items:center;gap:4px}
+.ap-dtog svg{width:14px;height:14px;transition:transform .15s}
+.ap-dtog[aria-expanded="true"] svg{transform:rotate(180deg)}
+.ap-dbtns{flex:1 0 100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ap-dbtns[hidden]{display:none}
+.ap-dbtn{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0}
+.ap-dbtn span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-dbtn b{flex:none}
+.ap-dbtn.on{background:var(--pine-soft);border-color:var(--pine);color:var(--pine)}
+.ap-dwin{position:relative}
+.ap-dwin .win-x{position:absolute;top:14px;right:14px}
+.ap-dwin h2{padding-right:48px}
+.ap-dwin p{margin:0 0 10px;font-size:var(--fs-13)}
+.ap-dn{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px;font-size:var(--fs-14)}
+.ap-dn > input,.ap-dn > select{flex:1;min-width:0;max-width:260px}
+.ap-dn input{height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-6);background:var(--white);font:var(--fs-14) var(--sans);padding:0 8px;color:var(--ink)}
+.ap-dn .ap-unit input{width:80px;flex:none;text-align:right}
+.ap-dwarn{color:var(--alert)}
+.ap-dwarn a{color:inherit;font-weight:700}
+.ap-derr{color:var(--alert);font-size:var(--fs-13)}
+.ap-dc{display:block;max-width:180px;margin-left:auto;font:500 var(--fs-12) var(--sans);color:var(--muted);white-space:normal}
+.ap-sum .ap-dline b{color:var(--muted)}
 /* 묶음 제목 옆 「?」 · 음료쿠폰 음료 종류 */
 .ap-gt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .ap-gnote{font:500 var(--fs-12) var(--sans);color:var(--muted)}
@@ -121,7 +147,7 @@ div.ap-it.on + .ap-it{border-top-color:transparent}
 .ap-tbl .ap-tq .ap-unit{display:inline-flex;margin-right:10px}
 .ap-tbl .ap-tq{white-space:nowrap}
 .ap-tbl .ap-tt .sy-timesel{width:150px}
-.ap-tbl .ap-ta{text-align:right;white-space:nowrap;font-weight:700;color:var(--pine);width:100px}
+.ap-tbl .ap-ta{text-align:right;white-space:nowrap;font-weight:700;color:var(--pine);width:150px}
 
 /* 기타 문의 · 동의 */
 .ap-memo{padding:0 2px}
