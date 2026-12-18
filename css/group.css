@@ -1749,6 +1749,7 @@ html.book-guest .mbdb-t tr[data-bkrow]:hover td,html.book-guest .mbdb-t tr[data-
 .gam-tbl td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 .gam-tbl tr.off td{color:var(--muted);background:var(--card-2)}
 .gam-ck{width:52px;text-align:center}
+.gam-tbl .gam-gr{width:28px;padding-left:0;padding-right:0;text-align:center}
 .gam-ck input{width:16px;height:16px;margin:0}
 .gam-n{min-width:160px}
 .gam-day{display:flex;align-items:center;gap:10px;padding:2px 0}
