@@ -6290,11 +6290,12 @@ document.addEventListener('click', e=>{ const li=e.target.closest?.('#dayAll li[
 const MYQR_LS = 'sy_my_quotereq';
 let myQR = (()=>{ try{ return JSON.parse(localStorage.getItem(MYQR_LS)||'null') || {items:[], owners:[]}; }catch(_){ return {items:[], owners:[]}; } })(), myQRBusy=false;
 const myQuoteReqs = () => { const me=savedOwner(); return me && (!(myQR.owners||[]).length || myQR.owners.includes(me)) ? (myQR.items||[]) : []; };
+// 2026-12-18: 고객 요청사안에서 요청마다 담당을 따로 정한 견적 요청(SY_REQ.task)은 견적서 담당의 「고객 견적 요청」 · 과업 알림에서 빼고 그 담당의 개인 업무로만 (js/common/15-req-owner.js)
 async function loadMyQuoteReq(){
   if(myQRBusy || /[?&]engine=/.test(location.search) || typeof SY==='undefined' || !SY.callRaw) return; myQRBusy=true;
   try{ const [m, qr] = await Promise.all([SY.callRaw({action:'members'}).catch(()=>null), SY.callRaw({action:'quoteReqList'}).catch(()=>null)]);
     if(m && m.ok && qr && qr.ok){ const up=s=>String(s||'').trim().toUpperCase(), es=((m.roles||{}).quote||[]).map(up);
-      myQR={items:(qr.items||[]).filter(r=>(r.status||'접수')==='접수').map(r=>({org:r.org, name:r.name, date:r.date, pax:r.pax, at:r.at})), owners:(m.members||[]).filter(x=>es.includes(up(x.emp))).map(x=>String(x.name||'').trim()).filter(Boolean)};
+      myQR={items:(qr.items||[]).filter(r=>(r.status||'접수')==='접수' && !(typeof SY_REQ!=='undefined' && SY_REQ.task(cache, 'quote', String(r.at||[r.org,r.name,r.date].join('|'))))).map(r=>({org:r.org, name:r.name, date:r.date, pax:r.pax, at:r.at})), owners:(m.members||[]).filter(x=>es.includes(up(x.emp))).map(x=>String(x.name||'').trim()).filter(Boolean)};
       try{ localStorage.setItem(MYQR_LS, JSON.stringify(myQR)); }catch(_){}
       paintMyCount(); if(typeof ALERT_WIN!=='undefined' && ALERT_WIN && window.__tasksReady) checkTbdPopup(true);   // 과업 알림 창: 견적 요청을 새로 받으면 다시 그림 (2026-11-26)
       if(!$('#myModal').hidden && myTab==='main' && !document.activeElement?.closest?.('#myBody input, #myBody textarea, #myBody select')) renderMy(); }   // 입력 중이면 다시 그리지 않음

@@ -59,20 +59,22 @@ document.addEventListener('click', async e=>{ const b=e.target.closest && e.targ
 let cmxPick=null;
 function cmxClose(){ const M=document.getElementById('cmxModal'); if(M){ M.hidden=true; M.innerHTML=''; } cmxPick=null; document.querySelectorAll('[data-cmx]:checked').forEach(x=>{ x.checked=false; }); }
 function cmxAsk(inp){ let keys=[]; try{ keys=JSON.parse(inp.dataset.keys||'[]'); }catch(_){}
-  cmxPick={id:inp.dataset.cmx, keys, name:inp.dataset.name||'', made:inp.dataset.made||''};
+  cmxPick={id:inp.dataset.cmx, keys, name:inp.dataset.name||'', made:inp.dataset.made||'', req:!!inp.dataset.req};   // req = 첫 화면 「고객 요청사안」의 체크 = 완료 (2026-12-18 · 맡은 사람의 할일도 함께 끝냄)
   let M=document.getElementById('cmxModal'); if(!M){ M=document.createElement('div'); M.id='cmxModal'; M.className='cm-modal'; document.body.appendChild(M); }
-  M.innerHTML = `<div class="cm-panel cmx-panel" role="dialog" aria-modal="true" aria-labelledby="cmxT" tabindex="-1"><h2 id="cmxT">이 공통 업무를 없앨까요?</h2><button type="button" class="win-x" data-cmxno title="닫기 (Esc)" aria-label="닫기">×</button>`
+  M.innerHTML = `<div class="cm-panel cmx-panel" role="dialog" aria-modal="true" aria-labelledby="cmxT" tabindex="-1"><h2 id="cmxT">${cmxPick.req ? '이 요청을 완료할까요?' : '이 공통 업무를 없앨까요?'}</h2><button type="button" class="win-x" data-cmxno title="닫기 (Esc)" aria-label="닫기">×</button>`
     + `<p class="cmx-what"><b>${cmEsc(cmxPick.name)}</b><span>생성일 ${cmEsc(SY.dateDisp(cmxPick.made))}</span></p>`
-    + `<p class="hint">공통 업무는 모두가 함께 보는 것이라, 없애면 <b>모든 사람의 화면에서 사라집니다.</b> 잘못 없앴으면 「관리」 창 아래 「없앤 공통 업무」에서 되살릴 수 있습니다.</p>`
-    + `<p class="err" id="cmxErr"></p><div class="cm-btns win-top"><button type="button" class="btn-sm" id="cmxOk">없애기</button></div></div>`;
+    + `${cmxPick.req ? '' : '<p class="hint">공통 업무는 모두가 함께 보는 것이라, 없애면 <b>모든 사람의 화면에서 사라집니다.</b></p>'}`
+    + `<p class="err" id="cmxErr"></p><div class="cm-btns win-top"><button type="button" class="btn-sm" id="cmxOk">${cmxPick.req ? '완료' : '없애기'}</button></div></div>`;
   M.hidden=false; M.querySelector('.cmx-panel').focus(); }   // × 가 아니라 창 상자에 초점
 document.addEventListener('change', e=>{ const t=e.target; if(t.matches && t.matches('[data-cmx]')){ if(t.checked) cmxAsk(t); } });
 document.addEventListener('keydown', e=>{ const M=document.getElementById('cmxModal'); if(e.key==='Escape' && M && !M.hidden){ e.preventDefault(); cmxClose(); } });
 document.addEventListener('click', async e=>{ const M=document.getElementById('cmxModal'); if(!M || M.hidden || !M.contains(e.target)) return;
   if(e.target===M || e.target.closest('[data-cmxno]')){ cmxClose(); return; }
-  const ok=e.target.closest('#cmxOk'); if(!ok || !cmxPick) return; const P=cmxPick, me=(SY.user()||{}).name||'', at=new Date().toISOString(); ok.disabled=true; ok.textContent='없애는 중…';
-  try{ await cmPut(CM_ID, CM_TYPE, h=>{ h.done={...(h.done||{})}; h.done[P.id]={...(h.done[P.id]||{})}; P.keys.forEach(k=>{ h.done[P.id][k]={at, by:me, what:P.name, made:P.made}; }); return h; }, `없앰 ${P.name}`.slice(0,80)); cmxClose(); cmRefresh(); }
-  catch(err){ ok.disabled=false; ok.textContent='없애기'; M.querySelector('#cmxErr').textContent=err.code==='bad_key' ? SY.authFail() : '없애지 못했습니다: '+(err.code||err.message); } });
+  const ok=e.target.closest('#cmxOk'); if(!ok || !cmxPick) return; const P=cmxPick, me=(SY.user()||{}).name||'', at=new Date().toISOString(); ok.disabled=true; ok.textContent=cmxPick.req ? '완료하는 중…' : '없애는 중…';
+  try{ await cmPut(CM_ID, CM_TYPE, h=>{ h.done={...(h.done||{})}; h.done[P.id]={...(h.done[P.id]||{})}; P.keys.forEach(k=>{ h.done[P.id][k]={at, by:me, what:P.name, made:P.made, ...(P.req ? {req:1} : {})}; }); return h; }, `${P.req ? '완료' : '없앰'} ${P.name}`.slice(0,80));
+    if(P.req && typeof SY_REQ!=='undefined' && typeof pwEtcDone==='function'){ const t=SY_REQ.task(lastItems, P.id, P.keys); if(t && !(t.d.done||{})[t.d.due||opsToday()]) await pwEtcDone(t.it.id, t.d.due||opsToday()).catch(()=>{}); }   // 맡은 사람의 할일도 완료로
+    cmxClose(); cmRefresh(); }
+  catch(err){ ok.disabled=false; ok.textContent=P.req ? '완료' : '없애기'; M.querySelector('#cmxErr').textContent=err.code==='bad_key' ? SY.authFail() : '없애지 못했습니다: '+(err.code||err.message); } });
 // 없앤 것 목록 (관리 창 · 최근 것부터 30개): 같은 때 함께 없앤 날(반복 업무의 밀린 날)은 한 줄로 · assigned = 담당자에게 배정한 것만(표시에 to 가 있음 · 2026-11-30)
 function cmGoneList(assigned){ const done=cmData().done||{}, by=new Map();
   Object.entries(done).forEach(([id, o])=>Object.entries(o||{}).forEach(([k, v])=>{ if(!v || !v.what || !!v.to!==!!assigned) return; const g=id+'|'+v.at+'|'+(v.task||''); if(!by.has(g)) by.set(g, {id, at:v.at, by:v.by||'', what:v.what, made:v.made||'', to:v.to||'', task:v.task||'', auto:!!v.auto, keys:[]}); by.get(g).keys.push(k); }));
@@ -108,7 +110,7 @@ document.addEventListener('click', async e=>{ const M=document.getElementById('c
     await SY.call({action:'put', item}); SY.live.post({t:'put', item});
     await cmPut(CM_ID, CM_TYPE, h=>{ h.done={...(h.done||{})}; h.done[P.id]={...(h.done[P.id]||{})}; P.keys.forEach(k=>{ h.done[P.id][k]={at, by:me, what:P.name, made:P.made, to, task}; }); return h; }, `배정 ${P.name} → ${to}`.slice(0,80));
     if(!lastItems.some(x=>x.id===task)) lastItems.push(item);
-    cmwClose(); cmRefresh(); if(P.id==='agyear') await cmAgOwner(P.keys, to, '').catch(()=>{});   // 협업 여행사 점검을 배정하면 그 사람이 그 여행사의 담당자 (2026-12-01)
+    cmwClose(); cmRefresh(); if(P.id==='agyear') await cmAgOwner(P.keys, to, '').catch(()=>{}); if(P.id==='cancel') await cmCxOwner(P.keys, to).catch(()=>{});   // 협업 여행사 점검을 배정하면 그 사람이 그 여행사의 담당자 (2026-12-01)
     cmToast(`${to} 님에게 배정했습니다`, ()=>cmUnassign({id:P.id, keys:P.keys, what:P.name, task, to})); }
   catch(er){ ok.disabled=false; ok.textContent='배정'; err.textContent=er.code==='bad_key' ? SY.authFail() : '배정하지 못했습니다: '+(er.code||er.message); } });
 // 배정받은 사람이 그 업무를 이미 끝냈는지 (끝낸 것은 되돌리지 않음)
@@ -119,8 +121,17 @@ function cmTaskDone(id){ const it=(lastItems||[]).find(x=>x.id===id && !x.delete
 async function cmAgOwner(keys, to, from){ const ids=(keys||[]).map(k=>String(k).split("|")[1]).filter(Boolean); if(!ids.length) return;
   await cmPut("agencydb", "협업여행사", h=>{ if(!Array.isArray(h.rows)) return null; let n=0; h.rows.forEach(r=>{ if(ids.includes(r.id) && String(r.owner||"").trim()===from){ r.owner=to; n++; } }); if(!n) return null;
     h.log=[...(h.log||[]), {at:new Date().toISOString(), by:(SY.user()||{}).name||"", what:`담당자 ${to||"없음"} (공통 업무 ${to?"배정":"배정 되돌림"})`}].slice(-200); return h; }, "협업 여행사 담당자"); }
+// 예약 취소 요청의 담당 → 그 요청 줄의 담당자 칸 (2026-12-18 운영팀 「여기서 담당을 바꾸면 취소요청 칸에서도 바뀌도록」 · cancel.html 담당 열과 같은 값 r.owner 「A, B」)
+//  첫 화면(고객 요청사안 · 공통 업무)에서 배정 · 담당 바꿈 · 배정 되돌림 때 · 요청 목록(cxreq0 · 1 … 가장 최근 저장분)에서 그 요청이 든 조각만 다시 저장
+async function cmCxOwner(keys, to){ const K=(keys||[]).map(String); if(!K.length) return;
+  const j=await SY.list(); lastItems=SY.live.apply(j.items||[]);
+  const ps=lastItems.filter(x=>!x.deleted && x.callType==='취소요청' && /^cxreq\d+$/.test(x.id||'')).map(x=>{ let h=null; try{ h=JSON.parse(x.history||'null'); }catch(_){} return h && Array.isArray(h.rows) ? {x, h} : null; }).filter(Boolean);
+  if(!ps.length) return; const at=ps.map(p=>String(p.h.at||'')).sort().pop();
+  for(const p of ps.filter(p=>String(p.h.at||'')===at)){ let n=0; p.h.rows.forEach(r=>{ if(K.includes(String(r.id)) && SY.names(r.owner).join(', ')!==to){ r.owner=to; n++; } }); if(!n) continue;
+    const item={...p.x, history:JSON.stringify(p.h)}; await SY.call({action:'put', item}); SY.live.post({t:'put', item}); lastItems=lastItems.map(x=>x.id===item.id ? item : x); } }
 async function cmUnassign(g){
   if(g.id==="agyear" && g.to && !g.auto) await cmAgOwner(g.keys, "", g.to).catch(()=>{});
+  if(g.id==='cancel') await cmCxOwner(g.keys, '').catch(()=>{});   // 취소 요청 화면의 담당자도 비움 (2026-12-18)
   await cmPut(CM_ID, CM_TYPE, h=>{ h.done={...(h.done||{})}; const o={...(h.done[g.id]||{})}; g.keys.forEach(k=>{ delete o[k]; }); h.done[g.id]=o; h.noauto={...(h.noauto||{})}; g.keys.forEach(k=>{ h.noauto[g.id+'|'+k]=new Date().toISOString(); }); return h; }, `배정 되돌림 ${g.what}`.slice(0,80));
   if(g.task && (lastItems||[]).some(x=>x.id===g.task && !x.deleted)){ await SY.call({action:'del', id:g.task}); SY.live.post({t:'del', id:g.task}); lastItems=lastItems.filter(x=>x.id!==g.task); }
   cmRefresh(); }
@@ -221,8 +232,8 @@ function cmOpen(){
   cmDraft={rules:cmData().rules.map(r=>({...r})), stock:{next:st.next||'', cycle:String(st.cycle||14)}, agency:{cycle:String(ag.cycle||6)}, del:new Set()};
   cmDraft.was=cmSnap();
   // 2026-12-03 공통 설정 창(SY.settings · 헌법 열둘): 사이드바 = 기본 알림 · 추가한 업무 · 지운 · 배정한 업무 · 「저장」 = × 왼쪽 · 창 상자에 cm-panel 도 붙여 이 화면의 칸 모양(날짜 칸 등)을 그대로 씀
-  const S=SY.settings({id:'cmModal', title:'공통 업무 알림 관리', alerts:['운영'], top:'<span class="err" id="cmErr"></span><button type="button" class="btn-sm primary" id="cmOk">저장</button>', active:'sys', onClose:()=>{ cmDraft=null; }});
-  S.win.classList.add('cm-panel'); cmPaint(); S.open('sys');
+  const S=SY.settings({id:'cmModal', title:'공통 업무 알림 관리', alerts:['운영'], top:'<span class="err" id="cmErr"></span><button type="button" class="btn-sm primary" id="cmOk">저장</button>', active:'all', onClose:()=>{ cmDraft=null; }});
+  S.win.classList.add('cm-panel'); cmPaint(); S.open('all');
 }
 const cmSnap = () => cmDraft ? JSON.stringify([cmDraft.rules, cmDraft.stock, cmDraft.agency, [...cmDraft.del]]) : '';
 function cmDirtyMark(){ const ok=document.getElementById('cmOk'); if(ok && cmDraft) ok.classList.toggle('dirty', cmSnap()!==cmDraft.was); }   // 저장하지 않은 수정 = 「저장」에 노란 점 (헌법 여섯)
@@ -258,15 +269,17 @@ function cmPaint(){
       + `<div class="cm-main"><div class="cm-l1"><input data-cf="title" data-rid="${cmEsc(r.id)}" value="${cmEsc(r.title)}" placeholder="이름 (예: 소방 점검)" data-ime="ko" class="cm-title">`
       + (r.noText ? '' : `<input data-cf="text" data-rid="${cmEsc(r.id)}" value="${cmEsc(r.text)}" placeholder="할 일 (예: 소화기 압력 확인)" data-ime="ko" class="cm-text">`) + `</div>`
       + `<div class="cm-l2">${r.sys ? `<span class="cm-tag">기본</span>${SY_AUTO.tag(r.id)}<span class="cm-when">${cmEsc(r.when)}</span>${cmSysSet(r)}${cmOwnSel(r)}` : `<span class="cm-tag new">추가</span>${SY_AUTO.tag('cmcustom')}${cmCustSet(r)}<label>누르면 갈 화면 <input data-cf="href" data-rid="${cmEsc(r.id)}" value="${cmEsc(r.href)}" placeholder="(없어도 됨) 예: stock.html" class="cm-href"></label>${cmOwnSel(r)}`}</div></div>`
-      + (dz ? `<button type="button" class="btn-sm" data-cmundo="${cmEsc(r.id)}">되돌리기</button>` : `<button type="button" class="cm-x" data-cmdel="${cmEsc(r.id)}" title="${r.sys?'지우기 (아래 「지운 기본 알림」에서 되살릴 수 있음)':'지우기'}">×</button>`)
+      + (dz ? `<button type="button" class="btn-sm" data-cmundo="${cmEsc(r.id)}">되돌리기</button>` : `<button type="button" class="cm-x" data-cmdel="${cmEsc(r.id)}" title="${r.sys?'지우기 (목록 맨 아래에서 되살릴 수 있음)':'지우기'}">×</button>`)
       + `</div>`; };
-  const sys=live.filter(r=>r.sys), cust=live.filter(r=>!r.sys), lg=cmLastLog();
+  // 2026-12-18 운영팀 「고객 요청사안으로 옮겨진 알림은 없애 · 기본 알림과 추가한 업무를 나누지 말고 한꺼번에 · 지운 · 배정한 업무 칸은 지워」:
+  //  항목 하나에 기본 알림 · 직접 추가한 업무를 함께(＋ 새 공통 업무는 맨 위 · 새로 더한 것은 맨 아래) · 고객 요청사안 칸으로 옮긴 알림(js/portal/02-dash-tasks.js PW_REQ_CM — 견적 요청 · 분실물 신고 · 예약 취소 요청)은 이 창에 안 보임(설정 값은 그대로)
+  //  지운 기본 알림은 따로 된 칸 없이 목록 맨 아래에 흐리게 · 「되살리기」(지운 것을 되돌릴 길은 남김) · 없앤 · 배정한 공통 업무 목록 창(cmlOpen)은 단추를 없앰 — 배정 되돌리기는 고객 요청사안 · 공통 업무 줄의 담당 고르기에서
+  const REQ = typeof PW_REQ_CM!=='undefined' ? PW_REQ_CM : [], shown = r => !REQ.includes(r.id);
+  const lg=cmLastLog(), list=live.filter(shown), gn=gone.filter(shown);
   SY.settings({id:'cmModal', sections:[
-    {key:'sys', label:'기본 알림', html:`<div class="cm-list">${sys.map(row).join('') || '<p class="hint">기본 알림이 없습니다.</p>'}</div>${lg ? `<p class="hint" id="cmLog">${lg}</p>` : ''}`},
-    {key:'cust', label:'추가한 업무', html:`<div class="sy-setrow"><button type="button" class="btn-sm primary" id="cmAdd">＋ 새 공통 업무</button></div><div class="cm-list">${cust.map(row).join('') || '<p class="hint">추가한 업무가 없습니다.</p>'}</div>`},
-    {key:'gone', label:'지운 · 배정한 업무', html:`<div class="sy-setrow cm-hb">${cmListBtns()}</div>`
-      + (gone.length ? `<h4>지운 기본 알림 ${gone.length}개</h4>${gone.map(r=>`<div class="cm-g1"><b>${cmEsc(r.title)}</b> <span class="hint">${cmEsc(r.when)}</span><button type="button" class="btn-sm" data-cmback="${cmEsc(r.id)}">되살리기</button></div>`).join('')}` : '')
-      + (!gone.length && !cmListBtns() ? '<p class="hint">지운 업무 · 배정한 업무가 없습니다.</p>' : '')}]});
+    {key:'all', label:'공통 업무 알림', html:`<div class="sy-setrow"><button type="button" class="btn-sm primary" id="cmAdd">＋ 새 공통 업무</button></div><div class="cm-list">${list.map(row).join('') || '<p class="hint">공통 업무 알림이 없습니다.</p>'}</div>`
+      + (gn.length ? `<div class="cm-list cm-gone">${gn.map(r=>`<div class="cm-g1"><b>${cmEsc(r.title)}</b> <span class="hint">${cmEsc(r.when)}</span><button type="button" class="btn-sm" data-cmback="${cmEsc(r.id)}">되살리기</button></div>`).join('')}</div>` : '')
+      + (lg ? `<p class="hint" id="cmLog">${lg}</p>` : '')}]});
   m.querySelectorAll('.dpick').forEach(p=>cmDateBox(p));
   cmDirtyMark();
 }
@@ -296,7 +309,7 @@ document.addEventListener('change', e=>{ if(!(e.target.closest && e.target.close
 document.addEventListener('click', async e=>{
   if(e.target.closest && e.target.closest('#cmMgrBtn')){ e.preventDefault(); cmOpen(); return; }
   const m=document.getElementById('cmModal'); if(!m || m.hidden || !m.contains(e.target) || !cmDraft) return;
-  if(e.target.closest('#cmAdd')){ const id='c'+Date.now().toString(36); cmDraft.rules.push({id, title:'', text:'', href:'', repeat:'none', start:opsToday(), on:true, sys:0}); cmPaint(); SY.setShow(m, 'cust'); const t=m.querySelector(`[data-row="${id}"] .cm-title`); if(t){ t.scrollIntoView({block:'center'}); t.focus(); } return; }
+  if(e.target.closest('#cmAdd')){ const id='c'+Date.now().toString(36); cmDraft.rules.push({id, title:'', text:'', href:'', repeat:'none', start:opsToday(), on:true, sys:0}); cmPaint(); SY.setShow(m, 'all'); const t=m.querySelector(`[data-row="${id}"] .cm-title`); if(t){ t.scrollIntoView({block:'center'}); t.focus(); } return; }
   const d=e.target.closest('[data-cmdel]'); if(d){ cmDraft.del.add(d.dataset.cmdel); cmPaint(); return; }
   const u=e.target.closest('[data-cmundo]'); if(u){ cmDraft.del.delete(u.dataset.cmundo); cmPaint(); return; }
   const b=e.target.closest('[data-cmback]'); if(b){ const r=cmFind(b.dataset.cmback); if(r){ r.removed=false; r.on=true; } cmPaint(); return; }
