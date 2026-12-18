@@ -59,10 +59,19 @@
 .cx-file a{color:var(--pine);text-decoration:none}
 .cx-file a:hover{text-decoration:underline}
 .cx-file button{border:0;background:none;cursor:pointer;color:var(--muted);font-size:var(--fs-15);line-height:1;padding:0 4px}
-.cx-up.busy,.cx-acts .busy{opacity:.6;pointer-events:none}
+.cx-acts .busy{opacity:.6;pointer-events:none}
+/* 증빙 서류 칸 = 누르면 파일 고르기 (2026-12-18 · 단추 없앰) — 점선 칸 · 올리면 · 끌어 오면 초록 */
+.cx-pick{min-height:44px;padding:6px 8px;border:1.5px dashed var(--line);border-radius:var(--r-8);background:var(--card);cursor:pointer;transition:border-color .12s,background .12s}
+.cx-pick:hover,.cx-pick:focus-visible{border-color:var(--pine);background:var(--pine-soft);outline:none}
+.cx-pick.busy{cursor:progress}
+.cx-pick-ic{width:22px;height:22px;margin-left:auto;color:var(--muted);flex:none}
+.cx-pick:hover .cx-pick-ic,#fFilesRow.over .cx-pick-ic{color:var(--pine)}
+#fFiles:empty + .cx-pick-ic{margin:0 auto}
+.cx-busy{font-size:var(--fs-13);color:var(--muted)}
 /* 끌어다 놓기 (2026-12-18): 파일을 끌고 올라온 놓을 곳 — 점선 테두리 + 옅은 초록 (js/cancel.js formUp · listUp) */
-#fFilesRow,#list td.c-doc{outline:2px dashed transparent;outline-offset:4px;border-radius:var(--r-8);transition:outline-color .12s,background .12s}
-#fFilesRow.over,#list td.c-doc.over{outline-color:var(--pine);background:var(--pine-soft)}
+#list td.c-doc{outline:2px dashed transparent;outline-offset:4px;border-radius:var(--r-8);transition:outline-color .12s,background .12s}
+#list td.c-doc.over{outline-color:var(--pine);background:var(--pine-soft)}
+#fFilesRow.over .cx-pick{border-color:var(--pine);background:var(--pine-soft)}
 .cx-edit{margin:0;padding:10px 12px;border:1px solid var(--pine);background:var(--pine-soft);border-radius:var(--r-8);font-size:var(--fs-13-5);color:var(--ink);line-height:1.6}
 .cx-edit small{color:var(--muted)}
 .cx-tools .cx-ck{display:inline-flex;align-items:center;gap:5px;font-size:var(--fs-13-5);cursor:pointer}
