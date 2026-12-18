@@ -6642,13 +6642,13 @@ function gaOpen(){
   const tot = items.reduce((s,it)=>s+(+it.amt||0), 0);
   document.getElementById('gaBox').innerHTML =
     `<dl class="ga-dl">${kv('신청', when(r.saved))}${kv('단체명', r.org)}${kv('담당자', r.contact)}${kv('연락처', r.phone)}${kv('이메일', r.email)}`
-    + `${kv('방문일', d.dateTbd ? '미정' : SY.dateDisp(r.date))}${kv('입장 시각', d.tinTbd ? '미정' : r.tin)}${kv('관람 인원', ppl+(d.pchg ? ' · 인원이 바뀔 수 있음' : ''))}`
+    + `${kv('방문일', d.dateTbd ? '미정' : SY.dateDisp(r.date))}${kv('입장 시각', d.tinTbd ? '미정' : r.tin)}${kv('관람 인원', ppl+(d.pchg ? ' · 인원이 바뀔 수 있음' : ''))}${kv('할인 대상', Object.entries(d.sp||{}).map(([k,n])=>`${(typeof SPECIAL!=='undefined' && (SPECIAL.find(s=>s.k===k)||{}).short)||k} ${n}명`).join(' · '))}${kv('제휴 기업', d.promo ? `${d.promo.name} · 코드 ${d.promo.code} · ${d.promo.n}명` : '')}`
     + `${kv('차량', d.vtype==='혼합' && d.vn && !/\(/.test(r.vehicle||'') ? `혼합 ${d.vn}대` : r.vehicle)}${kv('결제 방법', [r.pay, d.onsite && '현장 재결제 있음', d.taxDate && '세금계산서 발행일 '+SY.dateDisp(d.taxDate), d.tbdDate && '답변일 '+SY.dateDisp(d.tbdDate)].filter(Boolean).join(' · '))}</dl>`
     + `<h3 class="ga-h3">원하는 품목</h3>`
     + (items.length ? `<div class="ga-tw"><table class="ga-items"><thead><tr><th>품목</th><th class="num">인원 · 수량</th><th class="num">학생</th><th class="num">가격</th><th>희망 시각</th><th class="num">예상 금액</th></tr></thead><tbody>`
       + items.map(it=>`<tr><td>${e((it.name||it.src)+(it.menu ? ' · '+it.menu : ''))}<br><small class="ga-src">${e(it.src)}</small></td><td class="num">${e(it.qty||'')}</td><td class="num">${e(it.stu||'')}</td>`
-        + `<td class="num">${e(won(it.price))}${+it.sprice ? `<br><small>학생 ${e(won(it.sprice))}</small>` : ''}</td><td>${e(it.time||'')}</td><td class="num">${e(won(it.amt))}</td></tr>`).join('')
-      + `</tbody>${tot ? `<tfoot><tr><th colspan="5">예상 금액 (품목 관리 가격 · 할인 전)</th><td class="num"><b>${e(won(tot))}</b></td></tr></tfoot>` : ''}</table></div>`
+        + `<td class="num">${e(won(it.price))}${+it.sprice ? `<br><small>학생 ${e(won(it.sprice))}</small>` : ''}</td><td>${e(it.time||'')}</td><td class="num">${e(won(it.amt))}${it.dc ? `<br><small>${e(it.dc)}</small>` : ''}</td></tr>`).join('')
+      + `</tbody>${tot ? `<tfoot><tr><th colspan="5">${items.some(it=>it.dc) ? '예상 금액 (할인 포함)' : '예상 금액 (품목 관리 가격)'}</th><td class="num"><b>${e(won(tot))}</b></td></tr></tfoot>` : ''}</table></div>`
       : '<p class="ga-none">고른 품목이 없습니다</p>')
     + `<h3 class="ga-h3">기타 문의</h3>` + (r.memo ? `<p class="ga-memo">${e(r.memo)}</p>` : '<p class="ga-none">없음</p>');
   const m=document.getElementById('gaModal'); m.hidden=false; m.querySelector('[role=dialog]').focus();
@@ -6666,12 +6666,13 @@ function gaOpen(){
   const btn = document.getElementById('gaMgrBtn'); if(!btn) return;
   const ns = SY_APPLY.ns, won = n => n==null ? '' : Number(n).toLocaleString('ko-KR');
   let D = null, cfg = {hide:{}, p:{}}, base = '', api = null;
-  const GRPS = [['view','관람'],['meal','관람 + 식사'],['mbm','몽몽마방 메뉴'],['prog','프로그램'],['coupon','음료쿠폰'],['goods','굿즈']];
+  const GRPS = [['view','관람'],['meal','관람 + 식사'],['mbm','몽몽마방 메뉴'],['prog','프로그램'],['coupon','음료쿠폰'],['goods','굿즈'],['sp','특별 할인']];   // 특별 할인 = 신청서 「할인 대상」에 보일 것만 고름 (이름 · 할인율은 「특별 할인 설정」 · 열쇠 sp:열쇠 · 2026-12-18)
   //  평일 · 주말 두 목록을 열쇠로 묶음 → [{key, name, wd:{price, sprice}, we:{…}}]
   function rows(){
     const items = SY_APPLY.build(D), A = SY_APPLY.lines(D, items, {we:false, raw:true}), B = SY_APPLY.lines(D, items, {we:true, raw:true}), out = {};
     const add = (g, r, day) => { const k=r.key; (out[g] ||= new Map()); const m=out[g]; if(!m.has(k)) m.set(k, {key:k, name:r.name}); m.get(k)[day] = {price:r.price, sprice:r.sprice}; };
     [[A,'wd'],[B,'we']].forEach(([L, day])=>{ ['view','meal','prog','coupon','goods'].forEach(g=>L[g].forEach(r=>{ if(r.type==='mb'){ add('meal', {key:'mb', name:r.name}, day); r.menus.forEach(m=>add('mbm', m, day)); } else add(g, r, day); })); });
+    out.sp = new Map([...(typeof SPECIAL!=='undefined' ? SPECIAL : []).filter(s=>!s.off && s.rate>0 && !['dStaff','dGuide'].includes(s.k)).map(s=>['sp:'+s.k, {key:'sp:'+s.k, name:`${s.name} ${Math.round(s.rate*100)}%`}]), ['sp:promo', {key:'sp:promo', name:'제휴 기업 (기업 프로모션 할인 · 진행 중인 업체)'}]]);   // 직원 · 가이드는 고객 신청서에 없음 (2026-12-18)
     return Object.fromEntries(GRPS.map(([g])=>[g, [...((out[g]||new Map()).values())]]));
   }
   //  가격은 품목 관리 가격을 글자로만 (2026-12-18 운영팀 「가격은 못 바꾸게 · 보이기 체크박스만」)
@@ -6679,7 +6680,7 @@ function gaOpen(){
     const dayCells = (lab, d) => `<div class="gam-day">${lab ? `<span class="gam-dl">${lab}</span>` : ''}<span class="gam-cat">${d.price!=null ? won(d.price)+'원' : '가격 없음'}${stu && d.sprice!=null ? ` · 학생 ${won(d.sprice)}원` : ''}</span></div>`;
     const on = !cfg.hide[r.key];
     return `<tr class="${on ? '' : 'off'}"><td class="gam-ck"><input type="checkbox" data-show="${esc(r.key)}"${on ? ' checked' : ''} aria-label="${esc(r.name)} 신청서에 보이기"></td><td class="gam-n">${esc(r.name)}</td>`
-      + `<td>${r.key==='mb' ? '' : same ? dayCells('', r.wd||r.we) : dayCells('평일', wd) + dayCells('주말 · 공휴일', we)}</td></tr>`; }
+      + `<td>${r.key==='mb' || /^sp:/.test(r.key) ? '' : same ? dayCells('', r.wd||r.we) : dayCells('평일', wd) + dayCells('주말 · 공휴일', we)}</td></tr>`; }
   const tbl = list => !list.length ? '<p class="hint">품목이 없습니다.</p>'
     : `<table class="gam-tbl"><thead><tr><th>보이기</th><th>품목</th><th>가격</th></tr></thead><tbody>${list.map(rowHTML).join('')}</tbody></table>`;
   const snap = () => JSON.stringify(cfg);

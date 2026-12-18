@@ -6,12 +6,13 @@
   const btn = document.getElementById('gaMgrBtn'); if(!btn) return;
   const ns = SY_APPLY.ns, won = n => n==null ? '' : Number(n).toLocaleString('ko-KR');
   let D = null, cfg = {hide:{}, p:{}}, base = '', api = null;
-  const GRPS = [['view','관람'],['meal','관람 + 식사'],['mbm','몽몽마방 메뉴'],['prog','프로그램'],['coupon','음료쿠폰'],['goods','굿즈']];
+  const GRPS = [['view','관람'],['meal','관람 + 식사'],['mbm','몽몽마방 메뉴'],['prog','프로그램'],['coupon','음료쿠폰'],['goods','굿즈'],['sp','특별 할인']];   // 특별 할인 = 신청서 「할인 대상」에 보일 것만 고름 (이름 · 할인율은 「특별 할인 설정」 · 열쇠 sp:열쇠 · 2026-12-18)
   //  평일 · 주말 두 목록을 열쇠로 묶음 → [{key, name, wd:{price, sprice}, we:{…}}]
   function rows(){
     const items = SY_APPLY.build(D), A = SY_APPLY.lines(D, items, {we:false, raw:true}), B = SY_APPLY.lines(D, items, {we:true, raw:true}), out = {};
     const add = (g, r, day) => { const k=r.key; (out[g] ||= new Map()); const m=out[g]; if(!m.has(k)) m.set(k, {key:k, name:r.name}); m.get(k)[day] = {price:r.price, sprice:r.sprice}; };
     [[A,'wd'],[B,'we']].forEach(([L, day])=>{ ['view','meal','prog','coupon','goods'].forEach(g=>L[g].forEach(r=>{ if(r.type==='mb'){ add('meal', {key:'mb', name:r.name}, day); r.menus.forEach(m=>add('mbm', m, day)); } else add(g, r, day); })); });
+    out.sp = new Map([...(typeof SPECIAL!=='undefined' ? SPECIAL : []).filter(s=>!s.off && s.rate>0 && !['dStaff','dGuide'].includes(s.k)).map(s=>['sp:'+s.k, {key:'sp:'+s.k, name:`${s.name} ${Math.round(s.rate*100)}%`}]), ['sp:promo', {key:'sp:promo', name:'제휴 기업 (기업 프로모션 할인 · 진행 중인 업체)'}]]);   // 직원 · 가이드는 고객 신청서에 없음 (2026-12-18)
     return Object.fromEntries(GRPS.map(([g])=>[g, [...((out[g]||new Map()).values())]]));
   }
   //  가격은 품목 관리 가격을 글자로만 (2026-12-18 운영팀 「가격은 못 바꾸게 · 보이기 체크박스만」)
@@ -19,7 +20,7 @@
     const dayCells = (lab, d) => `<div class="gam-day">${lab ? `<span class="gam-dl">${lab}</span>` : ''}<span class="gam-cat">${d.price!=null ? won(d.price)+'원' : '가격 없음'}${stu && d.sprice!=null ? ` · 학생 ${won(d.sprice)}원` : ''}</span></div>`;
     const on = !cfg.hide[r.key];
     return `<tr class="${on ? '' : 'off'}"><td class="gam-ck"><input type="checkbox" data-show="${esc(r.key)}"${on ? ' checked' : ''} aria-label="${esc(r.name)} 신청서에 보이기"></td><td class="gam-n">${esc(r.name)}</td>`
-      + `<td>${r.key==='mb' ? '' : same ? dayCells('', r.wd||r.we) : dayCells('평일', wd) + dayCells('주말 · 공휴일', we)}</td></tr>`; }
+      + `<td>${r.key==='mb' || /^sp:/.test(r.key) ? '' : same ? dayCells('', r.wd||r.we) : dayCells('평일', wd) + dayCells('주말 · 공휴일', we)}</td></tr>`; }
   const tbl = list => !list.length ? '<p class="hint">품목이 없습니다.</p>'
     : `<table class="gam-tbl"><thead><tr><th>보이기</th><th>품목</th><th>가격</th></tr></thead><tbody>${list.map(rowHTML).join('')}</tbody></table>`;
   const snap = () => JSON.stringify(cfg);
