@@ -25,7 +25,9 @@ main.st-main > .panel{margin-bottom:14px}
 .ed-t input.nv{background:var(--yellow-98a);border-color:var(--yellow-84a)}
 .ed-t textarea{resize:vertical;min-height:30px;overflow:hidden;line-height:1.5}
 .ed-t td.tot{white-space:nowrap;font-weight:700;color:var(--pine);padding-top:9px}
-.ed-t td:first-child{width:180px}
+.ed-t td:first-child{width:200px}
+.ed-c1{display:flex;align-items:center;gap:2px}   /* 끄는 손잡이 + 구분 칸 (2026-12-19 · 손잡이 모양은 공통 .sy-drag) */
+.ed-c1 input{flex:1;min-width:0}
 .ed-x{border:0;background:none;color:var(--muted);font-size:var(--fs-18);cursor:pointer;padding:4px 6px}
 .ed-x:hover{color:var(--red)}
 /* 미리보기 (사진과 같은 모양) */

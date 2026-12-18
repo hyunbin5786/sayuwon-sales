@@ -23,7 +23,7 @@
     catch(e){ paintShare('공유 못 함 · 잠시 뒤 다시', true); }
     finally{ pushing=false; } }
   const save = () => { st.at=new Date().toISOString(); st.by=me; SY.writeJSON(LS, st); clearTimeout(pushT); paintShare('공유 중…'); pushT=setTimeout(pushShare, 1500); };
-  async function pullShare(){ if(!SY.getKey() || pushing || pushT) return;   // 올리는 중 · 올릴 것이 남아 있으면 받지 않음
+  async function pullShare(){ if(!SY.getKey() || pushing || pushT || document.documentElement.classList.contains('sy-sorting')) return;   // 줄을 끄는 중에도 받지 않음 (2026-12-19)   // 올리는 중 · 올릴 것이 남아 있으면 받지 않음
     try{ const j=await SY.list(); const r=(j.items||[]).find(x=>x.id===SHARE_ID); if(!r) return; let h=null; try{ h=JSON.parse(r.history||'null'); }catch(_){}
       if(!h || !h.st) return; const el=document.activeElement, typing=el && el.closest && el.closest('#stEdit') && /INPUT|TEXTAREA/.test(el.tagName);
       if(String(h.at||'') > String(st.at||'') && !typing){ st=h.st; SY.writeJSON(LS, st); render(); paintShare(`${hm(h.at)} ${h.by||''} 님이 고친 내용을 받았습니다`); } }
@@ -100,9 +100,23 @@
     if(!ans) return; let ch=0;
     L.forEach((x,i)=>{ const v=ans[i]; if(v==null || !st.days.includes(x.d)) return; const was=(x.d.ask||{})[x.a.k]===true; (x.d.ask ||= {})[x.a.k]=v; ch++;
       if(v && !was) askAdd(x.d, x.a, 1); else if(!v && was) askAdd(x.d, x.a, -1); });
-    if(ch){ save(); render(); }
+    if(ch){ new Set(L.map(x=>x.d)).forEach(d=>{ d.rows=sortRows(d.rows); }); save(); render(); }
   }
   const askSoon = () => { const P=st.days.filter(d=>!askedDays.has(d.date) && (d.askRows||[]).some(a=>(d.ask||{})[a.k]==null)); if(P.length && !asking) setTimeout(()=>openAsk(P, false), 0); };
+  // ---------- 1열 구분 순서 (2026-12-19 운영팀 「1열에 있는 각 구분들 순서를 바꿀 수 있도록」 · 끌어서 · 공통 SY.sortable) ----------
+  //  st.order = 구분 이름 순서 — 모든 날짜 · 모든 사람 같게(이 화면 공유 기록 statusdb 에 함께 올라감 · 서버는 그대로) · 없으면(한 번도 끌지 않음) 예전 순서 그대로
+  //  순서에 없는 구분(새 상품 · ＋ 줄 추가 · 인원 확인으로 넣은 줄)은 맨 뒤(서로는 예전 순서) · 보이는 순서만 바꿈 — 인원 · 합계 · 직접 고친 값은 그대로
+  const ordRank = c => { const i=(st.order||[]).indexOf(String(c||'').trim()); return i<0 ? Infinity : i; };
+  const sortRows = rows => st.order ? rows.map((r,i)=>[r,i]).sort((a,b)=>(ordRank(a[0].cat)-ordRank(b[0].cat)) || a[1]-b[1]).map(x=>x[0]) : rows;
+  window.syStatusSort = (order, cats) => { const o=st.order; st.order=order; try{ return sortRows(cats.map(cat=>({cat}))).map(r=>r.cat); } finally{ st.order=o; } };   // 전 화면 자동 점검(tools/smoke-list.json)이 순서 셈을 확인하는 곳
+  function moveOrder(d, trs){   // 끌어 놓은 날짜의 새 줄 순서 → 모든 날짜의 순서
+    const now=trs.map(tr=>d.rows[+tr.dataset.ri]).filter(Boolean); if(now.length!==d.rows.length) return;
+    const cat=r=>String(r.cat||'').trim(), D=[...new Set(now.map(cat).filter(Boolean))];
+    const full=[...new Set([...(st.order||ORDER), ...st.days.flatMap(x=>x.rows.map(cat)).filter(Boolean)])];
+    let k=0; st.order=full.map(c=>D.includes(c) ? D[k++] : c);   // 이 날짜에 있는 구분들의 자리만 새 순서로 · 다른 구분은 제자리
+    d.rows=now; st.days.forEach(x=>{ if(x!==d) x.rows=sortRows(x.rows); });
+    save(); render();
+  }
   function buildDay(v, ask){
     // 2026-11-19: 단체예약 등 다른 기록과 연결하지 않고 엑셀 표 그대로 — 단체 = 할인 「단체관람」이거나 10명 이상, 이름 = 엑셀 성명 그대로
     const map={}, miss=[], askRows=[], ans={};
@@ -121,8 +135,8 @@
         const c=catOf(it.p); if(!c) return; const r=row(c); r[NV_RE.test(it.p)?'naver':'home']+=it.n; if(isGroup) r.groups.push(`${gName} ${it.n}명`); });   // 「네이버 …」 상품은 네이버 칸 (2026-11-26)
     });
     ORDER.forEach(c=>{ if(c==='오전입장' || c==='오후입장') row(c); });   // 입장은 0명이어도 줄
-    const rows=Object.values(map).sort((a,b)=>{ const ia=ORDER.indexOf(a.cat), ib=ORDER.indexOf(b.cat); return (ia<0?99:ia)-(ib<0?99:ib) || a.cat.localeCompare(b.cat,'ko'); })
-      .filter(r=>r.home>0 || r.naver>0 || ORDER.slice(0,2).includes(r.cat)).map(r=>({cat:r.cat, home:r.home, naver:r.naver, groups:r.groups.join('\n')}));
+    const rows=sortRows(Object.values(map).sort((a,b)=>{ const ia=ORDER.indexOf(a.cat), ib=ORDER.indexOf(b.cat); return (ia<0?99:ia)-(ib<0?99:ib) || a.cat.localeCompare(b.cat,'ko'); })
+      .filter(r=>r.home>0 || r.naver>0 || ORDER.slice(0,2).includes(r.cat)).map(r=>({cat:r.cat, home:r.home, naver:r.naver, groups:r.groups.join('\n')})));   // 사람이 정한 순서 (2026-12-19)
     // nvx = 방문자내역에서 센 네이버 인원 (날짜 아래 요약 글에 씀). 예전에 넣어 둔 네이버 엑셀 · 직접 입력 값을 입힐지는 readFiles 가 정함 (나중에 넣은 것이 이김)
     const nvAll=rows.reduce((a,r)=>a+r.naver,0), nvOf=c=>(rows.find(r=>r.cat===c)||{}).naver||0;
     return {date:v.date, rows, nvx: nvAll ? {am:nvOf('오전입장'), pm:nvOf('오후입장'), all:nvAll} : null, miss, ...(askRows.length ? {askRows, ask:ans} : {})};
@@ -305,7 +319,7 @@
         + naverSum(d.date)
         + ((d.miss||[]).length ? `<p class="nv-sum"><span class="warn">⚠ 품목관리에 없는 상품 ${d.miss.length}개: ${d.miss.map(esc).join(' · ')}</span></p>` : '')
         + `<table class="ed-t"><thead><tr><th>구분</th><th>홈페이지</th><th>네이버</th><th>인원</th><th>단체 예약 포함 (한 줄에 하나)</th><th></th></tr></thead><tbody>`
-        + d.rows.map((r,ri)=>`<tr><td><input data-f="${di}|${ri}|cat" data-ime="ko" value="${esc(r.cat)}"></td><td><input class="n" inputmode="numeric" data-f="${di}|${ri}|home" value="${+r.home||0}"></td><td><input class="n nv" inputmode="numeric" data-f="${di}|${ri}|naver" value="${+r.naver||0}"></td><td class="tot">${(+r.home||0)+(+r.naver||0)}명</td><td><textarea data-f="${di}|${ri}|groups" data-ime="ko" rows="1">${esc(r.groups||'')}</textarea></td><td><button type="button" class="ed-x" data-delrow="${di}|${ri}" title="이 줄 빼기">×</button></td></tr>`).join('')
+        + d.rows.map((r,ri)=>`<tr data-ri="${ri}"><td><div class="ed-c1">${SY.dragHandle()}<input data-f="${di}|${ri}|cat" data-ime="ko" value="${esc(r.cat)}"></div></td><td><input class="n" inputmode="numeric" data-f="${di}|${ri}|home" value="${+r.home||0}"></td><td><input class="n nv" inputmode="numeric" data-f="${di}|${ri}|naver" value="${+r.naver||0}"></td><td class="tot">${(+r.home||0)+(+r.naver||0)}명</td><td><textarea data-f="${di}|${ri}|groups" data-ime="ko" rows="1">${esc(r.groups||'')}</textarea></td><td><button type="button" class="ed-x" data-delrow="${di}|${ri}" title="이 줄 빼기">×</button></td></tr>`).join('')
         + `</tbody><tfoot><tr class="ed-sumrow"><td>합계</td><td>${hInput(d,di,'home')}</td><td>${hInput(d,di,'naver')}</td><td class="tot ed-sum">${totOf(d)}명</td><td></td><td></td></tr></tfoot></table></div>`; }).join('');
   }
   function paintShot(){ $('#stPrev').innerHTML=shotHTML(); requestAnimationFrame(fitPrev); }
@@ -347,7 +361,7 @@
     const x=e.target.closest('[data-delrow]'); if(x){ const [di,ri]=x.dataset.delrow.split('|').map(Number); st.days[di].rows.splice(ri,1); save(); render(); return; }
     const dd=e.target.closest('[data-delday]'); if(dd){ const d=st.days[+dd.dataset.delday]; if(!confirm(`${dLab(d.date)} 예약 현황을 뺄까요?`)) return; st.days.splice(+dd.dataset.delday,1); save(); render(); return; }
   });
-  $('#stClear').onclick=()=>{ if(!confirm('만든 예약 현황과 고친 내용을 모두 지울까요?')) return; st={ title:st.title||'사유원 예약 현황', foot:FOOT_DEF, days:[], naver:{} }; save(); render(); };
+  $('#stClear').onclick=()=>{ if(!confirm('만든 예약 현황과 고친 내용을 모두 지울까요?')) return; st={ title:st.title||'사유원 예약 현황', foot:FOOT_DEF, days:[], naver:{}, ...(st.order ? {order:st.order} : {}) }; save(); render(); };   // 구분 순서는 남김 (2026-12-19)
   // 사진으로 저장: 미리보기와 같은 표를 화면 밖에 원래 크기로 그려 PNG 로
   $('#stPng').onclick=async()=>{
     if(!st.days.length) return; if(!window.html2canvas){ toast('잠시 뒤 다시 눌러 주세요.'); return; }
@@ -357,6 +371,7 @@
       a.href=URL.createObjectURL(blob); a.download=`사유원_예약현황_${nm}.png`; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000); toast('사진으로 저장했습니다.'); }
     catch(_){ toast('사진을 만들지 못했습니다.'); }
   };
+  SY.sortable($('#stEdit'), {item:'.ed-t tbody tr', onEnd:trs=>{ const box=trs[0] && trs[0].closest('.ed-day'), d=box && st.days[+box.dataset.di]; if(d) moveOrder(d, trs); }});   // 1열 구분 끌어서 순서 바꾸기 (2026-12-19)
   render();   // 단체예약 목록은 안 받음 (2026-11-19 · 엑셀 표 그대로)
   pullShare(); setInterval(()=>{ if(!document.hidden) pullShare(); }, 30000); window.addEventListener("focus", pullShare);   // 팀 공유: 열 때 · 30초마다 · 돌아올 때 받음 (2026-11-21)
 })();
