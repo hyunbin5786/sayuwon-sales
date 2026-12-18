@@ -10,7 +10,7 @@ function erpKeyOf0(p){ const ns=normSrc(p);
   if(/\(관람,\s*사담\s*디너\)/.test(p)) return 'sadamD';
   if(/해오름/.test(p)) return 'haeorum';
   const vrow = viewsParse(rec.views).find(v=>normSrc(daySrc(v.src, rec))===ns || normSrc(v.src)===ns); if(vrow) return 'v:'+vrow.src;   // 관람 영역의 다른 품목 줄
-  if(/\(관람,/.test(p)) return 'v:'+p;
+  if(isPkgSrc(p)) return 'v:'+p;   // 관람+식사 · 관람+프로그램(품목 관리 구분 · 2026-12-18)
   if(/관람/.test(p) && !/관람권|관람식사권/.test(p)) return 'v:'+p;
   const pk=PROG_KEYS().find(k=>normSrc(PROG_SRC[k]||'')===ns || normSrc(progSrc(k, rec)||'')===ns); if(pk) return /당두봉갈/.test(p) ? 'dangdu' : pk;
   if(mbMenus().some(m=>normSrc(m.src)===ns)) return 'mb';

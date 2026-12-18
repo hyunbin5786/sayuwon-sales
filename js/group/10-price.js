@@ -74,6 +74,8 @@ function catalogBuild(){
   return out;
 }
 // 과세 · 비과세 1인 금액 (품목 관리): 비과세 = 사유원(입장료), 과세 = 신라. 둘 다 없으면 null
+// 관람+식사 · 관람+프로그램 패키지인가 (2026-12-18): 이름 「…(관람, …)」 이거나 품목 관리 구분이 관람+식사(package) · 관람+프로그램(vprog) — 관람 부분(사유원) + 나머지(신라)로 나눔
+function isPkgSrc(src){ if(/\(관람,/.test(String(src||''))) return true; const it=catalogItems().find(x=>normSrc(x.src)===normSrc(src)); return !!it && (it.kind==='package' || it.kind==='vprog'); }
 const taxOf = src => { const it = catalogItems().find(x=>normSrc(x.src)===normSrc(src)); if(!it) return null; const tx=Number(it.taxable)||0, tf=Number(it.taxfree)||0; return (it.taxable==null && it.taxfree==null) || tx+tf<=0 ? null : {tx, tf}; };
 const priceOf = src => { const it = catalogItems().find(x=>normSrc(x.src)===normSrc(src)); return it ? it.price : null; };
 const won = n => n==null ? '-' : Number(n).toLocaleString('ko-KR');
@@ -88,7 +90,7 @@ function itemLabel(src){
 }
 // 전체 가격표: 묶음별로, 평일·주말 짝은 한 줄로
 function priceSections(){
-  const SEC = { view:'관람', package:'관람 + 식사', food:'식사', gtime:'단체 프로그램 (회당)', geach:'단체 프로그램 (1인)', program:'프로그램 (입장 포함)' };   // 품목 관리와 같은 순서, 몽몽마방 메뉴도 식사로
+  const SEC = { view:'관람', package:'관람 + 식사', vprog:'관람 + 프로그램', food:'식사', gtime:'단체 프로그램 (회당)', geach:'단체 프로그램 (1인)', program:'프로그램 (입장 포함)' };   // 품목 관리와 같은 순서, 몽몽마방 메뉴도 식사로
   const groups = {};
   catalogItems().forEach(it=>{
     if(!SEC[it.kind] || PRICE_EXCLUDE.test(it.src) || it.price==null) return;
@@ -167,7 +169,7 @@ applySpd();
 function groupRate(n){ return !n ? 0 : n>=20 ? .10 : .05; }   // 인원 0 = 0% · 1~19명 사전예약 5% · 20명부터 단체예약 10% (2026-11-17, 견적서와 같게). n 은 전체 인원이 아니라 「그 품목 줄의 인원」 (2026-11-21 · 부르는 곳: 12-quote-stage-list.js quoteBlocks · 05-item-rows.js followDiscBand). 견적서 화면에는 같은 규칙이 따로 있음: document/js/document.js autoRate — 바꾸면 둘 다
 function specialCounts(r){ return SPECIAL.map(s=>({...s, n: Math.max(0, parseInt(r[s.k])||0)})).filter(s=>s.n>0); }
 // 선택한 항목 예상 금액 (견적서 발급과 같은 계산) + 전체 가격표(버튼으로)
-const discPct = name => (/관람/.test(name) && !/\(관람,/.test(name)) || /사담\s*런치/.test(name);
+const discPct = name => (/관람/.test(name) && !isPkgSrc(name)) || /사담\s*런치/.test(name);
 function blockAmount(b, price){
   if(price==null) return null;
   // 학생(b.stu명)은 1인 가격이 b.stuDiff 만큼 낮음 (품목 관리의 학생 관람 가격) — 앞에서부터 성인, 뒤가 학생으로 셈 (2026-11-20)
@@ -198,14 +200,14 @@ function pkgViewSrc(src, r){
 function stuSplitOf(src, sp, r){
   const it=catalogItems().find(x=>normSrc(x.src)===normSrc(src)); if(!it) return {tx:sp, tf:0};
   const tx=Number(it.staxable)||0, tf=Number(it.staxfree)||0; if((it.staxable!=null || it.staxfree!=null) && tx+tf>0){ const f=Math.round(sp*tf/(tx+tf)); return {tx:sp-f, tf:f}; }
-  if(/\(관람,/.test(src)){ const v=catalogItems().find(x=>normSrc(x.src)===normSrc(pkgViewSrc(src, r||rec))), vp = v ? (v.sprice!=null && !v.nostu ? v.sprice : v.price) : null; if(vp!=null && vp<sp) return {tx:sp-vp, tf:vp}; }
-  if(it.kind==='view' || (it.kind!=='package' && it.form==='sayuwon')) return {tx:0, tf:sp};   // 과세 · 비과세가 비어 있는 품목은 품목 관리의 발급대로 (2026-12-11)
+  if(isPkgSrc(src)){ const v=catalogItems().find(x=>normSrc(x.src)===normSrc(pkgViewSrc(src, r||rec))), vp = v ? (v.sprice!=null && !v.nostu ? v.sprice : v.price) : null; if(vp!=null && vp<sp) return {tx:sp-vp, tf:vp}; }
+  if(it.kind==='view' || (it.kind!=='package' && it.kind!=='vprog' && it.form==='sayuwon')) return {tx:0, tf:sp};   // 과세 · 비과세가 비어 있는 품목은 품목 관리의 발급대로 (2026-12-11)
   return {tx:sp, tf:0}; }
 // 1인 가격을 과세(신라) · 비과세(사유원)로 — 품목 관리 기준 (견적서 화면 document/js/document.js taxParts 와 같은 규칙 · 바꾸면 둘 다): 품목 관리의 과세 · 비과세(비율) → 비어 있으면 관람+식사는 그날 관람권 가격만큼 비과세 → 관람권은 모두 비과세 → 그 밖은 품목 관리의 발급대로(사유원 = 비과세 · 신라철강 = 과세 · 2026-12-11)
 function splitOf(src, price, r){
   const tax=taxOf(src); if(tax){ const tf=Math.round(price*tax.tf/(tax.tx+tax.tf)); return {tx:price-tf, tf}; }
-  if(/\(관람,/.test(src)){ const vp=priceOf(pkgViewSrc(src, r||rec)); if(vp!=null && vp<price) return {tx:price-vp, tf:vp}; }
-  const it=catalogItems().find(x=>normSrc(x.src)===normSrc(src)); if(it && (it.kind==='view' || (it.kind!=='package' && it.form==='sayuwon'))) return {tx:0, tf:price};
+  if(isPkgSrc(src)){ const vp=priceOf(pkgViewSrc(src, r||rec)); if(vp!=null && vp<price) return {tx:price-vp, tf:vp}; }
+  const it=catalogItems().find(x=>normSrc(x.src)===normSrc(src)); if(it && (it.kind==='view' || (it.kind!=='package' && it.kind!=='vprog' && it.form==='sayuwon'))) return {tx:0, tf:price};
   return {tx:price, tf:0};
 }
 // 줄 금액 (실제 결제 금액): 정상가 · 할인(과세 · 비과세 따로, 할인액을 직접 고쳤으면 그 값) · 결제 금액(과세 · 비과세)
