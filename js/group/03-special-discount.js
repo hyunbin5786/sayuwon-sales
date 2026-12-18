@@ -44,15 +44,10 @@ function openSp(k){ spKey=k; ispMigrate(k); $('#spMain').hidden=false; $('#spEdi
     const lab = o => `${o.short} · 관람 ${o.v}%${o.f?` · 식사 등 ${o.f}%`:''}`;
     $('#spPromo').innerHTML = `<span class="sp-pml">제휴 기업</span><select class="sy-sel" id="spPmSel"${ok && opts.length?'':' disabled'}><option value="">${opts.length ? '고르기' : '진행 중인 제휴 없음'}</option>${opts.map(o=>`<option value="${esc(o.k)}"${o.k===pm?' selected':''}${spRates(spDef(o.k)||{pm:1,v:o.v,f:o.f}, line)?'':' disabled'}>${esc(lab(o))}</option>`).join('')}</select><input id="spPmN" inputmode="numeric" data-ime="num" maxlength="3" autocomplete="off" value="${pm?v.sp[pm]:''}"${ok && opts.length?'':' disabled'}>명`;
     $('#spPromo').classList.toggle('sp-no', !ok || !opts.length); }
-  spWarn();
   $('#spTf').value = v.tf ? wonTxt(v.tf) : ''; $('#spTx').value = v.tx ? wonTxt(v.tx) : ''; $('#spWhy').value = v.why||'';
   const n=numOf(itemQty(k));
   $('#spModal').hidden=false; setTimeout(()=>$('#spPeople input:not(:disabled)')?.focus(), 0); }
-// 대구대교구처럼 안내가 있는 할인을 넣으면 창에 빨간 글씨 (SPECIAL 의 warn · 2026-12-18)
-function spWarn(){ const el=$('#spWarn'); if(!el) return; const L=SPECIAL.filter(s=>s.warn && (parseInt(($(`#spPeople [data-spk="${s.k}"]`)||{}).value)||0)>0); el.textContent=L.map(s=>`${s.short}: ${s.warn}`).join(' · '); el.hidden=!L.length; }
-function spMemo(sp){   // 안내가 있는 할인을 넣으면 예약 메모에도 한 번 (이미 같은 글이 있으면 그대로)
-  const all=noteFull(); SPECIAL.filter(s=>s.warn && sp[s.k]).forEach(s=>{ const t=`${s.short} 할인 — ${s.warn}`; if(all.includes(t) || (all.includes(s.short) && all.includes(String(s.warn).split(' ')[0]))) return;   // 고객 신청서가 남긴 「대구대교구 할인 신청 — … 대표전화로 …」 가 있어도 다시 안 씀
-    const n={id:noteNewId(), t:new Date().toISOString(), by:savedOwner()||rec.owner||'', text:t}; notes=noteSort([...notes, n]); noteOwn.add(n.id); noteTouched(); }); }
+// (2026-12-18 저녁 운영팀 「대표전화로 연락 멘트는 없애줘」: 대구대교구 빨간 안내 · 예약 메모 한 줄을 없앰 → 추후 과업 「대구대교구 정보 기입」 의 소속 확인 문구로)
 function spApply(){ if(spKey==null) return;
   const sp={}; document.querySelectorAll('#spPeople [data-spk]:not(:disabled)').forEach(el=>{ const n=parseInt(el.value.replace(/\D/g,''))||0; if(n>0) sp[el.dataset.spk]=n; });
   { const pk=$('#spPmSel')?.value||'', pn=parseInt(($('#spPmN')?.value||'').replace(/\D/g,''))||0; if(pk && pn>0 && !$('#spPmSel').disabled) sp[pk]=pn; else if(!pk && pn>0){ toast('제휴 기업을 골라 주세요.'); $('#spPmSel')?.focus(); return; } }
@@ -60,11 +55,11 @@ function spApply(){ if(spKey==null) return;
   if(q && tot>q){ toast(`특별 할인 인원(${tot}명)이 이 품목 수량(${q})보다 많습니다.`); return; }
   const num=id=>Math.max(0, parseInt($(id).value.replace(/\D/g,''))||0), tf=num('#spTf'), tx=num('#spTx'), why=$('#spWhy').value.trim();
   if((tf||tx) && !why){ toast('기타 할인 사유를 적어 주세요.'); $('#spWhy').focus(); return; }
-  setItemSp(spKey, {sp, tf, tx, why}); spMemo(sp); $('#spModal').hidden=true; spKey=null; itemChanged(false, true); renderSide(); startTimer(); }
+  setItemSp(spKey, {sp, tf, tx, why}); $('#spModal').hidden=true; spKey=null; itemChanged(false, true); renderSide(); startTimer(); }
 document.addEventListener('click', e=>{ const b=e.target.closest?.('#itemsBox [data-spopen]'); if(b){ openSp(b.dataset.spopen); return; }
   if(e.target.id==='spOk') spApply(); else if(e.target.id==='spCancel' || e.target.id==='spModal') { $('#spModal').hidden=true; spKey=null; }
   else if(e.target.id==='spClear' && spKey!=null){ setItemSp(spKey, null); $('#spModal').hidden=true; spKey=null; itemChanged(false, true); renderSide(); startTimer(); } });
-document.addEventListener('input', e=>{ const el=e.target; if(!el.closest?.('#spMain') || el.id==='spWhy' || el.tagName==='SELECT') return; const c=el.value.replace(/[^\d,]/g,''); if(c!==el.value) el.value=c; if(el.dataset.spk) spWarn(); });
+document.addEventListener('input', e=>{ const el=e.target; if(!el.closest?.('#spMain') || el.id==='spWhy' || el.tagName==='SELECT') return; const c=el.value.replace(/[^\d,]/g,''); if(c!==el.value) el.value=c; });
 document.addEventListener('focusout', e=>{ const el=e.target; if(el.id==='spTf' || el.id==='spTx'){ const n=parseInt(el.value.replace(/\D/g,''))||0; el.value = n ? wonTxt(n) : ''; } });
 document.addEventListener('keydown', e=>{ if($('#spModal').hidden) return; if(!$('#spdModal').hidden){ if(e.key==='Escape'){ e.preventDefault(); e.stopImmediatePropagation(); closeSpd(); } else if(e.key==='Enter' && !e.isComposing && e.target.tagName==='INPUT'){ e.preventDefault(); } return; } if(e.key==='Escape'){ e.preventDefault(); e.stopImmediatePropagation(); $('#spModal').hidden=true; spKey=null; } else if(e.key==='Enter' && e.target.closest?.('#spModal')){ e.preventDefault(); spApply(); } }, true);
 function setItemNote(k, v){ const m=inotesMap(); v=String(v||'').replace(/[;=]/g,',').trim(); if(v) m[k]=v; else delete m[k]; rec.inotes=Object.entries(m).map(([a,b])=>`${a}=${b}`).join('; '); touched.add('inotes'); }

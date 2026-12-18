@@ -707,7 +707,6 @@ html.book-guest #bookBody tr{cursor:default}
 .sp-promo{display:flex;align-items:center;gap:6px;font-size:var(--fs-13)}
 .sp-promo .sy-sel{flex:1;min-width:0}
 .sp-promo input{width:56px;height:32px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 8px;font:var(--fs-14) var(--sans);text-align:right}
-.sp-warn{margin:0;color:var(--red);font-weight:700;font-size:var(--fs-13)}
 .sp-pop{width:min(640px,94vw)}
 /* 사전답사 팝업 */
 .tour-box{width:min(560px,100%)}

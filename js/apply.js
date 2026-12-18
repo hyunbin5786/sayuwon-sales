@@ -208,9 +208,13 @@
     const hide=SY_APPLY.cfgOf(CAT).hide;
     SPL = ((j && j.ok && Array.isArray(j.list)) ? j.list : []).filter(s=>s && s.k && !['dStaff','dGuide'].includes(s.k) && !hide['sp:'+s.k]);   // 직원 · 가이드는 고객이 고르지 않음
     PARTNERS = hide['sp:promo'] ? [] : ((j && j.ok && Array.isArray(j.partners)) ? j.partners : []).filter(p=>p && p.id && p.name);
-    $('fSp').hidden = !SPL.length && !PARTNERS.length; spPaint();
+    $('fSp').hidden = !SPL.length && !PARTNERS.length; spPaint(); window.__apPlace();
     $('apDTog').onclick = () => spFold($('aSp').hidden);   // 할인 단추는 처음에 접힘 (2026-12-18)
     SY.help($('hSp'), spHelp); $('aSp').addEventListener('click', e=>{ const b=e.target.closest('[data-dk]'); if(b) dOpen(b.dataset.dk); }); }
+  //  PC(폭 900 이상)는 할인을 오른쪽 열 「선택한 품목」 위 카드로 · 휴대폰은 관람 인원 아래 그대로 (2026-12-18 운영팀)
+  { const home=$('fPeople').querySelector('.ap-in'), card=$('apDCard'), mq=matchMedia('(min-width:900px)');
+    const place = () => { const f=$('fSp'); if(mq.matches){ if(f.parentNode!==card) card.appendChild(f); } else if(f.parentNode!==home) home.appendChild(f); card.hidden = !mq.matches || f.hidden; $('apDTog').classList.toggle('btn', !mq.matches); $('apDTog').classList.toggle('sm', !mq.matches); };   // 카드에서는 「할인 ⌄」가 제목
+    mq.addEventListener('change', place); place(); window.__apPlace = place; }
   function spFold(open){ $('aSp').hidden=!open; $('apDTog').setAttribute('aria-expanded', open ? 'true' : 'false'); }
   function spPaint(){
     const btn = (k, label, n) => `<button type="button" class="btn sm ap-dbtn${n ? ' on' : ''}" data-dk="${esc(k)}" aria-pressed="${n ? 'true' : 'false'}" title="${esc(label)}${n ? ' '+n+'명' : ''}"><span>${esc(label)}</span>${n ? `<b>${n}명</b>` : ''}</button>`;
