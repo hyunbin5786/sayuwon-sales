@@ -10,6 +10,7 @@
     "읽기만 하거나 가짜 DB 에만 쓰는 동작만 적는다. 가짜 DB 의 처음 자료: 단체 예약 mock0001(가상여행사) · mock0002 · 개인고객 통화 mock0003 (js/devcf.js)."
   ],
   "checks": [
+    {"page": "group.html", "name": "단체 화면 「고객 신청서」 단추 · 창 (평소에는 숨김)", "js": "!!document.getElementById('gaBtn') && document.getElementById('gaBtn').hidden && !!document.getElementById('gaModal') && typeof gaOpen==='function'"},
     {"page": "apply.html", "name": "고객 단체예약 신청: 품목 표 · 결제 단추(미정은 체크) · 「관람 + 몽몽마방」 메뉴 고르기", "js": "!!document.querySelector('.ap-it') && document.querySelectorAll('#aPay button').length>=3 && !!document.getElementById('tbd_pay') && !![...document.querySelectorAll('.ap-it-n')].find(x=>x.textContent==='관람 + 몽몽마방')"},
     {"page": "index.html", "name": "첫 화면 「고객 요청사안」 칸 · 「공통 업무」 옆 「개인업무」 단추(팀장이 아니면 「팀장만」 알림)", "click": ["#pwBtn"], "js": "!!document.querySelector('.dreq') && /고객 요청사안/.test(document.querySelector('.dreq .dcol-h').textContent) && /팀장만/.test((document.getElementById('cmToast')||{}).textContent||'')"},
     {"page": "index.html", "name": "머리줄 순서(헌법 서른): 「담당」 → 가가 → 매뉴얼", "js": "!!document.querySelector('header .sy-ownbtn') && !!document.querySelector('header .fz-wrap') && !!(document.querySelector('header .sy-ownbtn').compareDocumentPosition(document.querySelector('header .fz-wrap')) & 4) && !!document.querySelector('header .fz-wrap') && !!document.querySelector('header .man-btn') && !!(document.querySelector('header .fz-wrap').compareDocumentPosition(document.querySelector('header .man-btn')) & 4)"},
