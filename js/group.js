@@ -208,7 +208,7 @@ const allKeys = () => { const ks=[...KEYS]; for(let i=0;i<nContacts;i++) CFIELDS
 const MISS_LABEL = { phone:'연락처(010)' };   // 물어볼 것에 보이는 이름
 MISS_LABEL.payContact='결제 연락일';
 // 결제 연락 예정일은 결제가 '미정'일 때만 필수
-const REQUIRED = () => [...FIELDS.filter(f=>f[5] && (f[1]!=='payContact' || rec?.pay==='미정')).map(f=>[f[1],MISS_LABEL[f[1]]||f[2],f[5]]), ...CFIELDS.filter(([f])=>f!=='memo').map(([f,l,q])=>[`c0_${f}`,MISS_LABEL[f]||l,q])];   // 담당자 메모는 필수 아님 · 이메일은 결제와 상관없이 늘 필수 (2026-12-18 운영팀 「단체예약 신청과 단체 화면 모두 이메일 필수」 · 같은 날 「세금계산서면 필수」를 넓힘)
+const REQUIRED = () => [...FIELDS.filter(f=>f[5] && (f[1]!=='payContact' || rec?.pay==='미정')).map(f=>[f[1],MISS_LABEL[f[1]]||f[2],f[5]]), ...(rec?.pay==='세금계산서' ? [['taxDate','세금계산서 발행일','세금계산서 발행일은 언제로 해 드릴까요?'], ['taxBiz','사업자등록증','사업자등록증 사본을 보내 주실 수 있을까요?']] : []),   /* 세금계산서면 발행일 · 사업자등록증 필수 (2026-12-18 운영팀) — taxBiz 는 칸이 아니라 올린 파일(reqHas) */ ...CFIELDS.filter(([f])=>f!=='memo').map(([f,l,q])=>[`c0_${f}`,MISS_LABEL[f]||l,q])];   // 담당자 메모는 필수 아님 · 이메일은 결제와 상관없이 늘 필수 (2026-12-18 운영팀 「단체예약 신청과 단체 화면 모두 이메일 필수」 · 같은 날 「세금계산서면 필수」를 넓힘)
 const PAYS = SY_GOPT.PAYS;   // 목록 · 순서는 js/common/14-grp-opts.js 한 곳 (고객 단체예약 신청과 같이 씀 · 2026-12-18) · 수기카드 = 카드 정보 칸 (paintCard) · 세금계산서 = 사업자등록증 · 통장사본 칸 (paintTax) · 결제링크만 현장 재결제 · 전송 · 입금 확인   // 기타 = 예약 메모에 결제 방법을 남김 (고르면 팝업)   // 기본 미정 ('선택' 없음)
 const DATE_KEYS = new Set(['date','payContact','tbdDate','taxDate']);
 // 시트에는 열을 늘리지 않고 기존 칸에 함께 적는다: 결제 칸 "미정 (연락 2026-11-20)", 비고 칸 "미정 항목 입력 기한 2026-11-25"
@@ -1131,7 +1131,7 @@ function paintFields(changed=[]){
   if(os){ const ok=rec.pay==='결제링크'; os.disabled=!ok; os.closest('.ckf').title = ok ? '' : '결제 방식이 결제링크일 때만 체크할 수 있습니다';
     if(!ok && rec.onsite){ rec.onsite=''; os.checked=false; } }
   const pc=document.getElementById('w_payContact'); if(pc) pc.hidden = rec.pay!=='미정';
-  { const tw=document.getElementById('w_taxDate'), tp=document.getElementById('f_taxDate'); if(tw) tw.hidden = rec.pay!=='세금계산서'; if(tp){ if(!tp.dataset.dbox) SY.dateBox(tp, {bad:m=>toast(m), clearKey:1}); tp.__paintBox?.(); } }   // 세금계산서 발행일: 세금계산서일 때만 · 방문일 방식 날짜 칸 (값은 그대로 둠)
+  { const tw=document.getElementById('w_taxDate'), tp=document.getElementById('f_taxDate'); if(tw){ tw.hidden = rec.pay!=='세금계산서'; tw.classList.toggle('req', rec.pay==='세금계산서'); }   /* 발행일 * — 빨간 칸은 위 REQUIRED */ if(tp){ if(!tp.dataset.dbox) SY.dateBox(tp, {bad:m=>toast(m), clearKey:1}); tp.__paintBox?.(); } }   // 세금계산서 발행일: 세금계산서일 때만 · 방문일 방식 날짜 칸 (값은 그대로 둠)
   paintPayLink();
   paintCard(); paintTax();
   paintOpt();
@@ -1197,9 +1197,9 @@ function renderSide(){
   followDiscBand();
   applyTbdDefault();
   if(typeof renderStage==='function') renderStage();
-  const ts = tbdSet(rec), req = REQUIRED(), miss = req.filter(([k])=>!rec[k] && !ts.has(k));
+  const ts = tbdSet(rec), req = REQUIRED(), miss = req.filter(([k])=>!reqHas(k) && !ts.has(k));
   // 물어볼 것: 전부 보여 주고, 받은 항목은 초록색, 미정으로 체크한 항목은 노란색
-  $('#missBox').innerHTML = `<ul class="chk miss">${req.map(([k,l,q])=>`<li class="${ts.has(k)||(k==='pay'&&rec.pay==='미정')?'tbd':rec[k]?'got':''}" title="${q}"><b>${l}</b></li>`).join('')}</ul>`
+  $('#missBox').innerHTML = `<ul class="chk miss">${req.map(([k,l,q])=>`<li class="${ts.has(k)||(k==='pay'&&rec.pay==='미정')?'tbd':reqHas(k)?'got':''}" title="${q}"><b>${l}</b></li>`).join('')}</ul>`
     + (miss.length ? '' : `<div class="done-all" style="margin-top:6px">필수 정보를 모두 받았습니다. 저장하세요.</div>`);
   if(window.__autoReady) scheduleWarn();   // 이상한 값이 새로 생기면 바로 팝업
   { const tt=$('#tbdTxt'); if(tt) tt.value = dateDisp(rec.tbdDate); }   // 답변일: 칸 안에 날짜 (요일)
@@ -1275,6 +1275,8 @@ const BANK_ID='bankcopy', BANK_TYPE='통장사본', BANKS=[['saw','사유원 통
 const bankRow = () => (cache||[]).find(r=>r.id===BANK_ID && !r.deleted) || null;
 const bankFiles = () => { try{ return (JSON.parse(bankRow()?.history||'{}').files)||{}; }catch(_){ return {}; } };
 const taxTask = () => tasks.find(t=>t.id==='tax');
+function bizHas(){ const t=tasks.find(x=>x.id==='tax'); return !!(((t && t.files)||[]).length || bizPend.length); }   // 사업자등록증을 올렸나 (물어볼 것 · 빨간 칸)
+function reqHas(k){ return k==='taxBiz' ? bizHas() : !!rec[k]; }
 const DL_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>';
 // 통장사본 단추 둘 (세금계산서 과업의 「문구 복사」 옆 · 09-tasks.js renderTasks) — 파일이 있으면 내려받기, 없으면 눌러서 한 번 올림
 const bankBtnsHTML = () => { const bf=bankFiles(); return BANKS.map(([k,l])=>bf[k] ? `<a class="btn tx-dl" href="${esc(bf[k].url)}" target="_blank" rel="noopener" title="${l} 내려받기">${DL_SVG}${l}</a>` : `<label class="btn tx-dl" title="${l} 파일이 아직 없습니다 · 눌러서 올리기">${DL_SVG}${l}<input type="file" data-bank="${k}" accept="application/pdf,image/*" hidden></label>`).join(''); };
@@ -1286,7 +1288,8 @@ function paintTax(){
   if(!on){ biz?.remove(); return; }
   const t=taxTask(); if(t && bizPend.length){ (t.files ||= []).push(...bizPend); bizPend=[]; if(typeof autoSave==='function') autoSave(); }
   const files=[...((t && t.files)||[]), ...bizPend];
-  if(!biz){ biz=document.createElement('div'); biz.className='f w2 tx-f'; biz.id='txw_biz'; (document.getElementById('w_taxDate')||pay).after(biz); }   // 결제 · 발행일 · 사업자등록증(2칸)
+  if(!biz){ biz=document.createElement('div'); biz.className='f w2 req tx-f'; biz.id='txw_biz'; (document.getElementById('w_taxDate')||pay).after(biz); }   // 결제 · 발행일 · 사업자등록증(2칸)
+  biz.classList.toggle('missing', !files.length);   // 사업자등록증 필수 (2026-12-18 운영팀) — 올린 파일이 없으면 빨간 칸
   biz.innerHTML=`<label for="tx_bizFile"><span>사업자등록증</span></label><div class="inbox tx-biz">${files.map(f=>`<a class="tx-file" href="${esc(f.url)}" target="_blank" rel="noopener" title="${esc(f.name)}">${esc(f.name)}</a>`).join('')}<label class="btn${bizBusy?' busy':''}">${bizBusy?'올리는 중…':files.length?'추가':'올리기'}<input type="file" id="tx_bizFile" accept="image/*,application/pdf" hidden${bizBusy?' disabled':''}></label></div>`;
 }
 const fileData = file => new Promise((ok,no)=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result).split(',')[1]); fr.onerror=()=>no(fr.error); fr.readAsDataURL(file); });
@@ -1298,7 +1301,7 @@ document.addEventListener('change', async e=>{ const el=e.target;
       const it={name:j.file.name, url:j.file.url, at:j.file.at}, t=taxTask(); if(t){ (t.files ||= []).push(it); if(typeof renderTasks==='function') renderTasks(); if(typeof autoSave==='function') autoSave(); } else bizPend.push(it);
       toast('올렸습니다.'); }
     catch(err){ toast('올리지 못했습니다: '+err.message); }
-    bizBusy=false; paintTax(); return; }
+    bizBusy=false; paintTax(); renderSide(); return; }
   const bk=el.dataset?.bank; if(bk){ const f=el.files[0]; el.value=''; if(!f || !fileOk(f)) return; const lab=BANKS.find(b=>b[0]===bk)[1];
     if(!confirm(`${lab}을 이 파일(${f.name})로 올릴까요?\n올리면 모든 직원이 이 단추로 내려받습니다.`)) return;
     try{ const j=await SY.call({action:'upload', name:f.name, mime:f.type, data:await fileData(f), org:'', date:'', kind:lab});
