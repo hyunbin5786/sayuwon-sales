@@ -19,53 +19,14 @@
   const offDay = ymd => { if(!ymd) return false; const w=new Date(ymd+'T00:00:00').getDay(); return w===0 || w===6 || (typeof syIsHoliday==='function' && syIsHoliday(ymd)); };
   const tbd = k => $('tbd_'+k).checked;
   const dateV = () => tbd('date') ? '' : $('aDate').value;
-  const dayPre = () => offDay(dateV()) ? '주말/공휴일' : '평일';
   const PC = matchMedia('(min-width:900px)');
 
-  // ---------- 품목 관리 → 고를 품목 (단체 화면 catalogBuild 와 같은 규칙) ----------
+  // ---------- 품목 관리 → 고를 품목: js/common/16-apply-items.js SY_APPLY 한 곳 (단체 화면 「신청서 관리」에서 보일 품목 · 고객 가격을 정함 · 2026-12-18) ----------
   let CAT = null, ITEMS = [];
-  function build(d){
-    const B=d.base||{}, has=(a,s)=>(a||[]).some(x=>ns(x)===ns(s));
-    const kindOf = src => /\(관람,/.test(src) ? 'package' : has(B.mabang, src) ? 'mabang' : has(B.gtime,src) ? 'gtime' : has(B.geach,src) ? 'geach' : has(B.goods,src) ? 'goods' : (/관람/.test(src) && !/관람권|관람식사권/.test(src)) ? 'view' : 'food';
-    const out=[], seen={};
-    (B.raw||[]).forEach(line=>{ const c=String(line).split('|'), src0=c[0], price=c[1]; if(seen[ns(src0)]) return; seen[ns(src0)]=1; const e=(d.edits||{})[src0]||{};
-      const src=String(e.src||'').trim()||src0; out.push({ src, orig:src0, name:e.name, kind:e.kind||kindOf(src0), hidden:!!e.hidden || c[3]==='old', price:e.price!=null ? Number(e.price) : (price ? Number(price) : null), sprice:e.sprice!=null ? Number(e.sprice) : null, nostu:!!e.nostu }); });
-    (d.added||[]).forEach(a=>{ const src=a.src||a.name; out.push({ src, name:a.name, kind:a.kind||kindOf(src), hidden:!!a.hidden, price:a.price!=null ? Number(a.price) : null, sprice:a.sprice!=null ? Number(a.sprice) : null, nostu:!!a.nostu }); });
-    const by={}; out.forEach(it=>{ by[ns(it.src)] ||= it; });
-    out.forEach(it=>{ const s=String(it.src||''); if(s.indexOf('(학생)')<0) return; it.merged=true;   // 「(학생)」 품목 → 그 성인 품목의 학생 가격 (예전 품목이어도 가격은 씀)
-      const base=[s.replace('(학생)',''), s.replace(/\s*관람\(학생\)/,'(관람)')].map(b=>by[ns(b)]).find(b=>b && b!==it); if(!base || base.nostu) return;
-      if(base.sprice==null && it.price!=null) base.sprice=it.price; });
-    return out.filter(it=>!it.hidden);
-  }
-  const stuP = it => !!it && !it.merged && it.sprice!=null && it.price!=null && it.sprice!==it.price ? it.sprice : null;   // 학생 가격이 성인과 다른 품목 (단체 화면 stuItemOf)
-  const find = src => ITEMS.find(x=>ns(x.src)===ns(src));
-  const MB_DEF = {'사유의 밥상(단체)':'사유의 밥상','몽몽마방 런치':'비빔밥+녹두전+매실차','몽몽마방 단품':'더덕비빔밥'};   // 단체 화면 MB_DEF 이름
-  const mbMenus = () => ITEMS.filter(it=>it.kind==='mabang' && it.price!=null).map(it=>({ src:it.src, name:String(it.name||'').trim() || ((CAT.base||{}).mbName||{})[it.orig||it.src] || MB_DEF[it.orig||it.src] || it.src, price:it.price })).sort((a,b)=>b.price-a.price);
-  const viewLabel = src => { const m=String(src).match(/\((\d\d):00~(\d\d):00\)/); return '관람' + (m ? ` (${+m[1]}~${+m[2]}시)` : ''); };
-
-  // 묶음마다 보일 줄: {key, name, type, unit, time, price, sprice, src, menus?}
-  //  type: vw 관람 · pk 관람+식사 · mb 관람+몽몽마방 · pe 프로그램(개별) · pt 프로그램(시간) · gd 굿즈
-  function lines(){
-    const pre=dayPre(), dayIt = it => !/네이버/.test(it.src) && String(it.src).startsWith(pre) && it.price!=null && !it.merged;
-    const L={view:[], meal:[], prog:[], goods:[]};
-    const views=ITEMS.filter(it=>it.kind==='view' && dayIt(it)), timed=views.filter(it=>/\(\d\d:00~/.test(it.src));
-    (timed.length ? timed : views).forEach(it=>L.view.push({ key:'vw|'+ns(viewLabel(it.src)), name:viewLabel(it.src), type:'vw', unit:'명', time:false, price:it.price, sprice:stuP(it), src:it.src }));
-    const menus=mbMenus(), mbPkg=m=>ITEMS.find(it=>it.kind==='package' && dayIt(it) && ns(it.src).includes(ns('(관람,몽몽마방'+m.name+')')));
-    ITEMS.filter(it=>it.kind==='package' && dayIt(it) && !/몽몽마방/.test(it.src)).forEach(it=>{ const m=String(it.src).match(/\(관람,\s*(.+)\)$/); if(!m) return; const name='관람 + '+m[1].trim();
-      L.meal.push({ key:'pk|'+ns(name), name, type:'pk', unit:'명', time:false, price:it.price, sprice:stuP(it), src:it.src }); });
-    if(menus.length){ const vb=timed[0] || views[0];
-      const r={ key:'mb', name:'관람 + 몽몽마방', type:'mb', unit:'명', time:true, menus:menus.map(m=>{ const p=mbPkg(m);
-        return { name:m.name, src:p ? p.src : m.src, price:p ? p.price : (vb ? vb.price + m.price : m.price), sprice:p ? stuP(p) : (vb && stuP(vb)!=null ? stuP(vb) + m.price : null) }; }) };
-      const cur=r.menus.find(m=>m.name===(picks.get('mb')||{}).menu) || null;
-      Object.assign(r, cur ? { price:cur.price, sprice:cur.sprice, src:cur.src } : { price:null, sprice:null, src:'' });
-      L.meal.push(r); }
-    [...SY_GOPT.PROGS.filter(p=>p.key!=='gaga' && p.key!=='seminar2'), ...SY_GOPT.extraProgs(CAT)].forEach(p=>{
-      const t=p.grp==='프로그램(시간)', src=p.key==='haeorum' && offDay(dateV()) ? SY_GOPT.HAEORUM_WE : p.src, it=find(src);
-      L.prog.push({ key:'pg|'+p.key, name:p.label, type:t ? 'pt' : 'pe', unit:t ? (/^seminar/.test(p.key) ? '회' : '시간') : '명', time:true, price:it ? it.price : null, sprice:t ? null : stuP(it), src }); });
-    ITEMS.filter(it=>(it.kind==='goods' || it.kind==='coupon') && !it.merged).forEach(it=>L.goods.push({ key:'gd|'+ns(it.src), name:String(it.name||'').trim()||it.src, type:'gd', unit:'개', time:false, price:it.price, sprice:null, src:it.src }));
-    return L;
-  }
-  const allLines = () => { const L=lines(); return [...L.view, ...L.meal, ...L.prog, ...L.goods]; };
+  const build = d => SY_APPLY.build(d);
+  // 묶음마다 보일 줄: {key, name, type, unit, time, price, sprice, src, menus?} — type: vw 관람 · pk 관람+식사 · mb 관람+몽몽마방 · pe 프로그램(개별) · pt 프로그램(시간) · gd 굿즈
+  const lines = () => SY_APPLY.lines(CAT, ITEMS, { we:offDay(dateV()), menu:(picks.get('mb')||{}).menu });
+  const allLines = () => { const L=lines(); return [...L.view, ...L.meal, ...L.prog, ...L.coupon, ...L.goods]; };
 
   // ---------- 고른 품목: key → {on, adult, stu, qty, time, menu} ----------
   const picks = new Map(); let goodsOpen = false;
@@ -79,13 +40,17 @@
   const qtyHTML = (r, p, pc) => split(r) ? box('ap-a', p.adult, '성인', '명') + box('ap-s', p.stu, '학생', '명')
     : box('ap-n', p.qty, r.type==='pt' ? (r.unit==='회' ? '횟수' : '이용 시간') : r.type==='gd' ? '수량' : '인원', r.unit, pc);
   const menuHTML = (r, p) => r.type!=='mb' ? '' : `<select class="sy-sel ap-menu" aria-label="몽몽마방 메뉴"><option value="">메뉴 고르기</option>${r.menus.map(m=>`<option${m.name===p.menu?' selected':''}>${esc(m.name)}</option>`).join('')}</select>`;
-  const timeHTML = (r, p, pc) => r.time ? `<span class="ap-unit ap-tm"><i${pc?' class="ap-sr"':''}>희망 시각</i>${SY.timeSel(p.time||'', {none:'미정', label:r.name+' 희망 시각'})}</span>` : '';
+  const timeHTML = (r, p, pc) => !r.time ? '' : r.type==='mb'   // 몽몽마방 = 「식사 시작시간」 이름 + ? (2026-12-18 운영팀)
+    ? `<span class="ap-unit ap-tm ap-tml"><span class="ap-tl">식사 시작시간<button type="button" class="sy-help ap-mbhelp" aria-label="식사 시간 안내">?</button></span>${SY.timeSel(p.time||'', {none:'미정', label:'식사 시작시간'})}</span>`
+    : `<span class="ap-unit ap-tm ap-tml"><span class="ap-tl">시작시간</span>${SY.timeSel(p.time||'', {none:'미정', label:r.name+' 시작시간'})}</span>`;   // 시각은 모두 시작시간 (2026-12-18 운영팀)
+  const MB_HELP = () => '식사는 기본 1시간 정도 걸립니다.';
+  const MEAL_HELP = () => '관람 + 식사에는 관람료가 포함되어 있습니다. 관람과 함께 고를 수 없습니다.';
 
   // 휴대폰: 카드 한 줄 (체크 · 이름 · 가격 → 체크하면 아래에 메뉴 · 인원 · 시각 · 금액)
   function cardHTML(r){ const p=picks.get(r.key)||{}, on=!!p.on, a=on ? amtOf(r,p) : null;
     return `<div class="ap-it${on?' on':''}" data-key="${esc(r.key)}"><label class="ap-it-top"><input type="checkbox" class="ap-c"${on?' checked':''}> <span class="ap-it-n">${esc(r.name)}</span><span class="ap-it-p">${esc(priceTxt(r)).replace(/\n/g,'<br>')}</span></label>`
       + (on ? `<div class="ap-it-more">${menuHTML(r,p)}${qtyHTML(r,p)}${timeHTML(r,p)}${a ? `<b class="ap-amt">${tot(a)}</b>` : ''}</div>` : '') + '</div>'; }
-  // PC: 표 한 줄 (체크 · 품목 · 가격 · 인원 · 희망 시각 · 금액)
+  // PC: 표 한 줄 (체크 · 품목 · 가격 · 인원 · 시작시간 · 금액)
   function rowHTML(r){ const p=picks.get(r.key)||{}, on=!!p.on, a=on ? amtOf(r,p) : null;
     return `<tr class="ap-it${on?' on':''}" data-key="${esc(r.key)}"><td class="ap-tc"><input type="checkbox" class="ap-c" aria-label="${esc(r.name)}"${on?' checked':''}></td>`
       + `<td class="ap-tn"><span class="ap-it-n">${esc(r.name)}</span>${on ? menuHTML(r,p) : ''}</td><td class="ap-tp">${esc(priceTxt(r)).replace(/\n/g,'<br>')}</td>`
@@ -93,15 +58,19 @@
   function paint(){
     if(!CAT) return;
     const L=lines(), pc=PC.matches, nOn=a=>a.filter(r=>(picks.get(r.key)||{}).on).length;
-    const grp=(title, rows)=>!rows.length ? '' : pc
-      ? `<tbody class="ap-grp"><tr class="ap-gh"><th colspan="6">${title}</th></tr>${rows.map(rowHTML).join('')}</tbody>`
-      : `<div class="ap-grp"><h3>${title}</h3>${rows.map(cardHTML).join('')}</div>`;
-    const gOn=nOn(L.goods), gHead=`<button type="button" class="ap-gtog" aria-expanded="${goodsOpen}"><span>굿즈 · 음료쿠폰</span>${gOn ? `<b class="ap-cnt">${gOn}</b>` : ''}<i class="ap-chev${goodsOpen?' up':''}" aria-hidden="true"></i></button>`;
+    const grp=(title, rows, extra)=>!rows.length ? '' : pc
+      ? `<tbody class="ap-grp"><tr class="ap-gh"><th colspan="6"><span class="ap-gt">${title}${extra||''}</span></th></tr>${rows.map(rowHTML).join('')}</tbody>`
+      : `<div class="ap-grp"><h3 class="ap-gt">${title}${extra||''}</h3>${rows.map(cardHTML).join('')}</div>`;
+    //  관람 + 식사 「?」 · 음료쿠폰 옆 음료 종류 (2026-12-18 운영팀) · 굿즈는 접혀 있고 음료쿠폰은 늘 펼침
+    const mealHelp = '<button type="button" class="sy-help ap-mealhelp" aria-label="관람 + 식사 안내">?</button>';
+    const cpNote = '<small class="ap-gnote">음료 모과차 · 아메리카노 / HOT · ICE</small>';
+    const gOn=nOn(L.goods), gHead=`<button type="button" class="ap-gtog" aria-expanded="${goodsOpen}"><span>굿즈</span>${gOn ? `<b class="ap-cnt">${gOn}</b>` : ''}<i class="ap-chev${goodsOpen?' up':''}" aria-hidden="true"></i></button>`;
     const goods = !L.goods.length ? '' : pc
       ? `<tbody class="ap-grp"><tr class="ap-gh"><th colspan="6">${gHead}</th></tr>${goodsOpen ? L.goods.map(rowHTML).join('') : ''}</tbody>`
       : `<div class="ap-grp">${gHead}${goodsOpen ? L.goods.map(cardHTML).join('') : ''}</div>`;
-    const body = grp('관람', L.view) + grp('관람 + 식사', L.meal) + grp('프로그램', L.prog) + goods;
-    $('apCats').innerHTML = pc ? `<table class="ap-tbl"><thead><tr><th></th><th>품목</th><th>가격</th><th>인원 · 수량</th><th>희망 시각</th><th>금액</th></tr></thead>${body}</table>` : body;
+    const body = grp('관람', L.view) + grp('관람 + 식사', L.meal, mealHelp) + grp('프로그램', L.prog) + grp('음료쿠폰', L.coupon, cpNote) + goods;
+    const html = pc ? `<table class="ap-tbl"><thead><tr><th></th><th>품목</th><th>가격</th><th>인원 · 수량</th><th>시작시간</th><th>금액</th></tr></thead>${body}</table>` : body;
+    $('apCats').innerHTML = html; $('apCats').querySelectorAll('.ap-mbhelp').forEach(b=>SY.help(b, MB_HELP)); $('apCats').querySelectorAll('.ap-mealhelp').forEach(b=>SY.help(b, MEAL_HELP));
     paintSum();
   }
   function paintSum(){
@@ -128,21 +97,46 @@
       if(p.on){ const r=findLine(key);   // 처음 체크하면 맨 위 인원을 넣어 둠 (고칠 수 있음)
         if(r && /^(vw|pk|mb)$/.test(r.type) && !p.adult && !p.stu && !p.qty){ p.adult=topAdult()||''; p.stu=topStu()||''; p.qty=(topAdult()+topStu())||''; }
         if(r && r.type==='gd' && !p.qty) p.qty='1'; }
-      picks.set(key, p); paint(); const n=cats.querySelector(`.ap-it[data-key="${CSS.escape(key)}"] :is(.ap-menu, input[type=number])`); if(n && p.on) n.focus(); return; }
+      picks.set(key, p); paint(); const n=cats.querySelector(`.ap-it[data-key="${CSS.escape(key)}"] :is(.ap-menu, input[type=number])`); if(n && p.on) n.focus();
+      if(p.on) afterCheck(findLine(key)); return; }
     if(e.target.classList.contains('ap-menu')){ const p=picks.get(key)||{}; p.menu=e.target.value; picks.set(key, p); el.classList.remove('bad'); paint(); return; }
     readRow(el); });
   cats.addEventListener('input', e=>{ const el=e.target.closest('.ap-it'); if(el){ el.classList.remove('bad'); readRow(el); } });
   PC.addEventListener('change', paint);
 
+  // ---------- 고를 때 팝업 (2026-12-18 운영팀) ----------
+  //  ① 관람(vw)과 관람 + 식사(pk · mb)는 함께 고를 수 없음 — 관람 + 식사에 관람료가 들어 있음 → 둘 다 고르면 어느 쪽을 남길지 단추 둘
+  //  ② 사담 · 몽몽마방 식사를 고르면 「예약 상황에 따라 예약되지 않을 수 있음」 안내
+  function pop(title, msg, btns){ const M=$('apPop'); $('apPopT').textContent=title; $('apPopMsg').textContent=msg;
+    $('apPopBtns').innerHTML = btns.map((b,i)=>`<button type="button" class="btn${b.primary ? ' primary' : ''}" data-i="${i}">${esc(b.label)}</button>`).join('');
+    $('apPopBtns').onclick = e=>{ const b=e.target.closest('button'); if(!b) return; M.hidden=true; const f=btns[+b.dataset.i].fn; if(f) f(); };
+    M.hidden=false; M.querySelector('.ap-pop').focus(); }
+  const isMeal = r => !!r && (r.type==='pk' || r.type==='mb'), isView = r => !!r && r.type==='vw';
+  const needNotice = r => !!r && (r.type==='mb' || (r.type==='pk' && /사담/.test(r.name)));
+  const notice = r => { if(needNotice(r)) pop('예약 안내', '현재 예약 상황에 따라 희망하신 상품은 예약이 되지 않을 수 있습니다.', [{label:'확인', primary:1}]); };
+  const offWhere = test => { allLines().forEach(x=>{ if(test(x)){ const q=picks.get(x.key); if(q && q.on){ q.on=false; picks.set(x.key, q); } } }); paint(); };
+  function afterCheck(r){ if(!r) return;
+    const other = isView(r) ? isMeal : isMeal(r) ? isView : null;
+    if(other && allLines().some(x=>other(x) && (picks.get(x.key)||{}).on)){
+      pop('관람과 관람 + 식사는 함께 고를 수 없습니다', '관람 + 식사에는 관람료가 포함되어 있습니다. 어느 쪽을 남길까요?', [
+        {label:'관람만 남기기', fn:()=>{ offWhere(isMeal); }},
+        {label:'관람 + 식사만 남기기', primary:1, fn:()=>{ offWhere(isView); if(isMeal(r)) notice(r); }} ]);
+      return; }
+    notice(r); }
+
   // ---------- 예약 정보 칸 ----------
+  //  입장 시각은 09:00 ~ 15:00 (입장 마감 오후 3시 · 2026-12-18 운영팀) — 15시는 00분만
   $('aTin').innerHTML = SY.timeSel('', {label:'입장 시각'});
-  //  차량 · 결제 방법: 드롭다운 없이 단추 하나 고르기(공통 세그먼트 sy-seg) · 「미정」은 칸 이름 줄의 미정 체크 (목록은 SY_GOPT — 미정은 단추에서 뺌)
-  const segPaint = (box, list) => { box.innerHTML = list.filter(t=>t!=='미정').map(t=>`<button type="button" aria-pressed="false" data-v="${esc(t)}">${esc(t)}</button>`).join(''); };
-  const segVal = box => (box.querySelector('[aria-pressed="true"]')||{}).dataset?.v || '';
-  segPaint($('aVtype'), SY_GOPT.VTYPES); segPaint($('aPay'), SY_GOPT.PAYS);
-  ['aVtype','aPay'].forEach(id=>$(id).addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return;
-    $(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed', x===b ? 'true' : 'false')); $(id).closest('.ap-f').classList.remove('bad'); $(id).dispatchEvent(new Event('change', {bubbles:true})); }));
-  const vehV = () => tbd('veh') ? '미정' : segVal($('aVtype')), payV = () => tbd('pay') ? '미정' : segVal($('aPay'));
+  $('aTin').querySelectorAll('[data-cph] option').forEach(o=>{ if(o.value!=='' && (+o.value<9 || +o.value>15)) o.remove(); });
+  const tinLimit = () => { const h=$('aTin').querySelector('[data-cph]'), m=$('aTin').querySelector('[data-cpm]'); if(!h || !m) return; const last=h.value==='15';
+    [...m.options].forEach(o=>{ o.disabled = last && o.value!=='0'; o.hidden = last && o.value!=='0'; }); if(last) m.value='0'; };
+  $('aTin').addEventListener('change', ()=>setTimeout(tinLimit));
+  SY.help($('hTin'), ()=>'입장 마감은 오후 3시입니다. 오후 3시 전까지 입장해 주세요.');
+  SY.help($('hEmail'), ()=>'사유원 안내서와 견적서 등 방문에 필요한 서류를 보내 드리기 위해 미리 여쭙습니다.');
+  //  차량 · 결제 방법: 드롭다운(sy-sel · 2026-12-18 운영팀 「세그먼트가 아니라 드롭다운」) · 「미정」은 칸 이름 줄의 미정 체크 (목록은 SY_GOPT — 미정은 드롭다운에서 뺌)
+  const selPaint = (sel, list) => { sel.innerHTML = '<option value="">선택</option>' + list.filter(t=>t!=='미정').map(t=>`<option>${esc(t)}</option>`).join(''); };
+  selPaint($('aVtype'), SY_GOPT.VTYPES); selPaint($('aPay'), SY_GOPT.PAYS);
+  const vehV = () => tbd('veh') ? '미정' : $('aVtype').value, payV = () => tbd('pay') ? '미정' : $('aPay').value;
   SY.enhanceDates(document);
   $('aDate').addEventListener('change', paint);
   const totPaint = () => { const a=topAdult(), s=topStu(); $('aTot').textContent = s ? `총 ${a+s}명` : ''; };
@@ -151,8 +145,11 @@
   document.querySelectorAll('[data-tbdf]').forEach(f=>{ const k=f.dataset.tbdf, ck=$('tbd_'+k);
     ck.addEventListener('change', ()=>{ f.classList.toggle('tbd', ck.checked); f.classList.remove('bad'); f.querySelectorAll('.ap-in :is(input, select, button)').forEach(x=>{ x.disabled=ck.checked; }); if(k==='veh') vehPaint(); if(k==='pay') payPaint();
       if(k==='people'){ totPaint(); } paint(); }); });
-  function vehPaint(){ const v=vehV(); $('aVn').disabled = !v || v==='미정'; if($('aVn').disabled) $('aVn').value=''; }
-  function payPaint(focus){ const etc=payV()==='기타'; $('aPayEtc').hidden=!etc; if(etc && focus) $('aPayEtc').focus(); }
+  //  혼합 = 버스 · 승용 대수 따로 (2026-12-18 운영팀 · 단체 화면 「혼합 (버스 1대 + 승용 2대)」)
+  function vehPaint(){ const v=vehV(), mix=v==='혼합'; $('vOne').hidden=mix; $('vMix').hidden=!mix; $('aVn').disabled = !v || v==='미정'; if($('aVn').disabled) $('aVn').value=''; if(!mix){ $('aVbus').value=''; $('aVcar').value=''; } }
+  //  결제 방법마다 단체 화면에 있는 칸 (필수 아님 · 2026-12-18 운영팀): 결제링크 = 현장 재결제 · 세금계산서 = 발행일 · 미정 = 답변일 · 기타 = 결제 방법 글 · 수기카드 = 카드 정보는 받지 않음
+  function payPaint(focus){ const v=payV(), etc=v==='기타'; $('aPayEtc').hidden=!etc; if(etc && focus) $('aPayEtc').focus();
+    $('pxLink').hidden = v!=='결제링크'; $('pxTax').hidden = v!=='세금계산서'; $('pxTbd').hidden = v!=='미정'; }
   $('aVtype').addEventListener('change', vehPaint); vehPaint();
   $('aPay').addEventListener('change', ()=>payPaint(true));
   ['input','change'].forEach(ev=>$('apForm').addEventListener(ev, e=>{ const f=e.target.closest('.ap-f'); if(f) f.classList.remove('bad'); if(e.target.id==='aAgree') e.target.closest('.ap-agree').classList.remove('bad'); }));
@@ -179,7 +176,8 @@
     return { org:$('aOrg').value.trim(), name:$('aName').value.trim(), phone:SY.telBlank($('aPhone').value) ? '' : $('aPhone').value.trim(), email:$('aEmail').value.trim(),
       date:dateV(), dateTbd:tbd('date'), people:tbd('people') ? '' : String(a+s||''), stu:String(s||''), peopleTbd:tbd('people'), pchg:$('aPchg').checked,
       tin:tbd('tin') ? '' : SY.timeRead($('aTin').querySelector('.sy-timesel')), tinTbd:tbd('tin'),
-      vtype:vehV(), vn:String($('aVn').value||'').replace(/\D/g,''), pay:payV(), payEtc:payV()==='기타' ? $('aPayEtc').value.trim() : '',
+      vtype:vehV(), vn:vehV()==='혼합' ? String(num($('aVbus').value)+num($('aVcar').value)||'') : String($('aVn').value||'').replace(/\D/g,''), vbus:vehV()==='혼합' ? String(num($('aVbus').value)||'') : '', vcar:vehV()==='혼합' ? String(num($('aVcar').value)||'') : '',
+      pay:payV(), payEtc:payV()==='기타' ? $('aPayEtc').value.trim() : '', onsite:payV()==='결제링크' && $('aOnsite').checked, taxDate:payV()==='세금계산서' ? $('aTaxDate').value : '', tbdDate:payV()==='미정' ? $('aTbdDate').value : '',
       memo:$('aMemo').value.trim(), agree:$('aAgree').checked, hp:$('aHp').value, items:itemsOut().out }; }
   function check(it){
     const bad=[], add=(id, code)=>bad.push([$(id).closest('.ap-f') || $(id).closest('.ap-agree'), code]);

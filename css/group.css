@@ -1723,3 +1723,18 @@ html.book-guest .mbdb-t tr[data-bkrow]:hover td,html.book-guest .mbdb-t tr[data-
 .conf-empty{color:var(--muted)}
 .conf-box > .row-btns{margin-top:14px;justify-content:flex-end}
 @media (max-width:700px){.modal .conf-box{margin-top:0;max-height:none}.conf-opts{grid-template-columns:1fr}.conf-box > .row-btns .btn{width:100%}}
+/* 단체예약 신청서 관리 (머리줄 「신청서 관리」 · js/group/20-apply-mgr.js · 설정 창 모듈 · 2026-12-18) */
+#gaMgrWin .sy-setwin{--set-w:960px}
+.gam-tbl{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
+.gam-tbl th{text-align:left;font-weight:500;color:var(--muted);font-size:var(--fs-12);padding:0 8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.gam-tbl td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.gam-tbl tr.off td{color:var(--muted);background:var(--card-2)}
+.gam-ck{width:52px;text-align:center}
+.gam-ck input{width:16px;height:16px;margin:0}
+.gam-n{min-width:160px}
+.gam-day{display:flex;align-items:center;gap:10px;padding:2px 0}
+.gam-dl{min-width:76px;font-size:var(--fs-12);color:var(--gray-30)}
+.gam-cat{min-width:150px;color:var(--muted);font-size:var(--fs-12)}
+.gam-in{display:inline-flex;align-items:center;gap:6px}
+.gam-in i{font-style:normal;font-size:var(--fs-12);color:var(--gray-30)}
+.gam-p{width:96px;height:var(--btn-sm-h);border:1px solid var(--line);border-radius:var(--r-6);background:var(--white);font:var(--fs-13) var(--sans);padding:0 8px;text-align:right}
