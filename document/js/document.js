@@ -3810,7 +3810,7 @@
   // ---------- 고객 견적 요청 ↔ 단체 예약 연결 (2026-12-19 · 서버 qrMatch · qrLink · qrNo · qrUnlink · docs/화면/견적-요청-단체예약-연결.md) ----------
   //  ① 방문일 · 담당자 이름 · 전화번호가 모두 같으면 서버가 저절로 연결 ② 방문일만 같고 이름 · 전화 · 단체명 가운데 하나라도 같으면 「확인 필요」 → 확인 창에서 사람이 골라 연결
   //  ③ 연결하면 = 이 요청으로 견적서 · 거래명세서를 낼 때 쓸 수신 · 담당자 · 전화 · 메일 (기본 = 고객님이 작성한 값 · 다른 칸은 확인 창에서 고침) — 단체 예약 내용은 절대 바꾸지 않음
-  var qrMap = null, qrBusy = false;   // 요청 id → {link, cands} (서버가 api 78 보다 예전이면 null 그대로 — 줄에 아무것도 안 보임)
+  var qrMap = null, qrBusy = false;   // 요청 id → {link, cands} (서버가 api 79 보다 예전이면 null 그대로 — 줄에 아무것도 안 보임)
   var GRP_URL = new URL("../group.html", location.href).href;
   function qrOf(r){ return qrMap && qrMap[r.id] || null; }
   function qrWhen(s){ var d = new Date(s); if(!s || isNaN(d)) return ""; var p = function(n){ return String(n).padStart(2, "0"); }; return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes()); }
@@ -3828,11 +3828,12 @@
     if(chk.length) return '<span class="rq-link"><span class="rq-tag chk">확인 필요 ' + chk.length + '건</span><span class="rq-lt"></span><button type="button" class="btn small primary" data-qrck="' + esc(r.id) + '">확인</button></span>';
     return '<span class="rq-link"><span class="rq-tag">연결 없음</span><span class="rq-lt"></span>' + (day ? '<button type="button" class="btn small" data-qrck="' + esc(r.id) + '" data-qrall="1">같은 날 예약 ' + day + '건</button>' : '') + '</span>';
   }
+  var qrAgain = false;   // 받는 중에 다시 부르면 끝난 뒤 한 번 더 (새로 들어온 요청이 빠지지 않게)
   function loadQr(){
-    if(qrBusy) return; qrBusy = true;
+    if(qrBusy){ qrAgain = true; return; } qrBusy = true;
     return SY.call({ action:"qrMatch" }).then(function(j){
       qrMap = {}; (j.items || []).forEach(function(x){ qrMap[x.qid] = x; }); renderReqList();
-    }).catch(function(e){ if(window.console) console.warn("qrMatch", e); }).then(function(){ qrBusy = false; });
+    }).catch(function(e){ if(window.console) console.warn("qrMatch", e); }).then(function(){ qrBusy = false; if(qrAgain){ qrAgain = false; return loadQr(); } });
   }
   //  확인 창 (요청 ↔ 후보 예약 나란히 · 다른 칸 강조 · 「연결하면」 = 고객 값 우선)
   var qrWin = null, qrCur = null;   // qrCur = {r, list, i, all}
