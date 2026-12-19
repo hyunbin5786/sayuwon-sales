@@ -5236,6 +5236,7 @@ function renderMy(){ paintMySet();
   const ahead = mine.filter(o=>!o.r.date || o.r.date>=today);
   const tbdAll = ahead.filter(o=>o.x.tbd);
   const open = [...mine, ...myStaffRecs(me)].filter(o=>o.tasks.length && taskRecActive(o.r)).map(o=>({...o, left:o.tasks})).sort((a,b)=>a.left[0].due.localeCompare(b.left[0].due));   // + 내가 담당자인 준비 과업
+  if(MY_AS && myAsOn()){ myAsPaint(open, today); return; }   // 그 사람의 과업 조정(첫 화면 「개인업무」 창 · 2026-12-19 다시 짬): 구분 탭 · 입력 칸 없이 지남 · 오늘 / 앞으로 · 마감 없음 두 칸
   const booked = o => isBooked(stageOfRec(o.r));   // 방문 예정은 가예약 · 예약확정만 (예약상담 · 예약취소는 뺌)
   const shown = (past ? mine : ahead).filter(booked).slice().sort((a,b)=>(a.r.date||'9999').localeCompare(b.r.date||'9999'));
   $('#mySum').textContent = `담당 단체 예약 ${mine.length}건 · 방문 예정 ${ahead.length}건 · 미정 ${tbdAll.length}건 · 남은 과업 단체 ${open.reduce((s,o)=>s+o.left.length,0)}개 · 개인 ${myPersonalOpen().reduce((s,o)=>s+o.left.length,0)}개`;
@@ -5318,6 +5319,28 @@ function renderMy(){ paintMySet();
     + `<div class="my-col fx"><div class="my-fix">${colSel(2, v2)}${h2}</div><div class="my-scroll">${l2}</div></div><div class="my-col fx"><div class="my-fix">${colSel(3, v3)}${h3}</div><div class="my-scroll">${l3}</div></div></div>`;
   document.querySelectorAll('#myBody .my-scroll').forEach((x,i)=>{ if(keep[i]) x.scrollTop=keep[i]; });
 }
+//  그 사람의 과업 한눈에 (2026-12-19 · 관리자 · 팀장이 첫 화면 「개인업무」 창에서 봄): 과업 줄은 나의 할일과 같은 것(js/mytask.js tkHTML · 같은 저장)
+//   왼쪽 = 지남(빨강) · 오늘(노랑) / 오른쪽 = 앞으로 · 마감 없음 · 오늘 완료 — 끌어서 순서 바꾸기는 그 사람 것이라 없음
+let myAsCat='';   // 고른 구분 ('' = 전체 · 2026-12-19 운영팀 「2열 위에 구분만 보게」)
+const myAsCatOf = T => T.kind==='g' ? CAT_G : T.kind==='p' ? CAT_P : (T.d && etcCatOf(T.d)) || CAT_N;
+function myAsPaint(open, today){
+  const A=[]; open.forEach(o=>o.left.forEach(t=>A.push(tkFromG(o.r, t))));
+  myPersonalOpen().forEach(o=>o.left.forEach(t=>A.push(tkFromP(o.r, t))));
+  etcMine().filter(o=>o.d.repeat!=='later').forEach(o=>{ const p=opsPending(o.d, today), day = p.includes(today) ? today : (p[0] || etcNext(o.d, today)); if(day) A.push(tkFromE({...o, day}, day, {before:p.filter(d=>d!==day && d<today)})); });
+  const AL = etcMine().filter(o=>o.d.repeat==='later').map(o=>tkFromE(o, today));
+  const cats=catOrder(); if(myAsCat && !cats.includes(myAsCat)) myAsCat='';
+  const inCat = T => !myAsCat || myAsCatOf(T)===myAsCat, L=A.filter(inCat);
+  const srt = a => a.sort(tkOrder), late=srt(L.filter(T=>T.due && T.due<today)), now=srt(L.filter(T=>T.due===today)), next=srt(L.filter(T=>!T.due || T.due>today)), later=srt(AL.filter(inCat));
+  const nOf = c => [...A, ...AL].filter(T=>!c || myAsCatOf(T)===c).length;
+  const seg = `<div class="mya-bar"><span class="seg my-tabs mya-seg" role="group" aria-label="구분">${['', ...cats].map(c=>`<button type="button" data-myascat="${esc(c)}" class="${c===myAsCat?'on':''}" aria-pressed="${c===myAsCat}">${esc(c ? catLabel(c) : '전체')}<span class="mya-sn">${nOf(c)}</span></button>`).join('')}</span></div>`;
+  const sec = (cls, name, list, empty) => `<section class="mya-sec ${cls}"><h3 class="mya-h"><span class="mya-tag">${name}</span><b class="mya-n">${list.length}</b></h3>${list.length ? tkListHTML(list) : empty ? `<p class="hint">${empty}</p>` : ''}</section>`;
+  $('#myTitle').textContent='나의 할일 · '+MY_AS; $('#mySum').textContent='';
+  const keep=[...document.querySelectorAll('#myBody .my-scroll')].map(x=>x.scrollTop);
+  $('#myBody').innerHTML = `<div class="mya-wrap">${seg}<div class="my-cols two mya"><div class="my-col fx"><div class="my-scroll">${sec('late', '지남', late, '지난 과업이 없습니다.')}${sec('today', '오늘', now, '오늘 마감인 과업이 없습니다.')}</div></div>`
+    + `<div class="my-col fx"><div class="my-scroll">${sec('next', '앞으로', next, '앞으로 할 과업이 없습니다.')}${later.length ? sec('later', '마감 없음', later) : ''}${myAsCat ? '' : doneTodayHTML()}</div></div></div></div>`;
+  document.querySelectorAll('#myBody .my-scroll').forEach((x,i)=>{ if(keep[i]) x.scrollTop=keep[i]; });
+}
+document.addEventListener('click', e=>{ const b=e.target.closest?.('[data-myascat]'); if(!b) return; myAsCat=b.dataset.myascat; document.querySelectorAll('#myBody .my-scroll').forEach(x=>x.scrollTop=0); renderMy(); });
 document.addEventListener('change', e=>{ const n=e.target.dataset && e.target.dataset.mycol; if(!n) return; try{ localStorage.setItem('sy_my_col'+n, e.target.value); }catch(_){} renderMy(); });
 // 「오늘 마감」 줄 수와 같은 숫자 (2026-11-27): 단체 과업 + 개인고객 과업 + 직접 넣은 업무(업무마다 한 번 — 반복 업무의 안 한 지난 날은 따로 세지 않음 · myDueList 와 같은 기준)
 //  예전엔 헤더 숫자가 직접 넣은 업무를 빼고 세어, 나의 할일 「오늘 마감 n개」와 달랐음

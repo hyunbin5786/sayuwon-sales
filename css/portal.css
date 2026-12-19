@@ -595,12 +595,14 @@ main:has(> #memberView:not([hidden])){max-width:1760px}
 /* 「공통 업무」 옆 「개인업무」 단추 · 창 (2026-12-18 · js/portal/06-team-work.js): 팀장 · 관리자만 단추가 보임 · 흰 단추(주된 단추 아님) · 높이는 「관리」와 같음 */
 .cm-btn.pw-btn{background:var(--white);color:var(--pine)}
 .dcol-h .pw-btn + .cm-btn{margin-left:0}
-.pw-set{--set-w:1080px;--set-h:760px}
+.pw-set{--set-w:1480px;--set-h:860px}   /* 2026-12-19 넓힘 — 그 사람 과업 칸이 나의 할일처럼 한 줄에 */
 .pw-set .sy-setnav > [data-setgo]{display:flex;align-items:center;gap:6px}
 .pw-nbs{margin-left:auto;display:inline-flex;gap:3px}
 .pw-nb{min-width:22px;text-align:center;font-size:var(--fs-11-5);font-weight:700;color:var(--muted);background:var(--card-2);border-radius:var(--r-pill);padding:0 6px}
 .pw-set .pw-nb.late{color:var(--white);background:var(--red)}
 .pw-set .pw-nb.today{color:var(--yellow-31);background:var(--yellow-82)}   /* 오늘 마감 = 노랑 (2026-12-19) */
+.pw-tbl tbody tr.pw-row{cursor:pointer}   /* 표의 줄을 누르면 그 사람의 할일 (2026-12-19) */
+.pw-tbl tbody tr.pw-row:hover > *{background:var(--pine-soft)}
 .pw-tdy{display:inline-block;min-width:20px;padding:0 6px;border-radius:var(--r-pill);background:var(--yellow-82);color:var(--yellow-31);font-weight:700}
 .pw-set .pw-fwrap{display:none;flex:1;min-width:0;min-height:0}
 .pw-set .pw-person .pw-fwrap{display:flex}
