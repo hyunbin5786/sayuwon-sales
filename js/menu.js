@@ -152,7 +152,8 @@ window.syMyPop = (function(){
     return segs.length ? `<details class="sm-g" data-acc="${g.k}"${(MQ.matches || (g.k in st ? st[g.k] : false))?' open':''}><summary>${esc(g.t)}</summary>${segs.map(s=>(s.sub ? `<div class="sm-sub">${esc(s.sub)}</div>` : '') + s.its.map(itemHTML).join('')).join('')}</details>` : ''; };
   // 맨 위 「나의 할일」(로그인한 사람만 · 설정에 따라) = 헤더의 「나의 할일」 버튼과 같은 것을 엶 (같은 자료라 체크는 PC 와 그대로 이어짐 · 휴대폰 헤더에서는 그 버튼을 숨기므로 여기에 둠)
   //  맨 아래: 로그아웃(PC · 휴대폰 모두 · 헤더의 로그아웃 버튼은 css 로 숨김 · 2026-11-26) / 로그인 안 했으면 「로그인」(누르면 첫 화면 = 로그인 화면 · 첫 화면에서는 넣지 않음)
-  const navHTML = () => ``   /* 맨 위 「메뉴」 글자 · × 버튼은 없앰 (2026-11-26 · 헤더의 메뉴 버튼에 이미 「메뉴」라 적혀 있고 그 버튼을 다시 누르면 접힘 · 바깥을 누르거나 Esc 로도 닫힘) */
+  const navHTML = () => (logged && typeof SY_MGR!=='undefined' && SY_MGR.on() ? `<div class="sm-m sm-pw"><button type="button" class="sm-my sm-pwb" data-smpw>개인 업무 보기</button></div>` : '')   /* 맨 위 「개인 업무 보기」(팀장 · 관리자만 · 2026-12-19 · 첫 화면 「개인업무」 창) */
+    + ``   /* 맨 위 「메뉴」 글자 · × 버튼은 없앰 (2026-11-26 · 헤더의 메뉴 버튼에 이미 「메뉴」라 적혀 있고 그 버튼을 다시 누르면 접힘 · 바깥을 누르거나 Esc 로도 닫힘) */
     + ((logged || guestOk('my')) && shown('my') ? `<div class="sm-m"><button type="button" class="sm-my" data-smmy>나의 할일</button></div>` : '')
     + G.map(groupHTML).join('')
     + (logged ? `<button type="button" class="sm-out" data-smout>로그아웃</button>` : `<p class="sm-note">로그인하면 모든 메뉴가 보입니다.</p>` + (isHomePg ? '' : `<a class="sm-in" href="${base}index.html">로그인</a>`));
@@ -387,6 +388,7 @@ const im=e.target.closest('.man-body img'); if(im){ const z=document.createEleme
     const s=document.createElement('script'); s.src=base+'js/dailyguard.js?v='+VER; document.body.appendChild(s); }   // 예약 현황 공유 · 네이버 이관 마감 팝업 — 어느 화면을 열어 두어도 (2026-12-04 · js/dailyguard.js tick)
   if(isHomePg && logged && !location.hash && !matchMedia('(max-width:700px)').matches) open(true);   // 휴대폰에서는 펼쳐 두지 않음 — 첫 화면에 캘린더만 (2026-11-26)
   wrap.addEventListener('click', e=>{ if(!logged && e.target.closest('[data-smmy],[data-smcfg]')){ e.preventDefault(); location.href=base+'index.html'; return; }   // 로그인 안 한 사람 → 첫 화면(로그인)
+    if(e.target.closest('[data-smpw]')){ open(false); if(typeof window.syPwOpen==='function') window.syPwOpen(); else location.href=base+'index.html#pw'; return; }   // 개인 업무 보기 (2026-12-19)
     if(e.target.closest('[data-smmy]')){ open(false); const b=hd.querySelector('[data-mypop], #myOpenBtn, .smenu-my'); if(b) b.click(); else if(typeof window.openMyPop==='function') window.openMyPop(); return; }
     if(e.target.closest('[data-smout]')){   // 로그아웃 (첫 화면 js/portal.js 의 로그아웃과 같은 일 · 첫 화면이면 그 버튼을 그대로 누름)
       const lb=document.getElementById('logoutBtn'); if(lb){ lb.click(); return; }

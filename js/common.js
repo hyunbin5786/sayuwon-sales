@@ -604,13 +604,14 @@ const SY_TEAM = (function(){
   const setAdmin = (h, name, on) => { h.admins=(h.admins && typeof h.admins==='object' && !Array.isArray(h.admins)) ? h.admins : {};
     if(on) h.admins[name]=1; else delete h.admins[name]; if(!Object.keys(h.admins).length) delete h.admins; return h; };
   const admin = () => known() && !!C.adm;
+  const lead = () => known() && !!C.lead;   // 내가 어느 팀의 팀장인가 (이 브라우저에 기억 · 2026-12-19)
   const menuCfg = () => SY.readJSON('sy_menu_cfg', {}) || {};
   //  그 메뉴를 볼 수 있는 팀 [{id, name}] (빈 배열 = 모두) — 지운 팀은 뺌
   const need = key => { const c=menuCfg()[key], T=(c && Array.isArray(c.t)) ? c.t.filter(okId) : []; if(!T.length) return [];
     const all=(C && Array.isArray(C.teams)) ? C.teams : null; return all ? T.map(id=>all.find(t=>t.id===id)).filter(Boolean) : T.map(id=>({id, name:''})); };
   //  볼 수 있나 — 내 팀을 아직 모르면 보임(메뉴가 잘못 빠지지 않게 · 알게 되면 다시 그림)
   const ok = key => { if(EXEMPT[key] || !SY.user() || admin()) return true; const T=need(key); if(!T.length || !known()) return true; return T.some(t=>C.ids.includes(t.id)); };
-  const fromHist = h => { const u=SY.user(); if(!u) return; const n={name:u.name, ids:of(h, u.name), teams:list(h).map(t=>({id:t.id, name:t.name}))}; if(isAdmin(h, u.acct||u.name)) n.adm=1;   // 내 팀 = 그 사람의 팀 · 관리자인가 = 로그인한 계정(관리자 계정으로 들어와 본인을 확인한 사람도 권한은 관리자 · 2026-12-15)
+  const fromHist = h => { const u=SY.user(); if(!u) return; const n={name:u.name, ids:of(h, u.name), teams:list(h).map(t=>({id:t.id, name:t.name}))}; if(isAdmin(h, u.acct||u.name)) n.adm=1; if(isLead(h, u.name)) n.lead=1;   /* 팀장인가도 기억 — 어느 화면에서나 개인업무 보기 단추를 팀장 · 관리자에게만 (2026-12-19) */   // 내 팀 = 그 사람의 팀 · 관리자인가 = 로그인한 계정(관리자 계정으로 들어와 본인을 확인한 사람도 권한은 관리자 · 2026-12-15)
     if(JSON.stringify(n)===JSON.stringify(C)) return; C=n; SY.writeJSON(KEY, n); document.dispatchEvent(new Event('sy-teams')); };
   let TH=null;   // 팀 자료(teamdb 의 수정 기록 칸) — 담당 후보를 팀으로 좁힐 때(pool)
   const fromItems = items => { if(!Array.isArray(items)) return; const it=items.find(x=>x && x.id===ID && !x.deleted); let h=null; try{ h=JSON.parse((it && it.history)||'null'); }catch(_){}
@@ -655,7 +656,7 @@ const SY_TEAM = (function(){
   const nomyPaint = () => { try{ document.documentElement.classList.toggle('sy-nomy', noMy()); }catch(_){} };
   nomyPaint(); document.addEventListener('sy-teams', nomyPaint); document.addEventListener('sy-teamdata', nomyPaint);
   window.addEventListener('storage', e=>{ if(!e.key || e.key===KEY || e.key==='sy_user' || e.key==='sy_admins') nomyPaint(); });
-  return Object.freeze({ID, EXEMPT, list, of, set, isLead, setLead, isAdmin, setAdmin, admin, noMy, pageKey, need, ok, known, check, pool, mine, take:fromItems});   // take([teamdb 줄]) = 이 창에서 방금 저장한 팀 자료로 내 팀을 바로 맞춤
+  return Object.freeze({ID, EXEMPT, list, of, set, isLead, setLead, isAdmin, setAdmin, admin, lead, noMy, pageKey, need, ok, known, check, pool, mine, take:fromItems});   // take([teamdb 줄]) = 이 창에서 방금 저장한 팀 자료로 내 팀을 바로 맞춤
 })();
 
 // ===== 남의 과업 조정 (2026-12-19 운영팀 「관리자가 각 개인으로 로그인하지 않아도 그 사람의 과업을 모두 조정 · 지정된 사람을 바꿀 수도」) =====
@@ -664,6 +665,7 @@ const SY_TEAM = (function(){
 //  h = 팀 자료(teamdb 의 수정 기록 칸) · 쓰는 곳: 첫 화면 「개인업무」 창(js/portal/06-team-work.js) · 그 사람의 나의 할일(group.html?my=1&as=이름 · js/group/02-state-form.js savedOwner)
 //  화면에서 가리는 방식이다(다른 화면처럼 서버는 로그인만 확인 — 공통 업무 배정 · 고객 요청 사안 담당처럼 남의 과업을 만드는 길이 이미 여럿이라 서버에서 막지 않음)
 const SY_MGR = Object.freeze({
+  on: () => !!SY.user() && (SY_TEAM.admin() || SY_TEAM.lead()),   // 개인업무(팀원 과업) 단추를 보일까 — 관리자 · 팀장 (2026-12-19 · 첫 화면 「개인업무」 · ☰ 메뉴 맨 위 「개인 업무 보기」)
   teams: h => { const me=(SY.user()||{}).name||''; if(!me || !h) return []; const T=SY_TEAM.list(h);
     if(SY_TEAM.admin()) return [...T.map(t=>({id:t.id, name:t.name})), {id:'', name:'팀 없음'}];
     if(!SY_TEAM.isLead(h, me)) return [];
