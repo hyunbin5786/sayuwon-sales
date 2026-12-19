@@ -1,0 +1,21 @@
+/* 고객 사전 답사 신청 (visit.html · 2026-12-19) — 단체예약 신청서 모양(css/apply.css)을 그대로 쓰고, 한 줄짜리 화면에 맞춘 것만 · 색 · 크기는 css/tokens.css 이름만 */
+.vs-main{max-width:640px}
+.vs-wrap[hidden]{display:none!important}
+#vsForm{display:flex;flex-direction:column;gap:14px;min-width:0}
+.vs-info{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0;font-size:var(--fs-14)}
+.vs-info dt{color:var(--muted)}
+.vs-info dd{margin:0;font-weight:500;min-width:0}
+.vs-grid{grid-template-columns:1fr 1fr}
+.vs-send{width:100%}
+@media (min-width:900px){
+  .vs-main{max-width:640px;padding:22px 24px 60px}
+  .vs-grid{grid-template-columns:1fr 1fr}
+  .ap-done{margin:24px auto 0}
+}
+@media (max-width:899px){
+  .vs-main{padding-bottom:40px}
+}
+@media (max-width:700px){
+  .vs-main{padding:14px 12px 40px}
+  .vs-grid{grid-template-columns:1fr}
+}

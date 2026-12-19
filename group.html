@@ -63,7 +63,7 @@
     <div class="row-btns ask-btns"><button type="button" class="btn" id="askNo">취소</button><button type="button" class="btn primary" id="askYes">삭제</button></div>
   </section>
 </div>
-<!-- 사전답사 정보: 성명 · 연락처(기본 = 담당자) · 일자 · 인원 · 시간 → 추후 과업 「사전답사 전산 예약」 -->
+<!-- 사전답사 정보: 성명 · 연락처(기본 = 담당자) · 일자 · 인원 · 시간 → 추후 과업 「사전답사 전산에 등록하기」 · 문서 허브 ④ 체크 · 문서 창 「사전답사」의 「답사 정보 고치기」로 엶 (2026-12-19) -->
 <div class="modal" id="tourModal" hidden>
   <section class="panel consult tour-box" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
     <h2 id="tourTitle">사전답사</h2><button type="button" class="win-x" id="tourClose" title="닫기 (Esc)" aria-label="닫기">×</button>
@@ -90,7 +90,7 @@
 <div class="modal" id="gdModal" hidden>
   <section class="panel consult ga-win gd-win" role="dialog" aria-modal="true" aria-labelledby="gdTitle" tabindex="-1">
     <h2 id="gdTitle">문서</h2><button type="button" class="win-x" id="gdClose" title="닫기 (Esc)" aria-label="닫기">×</button>
-    <div class="sy-seg gd-seg" role="group" aria-label="문서 고르기"><button type="button" data-gdk="apply" aria-pressed="false">단체예약 신청서</button><button type="button" data-gdk="guide" aria-pressed="false">단체예약 안내서</button><button type="button" data-gdk="pledge" aria-pressed="false">단체예약 서약서</button></div>
+    <div class="sy-seg gd-seg" role="group" aria-label="문서 고르기"><button type="button" data-gdk="apply" aria-pressed="false">단체예약 신청서</button><button type="button" data-gdk="guide" aria-pressed="false">단체예약 안내서</button><button type="button" data-gdk="pledge" aria-pressed="false">단체예약 서약서</button><button type="button" data-gdk="visit" aria-pressed="false">사전답사</button></div>
     <div class="gd-head"><span class="gd-st" id="gdSt"></span><span class="gd-sp"></span><span class="gd-url" id="gdUrl"></span><button type="button" class="btn primary" id="gdCopy">고객 링크 복사</button><span id="gdGo"></span></div>
     <div id="gdBox"></div>
   </section>
@@ -304,9 +304,8 @@
       <span class="seg" id="stageSeg"><button type="button" data-s="예약상담">예약상담</button><button type="button" data-s="가예약">가예약</button><button type="button" data-s="예약확정">예약확정</button><button type="button" data-s="예약취소">예약취소</button></span></span>
       <label class="tbd-date" id="w_tbdDate" title="방문일 전주 목요일 (이미 지났으면 방문일 전날)">미정 항목 답변일 <span class="dbox"><input class="dtxt" id="tbdTxt" readonly placeholder="날짜 고르기"><input type="date" class="dpick" id="f_tbdDate" data-k="tbdDate" tabindex="-1" aria-hidden="true"></span></label>
     </div>
-    <div class="stage-bar">   <!-- 회색 줄: 사전답사 · 견적서 · 거래명세서 · 텍스트 복사 · 비고멘트 … 저장은 맨 오른쪽 (2026-11-18) -->
+    <div class="stage-bar">   <!-- 회색 줄: 견적서 · 거래명세서 (사전답사는 2026-12-19 문서 허브 맨 뒤로) · 텍스트 복사 · 비고멘트 … 저장은 맨 오른쪽 (2026-11-18) -->
       <div class="act-bar">
-      <span class="doc-pair"><label class="doc-ck" title="체크 = 사전답사 있음 (추후 과업 '사전답사 전산 예약'이 생깁니다) · 풀면 답사 정보를 지움"><input type="checkbox" id="ckTour"></label><button class="btn" id="tourBtn" title="사전답사 정보 (성명 · 연락처 · 일자 · 인원 · 시간)">사전답사</button></span>
       <span class="doc-pair"><label class="doc-ck" title="체크하면 추후 과업에 '견적서 발급'이 생깁니다"><input type="checkbox" id="ckQuote" data-want="wantQuote"></label><button class="btn" id="quoteBtn" title="견적서 발급">견적서</button></span>
       <span class="doc-pair"><label class="doc-ck" title="체크하면 추후 과업에 '거래명세서 발급'이 생깁니다"><input type="checkbox" id="ckStmt" data-want="wantStmt"></label><button class="btn" id="stmtBtn" title="거래명세서 발급">거래명세서</button></span>
       <button class="btn" id="copyTextBtn" title="내용 텍스트 복사 (카카오톡 보고용)">텍스트 복사</button>
@@ -338,12 +337,13 @@
     <div class="row-btns" style="margin-top:8px;align-items:center"><label class="read-done"><input type="checkbox" id="readDone"> 고객님께 말씀드림</label><button class="btn" id="readRegen" title="고친 내용을 버리고 예약 내용으로 다시 만들기">다시 만들기</button><button class="btn" id="copyReadBtn">확인 문구 복사</button></div>
     </div>
   </section>
-  <!-- 문서 허브 (2열 · 예약 메모 위 · 2026-12-19 · js/group/21-doc-hub.js): 단체예약 신청서 · 안내서 · 서약서 — 누르면 그 고객 링크 복사 · 제목 줄 ↗ = 문서 창 (낸 내용 · 서명 보기) -->
+  <!-- 문서 허브 (2열 · 예약 메모 위 · 2026-12-19 · js/group/21-doc-hub.js): 단체예약 신청서 · 안내서 · 서약서 · 사전답사(맨 뒤 · 2026-12-19 · 체크 = 사전답사 있음) — 누르면 그 고객 링크 복사 · 제목 줄 ↗ = 문서 창 (낸 내용 · 서명 보기) -->
   <section class="panel gd-hub lock-ok" id="gdHub">
     <h2 class="sy-ttl"><span>문서 허브</span><button type="button" class="sy-help" id="gdHelp" aria-label="문서 허브 설명">?</button><span class="gd-sp"></span><span id="gdView"></span></h2>
     <div class="gd-btns">
       <span class="doc-pair gd-pair"><label class="doc-ck" title="체크하면 추후 과업에 '단체예약 신청서 보내기'가 생깁니다"><input type="checkbox" id="ckGApply" data-want="wantApply" aria-label="단체예약 신청서 보내기 과업"></label><button type="button" class="btn gd-doc" data-gd="apply">단체예약 신청서</button></span>
       <span class="doc-pair gd-pair"><label class="doc-ck" title="체크하면 추후 과업에 '단체예약 안내서 · 서약서 보내기'가 생깁니다"><input type="checkbox" id="ckGDoc" data-want="wantGdoc" aria-label="단체예약 안내서 · 서약서 보내기 과업"></label><span class="gd-two"><button type="button" class="btn gd-doc" data-gd="guide">단체예약 안내서</button><button type="button" class="btn gd-doc" data-gd="pledge">단체예약 서약서</button></span></span>
+      <span class="doc-pair gd-pair"><label class="doc-ck" title="체크 = 사전답사 있음 (답사 정보를 넣으면 추후 과업 '사전답사 전산에 등록하기'가 생깁니다) · 풀면 답사 정보를 지움"><input type="checkbox" id="ckTour" aria-label="사전답사 있음"></label><button type="button" class="btn gd-doc" data-gd="visit">사전답사</button></span>
     </div>
   </section>
   <!-- 예약 메모 (2열 · 통화 중 확인 아래, 따로 된 칸) -->

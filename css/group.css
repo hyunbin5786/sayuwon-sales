@@ -695,11 +695,14 @@ html.book-guest #bookBody tr{cursor:default}
 .ga-src{color:var(--muted);font-size:var(--fs-12)}
 .ga-memo{white-space:pre-wrap;font-size:var(--fs-13);margin:0}
 .ga-none{color:var(--muted);font-size:var(--fs-13);margin:0}
+.gd-sub{font:600 var(--fs-13) var(--sans);margin:14px 0 6px;color:var(--gray-30)}   /* 문서 창 「사전답사」: 예약의 사전답사 정보 (2026-12-19) */
+.gd-tour{margin:0 0 10px;padding-left:18px;font-size:var(--fs-13)}
+.gd-tour + .row-btns,.ga-none + .row-btns{margin-top:10px}
 .ga-tw{overflow-x:auto}
 /* 문서 허브 (2026-12-19 · 2열 예약 메모 위 · js/group/21-doc-hub.js) — 세 문서 단추는 같은 모양 · 낸 문서는 옅은 초록 */
 .gd-hub h2{margin-bottom:8px}
 .gd-hub h2 .gd-sp{flex:1}
-.gd-btns{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) minmax(0,1fr);row-gap:6px}   /* 한 줄: ☐ 신청서 · ☐ 안내서 | 서약서 — 세 단추가 같은 너비로 칸을 꽉 채움 (2026-12-19 밤) */
+.gd-btns{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) minmax(0,1fr) auto minmax(0,1fr);row-gap:6px}   /* 한 줄: ☐ 신청서 · ☐ 안내서 | 서약서 · ☐ 사전답사 — 네 단추가 같은 너비로 칸을 꽉 채움 (2026-12-19 밤 · 사전답사는 같은 날 맨 뒤에) */
 .gd-pair,.gd-two{display:contents}
 .gd-pair + .gd-pair .doc-ck{margin-left:6px}
 .gd-btns .doc-ck{height:auto;min-height:30px}
@@ -721,7 +724,7 @@ html.book-guest #bookBody tr{cursor:default}
 .gd-head .gd-st.on{color:var(--pine);font-weight:600}
 .gd-sig{display:flex;align-items:center;justify-content:center;min-height:120px;padding:10px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--white)}
 .gd-sig img{max-width:100%;max-height:220px}
-@media (max-width:700px){ .gd-btns{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr)} .gd-pair > .gd-doc{grid-column:span 2} .gd-pair + .gd-pair .doc-ck{margin-left:0} }   /* 휴대폰: 신청서 한 줄 · 안내서 | 서약서 한 줄 (폭 꽉) */
+@media (max-width:700px){ .gd-btns{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr)} .gd-pair > .gd-doc{grid-column:span 2} .gd-pair + .gd-pair .doc-ck{margin-left:0} }   /* 휴대폰: 신청서 한 줄 · 안내서 | 서약서 한 줄 · 사전답사 한 줄 (폭 꽉) */
 #noteModal .note-out{width:100%;box-sizing:border-box;min-height:180px;font:var(--fs-13)/1.55 var(--sans);padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-6);resize:vertical;margin:6px 0}
 /* 특별할인 옆 「편집」 (할인을 넣은 줄에만) */
 .it-extra .spwrap{display:inline-flex;gap:4px;align-items:center}
