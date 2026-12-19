@@ -1,3 +1,5 @@
+// !! 자동으로 합친 파일 — 직접 고치지 마세요. 소스는 js/naver/*.js, 고친 뒤 tools/build.ps1 실행 (어느 조각에 무엇이 있는지: docs/코드-지도.md 3절) !!
+// ▣ js/naver/01-base.js — 네이버 이관(naver.html)의 바탕: 작은 도구($ · esc · toast · 전화 · 금액) · 처음으로(리셋) · 확인 상자 · 단계 넘기기 · 작업 날짜(평일 / 주말) · 「네이버 예약 없음」 · 상품 → 분류(오전권 · 오후권)
 // ===== 네이버 예약 → 사유원 전산 이관 (naver.html · 2026-11-19) — 원래 따로 있던 사이트를 옮겨 온 것이라 작은 도구($ · esc · toast)를 이 파일 안에 따로 둠. 엑셀 비밀번호 풀기 · 취소 조합 · 공휴일 · 기본 가격은 js/naverxl.js(예약 현황 공유와 같이 씀 · naver.html 이 이 파일보다 먼저 읽음) =====
 /* ---------- 공통 ---------- */
 const $ = id => document.getElementById(id);
@@ -162,6 +164,7 @@ const slotShort = (slot, all = []) => {
 };
 const slotDay = slot => /주말|공휴/.test(slot) ? 'weekend' : /평일/.test(slot) ? 'weekday' : null;
 
+// ▣ js/naver/02-step1-text.js — 1단계 네이버 텍스트 정리: 붙여 넣은 글 읽기(표 · 자유 글 · 예약 관리 화면 복사 — parseNaver) · 인원 정렬 · 고칠 수 있는 표 · 결과 그리기(render1)
 /* ---------- 1단계: 네이버 텍스트 파싱 ---------- */
 const NAME_LABEL = /(?:예약자명?|예매자|이름|성함|성명)\s*[:：]?\s*([가-힣]{2,5}|[A-Za-z][A-Za-z ]{1,20})/;
 const VISITOR_LABEL = /(?:방문자|실\s*방문자|이용자|실\s*이용자)\s*(?:명|이름|정보|성함)?\s*[:：]?\s*([가-힣]{2,5})/;
@@ -347,6 +350,7 @@ $('btnParse').onclick = () => {
 };
 $('sep1').onchange = $('hdr1').onchange = () => $('res1').style.display !== 'none' && render1();
 
+// ▣ js/naver/03-step2-excel.js — 2단계 환불 확인: 엑셀 넣기(암호 풀기 — js/naverxl.js) · 열 찾기(detectCols) · 날짜 · 관람권 가격 · 취소 조합 · 엑셀 줄 → 명단 · 1단계 명단을 엑셀로 점검
 /* ---------- 2단계: 환불 확인 ---------- */
 let sheetRows = null; // 2차원 배열
 const drop2 = $('drop2');
@@ -644,6 +648,7 @@ $('text2final').onclick = () => {
   toast(body2.length ? '엑셀의 환불을 반영했습니다 · 최종 인원을 확인해 주세요' : '네이버 엑셀을 넣어 환불을 확인해 주세요 (엑셀이 없으면 표를 직접 고침)');
 };
 
+// ▣ js/naver/04-final.js — 최종 인원: 1단계 명단 + 환불 결과 합치기(computeFinal) · 최종 표 그리기 · 내려받기 글
 /* ---------- 최종 인원 (1단계 명단 + 환불 결과) ---------- */
 function computeFinal(){
   const src = state.rows;
@@ -760,6 +765,7 @@ function renderFinal(){
   $('out3').value = toLines([['분류','예매자','전화번호','성인수','학생수','실방문자']].concat(view.map(({ r }) => [r.slot, r.name, r.phone, r.adult, r.student, r.note])), ',');
 }
 
+// ▣ js/naver/05-bulk-review.js — 3단계 일괄등록(분류 · 인원이 같은 예약끼리 한 칸 · 복사 횟수) · 4단계 최종검토(누락 확인 체크)
 /* ---------- 3단계: 일괄등록 (분류·인원이 같은 예약끼리 한 칸) ---------- */
 // 칸마다 복사 버튼을 누른 횟수 (분류|성인|학생 기준이라 탭을 다시 열어도 유지)
 const copyCount = key => {
@@ -862,6 +868,7 @@ $('onlyTodo5').onchange = renderReview;
 
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => b.dataset.go === '4' ? goStep3() : (go(b.dataset.go), window.scrollTo(0, 0)));
 
+// ▣ js/naver/06-cap-save-tips.js — 관람권별 최대 인원(오전권 · 오후권) · 3단계로 갈 때 초과 점검 · 저장하기(칸 확정) · 단추 설명 말풍선
 /* ---------- 관람권별 최대 인원 (기본 오전권·오후권 각 50명, 바꾸면 이 컴퓨터의 기본값이 됨) ---------- */
 const CAP_KEY = 'sayuwon.capacity', DEFAULT_CAP = { am: 50, pm: 50 };
 let capacity = (() => { try { const c = JSON.parse(localStorage.getItem(CAP_KEY)); if (c?.am > 0 && c?.pm > 0) return c; } catch {} return { ...DEFAULT_CAP }; })();
