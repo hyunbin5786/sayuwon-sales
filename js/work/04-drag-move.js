@@ -79,22 +79,23 @@
       + `<label class="wk-ck${cands.length ? '' : ' off'}"${cands.length ? '' : ` title="${many ? '여러 명은 맞바꿀 수 없습니다' : '그 칸에 맞바꿀 사람이 없습니다'}"`}><input type="radio" name="mvk" value="trade" id="mvTrade"${cands.length ? '' : ' disabled'}><span>맞바꾸기</span></label>`
       + (canAdd ? `<label class="wk-ck"><input type="radio" name="mvk" value="add" id="mvAdd"${copy ? ' checked' : ''}><span>여기에도 넣기</span></label>` : '');
     $('#mvWho').innerHTML = cands.map(s=>`<option value="${esc(s)}">${esc(show(s))}</option>`).join(''); $('#mvWhoL').hidden=true;
-    $('#mvWhyBox').hidden=!(W && W.fixed);   // 사유는 확정 뒤에만 (2026-12-05 운영팀 「확정 전에 고칠 때에는 사유 입력을 없애줘 · 처음 근무표 짤 때에는 사유를 넣을 필요가 없으니까」 · 2026-12-01 「드롭다운으로 사유 · 입력창으로 상세 사유 · 드롭다운은 필수」는 확정 뒤 그대로)
+    $('#mvWhyBox').hidden=!mvNeed();   // 사유는 확정 뒤에만 (2026-12-05 운영팀 「확정 전에 고칠 때에는 사유 입력을 없애줘 · 처음 근무표 짤 때에는 사유를 넣을 필요가 없으니까」 · 2026-12-01 「드롭다운으로 사유 · 입력창으로 상세 사유 · 드롭다운은 필수」는 확정 뒤 그대로)
     $('#mvWhy').innerHTML=`<option value="">고르기</option>`+reasons().map(r=>`<option>${esc(r)}</option>`).join(''); $('#mvEtc').value='';
     mvTrade(); showErr('#mvErr', ''); openM('#mvModal'); }
   //  맞바꿀 사람이 정해지면 그 사람이 어디로 가는지 글로
   const mvIsTrade = () => !!($('#mvTrade') && $('#mvTrade').checked);
+  const mvNeed = () => !!mv && needWhy(mv.many ? mv.many.map(f=>f.s) : [mv.from.s, mvIsTrade() ? $('#mvWho').value : '']);   // 사유가 필요한가(고치는 사람의 팀이 확정 · 2026-12-19)
   const mvIsAdd = () => !!($('#mvAdd') && $('#mvAdd').checked);
   function mvTrade(){ if(!mv) return; const tr=mvIsTrade(), add=mvIsAdd(), b=$('#mvWho').value;
     $('#mvWhat').textContent = mv.many ? manyWhat(mv.many, mv.to, add) : mvWhat(mv.from, mv.to, add);
-    $('#mvWhoL').hidden=!tr; $('#mvOk').textContent = tr ? '맞바꾸기' : add ? '넣기' : '옮기기';
+    $('#mvWhoL').hidden=!tr; $('#mvWhyBox').hidden=!mvNeed(); $('#mvOk').textContent = tr ? '맞바꾸기' : add ? '넣기' : '옮기기';
     $('#mvTr').textContent = tr && b ? `${show(b)} · ${spot(mv.to.day, mv.to.pos)} → ${spot(mv.from.day, mv.from.pos, mv.to.day)}` : ''; }
   $('#mvModal').addEventListener('change', e=>{ if(e.target.name==='mvk' || e.target.id==='mvWho') mvTrade();
     if(e.target.id==='mvWhy'){ showErr('#mvErr', ''); if(isEtc(e.target.value)) $('#mvEtc').focus(); } });
   $('#mvOk').onclick = () => { const M0=mv; if(!M0) return; const tr=mvIsTrade(), b=$('#mvWho').value, M={...M0, copy:M0.canAdd && mvIsAdd()};
     if(tr && !b){ showErr('#mvErr', '맞바꿀 사람을 골라 주세요.'); return; }
     let reason='';
-    if(W && W.fixed){ const r=$('#mvWhy').value, t=$('#mvEtc').value.trim();
+    if(mvNeed()){ const r=$('#mvWhy').value, t=$('#mvEtc').value.trim();
       if(!r){ showErr('#mvErr', '사유를 골라 주세요.'); return; }
       if(isEtc(r) && !t){ showErr('#mvErr', '사유를 적어 주세요.'); $('#mvEtc').focus(); return; }
       reason = t ? `${r.replace(/\s*\(.*\)\s*$/,'')}: ${t}` : r; }   // 「사유: 상세」
@@ -181,7 +182,7 @@
     if(!tCh){ render(); toast('저장했습니다'); return; }
     edit(h=>{ const X=Object.values((h.cells||{})[c.day]||{}).flat().filter(y=>y && y.s===c.s); if(!X.length) return false;
         X.forEach(x=>{ if(i) x.in=i; else delete x.in; if(o) x.out=o; else delete x.out; if(mkIn(x)) delete x.m; }); },
-      `${show(c.s)} · ${md(c.day)} 출퇴근 ${i||'기본'} ~ ${o||'기본'}`); };
+      `${show(c.s)} · ${md(c.day)} 출퇴근 ${i||'기본'} ~ ${o||'기본'}`, {who:[c.s]}); };
 
   // ---------- 날 이름 · 휴일 ----------
   let dayCur='', dayBase='';

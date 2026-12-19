@@ -359,13 +359,13 @@ header .att-hbtn.done:hover{background:var(--green-86)}
   //  근무표 그날 칸에서 나를 빼기(off) · 넣기(on) — 줄마다 수정 기록 · 확정 뒤면 사유
   async function schedSet(d, on){ const at=new Date().toISOString(), dow=new Date(d+'T00:00').getDay();
     if(!on){ for(const {it, W} of schedOf(d)){ const P=posIn(W, d); P.forEach(p=>{ W.cells[d][p]=(W.cells[d][p]||[]).filter(x=>!(x && x.s===ME)); });
-        W.log=[...(W.log||[]), {at, by:ME, what:`${ME} · ${dlab(d)} ${posNm(P[0])} → 휴무 (근태 창에서)`, ...(W.fixed ? {reason:'근태 창에서 본인이 바꿈'} : {}), mv:{s:ME, fd:d, fp:P[0], td:d, tp:''}}].slice(-300);
+        W.log=[...(W.log||[]), {at, by:ME, what:`${ME} · ${dlab(d)} ${posNm(P[0])} → 휴무 (근태 창에서)`, ...((W.fixed || Object.keys(W.fixedT||{}).length) ? {reason:'근태 창에서 본인이 바꿈'} : {}), mv:{s:ME, fd:d, fp:P[0], td:d, tp:''}}].slice(-300);
         await putItem({...it, history:JSON.stringify(W)}); } return ''; }
     const R=wRows(d).filter(r=>(r.W.staff||[]).includes(ME)); if(!R.length) return '이달 근무표에 들어 있지 않아 근무로 넣을 수 없습니다. 근무일정표에서 넣어 주세요.';
     const {it, W}=R[0], r=(W.rules||{})[ME]||{}, wm=hist('workmem'), home=(r.by && r.by[dow]) || r.pos || (wm && wm.by && wm.by[ME] && wm.by[ME].pos) || '';
     if(!home) return '기본 구분이 없어 근무로 넣을 수 없습니다. 멤버관리에서 기본 구분을 정해 주세요.';
     W.cells=W.cells||{}; W.cells[d]=W.cells[d]||{}; const L=W.cells[d][home]=W.cells[d][home]||[]; if(!L.some(x=>x && x.s===ME)) L.push({s:ME});
-    W.log=[...(W.log||[]), {at, by:ME, what:`${ME} · ${dlab(d)} 휴무 → ${posNm(home)} (근태 창에서)`, ...(W.fixed ? {reason:'근태 창에서 본인이 바꿈'} : {}), mv:{s:ME, fd:d, fp:'', td:d, tp:home}}].slice(-300);
+    W.log=[...(W.log||[]), {at, by:ME, what:`${ME} · ${dlab(d)} 휴무 → ${posNm(home)} (근태 창에서)`, ...((W.fixed || Object.keys(W.fixedT||{}).length) ? {reason:'근태 창에서 본인이 바꿈'} : {}), mv:{s:ME, fd:d, fp:'', td:d, tp:home}}].slice(-300);
     await putItem({...it, history:JSON.stringify(W)}); return ''; }
   q('#attLvGo').onclick=async()=>{ const b=q('#attLvGo'), d=cur.d, [k, memo, t1, t2]=JSON.parse(lvSnap()), e=m=>{ q('#attLvErr').textContent=m||''; };
     if(k==='출장' && t1 && t2 && (!lvCur || lvCur.d1===lvCur.d2) && tm(t2)<=tm(t1)){ e('출장 끝 시각은 시작 시각보다 늦어야 합니다.'); return; }
