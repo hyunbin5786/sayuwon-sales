@@ -686,3 +686,22 @@ textarea.sy-folded{-webkit-mask-image:linear-gradient(to bottom, var(--black) ca
 .sy-foldbtn svg{width:16px;height:16px;flex:none}
 .sy-foldbtn:hover{color:var(--pine)}
 .sy-foldbtn:focus-visible{outline:2px solid var(--pine);outline-offset:1px;border-radius:var(--r-6)}
+/* 신청서 · 요청서 품목 표 (설정 창 안 · 보이기 체크 · 품목 · 고객에게 보일 이름 · 가격) — 단체 「예약 신청서 관리」(js/group/20-apply-mgr.js) · 견적서 「요청서 관리」(document/js/reqmgr.js) 가 같이 씀 · 2026-12-19 group.css 에서 옮김 · 창 크기는 각 화면 CSS */
+.gam-tbl{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
+.gam-tbl th{text-align:left;font-weight:500;color:var(--muted);font-size:var(--fs-12);padding:0 8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.gam-tbl td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.gam-tbl tr.off td{color:var(--muted);background:var(--card-2)}
+.gam-ck{width:52px;text-align:center}
+.gam-tbl .gam-gr{width:28px;padding-left:0;padding-right:0;text-align:center}
+.gam-ck input{width:16px;height:16px;margin:0}
+.gam-n{min-width:160px}
+.gam-nm{width:34%}
+.gam-nmi{width:100%;min-width:0;height:var(--btn-sm-h);border:1px solid var(--line);border-radius:var(--r-6);background:var(--white);font:var(--fs-13) var(--sans);color:var(--ink);padding:0 8px}
+.gam-nmi::placeholder{color:var(--muted)}
+.gam-day{display:flex;align-items:center;gap:10px;padding:2px 0}
+.gam-dl{min-width:76px;font-size:var(--fs-12);color:var(--gray-30)}
+.gam-cat{white-space:nowrap}
+@media (max-width:700px){ .gam-n{min-width:0} .gam-ck{width:36px} .gam-day{flex-wrap:wrap;gap:0 8px} .gam-dl{min-width:0} .gam-cat{white-space:normal}
+  /* 휴대폰: 한 줄 = 손잡이 · 체크 · 품목 이름 / 그 아래 고객 이름 칸 · 가격 (2026-12-18) */
+  .gam-tbl thead{display:none} .gam-tbl tr{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;border-bottom:1px solid var(--line)} .gam-tbl td{border-bottom:0;padding:4px 6px;width:auto} .gam-tbl tr > td:nth-child(n+3){grid-column:2}
+  .gam-tbl tbody[data-ord] tr{grid-template-columns:28px 36px minmax(0,1fr)} .gam-tbl tbody[data-ord] tr > td:nth-child(n+3){grid-column:auto} .gam-tbl tbody[data-ord] tr > td:nth-child(n+4){grid-column:3} .gam-nm{width:auto} }

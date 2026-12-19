@@ -546,3 +546,6 @@ html.reqhtml, html.reqhtml body{height:auto; min-height:100%; overflow:visible}
 .moderow.usesplit{align-items:stretch}
 .moderow.usesplit > .field{flex:1; min-width:0; display:flex; flex-direction:column}
 .moderow.usesplit .seg{flex:1}
+
+/* 견적서 머리줄 「요청서 관리」 창 크기 (document/js/reqmgr.js · 표 모양은 css/menu.css .gam-tbl · 2026-12-19) */
+#rqMgrWin .sy-setwin{--set-w:820px}

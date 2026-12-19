@@ -48,6 +48,7 @@
     if(b.ol) return list(b.ol, 'ol');
     if(b.img) return `<figure class="gd-fig"><img src="${esc(b.img)}" alt="${esc(b.alt||'')}"></figure>`;
     if(b.visit) return visitLink(b);
+    if(b.link && b.test && typeof SY_TEST_SITE!=='undefined' && SY_TEST_SITE) b=Object.assign({}, b, b.test);   // 테스트 사이트 · go-test = 테스트 쪽 주소 · QR (요청서 짧은 링크 · 2026-12-19)
     if(b.link) return `<div class="gd-link"><div><b>${esc(b.label||'')}</b><a href="${esc(b.link)}" target="_blank" rel="noopener">${esc(b.link)}</a></div>${b.qr ? `<img src="${esc(b.qr)}" alt="${esc(b.label||'')} QR 코드">` : ''}</div>`;
     if(b.table) return `<div class="gd-tw"><table class="gd-tbl"><thead><tr>${b.table[0].map(c=>`<th>${txt(c)}</th>`).join('')}</tr></thead><tbody>${b.table.slice(1).map(r=>`<tr>${r.map(c=>`<td>${txt(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
     return '';
