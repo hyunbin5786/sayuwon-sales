@@ -6893,6 +6893,7 @@ function gdPaint(){
     b.disabled=!id; b.classList.toggle('on', !!at);
     b.title = !id ? '예약을 저장하면 쓸 수 있습니다' : `${D[0]} · ${at ? D[2]+' '+gdWhen(at) : D[1]}`;
     const s=b.querySelector('[data-gdst]'); if(s) s.textContent = at ? `${D[2]} · ${gdShort(at)}` : D[1]; });
+  { const m=document.getElementById('gdApplyMsg'); if(m) m.disabled=!id; }
   { const v=document.getElementById('gdView'); if(v){ if(!v.firstChild) v.innerHTML=SY.openIcon('id="gdViewBtn"', {label:'문서 보기 (고객이 낸 신청서 · 서명)', sm:1}); const b=v.querySelector('button'); if(b) b.disabled=!id; } }   // 제목 줄 ↗ = 문서 창 (2026-12-19 밤 · 이름 단추는 링크 복사)
   if(!document.getElementById('gdModal').hidden && gdKind) gdFill(gdKind);
 }
@@ -6933,11 +6934,18 @@ function gdFill(k){
 async function gdCopyLink(k, b){ if(!editingId || !GD_DOCS[k]) return; if(b) b.disabled=true;
   try{ const t=await gdTok(); await SY.copy(gdUrl(k, t)); toast(`${GD_DOCS[k][0]} 링크를 복사했습니다.`); }
   catch(_){ toast('고객 링크를 만들지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); } finally{ if(b) b.disabled=false; } }
+//  「단체예약 신청서 링크」 단추 (2026-12-19 밤 운영팀 「누르면 추후과업에 있는 메모가 링크와 함께 복사」): 추후 과업 「단체예약 신청서 보내기」의 멘트 그대로
+//   과업이 있으면 그 과업 칸의 글(직접 고친 것 포함) · 없으면 같은 틀(메시지 관리에서 고친 틀 포함) · 열쇠가 없으면 만든 뒤
+async function gdCopyApplyMsg(b){ if(!editingId) return; if(b) b.disabled=true;
+  try{ await gdTok(); const t=tasks.find(x=>x.id==='gasend' && !x.removed), txt=t ? taskText(t) : taskAuto({id:'gasend'});
+    await SY.copy(txt); toast('단체예약 신청서 멘트를 링크와 함께 복사했습니다.'); }
+  catch(_){ toast('고객 링크를 만들지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); } finally{ if(b) b.disabled=!editingId; } }
 function gdOpen(k){ if(!editingId || !GD_DOCS[k]) return; gdKind=k; gdSigFor=''; gdFill(k); const m=document.getElementById('gdModal'); m.hidden=false; m.querySelector('[role=dialog]').focus(); }
 { const m=document.getElementById('gdModal'), close=()=>{ m.hidden=true; gdKind=''; };
   //  이름 단추 = 그 문서의 고객 링크를 바로 복사 (2026-12-19 밤 운영팀 「누르면 바로 예약 링크를」) · 제목 줄 ↗ = 문서 창(낸 신청서 · 서명 보기 · 창 안에서 세 문서를 고름)
   document.getElementById('gdHub').addEventListener('click', ev=>{
     const b=ev.target.closest('[data-gd]'); if(b && !b.disabled){ gdCopyLink(b.dataset.gd, b); return; }
+    const am=ev.target.closest('#gdApplyMsg'); if(am && !am.disabled){ gdCopyApplyMsg(am); return; }
     if(ev.target.closest('#gdViewBtn') && editingId){ const st=gdStateOf(editingId); gdOpen(['pledge','guide','apply'].find(k=>gdAt(st, k)) || 'apply'); } });
   m.addEventListener('click', ev=>{ const b=ev.target.closest('[data-gdk]'); if(b && b.dataset.gdk!==gdKind){ gdKind=b.dataset.gdk; gdSigFor=''; gdFill(gdKind); } });
   //  신청서가 먼저 (2026-12-19 밤 운영팀 「안내서 · 서약서 체크를 먼저 누르면 경고 · 눌러지지 않게 — 신청서를 받는 것이 가장 우선」): 신청서를 냈거나 신청서 체크가 있어야 안내서 · 서약서 체크가 됨 · 풀기는 늘 됨 · 링크 복사는 막지 않음
