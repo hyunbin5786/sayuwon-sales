@@ -894,8 +894,8 @@ const SY_AUTO = (function(){
   const LIST_OF = {'운영':'운영', '개인예약':'@personal', '단체예약':'@group'};
   const CM = '첫 화면 공통 업무 › 관리', CMGO = 'index.html#sy-open=cmMgrBtn', TC = '단체고객 응대 › 추후과업 메시지 관리', TCGO = 'group.html#sy-open=tcfgBtn', MYSET = '나의 할일 › 설정';
   //  단체 추후 과업의 끝나는 조건 · 다시 열림 (2026-12-17 · js/group/09-tasks.js 에서 조사) · 예약상담 · 예약취소 단계에서도 생기는 과업(G_ONLY)
-  const G_EA = {gcall:['세부 과업 둘(예약내용 확인 후 전화 · 안내서와 서약서 메일로 송부)을 모두 체크 · 직접 체크','없음 (신청서를 다시 내도 새로 생기지 않음)'], gerp:['전산 내역을 붙여 넣으면 (체크만으로는 안 끝남)','과업 체크를 풀면 (전산 등록 기록이 지워짐)'], wkcheck:['세부(미정 · 안 넣은 칸 · 현장 결제 확인)를 모두 체크 · 직접 체크','미정 · 안 넣은 칸이 새로 생기거나 현장 결제로 바뀌면'], erp:['전산 내역을 붙여 넣으면 (체크만으로는 안 끝남)','체크를 풀면'], erpcheck:['붙여 넣은 전산 내역의 총 금액 · 할인이 같으면 저절로','금액이 다시 달라지면'], erpfix:['예약 내용이 전산에 올린 때와 같아지면 · 체크','또 바뀌면 (마감 그날)'], erpkeep:['체크','전산 내역을 또 붙여 넣고 「예약 내용 그대로」를 또 고르면'], pplchk:['최근 전산 내역과 예약 내역이 같으면 저절로 · 체크','관람 인원이 또 바뀌면'], tour:['체크','없음'], mabang:['세부 넷 모두 체크 · 직접 체크','인원이 늘거나 줄면 (「마방측 보고」가 풀림 · 마감 그날) · 결제 미정 · 메뉴를 비우면'], coupon:['체크','매수 · 쿠폰 종류가 바뀌면 (마감 그날)'], progstaff:['담당 칸을 모두 채우면 저절로 (직접 체크 안 됨)','빈 담당 칸이 새로 생기면'], staffbrief:['담당자 줄(세부)을 모두 체크 · 직접 체크','새 담당자가 생기면 그 줄이 더해짐'], goodsprep:['체크','없음'], prep:['체크','담당을 바꾸면 새 사람에게 새로'], quote:['세부(생성 · 전송 · NAS) 모두 체크 · 출력하면 「생성」 저절로','없음'], stmt:['세부(생성 · 전송 · NAS) 모두 체크 · 출력하면 「생성」 저절로','없음'], tax:['체크','없음'], linksend:['「결제링크 전송」을 누르거나 체크','전송 기록을 지우면'], paycheck:['「입금 확인」 · 결제 확인 창 「입금 확인함」 · 체크','결제링크 전송을 풀면'], clergy:['세부(정보 요청 · 시트 기입) 모두 체크','없음'], memocheck:['안 읽은 메모가 없어지면 저절로 · 체크하면 모두 확인함','누가 또 고치면 (지운 뒤에도 · 마감 그날)'], remind:['체크 · 날짜를 지우거나 다른 단계로 되살리면 빠짐','리마인드 날짜를 새로 고르면 (마감 새 날짜)']};
-  const G_ONLY = ['tour', 'clergy', 'memocheck', 'remind'];
+  const G_EA = {gasend:['고객이 신청서를 내면 · 직접 체크','체크를 풀었다 다시 켜도 (끝난 과업은 그대로)'], gdsend:['고객이 서약서에 서명하면 · 직접 체크','체크를 풀었다 다시 켜도 (끝난 과업은 그대로)'], gcall:['세부 과업 둘(예약내용 확인 후 전화 · 안내서와 서약서 메일로 송부)을 모두 체크 · 직접 체크','없음 (신청서를 다시 내도 새로 생기지 않음)'], gerp:['전산 내역을 붙여 넣으면 (체크만으로는 안 끝남)','과업 체크를 풀면 (전산 등록 기록이 지워짐)'], wkcheck:['세부(미정 · 안 넣은 칸 · 현장 결제 확인)를 모두 체크 · 직접 체크','미정 · 안 넣은 칸이 새로 생기거나 현장 결제로 바뀌면'], erp:['전산 내역을 붙여 넣으면 (체크만으로는 안 끝남)','체크를 풀면'], erpcheck:['붙여 넣은 전산 내역의 총 금액 · 할인이 같으면 저절로','금액이 다시 달라지면'], erpfix:['예약 내용이 전산에 올린 때와 같아지면 · 체크','또 바뀌면 (마감 그날)'], erpkeep:['체크','전산 내역을 또 붙여 넣고 「예약 내용 그대로」를 또 고르면'], pplchk:['최근 전산 내역과 예약 내역이 같으면 저절로 · 체크','관람 인원이 또 바뀌면'], tour:['체크','없음'], mabang:['세부 넷 모두 체크 · 직접 체크','인원이 늘거나 줄면 (「마방측 보고」가 풀림 · 마감 그날) · 결제 미정 · 메뉴를 비우면'], coupon:['체크','매수 · 쿠폰 종류가 바뀌면 (마감 그날)'], progstaff:['담당 칸을 모두 채우면 저절로 (직접 체크 안 됨)','빈 담당 칸이 새로 생기면'], staffbrief:['담당자 줄(세부)을 모두 체크 · 직접 체크','새 담당자가 생기면 그 줄이 더해짐'], goodsprep:['체크','없음'], prep:['체크','담당을 바꾸면 새 사람에게 새로'], quote:['세부(생성 · 전송 · NAS) 모두 체크 · 출력하면 「생성」 저절로','없음'], stmt:['세부(생성 · 전송 · NAS) 모두 체크 · 출력하면 「생성」 저절로','없음'], tax:['체크','없음'], linksend:['「결제링크 전송」을 누르거나 체크','전송 기록을 지우면'], paycheck:['「입금 확인」 · 결제 확인 창 「입금 확인함」 · 체크','결제링크 전송을 풀면'], clergy:['세부(정보 요청 · 시트 기입) 모두 체크','없음'], memocheck:['안 읽은 메모가 없어지면 저절로 · 체크하면 모두 확인함','누가 또 고치면 (지운 뒤에도 · 마감 그날)'], remind:['체크 · 날짜를 지우거나 다른 단계로 되살리면 빠짐','리마인드 날짜를 새로 고르면 (마감 새 날짜)']};
+  const G_ONLY = ['tour', 'clergy', 'memocheck', 'remind', 'gasend', 'gdsend'];
   const L = [
     // ---------- 근태 ---------- (2026-12-09 운영팀 「퇴근찍기 없애기 · 알림과 관련된 것은 모두 삭제」: 퇴근 찍기 attout · 근무표 변경 attsch · 출근 찍기 attin · 퇴근 안 찍은 날 attmiss · 쉬는 날 출근 확인 attoff 다섯 줄을 뺌 · 2026-12-10 「휴가 근태 과업은 없애줘」: 휴가 · 근태 과업 lvt 도 뺌)
     //   2026-12-11 「근태」 구분을 없애며 하나 남았던 다음 달 근무표 만들기(work)도 뺌 — 공통 업무 · 근무일정표 알림 창 · 담당 한눈에 모두 이 목록을 읽어 함께 빠짐 · 이미 배정된 과업은 js/opslib.js opsTaskOff 가 가림
@@ -932,8 +932,8 @@ const SY_AUTO = (function(){
     {id:'cxtask', end:'체크 · 요청을 처리 완료하면 · 담당에서 빼면 빠짐', again:'담당을 바꾸면 새 사람에게 새로', cat:'운영', kind:'task', name:'예약 취소 요청 (담당자 과업)', where:'예약 취소 요청', when:'예약 취소 요청을 담당자를 골라 보내면 · 처리 완료하면 빠짐', due:'보낸 날', who:'고른 담당자', go:{label:'예약 취소 요청 › 알림', href:'cancel.html#sy-alerts'}, wf:{from:'예약 취소 요청', act:'담당자 골라 보냄', to:'task', row:'예약 취소 요청 · 이름', src:'예약 취소 요청'}},
     {id:'newmem', end:'멤버관리에서 사번을 넣으면 · 체크', again:'없음', cat:'운영', kind:'common', name:'사번 입력', where:'멤버관리', when:'이름만 넣어 만든 멤버(임시 사번)가 있으면 한 사람마다', due:'멤버를 만든 날', who:'모두 · 「관리」에서 담당을 정하면 그 사람 나의 할일', go:{label:CM, href:CMGO}, wf:{from:'담당 고르기', act:'＋ 새 멤버 (이름만)', to:'common', row:'사번 입력 · 이름'},
       cm:{title:'사번 입력', text:'멤버관리에서 사번을 넣기', when:'이름만 넣어 만든 멤버(단체 예약 담당 고르기 · 근무일정표 근무자 추가 등 · 임시 사번 NEW-…)가 있으면 한 사람마다 · 멤버관리에서 사번을 넣으면 빠짐', href:'index.html#members'}},
-    {id:'pressnew', end:'판단전 기사를 모두 등록 · 삭제로 정하면 · 체크(그날만)', again:'정하지 않은 기사가 남으면 다음 날 또', cat:'운영', kind:'common', name:'새 사유원 기사', where:'사유원 기사', when:'하루 한 번 뉴스 검색에서 새 「사유원」 기사를 찾으면', due:'찾은 날', who:'기자 리스트를 보는 팀', go:{label:CM, href:CMGO}, wf:{from:'뉴스 검색 (하루 한 번)', act:'새 「사유원」 기사를 찾음', to:'common', row:'새 사유원 기사 3건'},
-      cm:{title:'새 사유원 기사', text:'기사를 보고 등록 · 삭제 정하기', when:'서버가 하루 한 번 뉴스 검색에서 「사유원」 기사를 찾아 · 아직 정하지 않은 기사가 있으면 (생성일 = 마지막으로 찾은 날 · 누르면 사유원 기사 화면의 판단전 · 기사마다 「등록」(기자에게 달아 기자 리스트로) · 「삭제」를 모두 정하면 빠짐 · 홍보 기자 리스트를 볼 수 있는 팀에게만)', href:'press.html?news=1'}},
+    {id:'pressnew', end:'판단전 기사를 모두 등록 · 삭제로 정하면 · 체크(그날만)', again:'정하지 않은 기사가 남으면 다음 날 또 (지난번 담당이 아직 끝내지 않은 업무가 있으면 새로 만들지 않음)', cat:'운영', kind:'common', name:'새 사유원 기사', where:'사유원 기사', when:'하루 한 번 뉴스 검색에서 새 「사유원」 기사를 찾으면', due:'찾은 날', who:'기자 리스트를 보는 팀 · 지난번에 배정받은 사람(배정 · 담당을 바꾸면 그 사람으로)이 있으면 그 사람 나의 할일', go:{label:CM, href:CMGO}, wf:{from:'뉴스 검색 (하루 한 번)', act:'새 「사유원」 기사를 찾음', to:'common', row:'새 사유원 기사 3건'},
+      cm:{title:'새 사유원 기사', text:'기사를 보고 등록 · 삭제 정하기', when:'서버가 하루 한 번 뉴스 검색에서 「사유원」 기사를 찾아 · 아직 정하지 않은 기사가 있으면 (생성일 = 마지막으로 찾은 날 · 누르면 사유원 기사 화면의 판단전 · 기사마다 「등록」(기자에게 달아 기자 리스트로) · 「삭제」를 모두 정하면 빠짐 · 홍보 기자 리스트를 볼 수 있는 팀에게만 · 공통 업무에서 배정하거나 그 업무의 담당을 바꾸면 그 사람이 이 알림의 담당이 되어 다음 기사부터 그 사람의 개인 업무로)', href:'press.html?news=1'}},
     {id:'ment', end:'유효기간을 새로 넣거나 비움 · 멘트 삭제 · 체크', again:'새 유효기간이 되면 다시', cat:'운영', kind:'common', name:'통화멘트 점검', where:'고객 응대 멘트', when:'멘트에 넣은 유효기간이 된 날부터 · 멘트마다', due:'유효기간', who:'모두 · 담당이 있으면 그 사람 나의 할일', go:{label:'고객 응대 멘트 › 알림', href:'ment.html#sy-alerts'}, wf:{from:'고객 응대 멘트', act:'유효기간이 됨', to:'common', row:'통화멘트 점검 · 제목'},
       cm:{title:'통화멘트 점검', text:'', when:'고객 응대 멘트에 넣은 유효기간이 된 날부터 · 멘트마다 (생성일 = 유효기간 · 누르면 그 멘트가 열림 · 멘트를 고쳐 유효기간을 새로 넣거나 비우면 · 멘트를 삭제하거나 · 체크해 없애면 빠짐 · 담당이 있으면 그 사람의 개인 업무로)', href:'ment.html', noText:1}},
     // 식음 메뉴 점검(id 'cafe' · 매월 1일)은 2026-12-12 에 없앰 — 운영팀 「매달마다 올려달라는 알림은 필요 없어」 · 이미 배정됐던 과업은 끝난 것으로 봄(js/opslib.js opsCmEnded)
@@ -953,6 +953,8 @@ const SY_AUTO = (function(){
     //  id = 'g:' + 과업 id (js/group/09-tasks.js AUTO_TASKS) · 이름 · 조건 · 마감 · 담당 · 켜기 · 끄기는 추후과업 메시지 관리(js/taskcfg.js)에서 고침 — 여기 글은 처음 규칙
     //  「설정 열기」 = 메시지 관리를 열고 그 과업 항목으로 (#sy-open=tcfgBtn@b:과업id) · 직원이 더한 과업은 모아보기를 열 때 그 설정 줄에서 읽어 더함(extra)
     ...[['wkcheck','다음주 예약 점검','미정 항목 · 안 넣은 칸이 있거나 방문일이 있으면 (지난 방문일은 안 생김 · 미정 · 안 넣은 칸 · 현장 결제 인원 확인은 세부 과업)','방문 전주 목요일 (지났으면 전날 · 미정 답변일이 더 이르면 그날)','방문일 저장'],
+      ['gasend','단체예약 신청서 보내기','문서 허브의 단체예약 신청서 앞을 체크하면 (예약상담에서도 · 고객 링크가 든 멘트 복사 · 고객이 신청서를 내면 끝)','체크한 날','신청서 체크'],
+      ['gdsend','단체예약 안내서 · 서약서 보내기','문서 허브의 안내서 · 서약서 앞을 체크하면 (예약상담에서도 · 고객 링크 둘이 든 멘트 복사 · 고객이 서약서에 서명하면 끝)','체크한 날','안내서 · 서약서 체크'],
       ['gcall','전화 상담 진행','고객이 문서 허브의 단체예약 신청서를 내면 (예약 전용 링크 · 일반 신청서 모두 · 세부 과업: 예약내용 확인 후 전화 · 단체관람 안내서와 서약서 메일로 송부)','신청서가 들어온 날','신청서 제출'],   // 문서 허브 (2026-12-19 · js/group/21-doc-hub.js)
       ['gerp','전산예약하기','고객이 문서 허브의 서약서에 서명하면 (안내서를 읽었는지와 상관없음 · 문서 허브로 신청서 · 서약서가 들어온 예약은 서명 전에 「전산 예약」이 생기지 않음 · 전산 내역을 붙여 넣으면 끝)','서명한 날','서약서 서명'],
       ['erp','전산 예약','가예약 · 예약확정이면 (전산 내역을 붙여 넣으면 끝)','그날','예약확정'],
@@ -1152,7 +1154,24 @@ const SY_AUTO = (function(){
     const go = (doc, key) => setTimeout(()=>{ const g=doc.querySelector(`.sy-setnav [data-setgo="${CSS.escape(key)}"]`); if(g) g.click(); }, 300);
     const tick = () => { const b=find(); if(b && !b.disabled){ try{ history.replaceState(null, '', location.pathname+location.search); }catch(_){} setTimeout(()=>{ b.click(); if(h==='#sy-myset') go(b.ownerDocument, 'alert'); else if(sec) go(document, sec); }, 150); return; } if(Date.now()-t0<10000) setTimeout(tick, 300); };
     if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', ()=>setTimeout(tick, 400)); else setTimeout(tick, 400); })();
-  return Object.freeze({CATS, KIND, LIST:L, get, cat, shows, listOf, catOfList, ofTask, tag, listTag, tip, cmSys, wf, open, manual, manualRows, decorate, isOn, switchHTML, switchSnap, switchSave, headBtn});
+  // ---------- 지난번 담당을 다음에도 (2026-12-19 운영팀 「새 기사가 올라와도 이전에 배정된 사람에게 계속 · 공통 업무에 새로 올라가면 업무 분장이 어렵다」) ----------
+  //  FOLLOW 의 알림(지금은 새 사유원 기사 pressnew 하나)은 공통 업무에서 배정하거나 · 그 개인 업무의 담당을 바꾸면 그 사람을 그 알림의 담당(commondb rules[].owner — 공통 업무 「관리」의 「담당」과 같은 값)으로 적음
+  //  → 다음에 생기는 것은 공통 업무에 남지 않고 그 사람의 나의 할일로 저절로(js/commonmgr.js cmAuto) · 그 사람이 멤버에서 빠지면 다시 공통 업무
+  //  follow(알림 id, 이름들[, 비워도 됨]) → 바꾼 commondb 줄(item)을 돌려줌(부른 화면이 자기 목록에 넣음) · 같으면 null · 배정 되돌리기는 clear=1 로 예전 값을 다시 적음
+  const FOLLOW = ['pressnew'];
+  const follows = id => FOLLOW.includes(id);
+  async function follow(id, names, clear){ if(!follows(id)) return null; const to=(SY.names(names)||[]).join(', '); if(!to && !clear) return null;
+    const j=await SY.list(); const items=(SY.live && SY.live.apply) ? SY.live.apply(j.items||[]) : (j.items||[]);
+    const it=items.find(x=>x && x.id===CMROW && !x.deleted); let h={}; try{ h=JSON.parse((it && it.history)||'{}')||{}; }catch(_){}
+    const rules=Array.isArray(h.rules) ? h.rules.slice() : [], i=rules.findIndex(r=>r && r.id===id), was=i>=0 ? String(rules[i].owner||'') : '';
+    if(was===to) return null;
+    if(i>=0) rules[i]={...rules[i], owner:to}; else rules.push({id, owner:to});
+    const now=new Date().toISOString(), me=(SY.user()||{}).name||'', what=`${(byId[id]||{}).name||id} 담당 ${was||'없음'} → ${to||'없음'} (지난번 배정)`;
+    const next={...h, rules, log:[...(h.log||[]), {at:now, by:me, what}].slice(-200)};
+    const item={...(it||{}), id:CMROW, callType:(it && it.callType)||CMT, saved:(it && it.saved)||now, takenBy:(it && it.takenBy)||me, owner:'', summary:`공통 업무 알림 · ${what}`.slice(0,120), history:JSON.stringify(next)};
+    delete item.date; delete item.org;
+    await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item}); return item; }
+  return Object.freeze({CATS, KIND, LIST:L, get, cat, shows, listOf, catOfList, ofTask, tag, listTag, tip, cmSys, wf, open, manual, manualRows, decorate, isOn, switchHTML, switchSnap, switchSave, headBtn, follows, follow});
 })();
 // ▣ js/common/07-alert.js — 과업 알림 시각 · 알림 창 SY_ALERT (시각 목록 · 알림 창 열기 · 한 시각에 한 번)
 const SY_ALERT = (function(){

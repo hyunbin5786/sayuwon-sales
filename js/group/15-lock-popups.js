@@ -152,8 +152,8 @@ document.addEventListener('click', async e=>{
 //  다른 PC(창)에서 고치는 중(editLockBy)이면 과업도 막음 (같은 예약을 두 곳에서 고치지 않게) · 예약 메모는 막지 않음 (2026-12-09 — 메모는 한 건씩 따로 · 위 noteLockTake)
 const LOCK_EDIT_SEL = 'input, select, textarea, button, label, [contenteditable="true"], [data-idel], [data-tmv], .sy-drag';
 const myLockTask = el => { const li=el.closest && el.closest('#taskList .task'); if(!li) return false; const t=tasks.find(x=>x.id===li.dataset.id); return !!(t && SY.whoList(t).includes(savedOwner())); };
-const lockAllowed = el => !!el.closest('.lock-ok, [data-mbdb], [data-book], #copyTextBtn, #copyReadBtn, #noteRegenBtn, #noteModal, #gdHub, #gdModal, summary, [data-texp], [data-tcopy], #lockPop, #memoSave')
-  || el.closest('#memoBox, #noteList, .memo-att') || (!editLockBy && myLockTask(el));   // #noteList = 예약 메모 기록 (내가 적은 기록에만 고치기 · 지우기 버튼이 있음 · 2026-11-27)
+const lockAllowed = el => !el.closest('#gdHub .doc-ck') && (!!el.closest('.lock-ok, [data-mbdb], [data-book], #copyTextBtn, #copyReadBtn, #noteRegenBtn, #noteModal, #gdHub, #gdModal, summary, [data-texp], [data-tcopy], #lockPop, #memoSave')
+  || el.closest('#memoBox, #noteList, .memo-att') || (!editLockBy && myLockTask(el)));   // 문서 허브의 체크(보내기 과업)는 담당만   // #noteList = 예약 메모 기록 (내가 적은 기록에만 고치기 · 지우기 버튼이 있음 · 2026-11-27)
 const lockBlocked = t => !!(lockOwner || editLockBy) && t && t.closest && !!t.closest('.layout') && !!t.closest(LOCK_EDIT_SEL) && !lockAllowed(t);
 let lockNudgeT=0;
 document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest('#lockTag')) lockPopup(true); });

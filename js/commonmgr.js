@@ -46,6 +46,8 @@ async function cmPut(id, type, fn, what){
   await SY.call({action:'put', item}); SY.live.post({t:'put', item});
   const i=lastItems.findIndex(x=>x.id===id); if(i>=0) lastItems[i]=item; else lastItems.push(item);
 }
+// 지난번 담당을 다음에도 (2026-12-19 · js/common/06-auto.js SY_AUTO.follow — 새 사유원 기사): 공통 업무 설정 줄에 적고 이 화면의 목록에도 넣음 · 못 적어도 배정은 그대로
+async function cmFollow(id, names, clear){ try{ const it=await SY_AUTO.follow(id, names, clear); if(it){ const i=lastItems.findIndex(x=>x.id===it.id); if(i>=0) lastItems[i]=it; else lastItems.push(it); } }catch(_){} }
 const cmRefresh = () => { if(typeof dashData!=='undefined' && dashData){ dashData={...dashData, recs:dashRecs(lastItems)}; renderDash(); } };
 // 대시보드의 「완료」 (새 공통 업무만 · 그날 것)
 document.addEventListener('click', async e=>{ const b=e.target.closest && e.target.closest('[data-cmdone]'); if(!b) return; e.preventDefault(); e.stopPropagation();
@@ -110,8 +112,9 @@ document.addEventListener('click', async e=>{ const M=document.getElementById('c
     await SY.call({action:'put', item}); SY.live.post({t:'put', item});
     await cmPut(CM_ID, CM_TYPE, h=>{ h.done={...(h.done||{})}; h.done[P.id]={...(h.done[P.id]||{})}; P.keys.forEach(k=>{ h.done[P.id][k]={at, by:me, what:P.name, made:P.made, to, task}; }); return h; }, `배정 ${P.name} → ${to}`.slice(0,80));
     if(!lastItems.some(x=>x.id===task)) lastItems.push(item);
+    const fw=SY_AUTO.follows(P.id) ? String(cmRule(P.id).owner||'') : null; if(fw!==null) await cmFollow(P.id, P.to);   // 새 사유원 기사: 배정한 사람을 다음 기사의 담당으로 (2026-12-19 · SY_AUTO.follow)
     cmwClose(); cmRefresh(); if(P.id==='agyear') await cmAgOwner(P.keys, to, '').catch(()=>{}); if(P.id==='cancel') await cmCxOwner(P.keys, to).catch(()=>{});   // 협업 여행사 점검을 배정하면 그 사람이 그 여행사의 담당자 (2026-12-01)
-    cmToast(`${to} 님에게 배정했습니다`, ()=>cmUnassign({id:P.id, keys:P.keys, what:P.name, task, to})); }
+    cmToast(`${to} 님에게 배정했습니다`, async()=>{ await cmUnassign({id:P.id, keys:P.keys, what:P.name, task, to}); if(fw!==null) await cmFollow(P.id, SY.names(fw), 1); }); }
   catch(er){ ok.disabled=false; ok.textContent='배정'; err.textContent=er.code==='bad_key' ? SY.authFail() : '배정하지 못했습니다: '+(er.code||er.message); } });
 // 배정받은 사람이 그 업무를 이미 끝냈는지 (끝낸 것은 되돌리지 않음)
 function cmTaskDone(id){ const it=(lastItems||[]).find(x=>x.id===id && !x.deleted), j=it && opsParse(it), d=j && j.d; return !!(d && (d.done||{})[d.due||d.start||'']); }
@@ -195,7 +198,7 @@ async function dwPut(rid, fn){ const j=await SY.list(); lastItems=SY.live.apply(
   const item=fn(it); await SY.call({action:'put', item}); SY.live.post({t:'put', item});
   const i=lastItems.findIndex(x=>x.id===item.id); if(i>=0) lastItems[i]=item; else lastItems.push(item); cmRefresh(); }
 const dwHist = it => { try{ return JSON.parse(it.history||'{}')||{}; }catch(_){ return {}; } };
-async function dwSave(P){ const now=new Date().toISOString(), me=(SY.user()||{}).name||'', to=P.to.join(', '), from=P.from.join(', ')||'없음'; let undo=null;
+async function dwSave(P){ const now=new Date().toISOString(), me=(SY.user()||{}).name||'', to=P.to.join(', '), from=P.from.join(', ')||'없음'; let undo=null, fwId='';
   if(P.kind==='개인' && !(P.recown && P.to.length===1)){   // 그 줄 과업들의 과업 담당
     await dwPut(P.rid, it=>{ const h=dwHist(it), own=String(it.owner||it.takenBy||'').trim(), prev={}; let n=0;
       h.tasks=(Array.isArray(h.tasks)?h.tasks:[]).map(t=>{ if(!t || !(P.tids||[]).includes(t.id)) return t; n++; const L0=SY.whoList(t); prev[t.id]={L:L0, set:!!t.whoSet};
@@ -213,7 +216,9 @@ async function dwSave(P){ const now=new Date().toISOString(), me=(SY.user()||{})
   else {   // 개인 업무 담당들
     await dwPut(P.rid, it=>{ const o=opsParse(it); if(!o) throw new Error('업무를 읽지 못했습니다'); const d=o.d||{}, was=SY.ownersOf(d, it), d2=SY.setOwners({...d}, P.to);
       undo=()=>dwPut(P.rid, it2=>{ const o2=opsParse(it2)||{}, d3=SY.setOwners({...(o2.d||{})}, was); return {...it2, owner:was[0]||'', history:JSON.stringify({...o2, d:d3, log:[...(o2.log||[]), {at:new Date().toISOString(), by:me, what:`담당 변경 되돌림 (${was.join(', ')})`}].slice(-100)})}; });
-      return {...it, owner:P.to[0], history:JSON.stringify({...o, d:d2, log:[...(o.log||[]), {at:now, by:me, what:`담당 변경 (${was.join(', ')||'없음'} → ${to})`}].slice(-100)})}; }); }
+      if(d.cm && SY_AUTO.follows(d.cm.id)) fwId=d.cm.id;   // 새 사유원 기사: 바꾼 사람을 다음 기사의 담당으로 (2026-12-19)
+      return {...it, owner:P.to[0], history:JSON.stringify({...o, d:d2, log:[...(o.log||[]), {at:now, by:me, what:`담당 변경 (${was.join(', ')||'없음'} → ${to})`}].slice(-100)})}; });
+    if(fwId){ const fwWas=String(cmRule(fwId).owner||''), u0=undo; await cmFollow(fwId, P.to); undo=async()=>{ await u0(); await cmFollow(fwId, SY.names(fwWas), 1); }; } }
   return undo; }
 document.addEventListener('sy-who', e=>{ const ds=e.detail.ds; if(ds.dreown!=null) dwAsk(ds, e.detail.list); });
 document.addEventListener('keydown', e=>{ const M=document.getElementById('dwModal'); if(e.key==='Escape' && M && !M.hidden){ e.preventDefault(); dwClose(); } });

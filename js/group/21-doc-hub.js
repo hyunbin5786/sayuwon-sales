@@ -5,7 +5,7 @@
 //   ② 안내서: gdoc.html?d=guide&t=열쇠 → 「다 읽었습니다」(gdocRead) · ③ 서약서: gdoc.html?d=pledge&t=열쇠 → 서명(gdocSign)
 //  단계 · 과업: 서버가 단계를 올리고(① 가예약 · ③ 예약확정) 수정 기록에 「고객」으로 남김 → 이 화면의 과업 규칙(09-tasks.js syncAutoTasks)이 gdStateOf 로 「전화 상담 진행」 · 「전산예약하기」를 만듦
 var GD_DOCS = { apply:['단체예약 신청서','미제출','제출됨'], guide:['단체예약 안내서','미열람','열람 완료'], pledge:['단체예약 서약서','미서명','서명 완료'] };
-var gdIdx=null, gdIdxOf=null, gdIdxN=-1, gdKind='', gdSigFor='';   // var: 이 파일보다 앞 조각(과업 계산 · 예약 열기)이 먼저 부를 수 있어
+var gdIdx=null, gdIdxOf=null, gdIdxN=-1, gdKind='', gdSigFor='', GD_TOKS={}, gdTokBusy='';   // GD_TOKS = 방금 만든 열쇠(기록을 다시 받기 전에도 링크를 쓰게)   // var: 이 파일보다 앞 조각(과업 계산 · 예약 열기)이 먼저 부를 수 있어
 //  예약 id → 문서 상태 (기록 사본 cache 에서 한 번에 모음 · 사본이 바뀌면 다시)
 function gdIndex(){
   const c=(typeof cache!=='undefined' && cache) || [];
@@ -21,10 +21,10 @@ function gdIndex(){
 function gdStateOf(id){
   if(!id) return null;
   const I=gdIndex(), L=(I.docs.get(id)||[]).slice().sort((a,b)=>String(a.r.saved||'').localeCompare(String(b.r.saved||'')) || String(a.r.id).localeCompare(String(b.r.id))), ap=I.apps.get(id);
-  if(!L.length && !ap) return null;
+  if(!L.length && !ap) return GD_TOKS[id] ? { tok:GD_TOKS[id], apply:'', applyN:0, applyAny:'', guide:'', pledge:'', pledgeName:'' } : null;
   const at = k => L.map(x=>(x.h[k]||{}).at||'').filter(Boolean).sort(), first = k => at(k)[0]||'', last = k => at(k).pop()||'';
   const pl = L.map(x=>x.h.pledge).filter(p=>p && p.at).sort((a,b)=>String(a.at).localeCompare(String(b.at)))[0] || null;
-  return { tok: L.length ? String(L[0].r.id).slice(2) : '', apply:last('apply'), applyN:L.reduce((s,x)=>s+(+((x.h.apply||{}).n)||0), 0), applyAny:last('apply') || (ap ? String(ap.saved||'') : ''),
+  return { tok: L.length ? String(L[0].r.id).slice(2) : (GD_TOKS[id]||''), apply:last('apply'), applyN:L.reduce((s,x)=>s+(+((x.h.apply||{}).n)||0), 0), applyAny:last('apply') || (ap ? String(ap.saved||'') : ''),
     guide:first('guide'), pledge:pl ? pl.at : '', pledgeName:pl ? String(pl.name||'') : '' };
 }
 function gdWhen(s){ const x=new Date(s); return isNaN(x) ? '' : `${SY.dateDisp(SY.ymd(x))} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`; }
@@ -44,7 +44,8 @@ function gdPaint(){
 //  고객 링크 열쇠 (없으면 서버가 만듦 · gdocLink)
 async function gdTok(){
   const st=gdStateOf(editingId); if(st && st.tok) return st.tok;
-  const j=await SY.call({action:'gdocLink', gid:editingId});
+  const gid=editingId, j=await SY.call({action:'gdocLink', gid});
+  if(j && j.t) GD_TOKS[gid]=j.t;
   if(typeof pull==='function') pull();
   return j.t;
 }
@@ -77,10 +78,47 @@ function gdOpen(k){ if(!editingId || !GD_DOCS[k]) return; gdKind=k; gdSigFor='';
     try{ const t=await gdTok(); if(w) w.location.href=gdUrl(k, t, true); else window.open(gdUrl(k, t, true), '_blank'); }
     catch(_){ if(w) w.close(); toast('문서를 열지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); } });
   SY.help(document.getElementById('gdHelp'), ()=>`<p>문서마다 「고객 링크 복사」로 이 예약 전용 링크를 고객에게 보냅니다. 고객은 로그인 없이 열고, 낸 것은 이 예약에 바로 들어옵니다.</p>
-    <ul><li>단체예약 신청서를 내면 → 가예약 · 과업 「${SY.esc(AUTO_TASKS.gcall||'전화 상담 진행')}」</li><li>안내서는 「다 읽었습니다」를 누르면 열람 완료만 표시 (단계 · 과업은 그대로)</li>
+    <ul><li>체크하면 추후 과업 「${SY.esc(AUTO_TASKS.gasend)}」 · 「${SY.esc(AUTO_TASKS.gdsend)}」 (고객 링크가 든 멘트 복사)</li><li>단체예약 신청서를 내면 → 가예약 · 과업 「${SY.esc(AUTO_TASKS.gcall||'전화 상담 진행')}」</li><li>안내서는 「다 읽었습니다」를 누르면 열람 완료만 표시 (단계 · 과업은 그대로)</li>
     <li>서약서에 서명하면 → 예약확정 · 과업 「${SY.esc(AUTO_TASKS.gerp||'전산예약하기')}」 (안내서를 안 읽었어도)</li><li>단계는 올라가기만 합니다 (예약확정 · 예약취소는 그대로)</li></ul>`);
   SY.live.onRev(()=>setTimeout(gdPaint, 1500));   // 고객이 낸 것이 다른 컴퓨터 · 서버에서 들어오면 (기록을 다시 받은 뒤)
   gdPaint(); }
+// ===== 문서 허브 체크 → 보내기 과업의 멘트 (2026-12-19 저녁 운영팀 「신청서 앞에 체크 하나 · 안내서랑 서약서를 묶어서 체크 하나 · 멘트 복사」) =====
+//  체크 = rec.wantApply · rec.wantGdoc (견적서 · 거래명세서 체크와 같은 방식 · 09-tasks.js syncAutoTasks 「단체예약 신청서 보내기」 gasend · 「단체예약 안내서 · 서약서 보내기」 gdsend)
+//  멘트 틀은 추후과업 메시지 관리 「복사 멘트」에서 고칠 수 있음 (js/taskcfg.js TCFG_DEF_NOTE) · 링크 = 이 예약 전용 링크({신청서링크} · {안내서링크} · {서약서링크})
+const GASEND_MSG = `[사유원] 단체예약 신청서 송부
+안녕하세요, 사유원입니다.
+
+사유원 단체 방문을 계획해 주셔서 진심으로 감사드립니다.
+아래 링크에서 단체예약 신청서를 작성해 주시면, 예약 담당자가 내용을 꼼꼼히 확인한 뒤 전화로 연락드리겠습니다.
+(링크 : {신청서링크})
+
+작성하시다가 궁금하신 점이 생기시면 언제든 편하게 연락 주세요.
+감사합니다.`;
+const GDSEND_MSG = `[사유원] 단체예약 안내서 및 서약서 송부
+안녕하세요, 사유원입니다.
+
+단체예약을 신청해 주셔서 감사합니다.
+단체예약의 최종 등록을 위해 단체예약 안내서와 서약서를 보내드립니다.
+(안내서 링크 : {안내서링크})
+(서약서 링크 : {서약서링크})
+
+안내서를 통해 사유원 방문에 필요한 내용을 미리 살펴봐 주세요. 서약서에 서명해 주신 것이 확인되면 전산에 예약을 등록하고, 카카오톡으로 예약 티켓도 보내드리겠습니다.
+
+확인하시는 중에 궁금한 점이 생기시면 언제든 연락 주세요.
+감사합니다.`;
+//  이 예약의 고객 링크 (열쇠가 아직 없으면 안내 글 — 단체 화면이 열쇠를 만들면 링크로 바뀜)
+function gdLink(k){ const id=typeof editingId==='undefined' ? '' : editingId; if(!id) return '(예약을 저장하면 링크가 만들어집니다)';
+  const st=gdStateOf(id), t=(st && st.tok) || GD_TOKS[id]; return t ? gdUrl(k, t) : '(링크를 만드는 중입니다)'; }
+const gdFillLinks = s => String(s||'').split('{신청서링크}').join(gdLink('apply')).split('{안내서링크}').join(gdLink('guide')).split('{서약서링크}').join(gdLink('pledge'));
+function gdMsg(id){ return gdFillLinks(id==='gasend' ? GASEND_MSG : GDSEND_MSG); }
+//  열어 둔 예약에 안 끝난 보내기 과업이 있는데 열쇠가 없으면 만들어 두고 다시 그림 (renderTasks 끝에서)
+function gdTaskTok(){ const id=typeof editingId==='undefined' ? '' : editingId; if(!id || gdTokBusy===id) return;
+  if(!tasks.some(t=>(t.id==='gasend' || t.id==='gdsend') && !t.done && !t.removed)) return;
+  const st=gdStateOf(id); if((st && st.tok) || GD_TOKS[id]) return;
+  gdTokBusy=id; gdTok().then(()=>{ gdTokBusy=''; if(editingId===id) renderTasks(); }).catch(()=>{ gdTokBusy=''; }); }
+//  「멘트 복사」를 눌렀는데 열쇠가 아직 없으면: 만든 뒤 다시 누름 (true = 기다리는 중)
+function gdTokFirst(again){ const id=typeof editingId==='undefined' ? '' : editingId; if(!id) return false; const st=gdStateOf(id); if((st && st.tok) || GD_TOKS[id]) return false;
+  gdTok().then(()=>{ if(editingId===id){ renderTasks(); again(); } }).catch(()=>toast('고객 링크를 만들지 못했습니다. 잠시 뒤 다시 눌러 주세요.')); return true; }
 // 문서 허브 과업 규칙 (추후과업 메시지 관리 「전화 상담 진행」 · 「전산예약하기」를 열면 보임 · js/taskcfg.js) — 규칙을 바꾸면 이 글도 같이
 const GDOC_RULES = `■ 무엇
   단체예약 화면 2열 「문서 허브」의 세 문서(단체예약 신청서 · 안내서 · 서약서)를 고객이 내면 단계가 올라가고 과업이 생김
@@ -91,6 +129,13 @@ const GDOC_RULES = `■ 무엇
   과업 「전화 상담 진행」 — 세부 과업: 예약내용 확인 후 전화 · 단체관람 안내서와 서약서 메일로 송부
   마감 = 신청서가 들어온 날 · 담당 = 영업 담당 (메시지 관리에서 정하면 그 사람)
   다시 내도 과업은 하나 · 예약 칸은 비어 있는 것만 채움 (품목은 예약에 품목이 하나도 없을 때만) · 고객 기타 문의는 예약 메모에 한 줄
+
+■ 문서 허브의 체크 (보내기 과업)
+  단체예약 신청서 앞 체크 → 과업 「단체예약 신청서 보내기」 · 안내서 · 서약서 앞 체크 → 과업 「단체예약 안내서 · 서약서 보내기」 (예약상담에서도 생김)
+  과업에 고객에게 보낼 멘트 · 「멘트 복사」 — 링크는 이 예약 전용 링크 (그 링크로 낸 것은 이 예약에 들어옴) · 멘트 틀은 이 창의 「복사 멘트」에서 고침
+  마감 = 체크한 날 · 체크를 풀면 (손대지 않은) 과업은 빠짐
+  고객이 신청서를 내면 「신청서 보내기」 · 서약서에 서명하면 「안내서 · 서약서 보내기」는 저절로 완료
+  「안내서 · 서약서 보내기」를 끝내면 「전화 상담 진행」의 세부 과업 「단체관람 안내서와 서약서 메일로 송부」도 체크됨
 
 ■ 단체관람 안내서
   고객이 끝까지 읽고 「다 읽었습니다」를 누르면 문서 허브에 「열람 완료」와 일시만 보임 — 단계 · 과업은 바뀌지 않음

@@ -13,7 +13,8 @@ const TCFG_BASE_DOC = JSON.parse(JSON.stringify(DOC_SUBS));   // 원래 세부 �
 const TCFG_BASE_FOLLOW = new Set(FOLLOW_DUE);
 // 바꿔 넣는 말 (r = 예약, t = 과업)
 const TCFG_VARS = [
-  ['단체명', r=>r.org||''], ['담당자', r=>((typeof contactsOf==='function' ? contactsOf(r)[0] : null)||{}).name || String(r.contact||'').split(/\s*\/\s*/)[0].trim()], ['담당자연락처', r=>typeof contactLabel==='function' ? contactLabel(r) : ''], ['방문일', r=>r.date ? dateLabel(r.date) : '방문일 미정'],
+  ['단체명', r=>r.org||''], ['신청서링크', ()=>typeof gdLink==='function' ? gdLink('apply') : ''], ['안내서링크', ()=>typeof gdLink==='function' ? gdLink('guide') : ''], ['서약서링크', ()=>typeof gdLink==='function' ? gdLink('pledge') : ''],   // 문서 허브 예약 전용 링크 (2026-12-19)
+  ['담당자', r=>((typeof contactsOf==='function' ? contactsOf(r)[0] : null)||{}).name || String(r.contact||'').split(/\s*\/\s*/)[0].trim()], ['담당자연락처', r=>typeof contactLabel==='function' ? contactLabel(r) : ''], ['방문일', r=>r.date ? dateLabel(r.date) : '방문일 미정'],
   ['입장시간', r=>r.tin||''], ['인원', r=>r.people ? r.people+'명' : ''], ['영업담당', r=>r.owner||''], ['결제방식', r=>r.pay||''], ['미정항목', r=>r.tbd||''], ['답변일', r=>r.tbdDate ? mdLabel(r.tbdDate) : ''], ['입장문', r=>r.gate||''],
   ['마감', (r,t)=>t ? mdLabel(taskDue(t)) : ''], ['마감기준', (r,t)=>!r.date ? '방문일 미정' : t && t.dueSet ? '직접 정한 날' : t && t.id==='staffbrief' ? staffFriName(r.date) : tbdLimitName(r.date)],
   ['굿즈', r=>goodsText(r)||'없음'], ['빈담당', (r,t)=>((t&&t.missing)||[]).join(' · ')], ['바뀐내용', (r,t)=>(t && t.id==='pplchk' && typeof pplChanges==='function' ? pplChanges(t) : ((t&&t.changes)||[])).join(' · ')],
@@ -46,6 +47,8 @@ const TCFG_CONDS = [
   ['tour',   '사전 답사가 있으면', r=>!!r.tour],
   ['wantQuote','견적서 요청을 체크하면', r=>!!r.wantQuote],
   ['wantStmt', '거래명세서 요청을 체크하면', r=>!!r.wantStmt],
+  ['wantApply','문서 허브의 단체예약 신청서를 체크하면', r=>!!r.wantApply],   // 문서 허브 보내기 과업 (2026-12-19 저녁)
+  ['wantGdoc','문서 허브의 안내서 · 서약서를 체크하면', r=>!!r.wantGdoc],
   ['gApply','고객이 문서 허브의 단체예약 신청서를 내면 (가예약 · 예약확정 · 이 과업 전용)', (r,ctx)=>!!(ctx && ctx.orig && ctx.orig.has('gcall'))],   // 문서 허브 (2026-12-19 · js/group/21-doc-hub.js GDOC_RULES)
   ['gSign','고객이 문서 허브의 서약서에 서명하면 (가예약 · 예약확정 · 이 과업 전용)', (r,ctx)=>!!(ctx && ctx.orig && ctx.orig.has('gerp'))],
   ['erpChanged','전산 등록 뒤 예약 내용이 바뀌면', (r,ctx)=>!!(ctx && ctx.orig && ctx.orig.has('erpfix'))],
@@ -67,11 +70,11 @@ const TCFG_DEF_WHEN = { tour:[C_('tour')], clergy:[C_('clergy')], tbdcall:[C_('t
   prep:[C_('progGoods')],   // 단체 준비 (담당자마다 · 2026-11-24)
   memocheck:[C_('memoNew')],   // 예약 메모 확인 (2026-11-24)
   remind:[C_('cancelRemind')],   // 취소 리마인드 (2026-12-11)
-  gcall:[C_('gApply')], gerp:[C_('gSign')],   // 문서 허브 (2026-12-19)
+  gcall:[C_('gApply')], gerp:[C_('gSign')], gasend:[C_('wantApply')], gdsend:[C_('wantGdoc')],   // 문서 허브 (2026-12-19)
   quote:[C_('wantQuote')], stmt:[C_('wantStmt')], tax:[C_('pay','세금계산서')], linksend:[C_('pay','결제링크')], paycheck:[C_('pay','결제링크')], pplchk:[C_('pplChanged')], erpkeep:[C_('erpKeep')] };
 const TCFG_DEF_DUE = { tbdcall:{base:'tbdDate'}, onsitecall:{base:'prevThu'}, wkcheck:{base:'prevThu'}, paycheck:{base:'linkNext'}, staffbrief:{base:'prevFri'}, goodsprep:{base:'visit', n:1}, prep:{base:'visit', n:1}, remind:{base:'remindDate'} };
 const tcfgDefDue = id => TCFG_DEF_DUE[id] || {base:'made', n:0};
-const TCFG_DEF_NOTE = { clergy: typeof CLERGY_MSG==='string' ? CLERGY_MSG : '', erp:'{전산비고}', gerp:'{전산비고}', erpfix:'{전산비고}', tour:'{답사비고}', mabang:'{마방보고}\n담당자 {담당자연락처}', coupon:'{쿠폰보고}\n담당자 {담당자연락처}',   // 2026-12-14: 둘째 줄에 고객 쪽 담당자 「이름(전화번호)」 (없으면 그 줄이 안 나옴 · tcfgFill)
+const TCFG_DEF_NOTE = { clergy: typeof CLERGY_MSG==='string' ? CLERGY_MSG : '', gasend: typeof GASEND_MSG==='string' ? GASEND_MSG : '', gdsend: typeof GDSEND_MSG==='string' ? GDSEND_MSG : '', erp:'{전산비고}', gerp:'{전산비고}', erpfix:'{전산비고}', tour:'{답사비고}', mabang:'{마방보고}\n담당자 {담당자연락처}', coupon:'{쿠폰보고}\n담당자 {담당자연락처}',   // 2026-12-14: 둘째 줄에 고객 쪽 담당자 「이름(전화번호)」 (없으면 그 줄이 안 나옴 · tcfgFill)
  
   tax:'[세금계산서] {단체명}\n1. 금액\n- 사유원 : {사유원금액}원\n- 신라 : {신라금액}원\n2. 사업자 등록증 : 파일 첨부\n3. 이메일 : {이메일}\n4. 발행일 : {발행일}\n5. 실제 방문일 : {방문일점}\n감사합니다~' };
 // 과업 아래 안내 줄의 원래 틀 (과업 제목 아래에 자동으로 붙는 글). 지금 자동으로 붙는 것은 「전날 확인 변경 → 예약내역&전산 확인」의 바뀐 내용 하나
@@ -205,6 +208,8 @@ const tcfgWhoTxt = (id, c) => TCFG_WHO_FIXED[id] ? '프로그램 · 굿즈 담�
 const TCFG_AUTO = {
   erp: { short:'전산 내역을 붙여 넣으면', done:['과업을 체크하면 전산 내역 붙여넣기 창이 열리고, 전산 내역을 붙여 넣으면 완료 (전산 등록일이 기록됨)', '관리자 사이트에서 가져온 예약은 이미 전산에 있는 예약이라 처음부터 완료'],
     hand:'체크만으로는 끝나지 않음 — 전산 내역을 붙여 넣어야 함 (나의 할일 · 알림에서는 「열기」만)', back:'과업 체크를 풀면 전산 등록 기록이 지워지고 다시 열림' },
+  gasend: { short:'고객이 신청서를 내면', done:['고객이 문서 허브의 단체예약 신청서를 내면 저절로 완료'], hand:'멘트를 보낸 뒤 직접 체크해도 완료' },   // 문서 허브 보내기 과업 (2026-12-19 저녁)
+  gdsend: { short:'고객이 서약서에 서명하면', done:['고객이 문서 허브의 서약서에 서명하면 저절로 완료 (안내서만 읽은 것으로는 끝나지 않음)'], hand:'멘트를 보낸 뒤 직접 체크해도 완료 · 끝내면 「전화 상담 진행」의 「단체관람 안내서와 서약서 메일로 송부」도 체크' },
   gerp: { short:'전산 내역을 붙여 넣으면', done:['과업을 체크하면 전산 내역 붙여넣기 창이 열리고, 전산 내역을 붙여 넣으면 완료 (전산 등록일이 기록됨) — 「전산 예약」과 같음'],
     hand:'체크만으로는 끝나지 않음 — 전산 내역을 붙여 넣어야 함 (나의 할일 · 알림에서는 「열기」만)', back:'과업 체크를 풀면 전산 등록 기록이 지워지고 다시 열림' },   // 문서 허브 서약서 서명 뒤 (2026-12-19)
   erpcheck: { short:'전산 내역의 할인 합계 · 총 금액이 예약과 같으면', done:['전산 내역을 붙여 넣었을 때 예약 내용과 「할인 합계」 · 「총 금액」이 둘 다 같으면 완료'],
@@ -307,7 +312,7 @@ function tcfgEdHTML(T, c, builtin, id){
     : builtin && id==='prep' && typeof PREP_RULES!=='undefined' ? ['단체 준비 과업 규칙', PREP_RULES]
     : builtin && id==='memocheck' && typeof MEMOCHECK_RULES!=='undefined' ? ['예약 메모 확인 과업 규칙', MEMOCHECK_RULES]
     : builtin && id==='remind' && typeof REMIND_RULES!=='undefined' ? ['취소 리마인드 과업 규칙', REMIND_RULES]
-    : builtin && (id==='gcall' || id==='gerp') && typeof GDOC_RULES!=='undefined' ? ['문서 허브 과업 규칙 (전화 상담 진행 · 전산예약하기)', GDOC_RULES]
+    : builtin && ['gcall','gerp','gasend','gdsend'].includes(id) && typeof GDOC_RULES!=='undefined' ? ['문서 허브 과업 규칙 (보내기 · 전화 상담 진행 · 전산예약하기)', GDOC_RULES]
     : builtin && id==='pplchk' && typeof PPLCHK_RULES!=='undefined' ? ['예약내역&전산 확인 과업 규칙', PPLCHK_RULES] : null;
   return `<div class="tcfg-ed">
     <div class="tcfg-card tcfg-top">
@@ -355,7 +360,10 @@ const TCFG_VAR_SHOW = [
   ['담당자연락처','고객 쪽 담당자(맨 위 한 사람)의 이름(전화번호) — 번호가 없으면 이름만 · 둘 다 없으면 이 말이 든 줄은 안 나옴','김담당(010-0000-0000)'],
   ['사유원금액','결제 금액 중 ㈜사유원(비과세 · 입장료) 몫','900,000'],
   ['신라금액','결제 금액 중 신라(과세 · 식사 · 프로그램 · 대관) 몫','1,440,000'],
-  ['이메일','담당자 이메일 중 맨 위','sample@example.com']];
+  ['이메일','담당자 이메일 중 맨 위','sample@example.com'],
+  ['신청서링크','이 예약 전용 단체예약 신청서 링크 — 고객이 이 링크로 내면 이 예약에 들어옴 (문서 허브)','https://…/apply.html?t=…'],
+  ['안내서링크','이 예약 전용 단체관람 안내서 링크 (문서 허브)','https://…/gdoc.html?d=guide&t=…'],
+  ['서약서링크','이 예약 전용 단체관람 서약서 링크 (문서 허브)','https://…/gdoc.html?d=pledge&t=…']];
 // 바꿔 넣는 말: 이름표마다 마우스를 올리면 설명 · 예시 · 지금 열어 둔 예약의 값이 말풍선으로 (2026-12-04 · 예전 눌러서 펼치는 상자 · 헌법 열다섯)
 function tcfgVarsHTML(){
   const now = n => { if(typeof rec==='undefined' || !rec || !(rec.org||rec.date)) return ''; try{ const f=(TCFG_VARS.find(v=>v[0]===n)||[])[1]; return f ? String(f(rec, null)||'') : ''; }catch(_){ return ''; } };
