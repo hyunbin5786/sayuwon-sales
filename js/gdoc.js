@@ -177,7 +177,29 @@
   window.addEventListener('beforeunload', e=>{ if(unread()){ e.preventDefault(); e.returnValue=''; } });   // 탭 닫기 · 새로 고침 · 주소 바꾸기 = 브라우저 창
   window.addEventListener('popstate', ()=>{ if(!unread()){ history.back(); return; } history.pushState({gd:1}, '', location.href); askUnread(()=>{ left=true; history.go(-2); }); });   // 뒤로 가기
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('gdPop').hidden) $('gdPop').hidden=true; });
-  $('gdPdf').onclick = () => { const t=document.title; document.title=`${TX.file}${INFO.org ? ' - '+INFO.org : ''}`; window.print(); setTimeout(()=>{ document.title=t; }, 1000); };
+  // ---------- PDF 저장 (브라우저 인쇄 → PDF) ----------
+  //  카카오톡 · 네이버 앱 · 인스타그램 같은 앱 안 브라우저는 인쇄가 막혀 있어 눌러도 아무 일이 없음(2026-12-19 운영팀 「pdf 저장이 작동을 안 해」)
+  //  → 그런 곳이면 인쇄를 부르지 않고 「다른 브라우저로 열기」(카카오톡 · 안드로이드) · 「링크 복사」 창 · 그 밖의 브라우저도 인쇄 창이 안 열렸으면 같은 창
+  const UA = navigator.userAgent || '', KAKAO = /KAKAOTALK/i.test(UA), ANDROID = /Android/i.test(UA), IOS = /iPhone|iPad|iPod/i.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+  const INAPP = KAKAO || /NAVER\(inapp|Instagram|FBAN|FBAV|FB_IAB|Line\/|DaumApps|KAKAOSTORY|everytimeApp|BAND\/|; wv\)/i.test(UA);
+  const outside = () => { const u=location.href; left=true; setTimeout(()=>{ left=false; }, 2000);
+    location.href = KAKAO ? 'kakaotalk://web/openExternal?url='+encodeURIComponent(u) : 'intent://'+u.replace(/^https?:\/\//,'')+'#Intent;scheme=https;end'; };
+  const copyLink = async () => { const ok=await SY.copy(location.href);
+    pop(ok ? '링크를 복사했습니다' : '링크를 복사하지 못했습니다', ok ? `${IOS ? 'Safari' : 'Chrome'} 주소창에 붙여 넣어 열고 「PDF 저장」을 눌러 주세요.` : location.href, [{label:'확인', primary:true}]); };
+  const noPrint = () => {
+    const ext = INAPP && (KAKAO || ANDROID);
+    pop('이 화면에서는 PDF 로 저장할 수 없습니다', ext ? '다른 브라우저로 열어 「PDF 저장」을 눌러 주세요.' : `링크를 복사해 ${IOS ? 'Safari' : 'Chrome'} 에서 열고 「PDF 저장」을 눌러 주세요.`,
+      ext ? [{label:'링크 복사', fn:copyLink}, {label:'다른 브라우저로 열기', primary:true, fn:outside}] : [{label:'닫기'}, {label:'링크 복사', primary:true, fn:copyLink}]);
+  };
+  $('gdPdf').onclick = () => {
+    if(INAPP){ noPrint(); return; }
+    const t=document.title; let shown=false; const on=()=>{ shown=true; }, mq=window.matchMedia ? matchMedia('print') : null;
+    window.addEventListener('beforeprint', on); if(mq && mq.addEventListener) mq.addEventListener('change', on);
+    document.title=`${TX.file}${INFO.org ? ' - '+INFO.org : ''}`;
+    let err=false; try{ window.print(); }catch(_){ err=true; }
+    setTimeout(()=>{ window.removeEventListener('beforeprint', on); if(mq && mq.removeEventListener) mq.removeEventListener('change', on); document.title=t;
+      if(err || (!shown && !IOS)) noPrint(); }, 1500);   // 아이폰 사파리는 인쇄 창이 늦게 떠 알림이 늦을 수 있어 막힌 경우(오류)만 봄
+  };
 
   // ---------- 불러오기 ----------
   const fail = m => { main.innerHTML=`<section class="gd-act gd-fail"><h2>링크를 열 수 없습니다</h2><p>${esc(m)}</p></section>`; };
