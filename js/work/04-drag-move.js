@@ -11,8 +11,19 @@
   const ymDraw = () => { if(!ymSw) return; ymSw=false; render(); };   // 넘어간 달로 다시 그림 — 누르기 · 끌기가 끝난 뒤(끄는 동안 그리면 끌기가 끊김)
   document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest(ymSel)) ymDraw(); }, true);
   document.addEventListener('dragend', ()=>setTimeout(ymDraw, 0));
+  //  여러 명 한꺼번에 (2026-12-19 운영팀 「ctrl을 누르면 여러명을 선택해서 한꺼번에 옮길 수 있게 · 모두 같은 사유도 적용」): Ctrl(맥 ⌘)+누르기 = 이름표 고르기(다시 누르면 풂) · 고른 이름표 하나를 끌면 고른 사람 모두가 놓은 칸으로
+  //   확인 창 · 사유는 한 번(모두 같은 사유) · 수정 기록은 사람마다 한 줄 · 맞바꾸기는 한 사람만 · Ctrl 없이 누르거나 Esc 면 고른 것 풂 · 다른 달 이름표를 고르면 앞서 고른 것은 풂
+  const pkPaint = () => document.querySelectorAll('.wk-g .wk-chip[data-day]').forEach(c=>c.classList.toggle('pick', picks.has(pkKey(c.dataset.day, c.dataset.pos, c.dataset.s))));
+  const pkClear = () => { if(!picks.size) return; picks.clear(); pkPaint(); };
+  document.addEventListener('click', e=>{ const c=e.target.closest && e.target.closest('.wk-g .wk-chip[data-day]');
+    if(c && (e.ctrlKey || e.metaKey)){ e.preventDefault(); e.stopImmediatePropagation(); if(!W) return; const d=c.dataset.day, k=pkKey(d, c.dataset.pos, c.dataset.s);
+      if([...picks.values()].some(p=>p.day.slice(0,7)!==d.slice(0,7))) picks.clear();
+      if(picks.has(k)) picks.delete(k); else picks.set(k, {day:d, pos:c.dataset.pos, s:c.dataset.s}); ymDraw(); pkPaint(); return; }
+    if(picks.size && !(e.target.closest && e.target.closest('#mvModal'))) pkClear(); }, true);
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && picks.size && $('#mvModal').hidden) pkClear(); });
+  const manyWhat = (L, to, copy) => `${L.map(f=>show(f.s)).join(', ')} (${L.length}명) ${copy ? '그대로 + ' : '→ '}${spot(to.day, to.pos)}${copy ? '에도' : ''}`;
   document.addEventListener('dragstart', e=>{ const c=e.target.closest && e.target.closest('.wk-g .wk-chip'); if(!c) return;
-    drag={day:c.dataset.day, pos:c.dataset.pos, s:c.dataset.s}; try{ e.dataTransfer.setData('text/plain', c.dataset.s); e.dataTransfer.effectAllowed='copyMove'; }catch(_){} c.classList.add('drag'); });
+    drag={day:c.dataset.day, pos:c.dataset.pos, s:c.dataset.s}; if(picks.size>1 && picks.has(pkKey(drag.day, drag.pos, drag.s))){ drag.many=[...picks.values()]; document.querySelectorAll('.wk-g .wk-chip.pick').forEach(x=>x.classList.add('drag')); } try{ e.dataTransfer.setData('text/plain', c.dataset.s); e.dataTransfer.effectAllowed='copyMove'; }catch(_){} c.classList.add('drag'); });
   document.addEventListener('dragend', e=>{ document.querySelectorAll('.wk-chip.drag,.wk-cell.over').forEach(x=>x.classList.remove('drag','over')); drag=null; });
   document.addEventListener('dragover', e=>{ const t=e.target.closest && e.target.closest('.wk-g .wk-cell'); if(!t || !drag) return; e.preventDefault();
     try{ e.dataTransfer.dropEffect = (e.altKey||e.ctrlKey) && drag.pos ? 'copy' : 'move'; }catch(_){}
@@ -20,6 +31,7 @@
   document.addEventListener('dragleave', e=>{ const t=e.target.closest && e.target.closest('.wk-cell'); if(t && !t.contains(e.relatedTarget)) t.classList.remove('over'); });
   document.addEventListener('drop', e=>{ const t=e.target.closest && e.target.closest('.wk-g .wk-cell'); if(!t || !drag) return; e.preventDefault();
     const from={...drag}, to={day:t.dataset.day, pos:t.dataset.pos}, copy=(e.altKey||e.ctrlKey) && !!from.pos; drag=null; t.classList.remove('over');
+    if(from.many){ moveAsk(from, to, false, from.many); return; }
     moveAsk(from, to, copy); });   // 끌어 놓으면 확인 창 (2026-12-01)
   //  옮기기 · 넣기 · 빼기 하나로: from.pos 가 '' = 휴무에서 꺼냄 · to.pos 가 '' = 휴무로(뺌)
   //  한 사람을 from → to 로 (h = 달 줄 · from.pos '' = 휴무에서 꺼냄 · to.pos '' = 휴무로(뺌) · copy = 원래 자리에 남김) — 바뀌었으면 true
@@ -49,12 +61,18 @@
   //  사유: 확정 뒤에만 꼭(이 창에서 고름 · 확정 전에는 사유 칸이 없음) · Alt(Ctrl) 복사는 맞바꾸기 없음
   let mv=null;
   const mvCands = (from, to) => (to.pos ? (cellsOf(to.day)[to.pos]||[]).filter(x=>x && x.s).map(x=>x.s) : offOf(to.day)).filter(s=>s!==from.s && !lvOn(s, [from.day, to.day]));
-  function moveAsk(from, to, copy){ const bad=mvCheck(from, to, copy); if(bad){ if(bad!=='-') toast(bad); return; } if(lvStop(from.s, [from.day, to.day])) return;
-    const cands = mvCands(from, to), canAdd = !!(from.pos && to.pos); mv={from, to, copy, cands, canAdd};
+  function moveAsk(from, to, copy, many){
+    if(many){ if(many.some(f=>f.day.slice(0,7)!==to.day.slice(0,7))){ toast('다른 달 근무표로는 옮길 수 없습니다. 그 달 안에서 옮겨 주세요.'); return; }
+      const seen=new Set(); many=many.filter(f=>{ const k=f.day+'|'+f.s; if(seen.has(k) || mvCheck(f, to, false)) return false; seen.add(k); return true; });
+      if(!many.length){ toast('고른 사람은 모두 이미 그 자리에 있습니다.'); return; }
+      for(const f of many) if(lvStop(f.s, [f.day, to.day])) return;
+      if(many.length===1){ from=many[0]; many=null; } }
+    if(!many){ const bad=mvCheck(from, to, copy); if(bad){ if(bad!=='-') toast(bad); return; } if(lvStop(from.s, [from.day, to.day])) return; }
+    const cands = many ? [] : mvCands(from, to), canAdd = many ? !!to.pos && many.every(f=>f.pos) : !!(from.pos && to.pos); mv={from:many ? many[0] : from, to, copy, cands, canAdd, many};
     //  2026-12-03 운영팀 「그냥 옮기기는 없애줘 · 무조건 다 사유를 골라야 해서」 · 「항상 2개가 다 뜨게」: 이름을 「옮기기」로 · 「맞바꾸기」도 늘 보임 (맞바꿀 사람이 없는 칸이면 흐리게 · 못 고름)
     //  2026-12-04 운영팀 「드롭다운할 때 한 사람이 같은 날 2개의 구분에 있게」: 구분 → 구분으로 끌면 「여기에도 넣기」 = 원래 구분에 남기고 놓은 구분에도 (예전 Alt · Ctrl 끌기 복사와 같음 · 그렇게 끌면 처음부터 골라 둠) · 근무 규칙은 그대로(요일마다 구분 하나)
     $('#mvKind').innerHTML = `<label class="wk-ck"><input type="radio" name="mvk" value="move"${copy ? '' : ' checked'}><span>옮기기</span></label>`
-      + `<label class="wk-ck${cands.length ? '' : ' off'}"${cands.length ? '' : ' title="그 칸에 맞바꿀 사람이 없습니다"'}><input type="radio" name="mvk" value="trade" id="mvTrade"${cands.length ? '' : ' disabled'}><span>맞바꾸기</span></label>`
+      + `<label class="wk-ck${cands.length ? '' : ' off'}"${cands.length ? '' : ` title="${many ? '여러 명은 맞바꿀 수 없습니다' : '그 칸에 맞바꿀 사람이 없습니다'}"`}><input type="radio" name="mvk" value="trade" id="mvTrade"${cands.length ? '' : ' disabled'}><span>맞바꾸기</span></label>`
       + (canAdd ? `<label class="wk-ck"><input type="radio" name="mvk" value="add" id="mvAdd"${copy ? ' checked' : ''}><span>여기에도 넣기</span></label>` : '');
     $('#mvWho').innerHTML = cands.map(s=>`<option value="${esc(s)}">${esc(show(s))}</option>`).join(''); $('#mvWhoL').hidden=true;
     $('#mvWhyBox').hidden=!(W && W.fixed);   // 사유는 확정 뒤에만 (2026-12-05 운영팀 「확정 전에 고칠 때에는 사유 입력을 없애줘 · 처음 근무표 짤 때에는 사유를 넣을 필요가 없으니까」 · 2026-12-01 「드롭다운으로 사유 · 입력창으로 상세 사유 · 드롭다운은 필수」는 확정 뒤 그대로)
@@ -64,7 +82,7 @@
   const mvIsTrade = () => !!($('#mvTrade') && $('#mvTrade').checked);
   const mvIsAdd = () => !!($('#mvAdd') && $('#mvAdd').checked);
   function mvTrade(){ if(!mv) return; const tr=mvIsTrade(), add=mvIsAdd(), b=$('#mvWho').value;
-    $('#mvWhat').textContent=mvWhat(mv.from, mv.to, add);
+    $('#mvWhat').textContent = mv.many ? manyWhat(mv.many, mv.to, add) : mvWhat(mv.from, mv.to, add);
     $('#mvWhoL').hidden=!tr; $('#mvOk').textContent = tr ? '맞바꾸기' : add ? '넣기' : '옮기기';
     $('#mvTr').textContent = tr && b ? `${show(b)} · ${spot(mv.to.day, mv.to.pos)} → ${spot(mv.from.day, mv.from.pos, mv.to.day)}` : ''; }
   $('#mvModal').addEventListener('change', e=>{ if(e.target.name==='mvk' || e.target.id==='mvWho') mvTrade();
@@ -77,6 +95,8 @@
       if(isEtc(r) && !t){ showErr('#mvErr', '사유를 적어 주세요.'); $('#mvEtc').focus(); return; }
       reason = t ? `${r.replace(/\s*\(.*\)\s*$/,'')}: ${t}` : r; }   // 「사유: 상세」
     mv=null; closeM('#mvModal');
+    if(M0.many){ const L=M0.many, to=M0.to, cp=M.copy; picks.clear();   // 여러 명 = 같은 사유로 한꺼번에 · 기록은 사람마다
+      mchange(h=>{ let did=false; L.forEach(f=>{ if(mvApply(h, f, to, f.s, cp)) did=true; }); return did; }, manyWhat(L, to, cp), reason, {mv:mvRec(L[0], to, L[0].s, cp), many:L.map(f=>({what:mvWhat(f, to, cp), mv:mvRec(f, to, f.s, cp)}))}); return; }
     const back={day:M.to.day, pos:M.to.pos}, home={day:M.from.day, pos:M.from.pos};
     const what = tr ? `맞바꿈 · ${show(M.from.s)} ${md(M.from.day)} ${M.from.pos ? posName(M.from.pos) : '휴무'} ↔ ${show(b)} ${spot(M.to.day, M.to.pos, M.from.day)}` : mvWhat(M.from, M.to, M.copy);
     mchange(h=>{ const a=mvApply(h, M.from, M.to, M.from.s, M.copy); const c=tr ? mvApply(h, {...back, s:b}, home, b, false) : false; return a || c; }, what, reason, {mv:mvRec(M.from, M.to, M.from.s, M.copy, tr ? b : '')}); };
