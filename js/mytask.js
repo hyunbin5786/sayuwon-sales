@@ -12,11 +12,11 @@ function tkFromG(r, t){
   const ds=DOC_SUBS[t.id], subs=[...(ds ? ds.map(([k,l])=>({id:'d:'+k, title:l, done:!!(t.subs||{})[k], fixed:true})) : []), ...(t.xsubs||[]).map(x=>({id:x.id, title:x.title, done:!!x.done}))];
   const chg = t.id==='pplchk' ? pplChanges(t) : t.id==='erpfix' ? (t.changes||[]) : [];   // 무엇이 바뀌었는지 (예약 내역&전산 내역 확인 · 전산 예약 수정, 2026-11-21)
   return { kind:'g', rid:r.id, tid:t.id, day:'', at:t.at||r.saved||'', title:t.title, due:tkDueShow(t.due), time:SY.timeOk(t.time), done:!!t.done, memo:t.memo||'', subs, chg,
-    src:`단체 · ${r.org||r.contact||'(업체 미정)'}${r.date?' · 방문 '+dateLabel(r.date):''}`, srcAttr:`data-myopen="${esc(r.id)}"`, canDel: !!t.custom };
+    src:`단체 · ${r.org||r.contact||'(업체 미정)'}${r.date?' · 방문 '+dateLabel(r.date):''}`, srcAttr:`data-myopen="${esc(r.id)}"`, canDel: !!t.custom, who: SY.whoList(t).length ? SY.whoList(t) : SY.names([SY.taskOwn(r)]) };
 }
 function tkFromP(r, t){
   return { kind:'p', rid:r.id, tid:t.id, day:'', at:t.at||r.saved||'', title:t.title, due:tkDueShow(t.due), time:SY.timeOk(t.time), done:!!t.done, memo:t.memo||'', subs:(t.xsubs||[]).map(x=>({id:x.id, title:x.title, done:!!x.done})),
-    src:`개인 · ${r.contact||'(이름 없음)'}${r.date?' · '+dateLabel(String(r.date).slice(0,10)):''}`, srcAttr:`data-popen="${esc(r.id)}"`, canDel:false };
+    src:`개인 · ${r.contact||'(이름 없음)'}${r.date?' · '+dateLabel(String(r.date).slice(0,10)):''}`, srcAttr:`data-popen="${esc(r.id)}"`, canDel:false, who: pTaskWho(r, t) };
 }
 function tkFromE(o, day, extra){
   const d=o.d, rep=d.repeat||'none', sd=SY_TASK.subsOf(d, day);   // 반복 없음 · 마감 없음은 마감일이 바뀌어도 같은 체크 (2026-12-19)
@@ -24,7 +24,7 @@ function tkFromE(o, day, extra){
   //  2026-11-30: 다른 화면에서 생긴 과업도 모두 같게 (js/opslib.js opsTaskLink — 공통 업무 배정 · 담당 자동 배정 · 예약 취소 요청 · d.link) — 「분실물」 · 「기업 프로모션」 … 단추(누르면 그 화면)
   const lk = !acc && typeof opsTaskLink==='function' ? opsTaskLink(d) : null;
   return { kind:'e', rid:o.r.id, tid:'', day:day||'', at:o.r.saved||'', title: acc ? acc.title : d.title, ...(acc ? {src:acc.src, srcAttr:`data-accopen="${esc(d.acc)}"`, link:1} : lk ? {src:lk.src, srcAttr:`data-goopen="${esc(lk.href)}"`, link:1} : {}), due: rep==='later' ? '' : (day||''), time:SY.timeOk(d.time), done:false, memo: acc && /^사고현황 접수 › /.test(d.memo||'') ? '' : (d.memo||''), d, rep,
-    subs:(d.subs||[]).map(s=>({id:s.id, title:s.title||s.t||'', done:!!sd[s.id]})), canDel:true, ...(extra||{}) };
+    subs:(d.subs||[]).map(s=>({id:s.id, title:s.title||s.t||'', done:!!sd[s.id]})), canDel:true, who: SY.ownersOf(d, o.r), ...(extra||{}) };
 }
 // 마감 순 (마감 없음은 맨 뒤)
 //  같은 날이면 시각을 넣은 과업이 먼저 · 이른 시각부터 (2026-12-01)
@@ -55,6 +55,15 @@ const tkSort = list => tkManual(list.slice().sort(tkOrder));
 
 // ---------- 줄 그리기 ----------
 function tkDueTxt(due){ const today=ymd(new Date()), n=daysFrom(today, due); return n<0 ? `<b class="late">${-n}일 지남</b>` : n===0 ? '<b class="late">오늘</b>' : `${n}일 남음`; }
+//  반복 표시 (2026-12-19 운영팀 「반복이 정해진 과업은 반복이 정해져 있다는 것도 표시」): 매일 · 매주 · 매달 과업의 이름 옆 선 그림 반복 아이콘 + 「매주」 (말풍선 = 요일 · 날짜까지)
+const TK_REP_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>';
+const tkRepTag = T => { const r=T.kind==='e' && T.d ? T.d.repeat : ''; if(!/^(daily|weekly|monthly)$/.test(r||'')) return ''; const full=opsRepeatLabel(T.d), short=r==='daily' ? '매일' : r==='weekly' ? '매주' : '매달';
+  return `<span class="tk-repic" title="반복 · ${esc(full)}" aria-label="반복 ${esc(full)}">${TK_REP_SVG}${short}</span>`; };
+//  담당 바꾸기 (2026-12-19 · 그 사람의 나의 할일 group.html?my=1&as= 에서만 · 관리자 · 그 팀 팀장): 공통 SY.whoBtn · 먼저 보이는 후보 = 그 사람의 팀 멤버(「다른 팀 보기」로 모두)
+const tkWhoOn = () => typeof MY_AS!=='undefined' && !!MY_AS && typeof myAsOn==='function' && myAsOn();
+const tkWhoPool = () => { const h=myTeamH(); if(!h) return null; const M=SY_TEAM.of(h, MY_AS); if(!M.length) return null; return (MEMBER_NAMES||[]).filter(n=>n===MY_AS || SY_TEAM.of(h, n).some(id=>M.includes(id))); };
+const tkWhoBtn = (T, key) => { if(!tkWhoOn() || T.done || !['e','g','p'].includes(T.kind)) return ''; const pool=tkWhoPool();
+  return SY.whoBtn({sel:T.who||[], names:MEMBER_NAMES||[], def:'담당 없음', ...(pool ? {pool, mine:0} : {}), attrs:`data-tkwho="${key}" aria-label="담당 바꾸기" title="담당 바꾸기"`, cls:'tk-ctl tk-who'}); };
 function tkHTML(T, mv){   // mv (2026-12-05): 1 = 끌 수 있는 줄(손잡이) · 2 = 끄는 목록 안의 못 끄는 줄(손잡이 자리만 비움 — 체크 칸이 같은 줄에 서게) · 없음 = 손잡이 없음
   const today=ymd(new Date()), key=esc([T.kind, T.rid, T.tid, T.day].join('|'));
   const grip = mv===1 ? SY.dragHandle() : mv===2 ? '<span class="sy-drag off" aria-hidden="true"></span>' : '';
@@ -84,9 +93,11 @@ function tkHTML(T, mv){   // mv (2026-12-05): 1 = 끌 수 있는 줄(손잡이) 
   else if(T.day && T.rep==='weekly'){ if(T.time) meta.push(SY.timeBtn(T.time, `data-tktime="${key}"`).replace('class="timepick', 'class="tk-ctl timepick')); }
   else if(T.day) meta.push(SY.timeBtn(T.time, `data-tktime="${key}"`, `${esc(opsDateLabel(T.day))} <small>${tkDueTxt(T.day)}</small>`).replace('class="timepick', 'class="tk-ctl tk-when timepick'));
   if(T.before && T.before.length) meta.push(`<button type="button" class="tk-ctl tk-add etc-past" data-etcpast="${esc(T.rid)}" title="${esc(T.before.map(opsDateLabel).join(', '))}">지난 ${T.before.length}일 모두 완료</button>`);
+  const wb=tkWhoBtn(T, key); if(wb) meta.push(wb);
   const n=T.subs.filter(s=>s.done).length;
+  if(T.kind==='e' && T.link && tkWhoOn()) T={...T, canDel:false};   // 그 사람의 나의 할일: 다른 화면에서 저절로 생긴 업무(사고 · 공통 업무 배정 · 취소 요청 …)는 삭제 단추 없이 담당만 바꿈 (2026-12-19)
   // 2026-11-21: 삭제 = 카드 오른쪽 위 × · 세부 과업 · 메모는 단체예약 추후 과업처럼 칸을 미리 둠 · 바뀐 내용은 나의 할일에 안 씀 (단체예약 추후 과업 아래에만)
-  return `<li class="tk${cls}${T.canDel?' has-x':''}${mv===1?' tk-g tk-mv':mv===2?' tk-g':''}" data-tk="${key}">${T.canDel?`<button type="button" class="tk-ctl tk-x" data-tkdel title="이 과업 삭제" aria-label="과업 삭제">×</button>`:''}<div class="tk-main">${grip}${ck}${title}${T.subs.length?`<small class="tk-cnt">세부 ${n}/${T.subs.length}</small>`:''}</div>`
+  return `<li class="tk${cls}${T.canDel?' has-x':''}${mv===1?' tk-g tk-mv':mv===2?' tk-g':''}" data-tk="${key}">${T.canDel?`<button type="button" class="tk-ctl tk-x ic-btn" data-tkdel title="이 과업 삭제" aria-label="과업 삭제"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l1 12.5h9l1-12.5"/><path d="M10 11v5.5M14 11v5.5"/></svg></button>`:''}<div class="tk-main">${grip}${ck}${title}${tkRepTag(T)}${T.subs.length?`<small class="tk-cnt">세부 ${n}/${T.subs.length}</small>`:''}</div>`
     + `<div class="tk-meta">${meta.join('')}</div>`
     + `<div class="tk-subs">${T.subs.map(s=>`<span class="tk-sub${s.done?' on':''}"><label><input type="checkbox" ${T.kind==='e' ? `data-etcsub="${esc(T.rid)}|${esc(T.day)}|${esc(s.id)}"` : `data-tksub="${esc(s.id)}"`}${s.done?' checked':''}> ${esc(s.title)}</label>${s.fixed?'':`<button type="button" class="tk-ctl tk-subx" ${T.kind==='e' ? `data-etcsubx="${esc(T.rid)}|${esc(s.id)}"` : `data-tksubx="${esc(s.id)}"`} title="세부 과업 빼기">×</button>`}</span>`).join('')}`
     + `<input class="tk-ctl tk-subin" data-tksubin data-ime="ko" placeholder="+ 세부 과업 추가 (적고 Enter)" autocomplete="off"></div>`
@@ -107,18 +118,19 @@ const tkKeyOf = el => { const li=el.closest?.('[data-tk]'); if(!li) return null;
 async function tkMut(K, fnTask, fnEtc, what){
   const now=new Date().toISOString();
   try{
-    if(K.kind==='e'){ const o=etcMine().find(x=>x.r.id===K.rid); if(!o) return; const d=JSON.parse(JSON.stringify(o.d)); if(fnEtc(d)===false) return; await etcPut(o.r, d, what+' (나의 할일)'); return; }   // etcPut 이 다시 그림
+    if(K.kind==='e'){ const o=etcMine().find(x=>x.r.id===K.rid); if(!o) return; const d=JSON.parse(JSON.stringify(o.d)); if(fnEtc(d)===false) return; await etcPut(o.r, d, what+' (나의 할일)'); return true; }   // etcPut 이 다시 그림
     const r=cache.find(x=>x.id===K.rid); if(!r) return;
     if(K.kind==='g'){
       if(editingId===K.rid){ let t=tasks.find(x=>x.id===K.tid); if(!t){ const b=tasksOf(r).find(x=>x.id===K.tid); if(!b) return; t={...b}; tasks.push(t); } if(fnTask(t, now)===false) return; renderTasks(); await save({auto:true}); }
       else { const ph=parseHist(r); let t=ph.tasks.find(x=>x.id===K.tid); if(!t){ const b=tasksOf(r).find(x=>x.id===K.tid); if(!b) return; t={...b, memo:b.memo||'', at:now}; ph.tasks.push(t); }
-        if(fnTask(t, now)===false) return; ph.h.push({t:now, by:savedOwner()||'', what:`[과업] ${t.title} ${what}`});
+        if(fnTask(t, now)===false) return; ph.h.push({t:now, by:actName()||'', what:`[과업] ${t.title} ${what}`});
         const item={...r, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now}; await store.put(item); const i=cache.findIndex(x=>x.id===r.id); if(i>=0) cache[i]=item; }
     } else {
       let h={}; try{ h=JSON.parse(r.history||'{}')||{}; }catch(_){} const t=(h.tasks||[]).find(x=>x.id===K.tid); if(!t) return; if(fnTask(t, now)===false) return;
+      if(K.logP) h.log=[...(Array.isArray(h.log) ? h.log : []), {at:now, by:actName()||'', what:`[과업] ${t.title} ${what}`}];   // 담당 바꿈은 그 통화의 수정 기록에 (2026-12-19)
       const item={...r, history:JSON.stringify(h)}; await store.put(item); const i=cache.findIndex(x=>x.id===r.id); if(i>=0) cache[i]=item;
     }
-    renderMy(); if(typeof paintMyCount==='function') paintMyCount();
+    renderMy(); if(typeof paintMyCount==='function') paintMyCount(); return true;
   }catch(err){ toast('저장하지 못했습니다: '+(err.code||err.message)); renderMy(); }
 }
 // 세부 과업을 모두 체크하면 완료, 하나라도 풀면 (위 체크로 끝낸 것이 아니면) 다시 열림 — 단체 화면과 같은 규칙
@@ -181,3 +193,19 @@ document.addEventListener('click', e=>{ const b=e.target.closest && e.target.clo
 // 사고 과업의 이름 · 출처 글: 저장된 이름은 「[사고] 장소 · 구분 — 과업」(첫 화면 · 알림에서 어느 사고인지 보이게). 나의 할일에서는 「—」 뒤의 과업 글만 이름으로, 앞부분은 「사고 · 장소 · 사고일」 단추로
 function accTkSrc(d){ const m=/^\[사고\]\s*(.*?)\s*—\s*([\s\S]*)$/.exec(String(d.title||'')), place=d.accPlace || (m ? m[1].split(' · ')[0] : '');
   return { title: m ? m[2] : String(d.title||''), src: ['사고', place, d.accDate ? '사고 '+dateLabel(d.accDate) : ''].filter(Boolean).join(' · ') }; }
+
+// 담당 바꾸기 (2026-12-19 · tkWhoBtn): 직접 넣은 업무 = 그 업무의 담당(d.owner · d.owners) · 단체 예약 과업 = 그 과업만(t.who · t.whos — 예약의 영업 담당은 그대로) · 개인고객 과업 = 그 과업만(통화 담당은 그대로)
+//  바꾼 것은 그 업무 · 예약 · 통화의 수정 기록에 「담당 바꿈 A → B」 · 바꾸면 이 사람의 목록에서 빠지고 새 담당의 나의 할일로
+document.addEventListener('sy-who', e=>{ const ds=(e.detail||{}).ds||{}; if(ds.tkwho==null) return; const [kind, rid, tid, day]=ds.tkwho.split('|'), L=SY.names(e.detail.list);
+  const li=document.querySelector(`[data-tk="${CSS.escape(ds.tkwho)}"]`), K={kind, rid, tid, day, li};
+  if(!L.length){ toast('담당을 한 명 이상 골라 주세요.'); renderMy(); return; }
+  const r=(cache||[]).find(x=>x.id===rid), what = old => `담당 바꿈 ${old.join(', ')||'없음'} → ${L.join(', ')}`;
+  if(kind==='e'){ const o=etcMine().find(x=>x.r.id===rid); if(!o) return; const old=SY.ownersOf(o.d, o.r); if(old.join(',')===L.join(',')) return;
+    tkMut(K, null, d=>{ SY.setOwners(d, L); }, what(old)).then(ok=>{ if(ok) toast(`${L.join(', ')} 님에게 넘겼습니다.`); }); return; }
+  if(!r) return;
+  const done = ok => { if(ok) toast(`${L.join(', ')} 님에게 넘겼습니다.`); };
+  if(kind==='g'){ const own=ownerOf(r), t0=parseHist(r).tasks.find(x=>x.id===tid) || tasksOf(r).find(x=>x.id===tid) || {}, old=SY.whoList(t0).length ? SY.whoList(t0) : SY.names([own]); if(old.join(',')===L.join(',')) return;
+    tkMut(K, t=>{ SY.setWho(t, L.length===1 && L[0]===own ? [] : L); t.whoSet=1; }, null, what(old)).then(done); return; }
+  if(kind==='p'){ let t0={}; try{ t0=((JSON.parse(r.history||'{}').tasks)||[]).find(x=>x.id===tid)||{}; }catch(_){} const old=pTaskWho(r, t0); if(old.join(',')===L.join(',')) return;
+    tkMut({...K, logP:1}, t=>{ SY.setWho(t, L); }, null, what(old)).then(done); }
+});

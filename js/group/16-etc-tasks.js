@@ -16,10 +16,10 @@ const etcNext = (d, today) => { if(!d.repeat || d.repeat==='none'){ const due=d.
   for(let i=0;i<400;i++){ const x=new Date(today+'T00:00'); x.setDate(x.getDate()+i); const day=opsYmd(x); if(opsOccurs(d, day) && !(d.done||{})[day]) return day; } return ''; };
 // 저장 (한 업무). what = 수정 기록에 남길 말
 async function etcPut(r, d, what){
-  const me=savedOwner()||'', now=new Date().toISOString(), j=opsParse(r)||{kind:'task', log:[]};
+  const me=savedOwner()||'', by=actName()||me, now=new Date().toISOString(), j=opsParse(r)||{kind:'task', log:[]};
   const keep=o=>Object.fromEntries(Object.keys(o||{}).sort().slice(-120).map(k=>[k,o[k]]));
   const d2={...d, done:keep(d.done), subDone:keep(d.subDone)};
-  const item={...r, saved:r.saved||now, owner:d2.owner||r.owner||me, summary:`${d2.title} · ${opsRepeatLabel(d2)}`.slice(0,120), history:JSON.stringify({...j, kind:'task', d:d2, log:[...(j.log||[]), {at:now, by:me, what}].slice(-60)})};
+  const item={...r, saved:r.saved||now, owner:d2.owner||r.owner||me, summary:`${d2.title} · ${opsRepeatLabel(d2)}`.slice(0,120), history:JSON.stringify({...j, kind:'task', d:d2, log:[...(j.log||[]), {at:now, by, what}].slice(-60)})};
   await store.put(item); const i=cache.findIndex(x=>x.id===r.id); if(i>=0) cache[i]=item; else cache.push(item);
   renderMy(); if(typeof paintMyCount==='function') paintMyCount(); return item;
 }
@@ -202,7 +202,7 @@ document.addEventListener('click', async e=>{
   const r=t.closest?.('[data-etcrep]'); if(r){ e.preventDefault(); etcForm.repeat=r.dataset.etcrep; if(etcForm.repeat==='weekly' && !etcForm.dows.length) etcForm.dows=[new Date().getDay()]; etcRepaint(); return; }
   const w=t.closest?.('[data-etcdow]'); if(w){ e.preventDefault(); const i=+w.dataset.etcdow; etcForm.dows = etcForm.dows.includes(i) ? etcForm.dows.filter(x=>x!==i) : [...etcForm.dows, i]; etcRepaint(); return; }
   // 밀린 날 모두 완료 (오늘 줄은 그대로)
-  const pb=t.closest?.('[data-etcpast]'); if(pb){ e.preventDefault(); e.stopPropagation(); const o=etcMine().find(x=>x.r.id===pb.dataset.etcpast); if(!o) return; const today=opsToday(), now=new Date().toISOString(), me=savedOwner()||'';
+  const pb=t.closest?.('[data-etcpast]'); if(pb){ e.preventDefault(); e.stopPropagation(); const o=etcMine().find(x=>x.r.id===pb.dataset.etcpast); if(!o) return; const today=opsToday(), now=new Date().toISOString(), me=actName()||savedOwner()||'';
     const days=opsPending(o.d, today), last=days[days.length-1], done={...(o.d.done||{})}; days.filter(d=>d!==last).forEach(d=>{ done[d]={at:now, by:me}; });
     await etcPut(o.r, {...o.d, done}, `밀린 ${days.length-1}일 완료 (나의 할일)`); toast(`「${o.d.title}」 밀린 ${days.length-1}일을 완료로 표시했습니다.`); return; }
   // 고치기 열기
@@ -234,7 +234,7 @@ document.addEventListener('submit', async e=>{
   if(f.repeat==='weekly') d.dows=f.dows.slice();
   if(f.repeat==='monthly') d.dom=String(f.dom||new Date().getDate());
   const now=new Date().toISOString(), item={id:opsId(), callType:'개인업무', saved:now, takenBy:me, owner:me, summary:`${title} · ${opsRepeatLabel(d)}`.slice(0,120),
-    history:JSON.stringify({kind:'task', d, log:[{at:now, by:me, what:'추가 (나의 할일)'}]})};
+    history:JSON.stringify({kind:'task', d, log:[{at:now, by:actName()||me, what:'추가 (나의 할일)'}]})};
   inp.disabled=true;
   try{ await store.put(item); if(!cache.some(x=>x.id===item.id)) cache.push(item); etcForm={repeat:'none', dows:[], dom:'', due:'', cat:etcForm.cat||''}; renderMy(); if(typeof paintMyCount==='function') paintMyCount(); $('#etcAddIn')?.focus();
     toast(`「${title}」 추가했습니다 · ${opsRepeatLabel(d)}${d.due && d.due!==today ? ` · ${mdLabel(d.due)}` : ''} · 세부 과업 · 메모는 이름을 눌러서`); }
@@ -243,7 +243,7 @@ document.addEventListener('submit', async e=>{
 // 체크: 그날 완료 · 완료 취소 · 세부 과업 (모두 체크하면 그날 완료, 하나라도 풀면 자동 완료 해제)
 document.addEventListener('change', async e=>{
   const v=e.target.dataset?.etcdone || e.target.dataset?.etcundo, sv=e.target.dataset?.etcsub; if(!v && !sv) return;
-  const me=savedOwner()||'', now=new Date().toISOString();
+  const me=actName()||savedOwner()||'', now=new Date().toISOString();
   if(sv){ const [id,day,sid]=sv.split('|'), o=etcMine().find(x=>x.r.id===id); if(!o) return; const d=o.d;
     const sd={...(d.subDone||{})}, m={...SY_TASK.subsOf(d, day)}; if(e.target.checked) m[sid]=1; else delete m[sid]; sd[day]=m;   // subsOf: 반복 없음 · 마감 없음은 마감일이 바뀐 뒤에도 예전 체크에서 이어서 (2026-12-19)
     const done={...(d.done||{})}, all=(d.subs||[]).length && (d.subs||[]).every(s=>m[s.id]);

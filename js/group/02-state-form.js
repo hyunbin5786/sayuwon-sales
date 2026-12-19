@@ -13,7 +13,13 @@ var openedRec = null, openedUpd = '';   // 이 화면이 바탕으로 삼은 서
 var confHold = new Map(), confSig = '', goneRec = '';   // 같은 칸이 겹쳐 아직 고르지 않은 것(칸 → 그쪽 값) · 자동 저장이 그 칸을 건너뛰고 저장한 표시 · 고치는 사이 지워진 예약
 let openedObj = null;   // 그때의 칸 값 (liveVals) — 다른 곳에서 바뀐 칸만 골라 받기 (liveSync)
    // openDone: 펼쳐 본 끝난 과업   // erpList: 붙여넣은 전산 예약 내역   // 수정 기록 · 추후 과업
-function savedOwner(){ const u=SY.user(); if(u && u.acct) return u.name; let v=''; try{ v=localStorage.getItem('sayuwon_owner')||''; }catch(_){} return v && !SY.noAdm([v]).length ? '' : v; }   // 관리자 계정 이름은 영업 담당 · 과업 담당의 기본이 되지 않음 → 빈 값(담당 없는 예약) (2026-12-16 · 본인 확인 전)   // 관리자 계정으로 들어와 본인을 확인한 사람 = 그 사람 (2026-12-15 · 새 예약의 영업 담당 · 수정 기록 · 과업)
+//  그 사람의 나의 할일 (2026-12-19 · group.html?my=1&as=이름 · 첫 화면 「개인업무」 창 · js/common SY_MGR): 관리자 · 그 팀 팀장이 그 사람으로 로그인하지 않고 그 사람의 과업을 조정
+//   savedOwner() = 그 사람(누구의 과업인가) · actName() = 실제로 고친 사람(수정 기록 · 완료한 사람) — 조정할 수 없는 사람이면 as 를 무시(자기 나의 할일)
+var MY_AS = (()=>{ try{ const q=new URLSearchParams(location.search); return q.get('my')==='1' && q.get('as') ? String(q.get('as')).trim() : ''; }catch(_){ return ''; } })();
+const myTeamH = () => { try{ const it=(cache||[]).find(x=>x.id===SY_TEAM.ID && !x.deleted); return JSON.parse((it && it.history)||'null'); }catch(_){ return null; } };
+const myAsOn = () => !!MY_AS && MY_AS!==((SY.user()||{}).name||'') && SY_MGR.can(myTeamH(), MY_AS);
+function actName(){ const u=SY.user(); if(u && u.acct) return u.name; let v=''; try{ v=localStorage.getItem('sayuwon_owner')||''; }catch(_){} return v && !SY.noAdm([v]).length ? '' : v; }   // 실제로 고친 사람 (as 가 없을 때의 savedOwner 와 같음)
+function savedOwner(){ if(MY_AS && myAsOn()) return MY_AS; const u=SY.user(); if(u && u.acct) return u.name; let v=''; try{ v=localStorage.getItem('sayuwon_owner')||''; }catch(_){} return v && !SY.noAdm([v]).length ? '' : v; }   // 관리자 계정 이름은 영업 담당 · 과업 담당의 기본이 되지 않음 → 빈 값(담당 없는 예약) (2026-12-16 · 본인 확인 전)   // 관리자 계정으로 들어와 본인을 확인한 사람 = 그 사람 (2026-12-15 · 새 예약의 영업 담당 · 수정 기록 · 과업)
 function blank(){ const o={}; KEYS.forEach(k=>o[k]=''); o.owner=savedOwner(); o.pay='미정'; o.gate='미정'; o.vehicle='미정'; o.tbd='차량 대수, 결제 방법'; return o; }   // 결제 · 입장문 · 차량은 기본 미정 (차량 2026-11-18)   // 결제는 기본 미정
 let peopleAuto=false;   // 관람 인원을 예약 내역 관람 줄 인원 합으로 채운 중 (syncPeopleFromArea)
 let discBand=null;   // 품목(줄)마다 인원 구간 {key: 1 = 19명까지 · 2 = 20명부터}, followDiscBand

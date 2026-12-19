@@ -168,7 +168,7 @@ document.addEventListener('change', async e=>{ const v=e.target.dataset && e.tar
   try{
     if(kind==='g'){
       if(editingId===id){ const t=tasks.find(x=>x.id===tid); if(t){ reopen(t); renderTasks(); renderSide(); await save({auto:true}); } }
-      else { const it=await store.patch(id, r=>{ const ph=parseHist(r), t=ph.tasks.find(x=>x.id===tid); if(!t) return null; reopen(t); ph.h.push({t:now, by:savedOwner()||'', what:`[과업] ${t.title} 완료 취소`});   // 최신 기록의 그 과업만 (2026-12-10 · store.patch)
+      else { const it=await store.patch(id, r=>{ const ph=parseHist(r), t=ph.tasks.find(x=>x.id===tid); if(!t) return null; reopen(t); ph.h.push({t:now, by:actName()||'', what:`[과업] ${t.title} 완료 취소`});   // 최신 기록의 그 과업만 (2026-12-10 · store.patch)
           return {...r, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now}; }); if(!it) return; }
     } else { const r=cache.find(x=>x.id===id); if(!r) return; let h={}; try{ h=JSON.parse(r.history||'{}')||{}; }catch(_){} const t=(h.tasks||[]).find(x=>x.id===tid); if(!t) return; reopen(t);
       const item={...r, history:JSON.stringify(h)}; await store.put(item); const ci=cache.findIndex(x=>x.id===id); if(ci>=0) cache[ci]=item; }
@@ -182,6 +182,10 @@ document.addEventListener('change', async e=>{ const v=e.target.dataset && e.tar
   }catch(err){ e.target.disabled=false; e.target.checked=false; toast('완료로 표시하지 못했습니다: '+(err.code||err.message)); } });
 function renderMy(){ paintMySet();
   if(document.documentElement.classList.contains('sy-sorting')) return;   // 과업 줄을 끄는 중에는 다시 그리지 않음 (2026-12-05 · 30초마다 받아 올 때 끌던 줄이 사라지지 않게 — 놓으면 그때 다시 그림 · js/mytask.js)
+  //  그 사람의 나의 할일(as · 2026-12-19): 조정할 수 있는 사람만 · 팀 자료를 받기 전에는 불러오는 중 · 내 것을 대신 보이지 않음
+  if(MY_AS){ document.documentElement.classList.add('my-as');
+    if(!myAsOn() && MY_AS!==((SY.user()||{}).name||'')){ $('#mySum').textContent=''; $('#myTitle').textContent='나의 할일 · '+MY_AS;
+      $('#myBody').innerHTML = gWaiting() ? SY.skel('list', 4, {label:'불러오는 중'}) : '<p class="hint">이 사람의 과업은 조정할 수 없습니다.</p>'; return; } }
   const me=savedOwner(), today=ymd(new Date()), past=$('#myPast').checked;
   $('#myTitle').textContent = me ? `나의 할일 · ${me}` : '나의 할일';
   if(!me){ $('#mySum').textContent=''; $('#myBody').innerHTML='<p class="hint">맨 위 초록 헤더의 <b>영업 담당</b>에 이름을 넣으면, 그 이름이 영업 담당인 예약을 모아 보여 줍니다.</p>'; return; }
@@ -290,7 +294,7 @@ function paintMyCount(){ const n=myDueCount();   // 마감이 오늘이거나 �
   if(MY_ENGINE && window.__tasksReady){ try{ const sig=myDueList().map(T=>[T.kind, T.rid, T.tid, T.day, T.due, T.title, (T.before||[]).length].join('|')).join('\n');
     if(sig!==myDueSig){ myDueSig=sig; window.parent.postMessage({type:'sy-my', ev:'due', n}, location.origin); } }catch(_){} } }
 function openMy(fromGroup){
-  if(SY_TEAM.noMy() && !/[?&]engine=/.test(location.search)){ if(MY_EMBED) window.parent.postMessage({type:'sy-my', ev:'close'}, '*'); else if(MY_ONLY) location.replace('./'); return; }   // 관리자 계정에서는 나의 할일을 열지 않음 — 과업 계산 창(engine)만 그대로 (2026-12-16 · SY_TEAM.noMy)
+  if(SY_TEAM.noMy() && !MY_AS && !/[?&]engine=/.test(location.search)){ if(MY_EMBED) window.parent.postMessage({type:'sy-my', ev:'close'}, '*'); else if(MY_ONLY) location.replace('./'); return; }   // 관리자 계정에서는 나의 할일을 열지 않음 — 과업 계산 창(engine)만 그대로 (2026-12-16 · SY_TEAM.noMy)
   myTab='main'; $('#myModal').hidden=false; renderMy(); loadMyQuoteReq();   // 나의 할일 버튼은 어디서든 메인부터 (2026-11-19)
   if(pending.length) flush(); else pull();
   const p=$('#myModal > section'); if(p){ p.tabIndex=-1; try{ p.focus({preventScroll:true}); }catch(_){ p.focus(); } } }   // 초점은 창 상자에 (2026-11-27 · 예전엔 × 단추에 줘서 열자마자 × 에 까만 초점 테두리가 떴음 — css/group.css #myModal > section:focus)

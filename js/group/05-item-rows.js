@@ -549,8 +549,8 @@ document.addEventListener('change', async e=>{ const el=e.target;
   const bk=el.dataset?.bank; if(bk){ const f=el.files[0]; el.value=''; if(!f || !fileOk(f)) return; const lab=BANKS.find(b=>b[0]===bk)[1];
     if(!confirm(`${lab}을 이 파일(${f.name})로 올릴까요?\n올리면 모든 직원이 이 단추로 내려받습니다.`)) return;
     try{ const j=await SY.call({action:'upload', name:f.name, mime:f.type, data:await fileData(f), org:'', date:'', kind:lab});
-      const old=bankRow(), now=new Date().toISOString(), files={...bankFiles(), [bk]:{name:j.file.name, url:j.file.url, at:now, by:savedOwner()||''}};
-      const item={...(old||{}), id:BANK_ID, callType:BANK_TYPE, saved:(old&&old.saved)||now, takenBy:(old&&old.takenBy)||savedOwner()||'', owner:'', summary:`통장사본 ${Object.keys(files).length}개`, history:JSON.stringify({files, at:now, by:savedOwner()||''})};
+      const old=bankRow(), now=new Date().toISOString(), files={...bankFiles(), [bk]:{name:j.file.name, url:j.file.url, at:now, by:actName()||''}};
+      const item={...(old||{}), id:BANK_ID, callType:BANK_TYPE, saved:(old&&old.saved)||now, takenBy:(old&&old.takenBy)||savedOwner()||'', owner:'', summary:`통장사본 ${Object.keys(files).length}개`, history:JSON.stringify({files, at:now, by:actName()||''})};
       delete item.date; delete item.org;
       await SY.call({action:'put', item}); try{ SY.live?.post?.({t:'put', item}); }catch(_){}
       const i=(cache||[]).findIndex(r=>r.id===BANK_ID); if(i>=0) cache[i]=item; else (cache ||= []).push(item);
@@ -662,7 +662,7 @@ function newMemberAsk(k){
     const pick=()=>{ const sk=itemStfKey(m.dataset.k); rec[sk]=name; touched.add(sk); m.hidden=true; renderItems(true); startTimer(); };
     if(MEMBER_NAMES.includes(name)){ pick(); return; }   // 이미 있는 이름이면 그냥 고름
     ok.disabled=true; ok.textContent='추가하는 중…';
-    try{ const emp='NEW-'+Math.random().toString(36).slice(2,8).toUpperCase(), j=await SY.call({action:'memberAdd', list:[{name, emp}], by:savedOwner()||''});
+    try{ const emp='NEW-'+Math.random().toString(36).slice(2,8).toUpperCase(), j=await SY.call({action:'memberAdd', list:[{name, emp}], by:actName()||''});
       if(!j.added){ err.textContent='멤버를 만들지 못했습니다. 다시 눌러 주세요.'; return; }
       MEMBER_NAMES=[...new Set([...MEMBER_NAMES, name])].sort((a,b)=>a.localeCompare(b,'ko')); try{ localStorage.setItem('sy_member_names', JSON.stringify(MEMBER_NAMES)); }catch(_){}
       toast(`「${name}」 님을 멤버로 만들었습니다 · 사번 · 연락처는 멤버관리에서`); pick(); }

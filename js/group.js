@@ -184,7 +184,13 @@ var openedRec = null, openedUpd = '';   // 이 화면이 바탕으로 삼은 서
 var confHold = new Map(), confSig = '', goneRec = '';   // 같은 칸이 겹쳐 아직 고르지 않은 것(칸 → 그쪽 값) · 자동 저장이 그 칸을 건너뛰고 저장한 표시 · 고치는 사이 지워진 예약
 let openedObj = null;   // 그때의 칸 값 (liveVals) — 다른 곳에서 바뀐 칸만 골라 받기 (liveSync)
    // openDone: 펼쳐 본 끝난 과업   // erpList: 붙여넣은 전산 예약 내역   // 수정 기록 · 추후 과업
-function savedOwner(){ const u=SY.user(); if(u && u.acct) return u.name; let v=''; try{ v=localStorage.getItem('sayuwon_owner')||''; }catch(_){} return v && !SY.noAdm([v]).length ? '' : v; }   // 관리자 계정 이름은 영업 담당 · 과업 담당의 기본이 되지 않음 → 빈 값(담당 없는 예약) (2026-12-16 · 본인 확인 전)   // 관리자 계정으로 들어와 본인을 확인한 사람 = 그 사람 (2026-12-15 · 새 예약의 영업 담당 · 수정 기록 · 과업)
+//  그 사람의 나의 할일 (2026-12-19 · group.html?my=1&as=이름 · 첫 화면 「개인업무」 창 · js/common SY_MGR): 관리자 · 그 팀 팀장이 그 사람으로 로그인하지 않고 그 사람의 과업을 조정
+//   savedOwner() = 그 사람(누구의 과업인가) · actName() = 실제로 고친 사람(수정 기록 · 완료한 사람) — 조정할 수 없는 사람이면 as 를 무시(자기 나의 할일)
+var MY_AS = (()=>{ try{ const q=new URLSearchParams(location.search); return q.get('my')==='1' && q.get('as') ? String(q.get('as')).trim() : ''; }catch(_){ return ''; } })();
+const myTeamH = () => { try{ const it=(cache||[]).find(x=>x.id===SY_TEAM.ID && !x.deleted); return JSON.parse((it && it.history)||'null'); }catch(_){ return null; } };
+const myAsOn = () => !!MY_AS && MY_AS!==((SY.user()||{}).name||'') && SY_MGR.can(myTeamH(), MY_AS);
+function actName(){ const u=SY.user(); if(u && u.acct) return u.name; let v=''; try{ v=localStorage.getItem('sayuwon_owner')||''; }catch(_){} return v && !SY.noAdm([v]).length ? '' : v; }   // 실제로 고친 사람 (as 가 없을 때의 savedOwner 와 같음)
+function savedOwner(){ if(MY_AS && myAsOn()) return MY_AS; const u=SY.user(); if(u && u.acct) return u.name; let v=''; try{ v=localStorage.getItem('sayuwon_owner')||''; }catch(_){} return v && !SY.noAdm([v]).length ? '' : v; }   // 관리자 계정 이름은 영업 담당 · 과업 담당의 기본이 되지 않음 → 빈 값(담당 없는 예약) (2026-12-16 · 본인 확인 전)   // 관리자 계정으로 들어와 본인을 확인한 사람 = 그 사람 (2026-12-15 · 새 예약의 영업 담당 · 수정 기록 · 과업)
 function blank(){ const o={}; KEYS.forEach(k=>o[k]=''); o.owner=savedOwner(); o.pay='미정'; o.gate='미정'; o.vehicle='미정'; o.tbd='차량 대수, 결제 방법'; return o; }   // 결제 · 입장문 · 차량은 기본 미정 (차량 2026-11-18)   // 결제는 기본 미정
 let peopleAuto=false;   // 관람 인원을 예약 내역 관람 줄 인원 합으로 채운 중 (syncPeopleFromArea)
 let discBand=null;   // 품목(줄)마다 인원 구간 {key: 1 = 19명까지 · 2 = 20명부터}, followDiscBand
@@ -1334,8 +1340,8 @@ document.addEventListener('change', async e=>{ const el=e.target;
   const bk=el.dataset?.bank; if(bk){ const f=el.files[0]; el.value=''; if(!f || !fileOk(f)) return; const lab=BANKS.find(b=>b[0]===bk)[1];
     if(!confirm(`${lab}을 이 파일(${f.name})로 올릴까요?\n올리면 모든 직원이 이 단추로 내려받습니다.`)) return;
     try{ const j=await SY.call({action:'upload', name:f.name, mime:f.type, data:await fileData(f), org:'', date:'', kind:lab});
-      const old=bankRow(), now=new Date().toISOString(), files={...bankFiles(), [bk]:{name:j.file.name, url:j.file.url, at:now, by:savedOwner()||''}};
-      const item={...(old||{}), id:BANK_ID, callType:BANK_TYPE, saved:(old&&old.saved)||now, takenBy:(old&&old.takenBy)||savedOwner()||'', owner:'', summary:`통장사본 ${Object.keys(files).length}개`, history:JSON.stringify({files, at:now, by:savedOwner()||''})};
+      const old=bankRow(), now=new Date().toISOString(), files={...bankFiles(), [bk]:{name:j.file.name, url:j.file.url, at:now, by:actName()||''}};
+      const item={...(old||{}), id:BANK_ID, callType:BANK_TYPE, saved:(old&&old.saved)||now, takenBy:(old&&old.takenBy)||savedOwner()||'', owner:'', summary:`통장사본 ${Object.keys(files).length}개`, history:JSON.stringify({files, at:now, by:actName()||''})};
       delete item.date; delete item.org;
       await SY.call({action:'put', item}); try{ SY.live?.post?.({t:'put', item}); }catch(_){}
       const i=(cache||[]).findIndex(r=>r.id===BANK_ID); if(i>=0) cache[i]=item; else (cache ||= []).push(item);
@@ -1447,7 +1453,7 @@ function newMemberAsk(k){
     const pick=()=>{ const sk=itemStfKey(m.dataset.k); rec[sk]=name; touched.add(sk); m.hidden=true; renderItems(true); startTimer(); };
     if(MEMBER_NAMES.includes(name)){ pick(); return; }   // 이미 있는 이름이면 그냥 고름
     ok.disabled=true; ok.textContent='추가하는 중…';
-    try{ const emp='NEW-'+Math.random().toString(36).slice(2,8).toUpperCase(), j=await SY.call({action:'memberAdd', list:[{name, emp}], by:savedOwner()||''});
+    try{ const emp='NEW-'+Math.random().toString(36).slice(2,8).toUpperCase(), j=await SY.call({action:'memberAdd', list:[{name, emp}], by:actName()||''});
       if(!j.added){ err.textContent='멤버를 만들지 못했습니다. 다시 눌러 주세요.'; return; }
       MEMBER_NAMES=[...new Set([...MEMBER_NAMES, name])].sort((a,b)=>a.localeCompare(b,'ko')); try{ localStorage.setItem('sy_member_names', JSON.stringify(MEMBER_NAMES)); }catch(_){}
       toast(`「${name}」 님을 멤버로 만들었습니다 · 사번 · 연락처는 멤버관리에서`); pick(); }
@@ -1575,7 +1581,7 @@ async function bkDbSave(rows, msg){
   if(BOOK_GUEST){ toast('로그인한 사람만 고칠 수 있습니다.'); return; }
   const old=cache.find(x=>x.id===BKDB_ID), now=new Date().toISOString(), keep=ymd(new Date(Date.now()-180*864e5));
   rows=rows.filter(x=>x.d>=keep);   // 180일 지난 것은 정리
-  const item={...(old||{}), id:BKDB_ID, callType:BKDB_TYPE, saved:now, takenBy:savedOwner()||'', summary:`예약 현황 직접 추가 ${rows.length}건`, history:JSON.stringify({rows, at:now, by:savedOwner()||''})};
+  const item={...(old||{}), id:BKDB_ID, callType:BKDB_TYPE, saved:now, takenBy:savedOwner()||'', summary:`예약 현황 직접 추가 ${rows.length}건`, history:JSON.stringify({rows, at:now, by:actName()||''})};
   await store.put(item); const ci=cache.findIndex(x=>x.id===BKDB_ID); if(ci>=0) cache[ci]=item; else cache.push(item);
   if(!$('#bookModal').hidden) paintBook(); renderDayAll(); toast(msg);
 }
@@ -1826,7 +1832,7 @@ async function bookAddSave(){
     const ed=!!was; bookEdit=null; await mbDbSave(rows, ed?'몽몽마방 예약을 고쳤습니다.':'몽몽마방 예약을 추가했습니다.');
     if($('#baWho')) await bkWhoSave(row.at||row.wk, who, whoTel);
     await bkLogAdd([ed ? {act:'수정', db:'mb', cat:'mb', row:bkSnap('mb', row), chg:bkChg(bkSnap('mb', was), bkSnap('mb', row))} : {act:'추가', db:'mb', cat:'mb', row:bkSnap('mb', row)}]); return true; }
-  const row={ id: (bookEdit&&bookEdit.id) || 'b'+Date.now().toString(36), cat:c, d, org, ppl, tm, place:c==='rent'?v('baPlace'):'', kind:c==='docent'?v('baKind'):'', item:(c==='prog'||c==='coupon')?v('baItem'):'', staff:v('baStaff'), note:v('baNote'), by:savedOwner()||'' };
+  const row={ id: (bookEdit&&bookEdit.id) || 'b'+Date.now().toString(36), cat:c, d, org, ppl, tm, place:c==='rent'?v('baPlace'):'', kind:c==='docent'?v('baKind'):'', item:(c==='prog'||c==='coupon')?v('baItem'):'', staff:v('baStaff'), note:v('baNote'), by:actName()||'' };
   const was = bookEdit && bookEdit.id ? bkDb().rows.find(r=>r.id===row.id) : null;
   if(was){ row.by=was.by||row.by; if(was.guest) row.guest=was.guest; if(was.at) row.at=was.at; } else row.at=new Date().toISOString();   // 처음 넣은 사람 · 넣은 일시(at)는 그대로
   const rows=bkDb().rows.filter(r=>r.id!==row.id); rows.push(row);
@@ -2116,7 +2122,7 @@ async function mbDbSave(rows, msg){
   if(BOOK_GUEST){ toast('로그인한 사람만 고칠 수 있습니다.'); return; }
   const old=cache.find(x=>x.id===MBDB_ID), now=new Date().toISOString(), keep=ymd(new Date(Date.now()-90*864e5));
   rows=rows.filter(x=>x.d>=keep).sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t));   // 90일 지난 것은 정리
-  const item={...(old||{}), id:MBDB_ID, callType:MBDB_TYPE, saved:now, takenBy:savedOwner()||'', summary:`몽몽마방 예약 목록 ${rows.length}건`, history:JSON.stringify({rows, at:now, by:savedOwner()||''})};
+  const item={...(old||{}), id:MBDB_ID, callType:MBDB_TYPE, saved:now, takenBy:savedOwner()||'', summary:`몽몽마방 예약 목록 ${rows.length}건`, history:JSON.stringify({rows, at:now, by:actName()||''})};
   await store.put(item); const ci=cache.findIndex(x=>x.id===MBDB_ID); if(ci>=0) cache[ci]=item; else cache.push(item);
   if(!$('#bookModal').hidden) paintBook(); renderDayAll(); toast(msg);
 }
@@ -2693,7 +2699,7 @@ $('#revOk').onclick=async()=>{
   if(!revTarget) return; const {target, label}=revTarget; closeRev();
   const lr=hist[hist.length-1]; if(isDirty() || (lr && lr.o && lr.s===SID)) await save();   // 지금까지 고친 것은 먼저 한 줄로 확정
   Object.entries(target).forEach(([k,v])=>{ if(REVERT_SKIP.test(k) || k==='stage') return;
-    if(k==='note'){ notes=noteSort(noteFromText(v, notes, {t:new Date().toISOString(), by:savedOwner()||''})); $('#memoBox').value=''; noteDraftId=''; noteDraftT=''; notes.forEach(n=>noteOwn.add(n.id)); renderNotes(true); return; }   // 예약 메모: 그 버전의 글에 있던 기록만 남기고 뒤에 더한 기록은 지움 표시로 (2026-11-27)
+    if(k==='note'){ notes=noteSort(noteFromText(v, notes, {t:new Date().toISOString(), by:actName()||''})); $('#memoBox').value=''; noteDraftId=''; noteDraftT=''; notes.forEach(n=>noteOwn.add(n.id)); renderNotes(true); return; }   // 예약 메모: 그 버전의 글에 있던 기록만 남기고 뒤에 더한 기록은 지움 표시로 (2026-11-27)
     rec[k]=v; if(v) touched.add(k); });
   rec.stage = target.stage && target.stage!==stageAuto(rec) ? target.stage : '';   // 결제로 정해지는 단계와 다를 때만 직접 고른 단계
   nContacts=Math.max(1,nContactsOf(rec)); renderContacts(); renderForm();
@@ -3394,7 +3400,7 @@ $('#taskList').addEventListener('change', e=>{
   if(id==='paycheck' && e.target.checked && !rec.linkSent){ e.target.checked=false; toast('결제링크 전송을 먼저 체크해 주세요. (결제링크를 보내기 전에는 입금 확인을 할 수 없습니다)'); return; }   // 결제링크 전송 전에는 입금 확인 불가
   if(id==='linksend' && !e.target.checked && rec.paidAt){ if(!confirm('결제링크 전송을 해제하면 입금 확인도 함께 해제됩니다. 계속할까요?')){ e.target.checked=true; return; } rec.paidAt=''; touched.add('paidAt'); const pc=tasks.find(x=>x.id==='paycheck'); if(pc){ pc.done=false; pc.doneAt=''; delete pc.manualDone; } }   // 결제링크를 다시 보낼 때: 입금 확인도 함께 해제
   t.done=e.target.checked; t.doneAt=t.done?new Date().toISOString():'';
-  if(t.done){ t.manualDone=1; t.doneBy=savedOwner()||'';   // 맨 위 체크 = 아래 세부 과업(기본 하위 과업 · 직접 추가한 세부 과제)도 모두 처리한 것으로 (2026-11-23 · 나의 할일에서 완료할 때와 같게)
+  if(t.done){ t.manualDone=1; t.doneBy=actName()||'';   // 맨 위 체크 = 아래 세부 과업(기본 하위 과업 · 직접 추가한 세부 과제)도 모두 처리한 것으로 (2026-11-23 · 나의 할일에서 완료할 때와 같게)
     const ds=DOC_SUBS[t.id]||[]; if(ds.length || t.subs){ t.subs=t.subs||{}; ds.forEach(([k])=>{ t.subs[k]=true; }); Object.keys(t.subs).forEach(k=>{ t.subs[k]=true; }); }
     (t.xsubs||[]).forEach(x=>{ x.done=true; }); }
   else { delete t.manualDone; if(taskDue(t)<todayYmd()){ t.due=todayYmd(); t.dueSet=1; t.dueSetAt=new Date().toISOString(); }   /* 다시 열면 마감이 지났어도 오늘 마감 (2026-11-19) */ if(t.subs) Object.keys(t.subs).forEach(k=>t.subs[k]=false); (t.xsubs||[]).forEach(x=>x.done=false); }   // 끄면 세부 과업도 모두 해제 (2026-11-18)
@@ -3418,7 +3424,7 @@ $('#taskList').addEventListener('click', e=>{
   if(q){ openQuote(q); return; }
   if(c){ const t=tasks.find(x=>x.id===c); const txt=taskText(t); copy(txt, '복사했습니다. 붙여넣으세요.'); t.copied=txt; renderTasks(); autoSave(); }
   if(d){ e.preventDefault(); document.activeElement.blur(); const t=tasks.find(x=>x.id===d); if(!t) return;   // 삭제: 확인 팝업 → 직접 추가한 과업은 지우고, 자동 과업은 다시 생기지 않게 숨김(removed · 완료로)
-    askDelete(`「${t.title}」 과업을 정말로 삭제할 건가요?`, ()=>{ if(t.custom) tasks=tasks.filter(x=>x.id!==d); else { t.removed=1; t.done=true; t.doneAt=new Date().toISOString(); t.doneBy=savedOwner()||''; } renderTasks(); renderSide(); autoSave(); toast('과업을 삭제했습니다.'); }); }
+    askDelete(`「${t.title}」 과업을 정말로 삭제할 건가요?`, ()=>{ if(t.custom) tasks=tasks.filter(x=>x.id!==d); else { t.removed=1; t.done=true; t.doneAt=new Date().toISOString(); t.doneBy=actName()||''; } renderTasks(); renderSide(); autoSave(); toast('과업을 삭제했습니다.'); }); }
 });
 // 과업 순서: 왼쪽 손잡이를 잡고 끌어서 놓기 (안 끝난 과업끼리 · 순서 값 ord) — 2026-12-05 공통 모듈 SY.sortable 로(헌법 스물셋 · 마우스 · 터치 · 끄는 줄이 떠서 따라오고 놓일 자리가 보임 · 끝 가까이 저절로 스크롤)
 const dragOpen = () => { const consult=quietStage(effStage(rec)); return tasks.filter(t=>!t.done && (!consult || consultTask(t))); };
@@ -3455,7 +3461,7 @@ async function takeDocs(){
       if(d.recId && d.recId===editingId){ attach(tasks); renderTasks(); await save(true); continue; }
       const r=(cache||[]).find(x=>x.id===d.recId);
       if(!r){ if(Date.now()-new Date(d.at)<7*864e5) left.push(d); continue; }   // 목록을 아직 못 받았으면 다음에
-      await store.patch(r.id, r=>{ const ph=parseHist(r); attach(ph.tasks); ph.h.push({t:now, by:savedOwner()||'', what:`[과업] ${title} 출력`});   // 최신 기록 위에 (겹치면 다시 · 07-store.js store.patch)
+      await store.patch(r.id, r=>{ const ph=parseHist(r); attach(ph.tasks); ph.h.push({t:now, by:actName()||'', what:`[과업] ${title} 출력`});   // 최신 기록 위에 (겹치면 다시 · 07-store.js store.patch)
         return {...r, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now}; });
     }
     try{ left.length ? localStorage.setItem(DOCS_LS, JSON.stringify(left)) : localStorage.removeItem(DOCS_LS); }catch(_){}
@@ -3492,7 +3498,7 @@ $('#payList').addEventListener('click', async e=>{
     else {
       const now=new Date().toISOString();
       await store.patch(r.id, r=>{ const ph=parseHist(r), t=ph.tasks.find(x=>x.id==='paycheck'); if(t){ t.done=true; t.doneAt=now; }
-        ph.h.push({t:now, by:savedOwner()||'', what:'[과업] 결제 확인 완료'});
+        ph.h.push({t:now, by:actName()||'', what:'[과업] 결제 확인 완료'});
         return {...r, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now}; });
     }
     await store.list(); toast('결제 확인으로 표시했습니다.'); checkPayPopup(true);
@@ -4700,7 +4706,7 @@ function openCancelFor(id){ const r=cache.find(x=>x.id===id); if(!r) return;
 async function cancelForSave(v, rm){ const id=cancelFor, r=cache.find(x=>x.id===id); if(!r) return; const now=new Date().toISOString(), x0=unpackExtra(r), why=v.replace(/\s\/\s/g,' · ');
   if((x0.cancelWhy||'')===why && (x0.cancelRemind||'')===rm){ $('#cancelModal').hidden=true; return; }
   const build = r => { const ph=parseHist(r), x=unpackExtra(r), ex={...r, ...x, cancelWhy:why, cancelRemind:rm}, pk=packExtra(ex);
-    ph.h.push({t:now, by:savedOwner()||'', what:`[취소 사유 수정] ${x.cancelWhy||'(없음)'}${x.cancelRemind ? ' · 리마인드 '+x.cancelRemind : ''} → ${why}${rm ? ' · 리마인드 '+rm : ''}`});
+    ph.h.push({t:now, by:actName()||'', what:`[취소 사유 수정] ${x.cancelWhy||'(없음)'}${x.cancelRemind ? ' · 리마인드 '+x.cancelRemind : ''} → ${why}${rm ? ' · 리마인드 '+rm : ''}`});
     return {...r, pay:pk.pay, memo:pk.memo, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now}; };
   try{ const item=await store.patch(id, build); $('#cancelModal').hidden=true; await renderList();
     if(editingId===id){ openRecord(cache.find(x=>x.id===id)||item); $('#listModal').hidden=false; }
@@ -4940,7 +4946,7 @@ $('#fixOk').onclick=async ()=>{
     if(!cur[id]){ ph.tasks=ph.tasks.filter(t=>t.id!==id); ex[wk]=''; return; }
     if(!t){ t={id, title:AUTO_TASKS[id], done:false, memo:'', at:now}; ph.tasks.push(t); }
     t.done = cur[id]==='발행'; t.doneAt = t.done ? now : ''; t.subs=Object.fromEntries(DOC_SUBS[id].map(([k])=>[k, t.done])); ex[wk]='있음'; });
-  ph.h.push({t:now, by:savedOwner()||'', what:`[목록 수정] ${diff.join(', ')} · 사유: ${why}`});
+  ph.h.push({t:now, by:actName()||'', what:`[목록 수정] ${diff.join(', ')} · 사유: ${why}`});
   const pk=packExtra(ex);
   return {...r, ...(cur.owner!==fixBase.owner ? {owner:cur.owner} : {}), pay:pk.pay, memo:pk.memo, callType:cur.stage, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now}; };
   const item=await store.patch(r.id, build); closeFix(); await renderList();
@@ -4965,7 +4971,7 @@ $('#delOk').onclick=async ()=>{
   if(/^기타/.test(reason) && !note){ toast('기타 사유를 적어 주세요.'); $('#delNote').focus(); return; }
   const r=cache.find(x=>x.id===delId); if(!r){ closeDel(); return; }
   const now=new Date().toISOString(), ph=parseHist(r), why = /^기타/.test(reason) ? note : reason + (note ? ` · ${note}` : '');
-  ph.h.push({t:now, by:savedOwner()||'', what:`[삭제] ${why}`});
+  ph.h.push({t:now, by:actName()||'', what:`[삭제] ${why}`});
   // 사유를 수정 기록에 남긴 뒤 삭제 (시트에서는 줄을 지우지 않고 '삭제' 칸에 일시를 적으므로 사유도 남음)
   //  2026-12-10: 지우려는 사이 다른 저장이 있었으면 한 번 막음 — 사유 줄을 base(내가 본 기록의 수정 일시)와 함께 보내 서버가 가림 (열어 둔 예약이면 화면의 바탕 · 연결이 안 되면 지금까지처럼 대기열로)
   const res=await store.putNow({...r, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now}, editingId===r.id && openedRec ? openedUpd : String(r.updated||''));
@@ -5204,7 +5210,7 @@ document.addEventListener('change', async e=>{ const v=e.target.dataset && e.tar
   try{
     if(kind==='g'){
       if(editingId===id){ const t=tasks.find(x=>x.id===tid); if(t){ reopen(t); renderTasks(); renderSide(); await save({auto:true}); } }
-      else { const it=await store.patch(id, r=>{ const ph=parseHist(r), t=ph.tasks.find(x=>x.id===tid); if(!t) return null; reopen(t); ph.h.push({t:now, by:savedOwner()||'', what:`[과업] ${t.title} 완료 취소`});   // 최신 기록의 그 과업만 (2026-12-10 · store.patch)
+      else { const it=await store.patch(id, r=>{ const ph=parseHist(r), t=ph.tasks.find(x=>x.id===tid); if(!t) return null; reopen(t); ph.h.push({t:now, by:actName()||'', what:`[과업] ${t.title} 완료 취소`});   // 최신 기록의 그 과업만 (2026-12-10 · store.patch)
           return {...r, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now}; }); if(!it) return; }
     } else { const r=cache.find(x=>x.id===id); if(!r) return; let h={}; try{ h=JSON.parse(r.history||'{}')||{}; }catch(_){} const t=(h.tasks||[]).find(x=>x.id===tid); if(!t) return; reopen(t);
       const item={...r, history:JSON.stringify(h)}; await store.put(item); const ci=cache.findIndex(x=>x.id===id); if(ci>=0) cache[ci]=item; }
@@ -5218,6 +5224,10 @@ document.addEventListener('change', async e=>{ const v=e.target.dataset && e.tar
   }catch(err){ e.target.disabled=false; e.target.checked=false; toast('완료로 표시하지 못했습니다: '+(err.code||err.message)); } });
 function renderMy(){ paintMySet();
   if(document.documentElement.classList.contains('sy-sorting')) return;   // 과업 줄을 끄는 중에는 다시 그리지 않음 (2026-12-05 · 30초마다 받아 올 때 끌던 줄이 사라지지 않게 — 놓으면 그때 다시 그림 · js/mytask.js)
+  //  그 사람의 나의 할일(as · 2026-12-19): 조정할 수 있는 사람만 · 팀 자료를 받기 전에는 불러오는 중 · 내 것을 대신 보이지 않음
+  if(MY_AS){ document.documentElement.classList.add('my-as');
+    if(!myAsOn() && MY_AS!==((SY.user()||{}).name||'')){ $('#mySum').textContent=''; $('#myTitle').textContent='나의 할일 · '+MY_AS;
+      $('#myBody').innerHTML = gWaiting() ? SY.skel('list', 4, {label:'불러오는 중'}) : '<p class="hint">이 사람의 과업은 조정할 수 없습니다.</p>'; return; } }
   const me=savedOwner(), today=ymd(new Date()), past=$('#myPast').checked;
   $('#myTitle').textContent = me ? `나의 할일 · ${me}` : '나의 할일';
   if(!me){ $('#mySum').textContent=''; $('#myBody').innerHTML='<p class="hint">맨 위 초록 헤더의 <b>영업 담당</b>에 이름을 넣으면, 그 이름이 영업 담당인 예약을 모아 보여 줍니다.</p>'; return; }
@@ -5326,7 +5336,7 @@ function paintMyCount(){ const n=myDueCount();   // 마감이 오늘이거나 �
   if(MY_ENGINE && window.__tasksReady){ try{ const sig=myDueList().map(T=>[T.kind, T.rid, T.tid, T.day, T.due, T.title, (T.before||[]).length].join('|')).join('\n');
     if(sig!==myDueSig){ myDueSig=sig; window.parent.postMessage({type:'sy-my', ev:'due', n}, location.origin); } }catch(_){} } }
 function openMy(fromGroup){
-  if(SY_TEAM.noMy() && !/[?&]engine=/.test(location.search)){ if(MY_EMBED) window.parent.postMessage({type:'sy-my', ev:'close'}, '*'); else if(MY_ONLY) location.replace('./'); return; }   // 관리자 계정에서는 나의 할일을 열지 않음 — 과업 계산 창(engine)만 그대로 (2026-12-16 · SY_TEAM.noMy)
+  if(SY_TEAM.noMy() && !MY_AS && !/[?&]engine=/.test(location.search)){ if(MY_EMBED) window.parent.postMessage({type:'sy-my', ev:'close'}, '*'); else if(MY_ONLY) location.replace('./'); return; }   // 관리자 계정에서는 나의 할일을 열지 않음 — 과업 계산 창(engine)만 그대로 (2026-12-16 · SY_TEAM.noMy)
   myTab='main'; $('#myModal').hidden=false; renderMy(); loadMyQuoteReq();   // 나의 할일 버튼은 어디서든 메인부터 (2026-11-19)
   if(pending.length) flush(); else pull();
   const p=$('#myModal > section'); if(p){ p.tabIndex=-1; try{ p.focus({preventScroll:true}); }catch(_){ p.focus(); } } }   // 초점은 창 상자에 (2026-11-27 · 예전엔 × 단추에 줘서 열자마자 × 에 까만 초점 테두리가 떴음 — css/group.css #myModal > section:focus)
@@ -5409,7 +5419,7 @@ async function ownAsk(id){ if(MY_ONLY || ALERT_WIN || BOOK_ONLY || !savedOwner()
 async function ownAskSet(who){ const id=ownAskId, m=document.getElementById('ownAsk'), r=(cache||[]).find(x=>x.id===id); if(!r || !who) return; const was=ownerOf(r), now=new Date().toISOString();
   m.querySelectorAll('button').forEach(b=>b.disabled=true);
   try{ const phone=await exOwnerPhone(was);
-    const build = r => { const ph=parseHist(r); ph.h.push({t:now, by:savedOwner()||'', what:`[담당 지정] 영업 담당 ${was}(멤버관리에 없음) → ${who}`}); exOwnerNote(ph, r, was, phone, now);
+    const build = r => { const ph=parseHist(r); ph.h.push({t:now, by:actName()||'', what:`[담당 지정] 영업 담당 ${was}(멤버관리에 없음) → ${who}`}); exOwnerNote(ph, r, was, phone, now);
       return {...r, owner:who, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now}; };
     const item=await store.patch(id, build); m.hidden=true; if(editingId===id) openRecord((cache||[]).find(x=>x.id===id)||item); toast('영업 담당을 정했습니다.'); }
   catch(e){ toast('저장하지 못했습니다: '+(e && (e.code||e.message)||'')); }
@@ -5427,7 +5437,7 @@ async function acquireEdit(id){
   if(!id || !getKey()) return;
   if(editLockBy && (noteEditId || lockSaving)){ clearTimeout(editRetryT); editRetryT=setTimeout(()=>acquireEdit(id), 5000); return; }   // 메모 하나를 고치는 중 · 메모 저장 중이면 그것이 끝난 뒤에 (다시 불러오며 고치던 글이 사라지지 않게 · 2026-12-09)
   try{
-    const j=await SY.call({action:'lock', id, sid:EDIT_LOCK_SID, by:savedOwner()||''});
+    const j=await SY.call({action:'lock', id, sid:EDIT_LOCK_SID, by:actName()||''});
     if(editingId!==id) return;   // 그사이 다른 예약을 열었으면 무시
     if(j.locked && editFree===id) return;   // 고치던 중에 예전 화면이 표시를 가져감: 막지 않음 (내 저장은 겹침 확인을 거침 · 1분 뒤 다시 잡아 봄)
     if(!j.locked) editFree=id;
@@ -5452,7 +5462,7 @@ const noteLockId = nid => { const s=('nl'+editingId+nid).toLowerCase(); return /
 async function noteLockTake(nid){   // 잡았으면 '' · 남이 고치는 중이면 그 사람 이름
   if(!editingId || !getKey()) return '';
   const lid=noteLockId(nid); if(noteHeld && noteHeld!==lid) noteLockFree();
-  try{ const j=await SY.call({action:'lock', id:lid, sid:EDIT_SID, by:savedOwner()||''}); if(j.locked) return j.by||'다른 직원'; noteHeld=lid;
+  try{ const j=await SY.call({action:'lock', id:lid, sid:EDIT_SID, by:actName()||''}); if(j.locked) return j.by||'다른 직원'; noteHeld=lid;
     try{ await pull(true); }catch(_){} noteSync(); return ''; }
   catch(e){ return ''; }   // 예전 서버 · 연결 문제: 막지 않음
 }
@@ -5465,7 +5475,7 @@ async function noteSaveFree(){   // 고친 메모를 바로 저장하고(자동 
   if(noteHeld===lid && !noteEditId) noteLockFree();
 }
 const noteBusyMsg = by => toast(`${by}님이 이 메모를 고치는 중입니다. 잠시 뒤에 다시 해 주세요.`, 3200);
-setInterval(()=>{ if(noteHeld && noteEditId) SY.call({action:'lock', id:noteHeld, sid:EDIT_SID, by:savedOwner()||''}).catch(()=>{}); }, 60000);   // 오래 고치는 중이면 연장
+setInterval(()=>{ if(noteHeld && noteEditId) SY.call({action:'lock', id:noteHeld, sid:EDIT_SID, by:actName()||''}).catch(()=>{}); }, 60000);   // 오래 고치는 중이면 연장
 window.addEventListener('pagehide', ()=>noteLockFree(true));
 function releaseEdit(beacon){
   clearTimeout(editRetryT); const id=editHeld; editHeld=''; editLockBy=''; editFree='';
@@ -5512,7 +5522,7 @@ async function saveMemos(id, fn){   // 공유 기록의 최신 예약에 메모�
 document.addEventListener('click', async e=>{
   if(e.target.id==='omSend'){ const ta=$('#omText'), text=ta.value.trim(); if(!text){ toast('메모를 적어 주세요.'); ta.focus(); return; }
     e.target.disabled=true;
-    await saveMemos(editingId, ms=>[...ms, {id:'m'+Date.now().toString(36), t:new Date().toISOString(), by:savedOwner()||'', text, seen:false}]);
+    await saveMemos(editingId, ms=>[...ms, {id:'m'+Date.now().toString(36), t:new Date().toISOString(), by:actName()||'', text, seen:false}]);
     paintLock(); toast(`메모를 남겼습니다. ${lockOwner}님께 알림이 갑니다.`); return; }
   if(e.target.id==='omSeen'){ const me=savedOwner(), now=new Date().toISOString(); await saveMemos(editingId, ms=>ms.map(m=>m.by!==me && !m.seen ? {...m, seen:true, seenAt:now} : m)); paintLock(); paintMemoCount(); }
 });
@@ -5734,19 +5744,19 @@ if(ALERT_WIN){ document.title='과업 알림 · 사유원';
 async function doneTask(id, tid){
   const r=cache.find(x=>x.id===id); if(!r) return;
   const now=new Date().toISOString(), base=tasksOf(r).find(t=>t.id===tid); if(!base) return;
-  const mark = t => { t.done=true; t.doneAt=now; t.manualDone=1; t.doneBy=savedOwner()||'';   // 사람이 체크한 것 = 끝 (코드가 다시 따져서 되돌리지 않음, 2026-11-23)
+  const mark = t => { t.done=true; t.doneAt=now; t.manualDone=1; t.doneBy=actName()||'';   // 사람이 체크한 것 = 끝 (코드가 다시 따져서 되돌리지 않음, 2026-11-23)
   };
   if(editingId===id){ let t=tasks.find(x=>x.id===tid); if(!t){ t={...base}; tasks.push(t); } mark(t); if(tid==='memocheck'){ const me=savedOwner()||''; memos=memos.map(m=>!m.seen && m.by!==me ? {...m, seen:true, seenAt:now} : m); paintLock(); } if(t.subs) Object.keys(t.subs).forEach(k=>t.subs[k]=true); (t.xsubs||[]).forEach(x=>x.done=true); renderTasks(); await save({auto:true}); return; }
   await store.patch(id, r=>{   // 최신 기록의 그 과업만 (그사이 다른 저장이 있었으면 그 위에 다시 · 2026-12-10)
     const ph=parseHist(r); let t=ph.tasks.find(x=>x.id===tid); if(!t){ t={...base, memo:'', at:now}; ph.tasks.push(t); }
     if(tid==='memocheck'){ const me=savedOwner()||''; ph.memos=(ph.memos||[]).map(m=>!m.seen && m.by!==me ? {...m, seen:true, seenAt:now} : m); }   // 나의 할일에서 예약 메모 확인을 체크 = 안 읽은 메모를 읽음으로 (2026-11-24)
-    mark(t); if(DOC_SUBS[t.id]) t.subs=Object.fromEntries(DOC_SUBS[t.id].map(([k])=>[k,true])); (t.xsubs||[]).forEach(x=>x.done=true); ph.h.push({t:now, by:savedOwner()||'', what:`[과업] ${t.title} 완료`});
+    mark(t); if(DOC_SUBS[t.id]) t.subs=Object.fromEntries(DOC_SUBS[t.id].map(([k])=>[k,true])); (t.xsubs||[]).forEach(x=>x.done=true); ph.h.push({t:now, by:actName()||'', what:`[과업] ${t.title} 완료`});
     return {...r, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now}; });   // 공유 기록에서 다시 받기 전에도 바로 반영 (store.patch 가 cache 에)
 }
 // 개인고객 과업 하나 완료 (그 통화 기록에 완료로 저장) — 나의 할일의 체크 칸과 알림의 체크 칸이 같이 씀
 async function donePersonalTask(id, tid){
   const r=cache.find(x=>x.id===id); if(!r) return; let h={}; try{ h=JSON.parse(r.history||'{}')||{}; }catch(_){}
-  const t=(h.tasks||[]).find(x=>x.id===tid); if(t){ t.done=true; t.doneAt=new Date().toISOString(); t.doneBy=savedOwner()||''; (t.xsubs||[]).forEach(x=>x.done=true); }
+  const t=(h.tasks||[]).find(x=>x.id===tid); if(t){ t.done=true; t.doneAt=new Date().toISOString(); t.doneBy=actName()||''; (t.xsubs||[]).forEach(x=>x.done=true); }
   const item={...r, history:JSON.stringify(h)}; await store.put(item); const ci=cache.findIndex(x=>x.id===id); if(ci>=0) cache[ci]=item;
 }
 // 알림의 체크 칸 (2026-11-26): 체크 = 완료로 저장하고 목록을 다시 그림 (남은 것이 없으면 「지금 알릴 과업이 없습니다」 · 이 화면 팝업이면 닫힘)
@@ -5760,7 +5770,7 @@ $('#tbdList').addEventListener('change', async e=>{ const d=e.target.dataset||{}
     else if(kind==='p') await donePersonalTask(rid, tid);
     else if(kind==='a') await attDone(tid, '과업 알림');   // 근태 출근 · 퇴근 찍기 (2026-12-01)
     else { const o=etcMine().find(x=>x.r.id===rid); if(!o) return; const dd=day||opsToday();
-      await etcPut(o.r, {...o.d, done:{...(o.d.done||{}), [dd]:{at:new Date().toISOString(), by:savedOwner()||''}}}, `${dd} 완료 (과업 알림)`); }
+      await etcPut(o.r, {...o.d, done:{...(o.d.done||{}), [dd]:{at:new Date().toISOString(), by:actName()||''}}}, `${dd} 완료 (과업 알림)`); }
     toast('과업을 완료로 표시했습니다.'); paintMyCount(); if(!$('#myModal').hidden) renderMy(); alertRepaint();
   }catch(err){ e.target.disabled=false; e.target.checked=false; toast('완료로 표시하지 못했습니다: '+(err.code||err.message)); } });
 $('#tbdList').addEventListener('click', e=>{
@@ -6094,10 +6104,10 @@ const etcNext = (d, today) => { if(!d.repeat || d.repeat==='none'){ const due=d.
   for(let i=0;i<400;i++){ const x=new Date(today+'T00:00'); x.setDate(x.getDate()+i); const day=opsYmd(x); if(opsOccurs(d, day) && !(d.done||{})[day]) return day; } return ''; };
 // 저장 (한 업무). what = 수정 기록에 남길 말
 async function etcPut(r, d, what){
-  const me=savedOwner()||'', now=new Date().toISOString(), j=opsParse(r)||{kind:'task', log:[]};
+  const me=savedOwner()||'', by=actName()||me, now=new Date().toISOString(), j=opsParse(r)||{kind:'task', log:[]};
   const keep=o=>Object.fromEntries(Object.keys(o||{}).sort().slice(-120).map(k=>[k,o[k]]));
   const d2={...d, done:keep(d.done), subDone:keep(d.subDone)};
-  const item={...r, saved:r.saved||now, owner:d2.owner||r.owner||me, summary:`${d2.title} · ${opsRepeatLabel(d2)}`.slice(0,120), history:JSON.stringify({...j, kind:'task', d:d2, log:[...(j.log||[]), {at:now, by:me, what}].slice(-60)})};
+  const item={...r, saved:r.saved||now, owner:d2.owner||r.owner||me, summary:`${d2.title} · ${opsRepeatLabel(d2)}`.slice(0,120), history:JSON.stringify({...j, kind:'task', d:d2, log:[...(j.log||[]), {at:now, by, what}].slice(-60)})};
   await store.put(item); const i=cache.findIndex(x=>x.id===r.id); if(i>=0) cache[i]=item; else cache.push(item);
   renderMy(); if(typeof paintMyCount==='function') paintMyCount(); return item;
 }
@@ -6280,7 +6290,7 @@ document.addEventListener('click', async e=>{
   const r=t.closest?.('[data-etcrep]'); if(r){ e.preventDefault(); etcForm.repeat=r.dataset.etcrep; if(etcForm.repeat==='weekly' && !etcForm.dows.length) etcForm.dows=[new Date().getDay()]; etcRepaint(); return; }
   const w=t.closest?.('[data-etcdow]'); if(w){ e.preventDefault(); const i=+w.dataset.etcdow; etcForm.dows = etcForm.dows.includes(i) ? etcForm.dows.filter(x=>x!==i) : [...etcForm.dows, i]; etcRepaint(); return; }
   // 밀린 날 모두 완료 (오늘 줄은 그대로)
-  const pb=t.closest?.('[data-etcpast]'); if(pb){ e.preventDefault(); e.stopPropagation(); const o=etcMine().find(x=>x.r.id===pb.dataset.etcpast); if(!o) return; const today=opsToday(), now=new Date().toISOString(), me=savedOwner()||'';
+  const pb=t.closest?.('[data-etcpast]'); if(pb){ e.preventDefault(); e.stopPropagation(); const o=etcMine().find(x=>x.r.id===pb.dataset.etcpast); if(!o) return; const today=opsToday(), now=new Date().toISOString(), me=actName()||savedOwner()||'';
     const days=opsPending(o.d, today), last=days[days.length-1], done={...(o.d.done||{})}; days.filter(d=>d!==last).forEach(d=>{ done[d]={at:now, by:me}; });
     await etcPut(o.r, {...o.d, done}, `밀린 ${days.length-1}일 완료 (나의 할일)`); toast(`「${o.d.title}」 밀린 ${days.length-1}일을 완료로 표시했습니다.`); return; }
   // 고치기 열기
@@ -6312,7 +6322,7 @@ document.addEventListener('submit', async e=>{
   if(f.repeat==='weekly') d.dows=f.dows.slice();
   if(f.repeat==='monthly') d.dom=String(f.dom||new Date().getDate());
   const now=new Date().toISOString(), item={id:opsId(), callType:'개인업무', saved:now, takenBy:me, owner:me, summary:`${title} · ${opsRepeatLabel(d)}`.slice(0,120),
-    history:JSON.stringify({kind:'task', d, log:[{at:now, by:me, what:'추가 (나의 할일)'}]})};
+    history:JSON.stringify({kind:'task', d, log:[{at:now, by:actName()||me, what:'추가 (나의 할일)'}]})};
   inp.disabled=true;
   try{ await store.put(item); if(!cache.some(x=>x.id===item.id)) cache.push(item); etcForm={repeat:'none', dows:[], dom:'', due:'', cat:etcForm.cat||''}; renderMy(); if(typeof paintMyCount==='function') paintMyCount(); $('#etcAddIn')?.focus();
     toast(`「${title}」 추가했습니다 · ${opsRepeatLabel(d)}${d.due && d.due!==today ? ` · ${mdLabel(d.due)}` : ''} · 세부 과업 · 메모는 이름을 눌러서`); }
@@ -6321,7 +6331,7 @@ document.addEventListener('submit', async e=>{
 // 체크: 그날 완료 · 완료 취소 · 세부 과업 (모두 체크하면 그날 완료, 하나라도 풀면 자동 완료 해제)
 document.addEventListener('change', async e=>{
   const v=e.target.dataset?.etcdone || e.target.dataset?.etcundo, sv=e.target.dataset?.etcsub; if(!v && !sv) return;
-  const me=savedOwner()||'', now=new Date().toISOString();
+  const me=actName()||savedOwner()||'', now=new Date().toISOString();
   if(sv){ const [id,day,sid]=sv.split('|'), o=etcMine().find(x=>x.r.id===id); if(!o) return; const d=o.d;
     const sd={...(d.subDone||{})}, m={...SY_TASK.subsOf(d, day)}; if(e.target.checked) m[sid]=1; else delete m[sid]; sd[day]=m;   // subsOf: 반복 없음 · 마감 없음은 마감일이 바뀐 뒤에도 예전 체크에서 이어서 (2026-12-19)
     const done={...(d.done||{})}, all=(d.subs||[]).length && (d.subs||[]).every(s=>m[s.id]);

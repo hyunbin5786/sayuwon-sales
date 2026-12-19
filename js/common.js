@@ -658,6 +658,20 @@ const SY_TEAM = (function(){
   return Object.freeze({ID, EXEMPT, list, of, set, isLead, setLead, isAdmin, setAdmin, admin, noMy, pageKey, need, ok, known, check, pool, mine, take:fromItems});   // take([teamdb 줄]) = 이 창에서 방금 저장한 팀 자료로 내 팀을 바로 맞춤
 })();
 
+// ===== 남의 과업 조정 (2026-12-19 운영팀 「관리자가 각 개인으로 로그인하지 않아도 그 사람의 과업을 모두 조정 · 지정된 사람을 바꿀 수도」) =====
+//  조정할 수 있는 사람 = 관리자(SY_TEAM.admin · 모든 팀 + 팀 없음) · 팀장(SY_TEAM.isLead — 자기 팀만: 내가 속한 팀 또는 내가 팀장으로 정해진 팀)
+//  SY_MGR.teams(h) = 볼 수 있는 팀 [{id, name}] (관리자는 맨 끝에 팀 없음 id '') · SY_MGR.can(h, 이름) = 그 사람의 과업을 조정할 수 있나(나 자신은 늘)
+//  h = 팀 자료(teamdb 의 수정 기록 칸) · 쓰는 곳: 첫 화면 「개인업무」 창(js/portal/06-team-work.js) · 그 사람의 나의 할일(group.html?my=1&as=이름 · js/group/02-state-form.js savedOwner)
+//  화면에서 가리는 방식이다(다른 화면처럼 서버는 로그인만 확인 — 공통 업무 배정 · 고객 요청 사안 담당처럼 남의 과업을 만드는 길이 이미 여럿이라 서버에서 막지 않음)
+const SY_MGR = Object.freeze({
+  teams: h => { const me=(SY.user()||{}).name||''; if(!me || !h) return []; const T=SY_TEAM.list(h);
+    if(SY_TEAM.admin()) return [...T.map(t=>({id:t.id, name:t.name})), {id:'', name:'팀 없음'}];
+    if(!SY_TEAM.isLead(h, me)) return [];
+    const M=SY_TEAM.of(h, me); return T.filter(t=>M.includes(t.id) || t.lead===me).map(t=>({id:t.id, name:t.name})); },
+  can: (h, name) => { const me=(SY.user()||{}).name||''; name=String(name||'').trim(); if(!me || !name) return false; if(name===me) return true; if(SY_TEAM.admin()) return true;
+    const T=SY_MGR.teams(h).map(t=>t.id); if(!T.length) return false; return SY_TEAM.of(h, name).some(id=>T.includes(id)); }
+});
+
 // ===== 관리자 접속 확인 · 관리자 접속 기록 (2026-12-08 운영팀 「관리자로 로그인하면 팝업으로 실제 로그인한 사람의 이름 · 연락처 · 이유를 적게 · 이것을 볼 수 있는 메뉴도」) =====
 //  관리자(SY_TEAM.admin)로 로그인하면 어느 화면에서든 확인 창이 뜸 — 실제 쓰는 사람의 이름 · 연락처 · 관리자로 접속한 이유를 적어야 닫힘(× · Esc 없음 · 뒤 화면은 못 누름 · 「로그아웃」은 됨)
 //  로그인 한 번에 한 번: 적은 것을 이 브라우저에 「이름|로그인 시각」(sy_adm_ok)으로 기억 — 다시 로그인하면(sy_user 의 at 이 바뀜) 다시 물음

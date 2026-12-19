@@ -555,6 +555,7 @@ body.locked #saveBtn{display:none}
 /* 나의 할일만 보는 모드 (group.html?my=1&embed=1 — 팝업 안에서 씀 · 주소로 바로 열면 첫 화면의 나의 할일 팝업으로 넘김): 단체 화면은 숨기고 나의 할일만 한 페이지로 */
 html.my-only header > *:not(.sys-brand):not(.sys-crumb):not(.me):not(.sync){display:none!important}
 html.my-only .layout{display:none!important}
+html.my-as #myCloseBtn,html.my-as #mySetBtn{display:none!important}   /* 그 사람의 나의 할일(첫 화면 「개인업무」 창 안 · group.html?my=1&as= · 2026-12-19): 닫기는 바깥 창 · 설정은 그 사람 것이라 숨김 */
 html.my-only #myModal{position:static;background:none;padding:12px max(16px,env(safe-area-inset-left,0px));display:block}
 html.my-only #myModal > section{width:auto;max-width:none;max-height:none;margin:0;border:0;border-radius:0;box-shadow:none;background:transparent;padding:4px 0 0}   /* 팝업 카드 모양 없이 한 페이지로 */
 html.my-only #myModal > section > h2{border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:12px}
@@ -1125,9 +1126,8 @@ li.tk.done .tk-title s{color:var(--muted);font-weight:400}
 }
 /* 나의 할일 과업 카드 (2026-11-21): 삭제 = 오른쪽 위 × · 세부 과업 · 메모 칸은 단체예약 추후 과업처럼 늘 보임 */
 .tk-list > li.tk{position:relative}
-li.tk.has-x .tk-main{padding-right:22px}
-.tk-x{position:absolute;top:4px;right:6px;width:22px;height:22px;border:0;background:none;color:var(--muted);font-size:var(--fs-17);line-height:1;cursor:pointer;border-radius:var(--r-5);padding:0}
-.tk-x:hover{background:var(--bg);color:var(--ink)}
+li.tk.has-x .tk-main{padding-right:30px}
+.tk-x{position:absolute;top:0;right:0}   /* 과업 삭제 = 선 그림 쓰레기통(.ic-btn · 크기 · 색은 css/menu.css) · 자리만 (2026-12-19) */
 .tk-subs{display:flex;flex-direction:column;gap:2px;margin:5px 0 0 21px}
 .tk-subin{height:28px;border:1px dashed var(--line);border-radius:var(--r-5);padding:0 8px;font:var(--fs-12-5) var(--sans);background:var(--white);color:var(--ink);margin-top:2px}
 .tk-subin:focus{border-style:solid;border-color:var(--pine);outline:none}
@@ -1762,3 +1762,7 @@ html.book-guest .mbdb-t tr[data-bkrow]:hover td,html.book-guest .mbdb-t tr[data-
   /* 휴대폰: 한 줄 = 손잡이 · 체크 · 품목 이름 / 그 아래 고객 이름 칸 · 가격 (2026-12-18) */
   .gam-tbl thead{display:none} .gam-tbl tr{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;border-bottom:1px solid var(--line)} .gam-tbl td{border-bottom:0;padding:4px 6px;width:auto} .gam-tbl tr > td:nth-child(n+3){grid-column:2}
   .gam-tbl tbody[data-ord] tr{grid-template-columns:28px 36px minmax(0,1fr)} .gam-tbl tbody[data-ord] tr > td:nth-child(n+3){grid-column:auto} .gam-tbl tbody[data-ord] tr > td:nth-child(n+4){grid-column:3} .gam-nm{width:auto} }
+
+/* 반복 표시 (2026-12-19 · js/mytask.js tkRepTag): 매일 · 매주 · 매달 과업 이름 옆 */
+.tk-repic{flex:none;display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:0 7px 0 5px;border-radius:var(--r-pill);background:var(--pine-soft);color:var(--pine);font-size:var(--fs-11-5);font-weight:600;line-height:20px;white-space:nowrap}
+.tk-repic svg{width:13px;height:13px}

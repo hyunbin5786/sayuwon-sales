@@ -246,7 +246,7 @@ function openCancelFor(id){ const r=cache.find(x=>x.id===id); if(!r) return;
 async function cancelForSave(v, rm){ const id=cancelFor, r=cache.find(x=>x.id===id); if(!r) return; const now=new Date().toISOString(), x0=unpackExtra(r), why=v.replace(/\s\/\s/g,' · ');
   if((x0.cancelWhy||'')===why && (x0.cancelRemind||'')===rm){ $('#cancelModal').hidden=true; return; }
   const build = r => { const ph=parseHist(r), x=unpackExtra(r), ex={...r, ...x, cancelWhy:why, cancelRemind:rm}, pk=packExtra(ex);
-    ph.h.push({t:now, by:savedOwner()||'', what:`[취소 사유 수정] ${x.cancelWhy||'(없음)'}${x.cancelRemind ? ' · 리마인드 '+x.cancelRemind : ''} → ${why}${rm ? ' · 리마인드 '+rm : ''}`});
+    ph.h.push({t:now, by:actName()||'', what:`[취소 사유 수정] ${x.cancelWhy||'(없음)'}${x.cancelRemind ? ' · 리마인드 '+x.cancelRemind : ''} → ${why}${rm ? ' · 리마인드 '+rm : ''}`});
     return {...r, pay:pk.pay, memo:pk.memo, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now}; };
   try{ const item=await store.patch(id, build); $('#cancelModal').hidden=true; await renderList();
     if(editingId===id){ openRecord(cache.find(x=>x.id===id)||item); $('#listModal').hidden=false; }
@@ -486,7 +486,7 @@ $('#fixOk').onclick=async ()=>{
     if(!cur[id]){ ph.tasks=ph.tasks.filter(t=>t.id!==id); ex[wk]=''; return; }
     if(!t){ t={id, title:AUTO_TASKS[id], done:false, memo:'', at:now}; ph.tasks.push(t); }
     t.done = cur[id]==='발행'; t.doneAt = t.done ? now : ''; t.subs=Object.fromEntries(DOC_SUBS[id].map(([k])=>[k, t.done])); ex[wk]='있음'; });
-  ph.h.push({t:now, by:savedOwner()||'', what:`[목록 수정] ${diff.join(', ')} · 사유: ${why}`});
+  ph.h.push({t:now, by:actName()||'', what:`[목록 수정] ${diff.join(', ')} · 사유: ${why}`});
   const pk=packExtra(ex);
   return {...r, ...(cur.owner!==fixBase.owner ? {owner:cur.owner} : {}), pay:pk.pay, memo:pk.memo, callType:cur.stage, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now}; };
   const item=await store.patch(r.id, build); closeFix(); await renderList();
@@ -511,7 +511,7 @@ $('#delOk').onclick=async ()=>{
   if(/^기타/.test(reason) && !note){ toast('기타 사유를 적어 주세요.'); $('#delNote').focus(); return; }
   const r=cache.find(x=>x.id===delId); if(!r){ closeDel(); return; }
   const now=new Date().toISOString(), ph=parseHist(r), why = /^기타/.test(reason) ? note : reason + (note ? ` · ${note}` : '');
-  ph.h.push({t:now, by:savedOwner()||'', what:`[삭제] ${why}`});
+  ph.h.push({t:now, by:actName()||'', what:`[삭제] ${why}`});
   // 사유를 수정 기록에 남긴 뒤 삭제 (시트에서는 줄을 지우지 않고 '삭제' 칸에 일시를 적으므로 사유도 남음)
   //  2026-12-10: 지우려는 사이 다른 저장이 있었으면 한 번 막음 — 사유 줄을 base(내가 본 기록의 수정 일시)와 함께 보내 서버가 가림 (열어 둔 예약이면 화면의 바탕 · 연결이 안 되면 지금까지처럼 대기열로)
   const res=await store.putNow({...r, history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now}, editingId===r.id && openedRec ? openedUpd : String(r.updated||''));
