@@ -166,7 +166,8 @@
   //  x = 수정 기록 줄에 더 남길 것 (옮김이면 mv:{s, fd, fp, td, tp, c, b} — 수정 기록 사람 고르기 · 옮김 사유로 휴가 넣기가 읽음 · 2026-12-04)
   async function mchange(fn, what, reason, x){ setSt('저장 중…');
     try{ const next=await putRow(opsWorkId(ym, team), MT, h0=>{ if(!h0) return null; const h=opsWorkNorm(h0, cfg); if(fn(h)===false) return null;
-        h.log=[...(h.log||[]), {at:new Date().toISOString(), by:me, what, ...(reason ? {reason} : {}), ...(x||{})}].slice(-300); return h; }, `근무일정표 ${ym} · ${what}`);
+        const at=new Date().toISOString(), lx={...(x||{})}; delete lx.many;   // x.many = 여러 명 한꺼번에(사람마다 한 줄 · 같은 사유 · 2026-12-19)
+        h.log=[...(h.log||[]), ...(x && x.many ? x.many.map(m=>({at, by:me, what:m.what, ...(reason ? {reason} : {}), mv:m.mv})) : [{at, by:me, what, ...(reason ? {reason} : {}), ...lx}])].slice(-300); return h; }, `근무일정표 ${ym} · ${what}`);
       if(next){ W=opsWorkNorm(next, cfg); setSt('저장됨'); setTimeout(()=>setSt(''), 1500);
         //  근무를 옮기거나 넣고 뺀 사람이 근태 관리자가 아니면 「근태 관리자에게 보고」 창 (2026-12-17 운영팀 「1열에서 드래그해서 고칠 때에도 근태 관리자가 아닌 다른 사람이 하면」 · 끌어 옮기기 · 2열 근무로 바꾸기 · 이름표 창 휴무 · js/att.js syAtt.report)
         if(x && x.mv && !wmOk() && window.syAtt && syAtt.report) syAtt.report(what); } else setSt('');
