@@ -16,11 +16,15 @@
   const pkPaint = () => document.querySelectorAll('.wk-g .wk-chip[data-day]').forEach(c=>c.classList.toggle('pick', picks.has(pkKey(c.dataset.day, c.dataset.pos, c.dataset.s))));
   const pkClear = () => { if(!picks.size) return; picks.clear(); pkPaint(); };
   document.addEventListener('click', e=>{ const c=e.target.closest && e.target.closest('.wk-g .wk-chip[data-day]');
-    if(c && (e.ctrlKey || e.metaKey)){ e.preventDefault(); e.stopImmediatePropagation(); if(!W) return; const d=c.dataset.day, k=pkKey(d, c.dataset.pos, c.dataset.s);
+    //  2026-12-19 같은 날 운영팀 「클릭을 하면 선택이 되게 · 더블 클릭을 하면 그 사람의 근무 유형을 바꿀 수 있게」: Ctrl 없이 눌러도 고르기 · 이름표 창은 두 번 누르기(아래 dblclick)
+    if(c){ e.preventDefault(); e.stopImmediatePropagation(); if(!W) return; const d=c.dataset.day, k=pkKey(d, c.dataset.pos, c.dataset.s);
       if([...picks.values()].some(p=>p.day.slice(0,7)!==d.slice(0,7))) picks.clear();
       if(picks.has(k)) picks.delete(k); else picks.set(k, {day:d, pos:c.dataset.pos, s:c.dataset.s}); ymDraw(); pkPaint(); return; }
     if(picks.size && !(e.target.closest && e.target.closest('#mvModal'))) pkClear(); }, true);
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && picks.size && $('#mvModal').hidden) pkClear(); });
+  //  두 번 누르기 = 그 사람 그날 이름표 창(출근 · 퇴근 시각 · 휴가 · 휴무) — 예전 한 번 누르기 자리 · 두 번 누르는 동안 고르기는 두 번 바뀌어 제자리
+  document.addEventListener('dblclick', e=>{ const c=e.target.closest && e.target.closest('.wk-g .wk-chip[data-day]'); if(!c || !W || !c.matches('[data-tm]')) return; e.preventDefault();
+    const k=pkKey(c.dataset.day, c.dataset.pos, c.dataset.s); if(picks.has(k)){ picks.delete(k); pkPaint(); } chipOpen(c); });
   const manyWhat = (L, to, copy) => `${L.map(f=>show(f.s)).join(', ')} (${L.length}명) ${copy ? '그대로 + ' : '→ '}${spot(to.day, to.pos)}${copy ? '에도' : ''}`;
   document.addEventListener('dragstart', e=>{ const c=e.target.closest && e.target.closest('.wk-g .wk-chip'); if(!c) return;
     drag={day:c.dataset.day, pos:c.dataset.pos, s:c.dataset.s}; if(picks.size>1 && picks.has(pkKey(drag.day, drag.pos, drag.s))){ drag.many=[...picks.values()]; document.querySelectorAll('.wk-g .wk-chip.pick').forEach(x=>x.classList.add('drag')); } try{ e.dataTransfer.setData('text/plain', c.dataset.s); e.dataTransfer.effectAllowed='copyMove'; }catch(_){} c.classList.add('drag'); });
