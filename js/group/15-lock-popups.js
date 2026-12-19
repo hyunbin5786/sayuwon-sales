@@ -576,7 +576,7 @@ function syncTourTask(){   // 답사 정보가 바뀌면 과업 메모도 (메�
   const t=tasks.find(x=>x.id==='tour'); if(!t || t.done) return;
   if(!t.memo || t.memo===t.memoTour){ t.memo=tourMemo(rec); t.memoTour=t.memo; }
 }
-function paintTourCk(){ const c=$('#ckTour'); if(c) c.checked=!!String(rec.tour||'').trim(); if(typeof gdKind!=='undefined' && gdKind==='visit' && typeof gdFill==='function' && !$('#gdModal').hidden) gdFill('visit'); }
+function paintTourCk(){ if(typeof gdKind!=='undefined' && gdKind==='visit' && typeof gdFill==='function' && !$('#gdModal').hidden) gdFill('visit'); }
 async function openTour(){
   await freshRec();   // 최신 내용(단체명 · 담당자 · 연락처)으로 (2026-11-19)
   const o=tourWithDefaults(rec, rec.tour);
@@ -589,8 +589,7 @@ async function openTour(){
 }
 const closeTour = () => { $('#tourModal').hidden=true; paintTourCk(); };
 function setTour(v){ rec.tour=v; touched.add('tour'); syncTourTask(); startTimer(); renderSide(); renderTasks(); paintTourCk(); }
-$('#ckTour').addEventListener('change', e=>{ if(e.target.checked){ e.target.checked=false; openTour(); return; }
-  if(!confirm('사전답사 정보를 지울까요? (손대지 않은 과업 「사전답사 전산에 등록하기」도 빠집니다)')){ e.target.checked=true; return; } setTour(''); toast('사전답사 정보를 지웠습니다.'); });
+//  문서 허브 ④ 사전답사 체크(#ckTour)는 2026-12-19 부터 「사전답사 신청서 보내기」 과업 체크(rec.wantVisit · data-want — 신청서 체크와 같은 방식) · 답사 정보는 문서 창 「사전답사」 › 「답사 정보 고치기」(openTour) · 지우기는 그 창의 「답사 없음」
 $('#tourSave').onclick = () => {
   let extra=[]; try{ extra=JSON.parse($('#tourModal').dataset.extra||'[]'); }catch(_){}
   const ppl=$('#tourPeople').value.replace(/\D/g,''), t=fmtTime($('#tourTime').value)||$('#tourTime').value.trim();

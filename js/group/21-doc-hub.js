@@ -4,7 +4,7 @@
 //   ① 신청서: apply.html?t=열쇠 → 그 예약에 (서버 gdocApply) · 일반 apply.html 로 처음 낸 신청서도 문서 줄이 같이 생김(grpApplyAdd)
 //   ② 안내서: gdoc.html?d=guide&t=열쇠 → 「다 읽었습니다」(gdocRead) · ③ 서약서: gdoc.html?d=pledge&t=열쇠 → 서명(gdocSign)
 //  단계 · 과업: 서버가 단계를 올리고(① 가예약 · ③ 예약확정) 수정 기록에 「고객」으로 남김 → 이 화면의 과업 규칙(09-tasks.js syncAutoTasks)이 gdStateOf 로 「전화 상담 진행」 · 「전산예약하기」를 만듦
-var GD_DOCS = { apply:['단체예약 신청서','미제출','제출됨'], guide:['단체예약 안내서','미열람','열람 완료'], pledge:['단체예약 서약서','미서명','서명 완료'], visit:['사전답사','미신청','신청됨'] };   // visit = 고객 사전답사 신청서 (2026-12-19 · visit.html · 서버 gdocVisit · 체크 ckTour = 사전답사 있음 rec.tour)
+var GD_DOCS = { apply:['단체예약 신청서','미제출','제출됨'], guide:['단체예약 안내서','미열람','열람 완료'], pledge:['단체예약 서약서','미서명','서명 완료'], visit:['사전답사','미신청','신청됨'] };   // visit = 고객 사전답사 신청서 (2026-12-19 · visit.html · 서버 gdocVisit · 체크 ckTour = 「사전답사 신청서 보내기」 과업 rec.wantVisit)
 var gdIdx=null, gdIdxOf=null, gdIdxN=-1, gdKind='', gdSigFor='', GD_TOKS={}, gdTokBusy='';   // GD_TOKS = 방금 만든 열쇠(기록을 다시 받기 전에도 링크를 쓰게)   // var: 이 파일보다 앞 조각(과업 계산 · 예약 열기)이 먼저 부를 수 있어
 //  예약 id → 문서 상태 (기록 사본 cache 에서 한 번에 모음 · 사본이 바뀌면 다시)
 function gdIndex(){
@@ -118,7 +118,7 @@ function gdOpen(k){ if(!editingId || !GD_DOCS[k]) return; gdKind=k; gdSigFor='';
     try{ const t=await gdTok(); if(w) w.location.href=gdUrl(k, t, true); else window.open(gdUrl(k, t, true), '_blank'); }
     catch(_){ if(w) w.close(); toast('문서를 열지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); } });
   SY.help(document.getElementById('gdHelp'), ()=>`<p>문서 이름을 누르면 이 예약 전용 고객 링크가 복사됩니다. 고객은 로그인 없이 열고, 낸 것은 이 예약에 바로 들어옵니다. ↗ 는 고객이 낸 신청서 · 서명을 보는 창입니다.</p>
-    <ul><li>체크하면 추후 과업 「${SY.esc(AUTO_TASKS.gasend)}」 · 「${SY.esc(AUTO_TASKS.gdsend)}」 (고객 링크가 든 멘트 복사)</li><li>안내서 · 서약서 체크는 신청서를 받았거나 신청서 체크가 있을 때만 됩니다</li><li>사전답사: 이름을 누르면 고객 사전답사 신청 링크 복사 · 체크 = 사전답사 있음(체크하면 답사 정보 창 · 풀면 지움) · 고객이 신청서를 내면 사전답사가 체크되고 과업 「${SY.esc(AUTO_TASKS.tour)}」 (사전답사 정보가 이미 있으면 그대로 두고 예약 메모에)</li><li>단체예약 신청서를 내면 → 가예약 · 과업 「${SY.esc(AUTO_TASKS.gcall||'전화 상담 진행')}」</li><li>안내서는 「다 읽었습니다」를 누르면 열람 완료만 표시 (단계 · 과업은 그대로)</li>
+    <ul><li>체크하면 추후 과업 「${SY.esc(AUTO_TASKS.gasend)}」 · 「${SY.esc(AUTO_TASKS.gdsend)}」 (고객 링크가 든 멘트 복사)</li><li>안내서 · 서약서 체크는 신청서를 받았거나 신청서 체크가 있을 때만 됩니다</li><li>사전답사: 이름을 누르면 고객 사전답사 신청 링크 복사 · 체크하면 추후 과업 「${SY.esc(AUTO_TASKS.gvsend)}」 (링크가 든 멘트 복사) · 고객이 신청서를 내면 사전답사 정보가 들어가고 과업 「${SY.esc(AUTO_TASKS.tour)}」 (사전답사 정보가 이미 있으면 그대로 두고 예약 메모에) · 답사 정보는 ↗ 창 「사전답사」에서 고침</li><li>단체예약 신청서를 내면 → 가예약 · 과업 「${SY.esc(AUTO_TASKS.gcall||'전화 상담 진행')}」</li><li>안내서는 「다 읽었습니다」를 누르면 열람 완료만 표시 (단계 · 과업은 그대로)</li>
     <li>서약서에 서명하면 → 예약확정 · 과업 「${SY.esc(AUTO_TASKS.gerp||'전산예약하기')}」 (안내서를 안 읽었어도)</li><li>단계는 올라가기만 합니다 (예약확정 · 예약취소는 그대로)</li></ul>`);
   SY.live.onRev(()=>setTimeout(gdPaint, 1500));   // 고객이 낸 것이 다른 컴퓨터 · 서버에서 들어오면 (기록을 다시 받은 뒤)
   gdPaint(); }
@@ -146,15 +146,25 @@ const GDSEND_MSG = `[사유원] 단체예약 안내서 및 서약서 송부
 
 확인하시는 중에 궁금한 점이 생기시면 언제든 연락 주세요.
 감사합니다.`;
+//  사전답사 신청서 보내기 (2026-12-19 · 운영팀 「사전답사 체크를 누르면 사전답사 보내라는 추후과업」 · 체크 = rec.wantVisit · 고객이 사전답사 신청서를 내면 저절로 완료)
+const GVSEND_MSG = `[사유원] 사전 답사 신청서 송부
+안녕하세요, 사유원입니다.
+
+단체 방문 전 사전 답사를 원하시면 아래 링크에서 사전 답사 신청서를 작성해 주세요.
+(링크 : {사전답사링크})
+
+사전 답사는 방문일 이전에만 가능하며, 사유원 직원의 안내 · 해설 없이 자유롭게 둘러보시는 방식입니다.
+궁금하신 점이 생기시면 언제든 편하게 연락 주세요.
+감사합니다.`;
 //  이 예약의 고객 링크 (열쇠가 아직 없으면 안내 글 — 단체 화면이 열쇠를 만들면 링크로 바뀜)
 var GD_NOLINK='(예약을 저장하면 링크가 만들어집니다)';
 function gdLink(k){ const id=typeof editingId==='undefined' ? '' : editingId; if(!id) return GD_NOLINK;
   const st=gdStateOf(id), t=(st && st.tok) || GD_TOKS[id]; return t ? gdUrl(k, t) : '(링크를 만드는 중입니다)'; }
-const gdFillLinks = s => String(s||'').split('{신청서링크}').join(gdLink('apply')).split('{안내서링크}').join(gdLink('guide')).split('{서약서링크}').join(gdLink('pledge'));
-function gdMsg(id){ return gdFillLinks(id==='gasend' ? GASEND_MSG : GDSEND_MSG); }
+const gdFillLinks = s => String(s||'').split('{신청서링크}').join(gdLink('apply')).split('{안내서링크}').join(gdLink('guide')).split('{서약서링크}').join(gdLink('pledge')).split('{사전답사링크}').join(gdLink('visit'));
+function gdMsg(id){ return gdFillLinks(id==='gasend' ? GASEND_MSG : id==='gvsend' ? GVSEND_MSG : GDSEND_MSG); }
 //  열어 둔 예약에 안 끝난 보내기 과업이 있는데 열쇠가 없으면 만들어 두고 다시 그림 (renderTasks 끝에서)
 function gdTaskTok(){ const id=typeof editingId==='undefined' ? '' : editingId; if(!id || gdTokBusy===id) return;
-  if(!tasks.some(t=>(t.id==='gasend' || t.id==='gdsend') && !t.done && !t.removed)) return;
+  if(!tasks.some(t=>(t.id==='gasend' || t.id==='gdsend' || t.id==='gvsend') && !t.done && !t.removed)) return;
   const st=gdStateOf(id); if((st && st.tok) || GD_TOKS[id]) return;
   gdTokBusy=id; gdTok().then(()=>{ gdTokBusy=''; if(editingId===id) renderTasks(); }).catch(()=>{ gdTokBusy=''; }); }
 //  「멘트 복사」를 눌렀는데 열쇠가 아직 없으면: 만든 뒤 다시 누름 (true = 기다리는 중)
@@ -204,14 +214,18 @@ const TOUR_RULES = `■ 무엇
   예약상담에서도 생김 · 마감 = 그날 · 메모 = 답사 정보(성명 · 연락처 · 일자 · 인원 · 입장시각) · 비고 문구 = 「단체명 사전답사」 (2명 이상이면 「/(인원 − 1)명 현장 결제 필요」 — 1명은 무료)
 
 ■ 사전답사 정보가 들어오는 길
-  ① 직원: 단체예약 화면 문서 허브 맨 뒤 「사전답사」 앞 체크 → 답사 정보 창 (문서 창 「사전답사」의 「답사 정보 고치기」로도)
+  ① 직원: 단체예약 화면 문서 허브 ↗ 창 「사전답사」의 「답사 정보 고치기」 → 답사 정보 창
   ② 고객: 문서 허브 「사전답사」 이름을 눌러 복사한 고객 링크 · 단체관람 안내서의 「사전 답사 신청하기」 링크 · QR 코드로 사전답사 신청서를 냄
      → 예약의 사전답사 정보가 비어 있으면 그대로 채움 = 사전답사 체크 · 이 과업이 생김 (수정 기록에 「고객」)
      → 이미 사전답사 정보가 있으면(직원이 넣었거나 고객이 앞서 냄) 그대로 두고 예약 메모에 「[일시 고객 사전답사 신청] 사전답사 칸에는 반영 안 함」 + 낸 내용
   ③ 단체상담 내역 붙여넣기의 답사 요청 정보
 
 ■ 같은 것을 다시 내도 과업은 하나 · 단계는 바뀌지 않음
-  체크를 풀면(사전답사 정보를 지우면) 손대지 않은 과업은 빠짐`;
+  답사 정보를 지우면(답사 정보 창 「답사 없음」) 손대지 않은 과업은 빠짐
+
+■ 문서 허브 「사전답사」 앞 체크 = 과업 「사전답사 신청서 보내기」
+  고객에게 보낼 멘트(이 예약 전용 사전답사 신청 링크) · 「멘트 복사」 — 멘트 틀은 이 창의 「복사 멘트」에서 고침 · 예약상담에서도 생김
+  마감 = 체크한 날 · 체크를 풀면 (손대지 않은) 과업은 빠짐 · 고객이 사전답사 신청서를 내면 저절로 완료`;
 // ===== 첫 화면(어느 단체인가요?) 「단체예약 신청서 링크」 (2026-12-19 밤 운영팀 「이 화면에 · 누르면 추후과업에 있는 메모가 링크와 함께 복사」) =====
 //  예약이 아직 없으므로 일반 신청서 주소(apply.html · 열쇠 없이 — 고객이 내면 새 예약이 가예약으로 생김)를 넣은 「단체예약 신청서 보내기」 멘트 (메시지 관리에서 고친 틀 포함)
 { const b=document.getElementById('startApplyMsg');

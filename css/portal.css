@@ -181,6 +181,9 @@ main:has(#menuView:not([hidden]):not(.guest)){max-width:none;padding:10px 12px}
 .mtable .mphone:focus{border-color:var(--pine);outline:none}
 .mtable .mphone.miss{border:1.5px dashed var(--red);background:var(--red-soft);color:var(--red)}   /* 빈 사번 · 연락처 (2026-12-04 · 단체 예약 .it-s.missing 과 같은 모양 · js/portal.js) */
 .mtable .mphone.miss::placeholder{color:var(--red)}
+.mtable .mphs{display:flex;flex-direction:column;align-items:flex-start;gap:4px;position:relative;padding-right:36px}   /* 연락처 여러 개 = 번호마다 한 줄 + 「＋」 (2026-12-19) */
+.mtable .mphs .mph-add{position:absolute;right:0;top:-2px}
+@media (max-width:899px){ .mtable .mphs{padding-right:0;align-items:stretch} .mtable .mphs .mph-add{position:static;align-self:flex-end} }   /* 좁은 화면: 번호 칸을 칸 폭 꽉 · 「＋」 는 아래 오른쪽 */
 .cm-panel.madd-panel{position:relative;max-width:420px}   /* 멤버 추가 창 (2026-12-03) */
 .madd-panel .cal-f > .sy-sel{flex:1;min-width:0}
 .madd-panel .cal-f > .wm-dows{display:flex;flex:1;min-width:0} .madd-panel .wm-dw{flex:1} .madd-panel .wm-dw span{width:100%;height:var(--field-h)}   /* 추가 창의 근무 요일 (2026-12-12) */

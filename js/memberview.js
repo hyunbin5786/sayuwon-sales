@@ -18,7 +18,7 @@
     $('#mvSum').textContent = all.length ? (L.length===all.length ? `${all.length}명` : `${L.length} / ${all.length}명`) : '';
     $('#mvList').innerHTML = L.map(m=>{ const tn=(m.teams||[]).map(teamName).filter(Boolean), ph=String(m.phone||'');
       return `<div class="mv-row"><div class="mv-who"><b>${esc(m.name)}</b>${tn.map(n=>`<span class="mv-team">${esc(n)}</span>`).join('')}</div>`
-        + (ph ? `<a class="mv-ph" href="tel:${esc(ph.replace(/[^\d+]/g,''))}">${esc(ph)}</a>` : `<span class="mv-ph none">연락처 없음</span>`) + `</div>`; }).join('')
+        + (ph ? `<span class="mv-phs">${ph.split(/\s*,\s*/).filter(Boolean).map(p=>`<a class="mv-ph" href="tel:${esc(p.replace(/[^\d+]/g,''))}">${esc(p)}</a>`).join('')}</span>` : `<span class="mv-ph none">연락처 없음</span>`) + `</div>`; }).join('')   // 연락처 여러 개 = 번호마다 따로 (쉼표 · 2026-12-19)
       || `<p class="mv-empty">${all.length ? '맞는 멤버가 없습니다.' : '멤버가 없습니다.'}</p>`;
   }
   async function load(){ const e=$('#mvErr'); let j=null; try{ j=await SY.callRaw({action:'memberDir'}); }catch(_){ j=null; }

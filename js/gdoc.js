@@ -8,7 +8,7 @@
   const $ = id => document.getElementById(id), esc = SY.esc, Q = new URLSearchParams(location.search);
   const G0 = window.SY_GD || {}, D = ({guide:'guide', pledge:'pledge'})[G0.d || Q.get('d')] || '', T = String(G0.t || Q.get('t')||'').toLowerCase(), STAFF = !G0.t && Q.get('v')==='1';   // 짧은 링크(서버 /g · /p)는 서버가 SY_GD 로 넣어 줌
   const TX = D ? GDOC_TEXT[D] : null, main = $('gdMain');
-  let INFO = {}, ST = {}, SIG = '', read = false, left = false;
+  let INFO = {}, ST = {}, SIG = '', OWN = null, read = false, left = false;   // OWN = 영업 담당자 {name, phone 「A, B」} (서버 gdocGet own · 멤버관리 연락처 · 2026-12-19)
   const MSG = { bad_link:'링크가 올바르지 않습니다. 받으신 링크를 다시 열거나 사유원으로 연락해 주세요.', busy:'요청이 많아 잠시 받을 수 없습니다. 잠시 후 다시 눌러 주세요.',
     need_name:'인솔 책임자 성함을 넣어 주세요.', need_sign:'서명을 해 주세요.', bad_sign:'서명 그림을 읽지 못했습니다. 다시 써 주시거나 다른 이미지를 골라 주세요.',
     too_big:'서명 이미지가 너무 큽니다. 더 작은 이미지를 골라 주세요.', already:'이미 서명하신 서약서입니다.', net:'보내지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.' };
@@ -35,7 +35,7 @@
       ${row('방문 일시', I.date ? esc(dayK(I.date) + (I.tin ? `  ${I.tin} 입장` : '')) : '미정')}
       ${row('확정 인원', I.people ? `${esc(I.people)}명 (인솔 책임자 포함)` : '미정')}
       ${row('입장문', '방문 전날 전화로 안내')}${row('식사 예약', lines(meals))}${row('프로그램 신청', lines(progs))}
-      ${row('사유원 담당자', `${I.owner ? `이름 ${esc(I.owner)} · ` : ''}연락처 ${esc(GDOC_ORG.tel)}`)}</tbody></table>`;
+      ${row('사유원 담당자', OWN ? `이름 ${esc(OWN.name)} · 연락처 ${ownTels()}<br>대표전화 ${telA(GDOC_ORG.tel)}` : `${I.owner ? `이름 ${esc(I.owner)} · ` : ''}연락처 ${esc(GDOC_ORG.tel)}`)}</tbody></table>`;   // 영업 담당자 연락처 = 멤버관리 연락처 (없으면 예전처럼 대표전화)
   }
   function block(b){
     if(b.info) return infoTable();
@@ -59,7 +59,10 @@
   const visitUrl = () => G0.t ? `${location.origin}/v/${T}` : new URL(`visit.html?t=${T}`, location.href).href;
   function visitLink(b){ const u=visitUrl(); let qr='';
     try{ qr = typeof SY_QR!=='undefined' ? SY_QR.svg(u, {label:`${b.label||'사전 답사 신청하기'} QR 코드`, cls:'gd-qr'}) : ''; }catch(_){ qr=''; }
-    return `<div class="gd-link gd-visit"><div><b>${esc(b.label||'')}</b><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a></div>${qr}</div>`; }
+    return `<div class="gd-link gd-visit"><div><b>${esc(b.label||'')}</b><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a></div>${qr}</div>`
+      + `<p>궁금하신 점은 사유원 대표전화(${telA(GDOC_ORG.tel)})${OWN ? ` 또는 영업 담당자 ${esc(OWN.name)}(${ownTels()})에게` : '로'} 연락 주세요.</p>`; }   // 문의 (2026-12-19 운영팀 「대표전화 혹은 영업담당자에게 연락」)
+  const telA = p => `<a href="tel:${esc(String(p).replace(/[^\d+]/g,''))}">${esc(p)}</a>`;
+  const ownTels = () => String((OWN||{}).phone||'').split(/\s*,\s*/).filter(Boolean).map(telA).join(', ');
   //  서약서 맨 아래 서약일 · 단체명 · 인솔 책임자(서명)
   function signTable(){
     const p=ST.pledge;
@@ -219,7 +222,7 @@
     if(!TX || !/^([a-f0-9]{24}|[a-z0-9]{8})$/.test(T)){ fail(MSG.bad_link); return; }
     try{ const r=await SY.callRaw({action:'gdocGet', t:T, d:D});
       if(!r || !r.ok){ fail(r && r.error==='bad_link' ? MSG.bad_link : MSG.net); return; }
-      INFO=r.info||{}; ST=r.state||{}; SIG=r.sig||''; read=!!ST.guide; render();
+      INFO=r.info||{}; ST=r.state||{}; SIG=r.sig||''; OWN=r.own && r.own.phone ? r.own : null; read=!!ST.guide; render();
       if(unread() && !(history.state && history.state.gd)) history.pushState({gd:1}, '', location.href);
     }catch(_){ fail(MSG.net); }
   }

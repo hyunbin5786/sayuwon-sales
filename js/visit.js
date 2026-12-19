@@ -23,6 +23,11 @@
     setVal('vPeople', L.people, true); setVal('vName', L.name, true); setVal('vPhone', L.phone, true); setVal('vMemo', L.memo, true);
     if(L.time){ $('vTin').innerHTML = SY.timeSel(L.time, {none:'미정', label:'입장 시각'}); } }
 
+  // ---------- 문의: 대표전화 또는 영업 담당자 (2026-12-19 운영팀 「대표전화 혹은 영업담당자에게 연락을 달라고」 · 서버 gdocGet 의 own = 영업 담당 이름 · 멤버관리 연락처 「A, B」) ----------
+  const telA = p => `<a href="tel:${SY.esc(String(p).replace(/[^\d+]/g,''))}">${SY.esc(p)}</a>`;
+  function askOwn(o){ const ph=String(o.phone||'').split(/\s*,\s*/).filter(Boolean); if(!o.name || !ph.length) return;
+    const h=`궁금하신 점은 사유원 대표전화(${telA('054-383-1278')}) 또는 영업 담당자 ${SY.esc(o.name)}(${ph.map(telA).join(', ')})에게 연락 주세요.`;
+    document.querySelectorAll('.vs-ask').forEach(e=>{ e.innerHTML=h; }); }
   // ---------- 열기 ----------
   const bad = m => { $('vsWrap').hidden=true; const D=$('vsDone'); D.hidden=false; D.classList.add('ap-done-bad'); D.querySelector('h2').textContent='링크를 열 수 없습니다';
     $('vsDoneText').textContent=m; $('vsDoneSum').hidden=true; $('vsAgain').hidden=true; };
@@ -35,6 +40,7 @@
       if(VISIT){ const p=$('vDate'), y=new Date(VISIT+'T00:00:00'); y.setDate(y.getDate()-1); p.max=SY.ymd(y); }
       $('vDate').min = SY.ymd(new Date());
       setVal('vName', P.name); setVal('vPhone', P.phone);
+      if(j.own) askOwn(j.own);
       if(st.visit && st.visit.at && !$('vsForm').querySelector('.ap-sent')){ const n=document.createElement('div'); n.className='ap-notice ap-sent';
         n.textContent=`${atK(st.visit.last || st.visit.at)}에 보내 주신 사전 답사 신청이 있습니다. 바뀐 곳을 고쳐 다시 보내 주세요.`;
         $('vsForm').querySelector('.ap-title').after(n); sentBefore=true; sendLab(); fillLast(j.last); }

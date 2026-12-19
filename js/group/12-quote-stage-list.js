@@ -407,8 +407,8 @@ async function downloadXlsx(){
 }
 // 견적서 · 거래명세서 버튼: 발급했으면 체크 표시
 function paintDocBtns(){
-  [['ckQuote','wantQuote'],['ckStmt','wantStmt'],['ckGApply','wantApply'],['ckGDoc','wantGdoc']].forEach(([c,wk])=>{ const el=document.getElementById(c); if(el) el.checked=!!rec[wk]; });   // 버튼 앞 체크 = 과업 요청
-  paintTourCk();   // 사전답사 체크 = 답사 정보 있음
+  [['ckQuote','wantQuote'],['ckStmt','wantStmt'],['ckGApply','wantApply'],['ckGDoc','wantGdoc'],['ckTour','wantVisit']].forEach(([c,wk])=>{ const el=document.getElementById(c); if(el) el.checked=!!rec[wk]; });   // 버튼 앞 체크 = 과업 요청
+  paintTourCk();   // 문서 창 「사전답사」 탭을 열어 두었으면 새로 그림
   [['quoteBtn','quote','견적서','quote'],['stmtBtn','stmt','거래명세서','statement']].forEach(([b,id,name,doc])=>{ const el=document.getElementById(b); if(!el) return;
     const hs=typeof issuedDocs==='function' ? issuedDocs(doc) : [], last=hs.map(h=>h.at).sort().pop();   // 발급 내역에 있으면 ✓ (2026-11-21)
     el.classList.toggle('issued', !!hs.length); el.textContent = name;

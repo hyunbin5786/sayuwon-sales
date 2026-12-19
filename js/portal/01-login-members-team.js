@@ -97,6 +97,13 @@ function mFilterPaint(all){ const s=$('#mTeamF'); if(!s) return; const T=opsTeam
   if(mTF && mTF!=='__none' && teamH!==null && !T.some(t=>t.id===mTF)) mTF='';
   s.innerHTML=`<option value="">전체</option>${T.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}<option value="__none">팀 없음</option>`; s.value=all ? '' : (mTF||''); }
 //  「빼기」 = 쓰레기통 아이콘 단추 (2026-12-17 운영팀 「빼기 버튼은 쓰레기통 아이콘으로」 · 공통 .ic-btn · 근무 기본 팀 지우기와 같은 그림)
+//  연락처 칸: 번호마다 한 줄 (2026-12-19 운영팀 「연락처를 2개 이상 · 그 경우 연락처 열이 2행 · 쉼표로 · 순서는 다른 번호, 010으로 시작하는 번호」) · 「＋」 = 번호 한 줄 더 · 번호를 비우고 나가면 그 번호는 빠짐
+//  저장 = 그 칸의 번호를 모아 「A, B」 로 memberPhone (순서 · 같은 번호 정리는 서버 memPhone) · 로그인은 어느 번호로도 됨(서버 findLogin)
+const memPhoneList = v => String(v||'').split(/\s*,\s*/).map(x=>x.trim()).filter(Boolean);
+const M_PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+const phoneInput = (emp, v, miss) => `<input class="mphone${miss ? ' miss' : ''}" type="tel" data-tel data-mphone="${esc(emp)}" value="${esc(v)}" inputmode="tel" placeholder="010-0000-0000" maxlength="20" title="고치고 Enter 또는 다른 곳을 누르면 저장">`;
+function phoneCell(m){ const L=memPhoneList(m.phone);
+  return `<div class="mphs">${(L.length ? L : ['']).map(v=>phoneInput(m.emp, v, !L.length)).join('')}<button type="button" class="ic-btn mph-add" data-mphadd="${esc(m.emp)}" title="연락처 더하기" aria-label="${esc(m.name)} 연락처 더하기">${M_PLUS}</button></div>`; }
 const M_TRASH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';
 function paintMembers(){
   const u=getUser()||{};
@@ -106,7 +113,7 @@ function paintMembers(){
     .sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''), 'ko'));
   $('#memberHint').textContent = members.length ? (L.length===members.length ? `${members.length}명` : `${L.length} / ${members.length}명`) : '';
   if(members.length && !L.length){ $('#memberList').innerHTML='<tr><td colspan="10" class="hint">맞는 멤버가 없습니다.</td></tr>'; return; }
-  $('#memberList').innerHTML = L.map(m=>`<tr class="${m.emp===u.emp?'me':''}"><td>${esc(m.name)}</td><td>${/^NEW-/.test(m.emp) ? `<input class="mphone memp miss" data-memp="${esc(m.emp)}" placeholder="사번 입력" maxlength="20" title="담당 고르기에서 이름만 만든 멤버 · 사번을 넣고 Enter (같은 이름 · 연락처로 사번만 바뀜)">` : esc(m.emp)}</td><td>${teamSel(m.name)}</td><td>${roleSel(m.name)}</td><td><input class="mphone${SY.telBlank(m.phone) || !String(m.phone||'').trim() ? ' miss' : ''}" type="tel" data-tel data-mphone="${esc(m.emp)}" value="${esc(m.phone||'')}" inputmode="tel" placeholder="010-0000-0000" maxlength="20" title="고치고 Enter 또는 다른 곳을 누르면 저장"></td>${wmCells(m.name)}${untilCell(m.name)}<td class="r"><button type="button" class="ic-btn" data-mdel="${esc(m.emp)}" data-mname="${esc(m.name)}" title="빼기" aria-label="${esc(m.name)} 빼기">${M_TRASH}</button></td></tr>`).join('')
+  $('#memberList').innerHTML = L.map(m=>`<tr class="${m.emp===u.emp?'me':''}"><td>${esc(m.name)}</td><td>${/^NEW-/.test(m.emp) ? `<input class="mphone memp miss" data-memp="${esc(m.emp)}" placeholder="사번 입력" maxlength="20" title="담당 고르기에서 이름만 만든 멤버 · 사번을 넣고 Enter (같은 이름 · 연락처로 사번만 바뀜)">` : esc(m.emp)}</td><td>${teamSel(m.name)}</td><td>${roleSel(m.name)}</td><td>${phoneCell(m)}</td>${wmCells(m.name)}${untilCell(m.name)}<td class="r"><button type="button" class="ic-btn" data-mdel="${esc(m.emp)}" data-mname="${esc(m.name)}" title="빼기" aria-label="${esc(m.name)} 빼기">${M_TRASH}</button></td></tr>`).join('')
     || '<tr><td colspan="10" class="hint">아직 멤버가 없습니다. 위에서 추가하면 그때부터 로그인할 때 이름 · 전화번호(또는 사번)를 확인합니다.</td></tr>';
   SY.enhanceDates($('#memberList'));
 }
@@ -276,10 +283,19 @@ $('#memberAdd').addEventListener('submit', async e=>{ e.preventDefault(); const 
 document.addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.matches && e.target.matches('input[data-mphone]')){ e.preventDefault(); e.target.blur(); } });
 //  빈 사번 · 연락처 칸 = 빨간 바탕(.miss · 단체 예약의 빈 칸과 같은 모양 · css/portal.css) — 치는 대로 바로 없어짐 · 010- 만 든 값은 빈 것 (2026-12-04 운영팀 「밑에 글씨로 쓰지 말고 입력칸을 단체예약처럼 빨간색 배경으로」)
 document.addEventListener('input', e=>{ const p=e.target; if(!p.matches || !p.matches('#memberList input[data-mphone], #memberList input[data-memp]')) return;
-  const v=String(p.value||'').trim(); p.classList.toggle('miss', !v || (p.dataset.mphone!=null && SY.telBlank(v))); });
+  const box=p.dataset.mphone!=null ? p.closest('.mphs') : null, all=box ? [...box.querySelectorAll('input[data-mphone]')] : [p];
+  const none=all.every(x=>{ const v=String(x.value||'').trim(); return !v || (x.dataset.mphone!=null && SY.telBlank(v)); });   // 번호가 여럿이면 모두 비었을 때만 빨간 칸
+  all.forEach(x=>x.classList.toggle('miss', none && all.length===1)); });
+//  「＋」: 그 사람 연락처 칸에 빈 번호 한 줄 (넣고 나가면 저장)
+document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('#memberList [data-mphadd]'); if(!b) return;
+  const box=b.closest('.mphs'), emp=b.dataset.mphadd;
+  if([...box.querySelectorAll('input[data-mphone]')].some(x=>!String(x.value||'').trim() || SY.telBlank(x.value))){ const x=[...box.querySelectorAll('input[data-mphone]')].find(x=>!String(x.value||'').trim() || SY.telBlank(x.value)); x.focus(); return; }
+  b.insertAdjacentHTML('beforebegin', phoneInput(emp, '', false)); box.querySelector('input[data-mphone]:last-of-type').focus(); });
 document.addEventListener('change', async e=>{ const p=e.target.closest && e.target.closest('input[data-mphone]'); if(!p) return;
-  const emp=p.dataset.mphone, phone=SY.telBlank(p.value) ? '' : SY.fmtPhone(p.value.trim()), cur=(members.find(m=>m.emp===emp)||{}).phone||'';
-  if(phone===cur){ p.value=phone; return; }
+  const emp=p.dataset.mphone, box=p.closest('.mphs'), cur=(members.find(m=>m.emp===emp)||{}).phone||'';
+  const L=[...(box ? box.querySelectorAll('input[data-mphone]') : [p])].map(x=>SY.telBlank(x.value) ? '' : SY.fmtPhone(String(x.value||'').trim())).filter(Boolean);
+  const phone=L.join(', ');
+  if(phone===cur){ p.value=SY.telBlank(p.value) ? '' : SY.fmtPhone(String(p.value||'').trim()); return; }
   const j=await memberCall({action:'memberPhone', emp, phone});
   if(!j){ if($('#memberErr').textContent.includes('bad_action')) $('#memberErr').textContent='연락처 저장은 서버(Cloudflare Worker)를 새 코드로 바꾼 뒤부터 됩니다.'; p.value=cur; return; } });
 // ===================== 멤버 빼기 · 담당 넘기기 (2026-12-11 운영팀 「빼려는 사람이 담당으로 지정된 것이 있으면 다른 사람으로 바꾸게 · 담당한 것이 없을 때에만 빠지게 · 선택지는 담당자 변경 · 담당자 해제 둘」) =====================
