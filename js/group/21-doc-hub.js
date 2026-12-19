@@ -58,10 +58,10 @@ async function gdTok(){
 //   사전답사 /v 는 링크 서버 v 3 · 큰 서버 api 79 부터 — 둘 다 아직이면 사이트 주소 visit.html?t= (2026-12-19)
 const gdSite = (k, t, staff) => new URL(k==='apply' ? `apply.html?t=${t}` : k==='visit' ? `visit.html?t=${t}` : `gdoc.html?d=${k}&t=${t}${staff ? '&v=1' : ''}`, location.href).href;
 const gdUrl = (k, t, staff) => { if(staff || SY_MOCK_ON) return gdSite(k, t, staff);
-  const api=new URL(SY.API_URL).origin, base = k==='visit' ? (GD_GO && GD_GOV>=3 ? GD_GO : GD_API_V>=79 ? api : '') : (GD_GO || api);
+  const api=new URL(SY.API_URL).origin, base = k==='visit' ? (GD_GO && GD_GOV>=4 ? GD_GO : GD_API_V>=79 ? api : '') : (GD_GO || api);
   return base ? `${base}/${({apply:'a', guide:'g', pledge:'p', visit:'v'})[k]}/${t}` : gdSite(k, t); };
 //  링크 전용 작은 서버(cloudflare/go.js · go · go-test)가 있으면 그 주소로 더 짧게 — 없으면(아직 안 만듦 · 못 닿음) 서버 주소 그대로 (2026-12-19 밤)
-var GD_GO='', GD_GOV=0, GD_API_A=false, GD_API_V=0;   // GD_GOV = 링크 서버 판(2 부터 열쇠 없는 /a · 3 부터 사전답사 /v) · GD_API_A = 큰 서버가 /a 를 받음(api 76 부터) · GD_API_V = 큰 서버 api 번호(79 부터 /v)
+var GD_GO='', GD_GOV=0, GD_API_A=false, GD_API_V=0;   // GD_GOV = 링크 서버 판(2 부터 열쇠 없는 /a · 3 부터 견적 요청 /q · 4 부터 사전답사 /v) · GD_API_A = 큰 서버가 /a 를 받음(api 76 부터) · GD_API_V = 큰 서버 api 번호(79 부터 /v)
 if(!SY_MOCK_ON){ const o=`https://${SY_HOST.name==='sayuwon-api-test' ? 'go-test' : 'go'}.${SY_HOST.sub}.workers.dev`;
   fetch(o+'/').then(r=>r.json()).then(j=>{ if(j && j.ok && j.app==='sayuwon-go'){ GD_GO=o; GD_GOV=+j.v||1; if(typeof gdPaint==='function' && editingId) gdPaint(); } }).catch(()=>{});
   fetch(new URL(SY.API_URL).origin+'/').then(r=>r.json()).then(j=>{ GD_API_A = !!(j && +j.api>=76); GD_API_V = (j && +j.api) || 0; }).catch(()=>{}); }

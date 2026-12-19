@@ -6812,7 +6812,7 @@ function gaHTML(f){
       : '<p class="ga-none">고른 품목이 없습니다</p>')
     + `<h3 class="ga-h3">기타 문의</h3>` + (r.memo ? `<p class="ga-memo">${e(r.memo)}</p>` : '<p class="ga-none">없음</p>');
 }
-// ▣ js/group/20-apply-mgr.js — 단체 화면 머리줄 「신청서 관리」: 고객 단체예약 신청(apply.html) 「원하는 품목」에 보일 품목 (설정 창 모듈 SY.settings · 목록은 js/common/16-apply-items.js SY_APPLY · 2026-12-18)
+// ▣ js/group/20-apply-mgr.js — 단체 화면 머리줄 「예약 신청서 관리」(2026-12-19 「신청서 관리」에서 이름 바꿈): 고객 단체예약 신청(apply.html) 「원하는 품목」에 보일 품목 (설정 창 모듈 SY.settings · 목록은 js/common/16-apply-items.js SY_APPLY · 2026-12-18)
 // ===== 신청서 관리 (2026-12-18 운영팀 「원하는 품목에 들어가는 상품들이 무엇인지 · 가격을 다 관리 · 품목관리에 있는 모든 것을 다 고객에게 보여줄 필요는 없다」) =====
 //  관람 · 관람 + 식사 · 몽몽마방 메뉴 · 프로그램은 줄을 끌어 순서를 바꿈(apply.order · 고객 신청서도 그 순서) · 줄마다 「보이기」 체크 · 고객에게 보일 이름(비우면 원래 이름 · apply.nm) · 품목 관리 가격(글자로만 · 고칠 수 없음 · 2026-12-18) — 평일 · 주말 가격이 다른 줄은 평일 · 주말 따로 · 학생 가격이 있는 줄은 학생도
 //  저장 = 품목 자료의 apply 칸 (SY.quote.post op 'apply' · 서버 gaApplyCfg) — 품목 관리 자료와 같은 곳이라 신청 화면이 로그인 없이 읽음
@@ -6843,7 +6843,7 @@ function gaHTML(f){
   const snap = () => JSON.stringify(cfg);
   const dirty = () => api && api.win.querySelector('[data-gamsave]').classList.toggle('dirty', snap()!==base);
   function paint(){ const R=rows(), act=api ? api.win.dataset.setOn : '';
-    api = SY.settings({id:'gaMgrWin', title:'단체예약 신청서 관리', top:`${SY.openIcon('', {label:'신청서 열기', href:'apply.html'})}<button type="button" class="btn primary" data-gamsave>저장</button>`,
+    api = SY.settings({id:'gaMgrWin', title:'예약 신청서 관리', top:`${SY.openIcon('', {label:'신청서 열기', href:'apply.html'})}<button type="button" class="btn primary" data-gamsave>저장</button>`,
       sections: GRPS.map(([g,l])=>({key:g, label:l, html:tbl(R[g], g)})), active: act||'view'});
     //  끌어서 순서 바꾸기 (공통 모듈 SY.sortable · 헌법 스물셋) — 놓으면 그 묶음의 순서를 cfg.order 에 · 「저장」 에 노란 점
     api.win.querySelectorAll('tbody[data-ord]').forEach(tb=>SY.sortable(tb, {item:'tr[data-k]', onEnd:trs=>{ cfg.order[tb.dataset.ord]=trs.map(tr=>tr.dataset.k); dirty(); }}));
@@ -6926,10 +6926,10 @@ async function gdTok(){
 //   사전답사 /v 는 링크 서버 v 3 · 큰 서버 api 79 부터 — 둘 다 아직이면 사이트 주소 visit.html?t= (2026-12-19)
 const gdSite = (k, t, staff) => new URL(k==='apply' ? `apply.html?t=${t}` : k==='visit' ? `visit.html?t=${t}` : `gdoc.html?d=${k}&t=${t}${staff ? '&v=1' : ''}`, location.href).href;
 const gdUrl = (k, t, staff) => { if(staff || SY_MOCK_ON) return gdSite(k, t, staff);
-  const api=new URL(SY.API_URL).origin, base = k==='visit' ? (GD_GO && GD_GOV>=3 ? GD_GO : GD_API_V>=79 ? api : '') : (GD_GO || api);
+  const api=new URL(SY.API_URL).origin, base = k==='visit' ? (GD_GO && GD_GOV>=4 ? GD_GO : GD_API_V>=79 ? api : '') : (GD_GO || api);
   return base ? `${base}/${({apply:'a', guide:'g', pledge:'p', visit:'v'})[k]}/${t}` : gdSite(k, t); };
 //  링크 전용 작은 서버(cloudflare/go.js · go · go-test)가 있으면 그 주소로 더 짧게 — 없으면(아직 안 만듦 · 못 닿음) 서버 주소 그대로 (2026-12-19 밤)
-var GD_GO='', GD_GOV=0, GD_API_A=false, GD_API_V=0;   // GD_GOV = 링크 서버 판(2 부터 열쇠 없는 /a · 3 부터 사전답사 /v) · GD_API_A = 큰 서버가 /a 를 받음(api 76 부터) · GD_API_V = 큰 서버 api 번호(79 부터 /v)
+var GD_GO='', GD_GOV=0, GD_API_A=false, GD_API_V=0;   // GD_GOV = 링크 서버 판(2 부터 열쇠 없는 /a · 3 부터 견적 요청 /q · 4 부터 사전답사 /v) · GD_API_A = 큰 서버가 /a 를 받음(api 76 부터) · GD_API_V = 큰 서버 api 번호(79 부터 /v)
 if(!SY_MOCK_ON){ const o=`https://${SY_HOST.name==='sayuwon-api-test' ? 'go-test' : 'go'}.${SY_HOST.sub}.workers.dev`;
   fetch(o+'/').then(r=>r.json()).then(j=>{ if(j && j.ok && j.app==='sayuwon-go'){ GD_GO=o; GD_GOV=+j.v||1; if(typeof gdPaint==='function' && editingId) gdPaint(); } }).catch(()=>{});
   fetch(new URL(SY.API_URL).origin+'/').then(r=>r.json()).then(j=>{ GD_API_A = !!(j && +j.api>=76); GD_API_V = (j && +j.api) || 0; }).catch(()=>{}); }
