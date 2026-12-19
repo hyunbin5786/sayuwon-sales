@@ -30,15 +30,31 @@ function pwSections(){ const esc=SY.esc, G=pwPeople();
   const cat = r => r.kind==='단체' ? '단체예약' : r.kind==='개인' ? '개인예약' : r.list ? (SY_AUTO.catOfList(r.list) || r.list) : '개인 업무';
   const ctag = c => SY_AUTO.CATS.includes(c) ? SY_AUTO.tag(c) : c==='개인 업무' ? `<span class="pw-k">개인 업무</span>` : SY_AUTO.listTag(c);
   const bucket = x => x.due && x.due<g.today ? 'late' : x.due===g.today ? 'today' : 'soon';
-  const catsOf = L => { const m=new Map(); L.forEach(x=>{ const c=cat(x.r); m.set(c, (m.get(c)||0)+1); }); return [...m.entries()].sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0],'ko')); };
-  const total = () => { const all=g.people.flatMap(p=>p.L), C=catsOf(all).map(c=>c[0]);
-    const cell = (p, c, n) => n ? `<button type="button" class="pw-go" data-pwgo="${esc(g.T.id+'|'+p.name)}">${n}</button>` : '<span class="pw-z">0</span>';
-    return `<div class="tw pw-tw"><table class="pw-tbl"><thead><tr><th>이름</th><th>지남</th><th>오늘</th>${C.map(c=>`<th>${ctag(c)}</th>`).join('')}<th>합계</th></tr></thead><tbody>`
-      + g.people.map(p=>`<tr class="pw-row" data-pwgo="${esc(g.T.id+'|'+p.name)}" title="${esc(p.name)} 님의 할일 보기"><th><button type="button" class="pw-go pw-gon" data-pwgo="${esc(g.T.id+'|'+p.name)}">${esc(p.name)}</button></th><td${p.late ? ' class="late"' : ''}>${p.late || '<span class="pw-z">0</span>'}</td><td${p.today ? ' class="today"' : ''}>${p.today ? `<span class="pw-tdy">${p.today}</span>` : '<span class="pw-z">0</span>'}</td>${C.map(c=>`<td>${cell(p, c, p.L.filter(x=>cat(x.r)===c).length)}</td>`).join('')}<td><b>${p.L.length}</b></td></tr>`).join('')
-      + `</tbody><tfoot><tr><th>합계</th><td${all.some(x=>bucket(x)==='late') ? ' class="late"' : ''}>${all.filter(x=>bucket(x)==='late').length}</td><td>${all.filter(x=>bucket(x)==='today').length ? `<span class="pw-tdy">${all.filter(x=>bucket(x)==='today').length}</span>` : '<span class="pw-z">0</span>'}</td>${C.map(c=>`<td>${all.filter(x=>cat(x.r)===c).length}</td>`).join('')}<td><b>${all.length}</b></td></tr></tfoot></table></div>`; };
+  //  「전체」 = 구분 칸 보드 (2026-12-19 운영팀 「인원당 갯수 말고 구분별로 어떠한 업무가 누구에게 배정되었는지」 · 네 가지 모양 가운데 이것으로 · 예전 사람 × 개수 표를 바꿈)
+  //   칸 = 구분(운영 · 개인예약 · AI · 단체예약 · 행정 … 지금 쓰는 그대로) · 지남이 있는 칸 → 오늘 → 가장 이른 마감 순 · 빈 구분은 없음 · 한 화면에 네 칸 · 더 많으면 옆으로 넘김(칸마다 위아래 스크롤)
+  //   카드 = 업무 하나(같은 기록 · 같은 과업 · 같은 마감을 여러 사람이 들고 있으면 카드 하나에 담당 칩 여럿) · 지남 → 오늘 → 마감 순 · 카드 · 칩을 누르면 그 사람의 할일
+  const board = () => { const rows=new Map();
+    g.people.forEach(p=>p.L.forEach(x=>{ const k=[x.r.kind, x.r.rid||x.r.name, x.t.id||x.t.title||'', x.due].join('\u0001');
+      const o=rows.get(k) || rows.set(k, {x, c:cat(x.r), who:[]}).get(k); if(!o.who.includes(p.name)) o.who.push(p.name); }));
+    const R=[...rows.values()], dk = d => d||'9999', C=new Map();
+    R.forEach(o=>{ (C.get(o.c)||C.set(o.c, []).get(o.c)).push(o); });
+    const G2=[...C.entries()].map(([c, L])=>{ L.sort((a,b)=>dk(a.x.due).localeCompare(dk(b.x.due)) || String(a.x.r.name).localeCompare(String(b.x.r.name),'ko'));
+      return {c, L, late:L.filter(o=>bucket(o.x)==='late').length, today:L.filter(o=>bucket(o.x)==='today').length, first:dk(L[0].x.due)}; })
+      .sort((a,b)=>(b.late>0)-(a.late>0) || (b.today>0)-(a.today>0) || a.first.localeCompare(b.first) || b.L.length-a.L.length);
+    if(!G2.length) return `<p class="hint dempty">맡은 할일이 없습니다.</p>`;
+    const dueCell = x => { const b=bucket(x); if(!x.due) return '<span class="pw-z">마감 없음</span>';
+      const lab=typeof opsDateLabel==='function' ? opsDateLabel(x.due) : x.due;
+      return b==='today' ? `<span class="pw-tdy">오늘</span>` : b==='late' ? `<span class="late">${esc(lab)}</span>` : esc(lab); };
+    const chip = (n) => `<button type="button" class="pw-chip" data-pwgo="${esc(g.T.id+'|'+n)}" title="${esc(n)} 님의 할일 보기">${esc(n)}</button>`;
+    const subOf = x => { const t0=String(x.t.title||'').trim(); return x.r.kind==='기타' && t0===opsRepeatLabel({}) ? '' : (t0 && t0!==x.r.name ? t0 : ''); };
+    const what = x => `<b>${esc(x.r.name||'')}</b>${subOf(x) ? `<span class="pw-sub">${esc(subOf(x))}</span>` : ''}`;
+    const nbs = (late, today, n) => `<span class="pw-nbs">${late ? `<span class="pw-nb late" title="지남 ${late}">${late}</span>` : ''}${today ? `<span class="pw-nb today" title="오늘 마감 ${today}">${today}</span>` : ''}<span class="pw-nb" title="업무 ${n}">${n}</span></span>`;
+    return `<div class="pw-kan">` + G2.map(G=>`<section class="pw-kcol"><h3 class="pw-cath">${ctag(G.c)}${nbs(G.late, G.today, G.L.length)}</h3><div class="pw-kcards">`
+        + G.L.map(o=>`<div class="pw-kcard pw-${bucket(o.x)}" data-pwgo="${esc(g.T.id+'|'+o.who[0])}"><div class="pw-kdue">${dueCell(o.x)}</div><div class="pw-what">${what(o.x)}</div><div class="pw-kwho">${o.who.map(chip).join('')}</div></div>`).join('')
+        + `</div></section>`).join('') + `</div>`; };
   const out=[], meta={};
   if(g){ if(!g.people.length) out.push({key:'t|'+g.T.id, label:'(멤버 없음)', html:`<p class="hint dempty">이 팀에 멤버가 없습니다.</p>`});
-    else { const k=g.T.id+'|*'; out.push({key:k, label:'전체', html:total()}); meta[k]={n:g.people.reduce((s,p)=>s+p.L.length, 0), late:g.people.reduce((s,p)=>s+p.late, 0), today:g.people.reduce((s,p)=>s+p.today, 0)}; }
+    else { const k=g.T.id+'|*'; out.push({key:k, label:'전체', html:board()}); meta[k]={n:g.people.reduce((s,p)=>s+p.L.length, 0), late:g.people.reduce((s,p)=>s+p.late, 0), today:g.people.reduce((s,p)=>s+p.today, 0)}; }
     //  사람 = 그 사람의 나의 할일(같은 과업 카드 · 같은 저장 — group.html?my=1&as=이름 · 아래 pwFrameShow) · 2026-12-19 운영팀 「관리자가 각 개인으로 로그인하지 않아도 그 사람의 과업을 모두 조정」
     g.people.forEach(p=>{ const key=g.T.id+'|'+p.name; meta[key]={n:p.L.length, late:p.late, today:p.today}; out.push({key, label:p.name, html:''}); }); }
   const sel = G.length>1 ? `<select class="sy-sel pw-tsel" id="pwTeamSel" aria-label="팀">${G.map(x=>`<option value="${esc(x.T.id)}"${x.T.id===pwTeam ? ' selected' : ''}>${esc(x.T.name)}</option>`).join('')}</select>` : (g ? `<div class="pw-tone">${esc(g.T.name)}</div>` : '');
