@@ -162,7 +162,7 @@ const histOf = id => { const it=(lastItems||[]).find(x=>x.id===id && !x.deleted)
 const devOff = p => typeof SY_DEV!=='undefined' && SY_DEV.off(p);   // 배포 사이트에서 개발 중인 화면(재고관리 · 기업 프로모션 · 협업 여행사)의 알림은 숨김 (2026-11-24 · js/common.js SY_DEV)
 var CX_TASK_FROM = '2026-11-30';   // 이 날(보낸 시각 기준)부터 보낸 예약 취소 요청만 공통 업무에 올림 (아래 commonExtra · js/cancel.js CX_FROM 과 같음)
 // 고객 요청 사안은 체크로 완료할 때까지 남음 (2026-12-18 운영팀 「담당자가 있어도 체크표시를 해서 완료를 하지 않는 한 계속 · 고객 요청 사안의 모든 항목」):
-//  원래 일이 끝나도(견적 처리 · 취소 처리 완료 — 분실물은 반환되면 빠짐) 빠지지 않고 ended 표시로 남음 — 이 날부터 들어온 요청만(그 전에 이미 끝난 요청이 한꺼번에 올라오지 않게)
+//  원래 일이 끝나도(견적 처리 — 분실물은 반환되면 · 예약 취소 요청은 처리 완료면 빠짐(2026-12-19)) 빠지지 않고 ended 표시로 남음 — 이 날부터 들어온 요청만(그 전에 이미 끝난 요청이 한꺼번에 올라오지 않게)
 var REQ_KEEP_FROM = '2026-12-18';
 var LOST_TASK_FROM = '2026-11-27';   // 이 날(저장 시각 기준)부터 접수된 분실물 신고만 공통 업무에 올림 (아래 commonExtra)
 function commonExtra(today){ const out=[];
@@ -224,9 +224,9 @@ function commonExtra(today){ const out=[];
   //  빠지는 때: 취소 요청을 처리 완료 · 체크해 없앰 · 「담당」에서 배정(그 사람의 개인 업무로). CX_TASK_FROM 보다 먼저 보낸 예전 요청은 올리지 않음. 켜기 · 이름 · 할 일은 공통 업무 「관리」(js/commonmgr.js CM_SYS 의 cancel)
   if(cmOn('cancel') && typeof opsCxRows==='function'){ const RC=cmRule('cancel'), names=new Set(((typeof dashData!=='undefined' && dashData && dashData.names)||[]).map(s=>String(s).trim())), act = n => !!n && (!names.size || names.has(n));
     const owned=new Set(); (lastItems||[]).forEach(x=>{ if(x.deleted || x.callType!==OPS_TYPES.task) return; const j=opsParse(x), d=j && j.d; if(d && d.cm && d.cm.id==='cancel' && act(String(d.owner||x.owner||'').trim())) (d.cm.keys||[]).forEach(k=>owned.add(k)); });
-    opsCxRows(lastItems).forEach(r=>{ if(!r || !r.id || String(r.at||'')<CX_TASK_FROM || (r.done && String(r.at||'')<REQ_KEEP_FROM)) return;   // 처리 완료한 요청은 고객 요청 사안에만(ended · 2026-12-18)   // 담당이 정해진 요청도 올림(own · 고객 요청 사안에 담당과 함께 · 2026-12-18) — 공통 업무에는 안 나옴
+    opsCxRows(lastItems).forEach(r=>{ if(!r || !r.id || String(r.at||'')<CX_TASK_FROM || r.done) return;   // 처리 완료한 요청은 고객 요청 사안에서도 빠짐(2026-12-19 운영팀 「예약 취소 요청은 처리 완료로 변경이 되면 자동으로 없어지도록」 · 자료는 그대로 — 예약 취소 요청 화면 「처리 완료」 목록 · 거기서 처리 전으로 되돌리면 다시 나옴)   // 담당이 정해진 요청도 올림(own · 고객 요청 사안에 담당과 함께 · 2026-12-18) — 공통 업무에는 안 나옴
       const made=opsYmd(r.at||today), who=String(r.owner||'').trim();
-      out.push({kind:'공통', owner:'', cm:'cancel', cmKeys:[r.id], ...(owned.has(r.id) ? {own:1} : {}), ...(r.done ? {ended:1} : {}), rowOwn:who, made, at:String(r.at||''), name:`${RC.title||'예약 취소 요청'} · ${r.name||r.no||'(이름 없음)'}`, q:[RC.title, r.name, r.no, r.phone, who, '예약 취소 요청'].join(' '), href:'cancel.html?open='+encodeURIComponent(r.id),
+      out.push({kind:'공통', owner:'', cm:'cancel', cmKeys:[r.id], ...(owned.has(r.id) ? {own:1} : {}), rowOwn:who, made, at:String(r.at||''), name:`${RC.title||'예약 취소 요청'} · ${r.name||r.no||'(이름 없음)'}`, q:[RC.title, r.name, r.no, r.phone, who, '예약 취소 요청'].join(' '), href:'cancel.html?open='+encodeURIComponent(r.id),
         tasks:[{title:`${r.date ? opsDateLabel(r.date)+' 방문 · ' : ''}${who ? who+' (멤버 아님) · ' : ''}${RC.text||'담당자를 정해 취소 처리'}`, due:made}]}); }); }
   // 다음 달 근무표 만들기 (2026-12-01 · 운영팀 요청 「매월 마지막 주 월요일」): 이번 달 마지막 월요일부터 · 다음 달 근무표(workYYYYMM)를 「확정」하면 빠짐 · 담당(rules 의 work.owner · 근무일정표 머리줄 「알림」)이 있으면 그 사람의 개인 업무(cmAuto) · 누르면 그 달 근무표(work.html?open=)
   //  팀마다 하나 (2026-12-04 운영팀 「담당자는 팀마다 달라야」): 이번 달 · 다음 달에 팀 근무표(work…t…)가 있는 팀마다 열쇠 「YYYY-MM|팀 id」 · 담당 = rules work.ownerBy[팀](없으면 예전 owner · js/work.js 알림 창) · 그 팀 다음 달 근무표를 확정하면 빠짐(opsCmEnded)

@@ -63,7 +63,7 @@
   // ---------- 품목관리 구분 (2026-12-16 운영팀 「관람 · 관람+식사 구분만」): 관람(view) · 관람+식사(package) 인 상품만 셈 (굿즈 · 식사 · 음료쿠폰 등은 뺌) ----------
   //  품목관리에 없는 이름은 세지 않고 그 날짜에 「품목관리에 없는 상품」 으로 보임 · 읽는 법은 공통 SY_KIND (js/common/13-cat-kind.js · 다음날 준비 prep.html 도 같이 씀)
   //  엑셀을 넣을 때마다 새로 읽음 → 품목관리를 고치면 다음에 넣을 때 반영
-  const kindOf = p => SY_KIND.ready() ? SY_KIND.of(p) : 'view';   // 품목 목록을 못 읽었으면(드묾) 예전처럼 모두 셈
+  const kindOf = p => VisitXL.adVirtual(p) ? 'package' : SY_KIND.ready() ? SY_KIND.of(p) : 'view';   // adVirtual = 품목관리에 없을 때의 올데이 패키지 이름(관람+식사처럼 · 2026-12-19)   // 품목 목록을 못 읽었으면(드묾) 예전처럼 모두 셈
   const counted = k => k==='view' || k==='package' || k==='vprog' || k==='program';   // vprog = 관람+프로그램 (2026-12-18)   // program = 프로그램(입장 포함) (2026-12-17)
   window.syStatusKind = async p => { await SY_KIND.load(); return kindOf(p); };   // 전 화면 자동 점검(tools/smoke-list.json)이 구분을 확인하는 곳
   // 상품 → 구분
@@ -82,6 +82,8 @@
   //  인원이 있는데 세는 상품(관람 · 관람+식사 · 관람+프로그램 · 프로그램(입장 포함))이 하나도 없는 예약 = 묻는 줄. 같은 사람(성명 · 연락처)의 세는 줄이 따로 있으면(중복) 묻지 않음 · 품목 목록을 못 읽었으면 묻지 않음
   //  답 = 그 날짜 day.ask[줄 열쇠] = true(넣기) · false(안 넣기) — 그 날짜의 그 엑셀에만(품목관리는 그대로) · 같은 날짜 엑셀을 다시 넣으면 같은 줄(열쇠 = 성명 · 연락처 · 상품)의 답 유지
   //  넣기 = 그 예약의 상품마다 구분 줄(상품 이름 그대로)에 인원 · 단체면 「단체 예약 포함」 에도. 나중에 바꾸면 그 줄 인원만 더하고 뺌(직접 고친 다른 칸은 그대로)
+  //  올데이 패키지 묻기 (2026-12-19 · 같은 창): 엑셀 비고에 「올데이」 가 적힌 예약(VisitXL.allday) = 묻는 줄 {k: 열쇠+'|ad', items: 세던 상품, to: 올데이 패키지 한 줄, ad:{snip, n}}
+  //   넣기 = 세던 상품의 구분 줄에서 빼고 올데이 패키지 줄(상품 이름 그대로 · catOf)에 같은 인원 · 단체면 「단체 예약 포함」 도 옮김
   //  day.askRows = 묻는 줄 [{k, name, items, grp}] (나중에 바꾸려고 둠) · 창 = VisitXL.ask (js/visitxl.js) · 고르기 = 날짜 머리줄 「인원 확인」
   const askKey = x => [norm(x.name), digits(x.phone), x.items.map(i=>i.p).join('+')].join('|');
   function askAdd(day, a, sign){   // 넣기(+1) · 빼기(-1): 그 예약 인원을 표 줄에
@@ -96,10 +98,12 @@
     if(asking) return; const L=[]; days.forEach(d=>(d.askRows||[]).forEach(a=>{ const on=(d.ask||{})[a.k]; if(all || on==null) L.push({d, a, on}); }));
     if(!L.length) return; asking=true; days.forEach(d=>askedDays.add(d.date));
     const many=new Set(L.map(x=>x.d.date)).size>1;
-    const ans=await VisitXL.ask(L.map(x=>({name:x.a.name, n:Math.max(0, ...x.a.items.map(i=>+i.n||0)), prod:(many?dLab(x.d.date)+' · ':'')+x.a.items.map(i=>`${i.p} ${+i.n||0}명`).join(' · '), on:x.on}))).finally(()=>{ asking=false; });
+    const ans=await VisitXL.ask(L.map(x=>x.a.ad ? {name:x.a.name, n:x.a.ad.n, prod:(many?dLab(x.d.date)+' · ':'')+VisitXL.adLine(x.a.ad), on:x.on, ad:1}
+      : {name:x.a.name, n:Math.max(0, ...x.a.items.map(i=>+i.n||0)), prod:(many?dLab(x.d.date)+' · ':'')+x.a.items.map(i=>`${i.p} ${+i.n||0}명`).join(' · '), on:x.on})).finally(()=>{ asking=false; });
     if(!ans) return; let ch=0;
-    L.forEach((x,i)=>{ const v=ans[i]; if(v==null || !st.days.includes(x.d)) return; const was=(x.d.ask||{})[x.a.k]===true; (x.d.ask ||= {})[x.a.k]=v; ch++;
-      if(v && !was) askAdd(x.d, x.a, 1); else if(!v && was) askAdd(x.d, x.a, -1); });
+    L.forEach((x,i)=>{ const v=ans[i]; if(v==null || !st.days.includes(x.d)) return; const was=(x.d.ask||{})[x.a.k]===true; (x.d.ask ||= {})[x.a.k]=v; ch++; if(v===was) return;
+      if(x.a.ad){ const sg=v?1:-1; askAdd(x.d, x.a, -sg); askAdd(x.d, {...x.a, items:x.a.to}, sg); }   // 올데이 패키지: 세던 줄 ↔ 올데이 패키지 줄 (2026-12-19)
+      else askAdd(x.d, x.a, v?1:-1); });
     if(ch){ new Set(L.map(x=>x.d)).forEach(d=>{ d.rows=sortRows(d.rows); }); save(); render(); }
   }
   const askSoon = () => { const P=st.days.filter(d=>!askedDays.has(d.date) && (d.askRows||[]).some(a=>(d.ask||{})[a.k]==null)); if(P.length && !asking) setTimeout(()=>openAsk(P, false), 0); };
@@ -127,11 +131,13 @@
       const ppl = x.items.reduce((a,it)=>a+(+it.n||0),0);
       const isGroup = /단체관람/.test(x.disc) || ppl>=10;
       const gName = String(x.name||'').trim();
-      let yes=false;   // 묻는 줄 (2026-12-17)
+      let yes=false, items=x.items;   // 묻는 줄 (2026-12-17)
+      const ad=VisitXL.allday(x); if(ad){ const k=askKey(x)+'|ad'; if(!askRows.some(a=>a.k===k)){ askRows.push({k, name:gName, items:ad.from, to:ad.to, grp:isGroup, ad:{snip:ad.snip, n:ad.n}}); if(ask && ask[k]!=null) ans[k]=ask[k]; }
+        if(ans[k]===true) items=ad.items; }   // 올데이 패키지로 넣기 (2026-12-19)
       if(SY_KIND.ready() && ppl>0 && !cnt(x) && !cRows.some(y=>(nm(x.name) && nm(y.name)===nm(x.name)) || (ph(x.phone).length>=8 && ph(y.phone)===ph(x.phone)))){
         const k=askKey(x); if(!askRows.some(a=>a.k===k)){ askRows.push({k, name:gName, items:x.items.map(i=>({p:i.p, n:+i.n||0})), grp:isGroup}); if(ask && ask[k]!=null) ans[k]=ask[k]; }
         yes = ans[k]===true; }
-      x.items.forEach(it=>{ if(!it.n) return; const k=kindOf(it.p); if(k===undefined && !miss.includes(it.p)) miss.push(it.p); if(!yes && (k===undefined || !counted(k))) return;   // 관람 · 관람+식사(· 프로그램(입장 포함))만 (2026-12-16) · 「넣기」 로 답한 예약은 모두 (2026-12-17)
+      items.forEach(it=>{ if(!it.n) return; const k=kindOf(it.p); if(k===undefined && !miss.includes(it.p)) miss.push(it.p); if(!yes && (k===undefined || !counted(k))) return;   // 관람 · 관람+식사(· 프로그램(입장 포함))만 (2026-12-16) · 「넣기」 로 답한 예약은 모두 (2026-12-17)
         const c=catOf(it.p); if(!c) return; const r=row(c); r[NV_RE.test(it.p)?'naver':'home']+=it.n; if(isGroup) r.groups.push(`${gName} ${it.n}명`); });   // 「네이버 …」 상품은 네이버 칸 (2026-11-26)
     });
     ORDER.forEach(c=>{ if(c==='오전입장' || c==='오후입장') row(c); });   // 입장은 0명이어도 줄
@@ -316,7 +322,7 @@
     return st.days.map((d,di)=>{
       return `<div class="ed-day" data-di="${di}"><div class="ed-h"><b>${esc(dLab(d.date))}</b>${(()=>{ const A=d.askRows||[], p=A.filter(a=>(d.ask||{})[a.k]==null).length;   // 인원 확인 (2026-12-17 · 누르면 묻는 창 · 답을 바꿀 때)
           // 다 답했으면 글 없이 아이콘 단추만 (2026-12-19 운영팀 「인원 확인 n건 · 넣기 n 멘트 빼기」 · 답 안 한 것이 있으면 ⚠ 표시 그대로)
-          return !A.length ? '' : p ? `<button type="button" class="tag vx-tag warn" data-askday="${di}" title="0명으로 셀 예약 — 눌러서 인원에 넣을지 고르기">⚠ 인원 확인 ${p}건</button>`
+          return !A.length ? '' : p ? `<button type="button" class="tag vx-tag warn" data-askday="${di}" title="0명으로 셀 예약 · 특이사항의 올데이 패키지 — 눌러서 인원에 넣을지 고르기">⚠ 인원 확인 ${p}건</button>`
             : `<button type="button" class="ic-btn vx-ic" data-askday="${di}" title="인원 확인" aria-label="인원 확인"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="m15.5 11 2 2 4-4"/></svg></button>`; })()}<span class="sp"></span><button type="button" class="btn sm" data-addrow="${di}">＋ 줄 추가</button><button type="button" class="btn sm" data-delday="${di}">이 날짜 빼기</button></div>`
         + naverSum(d.date)
         + ((d.miss||[]).length ? `<p class="nv-sum"><span class="warn">⚠ 품목관리에 없는 상품 ${d.miss.length}개: ${d.miss.map(esc).join(' · ')}</span></p>` : '')
