@@ -38,8 +38,7 @@
     return L.length ? L.map(n=>`<tr><td class="wm-n">${esc(n)}</td>${cells(n, D.by[n], D, D.types, teamH, POS)}</tr>`).join('')
       : '<tr><td colspan="5" class="empty">맞는 멤버가 없습니다.</td></tr>'; };
   const memHTML=()=>{ const T=opsTeams(teamH);
-    const tb=`<button type="button" class="btn" data-wmtidy${tidyCnt(items) ? '' : ' hidden'}>예전 시각 정리</button>`;   // 앞날 칸에 남은 예전 출퇴근 시각 (2026-12-19)
-    return (only ? '' : `<div class="wm-bar">${T.length ? `<select class="sy-sel" data-wmtf aria-label="팀">${opt('', tf, '전체')}${T.map(t=>opt(t.id, tf, t.name)).join('')}${opt('__none', tf, '팀 없음')}</select>` : ''}${tb}</div>`)
+    return (only || !T.length ? '' : `<div class="wm-bar"><select class="sy-sel" data-wmtf aria-label="팀">${opt('', tf, '전체')}${T.map(t=>opt(t.id, tf, t.name)).join('')}${opt('__none', tf, '팀 없음')}</select></div>`)
       + `<div class="wm-tw"><table class="wm-t"><thead><tr><th>이름</th><th>기본 구분</th><th>근무유형</th><th>근무 요일</th><th>공휴일</th></tr></thead><tbody data-wmbody>${memRows()}</tbody></table></div>`; };
   //  팀 기본 (2026-12-12): 팀마다 기본 구분 · 근무유형 · 근무 요일 — 멤버 표와 같은 모양의 표 · 근무유형 「없음」 · 모든 요일 = 고르지 않음(예전과 같음)
   //  팀 더하기 · 지우기 (2026-12-16 운영팀 「팀 기본 구분 : 팀을 추가하고 삭제할 수 있는 버튼」): 팀 목록(teamdb teams)을 이 표에서 — 「＋ 팀 추가」 = 이름 칸이 있는 새 줄(맨 아래) · 줄 끝 쓰레기통 = 그 팀에 멤버가 있으면 막음 · 없으면 확인 뒤 지움
@@ -172,6 +171,7 @@
   //  예전 출퇴근 시각 정리 (2026-12-19 운영팀 「방법 2」 — 근무유형을 바꿨는데 근무표 칸마다 예전 시각이 적혀 남아 그 시각으로 계산되던 일)
   //   근무표 칸(work… 달 줄 cells[날짜][구분] = [{s, in, out, m}])의 그 사람 시각은 근무유형보다 먼저 쓰임(js/work 02-summary effOf · 이름 밑줄) — 오늘부터 앞날 칸만 봄(지난 날 · 근태는 그대로)
   //   정리 = 칸의 in · out · 시각 메모(m 이 「9」 · 「8:30」 처럼 시각인 것)만 지움 — 사람 배치 · 다른 메모 · 휴가는 그대로 · 달 줄마다 저장 한 번 · 그 달 수정 기록에 한 줄
+  //   (2026-12-19 같은 날 운영팀 「예전 시각 지우기 버튼을 없애줘 · 앞으로는 그런 일이 없을테니」: 근무 기본 창의 「예전 시각 정리」 단추는 없앰 — 근무유형을 바꿀 때 묻기만 남김)
   //   미리 체크 = 지금 근무유형과 같은 시각(밑줄만 남은 것) · 근무유형 목록에 있는 시각(예전 근무유형이 남긴 것으로 봄) · 근무유형을 바꿔 저장했으면 바뀌기 전 근무유형의 시각 — 그 밖(그날만 따로 넣은 10:00 등)은 체크 없이 보여 사람이 고름
   const okT=t=>/^\d{2}:\d{2}$/.test(String(t||'')) ? t : '';
   const mkIn=x=>{ const g=String((x && x.m)||'').trim().match(/^(\d{1,2})(?:\s*[:시]\s*(\d{2}))?/); return g && +g[1]<24 ? `${String(+g[1]).padStart(2,'0')}:${g[2]||'00'}` : ''; };
@@ -189,9 +189,9 @@
   const tGroups=(E, pre)=>{ const M=new Map(); E.forEach(e=>{ const k=e.n+'|'+e.in+'|'+e.out; if(!M.has(k)) M.set(k, {n:e.n, in:e.in, out:e.out, E:[], on:pre(e)}); M.get(k).E.push(e); });
     return [...M.values()].sort((a, b)=>a.n.localeCompare(b.n, 'ko') || (b.on-a.on) || (a.in+a.out).localeCompare(b.in+b.out)); };
   const preOf=L=>{ const tys=opsWmTypes(hOf(L, OPS_WM_ID)||{}); return e=>{ const D0=opsAttDef(L, e.n); return tFit(e, D0) || tys.some(t=>tFit(e, t)); }; };
-  let tWin=null, tG=[], tDone=null;
+  let tWin=null, tG=[];
   const twErr=m=>{ const p=tWin && tWin.win.querySelector('[data-wte]'); if(p){ p.textContent=m||''; p.hidden=!m; } };
-  function tidyOpen(G, msg, done){ tG=G; tDone=done||null;
+  function tidyOpen(G, msg){ tG=G;
     const days=G.reduce((s, g)=>s+g.E.length, 0), html=`${msg ? `<p class="wm-tmsg">${esc(msg)}</p>` : ''}<div class="wm-tlist">${G.map((g, i)=>{ const ds=g.E.map(e=>e.d).sort();
       return `<label class="wm-trow"><input type="checkbox" data-wtg="${i}"${g.on ? ' checked' : ''}><span class="wm-tn">${esc(g.n)}</span><span class="wm-tt">${esc(pairTxt(g))}</span><span class="wm-td">${g.E.length}일 · ${esc(md(ds[0]))}${ds.length>1 ? ` ~ ${esc(md(ds[ds.length-1]))}` : ''}</span></label>`; }).join('')}</div>`;
     tWin=SY.settings({id:'wmTidy', title:'예전 출퇴근 시각 정리', top:'<p class="err" data-wte hidden></p><button type="button" class="btn primary" data-wtok>지우기</button>', sections:[{key:'t', label:`앞날 ${days}일`, html}], onClose:()=>{ tG=[]; }});
@@ -208,15 +208,11 @@
       await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item}); }
     return n; }
   document.addEventListener('click', async e=>{ const t=e.target; if(!t.closest) return;
-    if(t.closest('[data-wmtidy]')){ const b=t.closest('[data-wmtidy]'); b.disabled=true; try{ const j=await SY.list(), L=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]), G=tGroups(tScan(L, today()), preOf(L)); if(!G.length){ b.hidden=true; return; } tidyOpen(G, '', ()=>tidyMark(true)); }catch(x){ err('불러오지 못했습니다. 다시 눌러 주세요.'); } finally{ b.disabled=false; } return; }
     const ok=t.closest('[data-wtok]'); if(!ok || !tWin) return; const G=[...tWin.win.querySelectorAll('[data-wtg]')].filter(c=>c.checked).map(c=>tG[+c.dataset.wtg]).filter(Boolean);
     if(!G.length){ twErr('지울 시각을 골라 주세요.'); return; } ok.disabled=true; twErr('');
-    try{ const n=await tidyRun(G); tG=[]; tWin.close(); SY.toast(n ? `${n}칸의 예전 시각을 지웠습니다` : '그사이 바뀌어 지울 칸이 없습니다'); const f=tDone; tDone=null; if(f) f(); document.dispatchEvent(new CustomEvent('sy-wm')); }
+    try{ const n=await tidyRun(G); tG=[]; tWin.close(); SY.toast(n ? `${n}칸의 예전 시각을 지웠습니다` : '그사이 바뀌어 지울 칸이 없습니다'); document.dispatchEvent(new CustomEvent('sy-wm')); }
     catch(x){ twErr(x && x.code==='bad_key' ? SY.authFail() : '지우지 못했습니다: '+((x && (x.code||x.message))||'')); }
     finally{ ok.disabled=false; } });
-  //  근무 기본 창의 「예전 시각 정리」 단추 — 미리 체크될 칸이 있을 때만 보임
-  const tidyCnt=L=>{ const pre=preOf(L); return tScan(L, today()).filter(pre).length; };
-  const tidyMark=async fresh=>{ let L=items; if(fresh){ try{ const j=await SY.list(); L=items=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]); }catch(_){ return; } } const b=R() && R().querySelector('[data-wmtidy]'); if(b) b.hidden=!tidyCnt(L); };
   //  근무유형을 바꿔 저장한 뒤 (근무 기본 창 · 근무일정표 설정 · 멤버관리 표): 시각이 바뀐 사람의 앞날 칸에 예전 시각이 남았으면 묻기
   //   L0 = 저장 전 자료 · L1 = 저장 뒤 자료(근무 기본 줄만 바뀐 것)
   function tidyAfter(L0, L1){ try{ const E=tScan(L1, today()); if(!E.length) return; const ch=new Map();
