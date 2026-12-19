@@ -128,3 +128,31 @@ document.addEventListener('sy-who', async e=>{ const ds=(e.detail||{}).ds||{}; i
     if(ds.reqwho==='cancel') await cmCxOwner(keys, to.join(', ')).catch(()=>{});   // 취소 요청 화면의 담당자도 (2026-12-18)
     cmToast(`${to.join(', ')} 님으로 바꿨습니다.`); dashSoon(200);
   }catch(er){ cmToast('담당을 바꾸지 못했습니다: '+(er.code||er.message)); renderDash(); } });
+// 고객 요청 사안 「단체예약 신청」 줄을 처음 누르면 영업 담당 묻기 (2026-12-19 운영팀 「처음 누른 사람이 있으면 영업 담당자를 누구로 할까요를 선택하는 창 · 누른 사람 이름을 우선 · 드롭다운으로 변경」)
+//  그 예약에 영업 담당이 없을 때만 · 처음 값 = 누른 사람(관리자 계정이면 빈 값) · 후보 = 단체고객 응대를 볼 수 있는 팀(SY.teamPick · 관리자 계정 빠짐) · 「확인」 = 그 예약의 영업 담당으로 저장(SY_REQ.via('gapply').set) → 그 예약을 엶
+//  담당이 정해지면 그 줄은 고객 요청 사안에서 빠짐(js/portal/02-dash-tasks.js gapply) · × · Esc · 바깥 = 닫기(열지 않음) · Ctrl · Shift 로 누르면(새 창) 묻지 않음
+let gaPick=null;
+function gaClose(){ const M=document.getElementById('gaModal'); if(M){ M.hidden=true; M.innerHTML=''; } gaPick=null; }
+function gaAsk(keys, href, name){ const me=(SY.user()||{}).name||'', def=SY.noAdm([me]).length ? me : '', N=(typeof dashData!=='undefined' && dashData && dashData.names)||[], T=SY.teamPick(N, def, 'group.html');
+  gaPick={keys, href};
+  let M=document.getElementById('gaModal'); if(!M){ M=document.createElement('div'); M.id='gaModal'; M.className='cm-modal'; document.body.appendChild(M); }
+  M.innerHTML = `<div class="cm-panel cmx-panel ga-panel" role="dialog" aria-modal="true" aria-labelledby="gaT" tabindex="-1"><h2 id="gaT">영업 담당자를 누구로 할까요?</h2><button type="button" class="win-x" data-gano title="닫기 (Esc)" aria-label="닫기">×</button>`
+    + `<p class="cmx-what"><b>${SY.esc(name||'')}</b></p>`
+    + `<div class="cal-f"><span class="cal-fl">영업 담당</span><select class="sy-sel" id="gaSel" aria-label="영업 담당"><option value="">담당 고르기</option>${T.names.map(n=>`<option value="${SY.esc(n)}"${n===def ? ' selected' : ''}>${SY.esc(n)}</option>`).join('')}${T.more}</select></div>`
+    + `<p class="err" id="gaErr"></p><div class="cm-btns win-top"><button type="button" class="btn primary" id="gaOk">확인</button></div></div>`;
+  M.hidden=false; M.querySelector('#gaSel').focus(); }
+document.addEventListener('click', e=>{ if(e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  const a=e.target.closest && e.target.closest('.dreq li.cmx > a[href]'); if(!a) return;
+  const ck=a.parentElement.querySelector('input[data-cmx="gapply"]'); if(!ck) return;
+  let keys=[]; try{ keys=JSON.parse(ck.dataset.keys||'[]'); }catch(_){}
+  if(SY_REQ.owners(lastItems, 'gapply', keys).length) return;   // 이미 담당이 있으면 바로 엶
+  e.preventDefault(); gaAsk(keys, a.getAttribute('href'), ck.dataset.name||''); });
+document.addEventListener('keydown', e=>{ const M=document.getElementById('gaModal'); if(e.key==='Escape' && M && !M.hidden){ e.preventDefault(); gaClose(); } });
+document.addEventListener('click', async e=>{ const M=document.getElementById('gaModal'); if(!M || M.hidden || !M.contains(e.target)) return;
+  if(e.target===M || e.target.closest('[data-gano]')){ gaClose(); return; }
+  const ok=e.target.closest('#gaOk'); if(!ok || !gaPick) return; const P=gaPick, sel=M.querySelector('#gaSel'), err=M.querySelector('#gaErr'), to=sel.value && sel.value!=='__allteam' ? sel.value : '';
+  err.textContent=''; if(!to){ err.textContent='영업 담당을 골라 주세요.'; sel.focus(); return; }
+  ok.disabled=true;
+  try{ const it=await SY_REQ.via('gapply').set(lastItems, P.keys, [to]); if(it && it.id) lastItems=[...lastItems.filter(x=>x.id!==it.id), it];
+    gaClose(); location.href=P.href; }
+  catch(er){ ok.disabled=false; err.textContent=er.code==='bad_key' ? SY.authFail() : '정하지 못했습니다: '+(er.code||er.message); } });
