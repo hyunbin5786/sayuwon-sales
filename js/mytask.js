@@ -201,7 +201,8 @@ document.addEventListener('sy-who', e=>{ const ds=(e.detail||{}).ds||{}; if(ds.t
   if(!L.length){ toast('담당을 한 명 이상 골라 주세요.'); renderMy(); return; }
   const r=(cache||[]).find(x=>x.id===rid), what = old => `담당 바꿈 ${old.join(', ')||'없음'} → ${L.join(', ')}`;
   if(kind==='e'){ const o=etcMine().find(x=>x.r.id===rid); if(!o) return; const old=SY.ownersOf(o.d, o.r); if(old.join(',')===L.join(',')) return;
-    tkMut(K, null, d=>{ SY.setOwners(d, L); }, what(old)).then(ok=>{ if(ok) toast(`${L.join(', ')} 님에게 넘겼습니다.`); }); return; }
+    const fw=o.d && o.d.cm && SY_AUTO.follows && SY_AUTO.follows(o.d.cm.id) ? o.d.cm.id : '';   // 새 사유원 기사: 넘겨받은 사람을 다음 기사의 담당으로 (2026-12-19 · js/common/06-auto.js SY_AUTO.follow)
+    tkMut(K, null, d=>{ SY.setOwners(d, L); }, what(old)).then(ok=>{ if(ok){ toast(`${L.join(', ')} 님에게 넘겼습니다.`); if(fw) SY_AUTO.follow(fw, L).catch(()=>{}); } }); return; }
   if(!r) return;
   const done = ok => { if(ok) toast(`${L.join(', ')} 님에게 넘겼습니다.`); };
   if(kind==='g'){ const own=ownerOf(r), t0=parseHist(r).tasks.find(x=>x.id===tid) || tasksOf(r).find(x=>x.id===tid) || {}, old=SY.whoList(t0).length ? SY.whoList(t0) : SY.names([own]); if(old.join(',')===L.join(',')) return;
