@@ -698,7 +698,14 @@ html.book-guest #bookBody tr{cursor:default}
 .ga-tw{overflow-x:auto}
 /* 문서 허브 (2026-12-19 · 2열 예약 메모 위 · js/group/21-doc-hub.js) — 세 문서 단추는 같은 모양 · 낸 문서는 옅은 초록 */
 .gd-hub h2{margin-bottom:8px}
-.gd-btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.gd-btns{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}   /* 두 줄: 신청서 · 안내서와 서약서 (2026-12-19 저녁) */
+.gd-pair{min-width:0;align-items:stretch}   /* 체크 + 문서 단추 (견적서 · 거래명세서 체크와 같은 모양 · 2026-12-19 저녁) */
+.gd-pair .doc-ck{height:auto}
+.gd-pair > .gd-doc,.gd-two{flex:1;min-width:0}
+.gd-two{display:flex}
+.gd-two .gd-doc{flex:1;border-radius:0}
+.gd-two .gd-doc + .gd-doc{border-left:0}
+.gd-two .gd-doc:last-child{border-top-right-radius:var(--btn-r);border-bottom-right-radius:var(--btn-r)}
 .gd-hub .gd-doc{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:54px;padding:6px 10px;text-align:left;white-space:normal;line-height:1.35;min-width:0}
 .gd-doc b{font-weight:600;overflow-wrap:anywhere}
 .gd-doc .gd-st{color:var(--muted);font-size:var(--fs-12);font-weight:400}
@@ -711,7 +718,7 @@ html.book-guest #bookBody tr{cursor:default}
 .gd-head .gd-st.on{color:var(--pine);font-weight:600}
 .gd-sig{display:flex;align-items:center;justify-content:center;min-height:120px;padding:10px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--white)}
 .gd-sig img{max-width:100%;max-height:220px}
-@media (max-width:700px){ .gd-btns{grid-template-columns:1fr;gap:6px} .gd-hub .gd-doc{flex-direction:row;align-items:center;justify-content:space-between;min-height:46px;gap:10px} .gd-doc .gd-st{text-align:right} }   /* 휴대폰: 문서 허브 세 줄 (이름 · 상태) */
+@media (max-width:700px){ .gd-btns{gap:6px} .gd-pair > .gd-doc{flex-direction:row;align-items:center;justify-content:space-between;min-height:46px;gap:10px} .gd-pair > .gd-doc .gd-st{text-align:right} }   /* 휴대폰: 신청서는 한 줄(이름 · 상태) · 안내서 · 서약서는 나란히 두 칸 */   /* 휴대폰: 문서 허브 세 줄 (이름 · 상태) */
 #noteModal .note-out{width:100%;box-sizing:border-box;min-height:180px;font:var(--fs-13)/1.55 var(--sans);padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-6);resize:vertical;margin:6px 0}
 /* 특별할인 옆 「편집」 (할인을 넣은 줄에만) */
 .it-extra .spwrap{display:inline-flex;gap:4px;align-items:center}
