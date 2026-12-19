@@ -4,6 +4,7 @@
 #   배포 서버에 올리기:    … -File tools\deploy.ps1 -Prod        (sayuwon-api · 사람이 「푸시」 라고 했을 때만 · 화면보다 서버 먼저 — CLAUDE.md 철칙 12)
 #   올리지 않고 보기만:    … -Test -DryRun   또는   … -Prod -DryRun      (무엇을 어디에 올릴지 · 막히는 조건이 있는지)
 #   같은 번호를 다시 올림: … -Test -Force    (테스트 서버에만 · 도구를 시험할 때)
+#   짧은 링크 서버(cloudflare\go.js): … -Go -Status · -Go -Test (go-test) · -Go -Prod (go · 「푸시」 때만) — 번호는 파일의 app: 'sayuwon-go', v: 숫자 (2026-12-19 운영팀 「go · go-test 도 자동으로」)
 #   대상 없이 부르면 아무것도 올리지 않고 쓰는 법만 보인다.
 # 올리는 방식: Cloudflare API 「스크립트 내용만 바꾸기」(PUT …/workers/scripts/<이름>/content) — 코드만 바뀌고 서버에 걸린 연결(D1) · 비밀 값 · 환경 값 · 예약 작업은 그대로 둠.
 #   올리기 앞뒤로 서버 설정의 연결 목록(이름 · 종류만 · 값은 읽지 않음)을 견주어 달라졌으면 「실패」로 알린다.
@@ -14,12 +15,13 @@
 #   ※ 폴더 사본(세부 세션)에서 돌리면 저장소 폴더의 열쇠 파일을 그 자리에서 읽고(사본으로 옮기지 않음) -Test 만 된다 · -Prod 는 저장소 폴더에서만
 #   ※ 이 파일이 없는 PC · 도구가 실패했을 때는 지금까지처럼 사람이 Cloudflare 화면에 붙여 넣는다 (스킬 sayuwon-server 7절 · 헌법 스물하나)
 # 종료 코드: 0 = 됐음(또는 이미 같음) · 1 = 올리기 실패 또는 올린 뒤 확인이 안 맞음 · 2 = 올리지 않고 멈춤(열쇠 파일 없음 · 막는 조건)
-param([switch]$Test, [switch]$Prod, [switch]$DryRun, [switch]$Status, [switch]$Force, [switch]$SelfTest)
+param([switch]$Test, [switch]$Prod, [switch]$DryRun, [switch]$Status, [switch]$Force, [switch]$SelfTest, [switch]$Go)
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}   # 한글 출력이 어디서 돌려도 깨지지 않게
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $repo = Split-Path $PSScriptRoot -Parent
-$file = Join-Path $repo 'cloudflare\worker.js'
+$file = Join-Path $repo $(if ($Go) { 'cloudflare\go.js' } else { 'cloudflare\worker.js' })
+$fileRel = if ($Go) { 'cloudflare/go.js' } else { 'cloudflare/worker.js' }
 $cfgPath = Join-Path $PSScriptRoot 'cf-deploy.json'
 # 폴더 사본(git worktree · 세부 세션)에서 돌리면: 열쇠 파일은 사본에 두지 않고 저장소 폴더의 것을 그 자리에서 읽는다(옮기지 않음) · 올릴 수 있는 곳은 테스트 서버뿐 (2026-12-12 운영팀 「세부 세션에서도 테스트 서버에 · 메인은 메인 세션에서」)
 $inCopy = $false; $cfgShown = 'tools\cf-deploy.json'
@@ -32,10 +34,18 @@ try {
 } catch {}
 # 서버는 이 두 개뿐 — 이름을 인자로 받지 않는다 (주소는 js\common.js 에 있는 것과 같음)
 . "$PSScriptRoot\cf-url.ps1"   # 서버 주소 (계정 이름 바꾸기 전 · 뒤 모두)
-$servers = @{
+#  짧은 링크 서버 go · go-test (cloudflare\go.js · DB · 비밀 값 없음): GET / 이 app = sayuwon-go 라고 답하는 주소
+function Get-SyGoUrl([string]$name) {
+  foreach ($sub in @('sayuwon', 'serendipity5786-9e7')) { $u = "https://$name.$sub.workers.dev/"; try { $j = Invoke-RestMethod -Uri $u -TimeoutSec 15; if ($j.ok -and $j.app -eq 'sayuwon-go') { return $u } } catch {} }
+  return "https://$name.sayuwon.workers.dev/"
+}
+$servers = if ($Go) { @{
+  test = @{ name = 'go-test'; label = '테스트 짧은 링크 서버'; url = (Get-SyGoUrl 'go-test') }
+  prod = @{ name = 'go';      label = '배포 짧은 링크 서버';   url = (Get-SyGoUrl 'go') }
+} } else { @{
   test = @{ name = 'sayuwon-api-test'; label = '테스트 서버'; url = (Get-SyApiUrl 'sayuwon-api-test') }
   prod = @{ name = 'sayuwon-api';      label = '배포 서버';   url = (Get-SyApiUrl 'sayuwon-api') }
-}
+} }
 $cfApi = 'https://api.cloudflare.com/client/v4'
 
 # ---- 올려도 되는지 (순수한 판단 · -SelfTest 가 가짜 값으로 돌려 봄). 돌려주는 것: @{ go = 올림? ; code = 종료 코드 ; msg = 알릴 글 }
@@ -65,6 +75,13 @@ function Test-After([string]$target, [int]$fileApi, $before, $after) {
   return $bad
 }
 function Get-FileApi([string]$text) { if ($text -match "app: 'sayuwon-group-intake', api: (\d+)") { return [int]$Matches[1] } return 0 }
+function Get-FileGoVer([string]$text) { if ($text -match "app: 'sayuwon-go', v: (\d+)") { return [int]$Matches[1] } return 0 }
+# 짧은 링크 서버를 올린 뒤 확인 (순수한 판단): app = sayuwon-go · 번호가 파일과 같은지
+function Test-AfterGo([int]$fileApi, $after) {
+  if (-not $after -or -not $after.ok -or [string]$after.app -ne 'sayuwon-go') { return @('짧은 링크 서버가 응답하지 않습니다 (app sayuwon-go)') }
+  if ([int]$after.v -ne $fileApi) { return @("번호가 v $($after.v) 입니다 (파일은 v $fileApi)") }
+  return @()
+}
 
 if ($SelfTest) {
   $t = @(
@@ -96,6 +113,10 @@ if ($SelfTest) {
   if (-not (Test-After 'test' 33 $okT ([pscustomobject]@{ ok = $true; api = 33; db = 'd1'; testSync = $true })).Count) { throw 'SelfTest 실패 (kma 가 사라진 것을 못 알아봄)' }
   if (-not (Test-After 'test' 33 $okT $null).Count) { throw 'SelfTest 실패 (응답 없음을 못 알아봄)' }
   if ((Get-FileApi "x app: 'sayuwon-group-intake', api: 32, db") -ne 32 -or (Get-FileApi 'api: 7') -ne 0) { throw 'SelfTest 실패 (번호 읽기)' }
+  if ((Get-FileGoVer "{ ok: true, app: 'sayuwon-go', v: 3 }") -ne 3 -or (Get-FileGoVer 'v: 3') -ne 0) { throw 'SelfTest 실패 (짧은 링크 번호 읽기)' }
+  if ((Test-AfterGo 2 ([pscustomobject]@{ ok = $true; app = 'sayuwon-go'; v = 2 })).Count) { throw 'SelfTest 실패 (짧은 링크 확인 1)' }
+  if (-not (Test-AfterGo 2 ([pscustomobject]@{ ok = $true; app = 'sayuwon-go'; v = 1 })).Count) { throw 'SelfTest 실패 (짧은 링크 번호가 다른 것을 못 알아봄)' }
+  if (-not (Test-AfterGo 2 $null).Count) { throw 'SelfTest 실패 (짧은 링크 응답 없음을 못 알아봄)' }
   'SelfTest 통과'; exit 0
 }
 
@@ -103,11 +124,12 @@ if ($SelfTest) {
 function Get-Server([string]$url) {
   try { $wc = New-Object Net.WebClient; $wc.Encoding = [Text.Encoding]::UTF8; try { return ($wc.DownloadString($url + '?t=' + [DateTime]::UtcNow.Ticks) | ConvertFrom-Json) } finally { $wc.Dispose() } } catch { return $null }
 }
-function Api-Of($j) { if ($j -and $j.ok) { return [int]$j.api } return -1 }
+function Api-Of($j) { if ($Go) { if ($j -and $j.ok -and $j.app -eq 'sayuwon-go') { return [int]$j.v } return -1 }; if ($j -and $j.ok) { return [int]$j.api } return -1 }   # 짧은 링크 서버는 v 번호
 
-if (-not (Test-Path -LiteralPath $file)) { '서버 코드 파일이 없습니다: cloudflare\worker.js'; exit 2 }
+if (-not (Test-Path -LiteralPath $file)) { "서버 코드 파일이 없습니다: $fileRel"; exit 2 }
 $code = [IO.File]::ReadAllText($file, [Text.Encoding]::UTF8)
-$fileApi = Get-FileApi $code
+$fileApi = if ($Go) { Get-FileGoVer $code } else { Get-FileApi $code }
+$vw = if ($Go) { 'v' } else { 'api' }   # 번호 이름 (짧은 링크 서버 = v)
 
 # ---- 열쇠 파일 (값은 어디에도 찍지 않음)
 function Read-Cfg {
@@ -123,9 +145,14 @@ function Cfg-State { $c = Read-Cfg; if (-not $c) { return '없음' } elseif ($c.
 
 if ($Status -or (-not $Test -and -not $Prod)) {
   $jt = Get-Server $servers.test.url; $jp = Get-Server $servers.prod.url
-  '이 폴더의 파일 : api ' + $fileApi + '  (cloudflare\worker.js)'
+  "이 폴더의 파일 : $vw " + $fileApi + "  ($fileRel)"
+  if ($Go) {
+    $servers.test.label + ' : ' + $(if ((Api-Of $jt) -ge 0) { 'v ' + (Api-Of $jt) } else { '응답 없음' }) + '  (go-test)'
+    $servers.prod.label + ' : ' + $(if ((Api-Of $jp) -ge 0) { 'v ' + (Api-Of $jp) } else { '응답 없음' }) + '  (go)'
+  } else {
   '테스트 서버    : ' + $(if ($jt) { 'api ' + (Api-Of $jt) + $(if ($jt.testSync) { '' } else { '  ⚠ testSync 없음' }) } else { '응답 없음' })
   '배포 서버      : ' + $(if ($jp) { 'api ' + (Api-Of $jp) + $(if ($jp.testSync) { '  ★ 위험: testSync 가 보임 (철칙 4)' } else { '' }) } else { '응답 없음' })
+  }
   '열쇠 파일      : ' + (Cfg-State) + "  ($cfgShown)" + $(if ($inCopy) { ' · 폴더 사본 — 테스트 서버에만 올릴 수 있음' } else { '' })
   if (-not $Status) {
     ''
@@ -134,6 +161,7 @@ if ($Status -or (-not $Test -and -not $Prod)) {
     '  tools\deploy.ps1 -Test            테스트 서버(sayuwon-api-test)에 올림'
     '  tools\deploy.ps1 -Prod            배포 서버(sayuwon-api)에 올림 — 「푸시」 때만 · 테스트 서버에 먼저 올린 코드만'
     '  … -Test -DryRun / -Prod -DryRun   올리지 않고 무엇을 어디에 올릴지만 봄'
+    '  tools\deploy.ps1 -Go -Test        짧은 링크 서버(go-test · cloudflare\go.js)에 올림 · -Go -Prod = go (「푸시」 때만)'
   }
   exit 0
 }
@@ -149,13 +177,14 @@ $dirty = $false; $same = $true
 if ($target -eq 'prod') {
   git -C $repo fetch --quiet origin 2>$null
   if ($LASTEXITCODE) { 'git fetch 가 안 됩니다 — test 에 올라간 것과 견줄 수 없어 배포 서버에 올리지 않습니다.'; exit 2 }
-  $dirty = [bool](git -C $repo status --porcelain -- cloudflare/worker.js)
-  git -C $repo diff --quiet origin/test -- cloudflare/worker.js; $same = ($LASTEXITCODE -eq 0)
+  $dirty = [bool](git -C $repo status --porcelain -- $fileRel)
+  git -C $repo diff --quiet origin/test -- $fileRel; $same = ($LASTEXITCODE -eq 0)
 }
 $g = Test-Guard $target $fileApi $serverApi $testApi $dirty $same ([bool]$Force)
+if ($Go) { $g.msg = $g.msg.Replace("(app: 'sayuwon-group-intake', api: 숫자)", "(app: 'sayuwon-go', v: 숫자)").Replace('cloudflare\worker.js', $fileRel).Replace('api ', 'v ').Replace('테스트 서버', '테스트 짧은 링크 서버').Replace('배포 서버', '배포 짧은 링크 서버') }   # 짧은 링크 서버의 글
 '대상   : ' + $sv.label + ' (' + $sv.name + ')'
-'파일   : cloudflare\worker.js · api ' + $fileApi + ' · ' + ('{0:N0}' -f (Get-Item -LiteralPath $file).Length) + ' 바이트'
-'서버   : ' + $(if ($serverApi -ge 0) { "api $serverApi" } else { '응답 없음' }) + $(if ($target -eq 'prod') { " · 테스트 서버 api $testApi" } else { '' })
+'파일   : ' + $fileRel + ' · ' + $vw + ' ' + $fileApi + ' · ' + ('{0:N0}' -f (Get-Item -LiteralPath $file).Length) + ' 바이트'
+'서버   : ' + $(if ($serverApi -ge 0) { "$vw $serverApi" } else { '응답 없음' }) + $(if ($target -eq 'prod') { " · 테스트 쪽 $vw $testApi" } else { '' })
 if ($DryRun) {
   '열쇠   : ' + (Cfg-State)
   '판단   : ' + $(if ($g.go) { '올릴 수 있습니다 — ' } else { '올리지 않습니다 — ' }) + $g.msg
@@ -204,9 +233,9 @@ function Get-Bindings {
 
 try {
   $b0 = Get-Bindings
-  if (-not ($b0.list -like 'd1:*')) { throw '서버 설정에 D1 연결이 보이지 않습니다 — 서버 이름 · 계정이 맞는지 확인 (올리지 않았습니다)' }
+  if (-not $Go -and -not ($b0.list -like 'd1:*')) { throw '서버 설정에 D1 연결이 보이지 않습니다 — 서버 이름 · 계정이 맞는지 확인 (올리지 않았습니다)' }
   if ($target -eq 'prod' -and ($b0.list -like '*:TEST_SYNC_KEY')) { throw '★ 배포 서버에 TEST_SYNC_KEY 가 들어 있습니다 (철칙 4) — 올리지 않았습니다' }
-  '연결   : ' + $b0.list.Count + '개 (D1 · 비밀 값 등 — 그대로 둡니다)'
+  '연결   : ' + $b0.list.Count + '개' + $(if ($Go) { ' (짧은 링크 서버 — 그대로 둡니다)' } else { ' (D1 · 비밀 값 등 — 그대로 둡니다)' })
   '올리는 중… ' + $g.msg
 
   # 코드만 바꾸기: multipart — metadata(어느 조각이 본문인지) + worker.js(ES 모듈). 파일 바이트를 그대로 보냄(한글 주석이 깨지지 않게)
@@ -228,13 +257,14 @@ try {
   if ($b0.cron -ne '?' -and $b1.cron -ne '?' -and $b0.cron -ne $b1.cron) { $bad += "예약 작업(Cron Trigger)이 바뀌었습니다 (전 '$($b0.cron)' · 후 '$($b1.cron)')" }
   $after = $null
   for ($i = 0; $i -lt 15; $i++) { $after = Get-Server $sv.url; if ((Api-Of $after) -eq $fileApi -and ($i -gt 0 -or -not $Force)) { break }; Start-Sleep -Seconds 2 }
-  $bad += Test-After $target $fileApi $before $after
+  $bad += $(if ($Go) { Test-AfterGo $fileApi $after } else { Test-After $target $fileApi $before $after })
   if ($bad.Count) {
     '실패 · 연결이 풀렸을 수 있음:'
     $bad | ForEach-Object { '  · ' + $_ }
     "볼 곳: Cloudflare › Workers & Pages › $($sv.name) › Settings › Bindings(D1 = DB) · Variables and Secrets · Trigger Events(Cron) — 안 되면 지금까지처럼 Edit code 에 붙여 넣기 (스킬 sayuwon-server 7절)"
     exit 1
   }
+  if ($Go) { "됐습니다. $($sv.label)($($sv.name)) = v $([int]$after.v) · 연결 $($b1.list.Count)개 그대로"; exit 0 }
   "됐습니다. $($sv.label)($($sv.name)) = api $([int]$after.api) · db d1 · 연결 $($b1.list.Count)개 그대로" + $(if ($target -eq 'test') { ' · testSync 그대로' } else { ' · testSync 없음' })
   exit 0
 } catch {
