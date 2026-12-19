@@ -715,8 +715,8 @@ html.book-guest #bookBody tr{cursor:default}
 .gd-hub .gd-doc.on{background:var(--pine-soft);border-color:var(--pine);color:var(--pine)}   /* 제출 · 열람 · 서명함: 견적서 발급처럼 초록 + 모서리 ✓ */
 .gd-hub .gd-doc.on::after{content:"✓";position:absolute;top:-6px;right:-5px;z-index:1;width:14px;height:14px;border-radius:var(--r-circle);background:var(--pine);color:var(--white);font-size:var(--fs-9);line-height:14px;text-align:center}
 .gd-hub.off .gd-doc{opacity:.55;cursor:not-allowed}
-.gd-seg{margin:0 0 10px;max-width:100%}   /* 문서 창: 세 문서 고르기 (2026-12-19 밤) */
-@media (max-width:700px){ .gd-seg{display:flex;width:100%} .gd-seg > button{flex:1;min-width:0;padding:0 4px} }
+.gd-seg{margin:0 0 10px;max-width:100%}   /* 문서 창: 네 문서 고르기 (2026-12-19 밤 · ④ 사전답사) */
+@media (max-width:700px){ .gd-seg.sy-seg{display:grid;grid-template-columns:1fr 1fr;width:100%;height:auto} .gd-seg.sy-seg > button{min-width:0;min-height:var(--btn-sm-h);padding:0 4px} }   /* 휴대폰: 네 문서(④ 사전답사 · 2026-12-19)를 두 줄로 */
 .gd-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
 .gd-head .gd-sp{flex:1}
 .gd-head .gd-url{font-size:var(--fs-12);color:var(--muted);user-select:all;overflow-wrap:anywhere}   /* 고객 링크 (짧은 링크) */
