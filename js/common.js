@@ -693,7 +693,17 @@ const SY_ADMLOG = (function(){
     document.body.appendChild(d); document.documentElement.style.overflow='hidden';
     const g=id=>d.querySelector('#'+id), err=g('syAdmErr'); d.addEventListener('input', ()=>{ err.textContent=''; });
     g('syAdmOut').onclick=()=>{ ['sy_user','sayuwon_owner','sy_sender','sy_dash_cache','sy_mv_cache'].forEach(k=>{ try{ localStorage.removeItem(k); }catch(_){} }); location.href=(/\/document\//.test(location.pathname) ? '../' : './'); };
-    d.querySelector('form').addEventListener('submit', async e=>{ e.preventDefault();
+    //  Enter = 「확인」 · 사유 칸의 줄바꿈은 Shift+Enter (2026-12-19 운영팀) — 한글 조합 중 Enter 는 확인으로 치지 않음(조합만 끝남 · 브라우저가 그 Enter 로 보내는 제출도 막음) · 두 번 눌러도 한 번만
+    const form=d.querySelector('form'); let imeAt=0, busy=false;
+    form.addEventListener('keydown', e=>{ if(e.key!=='Enter') return;
+      if(e.isComposing || e.keyCode===229){ imeAt=Date.now(); return; }
+      if(e.target.tagName==='BUTTON') return;
+      if(e.shiftKey && e.target.tagName==='TEXTAREA') return;
+      e.preventDefault(); if(!e.repeat) form.requestSubmit(); });
+    form.addEventListener('submit', async e=>{ e.preventDefault();
+      if(busy || Date.now()-imeAt<300) return;
+      busy=true; try{ await send(); } finally{ busy=false; } });
+    const send = async () => {
       const name=g('syAdmName').value.trim(), pv=g('syAdmPhone').value.trim(), phone=SY.telBlank(pv) ? '' : SY.fmtPhone(pv), why=g('syAdmWhy').value.trim();   // 사유는 글로 꼭 적음 (2026-12-11 운영팀 「드롭다운을 없애고 바로 텍스트 박스에 사유를 · 필수」 — 같은 날 넣었던 사유 고르기는 뺌)
       if(!name){ err.textContent='이름을 적어 주세요.'; g('syAdmName').focus(); return; }
       if(SY.digits(phone).length<9){ err.textContent='연락처를 적어 주세요.'; g('syAdmPhone').focus(); return; }
@@ -706,7 +716,7 @@ const SY_ADMLOG = (function(){
       if(!j.ok){ err.textContent='틀린 입력이 여러 번 이어져 잠시 막혔습니다. 15분쯤 뒤에 다시 해 주세요.'; ok.disabled=false; return; }
       if(!j.member || j.empty || SY_TEAM.isAdmin(null, name)){ err.textContent='멤버관리에 등록된 본인의 이름 · 연락처와 맞지 않습니다.'; ok.disabled=false; g('syAdmPhone').focus(); return; }
       try{ await add({name, phone, why}); SY.writeJSON(KEY, stamp()); SY.writeJSON('sy_adm_as', {k:stamp(), name}); close(); location.reload(); }   // 이 로그인 동안 「누가」 = 확인한 그 사람 (SY.user · 2026-12-15) — 이미 그린 화면(이름 · 새 예약의 담당 등)도 그 사람으로 다시 그림
-      catch(ex){ err.textContent = ex && ex.code==='bad_key' ? '로그인이 맞지 않습니다. 로그아웃한 뒤 다시 로그인해 주세요.' : '저장하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'; ok.disabled=false; } });
+      catch(ex){ err.textContent = ex && ex.code==='bad_key' ? '로그인이 맞지 않습니다. 로그아웃한 뒤 다시 로그인해 주세요.' : '저장하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'; ok.disabled=false; } };
     setTimeout(()=>{ try{ g('syAdmName').focus(); }catch(_){} }, 0); }
   //  확인은 했지만 그 사람이 기억되지 않은 로그인(2026-12-15 전에 확인한 브라우저 등 · SY.user().acct 없음)도 다시 물음 — 그대로 두면 관리자 계정 이름이 담당 · 과업 담당 · 받은 사람으로 들어감 (2026-12-16 운영팀 「admin 은 추후과업의 담당자가 될 수 없어」)
   const check = () => { if(window.parent!==window) return; const u=SY.user(); if(u && SY_TEAM.admin() && (!done() || !u.acct)) show(); else close(); };
