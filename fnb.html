@@ -6,10 +6,10 @@
 <title>식음업장 메뉴 · 사유원 운영 시스템</title>
 <script>/* 2026-12-14: 로그인 없이도 봄 (보기만 · 메뉴설정에서 이 메뉴의 「로그인 없이」 를 켰을 때만 — 서버 fnbList 가 꺼져 있다고 하면 js/cafe.js 가 첫 화면으로 보냄 · 고치는 단추 숨김 css/cafe.css html.guest). 로그인했으면 예전처럼 모두 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) document.documentElement.classList.add("guest"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261219zu">
-<link rel="stylesheet" href="css/prep.css?v=20261219zu">
-<link rel="stylesheet" href="css/cafe.css?v=20261219zu">
-<link rel="stylesheet" href="css/menu.css?v=20261219zu">
+<link rel="stylesheet" href="css/tokens.css?v=20261219zv">
+<link rel="stylesheet" href="css/prep.css?v=20261219zv">
+<link rel="stylesheet" href="css/cafe.css?v=20261219zv">
+<link rel="stylesheet" href="css/menu.css?v=20261219zv">
 </head>
 <body>
 <!-- 운영보조 › 운영 참고 자료 · 식음 메뉴 (2026-12-12 저녁에 새로 짬): 왼쪽 세로 업장 목록 · 1열 메뉴판(사진이 있으면 사진 · 없으면 글) · 2열 메모 · 누구나 고침 — js/cafe.js -->
@@ -85,8 +85,8 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="js/common.js?v=20261219zu"></script>
-<script src="js/cafe.js?v=20261219zu"></script>
-<script src="js/menu.js?v=20261219zu"></script>
+<script src="js/common.js?v=20261219zv"></script>
+<script src="js/cafe.js?v=20261219zv"></script>
+<script src="js/menu.js?v=20261219zv"></script>
 </body>
 </html>

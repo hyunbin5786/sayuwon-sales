@@ -6908,9 +6908,13 @@ async function gdTok(){
 const gdUrl = (k, t, staff) => staff || SY_MOCK_ON ? new URL(k==='apply' ? `apply.html?t=${t}` : `gdoc.html?d=${k}&t=${t}${staff ? '&v=1' : ''}`, location.href).href
   : `${GD_GO || new URL(SY.API_URL).origin}/${({apply:'a', guide:'g', pledge:'p'})[k]}/${t}`;
 //  링크 전용 작은 서버(cloudflare/go.js · go · go-test)가 있으면 그 주소로 더 짧게 — 없으면(아직 안 만듦 · 못 닿음) 서버 주소 그대로 (2026-12-19 밤)
-var GD_GO='';
+var GD_GO='', GD_GOV=0, GD_API_A=false;   // GD_GOV = 링크 서버 판(2 부터 열쇠 없는 /a) · GD_API_A = 큰 서버가 /a 를 받음(api 76 부터)
 if(!SY_MOCK_ON){ const o=`https://${SY_HOST.name==='sayuwon-api-test' ? 'go-test' : 'go'}.${SY_HOST.sub}.workers.dev`;
-  fetch(o+'/').then(r=>r.json()).then(j=>{ if(j && j.ok && j.app==='sayuwon-go'){ GD_GO=o; if(typeof gdPaint==='function' && editingId) gdPaint(); } }).catch(()=>{}); }
+  fetch(o+'/').then(r=>r.json()).then(j=>{ if(j && j.ok && j.app==='sayuwon-go'){ GD_GO=o; GD_GOV=+j.v||1; if(typeof gdPaint==='function' && editingId) gdPaint(); } }).catch(()=>{});
+  fetch(new URL(SY.API_URL).origin+'/').then(r=>r.json()).then(j=>{ GD_API_A = !!(j && +j.api>=76); }).catch(()=>{}); }
+//  열쇠 없는 일반 신청서 링크 (단체 첫 화면 「단체예약 신청서 링크」 · 2026-12-19 밤 운영팀 「단체예약에서 만드는 것처럼 sayuwon go 링크로」): 링크 서버(v 2) → 큰 서버(api 76) → 사이트 주소
+function gdApplyUrl(){ if(SY_MOCK_ON) return new URL('apply.html', location.href).href;
+  return GD_GO && GD_GOV>=2 ? GD_GO+'/a' : GD_API_A ? new URL(SY.API_URL).origin+'/a' : new URL('apply.html', location.href).href; }
 //  창 내용
 function gdFill(k){
   const st=gdStateOf(editingId), at=gdAt(st, k), D=GD_DOCS[k], e=SY.esc;
@@ -7030,6 +7034,6 @@ const GDOC_RULES = `■ 무엇
 // ===== 첫 화면(어느 단체인가요?) 「단체예약 신청서 링크」 (2026-12-19 밤 운영팀 「이 화면에 · 누르면 추후과업에 있는 메모가 링크와 함께 복사」) =====
 //  예약이 아직 없으므로 일반 신청서 주소(apply.html · 열쇠 없이 — 고객이 내면 새 예약이 가예약으로 생김)를 넣은 「단체예약 신청서 보내기」 멘트 (메시지 관리에서 고친 틀 포함)
 { const b=document.getElementById('startApplyMsg');
-  if(b) b.onclick=async ()=>{ const url=new URL('apply.html', location.href).href;
+  if(b) b.onclick=async ()=>{ const url=gdApplyUrl();
     const txt=String(taskAuto({id:'gasend'})||'').split(GD_NOLINK).join(url).split('(링크를 만드는 중입니다)').join(url);
     if(await SY.copy(txt)) toast('단체예약 신청서 멘트를 링크와 함께 복사했습니다.'); else toast('복사하지 못했습니다. 다시 눌러 주세요.'); }; }
