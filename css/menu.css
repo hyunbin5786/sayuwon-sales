@@ -614,7 +614,18 @@ header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 �
 
 /* ===== 근무 기본 창 (js/workmem.js SY_WM · 2026-12-09) — 멤버마다 기본 구분 · 근무유형 · 근무 요일 / 팀 기본 구분 / 근무유형 목록 · 멤버관리 「근무 기본」 · 근무일정표 「근무유형」이 같이 씀 (설정 창 모듈 안 · 여기는 칸 자리만) ===== */
 #wmWin .sy-setwin{--set-w:960px}   /* 공휴일 칸이 늘어 80 넓힘 (2026-12-17) */
-.wm-bar{margin:0 0 10px}
+.wm-bar{margin:0 0 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+/* 예전 출퇴근 시각 정리 창 (2026-12-19 · js/workmem.js tidyOpen) — 근무일정표 설정 창(.pmodal 60) 위에도 뜨게 */
+.sy-set.wm-tidy{z-index:70}
+#wmTidy .sy-setwin{--set-w:640px;--set-h:auto}
+.wm-tmsg{margin:0 0 10px;font-size:var(--fs-13);color:var(--ink)}
+.wm-tlist{display:flex;flex-direction:column;gap:2px}
+.wm-trow{display:grid;grid-template-columns:auto minmax(64px,auto) 1fr auto;align-items:center;gap:10px;min-height:var(--field-h);padding:0 6px;border-radius:var(--r-6);font-size:var(--fs-13);cursor:pointer}
+.wm-trow:hover{background:var(--card-2)}
+.wm-trow input{margin:0;accent-color:var(--pine)}
+.wm-trow .wm-tn{font-weight:700;white-space:nowrap}
+.wm-trow .wm-td{color:var(--muted);white-space:nowrap}
+@media (max-width:700px){ .wm-trow{grid-template-columns:auto 1fr;row-gap:0;padding:6px} .wm-trow .wm-tt,.wm-trow .wm-td{grid-column:2} }
 .wm-tw{overflow-x:auto}
 .wm-t{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
 .wm-t th{text-align:left;padding:6px 8px;color:var(--muted);font-weight:500;border-bottom:1px solid var(--line);white-space:nowrap}

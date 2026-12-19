@@ -38,7 +38,8 @@
     return L.length ? L.map(n=>`<tr><td class="wm-n">${esc(n)}</td>${cells(n, D.by[n], D, D.types, teamH, POS)}</tr>`).join('')
       : '<tr><td colspan="5" class="empty">맞는 멤버가 없습니다.</td></tr>'; };
   const memHTML=()=>{ const T=opsTeams(teamH);
-    return (only || !T.length ? '' : `<div class="wm-bar"><select class="sy-sel" data-wmtf aria-label="팀">${opt('', tf, '전체')}${T.map(t=>opt(t.id, tf, t.name)).join('')}${opt('__none', tf, '팀 없음')}</select></div>`)
+    const tb=`<button type="button" class="btn" data-wmtidy${tidyCnt(items) ? '' : ' hidden'}>예전 시각 정리</button>`;   // 앞날 칸에 남은 예전 출퇴근 시각 (2026-12-19)
+    return (only ? '' : `<div class="wm-bar">${T.length ? `<select class="sy-sel" data-wmtf aria-label="팀">${opt('', tf, '전체')}${T.map(t=>opt(t.id, tf, t.name)).join('')}${opt('__none', tf, '팀 없음')}</select>` : ''}${tb}</div>`)
       + `<div class="wm-tw"><table class="wm-t"><thead><tr><th>이름</th><th>기본 구분</th><th>근무유형</th><th>근무 요일</th><th>공휴일</th></tr></thead><tbody data-wmbody>${memRows()}</tbody></table></div>`; };
   //  팀 기본 (2026-12-12): 팀마다 기본 구분 · 근무유형 · 근무 요일 — 멤버 표와 같은 모양의 표 · 근무유형 「없음」 · 모든 요일 = 고르지 않음(예전과 같음)
   //  팀 더하기 · 지우기 (2026-12-16 운영팀 「팀 기본 구분 : 팀을 추가하고 삭제할 수 있는 버튼」): 팀 목록(teamdb teams)을 이 표에서 — 「＋ 팀 추가」 = 이름 칸이 있는 새 줄(맨 아래) · 줄 끝 쓰레기통 = 그 팀에 멤버가 있으면 막음 · 없으면 확인 뒤 지움
@@ -151,7 +152,7 @@
       const item={...(it||{}), id:OPS_WM_ID, callType:(it && it.callType)||OPS_WM_CT, saved:(it && it.saved)||now, takenBy:(it && it.takenBy)||who.name||'', owner:'', summary:'근무 기본 (구분 · 근무유형)', history:JSON.stringify(h)};
       delete item.date; delete item.org;
       await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item});
-      base=snap(); return true; }
+      base=snap(); tidyAfter(L, withWm(L, item)); return true; }
     catch(x){ throw new Error(x && x.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+((x && (x.code||x.message))||'')); } }
   async function save(b){ if(snap()===base){ D=null; api.close(); return; } b.disabled=true; err('');
     try{ await commit(); D=null; api.close(); document.dispatchEvent(new CustomEvent('sy-wm')); }
@@ -166,7 +167,63 @@
       const item={...(it||{}), id:OPS_WM_ID, callType:(it && it.callType)||OPS_WM_CT, saved:(it && it.saved)||now, takenBy:(it && it.takenBy)||who.name||'', owner:'', summary:'근무 기본 (구분 · 근무유형)', history:JSON.stringify(h)};
       delete item.date; delete item.org;
       await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item});
-      document.dispatchEvent(new CustomEvent('sy-wm')); return h; }
+      document.dispatchEvent(new CustomEvent('sy-wm')); tidyAfter(L, withWm(L, item)); return h; }
     catch(x){ throw new Error(x && x.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+((x && (x.code||x.message))||'')); } }
+  //  예전 출퇴근 시각 정리 (2026-12-19 운영팀 「방법 2」 — 근무유형을 바꿨는데 근무표 칸마다 예전 시각이 적혀 남아 그 시각으로 계산되던 일)
+  //   근무표 칸(work… 달 줄 cells[날짜][구분] = [{s, in, out, m}])의 그 사람 시각은 근무유형보다 먼저 쓰임(js/work 02-summary effOf · 이름 밑줄) — 오늘부터 앞날 칸만 봄(지난 날 · 근태는 그대로)
+  //   정리 = 칸의 in · out · 시각 메모(m 이 「9」 · 「8:30」 처럼 시각인 것)만 지움 — 사람 배치 · 다른 메모 · 휴가는 그대로 · 달 줄마다 저장 한 번 · 그 달 수정 기록에 한 줄
+  //   미리 체크 = 지금 근무유형과 같은 시각(밑줄만 남은 것) · 근무유형 목록에 있는 시각(예전 근무유형이 남긴 것으로 봄) · 근무유형을 바꿔 저장했으면 바뀌기 전 근무유형의 시각 — 그 밖(그날만 따로 넣은 10:00 등)은 체크 없이 보여 사람이 고름
+  const okT=t=>/^\d{2}:\d{2}$/.test(String(t||'')) ? t : '';
+  const mkIn=x=>{ const g=String((x && x.m)||'').trim().match(/^(\d{1,2})(?:\s*[:시]\s*(\d{2}))?/); return g && +g[1]<24 ? `${String(+g[1]).padStart(2,'0')}:${g[2]||'00'}` : ''; };
+  const today=()=>SY.ymd(new Date());
+  const wkRe=/^work(\d{4})(\d{2})(t[a-z0-9]+)?$/;
+  //  앞날 칸 가운데 시각이 적힌 것 → [{id, d, n, in, out}]
+  const tScan=(L, from)=>{ const out=[]; (L||[]).forEach(it=>{ const g=it && !it.deleted && wkRe.exec(String(it.id||'')); if(!g || `${g[1]}-${g[2]}`<from.slice(0,7)) return; let W=null; try{ W=JSON.parse(it.history||'null'); }catch(_){} if(!W) return;
+    Object.entries(W.cells||{}).forEach(([d, C])=>{ if(d<from) return; const seen=new Set(); Object.values(C||{}).forEach(X=>(X||[]).forEach(x=>{ if(!x || !x.s || seen.has(x.s)) return; const i=okT(x.in)||mkIn(x), o=okT(x.out); if(!i && !o) return; seen.add(x.s); out.push({id:it.id, d, n:x.s, in:i, out:o}); })); }); });
+    return out; };
+  const tFit=(e, t)=>!!t && (!e.in || e.in===t.in) && (!e.out || e.out===t.out);   // 칸 시각이 그 시각(근무유형 등)과 맞나 — 적힌 쪽만 견줌
+  const hm=t=>t ? `${+t.slice(0,2)}:${t.slice(3)}` : '';
+  const pairTxt=g=>[g.in ? `${hm(g.in)} 출근` : '', g.out ? `${hm(g.out)} 퇴근` : ''].filter(Boolean).join(' · ');
+  const md=d=>`${+d.slice(5,7)}/${+d.slice(8)}`;
+  //  사람 · 시각마다 묶음 → [{n, in, out, E:[칸], on(미리 체크)}] · pre(e, n) = 미리 체크할지
+  const tGroups=(E, pre)=>{ const M=new Map(); E.forEach(e=>{ const k=e.n+'|'+e.in+'|'+e.out; if(!M.has(k)) M.set(k, {n:e.n, in:e.in, out:e.out, E:[], on:pre(e)}); M.get(k).E.push(e); });
+    return [...M.values()].sort((a, b)=>a.n.localeCompare(b.n, 'ko') || (b.on-a.on) || (a.in+a.out).localeCompare(b.in+b.out)); };
+  const preOf=L=>{ const tys=opsWmTypes(hOf(L, OPS_WM_ID)||{}); return e=>{ const D0=opsAttDef(L, e.n); return tFit(e, D0) || tys.some(t=>tFit(e, t)); }; };
+  let tWin=null, tG=[], tDone=null;
+  const twErr=m=>{ const p=tWin && tWin.win.querySelector('[data-wte]'); if(p){ p.textContent=m||''; p.hidden=!m; } };
+  function tidyOpen(G, msg, done){ tG=G; tDone=done||null;
+    const days=G.reduce((s, g)=>s+g.E.length, 0), html=`${msg ? `<p class="wm-tmsg">${esc(msg)}</p>` : ''}<div class="wm-tlist">${G.map((g, i)=>{ const ds=g.E.map(e=>e.d).sort();
+      return `<label class="wm-trow"><input type="checkbox" data-wtg="${i}"${g.on ? ' checked' : ''}><span class="wm-tn">${esc(g.n)}</span><span class="wm-tt">${esc(pairTxt(g))}</span><span class="wm-td">${g.E.length}일 · ${esc(md(ds[0]))}${ds.length>1 ? ` ~ ${esc(md(ds[ds.length-1]))}` : ''}</span></label>`; }).join('')}</div>`;
+    tWin=SY.settings({id:'wmTidy', title:'예전 출퇴근 시각 정리', top:'<p class="err" data-wte hidden></p><button type="button" class="btn primary" data-wtok>지우기</button>', sections:[{key:'t', label:`앞날 ${days}일`, html}], onClose:()=>{ tG=[]; }});
+    tWin.root.classList.add('wm-tidy'); twErr(''); tWin.open('t'); }
+  //  고른 묶음의 칸 시각을 지움 — 달 줄마다 최신을 받아 그 칸이 아직 같은 시각일 때만
+  async function tidyRun(G){ const who=SY.user()||{}, byId=new Map(); G.forEach(g=>g.E.forEach(e=>{ if(!byId.has(e.id)) byId.set(e.id, []); byId.get(e.id).push(e); }));
+    const j=await SY.list(), L=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]), now=new Date().toISOString(); let n=0;
+    for(const [id, E] of byId){ const it=L.find(x=>x.id===id && !x.deleted); let h=null; try{ h=JSON.parse((it && it.history)||'null'); }catch(_){} if(!h || !h.cells) continue;
+      const done=[]; E.forEach(e=>{ Object.values(h.cells[e.d]||{}).forEach(X=>(X||[]).forEach(x=>{ if(!x || x.s!==e.n || (okT(x.in)||mkIn(x))!==e.in || okT(x.out)!==e.out) return; delete x.in; delete x.out; if(mkIn(x)) delete x.m; done.push(e); })); });
+      if(!done.length) continue; n+=new Set(done.map(e=>e.n+'|'+e.d)).size;
+      const P=[...new Set(done.map(e=>e.n))], T=[...new Set(done.map(e=>pairTxt(e)))], ds=new Set(done.map(e=>e.d)).size, what=`예전 출퇴근 시각 정리 · ${P[0]}${P.length>1 ? ` 외 ${P.length-1}명` : ''} · ${ds}일 · ${T.join(', ')} → 근무유형`;
+      h.log=[...(h.log||[]), {at:now, by:who.name||'', what, ...(h.fixed ? {reason:'근무유형이 바뀜'} : {})}].slice(-300);
+      const item={...it, history:JSON.stringify(h), summary:`근무일정표 ${id.slice(4,8)}-${id.slice(8,10)} · ${what}`.slice(0,120)}; delete item.date; delete item.org;
+      await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item}); }
+    return n; }
+  document.addEventListener('click', async e=>{ const t=e.target; if(!t.closest) return;
+    if(t.closest('[data-wmtidy]')){ const b=t.closest('[data-wmtidy]'); b.disabled=true; try{ const j=await SY.list(), L=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]), G=tGroups(tScan(L, today()), preOf(L)); if(!G.length){ b.hidden=true; return; } tidyOpen(G, '', ()=>tidyMark(true)); }catch(x){ err('불러오지 못했습니다. 다시 눌러 주세요.'); } finally{ b.disabled=false; } return; }
+    const ok=t.closest('[data-wtok]'); if(!ok || !tWin) return; const G=[...tWin.win.querySelectorAll('[data-wtg]')].filter(c=>c.checked).map(c=>tG[+c.dataset.wtg]).filter(Boolean);
+    if(!G.length){ twErr('지울 시각을 골라 주세요.'); return; } ok.disabled=true; twErr('');
+    try{ const n=await tidyRun(G); tG=[]; tWin.close(); SY.toast(n ? `${n}칸의 예전 시각을 지웠습니다` : '그사이 바뀌어 지울 칸이 없습니다'); const f=tDone; tDone=null; if(f) f(); document.dispatchEvent(new CustomEvent('sy-wm')); }
+    catch(x){ twErr(x && x.code==='bad_key' ? SY.authFail() : '지우지 못했습니다: '+((x && (x.code||x.message))||'')); }
+    finally{ ok.disabled=false; } });
+  //  근무 기본 창의 「예전 시각 정리」 단추 — 미리 체크될 칸이 있을 때만 보임
+  const tidyCnt=L=>{ const pre=preOf(L); return tScan(L, today()).filter(pre).length; };
+  const tidyMark=async fresh=>{ let L=items; if(fresh){ try{ const j=await SY.list(); L=items=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]); }catch(_){ return; } } const b=R() && R().querySelector('[data-wmtidy]'); if(b) b.hidden=!tidyCnt(L); };
+  //  근무유형을 바꿔 저장한 뒤 (근무 기본 창 · 근무일정표 설정 · 멤버관리 표): 시각이 바뀐 사람의 앞날 칸에 예전 시각이 남았으면 묻기
+  //   L0 = 저장 전 자료 · L1 = 저장 뒤 자료(근무 기본 줄만 바뀐 것)
+  function tidyAfter(L0, L1){ try{ const E=tScan(L1, today()); if(!E.length) return; const ch=new Map();
+      [...new Set(E.map(e=>e.n))].forEach(n=>{ const a=opsAttDef(L0, n), b=opsAttDef(L1, n); if(a.in!==b.in || a.out!==b.out) ch.set(n, {a, b}); });
+      if(!ch.size) return; const pre=preOf(L1), G=tGroups(E.filter(e=>ch.has(e.n)), e=>tFit(e, ch.get(e.n).a) || pre(e)), on=G.filter(g=>g.on); if(!on.length) return;
+      const P=[...new Set(on.map(g=>g.n))], days=new Set(on.flatMap(g=>g.E.map(e=>e.n+'|'+e.d))).size;
+      tidyOpen(G, `${P[0]}${P.length>1 ? ` 외 ${P.length-1}명` : ''}의 앞으로 ${days}일 칸에 예전 출퇴근 시각이 남아 있습니다. 지우고 바뀐 근무유형으로 맞출까요?`); }catch(_){} }
+  const withWm=(L, item)=>[...L.filter(x=>x.id!==OPS_WM_ID), item];
   window.SY_WM={open, mount, unmount, isDirty, commit, setPos, cells, setOne};
 })();
