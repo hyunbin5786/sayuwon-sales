@@ -201,13 +201,13 @@ main > #p0{grid-column:1 / -1}
 
 /* 0명이 될 예약 묻기 창 (2026-12-17 · js/visitxl.js VisitXL.ask · 다음날 준비 · 예약 현황 공유) */
 .vx-ask .panel{max-width:520px}
-.vx-all{display:flex;justify-content:flex-end;gap:6px;margin:4px 0 2px}
+.vx-ask.vx-many .panel{max-width:600px;--win-top-w:290px}
 .vx-list{list-style:none;margin:4px 0 0;padding:0;max-height:min(60vh,520px);overflow:auto}
 .vx-list li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
 .vx-list li:first-child{border-top:0}
 .vx-who{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
 .vx-who em{font-style:normal;font-weight:700;color:var(--pine)}
 .vx-who small{flex-basis:100%;color:var(--muted);font-size:var(--fs-12)}
-@media (max-width:700px){ .vx-all > .btn{flex:1} .vx-list li{flex-wrap:wrap} .vx-list .sy-seg{width:100%} .vx-list .sy-seg > button{flex:1} }
+@media (max-width:700px){ .vx-ask .win-top > .btn{flex:1} .vx-list li{flex-wrap:wrap} .vx-list .sy-seg{width:100%} .vx-list .sy-seg > button{flex:1} }
 /* 인원 확인 표시 (파일 요약 줄 · 날짜 머리줄) — 누르면 같은 창 */
 .vx-tag{font:inherit;font-size:var(--fs-11);border:0;cursor:pointer}
