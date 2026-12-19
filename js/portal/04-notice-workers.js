@@ -143,6 +143,7 @@ function renderDash(){ if(!dashData) return; paintRange();
   const memNames = (dashData.names||[]).slice().sort((a,b)=>a.localeCompare(b,'ko'));
   // 알림마다 담당이 정해져 있으면(「관리」 · 기업 프로모션은 그 줄의 담당자) 그 사람의 개인 업무로 저절로 배정 (2026-11-30 · js/commonmgr.js cmAuto) — 목록을 받은 뒤에만 · 배정되기 전 잠깐은 여기 보임
   if(lastItems && memNames.length && typeof cmAuto==='function') cmAuto(alerts, memNames);
+  if(lastItems && memNames.length && typeof pnCarry==='function') pnCarry(alertsAll.filter(r=>r.mv));   // 새 사유원 기사: 지난번 과업을 받은 사람에게 이어서 (2026-12-19 · js/commonmgr.js)
   // 개인고객 전화 · 개인 업무 줄의 담당자 바꾸기 (2026-11-30 · 팀장이 다른 사람에게 넘김 · js/commonmgr.js dwAsk) — 단체고객은 없음
   //  2026-11-30 더함: 개인고객 과업에 과업 담당(who)이 있어 따로 나온 줄(recOwn false)도 고름 → 그 줄의 과업들(data-tids)의 담당만 바꿈 (통화 담당은 그대로)
   //  2026-11-30 여러 명: 체크 목록(js/common.js SY.whoBtn · 한 명 이상) — 개인 업무 = 그 업무의 담당들(d.owners) · 개인고객 = 그 줄 사람 → 고른 사람들 (js/commonmgr.js dwSave)

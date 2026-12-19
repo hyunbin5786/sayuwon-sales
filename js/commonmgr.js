@@ -170,6 +170,29 @@ async function cmAuto(list, names){
   catch(_){ setTimeout(()=>L.forEach(x=>cmAutoBusy.delete(x.k)), 60000); }   // 못 했으면 1분 뒤 다시
 }
 
+// ---------- 새 사유원 기사: 지난번 과업을 받은 사람에게 이어서 (2026-12-19 운영팀 「새 기사가 나오면 그 사람의 이전 과업에서 마감일을 기억하고 · 새 기사를 그 사람의 과업으로 · 기존 과업은 삭제 · 메모는 유지 · 담당자로 기억하지는 마」) ----------
+//  js/portal/02-dash-tasks.js 가 공통 업무 줄에 mv = {id 예전 과업, who 그 사람들(지금 멤버), fin 끝냈는지} 를 붙이면 여기서:
+//   그 사람(들)에게 새 과업(이번 기사 n건 · 생성일 = 가장 늦게 찾은 날) — 예전 과업을 끝내지 않았으면 그 마감 · 메모를 그대로 받고 예전 과업은 삭제(삭제 표시 · 수정 기록에 남음)
+//   끝낸 과업은 지우지 않고 두며(완료 기록) 새 과업의 마감 = 찾은 날 · 메모 = 알림의 할 일
+//  새 과업 id 는 「pressnew|찾은 날」로 정해서(cmp…) 두 사람이 같이 첫 화면을 열어도 한 줄 · 알림의 담당(「관리」)은 바꾸지 않음
+const pnBusy=new Set();
+async function pnCarry(rows){
+  for(const P of (rows||[]).filter(r=>r && r.cm==='pressnew' && r.mv)){ const nid='cmp'+cmHash('pressnew|'+P.made); if(pnBusy.has(nid)) continue; pnBusy.add(nid);
+    try{ const j=await SY.list(); lastItems=SY.live.apply(j.items||[]);
+      const old=lastItems.find(x=>x.id===P.mv.id && !x.deleted), o=old && opsParse(old); if(!o || !o.d || old.id===nid) continue;
+      if(lastItems.some(x=>x.id===nid && !x.deleted)){ if(!P.mv.fin){ await SY.call({action:'del', id:old.id}); SY.live.post({t:'del', id:old.id}); lastItems=lastItems.filter(x=>x.id!==old.id); } cmRefresh(); continue; }   // 다른 사람의 화면이 먼저 만듦
+      const od=o.d, fin=!!(od.done||{})[od.due||od.start||''], me=(SY.user()||{}).name||'', at=new Date().toISOString(), today=opsToday(), RP=cmRule('pressnew'), to=P.mv.who;
+      const memo=!fin && String(od.memo||'').trim() ? od.memo : ((P.tasks&&P.tasks[0]||{}).title||RP.text||'');
+      const due=!fin && /^\d{4}-\d{2}-\d{2}$/.test(od.due||'') ? od.due : (P.made && P.made<=today ? P.made : today);
+      const d=SY.setOwners({title:P.name, repeat:'none', due, memo, subs:[], list:SY_AUTO.listOf('pressnew'), cm:{id:'pressnew', keys:P.cmKeys, made:P.made, href:P.href||'', by:me, at, auto:1, from:old.id}}, to);
+      const item={id:nid, callType:OPS_TYPES.task, saved:at, takenBy:me, owner:to[0], summary:`${P.name} · 반복 없음`.slice(0,120), history:JSON.stringify({kind:'task', d, log:[{at, by:me, what:`새 기사 — 지난번 과업을 받은 ${to.join(', ')}에게 이어서${fin ? '' : ' (예전 과업의 마감 · 메모 그대로 · 예전 과업 삭제)'}`}]})};
+      await SY.call({action:'put', item}); SY.live.post({t:'put', item}); lastItems=[...lastItems.filter(x=>x.id!==nid), item];
+      if(!fin){ await SY.call({action:'del', id:old.id}); SY.live.post({t:'del', id:old.id}); lastItems=lastItems.filter(x=>x.id!==old.id); }
+      cmRefresh(); }
+    catch(_){ setTimeout(()=>pnBusy.delete(nid), 60000); continue; }   // 못 했으면 1분 뒤 다시
+    pnBusy.delete(nid); }
+}
+
 // ---------- 첫 화면 개인고객 전화 · 개인 업무의 담당자 바꾸기 (2026-11-30 · 팀장이 다른 사람에게 넘김) ----------
 // 줄 오른쪽 담당자 고르기(data-dreown · js/portal.js dWho)에서 다른 멤버를 고르면 확인 창 → 「변경」: 그 기록의 owner 를 바꾸고 수정 기록에 남김 (줄을 지우지 않음)
 //  개인고객 통화: owner = 새 담당 · 수정 기록 칸의 ownerSet = {to, at, by} (서버는 정해진 칸만 남기므로 수정 기록 안에 · 이 표시가 있으면 개인고객 화면에서 저장해도 담당이 저장한 사람으로 바뀌지 않음 · js/personal.js toItem) · 수정 기록 h 에 「[담당 변경] A → B」
