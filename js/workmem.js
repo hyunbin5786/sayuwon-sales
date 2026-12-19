@@ -3,7 +3,7 @@
 //  저장 = 설정 줄 workmem (calls · 서버 코드 그대로 · 모양과 읽는 함수는 js/opslib.js 「근무 기본」) · 구분 목록은 근무일정표 설정(workcfg · opsWorkPos)
 //  2026-12-09 운영팀 「설정이랑 근무유형을 하나로 합치자」: 근무일정표는 설정 창 안에 이 세 항목을 끼워 씀 — SY_WM.mount(창, {onDirty, onErr}) → 창 안의 [data-wmsec=mem|team|type] 를 채움 · isDirty() · commit()(저장 · 창은 그대로) · unmount() / 멤버관리는 예전처럼 open()
 //  2026-12-12 운영팀 「팀 기본 구분에 근무유형이랑 근무요일도 · 근무유형은 이름 넣는 것을 없애줘」: 팀 기본 = 표(팀 · 기본 구분 · 근무유형 · 근무 요일 — teamType · teamDays · 읽는 순서 js/opslib.js opsWmType · opsWmDays) · 근무유형 = 시간만(저장된 이름은 그대로 두고 쓰지 않음 · 같은 시간은 새로 더하지 못함)
-//  SY_WM.open() = 모두 (사이드바: 멤버 · 팀 기본 구분 · 근무유형) / SY_WM.open({only:이름}) = 그 사람 한 줄만 (근무일정표에 처음 들어온 사람에게) · 저장하면 document 에 'sy-wm'
+//  SY_WM.open() = 모두 (사이드바: 팀 기본 구분 · 멤버 · 근무유형 · 2026-12-19 순서 바꿈) / SY_WM.open({only:이름}) = 그 사람 한 줄만 (근무일정표에 처음 들어온 사람에게) · 저장하면 document 에 'sy-wm'
 (function(){
   if(typeof SY==='undefined' || window.SY_WM) return;
   const esc=SY.esc, DOWS=[1,2,3,4,5,6,0], DN=SY.DOW;
@@ -82,10 +82,11 @@
     base=snap(); if(!only && !tfSet){ tf=''; tfSet=true; }   // 처음 = 전체 (멤버관리와 같게 · 2026-12-12)
     return true; }
   async function open(o){ o=o||{}; only=String(o.only||''); host=null; if(!(await pull())) return;
-    const secs=[{key:'mem', label:only ? '근무유형' : '멤버', html:box('mem', memHTML())}]; if(!only) secs.push({key:'team', label:'팀 기본 구분', html:box('team', teamHTML())}, {key:'type', label:'근무유형', html:box('type', typeHTML())});
+    //  순서 = 팀 기본 구분 → 멤버 → 근무유형 · 열면 맨 위 항목 (2026-12-19 운영팀 「근무 기본에서 팀 기본 구분이랑 멤버 메뉴 순서 바꾸기」)
+    const secs=[{key:'mem', label:only ? '근무유형' : '멤버', html:box('mem', memHTML())}]; if(!only){ secs.unshift({key:'team', label:'팀 기본 구분', html:box('team', teamHTML())}); secs.push({key:'type', label:'근무유형', html:box('type', typeHTML())}); }
     api=SY.settings({id:'wmWin', title:only ? '내 근무유형' : '근무 기본', top:'<p class="err" data-wmerr hidden></p><button type="button" class="btn primary" data-wmsave>저장</button>', sections:secs,
       onClose:()=>{ if(D && snap()!==base && !confirm('저장하지 않은 수정이 있습니다. 닫을까요?')) return false; D=null; }});
-    dirty(); err(''); api.open('mem'); sortBind(); }
+    dirty(); err(''); api.open(secs[0].key); sortBind(); }
   //  설정 창 안에 끼우기 (근무일정표)
   async function mount(root, o){ o=o||{}; only=''; host=null; D=null; if(!(await pull(true))) return false; host=root; hostCb=o.onDirty||null; hostErr=o.onErr||null; root.setAttribute('data-wmhost', '1'); ['mem', 'team', 'type'].forEach(paint); sortBind(); return true; }
   const unmount=()=>{ if(host){ host.removeAttribute('data-wmhost'); host=null; hostCb=hostErr=null; D=null; } };
