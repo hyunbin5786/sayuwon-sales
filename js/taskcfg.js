@@ -50,6 +50,7 @@ const TCFG_CONDS = [
   ['wantApply','문서 허브의 단체예약 신청서를 체크하면', r=>!!r.wantApply],   // 문서 허브 보내기 과업 (2026-12-19 저녁)
   ['wantGdoc','문서 허브의 안내서 · 서약서를 체크하면', r=>!!r.wantGdoc],
   ['gApply','고객이 문서 허브의 단체예약 신청서를 내면 (가예약 · 예약확정 · 이 과업 전용)', (r,ctx)=>!!(ctx && ctx.orig && ctx.orig.has('gcall'))],   // 문서 허브 (2026-12-19 · js/group/21-doc-hub.js GDOC_RULES)
+  ['gEdit','고객이 낸 단체예약 신청서를 고쳐 다시 내면 (예약 내역은 그대로 · 이 과업 전용)', (r,ctx)=>!!(ctx && ctx.orig && ctx.orig.has('gedit'))],   // 2026-12-19
   ['gSign','고객이 문서 허브의 서약서에 서명하면 (가예약 · 예약확정 · 이 과업 전용)', (r,ctx)=>!!(ctx && ctx.orig && ctx.orig.has('gerp'))],
   ['erpChanged','전산 등록 뒤 예약 내용이 바뀌면', (r,ctx)=>!!(ctx && ctx.orig && ctx.orig.has('erpfix'))],
   ['pplChanged','저장한 예약의 관람 인원이 바뀌면 (단체 화면 · 다음날 고객 응대 준비 · 이 과업 전용)', (r,ctx)=>!!(ctx && ctx.orig && ctx.orig.has('pplchk'))],
@@ -70,7 +71,7 @@ const TCFG_DEF_WHEN = { tour:[C_('tour')], clergy:[C_('clergy')], tbdcall:[C_('t
   prep:[C_('progGoods')],   // 단체 준비 (담당자마다 · 2026-11-24)
   memocheck:[C_('memoNew')],   // 예약 메모 확인 (2026-11-24)
   remind:[C_('cancelRemind')],   // 취소 리마인드 (2026-12-11)
-  gcall:[C_('gApply')], gerp:[C_('gSign')], gasend:[C_('wantApply')], gdsend:[C_('wantGdoc')],   // 문서 허브 (2026-12-19)
+  gcall:[C_('gApply')], gedit:[C_('gEdit')], gerp:[C_('gSign')], gasend:[C_('wantApply')], gdsend:[C_('wantGdoc')],   // 문서 허브 (2026-12-19)
   quote:[C_('wantQuote')], stmt:[C_('wantStmt')], tax:[C_('pay','세금계산서')], linksend:[C_('pay','결제링크')], paycheck:[C_('pay','결제링크')], pplchk:[C_('pplChanged')], erpkeep:[C_('erpKeep')] };
 const TCFG_DEF_DUE = { tbdcall:{base:'tbdDate'}, onsitecall:{base:'prevThu'}, wkcheck:{base:'prevThu'}, paycheck:{base:'linkNext'}, staffbrief:{base:'prevFri'}, goodsprep:{base:'visit', n:1}, prep:{base:'visit', n:1}, remind:{base:'remindDate'} };
 const tcfgDefDue = id => TCFG_DEF_DUE[id] || {base:'made', n:0};
@@ -312,7 +313,7 @@ function tcfgEdHTML(T, c, builtin, id){
     : builtin && id==='prep' && typeof PREP_RULES!=='undefined' ? ['단체 준비 과업 규칙', PREP_RULES]
     : builtin && id==='memocheck' && typeof MEMOCHECK_RULES!=='undefined' ? ['예약 메모 확인 과업 규칙', MEMOCHECK_RULES]
     : builtin && id==='remind' && typeof REMIND_RULES!=='undefined' ? ['취소 리마인드 과업 규칙', REMIND_RULES]
-    : builtin && ['gcall','gerp','gasend','gdsend'].includes(id) && typeof GDOC_RULES!=='undefined' ? ['문서 허브 과업 규칙 (보내기 · 전화 상담 진행 · 전산예약하기)', GDOC_RULES]
+    : builtin && ['gcall','gedit','gerp','gasend','gdsend'].includes(id) && typeof GDOC_RULES!=='undefined' ? ['문서 허브 과업 규칙 (보내기 · 전화 상담 진행 · 전산예약하기)', GDOC_RULES]
     : builtin && id==='pplchk' && typeof PPLCHK_RULES!=='undefined' ? ['예약내역&전산 확인 과업 규칙', PPLCHK_RULES] : null;
   return `<div class="tcfg-ed">
     <div class="tcfg-card tcfg-top">

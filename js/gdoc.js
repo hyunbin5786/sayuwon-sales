@@ -2,7 +2,7 @@
 // ===== 단체관람 문서 =====
 //  주소 gdoc.html?d=guide|pledge&t=열쇠(24자) · &v=1 = 직원 보기(문서 허브의 ↗ · 체크 · 서명 칸 없이 상태만)
 //  서버: gdocGet(방문 정보 · 상태 · 서명 그림) · gdocRead(안내서 열람 완료 · 처음 한 번) · gdocSign(서약서 서명 · 한 번) — 열쇠가 틀리면 bad_link 만 옴
-//  안내서를 「다 읽었습니다」 체크 없이 나가려 하면: 창 × · 뒤로 가기 = 이 화면의 창 · 탭 닫기 · 새로 고침 = 브라우저의 「나가시겠습니까」 창
+//  안내서를 「다 읽었습니다」 체크 없이 나가려 하면: 뒤로 가기 = 이 화면의 창 · 탭 닫기 · 새로 고침 = 브라우저의 「나가시겠습니까」 창
 //  서명: 칸에 마우스 · 손가락으로 쓰기(쓰는 동안 화면이 움직이지 않음) 또는 서명 이미지 첨부(png · jpg · 800px 로 줄여 보냄)
 (function(){
   const $ = id => document.getElementById(id), esc = SY.esc, Q = new URLSearchParams(location.search);
@@ -172,12 +172,37 @@
   const unread = () => D==='guide' && !STAFF && !read && !left && !!TX && !!document.getElementById('gdRead');
   const toCheck = () => { const a=$('gdAct'); if(a) a.scrollIntoView({block:'center', behavior:'smooth'}); };
   const askUnread = onLeave => pop('안내서를 다 읽지 않으셨습니다', '끝까지 읽고 맨 아래 「안내서를 끝까지 모두 읽었습니다」를 체크해 주세요.', [{label:'그래도 나가기', fn:onLeave}, {label:'끝까지 읽기', primary:true, fn:toCheck}]);
-  const leave = () => { left=true; window.close(); setTimeout(()=>{ if(history.length>1) history.back(); }, 200); };
-  $('gdX').onclick = () => unread() ? askUnread(leave) : leave();
   window.addEventListener('beforeunload', e=>{ if(unread()){ e.preventDefault(); e.returnValue=''; } });   // 탭 닫기 · 새로 고침 · 주소 바꾸기 = 브라우저 창
   window.addEventListener('popstate', ()=>{ if(!unread()){ history.back(); return; } history.pushState({gd:1}, '', location.href); askUnread(()=>{ left=true; history.go(-2); }); });   // 뒤로 가기
-  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('gdPop').hidden) $('gdPop').hidden=true; });
-  $('gdPdf').onclick = () => { const t=document.title; document.title=`${TX.file}${INFO.org ? ' - '+INFO.org : ''}`; window.print(); setTimeout(()=>{ document.title=t; }, 1000); };
+  document.addEventListener('keydown', e=>{ if(e.key!=='Escape') return; const z=document.querySelector('.man-zoom'); if(z){ z.remove(); return; } if(!$('gdPop').hidden) $('gdPop').hidden=true; });
+  //  그림 크게 보기 (2026-12-19 운영팀 「이미지를 클릭하면 그것만 팝업으로 크게」): 문서 안 그림 · QR 을 누르면 그 그림만 어두운 바탕 가운데에 · 바깥 · × · Esc 로 닫힘 (모양 = 매뉴얼 그림과 같은 css/menu.css .man-zoom)
+  main.addEventListener('click', e=>{ const im=e.target.closest('.gd-fig img, .gd-link img'); if(!im) return;
+    const z=document.createElement('div'); z.className='man-zoom'; z.setAttribute('role','dialog'); z.setAttribute('aria-modal','true'); z.setAttribute('aria-label', im.alt || '그림 크게 보기');
+    z.innerHTML='<img alt=""><button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>'; z.firstChild.src=im.currentSrc || im.src; z.firstChild.alt=im.alt||'';
+    z.onclick=()=>z.remove(); document.body.appendChild(z); });
+  // ---------- PDF 저장 (브라우저 인쇄 → PDF) ----------
+  //  카카오톡 · 네이버 앱 · 인스타그램 같은 앱 안 브라우저는 인쇄가 막혀 있어 눌러도 아무 일이 없음(2026-12-19 운영팀 「pdf 저장이 작동을 안 해」)
+  //  → 그런 곳이면 인쇄를 부르지 않고 「다른 브라우저로 열기」(카카오톡 · 안드로이드) · 「링크 복사」 창 · 그 밖의 브라우저도 인쇄 창이 안 열렸으면 같은 창
+  const UA = navigator.userAgent || '', KAKAO = /KAKAOTALK/i.test(UA), ANDROID = /Android/i.test(UA), IOS = /iPhone|iPad|iPod/i.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+  const INAPP = KAKAO || /NAVER\(inapp|Instagram|FBAN|FBAV|FB_IAB|Line\/|DaumApps|KAKAOSTORY|everytimeApp|BAND\/|; wv\)/i.test(UA);
+  const outside = () => { const u=location.href; left=true; setTimeout(()=>{ left=false; }, 2000);
+    location.href = KAKAO ? 'kakaotalk://web/openExternal?url='+encodeURIComponent(u) : 'intent://'+u.replace(/^https?:\/\//,'')+'#Intent;scheme=https;end'; };
+  const copyLink = async () => { const ok=await SY.copy(location.href);
+    pop(ok ? '링크를 복사했습니다' : '링크를 복사하지 못했습니다', ok ? `${IOS ? 'Safari' : 'Chrome'} 주소창에 붙여 넣어 열고 「PDF 저장」을 눌러 주세요.` : location.href, [{label:'확인', primary:true}]); };
+  const noPrint = () => {
+    const ext = INAPP && (KAKAO || ANDROID);
+    pop('이 화면에서는 PDF 로 저장할 수 없습니다', ext ? '다른 브라우저로 열어 「PDF 저장」을 눌러 주세요.' : `링크를 복사해 ${IOS ? 'Safari' : 'Chrome'} 에서 열고 「PDF 저장」을 눌러 주세요.`,
+      ext ? [{label:'링크 복사', fn:copyLink}, {label:'다른 브라우저로 열기', primary:true, fn:outside}] : [{label:'닫기'}, {label:'링크 복사', primary:true, fn:copyLink}]);
+  };
+  $('gdPdf').onclick = () => {
+    if(INAPP){ noPrint(); return; }
+    const t=document.title; let shown=false; const on=()=>{ shown=true; }, mq=window.matchMedia ? matchMedia('print') : null;
+    window.addEventListener('beforeprint', on); if(mq && mq.addEventListener) mq.addEventListener('change', on);
+    document.title=`${TX.file}${INFO.org ? ' - '+INFO.org : ''}`;
+    let err=false; try{ window.print(); }catch(_){ err=true; }
+    setTimeout(()=>{ window.removeEventListener('beforeprint', on); if(mq && mq.removeEventListener) mq.removeEventListener('change', on); document.title=t;
+      if(err || (!shown && !IOS)) noPrint(); }, 1500);   // 아이폰 사파리는 인쇄 창이 늦게 떠 알림이 늦을 수 있어 막힌 경우(오류)만 봄
+  };
 
   // ---------- 불러오기 ----------
   const fail = m => { main.innerHTML=`<section class="gd-act gd-fail"><h2>링크를 열 수 없습니다</h2><p>${esc(m)}</p></section>`; };
