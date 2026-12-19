@@ -109,6 +109,7 @@ main{max-width:1400px}
 .dcol-h{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:0 2px 6px;border-bottom:2px solid var(--pine);margin-bottom:8px}
 .dcol-h b{font:600 var(--fs-15) var(--serif);color:var(--pine)}
 .dcol .dn{font-size:var(--fs-12);color:var(--muted);font-weight:700}
+.dcol-h > b + .dn{margin-right:auto}   /* 칸 숫자는 제목 바로 옆 · 단추는 오른쪽 그대로 (2026-12-19 운영팀 「숫자 세는 방식 모두 통일 · 고객 요청 사안처럼」 — 오늘까지 · 개인 · 단체 고객 응대 · 공통 업무 · 고객 요청 사안) */
 .dcol .late{color:var(--red)}
 .dtm{width:100%;height:28px;border:1px dashed var(--line);background:var(--card-2);border-radius:var(--r-7);font:var(--fs-12) var(--sans);color:var(--muted);cursor:pointer;margin-bottom:6px}
 .dtm:hover{border-color:var(--pine);color:var(--pine)}
@@ -634,7 +635,7 @@ main:has(> #memberView:not([hidden])){max-width:1760px}
 .pw-set .sy-setsec:has(> .pw-kan){flex:1;min-height:0;display:flex;flex-direction:column}
 .pw-kan{flex:1;min-height:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(calc((100% - 36px) / 4),1fr);gap:12px;overflow-x:auto;overflow-y:hidden;padding-bottom:6px}
 .pw-kcol{display:flex;flex-direction:column;min-height:0;background:var(--card-2);border-radius:var(--r-8);padding:10px 10px 0}
-.pw-kcol > .pw-cath{flex:none}
+.pw-kcol > .pw-cath{flex:none;cursor:grab;user-select:none}   /* 제목 줄 = 칸 끌기 손잡이 */
 .pw-kcards{flex:1;min-height:0;overflow-y:auto;padding-bottom:10px}
 .pw-kcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r-6);padding:8px 10px;margin-top:8px;cursor:pointer;font-size:var(--fs-13)}
 .pw-kcard:hover{border-color:var(--pine)}

@@ -177,7 +177,7 @@ function renderDash(){ if(!dashData) return; paintRange();
       + (sw ? dWho(r) : ro ? dWhoRO((r.owners||[]).length>1 ? `${r.owners[0]} 외 ${r.owners.length-1}` : r.owner, r.kind==='단체' ? (r.ex ? '담당 없음 · 전 담당 '+r.ex.join(', ')+' (예약을 열면 담당을 정합니다)' : '영업 담당 (단체 예약은 그 예약에서)') : '담당') : '')
       + (r.cm ? `<button type="button" class="cm-done" data-cmdone="${esc(r.cm)}" data-day="${esc(r.cmKey||D[0].due)}" title="${r.cmKey ? '확인했으면 누릅니다 (공통 업무에서 빠짐)' : esc(opsDateLabel(D[0].due))+' 것을 끝냄'}">${esc(r.cmBtn||'완료')}</button>` : '') + `</li>`; }).join('');
   const box = (kind, title, src, extraHead, opt={}) => { const {L}=list(src), pre=opt.pre||'', n=L.length+(opt.preN||0);
-    return `<div class="dcol${opt.cls?' '+opt.cls:''}"><div class="dcol-h"><b>${title}</b>${extraHead||''}<span class="dn">${n}</span></div>`
+    return `<div class="dcol${opt.cls?' '+opt.cls:''}"><div class="dcol-h"><b>${title}</b><span class="dn">${n}</span>${extraHead||''}</div>`
       + (n ? `<ul class="dlist">${pre}${items(L, opt.owner!==false, opt.who, opt.cat)}</ul>` : `<p class="hint dempty">${esc(rLabel)} 기준 할 것이 없습니다.</p>`) + `</div>`; };
   // ③ 고객 요청 사안 (2026-12-18 운영팀 「개인업무가 있는 칸은 고객 요청 사안 보드로 · 공통업무의 과업 형태랑 동일하게」): 고객이 넣은 요청(PW_REQ_CM — 고객 견적서 · 거래명세서 요청 · 분실물 신고)은
   //  공통 업무에서 빼 이 칸에 · 모양 · 체크 · 담당 배정은 공통 업무 줄(cmLi) 그대로 · 견적서 담당이 정해져 담당의 개인 업무로 간 견적 요청도 처리 전이면 여기 그대로(담당 = 견적서 담당 · 바꿀 수 없음)
@@ -225,7 +225,7 @@ function renderDash(){ if(!dashData) return; paintRange();
       + (L.length ? `<ul class="dlist dtd-list">${L.map(li).join('')}</ul>` : `<p class="hint dempty">마감인 내 과업이 없습니다.</p>`)
       + `<p class="hint dempty dtd-adm">관리자 계정이라 비어 있습니다.</p></div>`; };
   const commonBox = () => { const {L}=list(noown), n=L.length+commonAlerts.length;
-    return `<div class="dcol dcommon"><div class="dcol-h"><b>공통 업무</b>${pwBtn()}${cmMgrBtn}<span class="dn">${n}</span></div>`
+    return `<div class="dcol dcommon"><div class="dcol-h"><b>공통 업무</b><span class="dn">${n}</span>${pwBtn()}${cmMgrBtn}</div>`
       + (n ? `<ul class="dlist">${commonAlerts.map(cmLi).join('')}${items(L, true, false, true)}</ul>` : `<p class="hint dempty">공통 업무가 없습니다.</p>`) + `</div>`; };
   $('#dashBody').innerHTML = `<div class="dcols d2">`
     // 2026-11-25 배치: 1행 = 캘린더(1 · 2열) · 개인고객 전화(3열) · 개인 업무(4열) / 2행 = 오늘 마감(1열) · 공지사항(2열) · 단체고객 전화(3열) · 공통 업무(4열)

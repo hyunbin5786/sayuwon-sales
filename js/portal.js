@@ -1005,7 +1005,7 @@ function renderDash(){ if(!dashData) return; paintRange();
       + (sw ? dWho(r) : ro ? dWhoRO((r.owners||[]).length>1 ? `${r.owners[0]} 외 ${r.owners.length-1}` : r.owner, r.kind==='단체' ? (r.ex ? '담당 없음 · 전 담당 '+r.ex.join(', ')+' (예약을 열면 담당을 정합니다)' : '영업 담당 (단체 예약은 그 예약에서)') : '담당') : '')
       + (r.cm ? `<button type="button" class="cm-done" data-cmdone="${esc(r.cm)}" data-day="${esc(r.cmKey||D[0].due)}" title="${r.cmKey ? '확인했으면 누릅니다 (공통 업무에서 빠짐)' : esc(opsDateLabel(D[0].due))+' 것을 끝냄'}">${esc(r.cmBtn||'완료')}</button>` : '') + `</li>`; }).join('');
   const box = (kind, title, src, extraHead, opt={}) => { const {L}=list(src), pre=opt.pre||'', n=L.length+(opt.preN||0);
-    return `<div class="dcol${opt.cls?' '+opt.cls:''}"><div class="dcol-h"><b>${title}</b>${extraHead||''}<span class="dn">${n}</span></div>`
+    return `<div class="dcol${opt.cls?' '+opt.cls:''}"><div class="dcol-h"><b>${title}</b><span class="dn">${n}</span>${extraHead||''}</div>`
       + (n ? `<ul class="dlist">${pre}${items(L, opt.owner!==false, opt.who, opt.cat)}</ul>` : `<p class="hint dempty">${esc(rLabel)} 기준 할 것이 없습니다.</p>`) + `</div>`; };
   // ③ 고객 요청 사안 (2026-12-18 운영팀 「개인업무가 있는 칸은 고객 요청 사안 보드로 · 공통업무의 과업 형태랑 동일하게」): 고객이 넣은 요청(PW_REQ_CM — 고객 견적서 · 거래명세서 요청 · 분실물 신고)은
   //  공통 업무에서 빼 이 칸에 · 모양 · 체크 · 담당 배정은 공통 업무 줄(cmLi) 그대로 · 견적서 담당이 정해져 담당의 개인 업무로 간 견적 요청도 처리 전이면 여기 그대로(담당 = 견적서 담당 · 바꿀 수 없음)
@@ -1053,7 +1053,7 @@ function renderDash(){ if(!dashData) return; paintRange();
       + (L.length ? `<ul class="dlist dtd-list">${L.map(li).join('')}</ul>` : `<p class="hint dempty">마감인 내 과업이 없습니다.</p>`)
       + `<p class="hint dempty dtd-adm">관리자 계정이라 비어 있습니다.</p></div>`; };
   const commonBox = () => { const {L}=list(noown), n=L.length+commonAlerts.length;
-    return `<div class="dcol dcommon"><div class="dcol-h"><b>공통 업무</b>${pwBtn()}${cmMgrBtn}<span class="dn">${n}</span></div>`
+    return `<div class="dcol dcommon"><div class="dcol-h"><b>공통 업무</b><span class="dn">${n}</span>${pwBtn()}${cmMgrBtn}</div>`
       + (n ? `<ul class="dlist">${commonAlerts.map(cmLi).join('')}${items(L, true, false, true)}</ul>` : `<p class="hint dempty">공통 업무가 없습니다.</p>`) + `</div>`; };
   $('#dashBody').innerHTML = `<div class="dcols d2">`
     // 2026-11-25 배치: 1행 = 캘린더(1 · 2열) · 개인고객 전화(3열) · 개인 업무(4열) / 2행 = 오늘 마감(1열) · 공지사항(2열) · 단체고객 전화(3열) · 공통 업무(4열)
@@ -1181,6 +1181,23 @@ function pwPeople(){ const h=pwTeamH(), names=SY.noAdm((typeof dashData!=='undef
 //   왼쪽 맨 위 = 팀 고르기(드롭다운 · 팀이 둘 이상일 때 · 운영팀 같은 날) · 그 아래 = 「전체」 + 그 팀 사람 이름 + 지남(빨강) · 오늘(노랑) · 할일 수 (2026-12-19)
 //   오른쪽 = 「전체」 표(사람 × 지남 · 오늘 · 구분 · 합계) · 사람을 고르면 그 사람의 나의 할일 그대로(2026-12-19 · 예전 한 줄 목록 · 지남 · 오늘 · 앞으로 단추 · 구분 고르기는 없앰 — 같은 과업 카드로 조정)
 //   고른 팀 · 사람은 다시 열어도 그대로(이 화면을 연 동안)
+//  「전체」 칸(구분) 순서 (2026-12-19 운영팀 「개인업무에서 보여지는 순서를 드래그로 · 기본 순서는 개인예약 · 단체예약 · 운영 그다음은 과업이 많은 순서 · 다만 개인이 움직이면 그대로」)
+//   기본 = PW_CAT_FIRST 순 → 업무가 많은 순 → 이름 순 · 내가 끈 순서는 사람마다 공유 기록 한 줄(메뉴 별표 · 내 순서와 같은 방식 · js/menu.js FAV_ID):
+//   id = pword + (이름|사번)의 짧은 해시 · 통화 구분 「개인업무순서」 · 수정 기록 칸 {ord:[구분 …], at} — 끈 순서에 없는 새 구분은 기본 규칙으로 그 뒤에 · 이 브라우저에도 기억(sy_pw_ord)
+const PW_CAT_FIRST = ['개인예약', '단체예약', '운영'];
+function pwOrdId(){ const u=SY.user()||{}; if(!u.name) return ''; const s=String(u.name)+'|'+String(u.emp||''); let a=0x811c9dc5, b=0x01000193;
+  for(let i=0;i<s.length;i++){ const c=s.charCodeAt(i); a=Math.imul(a^c, 0x01000193)>>>0; b=Math.imul(b^c, 0x5bd1e995)>>>0; } return 'pword'+a.toString(36)+b.toString(36); }
+function pwOrd(){ const id=pwOrdId(), norm = h => ({ord:Array.isArray(h && h.ord) ? h.ord.filter(x=>typeof x==='string') : [], at:String((h && h.at)||'')});
+  const loc=norm((SY.readJSON('sy_pw_ord', {})||{})[id]), row=id && (typeof lastItems!=='undefined' ? lastItems||[] : []).find(x=>x && x.id===id && !x.deleted);
+  let srv=null; try{ srv=row ? norm(JSON.parse(row.history||'{}')) : null; }catch(_){}
+  return srv && srv.at>loc.at ? srv : loc; }
+function pwOrdSave(ord){ const id=pwOrdId(); if(!id) return; const h={ord, at:new Date().toISOString()};
+  try{ const all=SY.readJSON('sy_pw_ord', {})||{}; all[id]=h; SY.writeJSON('sy_pw_ord', all); }catch(_){}
+  const u=SY.user()||{}, item={id, callType:'개인업무순서', saved:h.at, takenBy:u.name||'', owner:'', summary:'개인업무 칸 순서', history:JSON.stringify(h)};
+  if(typeof lastItems!=='undefined' && lastItems) lastItems=[...lastItems.filter(x=>x.id!==id), item];
+  SY.call({action:'put', item}).then(()=>{ try{ SY.live.post({t:'put', item}); }catch(_){} }).catch(er=>{ if(typeof cmToast==='function') cmToast('칸 순서를 저장하지 못했습니다: '+(er.code||er.message)); }); }
+const pwCatCmp = ord => (a,b)=>{ const i=c=>{ const k=ord.indexOf(c); return k<0 ? 1e6 : k; }, f=c=>{ const k=PW_CAT_FIRST.indexOf(c); return k<0 ? 1e6 : k; };
+  return i(a.c)-i(b.c) || f(a.c)-f(b.c) || b.L.length-a.L.length || a.c.localeCompare(b.c,'ko'); };
 let pwOn = '', pwTeam = null;
 function pwSections(){ const esc=SY.esc, G=pwPeople();
   if(pwTeam===null || !G.some(g=>g.T.id===pwTeam)){ const me=(getUser()||{}).name||'', h=pwTeamH(), M=h ? SY_TEAM.of(h, me) : []; pwTeam=((G.find(g=>M.includes(g.T.id))||G[0]||{}).T||{}).id||''; }
@@ -1189,7 +1206,7 @@ function pwSections(){ const esc=SY.esc, G=pwPeople();
   const ctag = c => SY_AUTO.CATS.includes(c) ? SY_AUTO.tag(c) : c==='개인 업무' ? `<span class="pw-k">개인 업무</span>` : SY_AUTO.listTag(c);
   const bucket = x => x.due && x.due<g.today ? 'late' : x.due===g.today ? 'today' : 'soon';
   //  「전체」 = 구분 칸 보드 (2026-12-19 운영팀 「인원당 갯수 말고 구분별로 어떠한 업무가 누구에게 배정되었는지」 · 네 가지 모양 가운데 이것으로 · 예전 사람 × 개수 표를 바꿈)
-  //   칸 = 구분(운영 · 개인예약 · AI · 단체예약 · 행정 … 지금 쓰는 그대로) · 지남이 있는 칸 → 오늘 → 가장 이른 마감 순 · 빈 구분은 없음 · 한 화면에 네 칸 · 더 많으면 옆으로 넘김(칸마다 위아래 스크롤)
+  //   칸 = 구분(운영 · 개인예약 · AI · 단체예약 · 행정 … 지금 쓰는 그대로) · 빈 구분은 없음 · 칸 순서는 위 pwCatCmp(끌어서 바꿈) · 한 화면에 네 칸 · 더 많으면 옆으로 넘김(칸마다 위아래 스크롤)
   //   카드 = 업무 하나(같은 기록 · 같은 과업 · 같은 마감을 여러 사람이 들고 있으면 카드 하나에 담당 칩 여럿) · 지남 → 오늘 → 마감 순 · 카드 · 칩을 누르면 그 사람의 할일
   const board = () => { const rows=new Map();
     g.people.forEach(p=>p.L.forEach(x=>{ const k=[x.r.kind, x.r.rid||x.r.name, x.t.id||x.t.title||'', x.due].join('\u0001');
@@ -1198,7 +1215,7 @@ function pwSections(){ const esc=SY.esc, G=pwPeople();
     R.forEach(o=>{ (C.get(o.c)||C.set(o.c, []).get(o.c)).push(o); });
     const G2=[...C.entries()].map(([c, L])=>{ L.sort((a,b)=>dk(a.x.due).localeCompare(dk(b.x.due)) || String(a.x.r.name).localeCompare(String(b.x.r.name),'ko'));
       return {c, L, late:L.filter(o=>bucket(o.x)==='late').length, today:L.filter(o=>bucket(o.x)==='today').length, first:dk(L[0].x.due)}; })
-      .sort((a,b)=>(b.late>0)-(a.late>0) || (b.today>0)-(a.today>0) || a.first.localeCompare(b.first) || b.L.length-a.L.length);
+      .sort(pwCatCmp(pwOrd().ord));   // 칸 순서 = 내가 끌어 둔 순서 → 기본(개인예약 · 단체예약 · 운영 → 업무가 많은 순) (2026-12-19)
     if(!G2.length) return `<p class="hint dempty">맡은 할일이 없습니다.</p>`;
     const dueCell = x => { const b=bucket(x); if(!x.due) return '<span class="pw-z">마감 없음</span>';
       const lab=typeof opsDateLabel==='function' ? opsDateLabel(x.due) : x.due;
@@ -1207,7 +1224,7 @@ function pwSections(){ const esc=SY.esc, G=pwPeople();
     const subOf = x => { const t0=String(x.t.title||'').trim(); return x.r.kind==='기타' && t0===opsRepeatLabel({}) ? '' : (t0 && t0!==x.r.name ? t0 : ''); };
     const what = x => `<b>${esc(x.r.name||'')}</b>${subOf(x) ? `<span class="pw-sub">${esc(subOf(x))}</span>` : ''}`;
     const nbs = (late, today, n) => `<span class="pw-nbs">${late ? `<span class="pw-nb late" title="지남 ${late}">${late}</span>` : ''}${today ? `<span class="pw-nb today" title="오늘 마감 ${today}">${today}</span>` : ''}<span class="pw-nb" title="업무 ${n}">${n}</span></span>`;
-    return `<div class="pw-kan">` + G2.map(G=>`<section class="pw-kcol"><h3 class="pw-cath">${ctag(G.c)}${nbs(G.late, G.today, G.L.length)}</h3><div class="pw-kcards">`
+    return `<div class="pw-kan">` + G2.map(G=>`<section class="pw-kcol" data-pwcat="${esc(G.c)}"><h3 class="pw-cath">${SY.dragHandle('끌어서 칸 순서 바꾸기')}${ctag(G.c)}${nbs(G.late, G.today, G.L.length)}</h3><div class="pw-kcards">`
         + G.L.map(o=>`<div class="pw-kcard pw-${bucket(o.x)}" data-pwgo="${esc(g.T.id+'|'+o.who[0])}"><div class="pw-kdue">${dueCell(o.x)}</div><div class="pw-what">${what(o.x)}</div><div class="pw-kwho">${o.who.map(chip).join('')}</div></div>`).join('')
         + `</div></section>`).join('') + `</div>`; };
   const out=[], meta={};
@@ -1220,6 +1237,7 @@ function pwSections(){ const esc=SY.esc, G=pwPeople();
 function pwPaint(){ const {out, meta, sel}=pwSections();
   const S=SY.settings({id:'pwWin', title:'개인업무', sections: out.length ? out : [{key:'none', label:'개인업무', html:`<p class="hint dempty">볼 수 있는 팀이 없습니다.</p>`}], active: pwOn && out.some(x=>x.key===pwOn) ? pwOn : undefined, onShow:k=>{ pwOn=k; const R=document.getElementById('pwWin'); if(R && R._setApi) pwFrameShow(R._setApi, k); }});
   S.root.classList.add('pw-set');
+  { const K=S.win.querySelector('.pw-kan'); if(K) SY.sortable(K, {item:'.pw-kcol', handle:'.pw-cath', onEnd:cols=>pwOrdSave(cols.map(c=>c.dataset.pwcat))}); }   // 「전체」 칸 순서 끌기 (헌법 스물셋 · 제목 줄이 손잡이)
   const nav=S.win.querySelector('.sy-setnav'); let top=nav.querySelector('.pw-navtop'); if(!top){ top=document.createElement('div'); top.className='pw-navtop'; } top.innerHTML=sel; nav.prepend(top);
   //  메뉴바 개수 (2026-12-19 운영팀 「지남과 오늘을 나누어서 · 지남은 빨간 배경 · 오늘 마감은 노란 배경」): [지남 n 빨강][오늘 n 노랑][할일 n] — 0 인 지남 · 오늘은 보이지 않음
   S.win.querySelectorAll('.sy-setnav > [data-setgo]').forEach(b=>{ const m=meta[b.dataset.setgo]; if(!m) return;
@@ -1238,7 +1256,7 @@ function pwFrameShow(S, key){ const W=S.win, grid=W.querySelector('.sy-setgrid')
 window.addEventListener('message', e=>{ const fr=pwFrame && pwFrame.querySelector('iframe'); if(!fr || e.source!==fr.contentWindow || !e.data || e.data.type!=='sy-my') return;
   if(e.data.ev==='go' && /^(?:[a-z][a-z0-9-]*\.html|document\/)(?:[?#].*)?$/.test(e.data.url||'')){ const R=document.getElementById('pwWin'); if(R) R.hidden=true; location.href=e.data.url; } });
 function pwOpen(){ if(!pwTeams().length) return; pwPaint().open(); }   // 2026-12-19 단추가 팀장 · 관리자에게만 보이므로 「팀장만」 알림은 없앰
-function pwRepaint(){ const R=document.getElementById('pwWin'); if(R && !R.hidden){ if(!pwTeams().length){ R.hidden=true; return; } pwPaint(); } }
+function pwRepaint(){ if(document.documentElement.classList.contains('sy-sorting')) return; const R=document.getElementById('pwWin'); if(R && !R.hidden){ if(!pwTeams().length){ R.hidden=true; return; } pwPaint(); } }
 document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest('#pwBtn')) pwOpen(); });
 //  ☰ 메뉴 「개인 업무 보기」 · 다른 화면에서 index.html#pw 로 오면 창을 엶 (2026-12-19) — 팀 · 멤버 자료가 올 때까지 잠깐 기다림
 window.syPwOpen = () => pwOpen();
