@@ -117,7 +117,7 @@
   const hdEl=document.querySelector('body > header'), thEl=$('.wk-panel h2.wk-title'), hdSet=()=>{ const S=document.documentElement.style; S.setProperty('--wk-hd', (hdEl ? hdEl.offsetHeight : 0)+'px'); S.setProperty('--wk-th', (thEl && !MOB.matches ? thEl.offsetHeight : 0)+'px'); };
   hdSet(); if(window.ResizeObserver){ const ro=new ResizeObserver(hdSet); if(hdEl) ro.observe(hdEl); if(thEl) ro.observe(thEl); } addEventListener('resize', hdSet);
   document.addEventListener('sy-att', ()=>load());   // 근태 창에서 찍거나 고치면 2열도 바로
-  //  내 팀 · 관리자 직책을 새로 알게 되면(첫 화면을 거치지 않고 열었거나 멤버관리에서 바뀜) 단추(팀별 초기화 · 내 팀만)를 다시 맞춤 (2026-12-17)
+  //  내 팀 · 관리자 직책을 새로 알게 되면(첫 화면을 거치지 않고 열었거나 멤버관리에서 바뀜) 단추(내 팀만)를 다시 맞춤 (2026-12-17)
   document.addEventListener('sy-teams', ()=>{ if(loaded && !syncBusy()) render(); });
   //  다른 창 · 다른 PC 에서 바뀐 것을 저절로 받기 (2026-12-15 운영팀 「나의 할일이 실시간으로 연동되듯 여기에서도」 — 첫 화면 대시보드(js/portal/05-today-due.js)와 같은 길 · 같은 간격)
   //   같은 브라우저의 다른 창이 저장하면 그 순간(SY.live.on · 멤버를 더하고 뺀 것은 SY.live.onMem) · 다른 PC 가 저장하면 약 1초 안(SY.live.onRev) · 20초마다 · 이 창으로 돌아올 때

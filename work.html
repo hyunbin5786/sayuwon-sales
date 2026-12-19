@@ -6,11 +6,11 @@
 <title>근무일정표 · 사유원 운영 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261219zr">
-<link rel="stylesheet" href="css/prep.css?v=20261219zr">
-<link rel="stylesheet" href="css/stable.css?v=20261219zr">
-<link rel="stylesheet" href="css/work.css?v=20261219zr">
-<link rel="stylesheet" href="css/menu.css?v=20261219zr">
+<link rel="stylesheet" href="css/tokens.css?v=20261219zs">
+<link rel="stylesheet" href="css/prep.css?v=20261219zs">
+<link rel="stylesheet" href="css/stable.css?v=20261219zs">
+<link rel="stylesheet" href="css/work.css?v=20261219zs">
+<link rel="stylesheet" href="css/menu.css?v=20261219zs">
 </head>
 <body>
 <!-- 운영보조 › 운영 참고 자료 › 근무일정표 (2026-12-01): 한 달 근무표 — 달마다 휴무 규칙을 묻고 기본 자리로 채운 뒤 이름표를 끌어 고침 · 확정 뒤 변경은 사유 · 수정 기록 · 머리줄 「알림」(매월 마지막 주 월요일 · 담당) — js/work.js · 2026-12-09 전체 팀이 같이 보는 근무표 · 2열 = 그날 근무자 명단(휴무자만 표시) · 2026-12-12 1열 = 한 주씩(주 단추) · 휴가는 이름표를 눌러 뜨는 창에서 · 2열 이름 색 = 출근 전 · 근무 중 · 퇴근 뒤 · 「근무유형」 = 근무 기본 창(js/workmem.js) -->
@@ -21,7 +21,7 @@
 <main class="wk-main">
   <section class="panel wk-panel">
     <h2 class="wk-title"><span class="wk-nav"><button type="button" class="wk-mv" id="prevM" title="지난달" aria-label="지난달">‹</button><span id="ymLabel"></span><button type="button" class="wk-mv" id="nextM" title="다음 달" aria-label="다음 달">›</button><button type="button" class="btn" id="thisW">이번 주</button></span><select class="sy-sel wk-team" id="teamSel" aria-label="팀" hidden></select><span class="wk-state" id="state"></span><label class="wk-myteam" id="mineBox" hidden><input type="checkbox" id="mineOnly"><span>내 팀만</span></label>
-      <span class="right"><span class="save-st" id="st"></span><span class="wk-adm" id="admBox"><span class="wk-admlab">근태 관리자</span><span id="admPick"></span></span><button type="button" class="btn" id="sumBtn">월별 근태 관리</button><button type="button" class="btn" id="ruleBtn">근무 규칙</button><button type="button" class="btn" id="wmBtn" hidden>근무유형</button><button type="button" class="btn" id="resetBtn" hidden>팀별 초기화</button><button type="button" class="btn" id="cfgBtn">설정</button><button type="button" class="btn" id="logBtn" hidden>수정 기록</button><button type="button" class="btn primary" id="fixBtn" hidden>확정</button></span></h2>
+      <span class="right"><span class="save-st" id="st"></span><span class="wk-adm" id="admBox"><span class="wk-admlab">근태 관리자</span><span id="admPick"></span></span><button type="button" class="btn" id="sumBtn">월별 근태 관리</button><button type="button" class="btn" id="ruleBtn">근무 규칙</button><button type="button" class="btn" id="wmBtn" hidden>근무유형</button><button type="button" class="btn" id="cfgBtn">설정</button><button type="button" class="btn" id="logBtn" hidden>수정 기록</button><button type="button" class="btn primary" id="fixBtn" hidden>확정</button></span></h2>
     <div id="body"></div>
   </section>
   <div class="wk-side">
@@ -62,15 +62,6 @@
     <div class="wk-asf" id="asEdEtcR" hidden><span></span><input id="asEdWhy" maxlength="60" data-ime="ko" autocomplete="off" placeholder="사유를 적어 주세요" aria-label="사유 직접 입력"></div>
     <p class="err" id="asEdErr" hidden></p>
     <div class="dm-btns win-top"><button type="button" class="btn primary" id="asEdSave">저장</button></div>
-  </section>
-</div>
-<div class="pmodal" id="resetModal" hidden>
-  <section class="panel wk-win wk-defwin sy-fitwin" role="dialog" aria-modal="true" aria-labelledby="resetTitle" tabindex="-1">
-    <h2 id="resetTitle">팀별 초기화</h2>
-    <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
-    <div class="wk-rsteams sy-fitwin-scroll" id="resetTeams"></div>
-    <p class="err" id="resetErr" hidden></p>
-    <div class="dm-btns win-top"><button type="button" class="btn primary" id="resetOk">초기화</button></div>
   </section>
 </div>
 <div class="pmodal" id="wmAskModal" hidden>
@@ -211,11 +202,11 @@
 </div>
 <datalist id="memList"></datalist>
 <div class="toast" id="toast"></div>
-<script src="js/common.js?v=20261219zr"></script>
-<script src="js/opslib.js?v=20261219zr"></script>
-<script src="document/js/datebox.js?v=20261219zr"></script>
-<script src="js/workmem.js?v=20261219zr"></script>
-<script src="js/work.js?v=20261219zr"></script>
-<script src="js/menu.js?v=20261219zr"></script>
+<script src="js/common.js?v=20261219zs"></script>
+<script src="js/opslib.js?v=20261219zs"></script>
+<script src="document/js/datebox.js?v=20261219zs"></script>
+<script src="js/workmem.js?v=20261219zs"></script>
+<script src="js/work.js?v=20261219zs"></script>
+<script src="js/menu.js?v=20261219zs"></script>
 </body>
 </html>
