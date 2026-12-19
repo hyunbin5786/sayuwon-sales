@@ -479,7 +479,7 @@ $('#fixOk').onclick=async ()=>{
   const build = r => { const ph=parseHist(r), x=unpackExtra(r); if(exWas) exOwnerNote(ph, r, exWas, exPhone, now);   // 최신 기록에 이 고침만 (그사이 다른 저장이 있었으면 그 위에 다시 · 2026-12-10 store.patch)
   // 전산 등록
   const ex={...r, ...x};
-  if(cur.erp!==fixBase.erp){ ex.erp = cur.erp ? (x.erp || '목록에서 수정') : ''; const t=ph.tasks.find(t=>t.id==='erp'); if(t){ t.done=!!cur.erp; t.doneAt=cur.erp?now:''; } }
+  if(cur.erp!==fixBase.erp){ ex.erp = cur.erp ? (x.erp || '목록에서 수정') : ''; ph.tasks.filter(t=>t.id==='erp' || t.id==='gerp').forEach(t=>{ t.done=!!cur.erp; t.doneAt=cur.erp?now:''; }); }
   // 견적서 · 거래명세서: 발행 = 과업 완료, 요청 = 과업 미완료, 없음 = 과업 · 요청 없앰
   [['quote','wantQuote'],['stmt','wantStmt']].forEach(([id,wk])=>{ if(cur[id]===fixBase[id]) return;
     let t=ph.tasks.find(t=>t.id===id);

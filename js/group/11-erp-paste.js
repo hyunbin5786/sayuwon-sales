@@ -234,10 +234,10 @@ function applyErpList(list, how, diff){
     else { k.memo=memo; if(k.done){ k.done=false; k.doneAt=''; delete k.manualDone; k.at=nowI; k.due=due; delete k.dueSet; (k.xsubs||[]).forEach(x=>x.done=false); } } }
   if(erpPendingTask){ const t=tasks.find(x=>x.id===erpPendingTask);
     if(t){ t.done=true; t.doneAt=new Date().toISOString();
-      if(t.id==='erp'){ rec.erp=ymd(new Date()); touched.add('erp'); }
-      if(t.id==='erpfix'){ const e=tasks.find(x=>x.id==='erp'); if(e) e.base=erpSnap(); t.changes=[]; } }
+      if(t.id==='erp' || t.id==='gerp'){ rec.erp=ymd(new Date()); touched.add('erp'); }
+      if(t.id==='erpfix'){ const e=tasks.find(x=>x.id==='gerp' && !x.removed) || tasks.find(x=>x.id==='erp'); if(e) e.base=erpSnap(); t.changes=[]; } }
     erpPendingTask=null; }
-  if(how!=='keep'){ const e=tasks.find(x=>x.id==='erp'); if(e && e.done){ e.base=erpSnap(); const fx=tasks.find(x=>x.id==='erpfix'); if(fx && !fx.done) fx.changes=[]; } }   // 예약 내용 = 전산 → 전산 예약 수정 기준도 지금 내용
+  if(how!=='keep'){ const e=tasks.find(x=>x.id==='gerp' && !x.removed && x.done) || tasks.find(x=>x.id==='erp'); if(e && e.done){ e.base=erpSnap(); const fx=tasks.find(x=>x.id==='erpfix'); if(fx && !fx.done) fx.changes=[]; } }   // 예약 내용 = 전산 → 전산 예약 수정 기준도 지금 내용
   startTimer(); renderTasks(); renderSide(); autoSave();
   toast(how==='fill' ? `전산 내역 ${list.length}건 · 예약 내용을 전산 내역대로 맞췄습니다.` : how==='keep' ? `전산 내역 ${list.length}건 · 예약 내용은 그대로 두고 추후 과업 '전산 예약을 예약 내용대로 수정'을 만들었습니다.` : `전산 내역 ${list.length}건 · 예약 내용과 일치합니다.`);
 }

@@ -1,0 +1,109 @@
+// ▣ js/group/21-doc-hub.js — 문서 허브 (2열 · 예약 메모 위): 단체예약 신청서 · 안내서 · 서약서 상태 · 창(고객 링크 복사 · 보기 · 서명) · 과업 규칙이 읽는 문서 상태(gdStateOf) (2026-12-19)
+// ===== 문서 허브 (2026-12-19 운영팀 「2열 예약 메모 위에 3개의 버튼 · 제목은 문서 허브」 · docs/화면/단체예약-문서-허브.md) =====
+//  문서 상태는 예약마다 따로 된 줄(calls · 통화 구분 「단체문서」 · history {kind:'groupDocs', gid, apply, guide, pledge})에 서버가 적음 — 고객이 예약 전용 링크(열쇠 t)로 열고 냄
+//   ① 신청서: apply.html?t=열쇠 → 그 예약에 (서버 gdocApply) · 일반 apply.html 로 처음 낸 신청서도 문서 줄이 같이 생김(grpApplyAdd)
+//   ② 안내서: gdoc.html?d=guide&t=열쇠 → 「다 읽었습니다」(gdocRead) · ③ 서약서: gdoc.html?d=pledge&t=열쇠 → 서명(gdocSign)
+//  단계 · 과업: 서버가 단계를 올리고(① 가예약 · ③ 예약확정) 수정 기록에 「고객」으로 남김 → 이 화면의 과업 규칙(09-tasks.js syncAutoTasks)이 gdStateOf 로 「전화 상담 진행」 · 「전산예약하기」를 만듦
+var GD_DOCS = { apply:['단체예약 신청서','미제출','제출됨'], guide:['단체예약 안내서','미열람','열람 완료'], pledge:['단체예약 서약서','미서명','서명 완료'] };
+var gdIdx=null, gdIdxOf=null, gdIdxN=-1, gdKind='', gdSigFor='';   // var: 이 파일보다 앞 조각(과업 계산 · 예약 열기)이 먼저 부를 수 있어
+//  예약 id → 문서 상태 (기록 사본 cache 에서 한 번에 모음 · 사본이 바뀌면 다시)
+function gdIndex(){
+  const c=(typeof cache!=='undefined' && cache) || [];
+  if(gdIdx && gdIdxOf===c && gdIdxN===c.length) return gdIdx;
+  const docs=new Map(), apps=new Map(), js=s=>{ try{ return JSON.parse(s||'{}')||{}; }catch(_){ return {}; } };
+  for(const r of c){ if(!r || r.deleted) continue;
+    if(r.callType==='단체문서'){ const h=js(r.history); if(h.kind!=='groupDocs' || !h.gid) continue; (docs.get(h.gid) || docs.set(h.gid, []).get(h.gid)).push({r, h}); }
+    else if(r.callType==='단체신청'){ const h=js(r.history); if(h.kind!=='groupApply' || !h.gid) continue; const o=apps.get(h.gid); if(!o || String(r.saved||'')>String(o.saved||'')) apps.set(h.gid, r); } }
+  gdIdx={docs, apps}; gdIdxOf=c; gdIdxN=c.length; return gdIdx;
+}
+//  그 예약의 문서 상태: {tok(고객 링크 열쇠 · 없으면 ''), apply(문서 허브로 낸 신청서 일시), applyN, applyAny(예전 신청서도 · 화면 표시용), guide, pledge, pledgeName}
+//   문서 줄이 둘 이상이면(거의 없음) 먼저 만든 줄의 열쇠 · 상태는 모두 합침
+function gdStateOf(id){
+  if(!id) return null;
+  const I=gdIndex(), L=(I.docs.get(id)||[]).slice().sort((a,b)=>String(a.r.saved||'').localeCompare(String(b.r.saved||'')) || String(a.r.id).localeCompare(String(b.r.id))), ap=I.apps.get(id);
+  if(!L.length && !ap) return null;
+  const at = k => L.map(x=>(x.h[k]||{}).at||'').filter(Boolean).sort(), first = k => at(k)[0]||'', last = k => at(k).pop()||'';
+  const pl = L.map(x=>x.h.pledge).filter(p=>p && p.at).sort((a,b)=>String(a.at).localeCompare(String(b.at)))[0] || null;
+  return { tok: L.length ? String(L[0].r.id).slice(2) : '', apply:last('apply'), applyN:L.reduce((s,x)=>s+(+((x.h.apply||{}).n)||0), 0), applyAny:last('apply') || (ap ? String(ap.saved||'') : ''),
+    guide:first('guide'), pledge:pl ? pl.at : '', pledgeName:pl ? String(pl.name||'') : '' };
+}
+function gdWhen(s){ const x=new Date(s); return isNaN(x) ? '' : `${SY.dateDisp(SY.ymd(x))} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`; }
+function gdShort(s){ const x=new Date(s); return isNaN(x) ? '' : `${x.getMonth()+1}/${x.getDate()} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`; }
+function gdAt(st, k){ return !st ? '' : k==='apply' ? st.applyAny : st[k]; }
+//  허브 단추 세 개의 상태 (예약을 열 때 · 새 통화 · 기록을 다시 받을 때)
+function gdPaint(){
+  const hub=document.getElementById('gdHub'); if(!hub) return;
+  const id=typeof editingId==='undefined' ? '' : editingId, st=gdStateOf(id);
+  hub.classList.toggle('off', !id);
+  hub.querySelectorAll('[data-gd]').forEach(b=>{ const k=b.dataset.gd, at=gdAt(st, k), D=GD_DOCS[k];
+    b.disabled=!id; b.classList.toggle('on', !!at);
+    b.title = !id ? '예약을 저장하면 쓸 수 있습니다' : `${D[0]} · ${at ? D[2]+' '+gdWhen(at) : D[1]}`;
+    const s=b.querySelector('[data-gdst]'); if(s) s.textContent = at ? `${D[2]} · ${gdShort(at)}` : D[1]; });
+  if(!document.getElementById('gdModal').hidden && gdKind) gdFill(gdKind);
+}
+//  고객 링크 열쇠 (없으면 서버가 만듦 · gdocLink)
+async function gdTok(){
+  const st=gdStateOf(editingId); if(st && st.tok) return st.tok;
+  const j=await SY.call({action:'gdocLink', gid:editingId});
+  if(typeof pull==='function') pull();
+  return j.t;
+}
+const gdUrl = (k, t, staff) => new URL(k==='apply' ? `apply.html?t=${t}` : `gdoc.html?d=${k}&t=${t}${staff ? '&v=1' : ''}`, location.href).href;
+//  창 내용
+function gdFill(k){
+  const st=gdStateOf(editingId), at=gdAt(st, k), D=GD_DOCS[k], e=SY.esc;
+  document.getElementById('gdTitle').textContent=D[0];
+  const s=document.getElementById('gdSt'); s.textContent = at ? `${D[2]} · ${gdWhen(at)}${k==='apply' && st && st.applyN>1 ? ` (${st.applyN}번 냄 · 마지막 것)` : ''}` : D[1]; s.classList.toggle('on', !!at);
+  document.getElementById('gdGo').innerHTML = k==='apply' ? '' : SY.openIcon('id="gdOpen"', {label:`${D[0]} 보기 (고객 화면 · 새 창)`});
+  const box=document.getElementById('gdBox');
+  if(k==='apply'){ const f=typeof gaFind==='function' ? gaFind(editingId) : null; box.innerHTML = f && typeof gaHTML==='function' ? gaHTML(f) : ''; return; }
+  if(k==='guide'){ box.innerHTML=''; return; }
+  if(!st || !st.pledge){ box.innerHTML=''; gdSigFor=''; return; }
+  const key=editingId+'|'+st.pledge; if(gdSigFor===key && box.querySelector('.gd-sig')) return; gdSigFor=key;
+  box.innerHTML=`<dl class="ga-dl"><dt>서명자</dt><dd>${e(st.pledgeName)}</dd><dt>서명 일시</dt><dd>${e(gdWhen(st.pledge))}</dd></dl><div class="gd-sig"><span class="sy-spin" role="status" aria-label="불러오는 중"></span></div>`;
+  SY.call({action:'gdocGet', t:st.tok, d:'pledge'}).then(j=>{ if(gdSigFor!==key) return; const b=box.querySelector('.gd-sig'); if(!b) return;
+    b.innerHTML = j.sig ? `<img src="${e(j.sig)}" alt="서명">` : '<p class="ga-none">서명 그림을 불러오지 못했습니다</p>'; })
+    .catch(()=>{ const b=box.querySelector('.gd-sig'); if(b && gdSigFor===key) b.innerHTML='<p class="ga-none">서명 그림을 불러오지 못했습니다</p>'; gdSigFor=''; });
+}
+function gdOpen(k){ if(!editingId || !GD_DOCS[k]) return; gdKind=k; gdSigFor=''; gdFill(k); const m=document.getElementById('gdModal'); m.hidden=false; m.querySelector('[role=dialog]').focus(); }
+{ const m=document.getElementById('gdModal'), close=()=>{ m.hidden=true; gdKind=''; };
+  document.getElementById('gdHub').addEventListener('click', ev=>{ const b=ev.target.closest('[data-gd]'); if(b && !b.disabled) gdOpen(b.dataset.gd); });
+  document.getElementById('gdClose').onclick=close;
+  document.addEventListener('keydown', ev=>{ if(ev.key==='Escape' && !m.hidden) close(); });
+  document.getElementById('gdCopy').onclick=async ()=>{ if(!gdKind || !editingId) return; const k=gdKind, b=document.getElementById('gdCopy'); b.disabled=true;
+    try{ const t=await gdTok(); await SY.copy(gdUrl(k, t)); toast(`${GD_DOCS[k][0]} 고객 링크를 복사했습니다.`); }
+    catch(_){ toast('고객 링크를 만들지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); } finally{ b.disabled=false; } };
+  m.addEventListener('click', async ev=>{ if(!ev.target.closest('#gdOpen') || !gdKind) return; const k=gdKind, w=window.open('about:blank', '_blank');
+    try{ const t=await gdTok(); if(w) w.location.href=gdUrl(k, t, true); else window.open(gdUrl(k, t, true), '_blank'); }
+    catch(_){ if(w) w.close(); toast('문서를 열지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); } });
+  SY.help(document.getElementById('gdHelp'), ()=>`<p>문서마다 「고객 링크 복사」로 이 예약 전용 링크를 고객에게 보냅니다. 고객은 로그인 없이 열고, 낸 것은 이 예약에 바로 들어옵니다.</p>
+    <ul><li>단체예약 신청서를 내면 → 가예약 · 과업 「${SY.esc(AUTO_TASKS.gcall||'전화 상담 진행')}」</li><li>안내서는 「다 읽었습니다」를 누르면 열람 완료만 표시 (단계 · 과업은 그대로)</li>
+    <li>서약서에 서명하면 → 예약확정 · 과업 「${SY.esc(AUTO_TASKS.gerp||'전산예약하기')}」 (안내서를 안 읽었어도)</li><li>단계는 올라가기만 합니다 (예약확정 · 예약취소는 그대로)</li></ul>`);
+  SY.live.onRev(()=>setTimeout(gdPaint, 1500));   // 고객이 낸 것이 다른 컴퓨터 · 서버에서 들어오면 (기록을 다시 받은 뒤)
+  gdPaint(); }
+// 문서 허브 과업 규칙 (추후과업 메시지 관리 「전화 상담 진행」 · 「전산예약하기」를 열면 보임 · js/taskcfg.js) — 규칙을 바꾸면 이 글도 같이
+const GDOC_RULES = `■ 무엇
+  단체예약 화면 2열 「문서 허브」의 세 문서(단체예약 신청서 · 안내서 · 서약서)를 고객이 내면 단계가 올라가고 과업이 생김
+  고객은 예약마다 따로 된 링크(문서 허브의 「고객 링크 복사」)로 로그인 없이 열고 냄
+
+■ 단체예약 신청서를 내면 (예약 전용 링크 · 일반 신청서로 처음 낸 것 모두)
+  예약상담이면 가예약으로 (이미 가예약 · 예약확정이면 그대로 · 예약취소는 바꾸지 않음)
+  과업 「전화 상담 진행」 — 세부 과업: 예약내용 확인 후 전화 · 단체관람 안내서와 서약서 메일로 송부
+  마감 = 신청서가 들어온 날 · 담당 = 영업 담당 (메시지 관리에서 정하면 그 사람)
+  다시 내도 과업은 하나 · 예약 칸은 비어 있는 것만 채움 (품목은 예약에 품목이 하나도 없을 때만) · 고객 기타 문의는 예약 메모에 한 줄
+
+■ 단체관람 안내서
+  고객이 끝까지 읽고 「다 읽었습니다」를 누르면 문서 허브에 「열람 완료」와 일시만 보임 — 단계 · 과업은 바뀌지 않음
+
+■ 단체관람 서약서에 서명하면
+  예약확정이 아니면 예약확정으로 (예약취소는 바꾸지 않음) — 안내서를 읽었는지와 상관없음 (서명이 먼저 와도 같음)
+  과업 「전산예약하기」 — 「전산 예약」과 같은 과업: 체크하면 전산 내역 붙여넣기 창 · 전산 내역을 붙여 넣으면 끝 · 문구 = 전산 비고
+  마감 = 서명한 날
+
+■ 서명 전에는 전산 예약을 하지 않음
+  문서 허브로 신청서나 서약서가 들어온 예약은, 서약서에 서명하기 전에는 「전산 예약」 · 「전산 내역 대조」 과업이 생기지 않음 (가예약이어도)
+  이미 「전산 예약」 과업이 있던 예약(예전 예약 · 전화로 만든 예약)은 그대로 · 이미 전산에 등록한 예약도 그대로
+
+■ 단계는 올라가기만
+  예약상담 → 가예약 → 예약확정 · 고객이 낸 것으로 단계가 내려가지 않음 · 직원이 단계를 직접 바꾸는 것은 그대로 됨
+  단계가 바뀐 것 · 낸 것은 그 예약의 수정 기록에 「고객」으로 남음`;
