@@ -220,7 +220,7 @@ const DATE_KEYS = new Set(['date','payContact','tbdDate','taxDate']);
 // 시트에는 열을 늘리지 않고 기존 칸에 함께 적는다: 결제 칸 "미정 (연락 2026-11-20)", 비고 칸 "미정 항목 입력 기한 2026-11-25"
 // 비고 칸에 " / " 로 이어 적는 선택 항목 (시트 열을 늘리지 않음)
 const MEAL_KEYS = ['sadam1','sadam2','sadamD','mabangL'];   // 누르면 방문 인원이 먼저 들어가는 식사 칸
-const MEMO_PARTS = [['taxDate','세금계산서 발행일'],['tbd','미정 체크'],['tbdDate','미정 항목 답변일'],['erp','전산 등록'],['gate','입장문'],['pchg','인원 변경'],['onsite','현장 재결제'],['wantQuote','견적서 요청'],['wantStmt','거래명세서 요청'],['tbdLate','입력 기한 늦춘 사유'],['mabangTime','마방 시간'],['mabangPrice','마방 단가'],['mabangPay','마방 결제'],['mabangNote','마방 비고'],['tour','사전 답사'],['goods','굿즈'],['etcDisc','기타할인 금액'],['etcDiscTo','기타할인 대상'],['etcDiscWhy','기타할인 사유'],['etcDiscTx','기타할인 과세'],['etcDiscTf','기타할인 비과세'],['readDone','확인 멘트 말씀드림'],['inotes','항목 비고'],['idisc','항목 할인'],['idamt','항목 할인액'],['isp','항목 특별 할인'],['linkSent','결제링크 전송'],['paidAt','입금 확인'],['viewSrc','관람 종류'],['views','관람 품목'],['viewN','관람권 인원'],['cancelWhy','취소 사유'],['cancelRemind','취소 리마인드'],['istu','항목 학생'],['erpSame','전산 같은 품목'],['islots','항목 시간 더하기'],['feeSaw','수수료 사유원'],['feeShi','수수료 신라철강']];   // 항목 시간 더하기 = 대관에 더한 시작 · 끝 (2026-11-27)   // 항목 학생 · 전산 같은 품목: 빠져 있어 저장 뒤 다시 열면 사라지던 것 (2026-11-21)
+const MEMO_PARTS = [['taxDate','세금계산서 발행일'],['tbd','미정 체크'],['tbdDate','미정 항목 답변일'],['erp','전산 등록'],['gate','입장문'],['pchg','인원 변경'],['onsite','현장 재결제'],['wantQuote','견적서 요청'],['wantStmt','거래명세서 요청'],['wantApply','신청서 보내기'],['wantGdoc','안내서 서약서 보내기'],['tbdLate','입력 기한 늦춘 사유'],['mabangTime','마방 시간'],['mabangPrice','마방 단가'],['mabangPay','마방 결제'],['mabangNote','마방 비고'],['tour','사전 답사'],['goods','굿즈'],['etcDisc','기타할인 금액'],['etcDiscTo','기타할인 대상'],['etcDiscWhy','기타할인 사유'],['etcDiscTx','기타할인 과세'],['etcDiscTf','기타할인 비과세'],['readDone','확인 멘트 말씀드림'],['inotes','항목 비고'],['idisc','항목 할인'],['idamt','항목 할인액'],['isp','항목 특별 할인'],['linkSent','결제링크 전송'],['paidAt','입금 확인'],['viewSrc','관람 종류'],['views','관람 품목'],['viewN','관람권 인원'],['cancelWhy','취소 사유'],['cancelRemind','취소 리마인드'],['istu','항목 학생'],['erpSame','전산 같은 품목'],['islots','항목 시간 더하기'],['feeSaw','수수료 사유원'],['feeShi','수수료 신라철강']];   // 항목 시간 더하기 = 대관에 더한 시작 · 끝 (2026-11-27)   // 항목 학생 · 전산 같은 품목: 빠져 있어 저장 뒤 다시 열면 사라지던 것 (2026-11-21)
 const GATES = ['치허문','곡신문','미정'];
 const CHECKS = { pchg:'가능성 있음', onsite:'재결제 있음', wantQuote:'요청함', wantStmt:'요청함' };   // 칸 이름(인원 변경 · 현장 재결제 · 견적서 · 거래명세서) 아래 체크 글자
 // 아직 안 정해진 항목 체크 (rec.tbd = "업체, 방문일" 처럼 이름으로 저장)
@@ -2729,7 +2729,7 @@ function tourWithDefaults(r, s){ const o=tourParse(s), c=contactsOf(r)[0]||{}, o
 const tourPeople = r => numOf(tourParse(r.tour).people);
 const tourNote = r => { const pay=tourPeople(r)-1; return `${String(r.org||'').trim()||'단체명'} 사전답사${pay>=1?`/${pay}명 현장 결제 필요`:''}`; };   // 답사 1명은 무료 → 2명 이상이면 (인원 − 1)명 현장 결제 필요 (2026-11-17)
 const tourMemo = r => String(r.tour||'').split(/\s*,\s*/).filter(Boolean).join('\n');
-const AUTO_TASKS = { gcall:'전화 상담 진행', gerp:'전산예약하기', erpcheck:'전산 내역 대조 (총 금액 · 할인)', tour:'사전답사 전산 예약', onsitecall:'현장 결제 인원 확인 연락', wkcheck:'다음주 예약 점검', mabang:'몽몽마방 관련 과업', coupon:'음료쿠폰 관련 과업', progstaff:'프로그램 · 굿즈 담당 입력', staffbrief:'담당자에게 일정 전달', goodsprep:'굿즈 준비', erp:'전산 예약', erpfix:'전산 예약 수정', quote:'견적서 발급', stmt:'거래명세서 발급', tax:'세금계산서 발행', linksend:'결제링크 전송', paycheck:'입금 확인', clergy:'대구대교구 정보 기입',
+const AUTO_TASKS = { gasend:'단체예약 신청서 보내기', gdsend:'단체예약 안내서 · 서약서 보내기', gcall:'전화 상담 진행', gerp:'전산예약하기', erpcheck:'전산 내역 대조 (총 금액 · 할인)', tour:'사전답사 전산 예약', onsitecall:'현장 결제 인원 확인 연락', wkcheck:'다음주 예약 점검', mabang:'몽몽마방 관련 과업', coupon:'음료쿠폰 관련 과업', progstaff:'프로그램 · 굿즈 담당 입력', staffbrief:'담당자에게 일정 전달', goodsprep:'굿즈 준비', erp:'전산 예약', erpfix:'전산 예약 수정', quote:'견적서 발급', stmt:'거래명세서 발급', tax:'세금계산서 발행', linksend:'결제링크 전송', paycheck:'입금 확인', clergy:'대구대교구 정보 기입',
   pplchk:PPL_TITLE, erpkeep:'전산 예약을 예약 내용대로 수정', prep:'단체 준비', memocheck:'예약 메모 확인', remind:'예약 취소 · 다시 연락할 날' };   // remind = 예약취소 사유 「일정 변경」의 리마인드 날짜에 영업 담당에게 (2026-12-11 · 아래 REMIND_RULES)   // memocheck = 영업 담당이 아닌 사람이 예약 메모를 고치거나 메모를 남기면 영업 담당에게 (2026-11-24)   // prep = 담당자마다 생기는 「단체 준비 : 동행 도슨트」 (실제 id 는 prep:이름 · 추후과업 메시지 관리의 「단체 준비」 하나로 이름 · 끄기 · 조건 · 마감 · 세부 과업을 정함, 2026-11-24)   // 2026-11-23: 조건이 아니라 「일이 생겼을 때」 만들어지는 자동 과업 두 개도 추후과업 메시지 관리 목록에 (이름 · 마감 · 세부 과업 · 문구 · 끄기)
 // ===== 과업이 끝났는지 (2026-11-23 정리) =====
 //  - 보통 과업: 사람이 체크하면 끝 (어느 화면에서든 · t.done + t.manualDone)
@@ -3106,7 +3106,7 @@ function staffBy(r){
 }
 const taskAuto = t => { const base=taskAutoBase(t); return typeof tcfgNote==='function' ? tcfgNote(t, base) : base; };   // 추후과업 메시지 관리에서 고친 문구 틀이 있으면 그것 (js/taskcfg.js, 2026-11-20)
 const withCt = s => { const c=contactLabel(rec); return c ? s+'\n담당자 '+c : s; };   // 몽몽마방 · 음료쿠폰 복사 멘트의 둘째 줄: 고객 쪽 담당자 (없으면 줄 없음 · 메시지 관리의 기본 틀 {담당자연락처} 와 같은 글)
-const taskAutoBase = t => (t.id==='erp' || t.id==='gerp') ? erpNote(rec) : t.id==='erpfix' ? erpNote(rec, true) : t.id==='tax' ? taxMsg(rec) : t.id==='tour' ? tourNote(rec) : t.id==='mabang' ? withCt(mbReport(rec)) : t.id==='coupon' ? withCt(cpReport(rec)) : t.id==='clergy' ? CLERGY_MSG : '';   // 2026-12-14: 둘째 줄 「담당자 이름(전화번호)」 (withCt)   // 음료쿠폰 관련 과업: 담당자에게 보낼 글 (2026-12-04)   // 몽몽마방 관련 과업: 마방측에 보고할 글 (2026-11-27)   // 단체 준비(prep:이름)는 문구 없음 (2026-11-24 · 예전 [단체예약 준비] 문구는 없앰)   // 사전답사 전산 예약: 전산 비고 <단체명> 사전답사(/n명 현장 결제 필요)   // 자동으로 만든 문구
+const taskAutoBase = t => (t.id==='erp' || t.id==='gerp') ? erpNote(rec) : t.id==='erpfix' ? erpNote(rec, true) : t.id==='tax' ? taxMsg(rec) : t.id==='tour' ? tourNote(rec) : t.id==='mabang' ? withCt(mbReport(rec)) : t.id==='coupon' ? withCt(cpReport(rec)) : t.id==='clergy' ? CLERGY_MSG : (t.id==='gasend' || t.id==='gdsend') && typeof gdMsg==='function' ? gdMsg(t.id) : '';   // 2026-12-14: 둘째 줄 「담당자 이름(전화번호)」 (withCt)   // 음료쿠폰 관련 과업: 담당자에게 보낼 글 (2026-12-04)   // 몽몽마방 관련 과업: 마방측에 보고할 글 (2026-11-27)   // 단체 준비(prep:이름)는 문구 없음 (2026-11-24 · 예전 [단체예약 준비] 문구는 없앰)   // 사전답사 전산 예약: 전산 비고 <단체명> 사전답사(/n명 현장 결제 필요)   // 자동으로 만든 문구
 // 대구대교구 정보 기입: 고객에게 보낼 소속 확인 문구 (2026-12-18 운영팀 · 추후과업 메시지 관리에서 고칠 수 있음 · 아래 「문구 복사」)
 const CLERGY_MSG = `[사유원] 대구대교구 소속 확인
 안녕하세요, 사유원입니다.
@@ -3169,6 +3169,9 @@ function syncAutoTasks(){
       if(!tasks.some(t=>t.id==='erp' && !t.removed)){ const i=want.indexOf('erp'); if(i>=0) want.splice(i,1);
         if(gd.pledge){ if(needsErp(rec)) want.push('gerp'); }
         else if(!rec.erp){ const j=want.indexOf('erpcheck'); if(j>=0) want.splice(j,1); } } } }
+  // 문서 허브 체크 (2026-12-19 저녁 운영팀 「신청서 앞에 체크 하나 · 안내서와 서약서를 묶어 체크 하나 · 체크하면 추후과업」): 고객에게 보낼 멘트(예약 전용 링크)를 복사하는 과업 · 예약상담에서도 생김
+  if(rec.wantApply) want.push('gasend');
+  if(rec.wantGdoc) want.push('gdsend');
   if(rec.pay==='세금계산서') want.push('tax');
   if(rec.pay==='결제링크') want.push('linksend', 'paycheck');   // 결제링크: 보내기(오늘) · 입금 확인(보낸 다음날). 예약 내용의 버튼과 서로 맞춤
   if(rec.wantQuote) want.push('quote');
@@ -3202,7 +3205,7 @@ function syncAutoTasks(){
   if(typeof tcfgWant==="function") tcfgWant(rec, want);
   { ['tbdcall','onsitecall'].forEach(id=>{ const i=want.indexOf(id); if(i>=0) want.splice(i,1); });   // 「미정 항목 확인 연락」 · 「현장 결제 인원 확인 연락」은 따로 만들지 않음 (다음주 예약 점검의 세부 과업)
     if(needAsk && !want.includes('wkcheck') && !(typeof tcfgOf==='function' && (tcfgOf('wkcheck')||{}).off)) want.push('wkcheck'); }   // 방문일이 아직 없어도 물어볼 것이 있으면 점검 과업   // 추후과업 메시지 관리: 끈 과업은 빼고 조건이 맞는 새 과업은 넣음 (2026-11-20)
-  if(consult){ const keep=want.filter(id=>id==='tour' || id==='clergy' || id==='memocheck' || id==='remind'); want.length=0; want.push(...keep); }   // 예약상담이면 자동 과업은 사전답사 전산 예약 · 예약 메모 확인(2026-11-26)만 (손대지 않은 것은 아래에서 빠짐)
+  if(consult){ const keep=want.filter(id=>id==='tour' || id==='clergy' || id==='memocheck' || id==='remind' || id==='gasend' || id==='gdsend'); want.length=0; want.push(...keep); }   // 예약상담이면 자동 과업은 사전답사 전산 예약 · 예약 메모 확인(2026-11-26)만 (손대지 않은 것은 아래에서 빠짐)
   mbMigrate();   // 예전 몽몽마방 과업(mbcall · mbmenu) → 몽몽마방 관련 과업 (새로 만들기 전에)
   want.forEach(id=>{ if(!tasks.some(t=>t.id===id)) tasks.push({id, title:AUTO_TASKS[id], done:false, memo: id==='tour' ? tourMemo(rec) : id==='remind' ? remindMemo(rec) : '', ...(id==='remind' ? {memoAuto:1} : {}), ...(id==='tour' ? {memoTour:tourMemo(rec)} : {}), at:new Date().toISOString(), due:autoDue(id, rec), ...(id==='wkcheck' && editingId && rec.date && wkDone(rec.owner||savedOwner()||'', prevWeekThu(rec.date))[editingId] ? {done:true, doneAt:wkDone(rec.owner||savedOwner()||'', prevWeekThu(rec.date))[editingId]} : {})}); });   // 사전 답사 과업 메모 = 답사 정보
   { const rm=tasks.find(t=>t.id==='remind' && !t.removed); if(rm && !rm.memo && !rm.memoAuto){ rm.memo=remindMemo(rec); rm.memoAuto=1; }   // 메모 = 고객 담당자 이름(연락처) — 처음 한 번만 채움 (2026-12-11 저녁 · 14-task-sim.js remindMemo)
@@ -3266,6 +3269,11 @@ function syncAutoTasks(){
       if(t.done){ t.done=false; t.doneAt=''; delete t.manualDone; delete t.doneBy; delete t.autoDone; t.due=todayYmd(); delete t.dueSet; t.at=now;
         if(id==='mabang' && t.subs) t.subs.report=false; (t.xsubs||[]).forEach(x=>{ if(/^c:/.test(String(x.id))) x.done=false; }); }
       t.qty=q; }); }
+  // 문서 허브 보내기 과업: 고객이 신청서를 냈으면 「신청서 보내기」 · 서약서에 서명했으면 「안내서 · 서약서 보내기」는 저절로 완료 · 「안내서 · 서약서 보내기」를 끝내면 「전화 상담 진행」의 세부 과업 「안내서와 서약서 메일로 송부」도 체크
+  { const gd=typeof gdStateOf==='function' ? gdStateOf(editingId) : null, now=new Date().toISOString();
+    [['gasend', gd && gd.applyAny], ['gdsend', gd && gd.pledge]].forEach(([id,at])=>{ const t=tasks.find(x=>x.id===id && !x.removed); if(t && at && !t.done){ t.done=true; t.doneAt=now; t.autoDone=1; } });
+    const gs=tasks.find(x=>x.id==='gdsend' && !x.removed && x.done), gc=tasks.find(x=>x.id==='gcall' && !x.removed && !x.done);
+    if(gs && gc && !(gc.subs||{}).mail) gc.subs={...(gc.subs||{}), mail:true}; }
   tasks.forEach(t=>{ if(t.removed) return; const ds=DOC_SUBS[t.id]; if(ds && !t.subs) t.subs=Object.fromEntries(ds.map(([k])=>[k, !!t.done]));   // 삭제한 과업은 그대로
     if(ds && t.subs && t.done) ds.forEach(([k])=>{ if(!(k in t.subs)) t.subs[k]=true; });   // 추후과업 메시지 관리에서 세부 과업을 더해도 이미 끝난 과업은 다시 열리지 않게 (2026-11-21)
     if(['erp','gerp','erpcheck','progstaff'].includes(t.id)) return;
@@ -3277,7 +3285,7 @@ function syncAutoTasks(){
   { const ls=tasks.find(t=>t.id==='linksend'); if(ls){ if(!rec.linkSent && ls.done && ls.manualDone){ rec.linkSent=ls.doneAt||new Date().toISOString(); touched.add('linkSent'); }   // 나의 할일 · 알림에서 체크한 것 → 전송 일시로
       ls.done=!!rec.linkSent; ls.doneAt=rec.linkSent||''; }   // 결제링크 전송 = 버튼을 누른 일시
     const pc=tasks.find(t=>t.id==='paycheck'); if(pc){ if(rec.paidAt){ pc.done=true; pc.doneAt=rec.paidAt; } else if(pc.done){ rec.paidAt=pc.doneAt||new Date().toISOString(); touched.add('paidAt'); } } }   // 입금 확인 (알림 팝업에서 완료한 것도 일시로)
-  const ORDER=['gcall','tour','clergy','onsitecall','wkcheck','mabang','coupon','progstaff','staffbrief','goodsprep','gerp','erp','erpcheck','erpfix','quote','stmt','tax','linksend','paycheck'];
+  const ORDER=['gasend','gcall','gdsend','tour','clergy','onsitecall','wkcheck','mabang','coupon','progstaff','staffbrief','goodsprep','gerp','erp','erpcheck','erpfix','quote','stmt','tax','linksend','paycheck'];
   // 순서: 마감일이 빠른 순, 마감일이 같으면 최근에 추가된 것이 위. 직접 옮긴 과업(ordSet)은 그 순서 그대로 두고,
   // 옮기지 않은 과업은 그 사이에 마감일에 맞게 끼워 넣음 (같은 마감일이면 직접 옮긴 것보다 위). 끝난 과업은 맨 아래
   const byNew=(a,b)=>taskDue(a).localeCompare(taskDue(b)) || String(b.at||'').localeCompare(String(a.at||''));
@@ -3289,7 +3297,7 @@ function syncAutoTasks(){
 // 전산 예약 수정 (2026-11-19 v:5): 전산 등록(또는 전산 내역 다시 붙여넣기)을 마친 뒤 「예약 내용」이 하나라도 바뀌면 생김 (관람 인원 · 날짜 · 시간 · 식사 · 프로그램 · 결제 · 차량 …)
 //  기준 = 전산에 올린 때의 예약 내용(erp 과업 base.s). 지금 내용이 기준과 같아지면(되돌리면) 전산 내역을 다시 붙여 넣지 않아도 저절로 완료
 //  담당자 · 예약 메모 · 과업 · 전산 내역 · 미정 체크 · 견적서 요청 · 결제링크 · 사전답사처럼 전산 예약과 상관없는 칸은 보지 않음
-const ERP_SKIP = /^(task|tmemo|tadd|tfile|tsub|tnote|tdue|tttl|twho|ttime):|^(note|taskOrder|readDone|erp|erpList|tbd|tbdLate|tbdDate|stage|owner|wantQuote|wantStmt|linkSent|paidAt|tour|payContact|taxDate|etcDiscWhy|inotes|cancelWhy|cancelRemind)$/;
+const ERP_SKIP = /^(task|tmemo|tadd|tfile|tsub|tnote|tdue|tttl|twho|ttime):|^(note|taskOrder|readDone|erp|erpList|tbd|tbdLate|tbdDate|stage|owner|wantQuote|wantStmt|wantApply|wantGdoc|linkSent|paidAt|tour|payContact|taxDate|etcDiscWhy|inotes|cancelWhy|cancelRemind)$/;
 const contentSnap = s => Object.fromEntries(Object.entries(s||{}).filter(([k,v])=>!ERP_SKIP.test(k) && !isCKey(k) && String(v??'').trim()!=='').map(([k,v])=>[k, String(v).trim()]));
 const erpSnap = () => ({v:5, s:contentSnap(snap())});
 // 예전 기준(v:3 · v:4)은 수정 기록으로 되살림: 전산에 올린 때(T) 뒤의 기록을 거꾸로 되돌린 내용
@@ -3318,7 +3326,7 @@ function addXsub(tid){
   inp.blur(); renderTasks(); renderSide(); autoSave();
   document.querySelector(`#taskList [data-xadd="${CSS.escape(tid)}"]`)?.focus();   // 이어서 또 적을 수 있게
 }
-const consultTask = t => t.id==='tour' || t.id==='clergy' || t.id==='memocheck' || t.id==='remind' || t.custom;   // 예약상담에서 보이는 과업: 사전답사 전산 예약 + 예약 메모 확인(2026-11-26 · 예약상담 · 예약취소에서도 뜸) + 직접 추가한 과업
+const consultTask = t => t.id==='gasend' || t.id==='gdsend' || t.id==='tour' || t.id==='clergy' || t.id==='memocheck' || t.id==='remind' || t.custom;   // 예약상담에서 보이는 과업: 사전답사 전산 예약 + 예약 메모 확인(2026-11-26 · 예약상담 · 예약취소에서도 뜸) + 직접 추가한 과업
 // 과업 담당 고르기 (2026-11-30 · 운영팀 요청 「추후과업에서 담당자를 드롭다운으로 · 자동으로 지정되던 것은 그대로 · 바꿀 수 있게」): 맨 위 「영업 담당 (기본)」 = t.who 없음 → 영업 담당이 함
 //  다른 멤버를 고르면 t.who · t.whoSet → 그 사람의 나의 할일 · 첫 화면에 (js/group/14-task-sim.js taskForMe). 담당자 준비 과업(prep:)은 저절로 그 담당 — 바꾸면(whoSet) 다시 덮어쓰지 않음 (위 syncTasks)
 //  2026-11-30 여러 명: 체크 목록(js/common.js SY.whoBtn)으로 한 명 이상 · t.who(첫 사람) + t.whos(모두) · 고른 사람 모두의 나의 할일에 · 누구든 체크하면 끝남
@@ -3371,9 +3379,10 @@ function renderTasks(){
       <div class="task-h">${t.done?'':`${SY.dragHandle()}`}<span class="task-c"><input type="checkbox" data-tk="${esc(t.id)}"${t.done?' checked':''} title="체크하면 완료"><input class="ttl" data-tttl="${esc(t.id)}" value="${esc(t.title)}" data-ime="ko" spellcheck="false" autocomplete="off" title="눌러서 제목 고치기 (Enter로 확정)"></span>${t.done && subsDone?`<button type="button" class="texp" data-texp="${esc(t.id)}">${fold?'자세히 ▾':'접기 ▴'}</button>`:''}<span class="tctl">${tWhoSel(t)}
         <label class="tdue" title="마감일 · 바꿀 수 있음">${late?'기한 지남 ':due==='9999-12-31'?'마감 없음 ':'마감 '}${dboxHTML(t.done ? `data-tdue="${esc(t.id)}"` : SY.timeAttrs(t.time, `data-tdue="${esc(t.id)}" data-nodue data-ttime="${esc(t.id)}"`), due==="9999-12-31" ? "" : due)}</label>${!t.done && due!=="9999-12-31" ? SY.timeBtn(t.time, `data-ttime="${esc(t.id)}"`) : ""}<button type="button" class="tsave" data-tsave="${esc(t.id)}" title="이 과업의 고친 내용(체크 · 제목 · 마감일 · 메모 · 세부 과제)을 지금 저장">저장</button><button type="button" class="del" data-tdel="${esc(t.id)}" title="이 과업 삭제 (확인 뒤)" aria-label="과업 삭제">×</button></span></div>
       ${typeof tcfgDescHTML==='function' ? tcfgDescHTML(t) : (t.id==='pplchk' && pplChanges(t).length ? `<div class="tk-chg tchg-line">바뀐 내용: ${pplChanges(t).map(esc).join(' · ')}</div>` : '')}${t.id==='memocheck'?memoTaskList():''}${subsHTML(t)}${docBtn}${files}
-      ${txt?`<textarea class="tnote${t.noteEdit?' edited':''}" id="tpre_${esc(t.id)}" data-tnote="${esc(t.id)}" spellcheck="false" title="자동으로 만든 문구 · 직접 고칠 수 있음">${esc(txt)}</textarea><div class="tbtn">${t.id==='mabang' && innerWidth>=700 && !matchMedia('(pointer:coarse)').matches ? `<button type="button" class="btn" data-mbimg="1" title="오늘부터 앞으로 있는 몽몽마방 예약을 모두 표 이미지로 복사합니다 (이 예약은 다른 색) · 메신저에 Ctrl+V 로 붙여넣기">예약 목록 이미지 복사</button>` : ''}${t.id==='coupon' && innerWidth>=700 && !matchMedia('(pointer:coarse)').matches ? `<button type="button" class="btn" data-cpimg="1" title="오늘부터 앞으로 있는 음료쿠폰 예약을 모두 표 이미지로 복사합니다 (이 예약은 다른 색) · 메신저에 Ctrl+V 로 붙여넣기">예약 목록 이미지 복사</button>` : ''}<button type="button" class="btn" data-tcopy="${esc(t.id)}">${t.id.startsWith('erp')||t.id==='tour'?'비고 문구 복사':'문구 복사'}</button>${t.id==='tax' && typeof bankBtnsHTML==='function' ? bankBtnsHTML() : ''}${t.noteEdit?`<button type="button" class="btn" data-tregen="${esc(t.id)}" title="고친 내용을 버리고 예약 내용으로 다시 만들기">다시 만들기</button><span class="hint" style="margin:0">직접 고친 문구</span>`:''}<span id="tchg_${esc(t.id)}">${changeTag(t)}</span></div>`:''}
+      ${txt?`<textarea class="tnote${t.noteEdit?' edited':''}" id="tpre_${esc(t.id)}" data-tnote="${esc(t.id)}" spellcheck="false" title="자동으로 만든 문구 · 직접 고칠 수 있음">${esc(txt)}</textarea><div class="tbtn">${t.id==='mabang' && innerWidth>=700 && !matchMedia('(pointer:coarse)').matches ? `<button type="button" class="btn" data-mbimg="1" title="오늘부터 앞으로 있는 몽몽마방 예약을 모두 표 이미지로 복사합니다 (이 예약은 다른 색) · 메신저에 Ctrl+V 로 붙여넣기">예약 목록 이미지 복사</button>` : ''}${t.id==='coupon' && innerWidth>=700 && !matchMedia('(pointer:coarse)').matches ? `<button type="button" class="btn" data-cpimg="1" title="오늘부터 앞으로 있는 음료쿠폰 예약을 모두 표 이미지로 복사합니다 (이 예약은 다른 색) · 메신저에 Ctrl+V 로 붙여넣기">예약 목록 이미지 복사</button>` : ''}<button type="button" class="btn" data-tcopy="${esc(t.id)}">${t.id.startsWith('erp')||t.id==='tour'?'비고 문구 복사':t.id==='gasend'||t.id==='gdsend'?'멘트 복사':'문구 복사'}</button>${t.id==='tax' && typeof bankBtnsHTML==='function' ? bankBtnsHTML() : ''}${t.noteEdit?`<button type="button" class="btn" data-tregen="${esc(t.id)}" title="고친 내용을 버리고 예약 내용으로 다시 만들기">다시 만들기</button><span class="hint" style="margin:0">직접 고친 문구</span>`:''}<span id="tchg_${esc(t.id)}">${changeTag(t)}</span></div>`:''}
       ${/^prep:/.test(t.id) ? "" : `<textarea data-tm="${esc(t.id)}" placeholder="메모">${esc(t.memo||"")}</textarea>`}   <!-- 단체 준비 과업은 메모 칸 없음 (2026-11-24) -->
     </li>`; }).join('');
+  if(typeof gdTaskTok==='function') gdTaskTok();   // 문서 허브 멘트의 링크 열쇠가 아직 없으면 만들어 둠
   if(typeof paintDirty==='function' && window.__autoReady) paintDirty();   // 다시 그린 과업 「저장」에도 노란 점
 }
 const autoSave = () => { if(editingId) save({auto:true}); };   // 과업 체크 · 메모 등은 바로 자동 저장 (수정 기록은 이 세션 줄에 모임)
@@ -3431,6 +3440,7 @@ $('#taskList').addEventListener('click', e=>{
   const sv=e.target.closest('[data-tsave]'); if(sv){ document.activeElement?.blur(); setTimeout(()=>{ if(!editingId && !canSave()){ toast('업체나 방문일을 먼저 입력하세요.'); return; } save(true); },0); return; }   // 과업마다 「저장」: 고치던 칸을 확정하고 바로 저장 (자동 저장도 그대로)
   const c=e.target.dataset.tcopy, d=e.target.dataset.tdel, q=e.target.dataset.tquote;
   if(q){ openQuote(q); return; }
+  if(c && (c==='gasend' || c==='gdsend') && typeof gdTokFirst==='function' && gdTokFirst(()=>e.target.click())) return;   // 문서 허브 멘트: 예약 전용 링크(열쇠)가 아직 없으면 만든 뒤 복사
   if(c){ const t=tasks.find(x=>x.id===c); const txt=taskText(t); copy(txt, '복사했습니다. 붙여넣으세요.'); t.copied=txt; renderTasks(); autoSave(); }
   if(d){ e.preventDefault(); document.activeElement.blur(); const t=tasks.find(x=>x.id===d); if(!t) return;   // 삭제: 확인 팝업 → 직접 추가한 과업은 지우고, 자동 과업은 다시 생기지 않게 숨김(removed · 완료로)
     askDelete(`「${t.title}」 과업을 정말로 삭제할 건가요?`, ()=>{ if(t.custom) tasks=tasks.filter(x=>x.id!==d); else { t.removed=1; t.done=true; t.doneAt=new Date().toISOString(); t.doneBy=actName()||''; } renderTasks(); renderSide(); autoSave(); toast('과업을 삭제했습니다.'); }); }
@@ -4876,7 +4886,7 @@ async function downloadXlsx(){
 }
 // 견적서 · 거래명세서 버튼: 발급했으면 체크 표시
 function paintDocBtns(){
-  [['ckQuote','wantQuote'],['ckStmt','wantStmt']].forEach(([c,wk])=>{ const el=document.getElementById(c); if(el) el.checked=!!rec[wk]; });   // 버튼 앞 체크 = 과업 요청
+  [['ckQuote','wantQuote'],['ckStmt','wantStmt'],['ckGApply','wantApply'],['ckGDoc','wantGdoc']].forEach(([c,wk])=>{ const el=document.getElementById(c); if(el) el.checked=!!rec[wk]; });   // 버튼 앞 체크 = 과업 요청
   paintTourCk();   // 사전답사 체크 = 답사 정보 있음
   [['quoteBtn','quote','견적서','quote'],['stmtBtn','stmt','거래명세서','statement']].forEach(([b,id,name,doc])=>{ const el=document.getElementById(b); if(!el) return;
     const hs=typeof issuedDocs==='function' ? issuedDocs(doc) : [], last=hs.map(h=>h.at).sort().pop();   // 발급 내역에 있으면 ✓ (2026-11-21)
@@ -5573,8 +5583,8 @@ document.addEventListener('click', async e=>{
 //  다른 PC(창)에서 고치는 중(editLockBy)이면 과업도 막음 (같은 예약을 두 곳에서 고치지 않게) · 예약 메모는 막지 않음 (2026-12-09 — 메모는 한 건씩 따로 · 위 noteLockTake)
 const LOCK_EDIT_SEL = 'input, select, textarea, button, label, [contenteditable="true"], [data-idel], [data-tmv], .sy-drag';
 const myLockTask = el => { const li=el.closest && el.closest('#taskList .task'); if(!li) return false; const t=tasks.find(x=>x.id===li.dataset.id); return !!(t && SY.whoList(t).includes(savedOwner())); };
-const lockAllowed = el => !!el.closest('.lock-ok, [data-mbdb], [data-book], #copyTextBtn, #copyReadBtn, #noteRegenBtn, #noteModal, #gdHub, #gdModal, summary, [data-texp], [data-tcopy], #lockPop, #memoSave')
-  || el.closest('#memoBox, #noteList, .memo-att') || (!editLockBy && myLockTask(el));   // #noteList = 예약 메모 기록 (내가 적은 기록에만 고치기 · 지우기 버튼이 있음 · 2026-11-27)
+const lockAllowed = el => !el.closest('#gdHub .doc-ck') && (!!el.closest('.lock-ok, [data-mbdb], [data-book], #copyTextBtn, #copyReadBtn, #noteRegenBtn, #noteModal, #gdHub, #gdModal, summary, [data-texp], [data-tcopy], #lockPop, #memoSave')
+  || el.closest('#memoBox, #noteList, .memo-att') || (!editLockBy && myLockTask(el)));   // 문서 허브의 체크(보내기 과업)는 담당만   // #noteList = 예약 메모 기록 (내가 적은 기록에만 고치기 · 지우기 버튼이 있음 · 2026-11-27)
 const lockBlocked = t => !!(lockOwner || editLockBy) && t && t.closest && !!t.closest('.layout') && !!t.closest(LOCK_EDIT_SEL) && !lockAllowed(t);
 let lockNudgeT=0;
 document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest('#lockTag')) lockPopup(true); });
@@ -6848,7 +6858,7 @@ function gaHTML(f){
 //   ② 안내서: gdoc.html?d=guide&t=열쇠 → 「다 읽었습니다」(gdocRead) · ③ 서약서: gdoc.html?d=pledge&t=열쇠 → 서명(gdocSign)
 //  단계 · 과업: 서버가 단계를 올리고(① 가예약 · ③ 예약확정) 수정 기록에 「고객」으로 남김 → 이 화면의 과업 규칙(09-tasks.js syncAutoTasks)이 gdStateOf 로 「전화 상담 진행」 · 「전산예약하기」를 만듦
 var GD_DOCS = { apply:['단체예약 신청서','미제출','제출됨'], guide:['단체예약 안내서','미열람','열람 완료'], pledge:['단체예약 서약서','미서명','서명 완료'] };
-var gdIdx=null, gdIdxOf=null, gdIdxN=-1, gdKind='', gdSigFor='';   // var: 이 파일보다 앞 조각(과업 계산 · 예약 열기)이 먼저 부를 수 있어
+var gdIdx=null, gdIdxOf=null, gdIdxN=-1, gdKind='', gdSigFor='', GD_TOKS={}, gdTokBusy='';   // GD_TOKS = 방금 만든 열쇠(기록을 다시 받기 전에도 링크를 쓰게)   // var: 이 파일보다 앞 조각(과업 계산 · 예약 열기)이 먼저 부를 수 있어
 //  예약 id → 문서 상태 (기록 사본 cache 에서 한 번에 모음 · 사본이 바뀌면 다시)
 function gdIndex(){
   const c=(typeof cache!=='undefined' && cache) || [];
@@ -6864,10 +6874,10 @@ function gdIndex(){
 function gdStateOf(id){
   if(!id) return null;
   const I=gdIndex(), L=(I.docs.get(id)||[]).slice().sort((a,b)=>String(a.r.saved||'').localeCompare(String(b.r.saved||'')) || String(a.r.id).localeCompare(String(b.r.id))), ap=I.apps.get(id);
-  if(!L.length && !ap) return null;
+  if(!L.length && !ap) return GD_TOKS[id] ? { tok:GD_TOKS[id], apply:'', applyN:0, applyAny:'', guide:'', pledge:'', pledgeName:'' } : null;
   const at = k => L.map(x=>(x.h[k]||{}).at||'').filter(Boolean).sort(), first = k => at(k)[0]||'', last = k => at(k).pop()||'';
   const pl = L.map(x=>x.h.pledge).filter(p=>p && p.at).sort((a,b)=>String(a.at).localeCompare(String(b.at)))[0] || null;
-  return { tok: L.length ? String(L[0].r.id).slice(2) : '', apply:last('apply'), applyN:L.reduce((s,x)=>s+(+((x.h.apply||{}).n)||0), 0), applyAny:last('apply') || (ap ? String(ap.saved||'') : ''),
+  return { tok: L.length ? String(L[0].r.id).slice(2) : (GD_TOKS[id]||''), apply:last('apply'), applyN:L.reduce((s,x)=>s+(+((x.h.apply||{}).n)||0), 0), applyAny:last('apply') || (ap ? String(ap.saved||'') : ''),
     guide:first('guide'), pledge:pl ? pl.at : '', pledgeName:pl ? String(pl.name||'') : '' };
 }
 function gdWhen(s){ const x=new Date(s); return isNaN(x) ? '' : `${SY.dateDisp(SY.ymd(x))} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`; }
@@ -6887,7 +6897,8 @@ function gdPaint(){
 //  고객 링크 열쇠 (없으면 서버가 만듦 · gdocLink)
 async function gdTok(){
   const st=gdStateOf(editingId); if(st && st.tok) return st.tok;
-  const j=await SY.call({action:'gdocLink', gid:editingId});
+  const gid=editingId, j=await SY.call({action:'gdocLink', gid});
+  if(j && j.t) GD_TOKS[gid]=j.t;
   if(typeof pull==='function') pull();
   return j.t;
 }
@@ -6920,10 +6931,47 @@ function gdOpen(k){ if(!editingId || !GD_DOCS[k]) return; gdKind=k; gdSigFor='';
     try{ const t=await gdTok(); if(w) w.location.href=gdUrl(k, t, true); else window.open(gdUrl(k, t, true), '_blank'); }
     catch(_){ if(w) w.close(); toast('문서를 열지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); } });
   SY.help(document.getElementById('gdHelp'), ()=>`<p>문서마다 「고객 링크 복사」로 이 예약 전용 링크를 고객에게 보냅니다. 고객은 로그인 없이 열고, 낸 것은 이 예약에 바로 들어옵니다.</p>
-    <ul><li>단체예약 신청서를 내면 → 가예약 · 과업 「${SY.esc(AUTO_TASKS.gcall||'전화 상담 진행')}」</li><li>안내서는 「다 읽었습니다」를 누르면 열람 완료만 표시 (단계 · 과업은 그대로)</li>
+    <ul><li>체크하면 추후 과업 「${SY.esc(AUTO_TASKS.gasend)}」 · 「${SY.esc(AUTO_TASKS.gdsend)}」 (고객 링크가 든 멘트 복사)</li><li>단체예약 신청서를 내면 → 가예약 · 과업 「${SY.esc(AUTO_TASKS.gcall||'전화 상담 진행')}」</li><li>안내서는 「다 읽었습니다」를 누르면 열람 완료만 표시 (단계 · 과업은 그대로)</li>
     <li>서약서에 서명하면 → 예약확정 · 과업 「${SY.esc(AUTO_TASKS.gerp||'전산예약하기')}」 (안내서를 안 읽었어도)</li><li>단계는 올라가기만 합니다 (예약확정 · 예약취소는 그대로)</li></ul>`);
   SY.live.onRev(()=>setTimeout(gdPaint, 1500));   // 고객이 낸 것이 다른 컴퓨터 · 서버에서 들어오면 (기록을 다시 받은 뒤)
   gdPaint(); }
+// ===== 문서 허브 체크 → 보내기 과업의 멘트 (2026-12-19 저녁 운영팀 「신청서 앞에 체크 하나 · 안내서랑 서약서를 묶어서 체크 하나 · 멘트 복사」) =====
+//  체크 = rec.wantApply · rec.wantGdoc (견적서 · 거래명세서 체크와 같은 방식 · 09-tasks.js syncAutoTasks 「단체예약 신청서 보내기」 gasend · 「단체예약 안내서 · 서약서 보내기」 gdsend)
+//  멘트 틀은 추후과업 메시지 관리 「복사 멘트」에서 고칠 수 있음 (js/taskcfg.js TCFG_DEF_NOTE) · 링크 = 이 예약 전용 링크({신청서링크} · {안내서링크} · {서약서링크})
+const GASEND_MSG = `[사유원] 단체예약 신청서 송부
+안녕하세요, 사유원입니다.
+
+사유원 단체 방문을 계획해 주셔서 진심으로 감사드립니다.
+아래 링크에서 단체예약 신청서를 작성해 주시면, 예약 담당자가 내용을 꼼꼼히 확인한 뒤 전화로 연락드리겠습니다.
+(링크 : {신청서링크})
+
+작성하시다가 궁금하신 점이 생기시면 언제든 편하게 연락 주세요.
+감사합니다.`;
+const GDSEND_MSG = `[사유원] 단체예약 안내서 및 서약서 송부
+안녕하세요, 사유원입니다.
+
+단체예약을 신청해 주셔서 감사합니다.
+단체예약의 최종 등록을 위해 단체예약 안내서와 서약서를 보내드립니다.
+(안내서 링크 : {안내서링크})
+(서약서 링크 : {서약서링크})
+
+안내서를 통해 사유원 방문에 필요한 내용을 미리 살펴봐 주세요. 서약서에 서명해 주신 것이 확인되면 전산에 예약을 등록하고, 카카오톡으로 예약 티켓도 보내드리겠습니다.
+
+확인하시는 중에 궁금한 점이 생기시면 언제든 연락 주세요.
+감사합니다.`;
+//  이 예약의 고객 링크 (열쇠가 아직 없으면 안내 글 — 단체 화면이 열쇠를 만들면 링크로 바뀜)
+function gdLink(k){ const id=typeof editingId==='undefined' ? '' : editingId; if(!id) return '(예약을 저장하면 링크가 만들어집니다)';
+  const st=gdStateOf(id), t=(st && st.tok) || GD_TOKS[id]; return t ? gdUrl(k, t) : '(링크를 만드는 중입니다)'; }
+const gdFillLinks = s => String(s||'').split('{신청서링크}').join(gdLink('apply')).split('{안내서링크}').join(gdLink('guide')).split('{서약서링크}').join(gdLink('pledge'));
+function gdMsg(id){ return gdFillLinks(id==='gasend' ? GASEND_MSG : GDSEND_MSG); }
+//  열어 둔 예약에 안 끝난 보내기 과업이 있는데 열쇠가 없으면 만들어 두고 다시 그림 (renderTasks 끝에서)
+function gdTaskTok(){ const id=typeof editingId==='undefined' ? '' : editingId; if(!id || gdTokBusy===id) return;
+  if(!tasks.some(t=>(t.id==='gasend' || t.id==='gdsend') && !t.done && !t.removed)) return;
+  const st=gdStateOf(id); if((st && st.tok) || GD_TOKS[id]) return;
+  gdTokBusy=id; gdTok().then(()=>{ gdTokBusy=''; if(editingId===id) renderTasks(); }).catch(()=>{ gdTokBusy=''; }); }
+//  「멘트 복사」를 눌렀는데 열쇠가 아직 없으면: 만든 뒤 다시 누름 (true = 기다리는 중)
+function gdTokFirst(again){ const id=typeof editingId==='undefined' ? '' : editingId; if(!id) return false; const st=gdStateOf(id); if((st && st.tok) || GD_TOKS[id]) return false;
+  gdTok().then(()=>{ if(editingId===id){ renderTasks(); again(); } }).catch(()=>toast('고객 링크를 만들지 못했습니다. 잠시 뒤 다시 눌러 주세요.')); return true; }
 // 문서 허브 과업 규칙 (추후과업 메시지 관리 「전화 상담 진행」 · 「전산예약하기」를 열면 보임 · js/taskcfg.js) — 규칙을 바꾸면 이 글도 같이
 const GDOC_RULES = `■ 무엇
   단체예약 화면 2열 「문서 허브」의 세 문서(단체예약 신청서 · 안내서 · 서약서)를 고객이 내면 단계가 올라가고 과업이 생김
@@ -6934,6 +6982,13 @@ const GDOC_RULES = `■ 무엇
   과업 「전화 상담 진행」 — 세부 과업: 예약내용 확인 후 전화 · 단체관람 안내서와 서약서 메일로 송부
   마감 = 신청서가 들어온 날 · 담당 = 영업 담당 (메시지 관리에서 정하면 그 사람)
   다시 내도 과업은 하나 · 예약 칸은 비어 있는 것만 채움 (품목은 예약에 품목이 하나도 없을 때만) · 고객 기타 문의는 예약 메모에 한 줄
+
+■ 문서 허브의 체크 (보내기 과업)
+  단체예약 신청서 앞 체크 → 과업 「단체예약 신청서 보내기」 · 안내서 · 서약서 앞 체크 → 과업 「단체예약 안내서 · 서약서 보내기」 (예약상담에서도 생김)
+  과업에 고객에게 보낼 멘트 · 「멘트 복사」 — 링크는 이 예약 전용 링크 (그 링크로 낸 것은 이 예약에 들어옴) · 멘트 틀은 이 창의 「복사 멘트」에서 고침
+  마감 = 체크한 날 · 체크를 풀면 (손대지 않은) 과업은 빠짐
+  고객이 신청서를 내면 「신청서 보내기」 · 서약서에 서명하면 「안내서 · 서약서 보내기」는 저절로 완료
+  「안내서 · 서약서 보내기」를 끝내면 「전화 상담 진행」의 세부 과업 「단체관람 안내서와 서약서 메일로 송부」도 체크됨
 
 ■ 단체관람 안내서
   고객이 끝까지 읽고 「다 읽었습니다」를 누르면 문서 허브에 「열람 완료」와 일시만 보임 — 단계 · 과업은 바뀌지 않음
