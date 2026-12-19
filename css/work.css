@@ -125,7 +125,7 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
   .wk-panel h2.wk-title{gap:8px}
   .wk-title .right{margin-left:0;width:100%}
   .wk-title .right .btn{flex:1}
-  .wk-title .right #cfgBtn,.wk-title .right #ruleBtn,.wk-title .right #resetBtn{display:none}
+  .wk-title .right #cfgBtn,.wk-title .right #ruleBtn{display:none}
   .wk-title .right .save-st:empty{display:none}
   .wk-nav{flex:1;justify-content:space-between}
   .wk-m{display:flex;flex-direction:column;gap:12px}
