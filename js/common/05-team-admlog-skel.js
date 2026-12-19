@@ -265,6 +265,13 @@ const SY_TASK = (function(){
     if(d.repeat==='none' || !d.repeat){ const due=d.due||d.start||today; if(!done[due] && due<=today) out.push(due); return out; }
     for(let i=7;i>=0;i--){ const x=new Date(today+'T00:00'); x.setDate(x.getDate()-i); const day=ymd(x); if(occurs(d, day) && !done[day]) out.push(day); }
     return out; };
-  return Object.freeze({ occurs, pending });
+  // 그 날짜의 세부 과업 체크 {sid:1} (2026-12-19 운영팀 「마감일이 바뀌면 세부과업 완료도가 다음날로 안 넘어간다」)
+  //  세부 체크는 날짜 열쇠로 저장된다(subDone:{날짜:{sid:1}}) — 반복 업무는 회차마다 새로 시작하지만, 반복 없음 · 마감 없음 업무는 한 번 하는 일이라
+  //  마감일이 바뀌어도(직접 바꿈 · 다시 열어 오늘로 · 마감 없음 → 날짜) 같은 체크여야 함 → 그 날짜 열쇠가 아직 없으면 저장된 열쇠 중 가장 늦은 날짜의 것을 읽음
+  //  (예전 날짜 열쇠는 지우지 않고 그대로 · 이미 날짜가 바뀌어 풀려 보이던 것도 다시 보임)
+  const subsOf = (d, day) => { const sd=(d && d.subDone)||{};
+    if(sd[day] || (d && d.repeat && d.repeat!=='none' && d.repeat!=='later')) return sd[day]||{};
+    const ks=Object.keys(sd).filter(k=>sd[k] && Object.keys(sd[k]).length).sort(); return ks.length ? sd[ks[ks.length-1]] : {}; };
+  return Object.freeze({ occurs, pending, subsOf });
 })();
 

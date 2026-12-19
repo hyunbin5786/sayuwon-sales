@@ -380,6 +380,8 @@ header.top{display:flex; align-items:flex-end; justify-content:space-between; ga
 .suggest{display:flex; align-items:center; justify-content:space-between; gap:10px; margin:6px 0 4px;
   padding:8px 10px; border-radius:var(--r-6); background:var(--pine-soft); font-size:var(--fs-12-5)}
 #editarea{margin-top:16px}
+#undo-rows{margin:-6px -6px -6px auto}   /* 내부용 품목 「되돌리기」 (2026-12-19): 제목 줄 오른쪽 끝 · 줄 높이는 그대로 */
+#undo-rows:disabled{opacity:.35; cursor:default; background:none; color:var(--muted)}   /* 고친 것이 없으면 흐리게 */
 #editarea + .panel, #toggle-edit + #editarea[hidden] + .panel{margin-top:16px}
 .seg{display:flex; border:1px solid var(--yellow-79); border-radius:var(--r-7); overflow:hidden}
 .moderow{display:flex; gap:8px}

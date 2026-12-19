@@ -245,7 +245,7 @@ document.addEventListener('change', async e=>{
   const v=e.target.dataset?.etcdone || e.target.dataset?.etcundo, sv=e.target.dataset?.etcsub; if(!v && !sv) return;
   const me=savedOwner()||'', now=new Date().toISOString();
   if(sv){ const [id,day,sid]=sv.split('|'), o=etcMine().find(x=>x.r.id===id); if(!o) return; const d=o.d;
-    const sd={...(d.subDone||{})}, m={...(sd[day]||{})}; if(e.target.checked) m[sid]=1; else delete m[sid]; sd[day]=m;
+    const sd={...(d.subDone||{})}, m={...SY_TASK.subsOf(d, day)}; if(e.target.checked) m[sid]=1; else delete m[sid]; sd[day]=m;   // subsOf: 반복 없음 · 마감 없음은 마감일이 바뀐 뒤에도 예전 체크에서 이어서 (2026-12-19)
     const done={...(d.done||{})}, all=(d.subs||[]).length && (d.subs||[]).every(s=>m[s.id]);
     if(all && !done[day]) done[day]={at:now, by:me, auto:1}; if(!all && done[day] && done[day].auto) delete done[day];
     await etcPut(o.r, {...d, subDone:sd, done, ...(all && d.repeat==='later' ? {repeat:'none', due:day} : {})},`${day} 세부 과업 ${e.target.checked?'체크':'해제'}`); if(all) toast(`「${d.title}」 세부 과업을 모두 끝내 그날 완료로 표시했습니다.`); return; }
