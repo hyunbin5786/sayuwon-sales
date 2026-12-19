@@ -296,7 +296,9 @@
     else if(one) await lvPut(n, one, '');
     const on=Object.values((W.cells||{})[d]||{}).flat().some(x=>x && x.s===n), fut=d>today;
     const want = SUM_ON.includes(st) ? true : st==='휴무' ? false : null;   // 하루 휴가 · 휴일근무 = 근무표 그대로
-    const tm = h => { if(!fut || !(i || o)) return; const E=effOf(n, d); Object.values((h.cells||{})[d]||{}).flat().filter(y=>y && y.s===n).forEach(x=>{ if(i && i!==E.in) x.in=i; if(o && o!==E.out) x.out=o; }); };
+    //  칸에는 근무유형 · 근태 설정 · 기본과 다른 시각만 적음 — 같으면 칸의 시각을 지움 (2026-12-19 · 근무유형을 바꾼 뒤 예전 시각이 칸에 남아 계속 쓰이던 일)
+    const tm = h => { if(!fut || !(i || o)) return; const B=attDef(), P=prefOf(n), T=opsWmTime(WM(), n, teamH), F={in:T.in||P.in||B.in, out:T.out||P.out||B.out};
+      Object.values((h.cells||{})[d]||{}).flat().filter(y=>y && y.s===n).forEach(x=>{ if(i){ if(i!==F.in) x.in=i; else delete x.in; if(mkIn(x)) delete x.m; } if(o){ if(o!==F.out) x.out=o; else delete x.out; } }); };
     if(want===true && !on){ const home=chipHome(n, d); if(!home) return '저장했습니다 · 기본 구분이 없어 1열 근무표에는 넣지 못했습니다(멤버관리 › 근무 기본)';
       await mchange(h=>{ const r=mvApply(h, {day:d, pos:''}, {day:d, pos:home}, n, false); if(r===false) return false; tm(h); return r; }, `${mvWhat({day:d, pos:'', s:n}, {day:d, pos:home}, false)} (근무 집계)`, why, {mv:mvRec({day:d, pos:''}, {day:d, pos:home}, n)}); }
     else if(want===false && on){ const pos=Object.entries((W.cells||{})[d]||{}).find(([, L])=>(L||[]).some(x=>x && x.s===n))[0];
