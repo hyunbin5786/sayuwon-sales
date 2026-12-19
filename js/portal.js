@@ -462,7 +462,7 @@ function dashRecs(items){
       // 다음주 예약 점검 (2026-11-20 · group.js wkcheck 와 같은 기준): 가예약 · 예약확정이고 방문일이 오늘 이후면 예약마다 방문일 전주 목요일 마감 (아직 저장된 과업이 없어도)
       const d0=String(r.date||'').slice(0,10), o0=(r.owner||r.takenBy||'').trim();
       if(booked(r) && d0>=opsToday() && !histTasks(r).some(t=>t.id==='wkcheck')){ const thu=wkPrevThu(d0), w=items.find(x=>x.id==='wk'+wkHash(o0)+thu.replace(/-/g,'')); let dn={}; try{ dn=(JSON.parse((w||{}).history||'{}')||{}).done||{}; }catch(_){}
-        if(!dn[r.id]) ts.push({id:'wkcheck', title:'다음주 예약 점검', due:wkLimit(d0)}); }
+        if(!dn[r.id]) ts.push({id:'wkcheck', title:'다음주 예약 점검', due:wkLimit(d0), who:[]}); }   // who:[] = 영업 담당 줄로 (2026-12-19 · 없으면 아래 t.who.length 에서 멈춰 대시보드 받기가 통째로 실패 → 멤버 이름이 안 와 고객 요청 사안 담당이 고를 수 없는 모양으로 남았음)
       { const own=SY.taskOwn(r), by={}; ts.forEach(t=>{ (t.who.length ? t.who : [own]).forEach(w=>{ (by[w] ||= []).push(t); }); }); Object.entries(by).forEach(([o, L])=>recs.push({kind:'단체', rid:r.id, owner:o, name:r.org||r.contact||r.phone||'(업체 미정)', q:[r.org,r.contact,r.phone].join(' '), tasks:L, href:'group.html?open='+encodeURIComponent(r.id)})); }   // 담당자 준비 과업은 그 담당자 줄로 (2026-11-24)
     } else if(ct==='개인고객'){
       const ts=histTasks(r).filter(t=>!t.done).map(t=>({id:t.id, title:t.title, due:dueOf(t,r), who:SY.whoList(t)}));
