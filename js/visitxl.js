@@ -50,10 +50,10 @@ window.VisitXL = (function(){
   function ask(list){
     return new Promise(done=>{
       const esc=SY.esc, ans=list.map(x=>x.on===true ? true : x.on===false ? false : null);
-      const w=document.createElement('div'); w.className='pmodal vx-ask'+(list.length>1?' vx-many':'');   // 줄이 둘 이상 = 「확인」 왼쪽에 「모두 넣기 · 모두 빼기」 (2026-12-19 운영팀)
+      const w=document.createElement('div'); w.className='pmodal vx-ask vx-many';   // 「확인」 왼쪽에 늘 「모두 넣기 · 모두 빼기」 (2026-12-19 운영팀 · 같은 날 「묻는 줄이 하나여도」)
       w.innerHTML=`<section class="panel" role="dialog" aria-modal="true" aria-labelledby="vxAskT" tabindex="-1"><h2 class="sy-ttl" id="vxAskT"><span>${list.every(x=>x.ad) ? '올데이 패키지로 넣을까요?' : '이 예약, 인원에 넣을까요?'}</span><button type="button" class="sy-help" aria-label="인원에 넣기 설명">?</button></h2><button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>`
         + `<ul class="vx-list">${list.map((x,i)=>`<li><div class="vx-who"><b>${esc(x.name)}</b><em>${+x.n||0}명</em><small>${esc(x.prod)}</small></div><div class="sy-seg" role="group" aria-label="${esc(x.name)} 인원에 넣기"><button type="button" data-i="${i}" data-v="1" aria-pressed="${ans[i]===true}">넣기</button><button type="button" data-i="${i}" data-v="0" aria-pressed="${ans[i]===false}">빼기</button></div></li>`).join('')}</ul>`
-        + `<div class="dm-btns win-top">${list.length>1 ? '<button type="button" class="btn" data-all="1">모두 넣기</button><button type="button" class="btn" data-all="0">모두 빼기</button>' : ''}<button type="button" class="btn primary vx-ok">확인</button></div></section>`;
+        + `<div class="dm-btns win-top"><button type="button" class="btn" data-all="1">모두 넣기</button><button type="button" class="btn" data-all="0">모두 빼기</button><button type="button" class="btn primary vx-ok">확인</button></div></section>`;
       document.body.appendChild(w);
       const box=w.querySelector('.panel');
       SY.help(w.querySelector('.sy-help'), ()=>(list.some(x=>!x.ad) ? '<p>품목관리에서 구분이 관람 · 관람+식사 · 관람+프로그램 · 프로그램(입장 포함)인 상품이 없어 <b>0명</b>으로 셀 예약입니다.</p><ul><li>넣기 = 예약 인원을 그대로 셈</li><li>늘 세려면 품목관리에서 그 상품의 구분을 「프로그램(입장 포함)」으로</li></ul>' : '')

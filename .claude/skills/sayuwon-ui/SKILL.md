@@ -81,7 +81,7 @@ description: 사유원 운영 시스템의 화면 규칙. 화면에 보이는 �
 | 불러오는 동안 · 알림 글 · 저장 상태 · 확인 창 | `SY.skel(kind, n)` · `SY.toast(글)` · `SY.saveSt(글, cls)` · `SY.ask(…)` | `js/common.js` (8절) |
 | 로딩 스피너 (모양을 모를 때 · 남의 쪽 · 기사) | `<span class="sy-spin" role="status" aria-label="불러오는 중"></span>` (스켈레톤 `SY.skel` 은 표 · 목록처럼 모양을 미리 보일 수 있을 때) | `css/menu.css` 「로딩 스피너」 `.sy-spin` (2026-12-17 · 본보기 `js/pressart.js` readArt) |
 | 세그먼트 컨트롤 (둘 ~ 넷 가운데 하나 고르기 · 붙은 단추) | `<div class="sy-seg" role="group" aria-label="무엇"><button type="button" aria-pressed="true">하나</button><button type="button" aria-pressed="false">둘</button></div>` — 고르면 화면 JS 가 `aria-pressed` 만 바꿈 · 높이 = btn sm · 본보기 사유원 기사 판단 창 「읽기 화면 · 원본」 | `css/menu.css` 「세그먼트 컨트롤」 `.sy-seg` (2026-12-17) |
-| 0명이 될 예약 묻기 창 (방문자내역 엑셀 · 줄마다 넣기 / 빼기 · 줄이 둘 이상이면 「확인」 왼쪽에 「모두 넣기 · 모두 빼기」 저절로) | `const ans = await VisitXL.ask([{name, prod, n, on}])` → 줄마다 true · false · null(안 고름) · × · Esc 면 null — 답을 어디에 두는지는 화면이 정함 · 본보기 다음날 준비 `openAsk` · 예약 현황 공유 `openAsk` | `js/visitxl.js` `VisitXL.ask` · `css/prep.css` `.vx-ask` (2026-12-17) |
+| 0명이 될 예약 묻기 창 (방문자내역 엑셀 · 줄마다 넣기 / 빼기 · 줄이 하나여도 「확인」 왼쪽에 「모두 넣기 · 모두 빼기」 저절로) | `const ans = await VisitXL.ask([{name, prod, n, on}])` → 줄마다 true · false · null(안 고름) · × · Esc 면 null — 답을 어디에 두는지는 화면이 정함 · 본보기 다음날 준비 `openAsk` · 예약 현황 공유 `openAsk` | `js/visitxl.js` `VisitXL.ask` · `css/prep.css` `.vx-ask` (2026-12-17) |
 | 기록 목록 · 바뀜 알림 | `SY.list` · `SY.listCached` · `SY.live` | `js/common.js` |
 | 작은 도구 | `SY.esc` · `SY.copy` · `SY.digits` · `SY.won` · `SY.key` · `SY.newId` · `SY.readJSON` / `SY.writeJSON` · 로그인 `SY.user()` | `js/common.js` |
 | 과업 → 등록된 곳으로 | 과업에 `d.link={href, src}` · 읽기 `opsTaskLink(d)` · 이름 `OPS_CM_SRC` · 나의 할일 한 줄 모양 `js/mytask.js` | `js/opslib.js` (헌법 여덟) |
