@@ -709,15 +709,21 @@ const SY_ADMLOG = (function(){
     document.body.appendChild(d); document.documentElement.style.overflow='hidden';
     const g=id=>d.querySelector('#'+id), err=g('syAdmErr'); d.addEventListener('input', ()=>{ err.textContent=''; });
     g('syAdmOut').onclick=()=>{ ['sy_user','sayuwon_owner','sy_sender','sy_dash_cache','sy_mv_cache'].forEach(k=>{ try{ localStorage.removeItem(k); }catch(_){} }); location.href=(/\/document\//.test(location.pathname) ? '../' : './'); };
-    //  Enter = 「확인」 · 사유 칸의 줄바꿈은 Shift+Enter (2026-12-19 운영팀) — 한글 조합 중 Enter 는 확인으로 치지 않음(조합만 끝남 · 브라우저가 그 Enter 로 보내는 제출도 막음) · 두 번 눌러도 한 번만
-    const form=d.querySelector('form'); let imeAt=0, busy=false;
-    form.addEventListener('keydown', e=>{ if(e.key!=='Enter') return;
-      if(e.isComposing || e.keyCode===229){ imeAt=Date.now(); return; }
-      if(e.target.tagName==='BUTTON') return;
-      if(e.shiftKey && e.target.tagName==='TEXTAREA') return;
-      e.preventDefault(); if(!e.repeat) form.requestSubmit(); });
+    //  Enter (2026-12-19 운영팀 「사유에서 enter 한 번이면 바로 확인 · 성명 · 전화번호에서는 다음 입력란으로」): 이름 → 연락처 → 사유 칸으로 옮겨 감 · 사유 칸에서는 「확인」 · 사유 칸 줄바꿈은 Shift+Enter
+    //   한글을 치는 중(조합 중)의 Enter 도 한 번이면 됨 — 조합이 끝난 뒤(compositionend · 마지막 글자까지 들어간 값으로) 같은 일을 함 · 그 Enter 로 브라우저가 더하는 줄바꿈 · 보내는 제출은 받지 않음 · 두 번 눌러도 한 번만 저장
+    const form=d.querySelector('form'); let imeAt=0, lbUntil=0, pend=null, mine=false, busy=false;
+    const NEXT={syAdmName:'syAdmPhone', syAdmPhone:'syAdmWhy'};
+    const act = t => { if(!t || !t.isConnected) return; const n=NEXT[t.id]; if(n){ const x=g(n); x.focus(); try{ const L=x.value.length; x.setSelectionRange(L, L); }catch(_){} return; }
+      if(t.id==='syAdmWhy'){ mine=true; try{ form.requestSubmit(); } finally{ mine=false; } } };
+    form.addEventListener('keydown', e=>{ if(e.key!=='Enter') return; const t=e.target;
+      if(t.tagName==='BUTTON') return;
+      if(e.shiftKey && t.tagName==='TEXTAREA') return;
+      if(e.isComposing){ imeAt=Date.now(); pend=t; return; }   // 조합을 끝내는 Enter — 막지 않고(입력기가 글자를 마무리) compositionend 에서 함
+      e.preventDefault(); if(!e.repeat) act(t); });   // 조합이 먼저 끝나고 오는 Enter(keyCode 229 · 사파리)도 여기서
+    form.addEventListener('compositionend', ()=>{ if(!pend) return; const t=pend; pend=null; lbUntil=Date.now()+150; setTimeout(()=>act(t), 0); });
+    form.addEventListener('beforeinput', e=>{ if(Date.now()<lbUntil && /^insert(LineBreak|Paragraph)$/.test(e.inputType)) e.preventDefault(); });
     form.addEventListener('submit', async e=>{ e.preventDefault();
-      if(busy || Date.now()-imeAt<300) return;
+      if(busy || (!mine && Date.now()-imeAt<300)) return;   // 조합 중 Enter 로 브라우저가 보낸 제출은 받지 않음(그 일은 act 가 함)
       busy=true; try{ await send(); } finally{ busy=false; } });
     const send = async () => {
       const name=g('syAdmName').value.trim(), pv=g('syAdmPhone').value.trim(), phone=SY.telBlank(pv) ? '' : SY.fmtPhone(pv), why=g('syAdmWhy').value.trim();   // 사유는 글로 꼭 적음 (2026-12-11 운영팀 「드롭다운을 없애고 바로 텍스트 박스에 사유를 · 필수」 — 같은 날 넣었던 사유 고르기는 뺌)
