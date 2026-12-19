@@ -183,7 +183,7 @@ function renderDash(){ if(!dashData) return; paintRange();
   //  공통 업무에서 빼 이 칸에 · 모양 · 체크 · 담당 배정은 공통 업무 줄(cmLi) 그대로 · 견적서 담당이 정해져 담당의 개인 업무로 간 견적 요청도 처리 전이면 여기 그대로(담당 = 견적서 담당 · 바꿀 수 없음)
   //  예전 「개인 업무」 칸(멤버 고르기로 나열)은 「공통 업무」 제목 옆 「개인업무」 단추(팀장 · 관리자만 · js/portal/06-team-work.js)로 옮김
   //  2026-12-18 운영팀 「모든 사안에 담당 지정 · 담당이 있어도 고객 요청 사안에 계속」: 담당을 정해(그 사람의 개인 업무로 가도) 이 칸에 남음 — 담당 칸 = 그 개인 업무의 담당(pwReqTask)
-  //   빠지는 때: 이 칸의 체크로 완료 · 맡은 사람이 그 할일을 체크해 끝냄 — 원래 일이 끝나도(견적 처리 · 분실물 반환 · 취소 처리) 체크할 때까지 남음(ended · REQ_KEEP_FROM · 2026-12-18)
+  //   빠지는 때: 이 칸의 체크로 완료 · 맡은 사람이 그 할일을 체크해 끝냄 — 원래 일이 끝나도(견적 처리) 체크할 때까지 남음(ended · REQ_KEEP_FROM · 2026-12-18) — 분실물 반환 · 예약 취소 요청 처리 완료(2026-12-19)는 바로 빠짐
   const cmKill = r => (r.cmKeys||[]).every(k=>{ const v=(cmData().done[r.cm]||{})[k]; return v && !v.to; });   // 체크로 없앤 것(배정 표시 to 가 없는 것)
   const reqs = [...alertsAll.filter(r=>PW_REQ_CM.includes(r.cm) && !cmKill(r)),
       ...all.filter(r=>r.src==='quote' && r.owner && cmOn('quote')).map(r=>({...r, cm:'quote', qown:1})).filter(r=>!cmKill(r))]
