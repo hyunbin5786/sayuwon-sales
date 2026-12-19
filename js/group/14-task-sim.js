@@ -279,7 +279,7 @@ function renderMy(){ paintMySet();
 }
 //  그 사람의 과업 한눈에 (2026-12-19 · 관리자 · 팀장이 첫 화면 「개인업무」 창에서 봄): 과업 줄은 나의 할일과 같은 것(js/mytask.js tkHTML · 같은 저장)
 //   왼쪽 = 지남(빨강) · 오늘(노랑) / 오른쪽 = 앞으로 · 마감 없음 · 오늘 완료 — 끌어서 순서 바꾸기는 그 사람 것이라 없음
-let myAsCat='';   // 고른 구분 ('' = 전체 · 2026-12-19 운영팀 「2열 위에 구분만 보게」)
+let myAsCat='', myAsAddOpen=false;   // 고른 구분 ('' = 전체 · 2026-12-19 운영팀 「2열 위에 구분만 보게」)
 const myAsCatOf = T => T.kind==='g' ? CAT_G : T.kind==='p' ? CAT_P : (T.d && etcCatOf(T.d)) || CAT_N;
 function myAsPaint(open, today){
   const A=[]; open.forEach(o=>o.left.forEach(t=>A.push(tkFromG(o.r, t))));
@@ -290,14 +290,23 @@ function myAsPaint(open, today){
   const inCat = T => !myAsCat || myAsCatOf(T)===myAsCat, L=A.filter(inCat);
   const srt = a => a.sort(tkOrder), late=srt(L.filter(T=>T.due && T.due<today)), now=srt(L.filter(T=>T.due===today)), next=srt(L.filter(T=>!T.due || T.due>today)), later=srt(AL.filter(inCat));
   const nOf = c => [...A, ...AL].filter(T=>!c || myAsCatOf(T)===c).length;
-  const seg = `<div class="mya-bar"><span class="seg my-tabs mya-seg" role="group" aria-label="구분">${['', ...cats].map(c=>`<button type="button" data-myascat="${esc(c)}" class="${c===myAsCat?'on':''}" aria-pressed="${c===myAsCat}">${esc(c ? catLabel(c) : '전체')}<span class="mya-sn">${nOf(c)}</span></button>`).join('')}</span></div>`;
+  const seg = `<div class="mya-bar"><span class="seg my-tabs mya-seg" role="group" aria-label="구분">${['', ...cats].map(c=>`<button type="button" data-myascat="${esc(c)}" class="${c===myAsCat?'on':''}" aria-pressed="${c===myAsCat}">${esc(c ? catLabel(c) : '전체')}<span class="mya-sn">${nOf(c)}</span></button>`).join('')}</span>`
+    + `<select class="sy-sel mya-catsel" data-myascatsel aria-label="구분">${['', ...cats].map(c=>`<option value="${esc(c)}"${c===myAsCat?' selected':''}>${esc(c ? catLabel(c) : '전체')} ${nOf(c)}</option>`).join('')}</select>`   // 휴대폰: 탭 대신 고르기 칸 (2026-12-19)
+    + `<button type="button" class="btn mya-addtg${myAsAddOpen?' on':''}" aria-expanded="${myAsAddOpen}">＋ 업무 넣기</button></div>`;   // 휴대폰: 넣는 칸은 눌러서 펼침
   const sec = (cls, name, list, empty) => `<section class="mya-sec ${cls}"><h3 class="mya-h"><span class="mya-tag">${name}</span><b class="mya-n">${list.length}</b></h3>${list.length ? tkListHTML(list) : empty ? `<p class="hint">${empty}</p>` : ''}</section>`;
+  //  업무 넣기 (2026-12-19 운영팀 「이 업무를 다른 사람에게 할당하는 기능도 여기에」): 나의 할일의 넣는 칸 그대로 + 담당 고르기(처음 = 그 사람 · 여러 명)
+  if(!etcForm.who || etcForm.whoFor!==MY_AS){ etcForm.who=[MY_AS]; etcForm.whoFor=MY_AS; }
+  const whoB = SY.whoBtn({sel:etcForm.who, names:MEMBER_NAMES||[], def:'담당 고르기', ...(tkWhoPool() ? {pool:tkWhoPool(), mine:0} : {}), attrs:'data-etcwho="1" aria-label="담당" title="누구에게 넣을지 (여러 명 가능)"', cls:'sy-sel mya-who'});
+  const add = `<div class="mya-add${myAsAddOpen?' open':''}">${etcAddHTML().replace('<button class="btn etc-go"', whoB+'<button class="btn etc-go"')}</div>`;
   $('#myTitle').textContent='나의 할일 · '+MY_AS; $('#mySum').textContent='';
   const keep=[...document.querySelectorAll('#myBody .my-scroll')].map(x=>x.scrollTop);
-  $('#myBody').innerHTML = `<div class="mya-wrap">${seg}<div class="my-cols two mya"><div class="my-col fx"><div class="my-scroll">${sec('late', '지남', late, '지난 과업이 없습니다.')}${sec('today', '오늘', now, '오늘 마감인 과업이 없습니다.')}</div></div>`
+  $('#myBody').innerHTML = `<div class="mya-wrap">${seg}${add}<div class="my-cols two mya"><div class="my-col fx"><div class="my-scroll">${sec('late', '지남', late, '지난 과업이 없습니다.')}${sec('today', '오늘', now, '오늘 마감인 과업이 없습니다.')}</div></div>`
     + `<div class="my-col fx"><div class="my-scroll">${sec('next', '앞으로', next, '앞으로 할 과업이 없습니다.')}${later.length ? sec('later', '마감 없음', later) : ''}${myAsCat ? '' : doneTodayHTML()}</div></div></div></div>`;
   document.querySelectorAll('#myBody .my-scroll').forEach((x,i)=>{ if(keep[i]) x.scrollTop=keep[i]; });
 }
+document.addEventListener('change', e=>{ if(!e.target.matches?.('[data-myascatsel]')) return; myAsCat=e.target.value; renderMy(); });
+document.addEventListener('click', e=>{ if(!e.target.closest?.('.mya-addtg')) return; myAsAddOpen=!myAsAddOpen; renderMy(); if(myAsAddOpen) document.getElementById('etcAddIn')?.focus(); });
+document.addEventListener('sy-who', e=>{ const ds=(e.detail||{}).ds||{}; if(ds.etcwho==null) return; const L=SY.names(e.detail.list); etcForm.who = L.length ? L : [MY_AS]; renderMy(); });
 document.addEventListener('click', e=>{ const b=e.target.closest?.('[data-myascat]'); if(!b) return; myAsCat=b.dataset.myascat; document.querySelectorAll('#myBody .my-scroll').forEach(x=>x.scrollTop=0); renderMy(); });
 document.addEventListener('change', e=>{ const n=e.target.dataset && e.target.dataset.mycol; if(!n) return; try{ localStorage.setItem('sy_my_col'+n, e.target.value); }catch(_){} renderMy(); });
 // 「오늘 마감」 줄 수와 같은 숫자 (2026-11-27): 단체 과업 + 개인고객 과업 + 직접 넣은 업무(업무마다 한 번 — 반복 업무의 안 한 지난 날은 따로 세지 않음 · myDueList 와 같은 기준)

@@ -229,15 +229,16 @@ document.addEventListener('submit', async e=>{
   const me=savedOwner(); if(!me){ toast('이름이 있어야 추가할 수 있습니다.'); return; }
   const f=etcForm, today=todayYmd();
   if(f.repeat==='weekly' && !f.dows.length){ toast('요일을 하나 이상 골라 주세요.'); return; }
-  const d={title, repeat:f.repeat, owner:me, memo:'', subs:[]}; if(f.cat) d.list=f.cat;   // 구분 (2026-11-19)
+  const whoL = (typeof MY_AS!=='undefined' && MY_AS && myAsOn() && f.who && f.who.length) ? SY.names(f.who) : [me];   // 개인업무 창에서 담당을 골라 넣음 (2026-12-19 · 여러 명)
+  const d={title, repeat:f.repeat, owner:me, memo:'', subs:[]}; SY.setOwners(d, whoL); if(f.cat) d.list=f.cat;   // 구분 (2026-11-19)
   if(f.repeat==='none'){ d.due=f.due||today; if(SY.timeOk(f.time)) d.time=f.time; } else if(f.repeat!=='later') d.start=today;   // 마감 없음(later): 날짜 없이 (2026-11-20) · 단발성 업무는 넣을 때 알림 시각도 (2026-12-02)
   if(f.repeat==='weekly') d.dows=f.dows.slice();
   if(f.repeat==='monthly') d.dom=String(f.dom||new Date().getDate());
-  const now=new Date().toISOString(), item={id:opsId(), callType:'개인업무', saved:now, takenBy:me, owner:me, summary:`${title} · ${opsRepeatLabel(d)}`.slice(0,120),
+  const now=new Date().toISOString(), item={id:opsId(), callType:'개인업무', saved:now, takenBy:d.owner, owner:d.owner, summary:`${title} · ${opsRepeatLabel(d)}`.slice(0,120),
     history:JSON.stringify({kind:'task', d, log:[{at:now, by:actName()||me, what:'추가 (나의 할일)'}]})};
   inp.disabled=true;
-  try{ await store.put(item); if(!cache.some(x=>x.id===item.id)) cache.push(item); etcForm={repeat:'none', dows:[], dom:'', due:'', cat:etcForm.cat||''}; renderMy(); if(typeof paintMyCount==='function') paintMyCount(); $('#etcAddIn')?.focus();
-    toast(`「${title}」 추가했습니다 · ${opsRepeatLabel(d)}${d.due && d.due!==today ? ` · ${mdLabel(d.due)}` : ''} · 세부 과업 · 메모는 이름을 눌러서`); }
+  try{ await store.put(item); if(!cache.some(x=>x.id===item.id)) cache.push(item); etcForm={repeat:'none', dows:[], dom:'', due:'', cat:etcForm.cat||''};   /* 담당은 넣은 뒤 그 사람으로 되돌림 */ renderMy(); if(typeof paintMyCount==='function') paintMyCount(); $('#etcAddIn')?.focus();
+    toast(`「${title}」 ${whoL.join(', ')!==me ? whoL.join(', ')+' 님에게 ' : ''}추가했습니다 · ${opsRepeatLabel(d)}${d.due && d.due!==today ? ` · ${mdLabel(d.due)}` : ''} · 세부 과업 · 메모는 이름을 눌러서`); }
   catch(err){ inp.disabled=false; toast('추가하지 못했습니다: '+(err.code||err.message)); }
 });
 // 체크: 그날 완료 · 완료 취소 · 세부 과업 (모두 체크하면 그날 완료, 하나라도 풀면 자동 완료 해제)

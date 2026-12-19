@@ -56,6 +56,7 @@ function pwPaint(){ const {out, meta, sel}=pwSections();
 let pwFrame=null;
 function pwFrameShow(S, key){ const W=S.win, grid=W.querySelector('.sy-setgrid'); if(!grid) return;
   const k=String(key||''), i=k.indexOf('|'), name = i>=0 ? k.slice(i+1) : '', person = !!name && name!=='*' && !/^t\|/.test(k) && k!=='none';
+  { const nav=W.querySelector('.sy-setnav'), on=nav && nav.querySelector('[data-setgo].on'); if(on && nav.scrollWidth>nav.clientWidth) nav.scrollLeft=Math.max(0, on.offsetLeft-(nav.clientWidth-on.offsetWidth)/2); }   // 휴대폰: 이름표 줄에서 고른 사람이 보이게 (2026-12-19)
   W.classList.toggle('pw-person', person); if(!person) return;
   if(!pwFrame || !grid.contains(pwFrame)){ pwFrame=document.createElement('div'); pwFrame.className='pw-fwrap'; pwFrame.innerHTML='<iframe title="그 사람의 할일" data-notip></iframe>'; grid.appendChild(pwFrame); }
   const fr=pwFrame.querySelector('iframe'); if(fr.dataset.as!==name){ fr.dataset.as=name; fr.title=name+' 님의 할일'; fr.src='group.html?my=1&embed=1&as='+encodeURIComponent(name)+'&t='+Date.now(); } }

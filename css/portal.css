@@ -624,4 +624,12 @@ main:has(> #memberView:not([hidden])){max-width:1760px}
 .pw-gon{font-weight:600}
 .pw-z{color:var(--gray-80)}
 .pw-k{flex:none;font-size:var(--fs-11);padding:0 7px;border-radius:var(--r-pill);background:var(--gray-92);color:var(--muted);white-space:nowrap}
-@media (max-width:700px){ .pw-navtop{padding:0 0 6px;width:100%} .pw-set .pw-person .pw-fwrap{height:75vh;flex:none} }
+@media (max-width:700px){ .pw-navtop{padding:0 0 6px;width:100%}
+  /* 휴대폰 (2026-12-19 다시 짬): 사람 이름표는 한 줄로 옆으로 넘김 · 그 아래 그 사람 과업이 남은 높이를 모두 씀(스크롤은 그 안 하나) */
+  .pw-set .sy-setnav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:8px 12px;gap:6px}
+  .pw-set .sy-setnav::-webkit-scrollbar{display:none}
+  .pw-set .sy-setnav > .pw-navtop{flex:none;width:auto;padding:0;display:flex;align-items:center}
+  .pw-set .pw-navtop .sy-sel{width:auto;max-width:150px}
+  .pw-set .sy-setnav > [data-setgo]{flex:none;width:auto;min-height:36px;padding:4px 10px;gap:6px;white-space:nowrap}
+  .pw-set .pw-person .sy-setgrid{overflow:hidden}
+  .pw-set .pw-person .pw-fwrap{flex:1;min-height:0} }
