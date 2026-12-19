@@ -150,7 +150,7 @@
   const isHolDay = d => !!((window.syIsHoliday && syIsHoliday(d)) || HOL[d.slice(5)] || (((W && W.days)||{})[d]||{}).hol);
   const holOff = (n, d) => isHolDay(d) && !opsWmHolWork(WM(), n);
   function fillCells(rules, staff){ const C={};
-    monthDays(ym).forEach(d=>{ if(closedDay(d)) return; const w=dowOf(d); staff.forEach(n=>{ if(!spanIn(rules[n], d) || holOff(n, d)) return; const p=byOf(rules[n]||{}, id=>rpos.some(q=>q.id===id))[w]; if(!p) return;   // 요일별 구분 (예전 규칙 pos · off 도 byOf 가 읽음) · 근무 기간 밖의 날은 넣지 않음
+    monthDays(ym).forEach(d=>{ if(closedDay(d)) return; const w=dowOf(d); staff.forEach(n=>{ if(!spanIn(rules[n], d) || untilOut(n, d) || holOff(n, d)) return; const p=byOf(rules[n]||{}, id=>rpos.some(q=>q.id===id))[w]; if(!p) return;   // 요일별 구분 (예전 규칙 pos · off 도 byOf 가 읽음) · 근무 기간 밖의 날은 넣지 않음
       C[d]=C[d]||{}; (C[d][p]=C[d][p]||[]).push({s:n}); }); });
     return C; }
   //  「규칙만 저장」 때 근무 기간이 바뀐 사람 · 새로 더한 사람의 칸만 고침 (2026-12-04): 기간에서 빠진 날 = 그 사람을 그날 칸에서 뺌 · 새로 든 날 = 규칙(요일별 구분)대로 넣음 · 나머지 날(그 앞의 칸)은 그대로

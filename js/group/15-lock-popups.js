@@ -569,13 +569,14 @@ document.addEventListener('click', e=>{ if(e.target.id==='consultApplyBtn') setT
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#noteModal').hidden){ e.preventDefault(); close(); } });
 })();
 
-// ===== 사전답사 (예약 내용의 「사전답사」 버튼 · 견적서 앞) =====
-// 팝업: 성명 · 연락처(기본 = 담당자 첫 줄) · 일자 · 인원 · 시간 → rec.tour. 정보가 있으면 추후 과업 「사전답사 전산 예약」(메모 = 답사 정보, 비고 문구 = <단체명> 사전답사/n명 현장 결제 필요)
+// ===== 사전답사 (2026-12-19 부터 문서 허브 맨 뒤 ④ — 예약 내용의 「사전답사」 단추는 없앰 · 이름 단추 = 고객 사전답사 신청 링크 복사 · js/group/21-doc-hub.js) =====
+// 팝업: 성명 · 연락처(기본 = 담당자 첫 줄) · 일자 · 인원 · 시간 → rec.tour. 정보가 있으면 추후 과업 「사전답사 전산에 등록하기」(메모 = 답사 정보, 비고 문구 = <단체명> 사전답사/n명 현장 결제 필요)
+//  여는 곳: 허브 ④ 체크(체크하면 팝업 · 풀면 지움) · 문서 창 「사전답사」의 「답사 정보 고치기」 · 고객이 사전답사 신청서를 내면 서버가 이 칸을 채움(비었을 때만 · gdocVisit)
 function syncTourTask(){   // 답사 정보가 바뀌면 과업 메모도 (메모를 직접 고치지 않았으면)
   const t=tasks.find(x=>x.id==='tour'); if(!t || t.done) return;
   if(!t.memo || t.memo===t.memoTour){ t.memo=tourMemo(rec); t.memoTour=t.memo; }
 }
-function paintTourCk(){ const c=$('#ckTour'); if(c) c.checked=!!String(rec.tour||'').trim(); const b=$('#tourBtn'); if(b) b.classList.toggle('on', !!String(rec.tour||'').trim()); }
+function paintTourCk(){ const c=$('#ckTour'); if(c) c.checked=!!String(rec.tour||'').trim(); if(typeof gdKind!=='undefined' && gdKind==='visit' && typeof gdFill==='function' && !$('#gdModal').hidden) gdFill('visit'); }
 async function openTour(){
   await freshRec();   // 최신 내용(단체명 · 담당자 · 연락처)으로 (2026-11-19)
   const o=tourWithDefaults(rec, rec.tour);
@@ -588,15 +589,14 @@ async function openTour(){
 }
 const closeTour = () => { $('#tourModal').hidden=true; paintTourCk(); };
 function setTour(v){ rec.tour=v; touched.add('tour'); syncTourTask(); startTimer(); renderSide(); renderTasks(); paintTourCk(); }
-$('#tourBtn').onclick = openTour;
 $('#ckTour').addEventListener('change', e=>{ if(e.target.checked){ e.target.checked=false; openTour(); return; }
-  if(!confirm('사전답사 정보를 지울까요? (손대지 않은 과업 「사전답사 전산 예약」도 빠집니다)')){ e.target.checked=true; return; } setTour(''); toast('사전답사 정보를 지웠습니다.'); });
+  if(!confirm('사전답사 정보를 지울까요? (손대지 않은 과업 「사전답사 전산에 등록하기」도 빠집니다)')){ e.target.checked=true; return; } setTour(''); toast('사전답사 정보를 지웠습니다.'); });
 $('#tourSave').onclick = () => {
   let extra=[]; try{ extra=JSON.parse($('#tourModal').dataset.extra||'[]'); }catch(_){}
   const ppl=$('#tourPeople').value.replace(/\D/g,''), t=fmtTime($('#tourTime').value)||$('#tourTime').value.trim();
   const o={ name:$('#tourName').value.trim(), phone:fmtPhone($('#tourPhone').value.trim())||$('#tourPhone').value.trim(), date:$('#tourDate').value||$('#tourModal').dataset.rawDate||'', people: ppl ? ppl+'명' : '', time:t, extra };
   if(!o.date && !o.people && !o.time && !extra.length){ toast('일자 · 인원 · 시간 중 하나는 넣어 주세요.'); return; }
-  setTour(tourJoin(o)); closeTour(); toast('사전답사 정보를 넣었습니다. 추후 과업 「사전답사 전산 예약」을 확인하세요.');
+  setTour(tourJoin(o)); closeTour(); toast('사전답사 정보를 넣었습니다. 추후 과업 「사전답사 전산에 등록하기」를 확인하세요.');
 };
 $('#tourClear').onclick = () => { if(!confirm('사전답사 정보를 지울까요?')) return; setTour(''); closeTour(); };
 $('#tourClose').onclick = closeTour;

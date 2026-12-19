@@ -109,15 +109,18 @@
     //   저장된 근무표는 고치지 않음(보이는 것만 거름 · 멤버를 다시 넣으면 다시 보임) · 멤버 목록을 못 받았으면(빈 목록) 거르지 않음
     //   멤버관리에서 새로 넣은 사람(근무 기본에 구분이 있고 · 「근무표에 넣지 않음」 · 설정에서 뺀 사람 · 이 달에 × 로 뺀 사람이 아님)은 오늘 · 앞날의 휴무 줄 · 고르기 목록에 보임 → 끌어서 넣으면 그 달 근무자가 됨
   const fut = d => !!d && d>=today;
+  //  멤버관리 유효기간 (2026-12-19 운영팀 「유효기간이 2026-12-31 이면 근무일정표에 1월부터는 안 나와야지」): 팀 설정 teamdb 의 until {이름:'YYYY-MM-DD'} — 그 날 뒤의 날은 근무 칸 · 휴무 줄 · 이웃 달 칸 어디에도 그리지 않음(근무표 자료는 그대로)
+  const untilOut = (n, d) => { const v=String(((teamH && teamH.until)||{})[String(n||'').trim()]||''); return /^\d{4}-\d{2}-\d{2}$/.test(v) && !!d && d>v; };
+  const anyUntil = () => !!(teamH && teamH.until && Object.keys(teamH.until).length);
   const goneAny = () => ((W && W.staff)||[]).some(gone) || Object.values((W && W.cells)||{}).some(C=>Object.values(C||{}).some(L=>(L||[]).some(x=>x && x.s && gone(x.s))));
   const newcomers = () => { if(!W || !memNames.length) return []; const S=new Set(W.staff||[]), out=new Set([...(cfg.out||[]), ...(W.ruleOut||[])]);
     return memNames.filter(n=>!S.has(n) && !out.has(n) && !SY_TEAM.isAdmin(teamH, n) && !memOff(n) && !!opsWmPos(WM(), teamH, n)); };
   const staffOn = d => { const L=((W && W.staff)||[]); return fut(d) ? [...L.filter(n=>!gone(n)), ...newcomers()] : L.filter(n=>!gone(n)); };
-  const cellsOf = d => { const C=(W && W.cells && W.cells[d]) || {}, g=goneAny(); if(!LVA.length && !mineOn() && !anyOff() && !g) return C;
-    const o={}; for(const k in C) o[k]=(C[k]||[]).filter(x=>!(x && x.s && (fullLv(x.s, d) || !myT(x.s)))); return o; };
+  const cellsOf = d => { const C=(W && W.cells && W.cells[d]) || {}, g=goneAny(); if(!LVA.length && !mineOn() && !anyOff() && !g && !anyUntil()) return C;
+    const o={}; for(const k in C) o[k]=(C[k]||[]).filter(x=>!(x && x.s && (fullLv(x.s, d) || !myT(x.s) || untilOut(x.s, d)))); return o; };
   //  근무 기간 (2026-12-04 운영팀 「몇일 이후로는 그 사람을 빼거나 몇일 이후로는 추가」): 그 달 규칙 rules[이름].d1 · d2 = 근무표에 드는 첫날 · 끝날 (비면 처음 · 끝까지) — 기간 밖의 날은 휴무 줄에도 안 보임
   const spanIn = (r, d) => !r || ((!r.d1 || d>=r.d1) && (!r.d2 || d<=r.d2));
-  const spanOn = (n, d) => spanIn(((W && W.rules)||{})[n], d);
+  const spanOn = (n, d) => spanIn(((W && W.rules)||{})[n], d) && !untilOut(n, d);
   const offOf = d => {   // 캘린더 휴관일도 근무자 모두를 휴무 줄에 보임 — 휴관 중 출근하는 사람을 휴무에서 근무 칸으로 옮길 수 있게 (2026-12-05 운영팀)
     const C=cellsOf(d), on=new Set(Object.values(C).flat().map(x=>x && x.s)); return staffOn(d).filter(n=>!on.has(n) && spanOn(n, d) && myT(n)); };
   //  사람이 없는 구분 줄은 그리지 않음 (2026-12-15 운영팀 「특정한 구분에 사람이 없으면 그 행을 근무일정표에 없애줘 · 그 구분에 속해 있지만 근무일정표에는 필요 없는 사람일 수 있으니까」)
@@ -736,9 +739,9 @@
     const roChip = (d, n, off) => { const lv=opsLeaveOn(gL, n, d), E=effOf(n, d, OVo[d.slice(0,7)]);
       return `<span class="wk-chip ro${me && n===me ? ' me' : ''}${off ? ' off' : ''}${lvCls(lv)}${!off && E.day ? ' tmd' : ''}" title="${esc(off ? offTip(n, lv) : tipOf(n, d, E, lv))}">${esc(show(n))}${lv ? `<i class="wk-ct lv">${esc(lv.kind)}</i>` : ''}</span>`; };
     const othCell = (d, p) => { const W2=wOth(d); if(!W2) return ''; const C=(W2.cells && W2.cells[d])||{}, q=(W2.pos||[]).find(x=>x.id===p.id) || (W2.pos||[]).find(x=>x.name===p.name);
-      return q ? [...new Set((C[q.id]||[]).filter(x=>x && x.s && !full(x.s, d) && myT(x.s)).map(x=>x.s))].map(n=>roChip(d, n)).join('') : ''; };
+      return q ? [...new Set((C[q.id]||[]).filter(x=>x && x.s && !full(x.s, d) && myT(x.s) && !untilOut(x.s, d)).map(x=>x.s))].map(n=>roChip(d, n)).join('') : ''; };
     const othOff = d => { const W2=wOth(d); if(!W2) return ''; const C=(W2.cells && W2.cells[d])||{}, on=new Set(Object.values(C).flat().filter(x=>x && x.s && !full(x.s, d)).map(x=>x.s));
-      return (W2.staff||[]).filter(n=>!on.has(n) && spanIn((W2.rules||{})[n], d) && myT(n)).map(n=>roChip(d, n, 1)).join(''); };
+      return (W2.staff||[]).filter(n=>!on.has(n) && spanIn((W2.rules||{})[n], d) && myT(n) && !untilOut(n, d)).map(n=>roChip(d, n, 1)).join(''); };
     const V=posVis(), span=[]; V.forEach((x,i)=>{ span[i] = i && V[i-1].p.name===x.p.name ? 0 : V.slice(i).findIndex((q,k)=>k && q.p.name!==x.p.name); if(span[i]<0) span[i]=V.length-i; });   // 사람이 없는 구분 줄은 빼고 (posVis · 2026-12-15)
     const dnum = d => inM(d) ? `${+d.slice(8)}` : `${+d.slice(5,7)}/${+d.slice(8)}`;
     return `<div class="wk-gw wk-wk"><table class="wk-g"><colgroup><col class="wk-c0">${'<col>'.repeat(7)}</colgroup><thead><tr><th>구분</th>${wk.map(d=>`<th class="${dcls(d)}"><button type="button" class="wk-dl" data-sel="${d}" title="이날 근무자"><i>${DN[dowOf(d)]}</i>${dnum(d)}${dInfo(d).label ? `<span>${esc(dInfo(d).label)}</span>` : ''}</button></th>`).join('')}</tr></thead><tbody>`
@@ -1141,7 +1144,7 @@
   const isHolDay = d => !!((window.syIsHoliday && syIsHoliday(d)) || HOL[d.slice(5)] || (((W && W.days)||{})[d]||{}).hol);
   const holOff = (n, d) => isHolDay(d) && !opsWmHolWork(WM(), n);
   function fillCells(rules, staff){ const C={};
-    monthDays(ym).forEach(d=>{ if(closedDay(d)) return; const w=dowOf(d); staff.forEach(n=>{ if(!spanIn(rules[n], d) || holOff(n, d)) return; const p=byOf(rules[n]||{}, id=>rpos.some(q=>q.id===id))[w]; if(!p) return;   // 요일별 구분 (예전 규칙 pos · off 도 byOf 가 읽음) · 근무 기간 밖의 날은 넣지 않음
+    monthDays(ym).forEach(d=>{ if(closedDay(d)) return; const w=dowOf(d); staff.forEach(n=>{ if(!spanIn(rules[n], d) || untilOut(n, d) || holOff(n, d)) return; const p=byOf(rules[n]||{}, id=>rpos.some(q=>q.id===id))[w]; if(!p) return;   // 요일별 구분 (예전 규칙 pos · off 도 byOf 가 읽음) · 근무 기간 밖의 날은 넣지 않음
       C[d]=C[d]||{}; (C[d][p]=C[d][p]||[]).push({s:n}); }); });
     return C; }
   //  「규칙만 저장」 때 근무 기간이 바뀐 사람 · 새로 더한 사람의 칸만 고침 (2026-12-04): 기간에서 빠진 날 = 그 사람을 그날 칸에서 뺌 · 새로 든 날 = 규칙(요일별 구분)대로 넣음 · 나머지 날(그 앞의 칸)은 그대로
