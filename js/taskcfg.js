@@ -314,7 +314,8 @@ function tcfgEdHTML(T, c, builtin, id){
     : builtin && id==='memocheck' && typeof MEMOCHECK_RULES!=='undefined' ? ['예약 메모 확인 과업 규칙', MEMOCHECK_RULES]
     : builtin && id==='remind' && typeof REMIND_RULES!=='undefined' ? ['취소 리마인드 과업 규칙', REMIND_RULES]
     : builtin && ['gcall','gedit','gerp','gasend','gdsend'].includes(id) && typeof GDOC_RULES!=='undefined' ? ['문서 허브 과업 규칙 (보내기 · 전화 상담 진행 · 전산예약하기)', GDOC_RULES]
-    : builtin && id==='pplchk' && typeof PPLCHK_RULES!=='undefined' ? ['예약내역&전산 확인 과업 규칙', PPLCHK_RULES] : null;
+    : builtin && id==='pplchk' && typeof PPLCHK_RULES!=='undefined' ? ['예약내역&전산 확인 과업 규칙', PPLCHK_RULES]
+    : builtin && id==='tour' && typeof TOUR_RULES!=='undefined' ? ['사전답사 과업 규칙 (문서 허브 · 고객 사전답사 신청서)', TOUR_RULES] : null;   // 2026-12-19
   return `<div class="tcfg-ed">
     <div class="tcfg-card tcfg-top">
       <div class="tcfg-name"><input class="tcfg-in tcfg-title" data-tf="${T}|title" data-ime="ko" value="${esc(c.title||'')}" placeholder="${esc(builtin ? TCFG_BASE_TITLES[id] : '과업 이름')}" aria-label="과업 이름">
@@ -355,7 +356,7 @@ const TCFG_VAR_SHOW = [
   ['바뀐내용','예약에서 바뀐 것 (예약내역&전산 확인 · 전산 예약 수정) — 바뀐 것이 없으면 그 줄은 안 보임','관람 인원 20 → 25 · 입장 10:00 → 11:00'],
   ['메모고친사람','예약 메모를 고치거나 메모를 남긴 사람 (예약 메모 확인)','김수정'],
   ['전산비고','전산 예약 비고에 넣을 글 — 규칙대로 자동 (📋 전산 비고 규칙)','현장 결제 필요 / 10시 입장 / 12시 몽몽마방(사유의 밥상 20명) (김영업)'],
-  ['답사비고','사전답사 전산 예약 비고','중앙교육연수원 사전답사/2명 현장 결제 필요'],
+  ['답사비고','사전답사 전산에 등록하기 비고','중앙교육연수원 사전답사/2명 현장 결제 필요'],
   ['마방보고','몽몽마방 식당에 보고할 글 — 방문일 · 시작 시각 · 단체명 · 인원 · 메뉴 중 넣은 것 + 「있습니다」 (📋 몽몽마방 관련 과업 규칙)','12/5(토) 12:00 중앙교육연수원 10명 사유의 밥상 있습니다'],
   ['쿠폰보고','음료쿠폰 담당자에게 보낼 글 — 방문일 · 단체명 · 쿠폰 종류 · 매수(비고) 중 넣은 것 + 「있습니다」 (📋 음료쿠폰 관련 과업 규칙)','12/5(토) 중앙교육연수원 음료쿠폰(가가빈빈) 40장 있습니다'],
   ['담당자연락처','고객 쪽 담당자(맨 위 한 사람)의 이름(전화번호) — 번호가 없으면 이름만 · 둘 다 없으면 이 말이 든 줄은 안 나옴','김담당(010-0000-0000)'],

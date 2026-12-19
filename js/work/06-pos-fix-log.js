@@ -31,8 +31,16 @@
 
   // ---------- 확정 ----------
   $('#fixBtn').onclick = async () => { if(!W || W.fixed) return;
-    if(!(await ask(`${ymLab(ym)}${tLab()} 근무표를 확정합니다. 확정한 뒤의 변경은 사유를 골라야 합니다.`, '확정'))) return;
-    mchange(h=>{ if(h.fixed) return false; h.fixed={at:new Date().toISOString(), by:me}; }, '확정'); };
+    if(!allTeams().length){   // 팀이 하나도 없으면 예전처럼 표 전체
+      if(!(await ask(`${ymLab(ym)}${tLab()} 근무표를 확정합니다. 확정한 뒤의 변경은 사유를 골라야 합니다.`, '확정'))) return;
+      mchange(h=>{ if(h.fixed) return false; h.fixed={at:new Date().toISOString(), by:me}; }, '확정'); return; }
+    //  2026-12-19 같은 날 운영팀 「확정을 누르면 확정할 팀을 선택 · 기본은 내가 속한 팀 · 거기서 더 선택」: 팀 고르기 창(#fixModal) — 확정 안 된 팀마다 체크 · 내 팀은 처음부터 체크 · 이미 확정된 팀은 체크된 채 흐림
+    const mine=myFixTeams();
+    $('#fixList').innerHTML = allTeams().map(t=>{ const f=fixT(t); return `<label class="wk-ck${f ? ' off' : ''}"${f ? ` title="${esc(`이미 확정 · ${SY.dateDisp(String(f.at||'').slice(0,10))} · ${f.by||''}`)}"` : ''}><input type="checkbox" data-fixt="${esc(t)}"${f || mine.includes(t) ? ' checked' : ''}${f ? ' disabled' : ''}><span>${esc(teamLab(t))}${f ? ' (확정)' : ''}</span></label>`; }).join('');
+    showErr('#fixErr', ''); openM('#fixModal'); };
+  $('#fixOk').onclick = () => { const T=[...document.querySelectorAll('#fixList [data-fixt]:checked:not(:disabled)')].map(x=>x.dataset.fixt); if(!T.length){ showErr('#fixErr', '확정할 팀을 골라 주세요.'); return; }
+    closeM('#fixModal'); const nm=T.map(teamLab).join(' · ');
+    mchange(h=>{ if(h.fixed) return false; const at=new Date().toISOString(), F={...(h.fixedT||{})}, L=T.filter(t=>!F[t]); if(!L.length) return false; L.forEach(t=>{ F[t]={at, by:me}; }); h.fixedT=F; }, `확정 · ${nm}`); };
 
   // ---------- 근태 고침 사유 모아 보기 (2026-12-02 운영팀 「수정을 하면 사유를 입력하잖아 · 관리자가 모아서 다 볼 수 있도록」) ----------
   //  근태 줄 att{YYYYMM}… 의 수정 기록(log) 가운데 고친 것 — js/att.js 가 log 에 fix:{d, name, was:{in,out}, now:{in,out}, why, kind} 로 남김 · 그 전 것은 글(what)만

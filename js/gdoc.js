@@ -47,10 +47,19 @@
     if(b.ul) return list(b.ul, 'ul');
     if(b.ol) return list(b.ol, 'ol');
     if(b.img) return `<figure class="gd-fig"><img src="${esc(b.img)}" alt="${esc(b.alt||'')}"></figure>`;
+    if(b.visit) return visitLink(b);
+    if(b.link && b.test && typeof SY_TEST_SITE!=='undefined' && SY_TEST_SITE) b=Object.assign({}, b, b.test);   // 테스트 사이트 · go-test = 테스트 쪽 주소 · QR (요청서 짧은 링크 · 2026-12-19)
     if(b.link) return `<div class="gd-link"><div><b>${esc(b.label||'')}</b><a href="${esc(b.link)}" target="_blank" rel="noopener">${esc(b.link)}</a></div>${b.qr ? `<img src="${esc(b.qr)}" alt="${esc(b.label||'')} QR 코드">` : ''}</div>`;
     if(b.table) return `<div class="gd-tw"><table class="gd-tbl"><thead><tr>${b.table[0].map(c=>`<th>${txt(c)}</th>`).join('')}</tr></thead><tbody>${b.table.slice(1).map(r=>`<tr>${r.map(c=>`<td>${txt(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
     return '';
   }
+  //  사전답사 신청 링크 + QR (안내서 02 · 2026-12-19 운영팀 「안내서에 사전답사 부분에 사전답사 신청 링크랑 qr코드」 · 워드 「사유원 단체관람 안내서_261217」의 자리 · 모양 그대로)
+  //   링크 = 그 예약의 고객 사전답사 신청서 — 짧은 링크로 연 안내서(/g/열쇠)는 같은 서버의 /v/열쇠 · 사이트 주소 · 직원 보기는 visit.html?t=열쇠
+  //   QR 은 화면 안에서 만듦(js/qr.js · 외부 서비스 없음) · PDF 저장(인쇄)에도 찍힘
+  const visitUrl = () => G0.t ? `${location.origin}/v/${T}` : new URL(`visit.html?t=${T}`, location.href).href;
+  function visitLink(b){ const u=visitUrl(); let qr='';
+    try{ qr = typeof SY_QR!=='undefined' ? SY_QR.svg(u, {label:`${b.label||'사전 답사 신청하기'} QR 코드`, cls:'gd-qr'}) : ''; }catch(_){ qr=''; }
+    return `<div class="gd-link gd-visit"><div><b>${esc(b.label||'')}</b><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a></div>${qr}</div>`; }
   //  서약서 맨 아래 서약일 · 단체명 · 인솔 책임자(서명) — 아직 서명 전(고객 보기)이면 인솔 책임자 칸에서 바로 이름 · 서명을 쓰고 제출 (2026-12-19 운영팀 「인솔책임자 칸을 따로 만들지 말고 저기 위에 바로」)
   //  서명한 뒤 = 이름 + 「(서명)」 글자 위에 겹친 서명 그림(도장처럼 · 인쇄 · PDF 도 같게)
   function signTable(){

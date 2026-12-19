@@ -4,7 +4,7 @@
 //   ① 신청서: apply.html?t=열쇠 → 그 예약에 (서버 gdocApply) · 일반 apply.html 로 처음 낸 신청서도 문서 줄이 같이 생김(grpApplyAdd)
 //   ② 안내서: gdoc.html?d=guide&t=열쇠 → 「다 읽었습니다」(gdocRead) · ③ 서약서: gdoc.html?d=pledge&t=열쇠 → 서명(gdocSign)
 //  단계 · 과업: 서버가 단계를 올리고(① 가예약 · ③ 예약확정) 수정 기록에 「고객」으로 남김 → 이 화면의 과업 규칙(09-tasks.js syncAutoTasks)이 gdStateOf 로 「전화 상담 진행」 · 「전산예약하기」를 만듦
-var GD_DOCS = { apply:['단체예약 신청서','미제출','제출됨'], guide:['단체예약 안내서','미열람','열람 완료'], pledge:['단체예약 서약서','미서명','서명 완료'] };
+var GD_DOCS = { apply:['단체예약 신청서','미제출','제출됨'], guide:['단체예약 안내서','미열람','열람 완료'], pledge:['단체예약 서약서','미서명','서명 완료'], visit:['사전답사','미신청','신청됨'] };   // visit = 고객 사전답사 신청서 (2026-12-19 · visit.html · 서버 gdocVisit · 체크 ckTour = 사전답사 있음 rec.tour)
 var gdIdx=null, gdIdxOf=null, gdIdxN=-1, gdKind='', gdSigFor='', GD_TOKS={}, gdTokBusy='';   // GD_TOKS = 방금 만든 열쇠(기록을 다시 받기 전에도 링크를 쓰게)   // var: 이 파일보다 앞 조각(과업 계산 · 예약 열기)이 먼저 부를 수 있어
 //  예약 id → 문서 상태 (기록 사본 cache 에서 한 번에 모음 · 사본이 바뀌면 다시)
 function gdIndex(){
@@ -21,16 +21,18 @@ function gdIndex(){
 function gdStateOf(id){
   if(!id) return null;
   const I=gdIndex(), L=(I.docs.get(id)||[]).slice().sort((a,b)=>String(a.r.saved||'').localeCompare(String(b.r.saved||'')) || String(a.r.id).localeCompare(String(b.r.id))), ap=I.apps.get(id);
-  if(!L.length && !ap) return GD_TOKS[id] ? { tok:GD_TOKS[id], apply:'', applyN:0, applyAny:'', guide:'', pledge:'', pledgeName:'', edit:'', editText:'' } : null;
+  if(!L.length && !ap) return GD_TOKS[id] ? { tok:GD_TOKS[id], apply:'', applyN:0, applyAny:'', guide:'', pledge:'', pledgeName:'', edit:'', editText:'', visit:'', visitLast:'', visitN:0, visitD:null } : null;
   const at = k => L.map(x=>(x.h[k]||{}).at||'').filter(Boolean).sort(), first = k => at(k)[0]||'', last = k => at(k).pop()||'';
   const pl = L.map(x=>x.h.pledge).filter(p=>p && p.at).sort((a,b)=>String(a.at).localeCompare(String(b.at)))[0] || null;
-  const ed = L.map(x=>x.h.edit).filter(e=>e && e.at).sort((a,b)=>String(a.at).localeCompare(String(b.at))).pop() || null;   // 고객이 신청서를 고쳐 보낸 마지막 (서버 gdApplyEdit · 2026-12-19 · 과업 gedit)
+  const ed = L.map(x=>x.h.edit).filter(e=>e && e.at).sort((a,b)=>String(a.at).localeCompare(String(b.at))).pop() || null;
+  const vs = L.map(x=>x.h.visit).filter(v=>v && v.at).sort((a,b)=>String(a.last||a.at).localeCompare(String(b.last||b.at))).pop() || null;   // 고객 사전답사 신청 (마지막에 낸 것 · 서버 gdocVisit)   // 고객이 신청서를 고쳐 보낸 마지막 (서버 gdApplyEdit · 2026-12-19 · 과업 gedit)
   return { tok: L.length ? String(L[0].r.id).slice(2) : (GD_TOKS[id]||''), apply:last('apply'), applyN:L.reduce((s,x)=>s+(+((x.h.apply||{}).n)||0), 0), applyAny:last('apply') || (ap ? String(ap.saved||'') : ''),
-    guide:first('guide'), pledge:pl ? pl.at : '', pledgeName:pl ? String(pl.name||'') : '', edit:ed ? String(ed.at) : '', editText:ed ? String(ed.text||'') : '' };
+    guide:first('guide'), pledge:pl ? pl.at : '', pledgeName:pl ? String(pl.name||'') : '', edit:ed ? String(ed.at) : '', editText:ed ? String(ed.text||'') : '',
+    visit:vs ? String(vs.at) : '', visitLast:vs ? String(vs.last||vs.at) : '', visitN:vs ? (+vs.n||1) : 0, visitD:vs && vs.d ? vs.d : null };
 }
 function gdWhen(s){ const x=new Date(s); return isNaN(x) ? '' : `${SY.dateDisp(SY.ymd(x))} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`; }
 function gdShort(s){ const x=new Date(s); return isNaN(x) ? '' : `${x.getMonth()+1}/${x.getDate()} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`; }
-function gdAt(st, k){ return !st ? '' : k==='apply' ? st.applyAny : st[k]; }
+function gdAt(st, k){ return !st ? '' : k==='apply' ? st.applyAny : k==='visit' ? st.visitLast : st[k]; }
 //  허브 단추 세 개의 상태 (예약을 열 때 · 새 통화 · 기록을 다시 받을 때)
 function gdPaint(){
   const hub=document.getElementById('gdHub'); if(!hub) return;
@@ -52,14 +54,17 @@ async function gdTok(){
   if(typeof pull==='function') pull();
   return j.t;
 }
-//  고객 링크 = 짧은 링크(서버 주소 /a · /g · /p + 열쇠 · 2026-12-19 저녁) · 직원 보기(↗) · 이 컴퓨터의 시험용 모드는 사이트 주소 그대로
-const gdUrl = (k, t, staff) => staff || SY_MOCK_ON ? new URL(k==='apply' ? `apply.html?t=${t}` : `gdoc.html?d=${k}&t=${t}${staff ? '&v=1' : ''}`, location.href).href
-  : `${GD_GO || new URL(SY.API_URL).origin}/${({apply:'a', guide:'g', pledge:'p'})[k]}/${t}`;
+//  고객 링크 = 짧은 링크(서버 주소 /a · /g · /p · /v + 열쇠 · 2026-12-19 저녁) · 직원 보기(↗) · 이 컴퓨터의 시험용 모드는 사이트 주소 그대로
+//   사전답사 /v 는 링크 서버 v 3 · 큰 서버 api 79 부터 — 둘 다 아직이면 사이트 주소 visit.html?t= (2026-12-19)
+const gdSite = (k, t, staff) => new URL(k==='apply' ? `apply.html?t=${t}` : k==='visit' ? `visit.html?t=${t}` : `gdoc.html?d=${k}&t=${t}${staff ? '&v=1' : ''}`, location.href).href;
+const gdUrl = (k, t, staff) => { if(staff || SY_MOCK_ON) return gdSite(k, t, staff);
+  const api=new URL(SY.API_URL).origin, base = k==='visit' ? (GD_GO && GD_GOV>=4 ? GD_GO : GD_API_V>=79 ? api : '') : (GD_GO || api);
+  return base ? `${base}/${({apply:'a', guide:'g', pledge:'p', visit:'v'})[k]}/${t}` : gdSite(k, t); };
 //  링크 전용 작은 서버(cloudflare/go.js · go · go-test)가 있으면 그 주소로 더 짧게 — 없으면(아직 안 만듦 · 못 닿음) 서버 주소 그대로 (2026-12-19 밤)
-var GD_GO='', GD_GOV=0, GD_API_A=false;   // GD_GOV = 링크 서버 판(2 부터 열쇠 없는 /a) · GD_API_A = 큰 서버가 /a 를 받음(api 76 부터)
+var GD_GO='', GD_GOV=0, GD_API_A=false, GD_API_V=0;   // GD_GOV = 링크 서버 판(2 부터 열쇠 없는 /a · 3 부터 견적 요청 /q · 4 부터 사전답사 /v) · GD_API_A = 큰 서버가 /a 를 받음(api 76 부터) · GD_API_V = 큰 서버 api 번호(79 부터 /v)
 if(!SY_MOCK_ON){ const o=`https://${SY_HOST.name==='sayuwon-api-test' ? 'go-test' : 'go'}.${SY_HOST.sub}.workers.dev`;
   fetch(o+'/').then(r=>r.json()).then(j=>{ if(j && j.ok && j.app==='sayuwon-go'){ GD_GO=o; GD_GOV=+j.v||1; if(typeof gdPaint==='function' && editingId) gdPaint(); } }).catch(()=>{});
-  fetch(new URL(SY.API_URL).origin+'/').then(r=>r.json()).then(j=>{ GD_API_A = !!(j && +j.api>=76); }).catch(()=>{}); }
+  fetch(new URL(SY.API_URL).origin+'/').then(r=>r.json()).then(j=>{ GD_API_A = !!(j && +j.api>=76); GD_API_V = (j && +j.api) || 0; }).catch(()=>{}); }
 //  열쇠 없는 일반 신청서 링크 (단체 첫 화면 「단체예약 신청서 링크」 · 2026-12-19 밤 운영팀 「단체예약에서 만드는 것처럼 sayuwon go 링크로」): 링크 서버(v 2) → 큰 서버(api 76) → 사이트 주소
 function gdApplyUrl(){ if(SY_MOCK_ON) return new URL('apply.html', location.href).href;
   return GD_GO && GD_GOV>=2 ? GD_GO+'/a' : GD_API_A ? new URL(SY.API_URL).origin+'/a' : new URL('apply.html', location.href).href; }
@@ -70,8 +75,9 @@ function gdFill(k){
   document.querySelectorAll('#gdModal [data-gdk]').forEach(b=>{ b.setAttribute('aria-pressed', String(b.dataset.gdk===k)); });
   const s=document.getElementById('gdSt'); s.textContent = at ? `${D[2]} · ${gdWhen(at)}${k==='apply' && st && st.applyN>1 ? ` (${st.applyN}번 냄 · 마지막 것)` : ''}` : D[1]; s.classList.toggle('on', !!at);
   { const u=document.getElementById('gdUrl'), t=(st && st.tok) || GD_TOKS[editingId]; u.textContent = t ? gdUrl(k, t) : ''; }
-  document.getElementById('gdGo').innerHTML = k==='apply' ? '' : SY.openIcon('id="gdOpen"', {label:`${D[0]} 보기 (고객 화면 · 새 창)`});
+  document.getElementById('gdGo').innerHTML = k==='apply' || k==='visit' ? '' : SY.openIcon('id="gdOpen"', {label:`${D[0]} 보기 (고객 화면 · 새 창)`});
   const box=document.getElementById('gdBox');
+  if(k==='visit'){ box.innerHTML=gdVisitHTML(st); return; }
   if(k==='apply'){ const f=typeof gaFind==='function' ? gaFind(editingId) : null; box.innerHTML = f && typeof gaHTML==='function' ? gaHTML(f) : ''; return; }
   if(k==='guide'){ box.innerHTML=''; return; }
   if(!st || !st.pledge){ box.innerHTML=''; gdSigFor=''; return; }
@@ -81,6 +87,12 @@ function gdFill(k){
     b.innerHTML = j.sig ? `<img src="${e(j.sig)}" alt="서명">` : '<p class="ga-none">서명 그림을 불러오지 못했습니다</p>'; })
     .catch(()=>{ const b=box.querySelector('.gd-sig'); if(b && gdSigFor===key) b.innerHTML='<p class="ga-none">서명 그림을 불러오지 못했습니다</p>'; gdSigFor=''; });
 }
+//  문서 창 「사전답사」: 고객이 낸 사전답사 신청(마지막 것) + 지금 예약의 사전답사 정보(rec.tour) · 「답사 정보 고치기」
+function gdVisitHTML(st){ const e=SY.esc, d=st && st.visitD, n=st && st.visitN;
+  const lab=[['date','답사 희망일'],['time','입장 시각'],['people','답사 인원'],['name','신청자'],['phone','연락처'],['memo','요청 사항']];
+  const got = d ? `<dl class="ga-dl">${lab.filter(([k])=>d[k]).map(([k,l])=>`<dt>${l}</dt><dd>${e(k==='date' ? SY.dateDisp(d[k]) : k==='people' ? d[k]+'명' : d[k])}</dd>`).join('')}${n>1 ? `<dt>낸 횟수</dt><dd>${n}번 (마지막 것)</dd>` : ''}</dl>` : '<p class="ga-none">고객이 낸 사전답사 신청이 없습니다</p>';
+  const cur = String((typeof rec!=='undefined' && rec && rec.tour)||'').split(/\s*,\s*/).filter(Boolean);
+  return `${got}<h3 class="gd-sub">예약의 사전답사 정보</h3>${cur.length ? `<ul class="gd-tour">${cur.map(x=>`<li>${e(x)}</li>`).join('')}</ul>` : '<p class="ga-none">없음</p>'}<div class="row-btns"><button type="button" class="btn" id="gdTourEdit">답사 정보 고치기</button></div>`; }
 //  그 문서의 고객 링크 복사 (허브 이름 단추 · 창 「고객 링크 복사」 · 열쇠가 없으면 만든 뒤)
 async function gdCopyLink(k, b){ if(!editingId || !GD_DOCS[k]) return; if(b) b.disabled=true;
   try{ const t=await gdTok(); await SY.copy(gdUrl(k, t)); toast(`${GD_DOCS[k][0]} 링크를 복사했습니다.`); }
@@ -90,7 +102,9 @@ function gdOpen(k){ if(!editingId || !GD_DOCS[k]) return; gdKind=k; gdSigFor='';
   //  이름 단추 = 그 문서의 고객 링크를 바로 복사 (2026-12-19 밤 운영팀 「누르면 바로 예약 링크를」) · 제목 줄 ↗ = 문서 창(낸 신청서 · 서명 보기 · 창 안에서 세 문서를 고름)
   document.getElementById('gdHub').addEventListener('click', ev=>{
     const b=ev.target.closest('[data-gd]'); if(b && !b.disabled){ gdCopyLink(b.dataset.gd, b); return; }
-    if(ev.target.closest('#gdViewBtn') && editingId){ const st=gdStateOf(editingId); gdOpen(['pledge','guide','apply'].find(k=>gdAt(st, k)) || 'apply'); } });
+    if(ev.target.closest('#gdViewBtn') && editingId){ const st=gdStateOf(editingId); gdOpen(['visit','pledge','guide','apply'].find(k=>gdAt(st, k)) || 'apply'); } });
+  //  문서 창 「사전답사」 → 「답사 정보 고치기」 = 예약의 사전답사 정보 팝업 (예전 예약 내용 「사전답사」 단추가 열던 것 · js/group/15-lock-popups.js openTour)
+  m.addEventListener('click', ev=>{ if(!ev.target.closest('#gdTourEdit')) return; close(); if(typeof openTour==='function') openTour(); });
   m.addEventListener('click', ev=>{ const b=ev.target.closest('[data-gdk]'); if(b && b.dataset.gdk!==gdKind){ gdKind=b.dataset.gdk; gdSigFor=''; gdFill(gdKind); } });
   //  신청서가 먼저 (2026-12-19 밤 운영팀 「안내서 · 서약서 체크를 먼저 누르면 경고 · 눌러지지 않게 — 신청서를 받는 것이 가장 우선」): 신청서를 냈거나 신청서 체크가 있어야 안내서 · 서약서 체크가 됨 · 풀기는 늘 됨 · 링크 복사는 막지 않음
   document.getElementById('ckGDoc').addEventListener('click', ev=>{ const c=ev.currentTarget; if(!c.checked) return;   // click 때 checked 는 바뀐 뒤 값
@@ -104,7 +118,7 @@ function gdOpen(k){ if(!editingId || !GD_DOCS[k]) return; gdKind=k; gdSigFor='';
     try{ const t=await gdTok(); if(w) w.location.href=gdUrl(k, t, true); else window.open(gdUrl(k, t, true), '_blank'); }
     catch(_){ if(w) w.close(); toast('문서를 열지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); } });
   SY.help(document.getElementById('gdHelp'), ()=>`<p>문서 이름을 누르면 이 예약 전용 고객 링크가 복사됩니다. 고객은 로그인 없이 열고, 낸 것은 이 예약에 바로 들어옵니다. ↗ 는 고객이 낸 신청서 · 서명을 보는 창입니다.</p>
-    <ul><li>체크하면 추후 과업 「${SY.esc(AUTO_TASKS.gasend)}」 · 「${SY.esc(AUTO_TASKS.gdsend)}」 (고객 링크가 든 멘트 복사)</li><li>안내서 · 서약서 체크는 신청서를 받았거나 신청서 체크가 있을 때만 됩니다</li><li>단체예약 신청서를 내면 → 가예약 · 과업 「${SY.esc(AUTO_TASKS.gcall||'전화 상담 진행')}」</li><li>안내서는 「다 읽었습니다」를 누르면 열람 완료만 표시 (단계 · 과업은 그대로)</li>
+    <ul><li>체크하면 추후 과업 「${SY.esc(AUTO_TASKS.gasend)}」 · 「${SY.esc(AUTO_TASKS.gdsend)}」 (고객 링크가 든 멘트 복사)</li><li>안내서 · 서약서 체크는 신청서를 받았거나 신청서 체크가 있을 때만 됩니다</li><li>사전답사: 이름을 누르면 고객 사전답사 신청 링크 복사 · 체크 = 사전답사 있음(체크하면 답사 정보 창 · 풀면 지움) · 고객이 신청서를 내면 사전답사가 체크되고 과업 「${SY.esc(AUTO_TASKS.tour)}」 (사전답사 정보가 이미 있으면 그대로 두고 예약 메모에)</li><li>단체예약 신청서를 내면 → 가예약 · 과업 「${SY.esc(AUTO_TASKS.gcall||'전화 상담 진행')}」</li><li>안내서는 「다 읽었습니다」를 누르면 열람 완료만 표시 (단계 · 과업은 그대로)</li>
     <li>서약서에 서명하면 → 예약확정 · 과업 「${SY.esc(AUTO_TASKS.gerp||'전산예약하기')}」 (안내서를 안 읽었어도)</li><li>단계는 올라가기만 합니다 (예약확정 · 예약취소는 그대로)</li></ul>`);
   SY.live.onRev(()=>setTimeout(gdPaint, 1500));   // 고객이 낸 것이 다른 컴퓨터 · 서버에서 들어오면 (기록을 다시 받은 뒤)
   gdPaint(); }
@@ -184,6 +198,20 @@ const GDOC_RULES = `■ 무엇
 ■ 단계는 올라가기만
   예약상담 → 가예약 → 예약확정 · 고객이 낸 것으로 단계가 내려가지 않음 · 직원이 단계를 직접 바꾸는 것은 그대로 됨
   단계가 바뀐 것 · 낸 것은 그 예약의 수정 기록에 「고객」으로 남음`;
+// 사전답사 과업 규칙 (추후과업 메시지 관리 「사전답사 전산에 등록하기」를 열면 보임 · js/taskcfg.js · 2026-12-19) — 규칙을 바꾸면 이 글도 같이
+const TOUR_RULES = `■ 무엇
+  예약에 사전답사 정보가 있으면 생김 — 영업 담당이 사전 답사를 사유원 전산에 등록하는 과업
+  예약상담에서도 생김 · 마감 = 그날 · 메모 = 답사 정보(성명 · 연락처 · 일자 · 인원 · 입장시각) · 비고 문구 = 「단체명 사전답사」 (2명 이상이면 「/(인원 − 1)명 현장 결제 필요」 — 1명은 무료)
+
+■ 사전답사 정보가 들어오는 길
+  ① 직원: 단체예약 화면 문서 허브 맨 뒤 「사전답사」 앞 체크 → 답사 정보 창 (문서 창 「사전답사」의 「답사 정보 고치기」로도)
+  ② 고객: 문서 허브 「사전답사」 이름을 눌러 복사한 고객 링크 · 단체관람 안내서의 「사전 답사 신청하기」 링크 · QR 코드로 사전답사 신청서를 냄
+     → 예약의 사전답사 정보가 비어 있으면 그대로 채움 = 사전답사 체크 · 이 과업이 생김 (수정 기록에 「고객」)
+     → 이미 사전답사 정보가 있으면(직원이 넣었거나 고객이 앞서 냄) 그대로 두고 예약 메모에 「[일시 고객 사전답사 신청] 사전답사 칸에는 반영 안 함」 + 낸 내용
+  ③ 단체상담 내역 붙여넣기의 답사 요청 정보
+
+■ 같은 것을 다시 내도 과업은 하나 · 단계는 바뀌지 않음
+  체크를 풀면(사전답사 정보를 지우면) 손대지 않은 과업은 빠짐`;
 // ===== 첫 화면(어느 단체인가요?) 「단체예약 신청서 링크」 (2026-12-19 밤 운영팀 「이 화면에 · 누르면 추후과업에 있는 메모가 링크와 함께 복사」) =====
 //  예약이 아직 없으므로 일반 신청서 주소(apply.html · 열쇠 없이 — 고객이 내면 새 예약이 가예약으로 생김)를 넣은 「단체예약 신청서 보내기」 멘트 (메시지 관리에서 고친 틀 포함)
 { const b=document.getElementById('startApplyMsg');

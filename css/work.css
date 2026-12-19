@@ -70,7 +70,7 @@ main.wk-main{display:block;max-width:none}
 .wk-chip.off{background:none;border-style:dashed;color:var(--muted)}
 .wk-chip.off.me{background:var(--pine-soft);color:var(--pine);border-color:var(--pine)}
 .wk-chip.drag{opacity:.4}
-.wk-chip.pick{outline:2px solid var(--amber);outline-offset:1px}   /* Ctrl 로 고른 이름표 (2026-12-19 · 여러 명 한꺼번에 옮기기) */
+.wk-chip.pick{outline:2px solid var(--pine);outline-offset:1px}   /* Ctrl 로 고른 이름표 (2026-12-19 · 여러 명 한꺼번에 옮기기) */
 .wk-g .wk-chip:hover{border-color:var(--pine)}
 /* 창 */
 .pmodal .panel.wk-win{max-width:560px;outline:none}

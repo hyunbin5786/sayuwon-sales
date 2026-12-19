@@ -695,11 +695,14 @@ html.book-guest #bookBody tr{cursor:default}
 .ga-src{color:var(--muted);font-size:var(--fs-12)}
 .ga-memo{white-space:pre-wrap;font-size:var(--fs-13);margin:0}
 .ga-none{color:var(--muted);font-size:var(--fs-13);margin:0}
+.gd-sub{font:600 var(--fs-13) var(--sans);margin:14px 0 6px;color:var(--gray-30)}   /* 문서 창 「사전답사」: 예약의 사전답사 정보 (2026-12-19) */
+.gd-tour{margin:0 0 10px;padding-left:18px;font-size:var(--fs-13)}
+.gd-tour + .row-btns,.ga-none + .row-btns{margin-top:10px}
 .ga-tw{overflow-x:auto}
 /* 문서 허브 (2026-12-19 · 2열 예약 메모 위 · js/group/21-doc-hub.js) — 세 문서 단추는 같은 모양 · 낸 문서는 옅은 초록 */
 .gd-hub h2{margin-bottom:8px}
 .gd-hub h2 .gd-sp{flex:1}
-.gd-btns{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) minmax(0,1fr);row-gap:6px}   /* 한 줄: ☐ 신청서 · ☐ 안내서 | 서약서 — 세 단추가 같은 너비로 칸을 꽉 채움 (2026-12-19 밤) */
+.gd-btns{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) minmax(0,1fr) auto minmax(0,1fr);row-gap:6px}   /* 한 줄: ☐ 신청서 · ☐ 안내서 | 서약서 · ☐ 사전답사 — 네 단추가 같은 너비로 칸을 꽉 채움 (2026-12-19 밤 · 사전답사는 같은 날 맨 뒤에) */
 .gd-pair,.gd-two{display:contents}
 .gd-pair + .gd-pair .doc-ck{margin-left:6px}
 .gd-btns .doc-ck{height:auto;min-height:30px}
@@ -712,8 +715,8 @@ html.book-guest #bookBody tr{cursor:default}
 .gd-hub .gd-doc.on{background:var(--pine-soft);border-color:var(--pine);color:var(--pine)}   /* 제출 · 열람 · 서명함: 견적서 발급처럼 초록 + 모서리 ✓ */
 .gd-hub .gd-doc.on::after{content:"✓";position:absolute;top:-6px;right:-5px;z-index:1;width:14px;height:14px;border-radius:var(--r-circle);background:var(--pine);color:var(--white);font-size:var(--fs-9);line-height:14px;text-align:center}
 .gd-hub.off .gd-doc{opacity:.55;cursor:not-allowed}
-.gd-seg{margin:0 0 10px;max-width:100%}   /* 문서 창: 세 문서 고르기 (2026-12-19 밤) */
-@media (max-width:700px){ .gd-seg{display:flex;width:100%} .gd-seg > button{flex:1;min-width:0;padding:0 4px} }
+.gd-seg{margin:0 0 10px;max-width:100%}   /* 문서 창: 네 문서 고르기 (2026-12-19 밤 · ④ 사전답사) */
+@media (max-width:700px){ .gd-seg.sy-seg{display:grid;grid-template-columns:1fr 1fr;width:100%;height:auto} .gd-seg.sy-seg > button{min-width:0;min-height:var(--btn-sm-h);padding:0 4px} }   /* 휴대폰: 네 문서(④ 사전답사 · 2026-12-19)를 두 줄로 */
 .gd-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
 .gd-head .gd-sp{flex:1}
 .gd-head .gd-url{font-size:var(--fs-12);color:var(--muted);user-select:all;overflow-wrap:anywhere}   /* 고객 링크 (짧은 링크) */
@@ -721,7 +724,7 @@ html.book-guest #bookBody tr{cursor:default}
 .gd-head .gd-st.on{color:var(--pine);font-weight:600}
 .gd-sig{display:flex;align-items:center;justify-content:center;min-height:120px;padding:10px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--white)}
 .gd-sig img{max-width:100%;max-height:220px}
-@media (max-width:700px){ .gd-btns{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr)} .gd-pair > .gd-doc{grid-column:span 2} .gd-pair + .gd-pair .doc-ck{margin-left:0} }   /* 휴대폰: 신청서 한 줄 · 안내서 | 서약서 한 줄 (폭 꽉) */
+@media (max-width:700px){ .gd-btns{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr)} .gd-pair > .gd-doc{grid-column:span 2} .gd-pair + .gd-pair .doc-ck{margin-left:0} }   /* 휴대폰: 신청서 한 줄 · 안내서 | 서약서 한 줄 · 사전답사 한 줄 (폭 꽉) */
 #noteModal .note-out{width:100%;box-sizing:border-box;min-height:180px;font:var(--fs-13)/1.55 var(--sans);padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-6);resize:vertical;margin:6px 0}
 /* 특별할인 옆 「편집」 (할인을 넣은 줄에만) */
 .it-extra .spwrap{display:inline-flex;gap:4px;align-items:center}
@@ -1799,24 +1802,6 @@ html.book-guest .mbdb-t tr[data-bkrow]:hover td,html.book-guest .mbdb-t tr[data-
 @media (max-width:700px){.modal .conf-box{margin-top:0;max-height:none}.conf-opts{grid-template-columns:1fr}.conf-box > .row-btns .btn{width:100%}}
 /* 단체예약 신청서 관리 (머리줄 「신청서 관리」 · js/group/20-apply-mgr.js · 설정 창 모듈 · 2026-12-18) */
 #gaMgrWin .sy-setwin{--set-w:960px}
-.gam-tbl{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
-.gam-tbl th{text-align:left;font-weight:500;color:var(--muted);font-size:var(--fs-12);padding:0 8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
-.gam-tbl td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
-.gam-tbl tr.off td{color:var(--muted);background:var(--card-2)}
-.gam-ck{width:52px;text-align:center}
-.gam-tbl .gam-gr{width:28px;padding-left:0;padding-right:0;text-align:center}
-.gam-ck input{width:16px;height:16px;margin:0}
-.gam-n{min-width:160px}
-.gam-nm{width:34%}
-.gam-nmi{width:100%;min-width:0;height:var(--btn-sm-h);border:1px solid var(--line);border-radius:var(--r-6);background:var(--white);font:var(--fs-13) var(--sans);color:var(--ink);padding:0 8px}
-.gam-nmi::placeholder{color:var(--muted)}
-.gam-day{display:flex;align-items:center;gap:10px;padding:2px 0}
-.gam-dl{min-width:76px;font-size:var(--fs-12);color:var(--gray-30)}
-.gam-cat{white-space:nowrap}
-@media (max-width:700px){ .gam-n{min-width:0} .gam-ck{width:36px} .gam-day{flex-wrap:wrap;gap:0 8px} .gam-dl{min-width:0} .gam-cat{white-space:normal}
-  /* 휴대폰: 한 줄 = 손잡이 · 체크 · 품목 이름 / 그 아래 고객 이름 칸 · 가격 (2026-12-18) */
-  .gam-tbl thead{display:none} .gam-tbl tr{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;border-bottom:1px solid var(--line)} .gam-tbl td{border-bottom:0;padding:4px 6px;width:auto} .gam-tbl tr > td:nth-child(n+3){grid-column:2}
-  .gam-tbl tbody[data-ord] tr{grid-template-columns:28px 36px minmax(0,1fr)} .gam-tbl tbody[data-ord] tr > td:nth-child(n+3){grid-column:auto} .gam-tbl tbody[data-ord] tr > td:nth-child(n+4){grid-column:3} .gam-nm{width:auto} }
 
 /* 반복 표시 (2026-12-19 · js/mytask.js tkRepTag): 매일 · 매주 · 매달 과업 이름 옆 */
 .tk-repic{flex:none;display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:0 7px 0 5px;border-radius:var(--r-pill);background:var(--pine-soft);color:var(--pine);font-size:var(--fs-11-5);font-weight:600;line-height:20px;white-space:nowrap}

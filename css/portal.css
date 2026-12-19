@@ -293,6 +293,7 @@ html.sy-nomy .dtoday .dtd-adm{display:block}
 /* 공통 업무 담당자 배정 (2026-11-30 · js/portal.js cmWho · js/commonmgr.js cmwAsk): 줄 오른쪽 고르기 칸(개인 업무의 멤버 고르기와 같은 모양) · 마감 창 · 아래 알림 */
 .cmx-who{flex:none;align-self:center;margin:0 6px 0 2px;height:26px;max-width:104px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 4px;font:inherit;font-size:var(--fs-12-5);background:var(--white);color:var(--ink);cursor:pointer}
 .cmw-panel .cal-f b{font-size:var(--fs-14)}
+.ga-panel .cal-f > .sy-sel{flex:1;min-width:0}   /* 단체예약 신청 — 영업 담당 묻기 (2026-12-19 · js/portal/06-team-work.js gaAsk) */
 /* 개인고객 전화 · 개인 업무 줄의 담당자 바꾸기 (2026-11-30 · js/portal.js dWho · js/commonmgr.js dwAsk): 이름 칸 자리에 고르기 칸 · 내 이름이면 초록 */
 .drec.dw{display:flex;align-items:center;border-bottom:1px solid var(--gray-92)}
 .drec.dw > a,.drec.dw > .dnolink{flex:1;min-width:0;border-bottom:0}

@@ -40,31 +40,25 @@
   OPTS.forEach(([id]) => $(id).addEventListener('change', paintNote)); $('q-memo').addEventListener('input', paintNote);
 
   // ---------- 체험비 품목: 견적서 품목 목록에서 단체(시간) · 단체(개별) · 굿즈 ----------
-  let catalog = null, picked = new Set();   // catalog = [{kind:'gtime'|'geach'|'goods', name, price}] · picked = 고른 품목 이름
-  const KIND = { gtime: '단체 프로그램 (시간 단위)', geach: '단체 프로그램 (1인 단위)', goods: '굿즈' };
+  let catalog = null, picked = new Set();   // catalog = [{kind:'gtime'|'geach'|'goods', name(품목 관리 이름 · 직원에게 감), cname(고객에게 보일 이름), price}] · picked = 고른 품목 이름(품목 관리 이름)
+  const KIND = SY_REQX.KIND;   // 목록은 document/js/reqitems.js 한 곳 (견적서 화면 「요청서 관리」와 같이 씀 · 숨긴 품목 · 예전 품목 · 요청서 관리에서 끈 품목은 뺌 · 2026-12-19)
   async function loadCatalog(){
     if(catalog) return catalog;
     const shared = await SY.quote.get().catch(() => null);
-    const B = shared && shared.data && shared.data.base; if(!B || !Array.isArray(B.raw) || !B.raw.length) throw new Error('품목 목록을 찾지 못함');   // 기본 품목은 DB(품목 자료의 base)에만 (2026-12-15) · 못 받으면 「품목을 불러오지 못했습니다」
-    const raw = B.raw, list = name => B[{ GROUP_TIME:'gtime', GROUP_EACH:'geach', GOODS:'goods' }[name]] || [];
-    const ns = s => String(s || '').replace(/\s/g, ''), sets = { gtime: list('GROUP_TIME').map(ns), geach: list('GROUP_EACH').map(ns), goods: list('GOODS').map(ns) };
-    const d = (shared && shared.data) || {}, edits = d.edits || {}, out = [], seen = {};
-    raw.forEach(line => { const [src, price] = line.split('|'); if(seen[ns(src)]) return; seen[ns(src)] = 1; const e = edits[src] || {}; if(e.hidden) return;
-      const kind = (e.kind === 'coupon' ? 'goods' : e.kind === 'program' ? 'geach' : e.kind) || Object.keys(sets).find(k => sets[k].includes(ns(src))) || ''; if(!KIND[kind]) return;
-      out.push({ kind, name: String(e.name || src).replace(/\(수정\)$/, '').trim(), price: e.price != null ? Number(e.price) : (price ? Number(price) : null) }); });
-    (d.added || []).forEach(a => { const ak = a.kind === 'coupon' ? 'goods' : a.kind === 'program' ? 'geach' : a.kind;   /* 프로그램(입장 포함) = 단체 프로그램(1인)처럼 (2026-12-17) */ if(a.hidden || !KIND[ak]) return; out.push({ kind: ak, name: String(a.name || a.src || '').trim(), price: a.price != null ? Number(a.price) : null }); });
-    return (catalog = out.filter(x => x.name));
+    const L = SY_REQX.build(shared && shared.data); if(!L) throw new Error('품목 목록을 찾지 못함');   // 기본 품목은 DB(품목 자료의 base)에만 (2026-12-15) · 못 받으면 「품목을 불러오지 못했습니다」
+    return (catalog = L.filter(x => !x.off));
   }
+  const cnameOf = n => { const x = (catalog || []).find(c => c.name === n); return x ? x.cname : n; };
   function paintExpSum(){
     const el = $('q-exp-sum'); el.hidden = !$(EXP).checked;
-    el.innerHTML = picked.size ? `고른 품목: <b>${[...picked].map(esc).join(' · ')}</b> <button type="button" class="linkbtn" id="q-exp-edit">품목 다시 고르기</button>`
+    el.innerHTML = picked.size ? `고른 품목: <b>${[...picked].map(n => esc(cnameOf(n))).join(' · ')}</b> <button type="button" class="linkbtn" id="q-exp-edit">품목 다시 고르기</button>`
       : `품목을 고르지 않으셔서 <b>「대관」</b>으로 발급해 드립니다. <button type="button" class="linkbtn" id="q-exp-edit">품목 고르기</button>`;
   }
   async function openExp(){
     const modal = $('exp-modal'), body = $('exp-list'); modal.hidden = false; body.innerHTML = '<p class="hint">품목을 불러오는 중…</p>';
     try { const items = await loadCatalog();
       body.innerHTML = Object.keys(KIND).map(k => { const L = items.filter(x => x.kind === k); if(!L.length) return '';
-        return `<div class="exp-group"><div class="exp-kind">${KIND[k]}</div>${L.map(x => `<label class="exp-item"><input type="checkbox" value="${esc(x.name)}"${picked.has(x.name) ? ' checked' : ''}><span class="exp-name">${esc(x.name)}</span><span class="exp-price">${x.price != null ? won(x.price) + '원' : ''}</span></label>`).join('')}</div>`; }).join('')
+        return `<div class="exp-group"><div class="exp-kind">${KIND[k]}</div>${L.map(x => `<label class="exp-item"><input type="checkbox" value="${esc(x.name)}"${picked.has(x.name) ? ' checked' : ''}><span class="exp-name">${esc(x.cname)}</span><span class="exp-price">${x.price != null ? won(x.price) + '원' : ''}</span></label>`).join('')}</div>`; }).join('')
         || '<p class="hint">지금은 품목을 보여 드릴 수 없습니다. 고르지 않으셔도 「대관」으로 발급해 드립니다.</p>';
     } catch(e){ body.innerHTML = '<p class="hint">품목을 불러오지 못했습니다. 고르지 않으셔도 「대관」으로 발급해 드리며, 원하시는 품목은 아래 「기타 요청」에 적어 주셔도 됩니다.</p>'; }
   }

@@ -91,6 +91,15 @@
   //  「내 팀만」 (2026-12-12 운영팀 「팀장님이 자신의 팀원들이 누가 어떻게 오는지 볼 수 있게 · 체크박스」): 켜면 화면(표 · 휴무 줄 · 2열 근무자 · 휴대폰)에 나와 내 팀(여럿이면 모두) 사람만 보임
   //   보이는 것만 거름 — 근무표 자료 · 저장은 그대로 · 이 브라우저에 기억(wk.mineOnly) · 내가 아무 팀에도 없으면 칸을 숨기고 모두 보임
   let mineOnly = SY.readJSON('wk.mineOnly', 0)===1;
+  //  팀마다 확정 (2026-12-19 운영팀 「확정 버튼은 내 팀에 대해서만 · 한 팀은 확정인데 다른 팀은 안 확정인 경우에 대응 · 어느 팀이 확정을 눌렀는지 표시」)
+  //   저장 = 근무표 줄의 fixedT {팀 id:{at, by}} · 예전 fixed(표 전체 확정)는 모든 팀 확정으로 봄 · 사람은 자기 팀 중 하나라도 확정이면 「확정」(팀이 없는 사람 = 모든 팀이 확정일 때)
+  //   확정 뒤에만 묻는 사유도 고치는 사람의 팀으로 가림(구분 · 날 이름 · 근무 규칙처럼 사람이 정해지지 않은 고침은 어느 팀이라도 확정이면 사유)
+  const fixT = t => (W && W.fixed) || ((W && W.fixedT)||{})[t] || null;
+  const allTeams = () => TEAMS().map(t=>t.id);
+  const fixOfName = n => { const T=opsTeamsOf(teamH, n); if(T.length) return T.some(t=>!!fixT(t)); const A=allTeams(); return !!(W && W.fixed) || (A.length>0 && A.every(t=>!!fixT(t))); };
+  const anyFix = () => !!(W && (W.fixed || Object.keys(W.fixedT||{}).length));
+  const needWhy = names => { const L=(names||[]).filter(Boolean); return L.length ? L.some(fixOfName) : anyFix(); };
+  const myFixTeams = () => { const M=opsTeamsOf(teamH, me).filter(t=>allTeams().includes(t)); return M.length ? M : allTeams(); };   // 내 팀(팀이 없는 사람 · 관리자 = 모든 팀)
   const mineOn = () => mineOnly && !!me && opsTeamsOf(teamH, me).length>0;
   //  멤버 「근무표에 넣지 않음」(근무 기본 by[이름].off · 2026-12-12 운영팀 「이렇게 체크된 사람은 바로 빠지게」): 이미 만든 달에서도 칸 · 휴무 줄 · 2열에 보이지 않음 — 보이는 것만 거름(저장된 이름표는 그대로 · 풀면 다시 보임)
   //   팀 기본이 「넣지 않음」이고 자기 구분이 없는 멤버도 같음(멤버 칸에 「근무표에 넣지 않음」으로 보이는 사람) · 구분을 지정받으면 다시 보임 — js/opslib.js opsWmOff
@@ -109,15 +118,18 @@
     //   저장된 근무표는 고치지 않음(보이는 것만 거름 · 멤버를 다시 넣으면 다시 보임) · 멤버 목록을 못 받았으면(빈 목록) 거르지 않음
     //   멤버관리에서 새로 넣은 사람(근무 기본에 구분이 있고 · 「근무표에 넣지 않음」 · 설정에서 뺀 사람 · 이 달에 × 로 뺀 사람이 아님)은 오늘 · 앞날의 휴무 줄 · 고르기 목록에 보임 → 끌어서 넣으면 그 달 근무자가 됨
   const fut = d => !!d && d>=today;
+  //  멤버관리 유효기간 (2026-12-19 운영팀 「유효기간이 2026-12-31 이면 근무일정표에 1월부터는 안 나와야지」): 팀 설정 teamdb 의 until {이름:'YYYY-MM-DD'} — 그 날 뒤의 날은 근무 칸 · 휴무 줄 · 이웃 달 칸 어디에도 그리지 않음(근무표 자료는 그대로)
+  const untilOut = (n, d) => { const v=String(((teamH && teamH.until)||{})[String(n||'').trim()]||''); return /^\d{4}-\d{2}-\d{2}$/.test(v) && !!d && d>v; };
+  const anyUntil = () => !!(teamH && teamH.until && Object.keys(teamH.until).length);
   const goneAny = () => ((W && W.staff)||[]).some(gone) || Object.values((W && W.cells)||{}).some(C=>Object.values(C||{}).some(L=>(L||[]).some(x=>x && x.s && gone(x.s))));
   const newcomers = () => { if(!W || !memNames.length) return []; const S=new Set(W.staff||[]), out=new Set([...(cfg.out||[]), ...(W.ruleOut||[])]);
     return memNames.filter(n=>!S.has(n) && !out.has(n) && !SY_TEAM.isAdmin(teamH, n) && !memOff(n) && !!opsWmPos(WM(), teamH, n)); };
   const staffOn = d => { const L=((W && W.staff)||[]); return fut(d) ? [...L.filter(n=>!gone(n)), ...newcomers()] : L.filter(n=>!gone(n)); };
-  const cellsOf = d => { const C=(W && W.cells && W.cells[d]) || {}, g=goneAny(); if(!LVA.length && !mineOn() && !anyOff() && !g) return C;
-    const o={}; for(const k in C) o[k]=(C[k]||[]).filter(x=>!(x && x.s && (fullLv(x.s, d) || !myT(x.s)))); return o; };
+  const cellsOf = d => { const C=(W && W.cells && W.cells[d]) || {}, g=goneAny(); if(!LVA.length && !mineOn() && !anyOff() && !g && !anyUntil()) return C;
+    const o={}; for(const k in C) o[k]=(C[k]||[]).filter(x=>!(x && x.s && (fullLv(x.s, d) || !myT(x.s) || untilOut(x.s, d)))); return o; };
   //  근무 기간 (2026-12-04 운영팀 「몇일 이후로는 그 사람을 빼거나 몇일 이후로는 추가」): 그 달 규칙 rules[이름].d1 · d2 = 근무표에 드는 첫날 · 끝날 (비면 처음 · 끝까지) — 기간 밖의 날은 휴무 줄에도 안 보임
   const spanIn = (r, d) => !r || ((!r.d1 || d>=r.d1) && (!r.d2 || d<=r.d2));
-  const spanOn = (n, d) => spanIn(((W && W.rules)||{})[n], d);
+  const spanOn = (n, d) => spanIn(((W && W.rules)||{})[n], d) && !untilOut(n, d);
   const offOf = d => {   // 캘린더 휴관일도 근무자 모두를 휴무 줄에 보임 — 휴관 중 출근하는 사람을 휴무에서 근무 칸으로 옮길 수 있게 (2026-12-05 운영팀)
     const C=cellsOf(d), on=new Set(Object.values(C).flat().map(x=>x && x.s)); return staffOn(d).filter(n=>!on.has(n) && spanOn(n, d) && myT(n)); };
   //  사람이 없는 구분 줄은 그리지 않음 (2026-12-15 운영팀 「특정한 구분에 사람이 없으면 그 행을 근무일정표에 없애줘 · 그 구분에 속해 있지만 근무일정표에는 필요 없는 사람일 수 있으니까」)
@@ -167,7 +179,7 @@
   //  x = 수정 기록 줄에 더 남길 것 (옮김이면 mv:{s, fd, fp, td, tp, c, b} — 수정 기록 사람 고르기 · 옮김 사유로 휴가 넣기가 읽음 · 2026-12-04)
   async function mchange(fn, what, reason, x){ setSt('저장 중…');
     try{ const next=await putRow(opsWorkId(ym, team), MT, h0=>{ if(!h0) return null; const h=opsWorkNorm(h0, cfg); if(fn(h)===false) return null;
-        const at=new Date().toISOString(), lx={...(x||{})}; delete lx.many;   // x.many = 여러 명 한꺼번에(사람마다 한 줄 · 같은 사유 · 2026-12-19)
+        const at=new Date().toISOString(), lx={...(x||{})}; delete lx.many; delete lx.who;   // x.many = 여러 명 한꺼번에(사람마다 한 줄 · 같은 사유 · 2026-12-19)
         h.log=[...(h.log||[]), ...(x && x.many ? x.many.map(m=>({at, by:me, what:m.what, ...(reason ? {reason} : {}), mv:m.mv})) : [{at, by:me, what, ...(reason ? {reason} : {}), ...lx}])].slice(-300); return h; }, `근무일정표 ${ym} · ${what}`);
       if(next){ W=opsWorkNorm(next, cfg); setSt('저장됨'); setTimeout(()=>setSt(''), 1500);
         //  근무를 옮기거나 넣고 뺀 사람이 근태 관리자가 아니면 「근태 관리자에게 보고」 창 (2026-12-17 운영팀 「1열에서 드래그해서 고칠 때에도 근태 관리자가 아닌 다른 사람이 하면」 · 끌어 옮기기 · 2열 근무로 바꾸기 · 이름표 창 휴무 · js/att.js syAtt.report)
@@ -175,7 +187,7 @@
       render(); if(!$('#logModal').hidden) logDraw(); }
     catch(e){ setSt(''); toast(errMsg(e)); load(); } }
   //  확정 뒤에는 사유를 고른 뒤에만
-  async function edit(fn, what, x){ if(W && W.fixed){ const r=await askWhy(what); if(!r) return; return mchange(fn, what, r, x); } return mchange(fn, what, '', x); }
+  async function edit(fn, what, x){ const nm = x ? (x.many ? x.many.map(m=>m.mv && m.mv.s) : x.mv ? [x.mv.s, x.mv.b] : x.who) : null; if(needWhy(nm)){ const r=await askWhy(what); if(!r) return; return mchange(fn, what, r, x); } return mchange(fn, what, '', x); }
 
   // ---------- 그리기 ----------
   $('#mineOnly').addEventListener('change', e=>{ mineOnly=e.target.checked; SY.writeJSON('wk.mineOnly', mineOnly ? 1 : 0); render(); });
@@ -208,8 +220,10 @@
     { const m=MOB.matches; $('#ymLabel').textContent = m ? ymLab(ym) : wkLab(); $('#prevM').title = m ? '지난달' : '지난주'; $('#nextM').title = m ? '다음 달' : '다음 주'; $('#prevM').setAttribute('aria-label', $('#prevM').title); $('#nextM').setAttribute('aria-label', $('#nextM').title);
       $('#thisW').textContent = m ? '이번 달' : '이번 주'; } teamPaint();
     const st=$('#state');
-    st.innerHTML = (W ? (W.fixed ? `<span class="wk-tag ok">확정</span><small>${esc(SY.dateDisp(String(W.fixed.at||'').slice(0,10)))} · ${esc(W.fixed.by||'')}</small>` : `<span class="wk-tag">작성 중</span>`) : '');
-    $('#fixBtn').hidden = !W || !!W.fixed; $('#ruleBtn').hidden = true; $('#wmBtn').hidden = true; $('#logBtn').hidden = !W || !W.fixed; $('#mineBox').hidden = !(me && opsTeamsOf(teamH, me).length); $('#mineOnly').checked = mineOnly; admPaint();
+    const fx = f => `${esc(SY.dateDisp(String(f.at||'').slice(0,10)))} · ${esc(f.by||'')}`, AT=allTeams();
+    st.innerHTML = !W ? '' : (W.fixed || !AT.length) ? (W.fixed ? `<span class="wk-tag ok">확정</span><small>${fx(W.fixed)}</small>` : `<span class="wk-tag">작성 중</span>`)
+      : AT.map(t=>{ const f=fixT(t); return `<span class="wk-tag${f ? ' ok' : ''}" title="${esc(f ? `${teamLab(t)} 확정 · ${SY.dateDisp(String(f.at||'').slice(0,10))} · ${f.by||''}` : `${teamLab(t)} 작성 중`)}">${esc(teamLab(t))} ${f ? '확정' : '작성 중'}</span>${f ? `<small>${fx(f)}</small>` : ''}`; }).join('');   // 팀마다 (2026-12-19)
+    $('#fixBtn').hidden = !W || !!W.fixed || (allTeams().length ? allTeams().every(t=>!!fixT(t)) : false); $('#ruleBtn').hidden = true; $('#wmBtn').hidden = true; $('#logBtn').hidden = !W || !anyFix(); $('#mineBox').hidden = !(me && opsTeamsOf(teamH, me).length); $('#mineOnly').checked = mineOnly; admPaint();
     LVA=opsLeaves(items); attPaint(); myReqPaint();
     if(!loaded){ $('#body').innerHTML=MOB.matches ? skMob() : skGrid(); return; }
     if(!W){ $('#body').innerHTML=`<div class="wk-empty"><button type="button" class="btn primary" id="makeBtn">근무표 만들기</button></div>`; return; }
@@ -736,9 +750,9 @@
     const roChip = (d, n, off) => { const lv=opsLeaveOn(gL, n, d), E=effOf(n, d, OVo[d.slice(0,7)]);
       return `<span class="wk-chip ro${me && n===me ? ' me' : ''}${off ? ' off' : ''}${lvCls(lv)}${!off && E.day ? ' tmd' : ''}" title="${esc(off ? offTip(n, lv) : tipOf(n, d, E, lv))}">${esc(show(n))}${lv ? `<i class="wk-ct lv">${esc(lv.kind)}</i>` : ''}</span>`; };
     const othCell = (d, p) => { const W2=wOth(d); if(!W2) return ''; const C=(W2.cells && W2.cells[d])||{}, q=(W2.pos||[]).find(x=>x.id===p.id) || (W2.pos||[]).find(x=>x.name===p.name);
-      return q ? [...new Set((C[q.id]||[]).filter(x=>x && x.s && !full(x.s, d) && myT(x.s)).map(x=>x.s))].map(n=>roChip(d, n)).join('') : ''; };
+      return q ? [...new Set((C[q.id]||[]).filter(x=>x && x.s && !full(x.s, d) && myT(x.s) && !untilOut(x.s, d)).map(x=>x.s))].map(n=>roChip(d, n)).join('') : ''; };
     const othOff = d => { const W2=wOth(d); if(!W2) return ''; const C=(W2.cells && W2.cells[d])||{}, on=new Set(Object.values(C).flat().filter(x=>x && x.s && !full(x.s, d)).map(x=>x.s));
-      return (W2.staff||[]).filter(n=>!on.has(n) && spanIn((W2.rules||{})[n], d) && myT(n)).map(n=>roChip(d, n, 1)).join(''); };
+      return (W2.staff||[]).filter(n=>!on.has(n) && spanIn((W2.rules||{})[n], d) && myT(n) && !untilOut(n, d)).map(n=>roChip(d, n, 1)).join(''); };
     const V=posVis(), span=[]; V.forEach((x,i)=>{ span[i] = i && V[i-1].p.name===x.p.name ? 0 : V.slice(i).findIndex((q,k)=>k && q.p.name!==x.p.name); if(span[i]<0) span[i]=V.length-i; });   // 사람이 없는 구분 줄은 빼고 (posVis · 2026-12-15)
     const dnum = d => inM(d) ? `${+d.slice(8)}` : `${+d.slice(5,7)}/${+d.slice(8)}`;
     return `<div class="wk-gw wk-wk"><table class="wk-g"><colgroup><col class="wk-c0">${'<col>'.repeat(7)}</colgroup><thead><tr><th>구분</th>${wk.map(d=>`<th class="${dcls(d)}"><button type="button" class="wk-dl" data-sel="${d}" title="이날 근무자"><i>${DN[dowOf(d)]}</i>${dnum(d)}${dInfo(d).label ? `<span>${esc(dInfo(d).label)}</span>` : ''}</button></th>`).join('')}</tr></thead><tbody>`
@@ -798,11 +812,15 @@
   const pkPaint = () => document.querySelectorAll('.wk-g .wk-chip[data-day]').forEach(c=>c.classList.toggle('pick', picks.has(pkKey(c.dataset.day, c.dataset.pos, c.dataset.s))));
   const pkClear = () => { if(!picks.size) return; picks.clear(); pkPaint(); };
   document.addEventListener('click', e=>{ const c=e.target.closest && e.target.closest('.wk-g .wk-chip[data-day]');
-    if(c && (e.ctrlKey || e.metaKey)){ e.preventDefault(); e.stopImmediatePropagation(); if(!W) return; const d=c.dataset.day, k=pkKey(d, c.dataset.pos, c.dataset.s);
+    //  2026-12-19 같은 날 운영팀 「클릭을 하면 선택이 되게 · 더블 클릭을 하면 그 사람의 근무 유형을 바꿀 수 있게」: Ctrl 없이 눌러도 고르기 · 이름표 창은 두 번 누르기(아래 dblclick)
+    if(c){ e.preventDefault(); e.stopImmediatePropagation(); if(!W) return; const d=c.dataset.day, k=pkKey(d, c.dataset.pos, c.dataset.s);
       if([...picks.values()].some(p=>p.day.slice(0,7)!==d.slice(0,7))) picks.clear();
       if(picks.has(k)) picks.delete(k); else picks.set(k, {day:d, pos:c.dataset.pos, s:c.dataset.s}); ymDraw(); pkPaint(); return; }
     if(picks.size && !(e.target.closest && e.target.closest('#mvModal'))) pkClear(); }, true);
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && picks.size && $('#mvModal').hidden) pkClear(); });
+  //  두 번 누르기 = 그 사람 그날 이름표 창(출근 · 퇴근 시각 · 휴가 · 휴무) — 예전 한 번 누르기 자리 · 두 번 누르는 동안 고르기는 두 번 바뀌어 제자리
+  document.addEventListener('dblclick', e=>{ const c=e.target.closest && e.target.closest('.wk-g .wk-chip[data-day]'); if(!c || !W || !c.matches('[data-tm]')) return; e.preventDefault();
+    const k=pkKey(c.dataset.day, c.dataset.pos, c.dataset.s); if(picks.has(k)){ picks.delete(k); pkPaint(); } chipOpen(c); });
   const manyWhat = (L, to, copy) => `${L.map(f=>show(f.s)).join(', ')} (${L.length}명) ${copy ? '그대로 + ' : '→ '}${spot(to.day, to.pos)}${copy ? '에도' : ''}`;
   document.addEventListener('dragstart', e=>{ const c=e.target.closest && e.target.closest('.wk-g .wk-chip'); if(!c) return;
     drag={day:c.dataset.day, pos:c.dataset.pos, s:c.dataset.s}; if(picks.size>1 && picks.has(pkKey(drag.day, drag.pos, drag.s))){ drag.many=[...picks.values()]; document.querySelectorAll('.wk-g .wk-chip.pick').forEach(x=>x.classList.add('drag')); } try{ e.dataTransfer.setData('text/plain', c.dataset.s); e.dataTransfer.effectAllowed='copyMove'; }catch(_){} c.classList.add('drag'); });
@@ -857,22 +875,23 @@
       + `<label class="wk-ck${cands.length ? '' : ' off'}"${cands.length ? '' : ` title="${many ? '여러 명은 맞바꿀 수 없습니다' : '그 칸에 맞바꿀 사람이 없습니다'}"`}><input type="radio" name="mvk" value="trade" id="mvTrade"${cands.length ? '' : ' disabled'}><span>맞바꾸기</span></label>`
       + (canAdd ? `<label class="wk-ck"><input type="radio" name="mvk" value="add" id="mvAdd"${copy ? ' checked' : ''}><span>여기에도 넣기</span></label>` : '');
     $('#mvWho').innerHTML = cands.map(s=>`<option value="${esc(s)}">${esc(show(s))}</option>`).join(''); $('#mvWhoL').hidden=true;
-    $('#mvWhyBox').hidden=!(W && W.fixed);   // 사유는 확정 뒤에만 (2026-12-05 운영팀 「확정 전에 고칠 때에는 사유 입력을 없애줘 · 처음 근무표 짤 때에는 사유를 넣을 필요가 없으니까」 · 2026-12-01 「드롭다운으로 사유 · 입력창으로 상세 사유 · 드롭다운은 필수」는 확정 뒤 그대로)
+    $('#mvWhyBox').hidden=!mvNeed();   // 사유는 확정 뒤에만 (2026-12-05 운영팀 「확정 전에 고칠 때에는 사유 입력을 없애줘 · 처음 근무표 짤 때에는 사유를 넣을 필요가 없으니까」 · 2026-12-01 「드롭다운으로 사유 · 입력창으로 상세 사유 · 드롭다운은 필수」는 확정 뒤 그대로)
     $('#mvWhy').innerHTML=`<option value="">고르기</option>`+reasons().map(r=>`<option>${esc(r)}</option>`).join(''); $('#mvEtc').value='';
     mvTrade(); showErr('#mvErr', ''); openM('#mvModal'); }
   //  맞바꿀 사람이 정해지면 그 사람이 어디로 가는지 글로
   const mvIsTrade = () => !!($('#mvTrade') && $('#mvTrade').checked);
+  const mvNeed = () => !!mv && needWhy(mv.many ? mv.many.map(f=>f.s) : [mv.from.s, mvIsTrade() ? $('#mvWho').value : '']);   // 사유가 필요한가(고치는 사람의 팀이 확정 · 2026-12-19)
   const mvIsAdd = () => !!($('#mvAdd') && $('#mvAdd').checked);
   function mvTrade(){ if(!mv) return; const tr=mvIsTrade(), add=mvIsAdd(), b=$('#mvWho').value;
     $('#mvWhat').textContent = mv.many ? manyWhat(mv.many, mv.to, add) : mvWhat(mv.from, mv.to, add);
-    $('#mvWhoL').hidden=!tr; $('#mvOk').textContent = tr ? '맞바꾸기' : add ? '넣기' : '옮기기';
+    $('#mvWhoL').hidden=!tr; $('#mvWhyBox').hidden=!mvNeed(); $('#mvOk').textContent = tr ? '맞바꾸기' : add ? '넣기' : '옮기기';
     $('#mvTr').textContent = tr && b ? `${show(b)} · ${spot(mv.to.day, mv.to.pos)} → ${spot(mv.from.day, mv.from.pos, mv.to.day)}` : ''; }
   $('#mvModal').addEventListener('change', e=>{ if(e.target.name==='mvk' || e.target.id==='mvWho') mvTrade();
     if(e.target.id==='mvWhy'){ showErr('#mvErr', ''); if(isEtc(e.target.value)) $('#mvEtc').focus(); } });
   $('#mvOk').onclick = () => { const M0=mv; if(!M0) return; const tr=mvIsTrade(), b=$('#mvWho').value, M={...M0, copy:M0.canAdd && mvIsAdd()};
     if(tr && !b){ showErr('#mvErr', '맞바꿀 사람을 골라 주세요.'); return; }
     let reason='';
-    if(W && W.fixed){ const r=$('#mvWhy').value, t=$('#mvEtc').value.trim();
+    if(mvNeed()){ const r=$('#mvWhy').value, t=$('#mvEtc').value.trim();
       if(!r){ showErr('#mvErr', '사유를 골라 주세요.'); return; }
       if(isEtc(r) && !t){ showErr('#mvErr', '사유를 적어 주세요.'); $('#mvEtc').focus(); return; }
       reason = t ? `${r.replace(/\s*\(.*\)\s*$/,'')}: ${t}` : r; }   // 「사유: 상세」
@@ -959,7 +978,7 @@
     if(!tCh){ render(); toast('저장했습니다'); return; }
     edit(h=>{ const X=Object.values((h.cells||{})[c.day]||{}).flat().filter(y=>y && y.s===c.s); if(!X.length) return false;
         X.forEach(x=>{ if(i) x.in=i; else delete x.in; if(o) x.out=o; else delete x.out; if(mkIn(x)) delete x.m; }); },
-      `${show(c.s)} · ${md(c.day)} 출퇴근 ${i||'기본'} ~ ${o||'기본'}`); };
+      `${show(c.s)} · ${md(c.day)} 출퇴근 ${i||'기본'} ~ ${o||'기본'}`, {who:[c.s]}); };
 
   // ---------- 날 이름 · 휴일 ----------
   let dayCur='', dayBase='';
@@ -1137,7 +1156,7 @@
   const isHolDay = d => !!((window.syIsHoliday && syIsHoliday(d)) || HOL[d.slice(5)] || (((W && W.days)||{})[d]||{}).hol);
   const holOff = (n, d) => isHolDay(d) && !opsWmHolWork(WM(), n);
   function fillCells(rules, staff){ const C={};
-    monthDays(ym).forEach(d=>{ if(closedDay(d)) return; const w=dowOf(d); staff.forEach(n=>{ if(!spanIn(rules[n], d) || holOff(n, d)) return; const p=byOf(rules[n]||{}, id=>rpos.some(q=>q.id===id))[w]; if(!p) return;   // 요일별 구분 (예전 규칙 pos · off 도 byOf 가 읽음) · 근무 기간 밖의 날은 넣지 않음
+    monthDays(ym).forEach(d=>{ if(closedDay(d)) return; const w=dowOf(d); staff.forEach(n=>{ if(!spanIn(rules[n], d) || untilOut(n, d) || holOff(n, d)) return; const p=byOf(rules[n]||{}, id=>rpos.some(q=>q.id===id))[w]; if(!p) return;   // 요일별 구분 (예전 규칙 pos · off 도 byOf 가 읽음) · 근무 기간 밖의 날은 넣지 않음
       C[d]=C[d]||{}; (C[d][p]=C[d][p]||[]).push({s:n}); }); });
     return C; }
   //  「규칙만 저장」 때 근무 기간이 바뀐 사람 · 새로 더한 사람의 칸만 고침 (2026-12-04): 기간에서 빠진 날 = 그 사람을 그날 칸에서 뺌 · 새로 든 날 = 규칙(요일별 구분)대로 넣음 · 나머지 날(그 앞의 칸)은 그대로
@@ -1208,8 +1227,16 @@
 
   // ---------- 확정 ----------
   $('#fixBtn').onclick = async () => { if(!W || W.fixed) return;
-    if(!(await ask(`${ymLab(ym)}${tLab()} 근무표를 확정합니다. 확정한 뒤의 변경은 사유를 골라야 합니다.`, '확정'))) return;
-    mchange(h=>{ if(h.fixed) return false; h.fixed={at:new Date().toISOString(), by:me}; }, '확정'); };
+    if(!allTeams().length){   // 팀이 하나도 없으면 예전처럼 표 전체
+      if(!(await ask(`${ymLab(ym)}${tLab()} 근무표를 확정합니다. 확정한 뒤의 변경은 사유를 골라야 합니다.`, '확정'))) return;
+      mchange(h=>{ if(h.fixed) return false; h.fixed={at:new Date().toISOString(), by:me}; }, '확정'); return; }
+    //  2026-12-19 같은 날 운영팀 「확정을 누르면 확정할 팀을 선택 · 기본은 내가 속한 팀 · 거기서 더 선택」: 팀 고르기 창(#fixModal) — 확정 안 된 팀마다 체크 · 내 팀은 처음부터 체크 · 이미 확정된 팀은 체크된 채 흐림
+    const mine=myFixTeams();
+    $('#fixList').innerHTML = allTeams().map(t=>{ const f=fixT(t); return `<label class="wk-ck${f ? ' off' : ''}"${f ? ` title="${esc(`이미 확정 · ${SY.dateDisp(String(f.at||'').slice(0,10))} · ${f.by||''}`)}"` : ''}><input type="checkbox" data-fixt="${esc(t)}"${f || mine.includes(t) ? ' checked' : ''}${f ? ' disabled' : ''}><span>${esc(teamLab(t))}${f ? ' (확정)' : ''}</span></label>`; }).join('');
+    showErr('#fixErr', ''); openM('#fixModal'); };
+  $('#fixOk').onclick = () => { const T=[...document.querySelectorAll('#fixList [data-fixt]:checked:not(:disabled)')].map(x=>x.dataset.fixt); if(!T.length){ showErr('#fixErr', '확정할 팀을 골라 주세요.'); return; }
+    closeM('#fixModal'); const nm=T.map(teamLab).join(' · ');
+    mchange(h=>{ if(h.fixed) return false; const at=new Date().toISOString(), F={...(h.fixedT||{})}, L=T.filter(t=>!F[t]); if(!L.length) return false; L.forEach(t=>{ F[t]={at, by:me}; }); h.fixedT=F; }, `확정 · ${nm}`); };
 
   // ---------- 근태 고침 사유 모아 보기 (2026-12-02 운영팀 「수정을 하면 사유를 입력하잖아 · 관리자가 모아서 다 볼 수 있도록」) ----------
   //  근태 줄 att{YYYYMM}… 의 수정 기록(log) 가운데 고친 것 — js/att.js 가 log 에 fix:{d, name, was:{in,out}, now:{in,out}, why, kind} 로 남김 · 그 전 것은 글(what)만

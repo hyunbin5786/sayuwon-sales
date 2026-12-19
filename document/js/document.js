@@ -3018,7 +3018,7 @@
     mailBusy = false; btn.textContent = "메일 보내기"; paintMailFiles();
   }
   document.getElementById("mail-send").addEventListener("click", askSend);
-  function openMail(){ paintMailFiles(); document.getElementById("mail-filesbox").style.display = document.getElementById("mail-sendrow").style.display = MAIL_ON ? "" : "none"; mailDoc = null; mailFill(); var mt = document.getElementById("mail-to"); if(prevMailTo && !mt.value.trim()) mt.value = prevMailTo; else if(curReq && curReq.email && !prevMailTo) mt.value = curReq.email; else if(intakeMail && !mt.value.trim()) mt.value = intakeMail; elMail.hidden = false; paintSteps(); document.getElementById("mail-subject").focus(); }
+  function openMail(){ paintMailFiles(); document.getElementById("mail-filesbox").style.display = document.getElementById("mail-sendrow").style.display = MAIL_ON ? "" : "none"; mailDoc = null; mailFill(); var mt = document.getElementById("mail-to"); if(prevMailTo && !mt.value.trim()) mt.value = prevMailTo; else if(curReq && reqDoc(curReq, "email") && !prevMailTo) mt.value = reqDoc(curReq, "email"); else if(intakeMail && !mt.value.trim()) mt.value = intakeMail; elMail.hidden = false; paintSteps(); document.getElementById("mail-subject").focus(); }
   function closeMail(){ elMail.hidden = true; paintSteps(); }
   document.getElementById("open-mail").addEventListener("click", openMail);   // 「메일 문구 다시 보기」 — 메일 보내기가 꺼져 있을 때만 · 출력한 뒤에만 보임
   function setMailReady(v){ document.getElementById("open-mail").hidden = MAIL_ON || !v; if(!v){ mailFiles = []; mailIds = []; mailFake = false; outSig = ""; } }   // 새 문서를 시작하면 붙일 파일을 비움
@@ -3768,6 +3768,12 @@
   //  · (「붙여넣기 없이 초안으로 시작」 버튼은 2026-11-23에 없앰 — 고객 요청은 늘 예약 정보를 붙여넣어 만듦)
   // 출력하면 요청 상태 「완료」(끝난 요청 · 2026-11-23 · 예전엔 「출력」), 출력 없이 끝내려면 「끝난 요청으로」. 메일 받는 사람 = 고객이 적은 이메일
   var REQ_PAGE = new URL("request.html", location.href).href.split(/[?#]/)[0];   // 고객에게 보내는 주소 = 지금 사이트의 document/request.html (사이트 주소가 바뀌어도 그대로)
+  // 짧은 링크 (2026-12-19 운영팀 「요청서 링크도 다른 것들처럼 go sayuwon 링크로」): 링크 전용 서버(cloudflare/go.js · go · go-test)가 v 3 부터 /q 로 이 화면을 돌려줌
+  //  → 닿으면 그 주소 · 못 닿거나 예전 판이면 위 사이트 주소 그대로 (단체 화면 문서 허브 GD_GO 와 같은 방식 · 이 컴퓨터의 시험용 모드는 사이트 주소)
+  if(!(typeof SY_MOCK_ON !== "undefined" && SY_MOCK_ON) && typeof SY_HOST !== "undefined"){
+    var reqGo = "https://" + (SY_HOST.name === "sayuwon-api-test" ? "go-test" : "go") + "." + SY_HOST.sub + ".workers.dev";
+    fetch(reqGo + "/").then(function(r){ return r.json(); }).then(function(j){ if(j && j.ok && j.app === "sayuwon-go" && +j.v >= 3) REQ_PAGE = reqGo + "/q"; }).catch(function(){});
+  }
   var reqItems = null, curReq = null, prevMailTo = "";   // prevMailTo = 불러온 발급에 앞서 메일을 보낸 주소 (있으면 그 주소가 먼저)
   // 그 발급이 어느 고객 견적 요청으로 만든 것인지: 발급에 적힌 요청 번호(reqId) → 없으면(예전 발급) 수신 · 담당자가 같은 요청 가운데 방문일이 같은 것, 그것도 없으면 하나뿐일 때만
   function reqOfIssue(h){
@@ -3796,15 +3802,136 @@
     document.getElementById("req-count").textContent = fresh ? "새 요청 " + fresh + "건" : "";
     if(!list.length){ box.innerHTML = '<div class="reqempty">' + (reqItems.length ? "처리할 요청이 없습니다." : "아직 들어온 요청이 없습니다.") + '</div>'; return; }
     box.innerHTML = list.map(function(r){
-      return '<button type="button" class="reqitem' + (curReq && curReq.id === r.id ? " on" : "") + '" data-req="' + esc(r.id) + '">' + reqBadge(r.status) +
+      return '<div role="button" tabindex="0" class="reqitem' + (curReq && curReq.id === r.id ? " on" : "") + '" data-req="' + esc(r.id) + '">' + reqBadge(r.status) +
         '<span class="rq-main">' + esc(r.org) + ' · ' + esc(r.name) + '님</span><span>' + esc(reqDateDisp(r.date)) + (r.pax ? " · " + esc(r.pax) + "명" : "") + '</span>' +
-        '<span class="rq-sub">접수 ' + esc(r.at) + (r.memo ? " · " + esc(String(r.memo).split("\n")[0]) : "") + '</span></button>';
+        '<span class="rq-sub">접수 ' + esc(r.at) + (r.memo ? " · " + esc(String(r.memo).split("\n")[0]) : "") + '</span>' + qrLine(r) + '</div>';
     }).join("");
+  }
+  // ---------- 고객 견적 요청 ↔ 단체 예약 연결 (2026-12-19 · 서버 qrMatch · qrLink · qrNo · qrUnlink · docs/화면/견적-요청-단체예약-연결.md) ----------
+  //  ① 방문일 · 담당자 이름 · 전화번호가 모두 같으면 서버가 저절로 연결 ② 방문일만 같고 이름 · 전화 · 단체명 가운데 하나라도 같으면 「확인 필요」 → 확인 창에서 사람이 골라 연결
+  //  ③ 연결하면 = 이 요청으로 견적서 · 거래명세서를 낼 때 쓸 수신 · 담당자 · 전화 · 메일 (기본 = 고객님이 작성한 값 · 다른 칸은 확인 창에서 고침) — 단체 예약 내용은 절대 바꾸지 않음
+  var qrMap = null, qrBusy = false;   // 요청 id → {link, cands} (서버가 api 80 보다 예전이면 null 그대로 — 줄에 아무것도 안 보임)
+  var GRP_URL = new URL("../group.html", location.href).href;
+  function qrOf(r){ return qrMap && qrMap[r.id] || null; }
+  function qrWhen(s){ var d = new Date(s); if(!s || isNaN(d)) return ""; var p = function(n){ return String(n).padStart(2, "0"); }; return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes()); }
+  function qrLive(x){ return x && x.link && x.link.gid && !x.link.off ? x.link : null; }
+  function qrChecks(x){ var no = (x && x.link && x.link.no) || []; return ((x && x.cands) || []).filter(function(c){ return no.indexOf(c.id) < 0 && (c.exact || c.same.name || c.same.phone || c.same.org); }); }
+  //  문서에 쓸 값: 이어진 요청이면 연결 때 정한 값(set) · 아니면 고객님이 작성한 값
+  function reqDoc(r, k){ var L = r && qrLive(qrOf(r)); return L && L.set && L.set[k] != null && String(L.set[k]) !== "" ? L.set[k] : (r && r[k]) || ""; }
+  function qrShortDate(v){ if(!v) return ""; var t = new Date(v + "T00:00"); return isNaN(t) ? v : (t.getMonth() + 1) + "/" + t.getDate() + " (" + "일월화수목금토"[t.getDay()] + ")"; }
+  function qrLine(r){
+    var x = qrOf(r); if(!x) return "";
+    var L = qrLive(x), chk = qrChecks(x), day = (x.cands || []).length;
+    if(L) return '<span class="rq-link"><span class="rq-tag on">연결됨</span><span class="rq-lt">' + esc(L.gone ? "지워진 예약" : (L.org || "") + " · " + qrShortDate(L.date)) + (L.auto ? ' <small>저절로</small>' : '') + '</span>' +
+      (L.gone ? '' : SY.openIcon('data-qrgo="' + esc(L.gid) + '"', { label: "단체 예약 열기", href: GRP_URL + "?open=" + encodeURIComponent(L.gid), sm: 1 })) +
+      '<button type="button" class="btn small" data-qrun="' + esc(r.id) + '">연결 끊기</button></span>';
+    if(chk.length) return '<span class="rq-link"><span class="rq-tag chk">확인 필요 ' + chk.length + '건</span><span class="rq-lt"></span><button type="button" class="btn small primary" data-qrck="' + esc(r.id) + '">확인</button></span>';
+    return '<span class="rq-link"><span class="rq-tag">연결 없음</span><span class="rq-lt"></span>' + (day ? '<button type="button" class="btn small" data-qrck="' + esc(r.id) + '" data-qrall="1">같은 날 예약 ' + day + '건</button>' : '') + '</span>';
+  }
+  var qrAgain = false;   // 받는 중에 다시 부르면 끝난 뒤 한 번 더 (새로 들어온 요청이 빠지지 않게)
+  function loadQr(){
+    if(qrBusy){ qrAgain = true; return; } qrBusy = true;
+    return SY.call({ action:"qrMatch" }).then(function(j){
+      qrMap = {}; (j.items || []).forEach(function(x){ qrMap[x.qid] = x; }); renderReqList();
+    }).catch(function(e){ if(window.console) console.warn("qrMatch", e); }).then(function(){ qrBusy = false; if(qrAgain){ qrAgain = false; return loadQr(); } });
+  }
+  //  확인 창 (요청 ↔ 후보 예약 나란히 · 다른 칸 강조 · 「연결하면」 = 고객 값 우선)
+  var qrWin = null, qrCur = null;   // qrCur = {r, list, i, all}
+  function qrModal(){
+    if(qrWin) return qrWin;
+    qrWin = document.createElement("div"); qrWin.className = "modal qrmodal"; qrWin.hidden = true;
+    qrWin.innerHTML = '<div class="modalbox qrbox" role="dialog" aria-modal="true" aria-labelledby="qr-title"><div class="modalhead"><h2 id="qr-title">이 예약이 맞나요?</h2><button class="win-x in-row" type="button" data-qrx title="닫기" aria-label="닫기">×</button></div>' +
+      '<div class="qrbody"><div class="qrpick" id="qr-pick"></div><div class="tw"><table class="qrtab" id="qr-tab"></table></div><div class="qrmore" id="qr-more"></div></div>' +
+      '<div class="qrfoot" id="qr-foot"></div></div>';
+    document.body.appendChild(qrWin);
+    qrWin.addEventListener("click", qrClick);
+    document.addEventListener("keydown", function(e){ if(e.key === "Escape" && !qrWin.hidden){ e.stopPropagation(); qrClose(); } }, true);
+    return qrWin;
+  }
+  function qrClose(){ if(qrWin) qrWin.hidden = true; qrCur = null; }
+  function qrNormName(s){ return String(s || "").replace(/\s/g, ""); }
+  function qrNormTel(s){ return String(s || "").replace(/\D/g, ""); }
+  function qrOpen(r, all){
+    var x = qrOf(r); if(!x) return;
+    var chk = qrChecks(x), list = all || !chk.length ? (x.cands || []).slice() : chk;
+    qrCur = { r: r, list: list, i: 0, all: !!(all || !chk.length) };
+    qrModal().hidden = false; qrPaint();
+  }
+  function qrPaint(){
+    var C = qrCur; if(!C) return;
+    var r = C.r, c = C.list[C.i], x = qrOf(r);
+    document.getElementById("qr-title").textContent = C.list.length ? "이 예약이 맞나요?" : "같은 날 단체 예약이 없습니다";
+    var pick = document.getElementById("qr-pick");
+    pick.innerHTML = C.list.length > 1 ? '<div class="qrcands" role="group" aria-label="후보 예약">' + C.list.map(function(c2, k){
+      return '<button type="button" class="qrcand" data-qri="' + k + '" aria-pressed="' + (k === C.i) + '"><b>' + esc(c2.org || "(단체명 없음)") + '</b><small>' + esc([c2.name, c2.phone].filter(Boolean).join(" · ") || "담당자 없음") + '</small></button>'; }).join("") + '</div>' : "";
+    var tab = document.getElementById("qr-tab");
+    if(!c){ tab.innerHTML = ""; document.getElementById("qr-more").innerHTML = ""; document.getElementById("qr-foot").innerHTML = ""; return; }
+    var nn = qrNormName, nt = qrNormTel;
+    var rows = [
+      ["방문일", reqDateDisp(r.date), reqDateDisp(c.date), null, true],
+      //  [이름, 고객님, 단체 예약, 연결하면(문서에 쓸 값 · null = 없음), 같은가, 칸 열쇠] — 서버 qlLink 의 기본값과 같은 셈: 고객님 값이 먼저 · 비어 있으면 예약 값
+      ["단체명", r.org, c.org, r.org || c.org, !r.org || !c.org || nn(r.org) === nn(c.org), "org"],
+      ["담당자", r.name, c.name, r.name || c.name, !r.name || !c.name || nn(r.name) === nn(c.name), "name"],
+      ["전화", r.phone, c.phone, r.phone ? SY.fmtPhone(r.phone) : c.phone, !r.phone || !c.phone || nt(r.phone) === nt(c.phone), "phone"],
+      ["메일", r.email, c.email, r.email || c.email, !r.email || !c.email || String(r.email).toLowerCase() === String(c.email).toLowerCase(), "email"],
+      ["인원", r.pax ? r.pax + "명" : "", c.people ? c.people + "명" : "", null, !r.pax || !c.people || +r.pax === +c.people],
+      ["단계", "", c.stage, null, true],
+      ["영업 담당", "", c.owner, null, true]
+    ];
+    //  다른 칸(노란 줄)의 「연결하면」은 고칠 수 있는 칸 — 추천 값(고객님 값)을 넣어 둠 · 같은 칸은 글자만
+    tab.innerHTML = '<thead><tr><th></th><th>고객님께서 작성하신 것</th><th>단체 예약</th><th>연결하면</th></tr></thead><tbody>' + rows.map(function(w){
+      var diff = !w[4], key = w[5], cell = w[3] == null ? "" : diff && key ? '<input type="' + (key === "phone" ? "tel" : key === "email" ? "email" : "text") + '" class="qrin" data-qrset="' + key + '"' + (key === "phone" ? " data-tel" : "") + ' value="' + esc(w[3] || "") + '" aria-label="' + esc(w[0]) + ' 연결하면">' : esc(w[3] || "");
+      return '<tr' + (diff ? ' class="diff"' : '') + '><th>' + esc(w[0]) + '</th><td>' + esc(w[1] || "") + '</td><td>' + esc(w[2] || "") + '</td><td>' + cell + '</td></tr>';
+    }).join("") + '</tbody>';
+    var others = (x.cands || []).length - C.list.length;
+    document.getElementById("qr-more").innerHTML = !C.all && others > 0 ? '<button type="button" class="btn small" data-qrall="1">같은 날 다른 예약 ' + others + '건도 보기</button>' : "";
+    document.getElementById("qr-foot").innerHTML = SY.openIcon('data-qrview', { label: "이 단체 예약 열기 (새 창)", href: GRP_URL + "?open=" + encodeURIComponent(c.id) }) +
+      '<span class="grow"></span><button type="button" class="btn" data-qrno>' + (C.list.length > 1 ? "모두 아니요" : "아니요") + '</button><button type="button" class="btn primary" data-qrok>이 예약에 연결</button>';
+    var go = qrWin.querySelector("[data-qrview]"); if(go){ go.target = "_blank"; go.rel = "noopener"; }
+  }
+  function qrClick(e){
+    var t = e.target;
+    if(t.closest("[data-qrx]")){ qrClose(); return; }
+    var k = t.closest("[data-qri]"); if(k){ qrCur.i = +k.getAttribute("data-qri"); qrPaint(); return; }
+    if(t.closest("[data-qrall]")){ var x = qrOf(qrCur.r), cur = qrCur.list[qrCur.i]; qrCur.list = (x.cands || []).slice(); qrCur.all = true; qrCur.i = Math.max(0, qrCur.list.indexOf(cur)); qrPaint(); return; }
+    var ok = t.closest("[data-qrok]"), no = t.closest("[data-qrno]");
+    if(!ok && !no) return;
+    var C = qrCur, c = C.list[C.i], b = ok || no; b.disabled = true;
+    var set = {}; qrWin.querySelectorAll("[data-qrset]").forEach(function(i){ set[i.getAttribute("data-qrset")] = i.value.trim(); });
+    (ok ? SY.call({ action:"qrLink", qid: C.r.id, gid: c.id, set: set }) : SY.call({ action:"qrNo", qid: C.r.id, gids: C.list.map(function(x){ return x.id; }) }))
+      .then(function(j){
+        qrClose();
+        SY.toast(ok ? "연결했습니다" : "이 요청은 연결하지 않았습니다");
+        return loadQr();
+      }).catch(function(err){ b.disabled = false; SY.toast("저장하지 못했습니다 (" + (err && (err.code || err.message) || err) + ")"); });
+  }
+  //  연결 끊기 창 (무엇과 이어졌는지 보이고 「끊기」 · 단체 예약은 건드리지 않음)
+  var unWin = null;
+  function qrUnOpen(r){
+    var x = qrOf(r), L = qrLive(x); if(!L) return;
+    if(!unWin){
+      unWin = document.createElement("div"); unWin.className = "modal qrmodal"; unWin.hidden = true;
+      unWin.innerHTML = '<div class="modalbox qrunbox" role="dialog" aria-modal="true" aria-labelledby="qrun-title"><div class="modalhead"><h2 id="qrun-title">연결 끊기</h2><button class="win-x in-row" type="button" data-unx title="닫기" aria-label="닫기">×</button></div><div class="qrunbody" id="qrun-body"></div><div class="qrfoot"><span class="grow"></span><button type="button" class="btn primary" data-unok>끊기</button></div></div>';
+      document.body.appendChild(unWin);
+      unWin.addEventListener("click", function(e){
+        if(e.target.closest("[data-unx]")){ unWin.hidden = true; return; }
+        var b = e.target.closest("[data-unok]"); if(!b) return; b.disabled = true;
+        SY.call({ action:"qrUnlink", qid: unWin.dataset.qid }).then(function(){
+          unWin.hidden = true; b.disabled = false; SY.toast("연결을 끊었습니다"); return loadQr();
+        }).catch(function(err){ b.disabled = false; SY.toast("끊지 못했습니다 (" + (err && (err.code || err.message) || err) + ")"); });
+      });
+      document.addEventListener("keydown", function(e){ if(e.key === "Escape" && !unWin.hidden){ e.stopPropagation(); unWin.hidden = true; } }, true);
+    }
+    unWin.dataset.qid = r.id;
+    var s = L.set || {}, lab = { org: "단체명", name: "담당자", phone: "전화", email: "메일" };
+    document.getElementById("qrun-body").innerHTML = '<dl class="qrundl"><dt>요청</dt><dd>' + esc(r.org + " · " + r.name + "님 · " + reqDateDisp(r.date)) + '</dd><dt>단체 예약</dt><dd>' + esc((L.org || "") + " · " + reqDateDisp(L.date)) + '</dd><dt>연결</dt><dd>' + esc((L.auto ? "저절로" : (L.by || "")) + " · " + qrWhen(L.at)) + '</dd></dl>' +
+      '<table class="qrtab qrsm"><thead><tr><th></th><th>연결하면</th></tr></thead><tbody>' + Object.keys(lab).map(function(k){ return '<tr><th>' + lab[k] + '</th><td>' + esc(s[k] || "") + '</td></tr>'; }).join("") + '</tbody></table>';
+    unWin.hidden = false;
   }
   function loadReqs(){
     var box = document.getElementById("req-list");
     if(reqItems === null) box.innerHTML = SY.skel("list", 1, { lines: 1, label: "고객 견적 요청을 불러오는 중" });   // 받는 동안 스켈레톤 — 한 줄만 (2026-12-03 · 네 줄이면 시작 창이 길어졌다 줄며 화면이 흔들렸음)
-    return SY.call({ action:"quoteReqList" }).then(function(j){ reqItems = j.items || []; renderReqList(); })
+    return SY.call({ action:"quoteReqList" }).then(function(j){ reqItems = j.items || []; renderReqList(); loadQr(); })
       .catch(function(e){ box.innerHTML = '<div class="reqempty">' + esc(reqErrText(e)) + '</div>'; });
   }
   function paintReqPick(){
@@ -3829,8 +3956,8 @@
   function reqFill(draft){
     if(!curReq) return;
     var r = curReq, warn = "";
-    state.client = r.org || state.client;
-    state.clientMgr = r.name || state.clientMgr;
+    state.client = reqDoc(r, "org") || state.client;   // 단체 예약에 이어진 요청이면 확인 창에서 정한 값 (2026-12-19)
+    state.clientMgr = reqDoc(r, "name") || state.clientMgr;
     if(draft){
       state.useDate = r.date || "";
       state.quoteDate = state.useDate && todayISO() > state.useDate ? state.useDate : todayISO();
@@ -3864,14 +3991,18 @@
       renderReqList(); paintReqInfo();
     }).catch(function(e){ if(window.console) console.warn(e); });
   }
+  document.getElementById("req-list").addEventListener("keydown", function(e){ if((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("[data-req]")){ e.preventDefault(); e.target.click(); } });
   document.getElementById("req-list").addEventListener("click", function(e){
+    var qc = e.target.closest("[data-qrck]"), qu = e.target.closest("[data-qrun]");
+    if(qc || qu){ var rid = (qc || qu).getAttribute(qc ? "data-qrck" : "data-qrun"), rr = (reqItems || []).filter(function(x){ return x.id === rid; })[0]; if(rr){ if(qc) qrOpen(rr, qc.hasAttribute("data-qrall")); else qrUnOpen(rr); } return; }
+    if(e.target.closest("a")) return;   // ↗ 단체 예약 열기 (링크 그대로)
     var b = e.target.closest("[data-req]"); if(!b || !reqItems) return;
     var id = b.getAttribute("data-req");
     curReq = curReq && curReq.id === id ? null : reqItems.filter(function(x){ return x.id === id; })[0] || null;
     renderReqList(); paintReqPick();
     if(curReq) document.getElementById("f-raw").focus();
   });
-  if(SY.live && SY.live.onRev) SY.live.onRev(function(){ if(reqItems !== null) loadReqs(); });   // 새 고객 견적 요청이 들어오면 목록을 바로 다시 받음 (2026-11-23)
+  if(SY.live && SY.live.onRev) SY.live.onRev(function(){ if(reqItems !== null && !qrBusy) loadReqs(); });   // 새 고객 견적 요청이 들어오면 목록을 바로 다시 받음 (2026-11-23)
   document.getElementById("req-all").addEventListener("change", renderReqList);
   document.getElementById("req-refresh").addEventListener("click", loadReqs);
   document.getElementById("req-copylink").addEventListener("click", function(){
