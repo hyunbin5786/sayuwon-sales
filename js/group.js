@@ -6812,7 +6812,7 @@ function gaHTML(f){
       : '<p class="ga-none">고른 품목이 없습니다</p>')
     + `<h3 class="ga-h3">기타 문의</h3>` + (r.memo ? `<p class="ga-memo">${e(r.memo)}</p>` : '<p class="ga-none">없음</p>');
 }
-// ▣ js/group/20-apply-mgr.js — 단체 화면 머리줄 「신청서 관리」: 고객 단체예약 신청(apply.html) 「원하는 품목」에 보일 품목 (설정 창 모듈 SY.settings · 목록은 js/common/16-apply-items.js SY_APPLY · 2026-12-18)
+// ▣ js/group/20-apply-mgr.js — 단체 화면 머리줄 「예약 신청서 관리」(2026-12-19 「신청서 관리」에서 이름 바꿈): 고객 단체예약 신청(apply.html) 「원하는 품목」에 보일 품목 (설정 창 모듈 SY.settings · 목록은 js/common/16-apply-items.js SY_APPLY · 2026-12-18)
 // ===== 신청서 관리 (2026-12-18 운영팀 「원하는 품목에 들어가는 상품들이 무엇인지 · 가격을 다 관리 · 품목관리에 있는 모든 것을 다 고객에게 보여줄 필요는 없다」) =====
 //  관람 · 관람 + 식사 · 몽몽마방 메뉴 · 프로그램은 줄을 끌어 순서를 바꿈(apply.order · 고객 신청서도 그 순서) · 줄마다 「보이기」 체크 · 고객에게 보일 이름(비우면 원래 이름 · apply.nm) · 품목 관리 가격(글자로만 · 고칠 수 없음 · 2026-12-18) — 평일 · 주말 가격이 다른 줄은 평일 · 주말 따로 · 학생 가격이 있는 줄은 학생도
 //  저장 = 품목 자료의 apply 칸 (SY.quote.post op 'apply' · 서버 gaApplyCfg) — 품목 관리 자료와 같은 곳이라 신청 화면이 로그인 없이 읽음
@@ -6843,7 +6843,7 @@ function gaHTML(f){
   const snap = () => JSON.stringify(cfg);
   const dirty = () => api && api.win.querySelector('[data-gamsave]').classList.toggle('dirty', snap()!==base);
   function paint(){ const R=rows(), act=api ? api.win.dataset.setOn : '';
-    api = SY.settings({id:'gaMgrWin', title:'단체예약 신청서 관리', top:`${SY.openIcon('', {label:'신청서 열기', href:'apply.html'})}<button type="button" class="btn primary" data-gamsave>저장</button>`,
+    api = SY.settings({id:'gaMgrWin', title:'예약 신청서 관리', top:`${SY.openIcon('', {label:'신청서 열기', href:'apply.html'})}<button type="button" class="btn primary" data-gamsave>저장</button>`,
       sections: GRPS.map(([g,l])=>({key:g, label:l, html:tbl(R[g], g)})), active: act||'view'});
     //  끌어서 순서 바꾸기 (공통 모듈 SY.sortable · 헌법 스물셋) — 놓으면 그 묶음의 순서를 cfg.order 에 · 「저장」 에 노란 점
     api.win.querySelectorAll('tbody[data-ord]').forEach(tb=>SY.sortable(tb, {item:'tr[data-k]', onEnd:trs=>{ cfg.order[tb.dataset.ord]=trs.map(tr=>tr.dataset.k); dirty(); }}));
