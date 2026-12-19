@@ -1647,7 +1647,10 @@ html.g-start #startBox{display:flex;flex-direction:column;justify-content:center
 .start-it .num{flex:none;min-width:92px;color:var(--muted)}
 .start-it b{flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .start-it small{flex:1;min-width:0;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.start-box .row-btns{justify-content:center}
+.start-box .row-btns{justify-content:center;align-items:stretch;flex-wrap:nowrap}   /* 세 단추 한 줄 · 같은 높이 (2026-12-19 밤) */
+.start-box .row-btns .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px}   /* 세 단추 모두 흰 단추 · 글자 앞 선 그림 아이콘 */
+.start-box .row-btns .btn svg{width:16px;height:16px;flex:none}
+@media (max-width:700px){ .start-box .row-btns{flex-wrap:wrap} .start-box .row-btns .btn{flex:1} }
 @media (max-width:700px){ .start-it{flex-wrap:wrap} .start-it small{flex-basis:100%} }
 /* 단체예약 목록 › 지난 예약 보기 (2026-11-26): 지난 예약은 흐리게 · 기간 고르기 · 엑셀로 내려받기 줄 */
 .modal .list tr.past td{opacity:.6}

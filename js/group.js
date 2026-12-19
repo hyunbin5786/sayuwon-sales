@@ -5948,7 +5948,7 @@ function paintStart(){
   $('#startHint').textContent = !q ? ''
     : L.length ? `이미 있는 예약 ${L.length}건${L.length>30?' (가까운 30건만 보임)':''}`
     : `「${q}」(으)로 저장된 예약이 없습니다.`;
-  $('#startNew').textContent = q ? `「${q}」 새 통화로 시작` : '단체명 없이 새 통화';
+  $('#startNewT').textContent = q ? `「${q}」 새 통화로 시작` : '단체명 없이 새 통화';
 }
 const startIsTel = q => /^[\d\s()+.-]+$/.test(q) && q.replace(/\D/g,'').length>=8;   // 전화번호로 보이는 글 (숫자 · - 만 · 8자리부터)
 function startOpen(id){ const r=(cache||[]).find(x=>x.id===id); if(r) openRecord(r); }   // openRecord → newCall → endStart
@@ -6981,7 +6981,8 @@ const GDSEND_MSG = `[사유원] 단체예약 안내서 및 서약서 송부
 확인하시는 중에 궁금한 점이 생기시면 언제든 연락 주세요.
 감사합니다.`;
 //  이 예약의 고객 링크 (열쇠가 아직 없으면 안내 글 — 단체 화면이 열쇠를 만들면 링크로 바뀜)
-function gdLink(k){ const id=typeof editingId==='undefined' ? '' : editingId; if(!id) return '(예약을 저장하면 링크가 만들어집니다)';
+var GD_NOLINK='(예약을 저장하면 링크가 만들어집니다)';
+function gdLink(k){ const id=typeof editingId==='undefined' ? '' : editingId; if(!id) return GD_NOLINK;
   const st=gdStateOf(id), t=(st && st.tok) || GD_TOKS[id]; return t ? gdUrl(k, t) : '(링크를 만드는 중입니다)'; }
 const gdFillLinks = s => String(s||'').split('{신청서링크}').join(gdLink('apply')).split('{안내서링크}').join(gdLink('guide')).split('{서약서링크}').join(gdLink('pledge'));
 function gdMsg(id){ return gdFillLinks(id==='gasend' ? GASEND_MSG : GDSEND_MSG); }
@@ -7026,3 +7027,9 @@ const GDOC_RULES = `■ 무엇
 ■ 단계는 올라가기만
   예약상담 → 가예약 → 예약확정 · 고객이 낸 것으로 단계가 내려가지 않음 · 직원이 단계를 직접 바꾸는 것은 그대로 됨
   단계가 바뀐 것 · 낸 것은 그 예약의 수정 기록에 「고객」으로 남음`;
+// ===== 첫 화면(어느 단체인가요?) 「단체예약 신청서 링크」 (2026-12-19 밤 운영팀 「이 화면에 · 누르면 추후과업에 있는 메모가 링크와 함께 복사」) =====
+//  예약이 아직 없으므로 일반 신청서 주소(apply.html · 열쇠 없이 — 고객이 내면 새 예약이 가예약으로 생김)를 넣은 「단체예약 신청서 보내기」 멘트 (메시지 관리에서 고친 틀 포함)
+{ const b=document.getElementById('startApplyMsg');
+  if(b) b.onclick=async ()=>{ const url=new URL('apply.html', location.href).href;
+    const txt=String(taskAuto({id:'gasend'})||'').split(GD_NOLINK).join(url).split('(링크를 만드는 중입니다)').join(url);
+    if(await SY.copy(txt)) toast('단체예약 신청서 멘트를 링크와 함께 복사했습니다.'); else toast('복사하지 못했습니다. 다시 눌러 주세요.'); }; }
