@@ -1,6 +1,16 @@
 // ▣ js/work/04-drag-move.js — 끌어 놓기(PC) · 끌어 놓기 확인 창 · 이름표 창(그날 출근 · 퇴근 시각) · 날 이름 · 휴일 · 변경 사유
   // ---------- 끌어 놓기 (PC) ----------
   let drag=null;
+  //  달이 걸친 주 (2026-12-19 운영팀 「1월 근무표가 생성이 되면 작동이 되게」): 다른 달 날의 칸 · 이름표를 누르거나 끌기 시작하면 그 달 근무표로 넘어감(고른 날 = 그날 · 보이는 주는 그대로) — 그다음 옮기기 · 이름표 창 · 사유 · 수정 기록은 모두 그 달 표에
+  //   그 달 근무표가 없으면 넘어가지 않음(칸이 흐린 읽기 전용 · js/work/03 edOth) · 다른 달 날로 끌어 옮기기는 막음(mvCheck)
+  let ymSw=false;
+  const ymTo = d => { const m=String(d||'').slice(0,7); if(!m || m===ym || !hist(opsWorkId(m, team))) return; ym=m; selDay=d; W=wOf(); medit=false; urlSet(); ymSw=true; };
+  const ymSel = '.wk-g .wk-cell[data-day], .wk-g .wk-chip[data-day]';
+  document.addEventListener('pointerdown', e=>{ const c=e.target.closest && e.target.closest(ymSel); if(c) ymTo(c.dataset.day); }, true);
+  document.addEventListener('keydown', e=>{ if(e.key!=='Enter' && e.key!==' ') return; const c=e.target.closest && e.target.closest(ymSel); if(c) ymTo(c.dataset.day); }, true);
+  const ymDraw = () => { if(!ymSw) return; ymSw=false; render(); };   // 넘어간 달로 다시 그림 — 누르기 · 끌기가 끝난 뒤(끄는 동안 그리면 끌기가 끊김)
+  document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest(ymSel)) ymDraw(); }, true);
+  document.addEventListener('dragend', ()=>setTimeout(ymDraw, 0));
   document.addEventListener('dragstart', e=>{ const c=e.target.closest && e.target.closest('.wk-g .wk-chip'); if(!c) return;
     drag={day:c.dataset.day, pos:c.dataset.pos, s:c.dataset.s}; try{ e.dataTransfer.setData('text/plain', c.dataset.s); e.dataTransfer.effectAllowed='copyMove'; }catch(_){} c.classList.add('drag'); });
   document.addEventListener('dragend', e=>{ document.querySelectorAll('.wk-chip.drag,.wk-cell.over').forEach(x=>x.classList.remove('drag','over')); drag=null; });
@@ -22,6 +32,7 @@
   const mvWhat = (from, to, copy) => copy ? `${show(from.s)} · ${md(from.day)} ${posName(from.pos)} 그대로 + ${spot(to.day, to.pos, from.day)}에도` : `${show(from.s)} · ${md(from.day)} ${from.pos ? posName(from.pos) : '휴무'} → ${spot(to.day, to.pos, from.day)}`;
   //  옮겨도 되는지 (안 되면 이유)
   function mvCheck(from, to, copy){ if(from.day===to.day && from.pos===to.pos) return '-'; if(!from.pos && !to.pos) return '-';
+    if(from.day.slice(0,7)!==to.day.slice(0,7)) return '다른 달 근무표로는 옮길 수 없습니다. 그 달 안에서 옮겨 주세요.';
     if(to.pos && (cellsOf(to.day)[to.pos]||[]).some(x=>x && x.s===from.s) && !(from.pos && from.day===to.day && !copy)) return `${show(from.s)} 님은 이미 그 자리에 있습니다.`; return ''; }
   //  이름표 창 「빼기」 · 휴대폰 「고치기」의 × · ＋ — 바로 (확정 뒤면 사유)
   //  휴가가 있는 날의 근무는 옮기지 않음 (2026-12-03 운영팀 「휴가를 넣은 경우에는 다른 곳으로 근무 일정이 변경되지 않게 · 모달로 알려주고」) — 끈 날 · 놓는 날 어느 쪽이든 그 사람의 휴가(반차 포함)가 있으면 막고 창으로 알림
