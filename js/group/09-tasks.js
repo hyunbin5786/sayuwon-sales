@@ -414,7 +414,8 @@ const todayYmd = () => ymd(new Date());
 function autoDue(id, r){
   { const cd = typeof tcfgDue==='function' ? tcfgDue(id, r) : null; if(cd) return cd; }   // 추후과업 메시지 관리에서 만든 새 과업의 마감
   if(id==='wkcheck'){ const thu = r.date ? tbdLimit(r.date) : '';   // 다음주 예약 점검 = 방문일 전주 목요일. 미정 항목이 있고 그 답변일이 더 이르면 답변일 (2026-11-23 · 미정 항목 확인 연락을 여기로 합침)
-    return r.tbd && r.tbdDate && (!thu || r.tbdDate < thu) ? r.tbdDate : (thu || todayYmd()); }
+    //  방문일이 없으면 마감 없음(9999-12-31 · 나의 할일 「마감 없음」 에 보임) — 방문일이 들어오면 위 규칙으로 저절로 바뀜(FOLLOW_DUE · 미정 항목 답변일도 그때 updTbdDate 가 채움) (2026-12-19 운영팀 「방문일이 미정인데 오늘로 찍히면 안 되지」)
+    return r.tbd && r.tbdDate && (!thu || r.tbdDate < thu) ? r.tbdDate : (thu || '9999-12-31'); }
   if(id==='onsitecall') return r.date ? tbdLimit(r.date) : todayYmd();
   if(id==='gcall' || id==='gerp'){ const g=typeof gdStateOf==='function' ? gdStateOf(editingId) : null, at=g && (id==='gcall' ? g.apply : g.pledge); return at ? ymd(new Date(at)) : todayYmd(); }   // 문서 허브: 신청서가 들어온 날 · 서약서에 서명한 날 (2026-12-19)
   if(id==='remind') return r.cancelRemind || todayYmd();   // 취소 리마인드 = 고른 날 (2026-12-11)

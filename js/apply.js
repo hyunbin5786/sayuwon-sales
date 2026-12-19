@@ -206,7 +206,8 @@
     ck.addEventListener('change', ()=>{ f.classList.toggle('tbd', ck.checked); f.classList.remove('bad'); f.querySelectorAll('.ap-in :is(input, select, button)').forEach(x=>{ x.disabled=ck.checked; }); if(k==='veh') vehPaint(); if(k==='pay') payPaint();
       if(k==='people'){ totPaint(); } paint(); }); });
   //  혼합 = 버스 · 승용 대수 따로 (2026-12-18 운영팀 · 단체 화면 「혼합 (버스 1대 + 승용 2대)」)
-  function vehPaint(){ const v=vehV(), mix=v==='혼합'; $('vOne').hidden=mix; $('vMix').hidden=!mix; $('aVn').disabled = !v || v==='미정'; if($('aVn').disabled) $('aVn').value=''; if(!mix){ $('aVbus').value=''; $('aVcar').value=''; } }
+  //  미정을 체크해도 고른 차종 · 대수는 지우지 않음 — 「미정이지만 고객이 적은 것」 으로 함께 보냄 (2026-12-19 운영팀)
+  function vehPaint(){ const v=$('aVtype').value, mix=v==='혼합'; $('vOne').hidden=mix; $('vMix').hidden=!mix; $('aVn').disabled = !v || tbd('veh'); if(!v) $('aVn').value=''; if(v && !mix){ $('aVbus').value=''; $('aVcar').value=''; } }
   //  결제 방법마다 단체 화면에 있는 칸 (필수 아님 · 2026-12-18 운영팀): 결제링크 = 현장 재결제 · 세금계산서 = 발행일 · 미정 = 답변일 · 기타 = 결제 방법 글 · 수기카드 = 카드 정보는 받지 않음
   function payPaint(focus){ const v=payV(), etc=v==='기타'; $('aPayEtc').hidden=!etc; if(etc && focus) $('aPayEtc').focus();
     $('pxCard').hidden = v!=='수기카드'; $('pxLink').hidden = v!=='결제링크'; $('pxTax').hidden = v!=='세금계산서'; $('pxTbd').hidden = v!=='미정'; }
@@ -289,7 +290,7 @@
   //  열쇠가 틀리면 신청서 대신 안내만 · 이미 낸 적이 있으면 맨 위에 그 일시 (다시 보낼 수 있음)
   const TOK = String((window.SY_GD && window.SY_GD.t) || new URLSearchParams(location.search).get('t')||'').toLowerCase(), BYTOK = !!TOK;   // 짧은 링크(서버 /a/열쇠)는 서버가 SY_GD 로 넣어 줌
   if(BYTOK){
-    const bad = () => { $('apWrap').hidden=true; $('apDone').hidden=false; $('apDone').querySelector('h2').textContent='링크를 열 수 없습니다'; $('apDoneText').textContent=MSG.bad_link; $('apAgain').hidden=true; };
+    const bad = () => { $('apWrap').hidden=true; $('apDone').hidden=false; $('apDone').classList.add('ap-done-bad'); $('apDone').querySelector('h2').textContent='링크를 열 수 없습니다'; $('apDoneText').textContent=MSG.bad_link; $('apDoneSum').hidden=true; $('apAgain').hidden=true; };
     if(!/^([a-f0-9]{24}|[a-z0-9]{8})$/.test(TOK)) bad();
     else SY.callRaw({action:'gdocGet', t:TOK, d:'apply'}).then(j=>{
       if(!j || !j.ok){ if(j && j.error==='bad_link') bad(); return; }
@@ -309,10 +310,13 @@
       out.push({ src:r.src, name:r.oname||r.name, kind:r.type, pk:/^pg\|/.test(r.key) ? r.key.slice(3) : '', menu:r.type==='mb' ? p.menu : '', qty:String(q||''), stu:String(st||''), time:p.time||'', ttbd:!!r.time && !p.time, price:r.price!=null ? String(r.price) : '', sprice:r.sprice!=null && st ? String(r.sprice) : '', dc:(D.get(r.key)||{}).full||'', sp:(D.get(r.key)||{}).sp||'', pxf:String((D.get(r.key)||{}).pxf||''), pxt:String((D.get(r.key)||{}).pxt||''), pxr:(D.get(r.key)||{}).pxr||'', amt:String(netOf(r,p)||'') }); });   // 금액 = 할인 뒤 · dc = 할인 이름
     return {out, bad}; }
   function collect(){
-    const a=topAdult(), s=topStu();
+    //  미정을 체크해도 고객이 먼저 적은 방문일 · 입장 시각 · 인원은 함께 보냄 (2026-12-19 운영팀 「입장시각 14시를 넣고 미정을 눌렀는데 안 넘어왔어」 · 서버 api 77 — 단체 예약 칸에 값 + 미정 체크)
+    const a=num($('aAdult').value), s=num($('aStu').value), vt=$('aVtype').value;
+    const vGuess = !tbd('veh') || !vt ? '' : vt==='혼합' ? ['혼합', num($('aVbus').value) && `버스 ${num($('aVbus').value)}대`, num($('aVcar').value) && `승용 ${num($('aVcar').value)}대`].filter(Boolean).join(' ') : `${vt}${num($('aVn').value) ? ' '+num($('aVn').value)+'대' : ''}`;
+    const pGuess = !tbd('pay') || !$('aPay').value ? '' : $('aPay').value==='기타' && $('aPayEtc').value.trim() ? `기타(${$('aPayEtc').value.trim()})` : $('aPay').value;
     return { org:$('aOrg').value.trim(), name:$('aName').value.trim(), phone:SY.telBlank($('aPhone').value) ? '' : $('aPhone').value.trim(), email:$('aEmail').value.trim(),
-      date:dateV(), dateTbd:tbd('date'), people:tbd('people') ? '' : String(a+s||''), stu:String(s||''), peopleTbd:tbd('people'), pchg:false,
-      tin:tbd('tin') ? '' : SY.timeRead($('aTin').querySelector('.sy-timesel')), tinTbd:tbd('tin'),
+      date:$('aDate').value, dateTbd:tbd('date'), people:String(a+s||''), stu:String(s||''), peopleTbd:tbd('people'), pchg:false,
+      tin:SY.timeRead($('aTin').querySelector('.sy-timesel')), tinTbd:tbd('tin'), vGuess, pGuess,
       vtype:vehV(), vn:vehV()==='혼합' ? String(num($('aVbus').value)+num($('aVcar').value)||'') : String($('aVn').value||'').replace(/\D/g,''), vbus:vehV()==='혼합' ? String(num($('aVbus').value)||'') : '', vcar:vehV()==='혼합' ? String(num($('aVcar').value)||'') : '',
       pay:payV(), payEtc:payV()==='기타' ? $('aPayEtc').value.trim() : '', onsite:payV()==='결제링크' && $('aOnsite').checked, taxDate:payV()==='세금계산서' ? $('aTaxDate').value : '', tbdDate:payV()==='미정' ? $('aTbdDate').value : '',
       sp:spCnt(), spStu:(topStu()>0 ? Object.fromEntries(Object.entries(SPS).filter(([k,v])=>v>0 && spCnt()[k])) : {}), promo:PROMO, memo:$('aMemo').value.trim(), agree:$('aAgree').checked, hp:$('aHp').value, items:itemsOut().out }; }
@@ -322,6 +326,7 @@
     if(it.phone.replace(/\D/g,'').length<9) add('aPhone','bad_phone');
     if(!it.email) add('aEmail','need_email'); else if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(it.email)) add('aEmail','bad_email');
     if(!it.dateTbd && (!it.date || it.date<SY.ymd(new Date()))) add('aDate','bad_date');
+    if(it.dateTbd && it.date && it.date<SY.ymd(new Date())) add('aDate','bad_date');   // 미정이어도 적어 둔 날짜는 오늘 이후 (지난 날짜는 보내지 않게)
     if(!it.tinTbd && !it.tin) add('aTin','need_tin');
     if(!it.peopleTbd && !(+it.people>0)) add('aAdult','need_people');
     if(!it.vtype || (it.vtype!=='미정' && !(+it.vn>0))) add('aVtype','need_vehicle');
@@ -330,6 +335,21 @@
     if(!it.agree) add('aAgree','need_agree');
     return bad;
   }
+  // ---------- 보낸 뒤 화면 (2026-12-19 운영팀 「잘 전송되었다 · 담당자가 확인하고 연락줄 거다 · PC 랑 모바일 둘 다」) ----------
+  //  신청서 대신 가운데 카드: 접수됨 · 낸 내용 요약(단체명 · 방문일 · 입장 시각 · 인원 · 연락처) · 대표전화
+  //  새로고침 · 뒤로 와도 같은 신청을 다시 내지 않게 이 탭(sessionStorage)에 30분 동안 기억해 두고 같은 화면을 다시 보임
+  //  일반 링크 = 「다른 신청 보내기」(빈 신청서 · 새 예약) · 예약 전용 링크 = 「내용 고쳐 다시 보내기」(적은 그대로 신청서로 돌아감 · 다시 내면 그 예약에 · 지금 규칙)
+  const DONE_KEY = 'ap_done:' + (TOK || 'a'), DONE_MS = 30*60*1000;
+  const doneSum = it => { const tb=(on, v) => on ? (v ? `${v} · 미정` : '미정') : v;
+    const ppl = +it.people ? `${it.people}명${+it.stu ? ` (성인 ${it.people-it.stu} · 학생 ${it.stu})` : ''}` : '';
+    return [['단체명', it.org], ['방문일', tb(it.dateTbd, it.date ? SY.dateDisp(it.date) : '')], ['입장 시각', tb(it.tinTbd, it.tin)], ['관람 인원', tb(it.peopleTbd, ppl)], ['연락처', it.phone]]
+      .filter(([,v])=>v).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join(''); };
+  function showDone(it){ $('apWrap').hidden=true; $('apDone').hidden=false;
+    $('apDoneSum').innerHTML = doneSum(it); $('apDoneSum').hidden = !$('apDoneSum').innerHTML;
+    $('apAgain').textContent = BYTOK ? '내용 고쳐 다시 보내기' : '다른 신청 보내기';
+    window.scrollTo(0,0); $('apDone').focus({preventScroll:true}); }
+  { let x=null; try{ x=JSON.parse(sessionStorage.getItem(DONE_KEY)||'null'); }catch(_){}
+    if(x && x.it && Date.now()-(+x.at||0) < DONE_MS) showDone(x.it); else { try{ sessionStorage.removeItem(DONE_KEY); }catch(_){} } }
   const send=$('apSend'), err=$('apErr');
   $('apForm').addEventListener('submit', async e=>{ e.preventDefault(); err.textContent='';
     document.querySelectorAll('.bad').forEach(f=>f.classList.remove('bad'));
@@ -341,11 +361,13 @@
     try{
       const r=await SY.callRaw(BYTOK ? { action:'gdocApply', t:TOK, item: it } : { action:'grpApplyAdd', item: it });   // 예약 전용 링크면 그 예약으로 (2026-12-19)
       if(!r || !r.ok) throw Object.assign(new Error(r && r.error), { code: r && r.error });
-      $('apWrap').hidden=true; $('apDone').hidden=false;
-      $('apDoneText').textContent = `${it.org} ${it.name}님, ${it.date ? SY.dateDisp(it.date) : '방문일 미정'} ${it.people ? it.people+'명' : '인원 미정'} 단체예약 신청을 받았습니다. 확인 후 ${it.phone} 로 연락드리겠습니다.`;
-      window.scrollTo(0,0);
+      const keep={ org:it.org, phone:it.phone, date:it.date, dateTbd:it.dateTbd, tin:it.tin, tinTbd:it.tinTbd, people:it.people, stu:it.stu, peopleTbd:it.peopleTbd };
+      try{ sessionStorage.setItem(DONE_KEY, JSON.stringify({at:Date.now(), it:keep})); }catch(_){}
+      showDone(keep);
     }catch(x){ err.textContent = MSG[x && x.code] || '보내지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'; }
     finally{ send.disabled=false; send.textContent='신청 보내기'; }
   });
-  $('apAgain').addEventListener('click', ()=>{ location.reload(); });
+  $('apAgain').addEventListener('click', ()=>{ try{ sessionStorage.removeItem(DONE_KEY); }catch(_){}
+    if(!BYTOK || !$('apForm').querySelector('#aOrg').value){ location.reload(); return; }   // 일반 링크 · (새로고침해서) 적은 것이 없으면 빈 신청서
+    $('apDone').hidden=true; $('apWrap').hidden=false; window.scrollTo(0,0); });   // 예약 전용 링크: 적은 그대로 신청서로 · 다시 내면 그 예약에
 })();

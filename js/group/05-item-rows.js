@@ -417,6 +417,7 @@ const tbdLimitName = d => tbdLimit(d)===prevWeekThu(d) ? '방문일 전주 목�
 function applyTbdDefault(){
   const has=tbdSet(rec).size>0, w=document.getElementById('w_tbdDate');
   if(w) w.hidden=!has;
+  if(has && !rec.date && rec.tbdDate && tbdAuto){ rec.tbdDate=''; const el=document.getElementById('f_tbdDate'); if(el) el.value=''; return; }   // 방문일을 지우면 저절로 찍었던 답변일도 비움 → 다음주 예약 점검은 다시 「마감 없음」 (2026-12-19 운영팀 · 직접 고친 답변일은 그대로)
   if(!has || !rec.date || (rec.tbdDate && !tbdAuto)) return;
   const v=tbdLimit(rec.date);   // 전주 목요일, 이미 지났으면 방문일 전날
   if(v && rec.tbdDate!==v){ rec.tbdDate=v; tbdAuto=true; const el=document.getElementById('f_tbdDate'); if(el) el.value=v; }

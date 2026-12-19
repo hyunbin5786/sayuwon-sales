@@ -1208,6 +1208,7 @@ const tbdLimitName = d => tbdLimit(d)===prevWeekThu(d) ? '방문일 전주 목�
 function applyTbdDefault(){
   const has=tbdSet(rec).size>0, w=document.getElementById('w_tbdDate');
   if(w) w.hidden=!has;
+  if(has && !rec.date && rec.tbdDate && tbdAuto){ rec.tbdDate=''; const el=document.getElementById('f_tbdDate'); if(el) el.value=''; return; }   // 방문일을 지우면 저절로 찍었던 답변일도 비움 → 다음주 예약 점검은 다시 「마감 없음」 (2026-12-19 운영팀 · 직접 고친 답변일은 그대로)
   if(!has || !rec.date || (rec.tbdDate && !tbdAuto)) return;
   const v=tbdLimit(rec.date);   // 전주 목요일, 이미 지났으면 방문일 전날
   if(v && rec.tbdDate!==v){ rec.tbdDate=v; tbdAuto=true; const el=document.getElementById('f_tbdDate'); if(el) el.value=v; }
@@ -3130,7 +3131,8 @@ const todayYmd = () => ymd(new Date());
 function autoDue(id, r){
   { const cd = typeof tcfgDue==='function' ? tcfgDue(id, r) : null; if(cd) return cd; }   // 추후과업 메시지 관리에서 만든 새 과업의 마감
   if(id==='wkcheck'){ const thu = r.date ? tbdLimit(r.date) : '';   // 다음주 예약 점검 = 방문일 전주 목요일. 미정 항목이 있고 그 답변일이 더 이르면 답변일 (2026-11-23 · 미정 항목 확인 연락을 여기로 합침)
-    return r.tbd && r.tbdDate && (!thu || r.tbdDate < thu) ? r.tbdDate : (thu || todayYmd()); }
+    //  방문일이 없으면 마감 없음(9999-12-31 · 나의 할일 「마감 없음」 에 보임) — 방문일이 들어오면 위 규칙으로 저절로 바뀜(FOLLOW_DUE · 미정 항목 답변일도 그때 updTbdDate 가 채움) (2026-12-19 운영팀 「방문일이 미정인데 오늘로 찍히면 안 되지」)
+    return r.tbd && r.tbdDate && (!thu || r.tbdDate < thu) ? r.tbdDate : (thu || '9999-12-31'); }
   if(id==='onsitecall') return r.date ? tbdLimit(r.date) : todayYmd();
   if(id==='gcall' || id==='gerp'){ const g=typeof gdStateOf==='function' ? gdStateOf(editingId) : null, at=g && (id==='gcall' ? g.apply : g.pledge); return at ? ymd(new Date(at)) : todayYmd(); }   // 문서 허브: 신청서가 들어온 날 · 서약서에 서명한 날 (2026-12-19)
   if(id==='remind') return r.cancelRemind || todayYmd();   // 취소 리마인드 = 고른 날 (2026-12-11)
@@ -6783,12 +6785,15 @@ function gaHTML(f){
   const {r, h}=f, d=h.d||{}, items=h.items||[], e=SY.esc;
   const won = n => +n ? Number(n).toLocaleString('ko-KR')+'원' : '';
   const when = s => { const x=new Date(s); return isNaN(x) ? '' : `${SY.dateDisp(SY.ymd(x))} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`; };
-  const ppl = d.peopleTbd ? '미정' : `${r.people}명${+d.stu ? ` (성인 ${(+r.people||0)-(+d.stu||0)} · 학생 ${d.stu})` : ''}`;
+  //  미정 + 고객이 먼저 적은 값 = 「14:00 · 미정」 (2026-12-19 · 서버 api 77 부터 값도 함께 옴 · 예전 신청서는 「미정」 만)
+  const tb = (on, v) => on ? (v ? `${v} · 미정` : '미정') : v;
+  const ppl0 = +r.people ? `${r.people}명${+d.stu ? ` (성인 ${(+r.people||0)-(+d.stu||0)} · 학생 ${d.stu})` : ''}` : '';
+  const ppl = tb(d.peopleTbd, ppl0);
   const kv = (k, v) => v ? `<dt>${k}</dt><dd>${e(v)}</dd>` : '';
   const tot = items.reduce((s,it)=>s+(+it.amt||0), 0);
   return `<dl class="ga-dl">${kv('신청', when(r.saved))}${kv('단체명', r.org)}${kv('담당자', r.contact)}${kv('연락처', r.phone)}${kv('이메일', r.email)}`
-    + `${kv('방문일', d.dateTbd ? '미정' : SY.dateDisp(r.date))}${kv('입장 시각', d.tinTbd ? '미정' : r.tin)}${kv('관람 인원', ppl+(d.pchg ? ' · 인원이 바뀔 수 있음' : ''))}${kv('할인 대상', Object.entries(d.sp||{}).map(([k,n])=>`${(typeof SPECIAL!=='undefined' && (SPECIAL.find(s=>s.k===k)||{}).short)||k} ${n}명${(d.spStu||{})[k] ? ` (성인 ${n-d.spStu[k]} · 학생 ${d.spStu[k]})` : ''}`).join(' · '))}${kv('제휴 기업', d.promo ? `${d.promo.name} · 코드 ${d.promo.code} · ${d.promo.n}명${d.promo.s ? ` (성인 ${d.promo.n-d.promo.s} · 학생 ${d.promo.s})` : ''}` : '')}`
-    + `${kv('차량', d.vtype==='혼합' && d.vn && !/\(/.test(r.vehicle||'') ? `혼합 ${d.vn}대` : r.vehicle)}${kv('결제 방법', [r.pay, d.onsite && '현장 재결제 있음', d.taxDate && '세금계산서 발행일 '+SY.dateDisp(d.taxDate), d.tbdDate && '답변일 '+SY.dateDisp(d.tbdDate)].filter(Boolean).join(' · '))}</dl>`
+    + `${kv('방문일', tb(d.dateTbd, r.date ? SY.dateDisp(r.date) : ''))}${kv('입장 시각', tb(d.tinTbd, r.tin))}${kv('관람 인원', ppl+(d.pchg ? ' · 인원이 바뀔 수 있음' : ''))}${kv('할인 대상', Object.entries(d.sp||{}).map(([k,n])=>`${(typeof SPECIAL!=='undefined' && (SPECIAL.find(s=>s.k===k)||{}).short)||k} ${n}명${(d.spStu||{})[k] ? ` (성인 ${n-d.spStu[k]} · 학생 ${d.spStu[k]})` : ''}`).join(' · '))}${kv('제휴 기업', d.promo ? `${d.promo.name} · 코드 ${d.promo.code} · ${d.promo.n}명${d.promo.s ? ` (성인 ${d.promo.n-d.promo.s} · 학생 ${d.promo.s})` : ''}` : '')}`
+    + `${kv('차량', d.vtype==='혼합' && d.vn && !/\(/.test(r.vehicle||'') ? `혼합 ${d.vn}대` : d.vGuess ? `${d.vGuess} · 미정` : r.vehicle)}${kv('결제 방법', [d.pGuess ? `${d.pGuess} · 미정` : r.pay, d.onsite && '현장 재결제 있음', d.taxDate && '세금계산서 발행일 '+SY.dateDisp(d.taxDate), d.tbdDate && '답변일 '+SY.dateDisp(d.tbdDate)].filter(Boolean).join(' · '))}</dl>`
     + `<h3 class="ga-h3">원하는 품목</h3>`
     + (items.length ? `<div class="ga-tw"><table class="ga-items"><thead><tr><th>품목</th><th class="num">인원 · 수량</th><th class="num">학생</th><th class="num">가격</th><th>희망 시각</th><th class="num">예상 금액</th></tr></thead><tbody>`
       + items.map(it=>`<tr><td>${e((it.name||it.src)+(it.menu ? ' · '+it.menu : ''))}<br><small class="ga-src">${e(it.src)}</small></td><td class="num">${e(it.qty||'')}</td><td class="num">${e(it.stu||'')}</td>`
