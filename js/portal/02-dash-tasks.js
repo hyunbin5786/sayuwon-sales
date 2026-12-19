@@ -17,7 +17,7 @@ const memoHas = (r, label) => !!memoVal(r, label);
 function tbdLeft(r){ const s=memoVal(r,'미정 체크').split(/\s*,\s*/).filter(Boolean);
   return s.filter(x=> !(x==='결제 방법' && r.pay && r.pay!=='미정') && !(x==='차량 대수' && r.vehicle && r.vehicle!=='미정') && !(x==='몽몽마방 결제' && memoVal(r,'마방 결제') && memoVal(r,'마방 결제')!=='미정')); }
 function doneByRec(t, r){
-  if(t.id==='erp') return /^adm/.test(r.id) || memoHas(r,'전산 등록');
+  if(t.id==='erp' || t.id==='gerp') return /^adm/.test(r.id) || memoHas(r,'전산 등록');
   if(t.id==='linksend') return memoHas(r,'결제링크 전송');
   if(t.id==='paycheck') return memoHas(r,'입금 확인');
   if(t.id==='tbdcall') return !tbdLeft(r).length;   // 미정 항목이 다 정해지면

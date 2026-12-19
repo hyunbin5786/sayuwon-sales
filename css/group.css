@@ -411,7 +411,7 @@ html body.locked .layout .form-head #lockTag{cursor:pointer}   /* 잠긴 예약�
 body.locked .layout :is(input,select,textarea,button,label):not(#memoBox){cursor:not-allowed}   /* 남이 담당인 예약 (2026-11-24): 흐리게 하지 않음 · 고치는 칸만 막음 (js/group/15-lock-popups.js) */
 body.locked .layout .memo-panel :is(button,label):not(#memoBox){cursor:pointer}   /* 예약 메모는 영업 담당이 아니어도 고칠 수 있으니 마우스 원래대로 (2026-11-24) */
 body.locked .layout .memo-panel textarea{cursor:text}
-html body.locked .layout :is(.lock-ok, #copyTextBtn, #gaBtn, #copyReadBtn, #noteRegenBtn, [data-book], [data-mbdb], [data-texp], [data-tcopy], summary), html body.locked .layout .lock-ok :is(button,label,summary){cursor:pointer}   /* 담당이 아니어도 누를 수 있는 것(텍스트 복사 · 비고멘트 · 예약 현황 · 문구 복사 · 펼치기 — js/group/15-lock-popups.js lockAllowed)은 마우스도 원래대로 (2026-12-03) */
+html body.locked .layout :is(.lock-ok, #copyTextBtn, #gdHub, #copyReadBtn, #noteRegenBtn, [data-book], [data-mbdb], [data-texp], [data-tcopy], summary), html body.locked .layout .lock-ok :is(button,label,summary){cursor:pointer}   /* 담당이 아니어도 누를 수 있는 것(텍스트 복사 · 비고멘트 · 예약 현황 · 문구 복사 · 펼치기 — js/group/15-lock-popups.js lockAllowed)은 마우스도 원래대로 (2026-12-03) */
 body.locked #taskList .task.tk-mine :is(input,select,button,label){cursor:pointer}   /* 남의 예약이라도 나에게 맡겨진 과업은 고칠 수 있으니 마우스도 원래대로 (2026-11-24) */
 body.locked #taskList .task.tk-mine :is(textarea,input[type=text],input:not([type])){cursor:text}
 body.locked #saveBtn{display:none}
@@ -656,7 +656,7 @@ html.book-guest #bookBody tr{cursor:default}
 
 #noteModal .panel{width:min(640px,100%)}
 /* 고객 신청서 창 (2026-12-18 · js/group/19-apply-view.js) */
-#gaModal .panel{width:min(720px,100%)}
+#gdModal .panel{width:min(720px,100%)}
 .ga-dl{display:grid;grid-template-columns:96px 1fr;gap:5px 12px;margin:0 0 12px;font-size:var(--fs-13)}
 .ga-dl dt{color:var(--muted)}
 .ga-dl dd{margin:0;overflow-wrap:anywhere}
@@ -670,6 +670,22 @@ html.book-guest #bookBody tr{cursor:default}
 .ga-memo{white-space:pre-wrap;font-size:var(--fs-13);margin:0}
 .ga-none{color:var(--muted);font-size:var(--fs-13);margin:0}
 .ga-tw{overflow-x:auto}
+/* 문서 허브 (2026-12-19 · 2열 예약 메모 위 · js/group/21-doc-hub.js) — 세 문서 단추는 같은 모양 · 낸 문서는 옅은 초록 */
+.gd-hub h2{margin-bottom:8px}
+.gd-btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.gd-hub .gd-doc{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:54px;padding:6px 10px;text-align:left;white-space:normal;line-height:1.35;min-width:0}
+.gd-doc b{font-weight:600;overflow-wrap:anywhere}
+.gd-doc .gd-st{color:var(--muted);font-size:var(--fs-12);font-weight:400}
+.gd-hub .gd-doc.on{background:var(--pine-soft);border-color:var(--pine)}
+.gd-doc.on .gd-st{color:var(--pine);font-weight:600}
+.gd-hub.off .gd-doc{opacity:.55;cursor:not-allowed}
+.gd-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.gd-head .gd-sp{flex:1}
+.gd-head .gd-st{font-size:var(--fs-13);color:var(--muted)}
+.gd-head .gd-st.on{color:var(--pine);font-weight:600}
+.gd-sig{display:flex;align-items:center;justify-content:center;min-height:120px;padding:10px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--white)}
+.gd-sig img{max-width:100%;max-height:220px}
+@media (max-width:700px){ .gd-btns{grid-template-columns:1fr;gap:6px} .gd-hub .gd-doc{flex-direction:row;align-items:center;justify-content:space-between;min-height:46px;gap:10px} .gd-doc .gd-st{text-align:right} }   /* 휴대폰: 문서 허브 세 줄 (이름 · 상태) */
 #noteModal .note-out{width:100%;box-sizing:border-box;min-height:180px;font:var(--fs-13)/1.55 var(--sans);padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-6);resize:vertical;margin:6px 0}
 /* 특별할인 옆 「편집」 (할인을 넣은 줄에만) */
 .it-extra .spwrap{display:inline-flex;gap:4px;align-items:center}

@@ -119,7 +119,7 @@
 // 이 컴퓨터에서 배포 사이트처럼 보기: 주소 끝에 ?asprod=1
 const SY_DEV = (function(){
   const DEV_PAGES = {
-    'stock.html':'재고관리', 'manual.html':'고객 응대 매뉴얼', 'apply.html':'단체예약 신청',   // 2026-12-18 고객 단체예약 신청 초안 (다듬는 중)   // 2026-12-11 카페 메뉴(cafe.html)는 뺌 = 배포 사이트에서도 보임 · 2026-12-09 홍보 보조(press.html · pressart.html)는 뺌 = 배포 사이트에서도 보임
+    'stock.html':'재고관리', 'manual.html':'고객 응대 매뉴얼', 'apply.html':'단체예약 신청', 'gdoc.html':'단체관람 안내서 · 서약서',   // 2026-12-18 고객 단체예약 신청 초안 (다듬는 중)   // 2026-12-11 카페 메뉴(cafe.html)는 뺌 = 배포 사이트에서도 보임 · 2026-12-09 홍보 보조(press.html · pressart.html)는 뺌 = 배포 사이트에서도 보임
   };
   const host=location.hostname, path=location.pathname;
   const isLocal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host) || /\.localhost$/.test(host);

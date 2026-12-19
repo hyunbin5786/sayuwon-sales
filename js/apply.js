@@ -282,7 +282,25 @@
   const MSG = { need_name:'단체명과 담당자 성함을 넣어 주세요.', bad_phone:'연락처를 확인해 주세요.', need_email:'이메일 주소를 넣어 주세요.', bad_email:'이메일 주소를 확인해 주세요.', bad_date:'방문일을 확인해 주세요. (오늘 이후 · 모르면 미정)',
     need_people:'관람 인원을 넣어 주세요. (모르면 미정)', need_tin:'입장 시각을 골라 주세요. (모르면 미정)', need_vehicle:'차량 종류와 대수를 넣어 주세요.', need_pay:'결제 방법을 골라 주세요.',
     need_agree:'개인정보 수집 · 이용에 동의해 주세요.', need_qty:'체크한 품목의 인원 · 시간 · 수량을 넣어 주세요.', need_menu:'몽몽마방 메뉴를 골라 주세요.', bad_item:'품목 목록이 바뀌었습니다. 화면을 새로 열어 다시 골라 주세요.', too_many_items:'품목이 너무 많습니다.',
-    bad_promo:'제휴 기업 할인 코드를 확인해 주세요. (할인 단추 「제휴」)', busy:'신청이 많아 잠시 받을 수 없습니다. 잠시 후 다시 보내 주세요.' };
+    bad_promo:'제휴 기업 할인 코드를 확인해 주세요. (할인 단추 「제휴」)', busy:'신청이 많아 잠시 받을 수 없습니다. 잠시 후 다시 보내 주세요.',
+    bad_link:'링크가 올바르지 않습니다. 받으신 링크를 다시 열거나 사유원으로 연락해 주세요.' };
+  // ---------- 예약 전용 링크 (2026-12-19 · 문서 허브 「단체예약 신청서」 · apply.html?t=열쇠) ----------
+  //  직원이 단체 화면 문서 허브에서 복사해 보낸 링크 → 새 예약을 만들지 않고 그 예약으로 (서버 gdocApply) · 그 예약의 단체명 · 담당자 · 연락처 · 이메일 · 방문일을 미리 채움
+  //  열쇠가 틀리면 신청서 대신 안내만 · 이미 낸 적이 있으면 맨 위에 그 일시 (다시 보낼 수 있음)
+  const TOK = String(new URLSearchParams(location.search).get('t')||'').toLowerCase(), BYTOK = !!TOK;
+  if(BYTOK){
+    const bad = () => { $('apWrap').hidden=true; $('apDone').hidden=false; $('apDone').querySelector('h2').textContent='링크를 열 수 없습니다'; $('apDoneText').textContent=MSG.bad_link; $('apAgain').hidden=true; };
+    if(!/^[a-f0-9]{24}$/.test(TOK)) bad();
+    else SY.callRaw({action:'gdocGet', t:TOK, d:'apply'}).then(j=>{
+      if(!j || !j.ok){ if(j && j.error==='bad_link') bad(); return; }
+      const P=j.pre||{}, put=(id, v)=>{ const el=$(id); if(el && v && !String(el.value||'').trim()){ el.value=v; el.dispatchEvent(new Event('input', {bubbles:true})); } };
+      put('aOrg', P.org); put('aName', P.name); put('aPhone', P.phone); put('aEmail', P.email);
+      if(P.date && P.date>=SY.ymd(new Date()) && !$('aDate').value){ $('aDate').value=P.date; $('aDate').dispatchEvent(new Event('input', {bubbles:true})); $('aDate').dispatchEvent(new Event('change', {bubbles:true})); }
+      const st=j.state||{}; if(st.apply && st.apply.at){ const n=document.createElement('div'); n.className='ap-notice ap-sent'; const x=new Date(st.apply.at);
+        n.textContent=`${SY.dateDisp(SY.ymd(x))} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}에 보내 주신 신청서가 있습니다. 바뀐 내용이 있으면 다시 보내 주세요.`;
+        $('apForm').querySelector('.ap-title').after(n); }
+    }).catch(()=>{});
+  }
   function itemsOut(){ const out=[], bad=[];
     allLines().forEach(r=>{ const p=picks.get(r.key)||{}; if(!p.on) return;
       if(r.type==='mb' && !p.menu){ bad.push([r.key,'need_menu']); return; }
@@ -321,7 +339,7 @@
       bad[0][0].scrollIntoView({block:'center', behavior:'smooth'}); return; }
     send.disabled=true; send.textContent='보내는 중…';
     try{
-      const r=await SY.callRaw({ action:'grpApplyAdd', item: it });
+      const r=await SY.callRaw(BYTOK ? { action:'gdocApply', t:TOK, item: it } : { action:'grpApplyAdd', item: it });   // 예약 전용 링크면 그 예약으로 (2026-12-19)
       if(!r || !r.ok) throw Object.assign(new Error(r && r.error), { code: r && r.error });
       $('apWrap').hidden=true; $('apDone').hidden=false;
       $('apDoneText').textContent = `${it.org} ${it.name}님, ${it.date ? SY.dateDisp(it.date) : '방문일 미정'} ${it.people ? it.people+'명' : '인원 미정'} 단체예약 신청을 받았습니다. 확인 후 ${it.phone} 로 연락드리겠습니다.`;

@@ -46,6 +46,8 @@ const TCFG_CONDS = [
   ['tour',   '사전 답사가 있으면', r=>!!r.tour],
   ['wantQuote','견적서 요청을 체크하면', r=>!!r.wantQuote],
   ['wantStmt', '거래명세서 요청을 체크하면', r=>!!r.wantStmt],
+  ['gApply','고객이 문서 허브의 단체예약 신청서를 내면 (가예약 · 예약확정 · 이 과업 전용)', (r,ctx)=>!!(ctx && ctx.orig && ctx.orig.has('gcall'))],   // 문서 허브 (2026-12-19 · js/group/21-doc-hub.js GDOC_RULES)
+  ['gSign','고객이 문서 허브의 서약서에 서명하면 (가예약 · 예약확정 · 이 과업 전용)', (r,ctx)=>!!(ctx && ctx.orig && ctx.orig.has('gerp'))],
   ['erpChanged','전산 등록 뒤 예약 내용이 바뀌면', (r,ctx)=>!!(ctx && ctx.orig && ctx.orig.has('erpfix'))],
   ['pplChanged','저장한 예약의 관람 인원이 바뀌면 (단체 화면 · 다음날 고객 응대 준비 · 이 과업 전용)', (r,ctx)=>!!(ctx && ctx.orig && ctx.orig.has('pplchk'))],
   ['erpKeep','전산 내역을 붙여넣고 「예약 내용 그대로」를 고르면 (이 과업 전용)', (r,ctx)=>!!(ctx && ctx.orig && ctx.orig.has('erpkeep'))],
@@ -65,10 +67,11 @@ const TCFG_DEF_WHEN = { tour:[C_('tour')], clergy:[C_('clergy')], tbdcall:[C_('t
   prep:[C_('progGoods')],   // 단체 준비 (담당자마다 · 2026-11-24)
   memocheck:[C_('memoNew')],   // 예약 메모 확인 (2026-11-24)
   remind:[C_('cancelRemind')],   // 취소 리마인드 (2026-12-11)
+  gcall:[C_('gApply')], gerp:[C_('gSign')],   // 문서 허브 (2026-12-19)
   quote:[C_('wantQuote')], stmt:[C_('wantStmt')], tax:[C_('pay','세금계산서')], linksend:[C_('pay','결제링크')], paycheck:[C_('pay','결제링크')], pplchk:[C_('pplChanged')], erpkeep:[C_('erpKeep')] };
 const TCFG_DEF_DUE = { tbdcall:{base:'tbdDate'}, onsitecall:{base:'prevThu'}, wkcheck:{base:'prevThu'}, paycheck:{base:'linkNext'}, staffbrief:{base:'prevFri'}, goodsprep:{base:'visit', n:1}, prep:{base:'visit', n:1}, remind:{base:'remindDate'} };
 const tcfgDefDue = id => TCFG_DEF_DUE[id] || {base:'made', n:0};
-const TCFG_DEF_NOTE = { clergy: typeof CLERGY_MSG==='string' ? CLERGY_MSG : '', erp:'{전산비고}', erpfix:'{전산비고}', tour:'{답사비고}', mabang:'{마방보고}\n담당자 {담당자연락처}', coupon:'{쿠폰보고}\n담당자 {담당자연락처}',   // 2026-12-14: 둘째 줄에 고객 쪽 담당자 「이름(전화번호)」 (없으면 그 줄이 안 나옴 · tcfgFill)
+const TCFG_DEF_NOTE = { clergy: typeof CLERGY_MSG==='string' ? CLERGY_MSG : '', erp:'{전산비고}', gerp:'{전산비고}', erpfix:'{전산비고}', tour:'{답사비고}', mabang:'{마방보고}\n담당자 {담당자연락처}', coupon:'{쿠폰보고}\n담당자 {담당자연락처}',   // 2026-12-14: 둘째 줄에 고객 쪽 담당자 「이름(전화번호)」 (없으면 그 줄이 안 나옴 · tcfgFill)
  
   tax:'[세금계산서] {단체명}\n1. 금액\n- 사유원 : {사유원금액}원\n- 신라 : {신라금액}원\n2. 사업자 등록증 : 파일 첨부\n3. 이메일 : {이메일}\n4. 발행일 : {발행일}\n5. 실제 방문일 : {방문일점}\n감사합니다~' };
 // 과업 아래 안내 줄의 원래 틀 (과업 제목 아래에 자동으로 붙는 글). 지금 자동으로 붙는 것은 「전날 확인 변경 → 예약내역&전산 확인」의 바뀐 내용 하나
@@ -202,6 +205,8 @@ const tcfgWhoTxt = (id, c) => TCFG_WHO_FIXED[id] ? '프로그램 · 굿즈 담�
 const TCFG_AUTO = {
   erp: { short:'전산 내역을 붙여 넣으면', done:['과업을 체크하면 전산 내역 붙여넣기 창이 열리고, 전산 내역을 붙여 넣으면 완료 (전산 등록일이 기록됨)', '관리자 사이트에서 가져온 예약은 이미 전산에 있는 예약이라 처음부터 완료'],
     hand:'체크만으로는 끝나지 않음 — 전산 내역을 붙여 넣어야 함 (나의 할일 · 알림에서는 「열기」만)', back:'과업 체크를 풀면 전산 등록 기록이 지워지고 다시 열림' },
+  gerp: { short:'전산 내역을 붙여 넣으면', done:['과업을 체크하면 전산 내역 붙여넣기 창이 열리고, 전산 내역을 붙여 넣으면 완료 (전산 등록일이 기록됨) — 「전산 예약」과 같음'],
+    hand:'체크만으로는 끝나지 않음 — 전산 내역을 붙여 넣어야 함 (나의 할일 · 알림에서는 「열기」만)', back:'과업 체크를 풀면 전산 등록 기록이 지워지고 다시 열림' },   // 문서 허브 서약서 서명 뒤 (2026-12-19)
   erpcheck: { short:'전산 내역의 할인 합계 · 총 금액이 예약과 같으면', done:['전산 내역을 붙여 넣었을 때 예약 내용과 「할인 합계」 · 「총 금액」이 둘 다 같으면 완료'],
     hand:'직접 체크할 수 없음 — 체크 칸을 누르면 전산 내역 붙여넣기 창이 열림', back:'예약을 고치거나 전산 내역을 다시 붙여 넣어 금액이 달라지면 다시 열림' },
   erpfix: { short:'예약 내용이 전산에 올린 때와 같아지면 · 전산 내역을 다시 붙여 넣으면', done:['예약 내용을 되돌려 전산에 올린 때와 다시 같아지면 완료 (세부 과업이 없을 때)', '예약 내역(품목 · 인원 · 할인)이 바뀐 경우: 과업을 체크하면 전산 내역 붙여넣기 창이 열리고, 붙여 넣으면 완료'],
@@ -221,7 +226,7 @@ const TCFG_AUTO = {
   erpkeep: { back:'완료한 뒤 전산 내역을 다시 붙여 넣고 「예약 내용 그대로」를 또 고르면 다시 열림' },
   quote: { subs:{ make:['견적서를 출력하면', '이 예약에서 「견적서 만들기」로 견적서 화면을 열어 출력하면 체크'] } },
   stmt: { subs:{ make:['거래명세서를 출력하면', '이 예약에서 「거래명세서 만들기」로 견적서 화면을 열어 출력하면 체크'] } } };
-const TCFG_SUB_NOEND = new Set(['erp','erpcheck','progstaff','linksend']);   // 세부 과업을 모두 체크해도 끝나지 않는 과업 (자기 조건으로만 끝남)
+const TCFG_SUB_NOEND = new Set(['erp','gerp','erpcheck','progstaff','linksend']);   // 세부 과업을 모두 체크해도 끝나지 않는 과업 (자기 조건으로만 끝남)
 const tcfgAutoOf = (id, builtin) => (builtin && TCFG_AUTO[id]) || {};
 // 과업 자체가 저절로 체크되는 때 (예약내역&전산 확인은 꺼 두었으면 없음)
 const tcfgAutoDone = (id, c, builtin) => id==='pplchk' && c && c.autoDone===false ? [] : (tcfgAutoOf(id, builtin).done||[]);
@@ -302,6 +307,7 @@ function tcfgEdHTML(T, c, builtin, id){
     : builtin && id==='prep' && typeof PREP_RULES!=='undefined' ? ['단체 준비 과업 규칙', PREP_RULES]
     : builtin && id==='memocheck' && typeof MEMOCHECK_RULES!=='undefined' ? ['예약 메모 확인 과업 규칙', MEMOCHECK_RULES]
     : builtin && id==='remind' && typeof REMIND_RULES!=='undefined' ? ['취소 리마인드 과업 규칙', REMIND_RULES]
+    : builtin && (id==='gcall' || id==='gerp') && typeof GDOC_RULES!=='undefined' ? ['문서 허브 과업 규칙 (전화 상담 진행 · 전산예약하기)', GDOC_RULES]
     : builtin && id==='pplchk' && typeof PPLCHK_RULES!=='undefined' ? ['예약내역&전산 확인 과업 규칙', PPLCHK_RULES] : null;
   return `<div class="tcfg-ed">
     <div class="tcfg-card tcfg-top">

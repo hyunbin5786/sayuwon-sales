@@ -226,3 +226,4 @@ div.ap-it.on + .ap-it{border-top-color:transparent}
   .ap-tm .sy-timesel{flex:1;width:auto}
   .ap-tml .sy-timesel{width:100%}
 }
+.ap-notice.ap-sent{background:var(--pine-soft);margin:0 0 12px}   /* 예약 전용 링크로 이미 낸 신청서가 있을 때 (2026-12-19 · 문서 허브) */

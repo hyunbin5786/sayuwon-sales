@@ -536,7 +536,7 @@ const SY = Object.freeze({
 // 이 컴퓨터에서 배포 사이트처럼 보기: 주소 끝에 ?asprod=1
 const SY_DEV = (function(){
   const DEV_PAGES = {
-    'stock.html':'재고관리', 'manual.html':'고객 응대 매뉴얼', 'apply.html':'단체예약 신청',   // 2026-12-18 고객 단체예약 신청 초안 (다듬는 중)   // 2026-12-11 카페 메뉴(cafe.html)는 뺌 = 배포 사이트에서도 보임 · 2026-12-09 홍보 보조(press.html · pressart.html)는 뺌 = 배포 사이트에서도 보임
+    'stock.html':'재고관리', 'manual.html':'고객 응대 매뉴얼', 'apply.html':'단체예약 신청', 'gdoc.html':'단체관람 안내서 · 서약서',   // 2026-12-18 고객 단체예약 신청 초안 (다듬는 중)   // 2026-12-11 카페 메뉴(cafe.html)는 뺌 = 배포 사이트에서도 보임 · 2026-12-09 홍보 보조(press.html · pressart.html)는 뺌 = 배포 사이트에서도 보임
   };
   const host=location.hostname, path=location.pathname;
   const isLocal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host) || /\.localhost$/.test(host);
@@ -882,7 +882,7 @@ const SY_AUTO = (function(){
   const LIST_OF = {'운영':'운영', '개인예약':'@personal', '단체예약':'@group'};
   const CM = '첫 화면 공통 업무 › 관리', CMGO = 'index.html#sy-open=cmMgrBtn', TC = '단체고객 응대 › 추후과업 메시지 관리', TCGO = 'group.html#sy-open=tcfgBtn', MYSET = '나의 할일 › 설정';
   //  단체 추후 과업의 끝나는 조건 · 다시 열림 (2026-12-17 · js/group/09-tasks.js 에서 조사) · 예약상담 · 예약취소 단계에서도 생기는 과업(G_ONLY)
-  const G_EA = {wkcheck:['세부(미정 · 안 넣은 칸 · 현장 결제 확인)를 모두 체크 · 직접 체크','미정 · 안 넣은 칸이 새로 생기거나 현장 결제로 바뀌면'], erp:['전산 내역을 붙여 넣으면 (체크만으로는 안 끝남)','체크를 풀면'], erpcheck:['붙여 넣은 전산 내역의 총 금액 · 할인이 같으면 저절로','금액이 다시 달라지면'], erpfix:['예약 내용이 전산에 올린 때와 같아지면 · 체크','또 바뀌면 (마감 그날)'], erpkeep:['체크','전산 내역을 또 붙여 넣고 「예약 내용 그대로」를 또 고르면'], pplchk:['최근 전산 내역과 예약 내역이 같으면 저절로 · 체크','관람 인원이 또 바뀌면'], tour:['체크','없음'], mabang:['세부 넷 모두 체크 · 직접 체크','인원이 늘거나 줄면 (「마방측 보고」가 풀림 · 마감 그날) · 결제 미정 · 메뉴를 비우면'], coupon:['체크','매수 · 쿠폰 종류가 바뀌면 (마감 그날)'], progstaff:['담당 칸을 모두 채우면 저절로 (직접 체크 안 됨)','빈 담당 칸이 새로 생기면'], staffbrief:['담당자 줄(세부)을 모두 체크 · 직접 체크','새 담당자가 생기면 그 줄이 더해짐'], goodsprep:['체크','없음'], prep:['체크','담당을 바꾸면 새 사람에게 새로'], quote:['세부(생성 · 전송 · NAS) 모두 체크 · 출력하면 「생성」 저절로','없음'], stmt:['세부(생성 · 전송 · NAS) 모두 체크 · 출력하면 「생성」 저절로','없음'], tax:['체크','없음'], linksend:['「결제링크 전송」을 누르거나 체크','전송 기록을 지우면'], paycheck:['「입금 확인」 · 결제 확인 창 「입금 확인함」 · 체크','결제링크 전송을 풀면'], clergy:['세부(정보 요청 · 시트 기입) 모두 체크','없음'], memocheck:['안 읽은 메모가 없어지면 저절로 · 체크하면 모두 확인함','누가 또 고치면 (지운 뒤에도 · 마감 그날)'], remind:['체크 · 날짜를 지우거나 다른 단계로 되살리면 빠짐','리마인드 날짜를 새로 고르면 (마감 새 날짜)']};
+  const G_EA = {gcall:['세부 과업 둘(예약내용 확인 후 전화 · 안내서와 서약서 메일로 송부)을 모두 체크 · 직접 체크','없음 (신청서를 다시 내도 새로 생기지 않음)'], gerp:['전산 내역을 붙여 넣으면 (체크만으로는 안 끝남)','과업 체크를 풀면 (전산 등록 기록이 지워짐)'], wkcheck:['세부(미정 · 안 넣은 칸 · 현장 결제 확인)를 모두 체크 · 직접 체크','미정 · 안 넣은 칸이 새로 생기거나 현장 결제로 바뀌면'], erp:['전산 내역을 붙여 넣으면 (체크만으로는 안 끝남)','체크를 풀면'], erpcheck:['붙여 넣은 전산 내역의 총 금액 · 할인이 같으면 저절로','금액이 다시 달라지면'], erpfix:['예약 내용이 전산에 올린 때와 같아지면 · 체크','또 바뀌면 (마감 그날)'], erpkeep:['체크','전산 내역을 또 붙여 넣고 「예약 내용 그대로」를 또 고르면'], pplchk:['최근 전산 내역과 예약 내역이 같으면 저절로 · 체크','관람 인원이 또 바뀌면'], tour:['체크','없음'], mabang:['세부 넷 모두 체크 · 직접 체크','인원이 늘거나 줄면 (「마방측 보고」가 풀림 · 마감 그날) · 결제 미정 · 메뉴를 비우면'], coupon:['체크','매수 · 쿠폰 종류가 바뀌면 (마감 그날)'], progstaff:['담당 칸을 모두 채우면 저절로 (직접 체크 안 됨)','빈 담당 칸이 새로 생기면'], staffbrief:['담당자 줄(세부)을 모두 체크 · 직접 체크','새 담당자가 생기면 그 줄이 더해짐'], goodsprep:['체크','없음'], prep:['체크','담당을 바꾸면 새 사람에게 새로'], quote:['세부(생성 · 전송 · NAS) 모두 체크 · 출력하면 「생성」 저절로','없음'], stmt:['세부(생성 · 전송 · NAS) 모두 체크 · 출력하면 「생성」 저절로','없음'], tax:['체크','없음'], linksend:['「결제링크 전송」을 누르거나 체크','전송 기록을 지우면'], paycheck:['「입금 확인」 · 결제 확인 창 「입금 확인함」 · 체크','결제링크 전송을 풀면'], clergy:['세부(정보 요청 · 시트 기입) 모두 체크','없음'], memocheck:['안 읽은 메모가 없어지면 저절로 · 체크하면 모두 확인함','누가 또 고치면 (지운 뒤에도 · 마감 그날)'], remind:['체크 · 날짜를 지우거나 다른 단계로 되살리면 빠짐','리마인드 날짜를 새로 고르면 (마감 새 날짜)']};
   const G_ONLY = ['tour', 'clergy', 'memocheck', 'remind'];
   const L = [
     // ---------- 근태 ---------- (2026-12-09 운영팀 「퇴근찍기 없애기 · 알림과 관련된 것은 모두 삭제」: 퇴근 찍기 attout · 근무표 변경 attsch · 출근 찍기 attin · 퇴근 안 찍은 날 attmiss · 쉬는 날 출근 확인 attoff 다섯 줄을 뺌 · 2026-12-10 「휴가 근태 과업은 없애줘」: 휴가 · 근태 과업 lvt 도 뺌)
@@ -941,6 +941,8 @@ const SY_AUTO = (function(){
     //  id = 'g:' + 과업 id (js/group/09-tasks.js AUTO_TASKS) · 이름 · 조건 · 마감 · 담당 · 켜기 · 끄기는 추후과업 메시지 관리(js/taskcfg.js)에서 고침 — 여기 글은 처음 규칙
     //  「설정 열기」 = 메시지 관리를 열고 그 과업 항목으로 (#sy-open=tcfgBtn@b:과업id) · 직원이 더한 과업은 모아보기를 열 때 그 설정 줄에서 읽어 더함(extra)
     ...[['wkcheck','다음주 예약 점검','미정 항목 · 안 넣은 칸이 있거나 방문일이 있으면 (지난 방문일은 안 생김 · 미정 · 안 넣은 칸 · 현장 결제 인원 확인은 세부 과업)','방문 전주 목요일 (지났으면 전날 · 미정 답변일이 더 이르면 그날)','방문일 저장'],
+      ['gcall','전화 상담 진행','고객이 문서 허브의 단체예약 신청서를 내면 (예약 전용 링크 · 일반 신청서 모두 · 세부 과업: 예약내용 확인 후 전화 · 단체관람 안내서와 서약서 메일로 송부)','신청서가 들어온 날','신청서 제출'],   // 문서 허브 (2026-12-19 · js/group/21-doc-hub.js)
+      ['gerp','전산예약하기','고객이 문서 허브의 서약서에 서명하면 (안내서를 읽었는지와 상관없음 · 문서 허브로 신청서 · 서약서가 들어온 예약은 서명 전에 「전산 예약」이 생기지 않음 · 전산 내역을 붙여 넣으면 끝)','서명한 날','서약서 서명'],
       ['erp','전산 예약','가예약 · 예약확정이면 (전산 내역을 붙여 넣으면 끝)','그날','예약확정'],
       ['erpcheck','전산 내역 대조 (총 금액 · 할인)','가예약 · 예약확정이면 (붙여 넣은 전산 내역의 총 금액 · 할인이 같으면 끝)','그날','예약확정'],
       ['erpfix','전산 예약 수정','전산 등록 뒤 예약 내용(인원 · 날짜 · 품목 등)이 바뀌면','바뀐 날','인원 바꿈'],
@@ -1274,7 +1276,7 @@ const SY_ALERT = (function(){
 (function(){
   const DAY_LS='sy_popbar_day', today=()=>{ const d=new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; };
   //  2026-12-04 운영팀 「이 안내는 PC 에서만 · 휴대폰은 팝업이 아니라 화면 안 모달」: 휴대폰(SY_ALERT.mobile — 과업 알림을 모달로 띄우는 것과 같은 판단) · 좁은 창(폭 700 아래 = 휴대폰 모양)이면 안내도 · 팝업 검사(창을 열어 봄)도 안 함
-  const place = () => { try{ return window.top===window && !/[?&](alert|book|embed|engine)=/.test(location.search) && !/(\/document\/request|\/apply)\.html$/.test(location.pathname) && !SY_ALERT.mobile() && innerWidth>=700; }catch(_){ return false; } };
+  const place = () => { try{ return window.top===window && !/[?&](alert|book|embed|engine)=/.test(location.search) && !/(\/document\/request|\/apply|\/gdoc)\.html$/.test(location.pathname) && !SY_ALERT.mobile() && innerWidth>=700; }catch(_){ return false; } };
   const want = () => { try{ return place() && !!SY.user() && !SY_TEAM.noMy() && SY_ALERT.popState()==='no' && localStorage.getItem(DAY_LS)!==today(); }catch(_){ return false; } };
   let bar=null;
   const hide = () => { if(bar){ bar.remove(); bar=null; } };

@@ -2729,7 +2729,7 @@ function tourWithDefaults(r, s){ const o=tourParse(s), c=contactsOf(r)[0]||{}, o
 const tourPeople = r => numOf(tourParse(r.tour).people);
 const tourNote = r => { const pay=tourPeople(r)-1; return `${String(r.org||'').trim()||'단체명'} 사전답사${pay>=1?`/${pay}명 현장 결제 필요`:''}`; };   // 답사 1명은 무료 → 2명 이상이면 (인원 − 1)명 현장 결제 필요 (2026-11-17)
 const tourMemo = r => String(r.tour||'').split(/\s*,\s*/).filter(Boolean).join('\n');
-const AUTO_TASKS = { erpcheck:'전산 내역 대조 (총 금액 · 할인)', tour:'사전답사 전산 예약', onsitecall:'현장 결제 인원 확인 연락', wkcheck:'다음주 예약 점검', mabang:'몽몽마방 관련 과업', coupon:'음료쿠폰 관련 과업', progstaff:'프로그램 · 굿즈 담당 입력', staffbrief:'담당자에게 일정 전달', goodsprep:'굿즈 준비', erp:'전산 예약', erpfix:'전산 예약 수정', quote:'견적서 발급', stmt:'거래명세서 발급', tax:'세금계산서 발행', linksend:'결제링크 전송', paycheck:'입금 확인', clergy:'대구대교구 정보 기입',
+const AUTO_TASKS = { gcall:'전화 상담 진행', gerp:'전산예약하기', erpcheck:'전산 내역 대조 (총 금액 · 할인)', tour:'사전답사 전산 예약', onsitecall:'현장 결제 인원 확인 연락', wkcheck:'다음주 예약 점검', mabang:'몽몽마방 관련 과업', coupon:'음료쿠폰 관련 과업', progstaff:'프로그램 · 굿즈 담당 입력', staffbrief:'담당자에게 일정 전달', goodsprep:'굿즈 준비', erp:'전산 예약', erpfix:'전산 예약 수정', quote:'견적서 발급', stmt:'거래명세서 발급', tax:'세금계산서 발행', linksend:'결제링크 전송', paycheck:'입금 확인', clergy:'대구대교구 정보 기입',
   pplchk:PPL_TITLE, erpkeep:'전산 예약을 예약 내용대로 수정', prep:'단체 준비', memocheck:'예약 메모 확인', remind:'예약 취소 · 다시 연락할 날' };   // remind = 예약취소 사유 「일정 변경」의 리마인드 날짜에 영업 담당에게 (2026-12-11 · 아래 REMIND_RULES)   // memocheck = 영업 담당이 아닌 사람이 예약 메모를 고치거나 메모를 남기면 영업 담당에게 (2026-11-24)   // prep = 담당자마다 생기는 「단체 준비 : 동행 도슨트」 (실제 id 는 prep:이름 · 추후과업 메시지 관리의 「단체 준비」 하나로 이름 · 끄기 · 조건 · 마감 · 세부 과업을 정함, 2026-11-24)   // 2026-11-23: 조건이 아니라 「일이 생겼을 때」 만들어지는 자동 과업 두 개도 추후과업 메시지 관리 목록에 (이름 · 마감 · 세부 과업 · 문구 · 끄기)
 // ===== 과업이 끝났는지 (2026-11-23 정리) =====
 //  - 보통 과업: 사람이 체크하면 끝 (어느 화면에서든 · t.done + t.manualDone)
@@ -3106,7 +3106,7 @@ function staffBy(r){
 }
 const taskAuto = t => { const base=taskAutoBase(t); return typeof tcfgNote==='function' ? tcfgNote(t, base) : base; };   // 추후과업 메시지 관리에서 고친 문구 틀이 있으면 그것 (js/taskcfg.js, 2026-11-20)
 const withCt = s => { const c=contactLabel(rec); return c ? s+'\n담당자 '+c : s; };   // 몽몽마방 · 음료쿠폰 복사 멘트의 둘째 줄: 고객 쪽 담당자 (없으면 줄 없음 · 메시지 관리의 기본 틀 {담당자연락처} 와 같은 글)
-const taskAutoBase = t => t.id==='erp' ? erpNote(rec) : t.id==='erpfix' ? erpNote(rec, true) : t.id==='tax' ? taxMsg(rec) : t.id==='tour' ? tourNote(rec) : t.id==='mabang' ? withCt(mbReport(rec)) : t.id==='coupon' ? withCt(cpReport(rec)) : t.id==='clergy' ? CLERGY_MSG : '';   // 2026-12-14: 둘째 줄 「담당자 이름(전화번호)」 (withCt)   // 음료쿠폰 관련 과업: 담당자에게 보낼 글 (2026-12-04)   // 몽몽마방 관련 과업: 마방측에 보고할 글 (2026-11-27)   // 단체 준비(prep:이름)는 문구 없음 (2026-11-24 · 예전 [단체예약 준비] 문구는 없앰)   // 사전답사 전산 예약: 전산 비고 <단체명> 사전답사(/n명 현장 결제 필요)   // 자동으로 만든 문구
+const taskAutoBase = t => (t.id==='erp' || t.id==='gerp') ? erpNote(rec) : t.id==='erpfix' ? erpNote(rec, true) : t.id==='tax' ? taxMsg(rec) : t.id==='tour' ? tourNote(rec) : t.id==='mabang' ? withCt(mbReport(rec)) : t.id==='coupon' ? withCt(cpReport(rec)) : t.id==='clergy' ? CLERGY_MSG : '';   // 2026-12-14: 둘째 줄 「담당자 이름(전화번호)」 (withCt)   // 음료쿠폰 관련 과업: 담당자에게 보낼 글 (2026-12-04)   // 몽몽마방 관련 과업: 마방측에 보고할 글 (2026-11-27)   // 단체 준비(prep:이름)는 문구 없음 (2026-11-24 · 예전 [단체예약 준비] 문구는 없앰)   // 사전답사 전산 예약: 전산 비고 <단체명> 사전답사(/n명 현장 결제 필요)   // 자동으로 만든 문구
 // 대구대교구 정보 기입: 고객에게 보낼 소속 확인 문구 (2026-12-18 운영팀 · 추후과업 메시지 관리에서 고칠 수 있음 · 아래 「문구 복사」)
 const CLERGY_MSG = `[사유원] 대구대교구 소속 확인
 안녕하세요, 사유원입니다.
@@ -3132,6 +3132,7 @@ function autoDue(id, r){
   if(id==='wkcheck'){ const thu = r.date ? tbdLimit(r.date) : '';   // 다음주 예약 점검 = 방문일 전주 목요일. 미정 항목이 있고 그 답변일이 더 이르면 답변일 (2026-11-23 · 미정 항목 확인 연락을 여기로 합침)
     return r.tbd && r.tbdDate && (!thu || r.tbdDate < thu) ? r.tbdDate : (thu || todayYmd()); }
   if(id==='onsitecall') return r.date ? tbdLimit(r.date) : todayYmd();
+  if(id==='gcall' || id==='gerp'){ const g=typeof gdStateOf==='function' ? gdStateOf(editingId) : null, at=g && (id==='gcall' ? g.apply : g.pledge); return at ? ymd(new Date(at)) : todayYmd(); }   // 문서 허브: 신청서가 들어온 날 · 서약서에 서명한 날 (2026-12-19)
   if(id==='remind') return r.cancelRemind || todayYmd();   // 취소 리마인드 = 고른 날 (2026-12-11)
   if(id==='paycheck') return ymd(nextDay(r.linkSent || new Date().toISOString()));   // 입금 확인 = 결제링크 보낸 다음날
   if(id==='staffbrief') return r.date ? staffFri(r.date) : todayYmd();   // 담당자에게 일정 전달 = 방문 전주 금요일 (2026-11-21 · 예전: 프로그램이 있으면 방문 주 월요일, 굿즈만이면 방문 전날)
@@ -3140,7 +3141,8 @@ function autoDue(id, r){
 }
 const taskDue = t => t.due || (t.at ? ymd(new Date(t.at)) : todayYmd());   // 예전 과업은 생긴 날
 const DOC_SUBS = { quote:[['make','견적서 생성'],['send','견적서 전송'],['nas','견적서 NAS에 업로드']], stmt:[['make','거래명세서 생성'],['send','거래명세서 전송'],['nas','거래명세서 NAS에 업로드']] , clergy:[['ask','고객에게 정보 받기'],['sheet','대구대교구 입력']],   // 2026-12-18 이름 바꿈(예전 「예약자에게 정보 요청 · 대구대교구 시트 기입」 · 저장된 체크는 열쇠 ask · sheet 그대로)
-  mabang:[['time','시간 확인'],['pay','결제방식 정하기'],['report','마방측에 내용 보고하기'],['menu','메뉴 선택']] };   // 몽몽마방 관련 과업 (2026-11-27 · MABANG_RULES)   // 대구대교구 특별 할인이 들어가면 (2026-11-17)
+  mabang:[['time','시간 확인'],['pay','결제방식 정하기'],['report','마방측에 내용 보고하기'],['menu','메뉴 선택']],
+  gcall:[['call','예약내용 확인 후 전화'],['mail','단체관람 안내서와 서약서 메일로 송부']] };   // 전화 상담 진행 = 문서 허브 ① 단체예약 신청서가 들어오면 (2026-12-19 · GDOC_RULES · 21-doc-hub.js)   // 몽몽마방 관련 과업 (2026-11-27 · MABANG_RULES)   // 대구대교구 특별 할인이 들어가면 (2026-11-17)
 const ONSITE_SUB = '현장 결제 인원 확인 연락';   // 다음주 예약 점검의 세부 과업 (현장 결제일 때 · 2026-11-23 · 예전엔 따로 과업 onsitecall)
 // 방문 전주 금요일 (방문 주 월요일 − 3일). 이미 지났으면 방문일 전날, 그것도 지났으면 오늘 (전주 목요일 tbdLimit 와 같은 규칙)
 function staffFri(d){ const t=new Date(d+'T00:00'); if(isNaN(t)) return todayYmd(); t.setDate(t.getDate()-((t.getDay()+6)%7)-3); const fri=ymd(t), today=todayYmd(); if(fri>=today) return fri; const p=new Date(d+'T00:00'); p.setDate(p.getDate()-1); const pd=ymd(p); return pd>=today ? pd : today; }
@@ -3160,6 +3162,13 @@ function syncAutoTasks(){
   // 현장 결제 인원 확인 연락: 따로 과업을 만들지 않고 다음주 예약 점검의 세부 과업으로 (2026-11-23 · 아래 ONSITE_SUB)
   if((rec.date && (rec.date>=todayYmd() || tasks.some(t=>t.id==='wkcheck'))) || needAsk) want.push('wkcheck');   // 다음주 예약 점검 (2026-11-20 · 지난 방문일은 새로 만들지 않음): 미정 · 미입력 항목이 없어도 예약마다 방문일 전주 목요일에 점검 (예전엔 나의 할일에 한 줄로 모아서)
   if(needsErp(rec)) want.push('erp', 'erpcheck');   // 전산 예약 + 전산 내역을 붙여 넣어 예약 내용과 총 금액 · 할인이 같은지 대조 (같으면 자동 완료)
+  // 문서 허브 (2026-12-19 · 21-doc-hub.js · GDOC_RULES): ① 단체예약 신청서가 들어오면 「전화 상담 진행」 · ③ 서약서에 서명하면 「전산 예약」 대신 「전산예약하기」
+  //  문서 허브로 신청서 · 서약서가 들어온 예약만 (예전 예약 · 전화로 만든 예약은 그대로) · 서명 전에는 전산 예약 과업을 만들지 않음 (② 안내서만으로는 그대로) · 이미 있는 「전산 예약」 과업은 그대로
+  { const gd=typeof gdStateOf==='function' ? gdStateOf(editingId) : null;
+    if(gd && (gd.apply || gd.pledge)){ if(gd.apply) want.push('gcall');
+      if(!tasks.some(t=>t.id==='erp' && !t.removed)){ const i=want.indexOf('erp'); if(i>=0) want.splice(i,1);
+        if(gd.pledge){ if(needsErp(rec)) want.push('gerp'); }
+        else if(!rec.erp){ const j=want.indexOf('erpcheck'); if(j>=0) want.splice(j,1); } } } }
   if(rec.pay==='세금계산서') want.push('tax');
   if(rec.pay==='결제링크') want.push('linksend', 'paycheck');   // 결제링크: 보내기(오늘) · 입금 확인(보낸 다음날). 예약 내용의 버튼과 서로 맞춤
   if(rec.wantQuote) want.push('quote');
@@ -3179,7 +3188,7 @@ function syncAutoTasks(){
   if(couponList(rec).length && (!rec.date || rec.date>=todayYmd() || tasks.some(t=>t.id==='coupon'))) want.push('coupon');   // 음료쿠폰이 들어가면 「음료쿠폰 관련 과업」 하나 (2026-12-04 · 문구 · 예약 목록 이미지를 담당자에게 · 방문일이 지난 예약은 새로 만들지 않음)
   if((parseInt(rec.dClergy)||0)>0) want.push('clergy');   // 대구대교구 특별 할인 → 대구대교구 정보 기입 (예약자에게 정보 요청 · 대구대교구 시트 기입)
   // 전산 예약 수정: 전산 등록을 마친 뒤 인원 · 날짜 · 식사 등이 바뀌면 생김
-  const e0=tasks.find(t=>t.id==='erp');
+  const e0=tasks.find(t=>t.id==='gerp' && !t.removed) || tasks.find(t=>t.id==='erp');   // 전산예약하기(gerp · 문서 허브)도 전산 예약과 같게 (2026-12-19)
   if(e0){ e0.done=!!rec.erp;
     if(e0.done && e0.base && e0.base.v!==5){ const f0=tasks.find(t=>t.id==='erpfix'); const T=[e0.doneAt, f0&&f0.done&&f0.doneAt, /^\d{4}-\d{2}-\d{2}$/.test(rec.erp||'') ? rec.erp+'T23:59:59' : ''].filter(Boolean).sort().pop() || ''; e0.base = T ? erpBaseUp(e0.base, T) : erpSnap(); }   // 예전 기준(v:3 · v:4) → 수정 기록으로 되살림
     if(e0.done && !e0.base){ const f0=tasks.find(t=>t.id==='erpfix' && !t.done && (t.changes||[]).length && t.at); e0.base = f0 ? erpBaseUp({v:0}, new Date(new Date(f0.at).getTime()-1).toISOString()) : erpSnap(); }   // 기준이 없는데 (다음날 고객 응대 준비 등에서 생긴) 전산 예약 수정이 열려 있으면 그 전 내용을 기준으로
@@ -3259,7 +3268,7 @@ function syncAutoTasks(){
       t.qty=q; }); }
   tasks.forEach(t=>{ if(t.removed) return; const ds=DOC_SUBS[t.id]; if(ds && !t.subs) t.subs=Object.fromEntries(ds.map(([k])=>[k, !!t.done]));   // 삭제한 과업은 그대로
     if(ds && t.subs && t.done) ds.forEach(([k])=>{ if(!(k in t.subs)) t.subs[k]=true; });   // 추후과업 메시지 관리에서 세부 과업을 더해도 이미 끝난 과업은 다시 열리지 않게 (2026-11-21)
-    if(['erp','erpcheck','progstaff'].includes(t.id)) return;
+    if(['erp','gerp','erpcheck','progstaff'].includes(t.id)) return;
     const st=[...(ds ? ds.map(([k])=>!!t.subs[k]) : []), ...(t.xsubs||[]).map(x=>!!x.done)]; if(!st.length) return;
     const all=st.every(Boolean); if(all && !t.done){ t.done=true; t.doneAt=new Date().toISOString(); } if(!all && t.done && !t.manualDone){ t.done=false; t.doneAt=''; } });   // 위 체크로 끝낸 과업(manualDone)은 하위 과업이 남아도 완료 그대로
   tasks = tasks.filter(t=> t.custom || want.includes(t.id) || t.done || t.memo || (t.files||[]).length || (t.subs && Object.values(t.subs).some(Boolean)) || (t.xsubs||[]).some(x=>x.done || !/^c:/.test(String(x.id))));   // 조건이 사라진 자동 과업은 (손대지 않았으면) 뺌 · 추후과업 메시지 관리의 세부 과업(c:)만 있고 하나도 체크 안 한 것도 손대지 않은 것 (2026-11-26 · 예전엔 세부 과업을 정해 둔 과업은 조건이 사라져도 남았음)
@@ -3268,7 +3277,7 @@ function syncAutoTasks(){
   { const ls=tasks.find(t=>t.id==='linksend'); if(ls){ if(!rec.linkSent && ls.done && ls.manualDone){ rec.linkSent=ls.doneAt||new Date().toISOString(); touched.add('linkSent'); }   // 나의 할일 · 알림에서 체크한 것 → 전송 일시로
       ls.done=!!rec.linkSent; ls.doneAt=rec.linkSent||''; }   // 결제링크 전송 = 버튼을 누른 일시
     const pc=tasks.find(t=>t.id==='paycheck'); if(pc){ if(rec.paidAt){ pc.done=true; pc.doneAt=rec.paidAt; } else if(pc.done){ rec.paidAt=pc.doneAt||new Date().toISOString(); touched.add('paidAt'); } } }   // 입금 확인 (알림 팝업에서 완료한 것도 일시로)
-  const ORDER=['tour','clergy','onsitecall','wkcheck','mabang','coupon','progstaff','staffbrief','goodsprep','erp','erpcheck','erpfix','quote','stmt','tax','linksend','paycheck'];
+  const ORDER=['gcall','tour','clergy','onsitecall','wkcheck','mabang','coupon','progstaff','staffbrief','goodsprep','gerp','erp','erpcheck','erpfix','quote','stmt','tax','linksend','paycheck'];
   // 순서: 마감일이 빠른 순, 마감일이 같으면 최근에 추가된 것이 위. 직접 옮긴 과업(ordSet)은 그 순서 그대로 두고,
   // 옮기지 않은 과업은 그 사이에 마감일에 맞게 끼워 넣음 (같은 마감일이면 직접 옮긴 것보다 위). 끝난 과업은 맨 아래
   const byNew=(a,b)=>taskDue(a).localeCompare(taskDue(b)) || String(b.at||'').localeCompare(String(a.at||''));
@@ -3289,7 +3298,7 @@ function erpBaseUp(b, T){ if(!b || b.v===5) return b;
   return {v:5, s:contentSnap(s)}; }
 // 예약 내역(품목 · 인원 · 할인)이 전산에 올린 때와 다른지 (2026-11-19): 다르면 「전산 예약 수정」을 끝낼 때 전산 내역을 다시 붙여넣음, 아니면 체크만
 const ERP_ITEM_KEY = k => ['people','istu','views','viewN','viewSrc','sadam1','sadam2','sadamD','mabangL','mabangD','mabangMenu','goods','idisc','isp','idamt','etcDisc','etcDiscTo','etcDiscTx','etcDiscTf','feeSaw','feeShi'].includes(k) || PROG_KEYS().includes(k) || SPECIAL.some(s=>s.k===k);
-function erpItemsChanged(){ const e0=tasks.find(t=>t.id==='erp'); if(!e0 || !e0.base || e0.base.v!==5) return true;
+function erpItemsChanged(){ const e0=tasks.find(t=>t.id==='gerp' && !t.removed) || tasks.find(t=>t.id==='erp'); if(!e0 || !e0.base || e0.base.v!==5) return true;
   const a=e0.base.s||{}, b=contentSnap(snap()); return [...new Set([...Object.keys(a), ...Object.keys(b)])].some(k=>ERP_ITEM_KEY(k) && (a[k]||'')!==(b[k]||'')); }
 const erpDiff = (a,b) => { if(!a || a.v!==5 || !a.s) return [];
   return [...new Set([...Object.keys(a.s), ...Object.keys(b.s)])].filter(k=>(a.s[k]||'')!==(b.s[k]||'')).map(k=>{ const l=LABEL[k]||k, x=a.s[k]||'', y=b.s[k]||''; if(k==='views') return '관람 품목 · 인원이 바뀜'; return !x ? `${l} ${y} 입력` : !y ? `${l} ${x} 지움` : `${l} ${x} → ${y}`; }); };
@@ -3333,7 +3342,7 @@ function renderTasks(){
     tasks.forEach(t=>{ const pre=document.getElementById('tpre_'+t.id); if(pre && document.activeElement!==pre) pre.value=taskText(t); const c=document.getElementById('tchg_'+t.id); if(c) c.innerHTML=changeTag(t); });
     return;
   }
-  const SUB = { erp:'전산에 예약을 등록하고, 아래 문구를 전산 비고에 붙여넣은 뒤 체크하세요.', tax:'고객 안내 후, 아래 내용으로 세금계산서 발행을 요청하세요.',
+  const SUB = { erp:'전산에 예약을 등록하고, 아래 문구를 전산 비고에 붙여넣은 뒤 체크하세요.', gerp:'전산에 예약을 등록하고, 아래 문구를 전산 비고에 붙여넣은 뒤 체크하세요.', tax:'고객 안내 후, 아래 내용으로 세금계산서 발행을 요청하세요.',
     quote:'아래 세 가지를 모두 체크하면 완료됩니다. 버튼을 누르면 견적서 사이트에 예약 내용이 채워집니다. 출력하면 「견적서 생성」이 체크되고, 출력한 내용은 견적서 사이트 발급 내역에서 봅니다.',
     stmt:'아래 세 가지를 모두 체크하면 완료됩니다. 버튼을 누르면 거래명세서로 채워집니다. 출력하면 「거래명세서 생성」이 체크되고, 출력한 내용은 견적서 사이트 발급 내역에서 봅니다.' };
   box.innerHTML = shownTasks.map(t=>{
@@ -3396,7 +3405,7 @@ $('#taskList').addEventListener('change', e=>{
   if(up){ const t=tasks.find(x=>x.id===up), f=e.target.files[0]; if(t && f) uploadFile(t, f); return; }
   const id=e.target.dataset.tk; if(!id) return; const t=tasks.find(x=>x.id===id); if(!t) return;
   if(id==='erpcheck'){ e.target.checked=!!t.done; $('#erpPasteBtn')?.click(); return; }   // 체크 = 전산 내역 붙여넣는 칸을 엶 (맞으면 저절로 완료, 2026-11-20)
-  if((id==='erp' || (id==='erpfix' && erpItemsChanged())) && e.target.checked){ e.target.checked=false; askErpForTask(id); return; }   // 전산 예약 완료 = 전산 내역을 붙여넣어 예약 내용과 맞는지 확인한 뒤 · 전산 예약 수정은 예약 내역(품목 · 인원 · 할인)이 바뀐 때만 (2026-11-19, 그 밖엔 체크만)
+  if((id==='erp' || id==='gerp' || (id==='erpfix' && erpItemsChanged())) && e.target.checked){ e.target.checked=false; askErpForTask(id); return; }   // 전산 예약 완료 = 전산 내역을 붙여넣어 예약 내용과 맞는지 확인한 뒤 · 전산 예약 수정은 예약 내역(품목 · 인원 · 할인)이 바뀐 때만 (2026-11-19, 그 밖엔 체크만)
   if(id==='paycheck' && e.target.checked && !rec.linkSent){ e.target.checked=false; toast('결제링크 전송을 먼저 체크해 주세요. (결제링크를 보내기 전에는 입금 확인을 할 수 없습니다)'); return; }   // 결제링크 전송 전에는 입금 확인 불가
   if(id==='linksend' && !e.target.checked && rec.paidAt){ if(!confirm('결제링크 전송을 해제하면 입금 확인도 함께 해제됩니다. 계속할까요?')){ e.target.checked=true; return; } rec.paidAt=''; touched.add('paidAt'); const pc=tasks.find(x=>x.id==='paycheck'); if(pc){ pc.done=false; pc.doneAt=''; delete pc.manualDone; } }   // 결제링크를 다시 보낼 때: 입금 확인도 함께 해제
   t.done=e.target.checked; t.doneAt=t.done?new Date().toISOString():'';
@@ -3405,9 +3414,9 @@ $('#taskList').addEventListener('change', e=>{
     (t.xsubs||[]).forEach(x=>{ x.done=true; }); }
   else { delete t.manualDone; if(taskDue(t)<todayYmd()){ t.due=todayYmd(); t.dueSet=1; t.dueSetAt=new Date().toISOString(); }   /* 다시 열면 마감이 지났어도 오늘 마감 (2026-11-19) */ if(t.subs) Object.keys(t.subs).forEach(k=>t.subs[k]=false); (t.xsubs||[]).forEach(x=>x.done=false); }   // 끄면 세부 과업도 모두 해제 (2026-11-18)
   if(id==='memocheck' && t.done){ const me=savedOwner()||'', now=new Date().toISOString(); memos=memos.map(m=>!m.seen && m.by!==me ? {...m, seen:true, seenAt:now} : m); if(typeof paintLock==='function') paintLock(); if(typeof paintMemoCount==='function') paintMemoCount(); }   // 예약 메모 확인을 체크 = 안 읽은 메모를 모두 읽음으로 (2026-11-24)
-  if(id==='erp'){ rec.erp = t.done ? ymd(new Date()) : ''; touched.add('erp'); }
+  if(id==='erp' || id==='gerp'){ rec.erp = t.done ? ymd(new Date()) : ''; touched.add('erp'); }
   if(id==='linksend' || id==='paycheck'){ const k=id==='linksend'?'linkSent':'paidAt'; rec[k] = t.done ? t.doneAt : ''; touched.add(k); paintFields(); }   // 과업 체크 = 예약 내용 버튼도 (일시 기록)
-  if(id==='erpfix' && t.done){ const e=tasks.find(x=>x.id==='erp'); if(e) e.base=erpSnap(); t.changes=[]; }   // 전산에 고친 지금 내용을 기준으로
+  if(id==='erpfix' && t.done){ const e=tasks.find(x=>x.id==='gerp' && !x.removed) || tasks.find(x=>x.id==='erp'); if(e) e.base=erpSnap(); t.changes=[]; }   // 전산에 고친 지금 내용을 기준으로
   renderSide(); autoSave();
 });
 $('#taskList').addEventListener('click', e=>{
@@ -4307,10 +4316,10 @@ function applyErpList(list, how, diff){
     else { k.memo=memo; if(k.done){ k.done=false; k.doneAt=''; delete k.manualDone; k.at=nowI; k.due=due; delete k.dueSet; (k.xsubs||[]).forEach(x=>x.done=false); } } }
   if(erpPendingTask){ const t=tasks.find(x=>x.id===erpPendingTask);
     if(t){ t.done=true; t.doneAt=new Date().toISOString();
-      if(t.id==='erp'){ rec.erp=ymd(new Date()); touched.add('erp'); }
-      if(t.id==='erpfix'){ const e=tasks.find(x=>x.id==='erp'); if(e) e.base=erpSnap(); t.changes=[]; } }
+      if(t.id==='erp' || t.id==='gerp'){ rec.erp=ymd(new Date()); touched.add('erp'); }
+      if(t.id==='erpfix'){ const e=tasks.find(x=>x.id==='gerp' && !x.removed) || tasks.find(x=>x.id==='erp'); if(e) e.base=erpSnap(); t.changes=[]; } }
     erpPendingTask=null; }
-  if(how!=='keep'){ const e=tasks.find(x=>x.id==='erp'); if(e && e.done){ e.base=erpSnap(); const fx=tasks.find(x=>x.id==='erpfix'); if(fx && !fx.done) fx.changes=[]; } }   // 예약 내용 = 전산 → 전산 예약 수정 기준도 지금 내용
+  if(how!=='keep'){ const e=tasks.find(x=>x.id==='gerp' && !x.removed && x.done) || tasks.find(x=>x.id==='erp'); if(e && e.done){ e.base=erpSnap(); const fx=tasks.find(x=>x.id==='erpfix'); if(fx && !fx.done) fx.changes=[]; } }   // 예약 내용 = 전산 → 전산 예약 수정 기준도 지금 내용
   startTimer(); renderTasks(); renderSide(); autoSave();
   toast(how==='fill' ? `전산 내역 ${list.length}건 · 예약 내용을 전산 내역대로 맞췄습니다.` : how==='keep' ? `전산 내역 ${list.length}건 · 예약 내용은 그대로 두고 추후 과업 '전산 예약을 예약 내용대로 수정'을 만들었습니다.` : `전산 내역 ${list.length}건 · 예약 내용과 일치합니다.`);
 }
@@ -4939,7 +4948,7 @@ $('#fixOk').onclick=async ()=>{
   const build = r => { const ph=parseHist(r), x=unpackExtra(r); if(exWas) exOwnerNote(ph, r, exWas, exPhone, now);   // 최신 기록에 이 고침만 (그사이 다른 저장이 있었으면 그 위에 다시 · 2026-12-10 store.patch)
   // 전산 등록
   const ex={...r, ...x};
-  if(cur.erp!==fixBase.erp){ ex.erp = cur.erp ? (x.erp || '목록에서 수정') : ''; const t=ph.tasks.find(t=>t.id==='erp'); if(t){ t.done=!!cur.erp; t.doneAt=cur.erp?now:''; } }
+  if(cur.erp!==fixBase.erp){ ex.erp = cur.erp ? (x.erp || '목록에서 수정') : ''; ph.tasks.filter(t=>t.id==='erp' || t.id==='gerp').forEach(t=>{ t.done=!!cur.erp; t.doneAt=cur.erp?now:''; }); }
   // 견적서 · 거래명세서: 발행 = 과업 완료, 요청 = 과업 미완료, 없음 = 과업 · 요청 없앰
   [['quote','wantQuote'],['stmt','wantStmt']].forEach(([id,wk])=>{ if(cur[id]===fixBase[id]) return;
     let t=ph.tasks.find(t=>t.id===id);
@@ -5033,7 +5042,7 @@ function settleTasks(list, r, x){
     .filter(t=>!(t.id==='erpfix' && !t.done && !(t.v===4 && (t.changes||[]).length) && !(t.changes||[]).some(c=>/전산 비고/.test(c)) && !t.memo && !(t.xsubs||[]).length))
     .map(t=>{ const u={...t};
       if(u.id==='staffbrief' && !u.dueSet && !u.done && r && r.date) u.due=staffFri(r.date);   // 열지 않은 예약도 방문 전주 금요일 (2026-11-21 · 직접 바꾼 마감은 그대로)
-      if(u.id==='erp') u.done = !!u.done || !!x.erp || /^adm/.test(r.id);   // 저장된 체크가 먼저 (2026-11-23)
+      if(u.id==='erp' || u.id==='gerp') u.done = !!u.done || !!x.erp || /^adm/.test(r.id);   // 저장된 체크가 먼저 (2026-11-23)
       else if(u.id==='linksend') u.done = !!u.done || !!x.linkSent;
       else if(u.id==='paycheck'){ if(x.paidAt) u.done=true; }
       else if(u.id==='progstaff'){ if(!u.done){ try{ u.done = !missingStaff(x).length; }catch(_){} } }
@@ -5532,7 +5541,7 @@ document.addEventListener('click', async e=>{
 //  다른 PC(창)에서 고치는 중(editLockBy)이면 과업도 막음 (같은 예약을 두 곳에서 고치지 않게) · 예약 메모는 막지 않음 (2026-12-09 — 메모는 한 건씩 따로 · 위 noteLockTake)
 const LOCK_EDIT_SEL = 'input, select, textarea, button, label, [contenteditable="true"], [data-idel], [data-tmv], .sy-drag';
 const myLockTask = el => { const li=el.closest && el.closest('#taskList .task'); if(!li) return false; const t=tasks.find(x=>x.id===li.dataset.id); return !!(t && SY.whoList(t).includes(savedOwner())); };
-const lockAllowed = el => !!el.closest('.lock-ok, [data-mbdb], [data-book], #copyTextBtn, #copyReadBtn, #noteRegenBtn, #noteModal, #gaBtn, #gaModal, summary, [data-texp], [data-tcopy], #lockPop, #memoSave')
+const lockAllowed = el => !!el.closest('.lock-ok, [data-mbdb], [data-book], #copyTextBtn, #copyReadBtn, #noteRegenBtn, #noteModal, #gdHub, #gdModal, summary, [data-texp], [data-tcopy], #lockPop, #memoSave')
   || el.closest('#memoBox, #noteList, .memo-att') || (!editLockBy && myLockTask(el));   // #noteList = 예약 메모 기록 (내가 적은 기록에만 고치기 · 지우기 버튼이 있음 · 2026-11-27)
 const lockBlocked = t => !!(lockOwner || editLockBy) && t && t.closest && !!t.closest('.layout') && !!t.closest(LOCK_EDIT_SEL) && !lockAllowed(t);
 let lockNudgeT=0;
@@ -5634,7 +5643,7 @@ if(ALERT_WIN) document.documentElement.classList.add('alert-only');
 function alertSync(){ try{ const r=typeof etcCatRec==='function' && etcCatRec(); if(!r) return; const h=JSON.parse(r.history||'{}')||{}, a=h.alertTimes; if(Array.isArray(a) && JSON.stringify(a)!==JSON.stringify(SY_ALERT.times())) SY_ALERT.set(a);
   if(h.alertLead!=null && +h.alertLead!==SY_ALERT.lead()) SY_ALERT.setLead(h.alertLead);   // alertLead = 시각 알림을 몇 분 전에 (2026-12-01)
   if(h.alertAgain!=null && +h.alertAgain!==SY_ALERT.again()) SY_ALERT.setAgain(h.alertAgain); }catch(_){} }   // alertAgain = 시각이 지난 뒤 몇 분마다 다시 (2026-12-04)
-const SELF_DONE = new Set(['erp','erpcheck','erpfix','progstaff','mbmenu']);   // erp · erpfix: 전산 내역을 붙여넣어야 완료 · 칸을 채우면 저절로 완료되는 과업은 '열기'만 (2026-11-23에 비웠다가 같은 날 되돌림)   // erp · erpfix: 전산 내역을 붙여넣어야 완료   // 칸을 채우면 저절로 완료되는 과업은 '열기'만
+const SELF_DONE = new Set(['erp','gerp','erpcheck','erpfix','progstaff','mbmenu']);   // erp · erpfix: 전산 내역을 붙여넣어야 완료 · 칸을 채우면 저절로 완료되는 과업은 '열기'만 (2026-11-23에 비웠다가 같은 날 되돌림)   // erp · erpfix: 전산 내역을 붙여넣어야 완료   // 칸을 채우면 저절로 완료되는 과업은 '열기'만
 // 알림에 나올 것 = 나의 할일에 있는 것 모두 (2026-11-26 · 예전엔 단체 + 개인고객 과업만):
 //  ① 단체 과업 ② 개인고객 과업 ③ 직접 넣은 업무(구분 · 반복 무엇이든 · 오늘 할 것과 안 한 지난 것) — 나의 할일 「오늘 마감」과 같은 목록(myDueList · js/group/14-task-sim.js)
 //  ④ 내가 맡은 고객 견적 요청 (나의 할일 메인의 「고객 견적 요청」 · myQuoteReqs)
@@ -5933,7 +5942,7 @@ document.addEventListener('click', e=>{ if(e.target.id==='consultApplyBtn') setT
 
 // ===== 예약 내용 「비고 멘트 재출력」: 지금 예약 내용으로 전산 비고 문구를 다시 만들어 팝업으로 (복사 · 직접 고친 과업 문구 바꾸기) =====
 (function(){
-  const erpTasks = () => tasks.filter(t=>(t.id==='erp'||t.id==='erpfix') && t.noteEdit);
+  const erpTasks = () => tasks.filter(t=>(t.id==='erp'||t.id==='gerp'||t.id==='erpfix') && t.noteEdit);
   $('#noteRegenBtn').onclick = () => {
     if(!rec || (!rec.org && !rec.date)){ toast('업체나 방문일을 먼저 입력하세요.'); return; }
     $('#noteOut').value = erpNote(rec);
@@ -6710,34 +6719,31 @@ function goneTell(){ let m=document.getElementById('gonePop');
   m.querySelector('#goneT').textContent=`${whoLab(goneBy)}${goneBy && goneBy!==(savedOwner()||'') ? '이' : '에서'} 이 예약을 삭제했습니다`;
   m.hidden=false; setTimeout(()=>m.querySelector('#goneOk').focus(), 0); }
 function mergeReset(r){ openedRec=r||null; openedUpd=String((r&&r.updated)||''); confHold.clear(); confSig=''; goneRec=''; goneBy=''; goneLater=false; confTry=0; }
-// ▣ js/group/19-apply-view.js — 「고객 신청서」 단추 · 창: 고객이 apply.html 로 보낸 단체예약 신청서를 그 예약에서 그대로 보기 (2026-12-18)
+// ▣ js/group/19-apply-view.js — 고객 신청서 보기: 고객이 apply.html 로 보낸 단체예약 신청서를 그 예약에서 그대로 (2026-12-18 · 2026-12-19 부터 문서 허브 ① 창 안에 · 21-doc-hub.js)
 // ===== 고객 신청서 (2026-12-18 운영팀 「단체예약에는 처음 고객님이 입력한 단체예약 신청서도 볼 수 있게 · 텍스트 복사 버튼 옆에」) =====
 //  고객이 신청하면 서버(grpApplyAdd)가 두 줄을 만듦: 신청서(callType 「단체신청」 · history {kind:'groupApply', d, items, gid}) + 단체 예약(예약상담 · id = gid)
-//  → 지금 연 예약의 id 가 어느 신청서의 gid 이면 「텍스트 복사」 옆에 「고객 신청서」 단추가 보이고, 누르면 신청서를 보기만 하는 창
+//  → 지금 연 예약의 id 가 어느 신청서의 gid 이면 그 신청서를 보기만 (예전 「텍스트 복사」 옆 「고객 신청서」 단추는 2026-12-19 문서 허브 「단체예약 신청서」로 옮김 · 여러 번 내면 마지막 것)
 //  renderHist(08-history-save.js) 가 예약을 열 때 · 새 통화 때마다 gaPaint 를 부름 — 이 파일보다 먼저 불릴 수 있어 함수 안에서만 이름을 찾음
 function gaFind(id){
   if(!id || typeof cache==='undefined') return null;
+  let out=null;
   for(const r of (cache||[])){
     if(!r || r.deleted || r.callType!=='단체신청') continue;
     let h=null; try{ h=JSON.parse(r.history||'{}'); }catch(_){}
-    if(h && h.kind==='groupApply' && h.gid===id) return {r, h};
+    if(h && h.kind==='groupApply' && h.gid===id && (!out || String(r.saved||'')>String(out.r.saved||''))) out={r, h};
   }
-  return null;
+  return out;
 }
-function gaPaint(){
-  const b=document.getElementById('gaBtn'); if(!b) return;
-  b.hidden = !gaFind(typeof editingId==='undefined' ? '' : editingId);
-}
-function gaOpen(){
-  const f=gaFind(editingId); if(!f) return;
+function gaPaint(){ if(typeof gdPaint==='function') gdPaint(); }   // 문서 허브 상태 (21-doc-hub.js)
+//  신청서 보기 HTML (문서 허브 「단체예약 신청서」 창 · 21-doc-hub.js gdOpen)
+function gaHTML(f){
   const {r, h}=f, d=h.d||{}, items=h.items||[], e=SY.esc;
   const won = n => +n ? Number(n).toLocaleString('ko-KR')+'원' : '';
   const when = s => { const x=new Date(s); return isNaN(x) ? '' : `${SY.dateDisp(SY.ymd(x))} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`; };
   const ppl = d.peopleTbd ? '미정' : `${r.people}명${+d.stu ? ` (성인 ${(+r.people||0)-(+d.stu||0)} · 학생 ${d.stu})` : ''}`;
   const kv = (k, v) => v ? `<dt>${k}</dt><dd>${e(v)}</dd>` : '';
   const tot = items.reduce((s,it)=>s+(+it.amt||0), 0);
-  document.getElementById('gaBox').innerHTML =
-    `<dl class="ga-dl">${kv('신청', when(r.saved))}${kv('단체명', r.org)}${kv('담당자', r.contact)}${kv('연락처', r.phone)}${kv('이메일', r.email)}`
+  return `<dl class="ga-dl">${kv('신청', when(r.saved))}${kv('단체명', r.org)}${kv('담당자', r.contact)}${kv('연락처', r.phone)}${kv('이메일', r.email)}`
     + `${kv('방문일', d.dateTbd ? '미정' : SY.dateDisp(r.date))}${kv('입장 시각', d.tinTbd ? '미정' : r.tin)}${kv('관람 인원', ppl+(d.pchg ? ' · 인원이 바뀔 수 있음' : ''))}${kv('할인 대상', Object.entries(d.sp||{}).map(([k,n])=>`${(typeof SPECIAL!=='undefined' && (SPECIAL.find(s=>s.k===k)||{}).short)||k} ${n}명${(d.spStu||{})[k] ? ` (성인 ${n-d.spStu[k]} · 학생 ${d.spStu[k]})` : ''}`).join(' · '))}${kv('제휴 기업', d.promo ? `${d.promo.name} · 코드 ${d.promo.code} · ${d.promo.n}명${d.promo.s ? ` (성인 ${d.promo.n-d.promo.s} · 학생 ${d.promo.s})` : ''}` : '')}`
     + `${kv('차량', d.vtype==='혼합' && d.vn && !/\(/.test(r.vehicle||'') ? `혼합 ${d.vn}대` : r.vehicle)}${kv('결제 방법', [r.pay, d.onsite && '현장 재결제 있음', d.taxDate && '세금계산서 발행일 '+SY.dateDisp(d.taxDate), d.tbdDate && '답변일 '+SY.dateDisp(d.tbdDate)].filter(Boolean).join(' · '))}</dl>`
     + `<h3 class="ga-h3">원하는 품목</h3>`
@@ -6747,13 +6753,7 @@ function gaOpen(){
       + `</tbody>${tot ? `<tfoot><tr><th colspan="5">${items.some(it=>it.dc) ? '예상 금액 (할인 포함)' : '예상 금액 (품목 관리 가격)'}</th><td class="num"><b>${e(won(tot))}</b></td></tr></tfoot>` : ''}</table></div>`
       : '<p class="ga-none">고른 품목이 없습니다</p>')
     + `<h3 class="ga-h3">기타 문의</h3>` + (r.memo ? `<p class="ga-memo">${e(r.memo)}</p>` : '<p class="ga-none">없음</p>');
-  const m=document.getElementById('gaModal'); m.hidden=false; m.querySelector('[role=dialog]').focus();
 }
-{ const close = () => { document.getElementById('gaModal').hidden=true; };
-  document.getElementById('gaBtn').onclick = gaOpen;
-  document.getElementById('gaClose').onclick = close;
-  document.addEventListener('keydown', ev=>{ if(ev.key==='Escape' && !document.getElementById('gaModal').hidden) close(); });
-  gaPaint(); }
 // ▣ js/group/20-apply-mgr.js — 단체 화면 머리줄 「신청서 관리」: 고객 단체예약 신청(apply.html) 「원하는 품목」에 보일 품목 (설정 창 모듈 SY.settings · 목록은 js/common/16-apply-items.js SY_APPLY · 2026-12-18)
 // ===== 신청서 관리 (2026-12-18 운영팀 「원하는 품목에 들어가는 상품들이 무엇인지 · 가격을 다 관리 · 품목관리에 있는 모든 것을 다 고객에게 보여줄 필요는 없다」) =====
 //  관람 · 관람 + 식사 · 몽몽마방 메뉴 · 프로그램은 줄을 끌어 순서를 바꿈(apply.order · 고객 신청서도 그 순서) · 줄마다 「보이기」 체크 · 고객에게 보일 이름(비우면 원래 이름 · apply.nm) · 품목 관리 가격(글자로만 · 고칠 수 없음 · 2026-12-18) — 평일 · 주말 가격이 다른 줄은 평일 · 주말 따로 · 학생 가격이 있는 줄은 학생도
@@ -6808,3 +6808,112 @@ function gaOpen(){
     catch(x){ toast(x && x.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다'); }
     finally{ b.disabled=false; } });
 })();
+// ▣ js/group/21-doc-hub.js — 문서 허브 (2열 · 예약 메모 위): 단체예약 신청서 · 안내서 · 서약서 상태 · 창(고객 링크 복사 · 보기 · 서명) · 과업 규칙이 읽는 문서 상태(gdStateOf) (2026-12-19)
+// ===== 문서 허브 (2026-12-19 운영팀 「2열 예약 메모 위에 3개의 버튼 · 제목은 문서 허브」 · docs/화면/단체예약-문서-허브.md) =====
+//  문서 상태는 예약마다 따로 된 줄(calls · 통화 구분 「단체문서」 · history {kind:'groupDocs', gid, apply, guide, pledge})에 서버가 적음 — 고객이 예약 전용 링크(열쇠 t)로 열고 냄
+//   ① 신청서: apply.html?t=열쇠 → 그 예약에 (서버 gdocApply) · 일반 apply.html 로 처음 낸 신청서도 문서 줄이 같이 생김(grpApplyAdd)
+//   ② 안내서: gdoc.html?d=guide&t=열쇠 → 「다 읽었습니다」(gdocRead) · ③ 서약서: gdoc.html?d=pledge&t=열쇠 → 서명(gdocSign)
+//  단계 · 과업: 서버가 단계를 올리고(① 가예약 · ③ 예약확정) 수정 기록에 「고객」으로 남김 → 이 화면의 과업 규칙(09-tasks.js syncAutoTasks)이 gdStateOf 로 「전화 상담 진행」 · 「전산예약하기」를 만듦
+var GD_DOCS = { apply:['단체예약 신청서','미제출','제출됨'], guide:['단체예약 안내서','미열람','열람 완료'], pledge:['단체예약 서약서','미서명','서명 완료'] };
+var gdIdx=null, gdIdxOf=null, gdIdxN=-1, gdKind='', gdSigFor='';   // var: 이 파일보다 앞 조각(과업 계산 · 예약 열기)이 먼저 부를 수 있어
+//  예약 id → 문서 상태 (기록 사본 cache 에서 한 번에 모음 · 사본이 바뀌면 다시)
+function gdIndex(){
+  const c=(typeof cache!=='undefined' && cache) || [];
+  if(gdIdx && gdIdxOf===c && gdIdxN===c.length) return gdIdx;
+  const docs=new Map(), apps=new Map(), js=s=>{ try{ return JSON.parse(s||'{}')||{}; }catch(_){ return {}; } };
+  for(const r of c){ if(!r || r.deleted) continue;
+    if(r.callType==='단체문서'){ const h=js(r.history); if(h.kind!=='groupDocs' || !h.gid) continue; (docs.get(h.gid) || docs.set(h.gid, []).get(h.gid)).push({r, h}); }
+    else if(r.callType==='단체신청'){ const h=js(r.history); if(h.kind!=='groupApply' || !h.gid) continue; const o=apps.get(h.gid); if(!o || String(r.saved||'')>String(o.saved||'')) apps.set(h.gid, r); } }
+  gdIdx={docs, apps}; gdIdxOf=c; gdIdxN=c.length; return gdIdx;
+}
+//  그 예약의 문서 상태: {tok(고객 링크 열쇠 · 없으면 ''), apply(문서 허브로 낸 신청서 일시), applyN, applyAny(예전 신청서도 · 화면 표시용), guide, pledge, pledgeName}
+//   문서 줄이 둘 이상이면(거의 없음) 먼저 만든 줄의 열쇠 · 상태는 모두 합침
+function gdStateOf(id){
+  if(!id) return null;
+  const I=gdIndex(), L=(I.docs.get(id)||[]).slice().sort((a,b)=>String(a.r.saved||'').localeCompare(String(b.r.saved||'')) || String(a.r.id).localeCompare(String(b.r.id))), ap=I.apps.get(id);
+  if(!L.length && !ap) return null;
+  const at = k => L.map(x=>(x.h[k]||{}).at||'').filter(Boolean).sort(), first = k => at(k)[0]||'', last = k => at(k).pop()||'';
+  const pl = L.map(x=>x.h.pledge).filter(p=>p && p.at).sort((a,b)=>String(a.at).localeCompare(String(b.at)))[0] || null;
+  return { tok: L.length ? String(L[0].r.id).slice(2) : '', apply:last('apply'), applyN:L.reduce((s,x)=>s+(+((x.h.apply||{}).n)||0), 0), applyAny:last('apply') || (ap ? String(ap.saved||'') : ''),
+    guide:first('guide'), pledge:pl ? pl.at : '', pledgeName:pl ? String(pl.name||'') : '' };
+}
+function gdWhen(s){ const x=new Date(s); return isNaN(x) ? '' : `${SY.dateDisp(SY.ymd(x))} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`; }
+function gdShort(s){ const x=new Date(s); return isNaN(x) ? '' : `${x.getMonth()+1}/${x.getDate()} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`; }
+function gdAt(st, k){ return !st ? '' : k==='apply' ? st.applyAny : st[k]; }
+//  허브 단추 세 개의 상태 (예약을 열 때 · 새 통화 · 기록을 다시 받을 때)
+function gdPaint(){
+  const hub=document.getElementById('gdHub'); if(!hub) return;
+  const id=typeof editingId==='undefined' ? '' : editingId, st=gdStateOf(id);
+  hub.classList.toggle('off', !id);
+  hub.querySelectorAll('[data-gd]').forEach(b=>{ const k=b.dataset.gd, at=gdAt(st, k), D=GD_DOCS[k];
+    b.disabled=!id; b.classList.toggle('on', !!at);
+    b.title = !id ? '예약을 저장하면 쓸 수 있습니다' : `${D[0]} · ${at ? D[2]+' '+gdWhen(at) : D[1]}`;
+    const s=b.querySelector('[data-gdst]'); if(s) s.textContent = at ? `${D[2]} · ${gdShort(at)}` : D[1]; });
+  if(!document.getElementById('gdModal').hidden && gdKind) gdFill(gdKind);
+}
+//  고객 링크 열쇠 (없으면 서버가 만듦 · gdocLink)
+async function gdTok(){
+  const st=gdStateOf(editingId); if(st && st.tok) return st.tok;
+  const j=await SY.call({action:'gdocLink', gid:editingId});
+  if(typeof pull==='function') pull();
+  return j.t;
+}
+const gdUrl = (k, t, staff) => new URL(k==='apply' ? `apply.html?t=${t}` : `gdoc.html?d=${k}&t=${t}${staff ? '&v=1' : ''}`, location.href).href;
+//  창 내용
+function gdFill(k){
+  const st=gdStateOf(editingId), at=gdAt(st, k), D=GD_DOCS[k], e=SY.esc;
+  document.getElementById('gdTitle').textContent=D[0];
+  const s=document.getElementById('gdSt'); s.textContent = at ? `${D[2]} · ${gdWhen(at)}${k==='apply' && st && st.applyN>1 ? ` (${st.applyN}번 냄 · 마지막 것)` : ''}` : D[1]; s.classList.toggle('on', !!at);
+  document.getElementById('gdGo').innerHTML = k==='apply' ? '' : SY.openIcon('id="gdOpen"', {label:`${D[0]} 보기 (고객 화면 · 새 창)`});
+  const box=document.getElementById('gdBox');
+  if(k==='apply'){ const f=typeof gaFind==='function' ? gaFind(editingId) : null; box.innerHTML = f && typeof gaHTML==='function' ? gaHTML(f) : ''; return; }
+  if(k==='guide'){ box.innerHTML=''; return; }
+  if(!st || !st.pledge){ box.innerHTML=''; gdSigFor=''; return; }
+  const key=editingId+'|'+st.pledge; if(gdSigFor===key && box.querySelector('.gd-sig')) return; gdSigFor=key;
+  box.innerHTML=`<dl class="ga-dl"><dt>서명자</dt><dd>${e(st.pledgeName)}</dd><dt>서명 일시</dt><dd>${e(gdWhen(st.pledge))}</dd></dl><div class="gd-sig"><span class="sy-spin" role="status" aria-label="불러오는 중"></span></div>`;
+  SY.call({action:'gdocGet', t:st.tok, d:'pledge'}).then(j=>{ if(gdSigFor!==key) return; const b=box.querySelector('.gd-sig'); if(!b) return;
+    b.innerHTML = j.sig ? `<img src="${e(j.sig)}" alt="서명">` : '<p class="ga-none">서명 그림을 불러오지 못했습니다</p>'; })
+    .catch(()=>{ const b=box.querySelector('.gd-sig'); if(b && gdSigFor===key) b.innerHTML='<p class="ga-none">서명 그림을 불러오지 못했습니다</p>'; gdSigFor=''; });
+}
+function gdOpen(k){ if(!editingId || !GD_DOCS[k]) return; gdKind=k; gdSigFor=''; gdFill(k); const m=document.getElementById('gdModal'); m.hidden=false; m.querySelector('[role=dialog]').focus(); }
+{ const m=document.getElementById('gdModal'), close=()=>{ m.hidden=true; gdKind=''; };
+  document.getElementById('gdHub').addEventListener('click', ev=>{ const b=ev.target.closest('[data-gd]'); if(b && !b.disabled) gdOpen(b.dataset.gd); });
+  document.getElementById('gdClose').onclick=close;
+  document.addEventListener('keydown', ev=>{ if(ev.key==='Escape' && !m.hidden) close(); });
+  document.getElementById('gdCopy').onclick=async ()=>{ if(!gdKind || !editingId) return; const k=gdKind, b=document.getElementById('gdCopy'); b.disabled=true;
+    try{ const t=await gdTok(); await SY.copy(gdUrl(k, t)); toast(`${GD_DOCS[k][0]} 고객 링크를 복사했습니다.`); }
+    catch(_){ toast('고객 링크를 만들지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); } finally{ b.disabled=false; } };
+  m.addEventListener('click', async ev=>{ if(!ev.target.closest('#gdOpen') || !gdKind) return; const k=gdKind, w=window.open('about:blank', '_blank');
+    try{ const t=await gdTok(); if(w) w.location.href=gdUrl(k, t, true); else window.open(gdUrl(k, t, true), '_blank'); }
+    catch(_){ if(w) w.close(); toast('문서를 열지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); } });
+  SY.help(document.getElementById('gdHelp'), ()=>`<p>문서마다 「고객 링크 복사」로 이 예약 전용 링크를 고객에게 보냅니다. 고객은 로그인 없이 열고, 낸 것은 이 예약에 바로 들어옵니다.</p>
+    <ul><li>단체예약 신청서를 내면 → 가예약 · 과업 「${SY.esc(AUTO_TASKS.gcall||'전화 상담 진행')}」</li><li>안내서는 「다 읽었습니다」를 누르면 열람 완료만 표시 (단계 · 과업은 그대로)</li>
+    <li>서약서에 서명하면 → 예약확정 · 과업 「${SY.esc(AUTO_TASKS.gerp||'전산예약하기')}」 (안내서를 안 읽었어도)</li><li>단계는 올라가기만 합니다 (예약확정 · 예약취소는 그대로)</li></ul>`);
+  SY.live.onRev(()=>setTimeout(gdPaint, 1500));   // 고객이 낸 것이 다른 컴퓨터 · 서버에서 들어오면 (기록을 다시 받은 뒤)
+  gdPaint(); }
+// 문서 허브 과업 규칙 (추후과업 메시지 관리 「전화 상담 진행」 · 「전산예약하기」를 열면 보임 · js/taskcfg.js) — 규칙을 바꾸면 이 글도 같이
+const GDOC_RULES = `■ 무엇
+  단체예약 화면 2열 「문서 허브」의 세 문서(단체예약 신청서 · 안내서 · 서약서)를 고객이 내면 단계가 올라가고 과업이 생김
+  고객은 예약마다 따로 된 링크(문서 허브의 「고객 링크 복사」)로 로그인 없이 열고 냄
+
+■ 단체예약 신청서를 내면 (예약 전용 링크 · 일반 신청서로 처음 낸 것 모두)
+  예약상담이면 가예약으로 (이미 가예약 · 예약확정이면 그대로 · 예약취소는 바꾸지 않음)
+  과업 「전화 상담 진행」 — 세부 과업: 예약내용 확인 후 전화 · 단체관람 안내서와 서약서 메일로 송부
+  마감 = 신청서가 들어온 날 · 담당 = 영업 담당 (메시지 관리에서 정하면 그 사람)
+  다시 내도 과업은 하나 · 예약 칸은 비어 있는 것만 채움 (품목은 예약에 품목이 하나도 없을 때만) · 고객 기타 문의는 예약 메모에 한 줄
+
+■ 단체관람 안내서
+  고객이 끝까지 읽고 「다 읽었습니다」를 누르면 문서 허브에 「열람 완료」와 일시만 보임 — 단계 · 과업은 바뀌지 않음
+
+■ 단체관람 서약서에 서명하면
+  예약확정이 아니면 예약확정으로 (예약취소는 바꾸지 않음) — 안내서를 읽었는지와 상관없음 (서명이 먼저 와도 같음)
+  과업 「전산예약하기」 — 「전산 예약」과 같은 과업: 체크하면 전산 내역 붙여넣기 창 · 전산 내역을 붙여 넣으면 끝 · 문구 = 전산 비고
+  마감 = 서명한 날
+
+■ 서명 전에는 전산 예약을 하지 않음
+  문서 허브로 신청서나 서약서가 들어온 예약은, 서약서에 서명하기 전에는 「전산 예약」 · 「전산 내역 대조」 과업이 생기지 않음 (가예약이어도)
+  이미 「전산 예약」 과업이 있던 예약(예전 예약 · 전화로 만든 예약)은 그대로 · 이미 전산에 등록한 예약도 그대로
+
+■ 단계는 올라가기만
+  예약상담 → 가예약 → 예약확정 · 고객이 낸 것으로 단계가 내려가지 않음 · 직원이 단계를 직접 바꾸는 것은 그대로 됨
+  단계가 바뀐 것 · 낸 것은 그 예약의 수정 기록에 「고객」으로 남음`;
