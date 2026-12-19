@@ -611,8 +611,19 @@ function commonExtra(today){ const out=[];
       out.push({kind:'공통', owner:'', cm:'newmem', cmKeys:[m.emp], made, at:String(m.added||''), name:`${RN.title||'사번 입력'} · ${m.name}`, q:[RN.title, m.name, '사번 입력 멤버'].join(' '), href:'index.html#members', tasks:[{title:RN.text||'멤버관리에서 사번을 넣기', due:made}]}); }); }
   // 새 사유원 기사 (2026-12-07 · 운영팀 「하루 1회 인터넷에 사유원을 검색해서 … 사람이 추가 / 삭제 결정」): 서버가 찾아 둔 후보 가운데 아직 정하지 않은 것이 있으면 공통 업무 하나 · 생성일 = 마지막으로 찾은 날 · 누르면 기자 리스트의 「새 사유원 기사」 창(press.html?news=1) · 모두 추가 · 아님으로 정하면 빠짐 · 기자 리스트를 볼 수 있는 팀에게만
   if(cmOn('pressnew') && !devOff('press.html') && SY_TEAM.ok('press.html')){ const RP=cmRule('pressnew'), P=(typeof dashData!=='undefined' && dashData && dashData.pressnew)||null;
-    if(P && P.n>0){ const made=/^d{4}-d{2}-d{2}$/.test(P.last) ? P.last : today;
-      out.push({kind:'공통', owner:'', cm:'pressnew', cmKeys:[made], made, name:`${RP.title||'새 사유원 기사'} ${P.n}건`, q:[RP.title, '새 사유원 기사 판단전 홍보'].join(' '), href:'pressart.html?st=new', tasks:[{title:RP.text||'기사를 보고 등록 · 삭제 정하기', due:made}]}); } }
+    //  2026-12-19: 생성일 = 마지막으로 찾은 날(예전엔 날짜 검사 글이 틀려 늘 오늘이었음) · 열쇠는 그대로 오늘(체크 · 배정은 그날만 — 정하지 않은 기사가 남으면 다음 날 또)
+    //   운영팀 「새 기사가 나오면 그 사람의 이전 과업에서 마감일을 기억하고 · 새 기사를 그 사람의 과업으로 · 기존 과업은 삭제 · 메모는 유지 · 담당자로 기억하지는 마」:
+    //   가장 최근의 새 사유원 기사 과업(공통 업무 배정 · 저절로 배정)을 받은 사람이 지금 멤버이면 공통 업무에 띄우지 않음(own) —
+    //    그 과업이 이번 기사(가장 늦게 찾은 날)보다 앞의 것이면 mv = 그 과업 → js/commonmgr.js pnCarry 가 그 사람에게 새 과업을 만들고 예전 것을 삭제
+    //    이번 기사까지 받은 과업이면 아무것도 안 함 · 그 과업을 끝냈고 새 기사도 없으면 예전처럼 공통 업무(남은 기사 다시 알림)
+    //   과업 받은 사람이 없거나 멤버에서 빠졌으면 예전처럼 공통 업무
+    if(P && P.n>0){ const made=/^\d{4}-\d{2}-\d{2}$/.test(P.last) && P.last<=today ? P.last : today, mem=(typeof dashData!=='undefined' && dashData && dashData.names)||[];
+      const last=(lastItems||[]).filter(x=>!x.deleted && x.callType===OPS_TYPES.task).map(x=>{ const j=opsParse(x), d=j && j.d; return d && d.cm && d.cm.id==='pressnew' ? {x, d} : null; }).filter(Boolean)
+        .sort((p, q)=>String(p.x.saved||'').localeCompare(String(q.x.saved||''))).pop();
+      const who=last ? SY.ownersOf(last.d, last.x).filter(n=>mem.includes(n)) : [], fin=!!(last && (last.d.done||{})[last.d.due||last.d.start||'']);
+      const was=last ? String(last.d.cm.made || (last.d.cm.keys||[])[0] || '').slice(0,10) : '', fresh=!!last && was<made;
+      const pn = who.length && (fresh || !fin) ? {own:1, ...(fresh ? {mv:{id:last.x.id, who, fin}} : {})} : {};
+      out.push({kind:'공통', owner:'', cm:'pressnew', cmKeys:[today], ...pn, made, name:`${RP.title||'새 사유원 기사'} ${P.n}건`, q:[RP.title, '새 사유원 기사 판단전 홍보'].join(' '), href:'pressart.html?st=new', tasks:[{title:RP.text||'기사를 보고 등록 · 삭제 정하기', due:made}]}); } }
   // 통화멘트 점검 (2026-12-03 · 운영팀 「시즌에 따라 바뀌어야 하는 멘트 · 유효기간이 되면 공통 업무에」): 유효기간(until)이 오늘이거나 지난 멘트 하나 = 공통 업무 하나 · 생성일 = 유효기간 · 누르면 그 멘트(ment.html?open=)
   //  따로 저장하지 않고 멘트 설정 줄(mentdb)을 읽어 보임 · 열쇠 「멘트 id|유효기간」 → 유효기간을 새로 넣거나 비우면(js/ment.js) · 멘트를 삭제하면 빠짐 · 체크 · 담당(cmAuto)은 다른 공통 업무와 같음
   if(cmOn('ment')){ const RM=cmRule('ment'), M=histOf('mentdb');
@@ -960,6 +971,7 @@ function renderDash(){ if(!dashData) return; paintRange();
   const memNames = (dashData.names||[]).slice().sort((a,b)=>a.localeCompare(b,'ko'));
   // 알림마다 담당이 정해져 있으면(「관리」 · 기업 프로모션은 그 줄의 담당자) 그 사람의 개인 업무로 저절로 배정 (2026-11-30 · js/commonmgr.js cmAuto) — 목록을 받은 뒤에만 · 배정되기 전 잠깐은 여기 보임
   if(lastItems && memNames.length && typeof cmAuto==='function') cmAuto(alerts, memNames);
+  if(lastItems && memNames.length && typeof pnCarry==='function') pnCarry(alertsAll.filter(r=>r.mv));   // 새 사유원 기사: 지난번 과업을 받은 사람에게 이어서 (2026-12-19 · js/commonmgr.js)
   // 개인고객 전화 · 개인 업무 줄의 담당자 바꾸기 (2026-11-30 · 팀장이 다른 사람에게 넘김 · js/commonmgr.js dwAsk) — 단체고객은 없음
   //  2026-11-30 더함: 개인고객 과업에 과업 담당(who)이 있어 따로 나온 줄(recOwn false)도 고름 → 그 줄의 과업들(data-tids)의 담당만 바꿈 (통화 담당은 그대로)
   //  2026-11-30 여러 명: 체크 목록(js/common.js SY.whoBtn · 한 명 이상) — 개인 업무 = 그 업무의 담당들(d.owners) · 개인고객 = 그 줄 사람 → 고른 사람들 (js/commonmgr.js dwSave)
@@ -1153,7 +1165,7 @@ if(document.documentElement.classList.contains('cal-only')){
 function pwTeamH(){ if(typeof teamH!=='undefined' && teamH) return teamH; const it=(lastItems||[]).find(x=>x.id===OPS_TEAM_ID && !x.deleted); try{ return JSON.parse((it && it.history)||'null'); }catch(_){ return null; } }
 //  [{id, name}] — 볼 수 있는 팀 · 관리자는 모든 팀(+ 팀 없음 id '')
 function pwTeams(){ return SY_MGR.teams(pwTeamH()); }   // 규칙은 공통 한 곳 (js/common SY_MGR · 그 사람의 나의 할일 group.html?my=1&as= 도 같은 규칙 · 2026-12-19)
-function pwBtn(){ if(!SY_MGR.on()) return '';   /* 2026-12-19 운영팀 「팀장과 관리자의 화면에서만」 */ return `<button type="button" class="cm-btn pw-btn" id="pwBtn" title="팀원마다 지금 들고 있는 할일 (팀장만)">개인업무</button>`; }   // 2026-12-18 운영팀 「팀장이 아닌 사람이 누르면 팀장만 누를 수 있다고」: 단추는 모두에게 · 누르면 pwOpen 이 막고 알림
+function pwBtn(){ if(!SY_MGR.on()) return '';   /* 2026-12-19 운영팀 「팀장과 관리자의 화면에서만」 */ return `<button type="button" class="cm-btn pw-btn" id="pwBtn" title="팀원마다 지금 들고 있는 할일">개인업무</button>`; }   // 2026-12-18 운영팀 「팀장이 아닌 사람이 누르면 팀장만 누를 수 있다고」: 단추는 모두에게 · 누르면 pwOpen 이 막고 알림
 function pwPeople(){ const h=pwTeamH(), names=SY.noAdm((typeof dashData!=='undefined' && dashData && dashData.names)||[]).sort((a,b)=>a.localeCompare(b,'ko')), today=opsToday();
   const tm=new Date(today+'T00:00'); tm.setDate(tm.getDate()+1); const tomorrow=opsYmd(tm);
   //  반복 업무는 업무마다 한 줄 (2026-12-19 · 오른쪽 그 사람 과업과 같은 수): 오늘 할 날 → 안 한 지난 날 중 가장 이른 날 → 다음 날 (js/group/14-task-sim.js myAsPaint)
@@ -1209,13 +1221,13 @@ function pwFrameShow(S, key){ const W=S.win, grid=W.querySelector('.sy-setgrid')
 //  그 안에서 과업 줄을 누르면 그 화면으로 (나의 할일 창과 같은 모양의 주소만 · js/menu.js) · 닫기 요청은 무시(창은 바깥 ×)
 window.addEventListener('message', e=>{ const fr=pwFrame && pwFrame.querySelector('iframe'); if(!fr || e.source!==fr.contentWindow || !e.data || e.data.type!=='sy-my') return;
   if(e.data.ev==='go' && /^(?:[a-z][a-z0-9-]*\.html|document\/)(?:[?#].*)?$/.test(e.data.url||'')){ const R=document.getElementById('pwWin'); if(R) R.hidden=true; location.href=e.data.url; } });
-function pwOpen(){ if(!pwTeams().length){ cmToast('개인업무는 팀장만 볼 수 있습니다.'); return; } pwPaint().open(); }
+function pwOpen(){ if(!pwTeams().length) return; pwPaint().open(); }   // 2026-12-19 단추가 팀장 · 관리자에게만 보이므로 「팀장만」 알림은 없앰
 function pwRepaint(){ const R=document.getElementById('pwWin'); if(R && !R.hidden){ if(!pwTeams().length){ R.hidden=true; return; } pwPaint(); } }
 document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest('#pwBtn')) pwOpen(); });
 //  ☰ 메뉴 「개인 업무 보기」 · 다른 화면에서 index.html#pw 로 오면 창을 엶 (2026-12-19) — 팀 · 멤버 자료가 올 때까지 잠깐 기다림
 window.syPwOpen = () => pwOpen();
 document.addEventListener('sy-teams', ()=>{ if(typeof renderDash==='function') renderDash(); });   // 팀장 · 관리자인지 알게 되면 「개인업무」 단추를 다시 (2026-12-19)
-(function pwHash(){ if(location.hash!=='#pw') return; let n=0; const t=setInterval(()=>{ n++; if(pwTeams().length && typeof dashData!=='undefined' && dashData){ clearInterval(t); history.replaceState(null,'',location.pathname+location.search); pwOpen(); } else if(n>40){ clearInterval(t); history.replaceState(null,'',location.pathname+location.search); if(!SY_MGR.on()) cmToast('개인업무는 팀장 · 관리자만 볼 수 있습니다.'); } }, 250); })();
+(function pwHash(){ if(location.hash!=='#pw') return; let n=0; const t=setInterval(()=>{ n++; if(pwTeams().length && typeof dashData!=='undefined' && dashData){ clearInterval(t); history.replaceState(null,'',location.pathname+location.search); pwOpen(); } else if(n>40){ clearInterval(t); history.replaceState(null,'',location.pathname+location.search); } }, 250); })();
 window.addEventListener('hashchange', ()=>{ if(location.hash==='#pw'){ history.replaceState(null,'',location.pathname+location.search); pwOpen(); } });
 document.addEventListener('change', e=>{ if(e.target.id==='pwTeamSel'){ pwTeam=e.target.value; pwOn=''; pwPaint(); } });
 document.addEventListener('click', e=>{ const t=e.target.closest && e.target.closest('#pwWin [data-pwgo]'); if(!t) return; pwOn=t.dataset.pwgo; pwPaint(); });   // 「전체」 표의 이름 · 숫자 → 그 사람의 나의 할일

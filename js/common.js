@@ -732,7 +732,23 @@ const SY_ADMLOG = (function(){
     document.body.appendChild(d); document.documentElement.style.overflow='hidden';
     const g=id=>d.querySelector('#'+id), err=g('syAdmErr'); d.addEventListener('input', ()=>{ err.textContent=''; });
     g('syAdmOut').onclick=()=>{ ['sy_user','sayuwon_owner','sy_sender','sy_dash_cache','sy_mv_cache'].forEach(k=>{ try{ localStorage.removeItem(k); }catch(_){} }); location.href=(/\/document\//.test(location.pathname) ? '../' : './'); };
-    d.querySelector('form').addEventListener('submit', async e=>{ e.preventDefault();
+    //  Enter (2026-12-19 운영팀 「사유에서 enter 한 번이면 바로 확인 · 성명 · 전화번호에서는 다음 입력란으로」): 이름 → 연락처 → 사유 칸으로 옮겨 감 · 사유 칸에서는 「확인」 · 사유 칸 줄바꿈은 Shift+Enter
+    //   한글을 치는 중(조합 중)의 Enter 도 한 번이면 됨 — 조합이 끝난 뒤(compositionend · 마지막 글자까지 들어간 값으로) 같은 일을 함 · 그 Enter 로 브라우저가 더하는 줄바꿈 · 보내는 제출은 받지 않음 · 두 번 눌러도 한 번만 저장
+    const form=d.querySelector('form'); let imeAt=0, lbUntil=0, pend=null, mine=false, busy=false;
+    const NEXT={syAdmName:'syAdmPhone', syAdmPhone:'syAdmWhy'};
+    const act = t => { if(!t || !t.isConnected) return; const n=NEXT[t.id]; if(n){ const x=g(n); x.focus(); try{ const L=x.value.length; x.setSelectionRange(L, L); }catch(_){} return; }
+      if(t.id==='syAdmWhy'){ mine=true; try{ form.requestSubmit(); } finally{ mine=false; } } };
+    form.addEventListener('keydown', e=>{ if(e.key!=='Enter') return; const t=e.target;
+      if(t.tagName==='BUTTON') return;
+      if(e.shiftKey && t.tagName==='TEXTAREA') return;
+      if(e.isComposing){ imeAt=Date.now(); pend=t; return; }   // 조합을 끝내는 Enter — 막지 않고(입력기가 글자를 마무리) compositionend 에서 함
+      e.preventDefault(); if(!e.repeat) act(t); });   // 조합이 먼저 끝나고 오는 Enter(keyCode 229 · 사파리)도 여기서
+    form.addEventListener('compositionend', ()=>{ if(!pend) return; const t=pend; pend=null; lbUntil=Date.now()+150; setTimeout(()=>act(t), 0); });
+    form.addEventListener('beforeinput', e=>{ if(Date.now()<lbUntil && /^insert(LineBreak|Paragraph)$/.test(e.inputType)) e.preventDefault(); });
+    form.addEventListener('submit', async e=>{ e.preventDefault();
+      if(busy || (!mine && Date.now()-imeAt<300)) return;   // 조합 중 Enter 로 브라우저가 보낸 제출은 받지 않음(그 일은 act 가 함)
+      busy=true; try{ await send(); } finally{ busy=false; } });
+    const send = async () => {
       const name=g('syAdmName').value.trim(), pv=g('syAdmPhone').value.trim(), phone=SY.telBlank(pv) ? '' : SY.fmtPhone(pv), why=g('syAdmWhy').value.trim();   // 사유는 글로 꼭 적음 (2026-12-11 운영팀 「드롭다운을 없애고 바로 텍스트 박스에 사유를 · 필수」 — 같은 날 넣었던 사유 고르기는 뺌)
       if(!name){ err.textContent='이름을 적어 주세요.'; g('syAdmName').focus(); return; }
       if(SY.digits(phone).length<9){ err.textContent='연락처를 적어 주세요.'; g('syAdmPhone').focus(); return; }
@@ -745,7 +761,7 @@ const SY_ADMLOG = (function(){
       if(!j.ok){ err.textContent='틀린 입력이 여러 번 이어져 잠시 막혔습니다. 15분쯤 뒤에 다시 해 주세요.'; ok.disabled=false; return; }
       if(!j.member || j.empty || SY_TEAM.isAdmin(null, name)){ err.textContent='멤버관리에 등록된 본인의 이름 · 연락처와 맞지 않습니다.'; ok.disabled=false; g('syAdmPhone').focus(); return; }
       try{ await add({name, phone, why}); SY.writeJSON(KEY, stamp()); SY.writeJSON('sy_adm_as', {k:stamp(), name}); close(); location.reload(); }   // 이 로그인 동안 「누가」 = 확인한 그 사람 (SY.user · 2026-12-15) — 이미 그린 화면(이름 · 새 예약의 담당 등)도 그 사람으로 다시 그림
-      catch(ex){ err.textContent = ex && ex.code==='bad_key' ? '로그인이 맞지 않습니다. 로그아웃한 뒤 다시 로그인해 주세요.' : '저장하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'; ok.disabled=false; } });
+      catch(ex){ err.textContent = ex && ex.code==='bad_key' ? '로그인이 맞지 않습니다. 로그아웃한 뒤 다시 로그인해 주세요.' : '저장하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'; ok.disabled=false; } };
     setTimeout(()=>{ try{ g('syAdmName').focus(); }catch(_){} }, 0); }
   //  확인은 했지만 그 사람이 기억되지 않은 로그인(2026-12-15 전에 확인한 브라우저 등 · SY.user().acct 없음)도 다시 물음 — 그대로 두면 관리자 계정 이름이 담당 · 과업 담당 · 받은 사람으로 들어감 (2026-12-16 운영팀 「admin 은 추후과업의 담당자가 될 수 없어」)
   const check = () => { if(window.parent!==window) return; const u=SY.user(); if(u && SY_TEAM.admin() && (!done() || !u.acct)) show(); else close(); };
@@ -945,8 +961,8 @@ const SY_AUTO = (function(){
     {id:'cxtask', end:'체크 · 요청을 처리 완료하면 · 담당에서 빼면 빠짐', again:'담당을 바꾸면 새 사람에게 새로', cat:'운영', kind:'task', name:'예약 취소 요청 (담당자 과업)', where:'예약 취소 요청', when:'예약 취소 요청을 담당자를 골라 보내면 · 처리 완료하면 빠짐', due:'보낸 날', who:'고른 담당자', go:{label:'예약 취소 요청 › 알림', href:'cancel.html#sy-alerts'}, wf:{from:'예약 취소 요청', act:'담당자 골라 보냄', to:'task', row:'예약 취소 요청 · 이름', src:'예약 취소 요청'}},
     {id:'newmem', end:'멤버관리에서 사번을 넣으면 · 체크', again:'없음', cat:'운영', kind:'common', name:'사번 입력', where:'멤버관리', when:'이름만 넣어 만든 멤버(임시 사번)가 있으면 한 사람마다', due:'멤버를 만든 날', who:'모두 · 「관리」에서 담당을 정하면 그 사람 나의 할일', go:{label:CM, href:CMGO}, wf:{from:'담당 고르기', act:'＋ 새 멤버 (이름만)', to:'common', row:'사번 입력 · 이름'},
       cm:{title:'사번 입력', text:'멤버관리에서 사번을 넣기', when:'이름만 넣어 만든 멤버(단체 예약 담당 고르기 · 근무일정표 근무자 추가 등 · 임시 사번 NEW-…)가 있으면 한 사람마다 · 멤버관리에서 사번을 넣으면 빠짐', href:'index.html#members'}},
-    {id:'pressnew', end:'판단전 기사를 모두 등록 · 삭제로 정하면 · 체크(그날만)', again:'정하지 않은 기사가 남으면 다음 날 또', cat:'운영', kind:'common', name:'새 사유원 기사', where:'사유원 기사', when:'하루 한 번 뉴스 검색에서 새 「사유원」 기사를 찾으면', due:'찾은 날', who:'기자 리스트를 보는 팀', go:{label:CM, href:CMGO}, wf:{from:'뉴스 검색 (하루 한 번)', act:'새 「사유원」 기사를 찾음', to:'common', row:'새 사유원 기사 3건'},
-      cm:{title:'새 사유원 기사', text:'기사를 보고 등록 · 삭제 정하기', when:'서버가 하루 한 번 뉴스 검색에서 「사유원」 기사를 찾아 · 아직 정하지 않은 기사가 있으면 (생성일 = 마지막으로 찾은 날 · 누르면 사유원 기사 화면의 판단전 · 기사마다 「등록」(기자에게 달아 기자 리스트로) · 「삭제」를 모두 정하면 빠짐 · 홍보 기자 리스트를 볼 수 있는 팀에게만)', href:'press.html?news=1'}},
+    {id:'pressnew', end:'판단전 기사를 모두 등록 · 삭제로 정하면 · 체크(그날만)', again:'정하지 않은 기사가 남으면 다음 날 또 · 새 기사가 나오면 지난번 기사 과업을 받은 사람에게 새로(옛 과업은 삭제 · 마감 · 메모는 이어 받음)', cat:'운영', kind:'common', name:'새 사유원 기사', where:'사유원 기사', when:'하루 한 번 뉴스 검색에서 새 「사유원」 기사를 찾으면', due:'찾은 날 (지난번 과업을 이어 받으면 그 마감)', who:'기자 리스트를 보는 팀 · 지난번 기사 과업을 받은 사람(지금 멤버)이 있으면 그 사람 나의 할일', go:{label:CM, href:CMGO}, wf:{from:'뉴스 검색 (하루 한 번)', act:'새 「사유원」 기사를 찾음', to:'common', row:'새 사유원 기사 3건'},
+      cm:{title:'새 사유원 기사', text:'기사를 보고 등록 · 삭제 정하기', when:'서버가 하루 한 번 뉴스 검색에서 「사유원」 기사를 찾아 · 아직 정하지 않은 기사가 있으면 (생성일 = 마지막으로 찾은 날 · 누르면 사유원 기사 화면의 판단전 · 기사마다 「등록」(기자에게 달아 기자 리스트로) · 「삭제」를 모두 정하면 빠짐 · 홍보 기자 리스트를 볼 수 있는 팀에게만 · 이 알림으로 과업을 받은 사람(지금 멤버)이 있으면 새 기사가 나올 때 공통 업무 대신 그 사람에게 새 과업으로 가고 예전 과업은 삭제 — 끝내지 않은 과업이었으면 그 마감 · 메모를 그대로)', href:'press.html?news=1'}},
     {id:'ment', end:'유효기간을 새로 넣거나 비움 · 멘트 삭제 · 체크', again:'새 유효기간이 되면 다시', cat:'운영', kind:'common', name:'통화멘트 점검', where:'고객 응대 멘트', when:'멘트에 넣은 유효기간이 된 날부터 · 멘트마다', due:'유효기간', who:'모두 · 담당이 있으면 그 사람 나의 할일', go:{label:'고객 응대 멘트 › 알림', href:'ment.html#sy-alerts'}, wf:{from:'고객 응대 멘트', act:'유효기간이 됨', to:'common', row:'통화멘트 점검 · 제목'},
       cm:{title:'통화멘트 점검', text:'', when:'고객 응대 멘트에 넣은 유효기간이 된 날부터 · 멘트마다 (생성일 = 유효기간 · 누르면 그 멘트가 열림 · 멘트를 고쳐 유효기간을 새로 넣거나 비우면 · 멘트를 삭제하거나 · 체크해 없애면 빠짐 · 담당이 있으면 그 사람의 개인 업무로)', href:'ment.html', noText:1}},
     // 식음 메뉴 점검(id 'cafe' · 매월 1일)은 2026-12-12 에 없앰 — 운영팀 「매달마다 올려달라는 알림은 필요 없어」 · 이미 배정됐던 과업은 끝난 것으로 봄(js/opslib.js opsCmEnded)
