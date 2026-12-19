@@ -183,6 +183,9 @@ div.ap-it.on + .ap-it{border-top-color:transparent}
 .ap-done .ap-done-tel{font-size:var(--fs-13);color:var(--muted)}
 .ap-done-tel a{color:var(--pine);font-weight:700}
 .ap-done-bad .ap-done-tel{display:none}
+.ap-done-btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.ap-done-btns .btn[hidden]{display:none}
+@media (max-width:899px){ .ap-done-btns .btn{flex:1 1 100%} }
 
 /* 선택 요약 · 보내기 */
 .ap-side{background:var(--card);border:1px solid var(--line);border-radius:var(--r-10);padding:16px;display:flex;flex-direction:column;gap:10px}
