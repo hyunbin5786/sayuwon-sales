@@ -6893,6 +6893,7 @@ function gdPaint(){
     b.disabled=!id; b.classList.toggle('on', !!at);
     b.title = !id ? '예약을 저장하면 쓸 수 있습니다' : `${D[0]} · ${at ? D[2]+' '+gdWhen(at) : D[1]}`;
     const s=b.querySelector('[data-gdst]'); if(s) s.textContent = at ? `${D[2]} · ${gdShort(at)}` : D[1]; });
+  { const v=document.getElementById('gdView'); if(v){ if(!v.firstChild) v.innerHTML=SY.openIcon('id="gdViewBtn"', {label:'문서 보기 (고객이 낸 신청서 · 서명)', sm:1}); const b=v.querySelector('button'); if(b) b.disabled=!id; } }   // 제목 줄 ↗ = 문서 창 (2026-12-19 밤 · 이름 단추는 링크 복사)
   if(!document.getElementById('gdModal').hidden && gdKind) gdFill(gdKind);
 }
 //  고객 링크 열쇠 (없으면 서버가 만듦 · gdocLink)
@@ -6914,6 +6915,7 @@ if(!SY_MOCK_ON){ const o=`https://${SY_HOST.name==='sayuwon-api-test' ? 'go-test
 function gdFill(k){
   const st=gdStateOf(editingId), at=gdAt(st, k), D=GD_DOCS[k], e=SY.esc;
   document.getElementById('gdTitle').textContent=D[0];
+  document.querySelectorAll('#gdModal [data-gdk]').forEach(b=>{ b.setAttribute('aria-pressed', String(b.dataset.gdk===k)); });
   const s=document.getElementById('gdSt'); s.textContent = at ? `${D[2]} · ${gdWhen(at)}${k==='apply' && st && st.applyN>1 ? ` (${st.applyN}번 냄 · 마지막 것)` : ''}` : D[1]; s.classList.toggle('on', !!at);
   { const u=document.getElementById('gdUrl'), t=(st && st.tok) || GD_TOKS[editingId]; u.textContent = t ? gdUrl(k, t) : ''; }
   document.getElementById('gdGo').innerHTML = k==='apply' ? '' : SY.openIcon('id="gdOpen"', {label:`${D[0]} 보기 (고객 화면 · 새 창)`});
@@ -6927,19 +6929,30 @@ function gdFill(k){
     b.innerHTML = j.sig ? `<img src="${e(j.sig)}" alt="서명">` : '<p class="ga-none">서명 그림을 불러오지 못했습니다</p>'; })
     .catch(()=>{ const b=box.querySelector('.gd-sig'); if(b && gdSigFor===key) b.innerHTML='<p class="ga-none">서명 그림을 불러오지 못했습니다</p>'; gdSigFor=''; });
 }
+//  그 문서의 고객 링크 복사 (허브 이름 단추 · 창 「고객 링크 복사」 · 열쇠가 없으면 만든 뒤)
+async function gdCopyLink(k, b){ if(!editingId || !GD_DOCS[k]) return; if(b) b.disabled=true;
+  try{ const t=await gdTok(); await SY.copy(gdUrl(k, t)); toast(`${GD_DOCS[k][0]} 링크를 복사했습니다.`); }
+  catch(_){ toast('고객 링크를 만들지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); } finally{ if(b) b.disabled=false; } }
 function gdOpen(k){ if(!editingId || !GD_DOCS[k]) return; gdKind=k; gdSigFor=''; gdFill(k); const m=document.getElementById('gdModal'); m.hidden=false; m.querySelector('[role=dialog]').focus(); }
 { const m=document.getElementById('gdModal'), close=()=>{ m.hidden=true; gdKind=''; };
-  document.getElementById('gdHub').addEventListener('click', ev=>{ const b=ev.target.closest('[data-gd]'); if(b && !b.disabled) gdOpen(b.dataset.gd); });
+  //  이름 단추 = 그 문서의 고객 링크를 바로 복사 (2026-12-19 밤 운영팀 「누르면 바로 예약 링크를」) · 제목 줄 ↗ = 문서 창(낸 신청서 · 서명 보기 · 창 안에서 세 문서를 고름)
+  document.getElementById('gdHub').addEventListener('click', ev=>{
+    const b=ev.target.closest('[data-gd]'); if(b && !b.disabled){ gdCopyLink(b.dataset.gd, b); return; }
+    if(ev.target.closest('#gdViewBtn') && editingId){ const st=gdStateOf(editingId); gdOpen(['pledge','guide','apply'].find(k=>gdAt(st, k)) || 'apply'); } });
+  m.addEventListener('click', ev=>{ const b=ev.target.closest('[data-gdk]'); if(b && b.dataset.gdk!==gdKind){ gdKind=b.dataset.gdk; gdSigFor=''; gdFill(gdKind); } });
+  //  신청서가 먼저 (2026-12-19 밤 운영팀 「안내서 · 서약서 체크를 먼저 누르면 경고 · 눌러지지 않게 — 신청서를 받는 것이 가장 우선」): 신청서를 냈거나 신청서 체크가 있어야 안내서 · 서약서 체크가 됨 · 풀기는 늘 됨 · 링크 복사는 막지 않음
+  document.getElementById('ckGDoc').addEventListener('click', ev=>{ const c=ev.currentTarget; if(!c.checked) return;   // click 때 checked 는 바뀐 뒤 값
+    const st=gdStateOf(editingId), a=document.getElementById('ckGApply');
+    if((st && st.applyAny) || (a && a.checked)) return;
+    ev.preventDefault(); toast('단체예약 신청서를 먼저 받아주세요.'); });
   document.getElementById('gdClose').onclick=close;
   document.addEventListener('keydown', ev=>{ if(ev.key==='Escape' && !m.hidden) close(); });
-  document.getElementById('gdCopy').onclick=async ()=>{ if(!gdKind || !editingId) return; const k=gdKind, b=document.getElementById('gdCopy'); b.disabled=true;
-    try{ const t=await gdTok(); await SY.copy(gdUrl(k, t)); toast(`${GD_DOCS[k][0]} 고객 링크를 복사했습니다.`); }
-    catch(_){ toast('고객 링크를 만들지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); } finally{ b.disabled=false; } };
+  document.getElementById('gdCopy').onclick=()=>{ if(gdKind) gdCopyLink(gdKind, document.getElementById('gdCopy')); };
   m.addEventListener('click', async ev=>{ if(!ev.target.closest('#gdOpen') || !gdKind) return; const k=gdKind, w=window.open('about:blank', '_blank');
     try{ const t=await gdTok(); if(w) w.location.href=gdUrl(k, t, true); else window.open(gdUrl(k, t, true), '_blank'); }
     catch(_){ if(w) w.close(); toast('문서를 열지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); } });
-  SY.help(document.getElementById('gdHelp'), ()=>`<p>문서마다 「고객 링크 복사」로 이 예약 전용 링크를 고객에게 보냅니다. 고객은 로그인 없이 열고, 낸 것은 이 예약에 바로 들어옵니다.</p>
-    <ul><li>체크하면 추후 과업 「${SY.esc(AUTO_TASKS.gasend)}」 · 「${SY.esc(AUTO_TASKS.gdsend)}」 (고객 링크가 든 멘트 복사)</li><li>단체예약 신청서를 내면 → 가예약 · 과업 「${SY.esc(AUTO_TASKS.gcall||'전화 상담 진행')}」</li><li>안내서는 「다 읽었습니다」를 누르면 열람 완료만 표시 (단계 · 과업은 그대로)</li>
+  SY.help(document.getElementById('gdHelp'), ()=>`<p>문서 이름을 누르면 이 예약 전용 고객 링크가 복사됩니다. 고객은 로그인 없이 열고, 낸 것은 이 예약에 바로 들어옵니다. ↗ 는 고객이 낸 신청서 · 서명을 보는 창입니다.</p>
+    <ul><li>체크하면 추후 과업 「${SY.esc(AUTO_TASKS.gasend)}」 · 「${SY.esc(AUTO_TASKS.gdsend)}」 (고객 링크가 든 멘트 복사)</li><li>안내서 · 서약서 체크는 신청서를 받았거나 신청서 체크가 있을 때만 됩니다</li><li>단체예약 신청서를 내면 → 가예약 · 과업 「${SY.esc(AUTO_TASKS.gcall||'전화 상담 진행')}」</li><li>안내서는 「다 읽었습니다」를 누르면 열람 완료만 표시 (단계 · 과업은 그대로)</li>
     <li>서약서에 서명하면 → 예약확정 · 과업 「${SY.esc(AUTO_TASKS.gerp||'전산예약하기')}」 (안내서를 안 읽었어도)</li><li>단계는 올라가기만 합니다 (예약확정 · 예약취소는 그대로)</li></ul>`);
   SY.live.onRev(()=>setTimeout(gdPaint, 1500));   // 고객이 낸 것이 다른 컴퓨터 · 서버에서 들어오면 (기록을 다시 받은 뒤)
   gdPaint(); }

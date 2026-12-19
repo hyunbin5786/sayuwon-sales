@@ -7,9 +7,9 @@
 <script>/* 불러오는 중 화면 (2026-11-21): 단체 화면을 열면 예약 정보가 준비될 때까지 빈 새 통화 화면 대신 「불러오는 중」 (예약 현황 공유 · 나의 할일 · 과업 계산 창은 빼고) */ (function(){ if(!/[?&](book|my|engine)=/.test(location.search)) document.documentElement.classList.add('g-loading'); })();</script>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); var bk=/[?&]book=/.test(location.search), ok=u && u.name && u.emp; if(bk){ document.documentElement.classList.add("book-only"); if(!ok) document.documentElement.classList.add("book-guest"); } if(!ok && !bk) location.replace("./"); else if(ok) localStorage.setItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sayuwon_owner"), u.name); }catch(e){} /* 예약 현황 공유(?book=) 는 로그인 없이 보기만 */ if(/[?&]my=1/.test(location.search) && !/[?&]embed=1/.test(location.search)){ location.replace("./#mypop"); return; }   /* 2026-11-24: 나의 할일 한 페이지는 없앰 — 첫 화면의 팝업으로 (팝업 안 · 과업 계산 창은 embed=1 이라 그대로) */ if(/[?&]my=1/.test(location.search)) document.documentElement.classList.add("my-only"); if(/[?&]embed=1/.test(location.search) && window.parent!==window) document.documentElement.classList.add("my-embed"); /* 나의 할일 단독 페이지 · 팝업 */ })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261219zf">
-<link rel="stylesheet" href="css/group.css?v=20261219zf">
-<link rel="stylesheet" href="css/menu.css?v=20261219zf">
+<link rel="stylesheet" href="css/tokens.css?v=20261219zg">
+<link rel="stylesheet" href="css/group.css?v=20261219zg">
+<link rel="stylesheet" href="css/menu.css?v=20261219zg">
 </head>
 <body>
 <header>
@@ -90,6 +90,7 @@
 <div class="modal" id="gdModal" hidden>
   <section class="panel consult ga-win gd-win" role="dialog" aria-modal="true" aria-labelledby="gdTitle" tabindex="-1">
     <h2 id="gdTitle">문서</h2><button type="button" class="win-x" id="gdClose" title="닫기 (Esc)" aria-label="닫기">×</button>
+    <div class="sy-seg gd-seg" role="group" aria-label="문서 고르기"><button type="button" data-gdk="apply" aria-pressed="false">단체예약 신청서</button><button type="button" data-gdk="guide" aria-pressed="false">단체예약 안내서</button><button type="button" data-gdk="pledge" aria-pressed="false">단체예약 서약서</button></div>
     <div class="gd-head"><span class="gd-st" id="gdSt"></span><span class="gd-sp"></span><span class="gd-url" id="gdUrl"></span><button type="button" class="btn primary" id="gdCopy">고객 링크 복사</button><span id="gdGo"></span></div>
     <div id="gdBox"></div>
   </section>
@@ -337,9 +338,9 @@
     <div class="row-btns" style="margin-top:8px;align-items:center"><label class="read-done"><input type="checkbox" id="readDone"> 고객님께 말씀드림</label><button class="btn" id="readRegen" title="고친 내용을 버리고 예약 내용으로 다시 만들기">다시 만들기</button><button class="btn" id="copyReadBtn">확인 문구 복사</button></div>
     </div>
   </section>
-  <!-- 문서 허브 (2열 · 예약 메모 위 · 2026-12-19 · js/group/21-doc-hub.js): 단체예약 신청서 · 안내서 · 서약서 — 누르면 그 문서 창 (고객 링크 복사 · 보기) -->
+  <!-- 문서 허브 (2열 · 예약 메모 위 · 2026-12-19 · js/group/21-doc-hub.js): 단체예약 신청서 · 안내서 · 서약서 — 누르면 그 고객 링크 복사 · 제목 줄 ↗ = 문서 창 (낸 내용 · 서명 보기) -->
   <section class="panel gd-hub lock-ok" id="gdHub">
-    <h2 class="sy-ttl"><span>문서 허브</span><button type="button" class="sy-help" id="gdHelp" aria-label="문서 허브 설명">?</button></h2>
+    <h2 class="sy-ttl"><span>문서 허브</span><button type="button" class="sy-help" id="gdHelp" aria-label="문서 허브 설명">?</button><span class="gd-sp"></span><span id="gdView"></span></h2>
     <div class="gd-btns">
       <span class="doc-pair gd-pair"><label class="doc-ck" title="체크하면 추후 과업에 '단체예약 신청서 보내기'가 생깁니다"><input type="checkbox" id="ckGApply" data-want="wantApply" aria-label="단체예약 신청서 보내기 과업"></label><button type="button" class="btn gd-doc" data-gd="apply">단체예약 신청서</button></span>
       <span class="doc-pair gd-pair"><label class="doc-ck" title="체크하면 추후 과업에 '단체예약 안내서 · 서약서 보내기'가 생깁니다"><input type="checkbox" id="ckGDoc" data-want="wantGdoc" aria-label="단체예약 안내서 · 서약서 보내기 과업"></label><span class="gd-two"><button type="button" class="btn gd-doc" data-gd="guide">단체예약 안내서</button><button type="button" class="btn gd-doc" data-gd="pledge">단체예약 서약서</button></span></span>
@@ -463,14 +464,14 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/hangul-js@0.2.6/hangul.min.js"></script>
-<script src="js/common.js?v=20261219zf"></script>
-<script src="js/opslib.js?v=20261219zf"></script>
-<script src="js/group.js?v=20261219zf"></script>
-<script src="js/taskcfg.js?v=20261219zf"></script>
-<script src="js/mytask.js?v=20261219zf"></script>
-<script src="js/ime.js?v=20261219zf"></script>
-<script src="js/keepsize.js?v=20261219zf"></script>
-<script src="js/menu.js?v=20261219zf"></script>
-<script src="js/timepick.js?v=20261219zf"></script>
+<script src="js/common.js?v=20261219zg"></script>
+<script src="js/opslib.js?v=20261219zg"></script>
+<script src="js/group.js?v=20261219zg"></script>
+<script src="js/taskcfg.js?v=20261219zg"></script>
+<script src="js/mytask.js?v=20261219zg"></script>
+<script src="js/ime.js?v=20261219zg"></script>
+<script src="js/keepsize.js?v=20261219zg"></script>
+<script src="js/menu.js?v=20261219zg"></script>
+<script src="js/timepick.js?v=20261219zg"></script>
 </body>
 </html>
