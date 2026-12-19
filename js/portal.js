@@ -567,12 +567,14 @@ function commonExtra(today){ const out=[];
   // 고객 단체예약 신청 (2026-12-18 · apply.html · 서버 grpApplyAdd): 신청서(통화 구분 「단체신청」) 하나 = 고객 요청 사안 한 줄 · 생성일 = 신청한 날 · 누르면 서버가 같이 만든 단체 예약(예약상담 · history.gid)이 열림
   //  따로 저장하지 않고 신청서 · 그 예약을 읽어 보임. 빠지는 때: 그 예약 삭제 · 체크. 고객 연락처는 넣지 않음 (단체명 · 방문일 · 인원만)
   //  2026-12-18 저녁: 영업 담당이 정해져도 빠지지 않음(다른 고객 요청 사안과 같게 · 체크할 때까지) — 담당은 이 줄에서 고름 = 그 예약의 영업 담당(js/common/15-req-owner.js SY_REQ.via)
-  if(cmOn('gapply')){ const RG=cmRule('gapply');
-    (lastItems||[]).forEach(r=>{ if(r.deleted || r.callType!=='단체신청') return;
-      const j=opsParse(r), d=(j && j.d)||{}, gid=j && j.gid; if(!gid) return;
+  //  2026-12-19 운영팀 「이게 왜 2개나 뜨는지」: 같은 예약에 신청서가 여럿(다시 냄 · 신청한 내용 수정하기)이어도 예약마다 한 줄 — 처음 낸 신청서의 날 · 마지막 신청서의 내용 · 열쇠(cmKeys) = 처음 신청서 id 하나(고쳐 내도 열쇠가 그대로 · 바뀐 점은 단체 화면 과업 「예약 신청서 변경 내용 검토하기」)
+  if(cmOn('gapply')){ const RG=cmRule('gapply'), byG=new Map();
+    (lastItems||[]).forEach(r=>{ if(r.deleted || r.callType!=='단체신청') return; const j=opsParse(r), gid=j && j.gid; if(!gid) return; (byG.get(gid) || byG.set(gid, []).get(gid)).push(r); });
+    byG.forEach((rs, gid)=>{ rs.sort((a,b)=>String(a.saved||'').localeCompare(String(b.saved||'')));
+      const r=rs[rs.length-1], r0=rs[0], j=opsParse(r), d=(j && j.d)||{};
       const g=(lastItems||[]).find(x=>x.id===gid); if(!g || g.deleted) return;
-      const made=opsYmd(r.saved||today), when=[d.date ? opsDateLabel(d.date) : '방문일 미정', d.people ? d.people+'명' : '인원 미정'].join(' · ');
-      out.push({kind:'공통', owner:'', cm:'gapply', cmKeys:[r.id], ...(SY.taskOwn(g) ? {own:1} : {}), made, at:String(r.saved||''), name:`${RG.title||'단체예약 신청'} · ${d.org||g.org||'(단체명 없음)'}`, q:[RG.title, d.org, '단체예약 신청'].join(' '), href:'group.html?open='+encodeURIComponent(gid),
+      const made=opsYmd(r0.saved||today), when=[d.date ? opsDateLabel(d.date) : '방문일 미정', d.people ? d.people+'명' : '인원 미정'].join(' · ');
+      out.push({kind:'공통', owner:'', cm:'gapply', cmKeys:[r0.id], ...(SY.taskOwn(g) ? {own:1} : {}), made, at:String(r0.saved||''), name:`${RG.title||'단체예약 신청'} · ${d.org||g.org||'(단체명 없음)'}`, q:[RG.title, d.org, '단체예약 신청'].join(' '), href:'group.html?open='+encodeURIComponent(gid),
         tasks:[{title:`${when}${RG.text ? ' · '+RG.text : ''}`, due:made}]}); }); }
   // 분실물 신고 (2026-11-27): 새로 접수돼 아직 「찾는 중」인 신고 하나 = 공통 업무 하나 · 마감 = 접수일 · 누르면 그 신고가 열림 (lost.html?open=) · 분실물 찾기에서 「처리완료」로 바꾸면(또는 삭제하면) 빠짐.
   //  따로 저장하지 않고 분실물 기록(통화 구분 「분실물」)을 읽어 보임 → 같은 신고가 두 번 생기지 않고, 로그인 없이 접수한 신고도 그대로 나옴. 고객 이름 · 전화번호는 넣지 않음.

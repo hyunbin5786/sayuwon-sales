@@ -21,11 +21,12 @@ function gdIndex(){
 function gdStateOf(id){
   if(!id) return null;
   const I=gdIndex(), L=(I.docs.get(id)||[]).slice().sort((a,b)=>String(a.r.saved||'').localeCompare(String(b.r.saved||'')) || String(a.r.id).localeCompare(String(b.r.id))), ap=I.apps.get(id);
-  if(!L.length && !ap) return GD_TOKS[id] ? { tok:GD_TOKS[id], apply:'', applyN:0, applyAny:'', guide:'', pledge:'', pledgeName:'' } : null;
+  if(!L.length && !ap) return GD_TOKS[id] ? { tok:GD_TOKS[id], apply:'', applyN:0, applyAny:'', guide:'', pledge:'', pledgeName:'', edit:'', editText:'' } : null;
   const at = k => L.map(x=>(x.h[k]||{}).at||'').filter(Boolean).sort(), first = k => at(k)[0]||'', last = k => at(k).pop()||'';
   const pl = L.map(x=>x.h.pledge).filter(p=>p && p.at).sort((a,b)=>String(a.at).localeCompare(String(b.at)))[0] || null;
+  const ed = L.map(x=>x.h.edit).filter(e=>e && e.at).sort((a,b)=>String(a.at).localeCompare(String(b.at))).pop() || null;   // 고객이 신청서를 고쳐 보낸 마지막 (서버 gdApplyEdit · 2026-12-19 · 과업 gedit)
   return { tok: L.length ? String(L[0].r.id).slice(2) : (GD_TOKS[id]||''), apply:last('apply'), applyN:L.reduce((s,x)=>s+(+((x.h.apply||{}).n)||0), 0), applyAny:last('apply') || (ap ? String(ap.saved||'') : ''),
-    guide:first('guide'), pledge:pl ? pl.at : '', pledgeName:pl ? String(pl.name||'') : '' };
+    guide:first('guide'), pledge:pl ? pl.at : '', pledgeName:pl ? String(pl.name||'') : '', edit:ed ? String(ed.at) : '', editText:ed ? String(ed.text||'') : '' };
 }
 function gdWhen(s){ const x=new Date(s); return isNaN(x) ? '' : `${SY.dateDisp(SY.ymd(x))} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`; }
 function gdShort(s){ const x=new Date(s); return isNaN(x) ? '' : `${x.getMonth()+1}/${x.getDate()} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`; }
@@ -154,7 +155,12 @@ const GDOC_RULES = `■ 무엇
   예약상담이면 가예약으로 (이미 가예약 · 예약확정이면 그대로 · 예약취소는 바꾸지 않음)
   과업 「전화 상담 진행」 — 세부 과업: 예약내용 확인 후 전화 · 단체관람 안내서와 서약서 메일로 송부
   마감 = 신청서가 들어온 날 · 담당 = 영업 담당 (메시지 관리에서 정하면 그 사람)
-  다시 내도 과업은 하나 · 예약 칸은 비어 있는 것만 채움 (품목은 예약에 품목이 하나도 없을 때만) · 고객 기타 문의는 예약 메모에 한 줄
+  고객 기타 문의는 예약 메모에 한 줄 · 예약 칸은 비어 있는 것만 채움 (품목은 예약에 품목이 하나도 없을 때만)
+
+■ 고객이 신청서를 고쳐 다시 내면 (보낸 뒤 「신청한 내용 수정하기」 · 예약 전용 링크로 다시 낸 것)
+  예약 내역(칸 · 단계)은 바꾸지 않음 — 앞 신청서와 견줘 바뀐 점만 예약 메모에 「[일시 고객 신청서 수정] 예약 내역에는 반영 안 함」 + 바뀐 줄
+  과업 「예약 신청서 변경 내용 검토하기」 — 메모 = 그 바뀐 점 · 마감 = 고쳐 낸 날 · 담당 = 영업 담당
+  검토를 끝낸 뒤 또 고쳐 내면 과업이 다시 열리고 메모가 새 내용으로 바뀜 (열려 있을 때 또 오면 메모 아래에 더함) · 바뀐 것이 없으면 아무것도 생기지 않음
 
 ■ 문서 허브의 체크 (보내기 과업)
   단체예약 신청서 앞 체크 → 과업 「단체예약 신청서 보내기」 · 안내서 · 서약서 앞 체크 → 과업 「단체예약 안내서 · 서약서 보내기」 (예약상담에서도 생김)

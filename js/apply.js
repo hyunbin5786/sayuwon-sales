@@ -216,7 +216,7 @@
   //  수기카드: 카드 정보는 받지 않고 담당자가 연락해 여쭤본다는 안내만 (#pxCard · 2026-12-18 운영팀 「정보 받지는 말기」)
   ['input','change'].forEach(ev=>$('apForm').addEventListener(ev, e=>{ const f=e.target.closest('.ap-f'); if(f) f.classList.remove('bad'); if(e.target.id==='aAgree') e.target.closest('.ap-agree').classList.remove('bad'); }));
 
-  (async()=>{ try{ const j=await SY.quote.get().catch(()=>null), d=(j && j.data)||{};
+  const catReady = (async()=>{ try{ const j=await SY.quote.get().catch(()=>null), d=(j && j.data)||{};
       if(!d.base || !Array.isArray(d.base.raw) || !d.base.raw.length) throw new Error('no_catalog');
       CAT=d; ITEMS=build(d); paint(); spLoad(); }
     catch(_){ cats.innerHTML='<p class="ap-empty">품목을 불러오지 못했습니다. 잠시 후 다시 열어 주세요.</p>'; } })();
@@ -289,6 +289,38 @@
   //  직원이 단체 화면 문서 허브에서 복사해 보낸 링크 → 새 예약을 만들지 않고 그 예약으로 (서버 gdocApply) · 그 예약의 단체명 · 담당자 · 연락처 · 이메일 · 방문일을 미리 채움
   //  열쇠가 틀리면 신청서 대신 안내만 · 이미 낸 적이 있으면 맨 위에 그 일시 (다시 보낼 수 있음)
   const TOK = String((window.SY_GD && window.SY_GD.t) || new URLSearchParams(location.search).get('t')||'').toLowerCase(), BYTOK = !!TOK;   // 짧은 링크(서버 /a/열쇠)는 서버가 SY_GD 로 넣어 줌
+  //  신청한 내용 수정하기 (2026-12-19 운영팀 · 서버 api 78): tok = 고쳐 보낼 열쇠 — 예약 전용 링크는 그 열쇠 · 일반 신청서는 처음 보낸 뒤 서버가 돌려준 열쇠(이 탭에 기억 · TOK_KEY)
+  //   sentBefore = 이미 낸 신청서가 있음 → 「수정 내용 보내기」 · 서버가 예약 칸은 그대로 두고 바뀐 점만 예약 메모 + 과업으로 (gdApplyEdit)
+  const TOK_KEY = 'ap_tok:a', ssGet = k => { try{ return sessionStorage.getItem(k)||''; }catch(_){ return ''; } }, ssSet = (k, v) => { try{ v ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); }catch(_){} };
+  let tok = TOK || (/^[a-z0-9]{8}$/.test(ssGet(TOK_KEY)) ? ssGet(TOK_KEY) : ''), sentBefore = !BYTOK && !!tok;
+  const sendLab = () => { $('apSend').textContent = sentBefore ? '수정 내용 보내기' : '신청 보내기'; };
+  //  앞서 낸 신청서로 칸을 모두 채움 (서버 gdocGet 의 last = 그 고객이 낸 그대로) — 품목 목록을 받은 뒤에
+  function fillFrom(L){ if(!L || !L.d) return; const d=L.d, set=(id, v)=>{ const el=$(id); if(el) el.value = v==null ? '' : String(v); };
+    const ck=(k, on)=>{ const c=$('tbd_'+k); if(c && c.checked!==!!on){ c.checked=!!on; c.dispatchEvent(new Event('change', {bubbles:true})); } };
+    const fire=(id)=>['input','change'].forEach(ev=>$(id).dispatchEvent(new Event(ev, {bubbles:true})));
+    set('aOrg', d.org); set('aName', d.name); set('aPhone', d.phone); set('aEmail', d.email); set('aMemo', d.memo);
+    ck('date', d.dateTbd); if(d.date && d.date>=SY.ymd(new Date())){ $('aDate').value=d.date; fire('aDate'); }
+    ck('tin', d.tinTbd); if(SY.timeOk && SY.timeOk(d.tin)){ const h=$('aTin').querySelector('[data-cph]'), m=$('aTin').querySelector('[data-cpm]'); h.value=String(+d.tin.slice(0,2)); m.disabled=false; m.value=String(+d.tin.slice(3)); tinLimit(); }
+    ck('people', d.peopleTbd); { const pp=+d.people||0, st=Math.min(+d.stu||0, pp); set('aAdult', pp ? pp-st : ''); set('aStu', st||''); totPaint(); }
+    let vt=d.vtype, vn=d.vn, vb=d.vbus, vc=d.vcar;
+    if(vt==='미정'){ const g=String(d.vGuess||''), w=g.split(' ')[0], n=re=>(g.match(re)||[])[1]||''; vt=w && w!=='미정' ? w : ''; vb=n(/버스 (\d+)대/); vc=n(/승용 (\d+)대/); vn=n(/^\S+ (\d+)대/); }
+    if(![...$('aVtype').options].some(o=>o.value===vt)) vt='';
+    set('aVtype', vt); vehPaint(); set('aVn', vt && vt!=='혼합' ? vn : ''); set('aVbus', vt==='혼합' ? vb : ''); set('aVcar', vt==='혼합' ? vc : ''); ck('veh', d.vtype==='미정'); vehPaint();
+    let py=d.pay, pe=d.payEtc; if(py==='미정'){ const g=String(d.pGuess||''), m=g.match(/^기타\((.*)\)$/); py=m ? '기타' : g; pe=m ? m[1] : ''; }
+    if(![...$('aPay').options].some(o=>o.value===py)) py='';
+    set('aPay', py); set('aPayEtc', pe); $('aOnsite').checked=!!d.onsite; set('aTaxDate', d.taxDate); fire('aTaxDate'); set('aTbdDate', d.tbdDate); fire('aTbdDate'); ck('pay', d.pay==='미정'); payPaint();
+    SPN={...(d.sp||{})}; SPS={...(d.spStu||{})}; PROMO=d.promo && d.promo.id ? {...d.promo} : null;
+    picks.clear(); if(picks.has('mb')) picks.delete('mb');
+    (L.items||[]).forEach(x=>{ if(x.kind==='mb') picks.set('mb', {menu:x.menu||''});
+      const A=allLines(), r=(x.kind==='mb' && A.find(y=>y.type==='mb')) || A.find(y=>y.type===x.kind && y.src===x.src && (!x.pk || y.key==='pg|'+x.pk)) || (x.pk && A.find(y=>y.key==='pg|'+x.pk)) || (x.kind==='vw' && A.find(y=>y.type==='vw')) || A.find(y=>y.type===x.kind && ns(y.oname||y.name)===ns(x.name));
+      if(!r) return; const q=num(x.qty), st=Math.min(num(x.stu), q);
+      picks.set(r.key, {...(picks.get(r.key)||{}), on:true, qty:q ? String(q) : '', adult:q ? String(q-st) : '', stu:st ? String(st) : '', time:x.time||'', ...(x.kind==='mb' ? {menu:x.menu||''} : {})});
+      if(r.type==='gd') goodsOpen=true; });
+    $('aAgree').checked=true;   // 처음 낼 때 동의함
+    if(typeof spPaint==='function' && SPL.length+PARTNERS.length) spPaint(); paint(); }
+  const fillLater = L => catReady.then(()=>fillFrom(L)).catch(()=>{});
+  const loadLast = t => SY.callRaw({action:'gdocGet', t, d:'apply'}).then(j=>{ if(j && j.ok && j.last) return fillLater(j.last); }).catch(()=>{});
+  if(!BYTOK && tok){ sendLab(); loadLast(tok); }   // 일반 신청서를 낸 뒤 새로고침 — 이 탭에서 낸 신청서를 다시 채움
   if(BYTOK){
     const bad = () => { $('apWrap').hidden=true; $('apDone').hidden=false; $('apDone').classList.add('ap-done-bad'); $('apDone').querySelector('h2').textContent='링크를 열 수 없습니다'; $('apDoneText').textContent=MSG.bad_link; $('apDoneSum').hidden=true; $('apAgain').hidden=true; };
     if(!/^([a-f0-9]{24}|[a-z0-9]{8})$/.test(TOK)) bad();
@@ -298,8 +330,8 @@
       put('aOrg', P.org); put('aName', P.name); put('aPhone', P.phone); put('aEmail', P.email);
       if(P.date && P.date>=SY.ymd(new Date()) && !$('aDate').value){ $('aDate').value=P.date; $('aDate').dispatchEvent(new Event('input', {bubbles:true})); $('aDate').dispatchEvent(new Event('change', {bubbles:true})); }
       const st=j.state||{}; if(st.apply && st.apply.at){ const n=document.createElement('div'); n.className='ap-notice ap-sent'; const x=new Date(st.apply.at);
-        n.textContent=`${SY.dateDisp(SY.ymd(x))} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}에 보내 주신 신청서가 있습니다. 바뀐 내용이 있으면 다시 보내 주세요.`;
-        $('apForm').querySelector('.ap-title').after(n); }
+        n.textContent=`${SY.dateDisp(SY.ymd(x))} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}에 보내 주신 신청서가 있습니다. ${j.last ? '바뀐 곳을 고쳐 다시 보내 주세요.' : '바뀐 내용이 있으면 다시 보내 주세요.'}`;
+        $('apForm').querySelector('.ap-title').after(n); sentBefore=true; sendLab(); if(j.last) fillLater(j.last); }
     }).catch(()=>{});
   }
   function itemsOut(){ const out=[], bad=[];
@@ -345,12 +377,14 @@
     return [['단체명', it.org], ['방문일', tb(it.dateTbd, it.date ? SY.dateDisp(it.date) : '')], ['입장 시각', tb(it.tinTbd, it.tin)], ['관람 인원', tb(it.peopleTbd, ppl)], ['연락처', it.phone]]
       .filter(([,v])=>v).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join(''); };
   function showDone(it){ $('apWrap').hidden=true; $('apDone').hidden=false;
+    $('apDone').querySelector('h2').textContent = it.edit ? '수정한 내용이 잘 접수되었습니다' : '신청서가 잘 접수되었습니다';
+    $('apDoneText').textContent = it.edit ? '담당자가 바뀐 내용을 확인한 뒤 연락드리겠습니다.' : '담당자가 내용을 확인한 뒤 연락드리겠습니다.';
     $('apDoneSum').innerHTML = doneSum(it); $('apDoneSum').hidden = !$('apDoneSum').innerHTML;
-    $('apAgain').textContent = BYTOK ? '내용 고쳐 다시 보내기' : '다른 신청 보내기';
+    $('apAgain').hidden = !tok; $('apNew').hidden = BYTOK;   // 신청한 내용 수정하기 (고쳐 보낼 열쇠가 있을 때) · 일반 링크는 「다른 신청 보내기」 도
     window.scrollTo(0,0); $('apDone').focus({preventScroll:true}); }
   { let x=null; try{ x=JSON.parse(sessionStorage.getItem(DONE_KEY)||'null'); }catch(_){}
     if(x && x.it && Date.now()-(+x.at||0) < DONE_MS) showDone(x.it); else { try{ sessionStorage.removeItem(DONE_KEY); }catch(_){} } }
-  const send=$('apSend'), err=$('apErr');
+  const send=$('apSend'), err=$('apErr'); sendLab();
   $('apForm').addEventListener('submit', async e=>{ e.preventDefault(); err.textContent='';
     document.querySelectorAll('.bad').forEach(f=>f.classList.remove('bad'));
     const it=collect(), bad=check(it);
@@ -359,15 +393,19 @@
       bad[0][0].scrollIntoView({block:'center', behavior:'smooth'}); return; }
     send.disabled=true; send.textContent='보내는 중…';
     try{
-      const r=await SY.callRaw(BYTOK ? { action:'gdocApply', t:TOK, item: it } : { action:'grpApplyAdd', item: it });   // 예약 전용 링크면 그 예약으로 (2026-12-19)
+      const r=await SY.callRaw(tok ? { action:'gdocApply', t:tok, item: it } : { action:'grpApplyAdd', item: it });   // 예약 전용 링크 · 고쳐 보내기면 그 예약으로 (2026-12-19)
       if(!r || !r.ok) throw Object.assign(new Error(r && r.error), { code: r && r.error });
-      const keep={ org:it.org, phone:it.phone, date:it.date, dateTbd:it.dateTbd, tin:it.tin, tinTbd:it.tinTbd, people:it.people, stu:it.stu, peopleTbd:it.peopleTbd };
+      const wasEdit=sentBefore; if(!tok && r.t && /^[a-z0-9]{8}$/.test(r.t)){ tok=r.t; ssSet(TOK_KEY, tok); } sentBefore=true;
+      const keep={ edit:wasEdit, org:it.org, phone:it.phone, date:it.date, dateTbd:it.dateTbd, tin:it.tin, tinTbd:it.tinTbd, people:it.people, stu:it.stu, peopleTbd:it.peopleTbd };
       try{ sessionStorage.setItem(DONE_KEY, JSON.stringify({at:Date.now(), it:keep})); }catch(_){}
       showDone(keep);
     }catch(x){ err.textContent = MSG[x && x.code] || '보내지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'; }
-    finally{ send.disabled=false; send.textContent='신청 보내기'; }
+    finally{ send.disabled=false; sendLab(); }
   });
-  $('apAgain').addEventListener('click', ()=>{ try{ sessionStorage.removeItem(DONE_KEY); }catch(_){}
-    if(!BYTOK || !$('apForm').querySelector('#aOrg').value){ location.reload(); return; }   // 일반 링크 · (새로고침해서) 적은 것이 없으면 빈 신청서
-    $('apDone').hidden=true; $('apWrap').hidden=false; window.scrollTo(0,0); });   // 예약 전용 링크: 적은 그대로 신청서로 · 다시 내면 그 예약에
+  //  신청한 내용 수정하기: 적은 그대로 신청서로 돌아감(새로고침해서 비었으면 서버에서 앞서 낸 신청서로 채움) · 다시 내면 그 예약에 「수정」 으로
+  $('apAgain').addEventListener('click', async ()=>{ ssSet(DONE_KEY, '');
+    if(!$('aOrg').value && tok){ $('apAgain').disabled=true; await loadLast(tok); $('apAgain').disabled=false; }
+    sentBefore=true; sendLab(); $('apDone').hidden=true; $('apWrap').hidden=false; window.scrollTo(0,0); });
+  //  다른 신청 보내기 (일반 링크만): 빈 신청서 · 새 예약
+  $('apNew').addEventListener('click', ()=>{ ssSet(DONE_KEY, ''); ssSet(TOK_KEY, ''); location.reload(); });
 })();

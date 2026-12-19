@@ -13,7 +13,7 @@ function tourWithDefaults(r, s){ const o=tourParse(s), c=contactsOf(r)[0]||{}, o
 const tourPeople = r => numOf(tourParse(r.tour).people);
 const tourNote = r => { const pay=tourPeople(r)-1; return `${String(r.org||'').trim()||'단체명'} 사전답사${pay>=1?`/${pay}명 현장 결제 필요`:''}`; };   // 답사 1명은 무료 → 2명 이상이면 (인원 − 1)명 현장 결제 필요 (2026-11-17)
 const tourMemo = r => String(r.tour||'').split(/\s*,\s*/).filter(Boolean).join('\n');
-const AUTO_TASKS = { gasend:'단체예약 신청서 보내기', gdsend:'단체예약 안내서 · 서약서 보내기', gcall:'전화 상담 진행', gerp:'전산예약하기', erpcheck:'전산 내역 대조 (총 금액 · 할인)', tour:'사전답사 전산 예약', onsitecall:'현장 결제 인원 확인 연락', wkcheck:'다음주 예약 점검', mabang:'몽몽마방 관련 과업', coupon:'음료쿠폰 관련 과업', progstaff:'프로그램 · 굿즈 담당 입력', staffbrief:'담당자에게 일정 전달', goodsprep:'굿즈 준비', erp:'전산 예약', erpfix:'전산 예약 수정', quote:'견적서 발급', stmt:'거래명세서 발급', tax:'세금계산서 발행', linksend:'결제링크 전송', paycheck:'입금 확인', clergy:'대구대교구 정보 기입',
+const AUTO_TASKS = { gasend:'단체예약 신청서 보내기', gdsend:'단체예약 안내서 · 서약서 보내기', gcall:'전화 상담 진행', gedit:'예약 신청서 변경 내용 검토하기', gerp:'전산예약하기', erpcheck:'전산 내역 대조 (총 금액 · 할인)', tour:'사전답사 전산 예약', onsitecall:'현장 결제 인원 확인 연락', wkcheck:'다음주 예약 점검', mabang:'몽몽마방 관련 과업', coupon:'음료쿠폰 관련 과업', progstaff:'프로그램 · 굿즈 담당 입력', staffbrief:'담당자에게 일정 전달', goodsprep:'굿즈 준비', erp:'전산 예약', erpfix:'전산 예약 수정', quote:'견적서 발급', stmt:'거래명세서 발급', tax:'세금계산서 발행', linksend:'결제링크 전송', paycheck:'입금 확인', clergy:'대구대교구 정보 기입',
   pplchk:PPL_TITLE, erpkeep:'전산 예약을 예약 내용대로 수정', prep:'단체 준비', memocheck:'예약 메모 확인', remind:'예약 취소 · 다시 연락할 날' };   // remind = 예약취소 사유 「일정 변경」의 리마인드 날짜에 영업 담당에게 (2026-12-11 · 아래 REMIND_RULES)   // memocheck = 영업 담당이 아닌 사람이 예약 메모를 고치거나 메모를 남기면 영업 담당에게 (2026-11-24)   // prep = 담당자마다 생기는 「단체 준비 : 동행 도슨트」 (실제 id 는 prep:이름 · 추후과업 메시지 관리의 「단체 준비」 하나로 이름 · 끄기 · 조건 · 마감 · 세부 과업을 정함, 2026-11-24)   // 2026-11-23: 조건이 아니라 「일이 생겼을 때」 만들어지는 자동 과업 두 개도 추후과업 메시지 관리 목록에 (이름 · 마감 · 세부 과업 · 문구 · 끄기)
 // ===== 과업이 끝났는지 (2026-11-23 정리) =====
 //  - 보통 과업: 사람이 체크하면 끝 (어느 화면에서든 · t.done + t.manualDone)
@@ -418,6 +418,7 @@ function autoDue(id, r){
     return r.tbd && r.tbdDate && (!thu || r.tbdDate < thu) ? r.tbdDate : (thu || '9999-12-31'); }
   if(id==='onsitecall') return r.date ? tbdLimit(r.date) : todayYmd();
   if(id==='gcall' || id==='gerp'){ const g=typeof gdStateOf==='function' ? gdStateOf(editingId) : null, at=g && (id==='gcall' ? g.apply : g.pledge); return at ? ymd(new Date(at)) : todayYmd(); }   // 문서 허브: 신청서가 들어온 날 · 서약서에 서명한 날 (2026-12-19)
+  if(id==='gedit'){ const g=typeof gdStateOf==='function' ? gdStateOf(editingId) : null; return g && g.edit ? ymd(new Date(g.edit)) : todayYmd(); }   // 예약 신청서 변경 내용 검토 = 고쳐 낸 날
   if(id==='remind') return r.cancelRemind || todayYmd();   // 취소 리마인드 = 고른 날 (2026-12-11)
   if(id==='paycheck') return ymd(nextDay(r.linkSent || new Date().toISOString()));   // 입금 확인 = 결제링크 보낸 다음날
   if(id==='staffbrief') return r.date ? staffFri(r.date) : todayYmd();   // 담당자에게 일정 전달 = 방문 전주 금요일 (2026-11-21 · 예전: 프로그램이 있으면 방문 주 월요일, 굿즈만이면 방문 전날)
@@ -450,6 +451,7 @@ function syncAutoTasks(){
   // 문서 허브 (2026-12-19 · 21-doc-hub.js · GDOC_RULES): ① 단체예약 신청서가 들어오면 「전화 상담 진행」 · ③ 서약서에 서명하면 「전산 예약」 대신 「전산예약하기」
   //  문서 허브로 신청서 · 서약서가 들어온 예약만 (예전 예약 · 전화로 만든 예약은 그대로) · 서명 전에는 전산 예약 과업을 만들지 않음 (② 안내서만으로는 그대로) · 이미 있는 「전산 예약」 과업은 그대로
   { const gd=typeof gdStateOf==='function' ? gdStateOf(editingId) : null;
+    if(gd && gd.edit) want.push('gedit');   // 고객이 신청서를 고쳐 보냄 → 바뀐 점 검토 (예약 내역에는 넣지 않음 · 2026-12-19 · 메모는 아래)
     if(gd && (gd.apply || gd.pledge)){ if(gd.apply) want.push('gcall');
       if(!tasks.some(t=>t.id==='erp' && !t.removed)){ const i=want.indexOf('erp'); if(i>=0) want.splice(i,1);
         if(gd.pledge){ if(needsErp(rec)) want.push('gerp'); }
@@ -490,9 +492,17 @@ function syncAutoTasks(){
   if(typeof tcfgWant==="function") tcfgWant(rec, want);
   { ['tbdcall','onsitecall'].forEach(id=>{ const i=want.indexOf(id); if(i>=0) want.splice(i,1); });   // 「미정 항목 확인 연락」 · 「현장 결제 인원 확인 연락」은 따로 만들지 않음 (다음주 예약 점검의 세부 과업)
     if(needAsk && !want.includes('wkcheck') && !(typeof tcfgOf==='function' && (tcfgOf('wkcheck')||{}).off)) want.push('wkcheck'); }   // 방문일이 아직 없어도 물어볼 것이 있으면 점검 과업   // 추후과업 메시지 관리: 끈 과업은 빼고 조건이 맞는 새 과업은 넣음 (2026-11-20)
-  if(consult){ const keep=want.filter(id=>id==='tour' || id==='clergy' || id==='memocheck' || id==='remind' || id==='gasend' || id==='gdsend'); want.length=0; want.push(...keep); }   // 예약상담이면 자동 과업은 사전답사 전산 예약 · 예약 메모 확인(2026-11-26)만 (손대지 않은 것은 아래에서 빠짐)
+  if(consult){ const keep=want.filter(id=>id==='tour' || id==='clergy' || id==='memocheck' || id==='remind' || id==='gasend' || id==='gdsend' || id==='gedit'); want.length=0; want.push(...keep); }   // 예약상담이면 자동 과업은 사전답사 전산 예약 · 예약 메모 확인(2026-11-26)만 (손대지 않은 것은 아래에서 빠짐)
   mbMigrate();   // 예전 몽몽마방 과업(mbcall · mbmenu) → 몽몽마방 관련 과업 (새로 만들기 전에)
   want.forEach(id=>{ if(!tasks.some(t=>t.id===id)) tasks.push({id, title:AUTO_TASKS[id], done:false, memo: id==='tour' ? tourMemo(rec) : id==='remind' ? remindMemo(rec) : '', ...(id==='remind' ? {memoAuto:1} : {}), ...(id==='tour' ? {memoTour:tourMemo(rec)} : {}), at:new Date().toISOString(), due:autoDue(id, rec), ...(id==='wkcheck' && editingId && rec.date && wkDone(rec.owner||savedOwner()||'', prevWeekThu(rec.date))[editingId] ? {done:true, doneAt:wkDone(rec.owner||savedOwner()||'', prevWeekThu(rec.date))[editingId]} : {})}); });   // 사전 답사 과업 메모 = 답사 정보
+  // 예약 신청서 변경 내용 검토하기 (2026-12-19 운영팀): 메모 = 고객이 고친 바뀐 점(예약 메모에 들어간 그대로) · 끝낸 뒤 또 고쳐 내면 다시 열리고 메모를 새 것으로 · 열려 있으면 아래에 더함
+  { const g0=tasks.find(t=>t.id==='gedit'), gd=typeof gdStateOf==='function' ? gdStateOf(editingId) : null;
+    if(g0 && g0.removed && gd && gd.edit && String(g0.editAt||'')<gd.edit){ delete g0.removed; g0.done=true; }   // 지운 뒤에 또 고쳐 내면 되살림 (아래에서 다시 열림)
+    const ge = g0 && !g0.removed ? g0 : null;
+    if(ge && gd && gd.edit && String(ge.editAt||'')<gd.edit){ const tx=gd.editText||'';
+      if(ge.done || !ge.editAt){ ge.memo=tx; if(ge.done){ ge.done=false; ge.doneAt=''; delete ge.manualDone; delete ge.doneBy; delete ge.autoDone; } }
+      else ge.memo=[String(ge.memo||'').replace(/\s+$/,''), tx].filter(Boolean).join('\n\n');
+      ge.editAt=gd.edit; if(!ge.dueSet) ge.due=ymd(new Date(gd.edit)); } }
   { const rm=tasks.find(t=>t.id==='remind' && !t.removed); if(rm && !rm.memo && !rm.memoAuto){ rm.memo=remindMemo(rec); rm.memoAuto=1; }   // 메모 = 고객 담당자 이름(연락처) — 처음 한 번만 채움 (2026-12-11 저녁 · 14-task-sim.js remindMemo)
       // 리마인드 날짜를 고치면 과업 마감도 따라감 · 끝낸 뒤에 날짜를 새로 잡으면 다시 열림 (직접 바꾼 마감은 그대로)
     if(rm && want.includes('remind') && !rm.dueSet && rm.due!==rec.cancelRemind){ rm.due=rec.cancelRemind; if(rm.done){ rm.done=false; rm.doneAt=''; delete rm.manualDone; delete rm.doneBy; delete rm.autoDone; } } }
@@ -570,7 +580,7 @@ function syncAutoTasks(){
   { const ls=tasks.find(t=>t.id==='linksend'); if(ls){ if(!rec.linkSent && ls.done && ls.manualDone){ rec.linkSent=ls.doneAt||new Date().toISOString(); touched.add('linkSent'); }   // 나의 할일 · 알림에서 체크한 것 → 전송 일시로
       ls.done=!!rec.linkSent; ls.doneAt=rec.linkSent||''; }   // 결제링크 전송 = 버튼을 누른 일시
     const pc=tasks.find(t=>t.id==='paycheck'); if(pc){ if(rec.paidAt){ pc.done=true; pc.doneAt=rec.paidAt; } else if(pc.done){ rec.paidAt=pc.doneAt||new Date().toISOString(); touched.add('paidAt'); } } }   // 입금 확인 (알림 팝업에서 완료한 것도 일시로)
-  const ORDER=['gasend','gcall','gdsend','tour','clergy','onsitecall','wkcheck','mabang','coupon','progstaff','staffbrief','goodsprep','gerp','erp','erpcheck','erpfix','quote','stmt','tax','linksend','paycheck'];
+  const ORDER=['gasend','gcall','gedit','gdsend','tour','clergy','onsitecall','wkcheck','mabang','coupon','progstaff','staffbrief','goodsprep','gerp','erp','erpcheck','erpfix','quote','stmt','tax','linksend','paycheck'];
   // 순서: 마감일이 빠른 순, 마감일이 같으면 최근에 추가된 것이 위. 직접 옮긴 과업(ordSet)은 그 순서 그대로 두고,
   // 옮기지 않은 과업은 그 사이에 마감일에 맞게 끼워 넣음 (같은 마감일이면 직접 옮긴 것보다 위). 끝난 과업은 맨 아래
   const byNew=(a,b)=>taskDue(a).localeCompare(taskDue(b)) || String(b.at||'').localeCompare(String(a.at||''));
@@ -611,7 +621,7 @@ function addXsub(tid){
   inp.blur(); renderTasks(); renderSide(); autoSave();
   document.querySelector(`#taskList [data-xadd="${CSS.escape(tid)}"]`)?.focus();   // 이어서 또 적을 수 있게
 }
-const consultTask = t => t.id==='gasend' || t.id==='gdsend' || t.id==='tour' || t.id==='clergy' || t.id==='memocheck' || t.id==='remind' || t.custom;   // 예약상담에서 보이는 과업: 사전답사 전산 예약 + 예약 메모 확인(2026-11-26 · 예약상담 · 예약취소에서도 뜸) + 직접 추가한 과업
+const consultTask = t => t.id==='gasend' || t.id==='gdsend' || t.id==='gedit' || t.id==='tour' || t.id==='clergy' || t.id==='memocheck' || t.id==='remind' || t.custom;   // 예약상담에서 보이는 과업: 사전답사 전산 예약 + 예약 메모 확인(2026-11-26 · 예약상담 · 예약취소에서도 뜸) + 직접 추가한 과업
 // 과업 담당 고르기 (2026-11-30 · 운영팀 요청 「추후과업에서 담당자를 드롭다운으로 · 자동으로 지정되던 것은 그대로 · 바꿀 수 있게」): 맨 위 「영업 담당 (기본)」 = t.who 없음 → 영업 담당이 함
 //  다른 멤버를 고르면 t.who · t.whoSet → 그 사람의 나의 할일 · 첫 화면에 (js/group/14-task-sim.js taskForMe). 담당자 준비 과업(prep:)은 저절로 그 담당 — 바꾸면(whoSet) 다시 덮어쓰지 않음 (위 syncTasks)
 //  2026-11-30 여러 명: 체크 목록(js/common.js SY.whoBtn)으로 한 명 이상 · t.who(첫 사람) + t.whos(모두) · 고른 사람 모두의 나의 할일에 · 누구든 체크하면 끝남
