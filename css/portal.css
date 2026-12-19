@@ -633,6 +633,7 @@ main:has(> #memberView:not([hidden])){max-width:1760px}
 /* 한 화면에 네 칸 · 다섯 칸부터 옆으로 넘김(아래 가로 스크롤 막대) · 칸마다 위아래 스크롤 · 창 높이에 맞춤 */
 .pw-set .sy-setbody:has(> .sy-setsec:not([hidden]) > .pw-kan){display:flex;flex-direction:column;overflow:hidden}
 .pw-set .sy-setsec:has(> .pw-kan){flex:1;min-height:0;display:flex;flex-direction:column}
+.pw-set .sy-setsec:has(> .pw-kan) > .sy-setsec-h{display:none}   /* 「전체」 항목 제목은 빼고 칸을 그만큼 위로 (2026-12-19 운영팀) */
 .pw-kan{flex:1;min-height:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(calc((100% - 36px) / 4),1fr);gap:12px;overflow-x:auto;overflow-y:hidden;padding-bottom:6px}
 .pw-kcol{display:flex;flex-direction:column;min-height:0;background:var(--card-2);border-radius:var(--r-8);padding:10px 10px 0}
 .pw-kcol > .pw-cath{flex:none;cursor:grab;user-select:none}   /* 제목 줄 = 칸 끌기 손잡이 */
