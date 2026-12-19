@@ -517,7 +517,7 @@ function paintStart(){
   $('#startHint').textContent = !q ? ''
     : L.length ? `이미 있는 예약 ${L.length}건${L.length>30?' (가까운 30건만 보임)':''}`
     : `「${q}」(으)로 저장된 예약이 없습니다.`;
-  $('#startNew').textContent = q ? `「${q}」 새 통화로 시작` : '단체명 없이 새 통화';
+  $('#startNewT').textContent = q ? `「${q}」 새 통화로 시작` : '단체명 없이 새 통화';
 }
 const startIsTel = q => /^[\d\s()+.-]+$/.test(q) && q.replace(/\D/g,'').length>=8;   // 전화번호로 보이는 글 (숫자 · - 만 · 8자리부터)
 function startOpen(id){ const r=(cache||[]).find(x=>x.id===id); if(r) openRecord(r); }   // openRecord → newCall → endStart
