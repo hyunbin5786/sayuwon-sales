@@ -37,25 +37,48 @@ const SY_MOCK_ON = (function(){
 //  테스트 사이트(…/sayuwon-sales/test/)와 이 컴퓨터(localhost, 시험용 모드가 아닐 때)는 배포 사이트와 다른 서버 · DB(TEST_API_URL)를 씀
 //  TEST_API_URL 이 비어 있으면 아직 따로 만든 서버가 없다는 뜻 → 예전처럼 배포 DB 를 씀 (테스트 사이트 위 빨간 이름표에 「DB = 배포」로 표시)
 //  테스트 사이트는 배포 사이트와 같은 주소(github.io)라 브라우저 저장소를 같이 씀 → 「test:」 칸막이로 따로 (저장 대기열 · 예약 사본이 섞여 다른 DB 로 새지 않게)
-const SY_TEST_API_URL = "https://sayuwon-api-test.serendipity5786-9e7.workers.dev/";   // 테스트용 Cloudflare Worker sayuwon-api-test + D1 sayuwon-test (2026-11-25) — 테스트 사이트 · localhost 가 이 DB 를 씀 · 비우면 배포 DB
-const SY_TEST_SITE = /^\/sayuwon-sales\/test(\/|$)/.test(location.pathname) || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !SY_MOCK_ON);
+const SY_TEST_API_URL = "sayuwon-api-test";   // 테스트용 Cloudflare Worker sayuwon-api-test + D1 sayuwon-test (2026-11-25) — 테스트 사이트 · localhost 가 이 DB 를 씀 · 비우면 배포 DB
+const SY_TEST_SITE = /^\/sayuwon-sales\/test(\/|$)/.test(location.pathname) || /^(sayuwon-api-test|go-test)\./.test(location.hostname) || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !SY_MOCK_ON);
 if(SY_TEST_SITE && /^\/sayuwon-sales\/test(\/|$)/.test(location.pathname)) syWall('test:');
 const SY_DB_NAME = SY_MOCK_ON ? '시험용 가짜 DB' : SY_TEST_SITE && SY_TEST_API_URL ? '테스트 DB' : '배포 DB';
+//  Cloudflare 계정 이름 = 서버 주소 가운데(이름.계정.workers.dev) · 2026-12-19 운영팀 「링크에 serendipity5786 이 안 보이게」 → 계정 이름을 sayuwon 으로 바꿈
+//  바꾸는 순간에도 화면이 멈추지 않게: 두 이름을 다 알고, 지금 주소가 안 되면 다른 주소가 우리 서버(GET 의 app 이름)인지 먼저 본 뒤에만 옮겨 기억 (모르는 서버로 로그인을 보내지 않음)
+//  DB 에 저장된 첨부 링크(/file/…)의 예전 주소도 화면에 보일 때 지금 주소로 바꿔 줌 (SY_HOST.fix · 아래 맨 끝)
+const SY_CF_SUBS = ['serendipity5786-9e7', 'sayuwon'];   // [예전 · 새] — 바꾸기 전에는 예전 것이 먼저
+const SY_HOST = {
+  name: SY_TEST_SITE && SY_TEST_API_URL ? 'sayuwon-api-test' : 'sayuwon-api',
+  sub: (()=>{ const h=location.hostname.match(/^[a-z0-9-]+\.([a-z0-9-]+)\.workers\.dev$/); if(h && SY_CF_SUBS.includes(h[1])) return h[1];
+    try{ const s=localStorage.getItem('sy_cf_sub'); if(SY_CF_SUBS.includes(s)) return s; }catch(_){} return SY_CF_SUBS[0]; })(),
+  url(sub){ return `https://${this.name}.${sub||this.sub}.workers.dev/`; },
+  busy: null,
+  swap(){ return this.busy || (this.busy = (async()=>{ for(const s of SY_CF_SUBS){ if(s===this.sub) continue;
+      try{ const j=await fetch(this.url(s)).then(r=>r.json()); if(j && j.ok && j.app==='sayuwon-group-intake'){ this.sub=s; try{ localStorage.setItem('sy_cf_sub', s); }catch(_){} return true; } }catch(_){} }
+      return false; })().finally(()=>{ this.busy=null; })); },
+  fix(u){ return typeof u==='string' && u.includes('.workers.dev') ? u.replace(/(\/\/sayuwon-api(?:-test)?)\.([a-z0-9-]+)\.workers\.dev/g, (m, a, s)=> SY_CF_SUBS.includes(s) ? `${a}.${this.sub}.workers.dev` : m) : u; },
+};
 let syIdleRef = null;   // 하루에 한 번 로그인(SY_LOGIN · js/common/10-login-daily.js)이 준비되면 여기에 — 그 전에 부르는 요청 · SY.user() 는 예전 그대로
 const SY_BACKEND = {
-  API_URL:   (SY_TEST_SITE && SY_TEST_API_URL) || "https://sayuwon-api.serendipity5786-9e7.workers.dev/",   // 공유 기록 (cloudflare/worker.js · 2026-11-23 구글 시트에서 옮김 · 되돌릴 때: https://script.google.com/macros/s/AKfycbwVW9NxrEhRDNRS-wmuXkgB1fOpt473vxCJpdksCfCmqV91eWnPhNmNgklmXaPc2GHi/exec)
+  get API_URL(){ return SY_HOST.url(); },   // 배포 서버 sayuwon-api · 테스트 사이트 · localhost 는 sayuwon-api-test (SY_HOST 위) · 예전 주소 "https://sayuwon-api.serendipity5786-9e7.workers.dev/"    // 공유 기록 (cloudflare/worker.js · 2026-11-23 구글 시트에서 옮김 · 되돌릴 때: https://script.google.com/macros/s/AKfycbwVW9NxrEhRDNRS-wmuXkgB1fOpt473vxCJpdksCfCmqV91eWnPhNmNgklmXaPc2GHi/exec)
   // Content-Type 을 붙이지 않아야 서버로 사전 확인(preflight) 요청 없이 바로 감 (cloudflare/worker.js 도 그렇게 받음)
   //  날짜가 바뀌어 「다시 로그인」 창이 덮인 동안(SY_LOGIN · js/common/10-login-daily.js)에는 요청을 보내지 않고 붙잡아 둠 → 같은 사람이 다시 로그인하면 그때 보냄 (화면이 스스로 부르던 요청이 오류를 쏟아 내지 않게 · 로그인 확인만 바로 감)
-  main(body){ const go=b=>fetch(this.API_URL, {method:'POST', body:JSON.stringify(b)}).then(r=>r.json()); return syIdleRef ? syIdleRef.hold(body, go) : go(body); },
+  main(body){ const go=b=>{ const s=JSON.stringify(b), once=()=>fetch(this.API_URL, {method:'POST', body:s}).then(r=>r.json()); return once().catch(e=>SY_HOST.swap().then(ok=>ok ? once() : Promise.reject(e))); }; return syIdleRef ? syIdleRef.hold(body, go) : go(body); },
   beacon(body){ const s=JSON.stringify(body); try{ if(navigator.sendBeacon && navigator.sendBeacon(this.API_URL, s)) return; }catch(_){} fetch(this.API_URL, {method:'POST', body:s, keepalive:true}).catch(()=>{}); },
   // 견적서 서버(품목 목록 · 발급 내역)도 2026-11-23부터 같은 서버의 동작(quoteGet · quotePost) — 예전에는 QUOTE_URL(다른 Apps Script · 로그인 확인 없음)로 따로 갔음
   quoteGet(query){ const p=new URLSearchParams(query||''); return this.main(SY.sign({action:'quoteGet', history:p.get('history') ? 1 : 0, limit:+p.get('limit')||0})); },
   quotePost(body){ return this.main(SY.sign({...body, action:'quotePost'})); },
 };
+//  저장된 첨부 링크의 예전 서버 주소 → 지금 주소 (SY_HOST.fix · 2026-12-19 계정 이름 바꿈) — 화면에 그려지는 링크 · 그림 · 새 창
+(function(){ try{
+  const fixEl=el=>{ for(const a of ['href','src']){ const v=el.getAttribute && el.getAttribute(a); if(v && v.includes('.workers.dev')){ const n=SY_HOST.fix(v); if(n!==v) el.setAttribute(a, n); } } };
+  const scan=root=>{ if(!root || root.nodeType!==1) return; fixEl(root); root.querySelectorAll('[href*="workers.dev"],[src*="workers.dev"]').forEach(fixEl); };
+  new MutationObserver(ms=>{ for(const m of ms){ if(m.type==='attributes') fixEl(m.target); else m.addedNodes.forEach(scan); } })
+    .observe(document.documentElement, {subtree:true, childList:true, attributes:true, attributeFilter:['href','src']});
+  const wo=window.open; window.open=function(u, ...r){ return wo.call(this, SY_HOST.fix(u), ...r); };
+}catch(_){} })();
 //  관리자 계정이 저장한 것을 관리자 접속 기록에 쌓는 고리 (2026-12-08 · 아래 SY_ADMLOG.note — 읽기만 하는 요청 · 관리자가 아니면 아무 일도 안 함)
 const syAdmNote = b => { try{ SY_ADMLOG.note(b); }catch(_){} };
 const SY = Object.freeze({
-  API_URL: SY_BACKEND.API_URL,
+  get API_URL(){ return SY_BACKEND.API_URL; },
   USER_LS: 'sy_user',
   DOW: '일월화수목금토',
   // ---- 서버 요청 ----

@@ -15,7 +15,8 @@
 param([switch]$Setup, [switch]$Status, [switch]$Unregister, [switch]$DryRun, [switch]$SelfTest, [switch]$Deep, [int]$From = 2010, [string]$Add, [string]$List)
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
 $ErrorActionPreference = 'Stop'
-$apis = @(@('배포 서버', 'https://sayuwon-api.serendipity5786-9e7.workers.dev/'), @('테스트 서버', 'https://sayuwon-api-test.serendipity5786-9e7.workers.dev/'))
+. "$PSScriptRoot\cf-url.ps1"   # 서버 주소 (계정 이름 바꾸기 전 · 뒤 모두)
+$apis = @(@('배포 서버', (Get-SyApiUrl 'sayuwon-api')), @('테스트 서버', (Get-SyApiUrl 'sayuwon-api-test')))
 $taskName = '사유원 기사 찾기'
 $query = '사유원'
 $logPath = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'sayuwon-news-log.txt'   # 저장소 밖 · 수만 적음

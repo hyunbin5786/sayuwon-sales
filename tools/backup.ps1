@@ -11,7 +11,8 @@
 param([switch]$Setup, [switch]$Status, [switch]$Unregister, [switch]$SelfTest)
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}   # 한글 출력이 어디서 돌려도 깨지지 않게
 $ErrorActionPreference = 'Stop'
-$api = 'https://sayuwon-api.serendipity5786-9e7.workers.dev/'   # 배포 서버 (읽기만)
+. "$PSScriptRoot\cf-url.ps1"   # 서버 주소 (계정 이름 바꾸기 전 · 뒤 모두)
+$api = (Get-SyApiUrl 'sayuwon-api')   # 배포 서버 (읽기만)
 $taskName = '사유원 백업'
 $tables = 'calls', 'members', 'quotereq', 'quote_history', 'kv', 'files', 'file_chunks', 'clergy', 'press', 'manual'
 $repo = Split-Path $PSScriptRoot -Parent

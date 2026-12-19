@@ -124,7 +124,7 @@ const SY_DEV = (function(){
   const host=location.hostname, path=location.pathname;
   const isLocal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host) || /\.localhost$/.test(host);
   const isTest = /^\/sayuwon-sales\/test(\/|$)/.test(path) || /[?&]test=1\b/.test(location.search);
-  const isProd = /[?&]asprod=1\b/.test(location.search) || (host==='hyunbin5786.github.io' && /^\/sayuwon-sales(\/|$)/.test(path) && !isTest);
+  const isProd = /[?&]asprod=1\b/.test(location.search) || (host==='hyunbin5786.github.io' && /^\/sayuwon-sales(\/|$)/.test(path) && !isTest) || /^(sayuwon-api|go)\./.test(host);   // 배포 서버의 짧은 링크(/a · /g · /p)도 배포 사이트처럼
   const page = path.split('/').pop() || 'index.html';
   const devPage = p => Object.prototype.hasOwnProperty.call(DEV_PAGES, String(p||'').replace(/^.*\//,'').replace(/[?#].*$/,''));
   const off = p => isProd && devPage(p);

@@ -6888,6 +6888,7 @@ function gdPaint(){
   const hub=document.getElementById('gdHub'); if(!hub) return;
   const id=typeof editingId==='undefined' ? '' : editingId, st=gdStateOf(id);
   hub.classList.toggle('off', !id);
+  if(id && !(st && st.tok) && !GD_TOKS[id] && gdTokBusy!==id){ gdTokBusy=id; gdTok().then(()=>{ gdTokBusy=''; if(editingId===id){ gdPaint(); if(typeof renderTasks==='function') renderTasks(); } }).catch(()=>{ gdTokBusy=''; }); }   // 저장한 예약을 열면 고객 링크를 처음부터 만들어 둠 (2026-12-19 저녁)
   hub.querySelectorAll('[data-gd]').forEach(b=>{ const k=b.dataset.gd, at=gdAt(st, k), D=GD_DOCS[k];
     b.disabled=!id; b.classList.toggle('on', !!at);
     b.title = !id ? '예약을 저장하면 쓸 수 있습니다' : `${D[0]} · ${at ? D[2]+' '+gdWhen(at) : D[1]}`;
@@ -6902,12 +6903,19 @@ async function gdTok(){
   if(typeof pull==='function') pull();
   return j.t;
 }
-const gdUrl = (k, t, staff) => new URL(k==='apply' ? `apply.html?t=${t}` : `gdoc.html?d=${k}&t=${t}${staff ? '&v=1' : ''}`, location.href).href;
+//  고객 링크 = 짧은 링크(서버 주소 /a · /g · /p + 열쇠 · 2026-12-19 저녁) · 직원 보기(↗) · 이 컴퓨터의 시험용 모드는 사이트 주소 그대로
+const gdUrl = (k, t, staff) => staff || SY_MOCK_ON ? new URL(k==='apply' ? `apply.html?t=${t}` : `gdoc.html?d=${k}&t=${t}${staff ? '&v=1' : ''}`, location.href).href
+  : `${GD_GO || new URL(SY.API_URL).origin}/${({apply:'a', guide:'g', pledge:'p'})[k]}/${t}`;
+//  링크 전용 작은 서버(cloudflare/go.js · go · go-test)가 있으면 그 주소로 더 짧게 — 없으면(아직 안 만듦 · 못 닿음) 서버 주소 그대로 (2026-12-19 밤)
+var GD_GO='';
+if(!SY_MOCK_ON){ const o=`https://${SY_HOST.name==='sayuwon-api-test' ? 'go-test' : 'go'}.${SY_HOST.sub}.workers.dev`;
+  fetch(o+'/').then(r=>r.json()).then(j=>{ if(j && j.ok && j.app==='sayuwon-go'){ GD_GO=o; if(typeof gdPaint==='function' && editingId) gdPaint(); } }).catch(()=>{}); }
 //  창 내용
 function gdFill(k){
   const st=gdStateOf(editingId), at=gdAt(st, k), D=GD_DOCS[k], e=SY.esc;
   document.getElementById('gdTitle').textContent=D[0];
   const s=document.getElementById('gdSt'); s.textContent = at ? `${D[2]} · ${gdWhen(at)}${k==='apply' && st && st.applyN>1 ? ` (${st.applyN}번 냄 · 마지막 것)` : ''}` : D[1]; s.classList.toggle('on', !!at);
+  { const u=document.getElementById('gdUrl'), t=(st && st.tok) || GD_TOKS[editingId]; u.textContent = t ? gdUrl(k, t) : ''; }
   document.getElementById('gdGo').innerHTML = k==='apply' ? '' : SY.openIcon('id="gdOpen"', {label:`${D[0]} 보기 (고객 화면 · 새 창)`});
   const box=document.getElementById('gdBox');
   if(k==='apply'){ const f=typeof gaFind==='function' ? gaFind(editingId) : null; box.innerHTML = f && typeof gaHTML==='function' ? gaHTML(f) : ''; return; }

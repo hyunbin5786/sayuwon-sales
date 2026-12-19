@@ -31,9 +31,10 @@ try {
   }
 } catch {}
 # 서버는 이 두 개뿐 — 이름을 인자로 받지 않는다 (주소는 js\common.js 에 있는 것과 같음)
+. "$PSScriptRoot\cf-url.ps1"   # 서버 주소 (계정 이름 바꾸기 전 · 뒤 모두)
 $servers = @{
-  test = @{ name = 'sayuwon-api-test'; label = '테스트 서버'; url = 'https://sayuwon-api-test.serendipity5786-9e7.workers.dev/' }
-  prod = @{ name = 'sayuwon-api';      label = '배포 서버';   url = 'https://sayuwon-api.serendipity5786-9e7.workers.dev/' }
+  test = @{ name = 'sayuwon-api-test'; label = '테스트 서버'; url = (Get-SyApiUrl 'sayuwon-api-test') }
+  prod = @{ name = 'sayuwon-api';      label = '배포 서버';   url = (Get-SyApiUrl 'sayuwon-api') }
 }
 $cfApi = 'https://api.cloudflare.com/client/v4'
 

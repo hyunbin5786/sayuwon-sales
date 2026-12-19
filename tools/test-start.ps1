@@ -12,8 +12,9 @@
 param([switch]$DbOnly, [switch]$CodeOnly, [switch]$DryRun, [switch]$CopyKey)
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}   # 한글 출력이 어디서 돌려도 깨지지 않게
 $ErrorActionPreference = 'Stop'
-$src = 'https://sayuwon-api.serendipity5786-9e7.workers.dev/'        # 배포 서버 (읽기만)
-$dst = 'https://sayuwon-api-test.serendipity5786-9e7.workers.dev/'   # 테스트 서버 (비우고 다시 채움)
+. "$PSScriptRoot\cf-url.ps1"   # 서버 주소 (계정 이름 바꾸기 전 · 뒤 모두)
+$src = (Get-SyApiUrl 'sayuwon-api')        # 배포 서버 (읽기만)
+$dst = (Get-SyApiUrl 'sayuwon-api-test')   # 테스트 서버 (비우고 다시 채움)
 if ($dst -notlike '*sayuwon-api-test*' -or $dst -eq $src) { throw '받는 쪽이 테스트 서버가 아닙니다 — 멈춤' }
 $order = 'members', 'calls', 'quotereq', 'quote_history', 'kv', 'clergy', 'press', 'manual', 'files', 'file_chunks'   # 멤버를 맨 먼저 (멤버가 없는 동안은 누구나 로그인되므로)
 $maxBytes = 700000   # 한 번에 보내는 줄 묶음의 크기 (D1 은 값 하나 2MB 까지)

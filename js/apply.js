@@ -287,10 +287,10 @@
   // ---------- 예약 전용 링크 (2026-12-19 · 문서 허브 「단체예약 신청서」 · apply.html?t=열쇠) ----------
   //  직원이 단체 화면 문서 허브에서 복사해 보낸 링크 → 새 예약을 만들지 않고 그 예약으로 (서버 gdocApply) · 그 예약의 단체명 · 담당자 · 연락처 · 이메일 · 방문일을 미리 채움
   //  열쇠가 틀리면 신청서 대신 안내만 · 이미 낸 적이 있으면 맨 위에 그 일시 (다시 보낼 수 있음)
-  const TOK = String(new URLSearchParams(location.search).get('t')||'').toLowerCase(), BYTOK = !!TOK;
+  const TOK = String((window.SY_GD && window.SY_GD.t) || new URLSearchParams(location.search).get('t')||'').toLowerCase(), BYTOK = !!TOK;   // 짧은 링크(서버 /a/열쇠)는 서버가 SY_GD 로 넣어 줌
   if(BYTOK){
     const bad = () => { $('apWrap').hidden=true; $('apDone').hidden=false; $('apDone').querySelector('h2').textContent='링크를 열 수 없습니다'; $('apDoneText').textContent=MSG.bad_link; $('apAgain').hidden=true; };
-    if(!/^[a-f0-9]{24}$/.test(TOK)) bad();
+    if(!/^([a-f0-9]{24}|[a-z0-9]{8})$/.test(TOK)) bad();
     else SY.callRaw({action:'gdocGet', t:TOK, d:'apply'}).then(j=>{
       if(!j || !j.ok){ if(j && j.error==='bad_link') bad(); return; }
       const P=j.pre||{}, put=(id, v)=>{ const el=$(id); if(el && v && !String(el.value||'').trim()){ el.value=v; el.dispatchEvent(new Event('input', {bubbles:true})); } };

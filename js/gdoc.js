@@ -6,7 +6,7 @@
 //  서명: 칸에 마우스 · 손가락으로 쓰기(쓰는 동안 화면이 움직이지 않음) 또는 서명 이미지 첨부(png · jpg · 800px 로 줄여 보냄)
 (function(){
   const $ = id => document.getElementById(id), esc = SY.esc, Q = new URLSearchParams(location.search);
-  const D = ({guide:'guide', pledge:'pledge'})[Q.get('d')] || '', T = String(Q.get('t')||'').toLowerCase(), STAFF = Q.get('v')==='1';
+  const G0 = window.SY_GD || {}, D = ({guide:'guide', pledge:'pledge'})[G0.d || Q.get('d')] || '', T = String(G0.t || Q.get('t')||'').toLowerCase(), STAFF = !G0.t && Q.get('v')==='1';   // 짧은 링크(서버 /g · /p)는 서버가 SY_GD 로 넣어 줌
   const TX = D ? GDOC_TEXT[D] : null, main = $('gdMain');
   let INFO = {}, ST = {}, SIG = '', read = false, left = false;
   const MSG = { bad_link:'링크가 올바르지 않습니다. 받으신 링크를 다시 열거나 사유원으로 연락해 주세요.', busy:'요청이 많아 잠시 받을 수 없습니다. 잠시 후 다시 눌러 주세요.',
@@ -182,7 +182,7 @@
   // ---------- 불러오기 ----------
   const fail = m => { main.innerHTML=`<section class="gd-act gd-fail"><h2>링크를 열 수 없습니다</h2><p>${esc(m)}</p></section>`; };
   async function load(){
-    if(!TX || !/^[a-f0-9]{24}$/.test(T)){ fail(MSG.bad_link); return; }
+    if(!TX || !/^([a-f0-9]{24}|[a-z0-9]{8})$/.test(T)){ fail(MSG.bad_link); return; }
     try{ const r=await SY.callRaw({action:'gdocGet', t:T, d:D});
       if(!r || !r.ok){ fail(r && r.error==='bad_link' ? MSG.bad_link : MSG.net); return; }
       INFO=r.info||{}; ST=r.state||{}; SIG=r.sig||''; read=!!ST.guide; render();

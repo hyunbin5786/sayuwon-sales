@@ -54,8 +54,9 @@ function Server([string]$name, [string]$url, [bool]$isTest) {
     $script:lastApi = [int]$j.api
   } catch { Row $name $IN '응답 없음 (인터넷 확인)'; $script:lastApi = -1 }
 }
-Server '배포 서버' 'https://sayuwon-api.serendipity5786-9e7.workers.dev/' $false; $apiProd = $script:lastApi
-Server '테스트 서버' 'https://sayuwon-api-test.serendipity5786-9e7.workers.dev/' $true; $apiTest = $script:lastApi
+. "$PSScriptRoot\cf-url.ps1"   # 서버 주소 (계정 이름 바꾸기 전 · 뒤 모두)
+Server '배포 서버' (Get-SyApiUrl 'sayuwon-api') $false; $apiProd = $script:lastApi
+Server '테스트 서버' (Get-SyApiUrl 'sayuwon-api-test') $true; $apiTest = $script:lastApi
 $apiCode = 0; if ((Get-Content (Join-Path $root 'cloudflare\worker.js') -Raw -Encoding UTF8) -match "app: 'sayuwon-group-intake', api: (\d+)") { $apiCode = [int]$Matches[1] }
 if ($apiCode) {
   if ($apiTest -ge 0 -and $apiTest -lt $apiCode) { Row '서버 코드' $IN "이 폴더의 worker.js 는 api $apiCode — 테스트 서버(api $apiTest)에 아직 안 올라감"; $note.Add("테스트 서버가 예전 코드입니다 (api $apiTest < $apiCode) — cloudflare\worker.js 를 Cloudflare 의 sayuwon-api-test 에 붙여 넣습니다 (CLAUDE.md 7절).") }
