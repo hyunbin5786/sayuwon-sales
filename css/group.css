@@ -704,7 +704,9 @@ html.book-guest #bookBody tr{cursor:default}
 .gd-pair + .gd-pair .doc-ck{margin-left:6px}
 .gd-btns .doc-ck{height:auto;min-height:30px}
 .gd-two .gd-doc{border-radius:0}
-.gd-two .gd-doc + .gd-doc{border-left:0}
+.gd-two .gd-doc + .gd-doc{margin-left:-1px}   /* 붙은 두 단추: 선을 겹쳐 두고 초록(제출됨) 단추를 위로 — 어느 하나만 초록이어도 네 변 모두 초록 (2026-12-19 밤) */
+.gd-hub .gd-doc.on{z-index:1}
+.gd-two .gd-doc.on:first-child{z-index:2}   /* 둘 다 초록이면 안내서를 위로 — 안내서의 ✓ 가 서약서에 가려지지 않게 */
 .gd-two .gd-doc:last-child{border-top-right-radius:var(--btn-r);border-bottom-right-radius:var(--btn-r)}
 .gd-hub .gd-doc{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:30px;padding:4px 6px;font-size:var(--fs-12);font-weight:600;white-space:nowrap;overflow:visible}
 .gd-hub .gd-doc.on{background:var(--pine-soft);border-color:var(--pine);color:var(--pine)}   /* 제출 · 열람 · 서명함: 견적서 발급처럼 초록 + 모서리 ✓ */
