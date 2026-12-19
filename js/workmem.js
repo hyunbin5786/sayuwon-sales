@@ -203,7 +203,7 @@
       const done=[]; E.forEach(e=>{ Object.values(h.cells[e.d]||{}).forEach(X=>(X||[]).forEach(x=>{ if(!x || x.s!==e.n || (okT(x.in)||mkIn(x))!==e.in || okT(x.out)!==e.out) return; delete x.in; delete x.out; if(mkIn(x)) delete x.m; done.push(e); })); });
       if(!done.length) continue; n+=new Set(done.map(e=>e.n+'|'+e.d)).size;
       const P=[...new Set(done.map(e=>e.n))], T=[...new Set(done.map(e=>pairTxt(e)))], ds=new Set(done.map(e=>e.d)).size, what=`예전 출퇴근 시각 정리 · ${P[0]}${P.length>1 ? ` 외 ${P.length-1}명` : ''} · ${ds}일 · ${T.join(', ')} → 근무유형`;
-      h.log=[...(h.log||[]), {at:now, by:who.name||'', what, ...(h.fixed ? {reason:'근무유형이 바뀜'} : {})}].slice(-300);
+      h.log=[...(h.log||[]), {at:now, by:who.name||'', what, ...((h.fixed || Object.keys(h.fixedT||{}).length) ? {reason:'근무유형이 바뀜'} : {})}].slice(-300);
       const item={...it, history:JSON.stringify(h), summary:`근무일정표 ${id.slice(4,8)}-${id.slice(8,10)} · ${what}`.slice(0,120)}; delete item.date; delete item.org;
       await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item}); }
     return n; }

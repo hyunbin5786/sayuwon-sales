@@ -49,9 +49,12 @@ p.gd-lead{font-weight:700;text-align:center;margin:0 0 26px}
 .gd-oath{text-align:center;margin-top:8px}
 .gd-signt{margin-top:14px}
 .gd-signer{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px}
-.gd-sigslot{position:relative;display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:140px}
-.gd-sigslot img{max-height:64px;max-width:200px}
+.gd-sigslot{position:relative;display:flex;align-items:center;justify-content:center;min-width:140px;min-height:64px}
 .gd-sigslot i{font-style:normal;color:var(--muted)}
+.gd-sigslot img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-height:64px;max-width:180px;mix-blend-mode:multiply}   /* 「(서명)」 글자 위에 도장처럼 (글자가 비쳐 보임) */
+/* 서명 전: 인솔 책임자 칸 안에서 바로 이름 · 서명 · 제출 */
+.gd-signin{display:flex;flex-direction:column;gap:8px}
+.gd-signin input[type=text]{height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;font:var(--fs-14) var(--sans);background:var(--white);width:100%;max-width:320px;box-sizing:border-box}
 .gd-to{text-align:center;font:600 var(--fs-17) var(--serif);margin:22px 0 0}
 .gd-ft{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);text-align:center;font-size:var(--fs-12);color:var(--muted);display:flex;flex-direction:column;gap:2px}
 .gd-ft b{font:600 var(--fs-14) var(--serif);color:var(--ink)}
@@ -63,21 +66,17 @@ p.gd-lead{font-weight:700;text-align:center;margin:0 0 26px}
 .gd-done{margin:8px 0 0;color:var(--pine);font-weight:700}
 .gd-done:empty,.gd-err:empty{display:none}
 .gd-err{margin:10px 0 0;color:var(--alert);font-weight:600}
-.gd-f{display:flex;flex-direction:column;gap:4px;margin:0 0 12px}
-.gd-f label{font-weight:600}
-.gd-req{color:var(--alert)}
-.gd-f input{height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;font:var(--fs-14) var(--sans);background:var(--white);max-width:320px}
-.gd-seg{margin:0 0 10px}
-.gd-pad{position:relative;height:200px;border:1px dashed var(--muted);border-radius:var(--r-8);background:var(--white);touch-action:none;user-select:none;-webkit-user-select:none}
+.gd-pad{position:relative;height:150px;border:1px dashed var(--muted);border-radius:var(--r-8);background:var(--white);touch-action:none;user-select:none;-webkit-user-select:none}
 .gd-pad[hidden]{display:none}
 .gd-pad canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
 .gd-padph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--line);font:600 var(--fs-20) var(--serif);pointer-events:none}
 .gd-padph[hidden]{display:none}
 .gd-clear{position:absolute;right:8px;top:8px}
-.gd-imgbox{display:flex;align-items:center;gap:14px;flex-wrap:wrap;min-height:90px}
+.gd-imgbox{display:flex;align-items:center;gap:14px;flex-wrap:wrap;min-height:70px}
 .gd-imgbox[hidden]{display:none}
 .gd-imgbox img{max-height:120px;max-width:100%;border:1px solid var(--line);border-radius:var(--r-6);background:var(--white)}
-.gd-send{width:100%;margin-top:14px}
+.gd-send{width:100%;margin-top:2px}
+.gd-signin .gd-err{margin:0}
 .gd-fail h2{margin-bottom:6px}
 .gd-fail p{margin:0}
 /* 팝업 */
@@ -97,16 +96,16 @@ p.gd-lead{font-weight:700;text-align:center;margin:0 0 26px}
   .gd-info th,.gd-info td{padding:7px 8px}
   .gd-link img,.gd-link .gd-qr{width:72px;height:72px}
   .gd-act{padding:16px 14px}
-  .gd-f input{max-width:none}
-  .gd-pad{height:180px}
+  .gd-signin input[type=text]{max-width:none}
+  .gd-pad{height:160px}
 }
 /* 인쇄 = PDF 저장: 문서만 · 종이 A4 */
 @page{size:A4;margin:14mm 12mm}
 @media print{
   .gd-body{background:var(--white)}
-  .gd-hd,.gd-act,.gd-stat,.gd-modal{display:none !important}
+  .gd-hd,.gd-act,.gd-signin,.gd-stat,.gd-modal{display:none !important}
   .gd-main{max-width:none;padding:0}
   .gd-doc{border:0;box-shadow:none;padding:0;border-radius:0}
-  .gd-box,.gd-tbl thead th,.gd-info th,.gd-visit,.gd-qr{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .gd-box,.gd-tbl thead th,.gd-info th,.gd-visit,.gd-qr,.gd-sigslot img{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .gd-link a{color:var(--ink)}
 }

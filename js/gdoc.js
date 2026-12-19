@@ -63,13 +63,14 @@
       + `<p>궁금하신 점은 사유원 대표전화(${telA(GDOC_ORG.tel)})${OWN ? ` 또는 영업 담당자 ${esc(OWN.name)}(${ownTels()})에게` : '로'} 연락 주세요.</p>`; }   // 문의 (2026-12-19 운영팀 「대표전화 혹은 영업담당자에게 연락」)
   const telA = p => `<a href="tel:${esc(String(p).replace(/[^\d+]/g,''))}">${esc(p)}</a>`;
   const ownTels = () => String((OWN||{}).phone||'').split(/\s*,\s*/).filter(Boolean).map(telA).join(', ');
-  //  서약서 맨 아래 서약일 · 단체명 · 인솔 책임자(서명)
+  //  서약서 맨 아래 서약일 · 단체명 · 인솔 책임자(서명) — 아직 서명 전(고객 보기)이면 인솔 책임자 칸에서 바로 이름 · 서명을 쓰고 제출 (2026-12-19 운영팀 「인솔책임자 칸을 따로 만들지 말고 저기 위에 바로」)
+  //  서명한 뒤 = 이름 + 「(서명)」 글자 위에 겹친 서명 그림(도장처럼 · 인쇄 · PDF 도 같게)
   function signTable(){
-    const p=ST.pledge;
+    const p=ST.pledge, inPlace = !p && !STAFF;
     return `<div class="gd-box gd-oath">${txt(TX.oath)}</div>
       <table class="gd-info gd-signt"><tbody><tr><th scope="row">서약일</th><td>${p ? esc(dayK(SY.ymd(new Date(p.at)))) : '20____년 ____월 ____일'}</td></tr>
       <tr><th scope="row">단체명</th><td>${esc(INFO.org||'')}</td></tr>
-      <tr><th scope="row">인솔 책임자</th><td><div class="gd-signer"><span>${p ? esc(p.name) : ''}</span><span class="gd-sigslot">${p && SIG ? `<img src="${esc(SIG)}" alt="서명">` : ''}<i>(서명)</i></span></div></td></tr></tbody></table>
+      <tr><th scope="row">인솔 책임자</th><td>${inPlace ? signIn() : `<div class="gd-signer"><span>${p ? esc(p.name) : ''}</span><span class="gd-sigslot"><i>(서명)</i>${p && SIG ? `<img src="${esc(SIG)}" alt="서명">` : ''}</span></div>`}</td></tr></tbody></table>
       <p class="gd-to">${esc(TX.to)}</p>`;
   }
   function render(){
@@ -97,13 +98,17 @@
     if(D==='guide') return `<section class="gd-act" id="gdAct"><label class="gd-chk"><input type="checkbox" id="gdRead"${read ? ' checked disabled' : ''}><span>안내서를 끝까지 모두 읽었습니다</span></label>
       <p class="gd-done" id="gdReadAt">${read && ST.guide ? `확인했습니다 · ${esc(atK(ST.guide.at))}` : ''}</p><p class="gd-err" id="gdErr" role="alert"></p></section>`;
     if(ST.pledge) return `<section class="gd-act"><p class="gd-done">서명했습니다 · ${esc(atK(ST.pledge.at))}</p></section>`;
-    return `<section class="gd-act gd-sign" id="gdAct"><h2>서명</h2>
-      <div class="gd-f"><label for="gdName">인솔 책임자 성함 <b class="gd-req">*</b></label><input id="gdName" type="text" maxlength="30" autocomplete="name"></div>
+    return '';   // 서명 전에는 표의 인솔 책임자 칸에서 (signIn)
+  }
+  //  서약서 인솔 책임자 칸 안의 이름 · 서명 · 제출 (인쇄 · PDF 에는 빠짐)
+  function signIn(){
+    return `<div class="gd-signin" id="gdAct">
+      <input id="gdName" type="text" maxlength="30" autocomplete="name" placeholder="성함" aria-label="인솔 책임자 성함">
       <div class="sy-seg gd-seg" role="group" aria-label="서명 방법"><button type="button" aria-pressed="true" data-m="draw">직접 쓰기</button><button type="button" aria-pressed="false" data-m="img">서명 이미지 첨부</button></div>
-      <div class="gd-pad" id="gdPadBox"><canvas id="gdPad" aria-label="서명 칸"></canvas><span class="gd-padph" id="gdPadPh">여기에 서명</span><button type="button" class="btn sm gd-clear" id="gdClear">지우기</button></div>
+      <div class="gd-pad" id="gdPadBox"><canvas id="gdPad" aria-label="서명 칸"></canvas><span class="gd-padph" id="gdPadPh">(서명)</span><button type="button" class="btn sm gd-clear" id="gdClear">지우기</button></div>
       <div class="gd-imgbox" id="gdImgBox" hidden><label class="btn">이미지 고르기<input type="file" id="gdFile" accept="image/png,image/jpeg" hidden></label><img id="gdImgPrev" alt="첨부한 서명" hidden></div>
       <p class="gd-err" id="gdErr" role="alert"></p>
-      <button type="button" class="btn lg primary gd-send" id="gdSend">서명 제출</button></section>`;
+      <button type="button" class="btn primary gd-send" id="gdSend">서명 제출</button></div>`;
   }
   function bindAct(){
     if(D==='guide'){ const c=$('gdRead'); if(!c || read) return;
@@ -112,7 +117,7 @@
           read=true; ST.guide={at:r.at}; $('gdReadAt').textContent=`확인했습니다 · ${atK(r.at)}`; }
         catch(x){ c.checked=false; c.disabled=false; $('gdErr').textContent=MSG[x && x.code] || MSG.net; } });
       return; }
-    if(ST.pledge) return;
+    if(ST.pledge || !$('gdPad')) return;
     signBind();
   }
 
@@ -172,7 +177,7 @@
   async function send(name, data){
     const b=$('gdSend'), err=$('gdErr'); b.disabled=true; b.textContent='보내는 중…'; err.textContent='';
     try{ const r=await SY.callRaw({action:'gdocSign', t:T, name, data}); if(!r || !r.ok) throw Object.assign(new Error(r && r.error), {code:r && r.error});
-      ST.pledge={at:r.at, name}; SIG=data; render(); window.scrollTo(0, document.body.scrollHeight); }
+      ST.pledge={at:r.at, name}; SIG=data; render(); const st=document.querySelector('.gd-signt'); if(st) st.scrollIntoView({block:'center'}); }
     catch(x){ if(x && x.code==='already'){ load(); return; } err.textContent=MSG[x && x.code] || MSG.net; b.disabled=false; b.textContent='서명 제출'; }
   }
 

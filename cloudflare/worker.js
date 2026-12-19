@@ -592,6 +592,7 @@ async function quoteReqAdd(env, it) {
   o.id = 'q' + Date.now().toString(36) + Math.floor(Math.random() * 1000);
   o.at = kstStamp(); o.status = '접수'; o.by = ''; o.doneAt = ''; o.deleted = '';
   await q(env, 'INSERT INTO quotereq (' + QR_COLS + ') VALUES (' + QR_KEYS.map(() => '?').join(',') + ')', ...QR_KEYS.map(k => o[k])).run();
+  try { await qlAuto(env, o, await qlGroupsOn(env, [o.date]), false); } catch (_) {}   // 방문일 · 이름 · 전화가 모두 같은 단체 예약이 하나면 바로 연결 (2026-12-19 · api 78)
   return o.id;
 }
 // 지난 1년 접수 (최근이 위)
@@ -606,7 +607,95 @@ async function quoteReqMark(env, req) {
   if (!o) throw fail('not_found');
   return o;
 }
-
+// ---------- 고객 견적 요청 ↔ 단체 예약 연결 (2026-12-19 · api 80 · docs/화면/견적-요청-단체예약-연결.md) ----------
+//  연결은 요청마다 따로 된 줄 하나(calls · callType 「견적연결」 · id = 'ql' + 요청 id — 같은 요청은 늘 같은 줄 · 다시 해도 같은 결과)
+//   history = { kind:'qreqLink', qid, gid(단체 예약 id), at, by, auto, set:{org, name, phone, email}(문서에 쓸 값), prev:{…}(연결 때 예약 값 · 보이기만), off:{at, by}(끊음 · 줄은 남김), log:[] }
+//  규칙 (운영팀 2026-12-19): ① 방문일 · 담당자 이름 · 전화번호가 모두 같으면 저절로 연결 (요청이 들어올 때 · 예전 요청은 직원이 목록을 열 때 한 번)
+//   ② 방문일만 같고 이름이나 전화가 다르면 사람이 확인 창에서 골라 연결 ③ 견적서 · 거래명세서에 쓸 값(set)은 고객이 적은 값이 기본 · 확인 창에서 고칠 수 있음 · 단체 예약 내용은 절대 바꾸지 않음
+//   이름은 빈칸을 빼고 · 전화는 숫자만 견줌 · 방문일이 다르거나 취소 · 삭제된 예약은 후보가 아님 · 한 번 끊은 요청은 다시 저절로 잇지 않음
+const QL_TYPE = '견적연결';
+const qlN = { name: s => String(s || '').replace(/\s/g, ''), phone: s => String(s || '').replace(/\D/g, ''), org: s => String(s || '').replace(/\s/g, '') };
+const qlTel = v => { const d = String(v || '').replace(/\D/g, ''); return /^02/.test(d) ? d.replace(/^(02)(\d{3,4})(\d{4})$/, '$1-$2-$3') : d.length === 11 ? d.replace(/^(\d{3})(\d{4})(\d{4})$/, '$1-$2-$3') : d.length === 10 ? d.replace(/^(\d{3})(\d{3})(\d{4})$/, '$1-$2-$3') : String(v || '').trim(); };   // 화면 SY.fmtPhone 과 같은 모양
+const qlSplit = v => String(v || '').split(/\s*\/\s*/).map(s => s.trim());
+const qlHist = o => { try { const h = JSON.parse((o && o.history) || '{}'); return h && h.kind === 'qreqLink' ? h : null; } catch (_) { return null; } };
+//  단체 예약 한 줄을 요청과 견줌 → 후보 정보 (화면에 보일 칸만)
+function qlCand(g, r) {
+  const ns = qlSplit(g.contact), ps = qlSplit(g.phone), n = Math.max(ns.length, ps.length);
+  let i = -1; for (let k = 0; k < n; k++) if (qlN.name(ns[k]) && qlN.name(ns[k]) === qlN.name(r.name) && qlN.phone(ps[k]) && qlN.phone(ps[k]) === qlN.phone(r.phone)) { i = k; break; }
+  const nameSame = ns.some(x => qlN.name(x) && qlN.name(x) === qlN.name(r.name)), phoneSame = ps.some(x => qlN.phone(x) && qlN.phone(x) === qlN.phone(r.phone));
+  return { id: g.id, org: qrText(g.org, 60), name: qrText(ns[0], 30), phone: qrText(ps[0], 20), email: qrText(qlSplit(g.email)[0], 100), people: qrText(g.people, 6), tin: qrText(g.tin, 5),
+    stage: GROUP_TYPES.includes(String(g.callType || '단체예약')) ? String(g.callType || '단체예약') : '', owner: qrText(g.owner, 20), date: g.date,
+    exact: i >= 0, same: { name: nameSame, phone: phoneSame, org: !!qlN.org(g.org) && qlN.org(g.org) === qlN.org(r.org) } };
+}
+const qlIsGroup = g => g && !g.deleted && GROUP_TYPES.includes(String(g.callType || '단체예약'));
+//  연결 (by = 직원 이름 · auto = 저절로 · vals = 확인 창에서 고친 문서에 쓸 값) — 단체 예약 줄은 절대 고치지 않음 (2026-12-19 운영팀 「예약 내용은 절대 바뀌어서는 안돼」)
+//   set = 이 요청으로 견적서 · 거래명세서를 낼 때 쓸 수신(단체명) · 담당자 · 전화 · 메일 (기본 = 고객이 적은 값 · 고객이 비워 둔 칸만 예약 값) · prev = 연결할 때의 예약 값(보이기만)
+async function qlLink(env, r, gid, by, auto, vals) {
+  const now = iso(), stamp = kstStamp(Date.now());
+  const o = await getItem(env, gid);
+  if (!qlIsGroup(o) || o.date !== r.date) throw fail('bad_target');
+  const c = qlCand(o, r), prev = { org: c.org, name: c.name, phone: c.phone, email: c.email };
+  const dflt = { org: String(r.org || '').trim() || prev.org, name: String(r.name || '').trim() || prev.name, phone: r.phone ? qlTel(r.phone) : prev.phone, email: String(r.email || '').trim() || prev.email };
+  const lim = { org: 60, name: 30, phone: 20, email: 100 }, set = {};
+  Object.keys(lim).forEach(k => { const v = vals && vals[k] != null ? String(vals[k]).trim().slice(0, lim[k]) : null; set[k] = v != null ? v : dflt[k]; });
+  const old = await getItem(env, 'ql' + r.id), oh = qlHist(old) || {};
+  const lh = { kind: 'qreqLink', qid: r.id, gid, at: now, by: by || '', auto: !!auto, set, prev, req: qlReq(r), ...(Array.isArray(oh.no) ? { no: oh.no } : {}), log: (Array.isArray(oh.log) ? oh.log : []).concat({ at: now, by: by || '(자동)', what: (auto ? '저절로 ' : '') + '연결 ' + gid }).slice(-30) };
+  const row = { id: 'ql' + r.id, callType: QL_TYPE, saved: (old && old.saved) || now, takenBy: by || '', owner: '', date: r.date, org: qrText(r.org, 60), summary: `견적 요청 연결 ${qrText(r.org, 40)} ${r.date}`.slice(0, 120), history: JSON.stringify(lh) };
+  await env.DB.batch([putStmt(env, rowOf({ ...row, updated: iso(), deleted: '' }))]);
+  return { link: qlOut(lh), stamp };
+}const qlOut = h => ({ gid: h.gid || '', at: h.at || '', by: h.by || '', auto: !!h.auto, set: h.set || null, prev: h.prev || null, off: h.off || null, no: Array.isArray(h.no) ? h.no : [] });
+const qlReq = r => ({ at: r.at, org: qrText(r.org, 60), name: qrText(r.name, 30), phone: qrText(r.phone, 20), email: qrText(r.email, 100), pax: qrText(r.pax, 6), memo: qrText(r.memo, 400) });   // 단체 화면이 보일 요청 내용 (요청 표를 따로 읽지 않게)
+//  그 방문일들의 단체 예약 (취소 · 삭제 뺌)
+async function qlGroupsOn(env, dates) {
+  const ds = [...new Set(dates.filter(d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''))))]; if (!ds.length) return [];
+  return (await rows(env, "SELECT data FROM calls WHERE deleted='' AND visit_date IN (SELECT value FROM json_each(?))", JSON.stringify(ds))).map(x => JSON.parse(x.data)).filter(qlIsGroup);
+}
+//  요청 하나를 저절로 이을 수 있으면 이음 (모두 같은 예약이 딱 하나 · 연결 줄이 아직 없을 때만)
+async function qlAuto(env, r, groups, hasRow) {
+  if (!r || !r.date || hasRow) return null;
+  const ex = groups.filter(g => g.date === r.date).map(g => qlCand(g, r)).filter(c => c.exact);
+  return ex.length === 1 ? qlLink(env, r, ex[0].id, '', true) : null;
+}
+//  직원: 요청마다 연결 상태 · 같은 날 단체 예약 후보 { } → { items:[{qid, link, cands}] } (모두 같은 것이 하나면 여기서 저절로 이음 · 한 번에 8건까지)
+async function qrMatch(env) {
+  const reqs = await quoteReqList(env);
+  const links = new Map((await rows(env, "SELECT data FROM calls WHERE call_type=? AND deleted=''", QL_TYPE)).map(x => JSON.parse(x.data)).map(o => [String(o.id).slice(2), qlHist(o)]).filter(x => x[1]));
+  const groups = await qlGroupsOn(env, reqs.map(r => r.date));
+  let auto = 0;
+  for (const r of reqs) { if (auto >= 8 || links.has(r.id)) continue; try { const x = await qlAuto(env, r, groups, false); if (x) { auto++; links.set(r.id, { ...x.link, kind: 'qreqLink' }); } } catch (_) {} }
+  return { auto, items: reqs.map(r => { const h = links.get(r.id), gOf = id => groups.find(g => g.id === id);
+    const cands = groups.filter(g => g.date === r.date).map(g => qlCand(g, r));
+    const link = h ? qlOut(h) : null; if (link && link.gid && !link.off) { const g = gOf(link.gid); link.org = g ? qrText(g.org, 60) : ''; link.date = g ? g.date : ''; link.gone = !g; }
+    return { qid: r.id, link, cands }; }) };
+}
+//  직원: 연결 { qid, gid }
+async function qrLink(env, req, by) {
+  const r = await q(env, 'SELECT ' + QR_COLS + " FROM quotereq WHERE id=? AND deleted=''", String(req.qid || '')).first();
+  if (!r || !ID_OK.test(String(req.gid || ''))) throw fail('not_found');
+  const h = qlHist(await getItem(env, 'ql' + r.id)); if (h && h.gid && !h.off) throw fail('linked');   // 이미 이어져 있으면 먼저 끊고
+  return qlLink(env, r, String(req.gid), by, false, req.set && typeof req.set === 'object' ? req.set : null);
+}
+//  직원: 「아니요」 { qid, gids } — 이 후보들은 이 요청의 예약이 아님 (연결 줄에 no 로 남김 · 연결은 하지 않음 · 그 뒤로 저절로 잇지 않음)
+async function qrNo(env, req, by) {
+  const r = await q(env, 'SELECT ' + QR_COLS + " FROM quotereq WHERE id=? AND deleted=''", String(req.qid || '')).first(); if (!r) throw fail('not_found');
+  const id = 'ql' + r.id, o = await getItem(env, id), h = qlHist(o) || { kind: 'qreqLink', qid: r.id, gid: '', log: [] }, now = iso();
+  if (h.gid && !h.off) throw fail('linked');
+  const gids = (Array.isArray(req.gids) ? req.gids : []).map(String).filter(x => ID_OK.test(x)).slice(0, 30);
+  h.no = [...new Set([...(Array.isArray(h.no) ? h.no : []), ...gids])].slice(-60); h.req = qlReq(r);
+  h.log = (Array.isArray(h.log) ? h.log : []).concat({ at: now, by: by || '', what: '아니요 (이 예약 아님) ' + gids.join(', ') }).slice(-30);
+  const row = { id, callType: QL_TYPE, saved: (o && o.saved) || now, takenBy: by || '', owner: '', date: r.date, org: qrText(r.org, 60), summary: `견적 요청 연결 ${qrText(r.org, 40)} ${r.date}`.slice(0, 120), history: JSON.stringify(h) };
+  await env.DB.batch([putStmt(env, rowOf({ ...row, updated: iso(), deleted: '' }))]);
+  return { link: qlOut(h) };
+}
+//  직원: 연결 끊기 { qid } — 연결 줄만 off 로 (줄은 남김 · 단체 예약은 건드리지 않음)
+async function qrUnlink(env, req, by) {
+  const id = 'ql' + String(req.qid || ''), o = await getItem(env, id), h = qlHist(o);
+  if (!o || !h || h.off) throw fail('not_found');
+  const now = iso();
+  h.off = { at: now, by: by || '' }; h.log = (Array.isArray(h.log) ? h.log : []).concat({ at: now, by: by || '', what: '연결 끊음' }).slice(-30);
+  await env.DB.batch([putStmt(env, rowOf({ ...o, history: JSON.stringify(h), updated: iso(), deleted: '' }))]);
+  return { ok: true };
+}
 // ---------- 고객 단체예약 사전 신청 (2026-12-18 초안 · apply.html · 로그인 없이 · api 66) ----------
 //  고객이 넣은 것을 calls 에 두 줄로 저장 (새 표 없음 · 한 번의 batch) — 돌려주는 것은 신청 id 하나뿐(다른 예약 · 고객 자료를 읽는 길 없음)
 //   ① 신청서(callType 「단체신청」 · 고객이 넣은 그대로 · history.gid = ② 의 id) — 단체 화면 「고객 신청서」 단추 · 첫 화면 「고객 요청사안」이 읽음
@@ -2019,6 +2108,10 @@ export async function api(req, env, origin = '', ip = '') {
     return { ok: true, table: t, rows: rs, next: rs.length === lim ? rs[rs.length - 1].seq : null }; }
   if (a === 'wait') return waitRev(env, String(req.rev || ''));   // 바뀜 기다리기: 다른 화면이 저장하면 그 순간 답함 (다른 컴퓨터에 바로 알리기)
   if (a === 'quoteReqList') return { ok: true, items: await quoteReqList(env), api: 7 };   // 고객 견적 요청 목록
+  if (a === 'qrMatch') { try { const r = await qrMatch(env); if (r.auto) await bumpRev(env); return { ok: true, ...r, api: 80 }; } catch (e) { return err('', e); } }   // 고객 견적 요청 ↔ 단체 예약 연결 상태 · 후보 (모두 같은 것은 저절로 연결 · 2026-12-19)
+  if (a === 'qrLink') { try { const r = await qrLink(env, req, String((req.who && req.who.name) || '').slice(0, 20)); await bumpRev(env); return { ok: true, ...r, api: 80 }; } catch (e) { return err('', e); } }   // 견적 요청을 단체 예약에 연결 (set = 문서에 쓸 값 · 단체 예약은 바꾸지 않음)
+  if (a === 'qrNo') { try { const r = await qrNo(env, req, String((req.who && req.who.name) || '').slice(0, 20)); await bumpRev(env); return { ok: true, ...r, api: 80 }; } catch (e) { return err('', e); } }   // 「아니요」 이 후보는 이 요청의 예약이 아님
+  if (a === 'qrUnlink') { try { const r = await qrUnlink(env, req, String((req.who && req.who.name) || '').slice(0, 20)); await bumpRev(env); return { ok: true, ...r, api: 80 }; } catch (e) { return err('', e); } }   // 연결 끊기
   if (a === 'quoteReqMark') { try { const item = await quoteReqMark(env, req); await bumpRev(env); return { ok: true, item, api: 7 }; } catch (e) { return err('', e); } }   // 고객 견적 요청 처리 표시 (완료 · 삭제)
   if (a === 'memberWas') { try { return { ok: true, phone: await memberWas(env, req.name), api: 35 }; } catch (e) { return err('', e); } }   // 빠진 멤버의 연락처 (이름으로 · 2026-12-11)
   if (a === 'members') return { ok: true, members: await readMembers(env), roles: await readRoles(env), srv: 15 };   // srv = 서버 번호 (맨 아래 api 와 같은 숫자 · 2026-11-27 · 로그인한 분실물 화면이 「분실물 신고자」 칸을 보여도 되는 서버인지 봄)   // 멤버 목록 · 담당 지정
