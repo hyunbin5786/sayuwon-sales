@@ -17,7 +17,7 @@ let openedObj = null;   // 그때의 칸 값 (liveVals) — 다른 곳에서 바
 //   savedOwner() = 그 사람(누구의 과업인가) · actName() = 실제로 고친 사람(수정 기록 · 완료한 사람) — 조정할 수 없는 사람이면 as 를 무시(자기 나의 할일)
 var MY_AS = (()=>{ try{ const q=new URLSearchParams(location.search); return q.get('my')==='1' && q.get('as') ? String(q.get('as')).trim() : ''; }catch(_){ return ''; } })();
 const myTeamH = () => { try{ const it=(cache||[]).find(x=>x.id===SY_TEAM.ID && !x.deleted); return JSON.parse((it && it.history)||'null'); }catch(_){ return null; } };
-const myAsOn = () => !!MY_AS && MY_AS!==((SY.user()||{}).name||'') && SY_MGR.can(myTeamH(), MY_AS);
+const myAsOn = () => !!MY_AS && SY_MGR.can(myTeamH(), MY_AS);   // 2026-12-19: 내 이름을 눌러도 같은 「그 사람의 과업」 화면 (예전엔 나만 예전 나의 할일 화면으로 나왔음)
 function actName(){ const u=SY.user(); if(u && u.acct) return u.name; let v=''; try{ v=localStorage.getItem('sayuwon_owner')||''; }catch(_){} return v && !SY.noAdm([v]).length ? '' : v; }   // 실제로 고친 사람 (as 가 없을 때의 savedOwner 와 같음)
 function savedOwner(){ if(MY_AS && myAsOn()) return MY_AS; const u=SY.user(); if(u && u.acct) return u.name; let v=''; try{ v=localStorage.getItem('sayuwon_owner')||''; }catch(_){} return v && !SY.noAdm([v]).length ? '' : v; }   // 관리자 계정 이름은 영업 담당 · 과업 담당의 기본이 되지 않음 → 빈 값(담당 없는 예약) (2026-12-16 · 본인 확인 전)   // 관리자 계정으로 들어와 본인을 확인한 사람 = 그 사람 (2026-12-15 · 새 예약의 영업 담당 · 수정 기록 · 과업)
 function blank(){ const o={}; KEYS.forEach(k=>o[k]=''); o.owner=savedOwner(); o.pay='미정'; o.gate='미정'; o.vehicle='미정'; o.tbd='차량 대수, 결제 방법'; return o; }   // 결제 · 입장문 · 차량은 기본 미정 (차량 2026-11-18)   // 결제는 기본 미정

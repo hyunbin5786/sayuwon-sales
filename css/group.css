@@ -555,7 +555,33 @@ body.locked #saveBtn{display:none}
 /* 나의 할일만 보는 모드 (group.html?my=1&embed=1 — 팝업 안에서 씀 · 주소로 바로 열면 첫 화면의 나의 할일 팝업으로 넘김): 단체 화면은 숨기고 나의 할일만 한 페이지로 */
 html.my-only header > *:not(.sys-brand):not(.sys-crumb):not(.me):not(.sync){display:none!important}
 html.my-only .layout{display:none!important}
-html.my-as #myCloseBtn,html.my-as #mySetBtn{display:none!important}   /* 그 사람의 나의 할일(첫 화면 「개인업무」 창 안 · group.html?my=1&as= · 2026-12-19): 닫기는 바깥 창 · 설정은 그 사람 것이라 숨김 */
+html.my-as #myCloseBtn,html.my-as #mySetBtn{display:none!important}
+/* 그 사람의 과업 한눈에 (2026-12-19 다시 짬 · js/group/14-task-sim.js myAsPaint): 제목 줄(이름 · 구분 탭 · 새로고침)은 바깥 창 사이드바가 맡아 숨김 · 두 칸 · 칸마다 따로 스크롤 */
+html.my-as #myModal > section > h2{display:none}
+html.my-as.my-only.my-embed #myModal{padding:0}
+html.my-as.my-only #myModal > section{padding:0}
+html.my-as .mya-wrap{height:100vh;display:flex;flex-direction:column}
+.mya-bar{flex:none;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--card);overflow-x:auto}
+.mya-bar .mya-seg{margin:0}
+.mya-catsel,.mya-addtg{display:none}
+.mya-add{flex:none;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--card)}   /* 업무 넣기 한 줄 (2026-12-19) */
+.mya-add .etc-addbox{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin:0;border:0;padding:0;background:transparent}
+.mya-add .etc-addbox .etc-add{flex:1 1 600px;margin:0;gap:6px}
+.mya-add .etc-rep{margin:0}
+.mya-add .mya-who{flex:none;max-width:220px;height:var(--field-h)}
+.mya-seg button{white-space:nowrap}
+.mya-sn{margin-left:6px;font-weight:400;opacity:.75}
+html.my-as .my-cols.mya{flex:1;min-height:0;gap:0;box-sizing:border-box}
+html.my-as.my-only .mya .my-col.fx{max-height:none;border-radius:0;background:var(--bg);padding:14px 14px 0 16px}
+html.my-as.my-only .mya .my-col + .my-col{border-left:1px solid var(--line)}
+.mya-sec + .mya-sec, .mya .my-scroll > .mya-sec + *{margin-top:18px}
+.mya-h{display:flex;align-items:center;gap:6px;margin:0 0 8px;font:700 var(--fs-13) var(--sans)}
+.mya-tag{display:inline-flex;align-items:center;min-height:24px;padding:0 10px;border-radius:var(--r-pill);background:var(--card-2);color:var(--ink)}
+.mya-n{font-size:var(--fs-12);color:var(--muted)}
+.mya-sec.late .mya-tag{background:var(--red);color:var(--white)}
+.mya-sec.today .mya-tag{background:var(--yellow-82);color:var(--yellow-31)}
+.mya-sec .hint{margin:0 0 4px}
+@media (max-width:700px){ html.my-as .mya-wrap{height:auto} .mya-bar{display:flex;gap:8px;align-items:center;overflow:visible} .mya-catsel{display:block;flex:1;min-width:0;height:var(--btn-h)} .mya-addtg{display:inline-flex;flex:none;align-items:center;justify-content:center;height:var(--btn-h)} .mya-add:not(.open){display:none} .mya-bar, .mya-add{padding:10px 12px} .mya-add .etc-addbox .etc-add{flex:1 1 100%;min-width:0} .mya-add .etc-add input{flex:1 1 0;min-width:0} .mya-add .mya-who{max-width:110px;height:var(--btn-h)} html.my-as .my-cols.mya{height:auto} html.my-as.my-only .mya .my-col.fx{padding:12px 10px} html.my-as.my-only .mya .my-col + .my-col{border-left:0;border-top:1px solid var(--line)} }   /* 그 사람의 나의 할일(첫 화면 「개인업무」 창 안 · group.html?my=1&as= · 2026-12-19): 닫기는 바깥 창 · 설정은 그 사람 것이라 숨김 */
 html.my-only #myModal{position:static;background:none;padding:12px max(16px,env(safe-area-inset-left,0px));display:block}
 html.my-only #myModal > section{width:auto;max-width:none;max-height:none;margin:0;border:0;border-radius:0;box-shadow:none;background:transparent;padding:4px 0 0}   /* 팝업 카드 모양 없이 한 페이지로 */
 html.my-only #myModal > section > h2{border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:12px}

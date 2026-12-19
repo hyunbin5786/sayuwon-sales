@@ -188,7 +188,7 @@ let openedObj = null;   // 그때의 칸 값 (liveVals) — 다른 곳에서 바
 //   savedOwner() = 그 사람(누구의 과업인가) · actName() = 실제로 고친 사람(수정 기록 · 완료한 사람) — 조정할 수 없는 사람이면 as 를 무시(자기 나의 할일)
 var MY_AS = (()=>{ try{ const q=new URLSearchParams(location.search); return q.get('my')==='1' && q.get('as') ? String(q.get('as')).trim() : ''; }catch(_){ return ''; } })();
 const myTeamH = () => { try{ const it=(cache||[]).find(x=>x.id===SY_TEAM.ID && !x.deleted); return JSON.parse((it && it.history)||'null'); }catch(_){ return null; } };
-const myAsOn = () => !!MY_AS && MY_AS!==((SY.user()||{}).name||'') && SY_MGR.can(myTeamH(), MY_AS);
+const myAsOn = () => !!MY_AS && SY_MGR.can(myTeamH(), MY_AS);   // 2026-12-19: 내 이름을 눌러도 같은 「그 사람의 과업」 화면 (예전엔 나만 예전 나의 할일 화면으로 나왔음)
 function actName(){ const u=SY.user(); if(u && u.acct) return u.name; let v=''; try{ v=localStorage.getItem('sayuwon_owner')||''; }catch(_){} return v && !SY.noAdm([v]).length ? '' : v; }   // 실제로 고친 사람 (as 가 없을 때의 savedOwner 와 같음)
 function savedOwner(){ if(MY_AS && myAsOn()) return MY_AS; const u=SY.user(); if(u && u.acct) return u.name; let v=''; try{ v=localStorage.getItem('sayuwon_owner')||''; }catch(_){} return v && !SY.noAdm([v]).length ? '' : v; }   // 관리자 계정 이름은 영업 담당 · 과업 담당의 기본이 되지 않음 → 빈 값(담당 없는 예약) (2026-12-16 · 본인 확인 전)   // 관리자 계정으로 들어와 본인을 확인한 사람 = 그 사람 (2026-12-15 · 새 예약의 영업 담당 · 수정 기록 · 과업)
 function blank(){ const o={}; KEYS.forEach(k=>o[k]=''); o.owner=savedOwner(); o.pay='미정'; o.gate='미정'; o.vehicle='미정'; o.tbd='차량 대수, 결제 방법'; return o; }   // 결제 · 입장문 · 차량은 기본 미정 (차량 2026-11-18)   // 결제는 기본 미정
@@ -5245,6 +5245,7 @@ function renderMy(){ paintMySet();
   const ahead = mine.filter(o=>!o.r.date || o.r.date>=today);
   const tbdAll = ahead.filter(o=>o.x.tbd);
   const open = [...mine, ...myStaffRecs(me)].filter(o=>o.tasks.length && taskRecActive(o.r)).map(o=>({...o, left:o.tasks})).sort((a,b)=>a.left[0].due.localeCompare(b.left[0].due));   // + 내가 담당자인 준비 과업
+  if(MY_AS && myAsOn()){ myAsPaint(open, today); return; }   // 그 사람의 과업 조정(첫 화면 「개인업무」 창 · 2026-12-19 다시 짬): 구분 탭 · 입력 칸 없이 지남 · 오늘 / 앞으로 · 마감 없음 두 칸
   const booked = o => isBooked(stageOfRec(o.r));   // 방문 예정은 가예약 · 예약확정만 (예약상담 · 예약취소는 뺌)
   const shown = (past ? mine : ahead).filter(booked).slice().sort((a,b)=>(a.r.date||'9999').localeCompare(b.r.date||'9999'));
   $('#mySum').textContent = `담당 단체 예약 ${mine.length}건 · 방문 예정 ${ahead.length}건 · 미정 ${tbdAll.length}건 · 남은 과업 단체 ${open.reduce((s,o)=>s+o.left.length,0)}개 · 개인 ${myPersonalOpen().reduce((s,o)=>s+o.left.length,0)}개`;
@@ -5327,6 +5328,37 @@ function renderMy(){ paintMySet();
     + `<div class="my-col fx"><div class="my-fix">${colSel(2, v2)}${h2}</div><div class="my-scroll">${l2}</div></div><div class="my-col fx"><div class="my-fix">${colSel(3, v3)}${h3}</div><div class="my-scroll">${l3}</div></div></div>`;
   document.querySelectorAll('#myBody .my-scroll').forEach((x,i)=>{ if(keep[i]) x.scrollTop=keep[i]; });
 }
+//  그 사람의 과업 한눈에 (2026-12-19 · 관리자 · 팀장이 첫 화면 「개인업무」 창에서 봄): 과업 줄은 나의 할일과 같은 것(js/mytask.js tkHTML · 같은 저장)
+//   왼쪽 = 지남(빨강) · 오늘(노랑) / 오른쪽 = 앞으로 · 마감 없음 · 오늘 완료 — 끌어서 순서 바꾸기는 그 사람 것이라 없음
+let myAsCat='', myAsAddOpen=false;   // 고른 구분 ('' = 전체 · 2026-12-19 운영팀 「2열 위에 구분만 보게」)
+const myAsCatOf = T => T.kind==='g' ? CAT_G : T.kind==='p' ? CAT_P : (T.d && etcCatOf(T.d)) || CAT_N;
+function myAsPaint(open, today){
+  const A=[]; open.forEach(o=>o.left.forEach(t=>A.push(tkFromG(o.r, t))));
+  myPersonalOpen().forEach(o=>o.left.forEach(t=>A.push(tkFromP(o.r, t))));
+  etcMine().filter(o=>o.d.repeat!=='later').forEach(o=>{ const p=opsPending(o.d, today), day = p.includes(today) ? today : (p[0] || etcNext(o.d, today)); if(day) A.push(tkFromE({...o, day}, day, {before:p.filter(d=>d!==day && d<today)})); });
+  const AL = etcMine().filter(o=>o.d.repeat==='later').map(o=>tkFromE(o, today));
+  const cats=catOrder(); if(myAsCat && !cats.includes(myAsCat)) myAsCat='';
+  const inCat = T => !myAsCat || myAsCatOf(T)===myAsCat, L=A.filter(inCat);
+  const srt = a => a.sort(tkOrder), late=srt(L.filter(T=>T.due && T.due<today)), now=srt(L.filter(T=>T.due===today)), next=srt(L.filter(T=>!T.due || T.due>today)), later=srt(AL.filter(inCat));
+  const nOf = c => [...A, ...AL].filter(T=>!c || myAsCatOf(T)===c).length;
+  const seg = `<div class="mya-bar"><span class="seg my-tabs mya-seg" role="group" aria-label="구분">${['', ...cats].map(c=>`<button type="button" data-myascat="${esc(c)}" class="${c===myAsCat?'on':''}" aria-pressed="${c===myAsCat}">${esc(c ? catLabel(c) : '전체')}<span class="mya-sn">${nOf(c)}</span></button>`).join('')}</span>`
+    + `<select class="sy-sel mya-catsel" data-myascatsel aria-label="구분">${['', ...cats].map(c=>`<option value="${esc(c)}"${c===myAsCat?' selected':''}>${esc(c ? catLabel(c) : '전체')} ${nOf(c)}</option>`).join('')}</select>`   // 휴대폰: 탭 대신 고르기 칸 (2026-12-19)
+    + `<button type="button" class="btn mya-addtg${myAsAddOpen?' on':''}" aria-expanded="${myAsAddOpen}">＋ 업무 넣기</button></div>`;   // 휴대폰: 넣는 칸은 눌러서 펼침
+  const sec = (cls, name, list, empty) => `<section class="mya-sec ${cls}"><h3 class="mya-h"><span class="mya-tag">${name}</span><b class="mya-n">${list.length}</b></h3>${list.length ? tkListHTML(list) : empty ? `<p class="hint">${empty}</p>` : ''}</section>`;
+  //  업무 넣기 (2026-12-19 운영팀 「이 업무를 다른 사람에게 할당하는 기능도 여기에」): 나의 할일의 넣는 칸 그대로 + 담당 고르기(처음 = 그 사람 · 여러 명)
+  if(!etcForm.who || etcForm.whoFor!==MY_AS){ etcForm.who=[MY_AS]; etcForm.whoFor=MY_AS; }
+  const whoB = SY.whoBtn({sel:etcForm.who, names:MEMBER_NAMES||[], def:'담당 고르기', ...(tkWhoPool() ? {pool:tkWhoPool(), mine:0} : {}), attrs:'data-etcwho="1" aria-label="담당" title="누구에게 넣을지 (여러 명 가능)"', cls:'sy-sel mya-who'});
+  const add = `<div class="mya-add${myAsAddOpen?' open':''}">${etcAddHTML().replace('<button class="btn etc-go"', whoB+'<button class="btn etc-go"')}</div>`;
+  $('#myTitle').textContent='나의 할일 · '+MY_AS; $('#mySum').textContent='';
+  const keep=[...document.querySelectorAll('#myBody .my-scroll')].map(x=>x.scrollTop);
+  $('#myBody').innerHTML = `<div class="mya-wrap">${seg}${add}<div class="my-cols two mya"><div class="my-col fx"><div class="my-scroll">${sec('late', '지남', late, '지난 과업이 없습니다.')}${sec('today', '오늘', now, '오늘 마감인 과업이 없습니다.')}</div></div>`
+    + `<div class="my-col fx"><div class="my-scroll">${sec('next', '앞으로', next, '앞으로 할 과업이 없습니다.')}${later.length ? sec('later', '마감 없음', later) : ''}${myAsCat ? '' : doneTodayHTML()}</div></div></div></div>`;
+  document.querySelectorAll('#myBody .my-scroll').forEach((x,i)=>{ if(keep[i]) x.scrollTop=keep[i]; });
+}
+document.addEventListener('change', e=>{ if(!e.target.matches?.('[data-myascatsel]')) return; myAsCat=e.target.value; renderMy(); });
+document.addEventListener('click', e=>{ if(!e.target.closest?.('.mya-addtg')) return; myAsAddOpen=!myAsAddOpen; renderMy(); if(myAsAddOpen) document.getElementById('etcAddIn')?.focus(); });
+document.addEventListener('sy-who', e=>{ const ds=(e.detail||{}).ds||{}; if(ds.etcwho==null) return; const L=SY.names(e.detail.list); etcForm.who = L.length ? L : [MY_AS]; renderMy(); });
+document.addEventListener('click', e=>{ const b=e.target.closest?.('[data-myascat]'); if(!b) return; myAsCat=b.dataset.myascat; document.querySelectorAll('#myBody .my-scroll').forEach(x=>x.scrollTop=0); renderMy(); });
 document.addEventListener('change', e=>{ const n=e.target.dataset && e.target.dataset.mycol; if(!n) return; try{ localStorage.setItem('sy_my_col'+n, e.target.value); }catch(_){} renderMy(); });
 // 「오늘 마감」 줄 수와 같은 숫자 (2026-11-27): 단체 과업 + 개인고객 과업 + 직접 넣은 업무(업무마다 한 번 — 반복 업무의 안 한 지난 날은 따로 세지 않음 · myDueList 와 같은 기준)
 //  예전엔 헤더 숫자가 직접 넣은 업무를 빼고 세어, 나의 할일 「오늘 마감 n개」와 달랐음
@@ -6326,15 +6358,16 @@ document.addEventListener('submit', async e=>{
   const me=savedOwner(); if(!me){ toast('이름이 있어야 추가할 수 있습니다.'); return; }
   const f=etcForm, today=todayYmd();
   if(f.repeat==='weekly' && !f.dows.length){ toast('요일을 하나 이상 골라 주세요.'); return; }
-  const d={title, repeat:f.repeat, owner:me, memo:'', subs:[]}; if(f.cat) d.list=f.cat;   // 구분 (2026-11-19)
+  const whoL = (typeof MY_AS!=='undefined' && MY_AS && myAsOn() && f.who && f.who.length) ? SY.names(f.who) : [me];   // 개인업무 창에서 담당을 골라 넣음 (2026-12-19 · 여러 명)
+  const d={title, repeat:f.repeat, owner:me, memo:'', subs:[]}; SY.setOwners(d, whoL); if(f.cat) d.list=f.cat;   // 구분 (2026-11-19)
   if(f.repeat==='none'){ d.due=f.due||today; if(SY.timeOk(f.time)) d.time=f.time; } else if(f.repeat!=='later') d.start=today;   // 마감 없음(later): 날짜 없이 (2026-11-20) · 단발성 업무는 넣을 때 알림 시각도 (2026-12-02)
   if(f.repeat==='weekly') d.dows=f.dows.slice();
   if(f.repeat==='monthly') d.dom=String(f.dom||new Date().getDate());
-  const now=new Date().toISOString(), item={id:opsId(), callType:'개인업무', saved:now, takenBy:me, owner:me, summary:`${title} · ${opsRepeatLabel(d)}`.slice(0,120),
+  const now=new Date().toISOString(), item={id:opsId(), callType:'개인업무', saved:now, takenBy:d.owner, owner:d.owner, summary:`${title} · ${opsRepeatLabel(d)}`.slice(0,120),
     history:JSON.stringify({kind:'task', d, log:[{at:now, by:actName()||me, what:'추가 (나의 할일)'}]})};
   inp.disabled=true;
-  try{ await store.put(item); if(!cache.some(x=>x.id===item.id)) cache.push(item); etcForm={repeat:'none', dows:[], dom:'', due:'', cat:etcForm.cat||''}; renderMy(); if(typeof paintMyCount==='function') paintMyCount(); $('#etcAddIn')?.focus();
-    toast(`「${title}」 추가했습니다 · ${opsRepeatLabel(d)}${d.due && d.due!==today ? ` · ${mdLabel(d.due)}` : ''} · 세부 과업 · 메모는 이름을 눌러서`); }
+  try{ await store.put(item); if(!cache.some(x=>x.id===item.id)) cache.push(item); etcForm={repeat:'none', dows:[], dom:'', due:'', cat:etcForm.cat||''};   /* 담당은 넣은 뒤 그 사람으로 되돌림 */ renderMy(); if(typeof paintMyCount==='function') paintMyCount(); $('#etcAddIn')?.focus();
+    toast(`「${title}」 ${whoL.join(', ')!==me ? whoL.join(', ')+' 님에게 ' : ''}추가했습니다 · ${opsRepeatLabel(d)}${d.due && d.due!==today ? ` · ${mdLabel(d.due)}` : ''} · 세부 과업 · 메모는 이름을 눌러서`); }
   catch(err){ inp.disabled=false; toast('추가하지 못했습니다: '+(err.code||err.message)); }
 });
 // 체크: 그날 완료 · 완료 취소 · 세부 과업 (모두 체크하면 그날 완료, 하나라도 풀면 자동 완료 해제)
