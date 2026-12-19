@@ -38,7 +38,7 @@ async function loadGroups(){
 //  관람 · 관람+식사인 상품만 · 그런 상품이 없는 줄(굿즈 · 식사 · 프로그램만 · 품목관리에 없는 상품만)은 0명. 품목관리에 없는 상품 이름은 파일 요약 줄에 ⚠ 로.
 //  목록을 아직 못 읽었으면(드묾) 아래 예전 이름 규칙(ADMIT_RE · 가장 큰 상품 인원) 그대로. 엑셀을 넣을 때마다 · 화면을 열 때 새로 읽어 다시 셈
 const ADMIT_RE = /관람|해오름/;
-const isAdmit = p => SY_KIND.ready() ? SY_KIND.counts(p) : ADMIT_RE.test(p);
+const isAdmit = p => SY_KIND.ready() ? SY_KIND.counts(p) || VisitXL.adVirtual(p) : ADMIT_RE.test(p);   // adVirtual = 품목관리에 없을 때의 올데이 패키지 이름 (2026-12-19)
 const hasAdmit = items => (items||[]).some(i=>i && i.p && isAdmit(i.p));
 const visitPpl = items => { const L=(items||[]).filter(i=>i && i.p); if(!L.length) return null; const a=L.filter(i=>isAdmit(i.p));
   return a.length ? a.reduce((s,i)=>s+(+i.n||0),0) : SY_KIND.ready() ? 0 : Math.max(0, ...L.map(i=>+i.n||0)); };
@@ -47,12 +47,16 @@ window.syPrepPpl = async items => { await SY_KIND.load(); return visitPpl(items)
 // 0명이 될 예약은 묻기 (2026-12-17 운영팀 「고치지 말고 물어보는 걸로 · 사용자가 판단」 · 예: 법진스님 스페셜 차회): 인원이 있는데 세는 상품이 없는 줄(같은 사람의 관람 줄이 따로 있는 중복은 빼고)
 //  = 묻는 줄(x.askable). 답은 그날 state.ask[줄 id] = true(넣기) · false(안 넣기) — 그날 그 엑셀에만 (품목관리는 그대로) · 같은 날 엑셀을 다시 넣어도 같은 줄이면 답 유지(줄 id 유지)
 //  넣기 = 예약 인원(상품이 여럿이면 가장 큰 상품 인원 · 예전 규칙과 같음) · 목록을 못 읽었으면(SY_KIND.ready() 아님) 묻지 않음 · 창 = VisitXL.ask (js/visitxl.js)
+// 올데이 패키지 묻기 (2026-12-19 · 같은 창): 엑셀 비고에 「올데이」 가 적힌 줄(x.ad = VisitXL.allday) · 답 = state.ask[줄 id+'ad'] · 「넣기」 면 x.use = 올데이 패키지로 바꾼 상품
+//  (인원 · 티켓 발권 대상의 상품 · 안내 명단 상품이 이것으로) · 상품 원래 값(x.items)은 그대로 저장
 //  묻는 때: 엑셀을 넣을 때 늘 · 저장된 날짜를 열 때는 답 없는 줄이 있으면 이 화면을 연 동안 그 날짜에 한 번(× 로 닫으면 파일 요약 줄 「⚠ 인원 확인」 으로)
 const rowN = items => (items||[]).reduce((s,i)=>s+(+i.n||0),0);
 const askPpl = items => Math.max(0, ...(items||[]).map(i=>+i.n||0));
+const itemsOf = x => (x && x.use) || (x && x.items) || [];   // 올데이 패키지로 넣은 줄은 바꾼 상품 (2026-12-19)
 const fixPpl = st => { if(!st || !Array.isArray(st.rows)) return st;   // 예전에 모두 더해 저장된 날짜도 열 때 다시 셈
   const nm=s=>String(s||'').replace(/\s/g,''), ph=s=>String(s||'').replace(/\D/g,''), adm=st.rows.filter(x=>hasAdmit(x.items));
-  st.rows.forEach(x=>{ const n=visitPpl(x.items); if(n==null) return;
+  st.rows.forEach(x=>{ const ad=VisitXL.allday(x); x.ad=ad ? {snip:ad.snip, n:ad.n} : null; x.use = ad && (st.ask||{})[x.id+'ad']===true ? ad.items : null;   // 올데이 패키지 (2026-12-19)
+    const n=visitPpl(itemsOf(x)); if(n==null) return;
     const dup=!hasAdmit(x.items) && adm.some(y=>y!==x && ((nm(x.name) && nm(y.name)===nm(x.name)) || (ph(x.phone).length>=8 && ph(y.phone)===ph(x.phone))));
     x.askable = !dup && SY_KIND.ready() && !hasAdmit(x.items) && rowN(x.items)>0;   // 묻는 줄 (2026-12-17)
     x.ppl = dup ? 0 : x.askable && (st.ask||{})[x.id]===true ? askPpl(x.items) : n; });
@@ -60,14 +64,16 @@ const fixPpl = st => { if(!st || !Array.isArray(st.rows)) return st;   // 예전
 const askedDays = new Set();   // 이 화면을 연 동안 이미 물은 날짜 (30초마다 받아 와도 다시 뜨지 않게)
 let asking = false;
 async function openAsk(all){   // all = 답한 줄까지 모두 (요약 줄 「인원 확인」 을 눌렀을 때)
-  if(!state || asking) return; const d=state.date, A=state.rows.filter(x=>x.askable && (all || (state.ask||{})[x.id]==null)); if(!A.length) return;
+  if(!state || asking) return; const d=state.date, A=askList(state).filter(o=>all || (state.ask||{})[o.k]==null); if(!A.length) return;
   asking=true; askedDays.add(d);
-  const ans=await VisitXL.ask(A.map(x=>({name:x.name, n:askPpl(x.items), prod:(x.items||[]).filter(i=>i.p).map(i=>`${i.p} ${+i.n||0}명`).join(' · '), on:(state.ask||{})[x.id]}))).finally(()=>{ asking=false; });
+  const ans=await VisitXL.ask(A.map(({x,k,ad})=>ad ? {name:x.name, n:x.ad.n, prod:VisitXL.adLine(x.ad), on:(state.ask||{})[k], ad:1}
+    : {name:x.name, n:askPpl(x.items), prod:(x.items||[]).filter(i=>i.p).map(i=>`${i.p} ${+i.n||0}명`).join(' · '), on:(state.ask||{})[k]})).finally(()=>{ asking=false; });
   if(!ans || !state || state.date!==d) return;
-  state.ask ||= {}; let ch=0; A.forEach((x,i)=>{ if(ans[i]!=null && state.ask[x.id]!==ans[i]){ state.ask[x.id]=ans[i]; ch++; } });
+  state.ask ||= {}; let ch=0; A.forEach((o,i)=>{ if(ans[i]!=null && state.ask[o.k]!==ans[i]){ state.ask[o.k]=ans[i]; ch++; } });
   if(!ch) return; fixPpl(state); build(false); saveState();
 }
-const askSoon = () => { if(state && !asking && !askedDays.has(state.date) && state.rows.some(x=>x.askable && (state.ask||{})[x.id]==null)) setTimeout(()=>openAsk(false), 0); };
+const askList = st => st.rows.flatMap(x=>[...(x.askable ? [{x, k:x.id}] : []), ...(x.ad ? [{x, k:x.id+'ad', ad:1}] : [])]);   // 묻는 줄: 0명 · 올데이 패키지 (2026-12-19)
+const askSoon = () => { if(state && !asking && !askedDays.has(state.date) && askList(state).some(o=>(state.ask||{})[o.k]==null)) setTimeout(()=>openAsk(false), 0); };
 document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest('#askBtn')) openAsk(true); });
 const cellLines = td => VisitXL.lines(td);   // 전산 방문자내역 읽기 공통 = js/visitxl.js (2026-12-17 리팩토링 · 예약 현황 공유와 같이 씀)
 function parseVisitors(text){
@@ -110,7 +116,7 @@ async function readFile(f){
     if(window.syDaily) syDaily.mark('prep', '엑셀 넣음');   // 매일 과업 「했다」 = 그날 방문자내역 엑셀을 넣음 (2026-12-04 · js/dailyguard.js · 16:00 공통 업무에서 빠짐)
     if(state && state.date===d && Array.isArray(state.rows) && state.rows.length){   // 같은 날 엑셀을 다시 넣으면: 성명이 같으면 유지 · 없어진 성명은 지움 · 새 성명은 추가 (2026-11-20)
       const m=mergeVisitors(state.rows, v.rows); state.rows=m.rows; state.file=f.name; fixPpl(state); askedDays.delete(d);   // 남은 줄은 그날 답(state.ask)으로 다시 셈 · 답 없는 0명 줄은 다시 물음
-      m.gone.forEach(x=>{ if(state.ask) delete state.ask[x.id]; delete state.sel[x.id]; delete state.link[x.id]; delete state.edit[x.id]; if(state.saved) delete state.saved[x.id]; });   // 지운 줄의 고른 것 · 연결 · 고친 것도
+      m.gone.forEach(x=>{ if(state.ask){ delete state.ask[x.id]; delete state.ask[x.id+'ad']; } delete state.sel[x.id]; delete state.link[x.id]; delete state.edit[x.id]; if(state.saved) delete state.saved[x.id]; });   // 지운 줄의 고른 것 · 연결 · 고친 것도
       build(true); saveState();
       const parts=[m.added?`새 예약 ${m.added}건 추가`:'', m.gone.length?`없어진 예약 ${m.gone.length}건 삭제 (${m.gone.map(x=>x.name).join(', ')})`:'', `그대로 ${m.kept}건`].filter(Boolean);
       toast(m.added || m.gone.length ? parts.join(' · ') : `바뀐 예약이 없습니다 (그대로 ${m.kept}건)`, 4000); return; }
@@ -256,8 +262,8 @@ function build(fresh){
   if(fresh) list.forEach(o=>{ const k=o.x?o.x.id:'r'+o.rec.id; if(state.sel[k]==null) state.sel[k]=true; });
   rows = list.map(o=>{ const k=o.x?o.x.id:'r'+o.rec.id, r=o.rec, x=o.x, ag=o.ag||null, v=vehSplit(r&&r.vehicle), e=state.edit[k]||{};
     if(e.vehicle!=null && e.bus==null && e.car==null){ const o2=vehSplit(e.vehicle); e.bus=o2.bus; e.car=o2.car; delete e.vehicle; }   // 예전에 한 칸으로 고친 차량
-    const prods=x ? x.items.filter(i=>i.n>0 || x.items.length===1).map(i=>shortProd(i.p)) : [];
-    const pmT = x && x.items.some(i=>/13:00~18:00/.test(i.p)) && !x.items.some(i=>/09:00~18:00|\(관람,/.test(i.p)) ? '13:00 이후' : '';
+    const xi=itemsOf(x), prods=x ? xi.filter(i=>i.n>0 || xi.length===1).map(i=>shortProd(i.p)) : [];   // 올데이 패키지로 넣은 줄은 바꾼 상품 (2026-12-19)
+    const pmT = x && xi.some(i=>/13:00~18:00/.test(i.p)) && !xi.some(i=>/09:00~18:00|\(관람,/.test(i.p)) ? '13:00 이후' : '';
     // 처음 값(엑셀 · 단체예약) — 표에서 고친 값(state.edit)과 비교해 「수정 내용 저장」에 씀 (2026-11-19)
     const na = x ? noteArrive(x.note) : null;   // 엑셀 비고의 도착 시각 · 입장문
     const agV = ag && !r ? {bus:String(ag.bus||'').replace(/\D/g,''), car:String(ag.car||'').replace(/\D/g,'')} : {bus:'', car:''};   // 여행사 등록의 차량 (단체예약 기록이 없을 때 · 2026-11-20)
@@ -274,7 +280,7 @@ function build(fresh){
       phone: e.phone ?? orig.phone,
       xnote: orig.note, note: e.note ?? '',   // xnote = 엑셀 비고 원문 · note = 표 · 이미지 비고 (간소화, render 에서 채움)
       onsitePay: /현장/.test((r&&r.pay)||''),   // 현장결제건 (단체예약 결제 방법)
-      gate: e.gate ?? orig.gate, /* 입장문: 추천 없음 (2026-11-19) — 단체예약에서 정해 둔 문이 있으면 그 문, 없으면 빈칸 → 관리하는 사람이 고름 */ missing: !x, stage: r ? (r.callType||'') : '', prods: x ? x.items.map(i=>`${i.p} ${i.n}명`).join('\n') : '', pay: (x&&x.pay)||'' };
+      gate: e.gate ?? orig.gate, /* 입장문: 추천 없음 (2026-11-19) — 단체예약에서 정해 둔 문이 있으면 그 문, 없으면 빈칸 → 관리하는 사람이 고름 */ missing: !x, stage: r ? (r.callType||'') : '', prods: x ? xi.map(i=>`${i.p} ${i.n}명`).join('\n') : '', pay: (x&&x.pay)||'' };
   });
   render();
 }
@@ -420,9 +426,9 @@ const noticeDefault = p => { const s=String(p||'');
   if(/해오름/.test(s)) return false;   // 해오름 산책도 기본은 안 나옴 — 고를 때만 (2026-11-19)
   return true; };
 const noticeOn = p => noticeSel[p]!=null ? !!noticeSel[p] : noticeDefault(p);
-const allProds = () => { const m=new Map(); (state?state.rows:[]).forEach(x=>x.items.forEach(i=>{ if(i.n>0) m.set(i.p, (m.get(i.p)||0)+i.n); })); return [...m.entries()].sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'ko')); };
+const allProds = () => { const m=new Map(); (state?state.rows:[]).forEach(x=>itemsOf(x).forEach(i=>{ if(i.n>0) m.set(i.p, (m.get(i.p)||0)+i.n); })); return [...m.entries()].sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'ko')); };
 // 체크한 상품마다 [상품, 「이름(n명, 전화번호)」 목록]
-function noticeLists(){ return allProds().filter(([p])=>noticeOn(p)).map(([p])=>{ const ppl=state.rows.map(x=>{ const n=x.items.filter(i=>i.p===p).reduce((a,i)=>a+i.n,0); return n ? `${x.name}(${n}명${x.phone?', '+x.phone:''})` : ''; }).filter(Boolean);
+function noticeLists(){ return allProds().filter(([p])=>noticeOn(p)).map(([p])=>{ const ppl=state.rows.map(x=>{ const n=itemsOf(x).filter(i=>i.p===p).reduce((a,i)=>a+i.n,0); return n ? `${x.name}(${n}명${x.phone?', '+x.phone:''})` : ''; }).filter(Boolean);
   return [p, ppl.join(', ') + (/해오름/.test(p) && ppl.length ? ' · 고객 도착 AM 6:00' : '')]; }).filter(([,t])=>t); }
 const noticeLabel = p => String(p).replace(/^(평일|주말\/공휴일)\s*/,'').replace(/^\((.*)\)$/,'$1').replace(/^관람,\s*/,'');   // 「평일(관람, 선셋디너)」 → 「선셋디너」
 function noticeBoxHTML(){ const ps=allProds().sort((a,b)=>(noticeOn(b[0])-noticeOn(a[0])) || String(a[0]).localeCompare(String(b[0]),'ko')); if(!ps.length) return '';   // 체크한 것이 위 · 명수는 체크한 것만 (2026-11-19)
@@ -438,8 +444,8 @@ function render(){
   $('#noticeBox').innerHTML = s ? noticeBoxHTML() : '';   // 안내 명단 상품 (2026-11-19)
   if(!s){ $('#fileSum').innerHTML=''; $('#listBody').innerHTML=''; $('#outBody').innerHTML=''; $('#outFoot').innerHTML=''; return; }
   const total=s.rows.reduce((a,x)=>a+x.ppl,0), dg=dayGroups();
-  $('#fileSum').innerHTML = `<span>파일 <b>${esc(s.file)}</b></span><span>방문일 <b>${esc(dLab(s.date))}</b></span><span>예약 <b>${s.rows.length}</b>건</span><span>방문 인원 <b>${total}</b>명</span>${(m=>m.length ? `<span class="tag warn">⚠ 품목관리에 없는 상품 ${m.length}개: ${m.map(esc).join(' · ')}</span>` : '')(missProds(s))}${(()=>{ const A=s.rows.filter(x=>x.askable), p=A.filter(x=>(s.ask||{})[x.id]==null).length;   // 인원 확인 표시 (2026-12-17 · 누르면 묻는 창 · 답을 바꿀 때)
-    return A.length ? `<button type="button" class="tag vx-tag${p?' warn':''}" id="askBtn" title="0명으로 셀 예약 — 눌러서 인원에 넣을지 고르기">${p ? `⚠ 인원 확인 ${p}건` : `인원 확인 ${A.length}건 · 넣기 ${A.filter(x=>s.ask[x.id]===true).length}`}</button>` : ''; })()}<button class="btn" id="clearBtn" type="button">지우기</button>`;
+  $('#fileSum').innerHTML = `<span>파일 <b>${esc(s.file)}</b></span><span>방문일 <b>${esc(dLab(s.date))}</b></span><span>예약 <b>${s.rows.length}</b>건</span><span>방문 인원 <b>${total}</b>명</span>${(m=>m.length ? `<span class="tag warn">⚠ 품목관리에 없는 상품 ${m.length}개: ${m.map(esc).join(' · ')}</span>` : '')(missProds(s))}${(()=>{ const A=askList(s), p=A.filter(o=>(s.ask||{})[o.k]==null).length;   // 인원 확인 표시 (2026-12-17 · 누르면 묻는 창 · 답을 바꿀 때)
+    return A.length ? `<button type="button" class="tag vx-tag${p?' warn':''}" id="askBtn" title="0명으로 셀 예약 · 특이사항의 올데이 패키지 — 눌러서 인원에 넣을지 고르기">${p ? `⚠ 인원 확인 ${p}건` : `인원 확인 ${A.length}건 · 넣기 ${A.filter(o=>s.ask[o.k]===true).length}`}</button>` : ''; })()}<button class="btn" id="clearBtn" type="button">지우기</button>`;
   askSoon();
   // ② 목록
   // 연결: 「연결 안 함」 하나 + 그날 단체예약 (2026-11-19 · 자동으로 찾기 · 개인으로를 합침). 처음에는 자동으로 찾아 맞는 단체가 있으면 그것이 골라져 있음
