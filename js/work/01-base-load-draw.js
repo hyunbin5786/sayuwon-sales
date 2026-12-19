@@ -108,15 +108,18 @@
     //   저장된 근무표는 고치지 않음(보이는 것만 거름 · 멤버를 다시 넣으면 다시 보임) · 멤버 목록을 못 받았으면(빈 목록) 거르지 않음
     //   멤버관리에서 새로 넣은 사람(근무 기본에 구분이 있고 · 「근무표에 넣지 않음」 · 설정에서 뺀 사람 · 이 달에 × 로 뺀 사람이 아님)은 오늘 · 앞날의 휴무 줄 · 고르기 목록에 보임 → 끌어서 넣으면 그 달 근무자가 됨
   const fut = d => !!d && d>=today;
+  //  멤버관리 유효기간 (2026-12-19 운영팀 「유효기간이 2026-12-31 이면 근무일정표에 1월부터는 안 나와야지」): 팀 설정 teamdb 의 until {이름:'YYYY-MM-DD'} — 그 날 뒤의 날은 근무 칸 · 휴무 줄 · 이웃 달 칸 어디에도 그리지 않음(근무표 자료는 그대로)
+  const untilOut = (n, d) => { const v=String(((teamH && teamH.until)||{})[String(n||'').trim()]||''); return /^\d{4}-\d{2}-\d{2}$/.test(v) && !!d && d>v; };
+  const anyUntil = () => !!(teamH && teamH.until && Object.keys(teamH.until).length);
   const goneAny = () => ((W && W.staff)||[]).some(gone) || Object.values((W && W.cells)||{}).some(C=>Object.values(C||{}).some(L=>(L||[]).some(x=>x && x.s && gone(x.s))));
   const newcomers = () => { if(!W || !memNames.length) return []; const S=new Set(W.staff||[]), out=new Set([...(cfg.out||[]), ...(W.ruleOut||[])]);
     return memNames.filter(n=>!S.has(n) && !out.has(n) && !SY_TEAM.isAdmin(teamH, n) && !memOff(n) && !!opsWmPos(WM(), teamH, n)); };
   const staffOn = d => { const L=((W && W.staff)||[]); return fut(d) ? [...L.filter(n=>!gone(n)), ...newcomers()] : L.filter(n=>!gone(n)); };
-  const cellsOf = d => { const C=(W && W.cells && W.cells[d]) || {}, g=goneAny(); if(!LVA.length && !mineOn() && !anyOff() && !g) return C;
-    const o={}; for(const k in C) o[k]=(C[k]||[]).filter(x=>!(x && x.s && (fullLv(x.s, d) || !myT(x.s)))); return o; };
+  const cellsOf = d => { const C=(W && W.cells && W.cells[d]) || {}, g=goneAny(); if(!LVA.length && !mineOn() && !anyOff() && !g && !anyUntil()) return C;
+    const o={}; for(const k in C) o[k]=(C[k]||[]).filter(x=>!(x && x.s && (fullLv(x.s, d) || !myT(x.s) || untilOut(x.s, d)))); return o; };
   //  근무 기간 (2026-12-04 운영팀 「몇일 이후로는 그 사람을 빼거나 몇일 이후로는 추가」): 그 달 규칙 rules[이름].d1 · d2 = 근무표에 드는 첫날 · 끝날 (비면 처음 · 끝까지) — 기간 밖의 날은 휴무 줄에도 안 보임
   const spanIn = (r, d) => !r || ((!r.d1 || d>=r.d1) && (!r.d2 || d<=r.d2));
-  const spanOn = (n, d) => spanIn(((W && W.rules)||{})[n], d);
+  const spanOn = (n, d) => spanIn(((W && W.rules)||{})[n], d) && !untilOut(n, d);
   const offOf = d => {   // 캘린더 휴관일도 근무자 모두를 휴무 줄에 보임 — 휴관 중 출근하는 사람을 휴무에서 근무 칸으로 옮길 수 있게 (2026-12-05 운영팀)
     const C=cellsOf(d), on=new Set(Object.values(C).flat().map(x=>x && x.s)); return staffOn(d).filter(n=>!on.has(n) && spanOn(n, d) && myT(n)); };
   //  사람이 없는 구분 줄은 그리지 않음 (2026-12-15 운영팀 「특정한 구분에 사람이 없으면 그 행을 근무일정표에 없애줘 · 그 구분에 속해 있지만 근무일정표에는 필요 없는 사람일 수 있으니까」)
