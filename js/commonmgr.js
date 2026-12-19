@@ -46,8 +46,6 @@ async function cmPut(id, type, fn, what){
   await SY.call({action:'put', item}); SY.live.post({t:'put', item});
   const i=lastItems.findIndex(x=>x.id===id); if(i>=0) lastItems[i]=item; else lastItems.push(item);
 }
-// 지난번 담당을 다음에도 (2026-12-19 · js/common/06-auto.js SY_AUTO.follow — 새 사유원 기사): 공통 업무 설정 줄에 적고 이 화면의 목록에도 넣음 · 못 적어도 배정은 그대로
-async function cmFollow(id, names, clear){ try{ const it=await SY_AUTO.follow(id, names, clear); if(it){ const i=lastItems.findIndex(x=>x.id===it.id); if(i>=0) lastItems[i]=it; else lastItems.push(it); } }catch(_){} }
 const cmRefresh = () => { if(typeof dashData!=='undefined' && dashData){ dashData={...dashData, recs:dashRecs(lastItems)}; renderDash(); } };
 // 대시보드의 「완료」 (새 공통 업무만 · 그날 것)
 document.addEventListener('click', async e=>{ const b=e.target.closest && e.target.closest('[data-cmdone]'); if(!b) return; e.preventDefault(); e.stopPropagation();
@@ -112,9 +110,8 @@ document.addEventListener('click', async e=>{ const M=document.getElementById('c
     await SY.call({action:'put', item}); SY.live.post({t:'put', item});
     await cmPut(CM_ID, CM_TYPE, h=>{ h.done={...(h.done||{})}; h.done[P.id]={...(h.done[P.id]||{})}; P.keys.forEach(k=>{ h.done[P.id][k]={at, by:me, what:P.name, made:P.made, to, task}; }); return h; }, `배정 ${P.name} → ${to}`.slice(0,80));
     if(!lastItems.some(x=>x.id===task)) lastItems.push(item);
-    const fw=SY_AUTO.follows(P.id) ? String(cmRule(P.id).owner||'') : null; if(fw!==null) await cmFollow(P.id, P.to);   // 새 사유원 기사: 배정한 사람을 다음 기사의 담당으로 (2026-12-19 · SY_AUTO.follow)
     cmwClose(); cmRefresh(); if(P.id==='agyear') await cmAgOwner(P.keys, to, '').catch(()=>{}); if(P.id==='cancel') await cmCxOwner(P.keys, to).catch(()=>{});   // 협업 여행사 점검을 배정하면 그 사람이 그 여행사의 담당자 (2026-12-01)
-    cmToast(`${to} 님에게 배정했습니다`, async()=>{ await cmUnassign({id:P.id, keys:P.keys, what:P.name, task, to}); if(fw!==null) await cmFollow(P.id, SY.names(fw), 1); }); }
+    cmToast(`${to} 님에게 배정했습니다`, ()=>cmUnassign({id:P.id, keys:P.keys, what:P.name, task, to})); }
   catch(er){ ok.disabled=false; ok.textContent='배정'; err.textContent=er.code==='bad_key' ? SY.authFail() : '배정하지 못했습니다: '+(er.code||er.message); } });
 // 배정받은 사람이 그 업무를 이미 끝냈는지 (끝낸 것은 되돌리지 않음)
 function cmTaskDone(id){ const it=(lastItems||[]).find(x=>x.id===id && !x.deleted), j=it && opsParse(it), d=j && j.d; return !!(d && (d.done||{})[d.due||d.start||'']); }
@@ -173,6 +170,29 @@ async function cmAuto(list, names){
   catch(_){ setTimeout(()=>L.forEach(x=>cmAutoBusy.delete(x.k)), 60000); }   // 못 했으면 1분 뒤 다시
 }
 
+// ---------- 새 사유원 기사: 지난번 과업을 받은 사람에게 이어서 (2026-12-19 운영팀 「새 기사가 나오면 그 사람의 이전 과업에서 마감일을 기억하고 · 새 기사를 그 사람의 과업으로 · 기존 과업은 삭제 · 메모는 유지 · 담당자로 기억하지는 마」) ----------
+//  js/portal/02-dash-tasks.js 가 공통 업무 줄에 mv = {id 예전 과업, who 그 사람들(지금 멤버), fin 끝냈는지} 를 붙이면 여기서:
+//   그 사람(들)에게 새 과업(이번 기사 n건 · 생성일 = 가장 늦게 찾은 날) — 예전 과업을 끝내지 않았으면 그 마감 · 메모를 그대로 받고 예전 과업은 삭제(삭제 표시 · 수정 기록에 남음)
+//   끝낸 과업은 지우지 않고 두며(완료 기록) 새 과업의 마감 = 찾은 날 · 메모 = 알림의 할 일
+//  새 과업 id 는 「pressnew|찾은 날」로 정해서(cmp…) 두 사람이 같이 첫 화면을 열어도 한 줄 · 알림의 담당(「관리」)은 바꾸지 않음
+const pnBusy=new Set();
+async function pnCarry(rows){
+  for(const P of (rows||[]).filter(r=>r && r.cm==='pressnew' && r.mv)){ const nid='cmp'+cmHash('pressnew|'+P.made); if(pnBusy.has(nid)) continue; pnBusy.add(nid);
+    try{ const j=await SY.list(); lastItems=SY.live.apply(j.items||[]);
+      const old=lastItems.find(x=>x.id===P.mv.id && !x.deleted), o=old && opsParse(old); if(!o || !o.d || old.id===nid) continue;
+      if(lastItems.some(x=>x.id===nid && !x.deleted)){ if(!P.mv.fin){ await SY.call({action:'del', id:old.id}); SY.live.post({t:'del', id:old.id}); lastItems=lastItems.filter(x=>x.id!==old.id); } cmRefresh(); continue; }   // 다른 사람의 화면이 먼저 만듦
+      const od=o.d, fin=!!(od.done||{})[od.due||od.start||''], me=(SY.user()||{}).name||'', at=new Date().toISOString(), today=opsToday(), RP=cmRule('pressnew'), to=P.mv.who;
+      const memo=!fin && String(od.memo||'').trim() ? od.memo : ((P.tasks&&P.tasks[0]||{}).title||RP.text||'');
+      const due=!fin && /^\d{4}-\d{2}-\d{2}$/.test(od.due||'') ? od.due : (P.made && P.made<=today ? P.made : today);
+      const d=SY.setOwners({title:P.name, repeat:'none', due, memo, subs:[], list:SY_AUTO.listOf('pressnew'), cm:{id:'pressnew', keys:P.cmKeys, made:P.made, href:P.href||'', by:me, at, auto:1, from:old.id}}, to);
+      const item={id:nid, callType:OPS_TYPES.task, saved:at, takenBy:me, owner:to[0], summary:`${P.name} · 반복 없음`.slice(0,120), history:JSON.stringify({kind:'task', d, log:[{at, by:me, what:`새 기사 — 지난번 과업을 받은 ${to.join(', ')}에게 이어서${fin ? '' : ' (예전 과업의 마감 · 메모 그대로 · 예전 과업 삭제)'}`}]})};
+      await SY.call({action:'put', item}); SY.live.post({t:'put', item}); lastItems=[...lastItems.filter(x=>x.id!==nid), item];
+      if(!fin){ await SY.call({action:'del', id:old.id}); SY.live.post({t:'del', id:old.id}); lastItems=lastItems.filter(x=>x.id!==old.id); }
+      cmRefresh(); }
+    catch(_){ setTimeout(()=>pnBusy.delete(nid), 60000); continue; }   // 못 했으면 1분 뒤 다시
+    pnBusy.delete(nid); }
+}
+
 // ---------- 첫 화면 개인고객 전화 · 개인 업무의 담당자 바꾸기 (2026-11-30 · 팀장이 다른 사람에게 넘김) ----------
 // 줄 오른쪽 담당자 고르기(data-dreown · js/portal.js dWho)에서 다른 멤버를 고르면 확인 창 → 「변경」: 그 기록의 owner 를 바꾸고 수정 기록에 남김 (줄을 지우지 않음)
 //  개인고객 통화: owner = 새 담당 · 수정 기록 칸의 ownerSet = {to, at, by} (서버는 정해진 칸만 남기므로 수정 기록 안에 · 이 표시가 있으면 개인고객 화면에서 저장해도 담당이 저장한 사람으로 바뀌지 않음 · js/personal.js toItem) · 수정 기록 h 에 「[담당 변경] A → B」
@@ -198,7 +218,7 @@ async function dwPut(rid, fn){ const j=await SY.list(); lastItems=SY.live.apply(
   const item=fn(it); await SY.call({action:'put', item}); SY.live.post({t:'put', item});
   const i=lastItems.findIndex(x=>x.id===item.id); if(i>=0) lastItems[i]=item; else lastItems.push(item); cmRefresh(); }
 const dwHist = it => { try{ return JSON.parse(it.history||'{}')||{}; }catch(_){ return {}; } };
-async function dwSave(P){ const now=new Date().toISOString(), me=(SY.user()||{}).name||'', to=P.to.join(', '), from=P.from.join(', ')||'없음'; let undo=null, fwId='';
+async function dwSave(P){ const now=new Date().toISOString(), me=(SY.user()||{}).name||'', to=P.to.join(', '), from=P.from.join(', ')||'없음'; let undo=null;
   if(P.kind==='개인' && !(P.recown && P.to.length===1)){   // 그 줄 과업들의 과업 담당
     await dwPut(P.rid, it=>{ const h=dwHist(it), own=String(it.owner||it.takenBy||'').trim(), prev={}; let n=0;
       h.tasks=(Array.isArray(h.tasks)?h.tasks:[]).map(t=>{ if(!t || !(P.tids||[]).includes(t.id)) return t; n++; const L0=SY.whoList(t); prev[t.id]={L:L0, set:!!t.whoSet};
@@ -216,9 +236,7 @@ async function dwSave(P){ const now=new Date().toISOString(), me=(SY.user()||{})
   else {   // 개인 업무 담당들
     await dwPut(P.rid, it=>{ const o=opsParse(it); if(!o) throw new Error('업무를 읽지 못했습니다'); const d=o.d||{}, was=SY.ownersOf(d, it), d2=SY.setOwners({...d}, P.to);
       undo=()=>dwPut(P.rid, it2=>{ const o2=opsParse(it2)||{}, d3=SY.setOwners({...(o2.d||{})}, was); return {...it2, owner:was[0]||'', history:JSON.stringify({...o2, d:d3, log:[...(o2.log||[]), {at:new Date().toISOString(), by:me, what:`담당 변경 되돌림 (${was.join(', ')})`}].slice(-100)})}; });
-      if(d.cm && SY_AUTO.follows(d.cm.id)) fwId=d.cm.id;   // 새 사유원 기사: 바꾼 사람을 다음 기사의 담당으로 (2026-12-19)
-      return {...it, owner:P.to[0], history:JSON.stringify({...o, d:d2, log:[...(o.log||[]), {at:now, by:me, what:`담당 변경 (${was.join(', ')||'없음'} → ${to})`}].slice(-100)})}; });
-    if(fwId){ const fwWas=String(cmRule(fwId).owner||''), u0=undo; await cmFollow(fwId, P.to); undo=async()=>{ await u0(); await cmFollow(fwId, SY.names(fwWas), 1); }; } }
+      return {...it, owner:P.to[0], history:JSON.stringify({...o, d:d2, log:[...(o.log||[]), {at:now, by:me, what:`담당 변경 (${was.join(', ')||'없음'} → ${to})`}].slice(-100)})}; }); }
   return undo; }
 document.addEventListener('sy-who', e=>{ const ds=e.detail.ds; if(ds.dreown!=null) dwAsk(ds, e.detail.list); });
 document.addEventListener('keydown', e=>{ const M=document.getElementById('dwModal'); if(e.key==='Escape' && M && !M.hidden){ e.preventDefault(); dwClose(); } });

@@ -56,8 +56,8 @@ const SY_AUTO = (function(){
     {id:'cxtask', end:'체크 · 요청을 처리 완료하면 · 담당에서 빼면 빠짐', again:'담당을 바꾸면 새 사람에게 새로', cat:'운영', kind:'task', name:'예약 취소 요청 (담당자 과업)', where:'예약 취소 요청', when:'예약 취소 요청을 담당자를 골라 보내면 · 처리 완료하면 빠짐', due:'보낸 날', who:'고른 담당자', go:{label:'예약 취소 요청 › 알림', href:'cancel.html#sy-alerts'}, wf:{from:'예약 취소 요청', act:'담당자 골라 보냄', to:'task', row:'예약 취소 요청 · 이름', src:'예약 취소 요청'}},
     {id:'newmem', end:'멤버관리에서 사번을 넣으면 · 체크', again:'없음', cat:'운영', kind:'common', name:'사번 입력', where:'멤버관리', when:'이름만 넣어 만든 멤버(임시 사번)가 있으면 한 사람마다', due:'멤버를 만든 날', who:'모두 · 「관리」에서 담당을 정하면 그 사람 나의 할일', go:{label:CM, href:CMGO}, wf:{from:'담당 고르기', act:'＋ 새 멤버 (이름만)', to:'common', row:'사번 입력 · 이름'},
       cm:{title:'사번 입력', text:'멤버관리에서 사번을 넣기', when:'이름만 넣어 만든 멤버(단체 예약 담당 고르기 · 근무일정표 근무자 추가 등 · 임시 사번 NEW-…)가 있으면 한 사람마다 · 멤버관리에서 사번을 넣으면 빠짐', href:'index.html#members'}},
-    {id:'pressnew', end:'판단전 기사를 모두 등록 · 삭제로 정하면 · 체크(그날만)', again:'정하지 않은 기사가 남으면 다음 날 또 (지난번 담당이 아직 끝내지 않은 업무가 있으면 새로 만들지 않음)', cat:'운영', kind:'common', name:'새 사유원 기사', where:'사유원 기사', when:'하루 한 번 뉴스 검색에서 새 「사유원」 기사를 찾으면', due:'찾은 날', who:'기자 리스트를 보는 팀 · 지난번에 배정받은 사람(배정 · 담당을 바꾸면 그 사람으로)이 있으면 그 사람 나의 할일', go:{label:CM, href:CMGO}, wf:{from:'뉴스 검색 (하루 한 번)', act:'새 「사유원」 기사를 찾음', to:'common', row:'새 사유원 기사 3건'},
-      cm:{title:'새 사유원 기사', text:'기사를 보고 등록 · 삭제 정하기', when:'서버가 하루 한 번 뉴스 검색에서 「사유원」 기사를 찾아 · 아직 정하지 않은 기사가 있으면 (생성일 = 마지막으로 찾은 날 · 누르면 사유원 기사 화면의 판단전 · 기사마다 「등록」(기자에게 달아 기자 리스트로) · 「삭제」를 모두 정하면 빠짐 · 홍보 기자 리스트를 볼 수 있는 팀에게만 · 공통 업무에서 배정하거나 그 업무의 담당을 바꾸면 그 사람이 이 알림의 담당이 되어 다음 기사부터 그 사람의 개인 업무로)', href:'press.html?news=1'}},
+    {id:'pressnew', end:'판단전 기사를 모두 등록 · 삭제로 정하면 · 체크(그날만)', again:'정하지 않은 기사가 남으면 다음 날 또 · 새 기사가 나오면 지난번 기사 과업을 받은 사람에게 새로(옛 과업은 삭제 · 마감 · 메모는 이어 받음)', cat:'운영', kind:'common', name:'새 사유원 기사', where:'사유원 기사', when:'하루 한 번 뉴스 검색에서 새 「사유원」 기사를 찾으면', due:'찾은 날 (지난번 과업을 이어 받으면 그 마감)', who:'기자 리스트를 보는 팀 · 지난번 기사 과업을 받은 사람(지금 멤버)이 있으면 그 사람 나의 할일', go:{label:CM, href:CMGO}, wf:{from:'뉴스 검색 (하루 한 번)', act:'새 「사유원」 기사를 찾음', to:'common', row:'새 사유원 기사 3건'},
+      cm:{title:'새 사유원 기사', text:'기사를 보고 등록 · 삭제 정하기', when:'서버가 하루 한 번 뉴스 검색에서 「사유원」 기사를 찾아 · 아직 정하지 않은 기사가 있으면 (생성일 = 마지막으로 찾은 날 · 누르면 사유원 기사 화면의 판단전 · 기사마다 「등록」(기자에게 달아 기자 리스트로) · 「삭제」를 모두 정하면 빠짐 · 홍보 기자 리스트를 볼 수 있는 팀에게만 · 이 알림으로 과업을 받은 사람(지금 멤버)이 있으면 새 기사가 나올 때 공통 업무 대신 그 사람에게 새 과업으로 가고 예전 과업은 삭제 — 끝내지 않은 과업이었으면 그 마감 · 메모를 그대로)', href:'press.html?news=1'}},
     {id:'ment', end:'유효기간을 새로 넣거나 비움 · 멘트 삭제 · 체크', again:'새 유효기간이 되면 다시', cat:'운영', kind:'common', name:'통화멘트 점검', where:'고객 응대 멘트', when:'멘트에 넣은 유효기간이 된 날부터 · 멘트마다', due:'유효기간', who:'모두 · 담당이 있으면 그 사람 나의 할일', go:{label:'고객 응대 멘트 › 알림', href:'ment.html#sy-alerts'}, wf:{from:'고객 응대 멘트', act:'유효기간이 됨', to:'common', row:'통화멘트 점검 · 제목'},
       cm:{title:'통화멘트 점검', text:'', when:'고객 응대 멘트에 넣은 유효기간이 된 날부터 · 멘트마다 (생성일 = 유효기간 · 누르면 그 멘트가 열림 · 멘트를 고쳐 유효기간을 새로 넣거나 비우면 · 멘트를 삭제하거나 · 체크해 없애면 빠짐 · 담당이 있으면 그 사람의 개인 업무로)', href:'ment.html', noText:1}},
     // 식음 메뉴 점검(id 'cafe' · 매월 1일)은 2026-12-12 에 없앰 — 운영팀 「매달마다 올려달라는 알림은 필요 없어」 · 이미 배정됐던 과업은 끝난 것으로 봄(js/opslib.js opsCmEnded)
@@ -278,22 +278,5 @@ const SY_AUTO = (function(){
     const go = (doc, key) => setTimeout(()=>{ const g=doc.querySelector(`.sy-setnav [data-setgo="${CSS.escape(key)}"]`); if(g) g.click(); }, 300);
     const tick = () => { const b=find(); if(b && !b.disabled){ try{ history.replaceState(null, '', location.pathname+location.search); }catch(_){} setTimeout(()=>{ b.click(); if(h==='#sy-myset') go(b.ownerDocument, 'alert'); else if(sec) go(document, sec); }, 150); return; } if(Date.now()-t0<10000) setTimeout(tick, 300); };
     if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', ()=>setTimeout(tick, 400)); else setTimeout(tick, 400); })();
-  // ---------- 지난번 담당을 다음에도 (2026-12-19 운영팀 「새 기사가 올라와도 이전에 배정된 사람에게 계속 · 공통 업무에 새로 올라가면 업무 분장이 어렵다」) ----------
-  //  FOLLOW 의 알림(지금은 새 사유원 기사 pressnew 하나)은 공통 업무에서 배정하거나 · 그 개인 업무의 담당을 바꾸면 그 사람을 그 알림의 담당(commondb rules[].owner — 공통 업무 「관리」의 「담당」과 같은 값)으로 적음
-  //  → 다음에 생기는 것은 공통 업무에 남지 않고 그 사람의 나의 할일로 저절로(js/commonmgr.js cmAuto) · 그 사람이 멤버에서 빠지면 다시 공통 업무
-  //  follow(알림 id, 이름들[, 비워도 됨]) → 바꾼 commondb 줄(item)을 돌려줌(부른 화면이 자기 목록에 넣음) · 같으면 null · 배정 되돌리기는 clear=1 로 예전 값을 다시 적음
-  const FOLLOW = ['pressnew'];
-  const follows = id => FOLLOW.includes(id);
-  async function follow(id, names, clear){ if(!follows(id)) return null; const to=(SY.names(names)||[]).join(', '); if(!to && !clear) return null;
-    const j=await SY.list(); const items=(SY.live && SY.live.apply) ? SY.live.apply(j.items||[]) : (j.items||[]);
-    const it=items.find(x=>x && x.id===CMROW && !x.deleted); let h={}; try{ h=JSON.parse((it && it.history)||'{}')||{}; }catch(_){}
-    const rules=Array.isArray(h.rules) ? h.rules.slice() : [], i=rules.findIndex(r=>r && r.id===id), was=i>=0 ? String(rules[i].owner||'') : '';
-    if(was===to) return null;
-    if(i>=0) rules[i]={...rules[i], owner:to}; else rules.push({id, owner:to});
-    const now=new Date().toISOString(), me=(SY.user()||{}).name||'', what=`${(byId[id]||{}).name||id} 담당 ${was||'없음'} → ${to||'없음'} (지난번 배정)`;
-    const next={...h, rules, log:[...(h.log||[]), {at:now, by:me, what}].slice(-200)};
-    const item={...(it||{}), id:CMROW, callType:(it && it.callType)||CMT, saved:(it && it.saved)||now, takenBy:(it && it.takenBy)||me, owner:'', summary:`공통 업무 알림 · ${what}`.slice(0,120), history:JSON.stringify(next)};
-    delete item.date; delete item.org;
-    await SY.call({action:'put', item}); if(SY.live && SY.live.post) SY.live.post({t:'put', item}); return item; }
-  return Object.freeze({CATS, KIND, LIST:L, get, cat, shows, listOf, catOfList, ofTask, tag, listTag, tip, cmSys, wf, open, manual, manualRows, decorate, isOn, switchHTML, switchSnap, switchSave, headBtn, follows, follow});
+  return Object.freeze({CATS, KIND, LIST:L, get, cat, shows, listOf, catOfList, ofTask, tag, listTag, tip, cmSys, wf, open, manual, manualRows, decorate, isOn, switchHTML, switchSnap, switchSave, headBtn});
 })();
