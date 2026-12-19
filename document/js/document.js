@@ -3768,6 +3768,12 @@
   //  · (「붙여넣기 없이 초안으로 시작」 버튼은 2026-11-23에 없앰 — 고객 요청은 늘 예약 정보를 붙여넣어 만듦)
   // 출력하면 요청 상태 「완료」(끝난 요청 · 2026-11-23 · 예전엔 「출력」), 출력 없이 끝내려면 「끝난 요청으로」. 메일 받는 사람 = 고객이 적은 이메일
   var REQ_PAGE = new URL("request.html", location.href).href.split(/[?#]/)[0];   // 고객에게 보내는 주소 = 지금 사이트의 document/request.html (사이트 주소가 바뀌어도 그대로)
+  // 짧은 링크 (2026-12-19 운영팀 「요청서 링크도 다른 것들처럼 go sayuwon 링크로」): 링크 전용 서버(cloudflare/go.js · go · go-test)가 v 3 부터 /q 로 이 화면을 돌려줌
+  //  → 닿으면 그 주소 · 못 닿거나 예전 판이면 위 사이트 주소 그대로 (단체 화면 문서 허브 GD_GO 와 같은 방식 · 이 컴퓨터의 시험용 모드는 사이트 주소)
+  if(!(typeof SY_MOCK_ON !== "undefined" && SY_MOCK_ON) && typeof SY_HOST !== "undefined"){
+    var reqGo = "https://" + (SY_HOST.name === "sayuwon-api-test" ? "go-test" : "go") + "." + SY_HOST.sub + ".workers.dev";
+    fetch(reqGo + "/").then(function(r){ return r.json(); }).then(function(j){ if(j && j.ok && j.app === "sayuwon-go" && +j.v >= 3) REQ_PAGE = reqGo + "/q"; }).catch(function(){});
+  }
   var reqItems = null, curReq = null, prevMailTo = "";   // prevMailTo = 불러온 발급에 앞서 메일을 보낸 주소 (있으면 그 주소가 먼저)
   // 그 발급이 어느 고객 견적 요청으로 만든 것인지: 발급에 적힌 요청 번호(reqId) → 없으면(예전 발급) 수신 · 담당자가 같은 요청 가운데 방문일이 같은 것, 그것도 없으면 하나뿐일 때만
   function reqOfIssue(h){
