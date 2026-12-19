@@ -623,8 +623,26 @@ main:has(> #memberView:not([hidden])){max-width:1760px}
 .pw-go:hover{background:var(--pine-soft);color:var(--pine)}
 .pw-gon{font-weight:600}
 .pw-z{color:var(--gray-80)}
+.pw-cath{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:var(--fs-13);font-weight:700}   /* 「전체」 = 구분 칸 보드 (2026-12-19) */
+.pw-cath .pw-nbs{margin-left:0}
+.pw-what b{font-weight:600;color:var(--ink)}
+.pw-sub{display:block;color:var(--muted)}
+.pw-chip{border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:var(--fs-12);border-radius:var(--r-pill);padding:1px 9px;margin:1px 4px 1px 0;cursor:pointer}
+.pw-chip:hover{border-color:var(--pine);color:var(--pine);background:var(--pine-soft)}
+/* 한 화면에 네 칸 · 다섯 칸부터 옆으로 넘김(아래 가로 스크롤 막대) · 칸마다 위아래 스크롤 · 창 높이에 맞춤 */
+.pw-set .sy-setbody:has(> .sy-setsec:not([hidden]) > .pw-kan){display:flex;flex-direction:column;overflow:hidden}
+.pw-set .sy-setsec:has(> .pw-kan){flex:1;min-height:0;display:flex;flex-direction:column}
+.pw-kan{flex:1;min-height:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(calc((100% - 36px) / 4),1fr);gap:12px;overflow-x:auto;overflow-y:hidden;padding-bottom:6px}
+.pw-kcol{display:flex;flex-direction:column;min-height:0;background:var(--card-2);border-radius:var(--r-8);padding:10px 10px 0}
+.pw-kcol > .pw-cath{flex:none}
+.pw-kcards{flex:1;min-height:0;overflow-y:auto;padding-bottom:10px}
+.pw-kcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r-6);padding:8px 10px;margin-top:8px;cursor:pointer;font-size:var(--fs-13)}
+.pw-kcard:hover{border-color:var(--pine)}
+.pw-kdue{font-size:var(--fs-12);color:var(--muted);margin-bottom:2px}
+.pw-kwho{margin-top:6px}
 .pw-k{flex:none;font-size:var(--fs-11);padding:0 7px;border-radius:var(--r-pill);background:var(--gray-92);color:var(--muted);white-space:nowrap}
 @media (max-width:700px){ .pw-navtop{padding:0 0 6px;width:100%}
+  .pw-kan{grid-auto-columns:minmax(260px,1fr)}
   /* 휴대폰 (2026-12-19 다시 짬): 사람 이름표는 한 줄로 옆으로 넘김 · 그 아래 그 사람 과업이 남은 높이를 모두 씀(스크롤은 그 안 하나) */
   .pw-set .sy-setnav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:8px 12px;gap:6px}
   .pw-set .sy-setnav::-webkit-scrollbar{display:none}
