@@ -1536,10 +1536,6 @@ html.book-guest #bookAll tr{cursor:default}
   html.book-only .bk-all-box > h3 small{font-size:var(--fs-13-5)}
   html.book-only .bk-all-none{font-size:var(--fs-15);padding:18px 0}
 }
-/* 시험용 모드 전용 (2026-11-25): 가짜 예약 채우기 · 비우기 (오른쪽 아래 · 「시험용」 표시 위) */
-#fakeBar{position:fixed;right:8px;bottom:34px;z-index:9999;display:flex;align-items:center;gap:6px;padding:6px 8px;background:var(--white);border:1px solid var(--blue-39);border-radius:var(--r-10);box-shadow:var(--shadow-2);font-size:var(--fs-12-5)}
-#fakeBar b{color:var(--blue-39)}
-#fakeBar .btn{min-height:var(--btn-sm-h,28px);padding:2px var(--btn-sm-px,10px);font-size:var(--fs-12)}
 /* ===== 추후과업 메시지 관리 (2026-11-25 다시): 넓은 창 · 왼쪽 과업 목록 · 오른쪽 그 과업의 칸들(카드) · 「한눈에 보기」 표 ===== */
 #tcfgModal .tcfg-win{--set-w:1320px;--set-h:2000px}   /* 2026-12-03 공통 설정 창(.sy-setwin · 헌법 열둘) · 사이드바 · 머리줄 모양은 css/menu.css */
 #tcfgModal .tcfg-lead{margin:0}
@@ -1574,7 +1570,6 @@ html.book-guest #bookAll tr{cursor:default}
 @media (max-width:900px){
   #tcfgModal .tcfg-grid,#tcfgModal .tcfg-two{grid-template-columns:1fr}
 }
-body:has(.modal:not([hidden]),.sy-set:not([hidden])) #fakeBar{display:none}   /* 팝업이 떠 있으면 가짜 예약 버튼은 숨김 (팝업 저장 버튼을 가리지 않게) */
 /* 추후과업 메시지 관리 (2026-11-25 고침): 조건 상자가 카드 밖으로 넘치던 것 · 언제 생길지 + 마감 한 카드 · 문구 ? 도움말 */
 #tcfgModal .tcfg-conds{min-width:0;align-items:stretch;flex-wrap:nowrap}
 #tcfgModal .tcfg-cond{min-width:0;width:100%;max-width:100%;box-sizing:border-box}
