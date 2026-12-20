@@ -22,7 +22,7 @@ export default {
     if (gm) return gdPage(url, gm[1], gm[2]);
     if (/^\/a\/?$/.test(url.pathname)) return gdPage(url, 'a', '');   // 열쇠 없는 일반 신청서 (고객이 내면 새 예약 · 2026-12-19 밤 · v 2)
     if (/^\/q\/?$/.test(url.pathname)) return gdPage(url, 'q', '');   // 견적서 · 거래명세서 요청서 (열쇠 없음 · 주소 뒤 ?값 은 주소창에 그대로 남아 화면이 읽음 · 2026-12-19 · v 3)
-    if (url.pathname === '/') return new Response(JSON.stringify({ ok: true, app: 'sayuwon-go', v: 4 }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...CORS } });
-    return new Response('링크가 올바르지 않습니다. 받으신 링크를 다시 열거나 사유원으로 연락해 주세요.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+    if (url.pathname === '/') return new Response(JSON.stringify({ ok: true, app: 'sayuwon-go', v: 5 }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...CORS } });
+    return new Response('링크가 올바르지 않습니다. 받으신 링크를 다시 열거나 사유원 대표전화(054-383-1278)로 연락해 주세요.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   },
 };

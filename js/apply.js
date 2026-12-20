@@ -286,7 +286,7 @@
     need_people:'관람 인원을 넣어 주세요. (모르면 미정)', need_tin:'입장 시각을 골라 주세요. (모르면 미정)', need_vehicle:'차량 종류와 대수를 넣어 주세요.', need_pay:'결제 방법을 골라 주세요.',
     need_agree:'개인정보 수집 · 이용에 동의해 주세요.', need_qty:'체크한 품목의 인원 · 시간 · 수량을 넣어 주세요.', need_menu:'몽몽마방 메뉴를 골라 주세요.', bad_item:'품목 목록이 바뀌었습니다. 화면을 새로 열어 다시 골라 주세요.', too_many_items:'품목이 너무 많습니다.',
     bad_promo:'제휴 기업 할인 코드를 확인해 주세요. (할인 단추 「제휴」)', busy:'신청이 많아 잠시 받을 수 없습니다. 잠시 후 다시 보내 주세요.',
-    bad_link:'링크가 올바르지 않습니다. 받으신 링크를 다시 열거나 사유원으로 연락해 주세요.' };
+    bad_link:`링크가 올바르지 않습니다. 받으신 링크를 다시 열거나 사유원 대표전화(${TEL()})로 연락해 주세요.` };   // 대표전화 = 맨 위 안내의 번호 (2026-12-21)
   // ---------- 예약 전용 링크 (2026-12-19 · 문서 허브 「단체예약 신청서」 · apply.html?t=열쇠) ----------
   //  직원이 단체 화면 문서 허브에서 복사해 보낸 링크 → 새 예약을 만들지 않고 그 예약으로 (서버 gdocApply) · 그 예약의 단체명 · 담당자 · 연락처 · 이메일 · 방문일을 미리 채움
   //  열쇠가 틀리면 신청서 대신 안내만 · 이미 낸 적이 있으면 맨 위에 그 일시 (다시 보낼 수 있음)
@@ -324,7 +324,7 @@
   const loadLast = t => SY.callRaw({action:'gdocGet', t, d:'apply'}).then(j=>{ if(j && j.ok && j.last) return fillLater(j.last); }).catch(()=>{});
   if(!BYTOK && tok){ sendLab(); loadLast(tok); }   // 일반 신청서를 낸 뒤 새로고침 — 이 탭에서 낸 신청서를 다시 채움
   if(BYTOK){
-    const bad = () => { $('apWrap').hidden=true; $('apDone').hidden=false; $('apDone').classList.add('ap-done-bad'); $('apDone').querySelector('h2').textContent='링크를 열 수 없습니다'; $('apDoneText').textContent=MSG.bad_link; $('apDoneSum').hidden=true; $('apAgain').hidden=true; };
+    const bad = () => { $('apWrap').hidden=true; $('apDone').hidden=false; $('apDone').classList.add('ap-done-bad'); $('apDone').querySelector('h2').textContent='링크를 열 수 없습니다'; $('apDoneText').innerHTML=esc(MSG.bad_link).replace(esc(TEL()), `<a href="tel:${esc(TEL().replace(/\D/g,''))}">${esc(TEL())}</a>`); $('apDoneSum').hidden=true; $('apAgain').hidden=true; };
     if(!/^([a-f0-9]{24}|[a-z0-9]{8})$/.test(TOK)) bad();
     else SY.callRaw({action:'gdocGet', t:TOK, d:'apply'}).then(j=>{
       if(!j || !j.ok){ if(j && j.error==='bad_link') bad(); return; }

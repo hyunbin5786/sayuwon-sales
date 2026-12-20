@@ -183,6 +183,7 @@ div.ap-it.on + .ap-it{border-top-color:transparent}
 .ap-done .ap-done-tel{font-size:var(--fs-13);color:var(--muted)}
 .ap-done-tel a{color:var(--pine);font-weight:700}
 .ap-done-bad .ap-done-tel{display:none}
+.ap-done-bad p a[href^="tel:"]{color:var(--pine);font-weight:700;white-space:nowrap}   /* 링크를 열 수 없을 때 대표전화 (2026-12-21) */
 .ap-done-btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .ap-done-btns .btn[hidden]{display:none}
 @media (max-width:899px){ .ap-done-btns .btn{flex:1 1 100%} }
