@@ -46,7 +46,6 @@ main.st-main > .panel{margin-bottom:14px}
 .sh-total{display:flex;align-items:center;gap:16px;border-radius:var(--r-9);padding:6px 12px}
 .sh-total span{display:flex;flex-direction:column;line-height:1.35}
 .sh-total span b{font-size:var(--fs-14)}
-.sh-total small{font-size:var(--fs-13-5);color:var(--blue-49)}
 .sh-total em{font:700 var(--fs-28) var(--sans);font-style:normal}
 .sh-card table{width:100%;border-collapse:collapse;font-size:var(--fs-15-5)}   /* 사진 글씨 크게 (2026-11-20) */
 .sh-card th{font-weight:700;color:var(--blue-22);padding:8px 6px;border-top:1px solid var(--gray-88);border-bottom:1px solid var(--gray-88)}

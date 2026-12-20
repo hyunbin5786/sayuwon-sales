@@ -302,8 +302,8 @@
   function shotHTML(){
     const days=st.days, range = days.length ? (days.length===1 ? dLong(days[0].date) : `${dLong(days[0].date)} – ${dLong(days[days.length-1].date).replace(/^\d{4}\.\s*/,'')}`) : '';
     return `<div class="sh-wrap"><div class="sh-title">${esc(st.title)}</div><div class="sh-range">${esc(range)}</div>`
-      + days.map((d,i)=>{ const [c,h,n]=PAL[i%PAL.length], home=hVal(d,'home'), nav=hVal(d,'naver');
-        return `<div class="sh-card"><div class="sh-head"><b style="color:${c}">${esc(dLab(d.date))} 예약 현황</b><div class="sh-total" style="background:${h}"><span><b style="color:${c}">합계</b><small>홈페이지 ${home}${nav?` · 네이버 확정 ${nav}`:''}</small></span><em style="color:${c}">${totOf(d)}명</em></div></div>`
+      + days.map((d,i)=>{ const [c,h,n]=PAL[i%PAL.length];
+        return `<div class="sh-card"><div class="sh-head"><b style="color:${c}">${esc(dLab(d.date))} 예약 현황</b><div class="sh-total" style="background:${h}"><span><b style="color:${c}">합계</b></span><em style="color:${c}">${totOf(d)}명</em></div></div>`
           + `<table><thead><tr style="background:${h}"><th>구분</th><th>인원</th><th>세부</th><th>단체 예약 포함</th></tr></thead><tbody>`
           + d.rows.map(r=>{ const tot=(+r.home||0)+(+r.naver||0), g=String(r.groups||'').trim();
             return `<tr><td class="c1">${esc(r.cat)}</td><td class="c2" style="background:${n};color:${c}">${tot}명</td><td class="c3">${+r.naver ? `홈페이지 예약 ${+r.home||0}명<br>네이버 예약 ${+r.naver}명` : '—'}</td><td class="c4">${g ? esc(g).replace(/\n/g,'<br>') : '—'}</td></tr>`; }).join('')
