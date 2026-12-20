@@ -28,7 +28,7 @@
   //  관람은 한 줄 「관람」 (2026-12-18 운영팀 「관람은 하나로 통일 · 2개 나눌 필요 없어」) — 그날 첫 관람권(9~18시)을 쓰고 직원에게는 원래 이름(oname)으로 보냄 · 신청서 관리에서 고객 이름을 정했으면 그 이름(cname)
   const lines = () => { const L=SY_APPLY.lines(CAT, ITEMS, { we:offDay(dateV()), menu:(picks.get('mb')||{}).menu });
     return L; };   // 관람 두 줄은 고객 이름 「관람」 · 가격이 같으면 SY_APPLY.lines 가 하나로 합침 (2026-12-18)
-  const allLines = () => { const L=lines(); return [...L.view, ...L.meal, ...L.prog, ...L.coupon, ...L.goods]; };
+  const allLines = () => { const L=lines(); return [...L.view, ...L.meal, ...L.vprog, ...L.prog, ...L.coupon, ...L.goods]; };
 
   // ---------- 고른 품목: key → {on, adult, stu, qty, time, menu} ----------
   const picks = new Map(); let goodsOpen = false;
@@ -122,7 +122,7 @@
     const goods = !L.goods.length ? '' : pc
       ? `<tbody class="ap-grp"><tr class="ap-gh"><th colspan="6">${gHead}</th></tr>${goodsOpen ? L.goods.map(rowHTML).join('') : ''}</tbody>`
       : `<div class="ap-grp">${gHead}${goodsOpen ? L.goods.map(cardHTML).join('') : ''}</div>`;
-    const body = grp('관람', L.view) + grp('관람 + 식사', L.meal, mealHelp) + grp('프로그램', L.prog) + grp('음료쿠폰', L.coupon, cpNote) + goods;
+    const body = grp('관람', L.view) + grp('관람 + 식사', L.meal, mealHelp) + grp('관람 + 프로그램', L.vprog) + grp('프로그램', L.prog) + grp('음료쿠폰', L.coupon, cpNote) + goods;
     const html = pc ? `<table class="ap-tbl"><thead><tr><th></th><th>품목</th><th>가격</th><th>인원 · 수량</th><th>시작시간</th><th>금액</th></tr></thead>${body}</table>` : body;
     $('apCats').innerHTML = html; $('apCats').querySelectorAll('.ap-mbhelp').forEach(b=>SY.help(b, MB_HELP)); $('apCats').querySelectorAll('.ap-mealhelp').forEach(b=>SY.help(b, MEAL_HELP));
     paintSum();
@@ -178,9 +178,11 @@
   function afterCheck(r){ if(!r) return;
     const other = isView(r) ? isMeal : isMeal(r) ? isView : null;
     if(other && allLines().some(x=>other(x) && (picks.get(x.key)||{}).on)){
-      pop('관람과 관람 + 식사는 함께 고를 수 없습니다', '관람 + 식사에는 관람료가 포함되어 있습니다. 어느 쪽을 남길까요?', [
+      //  관람 + 프로그램(vp| · 2026-12-21)도 관람료가 포함된 묶음 → 글은 고른(켜진) 묶음 이름대로
+      const pkL = isMeal(r) ? [r] : allLines().filter(x=>isMeal(x) && (picks.get(x.key)||{}).on), lab = pkL.length && pkL.every(x=>/^vp\|/.test(x.key)) ? '관람 + 프로그램' : pkL.some(x=>/^vp\|/.test(x.key)) ? '관람 + 식사 · 관람 + 프로그램' : '관람 + 식사';
+      pop(`관람과 ${lab}은 함께 고를 수 없습니다`, `${lab}에는 관람료가 포함되어 있습니다. 어느 쪽을 남길까요?`, [
         {label:'관람만 남기기', fn:()=>{ offWhere(isMeal); }},
-        {label:'관람 + 식사만 남기기', primary:1, fn:()=>{ offWhere(isView); if(isMeal(r)) notice(r); }} ]);
+        {label:`${lab}만 남기기`, primary:1, fn:()=>{ offWhere(isView); if(isMeal(r)) notice(r); }} ]);
       return; }
     notice(r); }
 
