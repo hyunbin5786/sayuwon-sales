@@ -9,7 +9,7 @@
   const G0 = window.SY_GD || {}, D = ({guide:'guide', pledge:'pledge'})[G0.d || Q.get('d')] || '', T = String(G0.t || Q.get('t')||'').toLowerCase(), STAFF = !G0.t && Q.get('v')==='1';   // 짧은 링크(서버 /g · /p)는 서버가 SY_GD 로 넣어 줌
   const TX = D ? GDOC_TEXT[D] : null, main = $('gdMain');
   let INFO = {}, ST = {}, SIG = '', OWN = null, read = false, left = false;   // OWN = 영업 담당자 {name, phone 「A, B」} (서버 gdocGet own · 멤버관리 연락처 · 2026-12-19)
-  const MSG = { bad_link:'링크가 올바르지 않습니다. 받으신 링크를 다시 열거나 사유원으로 연락해 주세요.', busy:'요청이 많아 잠시 받을 수 없습니다. 잠시 후 다시 눌러 주세요.',
+  const MSG = { bad_link:`링크가 올바르지 않습니다. 받으신 링크를 다시 열거나 사유원 대표전화(${GDOC_ORG.tel})로 연락해 주세요.`, busy:'요청이 많아 잠시 받을 수 없습니다. 잠시 후 다시 눌러 주세요.',
     need_name:'인솔 책임자 성함을 넣어 주세요.', need_sign:'서명을 해 주세요.', bad_sign:'서명 그림을 읽지 못했습니다. 다시 써 주시거나 다른 이미지를 골라 주세요.',
     too_big:'서명 이미지가 너무 큽니다. 더 작은 이미지를 골라 주세요.', already:'이미 서명하신 서약서입니다.', net:'보내지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.' };
   const pad2 = n => String(n).padStart(2,'0');
@@ -222,7 +222,7 @@
   };
 
   // ---------- 불러오기 ----------
-  const fail = m => { main.innerHTML=`<section class="gd-act gd-fail"><h2>링크를 열 수 없습니다</h2><p>${esc(m)}</p></section>`; };
+  const fail = m => { main.innerHTML=`<section class="gd-act gd-fail"><h2>링크를 열 수 없습니다</h2><p>${esc(m).replace(GDOC_ORG.tel, telA(GDOC_ORG.tel))}</p></section>`; };   // 대표전화는 누르면 전화 (2026-12-21)
   async function load(){
     if(!TX || !/^([a-f0-9]{24}|[a-z0-9]{8})$/.test(T)){ fail(MSG.bad_link); return; }
     try{ const r=await SY.callRaw({action:'gdocGet', t:T, d:D});

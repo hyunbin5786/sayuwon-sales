@@ -7,7 +7,8 @@
 (function(){
   const $ = id => document.getElementById(id), esc = SY.esc;
   const TOK = String((window.SY_GD && window.SY_GD.t) || new URLSearchParams(location.search).get('t')||'').toLowerCase();
-  const MSG = { bad_link:'링크가 올바르지 않습니다. 받으신 링크를 다시 열거나 사유원으로 연락해 주세요.', busy:'요청이 많아 잠시 받을 수 없습니다. 잠시 후 다시 눌러 주세요.',
+  const ORG_TEL = '054-383-1278';   // 사유원 대표전화 (visit.html 안내와 같은 번호)
+  const MSG = { bad_link:`링크가 올바르지 않습니다. 받으신 링크를 다시 열거나 사유원 대표전화(${ORG_TEL})로 연락해 주세요.`, busy:'요청이 많아 잠시 받을 수 없습니다. 잠시 후 다시 눌러 주세요.',
     bad_date:'답사 희망일을 확인해 주세요. (오늘 이후)', after_visit:'사전 답사는 방문일 이전에만 가능합니다. 답사 희망일을 확인해 주세요.', bad_time:'입장 시각을 확인해 주세요.',
     need_people:'답사 인원을 넣어 주세요. (1 ~ 99명)', need_name:'신청자 성함을 넣어 주세요.', bad_phone:'연락처를 확인해 주세요.', need_agree:'개인정보 수집 · 이용에 동의해 주세요.',
     net:'보내지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.' };
@@ -26,11 +27,11 @@
   // ---------- 문의: 대표전화 또는 영업 담당자 (2026-12-19 운영팀 「대표전화 혹은 영업담당자에게 연락을 달라고」 · 서버 gdocGet 의 own = 영업 담당 이름 · 멤버관리 연락처 「A, B」) ----------
   const telA = p => `<a href="tel:${SY.esc(String(p).replace(/[^\d+]/g,''))}">${SY.esc(p)}</a>`;
   function askOwn(o){ const ph=String(o.phone||'').split(/\s*,\s*/).filter(Boolean); if(!o.name || !ph.length) return;
-    const h=`궁금하신 점은 사유원 대표전화(${telA('054-383-1278')}) 또는 영업 담당자 ${SY.esc(o.name)}(${ph.map(telA).join(', ')})에게 연락 주세요.`;
+    const h=`궁금하신 점은 사유원 대표전화(${telA(ORG_TEL)}) 또는 영업 담당자 ${SY.esc(o.name)}(${ph.map(telA).join(', ')})에게 연락 주세요.`;
     document.querySelectorAll('.vs-ask').forEach(e=>{ e.innerHTML=h; }); }
   // ---------- 열기 ----------
   const bad = m => { $('vsWrap').hidden=true; const D=$('vsDone'); D.hidden=false; D.classList.add('ap-done-bad'); D.querySelector('h2').textContent='링크를 열 수 없습니다';
-    $('vsDoneText').textContent=m; $('vsDoneSum').hidden=true; $('vsAgain').hidden=true; };
+    $('vsDoneText').innerHTML=SY.esc(m).replace(ORG_TEL, telA(ORG_TEL)); $('vsDoneSum').hidden=true; $('vsAgain').hidden=true; };
   function load(){
     if(!/^([a-f0-9]{24}|[a-z0-9]{8})$/.test(TOK)){ bad(MSG.bad_link); return; }
     SY.callRaw({action:'gdocGet', t:TOK, d:'visit'}).then(j=>{

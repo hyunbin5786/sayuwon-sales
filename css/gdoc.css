@@ -79,6 +79,7 @@ p.gd-lead{font-weight:700;text-align:center;margin:0 0 26px}
 .gd-signin .gd-err{margin:0}
 .gd-fail h2{margin-bottom:6px}
 .gd-fail p{margin:0}
+.gd-fail a[href^="tel:"]{color:var(--pine);font-weight:700;white-space:nowrap}   /* 대표전화 (2026-12-21) */
 /* 팝업 */
 .gd-modal{position:fixed;inset:0;z-index:40;background:var(--overlay);display:flex;align-items:center;justify-content:center;padding:16px}
 .gd-modal[hidden]{display:none}
