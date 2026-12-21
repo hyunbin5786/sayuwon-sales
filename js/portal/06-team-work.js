@@ -65,7 +65,7 @@ function pwSections(){ const esc=SY.esc, G=pwPeople();
     const chip = (n) => `<button type="button" class="pw-chip" data-pwgo="${esc(g.T.id+'|'+n)}" title="${esc(n)} 님의 할일 보기">${esc(n)}</button>`;
     const subOf = x => { const t0=String(x.t.title||'').trim(); return x.r.kind==='기타' && t0===opsRepeatLabel({}) ? '' : (t0 && t0!==x.r.name ? t0 : ''); };
     const what = x => `<b>${esc(x.r.name||'')}</b>${subOf(x) ? `<span class="pw-sub">${esc(subOf(x))}</span>` : ''}`;
-    const nbs = (late, today, n) => `<span class="pw-nbs">${late ? `<span class="pw-nb late" title="지남 ${late}">${late}</span>` : ''}${today ? `<span class="pw-nb today" title="오늘 마감 ${today}">${today}</span>` : ''}<span class="pw-nb" title="업무 ${n}">${n}</span></span>`;
+    const nbs = pwNbs;
     return `<div class="pw-kan">` + G2.map(G=>`<section class="pw-kcol" data-pwcat="${esc(G.c)}"><h3 class="pw-cath">${SY.dragHandle('끌어서 칸 순서 바꾸기')}${ctag(G.c)}${nbs(G.late, G.today, G.L.length)}</h3><div class="pw-kcards">`
         + G.L.map(o=>`<div class="pw-kcard pw-${bucket(o.x)}" data-pwgo="${esc(g.T.id+'|'+o.who[0])}"><div class="pw-kdue">${dueCell(o.x)}</div><div class="pw-what">${what(o.x)}</div><div class="pw-kwho">${o.who.map(chip).join('')}</div></div>`).join('')
         + `</div></section>`).join('') + `</div>`; };
@@ -76,21 +76,34 @@ function pwSections(){ const esc=SY.esc, G=pwPeople();
     g.people.forEach(p=>{ const key=g.T.id+'|'+p.name; meta[key]={n:p.L.length, late:p.late, today:p.today}; out.push({key, label:p.name, html:''}); }); }
   const sel = G.length>1 ? `<select class="sy-sel pw-tsel" id="pwTeamSel" aria-label="팀">${G.map(x=>`<option value="${esc(x.T.id)}"${x.T.id===pwTeam ? ' selected' : ''}>${esc(x.T.name)}</option>`).join('')}</select>` : (g ? `<div class="pw-tone">${esc(g.T.name)}</div>` : '');
   return {out, meta, sel}; }
-function pwPaint(){ const {out, meta, sel}=pwSections();
-  const S=SY.settings({id:'pwWin', title:'개인업무', sections: out.length ? out : [{key:'none', label:'개인업무', html:`<p class="hint dempty">볼 수 있는 팀이 없습니다.</p>`}], active: pwOn && out.some(x=>x.key===pwOn) ? pwOn : undefined, onShow:k=>{ pwOn=k; const R=document.getElementById('pwWin'); if(R && R._setApi) pwFrameShow(R._setApi, k); }});
+//  숫자 이름표 = [지남 n 빨강][오늘 n 노랑][총 n] — 사람 목록 · 「전체」 칸 머리 같은 모양 (2026-12-22 운영팀 「숫자의 의미를 모르겠어 · 총 4 이렇게」 · 총 = 지남 · 오늘 마감을 포함한 안 끝난 할일 모두)
+//   뜻은 창 제목 줄의 범례(PW_LEG)로 · 지남 · 오늘이 0 이면 그 이름표는 없음
+function pwNbs(late, today, n){ return `<span class="pw-nbs">${late ? `<span class="pw-nb late" title="마감 지남 ${late}">${late}</span>` : ''}${today ? `<span class="pw-nb today" title="오늘 마감 ${today}">${today}</span>` : ''}<span class="pw-nb" title="전체 할일 ${n}">총 ${n}</span></span>`; }
+const PW_LEG = `<div class="pw-leg" aria-label="숫자 뜻"><span class="pw-nb late">마감 지남</span><span class="pw-nb today">오늘 마감</span><span class="pw-nb">총 = 전체 할일</span></div>`;
+//  다시 그려도 스크롤 자리 그대로 (2026-12-22 운영팀 「개인업무에서 스크롤을 하면 처음으로 돌아가곤 해」):
+//   과업 계산(renderDash)이 돌 때마다 창을 다시 그림(pwRepaint) — 그때 왼쪽 목록 · 「전체」 칸들 · 칸 안 카드 목록을 새로 써서 스크롤이 맨 위로 갔음 → 그리기 전 자리를 재어 두고 그린 뒤 되돌림
+function pwScrollKeep(){ const W=document.querySelector('#pwWin .sy-setwin'); if(!W) return ()=>{};
+  const q=s=>W.querySelector(s), pos=el=>el ? [el.scrollTop, el.scrollLeft] : null, cols={};
+  const at={nav:pos(q('.sy-setnav')), body:pos(q('.sy-setbody')), grid:pos(q('.sy-setgrid')), kan:pos(q('.pw-kan'))};
+  W.querySelectorAll('.pw-kcol').forEach(c=>{ cols[c.dataset.pwcat]=pos(c.querySelector('.pw-kcards')); });
+  const put=(el, p)=>{ if(el && p){ el.scrollTop=p[0]; el.scrollLeft=p[1]; } };
+  return () => { put(q('.sy-setnav'), at.nav); put(q('.sy-setbody'), at.body); put(q('.sy-setgrid'), at.grid); put(q('.pw-kan'), at.kan);
+    W.querySelectorAll('.pw-kcol').forEach(c=>put(c.querySelector('.pw-kcards'), cols[c.dataset.pwcat])); }; }
+function pwPaint(keep){ const back = keep ? pwScrollKeep() : null, {out, meta, sel}=pwSections();
+  const S=SY.settings({id:'pwWin', title:'개인업무', top:PW_LEG, sections: out.length ? out : [{key:'none', label:'개인업무', html:`<p class="hint dempty">볼 수 있는 팀이 없습니다.</p>`}], active: pwOn && out.some(x=>x.key===pwOn) ? pwOn : undefined, onShow:k=>{ pwOn=k; const R=document.getElementById('pwWin'); if(R && R._setApi) pwFrameShow(R._setApi, k); }});
   S.root.classList.add('pw-set');
   { const K=S.win.querySelector('.pw-kan'); if(K) SY.sortable(K, {item:'.pw-kcol', handle:'.pw-cath', onEnd:cols=>pwOrdSave(cols.map(c=>c.dataset.pwcat))}); }   // 「전체」 칸 순서 끌기 (헌법 스물셋 · 제목 줄이 손잡이)
   const nav=S.win.querySelector('.sy-setnav'); let top=nav.querySelector('.pw-navtop'); if(!top){ top=document.createElement('div'); top.className='pw-navtop'; } top.innerHTML=sel; nav.prepend(top);
   //  메뉴바 개수 (2026-12-19 운영팀 「지남과 오늘을 나누어서 · 지남은 빨간 배경 · 오늘 마감은 노란 배경」): [지남 n 빨강][오늘 n 노랑][할일 n] — 0 인 지남 · 오늘은 보이지 않음
   S.win.querySelectorAll('.sy-setnav > [data-setgo]').forEach(b=>{ const m=meta[b.dataset.setgo]; if(!m) return;
-    b.insertAdjacentHTML('beforeend', `<span class="pw-nbs">${m.late ? `<span class="pw-nb late" title="지남 ${m.late}">${m.late}</span>` : ''}${m.today ? `<span class="pw-nb today" title="오늘 마감 ${m.today}">${m.today}</span>` : ''}<span class="pw-nb" title="할일 ${m.n}">${m.n}</span></span>`); });
-  pwOn = S.win.dataset.setOn || pwOn; pwFrameShow(S, pwOn); return S; }
+    b.insertAdjacentHTML('beforeend', pwNbs(m.late, m.today, m.n)); });
+  pwOn = S.win.dataset.setOn || pwOn; pwFrameShow(S, pwOn, keep); if(back) back(); return S; }
 //  사람을 고르면 오른쪽 = 그 사람의 나의 할일(iframe 하나를 창에 두고 사람만 바꿈 · 창 내용을 다시 그려도 iframe 은 그대로라 적던 것이 날아가지 않음)
 //   그 안에서 체크 · 세부 과업 · 마감 · 반복 · 메모 · 이름 · 삭제(직접 넣은 업무만) · 담당 바꾸기 — 저장은 나의 할일과 같은 길 · 누가 고쳤는지는 고친 사람 이름으로(actName)
 let pwFrame=null;
-function pwFrameShow(S, key){ const W=S.win, grid=W.querySelector('.sy-setgrid'); if(!grid) return;
+function pwFrameShow(S, key, keep){ const W=S.win, grid=W.querySelector('.sy-setgrid'); if(!grid) return;
   const k=String(key||''), i=k.indexOf('|'), name = i>=0 ? k.slice(i+1) : '', person = !!name && name!=='*' && !/^t\|/.test(k) && k!=='none';
-  { const nav=W.querySelector('.sy-setnav'), on=nav && nav.querySelector('[data-setgo].on'); if(on && nav.scrollWidth>nav.clientWidth) nav.scrollLeft=Math.max(0, on.offsetLeft-(nav.clientWidth-on.offsetWidth)/2); }   // 휴대폰: 이름표 줄에서 고른 사람이 보이게 (2026-12-19)
+  if(!keep){ const nav=W.querySelector('.sy-setnav'), on=nav && nav.querySelector('[data-setgo].on'); if(on && nav.scrollWidth>nav.clientWidth) nav.scrollLeft=Math.max(0, on.offsetLeft-(nav.clientWidth-on.offsetWidth)/2); }   // 휴대폰: 이름표 줄에서 고른 사람이 보이게 (2026-12-19)
   W.classList.toggle('pw-person', person); if(!person) return;
   if(!pwFrame || !grid.contains(pwFrame)){ pwFrame=document.createElement('div'); pwFrame.className='pw-fwrap'; pwFrame.innerHTML='<iframe title="그 사람의 할일" data-notip></iframe>'; grid.appendChild(pwFrame); }
   const fr=pwFrame.querySelector('iframe'); if(fr.dataset.as!==name){ fr.dataset.as=name; fr.title=name+' 님의 할일'; fr.src='group.html?my=1&embed=1&as='+encodeURIComponent(name)+'&t='+Date.now(); } }
@@ -98,7 +111,7 @@ function pwFrameShow(S, key){ const W=S.win, grid=W.querySelector('.sy-setgrid')
 window.addEventListener('message', e=>{ const fr=pwFrame && pwFrame.querySelector('iframe'); if(!fr || e.source!==fr.contentWindow || !e.data || e.data.type!=='sy-my') return;
   if(e.data.ev==='go' && /^(?:[a-z][a-z0-9-]*\.html|document\/)(?:[?#].*)?$/.test(e.data.url||'')){ const R=document.getElementById('pwWin'); if(R) R.hidden=true; location.href=e.data.url; } });
 function pwOpen(){ if(!pwTeams().length) return; pwPaint().open(); }   // 2026-12-19 단추가 팀장 · 관리자에게만 보이므로 「팀장만」 알림은 없앰
-function pwRepaint(){ if(document.documentElement.classList.contains('sy-sorting')) return; const R=document.getElementById('pwWin'); if(R && !R.hidden){ if(!pwTeams().length){ R.hidden=true; return; } pwPaint(); } }
+function pwRepaint(){ if(document.documentElement.classList.contains('sy-sorting')) return; const R=document.getElementById('pwWin'); if(R && !R.hidden){ if(!pwTeams().length){ R.hidden=true; return; } pwPaint(1); } }
 document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest('#pwBtn')) pwOpen(); });
 //  ☰ 메뉴 「개인 업무 보기」 · 다른 화면에서 index.html#pw 로 오면 창을 엶 (2026-12-19) — 팀 · 멤버 자료가 올 때까지 잠깐 기다림
 window.syPwOpen = () => pwOpen();
