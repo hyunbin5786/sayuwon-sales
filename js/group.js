@@ -6772,16 +6772,22 @@ function gaHTML(f){
   const ppl = tb(d.peopleTbd, ppl0);
   const kv = (k, v) => v ? `<dt>${k}</dt><dd>${e(v)}</dd>` : '';
   const tot = items.reduce((s,it)=>s+(+it.amt||0), 0);
-  return `<dl class="ga-dl">${kv('신청', when(r.saved))}${kv('단체명', r.org)}${kv('담당자', r.contact)}${kv('연락처', r.phone)}${kv('이메일', r.email)}`
-    + `${kv('방문일', tb(d.dateTbd, r.date ? SY.dateDisp(r.date) : ''))}${kv('입장 시각', tb(d.tinTbd, r.tin))}${kv('관람 인원', ppl+(d.pchg ? ' · 인원이 바뀔 수 있음' : ''))}${kv('할인 대상', Object.entries(d.sp||{}).map(([k,n])=>`${(typeof SPECIAL!=='undefined' && (SPECIAL.find(s=>s.k===k)||{}).short)||k} ${n}명${(d.spStu||{})[k] ? ` (성인 ${n-d.spStu[k]} · 학생 ${d.spStu[k]})` : ''}`).join(' · '))}${kv('제휴 기업', d.promo ? `${d.promo.name} · 코드 ${d.promo.code} · ${d.promo.n}명${d.promo.s ? ` (성인 ${d.promo.n-d.promo.s} · 학생 ${d.promo.s})` : ''}` : '')}`
-    + `${kv('차량', d.vtype==='혼합' && d.vn && !/\(/.test(r.vehicle||'') ? `혼합 ${d.vn}대` : d.vGuess ? `${d.vGuess} · 미정` : r.vehicle)}${kv('결제 방법', [d.pGuess ? `${d.pGuess} · 미정` : r.pay, d.onsite && '현장 재결제 있음', d.taxDate && '세금계산서 발행일 '+SY.dateDisp(d.taxDate), d.tbdDate && '답변일 '+SY.dateDisp(d.tbdDate)].filter(Boolean).join(' · '))}</dl>`
-    + `<h3 class="ga-h3">원하는 품목</h3>`
+  //  묶음마다 작은 제목 + 두 열(이름 흐리게 · 값 진하게) · 넓은 화면은 묶음 둘씩 나란히 (2026-12-21 운영팀 「가독성이 떨어지니 더 잘 볼 수 있도록」)
+  const sec = (t, body, cls) => body ? `<section class="ga-sec${cls ? ' '+cls : ''}"><h3 class="ga-h3">${t}</h3><dl class="ga-dl">${body}</dl></section>` : '';
+  const sp = Object.entries(d.sp||{}).map(([k,n])=>`${(typeof SPECIAL!=='undefined' && (SPECIAL.find(s=>s.k===k)||{}).short)||k} ${n}명${(d.spStu||{})[k] ? ` (성인 ${n-d.spStu[k]} · 학생 ${d.spStu[k]})` : ''}`).join(' · ');
+  const amt = it => `${e(won(it.amt))}${it.dc ? `<small class="ga-dc">${e(it.dc)}</small>` : ''}`;
+  return `<div class="ga-grid">`
+    + sec('신청 정보', `${kv('신청 일시', when(r.saved))}${kv('단체명', r.org)}${kv('담당자', r.contact)}${kv('연락처', r.phone)}${kv('이메일', r.email)}`)
+    + sec('방문', `${kv('방문일', tb(d.dateTbd, r.date ? SY.dateDisp(r.date) : ''))}${kv('입장 시각', tb(d.tinTbd, r.tin))}${kv('차량', d.vtype==='혼합' && d.vn && !/\(/.test(r.vehicle||'') ? `혼합 ${d.vn}대` : d.vGuess ? `${d.vGuess} · 미정` : r.vehicle)}`)
+    + sec('인원 · 할인', `${kv('관람 인원', ppl+(d.pchg ? ' · 인원이 바뀔 수 있음' : ''))}${kv('할인 대상', sp)}${kv('제휴 기업', d.promo ? `${d.promo.name} · 코드 ${d.promo.code} · ${d.promo.n}명${d.promo.s ? ` (성인 ${d.promo.n-d.promo.s} · 학생 ${d.promo.s})` : ''}` : '')}`)
+    + sec('결제', `${kv('결제 방법', d.pGuess ? `${d.pGuess} · 미정` : r.pay)}${kv('현장 재결제', d.onsite ? '있음' : '')}${kv('세금계산서 발행일', d.taxDate ? SY.dateDisp(d.taxDate) : '')}${kv('답변일', d.tbdDate ? SY.dateDisp(d.tbdDate) : '')}`)
+    + `</div><section class="ga-sec ga-wide"><h3 class="ga-h3">원하는 품목</h3>`
     + (items.length ? `<div class="ga-tw"><table class="ga-items"><thead><tr><th>품목</th><th class="num">인원 · 수량</th><th class="num">학생</th><th class="num">가격</th><th>희망 시각</th><th class="num">예상 금액</th></tr></thead><tbody>`
-      + items.map(it=>`<tr><td>${e((it.name||it.src)+(it.menu ? ' · '+it.menu : ''))}<br><small class="ga-src">${e(it.src)}</small></td><td class="num">${e(it.qty||'')}</td><td class="num">${e(it.stu||'')}</td>`
-        + `<td class="num">${e(won(it.price))}${+it.sprice ? `<br><small>학생 ${e(won(it.sprice))}</small>` : ''}</td><td>${e(it.time || (it.ttbd ? '미정' : ''))}</td><td class="num">${e(won(it.amt))}${it.dc ? `<br><small>${e(it.dc)}</small>` : ''}</td></tr>`).join('')
+      + items.map(it=>`<tr><td class="ga-nm">${e((it.name||it.src)+(it.menu ? ' · '+it.menu : ''))}${it.src && it.src!==(it.name||it.src) ? `<small class="ga-src">${e(it.src)}</small>` : ''}</td><td class="num">${e(it.qty||'')}</td><td class="num">${e(it.stu||'')}</td>`
+        + `<td class="num">${e(won(it.price))}${+it.sprice ? `<small class="ga-dc">학생 ${e(won(it.sprice))}</small>` : ''}</td><td>${e(it.time || (it.ttbd ? '미정' : ''))}</td><td class="num">${amt(it)}</td></tr>`).join('')
       + `</tbody>${tot ? `<tfoot><tr><th colspan="5">${items.some(it=>it.dc) ? '예상 금액 (할인 포함)' : '예상 금액 (품목 관리 가격)'}</th><td class="num"><b>${e(won(tot))}</b></td></tr></tfoot>` : ''}</table></div>`
       : '<p class="ga-none">고른 품목이 없습니다</p>')
-    + `<h3 class="ga-h3">기타 문의</h3>` + (r.memo ? `<p class="ga-memo">${e(r.memo)}</p>` : '<p class="ga-none">없음</p>');
+    + `</section><section class="ga-sec ga-wide"><h3 class="ga-h3">기타 문의</h3>` + (r.memo ? `<p class="ga-memo">${e(r.memo)}</p>` : '<p class="ga-none">없음</p>') + `</section>`;
 }
 // ===== 고객이 고쳐 낸 신청서가 예약 내역에 들어갔는가 (2026-12-21 운영팀 「예약 신청서 변경 내용 검토하기 과업은 예약내용대로 수정을 했으면 자동으로 과업이 체크」) =====
 //  since 이후 고쳐 낸 신청서들의 바뀐 줄(서버 gdApplyEdit 이 신청서 줄 history.edit 에 남긴 것 「방문일: 앞 → 뒤」 · 「품목 더함: 이름 (…)」) 하나하나를 마지막 신청서 값과 지금 예약(rec)으로 견줌
@@ -6914,8 +6920,22 @@ function gdStateOf(id){
   const vs = L.map(x=>x.h.visit).filter(v=>v && v.at).sort((a,b)=>String(a.last||a.at).localeCompare(String(b.last||b.at))).pop() || null;   // 고객 사전답사 신청 (마지막에 낸 것 · 서버 gdocVisit)   // 고객이 신청서를 고쳐 보낸 마지막 (서버 gdApplyEdit · 2026-12-19 · 과업 gedit)
   return { tok: L.length ? String(L[0].r.id).slice(2) : (GD_TOKS[id]||''), apply:last('apply'), applyN:L.reduce((s,x)=>s+(+((x.h.apply||{}).n)||0), 0), applyAny:last('apply') || (ap ? String(ap.saved||'') : ''),
     guide:first('guide'), pledge:pl ? pl.at : '', pledgeName:pl ? String(pl.name||'') : '', edit:ed ? String(ed.at) : '', editText:ed ? String(ed.text||'') : '',
-    visit:vs ? String(vs.at) : '', visitLast:vs ? String(vs.last||vs.at) : '', visitN:vs ? (+vs.n||1) : 0, visitD:vs && vs.d ? vs.d : null, visitChg:vs && Array.isArray(vs.chg) ? vs.chg.map(String) : [] };   // visitChg = 다시 낸 신청의 바뀐 줄 (서버 gdocVisit · api 83 · 과업 tour 메모 — 09-tasks.js tourReopen)
+    visit:vs ? String(vs.at) : '', visitLast:vs ? String(vs.last||vs.at) : '', visitN:vs ? (+vs.n||1) : 0, visitD:vs && vs.d ? vs.d : null, visitChg:vs && Array.isArray(vs.chg) ? vs.chg.map(String) : [], visitHist:gdVisitHist(vs) };   // visitChg = 다시 낸 신청의 바뀐 줄 (서버 gdocVisit · api 83 · 과업 tour 메모 — 09-tasks.js tourReopen)
 }
+//  사전답사 회차 [{at, d}] (오래된 것부터): 서버 api 86 부터 낼 때마다 visit.hist · 그 전에 낸 것은 마지막 것(d) + 바로 앞 회차를 바뀐 점(chg 「항목: 앞 → 뒤」)으로 되살림 (2026-12-21)
+function gdVisitHist(vs){
+  if(!vs || !vs.d) return [];
+  if(Array.isArray(vs.hist) && vs.hist.length) return vs.hist.filter(x=>x && x.d).map(x=>({at:String(x.at||''), d:x.d}));
+  const out=[{at:String(vs.last||vs.at||''), d:vs.d}];
+  if((+vs.n||1)>1 && Array.isArray(vs.chg) && vs.chg.length){ const p={...vs.d}, L=Object.fromEntries([['답사 희망일','date'],['입장 시각','time'],['답사 인원','people'],['신청자','name'],['연락처','phone'],['요청 사항','memo']]);
+    vs.chg.forEach(l=>{ const m=String(l).match(/^(.+?): (.*) → (.*)$/); if(!m || !L[m[1]]) return; const v=m[2]==='(없음)' ? '' : m[2]; p[L[m[1]]] = L[m[1]]==='people' ? v.replace(/명$/,'') : v; });
+    out.unshift({at:'', d:p, n:(+vs.n||1)-1}); }
+  return out; }
+//  신청서 회차 [{r, h}] (오래된 것부터 · 낼 때마다 서버가 「단체신청」 줄을 하나씩 만듦)
+function gdApplyRounds(id){ const out=[]; if(!id || typeof cache==='undefined') return out;
+  for(const r of (cache||[])){ if(!r || r.deleted || r.callType!=='단체신청') continue; let h=null; try{ h=JSON.parse(r.history||'{}'); }catch(_){} if(h && h.kind==='groupApply' && h.gid===id) out.push({r, h}); }
+  return out.sort((a,b)=>String(a.r.saved||'').localeCompare(String(b.r.saved||''))); }
+var gdRnd=-1;   // 문서 창에서 고른 회차 (-1 = 마지막 것 · 탭을 바꾸거나 창을 열면 다시 마지막)
 function gdWhen(s){ const x=new Date(s); return isNaN(x) ? '' : `${SY.dateDisp(SY.ymd(x))} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`; }
 function gdShort(s){ const x=new Date(s); return isNaN(x) ? '' : `${x.getMonth()+1}/${x.getDate()} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`; }
 function gdAt(st, k){ return !st ? '' : k==='apply' ? st.applyAny : k==='visit' ? st.visitLast : st[k]; }
@@ -6929,7 +6949,7 @@ function gdPaint(){
     b.disabled=!id; b.classList.toggle('on', !!at);
     b.title = !id ? '예약을 저장하면 쓸 수 있습니다' : `${D[0]} · ${at ? D[2]+' '+gdWhen(at) : D[1]}`;
     const s=b.querySelector('[data-gdst]'); if(s) s.textContent = at ? `${D[2]} · ${gdShort(at)}` : D[1]; });
-  { const v=document.getElementById('gdView'); if(v){ if(!v.firstChild) v.innerHTML=SY.openIcon('id="gdViewBtn"', {label:'문서 보기 (고객이 낸 신청서 · 서명)', sm:1}); const b=v.querySelector('button'); if(b) b.disabled=!id; } }   // 제목 줄 ↗ = 문서 창 (2026-12-19 밤 · 이름 단추는 링크 복사)
+  { const v=document.getElementById('gdView'); if(v){ if(!v.firstChild) v.innerHTML=`<button type="button" class="ic-btn ic-go sm" id="gdViewBtn" title="문서 보기" aria-label="문서 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" pointer-events="none"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg></button>`; const b=v.querySelector('button'); if(b) b.disabled=!id; } }   // 제목 줄 폴더 = 문서 창 (2026-12-19 밤 ↗ · 2026-12-21 운영팀 「화살표를 폴더 모양으로」 · 이름 단추는 링크 복사)
   if(!document.getElementById('gdModal').hidden && gdKind) gdFill(gdKind);
 }
 //  고객 링크 열쇠 (없으면 서버가 만듦 · gdocLink)
@@ -6954,44 +6974,59 @@ if(!SY_MOCK_ON){ const o=`https://${SY_HOST.name==='sayuwon-api-test' ? 'go-test
 //  열쇠 없는 일반 신청서 링크 (단체 첫 화면 「단체예약 신청서 링크」 · 2026-12-19 밤 운영팀 「단체예약에서 만드는 것처럼 sayuwon go 링크로」): 링크 서버(v 2) → 큰 서버(api 76) → 사이트 주소
 function gdApplyUrl(){ if(SY_MOCK_ON) return new URL('apply.html', location.href).href;
   return GD_GO && GD_GOV>=2 ? GD_GO+'/a' : GD_API_A ? new URL(SY.API_URL).origin+'/a' : new URL('apply.html', location.href).href; }
-//  창 내용
+//  창 내용 (2026-12-21 운영팀 「링크는 보일 필요 없이 복사 아이콘 · 여러 번 냈으면 이전 기록도 · 가독성 · 사전답사 재정돈」)
+//   맨 위 한 줄 = 상태(「제출됨 · 2번 냄」) · 회차 고르기(여러 번 냈을 때 · 기본 마지막) · (안내서 · 서약서) 고객 화면 ↗ · 고객 링크 복사 아이콘 — 네 문서 같은 틀
 function gdFill(k){
   const st=gdStateOf(editingId), at=gdAt(st, k), D=GD_DOCS[k], e=SY.esc;
   document.getElementById('gdTitle').textContent=D[0];
   document.querySelectorAll('#gdModal [data-gdk]').forEach(b=>{ b.setAttribute('aria-pressed', String(b.dataset.gdk===k)); });
-  const s=document.getElementById('gdSt'); s.textContent = at ? `${D[2]} · ${gdWhen(at)}${k==='apply' && st && st.applyN>1 ? ` (${st.applyN}번 냄 · 마지막 것)` : ''}` : D[1]; s.classList.toggle('on', !!at);
-  { const u=document.getElementById('gdUrl'), t=(st && st.tok) || GD_TOKS[editingId]; u.textContent = t ? gdUrl(k, t) : ''; }
+  const R = k==='apply' ? gdApplyRounds(editingId).map(x=>({at:String(x.r.saved||''), x})) : k==='visit' && st ? st.visitHist.map(x=>({at:x.at, x, n:x.n})) : [];
+  const n = k==='apply' ? Math.max(R.length, (st && st.applyN)||0) : k==='visit' && st ? Math.max(R.length, st.visitN||0) : 0;
+  if(gdRnd<0 || gdRnd>=R.length) gdRnd=R.length-1;
+  const s=document.getElementById('gdSt'); s.textContent = at ? `${D[2]} · ${n>1 ? `${n}번 냄` : gdWhen(at)}` : D[1]; s.classList.toggle('on', !!at);
+  { const w=document.getElementById('gdRound');
+    w.innerHTML = R.length>1 ? `<select class="sy-sel" id="gdRoundSel" aria-label="낸 회차">${R.map((o,i)=>{ const no=o.n || (n - (R.length-1-i)); return `<option value="${i}"${i===gdRnd ? ' selected' : ''}>${no}번째${i===R.length-1 ? ' (마지막)' : ''}${o.at ? ' · '+e(gdWhen(o.at)) : ''}</option>`; }).join('')}</select>` : ''; }
   document.getElementById('gdGo').innerHTML = k==='apply' || k==='visit' ? '' : SY.openIcon('id="gdOpen"', {label:`${D[0]} 보기 (고객 화면 · 새 창)`});
-  const box=document.getElementById('gdBox');
-  if(k==='visit'){ box.innerHTML=gdVisitHTML(st); return; }
-  if(k==='apply'){ const f=typeof gaFind==='function' ? gaFind(editingId) : null; box.innerHTML = f && typeof gaHTML==='function' ? gaHTML(f) : ''; return; }
-  if(k==='guide'){ box.innerHTML=''; return; }
-  if(!st || !st.pledge){ box.innerHTML=''; gdSigFor=''; return; }
+  const box=document.getElementById('gdBox'), cur=R[gdRnd];
+  if(k==='visit'){ box.innerHTML=gdVisitHTML(cur ? cur.x.d : null); return; }
+  if(k==='apply'){ const f=cur ? cur.x : (typeof gaFind==='function' ? gaFind(editingId) : null); box.innerHTML = f && typeof gaHTML==='function' ? gaHTML(f) : '<p class="ga-none">고객이 낸 신청서가 없습니다</p>'; return; }
+  if(k==='guide'){ box.innerHTML = st && st.guide ? `<section class="ga-sec"><h3 class="ga-h3">열람</h3><dl class="ga-dl"><dt>열람 완료</dt><dd>${e(gdWhen(st.guide))}</dd></dl></section>` : '<p class="ga-none">고객이 아직 열람하지 않았습니다</p>'; return; }
+  if(!st || !st.pledge){ box.innerHTML='<p class="ga-none">고객이 아직 서명하지 않았습니다</p>'; gdSigFor=''; return; }
   const key=editingId+'|'+st.pledge; if(gdSigFor===key && box.querySelector('.gd-sig')) return; gdSigFor=key;
-  box.innerHTML=`<dl class="ga-dl"><dt>서명자</dt><dd>${e(st.pledgeName)}</dd><dt>서명 일시</dt><dd>${e(gdWhen(st.pledge))}</dd></dl><div class="gd-sig"><span class="sy-spin" role="status" aria-label="불러오는 중"></span></div>`;
+  box.innerHTML=`<section class="ga-sec"><h3 class="ga-h3">서명</h3><dl class="ga-dl"><dt>서명자</dt><dd>${e(st.pledgeName)}</dd><dt>서명 일시</dt><dd>${e(gdWhen(st.pledge))}</dd></dl><div class="gd-sig"><span class="sy-spin" role="status" aria-label="불러오는 중"></span></div></section>`;
   SY.call({action:'gdocGet', t:st.tok, d:'pledge'}).then(j=>{ if(gdSigFor!==key) return; const b=box.querySelector('.gd-sig'); if(!b) return;
     b.innerHTML = j.sig ? `<img src="${e(j.sig)}" alt="서명">` : '<p class="ga-none">서명 그림을 불러오지 못했습니다</p>'; })
     .catch(()=>{ const b=box.querySelector('.gd-sig'); if(b && gdSigFor===key) b.innerHTML='<p class="ga-none">서명 그림을 불러오지 못했습니다</p>'; gdSigFor=''; });
 }
-//  문서 창 「사전답사」: 고객이 낸 사전답사 신청(마지막 것) + 지금 예약의 사전답사 정보(rec.tour) · 「답사 정보 고치기」
-function gdVisitHTML(st){ const e=SY.esc, d=st && st.visitD, n=st && st.visitN;
+//  문서 창 「사전답사」: 왼쪽 = 고객이 낸 사전답사 신청(고른 회차) · 오른쪽 = 지금 예약에 적힌 사전답사 정보(rec.tour · 고객 신청과 값이 다른 칸은 노랑) · 「답사 정보 고치기」
+function gdVisitHTML(d){ const e=SY.esc, dg=v=>String(v||'').replace(/\D/g,''), ns=v=>String(v||'').replace(/\s/g,'');
   const lab=[['date','답사 희망일'],['time','입장 시각'],['people','답사 인원'],['name','신청자'],['phone','연락처'],['memo','요청 사항']];
-  const got = d ? `<dl class="ga-dl">${lab.filter(([k])=>d[k]).map(([k,l])=>`<dt>${l}</dt><dd>${e(k==='date' ? SY.dateDisp(d[k]) : k==='people' ? d[k]+'명' : d[k])}</dd>`).join('')}${n>1 ? `<dt>낸 횟수</dt><dd>${n}번 (마지막 것)</dd>` : ''}</dl>` : '<p class="ga-none">고객이 낸 사전답사 신청이 없습니다</p>';
-  const cur = String((typeof rec!=='undefined' && rec && rec.tour)||'').split(/\s*,\s*/).filter(Boolean);
-  return `${got}<h3 class="gd-sub">예약의 사전답사 정보</h3>${cur.length ? `<ul class="gd-tour">${cur.map(x=>`<li>${e(x)}</li>`).join('')}</ul>` : '<p class="ga-none">없음</p>'}<div class="row-btns"><button type="button" class="btn" id="gdTourEdit">답사 정보 고치기</button></div>`; }
+  const fmt=(k,v)=>!v ? '' : k==='date' ? SY.dateDisp(v) : k==='people' ? String(v).replace(/명$/,'')+'명' : v;
+  const got = d ? `<dl class="ga-dl">${lab.filter(([k])=>d[k]).map(([k,l])=>`<dt>${l}</dt><dd>${e(fmt(k, d[k]))}</dd>`).join('')}</dl>` : '<p class="ga-none">고객이 낸 사전답사 신청이 없습니다</p>';
+  const tp=typeof tourParse==='function' ? tourParse((typeof rec!=='undefined' && rec && rec.tour)||'') : {extra:[]};
+  const ex=(tp.extra||[]).map(x=>{ const m=String(x).match(/^([^:：]+?)\s*[:：]\s*(.*)$/); return m ? [m[1].trim(), m[2].trim()] : ['기타', String(x)]; });
+  const memo=(ex.find(([l])=>/요청/.test(l))||[])[1]||'';
+  const same={ name:v=>!!d.name && ns(v).includes(ns(d.name)), phone:v=>dg(v)===dg(d.phone), date:v=>String(v).trim()===String(d.date||''), people:v=>dg(v)===dg(d.people), time:v=>typeof fmtTime==='function' ? fmtTime(v)===fmtTime(d.time||'') : String(v).trim()===String(d.time||''), memo:v=>ns(v)===ns(d.memo) };
+  const rows=[['name','성명',tp.name],['phone','연락처',tp.phone],['date','일자',tp.date ? SY.dateDisp(tp.date)||tp.date : ''],['people','인원',tp.people],['time','입장 시각',tp.time],['memo','요청 사항',memo]]
+    .filter(([,,v])=>v).map(([k,l,v])=>{ const raw=k==='date' ? tp.date : v, diff=d && !same[k](raw); return `<dt>${l}</dt><dd${diff ? ' class="gd-diff" title="고객이 낸 신청과 다름"' : ''}>${e(v)}</dd>`; })
+    .concat(ex.filter(([l])=>!/요청/.test(l)).map(([l,v])=>`<dt>${e(l)}</dt><dd>${e(v)}</dd>`));
+  const cur = rows.length ? `<dl class="ga-dl">${rows.join('')}</dl>` : '<p class="ga-none">없음</p>';
+  return `<div class="ga-grid"><section class="ga-sec"><h3 class="ga-h3">고객이 낸 사전답사 신청</h3>${got}</section>`
+    + `<section class="ga-sec"><h3 class="ga-h3">예약에 적힌 사전답사 정보</h3>${cur}</section></div><div class="row-btns gd-tour-btns"><button type="button" class="btn" id="gdTourEdit">답사 정보 고치기</button></div>`; }
 //  그 문서의 고객 링크 복사 (허브 이름 단추 · 창 「고객 링크 복사」 · 열쇠가 없으면 만든 뒤)
 async function gdCopyLink(k, b){ if(!editingId || !GD_DOCS[k]) return; if(b) b.disabled=true;
   try{ const t=await gdTok(); await SY.copy(gdUrl(k, t)); toast(`${GD_DOCS[k][0]} 링크를 복사했습니다.`); }
   catch(_){ toast('고객 링크를 만들지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); } finally{ if(b) b.disabled=false; } }
-function gdOpen(k){ if(!editingId || !GD_DOCS[k]) return; gdKind=k; gdSigFor=''; gdFill(k); const m=document.getElementById('gdModal'); m.hidden=false; m.querySelector('[role=dialog]').focus(); }
+function gdOpen(k){ if(!editingId || !GD_DOCS[k]) return; gdKind=k; gdSigFor=''; gdRnd=-1; gdFill(k); const m=document.getElementById('gdModal'); m.hidden=false; m.querySelector('[role=dialog]').focus(); }
 { const m=document.getElementById('gdModal'), close=()=>{ m.hidden=true; gdKind=''; };
-  //  이름 단추 = 그 문서의 고객 링크를 바로 복사 (2026-12-19 밤 운영팀 「누르면 바로 예약 링크를」) · 제목 줄 ↗ = 문서 창(낸 신청서 · 서명 보기 · 창 안에서 세 문서를 고름)
+  //  이름 단추 = 그 문서의 고객 링크를 바로 복사 (2026-12-19 밤 운영팀 「누르면 바로 예약 링크를」) · 제목 줄 폴더 단추 = 문서 창(낸 신청서 · 서명 보기 · 창 안에서 세 문서를 고름)
   document.getElementById('gdHub').addEventListener('click', ev=>{
     const b=ev.target.closest('[data-gd]'); if(b && !b.disabled){ gdCopyLink(b.dataset.gd, b); return; }
-    if(ev.target.closest('#gdViewBtn') && editingId){ const st=gdStateOf(editingId); gdOpen(['visit','pledge','guide','apply'].find(k=>gdAt(st, k)) || 'apply'); } });
+    if(ev.target.closest('#gdViewBtn') && editingId) gdOpen('apply'); });   // 늘 신청서 탭부터 (2026-12-21 운영팀)
   //  문서 창 「사전답사」 → 「답사 정보 고치기」 = 예약의 사전답사 정보 팝업 (예전 예약 내용 「사전답사」 단추가 열던 것 · js/group/15-lock-popups.js openTour)
   m.addEventListener('click', ev=>{ if(!ev.target.closest('#gdTourEdit')) return; close(); if(typeof openTour==='function') openTour(); });
-  m.addEventListener('click', ev=>{ const b=ev.target.closest('[data-gdk]'); if(b && b.dataset.gdk!==gdKind){ gdKind=b.dataset.gdk; gdSigFor=''; gdFill(gdKind); } });
+  m.addEventListener('click', ev=>{ const b=ev.target.closest('[data-gdk]'); if(b && b.dataset.gdk!==gdKind){ gdKind=b.dataset.gdk; gdSigFor=''; gdRnd=-1; gdFill(gdKind); } });
+  m.addEventListener('change', ev=>{ if(ev.target.id!=='gdRoundSel' || !gdKind) return; gdRnd=+ev.target.value; gdSigFor=''; gdFill(gdKind); });   // 회차 고르기
   //  신청서가 먼저 (2026-12-19 밤 운영팀 「안내서 · 서약서 체크를 먼저 누르면 경고 · 눌러지지 않게 — 신청서를 받는 것이 가장 우선」): 신청서를 냈거나 신청서 체크가 있어야 안내서 · 서약서 체크가 됨 · 풀기는 늘 됨 · 링크 복사는 막지 않음
   document.getElementById('ckGDoc').addEventListener('click', ev=>{ const c=ev.currentTarget; if(!c.checked) return;   // click 때 checked 는 바뀐 뒤 값
     const st=gdStateOf(editingId), a=document.getElementById('ckGApply');
@@ -7003,8 +7038,8 @@ function gdOpen(k){ if(!editingId || !GD_DOCS[k]) return; gdKind=k; gdSigFor='';
   m.addEventListener('click', async ev=>{ if(!ev.target.closest('#gdOpen') || !gdKind) return; const k=gdKind, w=window.open('about:blank', '_blank');
     try{ const t=await gdTok(); if(w) w.location.href=gdUrl(k, t, true); else window.open(gdUrl(k, t, true), '_blank'); }
     catch(_){ if(w) w.close(); toast('문서를 열지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); } });
-  SY.help(document.getElementById('gdHelp'), ()=>`<p>문서 이름을 누르면 이 예약 전용 고객 링크가 복사됩니다. 고객은 로그인 없이 열고, 낸 것은 이 예약에 바로 들어옵니다. ↗ 는 고객이 낸 신청서 · 서명을 보는 창입니다.</p>
-    <ul><li>체크하면 추후 과업 「${SY.esc(AUTO_TASKS.gasend)}」 · 「${SY.esc(AUTO_TASKS.gdsend)}」 (고객 링크가 든 멘트 복사)</li><li>안내서 · 서약서 체크는 신청서를 받았거나 신청서 체크가 있을 때만 됩니다</li><li>사전답사: 이름을 누르면 고객 사전답사 신청 링크 복사 · 체크하면 추후 과업 「${SY.esc(AUTO_TASKS.gvsend)}」 (링크가 든 멘트 복사) · 고객이 신청서를 내면 사전답사 정보가 들어가고 과업 「${SY.esc(AUTO_TASKS.tour)}」 (사전답사 정보가 이미 있으면 그대로 두고 예약 메모에) · 답사 정보는 ↗ 창 「사전답사」에서 고침</li><li>단체예약 신청서를 내면 → 가예약 · 과업 「${SY.esc(AUTO_TASKS.gcall||'전화 상담 진행')}」</li><li>안내서는 「다 읽었습니다」를 누르면 열람 완료만 표시 (단계 · 과업은 그대로)</li>
+  SY.help(document.getElementById('gdHelp'), ()=>`<p>문서 이름을 누르면 이 예약 전용 고객 링크가 복사됩니다. 고객은 로그인 없이 열고, 낸 것은 이 예약에 바로 들어옵니다. 폴더 단추는 고객이 낸 신청서 · 서명을 보는 창입니다 (여러 번 냈으면 회차를 골라 그때 낸 내용).</p>
+    <ul><li>체크하면 추후 과업 「${SY.esc(AUTO_TASKS.gasend)}」 · 「${SY.esc(AUTO_TASKS.gdsend)}」 (고객 링크가 든 멘트 복사)</li><li>안내서 · 서약서 체크는 신청서를 받았거나 신청서 체크가 있을 때만 됩니다</li><li>사전답사: 이름을 누르면 고객 사전답사 신청 링크 복사 · 체크하면 추후 과업 「${SY.esc(AUTO_TASKS.gvsend)}」 (링크가 든 멘트 복사) · 고객이 신청서를 내면 사전답사 정보가 들어가고 과업 「${SY.esc(AUTO_TASKS.tour)}」 (사전답사 정보가 이미 있으면 그대로 두고 예약 메모에) · 답사 정보는 폴더 창 「사전답사」에서 고침</li><li>단체예약 신청서를 내면 → 가예약 · 과업 「${SY.esc(AUTO_TASKS.gcall||'전화 상담 진행')}」</li><li>안내서는 「다 읽었습니다」를 누르면 열람 완료만 표시 (단계 · 과업은 그대로)</li>
     <li>서약서에 서명하면 → 예약확정 · 과업 「${SY.esc(AUTO_TASKS.gerp||'전산예약하기')}」 (안내서를 안 읽었어도)</li><li>단계는 올라가기만 합니다 (예약확정 · 예약취소는 그대로)</li></ul>`);
   SY.live.onRev(()=>setTimeout(gdPaint, 1500));   // 고객이 낸 것이 다른 컴퓨터 · 서버에서 들어오면 (기록을 다시 받은 뒤)
   gdPaint(); }
@@ -7101,7 +7136,7 @@ const TOUR_RULES = `■ 무엇
   예약상담에서도 생김 · 마감 = 그날 · 메모 = 답사 정보(성명 · 연락처 · 일자 · 인원 · 입장시각) · 비고 문구 = 「단체명 사전답사」 (2명 이상이면 「/(인원 − 1)명 현장 결제 필요」 — 1명은 무료)
 
 ■ 사전답사 정보가 들어오는 길
-  ① 직원: 단체예약 화면 문서 허브 ↗ 창 「사전답사」의 「답사 정보 고치기」 → 답사 정보 창
+  ① 직원: 단체예약 화면 문서 허브 폴더 창 「사전답사」의 「답사 정보 고치기」 → 답사 정보 창
   ② 고객: 문서 허브 「사전답사」 이름을 눌러 복사한 고객 링크 · 단체관람 안내서의 「사전 답사 신청하기」 링크 · QR 코드로 사전답사 신청서를 냄
      → 예약의 사전답사 정보가 비어 있으면 그대로 채움 = 사전답사 체크 · 이 과업이 생김 (수정 기록에 「고객」)
      → 이미 사전답사 정보가 있으면(직원이 넣었거나 고객이 앞서 냄) 그대로 두고 예약 메모에 「[일시 고객 사전답사 신청] 사전답사 칸에는 반영 안 함」 + 낸 내용

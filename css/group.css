@@ -683,21 +683,28 @@ html.book-guest #bookBody tr{cursor:default}
 #noteModal .panel{width:min(640px,100%)}
 /* 고객 신청서 창 (2026-12-18 · js/group/19-apply-view.js) */
 #gdModal .panel{width:min(720px,100%)}
-.ga-dl{display:grid;grid-template-columns:96px 1fr;gap:5px 12px;margin:0 0 12px;font-size:var(--fs-13)}
-.ga-dl dt{color:var(--muted)}
-.ga-dl dd{margin:0;overflow-wrap:anywhere}
-.ga-h3{font:600 var(--fs-14) var(--sans);margin:14px 0 6px}
+/* 고객이 낸 문서 보기 (문서 허브 창 · 2026-12-21 운영팀 「가독성」): 묶음 = 흰 상자 + 작은 제목 · 두 열(이름 흐리게 · 값 진하게) · 넓으면 묶음 둘씩 나란히 */
+.ga-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 10px}
+.ga-sec{min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--white)}
+.ga-sec.ga-wide{margin:0 0 10px}
+.ga-dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0;font-size:var(--fs-13);align-items:baseline}
+.ga-dl dt{color:var(--muted);font-size:var(--fs-12);white-space:nowrap}
+.ga-dl dd{margin:0;color:var(--ink);font-weight:500;overflow-wrap:anywhere}
+.ga-h3{font:600 var(--fs-12) var(--sans);color:var(--pine);margin:0 0 8px}
 .ga-items{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
-.ga-items th,.ga-items td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-.ga-items th{color:var(--muted);font-weight:500;background:var(--card-2)}
+.ga-items th,.ga-items td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.ga-items th{color:var(--muted);font-weight:500;font-size:var(--fs-12);background:var(--card-2);white-space:nowrap}
 .ga-items .num{text-align:right;white-space:nowrap}
+.ga-items .ga-nm{font-weight:500}
+.ga-items tbody tr:last-child td{border-bottom:0}
+.ga-items tfoot th,.ga-items tfoot td{border-top:1px solid var(--line);border-bottom:0}
 .ga-items tfoot th{text-align:right;background:none}
-.ga-src{color:var(--muted);font-size:var(--fs-12)}
+.ga-src,.ga-dc{display:block;margin-top:2px;color:var(--muted);font-size:var(--fs-11-5);font-weight:400;white-space:normal}
+.gd-diff{background:var(--amber-soft);border-radius:var(--r-4);padding:0 4px;justify-self:start}   /* 사전답사: 예약 칸이 고객 신청과 다른 값 */
+.gd-tour-btns{justify-content:flex-end}
+@media (max-width:700px){ .ga-grid{grid-template-columns:minmax(0,1fr)} }
 .ga-memo{white-space:pre-wrap;font-size:var(--fs-13);margin:0}
 .ga-none{color:var(--muted);font-size:var(--fs-13);margin:0}
-.gd-sub{font:600 var(--fs-13) var(--sans);margin:14px 0 6px;color:var(--gray-30)}   /* 문서 창 「사전답사」: 예약의 사전답사 정보 (2026-12-19) */
-.gd-tour{margin:0 0 10px;padding-left:18px;font-size:var(--fs-13)}
-.gd-tour + .row-btns,.ga-none + .row-btns{margin-top:10px}
 .ga-tw{overflow-x:auto}
 /* 문서 허브 (2026-12-19 · 2열 예약 메모 위 · js/group/21-doc-hub.js) — 세 문서 단추는 같은 모양 · 낸 문서는 옅은 초록 */
 .gd-hub h2{margin-bottom:8px}
@@ -717,9 +724,11 @@ html.book-guest #bookBody tr{cursor:default}
 .gd-hub.off .gd-doc{opacity:.55;cursor:not-allowed}
 .gd-seg{margin:0 0 10px;max-width:100%}   /* 문서 창: 네 문서 고르기 (2026-12-19 밤 · ④ 사전답사) */
 @media (max-width:700px){ .gd-seg.sy-seg{display:grid;grid-template-columns:1fr 1fr;width:100%;height:auto} .gd-seg.sy-seg > button{min-width:0;min-height:var(--btn-sm-h);padding:0 4px} }   /* 휴대폰: 네 문서(④ 사전답사 · 2026-12-19)를 두 줄로 */
-.gd-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.gd-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}   /* 상태 · 회차 고르기 · (↗) · 링크 복사 아이콘 — 네 문서 같은 틀 (2026-12-21) */
+.modal .gd-win{width:min(760px,100%)}
+#gdRound:empty{display:none}
+@media (max-width:700px){ #gdRound{order:9;flex-basis:100%} #gdRound .sy-sel{width:100%} }   /* 휴대폰: 상태 · 아이콘은 한 줄 · 회차 고르기는 그 아래 폭 꽉 */
 .gd-head .gd-sp{flex:1}
-.gd-head .gd-url{font-size:var(--fs-12);color:var(--muted);user-select:all;overflow-wrap:anywhere}   /* 고객 링크 (짧은 링크) */
 .gd-head .gd-st{font-size:var(--fs-13);color:var(--muted)}
 .gd-head .gd-st.on{color:var(--pine);font-weight:600}
 .gd-sig{display:flex;align-items:center;justify-content:center;min-height:120px;padding:10px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--white)}

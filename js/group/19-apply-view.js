@@ -25,16 +25,22 @@ function gaHTML(f){
   const ppl = tb(d.peopleTbd, ppl0);
   const kv = (k, v) => v ? `<dt>${k}</dt><dd>${e(v)}</dd>` : '';
   const tot = items.reduce((s,it)=>s+(+it.amt||0), 0);
-  return `<dl class="ga-dl">${kv('신청', when(r.saved))}${kv('단체명', r.org)}${kv('담당자', r.contact)}${kv('연락처', r.phone)}${kv('이메일', r.email)}`
-    + `${kv('방문일', tb(d.dateTbd, r.date ? SY.dateDisp(r.date) : ''))}${kv('입장 시각', tb(d.tinTbd, r.tin))}${kv('관람 인원', ppl+(d.pchg ? ' · 인원이 바뀔 수 있음' : ''))}${kv('할인 대상', Object.entries(d.sp||{}).map(([k,n])=>`${(typeof SPECIAL!=='undefined' && (SPECIAL.find(s=>s.k===k)||{}).short)||k} ${n}명${(d.spStu||{})[k] ? ` (성인 ${n-d.spStu[k]} · 학생 ${d.spStu[k]})` : ''}`).join(' · '))}${kv('제휴 기업', d.promo ? `${d.promo.name} · 코드 ${d.promo.code} · ${d.promo.n}명${d.promo.s ? ` (성인 ${d.promo.n-d.promo.s} · 학생 ${d.promo.s})` : ''}` : '')}`
-    + `${kv('차량', d.vtype==='혼합' && d.vn && !/\(/.test(r.vehicle||'') ? `혼합 ${d.vn}대` : d.vGuess ? `${d.vGuess} · 미정` : r.vehicle)}${kv('결제 방법', [d.pGuess ? `${d.pGuess} · 미정` : r.pay, d.onsite && '현장 재결제 있음', d.taxDate && '세금계산서 발행일 '+SY.dateDisp(d.taxDate), d.tbdDate && '답변일 '+SY.dateDisp(d.tbdDate)].filter(Boolean).join(' · '))}</dl>`
-    + `<h3 class="ga-h3">원하는 품목</h3>`
+  //  묶음마다 작은 제목 + 두 열(이름 흐리게 · 값 진하게) · 넓은 화면은 묶음 둘씩 나란히 (2026-12-21 운영팀 「가독성이 떨어지니 더 잘 볼 수 있도록」)
+  const sec = (t, body, cls) => body ? `<section class="ga-sec${cls ? ' '+cls : ''}"><h3 class="ga-h3">${t}</h3><dl class="ga-dl">${body}</dl></section>` : '';
+  const sp = Object.entries(d.sp||{}).map(([k,n])=>`${(typeof SPECIAL!=='undefined' && (SPECIAL.find(s=>s.k===k)||{}).short)||k} ${n}명${(d.spStu||{})[k] ? ` (성인 ${n-d.spStu[k]} · 학생 ${d.spStu[k]})` : ''}`).join(' · ');
+  const amt = it => `${e(won(it.amt))}${it.dc ? `<small class="ga-dc">${e(it.dc)}</small>` : ''}`;
+  return `<div class="ga-grid">`
+    + sec('신청 정보', `${kv('신청 일시', when(r.saved))}${kv('단체명', r.org)}${kv('담당자', r.contact)}${kv('연락처', r.phone)}${kv('이메일', r.email)}`)
+    + sec('방문', `${kv('방문일', tb(d.dateTbd, r.date ? SY.dateDisp(r.date) : ''))}${kv('입장 시각', tb(d.tinTbd, r.tin))}${kv('차량', d.vtype==='혼합' && d.vn && !/\(/.test(r.vehicle||'') ? `혼합 ${d.vn}대` : d.vGuess ? `${d.vGuess} · 미정` : r.vehicle)}`)
+    + sec('인원 · 할인', `${kv('관람 인원', ppl+(d.pchg ? ' · 인원이 바뀔 수 있음' : ''))}${kv('할인 대상', sp)}${kv('제휴 기업', d.promo ? `${d.promo.name} · 코드 ${d.promo.code} · ${d.promo.n}명${d.promo.s ? ` (성인 ${d.promo.n-d.promo.s} · 학생 ${d.promo.s})` : ''}` : '')}`)
+    + sec('결제', `${kv('결제 방법', d.pGuess ? `${d.pGuess} · 미정` : r.pay)}${kv('현장 재결제', d.onsite ? '있음' : '')}${kv('세금계산서 발행일', d.taxDate ? SY.dateDisp(d.taxDate) : '')}${kv('답변일', d.tbdDate ? SY.dateDisp(d.tbdDate) : '')}`)
+    + `</div><section class="ga-sec ga-wide"><h3 class="ga-h3">원하는 품목</h3>`
     + (items.length ? `<div class="ga-tw"><table class="ga-items"><thead><tr><th>품목</th><th class="num">인원 · 수량</th><th class="num">학생</th><th class="num">가격</th><th>희망 시각</th><th class="num">예상 금액</th></tr></thead><tbody>`
-      + items.map(it=>`<tr><td>${e((it.name||it.src)+(it.menu ? ' · '+it.menu : ''))}<br><small class="ga-src">${e(it.src)}</small></td><td class="num">${e(it.qty||'')}</td><td class="num">${e(it.stu||'')}</td>`
-        + `<td class="num">${e(won(it.price))}${+it.sprice ? `<br><small>학생 ${e(won(it.sprice))}</small>` : ''}</td><td>${e(it.time || (it.ttbd ? '미정' : ''))}</td><td class="num">${e(won(it.amt))}${it.dc ? `<br><small>${e(it.dc)}</small>` : ''}</td></tr>`).join('')
+      + items.map(it=>`<tr><td class="ga-nm">${e((it.name||it.src)+(it.menu ? ' · '+it.menu : ''))}${it.src && it.src!==(it.name||it.src) ? `<small class="ga-src">${e(it.src)}</small>` : ''}</td><td class="num">${e(it.qty||'')}</td><td class="num">${e(it.stu||'')}</td>`
+        + `<td class="num">${e(won(it.price))}${+it.sprice ? `<small class="ga-dc">학생 ${e(won(it.sprice))}</small>` : ''}</td><td>${e(it.time || (it.ttbd ? '미정' : ''))}</td><td class="num">${amt(it)}</td></tr>`).join('')
       + `</tbody>${tot ? `<tfoot><tr><th colspan="5">${items.some(it=>it.dc) ? '예상 금액 (할인 포함)' : '예상 금액 (품목 관리 가격)'}</th><td class="num"><b>${e(won(tot))}</b></td></tr></tfoot>` : ''}</table></div>`
       : '<p class="ga-none">고른 품목이 없습니다</p>')
-    + `<h3 class="ga-h3">기타 문의</h3>` + (r.memo ? `<p class="ga-memo">${e(r.memo)}</p>` : '<p class="ga-none">없음</p>');
+    + `</section><section class="ga-sec ga-wide"><h3 class="ga-h3">기타 문의</h3>` + (r.memo ? `<p class="ga-memo">${e(r.memo)}</p>` : '<p class="ga-none">없음</p>') + `</section>`;
 }
 // ===== 고객이 고쳐 낸 신청서가 예약 내역에 들어갔는가 (2026-12-21 운영팀 「예약 신청서 변경 내용 검토하기 과업은 예약내용대로 수정을 했으면 자동으로 과업이 체크」) =====
 //  since 이후 고쳐 낸 신청서들의 바뀐 줄(서버 gdApplyEdit 이 신청서 줄 history.edit 에 남긴 것 「방문일: 앞 → 뒤」 · 「품목 더함: 이름 (…)」) 하나하나를 마지막 신청서 값과 지금 예약(rec)으로 견줌
