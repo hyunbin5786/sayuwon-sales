@@ -222,7 +222,10 @@
     const st=$('#state');
     const fx = f => `${esc(SY.dateDisp(String(f.at||'').slice(0,10)))} · ${esc(f.by||'')}`, AT=allTeams();
     st.innerHTML = !W ? '' : (W.fixed || !AT.length) ? (W.fixed ? `<span class="wk-tag ok">확정</span><small>${fx(W.fixed)}</small>` : `<span class="wk-tag">작성 중</span>`)
-      : AT.map(t=>{ const f=fixT(t); return `<span class="wk-tag${f ? ' ok' : ''}" title="${esc(f ? `${teamLab(t)} 확정 · ${SY.dateDisp(String(f.at||'').slice(0,10))} · ${f.by||''}` : `${teamLab(t)} 작성 중`)}">${esc(teamLab(t))} ${f ? '확정' : '작성 중'}</span>${f ? `<small>${fx(f)}</small>` : ''}`; }).join('');   // 팀마다 (2026-12-19)
+      : AT.length===1 ? AT.map(t=>{ const f=fixT(t); return `<span class="wk-tag${f ? ' ok' : ''}" title="${esc(f ? `${teamLab(t)} 확정 · ${SY.dateDisp(String(f.at||'').slice(0,10))} · ${f.by||''}` : `${teamLab(t)} 작성 중`)}">${esc(teamLab(t))} ${f ? '확정' : '작성 중'}</span>${f ? `<small>${fx(f)}</small>` : ''}`; }).join('')
+      : (()=>{ const F=AT.map(fixT), k=F.filter(Boolean).length, n=AT.length, last=F.filter(Boolean).sort((a, b)=>String(b.at||'').localeCompare(String(a.at||'')))[0];   // 팀이 여럿이면 이름표 하나 · 팀마다는 말풍선에 (2026-12-21 운영팀 「작성중인 팀들을 나열하지 말고 간결하게」 · 2026-12-19 팀마다 이름표를 바꿈)
+          const tip=AT.map((t, i)=>{ const f=F[i]; return f ? `${teamLab(t)} 확정 · ${SY.dateDisp(String(f.at||'').slice(0,10))} · ${f.by||''}` : `${teamLab(t)} 작성 중`; }).join('\n');
+          return `<span class="wk-tag${k===n ? ' ok' : ''}" title="${esc(tip)}">${k===n ? '확정' : k ? `확정 ${k} / ${n}팀` : `작성 중 ${n}팀`}</span>${k===n ? `<small>${fx(last)}</small>` : ''}`; })();
     $('#fixBtn').hidden = !W || !!W.fixed || (allTeams().length ? allTeams().every(t=>!!fixT(t)) : false); $('#ruleBtn').hidden = true; $('#wmBtn').hidden = true; $('#logBtn').hidden = !W || !anyFix(); $('#mineBox').hidden = !(me && opsTeamsOf(teamH, me).length); $('#mineOnly').checked = mineOnly; admPaint();
     LVA=opsLeaves(items); attPaint(); myReqPaint();
     if(!loaded){ $('#body').innerHTML=MOB.matches ? skMob() : skGrid(); return; }
