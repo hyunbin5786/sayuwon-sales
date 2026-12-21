@@ -307,7 +307,15 @@
   //  신청한 내용 수정하기 (2026-12-19 운영팀 · 서버 api 78): tok = 고쳐 보낼 열쇠 — 예약 전용 링크는 그 열쇠 · 일반 신청서는 처음 보낸 뒤 서버가 돌려준 열쇠(이 탭에 기억 · TOK_KEY)
   //   sentBefore = 이미 낸 신청서가 있음 → 「수정 내용 보내기」 · 서버가 예약 칸은 그대로 두고 바뀐 점만 예약 메모 + 과업으로 (gdApplyEdit)
   const TOK_KEY = 'ap_tok:a', ssGet = k => { try{ return sessionStorage.getItem(k)||''; }catch(_){ return ''; } }, ssSet = (k, v) => { try{ v ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); }catch(_){} };
-  let tok = TOK || (/^[a-z0-9]{8}$/.test(ssGet(TOK_KEY)) ? ssGet(TOK_KEY) : ''), sentBefore = !BYTOK && !!tok;
+  //   2026-12-21: 일반 신청서(/a)는 보낸 뒤 주소를 그 예약 전용 링크로 바꾸므로(아래 myUrl · history.replaceState) 이 탭의 기억(TOK_KEY)은 더 읽지 않음 — 다시 /a 를 열면 「보내 주신 신청서가 있습니다」 창(MINE)
+  let tok = TOK, sentBefore = false;
+  //  이 고객 전용 링크 주소 — 짧은 링크(/a)면 /a/열쇠 · 사이트 주소(apply.html)면 ?t=열쇠
+  const BASE_URL = location.href.split('#')[0];
+  const myUrl = t => { const u=new URL(BASE_URL); if(/\/a\/?$/.test(u.pathname)){ u.pathname=u.pathname.replace(/\/?$/, '/'+t); u.search=''; } else { u.searchParams.set('t', t); } u.hash=''; return u.href; };
+  //  이 휴대폰 · 컴퓨터에서 보낸 신청서 (localStorage · 최근 5개 · 1년) — /a 를 다시 열면 「고치기」 로 그 전용 링크에 (2026-12-21)
+  const MINE_KEY='ap_mine', MINE_MS=365*24*3600*1000;
+  const mineGet = () => { try{ const a=JSON.parse(localStorage.getItem(MINE_KEY)||'[]'); return Array.isArray(a) ? a.filter(x=>x && /^[a-z0-9]{8}$|^[a-f0-9]{24}$/.test(String(x.t||'')) && /^https?:/.test(String(x.url||'')) && Date.now()-(+x.at||0) < MINE_MS) : []; }catch(_){ return []; } };
+  const mineAdd = x => { try{ localStorage.setItem(MINE_KEY, JSON.stringify([x, ...mineGet().filter(y=>y.t!==x.t)].slice(0, 5))); }catch(_){} };
   const sendLab = () => { $('apSend').textContent = sentBefore ? '수정 내용 보내기' : '신청 보내기'; };
   //  앞서 낸 신청서로 칸을 모두 채움 (서버 gdocGet 의 last = 그 고객이 낸 그대로) — 품목 목록을 받은 뒤에
   function fillFrom(L){ if(!L || !L.d) return; const d=L.d, set=(id, v)=>{ const el=$(id); if(el) el.value = v==null ? '' : String(v); };
@@ -335,7 +343,11 @@
     if(typeof spPaint==='function' && SPL.length+PARTNERS.length) spPaint(); paint(); }
   const fillLater = L => catReady.then(()=>fillFrom(L)).catch(()=>{});
   const loadLast = t => SY.callRaw({action:'gdocGet', t, d:'apply'}).then(j=>{ if(j && j.ok && j.last) return fillLater(j.last); }).catch(()=>{});
-  if(!BYTOK && tok){ sendLab(); loadLast(tok); }   // 일반 신청서를 낸 뒤 새로고침 — 이 탭에서 낸 신청서를 다시 채움
+  //  일반 신청서(/a)를 다시 열었는데 이 기기에서 보낸 신청서가 있으면 → 「고치기」(그 전용 링크) · 「새로 쓰기」(빈 신청서 · 새 예약) — 「다른 신청 보내기」 로 온 때는 묻지 않음
+  if(!BYTOK){ const fresh=ssGet('ap_fresh'); ssSet('ap_fresh', ''); const M=mineGet()[0];
+    if(M && !fresh){ const x=new Date(+M.at), when=`${SY.dateDisp(SY.ymd(x))} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`;
+      pop('보내 주신 신청서가 있습니다', `${when}에 ${M.org ? M.org+' 이름으로 ' : ''}보내 주신 신청서가 있습니다. 신청 내용을 고치시려면 「고치기」 를 눌러 주세요.`,
+        [{label:'새로 쓰기'}, {label:'고치기', primary:1, fn:()=>{ location.href=M.url; }}]); } }
   if(BYTOK){
     const bad = () => { $('apWrap').hidden=true; $('apDone').hidden=false; $('apDone').classList.add('ap-done-bad'); $('apDone').querySelector('h2').textContent='링크를 열 수 없습니다'; $('apDoneText').innerHTML=esc(MSG.bad_link).replace(esc(TEL()), `<a href="tel:${esc(TEL().replace(/\D/g,''))}">${esc(TEL())}</a>`); $('apDoneSum').hidden=true; $('apAgain').hidden=true; };
     if(!/^([a-f0-9]{24}|[a-z0-9]{8})$/.test(TOK)) bad();
@@ -386,7 +398,8 @@
   //  신청서 대신 가운데 카드: 접수됨 · 낸 내용 요약(단체명 · 방문일 · 입장 시각 · 인원 · 연락처) · 대표전화
   //  새로고침 · 뒤로 와도 같은 신청을 다시 내지 않게 이 탭(sessionStorage)에 30분 동안 기억해 두고 같은 화면을 다시 보임
   //  일반 링크 = 「다른 신청 보내기」(빈 신청서 · 새 예약) · 예약 전용 링크 = 「내용 고쳐 다시 보내기」(적은 그대로 신청서로 돌아감 · 다시 내면 그 예약에 · 지금 규칙)
-  const DONE_KEY = 'ap_done:' + (TOK || 'a'), DONE_MS = 30*60*1000;
+  let DONE_LINK = '';   // 일반 신청서로 처음 낸 뒤 보이는 전용 링크 (고쳐 보낸 뒤에도 그대로 보임)
+  const DONE_KEY = 'ap_done:' + (TOK || 'a'), DONE_MS = 30*60*1000;   // 일반 신청서는 보낸 뒤 주소가 바뀌므로 그 열쇠의 이름으로 (새로고침하면 그 전용 링크로 열림)
   const doneSum = it => { const tb=(on, v) => on ? (v ? `${v} · 미정` : '미정') : v;
     const ppl = +it.people ? `${it.people}명${+it.stu ? ` (성인 ${it.people-it.stu} · 학생 ${it.stu})` : ''}` : '';
     return [['단체명', it.org], ['방문일', tb(it.dateTbd, it.date ? SY.dateDisp(it.date) : '')], ['입장 시각', tb(it.tinTbd, it.tin)], ['관람 인원', tb(it.peopleTbd, ppl)], ['연락처', it.phone]]
@@ -396,9 +409,11 @@
     $('apDoneText').textContent = it.edit ? '담당자가 바뀐 내용을 확인한 뒤 연락드리겠습니다.' : '담당자가 내용을 확인한 뒤 연락드리겠습니다.';
     $('apDoneSum').innerHTML = doneSum(it); $('apDoneSum').hidden = !$('apDoneSum').innerHTML;
     $('apAgain').hidden = !tok; $('apNew').hidden = BYTOK;   // 신청한 내용 수정하기 (고쳐 보낼 열쇠가 있을 때) · 일반 링크는 「다른 신청 보내기」 도
+    //  일반 신청서(/a)로 낸 때: 이 고객 전용 링크 + 복사 (2026-12-21 운영팀 「처음에 보낼 때 무조건 다시 수정을 할 수 있도록」)
+    { const L=$('apMyLink'), u=it.link || ''; L.hidden=!u; if(u){ $('apMyUrl').textContent=u; $('apMyUrl').href=u; } }
     window.scrollTo(0,0); $('apDone').focus({preventScroll:true}); }
   { let x=null; try{ x=JSON.parse(sessionStorage.getItem(DONE_KEY)||'null'); }catch(_){}
-    if(x && x.it && Date.now()-(+x.at||0) < DONE_MS) showDone(x.it); else { try{ sessionStorage.removeItem(DONE_KEY); }catch(_){} } }
+    if(x && x.it && Date.now()-(+x.at||0) < DONE_MS){ DONE_LINK=x.it.link||''; showDone(x.it); } else { try{ sessionStorage.removeItem(DONE_KEY); }catch(_){} } }
   const send=$('apSend'), err=$('apErr'); sendLab();
   $('apForm').addEventListener('submit', async e=>{ e.preventDefault(); err.textContent='';
     document.querySelectorAll('.bad').forEach(f=>f.classList.remove('bad'));
@@ -410,17 +425,24 @@
     try{
       const r=await SY.callRaw(tok ? { action:'gdocApply', t:tok, item: it } : { action:'grpApplyAdd', item: it });   // 예약 전용 링크 · 고쳐 보내기면 그 예약으로 (2026-12-19)
       if(!r || !r.ok) throw Object.assign(new Error(r && r.error), { code: r && r.error });
-      const wasEdit=sentBefore; if(!tok && r.t && /^[a-z0-9]{8}$/.test(r.t)){ tok=r.t; ssSet(TOK_KEY, tok); } sentBefore=true;
-      const keep={ edit:wasEdit, org:it.org, phone:it.phone, date:it.date, dateTbd:it.dateTbd, tin:it.tin, tinTbd:it.tinTbd, people:it.people, stu:it.stu, peopleTbd:it.peopleTbd };
-      try{ sessionStorage.setItem(DONE_KEY, JSON.stringify({at:Date.now(), it:keep})); }catch(_){}
+      const wasEdit=sentBefore; let link='';
+      if(!tok && r.t && /^[a-z0-9]{8}$/.test(r.t)){ tok=r.t; link=myUrl(tok); try{ history.replaceState(null, '', link); }catch(_){} }   // 일반 신청서: 주소를 이 고객 전용 링크로 (새로고침 · 즐겨찾기 = 고쳐 보낼 수 있는 링크)
+      else if(DONE_LINK) link=DONE_LINK;
+      sentBefore=true; DONE_LINK=link;
+      const keep={ edit:wasEdit, org:it.org, phone:it.phone, date:it.date, dateTbd:it.dateTbd, tin:it.tin, tinTbd:it.tinTbd, people:it.people, stu:it.stu, peopleTbd:it.peopleTbd, link };
+      try{ sessionStorage.setItem(tok ? 'ap_done:'+tok : DONE_KEY, JSON.stringify({at:Date.now(), it:keep})); }catch(_){}
+      if(tok) mineAdd({ t:tok, url: link || (BYTOK ? BASE_URL : myUrl(tok)), at: Date.now(), org: it.org });
       showDone(keep);
     }catch(x){ err.textContent = MSG[x && x.code] || '보내지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'; }
     finally{ send.disabled=false; sendLab(); }
   });
   //  신청한 내용 수정하기: 적은 그대로 신청서로 돌아감(새로고침해서 비었으면 서버에서 앞서 낸 신청서로 채움) · 다시 내면 그 예약에 「수정」 으로
-  $('apAgain').addEventListener('click', async ()=>{ ssSet(DONE_KEY, '');
+  $('apAgain').addEventListener('click', async ()=>{ ssSet(DONE_KEY, ''); if(tok) ssSet('ap_done:'+tok, '');
     if(!$('aOrg').value && tok){ $('apAgain').disabled=true; await loadLast(tok); $('apAgain').disabled=false; }
     sentBefore=true; sendLab(); $('apDone').hidden=true; $('apWrap').hidden=false; window.scrollTo(0,0); });
   //  다른 신청 보내기 (일반 링크만): 빈 신청서 · 새 예약
-  $('apNew').addEventListener('click', ()=>{ ssSet(DONE_KEY, ''); ssSet(TOK_KEY, ''); location.reload(); });
+  $('apNew').addEventListener('click', ()=>{ ssSet(DONE_KEY, ''); ssSet(TOK_KEY, ''); if(tok) ssSet('ap_done:'+tok, ''); ssSet('ap_fresh', '1'); location.href=BASE_URL; });   // 처음 연 /a 로 (주소가 전용 링크로 바뀌었으므로 새로고침이 아니라 처음 주소)
+  //  전용 링크 복사
+  $('apMyCopy').addEventListener('click', async ()=>{ const b=$('apMyCopy'), ok=await SY.copy($('apMyUrl').href);
+    b.textContent = ok ? '복사했습니다' : '복사하지 못했습니다'; setTimeout(()=>{ b.textContent='링크 복사'; }, 1800); });
 })();
