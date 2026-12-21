@@ -1892,7 +1892,11 @@ const SY_APPLY = (function(){
   const stuP = it => !!it && !it.merged && it.sprice!=null && it.price!=null && it.sprice!==it.price ? it.sprice : null;   // 학생 가격이 성인과 다른 품목 (단체 화면 stuItemOf)
   const MB_DEF = {'사유의 밥상(단체)':'사유의 밥상','몽몽마방 런치':'비빔밥+녹두전+매실차','몽몽마방 단품':'더덕비빔밥'};   // 단체 화면 MB_DEF 이름
   const viewLabel = src => { const m=String(src).match(/\((\d\d):00~(\d\d):00\)/); return '관람' + (m ? ` (${+m[1]}~${+m[2]}시)` : ''); };
-  const cfgOf = d => { const a=(d&&d.apply)||{}; return { hide:a.hide||{}, p:a.p||{}, order:a.order||{}, nm:a.nm||{} }; };
+  const cfgOf = d => { const a=(d&&d.apply)||{}; return { hide:a.hide||{}, p:a.p||{}, order:a.order||{}, nm:a.nm||{}, tm:a.tm||{} }; };
+  //  고를 수 있는 시각 (2026-12-21 운영팀 「몽몽마방 10시반 ~ 7시 · 프로그램 9시 ~ 6시 · 해오름 산책 5시 ~ 9시 · 신청서 관리에서 각각」)
+  //   시각을 받는 줄(time)마다 {a 시작, b 끝}('HH:MM' · 빈 값 = 그쪽 끝 없음) · 신청서 관리 apply.tm 에는 처음 값(TM_DEF)과 다를 때만 저장 · 고객 신청서 시각 고르기(SY.timeSel min · max)
+  const TM_DEF = k => k==='mb' ? {a:'10:30', b:'19:00'} : k==='pg|haeorum' ? {a:'05:00', b:'09:00'} : /^pg\|/.test(String(k)) ? {a:'09:00', b:'18:00'} : {a:'', b:''};
+  const tmOf = (cfg, k) => { const t=((cfg&&cfg.tm)||{})[k]; return t && typeof t==='object' ? {a:SY.timeOk(t.a)||'', b:SY.timeOk(t.b)||''} : TM_DEF(k); };
   //  고객에게 보일 이름 (신청서 관리 · 2026-12-18) — name 은 고객용 · oname 은 원래 이름(직원에게 보냄) · cname 은 바꾼 이름이 있을 때만
   //  기본 고객 이름 = 관람은 「관람」(9~18시 · 13~18시 모두 · 2026-12-18 운영팀) · 그 밖은 원래 이름
   //  처음엔 숨김 = 직원 · 가이드 할인 (신청서 관리에서 체크하면 hide 0 으로 보임 · 2026-12-18 운영팀 「예약 내역 특별 할인을 다 넣고 체크로」)
@@ -1912,8 +1916,9 @@ const SY_APPLY = (function(){
     o=o||{}; const we=!!o.we, pre=we ? '주말/공휴일' : '평일', cfg=o.raw ? {hide:{}, p:{}} : cfgOf(d), off=k=>hidden(cfg, k);
     const find = src => items.find(x=>ns(x.src)===ns(src));
     const dayIt = it => !/네이버/.test(it.src) && String(it.src).startsWith(pre) && it.price!=null && !it.merged;
-    const L={view:[], meal:[], vprog:[], prog:[], coupon:[], goods:[]}, ord=o.order || cfgOf(d).order;
-    const push = (arr, r) => { if(off(r.key)) return; Object.assign(r, priced(cfg, r.key, we, r.price, r.sprice)); arr.push(o.raw ? r : named(cfg, r)); };
+    const L={view:[], meal:[], vprog:[], prog:[], coupon:[], goods:[]}, ord=o.order || cfgOf(d).order, tmc=cfgOf(d);
+    const tmSet = r => { if(r.time){ const t=tmOf(tmc, r.key); r.tmin=t.a; r.tmax=t.b; } return r; };   // 고를 수 있는 시각 (신청서 관리 · 2026-12-21)
+    const push = (arr, r) => { if(off(r.key)) return; tmSet(r); Object.assign(r, priced(cfg, r.key, we, r.price, r.sprice)); arr.push(o.raw ? r : named(cfg, r)); };
     const views=items.filter(it=>it.kind==='view' && dayIt(it)), timed=views.filter(it=>/\(\d\d:00~/.test(it.src)), vb0=timed[0] || views[0];   // vb0 = 그날 관람권 (관람료만 받는 할인의 몫 vpart)
     (timed.length ? timed : views).forEach(it=>push(L.view, { key:'vw|'+ns(viewLabel(it.src)), name:viewLabel(it.src), type:'vw', unit:'명', time:false, disc:!!it.disc, price:it.price, sprice:stuP(it), src:it.src }));
     //  몽몽마방 메뉴 = 기본 몽몽마방 메뉴(base.mabang) + 「(관람, 몽몽마방 ○○)」 묶음이 있는 메뉴 (2026-12-18 운영팀 「사유의 밥상은 넣고 한식 스페셜은 빼고」)
@@ -1946,7 +1951,7 @@ const SY_APPLY = (function(){
           disc:p ? !!p.disc : !!(vb && vb.disc), dpart:p || !vb ? null : vb.price, sdpart:p || !vb ? null : stuP(vb), vpart:p && vb ? vb.price : null, svpart:p && vb ? stuP(vb) : null }; })
         .filter(m=>!off(m.key)).map(m=>Object.assign(m, priced(cfg, m.key, we, m.price, m.sprice)));
       ms.splice(0, ms.length, ...ordered(ms, ord.mbm)); ms.forEach(m=>{ const v=String((cfg.nm||{})[m.key]||'').trim(); if(v) m.label=v; }); if(!o.raw) ms.splice(0, ms.length, ...uniq(ms, m=>m.label||m.name));   // 메뉴는 고르는 값(name)은 그대로 · 보이는 글만 label
-      if(ms.length){ const r={ key:'mb', name:'관람 + 몽몽마방', type:'mb', unit:'명', time:true, menus:ms }, cur=ms.find(m=>m.name===o.menu) || null;
+      if(ms.length){ const r=tmSet({ key:'mb', name:'관람 + 몽몽마방', type:'mb', unit:'명', time:true, menus:ms }), cur=ms.find(m=>m.name===o.menu) || null;
         Object.assign(r, cur ? { price:cur.price, sprice:cur.sprice, src:cur.src, disc:cur.disc, dpart:cur.dpart, sdpart:cur.sdpart, vpart:cur.vpart, svpart:cur.svpart } : { price:null, sprice:null, src:'' }); L.meal.push(o.raw ? r : named(cfg, r)); } }
     //  차방 대관 · 당두봉갈 대관 = 「장소 대관」 한 줄 (2026-12-18 운영팀 「장소는 우리가 정함」 · 열쇠 pg|rent · 서버가 예약 메모에 「대관 신청 들어옴」)
     const RENT = Object.freeze({grp:'프로그램(시간)', key:'rent', label:'장소 대관', src:'대관'});
@@ -1965,5 +1970,5 @@ const SY_APPLY = (function(){
     if(!o.raw) Object.keys(L).forEach(g=>{ L[g]=uniq(L[g], r=>r.name); });
     return L;
   }
-  return Object.freeze({ build, lines, cfgOf, mbKey, viewLabel, ns, ordered, defName, hidden, DEF_OFF });
+  return Object.freeze({ build, lines, cfgOf, mbKey, viewLabel, ns, ordered, defName, hidden, DEF_OFF, TM_DEF, tmOf });
 })();

@@ -695,13 +695,17 @@ textarea.sy-folded{-webkit-mask-image:linear-gradient(to bottom, var(--black) ca
 .gam-tbl .gam-gr{width:28px;padding-left:0;padding-right:0;text-align:center}
 .gam-ck input{width:16px;height:16px;margin:0}
 .gam-n{min-width:160px}
-.gam-nm{width:34%}
+.gam-nm{width:26%}
 .gam-nmi{width:100%;min-width:0;height:var(--btn-sm-h);border:1px solid var(--line);border-radius:var(--r-6);background:var(--white);font:var(--fs-13) var(--sans);color:var(--ink);padding:0 8px}
 .gam-nmi::placeholder{color:var(--muted)}
 .gam-day{display:flex;align-items:center;gap:10px;padding:2px 0}
 .gam-dl{min-width:76px;font-size:var(--fs-12);color:var(--gray-30)}
 .gam-cat{white-space:nowrap}
-@media (max-width:700px){ .gam-n{min-width:0} .gam-ck{width:36px} .gam-day{flex-wrap:wrap;gap:0 8px} .gam-dl{min-width:0} .gam-cat{white-space:normal}
+.gam-tmr{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}   /* 고를 수 있는 시각 [시작] ~ [끝] (2026-12-21) */
+.gam-tmr .sy-timesel{width:118px;flex:none;gap:4px}
+.gam-tmr i{font-style:normal;color:var(--muted)}
+.gam-tmr.bad .sy-timesel select{border-color:var(--red)}
+@media (max-width:700px){ .gam-n{min-width:0} .gam-ck{width:36px} .gam-day{flex-wrap:wrap;gap:0 8px} .gam-dl{min-width:0} .gam-cat{white-space:normal} .gam-tmr{flex-wrap:wrap;white-space:normal} .gam-tmr .sy-timesel{width:140px}
   /* 휴대폰: 한 줄 = 손잡이 · 체크 · 품목 이름 / 그 아래 고객 이름 칸 · 가격 (2026-12-18) */
   .gam-tbl thead{display:none} .gam-tbl tr{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;border-bottom:1px solid var(--line)} .gam-tbl td{border-bottom:0;padding:4px 6px;width:auto} .gam-tbl tr > td:nth-child(n+3){grid-column:2}
   .gam-tbl tbody[data-ord] tr{grid-template-columns:28px 36px minmax(0,1fr)} .gam-tbl tbody[data-ord] tr > td:nth-child(n+3){grid-column:auto} .gam-tbl tbody[data-ord] tr > td:nth-child(n+4){grid-column:3} .gam-nm{width:auto} }

@@ -96,8 +96,8 @@
     : box('ap-n', p.qty, r.type==='pt' ? (r.unit==='회' ? '횟수' : '이용 시간') : r.type==='gd' ? '수량' : '인원', r.unit, pc);
   const menuHTML = (r, p) => r.type!=='mb' ? '' : `<select class="sy-sel ap-menu" aria-label="몽몽마방 메뉴"><option value="">메뉴 고르기</option>${r.menus.map(m=>`<option value="${esc(m.name)}"${m.name===p.menu?' selected':''}>${esc(m.label||m.name)}</option>`).join('')}</select>`;
   const timeHTML = (r, p, pc) => !r.time ? '' : r.type==='mb'   // 몽몽마방 = 「식사 시작시간」 이름 + ? (2026-12-18 운영팀)
-    ? `<span class="ap-unit ap-tm ap-tml"><span class="ap-tl">식사 시작시간<button type="button" class="sy-help ap-mbhelp" aria-label="식사 시간 안내">?</button></span>${SY.timeSel(p.time||'', {none:'미정', label:'식사 시작시간'})}</span>`
-    : `<span class="ap-unit ap-tm ap-tml"><span class="ap-tl">시작시간</span>${SY.timeSel(p.time||'', {none:'미정', label:r.name+' 시작시간'})}</span>`;   // 시각은 모두 시작시간 (2026-12-18 운영팀)
+    ? `<span class="ap-unit ap-tm ap-tml"><span class="ap-tl">식사 시작시간<button type="button" class="sy-help ap-mbhelp" aria-label="식사 시간 안내">?</button></span>${SY.timeSel(p.time||'', {none:'미정', label:'식사 시작시간', min:r.tmin, max:r.tmax})}</span>`
+    : `<span class="ap-unit ap-tm ap-tml"><span class="ap-tl">시작시간</span>${SY.timeSel(p.time||'', {none:'미정', label:r.name+' 시작시간', min:r.tmin, max:r.tmax})}</span>`;   // 시각은 모두 시작시간 (2026-12-18 운영팀) · 고를 수 있는 시각 = 신청서 관리 (r.tmin · r.tmax · SY_APPLY.tmOf · 2026-12-21)
   const MB_HELP = () => '식사는 기본 1시간 정도 걸립니다.';
   const MEAL_HELP = () => '관람 + 식사에는 관람료가 포함되어 있습니다. 관람과 함께 고를 수 없습니다.';
 
