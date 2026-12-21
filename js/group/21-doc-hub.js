@@ -21,14 +21,14 @@ function gdIndex(){
 function gdStateOf(id){
   if(!id) return null;
   const I=gdIndex(), L=(I.docs.get(id)||[]).slice().sort((a,b)=>String(a.r.saved||'').localeCompare(String(b.r.saved||'')) || String(a.r.id).localeCompare(String(b.r.id))), ap=I.apps.get(id);
-  if(!L.length && !ap) return GD_TOKS[id] ? { tok:GD_TOKS[id], apply:'', applyN:0, applyAny:'', guide:'', pledge:'', pledgeName:'', edit:'', editText:'', visit:'', visitLast:'', visitN:0, visitD:null } : null;
+  if(!L.length && !ap) return GD_TOKS[id] ? { tok:GD_TOKS[id], apply:'', applyN:0, applyAny:'', guide:'', pledge:'', pledgeName:'', edit:'', editText:'', visit:'', visitLast:'', visitN:0, visitD:null, visitChg:[] } : null;
   const at = k => L.map(x=>(x.h[k]||{}).at||'').filter(Boolean).sort(), first = k => at(k)[0]||'', last = k => at(k).pop()||'';
   const pl = L.map(x=>x.h.pledge).filter(p=>p && p.at).sort((a,b)=>String(a.at).localeCompare(String(b.at)))[0] || null;
   const ed = L.map(x=>x.h.edit).filter(e=>e && e.at).sort((a,b)=>String(a.at).localeCompare(String(b.at))).pop() || null;
   const vs = L.map(x=>x.h.visit).filter(v=>v && v.at).sort((a,b)=>String(a.last||a.at).localeCompare(String(b.last||b.at))).pop() || null;   // 고객 사전답사 신청 (마지막에 낸 것 · 서버 gdocVisit)   // 고객이 신청서를 고쳐 보낸 마지막 (서버 gdApplyEdit · 2026-12-19 · 과업 gedit)
   return { tok: L.length ? String(L[0].r.id).slice(2) : (GD_TOKS[id]||''), apply:last('apply'), applyN:L.reduce((s,x)=>s+(+((x.h.apply||{}).n)||0), 0), applyAny:last('apply') || (ap ? String(ap.saved||'') : ''),
     guide:first('guide'), pledge:pl ? pl.at : '', pledgeName:pl ? String(pl.name||'') : '', edit:ed ? String(ed.at) : '', editText:ed ? String(ed.text||'') : '',
-    visit:vs ? String(vs.at) : '', visitLast:vs ? String(vs.last||vs.at) : '', visitN:vs ? (+vs.n||1) : 0, visitD:vs && vs.d ? vs.d : null };
+    visit:vs ? String(vs.at) : '', visitLast:vs ? String(vs.last||vs.at) : '', visitN:vs ? (+vs.n||1) : 0, visitD:vs && vs.d ? vs.d : null, visitChg:vs && Array.isArray(vs.chg) ? vs.chg.map(String) : [] };   // visitChg = 다시 낸 신청의 바뀐 줄 (서버 gdocVisit · api 83 · 과업 tour 메모 — 09-tasks.js tourReopen)
 }
 function gdWhen(s){ const x=new Date(s); return isNaN(x) ? '' : `${SY.dateDisp(SY.ymd(x))} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`; }
 function gdShort(s){ const x=new Date(s); return isNaN(x) ? '' : `${x.getMonth()+1}/${x.getDate()} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`; }
@@ -219,7 +219,14 @@ const TOUR_RULES = `■ 무엇
   ② 고객: 문서 허브 「사전답사」 이름을 눌러 복사한 고객 링크 · 단체관람 안내서의 「사전 답사 신청하기」 링크 · QR 코드로 사전답사 신청서를 냄
      → 예약의 사전답사 정보가 비어 있으면 그대로 채움 = 사전답사 체크 · 이 과업이 생김 (수정 기록에 「고객」)
      → 이미 사전답사 정보가 있으면(직원이 넣었거나 고객이 앞서 냄) 그대로 두고 예약 메모에 「[일시 고객 사전답사 신청] 사전답사 칸에는 반영 안 함」 + 낸 내용
+     → 고객이 앞서 낸 신청을 고쳐 다시 내면(2026-12-21): 사전답사 칸이 고객이 앞서 낸 그대로면 새 내용으로 바꾸고(직원이 고친 칸은 그대로) 예약 메모에 바뀐 점(「항목: 앞 → 뒤」)
   ③ 단체상담 내역 붙여넣기의 답사 요청 정보
+  · 고객 신청서의 입장 시각은 09:00 ~ 15:00 만 고를 수 있음 (앞서 낸 범위 밖 시각은 그대로 받음)
+
+■ 고객이 고쳐 다시 내면 과업이 다시 열림 (2026-12-21)
+  이미 끝낸(체크한) 과업은 완료가 풀려 영업 담당 나의 할일에 다시 뜸 · 아직 끝내지 않았으면 과업은 하나 그대로(겹쳐 생기지 않음)
+  어느 쪽이든 메모 = 사전답사 칸 + 「[고객 사전답사 수정 일시]」 바뀐 점 · 마감 = 다시 낸 날 (직접 바꾼 마감은 그대로) · 지운 과업은 되살리지 않음
+  앞과 똑같이 다시 내면 아무것도 바뀌지 않음
 
 ■ 같은 것을 다시 내도 과업은 하나 · 단계는 바뀌지 않음
   답사 정보를 지우면(답사 정보 창 「답사 없음」) 손대지 않은 과업은 빠짐

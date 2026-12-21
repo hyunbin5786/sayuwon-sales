@@ -2292,7 +2292,8 @@ function merged(){
 // 다른 화면(다른 탭 · 나의 할일 팝업 · 개인고객 화면)이 기록을 저장 · 삭제하면 그 순간 받아 다시 그림 (2026-11-23) — 서버에서 다시 받기(30초마다)를 기다리지 않음
 SY.live.onRev(()=>{ if(BOOK_GUEST) return; if(pending.length) flush(); else pull(); if(typeof loadMyQuoteReq==='function') loadMyQuoteReq(); });   // 다른 컴퓨터에서 바뀜 → 바로 다시 받음 (바뀐 줄만)
 let liveT=0;
-SY.live.on(m=>{ const id = m.t==='del' ? m.id : m.item.id; cache=merged(); clearTimeout(liveT);
+SY.live.on(m=>{ const gdOf = it => { if(!it || it.callType!=='단체문서') return ''; try{ const h=JSON.parse(it.history||'{}'); return h && h.kind==='groupDocs' ? String(h.gid||'') : ''; }catch(_){ return ''; } };
+  const id = m.t==='del' ? m.id : (gdOf(m.item) || m.item.id); cache=merged(); clearTimeout(liveT);   // 문서 줄(고객 신청서 · 사전답사 신청)이 바뀌면 그 예약이 바뀐 것처럼 — 열어 둔 예약의 과업을 새 문서 상태로 다시 계산 (2026-12-21)
   liveT=setTimeout(()=>{ if(!window.__tasksReady) return;
     try{
       // 그 예약을 이 화면에서도 열어 두었고 고치던 것이 없으면: 새 내용으로 다시 엶 (화면의 과업이 옛 상태로 남았다가 저장되어 되돌아가지 않게)
@@ -2739,6 +2740,20 @@ function tourWithDefaults(r, s){ const o=tourParse(s), c=contactsOf(r)[0]||{}, o
 const tourPeople = r => numOf(tourParse(r.tour).people);
 const tourNote = r => { const pay=tourPeople(r)-1; return `${String(r.org||'').trim()||'단체명'} 사전답사${pay>=1?`/${pay}명 현장 결제 필요`:''}`; };   // 답사 1명은 무료 → 2명 이상이면 (인원 − 1)명 현장 결제 필요 (2026-11-17)
 const tourMemo = r => String(r.tour||'').split(/\s*,\s*/).filter(Boolean).join('\n');
+// 고객이 사전답사 신청을 고쳐 다시 내면 과업 「사전답사 전산에 등록하기」를 새 내용으로 (2026-12-21 운영팀 「추후과업이 체크된 후에 고객님이 신청한 내용을 수정하면 예약 메모에 남기고 추후과업도 새로운 내용으로 다시」)
+//  t = 그 과업(고쳐 씀) · gd = gdStateOf · tour = 그 예약의 사전답사 칸 → 바꿨으면 true
+//  그 과업을 만든 뒤(또는 끝낸 뒤 · 지난번에 맞춘 뒤)에 고객이 다시 낸 것(문서 줄 visit.n 2 이상)만: 끝냈으면 완료를 풂 · 열려 있으면 그대로(과업 하나) · 메모 = 사전답사 칸 + 「고객 사전답사 수정 (일시)」 바뀐 점 · 마감 = 다시 낸 날(직접 바꾼 마감은 그대로)
+//  지운 과업은 되살리지 않음 · 서버(gdocVisit)가 고객이 앞서 낸 그대로인 사전답사 칸은 새 내용으로 바꿔 둠(직원이 고친 칸은 그대로 — 바뀐 점은 예약 메모와 이 메모에)
+function tourReopen(t, gd, tour){
+  if(!t || t.removed || !gd || !gd.visitLast || (+gd.visitN||0)<2) return false;
+  const base=[t.visitAt, t.at, t.doneAt].map(x=>String(x||'')).sort().pop();
+  if(gd.visitLast<=base) return false;
+  const when=typeof gdWhen==='function' ? gdWhen(gd.visitLast) : gd.visitLast.slice(0,16).replace('T',' ');
+  const memo=[String(tour||'').split(/\s*,\s*/).filter(Boolean).join('\n'), (gd.visitChg||[]).length ? `[고객 사전답사 수정 ${when}]\n`+gd.visitChg.join('\n') : ''].filter(Boolean).join('\n\n');
+  t.memo=memo; t.memoTour=memo; delete t.noteEdit;
+  if(t.done){ t.done=false; t.doneAt=''; delete t.manualDone; delete t.doneBy; delete t.autoDone; }
+  t.visitAt=gd.visitLast; if(!t.dueSet) t.due=ymd(new Date(gd.visitLast));
+  return true; }
 const AUTO_TASKS = { gasend:'단체예약 신청서 보내기', gdsend:'단체예약 안내서 · 서약서 보내기', gvsend:'사전답사 신청서 보내기', gcall:'전화 상담 진행', gedit:'예약 신청서 변경 내용 검토하기', gerp:'전산예약하기', erpcheck:'전산 내역 대조 (총 금액 · 할인)', tour:'사전답사 전산에 등록하기', onsitecall:'현장 결제 인원 확인 연락', wkcheck:'다음주 예약 점검', mabang:'몽몽마방 관련 과업', coupon:'음료쿠폰 관련 과업', progstaff:'프로그램 · 굿즈 담당 입력', staffbrief:'담당자에게 일정 전달', goodsprep:'굿즈 준비', erp:'전산 예약', erpfix:'전산 예약 수정', quote:'견적서 발급', stmt:'거래명세서 발급', tax:'세금계산서 발행', linksend:'결제링크 전송', paycheck:'입금 확인', clergy:'대구대교구 정보 기입',
   pplchk:PPL_TITLE, erpkeep:'전산 예약을 예약 내용대로 수정', prep:'단체 준비', memocheck:'예약 메모 확인', remind:'예약 취소 · 다시 연락할 날' };   // remind = 예약취소 사유 「일정 변경」의 리마인드 날짜에 영업 담당에게 (2026-12-11 · 아래 REMIND_RULES)   // memocheck = 영업 담당이 아닌 사람이 예약 메모를 고치거나 메모를 남기면 영업 담당에게 (2026-11-24)   // prep = 담당자마다 생기는 「단체 준비 : 동행 도슨트」 (실제 id 는 prep:이름 · 추후과업 메시지 관리의 「단체 준비」 하나로 이름 · 끄기 · 조건 · 마감 · 세부 과업을 정함, 2026-11-24)   // 2026-11-23: 조건이 아니라 「일이 생겼을 때」 만들어지는 자동 과업 두 개도 추후과업 메시지 관리 목록에 (이름 · 마감 · 세부 과업 · 문구 · 끄기)
 // ===== 과업이 끝났는지 (2026-11-23 정리) =====
@@ -3222,6 +3237,7 @@ function syncAutoTasks(){
   if(consult){ const keep=want.filter(id=>id==='tour' || id==='clergy' || id==='memocheck' || id==='remind' || id==='gasend' || id==='gdsend' || id==='gvsend' || id==='gedit'); want.length=0; want.push(...keep); }   // 예약상담이면 자동 과업은 사전답사 전산 예약 · 예약 메모 확인(2026-11-26)만 (손대지 않은 것은 아래에서 빠짐)
   mbMigrate();   // 예전 몽몽마방 과업(mbcall · mbmenu) → 몽몽마방 관련 과업 (새로 만들기 전에)
   want.forEach(id=>{ if(!tasks.some(t=>t.id===id)) tasks.push({id, title:AUTO_TASKS[id], done:false, memo: id==='tour' ? tourMemo(rec) : id==='remind' ? remindMemo(rec) : '', ...(id==='remind' ? {memoAuto:1} : {}), ...(id==='tour' ? {memoTour:tourMemo(rec)} : {}), at:new Date().toISOString(), due:autoDue(id, rec), ...(id==='wkcheck' && editingId && rec.date && wkDone(rec.owner||savedOwner()||'', prevWeekThu(rec.date))[editingId] ? {done:true, doneAt:wkDone(rec.owner||savedOwner()||'', prevWeekThu(rec.date))[editingId]} : {})}); });   // 사전 답사 과업 메모 = 답사 정보
+  { const gd=typeof gdStateOf==='function' ? gdStateOf(editingId) : null; tourReopen(tasks.find(t=>t.id==='tour'), gd, rec.tour); }   // 고객이 사전답사 신청을 고쳐 다시 냄 → 과업 다시 열기 (2026-12-21 · 위 tourReopen)
   // 예약 신청서 변경 내용 검토하기 (2026-12-19 운영팀): 메모 = 고객이 고친 바뀐 점(예약 메모에 들어간 그대로) · 끝낸 뒤 또 고쳐 내면 다시 열리고 메모를 새 것으로 · 열려 있으면 아래에 더함
   { const g0=tasks.find(t=>t.id==='gedit'), gd=typeof gdStateOf==='function' ? gdStateOf(editingId) : null;
     if(g0 && g0.removed && gd && gd.edit && String(g0.editAt||'')<gd.edit){ delete g0.removed; g0.done=true; }   // 지운 뒤에 또 고쳐 내면 되살림 (아래에서 다시 열림)
@@ -5149,7 +5165,7 @@ function remindOf(r){ const d=remindDate(r); if(!d || (typeof tcfgOf==='function
 function tasksOf(r){
   if(editingId!==r.id && quietStage(stageOfRec(r)) && recMemoNew(r) && taskRecActive(r)){ const sim=simTasks(r), keep = stageOfRec(r)==='예약취소' ? (t=>t.id==='memocheck') : (t=>consultTask(t) && t.id!=='remind');   // 예약취소는 예약 메모 확인만 (+ 취소 리마인드)
     if(sim) return [...sim.filter(t=>!t.removed && keep(t)).map(t=>({...t, due:taskDue(t)})), ...remindOf(r)]; }
-  if(stageOfRec(r)==='예약상담' && editingId!==r.id){ const x=xOf(r), all=parseHist(r).tasks, st=all.find(t=>t.id==='tour'), own=all.filter(t=>t.custom).map(t=>({...t, due:taskDue(t)})); return [...(x.tour ? [st ? {...st, due:taskDue(st)} : {id:'tour', title:AUTO_TASKS.tour, done:false, due:ymd(new Date(r.saved||Date.now())), at:r.saved}] : []), ...own]; }   // 예약상담: 사전답사 전산 예약 + 직접 추가한 과업
+  if(stageOfRec(r)==='예약상담' && editingId!==r.id){ const x=xOf(r), all=parseHist(r).tasks, st0=all.find(t=>t.id==='tour'), st=st0 && JSON.parse(JSON.stringify(st0)), own=all.filter(t=>t.custom).map(t=>({...t, due:taskDue(t)})); if(st && typeof gdStateOf==='function') tourReopen(st, gdStateOf(r.id), x.tour); return [...(x.tour ? [st ? {...st, due:taskDue(st)} : {id:'tour', title:AUTO_TASKS.tour, done:false, due:ymd(new Date(r.saved||Date.now())), at:r.saved}] : []), ...own]; }   // 예약상담: 사전답사 전산 예약 + 직접 추가한 과업
   if(editingId===r.id && quietStage(effStage(rec))) return tasks.filter(consultTask).filter(remindShown).map(t=>({...t, due:taskDue(t)}));
   if(editingId===r.id) return tasks.map(t=>({...t, due:taskDue(t)}));   // 지금 열어 둔 예약은 화면의 과업
   if(stageOfRec(r)==='예약취소') return remindOf(r);   // 예약취소: 추후 과업 없음 (취소 리마인드만 · 2026-12-11)
@@ -6891,14 +6907,14 @@ function gdIndex(){
 function gdStateOf(id){
   if(!id) return null;
   const I=gdIndex(), L=(I.docs.get(id)||[]).slice().sort((a,b)=>String(a.r.saved||'').localeCompare(String(b.r.saved||'')) || String(a.r.id).localeCompare(String(b.r.id))), ap=I.apps.get(id);
-  if(!L.length && !ap) return GD_TOKS[id] ? { tok:GD_TOKS[id], apply:'', applyN:0, applyAny:'', guide:'', pledge:'', pledgeName:'', edit:'', editText:'', visit:'', visitLast:'', visitN:0, visitD:null } : null;
+  if(!L.length && !ap) return GD_TOKS[id] ? { tok:GD_TOKS[id], apply:'', applyN:0, applyAny:'', guide:'', pledge:'', pledgeName:'', edit:'', editText:'', visit:'', visitLast:'', visitN:0, visitD:null, visitChg:[] } : null;
   const at = k => L.map(x=>(x.h[k]||{}).at||'').filter(Boolean).sort(), first = k => at(k)[0]||'', last = k => at(k).pop()||'';
   const pl = L.map(x=>x.h.pledge).filter(p=>p && p.at).sort((a,b)=>String(a.at).localeCompare(String(b.at)))[0] || null;
   const ed = L.map(x=>x.h.edit).filter(e=>e && e.at).sort((a,b)=>String(a.at).localeCompare(String(b.at))).pop() || null;
   const vs = L.map(x=>x.h.visit).filter(v=>v && v.at).sort((a,b)=>String(a.last||a.at).localeCompare(String(b.last||b.at))).pop() || null;   // 고객 사전답사 신청 (마지막에 낸 것 · 서버 gdocVisit)   // 고객이 신청서를 고쳐 보낸 마지막 (서버 gdApplyEdit · 2026-12-19 · 과업 gedit)
   return { tok: L.length ? String(L[0].r.id).slice(2) : (GD_TOKS[id]||''), apply:last('apply'), applyN:L.reduce((s,x)=>s+(+((x.h.apply||{}).n)||0), 0), applyAny:last('apply') || (ap ? String(ap.saved||'') : ''),
     guide:first('guide'), pledge:pl ? pl.at : '', pledgeName:pl ? String(pl.name||'') : '', edit:ed ? String(ed.at) : '', editText:ed ? String(ed.text||'') : '',
-    visit:vs ? String(vs.at) : '', visitLast:vs ? String(vs.last||vs.at) : '', visitN:vs ? (+vs.n||1) : 0, visitD:vs && vs.d ? vs.d : null };
+    visit:vs ? String(vs.at) : '', visitLast:vs ? String(vs.last||vs.at) : '', visitN:vs ? (+vs.n||1) : 0, visitD:vs && vs.d ? vs.d : null, visitChg:vs && Array.isArray(vs.chg) ? vs.chg.map(String) : [] };   // visitChg = 다시 낸 신청의 바뀐 줄 (서버 gdocVisit · api 83 · 과업 tour 메모 — 09-tasks.js tourReopen)
 }
 function gdWhen(s){ const x=new Date(s); return isNaN(x) ? '' : `${SY.dateDisp(SY.ymd(x))} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`; }
 function gdShort(s){ const x=new Date(s); return isNaN(x) ? '' : `${x.getMonth()+1}/${x.getDate()} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`; }
@@ -7089,7 +7105,14 @@ const TOUR_RULES = `■ 무엇
   ② 고객: 문서 허브 「사전답사」 이름을 눌러 복사한 고객 링크 · 단체관람 안내서의 「사전 답사 신청하기」 링크 · QR 코드로 사전답사 신청서를 냄
      → 예약의 사전답사 정보가 비어 있으면 그대로 채움 = 사전답사 체크 · 이 과업이 생김 (수정 기록에 「고객」)
      → 이미 사전답사 정보가 있으면(직원이 넣었거나 고객이 앞서 냄) 그대로 두고 예약 메모에 「[일시 고객 사전답사 신청] 사전답사 칸에는 반영 안 함」 + 낸 내용
+     → 고객이 앞서 낸 신청을 고쳐 다시 내면(2026-12-21): 사전답사 칸이 고객이 앞서 낸 그대로면 새 내용으로 바꾸고(직원이 고친 칸은 그대로) 예약 메모에 바뀐 점(「항목: 앞 → 뒤」)
   ③ 단체상담 내역 붙여넣기의 답사 요청 정보
+  · 고객 신청서의 입장 시각은 09:00 ~ 15:00 만 고를 수 있음 (앞서 낸 범위 밖 시각은 그대로 받음)
+
+■ 고객이 고쳐 다시 내면 과업이 다시 열림 (2026-12-21)
+  이미 끝낸(체크한) 과업은 완료가 풀려 영업 담당 나의 할일에 다시 뜸 · 아직 끝내지 않았으면 과업은 하나 그대로(겹쳐 생기지 않음)
+  어느 쪽이든 메모 = 사전답사 칸 + 「[고객 사전답사 수정 일시]」 바뀐 점 · 마감 = 다시 낸 날 (직접 바꾼 마감은 그대로) · 지운 과업은 되살리지 않음
+  앞과 똑같이 다시 내면 아무것도 바뀌지 않음
 
 ■ 같은 것을 다시 내도 과업은 하나 · 단계는 바뀌지 않음
   답사 정보를 지우면(답사 정보 창 「답사 없음」) 손대지 않은 과업은 빠짐

@@ -67,7 +67,11 @@
     return `<div class="cp-time cp-range"><span>시간</span>${hSel('', a, '하루 종일', false, '시작')}${mSel('', a, false, '시작')}<i>~</i>${hSel('2', b, '없음', !a, '끝')}${mSel('2', b, !a, '끝')}</div>`; };
   const readOne = (box, k) => { const h=box.querySelector(`[data-cph${k}]`).value; return h==='' ? '' : `${pad(+h)}:${pad(+box.querySelector(`[data-cpm${k}]`).value)}`; };
   // SY.timeSel 칸(span.sy-timesel): 「시」를 고르면 「분」이 켜짐 (위 SY.timeSel)
-  document.addEventListener('change', e=>{ const t=e.target, b=t.matches && t.matches('.sy-timesel [data-cph]') && t.closest('.sy-timesel'); if(b) b.querySelector('[data-cpm]').disabled = t.value===''; });
+  document.addEventListener('change', e=>{ const t=e.target, b=t.matches && t.matches('.sy-timesel [data-cph]') && t.closest('.sy-timesel'); if(!b) return; const M=b.querySelector('[data-cpm]'); M.disabled = t.value==='';
+    if(t.value==='' || !(b.dataset.tmin || b.dataset.tmax)) return;   // 범위(min · max)가 있으면 그 시에 고를 수 있는 분만 (이미 들어 있던 범위 밖 시각은 그 시를 다시 고르면 그대로)
+    const p=n=>String(n).padStart(2,'0'), hh=p(+t.value), lo=b.dataset.tmin||'', hi=b.dataset.tmax||'', keep=b.dataset.tkeep||'', cur=+M.value||0;
+    const ok=x=>{ const v=hh+':'+p(x); return v===keep || ((!lo || v>=lo) && (!hi || v<=hi)); }, ms=[0,10,20,30,40,50, ...(keep && keep.slice(0,2)===hh ? [+keep.slice(3)] : [])].filter((x,i,a)=>a.indexOf(x)===i).sort((a,b)=>a-b).filter(ok);
+    M.innerHTML=ms.map(x=>`<option value="${x}">${p(x)}분</option>`).join(''); M.value=String(ms.includes(cur) ? cur : ms[0]); });
   const readTime = (box, range) => { const a=readOne(box, ''); if(!range || !a) return a; const b=readOne(box, '2'); return b && b>a ? `${a}~${b}` : a; };   // 끝이 시작보다 앞이면 끝은 뺌
   const gridHTML = () => { const {ym, sel}=P, today=ymdOf(new Date()), [y,mo]=ym.split('-').map(Number), first=new Date(y, mo-1, 1), start=new Date(y, mo-1, 1-first.getDay());
     let h=`<div class="cp-head"><button type="button" data-cpmv="-1" aria-label="이전 달">‹</button><b>${y}년 ${mo}월</b><button type="button" data-cpmv="1" aria-label="다음 달">›</button></div><div class="cp-grid">`

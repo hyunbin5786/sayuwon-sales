@@ -55,7 +55,7 @@ function remindOf(r){ const d=remindDate(r); if(!d || (typeof tcfgOf==='function
 function tasksOf(r){
   if(editingId!==r.id && quietStage(stageOfRec(r)) && recMemoNew(r) && taskRecActive(r)){ const sim=simTasks(r), keep = stageOfRec(r)==='예약취소' ? (t=>t.id==='memocheck') : (t=>consultTask(t) && t.id!=='remind');   // 예약취소는 예약 메모 확인만 (+ 취소 리마인드)
     if(sim) return [...sim.filter(t=>!t.removed && keep(t)).map(t=>({...t, due:taskDue(t)})), ...remindOf(r)]; }
-  if(stageOfRec(r)==='예약상담' && editingId!==r.id){ const x=xOf(r), all=parseHist(r).tasks, st=all.find(t=>t.id==='tour'), own=all.filter(t=>t.custom).map(t=>({...t, due:taskDue(t)})); return [...(x.tour ? [st ? {...st, due:taskDue(st)} : {id:'tour', title:AUTO_TASKS.tour, done:false, due:ymd(new Date(r.saved||Date.now())), at:r.saved}] : []), ...own]; }   // 예약상담: 사전답사 전산 예약 + 직접 추가한 과업
+  if(stageOfRec(r)==='예약상담' && editingId!==r.id){ const x=xOf(r), all=parseHist(r).tasks, st0=all.find(t=>t.id==='tour'), st=st0 && JSON.parse(JSON.stringify(st0)), own=all.filter(t=>t.custom).map(t=>({...t, due:taskDue(t)})); if(st && typeof gdStateOf==='function') tourReopen(st, gdStateOf(r.id), x.tour); return [...(x.tour ? [st ? {...st, due:taskDue(st)} : {id:'tour', title:AUTO_TASKS.tour, done:false, due:ymd(new Date(r.saved||Date.now())), at:r.saved}] : []), ...own]; }   // 예약상담: 사전답사 전산 예약 + 직접 추가한 과업
   if(editingId===r.id && quietStage(effStage(rec))) return tasks.filter(consultTask).filter(remindShown).map(t=>({...t, due:taskDue(t)}));
   if(editingId===r.id) return tasks.map(t=>({...t, due:taskDue(t)}));   // 지금 열어 둔 예약은 화면의 과업
   if(stageOfRec(r)==='예약취소') return remindOf(r);   // 예약취소: 추후 과업 없음 (취소 리마인드만 · 2026-12-11)
