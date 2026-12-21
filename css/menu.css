@@ -569,6 +569,7 @@ header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 �
   .sy-setwin > .sy-settop:empty{display:none}
   .sy-setwin > .sy-settop{flex-wrap:wrap}
   .sy-setwin > .sy-settop > button{flex:1 1 0;white-space:nowrap}
+  .sy-setwin > .sy-settop > .ic-btn{flex:0 0 auto}   /* 아이콘 단추(휴지통 등)는 늘이지 않고 정사각형 그대로 · 2026-12-22 */
   .sy-setwin > .sy-settop > :not(button){flex:1 1 100%}
   .sy-setwin > .sy-settop > :not(button):empty{display:none}
   .sy-setgrid{flex-direction:column;overflow:auto}

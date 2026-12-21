@@ -373,7 +373,7 @@ html.sy-nomy .dtoday .dtd-adm{display:block}
 @media (max-width:700px){ #cmTitle{flex-wrap:wrap} #cmTitle .cm-hb{order:3;flex:1 1 100%;flex-wrap:nowrap;margin-right:-36px} #cmTitle .cm-hb .btn-sm{flex:1 1 0;min-width:0;padding-left:4px;padding-right:4px;white-space:nowrap}
   .cml-tb thead{display:none} .cml-tb,.cml-tb tbody,.cml-tb tr{display:block} .cml-tb tr{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;padding:9px 10px;border-bottom:1px solid var(--gray-92)} .cml-tb tbody tr:last-child{border-bottom:0}
   .cml-tb td{display:contents;white-space:normal} .cml-tb td::before{content:attr(data-l);color:var(--muted);font-size:var(--fs-12)} .cml-tb td.cml-what::before,.cml-tb td.cml-act::before{content:none}
-  .cml-tb td.cml-what b,.cml-tb td.cml-act > *{grid-column:1 / -1} .cml-tb td.cml-act > *{justify-self:stretch;margin-top:6px} .cml-tb td.cml-act .cml-done{justify-self:start} }
+  .cml-tb td.cml-what b,.cml-tb td.cml-act > *{grid-column:1 / -1} .cml-tb td.cml-act > *{justify-self:stretch;margin-top:6px} .cml-tb td.cml-act .cml-done,.cml-tb td > .cm-tag{justify-self:start} }
 /* 캘린더 그날 단체명 = 버튼 (2026-11-24): 마우스를 올리면 진하게 · 밑줄 · 누르면 그 단체예약 */
 .cal-day li.cv-i .cv-l{color:var(--ink)}
 .cal-day li.cv-i a.cv-org{color:var(--pine);font-weight:600;text-decoration:none;cursor:pointer;border-radius:var(--r-3);padding:0 1px}
