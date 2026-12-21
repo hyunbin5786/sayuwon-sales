@@ -109,4 +109,24 @@ p.gd-lead{font-weight:700;text-align:center;margin:0 0 26px}
   .gd-doc{border:0;box-shadow:none;padding:0;border-radius:0}
   .gd-box,.gd-tbl thead th,.gd-info th,.gd-visit,.gd-qr,.gd-sigslot img{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .gd-link a{color:var(--ink)}
+  /* 쪽 줄이기 (2026-12-21 운영팀 「서약서가 2장으로 · 3장에 귀중 · 꼬리말만」): 글자 크기는 그대로 · 빈 칸 · 줄 간격만 줄임 → 서약서 A4 2장 */
+  .gd-body{line-height:1.55}
+  .gd-dh{margin-bottom:14px;padding-bottom:10px}
+  .gd-dh h1{margin:2px 0 0}
+  p.gd-lead,.gd-box.gd-lead{margin-bottom:16px}
+  .gd-box{padding:9px 14px;margin:8px 0}
+  .gd-sec{margin-bottom:18px}
+  .gd-sec h2{margin-bottom:8px;padding-bottom:4px}
+  .gd-sec h3{margin:12px 0 4px}
+  .gd-sec p,.gd-sec ul,.gd-sec ol{margin-bottom:6px}
+  .gd-sec li{margin:2px 0}
+  .gd-tbl th,.gd-tbl td{padding:5px 10px}
+  .gd-info th,.gd-info td{padding:6px 12px}
+  .gd-signer,.gd-sigslot{min-height:52px}
+  .gd-sigslot img{max-height:52px}
+  .gd-to{margin-top:12px}
+  .gd-ft{margin-top:14px;padding-top:8px}
+  /* 서약 글 · 서명 표 · 귀중 · 꼬리말 = 한 덩어리 (쪽에서 갈라지지 않게) */
+  .gd-oath,.gd-signt{break-after:avoid;break-inside:avoid}
+  .gd-signt,.gd-to,.gd-ft{break-before:avoid;break-inside:avoid}
 }
