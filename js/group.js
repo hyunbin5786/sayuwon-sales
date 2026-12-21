@@ -7121,8 +7121,11 @@ const TOUR_RULES = `■ 무엇
   고객에게 보낼 멘트(이 예약 전용 사전답사 신청 링크) · 「멘트 복사」 — 멘트 틀은 이 창의 「복사 멘트」에서 고침 · 예약상담에서도 생김
   마감 = 체크한 날 · 체크를 풀면 (손대지 않은) 과업은 빠짐 · 고객이 사전답사 신청서를 내면 저절로 완료`;
 // ===== 첫 화면(어느 단체인가요?) 「단체예약 신청서 링크」 (2026-12-19 밤 운영팀 「이 화면에 · 누르면 추후과업에 있는 메모가 링크와 함께 복사」) =====
-//  예약이 아직 없으므로 일반 신청서 주소(apply.html · 열쇠 없이 — 고객이 내면 새 예약이 가예약으로 생김)를 넣은 「단체예약 신청서 보내기」 멘트 (메시지 관리에서 고친 틀 포함)
+//  누를 때마다 새 열쇠가 든 링크(/a/열쇠)를 넣은 「단체예약 신청서 보내기」 멘트 (메시지 관리에서 고친 틀 포함) — 2026-12-21 운영팀 「처음부터 열쇠가 들어간 링크가 생성되도록 · 처음에 보낼 때 무조건 다시 수정을 할 수 있도록」
+//   서버 gdocBlank(api 84)가 예약 없이 열쇠만 만듦 → 고객이 처음 내면 새 예약(가예약)에 묶이고 같은 링크로 다시 열면 지난 내용 · 고쳐 보냄 · 서버가 아직 api 84 가 아니면 예전처럼 열쇠 없는 /a
 { const b=document.getElementById('startApplyMsg');
-  if(b) b.onclick=async ()=>{ const url=gdApplyUrl();
+  if(b) b.onclick=async ()=>{ if(b.disabled) return; b.disabled=true; let url='';
+    try{ const r=await SY.call({action:'gdocBlank'}); if(r && r.ok && /^[a-z0-9]{8}$/.test(String(r.t||''))) url=gdUrl('apply', r.t); }catch(_){}
+    b.disabled=false; if(!url) url=gdApplyUrl();
     const txt=String(taskAuto({id:'gasend'})||'').split(GD_NOLINK).join(url).split('(링크를 만드는 중입니다)').join(url);
     if(await SY.copy(txt)) toast('단체예약 신청서 멘트를 링크와 함께 복사했습니다.'); else toast('복사하지 못했습니다. 다시 눌러 주세요.'); }; }
