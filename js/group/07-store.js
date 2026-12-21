@@ -94,7 +94,8 @@ function merged(){
 // 다른 화면(다른 탭 · 나의 할일 팝업 · 개인고객 화면)이 기록을 저장 · 삭제하면 그 순간 받아 다시 그림 (2026-11-23) — 서버에서 다시 받기(30초마다)를 기다리지 않음
 SY.live.onRev(()=>{ if(BOOK_GUEST) return; if(pending.length) flush(); else pull(); if(typeof loadMyQuoteReq==='function') loadMyQuoteReq(); });   // 다른 컴퓨터에서 바뀜 → 바로 다시 받음 (바뀐 줄만)
 let liveT=0;
-SY.live.on(m=>{ const id = m.t==='del' ? m.id : m.item.id; cache=merged(); clearTimeout(liveT);
+SY.live.on(m=>{ const gdOf = it => { if(!it || it.callType!=='단체문서') return ''; try{ const h=JSON.parse(it.history||'{}'); return h && h.kind==='groupDocs' ? String(h.gid||'') : ''; }catch(_){ return ''; } };
+  const id = m.t==='del' ? m.id : (gdOf(m.item) || m.item.id); cache=merged(); clearTimeout(liveT);   // 문서 줄(고객 신청서 · 사전답사 신청)이 바뀌면 그 예약이 바뀐 것처럼 — 열어 둔 예약의 과업을 새 문서 상태로 다시 계산 (2026-12-21)
   liveT=setTimeout(()=>{ if(!window.__tasksReady) return;
     try{
       // 그 예약을 이 화면에서도 열어 두었고 고치던 것이 없으면: 새 내용으로 다시 엶 (화면의 과업이 옛 상태로 남았다가 저장되어 되돌아가지 않게)
