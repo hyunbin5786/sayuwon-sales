@@ -373,7 +373,7 @@ html.sy-nomy .dtoday .dtd-adm{display:block}
 @media (max-width:700px){ #cmTitle{flex-wrap:wrap} #cmTitle .cm-hb{order:3;flex:1 1 100%;flex-wrap:nowrap;margin-right:-36px} #cmTitle .cm-hb .btn-sm{flex:1 1 0;min-width:0;padding-left:4px;padding-right:4px;white-space:nowrap}
   .cml-tb thead{display:none} .cml-tb,.cml-tb tbody,.cml-tb tr{display:block} .cml-tb tr{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;padding:9px 10px;border-bottom:1px solid var(--gray-92)} .cml-tb tbody tr:last-child{border-bottom:0}
   .cml-tb td{display:contents;white-space:normal} .cml-tb td::before{content:attr(data-l);color:var(--muted);font-size:var(--fs-12)} .cml-tb td.cml-what::before,.cml-tb td.cml-act::before{content:none}
-  .cml-tb td.cml-what b,.cml-tb td.cml-act > *{grid-column:1 / -1} .cml-tb td.cml-act > *{justify-self:stretch;margin-top:6px} .cml-tb td.cml-act .cml-done{justify-self:start} }
+  .cml-tb td.cml-what b,.cml-tb td.cml-act > *{grid-column:1 / -1} .cml-tb td.cml-act > *{justify-self:stretch;margin-top:6px} .cml-tb td.cml-act .cml-done,.cml-tb td > .cm-tag{justify-self:start} }
 /* 캘린더 그날 단체명 = 버튼 (2026-11-24): 마우스를 올리면 진하게 · 밑줄 · 누르면 그 단체예약 */
 .cal-day li.cv-i .cv-l{color:var(--ink)}
 .cal-day li.cv-i a.cv-org{color:var(--pine);font-weight:600;text-decoration:none;cursor:pointer;border-radius:var(--r-3);padding:0 1px}
@@ -603,7 +603,9 @@ main:has(> #memberView:not([hidden])){max-width:1760px}
 .pw-set{--set-w:1480px;--set-h:860px}   /* 2026-12-19 넓힘 — 그 사람 과업 칸이 나의 할일처럼 한 줄에 */
 .pw-set .sy-setnav > [data-setgo]{display:flex;align-items:center;gap:6px}
 .pw-nbs{margin-left:auto;display:inline-flex;gap:3px}
-.pw-nb{min-width:22px;text-align:center;font-size:var(--fs-11-5);font-weight:700;color:var(--muted);background:var(--card-2);border-radius:var(--r-pill);padding:0 6px}
+.pw-nb{min-width:22px;text-align:center;font-size:var(--fs-11-5);font-weight:700;color:var(--muted);background:var(--card-2);border-radius:var(--r-pill);padding:0 6px;white-space:nowrap}
+.pw-leg{display:flex;align-items:center;flex-wrap:wrap;gap:6px}   /* 숫자 뜻 범례 — 창 제목 줄(× 왼쪽) · 휴대폰은 창 맨 아래 줄 (2026-12-22) */
+.pw-leg .pw-nb{font-weight:600}
 .pw-set .pw-nb.late{color:var(--white);background:var(--red)}
 .pw-set .pw-nb.today{color:var(--yellow-31);background:var(--yellow-82)}   /* 오늘 마감 = 노랑 (2026-12-19) */
 .pw-tbl tbody tr.pw-row{cursor:pointer}   /* 표의 줄을 누르면 그 사람의 할일 (2026-12-19) */
@@ -656,4 +658,6 @@ main:has(> #memberView:not([hidden])){max-width:1760px}
   .pw-set .pw-navtop .sy-sel{width:auto;max-width:150px}
   .pw-set .sy-setnav > [data-setgo]{flex:none;width:auto;min-height:36px;padding:4px 10px;gap:6px;white-space:nowrap}
   .pw-set .pw-person .sy-setgrid{overflow:hidden}
-  .pw-set .pw-person .pw-fwrap{flex:1;min-height:0} }
+  .pw-set .pw-person .pw-fwrap{flex:1;min-height:0}
+  .pw-set .sy-setwin{grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"ttl" "top" "main"}   /* 숫자 뜻 범례는 제목 바로 아래 (2026-12-22) */
+  .pw-set .sy-setwin > .sy-settop{padding:0 16px 8px;border-top:0} }

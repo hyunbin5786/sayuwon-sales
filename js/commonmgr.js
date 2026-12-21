@@ -257,7 +257,7 @@ function cmOpen(mode){ cmMode = mode==='req' ? 'req' : 'common';
   cmDraft={rules:cmData().rules.map(r=>({...r})), stock:{next:st.next||'', cycle:String(st.cycle||14)}, agency:{cycle:String(ag.cycle||6)}, del:new Set()};
   cmDraft.was=cmSnap();
   // 2026-12-03 공통 설정 창(SY.settings · 헌법 열둘): 사이드바 = 기본 알림 · 추가한 업무 · 지운 · 배정한 업무 · 「저장」 = × 왼쪽 · 창 상자에 cm-panel 도 붙여 이 화면의 칸 모양(날짜 칸 등)을 그대로 씀
-  const S=SY.settings({id:'cmModal', title: cmMode==='req' ? '고객 요청 사안 관리' : '공통 업무 알림 관리', alerts:['운영'], top:'<span class="err" id="cmErr"></span><button type="button" class="btn-sm primary" id="cmOk">저장</button>', active:'all', onClose:()=>{ cmDraft=null; }});
+  const S=SY.settings({id:'cmModal', title: cmMode==='req' ? '고객 요청 사안 관리' : '공통 업무 알림 관리', alerts:['운영'], top:'<span class="err" id="cmErr"></span>'+cmTrashBtn()+'<button type="button" class="btn-sm primary" id="cmOk">저장</button>', active:'all', onClose:()=>{ cmDraft=null; }});
   S.win.classList.add('cm-panel'); cmPaint(); S.open('all');
 }
 const cmSnap = () => cmDraft ? JSON.stringify([cmDraft.rules, cmDraft.stock, cmDraft.agency, [...cmDraft.del]]) : '';
@@ -288,25 +288,25 @@ function cmCustSet(r){
 }
 function cmPaint(){
   const m=document.getElementById('cmModal'); if(!m || !cmDraft) return;
-  const live=cmDraft.rules.filter(r=>!r.removed), gone=cmDraft.rules.filter(r=>r.sys && r.removed);
+  const live=cmDraft.rules.filter(r=>!r.removed);
   const row = r => { const dz=cmDraft.del.has(r.id);
     return `<div class="cm-row${r.on===false?' off':''}${dz?' dz':''}" data-row="${cmEsc(r.id)}">`
       + `<label class="cm-on" title="끄면 공통 업무에 나오지 않음 (설정은 그대로)"><input type="checkbox" data-cf="on" data-rid="${cmEsc(r.id)}"${r.on!==false?' checked':''}><span>${r.on!==false?'켜짐':'꺼짐'}</span></label>`
       + `<div class="cm-main"><div class="cm-l1"><input data-cf="title" data-rid="${cmEsc(r.id)}" value="${cmEsc(r.title)}" placeholder="이름 (예: 소방 점검)" data-ime="ko" class="cm-title">`
       + (r.noText ? '' : `<input data-cf="text" data-rid="${cmEsc(r.id)}" value="${cmEsc(r.text)}" placeholder="할 일 (예: 소화기 압력 확인)" data-ime="ko" class="cm-text">`) + `</div>`
       + `<div class="cm-l2">${r.sys ? `<span class="cm-tag">기본</span>${SY_AUTO.tag(r.id)}<span class="cm-when">${cmEsc(r.when)}</span>${cmSysSet(r)}${cmOwnSel(r)}` : `<span class="cm-tag new">추가</span>${SY_AUTO.tag('cmcustom')}${cmCustSet(r)}<label>누르면 갈 화면 <input data-cf="href" data-rid="${cmEsc(r.id)}" value="${cmEsc(r.href)}" placeholder="(없어도 됨) 예: stock.html" class="cm-href"></label>${cmOwnSel(r)}`}</div></div>`
-      + (dz ? `<button type="button" class="btn-sm" data-cmundo="${cmEsc(r.id)}">되돌리기</button>` : `<button type="button" class="cm-x" data-cmdel="${cmEsc(r.id)}" title="${r.sys?'지우기 (목록 맨 아래에서 되살릴 수 있음)':'지우기'}">×</button>`)
+      + (dz ? `<button type="button" class="btn-sm" data-cmundo="${cmEsc(r.id)}">되돌리기</button>` : `<button type="button" class="cm-x" data-cmdel="${cmEsc(r.id)}" title="지우기 (휴지통에서 되살릴 수 있음)">×</button>`)
       + `</div>`; };
   // 2026-12-18 운영팀 「고객 요청 사안으로 옮겨진 알림은 없애 · 기본 알림과 추가한 업무를 나누지 말고 한꺼번에 · 지운 · 배정한 업무 칸은 지워」:
   //  항목 하나에 기본 알림 · 직접 추가한 업무를 함께(＋ 새 공통 업무는 맨 위 · 새로 더한 것은 맨 아래) · 고객 요청 사안 칸으로 옮긴 알림(js/portal/02-dash-tasks.js PW_REQ_CM — 견적 요청 · 분실물 신고 · 예약 취소 요청)은 이 창에 안 보임(설정 값은 그대로)
   //  지운 기본 알림은 따로 된 칸 없이 목록 맨 아래에 흐리게 · 「되살리기」(지운 것을 되돌릴 길은 남김) · 없앤 · 배정한 공통 업무 목록 창(cmlOpen)은 단추를 없앰 — 배정 되돌리기는 고객 요청 사안 · 공통 업무 줄의 담당 고르기에서
   const REQ = typeof PW_REQ_CM!=='undefined' ? PW_REQ_CM : [], R = cmMode==='req', shown = r => R ? REQ.includes(r.id) : !REQ.includes(r.id);   // 고객 요청 사안 관리(cmMode 'req')면 그 알림만
-  const lg=cmLastLog(), list=live.filter(shown), gn=gone.filter(shown);
+  const lg=cmLastLog(), list=live.filter(shown);
   SY.settings({id:'cmModal', sections:[
     {key:'all', label: R ? '고객 요청 사안 알림' : '공통 업무 알림', html:`${R ? '' : '<div class="sy-setrow"><button type="button" class="btn-sm primary" id="cmAdd">＋ 새 공통 업무</button></div>'}<div class="cm-list">${list.map(row).join('') || `<p class="hint">${R ? '고객 요청 사안' : '공통 업무'} 알림이 없습니다.</p>`}</div>`
-      + (gn.length ? `<div class="cm-list cm-gone">${gn.map(r=>`<div class="cm-g1"><b>${cmEsc(r.title)}</b> <span class="hint">${cmEsc(r.when)}</span><button type="button" class="btn-sm" data-cmback="${cmEsc(r.id)}">되살리기</button></div>`).join('')}</div>` : '')
       + (lg ? `<p class="hint" id="cmLog">${lg}</p>` : '')}]});
   m.querySelectorAll('.dpick').forEach(p=>cmDateBox(p));
+  const tb=m.querySelector('#cmTrashBtn'); if(tb){ const n=cmTrashRows().length; tb.title=`휴지통${n?` (${n}개)`:''}`; }
   cmDirtyMark();
 }
 function cmLastLog(){ const lg=(cmHist().log||[]).slice(-1)[0]; return lg ? `마지막 수정: ${cmEsc(new Date(lg.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}))} · ${cmEsc(lg.by)} · ${cmEsc(lg.what)}` : ''; }
@@ -341,7 +341,7 @@ document.addEventListener('click', async e=>{
   if(e.target.closest('#cmAdd')){ const id='c'+Date.now().toString(36); cmDraft.rules.push({id, title:'', text:'', href:'', repeat:'none', start:opsToday(), on:true, sys:0}); cmPaint(); SY.setShow(m, 'all'); const t=m.querySelector(`[data-row="${id}"] .cm-title`); if(t){ t.scrollIntoView({block:'center'}); t.focus(); } return; }
   const d=e.target.closest('[data-cmdel]'); if(d){ cmDraft.del.add(d.dataset.cmdel); cmPaint(); return; }
   const u=e.target.closest('[data-cmundo]'); if(u){ cmDraft.del.delete(u.dataset.cmundo); cmPaint(); return; }
-  const b=e.target.closest('[data-cmback]'); if(b){ const r=cmFind(b.dataset.cmback); if(r){ r.removed=false; r.on=true; } cmPaint(); return; }
+  if(e.target.closest('#cmTrashBtn')){ cmtOpen(); return; }
   const lb=e.target.closest('[data-cmlist]'); if(lb){ cmlOpen(lb.dataset.cmlist); return; }
   if(e.target.closest('#cmOk')) cmSave();
 });
@@ -376,9 +376,36 @@ document.addEventListener('click', async e=>{ const M=document.getElementById('c
   const ua=e.target.closest('[data-cmunassign]'); if(ua){ const g=cmGoneList(1)[+ua.dataset.cmunassign]; if(!g) return; ua.disabled=true;   // 배정 되돌리기: 바로 저장 (공통 업무로 돌아오고 · 만들어 둔 개인 업무는 삭제 표시)
     try{ await cmUnassign(g); cmlPaint(); }
     catch(er){ ua.disabled=false; err.textContent='되돌리지 못했습니다: '+(er.code||er.message); } return; } });
+// ---------- 휴지통 (2026-12-22 운영팀 「여기에서 휴지통을 만들어서 삭제된 것도 관리가 되게」) ----------
+//  지운 알림(기본 · 직접 더한 것)은 저장 줄(commondb rules)에 removed:true · delAt · delBy 로 남음 → 관리 창 「저장」 왼쪽 휴지통 단추 → 목록 창(지운 날 · 지운 사람) · 「되살리기」는 누르는 대로 바로 저장 (아주 지우기는 없음 · 철칙 2)
+//  예전(2026-12-22 전)에 지운 기본 알림은 지운 때 · 사람이 없어 「-」 · 예전에 지운 직접 더한 업무는 남아 있지 않음
+const CMT_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l1 12.5h9l1-12.5"/><path d="M10 11v5.5M14 11v5.5"/></svg>';
+const cmTrashBtn = () => `<button type="button" class="ic-btn" id="cmTrashBtn" title="휴지통" aria-label="휴지통">${CMT_SVG}</button>`;
+function cmTrashRows(){ const REQ = typeof PW_REQ_CM!=='undefined' ? PW_REQ_CM : [], R = cmMode==='req';
+  return cmData().rules.filter(r=>r.removed && (R ? REQ.includes(r.id) : !REQ.includes(r.id))).sort((a,b)=>String(b.delAt||'').localeCompare(String(a.delAt||''))); }
+const cmtIsOpen = () => { const M=document.getElementById('cmtModal'); return !!(M && !M.hidden); };
+function cmtClose(){ const M=document.getElementById('cmtModal'); if(M){ M.hidden=true; M.innerHTML=''; } }
+function cmtOpen(){ let M=document.getElementById('cmtModal'); if(!M){ M=document.createElement('div'); M.id='cmtModal'; M.className='cm-modal'; document.body.appendChild(M); }
+  M.hidden=false; cmtPaint(); const P=M.querySelector('.cml-panel'); if(P) P.focus(); }
+function cmtPaint(){ const M=document.getElementById('cmtModal'); if(!M || M.hidden) return; const L=cmTrashRows(), td=(l,v,c)=>`<td data-l="${l}"${c?` class="${c}"`:''}>${v}</td>`;
+  const when = at => at ? cmEsc(new Date(at).toLocaleString('ko-KR',{year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})) : '-';
+  const one = r => `<tr>${td('알림', `<b>${cmEsc(r.title||'(이름 없음)')}</b>`, 'cml-what')}${td('구분', r.sys ? `<span class="cm-tag">기본</span>` : `<span class="cm-tag new">추가</span>`)}${td('지운 때', when(r.delAt))}${td('지운 사람', cmEsc(r.delBy||'-'))}`
+    + `<td class="cml-act"><button type="button" class="btn-sm" data-cmtback="${cmEsc(r.id)}">되살리기</button></td></tr>`;
+  M.innerHTML = `<div class="cm-panel cmx-panel cml-panel" role="dialog" aria-modal="true" aria-labelledby="cmtT" tabindex="-1"><h2 id="cmtT">휴지통 ${L.length}개</h2><button type="button" class="win-x" data-cmtno title="닫기 (Esc)" aria-label="닫기">×</button>`
+    + `<div class="cml-list">${L.length ? `<table class="cml-tb"><thead><tr><th>알림</th><th>구분</th><th>지운 때</th><th>지운 사람</th><th></th></tr></thead><tbody>${L.map(one).join('')}</tbody></table>` : `<p class="hint">지운 알림이 없습니다.</p>`}</div><p class="err" id="cmtErr"></p></div>`; }
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && cmtIsOpen()){ e.preventDefault(); e.stopImmediatePropagation(); cmtClose(); } }, true);
+document.addEventListener('click', async e=>{ const M=document.getElementById('cmtModal'); if(!M || M.hidden || !M.contains(e.target)) return;
+  if(e.target===M || e.target.closest('[data-cmtno]')){ cmtClose(); return; }
+  const b=e.target.closest('[data-cmtback]'); if(!b) return; const id=b.dataset.cmtback, r0=cmRule(id); b.disabled=true;
+  try{ await cmPut(CM_ID, CM_TYPE, h=>{ const rules=(Array.isArray(h.rules)?h.rules:[]).map(x=>{ if(!x || x.id!==id) return x; const y={...x, removed:false, on:true}; delete y.delAt; delete y.delBy; return y; }); return {...h, rules}; }, `되살림 ${r0.title||id}`.slice(0,80));
+    const r=cmFind(id); if(r){ const was=cmSnap(), clean=was===cmDraft.was; r.removed=false; r.on=true; delete r.delAt; delete r.delBy; if(clean) cmDraft.was=cmSnap(); }
+    cmRefresh(); cmPaint(); cmtPaint(); cmToast(`「${r0.title||'알림'}」을 되살렸습니다`); }
+  catch(er){ b.disabled=false; const E=M.querySelector('#cmtErr'); if(E) E.textContent=er.code==='bad_key' ? SY.authFail() : '되살리지 못했습니다: '+(er.code||er.message); } });
 async function cmSave(){
   const m=document.getElementById('cmModal'), err=m.querySelector('#cmErr'), ok=m.querySelector('#cmOk'); err.textContent='';
-  const D=cmDraft, keep=D.rules.filter(r=>!D.del.has(r.id) || r.sys).map(r=>D.del.has(r.id) ? {...r, removed:true} : r);
+  const now=new Date().toISOString(), me=(SY.user()||{}).name||'';   // 2026-12-22 휴지통: 직접 더한 업무도 줄을 없애지 않고 지운 표시(removed) + 지운 때 · 사람 (철칙 2 · 예전에는 직접 더한 업무는 목록에서 아주 빠졌음)
+  const was=new Set(cmData().rules.map(r=>r.id));   // 저장하기 전에 더했다 지운 줄은 휴지통에 남기지 않음
+  const D=cmDraft, keep=D.rules.filter(r=>!(D.del.has(r.id) && !r.sys && !was.has(r.id))).map(r=>D.del.has(r.id) && !r.removed ? {...r, removed:true, delAt:now, delBy:me} : r);
   for(const r of keep.filter(x=>!x.removed)){
     if(!String(r.title||'').trim()){ err.textContent='이름이 빈 줄이 있습니다.'; return; }
     if(!r.sys){ if(!r.start){ err.textContent=`「${r.title}」의 날짜(시작)를 넣어 주세요.`; return; }
@@ -387,7 +414,7 @@ async function cmSave(){
   const lr=keep.find(x=>x.id==='lost'); if(lr && lr.close!==false && lr.days!=null && String(lr.days)!=='' && !(+lr.days>=1 && +lr.days<=365)){ err.textContent='분실물 신고 기한은 1 ~ 365 일로 적어 주세요.'; return; }   // 2026-12-22
   if(cmOn('stock') && D.stock.cycle && !(+D.stock.cycle>0)){ err.textContent='재고조사 주기는 1 이상의 숫자로 적어 주세요.'; return; }
   const pick=(r,ks)=>Object.fromEntries(ks.filter(k=>r[k]!==undefined).map(k=>[k, typeof r[k]==='string' ? r[k].trim() : r[k]]));
-  const rules=keep.map(r=>r.sys ? {id:r.id, sys:1, ...pick(r,['title','text','months','on','removed','owner','from','due','pop','close','days'])} : pick(r,['id','title','text','href','repeat','start','dows','dom','n','stop','on','owner']));
+  const rules=keep.map(r=>r.sys ? {id:r.id, sys:1, ...pick(r,['title','text','months','on','removed','delAt','delBy','owner','from','due','pop','close','days'])} : pick(r,['id','title','text','href','repeat','start','dows','dom','n','stop','on','owner','removed','delAt','delBy']));
   ok.disabled=true; ok.textContent='저장 중…';
   try{
     await cmPut(CM_ID, CM_TYPE, h=>({...h, rules}), `알림 ${keep.filter(r=>!r.removed).length}개${D.del.size?` · 지움 ${D.del.size}개`:''}`);
