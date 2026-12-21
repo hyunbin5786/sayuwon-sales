@@ -279,3 +279,10 @@ div.ap-it.on + .ap-it{border-top-color:transparent}
 @media (hover:none) and (pointer:coarse){
   .ap-f .dbox input.dpick{top:0;bottom:auto;left:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:auto;font-size:var(--fs-16);-webkit-appearance:none;appearance:none;z-index:1;cursor:pointer}
 }
+/* 보낸 뒤 화면: 이 고객 전용 링크(일반 신청서 /a 로 낸 때 · 다시 들어와 고칠 수 있게 · 2026-12-21) */
+.ap-mylink{margin:0 0 16px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--card-2);text-align:left}
+.ap-done .ap-mylink p{margin:0 0 8px;font-size:var(--fs-14);color:var(--ink)}
+.ap-mylink-row{display:flex;gap:8px;align-items:center}
+.ap-mylink-row a{flex:1 1 auto;min-width:0;color:var(--pine);font-weight:700;font-size:var(--fs-13);overflow-wrap:anywhere}
+.ap-mylink-row .btn{flex:0 0 auto}
+.ap-mylink[hidden]{display:none}
