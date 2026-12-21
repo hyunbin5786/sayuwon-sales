@@ -1,5 +1,5 @@
 /* 고객 단체예약 사전 신청 (apply.html · 2026-12-18 초안 · 고객 휴대폰 · PC) — 색 · 크기는 css/tokens.css 이름만 · 단추 · 고르기 칸 · 시각 고르기 · 휴대폰 좌우 밀림 막기는 css/menu.css 공통
-   PC(폭 900 부터) = 왼쪽 입력 + 품목 표 · 오른쪽 선택 요약(붙어 따라옴) / 휴대폰 = 한 줄 카드 · 아래 고정 줄(예상 금액 · 신청 보내기) */
+   PC(폭 900 부터) = 왼쪽 입력 + 오른쪽 선택 요약(붙어 따라옴) · 품목 표는 폭 1200 부터(900 ~ 1199 는 카드) / 휴대폰 = 한 줄 카드 · 아래 고정 줄(예상 금액 · 신청 보내기) */
 *{box-sizing:border-box}
 html,body{margin:0}
 .ap-body{background:var(--bg);color:var(--ink);font:var(--fs-14)/1.6 var(--sans)}
@@ -32,8 +32,12 @@ html,body{margin:0}
 .ap-unit input{flex:1}
 .ap-unit > span{font-size:var(--fs-13);color:var(--muted);flex:none}
 .ap-unit i{font-style:normal;font-size:var(--fs-13);color:var(--gray-30);flex:none}
-.ap-ppl{display:grid;grid-template-columns:1fr 1fr auto;gap:8px 14px;align-items:center}
-.ap-tot{font-size:var(--fs-13);color:var(--pine)}
+.ap-ppl{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;align-items:center}
+.ap-tot{font-size:var(--fs-13);color:var(--pine);white-space:nowrap}   /* 「총 ○명」 = 칸 이름 줄의 「미정」 바로 옆 (2026-12-21 운영팀 · 예전 학생 칸 뒤) */
+.ap-tot:empty{display:none}
+/* 숫자 칸의 위아래 화살표를 숨김 — 좁은 칸에서 화살표가 숫자를 가리던 것 (2026-12-21 · 이 화면 전체) */
+.ap-body input[type=number]{-moz-appearance:textfield;appearance:textfield}
+.ap-body input[type=number]::-webkit-inner-spin-button,.ap-body input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .ap-ck{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-13);color:var(--gray-30);cursor:pointer;margin-top:2px;width:max-content}
 .ap-ck input{width:16px;height:16px;margin:0}
 .ap-veh{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
@@ -55,7 +59,7 @@ html,body{margin:0}
 .ap-f input:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px var(--white) inset;box-shadow:0 0 0 1000px var(--white) inset;-webkit-text-fill-color:var(--ink);caret-color:var(--ink)}
 .ap-f.bad input:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px var(--red-soft) inset;box-shadow:0 0 0 1000px var(--red-soft) inset}
 /* 미정 체크 (단체 화면 「미정」과 같은 뜻 · 칸 이름 줄 오른쪽) */
-.ap-tbd{display:inline-flex;align-items:center;gap:4px;padding:0 8px;height:22px;border:1px solid var(--line);border-radius:var(--r-pill);font-size:var(--fs-12);font-weight:600;color:var(--muted);cursor:pointer;background:var(--white)}   /* 미정 체크는 칸 이름 바로 옆 (2026-12-18 운영팀 「미정 버튼이 너무 멀리 있으니 가까이」 · 예전 margin-left:auto = 줄 맨 오른쪽) */
+.ap-tbd{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;padding:0 8px;height:22px;border:1px solid var(--line);border-radius:var(--r-pill);font-size:var(--fs-12);font-weight:600;color:var(--muted);cursor:pointer;background:var(--white)}   /* 미정 체크는 칸 이름 바로 옆 (2026-12-18 운영팀 「미정 버튼이 너무 멀리 있으니 가까이」 · 예전 margin-left:auto = 줄 맨 오른쪽) */
 .ap-tbd input{width:13px;height:13px;margin:0;accent-color:var(--amber)}
 .ap-tbd:has(input:checked){color:var(--amber);background:var(--amber-soft);border-color:var(--amber)}
 .ap-f.tbd .ap-in{opacity:.4;pointer-events:none}
@@ -70,7 +74,6 @@ html,body{margin:0}
 .ap-h2f{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .ap-fare{font:600 var(--fs-12) var(--sans);color:var(--pine);background:var(--pine-soft);border-radius:var(--r-pill);padding:2px 10px}
 .ap-fare:empty{display:none}
-.ap-total span small{display:block;font-size:var(--fs-12);color:var(--pine)}
 
 /* 원하는 품목 — 휴대폰 카드 */
 #apCats{display:flex;flex-direction:column;gap:16px;min-width:0}
@@ -85,14 +88,19 @@ div.ap-it.on + .ap-it{border-top-color:transparent}
 .ap-it-n{flex:1;min-width:0;font-size:var(--fs-14)}
 .ap-it-p{flex:none;font-size:var(--fs-13);color:var(--muted);text-align:right}
 .ap-it.on .ap-it-n{font-weight:700;color:var(--pine)}
-.ap-it-more{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:8px 0 2px 28px}
+/* 카드 아래칸은 늘 있음 (2026-12-21 운영팀 「선택되던 안 선택되던 똑같이」) — 왼쪽 메뉴 · 인원 · 시작시간 / 오른쪽 금액(너비 고정) · 안 고른 카드는 흐리게 잠금 */
+.ap-it-more{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:8px;align-items:center;margin:8px 0 2px 28px}
+.ap-it-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;min-width:0}
+.ap-it:not(.on) :is(.ap-it-more,.ap-tq,.ap-tt,.ap-tn .ap-menu){opacity:.45}
+.ap-it:not(.on) :is(input,select):disabled{cursor:default}
 .ap-it .ap-unit input{width:72px;flex:none;height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-6);background:var(--white);font:var(--fs-14) var(--sans);padding:0 8px;text-align:right}
 .ap-it.bad input,.ap-it.bad .ap-menu{border-color:var(--red)}
 .ap-tm .sy-timesel{width:180px}
 .ap-tml{flex-direction:column;align-items:flex-start;gap:2px}
 .ap-tl{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-12);color:var(--gray-30)}
 .ap-menu{width:auto;min-width:200px}
-.ap-amt{margin-left:auto;font-size:var(--fs-14);color:var(--pine);text-align:right}
+.ap-amt{font-size:var(--fs-14);color:var(--pine);text-align:right;min-width:0}
+.ap-it.ap-dz .ap-amt{min-height:50px;display:flex;flex-direction:column;justify-content:center}   /* 할인이 붙는 줄 = 할인 전 · 할인 · 총 세 줄 자리를 미리 */
 .ap-gtog{width:100%;display:flex;align-items:center;gap:8px;padding:0;border:0;background:none;cursor:pointer;text-align:left;color:var(--gray-30);font:600 var(--fs-14) var(--sans);margin-bottom:4px}
 .ap-gtog span{flex:1}
 .ap-cnt{min-width:22px;height:22px;padding:0 7px;border-radius:var(--r-pill);background:var(--pine);color:var(--white);font:700 var(--fs-12) var(--sans);display:inline-flex;align-items:center;justify-content:center}
@@ -125,8 +133,8 @@ div.ap-it.on + .ap-it{border-top-color:transparent}
 .ap-dwarn{color:var(--alert)}
 .ap-dwarn a{color:inherit;font-weight:700}
 .ap-derr{color:var(--alert);font-size:var(--fs-13)}
-.ap-dc{display:block;margin-left:auto;font:500 var(--fs-12) var(--sans);color:var(--muted);white-space:nowrap}
-.ap-net{display:block}   /* 금액 칸: 할인 전 금액(.ap-pre) → 할인 줄(.ap-dc) → 할인 뒤 「총 …원」 (2026-12-21) */
+.ap-dc{display:block;margin-left:auto;font:500 var(--fs-12)/1.3 var(--sans);color:var(--muted);white-space:nowrap}
+.ap-net{display:block;line-height:1.3;white-space:nowrap}   /* 금액 칸: 할인 전 금액(.ap-pre) → 할인 줄(.ap-dc) → 할인 뒤 「총 …원」 (2026-12-21) */
 .ap-sum .ap-dline b{color:var(--muted)}
 /* 묶음 제목 옆 「?」 · 음료쿠폰 음료 종류 */
 .ap-gt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -147,18 +155,21 @@ div.ap-it.on + .ap-it{border-top-color:transparent}
 .ap-tbl thead th{font-size:var(--fs-12);font-weight:500;color:var(--muted);text-align:left;padding:0 8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
 .ap-tbl .ap-gh th{text-align:left;padding:16px 8px 6px;font:600 var(--fs-14) var(--sans);color:var(--gray-30)}
 .ap-tbl .ap-gh .ap-gtog{margin:0}
-.ap-tbl td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.ap-tbl td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.ap-tbl tr.ap-dz{height:63px}   /* 할인이 붙는 줄은 금액 세 줄 높이를 미리 (체크해도 줄 높이가 그대로) */
 .ap-tbl tr.on td{background:var(--pine-soft)}
 .ap-tbl .ap-tc{width:34px}
 .ap-tbl .ap-tc .ap-c{display:block}   /* 체크 칸을 줄 가운데에 (글자 기준선에 붙어 3px 위로 떠 있던 것) */
-.ap-tbl .ap-tn{min-width:170px}
-.ap-tbl .ap-tq input{width:58px}
+.ap-tbl .ap-tn{min-width:150px}
+.ap-tbl .ap-tq input{width:64px}
 .ap-tbl .ap-tn .ap-menu{display:block;margin-top:6px;min-width:0;width:100%;max-width:240px}
 .ap-tbl .ap-tp{white-space:nowrap;color:var(--muted);font-size:var(--fs-13);line-height:1.5}
-.ap-tbl .ap-tq .ap-unit{display:inline-flex;margin-right:10px}
+.ap-tbl .ap-tq .ap-unit{display:flex}
+.ap-tbl .ap-tq .ap-unit + .ap-unit{margin-top:4px}   /* 성인 · 학생 두 칸은 위아래로 (표가 오른쪽 요약 밑으로 넘치지 않게) */
 .ap-tbl .ap-tq{white-space:nowrap}
 .ap-tbl .ap-tt .sy-timesel{width:150px}
-.ap-tbl .ap-ta{text-align:right;white-space:nowrap;font-weight:700;color:var(--pine);width:150px}
+.ap-tbl .ap-ta,.ap-tbl thead th:last-child{width:164px}   /* 금액 칸 너비 고정 (체크해 금액이 생겨도 열 너비 그대로) */
+.ap-tbl .ap-ta{text-align:right;white-space:nowrap;font-weight:700;color:var(--pine)}
 
 /* 기타 문의 · 동의 */
 .ap-memo{padding:0 2px}
@@ -196,9 +207,18 @@ div.ap-it.on + .ap-it{border-top-color:transparent}
 .ap-sum li small{color:var(--muted)}
 .ap-sum em{font-style:normal;color:var(--muted)}
 .ap-sum .ap-none{display:block;color:var(--muted)}
-.ap-total{display:flex;align-items:baseline;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:10px}
-.ap-total span{font-size:var(--fs-13);color:var(--gray-30)}
-.ap-total b{font-size:var(--fs-19);color:var(--pine)}
+.ap-total{display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);padding-top:10px;min-width:0}
+.ap-tlab{font-size:var(--fs-13);color:var(--gray-30)}
+/* 「평일 요금 적용 (방문일 미정)」 + 「총 …원」 = 늘 한 줄 · 넘치면 js/apply.js fitTot 가 data-fit 을 한 단계씩 올려 글씨를 줄임 (2026-12-21 운영팀) */
+.ap-trow{display:flex;align-items:baseline;justify-content:space-between;gap:8px;white-space:nowrap;min-width:0;--ts:var(--fs-12);--tb:var(--fs-19)}
+.ap-trow small{font-size:var(--ts);color:var(--pine)}
+.ap-trow small:empty{display:none}
+.ap-trow b{font-size:var(--tb);color:var(--pine)}
+.ap-trow[data-fit="1"]{--tb:var(--fs-17)}
+.ap-trow[data-fit="2"]{--ts:var(--fs-11-5);--tb:var(--fs-16)}
+.ap-trow[data-fit="3"]{--ts:var(--fs-11);--tb:var(--fs-15)}
+.ap-trow[data-fit="4"]{--ts:var(--fs-10-5);--tb:var(--fs-14)}
+.ap-trow[data-fit="5"]{--ts:var(--fs-10);--tb:var(--fs-13)}
 .ap-side .btn{width:100%}
 
 /* PC: 두 칸 (왼쪽 입력 · 오른쪽 요약이 화면을 따라옴) */
@@ -215,18 +235,23 @@ div.ap-it.on + .ap-it{border-top-color:transparent}
   .ap-dcard .ap-dtog{pointer-events:none}
   .ap-dcard .ap-dtog svg{display:none}
   .ap-dcard .ap-dbtns{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:4px}
-  .ap-grid{grid-template-columns:1fr 1fr 1fr}
-  .ap-span{grid-column:span 2}
+  .ap-span{grid-column:1/-1}
   .ap-payf{grid-column:1/-1}   /* 결제 방법은 한 줄 전체 (수기카드 칸까지 한 줄에) */
   .ap-done{max-width:560px;margin:24px auto 0}
+}
+/* 넓은 PC(1200 부터): 예약 정보 세 칸 · 품목 표 — 900 ~ 1199 는 두 칸 · 품목 카드(세 칸이면 「미정」 이 꺾이고 차량 대수가 다음 줄로 밀리던 것 · 2026-12-21) */
+@media (min-width:1200px){
+  .ap-grid{grid-template-columns:1fr 1fr 1fr}
+  .ap-span{grid-column:span 2}
+  .ap-payf{grid-column:1/-1}
 }
 /* 휴대폰 · 좁은 화면: 한 줄 · 요약은 아래 고정 줄(예상 금액 + 신청 보내기) */
 @media (max-width:899px){
   .ap-main{padding-bottom:110px}
-  .ap-side{position:fixed;left:0;right:0;bottom:0;z-index:20;border-radius:0;border-width:1px 0 0;box-shadow:var(--shadow-4);padding:10px 16px;padding-bottom:max(10px,env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center}
+  .ap-side{position:fixed;left:0;right:0;bottom:0;z-index:20;border-radius:0;border-width:1px 0 0;box-shadow:var(--shadow-4);padding:10px 16px;padding-bottom:max(10px,env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
   .ap-side-h,.ap-sum{display:none}
-  .ap-total{border:0;padding:0;flex-direction:column;align-items:flex-start;gap:0}
-  .ap-total b{font-size:var(--fs-17)}
+  .ap-total{border:0;padding:0;gap:0}
+  .ap-trow{flex-direction:column;align-items:flex-start;gap:0}   /* 휴대폰 = 요금 글 · 총 금액 각각 한 줄 (아래 고정 줄은 단추 자리 때문에 둘을 나란히 두지 않음) */
   .ap-side .btn{width:auto;grid-row:1;grid-column:2}
   .ap-err{grid-column:1/-1}
   .ap-wrap{display:block}
@@ -237,12 +262,14 @@ div.ap-it.on + .ap-it{border-top-color:transparent}
 @media (max-width:700px){
   .ap-main{padding:14px 12px 110px}
   .ap-grid{grid-template-columns:1fr}
-  .ap-ppl{grid-template-columns:1fr 1fr}
-  .ap-tot{grid-column:1/-1}
   .ap-it-more{margin-left:0}
-  .ap-menu{width:100%}
+  .ap-menu{width:100%;min-width:0}
+  .ap-it-ctl > *{width:100%}
+  .ap-it-more{grid-template-columns:minmax(0,1fr) 152px}   /* 금액 칸 = 「단체예약 10% -1,299,000원」 이 한 줄에 */
+  .ap-it-ctl .ap-unit{gap:4px}
+  .ap-it-ctl .ap-unit input{flex:1 1 0;width:auto;min-width:36px;max-width:72px}   /* 좁은 휴대폰에서 「이용 시간 [ ] 시간」 이 카드 밖으로 나가지 않게 */
   .ap-tm{width:100%}
-  .ap-tm .sy-timesel{flex:1;width:auto}
+  .ap-tm .sy-timesel{flex:1;width:auto;min-width:0}
   .ap-tml .sy-timesel{width:100%}
 }
 .ap-notice.ap-sent{background:var(--pine-soft);margin:0 0 12px}   /* 예약 전용 링크로 이미 낸 신청서가 있을 때 (2026-12-19 · 문서 허브) */
