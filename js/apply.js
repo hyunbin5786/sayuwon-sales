@@ -19,7 +19,8 @@
   const offDay = ymd => { if(!ymd) return false; const w=new Date(ymd+'T00:00:00').getDay(); return w===0 || w===6 || (typeof syIsHoliday==='function' && syIsHoliday(ymd)); };
   const tbd = k => $('tbd_'+k).checked;
   const dateV = () => tbd('date') ? '' : $('aDate').value;
-  const PC = matchMedia('(min-width:900px)');
+  const PC = matchMedia('(min-width:900px)');   // 두 칸(왼쪽 입력 · 오른쪽 선택 요약)
+  const TBL = matchMedia('(min-width:1200px)');   // 품목 표는 표 여섯 칸이 다 들어가는 폭부터 — 그보다 좁은 PC 는 카드(표가 오른쪽 요약 밑으로 넘치던 것 · 2026-12-21)
 
   // ---------- 품목 관리 → 고를 품목: js/common/16-apply-items.js SY_APPLY 한 곳 (단체 화면 「신청서 관리」에서 보일 품목 · 고객 가격을 정함 · 2026-12-18) ----------
   let CAT = null, ITEMS = [];
@@ -89,7 +90,7 @@
       .map(([n,v])=>`<small class="ap-dc">${esc(n===x.gName ? `${n} ${x.g}%` : n)} -${won(v)}</small>`).join('');
     return `<small class="ap-dc ap-pre">${won(a)}</small>${dl}<span class="ap-net">${tot(a-x.d)}</span>`; };
   //  2열(가격)에는 가격만 — 사전예약 · 단체예약 할인은 금액 칸(amtHTML)에 (2026-12-21 운영팀 · 예전 2열 할인 이름 gdTxt 는 없앰)
-  const per = r => r.type==='pt' ? `1${r.unit}` : r.type==='gd' ? '1개' : '1인';   // 가격 앞 「1인 · 1시간 · 1회 · 1개」
+  const per = r => r.type==='pt' || r.type==='gd' ? `1${r.unit}` : '1인';   // 가격 앞 「1인 · 1시간 · 1회 · 1개」 · 음료쿠폰은 「1장」 (2026-12-21 · 단위는 SY_APPLY 줄의 unit)
   const priceTxt = r => r.type==='mb' && r.price==null ? (r.menus.length ? `1인 ${won(Math.min(...r.menus.map(m=>m.price)))}~` : '') : r.price==null ? '' : r.sprice!=null && topStu()>0 ? `성인 1인 ${won(r.price)}\n학생 1인 ${won(r.sprice)}` : `${per(r)} ${won(r.price)}`;
   const box = (cls, v, lab, unit, hideLab) => `<span class="ap-unit"><i${hideLab?' class="ap-sr"':''}>${lab}</i><input type="number" class="${cls}" min="0" max="9999" step="1" inputmode="numeric" value="${esc(v||'')}" aria-label="${lab}"><span>${unit}</span></span>`;
   const qtyHTML = (r, p, pc) => split(r) ? box('ap-a', p.adult, '성인', '명') + box('ap-s', p.stu, '학생', '명')
@@ -101,19 +102,24 @@
   const MB_HELP = () => '식사는 기본 1시간 정도 걸립니다.';
   const MEAL_HELP = () => '관람 + 식사에는 관람료가 포함되어 있습니다. 관람과 함께 고를 수 없습니다.';
 
-  // 휴대폰: 카드 한 줄 (체크 · 이름 · 가격 → 체크하면 아래에 메뉴 · 인원 · 시각 · 금액)
-  function cardHTML(r){ const p=picks.get(r.key)||{}, on=!!p.on, a=on ? amtOf(r,p) : null;   // 금액은 할인 뒤 (amtHTML)
-    return `<div class="ap-it${on?' on':''}" data-key="${esc(r.key)}"><label class="ap-it-top"><input type="checkbox" class="ap-c"${on?' checked':''}> <span class="ap-it-n">${esc(r.name)}</span><span class="ap-it-p">${esc(priceTxt(r)).replace(/\n/g,'<br>')}</span></label>`
-      + (on ? `<div class="ap-it-more">${menuHTML(r,p)}${qtyHTML(r,p)}${timeHTML(r,p)}${a ? `<b class="ap-amt">${amtHTML(r,p)}</b>` : ''}</div>` : '') + '</div>'; }
+  //  체크해도 · 안 해도 모양이 같게 (2026-12-21 운영팀 「무엇이 선택되던 안 선택되던 기존에 있던 거는 다 똑같이」): 모든 줄이 메뉴 · 인원 · 시작시간 · 금액 칸을 늘 가짐
+  //   안 고른 줄은 그 칸을 비우고 잠금(흐리게 · CSS .ap-it:not(.on)) · 할인이 붙을 수 있는 줄(dz)은 금액 칸 세 줄(할인 전 · 할인 · 총) 높이를 미리 잡아 둠
+  const dz = r => !!(r.disc || (r.menus||[]).some(m=>m.disc));
+  const offQ = p => p.on ? p : {};   // 안 고른 줄은 칸을 비워 보임 (고른 적 있는 값은 picks 에 그대로 · 다시 체크하면 돌아옴)
+  // 휴대폰: 카드 한 장 (체크 · 이름 · 가격 / 왼쪽 메뉴 · 인원 · 시작시간 · 오른쪽 금액)
+  function cardHTML(r){ const p=picks.get(r.key)||{}, on=!!p.on, a=on ? amtOf(r,p) : null, q=offQ(p);   // 금액은 할인 뒤 (amtHTML)
+    return `<div class="ap-it${on?' on':''}${dz(r)?' ap-dz':''}" data-key="${esc(r.key)}"><label class="ap-it-top"><input type="checkbox" class="ap-c"${on?' checked':''}> <span class="ap-it-n">${esc(r.name)}</span><span class="ap-it-p">${esc(priceTxt(r)).replace(/\n/g,'<br>')}</span></label>`
+      + `<div class="ap-it-more"><div class="ap-it-ctl">${menuHTML(r,p)}${qtyHTML(r,q)}${timeHTML(r,q)}</div><b class="ap-amt">${a ? amtHTML(r,p) : ''}</b></div></div>`; }
   // PC: 표 한 줄 (체크 · 품목 · 가격 · 인원 · 시작시간 · 금액)
-  function rowHTML(r){ const p=picks.get(r.key)||{}, on=!!p.on, a=on ? amtOf(r,p) : null;
-    return `<tr class="ap-it${on?' on':''}" data-key="${esc(r.key)}"><td class="ap-tc"><input type="checkbox" class="ap-c" aria-label="${esc(r.name)}"${on?' checked':''}></td>`
-      + `<td class="ap-tn"><span class="ap-it-n">${esc(r.name)}</span>${on ? menuHTML(r,p) : ''}</td><td class="ap-tp">${esc(priceTxt(r)).replace(/\n/g,'<br>')}</td>`
-      + `<td class="ap-tq">${on ? qtyHTML(r,p,true) : ''}</td><td class="ap-tt">${on ? timeHTML(r,p,true) : ''}</td><td class="ap-ta">${a ? amtHTML(r,p) : ''}</td></tr>`; }
+  function rowHTML(r){ const p=picks.get(r.key)||{}, on=!!p.on, a=on ? amtOf(r,p) : null, q=offQ(p);
+    return `<tr class="ap-it${on?' on':''}${dz(r)?' ap-dz':''}" data-key="${esc(r.key)}"><td class="ap-tc"><input type="checkbox" class="ap-c" aria-label="${esc(r.name)}"${on?' checked':''}></td>`
+      + `<td class="ap-tn"><span class="ap-it-n">${esc(r.name)}</span>${menuHTML(r,p)}</td><td class="ap-tp">${esc(priceTxt(r)).replace(/\n/g,'<br>')}</td>`
+      + `<td class="ap-tq">${qtyHTML(r,q,true)}</td><td class="ap-tt">${timeHTML(r,q,true)}</td><td class="ap-ta">${a ? amtHTML(r,p) : ''}</td></tr>`; }
+  const lockOff = () => cats.querySelectorAll('.ap-it:not(.on) :is(.ap-it-more, .ap-tn, .ap-tq, .ap-tt) :is(input, select, button.sy-help)').forEach(x=>{ if(!x.classList.contains('sy-help')) x.disabled=true; });
   function paint(){
     if(!CAT) return;
     calcDisc();
-    const L=lines(), pc=PC.matches, nOn=a=>a.filter(r=>(picks.get(r.key)||{}).on).length;
+    const L=lines(), pc=TBL.matches, nOn=a=>a.filter(r=>(picks.get(r.key)||{}).on).length;
     const grp=(title, rows, extra)=>!rows.length ? '' : pc
       ? `<tbody class="ap-grp"><tr class="ap-gh"><th colspan="6"><span class="ap-gt">${title}${extra||''}</span></th></tr>${rows.map(rowHTML).join('')}</tbody>`
       : `<div class="ap-grp"><h3 class="ap-gt">${title}${extra||''}</h3>${rows.map(cardHTML).join('')}</div>`;
@@ -126,7 +132,7 @@
       : `<div class="ap-grp">${gHead}${goodsOpen ? L.goods.map(cardHTML).join('') : ''}</div>`;
     const body = grp('관람', L.view) + grp('관람 + 식사', L.meal, mealHelp) + grp('관람 + 프로그램', L.vprog) + grp('프로그램', L.prog) + grp('음료쿠폰', L.coupon, cpNote) + goods;
     const html = pc ? `<table class="ap-tbl"><thead><tr><th></th><th>품목</th><th>가격</th><th>인원 · 수량</th><th>시작시간</th><th>금액</th></tr></thead>${body}</table>` : body;
-    $('apCats').innerHTML = html; $('apCats').querySelectorAll('.ap-mbhelp').forEach(b=>SY.help(b, MB_HELP)); $('apCats').querySelectorAll('.ap-mealhelp').forEach(b=>SY.help(b, MEAL_HELP));
+    $('apCats').innerHTML = html; lockOff(); $('apCats').querySelectorAll('.ap-mbhelp').forEach(b=>SY.help(b, MB_HELP)); $('apCats').querySelectorAll('.ap-mealhelp').forEach(b=>SY.help(b, MEAL_HELP));
     paintSum();
   }
   function paintSum(){
@@ -140,9 +146,14 @@
     Object.keys(P).sort((a,b)=>pOrd(a)-pOrd(b)).forEach(n=>{ const v=Math.round(P[n]); if(v) li.push(`<li class="ap-dline"><span>${esc(n)} 할인</span><em></em><b>-${won(v)}</b></li>`); });
     $('apSum').innerHTML = li.join('') || '<li class="ap-none">아직 고른 품목이 없습니다</li>';
     $('apTotal').textContent = tot(sum);
-    $('apTotLab').innerHTML = `예상 금액<small>${esc(fareTxt())}</small>`;
+    $('apTotLab').textContent = fareTxt();
     $('apFare').textContent = fareTxt();
+    fitTot();
   }
+  //  「평일 요금 적용 (방문일 미정)」 · 「총 3,780,000원」 은 늘 한 줄 — 넘치면 글씨를 한 단계씩 줄임 (2026-12-21 운영팀 · 크기 단계는 css/apply.css .ap-trow[data-fit])
+  function fitTot(){ const R=$('apTRow'); if(!R) return; let lv=PC.matches ? 0 : 1; R.dataset.fit=lv;
+    while(lv<5 && R.scrollWidth > R.clientWidth+1){ R.dataset.fit=++lv; } }
+  addEventListener('resize', fitTot); if(document.fonts && document.fonts.ready) document.fonts.ready.then(fitTot);
   const findLine = key => allLines().find(r=>r.key===key);
   function readRow(el){ const key=el.dataset.key, p=picks.get(key)||{}, v=c=>{ const x=el.querySelector(c); return x ? x.value : undefined; }, t=el.querySelector('.sy-timesel');
     ['ap-a:adult','ap-s:stu','ap-n:qty'].forEach(s=>{ const [c,k]=s.split(':'), x=v('.'+c); if(x!==undefined) p[k]=String(x).replace(/\D/g,'').slice(0,4); });
@@ -151,7 +162,7 @@
   //  금액 칸만 고쳐 씀 (입력 중 칸을 다시 그리지 않음 · 한 줄 인원이 바뀌면 다른 줄의 특별 할인 몫도 바뀔 수 있어 모두)
   function amtCells(){ calcDisc();
     cats.querySelectorAll('.ap-it.on').forEach(el=>{ const r=findLine(el.dataset.key); if(!r) return; const p=picks.get(r.key)||{}, h=amtHTML(r,p), cell=el.querySelector('.ap-ta') || el.querySelector('.ap-amt');
-      if(cell) cell.innerHTML = h; else if(h){ const m=el.querySelector('.ap-it-more'); if(m) m.insertAdjacentHTML('beforeend', `<b class="ap-amt">${h}</b>`); } }); }
+      if(cell) cell.innerHTML = h; }); }
   const cats=$('apCats');
   cats.addEventListener('click', e=>{ if(e.target.closest('.ap-gtog')){ goodsOpen=!goodsOpen; paint(); } });
   cats.addEventListener('change', e=>{ const el=e.target.closest('.ap-it'); if(!el) return; const key=el.dataset.key;
@@ -164,7 +175,7 @@
     if(e.target.classList.contains('ap-menu')){ const p=picks.get(key)||{}; p.menu=e.target.value; picks.set(key, p); el.classList.remove('bad'); paint(); return; }
     readRow(el); });
   cats.addEventListener('input', e=>{ const el=e.target.closest('.ap-it'); if(el){ el.classList.remove('bad'); readRow(el); } });
-  PC.addEventListener('change', paint);
+  PC.addEventListener('change', paint); TBL.addEventListener('change', paint);
 
   // ---------- 고를 때 팝업 (2026-12-18 운영팀) ----------
   //  ① 관람(vw)과 관람 + 식사(pk · mb)는 함께 고를 수 없음 — 관람 + 식사에 관람료가 들어 있음 → 둘 다 고르면 어느 쪽을 남길지 단추 둘
