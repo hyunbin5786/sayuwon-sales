@@ -108,6 +108,7 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-poslist li{display:flex;align-items:center;gap:4px}
 .wk-poslist input{flex:1;min-width:0}
 .wk-addrow{display:flex;gap:6px;margin-top:8px}
+@media (max-width:700px){#resetOk{flex:1}}   /* 설정 창 「팀별 초기화」 단추 — 휴대폰은 폭 꽉 (2026-12-21 · 헌법 다섯) */
 .wk-addrow input{flex:1;min-width:0}
 .wk-form{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 .wk-form label{display:flex;flex-direction:column;gap:3px;font-size:var(--fs-12);color:var(--muted);min-width:0}
