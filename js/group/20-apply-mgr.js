@@ -5,27 +5,30 @@
 (function(){
   const btn = document.getElementById('gaMgrBtn'); if(!btn) return;
   const ns = SY_APPLY.ns, won = n => n==null ? '' : Number(n).toLocaleString('ko-KR');
-  let D = null, cfg = {hide:{}, p:{}, order:{}, nm:{}}, base = '', api = null;
+  let D = null, cfg = {hide:{}, p:{}, order:{}, nm:{}, tm:{}}, base = '', api = null;
   const SORT = new Set(['view','meal','vprog','mbm','prog']);   // 끌어서 순서 바꾸는 묶음 (2026-12-18 · 굿즈 · 음료쿠폰은 늘 가나다순 · 특별 할인은 그대로)
   const GRPS = [['view','관람'],['meal','관람 + 식사'],['vprog','관람 + 프로그램'],['mbm','몽몽마방 메뉴'],['prog','프로그램'],['coupon','음료쿠폰'],['goods','굿즈'],['sp','특별 할인']];   // 특별 할인 = 신청서 「할인 대상」에 보일 것만 고름 (이름 · 할인율은 「특별 할인 설정」 · 열쇠 sp:열쇠 · 2026-12-18)
   //  평일 · 주말 두 목록을 열쇠로 묶음 → [{key, name, wd:{price, sprice}, we:{…}}]
   function rows(){
     const items = SY_APPLY.build(D), A = SY_APPLY.lines(D, items, {we:false, raw:true, order:cfg.order}), B = SY_APPLY.lines(D, items, {we:true, raw:true, order:cfg.order}), out = {};
-    const add = (g, r, day) => { const k=r.key; (out[g] ||= new Map()); const m=out[g]; if(!m.has(k)) m.set(k, {key:k, name:r.name}); m.get(k)[day] = {price:r.price, sprice:r.sprice}; };
-    [[A,'wd'],[B,'we']].forEach(([L, day])=>{ ['view','meal','vprog','prog','coupon','goods'].forEach(g=>L[g].forEach(r=>{ if(r.type==='mb'){ add('meal', {key:'mb', name:r.name}, day); r.menus.forEach(m=>add('mbm', m, day)); } else add(g, r, day); })); });
+    const add = (g, r, day) => { const k=r.key; (out[g] ||= new Map()); const m=out[g]; if(!m.has(k)) m.set(k, {key:k, name:r.name}); m.get(k)[day] = {price:r.price, sprice:r.sprice}; if(r.time) m.get(k).time = true; };
+    [[A,'wd'],[B,'we']].forEach(([L, day])=>{ ['view','meal','vprog','prog','coupon','goods'].forEach(g=>L[g].forEach(r=>{ if(r.type==='mb'){ add('meal', {key:'mb', name:r.name, time:true}, day); r.menus.forEach(m=>add('mbm', m, day)); } else add(g, r, day); })); });
     out.sp = new Map([...(typeof SPECIAL!=='undefined' ? SPECIAL : []).filter(s=>s && s.k && !s.off).map(s=>['sp:'+s.k, {key:'sp:'+s.k, name: !(s.rate>0) ? String(s.name||s.k) : `${s.name} ${Math.round(s.rate*100)}%`}]), ['sp:promo', {key:'sp:promo', name:'제휴 기업 (기업 프로모션 할인 · 진행 중인 업체)'}]]);   // 예약 내역 특별 할인 목록 전체(끈 것만 빼고) · 직원 · 가이드는 처음엔 체크 안 됨 — SY_APPLY.hidden (2026-12-18 운영팀 「예약 내역 특별 할인과 연동 · 다 넣고 체크로」)
     return Object.fromEntries(GRPS.map(([g])=>[g, [...((out[g]||new Map()).values())]]));
   }
   //  가격은 품목 관리 가격을 글자로만 (2026-12-18 운영팀 「가격은 못 바꾸게 · 보이기 체크박스만」)
   const defOf = r => SY_APPLY.defName({type:/^vw\|/.test(r.key) ? 'vw' : '', name:r.name});   // 기본 고객 이름 (관람 = 「관람」)
-  function rowHTML(r, g){ const wd=r.wd||{}, we=r.we||{}, same = (wd.price===we.price && wd.sprice===we.sprice) || !r.wd || !r.we, stu = (wd.sprice!=null || we.sprice!=null);
+  //  고를 수 있는 시각 (2026-12-21 운영팀 「시간을 입력하는 프로그램은 시간을 각각 설정」) — 시각을 받는 줄만 [시작] ~ [끝] · 비우면 그쪽 끝 없음 · 처음 값은 SY_APPLY.TM_DEF
+  const tmCell = r => { if(!r.time) return '<td class="gam-tm"></td>'; const t=SY_APPLY.tmOf(cfg, r.key), bad=t.a && t.b && t.a>t.b;
+    return `<td class="gam-tm"><span class="gam-tmr${bad?' bad':''}" data-tm="${esc(r.key)}">${SY.timeSel(t.a, {none:'없음', label:r.name+' 고를 수 있는 시각 시작', attrs:'data-tme="a"'})}<i>~</i>${SY.timeSel(t.b, {none:'없음', label:r.name+' 고를 수 있는 시각 끝', attrs:'data-tme="b"'})}</span></td>`; };
+  function rowHTML(r, g, tmc){ const wd=r.wd||{}, we=r.we||{}, same = (wd.price===we.price && wd.sprice===we.sprice) || !r.wd || !r.we, stu = (wd.sprice!=null || we.sprice!=null);
     const dayCells = (lab, d) => `<div class="gam-day">${lab ? `<span class="gam-dl">${lab}</span>` : ''}<span class="gam-cat">${d.price!=null ? won(d.price)+'원' : '가격 없음'}${stu && d.sprice!=null ? ` · 학생 ${won(d.sprice)}원` : ''}</span></div>`;
     const on = !SY_APPLY.hidden(cfg, r.key);
     return `<tr class="${on ? '' : 'off'}" data-k="${esc(r.key)}">${SORT.has(g) ? `<td class="gam-gr">${SY.dragHandle()}</td>` : ''}<td class="gam-ck"><input type="checkbox" data-show="${esc(r.key)}"${on ? ' checked' : ''} aria-label="${esc(r.name)} 신청서에 보이기"></td><td class="gam-n">${esc(r.name)}</td>`
       + (g==='sp' ? '' : `<td class="gam-nm"><input type="text" class="gam-nmi" data-nm="${esc(r.key)}" data-orig="${esc(defOf(r))}" value="${esc(cfg.nm[r.key] || (defOf(r)!==r.name ? defOf(r) : ''))}" placeholder="${esc(defOf(r))}" maxlength="60" aria-label="${esc(r.name)} 고객에게 보일 이름"></td>`)
-      + `<td>${r.key==='mb' || /^sp:/.test(r.key) ? '' : same ? dayCells('', r.wd||r.we) : dayCells('평일', wd) + dayCells('주말 · 공휴일', we)}</td></tr>`; }
-  const tbl = (list, g) => !list.length ? '<p class="hint">품목이 없습니다.</p>'
-    : `<table class="gam-tbl"><thead><tr>${SORT.has(g) ? '<th class="gam-gr"></th>' : ''}<th>보이기</th><th>품목</th>${g==='sp' ? '' : '<th>고객에게 보일 이름</th>'}<th>가격</th></tr></thead><tbody${SORT.has(g) ? ` data-ord="${g}"` : ''}>${list.map(r=>rowHTML(r, g)).join('')}</tbody></table>`;
+      + (tmc ? tmCell(r) : '') + `<td>${r.key==='mb' || /^sp:/.test(r.key) ? '' : same ? dayCells('', r.wd||r.we) : dayCells('평일', wd) + dayCells('주말 · 공휴일', we)}</td></tr>`; }
+  const tbl = (list, g) => { const tmc = list.some(r=>r.time); return !list.length ? '<p class="hint">품목이 없습니다.</p>'
+    : `<table class="gam-tbl"><thead><tr>${SORT.has(g) ? '<th class="gam-gr"></th>' : ''}<th>보이기</th><th>품목</th>${g==='sp' ? '' : '<th>고객에게 보일 이름</th>'}${tmc ? '<th>고를 수 있는 시각</th>' : ''}<th>가격</th></tr></thead><tbody${SORT.has(g) ? ` data-ord="${g}"` : ''}>${list.map(r=>rowHTML(r, g, tmc)).join('')}</tbody></table>`; };
   const snap = () => JSON.stringify(cfg);
   const dirty = () => api && api.win.querySelector('[data-gamsave]').classList.toggle('dirty', snap()!==base);
   function paint(){ const R=rows(), act=api ? api.win.dataset.setOn : '';
@@ -37,8 +40,14 @@
   async function open(){
     try{ const j = await SY.quote.get(); D = (j && j.data) || {}; }catch(_){ toast('품목 자료를 불러오지 못했습니다'); return; }
     if(!D.base){ toast('품목 자료를 불러오지 못했습니다'); return; }
-    const c = SY_APPLY.cfgOf(D); cfg = JSON.parse(JSON.stringify(c)); base = snap(); api = null; paint(); api.open(); }
+    const c = SY_APPLY.cfgOf(D); cfg = JSON.parse(JSON.stringify(c)); cfg.tm ||= {}; base = snap(); api = null; paint(); api.open(); }
   btn.addEventListener('click', open);
+  //  고를 수 있는 시각 바꿈 → 처음 값과 같으면 cfg.tm 에서 뺌 · 시작이 끝보다 늦으면 칸을 빨갛게(저장 때 막음)
+  const tmRead = box => { const v=x=>SY.timeRead(box.querySelector(`[data-tme="${x}"]`)); return {a:v('a'), b:v('b')}; };
+  const tmBad = () => Object.entries(cfg.tm||{}).find(([,t])=>t && t.a && t.b && t.a>t.b);
+  document.addEventListener('change', e=>{ const tb=e.target.closest && e.target.closest('#gaMgrWin .gam-tmr'); if(!tb) return;
+    setTimeout(()=>{ const k=tb.dataset.tm, t=tmRead(tb), d=SY_APPLY.TM_DEF(k); cfg.tm ||= {}; if(t.a===d.a && t.b===d.b) delete cfg.tm[k]; else cfg.tm[k]=t;
+      tb.classList.toggle('bad', !!(t.a && t.b && t.a>t.b)); dirty(); }); });
   document.addEventListener('change', e=>{ const w=e.target.closest && e.target.closest('#gaMgrWin'); if(!w) return; const k=e.target.dataset.show;
     if(k!=null){ if(e.target.checked){ if(SY_APPLY.DEF_OFF.has(k)) cfg.hide[k]=0; else delete cfg.hide[k]; } else cfg.hide[k]=1; e.target.closest('tr').classList.toggle('off', !e.target.checked); dirty(); } });
   //  고객에게 보일 이름 (2026-12-18 운영팀 「고객에게 보이는 이름을 우리가 · 다르게 입력하면 다르게」) — 비우거나 원래 이름과 같으면 원래 이름
@@ -46,6 +55,8 @@
     const k=t.dataset.nm, v=String(t.value).trim(); cfg.nm ||= {}; if(v && v!==t.dataset.orig) cfg.nm[k]=v; else delete cfg.nm[k]; dirty(); });
   document.addEventListener('click', async e=>{ const b=e.target.closest && e.target.closest('#gaMgrWin [data-gamsave]'); if(!b) return;
     if(snap()===base){ api.close(); return; }
+    const bad = tmBad(); if(bad){ const box=api.win.querySelector(`.gam-tmr[data-tm="${CSS.escape(bad[0])}"]`), sec=box && box.closest('[data-sec]'); if(sec) api.show(sec.dataset.sec); if(box) box.scrollIntoView({block:'center'});
+      toast('고를 수 있는 시각의 시작이 끝보다 늦습니다'); return; }
     b.disabled=true;
     try{ const r = await SY.quote.post({ops:[{op:'apply', apply:cfg}]}); if(!r || r.ok===false) throw new Error((r && r.error) || '');
       if(r.data) D = r.data; base = snap(); dirty(); toast('신청서 품목을 저장했습니다'); }

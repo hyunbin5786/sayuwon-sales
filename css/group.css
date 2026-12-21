@@ -1805,7 +1805,7 @@ html.book-guest .mbdb-t tr[data-bkrow]:hover td,html.book-guest .mbdb-t tr[data-
 .conf-box > .row-btns{margin-top:14px;justify-content:flex-end}
 @media (max-width:700px){.modal .conf-box{margin-top:0;max-height:none}.conf-opts{grid-template-columns:1fr}.conf-box > .row-btns .btn{width:100%}}
 /* 단체예약 신청서 관리 (머리줄 「신청서 관리」 · js/group/20-apply-mgr.js · 설정 창 모듈 · 2026-12-18) */
-#gaMgrWin .sy-setwin{--set-w:960px}
+#gaMgrWin .sy-setwin{--set-w:1100px}   /* 프로그램 「고를 수 있는 시각」 칸이 늘어 넓힘 (2026-12-21) */
 
 /* 반복 표시 (2026-12-19 · js/mytask.js tkRepTag): 매일 · 매주 · 매달 과업 이름 옆 */
 .tk-repic{flex:none;display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:0 7px 0 5px;border-radius:var(--r-pill);background:var(--pine-soft);color:var(--pine);font-size:var(--fs-11-5);font-weight:600;line-height:20px;white-space:nowrap}
