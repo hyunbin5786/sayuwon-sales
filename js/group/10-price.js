@@ -210,14 +210,15 @@ const discPct = name => (/관람/.test(name) && !isPkgSrc(name)) || /사담\s*�
 function blockAmount(b, price){
   if(price==null) return null;
   // 학생(b.stu명)은 1인 가격이 b.stuDiff 만큼 낮음 (품목 관리의 학생 관람 가격) — 앞에서부터 성인, 뒤가 학생으로 셈 (2026-11-20)
-  const ns=Math.min(b.stu||0, b.qty), na=b.qty-ns, sd=b.stuDiff||0; let pos=0, dV=0;
+  const ns=Math.min(b.stu||0, b.qty), na=b.qty-ns, sd=b.stuDiff||0; let pA=0, pS=0, dV=0;   // pA · pS = 이미 셈한 성인 · 학생 자리
   // 관람+식사 · 관람+프로그램 줄(b.vA = 성인 1명의 관람 부분 · b.vS = 학생)은 관람 부분 · 나머지 부분을 따로: 「(관람만 · 나머지 10%)」 = 관람 부분만 그 %, 나머지는 10% (2026-12-18 할인되는 곳)
-  const val=(c, pct, rest)=>{ const aC=Math.max(0, Math.min(c, na-pos)), sC=c-aC; pos+=c; const all=aC*price + sC*(price-sd);
+  //  할인 줄에 「성인」 · 「학생」이 있으면 그 자리에서만 (2026-12-21 · quoteBlocks) · 없으면 남은 성인부터
+  const val=(c, pct, rest, cat)=>{ let aC, sC; if(cat==='학생'){ sC=Math.min(c, ns-pS); aC=c-sC; } else if(cat==='성인'){ aC=Math.min(c, na-pA); sC=c-aC; } else { aC=Math.max(0, Math.min(c, na-pA)); sC=c-aC; } pA+=aC; pS+=sC; const all=aC*price + sC*(price-sd);
     if(b.vA==null) return all*(1-pct/100);
     const v=aC*Math.min(b.vA, price) + sC*Math.min(b.vS ?? b.vA, price-sd), r2=rest==null ? pct : rest; dV+=v*pct/100;
     return v*(1-pct/100) + (all-v)*(1-r2/100); };
   let left=b.qty, sum=0; const parts=[];
-  (b.notes||[]).forEach(nt=>{ const m=nt.match(/(\d+)\s*명\s+(\d+)%(?:\s*\(관람만(?:\s*·\s*나머지\s*(\d+)%)?\))?/); if(!m) return; const c=Math.min(+m[1],left), p=+m[2], only=/\(관람만/.test(m[0]), r2=only ? +(m[3]||0) : null; left-=c; sum+=val(c, p, r2); parts.push(`${p}%${only?(r2?` (관람만 · 나머지 ${r2}%)`:' (관람만)'):''} ${c}명`); });
+  (b.notes||[]).forEach(nt=>{ const m=nt.match(/(\d+)\s*명\s+(\d+)%(?:\s*\(관람만(?:\s*·\s*나머지\s*(\d+)%)?\))?/); if(!m) return; const c=Math.min(+m[1],left), p=+m[2], only=/\(관람만/.test(m[0]), r2=only ? +(m[3]||0) : null, cat=(nt.match(/(성인|학생)\s*\d+\s*명/)||[])[1]||''; left-=c; sum+=val(c, p, r2, cat); parts.push(`${p}%${only?(r2?` (관람만 · 나머지 ${r2}%)`:' (관람만)'):''} ${c}명`); });
   sum+=val(left, 0);
   return { amount: Math.round(sum), disc: parts.join(' · '), ...(b.vA!=null ? {dV:Math.round(dV)} : {}) };
 }

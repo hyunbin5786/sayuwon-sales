@@ -41,7 +41,7 @@
   //  사전예약 5% · 그 줄 인원 20명부터 단체예약 10% = 품목 관리 「할인 대상」 품목(관람 · 관람 + 사담 …)에만
   //  인원 옆 할인 단추 = 간송 · 국가유공자 · 군위 주민 · 대구대교구(단체 화면 「특별 할인 설정」 · 서버 grpApplyDisc) + 제휴 기업(기업 프로모션 할인에서 진행 중인 업체 · 코드는 서버가 확인)
   //  할인마다 받는 몫(SCOPE): v = 관람료만 · vs = 관람료와 사담 식사 — 사람마다 단체 할인과 견줘 큰 쪽 하나만 · 할인 대상 줄에 위에서부터 (성인 먼저)
-  //  단체 예약으로 넘길 때: 줄 전체를 깎는 할인 = 「항목 특별 할인」 인원(sp) · 관람료만 깎는 할인 · 제휴 기업 = 단체 할인보다 더 깎는 몫을 그 줄의 기타 할인(pxf 비과세 · pxt 과세 · pxr 사유) → 단체 화면 금액이 신청서와 같음
+  //  단체 예약으로 넘길 때: 할인 인원은 모두 그 줄의 「항목 특별 할인」 인원(sp · 학생은 「s.열쇠:인원」 · 제휴 기업은 「pm.업체id.관람%.식사%」) → 단체 화면 특별 할인 창에 그대로 (2026-12-21 운영팀 · 예전엔 관람료만 · 학생 · 제휴 몫을 기타 할인 금액 pxf · pxt 로)
   const SCOPE = { dKansong:'v', dGunwi:'v', dClergy:'v', dMerit:'vs' };
   const SP_NOTE = { dKansong:'간송미술관을 먼저 관람하신 뒤 사유원에 오시는 분은 관람료를 할인해 드립니다.', dMerit:'국가유공자께는 관람료와 사담 식사를 할인해 드립니다.',
     dGunwi:'군위군에 사시는 분께는 관람료를 할인해 드립니다.', dClergy:'천주교 대구대교구 신부 · 수녀 · 신학생께는 관람료를 받지 않습니다.' };
@@ -51,7 +51,7 @@
   const partnerOf = () => PROMO ? PARTNERS.find(p=>p.id===PROMO.id) || null : null;
   //  할인 인원은 성인 · 학생 따로 (2026-12-18 운영팀 「학생을 입력한 경우는 성인 학생 나누어서」) — SPS[열쇠] · PROMO.s = 그 가운데 학생 · 위에 학생이 없으면 모두 성인
   //   성인 · 학생 값이 다른 줄(split)은 성인 할인은 성인 자리 · 학생 할인은 학생 자리에서만 · 값이 같은 줄은 한데 모아 앞에서부터
-  //   학생 자리의 할인은 단체 화면이 특별 할인 인원을 성인부터 셈하므로(10-price.js blockAmount) 인원(sp)이 아니라 기타 할인 금액(pxf · pxt)으로 넘김 — 금액이 같게
+  //   학생 자리의 할인은 학생 인원으로 넘김 — 단체 화면이 「성인 · 학생」 자리에 나눠 셈 (10-price.js blockAmount · 2026-12-21)
   function calcDisc(){ D = new Map(); const tS = topStu()>0, cnt = spCnt(), leftA = {}, leftS = {}, pt = partnerOf();
     Object.entries(cnt).forEach(([k,n])=>{ const s=tS ? Math.min(SPS[k]||0, n) : 0; leftA[k]=n-s; leftS[k]=s; });
     let pA = pt ? PROMO.n - (tS ? Math.min(PROMO.s||0, PROMO.n) : 0) : 0, pS = pt ? PROMO.n - pA : 0;
@@ -61,26 +61,25 @@
       const ba = r.dpart!=null ? Math.min(r.dpart, r.price) : r.price, bs = sp ? (r.sdpart!=null ? Math.min(r.sdpart, r.sprice) : r.sprice) : 0;
       const base = i => i<na ? ba : bs, vp = i => Math.min(base(i), r.vpart!=null ? (i<na ? r.vpart : (r.svpart!=null ? r.svpart : r.vpart)) : base(i));
       const whole = k => (SCOPE[k]||'vs')==='vs' && (r.type!=='pk' || r.sadam);
-      let nA=0, nS=0, d=0, gN=0, xf=0, xt=0; const notes=[], al={}, why=new Set(), parts={}, pa=(n, v)=>{ parts[n]=(parts[n]||0)+v; }, used=new Set();   // parts = 할인 종류마다 금액 (오른쪽 「선택한 품목」 할인 줄)
+      let nA=0, nS=0, d=0, gN=0, xf=0, xt=0; const notes=[], al={}, als={}, why=new Set(), parts={}, pa=(n, v)=>{ parts[n]=(parts[n]||0)+v; }, used=new Set();   // parts = 할인 종류마다 금액 (오른쪽 「선택한 품목」 할인 줄)
       //  자리 잡기: 성인 할인 a명 · 학생 할인 s명 → 자리 번호들 (값이 같은 줄은 학생도 앞에서부터)
       const take = (LA, LS, k) => { const out=[]; if(sp){ const a=Math.min(LA[k]||0, na-nA), s=Math.min(LS[k]||0, (q-na)-nS); LA[k]-=a; LS[k]-=s; for(let i=0;i<a;i++) out.push(nA++); for(let i=0;i<s;i++) out.push(na+nS++); }
         else { const a=Math.min(LA[k]||0, q-nA); LA[k]-=a; const s=Math.min(LS[k]||0, q-nA-a); LS[k]-=s; for(let i=0;i<a+s;i++) out.push(nA++); } out.forEach(i=>used.add(i)); return out; };
-      //  학생 자리(값이 다른 줄)의 특별 할인 = 단체 할인보다 더 깎는 몫을 기타 할인으로 (관람 부분 = 비과세 · 나머지 = 과세)
-      const stuX = (pos, a, av) => { const gA=base(pos)*g/100; if(a<=gA) return false; const ex=a-gA, f=a ? ex*av/a : 0; xf+=f; xt+=ex-f; return true; };
       SPL.forEach(s=>{ const P=take(leftA, leftS, s.k); if(!P.length) return; let won=0;
         P.forEach(pos=>{ const gA=base(pos)*g/100, stu = sp && pos>=na;
-          if(whole(s.k)){ const a=Math.max(base(pos)*s.rate, gA); d+=a;
-            if(stu){ if(stuX(pos, a, vp(pos)*s.rate)){ won++; why.add(s.short); pa(s.short, a); } else { gN++; pa(gName, gA); } return; }
-            al[s.k]=(al[s.k]||0)+1; if(a>gA){ won++; pa(s.short, a); } else { gN++; pa(gName, gA); } }
-          else { const a=vp(pos)*s.rate; if(a>gA){ d+=a; xf+=a-gA; won++; why.add(s.short); pa(s.short, a); } else { d+=gA; gN++; pa(gName, gA); } } });
+          al[s.k]=(al[s.k]||0)+1; if(stu) als[s.k]=(als[s.k]||0)+1;   // 할인 인원은 모두 「항목 특별 할인」 인원으로 (학생 · 관람료만 받는 할인도 · 2026-12-21 운영팀 — 예전엔 기타 할인 금액)
+          if(whole(s.k)){ const a=Math.max(base(pos)*s.rate, gA); d+=a; if(a>gA){ won++; pa(s.short, a); } else { gN++; pa(gName, gA); } }
+          else { const a=vp(pos)*s.rate; if(a>gA){ d+=a; won++; pa(s.short, a); } else { d+=gA; gN++; pa(gName, gA); } } });
         if(won) notes.push(`${s.short} ${won}명 ${whole(s.k) ? pct(s.rate) : '관람료 '+pct(s.rate)}`); });
       if(pt && pA+pS>0){ const PL={promo:pA}, PS={promo:pS}, P=take(PL, PS, 'promo'); pA=PL.promo; pS=PS.promo; let won=0;
+        const pk=`pm.${pt.id}.${Math.round(pt.view*100)}.${Math.round(pt.food*100)}`;   // 제휴 기업도 「항목 특별 할인」 인원 (단체 화면 10-price.js PM_RE · 2026-12-21)
         P.forEach(pos=>{ const gA=base(pos)*g/100, av=vp(pos)*pt.view, af=(r.type==='pk' && r.sadam ? base(pos)-vp(pos) : 0)*pt.food, a=av+af;
-          if(a>gA){ d+=a; const ex=a-gA, f=ex*av/a; xf+=f; xt+=ex-f; won++; pa('제휴 기업', a); } else { d+=gA; gN++; pa(gName, gA); } });
+          al[pk]=(al[pk]||0)+1; if(sp && pos>=na) als[pk]=(als[pk]||0)+1;
+          if(a>gA){ d+=a; won++; pa('제휴 기업', a); } else { d+=gA; gN++; pa(gName, gA); } });
         if(won){ notes.push(`제휴 ${won}명`); why.add('제휴 '+pt.name); } }
       { let ga=0, c=0; for(let i=0;i<q;i++) if(!used.has(i)){ ga+=base(i)*g/100; c++; } if(c){ gN+=c; d+=ga; pa(gName, ga); } }
       const full = (gN ? [notes.length ? `${gName} ${gN}명 ${g}%` : `${gName} ${g}%`] : []).concat(notes).join(' · ');   // full = 직원이 보는 신청서 · 화면 금액 아래는 특별 할인만 (사전 · 단체예약은 2열에)
-      D.set(r.key, { d:Math.round(d), parts, g, gName, note:notes.join(' · '), full, sp:Object.entries(al).map(([k,c])=>k+':'+c).join(','), pxf:Math.round(xf), pxt:Math.round(xt), pxr:[...why].join(' · ') }); }); }
+      D.set(r.key, { d:Math.round(d), parts, g, gName, note:notes.join(' · '), full, sp:[...Object.entries(al).map(([k,c])=>k+':'+c), ...Object.entries(als).map(([k,c])=>'s.'+k+':'+c)].join(','), pxf:Math.round(xf), pxt:Math.round(xt), pxr:[...why].join(' · ') }); }); }
   const netOf = (r, p) => { const a=amtOf(r,p); if(a==null) return null; const x=D.get(r.key); return x ? a-x.d : a; };
   //  금액 칸: 할인이 있으면 할인 전 금액 → 할인마다 한 줄(「단체예약 10% -150,000원」 · 특별 할인은 이름) → 할인 뒤 「총 …원」 (2026-12-21 운영팀 「단체예약 10% 할인은 금액에 · 금액 아래 줄에 - 얼마 · 가격에 들어간 할인 멘트는 삭제」)
   //   할인 종류 · 순서는 오른쪽 「선택한 품목」 할인 줄과 같음(사전예약 · 단체예약 → 그 밖) · 셈은 그대로(calcDisc)

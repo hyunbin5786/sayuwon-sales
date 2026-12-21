@@ -1801,3 +1801,8 @@ html.book-guest .mbdb-t tr[data-bkrow]:hover td,html.book-guest .mbdb-t tr[data-
 /* 반복 표시 (2026-12-19 · js/mytask.js tkRepTag): 매일 · 매주 · 매달 과업 이름 옆 */
 .tk-repic{flex:none;display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:0 7px 0 5px;border-radius:var(--r-pill);background:var(--pine-soft);color:var(--pine);font-size:var(--fs-11-5);font-weight:600;line-height:20px;white-space:nowrap}
 .tk-repic svg{width:13px;height:13px}
+/* 특별 할인 인원 성인 · 학생 따로 (2026-12-21 · 학생 가격이 다른 줄만) */
+.sp-people.stu{grid-template-columns:minmax(0,1fr)}
+.sp-as{display:flex;align-items:center;gap:6px;margin-left:auto}
+.sp-as b{font-weight:500;font-size:var(--fs-12);color:var(--muted)}
+.sp-people .sp-as input{margin-left:0}

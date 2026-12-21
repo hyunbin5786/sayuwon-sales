@@ -501,9 +501,12 @@ function syncAutoTasks(){
     if(g0 && g0.removed && gd && gd.edit && String(g0.editAt||'')<gd.edit){ delete g0.removed; g0.done=true; }   // 지운 뒤에 또 고쳐 내면 되살림 (아래에서 다시 열림)
     const ge = g0 && !g0.removed ? g0 : null;
     if(ge && gd && gd.edit && String(ge.editAt||'')<gd.edit){ const tx=gd.editText||'';
-      if(ge.done || !ge.editAt){ ge.memo=tx; if(ge.done){ ge.done=false; ge.doneAt=''; delete ge.manualDone; delete ge.doneBy; delete ge.autoDone; } }
+      if(ge.done || !ge.editAt){ ge.memo=tx; ge.editFrom=gd.edit; if(ge.done){ ge.done=false; ge.doneAt=''; delete ge.manualDone; delete ge.doneBy; delete ge.autoDone; delete ge.autoWhy; } }   // editFrom = 이번에 열린 뒤 처음 고쳐 낸 일시 (그 뒤 고쳐 낸 것을 모두 견줌)
       else ge.memo=[String(ge.memo||'').replace(/\s+$/,''), tx].filter(Boolean).join('\n\n');
-      ge.editAt=gd.edit; if(!ge.dueSet) ge.due=ymd(new Date(gd.edit)); } }
+      ge.editAt=gd.edit; if(!ge.dueSet) ge.due=ymd(new Date(gd.edit)); }
+    //  예약 내역을 고친 신청서대로 고쳤으면 저절로 완료 (2026-12-21 운영팀 · 19-apply-view.js gaEditDone) — 바뀐 줄마다 지금 예약이 마지막 신청서와 같을 때 · 추후과업 메시지 관리 「저절로 완료 안 함」이면 그대로
+    if(ge && !ge.done && gd && gd.edit && typeof gaEditDone==='function' && !(typeof tcfgOf==='function' && (tcfgOf('gedit')||{}).noAutoDone)){ let ok=false; try{ ok=gaEditDone(rec, editingId, ge.editFrom||ge.editAt||gd.edit); }catch(_){}
+      if(ok){ ge.done=true; ge.doneAt=new Date().toISOString(); ge.autoDone=true; ge.autoWhy='예약 내역이 고친 신청서와 같음'; } } }
   { const rm=tasks.find(t=>t.id==='remind' && !t.removed); if(rm && !rm.memo && !rm.memoAuto){ rm.memo=remindMemo(rec); rm.memoAuto=1; }   // 메모 = 고객 담당자 이름(연락처) — 처음 한 번만 채움 (2026-12-11 저녁 · 14-task-sim.js remindMemo)
       // 리마인드 날짜를 고치면 과업 마감도 따라감 · 끝낸 뒤에 날짜를 새로 잡으면 다시 열림 (직접 바꾼 마감은 그대로)
     if(rm && want.includes('remind') && !rm.dueSet && rm.due!==rec.cancelRemind){ rm.due=rec.cancelRemind; if(rm.done){ rm.done=false; rm.doneAt=''; delete rm.manualDone; delete rm.doneBy; delete rm.autoDone; } } }

@@ -36,3 +36,50 @@ function gaHTML(f){
       : '<p class="ga-none">고른 품목이 없습니다</p>')
     + `<h3 class="ga-h3">기타 문의</h3>` + (r.memo ? `<p class="ga-memo">${e(r.memo)}</p>` : '<p class="ga-none">없음</p>');
 }
+// ===== 고객이 고쳐 낸 신청서가 예약 내역에 들어갔는가 (2026-12-21 운영팀 「예약 신청서 변경 내용 검토하기 과업은 예약내용대로 수정을 했으면 자동으로 과업이 체크」) =====
+//  since 이후 고쳐 낸 신청서들의 바뀐 줄(서버 gdApplyEdit 이 신청서 줄 history.edit 에 남긴 것 「방문일: 앞 → 뒤」 · 「품목 더함: 이름 (…)」) 하나하나를 마지막 신청서 값과 지금 예약(rec)으로 견줌
+//  모두 같으면 true → 09-tasks.js 가 과업 gedit 을 저절로 끝냄 · 견줄 수 없는 줄(장소 대관 · 모르는 칸)이 있으면 false (직원이 직접 체크) · 기타 문의는 예약 칸이 아니라 견주지 않음
+function gaEditDone(r, id, since){
+  if(!r || !id || typeof cache==='undefined') return false;
+  const rows=[]; for(const x of (cache||[])){ if(!x || x.deleted || x.callType!=='단체신청') continue; let h=null; try{ h=JSON.parse(x.history||'{}'); }catch(_){} if(h && h.kind==='groupApply' && h.gid===id) rows.push({r:x, h}); }
+  if(!rows.length) return false;
+  rows.sort((a,b)=>String(a.r.saved||'').localeCompare(String(b.r.saved||'')));
+  const last=rows[rows.length-1], lines=[...new Set(rows.filter(x=>Array.isArray(x.h.edit) && String(x.r.saved||'')>=String(since||'')).flatMap(x=>x.h.edit))];
+  if(!lines.length) return false;
+  const d=last.h.d||{}, items=last.h.items||[], ns=v=>String(v||'').replace(/\s/g,''), dg=v=>String(v||'').replace(/\D/g,''), one=v=>String(v||'').replace(/\s*\n\s*/g,' ').trim();
+  const tb=tbdSet(r), cs=contactsOf(r), sp3=v=>String(v||'').split(/\s*\/\s*/).map(s=>s.trim()).filter(Boolean);
+  const cl = k => cs.length ? cs.map(c=>c[k]) : sp3(r[k==='name' ? 'contact' : k]);
+  const sMax = k => Math.max(0, ...Object.values(ispMap(r)).map(v=>v.sp[k]||0));
+  const F = {   // 칸마다 「예약이 마지막 신청서와 같은가」
+    '단체명': () => ns(r.org)===ns(d.org), '담당자': () => cl('name').some(v=>ns(v)===ns(d.name)), '연락처': () => cl('phone').some(v=>dg(v)===dg(d.phone)), '이메일': () => cl('email').some(v=>ns(v).toLowerCase()===ns(d.email).toLowerCase()),
+    '방문일': () => d.dateTbd ? tb.has('date') && (!d.date || r.date===d.date) : r.date===d.date && !tb.has('date'),
+    '입장 시각': () => d.tinTbd ? tb.has('tin') && (!d.tin || fmtTime(r.tin)===d.tin) : fmtTime(r.tin)===d.tin && !tb.has('tin'),
+    '관람 인원': () => d.peopleTbd ? tb.has('people') && (!+d.people || numOf(r.people)===+d.people) : numOf(r.people)===+d.people && !tb.has('people'),
+    '차량': () => d.vtype==='미정' ? (r.vehicle==='미정' || tb.has('vehicle')) : ns(r.vehicle)===ns(last.r.vehicle) || (d.vtype==='혼합' && /^혼합/.test(r.vehicle||'') && (numOf(String(r.vehicle).replace(/[^\d+]/g,' ').split('+').reduce((s,v)=>s+(+v||0),0))||0)===(+d.vn||0)),
+    '결제': () => d.pay==='미정' ? (r.pay==='미정' || tb.has('pay')) : d.pay==='기타' ? /^기타/.test(r.pay||'') : r.pay===d.pay,
+    '현장 재결제': () => !!r.onsite===!!d.onsite, '세금계산서 발행일': () => String(r.taxDate||'')===String(d.taxDate||''), '미정 항목 답변일': () => String(r.tbdDate||'')===String(d.tbdDate||''),
+    '특별 할인': () => [...new Set([...Object.keys(d.sp||{}), ...SP_KEYS.filter(k=>sMax(k))])].every(k=>sMax(k)===(+(d.sp||{})[k]||0)) && Object.keys(d.spStu||{}).every(k=>Math.max(0, ...Object.values(ispMap(r)).map(v=>(v.ss||{})[k]||0))===+d.spStu[k]),
+    '제휴 기업 할인': () => { const pm=Object.values(ispMap(r)).flatMap(v=>Object.entries(v.sp)).filter(([a])=>PM_RE.test(a)); return d.promo ? Math.max(0, ...pm.filter(([a])=>a.split('.')[1]===String(d.promo.id)).map(([,n])=>n))===+d.promo.n : !pm.length; },
+    '기타 문의': () => true };
+  //  품목: 마지막 신청서의 그 품목 수량 · 학생 · 시작 시각이 예약의 그 줄과 같은가 (없어진 품목은 예약에서도 0)
+  const ikey = x => one(x.name || x.src) + (x.menu ? ' · ' + one(x.menu) : '');
+  const SDK = {'런치1부':'sadam1','런치2부':'sadam2','디너':'sadamD'}, noDay = s => normSrc(String(s||'').replace(/^(평일|주말\/공휴일)/,''));
+  const got = x => {   // 예약에 든 {q, s, t} · 견줄 수 없으면 null
+    if(x.kind==='mb') return (x.menu && ns(r.mabangMenu)!==ns(x.menu)) ? {q:-1} : {q:numOf(r.mabangL), s:0, t:String(r.mabangTime||'').split('~')[0]};
+    if(x.kind==='pt' && x.pk==='rent') return null;
+    if(x.kind==='pe' || x.kind==='pt'){ if(!x.pk) return null; return {q:numOf(r[x.pk]), s:0, t:String(r['tm_'+x.pk]||'').split('~')[0]}; }
+    if(x.kind==='gd'){ if(/^음료쿠폰\(가가빈빈\)$/.test(x.src)) return {q:numOf(r.gaga), s:0}; const g=goodsParse(r.goods).find(y=>normSrc(y.src)===normSrc(x.src)); return {q:g ? +g.qty||0 : 0, s:0}; }
+    const sd=(String(x.src).match(/\(관람, 사담 (런치1부|런치2부|디너)\)$/)||[])[1]; if(sd){ const k=SDK[sd]; return {q:numOf(r[k]), s:istuMap(r)[k]||0}; }
+    const v=viewsParse(r.views).filter(y=>noDay(y.src)===noDay(x.src)); return {q:v.reduce((s,y)=>s+(+y.qty||0),0), s:v.reduce((s,y)=>s+(istuMap(r)[dkey('v:'+y.src)]||0),0)}; };
+  const itemOk = K => { const L=items.filter(x=>ikey(x)===K);
+    if(!L.length){ const old=rows.flatMap(x=>x.h.items||[]).find(x=>ikey(x)===K); if(!old) return false; const g=got(old); return !!g && g.q===0; }   // 빠진 품목
+    const g=got(L[0]); if(!g || g.q<0) return false;
+    const q=L.reduce((s,x)=>s+(+x.qty||0),0), st=L.reduce((s,x)=>s+(+x.stu||0),0), t=L[0].time;
+    return (q ? g.q===q : true) && g.s===st && (!t || g.t==null || fmtTime(g.t)===t); };
+  return lines.every(l=>{
+    const m=String(l).match(/^품목 (?:빠짐|더함): (.+)$/);
+    if(m){ const K=[...new Set(rows.flatMap(x=>(x.h.items||[]).map(ikey)))].filter(k=>m[1].startsWith(k+' (')).sort((a,b)=>b.length-a.length)[0]; return !!K && itemOk(K); }   // 「이름 (수량 (학생 …))」 — 이름은 신청서 품목 이름에서 찾음
+    const i=String(l).indexOf(': '); if(i<0) return false; const lab=String(l).slice(0,i);
+    if(F[lab]) return F[lab]();
+    return items.some(x=>ikey(x)===lab) || rows.some(x=>(x.h.items||[]).some(y=>ikey(y)===lab)) ? itemOk(lab) : false; });
+}

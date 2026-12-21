@@ -75,18 +75,25 @@ function quoteBlocks(r){
     // 2026-11-21: 그 품목(줄) 인원으로 — 관람만이든 관람+식사든 그 줄이 20명 이상이면 단체예약 10% (예전엔 전체 관람 인원)
     const autoP = b.disc ? Math.round(groupRate(b.qty)*100) : 0, o = ov[dkey(b.key||'')], pct = o==='none' ? 0 : o==='pre' ? 5 : o==='grp' ? 10 : autoP, nm = pct===10 ? '단체예약' : '사전예약';
     b.dauto = DISC_OF(autoP); b.dsel = o && DISC_OPTS.some(x=>x[0]===o) ? o : b.dauto; b.gN=0;   // gN = 사전예약 · 단체예약 할인을 받는 인원 (특별 할인이 더 큰 사람은 빼고)
-    const mine = ispOn ? Object.entries((im[dkey(b.key||'')]||{}).sp||{}).map(([a,n])=>{ const s=spDef(a); return s && {...s, left:n}; }).filter(Boolean) : (b.disc ? sp : []);
+    const iv = ispOn ? (im[dkey(b.key||'')]||{}) : {}, ivs = iv.ss||{};
+    const mine = ispOn ? Object.entries(iv.sp||{}).map(([a,n])=>{ const s=spDef(a); return s && {...s, left:n, lS:Math.min(ivs[a]||0, n)}; }).filter(Boolean) : (b.disc ? sp : []);
     if(!mine.length && (o==='none' || (!b.disc && !pct))) return;
     let left=b.qty;
     // 사람마다 단체 할인과 견줘 큰 쪽 하나만 (예전부터) · 할인되는 곳이 아닌 줄은 건너뜀(예전 기록의 예약 전체 인원은 다음 줄로)
     //  관람 부분만 할인되는 것(관람+식사 줄의 간송 등)은 한 사람 할인액(관람 부분 × % + 나머지 × 나머지 %)을 단체 할인액(줄 가격 × %)과 견줌 — 고객 단체예약 신청(js/apply.js calcDisc)과 같은 셈
+    //  성인 · 학생 가격이 다른 줄(b.stu)은 특별 할인 인원도 성인 · 학생 따로 「* 국가유공자 학생 2명 30%」 (2026-12-21 · 10-price.js blockAmount · 견적서 discGroups 가 성인 · 학생 자리에 나눠 셈)
     const p0 = b.price ?? priceOf(b.product); let gW=0;   // gW = 특별 할인을 넣었지만 단체 할인이 더 큰 사람 (끝에 단체 할인 줄 하나로 합침)
-    mine.forEach(s=>{ const R=spRates(s, line); if(!R) return; const c=Math.min(s.left,left); if(c<=0) return; s.left-=c; left-=c;
-      const part = (line==='sadam' || line==='pkg') && R.v!==R.f && b.vA!=null && p0!=null;
-      if(!part){ const sp2=Math.max(R.v, pct); if(sp2===pct) gW+=c; else b.notes.push(`* ${s.short} ${c}명 ${sp2}%`); return; }
-      const A=b.vA*R.v + (p0-b.vA)*R.f, G=p0*pct;
+    const nS0 = b.stu ? Math.min(b.stu, b.qty) : 0; let lA=b.qty-nS0, lS=nS0;
+    const one = (s, R, c, cat) => { if(c<=0) return; const stu = cat==='학생', tag = cat ? cat+' ' : '';
+      const pp = p0==null ? null : stu ? p0-(b.stuDiff||0) : p0, va = stu ? (b.vS ?? b.vA) : b.vA;
+      const part = (line==='sadam' || line==='pkg') && R.v!==R.f && va!=null && pp!=null;
+      if(!part){ const sp2=Math.max(R.v, pct); if(sp2===pct) gW+=c; else b.notes.push(`* ${s.short} ${tag}${c}명 ${sp2}%`); return; }
+      const A=va*R.v + (pp-va)*R.f, G=pp*pct;
       if(A<=G){ gW+=c; return; }
-      b.notes.push(`* ${s.short} ${c}명 ${R.v}% (관람만${R.f ? ` · 나머지 ${R.f}%` : ''})`); });
+      b.notes.push(`* ${s.short} ${tag}${c}명 ${R.v}% (관람만${R.f ? ` · 나머지 ${R.f}%` : ''})`); };
+    mine.forEach(s=>{ const R=spRates(s, line); if(!R) return;
+      if(nS0 && ispOn){ const cS=Math.min(s.lS||0, lS), cA=Math.min(s.left-(s.lS||0), lA); s.left-=cA+cS; lA-=cA; lS-=cS; left-=cA+cS; one(s, R, cA, '성인'); one(s, R, cS, '학생'); return; }
+      const c=Math.min(s.left,left); if(c<=0) return; s.left-=c; left-=c; const a=Math.min(c, lA); lA-=a; lS-=c-a; one(s, R, c, ''); });
     if(left+gW>0 && pct){ b.notes.push(`* ${nm} ${left+gW}명 ${pct}%`); b.gN+=left+gW; }
   });
   return {blocks, skipped};
