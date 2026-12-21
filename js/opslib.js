@@ -11,6 +11,23 @@ const opsToday = () => opsYmd(new Date());
 const OPS_DOW = SY.DOW;   // 요일 글자 = 공통 (js/common.js · 일월화수목금토)
 const opsDateLabel = v => { if(!v) return ''; const t=new Date(v+'T00:00'); return isNaN(t) ? v : `${t.getMonth()+1}/${t.getDate()}(${OPS_DOW[t.getDay()]})`; };
 const opsId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+// 분실물 신고 1주일 (2026-12-22 운영팀): 접수일 + 기한(기본 7일 · 그날까지 「찾는 중」) 이 지나도록 「찾는 중」이면 「미반환 종료」로 봄.
+//   기한 · 자동 종료 켜고 끄기는 첫 화면 「고객 요청 사안 › 관리」(js/commonmgr.js · commondb rules 의 lost — days · close)에서 (같은 날 운영팀)
+//   읽는 곳: 첫 화면 = cmRule('lost') · 분실물 찾기 = 받은 줄 가운데 commondb(로그인) 또는 서버 lostList 의 cfg(로그인 없이) → opsLostSet · 받기 전엔 이 브라우저에 둔 마지막 값
+//   저장된 값을 한꺼번에 바꾸지 않고 읽을 때 날짜로 판단 — 분실물 찾기(js/lost.js lostStatus) · 첫 화면 고객 요청 사안(js/portal/02-dash-tasks.js) · 배정된 개인 업무(opsCmEnded)가 이 한 곳을 씀
+//   끝난 상태 = 반환 완료 · 미반환 종료 (예전 처리완료 · 반환 · 폐기도) — /반환|폐기|완료|종료/ (「미반환」도 반환이 들어 있어 끝난 것)
+const OPS_LOST_DAYS = 7, OPS_LOST_LS = 'sy_lost_cfg';
+const opsLostNorm = r => ({auto: !(r && r.close===false), days: Math.min(365, Math.max(1, parseInt(r && r.days, 10) || OPS_LOST_DAYS))});   // 규칙 → {auto 자동 종료, days 기한 일수}
+let opsLostSaved = (()=>{ try{ return opsLostNorm(JSON.parse(localStorage.getItem(OPS_LOST_LS)||'null')||{}); }catch(_){ return opsLostNorm({}); } })();
+function opsLostSet(r){ const n=opsLostNorm(r||{}); if(n.auto===opsLostSaved.auto && n.days===opsLostSaved.days) return opsLostSaved; opsLostSaved=n; try{ localStorage.setItem(OPS_LOST_LS, JSON.stringify({close:opsLostSaved.auto, days:opsLostSaved.days})); }catch(_){} return opsLostSaved; }
+// 받은 줄(calls)에서 commondb 의 lost 규칙을 찾아 설정 (분실물 찾기 · 로그인)
+function opsLostFromItems(items){ const it=(items||[]).find(x=>x && x.id==='commondb' && !x.deleted); if(!it) return opsLostSet({}); let h={}; try{ h=JSON.parse(it.history||'{}')||{}; }catch(_){}
+  return opsLostSet((Array.isArray(h.rules) ? h.rules : []).find(x=>x && x.id==='lost') || {}); }
+const opsLostCfg = () => typeof cmRule==='function' && typeof cmHist==='function' && cmHist().rules ? opsLostSet(cmRule('lost')) : opsLostSaved;   // 첫 화면은 관리 설정을 바로 읽음
+function opsLostDue(d){ const m=String((d && d.date)||'').match(/(\d{4})\D?(\d{1,2})\D?(\d{1,2})/); if(!m) return ''; return opsYmd(new Date(+m[1], +m[2]-1, +m[3]+opsLostCfg().days)); }   // 찾는 기한 (이 날까지 찾는 중)
+const opsLostOver = (d, today=opsToday()) => { if(!opsLostCfg().auto) return false; const due=opsLostDue(d); return !!due && today>due; };   // 기한이 지났나 (자동 종료를 끄면 늘 아님)
+const opsLostDone = d => /반환|폐기|완료|종료/.test(String((d && d.status)||''));   // 직원이 끝낸 신고 (반환 완료 · 미반환 종료 · 예전 처리완료)
+const opsLostSearching = (d, today=opsToday()) => !!d && d.kind==='분실 신고' && !opsLostDone(d) && !opsLostOver(d, today);   // 지금 「찾는 중」인 신고
 function opsParse(r){ try{ const j=JSON.parse(r.history||'{}'); return j && j.kind ? j : null; }catch(_){ return null; } }
 
 // ---- 기타 개인 업무: 반복 (없음 · 매일 · 매주(요일) · 매달(일자)) ----
@@ -105,7 +122,7 @@ function opsCmEnded(d, items, today=opsToday()){ const c=d && d.cm; if(!c || !c.
   const keys=Array.isArray(c.keys) ? c.keys : []; if(!keys.length) return false;
   const H = id => { const it=items.find(x=>x.id===id && !x.deleted); try{ return JSON.parse((it && it.history)||'null'); }catch(_){ return null; } };
   try{
-    if(c.id==='lost') return keys.every(k=>{ const r=items.find(x=>x.id===k); if(!r || r.deleted) return true; const j=opsParse(r), s=j && j.d; return !s || /반환|폐기|완료/.test(s.status||''); });
+    if(c.id==='lost') return keys.every(k=>{ const r=items.find(x=>x.id===k); if(!r || r.deleted) return true; const j=opsParse(r), s=j && j.d; return !s || opsLostDone(s) || (s.kind==='분실 신고' && opsLostOver(s, today)); });   // 1주일이 지난 신고(미반환 종료)도 끝 (2026-12-22)
     if(c.id==='bookadd'){ const rows=[...(((H('mabangdb')||{}).rows)||[]), ...(((H('bookdb')||{}).rows)||[])]; return keys.every(k=>!rows.some(x=>x.at===k)); }
     if(c.id==='promo'){ const P=H('promodb'); return keys.every(k=>{ const kind=String(k).split('|').pop(), n=+kind.slice(1)||0; return !opsPromoAlerts(P, today, n ? [n] : null).some(a=>a.id+'|'+a.kind===k); }); }
     if(c.id==='agency'){ const A=H('agencydb'); return !!A && keys.every(k=>{ const p=opsAggOfLabel(k); return p ? opsAggHas(A, p) : (A.records||[]).some(r=>r.label===k); }); }

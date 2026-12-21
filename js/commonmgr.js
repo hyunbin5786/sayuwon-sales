@@ -268,6 +268,7 @@ function cmSysSet(r){   // 기본 알림마다 따로 고칠 설정
   if(r.id==='promo') return `<label>만료 <input data-cf="months" data-rid="promo" value="${cmEsc(r.months||'2, 1')}" class="cm-sm"> 달 전 <small>(쉼표로 여러 번)</small></label>`;
   if(r.id==='agyear') return `<label>만료 <input data-cf="months" data-rid="agyear" value="${cmEsc(r.months||'2, 1')}" class="cm-sm"> 달 전</label>`;   // 2026-12-01 · 협업 여행사 화면 머리줄 「알림」에서도 고침
   if(r.id==='stock') return `<label>다음 조사일 ${cmDate('data-sf="next"', cmDraft.stock.next)}</label><label>주기 <input data-sf="cycle" value="${cmEsc(cmDraft.stock.cycle)}" class="cm-xs" inputmode="numeric"> 일마다</label>`;
+  if(r.id==='lost') return `<label><input type="checkbox" data-cf="close" data-rid="lost"${r.close!==false?' checked':''}> 자동 종료</label><label>접수일부터 <input data-cf="days" data-rid="lost" value="${cmEsc(opsLostNorm(r).days)}" class="cm-xs" inputmode="numeric"${r.close===false?' disabled':''}> 일 지나면 미반환 종료</label>`;   // 2026-12-22 운영팀 — 분실물 신고 자동 종료 · 기한 (js/opslib.js opsLostCfg)
   if(r.id==='agency') return `<label>집계 주기 <select data-af="cycle"><option value="6"${cmDraft.agency.cycle==='6'?' selected':''}>반기 (1~6월 · 7~12월)</option><option value="3"${cmDraft.agency.cycle==='3'?' selected':''}>분기 (3개월)</option></select></label>`;
   return '';
 }
@@ -328,6 +329,8 @@ function cmField(el){ if(!cmDraft || !el.closest('#cmModal')) return false;
   if(el.dataset.cdow!=null){ const i=+el.dataset.cdow, s=new Set(r.dows||[]); el.checked ? s.add(i) : s.delete(i); r.dows=[...s]; return false; }
   const k=el.dataset.cf; if(!k) return false;
   if(k==='on'){ r.on=el.checked; return true; }
+  if(el.type==='checkbox'){ r[k]=el.checked; return true; }   // 켜고 끄는 설정 (분실물 신고 자동 종료 close · 2026-12-22)
+  if(k==='days'){ r[k]=String(el.value).replace(/\D/g,'').slice(0,3); return false; }   // 숫자만 (읽을 때 1 ~ 365 · 비우면 7)
   r[k]=el.value; return k==='repeat'; }
 document.addEventListener('input', e=>{ if(e.target.closest && e.target.closest('#cmModal') && e.target.type!=='checkbox' && e.target.tagName!=='SELECT'){ cmField(e.target); cmDirtyMark(); } });
 document.addEventListener('change', e=>{ if(!(e.target.closest && e.target.closest('#cmModal'))) return; if(cmField(e.target)) cmPaint(); else cmDirtyMark(); });
@@ -381,9 +384,10 @@ async function cmSave(){
     if(!r.sys){ if(!r.start){ err.textContent=`「${r.title}」의 날짜(시작)를 넣어 주세요.`; return; }
       if(r.repeat==='weekly' && !(r.dows||[]).length){ err.textContent=`「${r.title}」의 요일을 골라 주세요.`; return; } }
   }
+  const lr=keep.find(x=>x.id==='lost'); if(lr && lr.close!==false && lr.days!=null && String(lr.days)!=='' && !(+lr.days>=1 && +lr.days<=365)){ err.textContent='분실물 신고 기한은 1 ~ 365 일로 적어 주세요.'; return; }   // 2026-12-22
   if(cmOn('stock') && D.stock.cycle && !(+D.stock.cycle>0)){ err.textContent='재고조사 주기는 1 이상의 숫자로 적어 주세요.'; return; }
   const pick=(r,ks)=>Object.fromEntries(ks.filter(k=>r[k]!==undefined).map(k=>[k, typeof r[k]==='string' ? r[k].trim() : r[k]]));
-  const rules=keep.map(r=>r.sys ? {id:r.id, sys:1, ...pick(r,['title','text','months','on','removed','owner','from','due','pop'])} : pick(r,['id','title','text','href','repeat','start','dows','dom','n','stop','on','owner']));
+  const rules=keep.map(r=>r.sys ? {id:r.id, sys:1, ...pick(r,['title','text','months','on','removed','owner','from','due','pop','close','days'])} : pick(r,['id','title','text','href','repeat','start','dows','dom','n','stop','on','owner']));
   ok.disabled=true; ok.textContent='저장 중…';
   try{
     await cmPut(CM_ID, CM_TYPE, h=>({...h, rules}), `알림 ${keep.filter(r=>!r.removed).length}개${D.del.size?` · 지움 ${D.del.size}개`:''}`);

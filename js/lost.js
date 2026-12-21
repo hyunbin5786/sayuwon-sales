@@ -3,7 +3,11 @@
 // 2026-11-24: 「분실 신고」와 「습득」을 두 대시보드(2열)로 나눔 — 상태도 따로
 //   분실 신고: 찾는 중 · 처리완료        습득: 보관중 · 반환 완료 · 폐기 (습득은 사진 꼭)
 //   예전 기록의 상태는 lostStatus() 로 그 구분에 맞게 읽음 (분실 신고의 보관중 → 찾는 중 · 반환 완료/폐기 → 처리완료, 습득의 찾는 중 → 보관중)
-const LOST_ST = { '습득':['보관중','반환 완료','폐기'], '분실 신고':['찾는 중','처리완료'] };
+// 2026-12-22 (운영팀): 분실 신고는 세 단계 — 찾는 중 · 미반환 종료 · 반환 완료. 예전 「처리완료」는 반환 완료로 봄(저장된 값은 그대로 · 다음에 저장할 때 바뀜).
+//   접수일 + 1주일(js/opslib.js opsLostDue · 그날까지 찾는 중)이 지나도록 찾는 중이면 저절로 미반환 종료 — 읽을 때 날짜로 판단(서버 · 저장 값을 한꺼번에 바꾸지 않음)
+//   예전 화면(찾는 중 · 처리완료)이 「처리완료」로 저장해도 → 반환 완료 · 이 화면이 저장한 「반환 완료」 · 「미반환 종료」를 예전 화면은 처리완료로 읽음 (둘 다 /반환/)
+const LOST_ST = { '습득':['보관중','반환 완료','폐기'], '분실 신고':['찾는 중','미반환 종료','반환 완료'] };
+const LOST_AUTO = () => `자동 · ${opsLostCfg().days===7 ? '1주일' : opsLostCfg().days+'일'} 지남`;   // 저절로 미반환 종료가 된 것을 수정 기록에 남길 때 (다음에 저장할 때 · lostAutoNote · 기한은 고객 요청 사안 › 관리)
 const lostKind = d => d.kind==='분실 신고' ? '분실 신고' : '습득';
 // 2026-11-27: 분실 신고의 person · phone 칸 이름을 「사유원 담당자」 · 「사유원 담당자 연락처」로 (접수한 직원이 들어가는 칸이라 · 저장 이름은 그대로 — 예전 신고도 그대로 보임).
 //   물건을 잃어버린 고객은 새 칸 reporter(분실물 신고자) · reporterPhone(분실물 신고자 전화번호)
@@ -22,10 +26,16 @@ const lostDateKey = x => String(x.d.date||'').replace(/\D/g,'').slice(0,8).padEn
 const lostSort = (a, b) => lostDateKey(b).localeCompare(lostDateKey(a));
 function lostStatus(d){
   const k=lostKind(d), s=d.status||'';
-  if(LOST_ST[k].includes(s)) return s;
-  if(k==='분실 신고') return /반환|폐기|완료/.test(s) ? '처리완료' : '찾는 중';
+  if(LOST_ST[k].includes(s) && s!=='찾는 중') return s;
+  if(k==='분실 신고'){ if(s==='찾는 중' || !opsLostDone(d)) return opsLostOver(d) ? '미반환 종료' : '찾는 중'; return /미반환|종료/.test(s) ? '미반환 종료' : '반환 완료'; }
   return s==='찾는 중' || !s ? '보관중' : s;
 }
+// 상태 고르기에 보일 것: 기한이 지난 신고는 찾는 중을 고를 수 없음 (골라도 바로 미반환 종료로 보이므로 · 2026-12-22)
+const lostOpts = d => LOST_ST[lostKind(d)].filter(s=>!(s==='찾는 중' && lostKind(d)==='분실 신고' && opsLostOver(d)));
+// 저장된 상태는 아직 찾는 중인데 1주일이 지나 미반환 종료로 보이는 신고 → 다음에 저장할 때 수정 기록에 한 줄 (js/opsboard.js B.autoNote)
+const lostAutoNote = d => lostKind(d)==='분실 신고' && !opsLostDone(d) && opsLostOver(d) ? `상태 찾는 중 → 미반환 종료 (${LOST_AUTO()})` : '';
+// 표의 접수일 칸: 찾는 중인 신고는 아래 줄에 기한 「~ 12/29까지」
+const lostDateCell = (v, d) => lostKind(d)==='분실 신고' && opsLostCfg().auto && lostStatus(d)==='찾는 중' && opsLostDue(d) ? {html:`${esc(opsDateLabel(v))}<br><span class="hint lost-due">~ ${esc(opsDateLabel(opsLostDue(d)).replace(/\(.\)$/,''))}까지</span>`} : opsDateLabel(v);
 const OPS_PAGE =
 { key:'lost', title:'분실물 찾기', add:'분실물 접수', hint:'', guest:true,   // guest: 로그인 없이 보기 · 접수 (2026-11-24 · opsboard.js GUEST)
     fields:[ {k:'kind', l:'구분', type:'select', opts:['습득','분실 신고'], def:()=>'습득'}, {k:'date', l:'접수일', type:'date', def:()=>opsToday()},
@@ -58,11 +68,14 @@ const OPS_PAGE =
       if(!window.opsMe) return;
       // 2026-11-26: 신고도 습득과 같이 — 신고자(2026-11-27 부터 이름 「사유원 담당자」) · 연락처 = 로그인한 사람 (예전에는 신고로 바꾸면 자동으로 넣은 내 이름을 뺐음). 로그인하지 않았으면 빈칸 그대로 · 넣은 뒤 고칠 수 있음
       if(!d.person && !d.phone && opsMe.name){ d.person = opsMe.name; d.phone = opsMe.phone || ''; } },
-    normalize:d=>{ d.status = lostStatus(d); },
+    normalize:d=>{ d.status = lostStatus(d); }, stOpts:lostOpts, autoNote:lostAutoNote,
     // 두 대시보드 (opsboard.js renderLost)
     boards:[
-      { kind:'분실 신고', title:'분실물 신고', add:'분실 신고 접수', open:['찾는 중'], photo:true, noPhoto:'',   // 사진 칸 (2026-11-26): 고객이 보내 준 사진이 있으면 작게 · 없으면 빈칸
-        cols:[['date','접수일',v=>opsDateLabel(v)],['item','물품',(v,d)=>({html:`<b>${esc(v||'')}</b>${d.feature?`<br><span class="hint">${esc(d.feature)}</span>`:''}`})],['place','분실 추정 장소'],
+      { kind:'분실 신고', title:'분실물 신고', add:'분실 신고 접수', open:['찾는 중'], photo:true, noPhoto:'',
+        help:()=>{ const c=opsLostCfg(), n=c.days===7 ? '1주일' : c.days+'일';   // 지금 설정(고객 요청 사안 › 관리)을 읽어 씀 (헌법 열하나 3)
+          return c.auto ? `<p>접수일 기준 ${n}이 지나도록 「찾는 중」이면 저절로 「미반환 종료」가 되고, 첫 화면 고객 요청 사안에서도 빠집니다.</p><p>「미반환 종료」가 된 뒤에도 주인을 찾으면 「반환 완료」로 바꿀 수 있습니다.</p><p>기한은 첫 화면 고객 요청 사안의 「관리」에서 바꿉니다.</p>`
+            : `<p>자동 종료가 꺼져 있어, 「반환 완료」 · 「미반환 종료」로 바꿀 때까지 「찾는 중」입니다.</p><p>켜기 · 기한은 첫 화면 고객 요청 사안의 「관리」에서 바꿉니다.</p>`; },   // 사진 칸 (2026-11-26): 고객이 보내 준 사진이 있으면 작게 · 없으면 빈칸
+        cols:[['date','접수일',lostDateCell],['item','물품',(v,d)=>({html:`<b>${esc(v||'')}</b>${d.feature?`<br><span class="hint">${esc(d.feature)}</span>`:''}`})],['place','분실 추정 장소'],
           ['reporter','분실물 신고자',(v,d)=>lostNameTel(v, d.reporterPhone), 'in'],   // 넷째 값 'in' = 로그인한 사람에게만 보이는 열 (opsboard.js renderLost · 고객 이름 · 번호)
           ['person','사유원 담당자',(v,d)=>lostNameTel(v, d.phone)]] },
       { kind:'습득', title:'분실물 습득', add:'습득물 접수', open:['보관중'], photo:true,

@@ -50,7 +50,7 @@ main{max-width:1180px;margin:0 auto;padding:20px 16px 60px}
 .st-보관중,.st-찾는\ 중,.st-접수{color:var(--orange-51)}
 .st-처리\ 중{color:var(--red)}
 .st-반환\ 완료,.st-완료,.st-처리완료{color:var(--pine)}
-.st-폐기{color:var(--muted)}
+.st-폐기,.st-미반환\ 종료{color:var(--muted)}
 /* 재고 */
 .tbl tr.low td{background:var(--gray-96a)}
 .tbl tr.low td.qty b{color:var(--red)}
@@ -154,6 +154,7 @@ body.pg-lost main{max-width:1600px}
 .lost-ph img{display:block;width:76px;height:76px;object-fit:cover;border-radius:var(--r-7);border:1px solid var(--line);background:var(--bg);cursor:zoom-in}
 .lost-ph img.bad{cursor:default}
 .lost-ph small{position:absolute;right:10px;bottom:10px;background:var(--black-a60);color:var(--white);border-radius:var(--r-pill);padding:0 6px;font-size:var(--fs-11)}
+.lost-due{white-space:nowrap}   /* 찾는 중인 신고의 기한 「~ 12/29까지」 (접수일 칸 아래 줄 · 2026-12-22) */
 @media (max-width:1000px){.lost-cols{grid-template-columns:1fr}}
 /* 두 대시보드의 한 줄 높이를 같게 (2026-11-24): 습득 사진(76px)에 맞춰 분실물 신고 줄도 같은 높이 */
 .lost-board .tbl tbody td{height:93px}   /* 사진 76px + 위아래 여백 + 줄 */

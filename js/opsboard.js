@@ -35,6 +35,7 @@ async function pull(){
   if(GUEST){ setSync('불러오는 중…');
     const j=await SY.callRaw({action:'lostList'}).catch(()=>null);
     if(!j || !j.ok){ setSync(j && /^bad_(action|key)$/.test(j.error||'') ? OLD_SRV : '연결 안 됨 · 잠시 뒤 다시'); opsWaitEnd(); return; }
+    if(j.cfg) opsLostSet({close:j.cfg.auto, days:j.cfg.days});   // 분실물 신고 기한 · 자동 종료 (서버 api 88 부터 · 그 전 서버면 이 브라우저에 둔 마지막 값 · 기본 7일)
     window.LOST_GUEST_PH = (+j.api||0) >= 11;   // 서버가 api 11 부터 로그인 없이 넣는 분실 신고의 사진도 받음 (그 전 서버면 신고의 사진 칸을 보이지 않음 · js/lost.js)
     window.LOST_VISIT = (+j.api||0) >= 15;   // 서버가 15 부터 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수에서도 받음 (js/lost.js lostVisit)
     window.LOST_RP = (+j.api||0) >= 13;   // 서버가 13 부터 「분실물 신고자」(고객) 이름 · 전화번호를 로그인 없는 접수에서도 받음 (그 전 서버면 그 두 칸을 보이지 않음 · js/lost.js lostRp)
@@ -42,6 +43,7 @@ async function pull(){
   if(!opsKey()){ $('#keyBox').hidden=false; opsWaitEnd(); return; }
   setSync('불러오는 중…');
   try{ const j=await SY.list(); $('#keyBox').hidden=true;
+    if(B.boards) opsLostFromItems(j.items);   // 분실물 신고 기한 · 자동 종료 (고객 요청 사안 › 관리 · commondb · js/opslib.js · 2026-12-22)
     window.opsItems = j.items||[];   // 받은 줄 전체 (2026-11-28 · 사고현황의 추후과업 = 개인업무 줄 · js/accident.js)
     rows = (j.items||[]).filter(r=>r.callType===OPS_TYPES[P]).map(r=>{ const h=opsParse(r); return h ? {r, d:h.d||{}, log:h.log||[]} : null; }).filter(Boolean);
     try{ localStorage.setItem(CACHE_LS, JSON.stringify(rows)); }catch(_){}
@@ -112,23 +114,24 @@ if(B.boards){ $('#q').insertAdjacentHTML('beforebegin', '<select id="qKind" clas
 function renderLost(hit){
   $('#filters').innerHTML=''; $('#bSum').textContent = GUEST ? '로그인하지 않아 접수 · 찾기만 됩니다 (이름 · 연락처 일부는 가림 · 상태를 바꾸려면 로그인)' : B.hint; $('#addBtn').hidden=true;
   $('#list').innerHTML = `<div class="lost-cols${lostKindSel?' one':''}">${B.boards.filter(b=>!lostKindSel || b.kind===lostKindSel).map((b)=>{ const bi=B.boards.indexOf(b);
-    const stOf=x=>lostStatus(x.d), all=rows.filter(x=>lostKind(x.d)===b.kind), f=lostFilter[bi]||'open';
+    const stOf=x=>lostStatus(x.d), all=rows.filter(x=>lostKind(x.d)===b.kind), f=lostFilter[bi]||b.open[0];   // 처음 = 그 대시보드의 진행 상태(찾는 중 · 보관중 · 2026-12-22 「진행 중」 단추를 그 상태 단추 하나로 합침)
     const cnt=v=>v==='all' ? all.length : v==='open' ? all.filter(x=>b.open.includes(stOf(x))).length : all.filter(x=>stOf(x)===v).length;
     const list=all.filter(x=>hit(x.d) && (f==='all' || (f==='open' ? b.open.includes(stOf(x)) : stOf(x)===f)))
       .sort(lostSort);   // 날짜 내림차순 (같은 날은 나중에 넣은 것 먼저)
-    const chips=[['open','진행 중'],['all','전체'], ...LOST_ST[b.kind].map(s=>[s,s])].map(([v,l])=>`<button type="button" class="chip${f===v?' on':''}" data-lf="${bi}|${esc(v)}">${esc(l)} <small>${cnt(v)}</small></button>`).join('');
+    const chips=[...LOST_ST[b.kind].map(s=>[s,s]), ['all','전체']].map(([v,l])=>`<button type="button" class="chip${f===v?' on':''}" data-lf="${bi}|${esc(v)}">${esc(l)} <small>${cnt(v)}</small></button>`).join('');
     const cols=b.cols.filter(c=>!(GUEST && c[3]==='in'));   // 넷째 값 'in' = 로그인한 사람에게만 보이는 열 (분실물 신고자 = 고객 이름 · 번호 · 2026-11-27 — 서버도 로그인 없는 사람에게는 보내지 않음)
     const tr=x=>{ const s=stOf(x), ps=Array.isArray(x.d.photos) ? x.d.photos : [];
       return `<tr class="${b.open.includes(s)?'':'closed'}"${GUEST ? '' : ` data-edit="${esc(x.r.id)}" tabindex="0"`}>`   // 2026-11-30: 「수정」 버튼 없이 줄을 누르면 고치기 창 (로그인한 사람만 · 사진 · 상태 고르기는 제 할 일만)
         + (b.photo ? `<td class="lost-ph">${ps.length ? `<img data-phimg="${esc(ps[0].id)}" data-phview="${esc(ps[0].id)}" alt="${esc(x.d.item||'사진')}" title="누르면 크게">${ps.length>1?`<small>+${ps.length-1}</small>`:''}` : `<span class="hint">${esc(b.noPhoto ?? '사진 없음')}</span>`}</td>` : '')
         + cols.map(([k,,fn])=>{ const v=fn?fn(x.d[k], x.d):x.d[k]||''; return `<td>${v && typeof v==='object' ? v.html : esc(v)}</td>`; }).join('')   // {html} 이면 그대로 (물품 아래 줄에 설명)
         + (GUEST ? `<td class="st st-${esc(s)}">${esc(s)}</td></tr>`   // 로그인 없이: 상태는 보기만 · 열기 없음
-          : `<td class="st st-${esc(s)}"><select class="lost-st sy-sel" data-lst="${esc(x.r.id)}" title="상태 바꾸기">${LOST_ST[b.kind].map(o=>`<option${o===s?' selected':''}>${esc(o)}</option>`).join('')}</select></td></tr>`); };
-    return `<section class="lost-board"><div class="lb-head"><h3>${esc(b.title)} <small>${all.length}건</small></h3><button type="button" class="btn primary" data-ladd="${esc(b.kind)}">＋ ${esc(b.add)}</button></div>`
+          : `<td class="st st-${esc(s)}"><select class="lost-st sy-sel" data-lst="${esc(x.r.id)}" title="상태 바꾸기">${(B.stOpts ? B.stOpts(x.d) : LOST_ST[b.kind]).map(o=>`<option${o===s?' selected':''}>${esc(o)}</option>`).join('')}</select></td></tr>`); };
+    return `<section class="lost-board"><div class="lb-head"><h3${b.help?' class="sy-ttl"':''}><span>${esc(b.title)} <small>${all.length}건</small></span>${b.help?`<button type="button" class="sy-help" data-lhelp="${bi}" aria-label="${esc(b.title)} 단계 설명">?</button>`:''}</h3><button type="button" class="btn primary" data-ladd="${esc(b.kind)}">＋ ${esc(b.add)}</button></div>`
       + `<div class="filters">${chips}</div>`
       + (list.length ? `<div class="tw"><table class="tbl"><thead><tr>${b.photo?'<th>사진</th>':''}${cols.map(c=>`<th>${c[1]}</th>`).join('')}<th>상태</th></tr></thead><tbody>${list.map(tr).join('')}</tbody></table></div>`
         : `<p class="empty">${all.length ? '조건에 맞는 기록이 없습니다.' : `아직 ${esc(b.title)} 기록이 없습니다. 「＋ ${esc(b.add)}」로 넣어 주세요.`}</p>`)
       + `</section>`; }).join('')}</div>`;
+  document.querySelectorAll('#list [data-lhelp]').forEach(h=>SY.help(h, B.boards[+h.dataset.lhelp].help));   // 제목 옆 ? 말풍선 (분실물 신고 1주일 · 2026-12-22)
   document.querySelectorAll('#list img[data-phimg]').forEach(im=>{ phLoad(im.dataset.phimg).then(u=>{ im.src=u; }).catch(()=>{ im.alt='사진을 불러오지 못함'; im.classList.add('bad'); }); });
 }
 if(B.boards) document.body.classList.add('pg-lost');
@@ -136,7 +139,8 @@ if(B.boards) document.body.classList.add('pg-lost');
 document.addEventListener('change', e=>{ const sel=e.target.closest('select[data-lst]'); if(!sel) return;
   const x=rows.find(y=>y.r.id===sel.dataset.lst); if(!x) return; const from=lostStatus(x.d), to=sel.value; if(from===to) return;
   const d={...x.d, status:to}; if(to==='반환 완료' && !d.returnDate) d.returnDate=opsToday();
-  putRow({...x, d}, `상태 ${from} → ${to}`).then(ok=>{ if(ok!==false) toast(`「${d.item||''}」 상태를 ${to}(으)로 바꿨습니다.`); }); });
+  const auto=B.autoNote ? B.autoNote(x.d) : '';   // 저절로 미반환 종료가 된 것을 먼저 기록 (2026-12-22 · js/lost.js lostAutoNote)
+  putRow({...x, d}, (auto ? auto+' · ' : '')+`상태 ${from} → ${to}`).then(ok=>{ if(ok!==false) toast(`「${d.item||''}」 상태를 ${to}(으)로 바꿨습니다.`); }); });
 
 document.addEventListener('click', e=>{
   const lf=e.target.closest('[data-lf]'); if(lf){ const [bi, v]=lf.dataset.lf.split('|'); lostFilter[bi]=v; render(); return; }
@@ -286,7 +290,8 @@ $('#eForm').addEventListener('submit', async e=>{ e.preventDefault();
   const bad=B.fields.filter(f=>f.bad && (!f.show || f.show(form))).map(f=>f.bad(String(form[f.k]||'').trim(), telTouched.has(f.k))).filter(Boolean); if(bad.length){ paintForm(); $('#eErr').textContent=bad.join(' · '); return; }   // 칸마다의 모양 확인 (칸 정의의 bad · 2026-11-27)
   const d={...form}; B.fields.forEach(f=>{ if(f.show && !f.show(form) && f.k in d && f.type!=='dows' && f.type!=='dom') delete d[f.k]; });
   const was=editRow;
-  const ok=await putRow({...(editRow||{}), d}, editRow?'고침':'추가'); if(ok!==false && B.afterSave) B.afterSave(putRow.last, was);
+  const auto=editRow && B.autoNote ? B.autoNote(editRow.d) : '';   // 저장된 상태가 찾는 중인데 1주일이 지나 미반환 종료로 보이던 신고 → 기록에 「자동 · 1주일 지남」 (2026-12-22)
+  const ok=await putRow({...(editRow||{}), d}, editRow?(auto ? auto+' · 고침' : '고침'):'추가'); if(ok!==false && B.afterSave) B.afterSave(putRow.last, was);
   if(ok!==false){ $('#editModal').hidden=true; toast(editRow?'고쳤습니다.':'추가했습니다.'); }
 });
 if($('#eCancel')) $('#eCancel').onclick=()=>{ $('#editModal').hidden=true; };   // 「취소」가 없는 화면도 있음 (× 가 있는 창 · 사고현황)
