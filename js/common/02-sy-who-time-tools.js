@@ -69,10 +69,13 @@
   //   캘린더 일정 시각 칸과 같은 [00시 ▾][00분 ▾] (24시간제 · 분 10분 단위 · 아래 「마감 날짜 + 알림 시각 고르기」의 hSel · mSel 모양) · 감싼 span.sy-timesel 에 attrs · 시를 고르면 분이 켜짐 · 모양 css/menu.css 「시각 고르기」
   //  timeRead(감싼 칸) = '14:30' 또는 '' (시를 안 고름)
   //   def = 기본 시각('08:00') — 주면 「기본 …」 빈 선택지 없이 0~23시 목록에서 그 시각이 처음부터 골라짐(2026-12-05 운영팀 「기본 8시 드롭다운을 따로 만들지 말고」) · 그때 timeRead 는 늘 시각을 돌려주니 기본과 같은지는 부르는 쪽이 견줌
+  //   min · max = 고를 수 있는 범위('09:00' · '15:00' · 2026-12-21 사전답사 신청) — 그 밖의 시는 목록에 없고 맨 끝 시는 그 분까지만(아래 「시각 고르기」 change) · 이미 든 범위 밖 시각은 그것만 남겨 보임
   timeSel: (cur, o) => { o=o||{}; const d=SY.timeOk(o.def), c=SY.timeOk(cur)||d, lab=o.label||'시각', p=n=>String(n).padStart(2,'0'), h=c ? +c.slice(0,2) : -1, m=c ? +c.slice(3) : 0, mins=[0,10,20,30,40,50];
     if(c && !mins.includes(m)){ mins.push(m); mins.sort((a,b)=>a-b); }
-    return `<span class="sy-timesel" ${o.attrs||''}><select data-cph aria-label="${lab} 시">${d ? '' : `<option value="">${o.none||'선택'}</option>`}${Array.from({length:24},(_,i)=>`<option value="${i}"${i===h?' selected':''}>${p(i)}시</option>`).join('')}</select>`
-      + `<select data-cpm aria-label="${lab} 분"${c?'':' disabled'}>${mins.map(x=>`<option value="${x}"${x===m?' selected':''}>${p(x)}분</option>`).join('')}</select></span>`; },
+    const lo=SY.timeOk(o.min), hi=SY.timeOk(o.max), hs=Array.from({length:24},(_,i)=>i).filter(i=>i===h || ((!lo || i>=+lo.slice(0,2)) && (!hi || i<=+hi.slice(0,2))));
+    const ms = !c ? mins : mins.filter(x=>x===m || ((!lo || p(h)+':'+p(x)>=lo) && (!hi || p(h)+':'+p(x)<=hi)));
+    return `<span class="sy-timesel" ${o.attrs||''}${lo?` data-tmin="${lo}"`:''}${hi?` data-tmax="${hi}"`:''}${c?` data-tkeep="${c}"`:''}><select data-cph aria-label="${lab} 시">${d ? '' : `<option value="">${o.none||'선택'}</option>`}${hs.map(i=>`<option value="${i}"${i===h?' selected':''}>${p(i)}시</option>`).join('')}</select>`
+      + `<select data-cpm aria-label="${lab} 분"${c?'':' disabled'}>${ms.map(x=>`<option value="${x}"${x===m?' selected':''}>${p(x)}분</option>`).join('')}</select></span>`; },
   timeRead: box => { const h=box && box.querySelector('[data-cph]'), m=box && box.querySelector('[data-cpm]'); return !h || h.value==='' ? '' : `${String(+h.value).padStart(2,'0')}:${String(+(m&&m.value)||0).padStart(2,'0')}`; },
   telBlank: v => /^010-?$/.test(String(v||'').trim()),   // 저절로 넣은 010- 만 든 값 = 빈 것 (2026-11-28 · 맨 아래 「전화번호 · 연락처 칸 공통」)
   // ===== 화면마다 따로 있던 작은 도구 (2026-12-03 리팩토링 · 운영팀 「모든 것을 최대한 모듈로 불러와서」) =====
