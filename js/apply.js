@@ -173,7 +173,7 @@
     $('apPopBtns').innerHTML = btns.map((b,i)=>`<button type="button" class="btn${b.primary ? ' primary' : ''}" data-i="${i}">${esc(b.label)}</button>`).join('');
     $('apPopBtns').onclick = e=>{ const b=e.target.closest('button'); if(!b) return; M.hidden=true; const f=btns[+b.dataset.i].fn; if(f) f(); };
     M.hidden=false; M.querySelector('.ap-pop').focus(); }
-  const isMeal = r => !!r && (r.type==='pk' || r.type==='mb'), isView = r => !!r && r.type==='vw';
+  const isMeal = r => !!r && (r.type==='pk' || r.type==='mb' || !!r.pkg), isView = r => !!r && r.type==='vw';
   const needNotice = r => !!r && (r.type==='mb' || (r.type==='pk' && /사담/.test(r.oname||r.name)));
   const notice = r => { if(needNotice(r)) pop('예약 안내', '현재 예약 상황에 따라 희망하신 상품은 예약이 되지 않을 수 있습니다.', [{label:'확인', primary:1}]); };
   const offWhere = test => { allLines().forEach(x=>{ if(test(x)){ const q=picks.get(x.key); if(q && q.on){ q.on=false; picks.set(x.key, q); } } }); paint(); };
@@ -181,7 +181,7 @@
     const other = isView(r) ? isMeal : isMeal(r) ? isView : null;
     if(other && allLines().some(x=>other(x) && (picks.get(x.key)||{}).on)){
       //  관람 + 프로그램(vp| · 2026-12-21)도 관람료가 포함된 묶음 → 글은 고른(켜진) 묶음 이름대로
-      const pkL = isMeal(r) ? [r] : allLines().filter(x=>isMeal(x) && (picks.get(x.key)||{}).on), lab = pkL.length && pkL.every(x=>/^vp\|/.test(x.key)) ? '관람 + 프로그램' : pkL.some(x=>/^vp\|/.test(x.key)) ? '관람 + 식사 · 관람 + 프로그램' : '관람 + 식사';
+      const pkL = isMeal(r) ? [r] : allLines().filter(x=>isMeal(x) && (picks.get(x.key)||{}).on), lab = pkL.length && pkL.every(x=>/^vp\|/.test(x.key) || x.pkg) ? '관람 + 프로그램' : pkL.some(x=>/^vp\|/.test(x.key) || x.pkg) ? '관람 + 식사 · 관람 + 프로그램' : '관람 + 식사';
       pop(`관람과 ${lab}은 함께 고를 수 없습니다`, `${lab}에는 관람료가 포함되어 있습니다. 어느 쪽을 남길까요?`, [
         {label:'관람만 남기기', fn:()=>{ offWhere(isMeal); }},
         {label:`${lab}만 남기기`, primary:1, fn:()=>{ offWhere(isView); if(isMeal(r)) notice(r); }} ]);

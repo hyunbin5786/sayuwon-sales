@@ -61,14 +61,19 @@ const SY_APPLY = (function(){
       push(L.meal, { key:'pk|'+ns(name), name, type:'pk', unit:'명', time:false, disc:!!it.disc, price:it.price, sprice:stuP(it), src:it.src, sadam:/사담/.test(name), vpart:vb0 ? vb0.price : null, svpart:vb0 ? stuP(vb0) : null }); });
     //  관람 + 프로그램 = 품목 관리 구분 「관람+프로그램」(vprog · 2026-12-21 운영팀 「품목관리와 연동 · 관람+프로그램 신설」) — 관람 + 식사와 같은 방식(type pk · 관람 몫 vpart)
     //   그날 고를 수 있는가 = 단체 화면 itemSelectHTML 의 dayOk 와 같음(이름 앞 평일 · 주말/공휴일 → 품목 관리 「요일」 칸 → 이름 속 평일 · 주말 → 요일 무관)
-    //   해오름 산책(평일 · 주말)은 「프로그램」 묶음의 해오름 줄(pg|haeorum)로 이미 보이므로 여기서 빼서 한 번만
+    //   해오름 산책(평일 · 주말): 품목관리에서 관람+프로그램이면 이 묶음에 「새벽 해오름 산책」 줄(열쇠 pg|haeorum 그대로 — 숨기기 · 이름 · 단체 예약 해오름 칸으로 가는 길 그대로)
+    //    · 프로그램 묶음에서는 빠짐 · 관람과 함께 못 고름(pkg) (2026-12-21 운영팀 「해오름 산책도 관람+프로그램」) · 품목관리 구분이 다른 것이면 예전처럼 프로그램 묶음
+    //   이름에 시각(10:00~11:00)이 있는 품목은 같은 이름 · 같은 가격이어도 줄이 따로 보이게 시각을 붙임(동행 산책 · 2026-12-21)
     const red=we, hae=new Set([SY_GOPT.PROGS.find(p=>p.key==='haeorum'), {src:SY_GOPT.HAEORUM_WE}].filter(Boolean).map(p=>ns(p.src)));
     const dayOk = it => { const s=String(it.src); if(/^(평일|주말\/공휴일|공휴일)/.test(s)) return s.startsWith(pre);
       if(it.day==='day' || it.day==='end') return (it.day==='end')===red;
       return /주말|공휴일/.test(s) ? red : /평일/.test(s) ? !red : true; };
     const noDay = l => String(l).replace(/^(평일|주말\/공휴일|공휴일)\s*/,'').replace(/\s*\((평일|주말\/공휴일|주말|공휴일)\)/g,'').replace(/\s{2,}/g,' ').trim() || l;
-    items.filter(it=>it.kind==='vprog' && !it.merged && it.price!=null && !/네이버/.test(it.src) && !hae.has(ns(it.src)) && dayOk(it)).forEach(it=>{ const m=String(it.src).match(/\(관람,\s*(.+)\)$/);
-      const name = m ? '관람 + '+noDay(m[1].trim()) : noDay(String(it.name||'').trim() || it.src);
+    let haeIn = false; const HAE = SY_GOPT.PROGS.find(p=>p.key==='haeorum');
+    items.filter(it=>it.kind==='vprog' && !it.merged && it.price!=null && !/네이버/.test(it.src) && dayOk(it)).forEach(it=>{
+      if(hae.has(ns(it.src))){ if(HAE && !haeIn){ haeIn=true; push(L.vprog, { key:'pg|haeorum', name:HAE.label, type:'pe', pkg:true, unit:'명', time:true, price:it.price, sprice:stuP(it), src:it.src }); } return; }
+      const m=String(it.src).match(/\(관람,\s*(.+)\)$/), tm=(String(it.src).match(/\d\d:\d\d\s*~\s*\d\d:\d\d/)||[''])[0].replace(/\s/g,'');
+      let name = m ? '관람 + '+noDay(m[1].trim()) : noDay(String(it.name||'').trim() || it.src); if(tm && !ns(name).includes(tm)) name += ' '+tm;
       push(L.vprog, { key:'vp|'+ns(name), name, type:'pk', unit:'명', time:false, disc:!!it.disc, price:it.price, sprice:stuP(it), src:it.src, sadam:false, vpart:vb0 ? vb0.price : null, svpart:vb0 ? stuP(vb0) : null }); });
     if(menus.length && !off('mb')){ const vb=timed[0] || views[0];
       const ms=menus.map(m=>{ const p=mbPkg(m.name); return { key:mbKey(m.name), name:m.name, src:p ? p.src : m.src, price:p ? p.price : (vb ? vb.price + m.price : m.price), sprice:p ? stuP(p) : (vb && stuP(vb)!=null ? stuP(vb) + m.price : null),
@@ -82,7 +87,7 @@ const SY_APPLY = (function(){
     const progs = [];
     [...SY_GOPT.PROGS.filter(p=>p.key!=='gaga' && p.key!=='seminar2'), ...SY_GOPT.extraProgs((d&&d.base) ? {...d.base, edits:d.edits, added:d.added} : d)].forEach(p=>{
       if(p.key==='chabang' || p.key==='dangdu'){ if(!progs.includes(RENT)) progs.push(RENT); return; } progs.push(p); });
-    progs.forEach(p=>{
+    progs.forEach(p=>{ if(p.key==='haeorum' && haeIn) return;   // 해오름이 관람 + 프로그램 묶음에 있으면 여기서는 뺌
       const t=p.grp==='프로그램(시간)', src=p.key==='haeorum' && we ? SY_GOPT.HAEORUM_WE : p.src, it=find(src);
       push(L.prog, { key:'pg|'+p.key, name:p.label, type:t ? 'pt' : 'pe', unit:t ? (/^seminar/.test(p.key) ? '회' : '시간') : '명', time:true, price:it ? it.price : null, sprice:t ? null : stuP(it), src }); });
     //  음료쿠폰은 굿즈와 따로 묶음 (2026-12-18 운영팀 · 품목 관리 구분 coupon 이거나 이름에 「음료쿠폰」)
