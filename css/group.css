@@ -454,6 +454,7 @@ body.locked #saveBtn{display:none}
 /* 입력칸 오른쪽 끝: 미정 체크 */
 /* 입력칸과 한 덩어리로: [입력 | ☐미정] */
 .has-tbd .inbox{display:flex;min-width:0}
+#f_date.closed-day{color:var(--alert);font-weight:700}   /* 방문일이 휴관일 (첫 화면 캘린더 「휴관」 · 경고만 · 2026-12-22) */
 .has-tbd .inbox > input,.has-tbd .inbox > .vrow{flex:1;min-width:0}
 .has-tbd .inbox > input,.has-tbd .inbox > .vrow > input{border-top-right-radius:0;border-bottom-right-radius:0}
 .tbdck{flex:none;display:flex;align-items:center;gap:3px;height:36px;box-sizing:border-box;padding:0 6px;border:1px solid var(--line);border-left:0;border-radius:0 var(--r-6) var(--r-6) 0;background:var(--bg);font-size:var(--fs-11);font-weight:600;color:var(--muted);cursor:pointer;user-select:none}

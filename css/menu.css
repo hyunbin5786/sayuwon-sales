@@ -347,6 +347,9 @@ header .whopick.out{color:var(--dot)}   /* 머리줄(초록 띠) 위에서는 �
 .calpop .cp-d.out{opacity:.4}
 .calpop .cp-d.today{border-color:var(--pine)}
 .calpop .cp-d.on{background:var(--green-86);border-color:var(--pine);color:var(--ink);font-weight:700}   /* 고른 날 = 연한 초록 + 검은 글씨 (2026-12-02 · 운영팀 「더 연한 색 · 검정 글씨가 잘 보이게」 → 한 번 더 연하게 green-71 → 86) */
+.calpop .cp-d.off{opacity:.35;cursor:not-allowed;background:none}   /* 고를 수 없는 날(휴관일 · 범위 밖 · 날짜 칸 data-closedoff · 2026-12-22) */
+.calpop .cp-d.closed{opacity:.6;color:var(--alert);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.calpop .cp-d.closed i{font-style:normal;font-size:var(--fs-10);font-weight:700}
 .calpop .cp-time{display:flex;align-items:center;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 .calpop.only-time .cp-time{margin-top:0;padding-top:0;border-top:0}
 .calpop .cp-time span{flex:none;color:var(--muted)}

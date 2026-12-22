@@ -10,7 +10,7 @@
   const TOK = String((window.SY_GD && window.SY_GD.t) || new URLSearchParams(location.search).get('t')||'').toLowerCase();
   const ORG_TEL = '054-383-1278';   // 사유원 대표전화 (visit.html 안내와 같은 번호)
   const MSG = { bad_link:`링크가 올바르지 않습니다. 받으신 링크를 다시 열거나 사유원 대표전화(${ORG_TEL})로 연락해 주세요.`, busy:'요청이 많아 잠시 받을 수 없습니다. 잠시 후 다시 눌러 주세요.',
-    need_date:'답사 희망일을 골라 주세요.', past_date:'지난 날짜입니다. 오늘 이후로 골라 주세요.', far_date:'답사 희망일을 확인해 주세요. (1년 안의 날짜)',
+    need_date:'답사 희망일을 골라 주세요.', closed_day:'휴관일입니다. 다른 날을 골라 주세요.', past_date:'지난 날짜입니다. 오늘 이후로 골라 주세요.', far_date:'답사 희망일을 확인해 주세요. (1년 안의 날짜)',
     bad_people:'답사 인원은 1명 이상 정수로 넣어 주세요. (마이너스 · 소수는 넣을 수 없습니다)', big_people:'답사 인원은 99명까지입니다. 더 많으면 대표전화로 문의해 주세요.',
     need_phone:'연락처를 넣어 주세요.', timeout:'응답이 늦어지고 있습니다. 인터넷 연결을 확인하고 다시 눌러 주세요. (다시 눌러도 두 번 접수되지 않습니다)',
     bad_date:'답사 희망일을 확인해 주세요. (오늘 이후)', after_visit:'사전 답사는 방문일 이전에만 가능합니다. 답사 희망일을 확인해 주세요.', bad_time:'입장 시각은 오전 9시부터 오후 3시 사이로 골라 주세요.',
@@ -22,9 +22,13 @@
   const atK = s => { const x=new Date(s); return isNaN(x) ? '' : `${SY.dateDisp(SY.ymd(x))} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`; };
   $('vTin').innerHTML = tsel('');
   SY.enhanceDates(document);
+  //  휴관일 (2026-12-22 운영팀 「휴장일 막아 줘」): 첫 화면 캘린더의 「휴관」(하루 종일) 날은 달력에서 흐리게 막고 손으로 적으면 칸 옆 빨간 글 · 못 받으면 막지 않음 · 앞서 낸 그대로의 날짜는 받음(서버 gdocVisit 와 같게)
+  let LAST_D = '';
+  SY_CLOSED.load().then(()=>{ if(tried) liveMark(); });
   const sendLab = () => { $('vsSend').textContent = sentBefore ? '수정한 내용 보내기' : '답사 신청 보내기'; };
   const setVal = (id, v, force) => { const el=$(id); if(!el || v==null || v==='') return; if(!force && String(el.value||'').trim()) return; el.value=String(v); el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); };
   function fillLast(L){ if(!L) return;
+    if(L.date){ LAST_D = String(L.date); $('vDate').dataset.closedok = LAST_D; }
     if(L.date && L.date>=SY.ymd(new Date())) setVal('vDate', L.date, true);
     setVal('vPeople', L.people, true); setVal('vName', L.name, true); setVal('vPhone', L.phone, true); setVal('vMemo', L.memo, true);
     if(L.phone) LAST_PH = String(L.phone);
@@ -55,6 +59,7 @@
       const I=j.info||{}, P=j.pre||{}, st=j.state||{};
       $('vsOrg').textContent = I.org || '-'; VISIT = I.date || ''; $('vsVisit').textContent = VISIT ? dayK(VISIT) : '미정';
       if(VISIT){ const p=$('vDate'), y=new Date(VISIT+'T00:00:00'); y.setDate(y.getDate()-1); p.max=SY.ymd(y); }
+      else { const far=new Date(); far.setFullYear(far.getFullYear()+1); $('vDate').max=SY.ymd(far); }   // 방문일 미정이면 1년 안 (check 와 같게 · 달력도 그 밖은 흐리게 · 2026-12-22)
       $('vDate').min = SY.ymd(new Date());
       setVal('vName', P.name); setVal('vPhone', P.phone);
       if(j.own) askOwn(j.own);
@@ -75,7 +80,8 @@
   function check(it){ const bad=[], add=(id, code)=>bad.push([$(id).closest('.ap-f') || $(id).closest('.ap-agree'), code]), today=SY.ymd(new Date());
     { const far=new Date(); far.setFullYear(far.getFullYear()+1); const max=SY.ymd(far);
       if(!it.date) add('vDate','need_date'); else if(!/^\d{4}-\d{2}-\d{2}$/.test(it.date)) add('vDate','bad_date'); else if(it.date<today) add('vDate','past_date');
-      else if(VISIT && it.date>=VISIT) add('vDate','after_visit'); else if(!VISIT && it.date>max) add('vDate','far_date'); }
+      else if(VISIT && it.date>=VISIT) add('vDate','after_visit'); else if(!VISIT && it.date>max) add('vDate','far_date');
+      else if(SY_CLOSED.has(it.date) && it.date!==LAST_D) add('vDate','closed_day'); }
     if(it.time && it.time!==LAST_T && (it.time<T_MIN || it.time>T_MAX)) add('vTin','bad_time');
     if(!it.people) add('vPeople','need_people');
     else if(!/^\d+$/.test(it.people) || +it.people<1) add('vPeople','bad_people');   // 정수만 · 0 · 음수 · 소수 막음 (예전엔 「1.5」 → 1)

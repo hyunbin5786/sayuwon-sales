@@ -1152,7 +1152,11 @@ function paintFields(changed=[]){
       [[el,p.n],[$('#f_vbus'),p.bus],[$('#f_vcar'),p.car]].forEach(([x,val])=>{ if(a!==x && x.value!==val) x.value=val; });
       const t=$('#f_vtype').value; el.hidden = t==='혼합' || t==='미정'; $('#f_vmix').hidden = t!=='혼합'; }
     else if(el.type==='checkbox') el.checked=!!v;
-    else if(k==='date'){ if(!el.dataset.editing){ const d=dateDisp(v); if(el.value!==d) el.value=d; } const p=$('#f_datePick'); if(p && p.value!==v) p.value=v; }
+    else if(k==='date'){ if(!el.dataset.editing){ const d=dateDisp(v); if(el.value!==d) el.value=d; } const p=$('#f_datePick'); if(p && p.value!==v) p.value=v;
+      //  휴관일 경고 (2026-12-22 운영팀 「휴장일 막아 줘」 · 직원은 경고만 · 저장은 됨): 첫 화면 캘린더의 「휴관」(하루 종일) 날이면 방문일 글자를 빨갛게 + 말풍선 · 그 날로 바꾸거나 그 예약을 열면 알림 글 한 번
+      const cl = !!v && window.SY_CLOSED && SY_CLOSED.daysOf(cache).has(v);
+      el.classList.toggle('closed-day', cl); el.title = cl ? '휴관일입니다 (첫 화면 캘린더에 휴관으로 표시된 날)' : '누르면 달력 · 한 번 더 누르면 직접 입력';
+      { const key=(editingId||'new')+'|'+v; if(cl && el.dataset.clWarn!==key){ el.dataset.clWarn=key; toast(`방문일 ${dateDisp(v)} 은 휴관일입니다. (첫 화면 캘린더)`); } } }
     else if(k==='mabangMenu'){ const h=mbMenuHTML(v); if(el.dataset.h!==h){ el.innerHTML=h; el.dataset.h=h; } }
     else if(k==='goods'){ const h=goodsHTML(v); if(el.dataset.h!==h && !el.contains(document.activeElement)){ el.innerHTML=h; el.dataset.h=h; } }
     else { if(el.tagName==='SELECT' && v && ![...el.options].some(o=>o.value===v)) el.add(new Option(v,v)); if(el.value!==v && document.activeElement!==el) el.value=v; }

@@ -223,6 +223,11 @@
   const vehV = () => tbd('veh') ? '미정' : $('aVtype').value, payV = () => tbd('pay') ? '미정' : $('aPay').value;
   SY.enhanceDates(document);
   $('aDate').addEventListener('change', paint);
+  //  휴관일 (2026-12-22 운영팀 「휴장일 막아 줘」): 첫 화면 캘린더의 「휴관」(하루 종일) 날은 달력에서 흐리게 막고 손으로 적으면 칸 옆 빨간 글 · 서버 closedDays 를 못 받으면 막지 않음
+  //   CL_OK = 휴관일이어도 받는 날(그 예약에 이미 있는 방문일 · 앞서 낸 신청서의 방문일 — 서버 gdocApply 와 같게) · 달력은 오늘 ~ 2년 안만 고를 수 있음(check 와 같게)
+  const CL_OK = new Set(), isClosed = v => !!v && SY_CLOSED.has(v) && !CL_OK.has(v), clOk = v => { CL_OK.add(v); $('aDate').dataset.closedok=[...CL_OK].join(' '); };
+  { const m=new Date(); m.setFullYear(m.getFullYear()+2); $('aDate').min=SY.ymd(new Date()); $('aDate').max=SY.ymd(m); }
+  SY_CLOSED.load().then(()=>{ if(tried) liveMark(); });
   const totPaint = () => { const a=topAdult(), s=topStu(); $('aTot').textContent = s ? `총 ${a+s}명` : ''; };
   ['aAdult','aStu'].forEach(id=>$(id).addEventListener('input', ()=>{ totPaint(); if(id==='aStu') paint(); else amtCells(); }));
   // 미정 체크: 그 칸은 흐리게 · 비워도 됨 (단체 화면 「미정」)
@@ -316,7 +321,7 @@
     bad_promo:'제휴 기업 할인 코드를 확인해 주세요. (할인 단추 「제휴」)', busy:'신청이 많아 잠시 받을 수 없습니다. 잠시 후 다시 보내 주세요.',
     need_item:'원하는 품목을 하나 이상 골라 주세요.', bad_num:'숫자만 넣어 주세요. (마이너스 · 소수는 넣을 수 없습니다)', zero_qty:'체크한 품목의 인원 · 수량은 1 이상이어야 합니다. 필요 없으면 체크를 풀어 주세요.',
     big_ppl:'관람 인원을 확인해 주세요. 3,000명이 넘으면 대표전화로 문의해 주세요.', big_qty:'인원 · 수량을 확인해 주세요.', bad_ppl:'관람 인원과 품목 인원이 맞지 않습니다.', bad_disc:'할인 인원을 확인해 주세요.',
-    bad_tin:'입장 시각은 오전 9시부터 오후 3시까지입니다.', need_pay_etc:'결제 방법을 적어 주세요.', bad_tbddate:'답변일은 오늘 이후로 골라 주세요.', bad_veh:'차량 대수를 확인해 주세요.',
+    bad_tin:'입장 시각은 오전 9시부터 오후 3시까지입니다.', closed_day:'휴관일입니다. 다른 날을 골라 주세요.', need_pay_etc:'결제 방법을 적어 주세요.', bad_tbddate:'답변일은 오늘 이후로 골라 주세요.', bad_veh:'차량 대수를 확인해 주세요.',
     timeout:'응답이 늦어지고 있습니다. 인터넷 연결을 확인하고 다시 눌러 주세요. (다시 눌러도 두 번 접수되지 않습니다)',
     bad_link:`링크가 올바르지 않습니다. 받으신 링크를 다시 열거나 사유원 대표전화(${TEL()})로 연락해 주세요.` };   // 대표전화 = 맨 위 안내의 번호 (2026-12-21)
   // ---------- 예약 전용 링크 (2026-12-19 · 문서 허브 「단체예약 신청서」 · apply.html?t=열쇠) ----------
@@ -341,6 +346,7 @@
     const ck=(k, on)=>{ const c=$('tbd_'+k); if(c && c.checked!==!!on){ c.checked=!!on; c.dispatchEvent(new Event('change', {bubbles:true})); } };
     const fire=(id)=>['input','change'].forEach(ev=>$(id).dispatchEvent(new Event(ev, {bubbles:true})));
     set('aOrg', d.org); set('aName', d.name); set('aPhone', d.phone); set('aEmail', d.email); set('aMemo', d.memo);
+    if(d.date) clOk(d.date);
     ck('date', d.dateTbd); if(d.date && d.date>=SY.ymd(new Date())){ $('aDate').value=d.date; fire('aDate'); }
     ck('tin', d.tinTbd); if(SY.timeOk && SY.timeOk(d.tin)){ const h=$('aTin').querySelector('[data-cph]'), m=$('aTin').querySelector('[data-cpm]'); h.value=String(+d.tin.slice(0,2)); m.disabled=false; m.value=String(+d.tin.slice(3)); tinLimit(); }
     ck('people', d.peopleTbd); { const pp=+d.people||0, st=Math.min(+d.stu||0, pp); set('aAdult', pp ? pp-st : ''); set('aStu', st||''); totPaint(); }
@@ -374,6 +380,7 @@
       if(!j || !j.ok){ if(j && j.error==='bad_link') bad(); return; }
       const P=j.pre||{}, put=(id, v)=>{ const el=$(id); if(el && v && !String(el.value||'').trim()){ el.value=v; el.dispatchEvent(new Event('input', {bubbles:true})); } };
       put('aOrg', P.org); put('aName', P.name); put('aPhone', P.phone); put('aEmail', P.email);
+      if(P.date) clOk(P.date);   // 예약에 이미 있는 방문일은 휴관일이어도 그대로 받음 (직원이 정한 날 · 서버 gdocApply 와 같게)
       if(P.date && P.date>=SY.ymd(new Date()) && !$('aDate').value){ $('aDate').value=P.date; $('aDate').dispatchEvent(new Event('input', {bubbles:true})); $('aDate').dispatchEvent(new Event('change', {bubbles:true})); }
       //  이미 낸 신청서가 있으면 그 일시를 창(#apPop · 화면 가운데 · 「확인」)으로 한 번 띄움 (2026-12-22 운영팀 · 예전엔 신청서 제목 아래 초록 상자 · 사전 답사 신청 #vsPop 과 같은 모양 · 방금 보낸 탭의 「접수되었습니다」 화면 위에는 띄우지 않음)
       const st=j.state||{}; if(st.apply && st.apply.at){ const x=new Date(st.apply.at);
@@ -468,7 +475,8 @@
     { const far=new Date(); far.setFullYear(far.getFullYear()+2); const max=SY.ymd(far);
       if(!it.dateTbd && !it.date) add('aDate','bad_date','방문일을 골라 주세요. (모르면 미정)');
       else if(it.date && it.date<today) add('aDate','bad_date','지난 날짜입니다. 오늘 이후로 골라 주세요.');   // 미정이어도 적어 둔 날짜는 오늘 이후 (지난 날짜는 보내지 않게)
-      else if(it.date && it.date>max) add('aDate','bad_date','방문일을 확인해 주세요. (2년 안의 날짜)'); }
+      else if(it.date && it.date>max) add('aDate','bad_date','방문일을 확인해 주세요. (2년 안의 날짜)');
+      else if(isClosed(it.date)) add('aDate','closed_day'); }
     if(!it.tinTbd && !it.tin) add('aTin','need_tin');
     else if(it.tin && (it.tin<'09:00' || it.tin>'15:00')) add('aTin','bad_tin');
     const itemBad=itemsOut().bad;   // 품목 칸 자체가 잘못됨(비움 · 0 · 숫자 아님 · 메뉴 없음) → 그것부터 고치게 인원 대조 글은 띄우지 않음

@@ -9,9 +9,9 @@
      → 서버 grpApplyAdd 가 신청서(「단체신청」)와 단체 예약(예약상담)을 함께 만듦 (id 만 돌려줌) · 직원은 첫 화면 「고객 요청사안」 → 그 예약 · 단체 화면 「고객 신청서」 단추 · 화면 JS = js/apply.js
      PC(폭 900 부터) = 왼쪽 입력 + 오른쪽 선택 요약 · 품목 표는 폭 1200 부터(그보다 좁으면 카드) · 휴대폰 = 한 줄 카드 + 아래 고정 줄(예상 금액 · 신청 보내기) -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261222ze">
-<link rel="stylesheet" href="css/menu.css?v=20261222ze">
-<link rel="stylesheet" href="css/apply.css?v=20261222ze">
+<link rel="stylesheet" href="css/tokens.css?v=20261222zf">
+<link rel="stylesheet" href="css/menu.css?v=20261222zf">
+<link rel="stylesheet" href="css/apply.css?v=20261222zf">
 </head>
 <body class="ap-body">
 <div class="ap-hd"><span class="ap-brand">사유원</span><span class="ap-crumb">단체예약 신청</span></div>
@@ -28,7 +28,7 @@
         <div class="ap-f"><div class="ap-lab"><label for="aName">담당자 성함 <b class="ap-req">*</b></label></div><input id="aName" type="text" maxlength="30" autocomplete="name"></div>
         <div class="ap-f"><div class="ap-lab"><label for="aPhone">연락처 <b class="ap-req">*</b></label></div><input id="aPhone" type="tel" data-tel maxlength="14" autocomplete="tel" placeholder="010-0000-0000"></div>
         <div class="ap-f"><div class="ap-lab"><label for="aEmail">이메일 <b class="ap-req">*</b></label><button type="button" class="sy-help" id="hEmail" aria-label="이메일을 받는 까닭">?</button></div><input id="aEmail" type="email" maxlength="100" autocomplete="email" inputmode="email"></div>
-        <div class="ap-f" data-tbdf="date"><div class="ap-lab"><label for="aDate">방문일 <b class="ap-req">*</b></label><label class="ap-tbd"><input type="checkbox" id="tbd_date"> 미정</label></div><div class="ap-in"><input id="aDate" type="date"></div></div>
+        <div class="ap-f" data-tbdf="date"><div class="ap-lab"><label for="aDate">방문일 <b class="ap-req">*</b></label><label class="ap-tbd"><input type="checkbox" id="tbd_date"> 미정</label></div><div class="ap-in"><input id="aDate" type="date" data-timeok data-notime data-ttitle="방문일" data-closedoff></div></div>
         <div class="ap-f" data-tbdf="tin"><div class="ap-lab"><label>입장 시각 <b class="ap-req">*</b></label><button type="button" class="sy-help" id="hTin" aria-label="입장 시각 안내">?</button><label class="ap-tbd"><input type="checkbox" id="tbd_tin"> 미정</label></div><div class="ap-in" id="aTin"></div></div>
         <div class="ap-f ap-span" id="fPeople" data-tbdf="people"><div class="ap-lab"><label for="aAdult">관람 인원 <b class="ap-req">*</b></label><label class="ap-tbd"><input type="checkbox" id="tbd_people"> 미정</label><b class="ap-tot" id="aTot"></b></div>
           <div class="ap-in"><div class="ap-ppl"><span class="ap-unit"><i>성인</i><input id="aAdult" type="number" min="0" max="99999" step="1" inputmode="numeric"><span>명</span></span><span class="ap-unit"><i>학생</i><input id="aStu" type="number" min="0" max="99999" step="1" inputmode="numeric" aria-label="학생 인원"><span>명</span></span></div><div class="ap-dis" id="fSp" hidden><span class="ap-dlab"><button type="button" class="btn sm ap-dtog" id="apDTog" aria-expanded="false" aria-controls="aSp">할인<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><button type="button" class="sy-help" id="hSp" aria-label="할인 안내">?</button></span><span class="ap-dbtns" id="aSp" hidden></span></div></div>
@@ -74,7 +74,7 @@
 </main>
 <div class="modal ap-modal" id="apDisc" hidden><section class="ap-pop ap-dwin" role="dialog" aria-modal="true" aria-labelledby="apDT" tabindex="-1"><button type="button" class="win-x" id="apDX" title="닫기" aria-label="닫기">×</button><h2 id="apDT"></h2><div id="apDBody"></div><p class="ap-derr" id="apDErr" hidden></p><div class="ap-pop-btns"><button type="button" class="btn" id="apDOff">할인 빼기</button><button type="button" class="btn primary" id="apDOk">적용</button></div></section></div>
 <div class="modal ap-modal" id="apPop" hidden><section class="ap-pop" role="dialog" aria-modal="true" aria-labelledby="apPopT" tabindex="-1"><h2 id="apPopT"></h2><p id="apPopMsg"></p><div class="ap-pop-btns" id="apPopBtns"></div></section></div>
-<script src="js/common.js?v=20261222ze"></script>
-<script src="js/apply.js?v=20261222ze"></script>
+<script src="js/common.js?v=20261222zf"></script>
+<script src="js/apply.js?v=20261222zf"></script>
 </body>
 </html>
