@@ -3379,6 +3379,7 @@ function syncAutoTasks(){
   tasks.forEach(t=>{ if(t.removed) return; const ds=DOC_SUBS[t.id]; if(ds && !t.subs) t.subs=Object.fromEntries(ds.map(([k])=>[k, !!t.done]));   // 삭제한 과업은 그대로
     if(ds && t.subs && t.done) ds.forEach(([k])=>{ if(!(k in t.subs)) t.subs[k]=true; });   // 추후과업 메시지 관리에서 세부 과업을 더해도 이미 끝난 과업은 다시 열리지 않게 (2026-11-21)
     if(['erp','gerp','erpcheck','progstaff'].includes(t.id)) return;
+    if(t.id==='tour' && typeof tourPasted==='function' && !tourPasted(t)) return;   // 사전답사 전산 등록: 전산 내역을 붙여 넣은 뒤에만 세부 과업(「전산 고치기」 등)을 모두 체크하면 완료 (2026-12-22)
     const st=[...(ds ? ds.map(([k])=>!!t.subs[k]) : []), ...(t.xsubs||[]).map(x=>!!x.done)]; if(!st.length) return;
     const all=st.every(Boolean); if(all && !t.done){ t.done=true; t.doneAt=new Date().toISOString(); } if(!all && t.done && !t.manualDone){ t.done=false; t.doneAt=''; } });   // 위 체크로 끝낸 과업(manualDone)은 하위 과업이 남아도 완료 그대로
   tasks = tasks.filter(t=> t.custom || want.includes(t.id) || t.done || t.memo || (t.files||[]).length || (t.subs && Object.values(t.subs).some(Boolean)) || (t.xsubs||[]).some(x=>x.done || !/^c:/.test(String(x.id))));   // 조건이 사라진 자동 과업은 (손대지 않았으면) 뺌 · 추후과업 메시지 관리의 세부 과업(c:)만 있고 하나도 체크 안 한 것도 손대지 않은 것 (2026-11-26 · 예전엔 세부 과업을 정해 둔 과업은 조건이 사라져도 남았음)
@@ -7228,7 +7229,11 @@ const TOUR_RULES = `■ 무엇
 ■ 끝내는 법 = 전산 내역을 붙여 넣어 확인 (2026-12-22)
   과업을 체크하면 「사전답사 전산 내역 붙여넣기」 창이 열림 — 전산에 등록한 사전답사 내역을 붙여 넣으면 사전답사 신청과 나란히 보임
   견주는 것: 방문일 · 입장 시각 · 인원 · 단체명 · 연락처 (전산 글에서 읽은 것만 · 다른 줄은 「다름」으로 눈에 띄게)
-  「확인」을 누르면 완료 — 다른 항목이 있어도 끝낼 수 있음 · 읽은 값이 없어도 붙인 글을 보고 끝낼 수 있음
+  다른 항목이 없으면 「확인」 = 완료 · 읽은 값이 없어도 붙인 글을 보고 끝낼 수 있음
+  다른 항목이 있으면 갈래 셋 (단체 「전산 내역 대조」처럼):
+    그대로 확인 = 완료 (다른 점은 수정 기록에)
+    전산이 맞음 → 예약 고치기 = 예약의 사전답사 정보(일자 · 입장시각 · 인원 · 연락처)를 전산대로 고치고 완료 (단체명은 예약 전체 이름이라 그대로)
+    예약이 맞음 → 전산 고치기 = 과업은 열린 채 다른 항목마다 세부 과업 「전산 고치기 · 항목: 예약 … / 전산 …」 → 전산을 고친 뒤 세부 과업을 모두 체크하면 완료
   붙인 내역은 과업에 남고 수정 기록에 「[과업] 사전답사 전산에 등록하기 전산 내역 붙여넣음 (다른 항목: …)」 · 예약 칸은 바꾸지 않음
   나의 할일 · 첫 화면 · 알림에서 체크하면 그 예약을 열고 붙여넣기 창 · 이미 끝낸 예전 과업은 그대로
 
@@ -7259,6 +7264,9 @@ const TOUR_RULES = `■ 무엇
 //  다른 점이 있어도 「확인」으로 끝낼 수 있음(막지 않음 · 다른 줄만 눈에 띄게) · 읽은 값이 하나도 없어도 붙인 글을 눈으로 보고 끝냄
 //  저장: 과업 t.erpText(붙인 글) · t.erpAt · t.erpBy · t.erpDiff(다른 항목 이름) — calls 의 data(history 의 tasks) 안 · 수정 기록 「[과업] … 전산 내역 붙여넣음」(snap 의 terp:)
 //  다시 열린 과업(고객이 사전답사를 고쳐 다시 냄 · tourReopen)도 체크하면 다시 붙여 넣음 — 지난 글은 새 글로 바뀜
+//  다른 항목이 있으면 단체 「전산 내역 대조」처럼 갈래 셋 (2026-12-22 운영팀 「전산이 맞음 → 예약 고치기 · 예약이 맞음 → 전산 고치기도 · 사전답사에 대한 세부 과업으로」):
+//   그대로 확인 = 완료 · 전산이 맞음 → 예약 고치기 = 예약의 사전답사 칸(일자 · 입장시각 · 인원 · 연락처)을 전산대로 + 완료 (단체명은 예약 전체 이름이라 그대로)
+//   예약이 맞음 → 전산 고치기 = 과업은 열린 채 세부 과업 「전산 고치기 · 항목: 예약 … / 전산 …」(id e:…) → 그 세부 과업을 체크하면 과업 완료(09-tasks.js 세부 과업 모두 체크 = 완료 · 붙여 넣은 뒤에만 · tourPasted)
 const tourYmd = s => { const m=String(s||'').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/); return m ? `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}` : String(s||'').trim(); };
 const tourHm = s => { const m=String(s||'').match(/(\d{1,2})\s*[:시]\s*(\d{2})?/); return m && +m[1]<24 ? `${m[1].padStart(2,'0')}:${m[2]||'00'}` : String(s||'').trim(); };
 const tourNum = s => (String(s||'').match(/\d+/)||[''])[0];
@@ -7282,21 +7290,24 @@ function tourErpRows(text){
   const T=tourWithDefaults(rec, rec.tour), E=tourErpRead(text);
   const phoneOf = s => SY.digits ? SY.digits(s) : String(s||'').replace(/\D/g,'');
   const R=[
-    ['방문일', T.date && tourYmd(T.date), E.date, (a,b)=>a===b, v=>dateLabel(v)],
-    ['입장 시각', T.time && tourHm(T.time), E.time, (a,b)=>a===b],
-    ['인원', tourNum(T.people), tourNum(E.people), (a,b)=>a===b, v=>v+'명'],
-    ['단체명', String(rec.org||'').trim(), E.org, (a,b)=>{ const x=tourKey(a), y=tourKey(b); return !!x && !!y && (x.includes(y) || y.includes(x)); }],
-    ['연락처', T.phone, E.phone, (a,b)=>phoneOf(a)===phoneOf(b)] ];
-  return R.map(([label, a, b, same, show])=>{ const f=v=>v ? (show ? show(v) : v) : '';
-    return {label, mine:f(a), erp:f(b), st: !b ? 'noerp' : !a ? 'nomine' : same(a,b) ? 'same' : 'diff'}; });
+    ['date', '방문일', T.date && tourYmd(T.date), E.date, (a,b)=>a===b, v=>dateLabel(v)],
+    ['time', '입장 시각', T.time && tourHm(T.time), E.time, (a,b)=>a===b],
+    ['people', '인원', tourNum(T.people), tourNum(E.people), (a,b)=>a===b, v=>v+'명'],
+    ['org', '단체명', String(rec.org||'').trim(), E.org, (a,b)=>{ const x=tourKey(a), y=tourKey(b); return !!x && !!y && (x.includes(y) || y.includes(x)); }],
+    ['phone', '연락처', T.phone, E.phone, (a,b)=>phoneOf(a)===phoneOf(b)] ];
+  return R.map(([k, label, a, b, same, show])=>{ const f=v=>v ? (show ? show(v) : v) : '';
+    return {k, label, mine:f(a), erp:f(b), raw:b||'', st: !b ? 'noerp' : !a ? 'nomine' : same(a,b) ? 'same' : 'diff'}; });
 }
 const TOUR_ST = {same:'같음', diff:'다름', noerp:'읽지 못함', nomine:'신청에 없음'};
 let tourErpTask='';
 function paintTourErp(){
   const text=$('#tourErpIn').value, box=$('#tourErpCmp'); if(!box) return;
   $('#tourErpOk').disabled = !text.trim();
+  const rows=text.trim() ? tourErpRows(text) : [], read=rows.some(r=>r.st!=='noerp'), nd=rows.filter(r=>r.st==='diff').length;
+  const fix=rows.some(r=>r.st==='diff' && r.k!=='org');   // 예약 칸을 전산대로 바꿀 것이 있을 때만 「전산이 맞음」
+  $('#tourErpKeep').hidden=!nd; $('#tourErpFill').hidden=!fix; $('#tourErpOk').textContent = nd ? '그대로 확인' : '확인';
+  $('#tourErpOk').classList.toggle('primary', !fix); $('#tourErpBtns').classList.toggle('win-top', !nd);   // 단추가 하나면 × 옆 · 여럿이면 아래 줄 (8절)
   if(!text.trim()){ box.innerHTML=''; $('#tourErpMsg').textContent=''; return; }
-  const rows=tourErpRows(text), read=rows.some(r=>r.st!=='noerp'), nd=rows.filter(r=>r.st==='diff').length;
   box.innerHTML=`<table class="ptable tour-cmp"><thead><tr><th>항목</th><th>사전답사 신청</th><th>전산 내역</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr class="tc-${r.st}"><td>${esc(r.label)}</td><td>${esc(r.mine||'-')}</td><td>${esc(r.erp||'-')}</td><td><span class="tc-st">${TOUR_ST[r.st]}</span></td></tr>`).join('')}</tbody></table>`;
   $('#tourErpMsg').textContent = !read ? '전산 글에서 읽은 값이 없습니다.' : nd ? `다른 항목 ${nd}개` : '';
 }
@@ -7310,12 +7321,25 @@ $('#tourErpIn').addEventListener('input', paintTourErp);
 $('#tourErpX').onclick=closeTourErp;
 $('#tourErpModal').addEventListener('mousedown', e=>{ if(e.target.id==='tourErpModal') closeTourErp(); });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#tourErpModal').hidden){ e.preventDefault(); closeTourErp(); } });
-$('#tourErpOk').onclick=()=>{
+// how = 'ok'(그대로 확인 · 완료) · 'fill'(예약의 사전답사 칸을 전산대로 + 완료) · 'keep'(예약 그대로 · 세부 과업 「전산 고치기」 · 과업은 열린 채)
+const tourPasted = t => !!(t && t.erpAt && t.erpAt >= String(t.visitAt||''));   // 이번에 열린 뒤 전산 내역을 붙여 넣었나 (고객이 다시 내서 열리면 다시 붙여 넣어야)
+function takeTourErp(how){
   const text=$('#tourErpIn').value.trim(), t=tasks.find(x=>x.id===tourErpTask && !x.removed); if(!text || !t){ closeTourErp(); return; }
-  const diff=tourErpRows(text).filter(r=>r.st==='diff').map(r=>r.label), now=new Date().toISOString();
-  t.erpText=text.slice(0, 20000); t.erpAt=now; t.erpBy=actName()||''; t.erpDiff=diff;
-  t.done=true; t.doneAt=now; t.manualDone=1; t.doneBy=actName()||'';
-  if(t.subs) Object.keys(t.subs).forEach(k=>{ t.subs[k]=true; }); (t.xsubs||[]).forEach(x=>{ x.done=true; });   // 맨 위 체크와 같게 세부 과제도
+  const rows=tourErpRows(text), D=rows.filter(r=>r.st==='diff'), diff=D.map(r=>r.label), now=new Date().toISOString(), who=actName()||'';
+  t.erpText=text.slice(0, 20000); t.erpAt=now; t.erpBy=who; t.erpDiff=diff;
+  t.xsubs=(t.xsubs||[]).filter(x=>!/^e:/.test(String(x.id)) || x.done);   // 지난번 「전산 고치기」 세부 과업 중 안 끝낸 것은 새 대조로 바꿈
+  if(how==='fill'){ const o=tourParse(rec.tour);
+    D.forEach(r=>{ if(r.k==='date') o.date=tourYmd(r.raw); else if(r.k==='time') o.time=tourHm(r.raw); else if(r.k==='people') o.people=tourNum(r.raw)+'명'; else if(r.k==='phone') o.phone=r.raw; });
+    setTour(tourJoin(o)); }
+  if(how==='keep' && D.length){
+    D.forEach(r=>t.xsubs.push({id:'e:'+r.k+':'+Date.now().toString(36), title:`전산 고치기 · ${r.label}: 예약 ${r.mine} / 전산 ${r.erp}`, done:false}));
+    t.done=false; t.doneAt=''; delete t.manualDone; }
+  else { t.done=true; t.doneAt=now; t.manualDone=1; t.doneBy=who;
+    if(t.subs) Object.keys(t.subs).forEach(k=>{ t.subs[k]=true; }); (t.xsubs||[]).forEach(x=>{ x.done=true; }); }   // 맨 위 체크와 같게 세부 과제도
   closeTourErp(); startTimer(); renderTasks(); renderSide(); autoSave();
-  toast(diff.length ? `사전답사 전산 등록을 끝냈습니다 (다른 항목: ${diff.join(' · ')}).` : '사전답사 전산 등록을 끝냈습니다.', 3200);
-};
+  toast(how==='keep' && D.length ? `세부 과업 「전산 고치기」 ${D.length}개를 넣었습니다 — 전산을 고친 뒤 체크하면 끝납니다.`
+    : how==='fill' ? `예약의 사전답사 정보를 전산대로 고치고 끝냈습니다.` : diff.length ? `사전답사 전산 등록을 끝냈습니다 (다른 항목: ${diff.join(' · ')}).` : '사전답사 전산 등록을 끝냈습니다.', 3600);
+}
+$('#tourErpOk').onclick=()=>takeTourErp('ok');
+$('#tourErpFill').onclick=()=>takeTourErp('fill');
+$('#tourErpKeep').onclick=()=>takeTourErp('keep');
