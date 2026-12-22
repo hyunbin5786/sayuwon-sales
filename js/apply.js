@@ -269,7 +269,7 @@
     //  인원 칸: 위 관람 인원에 학생을 넣었으면 성인 · 학생 두 칸 (2026-12-18) · v = 모두 · vs = 그 가운데 학생
     const nIn = (v, lab, vs) => { const n=num(v), st=Math.min(num(vs), n), box2=(id, x, t)=>`<span class="ap-unit"><i>${t}</i><input type="number" id="${id}" min="0" max="9999" step="1" inputmode="numeric" value="${x||''}" aria-label="${lab} ${t}"><span>명</span></span>`;
       return topStu()>0 ? `<div class="ap-dn">${lab}<span class="ap-dn2">${box2('apDN', n-st, '성인')}${box2('apDS', st, '학생')}</span></div>`
-        : `<label class="ap-dn">${lab}<span class="ap-unit"><input type="number" id="apDN" min="1" max="9999" step="1" inputmode="numeric" value="${v||''}"><span>명</span></span></label>`; };
+        : `<label class="ap-dn">${lab}<span class="ap-unit"><input type="number" id="apDN" min="0" max="9999" step="1" inputmode="numeric" value="${v||''}"><span>명</span></span></label>`; };
     if(k==='promo'){ const cur=PROMO || {};
       $('apDT').textContent='제휴 기업 할인';
       $('apDBody').innerHTML = `<p>사유원과 제휴한 기업 · 기관의 직원 · 회원께는 기업마다 정해진 할인을 드립니다. 업체에서 받으신 할인 코드를 넣어 주세요.</p>
@@ -292,6 +292,9 @@
   $('apDX').onclick = dClose; $('apDisc').addEventListener('keydown', e=>{ if(e.key==='Escape') dClose(); });
   $('apDOff').onclick = () => dApply(dCur, dCur==='promo' ? null : 0);
   $('apDOk').onclick = () => { const two=!!$('apDS'), a=num(($('apDN')||{}).value), st=two ? num($('apDS').value) : 0, n=a+st, err=$('apDErr'), say=m=>{ err.textContent=m; err.hidden=false; };
+    //  0명을 넣으면 그 할인을 뺌 (「할인 빼기」 와 같음 · 2026-12-22 운영팀) — 빈칸은 지금처럼 「인원을 넣어 주세요」
+    const zero = !n && [$('apDN'), $('apDS')].some(x=>x && /^\s*0+\s*$/.test(x.value));
+    if(zero) return dApply(dCur, dCur==='promo' ? null : 0);
     if(!n) return say('인원을 넣어 주세요.');
     if(two && a>topAdult()) return say(`성인 할인 인원은 관람 인원(성인 ${topAdult()}명)까지입니다.`);   // 성인 · 학생 각각 그 인원까지 (2026-12-18)
     if(two && st>topStu()) return say(`학생 할인 인원은 관람 인원(학생 ${topStu()}명)까지입니다.`);
@@ -360,9 +363,10 @@
       const P=j.pre||{}, put=(id, v)=>{ const el=$(id); if(el && v && !String(el.value||'').trim()){ el.value=v; el.dispatchEvent(new Event('input', {bubbles:true})); } };
       put('aOrg', P.org); put('aName', P.name); put('aPhone', P.phone); put('aEmail', P.email);
       if(P.date && P.date>=SY.ymd(new Date()) && !$('aDate').value){ $('aDate').value=P.date; $('aDate').dispatchEvent(new Event('input', {bubbles:true})); $('aDate').dispatchEvent(new Event('change', {bubbles:true})); }
-      const st=j.state||{}; if(st.apply && st.apply.at){ const n=document.createElement('div'); n.className='ap-notice ap-sent'; const x=new Date(st.apply.at);
-        n.textContent=`${SY.dateDisp(SY.ymd(x))} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}에 보내 주신 신청서가 있습니다. ${j.last ? '바뀐 곳을 고쳐 다시 보내 주세요.' : '바뀐 내용이 있으면 다시 보내 주세요.'}`;
-        $('apForm').querySelector('.ap-title').after(n); sentBefore=true; sendLab(); if(j.last) fillLater(j.last); }
+      //  이미 낸 신청서가 있으면 그 일시를 창(#apPop · 화면 가운데 · 「확인」)으로 한 번 띄움 (2026-12-22 운영팀 · 예전엔 신청서 제목 아래 초록 상자 · 사전 답사 신청 #vsPop 과 같은 모양 · 방금 보낸 탭의 「접수되었습니다」 화면 위에는 띄우지 않음)
+      const st=j.state||{}; if(st.apply && st.apply.at){ const x=new Date(st.apply.at);
+        if($('apDone').hidden) pop('단체예약 신청서', `${SY.dateDisp(SY.ymd(x))} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}에 보내 주신 신청서가 있습니다. ${j.last ? '바뀐 곳을 고쳐 다시 보내 주세요.' : '바뀐 내용이 있으면 다시 보내 주세요.'}`, [{label:'확인', primary:1}]);
+        sentBefore=true; sendLab(); if(j.last) fillLater(j.last); }
     }).catch(()=>{});
   }
   function itemsOut(){ const out=[], bad=[];

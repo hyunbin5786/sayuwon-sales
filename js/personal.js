@@ -166,13 +166,15 @@ document.addEventListener('sy-who', e=>{ const id=e.detail.ds.twho; if(id==null)
 // 과업 알림 시각 (2026-12-01 · SY.timeBtn): t.time = '14:30' · 빼면 지움 — 담당 모두에게 그 시각 몇 분 전에 과업 알림 (js/group/15-lock-popups.js checkTimed)
 document.addEventListener('sy-time', e=>{ const id=e.detail.ds.ptime; if(id==null) return; const t=taskOf(id); if(!t) return;
   if(e.detail.time) t.time=e.detail.time; else delete t.time; taskChanged(); });
+// 과업 제목에 마우스를 올리면 과업 내용(잘린 제목 전체 · 세부 과제 · 메모)을 공통 말풍선으로 (2026-12-22 · 단체 화면 js/group/09-tasks.js gTaskTip 과 같게)
+const pTaskTip = t => [t.title, (t.xsubs||[]).map(x=>'· '+x.title).join('\n'), t.memo].map(x=>String(x||'').trim()).filter(Boolean).join('\n\n');
 function paintTasks(){
   const box=$('#taskList'), ae=document.activeElement;
   if(box.contains(ae) && (ae.tagName==='TEXTAREA' || (ae.tagName==='INPUT' && ae.type!=='checkbox' && !ae.readOnly && !ae.classList.contains('dpick')))) return;   // 메모 · 세부 과제를 쓰는 중이면 다시 그리지 않음
   const today=todayYmd();
   box.innerHTML = sortedTasks().map(t=>{ const due=t.due||today, late=!t.done && due<today, subsDone=(t.xsubs||[]).every(x=>x.done), fold=t.done && subsDone && !openDone.has(t.id);   // 세부 과제가 다 체크돼야 접힘 (2026-11-18)
     return `<li class="task${t.done?' done':late?' late':''}${fold?' collapsed':''}" data-id="${esc(t.id)}">`
-      + `<div class="task-h">${t.done?'':`${SY.dragHandle()}`}<span class="task-c"><input type="checkbox" data-tk="${esc(t.id)}"${t.done?' checked':''} title="체크하면 완료"><input class="ttl" data-tttl="${esc(t.id)}" value="${esc(t.title)}" data-ime="ko" spellcheck="false" autocomplete="off" title="눌러서 제목 고치기 (Enter로 확정)"></span>`
+      + `<div class="task-h">${t.done?'':`${SY.dragHandle()}`}<span class="task-c"><input type="checkbox" data-tk="${esc(t.id)}"${t.done?' checked':''} title="체크하면 완료"><input class="ttl" data-tttl="${esc(t.id)}" value="${esc(t.title)}" data-ime="ko" spellcheck="false" autocomplete="off" title="${esc(pTaskTip(t))}"></span>`
       + `${t.done && subsDone?`<button type="button" class="texp" data-texp="${esc(t.id)}">${fold?'자세히 ▾':'접기 ▴'}</button>`:''}`
       + '<span class="tctl">' + tWhoSel(t)
       + `<label class="tdue" title="마감일 · 바꿀 수 있음">${late?'기한 지남 ':'마감 '}<input type="date" ${t.done ? `data-tdue="${esc(t.id)}"` : SY.timeAttrs(t.time, `data-tdue="${esc(t.id)}" data-ptime="${esc(t.id)}"`)} value="${esc(due)}"></label>`
