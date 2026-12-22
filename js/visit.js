@@ -14,9 +14,9 @@
     bad_people:'답사 인원은 1명 이상 정수로 넣어 주세요. (마이너스 · 소수는 넣을 수 없습니다)', big_people:'답사 인원은 99명까지입니다. 더 많으면 대표전화로 문의해 주세요.',
     need_phone:'연락처를 넣어 주세요.', timeout:'응답이 늦어지고 있습니다. 인터넷 연결을 확인하고 다시 눌러 주세요. (다시 눌러도 두 번 접수되지 않습니다)',
     bad_date:'답사 희망일을 확인해 주세요. (오늘 이후)', after_visit:'사전 답사는 방문일 이전에만 가능합니다. 답사 희망일을 확인해 주세요.', bad_time:'입장 시각은 오전 9시부터 오후 3시 사이로 골라 주세요.',
-    need_people:'답사 인원을 넣어 주세요. (1 ~ 99명 · 정수만)', need_name:'신청자 성함을 넣어 주세요.', bad_phone:'연락처를 확인해 주세요. (예: 010-1234-5678)', need_agree:'개인정보 수집 · 이용에 동의해 주세요.',
+    need_people:'답사 인원을 넣어 주세요. (1 ~ 99명 · 정수만)', need_name:'신청자 성함을 넣어 주세요.', bad_phone:'연락처는 010 으로 시작하는 휴대폰 번호만 넣어 주세요. (예: 010-1234-5678)', need_agree:'개인정보 수집 · 이용에 동의해 주세요.',
     net:'보내지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요. (다시 눌러도 두 번 접수되지 않습니다)' };
-  let VISIT = '', sentBefore = false, LAST_T = '';   // VISIT = 예약 방문일 (답사는 그 전날까지) · LAST_T = 앞서 낸 입장 시각 (범위 밖이어도 그대로 받음)
+  let VISIT = '', sentBefore = false, LAST_T = '', LAST_PH = '';   // VISIT = 예약 방문일 (답사는 그 전날까지) · LAST_T = 앞서 낸 입장 시각 (범위 밖이어도 그대로 받음)
   const T_MIN = '09:00', T_MAX = '15:00', tsel = t => SY.timeSel(t, {none:'미정', label:'입장 시각', min:T_MIN, max:T_MAX});   // 입장 시각 09:00 ~ 15:00 (2026-12-21 운영팀 · 서버 gdocVisit 와 같게)
   const dayK = ymd => { const x=new Date(ymd+'T00:00:00'); return isNaN(x) ? '' : `${x.getFullYear()}년 ${x.getMonth()+1}월 ${x.getDate()}일 (${'일월화수목금토'[x.getDay()]})`; };
   const atK = s => { const x=new Date(s); return isNaN(x) ? '' : `${SY.dateDisp(SY.ymd(x))} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`; };
@@ -27,6 +27,7 @@
   function fillLast(L){ if(!L) return;
     if(L.date && L.date>=SY.ymd(new Date())) setVal('vDate', L.date, true);
     setVal('vPeople', L.people, true); setVal('vName', L.name, true); setVal('vPhone', L.phone, true); setVal('vMemo', L.memo, true);
+    if(L.phone) LAST_PH = String(L.phone);
     if(L.time){ LAST_T = L.time; $('vTin').innerHTML = tsel(L.time); } }
   //  창 하나로 알림(「확인」 하나) · 확인 창(단추 여럿 — 단체예약 신청서 pop 과 같게 · 2026-12-22)
   const POPB = $('vsPopOk').parentNode;
@@ -80,7 +81,7 @@
     else if(!/^\d+$/.test(it.people) || +it.people<1) add('vPeople','bad_people');   // 정수만 · 0 · 음수 · 소수 막음 (예전엔 「1.5」 → 1)
     else if(+it.people>99) add('vPeople','big_people');
     if(!it.name) add('vName','need_name');
-    { const d=it.phone.replace(/\D/g,''); if(!d) add('vPhone','need_phone'); else if(d.length<9 || d.length>11 || d[0]!=='0') add('vPhone','bad_phone'); }   // 단체예약 신청서와 같게: 0으로 시작 9 ~ 11자리
+    { const d=it.phone.replace(/\D/g,''); if(!d) add('vPhone','need_phone'); else if(!/^010\d{7,8}$/.test(d) && !(LAST_PH && it.phone===LAST_PH)) add('vPhone','bad_phone'); }   // 010 으로 시작하는 휴대폰 번호만 (2026-12-22 운영팀 「사전답사의 연락처는 010- 으로 시작하는 번호만」) · 앞서 낸 그대로의 번호는 받음
     if(!it.agree) add('vAgree','need_agree');
     return bad; }
   //  애매한 것은 막지 않고 확인 창 (「고치기」 / 「이대로 보내기」)
