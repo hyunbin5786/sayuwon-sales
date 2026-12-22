@@ -177,6 +177,62 @@ function taxMsg(r){
   const m=moneySplit(r), email=(contactsOf(r).find(c=>c.email)||{}).email;
   return `[세금계산서] ${r.org||'(단체명)'}\n1. 금액\n- 사유원 : ${m?won(m.saw):'      '}원\n- 신라 : ${m?won(m.shilla):'      '}원\n2. 사업자 등록증 : 파일 첨부\n3. 이메일 : ${email||'(담당자 이메일)'}\n4. 발행일 : ${(r.taxDate||r.date)?(r.taxDate||r.date).replace(/-/g,'.')+' '+dowTag(r.taxDate||r.date):'(방문일자)'}\n5. 실제 방문일 : ${r.date?r.date.replace(/-/g,'.')+' '+dowTag(r.date):'(방문일자)'}\n감사합니다~`;   // 5. 실제 방문일 (2026-11-19)
 }
+// ---- 금액 연동 과업 (2026-12-22 운영팀 「인원이 바뀌면 금액과 연관된 거는 다 바뀌잖아 · 체크 완료된 것은 체크가 풀려서 다시 · 체크가 안 됐으면 값만」) ----
+//  과업 규칙 한 곳: 여기 MONEY_TASKS 에 적은 과업 + 추후과업 메시지 관리에서 「금액이 바뀌면 다시 열기」를 켠 과업(설정 money · 원래 과업은 끄면 noMoney) — js/taskcfg.js 가 같은 목록을 읽음
+//  값: split = 세금계산서 문구의 사유원 · 신라 금액(moneySplit · 전산 내역을 붙여 넣었으면 전산 금액) · total = 예약 내역으로 계산한 총 금액(견적서 · 거래명세서 · 결제링크 · 입금)
+//  과업마다 마지막으로 본 금액(t.amt · 보이는 글 t.amtL)을 두고 — 처음 보는 과업은 금액만 적어 둠(다시 열지 않음) · 같으면 아무것도 안 함 · 금액을 계산할 수 없으면(방문일 · 인원 · 가격 없음) 그대로 둠
+//  달라지면: 열려 있는 과업은 금액만 따라감(문구는 늘 새 금액 · 직접 고친 문구도 금액 숫자만 바꿈) · 끝낸 과업은 체크를 풀고 마감 = 그날 · t.amtChg = {from, to, at} → 과업 아래 「금액이 바뀌었습니다: 이전 → 새」 · 수정 기록 「금액 변경으로 다시 열림」
+//  결제링크 전송 · 입금 확인은 예약 내용의 전송 · 입금 일시도 지움(그래야 다시 열림) · 견적서 · 거래명세서는 세부(생성 · 전송 · NAS)도 풂
+//  방문일이 지난 예약 · 예약취소는 다시 열지 않고 금액만 적어 둠 · 다시 열린 뒤 끝내면 t.amtChg 를 지움
+const MONEY_TASKS = { tax:'split', quote:'total', stmt:'total', linksend:'total', paycheck:'total' };
+const MONEY_OWN = new Set(['erpcheck','erpfix','pplchk']);   // 금액 · 인원이 바뀌면 이미 스스로 다시 열리는 과업 (메시지 관리에 「금액 연동」 칸을 두지 않음)
+function moneyOn(id){ if(MONEY_OWN.has(id) || /^prep:/.test(String(id))) return false; const c=typeof tcfgOf==='function' ? tcfgOf(id) : null; return MONEY_TASKS[id] ? !(c && c.noMoney) : !!(c && c.money); }
+function moneyVal(id, r){ const kind=MONEY_TASKS[id]||'split';
+  const m = kind==='split' ? moneySplit(r) : moneySplit({...r});   // 사본 = 전산 내역 말고 예약 내역으로 계산
+  if(!m || m.missing) return null;
+  return kind==='split' ? {k:`${m.saw}|${m.shilla}`, l:`사유원 ${won(m.saw)}원 · 신라 ${won(m.shilla)}원`, n:[m.saw, m.shilla]} : {k:String(m.saw+m.shilla), l:`${won(m.saw+m.shilla)}원`, n:[m.saw+m.shilla]}; }
+// 금액 연동 규칙 (추후과업 메시지 관리에서 「금액이 바뀌면 다시 열기」를 켠 과업을 열면 보임 · js/taskcfg.js) — 규칙을 바꾸면 이 글도 같이 (moneySync)
+const MONEY_RULES = `■ 무엇
+  예약의 인원 · 품목 · 할인이 바뀌어 금액이 달라지면, 금액이 들어가는 추후 과업을 저절로 새 금액에 맞춤
+  직원이 단체 화면에서 고칠 때 · 고객이 고쳐 낸 신청서대로 직원이 예약 내역을 고칠 때 모두 (고객 신청서는 예약 내역에 바로 들어가지 않음 — 「예약 신청서 변경 내용 검토하기」)
+
+■ 금액 연동 과업 (처음부터 켜 둔 것)
+  세금계산서 발행 — 문구의 사유원 · 신라 금액 (전산 내역을 붙여 넣었으면 전산 금액)
+  견적서 발급 · 거래명세서 발급 · 결제링크 전송 · 입금 확인 — 예약 내역으로 계산한 총 금액
+  다른 과업 · 새로 만든 과업도 「금액이 바뀌면 다시 열기」를 켜면 같게 (세금계산서와 같은 사유원 · 신라 금액)
+
+■ 아직 체크 안 한 과업
+  금액(문구)만 새 금액으로 — 직접 고친 문구도 금액 숫자만 바꿈
+
+■ 이미 체크한 과업
+  체크가 풀려 다시 할 일로 (마감 = 그날)
+  과업 아래 「금액이 바뀌었습니다: 이전 → 새」 · 수정 기록 「금액 변경으로 다시 열림 · 이전 → 새」
+  견적서 · 거래명세서는 세부(생성 · 전송 · NAS)도 풀림 · 결제링크 전송 · 입금 확인은 예약 내용의 전송 · 입금 일시도 지워짐
+
+■ 바뀌지 않는 때
+  금액이 그대로면 아무것도 안 함 (같은 값으로 저장해도 그대로)
+  방문일이 지난 예약 · 예약취소 단계는 다시 열지 않음 (금액만 적어 둠)
+  금액을 계산할 수 없으면(방문일 · 인원 · 품목 가격이 없음) 그대로
+
+■ 따로 다시 열리는 과업 (이 칸 없음)
+  전산 내역 대조 · 전산 예약 수정 · 예약내역&전산 확인 — 금액 · 인원이 바뀌면 원래부터 스스로 다시 열림`;
+const amtChgText = t => !t.amtChg ? '' : t.amtChg.from===t.amtChg.to ? `금액이 바뀌었다가 처음 금액으로 돌아왔습니다: ${t.amtChg.to}` : `금액이 바뀌었습니다: ${t.amtChg.from} → ${t.amtChg.to}`;
+function moneySync(want){
+  const now=new Date().toISOString(), past=!!(rec.date && rec.date<todayYmd()) || effStage(rec)==='예약취소';
+  tasks.forEach(t=>{ if(t.removed || !moneyOn(t.id) || !(want.includes(t.id) || t.custom || t.done)) return;
+    if(t.done && t.amtChg){ delete t.amtChg; }   // 다시 열린 뒤 끝냄 → 알림 글을 지움
+    const v=moneyVal(t.id, rec); if(!v) return;
+    if(t.amt===undefined || t.amt===v.k){ t.amt=v.k; t.amtL=v.l; return; }
+    const was=t.amtL||'', wasN=String(t.amt).split('|').map(Number);
+    if(t.noteEdit) wasN.forEach((n,i)=>{ const nn=v.n[i]; if(n>=1000 && nn!=null && n!==nn) t.noteEdit=t.noteEdit.split(won(n)).join(won(nn)); });   // 직접 고친 문구: 예전 금액 숫자만 새 금액으로
+    if(t.done && !past){
+      t.done=false; t.doneAt=''; delete t.manualDone; delete t.doneBy; delete t.autoDone; t.due=todayYmd(); delete t.dueSet; t.at=now;
+      if(t.subs) Object.keys(t.subs).forEach(k=>{ t.subs[k]=false; }); (t.xsubs||[]).forEach(x=>{ if(/^c:/.test(String(x.id))) x.done=false; });   // 견적서 · 거래명세서: 다시 만들고 · 보내고 · 올리게
+      if(t.id==='linksend' && rec.linkSent){ rec.linkSent=''; touched.add('linkSent'); }
+      if(t.id==='paycheck' && rec.paidAt){ rec.paidAt=''; touched.add('paidAt'); }
+      t.amtChg={from:was, to:v.l, at:now}; }
+    else if(t.amtChg && !t.done) t.amtChg={...t.amtChg, to:v.l};   // 다시 열린 채로 또 바뀜 → 처음 금액 → 지금 금액
+    t.amt=v.k; t.amtL=v.l; }); }
 // 현장 결제 인원 확인 연락: 전주 목요일에 읽을 문구
 const onsiteMsg = r => `안녕하세요, 사유원입니다. ${r.org?`<${r.org}> `:''}${r.date?mdLabel(r.date)+' ':''}방문 건으로 연락드렸습니다.\n최종 인원이 ${r.people?`총 ${r.people}명`:'몇 분'} 맞으신가요?\n현장 결제로 진행되기 때문에 당일에는 인원 변경이 어려운 점 다시 한번 안내드립니다.\n변경이 있으시면 지금 말씀해 주세요. 감사합니다.`;
 // 담당자에게 일정 전달 (방문 전날): 담당자별로 맡은 프로그램 · 굿즈
@@ -583,6 +639,7 @@ function syncAutoTasks(){
       if(t.done){ t.done=false; t.doneAt=''; delete t.manualDone; delete t.doneBy; delete t.autoDone; t.due=todayYmd(); delete t.dueSet; t.at=now;
         if(id==='mabang' && t.subs) t.subs.report=false; (t.xsubs||[]).forEach(x=>{ if(/^c:/.test(String(x.id))) x.done=false; }); }
       t.qty=q; }); }
+  moneySync(want);   // 금액 연동 과업: 금액이 바뀌면 값을 바꾸고, 끝낸 것은 다시 엶 (2026-12-22 · 아래 MONEY_TASKS)
   // 문서 허브 보내기 과업: 고객이 신청서를 냈으면 「신청서 보내기」 · 서약서에 서명했으면 「안내서 · 서약서 보내기」는 저절로 완료 · 「안내서 · 서약서 보내기」를 끝내면 「전화 상담 진행」의 세부 과업 「안내서와 서약서 메일로 송부」도 체크
   { const gd=typeof gdStateOf==='function' ? gdStateOf(editingId) : null, now=new Date().toISOString();
     [['gasend', gd && gd.applyAny], ['gdsend', gd && gd.pledge], ['gvsend', gd && gd.visit]].forEach(([id,at])=>{ const t=tasks.find(x=>x.id===id && !x.removed); if(t && at && !t.done){ t.done=true; t.doneAt=now; t.autoDone=1; } });
@@ -692,7 +749,7 @@ function renderTasks(){
     return `<li class="task${t.done?' done':late?' late':''}${fold?' collapsed':''}${SY.whoList(t).includes(savedOwner()) && String(rec.owner||'').trim()!==savedOwner() ? ' tk-mine' : ''}" data-id="${esc(t.id)}">
       <div class="task-h">${t.done?'':`${SY.dragHandle()}`}<span class="task-c"><input type="checkbox" data-tk="${esc(t.id)}"${t.done?' checked':''} title="체크하면 완료"><input class="ttl" data-tttl="${esc(t.id)}" value="${esc(t.title)}" data-ime="ko" spellcheck="false" autocomplete="off" title="눌러서 제목 고치기 (Enter로 확정)"></span>${t.done && subsDone?`<button type="button" class="texp" data-texp="${esc(t.id)}">${fold?'자세히 ▾':'접기 ▴'}</button>`:''}<span class="tctl">${tWhoSel(t)}
         <label class="tdue" title="마감일 · 바꿀 수 있음">${late?'기한 지남 ':due==='9999-12-31'?'마감 없음 ':'마감 '}${dboxHTML(t.done ? `data-tdue="${esc(t.id)}"` : SY.timeAttrs(t.time, `data-tdue="${esc(t.id)}" data-nodue data-ttime="${esc(t.id)}"`), due==="9999-12-31" ? "" : due)}</label>${!t.done && due!=="9999-12-31" ? SY.timeBtn(t.time, `data-ttime="${esc(t.id)}"`) : ""}<button type="button" class="tsave" data-tsave="${esc(t.id)}" title="이 과업의 고친 내용(체크 · 제목 · 마감일 · 메모 · 세부 과제)을 지금 저장">저장</button><button type="button" class="del" data-tdel="${esc(t.id)}" title="이 과업 삭제 (확인 뒤)" aria-label="과업 삭제">×</button></span></div>
-      ${typeof tcfgDescHTML==='function' ? tcfgDescHTML(t) : (t.id==='pplchk' && pplChanges(t).length ? `<div class="tk-chg tchg-line">바뀐 내용: ${pplChanges(t).map(esc).join(' · ')}</div>` : '')}${t.id==='memocheck'?memoTaskList():''}${subsHTML(t)}${docBtn}${files}
+      ${t.amtChg && !t.done ? `<div class="tk-chg tchg-line">${esc(amtChgText(t))}</div>` : ''}${typeof tcfgDescHTML==='function' ? tcfgDescHTML(t) : (t.id==='pplchk' && pplChanges(t).length ? `<div class="tk-chg tchg-line">바뀐 내용: ${pplChanges(t).map(esc).join(' · ')}</div>` : '')}${t.id==='memocheck'?memoTaskList():''}${subsHTML(t)}${docBtn}${files}
       ${txt?`<textarea class="tnote${t.noteEdit?' edited':''}" id="tpre_${esc(t.id)}" data-tnote="${esc(t.id)}" spellcheck="false" title="자동으로 만든 문구 · 직접 고칠 수 있음">${esc(txt)}</textarea><div class="tbtn">${t.id==='mabang' && innerWidth>=700 && !matchMedia('(pointer:coarse)').matches ? `<button type="button" class="btn" data-mbimg="1" title="오늘부터 앞으로 있는 몽몽마방 예약을 모두 표 이미지로 복사합니다 (이 예약은 다른 색) · 메신저에 Ctrl+V 로 붙여넣기">예약 목록 이미지 복사</button>` : ''}${t.id==='coupon' && innerWidth>=700 && !matchMedia('(pointer:coarse)').matches ? `<button type="button" class="btn" data-cpimg="1" title="오늘부터 앞으로 있는 음료쿠폰 예약을 모두 표 이미지로 복사합니다 (이 예약은 다른 색) · 메신저에 Ctrl+V 로 붙여넣기">예약 목록 이미지 복사</button>` : ''}<button type="button" class="btn" data-tcopy="${esc(t.id)}">${t.id.startsWith('erp')||t.id==='tour'?'비고 문구 복사':t.id==='gasend'||t.id==='gdsend'?'멘트 복사':'문구 복사'}</button>${t.id==='tax' && typeof bankBtnsHTML==='function' ? bankBtnsHTML() : ''}${t.noteEdit?`<button type="button" class="btn" data-tregen="${esc(t.id)}" title="고친 내용을 버리고 예약 내용으로 다시 만들기">다시 만들기</button><span class="hint" style="margin:0">직접 고친 문구</span>`:''}<span id="tchg_${esc(t.id)}">${changeTag(t)}</span></div>`:''}
       ${/^prep:/.test(t.id) ? "" : `<textarea data-tm="${esc(t.id)}" placeholder="메모">${esc(t.memo||"")}</textarea>`}   <!-- 단체 준비 과업은 메모 칸 없음 (2026-11-24) -->
     </li>`; }).join('');

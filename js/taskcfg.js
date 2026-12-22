@@ -176,11 +176,14 @@ function tcfgDescHTML(t){ const s=tcfgDesc(t); return s ? `<div class="tk-chg tc
 let tcfgDraft=null, tcfgOpenId='', tcfgLastIn=null, tcfgQ='';
 const tcfgClone = o => JSON.parse(JSON.stringify(o));
 // 원래 과업의 지금 값 (저장된 고친 칸 + 나머지는 기본값)
+// 금액 연동 (2026-12-22): 금액이 바뀌면 값을 바꾸고 끝낸 과업은 다시 엶 — 규칙은 js/group/09-tasks.js MONEY_TASKS · moneySync 한 곳 · 여기는 켜고 끄는 칸(원래 금액 과업은 기본 켬 · 끄면 noMoney / 다른 과업 · 새 과업은 켜면 money)
+const tcfgMoneyDef = id => typeof MONEY_TASKS!=='undefined' && !!MONEY_TASKS[id];
+const tcfgMoneyAble = id => !(typeof MONEY_OWN!=='undefined' && MONEY_OWN.has(id)) && id!=='prep';
 function tcfgEff(id, b){ b=b||{};
   return { title: String(b.title||''), conds: tcfgClone(Array.isArray(b.when) ? b.when : [...(TCFG_DEF_WHEN[id]||[]), ...(b.conds||[])]),
     due: b.due && b.due.base && b.due.base!=='orig' ? {...b.due} : {...tcfgDefDue(id)},
     subs: TCFG_BASE_DOC[id] ? [...(Array.isArray(b.docSubs) ? b.docSubs.map(l=>tcfgDocOld(id,l)) : TCFG_BASE_DOC[id].map(x=>x[1])), ...(b.subs||[])] : [...(b.subs||[])],
-    note: b.note!=null ? b.note : (TCFG_DEF_NOTE[id]||''), desc: b.desc!=null ? b.desc : (TCFG_DEF_DESC[id]||''), off: !!b.off, who: String(b.who||''), autoSubs: !b.noAutoSubs, onsiteSub: id==='wkcheck' ? !tcfgNoOnsiteSub() : true, autoDone: !b.noAutoDone }; }   // autoDone: 예약내역&전산 확인 — 전산 내역이 이미 같으면 저절로 완료 (2026-11-24) · who: 담당 (2026-11-25 · 비우면 영업 담당)
+    note: b.note!=null ? b.note : (TCFG_DEF_NOTE[id]||''), desc: b.desc!=null ? b.desc : (TCFG_DEF_DESC[id]||''), off: !!b.off, who: String(b.who||''), autoSubs: !b.noAutoSubs, onsiteSub: id==='wkcheck' ? !tcfgNoOnsiteSub() : true, autoDone: !b.noAutoDone, money: tcfgMoneyDef(id) ? !b.noMoney : !!b.money }; }   // autoDone: 예약내역&전산 확인 — 전산 내역이 이미 같으면 저절로 완료 (2026-11-24) · who: 담당 (2026-11-25 · 비우면 영업 담당)
 const tcfgCleanConds = cs => (cs||[]).map(q=>({k:q.k, v:String(q.v??'')})).filter(q=>{ const x=TCFG_CONDS.find(y=>y[0]===q.k); return x && (x[3]!=='num' || q.v!==''); });
 const tcfgDueNorm = d => { d=d||{}; return TCFG_N_DUE.has(d.base) ? {base:d.base, n:Math.max(0, parseInt(d.n)||0)} : {base:d.base||'made'}; };
 const tcfgSubsClean = s => (s||[]).map(x=>String(x||'').trim()).filter(Boolean);
@@ -194,11 +197,12 @@ function tcfgPack(id, e){ const o={};
   if(TCFG_BASE_DOC[id]){ if(!tcfgEq(subs, TCFG_BASE_DOC[id].map(x=>x[1]))) o.docSubs=subs; } else if(subs.length) o.subs=subs;
   { const v=String(e.note||'').trim(); if(v!==String(TCFG_DEF_NOTE[id]||'').trim()) o.note=v; }
   { const v=String(e.desc||'').trim(); if(v!==String(TCFG_DEF_DESC[id]||'').trim()) o.desc=v; } if(e.off) o.off=true; if(id==='wkcheck' && !e.autoSubs) o.noAutoSubs=true; if(id==='wkcheck' && !e.onsiteSub) o.noOnsiteSub=true; if(id==='pplchk' && !e.autoDone) o.noAutoDone=true;
+  if(tcfgMoneyAble(id)){ if(tcfgMoneyDef(id) && !e.money) o.noMoney=true; if(!tcfgMoneyDef(id) && e.money) o.money=true; }
   { const w=String(e.who||'').trim(); if(w && !TCFG_WHO_FIXED[id]) o.who=w; }
   return o; }
 function tcfgPackC(c){ const o={id:c.id, title:String(c.title||'').trim(), due:tcfgDueNorm(c.due||{base:'visit',n:3})};
   const conds=tcfgCleanConds(c.conds); if(conds.length) o.conds=conds; const subs=tcfgSubsClean(c.subs); if(subs.length) o.subs=subs;
-  ['note','desc'].forEach(f=>{ const v=String(c[f]||'').trim(); if(v) o[f]=v; }); if(c.off) o.off=true; { const w=String(c.who||'').trim(); if(w) o.who=w; } return o; }
+  ['note','desc'].forEach(f=>{ const v=String(c[f]||'').trim(); if(v) o[f]=v; }); if(c.off) o.off=true; if(c.money) o.money=true; { const w=String(c.who||'').trim(); if(w) o.who=w; } return o; }
 // 담당 (2026-11-25): 비우면 그 예약의 영업 담당 · 멤버를 고르면 그 사람에게 (나의 할일 · 알림 · 첫 화면 모두) · 단체 준비는 예약 내역의 담당자마다라 못 바꿈
 const TCFG_WHO_FIXED = { prep:'각 프로그램 · 굿즈 담당자 (예약 내역의 담당 칸 · 사람마다 하나)' };
 const tcfgWhoTxt = (id, c) => TCFG_WHO_FIXED[id] ? '프로그램 · 굿즈 담당자마다' : (String((c||{}).who||'').trim() || '영업 담당');
@@ -234,6 +238,7 @@ const TCFG_AUTO = {
   erpkeep: { back:'완료한 뒤 전산 내역을 다시 붙여 넣고 「예약 내용 그대로」를 또 고르면 다시 열림' },
   quote: { subs:{ make:['견적서를 출력하면', '이 예약에서 「견적서 만들기」로 견적서 화면을 열어 출력하면 체크'] } },
   stmt: { subs:{ make:['거래명세서를 출력하면', '이 예약에서 「거래명세서 만들기」로 견적서 화면을 열어 출력하면 체크'] } } };
+const TCFG_MONEY_TXT = '예약 금액이 바뀌면 과업의 금액(문구)이 새 금액으로 바뀜 · 이미 끝낸 과업은 체크가 풀려 다시 열림(마감 = 그날 · 과업 아래 「금액이 바뀌었습니다: 이전 → 새」 · 수정 기록 「금액 변경으로 다시 열림」) · 금액이 그대로면 아무 변화 없음 · 방문일이 지난 예약 · 예약취소는 다시 열지 않음';
 const TCFG_SUB_NOEND = new Set(['erp','gerp','erpcheck','progstaff','linksend']);   // 세부 과업을 모두 체크해도 끝나지 않는 과업 (자기 조건으로만 끝남)
 const tcfgAutoOf = (id, builtin) => (builtin && TCFG_AUTO[id]) || {};
 // 과업 자체가 저절로 체크되는 때 (예약내역&전산 확인은 꺼 두었으면 없음)
@@ -255,6 +260,7 @@ function tcfgDoneTip(c, builtin, id){
   if(has) L.push(noEnd ? li('참고','세부 과업을 모두 체크해도 이 과업은 끝나지 않음') : li('자동','세부 과업을 모두 체크하면 과업도 완료'));
   L.push(li('직접', a.hand || ('과업을 체크하면 완료'+(has ? ' (세부 과업도 모두 체크됨)' : ''))));
   if(a.back) L.push(li('다시 열림',a.back));
+  if(c.money && tcfgMoneyAble(id)) L.push(li('금액 연동', TCFG_MONEY_TXT));
   if(has && !noEnd) L.push(li('다시 열림','세부 과업 체크를 하나라도 풀면 다시 열림'));
   const S=[...subs.map(s=>{ const au=tcfgSubAuto(id, builtin, s); return `<li><b>${esc(s)}</b> — ${au ? `자동: ${esc(au[1])}` : '직접 체크'}</li>`; }),
     ...dyn.map(d=>`<li><b>${esc(d[0])}</b> — 직접 체크 · ${esc(d[1])} · ${esc(d[2])}</li>`)];
@@ -317,7 +323,8 @@ function tcfgEdHTML(T, c, builtin, id){
     : builtin && id==='remind' && typeof REMIND_RULES!=='undefined' ? ['취소 리마인드 과업 규칙', REMIND_RULES]
     : builtin && ['gcall','gedit','gerp','gasend','gdsend'].includes(id) && typeof GDOC_RULES!=='undefined' ? ['문서 허브 과업 규칙 (보내기 · 전화 상담 진행 · 전산예약하기)', GDOC_RULES]
     : builtin && id==='pplchk' && typeof PPLCHK_RULES!=='undefined' ? ['예약내역&전산 확인 과업 규칙', PPLCHK_RULES]
-    : builtin && (id==='tour' || id==='gvsend') && typeof TOUR_RULES!=='undefined' ? ['사전답사 과업 규칙 (문서 허브 · 고객 사전답사 신청서)', TOUR_RULES] : null;   // 2026-12-19
+    : builtin && (id==='tour' || id==='gvsend') && typeof TOUR_RULES!=='undefined' ? ['사전답사 과업 규칙 (문서 허브 · 고객 사전답사 신청서)', TOUR_RULES]
+    : c.money && tcfgMoneyAble(id) && typeof MONEY_RULES!=='undefined' ? ['금액 연동 규칙 (금액이 바뀌면)', MONEY_RULES] : null;   // 2026-12-22   // 2026-12-19
   return `<div class="tcfg-ed">
     <div class="tcfg-card tcfg-top">
       <div class="tcfg-name"><input class="tcfg-in tcfg-title" data-tf="${T}|title" data-ime="ko" value="${esc(c.title||'')}" placeholder="${esc(builtin ? TCFG_BASE_TITLES[id] : '과업 이름')}" aria-label="과업 이름">
@@ -330,6 +337,7 @@ function tcfgEdHTML(T, c, builtin, id){
         <label class="chk"><input type="checkbox" data-tf="${T}|onsiteSub"${c.onsiteSub?' checked':''}> <b>${esc(ONSITE_SUB)}</b></label>
         <label class="chk"><input type="checkbox" data-tf="${T}|autoSubs"${c.autoSubs?' checked':''}> <b>미정 항목에 대한 내용</b></label></div>` : ''}
       ${builtin && id==='pplchk' ? `<div class="tcfg-auto"><label class="chk"><input type="checkbox" data-tf="${T}|autoDone"${c.autoDone?' checked':''}> <b>전산 내역이 이미 같으면 저절로 완료</b></label></div>` : ''}
+      ${tcfgMoneyAble(id) ? `<div class="tcfg-auto"><label class="chk"><input type="checkbox" data-tf="${T}|money"${c.money?' checked':''}> <b>금액이 바뀌면 다시 열기 (금액 연동)</b></label></div>` : ''}
     </div>
     <div class="tcfg-card"><h4>언제 생기고 · 언제까지 · 누구에게</h4>
       <div class="tcfg-when">
@@ -393,7 +401,7 @@ function tcfgPaint(){ const d=tcfgDraft; if(!d) return; const m=$('#tcfgModal'),
 // 칸 값 → 초안. 돌려주는 값이 true 면 다시 그림
 function tcfgSet(el){ if(!tcfgDraft) return false;
   if(el.dataset.tf){ const [T,f]=el.dataset.tf.split('|'), c=tcfgTarget(T); if(!c) return false;
-    if(f==='off' || f==='autoSubs' || f==='onsiteSub' || f==='autoDone'){ c[f]=el.checked; return true; }
+    if(f==='off' || f==='autoSubs' || f==='onsiteSub' || f==='autoDone' || f==='money'){ c[f]=el.checked; return true; }
     if(f==='on'){ c.off=!el.checked; return true; }   // 알림 켜기 (2026-12-04 · 저장 값은 예전 그대로 off)
     if(f==='who'){ c.who=el.value; return true; }
     if(f==='dueBase'){ c.due={...(c.due||{}), base:el.value}; if(c.due.n==null) c.due.n=TCFG_N_DUE.has(el.value) ? (el.value==='made'?0:3) : 0; return true; }
