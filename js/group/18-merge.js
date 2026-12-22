@@ -10,7 +10,7 @@
 //  ⑤ 고치는 사이 그 예약이 지워졌으면 저장하지 않고 알림(goneTell · 화면의 글은 그대로) — 예전에는 저장하면 지운 예약이 되살아났음
 //  ⑥ 연결이 끊겨 대기열로 간 저장이 나중에 겹치면(mergeQueued): 그 예약이 화면에 있으면 바탕을 저장 전으로 돌려 다시 합치고, 없으면 내 수정을 따로 두었다가(HELD_LS) 그 예약을 열 때 최신 내용 위에 다시 얹음(heldOverlay)
 const HELD_LS='sayuwon_intake_held';
-const TK_PROPS = { task:['done','doneAt','doneBy','manualDone','autoDone','removed'], tmemo:['memo'], tfile:['files'], tdue:['due','dueSet','dueSetAt'], tttl:['title','titleSet'], twho:['who','whos','whoSet'], ttime:['time'], tnote:['noteEdit'], tsub:['subs','xsubs'], terp:['erpText','erpAt','erpBy','erpDiff'] };
+const TK_PROPS = { task:['done','doneAt','doneBy','manualDone','autoDone','removed','amt','amtL','amtChg'], tmemo:['memo'], tfile:['files'], tdue:['due','dueSet','dueSetAt'], tttl:['title','titleSet'], twho:['who','whos','whoSet'], ttime:['time'], tnote:['noteEdit'], tsub:['subs','xsubs'], terp:['erpText','erpAt','erpBy','erpDiff'] };
 const TK_ASPECT = { task:'완료', tmemo:'메모', tfile:'파일', tdue:'마감', tttl:'제목', twho:'담당', ttime:'알림 시각', tnote:'문구', tsub:'세부 과제', tadd:'과업', terp:'전산 내역' };
 const TK_RE = /^(task|tmemo|tadd|tfile|tsub|tnote|tdue|tttl|twho|ttime|terp):(.+)$/;
 // 저장된 기록 → 화면에 불러왔을 때의 값 (openRecord 가 하는 일 가운데 값만 · 화면은 건드리지 않음)
