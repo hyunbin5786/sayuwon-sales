@@ -313,6 +313,7 @@ html.sy-nomy .dtoday .dtd-adm{display:block}
 .cm-toast .btn-sm{min-height:var(--btn-sm-h,28px);padding:2px var(--btn-sm-px,10px);font-size:var(--fs-12)}
 .cm-modal{position:fixed;inset:0;z-index:80;background:var(--overlay);display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto}
 .cm-modal[hidden]{display:none}
+.cm-modal > *{margin-top:auto;margin-bottom:auto}   /* 첫 화면 팝업(체크 · 배정 · 담당 바꿈 · 분실물 신고 끝내기)은 PC 에서도 화면 위아래 가운데 (2026-12-22 운영팀 「팝업이 왜 화면 중간에 없지」 · 창이 화면보다 길면 위에서부터 · 휴대폰은 css/menu.css 헌법 스물여덟) */
 .cm-panel{background:var(--white);border-radius:var(--r-12);max-width:1080px;width:100%;padding:16px 18px;box-shadow:var(--shadow-4)}
 .cm-panel h2{margin:0 0 6px;font:600 var(--fs-18) var(--serif);color:var(--pine);display:flex;align-items:center;gap:8px}
 .cm-panel h2 .sp{flex:1}

@@ -58,9 +58,26 @@ document.addEventListener('click', async e=>{ const b=e.target.closest && e.targ
 // 공통 업무는 모두가 같이 보므로 한 사람이 없애면 모두에게서 빠짐. 되살리기 = 「관리」 창 아래 「없앤 공통 업무」 (표시를 빼고 수정 기록 log 에 「되살림」)
 let cmxPick=null;
 function cmxClose(){ const M=document.getElementById('cmxModal'); if(M){ M.hidden=true; M.innerHTML=''; } cmxPick=null; document.querySelectorAll('[data-cmx]:checked').forEach(x=>{ x.checked=false; }); }
+// 분실물 신고의 체크 (2026-12-22 운영팀 「체크를 하면 미반환 종료 혹은 반환 완료 중 하나를 고르도록」): 「완료할까요?」 대신 두 단추 — 고르면 그 분실물 기록의 상태를 바꿔 저장(완료 표시는 남기지 않음 · 찾는 중으로 되돌리면 다시 나옴)
+const CMX_LOST = ['미반환 종료', '반환 완료'];
+async function cmLostEnd(id, to){
+  const j=await SY.list(); lastItems=SY.live.apply(j.items||[]);
+  const it=lastItems.find(x=>x.id===id && !x.deleted); if(!it) throw Object.assign(new Error('gone'), {code:'이미 지워진 신고입니다'});
+  const h=opsParse(it)||{}, d={...(h.d||{})}; if(opsLostDone(d)) return;   // 그사이 다른 사람이 끝냈으면 그대로
+  const now=new Date().toISOString(), me=(SY.user()||{}).name||'';
+  d.status=to; if(to==='반환 완료' && !d.returnDate) d.returnDate=opsToday();   // 분실물 찾기의 상태 바꾸기와 같음 (반환일 = 오늘)
+  const log=[...(h.log||[]), {at:now, by:me, what:`상태 찾는 중 → ${to} (첫 화면 고객 요청 사안)`}].slice(-60);
+  const item={...it, summary:`${d.kind||'분실 신고'} ${d.item||''} · ${to}`.slice(0,120), history:JSON.stringify({...h, d, log})};
+  await SY.call({action:'put', item}); SY.live.post({t:'put', item});
+  const i=lastItems.findIndex(x=>x.id===id); if(i>=0) lastItems[i]=item; }
 function cmxAsk(inp){ let keys=[]; try{ keys=JSON.parse(inp.dataset.keys||'[]'); }catch(_){}
   cmxPick={id:inp.dataset.cmx, keys, name:inp.dataset.name||'', made:inp.dataset.made||'', req:!!inp.dataset.req};   // req = 첫 화면 「고객 요청 사안」의 체크 = 완료 (2026-12-18 · 맡은 사람의 할일도 함께 끝냄)
   let M=document.getElementById('cmxModal'); if(!M){ M=document.createElement('div'); M.id='cmxModal'; M.className='cm-modal'; document.body.appendChild(M); }
+  if(cmxPick.req && cmxPick.id==='lost'){   // 분실물 신고: 어떻게 끝났는지 고름 (단추 둘 = 아래 줄)
+    M.innerHTML = `<div class="cm-panel cmx-panel" role="dialog" aria-modal="true" aria-labelledby="cmxT" tabindex="-1"><h2 id="cmxT">분실물 신고를 끝낼까요?</h2><button type="button" class="win-x" data-cmxno title="닫기 (Esc)" aria-label="닫기">×</button>`
+      + `<p class="cmx-what"><b>${cmEsc(cmxPick.name)}</b><span>접수일 ${cmEsc(SY.dateDisp(cmxPick.made))}</span></p>`
+      + `<p class="err" id="cmxErr"></p><div class="cm-btns">${CMX_LOST.map(s=>`<button type="button" class="btn-sm primary" data-cmxlost="${cmEsc(s)}">${cmEsc(s)}</button>`).join('')}</div></div>`;
+    M.hidden=false; M.querySelector('.cmx-panel').focus(); return; }
   M.innerHTML = `<div class="cm-panel cmx-panel" role="dialog" aria-modal="true" aria-labelledby="cmxT" tabindex="-1"><h2 id="cmxT">${cmxPick.req ? '이 요청을 완료할까요?' : '이 공통 업무를 없앨까요?'}</h2><button type="button" class="win-x" data-cmxno title="닫기 (Esc)" aria-label="닫기">×</button>`
     + `<p class="cmx-what"><b>${cmEsc(cmxPick.name)}</b><span>생성일 ${cmEsc(SY.dateDisp(cmxPick.made))}</span></p>`
     + `${cmxPick.req ? '' : '<p class="hint">공통 업무는 모두가 함께 보는 것이라, 없애면 <b>모든 사람의 화면에서 사라집니다.</b></p>'}`
@@ -70,6 +87,11 @@ document.addEventListener('change', e=>{ const t=e.target; if(t.matches && t.mat
 document.addEventListener('keydown', e=>{ const M=document.getElementById('cmxModal'); if(e.key==='Escape' && M && !M.hidden){ e.preventDefault(); cmxClose(); } });
 document.addEventListener('click', async e=>{ const M=document.getElementById('cmxModal'); if(!M || M.hidden || !M.contains(e.target)) return;
   if(e.target===M || e.target.closest('[data-cmxno]')){ cmxClose(); return; }
+  const lb=e.target.closest('[data-cmxlost]'); if(lb && cmxPick){ const P=cmxPick, to=lb.dataset.cmxlost, bs=[...M.querySelectorAll('[data-cmxlost]')];   // 분실물 신고 → 그 상태로
+    bs.forEach(b=>{ b.disabled=true; }); lb.textContent='바꾸는 중…';
+    try{ await cmLostEnd(P.keys[0], to); cmxClose(); cmRefresh(); }
+    catch(err){ bs.forEach(b=>{ b.disabled=false; b.textContent=b.dataset.cmxlost; }); M.querySelector('#cmxErr').textContent=err.code==='bad_key' ? SY.authFail() : '바꾸지 못했습니다: '+(err.code||err.message); }
+    return; }
   const ok=e.target.closest('#cmxOk'); if(!ok || !cmxPick) return; const P=cmxPick, me=(SY.user()||{}).name||'', at=new Date().toISOString(); ok.disabled=true; ok.textContent=cmxPick.req ? '완료하는 중…' : '없애는 중…';
   try{ await cmPut(CM_ID, CM_TYPE, h=>{ h.done={...(h.done||{})}; h.done[P.id]={...(h.done[P.id]||{})}; P.keys.forEach(k=>{ h.done[P.id][k]={at, by:me, what:P.name, made:P.made, ...(P.req ? {req:1} : {})}; }); return h; }, `${P.req ? '완료' : '없앰'} ${P.name}`.slice(0,80));
     if(P.req && typeof SY_REQ!=='undefined' && typeof pwEtcDone==='function'){ const t=SY_REQ.task(lastItems, P.id, P.keys); if(t && !(t.d.done||{})[t.d.due||opsToday()]) await pwEtcDone(t.it.id, t.d.due||opsToday()).catch(()=>{}); }   // 맡은 사람의 할일도 완료로
