@@ -439,6 +439,7 @@
     const nx=B.querySelector('.wk-astw'); if(nx && keep){ nx.scrollLeft=keep[0]; nx.scrollTop=keep[1]; } }
   function sumOpen(){ if(!sumSee()){ toast('근태 관리자 · 팀장만 볼 수 있습니다'); return; } sumYm=ym; sumWho=''; sumSel.clear(); sumTab=sumOk() ? 'grid' : 'ot'; openM('#sumModal'); sumPaint(); }
   $('#sumBtn').onclick = sumOpen;
+  SY_TABWIN.bind($('#sumModal > section'), {keys:()=>sumOk() ? ['grid','ot'] : ['ot'], cur:()=>sumTab, show:k=>{ sumTab=k; sumPaint(); }});   // 탭(근무 집계 · 추가 근무 신청)을 바꿔도 창 윗변 그대로 (2026-12-22 · 공통 SY_TABWIN)
   //  「기록 없음 → 정상 근무로 채우기」 (2026-12-17 운영팀 「기록 없음을 모두 정상 근무로 채우기 버튼 · 한꺼번에」): 지금 보는 달 · 팀(한 사람 보기면 그 사람)에서 근무일인데 출근 기록이 없는 날(오늘까지)을
   //   근태 관리자 고침(adm) 「정상」 + 그날 출근 · 퇴근 시각(근무유형 · 반차 기본)으로 한꺼번에 — 사람마다 근태 줄 하나씩 저장 · 「출근 안 함」을 누른 날은 넣지 않음(본인이 안 왔다고 한 날) · 내가 고칠 수 있는 사람만(canMan)
   const FILL_WHY = '기록 없음 일괄 채우기';
@@ -689,6 +690,7 @@
     $('#myCalBody').innerHTML = `<div class="wk-mycal">${[...DN].map((n, i)=>`<div class="h${i===0 ? ' sun' : i===6 ? ' sat' : ''}">${n}</div>`).join('')}${'<div></div>'.repeat(pad)}${days.map(cell).join('')}</div>`
       + `<div class="wk-mylg">${LG.map(([k, t])=>`<span><i class="c-${k}"></i>${t}</span>`).join('')}<span><i class="dot"></i>추가 근무</span></div>`; }
   $('#myListBtn').onclick = () => { openM('#myListModal'); };
+  SY_TABWIN.bind($('#myListModal > section'), {keys:()=>MY_TABS.map(t=>t[0]), cur:()=>myTab, show:k=>{ myTab=k; myReqPaint(); }});   // 탭(출근 · 출장 · 연차 · 추가 근무)을 바꿔도 창 윗변 그대로 (2026-12-22)
   $('#myPanel').addEventListener('click', e=>{ const mv=e.target.closest('[data-mycmv]'); if(mv){ myCalYm=opsYmAdd(myCalYm||ym, +mv.dataset.mycmv); myCalPaint(); return; }
     const g=e.target.closest('[data-mycgo]'); if(g){ if(window.syAtt && syAtt.open) syAtt.open(me, g.dataset.mycgo); else goDay(g.dataset.mycgo); } });
   document.addEventListener('click', e=>{ const t=e.target.closest('[data-mytab]'); if(t){ myTab=t.dataset.mytab; myReqPaint(); return; }

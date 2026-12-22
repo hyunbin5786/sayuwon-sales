@@ -34,10 +34,10 @@ const SY_ALERT = (function(){
         + `<li><span>사이트 칸에 붙여 넣고 「추가」</span><span class="pg-cp">${cp(site)}</span></li>`
         + `<li><span>이 화면으로 돌아와 「다시 확인」</span></li></ol>`; };
     const wrap=D.createElement('div'); wrap.id='syPopGuide'; wrap.className='sy-pgwrap';
-    wrap.innerHTML = `<div class="sy-pg" role="dialog" aria-modal="true" aria-label="팝업 창 허용 방법" tabindex="-1">`
+    wrap.innerHTML = `<div class="sy-pg" data-tabwin role="dialog" aria-modal="true" aria-label="팝업 창 허용 방법" tabindex="-1">`
       + `<h2 class="pg-title">팝업 창 허용 방법</h2><button type="button" class="win-x" title="닫기" aria-label="닫기" data-pgx>×</button>`
       + `<div class="pg-tabs" role="tablist"><button type="button" role="tab" data-pgtab="c">크롬</button><button type="button" role="tab" data-pgtab="e">엣지</button></div>`
-      + `<div class="pg-body" data-pgbody="c">${steps(false)}</div><div class="pg-body" data-pgbody="e">${steps(true)}</div>`
+      + `<div class="pg-body" data-tabpane data-pgbody="c">${steps(false)}</div><div class="pg-body" data-tabpane data-pgbody="e">${steps(true)}</div>`
       + `<div class="pg-foot"><span class="pg-say" data-pgsay></span><button type="button" class="btn primary" data-pgcheck>다시 확인</button></div></div>`;
     const tab = k => { wrap.querySelectorAll('[data-pgtab]').forEach(b=>{ const on=b.dataset.pgtab===k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on?'true':'false'); });
       wrap.querySelectorAll('[data-pgbody]').forEach(x=>{ x.hidden = x.dataset.pgbody!==k; }); };

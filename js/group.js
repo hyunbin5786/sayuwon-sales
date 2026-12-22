@@ -6948,7 +6948,7 @@ function gdVisitHist(vs){
 function gdApplyRounds(id){ const out=[]; if(!id || typeof cache==='undefined') return out;
   for(const r of (cache||[])){ if(!r || r.deleted || r.callType!=='단체신청') continue; let h=null; try{ h=JSON.parse(r.history||'{}'); }catch(_){} if(h && h.kind==='groupApply' && h.gid===id) out.push({r, h}); }
   return out.sort((a,b)=>String(a.r.saved||'').localeCompare(String(b.r.saved||''))); }
-var gdRnd=-1;   // 문서 창에서 고른 회차 (-1 = 마지막 것 · 탭을 바꾸거나 창을 열면 다시 마지막)
+var gdRnd=-1, gdMeasure=false;   // gdMeasure = 탭 높이 재는 중(서명 그림 부르지 않음 · 2026-12-22) · gdRnd = 문서 창에서 고른 회차 (-1 = 마지막 것 · 탭을 바꾸거나 창을 열면 다시 마지막)
 function gdWhen(s){ const x=new Date(s); return isNaN(x) ? '' : `${SY.dateDisp(SY.ymd(x))} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`; }
 function gdShort(s){ const x=new Date(s); return isNaN(x) ? '' : `${x.getMonth()+1}/${x.getDate()} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`; }
 function gdAt(st, k){ return !st ? '' : k==='apply' ? st.applyAny : k==='visit' ? st.visitLast : st[k]; }
@@ -7007,6 +7007,7 @@ function gdFill(k){
   if(!st || !st.pledge){ box.innerHTML='<p class="ga-none">고객이 아직 서명하지 않았습니다</p>'; gdSigFor=''; return; }
   const key=editingId+'|'+st.pledge; if(gdSigFor===key && box.querySelector('.gd-sig')) return; gdSigFor=key;
   box.innerHTML=`<section class="ga-sec"><h3 class="ga-h3">서명</h3><dl class="ga-dl"><dt>서명자</dt><dd>${e(st.pledgeName)}</dd><dt>서명 일시</dt><dd>${e(gdWhen(st.pledge))}</dd></dl><div class="gd-sig"><span class="sy-spin" role="status" aria-label="불러오는 중"></span></div></section>`;
+  if(gdMeasure){ gdSigFor=''; return; }   // 탭 높이 재는 중(SY_TABWIN) — 서명 그림은 부르지 않음 (그림 칸은 높이가 정해져 있어 재는 값이 같음)
   SY.call({action:'gdocGet', t:st.tok, d:'pledge'}).then(j=>{ if(gdSigFor!==key) return; const b=box.querySelector('.gd-sig'); if(!b) return;
     b.innerHTML = j.sig ? `<img src="${e(j.sig)}" alt="서명">` : '<p class="ga-none">서명 그림을 불러오지 못했습니다</p>'; })
     .catch(()=>{ const b=box.querySelector('.gd-sig'); if(b && gdSigFor===key) b.innerHTML='<p class="ga-none">서명 그림을 불러오지 못했습니다</p>'; gdSigFor=''; });
@@ -7039,6 +7040,9 @@ function gdOpen(k){ if(!editingId || !GD_DOCS[k]) return; gdKind=k; gdSigFor='';
   //  문서 창 「사전답사」 → 「답사 정보 고치기」 = 예약의 사전답사 정보 팝업 (예전 예약 내용 「사전답사」 단추가 열던 것 · js/group/15-lock-popups.js openTour)
   m.addEventListener('click', ev=>{ if(!ev.target.closest('#gdTourEdit')) return; close(); if(typeof openTour==='function') openTour(); });
   m.addEventListener('click', ev=>{ const b=ev.target.closest('[data-gdk]'); if(b && b.dataset.gdk!==gdKind){ gdKind=b.dataset.gdk; gdSigFor=''; gdRnd=-1; gdFill(gdKind); } });
+  //  탭을 바꿔도 창 윗변 그대로 (2026-12-22 · 공통 SY_TABWIN · 헌법 스물여덟의 예외): 열 때 네 탭을 모두 그려 가장 긴 높이를 잼 · 재는 동안 고른 회차 · 서명 부르기는 그대로 두고 끝나면 지금 탭으로 되돌림
+  SY_TABWIN.bind(m.querySelector('.gd-win'), {keys:()=>Object.keys(GD_DOCS), cur:()=>gdKind,
+    show:k=>{ if(!k || !GD_DOCS[k]) return; if(k===gdKind){ gdFill(k); return; } const r=gdRnd, sf=gdSigFor; gdMeasure=true; gdRnd=-1; try{ gdFill(k); } finally{ gdMeasure=false; gdRnd=r; gdSigFor=sf; } }});
   m.addEventListener('change', ev=>{ if(ev.target.id!=='gdRoundSel' || !gdKind) return; gdRnd=+ev.target.value; gdSigFor=''; gdFill(gdKind); });   // 회차 고르기
   //  신청서가 먼저 (2026-12-19 밤 운영팀 「안내서 · 서약서 체크를 먼저 누르면 경고 · 눌러지지 않게 — 신청서를 받는 것이 가장 우선」): 신청서를 냈거나 신청서 체크가 있어야 안내서 · 서약서 체크가 됨 · 풀기는 늘 됨 · 링크 복사는 막지 않음
   document.getElementById('ckGDoc').addEventListener('click', ev=>{ const c=ev.currentTarget; if(!c.checked) return;   // click 때 checked 는 바뀐 뒤 값

@@ -731,8 +731,8 @@ html.book-guest #bookBody tr{cursor:default}
 .gd-head .gd-sp{flex:1}
 .gd-head .gd-st{font-size:var(--fs-13);color:var(--muted)}
 .gd-head .gd-st.on{color:var(--pine);font-weight:600}
-.gd-sig{display:flex;align-items:center;justify-content:center;min-height:120px;padding:10px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--white)}
-.gd-sig img{max-width:100%;max-height:220px}
+.gd-sig{display:flex;align-items:center;justify-content:center;height:220px;padding:10px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--white)}
+.gd-sig img{max-width:100%;max-height:100%}   /* 서명 칸은 높이 고정(2026-12-22) — 그림이 늦게 와도 창 높이가 그대로 (탭 높이 재기 SY_TABWIN) */
 @media (max-width:700px){ .gd-btns{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr)} .gd-pair > .gd-doc{grid-column:span 2} .gd-pair + .gd-pair .doc-ck{margin-left:0} }   /* 휴대폰: 신청서 한 줄 · 안내서 | 서약서 한 줄 · 사전답사 한 줄 (폭 꽉) */
 #noteModal .note-out{width:100%;box-sizing:border-box;min-height:180px;font:var(--fs-13)/1.55 var(--sans);padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-6);resize:vertical;margin:6px 0}
 /* 특별할인 옆 「편집」 (할인을 넣은 줄에만) */
