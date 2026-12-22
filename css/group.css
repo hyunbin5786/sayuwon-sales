@@ -732,10 +732,9 @@ html.book-guest #bookBody tr{cursor:default}
 .gd-head .gd-st.on{color:var(--pine);font-weight:600}
 .gd-sig{display:flex;align-items:center;justify-content:center;height:220px;padding:10px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--white)}
 .gd-sig img{max-width:100%;max-height:100%}   /* 서명 칸은 높이 고정(2026-12-22) — 그림이 늦게 와도 창 높이가 그대로 (탭 높이 재기 SY_TABWIN) */
-@media (max-width:700px){ .gd-btns{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr)} .gd-pair > .gd-doc{grid-column:span 2} .gd-pair + .gd-pair .doc-ck{margin-left:0} }
-/* 문서 허브 칸이 좁으면(PC 3열에서 가운데 열이 좁을 때 · 칸 폭 520 아래) 휴대폰과 같은 세 줄 — 한 줄 네 단추가 53px 로 줄어 「단체예약 안내서 | 서약서」 글자가 겹치던 것 (2026-12-22 · 화면 폭이 아니라 이 칸의 폭으로 정함) */
+/* 문서 허브는 어느 폭이나 한 줄 (2026-12-22 운영팀 「한 행에 압축」 · 12-22 낮의 세 줄을 되돌림) — 이름표는 「신청서 · 안내서 · 서약서 · 사전답사」(전체 이름은 말풍선) · 칸이 좁으면 글자 · 여백을 줄임 (화면 폭이 아니라 이 칸의 폭으로) */
 .gd-hub{container-type:inline-size}
-@container (max-width:520px){ .gd-btns{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr)} .gd-pair > .gd-doc{grid-column:span 2} .gd-pair + .gd-pair .doc-ck{margin-left:0} }   /* 휴대폰: 신청서 한 줄 · 안내서 | 서약서 한 줄 · 사전답사 한 줄 (폭 꽉) */
+@container (max-width:360px){ .gd-hub .gd-doc{padding:4px 2px;font-size:var(--fs-11-5)} .gd-btns .doc-ck{padding:0 3px 0 4px} .gd-pair + .gd-pair .doc-ck{margin-left:4px} }
 #noteModal .note-out{width:100%;box-sizing:border-box;min-height:180px;font:var(--fs-13)/1.55 var(--sans);padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-6);resize:vertical;margin:6px 0}
 /* 특별할인 옆 「편집」 (할인을 넣은 줄에만) */
 .it-extra .spwrap{display:inline-flex;gap:4px;align-items:center}
