@@ -7024,7 +7024,7 @@ function gdPaint(){
   if(id && !(st && st.tok) && !GD_TOKS[id] && gdTokBusy!==id){ gdTokBusy=id; gdTok().then(()=>{ gdTokBusy=''; if(editingId===id){ gdPaint(); if(typeof renderTasks==='function') renderTasks(); } }).catch(()=>{ gdTokBusy=''; }); }   // 저장한 예약을 열면 고객 링크를 처음부터 만들어 둠 (2026-12-19 저녁)
   hub.querySelectorAll('[data-gd]').forEach(b=>{ const k=b.dataset.gd, at=gdAt(st, k), D=GD_DOCS[k];
     b.disabled=!id; b.classList.toggle('on', !!at);
-    b.title = !id ? '예약을 저장하면 쓸 수 있습니다' : `${D[0]} · ${at ? D[2]+' '+gdWhen(at) : D[1]}`;
+    b.title = !id ? '예약을 저장하면 쓸 수 있습니다' : `${D[0]} · ${at ? D[2]+' '+gdWhen(at) : D[1]} · 눌러서 ${at ? '낸 내용 보기' : '문서 창 열기'}`;   // 이름 단추 = 그 탭으로 문서 창 (2026-12-22)
     const s=b.querySelector('[data-gdst]'); if(s) s.textContent = at ? `${D[2]} · ${gdShort(at)}` : D[1]; });
   { const v=document.getElementById('gdView'); if(v){ if(!v.firstChild) v.innerHTML=`<button type="button" class="ic-btn ic-go sm" id="gdViewBtn" title="문서 보기" aria-label="문서 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" pointer-events="none"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg></button>`; const b=v.querySelector('button'); if(b) b.disabled=!id; } }   // 제목 줄 폴더 = 문서 창 (2026-12-19 밤 ↗ · 2026-12-21 운영팀 「화살표를 폴더 모양으로」 · 이름 단추는 링크 복사)
   if(!document.getElementById('gdModal').hidden && gdKind) gdFill(gdKind);
@@ -7097,9 +7097,9 @@ async function gdCopyLink(k, b){ if(!editingId || !GD_DOCS[k]) return; if(b) b.d
   catch(_){ toast('고객 링크를 만들지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); } finally{ if(b) b.disabled=false; } }
 function gdOpen(k){ if(!editingId || !GD_DOCS[k]) return; gdKind=k; gdSigFor=''; gdRnd=-1; gdFill(k); const m=document.getElementById('gdModal'); m.hidden=false; m.querySelector('[role=dialog]').focus(); }
 { const m=document.getElementById('gdModal'), close=()=>{ m.hidden=true; gdKind=''; };
-  //  이름 단추 = 그 문서의 고객 링크를 바로 복사 (2026-12-19 밤 운영팀 「누르면 바로 예약 링크를」) · 제목 줄 폴더 단추 = 문서 창(낸 신청서 · 서명 보기 · 창 안에서 세 문서를 고름)
+  //  이름 단추 = 그 문서의 탭으로 문서 창 (2026-12-22 운영팀 「체크되어 있는 것을 누르면 문서허브 란이 띄워지게 · 문구는 폴더 안에서 다 복사할 수 있으니까」 · 예전 2026-12-19 밤 = 고객 링크 바로 복사) · 아직 안 낸 문서도 그 탭으로(링크 복사는 창 안 복사 아이콘) · 제목 줄 폴더 단추 = 문서 창(늘 신청서 탭부터)
   document.getElementById('gdHub').addEventListener('click', ev=>{
-    const b=ev.target.closest('[data-gd]'); if(b && !b.disabled){ gdCopyLink(b.dataset.gd, b); return; }
+    const b=ev.target.closest('[data-gd]'); if(b && !b.disabled){ if(editingId) gdOpen(b.dataset.gd); return; }
     if(ev.target.closest('#gdViewBtn') && editingId) gdOpen('apply'); });   // 늘 신청서 탭부터 (2026-12-21 운영팀)
   //  문서 창 「사전답사」 → 「답사 정보 고치기」 = 예약의 사전답사 정보 팝업 (예전 예약 내용 「사전답사」 단추가 열던 것 · js/group/15-lock-popups.js openTour)
   m.addEventListener('click', ev=>{ if(!ev.target.closest('#gdTourEdit')) return; close(); if(typeof openTour==='function') openTour(); });
@@ -7119,8 +7119,8 @@ function gdOpen(k){ if(!editingId || !GD_DOCS[k]) return; gdKind=k; gdSigFor='';
   m.addEventListener('click', async ev=>{ if(!ev.target.closest('#gdOpen') || !gdKind) return; const k=gdKind, w=window.open('about:blank', '_blank');
     try{ const t=await gdTok(); if(w) w.location.href=gdUrl(k, t, true); else window.open(gdUrl(k, t, true), '_blank'); }
     catch(_){ if(w) w.close(); toast('문서를 열지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); } });
-  SY.help(document.getElementById('gdHelp'), ()=>`<p>문서 이름을 누르면 이 예약 전용 고객 링크가 복사됩니다. 고객은 로그인 없이 열고, 낸 것은 이 예약에 바로 들어옵니다. 폴더 단추는 고객이 낸 신청서 · 서명을 보는 창입니다 (여러 번 냈으면 회차를 골라 그때 낸 내용).</p>
-    <ul><li>체크하면 추후 과업 「${SY.esc(AUTO_TASKS.gasend)}」 · 「${SY.esc(AUTO_TASKS.gdsend)}」 (고객 링크가 든 멘트 복사)</li><li>안내서 · 서약서 체크는 신청서를 받았거나 신청서 체크가 있을 때만 됩니다</li><li>사전답사: 이름을 누르면 고객 사전답사 신청 링크 복사 · 체크하면 추후 과업 「${SY.esc(AUTO_TASKS.gvsend)}」 (링크가 든 멘트 복사) · 고객이 신청서를 내면 사전답사 정보가 들어가고 과업 「${SY.esc(AUTO_TASKS.tour)}」 (사전답사 정보가 이미 있으면 그대로 두고 예약 메모에) · 답사 정보는 폴더 창 「사전답사」에서 고침</li><li>단체예약 신청서를 내면 → 가예약 · 과업 「${SY.esc(AUTO_TASKS.gcall||'전화 상담 진행')}」</li><li>안내서는 「다 읽었습니다」를 누르면 열람 완료만 표시 (단계 · 과업은 그대로)</li>
+  SY.help(document.getElementById('gdHelp'), ()=>`<p>문서 이름을 누르면 그 문서의 창이 열립니다 — 고객이 낸 신청서 · 서명을 보고(여러 번 냈으면 회차를 골라 그때 낸 내용), 이 예약 전용 고객 링크는 창 안 복사 아이콘으로 복사합니다. 고객은 로그인 없이 열고, 낸 것은 이 예약에 바로 들어옵니다. 폴더 단추도 같은 창입니다(신청서부터).</p>
+    <ul><li>체크하면 추후 과업 「${SY.esc(AUTO_TASKS.gasend)}」 · 「${SY.esc(AUTO_TASKS.gdsend)}」 (고객 링크가 든 멘트 복사)</li><li>안내서 · 서약서 체크는 신청서를 받았거나 신청서 체크가 있을 때만 됩니다</li><li>사전답사: 이름을 누르면 사전답사 창(링크 복사는 창 안) · 체크하면 추후 과업 「${SY.esc(AUTO_TASKS.gvsend)}」 (링크가 든 멘트 복사) · 고객이 신청서를 내면 사전답사 정보가 들어가고 과업 「${SY.esc(AUTO_TASKS.tour)}」 (사전답사 정보가 이미 있으면 그대로 두고 예약 메모에) · 답사 정보는 폴더 창 「사전답사」에서 고침</li><li>단체예약 신청서를 내면 → 가예약 · 과업 「${SY.esc(AUTO_TASKS.gcall||'전화 상담 진행')}」</li><li>안내서는 「다 읽었습니다」를 누르면 열람 완료만 표시 (단계 · 과업은 그대로)</li>
     <li>서약서에 서명하면 → 예약확정 · 과업 「${SY.esc(AUTO_TASKS.gerp||'전산예약하기')}」 (안내서를 안 읽었어도)</li><li>단계는 올라가기만 합니다 (예약확정 · 예약취소는 그대로)</li></ul>`);
   SY.live.onRev(()=>setTimeout(gdPaint, 1500));   // 고객이 낸 것이 다른 컴퓨터 · 서버에서 들어오면 (기록을 다시 받은 뒤)
   gdPaint(); }
