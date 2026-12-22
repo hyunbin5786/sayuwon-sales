@@ -144,6 +144,7 @@
     const pOrd=n=>n==='사전예약' ? 0 : n==='단체예약' ? 1 : 2;
     Object.keys(P).sort((a,b)=>pOrd(a)-pOrd(b)).forEach(n=>{ const v=Math.round(P[n]); if(v) li.push(`<li class="ap-dline"><span>${esc(n)} 할인</span><em></em><b>-${won(v)}</b></li>`); });
     $('apSum').innerHTML = li.join('') || '<li class="ap-none">아직 고른 품목이 없습니다</li>';
+    $('apSide').classList.toggle('has-d', li.some(x=>x.startsWith('<li class="ap-dline"')));   // 휴대폰 아래 고정 줄: 할인 줄만 예상 금액 위에 (2026-12-22 운영팀 「모바일은 사전 예약 할인이 안 떠」)
     $('apTotal').textContent = tot(sum);
     $('apTotLab').textContent = fareTxt();
     $('apFare').textContent = fareTxt();
@@ -152,7 +153,9 @@
   //  「평일 요금 적용 (방문일 미정)」 · 「총 3,780,000원」 은 늘 한 줄 — 넘치면 글씨를 한 단계씩 줄임 (2026-12-21 운영팀 · 크기 단계는 css/apply.css .ap-trow[data-fit])
   function fitTot(){ const R=$('apTRow'); if(!R) return; let lv=PC.matches ? 0 : 1; R.dataset.fit=lv;
     while(lv<5 && R.scrollWidth > R.clientWidth+1){ R.dataset.fit=++lv; } }
-  addEventListener('resize', fitTot); if(document.fonts && document.fonts.ready) document.fonts.ready.then(fitTot);
+  addEventListener('resize', fitTot);
+  //  휴대폰 아래 고정 줄의 실제 높이만큼 신청서 아래를 비워 둠(--ap-bar) — 할인 줄 · 오류 글로 줄이 높아져도 「개인정보 동의」 칸이 가려지지 않게 (2026-12-22)
+  if(window.ResizeObserver) new ResizeObserver(()=>{ const h=PC.matches ? 0 : Math.ceil($('apSide').getBoundingClientRect().height); document.documentElement.style.setProperty('--ap-bar', h+'px'); }).observe($('apSide')); if(document.fonts && document.fonts.ready) document.fonts.ready.then(fitTot);
   const findLine = key => allLines().find(r=>r.key===key);
   function readRow(el){ const key=el.dataset.key, p=picks.get(key)||{}, v=c=>{ const x=el.querySelector(c); return x ? x.value : undefined; }, t=el.querySelector('.sy-timesel');
     ['ap-a:adult','ap-s:stu','ap-n:qty'].forEach(s=>{ const [c,k]=s.split(':'), x=v('.'+c); if(x!==undefined) p[k]=String(x).replace(/\D/g,'').slice(0,4); });
@@ -228,7 +231,7 @@
   $('aVtype').addEventListener('change', vehPaint); vehPaint();
   $('aPay').addEventListener('change', ()=>payPaint(true));
   //  수기카드: 카드 정보는 받지 않고 담당자가 연락해 여쭤본다는 안내만 (#pxCard · 2026-12-18 운영팀 「정보 받지는 말기」)
-  ['input','change'].forEach(ev=>$('apForm').addEventListener(ev, e=>{ const f=e.target.closest('.ap-f'); if(f) f.classList.remove('bad'); if(e.target.id==='aAgree') e.target.closest('.ap-agree').classList.remove('bad'); }));
+  ['input','change'].forEach(ev=>$('apForm').addEventListener(ev, e=>{ const f=e.target.closest('.ap-f'); if(f) f.classList.remove('bad'); if(e.target.id==='aAgree'){ e.target.closest('.ap-agree').classList.remove('bad'); if(e.target.checked && $('apErr').textContent===MSG.need_agree) $('apErr').textContent=''; } }));   // 동의만 빠졌던 때는 체크하면 아래 줄의 안내도 지움 (2026-12-22)
 
   const catReady = (async()=>{ try{ const j=await SY.quote.get().catch(()=>null), d=(j && j.data)||{};
       if(!d.base || !Array.isArray(d.base.raw) || !d.base.raw.length) throw new Error('no_catalog');
@@ -249,9 +252,10 @@
     const place = () => { const f=$('fSp'); if(mq.matches){ if(f.parentNode!==card) card.appendChild(f); } else if(f.parentNode!==home) home.appendChild(f); card.hidden = !mq.matches || f.hidden; spFold(mq.matches); /* PC 는 늘 펼침 · 휴대폰은 처음에 접힘 */ $('apDTog').classList.toggle('btn', !mq.matches); $('apDTog').classList.toggle('sm', !mq.matches); };   // 카드에서는 「할인 ⌄」가 제목
     mq.addEventListener('change', place); place(); window.__apPlace = place; }
   function spFold(open){ $('aSp').hidden=!open; $('apDTog').setAttribute('aria-expanded', open ? 'true' : 'false'); }
+  //  할인 맨 위 안내 두 줄: 중복 할인 불가(2026-12-22 운영팀이 문구를 정함) · 증빙 지참
   function spPaint(){
     const btn = (k, label, n) => `<button type="button" class="btn sm ap-dbtn${n ? ' on' : ''}" data-dk="${esc(k)}" aria-pressed="${n ? 'true' : 'false'}" title="${esc(label)}${n ? ' '+n+'명' : ''}"><span>${esc(label)}</span>${n ? `<b>${n}명</b>` : ''}</button>`;
-    $('aSp').innerHTML = '<p class="ap-dnote">증빙 서류를 꼭 지참해 주세요. 지참하지 않으시면 현장에서 할인 차액을 결제하셔야 합니다.</p>' + SPL.map(s=>btn(s.k, SPN[s.k] ? s.short : `${s.short} ${pct(s.rate)}`, SPN[s.k]||0)).join('') + (PARTNERS.length ? btn('promo', PROMO ? (partnerOf()||{}).name || '제휴 기업' : '제휴 기업', PROMO ? PROMO.n : 0) : ''); }
+    $('aSp').innerHTML = '<p class="ap-dnote">중복 할인은 불가합니다. 한 사람에게 가장 높은 할인율이 적용됩니다.</p><p class="ap-dnote">증빙 서류를 꼭 지참해 주세요. 지참하지 않으시면 현장에서 할인 차액을 결제하셔야 합니다.</p>' + SPL.map(s=>btn(s.k, SPN[s.k] ? s.short : `${s.short} ${pct(s.rate)}`, SPN[s.k]||0)).join('') + (PARTNERS.length ? btn('promo', PROMO ? (partnerOf()||{}).name || '제휴 기업' : '제휴 기업', PROMO ? PROMO.n : 0) : ''); }
   function spHelp(){
     const on = [...SPL.filter(s=>SPN[s.k]>0).map(s=>`<li>${esc(s.short)} ${SPN[s.k]}명 — ${esc(s.proof || '증빙 없음')}${s.k==='dClergy' ? ` · 신청 뒤 대표전화(${esc(TEL())})로 꼭 연락 주세요` : ''}</li>`),
       ...(PROMO && partnerOf() ? [`<li>제휴 ${esc(partnerOf().name)} ${PROMO.n}명 — ${esc(partnerOf().proof || '업체에서 안내한 증빙')}</li>`] : [])];
