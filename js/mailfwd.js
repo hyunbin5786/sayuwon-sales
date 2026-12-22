@@ -1,0 +1,144 @@
+// ▣ js/mailfwd.js — 메일 포워딩 화면 (mailfwd.html · 2026-12-23): 메일 제목 · 본문 · 포워딩 대상(직원 한 명 이상)을 적어 보냄 → 대상자의 첫 화면 「고객 요청 사안」 · 대상자 가운데 한 사람이 체크하면 메일 전체가 처리 완료
+//  목록 = 모든 메일 포워딩(나눔 없이 한 목록 · 찾기) · 줄을 누르면 보기 창(본문 · 누가 처리 완료했나) · ?open=id 로 열면 그 메일
+//  고치기 · 삭제는 보낸 사람만 (삭제 = 지운 표시 · 「삭제된 메일」에서 되살림) · 처리 완료 · 되돌림은 대상자 누구나
+//  자료 읽기 · 쓰기는 js/mailfwdlib.js SY_MF (첫 화면과 같이 씀)
+(function(){
+  const $ = s => document.querySelector(s), esc = SY.esc;
+  const user = SY.user() || {}, me = user.name || '';
+  $('#me').innerHTML = me ? `👤 <b>${esc(me)}</b>` : '';
+  if(!me) $('#keyBox').hidden = false;
+  const toast = (m, ms=2600) => SY.toast(m, ms);
+  let items = [], members = [], loaded = false;
+  const atLab = iso => { const x=new Date(iso||''); return isNaN(x) ? '' : `${SY.atYmd(iso)} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`; };
+  const dayLab = iso => { const d=SY.atYmd(iso||''); return /^\d{4}-\d{2}-\d{2}$/.test(d) ? SY.dateDisp(d) : ''; };
+
+  // ---------- 받기 ----------
+  async function load(){
+    try{ const j=await SY.list(); items=SY.live.apply(j.items||[]); loaded=true; $('#keyBox').hidden=true; }
+    catch(e){ if(!loaded) $('#body').innerHTML=`<tr><td colspan="5" class="mf-empty err">${esc(e.code==='bad_key' ? SY.authFail() : '불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.')}</td></tr>`; return; }
+    render(); openFromUrl(); if(!$('#viewModal').hidden && viewId) paintView(); }
+  SY.listCached().then(c=>{ if(c && !loaded){ items=c; render(); } }).catch(()=>{});
+  SY.call({action:'members'}).then(j=>{ members=(j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean); if(!$('#editModal').hidden) paintWho(); }).catch(()=>{});
+  SY.live.on(m=>{ const id = m.t==='del' ? m.id : (m.item||{}).id; if(!id) return; const i=items.findIndex(x=>x.id===id);
+    if(m.t==='del'){ if(i>=0) items.splice(i,1); } else if(i>=0) items[i]={...items[i], ...m.item}; else items.push(m.item);
+    render(); if(!$('#viewModal').hidden && viewId===id) paintView(); });
+  SY.live.onRev(()=>load());
+  setInterval(()=>{ if(document.visibilityState==='visible') load(); }, 30e3);
+  window.addEventListener('focus', ()=>load());
+
+  // ---------- 목록 ----------
+  //  대상 이름표: 처리한 사람만 「처리 완료」 · 한 사람만 처리하면 메일 전체가 끝남 (2026-12-23)
+  const whoChips = d => SY_MF.to(d).map(n=>{ const ok=SY_MF.isDone(d, n), t=ok ? `${n} · 처리 완료 ${atLab(d.done[n].at)}` : n;
+    return `<span class="mf-chip${ok ? ' ok' : ''}${n===me ? ' me' : ''}" title="${esc(t)}">${esc(n)}${ok ? '<small>처리 완료</small>' : ''}</span>`; }).join('');
+  const stateOf = d => SY_MF.done(d) ? '<span class="mf-st ok">처리 완료</span>' : '<span class="mf-st">아직</span>';
+  function render(){
+    const q=$('#q').value.trim(), qn=SY.norm(q), all=SY_MF.rows(items);
+    const L=all
+      .filter(x=>!q || SY.fuzzy([x.d.title, x.d.by, ...SY_MF.to(x.d)].join(' '), q) || SY.norm(x.d.body).includes(qn));   // 본문은 그대로 든 것만 (길어서)
+    $('#sum').textContent = `${L.length}건`;
+    $('#body').innerHTML = L.map(x=>`<tr class="mf-row${SY_MF.done(x.d) ? ' done' : ''}" data-open="${esc(x.r.id)}" tabindex="0">`
+      + `<td class="mf-at">${esc(dayLab(x.d.at||x.r.saved))}</td><td class="mf-ttl"><b>${esc(x.d.title||'(제목 없음)')}</b></td><td class="mf-by">${esc(x.d.by||'')}</td>`
+      + `<td class="mf-to"><span class="mf-chips">${whoChips(x.d)}</span></td><td class="mf-stc">${stateOf(x.d)}</td></tr>`).join('')
+      || `<tr><td colspan="5" class="mf-empty">${!loaded ? '' : q ? '찾은 메일이 없습니다.' : '메일 포워딩이 없습니다.'}</td></tr>`;
+    if(!loaded && !L.length) $('#body').innerHTML = SY.skel('table', 5, {cols:5});
+  }
+  $('#q').addEventListener('input', render);
+  $('#body').addEventListener('click', e=>{ const tr=e.target.closest('tr[data-open]'); if(tr) openView(tr.dataset.open); });
+  $('#body').addEventListener('keydown', e=>{ const tr=e.target.closest('tr[data-open]'); if(tr && (e.key==='Enter' || e.key===' ')){ e.preventDefault(); openView(tr.dataset.open); } });
+
+  // ---------- 창 열고 닫기 ----------
+  const shut = m => { m.hidden=true; if(m.id==='viewModal'){ viewId=''; const u=new URL(location.href); if(u.searchParams.has('open')){ u.searchParams.delete('open'); history.replaceState(null, '', u.pathname+u.search+u.hash); } } };
+  document.addEventListener('click', e=>{ const x=e.target.closest('[data-x]'); if(x){ const m=x.closest('.pmodal'); if(m===$('#editModal')) closeEdit(); else if(m) shut(m); } });
+  ['viewModal', 'trashModal'].forEach(id=>$('#'+id).addEventListener('mousedown', e=>{ if(e.target.id===id) shut(e.target); }));
+  document.addEventListener('keydown', e=>{ if(e.key!=='Escape' || !$('#askModal').hidden) return;
+    if(!$('#editModal').hidden){ e.preventDefault(); closeEdit(); return; }
+    const m=['viewModal', 'trashModal'].map(id=>$('#'+id)).find(x=>!x.hidden); if(m){ e.preventDefault(); shut(m); } });
+
+  // ---------- 쓰기 · 고치기 ----------
+  let edit=null, fTo=[], snap='';   // edit = 고치는 메일의 줄(없으면 새 메일) · snap = 처음 값 (「저장」 노란 점)
+  const cur = () => JSON.stringify([$('#fTitle').value, $('#fBody').value, fTo]);
+  const dirty = () => { $('#fSend').classList.toggle('dirty', !!edit && cur()!==snap); };
+  function paintWho(){ $('#fWho').innerHTML = SY.whoBtn({sel:fTo, names:[...new Set([...members, ...fTo])], def:'대상 고르기', need:1, cls:'sy-sel mf-whobtn', title:'포워딩 대상 (여러 명 가능)', attrs:'data-mfwho="1" aria-label="포워딩 대상"'}); }
+  document.addEventListener('sy-who', e=>{ const d=e.detail||{}; if(!d.ds || !d.ds.mfwho) return; fTo=SY.names(d.list); paintWho(); dirty(); $('#fErr').textContent=''; });
+  function openEdit(r){ const j=r ? SY_MF.of(r) : null; edit=j ? r : null;
+    $('#editTitle').textContent = edit ? '메일 포워딩 고치기' : '새 메일 포워딩'; $('#fSend').textContent = edit ? '저장' : '보내기';
+    $('#fTitle').value = j ? j.d.title||'' : ''; $('#fBody').value = j ? j.d.body||'' : ''; fTo = j ? SY_MF.to(j.d) : [];
+    $('#fErr').textContent=''; $('#fNmBox').hidden=true; $('#fSend').disabled=false; paintWho(); snap=cur(); dirty();
+    $('#editModal').hidden=false; setTimeout(()=>$('#fTitle').focus(), 0); }
+  function closeEdit(){ const go=()=>{ $('#editModal').hidden=true; edit=null; };
+    if(cur()!==(edit ? snap : JSON.stringify(['', '', []]))) SY.ask('적던 내용을 버리고 닫을까요?', go, '버리기'); else go(); }
+  ['#fTitle', '#fBody'].forEach(s=>$(s).addEventListener('input', ()=>{ dirty(); $('#fErr').textContent=''; }));
+  $('#newBtn').onclick = () => openEdit(null);
+  // 멤버관리에 없는 사람 (헌법 아홉): 이름만으로 멤버를 만들고(임시 사번 NEW-…) 대상으로 고름 — 첫 화면 공통 업무 「사번 입력」이 생김
+  $('#fNewMem').onclick = () => { const b=$('#fNmBox'); b.hidden=!b.hidden; if(!b.hidden){ $('#fNmName').value=''; $('#fNmName').focus(); } };
+  $('#fNmName').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); $('#fNmOk').click(); } });
+  $('#fNmOk').onclick = async () => { const name=$('#fNmName').value.trim().replace(/\s+/g,' '), ok=$('#fNmOk'); if(!name){ $('#fErr').textContent='새 멤버 이름을 넣어 주세요.'; return; }
+    const pick = () => { fTo=SY.names([...fTo, name]); $('#fNmBox').hidden=true; paintWho(); dirty(); $('#fErr').textContent=''; };
+    if(members.includes(name)){ pick(); return; }
+    ok.disabled=true; ok.textContent='추가하는 중…';
+    try{ const emp='NEW-'+Math.random().toString(36).slice(2,8).toUpperCase(), j=await SY.call({action:'memberAdd', list:[{name, emp}], by:me});
+      if(!j.added) throw new Error('멤버를 만들지 못했습니다');
+      members=(j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean); if(!members.includes(name)) members.push(name); if(SY.live.mem) SY.live.mem();
+      toast(`「${name}」 님을 멤버로 만들었습니다 · 사번 · 연락처는 멤버관리에서`); pick(); }
+    catch(e){ $('#fErr').textContent = e.code==='bad_key' ? SY.authFail() : '멤버를 만들지 못했습니다. 다시 눌러 주세요.'; }
+    finally{ ok.disabled=false; ok.textContent='추가'; } };
+  $('#fSend').onclick = async () => { const b=$('#fSend'), d={title:$('#fTitle').value, body:$('#fBody').value, to:fTo};
+    const er=SY_MF.check(d); if(er){ $('#fErr').textContent=er; return; }
+    if(!me){ $('#fErr').textContent=SY.authFail ? SY.authFail() : '로그인해 주세요.'; return; }
+    b.disabled=true; const lab=b.textContent; b.textContent = edit ? '저장하는 중…' : '보내는 중…';
+    try{ let saved;
+      if(edit){ saved=await SY_MF.change(edit, j=>{ const at=new Date().toISOString(), T=SY.names(d.to), was=SY_MF.to(j.d), ch=[];
+          if(String(j.d.title)!==String(d.title).trim()) ch.push('제목'); if(String(j.d.body)!==String(d.body)) ch.push('본문'); if(JSON.stringify(was)!==JSON.stringify(T)) ch.push(`대상 ${was.join(', ')} → ${T.join(', ')}`);
+          if(!ch.length) return null;
+          const done={}; T.forEach(n=>{ if((j.d.done||{})[n]) done[n]=j.d.done[n]; });   // 빠진 대상의 처리 표시는 지움 · 남은 사람 것은 그대로
+          j.d={...j.d, title:String(d.title).trim(), body:String(d.body), to:T, done}; j.log=[...(j.log||[]), {at, by:me, what:'고침 · '+ch.join(' · ')}].slice(-60); return j; }); }
+      else saved=await SY_MF.add(d, me);
+      const i=items.findIndex(x=>x.id===saved.id); if(i>=0) items[i]=saved; else items.push(saved);
+      $('#editModal').hidden=true; const wasEdit=!!edit; edit=null; render(); toast(wasEdit ? '저장했습니다' : '보냈습니다'); if(wasEdit && viewId===saved.id) paintView(); }
+    catch(e){ $('#fErr').textContent = e.code==='bad_key' ? SY.authFail() : (e.message||'저장하지 못했습니다'); }
+    finally{ b.disabled=false; b.textContent=lab; } };
+
+  // ---------- 보기 ----------
+  let viewId='';
+  const rowOf = id => items.find(x=>x.id===id && !x.deleted);
+  function openView(id){ viewId=id; $('#vErr').textContent=''; paintView(); $('#viewModal').hidden=false; setTimeout(()=>$('#viewModal .mf-view').focus(), 0); }
+  function paintView(){ const r=rowOf(viewId), j=r && SY_MF.of(r);
+    if(!j){ $('#vTitle').textContent='메일 포워딩'; $('#vMeta').textContent=''; $('#vWho').innerHTML=''; $('#vBody').innerHTML='<p class="mf-empty">이 메일을 찾지 못했습니다 (삭제되었을 수 있습니다).</p>'; $('#vBtns').innerHTML=''; return; }
+    const d=j.d, mine=SY_MF.to(d).includes(me), done=SY_MF.done(d);
+    $('#vTitle').textContent = d.title || '(제목 없음)';
+    $('#vMeta').innerHTML = `보낸 사람 <b>${esc(d.by||'')}</b> · ${esc(atLab(d.at||r.saved))}`;
+    $('#vWho').innerHTML = whoChips(d);
+    $('#vBody').textContent = d.body || '';
+    $('#vBtns').innerHTML = (d.by===me ? `<button type="button" class="btn" data-vdel>삭제</button><button type="button" class="btn" data-vedit>고치기</button>` : '') + `<span class="sp"></span>`
+      + (mine ? (done ? `<button type="button" class="btn" data-vundo>처리 완료 되돌리기</button>` : `<button type="button" class="btn primary" data-vdone>처리 완료</button>`) : ''); }
+  $('#vBtns').addEventListener('click', async e=>{ const r=rowOf(viewId); if(!r) return; const b=e.target.closest('button'); if(!b) return;
+    if(b.matches('[data-vedit]')){ openEdit(r); return; }
+    if(b.matches('[data-vdel]')){ SY.ask(`「${esc((SY_MF.of(r)||{d:{}}).d.title||'')}」 메일 포워딩을 삭제할까요?`, async ()=>{
+        try{ await SY_MF.change(r, j=>{ j.log=[...(j.log||[]), {at:new Date().toISOString(), by:me, what:'삭제'}].slice(-60); return j; }).catch(()=>{});
+          await SY.call({action:'del', id:r.id}); if(SY.live) SY.live.post({t:'del', id:r.id}); items=items.filter(x=>x.id!==r.id); shut($('#viewModal')); render(); toast('삭제했습니다 · 「삭제된 메일」에서 되살릴 수 있습니다'); }
+        catch(err){ $('#vErr').textContent = err.code==='bad_key' ? SY.authFail() : '삭제하지 못했습니다: '+(err.message||''); } }); return; }
+    const on = b.matches('[data-vdone]') ? true : b.matches('[data-vundo]') ? false : null; if(on===null) return;
+    b.disabled=true;
+    try{ const s=await SY_MF.setDone(r, me, on); const i=items.findIndex(x=>x.id===s.id); if(i>=0) items[i]=s; render(); paintView(); toast(on ? '처리 완료로 표시했습니다' : '처리 완료를 되돌렸습니다'); }
+    catch(err){ b.disabled=false; $('#vErr').textContent = err.code==='bad_key' ? SY.authFail() : (err.message||'저장하지 못했습니다'); } });
+  let opened='';
+  function openFromUrl(){ const id=new URLSearchParams(location.search).get('open')||''; if(!id || opened===id) return; opened=id; openView(id); }
+
+  // ---------- 삭제된 메일 ----------
+  let trash=null;
+  function paintTrash(){ const L=(trash||[]).filter(r=>r.callType===SY_MF.TYPE && SY_MF.of(r)).sort((a,b)=>String(b.deleted||'').localeCompare(String(a.deleted||'')));
+    $('#tBody').innerHTML = trash===null ? SY.skel('table', 3, {cols:5}) : L.map(r=>{ const d=SY_MF.of(r).d;
+      return `<tr><td class="mf-at">${esc(atLab(r.deleted))}</td><td class="mf-ttl"><b>${esc(d.title||'(제목 없음)')}</b></td><td class="mf-by">${esc(d.by||'')}</td><td>${esc(SY_MF.to(d).join(', '))}</td><td class="mf-tbtn">${d.by===me ? `<button type="button" class="btn sm" data-restore="${esc(r.id)}">되살리기</button>` : ''}</td></tr>`; }).join('')
+      || `<tr><td colspan="5" class="mf-empty">삭제된 메일 포워딩이 없습니다.</td></tr>`; }
+  $('#trashBtn').onclick = async () => { trash=null; paintTrash(); $('#trashModal').hidden=false;
+    try{ const j=await SY.call({action:'deleted'}); trash=j.items||[]; } catch(e){ trash=[]; $('#tBody').innerHTML='<tr><td colspan="5" class="mf-empty err">불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</td></tr>'; return; }
+    paintTrash(); };
+  $('#tBody').addEventListener('click', async e=>{ const b=e.target.closest('[data-restore]'); if(!b) return; const r=(trash||[]).find(x=>x.id===b.dataset.restore); if(!r) return;
+    b.disabled=true;
+    try{ const j=SY_MF.of(r); j.log=[...(j.log||[]), {at:new Date().toISOString(), by:me, what:'되살림'}].slice(-60); const it=SY_MF.item(r.id, j);
+      const res=await SY.call({action:'put', item:it}); const s={...it, updated:(res && res.updated)||''}; if(SY.live) SY.live.post({t:'put', item:s});
+      trash=trash.filter(x=>x.id!==r.id); items=[...items.filter(x=>x.id!==r.id), s]; paintTrash(); render(); toast('되살렸습니다'); }
+    catch(err){ b.disabled=false; toast(err.code==='bad_key' ? SY.authFail() : '되살리지 못했습니다'); } });
+
+  render(); if(me) load();
+})();

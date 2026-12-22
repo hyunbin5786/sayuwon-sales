@@ -33,7 +33,8 @@ const dueOf = (t, r) => t.due || (t.at ? opsYmd(t.at) : r.saved ? opsYmd(r.saved
 //  빠르게: 마지막으로 받은 내용을 이 브라우저에 두고(sy_dash_cache) 바로 그린 뒤 새로 받아 다시 그림
 const DASH_LS = 'sy_dash_cache';
 let dashData = (()=>{ try{ const c=JSON.parse(localStorage.getItem(DASH_LS)||'null'); return c && c.recs ? c : null; }catch(_){ return null; } })();
-const PW_REQ_CM = ['quote','lost','cancel','gapply'];   // 고객 요청 사안 칸으로 옮기는 공통 업무 알림 (고객 견적서 · 거래명세서 요청 · 분실물 신고 · 예약 취소 요청(담당이 없는 것 — 담당을 정하면 그 사람의 할일로 · 2026-12-18)) — 고객용 단체예약 신청이 생기면 여기에 그 알림 id 를 더함
+const PW_REQ_CM = ['quote','lost','cancel','gapply','mailfwd'];   // mailfwd = 메일 포워딩 (2026-12-23 · 대상자 본인에게만 · js/portal/07-mailfwd.js — 켜기 · 끄기 · 이름은 고객 요청 사안 › 관리)
+//   // 고객 요청 사안 칸으로 옮기는 공통 업무 알림 (고객 견적서 · 거래명세서 요청 · 분실물 신고 · 예약 취소 요청(담당이 없는 것 — 담당을 정하면 그 사람의 할일로 · 2026-12-18)) — 고객용 단체예약 신청이 생기면 여기에 그 알림 id 를 더함
 let pwAll = [];
 //  고객 요청 사안을 맡은 사람의 할일 (2026-12-18 운영팀 「모든 사안에 담당 지정 · 담당이 있어도 고객 요청 사안에 계속」): 그 요청(알림 id · 열쇠)을 가리키는 개인 업무 줄(d.cm) — 첫 화면 배정 · 취소 요청 화면 담당 · 담당 자동 배정 모두
 const pwReqTask = (cm, keys) => SY_REQ.task(lastItems, cm, keys);   // 담당의 진짜 자리는 js/common/15-req-owner.js 한 곳

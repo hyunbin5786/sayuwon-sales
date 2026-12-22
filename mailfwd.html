@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>메일 포워딩 · 사유원 운영 시스템</title>
+<script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/tokens.css?v=20261223a">
+<link rel="stylesheet" href="css/prep.css?v=20261223a">
+<link rel="stylesheet" href="css/mailfwd.css?v=20261223a">
+<link rel="stylesheet" href="css/menu.css?v=20261223a">
+</head>
+<body>
+<!-- 고객 응대 접수 · 메일 포워딩 (2026-12-23): 메일 제목 · 본문을 직원(한 명 이상)에게 넘김 → 대상자의 첫 화면 「고객 요청 사안」에 뜨고, 대상자 가운데 한 사람이 체크하면 메일 전체가 처리 완료.
+     저장은 공유 기록(calls) 통화 구분 「메일포워딩」 한 줄 = 메일 하나 (js/mailfwdlib.js) · 화면은 js/mailfwd.js · 메일 내용은 이 저장소에는 없음 -->
+<header>
+  <a class="sys-brand" href="./" title="메뉴로">사유원 운영 시스템</a><span class="sys-crumb">메일 포워딩</span>
+  <span class="me" id="me"></span>
+  <button type="button" class="mf-new" id="newBtn">＋ 새 메일 포워딩</button>
+</header>
+<main class="mf-main">
+  <section class="panel keybox-panel" id="keyBox" hidden>
+    <div class="keybox"><span class="hint">로그인 정보를 확인할 수 없습니다. <a href="./">첫 화면</a>에서 다시 로그인해 주세요.</span></div>
+  </section>
+  <section class="panel mf-listp sy-fit sy-fit-col">
+    <h2><span id="listTitle">메일 포워딩</span> <small id="sum"></small>
+      <span class="right mf-tools"><span class="save-st" id="st"></span>
+        <input id="q" type="search" placeholder="제목 · 본문 · 이름으로 찾기" data-ime="ko" autocomplete="off">
+        <button type="button" class="btn" id="trashBtn">삭제된 메일</button></span></h2>
+    <div class="tw sy-fit-scroll"><table class="mf-t"><thead id="head"><tr><th>보낸 날</th><th>제목</th><th>보낸 사람</th><th>포워딩 대상 · 처리</th><th>상태</th></tr></thead><tbody id="body"></tbody></table></div>
+  </section>
+</main>
+
+<!-- 새 메일 포워딩 · 고치기 -->
+<div class="pmodal" id="editModal" hidden>
+  <section class="panel mf-edit sy-fitwin" role="dialog" aria-modal="true" aria-labelledby="editTitle" tabindex="-1">
+    <h2 id="editTitle">새 메일 포워딩</h2>
+    <button type="button" class="win-x" data-x title="닫기" aria-label="닫기">×</button>
+    <div class="mf-form sy-fitwin-scroll">
+      <label><span>메일 제목 <b class="mf-req">*</b></span><input id="fTitle" data-ime="ko" autocomplete="off"></label>
+      <label><span>메일 본문 <b class="mf-req">*</b></span><textarea id="fBody" rows="14" data-ime="ko"></textarea></label>
+      <div class="mf-f"><span class="lb">포워딩 대상 <b class="mf-req">*</b></span>
+        <div class="mf-who"><span id="fWho"></span><button type="button" class="btn" id="fNewMem">＋ 새 멤버</button></div>
+        <div class="mf-nm" id="fNmBox" hidden><input id="fNmName" data-ime="ko" placeholder="이름" aria-label="새 멤버 이름"><button type="button" class="btn" id="fNmOk">추가</button></div></div>
+      <p class="err" id="fErr" role="alert"></p>
+    </div>
+    <div class="dm-btns win-top"><button type="button" class="btn primary" id="fSend">보내기</button></div>
+  </section>
+</div>
+
+<!-- 메일 보기 (줄을 누르면 · ?open=id) -->
+<div class="pmodal" id="viewModal" hidden>
+  <section class="panel mf-view sy-fitwin" role="dialog" aria-modal="true" aria-labelledby="vTitle" tabindex="-1">
+    <h2 id="vTitle"></h2>
+    <button type="button" class="win-x" data-x title="닫기" aria-label="닫기">×</button>
+    <div class="sy-fitwin-scroll">
+      <p class="mf-meta" id="vMeta"></p>
+      <div class="mf-chips" id="vWho"></div>
+      <div class="mf-body" id="vBody"></div>
+    </div>
+    <p class="err" id="vErr" role="alert"></p>
+    <div class="dm-btns" id="vBtns"></div>
+  </section>
+</div>
+
+<!-- 삭제된 메일 -->
+<div class="pmodal" id="trashModal" hidden>
+  <section class="panel mf-trash sy-fitwin" role="dialog" aria-modal="true" aria-labelledby="tTitle" tabindex="-1">
+    <h2 id="tTitle">삭제된 메일 포워딩</h2>
+    <button type="button" class="win-x" data-x title="닫기" aria-label="닫기">×</button>
+    <div class="tw sy-fitwin-scroll"><table class="mf-t"><thead><tr><th>삭제한 때</th><th>제목</th><th>보낸 사람</th><th>포워딩 대상</th><th></th></tr></thead><tbody id="tBody"></tbody></table></div>
+  </section>
+</div>
+
+<div class="pmodal" id="askModal" hidden>
+  <section class="panel" role="dialog" aria-modal="true" aria-labelledby="askTitle">
+    <h2 id="askTitle">확인</h2>
+    <p id="askMsg"></p>
+    <div class="dm-btns"><button class="btn" id="askNo" type="button">취소</button><button class="btn primary" id="askYes" type="button">확인</button></div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="js/common.js?v=20261223a"></script>
+<script src="js/mailfwdlib.js?v=20261223a"></script>
+<script src="js/mailfwd.js?v=20261223a"></script>
+<script src="js/menu.js?v=20261223a"></script>
+</body>
+</html>

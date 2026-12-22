@@ -422,7 +422,8 @@ const dueOf = (t, r) => t.due || (t.at ? opsYmd(t.at) : r.saved ? opsYmd(r.saved
 //  빠르게: 마지막으로 받은 내용을 이 브라우저에 두고(sy_dash_cache) 바로 그린 뒤 새로 받아 다시 그림
 const DASH_LS = 'sy_dash_cache';
 let dashData = (()=>{ try{ const c=JSON.parse(localStorage.getItem(DASH_LS)||'null'); return c && c.recs ? c : null; }catch(_){ return null; } })();
-const PW_REQ_CM = ['quote','lost','cancel','gapply'];   // 고객 요청 사안 칸으로 옮기는 공통 업무 알림 (고객 견적서 · 거래명세서 요청 · 분실물 신고 · 예약 취소 요청(담당이 없는 것 — 담당을 정하면 그 사람의 할일로 · 2026-12-18)) — 고객용 단체예약 신청이 생기면 여기에 그 알림 id 를 더함
+const PW_REQ_CM = ['quote','lost','cancel','gapply','mailfwd'];   // mailfwd = 메일 포워딩 (2026-12-23 · 대상자 본인에게만 · js/portal/07-mailfwd.js — 켜기 · 끄기 · 이름은 고객 요청 사안 › 관리)
+//   // 고객 요청 사안 칸으로 옮기는 공통 업무 알림 (고객 견적서 · 거래명세서 요청 · 분실물 신고 · 예약 취소 요청(담당이 없는 것 — 담당을 정하면 그 사람의 할일로 · 2026-12-18)) — 고객용 단체예약 신청이 생기면 여기에 그 알림 id 를 더함
 let pwAll = [];
 //  고객 요청 사안을 맡은 사람의 할일 (2026-12-18 운영팀 「모든 사안에 담당 지정 · 담당이 있어도 고객 요청 사안에 계속」): 그 요청(알림 id · 열쇠)을 가리키는 개인 업무 줄(d.cm) — 첫 화면 배정 · 취소 요청 화면 담당 · 담당 자동 배정 모두
 const pwReqTask = (cm, keys) => SY_REQ.task(lastItems, cm, keys);   // 담당의 진짜 자리는 js/common/15-req-owner.js 한 곳
@@ -1038,6 +1039,9 @@ function renderDash(){ if(!dashData) return; paintRange();
     .map(r=>{ const t=pwReqTask(r.cm, r.cmKeys); return r.cm!=='lost' && pwReqDone(t) ? null : {...r, asg:t}; }).filter(Boolean)
     .sort((a,b)=>String(b.made).localeCompare(String(a.made)) || String(b.at||'').localeCompare(String(a.at||'')) || a.name.localeCompare(b.name, 'ko'));
   const commonAlerts = alerts.filter(r=>!PW_REQ_CM.includes(r.cm));
+  //  메일 포워딩 (2026-12-23 · js/portal/07-mailfwd.js): 나에게 온 것 가운데 내가 아직 처리하지 않은 것만 · 다른 고객 요청 사안과 한 목록(생성일 최근 순)
+  const reqAll = [...reqs.map(r=>({made:r.made, at:r.at, name:r.name, h:cmLi(r, reqWho)})), ...(typeof mfReqRows==='function' ? mfReqRows(me) : [])]
+    .sort((a,b)=>String(b.made).localeCompare(String(a.made)) || String(b.at||'').localeCompare(String(a.at||'')) || String(a.name).localeCompare(String(b.name), 'ko'));
   pwAll = all; pwRepaint();
   // ④ 2행 공통 업무: 담당이 없는 과업 (고객 견적 요청 · 담당 없는 예약 과업 등) + 정기 재고조사 날
   // 2026-11-25 · 1열 2행 「오늘 마감」: 내 것(단체 · 개인 · 개인 업무) 중 오늘 마감 + 지난 마감 — 위 마감 기간 버튼과 상관없이 늘 오늘 · 초록 「나의 할일」 = 팝업 열기
@@ -1083,8 +1087,8 @@ function renderDash(){ if(!dashData) return; paintRange();
     + box('개인','개인 고객 응대', mine.filter(r=>r.kind==='개인'), '', {cls:'dpc', who:1})
     + box('단체','단체 고객 응대', mine.filter(r=>r.kind==='단체'), '', {cls:'dgc'})
     + commonBox()   // 2026-11-30: 4열은 공통 업무가 위 · 개인 업무가 아래 (운영팀 요청 · 자리는 css/portal.css)
-    + `<div class="dcol dmine dreq"><div class="dcol-h"><b>고객 요청 사안</b><span class="dn">${reqs.length}</span>${reqMgrBtn}</div>`
-    + (reqs.length ? `<ul class="dlist">${reqs.map(r=>cmLi(r, reqWho)).join('')}</ul>` : `<p class="hint dempty">고객 요청 사안이 없습니다.</p>`) + `</div>`
+    + `<div class="dcol dmine dreq"><div class="dcol-h"><b>고객 요청 사안</b><span class="dn">${reqAll.length}</span>${reqMgrBtn}</div>`
+    + (reqAll.length ? `<ul class="dlist">${reqAll.map(x=>x.h).join('')}</ul>` : `<p class="hint dempty">고객 요청 사안이 없습니다.</p>`) + `</div>`
     + `</div>`;
   calRestore(); ntArcPaint();
 }
@@ -1347,3 +1351,32 @@ document.addEventListener('click', async e=>{ const M=document.getElementById('g
   try{ const it=await SY_REQ.via('gapply').set(lastItems, P.keys, [to]); if(it && it.id) lastItems=[...lastItems.filter(x=>x.id!==it.id), it];
     gaClose(); location.href=P.href; }
   catch(er){ ok.disabled=false; err.textContent=er.code==='bad_key' ? SY.authFail() : '정하지 못했습니다: '+(er.code||er.message); } });
+// ▣ js/portal/07-mailfwd.js — 첫 화면 「고객 요청 사안」의 메일 포워딩 줄 (2026-12-23 · 메일 포워딩 화면 mailfwd.html · 자료는 js/mailfwdlib.js SY_MF)
+//  나에게 온 메일 포워딩 가운데 아직 아무도 처리하지 않은 것만 한 줄씩 (다른 사람에게는 안 보임) · 생성일 = 보낸 날 · 오른쪽 = 보낸 사람(바꿀 수 없음)
+//  이름을 누르면 메일 포워딩 화면의 그 메일(본문 · 누가 처리했나 · mailfwd.html?open=) · 앞 체크 → 「처리 완료할까요?」 → 메일 전체가 처리 완료(d.done[내 이름]) → 모든 대상자의 이 칸에서 빠지고 보낸 사람 화면에 「처리 완료」
+//  켜기 · 끄기 · 이름은 고객 요청 사안 › 관리 (commondb rules 의 mailfwd · js/common/06-auto.js SY_AUTO 의 mailfwd 줄)
+function mfReqRows(me){
+  if(typeof SY_MF==='undefined' || !me || !lastItems || !cmOn('mailfwd')) return [];
+  const R=cmRule('mailfwd'), title=R.title||'메일 포워딩';
+  return SY_MF.pending(lastItems, me).map(x=>{ const d=x.d, made=SY.atYmd(d.at||x.r.saved||'')||opsToday(), name=`${title} · ${d.title||'(제목 없음)'}`;
+    const h = `<li class="drec cmx mfx"><label class="cmx-ck" title="체크하면 처리 완료"><input type="checkbox" data-mfck="${esc(x.r.id)}" data-name="${esc(name)}" data-made="${esc(made)}" aria-label="${esc(name)} 처리 완료"></label>`
+      + `<a href="mailfwd.html?open=${encodeURIComponent(x.r.id)}" title="${esc(name)} (메일 열기)"><span class="dr-h">${SY_AUTO.tag('mailfwd')}<b>${esc(name)}</b></span>`
+      + `<span class="dr-t cmx-made">생성일 ${esc(SY.dateDisp(made))}</span></a>`
+      + `<span class="cmx-who dwho dwho-ro${d.by===me ? ' me' : ''}" title="보낸 사람">${esc(d.by||'')}</span></li>`;
+    return {made, at:String(d.at||''), name, h}; }); }
+function mfckClose(){ const M=document.getElementById('mfckModal'); if(M){ M.hidden=true; M.innerHTML=''; } document.querySelectorAll('[data-mfck]:checked').forEach(x=>{ x.checked=false; }); }
+document.addEventListener('change', e=>{ const t=e.target; if(!t.matches || !t.matches('[data-mfck]') || !t.checked) return;
+  let M=document.getElementById('mfckModal'); if(!M){ M=document.createElement('div'); M.id='mfckModal'; M.className='cm-modal'; document.body.appendChild(M); }
+  M.dataset.id=t.dataset.mfck;
+  M.innerHTML = `<div class="cm-panel cmx-panel" role="dialog" aria-modal="true" aria-labelledby="mfckT" tabindex="-1"><h2 id="mfckT">처리 완료할까요?</h2><button type="button" class="win-x" data-mfckno title="닫기 (Esc)" aria-label="닫기">×</button>`
+    + `<p class="cmx-what"><b>${esc(t.dataset.name||'')}</b><span>생성일 ${esc(SY.dateDisp(t.dataset.made||''))}</span></p>`
+    + `<p class="err" id="mfckErr"></p><div class="cm-btns win-top"><button type="button" class="btn-sm" id="mfckOk">처리 완료</button></div></div>`;
+  M.hidden=false; M.querySelector('.cmx-panel').focus(); });
+document.addEventListener('keydown', e=>{ const M=document.getElementById('mfckModal'); if(e.key==='Escape' && M && !M.hidden){ e.preventDefault(); mfckClose(); } });
+document.addEventListener('click', async e=>{ const M=document.getElementById('mfckModal'); if(!M || M.hidden || !M.contains(e.target)) return;
+  if(e.target===M || e.target.closest('[data-mfckno]')){ mfckClose(); return; }
+  const ok=e.target.closest('#mfckOk'); if(!ok) return; const me=(getUser()||{}).name||'', r=(lastItems||[]).find(x=>x.id===M.dataset.id);
+  if(!r || !me){ M.querySelector('#mfckErr').textContent='메일을 찾지 못했습니다. 화면을 새로 고쳐 주세요.'; return; }
+  ok.disabled=true; ok.textContent='처리하는 중…';
+  try{ const s=await SY_MF.setDone(r, me, true); lastItems=[...lastItems.filter(x=>x.id!==s.id), s]; mfckClose(); renderDash(); }
+  catch(err){ ok.disabled=false; ok.textContent='처리 완료'; M.querySelector('#mfckErr').textContent = err.code==='bad_key' ? SY.authFail() : '처리하지 못했습니다: '+(err.message||''); } });

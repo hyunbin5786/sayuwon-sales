@@ -1,0 +1,65 @@
+/* 메일 포워딩 (mailfwd.html · 2026-12-23) — 기본 모양은 css/prep.css · 색 · 크기는 css/tokens.css 이름만 */
+/* 머리줄 「＋ 새 메일 포워딩」: 이 화면의 주된 일 (헌법 서른 ① · 단체 · 개인고객 화면의 「＋ 새 …」와 같은 값) */
+header .mf-new{margin-left:auto;border:0;background:var(--white);color:var(--pine);border-radius:var(--r-7);padding:5px 14px;font:700 var(--fs-14) var(--sans);cursor:pointer;box-shadow:var(--shadow-1)}
+header .mf-new:hover{background:var(--gray-97a)}
+.mf-main{max-width:1400px}
+.mf-main>.panel{grid-column:1/-1}   /* main 은 prep.css 의 2열 grid — 한 줄을 통째로 씀 (무료입장 명부와 같게) */
+.mf-tools{gap:8px}
+.mf-tools .save-st:empty{display:none}
+.mf-tools input[type=search]{height:var(--field-h);min-width:240px;border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;font:var(--fs-13) var(--sans);box-sizing:border-box}
+.mf-t th{white-space:nowrap}
+.mf-row{cursor:pointer}
+.mf-row:hover td,.mf-row:focus-visible td{background:var(--card-2)}
+.mf-row:focus-visible{outline:2px solid var(--pine);outline-offset:-2px}
+.mf-row.done .mf-ttl b{font-weight:500;color:var(--muted)}
+.mf-at{white-space:nowrap;color:var(--muted)}
+.mf-by{white-space:nowrap}
+.mf-ttl{min-width:180px}
+.mf-ttl b{font-weight:700;word-break:break-word}
+.mf-stc{white-space:nowrap}
+.mf-empty{text-align:center;color:var(--muted);padding:24px 8px}
+.mf-chips{display:flex;flex-wrap:wrap;gap:4px}
+.mf-chip{display:inline-flex;align-items:center;gap:5px;padding:1px 8px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--card-2);color:var(--ink);font:500 var(--fs-12-5) var(--sans);white-space:nowrap}
+.mf-chip small{font-size:var(--fs-11);opacity:.85}
+.mf-chip.ok{background:var(--pine-soft);border-color:var(--pine-soft);color:var(--pine)}
+.mf-chip.me{font-weight:700}
+.mf-st{font-size:var(--fs-12-5);color:var(--amber);font-weight:700}
+.mf-st.ok{color:var(--pine)}
+/* 쓰기 창 */
+.pmodal .panel.mf-edit{max-width:760px;width:100%;position:relative}
+.mf-form{display:flex;flex-direction:column;gap:12px}
+.mf-form label,.mf-f{display:flex;flex-direction:column;gap:4px;font-size:var(--fs-12-5);color:var(--muted)}
+.mf-form input:not([type=checkbox]),.mf-form textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-6);padding:8px 10px;font:var(--fs-14) var(--sans);color:var(--ink);background:var(--white)}
+.mf-form input:not([type=checkbox]){height:var(--field-h);padding:0 10px}
+.mf-form textarea{resize:vertical;min-height:220px;line-height:1.55}
+.mf-req{color:var(--red);font-weight:700}
+.mf-who{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mf-who .mf-whobtn{min-width:200px}
+.mf-nm{display:flex;gap:8px;align-items:center}
+.mf-nm[hidden]{display:none}
+.mf-nm input{max-width:220px}
+.mf-form .err{min-height:1em;margin:0}
+/* 보기 창 */
+.pmodal .panel.mf-view{max-width:820px;width:100%;position:relative}
+.mf-view h2{padding-right:44px;word-break:break-word}
+.mf-meta{font-size:var(--fs-13);color:var(--muted);margin:0 0 8px}
+.mf-meta b{color:var(--ink)}
+.mf-view .mf-chips{margin:0 0 12px}
+.mf-body{white-space:pre-wrap;word-break:break-word;font:var(--fs-14) var(--sans);line-height:1.65;color:var(--ink);background:var(--card-2);border:1px solid var(--line);border-radius:var(--r-8);padding:12px 14px}
+.mf-view .err:empty{display:none}
+/* 삭제된 메일 */
+.pmodal .panel.mf-trash{max-width:900px;width:100%;position:relative}
+.mf-tbtn{text-align:right;white-space:nowrap}
+/* 휴대폰: 표의 줄을 위아래로 쌓은 카드로 · 좌우로 밀리지 않게 (헌법 다섯) */
+@media (max-width:700px){
+  .mf-tools{width:100%;margin-left:0}
+  .mf-tools input[type=search]{flex:1 1 0;min-width:0;width:auto}
+  .mf-tools #trashBtn{flex:none}
+  .mf-listp .mf-t thead{display:none}
+  .mf-listp .mf-t,.mf-listp .mf-t tbody,.mf-listp .mf-t tr,.mf-listp .mf-t td{display:block;width:auto}
+  .mf-listp .mf-row{border:1px solid var(--line);border-radius:var(--r-8);margin:0 0 8px;padding:8px 10px;background:var(--white)}
+  .mf-listp .mf-row td{border:0;padding:2px 0}
+  .mf-listp .mf-row .mf-at,.mf-listp .mf-row .mf-by{display:inline-block;margin-right:8px;font-size:var(--fs-12-5)}
+  .mf-listp .mf-row .mf-ttl{min-width:0}
+  .mf-trash .mf-t td{white-space:normal}
+}
