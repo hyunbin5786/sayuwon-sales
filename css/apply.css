@@ -83,6 +83,12 @@ div.ap-it{border-top:1px solid var(--line);padding:8px 10px;border-radius:var(--
 div.ap-it.on{background:var(--pine-soft);border-top-color:transparent}
 div.ap-it.on + .ap-it{border-top-color:transparent}
 .ap-it.bad,.ap-it.bad td{background:var(--red-soft)}
+/* 막힌 칸 아래 빨간 글 (js/apply.js markErrs · 2026-12-22 운영팀 「오류는 그 칸 옆에 빨간 글자로」) — 칸 · 품목 줄 · 관람 인원 칸 바로 아래 · 할인 단추 아래 · 「원하는 품목」 제목 아래 */
+.ap-ferr{display:block;color:var(--red);font-size:var(--fs-12-5);line-height:1.45;margin-top:2px;font-weight:500;white-space:normal}
+.ap-it > .ap-ferr{padding:4px 0 0 30px}
+.ap-tbl .ap-tn .ap-ferr{margin-top:6px}
+.ap-card > h2 + .ap-ferr{margin:-4px 0 8px}
+.ap-dis > .ap-ferr{flex-basis:100%}
 .ap-it-top{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:28px}
 .ap-it input.ap-c{width:18px;height:18px;margin:0;flex:none;cursor:pointer}
 .ap-it-n{flex:1;min-width:0;font-size:var(--fs-14)}
@@ -145,7 +151,7 @@ div.ap-it.on + .ap-it{border-top-color:transparent}
 .ap-modal[hidden]{display:none}
 .ap-pop{background:var(--card);border-radius:var(--r-10);box-shadow:var(--shadow-4);padding:20px;width:min(420px,100%);outline:none}
 .ap-pop h2{font:600 var(--fs-16) var(--serif);margin:0 0 8px}
-.ap-pop p{margin:0 0 16px;font-size:var(--fs-14);line-height:1.6}
+.ap-pop p{margin:0 0 16px;font-size:var(--fs-14);line-height:1.6;white-space:pre-line}
 .ap-pop-btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .ap-pop-btns .btn{flex:1 1 0;min-width:0}
 .ap-tbl .ap-tt .ap-tml{display:inline-flex;flex-direction:row;align-items:center;gap:6px}   /* 표에서는 열 제목이 「시작시간」 → 칸 안 이름을 숨겨 줄 가운데 맞춤 (몽몽마방은 「식사 ?」 를 옆에) */

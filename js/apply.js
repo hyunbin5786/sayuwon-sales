@@ -32,7 +32,7 @@
   const allLines = () => { const L=lines(); return [...L.view, ...L.meal, ...L.vprog, ...L.prog, ...L.coupon, ...L.goods]; };
 
   // ---------- 고른 품목: key → {on, adult, stu, qty, time, menu} ----------
-  const picks = new Map(); let goodsOpen = false;
+  const picks = new Map(); let goodsOpen = false, tried = false;   // tried = 한 번 보내기를 눌러 막힌 뒤 → 고칠 때마다 빨간 표시를 다시 맞춤 (liveMark · 2026-12-22)
   const topStu = () => tbd('people') ? 0 : num($('aStu').value), topAdult = () => tbd('people') ? 0 : num($('aAdult').value);
   const split = r => r.sprice!=null && topStu()>0;   // 위에 학생을 적었고 학생 가격이 다른 품목만 성인 · 학생 따로
   const qtyOf = (r, p) => split(r) ? num(p.adult)+num(p.stu) : num(p.qty);
@@ -92,8 +92,10 @@
   const per = r => r.type==='pt' || r.type==='gd' ? `1${r.unit}` : '1인';   // 가격 앞 「1인 · 1시간 · 1회 · 1개」 · 음료쿠폰은 「1장」 (2026-12-21 · 단위는 SY_APPLY 줄의 unit)
   const priceTxt = r => r.type==='mb' && r.price==null ? (r.menus.length ? `1인 ${won(Math.min(...r.menus.map(m=>m.price)))}~` : '') : r.price==null ? '' : r.sprice!=null && topStu()>0 ? `성인 1인 ${won(r.price)}\n학생 1인 ${won(r.sprice)}` : `${per(r)} ${won(r.price)}`;
   const box = (cls, v, lab, unit, hideLab) => `<span class="ap-unit"><i${hideLab?' class="ap-sr"':''}>${lab}</i><input type="number" class="${cls}" min="0" max="9999" step="1" inputmode="numeric" value="${esc(v||'')}" aria-label="${lab}"><span>${unit}</span></span>`;
-  const qtyHTML = (r, p, pc) => split(r) ? box('ap-a', p.adult, '성인', '명') + box('ap-s', p.stu, '학생', '명')
-    : box('ap-n', p.qty, r.type==='pt' ? (r.unit==='회' ? '횟수' : '이용 시간') : r.type==='gd' ? '수량' : '인원', r.unit, pc);
+  const dv = (p, k) => p.rv && p.rv[k]!=null && p.rv[k]!=='?' ? p.rv[k] : p[k];   // 칸에 보일 값 = 고객이 넣은 글자 그대로 (readRow · 2026-12-22)
+  const nbOf = (p, k) => !!p.rv && p.rv[k]!=null && String(p.rv[k]).trim()!=='' && !/^\d+$/.test(String(p.rv[k]).trim());   // 숫자가 아닌 것을 넣었나
+  const qtyHTML = (r, p, pc) => split(r) ? box('ap-a', dv(p,'adult'), '성인', '명') + box('ap-s', dv(p,'stu'), '학생', '명')
+    : box('ap-n', dv(p,'qty'),r.type==='pt' ? (r.unit==='회' ? '횟수' : '이용 시간') : r.type==='gd' ? '수량' : '인원', r.unit, pc);
   const menuHTML = (r, p) => r.type!=='mb' ? '' : `<select class="sy-sel ap-menu" aria-label="몽몽마방 메뉴"><option value="">메뉴 고르기</option>${r.menus.map(m=>`<option value="${esc(m.name)}"${m.name===p.menu?' selected':''}>${esc(m.label||m.name)}</option>`).join('')}</select>`;
   const timeHTML = (r, p, pc) => !r.time ? '' : r.type==='mb'   // 몽몽마방 = 「식사 시작시간」 이름 + ? (2026-12-18 운영팀)
     ? `<span class="ap-unit ap-tm ap-tml"><span class="ap-tl">식사 시작시간<button type="button" class="sy-help ap-mbhelp" aria-label="식사 시간 안내">?</button></span>${SY.timeSel(p.time||'', {none:'미정', label:'식사 시작시간', min:r.tmin, max:r.tmax})}</span>`
@@ -132,7 +134,7 @@
     const body = grp('관람', L.view) + grp('관람 + 식사', L.meal, mealHelp) + grp('관람 + 프로그램', L.vprog) + grp('프로그램', L.prog) + grp('음료쿠폰', L.coupon, cpNote) + goods;
     const html = pc ? `<table class="ap-tbl"><thead><tr><th></th><th>품목</th><th>가격</th><th>인원 · 수량</th><th>시작시간</th><th>금액</th></tr></thead>${body}</table>` : body;
     $('apCats').innerHTML = html; lockOff(); $('apCats').querySelectorAll('.ap-mbhelp').forEach(b=>SY.help(b, MB_HELP)); $('apCats').querySelectorAll('.ap-mealhelp').forEach(b=>SY.help(b, MEAL_HELP));
-    paintSum();
+    paintSum(); if(tried) liveMark();
   }
   function paintSum(){
     if(!CAT) return;
@@ -158,8 +160,11 @@
   //  휴대폰 아래 고정 줄의 실제 높이만큼 신청서 아래를 비워 둠(--ap-bar) — 할인 줄 · 오류 글로 줄이 높아져도 「개인정보 동의」 칸이 가려지지 않게 (2026-12-22)
   if(window.ResizeObserver) new ResizeObserver(()=>{ const h=PC.matches ? 0 : Math.ceil($('apSide').getBoundingClientRect().height); document.documentElement.style.setProperty('--ap-bar', h+'px'); }).observe($('apSide')); if(document.fonts && document.fonts.ready) document.fonts.ready.then(fitTot);
   const findLine = key => allLines().find(r=>r.key===key);
-  function readRow(el){ const key=el.dataset.key, p=picks.get(key)||{}, v=c=>{ const x=el.querySelector(c); return x ? x.value : undefined; }, t=el.querySelector('.sy-timesel');
-    ['ap-a:adult','ap-s:stu','ap-n:qty'].forEach(s=>{ const [c,k]=s.split(':'), x=v('.'+c); if(x!==undefined) p[k]=String(x).replace(/\D/g,'').slice(0,4); });
+  //  숫자 칸에 숫자가 아닌 것(마이너스 · 소수 · 1e3 · 「-」 만)이 들어 있나 — 꺼진 칸은 보지 않음
+  const rawBad = x => !!x && !x.disabled && ((x.validity && x.validity.badInput) || (String(x.value).trim()!=='' && !/^\d+$/.test(String(x.value).trim())));
+  //  숫자 칸은 숫자만 남겨 셈하되(예전 그대로) 고객이 넣은 글자 그대로는 p.rv 에 — 다시 그려도 넣은 그대로 보이고 마이너스 · 소수 · 너무 긴 수는 보내기 전에 막음 (2026-12-22 · 예전엔 「1.5」 가 「15」 로 · 「12345」 가 「1234」 로 조용히 바뀜)
+  function readRow(el){ const key=el.dataset.key, p=picks.get(key)||{}, t=el.querySelector('.sy-timesel'); p.rv={...(p.rv||{})};
+    ['ap-a:adult','ap-s:stu','ap-n:qty'].forEach(s=>{ const [c,k]=s.split(':'), x=el.querySelector('.'+c); if(!x) return; p[k]=String(x.value).replace(/\D/g,'').slice(0,6); p.rv[k]=x.validity && x.validity.badInput ? '?' : String(x.value); });
     if(t) p.time=SY.timeRead(t); picks.set(key, p);
     amtCells(); paintSum(); }
   //  금액 칸만 고쳐 씀 (입력 중 칸을 다시 그리지 않음 · 한 줄 인원이 바뀌면 다른 줄의 특별 할인 몫도 바뀔 수 있어 모두)
@@ -171,13 +176,14 @@
   cats.addEventListener('change', e=>{ const el=e.target.closest('.ap-it'); if(!el) return; const key=el.dataset.key;
     if(e.target.classList.contains('ap-c')){ const p=picks.get(key)||{}; p.on=e.target.checked; el.classList.remove('bad');
       if(p.on){ const r=findLine(key);   // 처음 체크하면 맨 위 인원을 넣어 둠 (고칠 수 있음)
-        if(r && /^(vw|pk|mb)$/.test(r.type) && !p.adult && !p.stu && !p.qty){ p.adult=topAdult()||''; p.stu=topStu()||''; p.qty=(topAdult()+topStu())||''; }
-        if(r && r.type==='gd' && !p.qty) p.qty='1'; }
+        if(r && /^(vw|pk|mb)$/.test(r.type) && !p.adult && !p.stu && !p.qty){ p.adult=topAdult()||''; p.stu=topStu()||''; p.qty=(topAdult()+topStu())||''; p.rv={}; }
+        if(r && r.type==='gd' && !p.qty){ p.qty='1'; p.rv={}; } }
       picks.set(key, p); paint(); const n=cats.querySelector(`.ap-it[data-key="${CSS.escape(key)}"] :is(.ap-menu, input[type=number])`); if(n && p.on) n.focus();
       if(p.on) afterCheck(findLine(key)); return; }
     if(e.target.classList.contains('ap-menu')){ const p=picks.get(key)||{}; p.menu=e.target.value; picks.set(key, p); el.classList.remove('bad'); paint(); return; }
     readRow(el); });
-  cats.addEventListener('input', e=>{ const el=e.target.closest('.ap-it'); if(el){ el.classList.remove('bad'); readRow(el); } });
+  cats.addEventListener('input', e=>{ if(e.target.classList.contains('ap-c')) return;   // 체크 칸을 누를 때 나는 input 은 건너뜀 — 다시 체크할 때 잠겨 비어 있던 칸을 읽어 넣었던 인원이 지워지던 것 (2026-12-22)
+    const el=e.target.closest('.ap-it'); if(el){ el.classList.remove('bad'); readRow(el); } });
   PC.addEventListener('change', paint); TBL.addEventListener('change', paint);
 
   // ---------- 고를 때 팝업 (2026-12-18 운영팀) ----------
@@ -306,6 +312,10 @@
     need_people:'관람 인원을 넣어 주세요. (모르면 미정)', need_tin:'입장 시각을 골라 주세요. (모르면 미정)', need_vehicle:'차량 종류와 대수를 넣어 주세요.', need_pay:'결제 방법을 골라 주세요.',
     need_agree:'개인정보 수집 · 이용에 동의해 주세요.', need_qty:'체크한 품목의 인원 · 시간 · 수량을 넣어 주세요.', need_menu:'몽몽마방 메뉴를 골라 주세요.', bad_item:'품목 목록이 바뀌었습니다. 화면을 새로 열어 다시 골라 주세요.', too_many_items:'품목이 너무 많습니다.',
     bad_promo:'제휴 기업 할인 코드를 확인해 주세요. (할인 단추 「제휴」)', busy:'신청이 많아 잠시 받을 수 없습니다. 잠시 후 다시 보내 주세요.',
+    need_item:'원하는 품목을 하나 이상 골라 주세요.', bad_num:'숫자만 넣어 주세요. (마이너스 · 소수는 넣을 수 없습니다)', zero_qty:'체크한 품목의 인원 · 수량은 1 이상이어야 합니다. 필요 없으면 체크를 풀어 주세요.',
+    big_ppl:'관람 인원을 확인해 주세요. 3,000명이 넘으면 대표전화로 문의해 주세요.', big_qty:'인원 · 수량을 확인해 주세요.', bad_ppl:'관람 인원과 품목 인원이 맞지 않습니다.', bad_disc:'할인 인원을 확인해 주세요.',
+    bad_tin:'입장 시각은 오전 9시부터 오후 3시까지입니다.', need_pay_etc:'결제 방법을 적어 주세요.', bad_tbddate:'답변일은 오늘 이후로 골라 주세요.', bad_veh:'차량 대수를 확인해 주세요.',
+    timeout:'응답이 늦어지고 있습니다. 인터넷 연결을 확인하고 다시 눌러 주세요. (다시 눌러도 두 번 접수되지 않습니다)',
     bad_link:`링크가 올바르지 않습니다. 받으신 링크를 다시 열거나 사유원 대표전화(${TEL()})로 연락해 주세요.` };   // 대표전화 = 맨 위 안내의 번호 (2026-12-21)
   // ---------- 예약 전용 링크 (2026-12-19 · 문서 허브 「단체예약 신청서」 · apply.html?t=열쇠) ----------
   //  직원이 단체 화면 문서 허브에서 복사해 보낸 링크 → 새 예약을 만들지 않고 그 예약으로 (서버 gdocApply) · 그 예약의 단체명 · 담당자 · 연락처 · 이메일 · 방문일을 미리 채움
@@ -369,13 +379,72 @@
         sentBefore=true; sendLab(); if(j.last) fillLater(j.last); }
     }).catch(()=>{});
   }
+  //  ---------- 보내기 전 확인 (2026-12-22 운영팀 「인원이 다르면 오류를 내야지 · 단체예약 신청서 관련 edge 케이스들 다 막아」) ----------
+  //   막는 것(빨간 칸 + 그 칸 아래 빨간 글 · 첫 곳으로 화면을 옮김) / 애매한 것은 보내기 전에 「확인해 주세요」 창(고치기 · 이대로 보내기)
+  //   서버(cloudflare/worker.js gaParse)는 숫자 모양 · 범위 · 형식만 막고 인원 대조는 기록만 함 — 예전 신청서를 다시 열어 고쳐 보낼 때 못 보내는 일이 없게
+  const LIM = { ppl:3000, 명:3000, 시간:24, 회:20, 개:9999, 장:9999 };   // 한 칸에 넣을 수 있는 가장 큰 수 (넘으면 잘못 넣은 것으로 봄)
+  const inclView = r => !!r && (r.type==='vw' || r.type==='pk' || r.type==='mb' || !!r.pkg);   // 관람이 들어간 품목: 관람 · 관람 + 식사(사담 · 몽몽마방) · 관람 + 프로그램(동행 산책 · 해오름 산책)
+  const onLines = () => allLines().filter(r=>(picks.get(r.key)||{}).on);
   function itemsOut(){ const out=[], bad=[];
     allLines().forEach(r=>{ const p=picks.get(r.key)||{}; if(!p.on) return;
       if(r.type==='mb' && !p.menu){ bad.push([r.key,'need_menu']); return; }
-      const q=qtyOf(r,p), st=split(r) ? num(p.stu) : 0;
+      const q=qtyOf(r,p), st=split(r) ? num(p.stu) : 0, ks=split(r) ? ['adult','stu'] : ['qty'];
+      if(ks.some(k=>nbOf(p,k))){ bad.push([r.key,'bad_num', `${r.name}: ${MSG.bad_num}`]); return; }
+      const typed = ks.some(k=>String(dv(p,k)==null ? '' : dv(p,k)).trim()!=='');
+      if(!q && typed){ bad.push([r.key,'zero_qty']); return; }   // 0 을 넣음 (인원 미정이어도 — 비워 두면 「수량 미정」 · 예전 그대로)
       if(!q && !tbd('people')){ bad.push([r.key,'need_qty']); return; }
+      const lim=LIM[r.unit]||9999; if((split(r) ? Math.max(num(p.adult), num(p.stu)) : q) > lim){ bad.push([r.key,'big_qty', `${r.name} ${r.type==='gd' ? '수량' : r.unit==='명' ? '인원' : r.unit==='회' ? '횟수' : '이용 시간'}을 확인해 주세요. (${lim.toLocaleString('ko-KR')}${r.unit}까지)`]); return; }
       out.push({ src:r.src, name:r.oname||r.name, kind:r.type, pk:/^pg\|/.test(r.key) ? r.key.slice(3) : '', menu:r.type==='mb' ? p.menu : '', qty:String(q||''), stu:String(st||''), time:p.time||'', ttbd:!!r.time && !p.time, price:r.price!=null ? String(r.price) : '', sprice:r.sprice!=null && st ? String(r.sprice) : '', dc:(D.get(r.key)||{}).full||'', sp:(D.get(r.key)||{}).sp||'', pxf:String((D.get(r.key)||{}).pxf||''), pxt:String((D.get(r.key)||{}).pxt||''), pxr:(D.get(r.key)||{}).pxr||'', amt:String(netOf(r,p)||'') }); });   // 금액 = 할인 뒤 · dc = 할인 이름
     return {out, bad}; }
+  //  관람 인원 ↔ 품목 인원 대조 → {E:[[줄 열쇠 또는 칸, 코드, 글]], W:[글]} (관람 인원 미정이면 대조하지 않음)
+  //   ① 관람이 들어간 품목이 하나뿐이면 그 인원이 관람 인원과 똑같아야 함(성인 · 학생을 따로 받는 줄은 성인 · 학생 각각)
+  //   ② 여럿이면 합이 관람 인원보다 적으면 막음(관람이 빠진 분이 있음) · 한 줄이 관람 인원보다 많으면 막음 · 합이 더 많으면 확인 창(한 분이 둘을 고르면 관람료가 두 번)
+  //   ③ 관람이 없는 프로그램(요가 · 사운드워킹 · 사유의 향 — 「명」 단위)은 관람 인원보다 많으면 막음 · 시간 · 회 · 개 · 장 단위는 대조하지 않음
+  //   ④ 성인 · 학생 구분이 없는 줄(학생 가격이 같은 품목 · 프로그램)은 성인 + 학생 합계와 견줌
+  function pplCheck(){ const E=[], W=[]; if(tbd('people')) return {E, W};
+    const tA=topAdult(), tS=topStu(), T=tA+tS, on=onLines(), V=on.filter(inclView), P=x=>picks.get(x.key)||{}, mN=n=>`${n}명`;
+    if(!T) return {E, W};
+    const row=(r, t)=>E.push([r.key, 'bad_ppl', t]);
+    on.filter(r=>!inclView(r) && r.unit==='명').forEach(r=>{ const n=qtyOf(r,P(r)); if(n>T) row(r, `${r.name} 인원(${mN(n)})이 관람 인원(${mN(T)})보다 많습니다.`); });
+    if(!V.length){ if(on.length) W.push('관람이 들어간 품목(관람 · 관람 + 식사 · 관람 + 프로그램)을 고르지 않으셨습니다. 관람 없이 프로그램 · 굿즈만 신청하시는 것이 맞나요?'); return {E, W}; }
+    let A=0, S=0, Q=0; const bad=new Set();
+    V.forEach(r=>{ const p=P(r), sp=split(r), a=sp ? num(p.adult) : 0, s=sp ? num(p.stu) : 0, q=sp ? a+s : num(p.qty); if(sp){ A+=a; S+=s; } else Q+=q;
+      if(V.length>1){ if(q>T){ row(r, `${r.name} 인원(${mN(q)})이 관람 인원(${mN(T)})보다 많습니다.`); bad.add(r.key); }
+        else if(sp && a>tA){ row(r, `${r.name} 성인(${mN(a)})이 관람 인원의 성인(${mN(tA)})보다 많습니다.`); bad.add(r.key); }
+        else if(sp && s>tS){ row(r, `${r.name} 학생(${mN(s)})이 관람 인원의 학생(${mN(tS)})보다 많습니다.`); bad.add(r.key); } } });
+    const sum=A+S+Q, allSp=V.every(split); let top='';
+    if(V.length===1){ const r=V[0];
+      if(allSp && (A!==tA || S!==tS)){ const d=[A!==tA && ['성인', tA, A], S!==tS && ['학생', tS, S]].filter(Boolean);
+        top = d.length===1 ? `관람 인원(${d[0][0]} ${mN(d[0][1])})과 품목의 ${d[0][0]} 인원(${mN(d[0][2])})이 다릅니다.` : `관람 인원(성인 ${mN(tA)} · 학생 ${mN(tS)})과 품목 인원(성인 ${mN(A)} · 학생 ${mN(S)})이 다릅니다.`; }
+      else if(!allSp && sum!==T) top = `관람 인원(${mN(T)})과 품목 인원(${mN(sum)})이 다릅니다.`;
+      if(top) row(r, top); }
+    else if(sum<T) top = `관람이 들어간 품목 인원의 합(${mN(sum)})이 관람 인원(${mN(T)})보다 적습니다. 모든 분이 관람이 들어간 품목을 하나씩 고르셔야 합니다.`;
+    else if(allSp && (A<tA || S<tS)) top = A<tA ? `관람이 들어간 품목의 성인 인원(${mN(A)})이 관람 인원의 성인(${mN(tA)})보다 적습니다.` : `관람이 들어간 품목의 학생 인원(${mN(S)})이 관람 인원의 학생(${mN(tS)})보다 적습니다.`;
+    else if(sum>T && !bad.size) W.push(`관람이 들어간 품목 인원의 합(${mN(sum)})이 관람 인원(${mN(T)})보다 많습니다. 한 분이 관람이 들어간 품목을 둘 이상 고르시면 관람료가 그만큼 더 들어갑니다.`);
+    if(top){ E.unshift(['people', 'bad_ppl', top]); if(V.length>1) V.forEach(r=>{ if(!bad.has(r.key)) row(r, '관람 인원과 맞지 않습니다.'); }); }
+    return {E, W}; }
+  //  할인 인원 확인 — 관람 인원보다 많음 · 할인 인원의 합이 관람 인원보다 많음(한 분께 할인 하나) · 성인 · 학생 각각 · 할인되는 품목(품목 관리 「할인 대상」)의 인원보다 많음
+  function spCheck(){ const cnt=Object.entries(spCnt()), pt=partnerOf(), pN=PROMO && pt ? num(PROMO.n) : 0; if(!cnt.length && !pN) return '';
+    const T=tbd('people') ? null : topAdult()+topStu(), two=topStu()>0 && T!=null, tot=cnt.reduce((a,[,n])=>a+n, 0)+pN;
+    const stu=cnt.reduce((a,[k,n])=>a+Math.min(SPS[k]||0, n), 0) + (pN ? Math.min(num(PROMO.s), pN) : 0), nm=k=>(SPL.find(s=>s.k===k)||{}).short||'할인';
+    if(T!=null){ for(const [k,n] of cnt) if(n>T) return `${nm(k)} 할인 인원(${n}명)이 관람 인원(${T}명)보다 많습니다.`;
+      if(pN>T) return `제휴 기업 할인 인원(${pN}명)이 관람 인원(${T}명)보다 많습니다.`;
+      if(tot>T) return `할인 인원의 합(${tot}명)이 관람 인원(${T}명)보다 많습니다. 한 분은 할인 하나만 받으실 수 있습니다.`;
+      if(two && tot-stu>topAdult()) return `성인 할인 인원의 합(${tot-stu}명)이 관람 인원의 성인(${topAdult()}명)보다 많습니다.`;
+      if(two && stu>topStu()) return `학생 할인 인원의 합(${stu}명)이 관람 인원의 학생(${topStu()}명)보다 많습니다.`; }
+    const elig=onLines().filter(r=>r.disc && r.price!=null).reduce((a,r)=>a+qtyOf(r, picks.get(r.key)||{}), 0);
+    if(!elig) return '할인은 관람 · 관람 + 사담 식사 등 할인되는 품목에만 들어갑니다. 할인 받으실 품목을 골라 주세요.';
+    if(tot>elig) return `할인 인원(${tot}명)이 할인되는 품목의 인원(${elig}명)보다 많습니다.`;
+    return ''; }
+  //  보내기 전 확인창에 띄울 것 (막지 않음 · 「이대로 보내기」 로 보낼 수 있음)
+  const TYPO = { 'gmail.con':'gmail.com','gmial.com':'gmail.com','gamil.com':'gmail.com','gmail.co':'gmail.com','gmai.com':'gmail.com','naver.con':'naver.com','naver.co':'naver.com','nave.com':'naver.com','navr.com':'naver.com','daum.ner':'daum.net','daum.con':'daum.net','hanmail.ent':'hanmail.net','hanmail.con':'hanmail.net','hanmail.com':'hanmail.net','nate.con':'nate.com','kakao.con':'kakao.com' };
+  function warns(it){ const W=[...pplCheck().W], T=+it.people||0, dom=String(it.email.split('@')[1]||'').toLowerCase();
+    if(TYPO[dom]) W.push(`이메일 주소가 「${it.email}」 입니다. 「${TYPO[dom]}」 이 맞지 않으신가요?`);
+    if(!it.peopleTbd && T>500) W.push(`관람 인원이 ${T.toLocaleString('ko-KR')}명입니다. 맞게 넣으셨나요?`);
+    const vn=+it.vn||0; if(it.vtype && it.vtype!=='미정' && !it.peopleTbd && T && vn>T) W.push(`차량 ${vn}대가 관람 인원(${T}명)보다 많습니다. 맞게 넣으셨나요?`);
+    const far=new Date(); far.setFullYear(far.getFullYear()+1); if(it.date && !it.dateTbd && it.date>SY.ymd(far)) W.push(`방문일이 ${SY.dateDisp(it.date)} 입니다. 1년 넘게 남은 날짜가 맞나요?`);
+    if(it.tbdDate && it.date && !it.dateTbd && it.tbdDate>it.date) W.push(`결제 방법 답변일(${SY.dateDisp(it.tbdDate)})이 방문일보다 늦습니다.`);
+    return W; }
   function collect(){
     //  미정을 체크해도 고객이 먼저 적은 방문일 · 입장 시각 · 인원은 함께 보냄 (2026-12-19 운영팀 「입장시각 14시를 넣고 미정을 눌렀는데 안 넘어왔어」 · 서버 api 77 — 단체 예약 칸에 값 + 미정 체크)
     const a=num($('aAdult').value), s=num($('aStu').value), vt=$('aVtype').value;
@@ -386,22 +455,52 @@
       tin:SY.timeRead($('aTin').querySelector('.sy-timesel')), tinTbd:tbd('tin'), vGuess, pGuess,
       vtype:vehV(), vn:vehV()==='혼합' ? String(num($('aVbus').value)+num($('aVcar').value)||'') : String($('aVn').value||'').replace(/\D/g,''), vbus:vehV()==='혼합' ? String(num($('aVbus').value)||'') : '', vcar:vehV()==='혼합' ? String(num($('aVcar').value)||'') : '',
       pay:payV(), payEtc:payV()==='기타' ? $('aPayEtc').value.trim() : '', onsite:payV()==='결제링크' && $('aOnsite').checked, taxDate:payV()==='세금계산서' ? $('aTaxDate').value : '', tbdDate:payV()==='미정' ? $('aTbdDate').value : '',
-      sp:spCnt(), spStu:(topStu()>0 ? Object.fromEntries(Object.entries(SPS).filter(([k,v])=>v>0 && spCnt()[k])) : {}), promo:PROMO, memo:$('aMemo').value.trim(), agree:$('aAgree').checked, hp:$('aHp').value, items:itemsOut().out }; }
+      sp:spCnt(), spStu:(topStu()>0 ? Object.fromEntries(Object.entries(SPS).filter(([k,v])=>v>0 && spCnt()[k])) : {}), promo:PROMO, memo:$('aMemo').value.trim(), agree:$('aAgree').checked, hp:$('aHp').value, sid:SID, items:itemsOut().out }; }   // sid = 이 신청 한 번의 번호 — 연결이 끊겨 다시 눌러도 서버가 같은 신청으로 봄 (2026-12-22 · 서버 grpApplyAdd)
+  //  막을 곳 목록 [칸(또는 품목 줄 · 할인 칸), 코드, 칸 아래 글(없으면 MSG)] — 화면 위에서 아래 순서 (첫 곳으로 화면을 옮김)
   function check(it){
-    const bad=[], add=(id, code)=>bad.push([$(id).closest('.ap-f') || $(id).closest('.ap-agree'), code]);
-    if(!it.org) add('aOrg','need_name'); if(!it.name) add('aName','need_name');
-    if(it.phone.replace(/\D/g,'').length<9) add('aPhone','bad_phone');
-    if(!it.email) add('aEmail','need_email'); else if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(it.email)) add('aEmail','bad_email');
-    if(!it.dateTbd && (!it.date || it.date<SY.ymd(new Date()))) add('aDate','bad_date');
-    if(it.dateTbd && it.date && it.date<SY.ymd(new Date())) add('aDate','bad_date');   // 미정이어도 적어 둔 날짜는 오늘 이후 (지난 날짜는 보내지 않게)
+    const bad=[], add=(id, code, text)=>bad.push([$(id).closest('.ap-f') || $(id).closest('.ap-agree'), code, text]), today=SY.ymd(new Date());
+    if(!it.org) add('aOrg','need_name','단체명을 넣어 주세요.'); if(!it.name) add('aName','need_name','담당자 성함을 넣어 주세요.');
+    { const d=it.phone.replace(/\D/g,''); if(!d) add('aPhone','bad_phone','연락처를 넣어 주세요.'); else if(d.length<9 || d.length>11 || d[0]!=='0') add('aPhone','bad_phone','연락처를 확인해 주세요. (예: 010-1234-5678)'); }
+    if(!it.email) add('aEmail','need_email');
+    else if(!/^[^\s@,;<>()]+@[^\s@,;<>()]+\.[^\s@.,;<>()]{2,}$/.test(it.email) || /\.\.|@\.|\.@/.test(it.email)) add('aEmail','bad_email','이메일 주소를 확인해 주세요. (예: name@naver.com)');
+    { const far=new Date(); far.setFullYear(far.getFullYear()+2); const max=SY.ymd(far);
+      if(!it.dateTbd && !it.date) add('aDate','bad_date','방문일을 골라 주세요. (모르면 미정)');
+      else if(it.date && it.date<today) add('aDate','bad_date','지난 날짜입니다. 오늘 이후로 골라 주세요.');   // 미정이어도 적어 둔 날짜는 오늘 이후 (지난 날짜는 보내지 않게)
+      else if(it.date && it.date>max) add('aDate','bad_date','방문일을 확인해 주세요. (2년 안의 날짜)'); }
     if(!it.tinTbd && !it.tin) add('aTin','need_tin');
-    if(!it.peopleTbd && !(+it.people>0)) add('aAdult','need_people');
-    if(!it.vtype || (it.vtype!=='미정' && !(+it.vn>0))) add('aVtype','need_vehicle');
+    else if(it.tin && (it.tin<'09:00' || it.tin>'15:00')) add('aTin','bad_tin');
+    const itemBad=itemsOut().bad;   // 품목 칸 자체가 잘못됨(비움 · 0 · 숫자 아님 · 메뉴 없음) → 그것부터 고치게 인원 대조 글은 띄우지 않음
+    { const pplBad=['aAdult','aStu'].some(id=>rawBad($(id))), T=+it.people||0;
+      if(pplBad) add('aAdult','bad_num');
+      else if(!it.peopleTbd && !(T>0)) add('aAdult','need_people');
+      else if(T>LIM.ppl) add('aAdult','big_ppl');
+      else if(!itemBad.length) pplCheck().E.filter(([k])=>k==='people').forEach(([,c,t])=>add('aAdult', c, t)); }
+    { const sp=spCheck(); if(sp){ bad.push([$('fSp'), 'bad_disc', sp]); } }
+    if(['aVn','aVbus','aVcar'].some(id=>!$(id).closest('[hidden]') && rawBad($(id)))) add('aVtype','bad_num');
+    else if(!it.vtype || (it.vtype!=='미정' && !(+it.vn>0))) add('aVtype','need_vehicle');
+    else if(it.vtype!=='미정' && +it.vn>999) add('aVtype','bad_veh');
     if(!it.pay) add('aPay','need_pay');
-    itemsOut().bad.forEach(([k, code])=>{ const el=cats.querySelector(`.ap-it[data-key="${CSS.escape(k)}"]`); if(el) bad.push([el, code]); });
+    else if(it.pay==='기타' && !it.payEtc) add('aPay','need_pay_etc');
+    else if(it.pay==='미정' && it.tbdDate && it.tbdDate<today) add('aPay','bad_tbddate');
+    if(!onLines().length) bad.push([$('apCats').closest('.ap-card'), 'need_item']);
+    { const seen=new Set(), rowOf=k=>cats.querySelector(`.ap-it[data-key="${CSS.escape(k)}"]`);
+      itemBad.forEach(([k, code, text])=>{ const el=rowOf(k); if(el){ seen.add(k); bad.push([el, code, text]); } });
+      if(!itemBad.length && !bad.some(([,c])=>c==='bad_num' || c==='big_ppl')) pplCheck().E.filter(([k])=>k!=='people' && !seen.has(k)).forEach(([k, c, t])=>{ const el=rowOf(k); if(el) bad.push([el, c, t]); }); }
     if(!it.agree) add('aAgree','need_agree');
     return bad;
   }
+  //  빨간 표시 + 그 칸 아래 빨간 글 (2026-12-22 운영팀 「오류는 그 칸 옆에 빨간 글자로」) — 표의 품목 줄은 품목 이름 칸 아래 · 관람 인원은 인원 칸 바로 아래 · 할인은 할인 단추 아래
+  function markErrs(bad){ const F=$('apForm'); F.querySelectorAll('.ap-ferr').forEach(x=>x.remove()); F.querySelectorAll('.bad').forEach(x=>x.classList.remove('bad'));
+    bad.forEach(([el, code, text])=>{ if(!el) return; el.classList.add('bad'); const t=text || MSG[code]; if(!t) return;
+      const host = el.matches('tr') ? el.querySelector('.ap-tn') : el, ppl = el.querySelector(':scope > .ap-in > .ap-ppl');
+      if([...el.querySelectorAll('.ap-ferr')].some(x=>x.textContent===t)) return;
+      const m=document.createElement('span'); m.className='ap-ferr'; m.textContent=t;
+      const h2 = el.matches('.ap-card') ? el.querySelector(':scope > h2') : null;
+      if(ppl) ppl.insertAdjacentElement('afterend', m); else if(h2) h2.insertAdjacentElement('afterend', m); else host.appendChild(m); });
+    if(bad.some(([el])=>el===$('fSp'))) spFold(true); }
+  //  한 번 막힌 뒤에는 고칠 때마다 빨간 표시를 다시 맞춤 (고친 곳은 사라지고 남은 곳만 · 화면은 옮기지 않음)
+  let liveT=0; function liveMark(){ clearTimeout(liveT); liveT=setTimeout(()=>{ if(!tried || $('apWrap').hidden) return; const b=check(collect()); markErrs(b); if(!b.length) err.textContent=''; }, 200); }
+  ['input','change'].forEach(ev=>$('apForm').addEventListener(ev, ()=>{ if(tried) liveMark(); }));
   // ---------- 보낸 뒤 화면 (2026-12-19 운영팀 「잘 전송되었다 · 담당자가 확인하고 연락줄 거다 · PC 랑 모바일 둘 다」) ----------
   //  신청서 대신 가운데 카드: 접수됨 · 낸 내용 요약(단체명 · 방문일 · 입장 시각 · 인원 · 연락처) · 대표전화
   //  새로고침 · 뒤로 와도 같은 신청을 다시 내지 않게 이 탭(sessionStorage)에 30분 동안 기억해 두고 같은 화면을 다시 보임
@@ -423,16 +522,27 @@
   { let x=null; try{ x=JSON.parse(sessionStorage.getItem(DONE_KEY)||'null'); }catch(_){}
     if(x && x.it && Date.now()-(+x.at||0) < DONE_MS){ DONE_LINK=x.it.link||''; showDone(x.it); } else { try{ sessionStorage.removeItem(DONE_KEY); }catch(_){} } }
   const send=$('apSend'), err=$('apErr'); sendLab();
-  $('apForm').addEventListener('submit', async e=>{ e.preventDefault(); err.textContent='';
-    document.querySelectorAll('.bad').forEach(f=>f.classList.remove('bad'));
+  //  두 번 눌러도 · 보내는 중에 연결이 끊겨 다시 눌러도 한 번만 (2026-12-22): 보내는 동안은 다시 보내지 않음(sending) · 같은 신청 번호(SID)를 붙여 서버가 이미 받은 것이면 새 예약을 만들지 않음
+  //   30초 넘게 답이 없으면 「응답이 늦어지고 있습니다」 — 다시 눌러도 같은 번호라 두 번 접수되지 않음
+  const newSid = () => Array.from(crypto.getRandomValues(new Uint8Array(9)), b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('');
+  let SID = newSid(), sending = false;
+  const late = (p, ms) => Promise.race([p, new Promise((_, no)=>setTimeout(()=>no(Object.assign(new Error('timeout'), {code:'timeout'})), ms))]);
+  $('apForm').addEventListener('submit', async e=>{ e.preventDefault(); if(sending) return; err.textContent='';
     const it=collect(), bad=check(it);
-    if(bad.length){ bad.forEach(([el])=>el && el.classList.add('bad'));
-      err.textContent = bad.length>1 ? `빨간 표시 ${bad.length}곳을 확인해 주세요. ${MSG[bad[0][1]]}` : MSG[bad[0][1]];
+    if(bad.length){ tried=true; markErrs(bad);
+      const first=t=>t[2] || MSG[t[1]];
+      err.textContent = bad.length>1 ? `빨간 표시 ${bad.length}곳을 확인해 주세요. ${first(bad[0])}` : first(bad[0]);
       bad[0][0].scrollIntoView({block:'center', behavior:'smooth'}); return; }
+    markErrs([]);
+    const W=warns(it);
+    if(W.length) return pop('확인해 주세요', W.map(w=>'• '+w).join('\n'), [{label:'고치기'}, {label:'이대로 보내기', primary:1, fn:()=>sendIt(it)}]);
+    sendIt(it); });
+  async function sendIt(it){ if(sending) return; sending=true;
     send.disabled=true; send.textContent='보내는 중…';
     try{
-      const r=await SY.callRaw(tok ? { action:'gdocApply', t:tok, item: it } : { action:'grpApplyAdd', item: it });   // 예약 전용 링크 · 고쳐 보내기면 그 예약으로 (2026-12-19)
+      const r=await late(SY.callRaw(tok ? { action:'gdocApply', t:tok, item: it } : { action:'grpApplyAdd', item: it }), 30000);   // 예약 전용 링크 · 고쳐 보내기면 그 예약으로 (2026-12-19)
       if(!r || !r.ok) throw Object.assign(new Error(r && r.error), { code: r && r.error });
+      SID=newSid(); tried=false;
       const wasEdit=sentBefore; let link='';
       if(!tok && r.t && /^[a-z0-9]{8}$/.test(r.t)){ tok=r.t; link=myUrl(tok); try{ history.replaceState(null, '', link); }catch(_){} }   // 일반 신청서: 주소를 이 고객 전용 링크로 (새로고침 · 즐겨찾기 = 고쳐 보낼 수 있는 링크)
       else if(DONE_LINK) link=DONE_LINK;
@@ -441,9 +551,8 @@
       try{ sessionStorage.setItem(tok ? 'ap_done:'+tok : DONE_KEY, JSON.stringify({at:Date.now(), it:keep})); }catch(_){}
       if(tok) mineAdd({ t:tok, url: link || (BYTOK ? BASE_URL : myUrl(tok)), at: Date.now(), org: it.org });
       showDone(keep);
-    }catch(x){ err.textContent = MSG[x && x.code] || '보내지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'; }
-    finally{ send.disabled=false; sendLab(); }
-  });
+    }catch(x){ err.textContent = MSG[x && x.code] || '보내지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요. (다시 눌러도 두 번 접수되지 않습니다)'; }
+    finally{ sending=false; send.disabled=false; sendLab(); } }
   //  신청한 내용 수정하기: 적은 그대로 신청서로 돌아감(새로고침해서 비었으면 서버에서 앞서 낸 신청서로 채움) · 다시 내면 그 예약에 「수정」 으로
   $('apAgain').addEventListener('click', async ()=>{ ssSet(DONE_KEY, ''); if(tok) ssSet('ap_done:'+tok, '');
     if(!$('aOrg').value && tok){ $('apAgain').disabled=true; await loadLast(tok); $('apAgain').disabled=false; }
