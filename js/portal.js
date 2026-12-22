@@ -597,7 +597,7 @@ function commonExtra(today){ const out=[];
   //  따로 저장하지 않고 분실물 기록(통화 구분 「분실물」)을 읽어 보임 → 같은 신고가 두 번 생기지 않고, 로그인 없이 접수한 신고도 그대로 나옴. 고객 이름 · 전화번호는 넣지 않음.
   //  LOST_TASK_FROM 보다 먼저 접수된 예전 신고는 올리지 않음 (이 기능을 넣은 날부터). 켜기 · 이름 · 할 일은 공통 업무 「관리」(js/commonmgr.js CM_SYS 의 lost)
   if(cmOn('lost')){ const RL=cmRule('lost');
-    (lastItems||[]).forEach(r=>{ if(r.deleted || r.callType!==OPS_TYPES.lost || String(r.saved||'')<LOST_TASK_FROM) return;
+    (lastItems||[]).forEach(r=>{ if(r.deleted || r.callType!==OPS_TYPES.lost) return;   // 2026-12-22 운영팀 「찾는 중이면 무조건」 — 이 기능 전(LOST_TASK_FROM) 접수한 신고도 찾는 중이면 올림
       const j=opsParse(r), d=j && j.d, end=false; if(!opsLostSearching(d, today)) return;   // 찾는 중만 — 접수일 + 1주일이 지나면(미반환 종료 · js/opslib.js opsLostSearching · 2026-12-22) · 반환 완료면 빠짐 — 분실물은 반환 · 폐기 · 처리완료면 고객 요청 사안에서도 빠짐(2026-12-18 운영팀 「분실물은 반환이 되어도 사라지게」 · 견적 · 취소 요청만 체크할 때까지 남음) (js/lost.js lostStatus 와 같은 기준)
       const due=/^\d{4}-\d{2}-\d{2}$/.test(d.date||'') ? d.date : opsYmd(r.saved||today);
       out.push({kind:'공통', owner:'', cm:'lost', cmKeys:[r.id], ...(end ? {ended:1} : {}), made:due, at:String(r.saved||''), name:`${RL.title||'분실물 신고'} · ${d.item||'(물품 없음)'}`, q:[RL.title, d.item, d.feature, d.place, '분실물 신고'].join(' '), href:'lost.html?open='+encodeURIComponent(r.id),
@@ -1031,10 +1031,11 @@ function renderDash(){ if(!dashData) return; paintRange();
   //  예전 「개인 업무」 칸(멤버 고르기로 나열)은 「공통 업무」 제목 옆 「개인업무」 단추(팀장 · 관리자만 · js/portal/06-team-work.js)로 옮김
   //  2026-12-18 운영팀 「모든 사안에 담당 지정 · 담당이 있어도 고객 요청 사안에 계속」: 담당을 정해(그 사람의 개인 업무로 가도) 이 칸에 남음 — 담당 칸 = 그 개인 업무의 담당(pwReqTask)
   //   빠지는 때: 이 칸의 체크로 완료 · 맡은 사람이 그 할일을 체크해 끝냄 — 원래 일이 끝나도(견적 처리) 체크할 때까지 남음(ended · REQ_KEEP_FROM · 2026-12-18) — 분실물 반환 · 예약 취소 요청 처리 완료(2026-12-19)는 바로 빠짐
-  const cmKill = r => (r.cmKeys||[]).every(k=>{ const v=(cmData().done[r.cm]||{})[k]; return v && !v.to; });   // 체크로 없앤 것(배정 표시 to 가 없는 것)
+  // 분실물 신고는 찾는 중이면 늘 이 칸에 (2026-12-22 운영팀 「찾는 중이면 무조건 고객 요청 사안에」) — 예전 체크 표시 · 맡은 사람의 할일 끝냄으로는 빠지지 않고, 분실물 상태(미반환 종료 · 반환 완료)로만 빠짐
+  const cmKill = r => r.cm!=='lost' && (r.cmKeys||[]).every(k=>{ const v=(cmData().done[r.cm]||{})[k]; return v && !v.to; });   // 체크로 없앤 것(배정 표시 to 가 없는 것)
   const reqs = [...alertsAll.filter(r=>PW_REQ_CM.includes(r.cm) && !cmKill(r)),
       ...all.filter(r=>r.src==='quote' && r.owner && cmOn('quote')).map(r=>({...r, cm:'quote', qown:1})).filter(r=>!cmKill(r))]
-    .map(r=>{ const t=pwReqTask(r.cm, r.cmKeys); return pwReqDone(t) ? null : {...r, asg:t}; }).filter(Boolean)
+    .map(r=>{ const t=pwReqTask(r.cm, r.cmKeys); return r.cm!=='lost' && pwReqDone(t) ? null : {...r, asg:t}; }).filter(Boolean)
     .sort((a,b)=>String(b.made).localeCompare(String(a.made)) || String(b.at||'').localeCompare(String(a.at||'')) || a.name.localeCompare(b.name, 'ko'));
   const commonAlerts = alerts.filter(r=>!PW_REQ_CM.includes(r.cm));
   pwAll = all; pwRepaint();
