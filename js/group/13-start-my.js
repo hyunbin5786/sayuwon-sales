@@ -23,7 +23,8 @@ function syncSavedTasks(id){
   const ph=parseHist(r), clean=ts=>JSON.stringify((ts||[]).map(t=>({id:t.id, done:!!t.done, removed:!!t.removed})));
   if(clean(ph.tasks)===clean(tasks)) return;
   let old={}; try{ old=JSON.parse(r.history||'{}')||{}; }catch(_){}
-  const item={...r, history:JSON.stringify({...old, h:ph.h, tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes})};
+  const now=new Date().toISOString(), amtRows=tasks.filter(t=>t.amtChg && !t.done && !t.amtChg.logged && !t.removed).map(t=>{ t.amtChg.logged=1; return {t:now, by:'(자동)', what:`[과업] ${t.title} 금액 변경으로 다시 열림 · ${t.amtChg.from} → ${t.amtChg.to}`}; });   // 금액 연동으로 다시 열린 과업은 수정 기록에 한 줄 (2026-12-22 · 09-tasks.js moneySync)
+  const item={...r, history:JSON.stringify({...old, h:[...(ph.h||[]), ...amtRows].slice(-200), tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes})};
   store.put(item, {base:String(r.updated||''), redo:()=>{ setTimeout(()=>syncSavedTasks(id), 1500); return null; }}); const ci=cache.findIndex(x=>x.id===id); if(ci>=0) cache[ci]=item;   // 그사이 다른 저장이 있었으면 덮지 않고 최신을 받은 뒤 다시 봄 (2026-12-10)
 }
 // 저장된 과업을 추후 과업 칸(화면)과 같은 기준으로 맞춤 (2026-11-18): 화면에서 저절로 완료된 과업이 저장 전이라 나의 할일 · 알림에 「오늘 마감」으로 남던 것

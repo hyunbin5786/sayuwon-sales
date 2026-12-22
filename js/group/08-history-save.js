@@ -98,6 +98,8 @@ function snapOf(rec, tasks, erpList, noteText, nC){
   o.taskOrder = tasks.filter(t=>t.ordSet).sort((a,b)=>a.ord-b.ord).map(t=>t.id).join(',');   // 직접 바꾼 순서만 (새 과업이 맨 아래 붙는 것은 변경 아님)   // ▲▼로 바꾼 과업 순서
   return o;
 }
+// 과업 완료가 풀린 까닭: 금액 연동으로 다시 열렸으면 「금액 변경으로 다시 열림 · 이전 → 새」 (2026-12-22 · js/group/09-tasks.js moneySync)
+const taskReopenWhy = id => { const t=tasks.find(x=>x.id===id); return t && !t.done && t.amtChg ? `금액 변경으로 다시 열림 · ${t.amtChg.from} → ${t.amtChg.to}` : '완료 취소'; };
 function diffSnap(a,b){
   const out=[];
   new Set([...Object.keys(a),...Object.keys(b)]).forEach(k=>{
@@ -107,7 +109,7 @@ function diffSnap(a,b){
     if(k==='readDone'){ out.push(y ? '고객님께 확인 멘트 말씀드림' : '고객님께 확인 멘트 말씀드림 취소'); return; }
     const tm=k.match(/^(task|tmemo|tadd|tfile|tsub|tnote|tdue|tttl|twho|ttime):(.+)$/);
     if(tm){ const title=(tasks.find(t=>t.id===tm[2])||{}).title||x||y;
-      out.push(tm[1]==='ttime' ? `[과업] ${title} 알림 시각 ${y||'뺌'}` : tm[1]==='twho' ? `[과업] ${title} 담당 → ${y||'영업 담당'}` : tm[1]==='tdue' ? `[과업] ${title} 마감 ${y}` : tm[1]==='tttl' ? `[과업] 제목 → ${y}` : tm[1]==='task' ? `[과업] ${title} ${y?'완료':'완료 취소'}` : tm[1]==='tnote' ? `[과업] ${title} 문구 직접 수정` : tm[1]==='tsub' ? `[과업] ${title} 세부 과제: ${y}` : tm[1]==='tfile' ? `[과업] ${title} 파일 올림` : tm[1]==='tadd' ? (y?`[과업] ${title} 추가`:`[과업] ${x} 삭제`) : `[과업] ${title} 메모 수정`); return; }
+      out.push(tm[1]==='ttime' ? `[과업] ${title} 알림 시각 ${y||'뺌'}` : tm[1]==='twho' ? `[과업] ${title} 담당 → ${y||'영업 담당'}` : tm[1]==='tdue' ? `[과업] ${title} 마감 ${y}` : tm[1]==='tttl' ? `[과업] 제목 → ${y}` : tm[1]==='task' ? `[과업] ${title} ${y?'완료':taskReopenWhy(tm[2])}` : tm[1]==='tnote' ? `[과업] ${title} 문구 직접 수정` : tm[1]==='tsub' ? `[과업] ${title} 세부 과제: ${y}` : tm[1]==='tfile' ? `[과업] ${title} 파일 올림` : tm[1]==='tadd' ? (y?`[과업] ${title} 추가`:`[과업] ${x} 삭제`) : `[과업] ${title} 메모 수정`); return; }
     const lab=LABEL[k]||k;
     out.push(!x ? `${lab} ${y} 입력` : !y ? `${lab} ${x} 지움` : `${lab} ${x} → ${y}`);
   });
@@ -125,7 +127,7 @@ function chText(k, c){
   if(k==='readDone') return y ? '고객님께 확인 멘트 말씀드림' : '고객님께 확인 멘트 말씀드림 취소';
   const tm=k.match(/^(task|tmemo|tadd|tfile|tsub|tnote|tdue|tttl|twho|ttime):(.+)$/);
   if(tm){ const title=(tasks.find(t=>t.id===tm[2])||{}).title||x||y;
-    return tm[1]==='ttime' ? `[과업] ${title} 알림 시각 ${y||'뺌'}` : tm[1]==='twho' ? `[과업] ${title} 담당 → ${y||'영업 담당'}` : tm[1]==='tdue' ? `[과업] ${title} 마감 ${y}` : tm[1]==='tttl' ? `[과업] 제목 → ${y}` : tm[1]==='task' ? `[과업] ${title} ${y?'완료':'완료 취소'}` : tm[1]==='tnote' ? `[과업] ${title} 문구 직접 수정` : tm[1]==='tsub' ? `[과업] ${title} 세부 과제: ${y||'없음'}` : tm[1]==='tfile' ? `[과업] ${title} 파일 올림` : tm[1]==='tadd' ? (y?`[과업] ${title} 추가`:`[과업] ${x} 삭제`) : `[과업] ${title} 메모 수정`; }
+    return tm[1]==='ttime' ? `[과업] ${title} 알림 시각 ${y||'뺌'}` : tm[1]==='twho' ? `[과업] ${title} 담당 → ${y||'영업 담당'}` : tm[1]==='tdue' ? `[과업] ${title} 마감 ${y}` : tm[1]==='tttl' ? `[과업] 제목 → ${y}` : tm[1]==='task' ? `[과업] ${title} ${y?'완료':taskReopenWhy(tm[2])}` : tm[1]==='tnote' ? `[과업] ${title} 문구 직접 수정` : tm[1]==='tsub' ? `[과업] ${title} 세부 과제: ${y||'없음'}` : tm[1]==='tfile' ? `[과업] ${title} 파일 올림` : tm[1]==='tadd' ? (y?`[과업] ${title} 추가`:`[과업] ${x} 삭제`) : `[과업] ${title} 메모 수정`; }
   const lab=LABEL[k]||k;
   if(c.length===2) return !x ? `${lab} ${y} 입력` : !y ? `${lab} ${x} 지움` : `${lab} ${x} → ${y}`;
   return `${lab} ${c.map(v=>v||'(빈칸)').join(' → ')}`;   // 여러 번 바뀐 것은 거쳐 간 값을 모두
@@ -195,6 +197,7 @@ async function save(opt){
   if(row && opt && opt.revert) row.what = `[되돌리기] ${opt.revert} 버전으로 · ${row.what}`;
   const changes = row && row.ch ? Object.keys(row.ch) : row ? ['처음 저장'] : [];
   let newHist = row ? [...(open ? hist.slice(0,-1) : hist), row].slice(-200) : hist;
+  tasks.forEach(t=>{ if(t.amtChg && !t.done) t.amtChg.logged=1; });   // 금액 변경으로 다시 열린 것은 위 줄에 적힘 (조용한 과업 저장 syncSavedTasks 가 또 적지 않게)
   if(editingId){   // 내가 고치는 사이 다른 사람이 남긴 수정 기록 줄(예약 메모 · 과업 완료 — 세션 표시 s 가 없는 줄)이 내 저장으로 사라지지 않게 시각 순서 자리에 끼워 넣음 (2026-12-09)
     const has=new Set(newHist.map(y=>`${y.t}|${y.by}|${y.what}`)), ex=(parseHist(cache.find(x=>x.id===editingId)||{}).h||[]).filter(x=>x && x.t && !x.s && !x.ch && !has.has(`${x.t}|${x.by}|${x.what}`));
     if(ex.length){ newHist=newHist.slice(); ex.forEach(x=>{ let i=newHist.length; while(i>1 && String(newHist[i-1].t)>String(x.t)) i--; newHist.splice(i,0,x); }); newHist=newHist.slice(-200); } }
