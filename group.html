@@ -210,6 +210,16 @@
     <div class="row-btns win-top" style="margin-top:10px;justify-content:flex-end"><button class="btn primary" id="erpOk">읽어 오기</button></div>
   </section>
 </div>
+<!-- 사전답사 전산 내역 붙여넣기: 과업 「사전답사 전산에 등록하기」를 체크하면 · 사전답사 신청과 견줌 (2026-12-22 · js/group/22-tour-erp.js) -->
+<div class="modal" id="tourErpModal" hidden>
+  <section class="panel consult erpdiff-pop tour-erp" role="dialog" aria-modal="true" aria-labelledby="tourErpTitle">
+    <h2 id="tourErpTitle">사전답사 전산 내역 붙여넣기</h2><button type="button" class="win-x" id="tourErpX" title="닫기 (Esc)" aria-label="닫기">×</button>
+    <textarea id="tourErpIn" placeholder="전산에 등록한 사전답사 내역 붙여넣기"></textarea>
+    <div id="tourErpCmp"></div>
+    <p class="hint" id="tourErpMsg"></p>
+    <div class="row-btns win-top"><button type="button" class="btn primary" id="tourErpOk" disabled>확인</button></div>
+  </section>
+</div>
 <!-- 전산 내역이 예약 내용과 다를 때: 어느 쪽에 맞출지 -->
 <div class="modal" id="erpDiffModal" hidden>
   <section class="panel consult erpdiff-pop" role="dialog" aria-modal="true" aria-labelledby="erpDiffTitle">
