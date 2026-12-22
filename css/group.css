@@ -1158,6 +1158,15 @@ li.tk.done .tk-title s{color:var(--muted);font-weight:400}
 .erp-acts{display:inline-flex;gap:6px;margin-left:auto;flex:none;align-items:center}.it-erpdrop{color:var(--muted);border-color:var(--line);font-weight:600}   /* 전산에만 있는 상품: 추가 · 빼기 (2026-11-21) */
 .modal .consult.erpdiff-pop{width:min(820px,100%)}.erpdiff-pop .row-btns .btn{white-space:nowrap}   /* 전산 · 예약 다름 팝업: 버튼 한 줄 (2026-11-21) */
 @media (max-width:760px){ .erpdiff-pop .row-btns{flex-wrap:wrap !important} }
+/* 사전답사 전산 내역 붙여넣기 (2026-12-22 · js/group/22-tour-erp.js): 붙인 글 + 사전답사 신청 ↔ 전산 표 · 다른 줄만 눈에 띄게 */
+.tour-erp #tourErpIn{min-height:160px}
+.tour-erp #tourErpCmp{margin-top:10px}
+.tour-cmp td,.tour-cmp th{text-align:left;white-space:normal;word-break:break-all}
+.tour-cmp td:last-child,.tour-cmp th:last-child{white-space:nowrap;width:1%}
+.tour-cmp .tc-st{color:var(--muted)}
+.tour-cmp .tc-diff td{background:var(--red-soft);color:var(--alert);font-weight:700}
+.tour-cmp .tc-diff .tc-st{color:var(--alert)}
+.tour-erp #tourErpMsg{margin:6px 0 0}
 /* 품목 관리에 없는 상품 나누기 · 발생수수료 나누기 (2026-12-15 · js/group/11-erp-paste.js) */
 .modal .consult.ni-pop{width:min(760px,100%)}
 .ni-list{display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow:auto}
