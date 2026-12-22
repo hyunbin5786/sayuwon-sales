@@ -701,7 +701,6 @@ html.book-guest #bookBody tr{cursor:default}
 .ga-items tfoot th{text-align:right;background:none}
 .ga-src,.ga-dc{display:block;margin-top:2px;color:var(--muted);font-size:var(--fs-11-5);font-weight:400;white-space:normal}
 .gd-diff{background:var(--amber-soft);border-radius:var(--r-4);padding:0 4px;justify-self:start}   /* 사전답사: 예약 칸이 고객 신청과 다른 값 */
-.gd-tour-btns{justify-content:flex-end}
 @media (max-width:700px){ .ga-grid{grid-template-columns:minmax(0,1fr)} }
 .ga-memo{white-space:pre-wrap;font-size:var(--fs-13);margin:0}
 .ga-none{color:var(--muted);font-size:var(--fs-13);margin:0}

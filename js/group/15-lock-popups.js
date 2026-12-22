@@ -572,7 +572,7 @@ document.addEventListener('click', e=>{ if(e.target.id==='consultApplyBtn') setT
 
 // ===== 사전답사 (2026-12-19 부터 문서 허브 맨 뒤 ④ — 예약 내용의 「사전답사」 단추는 없앰 · 이름 단추 = 고객 사전답사 신청 링크 복사 · js/group/21-doc-hub.js) =====
 // 팝업: 성명 · 연락처(기본 = 담당자 첫 줄) · 일자 · 인원 · 시간 → rec.tour. 정보가 있으면 추후 과업 「사전답사 전산에 등록하기」(메모 = 답사 정보, 비고 문구 = <단체명> 사전답사/n명 현장 결제 필요)
-//  여는 곳: 허브 ④ 체크(체크하면 팝업 · 풀면 지움) · 문서 창 「사전답사」의 「답사 정보 고치기」 · 고객이 사전답사 신청서를 내면 서버가 이 칸을 채움(비었을 때만 · gdocVisit)
+//  여는 곳: 없음 — 문서 창 「사전답사」의 「답사 정보 고치기」 를 2026-12-22 없앰(운영팀 「이제는 우리가 사전답사를 안 입력할거야」 · 창과 openTour 는 남겨 둠 · setTour 는 전산 대조가 씀) · 예전: 허브 ④ 체크 · 고객이 사전답사 신청서를 내면 서버가 이 칸을 채움(비었을 때만 · gdocVisit)
 function syncTourTask(){   // 답사 정보가 바뀌면 과업 메모도 (메모를 직접 고치지 않았으면)
   const t=tasks.find(x=>x.id==='tour'); if(!t || t.done) return;
   if(!t.memo || t.memo===t.memoTour){ t.memo=tourMemo(rec); t.memoTour=t.memo; }
@@ -590,7 +590,7 @@ async function openTour(){
 }
 const closeTour = () => { $('#tourModal').hidden=true; paintTourCk(); };
 function setTour(v){ rec.tour=v; touched.add('tour'); syncTourTask(); startTimer(); renderSide(); renderTasks(); paintTourCk(); }
-//  문서 허브 ④ 사전답사 체크(#ckTour)는 2026-12-19 부터 「사전답사 신청서 보내기」 과업 체크(rec.wantVisit · data-want — 신청서 체크와 같은 방식) · 답사 정보는 문서 창 「사전답사」 › 「답사 정보 고치기」(openTour) · 지우기는 그 창의 「답사 없음」
+//  문서 허브 ④ 사전답사 체크(#ckTour)는 2026-12-19 부터 「사전답사 신청서 보내기」 과업 체크(rec.wantVisit · data-want — 신청서 체크와 같은 방식) · 답사 정보는 직원이 넣지 않음(「답사 정보 고치기」 2026-12-22 없앰) · 지우기는 그 창의 「답사 없음」
 $('#tourSave').onclick = () => {
   let extra=[]; try{ extra=JSON.parse($('#tourModal').dataset.extra||'[]'); }catch(_){}
   const ppl=$('#tourPeople').value.replace(/\D/g,''), t=fmtTime($('#tourTime').value)||$('#tourTime').value.trim();

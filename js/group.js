@@ -6118,7 +6118,7 @@ document.addEventListener('click', e=>{ if(e.target.id==='consultApplyBtn') setT
 
 // ===== 사전답사 (2026-12-19 부터 문서 허브 맨 뒤 ④ — 예약 내용의 「사전답사」 단추는 없앰 · 이름 단추 = 고객 사전답사 신청 링크 복사 · js/group/21-doc-hub.js) =====
 // 팝업: 성명 · 연락처(기본 = 담당자 첫 줄) · 일자 · 인원 · 시간 → rec.tour. 정보가 있으면 추후 과업 「사전답사 전산에 등록하기」(메모 = 답사 정보, 비고 문구 = <단체명> 사전답사/n명 현장 결제 필요)
-//  여는 곳: 허브 ④ 체크(체크하면 팝업 · 풀면 지움) · 문서 창 「사전답사」의 「답사 정보 고치기」 · 고객이 사전답사 신청서를 내면 서버가 이 칸을 채움(비었을 때만 · gdocVisit)
+//  여는 곳: 없음 — 문서 창 「사전답사」의 「답사 정보 고치기」 를 2026-12-22 없앰(운영팀 「이제는 우리가 사전답사를 안 입력할거야」 · 창과 openTour 는 남겨 둠 · setTour 는 전산 대조가 씀) · 예전: 허브 ④ 체크 · 고객이 사전답사 신청서를 내면 서버가 이 칸을 채움(비었을 때만 · gdocVisit)
 function syncTourTask(){   // 답사 정보가 바뀌면 과업 메모도 (메모를 직접 고치지 않았으면)
   const t=tasks.find(x=>x.id==='tour'); if(!t || t.done) return;
   if(!t.memo || t.memo===t.memoTour){ t.memo=tourMemo(rec); t.memoTour=t.memo; }
@@ -6136,7 +6136,7 @@ async function openTour(){
 }
 const closeTour = () => { $('#tourModal').hidden=true; paintTourCk(); };
 function setTour(v){ rec.tour=v; touched.add('tour'); syncTourTask(); startTimer(); renderSide(); renderTasks(); paintTourCk(); }
-//  문서 허브 ④ 사전답사 체크(#ckTour)는 2026-12-19 부터 「사전답사 신청서 보내기」 과업 체크(rec.wantVisit · data-want — 신청서 체크와 같은 방식) · 답사 정보는 문서 창 「사전답사」 › 「답사 정보 고치기」(openTour) · 지우기는 그 창의 「답사 없음」
+//  문서 허브 ④ 사전답사 체크(#ckTour)는 2026-12-19 부터 「사전답사 신청서 보내기」 과업 체크(rec.wantVisit · data-want — 신청서 체크와 같은 방식) · 답사 정보는 직원이 넣지 않음(「답사 정보 고치기」 2026-12-22 없앰) · 지우기는 그 창의 「답사 없음」
 $('#tourSave').onclick = () => {
   let extra=[]; try{ extra=JSON.parse($('#tourModal').dataset.extra||'[]'); }catch(_){}
   const ppl=$('#tourPeople').value.replace(/\D/g,''), t=fmtTime($('#tourTime').value)||$('#tourTime').value.trim();
@@ -7077,7 +7077,7 @@ function gdFill(k){
     b.innerHTML = j.sig ? `<img src="${e(j.sig)}" alt="서명">` : '<p class="ga-none">서명 그림을 불러오지 못했습니다</p>'; })
     .catch(()=>{ const b=box.querySelector('.gd-sig'); if(b && gdSigFor===key) b.innerHTML='<p class="ga-none">서명 그림을 불러오지 못했습니다</p>'; gdSigFor=''; });
 }
-//  문서 창 「사전답사」: 왼쪽 = 고객이 낸 사전답사 신청(고른 회차) · 오른쪽 = 지금 예약에 적힌 사전답사 정보(rec.tour · 고객 신청과 값이 다른 칸은 노랑) · 「답사 정보 고치기」
+//  문서 창 「사전답사」: 왼쪽 = 고객이 낸 사전답사 신청(고른 회차) · 오른쪽 = 지금 예약에 적힌 사전답사 정보(rec.tour · 고객 신청과 값이 다른 칸은 노랑) (「답사 정보 고치기」 단추는 2026-12-22 없앰)
 function gdVisitHTML(d){ const e=SY.esc, dg=v=>String(v||'').replace(/\D/g,''), ns=v=>String(v||'').replace(/\s/g,'');
   const lab=[['date','답사 희망일'],['time','입장 시각'],['people','답사 인원'],['name','신청자'],['phone','연락처'],['memo','요청 사항']];
   const fmt=(k,v)=>!v ? '' : k==='date' ? SY.dateDisp(v) : k==='people' ? String(v).replace(/명$/,'')+'명' : v;
@@ -7091,7 +7091,7 @@ function gdVisitHTML(d){ const e=SY.esc, dg=v=>String(v||'').replace(/\D/g,''), 
     .concat(ex.filter(([l])=>!/요청/.test(l)).map(([l,v])=>`<dt>${e(l)}</dt><dd>${e(v)}</dd>`));
   const cur = rows.length ? `<dl class="ga-dl">${rows.join('')}</dl>` : '<p class="ga-none">없음</p>';
   return `<div class="ga-grid"><section class="ga-sec"><h3 class="ga-h3">고객이 낸 사전답사 신청</h3>${got}</section>`
-    + `<section class="ga-sec"><h3 class="ga-h3">예약에 적힌 사전답사 정보</h3>${cur}</section></div><div class="row-btns gd-tour-btns"><button type="button" class="btn" id="gdTourEdit">답사 정보 고치기</button></div>`; }
+    + `<section class="ga-sec"><h3 class="ga-h3">예약에 적힌 사전답사 정보</h3>${cur}</section></div>`; }
 //  그 문서의 고객 링크 복사 (허브 이름 단추 · 창 「고객 링크 복사」 · 열쇠가 없으면 만든 뒤)
 async function gdCopyLink(k, b){ if(!editingId || !GD_DOCS[k]) return; if(b) b.disabled=true;
   try{ const t=await gdTok(); await SY.copy(gdUrl(k, t)); toast(`${GD_DOCS[k][0]} 링크를 복사했습니다.`); }
@@ -7102,8 +7102,7 @@ function gdOpen(k){ if(!editingId || !GD_DOCS[k]) return; gdKind=k; gdSigFor='';
   document.getElementById('gdHub').addEventListener('click', ev=>{
     const b=ev.target.closest('[data-gd]'); if(b && !b.disabled){ if(editingId) gdOpen(b.dataset.gd); return; }
     if(ev.target.closest('#gdViewBtn') && editingId) gdOpen('apply'); });   // 늘 신청서 탭부터 (2026-12-21 운영팀)
-  //  문서 창 「사전답사」 → 「답사 정보 고치기」 = 예약의 사전답사 정보 팝업 (예전 예약 내용 「사전답사」 단추가 열던 것 · js/group/15-lock-popups.js openTour)
-  m.addEventListener('click', ev=>{ if(!ev.target.closest('#gdTourEdit')) return; close(); if(typeof openTour==='function') openTour(); });
+  //  문서 창 「사전답사」의 「답사 정보 고치기」 는 2026-12-22 없앰 (운영팀 「이제는 우리가 사전답사를 안 입력할거야」) — 사전답사 정보는 고객 신청 · 단체상담 붙여넣기 · 전산 대조(전산이 맞음)로만 들어옴
   m.addEventListener('click', ev=>{ const b=ev.target.closest('[data-gdk]'); if(b && b.dataset.gdk!==gdKind){ gdKind=b.dataset.gdk; gdSigFor=''; gdRnd=-1; gdFill(gdKind); } });
   //  탭을 바꿔도 창 윗변 그대로 (2026-12-22 · 공통 SY_TABWIN · 헌법 스물여덟의 예외): 열 때 네 탭을 모두 그려 가장 긴 높이를 잼 · 재는 동안 고른 회차 · 서명 부르기는 그대로 두고 끝나면 지금 탭으로 되돌림
   SY_TABWIN.bind(m.querySelector('.gd-win'), {keys:()=>Object.keys(GD_DOCS), cur:()=>gdKind,
@@ -7218,7 +7217,7 @@ const TOUR_RULES = `■ 무엇
   예약상담에서도 생김 · 마감 = 그날 · 메모 = 답사 정보(성명 · 연락처 · 일자 · 인원 · 입장시각) · 비고 문구 = 「단체명 사전답사」 (2명 이상이면 「/(인원 − 1)명 현장 결제 필요」 — 1명은 무료)
 
 ■ 사전답사 정보가 들어오는 길
-  ① 직원: 단체예약 화면 문서 허브 폴더 창 「사전답사」의 「답사 정보 고치기」 → 답사 정보 창
+  ① (직원이 직접 넣는 「답사 정보 고치기」 는 2026-12-22 없앰 — 직원은 사전답사를 입력하지 않음)
   ② 고객: 문서 허브 「사전답사」 이름을 눌러 복사한 고객 링크 · 단체관람 안내서의 「사전 답사 신청하기」 링크 · QR 코드로 사전답사 신청서를 냄
      → 예약의 사전답사 정보가 비어 있으면 그대로 채움 = 사전답사 체크 · 이 과업이 생김 (수정 기록에 「고객」)
      → 이미 사전답사 정보가 있으면(직원이 넣었거나 고객이 앞서 냄) 그대로 두고 예약 메모에 「[일시 고객 사전답사 신청] 사전답사 칸에는 반영 안 함」 + 낸 내용
@@ -7243,7 +7242,7 @@ const TOUR_RULES = `■ 무엇
   앞과 똑같이 다시 내면 아무것도 바뀌지 않음
 
 ■ 같은 것을 다시 내도 과업은 하나 · 단계는 바뀌지 않음
-  답사 정보를 지우면(답사 정보 창 「답사 없음」) 손대지 않은 과업은 빠짐
+  답사 정보가 지워지면 손대지 않은 과업은 빠짐
 
 ■ 문서 허브 「사전답사」 앞 체크 = 과업 「사전답사 신청서 보내기」
   고객에게 보낼 멘트(이 예약 전용 사전답사 신청 링크) · 「멘트 복사」 — 멘트 틀은 이 창의 「복사 멘트」에서 고침 · 예약상담에서도 생김
