@@ -10,9 +10,12 @@
   const TOK = String((window.SY_GD && window.SY_GD.t) || new URLSearchParams(location.search).get('t')||'').toLowerCase();
   const ORG_TEL = '054-383-1278';   // 사유원 대표전화 (visit.html 안내와 같은 번호)
   const MSG = { bad_link:`링크가 올바르지 않습니다. 받으신 링크를 다시 열거나 사유원 대표전화(${ORG_TEL})로 연락해 주세요.`, busy:'요청이 많아 잠시 받을 수 없습니다. 잠시 후 다시 눌러 주세요.',
+    need_date:'답사 희망일을 골라 주세요.', past_date:'지난 날짜입니다. 오늘 이후로 골라 주세요.', far_date:'답사 희망일을 확인해 주세요. (1년 안의 날짜)',
+    bad_people:'답사 인원은 1명 이상 정수로 넣어 주세요. (마이너스 · 소수는 넣을 수 없습니다)', big_people:'답사 인원은 99명까지입니다. 더 많으면 대표전화로 문의해 주세요.',
+    need_phone:'연락처를 넣어 주세요.', timeout:'응답이 늦어지고 있습니다. 인터넷 연결을 확인하고 다시 눌러 주세요. (다시 눌러도 두 번 접수되지 않습니다)',
     bad_date:'답사 희망일을 확인해 주세요. (오늘 이후)', after_visit:'사전 답사는 방문일 이전에만 가능합니다. 답사 희망일을 확인해 주세요.', bad_time:'입장 시각은 오전 9시부터 오후 3시 사이로 골라 주세요.',
-    need_people:'답사 인원을 넣어 주세요. (1 ~ 99명 · 정수만)', need_name:'신청자 성함을 넣어 주세요.', bad_phone:'연락처를 확인해 주세요.', need_agree:'개인정보 수집 · 이용에 동의해 주세요.',
-    net:'보내지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.' };
+    need_people:'답사 인원을 넣어 주세요. (1 ~ 99명 · 정수만)', need_name:'신청자 성함을 넣어 주세요.', bad_phone:'연락처를 확인해 주세요. (예: 010-1234-5678)', need_agree:'개인정보 수집 · 이용에 동의해 주세요.',
+    net:'보내지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요. (다시 눌러도 두 번 접수되지 않습니다)' };
   let VISIT = '', sentBefore = false, LAST_T = '';   // VISIT = 예약 방문일 (답사는 그 전날까지) · LAST_T = 앞서 낸 입장 시각 (범위 밖이어도 그대로 받음)
   const T_MIN = '09:00', T_MAX = '15:00', tsel = t => SY.timeSel(t, {none:'미정', label:'입장 시각', min:T_MIN, max:T_MAX});   // 입장 시각 09:00 ~ 15:00 (2026-12-21 운영팀 · 서버 gdocVisit 와 같게)
   const dayK = ymd => { const x=new Date(ymd+'T00:00:00'); return isNaN(x) ? '' : `${x.getFullYear()}년 ${x.getMonth()+1}월 ${x.getDate()}일 (${'일월화수목금토'[x.getDay()]})`; };
@@ -25,9 +28,14 @@
     if(L.date && L.date>=SY.ymd(new Date())) setVal('vDate', L.date, true);
     setVal('vPeople', L.people, true); setVal('vName', L.name, true); setVal('vPhone', L.phone, true); setVal('vMemo', L.memo, true);
     if(L.time){ LAST_T = L.time; $('vTin').innerHTML = tsel(L.time); } }
-  function pop(msg){ const M=$('vsPop'); $('vsPopMsg').textContent=msg; M.hidden=false; M.querySelector('.ap-pop').focus({preventScroll:true}); }
+  //  창 하나로 알림(「확인」 하나) · 확인 창(단추 여럿 — 단체예약 신청서 pop 과 같게 · 2026-12-22)
+  const POPB = $('vsPopOk').parentNode;
+  function pop(msg, title, btns){ const M=$('vsPop'); $('vsPopT').textContent=title || '사전 답사 신청'; $('vsPopMsg').textContent=msg;
+    const B = btns || [{label:'확인', primary:1}];
+    POPB.innerHTML = B.map((b,i)=>`<button type="button" class="btn${b.primary ? ' primary' : ''}" data-i="${i}"${!btns ? ' id="vsPopOk"' : ''}>${esc(b.label)}</button>`).join('');
+    POPB.onclick = e=>{ const b=e.target.closest('button'); if(!b) return; M.hidden=true; const f=B[+b.dataset.i].fn; if(f) f(); };
+    M.hidden=false; M.querySelector('.ap-pop').focus({preventScroll:true}); }
   { const M=$('vsPop'), close=()=>{ M.hidden=true; };
-    $('vsPopOk').addEventListener('click', close);
     document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !M.hidden){ e.preventDefault(); close(); } }); }
 
   // ---------- 문의: 대표전화 또는 영업 담당자 (2026-12-19 운영팀 「대표전화 혹은 영업담당자에게 연락을 달라고」 · 서버 gdocGet 의 own = 영업 담당 이름 · 멤버관리 연락처 「A, B」) ----------
@@ -57,16 +65,36 @@
   //  인원 칸은 정수만 — 소수점 · 마이너스 · 지수(e) 글자는 처음부터 안 들어감 (2026-12-22)
   document.addEventListener('keydown', e=>{ const x=e.target; if(x && x.id==='vPeople' && !e.ctrlKey && !e.metaKey && ['.', ',', '-', '+', 'e', 'E'].includes(e.key)) e.preventDefault(); }, true);
   // ---------- 보내기 ----------
-  function collect(){ return { date:$('vDate').value, time:SY.timeRead($('vTin').querySelector('.sy-timesel')), people:($('vPeople').validity && $('vPeople').validity.badInput) ? '?' : $('vPeople').value.trim(),
+  //  신청 한 번의 번호 — 연결이 끊겨 다시 눌러도 서버가 한 번만 받음 (단체예약 신청서 sid 와 같게 · 2026-12-22)
+  const newSid = () => { const a='abcdefghijklmnopqrstuvwxyz0123456789', r=new Uint8Array(9); try{ crypto.getRandomValues(r); }catch(_){ r.forEach((_,i)=>{ r[i]=Math.random()*256; }); } return 'v'+[...r].map(x=>a[x%36]).join(''); };
+  let SID = newSid(), tried = false, sending = false;
+  function collect(){ return { sid:SID, date:$('vDate').value, time:SY.timeRead($('vTin').querySelector('.sy-timesel')), people:($('vPeople').validity && $('vPeople').validity.badInput) ? '?' : $('vPeople').value.trim(),
     name:$('vName').value.trim(), phone:SY.telBlank($('vPhone').value) ? '' : $('vPhone').value.trim(), memo:$('vMemo').value.trim(), agree:$('vAgree').checked, hp:$('vHp').value }; }
-  function check(it){ const bad=[], add=(id, code)=>bad.push([$(id).closest('.ap-f') || $(id).closest('.ap-agree'), code]);
-    if(!it.date || it.date<SY.ymd(new Date())) add('vDate','bad_date'); else if(VISIT && it.date>=VISIT) add('vDate','after_visit');
+  //  막을 곳 [칸, 코드, 글] — 화면 위에서 아래 순서 (2026-12-22 운영팀 「사전답사도 막아 줘」 · 단체예약 신청서와 같은 기준 — 확실히 틀린 것만 막고 애매한 것은 확인 창 warns)
+  function check(it){ const bad=[], add=(id, code)=>bad.push([$(id).closest('.ap-f') || $(id).closest('.ap-agree'), code]), today=SY.ymd(new Date());
+    { const far=new Date(); far.setFullYear(far.getFullYear()+1); const max=SY.ymd(far);
+      if(!it.date) add('vDate','need_date'); else if(!/^\d{4}-\d{2}-\d{2}$/.test(it.date)) add('vDate','bad_date'); else if(it.date<today) add('vDate','past_date');
+      else if(VISIT && it.date>=VISIT) add('vDate','after_visit'); else if(!VISIT && it.date>max) add('vDate','far_date'); }
     if(it.time && it.time!==LAST_T && (it.time<T_MIN || it.time>T_MAX)) add('vTin','bad_time');
-    if(!/^\d{1,2}$/.test(it.people) || !(+it.people>=1 && +it.people<=99)) add('vPeople','need_people');   // 정수만 (예전엔 「1.5」 → 1 로 바뀜 · 2026-12-22)
+    if(!it.people) add('vPeople','need_people');
+    else if(!/^\d+$/.test(it.people) || +it.people<1) add('vPeople','bad_people');   // 정수만 · 0 · 음수 · 소수 막음 (예전엔 「1.5」 → 1)
+    else if(+it.people>99) add('vPeople','big_people');
     if(!it.name) add('vName','need_name');
-    if(it.phone.replace(/\D/g,'').length<9) add('vPhone','bad_phone');
+    { const d=it.phone.replace(/\D/g,''); if(!d) add('vPhone','need_phone'); else if(d.length<9 || d.length>11 || d[0]!=='0') add('vPhone','bad_phone'); }   // 단체예약 신청서와 같게: 0으로 시작 9 ~ 11자리
     if(!it.agree) add('vAgree','need_agree');
     return bad; }
+  //  애매한 것은 막지 않고 확인 창 (「고치기」 / 「이대로 보내기」)
+  function warns(it){ const W=[], today=SY.ymd(new Date());
+    if(it.date===today) W.push('답사 희망일이 오늘입니다. 오늘 답사하시는 것이 맞나요?');
+    if(+it.people>10) W.push(`답사 인원이 ${it.people}명입니다. 사전 답사는 무료 1명을 뺀 인원의 관람료를 현장에서 결제하셔야 합니다. 인원이 맞나요?`);
+    if(/^\d+$/.test(it.name.replace(/[\s-]/g,''))) W.push('신청자 성함 칸에 숫자만 적혀 있습니다. 성함이 맞나요?');
+    return W; }
+  //  칸 옆 빨간 글 (단체예약 신청서 markErrs 와 같은 모양 .ap-ferr) · 한 번 막힌 뒤에는 고칠 때마다 다시 맞춤
+  function markErrs(bad){ const F=$('vsForm'); F.querySelectorAll('.ap-ferr').forEach(x=>x.remove()); F.querySelectorAll('.bad').forEach(x=>x.classList.remove('bad'));
+    bad.forEach(([el, code])=>{ if(!el) return; el.classList.add('bad'); const t=MSG[code]; if(!t) return; const m=document.createElement('span'); m.className='ap-ferr'; m.textContent=t; el.appendChild(m); }); }
+  let liveT=0; const liveMark=()=>{ clearTimeout(liveT); liveT=setTimeout(()=>{ if(!tried || $('vsWrap').hidden) return; const b=check(collect()); markErrs(b); if(!b.length) err.textContent=''; }, 200); };
+  ['input','change'].forEach(ev=>$('vsForm').addEventListener(ev, ()=>{ if(tried) liveMark(); }));
+  const late = (p, ms) => Promise.race([p, new Promise((_, no)=>setTimeout(()=>no(Object.assign(new Error('timeout'), {code:'timeout'})), ms))]);
   const DONE_KEY = 'vs_done:' + TOK, DONE_MS = 30*60*1000;
   const ss = (k, v) => { try{ if(v) sessionStorage.setItem(k, v); else sessionStorage.removeItem(k); }catch(_){} };
   const doneSum = it => [['단체명', $('vsOrg').textContent==='-' ? '' : $('vsOrg').textContent], ['답사 희망일', it.date ? dayK(it.date) : ''], ['입장 시각', it.time], ['답사 인원', +it.people ? it.people+'명' : ''], ['신청자', it.name], ['연락처', it.phone]]
@@ -77,19 +105,24 @@
     $('vsDoneSum').innerHTML = doneSum(it); $('vsDoneSum').hidden = !$('vsDoneSum').innerHTML;
     window.scrollTo(0,0); D.focus({preventScroll:true}); }
   const err=$('vsErr'), send=$('vsSend');
-  $('vsForm').addEventListener('submit', async e=>{ e.preventDefault(); err.textContent='';
-    document.querySelectorAll('.bad').forEach(f=>f.classList.remove('bad'));
+  $('vsForm').addEventListener('submit', e=>{ e.preventDefault(); if(sending) return; err.textContent='';
     const it=collect(), b=check(it);
-    if(b.length){ b.forEach(([el])=>el && el.classList.add('bad'));
+    if(b.length){ tried=true; markErrs(b);
       err.textContent = b.length>1 ? `빨간 표시 ${b.length}곳을 확인해 주세요. ${MSG[b[0][1]]}` : MSG[b[0][1]];
       b[0][0].scrollIntoView({block:'center', behavior:'smooth'}); return; }
+    markErrs([]);
+    const W=warns(it);
+    if(W.length) return pop(W.map(w=>'• '+w).join('\n'), '확인해 주세요', [{label:'고치기'}, {label:'이대로 보내기', primary:1, fn:()=>sendIt(it)}]);
+    sendIt(it); });
+  async function sendIt(it){ if(sending) return; sending=true;   // 보내는 중에는 다시 눌러도 안 감 · 30초 안에 답이 없으면 「다시 눌러 주세요」(같은 sid 라 두 번 받지 않음)
     send.disabled=true; send.textContent='보내는 중…';
-    try{ const r=await SY.callRaw({action:'gdocVisit', t:TOK, item:it});
+    try{ const r=await late(SY.callRaw({action:'gdocVisit', t:TOK, item:it}), 30000);
       if(!r || !r.ok) throw Object.assign(new Error(r && r.error), {code:r && r.error});
-      const keep={...it, edit:sentBefore, agree:undefined, hp:undefined}; sentBefore=true;
+      SID=newSid(); tried=false;
+      const keep={...it, edit:sentBefore, agree:undefined, hp:undefined, sid:undefined}; sentBefore=true;
       ss(DONE_KEY, JSON.stringify({at:Date.now(), it:keep})); showDone(keep); }
     catch(x){ if(x && x.code==='bad_link'){ bad(MSG.bad_link); return; } err.textContent = MSG[x && x.code] || MSG.net; }
-    finally{ send.disabled=false; sendLab(); } });
+    finally{ sending=false; send.disabled=false; sendLab(); } }
   $('vsAgain').addEventListener('click', ()=>{ ss(DONE_KEY, ''); sentBefore=true; sendLab();
     if(!$('vDate').value) load();
     $('vsDone').hidden=true; $('vsWrap').hidden=false; window.scrollTo(0,0); });
