@@ -77,7 +77,7 @@ main.wk-main{display:block;max-width:none}
 .pmodal .panel.wk-rulewin{max-width:820px}
 .pmodal .panel.wk-logwin{max-width:860px}
 .pmodal .panel.wk-chipwin,.pmodal .panel.wk-daywin,.pmodal .panel.wk-whywin{max-width:420px}
-#cfgModal{overflow:auto;padding-top:60px}   /* 근무 규칙 · 수정 기록 창은 공통 「높이 맞춤 창」(sy-fitwin) 으로 가운데 · 화면 안 (2026-12-18) */
+/* 근무 규칙 · 수정 기록 창은 공통 「높이 맞춤 창」(sy-fitwin) 으로 가운데 · 화면 안 (2026-12-18) */
 .wk-win h3{margin:14px 0 6px;font:600 var(--fs-14) var(--sans);color:var(--pine)}
 .wk-win h3:first-of-type{margin-top:4px}
 .wk-tw{overflow-x:auto}
@@ -179,7 +179,6 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-pl{width:100%;border:0;background:none;font:600 var(--fs-12-5) var(--sans);color:var(--ink);cursor:pointer;padding:4px 2px;border-radius:var(--r-4)}
 .wk-pl:hover{background:var(--pine-soft);color:var(--pine)}
 .pmodal .panel.wk-poswin{max-width:420px}
-#posModal{overflow:auto;padding-top:60px}
 @media (max-width:700px){ #posModal{padding:12px 6px} }
 /* 끌어 놓기 확인 창 (2026-12-01 · 옮기기 / 맞바꾸기 · 사유 · 2026-12-03 두 개 늘 보임 · 맞바꿀 사람이 없으면 흐리게) */
 .pmodal .panel.wk-mvwin{max-width:440px}

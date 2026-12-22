@@ -65,7 +65,7 @@ header .db-time{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(-
 .btn kbd{font:var(--fs-11) ui-monospace,Consolas,monospace;opacity:.7;margin-left:4px}
 .btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
 .row-btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.modal .del-box{width:min(420px,100%);margin-top:8vh}
+.modal .del-box{width:min(420px,100%)}
 .del-l{display:block;font-size:var(--fs-12);font-weight:700;color:var(--muted);margin:4px 0 4px}
 .del-box select{width:100%}
 .del-box input{width:100%;height:38px;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-6);padding:0 8px;font:var(--fs-14) var(--sans);background:var(--white);color:var(--ink)}
@@ -478,7 +478,7 @@ body.locked #saveBtn{display:none}
 .new-btn:hover{background:var(--gray-97a)}
 .new-btn kbd{font:500 var(--fs-11) var(--sans);color:var(--muted);background:var(--bg);border-radius:var(--r-4);padding:1px 5px}
 .list-btn:hover{background:var(--white-a20)}
-.modal{position:fixed;inset:0;z-index:20;background:var(--overlay);display:flex;align-items:flex-start;justify-content:center;padding:calc(40px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px));overflow:auto}
+.modal{position:fixed;inset:0;z-index:20;background:var(--overlay);display:flex;justify-content:center;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));overflow:auto}
 .modal .consult{margin:0;width:min(640px,100%)}
 .modal .consult textarea{width:100%;min-height:340px;resize:vertical;border:1px solid var(--line);border-radius:var(--r-8);padding:10px;font:var(--fs-14)/1.6 var(--sans);background:var(--white);color:var(--ink);tab-size:8}
 .modal .list{margin:0;width:min(1680px,100%);max-height:calc(100vh - 80px);display:flex;flex-direction:column}
@@ -1791,7 +1791,7 @@ html.book-guest .mbdb-t tr[data-bkrow]:hover td,html.book-guest .mbdb-t tr[data-
 .it-extra .it-semn{align-self:center}   /* 「1회차」 · 「시간 1」 글자를 옆 칸 글자와 같은 가운데 높이로 */
 @container (max-width:560px){.it-row:has(> .it-dh) > .it-s.none{display:block}}   /* 동행 도슨트 2회 이상의 「회차마다 담당 ↓」 칸은 좁아도 보임 (× 자리 유지) */
 /* 저장할 때 같은 칸이 겹쳤을 때 고르는 창 (2026-12-10 · js/group/18-merge.js confAsk): 칸마다 [그쪽 값] [내 값] 둘 중 하나 · 다 골라야 「저장」 */
-.modal .conf-box{position:relative;margin:6vh 0 0;width:min(620px,100%);max-height:calc(100vh - 14vh);display:flex;flex-direction:column;--win-top-w:120px}
+.modal .conf-box{position:relative;margin:0;width:min(620px,100%);max-height:calc(100vh - 14vh);display:flex;flex-direction:column;--win-top-w:120px}
 .conf-box:focus{outline:none}
 .conf-list{list-style:none;margin:4px 0 0;padding:0;overflow:auto;min-height:0;display:flex;flex-direction:column;gap:12px}
 .conf-lab{display:block;margin:0 0 6px;font-size:var(--fs-13)}
@@ -1803,7 +1803,7 @@ html.book-guest .mbdb-t tr[data-bkrow]:hover td,html.book-guest .mbdb-t tr[data-
 .conf-val{grid-column:2;min-width:0;font-size:var(--fs-14);white-space:pre-wrap;overflow-wrap:anywhere;max-height:9.6em;overflow:auto}
 .conf-empty{color:var(--muted)}
 .conf-box > .row-btns{margin-top:14px;justify-content:flex-end}
-@media (max-width:700px){.modal .conf-box{margin-top:0;max-height:none}.conf-opts{grid-template-columns:1fr}.conf-box > .row-btns .btn{width:100%}}
+@media (max-width:700px){.modal .conf-box{max-height:none}.conf-opts{grid-template-columns:1fr}.conf-box > .row-btns .btn{width:100%}}
 /* 단체예약 신청서 관리 (머리줄 「신청서 관리」 · js/group/20-apply-mgr.js · 설정 창 모듈 · 2026-12-18) */
 #gaMgrWin .sy-setwin{--set-w:1100px}   /* 프로그램 「고를 수 있는 시각」 칸이 늘어 넓힘 (2026-12-21) */
 

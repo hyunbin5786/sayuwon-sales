@@ -33,7 +33,6 @@
 .pm2 .pm-ow .whopick.def{color:var(--muted)}
 .pm2 td.empty{text-align:center;color:var(--muted);padding:28px}
 /* 추가 · 수정 창 · 폐지 창 */
-#addModal,#endModal{overflow:auto;padding-top:60px}
 .pmodal .panel.pm-win{max-width:600px;outline:none}
 .pmodal .panel.pm-endwin{max-width:440px}
 .pm-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;align-items:start}   /* 칸은 모두 같은 크기 (두 열 · 높이 34) */
@@ -99,7 +98,6 @@
   .pm-win .pm-editbtns .btn{flex:1 1 auto;white-space:nowrap}
 }
 /* 알림 관리 창 (2026-12-01 「만료 알림」 → 2026-12-03 모양은 모든 알림 창과 같이 css/menu.css .sy-al* · 여기는 창 자리만) */
-#alModal{overflow:auto;padding-top:60px}
 @media (max-width:700px){ #alModal{padding:12px} }
 /* 기간 = 시작 · 끝 날짜 칸 (2026-12-01 · 방문일 방식 · document/js/datebox.js 의 .dbox · .dtxt · .dpick) */
 .pm-form .pm-perf{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:var(--fs-12);color:var(--muted)}

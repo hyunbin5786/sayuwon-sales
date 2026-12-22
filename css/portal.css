@@ -311,7 +311,7 @@ html.sy-nomy .dtoday .dtd-adm{display:block}
 .cm-toast[hidden]{display:none}
 .cm-toast:not(:has(button)){padding:10px 16px}
 .cm-toast .btn-sm{min-height:var(--btn-sm-h,28px);padding:2px var(--btn-sm-px,10px);font-size:var(--fs-12)}
-.cm-modal{position:fixed;inset:0;z-index:80;background:var(--overlay);display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto}
+.cm-modal{position:fixed;inset:0;z-index:80;background:var(--overlay);display:flex;justify-content:center;padding:0 16px}
 .cm-modal[hidden]{display:none}
 .cm-panel{background:var(--white);border-radius:var(--r-12);max-width:1080px;width:100%;padding:16px 18px;box-shadow:var(--shadow-4)}
 .cm-panel h2{margin:0 0 6px;font:600 var(--fs-18) var(--serif);color:var(--pine);display:flex;align-items:center;gap:8px}
@@ -369,7 +369,7 @@ html.sy-nomy .dtoday .dtd-adm{display:block}
 .cm-panel .dbox{position:relative;display:inline-flex}
 .cm-panel .dtxt{width:140px;cursor:pointer}
 .cm-panel .dpick{position:absolute;left:0;bottom:0;width:0;height:0;opacity:0;border:0;padding:0}
-@media (max-width:760px){ .cm-modal{padding:10px 6px} .cm-row{flex-wrap:wrap} }
+@media (max-width:760px){ .cm-modal{padding-left:6px;padding-right:6px} .cm-row{flex-wrap:wrap} }
 @media (max-width:700px){ #cmTitle{flex-wrap:wrap} #cmTitle .cm-hb{order:3;flex:1 1 100%;flex-wrap:nowrap;margin-right:-36px} #cmTitle .cm-hb .btn-sm{flex:1 1 0;min-width:0;padding-left:4px;padding-right:4px;white-space:nowrap}
   .cml-tb thead{display:none} .cml-tb,.cml-tb tbody,.cml-tb tr{display:block} .cml-tb tr{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;padding:9px 10px;border-bottom:1px solid var(--gray-92)} .cml-tb tbody tr:last-child{border-bottom:0}
   .cml-tb td{display:contents;white-space:normal} .cml-tb td::before{content:attr(data-l);color:var(--muted);font-size:var(--fs-12)} .cml-tb td.cml-what::before,.cml-tb td.cml-act::before{content:none}

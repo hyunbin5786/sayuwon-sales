@@ -143,7 +143,7 @@ mark{background:var(--yellow-95a);color:inherit;border-radius:var(--r-3);padding
 .pp td.new{color:var(--green-34);font-weight:600}
 .pp .acts{display:flex;gap:6px;justify-content:flex-end;margin-top:6px}
 /* 고치기 창 */
-.mn-modal{position:fixed;inset:0;z-index:70;background:var(--overlay);display:flex;align-items:flex-start;justify-content:center;padding:30px 12px;overflow:auto}
+.mn-modal{position:fixed;inset:0;z-index:70;background:var(--overlay);display:flex;justify-content:center;padding:0 12px}
 .mn-modal[hidden]{display:none}
 .mf{background:var(--white);border-radius:var(--r-12);width:100%;max-width:760px;padding:16px 20px;box-shadow:var(--shadow-4)}
 .mf h2{margin:0 0 10px;font:600 var(--fs-18) var(--serif);color:var(--pine)}

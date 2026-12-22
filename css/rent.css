@@ -26,7 +26,6 @@ main.rent-main{display:block;max-width:1600px}
 .rent-edit textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-7);padding:7px 9px;font:inherit;font-size:var(--fs-14);color:var(--ink);line-height:1.5;resize:vertical}
 .rent-edit textarea:focus{border-color:var(--pine);outline:none}
 .err{color:var(--alert);font-size:var(--fs-13);margin:4px 0 0}
-#editModal{overflow:auto;padding-top:40px}
 /* 휴대폰: 한 항목 = 카드 한 장 · 칸 이름을 앞에 */
 @media (max-width:760px){
   .panel h2 .right{width:100%}

@@ -95,7 +95,7 @@ main{max-width:1900px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,
 .day-pick small{font:400 var(--fs-12-5) var(--sans);color:var(--muted)}
 .day-pick small.bad{color:var(--red);font-weight:700}
 /* 팝업 */
-.pmodal{position:fixed;inset:0;z-index:60;background:var(--overlay);display:flex;align-items:flex-start;justify-content:center;padding:80px 16px}
+.pmodal{position:fixed;inset:0;z-index:60;background:var(--overlay);display:flex;justify-content:center;padding:0 16px}
 .pmodal[hidden]{display:none}
 .pmodal .panel{max-width:440px;width:100%}
 .pmodal h2{margin:0 0 10px}

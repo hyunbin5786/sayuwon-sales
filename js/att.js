@@ -101,7 +101,7 @@ header .att-hbtn{flex:none;height:24px;display:inline-flex;align-items:center;pa
 header .att-hbtn:hover{background:var(--green-27)}
 header .att-hbtn.done{background:var(--pine-soft);color:var(--pine);font-weight:600}
 header .att-hbtn.done:hover{background:var(--green-86)}
-.att-modal{position:fixed;inset:0;z-index:1600;background:var(--overlay);display:flex;align-items:flex-start;justify-content:center;padding:80px 16px;overflow:auto}
+.att-modal{position:fixed;inset:0;z-index:1600;background:var(--overlay);display:flex;justify-content:center;padding:0 16px}
 .att-modal[hidden]{display:none}
 .att-win{position:relative;width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-10);padding:16px;box-shadow:var(--shadow-4);outline:none;font:var(--fs-14) var(--sans);color:var(--ink)}
 .att-win h2{margin:0 0 12px;padding-right:36px;font:600 var(--fs-16) var(--serif)}
@@ -174,7 +174,7 @@ header .att-hbtn.done:hover{background:var(--green-86)}
 .att-ott{flex:1;min-width:0}
 .att-row .sy-timesel{width:auto;flex:1;color:inherit;font-size:inherit}
 .att-otf .att-go{margin-top:8px}
-@media (max-width:700px){ .att-modal{padding:12px 8px;align-items:center;align-items:safe center} .att-win{max-width:none} .att-btns .btn{flex:1}
+@media (max-width:700px){ .att-modal{padding-left:8px;padding-right:8px} .att-win{max-width:none} .att-btns .btn{flex:1}
   header .att-hd{display:none}
   .att-mbar{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:8px 8px 8px 12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-10);box-sizing:border-box;width:100%}
   .att-mt{flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;background:none;border:0;padding:0;text-align:left;color:var(--ink);font:var(--fs-14) var(--sans);cursor:pointer;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
