@@ -119,7 +119,8 @@ div.ap-it.on + .ap-it{border-top-color:transparent}
 .ap-dbtn{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0}
 .ap-dbtn span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ap-dbtn b{flex:none}
-.ap-dnote{grid-column:1/-1;margin:0 0 2px;font-size:var(--fs-12);color:var(--gray-30);line-height:1.5}
+.ap-dnote{grid-column:1/-1;margin:0 0 2px;font-size:var(--fs-12);color:var(--gray-30);line-height:1.5;position:relative;padding-left:12px}
+.ap-dnote::before{content:'•';position:absolute;left:2px;top:0}   /* 안내 줄 앞 점 · 둘째 줄은 글자 앞에 맞춤 (2026-12-22 운영팀) */
 .ap-dbtn.on{background:var(--pine-soft);border-color:var(--pine);color:var(--pine)}
 .ap-dwin{position:relative}
 .ap-dwin .win-x{position:absolute;top:14px;right:14px}
@@ -212,6 +213,7 @@ div.ap-it.on + .ap-it{border-top-color:transparent}
 .ap-sum .ap-none{display:block;color:var(--muted)}
 .ap-total{display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);padding-top:10px;min-width:0}
 .ap-tlab{font-size:var(--fs-13);color:var(--gray-30)}
+.ap-tfare{display:none}
 /* 「평일 요금 적용 (방문일 미정)」 + 「총 …원」 = 늘 한 줄 · 넘치면 js/apply.js fitTot 가 data-fit 을 한 단계씩 올려 글씨를 줄임 (2026-12-21 운영팀) */
 .ap-trow{display:flex;align-items:baseline;justify-content:space-between;gap:8px;white-space:nowrap;min-width:0;--ts:var(--fs-12);--tb:var(--fs-19)}
 .ap-trow small{font-size:var(--ts);color:var(--pine)}
@@ -262,6 +264,8 @@ div.ap-it.on + .ap-it{border-top-color:transparent}
   .ap-side.has-d .ap-sum li:not(.ap-dline){display:none}
   .ap-side.has-d .ap-total,.ap-side.has-d .btn{grid-row:2}
   .ap-side.has-d .ap-err{grid-row:3}
+  .ap-tfare{display:inline}   /* 휴대폰 = 「예상 금액(평일 요금 적용)」 한 줄 · 아래에 총 금액 (2026-12-22 운영팀) */
+  .ap-trow small{display:none}
   .ap-wrap{display:block}
   .ap-col2{display:contents}
   .ap-dcard{display:none}

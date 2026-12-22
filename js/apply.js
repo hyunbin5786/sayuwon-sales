@@ -147,6 +147,7 @@
     $('apSide').classList.toggle('has-d', li.some(x=>x.startsWith('<li class="ap-dline"')));   // 휴대폰 아래 고정 줄: 할인 줄만 예상 금액 위에 (2026-12-22 운영팀 「모바일은 사전 예약 할인이 안 떠」)
     $('apTotal').textContent = tot(sum);
     $('apTotLab').textContent = fareTxt();
+    $('apTFare').textContent = `(${fareTxt().replace(' (방문일 미정)', ' · 방문일 미정')})`;   // 휴대폰 아래 줄: 「예상 금액(평일 요금 적용)」 한 줄 (2026-12-22 운영팀)
     $('apFare').textContent = fareTxt();
     fitTot();
   }
