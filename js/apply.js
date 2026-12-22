@@ -300,6 +300,8 @@
   $('apDOk').onclick = () => { const two=!!$('apDS'), a=num(($('apDN')||{}).value), st=two ? num($('apDS').value) : 0, n=a+st, err=$('apDErr'), say=m=>{ err.textContent=m; err.hidden=false; };
     //  0명을 넣으면 그 할인을 뺌 (「할인 빼기」 와 같음 · 2026-12-22 운영팀) — 빈칸은 지금처럼 「인원을 넣어 주세요」
     const zero = !n && [$('apDN'), $('apDS')].some(x=>x && /^\s*0+\s*$/.test(x.value));
+    //  인원은 정수만 (2026-12-22 운영팀 「인원은 무조건 정수」) — 예전엔 숫자만 남겨 「1.5」 → 15 · 「-2」 → 2 로 바뀌었음
+    if([$('apDN'), $('apDS')].some(rawBad)) return say('인원은 0 이상 정수로 넣어 주세요. (마이너스 · 소수는 넣을 수 없습니다)');
     if(zero) return dApply(dCur, dCur==='promo' ? null : 0);
     if(!n) return say('인원을 넣어 주세요.');
     if(two && a>topAdult()) return say(`성인 할인 인원은 관람 인원(성인 ${topAdult()}명)까지입니다.`);   // 성인 · 학생 각각 그 인원까지 (2026-12-18)
@@ -501,6 +503,8 @@
   //  한 번 막힌 뒤에는 고칠 때마다 빨간 표시를 다시 맞춤 (고친 곳은 사라지고 남은 곳만 · 화면은 옮기지 않음)
   let liveT=0; function liveMark(){ clearTimeout(liveT); liveT=setTimeout(()=>{ if(!tried || $('apWrap').hidden) return; const b=check(collect()); markErrs(b); if(!b.length) err.textContent=''; }, 200); }
   ['input','change'].forEach(ev=>$('apForm').addEventListener(ev, ()=>{ if(tried) liveMark(); }));
+  //  인원 · 수량 칸은 정수만 — 소수점 · 마이너스 · 지수(e) 글자는 처음부터 안 들어감 (붙여 넣은 것은 check 가 막음 · 2026-12-22)
+  document.addEventListener('keydown', e=>{ const x=e.target; if(x && x.matches && x.matches('input[type=number]') && !e.ctrlKey && !e.metaKey && ['.', ',', '-', '+', 'e', 'E'].includes(e.key)) e.preventDefault(); }, true);
   // ---------- 보낸 뒤 화면 (2026-12-19 운영팀 「잘 전송되었다 · 담당자가 확인하고 연락줄 거다 · PC 랑 모바일 둘 다」) ----------
   //  신청서 대신 가운데 카드: 접수됨 · 낸 내용 요약(단체명 · 방문일 · 입장 시각 · 인원 · 연락처) · 대표전화
   //  새로고침 · 뒤로 와도 같은 신청을 다시 내지 않게 이 탭(sessionStorage)에 30분 동안 기억해 두고 같은 화면을 다시 보임
