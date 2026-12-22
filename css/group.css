@@ -1167,6 +1167,7 @@ li.tk.done .tk-title s{color:var(--muted);font-weight:400}
 .tour-cmp .tc-diff td{background:var(--red-soft);color:var(--alert);font-weight:700}
 .tour-cmp .tc-diff .tc-st{color:var(--alert)}
 .tour-erp #tourErpMsg{margin:6px 0 0}
+.tour-erp #tourErpBtns:not(.win-top){margin-top:12px;justify-content:flex-end}   /* 다른 항목이 있을 때 갈래 셋: 단체 「전산 내역 대조」 창처럼 아래 오른쪽 */
 /* 품목 관리에 없는 상품 나누기 · 발생수수료 나누기 (2026-12-15 · js/group/11-erp-paste.js) */
 .modal .consult.ni-pop{width:min(760px,100%)}
 .ni-list{display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow:auto}
