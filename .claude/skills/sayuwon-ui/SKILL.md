@@ -84,6 +84,7 @@ description: 사유원 운영 시스템의 화면 규칙. 화면에 보이는 �
 | 0명이 될 예약 묻기 창 (방문자내역 엑셀 · 줄마다 넣기 / 빼기 · 줄이 하나여도 「확인」 왼쪽에 「모두 넣기 · 모두 빼기」 저절로) | `const ans = await VisitXL.ask([{name, prod, n, on}])` → 줄마다 true · false · null(안 고름) · × · Esc 면 null — 답을 어디에 두는지는 화면이 정함 · 본보기 다음날 준비 `openAsk` · 예약 현황 공유 `openAsk` | `js/visitxl.js` `VisitXL.ask` · `css/prep.css` `.vx-ask` (2026-12-17) |
 | 기록 목록 · 바뀜 알림 | `SY.list` · `SY.listCached` · `SY.live` | `js/common.js` |
 | 작은 도구 | `SY.esc` · `SY.copy` · `SY.digits` · `SY.won` · `SY.key` · `SY.newId` · `SY.readJSON` / `SY.writeJSON` · 로그인 `SY.user()` | `js/common.js` |
+| 저장된 시각 → 한국 날짜 · 시각 (보이는 글자만) | `SY.atYmd(f.at)` → `2026-12-22` · `SY.atStamp(f.at)` → `2026-12-22 08:12` — `new Date().toISOString()` 으로 저장한 세계 표준시 값을 `String(at).slice(0,10)` 으로 자르면 한국 아침 9시 전 것이 하루 전이 됨 · 시간대 없는 값(서버 `kstStamp` · 날짜만)은 그대로 자름 · 저장 값은 그대로 두고 보일 때만 | `js/common/01-wall-backend-sy.js` (2026-12-22) |
 | 과업 → 등록된 곳으로 | 과업에 `d.link={href, src}` · 읽기 `opsTaskLink(d)` · 이름 `OPS_CM_SRC` · 나의 할일 한 줄 모양 `js/mytask.js` | `js/opslib.js` (헌법 여덟) |
 | 근태 창 · 사람마다 출퇴근 시각 | 주소 `index.html#att` · 근태 설정 `index.html#att-set` · 그 사람 그날 시각 `opsAttDef(items, 이름, 날짜)` · `syAtt.def(이름, 날짜)` (그날 근무표 이름표 → 근태 설정 → 기본) | `js/att.js` · `js/opslib.js` |
 | 멤버가 아닌 사람 넣기 | 서버 `memberAdd` + 임시 사번 `NEW-…` (본보기 `newMemberAsk` · `ensureMember`) | 헌법 아홉 |

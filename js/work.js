@@ -220,11 +220,11 @@
     { const m=MOB.matches; $('#ymLabel').textContent = m ? ymLab(ym) : wkLab(); $('#prevM').title = m ? '지난달' : '지난주'; $('#nextM').title = m ? '다음 달' : '다음 주'; $('#prevM').setAttribute('aria-label', $('#prevM').title); $('#nextM').setAttribute('aria-label', $('#nextM').title);
       $('#thisW').textContent = m ? '이번 달' : '이번 주'; } teamPaint();
     const st=$('#state');
-    const fx = f => `${esc(SY.dateDisp(String(f.at||'').slice(0,10)))} · ${esc(f.by||'')}`, AT=allTeams();
+    const fx = f => `${esc(SY.dateDisp(SY.atYmd(f.at)))} · ${esc(f.by||'')}`, AT=allTeams();
     st.innerHTML = !W ? '' : (W.fixed || !AT.length) ? (W.fixed ? `<span class="wk-tag ok">확정</span><small>${fx(W.fixed)}</small>` : `<span class="wk-tag">작성 중</span>`)
-      : AT.length===1 ? AT.map(t=>{ const f=fixT(t); return `<span class="wk-tag${f ? ' ok' : ''}" title="${esc(f ? `${teamLab(t)} 확정 · ${SY.dateDisp(String(f.at||'').slice(0,10))} · ${f.by||''}` : `${teamLab(t)} 작성 중`)}">${esc(teamLab(t))} ${f ? '확정' : '작성 중'}</span>${f ? `<small>${fx(f)}</small>` : ''}`; }).join('')
+      : AT.length===1 ? AT.map(t=>{ const f=fixT(t); return `<span class="wk-tag${f ? ' ok' : ''}" title="${esc(f ? `${teamLab(t)} 확정 · ${SY.dateDisp(SY.atYmd(f.at))} · ${f.by||''}` : `${teamLab(t)} 작성 중`)}">${esc(teamLab(t))} ${f ? '확정' : '작성 중'}</span>${f ? `<small>${fx(f)}</small>` : ''}`; }).join('')
       : (()=>{ const F=AT.map(fixT), k=F.filter(Boolean).length, n=AT.length, last=F.filter(Boolean).sort((a, b)=>String(b.at||'').localeCompare(String(a.at||'')))[0];   // 팀이 여럿이면 이름표 하나 · 팀마다는 말풍선에 (2026-12-21 운영팀 「작성중인 팀들을 나열하지 말고 간결하게」 · 2026-12-19 팀마다 이름표를 바꿈)
-          const tip=AT.map((t, i)=>{ const f=F[i]; return f ? `${teamLab(t)} 확정 · ${SY.dateDisp(String(f.at||'').slice(0,10))} · ${f.by||''}` : `${teamLab(t)} 작성 중`; }).join('\n');
+          const tip=AT.map((t, i)=>{ const f=F[i]; return f ? `${teamLab(t)} 확정 · ${SY.dateDisp(SY.atYmd(f.at))} · ${f.by||''}` : `${teamLab(t)} 작성 중`; }).join('\n');
           return `<span class="wk-tag${k===n ? ' ok' : ''}" title="${esc(tip)}">${k===n ? '확정' : k ? `확정 ${k} / ${n}팀` : `작성 중 ${n}팀`}</span>${k===n ? `<small>${fx(last)}</small>` : ''}`; })();
     $('#fixBtn').hidden = !W || !!W.fixed || (allTeams().length ? allTeams().every(t=>!!fixT(t)) : false); $('#ruleBtn').hidden = true; $('#wmBtn').hidden = true; $('#logBtn').hidden = !W || !anyFix(); $('#mineBox').hidden = !(me && opsTeamsOf(teamH, me).length); $('#mineOnly').checked = mineOnly; admPaint();
     LVA=opsLeaves(items); attPaint(); myReqPaint();
@@ -418,7 +418,7 @@
     const sel = L.filter(x=>x.ot.st==='신청' && otCan(x.n)), allOn = sel.length && sel.every(x=>sumSel.has(otKey(x)));
     return bar + `<div class="wk-astw"><table class="wk-asot"><thead><tr><th class="ck"><input type="checkbox" id="asOtAll" aria-label="모두 고르기"${allOn ? ' checked' : ''}${sel.length ? '' : ' disabled'}></th><th>이름</th><th>팀</th><th>날짜</th><th>계약 퇴근</th><th>신청 퇴근</th><th>추가 시간</th><th>사유</th><th>상태</th></tr></thead><tbody>`
       + L.map(x=>{ const k=otKey(x), can=x.ot.st==='신청' && otCan(x.n); return `<tr${can ? ` data-otk="${esc(k)}"` : ''}><td class="ck"><input type="checkbox" data-otck="${esc(k)}"${sumSel.has(k) ? ' checked' : ''}${can ? '' : ' disabled'} aria-label="고르기"></td><td>${esc(show(x.n))}</td><td>${esc(tl(x.n))}</td><td>${esc(md(x.d))}</td><td>${esc(x.E.out)}</td><td><b>${esc(x.ot.out)}</b></td><td>${esc(durTxt(x.E.out, x.ot.out))}</td><td>${esc(x.ot.why||'')}</td>`
-        + `<td><span class="wk-asst ${x.ot.st==='승인' ? 'k-ok' : x.ot.st==='반려' ? 'k-off' : 'k-late'}" title="${esc(x.ot.ok ? `${show(x.ot.ok.by)} · ${String(x.ot.ok.at||'').slice(0,10)}` : `신청 ${String(x.ot.at||'').slice(0,10)}`)}">${esc(x.ot.st==='신청' ? '신청 중' : x.ot.st)}${x.ot.ok ? ` · ${esc(show(x.ot.ok.by))}` : ''}</span></td></tr>`; }).join('')
+        + `<td><span class="wk-asst ${x.ot.st==='승인' ? 'k-ok' : x.ot.st==='반려' ? 'k-off' : 'k-late'}" title="${esc(x.ot.ok ? `${show(x.ot.ok.by)} · ${SY.atYmd(x.ot.ok.at)}` : `신청 ${SY.atYmd(x.ot.at)}`)}">${esc(x.ot.st==='신청' ? '신청 중' : x.ot.st)}${x.ot.ok ? ` · ${esc(show(x.ot.ok.by))}` : ''}</span></td></tr>`; }).join('')
       + `</tbody></table></div>`; }
   const sumHelp = () => `<p><b>칸</b> = 그날 출근 ~ 퇴근 (위 · 아래)</p><ul><li>출근 = 근태 기록(그날 처음 접속 · 출근 찍기). 들어온 시각이 내 출근 시각 + 2시간 안이면 근무유형의 출근 시각입니다.</li>`
     + `<li>퇴근 = 계약 퇴근 시각(근무유형). 추가 근무가 승인되면 그 시각입니다.</li><li>근무표에 근무인데 출근 기록이 없으면 「없음」(빨강) — 눌러서 상태를 정합니다.</li><li>근무표에 쉬는 날인데 출근이 있으면 「휴일근무」 입니다.</li>`
@@ -670,7 +670,7 @@
     const none = t => `<p class="wk-none">${t} 신청 기록이 없습니다.</p>`;
     let body='';
     if(myTab==='att') body = D.att.length ? `<ul class="wk-mylist">${D.att.map(x=>`<li data-mygo="${esc(x.d)}" tabindex="0" title="달력에서 보기"><span class="d">${esc(md(x.d))}</span><span class="m">${x.in || x.out ? `<b>${esc(x.in||'-')} ~ ${esc(x.out||'-')}</b>` : ''}${x.lv && x.k!=='lv' ? `<small>${esc(x.lv)}</small>` : ''}${x.why ? `<em>${esc(x.why)}</em>` : ''}</span><span class="wk-myst ${['ok','hw','half'].includes(x.k) ? 'ok' : x.k==='late' ? 'q' : x.k==='lv' || x.k==='off' ? 'past' : 'no'}">${esc(x.k==='miss' ? (x.r.none ? '결근' : '기록 없음') : x.st)}</span></li>`).join('')}</ul>` : `<p class="wk-none">${esc(ymLab(ym))} 출근 기록이 없습니다.</p>`;
-    else if(myTab==='ot') body = D.ot.length ? `<ul class="wk-mylist">${D.ot.map(x=>{ const st=x.ot.st; return `<li><span class="d">${esc(md(x.d))}</span><span class="m"><b>~ ${esc(x.ot.out)}</b> <small>${esc(durTxt(x.E.out, x.ot.out))}</small>${x.ot.why ? `<em>${esc(x.ot.why)}</em>` : ''}</span><span class="wk-myst ${st==='승인' ? 'ok' : st==='반려' ? 'no' : 'q'}"${x.ot.ok ? ` title="${esc(show(x.ot.ok.by)+' · '+String(x.ot.ok.at||'').slice(0,10))}"` : ''}>${esc(st==='신청' ? '신청 중' : st)}</span></li>`; }).join('')}</ul>` : none('추가 근무');
+    else if(myTab==='ot') body = D.ot.length ? `<ul class="wk-mylist">${D.ot.map(x=>{ const st=x.ot.st; return `<li><span class="d">${esc(md(x.d))}</span><span class="m"><b>~ ${esc(x.ot.out)}</b> <small>${esc(durTxt(x.E.out, x.ot.out))}</small>${x.ot.why ? `<em>${esc(x.ot.why)}</em>` : ''}</span><span class="wk-myst ${st==='승인' ? 'ok' : st==='반려' ? 'no' : 'q'}"${x.ot.ok ? ` title="${esc(show(x.ot.ok.by)+' · '+SY.atYmd(x.ot.ok.at))}"` : ''}>${esc(st==='신청' ? '신청 중' : st)}</span></li>`; }).join('')}</ul>` : none('추가 근무');
     else { const L=D[myTab]; body = L.length ? `<ul class="wk-mylist">${L.map(x=>{ const [wt, wc]=myWhen(x), tt=x.kind==='출장' && (x.t1||x.t2) ? ` ${x.t1||''} ~ ${x.t2||''}` : '';
         return `<li data-mygo="${esc(x.d1)}" tabindex="0" title="달력에서 보기"><span class="d">${esc(md2(x))}</span><span class="m">${myTab==='lv' ? `<b>${esc(x.kind)}</b>` : ''}${tt ? `<small>${esc(tt.trim())}</small>` : ''}${x.memo ? `<em>${esc(x.memo)}</em>` : ''}</span><span class="wk-myst ${wc}">${wt}</span></li>`; }).join('')}</ul>` : none(myTab==='trip' ? '출장' : '연차 · 휴가'); }
     box.innerHTML = `<div class="wk-astabs wk-mytabs">${tabs}</div>${body}`; }
@@ -1090,7 +1090,7 @@
   const rsNone='-';   // 팀이 없는 근무자 묶음 (팀이 하나도 없으면 「전체」)
   function fixDraw(){ if(!W) return; rpos=mpos(); const {staff}=wmRules(rpos), AT=allTeams(), can=new Set(rsTeams());
     const cnt=id=>staff.filter(n=>id===rsNone ? !opsTeamsOf(teamH, n).length : opsTeamsOf(teamH, n).includes(id)).length;
-    const at=f=>`${esc(SY.dateDisp(String(f.at||'').slice(0,10)))}${f.by ? ` · ${esc(f.by)}` : ''}`;
+    const at=f=>`${esc(SY.dateDisp(SY.atYmd(f.at)))}${f.by ? ` · ${esc(f.by)}` : ''}`;
     const R=AT.map(id=>({id, name:teamLab(id), f:fixT(id), st:1})); if(!AT.length) R.push({id:rsNone, name:'전체', f:W.fixed, st:1}); else if(can.has(rsNone) && cnt(rsNone)) R.push({id:rsNone, name:'팀 없음', f:null, st:0});
     const bt=r=>!can.has(r.id) ? '' : `${r.f ? `<button type="button" class="btn sm" data-unfix="${esc(r.id)}">확정 취소</button>` : ''}${cnt(r.id) ? `<button type="button" class="btn sm" data-reset="${esc(r.id)}">초기화</button>` : ''}`;
     $('#fixStat').innerHTML = `<li class="wk-fixh"><span>${esc(ymLab(ym))}</span><span>${AT.length ? `${R.filter(r=>r.f).length} / ${AT.length}팀 확정` : ''}</span></li>`
@@ -1270,7 +1270,7 @@
       mchange(h=>{ if(h.fixed) return false; h.fixed={at:new Date().toISOString(), by:me}; }, '확정'); return; }
     //  2026-12-19 같은 날 운영팀 「확정을 누르면 확정할 팀을 선택 · 기본은 내가 속한 팀 · 거기서 더 선택」: 팀 고르기 창(#fixModal) — 확정 안 된 팀마다 체크 · 내 팀은 처음부터 체크 · 이미 확정된 팀은 체크된 채 흐림
     const mine=myFixTeams();
-    $('#fixList').innerHTML = allTeams().map(t=>{ const f=fixT(t); return `<label class="wk-ck${f ? ' off' : ''}"${f ? ` title="${esc(`이미 확정 · ${SY.dateDisp(String(f.at||'').slice(0,10))} · ${f.by||''}`)}"` : ''}><input type="checkbox" data-fixt="${esc(t)}"${f || mine.includes(t) ? ' checked' : ''}${f ? ' disabled' : ''}><span>${esc(teamLab(t))}${f ? ' (확정)' : ''}</span></label>`; }).join('');
+    $('#fixList').innerHTML = allTeams().map(t=>{ const f=fixT(t); return `<label class="wk-ck${f ? ' off' : ''}"${f ? ` title="${esc(`이미 확정 · ${SY.dateDisp(SY.atYmd(f.at))} · ${f.by||''}`)}"` : ''}><input type="checkbox" data-fixt="${esc(t)}"${f || mine.includes(t) ? ' checked' : ''}${f ? ' disabled' : ''}><span>${esc(teamLab(t))}${f ? ' (확정)' : ''}</span></label>`; }).join('');
     showErr('#fixErr', ''); openM('#fixModal'); };
   $('#fixOk').onclick = () => { const T=[...document.querySelectorAll('#fixList [data-fixt]:checked:not(:disabled)')].map(x=>x.dataset.fixt); if(!T.length){ showErr('#fixErr', '확정할 팀을 골라 주세요.'); return; }
     closeM('#fixModal'); const nm=T.map(teamLab).join(' · ');

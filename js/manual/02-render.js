@@ -48,7 +48,7 @@
       + `<label class="past-t" title="운영 기간이 끝난 상품 · 글도 보기 (예전 것 다시 보기)"><input type="checkbox" id="pastT"${showPast?' checked':''}> 지난 것도 보기</label>`;
   }
   const secBlocks = k => byKind('sec').filter(r=>r.cat===k && visible(r));
-  const blockHTML = r => `<div class="mn-blk${phase(r)==='past'?' past':''}" id="r-${esc(r.id)}">${r.title?`<h3>${esc(r.title)} ${perTag(r)}<span class="mn-meta">${r.by?esc(r.by)+' · ':''}${r.updated?esc(String(r.updated).slice(0,10)):''}</span><button type="button" class="ed" data-edit="${esc(r.id)}">고치기</button></h3>`:`<div style="text-align:right"><button type="button" class="ed" data-edit="${esc(r.id)}">고치기</button></div>`}<div class="md">${md(r.data.body)}</div></div>`;
+  const blockHTML = r => `<div class="mn-blk${phase(r)==='past'?' past':''}" id="r-${esc(r.id)}">${r.title?`<h3>${esc(r.title)} ${perTag(r)}<span class="mn-meta">${r.by?esc(r.by)+' · ':''}${r.updated?esc(SY.atYmd(r.updated)):''}</span><button type="button" class="ed" data-edit="${esc(r.id)}">고치기</button></h3>`:`<div style="text-align:right"><button type="button" class="ed" data-edit="${esc(r.id)}">고치기</button></div>`}<div class="md">${md(r.data.body)}</div></div>`;
   function chapter(k, solo){   // solo: 묶음에 장이 하나뿐 → 장 이름은 묶음 제목과 같아서 안 씀
     const name=solo ? '' : CH_NAME[k], secs=secBlocks(k);
     let h=`<section class="mn-sec" id="ch-${k}"><h2>${esc(name)}<span class="sp"></span><button type="button" class="btn primary sm" data-add="sec" data-cat="${k}">＋ 글 더하기</button>`

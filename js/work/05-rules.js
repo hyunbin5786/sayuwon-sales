@@ -81,7 +81,7 @@
   const rsNone='-';   // 팀이 없는 근무자 묶음 (팀이 하나도 없으면 「전체」)
   function fixDraw(){ if(!W) return; rpos=mpos(); const {staff}=wmRules(rpos), AT=allTeams(), can=new Set(rsTeams());
     const cnt=id=>staff.filter(n=>id===rsNone ? !opsTeamsOf(teamH, n).length : opsTeamsOf(teamH, n).includes(id)).length;
-    const at=f=>`${esc(SY.dateDisp(String(f.at||'').slice(0,10)))}${f.by ? ` · ${esc(f.by)}` : ''}`;
+    const at=f=>`${esc(SY.dateDisp(SY.atYmd(f.at)))}${f.by ? ` · ${esc(f.by)}` : ''}`;
     const R=AT.map(id=>({id, name:teamLab(id), f:fixT(id), st:1})); if(!AT.length) R.push({id:rsNone, name:'전체', f:W.fixed, st:1}); else if(can.has(rsNone) && cnt(rsNone)) R.push({id:rsNone, name:'팀 없음', f:null, st:0});
     const bt=r=>!can.has(r.id) ? '' : `${r.f ? `<button type="button" class="btn sm" data-unfix="${esc(r.id)}">확정 취소</button>` : ''}${cnt(r.id) ? `<button type="button" class="btn sm" data-reset="${esc(r.id)}">초기화</button>` : ''}`;
     $('#fixStat').innerHTML = `<li class="wk-fixh"><span>${esc(ymLab(ym))}</span><span>${AT.length ? `${R.filter(r=>r.f).length} / ${AT.length}팀 확정` : ''}</span></li>`

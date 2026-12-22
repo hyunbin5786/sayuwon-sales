@@ -34,7 +34,7 @@
   let T=null;
   // 「기간」 열: 남은 날(굵게) + 적어 둔 기간 — {cls, html}. 폐지한 줄은 「폐지」 + 폐지일 + 사유. 만료 알림을 끝내는 것은 첫 화면 「공통 업무」의 체크 칸에서 한다 (2026-11-30 운영팀 — 이 표의 「확인」 버튼 · 체크 칸은 없앰 · 예전에 여기서 확인해 둔 것(acks)은 자료에 그대로 남아 알림에서 계속 빠진다 · opslib.js opsPromoAlerts)
   function expOf(r){ const p=opsPeriod(r.period), per=String(r.period||'').trim() ? `<small>${esc(r.period)}</small>` : '';
-    if(r.ended) return {cls:'over', html:`<b>폐지</b><small>${esc(String(r.ended.at||'').slice(0,10))}</small><small><i>사유</i>${esc(r.ended.reason||'')}</small>`};
+    if(r.ended) return {cls:'over', html:`<b>폐지</b><small>${esc(SY.atYmd(r.ended.at))}</small><small><i>사유</i>${esc(r.ended.reason||'')}</small>`};
     if(!p.to) return {cls:'', html:(p.from?'<b>끝 없음</b>':'')+per};
     const d=dday(p.to), s=p.from ? dday(p.from) : 0, nx=renewedTo(r);
     if(s>0) return {cls:'', html:`<b>시작 D-${s}</b>${per}`};   // 다음 해로 연장해 아직 시작 전인 줄 (2026-12-01)
@@ -48,7 +48,7 @@
   const nextPeriod = r => { const to=opsPeriod(r.period).to, from=opsYmd(new Date(new Date(to+'T00:00').getTime()+864e5)); return `${yy(from)}~${yy(opsAddMonths(to, 12))}`; };
   // ---- 진행 중 / 과거 목록 · 폐지 · 정렬 (2026-11-30 운영팀): 과거 목록 = 폐지한 것(r.ended = {at, by, reason} — 줄에 더한 새 값 · 없으면 진행 중) + 기간이 끝난 것. 폐지는 사유를 꼭 적는다 · 「되살리기」로 되돌림 · 과거 목록에서도 고치기 · 삭제는 그대로
   //  정렬 = ㄱㄴㄷ순(업체명) · 만료순(진행 중: 곧 끝나는 것부터 · 과거 목록: 최근에 끝난 것부터 · 끝이 없는 것은 맨 뒤) — 고른 것은 이 브라우저가 기억
-  const endOf = r => r.ended ? String(r.ended.at||'').slice(0,10) : opsPeriod(r.period).to;
+  const endOf = r => r.ended ? SY.atYmd(r.ended.at) : opsPeriod(r.period).to;
   const isPast = r => !!r.ended || (t=>!!t && dday(t)<0)(opsPeriod(r.period).to);
   let view='now', sortBy='name'; try{ if(localStorage.getItem('sy_promo_sort')==='end') sortBy='end'; }catch(_){}
   const byName = (a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ko');

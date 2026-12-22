@@ -311,7 +311,7 @@ header .att-hbtn.done:hover{background:var(--green-86)}
   const sureOk=b=>{ if(b.classList.contains('sure')) return true; b.classList.add('sure'); b.title='한 번 더 누르면 취소됩니다'; toast('한 번 더 누르면 신청이 취소됩니다'); return false; };
   function otPaint(r, mine){ const box=q('#attOt'), ot=r.ot, no=!mine || isAdm(); box.hidden = no || !ot; q('#attOtBtn').hidden=true; if(no) return;   // 신청 줄이 없으면 상자를 숨김 · 「추가 근무 신청」 단추는 위 「출근 안 함」 줄에 (2026-12-17)
     q('#attOtForm').hidden=true; q('#attOtErr').textContent=''; q('#attOtGo').textContent='신청';
-    q('#attOtSt').innerHTML = ot ? `<span>추가 근무 <b>~ ${esc(ot.out)}</b></span><span class="st${ot.st==='승인' ? ' ok' : ot.st==='반려' ? ' no' : ''}" title="${esc(ot.ok ? `${ot.ok.by} · ${String(ot.ok.at||'').slice(0,10)}` : `사유 ${ot.why||''}`)}">${esc(OT_ST[ot.st]||ot.st)}</span>${ot.st==='신청' ? ibs('data-attoted="1"', 'id="attOtDel"') : ''}` : '';
+    q('#attOtSt').innerHTML = ot ? `<span>추가 근무 <b>~ ${esc(ot.out)}</b></span><span class="st${ot.st==='승인' ? ' ok' : ot.st==='반려' ? ' no' : ''}" title="${esc(ot.ok ? `${ot.ok.by} · ${SY.atYmd(ot.ok.at)}` : `사유 ${ot.why||''}`)}">${esc(OT_ST[ot.st]||ot.st)}</span>${ot.st==='신청' ? ibs('data-attoted="1"', 'id="attOtDel"') : ''}` : '';
     q('#attOtBtn').hidden = !!ot && ot.st!=='반려'; q('#attOtBtn').textContent = ot ? '다시 신청' : '추가 근무 신청'; }
   q('#attOtBtn').onclick=()=>{ const D=DEF(cur.name, cur.d), r=recOf(cur.name, cur.d);
     q('#attOtT').innerHTML=SY.timeSel(r.ot ? r.ot.out : hm(tm(D.out)+60), {attrs:'data-attot="1"', label:'추가 근무 끝 시각', def:hm(tm(D.out)+60)});

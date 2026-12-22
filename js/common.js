@@ -96,6 +96,12 @@ const SY = Object.freeze({
   esc: s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),
   // 날짜 → "YYYY-MM-DD" (그 컴퓨터 시간 기준)
   ymd: d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,
+  // 저장된 시각 → 한국 날짜 "YYYY-MM-DD" · 한국 날짜와 시각 "YYYY-MM-DD HH:mm" (2026-12-22): new Date().toISOString() 으로 저장한 값은 세계 표준시라
+  //  앞 10글자를 자르면 한국 아침 9시 전 것이 하루 전 날짜가 된다. 끝에 Z · +09:00 같은 시간대가 붙은 값과 숫자(ms)만 한국 시각으로 바꾸고,
+  //  시간대가 없는 값(서버 kstStamp "2026-12-22 08:30" · 날짜만)은 이미 한국 시각이라 그대로 자른다. 보이는 글자만 바꾸고 저장 값은 건드리지 않는다.
+  atStamp: v => { if(v==null || v==='') return ''; const s=String(v).trim(), zoned=/^\d+$/.test(s) || /T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$/i.test(s);
+    if(!zoned) return s.slice(0,16).replace('T',' '); const t=new Date(/^\d+$/.test(s) ? +s : s); return isNaN(t) ? s.slice(0,16).replace('T',' ') : new Date(t.getTime()+9*36e5).toISOString().slice(0,16).replace('T',' '); },
+  atYmd: v => SY.atStamp(v).slice(0,10),
   // 브라우저 저장소 (막혀 있으면 기본값 · 조용히 넘어감)
   readJSON: (k, d) => { try{ const v=JSON.parse(localStorage.getItem(k)); return v==null ? d : v; }catch(_){ return d; } },
   writeJSON: (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(_){} },

@@ -36,7 +36,7 @@
       mchange(h=>{ if(h.fixed) return false; h.fixed={at:new Date().toISOString(), by:me}; }, '확정'); return; }
     //  2026-12-19 같은 날 운영팀 「확정을 누르면 확정할 팀을 선택 · 기본은 내가 속한 팀 · 거기서 더 선택」: 팀 고르기 창(#fixModal) — 확정 안 된 팀마다 체크 · 내 팀은 처음부터 체크 · 이미 확정된 팀은 체크된 채 흐림
     const mine=myFixTeams();
-    $('#fixList').innerHTML = allTeams().map(t=>{ const f=fixT(t); return `<label class="wk-ck${f ? ' off' : ''}"${f ? ` title="${esc(`이미 확정 · ${SY.dateDisp(String(f.at||'').slice(0,10))} · ${f.by||''}`)}"` : ''}><input type="checkbox" data-fixt="${esc(t)}"${f || mine.includes(t) ? ' checked' : ''}${f ? ' disabled' : ''}><span>${esc(teamLab(t))}${f ? ' (확정)' : ''}</span></label>`; }).join('');
+    $('#fixList').innerHTML = allTeams().map(t=>{ const f=fixT(t); return `<label class="wk-ck${f ? ' off' : ''}"${f ? ` title="${esc(`이미 확정 · ${SY.dateDisp(SY.atYmd(f.at))} · ${f.by||''}`)}"` : ''}><input type="checkbox" data-fixt="${esc(t)}"${f || mine.includes(t) ? ' checked' : ''}${f ? ' disabled' : ''}><span>${esc(teamLab(t))}${f ? ' (확정)' : ''}</span></label>`; }).join('');
     showErr('#fixErr', ''); openM('#fixModal'); };
   $('#fixOk').onclick = () => { const T=[...document.querySelectorAll('#fixList [data-fixt]:checked:not(:disabled)')].map(x=>x.dataset.fixt); if(!T.length){ showErr('#fixErr', '확정할 팀을 골라 주세요.'); return; }
     closeM('#fixModal'); const nm=T.map(teamLab).join(' · ');
