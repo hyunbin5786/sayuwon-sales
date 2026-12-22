@@ -11,7 +11,7 @@
   const ORG_TEL = '054-383-1278';   // 사유원 대표전화 (visit.html 안내와 같은 번호)
   const MSG = { bad_link:`링크가 올바르지 않습니다. 받으신 링크를 다시 열거나 사유원 대표전화(${ORG_TEL})로 연락해 주세요.`, busy:'요청이 많아 잠시 받을 수 없습니다. 잠시 후 다시 눌러 주세요.',
     bad_date:'답사 희망일을 확인해 주세요. (오늘 이후)', after_visit:'사전 답사는 방문일 이전에만 가능합니다. 답사 희망일을 확인해 주세요.', bad_time:'입장 시각은 오전 9시부터 오후 3시 사이로 골라 주세요.',
-    need_people:'답사 인원을 넣어 주세요. (1 ~ 99명)', need_name:'신청자 성함을 넣어 주세요.', bad_phone:'연락처를 확인해 주세요.', need_agree:'개인정보 수집 · 이용에 동의해 주세요.',
+    need_people:'답사 인원을 넣어 주세요. (1 ~ 99명 · 정수만)', need_name:'신청자 성함을 넣어 주세요.', bad_phone:'연락처를 확인해 주세요.', need_agree:'개인정보 수집 · 이용에 동의해 주세요.',
     net:'보내지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.' };
   let VISIT = '', sentBefore = false, LAST_T = '';   // VISIT = 예약 방문일 (답사는 그 전날까지) · LAST_T = 앞서 낸 입장 시각 (범위 밖이어도 그대로 받음)
   const T_MIN = '09:00', T_MAX = '15:00', tsel = t => SY.timeSel(t, {none:'미정', label:'입장 시각', min:T_MIN, max:T_MAX});   // 입장 시각 09:00 ~ 15:00 (2026-12-21 운영팀 · 서버 gdocVisit 와 같게)
@@ -54,13 +54,15 @@
     }).catch(()=>{});
   }
 
+  //  인원 칸은 정수만 — 소수점 · 마이너스 · 지수(e) 글자는 처음부터 안 들어감 (2026-12-22)
+  document.addEventListener('keydown', e=>{ const x=e.target; if(x && x.id==='vPeople' && !e.ctrlKey && !e.metaKey && ['.', ',', '-', '+', 'e', 'E'].includes(e.key)) e.preventDefault(); }, true);
   // ---------- 보내기 ----------
-  function collect(){ return { date:$('vDate').value, time:SY.timeRead($('vTin').querySelector('.sy-timesel')), people:String(parseInt($('vPeople').value,10)||''),
+  function collect(){ return { date:$('vDate').value, time:SY.timeRead($('vTin').querySelector('.sy-timesel')), people:($('vPeople').validity && $('vPeople').validity.badInput) ? '?' : $('vPeople').value.trim(),
     name:$('vName').value.trim(), phone:SY.telBlank($('vPhone').value) ? '' : $('vPhone').value.trim(), memo:$('vMemo').value.trim(), agree:$('vAgree').checked, hp:$('vHp').value }; }
   function check(it){ const bad=[], add=(id, code)=>bad.push([$(id).closest('.ap-f') || $(id).closest('.ap-agree'), code]);
     if(!it.date || it.date<SY.ymd(new Date())) add('vDate','bad_date'); else if(VISIT && it.date>=VISIT) add('vDate','after_visit');
     if(it.time && it.time!==LAST_T && (it.time<T_MIN || it.time>T_MAX)) add('vTin','bad_time');
-    if(!(+it.people>=1 && +it.people<=99)) add('vPeople','need_people');
+    if(!/^\d{1,2}$/.test(it.people) || !(+it.people>=1 && +it.people<=99)) add('vPeople','need_people');   // 정수만 (예전엔 「1.5」 → 1 로 바뀜 · 2026-12-22)
     if(!it.name) add('vName','need_name');
     if(it.phone.replace(/\D/g,'').length<9) add('vPhone','bad_phone');
     if(!it.agree) add('vAgree','need_agree');
