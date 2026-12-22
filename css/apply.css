@@ -284,7 +284,6 @@ div.ap-it.on + .ap-it{border-top-color:transparent}
   .ap-tm .sy-timesel{flex:1;width:auto;min-width:0}
   .ap-tml .sy-timesel{width:100%}
 }
-.ap-notice.ap-sent{background:var(--pine-soft);margin:0 0 12px}   /* 예약 전용 링크로 이미 낸 신청서가 있을 때 (2026-12-19 · 문서 허브) */
 
 /* 휴대폰(터치) 날짜 칸: 숨은 달력 칸을 글자 칸 위에 투명하게 덮어, 누르면 그 기기의 달력이 바로 뜸 (2026-12-19 운영팀 「방문일을 누르면 달력이 안 떠」)
    — 아이폰 · 카카오톡 안 브라우저처럼 showPicker 가 안 되는 곳도 · PC 는 그대로(누르면 달력 · 한 번 더 누르면 직접 입력) · 고객 견적 요청(document/css/document.css .reqpage)과 같은 방법 */
