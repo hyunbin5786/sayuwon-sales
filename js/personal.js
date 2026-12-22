@@ -166,8 +166,8 @@ document.addEventListener('sy-who', e=>{ const id=e.detail.ds.twho; if(id==null)
 // 과업 알림 시각 (2026-12-01 · SY.timeBtn): t.time = '14:30' · 빼면 지움 — 담당 모두에게 그 시각 몇 분 전에 과업 알림 (js/group/15-lock-popups.js checkTimed)
 document.addEventListener('sy-time', e=>{ const id=e.detail.ds.ptime; if(id==null) return; const t=taskOf(id); if(!t) return;
   if(e.detail.time) t.time=e.detail.time; else delete t.time; taskChanged(); });
-// 과업 제목에 마우스를 올리면 과업 내용(잘린 제목 전체 · 세부 과제 · 메모)을 공통 말풍선으로 (2026-12-22 · 단체 화면 js/group/09-tasks.js gTaskTip 과 같게)
-const pTaskTip = t => [t.title, (t.xsubs||[]).map(x=>'· '+x.title).join('\n'), t.memo].map(x=>String(x||'').trim()).filter(Boolean).join('\n\n');
+// 과업 제목에 마우스를 올리면 과업 이름 전체(잘린 제목)를 공통 말풍선으로 (2026-12-22 · 같은 날 이름만으로 줄임 · 단체 화면 js/group/09-tasks.js gTaskTip 과 같게)
+const pTaskTip = t => String(t.title||'').trim();   // 2026-12-22 운영팀 「말풍선에는 과업 이름만」 — 세부 과제 · 메모는 넣지 않음
 function paintTasks(){
   const box=$('#taskList'), ae=document.activeElement;
   if(box.contains(ae) && (ae.tagName==='TEXTAREA' || (ae.tagName==='INPUT' && ae.type!=='checkbox' && !ae.readOnly && !ae.classList.contains('dpick')))) return;   // 메모 · 세부 과제를 쓰는 중이면 다시 그리지 않음

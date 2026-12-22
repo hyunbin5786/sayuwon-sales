@@ -3438,8 +3438,8 @@ document.addEventListener('sy-who', e=>{ const id=e.detail.ds.twho; if(id==null 
 // 과업 알림 시각 (2026-12-01 · SY.timeBtn): t.time = '14:30' · 빼면 지움 — 그 시각 몇 분 전에 담당 모두에게 과업 알림 (js/group/15-lock-popups.js checkTimed)
 document.addEventListener('sy-time', e=>{ const id=e.detail.ds.ttime; if(id==null || !document.getElementById('taskList')) return; const t=tasks.find(x=>x.id===id); if(!t) return;
   if(e.detail.time) t.time=e.detail.time; else delete t.time; renderTasks(); renderSide(); autoSave(); });
-// 과업 제목에 마우스를 올리면 과업 내용(잘린 제목 전체 · 설명 · 메모)을 공통 말풍선으로 (2026-12-22 운영팀 · 예전 「눌러서 제목 고치기」 · 누르면 고치는 것은 그대로)
-const gTaskTip = t => [t.title, typeof tcfgDesc==='function' ? tcfgDesc(t) : '', t.memo].map(x=>String(x||'').trim()).filter(Boolean).join('\n\n');
+// 과업 제목에 마우스를 올리면 과업 이름 전체(잘린 제목 · 같은 날 운영팀 「이름만」 으로 줄임)를 공통 말풍선으로 (2026-12-22 운영팀 · 예전 「눌러서 제목 고치기」 · 누르면 고치는 것은 그대로)
+const gTaskTip = t => String(t.title||'').trim();   // 2026-12-22 운영팀 「말풍선에는 과업 이름만 · 너무 길면 별로」 — 설명 · 메모는 넣지 않음
 function renderTasks(){
   syncAutoTasks();
   const consultOnly = quietStage(effStage(rec));   // 예약상담: 자동 과업은 없고(사전답사 전산 예약만) 직접 추가한 과업은 그대로
