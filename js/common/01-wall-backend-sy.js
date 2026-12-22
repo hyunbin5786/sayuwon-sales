@@ -125,9 +125,14 @@ const SY = Object.freeze({
   //   → 그 로그인 동안 name = 그 사람(담당 · 발급자 · 수정 기록 · 과업 보낸 사람 모두) · acct = 관리자 계정 이름(로그인 · 관리자 권한은 이것으로 · SY.acct()) · 다시 로그인하면(시각이 바뀜) 확인 창이 다시 묻고 새로 기억
   //   예전에 확인만 하고 기억이 없는 브라우저는 관리자 계정 이름 그대로(다시 로그인하면 바뀜)
   user: () => { const g=syIdleRef && syIdleRef.ghost(); if(g) return g; const u=SY.acctUser(); if(!u) return null;
+    if(!SY.admAcct(u.name)) return u;   // 본인 확인은 공용 관리자 계정(admin)에서만 — 개인 관리자(자기 이름으로 들어온 관리자)는 늘 그 사람 그대로 (2026-12-22)
     try{ const a=JSON.parse(localStorage.getItem('sy_adm_as')||'null'); if(a && a.name && a.k===u.name+'|'+(u.at||'') && a.name!==u.name) return {...u, name:a.name, acct:u.name}; }catch(_){} return u; },
   acctUser: () => { try{ const u=JSON.parse(localStorage.getItem('sy_user')||'null'); return u && u.name && u.emp ? u : null; }catch(_){ return null; } },   // 로그인한 계정 그대로(관리자 계정이면 그 이름)
   acct: () => (SY.acctUser()||{}).name||'',
+  //  공용 관리자 계정(admin)의 이름인가 (2026-12-22 운영팀 「관리자 접속이 2가지 종류 · admin 계정은 지금과 동일 · 개인 관리자는 개인 계정과 모든 것이 동일한데 권한이 막히는 게 없다」)
+  //   이름이 admin(뒤에 숫자 붙어도)인 멤버 = 여럿이 같이 쓰는 계정 → 관리자 접속 확인 · 나의 할일 없음 · 담당 후보에서 뺌 · 출근 안 셈 — 실제로 그런 계정인가는 직책 「관리자」 까지 봄(SY_TEAM.isAcct)
+  //   그 밖의 관리자(직책 「관리자」 인 사람) = 개인 관리자: 개인 계정과 똑같고 권한(SY_TEAM.admin)만 풀림 · 서버 who.as 도 같은 기준(cloudflare/worker.js)
+  admAcct: n => /^admin\d*$/i.test(String(n||'').trim()),
   // 날짜 칸 글자: "2026-12-05" → "2026-12-05 (토)"
   dateDisp: v => { if(!v) return ''; const t=new Date(v+'T00:00'); return isNaN(t) ? v : `${v} (${'일월화수목금토'[t.getDay()]})`; },
   // 직접 친 날짜 → "YYYY-MM-DD" (2026-12-05 · 2026.12.5 · 12/5 · 1205 · 12월 5일). 연도가 없으면 올해, 이미 지났으면 내년. 빈 칸 = '', 알 수 없음 = null
@@ -170,7 +175,7 @@ const SY = Object.freeze({
     return out; },
   //  보일 이름 (2026-12-16): 관리자 계정 이름이면 그때 그 계정을 쓴 사람(SY_ADMLOG.real) · 그 밖의 이름은 그대로 — 저장된 자료는 고치지 않음
   //   r = 그 기록(처음 · 마지막 시각을 기록 전체에서 찾음) 또는 시각 글(그 한 일의 시각) · 가릴 수 없으면 받은 이름 그대로
-  realName: (n, r) => { n=String(n||'').trim(); if(!n || typeof SY_TEAM==='undefined' || typeof SY_ADMLOG==='undefined' || !SY_TEAM.isAdmin(null, n)) return n;
+  realName: (n, r) => { n=String(n||'').trim(); if(!n || typeof SY_TEAM==='undefined' || typeof SY_ADMLOG==='undefined' || !SY_TEAM.isAcct(null, n)) return n;
     let from='', to=''; if(typeof r==='string'){ from=to=r; }
     else if(r){ let h={}; try{ h=JSON.parse(r.history||'{}')||{}; }catch(_){} const T=[r.callStart, r.saved, r.updated];
       (Array.isArray(h.tasks)?h.tasks:[]).forEach(t=>{ if(t){ T.push(t.at, t.doneAt); } }); (Array.isArray(h.h)?h.h:[]).forEach(e=>{ if(e) T.push(e.t||e.at); });

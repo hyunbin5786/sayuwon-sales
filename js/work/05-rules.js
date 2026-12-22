@@ -71,35 +71,39 @@
   //  「팀별 초기화」 (2026-12-19 머리 줄에서 없앴다가 2026-12-21 운영팀 「설정 창에 다시 넣어」 로 설정 창 항목으로 되살림 · 동작 · 권한 · 확인 글은 예전 그대로) — 바뀐 근무 기본은 askOk 의 「근무 기본이 바뀐 사람」 창도 그대로
   //  초기화 (2026-12-12 운영팀 「초기화 버튼 · 어떤 팀까지 초기화할지 선택 · 선택한 영역에 대해서만」): 고른 팀의 근무자만 이 달 칸을 근무유형(기본 구분 · 근무 요일)대로 다시 채움
   //   다른 팀 사람의 칸 · 날 이름 · 구분은 그대로 · 그 사람의 근무 기간(d1 · d2)은 지킴 · 손으로 옮긴 칸 · 그날만 넣은 시각 · 이름표 메모는 근무유형대로 돌아감 · 여러 팀에 든 사람은 그 팀 가운데 하나라도 고르면 들어감
-  //   단추 = 근태 관리자 · 관리자 계정 · 팀장만(rsOk) · 확정 뒤에는 변경 사유를 물음(edit) · 수정 기록에 「초기화 · 팀 이름」
-  //  누가 어느 팀을 (2026-12-17 운영팀 「팀별 초기화는 근태 관리자만 자신이 속한 팀에 대해서 · 여기에 기록된 팀은 멤버 관리에 있는 것을 근거로」):
-  //   관리자(멤버관리 직책) = 모든 팀 + 팀 없음 · 근태 관리자 = 멤버관리에서 자기가 든 팀만(팀별 근태 관리자 attAdminsBy 에 이름이 있는 팀도) · 그 밖(팀장 · 일반 직원) = 단추가 없음
-  //   팀 목록 · 사람 수는 늘 멤버관리의 팀(teamdb · 열 때 새로 받음) — 근무표에 적힌 옛 팀 이름은 쓰지 않음 · 화면에서 가리는 방식(다른 설정 · 근태 관리자 칸과 같음)
+  //   확정 뒤에는 변경 사유를 물음(edit) · 수정 기록에 「초기화 · 팀 이름」
+  //  확정 현황 + 확정 취소 + 초기화를 설정 창 한 항목으로 (2026-12-22 운영팀 「확정 현황에서 바로 확정 취소 버튼 · 거기에 초기화 버튼도 · 하나로 합치자 · 자신의 팀만 선택 · 관리자는 모든 것」 — 따로 있던 「팀별 초기화」 항목을 없앰)
+  //   현황은 누구나 봄 · 단추는 팀 줄마다(같은 날 「각 행별로 · 내가 소속한 팀에게만 그 버튼이 보이고 다른 팀의 것은 안 보이게」) — rsTeams 의 팀 줄에만 「확정 취소」(확정된 팀) · 「초기화」(근무자가 있는 팀)
+  //  누가 어느 팀을 (2026-12-17 운영팀 「팀별 초기화는 근태 관리자만 자신이 속한 팀에 대해서 · 여기에 기록된 팀은 멤버 관리에 있는 것을 근거로」 · 2026-12-22 「자신의 팀만」 으로 남의 팀은 뺌):
+  //   관리자(멤버관리 직책) = 모든 팀 + 팀 없음 · 근태 관리자(모두의 attAdmins 나 그 팀의 attAdminsBy) = 멤버관리에서 자기가 든 팀만 · 그 밖 = 보기만
   const rsTeams = () => { if(!me) return []; if(SY_TEAM.admin()) return [...TEAMS().map(t=>t.id), rsNone];
-    const S=new Set(attAdm().includes(me) ? opsTeamsOf(teamH, me) : []); TEAMS().forEach(t=>{ if(admOf(t.id).includes(me)) S.add(t.id); });
-    return TEAMS().map(t=>t.id).filter(id=>S.has(id)); };
-  const rsOk = () => rsTeams().length>0;
-  const rsNone='-';   // 팀이 없는 근무자 묶음
-  function rsDraw(){ if(!W || !rsOk()) return;   /* 설정 창 「팀별 초기화」 항목 안에 팀 체크 목록을 그림 — 설정 창을 열 때(cfgOpen 이 근무 기본을 새로 받은 뒤) · 초기화한 뒤 (2026-12-21 운영팀 「팀 옆에 체크를 하고 초기화를 누르도록 · 누르면 팝업」) */ rpos=mpos(); const {staff}=wmRules(rpos);
-    const cnt=id=>staff.filter(n=>id===rsNone ? !opsTeamsOf(teamH, n).length : opsTeamsOf(teamH, n).includes(id)).length, can=new Set(rsTeams());
-    if(!can.size) return;
-    const T=TEAMS().map(t=>({id:t.id, name:t.name})).concat([{id:rsNone, name:'팀 없음'}]).filter(t=>can.has(t.id) && cnt(t.id));
-    const row=(attr, name, n, on)=>`<label class="wk-rst"><input type="checkbox" ${attr}${on ? ' checked' : ''}><span>${esc(name)}</span>${n!=null ? `<small>${n}명</small>` : ''}</label>`;
-    $('#resetTeams').innerHTML = T.length ? (T.length>1 ? row('data-rsall', '전체', null, 0) : '') + T.map(t=>row(`data-rst="${esc(t.id)}"`, t.name, cnt(t.id), 0)).join('') : '<p class="empty">근무유형이 정해진 근무자가 없습니다.</p>';
-    $('#resetOk').disabled=!T.length; rsSync(); showErr('#resetErr', ''); }   // 처음에는 아무 팀도 체크하지 않음(자료를 덜 건드리게)
-  const rsSync = () => { const A=$('#resetTeams [data-rsall]'), L=[...document.querySelectorAll('#resetTeams [data-rst]')]; if(A) A.checked = L.length>0 && L.every(c=>c.checked); };
-  $('#resetTeams').addEventListener('change', e=>{ const t=e.target; if(t.dataset.rsall!=null) document.querySelectorAll('#resetTeams [data-rst]').forEach(c=>{ c.checked=t.checked; }); else rsSync(); showErr('#resetErr', ''); });
-  $('#resetOk').onclick = async () => { if(!W || !rsOk()) return; const can=new Set(rsTeams()), ids=[...document.querySelectorAll('#resetTeams [data-rst]:checked')].map(c=>c.dataset.rst).filter(id=>can.has(id));
-    if(!ids.length){ showErr('#resetErr', '초기화할 팀을 골라 주세요'); return; }
-    rpos=mpos(); const {rules, staff}=wmRules(rpos), hit=n=>{ const L=opsTeamsOf(teamH, n); return L.length ? L.some(t=>ids.includes(t)) : ids.includes(rsNone); }, L=staff.filter(hit);
-    if(!L.length){ showErr('#resetErr', '고른 팀에 근무자가 없습니다'); return; }
-    const names=ids.map(id=>id===rsNone ? '팀 없음' : teamLab(id)).join(', ');
+    const mine=opsTeamsOf(teamH, me); return TEAMS().map(t=>t.id).filter(id=>mine.includes(id) && (attAdm().includes(me) || admOf(id).includes(me))); };
+  const rsNone='-';   // 팀이 없는 근무자 묶음 (팀이 하나도 없으면 「전체」)
+  function fixDraw(){ if(!W) return; rpos=mpos(); const {staff}=wmRules(rpos), AT=allTeams(), can=new Set(rsTeams());
+    const cnt=id=>staff.filter(n=>id===rsNone ? !opsTeamsOf(teamH, n).length : opsTeamsOf(teamH, n).includes(id)).length;
+    const at=f=>`${esc(SY.dateDisp(String(f.at||'').slice(0,10)))}${f.by ? ` · ${esc(f.by)}` : ''}`;
+    const R=AT.map(id=>({id, name:teamLab(id), f:fixT(id), st:1})); if(!AT.length) R.push({id:rsNone, name:'전체', f:W.fixed, st:1}); else if(can.has(rsNone) && cnt(rsNone)) R.push({id:rsNone, name:'팀 없음', f:null, st:0});
+    const bt=r=>!can.has(r.id) ? '' : `${r.f ? `<button type="button" class="btn sm" data-unfix="${esc(r.id)}">확정 취소</button>` : ''}${cnt(r.id) ? `<button type="button" class="btn sm" data-reset="${esc(r.id)}">초기화</button>` : ''}`;
+    $('#fixStat').innerHTML = `<li class="wk-fixh"><span>${esc(ymLab(ym))}</span><span>${AT.length ? `${R.filter(r=>r.f).length} / ${AT.length}팀 확정` : ''}</span></li>`
+      + R.map(r=>`<li><span>${esc(r.name)} <small>${cnt(r.id)}명</small></span>${r.st ? `<span class="wk-tag${r.f ? ' ok' : ''}">${r.f ? '확정' : '작성 중'}</span>` : '<span></span>'}<small class="wk-fixd">${r.f ? at(r.f) : ''}</small><span class="wk-fixb">${bt(r)}</span></li>`).join('');
+    showErr('#resetErr', ''); }
+  const fsNames = ids => ids.map(id=>id!==rsNone ? teamLab(id) : allTeams().length ? '팀 없음' : '전체').join(', ');
+  $('#fixStat').addEventListener('click', e=>{ const b=e.target.closest('[data-unfix],[data-reset]'); if(!b || !W) return; const id=b.dataset.unfix||b.dataset.reset; if(!rsTeams().includes(id)) return; if(b.dataset.unfix) unfix([id]); else resetT([id]); });
+  //  확정 취소 = 고른 팀의 확정 표시만 지움(근무 칸은 그대로) · 예전 표 전체 확정(fixed)이면 나머지 팀은 확정인 채로 fixedT 로 옮김 · 수정 기록에 「확정 취소 · 팀 이름」
+  async function unfix(ids){ const one=!allTeams().length, T=ids.filter(id=>one ? !!W.fixed : id!==rsNone && !!fixT(id)); if(!T.length){ fixDraw(); return; }
+    const names=fsNames(T); if(!(await ask(`${ymLab(ym)} 근무표에서 ${names} 확정을 취소할까요?`, '확정 취소', '닫기'))) return;
+    await mchange(h=>{ if(one){ if(!h.fixed) return false; h.fixed=null; return; }
+      const F={...(h.fixedT||{})}; if(h.fixed){ allTeams().forEach(t=>{ if(!F[t]) F[t]=h.fixed; }); h.fixed=null; }
+      const L=T.filter(t=>F[t]); if(!L.length) return false; L.forEach(t=>{ delete F[t]; }); h.fixedT=F; }, `확정 취소 · ${names}`); fixDraw(); }
+  async function resetT(ids){ rpos=mpos(); const {rules, staff}=wmRules(rpos), hit=n=>{ const L=opsTeamsOf(teamH, n); return L.length ? L.some(t=>ids.includes(t)) : ids.includes(rsNone); }, L=staff.filter(hit);
+    if(!L.length){ showErr('#resetErr', '이 팀에 근무자가 없습니다'); return; }
+    const names=fsNames(ids);
     if(!(await ask(`${ymLab(ym)} 근무표에서 ${names} ${L.length}명의 칸을 근무유형대로 다시 채울까요?\n손으로 고친 칸도 근무유형대로 바뀝니다.`, '초기화'))) return;
     await edit(h=>{ const S=new Set(L); h.rules=h.rules||{}; h.staff=h.staff||[]; h.cells=h.cells||{};
       L.forEach(n=>{ const o=h.rules[n]||{}; h.rules[n]={...rules[n], ...(o.d1 ? {d1:o.d1} : {}), ...(o.d2 ? {d2:o.d2} : {})}; if(!h.staff.includes(n)) h.staff.push(n); });
       h.ruleOut=(h.ruleOut||[]).filter(n=>!S.has(n));
       Object.keys(h.cells).forEach(d=>{ const C=h.cells[d]||{}; Object.keys(C).forEach(p=>{ C[p]=(C[p]||[]).filter(x=>!(x && S.has(x.s))); if(!C[p].length) delete C[p]; }); if(!Object.keys(C).length) delete h.cells[d]; });
-      const F=fillCells(h.rules, L); Object.keys(F).forEach(d=>{ const C=h.cells[d]=h.cells[d]||{}; Object.keys(F[d]).forEach(p=>{ C[p]=[...(C[p]||[]), ...F[d][p]]; }); }); }, `초기화 · ${names} (근무유형대로 다시 채움)`); rsDraw(); };
+      const F=fillCells(h.rules, L); Object.keys(F).forEach(d=>{ const C=h.cells[d]=h.cells[d]||{}; Object.keys(F[d]).forEach(p=>{ C[p]=[...(C[p]||[]), ...F[d][p]]; }); }); }, `초기화 · ${names} (근무유형대로 다시 채움)`); fixDraw(); }
   const askOk = () => wmOk() || (!!me && SY_TEAM.isLead(teamH, me));   // 바뀐 근무 기본 반영을 묻는 사람(wmDiff) — 예전 그대로: 근태 관리자 · 관리자 계정 · 팀장(팀장은 자기 팀 사람만)
   async function ruleOpen(t){ if(!W) await memP;
     if(!W){ rteam = t!=null ? t : (team||''); const F=freeTeams(); if(!rteam && F.length){ const mineL=opsTeamsOf(teamH, me); rteam = (F.find(x=>mineL.includes(x.id))||F[0]).id; } }   // 팀이 있으면 팀 없음 근무표는 새로 만들지 않음

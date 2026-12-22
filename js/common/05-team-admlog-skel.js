@@ -28,6 +28,8 @@ const SY_TEAM = (function(){
   //   화면에서 가리는 방식이다(서버는 로그인만 확인) · 내 팀과 같이 이 브라우저에 기억(sy_my_teams 의 adm)해 화면을 열자마자 맞음
   //   팀 자료를 아직 못 받았으면 이 브라우저가 지난번에 받은 관리자 이름(sy_admins)으로 — 과업 담당에서 관리자 계정을 뺄 때(SY.noAdm · SY.whoList) 화면을 열자마자 맞게 (2026-12-16)
   const isAdmin = (h, name) => { h=h||TH; if(!h){ const A=SY.readJSON('sy_admins', null); return !!(name && A && typeof A==='object' && A[name]); } return !!(name && h.admins && typeof h.admins==='object' && h.admins[name]); };
+  //  공용 관리자 계정(admin)인가 = 직책 「관리자」 + 이름이 admin (SY.admAcct · 2026-12-22) — 개인 관리자(그 밖의 관리자)는 아님: 접속 확인 · 나의 할일 없음 · 담당 후보에서 빼기 · 출근 안 셈은 이것만 봄 · 권한은 admin() · isAdmin 그대로
+  const isAcct = (h, name) => !!name && SY.admAcct(name) && isAdmin(h, String(name).trim());
   const setAdmin = (h, name, on) => { h.admins=(h.admins && typeof h.admins==='object' && !Array.isArray(h.admins)) ? h.admins : {};
     if(on) h.admins[name]=1; else delete h.admins[name]; if(!Object.keys(h.admins).length) delete h.admins; return h; };
   const admin = () => known() && !!C.adm;
@@ -79,11 +81,11 @@ const SY_TEAM = (function(){
   //  관리자 계정(admin)에서는 「나의 할일」 이 없다 (2026-12-16 운영팀 「admin 으로 로그인한 사람은 자신이 말한 내용을 간략하게 처리하고 다시 자신의 본 계정으로 돌아가야 하니까」)
   //   noMy() = 로그인한 계정이 관리자 계정인가(본인을 확인한 사람이 있어도 · 팀 자료를 아직 못 받았으면 이 브라우저가 기억한 관리자 이름 sy_admins 로)
   //   → <html class="sy-nomy"> : 머리줄 · ☰ 메뉴의 나의 할일 단추 · 과업 수 · 나의 할일 창 · 첫 화면 「오늘까지」 칸을 숨김(css/menu.css · css/portal.css) · 나의 할일 창 열기 · 과업 알림 창은 js 가 막음(js/menu.js · SY_ALERT.show · js/group/14-task-sim.js · 15-lock-popups.js)
-  const noMy = () => { const a=SY.acct(); return !!a && (admin() || isAdmin(null, a)); };
+  const noMy = () => { const a=SY.acct(); return !!a && isAcct(null, a); };   // 공용 관리자 계정만 (개인 관리자는 나의 할일이 있음 · 2026-12-22)
   const nomyPaint = () => { try{ document.documentElement.classList.toggle('sy-nomy', noMy()); }catch(_){} };
   nomyPaint(); document.addEventListener('sy-teams', nomyPaint); document.addEventListener('sy-teamdata', nomyPaint);
   window.addEventListener('storage', e=>{ if(!e.key || e.key===KEY || e.key==='sy_user' || e.key==='sy_admins') nomyPaint(); });
-  return Object.freeze({ID, EXEMPT, list, of, set, isLead, setLead, isAdmin, setAdmin, admin, lead, noMy, pageKey, need, ok, known, check, pool, mine, take:fromItems});   // take([teamdb 줄]) = 이 창에서 방금 저장한 팀 자료로 내 팀을 바로 맞춤
+  return Object.freeze({ID, EXEMPT, list, of, set, isLead, setLead, isAdmin, isAcct, setAdmin, admin, lead, noMy, pageKey, need, ok, known, check, pool, mine, take:fromItems});   // take([teamdb 줄]) = 이 창에서 방금 저장한 팀 자료로 내 팀을 바로 맞춤
 })();
 
 // ===== 남의 과업 조정 (2026-12-19 운영팀 「관리자가 각 개인으로 로그인하지 않아도 그 사람의 과업을 모두 조정 · 지정된 사람을 바꿀 수도」) =====
@@ -163,13 +165,13 @@ const SY_ADMLOG = (function(){
       let j=null; try{ j=await SY.callRaw({action:'login', name, id:phone, emp:phone}); }catch(_){ j=null; }
       if(!j || (!j.ok && j.error!=='too_many')){ err.textContent='확인하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'; ok.disabled=false; return; }
       if(!j.ok){ err.textContent='틀린 입력이 여러 번 이어져 잠시 막혔습니다. 15분쯤 뒤에 다시 해 주세요.'; ok.disabled=false; return; }
-      if(!j.member || j.empty || SY_TEAM.isAdmin(null, name)){ err.textContent='멤버관리에 등록된 본인의 이름 · 연락처와 맞지 않습니다.'; ok.disabled=false; g('syAdmPhone').focus(); return; }
+      if(!j.member || j.empty || SY_TEAM.isAcct(null, name)){ err.textContent='멤버관리에 등록된 본인의 이름 · 연락처와 맞지 않습니다.'; ok.disabled=false; g('syAdmPhone').focus(); return; }
       try{ await add({name, phone, why}); SY.writeJSON(KEY, stamp()); SY.writeJSON('sy_adm_as', {k:stamp(), name}); close(); location.reload(); }   // 이 로그인 동안 「누가」 = 확인한 그 사람 (SY.user · 2026-12-15) — 이미 그린 화면(이름 · 새 예약의 담당 등)도 그 사람으로 다시 그림
       catch(ex){ err.textContent = ex && ex.code==='bad_key' ? '로그인이 맞지 않습니다. 로그아웃한 뒤 다시 로그인해 주세요.' : '저장하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'; ok.disabled=false; } };
     setTimeout(()=>{ try{ g('syAdmName').focus(); }catch(_){} }, 0); }
   //  확인은 했지만 그 사람이 기억되지 않은 로그인(2026-12-15 전에 확인한 브라우저 등 · SY.user().acct 없음)도 다시 물음 — 그대로 두면 관리자 계정 이름이 담당 · 과업 담당 · 받은 사람으로 들어감 (2026-12-16 운영팀 「admin 은 추후과업의 담당자가 될 수 없어」)
-  const check = () => { if(window.parent!==window) return; const u=SY.user(); if(u && SY_TEAM.admin() && (!done() || !u.acct)) show(); else close(); };
-  if(SY.user()){ document.addEventListener('sy-teams', check); window.addEventListener('storage', e=>{ if(!e.key || e.key===KEY || e.key==='sy_user') check(); });   // 다른 탭에서 적었으면 이 탭의 창도 닫힘
+  const check = () => { if(window.parent!==window) return; const u=SY.user(); if(u && SY_TEAM.admin() && SY_TEAM.isAcct(null, SY.acct()) && (!done() || !u.acct)) show(); else close(); };   // 공용 관리자 계정(admin)만 — 개인 관리자는 묻지 않음 (2026-12-22)
+  if(SY.user()){ document.addEventListener('sy-teams', check); document.addEventListener('sy-teamdata', check); window.addEventListener('storage', e=>{ if(!e.key || e.key===KEY || e.key==='sy_user') check(); });   // 다른 탭에서 적었으면 이 탭의 창도 닫힘
     if(document.body) check(); else document.addEventListener('DOMContentLoaded', check); }
   // ---------- 관리자 계정이 고친 것 (2026-12-08 운영팀 「행을 누르면 이 계정으로 로그인해서 무엇을 수정했는지 자세하게」) ----------
   //  관리자로 로그인한 동안 서버에 보낸 저장 요청(읽기 · 「고치는 중」 표시 말고 전부)을 한 줄씩 — SY.call · SY.callRaw · SY.quote.post 가 성공한 뒤 note(body) 를 부름
@@ -202,7 +204,7 @@ const SY_ADMLOG = (function(){
         let cp={}; try{ cp=JSON.parse(JSON.stringify(R.ch)); }catch(_){} ROW[id]={t:tm(R), o:!!R.o, s:R.s, ch:cp}; } }
     return {lines:out, hist:Array.isArray(h) || Array.isArray(h.h)}; }
   let qBusy=false, qTm=0; const soon = () => { clearTimeout(qTm); qTm=setTimeout(flush, 1200); };
-  function note(b){ const a=b && b.action, u=SY.user(); if(!a || READ.test(a) || !u || !SY_TEAM.admin()) return;
+  function note(b){ const a=b && b.action, u=SY.user(); if(!a || READ.test(a) || !u || !SY_TEAM.admin() || !SY_TEAM.isAcct(null, SY.acct())) return;   // 공용 관리자 계정이 고친 것만 (개인 관리자는 수정 기록에 자기 이름 · 2026-12-22)
     const it=(b.item && typeof b.item==='object') ? b.item : {}; if(EID.test(String(it.id||''))) return;
     let what=''; if(it.history){ const f=fresh(it, u.name); if(f) what = f.lines.length ? f.lines.join(SEP) : (f.hist && a==='put' && typeof chText==='function' ? '바뀐 내용 없음' : ''); }
     const page=(((document.querySelector('.sys-crumb')||{}).textContent||'').trim() || (/(^|\/)(index\.html)?$/.test(location.pathname) ? '첫 화면' : document.title||'')).slice(0,40);

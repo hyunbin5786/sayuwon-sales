@@ -254,7 +254,7 @@ function opsAttWork(items, name, d){ const R=opsWorkRows(items, String(d).slice(
 function opsAttTasks(items, name, d){ return [];   // 2026-12-09 운영팀 「퇴근찍기 없애기」: 나의 할일 「퇴근 찍기」 과업을 없앰 — 부르는 곳(나의 할일 · 첫 화면 · 과업 알림)은 그대로 두고 여기서 빈 목록
   if(!name || (typeof SY_DEV!=='undefined' && SY_DEV.off('work.html'))) return [];
   if((opsAttHist(items, 'workcfg')||{}).attOutTask===false) return [];   // 근무일정표 「알림」 의 퇴근 찍기 켜기 (2026-12-03)
-  if(SY_TEAM.isAdmin(opsAttHist(items, SY_TEAM.ID)||{}, name) && !opsAttRec(items, name, d).in) return [];   // 관리자 계정은 출근 · 퇴근 찍기 과업 없음 — 직접 출근을 찍은 날만 (2026-12-08)
+  if(SY_TEAM.isAcct(opsAttHist(items, SY_TEAM.ID)||{}, name) && !opsAttRec(items, name, d).in) return [];   // 관리자 계정은 출근 · 퇴근 찍기 과업 없음 — 직접 출근을 찍은 날만 (2026-12-08)
   if(!opsAttWork(items, name, d) && !opsAttRec(items, name, d).in) return [];
   { const lv=opsLeaveOn(opsLeaves(items), name, d); if(lv && !OPS_LV_HALF.includes(lv.kind) && !opsAttRec(items, name, d).in) return []; }   // 하루 휴가(연차 등)인 날은 퇴근 찍기 없음 (2026-12-02)   // 2026-12-02 운영팀 「퇴근찍기는 왜 나의 할일에 안 떠」: 근무표에 그날 근무가 아니어도 출근이 찍혀 있으면 퇴근 찍기를 냄
   if(opsAttRec(items, name, d).none) return [];   // 「출근 안 함」 한 날 (2026-12-04 · js/att.js) = 퇴근 찍기 없음
@@ -265,7 +265,7 @@ async function opsAttPunch(name, tid, from){ const o={}; new Intl.DateTimeFormat
   const d=`${o.year}-${o.month}-${o.day}`, t=`${String(+o.hour%24).padStart(2,'0')}:${o.minute}`, me=((SY.user && SY.user())||{}).name||name;
   const j=await SY.list(), items=SY.live && SY.live.apply ? SY.live.apply(j.items||[]) : (j.items||[]), id=opsAttId(name, d), it=items.find(x=>x.id===id && !x.deleted);
   const h=opsAttHist(items, id)||{name, ym:d.slice(0,7), days:{}, log:[]}; h.days=h.days||{}; const r={...(h.days[d]||{})}, DF=opsAttDef(items, name, d);
-  if(tid==="in" && from==="로그인" && SY_TEAM.isAdmin(opsAttHist(items, SY_TEAM.ID)||{}, name)) return it;   // 관리자 계정은 로그인해도 출근을 찍지 않음 (2026-12-08 · 여럿이 같이 쓰는 계정)
+  if(tid==="in" && from==="로그인" && SY_TEAM.isAcct(opsAttHist(items, SY_TEAM.ID)||{}, name)) return it;   // 공용 관리자 계정만 (개인 관리자는 개인처럼 · 2026-12-22)   // 관리자 계정은 로그인해도 출근을 찍지 않음 (2026-12-08 · 여럿이 같이 쓰는 계정)
   if(tid==="out" && !r.out && name===me && window.syAtt && window.syAtt.band && window.syAtt.band(t)) return window.syAtt.punch("out");   // 기본 퇴근 ±1시간 밖이면 근태 창에서 사유를 고르게 (2026-12-03 · 저장은 그 창에서)
   if(tid==='in'){ if(r.in || r.none) return it;   // 「출근 안 함」 한 날은 로그인해도 출근을 찍지 않음 (2026-12-04)
     let v=opsAttInAt(DF.in, t);
