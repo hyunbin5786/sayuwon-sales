@@ -29,7 +29,7 @@
   //   이미 고른 사람이 팀 밖이면 지우지 않고 단추를 경고 글자색(.whopick.out) · 목록에 「(볼 수 있는 팀 밖)」 — 다시 고르게 · 팀 자료가 늦게 오면 그린 단추도 다시 맞춤(whoTeam)
   //  관리자 계정은 담당 후보에서 뺀다 (2026-12-11 운영팀 「담당에 admin 은 선택할 수 없게 · 관리자 계정이니 · 다른 곳도 모두」) — noAdm(이름들) = 멤버관리 직책 「관리자」를 뺀 것 · 이미 담당으로 들어 있는 것은 지우지 않음(목록에 체크된 채)
   //  pool:[이름] = 먼저 보일 후보를 화면이 정함(카페 메뉴 = F&B 팀) · 목록 아래 「다른 팀 보기」 = 모두 · 팀 밖 고른 사람은 경고 아님
-  noAdm: names => { const N=SY.names(names); return typeof SY_TEAM!=='undefined' ? N.filter(n=>!SY_TEAM.isAdmin(null, n)) : N; },
+  noAdm: names => { const N=SY.names(names); return typeof SY_TEAM!=='undefined' ? N.filter(n=>!SY_TEAM.isAcct(null, n)) : N; },
   whoBtn: o => { if(!o.what) o={...o, names:SY.noAdm(o.names)}; const sel=SY.names(o.sel), lab = sel.length ? sel[0]+(sel.length>1 ? ` 외 ${sel.length-1}` : '') : (o.def||'담당 없음');
     const tip = o.title || (sel.length ? (o.what||'담당')+': '+sel.join(', ') : (o.what||'담당')+' 고르기'), tk = o.team===1||o.team===true ? '' : String(o.team||'');
     //  only:[이름] · outLab:'이 팀 밖' = 후보를 화면이 직접 정함(근무일정표 = 보고 있는 근무표의 팀 · 2026-12-04) — 팀 밖 표시는 team 과 같음

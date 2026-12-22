@@ -123,7 +123,7 @@
   const anyUntil = () => !!(teamH && teamH.until && Object.keys(teamH.until).length);
   const goneAny = () => ((W && W.staff)||[]).some(gone) || Object.values((W && W.cells)||{}).some(C=>Object.values(C||{}).some(L=>(L||[]).some(x=>x && x.s && gone(x.s))));
   const newcomers = () => { if(!W || !memNames.length) return []; const S=new Set(W.staff||[]), out=new Set([...(cfg.out||[]), ...(W.ruleOut||[])]);
-    return memNames.filter(n=>!S.has(n) && !out.has(n) && !SY_TEAM.isAdmin(teamH, n) && !memOff(n) && !!opsWmPos(WM(), teamH, n)); };
+    return memNames.filter(n=>!S.has(n) && !out.has(n) && !SY_TEAM.isAcct(teamH, n) && !memOff(n) && !!opsWmPos(WM(), teamH, n)); };
   const staffOn = d => { const L=((W && W.staff)||[]); return fut(d) ? [...L.filter(n=>!gone(n)), ...newcomers()] : L.filter(n=>!gone(n)); };
   const cellsOf = d => { const C=(W && W.cells && W.cells[d]) || {}, g=goneAny(); if(!LVA.length && !mineOn() && !anyOff() && !g && !anyUntil()) return C;
     const o={}; for(const k in C) o[k]=(C[k]||[]).filter(x=>!(x && x.s && (fullLv(x.s, d) || !myT(x.s) || untilOut(x.s, d)))); return o; };
@@ -163,7 +163,7 @@
     }
   //  근무유형을 아직 안 넣은 사람이 이 화면에 처음 들어오면 「내 근무유형」 창 (2026-12-09 운영팀 「사람마다 처음 입력할 때 넣을 거야」) — 한 번 띄운 뒤에는 이 브라우저 탭에서 다시 안 띄움 · 관리자 계정(여럿이 같이 씀)은 안 띄움
   let wmAsked=false;
-  function wmFirst(){ if(wmAsked || !me || !window.SY_WM || SY_TEAM.isAdmin(teamH||{}, SY.acct()||me) || opsWmType(WM(), teamH, me)) return; wmAsked=true;   // 팀 기본 근무유형이 있으면 묻지 않음 (2026-12-12)
+  function wmFirst(){ if(wmAsked || !me || !window.SY_WM || SY_TEAM.isAcct(teamH||{}, SY.acct()||me) || opsWmType(WM(), teamH, me)) return; wmAsked=true;   // 팀 기본 근무유형이 있으면 묻지 않음 (2026-12-12)
     try{ if(sessionStorage.getItem('sy_wm_ask')===me) return; sessionStorage.setItem('sy_wm_ask', me); }catch(_){}
     if([...document.querySelectorAll('.pmodal')].some(m=>!m.hidden)) return; memP.then(()=>{ if(memNames.includes(me)) SY_WM.open({only:me}).catch(()=>{}); }); }
   document.addEventListener('sy-wm', ()=>{ load({mem:1}); });   // 근무 기본을 저장하면 다시 받음 → 바뀐 사람이 있으면 사람마다 반영할지 묻는 창 (wmAskSoon · 2026-12-15 — 예전 「이 달 전체를 다시 채울까요?」 를 바꿈)   // 근무유형을 저장하면 보고 있는 달 근무표도 근무유형대로 (묻고 나서)
