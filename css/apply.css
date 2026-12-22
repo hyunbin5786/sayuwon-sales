@@ -250,20 +250,25 @@ div.ap-it.on + .ap-it{border-top-color:transparent}
 }
 /* 휴대폰 · 좁은 화면: 한 줄 · 요약은 아래 고정 줄(예상 금액 + 신청 보내기) */
 @media (max-width:899px){
-  .ap-main{padding-bottom:110px}
+  .ap-main{padding-bottom:calc(var(--ap-bar,100px) + 12px)}
+  .ap-f,.ap-agree,.ap-it{scroll-margin-bottom:calc(var(--ap-bar,100px) + 12px)}   /* 빨간 칸으로 옮겨 갈 때 아래 고정 줄에 가리지 않게 */
   .ap-side{position:fixed;left:0;right:0;bottom:0;z-index:20;border-radius:0;border-width:1px 0 0;box-shadow:var(--shadow-4);padding:10px 16px;padding-bottom:max(10px,env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
   .ap-side-h,.ap-sum{display:none}
   .ap-total{border:0;padding:0;gap:0}
   .ap-trow{flex-direction:column;align-items:flex-start;gap:0}   /* 휴대폰 = 요금 글 · 총 금액 각각 한 줄 (아래 고정 줄은 단추 자리 때문에 둘을 나란히 두지 않음) */
   .ap-side .btn{width:auto;grid-row:1;grid-column:2}
   .ap-err{grid-column:1/-1}
+  .ap-side.has-d .ap-sum{display:flex;grid-row:1;grid-column:1/-1;gap:2px;font-size:var(--fs-12)}   /* 할인 줄만 예상 금액 위에 (2026-12-22) */
+  .ap-side.has-d .ap-sum li:not(.ap-dline){display:none}
+  .ap-side.has-d .ap-total,.ap-side.has-d .btn{grid-row:2}
+  .ap-side.has-d .ap-err{grid-row:3}
   .ap-wrap{display:block}
   .ap-col2{display:contents}
   .ap-dcard{display:none}
   .ap-wrap > #apForm{margin-bottom:0}
 }
 @media (max-width:700px){
-  .ap-main{padding:14px 12px 110px}
+  .ap-main{padding:14px 12px calc(var(--ap-bar,100px) + 12px)}
   .ap-grid{grid-template-columns:1fr}
   .ap-it-more{margin-left:0}
   .ap-menu{width:100%;min-width:0}
