@@ -94,6 +94,7 @@ function gdFill(k){
   const s=document.getElementById('gdSt'); s.textContent = at ? `${D[2]} · ${n>1 ? `${n}번 냄` : gdWhen(at)}` : D[1]; s.classList.toggle('on', !!at);
   { const w=document.getElementById('gdRound');
     w.innerHTML = R.length>1 ? `<select class="sy-sel" id="gdRoundSel" aria-label="낸 회차">${R.map((o,i)=>{ const no=o.n || (n - (R.length-1-i)); return `<option value="${i}"${i===gdRnd ? ' selected' : ''}>${no}번째${i===R.length-1 ? ' (마지막)' : ''}${o.at ? ' · '+e(gdWhen(o.at)) : ''}</option>`; }).join('')}</select>` : ''; }
+  { const c=document.getElementById('gdCfg'), nm=typeof gdCfgName==='function' ? gdCfgName(k) : ''; if(c){ c.hidden=!nm; c.title=nm; c.setAttribute('aria-label', nm); } }   // 톱니 = 그 문서의 설정 창 (js/group/23-doc-cfg.js · 2026-12-23)
   document.getElementById('gdGo').innerHTML = k==='apply' || k==='visit' ? '' : SY.openIcon('id="gdOpen"', {label:`${D[0]} 보기 (고객 화면 · 새 창)`});
   const box=document.getElementById('gdBox'), cur=R[gdRnd];
   if(k==='visit'){ box.innerHTML=gdVisitHTML(cur ? cur.x.d : null); return; }

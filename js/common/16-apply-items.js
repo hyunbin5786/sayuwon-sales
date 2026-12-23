@@ -26,7 +26,7 @@ const SY_APPLY = (function(){
   const stuP = it => !!it && !it.merged && it.sprice!=null && it.price!=null && it.sprice!==it.price ? it.sprice : null;   // 학생 가격이 성인과 다른 품목 (단체 화면 stuItemOf)
   const MB_DEF = {'사유의 밥상(단체)':'사유의 밥상','몽몽마방 런치':'비빔밥+녹두전+매실차','몽몽마방 단품':'더덕비빔밥'};   // 단체 화면 MB_DEF 이름
   const viewLabel = src => { const m=String(src).match(/\((\d\d):00~(\d\d):00\)/); return '관람' + (m ? ` (${+m[1]}~${+m[2]}시)` : ''); };
-  const cfgOf = d => { const a=(d&&d.apply)||{}; return { hide:a.hide||{}, p:a.p||{}, order:a.order||{}, nm:a.nm||{}, tm:a.tm||{} }; };
+  const cfgOf = d => { const a=(d&&d.apply)||{}; return { hide:a.hide||{}, p:a.p||{}, order:a.order||{}, nm:a.nm||{}, tm:a.tm||{}, fld:a.fld||{}, at:a.at||'' }; };   // fld = 받을 항목 · at = 저장 일시(충돌 알림) (2026-12-23 · js/common/20-form-fields.js SY_FORMF)
   //  고를 수 있는 시각 (2026-12-21 운영팀 「몽몽마방 10시반 ~ 7시 · 프로그램 9시 ~ 6시 · 해오름 산책 5시 ~ 9시 · 신청서 관리에서 각각」)
   //   시각을 받는 줄(time)마다 {a 시작, b 끝}('HH:MM' · 빈 값 = 그쪽 끝 없음) · 신청서 관리 apply.tm 에는 처음 값(TM_DEF)과 다를 때만 저장 · 고객 신청서 시각 고르기(SY.timeSel min · max)
   const TM_DEF = k => k==='mb' ? {a:'10:30', b:'19:00'} : k==='pg|haeorum' ? {a:'05:00', b:'09:00'} : /^pg\|/.test(String(k)) ? {a:'09:00', b:'18:00'} : {a:'', b:''};

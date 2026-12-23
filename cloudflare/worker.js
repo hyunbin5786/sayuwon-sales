@@ -86,8 +86,34 @@ function gaApplyCfg(x, prev) {
   if (Object.keys(order).length) out.order = order;
   if (Object.keys(nm).length) out.nm = nm;
   if (Object.keys(tm).length) out.tm = tm;
+  //  fld = 받을 항목 (예약 신청서 관리 › 받을 항목 · 2026-12-23 api 95) — fld 를 보내지 않는 예전 화면이 저장하면 있던 것을 그대로 둠
+  { const f = src.fld && typeof src.fld === 'object' ? fldClean('apply', src.fld) : (prev && prev.fld) || null; if (f && Object.keys(f).length) out.fld = f; }
+  out.at = iso();   // 저장 일시 — 두 사람이 같은 창을 열고 저장하면 나중 사람에게 알림(quotePost 의 base · api 95)
   return out;
 }
+//  ---------- 고객 신청서의 받을 항목 (2026-12-23 운영팀 「고객으로부터 받을 항목이랑 미정버튼을 만들지, 필수로 할지 등의 여부도 다 결정이 될 수 있도록」 · api 95) ----------
+//   칸마다 {h 숨김 · r 필수 1|0 · t 미정 버튼 1|0 · l 칸 이름 · q 안내 글} (처음 값과 다른 것만) — 화면 쪽 같은 처음 값 · 잠금 js/common/20-form-fields.js SY_FORMF (바꾸면 둘 다)
+//   r = 처음 필수 · t = 처음 미정 버튼 · tbd = 미정 버튼을 둘 수 있는 칸 · lock s = 숨길 수 없음 · r = 필수를 풀 수 없음
+const FLD_DEF = {
+  apply: { org: { r: 1, lock: 'sr' }, name: { r: 1, lock: 'sr' }, phone: { r: 1, lock: 'sr' }, email: { r: 1 }, date: { r: 1, t: 1, tbd: 1, lock: 's' }, tin: { r: 1, t: 1, tbd: 1 },
+    people: { r: 1, t: 1, tbd: 1, lock: 's' }, veh: { r: 1, t: 1, tbd: 1 }, pay: { r: 1, t: 1, tbd: 1 }, items: { r: 1, lock: 's' }, memo: { r: 0 } },
+  visit: { date: { r: 1, tbd: 1, lock: 's' }, tin: { r: 0, tbd: 1 }, people: { r: 1, tbd: 1, lock: 's' }, name: { r: 1, lock: 'sr' }, phone: { r: 1, lock: 'sr' }, memo: { r: 0 } } };
+function fldClean(form, x) {
+  const D = FLD_DEF[form] || {}, out = {}, src = x && typeof x === 'object' ? x : {};
+  Object.keys(D).forEach(k => { const c = src[k]; if (!c || typeof c !== 'object') return; const d = D[k], L = d.lock || '', o = {};
+    if (!L.includes('s') && c.h) o.h = 1;
+    if (!L.includes('r') && 'r' in c && !!c.r !== !!d.r) o.r = c.r ? 1 : 0;
+    if (d.tbd && 't' in c && !!c.t !== !!d.t) o.t = c.t ? 1 : 0;
+    const l = String(c.l == null ? '' : c.l).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 40); if (l) o.l = l;
+    if ('q' in c) o.q = String(c.q == null ? '' : c.q).replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').trim().slice(0, 400);
+    if (Object.keys(o).length) out[k] = o; });
+  return out;
+}
+//  그 칸을 받아야 하나(보이고 · 필수) → need(열쇠) · 보이나 → shown(열쇠)
+function fldOf(form, fld) { const D = FLD_DEF[form] || {}, F = fld && typeof fld === 'object' ? fld : {};
+  const shown = k => !D[k] || (D[k].lock || '').includes('s') || !(F[k] && F[k].h);
+  const need = k => { const d = D[k]; if (!d) return false; if (!shown(k)) return false; if ((d.lock || '').includes('r')) return !!d.r; return F[k] && 'r' in F[k] ? !!F[k].r : !!d.r; };
+  return { shown, need }; }
 function applyOp(d, o) {
   d = d || {};
   const keep = d.base;
@@ -115,6 +141,8 @@ async function quotePost(env, req) {
     out.canceled = done; }
   if ((out.saved != null || out.canceled != null) && !(req.ops || []).length) return out;
   let d = await readCatalog(env);
+  //  예약 신청서 관리: 연 뒤 그사이 다른 사람이 저장했으면 저장하지 않고 알림 (base = 창을 열 때 읽은 apply.at · 예전 화면은 base 를 보내지 않음 · 2026-12-23 api 95)
+  if ((req.ops || []).some(o => o && o.op === 'apply' && typeof o.base === 'string' && o.base !== String(((d.apply || {}).at) || ''))) return { ok: true, conflict: 'changed', data: d };
   (req.ops || []).forEach(o => { d = applyOp(d, o); });
   await kvSet(env, 'catalog', JSON.stringify(d));
   return { ok: true, data: d };
@@ -808,24 +836,35 @@ async function gaParse(env, it, okDates) {   // okDates = 휴관일이어도 받
     //  결제 방법마다 단체 화면에 있는 칸 (2026-12-18 운영팀 「칸은 만들어 두되 필수로 넣지는 말 것」) — 결제링크 = 현장 재결제 · 세금계산서 = 발행일 · 미정 = 답변일 · 모두 비워도 됨
     onsite: it.pay === '결제링크' && !!it.onsite, taxDate: it.pay === '세금계산서' && /^\d{4}-\d{2}-\d{2}$/.test(String(it.taxDate || '')) ? String(it.taxDate) : '',
     tbdDate: it.pay === '미정' && /^\d{4}-\d{2}-\d{2}$/.test(String(it.tbdDate || '')) ? String(it.tbdDate) : '' };
+  //  받을 항목 (예약 신청서 관리 › 받을 항목 · 2026-12-23 api 95): 숨긴 칸은 받지 않음(비움) · 필수인 칸만 비우면 막음 · 설정이 없으면 예전 규칙 그대로
+  //   미정 체크는 설정에서 미정 버튼을 껐어도 받음 — 직원 · 고객 브라우저에 남은 예전 신청서 화면이 낸 것도 받게 (철칙 12)
+  const cat = await readCatalog(env), FL = fldOf('apply', ((cat && cat.apply) || {}).fld), need = FL.need;
+  if (!FL.shown('email')) d.email = '';
+  if (!FL.shown('tin')) { d.tin = ''; d.tinTbd = false; }
+  if (!FL.shown('veh')) { d.vtype = ''; d.vn = ''; d.vbus = ''; d.vcar = ''; d.vGuess = ''; }
+  if (!FL.shown('pay')) { d.pay = ''; d.payEtc = ''; d.pGuess = ''; d.onsite = false; d.taxDate = ''; d.tbdDate = ''; }
+  if (!FL.shown('memo')) d.memo = '';
+  d.off = ['email', 'tin', 'veh', 'pay', 'memo'].filter(k => !FL.shown(k));   // 신청서에서 숨긴 칸 (단체 예약 메모 「미정 체크」 에 넣지 않음)
   if (!d.org || !d.name) throw fail('need_name');
   if (d.phone.replace(/\D/g, '').length < 9) throw fail('bad_phone');
-  if (!d.email) throw fail('need_email');   // 이메일 필수 (2026-12-18 운영팀)
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) throw fail('bad_email');
-  if (!d.dateTbd && (!/^\d{4}-\d{2}-\d{2}$/.test(d.date) || d.date < kstYmd(Date.now()))) throw fail('bad_date');
+  if (!d.email && need('email')) throw fail('need_email');   // 이메일 필수 (2026-12-18 운영팀 · 받을 항목에서 필수를 풀 수 있음)
+  if (d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) throw fail('bad_email');
+  if (!d.dateTbd && !d.date && !need('date')) { /* 필수가 아닌 방문일을 비움 */ }
+  else if (!d.dateTbd && (!/^\d{4}-\d{2}-\d{2}$/.test(d.date) || d.date < kstYmd(Date.now()))) throw fail('bad_date');
   if (d.dateTbd && (!/^\d{4}-\d{2}-\d{2}$/.test(d.date) || d.date < kstYmd(Date.now()))) d.date = '';   // 미정인데 적어 둔 날짜가 틀리면 버림 (막지 않음)
   { const far = kstYmd(Date.now() + 3 * 366 * 864e5); if (d.date > far) { if (d.dateTbd) d.date = ''; else throw fail('bad_date'); } }   // 3년 넘게 남은 날짜 = 잘못 넣은 것 (화면은 2년 · 2026-12-22 api 90)
   if (d.date && !(okDates || []).includes(d.date) && (await closedDays(env)).includes(d.date)) { if (d.dateTbd) d.date = ''; else throw fail('closed_day'); }   // 휴관일 (api 94)
   if (!(+d.people > 0)) { d.people = ''; d.stu = ''; }
-  if (!d.peopleTbd && !(+d.people > 0)) throw fail('need_people');
+  if (!d.peopleTbd && !(+d.people > 0) && need('people')) throw fail('need_people');
   if (+d.stu > +d.people) d.stu = d.people;
-  if (!d.tinTbd && !d.tin) throw fail('need_tin');
+  if (!d.tinTbd && !d.tin && need('tin')) throw fail('need_tin');
   if (d.tin && (d.tin < '09:00' || d.tin > '15:00')) { if (d.tinTbd) d.tin = ''; else throw fail('bad_tin'); }   // 입장은 09:00 ~ 15:00 (화면 시각 고르기와 같음 · 2026-12-22 api 90)
   if (d.vtype === '혼합' && (d.vbus || d.vcar)) d.vn = String((+d.vbus || 0) + (+d.vcar || 0));
-  if (!d.vtype || (d.vtype !== '미정' && !(+d.vn > 0))) throw fail('need_vehicle');
-  if (!d.pay) throw fail('need_pay');
+  if (d.vtype ? (d.vtype !== '미정' && !(+d.vn > 0)) : need('veh')) throw fail('need_vehicle');   // 차종을 고르면 대수도 (받을 항목에서 필수를 풀면 비워도 됨)
+  if (!d.pay && need('pay')) throw fail('need_pay');
+  if (!d.memo && need('memo')) throw fail('need_memo');
   if (!it.agree) throw fail('need_agree');
-  const cat = await readCatalog(env), names = gaCatalogNames(cat), ns = s => String(s || '').replace(/\s/g, '');
+  const names = gaCatalogNames(cat), ns = s => String(s || '').replace(/\s/g, '');
   const raw = Array.isArray(it.items) ? it.items : [];
   if (raw.length > 60) throw fail('too_many_items');
   //  가격 · 금액은 고객 화면이 품목 관리 가격으로 셈한 예상 값(직원 참고용 · 할인 없음) — 숫자만 · 9자리까지
@@ -835,6 +874,7 @@ async function gaParse(env, it, okDates) {   // okDates = 휴관일이어도 받
       price: dg(x && x.price, 9), sprice: dg(x && x.sprice, 9), amt: dg(x && x.amt, 10), dc: t(x && x.dc, 120), sp: String((x && x.sp) || '').slice(0, 200), pxf: dg(x && x.pxf, 9), pxt: dg(x && x.pxt, 9), pxr: t(x && x.pxr, 60) }))   // pxf · pxt = 단체 할인보다 더 깎는 몫(비과세 · 과세 · 관람료만 받는 할인 · 제휴 기업 할인) → 「항목 특별 할인」 기타 할인 · pxr = 그 사유   // amt = 할인 뒤 예상 금액 · dc = 할인 이름(사전예약 5% 등 · 2026-12-18)
     .filter(x => x.src && (+x.qty > 0 || d.peopleTbd)).map(x => (+x.stu > +x.qty ? { ...x, stu: x.qty } : x));
   if (items.some(x => !names.has(ns(x.src)))) throw fail('bad_item');
+  //  원하는 품목 「필수」 는 화면만 막음 (예전 그대로 — 품목 없이 낸 예전 신청도 받음 · api 95)
   //  특별 할인 인원 (그 목록에 있는 것만 · 관람 인원까지) → 단체 예약 칸 rec[열쇠] (단체 화면이 할인 대상 줄에 위에서부터 나눠 셈 · 예전 기록과 같은 길)
   //  신청서 관리 「특별 할인」 체크대로 — 숨긴 것은 받지 않음 · 직원 · 가이드는 체크(hide 0)했을 때만 (2026-12-18 api 72)
   const spHide = ((cat && cat.apply) || {}).hide || {}, spOff = k => { const h = spHide['sp:' + k]; return h === 1 || h === true || (['dStaff', 'dGuide'].includes(k) && h !== 0); };
@@ -866,7 +906,7 @@ async function gaParse(env, it, okDates) {   // okDates = 휴관일이어도 받
       const spSum = Object.values(d.sp || {}).reduce((a, n) => a + (+n || 0), 0) + ((d.promo && d.promo.n) || 0); if (spSum > P) chk.push(`할인 인원 합 ${spSum}명 > 관람 인원 ${P}명`); }
     d.chk = chk.join(' · ').slice(0, 300); }
   const vmix = [+d.vbus && `버스 ${+d.vbus}대`, +d.vcar && `승용 ${+d.vcar}대`].filter(Boolean).join(' + ');   // 단체 화면 vehJoin 과 같은 글 「혼합 (버스 1대 + 승용 2대)」
-  const vehicle = d.vtype === '미정' ? '미정' : d.vtype === '혼합' && vmix ? `혼합 (${vmix})` : `${d.vtype} ${d.vn}대`, pay = d.pay === '기타' && d.payEtc ? '기타(' + d.payEtc + ')' : d.pay;
+  const vehicle = !d.vtype ? '' : d.vtype === '미정' ? '미정' : d.vtype === '혼합' && vmix ? `혼합 (${vmix})` : `${d.vtype} ${d.vn}대`, pay = d.pay === '기타' && d.payEtc ? '기타(' + d.payEtc + ')' : d.pay;
   return { d, items, vehicle, pay };
 }
 //  신청서 한 줄(callType 「단체신청」 · 고객이 넣은 그대로 · history.gid = 그 단체 예약) — via = 'doc' 이면 예약 전용 신청서 링크로 받은 것 (2026-12-19)
@@ -906,7 +946,8 @@ function gaGroupRec(d, items, vehicle, pay, now) {
     views.push(x.src + ' x' + n); if (st) istu.push(vk + '=' + st); ispOf(vk); tb('v:' + x.src);   // 항목 비고는 줄 열쇠 그대로(itemNote · 요일 앞말 있음) · 단체 화면 dkey 와 같은 열쇠 (요일 앞말 뺌 · / → ·)
   });
   Object.entries(tnotes).forEach(([k, v]) => { const i = inotes.findIndex(s => s.startsWith(k + '=')); const t = v.join(' · '); if (i >= 0) inotes[i] += ' · ' + t; else inotes.push(k + '=' + t); });
-  const tbd = [(d.dateTbd || !d.date) && '방문일', (d.peopleTbd || !d.people) && '관람 인원', (d.tinTbd || !d.tin) && '입장시각', d.vtype === '미정' && '차량 대수', d.pay === '미정' && '결제 방법'].filter(Boolean);   // 미정 체크는 값이 있어도 (api 77)
+  const off = new Set(Array.isArray(d.off) ? d.off : []);   // 신청서에서 숨긴 칸은 「미정 체크」 에 넣지 않음 (api 95)
+  const tbd = [(d.dateTbd || !d.date) && '방문일', (d.peopleTbd || !d.people) && '관람 인원', !off.has('tin') && (d.tinTbd || !d.tin) && '입장시각', d.vtype === '미정' && '차량 대수', d.pay === '미정' && '결제 방법'].filter(Boolean);   // 미정 체크는 값이 있어도 (api 77)
   if (d.taxDate) parts.push('세금계산서 발행일 ' + d.taxDate);
   if (tbd.length) parts.push('미정 체크 ' + tbd.join(', '));
   if (tbd.length && d.tbdDate) parts.push('미정 항목 답변일 ' + d.tbdDate);
@@ -1031,13 +1072,59 @@ async function gdOwner(env, g) {
   const R = await rows(env, "SELECT phone FROM members WHERE deleted='' AND name=? AND emp<>'' ORDER BY rowid DESC LIMIT 1", name);
   const phone = R.length ? memPhone(R[0].phone) : ''; return phone ? { name: qrText(name, 30), phone } : null;
 }
+//  ---------- 문서 설정 (2026-12-23 운영팀 「문서 허브 폴더에 각 문서마다 설정하는 버튼」 · api 95 · docs/화면/문서-설정.md) ----------
+//   kv 'gdoccfg' 한 줄 = { visit:{fld, at}, guide:{doc, at}, pledge:{doc, at} } — 없으면 화면의 처음 값(js/gdoc-text.js · js/common/20-form-fields.js) 그대로
+//    visit.fld = 사전답사 신청서 받을 항목(fldClean) · guide · pledge 의 doc = 고객에게 보일 글(gdDocClean · js/gdoc-text.js GDOC_TEXT 와 같은 모양) · at = 저장 일시(두 사람이 같은 창을 열고 저장하면 나중 사람에게 알림)
+//   단체예약 신청서 받을 항목은 여기가 아니라 품목 자료(catalog)의 apply.fld (예약 신청서 관리가 원래 쓰던 곳 · gaApplyCfg)
+//   고객은 gdocGet 으로 그 문서 것만 받음 · 직원(로그인)은 gdocCfg 로 모두 읽고 gdocCfgSet 으로 하나씩 저장
+const gdCfgRead = async env => { try { const v = JSON.parse((await kvGet(env, 'gdoccfg')) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } };
+//  문서 글 다듬기 — 모양: {title, en, lead, oath?, to?, sections:[{no, title, blocks:[…]}]} · 블록은 js/gdoc.js block() 이 그리는 것만(글은 화면이 늘 글자로 보임 · 그림 · 링크 주소만 따로 확인)
+function gdDocClean(x) {
+  if (!x || typeof x !== 'object' || !Array.isArray(x.sections)) return null;
+  const T = (v, n) => String(v == null ? '' : v).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').trim().slice(0, n);
+  const img = v => /^img\/gdoc\/[\w.-]{1,80}$/.test(String(v || '')) ? String(v) : '', url = v => /^https:\/\/[^\s"'<>]{3,300}$/.test(String(v || '')) ? String(v) : '';
+  const lst = a => Array.isArray(a) ? a.slice(0, 80).map(v => Array.isArray(v) ? v.slice(0, 40).map(y => T(y, 800)).filter(Boolean) : T(v, 800)).filter(v => Array.isArray(v) ? v.length : v) : [];
+  const blk = b => { if (!b || typeof b !== 'object') return null;
+    for (const k of ['p', 'b', 'h', 'box', 'note']) if (typeof b[k] === 'string') { const v = T(b[k], 3000); return v ? { [k]: v } : null; }
+    if (Array.isArray(b.ul)) { const v = lst(b.ul); return v.length ? { ul: v } : null; }
+    if (Array.isArray(b.ol)) { const v = lst(b.ol); return v.length ? { ol: v } : null; }
+    if (Array.isArray(b.table)) { const v = b.table.slice(0, 30).filter(Array.isArray).map(r => r.slice(0, 8).map(c => T(c, 300))); return v.length ? { table: v } : null; }
+    if (b.info) return { info: 1 };
+    if (b.visit) return { visit: 1, label: T(b.label, 80) };
+    if (b.img) { const v = img(b.img); return v ? { img: v, alt: T(b.alt, 120) } : null; }
+    if (b.link) { const v = url(b.link); if (!v) return null; const o = { link: v, label: T(b.label, 120) }; if (img(b.qr)) o.qr = img(b.qr);
+      if (b.test && typeof b.test === 'object' && url(b.test.link)) o.test = { link: url(b.test.link), ...(img(b.test.qr) ? { qr: img(b.test.qr) } : {}) }; return o; }
+    return null; };
+  const out = { title: T(x.title, 120), en: T(x.en, 120), lead: T(x.lead, 2000),
+    sections: x.sections.slice(0, 40).map(sx => sx && typeof sx === 'object' ? { no: T(sx.no, 6), title: T(sx.title, 120), blocks: (Array.isArray(sx.blocks) ? sx.blocks : []).slice(0, 120).map(blk).filter(Boolean) } : null).filter(Boolean) };
+  if ('oath' in x) out.oath = T(x.oath, 2000);
+  if ('to' in x) out.to = T(x.to, 120);
+  return JSON.stringify(out).length > 200000 ? null : out;
+}
+async function gdocCfgSet(env, req) {
+  const d = String(req.d || ''); if (!['visit', 'guide', 'pledge'].includes(d)) throw fail('bad_doc');
+  const C = await gdCfgRead(env), cur = C[d] || {};
+  if (typeof req.base === 'string' && req.base !== String(cur.at || '')) return { conflict: 'changed', cfg: C };   // 연 뒤 그사이 다른 사람이 저장함
+  const at = iso();
+  if (req.reset) delete C[d];   // 처음 글 · 처음 값으로 (저장소 코드의 것)
+  else if (d === 'visit') C.visit = { fld: fldClean('visit', req.fld), at };
+  else { const doc = gdDocClean(req.doc); if (!doc) throw fail('bad_doc'); C[d] = { doc, at }; }
+  if (req.reset) C[d] = { at };   // 되돌린 것도 저장 일시는 남김 (충돌 알림)
+  await kvSet(env, 'gdoccfg', JSON.stringify(C));
+  return { cfg: C };
+}
 async function gdocGet(env, req) {
   const d = String(req.d || ''), { h, g } = await gdByTok(env, req.t, d === 'apply');
-  if (!g) return { info: {}, state: gdState({}), blank: true };   // 아직 예약에 묶이지 않은 열쇠 = 빈 신청서 (예약 정보 · 앞서 낸 것 없음 · 2026-12-21)
+  if (!g) return { info: {}, state: gdState({}), blank: true };   // 아직 예약에 묶이지 않은 열쇠 = 빈 신청서 (예약 정보 · 앞서 낸 것 없음 · 2026-12-21) · 신청서 받을 항목은 품목 자료(catalog apply.fld)에서 화면이 읽음
   const out = { info: gdInfo(g), state: gdState(h) };
   if (d === 'apply') out.pre = { org: qrText(g.org, 60), name: qrText(g.contact, 30), phone: qrText(g.phone, 20), email: qrText(g.email, 100), date: out.info.date, tin: out.info.tin, people: out.info.people };
   if (d === 'apply') { const L = await gaLast(env, h); if (L) out.last = L; }   // 앞서 낸 신청서 그대로 (고객이 고쳐 다시 보낼 때 신청서를 채움 · api 78)
   if (d === 'pledge' && out.state.pledge) out.sig = await gdSig(env, h);
+  //  문서 설정 (안내서 · 서약서 글 · 사전답사 받을 항목 · 2026-12-23 api 95) — 없으면 화면의 처음 글 그대로 · 서명한 서약서는 서명할 때의 글(h.pledge.doc)
+  { const C = await gdCfgRead(env);
+    if (d === 'guide' && C.guide && C.guide.doc) out.doc = C.guide.doc;
+    if (d === 'pledge') { const p = h.pledge && h.pledge.at ? h.pledge : null; if (p && p.doc) out.doc = p.doc; else if (!p && C.pledge && C.pledge.doc) out.doc = C.pledge.doc; if (p) out.signedDoc = !!p.doc; }
+    if (d === 'visit' && C.visit && C.visit.fld) out.fld = C.visit.fld; }
   if (d === 'visit') { out.pre = { name: qrText(g.contact, 30), phone: qrText(g.phone, 20) }; if (h.visit && h.visit.d) out.last = h.visit.d; }
   { const own = await gdOwner(env, g); if (own) out.own = own; }   // 영업 담당자 이름 · 연락처(멤버관리 연락처 · 여러 개면 모두) — 안내서 · 사전답사 신청서의 「문의」 (2026-12-19 · api 81)   // 사전답사 신청서: 그 예약 고객 자신의 이름 · 연락처 · 앞서 낸 사전답사 신청 그대로 (api 79)
   return out;
@@ -1182,10 +1269,12 @@ async function gdocSign(env, req) {
   if (!/^image\/(png|jpeg)$/.test(mime) || !/^[A-Za-z0-9+/]+=*$/.test(data) || data.length < 100) throw fail('bad_sign');
   if (b64Bytes(data) > GD_SIG_MAX) throw fail('too_big');
   const now = iso(), fid = 'gs' + rand(12);
+  //  서명할 때의 서약서 글을 그대로 남김 (2026-12-23 api 95 · 나중에 「서약서 관리」 에서 글을 고쳐도 서명한 서약서는 그때 글) — 저장한 글이 있으면 그것 · 없으면 화면이 보인 처음 글(같은 다듬기)
+  const C = await gdCfgRead(env), doc = (C.pledge && C.pledge.doc) || gdDocClean(req.doc);
   await saveFile(env, fid, 'gsig', 'sign.' + (mime === 'image/png' ? 'png' : 'jpg'), mime, data, '고객');
   let dup = false;
   await gdEdit(env, o.id, x => { const hh = gdHist(x); if (!hh) return false; if (hh.pledge && hh.pledge.at) { dup = true; return false; }
-    hh.pledge = { at: now, name, file: fid, n: 1 }; (hh.log = Array.isArray(hh.log) ? hh.log : []).push({ at: now, what: '서약서 서명' }); x.history = JSON.stringify(hh); });
+    hh.pledge = { at: now, name, file: fid, n: 1, ...(doc ? { doc } : {}) }; (hh.log = Array.isArray(hh.log) ? hh.log : []).push({ at: now, what: '서약서 서명' }); x.history = JSON.stringify(hh); });
   if (dup) throw fail('already');
   const res = await gdGroup(env, h.gid, '단체관람 서약서 서명 (서명자 ' + name + ')', 2);
   return { at: now, staged: res ? res.staged : '' };
@@ -1208,16 +1297,23 @@ async function gdocVisitIn(env, req) {
   const it = req.item || {}; if (it.hp) return { at: '' };
   if (!(await rateOk(env, 'gd_rate', 60))) throw fail('busy');
   const { o, h, g } = await gdByTok(env, req.t);
-  const today = kstDate().toISOString().slice(0, 10), date = String(it.date || '');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < today) throw fail('bad_date');
-  if (/^\d{4}-\d{2}-\d{2}$/.test(String(g.date || '')) && date >= g.date) throw fail('after_visit');   // 사전 답사는 방문일 이전에만 (안내서)
+  const today = kstDate().toISOString().slice(0, 10);
+  //  받을 항목 (사전답사 신청서 관리 · 2026-12-23 api 95): 숨긴 칸은 받지 않음 · 필수가 아닌 칸 · 미정을 체크한 칸은 비워도 됨 · 설정이 없으면 예전 규칙 그대로
+  const FL = fldOf('visit', ((await gdCfgRead(env)).visit || {}).fld), need = FL.need;
+  const tb = { date: !!it.dateTbd, time: !!it.timeTbd, people: !!it.peopleTbd };
+  let date = String(it.date || '');
+  if (!date && (tb.date || !need('date'))) date = '';
+  else if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < today) { if (tb.date) date = ''; else throw fail('bad_date'); }
+  if (date && /^\d{4}-\d{2}-\d{2}$/.test(String(g.date || '')) && date >= g.date) throw fail('after_visit');   // 사전 답사는 방문일 이전에만 (안내서)
   { const far = kstDate(); far.setUTCFullYear(far.getUTCFullYear() + 3); if (date > far.toISOString().slice(0, 10)) throw fail('bad_date'); }   // 3년 넘게 먼 날(잘못 친 연도)만 거절 (2026-12-22 api 92 · 화면은 방문일 미정일 때 1년)
   const prev = h.visit && h.visit.d && typeof h.visit.d === 'object' ? h.visit.d : null;
-  if (!(prev && prev.date === date) && (await closedDays(env)).includes(date)) throw fail('closed_day');   // 휴관일 (2026-12-22 api 94 · 앞서 낸 그대로의 날짜는 받음)
-  const time = it.time ? gaTime(it.time) : ''; if (it.time && !time) throw fail('bad_time');
+  if (date && !(prev && prev.date === date) && (await closedDays(env)).includes(date)) throw fail('closed_day');   // 휴관일 (2026-12-22 api 94 · 앞서 낸 그대로의 날짜는 받음)
+  const time = !FL.shown('tin') ? '' : it.time ? gaTime(it.time) : ''; if (FL.shown('tin') && it.time && !time) throw fail('bad_time');
+  if (!time && need('tin') && !tb.time) throw fail('need_time');
   if (time && (time < GD_VISIT_T[0] || time > GD_VISIT_T[1]) && !(prev && prev.time === time)) throw fail('bad_time');
-  if (!/^\d{1,2}$/.test(String(it.people == null ? '' : it.people).trim())) throw fail('need_people');   // 정수만 (2026-12-22 api 91 · 예전엔 숫자만 남겨 「1.5」 → 15 · 예전 화면도 정수 글자만 보냈음)
-  const people = parseInt(String(it.people).trim(), 10) || 0; if (people < 1 || people > 99) throw fail('need_people');
+  const pRaw = String(it.people == null ? '' : it.people).trim(), pOpt = !pRaw && (tb.people || !need('people'));
+  if (!pOpt && !/^\d{1,2}$/.test(pRaw)) throw fail('need_people');   // 정수만 (2026-12-22 api 91 · 예전엔 숫자만 남겨 「1.5」 → 15 · 예전 화면도 정수 글자만 보냈음)
+  const people = pOpt ? 0 : parseInt(pRaw, 10) || 0; if (!pOpt && (people < 1 || people > 99)) throw fail('need_people');
   const name = gvClean(it.name, 30), phone = String(it.phone || '').replace(/[^\d-]/g, '').slice(0, 14);
   if (!name) throw fail('need_name');
   { const pd = phone.replace(/\D/g, ''); if (!/^010\d{7,8}$/.test(pd) && !(prev && prev.phone === phone)) throw fail('bad_phone'); }   // 010 으로 시작하는 휴대폰 번호만 (2026-12-22 운영팀 · api 93 · 앞서 낸 그대로의 번호는 받음)
@@ -1226,12 +1322,13 @@ async function gdocVisitIn(env, req) {
   //   처리 전에 먼저 적어 둠 — 앞 요청이 아직 도는 중에 같은 sid 가 와도 두 번 남기지 않게
   const sid = /^v[a-z0-9]{8,23}$/.test(String(it.sid || '')) ? String(it.sid) : '';
   if (sid) { const was = await gaSidGet(env, sid); if (was && !was.fail) return { at: '', same: true, again: true }; await gaSidPut(env, sid, { mark: 1 }); req.sidMarked = sid; }
-  const memo = qrText(String(it.memo || '').replace(/\s*\n\s*/g, ' '), 300);
-  const d = { date, time, people: String(people), name, phone, memo }, now = iso();
+  const memo = FL.shown('memo') ? qrText(String(it.memo || '').replace(/\s*\n\s*/g, ' '), 300) : '';
+  if (!memo && need('memo')) throw fail('need_memo');
+  const d = { date, time, people: people ? String(people) : '', name, phone, memo, ...(tb.date && !date ? { dateTbd: true } : {}), ...(tb.time && !time ? { timeTbd: true } : {}), ...(tb.people && !people ? { peopleTbd: true } : {}) }, now = iso();
   const org = gvClean(g.org, 60), who = x => { const n = gvClean(x.name, 30); return org && !n.includes(org) ? `${org}(${n})` : n; };
-  const tourOf = x => [['성명', who(x)], ['연락처', x.phone], ['일자', x.date], ['인원', x.people + '명'], ['입장시각', x.time], ['요청', gvClean(x.memo, 300)]].filter(([, v]) => v).map(([l, v]) => `${l}: ${v}`).join(', ');
-  const tour = tourOf(d), vv = (x, k) => !x[k] ? '' : k === 'people' ? x[k] + '명' : String(x[k]);
-  const show = GD_VISIT_KEYS.map(([k, l]) => d[k] ? `${l}: ${vv(d, k)}` : '').filter(Boolean).join('\n');
+  const tourOf = x => [['성명', who(x)], ['연락처', x.phone], ['일자', x.date || (x.dateTbd ? '미정' : '')], ['인원', x.people ? x.people + '명' : x.peopleTbd ? '미정' : ''], ['입장시각', x.time || (x.timeTbd ? '미정' : '')], ['요청', gvClean(x.memo, 300)]].filter(([, v]) => v).map(([l, v]) => `${l}: ${v}`).join(', ');   // 미정 = 받을 항목에서 미정 버튼을 켠 칸 (api 95)
+  const tour = tourOf(d), vv = (x, k) => { const t = { date: 'dateTbd', time: 'timeTbd', people: 'peopleTbd' }[k]; return !x[k] ? (t && x[t] ? '미정' : '') : k === 'people' ? x[k] + '명' : String(x[k]); };
+  const show = GD_VISIT_KEYS.map(([k, l]) => vv(d, k) ? `${l}: ${vv(d, k)}` : '').filter(Boolean).join('\n');
   const chg = prev ? GD_VISIT_KEYS.filter(([k]) => vv(prev, k) !== vv(d, k)).map(([k, l]) => `${l}: ${vv(prev, k) || '(없음)'} → ${vv(d, k) || '(없음)'}`) : [];
   if (prev && !chg.length) return { at: '', same: true };   // 앞과 똑같이 다시 냄 → 남기지 않음 (과업도 그대로)
   let filled = false, swap = false;
@@ -1241,7 +1338,7 @@ async function gdocVisitIn(env, req) {
     hist.push({ at: now, d });
     hh.visit = { at: v0.at || now, last: now, n: (+v0.n || 0) + 1, d, ...(chg.length ? { chg } : {}), hist: hist.slice(-30) };
     (hh.log = Array.isArray(hh.log) ? hh.log : []).push({ at: now, what: '사전답사 신청' }); hh.log = hh.log.slice(-50); x.history = JSON.stringify(hh); });
-  const res = await gdGroup(env, h.gid, '사전답사 신청서 제출 (' + date + (time ? ' ' + time : '') + ' · ' + people + '명)', null, (x, gh) => {
+  const res = await gdGroup(env, h.gid, '사전답사 신청서 제출 (' + (date || '날짜 미정') + (time ? ' ' + time : '') + ' · ' + (people ? people + '명' : '인원 미정') + ')', null, (x, gh) => {
     const parts = String(x.memo || '').split(/\s+\/\s+/).filter(Boolean), at = parts.findIndex(p => p.startsWith('사전 답사 '));
     if (at < 0 || !parts[at].slice(6).trim()) { if (at >= 0) parts.splice(at, 1); parts.push('사전 답사 ' + tour); x.memo = parts.join(' / '); filled = true; if (!prev) return '사전답사 칸 채움'; }
     else if (prev && parts[at].slice(6).trim() === tourOf(prev)) { parts[at] = '사전 답사 ' + tour; x.memo = parts.join(' / '); swap = true; }   // 고객이 앞서 낸 그대로인 칸만 새 내용으로 (직원이 고친 칸은 그대로)
@@ -2247,6 +2344,8 @@ export async function api(req, env, origin = '', ip = '') {
   }
   if (a === 'deleted') return rawList(await rows(env, "SELECT data FROM (SELECT rowid AS r, data FROM calls WHERE deleted<>'' ORDER BY rowid DESC LIMIT ?) ORDER BY r", Number(req.limit) || 1000), ',"api":4');   // 지운 기록 목록 (화면의 「삭제된 …」)
   if (a === 'gdocBlank') { try { const r = await gdocBlank(env, req); return { ok: true, ...r, api: 84 }; } catch (e) { return err('', e); } }   // 단체 첫 화면 「단체예약 신청서 링크」: 예약 없이 열쇠만 (고객이 처음 내면 새 예약에 묶임 · 2026-12-21)
+  if (a === 'gdocCfg') return { ok: true, cfg: await gdCfgRead(env), api: 95 };   // 문서 설정 읽기 (안내서 · 서약서 글 · 사전답사 받을 항목 · 2026-12-23)
+  if (a === 'gdocCfgSet') { try { const r = await gdocCfgSet(env, req); if (!r.conflict) await bumpRev(env); return { ok: true, ...r, api: 95 }; } catch (e) { return err('', e); } }   // 문서 설정 저장 (문서 허브 폴더 › 설정 단추 · 로그인한 사람 · 예약 신청서 관리와 같은 사람)
   if (a === 'gdocLink') { try { const r = await gdocLink(env, req); if (r.made) await bumpRev(env); return { ok: true, ...r, api: 76 }; } catch (e) { return err('', e); } }   // 문서 허브: 그 예약의 고객 링크 열쇠 (없으면 만듦 · 2026-12-19)
   if (a === 'noteAdd') { try { const r = await noteAdd(env, req); if (r.updated) await bumpRev(env); return { ok: true, ...r, api: 46 }; } catch (e) { return err('', e); } }   // 견적서 → 단체 예약 메모 한 줄 (2026-12-15)
   if (a === 'lock') return editLock(env, req);   // 「고치는 중」 표시 잡기 · 풀기 (두 PC 가 같은 예약을 동시에 못 고치게)
@@ -2286,7 +2385,7 @@ export default {
       if (gm) return gdPage(url, gm[1], gm[2]);
       if (/^\/a\/?$/.test(url.pathname)) return gdPage(url, 'a', '');   // 열쇠 없는 일반 신청서 (고객이 내면 새 예약이 가예약으로 · 단체 첫 화면 「단체예약 신청서 링크」 · 2026-12-19 밤 · api 76)
       const m = url.pathname.match(/^\/file\/([a-zA-Z0-9_-]{8,80})(?:\/[^/]*)?$/);
-      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 94, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}), ...(env.MAIL_USER && env.MAIL_PASS ? { mail: true } : {}), ...(env.KMA_KEY ? { kma: true } : {}), ...(env.NAVER_ID && env.NAVER_SECRET ? { naver: true } : {}) });   // api 94 = 휴관일(첫 화면 캘린더 구분 「휴관」 · 하루 종일) 막기 — closedDays(로그인 없이 날짜만) · 고객 단체예약 · 사전답사 신청서가 새 휴관 날짜를 거절(날짜를 바꾸지 않고 다시 낸 것은 받음 · 2026-12-22) · api 93 = 사전답사 신청 연락처는 010 으로 시작하는 휴대폰 번호만(앞서 낸 그대로는 받음 · 2026-12-22) · api 92 = 사전답사 신청 받기 확인(연락처 0으로 시작 9 ~ 11자리 · 3년 넘는 답사일 거절 · 같은 신청 번호 sid 는 한 번만 · 2026-12-22) · api 91 = 사전답사 신청 인원은 정수 글자만(gdocVisit · 「1.5」 → 15 로 바뀌던 것 · 2026-12-22) · api 90 = 고객 단체예약 신청서 받기 확인(숫자 칸은 숫자만 · 입장 09:00 ~ 15:00 · 3년 넘는 방문일 · 인원이 맞지 않으면 기록 d.chk · 예약 메모 「확인 필요」 · 같은 신청 번호 sid 로 두 번 들어오면 새 예약을 만들지 않음 · 2026-12-22) · api 88 = 로그인 없는 분실물 목록(lostList)에 분실물 신고 자동 종료 · 기한 cfg {auto, days}(고객 요청 사안 › 관리 · commondb · 2026-12-22) · api 87 = 신청서 관리 품목마다 고를 수 있는 시각(apply.tm · 2026-12-21) · api 86 = 사전답사 신청을 낼 때마다 회차 그대로(문서 줄 visit.hist · 단체 화면 문서 창 회차 고르기 · 2026-12-21) · api 85 = 고객 신청서 할인 인원을 줄마다 학생(s.열쇠) · 제휴 기업(pm.…) 인원으로 받음(예전엔 기타 할인 금액 · 2026-12-21) · api 84 = 예약 없이 미리 만든 신청서 열쇠(gdocBlank · 문서 줄 gid 빈 값 · 고객이 처음 내면 새 가예약에 묶음 · gdocGet 은 빈 신청서 · 2026-12-21) · api 83 = 사전답사 신청을 다시 내면 바뀐 점(visit.chg) · 고객이 앞서 낸 그대로인 사전답사 칸은 새 내용으로 · 입장 시각 09:00 ~ 15:00 (2026-12-21) · api 82 = 신청서 관리 순서에 관람 + 프로그램 묶음(apply.order.vprog · 2026-12-21) · api 81 = 멤버 연락처 여러 개(쉼표 · 다른 번호 먼저 · 010 뒤 · 로그인은 어느 번호로도) · 고객 문서(gdocGet)에 영업 담당자 이름 · 연락처 own (2026-12-19) · api 79 = 사전답사 신청서(gdocVisit · /v/열쇠 · 문서 줄 visit · 단체 예약 사전답사 칸이 비었을 때만 채움 · 2026-12-19) · api 77 = 고객 신청서에서 미정을 체크해도 고객이 먼저 적은 방문일 · 입장 시각 · 인원(값 + 미정 체크) · 차량 · 결제(vGuess · pGuess → 예약 메모)를 받음(2026-12-19) · api 76 = 짧은 링크 /a (열쇠 없는 일반 신청서 · 2026-12-19 밤) · api 74 = 문서 허브(gdocGet · gdocApply · gdocRead · gdocSign 로그인 없이 열쇠로 · gdocLink · calls 의 「단체문서」 줄 · 일반 신청서도 가예약 + 문서 줄 · 2026-12-19) · api 73 = 고객 신청서 할인 인원 성인 · 학생(spStu · promo.s · 2026-12-18) · api 72 = 신청서 관리 고객에게 보일 이름(apply.nm) · 특별 할인 체크(hide 0 · 신청 받기도 체크대로) · api 71 = 고객 신청서의 「미정」을 단체 예약에 (품목 시작시간 미정 ttbd · 인원 미정으로 수량을 비운 품목도 줄을 남김 · 항목 비고 「시작시간 미정 · 수량 미정」 · 2026-12-18) · api 70 = 신청서 관리 품목 순서 · api 69 = 고객 신청서 할인(grpApplyDisc · grpApplyAdd 의 sp · 품목 dc · 2026-12-18) · api 68 = 신청서 결제별 칸 · 장소 대관 · 신청서 관리(applyOp apply) · api 66 = 고객 단체예약 사전 신청(grpApplyAdd · 로그인 없이 · calls 의 「단체신청」 줄 · 2026-12-18) · api 65 = api 64 에서 읽기 화면이 꺼져 있던 것 바로잡음(2026-12-17) · api 64 = 기사 보기 raw:1 = 읽기 화면 없이 원래 쪽(판단 창 「원본 보기」)(2026-12-17) · api 63 = 읽기 화면 다듬기(&hellip; 같은 글자 · 제목 끝 매체 이름 · 20261120 날짜 · 문단 없는 본문 나눔)(2026-12-17) · api 62 = 기사 보기는 어느 매체든 읽기 화면(pnArticle · 본문 칸을 못 찾으면 예전 길)(2026-12-17) · api 61 = 통합 검색 결과는 그 쪽을 열어 매체 이름이 있는지 봄(2026-12-17) · api 60 = 원문 찾기의 네이버 통합 검색은 같은 매체 이름이 곁에 있을 때만 · 아니면 빙 · 덕덕고도 건너뛰고 볼 수 없음(2026-12-17) · api 59 = 기사 보기: 원문 찾기에 네이버 통합 검색 · 매체 이름이 곁에 있는 결과 먼저(req.m) · 사이트가 서버를 막으면 네이버 뉴스에 실린 같은 기사(2026-12-17) · api 58 = 기사 보기: MSN 주소는 원문(sourceHref)으로(2026-12-17) · api 57 = 기사 보기에서 끼운 창(iframe) 태그만 빼고 사이 내용은 남김(매일경제 머리 · 틀이 지워지던 것 · 2026-12-17) · api 56 = 읽기 화면은 본문 칸이 숨겨져 있을 때만(대경일보 · 매일신문은 원래 쪽 · 2026-12-17) · api 55 = 기사 보기: 본문을 스크립트로 채우는 사이트는 읽기 화면(pnReader · 2026-12-17) · api 54 = 기사 보기에서 넓은 기사는 좌우로 스크롤(예전엔 오른쪽을 잘라 냄) · 기사 안 title 말풍선 뺌( · 2026-12-17) · api 53 = 구글 뉴스 원문 찾기에 네이버 뉴스 검색을 맨 먼저(2026-12-17) · api 52 = 기사 보기의 구글 뉴스 원문 찾기에 덕덕고(빙 뉴스에 없을 때 · 2026-12-17) · api 51 = 기사 보기(pressRead · 서버가 기사 쪽을 받아 와 돌려줌 · 저장 안 함 · 2026-12-16) · api 50 = 사유원 기사 판단(상 · 중 · 하 · 삭제)을 기사 주소마다 kv pressnews 의 imps 에(pressNewsSet · pressSave news 의 imp · pressNews all 이 imps 를 돌려줌 · 2026-12-16) · api 48 = 날씨 weather 에 day(다른 날 · 앞날 = 단기예보 · 지난 날 = 대구 ASOS 시간자료 · kv 'wxdays' · 2026-12-16) · api 43 = 기자 리스트 수정일을 서버가 적음(바뀐 줄 = 오늘 · 관리자 fillUpd = 보낸 값 · 2026-12-15) · api 42 = 새 사유원 기사 폐기(pressNewsSet st 'del' · 목록에서 빠짐 · 2026-12-15) · api 41 = 기자 리스트에 수정일(upd) 칸 · pressSave 는 upd 를 보낸 줄만 바꿈 (2026-12-15) · api 40 = 품목 목록 kv 'catalog' 에 기본 품목 base(op 'base' · 한 번만 · reset · replace 가 지우지 않음 · 2026-12-15) · api 38 = 테스트 서버도 메일을 받는 사람에게 실제로 보냄(제목 앞 [테스트] 만 · 2026-12-12) · api 37 = 견적서 메일 보내기(mailSend · mail 은 메일 비밀 값이 들어 있을 때만 보임 · 2026-12-12) · api 33 = upload 가 파워포인트(ppt · pptx)도 받음 (예약 메모 첨부 · 2026-12-10) · api 26 = 새 사유원 기사 찾기(pressNews · pressNewsScan · pressNewsSet · scheduled 에 하루 한 번 · naver 는 네이버 열쇠가 들어 있을 때만 보임 · 2026-12-07) · api 25 = 기자 리스트에 사유원 기사 목록(arts) 칸 (2026-12-07) · api 24 = 기자 리스트에 기사 구분(beat) · 근거 기사(beatsrc) 칸 · pressSave 는 beat 를 보낸 줄만 바꿈 · mirror 가 없는 칸을 빈 값으로 (2026-12-05) · api 23 = 날씨(weather)의 시 · 도마다 시간당 최대 강수 pm (2026-12-05) · api 22 =로그인을 이름 + 전화번호로(login 이 id 를 받고 사번을 돌려줌 · 사번도 그대로) · 멤버 조회(memberDir)는 로그인한 사람만 (2026-12-04) · api 21 = 멤버 조회(memberDir · 로그인 없이 · 사번 없음) · api 20 = 날씨에 기상특보(warn) · api 19 = 첫 화면 날씨(weather · 기상청 · 로그인 없이 · 2026-12-03 · kma 는 기상청 열쇠가 들어 있을 때만 보임) / api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
+      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 95, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}), ...(env.MAIL_USER && env.MAIL_PASS ? { mail: true } : {}), ...(env.KMA_KEY ? { kma: true } : {}), ...(env.NAVER_ID && env.NAVER_SECRET ? { naver: true } : {}) });   // api 95 = 문서 설정(2026-12-23): 예약 신청서 관리 받을 항목(catalog apply.fld · 숨김 · 필수 · 미정 버튼 · 칸 이름 · 안내 글 — 고객 신청서 받기 gaParse 도 그대로) · 저장 충돌 알림(apply.at · op base) · kv gdoccfg(사전답사 받을 항목 · 안내서 · 서약서 글 — gdocCfg · gdocCfgSet · gdocGet 의 doc · fld) · 서약서 서명 때 글을 그대로 남김(h.pledge.doc) · 사전답사 미정 · 필수 아닌 칸 · api 94 = 휴관일(첫 화면 캘린더 구분 「휴관」 · 하루 종일) 막기 — closedDays(로그인 없이 날짜만) · 고객 단체예약 · 사전답사 신청서가 새 휴관 날짜를 거절(날짜를 바꾸지 않고 다시 낸 것은 받음 · 2026-12-22) · api 93 = 사전답사 신청 연락처는 010 으로 시작하는 휴대폰 번호만(앞서 낸 그대로는 받음 · 2026-12-22) · api 92 = 사전답사 신청 받기 확인(연락처 0으로 시작 9 ~ 11자리 · 3년 넘는 답사일 거절 · 같은 신청 번호 sid 는 한 번만 · 2026-12-22) · api 91 = 사전답사 신청 인원은 정수 글자만(gdocVisit · 「1.5」 → 15 로 바뀌던 것 · 2026-12-22) · api 90 = 고객 단체예약 신청서 받기 확인(숫자 칸은 숫자만 · 입장 09:00 ~ 15:00 · 3년 넘는 방문일 · 인원이 맞지 않으면 기록 d.chk · 예약 메모 「확인 필요」 · 같은 신청 번호 sid 로 두 번 들어오면 새 예약을 만들지 않음 · 2026-12-22) · api 88 = 로그인 없는 분실물 목록(lostList)에 분실물 신고 자동 종료 · 기한 cfg {auto, days}(고객 요청 사안 › 관리 · commondb · 2026-12-22) · api 87 = 신청서 관리 품목마다 고를 수 있는 시각(apply.tm · 2026-12-21) · api 86 = 사전답사 신청을 낼 때마다 회차 그대로(문서 줄 visit.hist · 단체 화면 문서 창 회차 고르기 · 2026-12-21) · api 85 = 고객 신청서 할인 인원을 줄마다 학생(s.열쇠) · 제휴 기업(pm.…) 인원으로 받음(예전엔 기타 할인 금액 · 2026-12-21) · api 84 = 예약 없이 미리 만든 신청서 열쇠(gdocBlank · 문서 줄 gid 빈 값 · 고객이 처음 내면 새 가예약에 묶음 · gdocGet 은 빈 신청서 · 2026-12-21) · api 83 = 사전답사 신청을 다시 내면 바뀐 점(visit.chg) · 고객이 앞서 낸 그대로인 사전답사 칸은 새 내용으로 · 입장 시각 09:00 ~ 15:00 (2026-12-21) · api 82 = 신청서 관리 순서에 관람 + 프로그램 묶음(apply.order.vprog · 2026-12-21) · api 81 = 멤버 연락처 여러 개(쉼표 · 다른 번호 먼저 · 010 뒤 · 로그인은 어느 번호로도) · 고객 문서(gdocGet)에 영업 담당자 이름 · 연락처 own (2026-12-19) · api 79 = 사전답사 신청서(gdocVisit · /v/열쇠 · 문서 줄 visit · 단체 예약 사전답사 칸이 비었을 때만 채움 · 2026-12-19) · api 77 = 고객 신청서에서 미정을 체크해도 고객이 먼저 적은 방문일 · 입장 시각 · 인원(값 + 미정 체크) · 차량 · 결제(vGuess · pGuess → 예약 메모)를 받음(2026-12-19) · api 76 = 짧은 링크 /a (열쇠 없는 일반 신청서 · 2026-12-19 밤) · api 74 = 문서 허브(gdocGet · gdocApply · gdocRead · gdocSign 로그인 없이 열쇠로 · gdocLink · calls 의 「단체문서」 줄 · 일반 신청서도 가예약 + 문서 줄 · 2026-12-19) · api 73 = 고객 신청서 할인 인원 성인 · 학생(spStu · promo.s · 2026-12-18) · api 72 = 신청서 관리 고객에게 보일 이름(apply.nm) · 특별 할인 체크(hide 0 · 신청 받기도 체크대로) · api 71 = 고객 신청서의 「미정」을 단체 예약에 (품목 시작시간 미정 ttbd · 인원 미정으로 수량을 비운 품목도 줄을 남김 · 항목 비고 「시작시간 미정 · 수량 미정」 · 2026-12-18) · api 70 = 신청서 관리 품목 순서 · api 69 = 고객 신청서 할인(grpApplyDisc · grpApplyAdd 의 sp · 품목 dc · 2026-12-18) · api 68 = 신청서 결제별 칸 · 장소 대관 · 신청서 관리(applyOp apply) · api 66 = 고객 단체예약 사전 신청(grpApplyAdd · 로그인 없이 · calls 의 「단체신청」 줄 · 2026-12-18) · api 65 = api 64 에서 읽기 화면이 꺼져 있던 것 바로잡음(2026-12-17) · api 64 = 기사 보기 raw:1 = 읽기 화면 없이 원래 쪽(판단 창 「원본 보기」)(2026-12-17) · api 63 = 읽기 화면 다듬기(&hellip; 같은 글자 · 제목 끝 매체 이름 · 20261120 날짜 · 문단 없는 본문 나눔)(2026-12-17) · api 62 = 기사 보기는 어느 매체든 읽기 화면(pnArticle · 본문 칸을 못 찾으면 예전 길)(2026-12-17) · api 61 = 통합 검색 결과는 그 쪽을 열어 매체 이름이 있는지 봄(2026-12-17) · api 60 = 원문 찾기의 네이버 통합 검색은 같은 매체 이름이 곁에 있을 때만 · 아니면 빙 · 덕덕고도 건너뛰고 볼 수 없음(2026-12-17) · api 59 = 기사 보기: 원문 찾기에 네이버 통합 검색 · 매체 이름이 곁에 있는 결과 먼저(req.m) · 사이트가 서버를 막으면 네이버 뉴스에 실린 같은 기사(2026-12-17) · api 58 = 기사 보기: MSN 주소는 원문(sourceHref)으로(2026-12-17) · api 57 = 기사 보기에서 끼운 창(iframe) 태그만 빼고 사이 내용은 남김(매일경제 머리 · 틀이 지워지던 것 · 2026-12-17) · api 56 = 읽기 화면은 본문 칸이 숨겨져 있을 때만(대경일보 · 매일신문은 원래 쪽 · 2026-12-17) · api 55 = 기사 보기: 본문을 스크립트로 채우는 사이트는 읽기 화면(pnReader · 2026-12-17) · api 54 = 기사 보기에서 넓은 기사는 좌우로 스크롤(예전엔 오른쪽을 잘라 냄) · 기사 안 title 말풍선 뺌( · 2026-12-17) · api 53 = 구글 뉴스 원문 찾기에 네이버 뉴스 검색을 맨 먼저(2026-12-17) · api 52 = 기사 보기의 구글 뉴스 원문 찾기에 덕덕고(빙 뉴스에 없을 때 · 2026-12-17) · api 51 = 기사 보기(pressRead · 서버가 기사 쪽을 받아 와 돌려줌 · 저장 안 함 · 2026-12-16) · api 50 = 사유원 기사 판단(상 · 중 · 하 · 삭제)을 기사 주소마다 kv pressnews 의 imps 에(pressNewsSet · pressSave news 의 imp · pressNews all 이 imps 를 돌려줌 · 2026-12-16) · api 48 = 날씨 weather 에 day(다른 날 · 앞날 = 단기예보 · 지난 날 = 대구 ASOS 시간자료 · kv 'wxdays' · 2026-12-16) · api 43 = 기자 리스트 수정일을 서버가 적음(바뀐 줄 = 오늘 · 관리자 fillUpd = 보낸 값 · 2026-12-15) · api 42 = 새 사유원 기사 폐기(pressNewsSet st 'del' · 목록에서 빠짐 · 2026-12-15) · api 41 = 기자 리스트에 수정일(upd) 칸 · pressSave 는 upd 를 보낸 줄만 바꿈 (2026-12-15) · api 40 = 품목 목록 kv 'catalog' 에 기본 품목 base(op 'base' · 한 번만 · reset · replace 가 지우지 않음 · 2026-12-15) · api 38 = 테스트 서버도 메일을 받는 사람에게 실제로 보냄(제목 앞 [테스트] 만 · 2026-12-12) · api 37 = 견적서 메일 보내기(mailSend · mail 은 메일 비밀 값이 들어 있을 때만 보임 · 2026-12-12) · api 33 = upload 가 파워포인트(ppt · pptx)도 받음 (예약 메모 첨부 · 2026-12-10) · api 26 = 새 사유원 기사 찾기(pressNews · pressNewsScan · pressNewsSet · scheduled 에 하루 한 번 · naver 는 네이버 열쇠가 들어 있을 때만 보임 · 2026-12-07) · api 25 = 기자 리스트에 사유원 기사 목록(arts) 칸 (2026-12-07) · api 24 = 기자 리스트에 기사 구분(beat) · 근거 기사(beatsrc) 칸 · pressSave 는 beat 를 보낸 줄만 바꿈 · mirror 가 없는 칸을 빈 값으로 (2026-12-05) · api 23 = 날씨(weather)의 시 · 도마다 시간당 최대 강수 pm (2026-12-05) · api 22 =로그인을 이름 + 전화번호로(login 이 id 를 받고 사번을 돌려줌 · 사번도 그대로) · 멤버 조회(memberDir)는 로그인한 사람만 (2026-12-04) · api 21 = 멤버 조회(memberDir · 로그인 없이 · 사번 없음) · api 20 = 날씨에 기상특보(warn) · api 19 = 첫 화면 날씨(weather · 기상청 · 로그인 없이 · 2026-12-03 · kma 는 기상청 열쇠가 들어 있을 때만 보임) / api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
       const f = await readFile(env, m[1]);
       if (!f || f.kind !== 'doc') return new Response('파일이 없습니다', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
       const bin = atob(f.data), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);

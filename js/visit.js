@@ -14,10 +14,29 @@
     bad_people:'답사 인원은 1명 이상 정수로 넣어 주세요. (마이너스 · 소수는 넣을 수 없습니다)', big_people:'답사 인원은 99명까지입니다. 더 많으면 대표전화로 문의해 주세요.',
     need_phone:'연락처를 넣어 주세요.', timeout:'응답이 늦어지고 있습니다. 인터넷 연결을 확인하고 다시 눌러 주세요. (다시 눌러도 두 번 접수되지 않습니다)',
     bad_date:'답사 희망일을 확인해 주세요. (오늘 이후)', after_visit:'사전 답사는 방문일 이전에만 가능합니다. 답사 희망일을 확인해 주세요.', bad_time:'입장 시각은 오전 9시부터 오후 3시 사이로 골라 주세요.',
-    need_people:'답사 인원을 넣어 주세요. (1 ~ 99명 · 정수만)', need_name:'신청자 성함을 넣어 주세요.', bad_phone:'연락처는 010 으로 시작하는 휴대폰 번호만 넣어 주세요. (예: 010-1234-5678)', need_agree:'개인정보 수집 · 이용에 동의해 주세요.',
+    need_people:'답사 인원을 넣어 주세요. (1 ~ 99명 · 정수만)', need_name:'신청자 성함을 넣어 주세요.', bad_phone:'연락처는 010 으로 시작하는 휴대폰 번호만 넣어 주세요. (예: 010-1234-5678)', need_agree:'개인정보 수집 · 이용에 동의해 주세요.', need_time:'입장 시각을 골라 주세요.', need_memo:'요청 사항을 적어 주세요.',
     net:'보내지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요. (다시 눌러도 두 번 접수되지 않습니다)' };
   let VISIT = '', sentBefore = false, LAST_T = '', LAST_PH = '';   // VISIT = 예약 방문일 (답사는 그 전날까지) · LAST_T = 앞서 낸 입장 시각 (범위 밖이어도 그대로 받음)
-  const T_MIN = '09:00', T_MAX = '15:00', tsel = t => SY.timeSel(t, {none:'미정', label:'입장 시각', min:T_MIN, max:T_MAX});   // 입장 시각 09:00 ~ 15:00 (2026-12-21 운영팀 · 서버 gdocVisit 와 같게)
+  const T_MIN = '09:00', T_MAX = '15:00', tsel = t => SY.timeSel(t, {none:(FLD.tin.req || FLD.tin.tbd) ? '선택' : '미정', label:FLD.tin.label, min:T_MIN, max:T_MAX});
+  // ---------- 받을 항목 (단체 화면 「사전답사 신청서 관리」 · 2026-12-23 · js/common/20-form-fields.js SY_FORMF): 칸마다 보이기 · 필수 · 미정 버튼 · 칸 이름 · 안내 글 「?」 · 설정이 없으면 지금 화면 그대로 ----------
+  let FLD = SY_FORMF.eff('visit', null);
+  const need = k => FLD[k].show && FLD[k].req, shown = k => FLD[k].show, tbd = k => { const c=$('tbd_'+k); return !!(c && FLD[k].tbd && c.checked); };
+  const FID = { date:'vDate', tin:'vTin', people:'vPeople', name:'vName', phone:'vPhone', memo:'vMemo' };
+  const fOf = k => $(FID[k]).closest('.ap-f');
+  function fldPaint(){
+    Object.keys(FLD).forEach(k=>{ const F=FLD[k], f=fOf(k); if(!f) return; f.classList.toggle('ap-fhide', !F.show);
+      const lab=f.querySelector('.ap-lab > label:not(.ap-tbd)');
+      if(lab){ [...lab.childNodes].filter(n=>n.nodeType===3).forEach(n=>n.remove()); lab.insertBefore(document.createTextNode(F.label+(F.req ? ' ' : '')), lab.firstChild);
+        const star=lab.querySelector('.ap-req'); if(F.req && !star) lab.insertAdjacentHTML('beforeend', '<b class="ap-req">*</b>'); else if(!F.req && star) star.remove();
+        let hb=f.querySelector('.sy-help[data-fh]');
+        if(!hb && F.help){ lab.insertAdjacentHTML('afterend', `<button type="button" class="sy-help" data-fh="${k}" aria-label="${esc(F.label)} 안내">?</button>`); hb=f.querySelector('.sy-help[data-fh]'); SY.help(hb, ()=>esc(FLD[k].help).replace(/\n/g, '<br>')); }
+        if(hb) hb.hidden = !F.help; }
+      const c=$('tbd_'+k); if(c){ c.closest('.ap-tbd').hidden = !F.tbd; if(!F.tbd && c.checked){ c.checked=false; tbdSync(k); } } });
+    { const t=SY.timeRead($('vTin').querySelector('.sy-timesel')); $('vTin').innerHTML = tsel(t); tbdSync('tin'); } }
+  //  미정을 체크하면 그 칸은 비우고 잠금 (단체예약 신청서와 같게)
+  function tbdSync(k){ const on=tbd(k), f=fOf(k); if(!f) return; f.classList.toggle('tbd', on); f.classList.remove('bad');
+    f.querySelectorAll('.ap-in :is(input, select, button)').forEach(x=>{ x.disabled=on; }); }
+  ['date','tin','people'].forEach(k=>{ const c=$('tbd_'+k); if(c) c.addEventListener('change', ()=>tbdSync(k)); });   // 입장 시각 09:00 ~ 15:00 (2026-12-21 운영팀 · 서버 gdocVisit 와 같게)
   const dayK = ymd => { const x=new Date(ymd+'T00:00:00'); return isNaN(x) ? '' : `${x.getFullYear()}년 ${x.getMonth()+1}월 ${x.getDate()}일 (${'일월화수목금토'[x.getDay()]})`; };
   const atK = s => { const x=new Date(s); return isNaN(x) ? '' : `${SY.dateDisp(SY.ymd(x))} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`; };
   $('vTin').innerHTML = tsel('');
@@ -32,7 +51,8 @@
     if(L.date && L.date>=SY.ymd(new Date())) setVal('vDate', L.date, true);
     setVal('vPeople', L.people, true); setVal('vName', L.name, true); setVal('vPhone', L.phone, true); setVal('vMemo', L.memo, true);
     if(L.phone) LAST_PH = String(L.phone);
-    if(L.time){ LAST_T = L.time; $('vTin').innerHTML = tsel(L.time); } }
+    if(L.time){ LAST_T = L.time; $('vTin').innerHTML = tsel(L.time); }
+    [['date','dateTbd'],['tin','timeTbd'],['people','peopleTbd']].forEach(([k,f])=>{ const c=$('tbd_'+k); if(c && FLD[k].tbd){ c.checked=!!L[f]; tbdSync(k); } }); }
   //  창 하나로 알림(「확인」 하나) · 확인 창(단추 여럿 — 단체예약 신청서 pop 과 같게 · 2026-12-22)
   const POPB = $('vsPopOk').parentNode;
   function pop(msg, title, btns){ const M=$('vsPop'); $('vsPopT').textContent=title || '사전 답사 신청'; $('vsPopMsg').textContent=msg;
@@ -57,6 +77,7 @@
     SY.callRaw({action:'gdocGet', t:TOK, d:'visit'}).then(j=>{
       if(!j || !j.ok){ if(j && j.error==='bad_link') bad(MSG.bad_link); return; }
       const I=j.info||{}, P=j.pre||{}, st=j.state||{};
+      if(j.fld){ FLD=SY_FORMF.eff('visit', j.fld); fldPaint(); }
       $('vsOrg').textContent = I.org || '-'; VISIT = I.date || ''; $('vsVisit').textContent = VISIT ? dayK(VISIT) : '미정';
       if(VISIT){ const p=$('vDate'), y=new Date(VISIT+'T00:00:00'); y.setDate(y.getDate()-1); p.max=SY.ymd(y); }
       else { const far=new Date(); far.setFullYear(far.getFullYear()+1); $('vDate').max=SY.ymd(far); }   // 방문일 미정이면 1년 안 (check 와 같게 · 달력도 그 밖은 흐리게 · 2026-12-22)
@@ -74,20 +95,24 @@
   //  신청 한 번의 번호 — 연결이 끊겨 다시 눌러도 서버가 한 번만 받음 (단체예약 신청서 sid 와 같게 · 2026-12-22)
   const newSid = () => { const a='abcdefghijklmnopqrstuvwxyz0123456789', r=new Uint8Array(9); try{ crypto.getRandomValues(r); }catch(_){ r.forEach((_,i)=>{ r[i]=Math.random()*256; }); } return 'v'+[...r].map(x=>a[x%36]).join(''); };
   let SID = newSid(), tried = false, sending = false;
-  function collect(){ return { sid:SID, date:$('vDate').value, time:SY.timeRead($('vTin').querySelector('.sy-timesel')), people:($('vPeople').validity && $('vPeople').validity.badInput) ? '?' : $('vPeople').value.trim(),
-    name:$('vName').value.trim(), phone:SY.telBlank($('vPhone').value) ? '' : $('vPhone').value.trim(), memo:$('vMemo').value.trim(), agree:$('vAgree').checked, hp:$('vHp').value }; }
+  function collect(){ const td=tbd('date'), tt=tbd('tin'), tp=tbd('people');
+    return { sid:SID, date:td ? '' : $('vDate').value, time:(tt || !shown('tin')) ? '' : SY.timeRead($('vTin').querySelector('.sy-timesel')), people:tp ? '' : ($('vPeople').validity && $('vPeople').validity.badInput) ? '?' : $('vPeople').value.trim(),
+    ...(td ? {dateTbd:true} : {}), ...(tt ? {timeTbd:true} : {}), ...(tp ? {peopleTbd:true} : {}),
+    name:$('vName').value.trim(), phone:SY.telBlank($('vPhone').value) ? '' : $('vPhone').value.trim(), memo:shown('memo') ? $('vMemo').value.trim() : '', agree:$('vAgree').checked, hp:$('vHp').value }; }
   //  막을 곳 [칸, 코드, 글] — 화면 위에서 아래 순서 (2026-12-22 운영팀 「사전답사도 막아 줘」 · 단체예약 신청서와 같은 기준 — 확실히 틀린 것만 막고 애매한 것은 확인 창 warns)
   function check(it){ const bad=[], add=(id, code)=>bad.push([$(id).closest('.ap-f') || $(id).closest('.ap-agree'), code]), today=SY.ymd(new Date());
     { const far=new Date(); far.setFullYear(far.getFullYear()+1); const max=SY.ymd(far);
-      if(!it.date) add('vDate','need_date'); else if(!/^\d{4}-\d{2}-\d{2}$/.test(it.date)) add('vDate','bad_date'); else if(it.date<today) add('vDate','past_date');
+      if(!it.date){ if(!it.dateTbd && need('date')) add('vDate','need_date'); } else if(!/^\d{4}-\d{2}-\d{2}$/.test(it.date)) add('vDate','bad_date'); else if(it.date<today) add('vDate','past_date');
       else if(VISIT && it.date>=VISIT) add('vDate','after_visit'); else if(!VISIT && it.date>max) add('vDate','far_date');
       else if(SY_CLOSED.has(it.date) && it.date!==LAST_D) add('vDate','closed_day'); }
     if(it.time && it.time!==LAST_T && (it.time<T_MIN || it.time>T_MAX)) add('vTin','bad_time');
-    if(!it.people) add('vPeople','need_people');
+    if(!it.time && !it.timeTbd && need('tin')) add('vTin','need_time');
+    if(!it.people){ if(!it.peopleTbd && need('people')) add('vPeople','need_people'); }
     else if(!/^\d+$/.test(it.people) || +it.people<1) add('vPeople','bad_people');   // 정수만 · 0 · 음수 · 소수 막음 (예전엔 「1.5」 → 1)
     else if(+it.people>99) add('vPeople','big_people');
     if(!it.name) add('vName','need_name');
     { const d=it.phone.replace(/\D/g,''); if(!d) add('vPhone','need_phone'); else if(!/^010\d{7,8}$/.test(d) && !(LAST_PH && it.phone===LAST_PH)) add('vPhone','bad_phone'); }   // 010 으로 시작하는 휴대폰 번호만 (2026-12-22 운영팀 「사전답사의 연락처는 010- 으로 시작하는 번호만」) · 앞서 낸 그대로의 번호는 받음
+    if(!it.memo && need('memo')) add('vMemo','need_memo');
     if(!it.agree) add('vAgree','need_agree');
     return bad; }
   //  애매한 것은 막지 않고 확인 창 (「고치기」 / 「이대로 보내기」)
@@ -104,7 +129,7 @@
   const late = (p, ms) => Promise.race([p, new Promise((_, no)=>setTimeout(()=>no(Object.assign(new Error('timeout'), {code:'timeout'})), ms))]);
   const DONE_KEY = 'vs_done:' + TOK, DONE_MS = 30*60*1000;
   const ss = (k, v) => { try{ if(v) sessionStorage.setItem(k, v); else sessionStorage.removeItem(k); }catch(_){} };
-  const doneSum = it => [['단체명', $('vsOrg').textContent==='-' ? '' : $('vsOrg').textContent], ['답사 희망일', it.date ? dayK(it.date) : ''], ['입장 시각', it.time], ['답사 인원', +it.people ? it.people+'명' : ''], ['신청자', it.name], ['연락처', it.phone]]
+  const doneSum = it => [['단체명', $('vsOrg').textContent==='-' ? '' : $('vsOrg').textContent], ['답사 희망일', it.date ? dayK(it.date) : it.dateTbd ? '미정' : ''], ['입장 시각', it.time || (it.timeTbd ? '미정' : '')], ['답사 인원', +it.people ? it.people+'명' : it.peopleTbd ? '미정' : ''], ['신청자', it.name], ['연락처', it.phone]]
     .filter(([,v])=>v).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
   function showDone(it){ $('vsWrap').hidden=true; const D=$('vsDone'); D.hidden=false;
     D.querySelector('h2').textContent = it.edit ? '수정한 내용이 잘 접수되었습니다' : '사전 답사 신청이 잘 접수되었습니다';

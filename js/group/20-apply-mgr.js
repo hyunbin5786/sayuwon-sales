@@ -5,7 +5,7 @@
 (function(){
   const btn = document.getElementById('gaMgrBtn'); if(!btn) return;
   const ns = SY_APPLY.ns, won = n => n==null ? '' : Number(n).toLocaleString('ko-KR');
-  let D = null, cfg = {hide:{}, p:{}, order:{}, nm:{}, tm:{}}, base = '', api = null;
+  let D = null, cfg = {hide:{}, p:{}, order:{}, nm:{}, tm:{}, fld:{}}, base = '', api = null, AT = '';   // AT = 연 때의 저장 일시 (그사이 다른 사람이 저장했으면 알림 · 2026-12-23)
   const SORT = new Set(['view','meal','vprog','mbm','prog']);   // 끌어서 순서 바꾸는 묶음 (2026-12-18 · 굿즈 · 음료쿠폰은 늘 가나다순 · 특별 할인은 그대로)
   const GRPS = [['view','관람'],['meal','관람 + 식사'],['vprog','관람 + 프로그램'],['mbm','몽몽마방 메뉴'],['prog','프로그램'],['coupon','음료쿠폰'],['goods','굿즈'],['sp','특별 할인']];   // 특별 할인 = 신청서 「할인 대상」에 보일 것만 고름 (이름 · 할인율은 「특별 할인 설정」 · 열쇠 sp:열쇠 · 2026-12-18)
   //  평일 · 주말 두 목록을 열쇠로 묶음 → [{key, name, wd:{price, sprice}, we:{…}}]
@@ -33,15 +33,19 @@
   const dirty = () => api && api.win.querySelector('[data-gamsave]').classList.toggle('dirty', snap()!==base);
   function paint(){ const R=rows(), act=api ? api.win.dataset.setOn : '';
     api = SY.settings({id:'gaMgrWin', title:'예약 신청서 관리', top:`${SY.openIcon('', {label:'신청서 열기', href:'apply.html'})}<button type="button" class="btn primary" data-gamsave>저장</button>`,
-      sections: GRPS.map(([g,l])=>({key:g, label:l, html:tbl(R[g], g)})), active: act||'view'});
+      sections: [{key:'fld', label:'받을 항목', group:'신청서 칸', html:GD_FLD.html('apply', cfg.fld)}, ...GRPS.map(([g,l])=>({key:g, label:l, group:'원하는 품목', html:tbl(R[g], g)}))], active: act||'view'});   // 받을 항목 = 칸마다 보이기 · 필수 · 미정 버튼 · 칸 이름 · 안내 글 (js/group/23-doc-cfg.js GD_FLD · 2026-12-23)
+    GD_FLD.fitAll(api.win);
     //  끌어서 순서 바꾸기 (공통 모듈 SY.sortable · 헌법 스물셋) — 놓으면 그 묶음의 순서를 cfg.order 에 · 「저장」 에 노란 점
     api.win.querySelectorAll('tbody[data-ord]').forEach(tb=>SY.sortable(tb, {item:'tr[data-k]', onEnd:trs=>{ cfg.order[tb.dataset.ord]=trs.map(tr=>tr.dataset.k); dirty(); }}));
     dirty(); }
-  async function open(){
+  async function open(sec){
     try{ const j = await SY.quote.get(); D = (j && j.data) || {}; }catch(_){ toast('품목 자료를 불러오지 못했습니다'); return; }
     if(!D.base){ toast('품목 자료를 불러오지 못했습니다'); return; }
-    const c = SY_APPLY.cfgOf(D); cfg = JSON.parse(JSON.stringify(c)); cfg.tm ||= {}; base = snap(); api = null; paint(); api.open(); }
-  btn.addEventListener('click', open);
+    const c = SY_APPLY.cfgOf(D); AT = c.at||''; cfg = JSON.parse(JSON.stringify(c)); delete cfg.at; cfg.tm ||= {}; cfg.fld = SY_FORMF.pack('apply', SY_FORMF.eff('apply', c.fld)); base = snap(); api = null; paint(); api.open(sec || 'view'); }
+  btn.addEventListener('click', ()=>open());
+  window.gaMgrOpen = open;   // 문서 허브 창 톱니(신청서) → open('fld') (js/group/23-doc-cfg.js)
+  //  받을 항목 바꿈 → cfg.fld (처음 값과 다른 것만)
+  ['input','change'].forEach(ev=>document.addEventListener(ev, e=>{ if(!(e.target.closest && e.target.closest('#gaMgrWin .gdf-tbl'))) return; cfg.fld = GD_FLD.read(e.target.closest('.gdf-tbl')); dirty(); }));
   //  고를 수 있는 시각 바꿈 → 처음 값과 같으면 cfg.tm 에서 뺌 · 시작이 끝보다 늦으면 칸을 빨갛게(저장 때 막음)
   const tmRead = box => { const v=x=>SY.timeRead(box.querySelector(`[data-tme="${x}"]`)); return {a:v('a'), b:v('b')}; };
   const tmBad = () => Object.entries(cfg.tm||{}).find(([,t])=>t && t.a && t.b && t.a>t.b);
@@ -58,8 +62,9 @@
     const bad = tmBad(); if(bad){ const box=api.win.querySelector(`.gam-tmr[data-tm="${CSS.escape(bad[0])}"]`), sec=box && box.closest('[data-sec]'); if(sec) api.show(sec.dataset.sec); if(box) box.scrollIntoView({block:'center'});
       toast('고를 수 있는 시각의 시작이 끝보다 늦습니다'); return; }
     b.disabled=true;
-    try{ const r = await SY.quote.post({ops:[{op:'apply', apply:cfg}]}); if(!r || r.ok===false) throw new Error((r && r.error) || '');
-      if(r.data) D = r.data; base = snap(); dirty(); toast('신청서 품목을 저장했습니다'); }
+    try{ const r = await SY.quote.post({ops:[{op:'apply', apply:cfg, base:AT}]}); if(!r || r.ok===false) throw new Error((r && r.error) || '');
+      if(r.conflict){ toast('그사이 다른 사람이 저장했습니다. 창을 닫고 다시 열어 주세요.'); return; }
+      if(r.data) D = r.data; AT = SY_APPLY.cfgOf(D).at||''; base = snap(); dirty(); toast('예약 신청서 설정을 저장했습니다'); }
     catch(x){ toast(x && x.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다'); }
     finally{ b.disabled=false; } });
 })();

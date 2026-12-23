@@ -1910,7 +1910,7 @@ const SY_APPLY = (function(){
   const stuP = it => !!it && !it.merged && it.sprice!=null && it.price!=null && it.sprice!==it.price ? it.sprice : null;   // 학생 가격이 성인과 다른 품목 (단체 화면 stuItemOf)
   const MB_DEF = {'사유의 밥상(단체)':'사유의 밥상','몽몽마방 런치':'비빔밥+녹두전+매실차','몽몽마방 단품':'더덕비빔밥'};   // 단체 화면 MB_DEF 이름
   const viewLabel = src => { const m=String(src).match(/\((\d\d):00~(\d\d):00\)/); return '관람' + (m ? ` (${+m[1]}~${+m[2]}시)` : ''); };
-  const cfgOf = d => { const a=(d&&d.apply)||{}; return { hide:a.hide||{}, p:a.p||{}, order:a.order||{}, nm:a.nm||{}, tm:a.tm||{} }; };
+  const cfgOf = d => { const a=(d&&d.apply)||{}; return { hide:a.hide||{}, p:a.p||{}, order:a.order||{}, nm:a.nm||{}, tm:a.tm||{}, fld:a.fld||{}, at:a.at||'' }; };   // fld = 받을 항목 · at = 저장 일시(충돌 알림) (2026-12-23 · js/common/20-form-fields.js SY_FORMF)
   //  고를 수 있는 시각 (2026-12-21 운영팀 「몽몽마방 10시반 ~ 7시 · 프로그램 9시 ~ 6시 · 해오름 산책 5시 ~ 9시 · 신청서 관리에서 각각」)
   //   시각을 받는 줄(time)마다 {a 시작, b 끝}('HH:MM' · 빈 값 = 그쪽 끝 없음) · 신청서 관리 apply.tm 에는 처음 값(TM_DEF)과 다를 때만 저장 · 고객 신청서 시각 고르기(SY.timeSel min · max)
   const TM_DEF = k => k==='mb' ? {a:'10:30', b:'19:00'} : k==='pg|haeorum' ? {a:'05:00', b:'09:00'} : /^pg\|/.test(String(k)) ? {a:'09:00', b:'18:00'} : {a:'', b:''};
@@ -2075,4 +2075,54 @@ var SY_TABWIN = (function(){
     fromRows
   };
   window.SY_CLOSED = Object.freeze(S);
+})();
+// ▣ js/common/20-form-fields.js — 고객 신청서의 받을 항목 (단체예약 신청서 apply · 사전답사 신청서 visit) — 칸마다 보이기 · 필수 · 미정 버튼 · 칸 이름 · 안내 글 「?」 (2026-12-23)
+// ===== 받을 항목 (2026-12-23 운영팀 「고객으로부터 받을 항목이랑 미정버튼을 만들지, 필수로 할지 등의 여부도 다 결정이 될 수 있도록」 · docs/화면/문서-설정.md) =====
+//  설정 = {열쇠:{h:1 숨김 · r:1|0 필수 · t:1|0 미정 버튼 · l:'칸 이름' · q:'안내 글'(빈 글 = 「?」 없음)}} — 처음 값(아래 DEF)과 다를 때만 적음 · 하나도 없으면 지금 화면 그대로
+//   단체예약 신청서 = 품목 자료(kv catalog)의 apply.fld (단체 「예약 신청서 관리」 › 받을 항목 · 서버 gaApplyCfg) · 사전답사 = kv gdoccfg 의 visit.fld (「사전답사 신청서 관리」 · 서버 gdocCfgSet)
+//  잠금(lock) = 꼭 받아야 하는 칸 — s 보이기를 끌 수 없음 · r 필수를 끌 수 없음 (예약을 만들고 연락하는 데 필요하거나 휴관일 · 지난 날짜 · 인원 대조 같은 규칙이 기대는 칸 · why = 말풍선)
+//  서버(cloudflare/worker.js FLD_DEF)에 같은 처음 값 · 잠금이 한 벌 더 있음 — 바꾸면 둘 다
+var SY_FORMF = (()=>{
+  const W_CONTACT = '예약을 만들고 고객께 연락하는 데 꼭 필요한 칸이라 끄거나 필수를 풀 수 없습니다.';
+  const W_RULE = '휴관일 · 지난 날짜 · 인원 대조 같은 규칙이 이 칸을 보고 막기 때문에 숨길 수 없습니다. 필수 · 미정 버튼 · 이름은 바꿀 수 있습니다.';
+  const W_ITEMS = '신청서의 중심이라 숨길 수 없습니다. 필수 · 이름은 바꿀 수 있습니다.';
+  const DEF = {
+    apply: [
+      {k:'org', l:'단체명', r:1, lock:'sr', why:W_CONTACT},
+      {k:'name', l:'담당자 성함', r:1, lock:'sr', why:W_CONTACT},
+      {k:'phone', l:'연락처', r:1, lock:'sr', why:W_CONTACT},
+      {k:'email', l:'이메일', r:1, q:'사유원 안내서와 견적서 등 방문에 필요한 서류를 보내 드리기 위해 미리 여쭙습니다.'},
+      {k:'date', l:'방문일', r:1, t:1, tbd:1, lock:'s', why:W_RULE, q:'여러 날짜 중에서 정하고 싶으시면, 가장 원하시는 날을 방문일로 고르시고 다른 희망일은 아래 「기타 문의」 칸에 적어 주세요.'},
+      {k:'tin', l:'입장 시각', r:1, t:1, tbd:1, q:'입장 마감은 오후 3시입니다. 오후 3시 전까지 입장해 주세요.'},
+      {k:'people', l:'관람 인원', r:1, t:1, tbd:1, lock:'s', why:W_RULE},
+      {k:'veh', l:'차량', r:1, t:1, tbd:1},
+      {k:'pay', l:'결제 방법', r:1, t:1, tbd:1},
+      {k:'items', l:'원하는 품목', r:1, lock:'s', why:W_ITEMS},
+      {k:'memo', l:'기타 문의', r:0},
+    ],
+    visit: [
+      {k:'date', l:'답사 희망일', r:1, tbd:1, lock:'s', why:W_RULE},
+      {k:'tin', l:'입장 시각', r:0, tbd:1},
+      {k:'people', l:'답사 인원', r:1, tbd:1, lock:'s', why:W_RULE},
+      {k:'name', l:'신청자 성함', r:1, lock:'sr', why:W_CONTACT},
+      {k:'phone', l:'연락처', r:1, lock:'sr', why:W_CONTACT},
+      {k:'memo', l:'요청 사항', r:0},
+    ] };
+  //  한 칸의 실제 값 {k, show, req, tbd, label, help, d(처음 값)} — 잠긴 것은 설정과 상관없이 처음 값
+  const one = (d, c) => { c = c && typeof c==='object' ? c : {}; const L=d.lock||'';
+    const show = L.includes('s') ? true : !c.h;
+    const req = L.includes('r') ? !!d.r : ('r' in c ? !!c.r : !!d.r);
+    const tbd = d.tbd ? ('t' in c ? !!c.t : !!d.t) : false;
+    const label = String(c.l||'').trim() || d.l, help = 'q' in c ? String(c.q||'').trim() : (d.q||'');
+    return {k:d.k, show, req, tbd, label, help, d}; };
+  const eff = (form, fld) => { const F=fld && typeof fld==='object' ? fld : {}, out={}; (DEF[form]||[]).forEach(d=>{ out[d.k]=one(d, F[d.k]); }); return out; };
+  //  설정 다듬기 (창에서 고친 것 → 처음 값과 다른 것만)
+  const pack = (form, cur) => { const out={}; (DEF[form]||[]).forEach(d=>{ const c=(cur||{})[d.k]; if(!c) return; const L=d.lock||'', o={};
+      if(!L.includes('s') && c.show===false) o.h=1;
+      if(!L.includes('r') && !!c.req!==!!d.r) o.r=c.req ? 1 : 0;
+      if(d.tbd && !!c.tbd!==!!d.t) o.t=c.tbd ? 1 : 0;
+      const l=String(c.label||'').trim(); if(l && l!==d.l) o.l=l.slice(0, 40);
+      const q=String(c.help==null ? (d.q||'') : c.help).trim(); if(q!==(d.q||'')) o.q=q.slice(0, 400);
+      if(Object.keys(o).length) out[d.k]=o; }); return out; };
+  return { DEF, eff, pack, list:form=>DEF[form]||[] };
 })();

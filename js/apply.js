@@ -18,6 +18,32 @@
   const fareTxt = () => (offDay(dateV()) ? '주말 · 공휴일 요금' : '평일 요금') + ' 적용' + (dateV() ? '' : tbd('date') ? ' (방문일 미정)' : '');
   const offDay = ymd => { if(!ymd) return false; const w=new Date(ymd+'T00:00:00').getDay(); return w===0 || w===6 || (typeof syIsHoliday==='function' && syIsHoliday(ymd)); };
   const tbd = k => $('tbd_'+k).checked;
+  // ---------- 받을 항목 (단체 「예약 신청서 관리」 › 받을 항목 · 2026-12-23 · js/common/20-form-fields.js SY_FORMF): 칸마다 보이기 · 필수 · 미정 버튼 · 칸 이름 · 안내 글 「?」 ----------
+  //  품목 자료(catalog apply.fld)를 받은 뒤 칸을 바꿈 · 설정이 없으면 지금 화면 그대로 · 서버(gaParse)도 같은 설정으로 받음
+  let FLD = SY_FORMF.eff('apply', null);
+  const need = k => FLD[k].show && FLD[k].req, shown = k => FLD[k].show;
+  const FEL = { org:()=>$('aOrg').closest('.ap-f'), name:()=>$('aName').closest('.ap-f'), phone:()=>$('aPhone').closest('.ap-f'), email:()=>$('aEmail').closest('.ap-f'),
+    date:()=>document.querySelector('[data-tbdf="date"]'), tin:()=>document.querySelector('[data-tbdf="tin"]'), people:()=>$('fPeople'), veh:()=>document.querySelector('[data-tbdf="veh"]'),
+    pay:()=>document.querySelector('[data-tbdf="pay"]'), items:()=>$('apCats').closest('.ap-card'), memo:()=>$('aMemo').closest('.ap-f') };
+  const HELP_ID = { email:'hEmail', date:'hDate', tin:'hTin' };
+  const helpHTML = k => esc(FLD[k].help).replace(/\n/g, '<br>');
+  //  칸 이름 · * 표시 (원하는 품목은 처음처럼 * 없음)
+  function fldLab(k){ const F=FLD[k], f=FEL[k](); if(!f) return;
+    const lab = k==='items' ? f.querySelector(':scope > h2') : f.querySelector('.ap-lab > label:not(.ap-tbd)'); if(!lab) return;
+    [...lab.childNodes].filter(n=>n.nodeType===3).forEach(n=>n.remove()); lab.insertBefore(document.createTextNode(F.label+(F.req && k!=='items' ? ' ' : '')), lab.firstChild);
+    const star=lab.querySelector('.ap-req'); if(F.req && k!=='items' && !star) lab.insertAdjacentHTML('beforeend', '<b class="ap-req">*</b>'); else if((!F.req || k==='items') && star) star.remove();
+    //  안내 글 「?」 — 원래 있던 것(이메일 · 방문일 · 입장 시각)은 그 단추 · 없던 칸은 새로 (글이 비면 숨김)
+    let hb = HELP_ID[k] ? $(HELP_ID[k]) : f.querySelector(`.sy-help[data-fh="${k}"]`);
+    if(!hb && F.help){ lab.insertAdjacentHTML(k==='items' ? 'beforeend' : 'afterend', `<button type="button" class="sy-help" data-fh="${k}" aria-label="${esc(F.label)} 안내">?</button>`); hb=f.querySelector(`.sy-help[data-fh="${k}"]`); SY.help(hb, ()=>helpHTML(k)); }
+    if(hb) hb.hidden = !F.help; }
+  function fldPaint(){
+    Object.keys(FLD).forEach(k=>{ const F=FLD[k], f=FEL[k](); if(!f) return;
+      f.classList.toggle('ap-fhide', !F.show); fldLab(k);
+      const c=$('tbd_'+k); if(c){ c.closest('.ap-tbd').hidden = !F.tbd; if(!F.tbd && c.checked){ c.checked=false; c.dispatchEvent(new Event('change', {bubbles:true})); } } });
+    if(typeof liveMark==='function' && tried) liveMark(); }
+  //  막는 글 — 칸 이름을 바꿨거나 미정 버튼을 바꾸면 그 이름으로 (처음 그대로면 예전 글)
+  const nmsg = (k, code, text) => { const F=FLD[k]; if(F.label===F.d.l && F.tbd===!!F.d.t) return text || MSG[code];
+    return `「${F.label}」 칸을 ${['date','tin','veh','pay','items'].includes(k) ? '골라' : '채워'} 주세요.${F.tbd ? ' (모르면 미정)' : ''}`; };
   const dateV = () => tbd('date') ? '' : $('aDate').value;
   const PC = matchMedia('(min-width:900px)');   // 두 칸(왼쪽 입력 · 오른쪽 선택 요약)
   const TBL = matchMedia('(min-width:1200px)');   // 품목 표는 표 여섯 칸이 다 들어가는 폭부터 — 그보다 좁은 PC 는 카드(표가 오른쪽 요약 밑으로 넘치던 것 · 2026-12-21)
@@ -215,9 +241,9 @@
   const tinLimit = () => { const h=$('aTin').querySelector('[data-cph]'), m=$('aTin').querySelector('[data-cpm]'); if(!h || !m) return; const last=h.value==='15';
     [...m.options].forEach(o=>{ o.disabled = last && o.value!=='0'; o.hidden = last && o.value!=='0'; }); if(last) m.value='0'; };
   $('aTin').addEventListener('change', ()=>setTimeout(tinLimit));
-  SY.help($('hTin'), ()=>'입장 마감은 오후 3시입니다. 오후 3시 전까지 입장해 주세요.');
-  SY.help($('hDate'), ()=>'여러 날짜 중에서 정하고 싶으시면, 가장 원하시는 날을 방문일로 고르시고 다른 희망일은 아래 「기타 문의」 칸에 적어 주세요.');
-  SY.help($('hEmail'), ()=>'사유원 안내서와 견적서 등 방문에 필요한 서류를 보내 드리기 위해 미리 여쭙습니다.');
+  SY.help($('hTin'), ()=>helpHTML('tin'));   // 글 = 받을 항목의 안내 글 (처음 글은 js/common/20-form-fields.js)
+  SY.help($('hDate'), ()=>helpHTML('date'));
+  SY.help($('hEmail'), ()=>helpHTML('email'));
   //  차량 · 결제 방법: 드롭다운(sy-sel · 2026-12-18 운영팀 「세그먼트가 아니라 드롭다운」) · 「미정」은 칸 이름 줄의 미정 체크 (목록은 SY_GOPT — 미정은 드롭다운에서 뺌)
   const selPaint = (sel, list) => { sel.innerHTML = '<option value="">선택</option>' + list.filter(t=>t!=='미정').map(t=>`<option>${esc(t)}</option>`).join(''); };
   selPaint($('aVtype'), SY_GOPT.VTYPES); selPaint($('aPay'), SY_GOPT.PAYS.filter(t=>t!=='현장 결제'));   // 현장 결제는 고객 신청에서 뺌 (2026-12-18 운영팀)
@@ -248,7 +274,7 @@
 
   const catReady = (async()=>{ try{ const j=await SY.quote.get().catch(()=>null), d=(j && j.data)||{};
       if(!d.base || !Array.isArray(d.base.raw) || !d.base.raw.length) throw new Error('no_catalog');
-      CAT=d; ITEMS=build(d); paint(); spLoad(); }
+      CAT=d; ITEMS=build(d); FLD=SY_FORMF.eff('apply', SY_APPLY.cfgOf(d).fld); fldPaint(); paint(); spLoad(); }
     catch(_){ cats.innerHTML='<p class="ap-empty">품목을 불러오지 못했습니다. 잠시 후 다시 열어 주세요.</p>'; } })();
 
   // ---------- 할인 단추 (인원 옆) · 누르면 그 할인의 설명 · 증빙 · 인원 창 ----------
@@ -320,7 +346,7 @@
     need_people:'관람 인원을 넣어 주세요. (모르면 미정)', need_tin:'입장 시각을 골라 주세요. (모르면 미정)', need_vehicle:'차량 종류와 대수를 넣어 주세요.', need_pay:'결제 방법을 골라 주세요.',
     need_agree:'개인정보 수집 · 이용에 동의해 주세요.', need_qty:'체크한 품목의 인원 · 시간 · 수량을 넣어 주세요.', need_menu:'몽몽마방 메뉴를 골라 주세요.', bad_item:'품목 목록이 바뀌었습니다. 화면을 새로 열어 다시 골라 주세요.', too_many_items:'품목이 너무 많습니다.',
     bad_promo:'제휴 기업 할인 코드를 확인해 주세요. (할인 단추 「제휴」)', busy:'신청이 많아 잠시 받을 수 없습니다. 잠시 후 다시 보내 주세요.',
-    need_item:'원하는 품목을 하나 이상 골라 주세요.', bad_num:'숫자만 넣어 주세요. (마이너스 · 소수는 넣을 수 없습니다)', zero_qty:'체크한 품목의 인원 · 수량은 1 이상이어야 합니다. 필요 없으면 체크를 풀어 주세요.',
+    need_item:'원하는 품목을 하나 이상 골라 주세요.', need_memo:'기타 문의 칸을 채워 주세요.', bad_num:'숫자만 넣어 주세요. (마이너스 · 소수는 넣을 수 없습니다)', zero_qty:'체크한 품목의 인원 · 수량은 1 이상이어야 합니다. 필요 없으면 체크를 풀어 주세요.',
     big_ppl:'관람 인원을 확인해 주세요. 3,000명이 넘으면 대표전화로 문의해 주세요.', big_qty:'인원 · 수량을 확인해 주세요.', bad_ppl:'관람 인원과 품목 인원이 맞지 않습니다.', bad_disc:'할인 인원을 확인해 주세요.',
     bad_tin:'입장 시각은 오전 9시부터 오후 3시까지입니다.', closed_day:'휴관일입니다. 다른 날을 골라 주세요.', need_pay_etc:'결제 방법을 적어 주세요.', bad_tbddate:'답변일은 오늘 이후로 골라 주세요.', bad_veh:'차량 대수를 확인해 주세요.',
     timeout:'응답이 늦어지고 있습니다. 인터넷 연결을 확인하고 다시 눌러 주세요. (다시 눌러도 두 번 접수되지 않습니다)',
@@ -344,7 +370,7 @@
   const sendLab = () => { $('apSend').textContent = sentBefore ? '수정 내용 보내기' : '신청 보내기'; };
   //  앞서 낸 신청서로 칸을 모두 채움 (서버 gdocGet 의 last = 그 고객이 낸 그대로) — 품목 목록을 받은 뒤에
   function fillFrom(L){ if(!L || !L.d) return; const d=L.d, set=(id, v)=>{ const el=$(id); if(el) el.value = v==null ? '' : String(v); };
-    const ck=(k, on)=>{ const c=$('tbd_'+k); if(c && c.checked!==!!on){ c.checked=!!on; c.dispatchEvent(new Event('change', {bubbles:true})); } };
+    const ck=(k, on)=>{ const c=$('tbd_'+k); if(on && FLD[k] && !FLD[k].tbd) on=false; if(c && c.checked!==!!on){ c.checked=!!on; c.dispatchEvent(new Event('change', {bubbles:true})); } };
     const fire=(id)=>['input','change'].forEach(ev=>$(id).dispatchEvent(new Event(ev, {bubbles:true})));
     set('aOrg', d.org); set('aName', d.name); set('aPhone', d.phone); set('aEmail', d.email); set('aMemo', d.memo);
     if(d.date) clOk(d.date);
@@ -465,35 +491,46 @@
       tin:SY.timeRead($('aTin').querySelector('.sy-timesel')), tinTbd:tbd('tin'), vGuess, pGuess,
       vtype:vehV(), vn:vehV()==='혼합' ? String(num($('aVbus').value)+num($('aVcar').value)||'') : String($('aVn').value||'').replace(/\D/g,''), vbus:vehV()==='혼합' ? String(num($('aVbus').value)||'') : '', vcar:vehV()==='혼합' ? String(num($('aVcar').value)||'') : '',
       pay:payV(), payEtc:payV()==='기타' ? $('aPayEtc').value.trim() : '', onsite:payV()==='결제링크' && $('aOnsite').checked, taxDate:payV()==='세금계산서' ? $('aTaxDate').value : '', tbdDate:payV()==='미정' ? $('aTbdDate').value : '',
-      sp:spCnt(), spStu:(topStu()>0 ? Object.fromEntries(Object.entries(SPS).filter(([k,v])=>v>0 && spCnt()[k])) : {}), promo:PROMO, memo:$('aMemo').value.trim(), agree:$('aAgree').checked, hp:$('aHp').value, sid:SID, items:itemsOut().out }; }   // sid = 이 신청 한 번의 번호 — 연결이 끊겨 다시 눌러도 서버가 같은 신청으로 봄 (2026-12-22 · 서버 grpApplyAdd)
+      sp:spCnt(), spStu:(topStu()>0 ? Object.fromEntries(Object.entries(SPS).filter(([k,v])=>v>0 && spCnt()[k])) : {}), promo:PROMO, memo:$('aMemo').value.trim(), agree:$('aAgree').checked, hp:$('aHp').value, sid:SID, items:itemsOut().out }; }
+  //  숨긴 칸(받을 항목)은 비워서 보냄 — 앞서 낸 신청서로 채운 값이 남아 있어도
+  const collectF = () => { const it=collect();
+    if(!shown('email')) it.email='';
+    if(!shown('tin')){ it.tin=''; it.tinTbd=false; }
+    if(!shown('veh')){ Object.assign(it, {vtype:'', vn:'', vbus:'', vcar:'', vGuess:''}); }
+    if(!shown('pay')){ Object.assign(it, {pay:'', payEtc:'', pGuess:'', onsite:false, taxDate:'', tbdDate:''}); }
+    if(!shown('memo')) it.memo='';
+    return it; };   // sid = 이 신청 한 번의 번호 — 연결이 끊겨 다시 눌러도 서버가 같은 신청으로 봄 (2026-12-22 · 서버 grpApplyAdd)
   //  막을 곳 목록 [칸(또는 품목 줄 · 할인 칸), 코드, 칸 아래 글(없으면 MSG)] — 화면 위에서 아래 순서 (첫 곳으로 화면을 옮김)
   function check(it){
     const bad=[], add=(id, code, text)=>bad.push([$(id).closest('.ap-f') || $(id).closest('.ap-agree'), code, text]), today=SY.ymd(new Date());
-    if(!it.org) add('aOrg','need_name','단체명을 넣어 주세요.'); if(!it.name) add('aName','need_name','담당자 성함을 넣어 주세요.');
+    if(!it.org) add('aOrg','need_name',nmsg('org','need_name','단체명을 넣어 주세요.')); if(!it.name) add('aName','need_name',nmsg('name','need_name','담당자 성함을 넣어 주세요.'));
     { const d=it.phone.replace(/\D/g,''); if(!d) add('aPhone','bad_phone','연락처를 넣어 주세요.'); else if(d.length<9 || d.length>11 || d[0]!=='0') add('aPhone','bad_phone','연락처를 확인해 주세요. (예: 010-1234-5678)'); }
-    if(!it.email) add('aEmail','need_email');
+    if(!it.email){ if(need('email')) add('aEmail','need_email',nmsg('email','need_email')); }
     else if(!/^[^\s@,;<>()]+@[^\s@,;<>()]+\.[^\s@.,;<>()]{2,}$/.test(it.email) || /\.\.|@\.|\.@/.test(it.email)) add('aEmail','bad_email','이메일 주소를 확인해 주세요. (예: name@naver.com)');
     { const far=new Date(); far.setFullYear(far.getFullYear()+2); const max=SY.ymd(far);
-      if(!it.dateTbd && !it.date) add('aDate','bad_date','방문일을 골라 주세요. (모르면 미정)');
+      if(!it.dateTbd && !it.date){ if(need('date')) add('aDate','bad_date',nmsg('date','bad_date','방문일을 골라 주세요. (모르면 미정)')); }
       else if(it.date && it.date<today) add('aDate','bad_date','지난 날짜입니다. 오늘 이후로 골라 주세요.');   // 미정이어도 적어 둔 날짜는 오늘 이후 (지난 날짜는 보내지 않게)
       else if(it.date && it.date>max) add('aDate','bad_date','방문일을 확인해 주세요. (2년 안의 날짜)');
       else if(isClosed(it.date)) add('aDate','closed_day'); }
-    if(!it.tinTbd && !it.tin) add('aTin','need_tin');
+    if(!it.tinTbd && !it.tin){ if(need('tin')) add('aTin','need_tin',nmsg('tin','need_tin')); }
     else if(it.tin && (it.tin<'09:00' || it.tin>'15:00')) add('aTin','bad_tin');
     const itemBad=itemsOut().bad;   // 품목 칸 자체가 잘못됨(비움 · 0 · 숫자 아님 · 메뉴 없음) → 그것부터 고치게 인원 대조 글은 띄우지 않음
     { const pplBad=['aAdult','aStu'].some(id=>rawBad($(id))), T=+it.people||0;
       if(pplBad) add('aAdult','bad_num');
-      else if(!it.peopleTbd && !(T>0)) add('aAdult','need_people');
+      else if(!it.peopleTbd && !(T>0)){ if(need('people')) add('aAdult','need_people',nmsg('people','need_people')); }
       else if(T>LIM.ppl) add('aAdult','big_ppl');
       else if(!itemBad.length) pplCheck().E.filter(([k])=>k==='people').forEach(([,c,t])=>add('aAdult', c, t)); }
     { const sp=spCheck(); if(sp){ bad.push([$('fSp'), 'bad_disc', sp]); } }
-    if(['aVn','aVbus','aVcar'].some(id=>!$(id).closest('[hidden]') && rawBad($(id)))) add('aVtype','bad_num');
-    else if(!it.vtype || (it.vtype!=='미정' && !(+it.vn>0))) add('aVtype','need_vehicle');
+    if(!shown('veh')){ /* 받을 항목에서 숨김 */ }
+    else if(['aVn','aVbus','aVcar'].some(id=>!$(id).closest('[hidden]') && rawBad($(id)))) add('aVtype','bad_num');
+    else if(!it.vtype){ if(need('veh')) add('aVtype','need_vehicle',nmsg('veh','need_vehicle')); }
+    else if(it.vtype!=='미정' && !(+it.vn>0)) add('aVtype','need_vehicle');
     else if(it.vtype!=='미정' && +it.vn>999) add('aVtype','bad_veh');
-    if(!it.pay) add('aPay','need_pay');
+    if(!it.pay){ if(need('pay')) add('aPay','need_pay',nmsg('pay','need_pay')); }
     else if(it.pay==='기타' && !it.payEtc) add('aPay','need_pay_etc');
     else if(it.pay==='미정' && it.tbdDate && it.tbdDate<today) add('aPay','bad_tbddate');
-    if(!onLines().length) bad.push([$('apCats').closest('.ap-card'), 'need_item']);
+    if(!onLines().length && need('items')) bad.push([$('apCats').closest('.ap-card'), 'need_item', nmsg('items','need_item')]);
+    if(!it.memo && need('memo')) add('aMemo','need_memo',nmsg('memo','need_memo'));
     { const seen=new Set(), rowOf=k=>cats.querySelector(`.ap-it[data-key="${CSS.escape(k)}"]`);
       itemBad.forEach(([k, code, text])=>{ const el=rowOf(k); if(el){ seen.add(k); bad.push([el, code, text]); } });
       if(!itemBad.length && !bad.some(([,c])=>c==='bad_num' || c==='big_ppl')) pplCheck().E.filter(([k])=>k!=='people' && !seen.has(k)).forEach(([k, c, t])=>{ const el=rowOf(k); if(el) bad.push([el, c, t]); }); }
@@ -510,7 +547,7 @@
       if(ppl) ppl.insertAdjacentElement('afterend', m); else if(h2) h2.insertAdjacentElement('afterend', m); else host.appendChild(m); });
     if(bad.some(([el])=>el===$('fSp'))) spFold(true); }
   //  한 번 막힌 뒤에는 고칠 때마다 빨간 표시를 다시 맞춤 (고친 곳은 사라지고 남은 곳만 · 화면은 옮기지 않음)
-  let liveT=0; function liveMark(){ clearTimeout(liveT); liveT=setTimeout(()=>{ if(!tried || $('apWrap').hidden) return; const b=check(collect()); markErrs(b); if(!b.length) err.textContent=''; }, 200); }
+  let liveT=0; function liveMark(){ clearTimeout(liveT); liveT=setTimeout(()=>{ if(!tried || $('apWrap').hidden) return; const b=check(collectF()); markErrs(b); if(!b.length) err.textContent=''; }, 200); }
   ['input','change'].forEach(ev=>$('apForm').addEventListener(ev, ()=>{ if(tried) liveMark(); }));
   //  인원 · 수량 칸은 정수만 — 소수점 · 마이너스 · 지수(e) 글자는 처음부터 안 들어감 (붙여 넣은 것은 check 가 막음 · 2026-12-22)
   document.addEventListener('keydown', e=>{ const x=e.target; if(x && x.matches && x.matches('input[type=number]') && !e.ctrlKey && !e.metaKey && ['.', ',', '-', '+', 'e', 'E'].includes(e.key)) e.preventDefault(); }, true);
@@ -541,7 +578,7 @@
   let SID = newSid(), sending = false;
   const late = (p, ms) => Promise.race([p, new Promise((_, no)=>setTimeout(()=>no(Object.assign(new Error('timeout'), {code:'timeout'})), ms))]);
   $('apForm').addEventListener('submit', async e=>{ e.preventDefault(); if(sending) return; err.textContent='';
-    const it=collect(), bad=check(it);
+    const it=collectF(), bad=check(it);
     if(bad.length){ tried=true; markErrs(bad);
       const first=t=>t[2] || MSG[t[1]];
       err.textContent = bad.length>1 ? `빨간 표시 ${bad.length}곳을 확인해 주세요. ${first(bad[0])}` : first(bad[0]);
