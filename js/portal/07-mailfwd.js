@@ -1,18 +1,23 @@
 // ▣ js/portal/07-mailfwd.js — 첫 화면 「고객 요청 사안」의 메일 포워딩 줄 (2026-12-23 · 메일 포워딩 화면 mailfwd.html · 자료는 js/mailfwdlib.js SY_MF)
 //  처리 전인 메일 포워딩 한 줄씩 · 모두에게 보임(고객 요청 사안은 보이는 사람의 제한이 없는 대시보드 · 2026-12-23 운영팀) · 생성일 = 보낸 날 · 오른쪽 = 담당 = 포워딩 대상(누구나 여기서 바꿈 — 메일 포워딩 화면의 대상도 같이 바뀜 · 2026-12-23 운영팀 「고객 요청 사안에서도 · 메일 포워딩에서도 담당 변경」 · 내가 대상이면 초록 · 2026-12-23 운영팀 「포워딩 받는 사람이 담당자로」)
-//  앞 체크는 포워딩 대상만 (그 밖의 사람에게는 꺼진 체크 · 처리 완료는 대상자가 한 것만 셈 — js/mailfwdlib.js done)
+//  앞 체크는 누구나 (2026-12-23 운영팀 「모두가 체크를 할 수 있도록 · 막아둘 필요는 없어」 · 예전에는 포워딩 대상만)
 //  이름을 누르면 메일 포워딩 화면의 그 메일(본문 · 누가 처리했나 · mailfwd.html?open=) · 앞 체크 → 「처리 완료할까요?」 → 메일 전체가 처리 완료(d.done[내 이름]) → 모든 대상자의 이 칸에서 빠지고 보낸 사람 화면에 「처리 완료」
 //  켜기 · 끄기 · 이름은 고객 요청 사안 › 관리 (commondb rules 의 mailfwd · js/common/06-auto.js SY_AUTO 의 mailfwd 줄)
 function mfReqRows(me, mem){
   if(typeof SY_MF==='undefined' || !me || !lastItems || !cmOn('mailfwd')) return [];
-  const R=cmRule('mailfwd'), title=R.title||'메일 포워딩';
+  mfSyncSoon(); const R=cmRule('mailfwd'), title=R.title||'메일 포워딩';
   return SY_MF.pending(lastItems, me).map(x=>{ const d=x.d, made=SY.atYmd(d.at||x.r.saved||'')||opsToday(), name=`${title} · ${d.title||'(제목 없음)'}`, T=SY_MF.to(d), mine=T.includes(me);
-    const h = `<li class="drec cmx mfx"><label class="cmx-ck"${mine ? ' title="체크하면 처리 완료"' : ''}><input type="checkbox" data-mfck="${esc(x.r.id)}" data-name="${esc(name)}" data-made="${esc(made)}"${mine ? '' : ' disabled'} aria-label="${esc(name)} ${mine ? '처리 완료' : '처리 완료 (포워딩 대상만)'}"></label>`
+    const h = `<li class="drec cmx mfx"><label class="cmx-ck" title="체크하면 처리 완료"><input type="checkbox" data-mfck="${esc(x.r.id)}" data-name="${esc(name)}" data-made="${esc(made)}" aria-label="${esc(name)} 처리 완료"></label>`
       + `<a href="mailfwd.html?open=${encodeURIComponent(x.r.id)}" title="${esc(name)} (메일 열기)"><span class="dr-h">${pwSrcTag('mailfwd')}<b>${esc(name)}</b></span>`
       + `<span class="dr-t cmx-made">생성일 ${esc(SY.dateDisp(made))}</span></a>`
       + ((mem||[]).length ? SY.whoBtn({sel:T, names:[...new Set([...mem, ...T])].sort((a,b)=>a.localeCompare(b,'ko')), def:'담당 없음', need:1, cls:'cmx-who dwho'+(mine ? ' me' : ''), title:'담당 (포워딩 대상) 변경 · '+(T.join(', ')||'없음'), attrs:`data-mfreqwho="${esc(x.r.id)}" aria-label="${esc(name)} 담당"`})
         : `<span class="cmx-who dwho dwho-ro${mine ? ' me' : ''}" title="담당 (포워딩 대상) · ${esc(T.join(', ')||'없음')}">${esc(T.length>1 ? `${T[0]} 외 ${T.length-1}` : (T[0]||'담당 없음'))}</span>`) + `</li>`;
     return {made, at:String(d.at||''), name, h}; }); }
+//  나의 할일 › 운영 과업 줄 맞추기 (js/mailfwdlib.js sync · 2026-12-23 운영팀 「담당이 올라가면 나의 할일 › 운영에」) — 고객 요청 사안을 그릴 때마다 잠깐 뒤 · 맞으면 아무것도 안 함
+let mfSyncT=0;
+function mfSyncSoon(){ clearTimeout(mfSyncT); mfSyncT=setTimeout(async()=>{ const me=(getUser()||{}).name||''; if(!me || !lastItems) return;
+  const L=await SY_MF.sync(lastItems, me).catch(()=>[]); if(!L.length) return;
+  lastItems=[...lastItems.filter(x=>!L.some(s=>s.id===x.id)), ...L]; renderDash(); }, 400); }
 function mfckClose(){ const M=document.getElementById('mfckModal'); if(M){ M.hidden=true; M.innerHTML=''; } document.querySelectorAll('[data-mfck]:checked').forEach(x=>{ x.checked=false; }); }
 document.addEventListener('change', e=>{ const t=e.target; if(!t.matches || !t.matches('[data-mfck]') || !t.checked) return;
   let M=document.getElementById('mfckModal'); if(!M){ M=document.createElement('div'); M.id='mfckModal'; M.className='cm-modal'; document.body.appendChild(M); }
