@@ -64,7 +64,7 @@ function noteSync(){
   renderNotes(); return 1; }
 function renderNotes(toEnd){
   const box=$('#noteList'); if(!box) return; const did=noteDraftId && String($('#memoBox').value||'').trim() ? noteDraftId : '';
-  const L=noteSort(notes).filter(n=>n.id!==did && !n.del && String(n.text||'').trim()), y=box.scrollTop;
+  const L=noteSort(notes).filter(n=>n.id!==did && !n.del && String(n.text||'').trim()).reverse(), y=box.scrollTop;   // 최신 메모가 맨 위 (2026-12-23 운영팀 「가장 최신에 추가된 것이 가장 위에」 · 보이는 순서만 — 저장하는 순서 · note 글은 예전처럼 적은 시각 순)
   const et=box.querySelector('.note-edit'), keep = et && noteEditId && et.closest('li')?.dataset.nid===noteEditId ? {v:et.value, f:document.activeElement===et, a:et.selectionStart, b:et.selectionEnd, h:et.style.height} : null;   // 고치는 중인 글은 다시 그려도 그대로 (2026-12-09)
   box.hidden=false;   // 채팅처럼: 기록 자리는 늘 보이고 위에서부터 쌓임 · 적는 자리는 맨 아래 (같은 날 다시 · 운영팀 요청)
   box.innerHTML=L.map(n=>{ const can=noteCan(n), id=esc(n.id), when = n.t ? `<b class="note-when num">${esc(dtLabel(n.t))}</b>${n.by?`<span class="note-by">${esc(n.by)}</span>`:''}` : '<b class="note-when">예전 메모</b>';
@@ -72,12 +72,12 @@ function renderNotes(toEnd){
     if(noteEditId===n.id) return `<li class="note-it editing" data-nid="${id}"><div class="note-h">${when}</div><textarea class="note-edit" data-ime="ko" lang="ko" spellcheck="false">${esc(n.text)}</textarea><div class="note-edit-btns"><button type="button" class="btn primary" data-nok="${id}">고친 내용 넣기</button><button type="button" class="btn" data-ncancel="${id}">취소</button></div></li>`;
     return `<li class="note-it" data-nid="${id}"><div class="note-h">${when}${n.ed?`<span class="note-ed" title="${esc([n.ed.by, n.ed.t?dtLabel(n.ed.t):''].filter(Boolean).join(' · '))} 고침 — 고치기 전 글은 「수정 기록」에서">고침</span>`:''}${can?`<span class="note-acts"><button type="button" class="note-btn" data-nedit="${id}">고치기</button><button type="button" class="note-btn" data-ndel="${id}">지우기</button></span>`:''}</div>${noteTxtOf(n)?`<div class="note-tx">${esc(noteTxtOf(n))}</div>`:''}${noteFilesHTML(n)}</li>`; }).join('');
   if(keep){ const t2=box.querySelector('.note-edit'); if(t2){ t2.value=keep.v; t2.style.height=keep.h; if(keep.f){ t2.focus(); try{ t2.setSelectionRange(keep.a, keep.b); }catch(_){} } } }
-  noteGrow(); box.scrollTop = toEnd ? box.scrollHeight : y;
+  noteGrow(); box.scrollTop = toEnd ? 0 : y;   // toEnd = 최신 메모(맨 위)로
 }
 // 적는 자리 높이: 평소 한두 줄(css) · 길게 적으면 칸의 27% 까지 늘어남(처음 55% 의 절반 · 넘으면 그 안에서 스크롤) · 비우면 도로 (채팅 입력창처럼)
-function noteGrow(){ const mb=$('#memoBox'), st=$('#memoStack'), box=$('#noteList'); if(!mb || !st) return; const end = box && box.scrollTop+box.clientHeight >= box.scrollHeight-4;
+function noteGrow(){ const mb=$('#memoBox'), st=$('#memoStack'), box=$('#noteList'); if(!mb || !st) return; const end = box && box.scrollTop <= 4;   // 최신 메모(맨 위)를 보고 있었으면 그대로 맨 위 (2026-12-23)
   mb.style.height=''; if(mb.value && mb.scrollHeight>mb.clientHeight+2) mb.style.height=Math.min(mb.scrollHeight+2, Math.round(st.clientHeight*0.275))+'px';
-  if(end && box) box.scrollTop=box.scrollHeight; }
+  if(end && box) box.scrollTop=0; }
 $('#memoBox').addEventListener('input', noteGrow);
 // ===================== 수정 기록 =====================
 // 저장할 때마다 바뀐 항목을 시각·영업 담당과 함께 남긴다 (시트 '수정 기록' 칸에 JSON)

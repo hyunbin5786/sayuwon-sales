@@ -189,7 +189,9 @@ function fillFromErp(list){
   if(o.istu!==String(rec.istu||'')){ rec.istu=o.istu; touched.add('istu'); ch.push('istu'); }
   const set=(k,v)=>{ v=v||''; if(String(rec[k]||'')===v) return; rec[k]=v; touched.add(k); ch.push(k); };
   ERP_FILL_KEYS().forEach(k=>set(k, o[k]));
-  if(o.people) set('people', o.people); if(o.date) set('date', o.date);
+  if(o.people){ set('people', o.people); const ist=Object.entries(istuMap({istu:o.istu})).filter(([a])=>isAreaKey(a)).reduce((a,[,n])=>a+n,0); set('pstu', String(Math.min(numOf(o.people), ist || Math.max(0, ...list.map(x=>+x.students||0)))));   // 관람 인원 학생 = 전산 관람 · 관람+식사 줄의 학생 합 (줄에 못 나눈 것은 전산 예약인원 「학생 : n명」 · 없으면 0 · 2026-12-23)
+    if(!ist && pplStu(rec)>0){ const i0=String(rec.istu||''); viewsParse(rec.views).forEach(x=>pplStuDefault('v:'+x.src)); if(String(rec.istu||'')!==i0 && !ch.includes('istu')) ch.push('istu'); } }   // 전산이 학생 줄을 따로 두지 않고 예약인원에만 「학생 : n명」 이면 학생 가격이 있는 관람 줄에 그 학생을 넣음
+  if(o.date) set('date', o.date);
   if(org && !rec.org) set('org', org);
   if(phone && !rec.c0_phone) set('c0_phone', fmtPhone(phone));
   SPECIAL.forEach(s=>{ if(sp[s.k]) set(s.k, String(sp[s.k])); });

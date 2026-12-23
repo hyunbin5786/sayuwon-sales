@@ -683,6 +683,10 @@ function fieldWarnings(r){
     const kindOf = s => { const it=catalogItems().find(x=>normSrc(x.src)===normSrc(daySrc(s, r))); return it ? it.kind : /\(관람,/.test(s) ? 'package' : 'view'; };
     const viewQ=vs.filter(x=>kindOf(x.src)!=='package').reduce((a,x)=>a+(+x.qty||0),0), pkgQ=vs.filter(x=>kindOf(x.src)==='package').reduce((a,x)=>a+(+x.qty||0),0)+cA(r.sadam1)+cA(r.sadam2)+cA(r.sadamD), area=viewQ+pkgQ+cA(r.haeorum);
     if(n0 && area && area!==n0) w.push({field:'people', blur:1, reason:`관람 인원은 ${n0}명인데 예약 내역의 관람 · 관람+식사 인원(성인 + 학생)을 더하면 ${area}명입니다. 인원을 확인하세요.`});
+    //  학생 맞추기 (2026-12-23): 관람 인원의 학생 ↔ 예약 내역에서 성인 · 학생으로 나눠 받는 줄의 학생 합 (나눠 받는 줄이 하나라도 있고 관람 인원을 나눴을 때만)
+    else if(pplSplit(r)){ const im=istuMap(r), ks=[...['sadam1','sadam2','sadamD'].filter(k=>cA(r[k])), ...vs.map(x=>'v:'+x.src)].filter(k=>canStu(k, r)), stuRow=vs.filter(x=>/\(학생\)/.test(x.src)).reduce((a,x)=>a+(+x.qty||0),0);
+      const st=ks.reduce((a,k)=>a+(im[dkey(k)]||0),0)+stuRow, ps=pplStu(r);
+      if((ks.length || stuRow) && st!==ps) w.push({field:'people', blur:1, reason:`관람 인원의 학생은 ${ps}명인데 예약 내역의 학생을 더하면 ${st}명입니다. 학생 인원을 확인하세요.`}); }
     const meal=cA(r.mabangL), base=n0||area; if(meal && base && meal+pkgQ!==base) w.push({field:'mabangL', blur:1, reason:`식사 인원(몽몽마방 ${meal}명${pkgQ?` + 관람+식사 ${pkgQ}명`:''} = ${meal+pkgQ}명)이 관람 인원 ${base}명과 다릅니다. 식사 인원을 확인하세요.`}); }
   if(r.tout && !fmtTime(r.tout)) w.push({field:'tout', reason:'퇴장 시각을 24시간으로 적어 주세요 (예: 17:00).'});
   if(r.tin && r.tout && fmtTime(r.tin) && fmtTime(r.tout) && fmtTime(r.tout)<=fmtTime(r.tin)) w.push({field:'tout', reason:'퇴장 시각이 입장보다 빠릅니다. 24시간 표시인지 확인하세요 (오후 3시 = 15:00).'});
@@ -703,8 +707,8 @@ function fieldWarnings(r){
 let warnSeen=new Set(), warnT=null;
 const warnKey = w => w.field+'|'+w.reason;   // 인원 맞추기(blur)는 숫자가 바뀌면 다시 알림
 // 인원 칸(관람 인원 · 예약 내역의 성인 · 학생 · 수량)을 나갈 때: 관람 인원 ≠ 성인 + 학생 합 · 식사 인원이 안 맞으면 팝업. 같은 줄 성인 → 학생으로 옮길 때는 아직 안 띄움 (2026-11-20)
-document.addEventListener("focusout", e=>{ const el=e.target; if(!el || !(el.id==="f_people" || (el.closest?.("#itemsBox") && (el.dataset.iq!=null || el.dataset.iqa!=null || el.dataset.istu!=null)))) return;
-  setTimeout(()=>{ const a=document.activeElement, pair=el.closest(".it-q2"); if(pair && a && pair.contains(a)) return; checkWarn(true); }, 0); });
+document.addEventListener("focusout", e=>{ const el=e.target; if(!el || !(el.id==="f_people" || (el.dataset && el.dataset.pp) || (el.closest?.("#itemsBox") && (el.dataset.iq!=null || el.dataset.iqa!=null || el.dataset.istu!=null)))) return;
+  setTimeout(()=>{ const a=document.activeElement, pair=el.closest(".it-q2, .ppl2"); if(pair && a && pair.contains(a)) return; checkWarn(true); }, 0); });
 function scheduleWarn(){ clearTimeout(warnT); warnT=setTimeout(checkWarn, 1200); }
 function checkWarn(onBlur){   // onBlur: 칸을 나갈 때 — 인원 맞추기(blur) 경고는 이때만 (치는 동안엔 안 띄움, 2026-11-20)
   if(!window.__autoReady || restoring) return;

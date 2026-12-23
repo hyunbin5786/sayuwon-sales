@@ -33,7 +33,7 @@ function reportText(r){
   const sp = typeof SPECIAL!=='undefined' ? specialCounts(r) : [];
   add('특별 할인', sp.map(s=>`${s.short} ${s.n}명(${s.rate===1?'무료':Math.round(s.rate*100)+'%'})`).join(', '));
   add('서류 요청', [r.wantQuote&&'견적서', r.wantStmt&&'거래명세서'].filter(Boolean).join(', '));
-  const ml = noteFull().split('\n').map(s=>s.trim()).filter(Boolean); if(ml.length){ L.push('- 예약 메모:'); ml.forEach(x=>L.push(`  · ${x}`)); }   // 예약 메모 기록들 (기록마다 날짜 · 이름이 앞에 붙음 · 2026-11-27)
+  const ml = noteSplit(noteFull()).reverse().map(n=>noteJoin([n])).join('\n').split('\n').map(s=>s.trim()).filter(Boolean); if(ml.length){ L.push('- 예약 메모:'); ml.forEach(x=>L.push(`  · ${x}`)); }   // 예약 메모 기록들 (기록마다 날짜 · 이름이 앞에 붙음 · 2026-11-27)
   return L.join('\n');
 }
 $('#copyTextBtn').onclick=()=>{

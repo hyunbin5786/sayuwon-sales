@@ -35,7 +35,7 @@ document.addEventListener('change', e=>{
   if(nk!==old && !numOf(q) && numOf(rec.people) && (itemKind(nk)==='goods' ? isDrinkSrc(nk.slice(2)) : itemKind(nk)==='prog' && isCoupon(nk))) q=String(numOf(rec.people));   // 음료쿠폰: 기본 매수 = 관람 인원 (2026-12-15 운영팀 「다른 식사 상품들과 마찬가지로」 · 고른 그때 한 번 · 인원이 비어 있으면 예전처럼 1)
   if(val.startsWith('mb:') && val.length>3){ rec.mabangMenu=val.slice(3); touched.add('mabangMenu'); mbPayDefault(); }
   const i=itemRows.indexOf(old); if(i>=0) itemRows[i]=nk; else itemRows.push(nk);
-  if(nk!==old){ setItemQty(nk, q || (itemKind(nk)==='goods' ? '1' : '')); if(itemHasStaff(nk) && st && !String(rec[itemStfKey(nk)]||'').trim()){ rec[itemStfKey(nk)]=st; touched.add(itemStfKey(nk)); } if(so && canStu(nk)) setItemStu(nk, Math.min(so, numOf(itemQty(nk)))); }
+  if(nk!==old){ setItemQty(nk, q || (itemKind(nk)==='goods' ? '1' : '')); if(itemHasStaff(nk) && st && !String(rec[itemStfKey(nk)]||'').trim()){ rec[itemStfKey(nk)]=st; touched.add(itemStfKey(nk)); } if(so && canStu(nk)) setItemStu(nk, Math.min(so, numOf(itemQty(nk)))); else pplStuDefault(nk); }
   itemChanged(true);
   const qi=document.querySelector(`#itemsBox [data-iq="${CSS.escape(nk)}"], #itemsBox [data-iqa="${CSS.escape(nk)}"], #itemsBox [data-dhh="${CSS.escape(nk)}"], #itemsBox [data-ifee="${CSS.escape(nk)}"]`); if(qi && !qi.value) qi.focus();
 });
@@ -123,7 +123,7 @@ document.addEventListener('click', e=>{
   if(e.target.closest?.('#itemsBox [data-iadd]')){
     // 관람권이 아직 없으면 먼저 관람권 줄을 자동으로: 입장시각 13시 이후면 13~18시, 아니면 9~18시 · 인원 = 관람 인원 − 관람 포함 품목(사담 등) 인원
     if(!viewsParse(rec.views).some(x=>/관람\(\d\d:00~18:00\)/.test(x.src)) && numOf(rec.people)){ const src=timedViewSrc(rec), q=Math.max(0, numOf(rec.people)-areaOthers(rec));
-      if(q){ setItemQty('v:'+src, String(q)); if(!itemRows.includes('v:'+src)) itemRows.unshift('v:'+src); toast(`관람권(${/13:00/.test(src)?'13~18시':'9~18시'}) ${q}명을 넣었습니다.`); } }
+      if(q){ setItemQty('v:'+src, String(q)); pplStuDefault('v:'+src); if(!itemRows.includes('v:'+src)) itemRows.unshift('v:'+src); toast(`관람권(${/13:00/.test(src)?'13~18시':'9~18시'}) ${q}명을 넣었습니다.`); } }
     const k='new:'+Date.now().toString(36); itemRows.push(k); itemPend.add(k); itemChanged(true); document.querySelector(`#itemsBox [data-isel="${k}"]`)?.focus(); return; }   // 금액도 바로 다시 계산 (자동으로 넣은 관람권 줄이 처음부터 할인 · 금액으로 보이게, 2026-11-18)
   const d=e.target.closest?.('#itemsBox [data-idel]'); if(d){ const k=d.dataset.idel; clearItem(k); itemRows=itemRows.filter(x=>x!==k); itemChanged(true); }
 });
@@ -165,6 +165,35 @@ function vehJoin(t,n,bus,car){
   return n ? `${t||'버스'} ${n}대` : (t && t!=='버스' ? t : ''); }
 const vehRead = () => vehJoin($('#f_vtype').value, $('#f_vehicle').value, $('#f_vbus').value, $('#f_vcar').value);
 const busCount = people => { const n=numOf(people); return !n ? 0 : n<45 ? 1 : Math.floor(n/45); };   // 버스 대수: 45명 미만 1대, 그 이상 인원 ÷ 45 버림 (2026-11-18)
+// ===== 관람 인원 성인 · 학생 (2026-12-23 운영팀 「단체예약 인원을 무조건 성인이랑 학생으로 구분」) =====
+//  rec.people = 합계(예전과 같은 칸 · 할인 · 버스 · 과업은 그대로 이 값) · rec.pstu = 그 가운데 학생 (빈 값 = 아직 나누지 않은 예전 예약 → 두 칸을 비우고 빨간 테두리 · 합계는 그대로)
+//  나누지 않은 예약에서 한 칸을 처음 치면 다른 칸 = 합계 − 친 값 (그 칸을 나갈 때까지) · 그 뒤로는 합계 = 성인 + 학생 · 학생이 0이면 성인 칸 글자 그대로(42+2) 합계로
+const pplSplit = r => String((r||rec).pstu??'')!=='';
+const pplStu = r => pplSplit(r) ? Math.max(0, parseInt((r||rec).pstu)||0) : 0;
+const pplAdult = r => { r=r||rec; if(!pplSplit(r)) return ''; const s=pplStu(r); return s ? String(Math.max(0, numOf(r.people)-s)) : String(r.people||''); };
+//  성인 · 학생으로 나눠 받는 줄을 새로 넣을 때 학생 기본 = 관람 인원의 학생 − 다른 줄에 넣은 학생 (그 줄 인원까지 · 2026-12-23)
+function pplStuDefault(k){ if(!canStu(k) || itemStu(k)) return; const kk=dkey(k), others=isAreaKey(k) ? Object.entries(istuMap(rec)).filter(([a])=>a!==kk && isAreaKey(a)).reduce((a,[,n])=>a+n,0) : 0, rest=pplStu(rec)-others; if(rest>0) setItemStu(k, Math.min(rest, numOf(itemQty(k)))); }   // 프로그램 줄은 관람 인원의 학생 그대로
+let pplFill=null;   // {pp:'a'|'s', tot} 나누지 않은 예약에서 처음 친 칸 (나갈 때까지 다른 칸을 합계에 맞춰 채움)
+function pplInput(el){
+  const isA=el.dataset.pp==='a', c=el.value.replace(isA ? /[^\d+]/g : /\D/g, ''); if(c!==el.value) el.value=c;
+  const A=$('#f_pA'), S=$('#f_pS'), other=isA ? S : A;
+  if(!pplSplit(rec) && numOf(rec.people) && !pplFill) pplFill={pp:el.dataset.pp, tot:numOf(rec.people)};
+  if(pplFill && pplFill.pp===el.dataset.pp){ const r=pplFill.tot-numOf(c); if(c!=='' && r>=0) other.value=String(r); else if(c==='') other.value=''; }
+  const a=A.value.trim(), s=S.value.trim(), sn=parseInt(s)||0;
+  if(a==='' && s===''){ rec.people=''; rec.pstu=''; }
+  else { rec.pstu=String(sn); rec.people = sn ? String(numOf(a)+sn) : (a || '0'); }
+  touched.add('people'); touched.add('pstu');
+  const t=$('#f_people'); if(t) t.value=rec.people;
+  paintPpl();
+}
+document.addEventListener('focusout', e=>{ if(e.target?.dataset?.pp) pplFill=null; });
+function paintPpl(){
+  const A=$('#f_pA'), S=$('#f_pS'), w=document.getElementById('w_people'); if(!A || !S) return;
+  const sp=pplSplit(rec), a=document.activeElement;
+  if(a!==A && a!==S && !pplFill){ const av=pplAdult(rec), sv=sp ? String(pplStu(rec)) : ''; if(A.value!==av) A.value=av; if(S.value!==sv) S.value=sv; }
+  const t=$('#f_people'); if(t && t.value!==String(rec.people||'')) t.value=String(rec.people||'');
+  if(w) w.classList.toggle('ppl-unsplit', !sp && !!numOf(rec.people));   // 예전 예약: 합계만 있고 아직 나누지 않음
+}
 var vehAutoN=0;   // 자동으로 넣은 버스 대수 (관람 인원을 바꾸면 따라감 · 직접 고치면 0)
 function fieldHTML(k,label,col,cls,req){
   let extra = DATE_KEYS.has(k) && k!=='date' ? ' type="date"' : '';
@@ -202,6 +231,8 @@ function fieldHTML(k,label,col,cls,req){
     ? `<input id="f_${k}" data-k="${k}" inputmode="numeric" data-ime="num" placeholder="13:00~15:00" title="24시간 · 숫자만 쳐도 됨 (13001500)" autocomplete="off">`
     : /^crs_/.test(k)
     ? `<input id="f_${k}" data-k="${k}" data-ime="ko" autocomplete="off">`
+    : k==='people'   // 관람 인원 = 성인 + 학생 두 칸 · 합계는 저절로 (2026-12-23 운영팀 · 저장은 관람 인원(합계) + 관람 인원 학생 pstu)
+    ? `<span class="ppl2"><label class="ppl-c"><b>성인</b><input id="f_pA" data-k="people" data-pp="a" inputmode="numeric" data-ime="num" autocomplete="off" aria-label="관람 인원 성인"></label><label class="ppl-c"><b>학생</b><input id="f_pS" data-k="people" data-pp="s" inputmode="numeric" data-ime="num" autocomplete="off" aria-label="관람 인원 학생"></label><span class="ppl-sum" title="합계 (성인 + 학생)"><b>합계</b><input id="f_people" readonly tabindex="-1" aria-label="관람 인원 합계"></span></span>`
     : `<input id="f_${k}" data-k="${k}"${extra}${/^프로그램/.test(GROUP_OF[k]||'') ? ` placeholder="${UNIT(k)}"` : ''}>`;
   const tbdBox = k!=='vehicle' && k!=='pay' && k!=='mabangPay' && TBD_KEYS.some(([tk])=>tk===k) ? `<label class="tbdck" title="아직 안 정해졌으면 체크"><input type="checkbox" data-tbd="${k}">미정</label>` : "";
   return `<div class="f ${cls}${req?' req':''}${tbdBox?' has-tbd':''}" id="w_${k}"><label for="f_${k}"><span>${label}</span></label><div class="inbox">${input}${tbdBox}</div></div>`;
@@ -222,7 +253,7 @@ function buildForm(){
         : `<div class="grp" data-grp="${grp}"><div class="grp-t"><span>${grp}</span></div><div class="fields">`;
       g=grp;
     }
-    if(k==='tbdDate' || k==='owner' || k==='payContact') return;   // 입력 기한 · 결제 연락 예정일은 예약 내용 제목 줄, 영업 담당은 맨 위 초록 헤더
+    if(k==='tbdDate' || k==='owner' || k==='payContact' || k==='pstu') return;   // 관람 인원 학생(pstu)은 관람 인원 칸 안에   // 입력 기한 · 결제 연락 예정일은 예약 내용 제목 줄, 영업 담당은 맨 위 초록 헤더
     if(isSub(k)) html += fieldHTML(k, isStf(k) ? '담당' : SUB_NAME[k.split('_')[0]], col, 'sub'+(isStf(k)?' sub-stf':''), isStf(k));   // 프로그램 · 굿즈 바로 옆 '담당 *' (필수)
     else html += fieldHTML(k,label,col,(cls||'')+(STAFF_BASES().includes(k) && k!=='goods' ? ' pbase' : ''),req.has(k)||k==='payContact');
     if(k==='pchg') html += `</div></div><div class="grp" data-grp="담당자"><div class="grp-t"><span>담당자</span></div><div class="contacts" id="contacts"></div><button type="button" class="btn addc" id="addContact">+ 담당자 추가</button>` + `<div class="fields" hidden>`;
@@ -256,6 +287,7 @@ function buildForm(){
     }
     if(NUM_ONLY[k] && e.target.tagName==='INPUT' && !e.isComposing){ const c=e.target.value.replace(NUM_ONLY[k],''); if(c!==e.target.value){ const p=e.target.selectionStart-(e.target.value.length-c.length); e.target.value=c; try{ e.target.setSelectionRange(p,p); }catch(_){} } }
     if(k==='date'){ const d=parseDateText(e.target.value); if(d===null) return; }   // 방문일을 치는 중 (날짜가 되기 전엔 그대로)
+    if(e.target.dataset.pp) pplInput(e.target); else
     rec[k]= e.target.type==='checkbox' ? (e.target.checked?'있음':'') : k==='vehicle' ? vehRead() : k==='date' ? parseDateText(e.target.value) : e.target.value;
     touched.add(k);
     if(k==='pay' || k==='mabangPay' || k==='vehicle'){ syncPayTbd(rec); touched.add('tbd'); }   // 결제 미정 ↔ 미정 항목 '결제 방법' · '몽몽마방 결제'
@@ -358,6 +390,7 @@ function paintFields(changed=[]){
       el.classList.toggle('closed-day', cl); el.title = cl ? '휴관일입니다 (첫 화면 캘린더에 휴관으로 표시된 날)' : '누르면 달력 · 한 번 더 누르면 직접 입력';
       { const key=(editingId||'new')+'|'+v; if(cl && el.dataset.clWarn!==key){ el.dataset.clWarn=key; toast(`방문일 ${dateDisp(v)} 은 휴관일입니다. (첫 화면 캘린더)`); } } }
     else if(k==='mabangMenu'){ const h=mbMenuHTML(v); if(el.dataset.h!==h){ el.innerHTML=h; el.dataset.h=h; } }
+    else if(k==='people'){ paintPpl(); }
     else if(k==='goods'){ const h=goodsHTML(v); if(el.dataset.h!==h && !el.contains(document.activeElement)){ el.innerHTML=h; el.dataset.h=h; } }
     else { if(el.tagName==='SELECT' && v && ![...el.options].some(o=>o.value===v)) el.add(new Option(v,v)); if(el.value!==v && document.activeElement!==el) el.value=v; }
     const w=document.getElementById('w_'+k);

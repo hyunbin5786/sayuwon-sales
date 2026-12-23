@@ -226,9 +226,10 @@ function blockAmount(b, price){
 // rec.istu = "sadam1=5; v:관람(09:00~18:00)=3" (줄 key = 할인 버튼과 같은 dkey) · 학생 가격 = 품목 관리의 「○○ 관람(학생)(시간대)」 · 관람+식사는 관람 부분만 학생 가격 (견적서와 같음)
 const istuMap = r => Object.fromEntries(String((r&&r.istu)||'').split(/\s*;\s*/).map(s=>{ const i=s.lastIndexOf('='); return i>0 ? [s.slice(0,i).trim(), Math.max(0, parseInt(s.slice(i+1))||0)] : null; }).filter(x=>x && x[1]>0));
 // 학생 가격이 성인과 다른 품목만 성인 · 학생으로 나눠 받음 (품목 관리의 「└ 학생」 행). 학생 가격이 없거나 같으면 인원을 한꺼번에 (2026-11-20)
-const itemSrcOf = (k, r=rec) => itemKind(k)==='sadam' ? `${r.date && isRedDay(r.date) ? '주말/공휴일' : '평일'}(관람, ${{sadam1:'사담 런치1부', sadam2:'사담 런치2부', sadamD:'사담 디너'}[k]})` : itemKind(k)==='varea' ? daySrc(k.slice(2), r) : '';
+const itemSrcOf = (k, r=rec) => itemKind(k)==='sadam' ? `${r.date && isRedDay(r.date) ? '주말/공휴일' : '평일'}(관람, ${{sadam1:'사담 런치1부', sadam2:'사담 런치2부', sadamD:'사담 디너'}[k]})` : itemKind(k)==='varea' ? daySrc(k.slice(2), r) : itemKind(k)==='prog' ? (progSrc(k, r)||'') : '';
 const stuItemOf = src => { const it=catalogItems().find(x=>normSrc(x.src)===normSrc(src)); return it && !it.merged && it.sprice!=null && it.price!=null && it.sprice!==it.price ? it : null; };
-const canStu = (k, r=rec) => (itemKind(k)==='sadam' || (itemKind(k)==='varea' && !/학생/.test(k) && !/해오름/.test(k))) && !!stuItemOf(itemSrcOf(k, r));
+const canStu = (k, r=rec) => (itemKind(k)==='sadam' || (itemKind(k)==='varea' && !/학생/.test(k) && !/해오름/.test(k)) || (itemKind(k)==='prog' && UNIT(k)==='명' && !isCoupon(k))) && !!stuItemOf(itemSrcOf(k, r));   // 프로그램(개별 · 인원)도 품목 관리에 학생 가격이 따로 있으면 (2026-12-23 운영팀 「성인과 학생요금이 다 다른 곳에서는 나누어서」)
+const isAreaKey = k => /^(v:|sadam)/.test(String(k));   // 관람 · 관람+식사 줄 (한 사람은 이 가운데 한 줄에만 · 프로그램은 겹침)
 const itemStu = k => istuMap(rec)[dkey(k)] || 0;
 function setItemStu(k, n){ const m=istuMap(rec), kk=dkey(k); n=Math.max(0, parseInt(n)||0); if(n) m[kk]=n; else delete m[kk]; const s=Object.entries(m).map(([a,b])=>`${a}=${b}`).join('; '); if(s!==String(rec.istu||'')){ rec.istu=s; touched.add('istu'); } }
 function stuDiffOf(src){ const it=stuItemOf(src); return it ? it.price-it.sprice : 0; }   // 학생 1명당 차이 (성인 가격 − 학생 가격, 그 품목의 학생 행)

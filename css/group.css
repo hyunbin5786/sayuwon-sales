@@ -156,14 +156,24 @@ header .db-time{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(-
 @media (max-width:560px){.fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .f{display:flex;flex-direction:column;gap:2px;min-width:0}
 .f.w2{grid-column:span 2}.f.w4{grid-column:1 / -1}
-.grp[data-grp="기본"] .fields{grid-template-columns:minmax(0,1.3fr) minmax(118px,.85fr) minmax(114px,.7fr) 92px;gap:8px 6px}   /* 기본 4칸을 한 줄에 (업체가 남는 폭) */
+.grp[data-grp="기본"] .fields{grid-template-columns:minmax(0,1.1fr) minmax(118px,.8fr) minmax(236px,1.25fr) 92px;gap:8px 6px}   /* 기본 4칸을 한 줄에 (업체가 남는 폭 · 관람 인원은 성인 · 학생 · 합계라 넓게 2026-12-23) */
 .f.has-tbd{position:relative}
 .f.has-tbd .tbdck{position:absolute;top:0;right:0;height:16px;padding:0 4px;border:0;border-radius:var(--r-4);background:none;font-size:var(--fs-11);gap:3px}   /* 미정은 칸 이름 줄 오른쪽에 */
 .f.has-tbd .inbox > input{border-radius:var(--r-6)}
 .date-pick{position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}   /* 방문일 달력 (숨김) */
 .f input.date-text[readonly]{cursor:pointer}
 .grp[data-grp="기본"] .ckf{font-size:var(--fs-12);padding:0 6px;gap:4px}
-@media (max-width:560px){.grp[data-grp="기본"] .fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.grp[data-grp="기본"]{container-type:inline-size}
+@container (max-width:600px){.grp[data-grp="기본"] .fields{grid-template-columns:minmax(0,1fr) minmax(118px,.55fr)}}   /* 왼쪽 칸이 좁으면 두 줄: 업체 · 방문일 / 관람 인원 · 인원 변경 */
+@media (max-width:560px){.grp[data-grp="기본"] .fields{grid-template-columns:repeat(2,minmax(0,1fr))}.grp[data-grp="기본"] #w_people{grid-column:1/-1}}
+/* 관람 인원 = 성인 · 학생 두 칸 + 합계 (2026-12-23 운영팀 「단체예약 인원을 무조건 성인이랑 학생으로」 · js/group/05-item-rows.js fieldHTML · paintPpl) */
+.ppl2{flex:1;min-width:0;display:flex;align-items:center;gap:6px}
+.ppl2 .ppl-c,.ppl2 .ppl-sum{display:flex;align-items:center;gap:3px;flex:1 1 0;min-width:0}
+.ppl2 b{font-weight:500;font-size:var(--fs-11-5);color:var(--muted);flex:none}
+.ppl2 .ppl-sum{flex:.8 1 0}
+.f .ppl2 #f_people{border-color:transparent;background:transparent;padding:6px 2px;font-weight:700;cursor:default}
+.f.ppl-unsplit .ppl-c input{border-style:solid;border-color:var(--red-66);background:var(--gray-96a)}   /* 예전 예약: 합계만 있고 성인 · 학생을 아직 나누지 않음 */
+.has-tbd .inbox > .ppl2{flex:1;min-width:0}
 .grp[data-grp="기본"] .f.w2{grid-column:auto}
 .f label{font-size:var(--fs-11-5);color:var(--muted);display:flex;justify-content:space-between;gap:4px}
 .f input{height:36px;box-sizing:border-box}   /* 모든 칸을 방문일 칸 높이(36px)에 맞춤 */
@@ -1368,7 +1378,7 @@ select.twho option{color:var(--ink);background:var(--white);font-weight:400}
 .memo-stack{display:flex;flex-direction:column;height:300px;min-height:200px;resize:vertical;overflow:hidden;border:1px solid var(--line);border-radius:var(--r-8);background:var(--white)}
 .memo-stack:focus-within{border-color:var(--pine)}
 /* 같은 날 네 번째(운영팀: 저장 버튼을 입력란에 · 더 채팅 입력창처럼): 맨 아래 적는 줄(.memo-in) = 적는 자리 + 「저장」 버튼. 적는 자리는 한 줄 높이에서 시작해 칸의 27% 까지만 늘어남(js noteGrow · 앞선 55% 의 절반) */
-.memo-in{flex:none;display:flex;align-items:flex-end;gap:8px;padding:8px;border-top:1px solid var(--line)}
+.memo-in{flex:none;display:flex;align-items:flex-end;gap:8px;padding:8px;border-bottom:1px solid var(--line);order:-1}   /* 2026-12-23 운영팀 「최신 메모가 가장 위에」: 기록은 최신부터(js renderNotes) · 적는 줄도 맨 위로 (새 메모가 바로 아래에 쌓임) */
 .memo-stack #memoBox{flex:1 1 0;min-width:0;width:auto;height:34px;min-height:34px;resize:none;border:0;border-radius:var(--r-8);outline:none;background:var(--bg);padding:5px 10px;line-height:1.6;overflow-y:auto}
 .note-list{flex:1 1 0;min-height:0;overflow:auto;scrollbar-gutter:stable;list-style:none;margin:0;padding:8px 2px 8px 10px;display:flex;flex-direction:column;gap:8px}   /* 같은 날 다시(채팅처럼): 기록 자리가 칸의 위쪽 전부 — 위에서부터 쌓이고, 적는 자리는 늘 맨 아래 한 줄 높이(적으면 조금 늘어남 · js noteGrow) */
 /* 같은 날 세 번째(운영팀: 처음부터 갈색으로 차 있어 답답함): 기록 자리는 바탕색 없이 비워 두고, 메모 하나하나가 모서리 둥근 상자로 쌓임 */
