@@ -100,6 +100,31 @@ p.gd-lead{font-weight:700;text-align:center;margin:0 0 26px}
   .gd-signin input[type=text]{max-width:none}
   .gd-pad{height:160px}
 }
+/* 인쇄 · PDF 의 쪽 모양 (2026-12-21 운영팀 「서약서가 2장으로 · 3장에 귀중 · 꼬리말만」 · 2026-12-23 「pdf 로 출력되었을 때 문서에 딱 떨어지게」)
+   = html.gd-pr 일 때 — 인쇄할 때(js/gdoc.js 가 이 규칙들을 인쇄용 묶음으로 옮겨 붙임) · 단체 화면 「안내서 관리」 · 「서약서 관리」 편집기(js/gdocedit.js · 늘 붙임)가 같은 규칙을 읽음 → 편집기의 쪽 나눔 = 인쇄 결과
+   글자 크기는 그대로 · 빈 칸 · 줄 간격만 줄임 · 문단 · 목록 한 줄 · 표 · 그림 · 상자는 쪽에서 갈라지지 않음 · 제목은 다음 덩어리와 같은 쪽 */
+html.gd-pr .gd-body{line-height:1.55}
+html.gd-pr .gd-dh{margin-bottom:14px;padding-bottom:10px}
+html.gd-pr .gd-dh h1{margin:2px 0 0}
+html.gd-pr p.gd-lead,html.gd-pr .gd-box.gd-lead{margin-bottom:16px}
+html.gd-pr .gd-box{padding:9px 14px;margin:8px 0}
+html.gd-pr .gd-sec{margin-bottom:18px}
+html.gd-pr .gd-sec h2{margin-bottom:8px;padding-bottom:4px}
+html.gd-pr .gd-sec h3{margin:12px 0 4px}
+html.gd-pr .gd-sec p,html.gd-pr .gd-sec ul,html.gd-pr .gd-sec ol{margin-bottom:6px}
+html.gd-pr .gd-sec li{margin:2px 0}
+html.gd-pr .gd-tbl th,html.gd-pr .gd-tbl td{padding:5px 10px}
+html.gd-pr .gd-info th,html.gd-pr .gd-info td{padding:6px 12px}
+html.gd-pr .gd-signer,html.gd-pr .gd-sigslot{min-height:52px}
+html.gd-pr .gd-sigslot img{max-height:52px}
+html.gd-pr .gd-to{margin-top:12px}
+html.gd-pr .gd-ft{margin-top:14px;padding-top:8px}
+html.gd-pr .gd-oath,html.gd-pr .gd-signt{break-after:avoid;break-inside:avoid}
+html.gd-pr .gd-signt,html.gd-pr .gd-to,html.gd-pr .gd-ft{break-before:avoid;break-inside:avoid}
+html.gd-pr .gd-sec p,html.gd-pr .gd-sec li,html.gd-pr .gd-sec h3,html.gd-pr .gd-sec h2,html.gd-pr .gd-tw,html.gd-pr .gd-info,html.gd-pr .gd-dh,html.gd-pr .gd-lead{break-inside:avoid}
+html.gd-pr .gd-sec h3{break-after:avoid}
+.gd-pb{height:0;margin:0}
+html.gd-pr .gd-pb{break-after:page}   /* 쪽 나눔 (편집기 「넣기 › 쪽 나눔」 · {pb:1}) */
 /* 인쇄 = PDF 저장: 문서만 · 종이 A4 */
 @page{size:A4;margin:14mm 12mm}
 @media print{
@@ -109,24 +134,4 @@ p.gd-lead{font-weight:700;text-align:center;margin:0 0 26px}
   .gd-doc{border:0;box-shadow:none;padding:0;border-radius:0}
   .gd-box,.gd-tbl thead th,.gd-info th,.gd-visit,.gd-qr,.gd-sigslot img{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .gd-link a{color:var(--ink)}
-  /* 쪽 줄이기 (2026-12-21 운영팀 「서약서가 2장으로 · 3장에 귀중 · 꼬리말만」): 글자 크기는 그대로 · 빈 칸 · 줄 간격만 줄임 → 서약서 A4 2장 */
-  .gd-body{line-height:1.55}
-  .gd-dh{margin-bottom:14px;padding-bottom:10px}
-  .gd-dh h1{margin:2px 0 0}
-  p.gd-lead,.gd-box.gd-lead{margin-bottom:16px}
-  .gd-box{padding:9px 14px;margin:8px 0}
-  .gd-sec{margin-bottom:18px}
-  .gd-sec h2{margin-bottom:8px;padding-bottom:4px}
-  .gd-sec h3{margin:12px 0 4px}
-  .gd-sec p,.gd-sec ul,.gd-sec ol{margin-bottom:6px}
-  .gd-sec li{margin:2px 0}
-  .gd-tbl th,.gd-tbl td{padding:5px 10px}
-  .gd-info th,.gd-info td{padding:6px 12px}
-  .gd-signer,.gd-sigslot{min-height:52px}
-  .gd-sigslot img{max-height:52px}
-  .gd-to{margin-top:12px}
-  .gd-ft{margin-top:14px;padding-top:8px}
-  /* 서약 글 · 서명 표 · 귀중 · 꼬리말 = 한 덩어리 (쪽에서 갈라지지 않게) */
-  .gd-oath,.gd-signt{break-after:avoid;break-inside:avoid}
-  .gd-signt,.gd-to,.gd-ft{break-before:avoid;break-inside:avoid}
 }
