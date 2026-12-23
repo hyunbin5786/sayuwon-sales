@@ -39,6 +39,12 @@ const PW_SRC = {quote:'견적 요청', gapply:'단체 신청', lost:'분실물',
   pressnew:'기사', ment:'응대 멘트', bookadd:'예약 현황', dstatus:'예약 현황', dnaver:'네이버 이관', dprep:'다음날 준비', ddup:'예약 현황', noowner:'예약 과업'};
 function pwSrcTag(cm, lab){ const x=cm && SY_AUTO.get(cm), t=lab || PW_SRC[cm] || (x ? (String(x.where||'').split(/\s*[·›]\s*/)[0] || '기타') : cm ? '직접 등록' : '기타');
   return `<span class="sy-acat" data-acat="${lab ? '운영' : '들어온곳'}" title="${esc('들어온 곳: '+(lab || (x && x.where) || (cm ? '첫 화면 공통 업무 (직접 등록)' : t)))}">${esc(t)}</span>`; }
+// 줄 제목에서 이름표와 같은 종류 이름 빼기 (2026-12-23 운영팀 「동일 정보가 2번 · 예약 취소 요청 · 메일 포워딩 · 분실물 신고는 이미 뱃지에 · 공통 업무도 동일」)
+//  보이는 글만 — 저장된 이름 · 배정한 개인 업무 제목(data-name)은 그대로 · 「알림 이름 · 내용」 에서 알림 이름(cmRule title)이 이름표와 같은 뜻인 종류만 · 뒤에 내용이 없으면 그대로
+//  빼지 않는 것: 이름표가 다른 뜻인 줄(사번 입력 · 여행사 집계 · 점검 · 프로모션 · 기사 · 직접 등록)
+const PW_SAME = ['quote','gapply','lost','mailfwd','cancel','acc','ment','bookadd'];
+function pwName(cm, name){ const n=String(name||''), T=PW_SAME.includes(cm) && typeof cmRule==='function' && String(cmRule(cm).title||'').trim();
+  if(!T || !n.startsWith(T+' · ')) return n; return n.slice(T.length+3).trim() || n; }
 // 들어온 곳 이름표(공통 업무 · 고객 요청 사안) = 초록(.sy-acat 기본 · 단체예약과 같은 값) · lab 을 준 「개인 업무」 는 운영 그대로 (2026-12-23)
 const PW_REQ_CM = ['quote','lost','cancel','gapply','mailfwd'];   // mailfwd = 메일 포워딩 (2026-12-23 · 대상자 본인에게만 · js/portal/07-mailfwd.js — 켜기 · 끄기 · 이름은 고객 요청 사안 › 관리)
 //   // 고객 요청 사안 칸으로 옮기는 공통 업무 알림 (고객 견적서 · 거래명세서 요청 · 분실물 신고 · 예약 취소 요청(담당이 없는 것 — 담당을 정하면 그 사람의 할일로 · 2026-12-18)) — 고객용 단체예약 신청이 생기면 여기에 그 알림 id 를 더함
@@ -115,7 +121,7 @@ function dashRecs(items){
       const days=opsPending(d, today); if(opsOccurs(d, t2) && !(d.done||{})[t2]) days.push(t2);
       for(let i=2;i<400;i++){ const x=new Date(today+'T00:00'); x.setDate(x.getDate()+i); const day=opsYmd(x); if(opsOccurs(d, day) && !(d.done||{})[day]){ days.push(day); break; } }   // 그 뒤 다음 할 날도 (개인 할일 보기의 이번주 · 전체 숫자용)
       const subs=d.subs||[], subTxt = day => subs.length ? `세부 과업 ${subs.filter(s=>SY_TASK.subsOf(d, day)[s.id]).length}/${subs.length}` : opsRepeatLabel(d);
-      if(days.length) recs.push({kind:'기타', rid:r.id, owner:SY.ownersOf(d, r)[0]||'', owners:SY.ownersOf(d, r), name:d.title||'(업무)', q:d.title||'', tasks:days.map(day=>({day, title:subTxt(day), due:day})), list:SY_AUTO.ofTask(d), href:(opsTaskLink(d)||{}).href||'#mypop', acc:d.acc||'', go:(opsTaskLink(d)||{}).href||'', gsrc:(opsTaskLink(d)||{}).src||'', shared:!!(d.cm || d.acc || opsTaskLink(d) || (String(r.takenBy||'').trim() && !SY.ownersOf(d, r).includes(String(r.takenBy).trim()))), dupCx:!!(d.cm && d.cm.id==='cancel')});   // shared = 혼자 적은 개인 업무가 아닌 것(자동 알림 · 공통 업무 배정 · 사고 · 다른 화면과 이어진 것 · 남이 맡긴 것) → 담당이 없어지면 공통 업무로 (2026-12-11 · 아래 dashRoute)   // acc = 사고현황 접수에서 만든 과업의 사고 id (바로가기 · 2026-11-28)
+      if(days.length) recs.push({kind:'기타', rid:r.id, owner:SY.ownersOf(d, r)[0]||'', owners:SY.ownersOf(d, r), name:d.title||'(업무)', q:d.title||'', tasks:days.map(day=>({day, title:subTxt(day), due:day})), list:SY_AUTO.ofTask(d), cmid:(d.cm && d.cm.id)||'', href:(opsTaskLink(d)||{}).href||'#mypop', acc:d.acc||'', go:(opsTaskLink(d)||{}).href||'', gsrc:(opsTaskLink(d)||{}).src||'', shared:!!(d.cm || d.acc || opsTaskLink(d) || (String(r.takenBy||'').trim() && !SY.ownersOf(d, r).includes(String(r.takenBy).trim()))), dupCx:!!(d.cm && d.cm.id==='cancel')});   // shared = 혼자 적은 개인 업무가 아닌 것(자동 알림 · 공통 업무 배정 · 사고 · 다른 화면과 이어진 것 · 남이 맡긴 것) → 담당이 없어지면 공통 업무로 (2026-12-11 · 아래 dashRoute)   // acc = 사고현황 접수에서 만든 과업의 사고 id (바로가기 · 2026-11-28)
     }
   });
   // 고객 견적 요청 (2026-11-23 · 2026-11-24 바꿈): 아직 「접수」인 요청 = 담당 없는 공통 업무 (대시보드 4열 2행) · 마감 = 접수한 날

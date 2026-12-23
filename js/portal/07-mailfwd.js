@@ -8,7 +8,7 @@ function mfReqRows(me, mem){
   mfSyncSoon(); const R=cmRule('mailfwd'), title=R.title||'메일 포워딩';
   return SY_MF.pending(lastItems, me).map(x=>{ const d=x.d, made=SY.atYmd(d.at||x.r.saved||'')||opsToday(), name=`${title} · ${d.title||'(제목 없음)'}`, T=SY_MF.to(d), mine=T.includes(me);
     const h = `<li class="drec cmx mfx"><label class="cmx-ck" title="체크하면 처리 완료"><input type="checkbox" data-mfck="${esc(x.r.id)}" data-name="${esc(name)}" data-made="${esc(made)}" aria-label="${esc(name)} 처리 완료"></label>`
-      + `<a href="mailfwd.html?open=${encodeURIComponent(x.r.id)}" title="${esc(name)} (메일 열기)"><span class="dr-h">${pwSrcTag('mailfwd')}<b>${esc(name)}</b></span>`
+      + `<a href="mailfwd.html?open=${encodeURIComponent(x.r.id)}" title="${esc(name)} (메일 열기)"><span class="dr-h">${pwSrcTag('mailfwd')}<b>${esc(pwName('mailfwd', name))}</b></span>`
       + `<span class="dr-t cmx-made">생성일 ${esc(SY.dateDisp(made))}</span></a>`
       + ((mem||[]).length ? SY.whoBtn({sel:T, names:[...new Set([...mem, ...T])].sort((a,b)=>a.localeCompare(b,'ko')), def:'담당 없음', need:1, cls:'cmx-who dwho'+(mine ? ' me' : ''), title:'담당 (포워딩 대상) 변경 · '+(T.join(', ')||'없음'), attrs:`data-mfreqwho="${esc(x.r.id)}" aria-label="${esc(name)} 담당"`})
         : `<span class="cmx-who dwho dwho-ro${mine ? ' me' : ''}" title="담당 (포워딩 대상) · ${esc(T.join(', ')||'없음')}">${esc(T.length>1 ? `${T[0]} 외 ${T.length-1}` : (T[0]||'담당 없음'))}</span>`) + `</li>`;

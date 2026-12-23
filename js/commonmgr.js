@@ -315,7 +315,7 @@ function cmPaint(){
     return `<div class="cm-row${r.on===false?' off':''}${dz?' dz':''}" data-row="${cmEsc(r.id)}">`
       + `<label class="cm-on" title="끄면 공통 업무에 나오지 않음 (설정은 그대로)"><input type="checkbox" data-cf="on" data-rid="${cmEsc(r.id)}"${r.on!==false?' checked':''}><span>${r.on!==false?'켜짐':'꺼짐'}</span></label>`
       + `<div class="cm-main"><div class="cm-l1"><input data-cf="title" data-rid="${cmEsc(r.id)}" value="${cmEsc(r.title)}" placeholder="이름 (예: 소방 점검)" data-ime="ko" class="cm-title">`
-      + (r.noText ? '' : `<input data-cf="text" data-rid="${cmEsc(r.id)}" value="${cmEsc(r.text)}" placeholder="할 일 (예: 소화기 압력 확인)" data-ime="ko" class="cm-text">`) + `</div>`
+      + (r.noText || cmMode==='req' ? '' : `<input data-cf="text" data-rid="${cmEsc(r.id)}" value="${cmEsc(r.text)}" placeholder="할 일 (예: 소화기 압력 확인)" data-ime="ko" class="cm-text">`) + `</div>`
       + `<div class="cm-l2">${r.sys ? `${SY_AUTO.tag(r.id)}<span class="cm-when">${cmEsc(r.when)}</span>${cmSysSet(r)}${cmOwnSel(r)}` : `${SY_AUTO.tag('cmcustom')}${cmCustSet(r)}<label>누르면 갈 화면 <input data-cf="href" data-rid="${cmEsc(r.id)}" value="${cmEsc(r.href)}" placeholder="(없어도 됨) 예: stock.html" class="cm-href"></label>${cmOwnSel(r)}`}</div></div>`
       + (dz ? `<button type="button" class="btn-sm" data-cmundo="${cmEsc(r.id)}">되돌리기</button>` : `<button type="button" class="cm-x" data-cmdel="${cmEsc(r.id)}" title="지우기 (휴지통에서 되살릴 수 있음)">×</button>`)
       + `</div>`; };
@@ -323,6 +323,7 @@ function cmPaint(){
   // 2026-12-18 운영팀 「고객 요청 사안으로 옮겨진 알림은 없애 · 기본 알림과 추가한 업무를 나누지 말고 한꺼번에 · 지운 · 배정한 업무 칸은 지워」:
   //  항목 하나에 기본 알림 · 직접 추가한 업무를 함께(＋ 새 공통 업무는 맨 위 · 새로 더한 것은 맨 아래) · 고객 요청 사안 칸으로 옮긴 알림(js/portal/02-dash-tasks.js PW_REQ_CM — 견적 요청 · 분실물 신고 · 예약 취소 요청)은 이 창에 안 보임(설정 값은 그대로)
   //  지운 기본 알림은 따로 된 칸 없이 목록 맨 아래에 흐리게 · 「되살리기」(지운 것을 되돌릴 길은 남김) · 없앤 · 배정한 공통 업무 목록 창(cmlOpen)은 단추를 없앰 — 배정 되돌리기는 고객 요청 사안 · 공통 업무 줄의 담당 고르기에서
+  // 2026-12-23 운영팀 「고객 요청 사안 관리에서 제목 말고 텍스트 박스로 수정할 수 있는 멘트는 삭제」: 고객 요청 사안 관리(cmMode 'req')에는 할 일 칸(text)을 그리지 않음 · 저장된 text 는 그대로(저장 때 draft 값을 그대로 씀)
   const REQ = typeof PW_REQ_CM!=='undefined' ? PW_REQ_CM : [], R = cmMode==='req', shown = r => R ? REQ.includes(r.id) : !REQ.includes(r.id);   // 고객 요청 사안 관리(cmMode 'req')면 그 알림만
   const lg=cmLastLog(), list=live.filter(shown);
   SY.settings({id:'cmModal', sections:[

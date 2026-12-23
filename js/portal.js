@@ -428,6 +428,12 @@ const PW_SRC = {quote:'견적 요청', gapply:'단체 신청', lost:'분실물',
   pressnew:'기사', ment:'응대 멘트', bookadd:'예약 현황', dstatus:'예약 현황', dnaver:'네이버 이관', dprep:'다음날 준비', ddup:'예약 현황', noowner:'예약 과업'};
 function pwSrcTag(cm, lab){ const x=cm && SY_AUTO.get(cm), t=lab || PW_SRC[cm] || (x ? (String(x.where||'').split(/\s*[·›]\s*/)[0] || '기타') : cm ? '직접 등록' : '기타');
   return `<span class="sy-acat" data-acat="${lab ? '운영' : '들어온곳'}" title="${esc('들어온 곳: '+(lab || (x && x.where) || (cm ? '첫 화면 공통 업무 (직접 등록)' : t)))}">${esc(t)}</span>`; }
+// 줄 제목에서 이름표와 같은 종류 이름 빼기 (2026-12-23 운영팀 「동일 정보가 2번 · 예약 취소 요청 · 메일 포워딩 · 분실물 신고는 이미 뱃지에 · 공통 업무도 동일」)
+//  보이는 글만 — 저장된 이름 · 배정한 개인 업무 제목(data-name)은 그대로 · 「알림 이름 · 내용」 에서 알림 이름(cmRule title)이 이름표와 같은 뜻인 종류만 · 뒤에 내용이 없으면 그대로
+//  빼지 않는 것: 이름표가 다른 뜻인 줄(사번 입력 · 여행사 집계 · 점검 · 프로모션 · 기사 · 직접 등록)
+const PW_SAME = ['quote','gapply','lost','mailfwd','cancel','acc','ment','bookadd'];
+function pwName(cm, name){ const n=String(name||''), T=PW_SAME.includes(cm) && typeof cmRule==='function' && String(cmRule(cm).title||'').trim();
+  if(!T || !n.startsWith(T+' · ')) return n; return n.slice(T.length+3).trim() || n; }
 // 들어온 곳 이름표(공통 업무 · 고객 요청 사안) = 초록(.sy-acat 기본 · 단체예약과 같은 값) · lab 을 준 「개인 업무」 는 운영 그대로 (2026-12-23)
 const PW_REQ_CM = ['quote','lost','cancel','gapply','mailfwd'];   // mailfwd = 메일 포워딩 (2026-12-23 · 대상자 본인에게만 · js/portal/07-mailfwd.js — 켜기 · 끄기 · 이름은 고객 요청 사안 › 관리)
 //   // 고객 요청 사안 칸으로 옮기는 공통 업무 알림 (고객 견적서 · 거래명세서 요청 · 분실물 신고 · 예약 취소 요청(담당이 없는 것 — 담당을 정하면 그 사람의 할일로 · 2026-12-18)) — 고객용 단체예약 신청이 생기면 여기에 그 알림 id 를 더함
@@ -504,7 +510,7 @@ function dashRecs(items){
       const days=opsPending(d, today); if(opsOccurs(d, t2) && !(d.done||{})[t2]) days.push(t2);
       for(let i=2;i<400;i++){ const x=new Date(today+'T00:00'); x.setDate(x.getDate()+i); const day=opsYmd(x); if(opsOccurs(d, day) && !(d.done||{})[day]){ days.push(day); break; } }   // 그 뒤 다음 할 날도 (개인 할일 보기의 이번주 · 전체 숫자용)
       const subs=d.subs||[], subTxt = day => subs.length ? `세부 과업 ${subs.filter(s=>SY_TASK.subsOf(d, day)[s.id]).length}/${subs.length}` : opsRepeatLabel(d);
-      if(days.length) recs.push({kind:'기타', rid:r.id, owner:SY.ownersOf(d, r)[0]||'', owners:SY.ownersOf(d, r), name:d.title||'(업무)', q:d.title||'', tasks:days.map(day=>({day, title:subTxt(day), due:day})), list:SY_AUTO.ofTask(d), href:(opsTaskLink(d)||{}).href||'#mypop', acc:d.acc||'', go:(opsTaskLink(d)||{}).href||'', gsrc:(opsTaskLink(d)||{}).src||'', shared:!!(d.cm || d.acc || opsTaskLink(d) || (String(r.takenBy||'').trim() && !SY.ownersOf(d, r).includes(String(r.takenBy).trim()))), dupCx:!!(d.cm && d.cm.id==='cancel')});   // shared = 혼자 적은 개인 업무가 아닌 것(자동 알림 · 공통 업무 배정 · 사고 · 다른 화면과 이어진 것 · 남이 맡긴 것) → 담당이 없어지면 공통 업무로 (2026-12-11 · 아래 dashRoute)   // acc = 사고현황 접수에서 만든 과업의 사고 id (바로가기 · 2026-11-28)
+      if(days.length) recs.push({kind:'기타', rid:r.id, owner:SY.ownersOf(d, r)[0]||'', owners:SY.ownersOf(d, r), name:d.title||'(업무)', q:d.title||'', tasks:days.map(day=>({day, title:subTxt(day), due:day})), list:SY_AUTO.ofTask(d), cmid:(d.cm && d.cm.id)||'', href:(opsTaskLink(d)||{}).href||'#mypop', acc:d.acc||'', go:(opsTaskLink(d)||{}).href||'', gsrc:(opsTaskLink(d)||{}).src||'', shared:!!(d.cm || d.acc || opsTaskLink(d) || (String(r.takenBy||'').trim() && !SY.ownersOf(d, r).includes(String(r.takenBy).trim()))), dupCx:!!(d.cm && d.cm.id==='cancel')});   // shared = 혼자 적은 개인 업무가 아닌 것(자동 알림 · 공통 업무 배정 · 사고 · 다른 화면과 이어진 것 · 남이 맡긴 것) → 담당이 없어지면 공통 업무로 (2026-12-11 · 아래 dashRoute)   // acc = 사고현황 접수에서 만든 과업의 사고 id (바로가기 · 2026-11-28)
     }
   });
   // 고객 견적 요청 (2026-11-23 · 2026-11-24 바꿈): 아직 「접수」인 요청 = 담당 없는 공통 업무 (대시보드 4열 2행) · 마감 = 접수한 날
@@ -1012,7 +1018,7 @@ function renderDash(){ if(!dashData) return; paintRange();
   //  고객 요청 사안(who = reqWho)은 두 줄: [이름표] 제목 · 이름 / 생성일 — 가운데 할 일 줄은 없음 (2026-12-23 운영팀 「중간 행은 고객 요청 사안에서 아예 지우기 · 모든 고객 요청 사안에 다 적용」 · 할 일 글은 배정할 때 data-text 로 그대로)
   const cmLi = (r, who) => { if(typeof who!=='function') who=cmWho; const A=r.href ? `a href="${esc(r.href)}"` : 'div class="dnolink"', t=(r.tasks[0]||{}).title, end=r.end ? `만료일 ${SY.dateDisp(r.end)}` : '';
     return `<li class="drec cmx"><label class="cmx-ck" title="체크하면 없앨지 묻습니다"><input type="checkbox" data-cmx="${esc(r.cm)}"${who===reqWho ? ' data-req="1"' : ''} data-keys="${esc(JSON.stringify(r.cmKeys))}" data-name="${esc(r.name)}" data-made="${esc(r.made)}" aria-label="${esc(r.name)} 없애기"></label>`
-      + `<${A}><span class="dr-h">${pwSrcTag(r.cm)}<b>${esc(r.name)}</b></span>${t && who!==reqWho ? `<span class="dr-t">${esc(t)}</span>` : ''}<span class="dr-t cmx-made">생성일 ${esc(SY.dateDisp(r.made))}${end ? ` · ${esc(end)}` : ''}${r.more ? ` · 안 한 날 ${r.more}일 더` : ''}</span></${r.href?'a':'div'}>${who(r, t||end)}</li>`; };   // 배정하면 만료일이 그 개인 업무의 메모로
+      + `<${A}><span class="dr-h">${pwSrcTag(r.cm)}<b>${esc(pwName(r.cm, r.name))}</b></span>${t && who!==reqWho ? `<span class="dr-t">${esc(t)}</span>` : ''}<span class="dr-t cmx-made">생성일 ${esc(SY.dateDisp(r.made))}${end ? ` · ${esc(end)}` : ''}${r.more ? ` · 안 한 날 ${r.more}일 더` : ''}</span></${r.href?'a':'div'}>${who(r, t||end)}</li>`; };   // 배정하면 만료일이 그 개인 업무의 메모로
   //  고객 요청 사안의 담당 (2026-12-18): 모든 줄에서 고름 · 지금 담당 = 배정한 개인 업무의 담당(없으면 견적서 담당) · 바꾸면 그 개인 업무의 담당을 바꿈 · 모두 빼면 배정을 되돌림 (js/portal/06-team-work.js data-reqwho)
   //  담당이 다른 기록에 있는 종류(SY_REQ.via — 단체예약 신청 = 그 예약의 영업 담당 한 명)는 그 값을 읽고 그 고르기 방식(한 명 · 볼 수 있는 팀)으로 · 그 밖은 모두 여러 명 (2026-12-18 저녁 · 줄 종류마다 따로 두지 않음)
   const reqWho = (r, t) => { const V=SY_REQ.via(r.cm), cur = SY_REQ.owners(lastItems, r.cm, r.cmKeys, r.qown ? (lastReq.owners||[]).join(', ') : r.rowOwn||'');   // 담당 = 그 요청의 개인 업무 → 없으면 요청 쪽 값(견적서 담당 · 취소 요청 화면의 담당자) · js/common/15-req-owner.js
@@ -1063,7 +1069,7 @@ function renderDash(){ if(!dashData) return; paintRange();
     try{ if((E.savedOwner()||'')!==me) return null; const by=new Map();
       E.myDueList().forEach(T=>{ const r=T._r||{}, P=T.kind==='p';
         if(T.kind==='a'){ by.set('a|'+T.tid, {kind:'근태', rid:'att', name:T.title, q:T.title+' 근태', href:'', due:[{id:T.tid, day:T.day, due:T.day, time:T.time||''}]}); return; }   // 근태 출근 · 퇴근 찍기 (2026-12-01 · js/opslib.js opsAttTasks)
-        if(T.kind==='e'){ by.set('e|'+T.rid, {kind:'기타', rid:T.rid, name:T.title||'(업무)', q:T.title||'', href:'#mypop', list:SY_AUTO.ofTask(T.d), acc:(T.d && T.d.acc)||'', go:(opsTaskLink(T.d)||{}).href||'', gsrc:(opsTaskLink(T.d)||{}).src||'', due:[{day:T.day, due:T.day, time:T.time||'', more:(T.before||[]).length}]}); return; }
+        if(T.kind==='e'){ by.set('e|'+T.rid, {kind:'기타', rid:T.rid, name:T.title||'(업무)', q:T.title||'', href:'#mypop', list:SY_AUTO.ofTask(T.d), cmid:(T.d && T.d.cm && T.d.cm.id)||'', acc:(T.d && T.d.acc)||'', go:(opsTaskLink(T.d)||{}).href||'', gsrc:(opsTaskLink(T.d)||{}).src||'', due:[{day:T.day, due:T.day, time:T.time||'', more:(T.before||[]).length}]}); return; }
         const k=T.kind+'|'+T.rid;
         if(!by.has(k)) by.set(k, {kind:P?'개인':'단체', rid:T.rid, name:P ? (r.contact||r.phone||'(이름 없음)') : (r.org||r.contact||r.phone||'(업체 미정)'), q:(P ? [r.contact,r.phone] : [r.org,r.contact,r.phone]).join(' '), href:(P?'personal.html':'group.html')+'?open='+encodeURIComponent(T.rid), due:[]});
         by.get(k).due.push({id:T.tid, title:T.title, due:T.due, time:T.time||''}); });
@@ -1077,7 +1083,7 @@ function renderDash(){ if(!dashData) return; paintRange();
     const late = t => (t.due<today ? `<small class="late">지남 ${esc(opsDateLabel(t.due))}</small>` : '') + (t.more ? `<small class="late">안 한 지난 날 ${t.more}일 더</small>` : '');
     const li = r => { const k=DTD_KIND[r.kind]||[r.kind,''];
       if(r.kind==='근태') return `<li class="dtd">${r.due.map(t=>`<div class="dtd-t">${ck(r,t)}${SY_AUTO.tag('근태')}<button type="button" class="dtd-x" data-attgo="1" title="근태 창 (출근 · 퇴근 시각 고치기)">${esc(r.name)}</button></div>`).join('')}</li>`;   // 체크 = 지금 시각으로 찍기 (dashCheck)
-      if(r.kind==='기타') return `<li class="dtd">${r.due.map(t=>`<div class="dtd-t">${ck(r,t)}${SY_AUTO.listTag(r.list)}${r.acc || r.gsrc || !r.list ? `<span class="dk ${k[1]}">${r.acc ? '사고' : r.gsrc || k[0]}</span>` : ''}${tm(t)}${r.go ? `<a class="dtd-x" href="${esc(r.go)}" title="그 화면으로 (등록된 곳)">${esc(r.name)}</a>` : `<button type="button" class="dtd-x" ${open(r)} title="나의 할일에서 고치기">${esc(r.name)}</button>`}${late(t)}</div>`).join('')}</li>`;   // go = 그 과업이 등록된 화면 (2026-11-30 · js/opslib.js opsTaskLink — 사고 · 공통 업무 배정 · 예약 취소 요청 …) · 이름을 누르면 그 화면으로, 구분 이름표는 그 화면 이름 · 돋보기 바로가기는 없앰 (같은 날 운영팀)
+      if(r.kind==='기타') return `<li class="dtd">${r.due.map(t=>`<div class="dtd-t">${ck(r,t)}${SY_AUTO.listTag(r.list)}${r.acc || r.gsrc || !r.list ? `<span class="dk ${k[1]}">${r.acc ? '사고' : r.gsrc || k[0]}</span>` : ''}${tm(t)}${r.go ? `<a class="dtd-x" href="${esc(r.go)}" title="그 화면으로 (등록된 곳)">${esc(r.gsrc ? pwName(r.cmid, r.name) : r.name)}</a>` : `<button type="button" class="dtd-x" ${open(r)} title="나의 할일에서 고치기">${esc(r.name)}</button>`}${late(t)}</div>`).join('')}</li>`;   // 그 화면 이름표(gsrc)가 있으면 제목 앞 같은 종류 이름은 뺌(pwName · 2026-12-23) · go = 그 과업이 등록된 화면 (2026-11-30 · js/opslib.js opsTaskLink — 사고 · 공통 업무 배정 · 예약 취소 요청 …) · 이름을 누르면 그 화면으로, 구분 이름표는 그 화면 이름 · 돋보기 바로가기는 없앰 (같은 날 운영팀)
       return `<li class="dtd"><div class="dtd-h">${SY_AUTO.tag(r.kind==='개인' ? '개인예약' : '단체예약')}<button type="button" class="dtd-x dtd-name" ${open(r)} title="눌러서 바로 고치기 (팝업)">${esc(r.name)}</button></div>`   // 돋보기 바로가기는 없앰 (2026-11-30 운영팀 — 이름을 누르면 그 예약 · 통화가 열림)
         + r.due.map(t=>`<div class="dtd-t">${ck(r,t)}${tm(t)}<button type="button" class="dtd-x" ${open(r)} title="눌러서 바로 고치기 (팝업)">${esc(t.title)}</button>${late(t)}</div>`).join('') + `</li>`; };
     //  관리자 계정(admin)은 칸만 두고 비움 (2026-12-16 운영팀 「칸은 만들어 두고 admin 계정이라서 비워져 있습니다 · 레이아웃은 동일하게」) — 팀 자료가 늦게 와도 맞게 둘 다 그리고 css/portal.css 의 html.sy-nomy 로 바꿔 보임
@@ -1369,7 +1375,7 @@ function mfReqRows(me, mem){
   mfSyncSoon(); const R=cmRule('mailfwd'), title=R.title||'메일 포워딩';
   return SY_MF.pending(lastItems, me).map(x=>{ const d=x.d, made=SY.atYmd(d.at||x.r.saved||'')||opsToday(), name=`${title} · ${d.title||'(제목 없음)'}`, T=SY_MF.to(d), mine=T.includes(me);
     const h = `<li class="drec cmx mfx"><label class="cmx-ck" title="체크하면 처리 완료"><input type="checkbox" data-mfck="${esc(x.r.id)}" data-name="${esc(name)}" data-made="${esc(made)}" aria-label="${esc(name)} 처리 완료"></label>`
-      + `<a href="mailfwd.html?open=${encodeURIComponent(x.r.id)}" title="${esc(name)} (메일 열기)"><span class="dr-h">${pwSrcTag('mailfwd')}<b>${esc(name)}</b></span>`
+      + `<a href="mailfwd.html?open=${encodeURIComponent(x.r.id)}" title="${esc(name)} (메일 열기)"><span class="dr-h">${pwSrcTag('mailfwd')}<b>${esc(pwName('mailfwd', name))}</b></span>`
       + `<span class="dr-t cmx-made">생성일 ${esc(SY.dateDisp(made))}</span></a>`
       + ((mem||[]).length ? SY.whoBtn({sel:T, names:[...new Set([...mem, ...T])].sort((a,b)=>a.localeCompare(b,'ko')), def:'담당 없음', need:1, cls:'cmx-who dwho'+(mine ? ' me' : ''), title:'담당 (포워딩 대상) 변경 · '+(T.join(', ')||'없음'), attrs:`data-mfreqwho="${esc(x.r.id)}" aria-label="${esc(name)} 담당"`})
         : `<span class="cmx-who dwho dwho-ro${mine ? ' me' : ''}" title="담당 (포워딩 대상) · ${esc(T.join(', ')||'없음')}">${esc(T.length>1 ? `${T[0]} 외 ${T.length-1}` : (T[0]||'담당 없음'))}</span>`) + `</li>`;

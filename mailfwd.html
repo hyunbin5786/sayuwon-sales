@@ -6,10 +6,10 @@
 <title>메일 포워딩 · 사유원 운영 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261223u">
-<link rel="stylesheet" href="css/prep.css?v=20261223u">
-<link rel="stylesheet" href="css/mailfwd.css?v=20261223u">
-<link rel="stylesheet" href="css/menu.css?v=20261223u">
+<link rel="stylesheet" href="css/tokens.css?v=20261223v">
+<link rel="stylesheet" href="css/prep.css?v=20261223v">
+<link rel="stylesheet" href="css/mailfwd.css?v=20261223v">
+<link rel="stylesheet" href="css/menu.css?v=20261223v">
 </head>
 <body>
 <!-- 고객 응대 접수 · 메일 포워딩 (2026-12-23): 메일 제목 · 본문을 직원(한 명 이상)에게 넘김 → 대상자의 첫 화면 「고객 요청 사안」에 뜨고, 대상자 가운데 한 사람이 체크하면 메일 전체가 처리 완료.
@@ -79,9 +79,9 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="js/common.js?v=20261223u"></script>
-<script src="js/mailfwdlib.js?v=20261223u"></script>
-<script src="js/mailfwd.js?v=20261223u"></script>
-<script src="js/menu.js?v=20261223u"></script>
+<script src="js/common.js?v=20261223v"></script>
+<script src="js/mailfwdlib.js?v=20261223v"></script>
+<script src="js/mailfwd.js?v=20261223v"></script>
+<script src="js/menu.js?v=20261223v"></script>
 </body>
 </html>
