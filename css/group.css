@@ -70,6 +70,8 @@ header .db-time{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(-
 .del-box select{width:100%}
 .del-box input{width:100%;height:38px;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-6);padding:0 8px;font:var(--fs-14) var(--sans);background:var(--white);color:var(--ink)}
 .del-box input{margin-top:8px}
+.gdwhy-what{margin:0;font-size:var(--fs-13);color:var(--muted)}   /* 문서 허브 「신청서 없이 진행하는 사유」 창: 어느 체크인지 (2026-12-23) */
+@media (max-width:700px){ .gdwhy-win .row-btns{margin-top:12px} .gdwhy-win .row-btns .btn{flex:1} }   /* 휴대폰: 「확인」 은 아래에 폭 꽉 (헌법 다섯) */
 .fix-grid{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center}
 .fix-grid .del-l{margin:0}
 .fix-grid input{margin-top:0}

@@ -281,6 +281,15 @@
     <div class="row-btns" style="margin-top:12px;justify-content:flex-end"><button class="btn" id="lateFix">기본 답변일로 되돌리기</button><button class="btn primary" id="lateOk">사유 저장</button></div>
   </section>
 </div>
+<!-- 문서 허브: 단체예약 신청서 없이 안내서 · 서약서 / 사전답사 체크 → 사유 (예약 메모에 남김 · js/group/21-doc-hub.js gdWhy · 2026-12-23) -->
+<div class="modal" id="gdWhyModal" hidden>
+  <section class="panel consult del-box gdwhy-win" role="dialog" aria-modal="true" aria-labelledby="gdWhyTitle" tabindex="-1">
+    <h2 id="gdWhyTitle">신청서 없이 진행하는 사유</h2><button type="button" class="win-x" id="gdWhyX" title="닫기" aria-label="닫기">×</button>
+    <p class="gdwhy-what" id="gdWhyWhat"></p>
+    <input id="gdWhyIn" class="gdwhy-in" data-ime="ko" autocomplete="off" placeholder="사유">
+    <div class="row-btns win-top"><button type="button" class="btn primary" id="gdWhyOk">확인</button></div>
+  </section>
+</div>
 
 <!-- 첫 화면 (2026-11-26 · 2026-12-11 전화번호로도): 단체명 · 전화번호로 먼저 찾기 → 이미 있는 예약이면 그 예약으로 · 없으면 새 통화에 업체명 (js/group/15-lock-popups.js showStart) -->
 <section class="panel start-box" id="startBox" aria-labelledby="startTitle">

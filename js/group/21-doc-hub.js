@@ -139,10 +139,24 @@ function gdOpen(k){ if(!editingId || !GD_DOCS[k]) return; gdKind=k; gdSigFor='';
     show:k=>{ if(!k || !GD_DOCS[k]) return; if(k===gdKind){ gdFill(k); return; } const r=gdRnd, sf=gdSigFor; gdMeasure=true; gdRnd=-1; try{ gdFill(k); } finally{ gdMeasure=false; gdRnd=r; gdSigFor=sf; } }});
   m.addEventListener('change', ev=>{ if(ev.target.id!=='gdRoundSel' || !gdKind) return; gdRnd=+ev.target.value; gdSigFor=''; gdFill(gdKind); });   // 회차 고르기
   //  신청서가 먼저 (2026-12-19 밤 운영팀 「안내서 · 서약서 체크를 먼저 누르면 경고 · 눌러지지 않게 — 신청서를 받는 것이 가장 우선」): 신청서를 냈거나 신청서 체크가 있어야 안내서 · 서약서 체크가 됨 · 풀기는 늘 됨 · 링크 복사는 막지 않음
-  document.getElementById('ckGDoc').addEventListener('click', ev=>{ const c=ev.currentTarget; if(!c.checked) return;   // click 때 checked 는 바뀐 뒤 값
-    const st=gdStateOf(editingId), a=document.getElementById('ckGApply');
-    if((st && st.applyAny) || (a && a.checked)) return;
-    ev.preventDefault(); toast('단체예약 신청서를 먼저 받아주세요.'); });
+  //  → 2026-12-23 운영팀 「없어도 체크는 되게 · 다만 사유가 있어야 하고 · 그 사유는 예약 메모에」: 신청서를 안 냈고 신청서 체크도 없으면 사유 창 → 사유를 적고 「확인」 해야 체크(과업이 이어짐) · 빈 사유 · × · Esc 면 체크 안 됨
+  //    사유 = 예약 메모 기록 한 줄 「[안내서 · 서약서] 신청서 없이 진행 — 사유」 (기록 머리에 일시 · 적은 사람 · 저장하면 수정 기록 「예약 메모 기록 더함」) · 체크를 풀어도 메모는 그대로 · 사전답사 체크(#ckTour)도 같게
+  const gdWhyM=document.getElementById('gdWhyModal'), gdWhyIn=document.getElementById('gdWhyIn'); let gdWhyCk=null;
+  const gdWhyClose=()=>{ gdWhyM.hidden=true; gdWhyCk=null; };
+  [['ckGDoc','안내서 · 서약서'],['ckTour','사전답사']].forEach(([id, lab])=>{ const c=document.getElementById(id); if(!c) return;
+    c.addEventListener('click', ev=>{ if(!c.checked) return;   // click 때 checked 는 바뀐 뒤 값 · 풀기는 늘 됨
+      const st=gdStateOf(editingId), a=document.getElementById('ckGApply');
+      if((st && st.applyAny) || (a && a.checked)) return;
+      ev.preventDefault(); gdWhyCk={c, lab}; gdWhyIn.value=''; document.getElementById('gdWhyWhat').textContent=`${lab} — 단체예약 신청서를 아직 받지 않았습니다`;
+      gdWhyM.hidden=false; setTimeout(()=>gdWhyIn.focus(), 0); }); });
+  document.getElementById('gdWhyOk').onclick=()=>{ const w=gdWhyCk; if(!w) return gdWhyClose();
+    const why=gdWhyIn.value.trim().replace(/\s*\n\s*/g,' '); if(!why){ gdWhyIn.focus(); toast('사유를 적어 주세요.'); return; }
+    const n={id:noteNewId(), t:new Date().toISOString(), by:actName()||savedOwner()||'', text:`[${w.lab}] 신청서 없이 진행 — ${why}`};
+    notes=noteSort([...notes, n]); noteOwn.add(n.id); renderNotes(true);
+    gdWhyClose(); w.c.checked=true; w.c.dispatchEvent(new Event('change', {bubbles:true})); };   // change = 문서 허브 체크와 같은 길(rec.want… · 과업)
+  document.getElementById('gdWhyX').onclick=gdWhyClose;
+  gdWhyIn.addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); document.getElementById('gdWhyOk').click(); } });
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !gdWhyM.hidden){ e.preventDefault(); gdWhyClose(); } });
   document.getElementById('gdClose').onclick=close;
   document.addEventListener('keydown', ev=>{ if(ev.key==='Escape' && !m.hidden) close(); });
   document.getElementById('gdCopy').onclick=()=>{ if(gdKind) gdCopyLink(gdKind, document.getElementById('gdCopy')); };
@@ -150,7 +164,7 @@ function gdOpen(k){ if(!editingId || !GD_DOCS[k]) return; gdKind=k; gdSigFor='';
     try{ const t=await gdTok(); if(w) w.location.href=gdUrl(k, t, true); else window.open(gdUrl(k, t, true), '_blank'); }
     catch(_){ if(w) w.close(); toast('문서를 열지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); } });
   SY.help(document.getElementById('gdHelp'), ()=>`<p>문서 이름을 누르면 그 문서의 창이 열립니다 — 고객이 낸 신청서 · 서명을 보고(여러 번 냈으면 회차를 골라 그때 낸 내용), 이 예약 전용 고객 링크는 창 안 복사 아이콘으로 복사합니다. 고객은 로그인 없이 열고, 낸 것은 이 예약에 바로 들어옵니다. 폴더 단추도 같은 창입니다(신청서부터).</p>
-    <ul><li>체크하면 추후 과업 「${SY.esc(AUTO_TASKS.gasend)}」 · 「${SY.esc(AUTO_TASKS.gdsend)}」 (고객 링크가 든 멘트 복사)</li><li>안내서 · 서약서 체크는 신청서를 받았거나 신청서 체크가 있을 때만 됩니다</li><li>사전답사: 이름을 누르면 사전답사 창(링크 복사는 창 안) · 체크하면 추후 과업 「${SY.esc(AUTO_TASKS.gvsend)}」 (링크가 든 멘트 복사) · 고객이 신청서를 내면 사전답사 정보가 들어가고 과업 「${SY.esc(AUTO_TASKS.tour)}」 (사전답사 정보가 이미 있으면 그대로 두고 예약 메모에) · 답사 정보는 폴더 창 「사전답사」에서 고침</li><li>단체예약 신청서를 내면 → 가예약 · 과업 「${SY.esc(AUTO_TASKS.gcall||'전화 상담 진행')}」</li><li>안내서는 「다 읽었습니다」를 누르면 열람 완료만 표시 (단계 · 과업은 그대로)</li>
+    <ul><li>체크하면 추후 과업 「${SY.esc(AUTO_TASKS.gasend)}」 · 「${SY.esc(AUTO_TASKS.gdsend)}」 (고객 링크가 든 멘트 복사)</li><li>신청서를 받기 전(신청서 체크도 없을 때) 안내서 · 서약서 · 사전답사를 체크하면 사유를 묻고, 사유는 예약 메모에 남습니다</li><li>사전답사: 이름을 누르면 사전답사 창(링크 복사는 창 안) · 체크하면 추후 과업 「${SY.esc(AUTO_TASKS.gvsend)}」 (링크가 든 멘트 복사) · 고객이 신청서를 내면 사전답사 정보가 들어가고 과업 「${SY.esc(AUTO_TASKS.tour)}」 (사전답사 정보가 이미 있으면 그대로 두고 예약 메모에) · 답사 정보는 폴더 창 「사전답사」에서 고침</li><li>단체예약 신청서를 내면 → 가예약 · 과업 「${SY.esc(AUTO_TASKS.gcall||'전화 상담 진행')}」</li><li>안내서는 「다 읽었습니다」를 누르면 열람 완료만 표시 (단계 · 과업은 그대로)</li>
     <li>서약서에 서명하면 → 예약확정 · 과업 「${SY.esc(AUTO_TASKS.gerp||'전산예약하기')}」 (안내서를 안 읽었어도)</li><li>단계는 올라가기만 합니다 (예약확정 · 예약취소는 그대로)</li></ul>`);
   SY.live.onRev(()=>setTimeout(gdPaint, 1500));   // 고객이 낸 것이 다른 컴퓨터 · 서버에서 들어오면 (기록을 다시 받은 뒤)
   gdPaint(); }
