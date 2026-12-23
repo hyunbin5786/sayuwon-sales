@@ -1839,3 +1839,40 @@ html.book-guest .mbdb-t tr[data-bkrow]:hover td,html.book-guest .mbdb-t tr[data-
 .sp-as{display:flex;align-items:center;gap:6px;margin-left:auto}
 .sp-as b{font-weight:500;font-size:var(--fs-12);color:var(--muted)}
 .sp-people .sp-as input{margin-left:0}
+/* ===== 문서 설정 (2026-12-23 · js/group/23-doc-cfg.js) — 받을 항목 표(예약 신청서 관리 · 사전답사 신청서 관리) · 안내서 · 서약서 글 고치기 ===== */
+.gdf-tbl{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
+.gdf-tbl th{text-align:left;font-weight:500;color:var(--muted);font-size:var(--fs-12);padding:0 8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.gdf-tbl td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.gdf-tbl tr.off td{color:var(--muted);background:var(--card-2)}
+.gdf-n{min-width:96px;font-weight:600;white-space:nowrap}
+.gdf-c{width:64px;text-align:center}
+.gdf-cb{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.gdf-cb input{width:16px;height:16px;margin:0}
+.gdf-ml{display:none}
+.gdf-lock{display:inline-flex;color:var(--muted)}
+.gdf-lock svg{width:16px;height:16px}
+.gdf-l{width:22%}
+.gdf-tbl .gdf-qi{display:block;resize:vertical;min-height:var(--btn-sm-h);padding:4px 8px;line-height:1.45}
+#gdVisitWin .sy-setwin{--set-w:1000px;--set-h:auto}
+#gdDocWin .sy-setwin{--set-w:1000px;--set-h:820px}
+.gdc-f{display:grid;gap:4px;margin-bottom:12px}
+.gdc-f > label{font-size:var(--fs-12);color:var(--muted)}
+#gdDocWin .gdc-tx{display:block;width:100%;box-sizing:border-box;resize:vertical;min-height:var(--btn-sm-h);padding:6px 8px;line-height:1.55;height:auto}
+.gdc-bar{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.gdc-list{display:grid;gap:10px}
+.gdc-sec{display:flex;gap:6px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--card)}
+.gdc-sec > .sy-drag{margin-top:4px}
+.gdc-sbody{flex:1;min-width:0;display:grid;gap:8px}
+.gdc-shead{display:flex;gap:6px;align-items:center}
+.gdc-shead .gdc-no{width:64px;flex:none}
+.gdc-shead .gdc-st{flex:1;width:auto;min-width:0}
+#gdDocWin .gdc-sec .gdc-tx{min-height:140px}
+@media (max-width:700px){
+  .gdf-tbl thead{display:none}
+  .gdf-tbl tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .gdf-tbl td{border-bottom:0;padding:0;width:auto;text-align:left}
+  .gdf-tbl td.gdf-n,.gdf-tbl td.gdf-l,.gdf-tbl td.gdf-q{grid-column:1 / -1}
+  .gdf-tbl td.gdf-c:empty{display:none}
+  .gdf-ml{display:inline}
+  .gdc-shead{flex-wrap:wrap}
+}

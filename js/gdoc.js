@@ -7,7 +7,7 @@
 (function(){
   const $ = id => document.getElementById(id), esc = SY.esc, Q = new URLSearchParams(location.search);
   const G0 = window.SY_GD || {}, D = ({guide:'guide', pledge:'pledge'})[G0.d || Q.get('d')] || '', T = String(G0.t || Q.get('t')||'').toLowerCase(), STAFF = !G0.t && Q.get('v')==='1';   // 짧은 링크(서버 /g · /p)는 서버가 SY_GD 로 넣어 줌
-  const TX = D ? GDOC_TEXT[D] : null, main = $('gdMain');
+  let TX = D ? GDOC_TEXT[D] : null; const main = $('gdMain');   // 글 = 단체 화면 「안내서 관리」 · 「서약서 관리」 에서 고친 것(서버 gdocGet 의 doc) · 없으면 js/gdoc-text.js 그대로 · 서명한 서약서는 서명할 때의 글 (2026-12-23)
   let INFO = {}, ST = {}, SIG = '', OWN = null, read = false, left = false;   // OWN = 영업 담당자 {name, phone 「A, B」} (서버 gdocGet own · 멤버관리 연락처 · 2026-12-19)
   const MSG = { bad_link:`링크가 올바르지 않습니다. 받으신 링크를 다시 열거나 사유원 대표전화(${GDOC_ORG.tel})로 연락해 주세요.`, busy:'요청이 많아 잠시 받을 수 없습니다. 잠시 후 다시 눌러 주세요.',
     need_name:'인솔 책임자 성함을 넣어 주세요.', need_sign:'서명을 해 주세요.', bad_sign:'서명 그림을 읽지 못했습니다. 다시 써 주시거나 다른 이미지를 골라 주세요.',
@@ -176,7 +176,7 @@
   }
   async function send(name, data){
     const b=$('gdSend'), err=$('gdErr'); b.disabled=true; b.textContent='보내는 중…'; err.textContent='';
-    try{ const r=await SY.callRaw({action:'gdocSign', t:T, name, data}); if(!r || !r.ok) throw Object.assign(new Error(r && r.error), {code:r && r.error});
+    try{ const r=await SY.callRaw({action:'gdocSign', t:T, name, data, doc:TX});   // 서명할 때 본 글을 함께 남김 (설정이 없을 때 · 있으면 서버가 저장된 글을 남김) if(!r || !r.ok) throw Object.assign(new Error(r && r.error), {code:r && r.error});
       ST.pledge={at:r.at, name}; SIG=data; render(); const st=document.querySelector('.gd-signt'); if(st) st.scrollIntoView({block:'center'}); }
     catch(x){ if(x && x.code==='already'){ load(); return; } err.textContent=MSG[x && x.code] || MSG.net; b.disabled=false; b.textContent='서명 제출'; }
   }
@@ -227,6 +227,7 @@
     if(!TX || !/^([a-f0-9]{24}|[a-z0-9]{8})$/.test(T)){ fail(MSG.bad_link); return; }
     try{ const r=await SY.callRaw({action:'gdocGet', t:T, d:D});
       if(!r || !r.ok){ fail(r && r.error==='bad_link' ? MSG.bad_link : MSG.net); return; }
+      if(r.doc && typeof r.doc==='object' && Array.isArray(r.doc.sections)) TX = {...GDOC_TEXT[D], ...r.doc};
       INFO=r.info||{}; ST=r.state||{}; SIG=r.sig||''; OWN=r.own && r.own.phone ? r.own : null; read=!!ST.guide; render();
       if(unread() && !(history.state && history.state.gd)) history.pushState({gd:1}, '', location.href);
     }catch(_){ fail(MSG.net); }

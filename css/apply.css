@@ -62,6 +62,8 @@ html,body{margin:0}
 .ap-tbd{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;padding:0 8px;height:22px;border:1px solid var(--line);border-radius:var(--r-pill);font-size:var(--fs-12);font-weight:600;color:var(--muted);cursor:pointer;background:var(--white)}   /* 미정 체크는 칸 이름 바로 옆 (2026-12-18 운영팀 「미정 버튼이 너무 멀리 있으니 가까이」 · 예전 margin-left:auto = 줄 맨 오른쪽) */
 .ap-tbd input{width:13px;height:13px;margin:0;accent-color:var(--amber)}
 .ap-tbd:has(input:checked){color:var(--amber);background:var(--amber-soft);border-color:var(--amber)}
+.ap-tbd[hidden],.sy-help[hidden]{display:none}
+.ap-f.ap-fhide,.ap-card.ap-fhide{display:none!important}   /* 받을 항목에서 숨긴 칸 (단체 「예약 신청서 관리」 · 「사전답사 신청서 관리」 · 2026-12-23) */
 .ap-f.tbd .ap-in{opacity:.4;pointer-events:none}
 .ap-f.bad input,.ap-f.bad .sy-sel,.ap-f.bad .sy-timesel select,.ap-f.bad .dtxt{border-color:var(--red);background:var(--red-soft)}
 .ap-agree.bad{color:var(--red)}
