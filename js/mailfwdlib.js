@@ -10,6 +10,16 @@ const SY_MF = (function(){
   const rows = items => (items||[]).filter(r=>r && !r.deleted && r.callType===TYPE).map(r=>{ const j=of(r); return j ? {r, j, d:j.d} : null; }).filter(Boolean)
     .sort((a, b)=>String(b.d.at||b.r.saved||'').localeCompare(String(a.d.at||a.r.saved||'')));
   const to = d => SY.names((d && d.to) || []);
+  //  예전 것 (2026-12-23 운영팀 「개인 고객 응대 > 메일 포워딩에 있는 내용은 모두 여기로」): 개인고객 통화 가운데 구분 「메일포워딩」 — 그 줄은 고치지 않고 읽기만
+  //   제목 = 메일 제목(note 첫 줄) · 본문 = 메일 전문(history.mail) · 보낸 사람 = 받은 사람(takenBy) · 대상 = 추후 과업 담당 · 그 담당의 과업이 끝났으면 처리 완료
+  const OLD_TYPE = '개인고객';
+  function old(r){ if(!r || r.deleted || r.callType!==OLD_TYPE) return null; let h={}; try{ h=JSON.parse(r.history||'{}')||{}; }catch(_){ return null; }
+    if(String(h.cat||'').replace(/\s/g,'')!=='메일포워딩') return null;
+    const T=Array.isArray(h.tasks) ? h.tasks.filter(t=>t && !t.deleted) : [], names=[], done={};
+    T.forEach(t=>{ const L=SY.whoList(t); L.forEach(n=>{ if(!names.includes(n)) names.push(n); }); if(t.done) L.forEach(n=>{ done[n]={at:String(t.doneAt||'')}; }); });
+    const open=T.some(t=>!t.done), note=String(r.note||'').trim();
+    return {kind:'old', d:{title:note.split(/\n/)[0] || '(제목 없음)', body:String(h.mail||'') || note, to:names, by:r.takenBy||'', at:r.callStart||r.saved||'', done: T.length && !open ? done : {}}}; }
+  const oldRows = items => (items||[]).map(r=>{ const j=old(r); return j ? {r, j, d:j.d, old:1} : null; }).filter(Boolean);
   const isDone = (d, n) => !!((d && d.done) || {})[n];
   const doneBy = d => to(d).filter(n=>isDone(d, n));   // 처리 완료한 사람 (보통 한 명)
   const done = d => doneBy(d).length > 0;               // 한 사람만 처리하면 메일 전체가 처리 완료
@@ -42,5 +52,5 @@ const SY_MF = (function(){
   const setDone = (cur, name, on) => change(cur, j=>{ if(!!on===done(j.d)) return null; const at=new Date().toISOString();
     j.d.done = on ? {...(j.d.done||{}), [name]:{at}} : {};
     j.log=[...(j.log||[]), {at, by:name, what:on ? '처리 완료' : '처리 완료 되돌림'}].slice(-60); return j; });
-  return Object.freeze({TYPE, MAX_BODY, of, rows, to, isDone, doneBy, done, pending, check, change, add, setDone, item, tooBig});
+  return Object.freeze({TYPE, MAX_BODY, of, rows, to, old, oldRows, isDone, doneBy, done, pending, check, change, add, setDone, item, tooBig});
 })();

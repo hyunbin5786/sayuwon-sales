@@ -6,10 +6,10 @@
 <title>메일 포워딩 · 사유원 운영 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261223a">
-<link rel="stylesheet" href="css/prep.css?v=20261223a">
-<link rel="stylesheet" href="css/mailfwd.css?v=20261223a">
-<link rel="stylesheet" href="css/menu.css?v=20261223a">
+<link rel="stylesheet" href="css/tokens.css?v=20261223b">
+<link rel="stylesheet" href="css/prep.css?v=20261223b">
+<link rel="stylesheet" href="css/mailfwd.css?v=20261223b">
+<link rel="stylesheet" href="css/menu.css?v=20261223b">
 </head>
 <body>
 <!-- 고객 응대 접수 · 메일 포워딩 (2026-12-23): 메일 제목 · 본문을 직원(한 명 이상)에게 넘김 → 대상자의 첫 화면 「고객 요청 사안」에 뜨고, 대상자 가운데 한 사람이 체크하면 메일 전체가 처리 완료.
@@ -35,14 +35,11 @@
 <!-- 새 메일 포워딩 · 고치기 -->
 <div class="pmodal" id="editModal" hidden>
   <section class="panel mf-edit sy-fitwin" role="dialog" aria-modal="true" aria-labelledby="editTitle" tabindex="-1">
-    <h2 id="editTitle">새 메일 포워딩</h2>
+    <h2 class="mf-ehead"><span id="editTitle">새 메일 포워딩</span><span id="fWho"></span></h2>
     <button type="button" class="win-x" data-x title="닫기" aria-label="닫기">×</button>
     <div class="mf-form sy-fitwin-scroll">
       <label><span>메일 제목 <b class="mf-req">*</b></span><input id="fTitle" data-ime="ko" autocomplete="off"></label>
       <label><span>메일 본문 <b class="mf-req">*</b></span><textarea id="fBody" rows="14" data-ime="ko"></textarea></label>
-      <div class="mf-f"><span class="lb">포워딩 대상 <b class="mf-req">*</b></span>
-        <div class="mf-who"><span id="fWho"></span><button type="button" class="btn" id="fNewMem">＋ 새 멤버</button></div>
-        <div class="mf-nm" id="fNmBox" hidden><input id="fNmName" data-ime="ko" placeholder="이름" aria-label="새 멤버 이름"><button type="button" class="btn" id="fNmOk">추가</button></div></div>
       <p class="err" id="fErr" role="alert"></p>
     </div>
     <div class="dm-btns win-top"><button type="button" class="btn primary" id="fSend">보내기</button></div>
@@ -60,7 +57,7 @@
       <div class="mf-body" id="vBody"></div>
     </div>
     <p class="err" id="vErr" role="alert"></p>
-    <div class="dm-btns" id="vBtns"></div>
+    <div class="dm-btns win-top" id="vBtns"></div>
   </section>
 </div>
 
@@ -82,9 +79,9 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="js/common.js?v=20261223a"></script>
-<script src="js/mailfwdlib.js?v=20261223a"></script>
-<script src="js/mailfwd.js?v=20261223a"></script>
-<script src="js/menu.js?v=20261223a"></script>
+<script src="js/common.js?v=20261223b"></script>
+<script src="js/mailfwdlib.js?v=20261223b"></script>
+<script src="js/mailfwd.js?v=20261223b"></script>
+<script src="js/menu.js?v=20261223b"></script>
 </body>
 </html>

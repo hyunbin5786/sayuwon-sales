@@ -20,6 +20,7 @@ header .mf-new:hover{background:var(--gray-97a)}
 .mf-empty{text-align:center;color:var(--muted);padding:24px 8px}
 .mf-chips{display:flex;flex-wrap:wrap;gap:4px}
 .mf-chip{display:inline-flex;align-items:center;gap:5px;padding:1px 8px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--card-2);color:var(--ink);font:500 var(--fs-12-5) var(--sans);white-space:nowrap}
+.mf-old{margin-left:8px;padding:1px 7px;border-radius:var(--r-pill);background:var(--card-2);border:1px solid var(--line);color:var(--muted);font-size:var(--fs-11);font-weight:500;white-space:nowrap}
 .mf-chip small{font-size:var(--fs-11);opacity:.85}
 .mf-chip.ok{background:var(--pine-soft);border-color:var(--pine-soft);color:var(--pine)}
 .mf-chip.me{font-weight:700}
@@ -27,20 +28,17 @@ header .mf-new:hover{background:var(--gray-97a)}
 .mf-st.ok{color:var(--pine)}
 /* 쓰기 창 */
 .pmodal .panel.mf-edit{max-width:760px;width:100%;position:relative}
+.mf-ehead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.mf-ehead .mf-whobtn{font-family:var(--sans)}
 .mf-form{display:flex;flex-direction:column;gap:12px}
 .mf-form label,.mf-f{display:flex;flex-direction:column;gap:4px;font-size:var(--fs-12-5);color:var(--muted)}
 .mf-form input:not([type=checkbox]),.mf-form textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-6);padding:8px 10px;font:var(--fs-14) var(--sans);color:var(--ink);background:var(--white)}
 .mf-form input:not([type=checkbox]){height:var(--field-h);padding:0 10px}
 .mf-form textarea{resize:vertical;min-height:220px;line-height:1.55}
 .mf-req{color:var(--red);font-weight:700}
-.mf-who{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.mf-who .mf-whobtn{min-width:200px}
-.mf-nm{display:flex;gap:8px;align-items:center}
-.mf-nm[hidden]{display:none}
-.mf-nm input{max-width:220px}
 .mf-form .err{min-height:1em;margin:0}
 /* 보기 창 */
-.pmodal .panel.mf-view{max-width:820px;width:100%;position:relative}
+.pmodal .panel.mf-view{max-width:820px;width:100%;position:relative;--win-top-w:290px}
 .mf-view h2{padding-right:44px;word-break:break-word}
 .mf-meta{font-size:var(--fs-13);color:var(--muted);margin:0 0 8px}
 .mf-meta b{color:var(--ink)}
