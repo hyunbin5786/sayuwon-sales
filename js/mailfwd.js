@@ -18,8 +18,12 @@
     catch(e){ if(!loaded) $('#body').innerHTML=`<tr><td colspan="5" class="mf-empty err">${esc(e.code==='bad_key' ? SY.authFail() : '불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.')}</td></tr>`; return; }
     render(); openFromUrl(); if(!$('#viewModal').hidden && viewId) paintView(); if(!$('#editModal').hidden && edit) liveEdit();
     if(!migrated){ migrated=true; const m=await SY_MF.migrate(items, me).catch(()=>null);   // 예전 개인고객 응대 메일 포워딩 기록을 옮김 (js/mailfwdlib.js migrate)
-      if(m && (m.made.length || m.gone.length)){ items=[...items.filter(x=>!m.gone.includes(x.id) && !m.made.some(y=>y.id===x.id)), ...m.made]; render(); } } }
+      if(m && (m.made.length || m.gone.length)){ items=[...items.filter(x=>!m.gone.includes(x.id) && !m.made.some(y=>y.id===x.id)), ...m.made]; render(); } }
+    mfSync(); }
   let migrated=false;
+  //  나의 할일 › 운영의 과업 줄을 메일에 맞춤 (js/mailfwdlib.js sync · 2026-12-23) — 받은 뒤 · 보내기 · 대상 바꿈 · 처리 완료 되돌림 뒤
+  async function mfSync(){ if(!me) return; const L=await SY_MF.sync(items, me).catch(()=>[]); if(!L.length) return;
+    L.forEach(s=>{ const i=items.findIndex(x=>x.id===s.id); if(i>=0) items[i]=s; else items.push(s); }); render(); if(!$('#viewModal').hidden && viewId) paintView(); }
   SY.listCached().then(c=>{ if(c && !loaded){ items=c; render(); } }).catch(()=>{});
   SY.call({action:'members'}).then(j=>{ members=(j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean); if(!$('#editModal').hidden) paintWho(); }).catch(()=>{});
   SY.live.on(m=>{ const id = m.t==='del' ? m.id : (m.item||{}).id; if(!id) return; const i=items.findIndex(x=>x.id===id);
@@ -31,8 +35,8 @@
   window.addEventListener('focus', ()=>load());
 
   // ---------- 목록 ----------
-  //  대상 이름표: 처리한 사람만 「처리 완료」 · 한 사람만 처리하면 메일 전체가 끝남 (2026-12-23)
-  const whoChips = d => SY_MF.to(d).map(n=>{ const ok=SY_MF.isDone(d, n), t=ok ? `${n} · 처리 완료 ${atLab(d.done[n].at)}` : n;
+  //  대상 이름표: 처리한 사람만 「처리 완료」 · 한 사람만 처리하면 메일 전체가 끝남 (2026-12-23) · 대상이 아닌 사람이 처리했으면 그 사람 이름표를 뒤에 더함 (같은 날 · 누구나 처리)
+  const whoChips = d => [...new Set([...SY_MF.to(d), ...SY_MF.doneBy(d)])].map(n=>{ const ok=SY_MF.isDone(d, n), t=ok ? `${n} · 처리 완료 ${atLab(d.done[n].at)}` : n;
     return `<span class="mf-chip${ok ? ' ok' : ''}${n===me ? ' me' : ''}" title="${esc(t)}">${esc(n)}${ok ? '<small>처리 완료</small>' : ''}</span>`; }).join('');
   const stateOf = d => !SY_MF.to(d).length ? '<span class="mf-st">대상 없음</span>' : SY_MF.done(d) ? '<span class="mf-st ok">처리 완료</span>' : '<span class="mf-st">처리 전</span>';
   function render(){
@@ -69,7 +73,7 @@
   document.addEventListener('sy-who', e=>{ const d=e.detail||{}; if(!d.ds || !d.ds.mfwho) return; fTo=SY.names(d.list); paintWho(); dirty(); $('#fErr').textContent=''; });
   function fill(j){ $('#fTitle').value = j ? j.d.title||'' : ''; $('#fBody').value = j ? j.d.body||'' : ''; fTo = j ? SY_MF.to(j.d) : []; paintWho(); snap=cur(); dirty(); }
   function paintEdMeta(){ const r=edit && rowOf(edit.id), j=r && SY_MF.of(r); if(!j){ $('#fMeta').hidden=true; $('#fExtra').innerHTML=''; return; }
-    const d=j.d, done=SY_MF.done(d), mine=SY_MF.to(d).includes(me);
+    const d=j.d, done=SY_MF.done(d), mine=!!me;   // 처리 완료 · 되돌리기는 누구나 (2026-12-23 운영팀 「막아둘 필요는 없어」)
     $('#fMeta').hidden=false;
     $('#fMeta').innerHTML = `<span>보낸 사람 <b>${esc(SY_MF.byName(d, r))}</b></span><span class="dot">·</span><span>${esc(atLab(d.at||r.saved))}</span><span class="dot">·</span>${stateOf(d)}`
       + SY_MF.doneBy(d).map(n=>`<span class="dot">·</span><span>${esc(n)} ${esc(atLab(d.done[n].at))}</span>`).join('');
@@ -101,7 +105,7 @@
       else saved=await SY_MF.add(d, me);
       const i=items.findIndex(x=>x.id===saved.id); if(i>=0) items[i]=saved; else items.push(saved);
       if(edit){ edit=saved; fill(SY_MF.of(saved)); paintEdMeta(); render(); toast('저장했습니다'); }   // 고친 메일은 창을 그대로 두고 저장한 값으로 (목록도 바로)
-      else { $('#editModal').hidden=true; render(); toast('보냈습니다'); } }
+      else { $('#editModal').hidden=true; render(); toast('보냈습니다'); } mfSync(); }
     catch(e){ $('#fErr').textContent = e.code==='bad_key' ? SY.authFail() : (e.message||'저장하지 못했습니다'); }
     finally{ b.disabled=false; b.textContent=lab; } };
 
@@ -111,7 +115,7 @@
     viewId=id; $('#vErr').textContent=''; paintView(); $('#viewModal').hidden=false; setTimeout(()=>$('#viewModal .mf-view').focus(), 0); }
   function paintView(){ const r=rowOf(viewId), j=r && SY_MF.of(r);
     if(!j){ $('#vTitle').textContent='메일 포워딩'; $('#vMeta').textContent=''; $('#vBody').innerHTML='<p class="mf-empty">이 메일을 찾지 못했습니다 (삭제되었을 수 있습니다).</p>'; $('#vBtns').innerHTML=''; return; }
-    const d=j.d, mine=SY_MF.to(d).includes(me), done=SY_MF.done(d);
+    const d=j.d, mine=!!me, done=SY_MF.done(d);   // 처리 완료 · 되돌리기는 누구나 (2026-12-23)
     $('#vTitle').textContent = d.title || '(제목 없음)';
     $('#vMeta').innerHTML = `<span>보낸 사람 <b>${esc(SY_MF.byName(d, r))}</b></span><span class="dot">·</span><span>포워딩 대상</span>`   // 한 줄: 보낸 사람 · 포워딩 대상 (이름표) · 보낸 시각 (2026-12-23 운영팀)
       + (!done && me ? SY.whoBtn({sel:SY_MF.to(d), names:[...new Set([...members, ...SY_MF.to(d)])].sort((a, b)=>a.localeCompare(b, 'ko')), def:'포워딩 대상', need:1, cls:'sy-sel in-head', title:'포워딩 대상 (담당) 변경', attrs:'data-mfvwho="1" aria-label="포워딩 대상 변경"'})   // 처리 전이면 누구나 담당(포워딩 대상)을 바꿈 — 첫 화면 고객 요청 사안의 담당과 같은 값 (2026-12-23 운영팀)
@@ -120,7 +124,7 @@
     $('#vBtns').innerHTML = (mine ? (done ? `<button type="button" class="btn" data-vundo>처리 완료 되돌리기</button>` : `<button type="button" class="btn primary" data-vdone>처리 완료</button>`) : ''); }
   document.addEventListener('sy-who', async e=>{ const D=e.detail||{}; if(!D.ds || !D.ds.mfvwho) return; const r=rowOf(viewId), to=SY.names(D.list); if(!r || !to.length){ paintView(); return; }
     try{ const s=await SY_MF.change(r, j=>{ if(SY.names(j.d.to).join(',')===to.join(',')) return null; j.d.to=to; j.log=[...(j.log||[]), {at:new Date().toISOString(), by:me, what:'포워딩 대상 '+to.join(', ')}].slice(-60); return j; });
-      const i=items.findIndex(x=>x.id===s.id); if(i>=0) items[i]=s; render(); }
+      const i=items.findIndex(x=>x.id===s.id); if(i>=0) items[i]=s; render(); mfSync(); }
     catch(err){ $('#vErr').textContent = err.code==='bad_key' ? SY.authFail() : (err.message||'바꾸지 못했습니다'); }
     paintView(); });
   //  보기 창 · 바로 고치는 창의 단추 (삭제 · 처리 완료 · 되돌리기)
@@ -131,7 +135,8 @@
         catch(err){ errEl.textContent = err.code==='bad_key' ? SY.authFail() : '삭제하지 못했습니다: '+(err.message||''); } }); return; }
     const on = b.matches('[data-vdone]') ? true : b.matches('[data-vundo]') ? false : null; if(on===null) return;
     b.disabled=true;
-    try{ const s=await SY_MF.setDone(r, me, on); const i=items.findIndex(x=>x.id===s.id); if(i>=0) items[i]=s; render(); if(inEd){ edit=s; paintEdMeta(); } else paintView(); toast(on ? '처리 완료로 표시했습니다' : '처리 완료를 되돌렸습니다'); }
+    try{ const s=await SY_MF.setDone(r, me, on); const i=items.findIndex(x=>x.id===s.id); if(i>=0) items[i]=s; render(); if(inEd){ edit=s; paintEdMeta(); } else paintView(); toast(on ? '처리 완료로 표시했습니다' : '처리 완료를 되돌렸습니다');
+      if(!on){ const t=await SY_MF.reopenTask(items, s.id, me).catch(()=>null); if(t){ const k=items.findIndex(x=>x.id===t.id); if(k>=0) items[k]=t; } mfSync(); } }
     catch(err){ b.disabled=false; errEl.textContent = err.code==='bad_key' ? SY.authFail() : (err.message||'저장하지 못했습니다'); } };
   $('#vBtns').addEventListener('click', btnAct); $('#fExtra').addEventListener('click', btnAct);
   let opened='';
