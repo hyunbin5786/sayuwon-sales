@@ -33,6 +33,12 @@ const dueOf = (t, r) => t.due || (t.at ? opsYmd(t.at) : r.saved ? opsYmd(r.saved
 //  빠르게: 마지막으로 받은 내용을 이 브라우저에 두고(sy_dash_cache) 바로 그린 뒤 새로 받아 다시 그림
 const DASH_LS = 'sy_dash_cache';
 let dashData = (()=>{ try{ const c=JSON.parse(localStorage.getItem(DASH_LS)||'null'); return c && c.recs ? c : null; }catch(_){ return null; } })();
+// 공통 업무 · 고객 요청 사안 줄 앞 이름표 = 그 줄이 들어온 곳 (2026-12-23 운영팀 「운영이라는 태그는 없애고 이 요청사안이 들어온 것을 거기에 · 모든 것이 운영태그이다 보니 이상」)
+//  모양 · 색은 예전 「운영」 이름표 그대로(sy-acat · data-acat 운영) · 글자만 들어온 곳 · 말풍선 = SY_AUTO 의 where · 목록에 없는 알림 id 는 SY_AUTO 의 where · 사람이 직접 만든 공통 업무는 「직접 등록」 · 그래도 모르면 「기타」
+const PW_SRC = {quote:'견적 요청', gapply:'단체 신청', lost:'분실물', mailfwd:'메일 포워딩', cancel:'예약 취소', acc:'사고', stock:'재고조사', promo:'프로모션', agency:'여행사', agyear:'여행사', newmem:'멤버',
+  pressnew:'기사', ment:'응대 멘트', bookadd:'예약 현황', dstatus:'예약 현황', dnaver:'네이버 이관', dprep:'다음날 준비', ddup:'예약 현황', noowner:'예약 과업'};
+function pwSrcTag(cm, lab){ const x=cm && SY_AUTO.get(cm), t=lab || PW_SRC[cm] || (x ? (String(x.where||'').split(/\s*[·›]\s*/)[0] || '기타') : cm ? '직접 등록' : '기타');
+  return `<span class="sy-acat" data-acat="운영" title="${esc('들어온 곳: '+(lab || (x && x.where) || (cm ? '첫 화면 공통 업무 (직접 등록)' : t)))}">${esc(t)}</span>`; }
 const PW_REQ_CM = ['quote','lost','cancel','gapply','mailfwd'];   // mailfwd = 메일 포워딩 (2026-12-23 · 대상자 본인에게만 · js/portal/07-mailfwd.js — 켜기 · 끄기 · 이름은 고객 요청 사안 › 관리)
 //   // 고객 요청 사안 칸으로 옮기는 공통 업무 알림 (고객 견적서 · 거래명세서 요청 · 분실물 신고 · 예약 취소 요청(담당이 없는 것 — 담당을 정하면 그 사람의 할일로 · 2026-12-18)) — 고객용 단체예약 신청이 생기면 여기에 그 알림 id 를 더함
 let pwAll = [];

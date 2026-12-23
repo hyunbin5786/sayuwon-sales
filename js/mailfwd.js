@@ -99,9 +99,15 @@
     const d=j.d, mine=SY_MF.to(d).includes(me), done=SY_MF.done(d);
     $('#vTitle').textContent = d.title || '(제목 없음)';
     $('#vMeta').innerHTML = `<span>보낸 사람 <b>${esc(d.by||'')}</b></span><span class="dot">·</span><span>포워딩 대상</span>`   // 한 줄: 보낸 사람 · 포워딩 대상 (이름표) · 보낸 시각 (2026-12-23 운영팀)
-      + (SY_MF.to(d).length ? `<span class="mf-chips">${whoChips(d)}</span>` : '<span>없음</span>') + `<span class="dot">·</span><span>${esc(atLab(d.at||r.saved))}</span>`;
+      + (!done && me ? SY.whoBtn({sel:SY_MF.to(d), names:[...new Set([...members, ...SY_MF.to(d)])].sort((a, b)=>a.localeCompare(b, 'ko')), def:'포워딩 대상', need:1, cls:'sy-sel in-head', title:'포워딩 대상 (담당) 변경', attrs:'data-mfvwho="1" aria-label="포워딩 대상 변경"'})   // 처리 전이면 누구나 담당(포워딩 대상)을 바꿈 — 첫 화면 고객 요청 사안의 담당과 같은 값 (2026-12-23 운영팀)
+        : SY_MF.to(d).length ? `<span class="mf-chips">${whoChips(d)}</span>` : '<span>없음</span>') + `<span class="dot">·</span><span>${esc(atLab(d.at||r.saved))}</span>`;
     $('#vBody').textContent = d.body || '';
     $('#vBtns').innerHTML = (d.by===me ? `<button type="button" class="btn" data-vdel>삭제</button><button type="button" class="btn" data-vedit>고치기</button>` : '') + (mine ? (done ? `<button type="button" class="btn" data-vundo>처리 완료 되돌리기</button>` : `<button type="button" class="btn primary" data-vdone>처리 완료</button>`) : ''); }
+  document.addEventListener('sy-who', async e=>{ const D=e.detail||{}; if(!D.ds || !D.ds.mfvwho) return; const r=rowOf(viewId), to=SY.names(D.list); if(!r || !to.length){ paintView(); return; }
+    try{ const s=await SY_MF.change(r, j=>{ if(SY.names(j.d.to).join(',')===to.join(',')) return null; j.d.to=to; j.log=[...(j.log||[]), {at:new Date().toISOString(), by:me, what:'포워딩 대상 '+to.join(', ')}].slice(-60); return j; });
+      const i=items.findIndex(x=>x.id===s.id); if(i>=0) items[i]=s; render(); }
+    catch(err){ $('#vErr').textContent = err.code==='bad_key' ? SY.authFail() : (err.message||'바꾸지 못했습니다'); }
+    paintView(); });
   $('#vBtns').addEventListener('click', async e=>{ const r=rowOf(viewId); if(!r) return; const b=e.target.closest('button'); if(!b) return;
     if(b.matches('[data-vedit]')){ openEdit(r); return; }
     if(b.matches('[data-vdel]')){ SY.ask(`「${esc((SY_MF.of(r)||{d:{}}).d.title||'')}」 메일 포워딩을 삭제할까요?`, async ()=>{

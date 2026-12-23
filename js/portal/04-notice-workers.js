@@ -157,7 +157,7 @@ function renderDash(){ if(!dashData) return; paintRange();
   //  고객 요청 사안(who = reqWho)은 두 줄: [이름표] 제목 · 이름 / 생성일 — 가운데 할 일 줄은 없음 (2026-12-23 운영팀 「중간 행은 고객 요청 사안에서 아예 지우기 · 모든 고객 요청 사안에 다 적용」 · 할 일 글은 배정할 때 data-text 로 그대로)
   const cmLi = (r, who) => { if(typeof who!=='function') who=cmWho; const A=r.href ? `a href="${esc(r.href)}"` : 'div class="dnolink"', t=(r.tasks[0]||{}).title, end=r.end ? `만료일 ${SY.dateDisp(r.end)}` : '';
     return `<li class="drec cmx"><label class="cmx-ck" title="체크하면 없앨지 묻습니다"><input type="checkbox" data-cmx="${esc(r.cm)}"${who===reqWho ? ' data-req="1"' : ''} data-keys="${esc(JSON.stringify(r.cmKeys))}" data-name="${esc(r.name)}" data-made="${esc(r.made)}" aria-label="${esc(r.name)} 없애기"></label>`
-      + `<${A}><span class="dr-h">${SY_AUTO.tag(SY_AUTO.get(r.cm) ? r.cm : 'cmcustom')}<b>${esc(r.name)}</b></span>${t && who!==reqWho ? `<span class="dr-t">${esc(t)}</span>` : ''}<span class="dr-t cmx-made">생성일 ${esc(SY.dateDisp(r.made))}${end ? ` · ${esc(end)}` : ''}${r.more ? ` · 안 한 날 ${r.more}일 더` : ''}</span></${r.href?'a':'div'}>${who(r, t||end)}</li>`; };   // 배정하면 만료일이 그 개인 업무의 메모로
+      + `<${A}><span class="dr-h">${pwSrcTag(r.cm)}<b>${esc(r.name)}</b></span>${t && who!==reqWho ? `<span class="dr-t">${esc(t)}</span>` : ''}<span class="dr-t cmx-made">생성일 ${esc(SY.dateDisp(r.made))}${end ? ` · ${esc(end)}` : ''}${r.more ? ` · 안 한 날 ${r.more}일 더` : ''}</span></${r.href?'a':'div'}>${who(r, t||end)}</li>`; };   // 배정하면 만료일이 그 개인 업무의 메모로
   //  고객 요청 사안의 담당 (2026-12-18): 모든 줄에서 고름 · 지금 담당 = 배정한 개인 업무의 담당(없으면 견적서 담당) · 바꾸면 그 개인 업무의 담당을 바꿈 · 모두 빼면 배정을 되돌림 (js/portal/06-team-work.js data-reqwho)
   //  담당이 다른 기록에 있는 종류(SY_REQ.via — 단체예약 신청 = 그 예약의 영업 담당 한 명)는 그 값을 읽고 그 고르기 방식(한 명 · 볼 수 있는 팀)으로 · 그 밖은 모두 여러 명 (2026-12-18 저녁 · 줄 종류마다 따로 두지 않음)
   const reqWho = (r, t) => { const V=SY_REQ.via(r.cm), cur = SY_REQ.owners(lastItems, r.cm, r.cmKeys, r.qown ? (lastReq.owners||[]).join(', ') : r.rowOwn||'');   // 담당 = 그 요청의 개인 업무 → 없으면 요청 쪽 값(견적서 담당 · 취소 요청 화면의 담당자) · js/common/15-req-owner.js
@@ -170,7 +170,7 @@ function renderDash(){ if(!dashData) return; paintRange();
   const [rFrom, rTo] = dashRangeDates(today), rLabel = DASH_RANGES.find(x=>x[0]===dashRange.k)?.[1] || '오늘까지';
   const list = src => ({ L:src.map(r=>({...r, due:r.tasks.filter(t=>(!rFrom || t.due>=rFrom) && t.due<=rTo)})).filter(r=>r.due.length).sort((a,b)=>first(a).localeCompare(first(b)) || a.name.localeCompare(b.name)) });
   // 구분 이름표 (2026-12-04 운영팀 「공통업무와 개인 업무의 경우 구분도 앞에」 · 모양 = 알림 모아보기 · SY_AUTO.tag): 개인 업무 = 그 업무의 나의 할일 구분(없으면 비움) · 담당 없는 예약 과업 = 단체예약 · 개인예약 · 공통 업무 알림 = 그 알림의 구분
-  const catTag = r => r.kind==='단체' ? SY_AUTO.tag('단체예약') : r.kind==='개인' ? SY_AUTO.tag('개인예약') : SY_AUTO.listTag(r.list);
+  const catTag = r => r.kind==='단체' ? SY_AUTO.tag('단체예약') : r.kind==='개인' ? SY_AUTO.tag('개인예약') : r.list==='운영' ? pwSrcTag('', '개인 업무') : SY_AUTO.listTag(r.list);   // 운영 구분 개인 업무(전 담당이 없어져 공통 업무로 온 것)는 「개인 업무」 (2026-12-23)
   const items = (L, showOwner, who, cat) => L.map(r=>{ const late=r.due.some(t=>t.due<today), sw=(who || (r.ex && r.kind!=='단체')) && r.rid && !r.cm && memNames.length, ro=!sw && showOwner;   // 전 담당이 없어져 공통 업무로 온 개인고객 과업 · 개인 업무(r.ex)는 여기서 새 담당을 고름 (2026-12-11 · 단체는 그 예약에서)   // sw = 담당자 고르기 (위 dWho) · ro = 바꿀 수 없는 줄의 같은 모양 담당 (dWhoRO)
     const D=r.due.slice().sort((a,b)=>a.due.localeCompare(b.due)), A=r.href ? `a href="${r.href}"` : 'div class="dnolink"';
     return `<li class="drec${late?' late':''}${r.cm?' cm':''}${sw||ro?' dw':''}"><${A}><span class="dr-h">${cat ? catTag(r) : ''}${(r.tags||[]).map(s=>`<span class="dr-tag">${esc(s)}</span>`).join('')}<b>${esc(r.name)}</b></span>`   // 내 이름 칸만 초록 (2026-11-25) · 개인고객 구분 · 채널 이름표 (2026-11-30)
@@ -193,7 +193,7 @@ function renderDash(){ if(!dashData) return; paintRange();
     .sort((a,b)=>String(b.made).localeCompare(String(a.made)) || String(b.at||'').localeCompare(String(a.at||'')) || a.name.localeCompare(b.name, 'ko'));
   const commonAlerts = alerts.filter(r=>!PW_REQ_CM.includes(r.cm));
   //  메일 포워딩 (2026-12-23 · js/portal/07-mailfwd.js): 나에게 온 것 가운데 내가 아직 처리하지 않은 것만 · 다른 고객 요청 사안과 한 목록(생성일 최근 순)
-  const reqAll = [...reqs.map(r=>({made:r.made, at:r.at, name:r.name, h:cmLi(r, reqWho)})), ...(typeof mfReqRows==='function' ? mfReqRows(me) : [])]
+  const reqAll = [...reqs.map(r=>({made:r.made, at:r.at, name:r.name, h:cmLi(r, reqWho)})), ...(typeof mfReqRows==='function' ? mfReqRows(me, memNames) : [])]
     .sort((a,b)=>String(b.made).localeCompare(String(a.made)) || String(b.at||'').localeCompare(String(a.at||'')) || String(a.name).localeCompare(String(b.name), 'ko'));
   pwAll = all; pwRepaint();
   // ④ 2행 공통 업무: 담당이 없는 과업 (고객 견적 요청 · 담당 없는 예약 과업 등) + 정기 재고조사 날
