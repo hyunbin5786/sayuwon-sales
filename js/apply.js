@@ -216,6 +216,7 @@
     [...m.options].forEach(o=>{ o.disabled = last && o.value!=='0'; o.hidden = last && o.value!=='0'; }); if(last) m.value='0'; };
   $('aTin').addEventListener('change', ()=>setTimeout(tinLimit));
   SY.help($('hTin'), ()=>'입장 마감은 오후 3시입니다. 오후 3시 전까지 입장해 주세요.');
+  SY.help($('hDate'), ()=>'여러 날짜 중에서 정하고 싶으시면, 가장 원하시는 날을 방문일로 고르시고 다른 희망일은 아래 「기타 문의」 칸에 적어 주세요.');
   SY.help($('hEmail'), ()=>'사유원 안내서와 견적서 등 방문에 필요한 서류를 보내 드리기 위해 미리 여쭙습니다.');
   //  차량 · 결제 방법: 드롭다운(sy-sel · 2026-12-18 운영팀 「세그먼트가 아니라 드롭다운」) · 「미정」은 칸 이름 줄의 미정 체크 (목록은 SY_GOPT — 미정은 드롭다운에서 뺌)
   const selPaint = (sel, list) => { sel.innerHTML = '<option value="">선택</option>' + list.filter(t=>t!=='미정').map(t=>`<option>${esc(t)}</option>`).join(''); };
