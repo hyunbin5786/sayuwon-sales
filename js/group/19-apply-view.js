@@ -60,7 +60,7 @@ function gaEditDone(r, id, since){
     '단체명': () => ns(r.org)===ns(d.org), '담당자': () => cl('name').some(v=>ns(v)===ns(d.name)), '연락처': () => cl('phone').some(v=>dg(v)===dg(d.phone)), '이메일': () => cl('email').some(v=>ns(v).toLowerCase()===ns(d.email).toLowerCase()),
     '방문일': () => d.dateTbd ? tb.has('date') && (!d.date || r.date===d.date) : r.date===d.date && !tb.has('date'),
     '입장 시각': () => d.tinTbd ? tb.has('tin') && (!d.tin || fmtTime(r.tin)===d.tin) : fmtTime(r.tin)===d.tin && !tb.has('tin'),
-    '관람 인원': () => d.peopleTbd ? tb.has('people') && (!+d.people || numOf(r.people)===+d.people) : numOf(r.people)===+d.people && !tb.has('people'),
+    '관람 인원': () => (d.peopleTbd ? tb.has('people') && (!+d.people || numOf(r.people)===+d.people) : numOf(r.people)===+d.people && !tb.has('people')) && (!+d.people || pplStu(r)===(+d.stu||0)),   // 학생 수도 (2026-12-23 · 관람 인원 학생 pstu)
     '차량': () => d.vtype==='미정' ? (r.vehicle==='미정' || tb.has('vehicle')) : ns(r.vehicle)===ns(last.r.vehicle) || (d.vtype==='혼합' && /^혼합/.test(r.vehicle||'') && (numOf(String(r.vehicle).replace(/[^\d+]/g,' ').split('+').reduce((s,v)=>s+(+v||0),0))||0)===(+d.vn||0)),
     '결제': () => d.pay==='미정' ? (r.pay==='미정' || tb.has('pay')) : d.pay==='기타' ? /^기타/.test(r.pay||'') : r.pay===d.pay,
     '현장 재결제': () => !!r.onsite===!!d.onsite, '세금계산서 발행일': () => String(r.taxDate||'')===String(d.taxDate||''), '미정 항목 답변일': () => String(r.tbdDate||'')===String(d.tbdDate||''),

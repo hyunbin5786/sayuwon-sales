@@ -109,7 +109,7 @@ function fitViewToPeople(r){ const n=numOf(r.people); if(!n) return false;
   const diff=n-areaOthers(r); if(!diff) return false; const q=list[i].qty+diff; if(q<=0) return false;
   list[i].qty=q; r.views=goodsJoin(list); return true; }
 function fitViewNow(){ if(!fitViewToPeople(rec)) return false; touched.add('views'); if(typeof renderItems==='function') renderItems(true); renderSide(); return true; }
-document.addEventListener('change', e=>{ if(e.target && e.target.id==='f_people') setTimeout(()=>{ pplTask(); if(fitViewNow()) toast(`관람 인원에 맞춰 예약 내역의 관람 줄 인원을 바꿨습니다 (${viewsParse(rec.views).map(x=>`${viewLabel(daySrc(x.src, rec))} ${x.qty}명`).join(', ')}).`, 3600); }, 0); });
+document.addEventListener('change', e=>{ if(e.target && e.target.dataset && e.target.dataset.pp) setTimeout(()=>{ pplTask(); if(fitViewNow()) toast(`관람 인원에 맞춰 예약 내역의 관람 줄 인원을 바꿨습니다 (${viewsParse(rec.views).map(x=>`${viewLabel(daySrc(x.src, rec))} ${x.qty}명`).join(', ')}).`, 3600); }, 0); });
 // 저장한 예약의 관람 인원이 바뀌면 추후 과업 「예약 내역&전산 내역 확인」 (설명: 인원수 변경에 따른 예약 내역 확인, 2026-11-19)
 function pplTask(){ const was=String((baseSnap||{}).people||'').trim(), now=String(rec.people||'').trim(); if(!editingId || !was || !now || was===now) return;
   if(typeof tcfgOf==='function' && (tcfgOf('pplchk')||{}).off) return;   // 추후과업 메시지 관리에서 끔 (2026-11-23)
@@ -350,6 +350,7 @@ function parseConsult(text){
 function openConsult(){ $('#consultModal').hidden=false; $('#consultMsg').textContent=''; $('#consultBox').focus(); }
 function closeConsult(){ $('#consultModal').hidden=true; }
 $('#consultOpenBtn').onclick=openConsult;
+{ const hb=document.getElementById('consultHeadBtn'); if(hb) hb.onclick=openConsult; }   // 머리줄 「＋ 전산예약」 = 같은 창 (2026-12-23 운영팀 「전산예약 추가할 수 있는 칸도 헤더에」)
 $('#consultCloseBtn').onclick=closeConsult;
 $('#consultModal').addEventListener('mousedown', e=>{ if(e.target.id==='consultModal') closeConsult(); });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#consultModal').hidden){ e.preventDefault(); closeConsult(); } });

@@ -162,7 +162,7 @@ function erpNote(r, noMeal){   // noMeal: 「전산 예약 수정」 과업 문�
   });
   if(r.onsite) items.push('현장 재결제 필요'); else if(r.pay==='현장 결제') items.push('현장 결제 필요');   // 2026-11-25: 「현장 재결제」 체크면 「현장 재결제 필요」 · 2026-11-24: 「현장결제」 → 「현장 결제 필요」 (사전답사 비고의 「n명 현장 결제 필요」와 같은 말투)
   { const all=specialCounts(r), cl=all.find(s=>s.k==='dClergy'), sp=all.filter(s=>s.k!=='dClergy' && s.k!=='dGuide'); sp.forEach(s=>items.push(`${s.short} ${s.n}명 증빙서류 확인 필요`));   /* 2026-11-24: 끝에 「필요」 */ if(cl) items.push(`${cl.short} ${cl.n}명 시트기입`); }   // 입장 때 확인할 것
-  { const st=viewsParse(r.views).filter(x=>/학생/.test(x.src)).reduce((a,x)=>a+(+x.qty||0),0) + Object.values(istuMap(r)).reduce((a,n)=>a+n,0); if(st) items.push(`학생 ${st}명 확인 필요`); }
+  { const st = pplSplit(r) ? pplStu(r) : viewsParse(r.views).filter(x=>/학생/.test(x.src)).reduce((a,x)=>a+(+x.qty||0),0) + Object.entries(istuMap(r)).filter(([k])=>isAreaKey(k)).reduce((a,[,n])=>a+n,0); if(st) items.push(`학생 ${st}명 확인 필요`); }   // 관람 인원을 성인 · 학생으로 나눴으면 그 학생 수 (2026-12-23 · 프로그램 줄 학생은 겹치므로 빼고 셈)
   const gate = r.gate && r.gate!=='미정' ? r.gate : '';
   const arrive = r.tin ? `${erpShortT(r.tin)} ${gate || '입장'}` : '';   // 입장문을 아직 안 정했으면 「9시 입장」 · 입장 시간이 미정이면 도착은 안 씀 (2026-11-19)
   // 시간이 적힌 프로그램이 있으면 도착부터 시간 순 (13시 곡신문 / 13:30 동행도슨트 / 15:00 세미나도슨트), 없으면 맨 뒤에 도착 (런치1부 / 현장결제 / 10:30 곡신문)
@@ -1031,6 +1031,8 @@ function openRecord(r){
     if(!rec.owner) rec.owner=savedOwner();   // 자동 등록된 예약 등 담당이 비어 있으면 이 컴퓨터의 영업 담당
     rec.tbd='';   // 새 통화 기본 미정(차량 대수 · 결제 방법)이 저장된 예약에 섞이지 않게 — 그 예약의 미정 항목만 (2026-11-18)
     const ex=unpackExtra(r); Object.assign(rec,ex); Object.keys(ex).forEach(k=>touched.add(k));
+    //  관람 인원 학생이 비었는데 고객 신청서로 만든 예약이면 신청서의 학생 수 (2026-12-23 · 서버 api 95 전에 만든 예약 · 인원이 신청서와 같을 때만 · 고치지 않으면 저장되지 않음)
+    if(!pplSplit(rec) && numOf(rec.people) && typeof gaFind==='function'){ const f=gaFind(r.id), d=f && f.h && f.h.d; if(d && !d.peopleTbd && +d.people===numOf(rec.people)) rec.pstu=String(Math.min(+d.stu||0, numOf(rec.people))); }
     if(!rec.pay) rec.pay='미정';   // 결제를 안 고른 예전 기록은 미정으로
     if(!rec.gate) rec.gate='미정';   // 입장문을 안 고른 예전 기록도 미정으로
     if(rec.seminar2){ rec.seminar=String((numOf(rec.seminar)||1)+(numOf(rec.seminar2)||1)); rec.seminar2=''; }   // 예전 「세미나 도슨트(2)」 줄 → 세미나 도슨트 수량 2 (시간 · 장소 · 비고는 두 번째 칸 그대로, 2026-11-18)

@@ -104,8 +104,10 @@ function setItemQty(k, v){ const t=itemKind(k); v=String(v||'').trim();
 // 관람 인원이 비어 있으면 예약 내역의 관람 · 관람+식사 줄 인원 합으로 채움 (이렇게 채운 동안은 줄 인원을 바꾸면 따라감 · 직접 고치면 그만) → 할인(19명까지 사전예약 · 20명부터 단체예약)이 바로
 
 function syncPeopleFromArea(){ const s=viewsParse(rec.views).reduce((a,x)=>a+(+x.qty||0),0)+numOf(rec.sadam1)+numOf(rec.sadam2)+numOf(rec.sadamD)+numOf(rec.haeorum);
-  if(numOf(rec.people) && !peopleAuto) return; if(!s && !peopleAuto) return; rec.people = s ? String(s) : ''; peopleAuto=!!s; touched.add('people'); const el=document.getElementById('f_people'); if(el && document.activeElement!==el) el.value=rec.people; }
-document.addEventListener('input', e=>{ if(e.target && e.target.id==='f_people') peopleAuto=false; }, true);   // 관람 인원을 직접 고치면 자동으로 따라가지 않음
+  if(numOf(rec.people) && !peopleAuto) return; if(!s && !peopleAuto) return; rec.people = s ? String(s) : ''; peopleAuto=!!s; touched.add('people');
+  rec.pstu = s ? String(Object.entries(istuMap(rec)).filter(([a])=>isAreaKey(a)).reduce((a,[,n])=>a+n,0)) : ''; touched.add('pstu');   // 학생도 줄마다 넣은 학생 합으로 (2026-12-23)
+  if(typeof paintPpl==='function') paintPpl(); }
+document.addEventListener('input', e=>{ if(e.target && e.target.dataset && e.target.dataset.pp) peopleAuto=false; }, true);   // 관람 인원(성인 · 학생)을 직접 고치면 자동으로 따라가지 않음   // 관람 인원을 직접 고치면 자동으로 따라가지 않음
 function mbPayDefault(){ if(rec.mabangPay) return; rec.mabangPay='미정'; touched.add('mabangPay'); syncPayTbd(rec); touched.add('tbd'); }   // 몽몽마방을 새로 넣으면 결제방식 = 미정 → 미정 항목 '몽몽마방 결제' (고객님께 여쭤 볼 것)
 const mbTimes = () => { const p=String(rec.mabangTime||'').split('~'); return [p[0]||'', p[1]||'']; };   // 몽몽마방 시간 "12:00~13:00" → [시작, 끝]
 const plus1h = t => { const f=fmtTime(t); return f ? `${String(Math.min(+f.slice(0,2)+1,23)).padStart(2,'0')}${f.slice(2)}` : ''; };

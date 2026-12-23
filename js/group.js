@@ -10,6 +10,7 @@ const FIELDS = [
   ['기본','org','업체(단체명)','D','w2','단체명(기관명)이 어떻게 되실까요?'],
   ['기본','date','방문일','B','w2',  '방문 날짜가 언제로 생각하고 계실까요?'],
   ['기본','people','관람 인원','I','',  '방문 인원은 총 몇 분이세요? (인솔자·기사님 포함 여부도)'],
+  ['기본','pstu','관람 인원 학생','','',  null],   // 관람 인원 가운데 학생 수 (2026-12-23 운영팀 「단체예약 인원을 무조건 성인이랑 학생으로」 · 성인 = 관람 인원 − 학생 · 빈 값 = 예전 예약이라 아직 나누지 않음 · 칸은 관람 인원 칸 안에 그림 · 시트 비고 칸 '관람 학생')
   ['기본','pchg','인원 변경','','',  null],   // 인원이 바뀔 수 있으면 체크
   ['방문','tin','입장시각','H','',  '몇 시쯤 도착 예정이세요?'],
   ['방문','gate','입장문','','',  null],   // 치허문 · 곡신문 · 미정
@@ -220,7 +221,7 @@ const DATE_KEYS = new Set(['date','payContact','tbdDate','taxDate']);
 // 시트에는 열을 늘리지 않고 기존 칸에 함께 적는다: 결제 칸 "미정 (연락 2026-11-20)", 비고 칸 "미정 항목 입력 기한 2026-11-25"
 // 비고 칸에 " / " 로 이어 적는 선택 항목 (시트 열을 늘리지 않음)
 const MEAL_KEYS = ['sadam1','sadam2','sadamD','mabangL'];   // 누르면 방문 인원이 먼저 들어가는 식사 칸
-const MEMO_PARTS = [['taxDate','세금계산서 발행일'],['tbd','미정 체크'],['tbdDate','미정 항목 답변일'],['erp','전산 등록'],['gate','입장문'],['pchg','인원 변경'],['onsite','현장 재결제'],['wantQuote','견적서 요청'],['wantStmt','거래명세서 요청'],['wantApply','신청서 보내기'],['wantGdoc','안내서 서약서 보내기'],['wantVisit','사전답사 신청서 보내기'],['tbdLate','입력 기한 늦춘 사유'],['mabangTime','마방 시간'],['mabangPrice','마방 단가'],['mabangPay','마방 결제'],['mabangNote','마방 비고'],['tour','사전 답사'],['goods','굿즈'],['etcDisc','기타할인 금액'],['etcDiscTo','기타할인 대상'],['etcDiscWhy','기타할인 사유'],['etcDiscTx','기타할인 과세'],['etcDiscTf','기타할인 비과세'],['readDone','확인 멘트 말씀드림'],['inotes','항목 비고'],['idisc','항목 할인'],['idamt','항목 할인액'],['isp','항목 특별 할인'],['linkSent','결제링크 전송'],['paidAt','입금 확인'],['viewSrc','관람 종류'],['views','관람 품목'],['viewN','관람권 인원'],['cancelWhy','취소 사유'],['cancelRemind','취소 리마인드'],['istu','항목 학생'],['erpSame','전산 같은 품목'],['islots','항목 시간 더하기'],['feeSaw','수수료 사유원'],['feeShi','수수료 신라철강']];   // 항목 시간 더하기 = 대관에 더한 시작 · 끝 (2026-11-27)   // 항목 학생 · 전산 같은 품목: 빠져 있어 저장 뒤 다시 열면 사라지던 것 (2026-11-21)
+const MEMO_PARTS = [['taxDate','세금계산서 발행일'],['tbd','미정 체크'],['tbdDate','미정 항목 답변일'],['erp','전산 등록'],['gate','입장문'],['pchg','인원 변경'],['onsite','현장 재결제'],['wantQuote','견적서 요청'],['wantStmt','거래명세서 요청'],['wantApply','신청서 보내기'],['wantGdoc','안내서 서약서 보내기'],['wantVisit','사전답사 신청서 보내기'],['tbdLate','입력 기한 늦춘 사유'],['mabangTime','마방 시간'],['mabangPrice','마방 단가'],['mabangPay','마방 결제'],['mabangNote','마방 비고'],['tour','사전 답사'],['goods','굿즈'],['etcDisc','기타할인 금액'],['etcDiscTo','기타할인 대상'],['etcDiscWhy','기타할인 사유'],['etcDiscTx','기타할인 과세'],['etcDiscTf','기타할인 비과세'],['readDone','확인 멘트 말씀드림'],['inotes','항목 비고'],['idisc','항목 할인'],['idamt','항목 할인액'],['isp','항목 특별 할인'],['linkSent','결제링크 전송'],['paidAt','입금 확인'],['viewSrc','관람 종류'],['views','관람 품목'],['viewN','관람권 인원'],['cancelWhy','취소 사유'],['cancelRemind','취소 리마인드'],['istu','항목 학생'],['pstu','관람 학생'],['erpSame','전산 같은 품목'],['islots','항목 시간 더하기'],['feeSaw','수수료 사유원'],['feeShi','수수료 신라철강']];   // 항목 시간 더하기 = 대관에 더한 시작 · 끝 (2026-11-27)   // 항목 학생 · 전산 같은 품목: 빠져 있어 저장 뒤 다시 열면 사라지던 것 (2026-11-21)
 const GATES = ['치허문','곡신문','미정'];
 const CHECKS = { pchg:'가능성 있음', onsite:'재결제 있음', wantQuote:'요청함', wantStmt:'요청함' };   // 칸 이름(인원 변경 · 현장 재결제 · 견적서 · 거래명세서) 아래 체크 글자
 // 아직 안 정해진 항목 체크 (rec.tbd = "업체, 방문일" 처럼 이름으로 저장)
@@ -441,8 +442,10 @@ function setItemQty(k, v){ const t=itemKind(k); v=String(v||'').trim();
 // 관람 인원이 비어 있으면 예약 내역의 관람 · 관람+식사 줄 인원 합으로 채움 (이렇게 채운 동안은 줄 인원을 바꾸면 따라감 · 직접 고치면 그만) → 할인(19명까지 사전예약 · 20명부터 단체예약)이 바로
 
 function syncPeopleFromArea(){ const s=viewsParse(rec.views).reduce((a,x)=>a+(+x.qty||0),0)+numOf(rec.sadam1)+numOf(rec.sadam2)+numOf(rec.sadamD)+numOf(rec.haeorum);
-  if(numOf(rec.people) && !peopleAuto) return; if(!s && !peopleAuto) return; rec.people = s ? String(s) : ''; peopleAuto=!!s; touched.add('people'); const el=document.getElementById('f_people'); if(el && document.activeElement!==el) el.value=rec.people; }
-document.addEventListener('input', e=>{ if(e.target && e.target.id==='f_people') peopleAuto=false; }, true);   // 관람 인원을 직접 고치면 자동으로 따라가지 않음
+  if(numOf(rec.people) && !peopleAuto) return; if(!s && !peopleAuto) return; rec.people = s ? String(s) : ''; peopleAuto=!!s; touched.add('people');
+  rec.pstu = s ? String(Object.entries(istuMap(rec)).filter(([a])=>isAreaKey(a)).reduce((a,[,n])=>a+n,0)) : ''; touched.add('pstu');   // 학생도 줄마다 넣은 학생 합으로 (2026-12-23)
+  if(typeof paintPpl==='function') paintPpl(); }
+document.addEventListener('input', e=>{ if(e.target && e.target.dataset && e.target.dataset.pp) peopleAuto=false; }, true);   // 관람 인원(성인 · 학생)을 직접 고치면 자동으로 따라가지 않음   // 관람 인원을 직접 고치면 자동으로 따라가지 않음
 function mbPayDefault(){ if(rec.mabangPay) return; rec.mabangPay='미정'; touched.add('mabangPay'); syncPayTbd(rec); touched.add('tbd'); }   // 몽몽마방을 새로 넣으면 결제방식 = 미정 → 미정 항목 '몽몽마방 결제' (고객님께 여쭤 볼 것)
 const mbTimes = () => { const p=String(rec.mabangTime||'').split('~'); return [p[0]||'', p[1]||'']; };   // 몽몽마방 시간 "12:00~13:00" → [시작, 끝]
 const plus1h = t => { const f=fmtTime(t); return f ? `${String(Math.min(+f.slice(0,2)+1,23)).padStart(2,'0')}${f.slice(2)}` : ''; };
@@ -835,7 +838,7 @@ document.addEventListener('change', e=>{
   if(nk!==old && !numOf(q) && numOf(rec.people) && (itemKind(nk)==='goods' ? isDrinkSrc(nk.slice(2)) : itemKind(nk)==='prog' && isCoupon(nk))) q=String(numOf(rec.people));   // 음료쿠폰: 기본 매수 = 관람 인원 (2026-12-15 운영팀 「다른 식사 상품들과 마찬가지로」 · 고른 그때 한 번 · 인원이 비어 있으면 예전처럼 1)
   if(val.startsWith('mb:') && val.length>3){ rec.mabangMenu=val.slice(3); touched.add('mabangMenu'); mbPayDefault(); }
   const i=itemRows.indexOf(old); if(i>=0) itemRows[i]=nk; else itemRows.push(nk);
-  if(nk!==old){ setItemQty(nk, q || (itemKind(nk)==='goods' ? '1' : '')); if(itemHasStaff(nk) && st && !String(rec[itemStfKey(nk)]||'').trim()){ rec[itemStfKey(nk)]=st; touched.add(itemStfKey(nk)); } if(so && canStu(nk)) setItemStu(nk, Math.min(so, numOf(itemQty(nk)))); }
+  if(nk!==old){ setItemQty(nk, q || (itemKind(nk)==='goods' ? '1' : '')); if(itemHasStaff(nk) && st && !String(rec[itemStfKey(nk)]||'').trim()){ rec[itemStfKey(nk)]=st; touched.add(itemStfKey(nk)); } if(so && canStu(nk)) setItemStu(nk, Math.min(so, numOf(itemQty(nk)))); else pplStuDefault(nk); }
   itemChanged(true);
   const qi=document.querySelector(`#itemsBox [data-iq="${CSS.escape(nk)}"], #itemsBox [data-iqa="${CSS.escape(nk)}"], #itemsBox [data-dhh="${CSS.escape(nk)}"], #itemsBox [data-ifee="${CSS.escape(nk)}"]`); if(qi && !qi.value) qi.focus();
 });
@@ -923,7 +926,7 @@ document.addEventListener('click', e=>{
   if(e.target.closest?.('#itemsBox [data-iadd]')){
     // 관람권이 아직 없으면 먼저 관람권 줄을 자동으로: 입장시각 13시 이후면 13~18시, 아니면 9~18시 · 인원 = 관람 인원 − 관람 포함 품목(사담 등) 인원
     if(!viewsParse(rec.views).some(x=>/관람\(\d\d:00~18:00\)/.test(x.src)) && numOf(rec.people)){ const src=timedViewSrc(rec), q=Math.max(0, numOf(rec.people)-areaOthers(rec));
-      if(q){ setItemQty('v:'+src, String(q)); if(!itemRows.includes('v:'+src)) itemRows.unshift('v:'+src); toast(`관람권(${/13:00/.test(src)?'13~18시':'9~18시'}) ${q}명을 넣었습니다.`); } }
+      if(q){ setItemQty('v:'+src, String(q)); pplStuDefault('v:'+src); if(!itemRows.includes('v:'+src)) itemRows.unshift('v:'+src); toast(`관람권(${/13:00/.test(src)?'13~18시':'9~18시'}) ${q}명을 넣었습니다.`); } }
     const k='new:'+Date.now().toString(36); itemRows.push(k); itemPend.add(k); itemChanged(true); document.querySelector(`#itemsBox [data-isel="${k}"]`)?.focus(); return; }   // 금액도 바로 다시 계산 (자동으로 넣은 관람권 줄이 처음부터 할인 · 금액으로 보이게, 2026-11-18)
   const d=e.target.closest?.('#itemsBox [data-idel]'); if(d){ const k=d.dataset.idel; clearItem(k); itemRows=itemRows.filter(x=>x!==k); itemChanged(true); }
 });
@@ -965,6 +968,35 @@ function vehJoin(t,n,bus,car){
   return n ? `${t||'버스'} ${n}대` : (t && t!=='버스' ? t : ''); }
 const vehRead = () => vehJoin($('#f_vtype').value, $('#f_vehicle').value, $('#f_vbus').value, $('#f_vcar').value);
 const busCount = people => { const n=numOf(people); return !n ? 0 : n<45 ? 1 : Math.floor(n/45); };   // 버스 대수: 45명 미만 1대, 그 이상 인원 ÷ 45 버림 (2026-11-18)
+// ===== 관람 인원 성인 · 학생 (2026-12-23 운영팀 「단체예약 인원을 무조건 성인이랑 학생으로 구분」) =====
+//  rec.people = 합계(예전과 같은 칸 · 할인 · 버스 · 과업은 그대로 이 값) · rec.pstu = 그 가운데 학생 (빈 값 = 아직 나누지 않은 예전 예약 → 두 칸을 비우고 빨간 테두리 · 합계는 그대로)
+//  나누지 않은 예약에서 한 칸을 처음 치면 다른 칸 = 합계 − 친 값 (그 칸을 나갈 때까지) · 그 뒤로는 합계 = 성인 + 학생 · 학생이 0이면 성인 칸 글자 그대로(42+2) 합계로
+const pplSplit = r => String((r||rec).pstu??'')!=='';
+const pplStu = r => pplSplit(r) ? Math.max(0, parseInt((r||rec).pstu)||0) : 0;
+const pplAdult = r => { r=r||rec; if(!pplSplit(r)) return ''; const s=pplStu(r); return s ? String(Math.max(0, numOf(r.people)-s)) : String(r.people||''); };
+//  성인 · 학생으로 나눠 받는 줄을 새로 넣을 때 학생 기본 = 관람 인원의 학생 − 다른 줄에 넣은 학생 (그 줄 인원까지 · 2026-12-23)
+function pplStuDefault(k){ if(!canStu(k) || itemStu(k)) return; const kk=dkey(k), others=isAreaKey(k) ? Object.entries(istuMap(rec)).filter(([a])=>a!==kk && isAreaKey(a)).reduce((a,[,n])=>a+n,0) : 0, rest=pplStu(rec)-others; if(rest>0) setItemStu(k, Math.min(rest, numOf(itemQty(k)))); }   // 프로그램 줄은 관람 인원의 학생 그대로
+let pplFill=null;   // {pp:'a'|'s', tot} 나누지 않은 예약에서 처음 친 칸 (나갈 때까지 다른 칸을 합계에 맞춰 채움)
+function pplInput(el){
+  const isA=el.dataset.pp==='a', c=el.value.replace(isA ? /[^\d+]/g : /\D/g, ''); if(c!==el.value) el.value=c;
+  const A=$('#f_pA'), S=$('#f_pS'), other=isA ? S : A;
+  if(!pplSplit(rec) && numOf(rec.people) && !pplFill) pplFill={pp:el.dataset.pp, tot:numOf(rec.people)};
+  if(pplFill && pplFill.pp===el.dataset.pp){ const r=pplFill.tot-numOf(c); if(c!=='' && r>=0) other.value=String(r); else if(c==='') other.value=''; }
+  const a=A.value.trim(), s=S.value.trim(), sn=parseInt(s)||0;
+  if(a==='' && s===''){ rec.people=''; rec.pstu=''; }
+  else { rec.pstu=String(sn); rec.people = sn ? String(numOf(a)+sn) : (a || '0'); }
+  touched.add('people'); touched.add('pstu');
+  const t=$('#f_people'); if(t) t.value=rec.people;
+  paintPpl();
+}
+document.addEventListener('focusout', e=>{ if(e.target?.dataset?.pp) pplFill=null; });
+function paintPpl(){
+  const A=$('#f_pA'), S=$('#f_pS'), w=document.getElementById('w_people'); if(!A || !S) return;
+  const sp=pplSplit(rec), a=document.activeElement;
+  if(a!==A && a!==S && !pplFill){ const av=pplAdult(rec), sv=sp ? String(pplStu(rec)) : ''; if(A.value!==av) A.value=av; if(S.value!==sv) S.value=sv; }
+  const t=$('#f_people'); if(t && t.value!==String(rec.people||'')) t.value=String(rec.people||'');
+  if(w) w.classList.toggle('ppl-unsplit', !sp && !!numOf(rec.people));   // 예전 예약: 합계만 있고 아직 나누지 않음
+}
 var vehAutoN=0;   // 자동으로 넣은 버스 대수 (관람 인원을 바꾸면 따라감 · 직접 고치면 0)
 function fieldHTML(k,label,col,cls,req){
   let extra = DATE_KEYS.has(k) && k!=='date' ? ' type="date"' : '';
@@ -1002,6 +1034,8 @@ function fieldHTML(k,label,col,cls,req){
     ? `<input id="f_${k}" data-k="${k}" inputmode="numeric" data-ime="num" placeholder="13:00~15:00" title="24시간 · 숫자만 쳐도 됨 (13001500)" autocomplete="off">`
     : /^crs_/.test(k)
     ? `<input id="f_${k}" data-k="${k}" data-ime="ko" autocomplete="off">`
+    : k==='people'   // 관람 인원 = 성인 + 학생 두 칸 · 합계는 저절로 (2026-12-23 운영팀 · 저장은 관람 인원(합계) + 관람 인원 학생 pstu)
+    ? `<span class="ppl2"><label class="ppl-c"><b>성인</b><input id="f_pA" data-k="people" data-pp="a" inputmode="numeric" data-ime="num" autocomplete="off" aria-label="관람 인원 성인"></label><label class="ppl-c"><b>학생</b><input id="f_pS" data-k="people" data-pp="s" inputmode="numeric" data-ime="num" autocomplete="off" aria-label="관람 인원 학생"></label><span class="ppl-sum" title="합계 (성인 + 학생)"><b>합계</b><output id="f_people" aria-label="관람 인원 합계"></output></span></span>`
     : `<input id="f_${k}" data-k="${k}"${extra}${/^프로그램/.test(GROUP_OF[k]||'') ? ` placeholder="${UNIT(k)}"` : ''}>`;
   const tbdBox = k!=='vehicle' && k!=='pay' && k!=='mabangPay' && TBD_KEYS.some(([tk])=>tk===k) ? `<label class="tbdck" title="아직 안 정해졌으면 체크"><input type="checkbox" data-tbd="${k}">미정</label>` : "";
   return `<div class="f ${cls}${req?' req':''}${tbdBox?' has-tbd':''}" id="w_${k}"><label for="f_${k}"><span>${label}</span></label><div class="inbox">${input}${tbdBox}</div></div>`;
@@ -1022,9 +1056,9 @@ function buildForm(){
         : `<div class="grp" data-grp="${grp}"><div class="grp-t"><span>${grp}</span></div><div class="fields">`;
       g=grp;
     }
-    if(k==='tbdDate' || k==='owner' || k==='payContact') return;   // 입력 기한 · 결제 연락 예정일은 예약 내용 제목 줄, 영업 담당은 맨 위 초록 헤더
+    if(k==='tbdDate' || k==='owner' || k==='payContact' || k==='pstu') return;   // 관람 인원 학생(pstu)은 관람 인원 칸 안에   // 입력 기한 · 결제 연락 예정일은 예약 내용 제목 줄, 영업 담당은 맨 위 초록 헤더
     if(isSub(k)) html += fieldHTML(k, isStf(k) ? '담당' : SUB_NAME[k.split('_')[0]], col, 'sub'+(isStf(k)?' sub-stf':''), isStf(k));   // 프로그램 · 굿즈 바로 옆 '담당 *' (필수)
-    else html += fieldHTML(k,label,col,(cls||'')+(STAFF_BASES().includes(k) && k!=='goods' ? ' pbase' : ''),req.has(k)||k==='payContact');
+    else if(k!=='pchg') html += fieldHTML(k,label,col,(cls||'')+(STAFF_BASES().includes(k) && k!=='goods' ? ' pbase' : ''),req.has(k)||k==='payContact');   // 인원 변경 가능성 칸은 없앰 — 관람 인원 「미정」 하나로 (2026-12-23 운영팀 · 예전 자료의 값은 그대로 둠)
     if(k==='pchg') html += `</div></div><div class="grp" data-grp="담당자"><div class="grp-t"><span>담당자</span></div><div class="contacts" id="contacts"></div><button type="button" class="btn addc" id="addContact">+ 담당자 추가</button>` + `<div class="fields" hidden>`;
   });
   close();
@@ -1056,6 +1090,7 @@ function buildForm(){
     }
     if(NUM_ONLY[k] && e.target.tagName==='INPUT' && !e.isComposing){ const c=e.target.value.replace(NUM_ONLY[k],''); if(c!==e.target.value){ const p=e.target.selectionStart-(e.target.value.length-c.length); e.target.value=c; try{ e.target.setSelectionRange(p,p); }catch(_){} } }
     if(k==='date'){ const d=parseDateText(e.target.value); if(d===null) return; }   // 방문일을 치는 중 (날짜가 되기 전엔 그대로)
+    if(e.target.dataset.pp) pplInput(e.target); else
     rec[k]= e.target.type==='checkbox' ? (e.target.checked?'있음':'') : k==='vehicle' ? vehRead() : k==='date' ? parseDateText(e.target.value) : e.target.value;
     touched.add(k);
     if(k==='pay' || k==='mabangPay' || k==='vehicle'){ syncPayTbd(rec); touched.add('tbd'); }   // 결제 미정 ↔ 미정 항목 '결제 방법' · '몽몽마방 결제'
@@ -1158,6 +1193,7 @@ function paintFields(changed=[]){
       el.classList.toggle('closed-day', cl); el.title = cl ? '휴관일입니다 (첫 화면 캘린더에 휴관으로 표시된 날)' : '누르면 달력 · 한 번 더 누르면 직접 입력';
       { const key=(editingId||'new')+'|'+v; if(cl && el.dataset.clWarn!==key){ el.dataset.clWarn=key; toast(`방문일 ${dateDisp(v)} 은 휴관일입니다. (첫 화면 캘린더)`); } } }
     else if(k==='mabangMenu'){ const h=mbMenuHTML(v); if(el.dataset.h!==h){ el.innerHTML=h; el.dataset.h=h; } }
+    else if(k==='people'){ paintPpl(); }
     else if(k==='goods'){ const h=goodsHTML(v); if(el.dataset.h!==h && !el.contains(document.activeElement)){ el.innerHTML=h; el.dataset.h=h; } }
     else { if(el.tagName==='SELECT' && v && ![...el.options].some(o=>o.value===v)) el.add(new Option(v,v)); if(el.value!==v && document.activeElement!==el) el.value=v; }
     const w=document.getElementById('w_'+k);
@@ -2160,6 +2196,10 @@ function fieldWarnings(r){
     const kindOf = s => { const it=catalogItems().find(x=>normSrc(x.src)===normSrc(daySrc(s, r))); return it ? it.kind : /\(관람,/.test(s) ? 'package' : 'view'; };
     const viewQ=vs.filter(x=>kindOf(x.src)!=='package').reduce((a,x)=>a+(+x.qty||0),0), pkgQ=vs.filter(x=>kindOf(x.src)==='package').reduce((a,x)=>a+(+x.qty||0),0)+cA(r.sadam1)+cA(r.sadam2)+cA(r.sadamD), area=viewQ+pkgQ+cA(r.haeorum);
     if(n0 && area && area!==n0) w.push({field:'people', blur:1, reason:`관람 인원은 ${n0}명인데 예약 내역의 관람 · 관람+식사 인원(성인 + 학생)을 더하면 ${area}명입니다. 인원을 확인하세요.`});
+    //  학생 맞추기 (2026-12-23): 관람 인원의 학생 ↔ 예약 내역에서 성인 · 학생으로 나눠 받는 줄의 학생 합 (나눠 받는 줄이 하나라도 있고 관람 인원을 나눴을 때만)
+    else if(pplSplit(r)){ const im=istuMap(r), ks=[...['sadam1','sadam2','sadamD'].filter(k=>cA(r[k])), ...vs.map(x=>'v:'+x.src)].filter(k=>canStu(k, r)), stuRow=vs.filter(x=>/\(학생\)/.test(x.src)).reduce((a,x)=>a+(+x.qty||0),0);
+      const st=ks.reduce((a,k)=>a+(im[dkey(k)]||0),0)+stuRow, ps=pplStu(r);
+      if((ks.length || stuRow) && st!==ps) w.push({field:'people', blur:1, reason:`관람 인원의 학생은 ${ps}명인데 예약 내역의 학생을 더하면 ${st}명입니다. 학생 인원을 확인하세요.`}); }
     const meal=cA(r.mabangL), base=n0||area; if(meal && base && meal+pkgQ!==base) w.push({field:'mabangL', blur:1, reason:`식사 인원(몽몽마방 ${meal}명${pkgQ?` + 관람+식사 ${pkgQ}명`:''} = ${meal+pkgQ}명)이 관람 인원 ${base}명과 다릅니다. 식사 인원을 확인하세요.`}); }
   if(r.tout && !fmtTime(r.tout)) w.push({field:'tout', reason:'퇴장 시각을 24시간으로 적어 주세요 (예: 17:00).'});
   if(r.tin && r.tout && fmtTime(r.tin) && fmtTime(r.tout) && fmtTime(r.tout)<=fmtTime(r.tin)) w.push({field:'tout', reason:'퇴장 시각이 입장보다 빠릅니다. 24시간 표시인지 확인하세요 (오후 3시 = 15:00).'});
@@ -2180,8 +2220,8 @@ function fieldWarnings(r){
 let warnSeen=new Set(), warnT=null;
 const warnKey = w => w.field+'|'+w.reason;   // 인원 맞추기(blur)는 숫자가 바뀌면 다시 알림
 // 인원 칸(관람 인원 · 예약 내역의 성인 · 학생 · 수량)을 나갈 때: 관람 인원 ≠ 성인 + 학생 합 · 식사 인원이 안 맞으면 팝업. 같은 줄 성인 → 학생으로 옮길 때는 아직 안 띄움 (2026-11-20)
-document.addEventListener("focusout", e=>{ const el=e.target; if(!el || !(el.id==="f_people" || (el.closest?.("#itemsBox") && (el.dataset.iq!=null || el.dataset.iqa!=null || el.dataset.istu!=null)))) return;
-  setTimeout(()=>{ const a=document.activeElement, pair=el.closest(".it-q2"); if(pair && a && pair.contains(a)) return; checkWarn(true); }, 0); });
+document.addEventListener("focusout", e=>{ const el=e.target; if(!el || !(el.id==="f_people" || (el.dataset && el.dataset.pp) || (el.closest?.("#itemsBox") && (el.dataset.iq!=null || el.dataset.iqa!=null || el.dataset.istu!=null)))) return;
+  setTimeout(()=>{ const a=document.activeElement, pair=el.closest(".it-q2, .ppl2"); if(pair && a && pair.contains(a)) return; checkWarn(true); }, 0); });
 function scheduleWarn(){ clearTimeout(warnT); warnT=setTimeout(checkWarn, 1200); }
 function checkWarn(onBlur){   // onBlur: 칸을 나갈 때 — 인원 맞추기(blur) 경고는 이때만 (치는 동안엔 안 띄움, 2026-11-20)
   if(!window.__autoReady || restoring) return;
@@ -2235,7 +2275,7 @@ function reportText(r){
   const sp = typeof SPECIAL!=='undefined' ? specialCounts(r) : [];
   add('특별 할인', sp.map(s=>`${s.short} ${s.n}명(${s.rate===1?'무료':Math.round(s.rate*100)+'%'})`).join(', '));
   add('서류 요청', [r.wantQuote&&'견적서', r.wantStmt&&'거래명세서'].filter(Boolean).join(', '));
-  const ml = noteFull().split('\n').map(s=>s.trim()).filter(Boolean); if(ml.length){ L.push('- 예약 메모:'); ml.forEach(x=>L.push(`  · ${x}`)); }   // 예약 메모 기록들 (기록마다 날짜 · 이름이 앞에 붙음 · 2026-11-27)
+  const ml = noteSplit(noteFull()).reverse().map(n=>noteJoin([n])).join('\n').split('\n').map(s=>s.trim()).filter(Boolean); if(ml.length){ L.push('- 예약 메모:'); ml.forEach(x=>L.push(`  · ${x}`)); }   // 예약 메모 기록들 (기록마다 날짜 · 이름이 앞에 붙음 · 2026-11-27)
   return L.join('\n');
 }
 $('#copyTextBtn').onclick=()=>{
@@ -2512,7 +2552,7 @@ function noteSync(){
   renderNotes(); return 1; }
 function renderNotes(toEnd){
   const box=$('#noteList'); if(!box) return; const did=noteDraftId && String($('#memoBox').value||'').trim() ? noteDraftId : '';
-  const L=noteSort(notes).filter(n=>n.id!==did && !n.del && String(n.text||'').trim()), y=box.scrollTop;
+  const L=noteSort(notes).filter(n=>n.id!==did && !n.del && String(n.text||'').trim()).reverse(), y=box.scrollTop;   // 최신 메모가 맨 위 (2026-12-23 운영팀 「가장 최신에 추가된 것이 가장 위에」 · 보이는 순서만 — 저장하는 순서 · note 글은 예전처럼 적은 시각 순)
   const et=box.querySelector('.note-edit'), keep = et && noteEditId && et.closest('li')?.dataset.nid===noteEditId ? {v:et.value, f:document.activeElement===et, a:et.selectionStart, b:et.selectionEnd, h:et.style.height} : null;   // 고치는 중인 글은 다시 그려도 그대로 (2026-12-09)
   box.hidden=false;   // 채팅처럼: 기록 자리는 늘 보이고 위에서부터 쌓임 · 적는 자리는 맨 아래 (같은 날 다시 · 운영팀 요청)
   box.innerHTML=L.map(n=>{ const can=noteCan(n), id=esc(n.id), when = n.t ? `<b class="note-when num">${esc(dtLabel(n.t))}</b>${n.by?`<span class="note-by">${esc(n.by)}</span>`:''}` : '<b class="note-when">예전 메모</b>';
@@ -2520,12 +2560,12 @@ function renderNotes(toEnd){
     if(noteEditId===n.id) return `<li class="note-it editing" data-nid="${id}"><div class="note-h">${when}</div><textarea class="note-edit" data-ime="ko" lang="ko" spellcheck="false">${esc(n.text)}</textarea><div class="note-edit-btns"><button type="button" class="btn primary" data-nok="${id}">고친 내용 넣기</button><button type="button" class="btn" data-ncancel="${id}">취소</button></div></li>`;
     return `<li class="note-it" data-nid="${id}"><div class="note-h">${when}${n.ed?`<span class="note-ed" title="${esc([n.ed.by, n.ed.t?dtLabel(n.ed.t):''].filter(Boolean).join(' · '))} 고침 — 고치기 전 글은 「수정 기록」에서">고침</span>`:''}${can?`<span class="note-acts"><button type="button" class="note-btn" data-nedit="${id}">고치기</button><button type="button" class="note-btn" data-ndel="${id}">지우기</button></span>`:''}</div>${noteTxtOf(n)?`<div class="note-tx">${esc(noteTxtOf(n))}</div>`:''}${noteFilesHTML(n)}</li>`; }).join('');
   if(keep){ const t2=box.querySelector('.note-edit'); if(t2){ t2.value=keep.v; t2.style.height=keep.h; if(keep.f){ t2.focus(); try{ t2.setSelectionRange(keep.a, keep.b); }catch(_){} } } }
-  noteGrow(); box.scrollTop = toEnd ? box.scrollHeight : y;
+  noteGrow(); box.scrollTop = toEnd ? 0 : y;   // toEnd = 최신 메모(맨 위)로
 }
 // 적는 자리 높이: 평소 한두 줄(css) · 길게 적으면 칸의 27% 까지 늘어남(처음 55% 의 절반 · 넘으면 그 안에서 스크롤) · 비우면 도로 (채팅 입력창처럼)
-function noteGrow(){ const mb=$('#memoBox'), st=$('#memoStack'), box=$('#noteList'); if(!mb || !st) return; const end = box && box.scrollTop+box.clientHeight >= box.scrollHeight-4;
+function noteGrow(){ const mb=$('#memoBox'), st=$('#memoStack'), box=$('#noteList'); if(!mb || !st) return; const end = box && box.scrollTop <= 4;   // 최신 메모(맨 위)를 보고 있었으면 그대로 맨 위 (2026-12-23)
   mb.style.height=''; if(mb.value && mb.scrollHeight>mb.clientHeight+2) mb.style.height=Math.min(mb.scrollHeight+2, Math.round(st.clientHeight*0.275))+'px';
-  if(end && box) box.scrollTop=box.scrollHeight; }
+  if(end && box) box.scrollTop=0; }
 $('#memoBox').addEventListener('input', noteGrow);
 // ===================== 수정 기록 =====================
 // 저장할 때마다 바뀐 항목을 시각·영업 담당과 함께 남긴다 (시트 '수정 기록' 칸에 JSON)
@@ -2897,7 +2937,7 @@ function erpNote(r, noMeal){   // noMeal: 「전산 예약 수정」 과업 문�
   });
   if(r.onsite) items.push('현장 재결제 필요'); else if(r.pay==='현장 결제') items.push('현장 결제 필요');   // 2026-11-25: 「현장 재결제」 체크면 「현장 재결제 필요」 · 2026-11-24: 「현장결제」 → 「현장 결제 필요」 (사전답사 비고의 「n명 현장 결제 필요」와 같은 말투)
   { const all=specialCounts(r), cl=all.find(s=>s.k==='dClergy'), sp=all.filter(s=>s.k!=='dClergy' && s.k!=='dGuide'); sp.forEach(s=>items.push(`${s.short} ${s.n}명 증빙서류 확인 필요`));   /* 2026-11-24: 끝에 「필요」 */ if(cl) items.push(`${cl.short} ${cl.n}명 시트기입`); }   // 입장 때 확인할 것
-  { const st=viewsParse(r.views).filter(x=>/학생/.test(x.src)).reduce((a,x)=>a+(+x.qty||0),0) + Object.values(istuMap(r)).reduce((a,n)=>a+n,0); if(st) items.push(`학생 ${st}명 확인 필요`); }
+  { const st = pplSplit(r) ? pplStu(r) : viewsParse(r.views).filter(x=>/학생/.test(x.src)).reduce((a,x)=>a+(+x.qty||0),0) + Object.entries(istuMap(r)).filter(([k])=>isAreaKey(k)).reduce((a,[,n])=>a+n,0); if(st) items.push(`학생 ${st}명 확인 필요`); }   // 관람 인원을 성인 · 학생으로 나눴으면 그 학생 수 (2026-12-23 · 프로그램 줄 학생은 겹치므로 빼고 셈)
   const gate = r.gate && r.gate!=='미정' ? r.gate : '';
   const arrive = r.tin ? `${erpShortT(r.tin)} ${gate || '입장'}` : '';   // 입장문을 아직 안 정했으면 「9시 입장」 · 입장 시간이 미정이면 도착은 안 씀 (2026-11-19)
   // 시간이 적힌 프로그램이 있으면 도착부터 시간 순 (13시 곡신문 / 13:30 동행도슨트 / 15:00 세미나도슨트), 없으면 맨 뒤에 도착 (런치1부 / 현장결제 / 10:30 곡신문)
@@ -3766,6 +3806,8 @@ function openRecord(r){
     if(!rec.owner) rec.owner=savedOwner();   // 자동 등록된 예약 등 담당이 비어 있으면 이 컴퓨터의 영업 담당
     rec.tbd='';   // 새 통화 기본 미정(차량 대수 · 결제 방법)이 저장된 예약에 섞이지 않게 — 그 예약의 미정 항목만 (2026-11-18)
     const ex=unpackExtra(r); Object.assign(rec,ex); Object.keys(ex).forEach(k=>touched.add(k));
+    //  관람 인원 학생이 비었는데 고객 신청서로 만든 예약이면 신청서의 학생 수 (2026-12-23 · 서버 api 95 전에 만든 예약 · 인원이 신청서와 같을 때만 · 고치지 않으면 저장되지 않음)
+    if(!pplSplit(rec) && numOf(rec.people) && typeof gaFind==='function'){ const f=gaFind(r.id), d=f && f.h && f.h.d; if(d && !d.peopleTbd && +d.people===numOf(rec.people)) rec.pstu=String(Math.min(+d.stu||0, numOf(rec.people))); }
     if(!rec.pay) rec.pay='미정';   // 결제를 안 고른 예전 기록은 미정으로
     if(!rec.gate) rec.gate='미정';   // 입장문을 안 고른 예전 기록도 미정으로
     if(rec.seminar2){ rec.seminar=String((numOf(rec.seminar)||1)+(numOf(rec.seminar2)||1)); rec.seminar2=''; }   // 예전 「세미나 도슨트(2)」 줄 → 세미나 도슨트 수량 2 (시간 · 장소 · 비고는 두 번째 칸 그대로, 2026-11-18)
@@ -4097,9 +4139,10 @@ function blockAmount(b, price){
 // rec.istu = "sadam1=5; v:관람(09:00~18:00)=3" (줄 key = 할인 버튼과 같은 dkey) · 학생 가격 = 품목 관리의 「○○ 관람(학생)(시간대)」 · 관람+식사는 관람 부분만 학생 가격 (견적서와 같음)
 const istuMap = r => Object.fromEntries(String((r&&r.istu)||'').split(/\s*;\s*/).map(s=>{ const i=s.lastIndexOf('='); return i>0 ? [s.slice(0,i).trim(), Math.max(0, parseInt(s.slice(i+1))||0)] : null; }).filter(x=>x && x[1]>0));
 // 학생 가격이 성인과 다른 품목만 성인 · 학생으로 나눠 받음 (품목 관리의 「└ 학생」 행). 학생 가격이 없거나 같으면 인원을 한꺼번에 (2026-11-20)
-const itemSrcOf = (k, r=rec) => itemKind(k)==='sadam' ? `${r.date && isRedDay(r.date) ? '주말/공휴일' : '평일'}(관람, ${{sadam1:'사담 런치1부', sadam2:'사담 런치2부', sadamD:'사담 디너'}[k]})` : itemKind(k)==='varea' ? daySrc(k.slice(2), r) : '';
+const itemSrcOf = (k, r=rec) => itemKind(k)==='sadam' ? `${r.date && isRedDay(r.date) ? '주말/공휴일' : '평일'}(관람, ${{sadam1:'사담 런치1부', sadam2:'사담 런치2부', sadamD:'사담 디너'}[k]})` : itemKind(k)==='varea' ? daySrc(k.slice(2), r) : itemKind(k)==='prog' ? (progSrc(k, r)||'') : '';
 const stuItemOf = src => { const it=catalogItems().find(x=>normSrc(x.src)===normSrc(src)); return it && !it.merged && it.sprice!=null && it.price!=null && it.sprice!==it.price ? it : null; };
-const canStu = (k, r=rec) => (itemKind(k)==='sadam' || (itemKind(k)==='varea' && !/학생/.test(k) && !/해오름/.test(k))) && !!stuItemOf(itemSrcOf(k, r));
+const canStu = (k, r=rec) => (itemKind(k)==='sadam' || (itemKind(k)==='varea' && !/학생/.test(k) && !/해오름/.test(k)) || (itemKind(k)==='prog' && UNIT(k)==='명' && !isCoupon(k))) && !!stuItemOf(itemSrcOf(k, r));   // 프로그램(개별 · 인원)도 품목 관리에 학생 가격이 따로 있으면 (2026-12-23 운영팀 「성인과 학생요금이 다 다른 곳에서는 나누어서」)
+const isAreaKey = k => /^(v:|sadam)/.test(String(k));   // 관람 · 관람+식사 줄 (한 사람은 이 가운데 한 줄에만 · 프로그램은 겹침)
 const itemStu = k => istuMap(rec)[dkey(k)] || 0;
 function setItemStu(k, n){ const m=istuMap(rec), kk=dkey(k); n=Math.max(0, parseInt(n)||0); if(n) m[kk]=n; else delete m[kk]; const s=Object.entries(m).map(([a,b])=>`${a}=${b}`).join('; '); if(s!==String(rec.istu||'')){ rec.istu=s; touched.add('istu'); } }
 function stuDiffOf(src){ const it=stuItemOf(src); return it ? it.price-it.sprice : 0; }   // 학생 1명당 차이 (성인 가격 − 학생 가격, 그 품목의 학생 행)
@@ -4392,7 +4435,9 @@ function fillFromErp(list){
   if(o.istu!==String(rec.istu||'')){ rec.istu=o.istu; touched.add('istu'); ch.push('istu'); }
   const set=(k,v)=>{ v=v||''; if(String(rec[k]||'')===v) return; rec[k]=v; touched.add(k); ch.push(k); };
   ERP_FILL_KEYS().forEach(k=>set(k, o[k]));
-  if(o.people) set('people', o.people); if(o.date) set('date', o.date);
+  if(o.people){ set('people', o.people); const ist=Object.entries(istuMap({istu:o.istu})).filter(([a])=>isAreaKey(a)).reduce((a,[,n])=>a+n,0); set('pstu', String(Math.min(numOf(o.people), ist || Math.max(0, ...list.map(x=>+x.students||0)))));   // 관람 인원 학생 = 전산 관람 · 관람+식사 줄의 학생 합 (줄에 못 나눈 것은 전산 예약인원 「학생 : n명」 · 없으면 0 · 2026-12-23)
+    if(!ist && pplStu(rec)>0){ const i0=String(rec.istu||''); viewsParse(rec.views).forEach(x=>pplStuDefault('v:'+x.src)); if(String(rec.istu||'')!==i0 && !ch.includes('istu')) ch.push('istu'); } }   // 전산이 학생 줄을 따로 두지 않고 예약인원에만 「학생 : n명」 이면 학생 가격이 있는 관람 줄에 그 학생을 넣음
+  if(o.date) set('date', o.date);
   if(org && !rec.org) set('org', org);
   if(phone && !rec.c0_phone) set('c0_phone', fmtPhone(phone));
   SPECIAL.forEach(s=>{ if(sp[s.k]) set(s.k, String(sp[s.k])); });
@@ -4699,7 +4744,7 @@ function fitViewToPeople(r){ const n=numOf(r.people); if(!n) return false;
   const diff=n-areaOthers(r); if(!diff) return false; const q=list[i].qty+diff; if(q<=0) return false;
   list[i].qty=q; r.views=goodsJoin(list); return true; }
 function fitViewNow(){ if(!fitViewToPeople(rec)) return false; touched.add('views'); if(typeof renderItems==='function') renderItems(true); renderSide(); return true; }
-document.addEventListener('change', e=>{ if(e.target && e.target.id==='f_people') setTimeout(()=>{ pplTask(); if(fitViewNow()) toast(`관람 인원에 맞춰 예약 내역의 관람 줄 인원을 바꿨습니다 (${viewsParse(rec.views).map(x=>`${viewLabel(daySrc(x.src, rec))} ${x.qty}명`).join(', ')}).`, 3600); }, 0); });
+document.addEventListener('change', e=>{ if(e.target && e.target.dataset && e.target.dataset.pp) setTimeout(()=>{ pplTask(); if(fitViewNow()) toast(`관람 인원에 맞춰 예약 내역의 관람 줄 인원을 바꿨습니다 (${viewsParse(rec.views).map(x=>`${viewLabel(daySrc(x.src, rec))} ${x.qty}명`).join(', ')}).`, 3600); }, 0); });
 // 저장한 예약의 관람 인원이 바뀌면 추후 과업 「예약 내역&전산 내역 확인」 (설명: 인원수 변경에 따른 예약 내역 확인, 2026-11-19)
 function pplTask(){ const was=String((baseSnap||{}).people||'').trim(), now=String(rec.people||'').trim(); if(!editingId || !was || !now || was===now) return;
   if(typeof tcfgOf==='function' && (tcfgOf('pplchk')||{}).off) return;   // 추후과업 메시지 관리에서 끔 (2026-11-23)
@@ -4940,6 +4985,7 @@ function parseConsult(text){
 function openConsult(){ $('#consultModal').hidden=false; $('#consultMsg').textContent=''; $('#consultBox').focus(); }
 function closeConsult(){ $('#consultModal').hidden=true; }
 $('#consultOpenBtn').onclick=openConsult;
+{ const hb=document.getElementById('consultHeadBtn'); if(hb) hb.onclick=openConsult; }   // 머리줄 「＋ 전산예약」 = 같은 창 (2026-12-23 운영팀 「전산예약 추가할 수 있는 칸도 헤더에」)
 $('#consultCloseBtn').onclick=closeConsult;
 $('#consultModal').addEventListener('mousedown', e=>{ if(e.target.id==='consultModal') closeConsult(); });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#consultModal').hidden){ e.preventDefault(); closeConsult(); } });
@@ -6878,7 +6924,7 @@ function gaEditDone(r, id, since){
     '단체명': () => ns(r.org)===ns(d.org), '담당자': () => cl('name').some(v=>ns(v)===ns(d.name)), '연락처': () => cl('phone').some(v=>dg(v)===dg(d.phone)), '이메일': () => cl('email').some(v=>ns(v).toLowerCase()===ns(d.email).toLowerCase()),
     '방문일': () => d.dateTbd ? tb.has('date') && (!d.date || r.date===d.date) : r.date===d.date && !tb.has('date'),
     '입장 시각': () => d.tinTbd ? tb.has('tin') && (!d.tin || fmtTime(r.tin)===d.tin) : fmtTime(r.tin)===d.tin && !tb.has('tin'),
-    '관람 인원': () => d.peopleTbd ? tb.has('people') && (!+d.people || numOf(r.people)===+d.people) : numOf(r.people)===+d.people && !tb.has('people'),
+    '관람 인원': () => (d.peopleTbd ? tb.has('people') && (!+d.people || numOf(r.people)===+d.people) : numOf(r.people)===+d.people && !tb.has('people')) && (!+d.people || pplStu(r)===(+d.stu||0)),   // 학생 수도 (2026-12-23 · 관람 인원 학생 pstu)
     '차량': () => d.vtype==='미정' ? (r.vehicle==='미정' || tb.has('vehicle')) : ns(r.vehicle)===ns(last.r.vehicle) || (d.vtype==='혼합' && /^혼합/.test(r.vehicle||'') && (numOf(String(r.vehicle).replace(/[^\d+]/g,' ').split('+').reduce((s,v)=>s+(+v||0),0))||0)===(+d.vn||0)),
     '결제': () => d.pay==='미정' ? (r.pay==='미정' || tb.has('pay')) : d.pay==='기타' ? /^기타/.test(r.pay||'') : r.pay===d.pay,
     '현장 재결제': () => !!r.onsite===!!d.onsite, '세금계산서 발행일': () => String(r.taxDate||'')===String(d.taxDate||''), '미정 항목 답변일': () => String(r.tbdDate||'')===String(d.tbdDate||''),
