@@ -316,9 +316,10 @@ function cmPaint(){
       + `<label class="cm-on" title="끄면 공통 업무에 나오지 않음 (설정은 그대로)"><input type="checkbox" data-cf="on" data-rid="${cmEsc(r.id)}"${r.on!==false?' checked':''}><span>${r.on!==false?'켜짐':'꺼짐'}</span></label>`
       + `<div class="cm-main"><div class="cm-l1"><input data-cf="title" data-rid="${cmEsc(r.id)}" value="${cmEsc(r.title)}" placeholder="이름 (예: 소방 점검)" data-ime="ko" class="cm-title">`
       + (r.noText ? '' : `<input data-cf="text" data-rid="${cmEsc(r.id)}" value="${cmEsc(r.text)}" placeholder="할 일 (예: 소화기 압력 확인)" data-ime="ko" class="cm-text">`) + `</div>`
-      + `<div class="cm-l2">${r.sys ? `<span class="cm-tag">기본</span>${SY_AUTO.tag(r.id)}<span class="cm-when">${cmEsc(r.when)}</span>${cmSysSet(r)}${cmOwnSel(r)}` : `<span class="cm-tag new">추가</span>${SY_AUTO.tag('cmcustom')}${cmCustSet(r)}<label>누르면 갈 화면 <input data-cf="href" data-rid="${cmEsc(r.id)}" value="${cmEsc(r.href)}" placeholder="(없어도 됨) 예: stock.html" class="cm-href"></label>${cmOwnSel(r)}`}</div></div>`
+      + `<div class="cm-l2">${r.sys ? `${SY_AUTO.tag(r.id)}<span class="cm-when">${cmEsc(r.when)}</span>${cmSysSet(r)}${cmOwnSel(r)}` : `${SY_AUTO.tag('cmcustom')}${cmCustSet(r)}<label>누르면 갈 화면 <input data-cf="href" data-rid="${cmEsc(r.id)}" value="${cmEsc(r.href)}" placeholder="(없어도 됨) 예: stock.html" class="cm-href"></label>${cmOwnSel(r)}`}</div></div>`
       + (dz ? `<button type="button" class="btn-sm" data-cmundo="${cmEsc(r.id)}">되돌리기</button>` : `<button type="button" class="cm-x" data-cmdel="${cmEsc(r.id)}" title="지우기 (휴지통에서 되살릴 수 있음)">×</button>`)
       + `</div>`; };
+  // 2026-12-23 운영팀 「기본이랑 추가 관련된 거는 다 없애기 · 구분이 안되게」: 줄의 「기본」 · 「추가」 이름표와 휴지통의 「구분」 칸을 없앰 — 모든 줄이 같은 모양(켜기 · 이름 · 할 일 · 구분 이름표 · 설정 · 담당 · ×) · 저장 모양(sys)은 그대로
   // 2026-12-18 운영팀 「고객 요청 사안으로 옮겨진 알림은 없애 · 기본 알림과 추가한 업무를 나누지 말고 한꺼번에 · 지운 · 배정한 업무 칸은 지워」:
   //  항목 하나에 기본 알림 · 직접 추가한 업무를 함께(＋ 새 공통 업무는 맨 위 · 새로 더한 것은 맨 아래) · 고객 요청 사안 칸으로 옮긴 알림(js/portal/02-dash-tasks.js PW_REQ_CM — 견적 요청 · 분실물 신고 · 예약 취소 요청)은 이 창에 안 보임(설정 값은 그대로)
   //  지운 기본 알림은 따로 된 칸 없이 목록 맨 아래에 흐리게 · 「되살리기」(지운 것을 되돌릴 길은 남김) · 없앤 · 배정한 공통 업무 목록 창(cmlOpen)은 단추를 없앰 — 배정 되돌리기는 고객 요청 사안 · 공통 업무 줄의 담당 고르기에서
@@ -411,10 +412,10 @@ function cmtOpen(){ let M=document.getElementById('cmtModal'); if(!M){ M=documen
   M.hidden=false; cmtPaint(); const P=M.querySelector('.cml-panel'); if(P) P.focus(); }
 function cmtPaint(){ const M=document.getElementById('cmtModal'); if(!M || M.hidden) return; const L=cmTrashRows(), td=(l,v,c)=>`<td data-l="${l}"${c?` class="${c}"`:''}>${v}</td>`;
   const when = at => at ? cmEsc(new Date(at).toLocaleString('ko-KR',{year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})) : '-';
-  const one = r => `<tr>${td('알림', `<b>${cmEsc(r.title||'(이름 없음)')}</b>`, 'cml-what')}${td('구분', r.sys ? `<span class="cm-tag">기본</span>` : `<span class="cm-tag new">추가</span>`)}${td('지운 때', when(r.delAt))}${td('지운 사람', cmEsc(r.delBy||'-'))}`
+  const one = r => `<tr>${td('알림', `<b>${cmEsc(r.title||'(이름 없음)')}</b>`, 'cml-what')}${td('지운 때', when(r.delAt))}${td('지운 사람', cmEsc(r.delBy||'-'))}`
     + `<td class="cml-act"><button type="button" class="btn-sm" data-cmtback="${cmEsc(r.id)}">되살리기</button></td></tr>`;
   M.innerHTML = `<div class="cm-panel cmx-panel cml-panel" role="dialog" aria-modal="true" aria-labelledby="cmtT" tabindex="-1"><h2 id="cmtT">휴지통 ${L.length}개</h2><button type="button" class="win-x" data-cmtno title="닫기 (Esc)" aria-label="닫기">×</button>`
-    + `<div class="cml-list">${L.length ? `<table class="cml-tb"><thead><tr><th>알림</th><th>구분</th><th>지운 때</th><th>지운 사람</th><th></th></tr></thead><tbody>${L.map(one).join('')}</tbody></table>` : `<p class="hint">지운 알림이 없습니다.</p>`}</div><p class="err" id="cmtErr"></p></div>`; }
+    + `<div class="cml-list">${L.length ? `<table class="cml-tb"><thead><tr><th>알림</th><th>지운 때</th><th>지운 사람</th><th></th></tr></thead><tbody>${L.map(one).join('')}</tbody></table>` : `<p class="hint">지운 알림이 없습니다.</p>`}</div><p class="err" id="cmtErr"></p></div>`; }
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && cmtIsOpen()){ e.preventDefault(); e.stopImmediatePropagation(); cmtClose(); } }, true);
 document.addEventListener('click', async e=>{ const M=document.getElementById('cmtModal'); if(!M || M.hidden || !M.contains(e.target)) return;
   if(e.target===M || e.target.closest('[data-cmtno]')){ cmtClose(); return; }
