@@ -1,6 +1,6 @@
 // ▣ js/mailfwd.js — 메일 포워딩 화면 (mailfwd.html · 2026-12-23): 메일 제목 · 본문 · 포워딩 대상(직원 한 명 이상)을 적어 보냄 → 대상자의 첫 화면 「고객 요청 사안」 · 대상자 가운데 한 사람이 체크하면 메일 전체가 처리 완료
 //  목록 = 모든 메일 포워딩(나눔 없이 한 목록 · 찾기) · 줄을 누르면 보기 창(본문 · 누가 처리 완료했나) · ?open=id 로 열면 그 메일
-//  고치기 · 삭제는 보낸 사람만 (삭제 = 지운 표시 · 「삭제된 메일」에서 되살림) · 처리 완료 · 되돌림은 대상자 누구나
+//  고치기 · 삭제는 보낸 사람만 (보낸 사람 = 보낸 그 사람 · 관리자 계정으로 들어왔으면 확인한 본인 — 예전 관리자 계정 이름은 SY_MF.byName 으로 그때 그 사람) (삭제 = 지운 표시 · 「삭제된 메일」에서 되살림) · 처리 완료 · 되돌림은 대상자 누구나
 //  자료 읽기 · 쓰기는 js/mailfwdlib.js SY_MF (첫 화면과 같이 씀)
 (function(){
   const $ = s => document.querySelector(s), esc = SY.esc;
@@ -26,6 +26,7 @@
     if(m.t==='del'){ if(i>=0) items.splice(i,1); } else if(i>=0) items[i]={...items[i], ...m.item}; else items.push(m.item);
     render(); if(!$('#viewModal').hidden && viewId===id) paintView(); });
   SY.live.onRev(()=>load());
+  document.addEventListener('sy-admlog', ()=>{ render(); if(!$('#viewModal').hidden && viewId) paintView(); if(!$('#trashModal').hidden && trash) paintTrash(); });   // 관리자 접속 기록을 받으면 예전 관리자 계정 이름을 그때 그 사람으로 다시 그림 (SY_MF.byName)
   setInterval(()=>{ if(document.visibilityState==='visible') load(); }, 30e3);
   window.addEventListener('focus', ()=>load());
 
@@ -37,10 +38,10 @@
   function render(){
     const q=$('#q').value.trim(), qn=SY.norm(q), all=SY_MF.rows(items);
     const L=all
-      .filter(x=>!q || SY.fuzzy([x.d.title, x.d.by, ...SY_MF.to(x.d)].join(' '), q) || SY.norm(x.d.body).includes(qn));   // 본문은 그대로 든 것만 (길어서)
+      .filter(x=>!q || SY.fuzzy([x.d.title, SY_MF.byName(x.d, x.r), ...SY_MF.to(x.d)].join(' '), q) || SY.norm(x.d.body).includes(qn));   // 본문은 그대로 든 것만 (길어서)
     $('#sum').textContent = `${L.length}건`;
     $('#body').innerHTML = L.map(x=>`<tr class="mf-row${SY_MF.done(x.d) ? ' done' : ''}" data-open="${esc(x.r.id)}" tabindex="0">`
-      + `<td class="mf-at">${esc(dayLab(x.d.at||x.r.saved))}</td><td class="mf-ttl"><b>${esc(x.d.title||'(제목 없음)')}</b></td><td class="mf-by">${esc(x.d.by||'')}</td>`
+      + `<td class="mf-at">${esc(dayLab(x.d.at||x.r.saved))}</td><td class="mf-ttl"><b>${esc(x.d.title||'(제목 없음)')}</b></td><td class="mf-by">${esc(SY_MF.byName(x.d, x.r))}</td>`
       + `<td class="mf-to"><span class="mf-chips">${whoChips(x.d)}</span></td><td class="mf-stc">${stateOf(x.d)}</td></tr>`).join('')
       || `<tr><td colspan="5" class="mf-empty">${!loaded ? '' : q ? '찾은 메일이 없습니다.' : '메일 포워딩이 없습니다.'}</td></tr>`;
     if(!loaded && !L.length) $('#body').innerHTML = SY.skel('table', 5, {cols:5});
@@ -98,11 +99,11 @@
     if(!j){ $('#vTitle').textContent='메일 포워딩'; $('#vMeta').textContent=''; $('#vBody').innerHTML='<p class="mf-empty">이 메일을 찾지 못했습니다 (삭제되었을 수 있습니다).</p>'; $('#vBtns').innerHTML=''; return; }
     const d=j.d, mine=SY_MF.to(d).includes(me), done=SY_MF.done(d);
     $('#vTitle').textContent = d.title || '(제목 없음)';
-    $('#vMeta').innerHTML = `<span>보낸 사람 <b>${esc(d.by||'')}</b></span><span class="dot">·</span><span>포워딩 대상</span>`   // 한 줄: 보낸 사람 · 포워딩 대상 (이름표) · 보낸 시각 (2026-12-23 운영팀)
+    $('#vMeta').innerHTML = `<span>보낸 사람 <b>${esc(SY_MF.byName(d, r))}</b></span><span class="dot">·</span><span>포워딩 대상</span>`   // 한 줄: 보낸 사람 · 포워딩 대상 (이름표) · 보낸 시각 (2026-12-23 운영팀)
       + (!done && me ? SY.whoBtn({sel:SY_MF.to(d), names:[...new Set([...members, ...SY_MF.to(d)])].sort((a, b)=>a.localeCompare(b, 'ko')), def:'포워딩 대상', need:1, cls:'sy-sel in-head', title:'포워딩 대상 (담당) 변경', attrs:'data-mfvwho="1" aria-label="포워딩 대상 변경"'})   // 처리 전이면 누구나 담당(포워딩 대상)을 바꿈 — 첫 화면 고객 요청 사안의 담당과 같은 값 (2026-12-23 운영팀)
         : SY_MF.to(d).length ? `<span class="mf-chips">${whoChips(d)}</span>` : '<span>없음</span>') + `<span class="dot">·</span><span>${esc(atLab(d.at||r.saved))}</span>`;
     $('#vBody').textContent = d.body || '';
-    $('#vBtns').innerHTML = (d.by===me ? `<button type="button" class="btn" data-vdel>삭제</button><button type="button" class="btn" data-vedit>고치기</button>` : '') + (mine ? (done ? `<button type="button" class="btn" data-vundo>처리 완료 되돌리기</button>` : `<button type="button" class="btn primary" data-vdone>처리 완료</button>`) : ''); }
+    $('#vBtns').innerHTML = (SY_MF.isMine(d, r, me) ? `<button type="button" class="btn" data-vdel>삭제</button><button type="button" class="btn" data-vedit>고치기</button>` : '') + (mine ? (done ? `<button type="button" class="btn" data-vundo>처리 완료 되돌리기</button>` : `<button type="button" class="btn primary" data-vdone>처리 완료</button>`) : ''); }
   document.addEventListener('sy-who', async e=>{ const D=e.detail||{}; if(!D.ds || !D.ds.mfvwho) return; const r=rowOf(viewId), to=SY.names(D.list); if(!r || !to.length){ paintView(); return; }
     try{ const s=await SY_MF.change(r, j=>{ if(SY.names(j.d.to).join(',')===to.join(',')) return null; j.d.to=to; j.log=[...(j.log||[]), {at:new Date().toISOString(), by:me, what:'포워딩 대상 '+to.join(', ')}].slice(-60); return j; });
       const i=items.findIndex(x=>x.id===s.id); if(i>=0) items[i]=s; render(); }
@@ -125,7 +126,7 @@
   let trash=null;
   function paintTrash(){ const L=(trash||[]).filter(r=>r.callType===SY_MF.TYPE && SY_MF.of(r)).sort((a,b)=>String(b.deleted||'').localeCompare(String(a.deleted||'')));
     $('#tBody').innerHTML = trash===null ? SY.skel('table', 3, {cols:5}) : L.map(r=>{ const d=SY_MF.of(r).d;
-      return `<tr><td class="mf-at">${esc(atLab(r.deleted))}</td><td class="mf-ttl"><b>${esc(d.title||'(제목 없음)')}</b></td><td class="mf-by">${esc(d.by||'')}</td><td>${esc(SY_MF.to(d).join(', '))}</td><td class="mf-tbtn">${d.by===me ? `<button type="button" class="btn sm" data-restore="${esc(r.id)}">되살리기</button>` : ''}</td></tr>`; }).join('')
+      return `<tr><td class="mf-at">${esc(atLab(r.deleted))}</td><td class="mf-ttl"><b>${esc(d.title||'(제목 없음)')}</b></td><td class="mf-by">${esc(SY_MF.byName(d, r))}</td><td>${esc(SY_MF.to(d).join(', '))}</td><td class="mf-tbtn">${SY_MF.isMine(d, r, me) ? `<button type="button" class="btn sm" data-restore="${esc(r.id)}">되살리기</button>` : ''}</td></tr>`; }).join('')
       || `<tr><td colspan="5" class="mf-empty">삭제된 메일 포워딩이 없습니다.</td></tr>`; }
   $('#trashBtn').onclick = async () => { trash=null; paintTrash(); $('#trashModal').hidden=false;
     try{ const j=await SY.call({action:'deleted'}); trash=j.items||[]; } catch(e){ trash=[]; $('#tBody').innerHTML='<tr><td colspan="5" class="mf-empty err">불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</td></tr>'; return; }

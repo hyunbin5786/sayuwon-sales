@@ -11,7 +11,7 @@ const SY_MF = (function(){
     .sort((a, b)=>String(b.d.at||b.r.saved||'').localeCompare(String(a.d.at||a.r.saved||'')));
   const to = d => SY.names((d && d.to) || []);
   //  예전 개인고객 응대의 메일 포워딩 기록 → 메일 포워딩 기록으로 옮김 (2026-12-23 운영팀 「개인 고객 응대에 있는 메일 포워딩 기록은 메일 포워딩 기록으로 옮겨」)
-  //   개인고객 통화 가운데 구분 「메일포워딩」 한 줄 = 메일 포워딩 한 줄(id mfp+원래 id · d.from = 원래 id): 제목 = note 첫 줄 · 본문 = history.mail(없으면 note) · 보낸 사람 = 받은 사람(takenBy)
+  //   개인고객 통화 가운데 구분 「메일포워딩」 한 줄 = 메일 포워딩 한 줄(id mfp+원래 id · d.from = 원래 id): 제목 = note 첫 줄 · 본문 = history.mail(없으면 note) · 보낸 사람 = 받은 사람(takenBy · 관리자 계정 이름이면 그때 그 계정을 쓴 사람 SY.realName — 가릴 수 없으면 그대로)
   //   · 보낸 시각 = 통화 시작(없으면 저장 시각) · 대상 = 추후 과업 담당 · 과업이 모두 끝났으면 처리 완료(끝낸 사람 doneBy · 없으면 대상 첫 사람)
   //   새 줄을 넣은 뒤 원래 줄은 지운 표시(del · 개인고객 「삭제된 통화」에서 볼 수 있음) — 새 줄은 base '' 로 넣어 이미 있으면 덮지 않음(두 사람이 같이 열어도 한 번만)
   //   메일 포워딩 화면을 연 사람의 브라우저가 한 번에 옮김 (migrate) · 옮길 것이 없으면 아무것도 안 함
@@ -21,8 +21,8 @@ const SY_MF = (function(){
     const T=Array.isArray(h.tasks) ? h.tasks.filter(t=>t && !t.deleted) : [], names=[];
     T.forEach(t=>SY.whoList(t).forEach(n=>{ if(!names.includes(n)) names.push(n); }));
     const fin=T.length>0 && T.every(t=>t.done), last=T.filter(t=>t.done).sort((a,b)=>String(b.doneAt||'').localeCompare(String(a.doneAt||'')))[0]||{};
-    const by=String(last.doneBy||'').trim(), who=names.includes(by) ? by : names[0], note=String(r.note||'').trim();
-    return {title:note.split(/\n/)[0].slice(0, 200) || '(제목 없음)', body:String(h.mail||'') || note, to:names, by:String(r.takenBy||'').trim(), at:r.callStart||r.saved||'', done: fin && who ? {[who]:{at:String(last.doneAt||'')}} : {}, from:r.id}; }
+    const by=SY.realName(String(last.doneBy||'').trim(), String(last.doneAt||'')), who=names.includes(by) ? by : names[0], note=String(r.note||'').trim();
+    return {title:note.split(/\n/)[0].slice(0, 200) || '(제목 없음)', body:String(h.mail||'') || note, to:names, by:SY.realName(String(r.takenBy||'').trim(), r), at:r.callStart||r.saved||'', done: fin && who ? {[who]:{at:String(last.doneAt||'')}} : {}, from:r.id}; }
   async function migrate(items, me){ const L=(items||[]).filter(r=>old(r)), made=[], gone=[];
     for(const r of L){ const d=old(r), id=('mfp'+String(r.id).toLowerCase().replace(/[^a-z0-9]/g,'')).slice(0, 40), at=new Date().toISOString();
       const it=item(id, {kind:'mailfwd', d, log:[{at, by:me||'', what:'개인고객 응대에서 옮김'}]});
@@ -32,6 +32,11 @@ const SY_MF = (function(){
         gone.push(r.id); if(SY.live) SY.live.post({t:'del', id:r.id}); }
       catch(_){ break; } }
     return {made, gone}; }
+  //  보낸 사람으로 보일 이름 (2026-12-23 운영팀 「보낸 사람에 admin 이 아니라 admin 으로 로그인한 사람 · 다른 곳에서 처리하는 것처럼」)
+  //   새로 보내는 것은 처음부터 그 사람(SY.user — 관리자 접속 확인으로 확인한 본인) · 예전에 관리자 계정 이름으로 저장된 것은 저장된 자료는 그대로 두고 보일 때만
+  //   그때 그 계정을 쓴 사람(SY.realName — 보낸 날 0시 ~ 보낸 시각 사이에 확인한 사람이 한 명일 때만 · 아니면 관리자 계정 이름 그대로)
+  const byName = (d, r) => SY.realName(String((d && d.by)||'').trim(), String((d && d.at) || (r && r.saved) || ''));
+  const isMine = (d, r, me) => !!me && (String((d && d.by)||'').trim()===me || byName(d, r)===me);   // 고치기 · 삭제 · 되살리기 = 보낸 사람(보일 이름 기준)
   const isDone = (d, n) => !!((d && d.done) || {})[n];
   const doneBy = d => to(d).filter(n=>isDone(d, n));   // 처리 완료한 사람 (보통 한 명)
   const done = d => doneBy(d).length > 0;               // 한 사람만 처리하면 메일 전체가 처리 완료
@@ -64,5 +69,5 @@ const SY_MF = (function(){
   const setDone = (cur, name, on) => change(cur, j=>{ if(!!on===done(j.d)) return null; const at=new Date().toISOString();
     j.d.done = on ? {...(j.d.done||{}), [name]:{at}} : {};
     j.log=[...(j.log||[]), {at, by:name, what:on ? '처리 완료' : '처리 완료 되돌림'}].slice(-60); return j; });
-  return Object.freeze({TYPE, MAX_BODY, of, rows, to, isDone, doneBy, done, pending, migrate, check, change, add, setDone, item, tooBig});
+  return Object.freeze({TYPE, MAX_BODY, of, rows, to, byName, isMine, isDone, doneBy, done, pending, migrate, check, change, add, setDone, item, tooBig});
 })();
