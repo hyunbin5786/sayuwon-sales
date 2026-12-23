@@ -1,15 +1,16 @@
 // ▣ js/portal/07-mailfwd.js — 첫 화면 「고객 요청 사안」의 메일 포워딩 줄 (2026-12-23 · 메일 포워딩 화면 mailfwd.html · 자료는 js/mailfwdlib.js SY_MF)
-//  나에게 온 메일 포워딩 가운데 아직 아무도 처리하지 않은 것만 한 줄씩 (다른 사람에게는 안 보임) · 생성일 = 보낸 날 · 오른쪽 = 보낸 사람(바꿀 수 없음)
+//  처리 전인 메일 포워딩 한 줄씩 · 모두에게 보임(고객 요청 사안은 보이는 사람의 제한이 없는 대시보드 · 2026-12-23 운영팀) · 생성일 = 보낸 날 · 오른쪽 = 담당 = 포워딩 대상(바꿀 수 없음 · 내가 대상이면 초록 · 2026-12-23 운영팀 「포워딩 받는 사람이 담당자로」)
+//  앞 체크는 포워딩 대상만 (그 밖의 사람에게는 꺼진 체크 · 처리 완료는 대상자가 한 것만 셈 — js/mailfwdlib.js done)
 //  이름을 누르면 메일 포워딩 화면의 그 메일(본문 · 누가 처리했나 · mailfwd.html?open=) · 앞 체크 → 「처리 완료할까요?」 → 메일 전체가 처리 완료(d.done[내 이름]) → 모든 대상자의 이 칸에서 빠지고 보낸 사람 화면에 「처리 완료」
 //  켜기 · 끄기 · 이름은 고객 요청 사안 › 관리 (commondb rules 의 mailfwd · js/common/06-auto.js SY_AUTO 의 mailfwd 줄)
 function mfReqRows(me){
   if(typeof SY_MF==='undefined' || !me || !lastItems || !cmOn('mailfwd')) return [];
   const R=cmRule('mailfwd'), title=R.title||'메일 포워딩';
-  return SY_MF.pending(lastItems, me).map(x=>{ const d=x.d, made=SY.atYmd(d.at||x.r.saved||'')||opsToday(), name=`${title} · ${d.title||'(제목 없음)'}`;
-    const h = `<li class="drec cmx mfx"><label class="cmx-ck" title="체크하면 처리 완료"><input type="checkbox" data-mfck="${esc(x.r.id)}" data-name="${esc(name)}" data-made="${esc(made)}" aria-label="${esc(name)} 처리 완료"></label>`
+  return SY_MF.pending(lastItems, me).map(x=>{ const d=x.d, made=SY.atYmd(d.at||x.r.saved||'')||opsToday(), name=`${title} · ${d.title||'(제목 없음)'}`, T=SY_MF.to(d), mine=T.includes(me);
+    const h = `<li class="drec cmx mfx"><label class="cmx-ck"${mine ? ' title="체크하면 처리 완료"' : ''}><input type="checkbox" data-mfck="${esc(x.r.id)}" data-name="${esc(name)}" data-made="${esc(made)}"${mine ? '' : ' disabled'} aria-label="${esc(name)} ${mine ? '처리 완료' : '처리 완료 (포워딩 대상만)'}"></label>`
       + `<a href="mailfwd.html?open=${encodeURIComponent(x.r.id)}" title="${esc(name)} (메일 열기)"><span class="dr-h">${SY_AUTO.tag('mailfwd')}<b>${esc(name)}</b></span>`
       + `<span class="dr-t cmx-made">생성일 ${esc(SY.dateDisp(made))}</span></a>`
-      + `<span class="cmx-who dwho dwho-ro${d.by===me ? ' me' : ''}" title="보낸 사람">${esc(d.by||'')}</span></li>`;
+      + `<span class="cmx-who dwho dwho-ro${mine ? ' me' : ''}" title="담당 (포워딩 대상) · ${esc(T.join(', ')||'없음')}">${esc(T.length>1 ? `${T[0]} 외 ${T.length-1}` : (T[0]||'담당 없음'))}</span></li>`;
     return {made, at:String(d.at||''), name, h}; }); }
 function mfckClose(){ const M=document.getElementById('mfckModal'); if(M){ M.hidden=true; M.innerHTML=''; } document.querySelectorAll('[data-mfck]:checked').forEach(x=>{ x.checked=false; }); }
 document.addEventListener('change', e=>{ const t=e.target; if(!t.matches || !t.matches('[data-mfck]') || !t.checked) return;

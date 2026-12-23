@@ -286,6 +286,7 @@ html.sy-nomy .dtoday .dtd-adm{display:block}
 .drec.cmx > a,.drec.cmx > .dnolink{flex:1;min-width:0;border-bottom:0;padding:7px 8px 7px 4px}
 .cmx-ck{flex:none;display:flex;align-items:center;justify-content:center;width:30px;height:34px;cursor:pointer}
 .cmx-ck input{width:16px;height:16px;margin:0;accent-color:var(--pine);cursor:pointer}
+.cmx-ck:has(input:disabled),.cmx-ck input:disabled{cursor:not-allowed}   /* 메일 포워딩: 보낸 사람 줄 (체크는 포워딩 대상만 · 2026-12-23) */
 .drec .dr-t.cmx-made{font-size:var(--fs-11-5)}
 .cm-panel.cmx-panel{position:relative;max-width:440px}
 .cmx-panel:focus{outline:none}

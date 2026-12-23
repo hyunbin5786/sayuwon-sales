@@ -35,7 +35,7 @@ const SY_MF = (function(){
   const isDone = (d, n) => !!((d && d.done) || {})[n];
   const doneBy = d => to(d).filter(n=>isDone(d, n));   // 처리 완료한 사람 (보통 한 명)
   const done = d => doneBy(d).length > 0;               // 한 사람만 처리하면 메일 전체가 처리 완료
-  const pending = (items, me) => !me ? [] : rows(items).filter(x=>to(x.d).includes(me) && !done(x.d));   // 나에게 온 것 가운데 아직 아무도 처리하지 않은 것
+  const pending = items => rows(items).filter(x=>!done(x.d));   // 처리 전인 것 모두 — 첫 화면 고객 요청 사안은 모두에게 보이는 대시보드(2026-12-23 운영팀 「보이는 사람의 제한이 없는 대시보드」) · 처리는 포워딩 대상 가운데 한 사람
   const item = (id, j) => ({id, callType:TYPE, saved:j.d.at||new Date().toISOString(), takenBy:j.d.by||'', summary:String(j.d.title||'').slice(0, 200), history:JSON.stringify(j)});
   const tooBig = it => { try{ return new TextEncoder().encode(JSON.stringify(it)).length > MAX_BYTES; }catch(_){ return false; } };
   const check = d => { const t=String(d.title||'').trim(), b=String(d.body||'');
