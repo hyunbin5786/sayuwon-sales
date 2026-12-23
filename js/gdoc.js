@@ -6,7 +6,8 @@
 //  서명: 칸에 마우스 · 손가락으로 쓰기(쓰는 동안 화면이 움직이지 않음) 또는 서명 이미지 첨부(png · jpg · 800px 로 줄여 보냄)
 (function(){
   const $ = id => document.getElementById(id), esc = SY.esc, Q = new URLSearchParams(location.search);
-  const G0 = window.SY_GD || {}, D = ({guide:'guide', pledge:'pledge'})[G0.d || Q.get('d')] || '', T = String(G0.t || Q.get('t')||'').toLowerCase(), STAFF = !G0.t && Q.get('v')==='1';   // 짧은 링크(서버 /g · /p)는 서버가 SY_GD 로 넣어 줌
+  const G0 = window.SY_GD || {}, D = ({guide:'guide', pledge:'pledge'})[G0.d || Q.get('d')] || '', T = String(G0.t || Q.get('t')||'').toLowerCase(), PV = !G0.t && Q.get('pv')==='1', EDIT = !G0.t && Q.get('edit')==='1', STAFF = !G0.t && (Q.get('v')==='1' || PV || EDIT);   // 짧은 링크(서버 /g · /p)는 서버가 SY_GD 로 넣어 줌
+  //  PV = 미리 보기(gdoc.html?d=…&pv=1 · 단체 화면 「안내서 관리」 · 「서약서 관리」 의 「PDF 미리보기」 · 저장 전 글 + 보기 예약) · EDIT = 그 창 안 편집기(js/gdocedit.js 가 그림 · 2026-12-23) — 둘 다 서버를 부르지 않음
   let TX = D ? GDOC_TEXT[D] : null; const main = $('gdMain');   // 글 = 단체 화면 「안내서 관리」 · 「서약서 관리」 에서 고친 것(서버 gdocGet 의 doc) · 없으면 js/gdoc-text.js 그대로 · 서명한 서약서는 서명할 때의 글 (2026-12-23)
   let INFO = {}, ST = {}, SIG = '', OWN = null, read = false, left = false;   // OWN = 영업 담당자 {name, phone 「A, B」} (서버 gdocGet own · 멤버관리 연락처 · 2026-12-19)
   const MSG = { bad_link:`링크가 올바르지 않습니다. 받으신 링크를 다시 열거나 사유원 대표전화(${GDOC_ORG.tel})로 연락해 주세요.`, busy:'요청이 많아 잠시 받을 수 없습니다. 잠시 후 다시 눌러 주세요.',
@@ -38,6 +39,7 @@
       ${row('사유원 담당자', OWN ? `이름 ${esc(OWN.name)} · 연락처 ${ownTels()}<br>대표전화 ${telA(GDOC_ORG.tel)}` : `${I.owner ? `이름 ${esc(I.owner)} · ` : ''}연락처 ${esc(GDOC_ORG.tel)}`)}</tbody></table>`;   // 영업 담당자 연락처 = 멤버관리 연락처 (없으면 예전처럼 대표전화)
   }
   function block(b){
+    if(b.pb) return '<div class="gd-pb"></div>';   // 쪽 나눔 (인쇄 · PDF 에서 다음 쪽으로 · 화면에는 안 보임 · 2026-12-23)
     if(b.info) return infoTable();
     if(b.h) return `<h3>${txt(b.h)}</h3>`;
     if(b.p) return `<p>${txt(b.p)}</p>`;
@@ -88,7 +90,7 @@
   }
   //  직원 보기: 맨 위 상태 한 줄
   function stat(){
-    if(!STAFF) return '';
+    if(!STAFF || PV || EDIT) return '';
     const s = D==='guide' ? (ST.guide ? `열람 완료 · ${atK(ST.guide.at)}` : '미열람') : (ST.pledge ? `서명 완료 · ${atK(ST.pledge.at)}` : '미서명');
     return `<p class="gd-stat${(D==='guide' ? ST.guide : ST.pledge) ? ' on' : ''}">${esc(s)}</p>`;
   }
@@ -211,6 +213,10 @@
     pop('이 화면에서는 PDF 로 저장할 수 없습니다', ext ? '다른 브라우저로 열어 「PDF 저장」을 눌러 주세요.' : `링크를 복사해 ${IOS ? 'Safari' : 'Chrome'} 에서 열고 「PDF 저장」을 눌러 주세요.`,
       ext ? [{label:'링크 복사', fn:copyLink}, {label:'다른 브라우저로 열기', primary:true, fn:outside}] : [{label:'닫기'}, {label:'링크 복사', primary:true, fn:copyLink}]);
   };
+  //  쪽 모양 규칙(css/gdoc.css html.gd-pr …)을 인쇄에도 — 한 곳에 적은 규칙을 인쇄용 묶음으로 옮겨 붙임(어느 브라우저 · 인쇄 방법이든 같게) · 편집기는 html.gd-pr 로 늘 켬 → 편집기의 쪽 나눔 = 인쇄 결과 (2026-12-23)
+  (function(){ try{ const out=[]; for(const sh of document.styleSheets){ let rs; try{ rs=sh.cssRules; }catch(_){ continue; }
+      for(const r of rs) if(r.selectorText && r.selectorText.includes('html.gd-pr')) out.push(r.cssText.replace(/html\.gd-pr /g, 'html ')); }
+    if(out.length){ const st=document.createElement('style'); st.media='print'; st.textContent=out.join('\n'); document.head.appendChild(st); } }catch(_){} })();
   $('gdPdf').onclick = () => {
     if(INAPP){ noPrint(); return; }
     const t=document.title; let shown=false; const on=()=>{ shown=true; }, mq=window.matchMedia ? matchMedia('print') : null;
@@ -232,5 +238,11 @@
       if(unread() && !(history.state && history.state.gd)) history.pushState({gd:1}, '', location.href);
     }catch(_){ fail(MSG.net); }
   }
-  load();
+  //  보기 예약 (미리 보기 · 편집기) — 쪽 수가 실제와 비슷하게 흔한 줄 수로
+  const SAMPLE = () => { const x=new Date(); x.setDate(x.getDate()+30); return { org:'', date:SY.ymd(x), tin:'10:00', people:30, meals:[{name:'식사', n:30}], progs:[{name:'프로그램', n:30, unit:'명'}] }; };
+  const DRAFT = 'gde-draft:' + location.pathname.replace(/[^/]*$/, '') + D;   // 「PDF 미리보기」 가 넘기는 저장 전 글 (같은 폴더의 단체 화면이 씀)
+  if(EDIT && TX){ document.documentElement.classList.add('gd-pr'); INFO=SAMPLE();
+    window.GD_R = { D, block, signTable, fill, li, esc, setTX:x=>{ TX=x; } }; }
+  else if(PV && TX){ INFO=SAMPLE(); try{ const x=JSON.parse(localStorage.getItem(DRAFT)||'null'); if(x && Array.isArray(x.sections)) TX={...GDOC_TEXT[D], ...x}; }catch(_){} render(); }
+  else load();
 })();

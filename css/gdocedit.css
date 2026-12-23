@@ -1,0 +1,39 @@
+/* 안내서 · 서약서 편집기 (gdoc.html?edit=1 · js/gdocedit.js · 2026-12-23) — html.gde 일 때만 · 색 · 크기는 css/tokens.css 이름만
+   종이 = A4 210mm · 위아래 14mm · 좌우 12mm (css/gdoc.css @page 와 같게) · 쪽 사이 회색 띠 · 덩어리 도구(끌기 · 빼기)는 종이 왼쪽 여백에 떠 있음(쪽 나눔 계산에 안 들어감) */
+html.gde{overflow-x:auto !important}
+html.gde body{overflow-x:visible !important}
+html.gde .gd-hd{display:none}
+html.gde .gd-main{max-width:none;padding:0 0 48px}
+.gde-bar{position:sticky;top:0;z-index:6;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 16px;background:var(--card);border-bottom:1px solid var(--line);box-shadow:var(--shadow-1)}
+.gde-bar .sy-sel{height:var(--btn-sm-h);font-size:var(--fs-12-5)}
+.gde-ctx{display:contents}
+.gde-sp{flex:1}
+.gde-pages{font:700 var(--fs-13) var(--sans);color:var(--pine);white-space:nowrap}
+.gde-in{height:var(--btn-sm-h);box-sizing:border-box;padding:0 8px;border:1px solid var(--line);border-radius:var(--r-7);background:var(--white);font:var(--fs-12-5) var(--sans);color:var(--ink);width:160px}
+.gde-in.gde-url{width:260px}
+.gde-desk{padding:24px 56px 0;width:max-content;margin:0 auto}
+html.gde .gd-doc.gd-doc{position:relative;box-sizing:border-box;width:210mm;padding:14mm 12mm;border:0;border-radius:0;background:var(--white);box-shadow:var(--shadow-2)}
+.gde-gaps{position:absolute;inset:0;pointer-events:none;z-index:3}
+.gde-gap{position:absolute;left:-1px;right:-1px;background:var(--bg);display:flex;align-items:center;justify-content:flex-end;padding:0 4px;box-sizing:border-box}
+.gde-gap span{font:var(--fs-11) var(--sans);color:var(--muted)}
+/* 고칠 수 있는 칸 */
+html.gde [contenteditable="true"]{outline:none;border-radius:var(--r-6);cursor:text}
+html.gde [contenteditable="true"]:hover{box-shadow:0 0 0 2px var(--gray-92)}
+html.gde [contenteditable="true"]:focus{box-shadow:0 0 0 2px var(--pine-soft)}
+html.gde [contenteditable="true"]:empty::before{content:"\00a0";}
+html.gde .gd-sec h2 .gde-st{flex:1;min-width:2em}
+html.gde .gd-sec h2 .gd-no{min-width:1.2em}
+.gde-bold{font-weight:700}
+.gde-var{display:inline;padding:0 2px;border-radius:var(--r-6);background:var(--amber-soft);white-space:nowrap}
+.gde-empty{display:flex;align-items:center;justify-content:center;height:80px;border:1px dashed var(--line);color:var(--muted)}
+html.gde .gd-link a{color:var(--pine);text-decoration:none}
+/* 덩어리 · 항목 도구 (왼쪽 여백 · 올리거나 고르면 보임) */
+.gde-b,html.gde .gd-sec{position:relative}
+.gde-tools{position:absolute;top:0;right:100%;margin-right:6px;display:flex;flex-direction:column;align-items:center;gap:0;opacity:0;transition:opacity .12s}
+.gde-stools{margin-right:24px}
+.gde-tools .ic-btn{width:24px;height:24px}
+.gde-tools .ic-btn svg{width:15px;height:15px}
+.gde-b:hover > .gde-tools,.gde-b:focus-within > .gde-tools,.gd-sec:hover > .gde-stools,.gd-sec:focus-within > .gde-stools{opacity:1}
+.gde-pbl{position:absolute;left:0;right:0;top:-8px;display:flex;align-items:center;justify-content:center;height:16px;font:var(--fs-11) var(--sans);color:var(--muted);background:repeating-linear-gradient(90deg,var(--line) 0 6px,transparent 6px 12px) center/100% 1px no-repeat}
+@media (hover:none){ .gde-tools{opacity:1} }
+@media print{ .gde-bar,.gde-tools,.gde-gaps,.gde-pbl{display:none !important} }
