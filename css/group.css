@@ -1378,7 +1378,7 @@ select.twho option{color:var(--ink);background:var(--white);font-weight:400}
 .memo-stack{display:flex;flex-direction:column;height:300px;min-height:200px;resize:vertical;overflow:hidden;border:1px solid var(--line);border-radius:var(--r-8);background:var(--white)}
 .memo-stack:focus-within{border-color:var(--pine)}
 /* 같은 날 네 번째(운영팀: 저장 버튼을 입력란에 · 더 채팅 입력창처럼): 맨 아래 적는 줄(.memo-in) = 적는 자리 + 「저장」 버튼. 적는 자리는 한 줄 높이에서 시작해 칸의 27% 까지만 늘어남(js noteGrow · 앞선 55% 의 절반) */
-.memo-in{flex:none;display:flex;align-items:flex-end;gap:8px;padding:8px;border-bottom:1px solid var(--line);order:-1}   /* 2026-12-23 운영팀 「최신 메모가 가장 위에」: 기록은 최신부터(js renderNotes) · 적는 줄도 맨 위로 (새 메모가 바로 아래에 쌓임) */
+.memo-in{flex:none;display:flex;align-items:flex-end;gap:8px;padding:8px;border-top:1px solid var(--line)}   /* 적는 줄은 늘 맨 아래 (2026-12-23 운영팀 「입력창은 원래처럼 아래로 · 메모 순서만」 — 기록은 최신부터 js renderNotes) */
 .memo-stack #memoBox{flex:1 1 0;min-width:0;width:auto;height:34px;min-height:34px;resize:none;border:0;border-radius:var(--r-8);outline:none;background:var(--bg);padding:5px 10px;line-height:1.6;overflow-y:auto}
 .note-list{flex:1 1 0;min-height:0;overflow:auto;scrollbar-gutter:stable;list-style:none;margin:0;padding:8px 2px 8px 10px;display:flex;flex-direction:column;gap:8px}   /* 같은 날 다시(채팅처럼): 기록 자리가 칸의 위쪽 전부 — 위에서부터 쌓이고, 적는 자리는 늘 맨 아래 한 줄 높이(적으면 조금 늘어남 · js noteGrow) */
 /* 같은 날 세 번째(운영팀: 처음부터 갈색으로 차 있어 답답함): 기록 자리는 바탕색 없이 비워 두고, 메모 하나하나가 모서리 둥근 상자로 쌓임 */
