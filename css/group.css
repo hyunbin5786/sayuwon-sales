@@ -156,7 +156,7 @@ header .db-time{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(-
 @media (max-width:560px){.fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .f{display:flex;flex-direction:column;gap:2px;min-width:0}
 .f.w2{grid-column:span 2}.f.w4{grid-column:1 / -1}
-.grp[data-grp="기본"] .fields{grid-template-columns:minmax(0,1.1fr) minmax(118px,.8fr) minmax(236px,1.25fr) 92px;gap:8px 6px}   /* 기본 4칸을 한 줄에 (업체가 남는 폭 · 관람 인원은 성인 · 학생 · 합계라 넓게 2026-12-23) */
+.grp[data-grp="기본"] .fields{grid-template-columns:minmax(0,1.1fr) minmax(118px,.8fr) minmax(236px,1.3fr);gap:8px 6px}   /* 기본 3칸을 한 줄에 (업체가 남는 폭 · 관람 인원은 성인 · 학생 · 합계라 넓게 · 인원 변경 칸은 없앰 2026-12-23) */
 .f.has-tbd{position:relative}
 .f.has-tbd .tbdck{position:absolute;top:0;right:0;height:16px;padding:0 4px;border:0;border-radius:var(--r-4);background:none;font-size:var(--fs-11);gap:3px}   /* 미정은 칸 이름 줄 오른쪽에 */
 .f.has-tbd .inbox > input{border-radius:var(--r-6)}
@@ -164,14 +164,14 @@ header .db-time{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(-
 .f input.date-text[readonly]{cursor:pointer}
 .grp[data-grp="기본"] .ckf{font-size:var(--fs-12);padding:0 6px;gap:4px}
 .grp[data-grp="기본"]{container-type:inline-size}
-@container (max-width:600px){.grp[data-grp="기본"] .fields{grid-template-columns:minmax(0,1fr) minmax(118px,.55fr)}}   /* 왼쪽 칸이 좁으면 두 줄: 업체 · 방문일 / 관람 인원 · 인원 변경 */
+@container (max-width:600px){.grp[data-grp="기본"] .fields{grid-template-columns:minmax(0,1fr) minmax(118px,.55fr)}.grp[data-grp="기본"] #w_people{grid-column:1/-1}}   /* 왼쪽 칸이 좁으면 두 줄: 업체 · 방문일 / 관람 인원 */
 @media (max-width:560px){.grp[data-grp="기본"] .fields{grid-template-columns:repeat(2,minmax(0,1fr))}.grp[data-grp="기본"] #w_people{grid-column:1/-1}}
 /* 관람 인원 = 성인 · 학생 두 칸 + 합계 (2026-12-23 운영팀 「단체예약 인원을 무조건 성인이랑 학생으로」 · js/group/05-item-rows.js fieldHTML · paintPpl) */
 .ppl2{flex:1;min-width:0;display:flex;align-items:center;gap:6px}
 .ppl2 .ppl-c,.ppl2 .ppl-sum{display:flex;align-items:center;gap:3px;flex:1 1 0;min-width:0}
 .ppl2 b{font-weight:500;font-size:var(--fs-11-5);color:var(--muted);flex:none}
 .ppl2 .ppl-sum{flex:.8 1 0}
-.f .ppl2 #f_people{border-color:transparent;background:transparent;padding:6px 2px;font-weight:700;cursor:default}
+.f .ppl2 #f_people{display:block;min-width:2.5em;padding:0 2px;font-weight:700;font-size:var(--fs-14);color:var(--ink);font-variant-numeric:tabular-nums}   /* 합계는 고칠 수 없는 글자 (성인 + 학생) */
 .f.ppl-unsplit .ppl-c input{border-style:solid;border-color:var(--red-66);background:var(--gray-96a)}   /* 예전 예약: 합계만 있고 성인 · 학생을 아직 나누지 않음 */
 .has-tbd .inbox > .ppl2{flex:1;min-width:0}
 .grp[data-grp="기본"] .f.w2{grid-column:auto}

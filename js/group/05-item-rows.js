@@ -232,7 +232,7 @@ function fieldHTML(k,label,col,cls,req){
     : /^crs_/.test(k)
     ? `<input id="f_${k}" data-k="${k}" data-ime="ko" autocomplete="off">`
     : k==='people'   // 관람 인원 = 성인 + 학생 두 칸 · 합계는 저절로 (2026-12-23 운영팀 · 저장은 관람 인원(합계) + 관람 인원 학생 pstu)
-    ? `<span class="ppl2"><label class="ppl-c"><b>성인</b><input id="f_pA" data-k="people" data-pp="a" inputmode="numeric" data-ime="num" autocomplete="off" aria-label="관람 인원 성인"></label><label class="ppl-c"><b>학생</b><input id="f_pS" data-k="people" data-pp="s" inputmode="numeric" data-ime="num" autocomplete="off" aria-label="관람 인원 학생"></label><span class="ppl-sum" title="합계 (성인 + 학생)"><b>합계</b><input id="f_people" readonly tabindex="-1" aria-label="관람 인원 합계"></span></span>`
+    ? `<span class="ppl2"><label class="ppl-c"><b>성인</b><input id="f_pA" data-k="people" data-pp="a" inputmode="numeric" data-ime="num" autocomplete="off" aria-label="관람 인원 성인"></label><label class="ppl-c"><b>학생</b><input id="f_pS" data-k="people" data-pp="s" inputmode="numeric" data-ime="num" autocomplete="off" aria-label="관람 인원 학생"></label><span class="ppl-sum" title="합계 (성인 + 학생)"><b>합계</b><output id="f_people" aria-label="관람 인원 합계"></output></span></span>`
     : `<input id="f_${k}" data-k="${k}"${extra}${/^프로그램/.test(GROUP_OF[k]||'') ? ` placeholder="${UNIT(k)}"` : ''}>`;
   const tbdBox = k!=='vehicle' && k!=='pay' && k!=='mabangPay' && TBD_KEYS.some(([tk])=>tk===k) ? `<label class="tbdck" title="아직 안 정해졌으면 체크"><input type="checkbox" data-tbd="${k}">미정</label>` : "";
   return `<div class="f ${cls}${req?' req':''}${tbdBox?' has-tbd':''}" id="w_${k}"><label for="f_${k}"><span>${label}</span></label><div class="inbox">${input}${tbdBox}</div></div>`;
@@ -255,7 +255,7 @@ function buildForm(){
     }
     if(k==='tbdDate' || k==='owner' || k==='payContact' || k==='pstu') return;   // 관람 인원 학생(pstu)은 관람 인원 칸 안에   // 입력 기한 · 결제 연락 예정일은 예약 내용 제목 줄, 영업 담당은 맨 위 초록 헤더
     if(isSub(k)) html += fieldHTML(k, isStf(k) ? '담당' : SUB_NAME[k.split('_')[0]], col, 'sub'+(isStf(k)?' sub-stf':''), isStf(k));   // 프로그램 · 굿즈 바로 옆 '담당 *' (필수)
-    else html += fieldHTML(k,label,col,(cls||'')+(STAFF_BASES().includes(k) && k!=='goods' ? ' pbase' : ''),req.has(k)||k==='payContact');
+    else if(k!=='pchg') html += fieldHTML(k,label,col,(cls||'')+(STAFF_BASES().includes(k) && k!=='goods' ? ' pbase' : ''),req.has(k)||k==='payContact');   // 인원 변경 가능성 칸은 없앰 — 관람 인원 「미정」 하나로 (2026-12-23 운영팀 · 예전 자료의 값은 그대로 둠)
     if(k==='pchg') html += `</div></div><div class="grp" data-grp="담당자"><div class="grp-t"><span>담당자</span></div><div class="contacts" id="contacts"></div><button type="button" class="btn addc" id="addContact">+ 담당자 추가</button>` + `<div class="fields" hidden>`;
   });
   close();
