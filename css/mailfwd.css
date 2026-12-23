@@ -20,7 +20,6 @@ header .mf-new:hover{background:var(--gray-97a)}
 .mf-empty{text-align:center;color:var(--muted);padding:24px 8px}
 .mf-chips{display:flex;flex-wrap:wrap;gap:4px}
 .mf-chip{display:inline-flex;align-items:center;gap:5px;padding:1px 8px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--card-2);color:var(--ink);font:500 var(--fs-12-5) var(--sans);white-space:nowrap}
-.mf-old{margin-left:8px;padding:1px 7px;border-radius:var(--r-pill);background:var(--card-2);border:1px solid var(--line);color:var(--muted);font-size:var(--fs-11);font-weight:500;white-space:nowrap}
 .mf-chip small{font-size:var(--fs-11);opacity:.85}
 .mf-chip.ok{background:var(--pine-soft);border-color:var(--pine-soft);color:var(--pine)}
 .mf-chip.me{font-weight:700}
@@ -40,9 +39,9 @@ header .mf-new:hover{background:var(--gray-97a)}
 /* 보기 창 */
 .pmodal .panel.mf-view{max-width:820px;width:100%;position:relative;--win-top-w:290px}
 .mf-view h2{padding-right:44px;word-break:break-word}
-.mf-meta{font-size:var(--fs-13);color:var(--muted);margin:0 0 8px}
+.mf-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:var(--fs-13);color:var(--muted);margin:0 0 12px}
 .mf-meta b{color:var(--ink)}
-.mf-view .mf-chips{margin:0 0 12px}
+.mf-meta .mf-chips{display:inline-flex}
 .mf-body{white-space:pre-wrap;word-break:break-word;font:var(--fs-14) var(--sans);line-height:1.65;color:var(--ink);background:var(--card-2);border:1px solid var(--line);border-radius:var(--r-8);padding:12px 14px}
 .mf-view .err:empty{display:none}
 /* 삭제된 메일 */
