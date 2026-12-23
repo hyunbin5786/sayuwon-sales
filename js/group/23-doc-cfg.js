@@ -5,15 +5,15 @@
 //  안내서 · 서약서 글: 창 안 편집기(gdoc.html?edit=1 · js/gdocedit.js — 종이 위에서 바로 고침 · 쪽 나눔 = PDF) — 저장하면 고객 화면(gdoc.html)이 그 글로 · 이미 서명한 서약서는 서명할 때의 글 그대로(서버 h.pledge.doc)
 var GD_FLD = (()=>{
   const e = s => SY.esc(String(s==null ? '' : s));
-  const LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
-  const lock = (why, lab) => `<span class="gdf-cb"><span class="gdf-lock" title="${e(why)}" aria-label="${e(lab)} 바꿀 수 없음">${LOCK}</span><span class="gdf-ml">${lab}</span></span>`;
+  //  바꿀 수 없는 칸(잠금) = 늘 체크된 채 누를 수 없는 체크 (2026-12-23 운영팀 「잠금 표시는 없애고 · 체크이면 체크 · 잠금한 거는 클릭이 안 되게」 · 까닭은 말풍선)
+  const fixed = (why, lab) => `<span class="gdf-cb gdf-fix" title="${e(why)}"><input type="checkbox" checked tabindex="-1" aria-disabled="true" onclick="return false" aria-label="${e(lab)} 바꿀 수 없음"><span class="gdf-ml">${lab}</span></span>`;
   //  표 그리기 — fld = 저장된 설정(없으면 처음 값)
   function html(form, fld){ const F=SY_FORMF.eff(form, fld);
     const rows = SY_FORMF.list(form).map(d=>{ const c=F[d.k], L=d.lock||'';
       const ck = (attr, on, lab) => `<label class="gdf-cb"><input type="checkbox" ${attr}${on ? ' checked' : ''} aria-label="${e(d.l)} ${lab}"><span class="gdf-ml">${lab}</span></label>`;
       return `<tr data-f="${d.k}" class="${c.show ? '' : 'off'}"><td class="gdf-n">${e(d.l)}</td>`
-        + `<td class="gdf-c">${L.includes('s') ? lock(d.why, '보이기') : ck('data-fs', c.show, '보이기')}</td>`
-        + `<td class="gdf-c">${L.includes('r') ? lock(d.why, '필수') : ck('data-fr', c.req, '필수')}</td>`
+        + `<td class="gdf-c">${L.includes('s') ? fixed(d.why, '보이기') : ck('data-fs', c.show, '보이기')}</td>`
+        + `<td class="gdf-c">${L.includes('r') ? fixed(d.why, '필수') : ck('data-fr', c.req, '필수')}</td>`
         + `<td class="gdf-c">${d.tbd ? ck('data-ft', c.tbd, '미정 버튼') : ''}</td>`
         + `<td class="gdf-l"><input type="text" class="gam-nmi" data-fl value="${e(c.label===d.l ? '' : c.label)}" placeholder="${e(d.l)}" maxlength="40" aria-label="${e(d.l)} 칸 이름"></td>`
         + `<td class="gdf-q"><textarea class="gam-nmi gdf-qi" data-fq rows="1" maxlength="400" aria-label="${e(d.l)} 안내 글">${e(c.help)}</textarea></td></tr>`; }).join('');
@@ -50,7 +50,7 @@ var GD_FLD = (()=>{
   async function visitOpen(){
     try{ await loadCfg(); }catch(x){ toast(failMsg(x)); return; }
     const c=CFG.visit||{}; vAt=String(c.at||'');
-    VW = SY.settings({id:'gdVisitWin', title:NAME.visit, top:`<button type="button" class="btn" data-gvreset>처음 값으로</button><button type="button" class="btn primary" data-gvsave>저장</button>`,
+    VW = SY.settings({id:'gdVisitWin', title:NAME.visit, top:`<button type="button" class="btn primary" data-gvsave>저장</button>`,
       sections:[{key:'fld', label:'받을 항목', html:GD_FLD.html('visit', c.fld)}], active:'fld'});
     vBase = vRead(); vDirty(); VW.open('fld'); GD_FLD.fitAll(VW.win); }
   async function visitSave(reset){
@@ -76,12 +76,12 @@ var GD_FLD = (()=>{
   const GDE = () => { const f=DW && DW.win.querySelector('.gdc-frame'); try{ return f && f.contentWindow && f.contentWindow.GDE || null; }catch(_){ return null; } };
   const dSnap = () => { const g=GDE(); return g ? JSON.stringify(g.get()) : dBase; };
   let dt=0; const dDirty = () => { clearTimeout(dt); dt=setTimeout(()=>{ if(DW) DW.win.querySelector('[data-gdsave]').classList.toggle('dirty', dSnap()!==dBase); }, 120); };
-  function frameInit(doc){ const g=GDE(); if(!g) return; g.init(doc, {onChange:dDirty}); dBase=JSON.stringify(g.get()); DW.win.querySelector('[data-gdsave]').classList.remove('dirty'); }
+  function frameInit(doc){ const g=GDE(); if(!g) return; g.init(doc, {onChange:dDirty, ask:SY.ask}); dBase=JSON.stringify(g.get()); DW.win.querySelector('[data-gdsave]').classList.remove('dirty'); }
   async function docOpen(k){
     try{ await loadCfg(); }catch(x){ toast(failMsg(x)); return; }
     dKind=k; const c=CFG[k]||{}; dAt=String(c.at||''); dDoc = c.doc && Array.isArray(c.doc.sections) ? {...DOCDEF(k), ...c.doc} : DOCDEF(k);
-    DW = SY.settings({id:'gdDocWin', title:NAME[k], top:`<button type="button" class="btn" data-gdpv>PDF 미리보기</button><button type="button" class="btn" data-gdreset>처음 글로</button><button type="button" class="btn primary" data-gdsave>저장</button>`,
-      sections:[{key:'doc', label:NAME[k], html:`<h3 class="sy-setsec-h" hidden></h3><iframe class="gdc-frame" title="${e(NAME[k])} 편집"></iframe>`}], active:'doc'});
+    DW = SY.settings({id:'gdDocWin', title:NAME[k], top:`<button type="button" class="btn" data-gdpv>PDF 미리보기</button><button type="button" class="btn primary" data-gdsave>저장</button>`,
+      sections:[{key:'doc', label:NAME[k], html:`<h3 class="sy-setsec-h" hidden></h3><iframe class="gdc-frame" aria-label="${e(NAME[k])} 편집"></iframe>`}], active:'doc'});
     const f=DW.win.querySelector('.gdc-frame'); f.addEventListener('load', ()=>frameInit(dDoc), {once:true}); f.src=`gdoc.html?d=${k}&edit=1`;
     DW.open('doc'); }
   async function docSave(reset){
@@ -98,9 +98,12 @@ var GD_FLD = (()=>{
     catch(x){ toast(x && x.code==='bad_key' ? SY.authFail() : x && x.code==='bad_doc' ? '글을 저장할 수 없습니다. 그림 · 바로가기 주소를 확인해 주세요' : '저장하지 못했습니다'); }
     finally{ b.disabled=false; } }
   //  PDF 미리보기 = 저장 전 글 그대로 고객 화면(보기 예약)을 새 탭에 → 그 화면 「PDF 저장」 = 실제 PDF
-  function docPreview(){ const g=GDE(); if(!g) return;
-    try{ localStorage.setItem('gde-draft:' + location.pathname.replace(/[^/]*$/, '') + dKind, JSON.stringify(g.get())); }catch(_){ toast('미리보기를 열지 못했습니다'); return; }
-    window.open(`gdoc.html?d=${dKind}&pv=1`, '_blank'); }
+  //   2026-12-23 운영팀 「PDF 미리보기에는 지금 접속한 예약의 내용이」 — 열어 둔 예약이 있으면 그 예약의 열쇠(t)를 함께 → 미리보기가 그 예약의 단체명 · 방문일 · 인원 · 담당으로 채움
+  async function docPreview(){ const g=GDE(); if(!g) return;
+    const w=window.open('about:blank', '_blank'); let t='';
+    try{ if(typeof editingId!=='undefined' && editingId && typeof gdTok==='function') t=await gdTok(); }catch(_){ t=''; }
+    try{ localStorage.setItem('gde-draft:' + location.pathname.replace(/[^/]*$/, '') + dKind, JSON.stringify(g.get())); }catch(_){ if(w) w.close(); toast('미리보기를 열지 못했습니다'); return; }
+    const u=`gdoc.html?d=${dKind}&pv=1${t ? '&t='+encodeURIComponent(t) : ''}`; if(w) w.location.href=u; else window.open(u, '_blank'); }
   document.addEventListener('click', ev=>{ const t=ev.target; if(!t.closest || !t.closest('#gdDocWin')) return;
     if(t.closest('[data-gdsave]')){ if(dSnap()===dBase){ DW.close(); return; } docSave(false); return; }
     if(t.closest('[data-gdpv]')){ docPreview(); return; }

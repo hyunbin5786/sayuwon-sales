@@ -77,6 +77,17 @@ p.gd-lead{font-weight:700;text-align:center;margin:0 0 26px}
 .gd-imgbox img{max-height:120px;max-width:100%;border:1px solid var(--line);border-radius:var(--r-6);background:var(--white)}
 .gd-send{width:100%;margin-top:2px}
 .gd-signin .gd-err{margin:0}
+/* 서약일 날짜 칸 (서명 전 고객 화면 · 처음엔 연 날 · 방문일 방식 SY.dateBox · 2026-12-23) — 인쇄 · PDF 에는 날짜 글자만 */
+.gd-sdbox .dbox{display:inline-block;position:relative;width:200px;max-width:100%;vertical-align:middle}
+.gd-sdbox .dtxt{width:100%;height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-7);background:var(--white);color:var(--ink);font:var(--fs-14) var(--sans);padding:0 10px;cursor:pointer;box-sizing:border-box}
+.gd-sdbox .dtxt:not([readonly]){cursor:text}
+.gd-sdbox .dbox input.dpick{position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
+@media (hover:none) and (pointer:coarse){
+  .gd-sdbox .dbox input.dpick{top:0;bottom:auto;width:100%;height:100%;margin:0;pointer-events:auto;font-size:var(--fs-16);-webkit-appearance:none;appearance:none;z-index:1;cursor:pointer}
+}
+.gd-sdp{display:none}
+html.gd-pr .gd-sdbox{display:none}
+html.gd-pr .gd-sdp{display:inline}
 .gd-fail h2{margin-bottom:6px}
 .gd-fail p{margin:0}
 .gd-fail a[href^="tel:"]{color:var(--pine);font-weight:700;white-space:nowrap}   /* 대표전화 (2026-12-21) */

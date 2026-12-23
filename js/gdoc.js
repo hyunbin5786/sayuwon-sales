@@ -48,7 +48,7 @@
     if(b.note) return `<p class="gd-note">※ ${txt(b.note)}</p>`;
     if(b.ul) return list(b.ul, 'ul');
     if(b.ol) return list(b.ol, 'ol');
-    if(b.img) return `<figure class="gd-fig"><img src="${esc(b.img)}" alt="${esc(b.alt||'')}"></figure>`;
+    if(b.img){ const w=Math.round(+b.w); return `<figure class="gd-fig"><img src="${esc(b.img)}" alt="${esc(b.alt||'')}"${w>=20 && w<100 ? ` style="width:${w}%"` : ''}></figure>`; }   // w = 그림 너비 % (편집기에서 고름 · 2026-12-23)
     if(b.visit) return visitLink(b);
     if(b.link && b.test && typeof SY_TEST_SITE!=='undefined' && SY_TEST_SITE) b=Object.assign({}, b, b.test);   // 테스트 사이트 · go-test = 테스트 쪽 주소 · QR (요청서 짧은 링크 · 2026-12-19)
     if(b.link) return `<div class="gd-link"><div><b>${esc(b.label||'')}</b><a href="${esc(b.link)}" target="_blank" rel="noopener">${esc(b.link)}</a></div>${b.qr ? `<img src="${esc(b.qr)}" alt="${esc(b.label||'')} QR 코드">` : ''}</div>`;
@@ -58,7 +58,9 @@
   //  사전답사 신청 링크 + QR (안내서 02 · 2026-12-19 운영팀 「안내서에 사전답사 부분에 사전답사 신청 링크랑 qr코드」 · 워드 「사유원 단체관람 안내서_261217」의 자리 · 모양 그대로)
   //   링크 = 그 예약의 고객 사전답사 신청서 — 짧은 링크로 연 안내서(/g/열쇠)는 같은 서버의 /v/열쇠 · 사이트 주소 · 직원 보기는 visit.html?t=열쇠
   //   QR 은 화면 안에서 만듦(js/qr.js · 외부 서비스 없음) · PDF 저장(인쇄)에도 찍힘
-  const visitUrl = () => G0.t ? `${location.origin}/v/${T}` : new URL(`visit.html?t=${T}`, location.href).href;
+  //   2026-12-23 운영팀 「사전 답사 신청 링크는 go.sayuwon 링크로」 — 사이트 주소로 연 안내서(직원 보기 · PDF)도 링크 서버(go · go-test) /v/열쇠 · 이 컴퓨터의 시험용 모드만 사이트 주소
+  const GO_V = (typeof SY_MOCK_ON!=='undefined' && SY_MOCK_ON) || typeof SY_HOST==='undefined' || typeof SY_CF_SUBS==='undefined' ? '' : `https://${SY_HOST.name==='sayuwon-api-test' ? 'go-test' : 'go'}.${SY_CF_SUBS[SY_CF_SUBS.length-1]}.workers.dev`;   // 새 계정(sayuwon)의 링크 서버 — 예전 계정의 go 는 없음
+  const visitUrl = () => G0.t ? `${location.origin}/v/${T}` : GO_V ? `${GO_V}/v/${T}` : new URL(`visit.html?t=${T}`, location.href).href;
   function visitLink(b){ const u=visitUrl(); let qr='';
     try{ qr = typeof SY_QR!=='undefined' ? SY_QR.svg(u, {label:`${b.label||'사전 답사 신청하기'} QR 코드`, cls:'gd-qr'}) : ''; }catch(_){ qr=''; }
     return `<div class="gd-link gd-visit"><div><b>${esc(b.label||'')}</b><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a></div>${qr}</div>`
@@ -67,10 +69,12 @@
   const ownTels = () => String((OWN||{}).phone||'').split(/\s*,\s*/).filter(Boolean).map(telA).join(', ');
   //  서약서 맨 아래 서약일 · 단체명 · 인솔 책임자(서명) — 아직 서명 전(고객 보기)이면 인솔 책임자 칸에서 바로 이름 · 서명을 쓰고 제출 (2026-12-19 운영팀 「인솔책임자 칸을 따로 만들지 말고 저기 위에 바로」)
   //  서명한 뒤 = 이름 + 「(서명)」 글자 위에 겹친 서명 그림(도장처럼 · 인쇄 · PDF 도 같게)
+  //  서약일 (2026-12-23 운영팀 「접속한 날로 자동 · 원하면 수정 · 서명 안 하고 껐다 다시 접속하면 다시 접속한 날」) — 서명 전에는 이 화면을 연 날(저장하지 않음 · 다시 열면 그날) · 날짜 칸으로 고칠 수 있음 · 서명하면 그 날을 함께 보냄
+  let SDATE = '';
   function signTable(){
-    const p=ST.pledge, inPlace = !p && !STAFF;
+    const p=ST.pledge, inPlace = !p && !STAFF; if(inPlace && !SDATE) SDATE=SY.ymd(new Date());
     return `<div class="gd-box gd-oath">${txt(TX.oath)}</div>
-      <table class="gd-info gd-signt"><tbody><tr><th scope="row">서약일</th><td>${p ? esc(dayK(SY.ymd(new Date(p.at)))) : '20____년 ____월 ____일'}</td></tr>
+      <table class="gd-info gd-signt"><tbody><tr><th scope="row">서약일</th><td>${p ? esc(dayK(p.date || SY.ymd(new Date(p.at)))) : inPlace ? `<span class="gd-sdbox"><input type="date" id="gdSDate" value="${esc(SDATE)}" aria-label="서약일"></span><span class="gd-sdp" id="gdSDateP">${esc(dayK(SDATE))}</span>` : '20____년 ____월 ____일'}</td></tr>
       <tr><th scope="row">단체명</th><td>${esc(INFO.org||'')}</td></tr>
       <tr><th scope="row">인솔 책임자</th><td>${inPlace ? signIn() : `<div class="gd-signer"><span>${p ? esc(p.name) : ''}</span><span class="gd-sigslot"><i>(서명)</i>${p && SIG ? `<img src="${esc(SIG)}" alt="서명">` : ''}</span></div>`}</td></tr></tbody></table>
       <p class="gd-to">${esc(TX.to)}</p>`;
@@ -120,6 +124,7 @@
         catch(x){ c.checked=false; c.disabled=false; $('gdErr').textContent=MSG[x && x.code] || MSG.net; } });
       return; }
     if(ST.pledge || !$('gdPad')) return;
+    { const sd=$('gdSDate'); if(sd){ SY.dateBox(sd, {bad:m=>{ $('gdErr').textContent=m; }}); sd.addEventListener('change', ()=>{ if(/^\d{4}-\d{2}-\d{2}$/.test(sd.value)){ SDATE=sd.value; const pp=$('gdSDateP'); if(pp) pp.textContent=dayK(SDATE); } }); } }
     signBind();
   }
 
@@ -178,8 +183,8 @@
   }
   async function send(name, data){
     const b=$('gdSend'), err=$('gdErr'); b.disabled=true; b.textContent='보내는 중…'; err.textContent='';
-    try{ const r=await SY.callRaw({action:'gdocSign', t:T, name, data, doc:TX});   // 서명할 때 본 글을 함께 남김 (설정이 없을 때 · 있으면 서버가 저장된 글을 남김) if(!r || !r.ok) throw Object.assign(new Error(r && r.error), {code:r && r.error});
-      ST.pledge={at:r.at, name}; SIG=data; render(); const st=document.querySelector('.gd-signt'); if(st) st.scrollIntoView({block:'center'}); }
+    try{ const r=await SY.callRaw({action:'gdocSign', t:T, name, data, doc:TX, date:SDATE});   // 서명할 때 본 글을 함께 남김 (설정이 없을 때 · 있으면 서버가 저장된 글을 남김) if(!r || !r.ok) throw Object.assign(new Error(r && r.error), {code:r && r.error});
+      ST.pledge={at:r.at, name, date:r.date||SDATE}; SIG=data; render(); const st=document.querySelector('.gd-signt'); if(st) st.scrollIntoView({block:'center'}); }
     catch(x){ if(x && x.code==='already'){ load(); return; } err.textContent=MSG[x && x.code] || MSG.net; b.disabled=false; b.textContent='서명 제출'; }
   }
 
@@ -243,6 +248,9 @@
   const DRAFT = 'gde-draft:' + location.pathname.replace(/[^/]*$/, '') + D;   // 「PDF 미리보기」 가 넘기는 저장 전 글 (같은 폴더의 단체 화면이 씀)
   if(EDIT && TX){ document.documentElement.classList.add('gd-pr'); INFO=SAMPLE();
     window.GD_R = { D, block, signTable, fill, li, esc, setTX:x=>{ TX=x; } }; }
-  else if(PV && TX){ INFO=SAMPLE(); try{ const x=JSON.parse(localStorage.getItem(DRAFT)||'null'); if(x && Array.isArray(x.sections)) TX={...GDOC_TEXT[D], ...x}; }catch(_){} render(); }
+  else if(PV && TX){ INFO=SAMPLE(); try{ const x=JSON.parse(localStorage.getItem(DRAFT)||'null'); if(x && Array.isArray(x.sections)) TX={...GDOC_TEXT[D], ...x}; }catch(_){}
+    //  열어 둔 예약의 열쇠가 오면(단체 화면 「PDF 미리보기」 · 2026-12-23) 그 예약의 내용(단체명 · 방문일 · 인원 · 담당)으로 — 글은 저장 전 글 그대로 · 서명 · 열람 상태는 보이지 않음(빈 서약서)
+    if(/^([a-f0-9]{24}|[a-z0-9]{8})$/.test(T)){ (async()=>{ try{ const r=await SY.callRaw({action:'gdocGet', t:T, d:D}); if(r && r.ok){ INFO=r.info||INFO; OWN=r.own && r.own.phone ? r.own : null; } }catch(_){} render(); })(); }
+    else render(); }
   else load();
 })();

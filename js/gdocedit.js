@@ -1,83 +1,110 @@
-// 안내서 · 서약서 편집기 (gdoc.html?d=guide|pledge&edit=1 · 단체 화면 문서 허브 톱니 › 「안내서 관리」 · 「서약서 관리」 창 안 · 2026-12-23 운영팀 「편집기처럼 · pdf 로 출력되었을 때 문서에 딱 떨어지게」)
-// ===== 문서 편집기 =====
-//  종이(A4 · 위아래 14mm · 좌우 12mm = css/gdoc.css @page) 위에 고객 화면과 같은 모양으로 그리고, 그 자리에서 바로 고친다 — 인쇄 규칙(html.gd-pr)을 늘 켜 두어 쪽 나눔 = 인쇄 · PDF 결과
-//  쪽: 덩어리(문단 · 목록 한 줄 · 상자 · 표 · 그림 …)가 쪽 끝을 넘으면 다음 쪽으로 밀어 보이고(인쇄도 같음 — 덩어리는 쪽에서 갈라지지 않음) · 제목은 다음 덩어리와 같은 쪽 · 「쪽 나눔」 덩어리 뒤는 새 쪽
-//  창(단체 화면 js/group/23-doc-cfg.js)과는 window.GDE 로: init(글, {onChange}) · get() = 저장할 글 · 서버는 부르지 않음 (저장은 창이)
-//  글 안의 {단체명} {결제기한} {답사기한} {대표번호} {전화시간} 은 그때 값 칩으로 보임 (지울 수 있음 · 「값 넣기」 로 넣음)
+// 안내서 · 서약서 편집기 (gdoc.html?d=guide|pledge&edit=1 · 단체 화면 문서 허브 톱니 › 「안내서 관리」 · 「서약서 관리」 창 안 · 2026-12-23 운영팀 「편집기처럼 · pdf 로 출력되었을 때 문서에 딱 떨어지게」 → 같은 날 「워드처럼 일반 사용자들도 편하게 · 편집기를 통째로 새로」)
+// ===== 문서 편집기 (워드처럼) =====
+//  종이(A4 · 위아래 14mm · 좌우 12mm = css/gdoc.css @page) 위에 고객 화면과 같은 모양으로 그리고, 본문 전체가 한 장의 글 상자 — 워드처럼 이어서 쓰고 · 여러 줄을 골라 지우고 · Enter · ⌫ 로 나누고 합침
+//  위 서식 줄: 되돌리기 · 다시 / 글 모양(본문 · 굵은 본문 · 항목 제목 · 소제목 · 강조 상자 · 작은 글) / 목록 · 번호 목록 · 내어쓰기 · 들여쓰기 / 표 · 그림 · 바로가기 · 사전답사 링크 · 방문 정보 표 · 쪽 나누기 / 값 넣기
+//  「항목 제목」 줄이 곧 항목(01 · 02 …) — 번호는 순서대로 저절로 · 그림 · 바로가기 · 방문 정보 표 · 쪽 나누기는 한 덩어리(누르면 고르고 · ⌫ · × 로 뺌)
+//  쪽: 인쇄 규칙(html.gd-pr)을 늘 켜 두고, 덩어리(문단 · 목록 한 줄 · 상자 · 표 · 그림 …)가 쪽 끝을 넘으면 다음 쪽으로 밀어 보임(인쇄 · PDF 와 같은 자리) · 「쪽 나누기」 뒤는 새 쪽
+//  저장 모양은 예전과 같음(GDOC_TEXT · 서버 gdDocClean 의 sections · blocks) — 창(js/group/23-doc-cfg.js)과는 window.GDE: init(글, {onChange, ask}) · get() = 저장할 글 · 서버는 부르지 않음
+//  글 안의 {단체명} {결제기한} {답사기한} {대표번호} {전화시간} 은 그때 값 칩(주황)으로 보임 · 「값 넣기」 로 넣음
 (function(){
   const Q = new URLSearchParams(location.search);
   if(Q.get('edit')!=='1' || !window.GD_R) return;
   const R = GD_R, D = R.D, esc = SY.esc, DEF = GDOC_TEXT[D];
   const MM = 96/25.4, PAGE_H = 269*MM, MARGIN = 14*MM, GAP = 28, SHEET = PAGE_H + 2*MARGIN, STRIDE = SHEET + GAP;
   const VARS = ['단체명', '결제기한', '답사기한', '대표번호', '전화시간'];
-  const TEXT_K = [['p','문단'], ['b','굵은 문단'], ['h','소제목'], ['ul','목록'], ['ol','번호 목록'], ['box','강조 상자'], ['note','작은 글']];
-  const OTHER_K = [['table','표'], ['img','그림'], ['link','바로가기'], ['visit','사전답사 신청 링크'], ['info','방문 정보 표'], ['pb','쪽 나눔']];
-  const NAME = Object.fromEntries([...TEXT_K, ...OTHER_K]);
+  const STYLES = [['p','본문'], ['b','굵은 본문'], ['h2','항목 제목'], ['h','소제목'], ['box','강조 상자'], ['note','작은 글 (※)']];
+  const OBJ = ['img','link','visit','info','pb'];
+  const NAME = {table:'표', img:'그림', link:'바로가기', visit:'사전답사 신청 링크', info:'방문 정보 표', pb:'쪽 나누기'};
   const CE = 'contenteditable="true" spellcheck="false"';
-  const DEL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>';
-  let onChange = null, cur = null;   // cur = 지금 고르고 있는 덩어리(.gde-b)
+  const I = {
+    undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>', redo:'<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
+    ul:'<path d="M9 6h12M9 12h12M9 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3"/>', ol:'<path d="M10 6h11M10 12h11M10 18h11"/><path d="M4 4v4M3 8h2M3 13.5a1.2 1.2 0 0 1 2.2.6L3 17h2.4"/>',
+    out:'<path d="M21 6H11M21 12H11M21 18H11"/><path d="m7 8-4 4 4 4"/>', in:'<path d="M21 6H11M21 12H11M21 18H11"/><path d="m3 8 4 4-4 4"/>',
+    table:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/>', img:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/>',
+    link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', visit:'<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+    info:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>', pb:'<path d="M4 4v5h16V4M4 20v-5h16v5"/><path d="M2 12h3M8 12h3M13 12h3M19 12h3"/>',
+    x:'<path d="M6 6l12 12M18 6 6 18"/>' };
+  const ic = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
+  let onChange = null, askFn = null, objSel = null, SEL = null;   // askFn = 바깥 창이 넘겨준 확인 창(SY.ask) · objSel = 고른 덩어리(그림 · 바로가기 …) · SEL = 마지막 글쇠 자리
 
   // ---------- 글 ↔ 칸 ----------
   const chip = k => `<span class="gde-var" contenteditable="false" data-v="${k}" title="{${k}} · 그때 값">${esc(R.fill('{'+k+'}'))}</span>`;
   const rich = s => esc(String(s==null ? '' : s)).replace(/\{(단체명|결제기한|답사기한|대표번호|전화시간)\}/g, (_, k)=>chip(k)).replace(/\n/g, '<br>');
   const liHTML = s => { const t=String(s||''), m=t.match(/^([^:：{}]{1,24})([:：]\s+)([\s\S]+)$/); return m ? `<b>${rich(m[1])}</b>${esc(m[2])}${rich(m[3])}` : rich(t); };   // 「이름: 설명」 은 이름이 굵게 (고객 화면 li 와 같게)
-  //  칸의 글 (칩 = {이름} · 줄바꿈 · 하위 목록은 빼고)
+  //  칸의 글 (칩 = {이름} · 줄바꿈 · 하위 목록 · 빼기 단추는 빼고)
   function plain(el){ let out='';
     const walk = n => { for(const c of n.childNodes){
       if(c.nodeType===3){ out += c.data; continue; }
       if(c.nodeType!==1) continue;
       if(c.classList.contains('gde-var')){ out += '{'+c.dataset.v+'}'; continue; }
-      if(c.classList.contains('gde-fix')) continue;
+      if(c.classList.contains('gde-x') || c.classList.contains('gde-pbl')) continue;
       const t=c.tagName; if(t==='BR'){ out += '\n'; continue; } if(t==='UL' || t==='OL') continue;
       const blk = /^(DIV|P|LI|H\d)$/.test(t); if(blk && out && !out.endsWith('\n')) out += '\n'; walk(c); if(blk && !out.endsWith('\n')) out += '\n'; } };
     if(el) walk(el);
     return out.replace(/[\u00a0\u3000]/g, ' ').replace(/[\u200b\ufeff]/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n+$/, '').replace(/^\n+/, ''); }
   const kindOf = b => ['info','visit','pb','img','link','table','ul','ol','h','b','box','note','p'].find(k => b[k]!=null && b[k]!==false) || 'p';
-  const listHTML = (arr, tag) => `<${tag}>${(arr||[]).map((x, i)=>Array.isArray(x) ? '' : `<li>${liHTML(x)}${Array.isArray(arr[i+1]) && arr[i+1].length ? `<ul>${arr[i+1].map(y=>`<li>${liHTML(y)}</li>`).join('')}</ul>` : ''}</li>`).join('') || '<li><br></li>'}</${tag}>`;
-  const tools = (cls, what) => `<span class="gde-tools ${cls}" contenteditable="false">${SY.dragHandle('끌어서 순서 바꾸기')}<button type="button" class="ic-btn gde-del" title="${what} 빼기" aria-label="${what} 빼기">${DEL}</button></span>`;
-  function blockHTML(b){
-    const k = kindOf(b), j = {};
-    let inner = '';
-    if(k==='p') inner = `<p ${CE}>${rich(b.p)}</p>`;
-    else if(k==='b') inner = `<p class="gde-bold" ${CE}>${rich(b.b)}</p>`;
-    else if(k==='h') inner = `<h3 ${CE}>${rich(b.h)}</h3>`;
-    else if(k==='box') inner = `<div class="gd-box" ${CE}>${rich(b.box)}</div>`;
-    else if(k==='note') inner = `<p class="gd-note"><span class="gde-fix" contenteditable="false">※ </span><span class="gde-tx" ${CE}>${rich(b.note)}</span></p>`;
-    else if(k==='ul' || k==='ol') inner = listHTML(b[k], k).replace(/^<(ul|ol)>/, `<$1 ${CE}>`);
-    else if(k==='table'){ const T = b.table && b.table.length ? b.table : [['', ''], ['', '']];
-      inner = `<div class="gd-tw"><table class="gd-tbl"><thead><tr>${T[0].map(c=>`<th ${CE}>${rich(c)}</th>`).join('')}</tr></thead><tbody>${T.slice(1).map(r=>`<tr>${r.map(c=>`<td ${CE}>${rich(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; }
-    else if(k==='img'){ j.img=b.img||''; j.alt=b.alt||''; inner = b.img ? R.block({img:b.img, alt:b.alt}) : '<figure class="gd-fig gde-empty">그림</figure>'; }
-    else if(k==='link'){ j.link=b.link||''; if(b.qr) j.qr=b.qr; if(b.test) j.test=b.test;
-      inner = `<div class="gd-link"><div><b ${CE} data-f="label">${rich(b.label||'')}</b><a>${esc(b.link||'https://')}</a></div>${b.qr ? `<img src="${esc(b.qr)}" alt="">` : ''}</div>`; }
-    else if(k==='visit') inner = R.block({visit:1, label:b.label||''}).replace(/<b>([\s\S]*?)<\/b>/, (_, x)=>`<b ${CE} data-f="label">${x}</b>`).replace(/<a href="[^"]*"[^>]*>/, '<a>');
+  const listHTML = (arr, tag) => `<${tag}>${(arr||[]).map((x, i)=>Array.isArray(x) ? '' : `<li>${liHTML(x) || '<br>'}${Array.isArray(arr[i+1]) && arr[i+1].length ? `<ul>${arr[i+1].map(y=>`<li>${liHTML(y) || '<br>'}</li>`).join('')}</ul>` : ''}</li>`).join('') || '<li><br></li>'}</${tag}>`;
+  //  한 덩어리(그림 · 바로가기 · 사전답사 링크 · 방문 정보 표 · 쪽 나누기) — 글 상자 안의 고칠 수 없는 섬 · 이름(바로가기 · 사전답사 링크)만 그 자리에서 고침
+  function objHTML(k, j){ let inner='';
+    if(k==='img') inner = j.img ? R.block({img:j.img, alt:j.alt, w:j.w}) : '<figure class="gd-fig gde-empty">그림</figure>';
+    else if(k==='link') inner = `<div class="gd-link"><div><b ${CE} data-f="label">${rich(j.label||'')}</b><a>${esc(j.link||'https://')}</a></div>${j.qr ? `<img src="${esc(j.qr)}" alt="">` : ''}</div>`;
+    else if(k==='visit') inner = R.block({visit:1, label:j.label||''}).replace(/<b>([\s\S]*?)<\/b>/, (_, x)=>`<b ${CE} data-f="label">${x}</b>`).replace(/<a href="[^"]*"[^>]*>/, '<a>');
     else if(k==='info') inner = R.block({info:1});
-    else if(k==='pb') inner = '<div class="gd-pb"></div><span class="gde-pbl" contenteditable="false">쪽 나눔</span>';
-    return `<div class="gde-b" data-k="${k}" data-j="${esc(JSON.stringify(j))}">${tools('gde-btools', NAME[k])}${inner}</div>`; }
-  const secHTML = s => `<section class="gd-sec" data-s>${tools('gde-stools', '항목')}<h2><span class="gd-no" ${CE} data-f="no">${esc(s.no||'')}</span><span class="gde-st" ${CE} data-f="title">${esc(s.title||'')}</span></h2>${(s.blocks||[]).map(blockHTML).join('')}</section>`;
-  //  칸 → 글 한 덩어리 (비면 null)
-  function blockOf(w){
-    const k = w.dataset.k, j = JSON.parse(w.dataset.j || '{}'), ed = w.querySelector('[contenteditable="true"]');
-    if(['p','b','h','box','note'].includes(k)){ const t=plain(ed); return t.trim() ? {[k]:t} : null; }
-    if(k==='ul' || k==='ol'){ const out=[];
-      ed.querySelectorAll(':scope > li').forEach(li=>{ const t=plain(li).trim(); const sub=[...li.querySelectorAll(':scope > ul > li, :scope > ol > li')].map(x=>plain(x).trim()).filter(Boolean);
-        if(t) out.push(t); else if(sub.length && !out.length) out.push('');
+    else if(k==='pb') inner = '<div class="gd-pb"></div><span class="gde-pbl">쪽 나누기</span>';
+    const jj = {...j}; delete jj.label;
+    return `<div class="gde-obj" contenteditable="false" data-k="${k}" data-j="${esc(JSON.stringify(jj))}">${inner}<button type="button" class="gde-x" title="${NAME[k]} 빼기" aria-label="${NAME[k]} 빼기">${ic('x')}</button></div>`; }
+  function unitHTML(b){ const k=kindOf(b);
+    if(k==='p') return `<p>${rich(b.p) || '<br>'}</p>`;
+    if(k==='b') return `<p class="gde-bold">${rich(b.b) || '<br>'}</p>`;
+    if(k==='h') return `<h3>${rich(b.h) || '<br>'}</h3>`;
+    if(k==='box') return `<div class="gd-box">${rich(b.box) || '<br>'}</div>`;
+    if(k==='note') return `<p class="gd-note">${rich(b.note) || '<br>'}</p>`;
+    if(k==='ul' || k==='ol') return listHTML(b[k], k);
+    if(k==='table'){ const T = b.table && b.table.length ? b.table : [['', ''], ['', '']];
+      return `<div class="gd-tw"><table class="gd-tbl"><thead><tr>${T[0].map(c=>`<th>${rich(c) || '<br>'}</th>`).join('')}</tr></thead><tbody>${T.slice(1).map(r=>`<tr>${r.map(c=>`<td>${rich(c) || '<br>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; }
+    const j={};
+    if(k==='img'){ j.img=b.img||''; j.alt=b.alt||''; if(b.w) j.w=+b.w; }
+    else if(k==='link'){ j.link=b.link||''; j.label=b.label||''; if(b.qr) j.qr=b.qr; if(b.test) j.test=b.test; }
+    else if(k==='visit') j.label=b.label||'';
+    return objHTML(k, j); }
+  const secHTML = s => `<section class="gd-sec"><h2>${rich(s.title) || '<br>'}</h2>${(s.blocks||[]).map(unitHTML).join('')}</section>`;
+  //  본문의 덩어리 하나 → 글 한 덩어리 (비면 null)
+  function blockOf(u){
+    if(u.classList.contains('gde-obj')){ const k=u.dataset.k; let j={}; try{ j=JSON.parse(u.dataset.j||'{}'); }catch(_){}
+      if(k==='img') return j.img ? {img:j.img, alt:j.alt||'', ...(+j.w>=20 && +j.w<100 ? {w:+j.w} : {})} : null;
+      if(k==='link'){ if(!j.link) return null; const o={link:j.link, label:plain(u.querySelector('[data-f="label"]'))}; if(j.qr) o.qr=j.qr; if(j.test) o.test=j.test; return o; }
+      if(k==='visit') return {visit:1, label:plain(u.querySelector('[data-f="label"]')) || '사전 답사 신청하기'};
+      if(k==='info') return {info:1};
+      if(k==='pb') return {pb:1};
+      return null; }
+    const t=u.tagName;
+    if(t==='UL' || t==='OL'){ const out=[];
+      u.querySelectorAll(':scope > li').forEach(li=>{ const x=plain(li).trim(); const sub=[...li.querySelectorAll(':scope > ul > li, :scope > ol > li')].map(y=>plain(y).trim()).filter(Boolean);
+        if(x) out.push(x); else if(sub.length && !out.length) out.push('');
         if(sub.length) out.push(sub); });
-      return out.filter(x=>Array.isArray(x) || x).length ? {[k]:out} : null; }
-    if(k==='table'){ const rows=[...w.querySelectorAll('tr')].map(tr=>[...tr.children].map(c=>plain(c).trim())); return rows.some(r=>r.some(Boolean)) ? {table:rows} : null; }
-    if(k==='img') return j.img ? {img:j.img, alt:j.alt||''} : null;
-    if(k==='link'){ if(!j.link) return null; const o={link:j.link, label:plain(w.querySelector('[data-f="label"]'))}; if(j.qr) o.qr=j.qr; if(j.test) o.test=j.test; return o; }
-    if(k==='visit') return {visit:1, label:plain(w.querySelector('[data-f="label"]')) || '사전 답사 신청하기'};
-    if(k==='info') return {info:1};
-    if(k==='pb') return {pb:1};
-    return null; }
-  function get(){ const P=paper(), q=s=>P.querySelector(s);
-    const doc = { title:plain(q('[data-f="title"].gde-h1')), en:plain(q('[data-f="en"]')), lead:plain(q('[data-f="lead"]')),
-      sections:[...P.querySelectorAll('[data-s]')].map(s=>({ no:plain(s.querySelector('[data-f="no"]')).trim(), title:plain(s.querySelector('[data-f="title"]')).trim(), blocks:[...s.querySelectorAll(':scope > .gde-b')].map(blockOf).filter(Boolean) })) };
+      return out.filter(x=>Array.isArray(x) || x).length ? {[t.toLowerCase()]:out} : null; }
+    if(u.classList.contains('gd-tw')){ const rows=[...u.querySelectorAll('tr')].map(tr=>[...tr.children].map(c=>plain(c).trim())); return rows.some(r=>r.some(Boolean)) ? {table:rows} : null; }
+    const k = t==='H3' ? 'h' : u.classList.contains('gd-box') ? 'box' : u.classList.contains('gd-note') ? 'note' : u.classList.contains('gde-bold') ? 'b' : 'p';
+    const x=plain(u); return x.trim() ? {[k]:x} : null; }
+  function get(){ const P=paper(), q=s=>P.querySelector(s); let n=0;
+    const doc = { title:plain(q('.gde-h1')), en:plain(q('[data-f="en"]')), lead:plain(q('[data-f="lead"]')),
+      sections:[...body().children].filter(s=>s.tagName==='SECTION').map(s=>{ const h=s.firstElementChild && s.firstElementChild.tagName==='H2' ? s.firstElementChild : null;
+        return { h, title:h ? plain(h).trim() : '', blocks:[...s.children].filter(c=>c!==h).map(blockOf).filter(Boolean) }; })
+        .filter(s=>s.h || s.blocks.length).map(s=>({ no:s.h ? String(++n).padStart(2, '0') : '', title:s.title, blocks:s.blocks })) };
     if('oath' in DEF){ doc.oath=plain(q('[data-f="oath"]')); doc.to=plain(q('[data-f="to"]')); }
     return doc; }
 
   // ---------- 그리기 ----------
   const paper = () => document.getElementById('gdeDoc');
+  const body = () => document.getElementById('gdeBody');
+  const tb = (cmd, icon, label, title) => `<button type="button" class="btn sm gde-tb" data-cmd="${cmd}" title="${esc(title||label)}" aria-label="${esc(title||label)}">${ic(icon)}${label ? `<span>${label}</span>` : ''}</button>`;
+  function bar(){
+    return `<div class="gde-grp">${tb('undo','undo','','되돌리기 (Ctrl+Z)')}${tb('redo','redo','','다시 하기 (Ctrl+Y)')}</div>
+      <div class="gde-grp"><select class="sy-sel" id="gdeStyle" aria-label="글 모양" title="글 모양">${STYLES.map(([k, n])=>`<option value="${k}">${n}</option>`).join('')}<option value="li" hidden>목록</option></select></div>
+      <div class="gde-grp">${tb('ul','ul','','글머리 기호 목록')}${tb('ol','ol','','번호 목록')}${tb('out','out','','내어쓰기 (Shift+Tab)')}${tb('in','in','','들여쓰기 (Tab)')}</div>
+      <div class="gde-grp">${tb('table','table','표')}${tb('img','img','그림')}${tb('link','link','바로가기')}${tb('visit','visit','사전답사 링크', '사전답사 신청 링크 · QR')}${tb('info','info','방문 정보 표')}${tb('pb','pb','쪽 나누기')}</div>
+      <div class="gde-grp"><select class="sy-sel" id="gdeVar" aria-label="값 넣기" title="그때 값 넣기 (단체명 · 결제기한 …)"><option value="">{ } 값 넣기</option>${VARS.map(v=>`<option value="${v}">${v}</option>`).join('')}</select></div>
+      <span class="gde-ctx" id="gdeCtx"></span><span class="gde-sp"></span><b class="gde-pages" id="gdePages"></b>`; }
   function paint(doc){
     R.setTX({...DEF, ...doc});
     const lead = D==='pledge' ? `<div class="gd-box gd-lead" ${CE} data-f="lead">${rich(doc.lead)}</div>` : `<p class="gd-lead" ${CE} data-f="lead">${rich(doc.lead)}</p>`;
@@ -87,33 +114,24 @@
       if(o){ o.setAttribute('contenteditable', 'true'); o.setAttribute('spellcheck', 'false'); o.dataset.f='oath'; o.innerHTML=rich(doc.oath); }
       if(t){ t.setAttribute('contenteditable', 'true'); t.setAttribute('spellcheck', 'false'); t.dataset.f='to'; t.innerHTML=rich(doc.to); }
       end = w.innerHTML; }
-    document.getElementById('gdMain').innerHTML = `<div class="gde-bar" id="gdeBar">
-        <select class="sy-sel" id="gdeKind" aria-label="덩어리 종류" title="고른 덩어리의 종류">${TEXT_K.map(([k, n])=>`<option value="${k}">${n}</option>`).join('')}${OTHER_K.map(([k, n])=>`<option value="${k}" disabled hidden>${n}</option>`).join('')}</select>
-        <select class="sy-sel" id="gdeIns" aria-label="넣기"><option value="">＋ 넣기</option>${[...TEXT_K, ...OTHER_K].map(([k, n])=>`<option value="${k}">${n}</option>`).join('')}</select>
-        <select class="sy-sel" id="gdeVar" aria-label="값 넣기"><option value="">{ } 값 넣기</option>${VARS.map(v=>`<option value="${v}">${v}</option>`).join('')}</select>
-        <button type="button" class="btn sm" id="gdeSec">＋ 항목</button>
-        <span class="gde-ctx" id="gdeCtx"></span><span class="gde-sp"></span><b class="gde-pages" id="gdePages"></b></div>
+    const secs = (doc.sections||[]).map(secHTML).join('') || '<section class="gd-sec"><h2><br></h2><p><br></p></section>';
+    document.getElementById('gdMain').innerHTML = `<div class="gde-bar" id="gdeBar">${bar()}</div>
       <div class="gde-desk"><article class="gd-doc" id="gdeDoc">
         <div class="gde-gaps" id="gdeGaps" aria-hidden="true"></div>
         <header class="gd-dh"><div class="gd-han">${esc(GDOC_ORG.han)}</div><h1 class="gde-h1" ${CE} data-f="title">${esc(doc.title)}</h1><div class="gd-en" ${CE} data-f="en">${esc(doc.en)}</div></header>
-        ${lead}<div class="gde-secs" id="gdeSecs">${(doc.sections||[]).map(secHTML).join('')}</div>${end}
+        ${lead}<div class="gde-body" id="gdeBody" ${CE}>${secs}</div>${end}
         <footer class="gd-ft"><b>${esc(GDOC_ORG.name)} ${esc(GDOC_ORG.han)}</b><span>${esc(GDOC_ORG.addr)} · ${esc(GDOC_ORG.tel)} · ${esc(GDOC_ORG.mail)}</span></footer>
       </article></div>`;
-    wire(); cur=null; ctx(); relayout(); }
-  function wire(){
-    const S = document.getElementById('gdeSecs');
-    SY.sortable(S, {item:'[data-s]', handle:'.gde-stools .sy-drag', onEnd:()=>changed(true)});
-    S.querySelectorAll('[data-s]').forEach(wireSec);
-    paper().querySelectorAll('img').forEach(im=>{ if(!im.complete) im.addEventListener('load', ()=>relayout(), {once:true}); }); }
-  const wireSec = s => SY.sortable(s, {item:'.gde-b', handle:'.gde-btools .sy-drag', onEnd:()=>changed(true)});
+    UNDO.length=0; REDO.length=0; objSel=null; SEL=null; tail(); wireImgs(); syncBar(); relayout(); }
+  const wireImgs = () => paper().querySelectorAll('img').forEach(im=>{ if(!im.complete) im.addEventListener('load', ()=>relayout(), {once:true}); });
 
   // ---------- 쪽 나누기 (인쇄와 같은 규칙) ----------
-  const ATOMS = '.gd-dh, .gd-lead, .gd-sec > h2, .gde-b > p, .gde-b > h3, .gde-b > .gd-box, .gde-b > .gd-tw, .gde-b > .gd-info, .gde-b > figure, .gde-b > .gd-link, .gde-b > :is(ul,ol) > li, .gde-b > .gd-pb, .gd-oath, .gd-signt, .gd-to, .gd-ft';
+  const ATOMS = '.gd-dh, .gd-lead, .gd-sec > h2, .gd-sec > p, .gd-sec > h3, .gd-sec > .gd-box, .gd-sec > .gd-tw, .gd-sec > .gde-obj > :first-child, .gd-sec > :is(ul,ol) > li, .gd-oath, .gd-signt, .gd-to, .gd-ft';
   let lt = 0;
   function relayout(){ clearTimeout(lt); lt = setTimeout(doLayout, 0); }
   function doLayout(){
     const P = paper(); if(!P) return;
-    P.querySelectorAll('[data-gde-push]').forEach(x=>{ x.style.marginTop=''; delete x.dataset.gdePush; });
+    P.querySelectorAll('[data-gde-push]').forEach(x=>{ x.style.marginTop=''; if(!x.getAttribute('style')) x.removeAttribute('style'); delete x.dataset.gdePush; });
     const A = [...P.querySelectorAll(ATOMS)], top0 = () => P.getBoundingClientRect().top;
     const top = a => a.getBoundingClientRect().top - top0();
     const keep = i => { const a=A[i], b=A[i+1]; if(!b || a.classList.contains('gd-pb')) return false; return getComputedStyle(a).breakAfter==='avoid' || getComputedStyle(b).breakBefore==='avoid'; };
@@ -130,126 +148,314 @@
   window.addEventListener('resize', relayout);
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
 
-  // ---------- 고르기 · 고친 것 알림 ----------
+  // ---------- 되돌리기 · 다시 (Ctrl+Z · Ctrl+Y) — 글을 고치기 전 모습을 쌓아 둠 (글자를 이어 치는 동안은 한 번만) ----------
+  const UNDO = [], REDO = []; let burst = 0;
+  function pathOf(n){ const P=paper(), p=[]; while(n && n!==P){ const par=n.parentNode; if(!par) return null; p.unshift([...par.childNodes].indexOf(n)); n=par; } return n===P ? p : null; }
+  function nodeAt(p){ let n=paper(); for(const i of p){ n = n && n.childNodes[i]; } return n; }
+  function snap(){ const P=paper(), s=getSelection(); let sel=null; if(s.rangeCount){ const r=s.getRangeAt(0), a=pathOf(r.startContainer); if(a) sel=[a, r.startOffset]; } return {h:P.innerHTML, sel}; }
+  function snapPush(){ if(!paper()) return; UNDO.push(snap()); if(UNDO.length>100) UNDO.shift(); REDO.length=0; syncUndo(); }
+  function back(x){ const P=paper(); P.innerHTML=x.h; objSel=null; P.querySelectorAll('.gde-on').forEach(e=>e.classList.remove('gde-on'));
+    if(x.sel){ const n=nodeAt(x.sel[0]); if(n){ try{ const r=document.createRange(); r.setStart(n, Math.min(x.sel[1], n.nodeType===3 ? n.length : n.childNodes.length)); r.collapse(true); const s=getSelection(); s.removeAllRanges(); s.addRange(r); }catch(_){} } }
+    wireImgs(); syncBar(); changed(true); }
+  function undo(){ if(!UNDO.length) return; REDO.push(snap()); back(UNDO.pop()); syncUndo(); }
+  function redo(){ if(!REDO.length) return; UNDO.push(snap()); back(REDO.pop()); syncUndo(); }
+  function syncUndo(){ const u=document.querySelector('[data-cmd="undo"]'), r=document.querySelector('[data-cmd="redo"]'); if(u) u.disabled=!UNDO.length; if(r) r.disabled=!REDO.length; }
+
+  // ---------- 고친 것 알림 · 모양 바로잡기 ----------
   let ct = 0;
-  function changed(now){ if(now) relayout(); else { clearTimeout(ct); ct = setTimeout(relayout, 200); } if(onChange) onChange(); }
-  document.addEventListener('input', ()=>changed(false));
-  document.addEventListener('focusin', ev=>{ const w = ev.target.closest && ev.target.closest('.gde-b'); if(w!==cur){ if(cur) tidy(cur); cur=w; ctx(); } });
-  //  덩어리를 떠나면 다시 그림 (굵은 이름 · 값 칩 모양을 되찾음 · 빈 덩어리는 뺌)
-  function tidy(w){ if(!w.isConnected || w.dataset.k==='table' || !['p','b','h','box','note','ul','ol'].includes(w.dataset.k)) return;
-    const b = blockOf(w); if(!b){ w.remove(); changed(true); return; }
-    const x = document.createElement('div'); x.innerHTML = blockHTML(b); const nw = x.firstElementChild;
-    if(nw.innerHTML !== w.innerHTML) w.replaceWith(nw); }
-  //  고른 덩어리 종류 · 그 덩어리의 칸 (그림 파일 · 바로가기 주소 · 표 줄 · 칸)
-  const imgs = () => [...new Set([...Object.values(GDOC_TEXT).flatMap(d=>d.sections.flatMap(s=>s.blocks.flatMap(b=>[b.img, b.qr]))), ...[...paper().querySelectorAll('.gde-b')].flatMap(w=>{ const j=JSON.parse(w.dataset.j||'{}'); return [j.img, j.qr]; })].filter(Boolean))];
+  function changed(now){ if(now) relayout(); else { clearTimeout(ct); ct = setTimeout(relayout, 200); } syncUndo(); if(onChange) onChange(); }
+  const keepSel = f => { const s=getSelection(), k = s.rangeCount ? [s.anchorNode, s.anchorOffset, s.focusNode, s.focusOffset] : null; const r=f(); if(r && k && k[0] && k[0].isConnected && k[2] && k[2].isConnected){ try{ s.setBaseAndExtent(k[0], Math.min(k[1], len(k[0])), k[2], Math.min(k[3], len(k[2]))); }catch(_){} } return r; };
+  const len = n => n.nodeType===3 ? n.length : n.childNodes.length;
+  const unwrap = e => { while(e.firstChild) e.parentNode.insertBefore(e.firstChild, e); e.remove(); };
+  //  본문 = 항목(section) 들 · 항목 = 「항목 제목」(h2) + 글 덩어리 — 브라우저가 Enter · ⌫ · 붙여넣기로 만든 다른 모양(맨 div · span 서식 · 항목 밖 글)을 이 모양으로 되돌림
+  const OK_EL = e => /^(P|H2|H3|UL|OL)$/.test(e.tagName) || e.matches('div.gd-box, div.gd-tw, div.gde-obj');
+  function tidy(){ const B=body(); if(!B) return false; let moved=false;
+    B.querySelectorAll('[style]').forEach(e=>{ if(!e.closest('.gde-obj') && !e.dataset.gdePush) e.removeAttribute('style'); });
+    B.querySelectorAll('span:not(.gde-var), font, i, u, em, strong, b, a').forEach(e=>{ if(!e.isConnected || e.closest('.gde-obj') || e.closest('.gde-var')) return; if(e.tagName==='B' && e.closest('li')) return; unwrap(e); moved=true; });
+    if(regroup()) moved=true;
+    return moved; }
+  function bad(){ const B=body(); if(!B.firstElementChild) return true;
+    for(const s of B.childNodes){ if(s.nodeType!==1 || s.tagName!=='SECTION' || !s.firstElementChild) return true;
+      if(s!==B.firstElementChild && s.firstElementChild.tagName!=='H2') return true;
+      let i=0; for(const c of s.childNodes){ if(c.nodeType===3){ if(c.data.trim()) return true; continue; } if(c.nodeType!==1 || !OK_EL(c) || (c.tagName==='H2' && i>0)) return true; i++; } }
+    return false; }
+  function regroup(){ const B=body(); if(!B || !bad()) return false;
+    const items=[]; let pend=null;
+    const flush = () => { if(pend){ items.push(pend); pend=null; } };
+    const addInline = n => { (pend = pend || document.createElement('p')).appendChild(n); };
+    const take = n => {
+      if(n.nodeType===3){ if(n.data.trim() || pend) addInline(n); return; }
+      if(n.nodeType!==1) return;
+      const t=n.tagName;
+      if(t==='SECTION'){ flush(); [...n.childNodes].forEach(take); flush(); return; }
+      if(t==='BR'){ if(pend) pend.appendChild(n); return; }
+      if(OK_EL(n)){ flush(); items.push(n); return; }
+      if(/^H[14-6]$/.test(t)){ flush(); const e=document.createElement(t==='H1' ? 'h2' : 'h3'); [...n.childNodes].forEach(c=>e.appendChild(c)); items.push(e); return; }
+      if(/^(DIV|BLOCKQUOTE|ARTICLE|HEADER|FOOTER|FIGURE)$/.test(t)){
+        if([...n.children].some(c=>/^(P|H\d|UL|OL|DIV|SECTION|TABLE)$/.test(c.tagName))){ flush(); [...n.childNodes].forEach(take); flush(); return; }
+        flush(); const e=document.createElement('p'); [...n.childNodes].forEach(c=>e.appendChild(c)); items.push(e); return; }
+      if(t==='TABLE'){ flush(); const w=document.createElement('div'); w.className='gd-tw'; n.classList.add('gd-tbl'); w.appendChild(n); items.push(w); return; }
+      addInline(n); };
+    [...B.childNodes].forEach(take); flush();
+    B.innerHTML='';
+    let sec=null;
+    items.forEach(it=>{ if(it.tagName==='H2' || !sec){ sec=document.createElement('section'); sec.className='gd-sec'; B.appendChild(sec); } sec.appendChild(it); });
+    if(!B.firstElementChild) B.innerHTML='<section class="gd-sec"><p><br></p></section>';
+    B.querySelectorAll('ul, ol').forEach(l=>{ if(!l.querySelector('li')) l.remove(); });
+    B.querySelectorAll('p, h2, h3, li, div.gd-box, td, th').forEach(e=>{ if(!e.firstChild) e.appendChild(document.createElement('br')); });
+    [...B.children].forEach(s=>{ if(!s.firstElementChild) s.remove(); });
+    tail();
+    return true; }
+  //  맨 끝이 덩어리 · 표면 그 뒤에 빈 줄 하나 (글쇠를 둘 자리)
+  function tail(){ const B=body(); if(!B) return; const s=B.lastElementChild, l=s && s.lastElementChild;
+    if(l && (l.classList.contains('gde-obj') || l.classList.contains('gd-tw'))){ const p=document.createElement('p'); p.innerHTML='<br>'; s.appendChild(p); } }
+
+  // ---------- 글쇠 자리 · 서식 줄 상태 ----------
+  const elOf = n => n && (n.nodeType===1 ? n : n.parentElement);
+  const inBody = n => { const B=body(); return !!(B && n && B.contains(n)); };
+  //  글 단위 = 항목 바로 아래 덩어리 또는 목록 한 줄(li)
+  function unitAt(n){ let el=elOf(n); if(!el || !inBody(el) || el===body()) return null;
+    const li=el.closest('li'); if(li && inBody(li)) return li;
+    while(el && el.parentElement && el.parentElement.tagName!=='SECTION') el=el.parentElement;
+    return el && el.parentElement && el.parentElement.tagName==='SECTION' && inBody(el) ? el : null; }
+  const TEXT_UNITS = 'section > p, section > h2, section > h3, section > div.gd-box, li';
+  function selectedUnits(){ if(!SEL) return []; const L=[...body().querySelectorAll(TEXT_UNITS)];
+    let a=L.indexOf(unitAt(SEL.startContainer)), b=L.indexOf(unitAt(SEL.endContainer)); if(a<0 && b<0) return []; if(a<0) a=b; if(b<0) b=a;
+    return L.slice(Math.min(a, b), Math.max(a, b)+1); }
+  const styleOf = u => !u ? 'p' : u.tagName==='LI' ? 'li' : u.tagName==='H2' ? 'h2' : u.tagName==='H3' ? 'h' : u.classList.contains('gd-box') ? 'box' : u.classList.contains('gd-note') ? 'note' : u.classList.contains('gde-bold') ? 'b' : 'p';
+  const cellAt = n => { const el=elOf(n); return el && inBody(el) ? el.closest('td, th') : null; };
+  document.addEventListener('selectionchange', ()=>{ const s=getSelection(); if(!s.rangeCount) return; const r=s.getRangeAt(0), el=elOf(r.startContainer), P=paper();
+    if(el && P && P.contains(el) && el.closest('[contenteditable="true"]')){ SEL=r.cloneRange(); syncBar(); } });
+  function restore(){ if(!SEL || !SEL.startContainer.isConnected) return false; const B=body(), h=elOf(SEL.startContainer).closest('[contenteditable="true"]'); if(h) h.focus({preventScroll:true}); const s=getSelection(); s.removeAllRanges(); s.addRange(SEL); return true; }
+  function syncBar(){ const S=document.getElementById('gdeStyle'); if(!S) return;
+    const n = SEL && SEL.startContainer, inB = inBody(n) && !(elOf(n) && elOf(n).closest('.gde-obj')), cell = cellAt(n), u = inB ? unitAt(n) : null;
+    S.disabled = !inB || !!cell; S.value = styleOf(u);
+    document.querySelectorAll('[data-cmd="ul"], [data-cmd="ol"], [data-cmd="out"], [data-cmd="in"]').forEach(b=>{ b.disabled = !inB || !!cell; });
+    document.querySelectorAll('[data-cmd="ul"]').forEach(b=>b.setAttribute('aria-pressed', String(!!(u && u.tagName==='LI' && u.parentElement.tagName==='UL'))));
+    document.querySelectorAll('[data-cmd="ol"]').forEach(b=>b.setAttribute('aria-pressed', String(!!(u && u.tagName==='LI' && u.parentElement.tagName==='OL'))));
+    paper() && paper().querySelectorAll('.gd-tw.gde-on').forEach(t=>{ if(!cell || !t.contains(cell)) t.classList.remove('gde-on'); });
+    if(cell) cell.closest('.gd-tw').classList.add('gde-on');
+    ctx(cell ? cell.closest('.gd-tw') : null); }
+
+  // ---------- 고른 덩어리 · 표의 칸 (그림 파일 · 크기 · 바로가기 주소 · 표 줄 · 칸) ----------
+  const imgs = () => [...new Set([...Object.values(GDOC_TEXT).flatMap(d=>d.sections.flatMap(s=>s.blocks.flatMap(b=>[b.img, b.qr]))), ...[...paper().querySelectorAll('.gde-obj')].flatMap(o=>{ let j={}; try{ j=JSON.parse(o.dataset.j||'{}'); }catch(_){} return [j.img, j.qr]; })].filter(Boolean))];
   const optImgs = (v, none) => (none ? `<option value="">${none}</option>` : '') + imgs().map(p=>`<option value="${esc(p)}"${p===v ? ' selected' : ''}>${esc(p.replace(/^img\/gdoc\//, ''))}</option>`).join('');
-  function ctx(){
-    const K = document.getElementById('gdeKind'), C = document.getElementById('gdeCtx'); if(!K) return;
-    const k = cur ? cur.dataset.k : '';
-    K.disabled = !cur || !NAME[k] || !TEXT_K.some(x=>x[0]===k); K.value = k && NAME[k] ? k : 'p';
-    [...K.options].forEach(o=>{ o.hidden = !TEXT_K.some(x=>x[0]===o.value) && o.value!==k; });
-    const j = cur ? JSON.parse(cur.dataset.j||'{}') : {};
-    C.innerHTML = k==='img' ? `<select class="sy-sel" data-cj="img" aria-label="그림 파일">${optImgs(j.img, '그림 고르기')}</select><input type="text" class="gde-in" data-cj="alt" value="${esc(j.alt||'')}" placeholder="그림 설명" maxlength="120">`
+  let ctxKey = '';
+  function ctx(table){ const C=document.getElementById('gdeCtx'); if(!C) return;
+    const o=objSel && objSel.isConnected ? objSel : null, k=o ? o.dataset.k : table ? 'table' : '';
+    const key = k + (o ? o.dataset.j : ''); if(key===ctxKey) return; ctxKey=key;
+    let j={}; if(o){ try{ j=JSON.parse(o.dataset.j||'{}'); }catch(_){} }
+    C.innerHTML = k==='img' ? `<select class="sy-sel" data-cj="img" aria-label="그림 파일">${optImgs(j.img, '그림 파일 고르기')}</select><input type="text" class="gde-in" data-cj="alt" value="${esc(j.alt||'')}" placeholder="그림 설명" maxlength="120" aria-label="그림 설명"><select class="sy-sel" data-cj="w" aria-label="그림 크기">${[100,90,80,70,60,50,40,30,20].map(n=>`<option value="${n}"${(+j.w||100)===n ? ' selected' : ''}>크기 ${n}%</option>`).join('')}</select>`
       : k==='link' ? `<input type="url" class="gde-in gde-url" data-cj="link" value="${esc(j.link||'')}" placeholder="https://" maxlength="300" aria-label="바로가기 주소"><select class="sy-sel" data-cj="qr" aria-label="QR 그림">${optImgs(j.qr, 'QR 없음')}</select>`
-      : k==='table' ? `<button type="button" class="btn sm" data-tb="r+">＋ 줄</button><button type="button" class="btn sm" data-tb="r-">− 줄</button><button type="button" class="btn sm" data-tb="c+">＋ 칸</button><button type="button" class="btn sm" data-tb="c-">− 칸</button>`
+      : k==='table' ? `<button type="button" class="btn sm gde-tb" data-tb="r+">＋ 줄</button><button type="button" class="btn sm gde-tb" data-tb="r-">− 줄</button><button type="button" class="btn sm gde-tb" data-tb="c+">＋ 칸</button><button type="button" class="btn sm gde-tb" data-tb="c-">− 칸</button><button type="button" class="btn sm gde-tb" data-tb="del">표 빼기</button>`
       : ''; }
+  function selObj(o){ if(objSel && objSel!==o) objSel.classList.remove('gde-on'); objSel=o||null; if(objSel) objSel.classList.add('gde-on'); ctxKey=''; ctx(null); }
+  function removeObj(o){ if(!o || !o.isConnected) return; snapPush(); const nx=o.nextElementSibling; o.remove(); selObj(null); keepSel(tidy); tail();
+    if(nx && !nx.classList.contains('gde-obj')) caretIn(nx, true); changed(true); }
   //  그림 · 바로가기 칸을 고치면 그 덩어리를 다시 그림
   document.addEventListener('change', ev=>{ const t=ev.target;
-    if(t.dataset && t.dataset.cj && cur){ const j=JSON.parse(cur.dataset.j||'{}'), b=blockOf(cur) || {[cur.dataset.k]:''};
-      j[t.dataset.cj] = t.value.trim();
-      const nb = cur.dataset.k==='img' ? {img:j.img, alt:j.alt} : {link:j.link, label:(b.label||''), ...(j.qr ? {qr:j.qr} : {}), ...(j.test ? {test:j.test} : {})};
-      if(cur.dataset.k==='link' && j.link && !/^https:\/\/\S{3,}$/.test(j.link)){ SY.toast('바로가기는 https:// 로 시작하는 주소만 넣을 수 있습니다'); }
-      const x=document.createElement('div'); x.innerHTML=blockHTML(nb); const nw=x.firstElementChild; nw.dataset.j=JSON.stringify(j); cur.replaceWith(nw); cur=nw; ctx(); changed(true); return; }
-    if(t.id==='gdeKind' && cur) toKind(cur, t.value);
-    if(t.id==='gdeIns' && t.value){ insert(t.value); t.value=''; }
+    if(t.dataset && t.dataset.cj && objSel && objSel.isConnected){ const o=objSel, k=o.dataset.k; let j={}; try{ j=JSON.parse(o.dataset.j||'{}'); }catch(_){}
+      snapPush();
+      if(t.dataset.cj==='w'){ const n=+t.value; if(n>=20 && n<100) j.w=n; else delete j.w; } else j[t.dataset.cj] = t.value.trim();
+      if(k==='link'){ if(j.link && !/^https:\/\/\S{3,}$/.test(j.link)) SY.toast('바로가기는 https:// 로 시작하는 주소만 넣을 수 있습니다'); if(!j.qr) delete j.qr; j.label = plain(o.querySelector('[data-f="label"]')); }
+      const x=document.createElement('div'); x.innerHTML=objHTML(k, j); const nw=x.firstElementChild; o.replaceWith(nw); wireImgs(); selObj(nw); changed(true); return; }
+    if(t.id==='gdeStyle'){ const v=t.value; restore(); setStyle(v); return; }
     if(t.id==='gdeVar' && t.value){ const v=t.value; t.value=''; putVar(v); } });
 
-  // ---------- 종류 바꾸기 · 넣기 · 빼기 ----------
-  const textOf = w => { const b=blockOf(w); if(!b) return ''; const k=kindOf(b); return k==='ul' || k==='ol' ? b[k].flatMap(x=>Array.isArray(x) ? x : [x]).join('\n') : String(b[k]||''); };
-  const fresh = (k, t) => k==='ul' || k==='ol' ? {[k]: String(t||'').split('\n').map(x=>x.trim()).filter(Boolean)} : {[k]: String(t||'')};
-  function toKind(w, k){ if(!TEXT_K.some(x=>x[0]===k) || !TEXT_K.some(x=>x[0]===w.dataset.k) || w.dataset.k===k) return;
-    const x=document.createElement('div'); x.innerHTML=blockHTML(fresh(k, textOf(w))); const nw=x.firstElementChild; w.replaceWith(nw); cur=nw; focusEnd(nw); ctx(); changed(true); }
-  const NEW = { p:{p:''}, b:{b:''}, h:{h:''}, ul:{ul:['']}, ol:{ol:['']}, box:{box:''}, note:{note:''}, table:{table:[['', ''], ['', '']]}, img:{img:''}, link:{link:'', label:''}, visit:{visit:1, label:'사전 답사 신청하기'}, info:{info:1}, pb:{pb:1} };
-  function insert(k){
-    let at = cur, sec = cur ? cur.closest('[data-s]') : document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-s]');
-    if(!sec) sec = [...paper().querySelectorAll('[data-s]')].pop();
-    if(!sec){ SY.toast('먼저 「＋ 항목」 으로 본문 항목을 만들어 주세요'); return; }
-    const x=document.createElement('div'); x.innerHTML=blockHTML(JSON.parse(JSON.stringify(NEW[k]))); const nw=x.firstElementChild;
-    if(at && at.parentNode===sec) at.after(nw); else sec.appendChild(nw);
-    cur=nw; focusEnd(nw); ctx(); changed(true); }
-  function addSec(){
-    const S=document.getElementById('gdeSecs'), n=S.querySelectorAll('[data-s]').length+1, sec=cur ? cur.closest('[data-s]') : null;
-    const x=document.createElement('div'); x.innerHTML=secHTML({no:String(n).padStart(2, '0'), title:'', blocks:[{p:''}]}); const ns=x.firstElementChild;
-    if(sec) sec.after(ns); else S.appendChild(ns);
-    wireSec(ns); const t=ns.querySelector('[data-f="title"]'); t.focus(); changed(true); }
-  function focusEnd(w){ const e = w.querySelector('[contenteditable="true"]'); if(!e) return; e.focus();
-    const r=document.createRange(); r.selectNodeContents(e.matches('ul,ol') ? (e.querySelector('li:last-child') || e) : e); r.collapse(false); const s=getSelection(); s.removeAllRanges(); s.addRange(r); }
+  // ---------- 글 모양 · 목록 ----------
+  const mkStyle = k => { const e=document.createElement(k==='h2' ? 'h2' : k==='h' ? 'h3' : k==='box' ? 'div' : 'p'); if(k==='box') e.className='gd-box'; if(k==='note') e.className='gd-note'; if(k==='b') e.className='gde-bold'; return e; };
+  const splitAfter = (L, li) => { const after=[...L.children].slice([...L.children].indexOf(li)+1); if(!after.length) return null; const n=document.createElement(L.tagName.toLowerCase()); after.forEach(x=>n.appendChild(x)); return n; };
+  //  목록 한 줄 → 목록 밖 덩어리 e (목록은 그 자리에서 둘로 나뉨 · 그 줄의 하위 목록은 e 뒤 새 목록으로)
+  function liOut(li, e){ const L=li.parentElement, top=L.parentElement && L.parentElement.tagName==='LI' ? L.parentElement : null;
+    if(top){ const TL=top.parentElement, rest=splitAfter(TL, top); li.remove(); if(!L.children.length) L.remove(); TL.after(e); if(rest) e.after(rest); return; }
+    const subs=[...li.querySelectorAll(':scope > ul, :scope > ol')], rest=splitAfter(L, li); li.remove();
+    if(!L.children.length) L.replaceWith(e); else L.after(e);
+    let last=e; subs.forEach(s=>{ const nl=document.createElement(L.tagName.toLowerCase()); [...s.children].forEach(x=>nl.appendChild(x)); last.after(nl); last=nl; });
+    if(rest) last.after(rest); }
+  function setStyle(k){ if(k==='li') return; const U=selectedUnits(); if(!U.length) return; snapPush();
+    const made=[];
+    keepSel(()=>{ U.forEach(u=>{ if(!u.isConnected) return; const e=mkStyle(k);
+      [...u.childNodes].forEach(c=>{ if(c.nodeType===1 && /^(UL|OL)$/.test(c.tagName)) return; if(c.nodeType===1 && c.tagName==='B' && u.tagName==='LI') return e.appendChild(c); e.appendChild(c); });
+      if(!e.firstChild) e.appendChild(document.createElement('br'));
+      if(u.tagName==='LI') liOut(u, e); else u.replaceWith(e); made.push(e); });
+      if(k==='box') for(let i=made.length-1; i>0; i--){ const a=made[i-1], b=made[i]; if(a.nextElementSibling===b){ a.appendChild(document.createElement('br')); while(b.firstChild) a.appendChild(b.firstChild); b.remove(); } }   // 이어진 줄은 상자 하나로
+      tidy(); return true; });
+    changed(true); syncBar(); }
+  //  글 줄 → 목록 (이어진 줄은 한 목록 · 앞뒤 같은 목록과 붙음) · 모두 그 목록이면 → 본문
+  function toggleList(tag){ const U=selectedUnits(); if(!U.length) return; const T=tag.toUpperCase();
+    if(U.every(u=>u.tagName==='LI' && u.parentElement.tagName===T)){ setStyle('p'); return; }
+    snapPush();
+    keepSel(()=>{
+      U.filter(u=>u.tagName==='LI').forEach(u=>{ let L=u.parentElement; while(L.parentElement && L.parentElement.tagName==='LI') L=L.parentElement.parentElement;
+        if(L.isConnected && L.tagName!==T){ const n=document.createElement(tag); while(L.firstChild) n.appendChild(L.firstChild); L.replaceWith(n); } });
+      U.filter(u=>u.tagName!=='LI' && u.isConnected).forEach(u=>{
+        const lines=[[]]; [...u.childNodes].forEach(c=>{ if(c.nodeType===1 && c.tagName==='BR') lines.push([]); else lines[lines.length-1].push(c); });
+        const lis=lines.filter(g=>g.some(c=>c.nodeType===1 || c.data.trim())).map(g=>{ const li=document.createElement('li'); g.forEach(c=>li.appendChild(c)); return li; });
+        if(!lis.length){ const li=document.createElement('li'); li.appendChild(document.createElement('br')); lis.push(li); }
+        const prev=u.previousElementSibling; let L;
+        if(prev && prev.tagName===T) L=prev; else { L=document.createElement(tag); u.before(L); }
+        lis.forEach(li=>L.appendChild(li)); u.remove();
+        const nx=L.nextElementSibling; if(nx && nx.tagName===T){ while(nx.firstChild) L.appendChild(nx.firstChild); nx.remove(); } });
+      tidy(); return true; });
+    changed(true); syncBar(); }
+  //  목록 Tab = 한 단계 안으로 · Shift+Tab = 밖으로 (두 단계까지)
+  function indent(out){ const s=getSelection(); const li = s.anchorNode && elOf(s.anchorNode).closest('li'); if(!li || !inBody(li)) return;
+    const pli = li.parentElement.closest('li');
+    snapPush();
+    keepSel(()=>{
+      if(!out && !pli){ const prev=li.previousElementSibling; if(!prev || li.querySelector('ul,ol')) return false; let sub=prev.querySelector(':scope > ul, :scope > ol'); if(!sub){ sub=document.createElement('ul'); prev.appendChild(sub); } sub.appendChild(li); return true; }
+      if(out && pli){ const after=[...li.parentElement.children].slice([...li.parentElement.children].indexOf(li)+1); pli.after(li); if(after.length){ const u=document.createElement('ul'); after.forEach(x=>u.appendChild(x)); li.appendChild(u); } const pu=pli.querySelector(':scope > ul, :scope > ol'); if(pu && !pu.children.length) pu.remove(); return true; }
+      if(out && !pli){ const e=mkStyle('p'); [...li.childNodes].forEach(c=>{ if(!(c.nodeType===1 && /^(UL|OL)$/.test(c.tagName))) e.appendChild(c); }); if(!e.firstChild) e.appendChild(document.createElement('br')); liOut(li, e); return true; }
+      return false; });
+    changed(true); syncBar(); }
+
+  // ---------- 넣기 (표 · 그림 · 바로가기 · 사전답사 링크 · 방문 정보 표 · 쪽 나누기) — 글쇠가 있는 줄 뒤에 (빈 줄이면 그 자리에) ----------
+  const NEW = { table:{table:[['', ''], ['', '']]}, img:{img:''}, link:{link:'', label:''}, visit:{visit:1, label:'사전 답사 신청하기'}, info:{info:1}, pb:{pb:1} };
+  function insertObj(k){
+    let u = restore() ? unitAt(SEL.startContainer) : null;
+    if(u && u.tagName==='LI'){ while(u.parentElement.tagName!=='SECTION') u=u.parentElement; }
+    if(!u && objSel && objSel.isConnected) u=objSel;
+    if(!u){ const s=body().lastElementChild; u=s && s.lastElementChild; }
+    snapPush();
+    const x=document.createElement('div'); x.innerHTML=unitHTML(JSON.parse(JSON.stringify(NEW[k]))); const nw=x.firstElementChild;
+    if(u && u.tagName==='P' && !plain(u).trim() && !u.querySelector('.gde-var')) u.replaceWith(nw); else if(u) u.after(nw); else body().firstElementChild.appendChild(nw);
+    tail(); wireImgs();
+    if(k==='table') caretIn(nw.querySelector('th'), false); else selObj(nw);
+    nw.scrollIntoView({block:'nearest'}); changed(true); }
+  function caretIn(el, atStart){ if(!el) return; const h=el.closest('[contenteditable="true"]'); if(h) h.focus({preventScroll:true});
+    const r=document.createRange(); r.selectNodeContents(el); r.collapse(!!atStart); const s=getSelection(); s.removeAllRanges(); s.addRange(r); }
   //  값 칩 넣기 — 고르기 칸을 누르기 전의 글쇠 자리(SEL)에
-  let SEL = null;
-  const saveSel = () => { const s=getSelection(); if(!s.rangeCount) return; const r=s.getRangeAt(0), n=r.startContainer, el=n.nodeType===1 ? n : n.parentElement;
-    const P=paper(); if(el && P && el.closest('[contenteditable="true"]') && P.contains(el)) SEL=r.cloneRange(); };
-  document.addEventListener('selectionchange', ()=>{ saveSel(); if(!SEL) return; const n=SEL.startContainer, el=n.nodeType===1 ? n : n.parentElement, w=el && el.closest('.gde-b');   // 글쇠가 든 덩어리 = 고른 덩어리
-    if(w && w!==cur){ if(cur) tidy(cur); cur=w; ctx(); } });
-  function putVar(v){ const n = SEL && SEL.startContainer, el = n && (n.nodeType===1 ? n : n.parentElement), host = el && el.closest('[contenteditable="true"]');
-    if(!host || !host.isConnected || !paper().contains(host)){ SY.toast('넣을 자리를 먼저 눌러 주세요'); return; }
-    host.focus(); const s=getSelection(); s.removeAllRanges(); s.addRange(SEL);
-    document.execCommand('insertHTML', false, chip(v)); changed(true); }
+  function putVar(v){ const el = SEL && elOf(SEL.startContainer), host = el && el.closest('[contenteditable="true"]');
+    if(!host || !host.isConnected || !paper().contains(host) || el.closest('.gde-obj') && !el.closest('[data-f="label"]')){ SY.toast('넣을 자리를 먼저 눌러 주세요'); return; }
+    snapPush(); restore(); const s=getSelection();
+    //  insertHTML 은 브라우저가 칩의 모양(class)을 떼어 내 주황 표시가 안 보였음(2026-12-23) → 칩 요소를 그 자리에 직접 넣고 커서를 칩 뒤로
+    const r=s.getRangeAt(0); r.deleteContents(); const x=document.createElement('span'); x.innerHTML=chip(v); const c=x.firstElementChild, sp=document.createTextNode('\u200b');
+    r.insertNode(sp); r.insertNode(c); const a=document.createRange(); a.setStartAfter(sp); a.collapse(true); s.removeAllRanges(); s.addRange(a); changed(true); }
+  //  확인 창 — 편집기(gdoc.html)에는 확인 창(#askModal)이 없음 → 바깥 단체 화면의 확인 창(init 의 ask) · 없으면 브라우저 확인
+  const askOut = (msg, yes, lab) => { if(askFn){ askFn(msg, yes, lab); return; }
+    if(document.getElementById('askModal')){ SY.ask(msg, yes, lab); return; } if(confirm(String(msg).replace(/<[^>]+>/g, ''))) yes(); };
+
+  // ---------- 누르기 ----------
+  document.addEventListener('mousedown', ev=>{ if(ev.target.closest && ev.target.closest('.gde-tb')) ev.preventDefault(); });   // 서식 단추를 눌러도 글쇠 자리가 그대로
   document.addEventListener('click', ev=>{ const t=ev.target; if(!t.closest) return;
-    if(t.closest('#gdeSec')){ addSec(); return; }
-    const del = t.closest('.gde-del');
-    if(del){ const w = del.closest('.gde-b');
-      if(w){ const prev = w.previousElementSibling && w.previousElementSibling.classList.contains('gde-b') ? w.previousElementSibling : null; w.remove(); if(cur===w) cur=null; if(prev) focusEnd(prev); ctx(); changed(true); return; }
-      const s = del.closest('[data-s]'); if(s){ const nm = plain(s.querySelector('[data-f="title"]')).trim() || '이 항목';
-        SY.ask(`「${esc(nm)}」 항목을 뺄까요?`, ()=>{ s.remove(); cur=null; ctx(); changed(true); }, '빼기'); }
+    const cmd = t.closest('[data-cmd]');
+    if(cmd && !cmd.disabled){ const c=cmd.dataset.cmd;
+      if(c==='undo') return undo(); if(c==='redo') return redo();
+      if(c==='ul' || c==='ol'){ restore(); return toggleList(c); }
+      if(c==='in' || c==='out'){ restore(); return indent(c==='out'); }
+      if(NAME[c]) return insertObj(c);
       return; }
-    const tb = t.closest('[data-tb]');
-    if(tb && cur && cur.dataset.k==='table'){ const T=cur.querySelector('table'), op=tb.dataset.tb, ncol=T.rows[0].cells.length;
-      if(op==='r+'){ const tr=T.tBodies[0].insertRow(-1); for(let c=0; c<ncol; c++){ const td=tr.insertCell(-1); td.setAttribute('contenteditable', 'true'); td.setAttribute('spellcheck', 'false'); } }
-      if(op==='r-' && T.tBodies[0].rows.length>1) T.tBodies[0].deleteRow(-1);
-      if(op==='c+'){ [...T.rows].forEach((tr, i)=>{ const c=document.createElement(i===0 ? 'th' : 'td'); c.setAttribute('contenteditable', 'true'); c.setAttribute('spellcheck', 'false'); tr.appendChild(c); }); }
-      if(op==='c-' && ncol>1) [...T.rows].forEach(tr=>tr.lastElementChild.remove());
+    const x = t.closest('.gde-x'); if(x){ const o=x.closest('.gde-obj'); if(o) removeObj(o); return; }
+    const tbb = t.closest('[data-tb]');
+    if(tbb){ const cell=SEL && cellAt(SEL.startContainer), W=cell && cell.closest('.gd-tw'); if(!W) return; const T=W.querySelector('table'), op=tbb.dataset.tb, ncol=T.rows[0].cells.length, ri=cell.parentElement.rowIndex, ci=cell.cellIndex;
+      if(op==='del'){ askOut('이 표를 뺄까요?', ()=>{ snapPush(); const nx=W.nextElementSibling; W.remove(); keepSel(tidy); tail(); if(nx) caretIn(nx, true); changed(true); syncBar(); }, '빼기'); return; }
+      snapPush();
+      if(op==='r+'){ const tr=T.insertRow(Math.max(ri+1, 1)); if(tr.parentElement.tagName==='THEAD') { T.tBodies[0].insertBefore(tr, T.tBodies[0].firstChild); } for(let c=0; c<ncol; c++) tr.insertCell(-1).innerHTML='<br>'; }
+      if(op==='r-' && T.tBodies[0].rows.length>1){ const tr = ri>0 ? T.rows[ri] : T.tBodies[0].rows[T.tBodies[0].rows.length-1]; tr.remove(); }
+      if(op==='c+'){ [...T.rows].forEach((tr, i)=>{ const c=document.createElement(i===0 ? 'th' : 'td'); c.innerHTML='<br>'; const ref=tr.cells[ci+1]; tr.insertBefore(c, ref || null); }); }
+      if(op==='c-' && ncol>1) [...T.rows].forEach(tr=>{ const c=tr.cells[ci] || tr.lastElementChild; c.remove(); });
+      if(!cell.isConnected){ caretIn(T.querySelector('th'), false); }
       changed(true); return; }
-    //  덩어리 밖 · 그림 · 표 · 방문 정보를 누르면 그 덩어리를 고름
-    const w = t.closest('.gde-b'); if(w && w!==cur){ if(cur) tidy(cur); cur=w; ctx(); } });
+    const o = t.closest('.gde-obj');
+    if(o && paper() && paper().contains(o)){ selObj(o); return; }
+    if(t.closest('#gdeDoc') && objSel) selObj(null); });
 
   // ---------- 글쇠 ----------
+  const atEnd = (u, r) => { const t=document.createRange(); t.setStart(r.endContainer, r.endOffset); t.setEnd(u, u.childNodes.length); return !t.toString().replace(/[\u200b\s]/g, '').length && !t.cloneContents().querySelector('.gde-var'); };
   document.addEventListener('keydown', ev=>{
-    const host = ev.target.closest && ev.target.closest('[contenteditable="true"]'); if(!host || !paper().contains(host)) return;
-    const w = host.closest('.gde-b'), k = w ? w.dataset.k : '';
+    const P=paper(); if(!P) return;
+    const mod = ev.ctrlKey || ev.metaKey, k = (ev.key||'').toLowerCase();
+    if(mod && !ev.altKey){
+      if(k==='z' && !ev.shiftKey){ ev.preventDefault(); undo(); return; }
+      if(k==='y' || (k==='z' && ev.shiftKey)){ ev.preventDefault(); redo(); return; }
+      if(['b','i','u'].includes(k) && P.contains(ev.target)){ ev.preventDefault(); return; } }   // 글자 서식은 저장 모양에 없음 — 「굵은 본문」 · 「소제목」 으로
+    if(objSel && objSel.isConnected && (ev.key==='Backspace' || ev.key==='Delete') && !(ev.target.closest && ev.target.closest('[data-f="label"]'))){ ev.preventDefault(); removeObj(objSel); return; }
+    if(objSel && !['Shift','Control','Alt','Meta'].includes(ev.key) && !(ev.target.closest && ev.target.closest('.gde-obj'))) selObj(null);
+    const host = ev.target.closest && ev.target.closest('[contenteditable="true"]'); if(!host || !P.contains(host)) return;
+    const f = host.dataset.f;
     if(ev.key==='Enter' && !ev.isComposing){
-      if(host.dataset.f && !['oath','lead'].includes(host.dataset.f) || ['th','td'].includes(host.tagName.toLowerCase()) || host.dataset.f==='label'){ ev.preventDefault(); return; }   // 제목 · 번호 · 표 칸 = 한 줄
-      if(host.dataset.f==='oath' || host.dataset.f==='lead' || k==='box' || k==='note' || ev.shiftKey){ ev.preventDefault(); document.execCommand('insertLineBreak'); return; }
-      if(k==='ul' || k==='ol'){ const s=getSelection(), li = s.anchorNode && (s.anchorNode.nodeType===1 ? s.anchorNode : s.anchorNode.parentElement).closest('li');
-        if(li && !plain(li).trim() && !li.querySelector('ul,ol')){ ev.preventDefault(); if(li.parentElement.closest('li')) indent(true); else { li.remove(); newPAfter(w); } }
-        return; }   // 목록 안 Enter = 새 줄(브라우저) · 빈 하위 줄에서 Enter = 한 단계 위로 · 빈 줄에서 Enter = 목록 끝내고 문단
-      if(k==='p' || k==='b' || k==='h'){ ev.preventDefault(); splitTo(host, w); return; } }
-    if(ev.key==='Tab' && (k==='ul' || k==='ol')){ ev.preventDefault(); indent(ev.shiftKey); return; }
-    if(ev.key==='Backspace' && w && ['p','b','h','box','note'].includes(k) && !plain(host).length){ ev.preventDefault(); const prev=w.previousElementSibling; w.remove(); cur=null; if(prev && prev.classList.contains('gde-b')) focusEnd(prev); ctx(); changed(true); } });
-  //  문단 Enter = 글쇠 뒤 글을 새 문단으로
-  function splitTo(host, w){ const s=getSelection(); if(!s.rangeCount) return; const r=s.getRangeAt(0); r.deleteContents();
-    const tail=document.createRange(); tail.setStart(r.endContainer, r.endOffset); tail.setEnd(host, host.childNodes.length);
-    const box=document.createElement('div'); box.appendChild(tail.extractContents()); const rest=plain(box);
-    newPAfter(w, rest, true); }
-  function newPAfter(w, text, atStart){ const x=document.createElement('div'); x.innerHTML=blockHTML({p:text||''}); const nw=x.firstElementChild; w.after(nw); if(cur && cur!==nw) tidy(cur); cur=nw;
-    const e=nw.querySelector('[contenteditable="true"]'); e.focus(); const r=document.createRange(); r.selectNodeContents(e); r.collapse(!!atStart); const s=getSelection(); s.removeAllRanges(); s.addRange(r); ctx(); changed(true); }
-  //  목록 Tab = 하위 목록으로 · Shift+Tab = 위로 (두 단계까지)
-  function indent(out){ const s=getSelection(); const li = s.anchorNode && (s.anchorNode.nodeType===1 ? s.anchorNode : s.anchorNode.parentElement).closest('li'); if(!li) return;
-    const pli = li.parentElement.closest('li');
-    if(!out && !pli){ const prev=li.previousElementSibling; if(!prev || li.querySelector('ul,ol')) return; let sub=prev.querySelector(':scope > ul'); if(!sub){ sub=document.createElement('ul'); prev.appendChild(sub); } sub.appendChild(li); }
-    else if(out && pli){ const after=[...li.parentElement.children].slice([...li.parentElement.children].indexOf(li)+1); pli.after(li); if(after.length){ const u=document.createElement('ul'); after.forEach(x=>u.appendChild(x)); li.appendChild(u); } const pu=pli.querySelector(':scope > ul'); if(pu && !pu.children.length) pu.remove(); }
-    else return;
-    const r=document.createRange(); r.selectNodeContents(li.firstChild && li.firstChild.nodeType===3 ? li.firstChild : li); r.collapse(false); s.removeAllRanges(); s.addRange(r); changed(true); }
-  //  붙여넣기 = 글만 (서식은 버림)
+      if(f==='title' || f==='en' || f==='label'){ ev.preventDefault(); return; }   // 한 줄
+      if(f==='lead' || f==='oath' || f==='to'){ ev.preventDefault(); document.execCommand('insertLineBreak'); return; }
+      const s=getSelection(); if(!s.rangeCount) return; const n=s.anchorNode;
+      if(cellAt(n) || ev.shiftKey){ ev.preventDefault(); document.execCommand('insertLineBreak'); return; }   // 표 칸 · Shift+Enter = 줄바꿈
+      const u=unitAt(n);
+      if(u && u.matches('div.gd-box, p.gd-note')){ ev.preventDefault();   // 상자 · 작은 글: 가운데 = 줄바꿈 · 끝 = 그 밖에 새 본문 줄
+        if(!atEnd(u, s.getRangeAt(0))){ document.execCommand('insertLineBreak'); return; }
+        snapPush(); const p=document.createElement('p'); p.innerHTML='<br>'; u.after(p); caretIn(p, true); changed(true); return; }
+      return; }   // 그 밖 = 브라우저 그대로 (문단 나눔 · 목록 새 줄 · 빈 목록 줄에서 목록 끝)
+    if(ev.key==='Tab'){ ev.preventDefault(); if(host===body() && getSelection().anchorNode && elOf(getSelection().anchorNode).closest('li')) indent(ev.shiftKey); return; } });
+  //  글자를 치기 전 모습을 되돌리기에 (이어 치는 동안은 한 번)
+  document.addEventListener('beforeinput', ev=>{ const P=paper(); if(!P || !P.contains(ev.target)) return;
+    if(ev.inputType==='historyUndo'){ ev.preventDefault(); undo(); return; } if(ev.inputType==='historyRedo'){ ev.preventDefault(); redo(); return; }
+    if(/^format/.test(ev.inputType)){ ev.preventDefault(); return; }
+    if(!burst || /^(insertParagraph|delete(Content|Word|Soft|Hard|ByCut))/.test(ev.inputType)) snapPush();
+    clearTimeout(burst); burst=setTimeout(()=>{ burst=0; }, 800); });
+  document.addEventListener('input', ev=>{ const P=paper(); if(!P || !P.contains(ev.target)) return; if(inBody(ev.target) || ev.target===body()) keepSel(tidy); changed(false); });
+
+  // ---------- 붙여넣기 — 워드 · 다른 문서 · 이 편집기에서 복사한 글의 문단 · 제목 · 목록 · 표는 그 모양으로 (글자 서식 · 색 · 그림 파일은 버림) ----------
+  function trimEdges(e){ const f=e.firstChild, l=e.lastChild; if(f && f.nodeType===3) f.data=f.data.replace(/^\s+/, ''); if(l && l.nodeType===3) l.data=l.data.replace(/\s+$/, ''); }
+  function inl(src, dst){ for(const c of src.childNodes){
+    if(c.nodeType===3){ dst.appendChild(document.createTextNode(c.data.replace(/\s+/g, ' '))); continue; }
+    if(c.nodeType!==1) continue;
+    if(c.tagName==='BR'){ dst.appendChild(document.createElement('br')); continue; }
+    if(c.classList.contains('gde-var') && VARS.includes(c.dataset.v)){ const x=document.createElement('span'); x.innerHTML=chip(c.dataset.v); dst.appendChild(x.firstChild); continue; }
+    if(/^(STYLE|SCRIPT|META|LINK|TITLE|IMG|SVG|BUTTON)$/.test(c.tagName) || c.classList.contains('gde-x')) continue;
+    inl(c, dst); } }
+  function listFrom(L){ const n=document.createElement(L.tagName==='OL' ? 'ol' : 'ul');
+    [...L.children].filter(x=>x.tagName==='LI').forEach(li=>{ const e=document.createElement('li'), tmp=li.cloneNode(true); tmp.querySelectorAll('ul, ol').forEach(x=>x.remove()); inl(tmp, e); trimEdges(e); if(!e.firstChild) e.appendChild(document.createElement('br'));
+      const sub=li.querySelector(':scope > ul, :scope > ol'); if(sub) e.appendChild(listFrom(sub)); n.appendChild(e); });
+    return n; }
+  function tableFrom(T){ const rows=[...T.rows].map(r=>[...r.cells].map(c=>c.textContent.replace(/\s+/g, ' ').trim())), w=Math.max(1, ...rows.map(r=>r.length));
+    const x=document.createElement('div'); x.innerHTML=unitHTML({table: rows.length ? rows.map(r=>r.concat(Array(w-r.length).fill(''))) : [['', '']]}); return x.firstElementChild; }
+  function fromHTML(html){ const doc=new DOMParser().parseFromString(html, 'text/html'), out=[]; let pend=null;
+    const flush = () => { if(pend){ trimEdges(pend); out.push(pend); pend=null; } };
+    const blk = (tag, cls, src) => { const e=document.createElement(tag); if(cls) e.className=cls; inl(src, e); trimEdges(e); return e; };
+    const walk = n => { for(const c of n.childNodes){
+      if(c.nodeType===3){ if(c.data.trim()){ pend = pend || document.createElement('p'); pend.appendChild(document.createTextNode(c.data.replace(/\s+/g, ' '))); } continue; }
+      if(c.nodeType!==1) continue; const t=c.tagName;
+      if(/^(STYLE|SCRIPT|META|LINK|TITLE|HEAD|BUTTON)$/.test(t)) continue;
+      if(c.classList.contains('gde-obj')){ flush(); const k=c.dataset.k; let j={}; try{ j=JSON.parse(c.dataset.j||'{}'); }catch(_){}
+        if(!OBJ.includes(k)) continue; const lab=c.querySelector('[data-f="label"]');
+        const b = k==='img' ? {img:/^img\/gdoc\/[\w.-]+$/.test(j.img||'') ? j.img : '', alt:j.alt||'', w:j.w} : k==='link' ? {link:/^https:\/\//.test(j.link||'') ? j.link : '', label:lab ? lab.textContent.trim() : '', qr:j.qr, test:j.test} : k==='visit' ? {visit:1, label:lab ? lab.textContent.trim() : ''} : {[k]:1};
+        if(b.qr && !/^img\/gdoc\/[\w.-]+$/.test(b.qr)) delete b.qr; if(!b.qr) delete b.qr; if(!b.test) delete b.test; if(!b.w) delete b.w;
+        const x=document.createElement('div'); x.innerHTML=unitHTML(b); out.push(x.firstElementChild); continue; }
+      if(t==='H1' || t==='H2'){ flush(); out.push(blk('h2', '', c)); continue; }
+      if(/^H[3-6]$/.test(t)){ flush(); out.push(blk('h3', '', c)); continue; }
+      if(t==='UL' || t==='OL'){ flush(); out.push(listFrom(c)); continue; }
+      if(t==='TABLE'){ flush(); out.push(tableFrom(c)); continue; }
+      if(/^(P|DIV|SECTION|ARTICLE|BLOCKQUOTE|HEADER|FOOTER|FIGURE|LI|MAIN|BODY)$/.test(t)){
+        if([...c.children].some(x=>/^(P|DIV|H\d|UL|OL|TABLE|SECTION|ARTICLE)$/.test(x.tagName))){ flush(); walk(c); flush(); continue; }
+        flush(); const cls = c.classList.contains('gd-box') ? 'gd-box' : c.classList.contains('gd-note') ? 'gd-note' : c.classList.contains('gde-bold') ? 'gde-bold' : '';
+        out.push(blk(cls==='gd-box' ? 'div' : 'p', cls, c)); continue; }
+      pend = pend || document.createElement('p'); inl({childNodes:[c]}, pend); } };
+    walk(doc.body); flush();
+    return out.filter(e=>e.classList.contains('gde-obj') || /^(UL|OL)$/.test(e.tagName) || e.classList.contains('gd-tw') || e.textContent.trim() || e.querySelector('.gde-var')); }
   document.addEventListener('paste', ev=>{ const host = ev.target.closest && ev.target.closest('[contenteditable="true"]'); if(!host || !paper().contains(host)) return;
-    ev.preventDefault(); let t = SY.pasteText ? SY.pasteText(ev.clipboardData) : (ev.clipboardData.getData('text/plain')||'');
-    const one = host.dataset.f && !['oath','lead'].includes(host.dataset.f) || /^(TH|TD)$/.test(host.tagName); if(one) t=t.replace(/\s*\n\s*/g, ' ');
-    document.execCommand('insertText', false, t); });
-  document.addEventListener('drop', ev=>{ if(ev.target.closest && ev.target.closest('#gdeDoc') && !(ev.target.closest('.sy-drag'))) ev.preventDefault(); });   // 글 끌어 놓기 막음 (서식이 섞임)
+    ev.preventDefault(); snapPush();
+    let t = SY.pasteText ? SY.pasteText(ev.clipboardData) : (ev.clipboardData.getData('text/plain')||'');
+    const s=getSelection(); if(!s.rangeCount) return; const r=s.getRangeAt(0), n=r.startContainer;
+    const one = host!==body(), cell=cellAt(n), li=elOf(n) && elOf(n).closest('li');
+    if(one || cell){ if(one && !['oath','lead','to'].includes(host.dataset.f)) t=t.replace(/\s*\n\s*/g, ' '); document.execCommand('insertText', false, t); return; }
+    const html = ev.clipboardData.getData('text/html'), U = html ? fromHTML(html) : null;
+    if(li || !U || !U.length || (U.length===1 && U[0].tagName==='P' && !U[0].className)){ document.execCommand('insertText', false, li ? t.replace(/\s*\n\s*/g, ' ') : t); return; }
+    //  덩어리 붙여넣기: 글쇠 자리에서 그 줄을 둘로 나누고 그 사이에
+    let u=unitAt(n); if(!u){ document.execCommand('insertText', false, t); return; }
+    r.deleteContents();
+    const tailR=document.createRange(); tailR.setStart(r.startContainer, r.startOffset); tailR.setEnd(u, u.childNodes.length);
+    const rest=u.cloneNode(false); rest.appendChild(tailR.extractContents());
+    let last=u; U.forEach(x=>{ last.after(x); last=x; });
+    if(plain(rest).trim() || rest.querySelector('.gde-var')) last.after(rest);
+    if(!plain(u).trim() && !u.querySelector('.gde-var')) u.remove();
+    tidy(); tail(); wireImgs();
+    const end = last.isConnected ? (last.matches('ul,ol') ? last.querySelector('li:last-child') : last.classList.contains('gde-obj') ? null : last) : null; if(end) caretIn(end, false);
+    changed(true); syncBar(); });
+  document.addEventListener('drop', ev=>{ if(ev.target.closest && ev.target.closest('#gdeDoc')) ev.preventDefault(); });   // 끌어 놓기 막음 (서식이 섞임 · 옮기기는 잘라내기 · 붙여넣기로)
 
   window.GDE = {
-    init(doc, o){ onChange = o && o.onChange || null; paint(JSON.parse(JSON.stringify(doc || DEF))); },
-    get(){ if(cur) tidy(cur); return get(); },
+    init(doc, o){ onChange = o && o.onChange || null; askFn = o && o.ask || null; paint(JSON.parse(JSON.stringify(doc || DEF))); },
+    get(){ return get(); },
     relayout };
+  try{ document.execCommand('defaultParagraphSeparator', false, 'p'); }catch(_){}
   document.documentElement.classList.add('gde');
   document.getElementById('gdMain').innerHTML = '';
   if(window.parent && window.parent!==window) try{ window.parent.dispatchEvent(new CustomEvent('gde-ready', {detail:D})); }catch(_){}

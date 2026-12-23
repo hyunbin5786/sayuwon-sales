@@ -1847,10 +1847,10 @@ html.book-guest .mbdb-t tr[data-bkrow]:hover td,html.book-guest .mbdb-t tr[data-
 .gdf-n{min-width:96px;font-weight:600;white-space:nowrap}
 .gdf-c{width:64px;text-align:center}
 .gdf-cb{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
-.gdf-cb input{width:16px;height:16px;margin:0}
+.gdf-cb input{width:16px;height:16px;margin:0;accent-color:var(--pine)}   /* 체크 = 초록 (2026-12-23) */
+.gdf-fix{cursor:default}
+.gdf-fix input{pointer-events:none}   /* 바꿀 수 없는 칸: 늘 체크 · 누를 수 없음 (잠금 그림 없앰) */
 .gdf-ml{display:none}
-.gdf-lock{display:inline-flex;color:var(--muted)}
-.gdf-lock svg{width:16px;height:16px}
 .gdf-l{width:22%}
 .gdf-tbl .gdf-qi{display:block;resize:vertical;min-height:var(--btn-sm-h);padding:4px 8px;line-height:1.45}
 #gdVisitWin .sy-setwin{--set-w:1000px;--set-h:auto}
