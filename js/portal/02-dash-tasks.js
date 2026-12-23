@@ -229,9 +229,9 @@ function commonExtra(today){ const out=[];
   if(cmOn('cancel') && typeof opsCxRows==='function'){ const RC=cmRule('cancel'), names=new Set(((typeof dashData!=='undefined' && dashData && dashData.names)||[]).map(s=>String(s).trim())), act = n => !!n && (!names.size || names.has(n));
     const owned=new Set(); (lastItems||[]).forEach(x=>{ if(x.deleted || x.callType!==OPS_TYPES.task) return; const j=opsParse(x), d=j && j.d; if(d && d.cm && d.cm.id==='cancel' && act(String(d.owner||x.owner||'').trim())) (d.cm.keys||[]).forEach(k=>owned.add(k)); });
     opsCxRows(lastItems).forEach(r=>{ if(!r || !r.id || String(r.at||'')<CX_TASK_FROM || r.done) return;   // 처리 완료한 요청은 고객 요청 사안에서도 빠짐(2026-12-19 운영팀 「예약 취소 요청은 처리 완료로 변경이 되면 자동으로 없어지도록」 · 자료는 그대로 — 예약 취소 요청 화면 「처리 완료」 목록 · 거기서 처리 전으로 되돌리면 다시 나옴)   // 담당이 정해진 요청도 올림(own · 고객 요청 사안에 담당과 함께 · 2026-12-18) — 공통 업무에는 안 나옴
-      const made=opsYmd(r.at||today), who=String(r.owner||'').trim();
+      const made=opsYmd(r.at||today), who=String(r.owner||'').trim(), gone=SY.names(who).filter(n=>!act(n)), hasOwn=SY.names(who).some(act);   // 2026-12-23 「멤버 아님」은 멤버관리에 없는 이름만 (예전엔 담당 이름이 있으면 늘 붙음 — 담당이 있어도 이 칸에 남게 된 2026-12-18 뒤로 틀려 보였음)
       out.push({kind:'공통', owner:'', cm:'cancel', cmKeys:[r.id], ...(owned.has(r.id) ? {own:1} : {}), rowOwn:who, made, at:String(r.at||''), name:`${RC.title||'예약 취소 요청'} · ${r.name||r.no||'(이름 없음)'}`, q:[RC.title, r.name, r.no, r.phone, who, '예약 취소 요청'].join(' '), href:'cancel.html?open='+encodeURIComponent(r.id),
-        tasks:[{title:`${r.date ? opsDateLabel(r.date)+' 방문 · ' : ''}${who ? who+' (멤버 아님) · ' : ''}${RC.text||'담당자를 정해 취소 처리'}`, due:made}]}); }); }
+        tasks:[{title:[r.date ? opsDateLabel(r.date)+' 방문' : '', gone.length ? gone.join(', ')+' (멤버 아님)' : '', hasOwn ? '취소 처리' : (RC.text||'담당자를 정해 취소 처리')].filter(Boolean).join(' · '), due:made}]}); }); }
   // 다음 달 근무표 만들기 (2026-12-01 · 운영팀 요청 「매월 마지막 주 월요일」): 이번 달 마지막 월요일부터 · 다음 달 근무표(workYYYYMM)를 「확정」하면 빠짐 · 담당(rules 의 work.owner · 근무일정표 머리줄 「알림」)이 있으면 그 사람의 개인 업무(cmAuto) · 누르면 그 달 근무표(work.html?open=)
   //  팀마다 하나 (2026-12-04 운영팀 「담당자는 팀마다 달라야」): 이번 달 · 다음 달에 팀 근무표(work…t…)가 있는 팀마다 열쇠 「YYYY-MM|팀 id」 · 담당 = rules work.ownerBy[팀](없으면 예전 owner · js/work.js 알림 창) · 그 팀 다음 달 근무표를 확정하면 빠짐(opsCmEnded)
   //   팀 근무표가 하나도 없으면(예전) 전처럼 하나(열쇠 「YYYY-MM」 · 모두 확정되면 빠짐)
