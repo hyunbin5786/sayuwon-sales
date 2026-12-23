@@ -6,10 +6,10 @@
 <title>메일 포워딩 · 사유원 운영 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261223j">
-<link rel="stylesheet" href="css/prep.css?v=20261223j">
-<link rel="stylesheet" href="css/mailfwd.css?v=20261223j">
-<link rel="stylesheet" href="css/menu.css?v=20261223j">
+<link rel="stylesheet" href="css/tokens.css?v=20261223k">
+<link rel="stylesheet" href="css/prep.css?v=20261223k">
+<link rel="stylesheet" href="css/mailfwd.css?v=20261223k">
+<link rel="stylesheet" href="css/menu.css?v=20261223k">
 </head>
 <body>
 <!-- 고객 응대 접수 · 메일 포워딩 (2026-12-23): 메일 제목 · 본문을 직원(한 명 이상)에게 넘김 → 대상자의 첫 화면 「고객 요청 사안」에 뜨고, 대상자 가운데 한 사람이 체크하면 메일 전체가 처리 완료.
@@ -32,21 +32,22 @@
   </section>
 </main>
 
-<!-- 새 메일 포워딩 · 고치기 -->
+<!-- 새 메일 포워딩 · 보낸 사람이 연 메일(바로 고침 · 2026-12-23 운영팀 「고치기 버튼을 없애고 바로 다 수정」) -->
 <div class="pmodal" id="editModal" hidden>
   <section class="panel mf-edit sy-fitwin" role="dialog" aria-modal="true" aria-labelledby="editTitle" tabindex="-1">
     <h2 class="mf-ehead"><span id="editTitle">새 메일 포워딩</span><span id="fWho"></span></h2>
     <button type="button" class="win-x" data-x title="닫기" aria-label="닫기">×</button>
     <div class="mf-form sy-fitwin-scroll">
+      <div class="mf-meta" id="fMeta" hidden></div>
       <label><span>메일 제목 <b class="mf-req">*</b></span><input id="fTitle" data-ime="ko" autocomplete="off"></label>
       <label><span>메일 본문 <b class="mf-req">*</b></span><textarea id="fBody" rows="14" data-ime="ko"></textarea></label>
       <p class="err" id="fErr" role="alert"></p>
     </div>
-    <div class="dm-btns win-top"><button type="button" class="btn primary" id="fSend">보내기</button></div>
+    <div class="dm-btns win-top"><span class="mf-extra" id="fExtra"></span><button type="button" class="btn primary" id="fSend">보내기</button></div>
   </section>
 </div>
 
-<!-- 메일 보기 (줄을 누르면 · ?open=id) -->
+<!-- 메일 보기 (줄을 누르면 · ?open=id) — 보낸 사람이 아니면 읽기만 (보낸 사람은 위 창에서 바로 고침) -->
 <div class="pmodal" id="viewModal" hidden>
   <section class="panel mf-view sy-fitwin" role="dialog" aria-modal="true" aria-labelledby="vTitle" tabindex="-1">
     <h2 id="vTitle"></h2>
@@ -78,9 +79,9 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="js/common.js?v=20261223j"></script>
-<script src="js/mailfwdlib.js?v=20261223j"></script>
-<script src="js/mailfwd.js?v=20261223j"></script>
-<script src="js/menu.js?v=20261223j"></script>
+<script src="js/common.js?v=20261223k"></script>
+<script src="js/mailfwdlib.js?v=20261223k"></script>
+<script src="js/mailfwd.js?v=20261223k"></script>
+<script src="js/menu.js?v=20261223k"></script>
 </body>
 </html>

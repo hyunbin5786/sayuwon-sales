@@ -27,6 +27,9 @@ header .mf-new:hover{background:var(--gray-97a)}
 .mf-st.ok{color:var(--pine)}
 /* 쓰기 창 */
 .pmodal .panel.mf-edit{max-width:760px;width:100%;position:relative}
+.pmodal .panel.mf-edit.ed{--win-top-w:340px}   /* 보낸 사람이 연 메일 = 삭제 · 처리 완료 · 저장 */
+.mf-extra{display:contents}
+.mf-form .mf-meta{margin:0}
 .mf-ehead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .mf-ehead .mf-whobtn{font-family:var(--sans)}
 .mf-form{display:flex;flex-direction:column;gap:12px}
@@ -37,7 +40,7 @@ header .mf-new:hover{background:var(--gray-97a)}
 .mf-req{color:var(--red);font-weight:700}
 .mf-form .err{min-height:1em;margin:0}
 /* 보기 창 */
-.pmodal .panel.mf-view{max-width:820px;width:100%;position:relative;--win-top-w:290px}
+.pmodal .panel.mf-view{max-width:760px;width:100%;position:relative;--win-top-w:290px}
 .mf-view h2{padding-right:44px;word-break:break-word}
 .mf-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:var(--fs-13);color:var(--muted);margin:0 0 12px}
 .mf-meta b{color:var(--ink)}
