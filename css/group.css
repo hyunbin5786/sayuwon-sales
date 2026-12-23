@@ -171,7 +171,8 @@ header .db-time{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(-
 .ppl2 .ppl-c,.ppl2 .ppl-sum{display:flex;align-items:center;gap:3px;flex:1 1 0;min-width:0}
 .ppl2 b{font-weight:500;font-size:var(--fs-11-5);color:var(--muted);flex:none}
 .ppl2 .ppl-sum{flex:.8 1 0}
-.f .ppl2 #f_people{display:block;min-width:2.5em;padding:0 2px;font-weight:700;font-size:var(--fs-14);color:var(--ink);font-variant-numeric:tabular-nums}   /* 합계는 고칠 수 없는 글자 (성인 + 학생) */
+.f .ppl2 #f_people{display:block;min-width:2.5em;padding:0 2px;font-weight:700;font-size:var(--fs-13-5);line-height:normal;color:var(--ink);font-variant-numeric:tabular-nums}   /* 합계는 고칠 수 없는 글자 (성인 + 학생) · 성인 · 학생 칸 글자와 같은 크기 */
+.ppl2,.ppl2 .ppl-c,.ppl2 .ppl-sum{align-items:baseline}   /* 성인 · 학생 · 합계 글자와 숫자를 칸 안 숫자와 같은 줄에 (2026-12-23 운영팀 「합계 글자 중간이 안 맞음」) */
 .f.ppl-unsplit .ppl-c input{border-style:solid;border-color:var(--red-66);background:var(--gray-96a)}   /* 예전 예약: 합계만 있고 성인 · 학생을 아직 나누지 않음 */
 .has-tbd .inbox > .ppl2{flex:1;min-width:0}
 .grp[data-grp="기본"] .f.w2{grid-column:auto}

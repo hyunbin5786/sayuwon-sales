@@ -6953,12 +6953,12 @@ function gaEditDone(r, id, since){
     if(F[lab]) return F[lab]();
     return items.some(x=>ikey(x)===lab) || rows.some(x=>(x.h.items||[]).some(y=>ikey(y)===lab)) ? itemOk(lab) : false; });
 }
-// ▣ js/group/20-apply-mgr.js — 단체 화면 머리줄 「예약 신청서 관리」(2026-12-19 「신청서 관리」에서 이름 바꿈): 고객 단체예약 신청(apply.html) 「원하는 품목」에 보일 품목 (설정 창 모듈 SY.settings · 목록은 js/common/16-apply-items.js SY_APPLY · 2026-12-18)
+// ▣ js/group/20-apply-mgr.js — 단체 「예약 신청서 관리」 창(문서 허브 톱니로 엶 · 머리줄 단추는 2026-12-23 없앰)(2026-12-19 「신청서 관리」에서 이름 바꿈): 고객 단체예약 신청(apply.html) 「원하는 품목」에 보일 품목 (설정 창 모듈 SY.settings · 목록은 js/common/16-apply-items.js SY_APPLY · 2026-12-18)
 // ===== 신청서 관리 (2026-12-18 운영팀 「원하는 품목에 들어가는 상품들이 무엇인지 · 가격을 다 관리 · 품목관리에 있는 모든 것을 다 고객에게 보여줄 필요는 없다」) =====
 //  관람 · 관람 + 식사 · 관람 + 프로그램(2026-12-21) · 몽몽마방 메뉴 · 프로그램은 줄을 끌어 순서를 바꿈(apply.order · 고객 신청서도 그 순서) · 줄마다 「보이기」 체크 · 고객에게 보일 이름(비우면 원래 이름 · apply.nm) · 품목 관리 가격(글자로만 · 고칠 수 없음 · 2026-12-18) — 평일 · 주말 가격이 다른 줄은 평일 · 주말 따로 · 학생 가격이 있는 줄은 학생도
 //  저장 = 품목 자료의 apply 칸 (SY.quote.post op 'apply' · 서버 gaApplyCfg) — 품목 관리 자료와 같은 곳이라 신청 화면이 로그인 없이 읽음
 (function(){
-  const btn = document.getElementById('gaMgrBtn'); if(!btn) return;
+  if(typeof SY_APPLY==='undefined' || typeof SY.settings!=='function') return;   // 머리줄 단추는 없앰(2026-12-23 운영팀) — 문서 허브 창 톱니(신청서)로만 엶 (gaMgrOpen)
   const ns = SY_APPLY.ns, won = n => n==null ? '' : Number(n).toLocaleString('ko-KR');
   let D = null, cfg = {hide:{}, p:{}, order:{}, nm:{}, tm:{}, fld:{}}, base = '', api = null, AT = '';   // AT = 연 때의 저장 일시 (그사이 다른 사람이 저장했으면 알림 · 2026-12-23)
   const SORT = new Set(['view','meal','vprog','mbm','prog']);   // 끌어서 순서 바꾸는 묶음 (2026-12-18 · 굿즈 · 음료쿠폰은 늘 가나다순 · 특별 할인은 그대로)
@@ -6997,7 +6997,6 @@ function gaEditDone(r, id, since){
     try{ const j = await SY.quote.get(); D = (j && j.data) || {}; }catch(_){ toast('품목 자료를 불러오지 못했습니다'); return; }
     if(!D.base){ toast('품목 자료를 불러오지 못했습니다'); return; }
     const c = SY_APPLY.cfgOf(D); AT = c.at||''; cfg = JSON.parse(JSON.stringify(c)); delete cfg.at; cfg.tm ||= {}; cfg.fld = SY_FORMF.pack('apply', SY_FORMF.eff('apply', c.fld)); base = snap(); api = null; paint(); api.open(sec || 'view'); }
-  btn.addEventListener('click', ()=>open());
   window.gaMgrOpen = open;   // 문서 허브 창 톱니(신청서) → open('fld') (js/group/23-doc-cfg.js)
   //  받을 항목 바꿈 → cfg.fld (처음 값과 다른 것만)
   ['input','change'].forEach(ev=>document.addEventListener(ev, e=>{ if(!(e.target.closest && e.target.closest('#gaMgrWin .gdf-tbl'))) return; cfg.fld = GD_FLD.read(e.target.closest('.gdf-tbl')); dirty(); }));
