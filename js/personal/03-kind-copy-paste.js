@@ -55,7 +55,7 @@ chipSort($('#catChips'), 'data-cat', pcats, savePcats, '구분'); chipSort($('#c
 // 멤버 이름 (멤버관리 · 공유 시트 members 탭): 이 브라우저에 기억해 두고 열 때마다 새로
 const MEMBERS_LS='sayuwon_member_names';
 let memberNames = readJSON(MEMBERS_LS, []);
-async function loadMembers(){ if(!getKey()) return; try{ const j=await SY.call({action:'members'}); memberNames=(j.members||[]).map(m=>String(m.name||'').trim()).filter(Boolean); writeJSON(MEMBERS_LS, memberNames); paintChips(); }catch(_){} }
+async function loadMembers(){ if(!getKey()) return; try{ const j=await SY.call({action:'members'}); memberNames=(j.members||[]).map(m=>String(m.name||'').trim()).filter(Boolean); writeJSON(MEMBERS_LS, memberNames); paintChips(); paintOwn(); }catch(_){} }
 setTimeout(loadMembers, 500); setInterval(loadMembers, 2*60e3); window.addEventListener('focus', loadMembers);   // 새 멤버는 2분마다 · 이 창으로 돌아올 때 다시 받아 자동으로 추가
 // 예약 여부 칸은 없앰 (2026-11-18 · 안 씀). 예전 통화에 적힌 값은 기록에만 남음
 // ===================== 카카오톡 보고용 글자 복사 =====================

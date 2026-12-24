@@ -103,7 +103,7 @@ const pchanList = r => { let j=null; try{ j=JSON.parse((r&&r.history)||'{}')||{}
 function pchans(){ const p=pending.filter(x=>x.action==='put' && x.item.id===PCHANS_ID).pop(); return pchanList(p ? p.item : pchanRec); }
 function chanDefault(){ return pchans()[0]||''; }
 const CAT_DEFAULT='문의';   // 새 기록은 이 구분이 골라져 있음 (2026-11-24 · 예전엔 비어 있다가 저장할 때 문의로)
-function blankForm(){ return {cat:CAT_DEFAULT, channel:chanDefault(), reportTo:'', reserved:'', name:'', phone:'', email:'', date:'', people:'', product:'', note:'', mail:'', tasks:[]}; }   // product = 상품 정보 (2026-11-27 · 기록의 history.product + 비고 칸 「상품 …」 · 예전 기록은 비어 있음)
+function blankForm(){ return {cat:CAT_DEFAULT, channel:chanDefault(), reportTo:'', reserved:'', name:'', phone:'', email:'', date:'', people:'', product:'', note:'', mail:'', owner:String(user.name||'').trim(), tasks:[]}; }   // owner = 응대 담당 (2026-12-24 · 새 응대는 등록한 사람)   // product = 상품 정보 (2026-11-27 · 기록의 history.product + 비고 칸 「상품 …」 · 예전 기록은 비어 있음)
 let form=blankForm(), saved=JSON.stringify(form);
 const todayYmd = () => ymd(new Date());
 const tasksOfItem = r => { try{ const h=JSON.parse(r.history||'{}'); return Array.isArray(h.tasks) ? h.tasks : []; }catch(_){ return []; } };
@@ -113,7 +113,7 @@ const FIELDS=[['fName','name'],['fPhone','phone'],['fEmail','email'],['fDate','d
 const invHtml = r => SY.involved(r).map(o=>`<span class="pv-n${o.roles.includes('담당')?' own':''}" title="${esc(o.roles.join(' · ')+(o.adm?' (관리자 계정으로)':''))}">${esc(o.name)}</span>`).join('');
 function paintForm(force){
   FIELDS.forEach(([id,k])=>{ const el=$('#'+id); if((force || document.activeElement!==el) && el.value!==(form[k]||'')) el.value=form[k]||''; });   // ||'' = 예전 사본에 없던 칸(이메일 · 2026-11-30)
-  paintTasks(); paintChips(); paintMail(); mentPaint();   // 고객 응대 멘트 체크 (2026-12-05)
+  paintTasks(); paintChips(); paintOwn(); paintMail(); mentPaint();   // 고객 응대 멘트 체크 (2026-12-05)
   $('#startedAt').textContent = startedAt ? `통화 시작 ${dtLabel(startedAt.toISOString())}` : '';
   $('#state').textContent = isDirty() ? '저장하지 않은 내용이 있습니다 (30초 뒤 자동 저장)' : (cur ? (lastAuto ? `자동 저장 ${new Date(lastAuto).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}` : '저장됨') : '');
   paintDirtyDots();   // 저장 안 한 변경: 저장 버튼 · 그 과업의 「저장」에 노란 점 (단체 화면과 같음)
@@ -158,7 +158,16 @@ function subsHTML(t){
 }
 // 과업 담당 고르기 (2026-11-30 · 운영팀 요청): 맨 위 「○○ (기본)」 = 정하지 않음 → 지금처럼 통화 담당(owner · 새 통화면 나)이 함 · 다른 멤버를 고르면 t.who → 그 사람의 나의 할일 · 첫 화면에 (js/group/14-task-sim.js pTaskWho)
 //  2026-11-30 여러 명: 체크 목록(js/common.js SY.whoBtn) · t.who(첫 사람) + t.whos(모두) · 고른 사람 모두의 나의 할일에 · 누구든 체크하면 끝남
-const tOwn = () => String((cur && (cur.owner||cur.takenBy)) || user.name || '').trim();
+// 응대 담당 (2026-12-24 운영팀 「개인 고객 응대 기록에서도 응대 담당 · 기본은 등록한 사람 · 다른 사람으로 바꿀 수 있게 · 응대 담당이 추후과업의 기본 담당」):
+//  form.owner = 응대 담당 한 명(단체 영업 담당처럼 한 명 · SY.whoBtn one:1) · 기록의 owner 칸에 저장 · 예전 기록은 owner(없으면 받은 사람 takenBy) 그대로 보임
+//  과업 담당을 따로 정하지 않은 과업은 응대 담당이 함(pTaskWho · pMine · 첫 화면 — 모두 SY.taskOwn(r) = owner) — 담당을 바꾸면 담당 없는 열린 과업도 새 담당에게(자료는 고치지 않고 읽을 때)
+//  예전: 저장한 사람이 owner 가 되어(과업 담당이 아니면) 맡기고 나서 원래 받은 사람에게 과업이 다시 갔음 — 이제 저장해도 응대 담당은 그대로 · 바꿀 때만 바뀜(toItem)
+const tOwn = () => String(form.owner || (cur && (cur.owner||cur.takenBy)) || user.name || '').trim();
+function paintOwn(){ const box=$('#ownSlot'); if(!box) return; const own=tOwn();
+  box.innerHTML = SY.whoBtn({sel:own?[own]:[], names:[...new Set([...memberNames, own].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko')), one:1, need:1, attrs:'data-pown="1" aria-label="응대 담당"', cls:'sy-sel', title:'응대 담당: '+(own||'없음')}); }
+document.addEventListener('sy-who', e=>{ if(e.detail.ds.pown==null) return; const to=String(e.detail.list[0]||'').trim(); if(!to || to===tOwn()) return;
+  form.owner=to;   // 과업마다 정해 둔 담당은 그대로
+  if(cur){ taskSave(); paintForm(); } else touch(); toast(`응대 담당: ${to}`); });
 function tWhoSel(t){ const own=tOwn(); let L=SY.whoList(t); if(L.length===1 && L[0]===own) L=[];
   return SY.whoBtn({sel:L, names:[...memberNames].sort((a,b)=>a.localeCompare(b,'ko')), def:(own && !SY.noAdm([own]).length ? '' : own)||'통화 담당', attrs:`data-twho="${esc(t.id)}" aria-label="과업 담당"`, cls:'twho'+(L.length?' set':'')+(L.includes(user.name) && user.name!==own?' me':'')}); }
 document.addEventListener('sy-who', e=>{ const id=e.detail.ds.twho; if(id==null) return; const t=taskOf(id); if(!t) return; const own=tOwn(), L=e.detail.list;
@@ -243,13 +252,16 @@ function toItem(f=form, base=cur){
   const id = base ? base.id : (Date.now().toString(36)+Math.random().toString(36).slice(2,6));
   const open = f.tasks.filter(t=>!t.done).length, first = String(f.note||'').split(/\n/)[0].slice(0,60);
   let h={}; try{ h=JSON.parse((base&&base.history)||'{}')||{}; }catch(_){}
+  const was = base ? SY.realName(String(base.owner||base.takenBy||'').trim(), base) : ''   /* 옛 기록의 관리자 계정 이름은 그때 쓴 사람 (SY.realName) */, own = String(f.owner||'').trim() || was || String(user.name||'').trim();
+  if(base ? own!==was : own!==String(user.name||'').trim()){ const now=new Date().toISOString(), me=user.name||'';   // 응대 담당을 바꿈 → 수정 기록 + ownerSet(예전 화면이 저장해도 담당이 그대로 · js/commonmgr.js dwSave 와 같은 표시)
+    if(base) h={...h, h:[...(Array.isArray(h.h)?h.h:[]), {t:now, by:me, what:`[응대 담당 변경] ${was||'없음'} → ${own}`}]}; h={...h, ownerSet:{to:own, at:now, by:me}}; }
   return { ...(base||{}), id, saved: base ? base.saved : new Date().toISOString(), callStart: base ? base.callStart : (startedAt||new Date()).toISOString(),
-    takenBy: base ? (base.takenBy || user.name || '') : (user.name || ''), owner: base && base.owner && (h.ownerSet || (f.tasks||[]).some(t=>SY.whoList(t).includes(user.name))) ? base.owner : (user.name || ''), callType: CALL_TYPE,   // 과업 담당으로만 맡은 사람(2026-11-30)이 저장해도 통화 담당은 그대로 · h.ownerSet = 첫 화면에서 담당자를 바꾼 통화 (2026-11-30 · js/commonmgr.js dwSave) — 그 뒤로는 저장해도 담당이 그대로
+    takenBy: base ? (base.takenBy || user.name || '') : (user.name || ''), owner: own, callType: CALL_TYPE,   // 응대 담당 (2026-12-24): 저장한 사람으로 바뀌지 않음 · 칸에서 바꿀 때만   // 과업 담당으로만 맡은 사람(2026-11-30)이 저장해도 통화 담당은 그대로 · h.ownerSet = 첫 화면에서 담당자를 바꾼 통화 (2026-11-30 · js/commonmgr.js dwSave) — 그 뒤로는 저장해도 담당이 그대로
     summary: [first, open ? `추후 과업 ${open}건` : ''].filter(Boolean).join(' · '), date: f.date, people: f.people,
     contact: f.name, phone: f.phone, email: String(f.email||'').trim(), note: f.note, memo: [f.cat&&`구분 ${f.cat}`, f.channel&&`채널 ${f.channel}`, f.product&&`상품 ${f.product}`, f.reportTo&&`보고전달자 ${f.reportTo}`, f.reserved&&`예약 여부 ${f.reserved}`].filter(Boolean).join(' / '),   // 시트 비고 칸에도 보이게
     history: JSON.stringify({...h, h:h.h||[], eds:[...new Set([...(Array.isArray(h.eds)?h.eds:[]), base&&base.owner, user.name].map(s=>String(s||'').trim()).filter(Boolean))], tasks:f.tasks, cat:f.cat||'', channel:f.channel||'', product:f.product||'', mail:String(f.mail||'').trim(), reportTo:f.reportTo||'', reserved:f.reserved||''}) };
 }
-function fromItem(r){ let h={}; try{ h=JSON.parse(r.history||'{}')||{}; }catch(_){} return { cat:h.cat||'', channel:h.channel||'', reportTo:h.reportTo||'', reserved:h.reserved||'', name:r.contact||'', phone:r.phone||'', email:r.email||'', date:String(r.date||'').slice(0,10), people:r.people||'', product:h.product||'', mail:h.mail||'', note:r.note||'', tasks:tasksOfItem(r).map(t=>({...t})) }; }
+function fromItem(r){ let h={}; try{ h=JSON.parse(r.history||'{}')||{}; }catch(_){} return { cat:h.cat||'', channel:h.channel||'', reportTo:h.reportTo||'', reserved:h.reserved||'', owner:SY.realName(String(r.owner||r.takenBy||'').trim(), r), name:r.contact||'', phone:r.phone||'', email:r.email||'', date:String(r.date||'').slice(0,10), people:r.people||'', product:h.product||'', mail:h.mail||'', note:r.note||'', tasks:tasksOfItem(r).map(t=>({...t})) }; }
 // ▣ js/personal/03-kind-copy-paste.js — 구분 · 예약 여부 칩 · 카카오톡 보고용 글자 복사 · 전산 예약 정보 붙여넣기(parseAdminText) · 통화 열기(openItem)
 // ===================== 구분 · 예약 여부 (하나 고르기, 다시 누르면 해제) =====================
 // 구분: 처음엔 기본(예약취소 · 결제링크 · 기타문의). ＋로 추가 · 칩의 ×로 삭제(기본도 삭제 가능) → 공유 기록 한 줄(id pcats, 통화 구분 '개인구분')에 전체 목록으로 저장 → 모든 사람 화면에 같게
@@ -307,7 +319,7 @@ chipSort($('#catChips'), 'data-cat', pcats, savePcats, '구분'); chipSort($('#c
 // 멤버 이름 (멤버관리 · 공유 시트 members 탭): 이 브라우저에 기억해 두고 열 때마다 새로
 const MEMBERS_LS='sayuwon_member_names';
 let memberNames = readJSON(MEMBERS_LS, []);
-async function loadMembers(){ if(!getKey()) return; try{ const j=await SY.call({action:'members'}); memberNames=(j.members||[]).map(m=>String(m.name||'').trim()).filter(Boolean); writeJSON(MEMBERS_LS, memberNames); paintChips(); }catch(_){} }
+async function loadMembers(){ if(!getKey()) return; try{ const j=await SY.call({action:'members'}); memberNames=(j.members||[]).map(m=>String(m.name||'').trim()).filter(Boolean); writeJSON(MEMBERS_LS, memberNames); paintChips(); paintOwn(); }catch(_){} }
 setTimeout(loadMembers, 500); setInterval(loadMembers, 2*60e3); window.addEventListener('focus', loadMembers);   // 새 멤버는 2분마다 · 이 창으로 돌아올 때 다시 받아 자동으로 추가
 // 예약 여부 칸은 없앰 (2026-11-18 · 안 씀). 예전 통화에 적힌 값은 기록에만 남음
 // ===================== 카카오톡 보고용 글자 복사 =====================
