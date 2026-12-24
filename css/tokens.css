@@ -23,32 +23,27 @@
   --amber-soft:#f8ecd9;   /* 옅은 주황 */
   --fill:#fff6c9;   /* 새로 넣은 칸 바탕(노랑) */
   --dot:#ffd27a;   /* 저장 안 한 수정 점 */
-  --gok:#dbe7f7;   /* 곡신문 이름표 바탕 */
-  --gok-ink:#2d4f86;   /* 곡신문 이름표 글자 */
+  --gok:#fff3cf;   /* 곡신문 이름표 바탕 (2026-12-24 파랑 → 노랑) */
+  --gok-ink:#7a5a00;   /* 곡신문 이름표 글자 */
   --chi:#dcefd8;   /* 치허문 이름표 바탕 */
   --chi-ink:#2f6b2a;   /* 치허문 이름표 글자 */
-  --steel:#455a6d;   /* 청회색 */
-  --steel-soft:#e8edf2;   /* 옅은 청회색 */
+  --steel-soft:#e8edf2;   /* 옅은 청회색 — 첫 화면 캘린더 교육 줄 · 예약 현황 공유 이미지에만 남김 (2026-12-24) */
   /* gray */
   --gray-13:#222222; --gray-17:#2b2b26; --gray-25:#3d3b35; --gray-30:#4a4740; --gray-36:#555555; --gray-45:#6b6b63; --gray-50:#777777;
-  --gray-57:#888888; --gray-63:#999999; --gray-63a:#9a9a92; --gray-80:#c9c6be; --gray-86:#d9d6cf; --gray-87:#d9d9d9; --gray-88:#d6dee5;
-  --gray-90:#e4e2dc; --gray-92:#ece9e2; --gray-94:#e6efe8; --gray-94a:#eeeeee; --gray-96:#edf3fa; --gray-96a:#fdf1ef; --gray-96b:#f6f1fa;
-  --gray-97:#f3f6f9; --gray-97a:#f4f8f1;
+  --gray-57:#888888; --gray-63:#999999; --gray-63a:#9a9a92; --gray-80:#c9c6be; --gray-86:#d9d6cf; --gray-87:#d9d9d9;
+  --gray-90:#e4e2dc; --gray-92:#ece9e2; --gray-94:#e6efe8; --gray-94a:#eeeeee; --gray-96a:#fdf1ef; --gray-97a:#f4f8f1;
   /* green */
   --green-18:#22301f; --green-24:#2f3b31; --green-25:#2f3f28; --green-27:#34452c; --green-29:#2f4a36; --green-29a:#2f4a40; --green-34:#1f5a2c;
   --green-34a:#2f5a22; --green-35:#1f5c46; --green-36:#2f5d46; --green-36a:#2f5d4a; --green-40:#2f6b2f; --green-41:#3f6b39; --green-42:#4f6b3f;
   --green-51:#1f8a4c; --green-66:#9aa48f; --green-68:#8fb07f; --green-71:#9db394; --green-80:#bccab4; --green-84:#c9d5c0; --green-84a:#cfd3c8;
   --green-86:#cfdcc8; --green-87:#d3dccd; --green-88:#cfe3c6; --green-89:#cde4d8; --green-89a:#d7e5cf; --green-93:#e3f0dc; --green-93a:#e6efe0;
   --green-96:#eef5e9;
-  /* teal */
-  --teal-40:#226a5f; --teal-93:#dcefe9;
-  /* blue */
-  --blue-14:#222233; --blue-19:#22303a; --blue-22:#2b3640; --blue-31:#234a75; --blue-31a:#2f4a6b; --blue-33:#1f4f86; --blue-37:#2f5a8a;
-  --blue-38:#3d5a80; --blue-38a:#2f5d8a; --blue-39:#1d4ed8; --blue-39a:#2f5aa8; --blue-43:#5b6670; --blue-49:#6b7680; --blue-50:#2a78d6;
-  --blue-82:#b9cde3; --blue-85:#c9d6ea; --blue-88:#cfe0f3; --blue-89:#cfe0ff; --blue-94:#e6eef8;
-  /* purple */
-  --purple-31:#5b3a7a; --purple-33:#5a3f86; --purple-34:#5b3f99; --purple-35:#7d3c62; --purple-35a:#5b3fa0; --purple-42:#8b4a9c; --purple-92:#ece6f5;
-  --purple-92a:#f3e6ee;
+  /* blue · purple — 남겨 둔 곳에만: 토요일 글자 · 첫 화면 캘린더 교육 · 행사 · 근무 출장 · 재고 목록 머리 · 예약 현황 공유 이미지 (2026-12-24 운영팀 · 새 곳에 쓰지 않는다) */
+  --blue-37:#2f5a8a; --blue-38:#3d5a80; --blue-85:#c9d6ea; --blue-89:#cfe0ff;
+  --purple-42:#8b4a9c; --purple-92:#ece6f5;
+  /* 예약 현황 공유 이미지(css/status.css · js/status.js PAL)에만 — 2026-12-24 운영팀 「예약 현황은 기존과 동일하게」 */
+  --blue-14:#222233; --blue-19:#22303a; --blue-22:#2b3640; --blue-33:#1f4f86; --blue-43:#5b6670; --blue-49:#6b7680; --blue-94:#e6eef8;
+  --gray-88:#d6dee5; --gray-96:#edf3fa; --gray-96b:#f6f1fa; --gray-97:#f3f6f9; --purple-31:#5b3a7a;
   /* red */
   --red-40:#b3261e; --red-44:#b3412e; --red-47:#d32f2f; --red-48:#d23b2a; --red-66:#d98b80; --red-72:#e3a08f; --red-72a:#e0a399; --red-73:#e3a596;
   --red-77:#e3b3aa; --red-83:#f0c4bc; --red-84:#f0c9bf; --red-92:#fde2dc; --red-93:#f9e9e5;

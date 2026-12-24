@@ -196,7 +196,7 @@ main > #p0{grid-column:1 / -1}
 .ag-t input{width:100%;box-sizing:border-box;height:32px;border:1px solid var(--yellow-79);border-radius:var(--r-5);padding:0 8px;font:inherit}
 .ag-t td:nth-child(2){width:100px}.ag-t td:nth-child(3){width:80px}.ag-t td:nth-child(4){width:170px}.ag-t td:nth-child(6){width:40px}
 .ag-veh{white-space:nowrap}.ag-veh label{display:inline-flex;align-items:center;gap:3px;margin-right:6px;font-size:var(--fs-12);color:var(--muted)}.ag-veh input{width:38px!important;padding:0 4px!important;text-align:center}
-.tag.ag{background:var(--blue-94);color:var(--blue-38a)}
+.tag.ag{background:var(--green-88);color:var(--green-34)}
 #agBtn{margin-right:8px}
 
 /* 0명이 될 예약 묻기 창 (2026-12-17 · js/visitxl.js VisitXL.ask · 다음날 준비 · 예약 현황 공유) */
