@@ -41,7 +41,7 @@
     const R=L.filter(e=>!q || [e.name, e.acct, e.why, when(e.at)].some(v=>String(v||'').toLowerCase().replace(/\s/g,'').includes(q)) || (qd.length>=3 && String(e.phone||'').replace(/\D/g,'').includes(qd)));
     $('#alSum').textContent = L.length ? (R.length===L.length ? `${L.length}건` : `${R.length} / ${L.length}건`) : '';
     b.innerHTML = R.map(e=>{ const k=key(e), on=open.has(k);
-      return `<tr class="al-r${on ? ' on' : ''}" data-k="${esc(k)}" tabindex="0" role="button" aria-expanded="${on}" title="${on ? '접기' : '고친 것 보기'}"><td class="c-at" data-l="접속 일시"><span class="al-tw" aria-hidden="true">${on ? '▾' : '▸'}</span>${esc(when(e.at))}</td><td data-l="관리자 계정">${esc(e.acct||'')}</td><td data-l="이름"><b>${esc(e.name||'')}</b></td><td class="c-ph" data-l="연락처">${esc(e.phone||'')}</td><td class="c-why" data-l="이유">${esc(e.why||'')}</td></tr>`
+      return `<tr class="al-r${on ? ' on' : ''}" data-k="${esc(k)}" tabindex="0" role="button" aria-expanded="${on}"><td class="c-at" data-l="접속 일시"><span class="al-tw" aria-hidden="true">${on ? '▾' : '▸'}</span>${esc(when(e.at))}</td><td data-l="관리자 계정">${esc(e.acct||'')}</td><td data-l="이름"><b>${esc(e.name||'')}</b></td><td class="c-ph" data-l="연락처">${esc(e.phone||'')}</td><td class="c-why" data-l="이유">${esc(e.why||'')}</td></tr>`
         + (on ? `<tr class="al-d"><td colspan="5">${detail(e)}</td></tr>` : ''); }).join('')
       || `<tr><td colspan="5" class="empty">${L.length ? '맞는 기록이 없습니다.' : '관리자 접속 기록이 없습니다.'}</td></tr>`; }
   const toggle = tr => { const k=tr.dataset.k; if(!k) return; if(open.has(k)) open.delete(k); else open.add(k); paint(); const n=[...document.querySelectorAll('#alBody tr.al-r')].find(x=>x.dataset.k===k); if(n) n.focus({preventScroll:true}); };
