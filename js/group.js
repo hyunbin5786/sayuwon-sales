@@ -7003,6 +7003,18 @@ function gaEditDone(r, id, since){
   //  고를 수 있는 시각 바꿈 → 처음 값과 같으면 cfg.tm 에서 뺌 · 시작이 끝보다 늦으면 칸을 빨갛게(저장 때 막음)
   const tmRead = box => { const v=x=>SY.timeRead(box.querySelector(`[data-tme="${x}"]`)); return {a:v('a'), b:v('b')}; };
   const tmBad = () => Object.entries(cfg.tm||{}).find(([,t])=>t && t.a && t.b && t.a>t.b);
+  //  시작 · 끝은 함께 켜고 끔 (2026-12-24 운영팀 「하나가 없음이 되면 자동으로 다른 것도 없음 · 하나가 활성화되면 다른 것도 활성화」) — 한 품목 줄의 시작 「시」 · 끝 「시」 가 한 묶음
+  //   하나를 「없음」 → 다른 쪽도 「없음」(분은 꺼짐) · 없음이던 하나를 고르면 → 다른 쪽도 그 품목의 처음 값(TM_DEF · 없으면 시작 09:00 · 끝 18:00 · 시작보다 이르지 않게)
+  const tmSet = (box, v) => { const H=box.querySelector('[data-cph]'), M=box.querySelector('[data-cpm]'); if(!v){ H.value=''; M.disabled=true; return; }
+    const h=String(+v.slice(0,2)), m=String(+v.slice(3)); if(![...H.options].some(o=>o.value===h)) H.add(new Option(v.slice(0,2)+'시', h)); H.value=h;
+    if(![...M.options].some(o=>o.value===m)) M.add(new Option(v.slice(3)+'분', m)); M.value=m; M.disabled=false; };
+  document.addEventListener('change', e=>{ const t=e.target; if(!(t.matches && t.matches('#gaMgrWin .gam-tmr [data-cph]'))) return;
+    const tb=t.closest('.gam-tmr'), me=t.closest('[data-tme]'), side=me.dataset.tme, ot=tb.querySelector(`[data-tme="${side==='a'?'b':'a'}"]`), ov=SY.timeRead(ot);
+    if(t.value===''){ if(ov) tmSet(ot, ''); return; }
+    if(ov) return;
+    const d=SY_APPLY.TM_DEF(tb.dataset.tm), mine=SY.timeRead(me); let v = side==='a' ? (d.b || '18:00') : (d.a || '09:00');
+    if(side==='a' && v<mine) v=mine; if(side==='b' && v>mine) v=mine;
+    tmSet(ot, v); }, true);
   document.addEventListener('change', e=>{ const tb=e.target.closest && e.target.closest('#gaMgrWin .gam-tmr'); if(!tb) return;
     setTimeout(()=>{ const k=tb.dataset.tm, t=tmRead(tb), d=SY_APPLY.TM_DEF(k); cfg.tm ||= {}; if(t.a===d.a && t.b===d.b) delete cfg.tm[k]; else cfg.tm[k]=t;
       tb.classList.toggle('bad', !!(t.a && t.b && t.a>t.b)); dirty(); }); });
