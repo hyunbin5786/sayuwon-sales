@@ -3,10 +3,12 @@
 *{box-sizing:border-box}
 html,body{margin:0}
 .ap-body{background:var(--bg);color:var(--ink);font:var(--fs-14)/1.6 var(--sans)}
-.ap-hd{background:var(--pine);color:var(--bg);padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top,0px));display:flex;align-items:center;gap:10px}
+.ap-hd{position:sticky;top:0;z-index:5;background:var(--pine);color:var(--bg);padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top,0px));display:flex;align-items:center;gap:10px}
 .ap-brand{font:600 var(--fs-19) var(--serif);letter-spacing:.04em}
 .ap-crumb{font:600 var(--fs-15) var(--sans)}
 .ap-crumb::before{content:"›";margin:0 10px 0 2px;opacity:.55;font-weight:400}
+html:has(> body.ap-body){scroll-padding-top:64px}   /* 머리 띠가 붙어 있으니 칸으로 옮겨 갈 때 띠 아래로 (2026-12-24 스티키 머리) */
+@media print{ .ap-hd{position:static} }
 .ap-main{max-width:760px;margin:0 auto;padding:18px 16px 56px}
 .ap-title{font:600 var(--fs-22) var(--serif);margin:4px 0 14px}
 #apForm{display:flex;flex-direction:column;gap:14px;min-width:0}
