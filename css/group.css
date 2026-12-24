@@ -1855,7 +1855,12 @@ html.book-guest .mbdb-t tr[data-bkrow]:hover td,html.book-guest .mbdb-t tr[data-
 .gdf-tbl .gdf-qi{display:block;resize:vertical;min-height:var(--btn-sm-h);padding:4px 8px;line-height:1.45}
 #gdVisitWin .sy-setwin{--set-w:1000px;--set-h:auto}
 #gdDocWin .sy-setwin{--set-w:1200px;--set-h:94vh}   /* 안내서 · 서약서 편집기 창 (종이 A4 + 왼쪽 도구 자리) */
-#gdDocWin .sy-setnav{display:none}
+#gdDocWin:not(.gd-two) .sy-setnav{display:none}   /* 안내서만 왼쪽 항목(안내서 · 방문 정보 표 · 2026-12-24) */
+#gdDocWin .sy-setsec[hidden]{display:none}
+#gdDocWin.gd-two .sy-setwin{--set-w:1400px}   /* 왼쪽 항목만큼 넓게 (편집기 종이 A4 + 목차가 그대로 들어가게) */
+#gdDocWin .sy-setsec[data-sec="info"]{display:block;overflow:auto;padding:20px 24px}
+.gi-tbl{margin-bottom:8px}
+.gi-tbl td:last-child{width:46%}
 #gdDocWin .sy-setbody{padding:0;overflow:hidden;display:flex}
 #gdDocWin .sy-setsec{flex:1;display:flex;min-height:0}
 .gdc-frame{display:block;flex:1;width:100%;min-height:0;border:0;background:var(--bg)}
