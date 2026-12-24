@@ -37,8 +37,8 @@
   // 몽몽마방 메뉴: 단체예약 도우미의 몽몽마방 식사에서 고르는 메뉴 (1인 고정가). 품목 관리에서는 '식사'로 보이고, 새 메뉴는 예약상품명을 '몽몽마방 ○○'으로 추가하면 단체 화면 메뉴에 나옴
   var MABANG = {}, MABANG_NAME = {};   // DB base.mabang · base.mbName (몽몽마방 메뉴 · 단체 화면 메뉴 이름)
   // 2026-11-14: 순서 관람 → 관람+식사 → 식사 → 단체(시간) → 단체(개별) → 굿즈. 몽몽마방 메뉴는 화면에서 따로 구분하지 않고 식사로 (안에서는 mabang 으로 남겨 단체 화면 몽몽마방 메뉴 고르기에 씀)
-  var KIND_LABEL = { view:"관람", package:"관람+식사", food:"식사", gtime:"단체(시간)", geach:"단체(개별)", goods:"굿즈", mabang:"식사(몽몽마방)", coupon:"음료쿠폰", program:"프로그램(입장 포함)", vprog:"관람+프로그램" };   // 2026-12-18: 구분 「관람+프로그램」(vprog) — 관람+식사와 같은 방식(관람 부분 = 사유원 · 프로그램 부분 = 신라철강 · 인원으로 셈) · isPkg 로 함께 다룸 · 이름으로 저절로 정하지 않음   // 2026-12-17: 구분 「프로그램(입장 포함)」 — 다음날 준비 · 예약 현황 공유가 인원으로 셈(관람처럼 · js/common/13-cat-kind.js) · 그 밖에는 단체(개별)처럼 · 이름으로 저절로 정하지 않음   // 2026-12-04: 구분 「음료쿠폰」 — 단체 예약의 굿즈 묶음 맨 위 · 예약 현황 「음료쿠폰」 · 음료쿠폰 관련 과업 (단체 화면이 굿즈처럼 씀)
-  var KIND_ORDER = { view:0, package:1, vprog:1.5, food:2, mabang:2.5, gtime:3, geach:4, program:4.2, coupon:4.5, goods:5 };
+  var KIND_LABEL = { view:"관람", package:"관람+식사", food:"식사", gtime:"단체(시간)", geach:"단체(개별)", goods:"굿즈", mabang:"식사(몽몽마방)", coupon:"음료쿠폰", vprog:"관람+프로그램" };   // 2026-12-18: 구분 「관람+프로그램」(vprog) — 관람+식사와 같은 방식(관람 부분 = 사유원 · 프로그램 부분 = 신라철강 · 인원으로 셈) · isPkg 로 함께 다룸 · 이름으로 저절로 정하지 않음   // 2026-12-17: 구분 「프로그램(입장 포함)」 — 다음날 준비 · 예약 현황 공유가 인원으로 셈(관람처럼 · js/common/13-cat-kind.js) · 그 밖에는 단체(개별)처럼 · 이름으로 저절로 정하지 않음   // 2026-12-04: 구분 「음료쿠폰」 — 단체 예약의 굿즈 묶음 맨 위 · 예약 현황 「음료쿠폰」 · 음료쿠폰 관련 과업 (단체 화면이 굿즈처럼 씀)
+  var KIND_ORDER = { view:0, package:1, vprog:1.5, food:2, mabang:2.5, gtime:3, geach:4, coupon:4.5, goods:5 };
   var kindView = function(k){ return k; };   // 2026-12-04: 몽몽마방 메뉴는 구분 「식사(몽몽마방)」 로 따로 보임 (단체 화면 몽몽마방 메뉴 = 이 구분의 품목)
   function byKind(a, b){
     return (KIND_ORDER[a.kind] - KIND_ORDER[b.kind]) || String(a.src).localeCompare(String(b.src), "ko");
@@ -182,6 +182,7 @@
     });
     (catEdits.added || []).forEach(function(a){ list.push(Object.assign({ id:"u:" + a.uid }, a)); });
     list.forEach(function(it){
+      if(it.kind === "program") it.kind = "geach";   // 구분 「프로그램(입장 포함)」 없앰 (2026-12-25 운영팀 「삭제 · 판단은 품목관리 기준으로」) — 예전에 고른 품목은 단체(개별) (다른 화면이 이미 그렇게 다룸)
       if(!KIND_LABEL[it.kind]) it.kind = classify(it.src || "").kind;   // 예전 '일반' 구분
       if(it.kind === "food" && /^몽몽마방\s/.test(String(it.src || ""))) it.kind = "mabang";   // 예약 상품명이 「몽몽마방 」으로 시작하는 식사 = 식사(몽몽마방) (단체 화면 mbKind 와 같음)
       if(it.kind === "view") it.form = "sayuwon";
@@ -428,7 +429,7 @@
   function maxQtyOf(pid, gtimeCap){
     var k = product(pid).kind;
     if(k === "gtime") return gtimeCap || GTIME_MAX;
-    if(k === "geach" || k === "program") return Number(state.pax) > 0 ? Number(state.pax) : Infinity;
+    if(k === "geach") return Number(state.pax) > 0 ? Number(state.pax) : Infinity;
     return Infinity;
   }
   // 수량 계산(바꾸지 않고 결과만): 같은 품목 줄은 하나로 묶어(최소 = 줄 수, 최대 = 상한) 계산하고 남는 수량은 첫 줄에.

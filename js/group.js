@@ -3952,7 +3952,7 @@ $('#catModal').addEventListener('click', e=>{ if(e.target.id==='catModal') askCa
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#catModal').hidden){ e.preventDefault(); askCatClose(); } });
 // 견적서 사이트와 같은 방식으로 품목 목록을 만든다 (숨긴 품목 제외, 바꾼 가격 반영, 추가 품목 포함)
 // 품목 관리에서 '몽몽마방 메뉴' 구분을 없애고 식사로 (2026-11-14): 식사 중 품목명이 '몽몽마방 '으로 시작하는 것(예: 몽몽마방 런치)도 몽몽마방 메뉴로
-const mbKind = (k, src) => k==='food' && /^몽몽마방\s/.test(String(src||'')) ? 'mabang' : k;
+const mbKind = (k, src) => k==='program' ? 'geach' : k==='food' && /^몽몽마방\s/.test(String(src||'')) ? 'mabang' : k;   // program = 없앤 구분 「프로그램(입장 포함)」 (2026-12-25) → 단체(개별)
 // 품목 목록은 화면을 그릴 때마다 수백 번 불림 (가격 · 과세 나누기 · 품목 이름 찾기) → 품목 자료가 바뀔 때만 다시 만들고 그 사이에는 만들어 둔 것을 돌려줌 (2026-11-23 · 입력이 늦던 원인)
 //  돌려준 목록 · 항목은 고치지 말 것 (고르기 · 정렬은 filter / [...] 로 복사해서)
 let catMemo=null;
@@ -4003,7 +4003,7 @@ function itemLabel(src){
 }
 // 전체 가격표: 묶음별로, 평일·주말 짝은 한 줄로
 function priceSections(){
-  const SEC = { view:'관람', package:'관람 + 식사', vprog:'관람 + 프로그램', food:'식사', gtime:'단체 프로그램 (회당)', geach:'단체 프로그램 (1인)', program:'프로그램 (입장 포함)' };   // 품목 관리와 같은 순서, 몽몽마방 메뉴도 식사로
+  const SEC = { view:'관람', package:'관람 + 식사', vprog:'관람 + 프로그램', food:'식사', gtime:'단체 프로그램 (회당)', geach:'단체 프로그램 (1인)' };   // 품목 관리와 같은 순서, 몽몽마방 메뉴도 식사로
   const groups = {};
   catalogItems().forEach(it=>{
     if(!SEC[it.kind] || PRICE_EXCLUDE.test(it.src) || it.price==null) return;
@@ -4982,10 +4982,15 @@ function parseConsult(text){
   if(tour.length) o.tour=tour.join(', ');
   return { fields:o, extra };
 }
-function openConsult(){ $('#consultModal').hidden=false; $('#consultMsg').textContent=''; $('#consultBox').focus(); }
+function openConsult(here){   // here = 머리줄 「전산내역 입력」(2026-12-24 「＋ 전산예약」 에서 이름 바꿈): 지금 화면에 띄운 예약에 채움 — 「새 통화로 시작」 을 끄고 숨김 (2026-12-24 운영팀 「새로운 예약으로 하지 말고 현재 화면에서 띄워놓은 예약에」)
+  { const ck=$('#consultNew'), lb=ck && ck.closest('label'); if(ck){ ck.checked = here!==true; if(lb) lb.style.display = here===true ? 'none' : 'flex'; } }   // (그 칸은 style 로 flex 라 hidden 이 안 먹음)
+  $('#consultModal').hidden=false; $('#consultMsg').textContent=''; $('#consultBox').focus(); }
 function closeConsult(){ $('#consultModal').hidden=true; }
-$('#consultOpenBtn').onclick=openConsult;
-{ const hb=document.getElementById('consultHeadBtn'); if(hb) hb.onclick=openConsult; }   // 머리줄 「＋ 전산예약」 = 같은 창 (2026-12-23 운영팀 「전산예약 추가할 수 있는 칸도 헤더에」)
+$('#consultOpenBtn').onclick=()=>openConsult();
+{ const hb=document.getElementById('consultHeadBtn'); if(hb) hb.onclick=()=>{   // 머리줄 「전산내역 입력」 (2026-12-23 운영팀 「전산예약 추가할 수 있는 칸도 헤더에」 · 2026-12-24 지금 띄운 예약에 채움)
+  if(document.documentElement.classList.contains('g-start')){ openConsult(); return; }   // 예약을 띄우지 않은 첫 화면: 첫 화면 「전산내역 입력」 과 같게 (새 통화로)
+  if(lockOwner || editLockBy){ lockPopup(); return; }   // 남이 담당인 예약 · 다른 곳에서 고치는 중: 막힌 칸과 같은 안내
+  openConsult(true); }; }
 $('#consultCloseBtn').onclick=closeConsult;
 $('#consultModal').addEventListener('mousedown', e=>{ if(e.target.id==='consultModal') closeConsult(); });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#consultModal').hidden){ e.preventDefault(); closeConsult(); } });
@@ -5005,7 +5010,7 @@ $('#consultApplyBtn').onclick=async()=>{   // 전산내역 입력 (2026-12-15 �
   if(fields.tour){ rec.tour=tourJoin(tourWithDefaults(rec, fields.tour)); syncTourTask(); }   // 답사 신청: 성명 · 연락처가 없으면 담당자 이름 · 연락처 → 과업 「사전답사 전산 예약」 메모도
   staffDefaults();   // 단체상담 상품으로 채운 프로그램 담당 = 영업 담당
   Object.keys(fields).forEach(k=>{ const g=OPT[GROUP_OF[k]]; if(g) optOpen.add(g.id); });   // 식사 · 프로그램이 채워졌으면 그 묶음을 펼침
-  if(extra.length){ const box=$('#memoBox'); box.value = (box.value ? box.value.replace(/\s*$/,'\n') : '') + extra.join('\n'); }
+  if(extra.length){ const id=noteNewId(); notes=noteSort([...notes, {id, t:new Date().toISOString(), by:savedOwner()||rec.owner||'', text:extra.join('\n')}]); noteOwn.add(id); renderNotes(true); }   // 칸에 없는 것은 적는 칸에 두지 않고 예약 메모 기록 한 건으로 (2026-12-24 운영팀 「입력창에만 있지 말고 그냥 메모로 등록」 · 예약을 저장할 때 함께 저장)
   nContacts=Math.max(nContacts, nContactsOf(rec)); renderContacts(); startTimer(); renderForm();
   // (창은 위에서 닫음)
   if(n || nl) toast(`${n+nl}개 항목을 채웠습니다${extra.length?` · ${extra.length}줄은 예약 메모에`:''}`);

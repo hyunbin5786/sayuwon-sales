@@ -33,11 +33,11 @@ p.gd-lead{font-weight:700;text-align:center;margin:0 0 26px}
 .gd-fig{margin:10px 0 12px;text-align:center;break-inside:avoid}
 .gd-fig img{max-width:100%;height:auto;border-radius:var(--r-6);border:1px solid var(--line)}
 .gd-fig img,.gd-link img{cursor:zoom-in}   /* 누르면 크게 (js/gdoc.js 「그림 크게 보기」 · 모양은 css/menu.css .man-zoom) */
-.gd-link{display:flex;align-items:center;justify-content:space-between;gap:16px;border:1px solid var(--line);border-radius:var(--r-8);padding:12px 16px;margin:10px 0 12px;break-inside:avoid}
+/* 링크 · QR 상자 — 모두 같은 모양 하나 (사전답사 상자와 같게 · 옅은 바탕 · 오른쪽 흰 칸 위 QR · 2026-12-24 「서식을 다 동일하게」) */
+.gd-link{display:flex;align-items:center;justify-content:space-between;gap:16px;border:1px solid transparent;border-radius:var(--r-8);background:var(--card-2);padding:12px 16px;margin:10px 0 12px;break-inside:avoid}
 .gd-link div{display:flex;flex-direction:column;gap:2px;min-width:0}
 .gd-link a{color:var(--pine);overflow-wrap:anywhere}
-.gd-link img,.gd-link .gd-qr{width:96px;height:96px;flex:none}
-.gd-visit{background:var(--card-2);border-color:transparent}   /* 사전답사 신청 링크 + QR (워드처럼 옅은 바탕 상자 · 2026-12-19) */
+.gd-link img,.gd-link .gd-qr{width:96px;height:96px;flex:none;box-sizing:border-box;padding:6px;border-radius:var(--r-6);background:var(--white);object-fit:contain}
 .gd-tw{overflow-x:auto;margin:8px 0 12px}
 .gd-tbl,.gd-info{width:100%;border-collapse:collapse;font-size:var(--fs-13-5)}
 .gd-tbl th,.gd-tbl td{border:1px solid var(--line);padding:7px 10px;text-align:center}
@@ -143,6 +143,6 @@ html.gd-pr .gd-pb{break-after:page}   /* 쪽 나눔 (편집기 「넣기 › 쪽
   .gd-hd,.gd-act,.gd-signin,.gd-stat,.gd-modal{display:none !important}
   .gd-main{max-width:none;padding:0}
   .gd-doc{border:0;box-shadow:none;padding:0;border-radius:0}
-  .gd-box,.gd-tbl thead th,.gd-info th,.gd-visit,.gd-qr,.gd-sigslot img{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .gd-box,.gd-tbl thead th,.gd-info th,.gd-link,.gd-qr,.gd-link img,.gd-sigslot img{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .gd-link a{color:var(--ink)}
 }
