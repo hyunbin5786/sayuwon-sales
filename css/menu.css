@@ -550,6 +550,14 @@ header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 �
    창 바깥 가림을 화면의 .modal 로 쓰는 창은 그 안에 .sy-setwin 만 두면 된다. 색 · 크기는 여기 한 곳에서만 — 화면 CSS 에는 항목 안의 칸 자리 · 너비만 적는다. */
 .sy-set{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:24px 16px;box-sizing:border-box;background:var(--overlay)}
 .sy-set[hidden],.sy-setwin[hidden]{display:none}
+/* ===== 공통 알림 · 확인 창 (2026-12-24 리팩토링): 알림 칸(#toast) · 확인 창(#askModal)이 없는 화면에서 SY.toast · SY.ask 가 만드는 것 — 칸이 있는 화면은 그 화면 CSS 그대로 ===== */
+.sy-askwin{width:min(440px,100%);box-sizing:border-box;padding:18px 20px;background:var(--card);color:var(--ink);border-radius:var(--r-10);box-shadow:var(--shadow-5);font:var(--fs-13)/1.7 var(--sans);text-align:left}
+.sy-askwin h2{margin:0 0 10px;font:600 var(--fs-16) var(--serif)}
+.sy-ask-msg p{margin:0}
+.sy-ask-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.sy-set.sy-ask{align-items:center;padding:16px}   /* 작은 창 — 휴대폰에서도 화면 가득이 아니라 가운데 (설정 창 .sy-set 의 휴대폰 규칙을 이김) */
+.sy-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:90vw;box-sizing:border-box;background:var(--gray-17);color:var(--white);padding:8px 16px;border-radius:var(--r-8);font-size:var(--fs-13);z-index:2100;opacity:0;transition:opacity .2s;pointer-events:none}
+.sy-toast.on{opacity:1}
 .sy-setwin{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"ttl top" "main main";box-sizing:border-box;width:min(var(--set-w,920px),100%);max-width:none;height:min(var(--set-h,680px),calc(100vh - 48px));margin:0 auto;padding:0;background:var(--card);color:var(--ink);border:0;border-radius:var(--r-10);box-shadow:var(--shadow-5);overflow:hidden;outline:none;font:var(--fs-13)/1.5 var(--sans);text-align:left}
 :is(.modal,.pmodal) > .sy-setwin{align-self:center;margin:auto}
 .sy-setwin > .sy-setttl{grid-area:ttl;display:flex;align-items:center;gap:8px;min-width:0;min-height:30px;margin:0;padding:12px 12px 12px 20px !important;font:700 var(--fs-17)/1.3 var(--serif);color:var(--ink);border:0}

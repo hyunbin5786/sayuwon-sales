@@ -81,7 +81,8 @@
   // ===== 화면마다 따로 있던 작은 도구 (2026-12-03 리팩토링 · 운영팀 「모든 것을 최대한 모듈로 불러와서」) =====
   // 아래 알림 · 저장 상태 · 확인 창은 그 화면 HTML 의 칸(#toast · #st · #askModal)을 그대로 씀 — 모양(CSS)은 화면 것 그대로
   //  toast(글, ms, 칸): 화면 아래 잠깐 뜨는 알림. 칸이 처음에 hidden 이면 hidden 으로, 아니면 class="on" 으로 보였다 숨김
-  toast: (m, ms, el) => { el = el || document.getElementById('toast'); if(!el) return;
+  //   칸이 없는 화면(첫 화면 · 견적서 …)에서는 공통 알림 칸 .sy-toast 를 하나 만들어 씀 (2026-12-24 리팩토링 · 모양 css/menu.css 「공통 알림 · 확인 창」) — 칸이 있는 화면은 예전 그대로
+  toast: (m, ms, el) => { el = el || document.getElementById('toast'); if(!el && document.body){ el=document.createElement('div'); el.className='sy-toast'; el.id='toast'; document.body.appendChild(el); } if(!el) return;
     if(!el._syMode) el._syMode = el.hasAttribute('hidden') ? 'hidden' : 'on';
     const show = v => { if(el._syMode==='hidden') el.hidden=!v; else el.classList.toggle('on', v); };
     el.textContent = m; show(true); clearTimeout(el._syT); el._syT = setTimeout(()=>show(false), ms||2600); },
@@ -97,5 +98,10 @@
       g('askNo').addEventListener('click', () => { if(!mine()) return; g('askModal').hidden=true; fn=null; shown=null; });
       g('askYes').addEventListener('click', () => { if(!mine()) return; g('askModal').hidden=true; const f=fn; fn=null; shown=null; if(f) f(); }); };
     //  넷째 값 {title, one} — 알림 창으로 (제목 바꿈 · one 이면 「취소」 없이 「확인」 하나 · 2026-12-24 안내서 방문 정보 표)
-    let T0=null; return (html, f, yes, o) => { if(!g('askModal')) return; wire(); const t=g('askTitle'); if(t){ if(T0===null) T0=t.textContent; t.textContent=(o && o.title) || T0; }
+    //  확인 창이 없는 화면에서는 공통 확인 창(.sy-set.sy-ask · 모양 css/menu.css)을 하나 만들어 씀 · Esc · 뒤를 누름 = 「취소」 (2026-12-24 리팩토링 · 칸이 있는 화면은 예전 그대로)
+    const make = () => { if(g('askModal') || !document.body) return; const w=document.createElement('div'); w.className='sy-set sy-ask'; w.id='askModal'; w.hidden=true;
+      w.innerHTML='<section class="sy-askwin" role="dialog" aria-modal="true" aria-labelledby="askTitle"><h2 id="askTitle">확인</h2><div id="askMsg" class="sy-ask-msg"></div><div class="sy-ask-btns"><button type="button" class="btn" id="askNo">취소</button><button type="button" class="btn primary" id="askYes">삭제</button></div></section>';
+      document.body.appendChild(w); w.addEventListener('mousedown', e=>{ if(e.target===w) g('askNo').click(); });
+      document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !w.hidden && mine()){ e.preventDefault(); e.stopImmediatePropagation(); g('askNo').click(); } }, true); };
+    let T0=null; return (html, f, yes, o) => { make(); if(!g('askModal')) return; wire(); const t=g('askTitle'); if(t){ if(T0===null) T0=t.textContent; t.textContent=(o && o.title) || T0; }
       g('askNo').hidden = !!(o && o.one); g('askMsg').innerHTML=html; shown=g('askMsg').innerHTML; g('askYes').textContent=yes||'삭제'; fn=f; g('askModal').hidden=false; }; })(),
