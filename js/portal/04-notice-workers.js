@@ -78,14 +78,14 @@ function ntOpenView(r){
 const ntHref = r => { const L=r && r.link, h=L && String(L.href||''); return h && /^[a-z]+\.html(\?[\w=&%.-]*)?$/.test(h) && !devOff(h) ? h : ''; };
 const ntGo = r => { const h=ntHref(r); return h ? SY.openIcon('', {href:h, label:String(r.link.label||'열기')}) : ''; };
 document.addEventListener('keydown', e=>{ if(e.key!=='Escape') return; const M=$('#ntModal'), A=$('#ntArc'); if(M && !M.hidden) ntClose(); else if(A && !A.hidden) ntArcClose(); });   // 위에 뜬 창부터
-document.addEventListener('click', e=>{
+document.addEventListener('click', async e=>{
   if(e.target.closest('#ntAddBtn')){ ntOpenForm(null); return; }
   const pk=e.target.closest('[data-ntper]'); if(pk){ const has=pk.dataset.ntper==='1', M=$('#ntModal'); M.querySelectorAll('[data-ntper]').forEach(b=>b.classList.toggle('on', b===pk)); M.querySelector('.nt-perdates').hidden=!has; return; }
   const v=e.target.closest('[data-nt]'); if(v){ const r=ntRows(lastItems).find(x=>x.id===v.dataset.nt); if(r){ const h=!v.closest('#ntArc') && r.link && r.link.go && ntHref(r); if(h){ location.href=h; return; } ntOpenView(r); } return; }
   const M=$('#ntModal'); if(!M || M.hidden) return;
   if(e.target===M || e.target.closest('[data-ntclose]')){ ntClose(); return; }
   if(e.target.id==='ntEditBtn'){ const r=ntRows(lastItems).find(x=>x.id===ntEditId); if(r) ntOpenForm(r); return; }
-  if(e.target.id==='ntDelBtn'){ const id=ntEditId, r=ntRows(lastItems).find(x=>x.id===id); if(!id || !confirm(`「${r?r.title:'이 게시물'}」을(를) 삭제할까요?`)) return;
+  if(e.target.id==='ntDelBtn'){ const id=ntEditId, r=ntRows(lastItems).find(x=>x.id===id); if(!id || !(await SY.yes(`「${r?r.title:'이 게시물'}」을(를) 삭제할까요?`, '삭제'))) return;
     e.target.disabled=true; ntSave(rows=>rows.filter(x=>x.id!==id), '삭제').then(ntClose).catch(er=>{ e.target.disabled=false; $('#ntErr').textContent='삭제하지 못했습니다: '+(er.code||er.message); }); return; }
   if(e.target.id==='ntSaveBtn'){
     const err=$('#ntErr'), title=$('#ntTitle').value.trim(), body=$('#ntBody').value.replace(/\s+$/,''), me=(getUser()||{}).name||'', now=new Date().toISOString(), id=ntEditId;

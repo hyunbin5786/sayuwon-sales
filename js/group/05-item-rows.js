@@ -585,7 +585,7 @@ document.addEventListener('change', async e=>{ const el=e.target;
     catch(err){ toast('올리지 못했습니다: '+err.message); }
     bizBusy=false; paintTax(); renderSide(); return; }
   const bk=el.dataset?.bank; if(bk){ const f=el.files[0]; el.value=''; if(!f || !fileOk(f)) return; const lab=BANKS.find(b=>b[0]===bk)[1];
-    if(!confirm(`${lab}을 이 파일(${f.name})로 올릴까요?\n올리면 모든 직원이 이 단추로 내려받습니다.`)) return;
+    if(!(await SY.yes(`${lab}을 이 파일(${f.name})로 올릴까요?\n올리면 모든 직원이 이 단추로 내려받습니다.`, '올리기'))) return;
     try{ const j=await SY.call({action:'upload', name:f.name, mime:f.type, data:await fileData(f), org:'', date:'', kind:lab});
       const old=bankRow(), now=new Date().toISOString(), files={...bankFiles(), [bk]:{name:j.file.name, url:j.file.url, at:now, by:actName()||''}};
       const item={...(old||{}), id:BANK_ID, callType:BANK_TYPE, saved:(old&&old.saved)||now, takenBy:(old&&old.takenBy)||savedOwner()||'', owner:'', summary:`통장사본 ${Object.keys(files).length}개`, history:JSON.stringify({files, at:now, by:actName()||''})};
@@ -602,11 +602,11 @@ document.addEventListener('change', e=>{ const el=e.target, k=el.dataset?.card; 
   const c=cardOf(); c[k]=el.value;
   if(k==='idType'){ c.id=''; const i=document.getElementById('cd_id'); if(i){ i.value=''; i.maxLength=c.idType==='birth'?6:12; i.placeholder=c.idType==='birth'?'000000':'000-00-00000'; i.focus(); } }
   const w=document.getElementById('cdw_'+(k==='idType'?'id':k)); if(w) w.classList.toggle('missing', !cardOk[k==='idType'?'id':k](c)); });
-document.addEventListener('change', e=>{ const ck=e.target; if(!ck.matches?.('input[data-pl]')) return;
+document.addEventListener('change', async e=>{ const ck=e.target; if(!ck.matches?.('input[data-pl]')) return;
   const [k,l,tid]=PAYLINK.find(p=>p[0]===ck.dataset.pl);
   // 결제링크 전송 전에는 입금 확인 불가 · 결제링크 전송을 풀면(다시 보낼 때) 입금 확인도 함께 해제 (2026-11-18)
   if(!ck.checked){ const alsoPaid = k==='linkSent' && rec.paidAt;
-    if(rec[k] && !confirm(`${l} 기록(${dtLabel(rec[k])})을 지울까요?${alsoPaid?'\n입금 확인 기록도 함께 지워집니다.':''}`)){ ck.checked=true; return; } rec[k]='';
+    if(rec[k] && !(await SY.yes(`${l} 기록(${dtLabel(rec[k])})을 지울까요?${alsoPaid?'\n입금 확인 기록도 함께 지워집니다.':''}`, '지우기'))){ ck.checked=true; return; } rec[k]='';
     if(alsoPaid){ rec.paidAt=''; touched.add('paidAt'); const pc=tasks.find(x=>x.id==='paycheck'); if(pc){ pc.done=false; pc.doneAt=''; delete pc.manualDone; } } }
   else { if(k==='paidAt' && !rec.linkSent){ ck.checked=false; toast('결제링크 전송을 먼저 체크해 주세요. (결제링크를 보내기 전에는 입금 확인을 할 수 없습니다)'); return; } rec[k]=new Date().toISOString(); }
   touched.add(k); const t=tasks.find(x=>x.id===tid); if(t){ t.done=!!rec[k]; t.doneAt=rec[k]||''; }

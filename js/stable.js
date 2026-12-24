@@ -77,7 +77,7 @@ window.syTable = function(cfg){
       const td=document.querySelector(`${E.table} tr[data-sid="${id}"] td[data-k]${cfg.focusKey?`[data-k="${cfg.focusKey}"]`:''}`); if(td){ td.scrollIntoView({block:'center'}); td.focus(); } } };
   document.addEventListener('click', e=>{ const d=e.target.closest && e.target.closest(E.table+' [data-sdel]'); if(!d) return; const r=data.rows.find(x=>x.id===d.dataset.sdel); if(!r) return;
     const name=String(r[cfg.nameKey||cfg.cols[0].k]||'이 줄').split('\n')[0];
-    (cfg.ask||((m,f)=>{ if(confirm(m.replace(/<[^>]+>/g,''))) f(); }))(`「<b>${esc(name)}</b>」을(를) 삭제할까요? (팀이 함께 보는 표에서 빠집니다)`, ()=>change(dd=>{ dd.rows=dd.rows.filter(x=>x.id!==r.id); return dd; }, `삭제: ${name}`)); });
+    (cfg.ask||((m,f)=>SY.ask(m, f, '삭제')))(`「<b>${esc(name)}</b>」을(를) 삭제할까요? (팀이 함께 보는 표에서 빠집니다)`, ()=>change(dd=>{ dd.rows=dd.rows.filter(x=>x.id!==r.id); return dd; }, `삭제: ${name}`)); });
   if(E.q && $(E.q)) $(E.q).addEventListener('input', render);
   load();
   if(!guest) SY.live.onRev(()=>{ const a=document.activeElement; if(!inTbl(a) && !(a && a.matches && a.matches(E.table+' select[data-pick]')) && !busy) load(true); });

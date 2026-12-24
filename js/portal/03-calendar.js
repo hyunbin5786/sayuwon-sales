@@ -134,7 +134,7 @@ document.addEventListener('change', e=>{
 document.addEventListener('keydown', e=>{ const M=$('#calModal'); if(!M || M.hidden) return;
   if(e.key==='Escape' && !document.querySelector('.tp-pop:not([hidden]),.calmodal')) calCloseAdd();
   if(e.key==='Enter' && e.target.id==='calNTitle'){ e.preventDefault(); $('#calNSave').click(); } });
-document.addEventListener('click', e=>{
+document.addEventListener('click', async e=>{
   if(e.target.closest('#calAddBtn')){ calOpenAdd(null); return; }
   if(e.target.closest('#calTmBtn')){ const R=$('#calTmRow'); e.target.closest('#calTmBtn').hidden=true; R.hidden=false; R.querySelector('[data-ctm="h1"]').focus(); return; }   // 「시간 입력」 → 시간 줄 펼침
   const ed=e.target.closest('[data-cedit]'); if(ed){ const r=calRows(lastItems).find(x=>x.id===ed.dataset.cedit); if(r) calOpenAdd(r); return; }
@@ -144,7 +144,7 @@ document.addEventListener('click', e=>{
   const k=e.target.closest('[data-ckind]'); if(k){ const per=k.dataset.ckind==='per', f=$('#calNFrom'); M.querySelectorAll('[data-ckind]').forEach(b=>b.classList.toggle('on', b===k));
     M.querySelectorAll('.cal-to').forEach(x=>x.hidden=!per); $('#calDLabel').textContent=per?'기간':'날짜'; { const tv=!!$('#calTmBtn').dataset.tval, R=$('#calTmRow'); R.hidden=per || !tv && R.hidden; $('#calTmBtn').hidden=per || !R.hidden; }   // 기간 일정 = 시간 없음
     if(per && f.value){ const t=$('#calNTo'); if(!t.value || t.value<=f.value){ t.value=calPlus1(f.value); t.dispatchEvent(new Event('change')); } } calDirty(); return; }
-  if(e.target.id==='calNDel'){ const id=calEditId, r=calRows(lastItems).find(x=>x.id===id); if(!id || !confirm(`「${r?r.title:'이 일정'}」을(를) 삭제할까요?`)) return;
+  if(e.target.id==='calNDel'){ const id=calEditId, r=calRows(lastItems).find(x=>x.id===id); if(!id || !(await SY.yes(`「${r?r.title:'이 일정'}」을(를) 삭제할까요?`, '삭제'))) return;
     e.target.disabled=true; calSave(rows=>rows.filter(x=>x.id!==id), '삭제').then(()=>calCloseAdd()).catch(er=>{ e.target.disabled=false; $('#calErr').textContent='삭제하지 못했습니다: '+(er.code||er.message); }); return; }
   if(e.target.id==='calNSave'){
     const err=$('#calErr'), title=$('#calNTitle').value.trim(), per=calIsPer(), d=$('#calNFrom').value, d2=per ? $('#calNTo').value : '', tm=per ? '' : ($('#calTmBtn').dataset.tval||'').trim();

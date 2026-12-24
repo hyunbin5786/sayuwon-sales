@@ -1388,7 +1388,7 @@ document.addEventListener('change', async e=>{ const el=e.target;
     catch(err){ toast('올리지 못했습니다: '+err.message); }
     bizBusy=false; paintTax(); renderSide(); return; }
   const bk=el.dataset?.bank; if(bk){ const f=el.files[0]; el.value=''; if(!f || !fileOk(f)) return; const lab=BANKS.find(b=>b[0]===bk)[1];
-    if(!confirm(`${lab}을 이 파일(${f.name})로 올릴까요?\n올리면 모든 직원이 이 단추로 내려받습니다.`)) return;
+    if(!(await SY.yes(`${lab}을 이 파일(${f.name})로 올릴까요?\n올리면 모든 직원이 이 단추로 내려받습니다.`, '올리기'))) return;
     try{ const j=await SY.call({action:'upload', name:f.name, mime:f.type, data:await fileData(f), org:'', date:'', kind:lab});
       const old=bankRow(), now=new Date().toISOString(), files={...bankFiles(), [bk]:{name:j.file.name, url:j.file.url, at:now, by:actName()||''}};
       const item={...(old||{}), id:BANK_ID, callType:BANK_TYPE, saved:(old&&old.saved)||now, takenBy:(old&&old.takenBy)||savedOwner()||'', owner:'', summary:`통장사본 ${Object.keys(files).length}개`, history:JSON.stringify({files, at:now, by:actName()||''})};
@@ -1405,11 +1405,11 @@ document.addEventListener('change', e=>{ const el=e.target, k=el.dataset?.card; 
   const c=cardOf(); c[k]=el.value;
   if(k==='idType'){ c.id=''; const i=document.getElementById('cd_id'); if(i){ i.value=''; i.maxLength=c.idType==='birth'?6:12; i.placeholder=c.idType==='birth'?'000000':'000-00-00000'; i.focus(); } }
   const w=document.getElementById('cdw_'+(k==='idType'?'id':k)); if(w) w.classList.toggle('missing', !cardOk[k==='idType'?'id':k](c)); });
-document.addEventListener('change', e=>{ const ck=e.target; if(!ck.matches?.('input[data-pl]')) return;
+document.addEventListener('change', async e=>{ const ck=e.target; if(!ck.matches?.('input[data-pl]')) return;
   const [k,l,tid]=PAYLINK.find(p=>p[0]===ck.dataset.pl);
   // 결제링크 전송 전에는 입금 확인 불가 · 결제링크 전송을 풀면(다시 보낼 때) 입금 확인도 함께 해제 (2026-11-18)
   if(!ck.checked){ const alsoPaid = k==='linkSent' && rec.paidAt;
-    if(rec[k] && !confirm(`${l} 기록(${dtLabel(rec[k])})을 지울까요?${alsoPaid?'\n입금 확인 기록도 함께 지워집니다.':''}`)){ ck.checked=true; return; } rec[k]='';
+    if(rec[k] && !(await SY.yes(`${l} 기록(${dtLabel(rec[k])})을 지울까요?${alsoPaid?'\n입금 확인 기록도 함께 지워집니다.':''}`, '지우기'))){ ck.checked=true; return; } rec[k]='';
     if(alsoPaid){ rec.paidAt=''; touched.add('paidAt'); const pc=tasks.find(x=>x.id==='paycheck'); if(pc){ pc.done=false; pc.doneAt=''; delete pc.manualDone; } } }
   else { if(k==='paidAt' && !rec.linkSent){ ck.checked=false; toast('결제링크 전송을 먼저 체크해 주세요. (결제링크를 보내기 전에는 입금 확인을 할 수 없습니다)'); return; } rec[k]=new Date().toISOString(); }
   touched.add(k); const t=tasks.find(x=>x.id===tid); if(t){ t.done=!!rec[k]; t.doneAt=rec[k]||''; }
@@ -3557,7 +3557,7 @@ async function uploadFile(t, file){
     toast('올리지 못했습니다: '+e.message);
   }
 }
-$('#taskList').addEventListener('change', e=>{
+$('#taskList').addEventListener('change', async e=>{
   const tt=e.target.dataset.tttl; if(tt){ const t=tasks.find(x=>x.id===tt); if(!t) return; const v=e.target.value.trim(); if(!v){ e.target.value=t.title; return; } if(v!==t.title){ t.title=v; t.titleSet=1; startTimer(); renderSide(); autoSave(); } return; }   // 과업 제목 고치기 (제목을 눌러서)
   const xs=e.target.dataset.xsub; if(xs){ const [tid,xid]=xs.split('|'), t=tasks.find(x=>x.id===tid), x=t && (t.xsubs||[]).find(s=>s.id===xid); if(x){ x.done=e.target.checked; renderTasks(); renderSide(); autoSave(); } return; }   // 직접 추가한 세부 과제 체크
   const ts=e.target.dataset.tsub; if(ts){ const [tid,k]=ts.split('|'), t=tasks.find(x=>x.id===tid); if(t){ t.subs=t.subs||{}; t.subs[k]=e.target.checked; renderTasks(); renderSide(); autoSave(); } return; }   // 하위 과업 체크
@@ -3570,7 +3570,7 @@ $('#taskList').addEventListener('change', e=>{
   if((id==='erp' || id==='gerp' || (id==='erpfix' && erpItemsChanged())) && e.target.checked){ e.target.checked=false; askErpForTask(id); return; }   // 전산 예약 완료 = 전산 내역을 붙여넣어 예약 내용과 맞는지 확인한 뒤 · 전산 예약 수정은 예약 내역(품목 · 인원 · 할인)이 바뀐 때만 (2026-11-19, 그 밖엔 체크만)
   if(id==='tour' && e.target.checked){ e.target.checked=false; askTourErp(id); return; }   // 사전답사 전산 등록 완료 = 전산 내역을 붙여 넣어 사전답사 신청과 견주어 본 뒤 (2026-12-22 · js/group/22-tour-erp.js)
   if(id==='paycheck' && e.target.checked && !rec.linkSent){ e.target.checked=false; toast('결제링크 전송을 먼저 체크해 주세요. (결제링크를 보내기 전에는 입금 확인을 할 수 없습니다)'); return; }   // 결제링크 전송 전에는 입금 확인 불가
-  if(id==='linksend' && !e.target.checked && rec.paidAt){ if(!confirm('결제링크 전송을 해제하면 입금 확인도 함께 해제됩니다. 계속할까요?')){ e.target.checked=true; return; } rec.paidAt=''; touched.add('paidAt'); const pc=tasks.find(x=>x.id==='paycheck'); if(pc){ pc.done=false; pc.doneAt=''; delete pc.manualDone; } }   // 결제링크를 다시 보낼 때: 입금 확인도 함께 해제
+  if(id==='linksend' && !e.target.checked && rec.paidAt){ if(!(await SY.yes('결제링크 전송을 해제하면 입금 확인도 함께 해제됩니다. 계속할까요?', '해제'))){ e.target.checked=true; return; } rec.paidAt=''; touched.add('paidAt'); const pc=tasks.find(x=>x.id==='paycheck'); if(pc){ pc.done=false; pc.doneAt=''; delete pc.manualDone; } }   // 결제링크를 다시 보낼 때: 입금 확인도 함께 해제
   t.done=e.target.checked; t.doneAt=t.done?new Date().toISOString():'';
   if(t.done){ t.manualDone=1; t.doneBy=actName()||'';   // 맨 위 체크 = 아래 세부 과업(기본 하위 과업 · 직접 추가한 세부 과제)도 모두 처리한 것으로 (2026-11-23 · 나의 할일에서 완료할 때와 같게)
     const ds=DOC_SUBS[t.id]||[]; if(ds.length || t.subs){ t.subs=t.subs||{}; ds.forEach(([k])=>{ t.subs[k]=true; }); Object.keys(t.subs).forEach(k=>{ t.subs[k]=true; }); }
@@ -6197,7 +6197,7 @@ $('#tourSave').onclick = () => {
   if(!o.date && !o.people && !o.time && !extra.length){ toast('일자 · 인원 · 시간 중 하나는 넣어 주세요.'); return; }
   setTour(tourJoin(o)); closeTour(); toast('사전답사 정보를 넣었습니다. 추후 과업 「사전답사 전산에 등록하기」를 확인하세요.');
 };
-$('#tourClear').onclick = () => { if(!confirm('사전답사 정보를 지울까요?')) return; setTour(''); closeTour(); };
+$('#tourClear').onclick = async () => { if(!(await SY.yes('사전답사 정보를 지울까요?', '지우기'))) return; setTour(''); closeTour(); };
 $('#tourClose').onclick = closeTour;
 $('#tourModal').addEventListener('mousedown', e=>{ if(e.target.id==='tourModal') closeTour(); });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#tourModal').hidden){ e.preventDefault(); closeTour(); } });

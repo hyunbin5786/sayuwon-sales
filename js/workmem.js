@@ -85,7 +85,7 @@
     //  순서 = 팀 기본 구분 → 멤버 → 근무유형 · 열면 맨 위 항목 (2026-12-19 운영팀 「근무 기본에서 팀 기본 구분이랑 멤버 메뉴 순서 바꾸기」)
     const secs=[{key:'mem', label:only ? '근무유형' : '멤버', html:box('mem', memHTML())}]; if(!only){ secs.unshift({key:'team', label:'팀 기본 구분', html:box('team', teamHTML())}); secs.push({key:'type', label:'근무유형', html:box('type', typeHTML())}); }
     api=SY.settings({id:'wmWin', title:only ? '내 근무유형' : '근무 기본', top:'<p class="err" data-wmerr hidden></p><button type="button" class="btn primary" data-wmsave>저장</button>', sections:secs,
-      onClose:()=>{ if(D && snap()!==base && !confirm('저장하지 않은 수정이 있습니다. 닫을까요?')) return false; D=null; }});
+      onClose:()=>{ if(D && snap()!==base){ SY.yes('저장하지 않은 수정이 있습니다. 닫을까요?', '닫기').then(ok=>{ if(ok){ D=null; api.close(); } }); return false; } D=null; }});   // 2026-12-24 confirm → 공통 확인 창
     dirty(); err(''); api.open(secs[0].key); sortBind(); }
   //  설정 창 안에 끼우기 (근무일정표)
   async function mount(root, o){ o=o||{}; only=''; host=null; D=null; if(!(await pull(true))) return false; host=root; hostCb=o.onDirty||null; hostErr=o.onErr||null; root.setAttribute('data-wmhost', '1'); ['mem', 'team', 'type'].forEach(paint); sortBind(); return true; }
@@ -104,14 +104,14 @@
     else if(d.wmtday!=null){ const [id, w]=d.wmtday.split('|'), S=new Set(Array.isArray(D.teamDays[id]) ? D.teamDays[id] : DOWS); if(t.checked) S.add(+w); else S.delete(+w); D.teamDays[id]=[...S]; const b=R().querySelector('[data-wmbody]'); if(b) b.innerHTML=memRows(); }
     else { const ti=t.closest('[data-wmti]'), to=t.closest('[data-wmto]'); if(ti) D.types[+ti.dataset.wmti].in=SY.timeRead(ti); else if(to) D.types[+to.dataset.wmto].out=SY.timeRead(to); else return; D.types=opsWmTSort(D.types); const dp=dupNew(); tyErr(dp ? dupMsg(dp) : ''); paint('type'); paint('mem'); paint('team'); }   // 시각을 바꾸면 바로 시작 · 끝 시각 순서로 다시 놓음 (2026-12-17)
     dirty(); });
-  document.addEventListener('click', e=>{ const t=e.target; if(!D || !t.closest || !t.closest(IN)) return;
+  document.addEventListener('click', async e=>{ const t=e.target; if(!D || !t.closest || !t.closest(IN)) return;
     if(t.closest('[data-wmtadd]')){ const f=freeTime(); if(!f){ tyErr('근무유형이 너무 많습니다. 쓰지 않는 것을 먼저 빼 주세요.'); return; } D.types.push({id:newTypeId(), name:'', in:f.in, out:f.out}); D.types=opsWmTSort(D.types); paint('type'); paint('mem'); paint('team'); dirty(); return; }
     const x=t.closest('[data-wmtx]'); if(x){ if(D.types.length<2){ err('근무유형을 하나 이상 두어 주세요.'); return; } const [g]=D.types.splice(+x.dataset.wmtx, 1); Object.values(D.by).forEach(o=>{ if(o.type===g.id) o.type=''; }); Object.keys(D.teamType).forEach(k=>{ if(D.teamType[k]===g.id) D.teamType[k]=''; }); err(''); paint('type'); paint('mem'); paint('team'); dirty(); return; }
     if(t.closest('[data-wmteamadd]')){ const id=tNewId(); D.tAdd.push({id, name:''}); tErr(''); paint('team'); dirty(); const i=R().querySelector(`[data-wmtname="${id}"]`); if(i) i.focus(); return; }
     const td=t.closest('[data-wmtdel]'); if(td){ const id=td.dataset.wmtdel, k=D.tAdd.findIndex(x=>x.id===id);
       if(k>=0){ D.tAdd.splice(k, 1); delete D.teamPos[id]; delete D.teamOff[id]; delete D.teamType[id]; delete D.teamDays[id]; tErr(''); paint('team'); dirty(); return; }   // 아직 저장하지 않은 새 팀 = 그냥 뺌
       const n=tCount(teamH, id), nm=opsTeamName(teamH, id); if(n){ tErr(`${n}명이 이 팀에 있습니다 — 먼저 옮겨 주세요.`); return; }
-      if(!confirm(`「${nm}」 팀을 지울까요?`)) return; D.tDel.push(id); tErr(''); paint('team'); dirty(); return; }
+      if(!(await SY.yes(`「${nm}」 팀을 지울까요?`, '삭제'))) return; D.tDel.push(id); tErr(''); paint('team'); dirty(); return; }
     if(t.closest('[data-wmsave]')) save(t.closest('[data-wmsave]')); });
   document.addEventListener('input', e=>{ const t=e.target; if(!D || !t.closest || !t.closest(IN) || t.dataset.wmtname==null) return; const id=t.dataset.wmtname, x=D.tAdd.find(z=>z.id===id);
     if(x) x.name=t.value; else { const o=opsTeams(teamH).find(z=>z.id===id); if(!o) return; if(tName(t.value)===tName(o.name)) delete D.tRen[id]; else D.tRen[id]=t.value; }   // 이미 있는 팀 = 처음 이름과 같아지면 바꾸지 않은 것

@@ -75,8 +75,8 @@ $('#loginForm').addEventListener('submit', async e=>{
     await Promise.race([opsAttPunch(name, 'in', '로그인').catch(()=>{}), new Promise(r=>setTimeout(r, 5000))]); }
   err.textContent=''; view='menu'; location.reload();   // 메뉴(☰ · 펼친 메뉴)를 로그인한 상태로 다시 그림
 });
-$('#logoutBtn').onclick=()=>{
-  if(!confirm('로그아웃할까요? 다음 사람이 이름과 전화번호로 다시 로그인합니다.')) return;
+$('#logoutBtn').onclick=async ()=>{
+  if(!(await SY.yes('로그아웃할까요? 다음 사람이 이름과 전화번호로 다시 로그인합니다.', '로그아웃'))) return;
   [USER_KEY,'sayuwon_owner','sy_sender','sy_dash_cache','sy_mv_cache'].forEach(k=>setLS(k,null));
   $('#inName').value=''; $('#inEmp').value=''; view='menu'; history.replaceState(null,'',location.pathname); location.reload();   // 메뉴도 로그아웃 상태로
 };
@@ -329,7 +329,7 @@ function mhPaint(){ if(!mhD) return; const P=$('#mHandBody'), N=mhNames(), all=m
   const ok = done===all.length && !mhD.busy; $('#mHandGo').disabled=!ok; $('#mHandOnly').disabled=!(done && !mhD.busy);
   $('#mHandOnly').textContent = done && done<all.length ? `정한 ${done}건만 넘기기` : '담당만 넘기기'; }
 function mhOpen(emp, name, items){ mhD={emp, name, items, sel:{}, busy:false}; $('#mHandErr').textContent=''; $('#mHandModal').hidden=false; mhPaint(); $('#mHandModal .cm-panel').focus(); }
-function mhClose(force){ if(!mhD) return; if(mhD.busy) return; if(!force && Object.keys(mhD.sel).some(mhDone) && !confirm('고른 것을 버리고 닫을까요?\n아무것도 바뀌지 않습니다.')) return; mhD=null; $('#mHandModal').hidden=true; }
+async function mhClose(force){ if(!mhD) return; if(mhD.busy) return; if(!force && Object.keys(mhD.sel).some(mhDone) && !(await SY.yes('고른 것을 버리고 닫을까요?\n아무것도 바뀌지 않습니다.', '버리기'))) return; mhD=null; $('#mHandModal').hidden=true; }
 document.addEventListener('sy-who', e=>{ if(!mhD) return; const ds=e.detail.ds||{}, L=SY.names(e.detail.list).filter(n=>n!==mhD.name); if(!L.length) return;
   if(ds.mhk){ mhD.sel[ds.mhk]={to:L}; mhPaint(); }
   else if(ds.mhall!==undefined){ mhD.items.filter(x=>!ds.mhall || x.g===ds.mhall).forEach(x=>{ mhD.sel[x.k]={to: MH_ONE.includes(x.g) ? [L[0]] : L}; }); mhPaint(); } });
@@ -340,7 +340,7 @@ document.addEventListener('click', e=>{ if(!mhD || mhD.busy) return; const r=e.t
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && mhD && !$('#mHandModal').hidden && !document.querySelector('.whopop')){ e.preventDefault(); mhClose(); } });
 async function mhSave(del){ if(!mhD || mhD.busy) return; const u=getUser()||{}, D=mhD, picked=D.items.filter(x=>mhDone(x.k)); if(!picked.length) return;
   if(del){ if(picked.length!==D.items.length) return;
-    if(!confirm(`담당 ${picked.length}건을 넘기고 ${D.name}(${D.emp}) 님을 멤버에서 뺄까요?${D.emp===u.emp?'\n본인입니다. 빼면 다음 로그인부터 들어올 수 없습니다.':''}`)) return; }
+    if(!(await SY.yes(`담당 ${picked.length}건을 넘기고 ${D.name}(${D.emp}) 님을 멤버에서 뺄까요?${D.emp===u.emp?'\n본인입니다. 빼면 다음 로그인부터 들어올 수 없습니다.':''}`, '빼기'))) return; }
   D.busy=true; mhPaint(); const err=$('#mHandErr'), t0=Date.now(); err.textContent=''; let left=null, n=0;
   try{
     for(let i=0;i<picked.length;i+=60){ const ops={}; picked.slice(i, i+60).forEach(x=>{ const v=D.sel[x.k]; ops[x.k]=v.off ? [] : v.to; });
@@ -363,7 +363,7 @@ document.addEventListener('click', async e=>{ const b=e.target.closest('[data-md
   if(j && j.error==='bad_key'){ memberCall({action:'members'}); return; }
   if(j && j.ok && (j.items||[]).length){ mhOpen(emp, j.name||name, j.items); return; }
   if(!j){ $('#memberErr').textContent='연결하지 못했습니다. 잠시 뒤 다시 해 주세요.'; return; }
-  if(!confirm(`${name}(${emp}) 님을 멤버에서 뺄까요?${self?'\n본인입니다. 빼면 다음 로그인부터 들어올 수 없습니다.':''}`)) return;
+  if(!(await SY.yes(`${name}(${emp}) 님을 멤버에서 뺄까요?${self?'\n본인입니다. 빼면 다음 로그인부터 들어올 수 없습니다.':''}`, '빼기'))) return;
   memberCall({action:'memberDel', emp, by:u.name||''}); });
 window.addEventListener('DOMContentLoaded', ()=>{ const g=$('#mHandGo'), o=$('#mHandOnly'), h=$('#mHandHelp'); if(g) g.onclick=()=>mhSave(true); if(o) o.onclick=()=>mhSave(false);
   if(h) SY.help(h, ()=>'<p>이 사람이 <b>담당으로 지정된 것 가운데 앞으로 할 일이 남은 것</b>입니다. 모두 넘겨야 멤버에서 뺄 수 있습니다.</p><ul><li>단체 예약: 방문일이 30일 전부터 앞으로인 예약의 영업 담당 · 안 끝난 과업의 담당 · 오늘부터인 예약의 품목 담당</li><li>개인고객: 안 끝난 과업이 있는 통화 · 과업의 담당</li><li>남이 맡겼거나 다른 화면과 이어진 안 끝난 업무 · 사고 · 예약 취소 요청 · 프로모션 · 여행사 · 알림 담당</li></ul><p>끝난 과업 · 지난 예약 · 수정 기록 속 이름 · 혼자 적은 개인 업무는 그대로 둡니다. 담당이 이 사람 혼자인 줄은 「담당자 변경」만 됩니다.</p>'); });
@@ -813,7 +813,7 @@ document.addEventListener('change', e=>{
 document.addEventListener('keydown', e=>{ const M=$('#calModal'); if(!M || M.hidden) return;
   if(e.key==='Escape' && !document.querySelector('.tp-pop:not([hidden]),.calmodal')) calCloseAdd();
   if(e.key==='Enter' && e.target.id==='calNTitle'){ e.preventDefault(); $('#calNSave').click(); } });
-document.addEventListener('click', e=>{
+document.addEventListener('click', async e=>{
   if(e.target.closest('#calAddBtn')){ calOpenAdd(null); return; }
   if(e.target.closest('#calTmBtn')){ const R=$('#calTmRow'); e.target.closest('#calTmBtn').hidden=true; R.hidden=false; R.querySelector('[data-ctm="h1"]').focus(); return; }   // 「시간 입력」 → 시간 줄 펼침
   const ed=e.target.closest('[data-cedit]'); if(ed){ const r=calRows(lastItems).find(x=>x.id===ed.dataset.cedit); if(r) calOpenAdd(r); return; }
@@ -823,7 +823,7 @@ document.addEventListener('click', e=>{
   const k=e.target.closest('[data-ckind]'); if(k){ const per=k.dataset.ckind==='per', f=$('#calNFrom'); M.querySelectorAll('[data-ckind]').forEach(b=>b.classList.toggle('on', b===k));
     M.querySelectorAll('.cal-to').forEach(x=>x.hidden=!per); $('#calDLabel').textContent=per?'기간':'날짜'; { const tv=!!$('#calTmBtn').dataset.tval, R=$('#calTmRow'); R.hidden=per || !tv && R.hidden; $('#calTmBtn').hidden=per || !R.hidden; }   // 기간 일정 = 시간 없음
     if(per && f.value){ const t=$('#calNTo'); if(!t.value || t.value<=f.value){ t.value=calPlus1(f.value); t.dispatchEvent(new Event('change')); } } calDirty(); return; }
-  if(e.target.id==='calNDel'){ const id=calEditId, r=calRows(lastItems).find(x=>x.id===id); if(!id || !confirm(`「${r?r.title:'이 일정'}」을(를) 삭제할까요?`)) return;
+  if(e.target.id==='calNDel'){ const id=calEditId, r=calRows(lastItems).find(x=>x.id===id); if(!id || !(await SY.yes(`「${r?r.title:'이 일정'}」을(를) 삭제할까요?`, '삭제'))) return;
     e.target.disabled=true; calSave(rows=>rows.filter(x=>x.id!==id), '삭제').then(()=>calCloseAdd()).catch(er=>{ e.target.disabled=false; $('#calErr').textContent='삭제하지 못했습니다: '+(er.code||er.message); }); return; }
   if(e.target.id==='calNSave'){
     const err=$('#calErr'), title=$('#calNTitle').value.trim(), per=calIsPer(), d=$('#calNFrom').value, d2=per ? $('#calNTo').value : '', tm=per ? '' : ($('#calTmBtn').dataset.tval||'').trim();
@@ -936,14 +936,14 @@ function ntOpenView(r){
 const ntHref = r => { const L=r && r.link, h=L && String(L.href||''); return h && /^[a-z]+\.html(\?[\w=&%.-]*)?$/.test(h) && !devOff(h) ? h : ''; };
 const ntGo = r => { const h=ntHref(r); return h ? SY.openIcon('', {href:h, label:String(r.link.label||'열기')}) : ''; };
 document.addEventListener('keydown', e=>{ if(e.key!=='Escape') return; const M=$('#ntModal'), A=$('#ntArc'); if(M && !M.hidden) ntClose(); else if(A && !A.hidden) ntArcClose(); });   // 위에 뜬 창부터
-document.addEventListener('click', e=>{
+document.addEventListener('click', async e=>{
   if(e.target.closest('#ntAddBtn')){ ntOpenForm(null); return; }
   const pk=e.target.closest('[data-ntper]'); if(pk){ const has=pk.dataset.ntper==='1', M=$('#ntModal'); M.querySelectorAll('[data-ntper]').forEach(b=>b.classList.toggle('on', b===pk)); M.querySelector('.nt-perdates').hidden=!has; return; }
   const v=e.target.closest('[data-nt]'); if(v){ const r=ntRows(lastItems).find(x=>x.id===v.dataset.nt); if(r){ const h=!v.closest('#ntArc') && r.link && r.link.go && ntHref(r); if(h){ location.href=h; return; } ntOpenView(r); } return; }
   const M=$('#ntModal'); if(!M || M.hidden) return;
   if(e.target===M || e.target.closest('[data-ntclose]')){ ntClose(); return; }
   if(e.target.id==='ntEditBtn'){ const r=ntRows(lastItems).find(x=>x.id===ntEditId); if(r) ntOpenForm(r); return; }
-  if(e.target.id==='ntDelBtn'){ const id=ntEditId, r=ntRows(lastItems).find(x=>x.id===id); if(!id || !confirm(`「${r?r.title:'이 게시물'}」을(를) 삭제할까요?`)) return;
+  if(e.target.id==='ntDelBtn'){ const id=ntEditId, r=ntRows(lastItems).find(x=>x.id===id); if(!id || !(await SY.yes(`「${r?r.title:'이 게시물'}」을(를) 삭제할까요?`, '삭제'))) return;
     e.target.disabled=true; ntSave(rows=>rows.filter(x=>x.id!==id), '삭제').then(ntClose).catch(er=>{ e.target.disabled=false; $('#ntErr').textContent='삭제하지 못했습니다: '+(er.code||er.message); }); return; }
   if(e.target.id==='ntSaveBtn'){
     const err=$('#ntErr'), title=$('#ntTitle').value.trim(), body=$('#ntBody').value.replace(/\s+$/,''), me=(getUser()||{}).name||'', now=new Date().toISOString(), id=ntEditId;

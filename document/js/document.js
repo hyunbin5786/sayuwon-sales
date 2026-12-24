@@ -2493,10 +2493,10 @@
     syncPicks();
   });
   // 선택한 품목 한꺼번에 삭제
-  document.getElementById("cat-bulk").addEventListener("click", function(){
+  document.getElementById("cat-bulk").addEventListener("click", async function(){
     var ids = Object.keys(picked).filter(function(id){ var it = product(id); return it.id === id && !it.hidden; });
     if(!ids.length) return;
-    if(!confirm(ids.length + "개 품목을 삭제할까요?")) return;
+    if(!(await SY.yes(ids.length + "개 품목을 삭제할까요?", '삭제'))) return;
     ids.forEach(removeCat);
     picked = {};
     renderCatalog();
@@ -2505,16 +2505,16 @@
     if(e.target.classList.contains("money")) moneyFormat(e.target);   // 치는 동안 쉼표 (2026-11-20)
     if(e.target.type === "text" || e.target.type === "number") onCatEdit(e);
   });
-  document.getElementById("cat-body").addEventListener("click", function(e){
+  document.getElementById("cat-body").addEventListener("click", async function(e){
     var b = e.target.closest("[data-act]"); if(!b) return;
     var id = b.closest("tr").getAttribute("data-id"), it = product(id);
     // 학생 행 (2026-11-20): 「＋ 학생」 = 성인 가격으로 학생 행을 만들고 학생 가격 칸으로 · 「학생 빼기」 = 학생 가격 없음 (예전 「(학생)」 품목이 다시 붙지 않게 nostu)
     if(b.getAttribute("data-act") === "addstu"){ setCat(id, "nostu", false); setCat(id, "sprice", it.price); renderCatalog();
       var si = document.querySelector('#cat-body tr.stu-row[data-id="' + CSS.escape(id) + '"] [data-f="sprice"]'); if(si){ si.focus(); si.select(); } return; }
-    if(b.getAttribute("data-act") === "delstu"){ if(!confirm('"' + (it.src || it.name) + '" 의 학생 가격을 뺄까요? (인원을 성인 · 학생으로 나누지 않고 한꺼번에 받습니다)')) return;
+    if(b.getAttribute("data-act") === "delstu"){ if(!(await SY.yes('"' + (it.src || it.name) + '" 의 학생 가격을 뺄까요? (인원을 성인 · 학생으로 나누지 않고 한꺼번에 받습니다)', '빼기'))) return;
       setCat(id, "sprice", null); setCat(id, "staxable", null); setCat(id, "staxfree", null); setCat(id, "nostu", true); renderCatalog(); return; }
     // 아무것도 적지 않은 새 품목은 묻지 않고 지운다
-    if((it.src || it.name) && !confirm('"' + (it.src || it.name) + '" 품목을 삭제할까요?')) return;
+    if((it.src || it.name) && !(await SY.yes('"' + (it.src || it.name) + '" 품목을 삭제할까요?', '삭제'))) return;
     delete picked[id];
     removeCat(id); renderCatalog();
   });
@@ -2572,8 +2572,8 @@
     else if(e.key === "Enter" && e.target.tagName === "INPUT" && !e.isComposing){ e.preventDefault(); submitAdd(); }
   });
   if(typeof SY !== "undefined" && SY.help){ SY.help(document.getElementById("cat-formhelp"), issuerHelp); SY.help(document.getElementById("ca-formhelp"), issuerHelp); }
-  document.getElementById("cat-upload").addEventListener("click", function(){
-    if(!confirm("이 컴퓨터에서 고친 품목 목록으로 공유 목록 전체를 바꿀까요?\n다른 사람이 공유 목록에서 바꾼 내용은 이 목록으로 덮어씁니다.")) return;
+  document.getElementById("cat-upload").addEventListener("click", async function(){
+    if(!(await SY.yes("이 컴퓨터에서 고친 품목 목록으로 공유 목록 전체를 바꿀까요?\n다른 사람이 공유 목록에서 바꾼 내용은 이 목록으로 덮어씁니다.", '바꾸기'))) return;
     catEdits = JSON.parse(JSON.stringify(legacyEdits));
     queueOp({ op:"replace", data: catEdits });
     saveCatEdits(); buildCatalog(); renderCatalog();
@@ -2775,9 +2775,9 @@
     var b = document.getElementById("undo-rows"); if(!b) return;
     b.disabled = !baseSnap || rowsKey() === baseSnap.key;
   }
-  document.getElementById("undo-rows").addEventListener("click", function(){
+  document.getElementById("undo-rows").addEventListener("click", async function(){
     if(!baseSnap || rowsKey() === baseSnap.key) return;
-    if(!confirm("내부용 품목에서 고친 것을 모두 버리고 처음 값으로 되돌릴까요?")) return;
+    if(!(await SY.yes("내부용 품목에서 고친 것을 모두 버리고 처음 값으로 되돌릴까요?", '되돌리기'))) return;
     var b = JSON.parse(baseSnap.key);
     state.rows = b.rows; state.pax = b.pax;
     state.rows.forEach(function(r){ if(Number(r.key) >= uid) uid = Number(r.key) + 1; });
@@ -2800,9 +2800,9 @@
     }
   }
   function hasWork(){ return state.rows.length > 0 || !!state.client.trim(); }
-  function openStart(){
+  async function openStart(){
     paintFreeBtns();
-    if(hasWork() && !confirm("지금 작성 중인 내용을 지우고 새로 시작할까요?")) return;
+    if(hasWork() && !(await SY.yes("지금 작성 중인 내용을 지우고 새로 시작할까요?", '새로 시작'))) return;
     document.getElementById("f-raw").value = "";
     document.getElementById("start-err").innerHTML = "";
     curReq = null; intakeMail = ""; prevMailTo = ""; paintReqPick(); paintReqInfo(); document.getElementById("mail-to").value = "";   // 새 문서: 고른 고객 요청 · 넘어온 이메일도 비움
@@ -2882,8 +2882,8 @@
     b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
     b.textContent = on ? "직접 작성 중 · 누르면 원래대로" : "품목과 상관없이 직접 작성";
   }
-  function stopFree(){
-    if(!confirm("직접 적은 외부용 줄과 사유를 지우고 원래대로(외부용 품목 바꾸기) 돌아갈까요?")) return;
+  async function stopFree(){
+    if(!(await SY.yes("직접 적은 외부용 줄과 사유를 지우고 원래대로(외부용 품목 바꾸기) 돌아갈까요?", '돌아가기'))) return;
     delete state.freeDoc; delete state.fakeFree;
     renderFakePanel(); renderDoc();
   }
@@ -3323,12 +3323,12 @@
   }
   function closeHistory(){ elHist.hidden = true; histFocus = null; }
   // 발급 취소: 줄은 지우지 않고 '발급 취소' 표시(일시 · 사유)만 남긴다. 취소 철회로 되돌릴 수 있음
-  function setCanceled(h, on){
+  async function setCanceled(h, on){
     var note = "";
     if(on){
       note = prompt('"' + histLabel(h) + '" 발급을 취소할까요?\n취소 사유를 적어 주세요 (비워도 됩니다).', "");
       if(note === null) return;
-    } else if(!confirm('"' + histLabel(h) + '" 발급 취소를 철회할까요?')) return;
+    } else if(!(await SY.yes('"' + histLabel(h) + '" 발급 취소를 철회할까요?', '철회'))) return;
     var mark = { id: h.id, canceled: on ? new Date().toISOString() : "", cancelNote: on ? note.trim() : "" };
     var p = histPending.filter(function(x){ return x.id === h.id; })[0];
     if(p){   // 아직 올리기 전 내역은 그 줄에 바로 표시해서 함께 올린다
@@ -3640,9 +3640,9 @@
   });
   // 발급 내역의 한 줄로 재발행 · 수정발행 (발급 내역 창 · 시작 창 「발급 내역에서 찾기」가 같이 씀 · 2026-12-03)
   // asked: 시작 창을 열 때 이미 「지금 작성 중인 내용을 지울까요」를 물었으면 true
-  function useIssue(h, act, asked){
+  async function useIssue(h, act, asked){
     if(!h || !h.snapshot) return;
-    if(!asked && hasWork() && !confirm("지금 작성 중인 내용 대신 이 내역을 불러올까요?")) return;
+    if(!asked && hasWork() && !(await SY.yes("지금 작성 중인 내용 대신 이 내역을 불러올까요?", '불러오기'))) return;
     // 단체 화면에서 누른 문서를 아직 낸 적이 없고 이 줄이 그 예약의 다른 종류 문서면: 이 줄의 내용 · 설정 · 외부용을 이어받아 그 종류로 만든다 (2026-11-26)
     var cross = act === "revise" && intakeWant && wantHit(h) ? wantNew() : "";
     if(cross && h.doc === DOC_NAME[cross]) cross = "";
@@ -4015,8 +4015,8 @@
     if(!curReq) return;
     reqMark("완료").then(function(){ curReq = null; paintReqPick(); renderReqList(); });
   });
-  document.getElementById("req-del").addEventListener("click", function(){
-    if(!curReq || !confirm(curReq.org + " " + curReq.name + "님 견적 요청을 목록에서 지울까요? (시트에는 삭제 일시와 함께 남습니다)")) return;
+  document.getElementById("req-del").addEventListener("click", async function(){
+    if(!curReq || !(await SY.yes(curReq.org + " " + curReq.name + "님 견적 요청을 목록에서 지울까요? (시트에는 삭제 일시와 함께 남습니다)", '지우기'))) return;
     reqMark("삭제").then(function(){ curReq = null; paintReqPick(); renderReqList(); });
   });
   // 「메일 앱으로 열기」 버튼은 없앰 (2026-11-21): 받는 사람 · 제목 · 본문은 복사 버튼으로. 요청을 끝내려면 목록의 「끝난 요청으로」

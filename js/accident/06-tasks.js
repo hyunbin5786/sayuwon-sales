@@ -9,7 +9,7 @@ function accHandHTML(){ if(!ACC_HAND) return ''; const me=accMe(), n=rows.filter
 document.addEventListener('change', e=>{ if(e.target.id==='accHandWho') accHandWho=e.target.value; });
 document.addEventListener('click', async e=>{ if(e.target.id!=='accHandGo') return; e.stopPropagation();
   const who=accHandWho || document.getElementById('accHandWho')?.value || '', L=rows.filter(accMine); if(!who || !L.length) return;
-  if(!confirm(`내가 담당인 사고 ${L.length}건의 담당자를 「${who}」(으)로 바꿀까요?\n바꾼 뒤에는 「${who}」님만 고칠 수 있습니다.`)) return;
+  if(!(await SY.yes(`내가 담당인 사고 ${L.length}건의 담당자를 「${who}」(으)로 바꿀까요?\n바꾼 뒤에는 「${who}」님만 고칠 수 있습니다.`, '넘기기'))) return;
   let n=0;
   for(const x of L){ const po=accOwners(x.d, x.r), id=x.r.id; if(accSame(po, [who])) continue;
     const ok=await putRow({...x, d:SY.setOwners({...x.d}, [who])}, `담당자 ${po.join(', ')} → ${who}`); if(ok===false) break; n++;

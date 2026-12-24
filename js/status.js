@@ -370,13 +370,13 @@
     save(); paintShot(); });
   document.addEventListener('focusin', e=>{ const t=e.target; if(t.dataset && t.dataset.hd) setTimeout(()=>{ if(document.activeElement===t) t.select(); }, 0); });   // 합계 칸을 누르면 숫자 전체가 골라짐 → 바로 새 숫자를 침 (2026-12-18 운영팀 「42를 37로 바꾸는데 437에서 4를 지우는 방식이라 불편」 · 비운 칸에 흐린 자동 숫자(placeholder)도 없앰 — 안 지워진 것처럼 보여서)
   document.addEventListener('focusout', e=>{ const t=e.target; if(t.dataset && t.dataset.hd && t.value===''){ const [di,k]=t.dataset.hd.split('|'), d=st.days[+di]; if(d) t.value=hAuto(d,k); } });   // 비운 채 나가면 자동 값을 보임
-  document.addEventListener('click', e=>{
+  document.addEventListener('click', async e=>{
     const q=e.target.closest('[data-askday]'); if(q){ const d=st.days[+q.dataset.askday]; if(d) openAsk([d], true); return; }
     const a=e.target.closest('[data-addrow]'); if(a){ st.days[+a.dataset.addrow].rows.push({cat:'', home:0, naver:0, groups:''}); save(); render(); return; }
     const x=e.target.closest('[data-delrow]'); if(x){ const [di,ri]=x.dataset.delrow.split('|').map(Number); st.days[di].rows.splice(ri,1); save(); render(); return; }
-    const dd=e.target.closest('[data-delday]'); if(dd){ const d=st.days[+dd.dataset.delday]; if(!confirm(`${dLab(d.date)} 예약 현황을 뺄까요?`)) return; st.days.splice(+dd.dataset.delday,1); save(); render(); return; }
+    const dd=e.target.closest('[data-delday]'); if(dd){ const d=st.days[+dd.dataset.delday]; if(!(await SY.yes(`${dLab(d.date)} 예약 현황을 뺄까요?`, '빼기'))) return; st.days.splice(+dd.dataset.delday,1); save(); render(); return; }
   });
-  $('#stClear').onclick=()=>{ if(!confirm('만든 예약 현황과 고친 내용을 모두 지울까요?')) return; st={ title:st.title||'사유원 예약 현황', foot:FOOT_DEF, days:[], naver:{}, ...(st.order ? {order:st.order} : {}) }; save(); render(); };   // 구분 순서는 남김 (2026-12-19)
+  $('#stClear').onclick=async ()=>{ if(!(await SY.yes('만든 예약 현황과 고친 내용을 모두 지울까요?', '지우기'))) return; st={ title:st.title||'사유원 예약 현황', foot:FOOT_DEF, days:[], naver:{}, ...(st.order ? {order:st.order} : {}) }; save(); render(); };   // 구분 순서는 남김 (2026-12-19)
   // 사진으로 저장: 미리보기와 같은 표를 화면 밖에 원래 크기로 그려 PNG 로
   $('#stPng').onclick=async()=>{
     if(!st.days.length) return; if(!window.html2canvas){ toast('잠시 뒤 다시 눌러 주세요.'); return; }

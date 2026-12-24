@@ -104,7 +104,7 @@
     let j; try{ j=JSON.parse(await f.text()); }catch(_){ toast('JSON 파일을 읽지 못했습니다.'); return; }
     if(j.type==='sayuwon-manual' && Array.isArray(j.rows)){
       const have=rows.filter(r=>['sec','prod','faq','proc'].includes(r.kind)).length;
-      if(have && !confirm(`이미 매뉴얼 내용이 ${have}개 있습니다. 파일의 ${j.rows.length}개를 더할까요? (같은 id 는 덮어씀)`)) return;
+      if(have && !(await SY.yes(`이미 매뉴얼 내용이 ${have}개 있습니다. 파일의 ${j.rows.length}개를 더할까요? (같은 id 는 덮어씀)`, '더하기'))) return;
       const list=j.rows.map((r,i)=>({id:r.id||newId((r.kind||'s')[0]), kind:r.kind, title:r.title||'', cat:r.cat||'', start:r.start||'', end:r.end||'', ord:r.ord ?? i, data:r.data||{}}));
       if(await save(list, `매뉴얼 ${list.length}개 불러옴`)){ view='home'; paint(); toast(`매뉴얼 ${list.length}개를 넣었습니다.`, 3500); }
       return; }

@@ -282,19 +282,25 @@ const SY = Object.freeze({
   //   2026-12-04: 단추 처리는 SY.ask 를 처음 부를 때만 · onclick 이 아니라 addEventListener — 예전에는 화면을 열 때 #askYes · #askNo 의 onclick 을 덮어써서
   //    자기 확인 창을 쓰는 화면(개인고객 · 운영보조 · 취소 요청 · 기자 · 대관 · 멘트 …)의 「삭제 / 확인」이 창만 닫고 일을 안 했음
   //    · 이 창을 SY.ask 가 띄운 것일 때만(글이 그대로일 때) 할 일을 부름 — 화면이 같은 창을 자기 것으로 띄웠으면 손대지 않음
-  ask: (() => { let fn=null, shown=null, wired=false; const g=id=>document.getElementById(id);
+  ask: (() => { let fn=null, nofn=null, shown=null, wired=false; const g=id=>document.getElementById(id);
     const mine = () => shown!==null && g('askMsg').innerHTML===shown;
     const wire = () => { if(wired) return; wired=true;
-      g('askNo').addEventListener('click', () => { if(!mine()) return; g('askModal').hidden=true; fn=null; shown=null; });
-      g('askYes').addEventListener('click', () => { if(!mine()) return; g('askModal').hidden=true; const f=fn; fn=null; shown=null; if(f) f(); }); };
+      g('askNo').addEventListener('click', () => { if(!mine()) return; g('askModal').hidden=true; const n=nofn; fn=null; nofn=null; shown=null; if(n) n(); });
+      g('askYes').addEventListener('click', () => { if(!mine()) return; g('askModal').hidden=true; const f=fn; fn=null; nofn=null; shown=null; if(f) f(); });
+      //  공통 확인 창(data-syask — 아래 make 가 만든 것 · 견적서 화면의 확인 창)은 Esc · 뒤를 누름 = 「취소」 · 다른 창의 Esc 보다 먼저
+      const w=g('askModal'); if(w.dataset.syask===undefined) return;
+      w.addEventListener('mousedown', e=>{ if(e.target===w) g('askNo').click(); });
+      document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !w.hidden && mine()){ e.preventDefault(); e.stopImmediatePropagation(); g('askNo').click(); } }, true); };
     //  넷째 값 {title, one} — 알림 창으로 (제목 바꿈 · one 이면 「취소」 없이 「확인」 하나 · 2026-12-24 안내서 방문 정보 표)
     //  확인 창이 없는 화면에서는 공통 확인 창(.sy-set.sy-ask · 모양 css/menu.css)을 하나 만들어 씀 · Esc · 뒤를 누름 = 「취소」 (2026-12-24 리팩토링 · 칸이 있는 화면은 예전 그대로)
-    const make = () => { if(g('askModal') || !document.body) return; const w=document.createElement('div'); w.className='sy-set sy-ask'; w.id='askModal'; w.hidden=true;
+    const make = () => { if(g('askModal') || !document.body) return; const w=document.createElement('div'); w.className='sy-set sy-ask'; w.id='askModal'; w.dataset.syask=''; w.hidden=true;
       w.innerHTML='<section class="sy-askwin" role="dialog" aria-modal="true" aria-labelledby="askTitle"><h2 id="askTitle">확인</h2><div id="askMsg" class="sy-ask-msg"></div><div class="sy-ask-btns"><button type="button" class="btn" id="askNo">취소</button><button type="button" class="btn primary" id="askYes">삭제</button></div></section>';
-      document.body.appendChild(w); w.addEventListener('mousedown', e=>{ if(e.target===w) g('askNo').click(); });
-      document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !w.hidden && mine()){ e.preventDefault(); e.stopImmediatePropagation(); g('askNo').click(); } }, true); };
+      document.body.appendChild(w); };
     let T0=null; return (html, f, yes, o) => { make(); if(!g('askModal')) return; wire(); const t=g('askTitle'); if(t){ if(T0===null) T0=t.textContent; t.textContent=(o && o.title) || T0; }
-      g('askNo').hidden = !!(o && o.one); g('askMsg').innerHTML=html; shown=g('askMsg').innerHTML; g('askYes').textContent=yes||'삭제'; fn=f; g('askModal').hidden=false; }; })(),
+      g('askNo').hidden = !!(o && o.one); g('askMsg').innerHTML=html; shown=g('askMsg').innerHTML; g('askYes').textContent=yes||'삭제'; fn=f; nofn=(o && o.no) || null; g('askModal').hidden=false; }; })(),   // o.no = 「취소」 · Esc 일 때 부름
+  //  브라우저 기본 확인 창(confirm) 대신 쓰는 것 — 글(줄바꿈 \n)을 그대로 받아 위 확인 창으로 · 「예」 = true · 「취소」 · Esc · 뒤를 누름 = false (2026-12-24 리팩토링)
+  //   쓰는 법: if(!(await SY.yes('지울까요?', '삭제'))) return;  — 둘째 값은 「예」 단추 글(없으면 「확인」)
+  yes: (text, lab, o) => new Promise(r => { SY.ask(SY.esc(text).replace(/\n/g, '<br>'), () => r(true), lab || '확인', {...(o || {}), no: () => r(false)}); }),
 // ▣ js/common/03-sy-settings.js — SY 묶음 계속: 설정 창(settings) · 도움말 말풍선 · 아이콘 단추 · 순서 끌기 등 공통 모듈 · 복사 · 숫자 · 금액 · id
   // ===== 설정 창 (2026-12-03 운영팀 「설정 ui 를 하나로 · 사이드바」 · 헌법 열둘 · 모양 css/menu.css 「설정 창」) =====
   //  settings({id, title, sections:[{key, label, html, group}], top:'창 단추 HTML', active, onShow(key, 칸), onClose()}) → 창을 만들거나(같은 id 면 다시 씀) 내용을 바꿈 → {root, win, body, sec(key), show(key), open(key), close(), refresh()}

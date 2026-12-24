@@ -598,7 +598,7 @@ $('#tourSave').onclick = () => {
   if(!o.date && !o.people && !o.time && !extra.length){ toast('일자 · 인원 · 시간 중 하나는 넣어 주세요.'); return; }
   setTour(tourJoin(o)); closeTour(); toast('사전답사 정보를 넣었습니다. 추후 과업 「사전답사 전산에 등록하기」를 확인하세요.');
 };
-$('#tourClear').onclick = () => { if(!confirm('사전답사 정보를 지울까요?')) return; setTour(''); closeTour(); };
+$('#tourClear').onclick = async () => { if(!(await SY.yes('사전답사 정보를 지울까요?', '지우기'))) return; setTour(''); closeTour(); };
 $('#tourClose').onclick = closeTour;
 $('#tourModal').addEventListener('mousedown', e=>{ if(e.target.id==='tourModal') closeTour(); });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#tourModal').hidden){ e.preventDefault(); closeTour(); } });

@@ -44,7 +44,7 @@ const SY_OWN = (function(){
       ops={}; dirty(); api.close(); SY.toast && SY.toast('저장했습니다.'); }
     catch(e){ er.textContent='저장하지 못했습니다: '+(e.code||e.message||e); }
     finally{ b.disabled=false; } }
-  const CLOSE = () => { if(Object.keys(ops).length && !confirm('저장하지 않은 담당이 있습니다. 닫을까요?')) return false; ops={}; dirty(); };
+  const CLOSE = () => { if(Object.keys(ops).length){ SY.yes('저장하지 않은 담당이 있습니다. 닫을까요?', '닫기').then(ok=>{ if(ok){ ops={}; dirty(); api.close(); } }); return false; } ops={}; dirty(); };   // 묻는 동안은 닫지 않고 · 「닫기」 면 비우고 다시 닫음 (2026-12-24 confirm → 공통 확인 창)
   async function open(){ me=(SY.user()||{}).name||''; ops={};
     api=SY.settings({id:'syOwnWin', title:'담당', top:'<span class="err" id="owErr"></span><button type="button" class="btn primary" id="owSave">저장</button>', sections:[{key:'all', label:'자동 알림 · 공통 업무', html:SY.skel ? SY.skel('list', 6) : ''}],
       onClose:CLOSE});

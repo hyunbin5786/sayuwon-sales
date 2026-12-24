@@ -363,9 +363,8 @@
     //  insertHTML 은 브라우저가 칩의 모양(class)을 떼어 내 주황 표시가 안 보였음(2026-12-23) → 칩 요소를 그 자리에 직접 넣고 커서를 칩 뒤로
     const r=s.getRangeAt(0); r.deleteContents(); const x=document.createElement('span'); x.innerHTML=chip(v); const c=x.firstElementChild, sp=document.createTextNode('\u200b');
     r.insertNode(sp); r.insertNode(c); const a=document.createRange(); a.setStartAfter(sp); a.collapse(true); s.removeAllRanges(); s.addRange(a); changed(true); }
-  //  확인 창 — 편집기(gdoc.html)에는 확인 창(#askModal)이 없음 → 바깥 단체 화면의 확인 창(init 의 ask) · 없으면 브라우저 확인
-  const askOut = (msg, yes, lab, o) => { if(askFn){ askFn(msg, yes, lab, o); return; }
-    if(document.getElementById('askModal')){ SY.ask(msg, yes, lab, o); return; } if(confirm(String(msg).replace(/<[^>]+>/g, ''))) yes(); };
+  //  확인 창 — 바깥 단체 화면의 확인 창(init 의 ask) · 없으면(편집기 gdoc.html 을 따로 열었을 때) 공통 확인 창(SY.ask 가 만듦 · 2026-12-24 브라우저 확인 대신)
+  const askOut = (msg, yes, lab, o) => { if(askFn){ askFn(msg, yes, lab, o); return; } SY.ask(msg, yes, lab, o); };
 
   // ---------- 누르기 ----------
   document.addEventListener('mousedown', ev=>{ if(ev.target.closest && ev.target.closest('.gde-tb')) ev.preventDefault(); });   // 서식 단추를 눌러도 글쇠 자리가 그대로

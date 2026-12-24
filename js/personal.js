@@ -294,9 +294,9 @@ function savePchans(list, what){
   pending=pending.filter((p,i)=>(flushing && !i) || !(p.action==='put' && p.item.id===PCHANS_ID)); pending.push({action:'put', item}); writeJSON(PEND_LS,pending);
   pchanRec=item; writeJSON(PCHANS_LS, item); flush();
 }
-$('#chChips').addEventListener('click', e=>{
+$('#chChips').addEventListener('click', async e=>{
   const x=e.target.closest('[data-chdel]');
-  if(x){ e.stopPropagation(); const c=x.dataset.chdel; if(!confirm(`'${c}' 채널을 삭제할까요?\n모든 사람의 채널 목록에서 빠집니다. (이미 저장된 통화의 채널은 그대로 남습니다)`)) return;
+  if(x){ e.stopPropagation(); const c=x.dataset.chdel; if(!(await SY.yes(`'${c}' 채널을 삭제할까요?\n모든 사람의 채널 목록에서 빠집니다. (이미 저장된 통화의 채널은 그대로 남습니다)`, '삭제'))) return;
     const was=pchans(); savePchans(was.filter(v=>v!==c), `'${c}' 삭제`); if(form.channel===c){ form.channel=nearOf(was, c); touch(); } else paintChips(); toast(`채널 '${c}'을(를) 삭제했습니다.`); return; }
   const a=e.target.closest('button[data-chadd]');
   if(a){ const v=(prompt('추가할 채널 이름. 추가하면 모든 사람에게 보입니다.')||'').trim().replace(/\s+/g,' ').slice(0,20); if(!v) return;
@@ -304,9 +304,9 @@ $('#chChips').addEventListener('click', e=>{
   const b=e.target.closest('button[data-ch]'); if(!b || form.channel===b.dataset.ch) return; form.channel=b.dataset.ch;
   if(form.channel==='메일'){ const mf=pcats().find(c=>c.replace(/\s/g,'')==='메일포워딩'); if(mf) form.cat=mf; }   // 채널 「메일」 → 구분 「메일포워딩」 (2026-12-01 · 구분 목록에 있을 때만 · 그 뒤 구분을 바꾸면 그대로 둠)
   touch(); });   // 채널은 늘 하나 (다시 눌러도 해제 안 됨)
-$('#catChips').addEventListener('click', e=>{
+$('#catChips').addEventListener('click', async e=>{
   const x=e.target.closest('[data-catdel]');
-  if(x){ e.stopPropagation(); const c=x.dataset.catdel; if(!confirm(`'${c}' 구분을 삭제할까요?\n모든 사람의 구분 목록에서 빠집니다. (이미 저장된 통화의 구분은 그대로 남습니다)`)) return;
+  if(x){ e.stopPropagation(); const c=x.dataset.catdel; if(!(await SY.yes(`'${c}' 구분을 삭제할까요?\n모든 사람의 구분 목록에서 빠집니다. (이미 저장된 통화의 구분은 그대로 남습니다)`, '삭제'))) return;
     const was=pcats(); savePcats(was.filter(v=>v!==c), `'${c}' 삭제`); if(form.cat===c){ form.cat=nearOf(was, c); touch(); } else paintChips(); toast(`구분 '${c}'을(를) 삭제했습니다.`); return; }
   const b=e.target.closest('button'); if(!b) return;
   if(b.dataset.catadd!==undefined){ const v=(prompt('추가할 구분 이름. 추가하면 모든 사람에게 보입니다.')||'').trim().replace(/\s+/g,' ').slice(0,20); if(!v) return;
@@ -424,7 +424,7 @@ function newCall(){ if(isDirty()){ if(hasContent()) save(true); else if(!confirm
 $('#newBtn').onclick=()=>{ const d=isDirty() && hasContent(); if(newCall()){ if(d) toast('고치던 내용을 저장했습니다.'); showStart(); } };   // 새 응대 = 전화번호 첫 화면부터 (2026-12-04)
 document.addEventListener('keydown', e=>{ if(e.altKey && !e.ctrlKey && (e.key==='n'||e.key==='N'||e.code==='KeyN')){ e.preventDefault(); $('#newBtn').click(); } });   // Alt+N = 새 통화 (단체 화면과 같음)
 window.addEventListener('beforeunload', e=>{ if(isDirty()){ e.preventDefault(); e.returnValue=''; } });
-function openItem(id){ const r=shown().find(x=>x.id===id); if(!r) return; if(cur && cur.id===id){ endStart(); return; } if(isDirty() && !confirm('저장하지 않은 내용이 있습니다. 버리고 이 기록을 열까요?')) return; endStart(); clearTimeout(autoT); lastAuto=null; cur=r; form=fromItem(r); reportShown=form.reportTo||''; saved=JSON.stringify(form); startedAt=null; paintForm(true); window.scrollTo({top:0, behavior:'smooth'}); }
+async function openItem(id){ const r=shown().find(x=>x.id===id); if(!r) return; if(cur && cur.id===id){ endStart(); return; } if(isDirty() && !(await SY.yes('저장하지 않은 내용이 있습니다. 버리고 이 기록을 열까요?', '버리기'))) return; endStart(); clearTimeout(autoT); lastAuto=null; cur=r; form=fromItem(r); reportShown=form.reportTo||''; saved=JSON.stringify(form); startedAt=null; paintForm(true); window.scrollTo({top:0, behavior:'smooth'}); }
 
 // ▣ js/personal/04-lists.js — 목록: 추후 과업(모든 개인고객 통화) · 최근 통화 · 통화 기록 전체 창(검색 · 삭제된 통화)
 // ===================== 목록: 추후 과업(모든 개인고객 통화) · 최근 통화 =====================

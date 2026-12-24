@@ -387,12 +387,12 @@ const im=e.target.closest('.man-body img'); if(im){ const z=document.createEleme
   if(logged && typeof SY!=='undefined' && !window.syDaily && !document.querySelector('script[src*="js/dailyguard.js"]')){
     const s=document.createElement('script'); s.src=base+'js/dailyguard.js?v='+VER; document.body.appendChild(s); }   // 예약 현황 공유 · 네이버 이관 마감 팝업 — 어느 화면을 열어 두어도 (2026-12-04 · js/dailyguard.js tick)
   if(isHomePg && logged && !location.hash && !matchMedia('(max-width:700px)').matches) open(true);   // 휴대폰에서는 펼쳐 두지 않음 — 첫 화면에 캘린더만 (2026-11-26)
-  wrap.addEventListener('click', e=>{ if(!logged && e.target.closest('[data-smmy],[data-smcfg]')){ e.preventDefault(); location.href=base+'index.html'; return; }   // 로그인 안 한 사람 → 첫 화면(로그인)
+  wrap.addEventListener('click', async e=>{ if(!logged && e.target.closest('[data-smmy],[data-smcfg]')){ e.preventDefault(); location.href=base+'index.html'; return; }   // 로그인 안 한 사람 → 첫 화면(로그인)
     if(e.target.closest('[data-smpw]')){ open(false); if(typeof window.syPwOpen==='function') window.syPwOpen(); else location.href=base+'index.html#pw'; return; }   // 개인 업무 보기 (2026-12-19)
     if(e.target.closest('[data-smmy]')){ open(false); const b=hd.querySelector('[data-mypop], #myOpenBtn, .smenu-my'); if(b) b.click(); else if(typeof window.openMyPop==='function') window.openMyPop(); return; }
     if(e.target.closest('[data-smout]')){   // 로그아웃 (첫 화면 js/portal.js 의 로그아웃과 같은 일 · 첫 화면이면 그 버튼을 그대로 누름)
       const lb=document.getElementById('logoutBtn'); if(lb){ lb.click(); return; }
-      if(!confirm('로그아웃할까요? 다음 사람이 이름과 전화번호로 다시 로그인합니다.')) return;
+      if(!(typeof SY!=='undefined' && SY.yes ? await SY.yes('로그아웃할까요? 다음 사람이 이름과 전화번호로 다시 로그인합니다.', '로그아웃') : confirm('로그아웃할까요? 다음 사람이 이름과 전화번호로 다시 로그인합니다.'))) return;
       ['sy_user','sayuwon_owner','sy_sender','sy_dash_cache','sy_mv_cache'].forEach(k=>{ try{ localStorage.removeItem(k); }catch(_){} }); location.href=base+'index.html'; return; }
     if(e.target.closest('[data-smcfg]')){ e.preventDefault(); open(false); mcOpen(); return; }   // 기타 설정 › 메뉴 설정
     if(e.target.closest('[data-smclose]')) open(false); else if(e.target.closest('a')) setTimeout(()=>open(false), 0); });

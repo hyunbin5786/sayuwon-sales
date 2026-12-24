@@ -424,7 +424,7 @@ const tcfgPendSubs = () => document.querySelectorAll('#tcfgModal [data-tsubnew]'
 document.addEventListener('click', async e=>{
   if(e.target.closest?.('#tcfgBtn')){ tcfgOpen(); return; }
   if(!e.target.closest?.('#tcfgModal') || !tcfgDraft) return; const d=tcfgDraft;
-  if(e.target.closest('[data-tcfgclose]')){ if(tcfgSaved && JSON.stringify(tcfgDraft)!==tcfgSaved && !confirm('저장하지 않은 고친 내용이 있습니다. 저장하지 않고 닫을까요?')) return; tcfgClose(); return; }
+  if(e.target.closest('[data-tcfgclose]')){ if(tcfgSaved && JSON.stringify(tcfgDraft)!==tcfgSaved && !(await SY.yes('저장하지 않은 고친 내용이 있습니다. 저장하지 않고 닫을까요?', '닫기'))) return; tcfgClose(); return; }
   if(e.target.closest('[data-tcfgadd]')){ tcfgPendSubs(); const id='u'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); d.c.push({id, title:'', conds:[], due:{base:'visit', n:3}, subs:[], note:'', desc:'', who:''}); tcfgQ=''; if($('#tcfgQ')) $('#tcfgQ').value=''; tcfgOpenId='c:'+(d.c.length-1); tcfgPaint(); setTimeout(()=>{ const t=document.querySelector(`#tcfgModal [data-tf="c:${d.c.length-1}|title"]`); t?.scrollIntoView({block:'center'}); t?.focus(); },0); return; }
   const ca=e.target.closest('[data-tccadd]'); if(ca){ tcfgPendSubs(); const c=tcfgTarget(ca.dataset.tccadd); if(c){ (c.conds ||= []).push({k:'mb', v:''}); tcfgPaint(); } return; }
   const cd=e.target.closest('[data-tccdel]'); if(cd){ const [T,j]=cd.dataset.tccdel.split('|'), c=tcfgTarget(T); if(c && c.conds) c.conds.splice(+j,1); tcfgPaint(); return; }
@@ -448,5 +448,5 @@ document.addEventListener('click', async e=>{
     catch(err){ toast('저장하지 못했습니다: '+(err.code||err.message)); }
     finally{ btn.disabled=false; } }
 });
-document.addEventListener('keydown', e=>{ if(e.key!=='Escape' || !$('#tcfgModal') || $('#tcfgModal').hidden) return; if(!document.getElementById('askModal')?.hidden) return; e.preventDefault(); e.stopImmediatePropagation(); if(tcfgSaved && tcfgDraft && JSON.stringify(tcfgDraft)!==tcfgSaved && !confirm('저장하지 않은 고친 내용이 있습니다. 저장하지 않고 닫을까요?')) return; tcfgClose(); }, true);   // 확인 팝업이 떠 있으면 그것부터 닫힘
+document.addEventListener('keydown', async e=>{ if(e.key!=='Escape' || !$('#tcfgModal') || $('#tcfgModal').hidden) return; if(!document.getElementById('askModal')?.hidden) return; e.preventDefault(); e.stopImmediatePropagation(); if(tcfgSaved && tcfgDraft && JSON.stringify(tcfgDraft)!==tcfgSaved && !(await SY.yes('저장하지 않은 고친 내용이 있습니다. 저장하지 않고 닫을까요?', '닫기'))) return; tcfgClose(); }, true);   // 확인 팝업이 떠 있으면 그것부터 닫힘
 tcfgApply();
