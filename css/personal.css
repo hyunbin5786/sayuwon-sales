@@ -29,6 +29,9 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;
 .panel h2{margin:0 0 10px;font:600 var(--fs-16) var(--serif);display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .panel h2 small{font:400 var(--fs-12) var(--sans);color:var(--muted)}
 .panel h2 .h-btns{margin-left:auto;display:flex;gap:6px}   /* 제목 줄 오른쪽 위: 저장 · 새 통화 */
+.panel h2 .h-own{margin-left:auto;display:flex;align-items:center;gap:6px;align-self:center}   /* 응대 담당 (2026-12-24 운영팀 「제목 행의 우측」) — 단추 묶음은 그 아래 줄 오른쪽 */
+.panel h2 .h-own + .h-btns{flex:1 1 100%;justify-content:flex-end;flex-wrap:wrap}
+.h-own-l{font:400 var(--fs-12) var(--sans);color:var(--muted)}
 .col{display:flex;flex-direction:column;gap:16px;min-width:0}
 .row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 10px}
 @media (max-width:560px){.row{grid-template-columns:repeat(2,minmax(0,1fr))}}
