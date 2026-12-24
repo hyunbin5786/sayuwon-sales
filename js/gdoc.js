@@ -212,7 +212,8 @@ window.GD_SRC = u => { const m = typeof u==='string' && /^(localhost|127\.0\.0\.
   window.addEventListener('popstate', ()=>{ if(!unread()){ history.back(); return; } history.pushState({gd:1}, '', location.href); askUnread(()=>{ left=true; history.go(-2); }); });   // 뒤로 가기
   document.addEventListener('keydown', e=>{ if(e.key!=='Escape') return; const z=document.querySelector('.man-zoom'); if(z){ z.remove(); return; } if(!$('gdPop').hidden) $('gdPop').hidden=true; });
   //  그림 크게 보기 (2026-12-19 운영팀 「이미지를 클릭하면 그것만 팝업으로 크게」): 문서 안 그림 · QR 을 누르면 그 그림만 어두운 바탕 가운데에 · 바깥 · × · Esc 로 닫힘 (모양 = 매뉴얼 그림과 같은 css/menu.css .man-zoom)
-  main.addEventListener('click', e=>{ const im=e.target.closest('.gd-fig img, .gd-link img'); if(!im) return;
+  //  편집기(EDIT · 안내서 관리 · 서약서 관리 창 안)에서는 띄우지 않음 — 그림을 누르는 것은 고르기 · 크기 조절이라서 (2026-12-24 운영팀 「안내서 관리 안에서 사진을 누르면 확대 되는 팝업 안 나오게」) · 고객 화면 · 미리보기(PV)는 그대로
+  main.addEventListener('click', e=>{ if(EDIT) return; const im=e.target.closest('.gd-fig img, .gd-link img'); if(!im) return;
     const z=document.createElement('div'); z.className='man-zoom'; z.setAttribute('role','dialog'); z.setAttribute('aria-modal','true'); z.setAttribute('aria-label', im.alt || '그림 크게 보기');
     z.innerHTML='<img alt=""><button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>'; z.firstChild.src=im.currentSrc || im.src; z.firstChild.alt=im.alt||'';
     z.onclick=()=>z.remove(); document.body.appendChild(z); });
