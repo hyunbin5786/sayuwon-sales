@@ -40,17 +40,17 @@ main.wk-main{display:block;max-width:none}
 .wk-g col.wk-c0{width:84px}
 .wk-g th,.wk-g td{border:1px solid var(--gray-80);padding:3px 4px;vertical-align:middle}
 .wk-g thead th{position:sticky;top:calc(var(--wk-hd,0px) + var(--wk-th,0px));z-index:2;background:var(--gray-80);font-weight:700;text-align:center;padding:6px 4px}
-.wk-g thead th.sat{background:var(--blue-85)}
+.wk-g thead th.sat{background:var(--green-86)}
 .wk-g thead th.sun{background:var(--red-84)}
-.wk-g tbody th{background:var(--gray-96);font-weight:600;text-align:center;font-size:var(--fs-12-5)}
+.wk-g tbody th{background:var(--gray-94);font-weight:600;text-align:center;font-size:var(--fs-12-5)}
 .wk-g tr.wk-dr th,.wk-g tr.wk-dr td{background:var(--gray-90);text-align:center;padding:2px}
-.wk-g tr.wk-dr td.sat{background:var(--blue-88)}
+.wk-g tr.wk-dr td.sat{background:var(--green-93a)}
 .wk-g tr.wk-dr td.sun{background:var(--red-84)}
 .wk-g tr.wk-dr td.out{background:var(--gray-94)}
 .wk-dl{width:100%;border:0;background:none;font:700 var(--fs-13) var(--sans);color:var(--ink);cursor:pointer;padding:3px 2px;border-radius:var(--r-4)}
 .wk-dl:hover{background:var(--white-a40)}
 .wk-dl span{margin-left:4px;font-weight:600;font-size:var(--fs-12)}
-.wk-g td.out{background:var(--gray-97)}
+.wk-g td.out{background:var(--gray-97a)}
 .wk-cell{text-align:center;min-height:28px;height:30px}
 .wk-cell.today{background:var(--green-96)}
 .wk-cell.over{background:var(--pine-soft);outline:2px dashed var(--pine);outline-offset:-3px}
@@ -394,8 +394,8 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-g thead th.oth .wk-dl{color:var(--muted)}
 .wk-g thead th.oth.sel .wk-dl{color:var(--white)}
 .wk-wk .wk-cell,.wk-wk .wk-oth{height:44px}
-.wk-g td.wk-oth{text-align:center;background:var(--gray-97)}
-.wk-g td.wk-oth.today{background:var(--gray-97)}
+.wk-g td.wk-oth{text-align:center;background:var(--gray-97a)}
+.wk-g td.wk-oth.today{background:var(--gray-97a)}
 .wk-chip.ro{cursor:default;opacity:.6}
 .wk-g .wk-chip.ro:hover{border-color:var(--line)}
 .wk-chip.tmd,.wk-rosn.tmd{text-decoration:underline;text-underline-offset:3px}
@@ -482,7 +482,7 @@ button.wk-sc:focus-visible{outline:2px solid var(--pine);outline-offset:2px}
 :is(.wk-ast td.c,.wk-asst,.wk-aslg span).k-abs{background:var(--white);color:var(--alert);font-weight:700}
 :is(.wk-ast td.c,.wk-asst,.wk-aslg span).k-hw{background:var(--pine-soft);color:var(--pine)}
 :is(.wk-ast td.c,.wk-asst,.wk-aslg span).k-half{background:var(--card);color:var(--ink);text-decoration:underline;text-underline-offset:3px}   /* 반차 = 일부 근무 → 흰 바탕 + 밑줄만 (2026-12-17 「파란색 말고 · 배경은 흰색 · 밑줄만」) */
-:is(.wk-ast td.c,.wk-asst,.wk-aslg span).k-lv{background:var(--steel-soft);color:var(--steel)}   /* 하루 휴가 = 캘린더 휴가 이름표와 같은 청회색 (2026-12-17 파란색 없앰) */
+:is(.wk-ast td.c,.wk-asst,.wk-aslg span).k-lv{background:var(--amber-soft);color:var(--amber)}   /* 하루 휴가 = 첫 화면 그날 휴가 글자와 같은 주황 (2026-12-24 청회색 없앰) */
 :is(.wk-ast td.c,.wk-asst,.wk-aslg span).k-off{background:var(--card-2);color:var(--muted)}
 .wk-ast td.c.k-plan{color:var(--gray-63)}
 .wk-ast td.c.adm,.wk-asst.adm,.wk-aslg .adm,.wk-ast td.c.otq,.wk-aslg .otq{position:relative}

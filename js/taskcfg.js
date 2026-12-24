@@ -270,7 +270,7 @@ function tcfgDoneTip(c, builtin, id){
 // 문구 제목 옆 「?」 말풍선: 과업 보조 설명(A)과 복사 멘트(B)의 차이 (예전 펼쳐지는 도움말 · 과업 모양 예시)
 const tcfgTextTip = () => `<p><b>A 과업 보조 설명</b> — 과업 이름 바로 아래에 늘 보이는 짧은 글 (읽기만 함 · 예: 바뀐 내용: 관람 인원 20 → 25)</p>`
   + `<p><b>B 복사 멘트</b> — 과업 안 회색 칸의 글 · 「문구 복사」로 다른 곳에 붙여 넣음 (전산 비고 · 세금계산서 요청 글 등)</p><p>{단체명} 처럼 적은 말은 예약마다 그 값으로 바뀜</p>`;
-const TCFG_CSS = `#tcfgModal .tag.auto{background:var(--purple-92);color:var(--purple-35a)}#tcfgModal .tag.hand{background:var(--gray-92);color:var(--yellow-37)}#tcfgModal .tag.back{background:var(--yellow-96b);color:var(--yellow-42)}
+const TCFG_CSS = `#tcfgModal .tag.auto{background:var(--orange-95);color:var(--orange-39)}#tcfgModal .tag.hand{background:var(--gray-92);color:var(--yellow-37)}#tcfgModal .tag.back{background:var(--yellow-96b);color:var(--yellow-42)}
 #tcfgModal .tcfg-sub .tag{flex:none;white-space:nowrap}`;   // 이 화면만의 모양 (css/group.css 의 #tcfgModal 규칙에 더함)
 // 목록에 쓰는 과업들: 원래 과업 → 새 과업
 function tcfgItems(){ const d=tcfgDraft; if(!d) return [];
