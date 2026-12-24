@@ -5,8 +5,11 @@
 //  안내서 · 서약서 글: 창 안 편집기(gdoc.html?edit=1 · js/gdocedit.js — 종이 위에서 바로 고침 · 쪽 나눔 = PDF) — 저장하면 고객 화면(gdoc.html)이 그 글로 · 이미 서명한 서약서는 서명할 때의 글 그대로(서버 h.pledge.doc)
 var GD_FLD = (()=>{
   const e = s => SY.esc(String(s==null ? '' : s));
-  //  바꿀 수 없는 칸(잠금) = 늘 체크된 채 누를 수 없는 체크 (2026-12-23 운영팀 「잠금 표시는 없애고 · 체크이면 체크 · 잠금한 거는 클릭이 안 되게」 · 까닭은 말풍선)
-  const fixed = (why, lab) => `<span class="gdf-cb gdf-fix" title="${e(why)}"><input type="checkbox" checked tabindex="-1" aria-disabled="true" onclick="return false" aria-label="${e(lab)} 바꿀 수 없음"><span class="gdf-ml">${lab}</span></span>`;
+  //  바꿀 수 없는 칸(잠금) = 빨간 금지 표시 · 마우스는 금지 모양 · 누르면 토스트로 까닭 (2026-12-24 운영팀 「수정이 불가한 거는 마우스를 선택이 안되는 걸로 · 빨간색 금지 표시로 · 클릭을 하면 토스트로 변경 불가」 · 그 전 2026-12-23 늘 체크된 채 누를 수 없는 체크)
+  const fixed = (why, lab) => `<span class="gdf-cb gdf-fix" role="button" tabindex="0" data-gdfix="${e(why)}" aria-label="${e(lab)} 바꿀 수 없음"><svg class="gdf-no" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><span class="gdf-ml">${lab}</span></span>`;
+  const fixMsg = el => toast('변경할 수 없는 항목입니다. ' + (el.dataset.gdfix || ''));
+  document.addEventListener('click', ev=>{ const x = ev.target.closest && ev.target.closest('[data-gdfix]'); if(x){ ev.preventDefault(); fixMsg(x); } });
+  document.addEventListener('keydown', ev=>{ const x = ev.target.closest && ev.target.closest('[data-gdfix]'); if(x && (ev.key==='Enter' || ev.key===' ')){ ev.preventDefault(); fixMsg(x); } });
   //  표 그리기 — fld = 저장된 설정(없으면 처음 값)
   function html(form, fld){ const F=SY_FORMF.eff(form, fld);
     const rows = SY_FORMF.list(form).map(d=>{ const c=F[d.k], L=d.lock||'';
