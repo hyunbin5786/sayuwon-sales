@@ -252,7 +252,7 @@
   function posterHTML(){ const p=cur.p, I=NP.posterItems(p, closed), n=I.filter(x=>x.on).length;
     return `<section class="np-sec"><div class="np-phead"><h3 class="sy-ttl"><span>③ 포스터 검수</span>${helpBtn('poster')}</h3><span class="np-badge${n===I.length ? ' ok' : ''}" id="pBadge">확인 ${n} / ${I.length}</span></div>
       <div class="np-poster"><div class="np-pimg"><label class="btn${upBusy ? ' busy' : ''}">${upBusy ? '올리는 중…' : p.poster ? '다른 포스터 올리기' : '포스터 이미지 올리기'}<input type="file" id="posterFile" accept="image/*" hidden${upBusy ? ' disabled' : ''}></label>
-        ${p.poster ? `<img id="posterImg" data-zoom="1" alt="포스터" title="크게 보기">` : '<label class="np-drop" for="posterFile" id="posterDrop">포스터 이미지(PNG·JPG)</label>'}</div>
+        ${p.poster ? `<img id="posterImg" data-zoom="1" alt="포스터">` : '<label class="np-drop" for="posterFile" id="posterDrop">포스터 이미지(PNG·JPG)</label>'}</div>
       <div class="np-chks">${I.map(x=>`<label class="np-chk${x.on ? ' on' : ''}"><input type="checkbox" id="c-${x.k}" data-chk="${x.k}"${x.on ? ' checked' : ''}><span><small>${x.t}</small><b>${esc(x.v||'(양식에 입력 없음)')}</b>${x.n ? `<em>${esc(x.n)}</em>` : ''}</span></label>`).join('')}</div></div></section>`; }
   function posterLoad(){ const im=$('#posterImg'), po=cur.p.poster; if(!im || !po) return; if(phCache[po.id]) im.src=phCache[po.id]; else phLoad(po.id).then(u=>{ if(im.isConnected) im.src=u; }).catch(()=>{ im.alt='포스터를 불러오지 못했습니다'; }); }
   // 올릴 때 줄임: 글자가 읽히게 긴 변 2400 부터 · 저장 값이 1.9MB 안에 들 때까지 (DB 값 하나 2MB)
