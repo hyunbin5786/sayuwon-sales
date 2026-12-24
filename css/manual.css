@@ -43,10 +43,10 @@ body{background:var(--bg)}
 .md .call.green{background:var(--green-96);border-color:var(--green-88)}
 .md .call.red{background:var(--gray-96a);border-color:var(--red-84)}
 .md .call.orange{background:var(--yellow-96a);border-color:var(--yellow-88)}
-.md .call.blue{background:var(--steel-soft);border-color:var(--blue-85)}
+.md .call.blue{background:var(--gray-92);border-color:var(--yellow-79)}
 .md .call.gray{background:var(--bg);border-color:var(--line)}
 .md hr{border:0;border-top:1px solid var(--line);margin:10px 0}
-.md a{color:var(--gok-ink);word-break:break-all}
+.md a{color:var(--green-40);word-break:break-all}
 .md code{background:var(--bg);border-radius:var(--r-4);padding:0 4px;font-size:.92em}
 .chk{background:var(--yellow-93a);color:var(--orange-39);border-radius:var(--r-4);padding:0 3px;font-weight:700;font-size:.92em}
 mark{background:var(--yellow-95a);color:inherit;border-radius:var(--r-3);padding:0 1px}
@@ -62,10 +62,10 @@ mark{background:var(--yellow-95a);color:inherit;border-radius:var(--r-3);padding
 .pc .h{display:flex;align-items:flex-start;gap:6px}
 .pc .h b{font:600 var(--fs-15) var(--serif);color:var(--green-18);flex:1;line-height:1.35}
 .tag{display:inline-block;font:700 var(--fs-11) var(--sans);border-radius:var(--r-pill);padding:1px 8px;white-space:nowrap;background:var(--gray-97a);color:var(--pine)}
-.tag.c-관람{background:var(--gray-94);color:var(--green-41)}.tag.c-관람식사{background:var(--yellow-95);color:var(--orange-45)}.tag.c-체험프로그램{background:var(--blue-94);color:var(--blue-38)}
-.tag.c-카페식당{background:var(--purple-92a);color:var(--purple-35)}.tag.c-대관{background:var(--gray-92);color:var(--yellow-36)}
-.tag.per{background:var(--steel-soft);color:var(--blue-38)}.tag.soon{background:var(--yellow-96b);color:var(--yellow-42)}.tag.past{background:var(--gray-90);color:var(--yellow-44)}
-.tag.boss{background:var(--red-92);color:var(--orange-41)}.tag.ai{background:var(--purple-92);color:var(--purple-34)}
+.tag.c-관람{background:var(--gray-94);color:var(--green-41)}.tag.c-관람식사{background:var(--yellow-95);color:var(--orange-45)}.tag.c-체험프로그램{background:var(--green-88);color:var(--green-34)}
+.tag.c-카페식당{background:var(--red-93);color:var(--red-44)}.tag.c-대관{background:var(--gray-92);color:var(--yellow-36)}
+.tag.per{background:var(--amber-soft);color:var(--amber)}.tag.soon{background:var(--yellow-96b);color:var(--yellow-42)}.tag.past{background:var(--gray-90);color:var(--yellow-44)}
+.tag.boss{background:var(--red-92);color:var(--orange-41)}.tag.ai{background:var(--green-86);color:var(--green-29)}
 .pc .price{display:flex;gap:12px;font-size:var(--fs-13-5)}
 .pc .price b{font-variant-numeric:tabular-nums}
 .pc .price span{color:var(--muted);font-size:var(--fs-12);margin-right:3px}
@@ -217,7 +217,7 @@ main.mn-main{display:block;max-width:none;margin:0;padding:0}
 .rte-pop{left:200px}.rte-lpop{right:8px}
 .rte-pop[hidden],.rte-lpop[hidden]{display:none}
 .rte-pop button{border:1px solid var(--line)}
-.rte-pop .call-green{background:var(--green-96)}.rte-pop .call-red{background:var(--gray-96a)}.rte-pop .call-orange{background:var(--yellow-96a)}.rte-pop .call-blue{background:var(--steel-soft)}.rte-pop .call-gray{background:var(--bg)}
+.rte-pop .call-green{background:var(--green-96)}.rte-pop .call-red{background:var(--gray-96a)}.rte-pop .call-orange{background:var(--yellow-96a)}.rte-pop .call-blue{background:var(--gray-92)}.rte-pop .call-gray{background:var(--bg)}
 .rte-lpop input{width:260px;height:var(--btn-sm-h);box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-6);padding:0 8px;font:inherit}
 .rte-ed{min-height:120px;max-height:55vh;overflow:auto;padding:10px 14px;outline:none;color:var(--gray-17);font-size:var(--fs-14)}
 .rte-ed.big{min-height:220px}

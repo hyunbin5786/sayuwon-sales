@@ -31,7 +31,7 @@
 .cx-no{border:0;background:var(--gray-97a);border-radius:var(--r-5);padding:1px 7px;font:inherit;font-size:var(--fs-13);cursor:pointer;color:var(--pine)}
 .cx-l span{display:inline-block;min-width:64px;color:var(--muted);font-size:var(--fs-12-5)}
 .cx-l b.all{color:var(--alert)}
-.cx-l i.doc{font-style:normal;font-size:var(--fs-12);background:var(--blue-94);color:var(--blue-38a);border-radius:var(--r-pill);padding:0 7px;margin-left:4px}
+.cx-l i.doc{font-style:normal;font-size:var(--fs-12);background:var(--green-93a);color:var(--green-42);border-radius:var(--r-pill);padding:0 7px;margin-left:4px}
 .cx-l.sub{font-size:var(--fs-12-5);color:var(--muted)}
 .cx-side{flex:none;width:210px;display:flex;flex-direction:column;gap:6px;align-items:stretch;justify-content:center}
 .cx-done{color:var(--pine);font-weight:700;font-size:var(--fs-13-5)}
@@ -126,7 +126,7 @@
 .cx-st.ok{color:var(--pine);border-color:var(--pine)}
 .cx-gap{color:var(--alert);font-weight:700;font-size:var(--fs-12-5)}
 .cx-none{color:var(--yellow-71)}
-.cx-tb i.doc{font-style:normal;font-size:var(--fs-12);background:var(--blue-94);color:var(--blue-38a);border-radius:var(--r-pill);padding:1px 8px}
+.cx-tb i.doc{font-style:normal;font-size:var(--fs-12);background:var(--green-93a);color:var(--green-42);border-radius:var(--r-pill);padding:1px 8px}
 .cx-tb .cx-files{flex-direction:column;align-items:flex-start;gap:3px}
 .cx-tb .cx-file{margin:0;font-size:var(--fs-12)}
 .cx-tb .cx-no{white-space:nowrap}

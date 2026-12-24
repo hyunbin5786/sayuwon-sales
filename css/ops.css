@@ -183,15 +183,15 @@ html.guest [data-mypop]{display:none!important}
   .m-card img,.m-card .m-noph{flex:0 0 60px;width:60px;height:60px;border-radius:var(--r-8);object-fit:cover;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:var(--fs-11);color:var(--muted)}
   .m-card .m-c{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
   .m-card .m-t{display:flex;align-items:center;gap:8px}
-  /* 신고 / 습득 구분 (2026-11-26): 상태 이름표는 없앰 (휴대폰에는 진행 중인 것만) — 신고 = 주황 · 습득 = 파랑 이름표 + 카드 테두리 · 사진 자리 바탕 · 고른 탭 · 묶음 제목을 같은 색으로 */
+  /* 신고 / 습득 구분 (2026-11-26): 상태 이름표는 없앰 (휴대폰에는 진행 중인 것만) — 신고 = 주황 · 습득 = 초록 이름표 + 카드 테두리 · 사진 자리 바탕 · 고른 탭 · 묶음 제목을 같은 색으로 */
   .m-card .m-k{flex:none;font-weight:700;font-size:var(--fs-12-5);border-radius:var(--r-6);padding:2px 9px;line-height:1.5}
   .m-card.k-rep{border-color:var(--yellow-87)} .m-card.k-rep .m-k{background:var(--yellow-89);color:var(--yellow-34)} .m-card.k-rep .m-noph{background:var(--yellow-97a)}
-  .m-card.k-fnd{border-color:var(--blue-85)} .m-card.k-fnd .m-k{background:var(--blue-88);color:var(--blue-31)} .m-card.k-fnd .m-noph{background:var(--gray-96)}
-  .m-tabs button.on.k-rep{color:var(--yellow-34)} .m-tabs button.on.k-fnd{color:var(--blue-31)}
+  .m-card.k-fnd{border-color:var(--green-86)} .m-card.k-fnd .m-k{background:var(--green-88);color:var(--green-34)} .m-card.k-fnd .m-noph{background:var(--green-96)}
+  .m-tabs button.on.k-rep{color:var(--yellow-34)} .m-tabs button.on.k-fnd{color:var(--green-34)}
   .m-h{margin:10px 2px 8px;font:700 var(--fs-15) var(--sans);display:flex;align-items:baseline;gap:6px}
   .m-h:first-child{margin-top:2px}
   .m-h small{font-size:var(--fs-12-5);font-weight:600;color:var(--muted)}
-  .m-h.k-rep{color:var(--yellow-34)} .m-h.k-fnd{color:var(--blue-31)}
+  .m-h.k-rep{color:var(--yellow-34)} .m-h.k-fnd{color:var(--green-34)}
   .m-card .m-t b{font-size:var(--fs-15-5);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .m-card .m-c span{font-size:var(--fs-13-5)}
   .m-card .m-c small{font-size:var(--fs-12-5);color:var(--muted);overflow-wrap:anywhere}
@@ -235,8 +235,8 @@ html.guest [data-mypop]{display:none!important}
 .sk-tag{display:inline-block;font-size:var(--fs-12);padding:1px 8px;border-radius:var(--r-pill);background:var(--gray-94a);white-space:nowrap}
 .sk-tag.t-in{background:var(--gray-94);color:var(--pine)}
 .sk-tag.t-out{background:var(--amber-soft);color:var(--yellow-42b)}
-.sk-tag.t-shop{background:var(--blue-94);color:var(--blue-38)}
-.sk-tag.t-web{background:var(--purple-92a);color:var(--purple-35)}
+.sk-tag.t-shop{background:var(--red-93);color:var(--red-44)}
+.sk-tag.t-web{background:var(--green-88);color:var(--green-34)}
 .sk-tag.t-count{background:var(--gray-94a);color:var(--gray-36)}
 @media (max-width:700px){ .sk-sums{grid-template-columns:1fr} .sk-acts .btn{flex:1 1 45%} .sk-next-ed{margin-left:0} body #skModal{padding:0} body #skModal .sk-box{width:100%;min-height:100%;border-radius:0;box-sizing:border-box} }
 /* 재고관리 입고 · 재고조사 표 (2026-11-24 고침) */
@@ -268,7 +268,7 @@ body.pg-stock main, main:has(.sk-led){max-width:none}
 .sk-led{font-size:var(--fs-12-5);border-collapse:separate;border-spacing:0}
 .sk-led th{position:sticky;top:0;background:var(--pine);color:var(--white);font-weight:600;text-align:center;white-space:nowrap;padding:5px 6px;border-right:1px solid var(--white-a18);z-index:2}
 .sk-led thead tr:nth-child(2) th{top:27px}
-.sk-led th.sk-g.wh{background:var(--blue-31a)}.sk-led th.sk-g.shop{background:var(--yellow-41)}
+.sk-led th.sk-g.wh{background:var(--green-35)}.sk-led th.sk-g.shop{background:var(--yellow-41)}
 .sk-led th small{font-weight:400;opacity:.85}
 .sk-led td{padding:5px 6px;border-bottom:1px solid var(--gray-92);border-right:1px solid var(--bg);white-space:nowrap}
 .sk-led td.sk-nm,.sk-led th.sk-nm{position:sticky;left:0;background:var(--white);z-index:1;min-width:180px;white-space:normal}
@@ -286,8 +286,8 @@ body.pg-stock main, main:has(.sk-led){max-width:none}
 .sk-miss summary{cursor:pointer;color:var(--muted)}
 .sk-miss div{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .sk-mi{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:var(--r-8);padding:3px 4px 3px 8px;background:var(--white)}
-.sk-tag.t-online{background:var(--purple-92a);color:var(--purple-35)}.sk-tag.t-self{background:var(--amber-soft);color:var(--yellow-42b)}.sk-tag.t-gift{background:var(--orange-95);color:var(--orange-44)}
-.sk-tag.t-fnb{background:var(--blue-94);color:var(--blue-38)}.sk-tag.t-offline{background:var(--gray-94);color:var(--pine)}.sk-tag.t-open{background:var(--gray-94a);color:var(--gray-36)}
+.sk-tag.t-online{background:var(--green-88);color:var(--green-34)}.sk-tag.t-self{background:var(--amber-soft);color:var(--yellow-42b)}.sk-tag.t-gift{background:var(--orange-95);color:var(--orange-44)}
+.sk-tag.t-fnb{background:var(--red-93);color:var(--red-44)}.sk-tag.t-offline{background:var(--gray-94);color:var(--pine)}.sk-tag.t-open{background:var(--gray-94a);color:var(--gray-36)}
 /* 재고관리 · 품목별 보기 (2026-11-24 · js/stockx.js simpleView): 요약 칸 + 품목 한 줄 + 누르면 모든 칸 */
 .sk-acts{align-items:flex-end;gap:14px}
 .sk-ag{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -327,7 +327,7 @@ body.pg-stock main, main:has(.sk-led){max-width:none}
 .sk-det{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:10px;padding:10px 12px 14px 66px;background:var(--card-2);border-bottom:1px solid var(--pine-soft)}
 .sk-dc{background:var(--white);border:1px solid var(--line);border-radius:var(--r-9);padding:8px 12px}
 .sk-dc h4{margin:0 0 6px;font:700 var(--fs-13) var(--sans)}
-.sk-dc.wh h4{color:var(--blue-31a)}.sk-dc.shop h4{color:var(--yellow-41)}.sk-dc.info h4{color:var(--pine)}
+.sk-dc.wh h4{color:var(--green-35)}.sk-dc.shop h4{color:var(--yellow-41)}.sk-dc.info h4{color:var(--pine)}
 .sk-dc dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0;font-size:var(--fs-13)}
 .sk-dc dt{color:var(--yellow-44)}
 .sk-dc dt small{font-size:var(--fs-10-5)}

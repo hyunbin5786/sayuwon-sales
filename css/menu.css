@@ -68,6 +68,14 @@ header .smenu-my:hover{background:var(--white-a25)}
 /* ===== 초록 체크 (2026-12-24 운영팀 「체크도 초록색으로 · 이 체크를 모듈화해서 초록 체크는 다 이거를 불러오도록」): 모든 화면의 체크 칸 · 동그라미 고르기의 체크 색 = 초록(--pine) =====
    만드는 법: 할 일 없음 — <input type="checkbox"> · <input type="radio"> 를 그냥 쓰면 초록 · 화면 CSS 에 accent-color:var(--pine) 를 따로 적지 않음 · 다른 색(미정 = --amber 등)이 필요한 칸만 화면 CSS 에 그 색을 적음(이 규칙은 0 점수라 화면 쪽이 이김) */
 :where(input[type=checkbox],input[type=radio]){accent-color:var(--pine)}
+/* ===== 브라우저 기본 파랑 막기 (2026-12-24 운영팀 「우리 꺼에서 파란색으로 표시되는 거는 없어」): 글자 고르기 바탕 · 키보드 초점 테두리 · 자동 채움 칸 바탕 · 색을 안 정한 링크 · 슬라이더 같은 기본 칸 → 초록
+   만드는 법: 할 일 없음 — 0 점수(:where)라 화면 CSS 가 정한 색이 늘 이김 · 날짜 칸 기본 달력 · 펼친 고르기 목록은 기기 설정 색이라 못 바꿈 */
+:root{accent-color:var(--pine)}
+::selection{background:var(--green-86);color:var(--ink)}
+:where(a){color:var(--green-40)}
+:where(:focus-visible){outline:2px solid var(--pine);outline-offset:1px}
+:where(input,textarea,select):autofill{box-shadow:inset 0 0 0 1000px var(--pine-soft);-webkit-text-fill-color:var(--ink)}
+:where(input,textarea,select):-webkit-autofill{box-shadow:inset 0 0 0 1000px var(--pine-soft);-webkit-text-fill-color:var(--ink)}
 
 /* ===== 헤더 왼쪽 통일 (2026-11-18): ☰ 메뉴 · 사유원 운영 시스템 › 화면 이름 · 👤 이름 · 나의 할일 → 그 뒤에 화면마다 버튼 ===== */
 header{--hd-grp-gap:10px}   /* 머리줄 단추 묶음 사이 더 띄우기 (2026-12-17 헌법 서른 3) — ① 이 화면의 일 · ② 담당 · 알림 · ③ 가가 · 매뉴얼 사이는 단추 사이(gap 12)에 이만큼 더 · 값은 여기 한 곳 */
@@ -479,10 +487,10 @@ header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 �
 }
 /* ===== 자동 알림 목록 (2026-12-04 운영팀 「알림 설정을 하나로 모아 · 하나의 api 로」 · 헌법 열여섯 · 동작 js/common.js SY_AUTO) =====
    만드는 법: 구분 이름표 = SY_AUTO.tag('알림 id' 또는 '근태') → <span class="sy-acat" data-acat="근태">근태</span> · 알림 관리 창 제목 옆 이름표 = SY.setWin(창, {alerts:'id'}) 또는 SY.settings({…, alerts:'id'})
-   모아보기 창 = SY_AUTO.open() (첫 화면 머리줄 「알림」 단추 · js/menu.js). 구분 색: 근태 보라 · 운영 청회색 · 개인예약 주황 · 단체예약 초록 — 여기 한 곳에서만 */
+   모아보기 창 = SY_AUTO.open() (첫 화면 머리줄 「알림」 단추 · js/menu.js). 구분 색: 근태 붉은 · 운영 밝은 초록 · 개인예약 주황 · 단체예약 초록 — 여기 한 곳에서만 */
 .sy-acat{display:inline-flex;align-items:center;flex:none;height:20px;padding:0 8px;border-radius:var(--r-pill);font:600 var(--fs-11-5)/1 var(--sans);white-space:nowrap;background:var(--pine-soft);color:var(--pine);vertical-align:middle}
-.sy-acat[data-acat="근태"]{background:var(--purple-92);color:var(--purple-34)}
-.sy-acat[data-acat="운영"]{background:var(--steel-soft);color:var(--steel)}
+.sy-acat[data-acat="근태"]{background:var(--red-93);color:var(--red-44)}
+.sy-acat[data-acat="운영"]{background:var(--green-88);color:var(--green-34)}
 .sy-acat[data-acat="개인예약"]{background:var(--orange-95);color:var(--orange-39)}
 .sy-acat[data-acat="기타"]{background:var(--gray-92);color:var(--muted)}   /* 사람이 만든 나의 할일 구분 (SY_AUTO.listTag) */
 .sy-acats{display:inline-flex;flex-wrap:wrap;gap:4px;margin-left:2px}
