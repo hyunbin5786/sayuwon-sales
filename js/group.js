@@ -4982,10 +4982,15 @@ function parseConsult(text){
   if(tour.length) o.tour=tour.join(', ');
   return { fields:o, extra };
 }
-function openConsult(){ $('#consultModal').hidden=false; $('#consultMsg').textContent=''; $('#consultBox').focus(); }
+function openConsult(here){   // here = 머리줄 「전산내역 입력」(2026-12-24 「＋ 전산예약」 에서 이름 바꿈): 지금 화면에 띄운 예약에 채움 — 「새 통화로 시작」 을 끄고 숨김 (2026-12-24 운영팀 「새로운 예약으로 하지 말고 현재 화면에서 띄워놓은 예약에」)
+  { const ck=$('#consultNew'), lb=ck && ck.closest('label'); if(ck){ ck.checked = here!==true; if(lb) lb.style.display = here===true ? 'none' : 'flex'; } }   // (그 칸은 style 로 flex 라 hidden 이 안 먹음)
+  $('#consultModal').hidden=false; $('#consultMsg').textContent=''; $('#consultBox').focus(); }
 function closeConsult(){ $('#consultModal').hidden=true; }
-$('#consultOpenBtn').onclick=openConsult;
-{ const hb=document.getElementById('consultHeadBtn'); if(hb) hb.onclick=openConsult; }   // 머리줄 「＋ 전산예약」 = 같은 창 (2026-12-23 운영팀 「전산예약 추가할 수 있는 칸도 헤더에」)
+$('#consultOpenBtn').onclick=()=>openConsult();
+{ const hb=document.getElementById('consultHeadBtn'); if(hb) hb.onclick=()=>{   // 머리줄 「전산내역 입력」 (2026-12-23 운영팀 「전산예약 추가할 수 있는 칸도 헤더에」 · 2026-12-24 지금 띄운 예약에 채움)
+  if(document.documentElement.classList.contains('g-start')){ openConsult(); return; }   // 예약을 띄우지 않은 첫 화면: 첫 화면 「전산내역 입력」 과 같게 (새 통화로)
+  if(lockOwner || editLockBy){ lockPopup(); return; }   // 남이 담당인 예약 · 다른 곳에서 고치는 중: 막힌 칸과 같은 안내
+  openConsult(true); }; }
 $('#consultCloseBtn').onclick=closeConsult;
 $('#consultModal').addEventListener('mousedown', e=>{ if(e.target.id==='consultModal') closeConsult(); });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#consultModal').hidden){ e.preventDefault(); closeConsult(); } });
@@ -5005,7 +5010,7 @@ $('#consultApplyBtn').onclick=async()=>{   // 전산내역 입력 (2026-12-15 �
   if(fields.tour){ rec.tour=tourJoin(tourWithDefaults(rec, fields.tour)); syncTourTask(); }   // 답사 신청: 성명 · 연락처가 없으면 담당자 이름 · 연락처 → 과업 「사전답사 전산 예약」 메모도
   staffDefaults();   // 단체상담 상품으로 채운 프로그램 담당 = 영업 담당
   Object.keys(fields).forEach(k=>{ const g=OPT[GROUP_OF[k]]; if(g) optOpen.add(g.id); });   // 식사 · 프로그램이 채워졌으면 그 묶음을 펼침
-  if(extra.length){ const box=$('#memoBox'); box.value = (box.value ? box.value.replace(/\s*$/,'\n') : '') + extra.join('\n'); }
+  if(extra.length){ const id=noteNewId(); notes=noteSort([...notes, {id, t:new Date().toISOString(), by:savedOwner()||rec.owner||'', text:extra.join('\n')}]); noteOwn.add(id); renderNotes(true); }   // 칸에 없는 것은 적는 칸에 두지 않고 예약 메모 기록 한 건으로 (2026-12-24 운영팀 「입력창에만 있지 말고 그냥 메모로 등록」 · 예약을 저장할 때 함께 저장)
   nContacts=Math.max(nContacts, nContactsOf(rec)); renderContacts(); startTimer(); renderForm();
   // (창은 위에서 닫음)
   if(n || nl) toast(`${n+nl}개 항목을 채웠습니다${extra.length?` · ${extra.length}줄은 예약 메모에`:''}`);

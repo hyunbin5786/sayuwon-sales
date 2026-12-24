@@ -422,6 +422,7 @@ html body.locked .layout .form-head #lockTag{cursor:pointer}   /* 잠긴 예약�
 .owner-memo .om-add{display:flex;gap:6px;margin-top:6px}
 .owner-memo textarea{flex:1;min-height:48px;resize:vertical;border:1px solid var(--line);border-radius:var(--r-6);padding:6px 8px;font:var(--fs-13)/1.5 var(--sans)}
 body.locked .layout :is(input,select,textarea,button,label):not(#memoBox){cursor:not-allowed}   /* 남이 담당인 예약 (2026-11-24): 흐리게 하지 않음 · 고치는 칸만 막음 (js/group/15-lock-popups.js) */
+html:not(.g-start) body.locked #consultHeadBtn{cursor:not-allowed}   /* 남이 담당인 예약: 머리줄 「＋ 전산예약」 도 막힌 칸과 같게 (누르면 안내 창 · 2026-12-24) */
 body.locked .layout .memo-panel :is(button,label):not(#memoBox){cursor:pointer}   /* 예약 메모는 영업 담당이 아니어도 고칠 수 있으니 마우스 원래대로 (2026-11-24) */
 body.locked .layout .memo-panel textarea{cursor:text}
 html body.locked .layout :is(.lock-ok, #copyTextBtn, #gdHub, #copyReadBtn, #noteRegenBtn, [data-book], [data-mbdb], [data-texp], [data-tcopy], summary), html body.locked .layout .lock-ok :is(button,label,summary){cursor:pointer}   /* 담당이 아니어도 누를 수 있는 것(텍스트 복사 · 비고멘트 · 예약 현황 · 문구 복사 · 펼치기 — js/group/15-lock-popups.js lockAllowed)은 마우스도 원래대로 (2026-12-03) */

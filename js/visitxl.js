@@ -98,15 +98,15 @@ window.VisitXL = (function(){
   function ask(list){
     return new Promise(done=>{
       const esc=SY.esc, ans=list.map(x=>x.ml ? null : x.on===true ? true : x.on===false ? false : null), seg=list.some(x=>!x.ml);
-      const same=(a,ml)=>Array.isArray(a) && a.length===ml.lines.length, md=list.map(x=>!x.ml || !same(x.on, x.ml) ? null : x.on.every((n,k)=>+n===x.ml.lines[k].n) ? 'raw' : 'ok');   // 관람 + 패키지 줄마다 고른 것: ok = 확정(셀 인원) · raw = 엑셀 그대로 · null = 아직 (2026-12-25 운영팀 「넣기 · 빼기처럼 각각 결정」)
+      const same=(a,ml)=>Array.isArray(a) && a.length===ml.lines.length, md=list.map(x=>!x.ml || !same(x.on, x.ml) ? null : x.on.every((n,k)=>+n===x.ml.lines[k].n) ? 'raw' : 'ok');   // 관람 + 패키지 줄마다 고른 것: ok = 추천대로(셀 인원) · raw = 엑셀대로 · null = 아직 (2026-12-25 운영팀 「넣기 · 빼기처럼 각각 결정」)
       const mix = seg && list.some(x=>x.ml), segT = list.filter(x=>!x.ml).every(x=>x.ad) ? '올데이 패키지로 넣을까요?' : '인원에 넣을까요?';   // 두 가지가 같은 날 함께 = 묶음 둘 · 묶음마다 「모두 …」 (2026-12-25 운영팀)
       const ttl = mix ? '인원 확인' : list.every(x=>x.ad) ? '올데이 패키지로 넣을까요?' : list.every(x=>x.ml) ? '관람 + 패키지 예약 인원 확인' : '이 예약, 인원에 넣을까요?';
       const mlRow = (x,i) => { const ml=x.ml, cur=Array.isArray(x.on) && x.on.length===ml.lines.length ? x.on : ml.sug;   // 1열 = 엑셀 그대로 · 2열 = 셀 인원 (2026-12-25 운영팀 「가독성 좋게 · 정보는 더 적게」)
-        return `<li class="vx-ml"><div class="vx-mlh"><b>${esc(x.name)}</b>${x.pre ? `<em>${esc(x.pre)}</em>` : ''}<div class="sy-seg" role="group" aria-label="${esc(x.name)} 인원 정하기"><button type="button" data-i="${i}" data-m="ok" aria-pressed="${md[i]==='ok'}">확정</button><button type="button" data-i="${i}" data-m="raw" aria-pressed="${md[i]==='raw'}">엑셀 그대로</button></div></div>`
+        return `<li class="vx-ml"><div class="vx-mlh"><b>${esc(x.name)}</b>${x.pre ? `<em>${esc(x.pre)}</em>` : ''}<div class="sy-seg" role="group" aria-label="${esc(x.name)} 인원 정하기"><button type="button" data-i="${i}" data-m="ok" aria-pressed="${md[i]==='ok'}">추천대로</button><button type="button" data-i="${i}" data-m="raw" aria-pressed="${md[i]==='raw'}">엑셀대로</button></div></div>`
           + `<div class="vx-mlg" data-i="${i}"><span class="vx-mlc">엑셀</span><span class="vx-mlc">셀 인원</span>${ml.lines.map((l,k)=>`<span class="vx-mlx">${esc(shortV(l.p))} <b>${l.n}명</b></span><label><input type="number" min="0" step="1" inputmode="numeric" data-k="${k}" value="${Math.max(0, +cur[k]||0)}"${Math.max(0, +cur[k]||0)!==l.n ? ' class="chg"' : ''} data-ex="${l.n}" aria-label="${esc(shortV(l.p))} 인원"><span>명</span></label>`).join('')}</div>`
           + (ml.fit ? '' : `<small class="vx-warn">금액으로 판단 못 함 · ${esc(ml.why)}</small>`) + `</li>`; };
       const segRow = (x,i) => `<li><div class="vx-who"><b>${esc(x.name)}</b><em>${+x.n||0}명</em><small>${esc(x.prod)}</small></div><div class="sy-seg" role="group" aria-label="${esc(x.name)} 인원에 넣기"><button type="button" data-i="${i}" data-v="1" aria-pressed="${ans[i]===true}">넣기</button><button type="button" data-i="${i}" data-v="0" aria-pressed="${ans[i]===false}">빼기</button></div></li>`;
-      const segAll = '<button type="button" class="btn" data-all="1">모두 넣기</button><button type="button" class="btn" data-all="0">모두 빼기</button>', mlAll = '<button type="button" class="btn" data-mall="ok">모두 확정</button><button type="button" class="btn" data-mall="raw">모두 엑셀 그대로</button>';
+      const segAll = '<button type="button" class="btn" data-all="1">모두 넣기</button><button type="button" class="btn" data-all="0">모두 빼기</button>', mlAll = '<button type="button" class="btn" data-mall="ok">모두 추천대로</button><button type="button" class="btn" data-mall="raw">모두 엑셀대로</button>';
       const rows = f => list.map((x,i)=>f(x) ? (x.ml ? mlRow(x,i) : segRow(x,i)) : '').join('');
       const body = mix ? `<li class="vx-gh"><b>${segT}</b><span class="vx-gb">${segAll.replace(/class="btn"/g,'class="btn sm"')}</span></li>${rows(x=>!x.ml)}<li class="vx-gh"><b>관람 + 패키지 예약</b><span class="vx-gb">${mlAll.replace(/class="btn"/g,'class="btn sm"')}</span></li>${rows(x=>x.ml)}` : rows(()=>true);
       const w=document.createElement('div'); w.className='pmodal vx-ask'+(mix ? ' vx-mix' : ' vx-many');   // 「확인」 왼쪽에 늘 「모두 넣기 · 모두 빼기」 (2026-12-19 운영팀 · 같은 날 「묻는 줄이 하나여도」) — 넣기 · 빼기 줄이 있을 때만 (2026-12-25)
@@ -117,15 +117,17 @@ window.VisitXL = (function(){
       const box=w.querySelector('.panel');
       SY.help(w.querySelector('.sy-help'), ()=>(list.some(x=>!x.ad && !x.ml) ? '<p>품목관리에서 구분이 관람 · 관람+식사 · 관람+프로그램인 상품이 없어 <b>0명</b>으로 셀 예약입니다.</p><ul><li>넣기 = 예약 인원을 그대로 셈</li><li>늘 세려면 품목관리에서 그 상품의 구분을 관람 · 관람+식사 · 관람+프로그램 가운데 하나로</li></ul>' : '')
         + (list.some(x=>x.ad) ? `<p>특이사항에 「올데이」 가 적힌 예약입니다.</p><ul><li>넣기 = ${AD_NAME} 고객으로 셈 (원래 상품 줄에서는 빠짐)</li><li>빼기 = 상품 그대로 셈</li></ul>` : '')
-        + (list.some(x=>x.ml) ? '<p>관람과 관람+식사(관람+프로그램)가 함께 잡히고 관람에 인원이 있는 예약입니다.</p><ul><li>실제 예약 금액 = 결제 금액 + 관람권사용 등 할인액 (기타할인은 빼고)</li><li>그 금액이 품목관리 가격으로 딱 맞는 인원을 「셀 인원」 에 먼저 넣어 둠 · 못 맞추면 엑셀 인원으로 (「금액으로 판단 못 함」)</li><li>확정 = 셀 인원 칸대로 셈 · 엑셀 그대로 = 엑셀 인원대로 셈</li><li>고르기 전에도 셀 인원 칸대로 셈</li></ul>' : '')
+        + (list.some(x=>x.ml) ? '<p>관람과 관람+식사(관람+프로그램)가 함께 잡히고 관람에 인원이 있는 예약입니다.</p><ul><li>실제 예약 금액 = 결제 금액 + 관람권사용 등 할인액 (기타할인은 빼고)</li><li>그 금액이 품목관리 가격으로 딱 맞는 인원을 「셀 인원」 에 먼저 넣어 둠 · 못 맞추면 엑셀 인원으로 (「금액으로 판단 못 함」)</li><li>추천대로 = 셀 인원 칸대로 셈(넣어 둔 인원 · 고친 인원) · 엑셀대로 = 엑셀 인원대로 셈</li><li>고르기 전에도 셀 인원 칸대로 셈</li></ul>' : '')
         + '<p>고른 것은 이 날짜의 이 엑셀에만 (품목관리는 그대로)</p>');
       const end = v => { document.removeEventListener('keydown', key, true); w.remove(); done(v); };
       const key = e => { if(e.key==='Escape'){ e.stopPropagation(); end(null); } };
       const mlAns = () => list.map((x,i)=>x.ml ? !md[i] ? null : [...w.querySelectorAll(`.vx-mlg[data-i="${i}"] input`)].map(n=>Math.max(0, Math.floor(+n.value||0))) : ans[i]);
       const chg = n => n.classList.toggle('chg', Math.max(0, Math.floor(+n.value||0))!==+n.dataset.ex);   // 엑셀과 다른 인원 = 굵게
+      const ins = i => [...w.querySelectorAll(`.vx-mlg[data-i="${i}"] input`)];
+      const keep = list.map(x=>x.ml ? (same(x.on, x.ml) && !x.on.every((n,k)=>+n===x.ml.lines[k].n) ? x.on : x.ml.sug).map(n=>Math.max(0, +n||0)) : null);   // 「추천대로」 로 돌아갈 인원 = 넣어 둔 제안 · 사람이 고친 인원 (엑셀대로 → 추천대로 로 다시 눌러도 돌아오게 · 2026-12-25)
       const mPick = (i,m) => { md[i]=m; w.querySelectorAll(`[data-m][data-i="${i}"]`).forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.m===m)));
-        if(m==='raw') w.querySelectorAll(`.vx-mlg[data-i="${i}"] input`).forEach(n=>{ n.value=list[i].ml.lines[+n.dataset.k].n; chg(n); }); };
-      w.addEventListener('input', e=>{ if(!e.target.matches('.vx-mlg input')) return; chg(e.target); mPick(+e.target.closest('.vx-mlg').dataset.i, 'ok'); });   // 칸을 고치면 「확정」
+        ins(i).forEach(n=>{ n.value = m==='raw' ? list[i].ml.lines[+n.dataset.k].n : keep[i][+n.dataset.k]; chg(n); }); };
+      w.addEventListener('input', e=>{ if(!e.target.matches('.vx-mlg input')) return; const i=+e.target.closest('.vx-mlg').dataset.i; chg(e.target); keep[i]=ins(i).map(n=>Math.max(0, Math.floor(+n.value||0))); md[i]='ok'; w.querySelectorAll(`[data-m][data-i="${i}"]`).forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.m==='ok'))); });   // 칸을 고치면 「추천대로」(고친 인원을 기억)
       document.addEventListener('keydown', key, true);
       w.addEventListener('click', e=>{ const all=e.target.closest('[data-all]');
         if(all){ const v=all.dataset.all; w.querySelectorAll(`.vx-list [data-v]`).forEach(x=>{ x.setAttribute('aria-pressed', String(x.dataset.v===v)); ans[+x.dataset.i]=v==='1'; }); return; }
