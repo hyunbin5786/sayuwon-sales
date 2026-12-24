@@ -207,6 +207,20 @@ main > #p0{grid-column:1 / -1}
 .vx-who{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
 .vx-who em{font-style:normal;font-weight:700;color:var(--pine)}
 .vx-who small{flex-basis:100%;color:var(--muted);font-size:var(--fs-12)}
+.vx-who small.vx-warn{color:var(--alert)}
+.vx-list li.vx-ml{display:block}
+.vx-mlh{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.vx-mlh em{font-style:normal;color:var(--muted);font-size:var(--fs-12)}
+.vx-mlh .btn{margin-left:auto}
+.vx-mlg{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 16px}
+.vx-mlc{color:var(--muted);font-size:var(--fs-12)}
+.vx-mlx{font-size:var(--fs-13);min-width:0}
+.vx-mlx b{color:var(--pine);margin-left:4px}
+.vx-mlg label{display:flex;align-items:center;gap:6px;font-size:var(--fs-13)}
+.vx-mlg input{width:64px;min-height:var(--btn-sm-h);padding:2px 6px;border:1px solid var(--line);border-radius:var(--r-6);background:var(--card);font:inherit;text-align:right}
+.vx-mlg input.chg{font-weight:700;color:var(--pine);border-color:var(--pine)}
+.vx-ml .vx-warn{display:block;color:var(--alert);margin-top:6px;font-size:var(--fs-12)}
 @media (max-width:700px){ .vx-ask .win-top > .btn{flex:1} .vx-list li{flex-wrap:wrap} .vx-list .sy-seg{width:100%} .vx-list .sy-seg > button{flex:1} }
+
 /* 인원 확인 표시 (파일 요약 줄 · 날짜 머리줄) — 누르면 같은 창 */
 .vx-tag{font:inherit;font-size:var(--fs-11);border:0;cursor:pointer}
