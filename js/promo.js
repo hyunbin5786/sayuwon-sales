@@ -66,7 +66,7 @@
   const docLinks = L => (L||[]).map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)}</a>`).join('');
   function rowHtml(r){ const e=expOf(r), nm=String(r.name||'').trim();
     const chips=DISC.filter(k=>has(r[k])).map(k=>`<span class="pm-chip"><i>${LBL[k]}</i>${esc(r[k])}</span>`).join('');
-    return `<tr class="pm-r" data-row="${esc(r.id)}"${GUEST ? '' : ' title="누르면 수정"'}>`   // 줄을 누르면 수정 창 (2026-12-01 · 「수정」 열 없앰)
+    return `<tr class="pm-r" data-row="${esc(r.id)}">`   // 줄을 누르면 수정 창 (2026-12-01 · 「수정」 열 없앰)
       + `<td class="pm-tg">${has(r.tag)?`<span class="tag ${TAGC[r.tag]||''}">${esc(r.tag)}</span>`:''}</td>`   // 구분은 맨 앞 열로 따로 (2026-11-30 운영팀)
       + `<td class="pm-co"><span class="pm-nm${nm?'':' none'}">${nm?esc(r.name):'업체명 없음'}</span>${has(r.target)?`<small><i>대상</i>${esc(r.target)}</small>`:''}${(r.docs||[]).length?`<small class="pm-docs">${docLinks(r.docs)}</small>`:''}</td>`
       + `<td class="pm-dc">${chips?`<div class="pm-chips">${chips}</div>`:''}${has(r.etc)?`<small>${esc(r.etc)}</small>`:''}</td>`

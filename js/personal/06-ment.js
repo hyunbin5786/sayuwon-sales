@@ -60,7 +60,7 @@ function mentAlList(){ const W=mentAlW.root, q=SY.key(W.querySelector('[data-mtq
 function mentAlEd(){ const W=mentAlW.root, box=W.querySelector('[data-mted]'), m=mentItems.find(x=>x.id===mentAlSel);
   if(!m){ box.innerHTML='<p class="empty">멘트를 고르세요.</p>'; return; }
   const C=mentAlDraft[m.id]||{}, d=C.due||'0', id=esc(m.id), names=[...memberNames].sort((a,b)=>a.localeCompare(b,'ko')), subs=Array.isArray(C.subs)?C.subs:[];
-  box.innerHTML = `<h3 class="mt-ed-h" title="${esc(String(m.body||'').slice(0,300))}">${esc(mentTtl(m))}</h3>`
+  box.innerHTML = `<h3 class="mt-ed-h">${esc(mentTtl(m))}</h3>`
     + `<label class="mt-on"><input type="checkbox" data-mton="${id}"${C.off?'':' checked'}><span>추후 과업 만들기</span></label><div class="mt-flds"${C.off?' hidden':''}>`
     + `<label class="mt-f"><span>과업 이름</span><input data-mtt="${id}" data-ime="ko" maxlength="60" autocomplete="off" placeholder="${esc(mentDefT(m))}" value="${esc(C.title||'')}"></label>`
     + `<div class="mt-f2"><label class="mt-f"><span>마감</span><select class="sy-sel" data-mtd="${id}">${MT_DUE.map(([v,l])=>`<option value="${v}"${d===v?' selected':''}>${l}</option>`).join('')}</select></label>`
