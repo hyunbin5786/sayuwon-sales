@@ -50,6 +50,8 @@ html.gde .gde-imw img{display:block;max-width:100%;cursor:default}
 .gde-rs[data-rs="l"]{left:-6px;cursor:nesw-resize}
 .gde-rs[data-rs="r"]{right:-6px;cursor:nwse-resize}
 .gde-obj.gde-on .gde-rs{display:block}
+.gde-swap{position:absolute;top:8px;right:8px;display:none;box-shadow:var(--shadow-2)}   /* 그림 바꾸기 (고른 그림 · 마우스를 올린 그림 위 · 2026-12-24) */
+.gde-obj.gde-on .gde-swap,.gde-imw:hover .gde-swap{display:inline-flex}
 .gde-pick{cursor:pointer}
 .gde-pick:hover{border-color:var(--pine);color:var(--pine)}
 /* 표 줄 · 칸 단추 — 고른 표의 오른쪽 위에 떠 있음 (글 흐름을 밀지 않음) */
@@ -96,4 +98,5 @@ html.gde .gd-link a{color:var(--pine);text-decoration:none}
 /* 따로 연 편집기의 알림 글 */
 .gde-toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:50;padding:9px 16px;border-radius:var(--r-8);background:var(--ink);color:var(--white);font:var(--fs-13) var(--sans);opacity:0;transition:opacity .2s;pointer-events:none}
 .gde-toast.on{opacity:1}
-@media print{ .gde-bar,.gde-gaps,.gde-pbl,.gde-x,.gde-toc,.gde-tbar,.gde-rs,.gde-qrx{display:none !important} }
+@media (max-width:1060px){ html.gde .gde-desk{padding-left:12px;padding-right:12px} html.gde .gde-toc{display:none} }   /* 좁은 창: 목차를 감추고 종이(A4)를 먼저 */
+@media print{ .gde-bar,.gde-gaps,.gde-pbl,.gde-x,.gde-toc,.gde-tbar,.gde-rs,.gde-qrx,.gde-swap{display:none !important} }

@@ -7519,13 +7519,55 @@ var GD_FLD = (()=>{
   const DOCDEF = k => GDOC_TEXT[k];
   const GDE = () => { const f=DW && DW.win.querySelector('.gdc-frame'); try{ return f && f.contentWindow && f.contentWindow.GDE || null; }catch(_){ return null; } };
   const dSnap = () => { const g=GDE(); return g ? JSON.stringify(g.get()) : dBase; };
-  let dt=0; const dDirty = () => { clearTimeout(dt); dt=setTimeout(()=>{ if(DW) DW.win.querySelector('[data-gdsave]').classList.toggle('dirty', dSnap()!==dBase); }, 120); };
-  function frameInit(doc){ const g=GDE(); if(!g) return; g.init(doc, {onChange:dDirty, ask:SY.ask}); dBase=JSON.stringify(g.get()); DW.win.querySelector('[data-gdsave]').classList.remove('dirty'); }
+  const anyCh = () => dSnap()!==dBase || (dKind==='guide' && iSnap()!==iBase);
+  let dt=0; const dDirty = () => { clearTimeout(dt); dt=setTimeout(()=>{ if(DW) DW.win.querySelector('[data-gdsave]').classList.toggle('dirty', anyCh()); }, 120); };
+  function frameInit(doc){ const g=GDE(); if(!g) return; try{ const R=DW.win.querySelector('.gdc-frame').contentWindow.GD_R; if(R && R.setNames) R.setNames(iCat, CFG.info && CFG.info.names); }catch(_){}
+    g.init(doc, {onChange:dDirty, ask:SY.ask}); dBase=JSON.stringify(g.get()); dDirty(); }
+
+  // ---------- 안내서 관리 › 방문 정보 표 (칸 이름 · 품목 이름 · 장소 이름 · 2026-12-24 운영팀 「예약 신청서 관리에 있는 명칭으로 · 명칭들이 어떻게 나갈지 새 설정」) ----------
+  //  비운 칸 = 처음 값(칸 = 처음 이름 · 품목 = 예약 신청서 관리 이름 · 장소 = SY_GINFO.PL_DEF 또는 그대로) · 저장 = 서버 gdocCfgSet d 'info' (api 101)
+  let iCat=null, iBase='', iAt='';
+  const iSec = () => DW && DW.win.querySelector('.sy-setsec[data-sec="info"]');
+  function iRead(){ const sec=iSec(), o={row:{}, off:{}, gate:'', it:{}, pl:{}}; if(!sec) return o;
+    const val = (i, put) => { const v=String(i.value).trim(); if(v && v!==i.placeholder) put(v); };
+    sec.querySelectorAll('[data-gir]').forEach(i=>val(i, v=>{ o.row[i.dataset.gir]=v; }));
+    sec.querySelectorAll('[data-gioff]').forEach(c=>{ if(!c.checked) o.off[c.dataset.gioff]=1; c.closest('tr').classList.toggle('off', !c.checked); });
+    sec.querySelectorAll('[data-gigate]').forEach(i=>val(i, v=>{ o.gate=v; }));
+    sec.querySelectorAll('[data-giit]').forEach(i=>val(i, v=>{ o.it[i.dataset.giit]=v; }));
+    sec.querySelectorAll('[data-gipl]').forEach(i=>val(i, v=>{ o.pl[i.dataset.gipl]=v; }));
+    return o; }
+  const iSnap = () => iSec() ? JSON.stringify(iRead()) : iBase;
+  function iHTML(){ const c=(CFG.info && CFG.info.names)||{}, G=SY_GINFO, inp = (attr, v, ph, lab) => `<input type="text" class="gam-nmi" ${attr} value="${e(v||'')}" placeholder="${e(ph)}" maxlength="60" aria-label="${e(lab)}">`;
+    const pls = [...G.PLACES, ...Object.keys(c.pl||{}).filter(k=>!G.PLACES.includes(k))];
+    return `<h4>칸</h4><table class="gam-tbl gi-tbl"><thead><tr><th>보이기</th><th>칸</th><th>고객에게 보일 이름</th></tr></thead><tbody>${G.ROWS.map(([k,n])=>{ const on=!(c.off||{})[k];
+        return `<tr class="${on ? '' : 'off'}"><td class="gam-ck"><input type="checkbox" data-gioff="${k}"${on ? ' checked' : ''} aria-label="${e(n)} 보이기"></td><td class="gam-n">${e(n)}</td><td>${inp(`data-gir="${k}"`, (c.row||{})[k], n, n+' 고객에게 보일 이름')}</td></tr>`
+          + (k==='gate' ? `<tr><td></td><td class="gam-n">입장문 안내</td><td>${inp('data-gigate', c.gate, G.GATE, '입장문 칸에 보일 글').replace('maxlength="60"', 'maxlength="200"')}</td></tr>` : ''); }).join('')}</tbody></table>
+      <h4>품목</h4><table class="gam-tbl gi-tbl"><thead><tr><th>예약 칸</th><th>예약 신청서 이름</th><th>고객에게 보일 이름</th></tr></thead><tbody>${G.itemRows(iCat).map(r=>
+        `<tr><td class="gam-n">${e(r.base)}</td><td>${e(r.ap || '-')}</td><td>${inp(`data-giit="${e(r.k)}"`, (c.it||{})[r.k], r.ap || r.base, r.base+' 고객에게 보일 이름')}</td></tr>`).join('')}</tbody></table>
+      <h4>장소</h4><table class="gam-tbl gi-tbl"><thead><tr><th>장소</th><th>고객에게 보일 이름</th></tr></thead><tbody>${pls.map(k=>
+        `<tr><td class="gam-n">${e(k)}</td><td>${inp(`data-gipl="${e(k)}"`, (c.pl||{})[k], G.PL_DEF[k] || k, k+' 고객에게 보일 이름')}</td></tr>`).join('')}</tbody></table>`; }
+  async function infoSave(){
+    const r = await SY.call({action:'gdocCfgSet', d:'info', base:iAt, names:iRead()});
+    if(!r || !r.ok) throw Object.assign(new Error((r && r.error) || ''), {code:r && r.error});
+    if(r.conflict){ toast(MSG_CONF); return false; }
+    CFG = r.cfg || CFG; iAt = String((CFG.info||{}).at||''); iBase = iSnap(); return true; }
+  async function saveAll(){ const b=DW.win.querySelector('[data-gdsave]');
+    if(dSnap()!==dBase && !(await docSave(false))) return;
+    if(dKind==='guide' && iSnap()!==iBase){ b.disabled=true;
+      try{ if(await infoSave()) toast('방문 정보 표 이름을 저장했습니다'); }
+      catch(x){ toast(x && x.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다'); }
+      finally{ b.disabled=false; } }
+    dDirty(); }
+  ['input','change'].forEach(ev=>document.addEventListener(ev, e=>{ if(e.target.closest && e.target.closest('#gdDocWin .sy-setsec[data-sec="info"]')) dDirty(); }));
   async function docOpen(k){
     try{ await loadCfg(); }catch(x){ toast(failMsg(x)); return; }
-    dKind=k; const c=CFG[k]||{}; dAt=String(c.at||''); dDoc = c.doc && Array.isArray(c.doc.sections) ? {...DOCDEF(k), ...c.doc} : DOCDEF(k);
+    if(k==='guide') iCat = await SY.quote.get().then(j=>(j && j.data)||null).catch(()=>null);   // 예약 신청서 관리 이름 (품목 자료)
+    dKind=k; const c=CFG[k]||{}; dAt=String(c.at||''); iAt=String((CFG.info||{}).at||''); dDoc = c.doc && Array.isArray(c.doc.sections) ? {...DOCDEF(k), ...c.doc} : DOCDEF(k);
     DW = SY.settings({id:'gdDocWin', title:NAME[k], top:`<button type="button" class="btn" data-gdpv>PDF 미리보기</button><button type="button" class="btn primary" data-gdsave>저장</button>`,
-      sections:[{key:'doc', label:NAME[k], html:`<h3 class="sy-setsec-h" hidden></h3><iframe class="gdc-frame" aria-label="${e(NAME[k])} 편집"></iframe>`}], active:'doc'});
+      sections:[{key:'doc', label:GD_DOCS[k][0], html:`<h3 class="sy-setsec-h" hidden></h3><iframe class="gdc-frame" aria-label="${e(NAME[k])} 편집"></iframe>`},
+        ...(k==='guide' ? [{key:'info', label:'방문 정보 표', html:iHTML()}] : [])], active:'doc'});
+    { const w=document.getElementById('gdDocWin'); if(w) w.classList.toggle('gd-two', k==='guide'); }
+    iBase = k==='guide' ? iSnap() : '';
     const f=DW.win.querySelector('.gdc-frame'); f.addEventListener('load', ()=>frameInit(dDoc), {once:true}); f.src=`gdoc.html?d=${k}&edit=1`;
     DW.open('doc'); }
   async function docSave(reset){
@@ -7538,7 +7580,7 @@ var GD_FLD = (()=>{
       if(r.conflict){ toast(MSG_CONF); return; }
       CFG = r.cfg || CFG; dAt = String((CFG[dKind]||{}).at||'');
       if(reset){ dDoc=DOCDEF(dKind); frameInit(dDoc); } else { dBase=JSON.stringify(doc); b.classList.remove('dirty'); }
-      toast(reset ? '처음 글로 되돌렸습니다' : `${GD_DOCS[dKind][0]} 글을 저장했습니다`); }
+      toast(reset ? '처음 글로 되돌렸습니다' : `${GD_DOCS[dKind][0]} 글을 저장했습니다`); return true; }
     catch(x){ toast(x && x.code==='bad_key' ? SY.authFail() : x && x.code==='bad_doc' ? '글을 저장할 수 없습니다. 그림 · 링크 주소를 확인해 주세요' : '저장하지 못했습니다'); }
     finally{ b.disabled=false; } }
   //  PDF 미리보기 = 저장 전 글 그대로 고객 화면(보기 예약)을 새 탭에 → 그 화면 「PDF 저장」 = 실제 PDF
@@ -7549,7 +7591,7 @@ var GD_FLD = (()=>{
     try{ localStorage.setItem('gde-draft:' + location.pathname.replace(/[^/]*$/, '') + dKind, JSON.stringify(g.get())); }catch(_){ if(w) w.close(); toast('미리보기를 열지 못했습니다'); return; }
     const u=`gdoc.html?d=${dKind}&pv=1${t ? '&t='+encodeURIComponent(t) : ''}`; if(w) w.location.href=u; else window.open(u, '_blank'); }
   document.addEventListener('click', ev=>{ const t=ev.target; if(!t.closest || !t.closest('#gdDocWin')) return;
-    if(t.closest('[data-gdsave]')){ if(dSnap()===dBase){ DW.close(); return; } docSave(false); return; }
+    if(t.closest('[data-gdsave]')){ if(!anyCh()){ DW.close(); return; } saveAll(); return; }
     if(t.closest('[data-gdpv]')){ docPreview(); return; }
     if(t.closest('[data-gdreset]')){ SY.ask(`${GD_DOCS[dKind][0]} 글을 처음 글로 되돌릴까요? 이미 서명한 서약서는 그때의 글 그대로입니다.`, ()=>docSave(true), '되돌리기'); return; } });
 

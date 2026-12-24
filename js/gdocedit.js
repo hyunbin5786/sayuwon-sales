@@ -59,7 +59,7 @@
   const okUrl = v => /^https:\/\/[^\s"'<>]{3,300}$/.test(v);
   function objHTML(k, j){ let inner='';
     if(k==='img'){ const w=+j.w>=20 && +j.w<100 ? +j.w : 0;   // 그림: 누르면 고름 · 모서리 두 점을 끌어 크기(가운데 맞춤이라 양쪽으로) · 두 번 누르면 다른 그림으로 (2026-12-24 「모서리를 움직여서」)
-      inner = j.img ? `<figure class="gd-fig"><span class="gde-imw${w ? ' gde-w' : ''}"${w ? ` style="width:${w}%"` : ''}><img src="${esc(GD_SRC(j.img))}" alt="${esc(j.alt||'')}" draggable="false"><span class="gde-rs" data-rs="l" aria-hidden="true"></span><span class="gde-rs" data-rs="r" aria-hidden="true"></span></span></figure>`
+      inner = j.img ? `<figure class="gd-fig"><span class="gde-imw${w ? ' gde-w' : ''}"${w ? ` style="width:${w}%"` : ''}><img src="${esc(GD_SRC(j.img))}" alt="${esc(j.alt||'')}" draggable="false"><button type="button" class="btn sm gde-swap" title="다른 그림으로 바꾸기">그림 바꾸기</button><span class="gde-rs" data-rs="l" aria-hidden="true"></span><span class="gde-rs" data-rs="r" aria-hidden="true"></span></span></figure>`
         : '<figure class="gd-fig gde-empty gde-pick" title="그림 올리기">그림 올리기</figure>'; }
     else if(k==='link') inner = `<div class="gd-link"><div><b ${CE} data-f="label">${rich(j.label||'')}</b><a ${CE} data-f="url">${esc(j.link||'')}</a></div>${qrHTML(j)}</div>`;   // 링크 · QR 상자: 제목 · 주소를 그 자리에서 적고 · QR 칸을 누르면 그림 올리기 (2026-12-24 「주소도 제목처럼 문서에 바로」)
     else if(k==='visit') inner = R.block({visit:1, label:j.label||''}).replace(/<b>([\s\S]*?)<\/b>/, (_, x)=>`<b ${CE} data-f="label">${x}</b>`).replace(/<a href="[^"]*"[^>]*>/, '<a>');
@@ -415,6 +415,7 @@
     const o=t.closest('.gde-obj'); if(!o) return;
     if(t.closest('.gde-qrx')){ ev.stopPropagation(); snapPush(); const j=jOf(o); delete j.qr; redraw(o, j); return; }
     if(t.closest('.gde-qrbox')){ pickUp(url=>{ if(!o.isConnected) return; snapPush(); const j=jOf(o); j.qr=url; redraw(o, j); }); return; }
+    if(t.closest('.gde-swap')){ ev.stopPropagation(); pickUp(url=>{ if(!o.isConnected) return; snapPush(); const j=jOf(o); j.img=url; redraw(o, j); }); return; }   // 그림 바꾸기 (그림 위 단추 · 2026-12-24)
     if(t.closest('.gde-pick')){ pickUp(url=>{ if(!o.isConnected) return; snapPush(); const j=jOf(o); j.img=url; redraw(o, j); }); return; } }, true);
   document.addEventListener('dblclick', ev=>{ const im=ev.target.closest && ev.target.closest('.gde-obj[data-k="img"] .gde-imw img'); if(!im) return; const o=im.closest('.gde-obj');   // 그림을 두 번 누르면 다른 그림으로 바꾸기
     pickUp(url=>{ if(!o.isConnected) return; snapPush(); const j=jOf(o); j.img=url; redraw(o, j); }); });
