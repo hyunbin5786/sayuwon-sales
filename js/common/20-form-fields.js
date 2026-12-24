@@ -46,6 +46,38 @@ var SY_FORMF = (()=>{
       const l=String(c.label||'').trim(); if(l && l!==d.l) o.l=l.slice(0, 40);
       const q=String(c.help==null ? (d.q||'') : c.help).trim(); if(q!==(d.q||'')) o.q=q.slice(0, 400);
       if(Object.keys(o).length) out[d.k]=o; }); return out; };
+  // ===== 드롭다운 선택지 (2026-12-24 운영팀 「받을 항목에 드롭다운에 들어가는 것들도 다 수정 · 결제 방법 드롭다운에 해당되는 결제 링크 이런 것들도」) =====
+  //  고객 신청서의 드롭다운 = 결제 방법(pay) · 차량(veh) — 선택지마다 이름 · 보이기 · 순서(끌기) · 안내 글(고르면 칸 아래) · 링크(고르면 칸 아래 주소) · 딸린 칸 이름(결제링크 = 현장 재결제 체크 · 세금계산서 = 발행일)
+  //  설정 = 품목 자료의 apply.opt = {pay:[{id, k, c, l, h, q, u, x}…], veh:[…]} (순서 = 신청서 순서 · 처음 값과 같으면 저장하지 않음 · 서버 gaApplyCfg optClean)
+  //   k = 단체 예약에 들어가는 값(SY_GOPT.PAYS · VTYPES 의 이름 — 저장되는 값은 늘 이것 · 이름만 바꿔도 단체 예약 · 이미 받은 신청서는 그대로)
+  //   c = 직원이 더한 선택지(id 'c…') — 고객이 고르면 k 로 보내고 그 이름은 따로(결제 = 기타면 payEtc · 그 밖 pOpt / 차량 vOpt → 예약 메모)
+  //   저장 목록에 없는 기본 선택지(나중에 코드에 더한 것)는 맨 뒤에 붙음 · 미정은 드롭다운이 아니라 칸 이름 줄의 「미정」 체크
+  const ODEF = {
+    pay: [ {k:'결제링크', x:'현장에서 카드로 다시 결제할 수 있음', xl:'현장 재결제 체크'}, {k:'현장 결제', h:1}, {k:'세금계산서', x:'발행일', xl:'발행일 칸'},
+      {k:'수기카드', q:'담당자가 연락드려 카드번호 · 유효기간 · 생년월일(법인카드는 사업자번호) · 비밀번호 앞 2자리 · 할부 개월을 여쭤봅니다.'}, {k:'기타'} ],
+    veh: [ {k:'버스'}, {k:'승용'}, {k:'혼합'} ] };
+  const ONAME = { pay:'결제 방법', veh:'차량' };
+  const okUrl = u => /^https?:\/\/[^\s/$.?#][^\s]*\.[^\s]+$/i.test(String(u||'').trim()) && String(u).trim().length<=300;
+  const odef = (kind, k) => (ODEF[kind]||[]).find(d=>d.k===k) || null;
+  //  실제 선택지 목록 (숨긴 것도 · 순서대로) → [{id, k, c, label, show, q, u, x, xl, d}]
+  function opts(kind, saved){ const D=ODEF[kind]||[], S=Array.isArray(saved) ? saved : [], out=[], seen=new Set();
+    const one = (s, c) => { const d=odef(kind, s.k); if(!d) return null; const id=c ? String(s.id||'') : d.k; if(!id || seen.has(id)) return null; seen.add(id);
+      const label=String(s.l||'').trim() || (c ? '' : d.k); if(!label) return null;
+      return { id, k:d.k, c:!!c, label, show: 'h' in s ? !s.h : !d.h, q: 'q' in s ? String(s.q||'').trim() : (d.q||''), u: okUrl(s.u) ? String(s.u).trim() : '', x: String(s.x||'').trim() || (d.x||''), xl:d.xl||'', d }; };
+    S.forEach(s=>{ if(!s || typeof s!=='object') return; const r=one(s, !!s.c); if(r) out.push(r); });
+    D.forEach(d=>{ if(!seen.has(d.k)){ const r=one({k:d.k}, false); if(r) out.push(r); } });
+    return out; }
+  //  창에서 고친 목록 → 저장할 설정 (처음 값과 같으면 null)
+  function optPack(kind, list){ const D=ODEF[kind]||[], out=[];
+    (list||[]).forEach(r=>{ const d=odef(kind, r.k); if(!d) return; const o=r.c ? {id:r.id, k:d.k, c:1, l:String(r.label||'').trim().slice(0,40)} : {k:d.k};
+      if(!r.c){ const l=String(r.label||'').trim(); if(l && l!==d.k) o.l=l.slice(0,40); }
+      if(!!r.show !== !d.h) o.h = r.show ? 0 : 1;
+      const q=String(r.q||'').trim(); if(q!==(d.q||'')) o.q=q.slice(0,400);
+      const u=String(r.u||'').trim(); if(u) o.u=u.slice(0,300);
+      const x=String(r.x||'').trim(); if(d.x && x && x!==d.x) o.x=x.slice(0,60);
+      out.push(o); });
+    const plain = out.length===D.length && out.every((o,i)=>Object.keys(o).length===1 && o.k===D[i].k);
+    return plain ? null : out; }
   //  사전답사 신청서의 글 (2026-12-24 운영팀 「사전 답사 신청서 설정에서 위에 노란색 글씨도 수정」) — notice = 위 노란 안내 · pop = 답사 인원을 2명 이상으로 바꾸면 뜨는 창
   //   저장 = kv gdoccfg 의 visit.txt (처음 값과 다른 것만 · 빈 글도 그대로 = 노란 상자 · 창을 안 보임) · 서버 gdocCfgSet · gdocGet 의 vtxt
   const VTXT = {
@@ -53,5 +85,5 @@ var SY_FORMF = (()=>{
     pop:'사전 답사는 단체예약을 하시는 분들이 방문을 더 원활히 준비하실 수 있도록 1명에 한해 무료로 제공됩니다.\n답사 인원이 2명 이상이면 무료 1명을 뺀 인원의 관람료를 매표소에서 결제해 주세요.\n관람료: 평일 50,000원 · 주말 69,000원' };
   const vtxt = t => { const o={}; Object.keys(VTXT).forEach(k=>{ o[k] = t && typeof t==='object' && typeof t[k]==='string' ? t[k] : VTXT[k]; }); return o; };
   const vtxtPack = cur => { const o={}; Object.keys(VTXT).forEach(k=>{ const v=String((cur||{})[k]==null ? VTXT[k] : cur[k]).replace(/\r\n?/g,'\n').trim().slice(0, 1500); if(v!==VTXT[k]) o[k]=v; }); return o; };
-  return { DEF, eff, pack, list:form=>DEF[form]||[], VTXT, vtxt, vtxtPack };
+  return { DEF, eff, pack, list:form=>DEF[form]||[], ODEF, ONAME, opts, optPack, okUrl, VTXT, vtxt, vtxtPack };
 })();
