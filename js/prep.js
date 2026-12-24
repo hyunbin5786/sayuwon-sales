@@ -1,3 +1,5 @@
+// !! 자동으로 합친 파일 — 직접 고치지 마세요. 소스는 js/prep/*.js, 고친 뒤 tools/build.ps1 실행 (어느 조각에 무엇이 있는지: docs/코드-지도.md 3절) !!
+// ▣ js/prep/01-base-share-excel.js — 다음날 준비(prep.html)의 바탕: 작은 도구 · 공유 기록(단체예약) 읽기 · ① 전산 방문자내역 엑셀 읽기(parseVisitors · js/visitxl.js)
 // ===== 다음날 고객 응대 준비 (prep.html) =====
 // 공통 도구(SY: 공유 주소 · 날짜 · 전화 · esc · 저장소)는 js/common.js, 전체 구조는 docs 14절
 // 준비할 날짜(기본 내일 · 엑셀 방문일이 다르면 팝업) → ① 방문자내역 엑셀 → ② 티켓 발권 대상(단체예약은 늘 자동 연결) → ④ 입장문 추천 · 표(목록 · 새로 조사 구분) · 엑셀 · 이미지
@@ -131,6 +133,7 @@ const drop=$('#drop');
 ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev, e=>{ e.preventDefault(); drop.classList.remove('over'); }));
 drop.addEventListener('drop', e=>{ const f=e.dataTransfer.files[0]; if(f) readFile(f); });
 
+// ▣ js/prep/02-date-state-share.js — 준비할 날짜(맨 위 · 기본 내일) · 이 브라우저 상태 · 팀 공유(날짜마다 공유 기록 한 줄 prepYYYYMMDD)
 // ===================== 준비할 날짜 (2026-11-18): 맨 위 · 기본 = 내일 · 엑셀의 방문일이 다르면 팝업 =====================
 const tomorrowYmd = () => { const d=new Date(); d.setDate(d.getDate()+1); return SY.ymd(d); };
 let prepDate = tomorrowYmd(), dateAuto = true;   // 준비할 날짜 = 늘 내일 (직접 다른 날을 고르기 전까지, 자정이 지나면 저절로 다음 날, 2026-11-19)
@@ -219,6 +222,7 @@ const keepTomorrow = () => { if(dateAuto && prepDate!==tomorrowYmd()) switchDate
 window.addEventListener('focus', ()=>{ keepTomorrow(); pullShared(); });
 setInterval(keepTomorrow, 60000);
 
+// ▣ js/prep/03-list-link-save.js — ② · ③ 목록 만들기 + 단체예약 연결 · ④ 표에서 고친 것 → 저장
 // ===================== ② · ③ 목록 만들기 + 단체예약 연결 =====================
 const dayGroups = () => state ? groups.filter(r=>String(r.date||'').slice(0,10)===state.date) : [];
 const recPhones = r => String(r.phone||'').split(/\s*\/\s*/).map(digits).filter(p=>p.length>=9);
@@ -383,6 +387,7 @@ async function saveEdits(auto){
 function onSaveClick(){ if(!state || saving) return; saveEdits(false); }
 // 「자세히」: 목록에서 가져온 단체(단체예약 연결) → 다음 탭에 그 예약 (단체고객 응대)
 document.addEventListener('click', e=>{ const b=e.target.closest?.('[data-open-rec]'); if(!b) return; e.preventDefault(); window.open(`group.html?open=${encodeURIComponent(b.dataset.openRec)}`, '_blank'); });
+// ▣ js/prep/04-agency-guide-screen.js — 여행사 등록(늘 단체로 들어가는 업체) · 안내 명단(해오름 산책 · 선셋디너 등) · 화면 그리기 · 시작
 // ===================== 여행사 등록 (2026-11-19): 아너드처럼 늘 단체로 들어가는 업체 =====================
 // ② 「여행사 등록」 → 단체명 · 입장문 · 메모 목록 (팀 공유: 공유 기록 id prepagency). 엑셀을 읽으면 이 목록을 먼저 보고,
 // 성명에 등록한 단체명이 들어 있으면 인원과 상관없이 티켓 발권 대상의 단체로 (입장문 기본값 · 메모는 비고에)

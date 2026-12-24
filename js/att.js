@@ -1,3 +1,5 @@
+// !! 자동으로 합친 파일 — 직접 고치지 마세요. 소스는 js/att/*.js, 고친 뒤 tools/build.ps1 실행 (어느 조각에 무엇이 있는지: docs/코드-지도.md 3절) !!
+// ▣ js/att/01-base-style.js — 근태(출근 · 퇴근 찍기 · 모든 화면 머리줄)의 바탕: 사유 목록 · 기본 · 사람별 · 그날 시각 · 근무유형 · 반차 · 모양(CSS) · 알림 칸
 // 근태 — 출근 · 퇴근 찍기 (2026-12-01 운영팀 요청: 구글 「팀 근태 보드」에서 출근 찍기 · 퇴근 찍기만 옮김 · 다른 기능은 나중에) — js/menu.js 가 로그인한 모든 화면에서 불러옴
 //  저장: 공유 기록(calls) 사람마다 · 달마다 한 줄 id att{YYYYMM}{이름 해시} (통화 구분 「근태」) {name, ym, days:{날짜:{in, out, auto}}, log:[{at, by, what}]}
 //   한 사람의 줄은 주로 그 사람만 고치므로 아침에 여럿이 같이 들어와도 서로의 기록을 덮지 않음 · 저장 직전 최신을 받아 그 위에
@@ -188,6 +190,7 @@ header .att-hbtn.done:hover{background:var(--green-86)}
   const toastEl=document.createElement('div'); toastEl.className='att-toast'; toastEl.hidden=true; toastEl.setAttribute('role', 'status'); document.body.appendChild(toastEl);
   const toast=m=>SY.toast(m, 2600, toastEl);   // 공통 알림 (js/common.js) — 이 창 전용 칸
 
+// ▣ js/att/02-head-win-extra.js — 머리줄 출근 단추 · 창(그날 출근 · 퇴근 · 고치기) · 추가 근무 신청
   // ---------- 머리줄 단추 ----------
   //  2026-12-03 운영팀 「헤더에 출근 시간을 적어주고 그 옆에 퇴근찍기 버튼 · 근태의 내용도 헤더에」: 「출근 08:00」(출근이 있을 때 · 누르면 근태 창) + 「퇴근 찍기」(찍었으면 「퇴근 18:02」 · 누르면 근태 창)
   const hd=document.querySelector('header'), hw=document.createElement('span'); hw.className='att-hd';
@@ -329,6 +332,7 @@ header .att-hbtn.done:hover{background:var(--green-86)}
   M.addEventListener('click', async e=>{ const b=e.target.closest('#attOtDel'); if(!b || !sureOk(b)) return; const C={...cur}; b.disabled=true;
     try{ await save(C.name, C.d, y=>{ if(!y.ot || y.ot.st!=='신청') return false; delete y.ot; }, '추가 근무 신청 취소'); fill(); toast('신청을 취소했습니다'); }
     catch(x){ err(x && x.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다'); b.disabled=false; } });
+// ▣ js/att/03-state-late.js — 근무 상태(출장 · 외근 · 반차 · 휴가) · 늦은 접속 출근 확인
   // ---------- 근무 상태 (2026-12-17 운영팀 「헤더의 출근 버튼을 눌러서 출장이랑 오전반차 이런 거 다 신청」 → 같은 날 「당일 것만 · 휴무 변경할 수 있는 것 · 근무표 이름 누르면 뜨는 창처럼」) ----------
   //  내 근태 창 · 고른 날 하루만 · 근무표 이름표 창(js/work/04 chipOpen)과 같은 「근무 상태」: 근무 · 출장 · 휴무 · 연차 · 반차 …
   //   저장 = 휴가 줄 lv{…}(통화 구분 「휴가」 · 그날 걸친 휴가가 있으면 그 줄을 고침 · 여러 날이면 그 휴가 전체) / 휴무 ↔ 근무 = 그 달 근무표 줄(work{YYYYMM}{팀})의 그날 칸에서 나를 빼거나 내 기본 구분으로 넣음 + 수정 기록
@@ -446,6 +450,7 @@ header .att-hbtn.done:hover{background:var(--green-86)}
     inSave(t, why, qi('#attLs')); };
   qi('#attLw').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); qi('#attLs').click(); } });
 
+// ▣ js/att/04-off-auto-leave.js — 출근 안 함 · 쉬는 날 출근 확인 · 자동 출근 · 휴가를 넣으면 근태 관리자에게 보고 창 · 끝
   // ---------- 출근 안 함 · 쉬는 날 출근 확인 (2026-12-04 운영팀 「출근을 안 한건데 찍혔을 수도 · 출근 안함 버튼」 · 「근태 스케줄에는 휴무인데 출근찍기가 된 사람에게 출근한게 맞는지 확인하는 팝업 · 출근 안함인데 사이트를 확인한건지 아니면 출근을 했는데 아직 근태스케줄을 못 바꾼건지」) ----------
   //  출근 안 함 = 그날 출근(in · login · auto)을 지우고 none{by, at, was} 를 남김 → 그날 자동 출근 · 로그인 출근 · 퇴근 찍기 과업이 다시 생기지 않음 · 나중에 출근 · 퇴근을 찍으면 none 은 빠짐
   //  쉬는 날 출근 확인 = 근무표에 그날 근무가 없거나 하루 휴가인데 내 출근이 찍혀 있으면(퇴근 전 · 아직 답하지 않음) 묻는 창 — 「출근함」 = 나의 할일 「근무표 변경」 과업(아래 · 다시 안 물음) / 「출근 안 함」 = 위와 같음 · × = 이 브라우저에서 그날 다시 안 물음
