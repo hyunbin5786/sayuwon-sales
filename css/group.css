@@ -350,7 +350,7 @@ textarea.readback.said{min-height:56px;background:var(--bg);color:var(--gray-63a
 .sub-h{font:600 var(--fs-13) var(--sans);margin:16px 0 6px}
 .sub-h:first-child{margin-top:0}
 .status{font-size:var(--fs-12);color:var(--muted);min-height:18px;margin-top:6px}
-.toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--white);padding:9px 16px;border-radius:var(--r-8);font-size:var(--fs-13);opacity:0;transition:opacity .2s;pointer-events:none;z-index:5}
+.toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--white);padding:9px 16px;border-radius:var(--r-8);font-size:var(--fs-13);opacity:0;transition:opacity .2s;pointer-events:none;z-index:2100}   /* 창(설정 창 30 · 달력 2000) 위에 보이게 — 창 안에서 낸 알림 글이 창 뒤에 가려지던 것 (2026-12-24) */
 .toast.on{opacity:1}
 /* 목록 */
 .list{margin:0 max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
@@ -1849,8 +1849,9 @@ html.book-guest .mbdb-t tr[data-bkrow]:hover td,html.book-guest .mbdb-t tr[data-
 .gdf-c{width:64px;text-align:center}
 .gdf-cb{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
 .gdf-cb input{width:16px;height:16px;margin:0;accent-color:var(--pine)}   /* 체크 = 초록 (2026-12-23) */
-.gdf-fix{cursor:default}
-.gdf-fix input{pointer-events:none}   /* 바꿀 수 없는 칸: 늘 체크 · 누를 수 없음 (잠금 그림 없앰) */
+.gdf-fix,.gdf-fix *{cursor:not-allowed}   /* 바꿀 수 없는 칸: 빨간 금지 표시 · 마우스 금지 모양 · 누르면 토스트 (2026-12-24) */
+.gdf-fix .gdf-no{width:16px;height:16px;flex:none;color:var(--red)}
+.gdf-fix .gdf-ml{color:var(--muted)}
 .gdf-ml{display:none}
 .gdf-l{width:22%}
 .gdf-tbl .gdf-qi{display:block;resize:vertical;min-height:var(--btn-sm-h);padding:4px 8px;line-height:1.45}
