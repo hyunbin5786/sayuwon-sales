@@ -83,7 +83,7 @@ if(!SY_MOCK_ON){ const o=`https://${SY_HOST.name==='sayuwon-api-test' ? 'go-test
 function gdApplyUrl(){ if(SY_MOCK_ON) return new URL('apply.html', location.href).href;
   return GD_GO && GD_GOV>=2 ? GD_GO+'/a' : GD_API_A ? new URL(SY.API_URL).origin+'/a' : new URL('apply.html', location.href).href; }
 //  창 내용 (2026-12-21 운영팀 「링크는 보일 필요 없이 복사 아이콘 · 여러 번 냈으면 이전 기록도 · 가독성 · 사전답사 재정돈」)
-//   맨 위 한 줄 = 상태(「제출됨 · 2번 냄」) · 회차 고르기(여러 번 냈을 때 · 기본 마지막) · (안내서 · 서약서) 고객 화면 ↗ · 고객 링크 복사 아이콘 — 네 문서 같은 틀
+//   맨 위 한 줄 = 상태(「제출됨 · 날짜」 · 여러 번 냈으면 「제출 내역」 · 「신청 내역」) · 회차 고르기(여러 번 냈을 때 · 기본 마지막) · (안내서 · 서약서) 고객 화면 ↗ · 고객 링크 복사 아이콘 — 네 문서 같은 틀
 function gdFill(k){
   const st=gdStateOf(editingId), at=gdAt(st, k), D=GD_DOCS[k], e=SY.esc;
   document.getElementById('gdTitle').textContent=D[0];
@@ -91,7 +91,9 @@ function gdFill(k){
   const R = k==='apply' ? gdApplyRounds(editingId).map(x=>({at:String(x.r.saved||''), x})) : k==='visit' && st ? st.visitHist.map(x=>({at:x.at, x, n:x.n})) : [];
   const n = k==='apply' ? Math.max(R.length, (st && st.applyN)||0) : k==='visit' && st ? Math.max(R.length, st.visitN||0) : 0;
   if(gdRnd<0 || gdRnd>=R.length) gdRnd=R.length-1;
-  const s=document.getElementById('gdSt'); s.textContent = at ? `${D[2]} · ${n>1 ? `${n}번 냄` : gdWhen(at)}` : D[1]; s.classList.toggle('on', !!at);
+  //   여러 번 냈으면 「신청 내역」 · 「제출 내역」 (회차 고르기 앞 · 2026-12-24 운영팀 「신청됨 · 2번 냄 이거를 빼고 그냥 신청 내역」) — 한 번이면 그대로 「신청됨 · 날짜」
+  const HIST = {apply:'제출 내역', visit:'신청 내역'}[k];
+  const s=document.getElementById('gdSt'); s.textContent = !at ? D[1] : n>1 && HIST ? (R.length>1 ? HIST : `${HIST} · ${gdWhen(at)}`) : `${D[2]} · ${gdWhen(at)}`; s.classList.toggle('on', !!at);
   { const w=document.getElementById('gdRound');
     w.innerHTML = R.length>1 ? `<select class="sy-sel" id="gdRoundSel" aria-label="낸 회차">${R.map((o,i)=>{ const no=o.n || (n - (R.length-1-i)); return `<option value="${i}"${i===gdRnd ? ' selected' : ''}>${no}번째${i===R.length-1 ? ' (마지막)' : ''}${o.at ? ' · '+e(gdWhen(o.at)) : ''}</option>`; }).join('')}</select>` : ''; }
   { const c=document.getElementById('gdCfg'), nm=typeof gdCfgName==='function' ? gdCfgName(k) : ''; if(c){ c.hidden=!nm; c.title=nm; c.setAttribute('aria-label', nm); } }   // 톱니 = 그 문서의 설정 창 (js/group/23-doc-cfg.js · 2026-12-23)

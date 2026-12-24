@@ -43,7 +43,7 @@ window.GD_SRC = u => { const m = typeof u==='string' && /^(localhost|127\.0\.0\.
       ${row('date', I.date ? esc(dayK(I.date) + (I.tin ? `  ${I.tin} 입장` : '')) : '미정')}
       ${row('people', I.people ? `${esc(I.people)}명 (인솔 책임자 포함)` : '미정')}
       ${row('gate', esc(N.gate()))}${row('meal', lines(meals))}${row('prog', lines(progs))}
-      ${row('owner', OWN ? `이름 ${esc(OWN.name)} · 연락처 ${ownTels()}<br>대표전화 ${telA(GDOC_ORG.tel)}` : `${I.owner ? `이름 ${esc(I.owner)} · ` : ''}연락처 ${esc(GDOC_ORG.tel)}`)}</tbody></table>`;   // 영업 담당자 연락처 = 멤버관리 연락처 (없으면 예전처럼 대표전화)
+      ${row('owner', OWN ? `${esc(OWN.name)}(${ownTels()})<br>대표전화 ${telA(GDOC_ORG.tel)}` : `${I.owner ? `${esc(I.owner)}(${telA(GDOC_ORG.tel)})` : `대표전화 ${telA(GDOC_ORG.tel)}`}`)}</tbody></table>`;   // 영업 담당자 연락처 = 멤버관리 연락처 (없으면 예전처럼 대표전화)
   }
   function block(b){
     if(b.pb) return '<div class="gd-pb"></div>';   // 쪽 나눔 (인쇄 · PDF 에서 다음 쪽으로 · 화면에는 안 보임 · 2026-12-23)
