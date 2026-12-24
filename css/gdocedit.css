@@ -12,13 +12,10 @@ html.gde .gd-main{max-width:none;padding:0 0 48px}
 .gde-tb svg{width:15px;height:15px;flex:none}
 .gde-tb[aria-pressed="true"]{background:var(--pine-soft);border-color:var(--pine)}
 .gde-tb:disabled{opacity:.4;cursor:default}
-.gde-ctx{display:flex;align-items:center;gap:4px}
 .gde-sp{flex:1}
 .gde-pages{font:700 var(--fs-13) var(--sans);color:var(--pine);white-space:nowrap}
-.gde-in{height:var(--btn-sm-h);box-sizing:border-box;padding:0 8px;border:1px solid var(--line);border-radius:var(--r-7);background:var(--white);font:var(--fs-12-5) var(--sans);color:var(--ink);width:160px}
-.gde-in.gde-url{width:260px}
 /* 종이 */
-.gde-desk{display:flex;align-items:flex-start;gap:16px;padding:24px 32px 0;width:max-content;margin:0 auto}
+.gde-desk{position:relative;display:flex;align-items:flex-start;gap:16px;padding:24px 32px 0;width:max-content;margin:0 auto}
 /* 목차 (종이 왼쪽 · 항목 끌어서 순서 · × 빼기 · ＋ 항목 더하기 · 2026-12-24) */
 .gde-toc{position:sticky;top:64px;width:180px;flex:none;box-sizing:border-box;padding:10px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--card);box-shadow:var(--shadow-1);max-height:calc(100vh - 88px);overflow:auto}
 .gde-tt{display:block;margin:0 0 6px;font:700 var(--fs-13) var(--sans);color:var(--ink)}
@@ -32,11 +29,31 @@ html.gde .gd-main{max-width:none;padding:0 0 48px}
 .gde-ti:hover .gde-tx{display:inline-flex}
 .gde-tx:hover{color:var(--red)}
 .gde-tadd{width:100%}
-/* 링크 · QR 상자: 주소를 아직 안 적었을 때 · QR 자리 */
-.gde-qr0{display:flex;align-items:center;justify-content:center;width:64px;height:64px;flex:none;border:1px dashed var(--line);border-radius:var(--r-6);font:var(--fs-11) var(--sans);color:var(--muted)}
-html.gde .gd-link a.gde-nourl{color:var(--muted)}
-.gde-in.gde-bad{border-color:var(--red)}
+/* 링크 · QR 상자 — 제목 · 주소를 종이 위에서 바로 적음 · QR 칸을 누르면 QR 그림 올리기 · × = 올린 그림 빼기 (2026-12-24) */
+html.gde .gde-obj [data-f="url"]{display:block;min-width:120px;cursor:text;text-decoration:none}
+html.gde .gde-obj [data-f="url"]:empty::before{content:"https:// 주소";color:var(--muted)}
 html.gde .gde-obj [data-f="label"]:empty::before{content:"제목";color:var(--muted)}
+.gde-qrbox{position:relative;display:flex;align-items:center;justify-content:center;width:96px;height:96px;flex:none;border-radius:var(--r-6);cursor:pointer}
+.gde-qrbox:hover{outline:2px dashed var(--pine-soft);outline-offset:2px}
+html.gde .gde-qrbox img,html.gde .gde-qrbox .gd-qr{width:96px;height:96px;cursor:pointer}
+.gde-qrbox.gde-qr0{border:1px dashed var(--line);font:var(--fs-12) var(--sans);color:var(--muted)}
+.gde-qrx{position:absolute;top:-9px;right:-9px;display:none;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:1px solid var(--line);border-radius:var(--r-circle);background:var(--white);color:var(--muted);cursor:pointer}
+.gde-qrx svg{width:11px;height:11px}
+.gde-qrbox:hover .gde-qrx{display:inline-flex}
+.gde-qrx:hover{color:var(--red);border-color:var(--red)}
+/* 그림 — 고르면 아래 양쪽 모서리 점 · 끌어서 크기 · 빈 그림 칸 = 누르면 올리기 */
+.gde-imw{position:relative;display:inline-block;max-width:100%;vertical-align:top}
+html.gde .gde-imw img{display:block;max-width:100%;cursor:default}
+.gde-imw.gde-w img{width:100%}
+.gde-rs{position:absolute;bottom:-6px;display:none;width:12px;height:12px;box-sizing:border-box;border:2px solid var(--pine);border-radius:var(--r-circle);background:var(--white);touch-action:none}
+.gde-rs[data-rs="l"]{left:-6px;cursor:nesw-resize}
+.gde-rs[data-rs="r"]{right:-6px;cursor:nwse-resize}
+.gde-obj.gde-on .gde-rs{display:block}
+.gde-pick{cursor:pointer}
+.gde-pick:hover{border-color:var(--pine);color:var(--pine)}
+/* 표 줄 · 칸 단추 — 고른 표의 오른쪽 위에 떠 있음 (글 흐름을 밀지 않음) */
+.gde-tbar{position:absolute;z-index:5;display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:var(--r-7);background:var(--card);box-shadow:var(--shadow-2)}
+.gde-tbar[hidden]{display:none}
 /* 바꿀 수 없는 부분 (서약서 서명 칸 · 서약일 · 사유원 이름 · 주소 줄) = 마우스 금지 모양 · 누르면 토스트 */
 html.gde .gd-signt,html.gde .gd-signt *,html.gde .gd-han,html.gde .gd-ft,html.gde .gd-ft *{cursor:not-allowed}
 html.gde .gd-signt input{pointer-events:none}
@@ -78,4 +95,4 @@ html.gde .gd-link a{color:var(--pine);text-decoration:none}
 /* 따로 연 편집기의 알림 글 */
 .gde-toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:50;padding:9px 16px;border-radius:var(--r-8);background:var(--ink);color:var(--white);font:var(--fs-13) var(--sans);opacity:0;transition:opacity .2s;pointer-events:none}
 .gde-toast.on{opacity:1}
-@media print{ .gde-bar,.gde-gaps,.gde-pbl,.gde-x,.gde-toc{display:none !important} }
+@media print{ .gde-bar,.gde-gaps,.gde-pbl,.gde-x,.gde-toc,.gde-tbar,.gde-rs,.gde-qrx{display:none !important} }

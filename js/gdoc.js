@@ -4,6 +4,9 @@
 //  서버: gdocGet(방문 정보 · 상태 · 서명 그림) · gdocRead(안내서 열람 완료 · 처음 한 번) · gdocSign(서약서 서명 · 한 번) — 열쇠가 틀리면 bad_link 만 옴
 //  안내서를 「다 읽었습니다」 체크 없이 나가려 하면: 뒤로 가기 = 이 화면의 창 · 탭 닫기 · 새로 고침 = 브라우저의 「나가시겠습니까」 창
 //  서명: 칸에 마우스 · 손가락으로 쓰기(쓰는 동안 화면이 움직이지 않음) 또는 서명 이미지 첨부(png · jpg · 800px 로 줄여 보냄)
+//  올린 그림 주소 → 화면에 넣을 주소 (진짜 서버 = 그대로) · 가짜 DB(localhost ?mock)에서 올린 파일(…/cf/file/<id>)은 브라우저 안 서버라 열리지 않음 → 브라우저 안 DB 의 내용으로 (시험할 때만 · 2026-12-24)
+window.GD_SRC = u => { const m = typeof u==='string' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && window.SY_CF && SY_CF.sql && u.match(/\/cf\/file\/(f[A-Za-z0-9]+)$/); if(!m) return u;
+  try{ const f=SY_CF.sql('SELECT mime FROM files WHERE id=?', [m[1]])[0], d=SY_CF.sql('SELECT data FROM file_chunks WHERE id=? ORDER BY n', [m[1]]).map(r=>r.data).join(''); return f && d ? `data:${f.mime};base64,${d}` : u; }catch(_){ return u; } };
 (function(){
   const $ = id => document.getElementById(id), esc = SY.esc, Q = new URLSearchParams(location.search);
   const G0 = window.SY_GD || {}, D = ({guide:'guide', pledge:'pledge'})[G0.d || Q.get('d')] || '', T = String(G0.t || Q.get('t')||'').toLowerCase(), PV = !G0.t && Q.get('pv')==='1', EDIT = !G0.t && Q.get('edit')==='1', STAFF = !G0.t && (Q.get('v')==='1' || PV || EDIT);   // 짧은 링크(서버 /g · /p)는 서버가 SY_GD 로 넣어 줌
@@ -48,7 +51,7 @@
     if(b.note) return `<p class="gd-note">※ ${txt(b.note)}</p>`;
     if(b.ul) return list(b.ul, 'ul');
     if(b.ol) return list(b.ol, 'ol');
-    if(b.img){ const w=Math.round(+b.w); return `<figure class="gd-fig"><img src="${esc(b.img)}" alt="${esc(b.alt||'')}"${w>=20 && w<100 ? ` style="width:${w}%"` : ''}></figure>`; }   // w = 그림 너비 % (편집기에서 고름 · 2026-12-23)
+    if(b.img){ const w=Math.round(+b.w); return `<figure class="gd-fig"><img src="${esc(GD_SRC(b.img))}" alt="${esc(b.alt||'')}"${w>=20 && w<100 ? ` style="width:${w}%"` : ''}></figure>`; }   // w = 그림 너비 % (편집기에서 고름 · 2026-12-23)
     if(b.visit) return visitLink(b);
     if(b.link && b.test && typeof SY_TEST_SITE!=='undefined' && SY_TEST_SITE) b=Object.assign({}, b, b.test);   // 테스트 사이트 · go-test = 테스트 쪽 주소 · QR (요청서 짧은 링크 · 2026-12-19)
     if(b.link) return linkBox(b.label, b.link, b.qr);
@@ -63,9 +66,9 @@
   const visitUrl = () => G0.t ? `${location.origin}/v/${T}` : GO_V ? `${GO_V}/v/${T}` : new URL(`visit.html?t=${T}`, location.href).href;
   //  링크 · QR 상자 한 부품 (2026-12-24 운영팀 「안내서에 새로운 링크와 qr 코드를 넣을 수 있도록」): 왼쪽 굵은 제목 · 그 아래 주소 / 오른쪽 QR = 적은 주소로 화면 안에서 만듦(js/qr.js)
   //   사전답사 상자(visit)도 같은 부품 — 주소만 저절로(visitUrl · go 링크) · 예전에 고른 QR 그림(qr)은 QR 을 만들 수 없을 때만
-  function linkBox(label, u, img, cls){ let qr='';
-    try{ qr = typeof SY_QR!=='undefined' && u ? SY_QR.svg(u, {label:`${label||'링크'} QR 코드`, cls:'gd-qr'}) : ''; }catch(_){ qr=''; }
-    if(!qr && img) qr=`<img src="${esc(img)}" alt="${esc(label||'')} QR 코드">`;
+  //   QR 그림을 올렸거나(편집기 QR 칸 · /file/…) 예전 글에 QR 그림이 있으면 그 그림 · 없으면 주소로 만듦 (2026-12-24 「qr 코드를 업로드할 수 있도록」)
+  function linkBox(label, u, img, cls){ let qr = img ? `<img src="${esc(GD_SRC(img))}" alt="${esc(label||'')} QR 코드">` : '';
+    if(!qr) try{ qr = typeof SY_QR!=='undefined' && u ? SY_QR.svg(u, {label:`${label||'링크'} QR 코드`, cls:'gd-qr'}) : ''; }catch(_){ qr=''; }
     return `<div class="gd-link${cls ? ' '+cls : ''}"><div><b>${esc(label||'')}</b><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a></div>${qr}</div>`; }
   function visitLink(b){ return linkBox(b.label, visitUrl(), '', 'gd-visit')
       + `<p>궁금하신 점은 사유원 대표전화(${telA(GDOC_ORG.tel)})${OWN ? ` 또는 영업 담당자 ${esc(OWN.name)}(${ownTels()})에게` : '로'} 연락 주세요.</p>`; }   // 문의 (2026-12-19 운영팀 「대표전화 혹은 영업담당자에게 연락」)

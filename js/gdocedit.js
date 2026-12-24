@@ -48,10 +48,18 @@
   const kindOf = b => ['info','visit','pb','img','link','table','ul','ol','h','b','box','note','p'].find(k => b[k]!=null && b[k]!==false) || 'p';
   const listHTML = (arr, tag) => `<${tag}>${(arr||[]).map((x, i)=>Array.isArray(x) ? '' : `<li>${liHTML(x) || '<br>'}${Array.isArray(arr[i+1]) && arr[i+1].length ? `<ul>${arr[i+1].map(y=>`<li>${liHTML(y) || '<br>'}</li>`).join('')}</ul>` : ''}</li>`).join('') || '<li><br></li>'}</${tag}>`;
   //  한 덩어리(그림 · 바로가기 · 사전답사 링크 · 방문 정보 표 · 쪽 나누기) — 글 상자 안의 고칠 수 없는 섬 · 이름(바로가기 · 사전답사 링크)만 그 자리에서 고침
+  //  링크 · QR 상자의 QR 칸 — 올린 QR 그림이 있으면 그것 · 없으면 적은 주소로 저절로(js/qr.js) · 주소도 없으면 빈 칸 · 누르면 QR 그림 올리기 · × = 올린 그림 빼기(다시 저절로)
+  function qrHTML(j){ let q='';
+    if(j.qr) q=`<img src="${esc(GD_SRC(j.qr))}" alt="" draggable="false">`;
+    else if(j.link){ try{ q = typeof SY_QR!=='undefined' ? SY_QR.svg(j.link, {label:'QR 코드', cls:'gd-qr'}) : ''; }catch(_){ q=''; } }
+    return `<span class="gde-qrbox${q ? '' : ' gde-qr0'}" title="QR 그림 올리기" role="button" tabindex="-1">${q || 'QR'}${j.qr ? `<button type="button" class="gde-qrx" title="올린 QR 빼기" aria-label="올린 QR 빼기">${ic('x')}</button>` : ''}</span>`; }
+  const normUrl = v => { v=String(v||'').replace(/\s+/g, '').trim(); if(!v) return ''; if(!/^[a-z]+:\/\//i.test(v)) v='https://'+v; return v.replace(/^http:\/\//i, 'https://'); };   // 주소만 적어도 https:// (서버는 https 주소만 받음)
+  const okUrl = v => /^https:\/\/[^\s"'<>]{3,300}$/.test(v);
   function objHTML(k, j){ let inner='';
-    if(k==='img') inner = j.img ? R.block({img:j.img, alt:j.alt, w:j.w}) : '<figure class="gd-fig gde-empty">그림</figure>';
-    else if(k==='link') inner = j.link ? R.linkBox(j.label||'', j.link, j.qr).replace(/<b>([\s\S]*?)<\/b>/, ()=>`<b ${CE} data-f="label">${rich(j.label||'')}</b>`).replace(/<a href="[^"]*"[^>]*>/, '<a>')
-      : `<div class="gd-link"><div><b ${CE} data-f="label">${rich(j.label||'')}</b><a class="gde-nourl">주소를 적어 주세요</a></div><span class="gde-qr0">QR</span></div>`;   // 링크 · QR 상자 (2026-12-24 · QR = 적은 주소로 저절로 · gdoc.js linkBox)
+    if(k==='img'){ const w=+j.w>=20 && +j.w<100 ? +j.w : 0;   // 그림: 누르면 고름 · 모서리 두 점을 끌어 크기(가운데 맞춤이라 양쪽으로) · 두 번 누르면 다른 그림으로 (2026-12-24 「모서리를 움직여서」)
+      inner = j.img ? `<figure class="gd-fig"><span class="gde-imw${w ? ' gde-w' : ''}"${w ? ` style="width:${w}%"` : ''}><img src="${esc(GD_SRC(j.img))}" alt="${esc(j.alt||'')}" draggable="false"><span class="gde-rs" data-rs="l" aria-hidden="true"></span><span class="gde-rs" data-rs="r" aria-hidden="true"></span></span></figure>`
+        : '<figure class="gd-fig gde-empty gde-pick" title="그림 올리기">그림 올리기</figure>'; }
+    else if(k==='link') inner = `<div class="gd-link"><div><b ${CE} data-f="label">${rich(j.label||'')}</b><a ${CE} data-f="url">${esc(j.link||'')}</a></div>${qrHTML(j)}</div>`;   // 링크 · QR 상자: 제목 · 주소를 그 자리에서 적고 · QR 칸을 누르면 그림 올리기 (2026-12-24 「주소도 제목처럼 문서에 바로」)
     else if(k==='visit') inner = R.block({visit:1, label:j.label||''}).replace(/<b>([\s\S]*?)<\/b>/, (_, x)=>`<b ${CE} data-f="label">${x}</b>`).replace(/<a href="[^"]*"[^>]*>/, '<a>');
     else if(k==='info') inner = R.block({info:1});
     else if(k==='pb') inner = '<div class="gd-pb"></div><span class="gde-pbl">쪽 나누기</span>';
@@ -77,7 +85,7 @@
   function blockOf(u){
     if(u.classList.contains('gde-obj')){ const k=u.dataset.k; let j={}; try{ j=JSON.parse(u.dataset.j||'{}'); }catch(_){}
       if(k==='img') return j.img ? {img:j.img, alt:j.alt||'', ...(+j.w>=20 && +j.w<100 ? {w:+j.w} : {})} : null;
-      if(k==='link'){ if(!j.link) return null; const o={link:j.link, label:plain(u.querySelector('[data-f="label"]'))}; if(j.qr) o.qr=j.qr; if(j.test) o.test=j.test; return o; }
+      if(k==='link'){ const lk=normUrl(plain(u.querySelector('[data-f="url"]'))); if(!okUrl(lk)) return null; const o={link:lk, label:plain(u.querySelector('[data-f="label"]'))}; if(j.qr) o.qr=j.qr; if(j.test && lk===j.link) o.test=j.test; return o; }
       if(k==='visit') return {visit:1, label:plain(u.querySelector('[data-f="label"]')) || '사전 답사 신청하기'};
       if(k==='info') return {info:1};
       if(k==='pb') return {pb:1};
@@ -109,7 +117,7 @@
       <div class="gde-grp">${tb('ul','ul','','글머리 기호 목록')}${tb('ol','ol','','번호 목록')}${tb('out','out','','내어쓰기 (Shift+Tab)')}${tb('in','in','','들여쓰기 (Tab)')}</div>
       <div class="gde-grp">${tb('table','table','표')}${tb('img','img','그림')}${tb('link','link','링크·QR 상자', '링크 · QR 상자 넣기 (제목 · 주소 · QR)')}${tb('info','info','방문 정보 표')}${tb('pb','pb','쪽 나누기')}</div>
       <div class="gde-grp"><select class="sy-sel" id="gdeVar" aria-label="값 넣기" title="그때 값 넣기 (단체명 · 결제기한 …)"><option value="">{ } 값 넣기</option>${VARS.map(v=>`<option value="${v}">${v}</option>`).join('')}</select></div>
-      <span class="gde-ctx" id="gdeCtx"></span><span class="gde-sp"></span><b class="gde-pages" id="gdePages"></b>`; }
+      <span class="gde-sp"></span><b class="gde-pages" id="gdePages"></b>`; }
   function paint(doc){
     R.setTX({...DEF, ...doc});
     const lead = D==='pledge' ? `<div class="gd-box gd-lead" ${CE} data-f="lead">${rich(doc.lead)}</div>` : `<p class="gd-lead" ${CE} data-f="lead">${rich(doc.lead)}</p>`;
@@ -266,33 +274,15 @@
     ctx(cell ? cell.closest('.gd-tw') : null); }
 
   // ---------- 고른 덩어리 · 표의 칸 (그림 파일 · 크기 · 바로가기 주소 · 표 줄 · 칸) ----------
-  const imgs = () => [...new Set([...Object.values(GDOC_TEXT).flatMap(d=>d.sections.flatMap(s=>s.blocks.flatMap(b=>[b.img, b.qr]))), ...[...paper().querySelectorAll('.gde-obj')].flatMap(o=>{ let j={}; try{ j=JSON.parse(o.dataset.j||'{}'); }catch(_){} return [j.img, j.qr]; })].filter(Boolean))];
-  const optImgs = (v, none) => (none ? `<option value="">${none}</option>` : '') + imgs().map(p=>`<option value="${esc(p)}"${p===v ? ' selected' : ''}>${esc(p.replace(/^img\/gdoc\//, ''))}</option>`).join('');
-  let ctxKey = '';
-  function ctx(table){ const C=document.getElementById('gdeCtx'); if(!C) return;
-    const o=objSel && objSel.isConnected ? objSel : null, k=o ? o.dataset.k : table ? 'table' : '';
-    const key = k + (o ? o.dataset.j : ''); if(key===ctxKey) return; ctxKey=key;
-    let j={}; if(o){ try{ j=JSON.parse(o.dataset.j||'{}'); }catch(_){} }
-    C.innerHTML = k==='img' ? `<select class="sy-sel" data-cj="img" aria-label="그림 파일">${optImgs(j.img, '그림 파일 고르기')}</select><input type="text" class="gde-in" data-cj="alt" value="${esc(j.alt||'')}" placeholder="그림 설명" maxlength="120" aria-label="그림 설명"><select class="sy-sel" data-cj="w" aria-label="그림 크기">${[100,90,80,70,60,50,40,30,20].map(n=>`<option value="${n}"${(+j.w||100)===n ? ' selected' : ''}>크기 ${n}%</option>`).join('')}</select>`
-      : k==='link' || k==='visit' ? `<select class="sy-sel" data-cj="src" aria-label="주소">${[['url','주소 직접 적기'],['visit','사전답사 신청 링크 (저절로)']].map(([v,n])=>`<option value="${v}"${(k==='visit')===(v==='visit') ? ' selected' : ''}>${n}</option>`).join('')}</select>${k==='link' ? `<input type="url" class="gde-in gde-url${j.link ? '' : ' gde-bad'}" data-cj="link" value="${esc(j.link||'')}" placeholder="https://" maxlength="300" aria-label="링크 주소">` : ''}`
-      : k==='table' ? `<button type="button" class="btn sm gde-tb" data-tb="r+">＋ 줄</button><button type="button" class="btn sm gde-tb" data-tb="r-">− 줄</button><button type="button" class="btn sm gde-tb" data-tb="c+">＋ 칸</button><button type="button" class="btn sm gde-tb" data-tb="c-">− 칸</button><button type="button" class="btn sm gde-tb" data-tb="del">표 빼기</button>`
-      : ''; }
-  function selObj(o){ if(objSel && objSel!==o) objSel.classList.remove('gde-on'); objSel=o||null; if(objSel) objSel.classList.add('gde-on'); ctxKey=''; ctx(null); }
+  //  표를 고르면 표 오른쪽 위에 줄 · 칸 단추(종이 위에 떠 있음 · 글 흐름을 밀지 않음 — 위 서식 줄이 두 줄이 되며 문서가 밀리던 것 · 2026-12-24 「입력하면 자꾸 다른 곳으로 스크롤」)
+  function ctx(table){ let B=document.getElementById('gdeTbar'); const D=document.querySelector('.gde-desk'); if(!D) return;
+    if(!table){ if(B) B.hidden=true; return; }
+    if(!B){ B=document.createElement('div'); B.id='gdeTbar'; B.className='gde-tbar'; B.innerHTML=`<button type="button" class="btn sm gde-tb" data-tb="r+">＋ 줄</button><button type="button" class="btn sm gde-tb" data-tb="r-">− 줄</button><button type="button" class="btn sm gde-tb" data-tb="c+">＋ 칸</button><button type="button" class="btn sm gde-tb" data-tb="c-">− 칸</button><button type="button" class="btn sm gde-tb" data-tb="del">표 빼기</button>`; D.appendChild(B); }
+    B.hidden=false; const r=table.getBoundingClientRect(), d=D.getBoundingClientRect(); B.style.top=(r.top-d.top-B.offsetHeight-4)+'px'; B.style.left=Math.max(0, r.right-d.left-B.offsetWidth)+'px'; }
+  function selObj(o){ if(objSel && objSel!==o) objSel.classList.remove('gde-on'); objSel=o||null; if(objSel) objSel.classList.add('gde-on'); ctx(null); }
   function removeObj(o){ if(!o || !o.isConnected) return; snapPush(); const nx=o.nextElementSibling; o.remove(); selObj(null); keepSel(tidy); tail();
     if(nx && !nx.classList.contains('gde-obj')) caretIn(nx, true); changed(true); }
-  //  그림 · 바로가기 칸을 고치면 그 덩어리를 다시 그림
   document.addEventListener('change', ev=>{ const t=ev.target;
-    if(t.dataset && t.dataset.cj && objSel && objSel.isConnected){ const o=objSel, k=o.dataset.k; let j={}; try{ j=JSON.parse(o.dataset.j||'{}'); }catch(_){}
-      snapPush();
-      let nk=k;
-      if(t.dataset.cj==='src'){ const lab=plain(o.querySelector('[data-f="label"]')); nk = t.value==='visit' ? 'visit' : 'link'; j = nk==='visit' ? {label:lab || '사전 답사 신청하기'} : {link:'', label:lab}; }
-      else if(t.dataset.cj==='w'){ const n=+t.value; if(n>=20 && n<100) j.w=n; else delete j.w; }
-      else if(t.dataset.cj==='link'){ let v=t.value.trim(); if(v && !/^[a-z]+:\/\//i.test(v)) v='https://'+v; v=v.replace(/^http:\/\//i, 'https://');   // 주소만 적어도 https:// 를 붙임 (서버는 https 주소만 받음)
-        if(v && !/^https:\/\/[^\s"'<>]{3,300}$/.test(v)){ say('링크 주소를 확인해 주세요 (예: https://go.sayuwon.com/…)'); v=''; }
-        j.link=v; delete j.qr; delete j.test; j.label=plain(o.querySelector('[data-f="label"]')); }   // 주소를 바꾸면 예전에 고른 QR 그림 · 테스트 주소는 뺌 (QR 은 새 주소로 저절로)
-      else j[t.dataset.cj] = t.value.trim();
-      if(nk==='link' && t.dataset.cj!=='link'){ j.label = plain(o.querySelector('[data-f="label"]')); }
-      const x=document.createElement('div'); x.innerHTML=objHTML(nk, j); const nw=x.firstElementChild; o.replaceWith(nw); wireImgs(); selObj(nw); changed(true); toc(); return; }
     if(t.id==='gdeStyle'){ const v=t.value; restore(); setStyle(v); return; }
     if(t.id==='gdeVar' && t.value){ const v=t.value; t.value=''; putVar(v); } });
 
@@ -345,17 +335,17 @@
 
   // ---------- 넣기 (표 · 그림 · 바로가기 · 사전답사 링크 · 방문 정보 표 · 쪽 나누기) — 글쇠가 있는 줄 뒤에 (빈 줄이면 그 자리에) ----------
   const NEW = { table:{table:[['', ''], ['', '']]}, img:{img:''}, link:{link:'', label:''}, visit:{visit:1, label:'사전 답사 신청하기'}, info:{info:1}, pb:{pb:1} };
-  function insertObj(k){
+  function insertObj(k, data){
     let u = restore() ? unitAt(SEL.startContainer) : null;
     if(u && u.tagName==='LI'){ while(u.parentElement.tagName!=='SECTION') u=u.parentElement; }
     if(!u && objSel && objSel.isConnected) u=objSel;
     if(!u){ const s=body().lastElementChild; u=s && s.lastElementChild; }
     snapPush();
-    const x=document.createElement('div'); x.innerHTML=unitHTML(JSON.parse(JSON.stringify(NEW[k]))); const nw=x.firstElementChild;
+    const x=document.createElement('div'); x.innerHTML=unitHTML({...JSON.parse(JSON.stringify(NEW[k])), ...(data||{})}); const nw=x.firstElementChild;
     if(u && u.tagName==='P' && !plain(u).trim() && !u.querySelector('.gde-var')) u.replaceWith(nw); else if(u) u.after(nw); else body().firstElementChild.appendChild(nw);
     tail(); wireImgs();
     if(k==='table') caretIn(nw.querySelector('th'), false); else selObj(nw);
-    if(k==='link') setTimeout(()=>{ const lab=nw.querySelector('[data-f="label"]'); if(lab) caretIn(lab, true); }, 0);   // 링크 · QR 상자: 제목을 바로 적고 · 주소는 위 서식 줄 칸에
+    if(k==='link') setTimeout(()=>{ const lab=nw.querySelector('[data-f="label"]'); if(lab) caretIn(lab, true); }, 0);   // 링크 · QR 상자: 제목부터 바로 적음 (주소는 그 아래 줄)
     nw.scrollIntoView({block:'nearest'}); changed(true); }
   function caretIn(el, atStart){ if(!el) return; const h=el.closest('[contenteditable="true"]'); if(h) h.focus({preventScroll:true});
     const r=document.createRange(); r.selectNodeContents(el); r.collapse(!!atStart); const s=getSelection(); s.removeAllRanges(); s.addRange(r); }
@@ -378,6 +368,7 @@
       if(c==='undo') return undo(); if(c==='redo') return redo();
       if(c==='ul' || c==='ol'){ restore(); return toggleList(c); }
       if(c==='in' || c==='out'){ restore(); return indent(c==='out'); }
+      if(c==='img'){ const keep=SEL; pickUp(url=>{ SEL=keep; insertObj('img', {img:url}); }); return; }   // 그림: 누르면 바로 파일 고르기 → 올린 뒤 그 자리에
       if(NAME[c]) return insertObj(c);
       return; }
     const x = t.closest('.gde-x'); if(x){ const o=x.closest('.gde-obj'); if(o) removeObj(o); return; }
@@ -395,6 +386,52 @@
     if(o && paper() && paper().contains(o)){ selObj(o); return; }
     if(t.closest('#gdeDoc') && objSel) selObj(null); });
 
+  // ---------- 그림 · QR 올리기 · 그림 크기 · 링크 주소 (모두 종이 위에서 · 2026-12-24 운영팀 「모든 편집이 도구바가 아니라 편집 창에서 · 그게 기본 규칙」) ----------
+  //  올리기 = 서버 upload(로그인한 사람 · 우리 서버 /file/<id> · 10MB 까지) · 큰 사진은 긴 변 1800px 로 줄여 올림 · 주소는 그 덩어리의 j.img · j.qr (서버 gdDocClean api 100 이 받음)
+  const readB64 = b => new Promise((ok, no)=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result).split(',')[1]); fr.onerror=()=>no(fr.error); fr.readAsDataURL(b); });
+  function shrink(f){ return new Promise(ok=>{ if(!/^image\/(jpeg|png|webp)$/.test(f.type)){ ok(f); return; } const u=URL.createObjectURL(f), im=new Image();
+    im.onload=()=>{ URL.revokeObjectURL(u); const M=1800, k=Math.min(1, M/Math.max(im.naturalWidth, im.naturalHeight)); if(k>=1 && f.size<2e6){ ok(f); return; }
+      const c=document.createElement('canvas'); c.width=Math.round(im.naturalWidth*k); c.height=Math.round(im.naturalHeight*k); const g=c.getContext('2d'); if(f.type==='image/jpeg'){ g.fillStyle='#fff'; g.fillRect(0, 0, c.width, c.height); } g.drawImage(im, 0, 0, c.width, c.height);
+      const t = f.type==='image/png' ? 'image/png' : 'image/jpeg'; c.toBlob(b=>ok(b ? Object.assign(b, {name:f.name}) : f), t, .86); };
+    im.onerror=()=>{ URL.revokeObjectURL(u); ok(f); }; im.src=u; }); }
+  let upBusy = false;
+  function pickUp(done){ if(upBusy){ say('그림을 올리는 중입니다'); return; }
+    const inp=document.createElement('input'); inp.type='file'; inp.accept='image/png,image/jpeg,image/gif,image/webp';
+    inp.addEventListener('change', async ()=>{ const f=inp.files && inp.files[0]; if(!f) return;
+      if(!/^image\//.test(f.type)){ say('그림 파일(사진 · png · jpg)만 올릴 수 있습니다'); return; }
+      upBusy=true; say('그림을 올리는 중…');
+      try{ const b=await shrink(f); const r=await SY.call({action:'upload', name:f.name, mime:b.type||f.type, data:await readB64(b), org:'', date:'', kind:'문서 그림'});
+        const url = r && r.ok && r.file && r.file.url; if(!url) throw new Error((r && r.error) || '');
+        done(url); say('그림을 넣었습니다'); }
+      catch(x){ say(/bad_key/.test(String(x && x.message)) ? '로그인이 풀렸습니다. 다시 로그인해 주세요' : '그림을 올리지 못했습니다'); }
+      finally{ upBusy=false; } });
+    inp.click(); }
+  const jOf = o => { try{ return JSON.parse(o.dataset.j||'{}'); }catch(_){ return {}; } };
+  function redraw(o, j){ const lab=o.querySelector('[data-f="label"]'), url=o.querySelector('[data-f="url"]'); if(lab) j.label=plain(lab); if(url) j.link=normUrl(plain(url));
+    const x=document.createElement('div'); x.innerHTML=objHTML(o.dataset.k, j); const nw=x.firstElementChild; o.replaceWith(nw); wireImgs(); selObj(nw); changed(true); return nw; }
+  document.addEventListener('click', ev=>{ const t=ev.target; if(!t.closest || !paper() || !paper().contains(t)) return;
+    const o=t.closest('.gde-obj'); if(!o) return;
+    if(t.closest('.gde-qrx')){ ev.stopPropagation(); snapPush(); const j=jOf(o); delete j.qr; redraw(o, j); return; }
+    if(t.closest('.gde-qrbox')){ pickUp(url=>{ if(!o.isConnected) return; snapPush(); const j=jOf(o); j.qr=url; redraw(o, j); }); return; }
+    if(t.closest('.gde-pick')){ pickUp(url=>{ if(!o.isConnected) return; snapPush(); const j=jOf(o); j.img=url; redraw(o, j); }); return; } }, true);
+  document.addEventListener('dblclick', ev=>{ const im=ev.target.closest && ev.target.closest('.gde-obj[data-k="img"] .gde-imw img'); if(!im) return; const o=im.closest('.gde-obj');   // 그림을 두 번 누르면 다른 그림으로 바꾸기
+    pickUp(url=>{ if(!o.isConnected) return; snapPush(); const j=jOf(o); j.img=url; redraw(o, j); }); });
+  //  주소 칸에서 나가면 https:// 를 붙이고 QR 을 새 주소로 (주소가 바뀌면 예전에 고른 저장소 QR 그림 · 테스트 주소는 뺌 · 올린 QR 은 그대로)
+  document.addEventListener('focusout', ev=>{ const u=ev.target.closest && ev.target.closest('.gde-obj [data-f="url"]'); if(!u) return; const o=u.closest('.gde-obj'), j=jOf(o), v=normUrl(plain(u));
+    if(v && !okUrl(v)) say('링크 주소를 확인해 주세요 (예: https://go.sayuwon.com/…)');
+    if(v===String(j.link||'') && plain(u)===v) return;
+    if(v!==String(j.link||'')){ if(j.qr && /^img\//.test(j.qr)) delete j.qr; delete j.test; }
+    j.link=v; const sel=objSel===o; const nw=redraw(o, j); if(!sel) selObj(null); else selObj(nw); });
+  //  그림 크기: 고른 그림의 아래 양쪽 모서리 점을 끌면 너비(종이 폭의 20 ~ 100 %) — 놓으면 저장 모양의 w
+  document.addEventListener('pointerdown', ev=>{ const h=ev.target.closest && ev.target.closest('.gde-rs'); if(!h) return; ev.preventDefault(); ev.stopPropagation();
+    const o=h.closest('.gde-obj'), w=h.closest('.gde-imw'), F=w.parentElement.getBoundingClientRect().width, W0=w.getBoundingClientRect().width, x0=ev.clientX, side = h.dataset.rs==='l' ? -1 : 1;
+    snapPush(); selObj(o); try{ h.setPointerCapture(ev.pointerId); }catch(_){} let pct=Math.round(W0/F*100);
+    const mv=e=>{ pct=Math.max(20, Math.min(100, Math.round((W0 + side*2*(e.clientX-x0))/F*100))); w.classList.add('gde-w'); w.style.width=pct+'%'; };
+    const up=()=>{ document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
+      const j=jOf(o); if(pct>=100) delete j.w; else j.w=pct; o.dataset.j=JSON.stringify(j); if(pct>=100){ w.classList.remove('gde-w'); w.style.width=''; } changed(true); };
+    document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up); });
+  window.addEventListener('scroll', ()=>{ const B=document.getElementById('gdeTbar'); if(B && !B.hidden){ const c=SEL && cellAt(SEL.startContainer); ctx(c ? c.closest('.gd-tw') : null); } }, {passive:true});
+
   // ---------- 글쇠 ----------
   const atEnd = (u, r) => { const t=document.createRange(); t.setStart(r.endContainer, r.endOffset); t.setEnd(u, u.childNodes.length); return !t.toString().replace(/[\u200b\s]/g, '').length && !t.cloneContents().querySelector('.gde-var'); };
   document.addEventListener('keydown', ev=>{
@@ -404,12 +441,12 @@
       if(k==='z' && !ev.shiftKey){ ev.preventDefault(); undo(); return; }
       if(k==='y' || (k==='z' && ev.shiftKey)){ ev.preventDefault(); redo(); return; }
       if(['b','i','u'].includes(k) && P.contains(ev.target)){ ev.preventDefault(); return; } }   // 글자 서식은 저장 모양에 없음 — 「굵은 본문」 · 「소제목」 으로
-    if(objSel && objSel.isConnected && (ev.key==='Backspace' || ev.key==='Delete') && !(ev.target.closest && ev.target.closest('[data-f="label"]'))){ ev.preventDefault(); removeObj(objSel); return; }
+    if(objSel && objSel.isConnected && (ev.key==='Backspace' || ev.key==='Delete') && !(ev.target.closest && ev.target.closest('[data-f="label"], [data-f="url"]'))){ ev.preventDefault(); removeObj(objSel); return; }
     if(objSel && !['Shift','Control','Alt','Meta'].includes(ev.key) && !(ev.target.closest && ev.target.closest('.gde-obj'))) selObj(null);
     const host = ev.target.closest && ev.target.closest('[contenteditable="true"]'); if(!host || !P.contains(host)) return;
     const f = host.dataset.f;
     if(ev.key==='Enter' && !ev.isComposing){
-      if(f==='title' || f==='en' || f==='label'){ ev.preventDefault(); return; }   // 한 줄
+      if(f==='title' || f==='en' || f==='label' || f==='url'){ ev.preventDefault(); return; }   // 한 줄
       if(f==='lead' || f==='oath' || f==='to'){ ev.preventDefault(); document.execCommand('insertLineBreak'); return; }
       const s=getSelection(); if(!s.rangeCount) return; const n=s.anchorNode;
       if(cellAt(n) || ev.shiftKey){ ev.preventDefault(); document.execCommand('insertLineBreak'); return; }   // 표 칸 · Shift+Enter = 줄바꿈
