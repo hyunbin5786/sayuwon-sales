@@ -8,10 +8,10 @@
 <!-- 고객 사전 답사 신청 (2026-12-19 · 문서 허브 ④ · 로그인 없이 예약 전용 링크 /v/열쇠 · visit.html?t=열쇠): 답사 희망일 · 입장 시각 · 인원 · 신청자 · 연락처 · 요청 사항
      → 서버 gdocVisit 가 그 예약의 사전답사 칸을 채움(비었을 때만) → 단체 화면 사전답사 체크 · 과업 「사전답사 전산에 등록하기」 · 모양은 단체예약 신청서(css/apply.css) 그대로 · 화면 JS = js/visit.js -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261224y">
-<link rel="stylesheet" href="css/menu.css?v=20261224y">
-<link rel="stylesheet" href="css/apply.css?v=20261224y">
-<link rel="stylesheet" href="css/visit.css?v=20261224y">
+<link rel="stylesheet" href="css/tokens.css?v=20261224z">
+<link rel="stylesheet" href="css/menu.css?v=20261224z">
+<link rel="stylesheet" href="css/apply.css?v=20261224z">
+<link rel="stylesheet" href="css/visit.css?v=20261224z">
 </head>
 <body class="ap-body vs-body">
 <div class="ap-hd"><span class="ap-brand">사유원</span><span class="ap-crumb">사전 답사 신청</span></div>
@@ -19,7 +19,7 @@
   <div class="vs-wrap" id="vsWrap">
   <form id="vsForm" novalidate>
     <h1 class="ap-title">사전 답사 신청</h1>
-    <div class="ap-notice">단체 방문 전에 사유원을 미리 둘러보실 수 있습니다. 사유원 직원의 안내 · 해설 없이 자유롭게 둘러보는 방식이며, 답사는 방문일 이전에만 가능합니다.<br>답사 인원 가운데 1명은 관람료가 무료이고, 2명 이상이면 무료 1명을 뺀 인원의 관람료를 현장에서 결제해 주세요. <span class="vs-ask">궁금하신 점은 사유원 대표전화(<a href="tel:054-383-1278">054-383-1278</a>)로 연락 주세요.</span></div>
+    <div class="ap-notice"><span class="vs-notice" id="vsNotice"></span><br id="vsNoticeBr"><span class="vs-ask">궁금하신 점은 사유원 대표전화(<a href="tel:054-383-1278">054-383-1278</a>)로 연락 주세요.</span></div>
 
     <section class="ap-card">
       <h2>예약 정보</h2>
@@ -58,7 +58,7 @@
   </section>
 </main>
 <div class="modal ap-modal" id="vsPop" hidden><section class="ap-pop" role="dialog" aria-modal="true" aria-labelledby="vsPopT" aria-describedby="vsPopMsg" tabindex="-1"><h2 id="vsPopT">사전 답사 신청</h2><p id="vsPopMsg"></p><div class="ap-pop-btns"><button type="button" class="btn primary" id="vsPopOk">확인</button></div></section></div>
-<script src="js/common.js?v=20261224y"></script>
-<script src="js/visit.js?v=20261224y"></script>
+<script src="js/common.js?v=20261224z"></script>
+<script src="js/visit.js?v=20261224z"></script>
 </body>
 </html>

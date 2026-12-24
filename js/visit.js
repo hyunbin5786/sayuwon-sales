@@ -20,6 +20,10 @@
   const T_MIN = '09:00', T_MAX = '15:00', tsel = t => SY.timeSel(t, {none:(FLD.tin.req || FLD.tin.tbd) ? '선택' : '미정', label:FLD.tin.label, min:T_MIN, max:T_MAX});
   // ---------- 받을 항목 (단체 화면 「사전답사 신청서 관리」 · 2026-12-23 · js/common/20-form-fields.js SY_FORMF): 칸마다 보이기 · 필수 · 미정 버튼 · 칸 이름 · 안내 글 「?」 · 설정이 없으면 지금 화면 그대로 ----------
   let FLD = SY_FORMF.eff('visit', null);
+  // ---------- 안내 글 (2026-12-24 운영팀 · 단체 화면 「사전답사 신청서 관리」 › 안내 글 · SY_FORMF.VTXT) — 위 노란 안내 · 답사 인원을 2명 이상으로 바꾸면 관람료 안내 창(이 화면에서 한 번만 · 보내기는 막지 않음) ----------
+  let VT = SY_FORMF.vtxt(null), feeShown = false;
+  const vtPaint = () => { $('vsNotice').textContent = VT.notice; $('vsNotice').hidden = $('vsNoticeBr').hidden = !VT.notice; };
+  vtPaint();
   const need = k => FLD[k].show && FLD[k].req, shown = k => FLD[k].show, tbd = k => { const c=$('tbd_'+k); return !!(c && FLD[k].tbd && c.checked); };
   const FID = { date:'vDate', tin:'vTin', people:'vPeople', name:'vName', phone:'vPhone', memo:'vMemo' };
   const fOf = k => $(FID[k]).closest('.ap-f');
@@ -78,6 +82,7 @@
       if(!j || !j.ok){ if(j && j.error==='bad_link') bad(MSG.bad_link); return; }
       const I=j.info||{}, P=j.pre||{}, st=j.state||{};
       if(j.fld){ FLD=SY_FORMF.eff('visit', j.fld); fldPaint(); }
+      if(j.vtxt){ VT=SY_FORMF.vtxt(j.vtxt); vtPaint(); }
       $('vsOrg').textContent = I.org || '-'; VISIT = I.date || ''; $('vsVisit').textContent = VISIT ? dayK(VISIT) : '미정';
       if(VISIT){ const p=$('vDate'), y=new Date(VISIT+'T00:00:00'); y.setDate(y.getDate()-1); p.max=SY.ymd(y); }
       else { const far=new Date(); far.setFullYear(far.getFullYear()+1); $('vDate').max=SY.ymd(far); }   // 방문일 미정이면 1년 안 (check 와 같게 · 달력도 그 밖은 흐리게 · 2026-12-22)
@@ -89,6 +94,9 @@
     }).catch(()=>{});
   }
 
+  //  답사 인원을 2명 이상으로 바꾸면 관람료 안내 창 — 사람이 바꾼 것만(앞서 낸 신청으로 채울 때는 안 뜸) · 한 번 본 뒤에는 다시 띄우지 않음
+  $('vPeople').addEventListener('change', e=>{ if(!e.isTrusted || feeShown || !VT.pop) return; const n=$('vPeople').value.trim();
+    if(/^\d+$/.test(n) && +n>=2){ feeShown=true; pop(VT.pop, '관람료 안내'); } });
   //  인원 칸은 정수만 — 소수점 · 마이너스 · 지수(e) 글자는 처음부터 안 들어감 (2026-12-22)
   document.addEventListener('keydown', e=>{ const x=e.target; if(x && x.id==='vPeople' && !e.ctrlKey && !e.metaKey && ['.', ',', '-', '+', 'e', 'E'].includes(e.key)) e.preventDefault(); }, true);
   // ---------- 보내기 ----------
