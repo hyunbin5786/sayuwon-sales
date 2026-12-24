@@ -981,6 +981,7 @@ function paintListView(){
   $('#pastBar').style.visibility = listViewMode==='cal' ? 'hidden' : '';   // 캘린더는 달을 넘겨 보므로 기간이 필요 없음
 }
 document.addEventListener('click', e=>{ const b=e.target.closest('#viewSeg button'); if(!b) return; listViewMode=b.dataset.v; try{ localStorage.setItem('sayuwon_list_view', listViewMode); }catch(_){} renderList(); });
+SY_TABWIN.bind($('#listModal > section'), {full:true});   // 표 · 캘린더 · 단계 거르기 · 찾기를 바꿔도 창 윗변 그대로 (2026-12-24 · 공통 SY_TABWIN · 헌법 스물여덟 6 — 줄 수가 끝없이 바뀌는 목록이라 가장 긴 높이 = 창의 높이 한계)
 function renderListCal(list, stageOf, erpOf, needCall){
   const [Y,M]=calMonth.split('-').map(Number), first=new Date(Y,M-1,1), days=new Date(Y,M,0).getDate(), lead=first.getDay(), today=todayYmd();
   const byDay={}; list.forEach(r=>{ if(r.date && r.date.slice(0,7)===calMonth) (byDay[r.date]=byDay[r.date]||[]).push(r); });

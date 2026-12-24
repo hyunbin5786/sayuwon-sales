@@ -2036,11 +2036,13 @@ const SY_APPLY = (function(){
 //   ① 탭 내용이 창 안에 모두 있고 hidden 으로 바꾸는 창 = 창 상자에 data-tabwin · 탭 내용마다 data-tabpane — 할 일 끝
 //   ② 탭을 누를 때 내용을 새로 그리는 창 = SY_TABWIN.bind(창 상자, {keys:()=>['a','b'], cur:()=>지금 탭, show:k=>그 탭을 그림})
 //      (열 때 탭마다 show 를 불러 잰 뒤 cur 로 되돌림 · 같은 순간 안이라 화면에는 보이지 않음) · 손으로 다시 재기 SY_TABWIN.update(창 상자)
+//   ③ 거르기 · 찾기로 줄 수가 끝없이 바뀌는 목록 창 = bind(창 상자, {full:true}) (keys 와 함께 써도 됨) — 가장 긴 높이 = 창의 max-height(화면 CSS 가 정한 한계) · 짧은 목록도 윗변은 그 자리 (2026-12-24 단체예약 목록 · 예약 목록)
 var SY_TABWIN = (function(){
   const D=document, CFG=new WeakMap(), ST=new WeakMap();
   const shown = b => !!(b.isConnected && b.getClientRects().length && b.offsetHeight);
   function measure(b){ let max=b.offsetHeight; const c=CFG.get(b);
-    if(c){ let cur; try{ cur=c.cur(); (c.keys()||[]).forEach(k=>{ c.show(k); max=Math.max(max, b.offsetHeight); }); }catch(_){} try{ c.show(cur); }catch(_){} }
+    if(c && c.keys){ let cur; try{ cur=c.cur(); (c.keys()||[]).forEach(k=>{ c.show(k); max=Math.max(max, b.offsetHeight); }); }catch(_){} try{ c.show(cur); }catch(_){} }
+    if(c && c.full){ const m=parseFloat(getComputedStyle(b).maxHeight); if(m>0 && isFinite(m)) max=Math.max(max, m); }   // ③ 창 높이의 한계까지 자랄 수 있는 목록 창
     const P=[...b.querySelectorAll('[data-tabpane]')];
     if(P.length>1){ const was=P.map(p=>p.hidden); P.forEach((_, i)=>{ P.forEach((q, j)=>{ q.hidden = j!==i; }); max=Math.max(max, b.offsetHeight); }); P.forEach((p, i)=>{ p.hidden=was[i]; }); }
     return max; }

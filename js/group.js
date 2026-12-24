@@ -2118,7 +2118,11 @@ async function bookShot(){
   finally{ btn.disabled=false; }
 }
 { const sb=document.getElementById('bookShot'); if(sb) sb.addEventListener('click', ()=>bookShot()); }   // 예전 HTML(단추 없음)이 브라우저에 남아 있어도 화면이 멈추지 않게
-function openBook(c){ bookCatNow=c; bookEdit=null; bookImp=null; $('#bookModal').hidden=false; paintBook(); bookPageSync(); bkMeLoad(); }
+function openBook(c){ bookTabWinOn(); bookCatNow=c; bookEdit=null; bookImp=null; $('#bookModal').hidden=false; paintBook(); bookPageSync(); bkMeLoad(); }
+//  탭(몽몽마방 · 대관 · 도슨트 · 프로그램 · 음료쿠폰)을 바꿔도 창 윗변 그대로 (2026-12-24 · 공통 SY_TABWIN · 헌법 스물여덟 6) — 「예약 현황 공유」 한 화면 주소(book-only)는 창이 아니라 화면이라 걸지 않음
+let bookTabWin=false;
+function bookTabWinOn(){ if(bookTabWin || BOOK_ONLY) return; bookTabWin=true;
+  SY_TABWIN.bind($('#bookModal > section'), {full:true}); }   // 탭 · 찾기 · 지난 예약 · 내 담당만으로 줄 수가 바뀌어도 — 가장 긴 높이 = 창의 높이 한계
 document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('[data-book]'); if(b) openBook(b.dataset.book); const t=e.target.closest && e.target.closest('#bookTabs [data-bt]'); if(t){ bookCatNow=t.dataset.bt; bookEdit=null; { const q=$('#bfQ'); if(q) q.value=''; } paintBook(); bookPageSync(); } });   // 탭을 누르면 검색어(모든 목록에서 찾기)를 지우고 그 목록으로 (2026-11-27)
 $('#bookClose').onclick=bookShut;
 $('#bookPast').onchange=paintBook;
@@ -3756,6 +3760,7 @@ function paintListView(){
   $('#pastBar').style.visibility = listViewMode==='cal' ? 'hidden' : '';   // 캘린더는 달을 넘겨 보므로 기간이 필요 없음
 }
 document.addEventListener('click', e=>{ const b=e.target.closest('#viewSeg button'); if(!b) return; listViewMode=b.dataset.v; try{ localStorage.setItem('sayuwon_list_view', listViewMode); }catch(_){} renderList(); });
+SY_TABWIN.bind($('#listModal > section'), {full:true});   // 표 · 캘린더 · 단계 거르기 · 찾기를 바꿔도 창 윗변 그대로 (2026-12-24 · 공통 SY_TABWIN · 헌법 스물여덟 6 — 줄 수가 끝없이 바뀌는 목록이라 가장 긴 높이 = 창의 높이 한계)
 function renderListCal(list, stageOf, erpOf, needCall){
   const [Y,M]=calMonth.split('-').map(Number), first=new Date(Y,M-1,1), days=new Date(Y,M,0).getDate(), lead=first.getDay(), today=todayYmd();
   const byDay={}; list.forEach(r=>{ if(r.date && r.date.slice(0,7)===calMonth) (byDay[r.date]=byDay[r.date]||[]).push(r); });
