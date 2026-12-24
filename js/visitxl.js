@@ -89,11 +89,7 @@ window.VisitXL = (function(){
   const mealItems = (x, ml, ans) => { const c=Array.isArray(ans) && ans.length===ml.lines.length ? ans : ml.sug, I=(x.items||[]).map(it=>({...it}));
     ml.lines.forEach((l,k)=>{ if(I[l.i]) I[l.i].n=Math.max(0, +c[k]||0); }); return I; };
   const won = v => (+v||0).toLocaleString('ko-KR');
-  function mlLine(ml){   // 묻는 창의 작은 글 두 줄
-    const ex='엑셀: '+ml.lines.map(l=>`${shortP(l.p)} ${l.n}명`).join(' · ');
-    const mo=ml.mo, how = ml.fit ? `실제 예약 금액 ${won(mo.booked)}원 (결제 ${won(mo.paid)}${mo.plus.map(d=>` + ${d[0]||'할인'} ${won(d[1])}`).join('')}) · 품목관리 ${ml.lines.map((l,k)=>`${shortP(l.p)} ${won(ml.pr[k])}`).join(' · ')} → ${ml.lines.map((l,k)=>`${shortP(l.p)} ${ml.sug[k]}명`).join(' · ')}`
-      : `금액으로 판단 못 함 — ${ml.why}${mo ? ` (결제 ${won(mo.paid)}${mo.plus.map(d=>` + ${d[0]||'할인'} ${won(d[1])}`).join('')} = ${won(mo.booked)}원)` : ''} · 인원 칸으로 제안`;
-    return [ex, how]; }
+  const shortV = p => shortP(p).replace(/\(09:00~18:00\)/,' 오전').replace(/\(13:00~18:00\)/,' 오후');   // 묻는 창의 짧은 상품 이름 (관람 시간대 = 오전 · 오후)
   // ---------- 0명이 될 예약 묻기 (2026-12-17 운영팀 「고치지 말고 물어보는 걸로 · 사용자가 판단」) ----------
   //  인원이 있는데 품목관리 구분이 관람 · 관람+식사 · 관람+프로그램인 상품이 없어 0명으로 셀 예약(예: 법진스님 스페셜 차회)을 줄마다 묻는 창
   //  ask(list) · list = [{name, prod, n, on, ad, ml}] (on = 지난 답 true · false · 없으면 아직 · ad = 올데이 패키지 묻는 줄 — 줄이 모두 ad 면 창 제목이 「올데이 패키지로 넣을까요?」
@@ -102,11 +98,11 @@ window.VisitXL = (function(){
   function ask(list){
     return new Promise(done=>{
       const esc=SY.esc, ans=list.map(x=>x.ml ? null : x.on===true ? true : x.on===false ? false : null), seg=list.some(x=>!x.ml);
-      const ttl = list.every(x=>x.ad) ? '올데이 패키지로 넣을까요?' : list.every(x=>x.ml) ? '관람 + 패키지 예약, 인원을 확인해 주세요' : '이 예약, 인원에 넣을까요?';
-      const mlRow = (x,i) => { const ml=x.ml, cur=Array.isArray(x.on) && x.on.length===ml.lines.length ? x.on : ml.sug, [ex, how]=mlLine(ml);
-        return `<li class="vx-ml"><div class="vx-who"><b>${esc(x.name)}</b>${x.pre ? `<em>${esc(x.pre)}</em>` : ''}<small>${esc(ex)}</small><small${ml.fit ? '' : ' class="vx-warn"'}>${esc(how)}</small></div>`
-          + `<div class="vx-mlin" data-i="${i}">${ml.lines.map((l,k)=>`<label><span>${esc(shortP(l.p))}</span><input type="number" min="0" step="1" inputmode="numeric" data-k="${k}" value="${Math.max(0, +cur[k]||0)}" aria-label="${esc(shortP(l.p))} 인원"><span>명</span></label>`).join('')}`
-          + `<button type="button" class="btn sm" data-raw="${i}">엑셀 그대로</button></div></li>`; };
+      const ttl = list.every(x=>x.ad) ? '올데이 패키지로 넣을까요?' : list.every(x=>x.ml) ? '관람 + 패키지 예약 인원 확인' : '이 예약, 인원에 넣을까요?';
+      const mlRow = (x,i) => { const ml=x.ml, cur=Array.isArray(x.on) && x.on.length===ml.lines.length ? x.on : ml.sug;   // 1열 = 엑셀 그대로 · 2열 = 셀 인원 (2026-12-25 운영팀 「가독성 좋게 · 정보는 더 적게」)
+        return `<li class="vx-ml"><div class="vx-mlh"><b>${esc(x.name)}</b>${x.pre ? `<em>${esc(x.pre)}</em>` : ''}<button type="button" class="btn sm" data-raw="${i}">엑셀 그대로</button></div>`
+          + `<div class="vx-mlg" data-i="${i}"><span class="vx-mlc">엑셀</span><span class="vx-mlc">셀 인원</span>${ml.lines.map((l,k)=>`<span class="vx-mlx">${esc(shortV(l.p))} <b>${l.n}명</b></span><label><input type="number" min="0" step="1" inputmode="numeric" data-k="${k}" value="${Math.max(0, +cur[k]||0)}"${Math.max(0, +cur[k]||0)!==l.n ? ' class="chg"' : ''} data-ex="${l.n}" aria-label="${esc(shortV(l.p))} 인원"><span>명</span></label>`).join('')}</div>`
+          + (ml.fit ? '' : `<small class="vx-warn">금액으로 판단 못 함 · ${esc(ml.why)}</small>`) + `</li>`; };
       const w=document.createElement('div'); w.className='pmodal vx-ask'+(seg ? ' vx-many' : '');   // 「확인」 왼쪽에 늘 「모두 넣기 · 모두 빼기」 (2026-12-19 운영팀 · 같은 날 「묻는 줄이 하나여도」) — 넣기 · 빼기 줄이 있을 때만 (2026-12-25)
       w.innerHTML=`<section class="panel" role="dialog" aria-modal="true" aria-labelledby="vxAskT" tabindex="-1"><h2 class="sy-ttl" id="vxAskT"><span>${ttl}</span><button type="button" class="sy-help" aria-label="인원 확인 설명">?</button></h2><button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>`
         + `<ul class="vx-list">${list.map((x,i)=>x.ml ? mlRow(x,i) : `<li><div class="vx-who"><b>${esc(x.name)}</b><em>${+x.n||0}명</em><small>${esc(x.prod)}</small></div><div class="sy-seg" role="group" aria-label="${esc(x.name)} 인원에 넣기"><button type="button" data-i="${i}" data-v="1" aria-pressed="${ans[i]===true}">넣기</button><button type="button" data-i="${i}" data-v="0" aria-pressed="${ans[i]===false}">빼기</button></div></li>`).join('')}</ul>`
@@ -115,16 +111,18 @@ window.VisitXL = (function(){
       const box=w.querySelector('.panel');
       SY.help(w.querySelector('.sy-help'), ()=>(list.some(x=>!x.ad && !x.ml) ? '<p>품목관리에서 구분이 관람 · 관람+식사 · 관람+프로그램인 상품이 없어 <b>0명</b>으로 셀 예약입니다.</p><ul><li>넣기 = 예약 인원을 그대로 셈</li><li>늘 세려면 품목관리에서 그 상품의 구분을 관람 · 관람+식사 · 관람+프로그램 가운데 하나로</li></ul>' : '')
         + (list.some(x=>x.ad) ? `<p>특이사항에 「올데이」 가 적힌 예약입니다.</p><ul><li>넣기 = ${AD_NAME} 고객으로 셈 (원래 상품 줄에서는 빠짐)</li><li>빼기 = 상품 그대로 셈</li></ul>` : '')
-        + (list.some(x=>x.ml) ? '<p>관람과 관람+식사(관람+프로그램)가 함께 잡히고 관람에 인원이 있는 예약입니다.</p><ul><li>실제 예약 금액 = 결제 금액 + 관람권사용 등 할인액 (기타할인은 빼고)</li><li>그 금액이 품목관리 가격으로 딱 맞는 인원을 먼저 넣어 둠 · 못 맞추면 인원 칸으로</li><li>칸의 인원으로 셈 · 「확인」 을 누르기 전에도 넣어 둔 인원으로 셈</li></ul>' : '')
+        + (list.some(x=>x.ml) ? '<p>관람과 관람+식사(관람+프로그램)가 함께 잡히고 관람에 인원이 있는 예약입니다.</p><ul><li>실제 예약 금액 = 결제 금액 + 관람권사용 등 할인액 (기타할인은 빼고)</li><li>그 금액이 품목관리 가격으로 딱 맞는 인원을 「셀 인원」 에 먼저 넣어 둠 · 못 맞추면 엑셀 인원으로 (「금액으로 판단 못 함」)</li><li>칸의 인원으로 셈 · 「확인」 을 누르기 전에도 넣어 둔 인원으로 셈</li></ul>' : '')
         + '<p>고른 것은 이 날짜의 이 엑셀에만 (품목관리는 그대로)</p>');
       const end = v => { document.removeEventListener('keydown', key, true); w.remove(); done(v); };
       const key = e => { if(e.key==='Escape'){ e.stopPropagation(); end(null); } };
-      const mlAns = () => list.map((x,i)=>x.ml ? [...w.querySelectorAll(`.vx-mlin[data-i="${i}"] input`)].map(n=>Math.max(0, Math.floor(+n.value||0))) : ans[i]);
+      const mlAns = () => list.map((x,i)=>x.ml ? [...w.querySelectorAll(`.vx-mlg[data-i="${i}"] input`)].map(n=>Math.max(0, Math.floor(+n.value||0))) : ans[i]);
+      const chg = n => n.classList.toggle('chg', Math.max(0, Math.floor(+n.value||0))!==+n.dataset.ex);   // 엑셀과 다른 인원 = 굵게
+      w.addEventListener('input', e=>{ if(e.target.matches('.vx-mlg input')) chg(e.target); });
       document.addEventListener('keydown', key, true);
       w.addEventListener('click', e=>{ const all=e.target.closest('[data-all]');
         if(all){ const v=all.dataset.all; w.querySelectorAll(`.vx-list [data-v]`).forEach(x=>{ x.setAttribute('aria-pressed', String(x.dataset.v===v)); ans[+x.dataset.i]=v==='1'; }); return; }
         const raw=e.target.closest('[data-raw]');
-        if(raw){ const ml=list[+raw.dataset.raw].ml; raw.parentNode.querySelectorAll('input').forEach(n=>{ n.value=ml.lines[+n.dataset.k].n; }); return; }
+        if(raw){ const ml=list[+raw.dataset.raw].ml; w.querySelectorAll(`.vx-mlg[data-i="${raw.dataset.raw}"] input`).forEach(n=>{ n.value=ml.lines[+n.dataset.k].n; chg(n); }); return; }
         const b=e.target.closest('[data-v]');
         if(b){ const i=+b.dataset.i; ans[i]=b.dataset.v==='1'; b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed', String(x===b))); return; }
         if(e.target.closest('.win-x')) end(null);
