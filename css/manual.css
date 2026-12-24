@@ -16,7 +16,6 @@ body{background:var(--bg)}
 .mn-nav a .n.hot{background:var(--orange-55);color:var(--white)}
 .mn-nav hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
 .mn-nav .past-t{display:flex;align-items:center;gap:6px;padding:6px 10px;font-size:var(--fs-12-5);color:var(--gray-30);cursor:pointer}
-.mn-nav .past-t input{accent-color:var(--pine)}
 .mn-main{min-width:0}
 .mn-sec{background:var(--white);border:1px solid var(--line);border-radius:var(--r-12);padding:16px 20px;margin:0 0 14px}
 .mn-sec > h2{margin:0 0 10px;font:600 var(--fs-20) var(--serif);color:var(--pine);display:flex;align-items:center;gap:8px;flex-wrap:wrap}

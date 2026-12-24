@@ -12,7 +12,7 @@ body.pg-acc .ef-h:first-child{margin-top:0}
 .acc-tasks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
 .acc-tasks li{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:7px 10px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--white)}
 .acc-tasks li label{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:var(--fs-13-5);color:var(--ink);min-width:0}
-.ef .acc-tasks li input{width:16px;height:16px;padding:0;flex:none;accent-color:var(--pine)}
+.ef .acc-tasks li input{width:16px;height:16px;padding:0;flex:none}
 .acc-tasks li small{margin-left:auto;font-size:var(--fs-12);color:var(--muted);white-space:nowrap}
 .acc-tasks li.done span{color:var(--muted);text-decoration:line-through}
 .acc-add{display:flex;gap:6px;align-items:flex-start;margin-top:4px}
@@ -71,7 +71,7 @@ body.pg-acc .filters{align-items:center}
 .acc-flow{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;padding:3px 6px;border-radius:var(--r-pill);background:var(--bg)}
 .acc-flow > i{font-style:normal;color:var(--muted);font-size:var(--fs-15);line-height:1}
 .acc-done{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:var(--fs-13);color:var(--ink);cursor:pointer;white-space:nowrap}
-.acc-done input{width:16px;height:16px;accent-color:var(--pine)}
+.acc-done input{width:16px;height:16px}
 /* 창의 오른쪽 「진행」 묶음 (열 배치는 이 파일 맨 아래 「창을 3열로」) */
 .acc-side{display:flex;flex-direction:column;gap:12px;min-width:0}
 .acc-side[hidden]{display:none}
@@ -80,7 +80,7 @@ body.pg-acc .filters{align-items:center}
 .acc-side input:not([type=checkbox]),.acc-side textarea{height:36px;border:1px solid var(--line);border-radius:var(--r-6);padding:6px 9px;font:var(--fs-14) var(--sans);background:var(--white);color:var(--ink)}
 .acc-side textarea{width:100%;height:auto;min-height:58px;resize:vertical;line-height:1.5;display:block}
 .acc-side input:focus,.acc-side textarea:focus{outline:none;border-color:var(--pine)}
-.acc-side .acc-tasks li input{width:16px;height:16px;flex:none;accent-color:var(--pine)}
+.acc-side .acc-tasks li input{width:16px;height:16px;flex:none}
 .acc-side .acc-add select,.acc-side .acc-add .whopick{flex:0 0 auto;max-width:110px}
 /* 진행 단계: 이어지는 다섯 마디 (선으로 이음) */
 .acc-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
@@ -195,7 +195,7 @@ body.pg-acc #keyBox{margin:14px 16px}
 }
 /* 대표 예약자가 사고 대상자와 같음 (체크) */
 .acc-same{display:inline-flex;align-items:center;gap:8px;font-size:var(--fs-13-5);color:var(--ink);cursor:pointer;min-height:28px}
-.ef .acc-same input{width:16px;height:16px;padding:0;flex:none;accent-color:var(--pine)}
+.ef .acc-same input{width:16px;height:16px;padding:0;flex:none}
 @media (max-width:700px){ body.pg-acc .ef .acc-same input{width:20px;height:20px} .acc-same{font-size:var(--fs-15);min-height:40px} }
 
 /* ===== 2026-11-28 제목 줄: 제목 · (오류 글) · 담당자 · 삭제 · 저장 을 한 줄에 (단추는 오른쪽) ===== */

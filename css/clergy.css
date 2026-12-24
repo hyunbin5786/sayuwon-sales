@@ -56,7 +56,7 @@
 .cl-add .cl-with{display:flex;gap:6px}
 .cl-add .cl-with label{flex:1 1 0;flex-direction:row;align-items:center;justify-content:center;gap:6px;min-height:var(--field-h);box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-7);background:var(--white);color:var(--ink);font-size:var(--fs-13);cursor:pointer}
 .cl-add .cl-with label:has(input:checked){background:var(--pine-soft);border-color:var(--pine);color:var(--pine);font-weight:700}
-.cl-add .cl-with input{width:auto;height:auto;margin:0;accent-color:var(--pine)}
+.cl-add .cl-with input{width:auto;height:auto;margin:0}
 .cl-add label[hidden]{display:none}
 /* 줄을 누르면 고치기 창 (2026-12-01) */
 .cl-t tr.cl-r{cursor:pointer}

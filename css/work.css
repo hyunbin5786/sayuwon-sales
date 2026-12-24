@@ -17,11 +17,11 @@ main.wk-main{display:block;max-width:none}
 /* 「내 팀만」 체크 칸 (2026-12-12) · 초기화 창의 팀 고르기 · 근무 집계 「개발 중」 */
 .wk-myteam{display:inline-flex;align-items:center;gap:5px;min-height:var(--btn-h);font:400 var(--fs-13) var(--sans);color:var(--ink);white-space:nowrap;cursor:pointer}
 .wk-myteam[hidden]{display:none}
-.wk-myteam input{margin:0;accent-color:var(--pine)}
+.wk-myteam input{margin:0}
 .wk-rsteams{display:flex;flex-direction:column;gap:2px;margin:4px 0 6px;max-height:50vh;overflow-y:auto}
 .wk-rst{display:flex;align-items:center;gap:8px;min-height:var(--field-h);padding:0 6px;border-radius:var(--r-6);font-size:var(--fs-13);cursor:pointer}
 .wk-rst:hover{background:var(--card-2)}
-.wk-rst input{margin:0;accent-color:var(--pine)}
+.wk-rst input{margin:0}
 .wk-rst small{margin-left:auto;color:var(--muted);font-size:var(--fs-12)}
 /* 근무 기본이 바뀐 사람 창 (2026-12-15): 한 줄 = 체크 · 이름 · 팀 / 아래 줄 예전 → 새 것 */
 .wk-rst.wk-wma{align-items:flex-start;padding:6px}
@@ -188,7 +188,7 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-tr{margin:0 !important;font-size:var(--fs-13);color:var(--pine);font-weight:600}
 .wk-tr:empty{display:none}
 #mvWhyBox[hidden]{display:none}
-.wk-form .wk-ck input{width:auto;height:auto;margin:0;accent-color:var(--pine)}
+.wk-form .wk-ck input{width:auto;height:auto;margin:0}
 .wk-mvk label.wk-ck{font-size:var(--fs-13-5);white-space:nowrap}
 /* 근무 규칙 = 요일마다 구분 (2026-12-01 밤 · js/work.js ruleDraw) */
 .pmodal .panel.wk-rulewin{max-width:1000px}

@@ -79,7 +79,7 @@ header .db-time{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(-
 #opt_mabang .fields{grid-template-columns:minmax(0,1.4fr) minmax(0,.8fr) minmax(0,1fr) minmax(0,.9fr)}   /* 시간 칸을 넓게 */
 .mb-menu{display:flex;flex-wrap:wrap;gap:6px}   /* 몽몽마방 메뉴 O 체크 */
 .mb-ck{display:flex;align-items:center;gap:5px;height:32px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r-6);background:var(--white);font-size:var(--fs-13);cursor:pointer;user-select:none}
-.mb-ck input{width:14px;height:14px;margin:0;accent-color:var(--pine)}
+.mb-ck input{width:14px;height:14px;margin:0}
 #saveBtn.dirty::after{content:"●";color:var(--dot);font-size:var(--fs-9);margin-left:4px}   /* 저장 안 한 변경 있음 */
 .auto-st{font-weight:400;color:var(--muted)}
 .hist-open{display:inline-block;margin-left:4px;padding:0 6px;border-radius:var(--r-pill);background:var(--amber-soft);color:var(--amber);font-size:var(--fs-11)}
@@ -91,7 +91,7 @@ header .db-time{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(-
 .rev-table th,.rev-table td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 .rev-table th{background:var(--bg);font-size:var(--fs-12);color:var(--muted);position:sticky;top:0}
 .pay-guide{margin:4px 0 0;padding-left:18px;font-size:var(--fs-14-5);line-height:1.8}
-#form .mb-ck input[type=radio]{all:revert;width:14px;height:14px;margin:0;flex:0 0 auto;accent-color:var(--pine)}   /* 일반 입력칸 서식이 먹지 않게 */
+#form .mb-ck input[type=radio]{all:revert;width:14px;height:14px;margin:0;flex:0 0 auto;accent-color:var(--pine)}   /* all:revert 가 공통 「초록 체크」 까지 되돌리므로 여기만 초록을 다시 (2026-12-24) */   /* 일반 입력칸 서식이 먹지 않게 */
 .mb-ck{white-space:nowrap;width:auto;flex:0 0 auto}
 .mb-ck small{font-weight:400;color:var(--muted);font-size:var(--fs-11-5)}
 .mb-ck.old{border-style:dashed}
@@ -120,11 +120,11 @@ header .db-time{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(-
 .act-bar kbd{display:none}   /* 단축키는 헤더에 안내 */
 .doc-pair{display:flex;align-items:center;gap:0}   /* 견적서 · 거래명세서: 체크 + 버튼 */
 .doc-ck{display:flex;align-items:center;height:30px;padding:0 4px 0 6px;border:1px solid var(--line);border-right:0;border-radius:var(--r-6) 0 0 var(--r-6);background:var(--white);cursor:pointer}
-.doc-ck input{width:14px;height:14px;margin:0;accent-color:var(--pine)}
+.doc-ck input{width:14px;height:14px;margin:0}
 .doc-pair .btn{border-top-left-radius:0;border-bottom-left-radius:0}
 .tsubs{display:flex;flex-direction:column;gap:3px;margin:6px 0 0 25px}
 .tsub{display:flex;align-items:center;gap:6px;font-size:var(--fs-13);cursor:pointer}
-.tsub input{width:15px;height:15px;margin:0;accent-color:var(--pine)}
+.tsub input{width:15px;height:15px;margin:0}
 .tsub.on{color:var(--gray-63a);text-decoration:line-through}
 .tsub-row{display:flex;align-items:center;gap:4px}
 .tsub-del{border:0;background:none;color:var(--muted);cursor:pointer;font-size:var(--fs-14);padding:0 4px}
@@ -276,7 +276,7 @@ textarea.readback{display:block;width:100%;min-height:260px;resize:vertical;bord
 textarea.readback:focus{border-color:var(--pine);background:var(--white);outline:none}
 textarea.readback.said{min-height:56px;background:var(--bg);color:var(--gray-63a)}
 .read-done{display:flex;align-items:center;gap:6px;font-size:var(--fs-13);font-weight:600;margin-right:auto;cursor:pointer}
-.read-done input{width:16px;height:16px;accent-color:var(--pine);margin:0}
+.read-done input{width:16px;height:16px;margin:0}
 .ckf{display:flex;align-items:center;gap:6px;height:36px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r-6);background:var(--white);font-size:var(--fs-13);cursor:pointer;white-space:nowrap;overflow:hidden}
 .ckf:has(input:checked){background:var(--amber-soft);border-color:var(--amber);color:var(--amber);font-weight:700}
 /* 추후 과업 */
@@ -290,7 +290,7 @@ textarea.readback.said{min-height:56px;background:var(--bg);color:var(--gray-63a
 .task.late{background:var(--gray-96a);border-color:var(--red-72a)}   /* 기한 지남: 빨강 */
 .task-h{display:flex;align-items:center;gap:8px;font-weight:700;font-size:var(--fs-14)}
 .task-c{display:flex;align-items:center;gap:6px;flex:1;min-width:0}   /* 체크 = 완료, 제목 = 누르면 고치기 (2026-11-16) */
-.task-c input[type=checkbox]{width:17px;height:17px;accent-color:var(--pine);flex:none;cursor:pointer}
+.task-c input[type=checkbox]{width:17px;height:17px;flex:none;cursor:pointer}
 .task-c .ttl{flex:1;min-width:0;height:28px;border:1px solid transparent;border-radius:var(--r-5);background:transparent;padding:0 5px;font:inherit;color:inherit;cursor:text;text-overflow:ellipsis}
 .task-c .ttl:hover{border-color:var(--line);background:var(--white)}
 .task-c .ttl:focus{border-color:var(--pine);background:var(--white);outline:none}
@@ -849,7 +849,7 @@ html.book-guest #bookBody tr{cursor:default}
 .my-cols.one{grid-template-columns:1fr}
 .my-etc{display:flex;align-items:flex-start;gap:8px}
 .my-etc .etc-ck{padding-top:2px}
-.my-etc .etc-ck input{width:16px;height:16px;accent-color:var(--pine);cursor:pointer}
+.my-etc .etc-ck input{width:16px;height:16px;cursor:pointer}
 .my-etc .who{cursor:pointer;flex:1}
 .my-h a[data-etcgo]{color:var(--pine);font-weight:700;text-decoration:none}
 @media (max-width:1100px){.my-cols.three{grid-template-columns:1fr 1fr}}
@@ -924,7 +924,6 @@ html.book-guest #bookBody tr{cursor:default}
 .etc-subck{flex:1 1 100%;display:flex;flex-direction:column;gap:3px;padding:4px 0 0 26px;font-size:var(--fs-12-5)}
 .etc-memo{flex:1 1 100%;padding:2px 0 0 26px;font-size:var(--fs-12-5);line-height:1.5;color:var(--yellow-44);white-space:pre-line;word-break:break-word}   /* 직접 넣은 업무 메모: 늘 보임 (2026-11-20) */
 .etc-subck label{display:flex;gap:6px;align-items:center;cursor:pointer}
-.etc-subck input{accent-color:var(--pine)}
 .etc-subck label:has(input:checked){color:var(--muted);text-decoration:line-through}
 .etc-edit{display:flex;flex-direction:column;gap:8px}
 .etc-edit .etc-in{border:1px solid var(--line);border-radius:var(--r-6);padding:6px 8px;font:var(--fs-13) var(--sans);color:var(--ink);background:var(--white);width:100%;box-sizing:border-box}
@@ -1051,7 +1050,7 @@ html.my-only #myFullBtn{display:none}
 .etc-addbox .etc-rep > .etc-due, .etc-addbox .etc-rep > .etc-dows, .etc-addbox .etc-rep > select{margin-left:auto}   /* 마감(· 요일 · 날짜)은 오른쪽 끝 (2026-11-19) */
 /* 나의 할일: 과업 체크 · 세부 과업 그 자리에서 · 오늘 마감 (2026-11-19) */
 .my-ck{display:inline-flex;align-items:center;margin-right:3px;vertical-align:-2px}
-.my-ck input{width:15px;height:15px;accent-color:var(--pine);cursor:pointer;margin:0}
+.my-ck input{width:15px;height:15px;cursor:pointer;margin:0}
 .my-ck.no{width:15px;justify-content:center;color:var(--muted)}
 .etc-subrow{display:flex;align-items:center;gap:4px}
 .etc-subrow label{flex:1}
@@ -1155,7 +1154,7 @@ li.tk.done .tk-title s{color:var(--muted);font-weight:400}
 .tk-subs{display:flex;flex-direction:column;gap:2px;margin:5px 0 0 21px}
 .tk-sub{display:flex;align-items:center;gap:4px;font-size:var(--fs-12-5)}
 .tk-sub label{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
-.tk-sub input{width:14px;height:14px;accent-color:var(--pine);margin:0}
+.tk-sub input{width:14px;height:14px;margin:0}
 .tk-sub.on label{color:var(--muted);text-decoration:line-through}
 .tk-subx{border:0;background:none;color:var(--muted);cursor:pointer;font-size:var(--fs-14);padding:0 4px}
 .tk-in{display:block;width:calc(100% - 21px);box-sizing:border-box;margin:5px 0 0 21px;height:30px;border:1px solid var(--pine);border-radius:var(--r-6);padding:0 8px;font:var(--fs-13) var(--sans);color:var(--ink);background:var(--white)}
@@ -1848,10 +1847,9 @@ html.book-guest .mbdb-t tr[data-bkrow]:hover td,html.book-guest .mbdb-t tr[data-
 .gdf-n{min-width:96px;font-weight:600;white-space:nowrap}
 .gdf-c{width:64px;text-align:center}
 .gdf-cb{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
-.gdf-cb input{width:16px;height:16px;margin:0;accent-color:var(--pine)}   /* 체크 = 초록 (2026-12-23) */
-.gdf-fix,.gdf-fix *{cursor:not-allowed}   /* 바꿀 수 없는 칸: 빨간 금지 표시 · 마우스 금지 모양 · 누르면 토스트 (2026-12-24) */
-.gdf-fix .gdf-no{width:16px;height:16px;flex:none;color:var(--red)}
-.gdf-fix .gdf-ml{color:var(--muted)}
+.gdf-cb input{width:16px;height:16px;margin:0}   /* 체크 = 초록 (2026-12-23) */
+.gdf-fix,.gdf-fix *{cursor:not-allowed}   /* 바꿀 수 없는 칸: 늘 체크된 초록 체크 · 마우스만 금지 모양(단체 예약의 남이 담당인 칸과 같은 모양) · 누르면 토스트 (2026-12-24) */
+.gdf-fix input{pointer-events:none}
 .gdf-ml{display:none}
 .gdf-l{width:22%}
 .gdf-tbl .gdf-qi{display:block;resize:vertical;min-height:var(--btn-sm-h);padding:4px 8px;line-height:1.45}

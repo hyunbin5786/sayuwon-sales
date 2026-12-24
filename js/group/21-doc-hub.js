@@ -108,18 +108,29 @@ function gdFill(k){
     b.innerHTML = j.sig ? `<img src="${e(j.sig)}" alt="서명">` : '<p class="ga-none">서명 그림을 불러오지 못했습니다</p>'; })
     .catch(()=>{ const b=box.querySelector('.gd-sig'); if(b && gdSigFor===key) b.innerHTML='<p class="ga-none">서명 그림을 불러오지 못했습니다</p>'; gdSigFor=''; });
 }
-//  문서 창 「사전답사」: 왼쪽 = 고객이 낸 사전답사 신청(고른 회차) · 오른쪽 = 지금 예약에 적힌 사전답사 정보(rec.tour · 고객 신청과 값이 다른 칸은 노랑) (「답사 정보 고치기」 단추는 2026-12-22 없앰)
+//  예약에 붙여 넣은 전산 사전답사 예약 → {name, phone, date, people, time, memo} (2026-12-24)
+//   ① 추후 과업 「사전답사 전산에 등록하기」 에 붙여 넣은 전산 글(js/group/22-tour-erp.js t.erpText · 다시 붙이면 새 글) ② 없으면 전산내역 입력 · 머리줄 「전산예약」 으로 붙인 전산 예약 가운데 상품 이름에 「답사」 가 든 줄(erpList)
+function gdTourErp(){ const o={}, T=typeof tasks!=='undefined' ? tasks.find(t=>t && !t.removed && t.erpText && /^tour/.test(String(t.id))) : null;
+  const fromList = x => { if(!x) return; if(x.date) o.date=x.date; if(x.people) o.people=String(x.people); const v=x.visitor ? String(x.visitor).match(/^(.*?)\s*\(([^)]*)\)\s*$/) : null;
+    const nm=(v ? v[1] : x.visitor || '').trim(); if(nm) o.name=nm; if(v && /\d{2,}/.test(v[2])) o.phone=typeof fmtPhone==='function' ? fmtPhone(v[2]) : v[2];
+    const tm=String(x.product||'').match(/\d{1,2}:\d{2}/); if(tm && !o.time) o.time=typeof tourHm==='function' ? tourHm(tm[0]) : tm[0];
+    if(Array.isArray(x.notes) && x.notes.length) o.memo=x.notes.join(' · '); };
+  if(T){ const E=typeof tourErpRead==='function' ? tourErpRead(T.erpText) : {}; let L=[]; try{ L=parseErp(T.erpText); }catch(_){}
+    fromList(L.find(x=>/답사/.test(x.product||'')) || L[0]);
+    if(E.org) o.name=E.org; if(E.phone) o.phone=E.phone; if(E.date) o.date=E.date; if(E.people) o.people=E.people; if(E.time) o.time=E.time; return o; }
+  fromList((typeof erpList!=='undefined' && Array.isArray(erpList) ? erpList : []).find(x=>x && /답사/.test(String(x.product||''))));
+  return o; }
+//  문서 창 「사전답사」: 왼쪽 = 고객이 낸 사전답사 신청(고른 회차) · 오른쪽 = 붙여 넣은 전산 사전답사 예약(gdTourErp · 고객 신청과 값이 다른 칸은 노랑 · 회차를 바꿔도 그대로) (「답사 정보 고치기」 단추는 2026-12-22 없앰)
 function gdVisitHTML(d){ const e=SY.esc, dg=v=>String(v||'').replace(/\D/g,''), ns=v=>String(v||'').replace(/\s/g,'');
   const lab=[['date','답사 희망일'],['time','입장 시각'],['people','답사 인원'],['name','신청자'],['phone','연락처'],['memo','요청 사항']];
   const fmt=(k,v)=>!v ? '' : k==='date' ? SY.dateDisp(v) : k==='people' ? String(v).replace(/명$/,'')+'명' : v;
   const got = d ? `<dl class="ga-dl">${lab.filter(([k])=>d[k]).map(([k,l])=>`<dt>${l}</dt><dd>${e(fmt(k, d[k]))}</dd>`).join('')}</dl>` : '<p class="ga-none">고객이 낸 사전답사 신청이 없습니다</p>';
-  const tp=typeof tourParse==='function' ? tourParse((typeof rec!=='undefined' && rec && rec.tour)||'') : {extra:[]};
-  const ex=(tp.extra||[]).map(x=>{ const m=String(x).match(/^([^:：]+?)\s*[:：]\s*(.*)$/); return m ? [m[1].trim(), m[2].trim()] : ['기타', String(x)]; });
-  const memo=(ex.find(([l])=>/요청/.test(l))||[])[1]||'';
-  const same={ name:v=>!!d.name && ns(v).includes(ns(d.name)), phone:v=>dg(v)===dg(d.phone), date:v=>String(v).trim()===String(d.date||''), people:v=>dg(v)===dg(d.people), time:v=>typeof fmtTime==='function' ? fmtTime(v)===fmtTime(d.time||'') : String(v).trim()===String(d.time||''), memo:v=>ns(v)===ns(d.memo) };
-  const rows=[['name','성명',tp.name],['phone','연락처',tp.phone],['date','일자',tp.date ? SY.dateDisp(tp.date)||tp.date : ''],['people','인원',tp.people],['time','입장 시각',tp.time],['memo','요청 사항',memo]]
-    .filter(([,,v])=>v).map(([k,l,v])=>{ const raw=k==='date' ? tp.date : v, diff=d && !same[k](raw); return `<dt>${l}</dt><dd${diff ? ' class="gd-diff" title="고객이 낸 신청과 다름"' : ''}>${e(v)}</dd>`; })
-    .concat(ex.filter(([l])=>!/요청/.test(l)).map(([l,v])=>`<dt>${e(l)}</dt><dd>${e(v)}</dd>`));
+  //  오른쪽 = 붙여 넣은 전산 사전답사 예약만 (2026-12-24 운영팀 「예약에 적힌 사전답사 정보는 전산에 적힌 내역 그대로 · 고객이 낸 신청서와는 무관 · 드롭다운으로 수정본을 볼 때 1열만 바뀌고 2열은 그대로」)
+  //   예전엔 예약의 사전답사 칸(rec.tour)을 보였는데 그 칸은 고객이 사전답사 신청서를 내면 서버(gdocVisit)가 채워 신청서와 똑같이 보였음 — 이제 rec.tour 는 읽지 않음
+  const tp=gdTourErp();
+  const same={ name:v=>!!d.name && (ns(v).includes(ns(d.name)) || ns(d.name).includes(ns(v))), phone:v=>dg(v)===dg(d.phone), date:v=>String(v).trim()===String(d.date||''), people:v=>dg(v)===dg(d.people), time:v=>typeof fmtTime==='function' ? fmtTime(v)===fmtTime(d.time||'') : String(v).trim()===String(d.time||''), memo:v=>ns(v)===ns(d.memo) };
+  const rows=[['name','성명',tp.name],['phone','연락처',tp.phone],['date','일자',tp.date ? SY.dateDisp(tp.date)||tp.date : ''],['people','인원',tp.people ? String(tp.people).replace(/명$/,'')+'명' : ''],['time','입장 시각',tp.time],['memo','요청 사항',tp.memo]]
+    .filter(([,,v])=>v).map(([k,l,v])=>{ const raw=k==='date' ? tp.date : k==='people' ? tp.people : v, diff=d && !same[k](raw); return `<dt>${l}</dt><dd${diff ? ' class="gd-diff" title="고객이 낸 신청과 다름"' : ''}>${e(v)}</dd>`; });
   const cur = rows.length ? `<dl class="ga-dl">${rows.join('')}</dl>` : '<p class="ga-none">없음</p>';
   return `<div class="ga-grid"><section class="ga-sec"><h3 class="ga-h3">고객이 낸 사전답사 신청</h3>${got}</section>`
     + `<section class="ga-sec"><h3 class="ga-h3">예약에 적힌 사전답사 정보</h3>${cur}</section></div>`; }

@@ -79,7 +79,7 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;
 .task.late{background:var(--gray-96a);border-color:var(--red-72a)}
 .task-h{display:flex;align-items:center;gap:8px;font-weight:700;font-size:var(--fs-14)}
 .task-c{display:flex;align-items:center;gap:6px;flex:1;min-width:0}   /* 체크 = 완료, 제목 = 누르면 고치기 (2026-11-16) */
-.task-c input[type=checkbox]{width:17px;height:17px;accent-color:var(--pine);flex:none;cursor:pointer}
+.task-c input[type=checkbox]{width:17px;height:17px;flex:none;cursor:pointer}
 .task-c .ttl{flex:1;min-width:0;height:28px;border:1px solid transparent;border-radius:var(--r-5);background:transparent;padding:0 5px;font:inherit;color:inherit;cursor:text;text-overflow:ellipsis}
 .task-c .ttl:hover{border-color:var(--line);background:var(--white)}
 .task-c .ttl:focus{border-color:var(--pine);background:var(--white);outline:none}
@@ -102,7 +102,7 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;
 .task textarea:focus{outline:none;border-color:var(--pine)}
 .tsubs{display:flex;flex-direction:column;gap:3px;margin:6px 0 0 25px}
 .tsub{display:flex;align-items:center;gap:6px;font-size:var(--fs-13);font-weight:400;cursor:pointer}
-.tsub input{width:15px;height:15px;margin:0;accent-color:var(--pine)}
+.tsub input{width:15px;height:15px;margin:0}
 .tsub.on{color:var(--gray-63a);text-decoration:line-through}
 .tsub-row{display:flex;align-items:center;gap:4px}
 .tsub-del{border:0;background:none;color:var(--muted);cursor:pointer;font-size:var(--fs-14);padding:0 4px}
@@ -257,7 +257,7 @@ html.p-start #startBox{display:flex;flex-direction:column;justify-content:center
 .ment-ck li:first-child{border-top:0}
 .ment-ck label{display:flex;align-items:center;gap:8px;padding:7px 4px;cursor:pointer;font-size:var(--fs-13);color:var(--ink);min-width:0}
 .ment-ck label:hover{background:var(--card-2)}
-.ment-ck input{flex:none;width:16px;height:16px;margin:0;accent-color:var(--pine)}
+.ment-ck input{flex:none;width:16px;height:16px;margin:0}
 .ment-ck span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ment-ck li.on span{font-weight:700;color:var(--pine)}
 .ment-ck .empty{padding:8px 4px;color:var(--muted);font-size:var(--fs-13)}
@@ -304,7 +304,7 @@ html.p-start #startBox{display:flex;flex-direction:column;justify-content:center
   .mt-f2{grid-template-columns:minmax(0,1fr)}
 }
 .mt-on{display:flex;align-items:center;gap:8px;font-size:var(--fs-13);font-weight:600;color:var(--ink);cursor:pointer;width:max-content}
-.mt-on input{width:16px;height:16px;margin:0;accent-color:var(--pine)}
+.mt-on input{width:16px;height:16px;margin:0}
 .mt-flds{display:flex;flex-direction:column;gap:12px;min-width:0}
 .mt-flds[hidden]{display:none}
 .mt-it.off b{color:var(--muted);font-weight:400}

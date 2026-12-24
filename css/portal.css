@@ -28,7 +28,7 @@ main{max-width:1280px;margin:0 auto;padding:40px 16px}
 .login input:focus{outline:none;border-color:var(--pine)}
 /* 「로그인 정보 기억하기」 (2026-12-11): 체크하고 로그인하면 이 브라우저가 이름 · 번호를 기억해 다음에 채워 둠 (sy_login_keep · js/portal/01) */
 .login label.login-keep{display:flex;align-items:center;gap:8px;margin:14px 0 0;font-size:var(--fs-13);color:var(--ink);cursor:pointer}
-.login label.login-keep input{width:18px;height:18px;flex:none;margin:0;padding:0;accent-color:var(--pine)}
+.login label.login-keep input{width:18px;height:18px;flex:none;margin:0;padding:0}
 .login .err{color:var(--red);font-size:var(--fs-12-5);min-height:18px;margin:8px 0 0}
 .btn-main{width:100%;margin-top:14px;border:0;background:var(--pine);color:var(--white);font:700 var(--fs-15) var(--sans);cursor:pointer}
 .btn-main:hover{filter:brightness(1.08)}
@@ -175,7 +175,7 @@ main:has(#menuView:not([hidden]):not(.guest)){max-width:none;padding:10px 12px}
 .ptbl tr.sub th{font-size:var(--fs-10-5);font-weight:500;color:var(--muted);padding-top:0}
 .ptbl-note{font-size:var(--fs-11);margin:8px 2px 0}
 .mtable .mrole{display:inline-flex;gap:6px;align-items:center;font-size:var(--fs-13);cursor:pointer}
-.mtable .mrole input{width:17px;height:17px;accent-color:var(--pine)}
+.mtable .mrole input{width:17px;height:17px}
 /* 멤버 연락처 (2026-11-24) */
 .mtable .mphone{width:140px;height:30px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 8px;font:inherit;font-size:var(--fs-13-5);background:var(--white)}
 .mtable .mphone:focus{border-color:var(--pine);outline:none}
@@ -285,7 +285,7 @@ html.sy-nomy .dtoday .dtd-adm{display:block}
 .drec.cmx{display:flex;align-items:flex-start;border-bottom:1px solid var(--gray-92)}
 .drec.cmx > a,.drec.cmx > .dnolink{flex:1;min-width:0;border-bottom:0;padding:7px 8px 7px 4px}
 .cmx-ck{flex:none;display:flex;align-items:center;justify-content:center;width:30px;height:34px;cursor:pointer}
-.cmx-ck input{width:16px;height:16px;margin:0;accent-color:var(--pine);cursor:pointer}
+.cmx-ck input{width:16px;height:16px;margin:0;cursor:pointer}
 .cmx-ck:has(input:disabled),.cmx-ck input:disabled{cursor:not-allowed}   /* 메일 포워딩: 보낸 사람 줄 (체크는 포워딩 대상만 · 2026-12-23) */
 .drec .dr-t.cmx-made{font-size:var(--fs-11-5)}
 .cm-panel.cmx-panel{position:relative;max-width:440px}
@@ -326,7 +326,7 @@ html.sy-nomy .dtoday .dtd-adm{display:block}
 .cm-row.dz{background:var(--gray-96a);border-style:dashed}
 .cm-row.dz .cm-main{opacity:.4;text-decoration:line-through}
 .cm-on{display:flex;flex-direction:column;align-items:center;font-size:var(--fs-11);color:var(--muted);min-width:34px;cursor:pointer;padding-top:4px}
-.cm-on input{width:18px;height:18px;accent-color:var(--pine)}
+.cm-on input{width:18px;height:18px}
 .cm-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
 .cm-l1{display:flex;gap:6px;flex-wrap:wrap}
 .cm-l1 input{height:32px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 8px;font:inherit;font-size:var(--fs-13-5)}
@@ -340,7 +340,7 @@ html.sy-nomy .dtoday .dtd-adm{display:block}
 .cm-when{color:var(--muted)}
 .cm-dows{display:inline-flex;gap:2px}
 .cm-dows label{border:1px solid var(--line);border-radius:var(--r-5);padding:0 5px;height:26px;cursor:pointer}
-.cm-dows input{height:auto;margin:0 2px 0 0;accent-color:var(--pine)}
+.cm-dows input{height:auto;margin:0 2px 0 0}
 .cm-x{border:0;background:none;color:var(--muted);font-size:var(--fs-20);cursor:pointer;padding:0 4px;line-height:1}
 .cm-x:hover{color:var(--alert)}
 .cm-row .btn-sm{min-height:var(--btn-sm-h,28px);padding:2px var(--btn-sm-px,10px);font-size:var(--fs-12)}
@@ -460,7 +460,7 @@ html.sy-nomy .dtoday .dtd-adm{display:block}
 .dtd-t.done{opacity:.45}
 .dtd-t.done .dtd-x{text-decoration:line-through}
 .dtd-ck{display:inline-flex;align-items:center;cursor:pointer;flex:none}
-.dtd-ck input{width:16px;height:16px;margin:0;accent-color:var(--pine);cursor:pointer}
+.dtd-ck input{width:16px;height:16px;margin:0;cursor:pointer}
 .dtd-x{border:0;background:none;padding:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dtd-x:hover{text-decoration:underline;text-underline-offset:3px}
 .dtd-t .dtd-x{flex:1}

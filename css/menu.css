@@ -65,6 +65,10 @@ html.smenu-open{overflow:hidden}
 header .smenu-my{flex:none;margin-left:auto;height:30px;padding:0 12px;border:1px solid var(--white-a45);background:var(--white-a12);color:var(--bg);border-radius:var(--r-7);font:600 var(--fs-13) var(--sans);cursor:pointer}
 header .smenu-my:hover{background:var(--white-a25)}
 .smenu .sm-i span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* 회색 설명은 한 줄 */
+/* ===== 초록 체크 (2026-12-24 운영팀 「체크도 초록색으로 · 이 체크를 모듈화해서 초록 체크는 다 이거를 불러오도록」): 모든 화면의 체크 칸 · 동그라미 고르기의 체크 색 = 초록(--pine) =====
+   만드는 법: 할 일 없음 — <input type="checkbox"> · <input type="radio"> 를 그냥 쓰면 초록 · 화면 CSS 에 accent-color:var(--pine) 를 따로 적지 않음 · 다른 색(미정 = --amber 등)이 필요한 칸만 화면 CSS 에 그 색을 적음(이 규칙은 0 점수라 화면 쪽이 이김) */
+:where(input[type=checkbox],input[type=radio]){accent-color:var(--pine)}
+
 /* ===== 헤더 왼쪽 통일 (2026-11-18): ☰ 메뉴 · 사유원 운영 시스템 › 화면 이름 · 👤 이름 · 나의 할일 → 그 뒤에 화면마다 버튼 ===== */
 header{--hd-grp-gap:10px}   /* 머리줄 단추 묶음 사이 더 띄우기 (2026-12-17 헌법 서른 3) — ① 이 화면의 일 · ② 담당 · 알림 · ③ 가가 · 매뉴얼 사이는 단추 사이(gap 12)에 이만큼 더 · 값은 여기 한 곳 */
 header:has(> .smenu-btn){padding:10px max(16px,env(safe-area-inset-left,0px)) !important;gap:12px !important;min-height:50px;box-sizing:border-box;align-items:center !important;flex-wrap:wrap}
@@ -221,7 +225,7 @@ header:has(> .smenu-btn) #logoutBtn{display:none !important}
 .smc-t th .sy-ttl{justify-content:center}
 .smc-all{color:var(--muted);font-size:var(--fs-13)}
 .smc-t tr.smc-g td{background:var(--bg);color:var(--pine);font-weight:800;font-size:var(--fs-12-5);padding:6px 10px}
-.smc-t input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--pine);cursor:pointer;vertical-align:middle}
+.smc-t input[type=checkbox]{width:20px;height:20px;margin:0;cursor:pointer;vertical-align:middle}
 .smc-t input[type=checkbox]:disabled{cursor:default;opacity:.55}
 .smc-err{color:var(--red-44);font-size:var(--fs-12-5)}
 .smc-b{border:0;background:var(--pine);color:var(--white);font:700 var(--fs-13) var(--sans);cursor:pointer}
@@ -320,7 +324,7 @@ header .whopick.out{color:var(--dot)}   /* 머리줄(초록 띠) 위에서는 �
 .whopop{position:fixed;z-index:2147483100;min-width:150px;max-width:240px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-8);box-shadow:var(--shadow-3);padding:6px;font:var(--fs-13)/1.5 var(--sans);color:var(--ink)}
 .whopop label{display:flex;align-items:center;gap:7px;padding:5px 6px;border-radius:var(--r-6);cursor:pointer;white-space:nowrap}
 .whopop label:hover{background:var(--pine-soft)}
-.whopop input{width:15px;height:15px;margin:0;accent-color:var(--pine);flex:none}
+.whopop input{width:15px;height:15px;margin:0;flex:none}
 .whopop .wp-def{color:var(--muted);border-bottom:1px solid var(--line);border-radius:0;margin-bottom:4px;padding-bottom:7px}
 .whopop .wp-list{max-height:260px;overflow:auto}
 .whopop .wp-none{margin:6px;color:var(--muted)}
@@ -452,9 +456,9 @@ header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 �
 .sy-alform>label.sy-alon{flex-direction:row;align-items:center;gap:6px;min-height:var(--field-h);font-size:var(--fs-13);color:var(--ink);cursor:pointer}
 .sy-asw{display:flex;flex-direction:column;align-items:flex-start;gap:8px}   /* 알림 켜기 · 끄기 칸 묶음 (SY_AUTO.switchHTML · 2026-12-04) */
 .sy-asw > .sy-alon{display:flex;align-items:center;gap:6px;min-height:var(--field-h);font-size:var(--fs-13);color:var(--ink);cursor:pointer}
-.sy-asw > .sy-alon input{width:auto;height:auto;min-height:0;margin:0;accent-color:var(--pine)}
+.sy-asw > .sy-alon input{width:auto;height:auto;min-height:0;margin:0}
 #syAswWin .sy-setwin{--set-w:520px;--set-h:auto}   /* 켜기 · 끄기만 있는 「알림 관리」 창 (SY_AUTO.headBtn) — 작게 */
-.sy-alform>label.sy-alon input{width:auto;height:auto;min-height:0;margin:0;accent-color:var(--pine)}
+.sy-alform>label.sy-alon input{width:auto;height:auto;min-height:0;margin:0}
 .sy-almos{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px 12px}
 .sy-almos label{flex:1 1 140px;display:flex;flex-direction:column;gap:4px;font:var(--fs-12) var(--sans);color:var(--muted)}
 .sy-alwin .err:not([hidden]){margin:10px 0 0}
@@ -632,7 +636,7 @@ header .me:has(~ .sy-albtn:not([hidden])){margin-left:0}   /* 자리는 어느 �
 .wm-tlist{display:flex;flex-direction:column;gap:2px}
 .wm-trow{display:grid;grid-template-columns:auto minmax(64px,auto) 1fr auto;align-items:center;gap:10px;min-height:var(--field-h);padding:0 6px;border-radius:var(--r-6);font-size:var(--fs-13);cursor:pointer}
 .wm-trow:hover{background:var(--card-2)}
-.wm-trow input{margin:0;accent-color:var(--pine)}
+.wm-trow input{margin:0}
 .wm-trow .wm-tn{font-weight:700;white-space:nowrap}
 .wm-trow .wm-td{color:var(--muted);white-space:nowrap}
 @media (max-width:700px){ .wm-trow{grid-template-columns:auto 1fr;row-gap:0;padding:6px} .wm-trow .wm-tt,.wm-trow .wm-td{grid-column:2} }

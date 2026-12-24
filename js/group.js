@@ -7144,18 +7144,29 @@ function gdFill(k){
     b.innerHTML = j.sig ? `<img src="${e(j.sig)}" alt="서명">` : '<p class="ga-none">서명 그림을 불러오지 못했습니다</p>'; })
     .catch(()=>{ const b=box.querySelector('.gd-sig'); if(b && gdSigFor===key) b.innerHTML='<p class="ga-none">서명 그림을 불러오지 못했습니다</p>'; gdSigFor=''; });
 }
-//  문서 창 「사전답사」: 왼쪽 = 고객이 낸 사전답사 신청(고른 회차) · 오른쪽 = 지금 예약에 적힌 사전답사 정보(rec.tour · 고객 신청과 값이 다른 칸은 노랑) (「답사 정보 고치기」 단추는 2026-12-22 없앰)
+//  예약에 붙여 넣은 전산 사전답사 예약 → {name, phone, date, people, time, memo} (2026-12-24)
+//   ① 추후 과업 「사전답사 전산에 등록하기」 에 붙여 넣은 전산 글(js/group/22-tour-erp.js t.erpText · 다시 붙이면 새 글) ② 없으면 전산내역 입력 · 머리줄 「전산예약」 으로 붙인 전산 예약 가운데 상품 이름에 「답사」 가 든 줄(erpList)
+function gdTourErp(){ const o={}, T=typeof tasks!=='undefined' ? tasks.find(t=>t && !t.removed && t.erpText && /^tour/.test(String(t.id))) : null;
+  const fromList = x => { if(!x) return; if(x.date) o.date=x.date; if(x.people) o.people=String(x.people); const v=x.visitor ? String(x.visitor).match(/^(.*?)\s*\(([^)]*)\)\s*$/) : null;
+    const nm=(v ? v[1] : x.visitor || '').trim(); if(nm) o.name=nm; if(v && /\d{2,}/.test(v[2])) o.phone=typeof fmtPhone==='function' ? fmtPhone(v[2]) : v[2];
+    const tm=String(x.product||'').match(/\d{1,2}:\d{2}/); if(tm && !o.time) o.time=typeof tourHm==='function' ? tourHm(tm[0]) : tm[0];
+    if(Array.isArray(x.notes) && x.notes.length) o.memo=x.notes.join(' · '); };
+  if(T){ const E=typeof tourErpRead==='function' ? tourErpRead(T.erpText) : {}; let L=[]; try{ L=parseErp(T.erpText); }catch(_){}
+    fromList(L.find(x=>/답사/.test(x.product||'')) || L[0]);
+    if(E.org) o.name=E.org; if(E.phone) o.phone=E.phone; if(E.date) o.date=E.date; if(E.people) o.people=E.people; if(E.time) o.time=E.time; return o; }
+  fromList((typeof erpList!=='undefined' && Array.isArray(erpList) ? erpList : []).find(x=>x && /답사/.test(String(x.product||''))));
+  return o; }
+//  문서 창 「사전답사」: 왼쪽 = 고객이 낸 사전답사 신청(고른 회차) · 오른쪽 = 붙여 넣은 전산 사전답사 예약(gdTourErp · 고객 신청과 값이 다른 칸은 노랑 · 회차를 바꿔도 그대로) (「답사 정보 고치기」 단추는 2026-12-22 없앰)
 function gdVisitHTML(d){ const e=SY.esc, dg=v=>String(v||'').replace(/\D/g,''), ns=v=>String(v||'').replace(/\s/g,'');
   const lab=[['date','답사 희망일'],['time','입장 시각'],['people','답사 인원'],['name','신청자'],['phone','연락처'],['memo','요청 사항']];
   const fmt=(k,v)=>!v ? '' : k==='date' ? SY.dateDisp(v) : k==='people' ? String(v).replace(/명$/,'')+'명' : v;
   const got = d ? `<dl class="ga-dl">${lab.filter(([k])=>d[k]).map(([k,l])=>`<dt>${l}</dt><dd>${e(fmt(k, d[k]))}</dd>`).join('')}</dl>` : '<p class="ga-none">고객이 낸 사전답사 신청이 없습니다</p>';
-  const tp=typeof tourParse==='function' ? tourParse((typeof rec!=='undefined' && rec && rec.tour)||'') : {extra:[]};
-  const ex=(tp.extra||[]).map(x=>{ const m=String(x).match(/^([^:：]+?)\s*[:：]\s*(.*)$/); return m ? [m[1].trim(), m[2].trim()] : ['기타', String(x)]; });
-  const memo=(ex.find(([l])=>/요청/.test(l))||[])[1]||'';
-  const same={ name:v=>!!d.name && ns(v).includes(ns(d.name)), phone:v=>dg(v)===dg(d.phone), date:v=>String(v).trim()===String(d.date||''), people:v=>dg(v)===dg(d.people), time:v=>typeof fmtTime==='function' ? fmtTime(v)===fmtTime(d.time||'') : String(v).trim()===String(d.time||''), memo:v=>ns(v)===ns(d.memo) };
-  const rows=[['name','성명',tp.name],['phone','연락처',tp.phone],['date','일자',tp.date ? SY.dateDisp(tp.date)||tp.date : ''],['people','인원',tp.people],['time','입장 시각',tp.time],['memo','요청 사항',memo]]
-    .filter(([,,v])=>v).map(([k,l,v])=>{ const raw=k==='date' ? tp.date : v, diff=d && !same[k](raw); return `<dt>${l}</dt><dd${diff ? ' class="gd-diff" title="고객이 낸 신청과 다름"' : ''}>${e(v)}</dd>`; })
-    .concat(ex.filter(([l])=>!/요청/.test(l)).map(([l,v])=>`<dt>${e(l)}</dt><dd>${e(v)}</dd>`));
+  //  오른쪽 = 붙여 넣은 전산 사전답사 예약만 (2026-12-24 운영팀 「예약에 적힌 사전답사 정보는 전산에 적힌 내역 그대로 · 고객이 낸 신청서와는 무관 · 드롭다운으로 수정본을 볼 때 1열만 바뀌고 2열은 그대로」)
+  //   예전엔 예약의 사전답사 칸(rec.tour)을 보였는데 그 칸은 고객이 사전답사 신청서를 내면 서버(gdocVisit)가 채워 신청서와 똑같이 보였음 — 이제 rec.tour 는 읽지 않음
+  const tp=gdTourErp();
+  const same={ name:v=>!!d.name && (ns(v).includes(ns(d.name)) || ns(d.name).includes(ns(v))), phone:v=>dg(v)===dg(d.phone), date:v=>String(v).trim()===String(d.date||''), people:v=>dg(v)===dg(d.people), time:v=>typeof fmtTime==='function' ? fmtTime(v)===fmtTime(d.time||'') : String(v).trim()===String(d.time||''), memo:v=>ns(v)===ns(d.memo) };
+  const rows=[['name','성명',tp.name],['phone','연락처',tp.phone],['date','일자',tp.date ? SY.dateDisp(tp.date)||tp.date : ''],['people','인원',tp.people ? String(tp.people).replace(/명$/,'')+'명' : ''],['time','입장 시각',tp.time],['memo','요청 사항',tp.memo]]
+    .filter(([,,v])=>v).map(([k,l,v])=>{ const raw=k==='date' ? tp.date : k==='people' ? tp.people : v, diff=d && !same[k](raw); return `<dt>${l}</dt><dd${diff ? ' class="gd-diff" title="고객이 낸 신청과 다름"' : ''}>${e(v)}</dd>`; });
   const cur = rows.length ? `<dl class="ga-dl">${rows.join('')}</dl>` : '<p class="ga-none">없음</p>';
   return `<div class="ga-grid"><section class="ga-sec"><h3 class="ga-h3">고객이 낸 사전답사 신청</h3>${got}</section>`
     + `<section class="ga-sec"><h3 class="ga-h3">예약에 적힌 사전답사 정보</h3>${cur}</section></div>`; }
@@ -7430,8 +7441,8 @@ $('#tourErpKeep').onclick=()=>takeTourErp('keep');
 //  안내서 · 서약서 글: 창 안 편집기(gdoc.html?edit=1 · js/gdocedit.js — 종이 위에서 바로 고침 · 쪽 나눔 = PDF) — 저장하면 고객 화면(gdoc.html)이 그 글로 · 이미 서명한 서약서는 서명할 때의 글 그대로(서버 h.pledge.doc)
 var GD_FLD = (()=>{
   const e = s => SY.esc(String(s==null ? '' : s));
-  //  바꿀 수 없는 칸(잠금) = 빨간 금지 표시 · 마우스는 금지 모양 · 누르면 토스트로 까닭 (2026-12-24 운영팀 「수정이 불가한 거는 마우스를 선택이 안되는 걸로 · 빨간색 금지 표시로 · 클릭을 하면 토스트로 변경 불가」 · 그 전 2026-12-23 늘 체크된 채 누를 수 없는 체크)
-  const fixed = (why, lab) => `<span class="gdf-cb gdf-fix" role="button" tabindex="0" data-gdfix="${e(why)}" aria-label="${e(lab)} 바꿀 수 없음"><svg class="gdf-no" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><span class="gdf-ml">${lab}</span></span>`;
+  //  바꿀 수 없는 칸(잠금) = 늘 체크된 초록 체크 · 마우스는 금지 모양 · 누르면 토스트로 까닭 (2026-12-24 운영팀 「수정이 불가한 거는 마우스를 선택이 안되는 걸로 · 빨간색 금지 표시로 · 클릭을 하면 토스트로 변경 불가」 · 그 전 2026-12-23 늘 체크된 채 누를 수 없는 체크)
+  const fixed = (why, lab) => `<span class="gdf-cb gdf-fix" role="button" tabindex="0" data-gdfix="${e(why)}" aria-label="${e(lab)} 바꿀 수 없음"><input type="checkbox" checked tabindex="-1" aria-hidden="true"><span class="gdf-ml">${lab}</span></span>`;   // 2026-12-24 운영팀 「마우스에 금지 표시 · 단체예약에서 내 영업담당이 아닐 때처럼」 — 칸은 늘 체크된 초록 체크 그대로 · 마우스만 금지 모양
   const fixMsg = el => toast('변경할 수 없는 항목입니다. ' + (el.dataset.gdfix || ''));
   document.addEventListener('click', ev=>{ const x = ev.target.closest && ev.target.closest('[data-gdfix]'); if(x){ ev.preventDefault(); fixMsg(x); } });
   document.addEventListener('keydown', ev=>{ const x = ev.target.closest && ev.target.closest('[data-gdfix]'); if(x && (ev.key==='Enter' || ev.key===' ')){ ev.preventDefault(); fixMsg(x); } });
@@ -7515,7 +7526,7 @@ var GD_FLD = (()=>{
   async function docSave(reset){
     const g=GDE(); if(!g) return; const b=DW.win.querySelector('[data-gdsave]'), doc=g.get();
     if(!reset){ if(!doc.title){ toast('제목을 넣어 주세요'); return; } if(!doc.sections.length){ toast('본문 항목이 하나도 없습니다'); return; }
-      if(doc.sections.some(s=>s.blocks.some(x=>x.link!=null && !/^https:\/\/\S{3,}$/.test(x.link)))){ toast('바로가기는 https:// 로 시작하는 주소만 넣을 수 있습니다'); return; } }
+      if((g.emptyLinks ? g.emptyLinks() : 0) || doc.sections.some(s=>s.blocks.some(x=>x.link!=null && !/^https:\/\/\S{3,}$/.test(x.link)))){ toast('링크 · QR 상자에 주소를 넣어 주세요 (https:// 로 시작하는 주소)'); return; } }
     b.disabled=true;
     try{ const r = await SY.call({action:'gdocCfgSet', d:dKind, base:dAt, ...(reset ? {reset:true} : {doc})});
       if(!r || !r.ok) throw Object.assign(new Error((r && r.error) || ''), {code:r && r.error});
@@ -7523,7 +7534,7 @@ var GD_FLD = (()=>{
       CFG = r.cfg || CFG; dAt = String((CFG[dKind]||{}).at||'');
       if(reset){ dDoc=DOCDEF(dKind); frameInit(dDoc); } else { dBase=JSON.stringify(doc); b.classList.remove('dirty'); }
       toast(reset ? '처음 글로 되돌렸습니다' : `${GD_DOCS[dKind][0]} 글을 저장했습니다`); }
-    catch(x){ toast(x && x.code==='bad_key' ? SY.authFail() : x && x.code==='bad_doc' ? '글을 저장할 수 없습니다. 그림 · 바로가기 주소를 확인해 주세요' : '저장하지 못했습니다'); }
+    catch(x){ toast(x && x.code==='bad_key' ? SY.authFail() : x && x.code==='bad_doc' ? '글을 저장할 수 없습니다. 그림 · 링크 주소를 확인해 주세요' : '저장하지 못했습니다'); }
     finally{ b.disabled=false; } }
   //  PDF 미리보기 = 저장 전 글 그대로 고객 화면(보기 예약)을 새 탭에 → 그 화면 「PDF 저장」 = 실제 PDF
   //   2026-12-23 운영팀 「PDF 미리보기에는 지금 접속한 예약의 내용이」 — 열어 둔 예약이 있으면 그 예약의 열쇠(t)를 함께 → 미리보기가 그 예약의 단체명 · 방문일 · 인원 · 담당으로 채움

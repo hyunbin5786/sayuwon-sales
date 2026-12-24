@@ -42,7 +42,7 @@ main.press-main{display:block;max-width:none}
 .pr-mode{display:flex;gap:6px;margin:0 0 12px}
 .pr-beats{display:flex;flex-wrap:wrap;gap:6px}
 .pr-bk{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:var(--r-pill);padding:3px 10px 3px 6px;cursor:pointer;color:var(--ink);font-size:var(--fs-12-5);background:var(--white)}
-.pr-bk input{margin:0;accent-color:var(--pine)}
+.pr-bk input{margin:0}
 .pr-bk:has(input:checked){background:var(--pine-soft);border-color:var(--pine);color:var(--pine);font-weight:600}
 .pr-src-links{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-size:var(--fs-12-5)}
 .pr-src-links a{color:var(--gok-ink)}

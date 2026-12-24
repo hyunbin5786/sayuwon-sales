@@ -51,7 +51,7 @@
     if(b.img){ const w=Math.round(+b.w); return `<figure class="gd-fig"><img src="${esc(b.img)}" alt="${esc(b.alt||'')}"${w>=20 && w<100 ? ` style="width:${w}%"` : ''}></figure>`; }   // w = 그림 너비 % (편집기에서 고름 · 2026-12-23)
     if(b.visit) return visitLink(b);
     if(b.link && b.test && typeof SY_TEST_SITE!=='undefined' && SY_TEST_SITE) b=Object.assign({}, b, b.test);   // 테스트 사이트 · go-test = 테스트 쪽 주소 · QR (요청서 짧은 링크 · 2026-12-19)
-    if(b.link) return `<div class="gd-link"><div><b>${esc(b.label||'')}</b><a href="${esc(b.link)}" target="_blank" rel="noopener">${esc(b.link)}</a></div>${b.qr ? `<img src="${esc(b.qr)}" alt="${esc(b.label||'')} QR 코드">` : ''}</div>`;
+    if(b.link) return linkBox(b.label, b.link, b.qr);
     if(b.table) return `<div class="gd-tw"><table class="gd-tbl"><thead><tr>${b.table[0].map(c=>`<th>${txt(c)}</th>`).join('')}</tr></thead><tbody>${b.table.slice(1).map(r=>`<tr>${r.map(c=>`<td>${txt(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
     return '';
   }
@@ -61,9 +61,13 @@
   //   2026-12-23 운영팀 「사전 답사 신청 링크는 go.sayuwon 링크로」 — 사이트 주소로 연 안내서(직원 보기 · PDF)도 링크 서버(go · go-test) /v/열쇠 · 이 컴퓨터의 시험용 모드만 사이트 주소
   const GO_V = (typeof SY_MOCK_ON!=='undefined' && SY_MOCK_ON) || typeof SY_HOST==='undefined' || typeof SY_CF_SUBS==='undefined' ? '' : `https://${SY_HOST.name==='sayuwon-api-test' ? 'go-test' : 'go'}.${SY_CF_SUBS[SY_CF_SUBS.length-1]}.workers.dev`;   // 새 계정(sayuwon)의 링크 서버 — 예전 계정의 go 는 없음
   const visitUrl = () => G0.t ? `${location.origin}/v/${T}` : GO_V ? `${GO_V}/v/${T}` : new URL(`visit.html?t=${T}`, location.href).href;
-  function visitLink(b){ const u=visitUrl(); let qr='';
-    try{ qr = typeof SY_QR!=='undefined' ? SY_QR.svg(u, {label:`${b.label||'사전 답사 신청하기'} QR 코드`, cls:'gd-qr'}) : ''; }catch(_){ qr=''; }
-    return `<div class="gd-link gd-visit"><div><b>${esc(b.label||'')}</b><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a></div>${qr}</div>`
+  //  링크 · QR 상자 한 부품 (2026-12-24 운영팀 「안내서에 새로운 링크와 qr 코드를 넣을 수 있도록」): 왼쪽 굵은 제목 · 그 아래 주소 / 오른쪽 QR = 적은 주소로 화면 안에서 만듦(js/qr.js)
+  //   사전답사 상자(visit)도 같은 부품 — 주소만 저절로(visitUrl · go 링크) · 예전에 고른 QR 그림(qr)은 QR 을 만들 수 없을 때만
+  function linkBox(label, u, img, cls){ let qr='';
+    try{ qr = typeof SY_QR!=='undefined' && u ? SY_QR.svg(u, {label:`${label||'링크'} QR 코드`, cls:'gd-qr'}) : ''; }catch(_){ qr=''; }
+    if(!qr && img) qr=`<img src="${esc(img)}" alt="${esc(label||'')} QR 코드">`;
+    return `<div class="gd-link${cls ? ' '+cls : ''}"><div><b>${esc(label||'')}</b><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a></div>${qr}</div>`; }
+  function visitLink(b){ return linkBox(b.label, visitUrl(), '', 'gd-visit')
       + `<p>궁금하신 점은 사유원 대표전화(${telA(GDOC_ORG.tel)})${OWN ? ` 또는 영업 담당자 ${esc(OWN.name)}(${ownTels()})에게` : '로'} 연락 주세요.</p>`; }   // 문의 (2026-12-19 운영팀 「대표전화 혹은 영업담당자에게 연락」)
   const telA = p => `<a href="tel:${esc(String(p).replace(/[^\d+]/g,''))}">${esc(p)}</a>`;
   const ownTels = () => String((OWN||{}).phone||'').split(/\s*,\s*/).filter(Boolean).map(telA).join(', ');
@@ -84,9 +88,9 @@
     $('gdCrumb').textContent = D==='guide' ? '단체관람 안내서' : '단체관람 서약서';
     $('gdPdf').hidden = false;
     main.innerHTML = `${stat()}<article class="gd-doc" id="gdDoc">
-      <header class="gd-dh"><div class="gd-han">${esc(GDOC_ORG.han)}</div><h1>${esc(TX.title)}</h1><div class="gd-en">${esc(TX.en)}</div></header>
-      ${D==='pledge' ? `<div class="gd-box gd-lead">${txt(TX.lead)}</div>` : `<p class="gd-lead">${txt(TX.lead)}</p>`}
-      ${TX.sections.map(s=>`<section class="gd-sec"><h2><span class="gd-no">${esc(s.no)}</span>${esc(s.title)}</h2>${s.blocks.map(block).join('')}</section>`).join('')}
+      <header class="gd-dh"><div class="gd-han">${esc(GDOC_ORG.han)}</div><h1>${esc(TX.title)}</h1>${TX.en ? `<div class="gd-en">${esc(TX.en)}</div>` : ''}</header>
+      ${!String(TX.lead||'').trim() ? '' : D==='pledge' ? `<div class="gd-box gd-lead">${txt(TX.lead)}</div>` : `<p class="gd-lead">${txt(TX.lead)}</p>`}
+      ${TX.sections.map(s=>`<section class="gd-sec">${s.title || s.no ? `<h2><span class="gd-no">${esc(s.no)}</span>${esc(s.title)}</h2>` : ''}${s.blocks.map(block).join('')}</section>`).join('')}
       ${D==='pledge' ? signTable() : ''}
       <footer class="gd-ft"><b>${esc(GDOC_ORG.name)} ${esc(GDOC_ORG.han)}</b><span>${esc(GDOC_ORG.addr)} · ${esc(GDOC_ORG.tel)} · ${esc(GDOC_ORG.mail)}</span></footer>
     </article>${STAFF ? '' : act()}`;
@@ -247,7 +251,7 @@
   const SAMPLE = () => { const x=new Date(); x.setDate(x.getDate()+30); return { org:'', date:SY.ymd(x), tin:'10:00', people:30, meals:[{name:'식사', n:30}], progs:[{name:'프로그램', n:30, unit:'명'}] }; };
   const DRAFT = 'gde-draft:' + location.pathname.replace(/[^/]*$/, '') + D;   // 「PDF 미리보기」 가 넘기는 저장 전 글 (같은 폴더의 단체 화면이 씀)
   if(EDIT && TX){ document.documentElement.classList.add('gd-pr'); INFO=SAMPLE();
-    window.GD_R = { D, block, signTable, fill, li, esc, setTX:x=>{ TX=x; } }; }
+    window.GD_R = { D, block, linkBox, signTable, fill, li, esc, setTX:x=>{ TX=x; } }; }
   else if(PV && TX){ INFO=SAMPLE(); try{ const x=JSON.parse(localStorage.getItem(DRAFT)||'null'); if(x && Array.isArray(x.sections)) TX={...GDOC_TEXT[D], ...x}; }catch(_){}
     //  열어 둔 예약의 열쇠가 오면(단체 화면 「PDF 미리보기」 · 2026-12-23) 그 예약의 내용(단체명 · 방문일 · 인원 · 담당)으로 — 글은 저장 전 글 그대로 · 서명 · 열람 상태는 보이지 않음(빈 서약서)
     if(/^([a-f0-9]{24}|[a-z0-9]{8})$/.test(T)){ (async()=>{ try{ const r=await SY.callRaw({action:'gdocGet', t:T, d:D}); if(r && r.ok){ INFO=r.info||INFO; OWN=r.own && r.own.phone ? r.own : null; } }catch(_){} render(); })(); }

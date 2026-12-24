@@ -5,8 +5,8 @@
 //  안내서 · 서약서 글: 창 안 편집기(gdoc.html?edit=1 · js/gdocedit.js — 종이 위에서 바로 고침 · 쪽 나눔 = PDF) — 저장하면 고객 화면(gdoc.html)이 그 글로 · 이미 서명한 서약서는 서명할 때의 글 그대로(서버 h.pledge.doc)
 var GD_FLD = (()=>{
   const e = s => SY.esc(String(s==null ? '' : s));
-  //  바꿀 수 없는 칸(잠금) = 빨간 금지 표시 · 마우스는 금지 모양 · 누르면 토스트로 까닭 (2026-12-24 운영팀 「수정이 불가한 거는 마우스를 선택이 안되는 걸로 · 빨간색 금지 표시로 · 클릭을 하면 토스트로 변경 불가」 · 그 전 2026-12-23 늘 체크된 채 누를 수 없는 체크)
-  const fixed = (why, lab) => `<span class="gdf-cb gdf-fix" role="button" tabindex="0" data-gdfix="${e(why)}" aria-label="${e(lab)} 바꿀 수 없음"><svg class="gdf-no" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><span class="gdf-ml">${lab}</span></span>`;
+  //  바꿀 수 없는 칸(잠금) = 늘 체크된 초록 체크 · 마우스는 금지 모양 · 누르면 토스트로 까닭 (2026-12-24 운영팀 「수정이 불가한 거는 마우스를 선택이 안되는 걸로 · 빨간색 금지 표시로 · 클릭을 하면 토스트로 변경 불가」 · 그 전 2026-12-23 늘 체크된 채 누를 수 없는 체크)
+  const fixed = (why, lab) => `<span class="gdf-cb gdf-fix" role="button" tabindex="0" data-gdfix="${e(why)}" aria-label="${e(lab)} 바꿀 수 없음"><input type="checkbox" checked tabindex="-1" aria-hidden="true"><span class="gdf-ml">${lab}</span></span>`;   // 2026-12-24 운영팀 「마우스에 금지 표시 · 단체예약에서 내 영업담당이 아닐 때처럼」 — 칸은 늘 체크된 초록 체크 그대로 · 마우스만 금지 모양
   const fixMsg = el => toast('변경할 수 없는 항목입니다. ' + (el.dataset.gdfix || ''));
   document.addEventListener('click', ev=>{ const x = ev.target.closest && ev.target.closest('[data-gdfix]'); if(x){ ev.preventDefault(); fixMsg(x); } });
   document.addEventListener('keydown', ev=>{ const x = ev.target.closest && ev.target.closest('[data-gdfix]'); if(x && (ev.key==='Enter' || ev.key===' ')){ ev.preventDefault(); fixMsg(x); } });
@@ -90,7 +90,7 @@ var GD_FLD = (()=>{
   async function docSave(reset){
     const g=GDE(); if(!g) return; const b=DW.win.querySelector('[data-gdsave]'), doc=g.get();
     if(!reset){ if(!doc.title){ toast('제목을 넣어 주세요'); return; } if(!doc.sections.length){ toast('본문 항목이 하나도 없습니다'); return; }
-      if(doc.sections.some(s=>s.blocks.some(x=>x.link!=null && !/^https:\/\/\S{3,}$/.test(x.link)))){ toast('바로가기는 https:// 로 시작하는 주소만 넣을 수 있습니다'); return; } }
+      if((g.emptyLinks ? g.emptyLinks() : 0) || doc.sections.some(s=>s.blocks.some(x=>x.link!=null && !/^https:\/\/\S{3,}$/.test(x.link)))){ toast('링크 · QR 상자에 주소를 넣어 주세요 (https:// 로 시작하는 주소)'); return; } }
     b.disabled=true;
     try{ const r = await SY.call({action:'gdocCfgSet', d:dKind, base:dAt, ...(reset ? {reset:true} : {doc})});
       if(!r || !r.ok) throw Object.assign(new Error((r && r.error) || ''), {code:r && r.error});
@@ -98,7 +98,7 @@ var GD_FLD = (()=>{
       CFG = r.cfg || CFG; dAt = String((CFG[dKind]||{}).at||'');
       if(reset){ dDoc=DOCDEF(dKind); frameInit(dDoc); } else { dBase=JSON.stringify(doc); b.classList.remove('dirty'); }
       toast(reset ? '처음 글로 되돌렸습니다' : `${GD_DOCS[dKind][0]} 글을 저장했습니다`); }
-    catch(x){ toast(x && x.code==='bad_key' ? SY.authFail() : x && x.code==='bad_doc' ? '글을 저장할 수 없습니다. 그림 · 바로가기 주소를 확인해 주세요' : '저장하지 못했습니다'); }
+    catch(x){ toast(x && x.code==='bad_key' ? SY.authFail() : x && x.code==='bad_doc' ? '글을 저장할 수 없습니다. 그림 · 링크 주소를 확인해 주세요' : '저장하지 못했습니다'); }
     finally{ b.disabled=false; } }
   //  PDF 미리보기 = 저장 전 글 그대로 고객 화면(보기 예약)을 새 탭에 → 그 화면 「PDF 저장」 = 실제 PDF
   //   2026-12-23 운영팀 「PDF 미리보기에는 지금 접속한 예약의 내용이」 — 열어 둔 예약이 있으면 그 예약의 열쇠(t)를 함께 → 미리보기가 그 예약의 단체명 · 방문일 · 인원 · 담당으로 채움
