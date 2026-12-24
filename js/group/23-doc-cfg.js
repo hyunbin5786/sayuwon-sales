@@ -48,29 +48,33 @@ var GD_FLD = (()=>{
 
   // ---------- 사전답사 신청서 관리 ----------
   let VW=null, vBase='', vAt='';
-  const vRead = () => JSON.stringify(GD_FLD.read(VW.win.querySelector('.gdf-tbl')));
+  //  안내 글 (2026-12-24 운영팀 「사전 답사 신청서 설정에서 위에 노란색 글씨도 수정」) — 위 노란 안내 · 인원 2명 이상 창 (처음 값 SY_FORMF.VTXT)
+  const VT_LAB = { notice:'위 노란 안내', pop:'답사 인원 2명 이상 창' };
+  const vtHTML = t => { const T=SY_FORMF.vtxt(t); return Object.keys(VT_LAB).map(k=>`<label class="gdv-f"><span class="gdv-l">${VT_LAB[k]}</span><textarea class="gdv-t" data-vt="${k}" rows="4" maxlength="1500">${e(T[k])}</textarea></label>`).join(''); };
+  const vtRead = () => { const o={}; VW.win.querySelectorAll('[data-vt]').forEach(t=>{ o[t.dataset.vt]=t.value; }); return SY_FORMF.vtxtPack(o); };
+  const vRead = () => JSON.stringify([GD_FLD.read(VW.win.querySelector('.gdf-tbl')), vtRead()]);
   const vDirty = () => VW && VW.win.querySelector('[data-gvsave]').classList.toggle('dirty', vRead()!==vBase);
   async function visitOpen(){
     try{ await loadCfg(); }catch(x){ toast(failMsg(x)); return; }
     const c=CFG.visit||{}; vAt=String(c.at||'');
     VW = SY.settings({id:'gdVisitWin', title:NAME.visit, top:`<button type="button" class="btn primary" data-gvsave>저장</button>`,
-      sections:[{key:'fld', label:'받을 항목', html:GD_FLD.html('visit', c.fld)}], active:'fld'});
+      sections:[{key:'fld', label:'받을 항목', html:GD_FLD.html('visit', c.fld)}, {key:'txt', label:'안내 글', html:vtHTML(c.txt)}], active:'fld'});
     vBase = vRead(); vDirty(); VW.open('fld'); GD_FLD.fitAll(VW.win); }
   async function visitSave(reset){
     const b=VW.win.querySelector('[data-gvsave]'); b.disabled=true;
-    try{ const r = await SY.call({action:'gdocCfgSet', d:'visit', base:vAt, ...(reset ? {reset:true} : {fld:GD_FLD.read(VW.win.querySelector('.gdf-tbl'))})});
+    try{ const r = await SY.call({action:'gdocCfgSet', d:'visit', base:vAt, ...(reset ? {reset:true} : {fld:GD_FLD.read(VW.win.querySelector('.gdf-tbl')), txt:vtRead()})});
       if(!r || !r.ok) throw Object.assign(new Error((r && r.error) || ''), {code:r && r.error});
       if(r.conflict){ toast(MSG_CONF); return; }
       CFG = r.cfg || CFG; vAt = String((CFG.visit||{}).at||'');
-      if(reset){ VW.sec('fld').innerHTML = GD_FLD.html('visit', null); GD_FLD.fitAll(VW.win); }
-      vBase = vRead(); vDirty(); toast(reset ? '처음 값으로 되돌렸습니다' : '사전답사 신청서 받을 항목을 저장했습니다'); }
+      if(reset){ VW.sec('fld').innerHTML = GD_FLD.html('visit', null); VW.sec('txt').innerHTML = vtHTML(null); GD_FLD.fitAll(VW.win); }
+      vBase = vRead(); vDirty(); toast(reset ? '처음 값으로 되돌렸습니다' : '사전답사 신청서 설정을 저장했습니다'); }
     catch(x){ toast(x && x.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다'); }
     finally{ b.disabled=false; } }
-  document.addEventListener('input', ev=>{ if(ev.target.closest && ev.target.closest('#gdVisitWin .gdf-tbl')) vDirty(); });
-  document.addEventListener('change', ev=>{ if(ev.target.closest && ev.target.closest('#gdVisitWin .gdf-tbl')) vDirty(); });
+  document.addEventListener('input', ev=>{ if(ev.target.closest && ev.target.closest('#gdVisitWin :is(.gdf-tbl, [data-vt])')) vDirty(); });
+  document.addEventListener('change', ev=>{ if(ev.target.closest && ev.target.closest('#gdVisitWin :is(.gdf-tbl, [data-vt])')) vDirty(); });
   document.addEventListener('click', ev=>{ if(!ev.target.closest) return;
     if(ev.target.closest('#gdVisitWin [data-gvsave]')){ if(vRead()===vBase){ VW.close(); return; } visitSave(false); }
-    if(ev.target.closest('#gdVisitWin [data-gvreset]')) SY.ask('사전답사 신청서의 받을 항목을 처음 값으로 되돌릴까요?', ()=>visitSave(true), '되돌리기'); });
+    if(ev.target.closest('#gdVisitWin [data-gvreset]')) SY.ask('사전답사 신청서의 받을 항목 · 안내 글을 처음 값으로 되돌릴까요?', ()=>visitSave(true), '되돌리기'); });
 
   // ---------- 안내서 · 서약서 관리 (편집기 · 2026-12-23 운영팀 「편집기처럼 · pdf 로 출력되었을 때 문서에 딱 떨어지게」) ----------
   //  창 안에 gdoc.html?d=…&edit=1 (고객 화면과 같은 모양 · 인쇄 규칙 · 쪽 나눔) — 그 안의 GDE 로 글을 넣고(init) 꺼냄(get)

@@ -1841,6 +1841,10 @@ html.book-guest .mbdb-t tr[data-bkrow]:hover td,html.book-guest .mbdb-t tr[data-
 .sp-as b{font-weight:500;font-size:var(--fs-12);color:var(--muted)}
 .sp-people .sp-as input{margin-left:0}
 /* ===== 문서 설정 (2026-12-23 · js/group/23-doc-cfg.js) — 받을 항목 표(예약 신청서 관리 · 사전답사 신청서 관리) · 안내서 · 서약서 글 고치기 ===== */
+/* 사전답사 신청서 관리 › 안내 글 (2026-12-24) */
+.gdv-f{display:block;margin:0 0 16px}
+.gdv-l{display:block;font-size:var(--fs-12);color:var(--muted);margin:0 0 6px}
+.gdv-t{display:block;width:100%;box-sizing:border-box;font:var(--fs-13) var(--sans);line-height:1.6;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:var(--r-7);padding:8px 10px;resize:vertical}
 .gdf-tbl{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
 .gdf-tbl th{text-align:left;font-weight:500;color:var(--muted);font-size:var(--fs-12);padding:0 8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
 .gdf-tbl td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}

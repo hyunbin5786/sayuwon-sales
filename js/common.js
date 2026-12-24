@@ -2136,7 +2136,14 @@ var SY_FORMF = (()=>{
       const l=String(c.label||'').trim(); if(l && l!==d.l) o.l=l.slice(0, 40);
       const q=String(c.help==null ? (d.q||'') : c.help).trim(); if(q!==(d.q||'')) o.q=q.slice(0, 400);
       if(Object.keys(o).length) out[d.k]=o; }); return out; };
-  return { DEF, eff, pack, list:form=>DEF[form]||[] };
+  //  사전답사 신청서의 글 (2026-12-24 운영팀 「사전 답사 신청서 설정에서 위에 노란색 글씨도 수정」) — notice = 위 노란 안내 · pop = 답사 인원을 2명 이상으로 바꾸면 뜨는 창
+  //   저장 = kv gdoccfg 의 visit.txt (처음 값과 다른 것만 · 빈 글도 그대로 = 노란 상자 · 창을 안 보임) · 서버 gdocCfgSet · gdocGet 의 vtxt
+  const VTXT = {
+    notice:'단체 방문 전에 사유원을 미리 둘러보실 수 있습니다. 사유원 직원의 안내 · 해설 없이 자유롭게 둘러보는 방식이며, 답사는 방문일 이전에만 가능합니다.',
+    pop:'사전 답사는 단체예약을 하시는 분들이 방문을 더 원활히 준비하실 수 있도록 1명에 한해 무료로 제공됩니다.\n답사 인원이 2명 이상이면 무료 1명을 뺀 인원의 관람료를 매표소에서 결제해 주세요.\n관람료: 평일 50,000원 · 주말 69,000원' };
+  const vtxt = t => { const o={}; Object.keys(VTXT).forEach(k=>{ o[k] = t && typeof t==='object' && typeof t[k]==='string' ? t[k] : VTXT[k]; }); return o; };
+  const vtxtPack = cur => { const o={}; Object.keys(VTXT).forEach(k=>{ const v=String((cur||{})[k]==null ? VTXT[k] : cur[k]).replace(/\r\n?/g,'\n').trim().slice(0, 1500); if(v!==VTXT[k]) o[k]=v; }); return o; };
+  return { DEF, eff, pack, list:form=>DEF[form]||[], VTXT, vtxt, vtxtPack };
 })();
 // ▣ js/common/21-pop-stack.js — 팝업(창)은 나중에 뜬 것이 늘 앞 (2026-12-24 운영팀 「단체예약 목록에서 줄을 누르면 저장 안 한 내용 창이 목록 뒤에 떠서 안 보여 · 나중에 뜰수록 더 앞의 레이어에」 · 헌법 서른둘)
 //  하는 일: 창 바깥 가림(아래 POP 목록)이 새로 보이게 되는 순간(그리기 전 · 같은 순간), 지금 열려 있는 다른 가림 가운데 가장 큰 z-index 보다 작거나 같으면

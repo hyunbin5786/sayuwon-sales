@@ -189,6 +189,7 @@ div.ap-it.on + .ap-it{border-top-color:transparent}
 .ap-agree{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;font-size:var(--fs-14);cursor:pointer}
 .ap-agree > .ap-ferr{flex-basis:100%;margin-top:-4px;padding-left:26px}   /* 동의 칸의 빨간 글은 체크 칸 아래 한 줄 (2026-12-22) */
 .ap-agree input{margin-top:5px;width:18px;height:18px;flex:none}
+.ap-agree > span{flex:1 1 0;min-width:0}   /* 체크 칸 바로 옆에 글 · 휴대폰에서 글이 다음 줄로 내려가지 않게 (2026-12-24) */
 .ap-agree small{color:var(--muted);font-size:var(--fs-12)}
 .ap-err{color:var(--red);font-size:var(--fs-13)}
 .ap-err:empty{display:none}
