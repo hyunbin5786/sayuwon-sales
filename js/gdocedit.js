@@ -50,9 +50,11 @@
   //  한 덩어리(그림 · 바로가기 · 사전답사 링크 · 방문 정보 표 · 쪽 나누기) — 글 상자 안의 고칠 수 없는 섬 · 이름(바로가기 · 사전답사 링크)만 그 자리에서 고침
   //  링크 · QR 상자의 QR 칸 — 올린 QR 그림이 있으면 그것 · 없으면 적은 주소로 저절로(js/qr.js) · 주소도 없으면 빈 칸 · 누르면 QR 그림 올리기 · × = 올린 그림 빼기(다시 저절로)
   function qrHTML(j){ let q='';
-    if(j.qr) q=`<img src="${esc(GD_SRC(j.qr))}" alt="" draggable="false">`;
+    const up = upQr(j);
+    if(up) q=`<img src="${esc(GD_SRC(j.qr))}" alt="" draggable="false">`;
     else if(j.link){ try{ q = typeof SY_QR!=='undefined' ? SY_QR.svg(j.link, {label:'QR 코드', cls:'gd-qr'}) : ''; }catch(_){ q=''; } }
-    return `<span class="gde-qrbox${q ? '' : ' gde-qr0'}" title="QR 그림 올리기" role="button" tabindex="-1">${q || 'QR'}${j.qr ? `<button type="button" class="gde-qrx" title="올린 QR 빼기" aria-label="올린 QR 빼기">${ic('x')}</button>` : ''}</span>`; }
+    return `<span class="gde-qrbox${q ? '' : ' gde-qr0'}" title="QR 그림 올리기" role="button" tabindex="-1">${q || 'QR'}${up ? `<button type="button" class="gde-qrx" title="올린 QR 빼기" aria-label="올린 QR 빼기">${ic('x')}</button>` : ''}</span>`; }
+  const upQr = j => !!(j.qr && /\/file\/f/.test(j.qr));   // 올린 QR 그림 (저장소의 예전 QR 그림은 쓰지 않고 주소로 만듦)
   const normUrl = v => { v=String(v||'').replace(/\s+/g, '').trim(); if(!v) return ''; if(!/^[a-z]+:\/\//i.test(v)) v='https://'+v; return v.replace(/^http:\/\//i, 'https://'); };   // 주소만 적어도 https:// (서버는 https 주소만 받음)
   const okUrl = v => /^https:\/\/[^\s"'<>]{3,300}$/.test(v);
   function objHTML(k, j){ let inner='';
@@ -420,8 +422,12 @@
   document.addEventListener('focusout', ev=>{ const u=ev.target.closest && ev.target.closest('.gde-obj [data-f="url"]'); if(!u) return; const o=u.closest('.gde-obj'), j=jOf(o), v=normUrl(plain(u));
     if(v && !okUrl(v)) say('링크 주소를 확인해 주세요 (예: https://go.sayuwon.com/…)');
     if(v===String(j.link||'') && plain(u)===v) return;
-    if(v!==String(j.link||'')){ if(j.qr && /^img\//.test(j.qr)) delete j.qr; delete j.test; }
+    if(v!==String(j.link||'')){ if(upQr(j)) say('주소가 바뀌어 QR 을 새 주소로 만들었습니다'); delete j.qr; delete j.test; }   // 주소가 바뀌면 QR 도 새 주소로 (올린 QR 도 뺌)
     j.link=v; const sel=objSel===o; const nw=redraw(o, j); if(!sel) selObj(null); else selObj(nw); });
+  //  주소를 적는 동안에도 QR 이 바로 따라 바뀜 (그 칸만 다시 그림 · 글쇠 자리는 그대로)
+  let qt=0; document.addEventListener('input', ev=>{ const u=ev.target.closest && ev.target.closest('.gde-obj [data-f="url"]'); if(!u) return; clearTimeout(qt);
+    qt=setTimeout(()=>{ const o=u.closest('.gde-obj'), box=o && o.querySelector('.gde-qrbox'); if(!box) return; const v=normUrl(plain(u)), x=document.createElement('div');
+      x.innerHTML=qrHTML(okUrl(v) ? {link:v} : {}); box.replaceWith(x.firstElementChild); }, 250); }, true);
   //  그림 크기: 고른 그림의 아래 양쪽 모서리 점을 끌면 너비(종이 폭의 20 ~ 100 %) — 놓으면 저장 모양의 w
   document.addEventListener('pointerdown', ev=>{ const h=ev.target.closest && ev.target.closest('.gde-rs'); if(!h) return; ev.preventDefault(); ev.stopPropagation();
     const o=h.closest('.gde-obj'), w=h.closest('.gde-imw'), F=w.parentElement.getBoundingClientRect().width, W0=w.getBoundingClientRect().width, x0=ev.clientX, side = h.dataset.rs==='l' ? -1 : 1;

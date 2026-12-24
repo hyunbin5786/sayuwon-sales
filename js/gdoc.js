@@ -67,7 +67,8 @@ window.GD_SRC = u => { const m = typeof u==='string' && /^(localhost|127\.0\.0\.
   //  링크 · QR 상자 한 부품 (2026-12-24 운영팀 「안내서에 새로운 링크와 qr 코드를 넣을 수 있도록」): 왼쪽 굵은 제목 · 그 아래 주소 / 오른쪽 QR = 적은 주소로 화면 안에서 만듦(js/qr.js)
   //   사전답사 상자(visit)도 같은 부품 — 주소만 저절로(visitUrl · go 링크) · 예전에 고른 QR 그림(qr)은 QR 을 만들 수 없을 때만
   //   QR 그림을 올렸거나(편집기 QR 칸 · /file/…) 예전 글에 QR 그림이 있으면 그 그림 · 없으면 주소로 만듦 (2026-12-24 「qr 코드를 업로드할 수 있도록」)
-  function linkBox(label, u, img, cls){ let qr = img ? `<img src="${esc(GD_SRC(img))}" alt="${esc(label||'')} QR 코드">` : '';
+  //   2026-12-24 저녁 「링크가 바뀌면 qr 도 · 서식을 다 동일하게」: 저장소의 예전 QR 그림(img/gdoc/…)은 쓰지 않고 늘 주소로 만듦 — 올린 QR(/file/…)만 그 그림
+  function linkBox(label, u, img, cls){ let qr = img && /\/file\/f/.test(img) ? `<img src="${esc(GD_SRC(img))}" alt="${esc(label||'')} QR 코드">` : '';
     if(!qr) try{ qr = typeof SY_QR!=='undefined' && u ? SY_QR.svg(u, {label:`${label||'링크'} QR 코드`, cls:'gd-qr'}) : ''; }catch(_){ qr=''; }
     return `<div class="gd-link${cls ? ' '+cls : ''}"><div><b>${esc(label||'')}</b><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a></div>${qr}</div>`; }
   function visitLink(b){ return linkBox(b.label, visitUrl(), '', 'gd-visit')
