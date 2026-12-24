@@ -185,6 +185,11 @@
   const LOCK_MSG = [['.gd-signt', '변경할 수 없는 부분입니다. 서약일 · 단체명 · 서명 칸은 고객이 서명할 때 쓰는 칸이라 지우거나 고칠 수 없습니다.'], ['.gd-han, .gd-ft', '변경할 수 없는 부분입니다. 사유원 이름 · 주소 줄은 모든 문서에 같이 들어갑니다.']];
   document.addEventListener('click', ev=>{ const t=ev.target; if(!t.closest || !paper() || !paper().contains(t)) return;
     for(const [q, m] of LOCK_MSG) if(t.closest(q)){ ev.preventDefault(); say(m); return; } }, true);
+  //  방문 정보 표 = 예약 내용으로 저절로 채워지는 표 → 고칠 수 없음 · 누르면 확인 창 (2026-12-24 운영팀 「방문 정보 표는 수정이 불가능하게 · 수정하려고 하면 팝업」)
+  const INFO_MSG = '방문 정보 표는 고칠 수 없습니다.<br>예약 내용에 따라 저절로 채워집니다. 칸 · 품목 · 장소 이름은 왼쪽 「방문 정보 표」 에서 바꿉니다.';
+  ['click','dblclick'].forEach(type=>document.addEventListener(type, ev=>{ const t=ev.target; if(!t.closest || !t.closest('.gde-obj[data-k="info"] .gd-info')) return;
+    ev.preventDefault(); ev.stopPropagation(); if(type==='click') askOut(INFO_MSG, ()=>{}, '확인', {title:'고칠 수 없는 표', one:true}); }, true));
+  window.addEventListener('gd-info', ()=>{ document.querySelectorAll('.gde-obj[data-k="info"]').forEach(o=>{ const x=document.createElement('div'); x.innerHTML=R.block({info:1}); const old=o.querySelector('.gd-info'); if(old && x.firstElementChild) old.replaceWith(x.firstElementChild); }); });
 
   // ---------- 되돌리기 · 다시 (Ctrl+Z · Ctrl+Y) — 글을 고치기 전 모습을 쌓아 둠 (글자를 이어 치는 동안은 한 번만) ----------
   const UNDO = [], REDO = []; let burst = 0;
@@ -359,8 +364,8 @@
     const r=s.getRangeAt(0); r.deleteContents(); const x=document.createElement('span'); x.innerHTML=chip(v); const c=x.firstElementChild, sp=document.createTextNode('\u200b');
     r.insertNode(sp); r.insertNode(c); const a=document.createRange(); a.setStartAfter(sp); a.collapse(true); s.removeAllRanges(); s.addRange(a); changed(true); }
   //  확인 창 — 편집기(gdoc.html)에는 확인 창(#askModal)이 없음 → 바깥 단체 화면의 확인 창(init 의 ask) · 없으면 브라우저 확인
-  const askOut = (msg, yes, lab) => { if(askFn){ askFn(msg, yes, lab); return; }
-    if(document.getElementById('askModal')){ SY.ask(msg, yes, lab); return; } if(confirm(String(msg).replace(/<[^>]+>/g, ''))) yes(); };
+  const askOut = (msg, yes, lab, o) => { if(askFn){ askFn(msg, yes, lab, o); return; }
+    if(document.getElementById('askModal')){ SY.ask(msg, yes, lab, o); return; } if(confirm(String(msg).replace(/<[^>]+>/g, ''))) yes(); };
 
   // ---------- 누르기 ----------
   document.addEventListener('mousedown', ev=>{ if(ev.target.closest && ev.target.closest('.gde-tb')) ev.preventDefault(); });   // 서식 단추를 눌러도 글쇠 자리가 그대로

@@ -259,7 +259,9 @@ window.GD_SRC = u => { const m = typeof u==='string' && /^(localhost|127\.0\.0\.
   const SAMPLE = () => { const x=new Date(); x.setDate(x.getDate()+30); return { org:'', date:SY.ymd(x), tin:'10:00', people:30, meals:[{name:'식사', n:30}], progs:[{name:'프로그램', n:30, unit:'명'}] }; };
   const DRAFT = 'gde-draft:' + location.pathname.replace(/[^/]*$/, '') + D;   // 「PDF 미리보기」 가 넘기는 저장 전 글 (같은 폴더의 단체 화면이 씀)
   if(EDIT && TX){ document.documentElement.classList.add('gd-pr'); INFO=SAMPLE();
-    window.GD_R = { D, setNames:(c, n)=>{ CAT=c; NAMES=n; }, block, linkBox, signTable, fill, li, esc, setTX:x=>{ TX=x; } }; }
+    //  편집기도 열어 둔 예약의 내용으로 (열쇠 t 가 오면 · 2026-12-24) — 받으면 편집기에 「gd-info」 → 방문 정보 표만 다시 그림
+    if(D==='guide' && /^([a-f0-9]{24}|[a-z0-9]{8})$/.test(T)) (async()=>{ try{ const r=await SY.callRaw({action:'gdocGet', t:T, d:D}); if(r && r.ok){ INFO=r.info||INFO; OWN=r.own && r.own.phone ? r.own : null; if(!CAT) CAT=await catGet(); window.dispatchEvent(new Event('gd-info')); } }catch(_){} })();
+    window.GD_R = { D, setNames:(c, n)=>{ CAT=c || CAT; NAMES=n; }, block, linkBox, signTable, fill, li, esc, setTX:x=>{ TX=x; } }; }
   else if(PV && TX){ INFO=SAMPLE(); try{ const x=JSON.parse(localStorage.getItem(DRAFT)||'null'); if(x && Array.isArray(x.sections)) TX={...GDOC_TEXT[D], ...x}; }catch(_){}
     //  열어 둔 예약의 열쇠가 오면(단체 화면 「PDF 미리보기」 · 2026-12-23) 그 예약의 내용(단체명 · 방문일 · 인원 · 담당)으로 — 글은 저장 전 글 그대로 · 서명 · 열람 상태는 보이지 않음(빈 서약서)
     if(/^([a-f0-9]{24}|[a-z0-9]{8})$/.test(T)){ (async()=>{ try{ const r=await SY.callRaw({action:'gdocGet', t:T, d:D}); if(r && r.ok){ INFO=r.info||INFO; OWN=r.own && r.own.phone ? r.own : null; NAMES=r.names||null; } }catch(_){} if(D==='guide') CAT=await catGet(); render(); })(); }

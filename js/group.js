@@ -7560,7 +7560,9 @@ var GD_FLD = (()=>{
       catch(x){ toast(x && x.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다'); }
       finally{ b.disabled=false; } }
     dDirty(); }
-  ['input','change'].forEach(ev=>document.addEventListener(ev, e=>{ if(e.target.closest && e.target.closest('#gdDocWin .sy-setsec[data-sec="info"]')) dDirty(); }));
+  //  고치는 동안 편집기의 방문 정보 표도 그 이름으로 (저장 전)
+  ['input','change'].forEach(ev=>document.addEventListener(ev, e=>{ if(!(e.target.closest && e.target.closest('#gdDocWin .sy-setsec[data-sec="info"]'))) return; dDirty();
+    try{ const fw=DW.win.querySelector('.gdc-frame').contentWindow; if(fw.GD_R && fw.GD_R.setNames){ fw.GD_R.setNames(iCat, iRead()); fw.dispatchEvent(new Event('gd-info')); } }catch(_){} }));
   async function docOpen(k){
     try{ await loadCfg(); }catch(x){ toast(failMsg(x)); return; }
     if(k==='guide') iCat = await SY.quote.get().then(j=>(j && j.data)||null).catch(()=>null);   // 예약 신청서 관리 이름 (품목 자료)
@@ -7570,7 +7572,9 @@ var GD_FLD = (()=>{
         ...(k==='guide' ? [{key:'info', label:'방문 정보 표', html:iHTML()}] : [])], active:'doc'});
     { const w=document.getElementById('gdDocWin'); if(w) w.classList.toggle('gd-two', k==='guide'); }
     iBase = k==='guide' ? iSnap() : '';
-    const f=DW.win.querySelector('.gdc-frame'); f.addEventListener('load', ()=>frameInit(dDoc), {once:true}); f.src=`gdoc.html?d=${k}&edit=1`;
+    //  열어 둔 예약이 있으면 그 예약의 열쇠(t) → 편집기의 방문 정보 표가 그 예약 내용으로 (2026-12-24 운영팀 「실제 내가 설정으로 들어온 예약에서 어떻게 보여질지」)
+    let t=''; try{ if(k==='guide' && typeof editingId!=='undefined' && editingId && typeof gdTok==='function') t=await gdTok(); }catch(_){ t=''; }
+    const f=DW.win.querySelector('.gdc-frame'); f.addEventListener('load', ()=>frameInit(dDoc), {once:true}); f.src=`gdoc.html?d=${k}&edit=1${t ? '&t='+encodeURIComponent(t) : ''}`;
     DW.open('doc'); }
   async function docSave(reset){
     const g=GDE(); if(!g) return; const b=DW.win.querySelector('[data-gdsave]'), doc=g.get();

@@ -60,6 +60,7 @@ html.gde .gde-imw img{display:block;max-width:100%;cursor:default}
 /* 바꿀 수 없는 부분 (서약서 서명 칸 · 서약일 · 사유원 이름 · 주소 줄) = 마우스 금지 모양 · 누르면 토스트 */
 html.gde .gd-signt,html.gde .gd-signt *,html.gde .gd-han,html.gde .gd-ft,html.gde .gd-ft *{cursor:not-allowed}
 html.gde .gd-signt input{pointer-events:none}
+html.gde .gde-obj[data-k="info"] .gd-info,html.gde .gde-obj[data-k="info"] .gd-info *{cursor:not-allowed;user-select:none}   /* 방문 정보 표 = 예약 내용 (고칠 수 없음 · 2026-12-24) */
 html.gde .gd-doc.gd-doc{position:relative;box-sizing:border-box;width:210mm;padding:14mm 12mm;border:0;border-radius:0;background:var(--white);box-shadow:var(--shadow-2)}
 .gde-gaps{position:absolute;inset:0;pointer-events:none;z-index:3}
 .gde-gap{position:absolute;left:-1px;right:-1px;background:var(--bg);display:flex;align-items:center;justify-content:flex-end;padding:0 4px;box-sizing:border-box}

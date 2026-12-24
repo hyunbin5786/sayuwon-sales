@@ -96,4 +96,6 @@
     const wire = () => { if(wired) return; wired=true;
       g('askNo').addEventListener('click', () => { if(!mine()) return; g('askModal').hidden=true; fn=null; shown=null; });
       g('askYes').addEventListener('click', () => { if(!mine()) return; g('askModal').hidden=true; const f=fn; fn=null; shown=null; if(f) f(); }); };
-    return (html, f, yes) => { if(!g('askModal')) return; wire(); g('askMsg').innerHTML=html; shown=g('askMsg').innerHTML; g('askYes').textContent=yes||'삭제'; fn=f; g('askModal').hidden=false; }; })(),
+    //  넷째 값 {title, one} — 알림 창으로 (제목 바꿈 · one 이면 「취소」 없이 「확인」 하나 · 2026-12-24 안내서 방문 정보 표)
+    let T0=null; return (html, f, yes, o) => { if(!g('askModal')) return; wire(); const t=g('askTitle'); if(t){ if(T0===null) T0=t.textContent; t.textContent=(o && o.title) || T0; }
+      g('askNo').hidden = !!(o && o.one); g('askMsg').innerHTML=html; shown=g('askMsg').innerHTML; g('askYes').textContent=yes||'삭제'; fn=f; g('askModal').hidden=false; }; })(),

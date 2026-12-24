@@ -286,7 +286,9 @@ const SY = Object.freeze({
     const wire = () => { if(wired) return; wired=true;
       g('askNo').addEventListener('click', () => { if(!mine()) return; g('askModal').hidden=true; fn=null; shown=null; });
       g('askYes').addEventListener('click', () => { if(!mine()) return; g('askModal').hidden=true; const f=fn; fn=null; shown=null; if(f) f(); }); };
-    return (html, f, yes) => { if(!g('askModal')) return; wire(); g('askMsg').innerHTML=html; shown=g('askMsg').innerHTML; g('askYes').textContent=yes||'삭제'; fn=f; g('askModal').hidden=false; }; })(),
+    //  넷째 값 {title, one} — 알림 창으로 (제목 바꿈 · one 이면 「취소」 없이 「확인」 하나 · 2026-12-24 안내서 방문 정보 표)
+    let T0=null; return (html, f, yes, o) => { if(!g('askModal')) return; wire(); const t=g('askTitle'); if(t){ if(T0===null) T0=t.textContent; t.textContent=(o && o.title) || T0; }
+      g('askNo').hidden = !!(o && o.one); g('askMsg').innerHTML=html; shown=g('askMsg').innerHTML; g('askYes').textContent=yes||'삭제'; fn=f; g('askModal').hidden=false; }; })(),
 // ▣ js/common/03-sy-settings.js — SY 묶음 계속: 설정 창(settings) · 도움말 말풍선 · 아이콘 단추 · 순서 끌기 등 공통 모듈 · 복사 · 숫자 · 금액 · id
   // ===== 설정 창 (2026-12-03 운영팀 「설정 ui 를 하나로 · 사이드바」 · 헌법 열둘 · 모양 css/menu.css 「설정 창」) =====
   //  settings({id, title, sections:[{key, label, html, group}], top:'창 단추 HTML', active, onShow(key, 칸), onClose()}) → 창을 만들거나(같은 id 면 다시 씀) 내용을 바꿈 → {root, win, body, sec(key), show(key), open(key), close(), refresh()}
