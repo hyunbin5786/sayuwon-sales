@@ -1825,6 +1825,7 @@ const SY_KIND = (function(){
 // ▣ js/common/14-grp-opts.js — 단체예약 고르기 목록 한 곳(SY_GOPT): 결제 방법 · 차종 · 프로그램 칸(묶음 · 이름 · 예약 상품명) · 품목 관리에서 새로 생긴 프로그램 — 단체 화면(js/group)과 고객 단체예약 신청(apply.html)이 같이 씀 (2026-12-18)
 // ===== 단체예약 고르기 목록 (2026-12-18 운영팀 「고객 신청은 단체예약에 종속된 기능이니 단체예약과 항상 연동」) =====
 //  여기를 고치면 단체 화면과 고객 신청 화면이 함께 바뀜. 서버(cloudflare/worker.js GA_PAYS · GA_VEH)도 고객 신청에서 받는 결제 · 차종을 같은 이름으로 확인 — 결제 · 차종을 더하면 그쪽도
+//   고객 신청서에 보이는 결제 · 차량 선택지(이름 · 순서 · 숨김 · 안내 글 · 링크 · 직원이 더한 것)는 예약 신청서 관리에서 — js/common/20-form-fields.js SY_FORMF.ODEF · 서버 GA_OPTK (기본 선택지를 더하면 셋 다 · 2026-12-24)
 //  PROGS = 단체 화면 FIELDS 의 프로그램 칸(js/group/01-fields.js 가 이것으로 만듦): {grp 묶음, key 칸 이름, label 화면 이름, col 예전 시트 열, src 품목 관리의 예약 상품명}
 //  extraProgs(품목 자료) = 품목 관리에서 구분이 단체(개별) · 단체(시간) · 프로그램(입장 포함)인데 위 칸에 없는 품목 → [{grp, key:'px:이름', label, src}] (단체 화면 addCatalogProgs 가 칸으로 붙임)
 const SY_GOPT = (function(){
@@ -1922,7 +1923,7 @@ const SY_APPLY = (function(){
   const stuP = it => !!it && !it.merged && it.sprice!=null && it.price!=null && it.sprice!==it.price ? it.sprice : null;   // 학생 가격이 성인과 다른 품목 (단체 화면 stuItemOf)
   const MB_DEF = {'사유의 밥상(단체)':'사유의 밥상','몽몽마방 런치':'비빔밥+녹두전+매실차','몽몽마방 단품':'더덕비빔밥'};   // 단체 화면 MB_DEF 이름
   const viewLabel = src => { const m=String(src).match(/\((\d\d):00~(\d\d):00\)/); return '관람' + (m ? ` (${+m[1]}~${+m[2]}시)` : ''); };
-  const cfgOf = d => { const a=(d&&d.apply)||{}; return { hide:a.hide||{}, p:a.p||{}, order:a.order||{}, nm:a.nm||{}, tm:a.tm||{}, fld:a.fld||{}, at:a.at||'' }; };   // fld = 받을 항목 · at = 저장 일시(충돌 알림) (2026-12-23 · js/common/20-form-fields.js SY_FORMF)
+  const cfgOf = d => { const a=(d&&d.apply)||{}; return { hide:a.hide||{}, p:a.p||{}, order:a.order||{}, nm:a.nm||{}, tm:a.tm||{}, fld:a.fld||{}, opt:a.opt||{}, at:a.at||'' }; };   // opt = 드롭다운 선택지(결제 방법 · 차량 · SY_FORMF.opts · 2026-12-24) · fld = 받을 항목 · at = 저장 일시(충돌 알림) (2026-12-23 · js/common/20-form-fields.js SY_FORMF)
   //  고를 수 있는 시각 (2026-12-21 운영팀 「몽몽마방 10시반 ~ 7시 · 프로그램 9시 ~ 6시 · 해오름 산책 5시 ~ 9시 · 신청서 관리에서 각각」)
   //   시각을 받는 줄(time)마다 {a 시작, b 끝}('HH:MM' · 빈 값 = 그쪽 끝 없음) · 신청서 관리 apply.tm 에는 처음 값(TM_DEF)과 다를 때만 저장 · 고객 신청서 시각 고르기(SY.timeSel min · max)
   const TM_DEF = k => k==='mb' ? {a:'10:30', b:'19:00'} : k==='pg|haeorum' ? {a:'05:00', b:'09:00'} : /^pg\|/.test(String(k)) ? {a:'09:00', b:'18:00'} : {a:'', b:''};
@@ -1930,9 +1931,11 @@ const SY_APPLY = (function(){
   //  고객에게 보일 이름 (신청서 관리 · 2026-12-18) — name 은 고객용 · oname 은 원래 이름(직원에게 보냄) · cname 은 바꾼 이름이 있을 때만
   //  기본 고객 이름 = 관람은 「관람」(9~18시 · 13~18시 모두 · 2026-12-18 운영팀) · 그 밖은 원래 이름
   //  처음엔 숨김 = 직원 · 가이드 할인 (신청서 관리에서 체크하면 hide 0 으로 보임 · 2026-12-18 운영팀 「예약 내역 특별 할인을 다 넣고 체크로」)
+  //  「기타」 묶음(et|…)도 처음엔 숨김 — 어느 묶음에도 들지 않는 품목(구분 식사 · 새로 생긴 구분 · 묶음 이름 모양이 아닌 것)을 신청서 관리에 보이되 고객에게는 체크해야 보임 (2026-12-24)
   const DEF_OFF = new Set(['sp:dStaff','sp:dGuide']);
-  const hidden = (cfg, k) => { const h=((cfg&&cfg.hide)||{})[k]; return h===1 || h===true || (DEF_OFF.has(k) && h!==0); };
-  const defName = r => r && r.type==='vw' ? '관람' : String((r&&r.name)||'');
+  const defOff = k => DEF_OFF.has(k) || /^et\|/.test(String(k));
+  const hidden = (cfg, k) => { const h=((cfg&&cfg.hide)||{})[k]; return h===1 || h===true || (defOff(k) && h!==0); };
+  const defName = r => r && r.type==='vw' && /^관람( \(\d+~\d+시\))?$/.test(String(r.name||'')) ? '관람' : String((r&&r.name)||'');   // 관람 (9~18시) · (13~18시) = 「관람」 · 품목 관리에서 더한 다른 이름의 관람은 그 이름 (2026-12-24)
   const named = (cfg, r) => { const v=String(((cfg&&cfg.nm)||{})[r.key]||'').trim() || defName(r); if(v && v!==r.name){ r.oname=r.oname||r.name; r.name=v; r.cname=v; } return r; };
   //  고객 이름이 같고 가격(성인 · 학생)도 같은 줄은 하나로 — 앞(순서가 먼저인) 줄을 씀 (2026-12-18 운영팀)
   const uniq = (arr, nameOf) => { const seen=new Set(); return arr.filter(r=>{ const k=[nameOf(r), r.price, r.sprice].join('|'); if(seen.has(k)) return false; seen.add(k); return true; }); };
@@ -1943,14 +1946,24 @@ const SY_APPLY = (function(){
   //  가격은 늘 품목 관리 가격 (2026-12-18 운영팀 「신청서 관리에서는 가격을 못 바꾸게 · 품목관리 가격과 같아야」) — 예전에 저장된 고객 가격(apply.p)은 지우지 않고 쓰지 않음
   const priced = (cfg, key, we, price, sprice) => ({ price, sprice });
   function lines(d, items, o){
-    o=o||{}; const we=!!o.we, pre=we ? '주말/공휴일' : '평일', cfg=o.raw ? {hide:{}, p:{}} : cfgOf(d), off=k=>hidden(cfg, k);
+    o=o||{}; const we=!!o.we, pre=we ? '주말/공휴일' : '평일', cfg=o.raw ? {hide:{}, p:{}} : cfgOf(d), off=k=>!o.raw && hidden(cfg, k);   // raw(신청서 관리) = 처음엔 숨김인 줄(기타)도 모두
     const find = src => items.find(x=>ns(x.src)===ns(src));
     const dayIt = it => !/네이버/.test(it.src) && String(it.src).startsWith(pre) && it.price!=null && !it.merged;
-    const L={view:[], meal:[], vprog:[], prog:[], coupon:[], goods:[]}, ord=o.order || cfgOf(d).order, tmc=cfgOf(d);
+    const L={view:[], meal:[], vprog:[], prog:[], coupon:[], goods:[], etc:[]}, ord=o.order || cfgOf(d).order, tmc=cfgOf(d);
+    //  used = 어느 묶음에 쓰인 품목(빈칸 뺀 이름 · 숨긴 줄도) — 나머지는 「기타」 (2026-12-24 운영팀 「품목 관리가 변동될 때마다 연동 · 꼭 되게」)
+    const used = new Set(), use = src => { if(src) used.add(ns(src)); };
+    //  그날 고를 수 있는가 = 단체 화면 itemSelectHTML 의 dayOk 와 같음(이름 앞 평일 · 주말/공휴일 → 품목 관리 「요일」 칸 → 이름 속 평일 · 주말 → 요일 무관)
+    const red=we, dayOk = it => { const s=String(it.src); if(/^(평일|주말\/공휴일|공휴일)/.test(s)) return s.startsWith(pre);
+      if(it.day==='day' || it.day==='end') return (it.day==='end')===red;
+      return /주말|공휴일/.test(s) ? red : /평일/.test(s) ? !red : true; };
+    const noDay = l => String(l).replace(/^(평일|주말\/공휴일|공휴일)\s*/,'').replace(/\s*\((평일|주말\/공휴일|주말|공휴일)\)/g,'').replace(/\s{2,}/g,' ').trim() || l;
+    const sellable = it => it.price!=null && !it.merged && !/네이버/.test(it.src) && dayOk(it);   // 그날 파는 품목 (예전 dayIt = 이름 앞 평일 · 주말만 → 「요일」 칸 · 요일 없는 품목도 · 2026-12-24)
     const tmSet = r => { if(r.time){ const t=tmOf(tmc, r.key); r.tmin=t.a; r.tmax=t.b; } return r; };   // 고를 수 있는 시각 (신청서 관리 · 2026-12-21)
-    const push = (arr, r) => { if(off(r.key)) return; tmSet(r); Object.assign(r, priced(cfg, r.key, we, r.price, r.sprice)); arr.push(o.raw ? r : named(cfg, r)); };
-    const views=items.filter(it=>it.kind==='view' && dayIt(it)), timed=views.filter(it=>/\(\d\d:00~/.test(it.src)), vb0=timed[0] || views[0];   // vb0 = 그날 관람권 (관람료만 받는 할인의 몫 vpart)
-    (timed.length ? timed : views).forEach(it=>push(L.view, { key:'vw|'+ns(viewLabel(it.src)), name:viewLabel(it.src), type:'vw', unit:'명', time:false, disc:!!it.disc, price:it.price, sprice:stuP(it), src:it.src }));
+    const push = (arr, r) => { use(r.src); if(off(r.key)) return; tmSet(r); Object.assign(r, priced(cfg, r.key, we, r.price, r.sprice)); arr.push(o.raw ? r : named(cfg, r)); };
+    const views=items.filter(it=>it.kind==='view' && sellable(it)), timed=views.filter(it=>/\(\d\d:00~/.test(it.src)), vb0=timed[0] || views[0];   // vb0 = 그날 관람권 (관람료만 받는 할인의 몫 vpart)
+    //  이름 앞에 평일 · 주말이 없는 관람(품목 관리에서 새로 더한 것 · 「요일」 칸으로 나눔)은 품목 이름 그대로 (2026-12-24 · 예전 관람 줄의 열쇠 · 이름은 그대로)
+    const vName = it => /^(평일|주말\/공휴일|공휴일)/.test(String(it.src)) ? viewLabel(it.src) : noDay(String(it.name||'').trim() || it.src);
+    (timed.length ? timed : views).forEach(it=>push(L.view, { key:'vw|'+ns(vName(it)), name:vName(it), type:'vw', unit:'명', time:false, disc:!!it.disc, price:it.price, sprice:stuP(it), src:it.src }));
     //  몽몽마방 메뉴 = 기본 몽몽마방 메뉴(base.mabang) + 「(관람, 몽몽마방 ○○)」 묶음이 있는 메뉴 (2026-12-18 운영팀 「사유의 밥상은 넣고 한식 스페셜은 빼고」)
     const mbName = it => String(it.name||'').trim() || (((d&&d.base)||{}).mbName||{})[it.orig||it.src] || MB_DEF[it.orig||it.src] || it.src;
     const mbBase = new Set((((d&&d.base)||{}).mabang||[]).map(ns));
@@ -1958,24 +1971,22 @@ const SY_APPLY = (function(){
     const anyPkg = n => items.some(it=>it.kind==='package' && ns(it.src).includes(ns('(관람,몽몽마방'+n+')')));
     const menus = items.filter(it=>it.price!=null && !it.merged && ((it.orig && mbBase.has(ns(it.orig))) || (it.kind==='mabang' && anyPkg(mbName(it)))))
       .map(it=>({ src:it.src, name:mbName(it), price:it.price })).sort((a,b)=>b.price-a.price);
-    items.filter(it=>it.kind==='package' && dayIt(it) && !/몽몽마방/.test(it.src)).forEach(it=>{ const m=String(it.src).match(/\(관람,\s*(.+)\)$/); if(!m) return; const name='관람 + '+m[1].trim();
+    //  관람 + 식사: 이름이 「…(관람, ○○)」 모양이 아니어도(품목 관리에서 새로 더한 것) 품목 이름으로 · 요일은 dayOk (2026-12-24)
+    items.filter(it=>it.kind==='package' && sellable(it) && !/몽몽마방/.test(it.src)).forEach(it=>{ const m=String(it.src).match(/\(관람,\s*(.+)\)$/); const name = m ? '관람 + '+m[1].trim() : noDay(String(it.name||'').trim() || it.src);
       push(L.meal, { key:'pk|'+ns(name), name, type:'pk', unit:'명', time:false, disc:!!it.disc, price:it.price, sprice:stuP(it), src:it.src, sadam:/사담/.test(name), vpart:vb0 ? vb0.price : null, svpart:vb0 ? stuP(vb0) : null }); });
     //  관람 + 프로그램 = 품목 관리 구분 「관람+프로그램」(vprog · 2026-12-21 운영팀 「품목관리와 연동 · 관람+프로그램 신설」) — 관람 + 식사와 같은 방식(type pk · 관람 몫 vpart)
     //   그날 고를 수 있는가 = 단체 화면 itemSelectHTML 의 dayOk 와 같음(이름 앞 평일 · 주말/공휴일 → 품목 관리 「요일」 칸 → 이름 속 평일 · 주말 → 요일 무관)
     //   해오름 산책(평일 · 주말): 품목관리에서 관람+프로그램이면 이 묶음에 「새벽 해오름 산책」 줄(열쇠 pg|haeorum 그대로 — 숨기기 · 이름 · 단체 예약 해오름 칸으로 가는 길 그대로)
     //    · 프로그램 묶음에서는 빠짐 · 관람과 함께 못 고름(pkg) (2026-12-21 운영팀 「해오름 산책도 관람+프로그램」) · 품목관리 구분이 다른 것이면 예전처럼 프로그램 묶음
     //   이름에 시각(10:00~11:00)이 있는 품목은 같은 이름 · 같은 가격이어도 줄이 따로 보이게 시각을 붙임(동행 산책 · 2026-12-21)
-    const red=we, hae=new Set([SY_GOPT.PROGS.find(p=>p.key==='haeorum'), {src:SY_GOPT.HAEORUM_WE}].filter(Boolean).map(p=>ns(p.src)));
-    const dayOk = it => { const s=String(it.src); if(/^(평일|주말\/공휴일|공휴일)/.test(s)) return s.startsWith(pre);
-      if(it.day==='day' || it.day==='end') return (it.day==='end')===red;
-      return /주말|공휴일/.test(s) ? red : /평일/.test(s) ? !red : true; };
-    const noDay = l => String(l).replace(/^(평일|주말\/공휴일|공휴일)\s*/,'').replace(/\s*\((평일|주말\/공휴일|주말|공휴일)\)/g,'').replace(/\s{2,}/g,' ').trim() || l;
+    const hae=new Set([SY_GOPT.PROGS.find(p=>p.key==='haeorum'), {src:SY_GOPT.HAEORUM_WE}].filter(Boolean).map(p=>ns(p.src)));
     let haeIn = false; const HAE = SY_GOPT.PROGS.find(p=>p.key==='haeorum');
     items.filter(it=>it.kind==='vprog' && !it.merged && it.price!=null && !/네이버/.test(it.src) && dayOk(it)).forEach(it=>{
-      if(hae.has(ns(it.src))){ if(HAE && !haeIn){ haeIn=true; push(L.vprog, { key:'pg|haeorum', name:HAE.label, type:'pe', pkg:true, unit:'명', time:true, price:it.price, sprice:stuP(it), src:it.src }); } return; }
+      if(hae.has(ns(it.src))){ use(it.src); if(HAE && !haeIn){ haeIn=true; push(L.vprog, { key:'pg|haeorum', name:HAE.label, type:'pe', pkg:true, unit:'명', time:true, price:it.price, sprice:stuP(it), src:it.src }); } return; }
       const m=String(it.src).match(/\(관람,\s*(.+)\)$/), tm=(String(it.src).match(/\d\d:\d\d\s*~\s*\d\d:\d\d/)||[''])[0].replace(/\s/g,'');
       let name = m ? '관람 + '+noDay(m[1].trim()) : noDay(String(it.name||'').trim() || it.src); if(tm && !ns(name).includes(tm)) name += ' '+tm;
       push(L.vprog, { key:'vp|'+ns(name), name, type:'pk', unit:'명', time:false, disc:!!it.disc, price:it.price, sprice:stuP(it), src:it.src, sadam:false, vpart:vb0 ? vb0.price : null, svpart:vb0 ? stuP(vb0) : null }); });
+    menus.forEach(m=>{ use(m.src); const p=mbPkg(m.name); if(p) use(p.src); });
     if(menus.length && !off('mb')){ const vb=timed[0] || views[0];
       const ms=menus.map(m=>{ const p=mbPkg(m.name); return { key:mbKey(m.name), name:m.name, src:p ? p.src : m.src, price:p ? p.price : (vb ? vb.price + m.price : m.price), sprice:p ? stuP(p) : (vb && stuP(vb)!=null ? stuP(vb) + m.price : null),
           disc:p ? !!p.disc : !!(vb && vb.disc), dpart:p || !vb ? null : vb.price, sdpart:p || !vb ? null : stuP(vb), vpart:p && vb ? vb.price : null, svpart:p && vb ? stuP(vb) : null }; })
@@ -1995,12 +2006,17 @@ const SY_APPLY = (function(){
     //   단위: 음료쿠폰 = 「장」 · 굿즈 = 「개」 (2026-12-21 운영팀 · 글자만 — 보내는 수량은 그대로)
     items.filter(it=>(it.kind==='goods' || it.kind==='coupon') && !it.merged).forEach(it=>{ const cp=it.kind==='coupon' || /음료쿠폰/.test(it.src); push(cp ? L.coupon : L.goods, { key:'gd|'+ns(it.src), name:String(it.name||'').trim()||it.src, type:'gd', unit:cp ? '장' : '개', time:false, price:it.price, sprice:null, src:it.src }); });
     //  굿즈 · 음료쿠폰은 보이는 이름 가나다순 (2026-12-18 운영팀 · 신청서 관리 · 고객 신청서 같음)
-    [L.goods, L.coupon].forEach(a=>a.sort((x,y)=>String(x.name).localeCompare(String(y.name),'ko')));
+    //  기타 = 위 어느 묶음에도 쓰이지 않은 그날 품목 (처음엔 숨김 · 신청서 관리에서 체크하면 보임 · 단체 예약에는 굿즈처럼 「이름 x수량」 · 2026-12-24)
+    //   관람 · 관람+식사 · 관람+프로그램 · 식사 구분은 단위 「명」 · 그 밖 「개」 · 학생 따로 · 시각 · 할인은 없음
+    progs.forEach(p=>{ use(p.src); if(p.key==='haeorum') use(SY_GOPT.HAEORUM_WE); });
+    items.filter(it=>sellable(it) && !used.has(ns(it.src)) && !(it.orig && used.has(ns(it.orig)))).forEach(it=>{ const nm=String(it.name||'').trim() || it.src;
+      if(L.etc.some(r=>r.src===it.src)) return; push(L.etc, { key:'et|'+ns(it.src), name:nm, type:'gd', unit:['view','package','vprog','food','mabang'].includes(it.kind) ? '명' : '개', time:false, price:it.price, sprice:null, src:it.src }); });
+    [L.goods, L.coupon, L.etc].forEach(a=>a.sort((x,y)=>String(x.name).localeCompare(String(y.name),'ko')));
     ['view','meal','vprog','prog'].forEach(g=>{ L[g]=ordered(L[g], ord[g]); });   // 관람 · 관람+식사 · 관람+프로그램 · 프로그램 = 신청서 관리에서 끌어 정한 순서
     if(!o.raw) Object.keys(L).forEach(g=>{ L[g]=uniq(L[g], r=>r.name); });
     return L;
   }
-  return Object.freeze({ build, lines, cfgOf, mbKey, viewLabel, ns, ordered, defName, hidden, DEF_OFF, TM_DEF, tmOf });
+  return Object.freeze({ build, lines, cfgOf, mbKey, viewLabel, ns, ordered, defName, hidden, DEF_OFF, defOff, TM_DEF, tmOf });
 })();
 // ▣ js/common/17-scroll-keep.js — 다시 그려도 스크롤 자리 그대로 (모든 화면 · 할 일 없음 · 2026-12-22 운영팀 「다시 그려도 스크롤이 맨 위로 올라가지 않게 · 개인업무 말고 나의 할일 · 다른 곳도」 · 헌법 서른하나)
 //  까닭: 화면들은 다른 사람이 저장하면(SY.live) · 30초마다 · 체크할 때 목록을 innerHTML 로 통째로 다시 그림 → 그 안에서 스크롤하던 상자(칸 · 카드 목록 · 표)가 새 상자로 바뀌어 맨 위로 감
@@ -2136,6 +2152,38 @@ var SY_FORMF = (()=>{
       const l=String(c.label||'').trim(); if(l && l!==d.l) o.l=l.slice(0, 40);
       const q=String(c.help==null ? (d.q||'') : c.help).trim(); if(q!==(d.q||'')) o.q=q.slice(0, 400);
       if(Object.keys(o).length) out[d.k]=o; }); return out; };
+  // ===== 드롭다운 선택지 (2026-12-24 운영팀 「받을 항목에 드롭다운에 들어가는 것들도 다 수정 · 결제 방법 드롭다운에 해당되는 결제 링크 이런 것들도」) =====
+  //  고객 신청서의 드롭다운 = 결제 방법(pay) · 차량(veh) — 선택지마다 이름 · 보이기 · 순서(끌기) · 안내 글(고르면 칸 아래) · 링크(고르면 칸 아래 주소) · 딸린 칸 이름(결제링크 = 현장 재결제 체크 · 세금계산서 = 발행일)
+  //  설정 = 품목 자료의 apply.opt = {pay:[{id, k, c, l, h, q, u, x}…], veh:[…]} (순서 = 신청서 순서 · 처음 값과 같으면 저장하지 않음 · 서버 gaApplyCfg optClean)
+  //   k = 단체 예약에 들어가는 값(SY_GOPT.PAYS · VTYPES 의 이름 — 저장되는 값은 늘 이것 · 이름만 바꿔도 단체 예약 · 이미 받은 신청서는 그대로)
+  //   c = 직원이 더한 선택지(id 'c…') — 고객이 고르면 k 로 보내고 그 이름은 따로(결제 = 기타면 payEtc · 그 밖 pOpt / 차량 vOpt → 예약 메모)
+  //   저장 목록에 없는 기본 선택지(나중에 코드에 더한 것)는 맨 뒤에 붙음 · 미정은 드롭다운이 아니라 칸 이름 줄의 「미정」 체크
+  const ODEF = {
+    pay: [ {k:'결제링크', x:'현장에서 카드로 다시 결제할 수 있음', xl:'현장 재결제 체크'}, {k:'현장 결제', h:1}, {k:'세금계산서', x:'발행일', xl:'발행일 칸'},
+      {k:'수기카드', q:'담당자가 연락드려 카드번호 · 유효기간 · 생년월일(법인카드는 사업자번호) · 비밀번호 앞 2자리 · 할부 개월을 여쭤봅니다.'}, {k:'기타'} ],
+    veh: [ {k:'버스'}, {k:'승용'}, {k:'혼합'} ] };
+  const ONAME = { pay:'결제 방법', veh:'차량' };
+  const okUrl = u => /^https?:\/\/[^\s/$.?#][^\s]*\.[^\s]+$/i.test(String(u||'').trim()) && String(u).trim().length<=300;
+  const odef = (kind, k) => (ODEF[kind]||[]).find(d=>d.k===k) || null;
+  //  실제 선택지 목록 (숨긴 것도 · 순서대로) → [{id, k, c, label, show, q, u, x, xl, d}]
+  function opts(kind, saved){ const D=ODEF[kind]||[], S=Array.isArray(saved) ? saved : [], out=[], seen=new Set();
+    const one = (s, c) => { const d=odef(kind, s.k); if(!d) return null; const id=c ? String(s.id||'') : d.k; if(!id || seen.has(id)) return null; seen.add(id);
+      const label=String(s.l||'').trim() || (c ? '' : d.k); if(!label) return null;
+      return { id, k:d.k, c:!!c, label, show: 'h' in s ? !s.h : !d.h, q: 'q' in s ? String(s.q||'').trim() : (d.q||''), u: okUrl(s.u) ? String(s.u).trim() : '', x: String(s.x||'').trim() || (d.x||''), xl:d.xl||'', d }; };
+    S.forEach(s=>{ if(!s || typeof s!=='object') return; const r=one(s, !!s.c); if(r) out.push(r); });
+    D.forEach(d=>{ if(!seen.has(d.k)){ const r=one({k:d.k}, false); if(r) out.push(r); } });
+    return out; }
+  //  창에서 고친 목록 → 저장할 설정 (처음 값과 같으면 null)
+  function optPack(kind, list){ const D=ODEF[kind]||[], out=[];
+    (list||[]).forEach(r=>{ const d=odef(kind, r.k); if(!d) return; const o=r.c ? {id:r.id, k:d.k, c:1, l:String(r.label||'').trim().slice(0,40)} : {k:d.k};
+      if(!r.c){ const l=String(r.label||'').trim(); if(l && l!==d.k) o.l=l.slice(0,40); }
+      if(!!r.show !== !d.h) o.h = r.show ? 0 : 1;
+      const q=String(r.q||'').trim(); if(q!==(d.q||'')) o.q=q.slice(0,400);
+      const u=String(r.u||'').trim(); if(u) o.u=u.slice(0,300);
+      const x=String(r.x||'').trim(); if(d.x && x && x!==d.x) o.x=x.slice(0,60);
+      out.push(o); });
+    const plain = out.length===D.length && out.every((o,i)=>Object.keys(o).length===1 && o.k===D[i].k);
+    return plain ? null : out; }
   //  사전답사 신청서의 글 (2026-12-24 운영팀 「사전 답사 신청서 설정에서 위에 노란색 글씨도 수정」) — notice = 위 노란 안내 · pop = 답사 인원을 2명 이상으로 바꾸면 뜨는 창
   //   저장 = kv gdoccfg 의 visit.txt (처음 값과 다른 것만 · 빈 글도 그대로 = 노란 상자 · 창을 안 보임) · 서버 gdocCfgSet · gdocGet 의 vtxt
   const VTXT = {
@@ -2143,7 +2191,7 @@ var SY_FORMF = (()=>{
     pop:'사전 답사는 단체예약을 하시는 분들이 방문을 더 원활히 준비하실 수 있도록 1명에 한해 무료로 제공됩니다.\n답사 인원이 2명 이상이면 무료 1명을 뺀 인원의 관람료를 매표소에서 결제해 주세요.\n관람료: 평일 50,000원 · 주말 69,000원' };
   const vtxt = t => { const o={}; Object.keys(VTXT).forEach(k=>{ o[k] = t && typeof t==='object' && typeof t[k]==='string' ? t[k] : VTXT[k]; }); return o; };
   const vtxtPack = cur => { const o={}; Object.keys(VTXT).forEach(k=>{ const v=String((cur||{})[k]==null ? VTXT[k] : cur[k]).replace(/\r\n?/g,'\n').trim().slice(0, 1500); if(v!==VTXT[k]) o[k]=v; }); return o; };
-  return { DEF, eff, pack, list:form=>DEF[form]||[], VTXT, vtxt, vtxtPack };
+  return { DEF, eff, pack, list:form=>DEF[form]||[], ODEF, ONAME, opts, optPack, okUrl, VTXT, vtxt, vtxtPack };
 })();
 // ▣ js/common/21-pop-stack.js — 팝업(창)은 나중에 뜬 것이 늘 앞 (2026-12-24 운영팀 「단체예약 목록에서 줄을 누르면 저장 안 한 내용 창이 목록 뒤에 떠서 안 보여 · 나중에 뜰수록 더 앞의 레이어에」 · 헌법 서른둘)
 //  하는 일: 창 바깥 가림(아래 POP 목록)이 새로 보이게 되는 순간(그리기 전 · 같은 순간), 지금 열려 있는 다른 가림 가운데 가장 큰 z-index 보다 작거나 같으면

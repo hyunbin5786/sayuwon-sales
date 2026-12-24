@@ -1,6 +1,7 @@
 // ▣ js/common/14-grp-opts.js — 단체예약 고르기 목록 한 곳(SY_GOPT): 결제 방법 · 차종 · 프로그램 칸(묶음 · 이름 · 예약 상품명) · 품목 관리에서 새로 생긴 프로그램 — 단체 화면(js/group)과 고객 단체예약 신청(apply.html)이 같이 씀 (2026-12-18)
 // ===== 단체예약 고르기 목록 (2026-12-18 운영팀 「고객 신청은 단체예약에 종속된 기능이니 단체예약과 항상 연동」) =====
 //  여기를 고치면 단체 화면과 고객 신청 화면이 함께 바뀜. 서버(cloudflare/worker.js GA_PAYS · GA_VEH)도 고객 신청에서 받는 결제 · 차종을 같은 이름으로 확인 — 결제 · 차종을 더하면 그쪽도
+//   고객 신청서에 보이는 결제 · 차량 선택지(이름 · 순서 · 숨김 · 안내 글 · 링크 · 직원이 더한 것)는 예약 신청서 관리에서 — js/common/20-form-fields.js SY_FORMF.ODEF · 서버 GA_OPTK (기본 선택지를 더하면 셋 다 · 2026-12-24)
 //  PROGS = 단체 화면 FIELDS 의 프로그램 칸(js/group/01-fields.js 가 이것으로 만듦): {grp 묶음, key 칸 이름, label 화면 이름, col 예전 시트 열, src 품목 관리의 예약 상품명}
 //  extraProgs(품목 자료) = 품목 관리에서 구분이 단체(개별) · 단체(시간) · 프로그램(입장 포함)인데 위 칸에 없는 품목 → [{grp, key:'px:이름', label, src}] (단체 화면 addCatalogProgs 가 칸으로 붙임)
 const SY_GOPT = (function(){

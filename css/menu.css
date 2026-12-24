@@ -727,7 +727,12 @@ textarea.sy-folded{-webkit-mask-image:linear-gradient(to bottom, var(--black) ca
 .gam-tmr .sy-timesel{width:118px;flex:none;gap:4px}
 .gam-tmr i{font-style:normal;color:var(--muted)}
 .gam-tmr.bad .sy-timesel select{border-color:var(--red)}
+/* 드롭다운 선택지 표 (예약 신청서 관리 › 결제 방법 · 차량 선택지 · 2026-12-24) */
+.gam-otop{display:flex;justify-content:flex-end;margin:0 0 8px}
+.gam-otbl .gdf-qi{display:block;resize:vertical;min-height:var(--btn-sm-h);padding:4px 8px;line-height:1.45}
+.gam-otbl .gam-nm{width:18%} .gam-ob{white-space:nowrap} .gam-ob .sy-sel{width:auto} .gam-ok{color:var(--gray-30)} .gam-ox{width:16%} .gam-oq{width:26%} .gam-ou{width:18%} .gam-od{width:1%;white-space:nowrap}
+.gam-nmi.bad{border-color:var(--red)}
 @media (max-width:700px){ .gam-n{min-width:0} .gam-ck{width:36px} .gam-day{flex-wrap:wrap;gap:0 8px} .gam-dl{min-width:0} .gam-cat{white-space:normal} .gam-tmr{flex-wrap:wrap;white-space:normal} .gam-tmr .sy-timesel{width:140px}
   /* 휴대폰: 한 줄 = 손잡이 · 체크 · 품목 이름 / 그 아래 고객 이름 칸 · 가격 (2026-12-18) */
   .gam-tbl thead{display:none} .gam-tbl tr{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;border-bottom:1px solid var(--line)} .gam-tbl td{border-bottom:0;padding:4px 6px;width:auto} .gam-tbl tr > td:nth-child(n+3){grid-column:2}
-  .gam-tbl tbody[data-ord] tr{grid-template-columns:28px 36px minmax(0,1fr)} .gam-tbl tbody[data-ord] tr > td:nth-child(n+3){grid-column:auto} .gam-tbl tbody[data-ord] tr > td:nth-child(n+4){grid-column:3} .gam-nm{width:auto} }
+  .gam-tbl :is(tbody[data-ord],tbody[data-oord]) tr{grid-template-columns:28px 36px minmax(0,1fr)} .gam-tbl :is(tbody[data-ord],tbody[data-oord]) tr > td:nth-child(n+3){grid-column:auto} .gam-tbl :is(tbody[data-ord],tbody[data-oord]) tr > td:nth-child(n+4){grid-column:3} .gam-otbl :is(.gam-nm,.gam-ob,.gam-ox,.gam-oq,.gam-ou,.gam-od){width:auto} .gam-otbl .gam-od:empty,.gam-otbl .gam-ox:empty{display:none} .gam-nm{width:auto} }

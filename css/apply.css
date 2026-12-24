@@ -43,7 +43,7 @@ html:has(> body.ap-body){scroll-padding-top:64px}   /* 머리 띠가 붙어 있�
 .ap-ck{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-13);color:var(--gray-30);cursor:pointer;margin-top:2px;width:max-content}
 .ap-ck input{width:16px;height:16px;margin:0}
 .ap-veh{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
-.ap-veh > .sy-sel{flex:0 0 auto;width:84px}   /* 차량 종류 + 대수 한 줄 (2026-12-18) */
+.ap-veh > .sy-sel{flex:0 0 auto;width:auto;min-width:84px;max-width:100%}   /* 차량 종류 + 대수 한 줄 (2026-12-18) */
 .ap-f .ap-veh > .sy-sel,.ap-f .ap-pay > .sy-sel,.ap-f .ap-veh input,.ap-f .ap-pay input:not([type=checkbox]){height:var(--field-h);min-height:var(--field-h)}   /* 혼합 드롭다운 · 버스 · 승용 칸 높이를 같게 (2026-12-19 운영팀 「세로폭이 안 맞아」) */
 .ap-veh > .ap-unit,.ap-vmix{flex:none}
 .ap-f #vOne input{width:64px;flex:none}
@@ -72,9 +72,12 @@ html:has(> body.ap-body){scroll-padding-top:64px}   /* 머리 띠가 붙어 있�
 
 /* 결제 방법 · 요금 표시 */
 .ap-pay{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}   /* 결제 방법 + 그 결제의 칸 한 줄 (2026-12-18) */
-.ap-pay > .sy-sel{flex:0 0 auto;width:130px}
+.ap-pay > .sy-sel{flex:0 0 auto;width:auto;min-width:130px;max-width:100%}   /* 선택지 이름은 예약 신청서 관리에서 바꿈 — 긴 이름도 보이게 (2026-12-24) */
 .ap-f .ap-pay > #aPayEtc{flex:1 1 160px;width:auto}
-.ap-cdf{flex:1 1 260px;white-space:normal;line-height:1.5}   /* 수기카드 안내 (카드 정보는 받지 않음) */
+.ap-cdf{flex:1 1 260px;white-space:normal;line-height:1.5;display:block}   /* 고른 선택지의 안내 글 · 링크 (예약 신청서 관리 › 결제 방법 · 차량 선택지 · 수기카드 = 카드 정보는 받지 않음) */
+.ap-cdf[hidden]{display:none}
+.ap-cdf a{color:var(--green-40);word-break:break-all}
+.ap-veh > .ap-cdf{flex-basis:100%}
 .ap-h2f{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .ap-fare{font:600 var(--fs-12) var(--sans);color:var(--pine);background:var(--pine-soft);border-radius:var(--r-pill);padding:2px 10px}
 .ap-fare:empty{display:none}

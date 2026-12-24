@@ -55,7 +55,7 @@
   //  관람은 한 줄 「관람」 (2026-12-18 운영팀 「관람은 하나로 통일 · 2개 나눌 필요 없어」) — 그날 첫 관람권(9~18시)을 쓰고 직원에게는 원래 이름(oname)으로 보냄 · 신청서 관리에서 고객 이름을 정했으면 그 이름(cname)
   const lines = () => { const L=SY_APPLY.lines(CAT, ITEMS, { we:offDay(dateV()), menu:(picks.get('mb')||{}).menu });
     return L; };   // 관람 두 줄은 고객 이름 「관람」 · 가격이 같으면 SY_APPLY.lines 가 하나로 합침 (2026-12-18)
-  const allLines = () => { const L=lines(); return [...L.view, ...L.meal, ...L.vprog, ...L.prog, ...L.coupon, ...L.goods]; };
+  const allLines = () => { const L=lines(); return [...L.view, ...L.meal, ...L.vprog, ...L.prog, ...L.coupon, ...L.goods, ...(L.etc||[])]; };   // etc = 기타 (신청서 관리에서 체크한 것만 · 2026-12-24)
 
   // ---------- 고른 품목: key → {on, adult, stu, qty, time, menu} ----------
   const picks = new Map(); let goodsOpen = false, tried = false;   // tried = 한 번 보내기를 눌러 막힌 뒤 → 고칠 때마다 빨간 표시를 다시 맞춤 (liveMark · 2026-12-22)
@@ -157,7 +157,7 @@
     const goods = !L.goods.length ? '' : pc
       ? `<tbody class="ap-grp"><tr class="ap-gh"><th colspan="6">${gHead}</th></tr>${goodsOpen ? L.goods.map(rowHTML).join('') : ''}</tbody>`
       : `<div class="ap-grp">${gHead}${goodsOpen ? L.goods.map(cardHTML).join('') : ''}</div>`;
-    const body = grp('관람', L.view) + grp('관람 + 식사', L.meal, mealHelp) + grp('관람 + 프로그램', L.vprog) + grp('프로그램', L.prog) + grp('음료쿠폰', L.coupon, cpNote) + goods;
+    const body = grp('관람', L.view) + grp('관람 + 식사', L.meal, mealHelp) + grp('관람 + 프로그램', L.vprog) + grp('프로그램', L.prog) + grp('음료쿠폰', L.coupon, cpNote) + goods + grp('기타', L.etc||[]);
     const html = pc ? `<table class="ap-tbl"><thead><tr><th></th><th>품목</th><th>가격</th><th>인원 · 수량</th><th>시작시간</th><th>금액</th></tr></thead>${body}</table>` : body;
     $('apCats').innerHTML = html; lockOff(); $('apCats').querySelectorAll('.ap-mbhelp').forEach(b=>SY.help(b, MB_HELP)); $('apCats').querySelectorAll('.ap-mealhelp').forEach(b=>SY.help(b, MEAL_HELP));
     paintSum(); if(tried) liveMark();
@@ -245,9 +245,21 @@
   SY.help($('hDate'), ()=>helpHTML('date'));
   SY.help($('hEmail'), ()=>helpHTML('email'));
   //  차량 · 결제 방법: 드롭다운(sy-sel · 2026-12-18 운영팀 「세그먼트가 아니라 드롭다운」) · 「미정」은 칸 이름 줄의 미정 체크 (목록은 SY_GOPT — 미정은 드롭다운에서 뺌)
-  const selPaint = (sel, list) => { sel.innerHTML = '<option value="">선택</option>' + list.filter(t=>t!=='미정').map(t=>`<option>${esc(t)}</option>`).join(''); };
-  selPaint($('aVtype'), SY_GOPT.VTYPES); selPaint($('aPay'), SY_GOPT.PAYS.filter(t=>t!=='현장 결제'));   // 현장 결제는 고객 신청에서 뺌 (2026-12-18 운영팀)
-  const vehV = () => tbd('veh') ? '미정' : $('aVtype').value, payV = () => tbd('pay') ? '미정' : $('aPay').value;
+  //  선택지 = 예약 신청서 관리 › 결제 방법 · 차량 선택지 (SY_FORMF.opts · 2026-12-24) — 고르는 값(value)은 선택지 id · 단체 예약에 가는 값은 그 선택지의 k(vtK · payK)
+  //   설정을 받기 전에는 처음 선택지(현장 결제는 처음엔 숨김 · 2026-12-18 운영팀) · 받으면 다시 그림(고른 것은 그대로)
+  let OPT = {pay:SY_FORMF.opts('pay'), veh:SY_FORMF.opts('veh')};
+  const selPaint = (sel, list) => { const cur=sel.value; sel.innerHTML = '<option value="">선택</option>' + list.filter(o=>o.show).map(o=>`<option value="${esc(o.id)}">${esc(o.label)}</option>`).join('');
+    if([...sel.options].some(o=>o.value===cur)) sel.value=cur; };
+  const optsPaint = () => { selPaint($('aVtype'), OPT.veh); selPaint($('aPay'), OPT.pay); };
+  optsPaint();
+  const optOf = (kind, id) => OPT[kind].find(o=>o.id===id) || null;
+  const vtK = () => { const o=optOf('veh', $('aVtype').value); return o ? o.k : ''; }, payK = () => { const o=optOf('pay', $('aPay').value); return o ? o.k : ''; };
+  const vehV = () => tbd('veh') ? '미정' : vtK(), payV = () => tbd('pay') ? '미정' : payK();
+  //  고른 선택지의 안내 글 · 링크 (칸 아래)
+  const noteHTML = o => !o ? '' : [o.q ? esc(o.q) : '', o.u ? `<a href="${esc(o.u)}" target="_blank" rel="noopener">${esc(o.u)}</a>` : ''].filter(Boolean).join('<br>');
+  const notePaint = (el, o) => { const h=noteHTML(o); el.innerHTML=h; el.hidden=!h; };
+  //  앞서 낸 신청서의 차종(k) · 직원이 더한 선택지 이름(vOpt) → 고를 선택지 id (보이는 것만 · 없으면 빈 값)
+  const vtPick = (k, nm) => { const c = nm ? OPT.veh.find(o=>o.show && o.c && o.k===k && o.label===nm) : null; return c ? c.id : (OPT.veh.find(o=>o.show && !o.c && o.k===k) || {}).id || ''; };
   SY.enhanceDates(document);
   $('aDate').addEventListener('change', paint);
   //  휴관일 (2026-12-22 운영팀 「휴장일 막아 줘」): 첫 화면 캘린더의 「휴관」(하루 종일) 날은 달력에서 흐리게 막고 손으로 적으면 칸 옆 빨간 글 · 서버 closedDays 를 못 받으면 막지 않음
@@ -263,10 +275,12 @@
       if(k==='people'){ totPaint(); } paint(); }); });
   //  혼합 = 버스 · 승용 대수 따로 (2026-12-18 운영팀 · 단체 화면 「혼합 (버스 1대 + 승용 2대)」)
   //  미정을 체크해도 고른 차종 · 대수는 지우지 않음 — 「미정이지만 고객이 적은 것」 으로 함께 보냄 (2026-12-19 운영팀)
-  function vehPaint(){ const v=$('aVtype').value, mix=v==='혼합'; $('vOne').hidden=mix; $('vMix').hidden=!mix; $('aVn').disabled = !v || tbd('veh'); if(!v) $('aVn').value=''; if(v && !mix){ $('aVbus').value=''; $('aVcar').value=''; } }
+  function vehPaint(){ const v=vtK(), mix=v==='혼합'; notePaint($('vxNote'), tbd('veh') ? null : optOf('veh', $('aVtype').value)); $('vOne').hidden=mix; $('vMix').hidden=!mix; $('aVn').disabled = !v || tbd('veh'); if(!v) $('aVn').value=''; if(v && !mix){ $('aVbus').value=''; $('aVcar').value=''; } }
   //  결제 방법마다 단체 화면에 있는 칸 (필수 아님 · 2026-12-18 운영팀): 결제링크 = 현장 재결제 · 세금계산서 = 발행일 · 미정 = 답변일 · 기타 = 결제 방법 글 · 수기카드 = 카드 정보는 받지 않음
-  function payPaint(focus){ const v=payV(), etc=v==='기타'; $('aPayEtc').hidden=!etc; if(etc && focus) $('aPayEtc').focus();
-    $('pxCard').hidden = v!=='수기카드'; $('pxLink').hidden = v!=='결제링크'; $('pxTax').hidden = v!=='세금계산서'; $('pxTbd').hidden = v!=='미정'; }
+  //   선택지마다: 이름 · 안내 글 · 링크 · 딸린 칸 이름(결제링크 체크 글 · 세금계산서 발행일)은 예약 신청서 관리에서 (2026-12-24) · 직원이 더한 「기타」 선택지는 글 칸 없이 그 이름이 결제 방법(payEtc)
+  function payPaint(focus){ const v=payV(), o=tbd('pay') ? null : optOf('pay', $('aPay').value), etc=v==='기타' && !(o && o.c); $('aPayEtc').hidden=!etc; if(etc && focus) $('aPayEtc').focus();
+    notePaint($('pxCard'), o); $('pxLink').hidden = v!=='결제링크'; $('pxTax').hidden = v!=='세금계산서'; $('pxTbd').hidden = v!=='미정';
+    if(o && o.x){ if(v==='결제링크') $('pxLinkT').textContent=o.x; if(v==='세금계산서') $('pxTaxT').textContent=o.x; } }
   $('aVtype').addEventListener('change', vehPaint); vehPaint();
   $('aPay').addEventListener('change', ()=>payPaint(true));
   //  수기카드: 카드 정보는 받지 않고 담당자가 연락해 여쭤본다는 안내만 (#pxCard · 2026-12-18 운영팀 「정보 받지는 말기」)
@@ -274,7 +288,7 @@
 
   const catReady = (async()=>{ try{ const j=await SY.quote.get().catch(()=>null), d=(j && j.data)||{};
       if(!d.base || !Array.isArray(d.base.raw) || !d.base.raw.length) throw new Error('no_catalog');
-      CAT=d; ITEMS=build(d); FLD=SY_FORMF.eff('apply', SY_APPLY.cfgOf(d).fld); fldPaint(); paint(); spLoad(); }
+      CAT=d; ITEMS=build(d); FLD=SY_FORMF.eff('apply', SY_APPLY.cfgOf(d).fld); { const op=SY_APPLY.cfgOf(d).opt||{}; OPT={pay:SY_FORMF.opts('pay', op.pay), veh:SY_FORMF.opts('veh', op.veh)}; optsPaint(); vehPaint(); payPaint(); } fldPaint(); paint(); spLoad(); }
     catch(_){ cats.innerHTML='<p class="ap-empty">품목을 불러오지 못했습니다. 잠시 후 다시 열어 주세요.</p>'; } })();
 
   // ---------- 할인 단추 (인원 옆) · 누르면 그 할인의 설명 · 증빙 · 인원 창 ----------
@@ -379,10 +393,10 @@
     ck('people', d.peopleTbd); { const pp=+d.people||0, st=Math.min(+d.stu||0, pp); set('aAdult', pp ? pp-st : ''); set('aStu', st||''); totPaint(); }
     let vt=d.vtype, vn=d.vn, vb=d.vbus, vc=d.vcar;
     if(vt==='미정'){ const g=String(d.vGuess||''), w=g.split(' ')[0], n=re=>(g.match(re)||[])[1]||''; vt=w && w!=='미정' ? w : ''; vb=n(/버스 (\d+)대/); vc=n(/승용 (\d+)대/); vn=n(/^\S+ (\d+)대/); }
-    if(![...$('aVtype').options].some(o=>o.value===vt)) vt='';
-    set('aVtype', vt); vehPaint(); set('aVn', vt && vt!=='혼합' ? vn : ''); set('aVbus', vt==='혼합' ? vb : ''); set('aVcar', vt==='혼합' ? vc : ''); ck('veh', d.vtype==='미정'); vehPaint();
-    let py=d.pay, pe=d.payEtc; if(py==='미정'){ const g=String(d.pGuess||''), m=g.match(/^기타\((.*)\)$/); py=m ? '기타' : g; pe=m ? m[1] : ''; }
-    if(![...$('aPay').options].some(o=>o.value===py)) py='';
+    set('aVtype', vtPick(vt, d.vOpt)); vehPaint(); vt=vtK(); set('aVn', vt && vt!=='혼합' ? vn : ''); set('aVbus', vt==='혼합' ? vb : ''); set('aVcar', vt==='혼합' ? vc : ''); ck('veh', d.vtype==='미정'); vehPaint();
+    let py=d.pay, pe=d.payEtc, pn=d.pOpt; if(py==='미정'){ const g=String(d.pGuess||''), m=g.match(/^(.+?)\((.*)\)$/); py=m ? m[1] : g; pe=m && m[1]==='기타' ? m[2] : ''; pn=m && m[1]!=='기타' ? m[2] : ''; }   // 미정 = 「기타(글)」 · 「결제링크(더한 선택지 이름)」
+    { const c = py==='기타' && pe ? OPT.pay.find(o=>o.show && o.c && o.k==='기타' && o.label===pe) : pn ? OPT.pay.find(o=>o.show && o.c && o.k===py && o.label===pn) : null;   // 직원이 더한 선택지로 낸 것은 그 선택지로
+      py = c ? c.id : (OPT.pay.find(o=>o.show && !o.c && o.k===py) || {}).id || ''; if(c) pe=''; }
     set('aPay', py); set('aPayEtc', pe); $('aOnsite').checked=!!d.onsite; set('aTaxDate', d.taxDate); fire('aTaxDate'); set('aTbdDate', d.tbdDate); fire('aTbdDate'); ck('pay', d.pay==='미정'); payPaint();
     SPN={...(d.sp||{})}; SPS={...(d.spStu||{})}; PROMO=d.promo && d.promo.id ? {...d.promo} : null;
     picks.clear(); if(picks.has('mb')) picks.delete('mb');
@@ -483,21 +497,23 @@
     return W; }
   function collect(){
     //  미정을 체크해도 고객이 먼저 적은 방문일 · 입장 시각 · 인원은 함께 보냄 (2026-12-19 운영팀 「입장시각 14시를 넣고 미정을 눌렀는데 안 넘어왔어」 · 서버 api 77 — 단체 예약 칸에 값 + 미정 체크)
-    const a=num($('aAdult').value), s=num($('aStu').value), vt=$('aVtype').value;
+    const a=num($('aAdult').value), s=num($('aStu').value), vt=vtK(), vo=optOf('veh', $('aVtype').value), po=optOf('pay', $('aPay').value);
     const vGuess = !tbd('veh') || !vt ? '' : vt==='혼합' ? ['혼합', num($('aVbus').value) && `버스 ${num($('aVbus').value)}대`, num($('aVcar').value) && `승용 ${num($('aVcar').value)}대`].filter(Boolean).join(' ') : `${vt}${num($('aVn').value) ? ' '+num($('aVn').value)+'대' : ''}`;
-    const pGuess = !tbd('pay') || !$('aPay').value ? '' : $('aPay').value==='기타' && $('aPayEtc').value.trim() ? `기타(${$('aPayEtc').value.trim()})` : $('aPay').value;
+    const pEtc = payK()==='기타' ? (po && po.c ? po.label : $('aPayEtc').value.trim()) : '';   // 직원이 더한 「기타」 선택지 = 그 이름
+    const pGuess = !tbd('pay') || !payK() ? '' : payK()==='기타' && pEtc ? `기타(${pEtc})` : (po && po.c ? `${payK()}(${po.label})` : payK());
     return { org:$('aOrg').value.trim(), name:$('aName').value.trim(), phone:SY.telBlank($('aPhone').value) ? '' : $('aPhone').value.trim(), email:$('aEmail').value.trim(),
       date:$('aDate').value, dateTbd:tbd('date'), people:String(a+s||''), stu:String(s||''), peopleTbd:tbd('people'), pchg:false,
       tin:SY.timeRead($('aTin').querySelector('.sy-timesel')), tinTbd:tbd('tin'), vGuess, pGuess,
       vtype:vehV(), vn:vehV()==='혼합' ? String(num($('aVbus').value)+num($('aVcar').value)||'') : String($('aVn').value||'').replace(/\D/g,''), vbus:vehV()==='혼합' ? String(num($('aVbus').value)||'') : '', vcar:vehV()==='혼합' ? String(num($('aVcar').value)||'') : '',
-      pay:payV(), payEtc:payV()==='기타' ? $('aPayEtc').value.trim() : '', onsite:payV()==='결제링크' && $('aOnsite').checked, taxDate:payV()==='세금계산서' ? $('aTaxDate').value : '', tbdDate:payV()==='미정' ? $('aTbdDate').value : '',
+      vOpt: vo && vo.c ? vo.label : '', pOpt: po && po.c && po.k!=='기타' && payV()!=='미정' ? po.label : '',
+      pay:payV(), payEtc:payV()==='기타' ? pEtc : '', onsite:payV()==='결제링크' && $('aOnsite').checked, taxDate:payV()==='세금계산서' ? $('aTaxDate').value : '', tbdDate:payV()==='미정' ? $('aTbdDate').value : '',
       sp:spCnt(), spStu:(topStu()>0 ? Object.fromEntries(Object.entries(SPS).filter(([k,v])=>v>0 && spCnt()[k])) : {}), promo:PROMO, memo:$('aMemo').value.trim(), agree:$('aAgree').checked, hp:$('aHp').value, sid:SID, items:itemsOut().out }; }
   //  숨긴 칸(받을 항목)은 비워서 보냄 — 앞서 낸 신청서로 채운 값이 남아 있어도
   const collectF = () => { const it=collect();
     if(!shown('email')) it.email='';
     if(!shown('tin')){ it.tin=''; it.tinTbd=false; }
-    if(!shown('veh')){ Object.assign(it, {vtype:'', vn:'', vbus:'', vcar:'', vGuess:''}); }
-    if(!shown('pay')){ Object.assign(it, {pay:'', payEtc:'', pGuess:'', onsite:false, taxDate:'', tbdDate:''}); }
+    if(!shown('veh')){ Object.assign(it, {vtype:'', vn:'', vbus:'', vcar:'', vGuess:'', vOpt:''}); }
+    if(!shown('pay')){ Object.assign(it, {pay:'', payEtc:'', pGuess:'', onsite:false, taxDate:'', tbdDate:'', pOpt:''}); }
     if(!shown('memo')) it.memo='';
     return it; };   // sid = 이 신청 한 번의 번호 — 연결이 끊겨 다시 눌러도 서버가 같은 신청으로 봄 (2026-12-22 · 서버 grpApplyAdd)
   //  막을 곳 목록 [칸(또는 품목 줄 · 할인 칸), 코드, 칸 아래 글(없으면 MSG)] — 화면 위에서 아래 순서 (첫 곳으로 화면을 옮김)
