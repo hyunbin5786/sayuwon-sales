@@ -10,6 +10,11 @@ const opsYmd = d => { const x=new Date(d); return `${x.getFullYear()}-${String(x
 const opsToday = () => opsYmd(new Date());
 const OPS_DOW = SY.DOW;   // 요일 글자 = 공통 (js/common.js · 일월화수목금토)
 const opsDateLabel = v => { if(!v) return ''; const t=new Date(v+'T00:00'); return isNaN(t) ? v : `${t.getMonth()+1}/${t.getDate()}(${OPS_DOW[t.getDay()]})`; };
+// 반복 업무를 안 하고 지나간 날 글자 (2026-12-26 운영팀 「『안 한 지난 날 1일 더』가 무슨 말인지 모르겠다」): 오늘보다 앞의 안 한 날만 셈 — 어제 하루뿐이면 「어제 안 함」 · 아니면 「밀린 날 n일」 · 말풍선 = 그 날짜들
+//  첫 화면 「오늘까지」 · 과업 알림 창 · 공통 업무 줄이 같이 씀 → {txt, tip} · 지난 날이 없으면 txt ''
+const opsMiss = (days, today) => { today=today||opsToday(); const p=[...new Set((days||[]).filter(d=>d && d<today))].sort(); if(!p.length) return {txt:'', tip:''};
+  const y=new Date(today+'T00:00'); y.setDate(y.getDate()-1);
+  return {txt: p.length===1 && p[0]===opsYmd(y) ? '어제 안 함' : `밀린 날 ${p.length}일`, tip:'안 한 날: '+p.map(opsDateLabel).join(', ')}; };
 const opsId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 // 분실물 신고 1주일 (2026-12-22 운영팀): 접수일 + 기한(기본 7일 · 그날까지 「찾는 중」) 이 지나도록 「찾는 중」이면 「미반환 종료」로 봄.
 //   기한 · 자동 종료 켜고 끄기는 첫 화면 「고객 요청 사안 › 관리」(js/commonmgr.js · commondb rules 의 lost — days · close)에서 (같은 날 운영팀)
