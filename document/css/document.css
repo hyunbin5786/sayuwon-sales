@@ -397,7 +397,7 @@ header.top{display:flex; align-items:flex-end; justify-content:space-between; ga
 .kobtn{min-width:40px; font-weight:700; padding-left:10px; padding-right:10px}
 .kobtn.on{background:var(--pine); border-color:var(--pine); color:var(--white)}
 /* ?catalog=1 : 단체예약 도우미 안에서 품목 관리 창만 */
-html.cat-only body > *:not(#catalog-modal){display:none !important}
+html.cat-only body > *:not(#catalog-modal):not(#askModal){display:none !important}   /* 확인 창(askModal)은 품목 관리 안에서도 떠야 함 — 2026-12-26 「삭제 단추가 안 먹어」 */
 html.cat-only body{background:transparent}
 html.cat-only{scrollbar-gutter:auto}   /* 2026-12-15: 다른 화면 안에 넣은 품목 관리(단체 화면 「품목 관리」 창)는 문서 자체가 스크롤되지 않음(표 상자가 스크롤) — 비워 둔 스크롤 막대 자리가 오른쪽에 흰 띠로 남고 줄 사이 선이 그 앞에서 끊겨 보였음 (css/group.css html.my-only 와 같은 까닭) */
 #catalog-modal .cattable th:last-child,#catalog-modal .cattable td:last-child{text-align:right}   /* 끝 열(삭제 · 학생 빼기)은 오른쪽 끝에 맞춤 — 왼쪽 체크 칸처럼 창 끝과 내용 끝이 맞게 (2026-12-15) */
