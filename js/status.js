@@ -66,13 +66,16 @@
   //  엑셀을 넣을 때마다 새로 읽음 → 품목관리를 고치면 다음에 넣을 때 반영
   const kindOf = p => VisitXL.adVirtual(p) ? 'package' : SY_KIND.ready() ? SY_KIND.of(p) : 'view';   // adVirtual = 품목관리에 없을 때의 올데이 패키지 이름(관람+식사처럼 · 2026-12-19)   // 품목 목록을 못 읽었으면(드묾) 예전처럼 모두 셈
   const counted = k => k==='view' || k==='package' || k==='vprog';   // vprog = 관람+프로그램 (2026-12-18)   // 「프로그램(입장 포함)」 은 2026-12-25 없앰
+  window.syStatusCat = p => catOf(p);   window.syStatusNoDay = c => noDay(c);   // 전 화면 자동 점검: 구분 이름에서 (평일) · (주말) 빼기 (2026-12-26)
   window.syStatusKind = async p => { await SY_KIND.load(); return kindOf(p); };   // 전 화면 자동 점검(tools/smoke-list.json)이 구분을 확인하는 곳
   // 상품 → 구분
   const ORDER=['오전입장','오후입장','사담 런치 1부','사담 런치 2부','사담 디너','몽몽마방 사유의 밥상'];
   // 방문자내역의 상품 이름이 「네이버 …」로 시작하면 네이버 예약 (2026-11-26 · 예: 「네이버 평일 관람(09:00~18:00)」) → 구분은 같은 줄, 인원은 「네이버」 칸
   const NV_RE=/^\s*네이버\s*/;
+  // 구분 이름에서 「(평일)」 · 「(주말)」 · 「(주말/공휴일)」 · 「(공휴일)」 은 뺌 (2026-12-26 운영팀 「자동으로 안 나오게」 · 단체 품목 고르기 noDay 와 같은 방식) — 빼고 같은 이름이 된 상품은 한 줄로 합쳐 셈 · 이미 넣어 둔 날의 표는 보일 때만 뺌(저장 자료는 그대로)
+  const noDay = c => String(c??'').replace(/\s*\((평일|주말\/공휴일|주말|공휴일)\)/g,'').replace(/\s{2,}/g,' ').trim() || String(c??'');
   function catOf(p){
-    const s=String(p).replace(NV_RE,'').replace(/^(평일|주말\/공휴일|주말|공휴일)\s*/,'').trim();
+    const s=noDay(String(p).replace(NV_RE,'').replace(/^(평일|주말\/공휴일|주말|공휴일)\s*/,'').trim());
     if(/사유의\s*밥상\(단체\)/.test(s)) return null;   // 단체 식사는 뺌 (관람은 따로 셈)
     const pk=s.match(/^\(관람,\s*(.+)\)$/); if(pk) return pk[1].replace(/\s+/g,' ').replace(/런치\s*(\d)부/,'런치 $1부').trim();
     if(/관람\(09:00~18:00\)/.test(s) || /^관람$/.test(s)) return '오전입장';
@@ -89,7 +92,7 @@
   //  day.askRows = 묻는 줄 [{k, name, items, grp}] (나중에 바꾸려고 둠) · 창 = VisitXL.ask (js/visitxl.js) · 고르기 = 날짜 머리줄 「인원 확인」
   const askKey = x => [norm(x.name), digits(x.phone), x.items.map(i=>i.p).join('+')].join('|');
   function askAdd(day, a, sign){   // 넣기(+1) · 빼기(-1): 그 예약 인원을 표 줄에
-    a.items.forEach(it=>{ if(!it.n) return; const c=catOf(it.p); if(!c) return; let r=day.rows.find(x=>x.cat===c);
+    a.items.forEach(it=>{ if(!it.n) return; const c=catOf(it.p); if(!c) return; let r=day.rows.find(x=>x.cat===c) || day.rows.find(x=>noDay(x.cat)===c);   // 예전에 넣어 둔 날의 「…(주말)」 줄도 같은 줄로
       if(!r){ if(sign<0) return; r={cat:c, home:0, naver:0, groups:''}; day.rows.push(r); }
       const f=NV_RE.test(it.p)?'naver':'home'; r[f]=Math.max(0, (+r[f]||0)+sign*it.n);
       if(a.grp){ const line=`${a.name} ${it.n}명`, L=String(r.groups||'').split('\n').filter(Boolean); if(sign>0) L.push(line); else { const i=L.indexOf(line); if(i>=0) L.splice(i,1); } r.groups=L.join('\n'); }
@@ -313,7 +316,7 @@
         return `<div class="sh-card"><div class="sh-head"><b style="color:${c}">${esc(dLab(d.date))} 예약 현황</b><div class="sh-total" style="background:${h}"><span><b style="color:${c}">합계</b></span><em style="color:${c}">${totOf(d)}명</em></div></div>`
           + `<table><thead><tr style="background:${h}"><th>구분</th><th>인원</th><th>세부</th><th>단체 예약 포함</th></tr></thead><tbody>`
           + d.rows.map(r=>{ const tot=(+r.home||0)+(+r.naver||0), g=String(r.groups||'').trim();
-            return `<tr><td class="c1">${esc(r.cat)}</td><td class="c2" style="background:${n};color:${c}">${tot}명</td><td class="c3">${+r.naver ? `홈페이지 예약 ${+r.home||0}명<br>네이버 예약 ${+r.naver}명` : '—'}</td><td class="c4">${g ? esc(g).replace(/\n/g,'<br>') : '—'}</td></tr>`; }).join('')
+            return `<tr><td class="c1">${esc(noDay(r.cat))}</td><td class="c2" style="background:${n};color:${c}">${tot}명</td><td class="c3">${+r.naver ? `홈페이지 예약 ${+r.home||0}명<br>네이버 예약 ${+r.naver}명` : '—'}</td><td class="c4">${g ? esc(g).replace(/\n/g,'<br>') : '—'}</td></tr>`; }).join('')
           + `</tbody></table></div>`; }).join('')
       + `</div>`;   // 아래 집계 기준 글은 없앰 (2026-12-18 운영팀 「집계 기준을 밝힐 필요는 없어」 · st.foot 은 예전 화면을 위해 자료에만 남김)
   }
@@ -334,7 +337,7 @@
         + naverSum(d.date)
         + ((d.miss||[]).length ? `<p class="nv-sum"><span class="warn">⚠ 품목관리에 없는 상품 ${d.miss.length}개: ${d.miss.map(esc).join(' · ')}</span></p>` : '')
         + `<table class="ed-t"><thead><tr><th>구분</th><th>홈페이지</th><th>네이버</th><th>인원</th><th>단체 예약 포함 (한 줄에 하나)</th><th></th></tr></thead><tbody>`
-        + d.rows.map((r,ri)=>`<tr data-ri="${ri}"><td><div class="ed-c1">${SY.dragHandle()}<input data-f="${di}|${ri}|cat" data-ime="ko" value="${esc(r.cat)}"></div></td><td><input class="n" inputmode="numeric" data-f="${di}|${ri}|home" value="${+r.home||0}"></td><td><input class="n nv" inputmode="numeric" data-f="${di}|${ri}|naver" value="${+r.naver||0}"></td><td class="tot">${(+r.home||0)+(+r.naver||0)}명</td><td><textarea data-f="${di}|${ri}|groups" data-ime="ko" rows="1">${esc(r.groups||'')}</textarea></td><td><button type="button" class="ed-x" data-delrow="${di}|${ri}" title="이 줄 빼기">×</button></td></tr>`).join('')
+        + d.rows.map((r,ri)=>`<tr data-ri="${ri}"><td><div class="ed-c1">${SY.dragHandle()}<input data-f="${di}|${ri}|cat" data-ime="ko" value="${esc(noDay(r.cat))}"></div></td><td><input class="n" inputmode="numeric" data-f="${di}|${ri}|home" value="${+r.home||0}"></td><td><input class="n nv" inputmode="numeric" data-f="${di}|${ri}|naver" value="${+r.naver||0}"></td><td class="tot">${(+r.home||0)+(+r.naver||0)}명</td><td><textarea data-f="${di}|${ri}|groups" data-ime="ko" rows="1">${esc(r.groups||'')}</textarea></td><td><button type="button" class="ed-x" data-delrow="${di}|${ri}" title="이 줄 빼기">×</button></td></tr>`).join('')
         + `</tbody><tfoot><tr class="ed-sumrow"><td>합계</td><td>${hInput(d,di,'home')}</td><td>${hInput(d,di,'naver')}</td><td class="tot ed-sum">${totOf(d)}명</td><td></td><td></td></tr></tfoot></table></div>`; }).join('');
   }
   function paintShot(){ $('#stPrev').innerHTML=shotHTML(); requestAnimationFrame(fitPrev); }
