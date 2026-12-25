@@ -51,13 +51,13 @@ function gdAt(st, k){ return !st ? '' : k==='apply' ? st.applyAny : k==='visit' 
 function gdPaint(){
   const hub=document.getElementById('gdHub'); if(!hub) return;
   const id=typeof editingId==='undefined' ? '' : editingId, st=gdStateOf(id);
-  hub.classList.toggle('off', !id);
+  //  저장하기 전 새 예약도 문서 허브가 눌림 (2026-12-26 운영팀 「신청서 중 어떠한 것을 보내지 않아도 활성화 · 아직 보낸 것이 없는 화면으로」) — 창은 「미제출 · 미열람 …」 그대로 · 고객 링크 복사 · 고객 화면 ↗ 은 예약을 저장한 뒤(열쇠가 예약마다라서)
   if(id && !(st && st.tok) && !GD_TOKS[id] && gdTokBusy!==id){ gdTokBusy=id; gdTok().then(()=>{ gdTokBusy=''; if(editingId===id){ gdPaint(); if(typeof renderTasks==='function') renderTasks(); } }).catch(()=>{ gdTokBusy=''; }); }   // 저장한 예약을 열면 고객 링크를 처음부터 만들어 둠 (2026-12-19 저녁)
   hub.querySelectorAll('[data-gd]').forEach(b=>{ const k=b.dataset.gd, at=gdAt(st, k), D=GD_DOCS[k];
-    b.disabled=!id; b.classList.toggle('on', !!at);
-    b.title = !id ? '예약을 저장하면 쓸 수 있습니다' : `${D[0]} · ${at ? D[2]+' '+gdWhen(at) : D[1]} · 눌러서 ${at ? '낸 내용 보기' : '문서 창 열기'}`;   // 이름 단추 = 그 탭으로 문서 창 (2026-12-22)
+    b.classList.toggle('on', !!at);
+    b.title = `${D[0]} · ${at ? D[2]+' '+gdWhen(at) : D[1]} · 눌러서 ${at ? '낸 내용 보기' : '문서 창 열기'}`;   // 이름 단추 = 그 탭으로 문서 창 (2026-12-22)
     const s=b.querySelector('[data-gdst]'); if(s) s.textContent = at ? `${D[2]} · ${gdShort(at)}` : D[1]; });
-  { const v=document.getElementById('gdView'); if(v){ if(!v.firstChild) v.innerHTML=`<button type="button" class="ic-btn ic-go sm" id="gdViewBtn" title="문서 보기" aria-label="문서 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" pointer-events="none"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg></button>`; const b=v.querySelector('button'); if(b) b.disabled=!id; } }   // 제목 줄 폴더 = 문서 창 (2026-12-19 밤 ↗ · 2026-12-21 운영팀 「화살표를 폴더 모양으로」 · 이름 단추는 링크 복사)
+  { const v=document.getElementById('gdView'); if(v){ if(!v.firstChild) v.innerHTML=`<button type="button" class="ic-btn ic-go sm" id="gdViewBtn" title="문서 보기" aria-label="문서 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" pointer-events="none"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg></button>`; } }   // 제목 줄 폴더 = 문서 창 (2026-12-19 밤 ↗ · 2026-12-21 운영팀 「화살표를 폴더 모양으로」 · 이름 단추는 링크 복사)
   if(!document.getElementById('gdModal').hidden && gdKind) gdFill(gdKind);
 }
 //  고객 링크 열쇠 (없으면 서버가 만듦 · gdocLink)
@@ -137,15 +137,15 @@ function gdVisitHTML(d){ const e=SY.esc, dg=v=>String(v||'').replace(/\D/g,''), 
   return `<div class="ga-grid"><section class="ga-sec"><h3 class="ga-h3">고객이 낸 사전답사 신청</h3>${got}</section>`
     + `<section class="ga-sec"><h3 class="ga-h3">예약에 적힌 사전답사 정보</h3>${cur}</section></div>`; }
 //  그 문서의 고객 링크 복사 (허브 이름 단추 · 창 「고객 링크 복사」 · 열쇠가 없으면 만든 뒤)
-async function gdCopyLink(k, b){ if(!editingId || !GD_DOCS[k]) return; if(b) b.disabled=true;
+async function gdCopyLink(k, b){ if(!GD_DOCS[k]) return; if(!editingId){ toast(GD_NOSAVE); return; } if(b) b.disabled=true;
   try{ const t=await gdTok(); await SY.copy(gdUrl(k, t)); toast(`${GD_DOCS[k][0]} 링크를 복사했습니다.`); }
   catch(_){ toast('고객 링크를 만들지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); } finally{ if(b) b.disabled=false; } }
-function gdOpen(k){ if(!editingId || !GD_DOCS[k]) return; gdKind=k; gdSigFor=''; gdRnd=-1; gdFill(k); const m=document.getElementById('gdModal'); m.hidden=false; m.querySelector('[role=dialog]').focus(); }
+function gdOpen(k){ if(!GD_DOCS[k]) return; gdKind=k; gdSigFor=''; gdRnd=-1; gdFill(k); const m=document.getElementById('gdModal'); m.hidden=false; m.querySelector('[role=dialog]').focus(); }
 { const m=document.getElementById('gdModal'), close=()=>{ m.hidden=true; gdKind=''; };
   //  이름 단추 = 그 문서의 탭으로 문서 창 (2026-12-22 운영팀 「체크되어 있는 것을 누르면 문서허브 란이 띄워지게 · 문구는 폴더 안에서 다 복사할 수 있으니까」 · 예전 2026-12-19 밤 = 고객 링크 바로 복사) · 아직 안 낸 문서도 그 탭으로(링크 복사는 창 안 복사 아이콘) · 제목 줄 폴더 단추 = 문서 창(늘 신청서 탭부터)
   document.getElementById('gdHub').addEventListener('click', ev=>{
-    const b=ev.target.closest('[data-gd]'); if(b && !b.disabled){ if(editingId) gdOpen(b.dataset.gd); return; }
-    if(ev.target.closest('#gdViewBtn') && editingId) gdOpen('apply'); });   // 늘 신청서 탭부터 (2026-12-21 운영팀)
+    const b=ev.target.closest('[data-gd]'); if(b){ gdOpen(b.dataset.gd); return; }
+    if(ev.target.closest('#gdViewBtn')) gdOpen('apply'); });   // 늘 신청서 탭부터 (2026-12-21 운영팀)
   //  문서 창 「사전답사」의 「답사 정보 고치기」 는 2026-12-22 없앰 (운영팀 「이제는 우리가 사전답사를 안 입력할거야」) — 사전답사 정보는 고객 신청 · 단체상담 붙여넣기 · 전산 대조(전산이 맞음)로만 들어옴
   m.addEventListener('click', ev=>{ const b=ev.target.closest('[data-gdk]'); if(b && b.dataset.gdk!==gdKind){ gdKind=b.dataset.gdk; gdSigFor=''; gdRnd=-1; gdFill(gdKind); } });
   //  탭을 바꿔도 창 윗변 그대로 (2026-12-22 · 공통 SY_TABWIN · 헌법 스물여덟의 예외): 열 때 네 탭을 모두 그려 가장 긴 높이를 잼 · 재는 동안 고른 회차 · 서명 부르기는 그대로 두고 끝나면 지금 탭으로 되돌림
@@ -174,7 +174,7 @@ function gdOpen(k){ if(!editingId || !GD_DOCS[k]) return; gdKind=k; gdSigFor='';
   document.getElementById('gdClose').onclick=close;
   document.addEventListener('keydown', ev=>{ if(ev.key==='Escape' && !m.hidden) close(); });
   document.getElementById('gdCopy').onclick=()=>{ if(gdKind) gdCopyLink(gdKind, document.getElementById('gdCopy')); };
-  m.addEventListener('click', async ev=>{ if(!ev.target.closest('#gdOpen') || !gdKind) return; const k=gdKind, w=window.open('about:blank', '_blank');
+  m.addEventListener('click', async ev=>{ if(!ev.target.closest('#gdOpen') || !gdKind) return; if(!editingId){ toast(GD_NOSAVE); return; } const k=gdKind, w=window.open('about:blank', '_blank');
     try{ const t=await gdTok(); if(w) w.location.href=gdUrl(k, t, true); else window.open(gdUrl(k, t, true), '_blank'); }
     catch(_){ if(w) w.close(); toast('문서를 열지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); } });
   SY.help(document.getElementById('gdHelp'), ()=>`<p>문서 이름을 누르면 그 문서의 창이 열립니다 — 고객이 낸 신청서 · 서명을 보고(여러 번 냈으면 회차를 골라 그때 낸 내용), 이 예약 전용 고객 링크는 창 안 복사 아이콘으로 복사합니다. 고객은 로그인 없이 열고, 낸 것은 이 예약에 바로 들어옵니다. 폴더 단추도 같은 창입니다(신청서부터).</p>
@@ -217,7 +217,7 @@ const GVSEND_MSG = `[사유원] 사전 답사 신청서 송부
 궁금하신 점이 생기시면 언제든 편하게 연락 주세요.
 감사합니다.`;
 //  이 예약의 고객 링크 (열쇠가 아직 없으면 안내 글 — 단체 화면이 열쇠를 만들면 링크로 바뀜)
-var GD_NOLINK='(예약을 저장하면 링크가 만들어집니다)';
+var GD_NOLINK='(예약을 저장하면 링크가 만들어집니다)', GD_NOSAVE='예약을 저장하면 고객 링크를 쓸 수 있습니다.';
 function gdLink(k){ const id=typeof editingId==='undefined' ? '' : editingId; if(!id) return GD_NOLINK;
   const st=gdStateOf(id), t=(st && st.tok) || GD_TOKS[id]; return t ? gdUrl(k, t) : '(링크를 만드는 중입니다)'; }
 const gdFillLinks = s => String(s||'').split('{신청서링크}').join(gdLink('apply')).split('{안내서링크}').join(gdLink('guide')).split('{서약서링크}').join(gdLink('pledge')).split('{사전답사링크}').join(gdLink('visit'));
