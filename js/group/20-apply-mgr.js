@@ -30,7 +30,7 @@
   const tbl = (list, g) => { const tmc = list.some(r=>r.time); return !list.length ? '<p class="hint">품목이 없습니다.</p>'
     : `<table class="gam-tbl"><thead><tr>${SORT.has(g) ? '<th class="gam-gr"></th>' : ''}<th>보이기</th><th>품목</th>${g==='sp' ? '' : '<th>고객에게 보일 이름</th>'}${tmc ? '<th>고를 수 있는 시각</th>' : ''}<th>가격</th></tr></thead><tbody${SORT.has(g) ? ` data-ord="${g}"` : ''}>${list.map(r=>rowHTML(r, g, tmc)).join('')}</tbody></table>`; };
   // ---------- 드롭다운 선택지 (2026-12-24 운영팀 「받을 항목에 드롭다운에 들어가는 것들도 다 수정 · 결제 방법 드롭다운에 해당되는 결제 링크 이런 것들도」) ----------
-  //  결제 방법 · 차량: 줄 = 선택지 하나 — 끌어서 순서 · 보이기 · 선택지 이름 · 단체 예약에 들어갈 값(직원이 더한 줄만 고름) · 딸린 칸 이름 · 안내 글 · 링크 · 빼기(더한 줄만)
+  //  결제 방법 · 차량: 줄 = 선택지 하나 — 끌어서 순서 · 보이기 · 단체 예약에 들어갈 값(직원이 더한 줄만 고름) · 선택지 이름 · 딸린 칸 이름 · 안내 글 · 링크 · 빼기(더한 줄만)
   //   W = 창에서 고치는 목록(SY_FORMF.opts 모양) → cfg.opt[kind] = SY_FORMF.optPack (처음 값과 같으면 빼서 저장하지 않음) · 저장 = 품목 자료 apply.opt (서버 gaApplyCfg optClean)
   const OK = ['pay','veh'], OSEC = {pay:'opay', veh:'oveh'};
   let W = {pay:[], veh:[]};
@@ -39,14 +39,14 @@
     const base = o.c ? `<select class="sy-sel" data-obase aria-label="${esc(o.label||'더한 선택지')} 단체 예약에 들어갈 값">${D.map(d=>`<option${d.k===o.k?' selected':''}>${esc(d.k)}</option>`).join('')}</select>` : `<span class="gam-ok">${esc(o.k)}</span>`;
     return `<tr class="${o.show ? '' : 'off'}" data-oid="${esc(o.id)}"><td class="gam-gr">${SY.dragHandle()}</td>`
       + `<td class="gam-ck"><input type="checkbox" data-os${o.show ? ' checked' : ''} aria-label="${esc(o.label||o.k)} 신청서에 보이기"></td>`
-      + `<td class="gam-nm"><input type="text" class="gam-nmi" data-ol value="${esc(o.c || o.label!==o.k ? o.label : '')}" placeholder="${esc(o.c ? '선택지 이름' : o.k)}" maxlength="40" aria-label="${esc(o.label||o.k)} 선택지 이름"></td>`
       + `<td class="gam-ob">${base}</td>`
+      + `<td class="gam-nm"><input type="text" class="gam-nmi" data-ol value="${esc(o.c || o.label!==o.k ? o.label : '')}" placeholder="${esc(o.c ? '선택지 이름' : o.k)}" maxlength="40" aria-label="${esc(o.label||o.k)} 선택지 이름"></td>`
       + `<td class="gam-ox">${dx ? `<input type="text" class="gam-nmi" data-ox value="${esc(o.x===dx ? '' : o.x)}" placeholder="${esc(dx)}" maxlength="60" aria-label="${esc(o.label||o.k)} 딸린 칸 이름">` : ''}</td>`
       + `<td class="gam-oq"><textarea class="gam-nmi gdf-qi" data-oq rows="1" maxlength="400" placeholder="안내 글" aria-label="${esc(o.label||o.k)} 안내 글">${esc(o.q)}</textarea></td>`
       + `<td class="gam-ou"><input type="url" class="gam-nmi${bad ? ' bad' : ''}" data-ou value="${esc(o.u)}" placeholder="https://" maxlength="300" aria-label="${esc(o.label||o.k)} 링크"></td>`
       + `<td class="gam-od">${o.c ? `<button type="button" class="btn sm" data-odel>빼기</button>` : ''}</td></tr>`; };
   const optTbl = kind => `<div class="gam-otop"><button type="button" class="btn sm" data-oadd="${kind}">＋ 선택지 더하기</button></div>`
-    + `<table class="gam-tbl gam-otbl" data-okind="${kind}"><thead><tr><th class="gam-gr"></th><th>보이기</th><th>선택지 이름</th><th><span title="단체 예약 · 이미 받은 신청서에 들어가는 값 (이름을 바꿔도 그대로)">단체 예약에는</span></th><th>딸린 칸 이름</th><th>안내 글</th><th>링크</th><th></th></tr></thead>`
+    + `<table class="gam-tbl gam-otbl" data-okind="${kind}"><thead><tr><th class="gam-gr"></th><th>보이기</th><th><span title="단체 예약 · 이미 받은 신청서에 들어가는 값 (이름을 바꿔도 그대로)">단체 예약에는</span></th><th>선택지 이름</th><th>딸린 칸 이름</th><th>안내 글</th><th>링크</th><th></th></tr></thead>`
     + `<tbody data-oord="${kind}">${W[kind].map(o=>optRow(kind, o)).join('')}</tbody></table>`;
   //  표 → W (줄 순서 그대로)
   function optRead(kind){ const tb=api && api.win.querySelector(`tbody[data-oord="${kind}"]`); if(!tb) return; const by=new Map(W[kind].map(o=>[o.id, o]));
