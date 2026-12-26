@@ -6,10 +6,10 @@
 <title>대관 규정 및 상품 · 사유원 운영 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261226zh">
-<link rel="stylesheet" href="css/prep.css?v=20261226zh">
-<link rel="stylesheet" href="css/rent.css?v=20261226zh">
-<link rel="stylesheet" href="css/menu.css?v=20261226zh">
+<link rel="stylesheet" href="css/tokens.css?v=20261226zi">
+<link rel="stylesheet" href="css/prep.css?v=20261226zi">
+<link rel="stylesheet" href="css/rent.css?v=20261226zi">
+<link rel="stylesheet" href="css/menu.css?v=20261226zi">
 </head>
 <body>
 <!-- 예약보조 › 고객 응대 보조 · 대관 규정 및 상품 (2026-11-24): 대관 상품마다 산출 기준 · 금액 · 추가 · 장소 · 조건을 표로. 팀이 함께 고치고 더함 — js/rent.js -->
@@ -20,7 +20,7 @@
 <main class="rent-main">
   <section class="panel sy-fit sy-fit-col" data-fit-min="761">
     <h2>대관 규정 및 상품 <small id="sum"></small>
-      <span class="right"><span class="save-st" id="st"></span><button class="btn primary" id="addBtn" type="button">＋ 항목 추가</button><input id="q" class="rent-q" type="search" placeholder="항목 · 장소 · 조건으로 찾기" data-ime="ko" autocomplete="off"></span></h2>
+      <span class="right"><span class="save-st" id="st"></span><button class="btn" id="trashBtn" type="button">삭제된 항목</button><button class="btn primary" id="addBtn" type="button">＋ 항목 추가</button><input id="q" class="rent-q" type="search" placeholder="항목 · 장소 · 조건으로 찾기" data-ime="ko" autocomplete="off"></span></h2>
     <div class="tw sy-fit-scroll"><table class="rent-t"><thead id="head"></thead><tbody id="body"></tbody></table></div>
     <p class="hint rent-log" id="log"></p>
   </section>
@@ -38,7 +38,14 @@
     <div class="dm-btns"><button class="btn" id="eDel" type="button">이 항목 빼기</button><span class="sp"></span><button class="btn primary" id="eOk" type="button">저장</button></div>
   </section>
 </div>
-<!-- 빼기 확인 -->
+<!-- 삭제된 항목 (2026-12-27): 뺀 항목 목록 · 되살리기 (js/rent.js trashPaint · 기록 줄 rentdb 의 trash) -->
+<div class="pmodal" id="trashModal" hidden>
+  <section class="panel rent-trash sy-fitwin" role="dialog" aria-modal="true" aria-labelledby="trashTitle" tabindex="-1">
+    <h2 id="trashTitle">삭제된 항목</h2><button type="button" class="win-x" id="trashX" title="닫기 (Esc)" aria-label="닫기">×</button>
+    <div class="sy-fitwin-scroll"><table class="rt-t"><thead><tr><th>삭제한 때</th><th>항목</th><th>삭제한 사람</th><th></th></tr></thead><tbody id="tBody"></tbody></table></div>
+  </section>
+</div>
+<!-- 빼기 확인 · 저장하지 않고 닫기 확인 -->
 <div class="pmodal" id="askModal" hidden>
   <section class="panel" role="dialog" aria-modal="true" aria-labelledby="askTitle">
     <h2 id="askTitle">확인</h2>
@@ -48,8 +55,8 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="js/common.js?v=20261226zh"></script>
-<script src="js/rent.js?v=20261226zh"></script>
-<script src="js/menu.js?v=20261226zh"></script>
+<script src="js/common.js?v=20261226zi"></script>
+<script src="js/rent.js?v=20261226zi"></script>
+<script src="js/menu.js?v=20261226zi"></script>
 </body>
 </html>
