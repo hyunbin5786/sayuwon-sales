@@ -803,7 +803,7 @@
     var opts = swapOptions().map(function(p){
       return '<option value="' + esc(p.id) + '"' + (p.id === l.pid ? ' selected' : '') + '>' + esc(p.src) + ' · ' + won(p.price) + '원</option>';
     }).join("");
-    return '<div class="swapline" data-i="' + i + '"">' +
+    return '<div class="swapline" data-i="' + i + '">' +
       (drag ? SY.dragHandle() : '<span class="sy-drag off" aria-hidden="true"></span>') +
       '<select data-sw="pid">' + opts + '</select>' +
       '<input type="number" min="1" step="1" inputmode="numeric" data-sw="qty"' + (l.fixed ? ' class="fixed"' : '') + ' value="' + (l.qty || "") + '"' +
@@ -1539,7 +1539,8 @@
         L.map(function(n){ return '<option value="' + esc(n) + '"' + (n === pre ? " selected" : "") + '>' + esc(n) + '</option>'; }).join("");
       ap.value = pre;
     }
-    function ready(){ return !!note.value.trim() && (!o.approve || !!ap.value); }
+    document.getElementById("why-notelab").textContent = o.optional ? "사유" : "사유 *";   // optional: 사유를 비워도 됨 (발급 취소 · 2026-12-26)
+    function ready(){ return (!!o.optional || !!note.value.trim()) && (!o.approve || !!ap.value); }
     ok.textContent = o.ok || "확인";
     note.value = o.prefill || "";
     ok.disabled = !ready();
@@ -3326,7 +3327,7 @@
   async function setCanceled(h, on){
     var note = "";
     if(on){
-      note = prompt('"' + histLabel(h) + '" 발급을 취소할까요?\n취소 사유를 적어 주세요 (비워도 됩니다).', "");
+      note = await askReason({ title: "발급 취소", what: histLabel(h), ok: "발급 취소", optional: true });   // 브라우저 기본 입력 창 대신 사유 창 (2026-12-26 · 사유는 비워도 됨 · × · Esc = 취소하지 않음)
       if(note === null) return;
     } else if(!(await SY.yes('"' + histLabel(h) + '" 발급 취소를 철회할까요?', '철회'))) return;
     var mark = { id: h.id, canceled: on ? new Date().toISOString() : "", cancelNote: on ? note.trim() : "" };
