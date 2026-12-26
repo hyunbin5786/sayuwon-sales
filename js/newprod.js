@@ -122,7 +122,8 @@
     if(k==='area') return `<textarea class="np-in" ${A} rows="${o.rows||3}"${o.en ? '' : ' data-ime="ko"'}>${esc(show)}</textarea>`;
     if(k==='date') return `<input class="np-in" type="date" ${A} value="${esc(show)}">`;
     return `<input class="np-in${k==='time' ? ' np-time' : ''}" type="text" ${A} value="${esc(show)}" autocomplete="off"${k==='text' ? (o.en ? '' : ' data-ime="ko"') : ` inputmode="${k==='pct' ? 'decimal' : 'numeric'}"`}${k==='time' ? ' maxlength="5"' : ''}>`; };
-  const fld = (label, body, o={}) => `<div class="np-f${o.s ? ' s'+o.s : ''}">${o.path ? `<label for="${fid(o.path)}">${label}${o.req ? REQ : ''}</label>` : `<span class="np-lb">${label}${o.req ? REQ : ''}</span>`}${body}</div>`;
+  const fld = (label, body, o={}) => { const l=o.path ? `<label for="${fid(o.path)}">${label}${o.req ? REQ : ''}</label>` : `<span class="np-lb">${label}${o.req ? REQ : ''}</span>`;   // o.head: 제목 옆에 놓는 것 (빈 글이면 옆 칸과 높이만 맞춤)
+    return `<div class="np-f${o.s ? ' s'+o.s : ''}">${o.head===undefined ? l : `<div class="np-lbrow">${l}${o.head}</div>`}${body}</div>`; };
   const F = (label, path, o={}) => fld(label, inp(path, o), {...o, path});
   const pick = (path, L, o={}) => `<select class="sy-sel" id="${fid(path)}" data-f="${path}" data-k="sel"${o.lab ? ` aria-label="${esc(o.lab)}"` : ''}>${L.map(x=>{ const [v,t]=Array.isArray(x) ? x : [x,x]; return `<option value="${esc(v)}"${String(get(path))===String(v) ? ' selected' : ''}>${esc(t)}</option>`; }).join('')}</select>`;
   const times = (a, b, la, lb) => `<span class="np-span">${inp(a, {k:'time', ph:'09:00', lab:la})}<span>~</span>${inp(b, {k:'time', ph:'18:00', lab:lb})}</span>`;
@@ -148,14 +149,15 @@
         + fld(`식사여부${REQ} <small class="np-warn">팀제한 필요 시 꼭 적용시켜 주세요</small>`, `<span class="np-days">${[[1,'적용'],[0,'미적용']].map(([v,t])=>`<label class="np-ck"><input type="radio" name="meal" id="f-meal${v}" data-meal="${v}"${!!v===p.meal ? ' checked' : ''}> ${t}</label>`).join('')}</span>`, {s:2})
         + fld('식사(프로그램) 시간', `${p.sess.map((x,i)=>`<div class="np-line"><b data-un="${i+1}">${i+1}${esc(NP.unit(p))}</b>${times(`sess.${i}.from`,`sess.${i}.to`,`${i+1}번째 회차 시작 시간`,`${i+1}번째 회차 종료 시간`)}${i ? rmBtn(`data-rmsess="${i}"`, `${i+1}번째 회차 삭제`) : '<i class="np-rmgap"></i>'}</div>`).join('')}<div class="np-row"><button type="button" class="btn sm" id="addSess">+ 회차 추가</button><label class="np-unit"><span class="np-lb">단위</span>${inp('unit',{ph:'부'})}</label></div>`, {s:2})
         + fld('운영일', `<textarea class="np-in" id="f-opDay" data-auto="opDay" rows="2" data-ime="ko"></textarea>${autoLine('opDay','운영 요일로 다시 채우기')}`, {s:4, path:'opDay'})
-        + F('식사장소','place',{s:4, off:!p.meal}) + F('식사/프로그램 시간 및 장소 타이틀','mtitle',{s:2, req:1})
-        + fld('식사/프로그램 시간 및 장소 내용', `<textarea class="np-in" id="f-mbody" data-auto="mbody" rows="3" data-ime="ko"></textarea>${autoLine('mbody','회차 시간으로 다시 채우기')}`, {s:2, req:1, path:'mbody'})
+        + F('식사장소','place',{s:4, off:!p.meal}) + F('식사/프로그램 시간 및 장소 타이틀','mtitle',{s:2, req:1, head:`<span class="sy-seg np-seg" role="group" aria-label="타이틀 구분">${NP.MKIND.map((k,i)=>`<button type="button" id="f-mk${i}" data-mk="${k}" aria-pressed="${p.mtitle.trim()===NP.mtitleOf(k)}">${k}</button>`).join('')}</span>`})
+        + fld('식사/프로그램 시간 및 장소 내용', `<textarea class="np-in" id="f-mbody" data-auto="mbody" rows="3" data-ime="ko"></textarea>${autoLine('mbody','회차 시간으로 다시 채우기')}`, {s:2, req:1, path:'mbody', head:''})
         + fld('전체 일정표', `${p.sched.map((x,i)=>`<div class="np-line np-sch">${times(`sched.${i}.from`,`sched.${i}.to`,`${i+1}번째 일정 시작`,`${i+1}번째 일정 종료`)}${inp(`sched.${i}.text`,{lab:`${i+1}번째 일정 내용`, ph:'내용'})}${rmBtn(`data-rmsched="${i}"`, '일정 삭제')}</div>`).join('')}<div class="np-row"><button type="button" class="btn sm" id="addSched">+ 일정 추가</button></div>`, {s:4}))
       + sec('5. 전시(노출) 설정', fld('게시일시(From ~ To)', `<span class="np-post"><span class="np-span">${inp('postFromD',{k:'date', lab:'게시 시작일'})}${inp('postFromT',{k:'time', ph:'00:00', lab:'게시 시작 시각'})}</span><span>~</span><span class="np-span">${inp('postToD',{k:'date', lab:'게시 종료일'})}${inp('postToT',{k:'time', ph:'00:00', lab:'게시 종료 시각'})}</span></span>`, {s:4}))
       + sec('6. 메시지 설정', fld('1일전 쉐프에게 메시지 발송', pick('chef',['N','Y']), {path:'chef'}) + F('공지사항 (예약 완료 메세지 추가 안내 내용)','notice',{s:4, k:'area', rows:4}) + fld('공지사항(영문)', inp('noticeEn',{k:'area', rows:4, en:1})+trBox('noticeEn'), {s:4, path:'noticeEn'})); }
   // 입력할 때마다 저절로 채워지는 곳만 바꿈 (칸을 다시 그리지 않음 — 커서가 튀지 않게)
   function derive(){ const p=cur.p, B=$('#body'), G=NP.calc(p);
     B.querySelectorAll('[data-sum]').forEach(t=>{ const [k,g]=t.dataset.sum.split('.'), v=G[g][k]; t.textContent = k==='disc' ? (v ? '−'+NP.com(v) : '0') : NP.com(v)+(k==='tot' ? '원' : ''); });
+    B.querySelectorAll('[data-mk]').forEach(t=>t.setAttribute('aria-pressed', p.mtitle.trim()===NP.mtitleOf(t.dataset.mk)));
     B.querySelectorAll('[data-un]').forEach(t=>{ t.textContent=t.dataset.un+NP.unit(p); });
     B.querySelectorAll('[data-feeed]').forEach(t=>{ t.hidden = NP.num(p.fee[t.dataset.feeed])===NP.FEE[t.dataset.feeed]; });
     [['price',NP.price],['opDay',NP.opDay],['mbody',NP.mbody]].forEach(([k,fn])=>{ const el=$('#f-'+k); if(!el) return; const v=fn(p); if(el.value!==v) el.value=v; $('#ed-'+k).hidden=!p[k+'T']; });
@@ -185,6 +187,7 @@
     if(t.id==='posterFile'){ const f=t.files && t.files[0]; t.value=''; if(f) posterPut(f); } });
   B0.addEventListener('click', e=>{ if(!cur) return; const b=e.target.closest('button, img[data-zoom]'); if(!b) return; const p=cur.p, d=b.dataset, foc=id=>{ const x=document.getElementById(id); if(x) x.focus(); };
     if(d.refill){ p[d.refill+'T']=false; p[d.refill]=''; derive(); mark(); return; }
+    if(d.mk){ p.mtitle=NP.mtitleOf(d.mk); $('#f-mtitle').value=p.mtitle; derive(); mark(); return; }
     if(d.res){ p.reserve=d.res==='1'; render(); return; }
     if(b.id==='addComp'){ p.comps.push({name:'', amt:{a:'',s:'',wa:'',ws:''}, t:'', v:''}); render(); foc(fid(`comps.${p.comps.length-1}.name`)); return; }
     if(d.rmcomp){ p.comps.splice(+d.rmcomp,1); render(); return; }
