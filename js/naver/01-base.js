@@ -41,7 +41,7 @@ function resetAll(){
   Object.assign(state, { rows: [], source: null, excelInfo: null, refunds: [], final: [], finalEdits: {}, unmatched: [], manual: false, filter1: null, filter3: null, sort1: null, sort3: null, checks: {}, copies: {}, excel: new Map(), filter5: null, sort5: { k: 'adult', dir: 'asc' } });
   $('onlyTodo5').checked = false; $('stat5').innerHTML = ''; $('tbl5').innerHTML = '';
   sheetRows = null; header2 = []; body2 = []; colMap = {};
-  document.querySelectorAll('textarea').forEach(t => t.value = '');
+  document.querySelectorAll('main textarea').forEach(t => t.value = '');   // 이 화면의 칸만 (머리줄 창의 메모 칸은 건드리지 않음)
   $('file2').value = '';
   $('drop2Label').textContent = '엑셀 파일을 끌어다 놓거나 클릭해서 선택';
   document.querySelectorAll('#s2 details').forEach(d => d.open = false);
@@ -50,7 +50,7 @@ function resetAll(){
   $('res1').style.display = 'none'; $('res3').style.display = 'none';
   $('sep1').value = ','; $('hdr1').checked = false;
   renderPrices();                 // 저장하지 않은 가격 입력은 저장된 값으로 되돌림
-  $('prices2').style.display = 'none';
+  $('prices2').style.display = 'none'; $('cap2').style.display = 'none'; renderCap();
   try { $('pw2').value = localStorage.getItem(PW_KEY) || ''; } catch { $('pw2').value = ''; }
   setWorkDate(new Date());        // 작업 날짜·요금 기준은 오늘로
   $('src2').innerHTML = ''; go(1); window.scrollTo(0, 0);
@@ -64,7 +64,8 @@ function go(n){
 }
 document.addEventListener('click', e => {
   const id = e.target.dataset?.copy; if (!id) return;
-  navigator.clipboard.writeText($(id).value).then(() => {
+  SY.copy($(id).value).then(ok => {   // 공통 복사(클립보드가 막힌 곳은 예전 방식으로 한 번 더) · 못 했으면 알림 — 예전에는 막히면 아무 반응이 없었음 (2026-12-26 QA)
+    if (!ok) { toast('복사하지 못했습니다 · 아래 글을 직접 골라 복사해 주세요'); return; }
     toast('복사했습니다');
     const key = e.target.dataset.ckey;
     if (key == null) return;
@@ -94,8 +95,7 @@ let workDate = new Date(), workAuto = autoDayType(workDate);
 state.dayType = workAuto.day;
 function renderToday(){
   const isToday = ymd(workDate) === REAL_TODAY;
-  $('workDate').value = ymd(workDate);
-  $('todayText').textContent = `(${WEEKDAYS[workDate.getDay()]})`;
+  $('workDate').value = ymd(workDate); $('workDate').__paintBox?.();   // 날짜 칸 「방문일 방식」 — 칸 안에 날짜 (요일) (SY.dateBox · 2026-12-26 QA)
   $('todayBack').style.display = isToday ? 'none' : '';
   const wk = state.dayType === 'weekend';
   $('todayTag').textContent = wk ? '주말/공휴일 요금 적용' : '평일 요금 적용';
@@ -130,6 +130,7 @@ function setWorkDate(d){
   refreshAll();
 }
 $('workDate').onchange = () => { const d = parseDate($('workDate').value); d ? setWorkDate(d) : renderToday(); };
+SY.dateBox($('workDate'), { bad: toast });
 $('todayBack').onclick = () => setWorkDate(new Date());
 $('todayDay').onchange = () => { state.dayType = $('todayDay').value; refreshAll(); };
 renderToday();

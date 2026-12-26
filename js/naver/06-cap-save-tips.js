@@ -8,7 +8,8 @@ function saveCapacity(next){
   renderCap();
   if (state.final.length) renderFinal();
 }
-function renderCap(){ document.querySelectorAll('[data-cap]').forEach(i => i.value = capacity[i.dataset.cap]); }
+function renderCap(){ document.querySelectorAll('[data-cap]').forEach(i => i.value = capacity[i.dataset.cap]); $('capSave').classList.remove('dirty'); }
+document.querySelectorAll('[data-cap]').forEach(i => i.oninput = () => $('capSave').classList.toggle('dirty', [...document.querySelectorAll('[data-cap]')].some(x => num(x.value) !== capacity[x.dataset.cap])));   // 저장 안 한 수정 = 노란 점 (헌법 여섯)
 renderCap();
 $('btnCap').onclick = () => { const box = $('cap2'), open = box.style.display === 'none'; box.style.display = open ? '' : 'none'; if (!open) renderCap(); };
 $('capSave').onclick = () => {
