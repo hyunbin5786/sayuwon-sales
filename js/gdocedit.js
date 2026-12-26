@@ -14,7 +14,8 @@
   const VARS = ['단체명', '결제기한', '답사기한', '대표번호', '전화시간'];
   const STYLES = [['p','본문'], ['b','굵은 본문'], ['h2','항목 제목'], ['h','소제목'], ['box','강조 상자'], ['note','작은 글 (※)']];
   const OBJ = ['img','link','visit','info','pb'];
-  const NAME = {table:'표', img:'그림', link:'링크·QR 상자', visit:'사전답사 링크·QR 상자', info:'방문 정보 표', pb:'쪽 나누기'};
+  const NAME = {table:'표', img:'그림', link:'링크·QR 상자', visit:'사전답사 링크·QR 상자', info:R.rent ? '대관 정보 표' : '방문 정보 표', pb:'쪽 나누기'};   // 대관(&r=1)은 대관에 맞는 낱말 (2026-12-27 · 값 이름 「단체명」 → 「업체명」 도 — 저장 글의 {단체명} 은 그대로)
+  const VLAB = v => R.rent && v==='단체명' ? '업체명' : v;
   const CE = 'contenteditable="true" spellcheck="false"';
   const I = {
     undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>', redo:'<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
@@ -31,7 +32,7 @@
   let onChange = null, askFn = null, objSel = null, SEL = null;   // askFn = 바깥 창이 넘겨준 확인 창(SY.ask) · objSel = 고른 덩어리(그림 · 바로가기 …) · SEL = 마지막 글쇠 자리
 
   // ---------- 글 ↔ 칸 ----------
-  const chip = k => `<span class="gde-var" contenteditable="false" data-v="${k}" title="{${k}} · 그때 값">${esc(R.fill('{'+k+'}'))}</span>`;
+  const chip = k => `<span class="gde-var" contenteditable="false" data-v="${k}" title="{${VLAB(k)}} · 그때 값">${esc(R.fill('{'+k+'}'))}</span>`;
   const rich = s => esc(String(s==null ? '' : s)).replace(/\{(단체명|결제기한|답사기한|대표번호|전화시간)\}/g, (_, k)=>chip(k)).replace(/\n/g, '<br>');
   const liHTML = s => { const t=String(s||''), m=t.match(/^([^:：{}]{1,24})([:：]\s+)([\s\S]+)$/); return m ? `<b>${rich(m[1])}</b>${esc(m[2])}${rich(m[3])}` : rich(t); };   // 「이름: 설명」 은 이름이 굵게 (고객 화면 li 와 같게)
   //  칸의 글 (칩 = {이름} · 줄바꿈 · 하위 목록 · 빼기 단추는 빼고)
@@ -117,8 +118,8 @@
     return `<div class="gde-grp">${tb('undo','undo','','되돌리기 (Ctrl+Z)')}${tb('redo','redo','','다시 하기 (Ctrl+Y)')}</div>
       <div class="gde-grp"><select class="sy-sel" id="gdeStyle" aria-label="글 모양" title="글 모양">${STYLES.map(([k, n])=>`<option value="${k}">${n}</option>`).join('')}<option value="li" hidden>목록</option></select></div>
       <div class="gde-grp">${tb('ul','ul','','글머리 기호 목록')}${tb('ol','ol','','번호 목록')}${tb('out','out','','내어쓰기 (Shift+Tab)')}${tb('in','in','','들여쓰기 (Tab)')}</div>
-      <div class="gde-grp">${tb('table','table','표')}${tb('img','img','그림')}${tb('link','link','링크·QR 상자', '링크 · QR 상자 넣기 (제목 · 주소 · QR)')}${tb('info','info','방문 정보 표')}${tb('pb','pb','쪽 나누기')}</div>
-      <div class="gde-grp"><select class="sy-sel" id="gdeVar" aria-label="값 넣기" title="그때 값 넣기 (단체명 · 결제기한 …)"><option value="">{ } 값 넣기</option>${VARS.map(v=>`<option value="${v}">${v}</option>`).join('')}</select></div>
+      <div class="gde-grp">${tb('table','table','표')}${tb('img','img','그림')}${tb('link','link','링크·QR 상자', '링크 · QR 상자 넣기 (제목 · 주소 · QR)')}${tb('info','info',NAME.info)}${tb('pb','pb','쪽 나누기')}</div>
+      <div class="gde-grp"><select class="sy-sel" id="gdeVar" aria-label="값 넣기" title="그때 값 넣기 (${VLAB('단체명')} · 결제기한 …)"><option value="">{ } 값 넣기</option>${VARS.map(v=>`<option value="${v}">${VLAB(v)}</option>`).join('')}</select></div>
       <span class="gde-sp"></span><b class="gde-pages" id="gdePages"></b>`; }
   function paint(doc){
     R.setTX({...DEF, ...doc});
@@ -182,11 +183,11 @@
       askOut(`「${esc(nm)}」 항목을 통째로 뺄까요? (되돌리기로 되살릴 수 있습니다)`, ()=>{ snapPush(); s.remove(); if(!body().firstElementChild) body().innerHTML='<section class="gd-sec"><p><br></p></section>'; tail(); changed(true); toc(); }, '빼기'); return; }
     if(add){ snapPush(); const n=document.createElement('section'); n.className='gd-sec'; n.innerHTML='<h2><br></h2><p><br></p>'; body().appendChild(n); n.scrollIntoView({block:'center'}); caretIn(n.firstElementChild, true); changed(true); toc(); } });
   //  바꿀 수 없는 부분 (서약서 서명 칸 · 서약일 · 맨 위 사유원 이름 · 맨 아래 사유원 주소 줄) = 마우스 금지 모양 · 누르면 토스트 (받을 항목의 바꿀 수 없는 칸과 같게 · 2026-12-24)
-  const LOCK_MSG = [['.gd-signt', '변경할 수 없는 부분입니다. 서약일 · 단체명 · 서명 칸은 고객이 서명할 때 쓰는 칸이라 지우거나 고칠 수 없습니다.'], ['.gd-han, .gd-ft', '변경할 수 없는 부분입니다. 사유원 이름 · 주소 줄은 모든 문서에 같이 들어갑니다.']];
+  const LOCK_MSG = [['.gd-signt', '변경할 수 없는 부분입니다. 서약일 · ' + (R.rent ? '업체명' : '단체명') + ' · 서명 칸은 고객이 서명할 때 쓰는 칸이라 지우거나 고칠 수 없습니다.'], ['.gd-han, .gd-ft', '변경할 수 없는 부분입니다. 사유원 이름 · 주소 줄은 모든 문서에 같이 들어갑니다.']];
   document.addEventListener('click', ev=>{ const t=ev.target; if(!t.closest || !paper() || !paper().contains(t)) return;
     for(const [q, m] of LOCK_MSG) if(t.closest(q)){ ev.preventDefault(); say(m); return; } }, true);
   //  방문 정보 표 = 예약 내용으로 저절로 채워지는 표 → 고칠 수 없음 · 누르면 확인 창 (2026-12-24 운영팀 「방문 정보 표는 수정이 불가능하게 · 수정하려고 하면 팝업」)
-  const INFO_MSG = '방문 정보 표는 고칠 수 없습니다.<br>예약 내용에 따라 저절로 채워집니다. 칸 · 품목 · 장소 이름은 왼쪽 「방문 정보 표」 에서 바꿉니다.';
+  const INFO_MSG = R.rent ? '대관 정보 표는 고칠 수 없습니다.<br>예약 내용에 따라 저절로 채워집니다.' : '방문 정보 표는 고칠 수 없습니다.<br>예약 내용에 따라 저절로 채워집니다. 칸 · 품목 · 장소 이름은 왼쪽 「방문 정보 표」 에서 바꿉니다.';   // 대관은 왼쪽 설정 항목이 없음
   ['click','dblclick'].forEach(type=>document.addEventListener(type, ev=>{ const t=ev.target; if(!t.closest || !t.closest('.gde-obj[data-k="info"] .gd-info')) return;
     ev.preventDefault(); ev.stopPropagation(); if(type==='click') askOut(INFO_MSG, ()=>{}, '확인', {title:'고칠 수 없는 표', one:true}); }, true));
   window.addEventListener('gd-info', ()=>{ document.querySelectorAll('.gde-obj[data-k="info"]').forEach(o=>{ const x=document.createElement('div'); x.innerHTML=R.block({info:1}); const old=o.querySelector('.gd-info'); if(old && x.firstElementChild) old.replaceWith(x.firstElementChild); }); });
@@ -537,7 +538,7 @@
   window.GDE = {
     init(doc, o){ onChange = o && o.onChange || null; askFn = o && o.ask || null; paint(JSON.parse(JSON.stringify(doc || DEF))); },
     get(){ return get(); },
-    emptyLinks(){ return [...body().querySelectorAll('.gde-obj[data-k="link"]')].filter(o=>{ let j={}; try{ j=JSON.parse(o.dataset.j||'{}'); }catch(_){} return !j.link; }).length; },   // 주소 없는 링크 · QR 상자 수 (저장 전에 막음)
+    emptyLinks(){ return [...body().querySelectorAll('.gde-obj[data-k="link"]')].filter(o=>{ const u=o.querySelector('[data-f="url"]'); return !okUrl(normUrl(plain(u))); }).length; },   // 2026-12-27: 지금 적힌 주소로 봄 — 전에는 처음 넣을 때 값(j.link)만 봐서, 새 상자에 주소를 적어도 「주소를 넣어 주세요」 로 저장이 막혔음   // 주소 없는 링크 · QR 상자 수 (저장 전에 막음)
     relayout };
   try{ document.execCommand('defaultParagraphSeparator', false, 'p'); }catch(_){}
   document.documentElement.classList.add('gde');

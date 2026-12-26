@@ -91,7 +91,7 @@ function paintStart(){
     : pWaiting() ? '저장된 통화를 받는 중입니다…'
     : L.length ? `이 번호로 저장된 통화 ${L.length}건${L.length>30?' (최근 30건만 보임)':''}`
     : `「${fmtPhone(v)||v}」(으)로 저장된 통화가 없습니다.`;
-  $('#startNew').textContent = typed ? `「${fmtPhone(v)||v}」 새 통화로 시작` : '전화번호 없이 새 통화';
+  $('#startNewT').textContent = typed ? `「${fmtPhone(v)||v}」 새 통화로 시작` : '전화번호 없이 새 통화';
 }
 async function startNew(){
   const v=$('#startQ').value, ph=SY.telBlank(v) ? '' : (fmtPhone(v)||String(v).trim()), prev=startHits().find(r=>r.contact);
