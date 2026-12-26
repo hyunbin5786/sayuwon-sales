@@ -256,7 +256,7 @@
   const vtK = () => { const o=optOf('veh', $('aVtype').value); return o ? o.k : ''; }, payK = () => { const o=optOf('pay', $('aPay').value); return o ? o.k : ''; };
   const vehV = () => tbd('veh') ? '미정' : vtK(), payV = () => tbd('pay') ? '미정' : payK();
   //  고른 선택지의 안내 글 · 링크 (칸 아래)
-  const noteHTML = o => !o ? '' : [o.q ? esc(o.q) : '', o.u ? `<a href="${esc(o.u)}" target="_blank" rel="noopener">${esc(o.u)}</a>` : ''].filter(Boolean).join('<br>');
+  const noteHTML = o => !o || !o.q ? '' : esc(o.q);   // 선택지 안내 글만 (링크 줄은 2026-12-26 없앰 · 저장된 u 는 보이지 않음)
   const notePaint = (el, o) => { const h=noteHTML(o); el.innerHTML=h; el.hidden=!h; };
   //  앞서 낸 신청서의 차종(k) · 직원이 더한 선택지 이름(vOpt) → 고를 선택지 id (보이는 것만 · 없으면 빈 값)
   const vtPick = (k, nm) => { const c = nm ? OPT.veh.find(o=>o.show && o.c && o.k===k && o.label===nm) : null; return c ? c.id : (OPT.veh.find(o=>o.show && !o.c && o.k===k) || {}).id || ''; };
