@@ -30,12 +30,12 @@
   const tbl = (list, g) => { const tmc = list.some(r=>r.time); return !list.length ? '<p class="hint">품목이 없습니다.</p>'
     : `<table class="gam-tbl"><thead><tr>${SORT.has(g) ? '<th class="gam-gr"></th>' : ''}<th>보이기</th><th>품목</th>${g==='sp' ? '' : '<th>고객에게 보일 이름</th>'}${tmc ? '<th>고를 수 있는 시각</th>' : ''}<th>가격</th></tr></thead><tbody${SORT.has(g) ? ` data-ord="${g}"` : ''}>${list.map(r=>rowHTML(r, g, tmc)).join('')}</tbody></table>`; };
   // ---------- 드롭다운 선택지 (2026-12-24 운영팀 「받을 항목에 드롭다운에 들어가는 것들도 다 수정 · 결제 방법 드롭다운에 해당되는 결제 링크 이런 것들도」) ----------
-  //  결제 방법 · 차량: 줄 = 선택지 하나 — 끌어서 순서 · 보이기 · 단체 예약에 들어갈 값(직원이 더한 줄만 고름) · 선택지 이름 · 딸린 칸 이름 · 안내 글 · 링크 · 빼기(더한 줄만)
+  //  결제 방법 · 차량: 줄 = 선택지 하나 — 끌어서 순서 · 보이기 · 단체 예약에 들어갈 값(직원이 더한 줄만 고름) · 선택지 이름 · 딸린 칸 이름 · 안내 글 · 빼기(더한 줄만) — 링크 칸은 2026-12-26 없앰(저장된 u 값은 그대로 두고 보이지 않음)
   //   W = 창에서 고치는 목록(SY_FORMF.opts 모양) → cfg.opt[kind] = SY_FORMF.optPack (처음 값과 같으면 빼서 저장하지 않음) · 저장 = 품목 자료 apply.opt (서버 gaApplyCfg optClean)
   const OK = ['pay','veh'], OSEC = {pay:'opay', veh:'oveh'};
   let W = {pay:[], veh:[]};
   const optSync = kind => { const p=SY_FORMF.optPack(kind, W[kind]); cfg.opt ||= {}; if(p) cfg.opt[kind]=p; else delete cfg.opt[kind]; };
-  const optRow = (kind, o) => { const D=SY_FORMF.ODEF[kind], dx=(D.find(d=>d.k===o.k)||{}).x||'', bad=o.u && !SY_FORMF.okUrl(o.u);
+  const optRow = (kind, o) => { const D=SY_FORMF.ODEF[kind], dx=(D.find(d=>d.k===o.k)||{}).x||'';
     const base = o.c ? `<select class="sy-sel" data-obase aria-label="${esc(o.label||'더한 선택지')} 단체 예약에 들어갈 값">${D.map(d=>`<option${d.k===o.k?' selected':''}>${esc(d.k)}</option>`).join('')}</select>` : `<span class="gam-ok">${esc(o.k)}</span>`;
     return `<tr class="${o.show ? '' : 'off'}" data-oid="${esc(o.id)}"><td class="gam-gr">${SY.dragHandle()}</td>`
       + `<td class="gam-ck"><input type="checkbox" data-os${o.show ? ' checked' : ''} aria-label="${esc(o.label||o.k)} 신청서에 보이기"></td>`
@@ -43,26 +43,24 @@
       + `<td class="gam-nm"><input type="text" class="gam-nmi" data-ol value="${esc(o.c || o.label!==o.k ? o.label : '')}" placeholder="${esc(o.c ? '선택지 이름' : o.k)}" maxlength="40" aria-label="${esc(o.label||o.k)} 선택지 이름"></td>`
       + `<td class="gam-ox">${dx ? `<input type="text" class="gam-nmi" data-ox value="${esc(o.x===dx ? '' : o.x)}" placeholder="${esc(dx)}" maxlength="60" aria-label="${esc(o.label||o.k)} 딸린 칸 이름">` : ''}</td>`
       + `<td class="gam-oq"><textarea class="gam-nmi gdf-qi" data-oq rows="1" maxlength="400" placeholder="안내 글" aria-label="${esc(o.label||o.k)} 안내 글">${esc(o.q)}</textarea></td>`
-      + `<td class="gam-ou"><input type="url" class="gam-nmi${bad ? ' bad' : ''}" data-ou value="${esc(o.u)}" placeholder="https://" maxlength="300" aria-label="${esc(o.label||o.k)} 링크"></td>`
       + `<td class="gam-od">${o.c ? `<button type="button" class="btn sm" data-odel>빼기</button>` : ''}</td></tr>`; };
   const optTbl = kind => `<div class="gam-otop"><button type="button" class="btn sm" data-oadd="${kind}">＋ 선택지 더하기</button></div>`
-    + `<table class="gam-tbl gam-otbl" data-okind="${kind}"><thead><tr><th class="gam-gr"></th><th>보이기</th><th><span title="단체 예약 · 이미 받은 신청서에 들어가는 값 (이름을 바꿔도 그대로)">단체 예약에는</span></th><th>선택지 이름</th><th>딸린 칸 이름</th><th>안내 글</th><th>링크</th><th></th></tr></thead>`
+    + `<table class="gam-tbl gam-otbl" data-okind="${kind}"><thead><tr><th class="gam-gr"></th><th>보이기</th><th><span title="단체 예약 · 이미 받은 신청서에 들어가는 값 (이름을 바꿔도 그대로)">단체 예약에는</span></th><th>선택지 이름</th><th>딸린 칸 이름</th><th>안내 글</th><th></th></tr></thead>`
     + `<tbody data-oord="${kind}">${W[kind].map(o=>optRow(kind, o)).join('')}</tbody></table>`;
   //  표 → W (줄 순서 그대로)
   function optRead(kind){ const tb=api && api.win.querySelector(`tbody[data-oord="${kind}"]`); if(!tb) return; const by=new Map(W[kind].map(o=>[o.id, o]));
     W[kind] = [...tb.querySelectorAll('tr[data-oid]')].map(tr=>{ const o={...by.get(tr.dataset.oid)}, q=x=>tr.querySelector(x), D=SY_FORMF.ODEF[kind];
       if(o.c && q('[data-obase]')) o.k=q('[data-obase]').value;
       const l=q('[data-ol]').value.trim(); o.label = o.c ? l : (l || o.k);
-      o.show=q('[data-os]').checked; o.q=q('[data-oq]').value; o.u=q('[data-ou]').value.trim();
+      o.show=q('[data-os]').checked; o.q=q('[data-oq]').value;
       const dx=(D.find(d=>d.k===o.k)||{}).x||''; o.x = q('[data-ox]') ? (q('[data-ox]').value.trim() || dx) : dx;
-      tr.classList.toggle('off', !o.show); q('[data-ou]').classList.toggle('bad', !!o.u && !SY_FORMF.okUrl(o.u)); return o; });
+      tr.classList.toggle('off', !o.show); return o; });
     optSync(kind); }
   function optRepaint(kind){ const box=api.win.querySelector(`[data-obox="${kind}"]`); if(!box) return; box.innerHTML = optTbl(kind); optBind(box); GD_FLD.fitAll(box); }
   const optBind = box => box.querySelectorAll('tbody[data-oord]').forEach(tb=>SY.sortable(tb, {item:'tr[data-oid]', onEnd:()=>{ optRead(tb.dataset.oord); dirty(); }}));
-  //  저장 전 확인: 더한 선택지 이름 · 링크 주소 · 보이는 선택지가 하나는 · 같은 이름 둘
+  //  저장 전 확인: 더한 선택지 이름 · 보이는 선택지가 하나는 · 같은 이름 둘
   function optBad(){ for(const kind of OK){ const nm=SY_FORMF.ONAME[kind], sec=OSEC[kind], vis=W[kind].filter(o=>o.show), seen=new Set();
       const emp=W[kind].find(o=>o.c && !String(o.label||'').trim()); if(emp) return [sec, emp.id, `${nm} 선택지에 이름이 비어 있습니다`];
-      const bu=W[kind].find(o=>o.u && !SY_FORMF.okUrl(o.u)); if(bu) return [sec, bu.id, `${nm} 「${bu.label}」 링크가 주소 모양이 아닙니다 (https:// 로 시작)`];
       if(!vis.length) return [sec, '', `${nm} 선택지를 하나는 보이게 해 주세요`];
       for(const o of vis){ const k=String(o.label).replace(/\s/g,''); if(seen.has(k)) return [sec, o.id, `${nm} 선택지 「${o.label}」 이름이 둘입니다`]; seen.add(k); } }
     return null; }
@@ -115,7 +113,7 @@
     const k=t.dataset.nm; if(k==null) return; const v=String(t.value).trim(); cfg.nm ||= {}; if(v && v!==t.dataset.orig) cfg.nm[k]=v; else delete cfg.nm[k]; dirty(); });
   document.addEventListener('click', async e=>{ const b=e.target.closest && e.target.closest('#gaMgrWin [data-gamsave]'); if(!b) return;
     if(snap()===base){ api.close(); return; }
-    const ob = optBad(); if(ob){ api.show(ob[0]); const r=ob[1] && api.win.querySelector(`tr[data-oid="${CSS.escape(ob[1])}"]`); if(r){ r.scrollIntoView({block:'center'}); const i=r.querySelector('[data-ou].bad') || r.querySelector('[data-ol]'); if(i) i.focus(); } toast(ob[2]); return; }
+    const ob = optBad(); if(ob){ api.show(ob[0]); const r=ob[1] && api.win.querySelector(`tr[data-oid="${CSS.escape(ob[1])}"]`); if(r){ r.scrollIntoView({block:'center'}); const i=r.querySelector('[data-ol]'); if(i) i.focus(); } toast(ob[2]); return; }
     const bad = tmBad(); if(bad){ const box=api.win.querySelector(`.gam-tmr[data-tm="${CSS.escape(bad[0])}"]`), sec=box && box.closest('[data-sec]'); if(sec) api.show(sec.dataset.sec); if(box) box.scrollIntoView({block:'center'});
       toast('고를 수 있는 시각의 시작이 끝보다 늦습니다'); return; }
     b.disabled=true;
