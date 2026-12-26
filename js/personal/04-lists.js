@@ -112,6 +112,7 @@ $('#pdelOk').onclick=()=>{
 const openAll = () => { $('#allModal').hidden=false; $('#allSearch').value=''; if(allTrash) setAllTrash(false); renderAll(); $('#allSearch').focus(); flush(); };
 $('#allCallsBtn').onclick=openAll;
 $('#allClose').onclick=()=>{ $('#allModal').hidden=true; };
+SY_TABWIN.bind($('#allModal > section'), {full:true});   // 「지난 통화 보기」 · 「삭제된 통화」 · 찾기로 줄 수가 바뀌어도 창 윗변 그대로 (2026-12-26 QA · 헌법 스물여덟 6 · 단체예약 목록과 같게)
 $('#allModal').addEventListener('mousedown', e=>{ if(e.target.id==='allModal') $('#allModal').hidden=true; });
 $('#allSearch').addEventListener('input', renderAll);
 $('#allPast').onclick=()=>{ allPast=!allPast; renderAll(); };

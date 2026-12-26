@@ -179,6 +179,8 @@ header #allCallsBtn + .sy-albtn{margin-left:var(--hd-grp-gap)}   /* 머리줄 �
 /* 삭제 확인 팝업 */
 .ask-box{width:min(380px,100%)}
 .ask-msg{margin:4px 0 14px;font-size:var(--fs-14);line-height:1.6;word-break:keep-all}
+.ask-msg .chip-new-in{display:block;width:100%;height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-7);padding:0 9px;font:var(--fs-14) var(--sans);background:var(--white);color:var(--ink)}   /* 채널 · 구분 「＋」 이름 칸 (2026-12-26) */
+.ask-msg .chip-new-in:focus{outline:none;border-color:var(--pine)}
 .ask-btns{display:flex;gap:8px;justify-content:flex-end}
 #saveBtn.dirty::after{content:"●";color:var(--dot);font-size:var(--fs-9);margin-left:4px}   /* 저장 안 한 변경 있음 (단체 화면과 같음) */
 .tsave.dirty::after{content:"●";color:var(--dot);font-size:var(--fs-9);margin-left:3px}

@@ -30,12 +30,15 @@ function savePchans(list, what){
   pending=pending.filter((p,i)=>(flushing && !i) || !(p.action==='put' && p.item.id===PCHANS_ID)); pending.push({action:'put', item}); writeJSON(PEND_LS,pending);
   pchanRec=item; writeJSON(PCHANS_LS, item); flush();
 }
+//  채널 · 구분 「＋」 이름 받기 = 화면의 확인 창(#askModal) 안 칸 하나 (2026-12-26 QA · 브라우저 기본 prompt 대신 — 공통 확인 창 SY.ask · Enter = 「추가」 · 취소 · Esc = 빈 값)
+const askChipName = what => new Promise(r=>{ SY.ask(`<input id="chipNewIn" class="chip-new-in" maxlength="20" autocomplete="off" aria-label="${what} 이름" placeholder="${what} 이름">`, ()=>r(($('#chipNewIn')||{}).value||''), '추가', {title:`${what} 추가`, no:()=>r('')});
+  setTimeout(()=>{ const i=$('#chipNewIn'); if(!i) return; i.focus(); i.addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); $('#askYes').click(); } }); }, 0); });
 $('#chChips').addEventListener('click', async e=>{
   const x=e.target.closest('[data-chdel]');
   if(x){ e.stopPropagation(); const c=x.dataset.chdel; if(!(await SY.yes(`'${c}' 채널을 삭제할까요?\n모든 사람의 채널 목록에서 빠집니다. (이미 저장된 통화의 채널은 그대로 남습니다)`, '삭제'))) return;
     const was=pchans(); savePchans(was.filter(v=>v!==c), `'${c}' 삭제`); if(form.channel===c){ form.channel=nearOf(was, c); touch(); } else paintChips(); toast(`채널 '${c}'을(를) 삭제했습니다.`); return; }
   const a=e.target.closest('button[data-chadd]');
-  if(a){ const v=(prompt('추가할 채널 이름. 추가하면 모든 사람에게 보입니다.')||'').trim().replace(/\s+/g,' ').slice(0,20); if(!v) return;
+  if(a){ const v=(await askChipName('채널')).trim().replace(/\s+/g,' ').slice(0,20); if(!v) return;
     if(!pchans().includes(v)){ savePchans([...pchans(), v], `'${v}' 추가`); toast(`채널 '${v}'을(를) 추가했습니다. 모든 사람에게 보입니다.`); } form.channel=v; touch(); return; }
   const b=e.target.closest('button[data-ch]'); if(!b || form.channel===b.dataset.ch) return; form.channel=b.dataset.ch;
   if(form.channel==='메일'){ const mf=pcats().find(c=>c.replace(/\s/g,'')==='메일포워딩'); if(mf) form.cat=mf; }   // 채널 「메일」 → 구분 「메일포워딩」 (2026-12-01 · 구분 목록에 있을 때만 · 그 뒤 구분을 바꾸면 그대로 둠)
@@ -45,7 +48,7 @@ $('#catChips').addEventListener('click', async e=>{
   if(x){ e.stopPropagation(); const c=x.dataset.catdel; if(!(await SY.yes(`'${c}' 구분을 삭제할까요?\n모든 사람의 구분 목록에서 빠집니다. (이미 저장된 통화의 구분은 그대로 남습니다)`, '삭제'))) return;
     const was=pcats(); savePcats(was.filter(v=>v!==c), `'${c}' 삭제`); if(form.cat===c){ form.cat=nearOf(was, c); touch(); } else paintChips(); toast(`구분 '${c}'을(를) 삭제했습니다.`); return; }
   const b=e.target.closest('button'); if(!b) return;
-  if(b.dataset.catadd!==undefined){ const v=(prompt('추가할 구분 이름. 추가하면 모든 사람에게 보입니다.')||'').trim().replace(/\s+/g,' ').slice(0,20); if(!v) return;
+  if(b.dataset.catadd!==undefined){ const v=(await askChipName('구분')).trim().replace(/\s+/g,' ').slice(0,20); if(!v) return;
     if(!pcats().includes(v)){ savePcats([...pcats(), v], `'${v}' 추가`); toast(`구분 '${v}'을(를) 추가했습니다. 모든 사람에게 보입니다.`); } form.cat=v; touch(); return; }
   form.cat = form.cat===b.dataset.cat ? '' : b.dataset.cat; touch(); });
 // 구분 · 채널 순서 바꾸기: 칩을 끌어 원하는 자리에 놓음 (모든 사람 목록 순서로 저장) — 2026-12-05 공통 모듈 SY.sortable 로(헌법 스물셋 · 칩 자신을 잡음 = 조금 움직여야 끌기 · 그냥 누르면 고르기)
@@ -111,10 +114,10 @@ let pasteStart=false;
 const openPaste = st => { pasteStart=!!st; $('#pasteDo').textContent = st ? '새 통화로 시작' : '채우기'; $('#pasteIn').value=''; $('#pasteMsg').textContent=''; $('#pasteModal').hidden=false; setTimeout(()=>$('#pasteIn').focus(),0); };
 $('#startPaste').onclick=()=>openPaste(true);
 $('#pasteBtn').onclick=()=>openPaste(false);
-$('#pasteDo').onclick=()=>{
+$('#pasteDo').onclick=async ()=>{
   const r=parseAdminText($('#pasteIn').value);
   if(!r){ $('#pasteMsg').textContent = $('#pasteIn').value.trim() ? '예약 정보를 찾지 못했습니다. 전산의 예약 정보(방문일자 · 방문자정보 · 예약인원 …)를 복사해 붙여 넣어 주세요.' : '전산에서 복사한 예약 정보를 붙여 넣어 주세요.'; return; }
-  if(pasteStart){ closePaste(); endStart(); $('#startQ').value=''; if(!newCall()) return; }   // 첫 화면에서: 「전화번호 없이 새 통화」 와 같은 시작 뒤 아래에서 채움
+  if(pasteStart){ closePaste(); endStart(); $('#startQ').value=''; if(!(await newCall())) return; }   // 첫 화면에서: 「전화번호 없이 새 통화」 와 같은 시작 뒤 아래에서 채움
   const kept=[];   // 이미 다른 값이 적혀 있어 그대로 둔 칸
   [['name','고객님 성함'],['phone','연락처'],['date','일시'],['people','인원'],['product','상품 정보']].forEach(([k,label])=>{
     if(!r[k]) return; const now=String(form[k]||'').trim();
@@ -155,9 +158,9 @@ function scheduleAuto(){ clearTimeout(autoT); if(isDirty() && hasContent()) auto
 document.addEventListener('visibilitychange', ()=>{ if(document.hidden && isDirty() && hasContent()) save(true); });
 $('#callForm').addEventListener('submit', e=>{ e.preventDefault(); save(); });
 document.addEventListener('keydown', e=>{ if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='s'){ e.preventDefault(); save(); } });
-// 새 통화: 고치던 내용이 있으면 바로 저장하고 새 통화 (내용이 없어 저장할 수 없을 때만 묻기, 2026-11-17)
-function newCall(){ if(isDirty()){ if(hasContent()) save(true); else if(!confirm('저장하지 않은 내용이 있습니다. 버리고 새 응대를 시작할까요?')) return false; } clearTimeout(autoT); lastAuto=null; reportShown=''; cur=null; form=blankForm(); saved=JSON.stringify(form); startedAt=null; paintForm(true); $('#fName').focus(); return true; }
-$('#newBtn').onclick=()=>{ const d=isDirty() && hasContent(); if(newCall()){ if(d) toast('고치던 내용을 저장했습니다.'); showStart(); } };   // 새 응대 = 전화번호 첫 화면부터 (2026-12-04)
+// 새 통화: 고치던 내용이 있으면 바로 저장하고 새 통화 (내용이 없어 저장할 수 없을 때만 묻기, 2026-11-17) · 묻는 창 = 공통 확인 창 SY.yes (2026-12-26 QA · 브라우저 기본 confirm 대신) → 묻는 때만 약속(Promise)을 돌려주므로 부르는 곳은 await
+function newCall(force){ if(!force && isDirty()){ if(hasContent()) save(true); else return SY.yes('저장하지 않은 내용이 있습니다. 버리고 새 응대를 시작할까요?', '새 응대').then(ok=>ok ? newCall(true) : false); } clearTimeout(autoT); lastAuto=null; reportShown=''; cur=null; form=blankForm(); saved=JSON.stringify(form); startedAt=null; paintForm(true); $('#fName').focus(); return true; }
+$('#newBtn').onclick=async ()=>{ const d=isDirty() && hasContent(); if(await newCall()){ if(d) toast('고치던 내용을 저장했습니다.'); showStart(); } };   // 새 응대 = 전화번호 첫 화면부터 (2026-12-04)
 document.addEventListener('keydown', e=>{ if(e.altKey && !e.ctrlKey && (e.key==='n'||e.key==='N'||e.code==='KeyN')){ e.preventDefault(); $('#newBtn').click(); } });   // Alt+N = 새 통화 (단체 화면과 같음)
 window.addEventListener('beforeunload', e=>{ if(isDirty()){ e.preventDefault(); e.returnValue=''; } });
 async function openItem(id){ const r=shown().find(x=>x.id===id); if(!r) return; if(cur && cur.id===id){ endStart(); return; } if(isDirty() && !(await SY.yes('저장하지 않은 내용이 있습니다. 버리고 이 기록을 열까요?', '버리기'))) return; endStart(); clearTimeout(autoT); lastAuto=null; cur=r; form=fromItem(r); reportShown=form.reportTo||''; saved=JSON.stringify(form); startedAt=null; paintForm(true); window.scrollTo({top:0, behavior:'smooth'}); }

@@ -93,10 +93,10 @@ function paintStart(){
     : `「${fmtPhone(v)||v}」(으)로 저장된 통화가 없습니다.`;
   $('#startNew').textContent = typed ? `「${fmtPhone(v)||v}」 새 통화로 시작` : '전화번호 없이 새 통화';
 }
-function startNew(){
+async function startNew(){
   const v=$('#startQ').value, ph=SY.telBlank(v) ? '' : (fmtPhone(v)||String(v).trim()), prev=startHits().find(r=>r.contact);
   endStart(); $('#startQ').value='';
-  if(!newCall()) return;
+  if(!(await newCall())) return;
   if(ph){ form.phone=ph; if(prev) form.name=prev.contact; paintForm(true); touch(); toast(`새 통화를 시작합니다 · ${ph}`); }
   setTimeout(()=>{ const el=form.name ? $('#fNote') : $('#fName'); if(el) el.focus(); }, 0);
 }
