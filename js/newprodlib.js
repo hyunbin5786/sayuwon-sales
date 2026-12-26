@@ -7,7 +7,7 @@ const NP = (function(){
   const blank = () => ({full:'', en:'', enT:false, enFor:'', comp:'', desc:'', reserve:true, days:'', min:'', max:'', team:'Y', disc:DISC[0],
     noSplit:false, fee:{...FEE}, feeOff:false, feeD:{t:'', v:''}, comps:[], bulk:{t:'', v:''}, price:'', priceT:false,
     opFrom:'', opTo:'', wd:[false,false,false,false,false,false,false], useFrom:'09:00', useTo:'18:00', last:'', meal:false, sess:[{from:'', to:''}], unit:'부',
-    opDay:'', opDayT:false, place:'', mtitle:'시간 및 장소', mbody:'', mbodyT:false, sched:[],
+    opDay:'', opDayT:false, place:'', mtitle:'식사 시간 및 장소', mbody:'', mbodyT:false, sched:[],
     postFromD:'', postFromT:'', postToD:'', postToT:'', chef:'N', notice:'', noticeEn:'', noticeEnT:false, noticeEnFor:'', poster:null, chk:{}, ov:{}});
   // 저장된 것 + 빠진 칸은 기본값 (나중에 칸이 늘어도 예전 상품이 그대로 열림)
   const fill = p => { const b=blank(), o={...b, ...(p && typeof p==='object' ? p : {})};
@@ -101,6 +101,7 @@ const NP = (function(){
   const DLAB = {post:'게시일시(From~To)', name:'전시목록-이름', price:'전시목록-금액', desc:'전시목록-간략내용', opDay:'운영일', price2:'전시내용-가격(단일가격-직접입력)', mtitle:'전시내용-식사시간/장소 타이틀', mbody:'전시내용-식사시간/장소 내용', min:'최소예약인원', comp:'상품구성'};
   const showVals = p => { const t=post(p); return {post:span(t), postFrom:t.from, postTo:t.to, name:p.full, price:price(p), desc:p.desc, opDay:opDay(p), price2:price(p), mtitle:p.mtitle, mbody:mbody(p), min:p.min, comp:p.comp, reserve:p.reserve ? '사용' : '미사용'}; };
   // 비어 있는 필수 칸
+  const MKIND = ['식사','프로그램'], mtitleOf = k => k+' 시간 및 장소';   // 타이틀 제목 옆 고르기 — 고른 것은 따로 저장하지 않고 타이틀 글로 앎 (직접 고친 글이면 아무것도 안 골라짐)
   const missing = p => [[p.full,'상품명(국문)'],[p.en,'상품명(영문)'],[p.max,'1회 구매 최대인원'],...(p.feeOff ? [] : [[groups(p).every(([k])=>num(p.fee[k])>0),'관람료']]),[price(p),'화면 표시 가격'],[p.mtitle,'식사/프로그램 시간 및 장소 타이틀'],[mbody(p),'식사/프로그램 시간 및 장소 내용']]
     .filter(([v])=>v===true ? false : !String(v||'').trim()).map(([,n])=>n);
 
@@ -173,7 +174,7 @@ const NP = (function(){
   // 복사: 양식만 (포스터 · 검수 체크 · 캘린더에서 바꾼 날은 새 상품에서 새로)
   const clone = p => ({...fill(p), full:p.full ? p.full+' (복사)' : '', poster:null, chk:{}, ov:{}});
 
-  return Object.freeze({DAYS, FEE, DISC, blank, fill, num, pct, com, fmtT, okT, calc, groups, priceAuto, price, unit, sessList, sessText, mbody, wdRuns, opDayAuto, opDay, wdText, post, schedText, span,
+  return Object.freeze({DAYS, FEE, DISC, blank, fill, num, pct, com, fmtT, okT, calc, groups, priceAuto, price, unit, MKIND, mtitleOf, sessList, sessText, mbody, wdRuns, opDayAuto, opDay, wdText, post, schedText, span,
     HOL, holName, TYPE, okD, dow, dispD, ranged, autoType, typeOf, edited, cycle, months, monthLab, monthCut, holMissing, monthDays, monthSum, hits,
     prodVals, prodName, products, showVals, missing, posterItems, verify, eq, changed, merge, clone});
 })();
