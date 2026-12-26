@@ -1,0 +1,22 @@
+/* 분실물 찾기 (lost.html) 만의 모양 — 공통 모양은 css/ops.css (분실물 · 사고 · 재고 · 멘트가 같이 읽음 · 2026-12-27 QA 에서 분실물만 고칠 것을 이 파일로) */
+
+/* 표의 글이 낱말 중간에서 끊기지 않게 (「갈색 지 / 갑」 · 「테스 / 트」) · 전화번호는 한 줄 (넓지 않으면 표 상자 안에서 옆으로 넘김) */
+.lost-board .tbl td{word-break:keep-all}
+.lost-tel{white-space:nowrap}
+
+/* 화면 맞춤 (헌법 스물다섯 · 공통 모듈 sy-fit — #list 가 창 높이에 맞춤 · 폭 1001 부터 = 두 대시보드가 나란히 놓일 때만)
+   두 대시보드는 창 높이를 채우고, 표는 열 제목 아래 줄들만 그 대시보드 안에서 스크롤 */
+#list.sy-fit.on .lost-cols{height:100%;align-items:stretch}
+#list.sy-fit.on .lost-board{display:flex;flex-direction:column;min-height:0;box-sizing:border-box}
+#list.sy-fit.on .lost-board > *{flex:none}
+#list.sy-fit.on .lost-board > .tw{flex:1 1 auto;min-height:0;overflow:auto}
+#list.sy-fit.on .lost-board thead th{position:sticky;top:0;z-index:1;background:var(--white)}
+
+/* 머리줄 옆 쓰레기통 (삭제된 분실물 · js/lostx.js) — 로그인하지 않으면 없음 */
+html.guest .lost-trash{display:none}
+
+/* 삭제된 분실물 창 */
+.lost-trashbox{width:min(860px,100%)}
+.lost-trashbox h2 small{font:400 var(--fs-12) var(--sans);margin-left:6px}
+.lost-trashbox .tbl td{word-break:keep-all;vertical-align:middle}
+.lost-trashbox .empty{text-align:center;color:var(--muted);padding:24px 0}

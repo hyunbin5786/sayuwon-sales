@@ -20,7 +20,7 @@ const lostVisit = d => lostKind(d)==='분실 신고' && (!lostGuest() || !!windo
 const lostNew = () => typeof editRow==='undefined' || !editRow;   // 새로 접수하는 중 (고치는 중이 아님 · opsboard.js editRow)
 const lostGuest = () => typeof GUEST!=='undefined' && GUEST;      // 로그인하지 않음
 // 표의 「이름 + 아래 줄에 연락처」 칸
-const lostNameTel = (n, t) => ({html:`${esc(n||'')}${t ? `${n?'<br>':''}<span class="hint">${esc(t)}</span>` : ''}`});
+const lostNameTel = (n, t) => ({html:`${esc(n||'')}${t ? `${n?'<br>':''}<span class="hint lost-tel">${esc(t)}</span>` : ''}`});   // lost-tel = 번호가 중간에서 줄바뀌지 않게 (css/lost.css · 2026-12-27)
 // 정렬 = 날짜(접수일) 내림차순 · 같은 날은 나중에 넣은 것 먼저 (2026-11-24 · 표 · 휴대폰 검색 모두). 날짜 모양이 달라도(2026.11.20 등) 숫자만 비교
 const lostDateKey = x => String(x.d.date||'').replace(/\D/g,'').slice(0,8).padEnd(8,'0') + String(x.r.saved||'');
 const lostSort = (a, b) => lostDateKey(b).localeCompare(lostDateKey(a));
@@ -79,7 +79,7 @@ const OPS_PAGE =
           ['reporter','분실물 신고자',(v,d)=>lostNameTel(v, d.reporterPhone), 'in'],   // 넷째 값 'in' = 로그인한 사람에게만 보이는 열 (opsboard.js renderLost · 고객 이름 · 번호)
           ['person','사유원 담당자',(v,d)=>lostNameTel(v, d.phone)]] },
       { kind:'습득', title:'분실물 습득', add:'습득물 접수', open:['보관중'], photo:true,
-        cols:[['date','접수일',v=>opsDateLabel(v)],['item','물품'],['place','습득 장소'],['storage','보관 장소'],['person','습득자'],['phone','습득자 연락처']] } ],
+        cols:[['date','접수일',v=>opsDateLabel(v)],['item','물품'],['place','습득 장소'],['storage','보관 장소'],['person','습득자'],['phone','습득자 연락처',v=>({html:`<span class="lost-tel">${esc(v||'')}</span>`})]] } ],
     cols:[['date','접수일',v=>opsDateLabel(v)],['kind','구분'],['item','물품'],['status','상태']],
     status:'status', open:['보관중','찾는 중'], summary:d=>`${lostKind(d)} ${d.item||''} · ${lostStatus(d)}` };
 // 「텍스트 복사」에 들어갈 글 (2026-11-30 · 접수 · 고치기 창의 버튼 #eCopy — js/opsboard.js 가 OPS_PAGE.copyText 가 있는 화면에서만 부름)
