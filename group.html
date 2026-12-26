@@ -7,10 +7,10 @@
 <script>/* 불러오는 중 화면 (2026-11-21): 단체 화면을 열면 예약 정보가 준비될 때까지 빈 새 통화 화면 대신 「불러오는 중」 (예약 현황 공유 · 나의 할일 · 과업 계산 창은 빼고) */ (function(){ if(!/[?&](book|my|engine)=/.test(location.search)) document.documentElement.classList.add('g-loading'); })();</script>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); var bk=/[?&]book=/.test(location.search), ok=u && u.name && u.emp; if(bk){ document.documentElement.classList.add("book-only"); if(!ok) document.documentElement.classList.add("book-guest"); } if(!ok && !bk) location.replace("./"); else if(ok) localStorage.setItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sayuwon_owner"), u.name); }catch(e){} /* 예약 현황 공유(?book=) 는 로그인 없이 보기만 */ if(/[?&]my=1/.test(location.search) && !/[?&]embed=1/.test(location.search)){ location.replace("./#mypop"); return; }   /* 2026-11-24: 나의 할일 한 페이지는 없앰 — 첫 화면의 팝업으로 (팝업 안 · 과업 계산 창은 embed=1 이라 그대로) */ if(/[?&]my=1/.test(location.search)) document.documentElement.classList.add("my-only"); if(/[?&]embed=1/.test(location.search) && window.parent!==window) document.documentElement.classList.add("my-embed"); /* 나의 할일 단독 페이지 · 팝업 */ })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261226w">
-<link rel="stylesheet" href="css/group.css?v=20261226w">
-<link rel="stylesheet" href="css/gdoccfg.css?v=20261226w">
-<link rel="stylesheet" href="css/menu.css?v=20261226w">
+<link rel="stylesheet" href="css/tokens.css?v=20261226x">
+<link rel="stylesheet" href="css/group.css?v=20261226x">
+<link rel="stylesheet" href="css/gdoccfg.css?v=20261226x">
+<link rel="stylesheet" href="css/menu.css?v=20261226x">
 </head>
 <body>
 <header>
@@ -19,10 +19,10 @@
   <button type="button" class="list-btn" id="myOpenBtn" title="내 단체 예약 · 개인고객 통화의 추후 과업을 한눈에">나의 할일 <span class="tag call" id="myCount" hidden></span></button>
   <button type="button" class="ko-toggle on" id="ko-toggle" aria-pressed="true">한</button>
   <span class="timer" id="timer"></span>
-  <button type="button" class="new-btn" id="newBtn">＋ 새 응대 <kbd>Alt+N</kbd></button>
-  <button type="button" class="list-btn" id="consultHeadBtn" title="전산 예약 · 상담 내역을 붙여 넣어 지금 띄운 예약 칸에 채움"><span>전산<span class="hd-x">내역</span> 입력</span></button>
-  <button type="button" class="list-btn" id="listOpenBtn" title="단체예약 목록"><span><span class="hd-x">단체예약 </span>목록</span> <span class="tag call" id="callCount" hidden></span></button>
-  <button type="button" class="list-btn" id="tcfgBtn" title="자동으로 생기는 추후 과업의 이름 · 과업 보조 설명 · 복사 멘트를 고치고 새 과업을 추가 (모든 직원에게 같게)"><span>추후과업<span class="hd-x"> 메시지</span> 관리</span></button>
+  <button type="button" class="new-btn" id="newBtn" title="새 응대 (Alt+N)">＋<span class="hd-t"> 새 응대</span> <kbd>Alt+N</kbd></button>
+  <button type="button" class="list-btn" id="consultHeadBtn" title="전산 예약 · 상담 내역을 붙여 넣어 지금 띄운 예약 칸에 채움"><svg class="hd-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 10h6M9 14h6"/></svg><span class="hd-t">전산<span class="hd-x">내역</span> 입력</span></button>
+  <button type="button" class="list-btn" id="listOpenBtn" title="단체예약 목록"><svg class="hd-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg><span class="hd-t"><span class="hd-x">단체예약 </span>목록</span> <span class="tag call" id="callCount" hidden></span></button>
+  <button type="button" class="list-btn" id="tcfgBtn" title="자동으로 생기는 추후 과업의 이름 · 과업 보조 설명 · 복사 멘트를 고치고 새 과업을 추가 (모든 직원에게 같게)"><svg class="hd-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span class="hd-t">추후과업<span class="hd-x"> 메시지</span> 관리</span></button>
   <span class="sync" id="syncChip" hidden></span>
   <span class="sync db-time" id="dbTime" hidden></span>
 </header>
@@ -101,7 +101,7 @@
     <h2><span id="trashTitle">삭제된 단체 예약</span> <small id="trashSum"></small>
       <span class="row-btns"><button type="button" class="win-x in-row" id="trashClose" title="닫기 (Esc)" aria-label="닫기">×</button></span></h2>
     <input id="trashSearch" class="list-search" type="search" data-ime="ko" placeholder="검색: 업체명 · 담당자 · 사유 · 삭제한 사람" autocomplete="off" style="margin:0 0 8px">
-    <div class="tw"><table class="mbdb-t"><thead><tr><th>삭제 일시</th><th>삭제한 사람</th><th>사유</th><th>방문일</th><th>업체</th><th>담당자</th><th>인원</th><th class="owner">영업 담당</th></tr></thead><tbody id="trashBody"></tbody></table></div>
+    <div class="tw"><table class="mbdb-t"><thead><tr><th>삭제 일시</th><th>삭제한 사람</th><th>사유</th><th>방문일</th><th>업체</th><th>담당자</th><th>인원</th><th class="owner">영업 담당</th><th></th></tr></thead><tbody id="trashBody"></tbody></table></div>
   </section>
 </div>
 <!-- 대관 · 도슨트 · 프로그램 예약 목록 (예약접수된 단체 예약에서 자동) -->
@@ -321,7 +321,7 @@
       <!-- 예약 단계: 「예약 내용」 제목 옆 (2026-11-18) -->
       <span class="stage-head">
       <span class="seg" id="stageSeg"><button type="button" data-s="예약상담">예약상담</button><button type="button" data-s="가예약">가예약</button><button type="button" data-s="예약확정">예약확정</button><button type="button" data-s="예약취소">예약취소</button></span></span>
-      <label class="tbd-date" id="w_tbdDate" title="방문일 전주 목요일 (이미 지났으면 방문일 전날)">미정 항목 답변일 <span class="dbox"><input class="dtxt" id="tbdTxt" readonly placeholder="날짜 고르기"><input type="date" class="dpick" id="f_tbdDate" data-k="tbdDate" tabindex="-1" aria-hidden="true"></span></label>
+      <label class="tbd-date" id="w_tbdDate" title="미정 항목 답변일 · 방문일 전주 목요일 (이미 지났으면 방문일 전날)"><span><span class="tbd-a">미정 </span><span class="tbd-b">항목 </span>답변일</span> <span class="dbox"><input class="dtxt" id="tbdTxt" readonly placeholder="날짜 고르기"><input type="date" class="dpick" id="f_tbdDate" data-k="tbdDate" tabindex="-1" aria-hidden="true"></span></label>
     </div>
     <div class="stage-bar">   <!-- 회색 줄: 견적서 · 거래명세서 (사전답사는 2026-12-19 문서 허브 맨 뒤로) · 텍스트 복사 · 비고멘트 … 저장은 맨 오른쪽 (2026-11-18) -->
       <div class="act-bar">
@@ -483,16 +483,16 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/hangul-js@0.2.6/hangul.min.js"></script>
-<script src="js/common.js?v=20261226w"></script>
-<script src="js/opslib.js?v=20261226w"></script>
-<script src="js/gdoc-text.js?v=20261226w"></script>
-<script src="js/group.js?v=20261226w"></script>
-<script src="js/gdoccfg.js?v=20261226w"></script>
-<script src="js/taskcfg.js?v=20261226w"></script>
-<script src="js/mytask.js?v=20261226w"></script>
-<script src="js/ime.js?v=20261226w"></script>
-<script src="js/keepsize.js?v=20261226w"></script>
-<script src="js/menu.js?v=20261226w"></script>
-<script src="js/timepick.js?v=20261226w"></script>
+<script src="js/common.js?v=20261226x"></script>
+<script src="js/opslib.js?v=20261226x"></script>
+<script src="js/gdoc-text.js?v=20261226x"></script>
+<script src="js/group.js?v=20261226x"></script>
+<script src="js/gdoccfg.js?v=20261226x"></script>
+<script src="js/taskcfg.js?v=20261226x"></script>
+<script src="js/mytask.js?v=20261226x"></script>
+<script src="js/ime.js?v=20261226x"></script>
+<script src="js/keepsize.js?v=20261226x"></script>
+<script src="js/menu.js?v=20261226x"></script>
+<script src="js/timepick.js?v=20261226x"></script>
 </body>
 </html>

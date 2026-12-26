@@ -88,22 +88,37 @@ function dayPicked(d, rows){
     return `<div class="dp-box"><div class="dp-h">${esc(dateLabel(d))} ${c==='mb'?'몽몽마방':BOOK_CATS[c]} <small>${li.length?`다른 예약 ${li.length}건`:'다른 예약 없음'}</small></div>${li.length?`<ul class="dp-list">${li.join('')}</ul>`:''}</div>`;
   }).join('');
 }
-// ===================== 삭제된 단체 예약 (서버 동작 'deleted', 보기 전용) =====================
+// ===================== 삭제된 단체 예약 (서버 동작 'deleted') · 줄마다 「되살리기」 (2026-12-26 · 영업 담당만 · 서버 put 이 지운 표시를 걷음 · 수정 기록에 [되살림]) =====================
 let trashItems=null, trashErr='';
 const delInfo = r => { const h=parseHist(r).h, e=[...h].reverse().find(x=>/^\[삭제\]/.test(x.what||'')); return { by:e?e.by:'', why:e?String(e.what).replace(/^\[삭제\]\s*/,''):'(사유 기록 없음)' }; };
 function paintTrash(){
   const q=$('#trashSearch').value.trim().replace(/\s/g,'').toLowerCase(), qd=q.replace(/\D/g,'');
-  if(trashItems==null){ $('#trashBody').innerHTML = trashErr ? `<tr><td colspan="8" class="empty">${esc(trashErr)}</td></tr>` : SY.skel('table', 6, {cols:8, label:'삭제된 예약을 불러오는 중'}); $('#trashSum').textContent=''; return; }   // 받는 동안 스켈레톤 (2026-11-27)
+  if(trashItems==null){ $('#trashBody').innerHTML = trashErr ? `<tr><td colspan="9" class="empty">${esc(trashErr)}</td></tr>` : SY.skel('table', 6, {cols:9, label:'삭제된 예약을 불러오는 중'}); $('#trashSum').textContent=''; return; }   // 받는 동안 스켈레톤 (2026-11-27)
   const all=trashItems.filter(r=>isGroupRec(r) && r.id!==MBDB_ID).map(r=>({r, ...delInfo(r)})).sort((a,b)=>String(b.r.deleted).localeCompare(String(a.r.deleted)));
   const list=all.filter(o=>!q || [o.r.org, contactCell(o.r).replace(/<[^>]+>/g,''), o.why, o.by, ownerOf(o.r)].join(' ').replace(/\s/g,'').toLowerCase().includes(q) || (qd.length>=3 && JSON.stringify(o.r).replace(/\D/g,'').includes(qd)));
   $('#trashSum').textContent = `${all.length}건${q?` · 찾은 ${list.length}건`:''}`;
-  $('#trashBody').innerHTML = list.map(o=>`<tr><td>${esc(fmt(o.r.deleted))}</td><td>${esc(o.by)}</td><td class="note">${esc(o.why)}</td><td>${esc(dateLabel(o.r.date)||'')}</td><td><b>${esc(o.r.org||'(업체 미정)')}</b></td><td>${contactCell(o.r)}</td><td class="num">${esc(o.r.people||'')}</td><td class="owner">${esc(ownerOf(o.r)||'')}</td></tr>`).join('')
-    || `<tr><td colspan="8" class="empty">${q?'찾은 예약이 없습니다.':'삭제된 단체 예약이 없습니다.'}</td></tr>`;
+  $('#trashBody').innerHTML = list.map(o=>`<tr><td>${esc(fmt(o.r.deleted))}</td><td>${esc(o.by)}</td><td class="note">${esc(o.why)}</td><td>${esc(dateLabel(o.r.date)||'')}</td><td><b>${esc(o.r.org||'(업체 미정)')}</b></td><td>${contactCell(o.r)}</td><td class="num">${esc(o.r.people||'')}</td><td class="owner">${esc(ownerOf(o.r)||'')}</td><td><button type="button" class="btn sm" data-tback="${esc(o.r.id)}">되살리기</button></td></tr>`).join('')
+    || `<tr><td colspan="9" class="empty">${q?'찾은 예약이 없습니다.':'삭제된 단체 예약이 없습니다.'}</td></tr>`;
 }
 async function openTrash(){ $('#trashModal').hidden=false; $('#trashSearch').value=''; trashItems=null; trashErr=''; paintTrash();
   try{ const j=await SY.call({action:'deleted'}); trashItems=j.items||[]; }
   catch(e){ trashErr = '불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'; }
   paintTrash(); }
+let trashBusy=false;
+async function trashBack(id){
+  const r=(trashItems||[]).find(x=>x.id===id); if(!r || trashBusy) return;
+  { const o=otherOwner(r); if(o){ toast(`${o}님 담당 예약이라 되살릴 수 없습니다.`); return; } }   // 지울 때와 같게 — 영업 담당만
+  if(!(await SY.yes(`${[r.org||r.contact||'(업체 미정)', r.date&&dateLabel(r.date)].filter(Boolean).join(' · ')} 예약을 되살릴까요?`, '되살리기'))) return;
+  trashBusy=true;
+  try{ const now=new Date().toISOString(), ph=parseHist(r); ph.h.push({t:now, by:actName()||'', what:'[되살림]'});
+    const item={...r, deleted:'', history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now};
+    const j=await SY.call({action:'put', item});   // base 없이 = 서버가 지운 표시를 걷고 저장 (worker.js put)
+    const it={...item, updated:j.updated||''}; srvSet(it); SY.live.post({t:'put', item:it});
+    trashItems=trashItems.filter(x=>x.id!==id); paintTrash(); renderList(); toast('되살렸습니다.');
+  }catch(e){ toast('되살리지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); }
+  trashBusy=false;
+}
+$('#trashBody').addEventListener('click', e=>{ const b=e.target.closest('[data-tback]'); if(b) trashBack(b.dataset.tback); });
 $('#trashBtn').onclick=openTrash;
 $('#trashClose').onclick=()=>{ $('#trashModal').hidden=true; };
 $('#trashSearch').addEventListener('input', paintTrash);

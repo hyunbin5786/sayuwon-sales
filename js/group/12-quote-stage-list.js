@@ -524,9 +524,9 @@ $('#delOk').onclick=async ()=>{
   if(res && res.conflict==='changed'){ const by=mergeWho({h:parseHist(res.item||{}).h}, {h:parseHist(r).h}); closeDel(); await renderList();
     if(editingId===r.id){ try{ await liveSync(); }catch(e){} }
     toast(`그 사이 ${whoLab(by)}${by && by!==(savedOwner()||'') ? '이' : '에서'} 이 예약을 고쳤습니다. 최신 내용을 확인한 뒤 다시 삭제해 주세요.`, 6000); return; }
-  if(res && res.conflict==='deleted'){ if(editingId===r.id) newCall(false); closeDel(); renderList(); toast('이미 삭제된 예약입니다.'); return; }
+  if(res && res.conflict==='deleted'){ if(editingId===r.id){ newCall(false); showStart(); } closeDel(); renderList(); toast('이미 삭제된 예약입니다.'); return; }
   await store.del(r.id, true);
-  if(editingId===r.id) newCall(false);
+  if(editingId===r.id){ newCall(false); showStart(); }   // 열어 둔 예약을 지웠으면 빈 예약 칸이 아니라 첫 화면(단체명으로 찾기)으로 (2026-12-26)
   closeDel(); renderList(); toast(`삭제했습니다 · ${why}`);
 };
 

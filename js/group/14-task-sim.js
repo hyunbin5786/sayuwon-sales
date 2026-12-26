@@ -321,7 +321,7 @@ const MY_ENGINE = /[?&]engine=/.test(location.search) && window.parent!==window;
 let myDueSig=null;
 function paintMyCount(){ const n=myDueCount();   // 마감이 오늘이거나 지난 과업 수 = 나의 할일 「오늘 마감」 줄 수
   const mm=myNewMemos().length, nq=savedOwner() ? myQuoteReqs().length : 0, t=[n&&`과업 ${n}`, nq&&`견적 요청 ${nq}`, mm&&`메모 ${mm}`].filter(Boolean).join(' · ');   // 수정 표시는 없앰 · 내 예약에 확인 안 한 메모 수
-  $('#myCount').hidden=!t; $('#myCount').textContent=t;
+  $('#myCount').hidden=!t; $('#myCount').innerHTML=[n&&`<span class="hd-w">과업 </span>${n}`, nq&&`<span class="hd-w">견적 요청 </span>${nq}`, mm&&`<span class="hd-w">메모 </span>${mm}`].filter(Boolean).join(' · '); $('#myCount').title=t;   /* 좁은 PC 폭(860 까지)에서는 숫자만 — 이름은 말풍선 (css/group.css 맨 아래 · 2026-12-26) */
   // 과업 계산 창이면: 목록이 바뀔 때마다 띄운 화면에 알림 → 그 화면이 숫자 · 「오늘 마감」 칸을 다시 그림 (같은 내용이면 안 보냄)
   if(MY_ENGINE && window.__tasksReady){ try{ const sig=myDueList().map(T=>[T.kind, T.rid, T.tid, T.day, T.due, T.title, (T.before||[]).length].join('|')).join('\n');
     if(sig!==myDueSig){ myDueSig=sig; window.parent.postMessage({type:'sy-my', ev:'due', n}, location.origin); } }catch(_){} } }
