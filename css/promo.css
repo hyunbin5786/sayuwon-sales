@@ -6,11 +6,13 @@
 .pm-seg button.on{background:var(--pine);color:var(--white);font-weight:700}
 .pm-seg button b{font-weight:400;font-size:var(--fs-12);margin-left:3px;opacity:.75}
 .pm-bar .pm-sort{margin-left:auto}
+@media (min-width:701px){ .pm-bar .pm-sort{display:none} }   /* PC 는 열 제목 정렬 · 휴대폰 카드만 이 단추 (2026-12-27 QA) */
 .pm-last{font:400 var(--fs-12) var(--sans);color:var(--muted);white-space:nowrap;margin-right:4px}   /* 「＋ 추가」 왼쪽 마지막 수정 일자 (2026-12-01) */
 .pm-last:empty{display:none}
 /* 표 */
 .pm2{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:var(--fs-13);line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
 .pm2>thead>tr>th{position:sticky;top:0;z-index:1;background:var(--pine);color:var(--white);font-weight:600;text-align:left;padding:7px 10px;white-space:nowrap}
+.pm2>thead .sy-sortbtn:hover,.pm2>thead .sy-sortbtn.on,.pm2>thead .sy-sortbtn.on svg{color:var(--white)}   /* 열 제목 정렬 (공통 SY_SORT) — 초록 바탕 위라 흰 글자 그대로 (2026-12-27 QA) */
 .pm2 th.h-tg{width:62px}.pm2 th.h-co{width:20%}.pm2 th.h-dc{width:25%}.pm2 th.h-cd{width:168px}.pm2 th.h-pd{width:176px}.pm2 th.h-ow{width:112px}
 .pm2 tr.pm-r{cursor:pointer}
 .pm2 tr.pm-r>td{padding:10px;border-bottom:1px solid var(--gray-92);vertical-align:top}
@@ -61,6 +63,7 @@
 .pm-editbtns[hidden]{display:none}
 /* 노트북 폭: 열을 모두 비율로 (2026-12-01 · 고정 너비의 합이 커서 「증빙 확인 · 허용 인원」 열이 0 이 되던 것) */
 @media (max-width:1440px){ .pm2 th.h-tg{width:6%} .pm2 th.h-co{width:18%} .pm2 th.h-dc{width:21%} .pm2 th.h-pf{width:17%} .pm2 th.h-cd{width:12%} .pm2 th.h-pd{width:16%} .pm2 th.h-ow{width:10%} }
+@media (min-width:701px) and (max-width:1100px){ .pm2 th.h-tg{width:58px} .pm2 th.h-ow{width:96px} }   /* 좁은 PC 폭: 담당자 이름이 단추 안에서 잘리던 것 (2026-12-27 QA · 820 폭에서 「김영업」 → 「김영」) */
 /* 휴대폰: 줄마다 카드로 쌓음 · 가로로 꽉 차게 (2026-12-01 다시 짬 — 위: 구분 · 업체 | 남은 날 · 기간 / 할인 / 이름표 왼쪽 · 값 오른쪽의 증빙 · 코드 · 담당자) */
 @media (max-width:700px){
   main.st-main>.panel{padding:12px}
@@ -108,3 +111,16 @@
 .pm-form .pm-per .dtxt:not([readonly]){cursor:text}
 .pm-form .pm-per .dpick{position:absolute;left:0;bottom:0;width:1px!important;height:1px!important;min-height:0!important;opacity:0;pointer-events:none;border:0;padding:0}
 @media (max-width:700px){ .pm-form .pm-perf{grid-column:1/-1} }   /* 휴대폰: 기간 두 칸은 한 줄 전체 */
+/* 삭제된 프로모션 창 (2026-12-27 QA · 대관 규정 「삭제된 항목」과 같은 모양 · js/promo.js trashPaint) */
+.pmodal .pm-trash{position:relative;max-width:720px;outline:none}
+.pm-tt{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
+.pm-tt th{position:sticky;top:0;background:var(--card);text-align:left;font-weight:500;color:var(--muted);white-space:nowrap;padding:6px 8px;border-bottom:1px solid var(--line)}
+.pm-tt td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.pm-tt .tt-at,.pm-tt .tt-by,.pm-tt .tt-btn{white-space:nowrap}
+.pm-tt .tt-at{font-variant-numeric:tabular-nums;color:var(--muted)}
+.pm-tt .tt-btn{text-align:right}
+.pm-tt .tt-nm b{display:block;color:var(--pine)}
+.pm-tt .tt-nm span{display:block;color:var(--muted);font-size:var(--fs-12)}
+.pm-tt td.empty{text-align:center;color:var(--muted);padding:24px 8px}
+html.guest #trashBtn{display:none}
+@media (max-width:760px){ #trashBtn{display:none} }
