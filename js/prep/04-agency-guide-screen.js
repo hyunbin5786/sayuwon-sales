@@ -80,7 +80,7 @@ function render(){
   $('#outHead').innerHTML = `${yy}(${DOW[new Date(s.date+'T00:00').getDay()]||''})<br>${total}명+@`;
   $('#outBody').innerHTML = list.map(r=>`<tr class="${r.inList?'':'new'}">`
     + `<td class="called no-print${(state.edit[r.key]||{}).called?' on':''}"><label title="이 고객에게 연락했는지 (이 브라우저에 기억)"><input type="checkbox" data-call="${esc(r.key)}"${(state.edit[r.key]||{}).called?' checked':''}></label></td>`   // 연락 체크 = 맨 앞 열 (2026-11-19)
-    + `<td class="name"><div class="nmw"><input class="nm${r._chg.has('name')?' chg':''}" data-e="${esc(r.key)}|name" value="${esc(r.name)}" data-ime="ko">${r.recId?`<button type="button" class="more no-print" data-open-rec="${esc(r.recId)}" title="자세히 — 다음 탭에 이 단체예약 열기 (단체고객 응대)" aria-label="자세히"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>`:''}</div></td><td class="num"><input class="pp${r._chg.has('ppl')?' chg':''}" data-e="${esc(r.key)}|ppl" value="${r.ppl}" inputmode="numeric"></td>`
+    + `<td class="name"><div class="nmw"><input class="nm${r._chg.has('name')?' chg':''}" data-e="${esc(r.key)}|name" value="${esc(r.name)}" data-ime="ko">${r.recId?SY.openIcon(`data-open-rec="${esc(r.recId)}"`, {label:'단체예약 열기 (새 탭)', sm:1}):''}</div></td><td class="num"><input class="pp${r._chg.has('ppl')?' chg':''}" data-e="${esc(r.key)}|ppl" value="${r.ppl}" inputmode="numeric"></td>`
     + `<td><input class="t${r._chg.has('time')?' chg':''}" data-e="${esc(r.key)}|time" data-tp="1" readonly value="${esc(r.time)}" placeholder="${esc(r.timeHint||'시간')}"></td>`
     + `<td><select class="gate ${esc(r.gate||'none')}${r._chg.has('gate')?' chg':''}" data-e="${esc(r.key)}|gate"><option value=""${r.gate?'':' selected'}>미정</option><option${r.gate==='치허문'?' selected':''}>치허문</option><option${r.gate==='곡신문'?' selected':''}>곡신문</option></select></td>`   // 입장문: 관리하는 사람이 고름 (추천 없음, 2026-11-19)
     + `<td class="veh${!r.bus && !r.car ? ' tbd' : ''}"><label>버스<input class="vn${r._chg.has('bus')?' chg':''}" data-e="${esc(r.key)}|bus" value="${esc(r.bus)}" inputmode="numeric" placeholder="-">대</label><label>승용<input class="vn${r._chg.has('car')?' chg':''}" data-e="${esc(r.key)}|car" value="${esc(r.car)}" inputmode="numeric" placeholder="-">대</label></td><td><input class="p${r._chg.has('phone')?' chg':''}" type="tel" data-tel inputmode="tel" data-e="${esc(r.key)}|phone" value="${esc(r.phone)}"></td>`
@@ -91,7 +91,7 @@ function render(){
     + `<tr><td class="no-print"></td><td>현장결제건</td><td colspan="6" style="text-align:left">${esc(onsite.join(', ')||'-')}</td></tr>`
     + noticeLists().map(([p,t])=>`<tr class="notice"><td class="no-print"></td><td>${esc(noticeLabel(p))}</td><td colspan="6" style="text-align:left">${esc(t)}</td></tr>`).join('');   // 안내 명단 (고른 상품만 · 해오름 산책도 고를 때만, 2026-11-19)
   $('#p4Sum').textContent = `${list.length}팀 · 치허문 ${list.filter(r=>r.gate==='치허문').length} · 곡신문 ${list.filter(r=>r.gate==='곡신문').length} · 연락 ${list.filter(r=>(s.edit[r.key]||{}).called).length}/${list.length}`;
-  document.querySelectorAll('.out textarea').forEach(t=>{ t.style.height='auto'; t.style.height=t.scrollHeight+'px'; });
+  document.querySelectorAll('.out textarea').forEach(t=>{ t.style.height='auto'; t.style.height=(t.scrollHeight+2)+'px';   /* +2 = 위아래 테두리 (칸 안 스크롤 막대가 생기지 않게) */ });
 }
 document.addEventListener('change', e=>{ const t=e.target;
   if(t.dataset.sel){ state.sel[t.dataset.sel]=t.checked; saveState(); build(false); return; }
@@ -100,14 +100,12 @@ document.addEventListener('change', e=>{ const t=e.target;
   if(t.id==='minPpl'){ build(true); saveState(); return; }
   if(t.dataset.e){ const [k,f]=t.dataset.e.split('|'); if(f==='bus' || f==='car'){ t.value=t.value.replace(/\D/g,''); if(t.value==='0') t.value=''; }   /* 차량 대수: 숫자만 · 0은 빈칸 */ if(f==='phone') t.value=SY.telBlank(t.value) ? '' : (SY.fmtPhone(t.value)||t.value.trim());   /* 연락처: 010- 만 = 빈 것 (data-tel 공통 처리 · 2026-12-03) */(state.edit[k] ||= {})[f]=t.value; saveState(); if(f==='time' || f==='ppl' || f==='name') build(false); else { const r=rows.find(x=>x.key===k); if(r){ r[f]=t.value; } render(); } scheduleAuto(); }   // 저장 안 한 수정 알림은 표를 다시 계산한 뒤 (2026-11-19)
 });
-document.addEventListener('input', e=>{ const t=e.target; if(t.tagName==='TEXTAREA' && t.dataset.e){ const [k,f]=t.dataset.e.split('|'); (state.edit[k] ||= {})[f]=t.value; const r=rows.find(x=>x.key===k); if(r) r[f]=t.value; saveState(); scheduleAuto(); t.style.height='auto'; t.style.height=t.scrollHeight+'px'; } });
-// 지우기 (2026-11-19): 팀이 함께 쓰는 내용이라 바로 지우지 않고 확인 팝업 → 「지우기」를 한 번 더 눌러야 모두의 화면에서 지움
-document.addEventListener('click', e=>{ if(e.target.id==='clearBtn' && state){ $('#clrMsg').innerHTML=`<b>${esc(dLab(state.date))}</b> 엑셀 · 고른 줄 · 표에서 고친 내용 · 연락 체크를 지웁니다.<br>팀이 함께 보는 내용이라 <b>다른 사람 화면에서도 지워집니다.</b> (단체예약에 이미 올린 내용은 그대로)`; $('#clrModal').hidden=false; setTimeout(()=>$('#clrNo').focus(), 0); } });
-$('#clrNo').onclick=()=>{ $('#clrModal').hidden=true; };
-$('#clrYes').onclick=async()=>{ $('#clrModal').hidden=true; if(!state) return; const d=state.date; clearTimeout(pushT);
+document.addEventListener('input', e=>{ const t=e.target; if(t.tagName==='TEXTAREA' && t.dataset.e){ const [k,f]=t.dataset.e.split('|'); (state.edit[k] ||= {})[f]=t.value; const r=rows.find(x=>x.key===k); if(r) r[f]=t.value; saveState(); scheduleAuto(); t.style.height='auto'; t.style.height=(t.scrollHeight+2)+'px'; } });
+// 지우기 (2026-11-19): 팀이 함께 쓰는 내용이라 바로 지우지 않고 확인 창 → 「지우기」를 한 번 더 눌러야 모두의 화면에서 지움 · 2026-12-26 화면 전용 창 → 공통 확인 창(SY.ask · 제목 「확인」)
+document.addEventListener('click', e=>{ if(e.target.id==='clearBtn' && state) SY.ask(`<b>${esc(dLab(state.date))}</b> 엑셀 · 고른 줄 · 표에서 고친 내용 · 연락 체크를 지웁니다.<br>팀이 함께 보는 내용이라 <b>다른 사람 화면에서도 지워집니다.</b> (단체예약에 이미 올린 내용은 그대로)`, clearDay, '지우기'); });
+const clearDay=async()=>{ if(!state) return; const d=state.date; clearTimeout(pushT);
   if(getKey()){ try{ await SY.call({action:'del', id:PREP_ID(d)}); }catch(_){ toast('팀 공유 내용을 지우지 못했습니다. 잠시 뒤 다시 해 주세요.'); return; } }
   state=null; rows=[]; try{ localStorage.removeItem(STATE_LS); }catch(_){} render(); shareSt('', ''); toast(`${dLab(d)} 내용을 지웠습니다.`); };
-document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#clrModal').hidden) $('#clrModal').hidden=true; });
 // 표 내용 (엑셀 · 이미지 공통): 도착 시간 순
 function tableData(){ const s=state, list=rows.filter(r=>r.on).sort((a,b)=>(toMin(a.time)??9999)-(toMin(b.time)??9999)), total=s.rows.reduce((a,x)=>a+x.ppl,0);
   const head=[`${s.date.slice(2).replace(/-/g,'')}(${DOW[new Date(s.date+'T00:00').getDay()]}) ${total}명+@`,'인원(명)','도착시간','입장문','차량','연락처','비고'];
@@ -118,7 +116,7 @@ $('#xlsxBtn').onclick=async()=>{ if(!state || !window.ExcelJS) return; const d=t
   ws.pageSetup={orientation:'portrait', fitToPage:true, fitToWidth:1, fitToHeight:0, paperSize:9};
   d.forEach((r,i)=>{ const row=ws.addRow(r); row.eachCell(c=>{ c.alignment={horizontal:'center', vertical:'middle', wrapText:true}; c.border={top:{style:'thin'},left:{style:'thin'},bottom:{style:'thin'},right:{style:'thin'}}; });
     if(!i) row.eachCell(c=>{ c.font={bold:true, color:{argb:'FFFFFFFF'}}; c.fill={type:'pattern', pattern:'solid', fgColor:{argb:'FF5A6B4F'}}; });
-    else { const g=row.getCell(4); g.fill={type:'pattern', pattern:'solid', fgColor:{argb: r[3]==='곡신문' ? 'FFDBE7F7' : 'FFDCEFD8'}}; } });
+    else if(r[3]==='곡신문' || r[3]==='치허문'){ const g=row.getCell(4); g.fill={type:'pattern', pattern:'solid', fgColor:{argb: r[3]==='곡신문' ? 'FFFFF3CF' : 'FFDCEFD8'}}; } });   // 입장문 색 = 화면 이름표와 같게 (곡신문 노랑 --gok · 치허문 초록 --chi · 미정은 색 없음 · 2026-12-26)
   const on=rows.filter(r=>r.on), total=state.rows.reduce((a,x)=>a+x.ppl,0), gSum=on.filter(r=>r.group).reduce((a,r)=>a+r.ppl,0), bus=on.reduce((a,r)=>a+(+r.bus||0),0), ind=total-on.reduce((a,r)=>a+(r.missing?0:r.ppl),0);
   const f=ws.addRow(['단체', gSum, '', '', `버스 ${bus}대+`, `개인고객 ${ind}명`, '']); ws.mergeCells(f.number,6,f.number,7);
   [[1,'FFD9EAD3'],[2,'FFD9EAD3'],[5,'FFF6C26B'],[6,'FFFFF200']].forEach(([c,col])=>{ const x=f.getCell(c); x.fill={type:'pattern', pattern:'solid', fgColor:{argb:col}}; x.font={bold:true}; x.alignment={horizontal:'center'}; });

@@ -6,10 +6,10 @@
 <title>다음날 고객 응대 준비 · 사유원 운영 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261226zj">
-<link rel="stylesheet" href="css/prep.css?v=20261226zj">
-<link rel="stylesheet" href="css/mypop.css?v=20261226zj">
-<link rel="stylesheet" href="css/menu.css?v=20261226zj">
+<link rel="stylesheet" href="css/tokens.css?v=20261226zm">
+<link rel="stylesheet" href="css/prep.css?v=20261226zm">
+<link rel="stylesheet" href="css/mypop.css?v=20261226zm">
+<link rel="stylesheet" href="css/menu.css?v=20261226zm">
 </head>
 <body>
 <header>
@@ -18,7 +18,7 @@
   <button type="button" class="list-btn" data-mypop title="내 개인고객 통화 · 단체 예약의 추후 과업을 한눈에 (팝업)">나의 할일</button>
 </header>
 
-<main>
+<main class="prep-main">
   <!-- 준비할 날짜 (2026-11-18): 맨 위 · 기본 = 내일 (다음날 준비) · 엑셀의 방문일이 다르면 팝업. 2026-11-19: 화면 폭 전체 한 줄 (팀 비밀번호도 같은 줄) -->
   <section class="panel day-pick" id="p0">
     <h2>준비할 날짜 <span class="dbox"><input class="dtxt" id="prepDateTxt" readonly title="누르면 달력 · 한 번 더 누르면 직접 입력"><input type="date" class="dpick" id="prepDate" tabindex="-1" aria-hidden="true"></span><small id="prepDateHint"></small><span class="share-st" id="shareSt" title="이 화면 내용은 팀이 함께 봅니다 (준비할 날짜마다)"></span></h2>
@@ -37,7 +37,7 @@
   <!-- ② 티켓 발권 대상 (예전 이름: 10인 이상 손님 목록) -->
   <section class="panel off" id="p2">
     <h2><span class="step">2</span>티켓 발권 대상 <small id="p2Sum"></small>
-      <span class="right"><button class="btn line-g sm" id="agBtn" type="button" title="늘 단체로 들어가는 여행사 · 업체 (아너드 등) — 엑셀을 읽을 때 먼저 보고 단체로">여행사 등록</button><label class="hint" style="display:flex;gap:4px;align-items:center">기준 <input id="minPpl" type="number" min="1" value="10" style="width:56px;height:28px;border:1px solid var(--line);border-radius:var(--r-5);padding:0 6px">명 이상</label></span></h2>
+      <span class="right"><button class="btn line-g sm" id="agBtn" type="button" title="늘 단체로 들어가는 여행사 · 업체 (아너드 등) — 엑셀을 읽을 때 먼저 보고 단체로">여행사 등록</button><label class="hint" style="display:flex;gap:4px;align-items:center">기준 <input id="minPpl" type="number" min="1" value="10">명 이상</label></span></h2>
     <div class="tw"><table><thead><tr><th></th><th>구분</th><th>성명 (엑셀)</th><th>연락처</th><th class="num">인원</th><th>상품</th><th>단체예약 연결</th></tr></thead><tbody id="listBody"></tbody></table></div>
   </section>
 
@@ -74,26 +74,18 @@
     </section></div>
   </section>
 </div>
-<!-- 지우기 확인 (2026-11-19 · 팀이 함께 쓰는 내용) -->
-<div class="pmodal" id="clrModal" hidden>
-  <section class="panel" role="dialog" aria-modal="true" aria-labelledby="clrTitle">
-    <h2 id="clrTitle">정말 지울까요?</h2>
-    <p id="clrMsg"></p>
-    <div class="dm-btns"><button class="btn" id="clrNo" type="button">취소</button><button class="btn primary" id="clrYes" type="button">지우기</button></div>
-  </section>
-</div>
 <div class="toast" id="toast"></div>
 <div id="shot" class="shot" aria-hidden="true"></div><!-- 이미지로 저장할 때만 그리는 좁은 표 (화면 밖) -->
 <div class="mypop" id="myPop" hidden><div class="box"><iframe id="myPopFrame" title="나의 할일"></iframe></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="js/common.js?v=20261226zj"></script>
-<script src="js/dailyguard.js?v=20261226zj"></script>
-<script src="js/visitxl.js?v=20261226zj"></script>
-<script src="js/prep.js?v=20261226zj"></script>
+<script src="js/common.js?v=20261226zm"></script>
+<script src="js/dailyguard.js?v=20261226zm"></script>
+<script src="js/visitxl.js?v=20261226zm"></script>
+<script src="js/prep.js?v=20261226zm"></script>
 <script>syDaily.alerts('prep');   /* 머리줄 「담당」 · 「알림 관리」 — 매일 16:00 공통 업무 (2026-12-04) */</script>
-<script src="js/menu.js?v=20261226zj"></script>
-<script src="js/timepick.js?v=20261226zj"></script>
+<script src="js/menu.js?v=20261226zm"></script>
+<script src="js/timepick.js?v=20261226zm"></script>
 </body>
 </html>

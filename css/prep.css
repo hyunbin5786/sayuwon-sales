@@ -107,8 +107,6 @@ main{max-width:1900px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,
 .src.new{background:var(--amber-soft);color:var(--amber)}
 .out td.name .nmw{display:flex;align-items:center;gap:4px}
 .out td.name .nmw input.nm{flex:1;width:auto;min-width:110px}
-.out td.name .more{flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:1px solid var(--line);border-radius:var(--r-6);background:var(--white);color:var(--pine);cursor:pointer}
-.out td.name .more:hover{background:var(--pine-soft);border-color:var(--pine)}   /* 돋보기 = 자세히 (다음 탭에 단체예약, 2026-11-19) · 목록 / 새로 조사 표시는 없앰 */
 .out-legend{font-size:var(--fs-12);color:var(--muted);margin:0 0 8px;display:flex;gap:12px;flex-wrap:wrap}
 /* 입장문: 예약 고정(단체예약에서 정함) · 추천 · 직접 구분 (2026-11-19) */
 .gate.src-fixed{border:2px solid var(--pine)}
@@ -231,3 +229,21 @@ main > #p0{grid-column:1 / -1}
 
 /* 인원 확인 표시 (파일 요약 줄 · 날짜 머리줄) — 누르면 같은 창 */
 .vx-tag{font:inherit;font-size:var(--fs-11);border:0;cursor:pointer}
+/* ===== 아래는 다음날 준비(prep.html)에만 걸리는 규칙 (2026-12-26 QA · main.prep-main · #p2 · #p4 — 같이 읽는 다른 화면은 바뀌지 않음) ===== */
+/* 두 열은 둘 다 옆 스크롤 없이 들어갈 때만(폭 1400 부터 · 응대 표 열은 856 아래로 줄지 않음) · 그 아래는 한 줄로 쌓음 — 예전엔 1101 부터 두 열이라 응대 표의 연락처 · 비고가 옆 스크롤 뒤로 숨었음 */
+.prep-main{grid-template-columns:minmax(0,5fr) minmax(min(100%,856px),7fr)}
+@media (max-width:1399px){ .prep-main{grid-template-columns:minmax(0,1fr)} }
+#p4 .out td.name .nmw input.nm{width:0;min-width:104px}
+#p4 .out td.name .nmw .ic-go{flex:none}
+#p4 .out input.t{width:72px}
+#p4 .out input.p{width:116px}
+#p4 .out td.veh label{margin:0 1px}
+#p4 .out td.note{min-width:134px}
+#p4 .out th,#p4 .out td{padding-left:4px;padding-right:4px}
+#p4 .out thead th{white-space:nowrap}
+#p4 .out td.called{width:38px}
+@media print{ #p4 .out .ic-go{display:none} }
+#p2 td:nth-child(4),#p2 th{white-space:nowrap}
+@media (min-width:1400px){ #p2 .link-sel{max-width:118px} }
+#p2 th,#p2 td{padding-left:5px;padding-right:5px}
+#minPpl{width:56px;height:var(--btn-sm-h);border:1px solid var(--line);border-radius:var(--r-5);padding:0 6px;font:var(--fs-13) var(--sans);color:var(--ink);background:var(--white)}
