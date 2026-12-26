@@ -2,7 +2,7 @@
 //  저장: 공유 기록(calls) 상품마다 한 줄 — id 'npr…' · 통화 구분 「신규상품」 · history {v:1, p:{양식 값 · poster · chk · ov}, log:[{at, by, what}], at, by} · 로그인한 사람 누구나
 //   겹침 확인 put + base(바탕으로 삼은 updated): 그사이 다른 사람이 저장했으면 칸마다 합쳐(NP.merge) 다시 보내고, 같은 칸을 둘이 고쳤을 때만 물음
 //   삭제 = 서버 del(지운 표시) · 「삭제된 상품」에서 되살리기(put — 지운 표시가 없어짐)
-//  영문 상품명: 브라우저 안 번역(Translator · 한→영 · 무료)이 되는 PC 에서만 저절로 · 안 되면 파파고를 새 창으로
+//  영문 상품명 · 영문 공지사항: 브라우저 안 번역(Translator · 한→영 · 무료)이 되는 PC 에서만 저절로 · 안 되면 파파고를 새 창으로
 (function(){
   const TYPE='신규상품', $=s=>document.querySelector(s), esc=SY.esc, toast=SY.toast, me=(SY.user()||{}).name||'';
   $('#me').textContent = me ? '👤 '+me : '';
@@ -119,7 +119,7 @@
   const REQ=' <span class="np-req" title="필수">*</span>';
   const inp = (path, o={}) => { const v=get(path), k=o.k||'text', show=k==='won' ? (v===''||v==null ? '' : NP.com(NP.num(v))) : v;
     const A=`id="${fid(path)}" data-f="${path}" data-k="${k}"${o.lab ? ` aria-label="${esc(o.lab)}"` : ''}${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}${o.off ? ' disabled' : ''}`;
-    if(k==='area') return `<textarea class="np-in" ${A} rows="${o.rows||3}" data-ime="ko">${esc(show)}</textarea>`;
+    if(k==='area') return `<textarea class="np-in" ${A} rows="${o.rows||3}"${o.en ? '' : ' data-ime="ko"'}>${esc(show)}</textarea>`;
     if(k==='date') return `<input class="np-in" type="date" ${A} value="${esc(show)}">`;
     return `<input class="np-in${k==='time' ? ' np-time' : ''}" type="text" ${A} value="${esc(show)}" autocomplete="off"${k==='text' ? (o.en ? '' : ' data-ime="ko"') : ` inputmode="${k==='pct' ? 'decimal' : 'numeric'}"`}${k==='time' ? ' maxlength="5"' : ''}>`; };
   const fld = (label, body, o={}) => `<div class="np-f${o.s ? ' s'+o.s : ''}">${o.path ? `<label for="${fid(o.path)}">${label}${o.req ? REQ : ''}</label>` : `<span class="np-lb">${label}${o.req ? REQ : ''}</span>`}${body}</div>`;
@@ -137,7 +137,7 @@
       + p.comps.map((c,i)=>row(inp(`comps.${i}.name`, {lab:`${i+1}번째 과세 구성요소 이름`, ph:'구성요소 이름'}), '<span class="tag ind">과세</span>', G.map(([k,l])=>`<td data-l="${l}">${inp(`comps.${i}.amt.${k}`, {k:'won', lab:`${c.name||(i+1)+'번째 구성요소'} ${l}`})}</td>`).join(''), discCell(`comps.${i}.t`, `comps.${i}.v`, c.name||`${i+1}번째 구성요소`), rmBtn(`data-rmcomp="${i}"`, '구성요소 삭제'))).join('')
       + `</tbody><tfoot>${sumRow('list','정가 합계')}${sumRow('disc','할인 합계','minus')}${sumRow('fee','면세 합계')}${sumRow('tax','과세 합계')}${sumRow('tot','총 합계(할인 후)','tot')}</tfoot></table></div>`; }
   function formHTML(){ const p=cur.p, sec=(t, body, extra)=>`<section class="np-sec"><h3 class="sy-ttl"><span>${t}</span>${extra||''}</h3><div class="np-g">${body}</div></section>`;
-    return sec('1. 기본 정보', F('상품명(국문)','full',{s:2, req:1}) + fld('상품명(영문)', inp('en',{en:1})+'<div class="np-auto" id="trLine"></div>', {s:2, req:1, path:'en'}) + F('상품구성','comp',{s:4}) + F('상품 설명','desc',{s:4, k:'area'}))
+    return sec('1. 기본 정보', F('상품명(국문)','full',{s:2, req:1}) + fld('상품명(영문)', inp('en',{en:1})+trBox('en'), {s:2, req:1, path:'en'}) + F('상품구성','comp',{s:4}) + F('상품 설명','desc',{s:4, k:'area'}))
       + sec('2. 판매·예약 설정', fld('예약기능 사용 여부', `<span class="sy-seg np-seg" role="group" aria-label="예약기능 사용 여부"><button type="button" id="f-res1" data-res="1" aria-pressed="${p.reserve}">사용</button><button type="button" id="f-res0" data-res="0" aria-pressed="${!p.reserve}">미사용</button></span>`, {req:1})
         + F('예약가능기간(며칠 전까지)','days',{k:'int'}) + F('최소 예약인원','min',{k:'int'}) + F('1회 구매 최대인원','max',{k:'int', req:1}) + fld('관람/식사 인원편성', pick('team',['Y','N']), {path:'team'}) + fld('홈페이지 예약할인', pick('disc', NP.DISC), {path:'disc', s:2}))
       + sec('3. 금액', `<div class="np-f s4">${priceTable()}<div class="np-row"><button type="button" class="btn sm" id="addComp">+ 과세 구성요소 추가</button>${p.feeOff ? '<button type="button" class="btn sm" id="feeBack">+ 관람료(면세) 다시 추가</button>' : ''}<span class="np-bulk"><span class="np-lb">일괄 할인</span>${discCell('bulk.t','bulk.v','일괄')}</span></div></div>`
@@ -152,7 +152,7 @@
         + fld('식사/프로그램 시간 및 장소 내용', `<textarea class="np-in" id="f-mbody" data-auto="mbody" rows="3" data-ime="ko"></textarea>${autoLine('mbody','회차 시간으로 다시 채우기')}`, {s:2, req:1, path:'mbody'})
         + fld('전체 일정표', `${p.sched.map((x,i)=>`<div class="np-line np-sch">${times(`sched.${i}.from`,`sched.${i}.to`,`${i+1}번째 일정 시작`,`${i+1}번째 일정 종료`)}${inp(`sched.${i}.text`,{lab:`${i+1}번째 일정 내용`, ph:'내용'})}${rmBtn(`data-rmsched="${i}"`, '일정 삭제')}</div>`).join('')}<div class="np-row"><button type="button" class="btn sm" id="addSched">+ 일정 추가</button></div>`, {s:4}))
       + sec('5. 전시(노출) 설정', fld('게시일시(From ~ To)', `<span class="np-post"><span class="np-span">${inp('postFromD',{k:'date', lab:'게시 시작일'})}${inp('postFromT',{k:'time', ph:'00:00', lab:'게시 시작 시각'})}</span><span>~</span><span class="np-span">${inp('postToD',{k:'date', lab:'게시 종료일'})}${inp('postToT',{k:'time', ph:'00:00', lab:'게시 종료 시각'})}</span></span>`, {s:4}))
-      + sec('6. 메시지 설정', fld('1일전 쉐프에게 메시지 발송', pick('chef',['N','Y']), {path:'chef'}) + F('공지사항 (예약 완료 메세지 추가 안내 내용)','notice',{s:4, k:'area', rows:4})); }
+      + sec('6. 메시지 설정', fld('1일전 쉐프에게 메시지 발송', pick('chef',['N','Y']), {path:'chef'}) + F('공지사항 (예약 완료 메세지 추가 안내 내용)','notice',{s:4, k:'area', rows:4}) + fld('공지사항(영문)', inp('noticeEn',{k:'area', rows:4, en:1})+trBox('noticeEn'), {s:4, path:'noticeEn'})); }
   // 입력할 때마다 저절로 채워지는 곳만 바꿈 (칸을 다시 그리지 않음 — 커서가 튀지 않게)
   function derive(){ const p=cur.p, B=$('#body'), G=NP.calc(p);
     B.querySelectorAll('[data-sum]').forEach(t=>{ const [k,g]=t.dataset.sum.split('.'), v=G[g][k]; t.textContent = k==='disc' ? (v ? '−'+NP.com(v) : '0') : NP.com(v)+(k==='tot' ? '원' : ''); });
@@ -168,13 +168,13 @@
       else if(k==='int'){ v=v.replace(/\D/g,''); if(v!==t.value) t.value=v; }
       else if(k==='won'){ v=v.replace(/\D/g,''); if(v!=='') v=Number(v); }
       else if(k==='pct') v=v.replace(/[^0-9.]/g,'');
-      put(f, v); if(f==='en'){ p.enT=true; TR.touch(); } }
+      put(f, v); if(TRF[f]){ p[f+'T']=true; TR.touch(f); } }
     else return;
     derive(); mark(); });
   B0.addEventListener('focusout', e=>{ if(!cur || cur.step!==1) return; const t=e.target; if(!t.dataset) return;
     if(t.dataset.k==='won' && t.value) t.value=NP.com(NP.num(t.value));
     if(t.dataset.k==='time') t.classList.toggle('bad', !NP.okT(t.value));
-    if(t.id==='f-full') TR.run(false); });
+    Object.keys(TRF).forEach(k=>{ if(t.dataset.f===TRF[k].ko) TR.run(k, false); }); });
   B0.addEventListener('change', e=>{ if(!cur) return; const t=e.target, p=cur.p;
     if(t.dataset.k==='sel'){ put(t.dataset.f, t.value); if(/(^|\.)t$/.test(t.dataset.f)){ put(t.dataset.f.replace(/t$/, 'v'), ''); render(); } else mark(); return; }   // 할인 방식을 바꾸면 값은 비움 (10% 가 10원이 되지 않게)
     if(t.dataset.wd){ p.wd[+t.dataset.wd]=t.checked; derive(); mark(); return; }
@@ -193,8 +193,8 @@
     if(d.rmsess){ p.sess.splice(+d.rmsess,1); render(); return; }
     if(b.id==='addSched'){ p.sched.push({from:'', to:'', text:''}); render(); foc(fid(`sched.${p.sched.length-1}.from`)); return; }
     if(d.rmsched){ p.sched.splice(+d.rmsched,1); render(); return; }
-    if(b.id==='trBtn'){ TR.run(true); return; }
-    if(b.id==='papago'){ window.open('https://papago.naver.com/?sk=ko&tk=en&st='+encodeURIComponent(p.full.trim()), '_blank', 'noopener'); return; }
+    if(d.tr){ TR.run(d.tr, true); return; }
+    if(d.papago){ TR.papago(d.papago); return; }
     if(d.we){ cur.we=d.we==='1'; render(); return; }
     if(d.si){ cur.si=+d.si; render(); return; }
     if(d.ym){ cur.ym=d.ym; render(); return; }
@@ -203,23 +203,33 @@
     if(b.id==='vRun'){ cur.vText=$('#vText').value; cur.vRes=cur.vText.trim() ? 1 : null; if(!cur.vRes) toast('등록한 화면의 텍스트를 붙여 넣어 주세요.'); render(); return; }
     if(b.id==='vClear'){ cur.vText=''; cur.vRes=null; render(); } });
 
-  // ---------- 영문 상품명 번역 (브라우저 안 · 서버로 보내지 않음) ----------
-  const TR = (()=>{ const PAIR={sourceLanguage:'ko', targetLanguage:'en'}; let can=null, eng=null, state='', seq=0, job=null;
+  // ---------- 영문 번역 (브라우저 안 · 서버로 보내지 않음) — 상품명(영문) · 공지사항(영문) 이 같이 씀 ----------
+  //  영문 칸 k 마다 {ko:국문 칸, opt:필수 아님} · 저장은 p[k] 글 · p[k+'T'] 직접수정함 · p[k+'For'] 그 번역의 바탕이 된 국문
+  const TRF = {en:{ko:'full'}, noticeEn:{ko:'notice', opt:1}};
+  const trBox = k => `<div class="np-auto" id="tr-${k}"></div>`;
+  const TR = (()=>{ const PAIR={sourceLanguage:'ko', targetLanguage:'en'}, KS=Object.keys(TRF), S={}; let can=null, eng=null; KS.forEach(k=>{ S[k]={state:'', seq:0, job:null}; });   // 칸마다 따로 — 잇달아 번역해도 서로 섞이지 않음
     const has = () => typeof self.Translator!=='undefined' && typeof self.Translator.create==='function';
     (async()=>{ try{ can = has() && !['unavailable', ''].includes(await Promise.race([self.Translator.availability(PAIR), new Promise(r=>setTimeout(()=>r(''), 5000))])); }catch(_){ can=false; } paint(); })();
-    function paint(){ const L=$('#trLine'); if(!L || !cur) return; const p=cur.p;
-      L.innerHTML = `<span class="${p.enT && !state ? 'np-edited' : 'np-state'}" role="status">${esc(state || (p.enT ? '직접수정함' : ''))}</span>`
-        + (can ? '<button type="button" class="btn sm" id="trBtn">국문으로 다시 번역</button>' : '') + (can===false || state ? '<button type="button" class="btn sm" id="papago">파파고 열기</button>' : ''); }
-    async function go1(force){ const c=cur, ko=c && c.p.full.trim(); if(!ko || !can || (!force && (c.p.enT || c.p.enFor===ko))) return; const my=++seq, live=()=>my===seq && cur===c;
-      const say = s => { if(live()){ state=s; paint(); } };
-      say('번역 중…');
-      try{ if(!eng) eng = await self.Translator.create({...PAIR, monitor(m){ m.addEventListener('downloadprogress', e=>say(`번역 준비 중… ${Math.round((e.loaded||0)*100)}%`)); }});
-        const out=String(await eng.translate(ko)||'').trim(); if(!live()) return; if(!out) throw new Error('empty');
-        c.p.en=out; c.p.enT=false; c.p.enFor=ko; state=''; const el=$('#f-en'); if(el) el.value=out; paint(); mark(); if(!saving) st('', ''); }
-      catch(_){ eng=null; say('번역하지 못했습니다'); } }
-    const run = force => { const j=go1(force).finally(()=>{ if(job===j) job=null; }); job=j; };
-    const wait = () => job ? Promise.race([job, new Promise(r=>setTimeout(r, 6000))]) : null;   // 저장은 하고 있던 번역을 잠깐 기다림
-    return {run, wait, paint, reset:()=>{ seq++; state=''; }, touch:()=>{ seq++; state=''; paint(); }}; })();   // 사람이 영문 칸을 고치면 하고 있던 번역은 버림
+    const koOf = (c, k) => String(c.p[TRF[k].ko]||'').trim();
+    function paint1(k){ const L=$('#tr-'+k); if(!L || !cur) return; const hand=cur.p[k+'T'], state=S[k].state;
+      L.innerHTML = `<span class="${hand && !state ? 'np-edited' : 'np-state'}" role="status">${esc(state || (hand ? '직접수정함' : ''))}</span>`
+        + (can ? `<button type="button" class="btn sm" data-tr="${k}">국문으로 다시 번역</button>` : '') + (can===false || state ? `<button type="button" class="btn sm" data-papago="${k}">파파고 열기</button>` : ''); }
+    const paint = () => KS.forEach(paint1);
+    // 번역기는 하나를 같이 씀 (모델 내려받기도 한 번) · 실패하면 다음에 새로 만듦
+    const engine = () => eng || (eng = self.Translator.create({...PAIR, monitor(m){ m.addEventListener('downloadprogress', e=>KS.forEach(k=>{ if(S[k].job && S[k].state){ S[k].state=`번역 준비 중… ${Math.round((e.loaded||0)*100)}%`; paint1(k); } })); }}));
+    async function lines(ko){ const E=await engine(), out=[]; for(const s of ko.split('\n')){ if(!s.trim()){ out.push(''); continue; } const t=String(await E.translate(s.trim())||'').trim(); if(!t) throw new Error('empty'); out.push(s.match(/^\s*/)[0]+t); } return out.join('\n'); }   // 줄마다 따로 번역해 줄바꿈을 그대로 둠
+    async function go1(k, force){ const c=cur, s=S[k]; if(!c) return; const ko=koOf(c, k), set=(v, by)=>{ c.p[k]=v; c.p[k+'T']=false; c.p[k+'For']=by; s.state=''; const el=$('#f-'+k); if(el) el.value=v; paint1(k); mark(); if(!saving) st('', ''); };
+      if(!ko){ if(TRF[k].opt && !c.p[k+'T'] && (c.p[k] || s.state)){ s.seq++; set('', ''); } return; }   // 국문을 지우면 저절로 채웠던 영문도 비움
+      if(!can || (!force && (c.p[k+'T'] || c.p[k+'For']===ko))) return; const my=++s.seq, live=()=>my===s.seq && cur===c;
+      s.state='번역 중…'; paint1(k);
+      try{ const out=await lines(ko); if(live()) set(out, ko); }
+      catch(_){ eng=null; if(live()){ s.state='번역하지 못했습니다'; paint1(k); } } }
+    const run = (k, force) => { const s=S[k], j=go1(k, force).finally(()=>{ if(s.job===j) s.job=null; }); s.job=j; };
+    const wait = () => { const J=KS.map(k=>S[k].job).filter(Boolean); return J.length ? Promise.race([Promise.all(J), new Promise(r=>setTimeout(r, 6000))]) : null; };   // 저장은 하고 있던 번역을 잠깐 기다림
+    const drop = k => { S[k].seq++; S[k].state=''; };
+    // 파파고 주소에 다 못 싣는 긴 글은 복사해 두고 빈 파파고를 엶
+    const papago = k => { const ko=koOf(cur, k), u='https://papago.naver.com/?sk=ko&tk=en', q=encodeURIComponent(ko), long=q.length>4000; if(long){ SY.copy(ko); toast('국문을 복사했습니다. 파파고에 붙여 넣어 주세요.', 4000); } window.open(long ? u : u+'&st='+q, '_blank', 'noopener'); };
+    return {run, wait, paint, papago, reset:()=>KS.forEach(drop), touch:k=>{ drop(k); paint1(k); }}; })();   // 사람이 영문 칸을 고치면 하고 있던 번역은 버림
 
   // ---------- 2. 변환 미리보기 (칸 자리 · 줄 바꿈은 관리자 화면 그대로) ----------
   const V = v => `<div class="np-pv">${esc(v)}</div>`, VT = v => `<div class="np-pv ta">${esc(v)}</div>`, VS = v => `<div class="np-pv sel"><span>${esc(v||'')}</span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></div>`;
@@ -239,7 +249,7 @@
           C(5,1,3,'이용 시간',V2(v.useFrom, v.useTo)), C(5,4,2,'마지막입장시간',V(v.last)), C(5,6,4,'식사여부<em>(팀제한 필요시 꼭 적용시켜주세요)</em> *',radio([['적용',p.meal],['미적용',!p.meal]])), C(5,10,3,'식사/이벤트 시간',V2(v.sessFrom, v.sessTo)),
           C(6,1,6,'비고',V('')), C(6,7,3,'표시색상',V('')), C(6,10,3,'방문자정보 필수 수집',VS('')),
           C(7,1,6,'메시지 - 발송 시 카테고리 *',`<div class="np-pv2">${VS('')}${V('')}<span class="np-send">테스트발송</span></div>`), C(7,7,3,'1일전 쉐프에게 메시지 발송여부',VS(v.chef)),
-          C(8,1,3,'메시지(식사)-식사장소',VT(v.place)), C(8,4,3,'메시지(식사)-식사장소(영문)',VT('')), C(8,7,6,'메시지(식사)-식사장소에 따른 이용 안내',VT('')), C(9,1,12,'메시지-공지사항',VT(v.notice))].join('')}</div></section>
+          C(8,1,3,'메시지(식사)-식사장소',VT(v.place)), C(8,4,3,'메시지(식사)-식사장소(영문)',VT('')), C(8,7,6,'메시지(식사)-식사장소에 따른 이용 안내',VT('')), C(9,1,12,'메시지-공지사항',VT(v.notice)), C(10,1,12,'메시지-공지사항(영문)',VT(v.noticeEn))].join('')}</div></section>
       <section class="np-sec"><h3>② 전시 기본 사항 화면</h3>
         <div class="np-x np-show">${[C(1,1,4,'진열타입',VS('')), C(2,1,8,'게시일시(From~To)',V2(s.postFrom, s.postTo)), C(2,9,2,'사용여부',VS('')), C(2,11,2,'표시순서',V('')),
           C(3,1,4,'전시분류',VS('')), C(3,5,4,'전시목록-이름',V(s.name)), C(3,9,4,'전시목록-금액',VT(s.price)), C(4,1,4,'전시목록-전시일정',V('')), C(4,5,8,'전시목록-간략내용',V(s.desc)), C(5,1,12,'운영일',VT(s.opDay)),
