@@ -6,11 +6,11 @@
 <title>대관고객 응대 · 사유원 운영 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261226n">
-<link rel="stylesheet" href="css/group.css?v=20261226n">
-<link rel="stylesheet" href="css/rentcs.css?v=20261226n">
-<link rel="stylesheet" href="css/gdoccfg.css?v=20261226n">
-<link rel="stylesheet" href="css/menu.css?v=20261226n">
+<link rel="stylesheet" href="css/tokens.css?v=20261226o">
+<link rel="stylesheet" href="css/group.css?v=20261226o">
+<link rel="stylesheet" href="css/rentcs.css?v=20261226o">
+<link rel="stylesheet" href="css/gdoccfg.css?v=20261226o">
+<link rel="stylesheet" href="css/menu.css?v=20261226o">
 </head>
 <body>
 <!-- 고객 응대 접수 · 대관고객 응대 (2026-12-26 · docs/화면/대관고객-응대.md): 촬영 · 행사 대관 예약 한 줄 = 공유 기록(calls) 통화 구분 「대관응대」 — 단체예약 목록 · 예약 현황 · 인원 집계 · 단체 자동 알림에는 들어가지 않음
@@ -21,6 +21,7 @@
   <span class="me">👤 <b id="meName"></b></span>
   <button type="button" class="new-btn" id="newBtn">＋ 새 대관 <kbd>Alt+N</kbd></button>
   <button type="button" class="list-btn" id="listOpenBtn">대관 예약 목록</button>
+  <button type="button" class="list-btn" id="tcfgBtn">추후과업 관리</button>
 </header>
 <div class="modal" id="keyModal" hidden>
   <div class="panel consult del-box" role="dialog" aria-modal="true" aria-labelledby="keyTitle"><h2 id="keyTitle">로그인 확인</h2><p class="hint">로그인 정보를 확인할 수 없습니다. <a href="./">첫 화면</a>에서 다시 로그인해 주세요.</p></div>
@@ -52,6 +53,7 @@
   <!-- 1열: 예약 내용 -->
   <section class="panel form-col">
     <div class="form-head"><h2>예약 내용</h2>
+      <label class="tbd-date" id="w_tbdDate" hidden>미정 항목 답변일 <input id="f_tbdDate" type="date"></label>
       <span class="stage-head"><span class="seg" id="stageSeg"><button type="button" data-s="예약상담">예약상담</button><button type="button" data-s="예약확정">예약확정</button><button type="button" data-s="예약취소">예약취소</button></span></span>
     </div>
     <div class="stage-bar">
@@ -89,7 +91,6 @@
         <div class="f req" id="w_taxDate" hidden><label for="f_taxDate"><span>세금계산서 발행일</span></label><div class="inbox"><input id="f_taxDate" type="date"></div></div>
         <div class="f w2 req tx-f" id="txw_biz" hidden><label for="tx_bizFile"><span>사업자등록증</span></label><div class="inbox tx-biz" id="txBiz"></div></div>
         <div class="f w2 has-tbd" id="w_vehicle"><label for="f_vtype"><span>차량</span></label><div class="inbox"><div class="vrow"><select class="sy-sel" id="f_vtype" aria-label="차종"></select><input id="f_vn" inputmode="numeric" data-ime="num" maxlength="3" placeholder="대수" aria-label="차량 대수"><span class="vmix" id="f_vmix" hidden><i>버스</i><input id="f_vbus" inputmode="numeric" data-ime="num" maxlength="3" placeholder="대" aria-label="버스 대수"><i>승용</i><input id="f_vcar" inputmode="numeric" data-ime="num" maxlength="3" placeholder="대" aria-label="승용 대수"></span></div><label class="tbdck" title="아직 안 정해졌으면 체크"><input type="checkbox" data-tbd="vehicle">미정</label></div></div>
-        <div class="f" id="w_tbdDate" hidden><label for="f_tbdDate"><span>미정 항목 답변일</span></label><div class="inbox"><input id="f_tbdDate" type="date"></div></div>
       </div></div>
       <div class="grp" data-grp="안내서"><div class="grp-t"><span>안내서</span></div><div class="fields">
         <div class="f w2 req" id="w_gi_purpose"><label for="f_gi_purpose"><span>대관 목적</span></label><div class="inbox"><input id="f_gi_purpose" data-gi="purpose" maxlength="200" data-ime="ko"></div></div>
@@ -169,8 +170,8 @@
 <div class="modal" id="cxModal" hidden>
   <section class="panel consult del-box" role="dialog" aria-modal="true" aria-labelledby="cxTitle">
     <h2 id="cxTitle">예약취소</h2><button type="button" class="win-x" data-x title="닫기" aria-label="닫기">×</button>
-    <label class="del-l" for="cxWhy">취소 사유</label>
-    <input id="cxWhy" data-ime="ko" placeholder="취소 사유" autocomplete="off" maxlength="300">
+    <div class="chips-row" id="cancelChips"></div>
+    <input id="cxWhy" data-ime="ko" aria-label="취소 사유" placeholder="취소 사유" autocomplete="off" maxlength="300">
     <p class="hint rc-err" id="cxErr" role="alert"></p>
     <div class="row-btns win-top" style="margin-top:12px;justify-content:flex-end"><button class="btn primary" id="cxOk">확인</button></div>
   </section>
@@ -193,12 +194,12 @@
     <div class="row-btns" style="margin-top:12px;justify-content:flex-end"><button class="btn primary" id="pgOk">확인</button></div>
   </section>
 </div>
-<script src="js/common.js?v=20261226n"></script>
-<script src="js/gdoc-text.js?v=20261226n"></script>
-<script src="js/gdoccfg.js?v=20261226n"></script>
-<script src="js/rentcs.js?v=20261226n"></script>
-<script src="js/keepsize.js?v=20261226n"></script>
-<script src="js/menu.js?v=20261226n"></script>
-<script src="js/timepick.js?v=20261226n"></script>
+<script src="js/common.js?v=20261226o"></script>
+<script src="js/gdoc-text.js?v=20261226o"></script>
+<script src="js/gdoccfg.js?v=20261226o"></script>
+<script src="js/rentcs.js?v=20261226o"></script>
+<script src="js/keepsize.js?v=20261226o"></script>
+<script src="js/menu.js?v=20261226o"></script>
+<script src="js/timepick.js?v=20261226o"></script>
 </body>
 </html>
