@@ -247,3 +247,15 @@ main > #p0{grid-column:1 / -1}
 @media (min-width:1400px){ #p2 .link-sel{max-width:118px} }
 #p2 th,#p2 td{padding-left:5px;padding-right:5px}
 #minPpl{width:56px;height:var(--btn-sm-h);border:1px solid var(--line);border-radius:var(--r-5);padding:0 6px;font:var(--fs-13) var(--sans);color:var(--ink);background:var(--white)}
+/* PC(두 칸 · 폭 1400 부터)에서는 페이지가 스크롤되지 않고 표만 열 제목 아래로 스크롤 (2026-12-26 운영팀 · 헌법 스물다섯 · 공통 「화면 맞춤」 sy-fit — 높이는 공통 모듈이 잼) */
+.prep-main.sy-fit.on{grid-template-rows:auto minmax(0,1fr)}
+.prep-main.sy-fit.on > .pcol{align-self:stretch}
+.prep-main.sy-fit.on > .pcol > .panel{flex:0 1 auto}
+.prep-main.sy-fit.on > .pcol > #p1{flex:none}
+.prep-main.sy-fit.on .panel > :not(.sy-fit-scroll){flex:none}
+.prep-main.sy-fit.on #noticeBox{max-height:34%;overflow:auto}
+/* 표 안에 위아래 스크롤 막대가 생긴 만큼 칸을 조금 좁힘 — 옆 스크롤이 생기지 않게 */
+.prep-main.sy-fit.on #p4 .out td.note{min-width:118px}
+.prep-main.sy-fit.on #p2 .link-sel{max-width:102px}
+.prep-main.sy-fit.on #p2 td:nth-child(2) .tag.warn{white-space:normal}
+@media print{ .prep-main.sy-fit.on{display:block} .prep-main.sy-fit.on #noticeBox{max-height:none} }

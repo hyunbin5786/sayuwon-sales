@@ -376,23 +376,7 @@ header.top{display:flex; align-items:flex-end; justify-content:space-between; ga
 .fqline .lamt{text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap}
 #fakepanel{overflow:visible}
 #fakepanel > h2{border-radius:var(--r-10) var(--r-10) 0 0}
-.info{position:relative; display:inline-flex}
-.infobtn{
-  width:20px; height:20px; border-radius:var(--r-circle); border:1px solid var(--yellow-79); background:var(--card);
-  font:600 var(--fs-12)/1 var(--sans); color:var(--muted); cursor:help; padding:0;
-  display:inline-flex; align-items:center; justify-content:center; letter-spacing:0;
-}
-.infobtn:hover, .infobtn:focus-visible{color:var(--pine); border-color:var(--pine); outline:none}
-.info .tip{
-  position:absolute; right:0; top:calc(100% + 8px); z-index:30; width:340px; max-width:calc(100vw - 48px);
-  padding:12px 14px; border-radius:var(--r-8); background:var(--card); border:1px solid var(--yellow-79);
-  box-shadow:0 8px 24px var(--black-a14); color:var(--ink); font-size:var(--fs-12-5); font-weight:400;
-  letter-spacing:0; line-height:1.6; text-align:left; visibility:hidden; opacity:0; transition:opacity .12s;
-}
-.info .tip b{font-weight:700}
-.info .tip ul{margin:6px 0 0; padding-left:17px}
-.info .tip li + li{margin-top:3px}
-.info:hover .tip, .info:focus-within .tip{visibility:visible; opacity:1}
+#swap-info[hidden]{display:none}   /* 「?」 = 공통 말풍선(SY.help · 2026-12-26 · 예전 .info .tip 설명 상자를 바꿈) */
 .swapline input.fixed{border-color:var(--pine); background:var(--pine-soft)}
 .suggest{display:flex; align-items:center; justify-content:space-between; gap:10px; margin:6px 0 4px;
   padding:8px 10px; border-radius:var(--r-6); background:var(--pine-soft); font-size:var(--fs-12-5)}

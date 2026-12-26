@@ -407,11 +407,11 @@ let agBase='';
 const agDirty = () => $('#agOk').classList.toggle('dirty', JSON.stringify(agEdit)!==agBase);
 $('#agBtn').onclick=()=>{ agEdit=agencies.map(a=>({...a})); if(!agEdit.length) agEdit.push({name:'', gate:'', memo:''}); agBase=JSON.stringify(agEdit); paintAg(); agDirty(); SY.setWin($('#agModal')); $('#agModal').hidden=false; setTimeout(()=>$('#agBody input')?.focus(), 0); };
 $('#agAdd').onclick=()=>{ agEdit.push({name:'', gate:'', memo:''}); paintAg(); agDirty(); const ins=document.querySelectorAll('#agBody input[data-ag$="|name"]'); ins[ins.length-1]?.focus(); };
-$('#agNo').onclick=()=>{ $('#agModal').hidden=true; };
+// × · Esc 로 닫을 때 저장하지 않은 수정이 있으면 묻고 닫음 (2026-12-26 운영팀 · Esc 는 공통 모듈이 × 를 대신 누름)
+$('#agNo').onclick=()=>{ const close=()=>{ $('#agModal').hidden=true; }; if(JSON.stringify(agEdit)!==agBase){ SY.ask('저장하지 않은 수정이 있습니다. 닫을까요?', close, '닫기'); return; } close(); };
 document.addEventListener('input', e=>{ const m=e.target.dataset && e.target.dataset.ag; if(!m) return; const [i,f]=m.split('|'); agEdit[+i][f]=e.target.value; agDirty(); });
 document.addEventListener('change', e=>{ const m=e.target.dataset && e.target.dataset.ag; if(!m) return; const [i,f]=m.split('|'); agEdit[+i][f]=e.target.value; agDirty(); });
 document.addEventListener('click', e=>{ const d=e.target.closest && e.target.closest('[data-agdel]'); if(d){ agEdit.splice(+d.dataset.agdel,1); paintAg(); agDirty(); } });
-document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#agModal').hidden) $('#agModal').hidden=true; });
 $('#agOk').onclick=async()=>{
   const num=v=>{ const n=String(v||'').replace(/\D/g,''); return n && +n ? String(+n) : ''; };   // 차량 대수: 숫자만 · 0은 빈칸
   agencies=agEdit.map(a=>({name:String(a.name||'').trim(), gate:a.gate||'', time:fmtT(a.time), bus:num(a.bus), car:num(a.car), memo:String(a.memo||'').trim()})).filter(a=>a.name);   // 도착시간 · 차량 (2026-11-20, 비워 두면 없음)
