@@ -91,7 +91,7 @@
   ['#fTitle', '#fBody'].forEach(s=>$(s).addEventListener('input', ()=>{ dirty(); $('#fErr').textContent=''; }));
   $('#newBtn').onclick = () => openEdit(null);
   if(!new URLSearchParams(location.search).get('open')) openEdit(null);   // 메뉴로 들어오면 바로 새 메일 포워딩 창 (2026-12-23 운영팀)
-  // 멤버관리에 없는 사람 (헌법 아홉): 이름만으로 멤버를 만들고(임시 사번 NEW-…) 대상으로 고름 — 첫 화면 공통 업무 「사번 입력」이 생김
+  // 「＋ 새 멤버」는 2026-12-23 없앰 — 멤버가 아닌 사람은 멤버관리에서 먼저
   $('#fSend').onclick = async () => { const b=$('#fSend'), d={title:$('#fTitle').value, body:$('#fBody').value, to:fTo};
     const er=SY_MF.check(d); if(er){ $('#fErr').textContent=er; return; }
     if(!me){ $('#fErr').textContent=SY.authFail ? SY.authFail() : '로그인해 주세요.'; return; }
