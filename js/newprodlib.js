@@ -7,7 +7,7 @@ const NP = (function(){
   const blank = () => ({full:'', en:'', enT:false, enFor:'', comp:'', desc:'', reserve:true, days:'', min:'', max:'', team:'Y', disc:DISC[0],
     noSplit:false, fee:{...FEE}, feeOff:false, feeD:{t:'', v:''}, comps:[], bulk:{t:'', v:''}, price:'', priceT:false,
     opFrom:'', opTo:'', wd:[false,false,false,false,false,false,false], useFrom:'09:00', useTo:'18:00', last:'', meal:false, sess:[{from:'', to:''}],
-    opDay:'', opDayT:false, place:'', mtitle:'식사 시간 및 장소', mbody:'', mbodyT:false, sched:[],
+    opDay:'', opDayT:false, place:'', mtitle:'시간 및 장소', mbody:'', mbodyT:false, sched:[],
     postFromD:'', postFromT:'', postToD:'', postToT:'', chef:'N', notice:'', noticeEn:'', noticeEnT:false, noticeEnFor:'', poster:null, chk:{}, ov:{}});
   // 저장된 것 + 빠진 칸은 기본값 (나중에 칸이 늘어도 예전 상품이 그대로 열림)
   const fill = p => { const b=blank(), o={...b, ...(p && typeof p==='object' ? p : {})};
