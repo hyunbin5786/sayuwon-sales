@@ -35,7 +35,7 @@ html.gde .gde-obj [data-f="url"]:empty::before{content:"https:// 주소";color:v
 html.gde .gde-obj [data-f="label"]:empty::before{content:"제목";color:var(--muted)}
 .gde-qrbox{position:relative;display:flex;align-items:center;justify-content:center;width:96px;height:96px;flex:none;border-radius:var(--r-6);cursor:pointer}
 .gde-qrbox:hover{outline:2px dashed var(--pine-soft);outline-offset:2px}
-html.gde .gde-qrbox img,html.gde .gde-qrbox .gd-qr{width:96px;height:96px;cursor:pointer}
+html.gde .gde-qrbox img,html.gde .gde-qrbox .gd-qr{width:96px;height:96px;cursor:pointer;pointer-events:none}   /* 누름은 늘 칸(.gde-qrbox)이 받음 — 안의 그림이 바뀌는 도중에 눌러도 사라지지 않게 (2026-12-26) */
 .gde-qrbox.gde-qr0{background:var(--white)}
 .gde-qrbox.gde-qr0{border:1px dashed var(--line);font:var(--fs-12) var(--sans);color:var(--muted)}
 .gde-qrx{position:absolute;top:-9px;right:-9px;display:none;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:1px solid var(--line);border-radius:var(--r-circle);background:var(--white);color:var(--muted);cursor:pointer}

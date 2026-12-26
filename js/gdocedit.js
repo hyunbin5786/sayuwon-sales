@@ -429,11 +429,15 @@
     if(v && !okUrl(v)) say('링크 주소를 확인해 주세요 (예: https://go.sayuwon.com/…)');
     if(v===String(j.link||'') && plain(u)===v) return;
     if(v!==String(j.link||'')){ if(upQr(j)) say('주소가 바뀌어 QR 을 새 주소로 만들었습니다'); delete j.qr; delete j.test; }   // 주소가 바뀌면 QR 도 새 주소로 (올린 QR 도 뺌)
-    j.link=v; const sel=objSel===o; const nw=redraw(o, j); if(!sel) selObj(null); else selObj(nw); });
+    //  2026-12-26: 덩어리를 통째로 새로 그리지 않고 그 자리에서만 고침 — 전에는 주소를 적은 바로 뒤 QR 칸 · × 를 누르면, 누르는 순간 덩어리가 새것으로 바뀌어 첫 누름이 먹지 않고(올린 QR 도 버려짐) 두 번 눌러야 했음
+    j.link=v; const jj={...j}; delete jj.label; o.dataset.j=JSON.stringify(jj); if(plain(u)!==v) u.textContent=v;
+    qrSet(o, j); changed(true); });
+  //  QR 칸은 칸 자체를 바꾸지 않고 안의 그림만 바꿈 (누르는 도중에 칸이 새것으로 바뀌면 그 누름이 사라짐 · css/gdoc.css 에서 칸 안 그림은 누름을 받지 않음)
+  function qrSet(o, j){ const box=o && o.querySelector('.gde-qrbox'); if(!box) return; const x=document.createElement('div'); x.innerHTML=qrHTML(j); const nb=x.firstElementChild; if(!nb) return;
+    if(box.innerHTML!==nb.innerHTML) box.innerHTML=nb.innerHTML; box.className=nb.className; }
   //  주소를 적는 동안에도 QR 이 바로 따라 바뀜 (그 칸만 다시 그림 · 글쇠 자리는 그대로)
   let qt=0; document.addEventListener('input', ev=>{ const u=ev.target.closest && ev.target.closest('.gde-obj [data-f="url"]'); if(!u) return; clearTimeout(qt);
-    qt=setTimeout(()=>{ const o=u.closest('.gde-obj'), box=o && o.querySelector('.gde-qrbox'); if(!box) return; const v=normUrl(plain(u)), x=document.createElement('div');
-      x.innerHTML=qrHTML(okUrl(v) ? {link:v} : {}); box.replaceWith(x.firstElementChild); }, 250); }, true);
+    qt=setTimeout(()=>{ const o=u.closest('.gde-obj'); if(!o) return; const v=normUrl(plain(u)); qrSet(o, okUrl(v) ? {link:v} : {}); }, 250); }, true);
   //  그림 크기: 고른 그림의 아래 양쪽 모서리 점을 끌면 너비(종이 폭의 20 ~ 100 %) — 놓으면 저장 모양의 w
   document.addEventListener('pointerdown', ev=>{ const h=ev.target.closest && ev.target.closest('.gde-rs'); if(!h) return; ev.preventDefault(); ev.stopPropagation();
     const o=h.closest('.gde-obj'), w=h.closest('.gde-imw'), F=w.parentElement.getBoundingClientRect().width, W0=w.getBoundingClientRect().width, x0=ev.clientX, side = h.dataset.rs==='l' ? -1 : 1;
@@ -536,9 +540,9 @@
   document.addEventListener('drop', ev=>{ if(ev.target.closest && ev.target.closest('#gdeDoc')) ev.preventDefault(); });   // 끌어 놓기 막음 (서식이 섞임 · 옮기기는 잘라내기 · 붙여넣기로)
 
   window.GDE = {
-    init(doc, o){ onChange = o && o.onChange || null; askFn = o && o.ask || null; paint(JSON.parse(JSON.stringify(doc || DEF))); },
+    init(doc, o){ onChange = o && o.onChange || null; askFn = o && o.ask || null; UNDO.length=0; REDO.length=0; paint(JSON.parse(JSON.stringify(doc || DEF))); syncUndo(); },   // 2026-12-27: 처음 열면 되돌리기 · 다시 하기 단추가 꺼져 있게 (전에는 되돌릴 것이 없는데도 켜진 모양)
     get(){ return get(); },
-    emptyLinks(){ return [...body().querySelectorAll('.gde-obj[data-k="link"]')].filter(o=>{ const u=o.querySelector('[data-f="url"]'); return !okUrl(normUrl(plain(u))); }).length; },   // 2026-12-27: 지금 적힌 주소로 봄 — 전에는 처음 넣을 때 값(j.link)만 봐서, 새 상자에 주소를 적어도 「주소를 넣어 주세요」 로 저장이 막혔음   // 주소 없는 링크 · QR 상자 수 (저장 전에 막음)
+    emptyLinks(){ return [...body().querySelectorAll('.gde-obj[data-k="link"]')].filter(o=>{ const u=o.querySelector('[data-f="url"]'); const v=normUrl(plain(u)); return !okUrl(v) || !/^https:\/\/[^\/\s]+\.[^\/\s.]{2,}/.test(v); }).length; },   // 점 없는 글(「abc」)은 주소로 치지 않음   // 2026-12-27: 지금 적힌 주소로 봄 — 전에는 처음 넣을 때 값(j.link)만 봐서, 새 상자에 주소를 적어도 「주소를 넣어 주세요」 로 저장이 막혔음   // 주소 없는 링크 · QR 상자 수 (저장 전에 막음)
     relayout };
   try{ document.execCommand('defaultParagraphSeparator', false, 'p'); }catch(_){}
   document.documentElement.classList.add('gde');
