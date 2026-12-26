@@ -6,10 +6,10 @@
 <title>다음날 고객 응대 준비 · 사유원 운영 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261226zn">
-<link rel="stylesheet" href="css/prep.css?v=20261226zn">
-<link rel="stylesheet" href="css/mypop.css?v=20261226zn">
-<link rel="stylesheet" href="css/menu.css?v=20261226zn">
+<link rel="stylesheet" href="css/tokens.css?v=20261226zw">
+<link rel="stylesheet" href="css/prep.css?v=20261226zw">
+<link rel="stylesheet" href="css/mypop.css?v=20261226zw">
+<link rel="stylesheet" href="css/menu.css?v=20261226zw">
 </head>
 <body>
 <header>
@@ -18,13 +18,13 @@
   <button type="button" class="list-btn" data-mypop title="내 개인고객 통화 · 단체 예약의 추후 과업을 한눈에 (팝업)">나의 할일</button>
 </header>
 
-<main class="prep-main">
+<main class="prep-main sy-fit" data-fit-min="1400">
   <!-- 준비할 날짜 (2026-11-18): 맨 위 · 기본 = 내일 (다음날 준비) · 엑셀의 방문일이 다르면 팝업. 2026-11-19: 화면 폭 전체 한 줄 (팀 비밀번호도 같은 줄) -->
   <section class="panel day-pick" id="p0">
     <h2>준비할 날짜 <span class="dbox"><input class="dtxt" id="prepDateTxt" readonly title="누르면 달력 · 한 번 더 누르면 직접 입력"><input type="date" class="dpick" id="prepDate" tabindex="-1" aria-hidden="true"></span><small id="prepDateHint"></small><span class="share-st" id="shareSt" title="이 화면 내용은 팀이 함께 봅니다 (준비할 날짜마다)"></span></h2>
     <div class="keybox" id="keyBox" hidden><span class="hint">로그인 정보를 확인할 수 없어 단체예약을 불러오지 못했습니다. <a href="./">첫 화면</a>에서 다시 로그인해 주세요 (팀 비밀번호는 없앰 · 2026-11-21).</span></div>
   </section>
-  <div class="pcol pcol-l">   <!-- 2열: 왼쪽 = ① 엑셀 · ② 티켓 발권 대상 · 오른쪽 = ③ 응대 표 (①과 같은 높이에서 시작, 2026-11-19) -->
+  <div class="pcol pcol-l sy-fit-col">   <!-- 2열: 왼쪽 = ① 엑셀 · ② 티켓 발권 대상 · 오른쪽 = ③ 응대 표 (①과 같은 높이에서 시작, 2026-11-19) -->
   <!-- ① 엑셀 -->
   <section class="panel" id="p1">
     <h2><span class="step">1</span>엑셀 파일 넣기 <small>전산 → 방문자내역 엑셀</small></h2>
@@ -35,20 +35,20 @@
   </section>
 
   <!-- ② 티켓 발권 대상 (예전 이름: 10인 이상 손님 목록) -->
-  <section class="panel off" id="p2">
+  <section class="panel off sy-fit-col" id="p2">
     <h2><span class="step">2</span>티켓 발권 대상 <small id="p2Sum"></small>
       <span class="right"><button class="btn line-g sm" id="agBtn" type="button" title="늘 단체로 들어가는 여행사 · 업체 (아너드 등) — 엑셀을 읽을 때 먼저 보고 단체로">여행사 등록</button><label class="hint" style="display:flex;gap:4px;align-items:center">기준 <input id="minPpl" type="number" min="1" value="10">명 이상</label></span></h2>
-    <div class="tw"><table><thead><tr><th></th><th>구분</th><th>성명 (엑셀)</th><th>연락처</th><th class="num">인원</th><th>상품</th><th>단체예약 연결</th></tr></thead><tbody id="listBody"></tbody></table></div>
+    <div class="tw sy-fit-scroll"><table><thead><tr><th></th><th>구분</th><th>성명 (엑셀)</th><th>연락처</th><th class="num">인원</th><th>상품</th><th>단체예약 연결</th></tr></thead><tbody id="listBody"></tbody></table></div>
   </section>
 
 
   </div>
-  <div class="pcol pcol-r">
+  <div class="pcol pcol-r sy-fit-col">
   <!-- ④ 응대 표 (입장문은 관리하는 사람이 고름 · 추천 없앰 2026-11-19) -->
-  <section class="panel off print-me" id="p4">
+  <section class="panel off print-me sy-fit-col" id="p4">
     <h2><span class="step no-print">3</span>응대 표 <small id="p4Sum"></small>
       <span class="right no-print"><span class="save-st" id="saveSt"></span><button class="btn line-g" id="xlsxBtn">엑셀로 내려받기</button><button class="btn line-g" id="pngBtn" title="핸드폰에서 보기 좋은 좁은 폭의 그림 파일 (PNG)">이미지로 저장</button><button class="btn primary" id="saveEdits" type="button" title="표에 적힌 내용을 연결된 단체예약에 그대로 올림 (전산에 등록한 예약이 바뀌면 그 예약의 추후 과업 「전산 예약 수정」)">수정 내용 저장</button></span></h2>
-    <div class="tw"><table class="out"><thead><tr><th class="no-print" title="연락했으면 체크">연락</th><th id="outHead">날짜</th><th>인원(명)</th><th>도착시간</th><th>입장문</th><th>차량</th><th>연락처</th><th>비고</th></tr></thead><tbody id="outBody"></tbody><tfoot id="outFoot"></tfoot></table></div>
+    <div class="tw sy-fit-scroll"><table class="out"><thead><tr><th class="no-print" title="연락했으면 체크">연락</th><th id="outHead">날짜</th><th>인원(명)</th><th>도착시간</th><th>입장문</th><th>차량</th><th>연락처</th><th>비고</th></tr></thead><tbody id="outBody"></tbody><tfoot id="outFoot"></tfoot></table></div>
     <div id="noticeBox" class="no-print"></div>   <!-- 안내 명단 상품: 응대 표 아래 (2026-11-19) -->
   </section>
   </div>
@@ -80,12 +80,12 @@
 
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="js/common.js?v=20261226zn"></script>
-<script src="js/dailyguard.js?v=20261226zn"></script>
-<script src="js/visitxl.js?v=20261226zn"></script>
-<script src="js/prep.js?v=20261226zn"></script>
+<script src="js/common.js?v=20261226zw"></script>
+<script src="js/dailyguard.js?v=20261226zw"></script>
+<script src="js/visitxl.js?v=20261226zw"></script>
+<script src="js/prep.js?v=20261226zw"></script>
 <script>syDaily.alerts('prep');   /* 머리줄 「담당」 · 「알림 관리」 — 매일 16:00 공통 업무 (2026-12-04) */</script>
-<script src="js/menu.js?v=20261226zn"></script>
-<script src="js/timepick.js?v=20261226zn"></script>
+<script src="js/menu.js?v=20261226zw"></script>
+<script src="js/timepick.js?v=20261226zw"></script>
 </body>
 </html>

@@ -24,9 +24,9 @@
       top: SY.openIcon("", { label:"요청서 열기", href:"request.html" }) + '<button type="button" class="btn primary" data-rqsave>저장</button>',
       sections: Object.keys(SY_REQX.KIND).map(function(k){ return { key:k, label:SY_REQX.KIND[k], html:tbl(items.filter(function(x){ return x.kind === k; })) }; }),
       active: act || "gtime",
-      onClose: function(){   // 저장하지 않은 수정이 있으면 닫기 전에 묻는다 (2026-12-26 · 근무 기본 창 js/workmem.js 와 같은 말)
-        if(snap() === base) return;
-        SY.yes("저장하지 않은 수정이 있습니다. 닫을까요?", "닫기").then(function(ok){ if(ok){ base = snap(); api.close(); } });
+      onClose: function(){   // × · Esc 로 닫아도 저장된다 — 「저장」 단추로도, × 로도 (2026-12-26 운영팀 · 품목 관리와 같게 · 못 저장하면 닫지 않음)
+        if(snap() === base || closing) return;
+        save().then(function(ok){ if(ok){ closing = true; try { api.close(); } finally { closing = false; } } });
         return false;
       } });
     dirty();
@@ -43,18 +43,28 @@
     cfg[k].off = !t.checked; t.closest("tr").classList.toggle("off", !t.checked); dirty(); });
   document.addEventListener("input", function(e){ var t = e.target, k = t.dataset && t.dataset.rqnm; if(k == null || !t.closest("#rqMgrWin")) return;
     var v = String(t.value).trim(), x = items.filter(function(i){ return i.id === k; })[0]; cfg[k].nm = v && (!x || v !== x.name) ? v : ""; dirty(); });
-  document.addEventListener("click", async function(e){ var b = e.target.closest && e.target.closest("#rqMgrWin [data-rqsave]"); if(!b) return;
-    if(snap() === base){ api.close(); return; }
-    var was = JSON.parse(base), ops = [];
+  var closing = false, saving = null;
+  function save(){   // 바뀐 품목만 보냄 · 됐으면 true (「저장」 단추 · × 가 같이 씀)
+    if(saving) return saving;
+    if(snap() === base) return Promise.resolve(true);
+    var now = snap(), was = JSON.parse(base), ops = [], b = api && api.win.querySelector("[data-rqsave]");
     var op = function(id, field, value){ ops.push(id.indexOf("u:") === 0 ? { op:"setAdded", uid:id.slice(2), field:field, value:value } : { op:"set", src:id.slice(2), field:field, value:value }); };
     Object.keys(cfg).forEach(function(id){ var a = cfg[id], p = was[id] || {};
       if(!!a.off !== !!p.off) op(id, "rqoff", !!a.off);
       if((a.nm || "") !== (p.nm || "")) op(id, "rqnm", a.nm || ""); });
-    b.disabled = true;
-    try { var r = await SY.quote.post({ ops:ops }); if(!r || r.ok === false) throw new Error((r && r.error) || "");
-      base = snap(); dirty(); say("요청서 품목을 저장했습니다");
-      try { window.dispatchEvent(new Event("focus")); } catch(_){}   // 견적서 화면의 품목 자료도 새로 받음 (document.js pullShared)
-    } catch(x){ say(x && x.code === "bad_key" && SY.authFail ? SY.authFail() : "저장하지 못했습니다"); }
-    finally { b.disabled = false; }
+    if(b) b.disabled = true;
+    saving = (async function(){
+      try { var r = await SY.quote.post({ ops:ops }); if(!r || r.ok === false) throw new Error((r && r.error) || "");
+        base = now; dirty(); say("요청서 품목을 저장했습니다");
+        try { window.dispatchEvent(new Event("focus")); } catch(_){}   // 견적서 화면의 품목 자료도 새로 받음 (document.js pullShared)
+        return true;
+      } catch(x){ say(x && x.code === "bad_key" && SY.authFail ? SY.authFail() : "저장하지 못했습니다"); return false; }
+      finally { if(b) b.disabled = false; saving = null; }
+    })();
+    return saving;
+  }
+  document.addEventListener("click", function(e){ var b = e.target.closest && e.target.closest("#rqMgrWin [data-rqsave]"); if(!b) return;
+    if(snap() === base){ api.close(); return; }
+    save();
   });
 })();

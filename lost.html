@@ -6,10 +6,11 @@
 <title>분실물 찾기 · 사유원 운영 시스템</title>
 <script>/* 2026-11-24: 로그인 없이도 씀 (접수 · 찾기만 · 이름 · 연락처 일부 가림). 로그인했으면 예전처럼 모두 — js/opsboard.js GUEST */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) document.documentElement.classList.add("guest"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261226zn">
-<link rel="stylesheet" href="css/ops.css?v=20261226zn">
-<link rel="stylesheet" href="css/mypop.css?v=20261226zn">
-<link rel="stylesheet" href="css/menu.css?v=20261226zn">
+<link rel="stylesheet" href="css/tokens.css?v=20261226zw">
+<link rel="stylesheet" href="css/ops.css?v=20261226zw">
+<link rel="stylesheet" href="css/lost.css?v=20261226zw">
+<link rel="stylesheet" href="css/mypop.css?v=20261226zw">
+<link rel="stylesheet" href="css/menu.css?v=20261226zw">
 </head>
 <body>
 <!-- 분실물 찾기 (2026-11-21 운영보조에서 따로 나눈 페이지 · 칸은 js/lost.js · 동작은 js/opsboard.js) -->
@@ -33,9 +34,9 @@
   </section>
   <section class="panel" id="board">
     <div class="b-head"><h2 id="bTitle"></h2><span class="hint" id="bSum"></span><span class="sync" id="sync"></span>
-      <span class="b-tools"><input id="q" type="search" placeholder="검색" data-ime="ko" autocomplete="off"><button type="button" class="btn primary" id="addBtn">＋ 추가</button></span></div>
+      <span class="b-tools"><button type="button" class="ic-btn lost-trash" id="trashBtn" aria-label="삭제된 분실물 보기" title="삭제된 분실물 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l1 12.5h9l1-12.5"/><path d="M10 11v5.5M14 11v5.5"/></svg></button><input id="q" type="search" placeholder="검색" data-ime="ko" autocomplete="off"><button type="button" class="btn primary" id="addBtn">＋ 추가</button></span></div>
     <div class="filters" id="filters"></div>
-    <div id="list"></div>
+    <div id="list" class="sy-fit" data-fit-min="1001"></div>
   </section>
 </main>
 
@@ -52,21 +53,29 @@
 <!-- 삭제 확인 -->
 <div class="modal" id="askModal" hidden>
   <section class="panel ask-box" role="dialog" aria-modal="true" aria-labelledby="askTitle">
-    <h2 id="askTitle">삭제 확인</h2><p id="askMsg"></p>
+    <h2 id="askTitle">확인</h2><p id="askMsg"></p>
     <div class="row-btns"><span class="sp"></span><button type="button" class="btn" id="askNo">취소</button><button type="button" class="btn primary" id="askYes">삭제</button></div>
+  </section>
+</div>
+<!-- 삭제된 분실물 · 되살리기 (2026-12-27 · js/lostx.js) -->
+<div class="modal" id="trashModal" hidden>
+  <section class="panel lost-trashbox sy-fitwin" role="dialog" aria-modal="true" aria-labelledby="trashTitle">
+    <h2 id="trashTitle">삭제된 분실물 <small class="hint" id="trashSum"></small></h2><button type="button" class="win-x" id="trashX" title="닫기" aria-label="닫기">×</button>
+    <div class="tw sy-fitwin-scroll"><table class="tbl"><thead><tr><th>삭제 일시</th><th>삭제한 사람</th><th>구분</th><th>접수일</th><th>물품</th><th>상태</th><th></th></tr></thead><tbody id="trashBody"></tbody></table></div>
   </section>
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="js/common.js?v=20261226zn"></script>
-<script src="js/opslib.js?v=20261226zn"></script>
-<script src="js/lost.js?v=20261226zn"></script>
-<script src="js/opsboard.js?v=20261226zn"></script>
-<script src="js/lostm.js?v=20261226zn"></script>
+<script src="js/common.js?v=20261226zw"></script>
+<script src="js/opslib.js?v=20261226zw"></script>
+<script src="js/lost.js?v=20261226zw"></script>
+<script src="js/opsboard.js?v=20261226zw"></script>
+<script src="js/lostm.js?v=20261226zw"></script>
+<script src="js/lostx.js?v=20261226zw"></script>
 <div class="mypop" id="myPop" hidden><div class="box"><iframe id="myPopFrame" title="나의 할일"></iframe></div></div>
-<script src="js/ime.js?v=20261226zn"></script>
-<script src="js/keepsize.js?v=20261226zn"></script>
-<script src="js/menu.js?v=20261226zn"></script>
-<script src="js/timepick.js?v=20261226zn"></script>
+<script src="js/ime.js?v=20261226zw"></script>
+<script src="js/keepsize.js?v=20261226zw"></script>
+<script src="js/menu.js?v=20261226zw"></script>
+<script src="js/timepick.js?v=20261226zw"></script>
 </body>
 </html>
