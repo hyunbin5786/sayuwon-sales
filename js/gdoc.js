@@ -27,7 +27,10 @@ window.GD_SRC = u => { const m = typeof u==='string' && /^(localhost|127\.0\.0\.
     : k==='답사기한' ? (+GDOC_DUE.tour>0 ? `답사 예정일 ${+GDOC_DUE.tour}일 전까지` : '사유원 담당자가 안내한 날까지')
     : k==='대표번호' ? GDOC_ORG.tel : k==='전화시간' ? GDOC_ORG.telHours : (INFO.org || '____________'));
   const txt = s => esc(fill(s)).replace(/\n/g, '<br>');
-  const li = s => { const t=fill(s), m=t.match(/^([^:：]{1,24})[:：]\s+([\s\S]+)$/); return m ? `<b>${esc(m[1])}</b>: ${esc(m[2])}` : esc(t); };
+  //  대관 안내서의 「대관 목적 · 대관 일시 · 집결 장소 · 사용 장소 · 대기실 · 예정 인원 · 차량」 줄 = 대관고객 응대 예약 내용의 같은 이름 칸(서버 info.rg · 비면 이 글 그대로 · 2026-12-26)
+  const RG_K = {'대관 목적':'purpose', '대관 일시':'time', '집결 장소':'meet', '사용 장소':'place', '대기실':'wait', '예정 인원 · 차량':'pv'};
+  const li = s => { const t=fill(s), m=t.match(/^([^:：]{1,24})[:：]\s+([\s\S]+)$/); if(!m) return esc(t);
+    const k = RENT && INFO && INFO.rg ? RG_K[m[1].trim()] : '', v = k && INFO.rg[k] ? INFO.rg[k] : m[2]; return `<b>${esc(m[1])}</b>: ${esc(v)}`; };
   const list = (arr, tag) => `<${tag}>${arr.map((x, i) => Array.isArray(x) ? '' : `<li>${li(x)}${Array.isArray(arr[i+1]) ? list(arr[i+1], 'ul') : ''}</li>`).join('')}</${tag}>`;
 
   // ---------- 방문 정보 표 (안내서 01 · 예약에서 채움) ----------

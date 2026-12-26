@@ -24,3 +24,19 @@
 /* 기본: 업체명 · 대관일 · 예정 인원을 한 줄에 (2026-12-26 운영팀) — 단체 화면의 좁은 폭 두 줄 규칙보다 먼저 */
 #form .grp[data-grp="기본"] .fields{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,.6fr)}
 #form .grp[data-grp="기본"] #w_people{grid-column:auto}
+/* 대관 프로그램 꼭 넣을 칸 표시(칸 이름 뒤 *) · 비면 이름 빨강 */
+.grp-t.rc-req > span::after{content:" *";color:var(--red)}
+.grp-t.rc-req.missing > span{color:var(--red)}
+/* 영업 담당: 회색 줄 「저장」 바로 왼쪽 (2026-12-26 운영팀) — 줄의 다른 단추와 같은 높이 */
+.rc-own{display:flex;align-items:center;gap:4px;margin-left:6px}
+.rc-ownl{font-size:var(--fs-12);color:var(--muted);white-space:nowrap}
+.rc-own .whopick{min-height:30px;height:30px;font-size:var(--fs-12);max-width:120px}
+/* 차량 · 결제 · 미정 (단체와 같은 고르기) */
+#w_pay .inbox > select{flex:1;min-width:0;height:36px}
+#w_vehicle .vrow{display:flex;gap:6px;align-items:center;flex:1;min-width:0}
+#w_vehicle .vrow select{flex:none;width:84px;height:36px}
+#w_vehicle .vrow input{height:36px}
+#w_vehicle .vmix{display:flex;align-items:center;gap:4px;flex:1;min-width:0}
+#w_vehicle .vmix[hidden]{display:none}
+#w_vehicle .vmix i{font-style:normal;font-size:var(--fs-12);color:var(--muted)}
+#form .f :disabled{background:var(--bg);color:var(--muted)}

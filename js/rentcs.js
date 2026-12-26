@@ -15,13 +15,21 @@
   const TYPE = '대관응대', STAGES = ['예약상담','가예약','예약확정','예약취소'];
   //  대관 프로그램 (서버 cloudflare/worker.js RENT_PROGS 와 같게 — 고객 대관 신청서가 고르는 것)
   const PROGS = ['드라마 촬영','영화 촬영','화보 촬영','광고 촬영','기업 행사','이벤트(웨딩,돌잔치 등)','기타'];
-  const LAB = { org:'업체명', date:'대관일', people:'예정 인원', progs:'대관 프로그램', progEtc:'기타 내용', contacts:'담당자', tin:'입장시각', tout:'퇴장시각', vehicle:'차량', pay:'결제', owner:'영업 담당', wantQuote:'견적서 요청', wantStmt:'거래명세서 요청', summary:'요청 사항', stage:'단계' };
+  const LAB = { org:'업체명', date:'대관일', people:'예정 인원', progs:'대관 프로그램', progEtc:'기타 내용', contacts:'담당자', tin:'입장시각', tout:'퇴장시각', vehicle:'차량', pay:'결제', tbd:'미정', gi:'안내서 칸', owner:'영업 담당', wantQuote:'견적서 요청', wantStmt:'거래명세서 요청', stage:'단계' };
+  //  안내서 칸 (2026-12-26 운영팀 「예약 내용에 들어가고 자동으로 안내서로 연계」) — 비워 두면 안내서에는 처음 글(js/gdoc-text.js rguide 의 같은 이름 줄) 그대로 · 서버 gdRentGet info.rg · js/gdoc.js li()
+  const GI = [['purpose','대관 목적','사유원 담당자와 협의한 내용'],['time','대관 일시','장비 설치와 철수 시간을 포함합니다'],['meet','집결 장소','사유원 담당자가 별도로 안내합니다'],['place','사용 장소','사유원 담당자와 협의한 장소'],['wait','대기실','사유원 담당자가 별도로 안내합니다'],['pv','예정 인원 · 차량','인원과 차량 대수(차종별)를 사유원 담당자에게 미리 알려 주세요']];
+  //  차량 · 결제 = 단체고객 응대와 같은 고르기(SY_GOPT · 차량 값 「버스 2대」 · 「혼합 (버스 1대 + 승용 2대)」) · 미정은 칸 이름 줄의 「미정」 체크(값 「미정」)
+  const VTS = SY_GOPT.VTYPES.filter(x=>x!=='미정'), PAYS = SY_GOPT.PAYS.filter(x=>x!=='미정');
+  function vehParts(v){ v=String(v||''); if(/^미정/.test(v)) return {t:'미정',n:'',bus:'',car:''};
+    const bus=(v.match(/버스\s*(\d+)/)||[,''])[1], car=(v.match(/승용\s*(\d+)/)||[,''])[1]; if(/혼합/.test(v) || (bus && car)) return {t:'혼합',n:'',bus,car};
+    const t=VTS.find(x=>v.includes(x)) || ''; return {t, n:(v.match(/\d+/)||[''])[0], bus:'', car:''}; }
+  function vehJoin(t, n, bus, car){ if(t==='혼합'){ const p=[bus && `버스 ${bus}대`, car && `승용 ${car}대`].filter(Boolean); return p.length ? `혼합 (${p.join(' + ')})` : '혼합'; } return t ? (n ? `${t} ${n}대` : t) : ''; }
   const js = s => { if(s && typeof s==='object') return s; try{ return JSON.parse(s||'null'); }catch(_){ return null; } };
   const today = () => SY.ymd(new Date());
   const atLab = iso => { const x=new Date(iso||''); return isNaN(x) ? '' : `${SY.atYmd(iso)} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`; };
   const isMob = () => window.matchMedia('(max-width:700px)').matches;
   let items = [], members = [], loaded = false;
-  let cur = null, BASE = null, stage = '예약상담', owner = me;   // cur = 열린 예약 줄(새 예약은 null) · BASE = 연 때(또는 저장 뒤)의 칸 값
+  let cur = null, BASE = null, stage = '예약상담', owner = me, lockOwner = '';   // lockOwner = 남이 영업 담당인 예약을 열었을 때 그 담당 (잠금)   // cur = 열린 예약 줄(새 예약은 null) · BASE = 연 때(또는 저장 뒤)의 칸 값
 
   // ---------- 한 줄 읽기 ----------
   const hOf = r => { const h=js(r && r.history); return h && !Array.isArray(h) ? h : {}; };
@@ -35,27 +43,31 @@
   const stageOf = r => { const s=String(dOf(r).stage||''); return STAGES.includes(s) ? s : '예약상담'; };
   const progsOf = r => { const p=dOf(r).progs; return Array.isArray(p) ? p.map(String) : []; };
   //  칸 값 모음 (견주기 · 합치기 · 수정 기록) — 줄 → 값
-  function snapOf(r){ if(!r) return { org:'', date:'', people:'', progs:[], progEtc:'', contacts:[{...C0}], tin:'', tout:'', vehicle:'', pay:'', owner:me, wantQuote:false, wantStmt:false, summary:'', stage:'예약상담' };
+  function snapOf(r){ if(!r) return { org:'', date:'', people:'', progs:[], progEtc:'', contacts:[{...C0}], tin:'', tout:'', vehicle:'', pay:'', tbd:[], gi:{}, owner:me, wantQuote:false, wantStmt:false, stage:'예약상담' };
     const d=dOf(r); return { org:String(r.org||''), date:String(r.date||''), people:String(r.people||''), progs:progsOf(r), progEtc:String(d.progEtc||''), contacts:ctsOf(r),
-      tin:SY.timeOk(r.tin)||'', tout:SY.timeOk(r.tout)||'', vehicle:String(r.vehicle||''), pay:String(r.pay||''), owner:String(r.owner||''), wantQuote:!!d.wantQuote, wantStmt:!!d.wantStmt, summary:String(r.summary||''), stage:stageOf(r) }; }
+      tin:SY.timeOk(r.tin)||'', tout:SY.timeOk(r.tout)||'', vehicle:String(r.vehicle||''), pay:String(r.pay||''), tbd:['date','people'].filter(k=>Array.isArray(d.tbd) && d.tbd.includes(k)), gi:giOf(d), owner:String(r.owner||''), wantQuote:!!d.wantQuote, wantStmt:!!d.wantStmt, stage:stageOf(r) }; }
+  function giOf(d){ const g=d && d.gi && typeof d.gi==='object' ? d.gi : {}, o={}; GI.forEach(([k])=>{ const v=String(g[k]||'').trim(); if(v) o[k]=v; }); return o; }
   //  화면 → 값
   function formSnap(){
     const cts=[...$('contacts').querySelectorAll('.crow')].map(row=>{ const v=k=>row.querySelector(`[data-c="${k}"]`).value.trim(); const ph=v('phone'); return {name:v('name'), phone:SY.telBlank(ph) ? '' : ph, email:v('email'), memo:v('memo')}; });
     while(cts.length>1 && !Object.values(cts[cts.length-1]).some(Boolean)) cts.pop();
-    return { org:$('f_org').value.trim(), date:$('f_date').value, people:String($('f_people').value||'').replace(/[^\d]/g,''), progs:PROGS.filter(p=>$('progs').querySelector(`input[value="${CSS.escape(p)}"]`).checked),
+    const tb=k=>$('form').querySelector(`[data-tbd="${k}"]`).checked, gi={}; GI.forEach(([k])=>{ const v=$('f_gi_'+k).value.trim(); if(v) gi[k]=v; });
+    return { org:$('f_org').value.trim(), date:tb('date') ? '' : $('f_date').value, people:tb('people') ? '' : String($('f_people').value||'').replace(/[^\d]/g,''), progs:PROGS.filter(p=>$('progs').querySelector(`input[value="${CSS.escape(p)}"]`).checked),
       progEtc:$('f_progEtc').value.trim(), contacts:cts.length ? cts : [{...C0}], tin:SY.timeOk($('f_tin').value)||'', tout:SY.timeOk($('f_tout').value)||'',
-      vehicle:$('f_vehicle').value.trim(), pay:$('f_pay').value.trim(), owner, wantQuote:$('ckQuote').checked, wantStmt:$('ckStmt').checked, summary:$('f_summary').value.trim(), stage }; }
+      vehicle:tb('vehicle') ? '미정' : vehJoin($('f_vtype').value, $('f_vn').value.replace(/\D/g,''), $('f_vbus').value.replace(/\D/g,''), $('f_vcar').value.replace(/\D/g,'')),
+      pay:tb('pay') ? '미정' : $('f_pay').value, tbd:['date','people'].filter(tb), gi, owner, wantQuote:$('ckQuote').checked, wantStmt:$('ckStmt').checked, stage }; }
   //  값 → 저장할 줄 (r = 바탕 줄 · 메모 · 수정 기록은 그 줄의 것)
   function itemOf(S, r, what){
     const now=new Date().toISOString(), h=hOf(r), d={...dOf(r)}, c0=S.contacts[0]||C0;
     d.stage=S.stage; d.progs=S.progs.slice(); if(S.progEtc) d.progEtc=S.progEtc; else delete d.progEtc;
     if(c0.memo) d.c0memo=c0.memo; else delete d.c0memo;
     const more=S.contacts.slice(1); if(more.length) d.contacts=more; else delete d.contacts;
+    if(S.tbd.length) d.tbd=S.tbd.slice(); else delete d.tbd; if(Object.keys(S.gi).length) d.gi={...S.gi}; else delete d.gi;
     if(S.wantQuote) d.wantQuote=1; else delete d.wantQuote; if(S.wantStmt) d.wantStmt=1; else delete d.wantStmt;
     const parts=memoParts(r);   // 사전 답사(고객이 낸 사전답사 신청 · 서버가 적음)는 그대로 — 화면에서는 문서 허브 「사전답사」 창에서 봄
     const log=(Array.isArray(h.h) ? h.h : []).concat(what ? [{t:now, by:me, what}] : []).slice(-200);
     return { id:r ? r.id : SY.newId('', 5), callType:TYPE, saved:(r && r.saved) || now, takenBy:(r && r.takenBy) || me, org:S.org, date:S.date, people:S.people,
-      contact:c0.name||'', phone:c0.phone||'', email:c0.email||'', tin:S.tin, tout:S.tout, vehicle:S.vehicle, pay:S.pay, owner:S.owner, summary:S.summary,
+      contact:c0.name||'', phone:c0.phone||'', email:c0.email||'', tin:S.tin, tout:S.tout, vehicle:S.vehicle, pay:S.pay, owner:S.owner, summary:String((r && r.summary) || ''),
       memo:parts.join(' / '), note:String((r && r.note) || ''), history:JSON.stringify({...h, kind:'rent', d, h:log, notes:Array.isArray(h.notes) ? h.notes : []}) }; }
   const same = (a, b) => JSON.stringify(a)===JSON.stringify(b);
   const changed = (A, B) => Object.keys(LAB).filter(k=>!same(A[k], B[k]));
@@ -116,6 +128,12 @@
     const f=$('startList').querySelector('.start-it'); if(f) f.focus(); toast(`이미 있는 대관 예약이 ${L.length}건입니다 · 골라 주세요 (새로 받는 예약이면 아래 버튼)`); });
   $('startList').addEventListener('click', e=>{ const b=e.target.closest('[data-sid]'); if(!b) return; const r=items.find(x=>x.id===b.dataset.sid); if(r) openRec(r); });
   $('startNew').addEventListener('click', ()=>startNew($('startQ').value.trim()));
+  //  「대관예약 신청서 링크」 (2026-12-26 운영팀): 누를 때마다 예약에 묶이지 않은 새 열쇠(서버 gdocBlank rent:1 · api 106) → 고객이 처음 내면 새 대관 예약(예약상담)이 생기고 그 링크로 다시 열면 고쳐 냄
+  $('startApplyMsg').addEventListener('click', async ()=>{ const b=$('startApplyMsg'); if(b.disabled) return; b.disabled=true;
+    try{ const r=await SY.call({action:'gdocBlank', rent:1}); if(!(r && r.ok && r.rent && /^[a-z0-9]{8}$/.test(String(r.t||'')))) throw new Error('old');
+      toast(await SY.copy(`사유원 대관 신청서입니다. 아래 링크에서 작성해 주세요.\n${url('apply', r.t)}`) ? '대관 신청서 링크를 복사했습니다' : '복사하지 못했습니다. 다시 눌러 주세요'); }
+    catch(e){ toast(e.code==='bad_key' ? SY.authFail() : '링크를 만들지 못했습니다. 잠시 뒤 다시 눌러 주세요'); }
+    finally{ b.disabled=false; } });
   window.matchMedia('(max-width:700px)').addEventListener?.('change', ()=>{ if(document.documentElement.classList.contains('g-start')) paintStart(); });
 
   // ---------- 휴대폰 제목 줄 (읽기만 · 「다른 업체 찾기」) ----------
@@ -123,26 +141,65 @@
     $('mobHead').innerHTML = `<div class="mh-row"><span class="tag st-${esc(S.stage)}">${esc(S.stage)}</span><span class="mh-sub">${[esc(S.date ? SY.dateDisp(S.date) : '대관일 미정'), S.people ? esc(S.people)+'명' : ''].filter(Boolean).join(' · ')}</span><button type="button" class="btn primary" id="mobFind">다른 업체 찾기</button></div><b class="mh-org">${esc(S.org||'(업체 미정)')}</b>`; }
   $('mobHead').addEventListener('click', e=>{ if(!e.target.closest('#mobFind')) return; leave(()=>{ newRec(true); history.replaceState(null, '', location.pathname); showStart(); window.scrollTo(0,0); }); });
 
+  // ---------- 남이 영업 담당인 예약: 볼 수만 · 수정할 것은 예약 메모에 (2026-12-26 운영팀 「단체예약처럼 영업 담당자 제외하고는 손 못 대고 모두 예약 메모에 남기도록」) ----------
+  //  단체고객 응대(js/group/15-lock-popups.js)와 같은 방식: 예약 내용 · 문서 허브 보기 · 추후 과업은 읽을 수 있음 · 고치는 칸 · 버튼을 누르면 막고 안내 창
+  //  고칠 수 있는 것: 예약 메모(남기기) · 문서 허브(링크 복사 · 보기) · 텍스트 복사 · 내가 담당인 추후 과업 · 관리자는 잠기지 않음
+  const LOCK_SEL = 'input, select, textarea, button, label, [contenteditable="true"], .sy-drag, .whopick';
+  const myTask = el => { const li=el.closest && el.closest('#taskList .task'); if(!li) return false; const r=items.find(x=>x.id===li.dataset.id), d=r && taskD(r); return !!(d && SY.ownersOf(d, r).includes(me)); };
+  const lockAllowed = el => !!el.closest('#memoBox, #memoSave, #noteList, #gdHub, #gdModal, #copyTextBtn, #memoHistBtn, #lockPop, .mob-head') || myTask(el);
+  const lockBlocked = t => !!lockOwner && t && t.closest && !!t.closest('.layout') && !!t.closest(LOCK_SEL) && !lockAllowed(t);
+  function paintLock(){ document.body.classList.toggle('locked', !!lockOwner);
+    $('memoBox').placeholder = lockOwner ? '수정 사안이 있다면 예약 메모에 남겨 두세요.' : '메모 입력 (Enter 저장 · Shift+Enter 줄바꿈)'; }
+  let lockT=0;
+  function lockPopup(){ if(Date.now()-lockT<800) return; lockT=Date.now(); let m=$('lockPop');
+    if(!m){ m=document.createElement('div'); m.id='lockPop'; m.className='modal'; m.hidden=true;
+      m.innerHTML='<section class="panel ask-box" role="dialog" aria-modal="true" aria-labelledby="lockPopT"><h2 id="lockPopT">🔒 편집할 수 없습니다</h2><p class="ask-msg" id="lockPopMsg"></p><div class="ask-btns"><button type="button" class="btn primary" id="lockPopOk">확인</button></div></section>';
+      document.body.appendChild(m); m.querySelector('#lockPopOk').onclick=()=>{ m.hidden=true; }; }
+    m.querySelector('#lockPopMsg').innerHTML = `<b>영업 담당자가 아니어서 편집할 수 없습니다.</b><br>이 대관 예약은 <b>${esc(lockOwner)}</b>님 담당입니다. 고칠 내용은 <b>예약 메모</b>에 남겨 주세요. <b>내가 담당인 추후 과업</b>은 체크할 수 있습니다.`;
+    m.hidden=false; setTimeout(()=>m.querySelector('#lockPopOk').focus(), 0); }
+  document.addEventListener('pointerdown', e=>{ if(e.target.closest && e.target.closest('.sy-drag') && lockBlocked(e.target)) e.stopImmediatePropagation(); }, true);
+  ['mousedown','click','dblclick','beforeinput','paste','drop','dragstart','change','input','focusin'].forEach(ev=>document.addEventListener(ev, e=>{
+    if(!lockBlocked(e.target)) return; e.preventDefault(); e.stopImmediatePropagation();
+    if(ev==='mousedown' || ev==='focusin'){ if(ev==='focusin' && e.target.blur) e.target.blur(); lockPopup(); } }, true));
+  document.addEventListener('keydown', e=>{ if(!lockBlocked(e.target)) return; if(['Tab','Escape','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key) || ((e.ctrlKey||e.metaKey) && /^[ca]$/i.test(e.key))) return; e.preventDefault(); e.stopImmediatePropagation(); lockPopup(); }, true);
+
   // ---------- 1열: 예약 내용 ----------
   $('progs').innerHTML = PROGS.map(p=>`<label class="ckf"><input type="checkbox" value="${esc(p)}"> ${esc(p)}</label>`).join('');
   SY.dateBox($('f_date'));
   const CF = [['name','담당자 성함','ko'],['phone','연락처',''],['email','이메일','en'],['memo','메모','ko']];
-  function ctRow(c, i){ return `<div class="crow">${CF.map(([k,l,ime])=>`<div class="f"><label for="f_c${i}_${k}"><span>${l}</span></label><div class="inbox"><input id="f_c${i}_${k}" data-c="${k}" value="${esc(c[k]||'')}"${k==='phone' ? ' type="tel" data-tel inputmode="tel" placeholder="010-0000-0000" maxlength="14"' : k==='email' ? ' inputmode="email" lang="en" autocapitalize="off" spellcheck="false" maxlength="100"' : ' maxlength="60"'}${ime ? ` data-ime="${ime}"` : ''}></div></div>`).join('')}<span class="cacts">${i ? `<button type="button" class="up" data-up title="위로 올리기 (맨 위 = 주로 연락하는 대표 담당자)">▲</button><button type="button" class="x" data-ctx title="이 담당자 빼기">×</button>` : ''}</span></div>`; }
+  function ctRow(c, i){ return `<div class="crow">${CF.map(([k,l,ime])=>`<div class="f${!i && (k==='name' || k==='phone') ? ' req' : ''}"><label for="f_c${i}_${k}"><span>${l}</span></label><div class="inbox"><input id="f_c${i}_${k}" data-c="${k}" value="${esc(c[k]||'')}"${k==='phone' ? ' type="tel" data-tel inputmode="tel" placeholder="010-0000-0000" maxlength="14"' : k==='email' ? ' inputmode="email" lang="en" autocapitalize="off" spellcheck="false" maxlength="100"' : ' maxlength="60"'}${ime ? ` data-ime="${ime}"` : ''}></div></div>`).join('')}<span class="cacts">${i ? `<button type="button" class="up" data-up title="위로 올리기 (맨 위 = 주로 연락하는 대표 담당자)">▲</button><button type="button" class="x" data-ctx title="이 담당자 빼기">×</button>` : ''}</span></div>`; }
   function paintCts(list){ $('contacts').innerHTML = list.map(ctRow).join(''); }
   function paintStage(){ $('stageSeg').querySelectorAll('[data-s]').forEach(b=>b.classList.toggle('on', b.dataset.s===stage)); }
-  function paintOwner(){ $('ownerBox').innerHTML = SY.whoBtn({names:members.length ? members : [owner].filter(Boolean), sel:owner ? [owner] : [], one:1, cls:'sy-sel', attrs:'data-who="owner"', def:'담당 없음', what:'', title:'영업 담당'}); }
+  function paintOwner(){ $('ownerBox').innerHTML = '<span class="rc-ownl">영업 담당</span>' + SY.whoBtn({names:members.length ? members : [owner].filter(Boolean), sel:owner ? [owner] : [], one:1, cls:'sy-sel', attrs:'data-who="owner"', def:'담당 없음', title:'영업 담당'}); }
+  $('f_vtype').innerHTML = '<option value="">차종</option>' + VTS.map(t=>`<option>${t}</option>`).join('');
+  $('f_pay').innerHTML = '<option value="">선택</option>' + PAYS.map(t=>`<option>${t}</option>`).join('');
+  function paintVeh(){ const t=$('f_vtype').value; $('f_vn').hidden = t==='혼합'; $('f_vmix').hidden = t!=='혼합'; }
+  //  미정 체크: 그 칸을 비우고 막음 (단체고객 응대의 미정과 같은 자리 — 칸 이름 줄 오른쪽)
+  const TBD_EL = { date:['f_date'], people:['f_people'], vehicle:['f_vtype','f_vn','f_vbus','f_vcar'], pay:['f_pay'] };
+  function paintTbd(){ $('form').querySelectorAll('[data-tbd]').forEach(c=>{ const on=c.checked; (TBD_EL[c.dataset.tbd]||[]).forEach(id=>{ const el=$(id); el.disabled=on; if(on) el.value=''; });
+    const tx=$('w_date').querySelector('.dtxt'); if(c.dataset.tbd==='date' && tx){ tx.disabled=on; if(on) tx.value=''; } }); paintVeh(); }
   function paintEtc(){ $('etcWrap').hidden = !$('progs').querySelector('input[value="기타"]').checked; }
   //  칸 색: 채운 칸 = 초록 · 꼭 넣을 칸이 비면 빨강 (단체고객 응대와 같은 표시)
-  function paintGot(){ $('form').querySelectorAll('.f').forEach(f=>{ const el=f.querySelector('input:not([type=checkbox]):not(.dtxt),textarea,.whopick'); if(!el) return;
-    const v = el.classList.contains('whopick') ? !!owner : el.type==='date' ? !!el.value : String(el.value||'').trim() && !SY.telBlank(el.value);
-    f.classList.toggle('got', !!v); f.classList.toggle('missing', !v && f.classList.contains('req')); }); }
+  function paintGot(){ const S=formSnap(), M={ w_date:S.date || S.tbd.includes('date'), w_people:S.people || S.tbd.includes('people'), w_vehicle:S.vehicle, w_pay:S.pay };
+    $('form').querySelectorAll('.f').forEach(f=>{ let v;
+      if(f.id in M) v=M[f.id];
+      else { const el=f.querySelector('input:not([type=checkbox]):not(.dtxt),textarea,select'); if(!el) return; v = String(el.value||'').trim() && !SY.telBlank(el.value); }
+      f.classList.toggle('got', !!v); f.classList.toggle('missing', !v && f.classList.contains('req')); });
+    $('w_progs').classList.toggle('missing', !S.progs.length); }
+  //  꼭 넣을 칸 (2026-12-26 운영팀): 업체명 · 대관 프로그램 · 담당자 성함 · 연락처 — 휴대폰은 예약 내용 칸이 없어 업체명만
+  function missingOf(S){ if(isMob()) return S.org ? [] : ['업체명']; const c=S.contacts[0]||C0;
+    return [[!S.org,'업체명'], [!S.progs.length,'대관 프로그램'], [S.progs.includes('기타') && !S.progEtc,'기타 내용'], [!c.name,'담당자 성함'], [!c.phone,'연락처']].filter(x=>x[0]).map(x=>x[1]); }
   function fillForm(r){ const S=snapOf(r);
     $('f_org').value=S.org; $('f_date').value=S.date; $('f_date').dispatchEvent(new Event('change')); $('f_people').value=S.people;
     $('progs').querySelectorAll('input').forEach(c=>{ c.checked=S.progs.includes(c.value); }); $('f_progEtc').value=S.progEtc; paintEtc();
     paintCts(S.contacts);
     $('f_tin').value=S.tin; $('f_tout').value=S.tout;
-    $('f_vehicle').value=S.vehicle; $('f_pay').value=S.pay; $('ckQuote').checked=S.wantQuote; $('ckStmt').checked=S.wantStmt; $('f_summary').value=S.summary;
-    owner=S.owner; paintOwner(); stage=S.stage; paintStage();
+    { const vp=vehParts(S.vehicle); $('f_vtype').value=vp.t==='미정' ? '' : vp.t; $('f_vn').value=vp.n; $('f_vbus').value=vp.bus; $('f_vcar').value=vp.car; }
+    if(S.pay && S.pay!=='미정' && ![...$('f_pay').options].some(o=>o.value===S.pay)) $('f_pay').add(new Option(S.pay, S.pay)); $('f_pay').value = S.pay==='미정' ? '' : S.pay;
+    { const T={date:S.tbd.includes('date'), people:S.tbd.includes('people'), vehicle:S.vehicle==='미정', pay:S.pay==='미정'}; $('form').querySelectorAll('[data-tbd]').forEach(c=>{ c.checked=!!T[c.dataset.tbd]; }); paintTbd(); }
+    GI.forEach(([k,,def])=>{ const el=$('f_gi_'+k); el.value=S.gi[k]||''; el.placeholder=def; });
+    $('ckQuote').checked=S.wantQuote; $('ckStmt').checked=S.wantStmt;
+    owner=S.owner; paintOwner(); stage=S.stage; paintStage(); lockOwner = r && S.owner && me && S.owner!==me && !(window.SY_TEAM && SY_TEAM.admin && SY_TEAM.admin()) ? S.owner : ''; paintLock();
     BASE=S; paintGot(); dirty(); if(qHist) paintDocBtns(); }
   function openRec(r){ endStart(); cur=r; fillForm(r); $('delBtn').hidden=false;
     history.replaceState(null, '', location.pathname+'?open='+encodeURIComponent(r.id)); paintSide(); }
@@ -150,7 +207,7 @@
   const dirty = () => { const ch=!same(formSnap(), BASE); $('saveBtn').classList.toggle('dirty', ch); return ch; };
   const onEdit = () => { paintGot(); dirty(); if(isMob()) paintMobHead(); };
   $('form').addEventListener('input', onEdit);
-  $('form').addEventListener('change', e=>{ if(e.target.closest('#progs')) paintEtc(); onEdit(); });
+  $('form').addEventListener('change', e=>{ if(e.target.closest('#progs')) paintEtc(); if(e.target.dataset.tbd) paintTbd(); if(e.target.id==='f_vtype') paintVeh(); onEdit(); });
   $('form').addEventListener('submit', e=>e.preventDefault());
   $('stageSeg').addEventListener('click', e=>{ const b=e.target.closest('[data-s]'); if(!b) return; stage=b.dataset.s; paintStage(); dirty(); });
   $('addContact').addEventListener('click', ()=>{ const n=$('contacts').querySelectorAll('.crow').length; $('contacts').insertAdjacentHTML('beforeend', ctRow({...C0}, n)); $('contacts').lastElementChild.querySelector('input').focus(); dirty(); });
@@ -159,13 +216,13 @@
     const u=e.target.closest('[data-up]'); if(u){ const rows=[...$('contacts').children], i=rows.indexOf(u.closest('.crow')), L=rows.map(row=>Object.fromEntries(CF.map(([k])=>[k, row.querySelector(`[data-c="${k}"]`).value])));
       if(i>0){ [L[i-1], L[i]]=[L[i], L[i-1]]; paintCts(L); onEdit(); } } });
   document.addEventListener('sy-who', e=>{ const ds=(e.detail||{}).ds||{};
-    if(ds.who==='owner'){ owner=(e.detail.list||[])[0]||''; paintOwner(); onEdit(); }
+    if(ds.who==='owner'){ owner=(e.detail.list||[])[0]||''; paintOwner(); dirty(); }
     if(ds.twho){ const D=draft(ds.twho); if(!D) return; SY.setOwners(D, SY.names(e.detail.list||[])); markTask(ds.twho); paintTasks(); } });
   //  텍스트 복사 (카카오톡 보고용)
   $('copyTextBtn').addEventListener('click', async ()=>{ const S=formSnap(), p=S.progs.map(x=>x==='기타' && S.progEtc ? `기타(${S.progEtc})` : x).join(', ');
     const L=[`[대관] ${S.org||'(업체 미정)'} · ${S.stage}`, `대관일: ${S.date ? SY.dateDisp(S.date) : '미정'}`, S.people ? `예정 인원: ${S.people}명` : '', p ? `대관 프로그램: ${p}` : '',
       ...S.contacts.filter(c=>c.name||c.phone||c.email).map(c=>`담당자: ${[c.name, c.phone, c.email].filter(Boolean).join(' · ')}`),
-      S.tin || S.tout ? `입퇴장: ${S.tin||'미정'} ~ ${S.tout||'미정'}` : '', S.vehicle ? `차량: ${S.vehicle}` : '', S.pay ? `결제: ${S.pay}` : '', S.owner ? `영업 담당: ${S.owner}` : '', S.summary ? `요청 사항: ${S.summary}` : ''].filter(Boolean);
+      S.tin || S.tout ? `입퇴장: ${S.tin||'미정'} ~ ${S.tout||'미정'}` : '', S.vehicle ? `차량: ${S.vehicle}` : '', S.pay ? `결제: ${S.pay}` : '', S.owner ? `영업 담당: ${S.owner}` : ''].filter(Boolean);
     toast(await SY.copy(L.join('\n')) ? '예약 내용을 복사했습니다' : '복사하지 못했습니다'); });
 
   // ---------- 견적서 · 거래명세서 (2026-12-26 운영팀 「대관은 예약 내역이 없어 견적서 사이트에서 처음부터 넣음 · 체크 버튼만」) ----------
@@ -195,7 +252,8 @@
   let saving=false;
   async function save(){
     if(saving) return false; const S=formSnap();
-    if(!S.org){ toast('업체명을 넣어 주세요'); if(!isMob()) $('f_org').focus(); return false; }
+    if(lockOwner){ lockPopup(); return false; }
+    { const miss=missingOf(S); if(miss.length){ paintGot(); toast(`꼭 넣을 칸을 채워 주세요: ${miss.join(' · ')}`); return false; } }
     if(cur && same(S, BASE)) return true;
     saving=true; $('saveBtn').disabled=true;
     try{ let base=cur, mine=S, what = cur ? changed(S, BASE).map(k=>k==='stage' ? `단계 ${BASE.stage} → ${S.stage}` : LAB[k]).join(' · ') : '새 대관 예약';

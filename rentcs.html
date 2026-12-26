@@ -6,11 +6,11 @@
 <title>대관고객 응대 · 사유원 운영 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261226j">
-<link rel="stylesheet" href="css/group.css?v=20261226j">
-<link rel="stylesheet" href="css/rentcs.css?v=20261226j">
-<link rel="stylesheet" href="css/gdoccfg.css?v=20261226j">
-<link rel="stylesheet" href="css/menu.css?v=20261226j">
+<link rel="stylesheet" href="css/tokens.css?v=20261226k">
+<link rel="stylesheet" href="css/group.css?v=20261226k">
+<link rel="stylesheet" href="css/rentcs.css?v=20261226k">
+<link rel="stylesheet" href="css/gdoccfg.css?v=20261226k">
+<link rel="stylesheet" href="css/menu.css?v=20261226k">
 </head>
 <body>
 <!-- 고객 응대 접수 · 대관고객 응대 (2026-12-26 · docs/화면/대관고객-응대.md): 촬영 · 행사 대관 예약 한 줄 = 공유 기록(calls) 통화 구분 「대관응대」 — 단체예약 목록 · 예약 현황 · 인원 집계 · 단체 자동 알림에는 들어가지 않음
@@ -33,7 +33,7 @@
   <input id="startQ" class="start-q" type="search" data-ime="ko" lang="ko" placeholder="업체명 혹은 전화번호를 입력하세요" autocomplete="off" spellcheck="false">
   <p class="hint" id="startHint"></p>
   <ul class="start-list" id="startList"></ul>
-  <div class="row-btns"><button type="button" class="btn" id="startNew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span id="startNewT">업체명 없이 새 대관</span></button></div>
+  <div class="row-btns"><button type="button" class="btn" id="startApplyMsg" title="대관 신청서 링크 복사"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span>대관예약 신청서 링크</span></button><button type="button" class="btn" id="startNew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span id="startNewT">업체명 없이 새 대관</span></button></div>
 </section>
 <div class="layout">
   <!-- 휴대폰(700px 아래)에서만: 어느 예약인지 읽기만 · 「다른 업체 찾기」 (단체고객 응대와 같음 — 휴대폰은 예약 메모 · 추후 과업만) -->
@@ -61,16 +61,17 @@
       <span class="doc-pair"><label class="doc-ck" title="거래명세서 요청 있음"><input type="checkbox" id="ckStmt"></label><button type="button" class="btn" id="stmtBtn" title="거래명세서 발급">거래명세서</button></span>
       <button class="btn" id="copyTextBtn" title="내용 텍스트 복사 (카카오톡 보고용)">텍스트 복사</button>
       <button class="btn" id="delBtn" title="이 대관 예약 삭제 (사유)" hidden>삭제</button>
+      <span class="rc-own" id="ownerBox"></span>
       <button class="btn primary save-r" id="saveBtn">저장<kbd>Ctrl+S</kbd></button>
       </div>
     </div>
     <form id="form" autocomplete="off" novalidate>
       <div class="grp" data-grp="기본"><div class="grp-t"><span>기본</span></div><div class="fields">
         <div class="f req" id="w_org"><label for="f_org"><span>업체명</span></label><div class="inbox"><input id="f_org" maxlength="60" data-ime="ko"></div></div>
-        <div class="f" id="w_date"><label for="f_date"><span>대관일</span></label><div class="inbox"><input id="f_date" type="date"></div></div>
-        <div class="f" id="w_people"><label for="f_people"><span>예정 인원</span></label><div class="inbox"><input id="f_people" inputmode="numeric" data-ime="num" maxlength="5" autocomplete="off"></div></div>
+        <div class="f has-tbd" id="w_date"><label for="f_date"><span>대관일</span></label><div class="inbox"><input id="f_date" type="date"><label class="tbdck" title="아직 안 정해졌으면 체크"><input type="checkbox" data-tbd="date">미정</label></div></div>
+        <div class="f has-tbd" id="w_people"><label for="f_people"><span>예정 인원</span></label><div class="inbox"><input id="f_people" inputmode="numeric" data-ime="num" maxlength="5" autocomplete="off"><label class="tbdck" title="아직 안 정해졌으면 체크"><input type="checkbox" data-tbd="people">미정</label></div></div>
       </div></div>
-      <div class="grp" data-grp="대관 프로그램"><div class="grp-t"><span>대관 프로그램</span></div>
+      <div class="grp" data-grp="대관 프로그램"><div class="grp-t rc-req" id="w_progs"><span>대관 프로그램</span></div>
         <div class="rc-progs" id="progs"></div>
         <div class="fields rc-etc" id="etcWrap" hidden><div class="f w4" id="w_progEtc"><label for="f_progEtc"><span>기타 내용</span></label><div class="inbox"><input id="f_progEtc" maxlength="200" data-ime="ko"></div></div></div>
       </div>
@@ -81,10 +82,16 @@
       <div class="grp" data-grp="방문"><div class="grp-t"><span>방문</span></div><div class="fields">
         <div class="f" id="w_tin"><label for="f_tin"><span>입장시각</span></label><div class="inbox"><input id="f_tin" data-tp="1" readonly title="누르면 시각 고르기 (24시간)"></div></div>
         <div class="f" id="w_tout"><label for="f_tout"><span>퇴장시각 (선택)</span></label><div class="inbox"><input id="f_tout" data-tp="1" readonly title="누르면 시각 고르기 (24시간)"></div></div>
-        <div class="f w2" id="w_vehicle"><label for="f_vehicle"><span>차량</span></label><div class="inbox"><input id="f_vehicle" maxlength="60" data-ime="ko"></div></div>
-        <div class="f" id="w_pay"><label for="f_pay"><span>결제</span></label><div class="inbox"><input id="f_pay" maxlength="60" data-ime="ko"></div></div>
-        <div class="f" id="w_owner"><label><span>영업 담당</span></label><div class="inbox" id="ownerBox"></div></div>
-        <div class="f w4" id="w_summary"><label for="f_summary"><span>요청 사항</span></label><div class="inbox"><textarea id="f_summary" rows="3" maxlength="1000" data-ime="ko"></textarea></div></div>
+        <div class="f w2 has-tbd" id="w_vehicle"><label for="f_vtype"><span>차량</span></label><div class="inbox"><div class="vrow"><select class="sy-sel" id="f_vtype" aria-label="차종"></select><input id="f_vn" inputmode="numeric" data-ime="num" maxlength="3" placeholder="대수" aria-label="차량 대수"><span class="vmix" id="f_vmix" hidden><i>버스</i><input id="f_vbus" inputmode="numeric" data-ime="num" maxlength="3" placeholder="대" aria-label="버스 대수"><i>승용</i><input id="f_vcar" inputmode="numeric" data-ime="num" maxlength="3" placeholder="대" aria-label="승용 대수"></span></div><label class="tbdck" title="아직 안 정해졌으면 체크"><input type="checkbox" data-tbd="vehicle">미정</label></div></div>
+        <div class="f has-tbd" id="w_pay"><label for="f_pay"><span>결제</span></label><div class="inbox"><select class="sy-sel" id="f_pay"></select><label class="tbdck" title="아직 안 정해졌으면 체크"><input type="checkbox" data-tbd="pay">미정</label></div></div>
+      </div></div>
+      <div class="grp" data-grp="안내서"><div class="grp-t"><span>안내서</span></div><div class="fields">
+        <div class="f w2" id="w_gi_purpose"><label for="f_gi_purpose"><span>대관 목적</span></label><div class="inbox"><input id="f_gi_purpose" data-gi="purpose" maxlength="200" data-ime="ko"></div></div>
+        <div class="f w2" id="w_gi_time"><label for="f_gi_time"><span>대관 일시</span></label><div class="inbox"><input id="f_gi_time" data-gi="time" maxlength="200" data-ime="ko"></div></div>
+        <div class="f w2" id="w_gi_meet"><label for="f_gi_meet"><span>집결 장소</span></label><div class="inbox"><input id="f_gi_meet" data-gi="meet" maxlength="200" data-ime="ko"></div></div>
+        <div class="f w2" id="w_gi_place"><label for="f_gi_place"><span>사용 장소</span></label><div class="inbox"><input id="f_gi_place" data-gi="place" maxlength="200" data-ime="ko"></div></div>
+        <div class="f w2" id="w_gi_wait"><label for="f_gi_wait"><span>대기실</span></label><div class="inbox"><input id="f_gi_wait" data-gi="wait" maxlength="200" data-ime="ko"></div></div>
+        <div class="f w2" id="w_gi_pv"><label for="f_gi_pv"><span>예정 인원 · 차량</span></label><div class="inbox"><input id="f_gi_pv" data-gi="pv" maxlength="200" data-ime="ko"></div></div>
       </div></div>
     </form>
   </section>
@@ -163,12 +170,12 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="js/common.js?v=20261226j"></script>
-<script src="js/gdoc-text.js?v=20261226j"></script>
-<script src="js/gdoccfg.js?v=20261226j"></script>
-<script src="js/rentcs.js?v=20261226j"></script>
-<script src="js/keepsize.js?v=20261226j"></script>
-<script src="js/menu.js?v=20261226j"></script>
-<script src="js/timepick.js?v=20261226j"></script>
+<script src="js/common.js?v=20261226k"></script>
+<script src="js/gdoc-text.js?v=20261226k"></script>
+<script src="js/gdoccfg.js?v=20261226k"></script>
+<script src="js/rentcs.js?v=20261226k"></script>
+<script src="js/keepsize.js?v=20261226k"></script>
+<script src="js/menu.js?v=20261226k"></script>
+<script src="js/timepick.js?v=20261226k"></script>
 </body>
 </html>
