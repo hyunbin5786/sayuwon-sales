@@ -8,7 +8,7 @@ const NP = (function(){
     noSplit:false, fee:{...FEE}, feeOff:false, feeD:{t:'', v:''}, comps:[], bulk:{t:'', v:''}, price:'', priceT:false,
     opFrom:'', opTo:'', wd:[false,false,false,false,false,false,false], useFrom:'09:00', useTo:'18:00', last:'', meal:false, sess:[{from:'', to:''}],
     opDay:'', opDayT:false, place:'', mtitle:'식사 시간 및 장소', mbody:'', mbodyT:false, sched:[],
-    postFromD:'', postFromT:'', postToD:'', postToT:'', chef:'N', notice:'', poster:null, chk:{}, ov:{}});
+    postFromD:'', postFromT:'', postToD:'', postToT:'', chef:'N', notice:'', noticeEn:'', noticeEnT:false, noticeEnFor:'', poster:null, chk:{}, ov:{}});
   // 저장된 것 + 빠진 칸은 기본값 (나중에 칸이 늘어도 예전 상품이 그대로 열림)
   const fill = p => { const b=blank(), o={...b, ...(p && typeof p==='object' ? p : {})};
     ['comps','sched','sess','wd'].forEach(k=>{ if(!Array.isArray(o[k])) o[k]=b[k]; }); if(!o.sess.length) o.sess=[{from:'', to:''}];
@@ -90,11 +90,11 @@ const NP = (function(){
   const useTime = p => ({from:p.useFrom, to:p.useTo});
   const LAB = {max:'1회 구매 최대인원', days:'예약가능기간(몇일전까지)', full:'상품명(Full)', short:'상품명(Short)', team:'관람/식사 인원편성', fullEn:'상품명(Full) - 영문', shortEn:'상품명(Short) - 영문', disc:'홈페이지예약할인',
     aTot:'성인 금액(면세+과세)', aFee:'성인(면세금액)', aTax:'성인(과세금액)', sTot:'학생 금액(면세+과세)', sFee:'학생(면세금액)', sTax:'학생(과세금액)', use:'이용 시간', last:'마지막입장시간', sess:'식사/이벤트 시간',
-    chef:'1일전 쉐프에게 메시지 발송여부', place:'메시지(식사)-식사장소', notice:'메시지-공지사항'};
+    chef:'1일전 쉐프에게 메시지 발송여부', place:'메시지(식사)-식사장소', notice:'메시지-공지사항', noticeEn:'메시지-공지사항(영문)'};
   // 상품 정보 화면: we = 주말/공휴일 · si = 몇째 회차(0부터)
   const prodVals = (p, we, si) => { const G=calc(p), A=we ? G.wa : G.a, S=we ? G.ws : G.s, x=p.sess[si]||{from:'', to:''}, m=(g, k)=>g.list ? com(g[k]) : '';
     return {max:p.max, days:p.days, full:p.full, short:p.full, team:p.team, fullEn:p.en, shortEn:p.en, disc:p.disc, aTot:m(A,'tot'), aFee:m(A,'fee'), aTax:m(A,'tax'), sTot:m(S,'tot'), sFee:m(S,'fee'), sTax:m(S,'tax'),
-      use:span(useTime(p)), useFrom:p.useFrom, useTo:p.useTo, last:p.last, sess:span(x), sessFrom:x.from||'', sessTo:x.to||'', chef:p.chef, place:p.meal ? p.place : '', notice:p.notice, meal:p.meal ? '적용' : '미적용'}; };
+      use:span(useTime(p)), useFrom:p.useFrom, useTo:p.useTo, last:p.last, sess:span(x), sessFrom:x.from||'', sessTo:x.to||'', chef:p.chef, place:p.meal ? p.place : '', notice:p.notice, noticeEn:p.noticeEn, meal:p.meal ? '적용' : '미적용'}; };
   const prodName = (p, we, si) => `${we ? '주말/공휴일' : '평일'}${p.sess.length>1 ? ` · ${si+1}부` : ''} 상품`;
   const products = p => [false, true].flatMap(we=>p.sess.map((_, si)=>({we, si, name:prodName(p, we, si)})));
   const DLAB = {post:'게시일시(From~To)', name:'전시목록-이름', price:'전시목록-금액', desc:'전시목록-간략내용', opDay:'운영일', price2:'전시내용-가격(단일가격-직접입력)', mtitle:'전시내용-식사시간/장소 타이틀', mbody:'전시내용-식사시간/장소 내용', min:'최소예약인원', comp:'상품구성'};
@@ -118,7 +118,7 @@ const NP = (function(){
   // ---------- 최종 교차검증 ----------
   const same = x => String(x==null ? '' : x).replace(/(\d)T(\d)/g, '$1$2').replace(/[\s,~～∼〜\-–—−원]/g, '').toLowerCase();   // 띄어쓰기 · 쉼표 · 「원」 · 물결표 · 붙임표는 같은 값
   const lab = t => String(t).replace(/\(팀제한[^)]*\)/, '').replace(/자동계산/g, '').replace(/\*/g, '').replace(/\s+/g, '').toLowerCase();
-  const OTHER = ['상품구분','부가세(복함과세임)','부가세(복합과세임)','상품코드','우선순위','식사여부','비고','표시색상','방문자정보 필수 수집','메시지 - 발송 시 카테고리','메시지(식사)-식사장소(영문)','메시지(식사)-식사장소에 따른 이용 안내','메시지-공지사항(영문)',
+  const OTHER = ['상품구분','부가세(복함과세임)','부가세(복합과세임)','상품코드','우선순위','식사여부','비고','표시색상','방문자정보 필수 수집','메시지 - 발송 시 카테고리','메시지(식사)-식사장소(영문)','메시지(식사)-식사장소에 따른 이용 안내',
     '진열타입','사용여부','표시순서','전시분류','전시목록-전시일정','전시내용-가격(관람,식사)','전시내용-식사이미지','예약기능 사용 여부','예약기능 사용 대체 멘트','판매경로','판매(외부)URL'];
   const LMAP = new Map([...Object.values(LAB), ...Object.values(DLAB), ...OTHER].map(l=>[lab(l), l]));
   const NOISE = new Set(['식사메뉴버튼표시', '※입력시그뒤문단은연하게표시됨', '※입력시그뒤문단은연하게표시됩니다.']);   // 칸 아래에 늘 붙어 있는 화면 글 (값이 아님)
@@ -154,8 +154,8 @@ const NP = (function(){
   const eq = (a, b) => JSON.stringify(flat(a))===JSON.stringify(flat(b));
   const FN = {full:'상품명(국문)', en:'상품명(영문)', comp:'상품구성', desc:'상품 설명', reserve:'예약기능 사용 여부', days:'예약가능기간', min:'최소 예약인원', max:'1회 구매 최대인원', team:'관람/식사 인원편성', disc:'홈페이지 예약할인', noSplit:'성인/학생 구분 없음',
     fee:'관람료', feeOff:'관람료 줄', feeD:'관람료 할인', comps:'과세 구성요소', bulk:'일괄 할인', price:'화면 표시 가격', opFrom:'운영 기간', opTo:'운영 기간', wd:'운영 요일', useFrom:'입/퇴장 시간', useTo:'입/퇴장 시간', last:'마지막 입장시간', meal:'식사여부',
-    sess:'식사(프로그램) 시간', opDay:'운영일', place:'식사장소', mtitle:'시간 및 장소 타이틀', mbody:'시간 및 장소 내용', sched:'전체 일정표', postFromD:'게시일시', postFromT:'게시일시', postToD:'게시일시', postToT:'게시일시', chef:'쉐프 메시지', notice:'공지사항', poster:'포스터', chk:'포스터 검수', ov:'캘린더 바꾼 날'};
-  const PAIR = {enT:'en', enFor:'en', priceT:'price', opDayT:'opDay', mbodyT:'mbody'};   // 「직접수정함」 표시는 그 글과 한 묶음
+    sess:'식사(프로그램) 시간', opDay:'운영일', place:'식사장소', mtitle:'시간 및 장소 타이틀', mbody:'시간 및 장소 내용', sched:'전체 일정표', postFromD:'게시일시', postFromT:'게시일시', postToD:'게시일시', postToT:'게시일시', chef:'쉐프 메시지', notice:'공지사항', noticeEn:'공지사항(영문)', poster:'포스터', chk:'포스터 검수', ov:'캘린더 바꾼 날'};
+  const PAIR = {enT:'en', enFor:'en', noticeEnT:'noticeEn', noticeEnFor:'noticeEn', priceT:'price', opDayT:'opDay', mbodyT:'mbody'};   // 「직접수정함」 표시는 그 글과 한 묶음
   const fname = k => FN[PAIR[k]||k] || k;
   const changed = (a, b) => [...new Set(Object.keys(blank()).filter(k=>!eq(a[k], b[k])).map(fname))];
   const merge = (base, mine, theirs) => { const p=fill(theirs), clash=new Set();
