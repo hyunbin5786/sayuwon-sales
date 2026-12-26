@@ -259,3 +259,14 @@ main > #p0{grid-column:1 / -1}
 .prep-main.sy-fit.on #p2 .link-sel{max-width:102px}
 .prep-main.sy-fit.on #p2 td:nth-child(2) .tag.warn{white-space:normal}
 @media print{ .prep-main.sy-fit.on{display:block} .prep-main.sy-fit.on #noticeBox{max-height:none} }
+/* 한 칸으로 쌓이는 PC 폭(901 ~ 1399)에서도 페이지는 스크롤되지 않음 (2026-12-27 운영팀 「노트북에서도 표만 스크롤」 · 두 칸으로 나뉘는 폭 1400 은 그대로)
+   위 줄 = ① 엑셀 넣기(왼쪽 388 · 이 칸 높이가 위 줄 높이) 옆에 ② 티켓 발권 대상 · 아래 줄 = ③ 응대 표가 남는 높이를 모두 — 표마다 자기 상자 안에서 스크롤 */
+@media (max-width:1399px){
+  .prep-main.sy-fit.on{grid-template-rows:auto auto minmax(0,1fr)}
+  .prep-main.sy-fit.on > .pcol-l{position:relative;display:block}
+  .prep-main.sy-fit.on > .pcol-l > #p1{width:388px;box-sizing:border-box}
+  .prep-main.sy-fit.on > .pcol-l > #p2{position:absolute;left:402px;right:0;top:0;bottom:0;box-sizing:border-box}
+  .prep-main.sy-fit.on > .pcol-r > #p4{flex:1 1 auto}
+  .prep-main.sy-fit.on #p1 .drop{padding:12px 8px}
+  .prep-main.sy-fit.on #noticeBox{max-height:80px}
+}
