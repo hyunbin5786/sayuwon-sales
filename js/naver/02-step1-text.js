@@ -107,22 +107,21 @@ function parseNaver(text){
 
 const COLS1 = [['slot','분류'],['name','예매자'],['phone','전화번호'],['adult','성인수'],['student','학생수'],['note','실방문자']];
 
-/* 인원 정렬: 열 제목 옆 버튼을 누를 때마다 ↕(입력 순서) → ▲(오름차순) → ▼(내림차순) → ↕ */
+/* 정렬: 열 제목을 누를 때마다 오름차순 → 내림차순 → 입력 순서 — 공통 모듈 SY_SORT(js/common/12-col-sort.js · 모양 .sy-sortbtn) · 지금 정렬 = null 또는 {k, d:1|-1} (2026-12-27 운영팀 「공통 모양으로」 · 예전 ↕ ▲ ▼ 작은 단추) */
 const sortVal = (r, k) => k === 'total' ? r.adult + r.student : k === 'name' ? String(r.name || '') : r[k];
 const SORT_KEYS = ['name', 'adult', 'student']; // 정렬 버튼을 붙이는 열: 예매자·성인수·학생수
 function sortRows(list, s, get = x => x){
   if (!s?.k) return list;
-  const m = s.dir === 'asc' ? 1 : -1;
+  const m = s.d < 0 ? -1 : 1;
   const cmp = (x, y) => typeof x === 'string' ? x.localeCompare(y, 'ko') : x - y; // 이름은 가나다순, 인원은 숫자순
   return list.slice().sort((a, b) => cmp(sortVal(get(a), s.k), sortVal(get(b), s.k)) * m); // 같은 값은 입력 순서 유지
 }
-const sortBtn = (s, k) => `<button type="button" class="sortbtn" data-sort="${k}">${s?.k === k ? (s.dir === 'asc' ? '▲' : '▼') : '↕'}</button>`;
-function nextSort(s, k){ return s?.k !== k ? { k, dir: 'asc' } : s.dir === 'asc' ? { k, dir: 'desc' } : { k: null }; }
+const sortHead = (k, label) => `<button type="button" class="sy-sortbtn" data-sy-sort="${k}">${label}</button>`;   // 화살표 그림 · 말풍선은 SY_SORT 가 그림
 
 function renderEditable(el, rows, onChange){
   el._rows = rows; // [저장하기]가 칸 위치 → 예약을 찾을 때 사용
   if (!rows.length) { el.innerHTML = `<div class="empty">${state.filter1 ? '이 관람권 예약이 없습니다.' : '예약을 찾지 못했습니다.'}</div>`; return; }
-  el.innerHTML = `<div class="tbl-wrap"><table><thead><tr><th>#</th>${COLS1.map(([k, l]) => `<th class="${k==='adult'||k==='student'?'num':''}">${l}${SORT_KEYS.includes(k) ? sortBtn(state.sort1, k) : ''}</th>`).join('')}</tr></thead><tbody>${
+  el.innerHTML = `<div class="tbl-wrap"><table><thead><tr><th>#</th>${COLS1.map(([k, l]) => `<th class="${k==='adult'||k==='student'?'num':''}">${SORT_KEYS.includes(k) ? sortHead(k, l) : l}</th>`).join('')}</tr></thead><tbody>${
     rows.map((r,i)=>`<tr><td>${i+1}</td>${COLS1.map(([k])=>`<td contenteditable data-i="${i}" data-k="${k}" class="${k==='adult'||k==='student'?'num':''}">${esc(r[k])}</td>`).join('')}</tr>`).join('')
   }</tbody></table></div>`;
   el.querySelectorAll('td[contenteditable]').forEach(td => td.onblur = () => {
@@ -130,7 +129,7 @@ function renderEditable(el, rows, onChange){
     r[k] = (k === 'adult' || k === 'student') ? num(td.textContent) : td.textContent.trim();
     onChange();
   });
-  el.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => { state.sort1 = nextSort(state.sort1, b.dataset.sort); onChange(); });
+  SY_SORT.bind(el, () => state.sort1, s => { state.sort1 = s; onChange(); }); SY_SORT.paint(el, state.sort1);   // 한 번만 걸리고(상자에) · 다시 그릴 때마다 화살표만 다시
 }
 
 function render1(){

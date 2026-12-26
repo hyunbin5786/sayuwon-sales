@@ -110,7 +110,6 @@ function tipFor(el){
   if (d.s) return { 1: '1단계 · 네이버 예약 텍스트로 명단 만들기', 2: '2단계 · 네이버 엑셀로 확인 → 최종 인원', 4: '3단계 · 일괄등록 명단', 5: '4단계 · 등록 누락 확인' }[d.s];
   if (d.go) return '다음 단계로 이동';
   if (d.copy) return '아래 내용을 클립보드에 복사';
-  if (d.sort) return d.sort === 'name' ? '누를 때마다 ▲ 가나다순 → ▼ 가나다 역순 → ↕ 원래 순서' : '누를 때마다 ▲ 적은 인원부터 → ▼ 많은 인원부터 → ↕ 원래 순서';
   if (d.slot !== undefined || d.slot3 !== undefined) return (d.slot === '전체' || d.slot3 === '') ? '전체 예약 보기' : '이 관람권 예약만 보기 (다시 누르면 전체)';
   if (d.sol) return '환불금액에 맞는 인원 조합 중 실제 취소된 것을 고르기';
   if (el.id === 'drop2') return '클릭하거나 끌어다 놓아 엑셀 파일 넣기';
