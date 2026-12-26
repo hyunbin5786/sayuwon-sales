@@ -129,6 +129,9 @@ main{max-width:1760px}
 .m-live .m-body:focus{outline:none;border-color:var(--pine);background:var(--white)}
 .m-live .m-head .m-until-f{gap:5px;font-size:var(--fs-12)}
 .m-live .m-head .m-until-f .dtxt{height:var(--btn-sm-h);width:128px;padding:0 8px;font-size:var(--fs-12)}
+/* 머리줄 단추 묶음 (2026-12-27 QA): 유효기간 · 복사 · 이미지 복사 · 저장은 한 묶음 — 한 줄에 못 들어가면 묶음째 다음 줄 오른쪽 끝으로 (「저장」 은 늘 맨 오른쪽) · 로그인 없이 보는 칸도 넘친 단추는 오른쪽으로 */
+.m-live .m-acts{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px 6px;margin-left:auto;min-width:0}
+.m-detail .m-view .m-head{justify-content:flex-end}
 .m-live .row-btns{justify-content:flex-start}.m-until-f.over .dtxt{color:var(--alert);font-weight:700}
 
 /* 빈칸 형식 (2026-12-04): 고치는 칸의 글 아래 한 줄 = 글에 있는 빈칸 {이름} + 형식 고르기 · 「＋ 빈칸 넣기」 / 복사할 때 묻는 창의 형식별 칸 */
