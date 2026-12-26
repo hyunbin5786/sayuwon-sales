@@ -1,121 +1,26 @@
-/* 대관고객 응대 (rentcs.html · 2026-12-26) — 기본 모양은 css/prep.css · 색 · 크기는 css/tokens.css 이름만 · 3열(예약 내용 · 문서 허브와 메모 · 추후 과업) */
-/* 머리줄: 「＋ 새 대관」 = 이 화면의 주된 일 · 「대관 예약 목록」 · 「관리」 (헌법 서른 ① · 메일 포워딩 · 단체 화면과 같은 값) */
-header .rc-new{margin-left:auto;border:0;background:var(--white);color:var(--pine);border-radius:var(--r-7);padding:5px 14px;font:700 var(--fs-14) var(--sans);cursor:pointer;box-shadow:var(--shadow-1)}
-header .rc-new:hover{background:var(--gray-97a)}
-header .rc-hb{border:1px solid var(--white-a40);background:var(--white-a10);color:var(--bg);border-radius:var(--r-7);padding:4px 12px;font:500 var(--fs-13) var(--sans);cursor:pointer}
-header .rc-hb:hover{background:var(--white-a25)}
-/* 3열 */
-main.rc-main{max-width:1800px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,4fr) minmax(0,3.4fr);align-items:start;gap:14px}
-.rc-main > #keyBox{grid-column:1/-1}
-.rc-c2{display:flex;flex-direction:column;gap:14px;min-width:0}
-.rc-acts{gap:8px}
-.rc-acts .save-st:empty{display:none}
-.rc-stage{margin:0 0 12px}
-/* 칸 묶음 */
-.rc-grp{border:1px solid var(--line);border-radius:var(--r-8);padding:10px 12px 12px;margin:0 0 12px;min-width:0}
-.rc-grp legend{padding:0 6px;font:600 var(--fs-13) var(--sans);color:var(--pine)}
-.rc-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
-.rc-f{display:flex;flex-direction:column;gap:4px;font-size:var(--fs-12-5);color:var(--muted);min-width:0}
-.rc-wide{grid-column:1/-1}
-.rc-f[hidden]{display:none}
-.rc-f input:not([type=checkbox]),.rc-f textarea,.rc-ct input,.rc-taskadd input{width:100%;min-width:0;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-6);padding:0 10px;height:var(--field-h);font:var(--fs-14) var(--sans);color:var(--ink);background:var(--white)}
-.rc-f textarea{height:auto;padding:7px 10px;line-height:1.55;resize:vertical}
-/* 날짜 칸(SY.dateBox): 글자 칸만 보이고 달력 칸은 숨김 (예약 취소 요청 화면과 같은 방법) */
-.rc-main .dbox{display:block;position:relative;min-width:0}
-.rc-main .dbox input.dpick{position:absolute;left:0;bottom:0;width:1px!important;height:1px!important;min-width:0!important;opacity:0;pointer-events:none;border:0!important;padding:0!important}
-.rc-req{color:var(--red);font-weight:700}
-.rc-unit{display:flex;align-items:center;gap:6px;color:var(--ink)}
-.rc-unit input{flex:1}
-.rc-who{width:100%;justify-content:space-between}
-/* 대관 프로그램 체크 */
-.rc-progs{display:flex;flex-wrap:wrap;gap:6px}
-.rc-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--white);color:var(--ink);font:500 var(--fs-13) var(--sans);cursor:pointer;user-select:none}
-.rc-chip input{margin:0;width:15px;height:15px}
-.rc-chip:has(input:checked){background:var(--pine-soft);border-color:var(--pine);color:var(--pine);font-weight:700}
-/* 담당자 줄 */
-.rc-ct{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1fr) minmax(0,1.3fr) 34px;gap:6px;margin:0 0 6px;align-items:center}
-.rc-ctadd{margin-top:2px}
-/* 문서 허브 */
-.rc-hub{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.rc-doc{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:0;min-height:52px;padding:6px 12px;text-align:left}
-.rc-doc b{font-weight:700;font-size:var(--fs-13)}
-.rc-doc small{font-size:var(--fs-12);color:var(--muted)}
-.rc-doc.on{background:var(--pine-soft);border-color:var(--pine);color:var(--pine)}
-.rc-doc.on small{color:var(--pine)}
-.rc-doc.on::after{content:"✓";position:absolute;top:-6px;right:-5px;width:16px;height:16px;border-radius:var(--r-circle);background:var(--pine);color:var(--white);font-size:var(--fs-10);line-height:16px;text-align:center}
-/* 예약 메모 · 수정 기록 */
-.rc-notes,.rc-hist,.rc-tasks{list-style:none;margin:0;padding:0}
-.rc-notes{max-height:320px;overflow:auto;margin-bottom:8px}
-.rc-notes li{padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--card-2);margin:0 0 6px}
-.rc-nmeta{font-size:var(--fs-12);color:var(--muted)}
-.rc-ntext{white-space:pre-wrap;word-break:break-word;font-size:var(--fs-13)}
-.rc-memo-in{display:flex;gap:6px;align-items:flex-end}
-.rc-memo-in textarea{flex:1;min-width:0;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-6);padding:7px 10px;font:var(--fs-13) var(--sans);resize:vertical}
-.rc-hist{max-height:240px;overflow:auto;font-size:var(--fs-12-5)}
-.rc-hist li{padding:4px 0;border-bottom:1px solid var(--line);word-break:break-word}
-.rc-hmeta{color:var(--muted)}
-.rc-empty{color:var(--muted);font-size:var(--fs-13);text-align:center;padding:12px 4px}
-li.rc-empty{border:0;background:none}
-/* 추후 과업 */
-.rc-taskadd{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}
-.rc-tkrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px;align-items:center}
-.rc-tkrow .dbox{display:block;min-width:0}
-.rc-tkrow .whopick{width:100%}
-.rc-task{display:grid;grid-template-columns:minmax(0,1fr) 34px;gap:2px 6px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line)}
-.rc-tkck{display:flex;align-items:center;gap:8px;min-width:0;cursor:pointer}
-.rc-tkck input{margin:0;width:16px;height:16px;flex:none}
-.rc-tkt{font-size:var(--fs-13-5);font-weight:600;word-break:break-word}
-.rc-task.done .rc-tkt{color:var(--muted);text-decoration:line-through;font-weight:500}
-.rc-tkm{grid-column:1;font-size:var(--fs-12);color:var(--muted);padding-left:24px}
-.rc-tkm.late{color:var(--alert)}
-.rc-tkdel{grid-column:2;grid-row:1 / span 2}
-/* 목록 창 · 삭제된 대관 */
-.pmodal .panel.rc-list{max-width:1000px;width:100%;position:relative}
-.rc-ltools{display:flex;gap:8px;margin:0 0 10px}
-.rc-ltools input{flex:1;min-width:0;height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;font:var(--fs-13) var(--sans);box-sizing:border-box}
-.rc-t th{white-space:nowrap;position:sticky;top:0;background:var(--card)}
-.rc-row{cursor:pointer}
-.rc-row:hover td,.rc-row:focus-visible td,.rc-row.on td{background:var(--card-2)}
-.rc-row:focus-visible{outline:2px solid var(--pine);outline-offset:-2px}
-.rc-nw{white-space:nowrap}
-.rc-stg{font-size:var(--fs-12);font-weight:700;color:var(--amber)}
-.rc-stg[data-stg="예약확정"]{color:var(--pine)}
-.rc-stg[data-stg="예약취소"]{color:var(--muted)}
-/* 삭제 · 관리 · 문서 창 */
-.pmodal .panel.rc-del{max-width:480px;width:100%;position:relative}
-.pmodal .panel.rc-cfg{max-width:420px;width:100%;position:relative}
-.rc-cfgbtns{display:flex;flex-direction:column;gap:8px}
-.pmodal .panel.rc-docwin{max-width:560px;width:100%;position:relative;--win-top-w:200px}
-.rc-docwin h2{padding-right:44px}
-.rc-dst{font:500 var(--fs-12-5) var(--sans);color:var(--amber)}
-.rc-dst.on{color:var(--pine)}
-.rc-dtools{display:flex;gap:8px;align-items:center}
+/* 대관고객 응대 (rentcs.html · 2026-12-26) — 모양은 단체고객 응대와 같은 css/group.css 를 그대로 씀 · 여기에는 대관에만 있는 것(대관 프로그램 · 네 문서 단추 · 문서 창 내용)만 · 색 · 크기는 css/tokens.css 이름만 */
+/* 대관 프로그램: 단체 화면의 체크 칸(.ckf)을 한 줄에 여럿 */
+.rc-progs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.rc-etc{margin-top:8px}
+/* 예약 내용의 긴 칸(사전 답사 · 요청 사항) — 다른 칸과 같은 선 · 글자 */
+#form .f textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-6);padding:6px 8px;font:var(--fs-13-5)/1.55 var(--sans);background:var(--white);color:var(--ink);resize:vertical;min-width:0}
+#form .f textarea:focus{outline:none;border-color:var(--pine)}
+#form .f.got textarea{border-color:var(--green-71);background:var(--gray-97a)}
+#form .f .whopick{width:100%;height:36px}
+/* 대관일 칸(SY.dateBox): 다른 칸과 같은 높이 */
+#w_date .dbox{display:flex;width:100%}
+#w_date .dbox input.dtxt{width:100%;height:36px;border-radius:var(--r-6);padding:6px 8px;font:var(--fs-13-5) var(--sans)}
+/* 문서 허브: 체크 칸 없이 네 단추가 같은 너비 (자동 과업이 없어 앞 체크가 없음) */
+.gd-btns.rc-gdbtns{grid-template-columns:repeat(4,minmax(0,1fr))}
+/* 문서 창 내용 */
 .rc-dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0;font-size:var(--fs-13-5)}
 .rc-dl dt{color:var(--muted);white-space:nowrap}
 .rc-dl dd{margin:0;white-space:pre-wrap;word-break:break-word}
 .rc-sig img{display:block;max-width:100%;max-height:160px;margin-top:10px;border:1px solid var(--line);border-radius:var(--r-6);background:var(--white)}
-/* 좁은 화면: 2열(추후 과업은 아래) → 휴대폰 1열 · 좌우로 밀리지 않게 (헌법 다섯) */
-@media (max-width:1200px){
-  main.rc-main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-  .rc-c3{grid-column:1/-1}
-}
-@media (max-width:760px){
-  main.rc-main{grid-template-columns:minmax(0,1fr)}
-  .rc-fields{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-  .rc-ct{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 34px}
-  .rc-ct input[data-c="email"]{grid-column:1 / 3;grid-row:2}
-  .rc-ct .rc-ctx,.rc-ct .rc-ctsp{grid-row:1;grid-column:3}
-  .rc-acts{width:100%;margin-left:0}
-  .rc-acts .btn{flex:1}
-  .rc-stage{display:flex}
-  .rc-stage > button{flex:1}
-}
-@media (max-width:700px){
-  .rc-ltools{flex-wrap:wrap}
-  .rc-list .rc-t thead{display:none}
-  .rc-list .rc-t,.rc-list .rc-t tbody,.rc-list .rc-t tr,.rc-list .rc-t td{display:block;width:auto}
-  .rc-list .rc-t tr{border:1px solid var(--line);border-radius:var(--r-8);margin:0 0 8px;padding:8px 10px;background:var(--white)}
-  .rc-list .rc-t td{border:0;padding:1px 0}
-  .rc-tkrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-  .rc-tkrow .btn{grid-column:1/-1}
-}
+.rc-err{color:var(--alert)}
+.rc-cfgbtns{display:flex;flex-direction:column;gap:8px}
+/* 퇴장시각: 단체 화면은 숨긴 칸(#w_tout)이라 대관에서는 다시 보이게 */
+#form #w_tout{display:flex}
+/* 기본: 업체명 · 대관일 · 예정 인원을 한 줄에 (2026-12-26 운영팀) — 단체 화면의 좁은 폭 두 줄 규칙보다 먼저 */
+#form .grp[data-grp="기본"] .fields{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,.6fr)}
+#form .grp[data-grp="기본"] #w_people{grid-column:auto}

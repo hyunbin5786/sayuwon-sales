@@ -6,151 +6,169 @@
 <title>대관고객 응대 · 사유원 운영 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261226h">
-<link rel="stylesheet" href="css/prep.css?v=20261226h">
-<link rel="stylesheet" href="css/rentcs.css?v=20261226h">
-<link rel="stylesheet" href="css/gdoccfg.css?v=20261226h">
-<link rel="stylesheet" href="css/menu.css?v=20261226h">
+<link rel="stylesheet" href="css/tokens.css?v=20261226i">
+<link rel="stylesheet" href="css/group.css?v=20261226i">
+<link rel="stylesheet" href="css/rentcs.css?v=20261226i">
+<link rel="stylesheet" href="css/gdoccfg.css?v=20261226i">
+<link rel="stylesheet" href="css/menu.css?v=20261226i">
 </head>
 <body>
 <!-- 고객 응대 접수 · 대관고객 응대 (2026-12-26 · docs/화면/대관고객-응대.md): 촬영 · 행사 대관 예약 한 줄 = 공유 기록(calls) 통화 구분 「대관응대」 — 단체예약 목록 · 예약 현황 · 인원 집계 · 단체 자동 알림에는 들어가지 않음
-     1열 기본 · 담당자 · 방문 / 2열 문서 허브(대관 신청서 · 안내서 · 서약서 · 사전답사) · 예약 메모 · 수정 기록 / 3열 추후 과업(손으로만 · 「개인업무」 줄 · 이 예약으로 이어짐) · 화면은 js/rentcs.js -->
+     모양은 단체고객 응대(group.html)와 같음 — css/group.css 의 같은 틀(.layout · .form-col · .checks · .memo-col · .gd-hub · .memo-panel · .task)을 그대로 씀 · 화면 동작은 js/rentcs.js
+     1열 예약 내용(기본 · 대관 프로그램 · 담당자 · 방문) / 2열 문서 허브(대관 신청서 · 안내서 · 서약서 · 사전답사) · 예약 메모 / 3열 추후 과업(손으로만 · 「개인업무」 줄 · 이 예약으로 이어짐) -->
 <header>
   <a class="sys-brand" href="./" title="메뉴로">사유원 운영 시스템</a><span class="sys-crumb">대관고객 응대</span>
-  <span class="me" id="me"></span>
-  <button type="button" class="rc-new" id="newBtn">＋ 새 대관</button>
-  <button type="button" class="rc-hb" id="listBtn">대관 예약 목록</button>
-  <button type="button" class="rc-hb" id="cfgBtn">관리</button>
+  <span class="me">👤 <b id="meName"></b></span>
+  <button type="button" class="new-btn" id="newBtn">＋ 새 대관 <kbd>Alt+N</kbd></button>
+  <button type="button" class="list-btn" id="listOpenBtn">대관 예약 목록</button>
+  <button type="button" class="list-btn" id="tcfgBtn">관리</button>
 </header>
-<main class="rc-main">
-  <section class="panel keybox-panel" id="keyBox" hidden>
-    <div class="keybox"><span class="hint">로그인 정보를 확인할 수 없습니다. <a href="./">첫 화면</a>에서 다시 로그인해 주세요.</span></div>
-  </section>
+<div class="modal" id="keyModal" hidden>
+  <div class="panel consult del-box" role="dialog" aria-modal="true" aria-labelledby="keyTitle"><h2 id="keyTitle">로그인 확인</h2><p class="hint">로그인 정보를 확인할 수 없습니다. <a href="./">첫 화면</a>에서 다시 로그인해 주세요.</p></div>
+</div>
 
-  <!-- 1열: 예약 내용 -->
-  <section class="panel rc-col rc-c1" aria-labelledby="formTitle">
-    <h2><span id="formTitle">새 대관 예약</span>
-      <span class="right rc-acts"><span class="save-st" id="st"></span>
-        <button type="button" class="btn" id="delBtn" hidden>삭제</button>
-        <button type="button" class="btn primary" id="saveBtn">저장</button></span></h2>
-    <div class="sy-seg rc-stage" id="stageSeg" role="group" aria-label="단계">
-      <button type="button" data-st="예약상담" aria-pressed="true">예약상담</button><button type="button" data-st="가예약" aria-pressed="false">가예약</button><button type="button" data-st="예약확정" aria-pressed="false">예약확정</button><button type="button" data-st="예약취소" aria-pressed="false">예약취소</button>
-    </div>
-    <form id="form" autocomplete="off" novalidate>
-      <fieldset class="rc-grp"><legend>기본</legend>
-        <div class="rc-fields">
-          <label class="rc-f rc-wide"><span>업체명 <b class="rc-req">*</b></span><input id="f_org" maxlength="60" data-ime="ko"></label>
-          <label class="rc-f"><span>대관일</span><input id="f_date" type="date"></label>
-          <label class="rc-f"><span>예정 인원</span><span class="rc-unit"><input id="f_people" type="number" min="0" max="9999" step="1" inputmode="numeric"><span>명</span></span></label>
-          <div class="rc-f rc-wide"><span>대관 프로그램</span><div class="rc-progs" id="progs"></div></div>
-          <label class="rc-f rc-wide" id="etcWrap" hidden><span>기타 내용</span><input id="f_progEtc" maxlength="200" data-ime="ko"></label>
-        </div>
-      </fieldset>
-      <fieldset class="rc-grp"><legend>담당자</legend>
-        <div id="cts"></div>
-        <button type="button" class="btn sm rc-ctadd" id="ctAdd">＋ 담당자</button>
-      </fieldset>
-      <fieldset class="rc-grp"><legend>방문</legend>
-        <div class="rc-fields">
-          <div class="rc-f"><span>입장 시각</span><div id="f_tin"></div></div>
-          <div class="rc-f"><span>퇴장 시각</span><div id="f_tout"></div></div>
-          <label class="rc-f"><span>차량</span><input id="f_vehicle" maxlength="60" data-ime="ko"></label>
-          <label class="rc-f"><span>결제</span><input id="f_pay" maxlength="60" data-ime="ko"></label>
-          <div class="rc-f"><span>영업 담당</span><div id="ownerBox"></div></div>
-          <label class="rc-f rc-wide"><span>사전 답사</span><textarea id="f_tour" rows="2" maxlength="400" data-ime="ko"></textarea></label>
-          <label class="rc-f rc-wide"><span>요청 사항</span><textarea id="f_summary" rows="3" maxlength="1000" data-ime="ko"></textarea></label>
-        </div>
-      </fieldset>
-    </form>
-  </section>
-
-  <!-- 2열: 문서 허브 · 예약 메모 · 수정 기록 -->
-  <div class="rc-col rc-c2">
-    <section class="panel" aria-labelledby="hubTitle">
-      <h2 id="hubTitle">문서 허브</h2>
-      <div class="rc-hub" id="hub">
-        <button type="button" class="btn rc-doc" data-doc="apply"><b>대관 신청서</b><small data-dst></small></button>
-        <button type="button" class="btn rc-doc" data-doc="guide"><b>대관 안내서</b><small data-dst></small></button>
-        <button type="button" class="btn rc-doc" data-doc="pledge"><b>대관 서약서</b><small data-dst></small></button>
-        <button type="button" class="btn rc-doc" data-doc="visit"><b>사전답사</b><small data-dst></small></button>
-      </div>
-    </section>
-    <section class="panel" aria-labelledby="memoTitle">
-      <h2 id="memoTitle">예약 메모</h2>
-      <ul class="rc-notes" id="notes"></ul>
-      <div class="rc-memo-in"><textarea id="memoIn" rows="2" maxlength="1000" placeholder="메모 남기기" aria-label="예약 메모" data-ime="ko"></textarea><button type="button" class="btn" id="memoBtn">남기기</button></div>
-    </section>
-    <section class="panel" aria-labelledby="histTitle">
-      <h2 id="histTitle">수정 기록</h2>
-      <ul class="rc-hist" id="hist"></ul>
-    </section>
-  </div>
+<!-- 첫 화면: 업체명 · 전화번호로 먼저 찾기 (단체고객 응대와 같은 틀 · ?open= 으로 열면 건너뜀) -->
+<section class="panel start-box" id="startBox" aria-labelledby="startTitle">
+  <h2 id="startTitle">어느 업체인가요?</h2>
+  <input id="startQ" class="start-q" type="search" data-ime="ko" lang="ko" placeholder="업체명 혹은 전화번호를 입력하세요" autocomplete="off" spellcheck="false">
+  <p class="hint" id="startHint"></p>
+  <ul class="start-list" id="startList"></ul>
+  <div class="row-btns"><button type="button" class="btn" id="startNew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span id="startNewT">업체명 없이 새 대관</span></button></div>
+</section>
+<div class="layout">
+  <!-- 휴대폰(700px 아래)에서만: 어느 예약인지 읽기만 · 「다른 업체 찾기」 (단체고객 응대와 같음 — 휴대폰은 예약 메모 · 추후 과업만) -->
+  <div class="mob-head" id="mobHead"></div>
 
   <!-- 3열: 추후 과업 -->
-  <section class="panel rc-col rc-c3" aria-labelledby="taskTitle">
-    <h2 id="taskTitle">추후 과업</h2>
-    <form class="rc-taskadd" id="taskAdd" autocomplete="off">
-      <input id="tkTitle" maxlength="120" placeholder="과업 이름" aria-label="과업 이름" data-ime="ko">
-      <div class="rc-tkrow"><input id="tkDue" type="date" aria-label="마감"><span id="tkWho"></span><button type="submit" class="btn primary" id="tkAddBtn">추가</button></div>
-    </form>
-    <ul class="rc-tasks" id="tasks"></ul>
+  <div class="memo-col col-stack">
+  <section class="panel">
+    <div class="memo-wrap">
+      <h2>추후 과업</h2>
+      <form class="task-add" id="taskAdd"><input id="taskAddIn" data-ime="ko" placeholder="과업 직접 추가" autocomplete="off"><button class="btn" type="submit">추가</button></form>
+      <ul class="tasks" id="taskList"></ul>
+    </div>
   </section>
-</main>
+  </div>
+
+  <!-- 1열: 예약 내용 -->
+  <section class="panel form-col">
+    <div class="form-head"><h2>예약 내용</h2>
+      <span class="stage-head"><span class="seg" id="stageSeg"><button type="button" data-s="예약상담">예약상담</button><button type="button" data-s="가예약">가예약</button><button type="button" data-s="예약확정">예약확정</button><button type="button" data-s="예약취소">예약취소</button></span></span>
+    </div>
+    <div class="stage-bar">
+      <div class="act-bar">
+      <span class="doc-pair"><label class="doc-ck" title="견적서 요청 있음"><input type="checkbox" id="ckQuote"></label><button type="button" class="btn" id="quoteBtn" title="견적서 발급">견적서</button></span>
+      <span class="doc-pair"><label class="doc-ck" title="거래명세서 요청 있음"><input type="checkbox" id="ckStmt"></label><button type="button" class="btn" id="stmtBtn" title="거래명세서 발급">거래명세서</button></span>
+      <button class="btn" id="copyTextBtn" title="내용 텍스트 복사 (카카오톡 보고용)">텍스트 복사</button>
+      <button class="btn" id="delBtn" title="이 대관 예약 삭제 (사유)" hidden>삭제</button>
+      <button class="btn primary save-r" id="saveBtn">저장<kbd>Ctrl+S</kbd></button>
+      </div>
+    </div>
+    <form id="form" autocomplete="off" novalidate>
+      <div class="grp" data-grp="기본"><div class="grp-t"><span>기본</span></div><div class="fields">
+        <div class="f req" id="w_org"><label for="f_org"><span>업체명</span></label><div class="inbox"><input id="f_org" maxlength="60" data-ime="ko"></div></div>
+        <div class="f" id="w_date"><label for="f_date"><span>대관일</span></label><div class="inbox"><input id="f_date" type="date"></div></div>
+        <div class="f" id="w_people"><label for="f_people"><span>예정 인원</span></label><div class="inbox"><input id="f_people" inputmode="numeric" data-ime="num" maxlength="5" autocomplete="off"></div></div>
+      </div></div>
+      <div class="grp" data-grp="대관 프로그램"><div class="grp-t"><span>대관 프로그램</span></div>
+        <div class="rc-progs" id="progs"></div>
+        <div class="fields rc-etc" id="etcWrap" hidden><div class="f w4" id="w_progEtc"><label for="f_progEtc"><span>기타 내용</span></label><div class="inbox"><input id="f_progEtc" maxlength="200" data-ime="ko"></div></div></div>
+      </div>
+      <div class="grp" data-grp="담당자"><div class="grp-t"><span>담당자</span></div>
+        <div class="contacts" id="contacts"></div>
+        <button type="button" class="btn addc" id="addContact">+ 담당자 추가</button>
+      </div>
+      <div class="grp" data-grp="방문"><div class="grp-t"><span>방문</span></div><div class="fields">
+        <div class="f" id="w_tin"><label for="f_tin"><span>입장시각</span></label><div class="inbox"><input id="f_tin" data-tp="1" readonly title="누르면 시각 고르기 (24시간)"></div></div>
+        <div class="f" id="w_tout"><label for="f_tout"><span>퇴장시각 (선택)</span></label><div class="inbox"><input id="f_tout" data-tp="1" readonly title="누르면 시각 고르기 (24시간)"></div></div>
+        <div class="f w2" id="w_vehicle"><label for="f_vehicle"><span>차량</span></label><div class="inbox"><input id="f_vehicle" maxlength="60" data-ime="ko"></div></div>
+        <div class="f" id="w_pay"><label for="f_pay"><span>결제</span></label><div class="inbox"><input id="f_pay" maxlength="60" data-ime="ko"></div></div>
+        <div class="f" id="w_owner"><label><span>영업 담당</span></label><div class="inbox" id="ownerBox"></div></div>
+        <div class="f w4" id="w_summary"><label for="f_summary"><span>요청 사항</span></label><div class="inbox"><textarea id="f_summary" rows="3" maxlength="1000" data-ime="ko"></textarea></div></div>
+      </div></div>
+    </form>
+  </section>
+
+  <!-- 2열: 문서 허브 · 예약 메모 -->
+  <div class="checks col-stack">
+  <section class="panel gd-hub" id="gdHub">
+    <h2 class="sy-ttl"><span>문서 허브</span><button type="button" class="sy-help" id="gdHelp" aria-label="문서 허브 설명">?</button><span class="gd-sp"></span><span id="gdView"><button type="button" class="ic-btn ic-go sm" id="gdViewBtn" title="문서 보기" aria-label="문서 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" pointer-events="none"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg></button></span></h2>
+    <div class="gd-btns rc-gdbtns">
+      <button type="button" class="btn gd-doc" data-gd="apply">신청서</button>
+      <span class="gd-two"><button type="button" class="btn gd-doc" data-gd="guide">안내서</button><button type="button" class="btn gd-doc" data-gd="pledge">서약서</button></span>
+      <button type="button" class="btn gd-doc" data-gd="visit">사전답사</button>
+    </div>
+  </section>
+  <section class="panel memo-panel">
+    <h2>예약 메모<span style="flex:1"></span><button type="button" class="btn memo-save memo-hist-btn" id="memoHistBtn" title="이 대관 예약의 수정 기록 보기">수정 기록</button></h2>
+    <div class="memo-stack" id="memoStack">
+    <ol class="note-list" id="noteList" aria-label="지난 예약 메모 기록"></ol>
+    <div class="memo-in">
+    <textarea id="memoBox" rows="1" data-nogrow data-ime="ko" lang="ko" spellcheck="false" autocomplete="off" aria-label="새 예약 메모" placeholder="메모 입력 (Enter 저장 · Shift+Enter 줄바꿈)"></textarea>
+    <button type="button" class="btn primary memo-save" id="memoSave" title="예약 메모 저장 — 기록으로 쌓입니다">저장</button>
+    </div>
+    </div>
+  </section>
+  </div>
+  <p class="mob-note" id="mobNote">구체적인 예약 정보 편집은 PC 에서 해 주세요.</p>
+</div>
 
 <!-- 대관 예약 목록 -->
-<div class="pmodal" id="listModal" hidden>
-  <section class="panel rc-list sy-fitwin" role="dialog" aria-modal="true" aria-labelledby="listTitle" tabindex="-1">
-    <h2><span id="listTitle">대관 예약 목록</span> <small id="listSum"></small></h2>
-    <div class="rc-ltools"><input id="q" type="search" placeholder="업체명 · 담당자 · 프로그램으로 찾기" aria-label="찾기" data-ime="ko" autocomplete="off"><button type="button" class="btn" id="trashBtn">삭제된 대관</button></div>
-    <button type="button" class="win-x" data-x title="닫기" aria-label="닫기">×</button>
-    <div class="tw sy-fitwin-scroll"><table class="rc-t"><thead><tr><th>대관일</th><th>업체명</th><th>대관 프로그램</th><th>인원</th><th>단계</th><th>영업 담당</th></tr></thead><tbody id="listBody"></tbody></table></div>
+<div class="modal" id="listModal" hidden>
+  <section class="list panel" role="dialog" aria-modal="true" aria-labelledby="listTitle">
+    <h2><span id="listTitle">대관 예약 목록</span> <small id="listSum"></small></h2><button type="button" class="win-x" data-x title="닫기 (Esc)" aria-label="닫기">×</button>
+    <div class="list-bar"><input id="listSearch" class="list-search" type="search" data-ime="ko" placeholder="검색: 업체명 · 담당자 · 전화번호 · 프로그램" autocomplete="off"><div id="trashSeg"><button type="button" class="trash-ic ic-btn" id="trashBtn" aria-label="삭제한 대관 예약 보기" title="삭제한 대관 예약 보기 (삭제 일시 · 사유 · 되살리기)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div></div>
+    <div class="tw"><table><thead><tr><th>대관일</th><th>단계</th><th>업체</th><th>담당자</th><th>인원</th><th>대관 프로그램</th><th class="owner">영업 담당</th><th>접수</th></tr></thead><tbody id="listBody"></tbody></table></div>
   </section>
 </div>
-
-<!-- 삭제된 대관 -->
-<div class="pmodal" id="trashModal" hidden>
-  <section class="panel rc-list sy-fitwin" role="dialog" aria-modal="true" aria-labelledby="trTitle" tabindex="-1">
-    <h2 id="trTitle">삭제된 대관 예약</h2>
-    <button type="button" class="win-x" data-x title="닫기" aria-label="닫기">×</button>
-    <div class="tw sy-fitwin-scroll"><table class="rc-t"><thead><tr><th>삭제한 때</th><th>대관일</th><th>업체명</th><th>삭제 사유</th><th></th></tr></thead><tbody id="trBody"></tbody></table></div>
+<!-- 삭제된 대관 예약 -->
+<div class="modal" id="trashModal" hidden>
+  <section class="list panel" role="dialog" aria-modal="true" aria-labelledby="trashTitle">
+    <h2 id="trashTitle">삭제된 대관 예약</h2><button type="button" class="win-x" data-x title="닫기 (Esc)" aria-label="닫기">×</button>
+    <div class="tw"><table><thead><tr><th>삭제한 때</th><th>대관일</th><th>업체</th><th>삭제 사유</th><th></th></tr></thead><tbody id="trBody"></tbody></table></div>
   </section>
 </div>
-
 <!-- 삭제 사유 -->
-<div class="pmodal" id="delModal" hidden>
-  <section class="panel rc-del" role="dialog" aria-modal="true" aria-labelledby="delTitle" tabindex="-1">
-    <h2 id="delTitle">대관 예약 삭제</h2>
-    <button type="button" class="win-x" data-x title="닫기" aria-label="닫기">×</button>
-    <label class="rc-f"><span>삭제 사유 <b class="rc-req">*</b></span><textarea id="delWhy" rows="3" maxlength="300" data-ime="ko"></textarea></label>
-    <p class="err" id="delErr" role="alert"></p>
-    <div class="dm-btns win-top"><button type="button" class="btn primary" id="delOk">삭제</button></div>
+<div class="modal" id="delModal" hidden>
+  <section class="panel consult del-box" role="dialog" aria-modal="true" aria-labelledby="delTitle">
+    <h2 id="delTitle">예약 삭제 <small id="delWho"></small></h2><button type="button" class="win-x" data-x title="닫기" aria-label="닫기">×</button>
+    <label class="del-l" for="delWhy">삭제 사유</label>
+    <input id="delWhy" data-ime="ko" placeholder="삭제 사유" autocomplete="off" maxlength="300">
+    <p class="hint rc-err" id="delErr" role="alert"></p>
+    <div class="row-btns win-top" style="margin-top:12px;justify-content:flex-end"><button class="btn primary" id="delOk">삭제</button></div>
   </section>
 </div>
-
-<!-- 문서 창 (문서 허브 단추) -->
-<div class="pmodal" id="docModal" hidden>
-  <section class="panel rc-docwin sy-fitwin" role="dialog" aria-modal="true" aria-labelledby="docTitle" tabindex="-1">
-    <h2><span id="docTitle"></span> <span class="rc-dst" id="docSt"></span></h2>
-    <div class="win-top rc-dtools" id="docTools"></div>
-    <button type="button" class="win-x" data-x title="닫기" aria-label="닫기">×</button>
-    <div class="sy-fitwin-scroll" id="docBody"></div>
+<!-- 수정 기록 -->
+<div class="modal" id="histModal" hidden>
+  <section class="panel consult" role="dialog" aria-modal="true" aria-labelledby="histTitle">
+    <h2 id="histTitle">수정 기록</h2><button type="button" class="win-x" data-x title="닫기" aria-label="닫기">×</button>
+    <ul class="hist-list" id="histBox"></ul>
   </section>
 </div>
-
+<!-- 문서 창: 단체고객 응대 문서 허브 창과 같은 틀 (문서 고르기 · 상태 · ↗ · 설정 · 링크 복사) -->
+<div class="modal" id="gdModal" hidden>
+  <section class="panel consult ga-win gd-win" role="dialog" aria-modal="true" aria-labelledby="gdTitle" tabindex="-1" data-tabwin>
+    <h2 id="gdTitle">문서</h2><button type="button" class="win-x" data-x title="닫기 (Esc)" aria-label="닫기">×</button>
+    <div class="sy-seg gd-seg" role="group" aria-label="문서 고르기"><button type="button" data-gdk="apply" aria-pressed="false">대관 신청서</button><button type="button" data-gdk="guide" aria-pressed="false">대관 안내서</button><button type="button" data-gdk="pledge" aria-pressed="false">대관 서약서</button><button type="button" data-gdk="visit" aria-pressed="false">사전답사</button></div>
+    <div class="gd-head"><span class="gd-st" id="gdSt"></span><span class="gd-sp"></span><span id="gdGo"></span><button type="button" class="ic-btn ic-go" id="gdCfg" title="문서 설정" aria-label="문서 설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" pointer-events="none"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button type="button" class="ic-btn ic-go" id="gdCopy" title="고객 링크 복사" aria-label="고객 링크 복사"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" pointer-events="none"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></button></div>
+    <div id="gdBox"></div>
+  </section>
+</div>
 <!-- 관리 (대관 문서 설정) -->
-<div class="pmodal" id="cfgModal" hidden>
-  <section class="panel rc-cfg" role="dialog" aria-modal="true" aria-labelledby="cfgTitle" tabindex="-1">
-    <h2 id="cfgTitle">관리</h2>
-    <button type="button" class="win-x" data-x title="닫기" aria-label="닫기">×</button>
+<div class="modal" id="cfgModal" hidden>
+  <section class="panel consult del-box" role="dialog" aria-modal="true" aria-labelledby="cfgTitle">
+    <h2 id="cfgTitle">관리</h2><button type="button" class="win-x" data-x title="닫기" aria-label="닫기">×</button>
     <div class="rc-cfgbtns"><button type="button" class="btn" data-cfg="guide">대관 안내서 관리</button><button type="button" class="btn" data-cfg="pledge">대관 서약서 관리</button><button type="button" class="btn" data-cfg="visit">대관 사전답사 신청서 관리</button></div>
   </section>
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="js/common.js?v=20261226h"></script>
-<script src="js/gdoc-text.js?v=20261226h"></script>
-<script src="js/gdoccfg.js?v=20261226h"></script>
-<script src="js/rentcs.js?v=20261226h"></script>
-<script src="js/menu.js?v=20261226h"></script>
+<script src="js/common.js?v=20261226i"></script>
+<script src="js/gdoc-text.js?v=20261226i"></script>
+<script src="js/gdoccfg.js?v=20261226i"></script>
+<script src="js/rentcs.js?v=20261226i"></script>
+<script src="js/keepsize.js?v=20261226i"></script>
+<script src="js/menu.js?v=20261226i"></script>
+<script src="js/timepick.js?v=20261226i"></script>
 </body>
 </html>
