@@ -478,7 +478,7 @@
   // 「담당」 열에서 고름 → 요청의 owner 저장 + 담당 업무 옮김 (syncTask)
   document.addEventListener('sy-who', async e=>{ const id=e.detail.ds.own; if(id==null || !reqs.some(x=>x.id===id)) return; const v=SY.names(e.detail.list).join(', ');
     if(v===ownerOf(reqs.find(x=>x.id===id))) return;
-    const ok=await change(list=>list.map(x=>x.id===id ? {...x, owner:v} : x), v ? `담당자를 ${v} 님으로 정했습니다.` : '담당자를 비웠습니다 → 첫 화면 공통 업무');
+    const ok=await change(list=>list.map(x=>x.id===id ? {...x, owner:v} : x), v ? '' : '담당자를 비웠습니다 → 첫 화면 공통 업무');   // 담당을 정했을 때는 알림 글 없음 — 바뀐 이름은 「담당」 칸에 보임 (2026-12-27 운영팀 · 비웠을 때는 어디로 갔는지 알려 주는 글이라 둠)
     const row=reqs.find(x=>x.id===id); if(ok && row){ try{ await syncTask(row, wantOf(v)); }catch(er){ toast('담당자에게 보내지 못했습니다: '+(er.code||er.message), 4200); } }
     render(); });
   $('#list').addEventListener('change', e=>{ const id=e.target.dataset && e.target.dataset.cxup; if(!id) return;
