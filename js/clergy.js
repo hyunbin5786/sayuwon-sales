@@ -140,7 +140,7 @@
   //  서버 clergyAdd 는 소속까지 같아야 같은 사람으로 셈(서버 코드는 그대로) → 화면이 센 회차를 clergyImport(적은 회차를 그대로 넣음)로 넣음
   //  2026-12-04 빠르게: 「저장」을 누를 때 막 받은 최신 명부(rows · 확인 창을 기다리는 동안 바뀌면 바뀜 알림으로 새로 받아 둠)로 셈 — 넣기 직전에 명부를 또 받지 않음
   async function saveNew(r){
-    let turn=''; if(await change(async ()=>{ turn=(visitsIn(rows, r)+1)+'회차'; await SY.call({action:'clergyImport', rows:[{...r, turn}]}); },()=>`「${r.name}」을 명부에 넣었습니다${turn?' ('+turn+')':''}.`)) clearAdd(); }
+    let turn=''; if(await change(async ()=>{ turn=(visitsIn(rows, r)+1)+'회차'; await SY.call({action:'clergyImport', rows:[{...r, turn}]}); },()=>`「${r.name}」 님을 명부에 넣었습니다${turn?' ('+turn+')':''}.`)) clearAdd(); }
   document.addEventListener('click', async e=>{
     if(e.target.id==='aNo'){ clearAdd(); return; }
     if(e.target.id==='aOk'){ if(busy) return; if(!loaded || oldServer){ toast(oldServer ? '서버를 새로 올려야 추가할 수 있습니다.' : '명부를 먼저 불러와 주세요.'); return; } const r=formRow();
@@ -152,7 +152,7 @@
       const w=warnsFor(r, latest), found=orgOk(r.org, latest);
       if(!w.length && found){ await saveNew(r); return; }   // 문제 없으면 바로 저장
       if(!found){   // 소속을 찾지 못함 → 관리자 승인 팝업 (검색이 안 되는 것일 수도 있어서 승인하면 그대로 등록)
-        ask(`<span class="bad">⚠ 소속을 대구대교구에서 찾지 못했습니다</span><br>「<b>${esc(r.org)}</b>」을 대구대교구 본당 · 기관 목록과 명부에서 찾아봤지만 없습니다. 검색이 안 되는 것일 수도 있으니 ${ORG_LINK}에서 확인해 주세요.`
+        ask(`<span class="bad">⚠ 소속을 대구대교구에서 찾지 못했습니다</span><br>「<b>${esc(r.org)}</b>」 — 대구대교구 본당 · 기관 목록과 명부에서 찾아봤지만 없습니다. 검색이 안 되는 것일 수도 있으니 ${ORG_LINK}에서 확인해 주세요.`
           + (w.length ? `<br><br>${w.map(x=>'· '+x).join('<br>')}` : '') + `<br><br><b>관리자가 승인하면 그대로 등록합니다.</b>`,
           '승인하고 등록', ()=>saveNew({...r, note:[r.note, `소속 승인 (${user.name||''})`].filter(Boolean).join(' · ')})); return; }
       ask(`<span class="bad">⚠ 확인해 주세요</span><br>${w.map(x=>'· '+x).join('<br>')}<br><br>그래도 명부에 저장할까요?`, '그래도 저장', ()=>saveNew(r)); return; }
@@ -179,10 +179,12 @@
     eOrig=eKey(); eDirty(); EM.hidden=false; setTimeout(()=>EM.querySelector('section').focus(), 0);
   }
   const closeEdit = () => { EM.hidden=true; eRow=null; $('#eSave').classList.remove('dirty'); };
-  EM.querySelector('.win-x').onclick=closeEdit;
-  EM.addEventListener('mousedown', e=>{ if(e.target===EM) closeEdit(); });
+  // × · 바깥 누르기 · Esc 로 닫을 때 저장하지 않은 수정이 있으면 묻고 닫음 (2026-12-27 QA — 전에는 고치던 것이 말없이 사라졌음 · Esc 는 공통 모듈이 × 를 대신 누름)
+  const tryClose = () => { if(!$('#askModal').hidden) return; if(eRow && eKey()!==eOrig){ ask('저장하지 않은 수정이 있습니다. 닫을까요?', '닫기', closeEdit); return; } closeEdit(); };
+  EM.querySelector('.win-x').onclick=tryClose;
+  EM.addEventListener('mousedown', e=>{ if(e.target===EM) tryClose(); });
   EM.addEventListener('input', eDirty); EM.addEventListener('change', eDirty);
-  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !EM.hidden && $('#askModal').hidden) closeEdit(); });
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !EM.hidden && $('#askModal').hidden) tryClose(); });
   $('#eSave').onclick=async ()=>{ if(!eRow || busy) return; const old=eRow, r=eVal();
     if(eKey()===eOrig){ closeEdit(); return; }
     if(!/^\d{4}-\d{2}-\d{2}$/.test(r.date)){ toast('방문일을 넣어 주세요.'); return; }
