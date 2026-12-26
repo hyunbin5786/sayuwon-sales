@@ -1108,10 +1108,12 @@ function buildForm(){
   $('#form').addEventListener('click', e=>{ const el=e.target, k=el.dataset?.k;
     if(!MEAL_KEYS.includes(k) || el.value || !numOf(rec.people)) return;
     el.value=String(numOf(rec.people)); el.dispatchEvent(new Event('input',{bubbles:true})); el.select(); });
-  // 담당자 순서: ▲ 를 누르면 바로 위 담당자와 자리를 바꿈 (맨 위가 견적서 수신 · 연락처 · 목록에 쓰이는 대표 담당자)
-  $('#form').addEventListener('click', e=>{ const u=e.target.closest('.up'); if(!u) return; const i=+u.dataset.up; if(i<1) return;
-    CFIELDS.forEach(([f])=>{ const a=`c${i-1}_${f}`, b=`c${i}_${f}`, t=rec[a]||''; rec[a]=rec[b]||''; rec[b]=t; touched.add(a); touched.add(b); });
-    startTimer(); renderContacts(); renderForm(); toast('담당자 순서를 바꿨습니다.'); });
+  // 담당자 순서: 줄 왼쪽 손잡이를 잡고 끌어서 놓기 (맨 위가 견적서 수신 · 연락처 · 목록에 쓰이는 대표 담당자) — 2026-12-26 ▲ 단추 대신 공통 모듈 SY.sortable (헌법 스물셋)
+  SY.sortable($('#contacts'), {item:'.crow', onEnd: rows=>{ const ord=rows.map(el=>+el.dataset.ci);
+    if(document.body.classList.contains('locked') || ord.some(isNaN)){ renderContacts(); renderForm(); return; }   // 남이 담당인 예약은 바꾸지 않음
+    const old={}; ord.forEach(i=>CFIELDS.forEach(([f])=>{ old[`c${i}_${f}`]=rec[`c${i}_${f}`]||''; }));
+    ord.forEach((from,to)=>{ if(from!==to) CFIELDS.forEach(([f])=>{ const k=`c${to}_${f}`, v=old[`c${from}_${f}`]; if((rec[k]||'')!==v){ rec[k]=v; touched.add(k); } }); });
+    startTimer(); renderContacts(); renderForm(); }});
   $('#form').addEventListener('click', e=>{
     const x=e.target.closest('.x'); if(!x) return;
     const i=+x.dataset.i;
@@ -1167,7 +1169,7 @@ function renderContacts(){
   const req=new Set(REQUIRED().map(r=>r[0]));
   let h='';
   for(let i=0;i<nContacts;i++){
-    h+=`<div class="crow">${CFIELDS.map(([f,l])=>fieldHTML(`c${i}_${f}`, l, '', '', req.has(`c${i}_${f}`))).join('')}<span class="cacts">${i?`<button type="button" class="up" data-up="${i}" title="위로 올리기 (맨 위 = 주로 연락하는 대표 담당자)">▲</button><button type="button" class="x" data-i="${i}" title="이 담당자 빼기">×</button>`:''}</span></div>`;   // 버튼 자리는 모든 줄에 같은 폭 (첫 줄은 비움) → 칸 열이 맞음
+    h+=`<div class="crow" data-ci="${i}">${nContacts>1?SY.dragHandle('끌어서 순서 바꾸기 (맨 위 = 주로 연락하는 대표 담당자)'):''}${CFIELDS.map(([f,l])=>fieldHTML(`c${i}_${f}`, l, '', '', req.has(`c${i}_${f}`))).join('')}<span class="cacts">${i?`<button type="button" class="x" data-i="${i}" title="이 담당자 빼기">×</button>`:''}</span></div>`;   // 버튼 자리는 모든 줄에 같은 폭 (첫 줄은 비움) → 칸 열이 맞음 · 순서는 왼쪽 손잡이를 끌어서 (담당자가 둘부터 · 2026-12-26)
   }
   $('#contacts').innerHTML=h;
   for(let i=0;i<nContacts;i++) CFIELDS.forEach(([f])=>{ const k=`c${i}_${f}`, el=document.getElementById('f_'+k); el.value=rec[k]||''; });
@@ -1601,22 +1603,37 @@ function dayPicked(d, rows){
     return `<div class="dp-box"><div class="dp-h">${esc(dateLabel(d))} ${c==='mb'?'몽몽마방':BOOK_CATS[c]} <small>${li.length?`다른 예약 ${li.length}건`:'다른 예약 없음'}</small></div>${li.length?`<ul class="dp-list">${li.join('')}</ul>`:''}</div>`;
   }).join('');
 }
-// ===================== 삭제된 단체 예약 (서버 동작 'deleted', 보기 전용) =====================
+// ===================== 삭제된 단체 예약 (서버 동작 'deleted') · 줄마다 「되살리기」 (2026-12-26 · 영업 담당만 · 서버 put 이 지운 표시를 걷음 · 수정 기록에 [되살림]) =====================
 let trashItems=null, trashErr='';
 const delInfo = r => { const h=parseHist(r).h, e=[...h].reverse().find(x=>/^\[삭제\]/.test(x.what||'')); return { by:e?e.by:'', why:e?String(e.what).replace(/^\[삭제\]\s*/,''):'(사유 기록 없음)' }; };
 function paintTrash(){
   const q=$('#trashSearch').value.trim().replace(/\s/g,'').toLowerCase(), qd=q.replace(/\D/g,'');
-  if(trashItems==null){ $('#trashBody').innerHTML = trashErr ? `<tr><td colspan="8" class="empty">${esc(trashErr)}</td></tr>` : SY.skel('table', 6, {cols:8, label:'삭제된 예약을 불러오는 중'}); $('#trashSum').textContent=''; return; }   // 받는 동안 스켈레톤 (2026-11-27)
+  if(trashItems==null){ $('#trashBody').innerHTML = trashErr ? `<tr><td colspan="9" class="empty">${esc(trashErr)}</td></tr>` : SY.skel('table', 6, {cols:9, label:'삭제된 예약을 불러오는 중'}); $('#trashSum').textContent=''; return; }   // 받는 동안 스켈레톤 (2026-11-27)
   const all=trashItems.filter(r=>isGroupRec(r) && r.id!==MBDB_ID).map(r=>({r, ...delInfo(r)})).sort((a,b)=>String(b.r.deleted).localeCompare(String(a.r.deleted)));
   const list=all.filter(o=>!q || [o.r.org, contactCell(o.r).replace(/<[^>]+>/g,''), o.why, o.by, ownerOf(o.r)].join(' ').replace(/\s/g,'').toLowerCase().includes(q) || (qd.length>=3 && JSON.stringify(o.r).replace(/\D/g,'').includes(qd)));
   $('#trashSum').textContent = `${all.length}건${q?` · 찾은 ${list.length}건`:''}`;
-  $('#trashBody').innerHTML = list.map(o=>`<tr><td>${esc(fmt(o.r.deleted))}</td><td>${esc(o.by)}</td><td class="note">${esc(o.why)}</td><td>${esc(dateLabel(o.r.date)||'')}</td><td><b>${esc(o.r.org||'(업체 미정)')}</b></td><td>${contactCell(o.r)}</td><td class="num">${esc(o.r.people||'')}</td><td class="owner">${esc(ownerOf(o.r)||'')}</td></tr>`).join('')
-    || `<tr><td colspan="8" class="empty">${q?'찾은 예약이 없습니다.':'삭제된 단체 예약이 없습니다.'}</td></tr>`;
+  $('#trashBody').innerHTML = list.map(o=>`<tr><td>${esc(fmt(o.r.deleted))}</td><td>${esc(o.by)}</td><td class="note">${esc(o.why)}</td><td>${esc(dateLabel(o.r.date)||'')}</td><td><b>${esc(o.r.org||'(업체 미정)')}</b></td><td>${contactCell(o.r)}</td><td class="num">${esc(o.r.people||'')}</td><td class="owner">${esc(ownerOf(o.r)||'')}</td><td><button type="button" class="btn sm" data-tback="${esc(o.r.id)}">되살리기</button></td></tr>`).join('')
+    || `<tr><td colspan="9" class="empty">${q?'찾은 예약이 없습니다.':'삭제된 단체 예약이 없습니다.'}</td></tr>`;
 }
 async function openTrash(){ $('#trashModal').hidden=false; $('#trashSearch').value=''; trashItems=null; trashErr=''; paintTrash();
   try{ const j=await SY.call({action:'deleted'}); trashItems=j.items||[]; }
   catch(e){ trashErr = '불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'; }
   paintTrash(); }
+let trashBusy=false;
+async function trashBack(id){
+  const r=(trashItems||[]).find(x=>x.id===id); if(!r || trashBusy) return;
+  { const o=otherOwner(r); if(o){ toast(`${o}님 담당 예약이라 되살릴 수 없습니다.`); return; } }   // 지울 때와 같게 — 영업 담당만
+  if(!(await SY.yes(`${[r.org||r.contact||'(업체 미정)', r.date&&dateLabel(r.date)].filter(Boolean).join(' · ')} 예약을 되살릴까요?`, '되살리기'))) return;
+  trashBusy=true;
+  try{ const now=new Date().toISOString(), ph=parseHist(r); ph.h.push({t:now, by:actName()||'', what:'[되살림]'});
+    const item={...r, deleted:'', history:JSON.stringify({h:ph.h, tasks:ph.tasks, erp:ph.erp, memos:ph.memos, notes:ph.notes}), saved:now};
+    const j=await SY.call({action:'put', item});   // base 없이 = 서버가 지운 표시를 걷고 저장 (worker.js put)
+    const it={...item, updated:j.updated||''}; srvSet(it); SY.live.post({t:'put', item:it});
+    trashItems=trashItems.filter(x=>x.id!==id); paintTrash(); renderList(); toast('되살렸습니다.');
+  }catch(e){ toast('되살리지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); }
+  trashBusy=false;
+}
+$('#trashBody').addEventListener('click', e=>{ const b=e.target.closest('[data-tback]'); if(b) trashBack(b.dataset.tback); });
 $('#trashBtn').onclick=openTrash;
 $('#trashClose').onclick=()=>{ $('#trashModal').hidden=true; };
 $('#trashSearch').addEventListener('input', paintTrash);
@@ -5168,9 +5185,9 @@ $('#delOk').onclick=async ()=>{
   if(res && res.conflict==='changed'){ const by=mergeWho({h:parseHist(res.item||{}).h}, {h:parseHist(r).h}); closeDel(); await renderList();
     if(editingId===r.id){ try{ await liveSync(); }catch(e){} }
     toast(`그 사이 ${whoLab(by)}${by && by!==(savedOwner()||'') ? '이' : '에서'} 이 예약을 고쳤습니다. 최신 내용을 확인한 뒤 다시 삭제해 주세요.`, 6000); return; }
-  if(res && res.conflict==='deleted'){ if(editingId===r.id) newCall(false); closeDel(); renderList(); toast('이미 삭제된 예약입니다.'); return; }
+  if(res && res.conflict==='deleted'){ if(editingId===r.id){ newCall(false); showStart(); } closeDel(); renderList(); toast('이미 삭제된 예약입니다.'); return; }
   await store.del(r.id, true);
-  if(editingId===r.id) newCall(false);
+  if(editingId===r.id){ newCall(false); showStart(); }   // 열어 둔 예약을 지웠으면 빈 예약 칸이 아니라 첫 화면(단체명으로 찾기)으로 (2026-12-26)
   closeDel(); renderList(); toast(`삭제했습니다 · ${why}`);
 };
 
@@ -5554,7 +5571,7 @@ const MY_ENGINE = /[?&]engine=/.test(location.search) && window.parent!==window;
 let myDueSig=null;
 function paintMyCount(){ const n=myDueCount();   // 마감이 오늘이거나 지난 과업 수 = 나의 할일 「오늘 마감」 줄 수
   const mm=myNewMemos().length, nq=savedOwner() ? myQuoteReqs().length : 0, t=[n&&`과업 ${n}`, nq&&`견적 요청 ${nq}`, mm&&`메모 ${mm}`].filter(Boolean).join(' · ');   // 수정 표시는 없앰 · 내 예약에 확인 안 한 메모 수
-  $('#myCount').hidden=!t; $('#myCount').textContent=t;
+  $('#myCount').hidden=!t; $('#myCount').innerHTML=[n&&`<span class="hd-w">과업 </span>${n}`, nq&&`<span class="hd-w">견적 요청 </span>${nq}`, mm&&`<span class="hd-w">메모 </span>${mm}`].filter(Boolean).join(' · '); $('#myCount').title=t;   /* 좁은 PC 폭(860 까지)에서는 숫자만 — 이름은 말풍선 (css/group.css 맨 아래 · 2026-12-26) */
   // 과업 계산 창이면: 목록이 바뀔 때마다 띄운 화면에 알림 → 그 화면이 숫자 · 「오늘 마감」 칸을 다시 그림 (같은 내용이면 안 보냄)
   if(MY_ENGINE && window.__tasksReady){ try{ const sig=myDueList().map(T=>[T.kind, T.rid, T.tid, T.day, T.due, T.title, (T.before||[]).length].join('|')).join('\n');
     if(sig!==myDueSig){ myDueSig=sig; window.parent.postMessage({type:'sy-my', ev:'due', n}, location.origin); } }catch(_){} } }
@@ -5763,9 +5780,9 @@ document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest(
 function lockPopup(first){ if(!first && Date.now()-lockNudgeT<800) return; lockNudgeT=Date.now();   // first = 다른 곳에서 고치는 중인 예약을 열었을 때의 안내 (제목이 다름 · 2026-12-10)
   let m=document.getElementById('lockPop');
   if(!m){ m=document.createElement('div'); m.id='lockPop'; m.className='modal'; m.hidden=true;
-    m.innerHTML='<section class="panel ask-box" role="dialog" aria-modal="true" aria-labelledby="lockPopT"><h2 id="lockPopT">🔒 편집할 수 없습니다</h2><p class="ask-msg" id="lockPopMsg"></p><div class="ask-btns"><button type="button" class="btn primary" id="lockPopOk">확인</button></div></section>';
+    m.innerHTML='<section class="panel ask-box" role="dialog" aria-modal="true" aria-labelledby="lockPopT"><h2 id="lockPopT">편집할 수 없습니다</h2><p class="ask-msg" id="lockPopMsg"></p><div class="ask-btns"><button type="button" class="btn primary" id="lockPopOk">확인</button></div></section>';
     document.body.appendChild(m); m.addEventListener('mousedown', e=>{ if(e.target===m) m.hidden=true; }); m.querySelector('#lockPopOk').onclick=()=>{ m.hidden=true; }; }
-  m.querySelector('#lockPopT').textContent = first && editLockBy ? `🔒 ${editLockBy}님이 다른 PC(창)에서 이 예약을 고치는 중입니다` : '🔒 편집할 수 없습니다';
+  m.querySelector('#lockPopT').textContent = first && editLockBy ? `${editLockBy}님이 다른 PC(창)에서 이 예약을 고치는 중입니다` : '편집할 수 없습니다';
   m.querySelector('#lockPopMsg').innerHTML = first && editLockBy
     ? '같은 예약을 두 곳에서 고치지 않도록 지금은 볼 수만 있습니다. <b>예약 메모</b>는 남기거나 고칠 수 있습니다. 그쪽에서 다른 예약을 열거나 화면을 닫으면 30초 안에 자동으로 최신 내용을 불러와 고칠 수 있게 됩니다.'
     : editLockBy

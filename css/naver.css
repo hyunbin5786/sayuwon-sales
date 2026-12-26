@@ -97,3 +97,12 @@ th{background:var(--card-2)}
 #tbl5 tbody tr:hover{background:var(--pine-soft)}
 #tip{background:var(--gray-17)}
 .toast{background:var(--gray-17);color:var(--white)}
+/* 2026-12-26 QA */
+.topbar{top:var(--sy-hd-h,50px)}   /* 머리줄(초록 띠) 바로 아래에 붙음 — 예전 top:0 은 스크롤하면 작업 날짜 줄이 머리줄 뒤로 숨었음 */
+@media (max-width:700px){ .topbar{position:static} }   /* 휴대폰: 머리줄 + 날짜 + 단계가 화면의 3분의 1 을 가려서 붙이지 않음 */
+input[type=password]{height:34px;border:1px solid var(--line);border-radius:var(--r-6);padding:6px 8px;background:var(--white);color:var(--ink);font:var(--fs-14) var(--sans)}   /* 엑셀 비밀번호 칸 — 다른 칸과 같은 모양 */
+#today .dbox{position:relative;display:inline-block}   /* 작업 날짜 = 방문일 방식 (SY.dateBox) */
+#today .dbox .dtxt{height:34px;width:150px;border:1px solid var(--line);border-radius:var(--r-6);padding:6px 8px;background:var(--white);color:var(--ink);font:var(--fs-14) var(--sans);font-variant-numeric:tabular-nums;cursor:pointer}
+#today .dbox .dtxt:not([readonly]){cursor:text}
+#today .dbox .dpick{position:absolute;left:0;bottom:0;width:1px;height:1px;min-width:0;opacity:0;pointer-events:none;border:0;padding:0}
+#tbl3 td.st3{white-space:normal;min-width:150px}   /* 상태 칸: 긴 「엑셀 기준 수정」 글은 줄바꿈 (표가 옆으로 길어져 잘리던 것) */

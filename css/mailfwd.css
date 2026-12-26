@@ -55,11 +55,13 @@ header .mf-new:hover{background:var(--gray-97a)}
   .mf-tools{width:100%;margin-left:0}
   .mf-tools input[type=search]{flex:1 1 0;min-width:0;width:auto}
   .mf-tools #trashBtn{flex:none}
-  .mf-listp .mf-t thead{display:none}
-  .mf-listp .mf-t,.mf-listp .mf-t tbody,.mf-listp .mf-t tr,.mf-listp .mf-t td{display:block;width:auto}
-  .mf-listp .mf-row{border:1px solid var(--line);border-radius:var(--r-8);margin:0 0 8px;padding:8px 10px;background:var(--white)}
-  .mf-listp .mf-row td{border:0;padding:2px 0}
-  .mf-listp .mf-row .mf-at,.mf-listp .mf-row .mf-by{display:inline-block;margin-right:8px;font-size:var(--fs-12-5)}
-  .mf-listp .mf-row .mf-ttl{min-width:0}
-  .mf-trash .mf-t td{white-space:normal}
+  :is(.mf-listp,.mf-trash) .mf-t thead{display:none}
+  :is(.mf-listp,.mf-trash) .mf-t,:is(.mf-listp,.mf-trash) .mf-t tbody,:is(.mf-listp,.mf-trash) .mf-t tr,:is(.mf-listp,.mf-trash) .mf-t td{display:block;width:auto}
+  .mf-listp .mf-row,.mf-trash .mf-t tr{border:1px solid var(--line);border-radius:var(--r-8);margin:0 0 8px;padding:8px 10px;background:var(--white)}
+  .mf-listp .mf-row td,.mf-trash .mf-t td{border:0;padding:2px 0}
+  :is(.mf-listp .mf-row,.mf-trash .mf-t tr) :is(.mf-at,.mf-by){display:inline-block;margin-right:8px;font-size:var(--fs-12-5)}
+  :is(.mf-listp .mf-row,.mf-trash .mf-t tr) .mf-ttl{min-width:0}
+  .mf-trash .mf-t td{white-space:normal}   /* 삭제된 메일도 줄마다 카드 — 「되살리기」가 옆으로 밀려 안 보이던 것 (2026-12-26) */
+  .mf-trash .mf-t td:empty{display:none}
+  .mf-trash .mf-tbtn{text-align:left;padding-top:6px}
 }

@@ -161,8 +161,8 @@
         + ((m.imgs||[]).length ? `<div class="m-imgs view">${m.imgs.map(x=>`<span class="m-img"><img data-imgid="${esc(x.id)}" alt="${esc(x.name||'이미지')}" title="누르면 크게"></span>`).join('')}</div>` : '') + `</div>`;
       // 바로 고치기 (2026-12-03 · 운영팀 「수정을 안 누르고 텍스트를 클릭하면 수정 · 저장 버튼 · 유효기간은 복사 버튼 옆」): 컴퓨터에서 로그인한 사람은 2열이 늘 고치는 칸
       //  이름 · 글을 바로 고침 · 머리줄 = 이름 | 유효기간 · 복사 · 이미지 복사 · 저장(고친 것이 있으면 노란 점) · 아래 = 이미지(× · ＋) · 삭제. 복사는 지금 칸의 글로
-      const live = m => `<div class="ment m-view ment-edit m-live${isFav(m)?' fav':''}" data-id="${esc(m.id)}"><div class="m-head"><input class="m-title" data-ime="ko" placeholder="멘트 이름" value="${esc(ttl(m))}" aria-label="멘트 이름"><span class="sp"></span>${untilField(m)}`
-        + `<button type="button" class="btn sm" data-mcopy title="제목과 글을 복사">${(m.imgs||[]).length?'글 복사':'복사'}</button>${imgBtns(m)}<button type="button" class="btn primary sm" data-msave>저장</button></div>`
+      const live = m => `<div class="ment m-view ment-edit m-live${isFav(m)?' fav':''}" data-id="${esc(m.id)}"><div class="m-head"><input class="m-title" data-ime="ko" placeholder="멘트 이름" value="${esc(ttl(m))}" aria-label="멘트 이름"><span class="m-acts">${untilField(m)}`
+        + `<button type="button" class="btn sm" data-mcopy title="제목과 글을 복사">${(m.imgs||[]).length?'글 복사':'복사'}</button>${imgBtns(m)}<button type="button" class="btn primary sm" data-msave>저장</button></span></div>`   /* 유효기간 · 단추는 한 묶음(.m-acts) — 그림이 여러 장이라 한 줄에 못 들어가면 묶음째 다음 줄 오른쪽으로 (2026-12-27 QA · 「저장」 만 혼자 아랫줄 왼쪽에 떨어지던 것) */
         + `<textarea class="m-body" data-ime="ko" placeholder="멘트 내용" aria-label="멘트 내용">${esc(m.body)}</textarea><div class="m-holes"></div><div class="m-imgs view"></div>`
         + `<div class="row-btns"><button type="button" class="btn sm" data-mdel>삭제</button></div></div>`;
       const isLive = cur && edit!=='new' && edit!==cur.id && canEdit();
@@ -175,7 +175,10 @@
     paintDraft(); paintImgs(); preloadImgs();   // 이미지 복사 · 보내기를 누르는 순간 바로 되게 그림을 미리 받아 둠
     const fe=$('#list .ment-edit'); if(fe){ fe.querySelectorAll('.dpick').forEach(dateBox); paintHoles(); fe.dataset.snap=formSnap(fe); markDirty(); }
     const f=$('#list .ment-edit .m-title'); if(f && !f.value) f.focus();
+    if(hitId && Date.now()<hitTill) hitEl(hitId)?.classList.add('m-hit');   // ?open= 으로 연 멘트 표시는 다시 그려도 남게 (2026-12-27 QA · 서버에서 새로 받아 다시 그리면 바로 사라지던 것)
   }
+  let hitId='', hitTill=0;
+  const hitEl = id => document.querySelector(`#list .ment[data-id="${CSS.escape(id)}"]:not(.m-view)`) || document.querySelector(`#list .ment[data-id="${CSS.escape(id)}"]`);
   function untilField(m){ return `<label class="m-until-f${m.id!=='new' && over(m)?' over':''}">유효기간 <span class="dbox"><input class="dtxt" readonly value="${esc(SY.dateDisp(untilOf(m)))}" placeholder="없음" title="누르면 달력 · 한 번 더 누르거나 숫자를 치면 직접 입력 · 지우면 없음" inputmode="numeric"><input type="date" class="dpick m-until-in" value="${esc(untilOf(m))}" tabindex="-1" aria-hidden="true"></span></label>`; }
   // 바로 고치는 칸에 저장하지 않은 수정이 있는지 · 그동안은 다시 그리지 않음 (적던 글이 날아가지 않게)
   const liveDirty = () => { const fe=$('#list .m-live'); return !!fe && formSnap(fe)!==fe.dataset.snap; };
@@ -200,9 +203,9 @@
     pick.addEventListener('input', paint); pick.addEventListener('change', paint); paint(); }
   // ?open=멘트 id (공통 업무 「통화멘트 점검」 · 나의 할일 단추에서): 그 멘트를 골라 보임 — 컴퓨터는 2열에 · 휴대폰은 그 카드로 내려가 잠깐 표시 (한 번만)
   function goOpen(){ if(!openId || busy()) return; const m=items.find(x=>x.id===openId); if(!m) return; openId='';
-    $('#q').value=''; sel=m.id; render();
-    const b=document.querySelector(`#list .ment[data-id="${CSS.escape(m.id)}"]:not(.m-view)`) || document.querySelector(`#list .ment[data-id="${CSS.escape(m.id)}"]`);
-    if(b){ b.scrollIntoView?.({block:'center'}); b.classList.add('m-hit'); setTimeout(()=>b.classList.remove('m-hit'), 2500); } }
+    $('#q').value=''; sel=m.id; hitId=m.id; hitTill=Date.now()+2500; render();
+    const b=hitEl(m.id);
+    if(b){ b.scrollIntoView?.({block:'center'}); setTimeout(()=>{ hitId=''; hitEl(m.id)?.classList.remove('m-hit'); }, 2500); } }
   const copied = m => toast((m.imgs||[]).length ? (isMobile() ? `「${ttl(m)}」 글을 복사했습니다. 그림은 「이미지 저장」으로 저장해 보내세요.` : `「${ttl(m)}」 글을 복사했습니다. 붙여 넣은 뒤 「이미지 복사」로 그림도 붙여 넣으세요.`) : `「${ttl(m)}」 멘트를 제목과 함께 복사했습니다.`, 3200);   // 제목도 함께
   // 채울 곳 (2026-12-03 · 운영팀 「그대로 복사하지 않고 상황에 맞게 특정 내용을 더 넣어야 하는 멘트 · 기호로 적으면 복사할 때 팝업으로 그것만 물어봄」)
   //  멘트 글(· 제목)에 {방문일} 처럼 중괄호로 적은 곳 = 채울 곳. 「복사」를 누르면 창에 그 이름마다 칸 하나(같은 이름은 한 번만) → 「복사」 = 채운 글. 다 채워야 복사

@@ -42,7 +42,7 @@ function resetAll(){
   Object.assign(state, { rows: [], source: null, excelInfo: null, refunds: [], final: [], finalEdits: {}, unmatched: [], manual: false, filter1: null, filter3: null, sort1: null, sort3: null, checks: {}, copies: {}, excel: new Map(), filter5: null, sort5: { k: 'adult', dir: 'asc' } });
   $('onlyTodo5').checked = false; $('stat5').innerHTML = ''; $('tbl5').innerHTML = '';
   sheetRows = null; header2 = []; body2 = []; colMap = {};
-  document.querySelectorAll('textarea').forEach(t => t.value = '');
+  document.querySelectorAll('main textarea').forEach(t => t.value = '');   // 이 화면의 칸만 (머리줄 창의 메모 칸은 건드리지 않음)
   $('file2').value = '';
   $('drop2Label').textContent = '엑셀 파일을 끌어다 놓거나 클릭해서 선택';
   document.querySelectorAll('#s2 details').forEach(d => d.open = false);
@@ -51,7 +51,7 @@ function resetAll(){
   $('res1').style.display = 'none'; $('res3').style.display = 'none';
   $('sep1').value = ','; $('hdr1').checked = false;
   renderPrices();                 // 저장하지 않은 가격 입력은 저장된 값으로 되돌림
-  $('prices2').style.display = 'none';
+  $('prices2').style.display = 'none'; $('cap2').style.display = 'none'; renderCap();
   try { $('pw2').value = localStorage.getItem(PW_KEY) || ''; } catch { $('pw2').value = ''; }
   setWorkDate(new Date());        // 작업 날짜·요금 기준은 오늘로
   $('src2').innerHTML = ''; go(1); window.scrollTo(0, 0);
@@ -65,7 +65,8 @@ function go(n){
 }
 document.addEventListener('click', e => {
   const id = e.target.dataset?.copy; if (!id) return;
-  navigator.clipboard.writeText($(id).value).then(() => {
+  SY.copy($(id).value).then(ok => {   // 공통 복사(클립보드가 막힌 곳은 예전 방식으로 한 번 더) · 못 했으면 알림 — 예전에는 막히면 아무 반응이 없었음 (2026-12-26 QA)
+    if (!ok) { toast('복사하지 못했습니다 · 아래 글을 직접 골라 복사해 주세요'); return; }
     toast('복사했습니다');
     const key = e.target.dataset.ckey;
     if (key == null) return;
@@ -95,8 +96,7 @@ let workDate = new Date(), workAuto = autoDayType(workDate);
 state.dayType = workAuto.day;
 function renderToday(){
   const isToday = ymd(workDate) === REAL_TODAY;
-  $('workDate').value = ymd(workDate);
-  $('todayText').textContent = `(${WEEKDAYS[workDate.getDay()]})`;
+  $('workDate').value = ymd(workDate); $('workDate').__paintBox?.();   // 날짜 칸 「방문일 방식」 — 칸 안에 날짜 (요일) (SY.dateBox · 2026-12-26 QA)
   $('todayBack').style.display = isToday ? 'none' : '';
   const wk = state.dayType === 'weekend';
   $('todayTag').textContent = wk ? '주말/공휴일 요금 적용' : '평일 요금 적용';
@@ -131,6 +131,7 @@ function setWorkDate(d){
   refreshAll();
 }
 $('workDate').onchange = () => { const d = parseDate($('workDate').value); d ? setWorkDate(d) : renderToday(); };
+SY.dateBox($('workDate'), { bad: toast });
 $('todayBack').onclick = () => setWorkDate(new Date());
 $('todayDay').onchange = () => { state.dayType = $('todayDay').value; refreshAll(); };
 renderToday();
@@ -282,7 +283,7 @@ function sortRows(list, s, get = x => x){
   const cmp = (x, y) => typeof x === 'string' ? x.localeCompare(y, 'ko') : x - y; // 이름은 가나다순, 인원은 숫자순
   return list.slice().sort((a, b) => cmp(sortVal(get(a), s.k), sortVal(get(b), s.k)) * m); // 같은 값은 입력 순서 유지
 }
-const sortBtn = (s, k) => `<button type="button" class="sortbtn" data-sort="${k}" title="인원 정렬">${s?.k === k ? (s.dir === 'asc' ? '▲' : '▼') : '↕'}</button>`;
+const sortBtn = (s, k) => `<button type="button" class="sortbtn" data-sort="${k}">${s?.k === k ? (s.dir === 'asc' ? '▲' : '▼') : '↕'}</button>`;
 function nextSort(s, k){ return s?.k !== k ? { k, dir: 'asc' } : s.dir === 'asc' ? { k, dir: 'desc' } : { k: null }; }
 
 function renderEditable(el, rows, onChange){
@@ -381,19 +382,19 @@ async function readSheet(file){
     const wb = XLSX.read(bytes, { type: 'array', cellDates: true });
     const ws = wb.Sheets[wb.SheetNames[0]];
     sheetRows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false, dateNF: 'yyyy-mm-dd' });
-    label.textContent = `📄 ${file.name} · ${sheetRows.length}행 불러옴 (다른 파일은 다시 끌어다 놓기)`;
+    label.textContent = `${file.name} · ${sheetRows.length}행 불러옴 (다른 파일은 다시 끌어다 놓기)`;
     if (window.syDaily) syDaily.mark('naver', '엑셀 넣음');   // 하루 한 번 작업 기록 (2026-11-24)
     $('in2').value = '';
-    runCheck();
+    if (runCheck() === false) label.textContent = `${file.name} · 네이버 예약자관리 엑셀이 아닙니다 (「환불금액」 열이 없음) — 다른 파일을 넣어 주세요`;
   } catch (e) {
     // 엑셀 오류(비밀번호가 맞지 않음 등): 1단계 텍스트 명단이 있으면 그대로 최종 인원(환불은 표에서 직접) · 없으면 1단계로 (2026-11-24)
     if (state.source === 'text' && state.rows.length) {
-      label.textContent = `⚠️ 엑셀 오류: ${e.message} — 1단계 텍스트 명단을 그대로 씁니다 (환불은 표에서 직접 고침)`;
+      label.textContent = `엑셀 오류: ${e.message} — 1단계 텍스트 명단을 그대로 씁니다 (환불은 표에서 직접 고침)`;
       state.manual = !body2.length; computeFinal(); renderSrc2();
       toast(`엑셀 오류 (${e.message}) · 텍스트 명단 그대로 최종 인원을 만들었습니다`);
       return;
     }
-    label.textContent = `⚠️ 엑셀 오류: ${e.message} — 1단계(텍스트)로 넘어갔습니다`;
+    label.textContent = `엑셀 오류: ${e.message} — 1단계(텍스트)로 넘어갔습니다`;
     go(1); window.scrollTo(0, 0); setTimeout(() => $('inAll') && $('inAll').focus(), 0);
     toast(`엑셀 오류 (${e.message}) · 네이버 예약 텍스트를 붙여넣어 명단을 만들어 주세요`);
   }
@@ -457,13 +458,14 @@ const priceInputs = [...document.querySelectorAll('[data-price]')];
 const priceLabel = key => { const [d, k] = key.split('.'); return `${DAY_LABEL[d]} ${k === 'adult' ? '성인' : '학생'}`; };
 function renderPrices(){
   priceInputs.forEach(i => { const [d, k] = i.dataset.price.split('.'); i.value = prices[d][k]; i.style.borderColor = ''; });
-  $('priceSave').disabled = true;
+  $('priceSave').disabled = true; $('priceSave').classList.remove('dirty');
 }
 // 입력만 바꾼 상태에서는 계산에 쓰지 않고, 바뀐 칸만 표시
 priceInputs.forEach(i => i.oninput = () => {
   const [d, k] = i.dataset.price.split('.');
   i.style.borderColor = num(i.value) !== prices[d][k] ? 'var(--orange-51)' : '';
   $('priceSave').disabled = !priceInputs.some(x => x.style.borderColor);
+  $('priceSave').classList.toggle('dirty', !$('priceSave').disabled);   // 저장 안 한 수정 = 노란 점 (헌법 여섯)
 });
 function applyPrices(next){
   prices = next;
@@ -512,7 +514,7 @@ function runCheck(){
   if ($('in2').value.trim()) rows = $('in2').value.split(/\r?\n/).filter(l => l.trim()).map(l => l.split('\t'));
   if (!rows || !rows.length) { toast('엑셀 파일이나 붙여넣은 표가 없습니다'); return; }
   const hi = rows.findIndex(r => r.some(c => /환불/.test(c)));
-  if (hi < 0) { toast('"환불금액" 머리글을 찾지 못했습니다'); return; }
+  if (hi < 0) { toast('"환불금액" 머리글을 찾지 못했습니다'); return false; }
   header2 = rows[hi].map(h => String(h).trim());
   body2 = rows.slice(hi + 1).filter(r => r.some(c => String(c).trim()));
   colMap = detectCols(header2);
@@ -742,10 +744,10 @@ function renderFinal(){
     <div class="tbl-wrap"><table><thead><tr>${COLS3.map(([k, l]) => `<th class="${k==='adult'||k==='student'?'num':''}">${l}${SORT_KEYS.includes(k) ? sortBtn(state.sort3, k) : ''}</th>`).join('')}<th class="num">합계${sortBtn(state.sort3, 'total')}</th><th>실방문자</th><th>상태</th></tr></thead><tbody>${
     view.length ? view.map(({ r, i }) => `<tr>${COLS3.map(([k]) => cell(r, i, k)).join('')}
       <td class="num">${r.adult + r.student}</td>${cell(r, i, 'note')}
-      <td>${r.inputErr ? `<span class="tag bad">입력오류</span> <span class="hint" style="color:var(--red)">엑셀 기준 수정: ${esc(r.inputErr.join(', '))}</span><br>` : ''}<span class="tag ${tag[r.status][1]}">${tag[r.status][0]}</span> ${r.refIdx !== undefined && !r.edited
+      <td class="st3">${r.inputErr ? `<span class="tag bad">입력오류</span> <span class="hint" style="color:var(--red)">엑셀 기준 수정: ${esc(r.inputErr.join(', '))}</span><br>` : ''}<span class="tag ${tag[r.status][1]}">${tag[r.status][0]}</span> ${r.refIdx !== undefined && !r.edited
         ? `<select class="sy-sel" data-sol="${r.refIdx}">${refunds[r.refIdx].sols.map((s,j) => `<option value="${j}" ${refunds[r.refIdx].solIdx===j?'selected':''}>${changeText(r.origAdult, r.origStudent, s)}</option>`).join('')}</select>`
         : `<span class="hint">${esc([r.memo, r.edited ? '직접 수정함' : ''].filter(Boolean).join(' · '))}</span>`}</td></tr>`).join('')
-      : `<tr><td colspan="9" class="empty">이 관람권 예약이 없습니다.</td></tr>`
+      : `<tr><td colspan="8" class="empty">이 관람권 예약이 없습니다.</td></tr>`
   }</tbody></table></div>`;
   $('tbl3').querySelectorAll('[data-sort]').forEach(b => b.onclick = () => { state.sort3 = nextSort(state.sort3, b.dataset.sort); renderFinal(); });
   $('tbl3').querySelectorAll('select[data-sol]').forEach(s => s.onchange = () => {
@@ -878,7 +880,8 @@ function saveCapacity(next){
   renderCap();
   if (state.final.length) renderFinal();
 }
-function renderCap(){ document.querySelectorAll('[data-cap]').forEach(i => i.value = capacity[i.dataset.cap]); }
+function renderCap(){ document.querySelectorAll('[data-cap]').forEach(i => i.value = capacity[i.dataset.cap]); $('capSave').classList.remove('dirty'); }
+document.querySelectorAll('[data-cap]').forEach(i => i.oninput = () => $('capSave').classList.toggle('dirty', [...document.querySelectorAll('[data-cap]')].some(x => num(x.value) !== capacity[x.dataset.cap])));   // 저장 안 한 수정 = 노란 점 (헌법 여섯)
 renderCap();
 $('btnCap').onclick = () => { const box = $('cap2'), open = box.style.display === 'none'; box.style.display = open ? '' : 'none'; if (!open) renderCap(); };
 $('capSave').onclick = () => {

@@ -160,9 +160,9 @@ document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest(
 function lockPopup(first){ if(!first && Date.now()-lockNudgeT<800) return; lockNudgeT=Date.now();   // first = 다른 곳에서 고치는 중인 예약을 열었을 때의 안내 (제목이 다름 · 2026-12-10)
   let m=document.getElementById('lockPop');
   if(!m){ m=document.createElement('div'); m.id='lockPop'; m.className='modal'; m.hidden=true;
-    m.innerHTML='<section class="panel ask-box" role="dialog" aria-modal="true" aria-labelledby="lockPopT"><h2 id="lockPopT">🔒 편집할 수 없습니다</h2><p class="ask-msg" id="lockPopMsg"></p><div class="ask-btns"><button type="button" class="btn primary" id="lockPopOk">확인</button></div></section>';
+    m.innerHTML='<section class="panel ask-box" role="dialog" aria-modal="true" aria-labelledby="lockPopT"><h2 id="lockPopT">편집할 수 없습니다</h2><p class="ask-msg" id="lockPopMsg"></p><div class="ask-btns"><button type="button" class="btn primary" id="lockPopOk">확인</button></div></section>';
     document.body.appendChild(m); m.addEventListener('mousedown', e=>{ if(e.target===m) m.hidden=true; }); m.querySelector('#lockPopOk').onclick=()=>{ m.hidden=true; }; }
-  m.querySelector('#lockPopT').textContent = first && editLockBy ? `🔒 ${editLockBy}님이 다른 PC(창)에서 이 예약을 고치는 중입니다` : '🔒 편집할 수 없습니다';
+  m.querySelector('#lockPopT').textContent = first && editLockBy ? `${editLockBy}님이 다른 PC(창)에서 이 예약을 고치는 중입니다` : '편집할 수 없습니다';
   m.querySelector('#lockPopMsg').innerHTML = first && editLockBy
     ? '같은 예약을 두 곳에서 고치지 않도록 지금은 볼 수만 있습니다. <b>예약 메모</b>는 남기거나 고칠 수 있습니다. 그쪽에서 다른 예약을 열거나 화면을 닫으면 30초 안에 자동으로 최신 내용을 불러와 고칠 수 있게 됩니다.'
     : editLockBy

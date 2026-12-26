@@ -305,10 +305,12 @@ function buildForm(){
   $('#form').addEventListener('click', e=>{ const el=e.target, k=el.dataset?.k;
     if(!MEAL_KEYS.includes(k) || el.value || !numOf(rec.people)) return;
     el.value=String(numOf(rec.people)); el.dispatchEvent(new Event('input',{bubbles:true})); el.select(); });
-  // 담당자 순서: ▲ 를 누르면 바로 위 담당자와 자리를 바꿈 (맨 위가 견적서 수신 · 연락처 · 목록에 쓰이는 대표 담당자)
-  $('#form').addEventListener('click', e=>{ const u=e.target.closest('.up'); if(!u) return; const i=+u.dataset.up; if(i<1) return;
-    CFIELDS.forEach(([f])=>{ const a=`c${i-1}_${f}`, b=`c${i}_${f}`, t=rec[a]||''; rec[a]=rec[b]||''; rec[b]=t; touched.add(a); touched.add(b); });
-    startTimer(); renderContacts(); renderForm(); toast('담당자 순서를 바꿨습니다.'); });
+  // 담당자 순서: 줄 왼쪽 손잡이를 잡고 끌어서 놓기 (맨 위가 견적서 수신 · 연락처 · 목록에 쓰이는 대표 담당자) — 2026-12-26 ▲ 단추 대신 공통 모듈 SY.sortable (헌법 스물셋)
+  SY.sortable($('#contacts'), {item:'.crow', onEnd: rows=>{ const ord=rows.map(el=>+el.dataset.ci);
+    if(document.body.classList.contains('locked') || ord.some(isNaN)){ renderContacts(); renderForm(); return; }   // 남이 담당인 예약은 바꾸지 않음
+    const old={}; ord.forEach(i=>CFIELDS.forEach(([f])=>{ old[`c${i}_${f}`]=rec[`c${i}_${f}`]||''; }));
+    ord.forEach((from,to)=>{ if(from!==to) CFIELDS.forEach(([f])=>{ const k=`c${to}_${f}`, v=old[`c${from}_${f}`]; if((rec[k]||'')!==v){ rec[k]=v; touched.add(k); } }); });
+    startTimer(); renderContacts(); renderForm(); }});
   $('#form').addEventListener('click', e=>{
     const x=e.target.closest('.x'); if(!x) return;
     const i=+x.dataset.i;
@@ -364,7 +366,7 @@ function renderContacts(){
   const req=new Set(REQUIRED().map(r=>r[0]));
   let h='';
   for(let i=0;i<nContacts;i++){
-    h+=`<div class="crow">${CFIELDS.map(([f,l])=>fieldHTML(`c${i}_${f}`, l, '', '', req.has(`c${i}_${f}`))).join('')}<span class="cacts">${i?`<button type="button" class="up" data-up="${i}" title="위로 올리기 (맨 위 = 주로 연락하는 대표 담당자)">▲</button><button type="button" class="x" data-i="${i}" title="이 담당자 빼기">×</button>`:''}</span></div>`;   // 버튼 자리는 모든 줄에 같은 폭 (첫 줄은 비움) → 칸 열이 맞음
+    h+=`<div class="crow" data-ci="${i}">${nContacts>1?SY.dragHandle('끌어서 순서 바꾸기 (맨 위 = 주로 연락하는 대표 담당자)'):''}${CFIELDS.map(([f,l])=>fieldHTML(`c${i}_${f}`, l, '', '', req.has(`c${i}_${f}`))).join('')}<span class="cacts">${i?`<button type="button" class="x" data-i="${i}" title="이 담당자 빼기">×</button>`:''}</span></div>`;   // 버튼 자리는 모든 줄에 같은 폭 (첫 줄은 비움) → 칸 열이 맞음 · 순서는 왼쪽 손잡이를 끌어서 (담당자가 둘부터 · 2026-12-26)
   }
   $('#contacts').innerHTML=h;
   for(let i=0;i<nContacts;i++) CFIELDS.forEach(([f])=>{ const k=`c${i}_${f}`, el=document.getElementById('f_'+k); el.value=rec[k]||''; });
