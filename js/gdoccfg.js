@@ -62,26 +62,45 @@ var GD_FLD = (()=>{
   const VT_LAB = { notice:'위 노란 안내', pop:'답사 인원 2명 이상 창' };
   const vtHTML = t => { const T=SY_FORMF.vtxt(t); return Object.keys(VT_LAB).map(k=>`<label class="gdv-f"><span class="gdv-l">${VT_LAB[k]}</span><textarea class="gdv-t" data-vt="${k}" rows="4" maxlength="1500">${e(T[k])}</textarea></label>`).join(''); };
   const vtRead = () => { if(vForm!=='visit') return {}; const o={}; VW.win.querySelectorAll('[data-vt]').forEach(t=>{ o[t.dataset.vt]=t.value; }); return SY_FORMF.vtxtPack(o); };
-  const vRead = () => JSON.stringify([GD_FLD.read(VW.win.querySelector('.gdf-tbl')), vtRead()]);
+  //  대관 신청서의 드롭다운 선택지 (2026-12-27 운영팀 「단체예약신청서와 같이 드롭다운 항목들에 대해서도 글자를 편집」) — 결제 방법 · 차량: 끌어서 순서 · 보이기 · 선택지 이름 · 딸린 칸 이름 · 안내 글
+  //   모양 · 값은 단체 「예약 신청서 관리」(js/group/20-apply-mgr.js)와 같게(SY_FORMF.opts · optPack · css/menu.css gam-*) · 저장 = kv gdoccfg 의 rapply.opt (서버 optClean) · 선택지 더하기는 없음(대관 예약의 결제 방식 · 차량 값은 정해진 것만)
+  const RO = ['pay','veh']; let RW = {pay:[], veh:[]};
+  const roRow = (kind, o) => { const dx=((SY_FORMF.ODEF[kind]||[]).find(d=>d.k===o.k)||{}).x||'';
+    return `<tr class="${o.show ? '' : 'off'}" data-oid="${e(o.id)}"><td class="gam-gr">${SY.dragHandle()}</td>`
+      + `<td class="gam-ck"><input type="checkbox" data-os${o.show ? ' checked' : ''} aria-label="${e(o.label)} 신청서에 보이기"></td>`
+      + `<td class="gam-ob"><span class="gam-ok">${e(o.k)}</span></td>`
+      + `<td class="gam-nm"><input type="text" class="gam-nmi" data-ol value="${e(o.label!==o.k ? o.label : '')}" placeholder="${e(o.k)}" maxlength="40" aria-label="${e(o.k)} 선택지 이름"></td>`
+      + `<td class="gam-ox">${dx ? `<input type="text" class="gam-nmi" data-ox value="${e(o.x===dx ? '' : o.x)}" placeholder="${e(dx)}" maxlength="60" aria-label="${e(o.k)} 딸린 칸 이름">` : ''}</td>`
+      + `<td class="gam-oq"><textarea class="gam-nmi gdf-qi" data-oq rows="1" maxlength="400" placeholder="안내 글" aria-label="${e(o.k)} 안내 글">${e(o.q)}</textarea></td></tr>`; };
+  const roHTML = kind => `<table class="gam-tbl gam-otbl" data-rokind="${kind}"><thead><tr><th class="gam-gr"></th><th>보이기</th><th><span title="대관 예약에 들어가는 값 (이름을 바꿔도 그대로)">대관 예약에는</span></th><th>선택지 이름</th><th>딸린 칸 이름</th><th>안내 글</th></tr></thead><tbody data-roord="${kind}">${RW[kind].map(o=>roRow(kind, o)).join('')}</tbody></table>`;
+  function roRead(){ if(vForm!=='rapply' || !VW) return {}; const out={};
+    RO.forEach(kind=>{ const tb=VW.win.querySelector(`tbody[data-roord="${kind}"]`); if(!tb) return; const by=new Map(RW[kind].map(o=>[o.id, o]));
+      RW[kind] = [...tb.querySelectorAll('tr[data-oid]')].map(tr=>{ const o={...by.get(tr.dataset.oid)}, q=x=>tr.querySelector(x), dx=((SY_FORMF.ODEF[kind]||[]).find(d=>d.k===o.k)||{}).x||'';
+        o.label=q('[data-ol]').value.trim() || o.k; o.show=q('[data-os]').checked; o.q=q('[data-oq]').value; o.x = q('[data-ox]') ? (q('[data-ox]').value.trim() || dx) : dx; tr.classList.toggle('off', !o.show); return o; });
+      const p=SY_FORMF.optPack(kind, RW[kind]); if(p) out[kind]=p; }); return out; }
+  const roBind = () => VW.win.querySelectorAll('tbody[data-roord]').forEach(tb=>SY.sortable(tb, {item:'tr[data-oid]', onEnd:()=>vDirty()}));
+  const roPaint = opt => { RO.forEach(k=>{ RW[k]=SY_FORMF.opts(k, (opt||{})[k]).filter(o=>!o.c); const s=VW.sec('o'+k); if(s) s.innerHTML=roHTML(k); }); roBind(); };
+  const vRead = () => JSON.stringify([GD_FLD.read(VW.win.querySelector('.gdf-tbl')), vtRead(), roRead()]);
   const vDirty = () => VW && VW.win.querySelector('[data-gvsave]').classList.toggle('dirty', vRead()!==vBase);
   async function visitOpen(form){ vForm = form==='rapply' ? 'rapply' : 'visit';
     try{ await loadCfg(); }catch(x){ toast(failMsg(x)); return; }
     const c=CFG[vKey()]||{}; vAt=String(c.at||'');
     VW = SY.settings({id:'gdVisitWin', title:vName(), top:`<button type="button" class="btn primary" data-gvsave>저장</button>`,
-      sections:[{key:'fld', label:'받을 항목', html:GD_FLD.html(vForm, c.fld)}, ...(vForm==='visit' ? [{key:'txt', label:'안내 글', html:vtHTML(c.txt)}] : [])], active:'fld'});
+      sections:[{key:'fld', label:'받을 항목', html:GD_FLD.html(vForm, c.fld)}, ...(vForm==='visit' ? [{key:'txt', label:'안내 글', html:vtHTML(c.txt)}] : RO.map(k=>({key:'o'+k, label:SY_FORMF.ONAME[k], html:''})))], active:'fld'});
+    if(vForm==='rapply') roPaint(c.opt);
     vBase = vRead(); vDirty(); VW.open('fld'); GD_FLD.fitAll(VW.win); }
   async function visitSave(reset){
     const b=VW.win.querySelector('[data-gvsave]'); b.disabled=true;
-    try{ const r = await SY.call({action:'gdocCfgSet', d:vKey(), base:vAt, ...(reset ? {reset:true} : {fld:GD_FLD.read(VW.win.querySelector('.gdf-tbl')), txt:vtRead()})});
+    try{ const r = await SY.call({action:'gdocCfgSet', d:vKey(), base:vAt, ...(reset ? {reset:true} : {fld:GD_FLD.read(VW.win.querySelector('.gdf-tbl')), txt:vtRead(), ...(vForm==='rapply' ? {opt:{pay:[], veh:[], ...roRead()}} : {})})});
       if(!r || !r.ok) throw Object.assign(new Error((r && r.error) || ''), {code:r && r.error});
       if(r.conflict){ toast(MSG_CONF); return; }
       CFG = r.cfg || CFG; vAt = String((CFG[vKey()]||{}).at||'');
-      if(reset){ VW.sec('fld').innerHTML = GD_FLD.html(vForm, null); if(vForm==='visit') VW.sec('txt').innerHTML = vtHTML(null); GD_FLD.fitAll(VW.win); }
+      if(reset){ VW.sec('fld').innerHTML = GD_FLD.html(vForm, null); if(vForm==='visit') VW.sec('txt').innerHTML = vtHTML(null); else roPaint(null); GD_FLD.fitAll(VW.win); }
       vBase = vRead(); vDirty(); toast(reset ? '처음 값으로 되돌렸습니다' : vForm==='rapply' ? '대관 신청서 설정을 저장했습니다' : '사전답사 신청서 설정을 저장했습니다'); }
     catch(x){ toast(x && x.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다'); }
     finally{ b.disabled=false; } }
-  document.addEventListener('input', ev=>{ if(ev.target.closest && ev.target.closest('#gdVisitWin :is(.gdf-tbl, [data-vt])')) vDirty(); });
-  document.addEventListener('change', ev=>{ if(ev.target.closest && ev.target.closest('#gdVisitWin :is(.gdf-tbl, [data-vt])')) vDirty(); });
+  document.addEventListener('input', ev=>{ if(ev.target.closest && ev.target.closest('#gdVisitWin :is(.gdf-tbl, [data-vt], .gam-otbl)')) vDirty(); });
+  document.addEventListener('change', ev=>{ if(ev.target.closest && ev.target.closest('#gdVisitWin :is(.gdf-tbl, [data-vt], .gam-otbl)')) vDirty(); });
   document.addEventListener('click', ev=>{ if(!ev.target.closest) return;
     if(ev.target.closest('#gdVisitWin [data-gvsave]')){ if(vRead()===vBase){ VW.close(); return; } visitSave(false); }
     if(ev.target.closest('#gdVisitWin [data-gvreset]')) SY.ask('사전답사 신청서의 받을 항목 · 안내 글을 처음 값으로 되돌릴까요?', ()=>visitSave(true), '되돌리기'); });

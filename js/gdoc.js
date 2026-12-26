@@ -30,8 +30,9 @@ window.GD_SRC = u => { const m = typeof u==='string' && /^(localhost|127\.0\.0\.
   //  대관 안내서의 「대관 목적 · 대관 일시 · 집결 장소 · 사용 장소 · 대기실 · 예정 인원 · 차량」 줄 = 대관고객 응대 예약 내용의 같은 이름 칸(서버 info.rg · 비면 이 글 그대로 · 2026-12-26)
   const RG_K = {'대관 목적':'purpose', '대관 일시':'time', '집결 장소':'meet', '사용 장소':'place', '대기실':'wait', '예정 인원 · 차량':'pv'};
   const li = s => { const t=fill(s), m=t.match(/^([^:：]{1,24})[:：]\s+([\s\S]+)$/); if(!m) return esc(t);
-    const k = RENT && INFO && INFO.rg ? RG_K[m[1].trim()] : '', v = k && INFO.rg[k] ? INFO.rg[k] : m[2]; return `<b>${esc(m[1])}</b>: ${esc(v)}`; };
-  const list = (arr, tag) => `<${tag}>${arr.map((x, i) => Array.isArray(x) ? '' : `<li>${li(x)}${Array.isArray(arr[i+1]) ? list(arr[i+1], 'ul') : ''}</li>`).join('')}</${tag}>`;
+    const k = RENT && INFO && INFO.rg ? RG_K[m[1].trim()] : ''; if(k && !INFO.rg[k]) return null;   // 예약 내용의 그 칸이 비어 있으면 그 줄은 안내서에 적지 않음 (2026-12-27 운영팀 「비어있으면 안내서에 안 적히는 걸로」 · 예약 없이 보는 편집 · 미리 보기는 처음 글 그대로)
+    const v = k ? INFO.rg[k] : m[2]; return `<b>${esc(m[1])}</b>: ${esc(v)}`; };
+  const list = (arr, tag) => { const h = arr.map((x, i) => { if(Array.isArray(x)) return ''; const h=li(x); return h===null ? '' : `<li>${h}${Array.isArray(arr[i+1]) ? list(arr[i+1], 'ul') : ''}</li>`; }).join(''); return h ? `<${tag}>${h}</${tag}>` : ''; };
 
   // ---------- 방문 정보 표 (안내서 01 · 예약에서 채움) ----------
   //  이름은 SY_GINFO (안내서 관리 › 방문 정보 표 · 예약 신청서 관리 이름 · 2026-12-24) — 「이름: 수 (더 알릴 것)」

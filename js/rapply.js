@@ -44,13 +44,13 @@
       if(!hb && F.help){ lab.insertAdjacentHTML('afterend', `<button type="button" class="sy-help" data-fh="${k}" aria-label="${esc(F.label)} 안내">?</button>`); hb=f.querySelector('.sy-help[data-fh]'); SY.help(hb, ()=>esc(FLD[k].help).replace(/\n/g, '<br>')); }
       if(hb) hb.hidden = !F.help;
       const c=$('tbd_'+k); if(c){ c.closest('.ap-tbd').hidden = !F.tbd; if(!F.tbd) c.checked=false; } }); }
-  //  결제 방식마다 따라오는 칸 (단체예약 신청서와 같게 · 2026-12-26 밤): 결제링크 = 현장 재결제 체크 · 세금계산서 = 발행일 · 선택지의 안내 글(수기카드 등) · 미정이 하나라도 있으면 답변일
+  //  결제 방식마다 따라오는 칸 (단체예약 신청서와 같게 · 2026-12-26 밤): 결제링크 = 현장 재결제 체크 · 세금계산서 = 발행일 · 선택지의 안내 글(수기카드 등) (미정 항목 답변일은 2026-12-27 신청서에서 뺌 — 직원 화면에만)
   const payV = () => tbd('pay') ? '미정' : $('raPay').value;
   function payPaint(){ const v=payV(), o=PAYO.find(x=>x.k===v);
     $('pxLink').hidden = v!=='결제링크'; if(o && v==='결제링크' && o.x) $('pxLinkT').textContent=o.x;
     $('pxTax').hidden = v!=='세금계산서'; if(o && v==='세금계산서' && o.x) $('pxTaxT').textContent=o.x;
     const q=(o && o.q) || ''; $('raPayQ').textContent=q; $('raPayQ').hidden=!q;
-    $('raTbdF').hidden = !['date','people','veh','pay'].some(k=>shown(k) && tbd(k)); }
+ }
   function paintVeh(){ const t=$('raVtype').value; $('raVOne').hidden = t==='혼합'; $('raVMix').hidden = t!=='혼합'; }
   function paintTbd(){ const T={date:['raDate'], people:['raPeople'], veh:['raVtype','raVn','raVbus','raVcar'], pay:['raPay']};
     Object.entries(T).forEach(([k, ids])=>{ const on=tbd(k); ids.forEach(id=>{ const el=$(id); el.disabled=on; if(on) el.value=''; });
@@ -65,7 +65,7 @@
     tin:SY.timeRead($('raTin'))||'', tout:SY.timeRead($('raTout'))||'',
     vtype:tbd('veh') ? '' : $('raVtype').value, vn:num('raVn'), vbus:num('raVbus'), vcar:num('raVcar'), vtbd:tbd('veh'),
     pay:tbd('pay') ? '' : $('raPay').value, payL:tbd('pay') ? '' : selLab('raPay'), ptbd:tbd('pay'),
-    onsite:payV()==='결제링크' && $('raOnsite').checked, taxDate:payV()==='세금계산서' ? $('raTaxDate').value : '', tbdDate:$('raTbdF').hidden ? '' : $('raTbdDate').value,
+    onsite:payV()==='결제링크' && $('raOnsite').checked, taxDate:payV()==='세금계산서' ? $('raTaxDate').value : '',
     progs:picked(), etc:$('raEtc').value.trim(), memo:$('raMemo').value.trim(), hp:$('raHp').value });
   function check(it){ if(!it.org) return 'need_org'; if(!it.name) return 'need_name'; if(String(it.phone).replace(/\D/g,'').length<8) return 'need_phone';
     const V={ email:it.email, date:it.date || it.dateTbd, people:it.people || it.peopleTbd, tin:it.tin, tout:it.tout, pay:it.pay || it.ptbd, veh:it.vtype || it.vtbd, memo:it.memo };
@@ -90,13 +90,13 @@
       if((/혼합/.test(veh) || (bus && car)) && has('raVtype','혼합')){ $('raVtype').value='혼합'; set('raVbus', bus); set('raVcar', car); }
       else { const t=['버스','승용'].find(x=>veh.includes(x)); if(t && has('raVtype', t)){ $('raVtype').value=t; set('raVn', (veh.match(/\d+/)||[])[0]); } } }
     const pay=String(d.pay||''); $('tbd_pay').checked = pay==='미정' || !!d.ptbd; if(pay && pay!=='미정' && has('raPay', pay)) $('raPay').value=pay;
-    $('raOnsite').checked=!!d.onsite; [['raTaxDate', d.taxDate], ['raTbdDate', d.tbdDate]].forEach(([id, v])=>{ if(v){ $(id).value=v; $(id).dispatchEvent(new Event('change')); } });
+    $('raOnsite').checked=!!d.onsite; [['raTaxDate', d.taxDate]].forEach(([id, v])=>{ if(v){ $(id).value=v; $(id).dispatchEvent(new Event('change')); } });
     set('raMemo', d.memo); paintTbd(); }
   async function load(){
     if(!/^([a-f0-9]{24}|[a-z0-9]{8})$/.test(TOK)){ bad(MSG.bad_link); return; }
-    try{ const [j, cat]=await Promise.all([SY.callRaw({action:'gdocGet', t:TOK, d:'apply'}), SY.quote ? SY.quote.get().catch(()=>null) : null]);
+    try{ const j=await SY.callRaw({action:'gdocGet', t:TOK, d:'apply'});
       if(!j || !j.ok || !j.rent){ bad(j && j.ok && !j.rent ? MSG.bad_link : (j && j.error==='bad_link' ? MSG.bad_link : MSG.net)); return; }
-      let op=null; try{ op = cat && cat.data && window.SY_APPLY ? SY_APPLY.cfgOf(cat.data).opt : null; }catch(_){ op=null; }
+      const op = j.opt && typeof j.opt==='object' ? j.opt : null;   // 드롭다운 선택지 글자 = 대관 신청서 관리(kv gdoccfg 의 rapply.opt · 2026-12-27 · 단체 신청서 것과 따로)
       if(op){ opts($('raVtype'), optList('veh', op)); PAYO=optList('pay', op); opts($('raPay'), PAYO); }
       FLD = SY_FORMF.eff('rapply', j.fld); fldPaint();
       PROGS = Array.isArray(j.progs) ? j.progs.map(String) : [];
