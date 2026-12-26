@@ -482,6 +482,8 @@
     .sort((a,b)=>(+isDone(a.d) - +isDone(b.d)) || ((a.d.ord ?? 1e9) - (b.d.ord ?? 1e9)) || String(a.r.saved||'').localeCompare(String(b.r.saved||'')));
   const subsOf = d => (Array.isArray(d.subs) ? d.subs : []).map(s=>({id:s.id, title:s.title||s.t||'', done:!!(window.SY_TASK ? SY_TASK.subsOf(d, d.due||'') : ((d.subDone||{})[d.due||'']||{}))[s.id]}));
   const descHTML = d => { const C=d.auto && typeof tcOf==='function' ? tcOf(d.auto) : null, t=C && C.desc && cur ? tcFill(C.desc, snapOf(live()), {}).trim() : ''; return t ? `<div class="tk-chg tchg-line">${esc(t).replace(/\n/g,'<br>')}</div>` : ''; };   // 과업 보조 설명(추후과업 관리 A) — 저장하지 않고 그릴 때마다 설정에서
+  //  자동 과업의 메모(복사 멘트)를 복사하는 단추 (2026-12-27 운영팀 「신청서 · 안내서&서약서 · 사전답사 멘트를 복사할 버튼 · 단체예약처럼」) — 메모 칸에 지금 적힌 글 그대로(저장 전 고친 것도) · 글자는 단체와 같게 보내기 과업 = 「멘트 복사」 · 그 밖 = 「문구 복사」
+  const COPY_MENT = new Set(['rasend','rdsend','rvsend']);
   function paintTasks(){
     if(document.documentElement.classList.contains('sy-sorting')) return;
     if(!cur){ $('taskList').innerHTML=''; return; }
@@ -491,7 +493,7 @@
       <div class="task-h">${SY.dragHandle('끌어서 순서 바꾸기')}<span class="task-c"><input type="checkbox" data-tk="${id}" title="체크하면 완료"${ok ? ' checked' : ''}><input class="ttl" data-tttl="${id}" value="${esc(d.title)}" data-ime="ko" spellcheck="false" autocomplete="off" title="${esc(d.title)}"></span><span class="tctl">${SY.whoBtn({names, sel:who, cls:'twho', attrs:`data-twho="${id}"`, def:'담당 없음', title:'담당 고르기'})}
         <label class="tdue" title="마감일 · 바꿀 수 있음">마감 <input type="date" data-tdue="${id}" value="${esc(d.due||'')}"></label><button type="button" class="tsave${DR[r.id] ? ' dirty' : ''}" data-tsave="${id}" title="이 과업의 고친 내용(제목 · 마감일 · 담당 · 메모 · 세부 과제)을 지금 저장">저장</button><button type="button" class="del" data-tdel="${id}" title="이 과업 삭제 (확인 뒤)" aria-label="과업 삭제">×</button></span></div>
       ${descHTML(d)}<div class="tsubs">${subsOf(d).map(s=>`<div class="tsub-row"><label class="tsub${s.done ? ' on' : ''}"><input type="checkbox" data-xsub="${id}|${esc(s.id)}"${s.done ? ' checked' : ''}> ${esc(s.title)}</label><button type="button" class="tsub-del" data-xdel="${id}|${esc(s.id)}" title="세부 과제 빼기">×</button></div>`).join('')}<div class="tsub-add"><input data-ime="ko" data-xadd="${id}" placeholder="+ 세부 과제 추가 (적고 Enter)" autocomplete="off"><button type="button" class="btn" data-xaddbtn="${id}">추가</button></div></div>
-      <textarea data-tm="${id}" placeholder="메모">${esc(d.memo||'')}</textarea>${d.auto==='tax' ? taxExtra() : ''}
+      <textarea data-tm="${id}" placeholder="메모">${esc(d.memo||'')}</textarea>${d.auto && String(d.memo||'').trim() ? `<div class="tbtn"><button type="button" class="btn" data-tcopy="${id}">${COPY_MENT.has(d.auto) ? '멘트 복사' : '문구 복사'}</button></div>` : ''}${d.auto==='tax' ? taxExtra() : ''}
     </li>`; }).join('');
     SY.enhanceDates($('taskList')); }
   //  세금계산서 과업: 올린 사업자등록증 · 통장사본 내려받기 (단체 세금계산서 과업과 같음 · 통장사본 = 설정 줄 bankcopy · 단체 화면에서 올림)
@@ -535,6 +537,7 @@
     D.subs=[...(Array.isArray(D.subs) ? D.subs : []), {id:SY.newId('s', 3), title:v}]; paintTasks(); markTask(id); const n=$('taskList').querySelector(`[data-xadd="${CSS.escape(id)}"]`); if(n) n.focus(); };
   $('taskList').addEventListener('keydown', e=>{ const t=e.target; if(t.dataset.xadd && e.key==='Enter' && !e.isComposing && e.keyCode!==229){ e.preventDefault(); subAdd(t.dataset.xadd); } });
   $('taskList').addEventListener('click', async e=>{
+    { const cb=e.target.closest('[data-tcopy]'); if(cb){ const ta=cb.closest('.task').querySelector('textarea[data-tm]'), v=ta ? ta.value.trim() : ''; if(!v){ toast('복사할 글이 없습니다'); return; } toast(await SY.copy(v) ? `${cb.textContent.replace(' 복사','')}를 복사했습니다` : '복사하지 못했습니다. 다시 눌러 주세요'); return; } }
     const a=e.target.closest('[data-xaddbtn]'); if(a){ subAdd(a.dataset.xaddbtn); return; }
     const x=e.target.closest('[data-xdel]'); if(x){ const [id, sid]=x.dataset.xdel.split('|'), D=draft(id); if(!D) return; D.subs=(D.subs||[]).filter(s=>s.id!==sid); paintTasks(); markTask(id); return; }
     const sv=e.target.closest('[data-tsave]'); if(sv){ const id=sv.dataset.tsave, r=items.find(q=>q.id===id), D=DR[id]; if(!r || !D){ toast('고친 내용이 없습니다'); return; }
