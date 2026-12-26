@@ -56,27 +56,28 @@ var GD_FLD = (()=>{
   const failMsg = x => x && x.code==='bad_key' ? SY.authFail() : '불러오지 못했습니다';
 
   // ---------- 사전답사 신청서 관리 ----------
-  let VW=null, vBase='', vAt='';
+  let VW=null, vBase='', vAt='', vForm='visit';   // vForm = visit(사전답사 신청서) · rapply(대관 신청서 — 받을 항목만 · 서버 kv gdoccfg 의 rapply · 2026-12-26)
+  const vKey = () => vForm==='rapply' ? 'rapply' : PRE+'visit', vName = () => vForm==='rapply' ? '대관 신청서 관리' : NAME.visit;
   //  안내 글 (2026-12-24 운영팀 「사전 답사 신청서 설정에서 위에 노란색 글씨도 수정」) — 위 노란 안내 · 인원 2명 이상 창 (처음 값 SY_FORMF.VTXT)
   const VT_LAB = { notice:'위 노란 안내', pop:'답사 인원 2명 이상 창' };
   const vtHTML = t => { const T=SY_FORMF.vtxt(t); return Object.keys(VT_LAB).map(k=>`<label class="gdv-f"><span class="gdv-l">${VT_LAB[k]}</span><textarea class="gdv-t" data-vt="${k}" rows="4" maxlength="1500">${e(T[k])}</textarea></label>`).join(''); };
-  const vtRead = () => { const o={}; VW.win.querySelectorAll('[data-vt]').forEach(t=>{ o[t.dataset.vt]=t.value; }); return SY_FORMF.vtxtPack(o); };
+  const vtRead = () => { if(vForm!=='visit') return {}; const o={}; VW.win.querySelectorAll('[data-vt]').forEach(t=>{ o[t.dataset.vt]=t.value; }); return SY_FORMF.vtxtPack(o); };
   const vRead = () => JSON.stringify([GD_FLD.read(VW.win.querySelector('.gdf-tbl')), vtRead()]);
   const vDirty = () => VW && VW.win.querySelector('[data-gvsave]').classList.toggle('dirty', vRead()!==vBase);
-  async function visitOpen(){
+  async function visitOpen(form){ vForm = form==='rapply' ? 'rapply' : 'visit';
     try{ await loadCfg(); }catch(x){ toast(failMsg(x)); return; }
-    const c=CFG[PRE+'visit']||{}; vAt=String(c.at||'');
-    VW = SY.settings({id:'gdVisitWin', title:NAME.visit, top:`<button type="button" class="btn primary" data-gvsave>저장</button>`,
-      sections:[{key:'fld', label:'받을 항목', html:GD_FLD.html('visit', c.fld)}, {key:'txt', label:'안내 글', html:vtHTML(c.txt)}], active:'fld'});
+    const c=CFG[vKey()]||{}; vAt=String(c.at||'');
+    VW = SY.settings({id:'gdVisitWin', title:vName(), top:`<button type="button" class="btn primary" data-gvsave>저장</button>`,
+      sections:[{key:'fld', label:'받을 항목', html:GD_FLD.html(vForm, c.fld)}, ...(vForm==='visit' ? [{key:'txt', label:'안내 글', html:vtHTML(c.txt)}] : [])], active:'fld'});
     vBase = vRead(); vDirty(); VW.open('fld'); GD_FLD.fitAll(VW.win); }
   async function visitSave(reset){
     const b=VW.win.querySelector('[data-gvsave]'); b.disabled=true;
-    try{ const r = await SY.call({action:'gdocCfgSet', d:PRE+'visit', base:vAt, ...(reset ? {reset:true} : {fld:GD_FLD.read(VW.win.querySelector('.gdf-tbl')), txt:vtRead()})});
+    try{ const r = await SY.call({action:'gdocCfgSet', d:vKey(), base:vAt, ...(reset ? {reset:true} : {fld:GD_FLD.read(VW.win.querySelector('.gdf-tbl')), txt:vtRead()})});
       if(!r || !r.ok) throw Object.assign(new Error((r && r.error) || ''), {code:r && r.error});
       if(r.conflict){ toast(MSG_CONF); return; }
-      CFG = r.cfg || CFG; vAt = String((CFG[PRE+'visit']||{}).at||'');
-      if(reset){ VW.sec('fld').innerHTML = GD_FLD.html('visit', null); VW.sec('txt').innerHTML = vtHTML(null); GD_FLD.fitAll(VW.win); }
-      vBase = vRead(); vDirty(); toast(reset ? '처음 값으로 되돌렸습니다' : '사전답사 신청서 설정을 저장했습니다'); }
+      CFG = r.cfg || CFG; vAt = String((CFG[vKey()]||{}).at||'');
+      if(reset){ VW.sec('fld').innerHTML = GD_FLD.html(vForm, null); if(vForm==='visit') VW.sec('txt').innerHTML = vtHTML(null); GD_FLD.fitAll(VW.win); }
+      vBase = vRead(); vDirty(); toast(reset ? '처음 값으로 되돌렸습니다' : vForm==='rapply' ? '대관 신청서 설정을 저장했습니다' : '사전답사 신청서 설정을 저장했습니다'); }
     catch(x){ toast(x && x.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다'); }
     finally{ b.disabled=false; } }
   document.addEventListener('input', ev=>{ if(ev.target.closest && ev.target.closest('#gdVisitWin :is(.gdf-tbl, [data-vt])')) vDirty(); });
@@ -173,8 +174,9 @@ var GD_FLD = (()=>{
 
   // ---------- 톱니 단추 (문서 허브 창 머리줄 · 지금 고른 문서의 설정) ----------
   document.addEventListener('click', ev=>{ if(!ev.target.closest || !ev.target.closest('#gdCfg') || typeof gdKind==='undefined' || !gdKind) return;
-    PRE=''; TOK=null; const k=gdKind; if(k==='apply'){ if(typeof gaMgrOpen==='function') gaMgrOpen('fld'); } else if(k==='visit') visitOpen(); else docOpen(k); });
+    PRE=''; TOK=null; const k=gdKind; if(k==='apply'){ if(typeof gaMgrOpen==='function') gaMgrOpen('fld'); } else if(k==='visit') visitOpen(); else docOpen(k); }, false);
   window.gdCfgName = k => NAME0[k] || '';
   //  다른 화면에서 열기 (대관고객 응대 「관리」 · 2026-12-26) — k = visit · guide · pledge · o.pre 'r' · o.tok = 열어 둔 예약의 문서 열쇠를 돌려주는 함수
-  window.GD_CFG = { open(k, o){ o=o||{}; PRE=o.pre||''; TOK=o.tok||null; if(k==='visit') visitOpen(); else if(k==='guide' || k==='pledge') docOpen(k); } };
+  window.GD_CFG = { open(k, o){ o=o||{}; PRE=o.pre||''; TOK=o.tok||null; if(k==='visit') visitOpen(); else if(k==='apply' && PRE) visitOpen('rapply'); else if(k==='guide' || k==='pledge') docOpen(k); },
+    name(k, pre){ return k==='apply' && pre ? '대관 신청서 관리' : NAME0[k] ? (pre ? '대관 ' : '') + NAME0[k] : ''; } };
 })();

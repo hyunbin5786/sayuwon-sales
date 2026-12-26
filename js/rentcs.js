@@ -12,12 +12,12 @@
   $('meName').textContent = me;
   if(!me) $('keyModal').hidden = false;
   const toast = (m, ms=2600) => SY.toast(m, ms);
-  const TYPE = '대관응대', STAGES = ['예약상담','가예약','예약확정','예약취소'];
+  const TYPE = '대관응대', STAGES = ['예약상담','예약확정','예약취소'];   // 2026-12-26 밤 운영팀 「3단계」 — 예전 「가예약」 줄은 예약상담으로 보임(저장하면 그 값으로)
   //  대관 프로그램 (서버 cloudflare/worker.js RENT_PROGS 와 같게 — 고객 대관 신청서가 고르는 것)
   const PROGS = ['드라마 촬영','영화 촬영','화보 촬영','광고 촬영','기업 행사','이벤트(웨딩,돌잔치 등)','기타'];
-  const LAB = { org:'업체명', date:'대관일', people:'예정 인원', progs:'대관 프로그램', progEtc:'기타 내용', contacts:'담당자', tin:'입장시각', tout:'퇴장시각', vehicle:'차량', pay:'결제', tbd:'미정', gi:'안내서 칸', owner:'영업 담당', wantQuote:'견적서 요청', wantStmt:'거래명세서 요청', stage:'단계' };
+  const LAB = { cancelWhy:'취소 사유',  org:'업체명', date:'대관일', people:'예정 인원', progs:'대관 프로그램', progEtc:'기타 내용', contacts:'담당자', tin:'입장시각', tout:'퇴장시각', vehicle:'차량', pay:'결제', onsite:'현장 재결제', linkSent:'결제링크 전송', paidAt:'입금 확인', taxDate:'세금계산서 발행일', bizFiles:'사업자등록증', tbd:'미정', tbdDate:'미정 항목 답변일', gi:'안내서 칸', owner:'영업 담당', wantQuote:'견적서 요청', wantStmt:'거래명세서 요청', wantApply:'신청서 보내기', wantGdoc:'안내서 · 서약서 보내기', wantVisit:'사전답사 신청서 보내기', stage:'단계' };
   //  안내서 칸 (2026-12-26 운영팀 「예약 내용에 들어가고 자동으로 안내서로 연계」) — 비워 두면 안내서에는 처음 글(js/gdoc-text.js rguide 의 같은 이름 줄) 그대로 · 서버 gdRentGet info.rg · js/gdoc.js li()
-  const GI = [['purpose','대관 목적','사유원 담당자와 협의한 내용'],['time','대관 일시','장비 설치와 철수 시간을 포함합니다'],['meet','집결 장소','사유원 담당자가 별도로 안내합니다'],['place','사용 장소','사유원 담당자와 협의한 장소'],['wait','대기실','사유원 담당자가 별도로 안내합니다'],['pv','예정 인원 · 차량','인원과 차량 대수(차종별)를 사유원 담당자에게 미리 알려 주세요']];
+  const GI = [['purpose','대관 목적','사유원 담당자와 협의한 내용'],['time','대관 일시','장비 설치와 철수 시간을 포함합니다'],['meet','집결 장소','사유원 담당자가 별도로 안내합니다'],['place','사용 장소','사유원 담당자와 협의한 장소'],['wait','대기실','사유원 담당자가 별도로 안내합니다']];   // 예정 인원 · 차량 줄은 칸이 없음 — 위 예정 인원 · 차량 값으로 서버가 채움(2026-12-26 밤 · api 107)
   //  차량 · 결제 = 단체고객 응대와 같은 고르기(SY_GOPT · 차량 값 「버스 2대」 · 「혼합 (버스 1대 + 승용 2대)」) · 미정은 칸 이름 줄의 「미정」 체크(값 「미정」)
   const VTS = SY_GOPT.VTYPES.filter(x=>x!=='미정'), PAYS = SY_GOPT.PAYS.filter(x=>x!=='미정');
   function vehParts(v){ v=String(v||''); if(/^미정/.test(v)) return {t:'미정',n:'',bus:'',car:''};
@@ -43,9 +43,9 @@
   const stageOf = r => { const s=String(dOf(r).stage||''); return STAGES.includes(s) ? s : '예약상담'; };
   const progsOf = r => { const p=dOf(r).progs; return Array.isArray(p) ? p.map(String) : []; };
   //  칸 값 모음 (견주기 · 합치기 · 수정 기록) — 줄 → 값
-  function snapOf(r){ if(!r) return { org:'', date:'', people:'', progs:[], progEtc:'', contacts:[{...C0}], tin:'', tout:'', vehicle:'', pay:'', tbd:[], gi:{}, owner:me, wantQuote:false, wantStmt:false, stage:'예약상담' };
+  function snapOf(r){ if(!r) return { org:'', date:'', people:'', progs:[], progEtc:'', contacts:[{...C0}], tin:'', tout:'', vehicle:'', pay:'', onsite:false, linkSent:'', paidAt:'', taxDate:'', bizFiles:[], tbd:[], tbdDate:'', gi:{}, owner:me, wantQuote:false, wantStmt:false, wantApply:false, wantGdoc:false, wantVisit:false, stage:'예약상담', cancelWhy:'' };
     const d=dOf(r); return { org:String(r.org||''), date:String(r.date||''), people:String(r.people||''), progs:progsOf(r), progEtc:String(d.progEtc||''), contacts:ctsOf(r),
-      tin:SY.timeOk(r.tin)||'', tout:SY.timeOk(r.tout)||'', vehicle:String(r.vehicle||''), pay:String(r.pay||''), tbd:['date','people'].filter(k=>Array.isArray(d.tbd) && d.tbd.includes(k)), gi:giOf(d), owner:String(r.owner||''), wantQuote:!!d.wantQuote, wantStmt:!!d.wantStmt, stage:stageOf(r) }; }
+      tin:SY.timeOk(r.tin)||'', tout:SY.timeOk(r.tout)||'', vehicle:String(r.vehicle||''), pay:String(r.pay||''), onsite:!!d.onsite, linkSent:String(d.linkSent||''), paidAt:String(d.paidAt||''), taxDate:String(d.taxDate||''), bizFiles:Array.isArray(d.bizFiles) ? d.bizFiles : [], tbdDate:String(d.tbdDate||''), wantApply:!!d.wantApply, wantGdoc:!!d.wantGdoc, wantVisit:!!d.wantVisit, tbd:['date','people'].filter(k=>Array.isArray(d.tbd) && d.tbd.includes(k)), gi:giOf(d), owner:String(r.owner||''), wantQuote:!!d.wantQuote, wantStmt:!!d.wantStmt, stage:stageOf(r), cancelWhy:stageOf(r)==='예약취소' ? String(d.cancelWhy||'') : '' }; }
   function giOf(d){ const g=d && d.gi && typeof d.gi==='object' ? d.gi : {}, o={}; GI.forEach(([k])=>{ const v=String(g[k]||'').trim(); if(v) o[k]=v; }); return o; }
   //  화면 → 값
   function formSnap(){
@@ -55,15 +55,24 @@
     return { org:$('f_org').value.trim(), date:tb('date') ? '' : $('f_date').value, people:tb('people') ? '' : String($('f_people').value||'').replace(/[^\d]/g,''), progs:PROGS.filter(p=>$('progs').querySelector(`input[value="${CSS.escape(p)}"]`).checked),
       progEtc:$('f_progEtc').value.trim(), contacts:cts.length ? cts : [{...C0}], tin:SY.timeOk($('f_tin').value)||'', tout:SY.timeOk($('f_tout').value)||'',
       vehicle:tb('vehicle') ? '미정' : vehJoin($('f_vtype').value, $('f_vn').value.replace(/\D/g,''), $('f_vbus').value.replace(/\D/g,''), $('f_vcar').value.replace(/\D/g,'')),
-      pay:tb('pay') ? '미정' : $('f_pay').value, tbd:['date','people'].filter(tb), gi, owner, wantQuote:$('ckQuote').checked, wantStmt:$('ckStmt').checked, stage }; }
+      pay:tb('pay') ? '미정' : $('f_pay').value, ...payExtra(tb('pay') ? '미정' : $('f_pay').value), tbd:['date','people'].filter(tb), tbdDate:anyTbd() ? $('f_tbdDate').value : '', gi, owner, wantQuote:$('ckQuote').checked, wantStmt:$('ckStmt').checked,
+      wantApply:$('ckRApply').checked, wantGdoc:$('ckRDoc').checked, wantVisit:$('ckRVisit').checked, stage, cancelWhy:stage==='예약취소' ? $('f_cancelWhy').value.trim() : '' }; }
+  //  결제 방식마다 따라오는 칸 (단체고객 응대와 같음 · 그 방식이 아니면 빈 값) — 결제링크: 현장 재결제 · 결제링크 전송 · 입금 확인 / 세금계산서: 발행일 · 사업자등록증
+  let PL = {linkSent:'', paidAt:''}, BIZ = [];
+  const payExtra = pay => ({ onsite: pay==='결제링크' && $('f_onsite').checked, linkSent: pay==='결제링크' ? PL.linkSent : '', paidAt: pay==='결제링크' ? PL.paidAt : '',
+    taxDate: pay==='세금계산서' ? $('f_taxDate').value : '', bizFiles: pay==='세금계산서' ? BIZ.slice() : [] });
+  const anyTbd = () => [...$('form').querySelectorAll('[data-tbd]')].some(c=>c.checked);
   //  값 → 저장할 줄 (r = 바탕 줄 · 메모 · 수정 기록은 그 줄의 것)
   function itemOf(S, r, what){
     const now=new Date().toISOString(), h=hOf(r), d={...dOf(r)}, c0=S.contacts[0]||C0;
-    d.stage=S.stage; d.progs=S.progs.slice(); if(S.progEtc) d.progEtc=S.progEtc; else delete d.progEtc;
+    d.stage=S.stage; if(S.cancelWhy) d.cancelWhy=S.cancelWhy; else delete d.cancelWhy; d.progs=S.progs.slice(); if(S.progEtc) d.progEtc=S.progEtc; else delete d.progEtc;
     if(c0.memo) d.c0memo=c0.memo; else delete d.c0memo;
     const more=S.contacts.slice(1); if(more.length) d.contacts=more; else delete d.contacts;
     if(S.tbd.length) d.tbd=S.tbd.slice(); else delete d.tbd; if(Object.keys(S.gi).length) d.gi={...S.gi}; else delete d.gi;
     if(S.wantQuote) d.wantQuote=1; else delete d.wantQuote; if(S.wantStmt) d.wantStmt=1; else delete d.wantStmt;
+    ['wantApply','wantGdoc','wantVisit','onsite'].forEach(k=>{ if(S[k]) d[k]=1; else delete d[k]; });
+    ['linkSent','paidAt','taxDate','tbdDate'].forEach(k=>{ if(S[k]) d[k]=S[k]; else delete d[k]; });
+    if(S.bizFiles.length) d.bizFiles=S.bizFiles.slice(); else delete d.bizFiles;
     const parts=memoParts(r);   // 사전 답사(고객이 낸 사전답사 신청 · 서버가 적음)는 그대로 — 화면에서는 문서 허브 「사전답사」 창에서 봄
     const log=(Array.isArray(h.h) ? h.h : []).concat(what ? [{t:now, by:me, what}] : []).slice(-200);
     return { id:r ? r.id : SY.newId('', 5), callType:TYPE, saved:(r && r.saved) || now, takenBy:(r && r.takenBy) || me, org:S.org, date:S.date, people:S.people,
@@ -71,6 +80,7 @@
       memo:parts.join(' / '), note:String((r && r.note) || ''), history:JSON.stringify({...h, kind:'rent', d, h:log, notes:Array.isArray(h.notes) ? h.notes : []}) }; }
   const same = (a, b) => JSON.stringify(a)===JSON.stringify(b);
   const changed = (A, B) => Object.keys(LAB).filter(k=>!same(A[k], B[k]));
+  const sameSnap = (A, B) => !!A && !!B && !changed(A, B).length;   // 칸마다 견줌 (칸 순서와 상관없이)
 
   // ---------- 받기 ----------
   async function load(){
@@ -94,7 +104,7 @@
   function refresh(){
     if(cur){ const r=items.find(x=>x.id===cur.id);
       if(!r || r.deleted){ if(r && r.deleted){ toast('다른 사람이 이 대관 예약을 삭제했습니다'); newRec(); } }
-      else if(String(r.updated||'')!==String(cur.updated||'') && !same(formSnap(), BASE)){ /* 고치는 중 — cur(바탕)는 그대로 두고 저장할 때 칸마다 합침 · 메모 · 기록 · 문서는 새 줄(live)로 */ }
+      else if(String(r.updated||'')!==String(cur.updated||'') && !sameSnap(formSnap(), BASE)){ /* 고치는 중 — cur(바탕)는 그대로 두고 저장할 때 칸마다 합침 · 메모 · 기록 · 문서는 새 줄(live)로 */ }
       else if(String(r.updated||'')!==String(cur.updated||'')){ cur=r; fillForm(r); } }
     paintSide(); if(!$('listModal').hidden) paintList(); if(!$('gdModal').hidden && docK) paintDoc(); if(document.documentElement.classList.contains('g-start')) paintStart(); }
   const live = () => cur ? (items.find(x=>x.id===cur.id && !x.deleted) || cur) : null;
@@ -141,12 +151,72 @@
     $('mobHead').innerHTML = `<div class="mh-row"><span class="tag st-${esc(S.stage)}">${esc(S.stage)}</span><span class="mh-sub">${[esc(S.date ? SY.dateDisp(S.date) : '대관일 미정'), S.people ? esc(S.people)+'명' : ''].filter(Boolean).join(' · ')}</span><button type="button" class="btn primary" id="mobFind">다른 업체 찾기</button></div><b class="mh-org">${esc(S.org||'(업체 미정)')}</b>`; }
   $('mobHead').addEventListener('click', e=>{ if(!e.target.closest('#mobFind')) return; leave(()=>{ newRec(true); history.replaceState(null, '', location.pathname); showStart(); window.scrollTo(0,0); }); });
 
+  // ---------- 결제 방식마다 따라오는 것 (2026-12-26 밤 운영팀 「결제방식을 골랐을 때 나오는 것들은 단체예약과 동일하게」 · 단체 js/group/05-item-rows.js 와 같은 규칙) ----------
+  //  결제링크 = 현장 재결제 · 결제링크 전송 · 입금 확인(체크 = 그 일시 · 끄면 지울지 물음 · 입금 확인은 전송 다음에만 · 추후 과업 「결제링크 전송」 · 「입금 확인」 과 서로 맞춤)
+  //  세금계산서 = 발행일 * · 사업자등록증 *(올리기 = 서버 upload · d.bizFiles) · 수기카드 = 카드 정보 칸(저장하지 않음 — 단체와 같음 · 화면을 닫으면 사라짐)
+  //  고르면 안내 창(PAY_GUIDE · 단체와 같은 글) · 미정이 하나라도 있으면 「미정 항목 답변일」
+  const PAY_GUIDE = {
+    '세금계산서': ['세금계산서 발행을 위해 사업자등록증을 보내주시겠어요?', '세금계산서 받으실 이메일 주소가 어떻게 되실까요?', '세금계산서 발행일은 언제로 해 드릴까요?'],
+    '결제링크':   ['결제링크 보내드리면 언제쯤 결제하실 수 있을까요?', '현장에서 법인카드로 다시 결제하실 계획도 있으실까요?'],
+    '현장 결제':  ['현장 결제로 하시면 당일 인원 변경이 어려운 점 양해 부탁드립니다.', '인원은 언제까지 확정해 주실 수 있을까요?'],
+    '기타':       ['고객님께 어떻게 결제하실지 여쭤 보세요.', '정한 결제 방법을 「예약 메모」에 꼭 남겨 주세요.'] };
+  let pgMemo=false;
+  function openPayGuide(pay){ if(!PAY_GUIDE[pay]) return; pgMemo = pay==='기타';
+    $('pgTitle').textContent = pay==='기타' ? '[기타 결제] 예약 메모에 결제 방법을 남겨 주세요' : `[${pay} 안내] 고객님께 말씀드리세요`;
+    $('pgBody').innerHTML = PAY_GUIDE[pay].map(g=>`<li>${esc(g)}</li>`).join(''); $('pgModal').hidden=false; setTimeout(()=>$('pgOk').focus(), 0); }
+  $('pgOk').addEventListener('click', ()=>{ $('pgModal').hidden=true; if(pgMemo){ pgMemo=false; $('memoBox').scrollIntoView({block:'center'}); $('memoBox').focus(); } });
+  const plLab = v => { const d=new Date(v); return isNaN(d) ? '' : `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
+  let CARD = {};   // 수기카드 정보 — 저장하지 않음
+  const CARD_INST = ['일시불', ...Array.from({length:11}, (_, i)=>`${i+2}개월`)];
+  const cardFmt = { no:v=>v.replace(/\D/g,'').slice(0,16).replace(/(\d{4})(?=\d)/g,'$1 '), exp:v=>{ const d=v.replace(/\D/g,'').slice(0,4); return d.length>2 ? d.slice(0,2)+'/'+d.slice(2) : d; },
+    id:(v,t)=>{ const d=v.replace(/\D/g,''); if(t!=='biz') return d.slice(0,6); const b=d.slice(0,10); return b.length>5 ? `${b.slice(0,3)}-${b.slice(3,5)}-${b.slice(5)}` : b.length>3 ? `${b.slice(0,3)}-${b.slice(3)}` : b; }, pw:v=>v.replace(/\D/g,'').slice(0,2) };
+  const cardOk = { no:c=>/^\d{14,16}$/.test(String(c.no||'').replace(/\D/g,'')), exp:c=>{ const m=String(c.exp||'').match(/^(\d{2})\/(\d{2})$/); return !!m && +m[1]>=1 && +m[1]<=12; },
+    id:c=>c.idType==='biz' ? /^\d{10}$/.test(String(c.id||'').replace(/\D/g,'')) : /^\d{6}$/.test(String(c.id||'')), pw:c=>/^\d{2}$/.test(String(c.pw||'')), inst:c=>!!c.inst };
+  function cardHTML(){ const c=CARD, biz=c.idType==='biz';
+    const F=[['no','카드번호','w2',`<input id="cd_no" data-card="no" inputmode="numeric" autocomplete="off" maxlength="19" placeholder="0000 0000 0000 0000" value="${esc(c.no||'')}">`],
+      ['exp','유효기간','',`<input id="cd_exp" data-card="exp" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="MM/YY" value="${esc(c.exp||'')}">`],
+      ['id','','w2',`<input id="cd_id" data-card="id" inputmode="numeric" autocomplete="off" maxlength="${biz ? 12 : 6}" placeholder="${biz ? '000-00-00000' : '000000'}" value="${esc(c.id||'')}">`, `<select class="sy-sel in-head" data-card="idType" aria-label="주민번호 앞자리 또는 사업자번호"><option value="birth"${biz ? '' : ' selected'}>주민번호 앞자리</option><option value="biz"${biz ? ' selected' : ''}>사업자번호</option></select>`],
+      ['pw','비밀번호','',`<input id="cd_pw" data-card="pw" type="password" inputmode="numeric" autocomplete="new-password" maxlength="2" placeholder="앞 2자리" value="${esc(c.pw||'')}">`],
+      ['inst','할부','',`<select class="sy-sel" id="cd_inst" data-card="inst"><option value="">선택</option>${CARD_INST.map(x=>`<option${c.inst===x ? ' selected' : ''}>${x}</option>`).join('')}</select>`]];
+    return F.map(([k,l,cls,html,head])=>`<div class="f req cd-f ${cls}${cardOk[k](c) ? '' : ' missing'}" id="cdw_${k}" data-cardf="${k}"><label for="cd_${k}">${head || `<span>${l}</span>`}</label><div class="inbox">${html}</div></div>`).join(''); }
+  function paintBiz(){ $('txBiz').innerHTML = BIZ.map(f=>`<a class="tx-file" href="${esc(f.url)}" target="_blank" rel="noopener" title="${esc(f.name)}">${esc(f.name)}</a>`).join('')
+    + `<label class="btn${bizBusy ? ' busy' : ''}">${bizBusy ? '올리는 중…' : BIZ.length ? '추가' : '올리기'}<input type="file" id="tx_bizFile" accept="image/*,application/pdf" hidden></label>`;
+    $('txw_biz').classList.toggle('missing', !BIZ.length); }
+  let bizBusy=false;
+  function paintPay(){ const pay = $('form').querySelector('[data-tbd="pay"]').checked ? '미정' : $('f_pay').value;
+    ['w_onsite','pl_linkSent','pl_paidAt'].forEach(id=>{ $(id).hidden = pay!=='결제링크'; });
+    [['linkSent','보냄'],['paidAt','입금됨']].forEach(([k, txt])=>{ const w=$('pl_'+k); w.querySelector('input').checked=!!PL[k]; w.querySelector('.pl-txt').textContent = PL[k] ? plLab(PL[k]) : txt; });
+    $('w_taxDate').hidden = pay!=='세금계산서'; $('w_taxDate').classList.toggle('missing', pay==='세금계산서' && !$('f_taxDate').value);
+    $('txw_biz').hidden = pay!=='세금계산서'; if(pay==='세금계산서') paintBiz();
+    const cw=[...$('form').querySelectorAll('[data-cardf]')];
+    if(pay!=='수기카드'){ cw.forEach(w=>w.remove()); } else if(!cw.length){ $('w_pay').insertAdjacentHTML('afterend', cardHTML()); }
+    $('w_tbdDate').hidden = !anyTbd(); }
+  $('f_pay').addEventListener('change', ()=>{ paintPay(); openPayGuide($('f_pay').value); });
+  $('form').addEventListener('change', async e=>{ const ck=e.target; if(!ck.matches || !ck.matches('input[data-pl]')) return; const k=ck.dataset.pl, L={linkSent:'결제링크 전송', paidAt:'입금 확인'};
+    if(!ck.checked){ const alsoPaid = k==='linkSent' && PL.paidAt;
+      if(PL[k] && !(await SY.yes(`${L[k]} 기록(${atLab(PL[k])})을 지울까요?${alsoPaid ? '\n입금 확인 기록도 함께 지워집니다.' : ''}`, '지우기'))){ ck.checked=true; return; }
+      PL[k]=''; if(alsoPaid) PL.paidAt=''; }
+    else { if(k==='paidAt' && !PL.linkSent){ ck.checked=false; toast('결제링크 전송을 먼저 체크해 주세요. (결제링크를 보내기 전에는 입금 확인을 할 수 없습니다)'); return; } PL[k]=new Date().toISOString(); }
+    paintPay(); onEdit(); });
+  $('form').addEventListener('input', e=>{ const el=e.target, k=el.dataset && el.dataset.card; if(!k || !cardFmt[k]) return;
+    const v=cardFmt[k](el.value, CARD.idType); if(el.value!==v) el.value=v; CARD[k]=v; $('cdw_'+k).classList.toggle('missing', !cardOk[k](CARD)); });
+  $('form').addEventListener('change', async e=>{ const el=e.target, k=el.dataset && el.dataset.card;
+    if(k==='idType' || k==='inst'){ CARD[k]=el.value; if(k==='idType'){ CARD.id=''; $('form').querySelectorAll('[data-cardf]').forEach(w=>w.remove()); paintPay(); $('cd_id').focus(); } else $('cdw_inst').classList.toggle('missing', !cardOk.inst(CARD)); return; }
+    if(el.id==='tx_bizFile'){ const f=el.files[0]; el.value=''; if(!f || bizBusy) return;
+      if(!/^(image\/|application\/pdf$)/.test(f.type)){ toast('사진이나 PDF만 올릴 수 있습니다.'); return; } if(f.size>10*1024*1024){ toast('10MB 이하 파일만 올릴 수 있습니다.'); return; }
+      bizBusy=true; paintBiz();
+      try{ const data=await new Promise((ok, no)=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result).split(',')[1]); fr.onerror=()=>no(fr.error); fr.readAsDataURL(f); });
+        const j=await SY.call({action:'upload', name:f.name, mime:f.type, data, org:$('f_org').value.trim(), date:$('f_date').value||'', kind:'사업자등록증'});
+        BIZ.push({name:j.file.name, url:j.file.url, at:j.file.at}); toast('올렸습니다. 「저장」을 눌러 주세요'); }
+      catch(x){ toast('올리지 못했습니다'); }
+      bizBusy=false; paintBiz(); onEdit(); } });
+
   // ---------- 남이 영업 담당인 예약: 볼 수만 · 수정할 것은 예약 메모에 (2026-12-26 운영팀 「단체예약처럼 영업 담당자 제외하고는 손 못 대고 모두 예약 메모에 남기도록」) ----------
   //  단체고객 응대(js/group/15-lock-popups.js)와 같은 방식: 예약 내용 · 문서 허브 보기 · 추후 과업은 읽을 수 있음 · 고치는 칸 · 버튼을 누르면 막고 안내 창
   //  고칠 수 있는 것: 예약 메모(남기기) · 문서 허브(링크 복사 · 보기) · 텍스트 복사 · 내가 담당인 추후 과업 · 관리자는 잠기지 않음
   const LOCK_SEL = 'input, select, textarea, button, label, [contenteditable="true"], .sy-drag, .whopick';
   const myTask = el => { const li=el.closest && el.closest('#taskList .task'); if(!li) return false; const r=items.find(x=>x.id===li.dataset.id), d=r && taskD(r); return !!(d && SY.ownersOf(d, r).includes(me)); };
-  const lockAllowed = el => !!el.closest('#memoBox, #memoSave, #noteList, #gdHub, #gdModal, #copyTextBtn, #memoHistBtn, #lockPop, .mob-head') || myTask(el);
+  const lockAllowed = el => (!!el.closest('#memoBox, #memoSave, #noteList, #gdHub, #gdModal, #copyTextBtn, #memoHistBtn, #lockPop, .mob-head') && !el.closest('.doc-ck')) || myTask(el);
   const lockBlocked = t => !!lockOwner && t && t.closest && !!t.closest('.layout') && !!t.closest(LOCK_SEL) && !lockAllowed(t);
   function paintLock(){ document.body.classList.toggle('locked', !!lockOwner);
     $('memoBox').placeholder = lockOwner ? '수정 사안이 있다면 예약 메모에 남겨 두세요.' : '메모 입력 (Enter 저장 · Shift+Enter 줄바꿈)'; }
@@ -165,11 +235,11 @@
 
   // ---------- 1열: 예약 내용 ----------
   $('progs').innerHTML = PROGS.map(p=>`<label class="ckf"><input type="checkbox" value="${esc(p)}"> ${esc(p)}</label>`).join('');
-  SY.dateBox($('f_date'));
+  SY.dateBox($('f_date')); SY.dateBox($('f_taxDate')); SY.dateBox($('f_tbdDate'));
   const CF = [['name','담당자 성함','ko'],['phone','연락처',''],['email','이메일','en'],['memo','메모','ko']];
   function ctRow(c, i){ return `<div class="crow">${CF.map(([k,l,ime])=>`<div class="f${!i && (k==='name' || k==='phone') ? ' req' : ''}"><label for="f_c${i}_${k}"><span>${l}</span></label><div class="inbox"><input id="f_c${i}_${k}" data-c="${k}" value="${esc(c[k]||'')}"${k==='phone' ? ' type="tel" data-tel inputmode="tel" placeholder="010-0000-0000" maxlength="14"' : k==='email' ? ' inputmode="email" lang="en" autocapitalize="off" spellcheck="false" maxlength="100"' : ' maxlength="60"'}${ime ? ` data-ime="${ime}"` : ''}></div></div>`).join('')}<span class="cacts">${i ? `<button type="button" class="up" data-up title="위로 올리기 (맨 위 = 주로 연락하는 대표 담당자)">▲</button><button type="button" class="x" data-ctx title="이 담당자 빼기">×</button>` : ''}</span></div>`; }
   function paintCts(list){ $('contacts').innerHTML = list.map(ctRow).join(''); }
-  function paintStage(){ $('stageSeg').querySelectorAll('[data-s]').forEach(b=>b.classList.toggle('on', b.dataset.s===stage)); }
+  function paintStage(){ $('stageSeg').querySelectorAll('[data-s]').forEach(b=>b.classList.toggle('on', b.dataset.s===stage)); $('w_cancelWhy').hidden = stage!=='예약취소'; }
   function paintOwner(){ $('ownerBox').innerHTML = '<span class="rc-ownl">영업 담당</span>' + SY.whoBtn({names:members.length ? members : [owner].filter(Boolean), sel:owner ? [owner] : [], one:1, cls:'sy-sel', attrs:'data-who="owner"', def:'담당 없음', title:'영업 담당'}); }
   $('f_vtype').innerHTML = '<option value="">차종</option>' + VTS.map(t=>`<option>${t}</option>`).join('');
   $('f_pay').innerHTML = '<option value="">선택</option>' + PAYS.map(t=>`<option>${t}</option>`).join('');
@@ -177,10 +247,10 @@
   //  미정 체크: 그 칸을 비우고 막음 (단체고객 응대의 미정과 같은 자리 — 칸 이름 줄 오른쪽)
   const TBD_EL = { date:['f_date'], people:['f_people'], vehicle:['f_vtype','f_vn','f_vbus','f_vcar'], pay:['f_pay'] };
   function paintTbd(){ $('form').querySelectorAll('[data-tbd]').forEach(c=>{ const on=c.checked; (TBD_EL[c.dataset.tbd]||[]).forEach(id=>{ const el=$(id); el.disabled=on; if(on) el.value=''; });
-    const tx=$('w_date').querySelector('.dtxt'); if(c.dataset.tbd==='date' && tx){ tx.disabled=on; if(on) tx.value=''; } }); paintVeh(); }
+    const tx=$('w_date').querySelector('.dtxt'); if(c.dataset.tbd==='date' && tx){ tx.disabled=on; if(on) tx.value=''; } }); paintVeh(); if(typeof paintPay==='function') paintPay(); }
   function paintEtc(){ $('etcWrap').hidden = !$('progs').querySelector('input[value="기타"]').checked; }
   //  칸 색: 채운 칸 = 초록 · 꼭 넣을 칸이 비면 빨강 (단체고객 응대와 같은 표시)
-  function paintGot(){ const S=formSnap(), M={ w_date:S.date || S.tbd.includes('date'), w_people:S.people || S.tbd.includes('people'), w_vehicle:S.vehicle, w_pay:S.pay };
+  function paintGot(){ const S=formSnap(), M={ w_date:S.date || S.tbd.includes('date'), w_people:S.people || S.tbd.includes('people'), w_vehicle:S.vehicle, w_pay:S.pay, txw_biz:BIZ.length, w_onsite:S.onsite, pl_linkSent:S.linkSent, pl_paidAt:S.paidAt };
     $('form').querySelectorAll('.f').forEach(f=>{ let v;
       if(f.id in M) v=M[f.id];
       else { const el=f.querySelector('input:not([type=checkbox]):not(.dtxt),textarea,select'); if(!el) return; v = String(el.value||'').trim() && !SY.telBlank(el.value); }
@@ -188,7 +258,7 @@
     $('w_progs').classList.toggle('missing', !S.progs.length); }
   //  꼭 넣을 칸 (2026-12-26 운영팀): 업체명 · 대관 프로그램 · 담당자 성함 · 연락처 — 휴대폰은 예약 내용 칸이 없어 업체명만
   function missingOf(S){ if(isMob()) return S.org ? [] : ['업체명']; const c=S.contacts[0]||C0;
-    return [[!S.org,'업체명'], [!S.progs.length,'대관 프로그램'], [S.progs.includes('기타') && !S.progEtc,'기타 내용'], [!c.name,'담당자 성함'], [!c.phone,'연락처']].filter(x=>x[0]).map(x=>x[1]); }
+    return [[!S.org,'업체명'], [!S.progs.length,'대관 프로그램'], [S.progs.includes('기타') && !S.progEtc,'기타 내용'], [!c.name,'담당자 성함'], [!c.phone,'연락처'], [S.stage==='예약취소' && !S.cancelWhy,'취소 사유']].filter(x=>x[0]).map(x=>x[1]); }
   function fillForm(r){ const S=snapOf(r);
     $('f_org').value=S.org; $('f_date').value=S.date; $('f_date').dispatchEvent(new Event('change')); $('f_people').value=S.people;
     $('progs').querySelectorAll('input').forEach(c=>{ c.checked=S.progs.includes(c.value); }); $('f_progEtc').value=S.progEtc; paintEtc();
@@ -197,19 +267,27 @@
     { const vp=vehParts(S.vehicle); $('f_vtype').value=vp.t==='미정' ? '' : vp.t; $('f_vn').value=vp.n; $('f_vbus').value=vp.bus; $('f_vcar').value=vp.car; }
     if(S.pay && S.pay!=='미정' && ![...$('f_pay').options].some(o=>o.value===S.pay)) $('f_pay').add(new Option(S.pay, S.pay)); $('f_pay').value = S.pay==='미정' ? '' : S.pay;
     { const T={date:S.tbd.includes('date'), people:S.tbd.includes('people'), vehicle:S.vehicle==='미정', pay:S.pay==='미정'}; $('form').querySelectorAll('[data-tbd]').forEach(c=>{ c.checked=!!T[c.dataset.tbd]; }); paintTbd(); }
-    GI.forEach(([k,,def])=>{ const el=$('f_gi_'+k); el.value=S.gi[k]||''; el.placeholder=def; });
-    $('ckQuote').checked=S.wantQuote; $('ckStmt').checked=S.wantStmt;
-    owner=S.owner; paintOwner(); stage=S.stage; paintStage(); lockOwner = r && S.owner && me && S.owner!==me && !(window.SY_TEAM && SY_TEAM.admin && SY_TEAM.admin()) ? S.owner : ''; paintLock();
+    GI.forEach(([k])=>{ const el=$('f_gi_'+k); el.value=S.gi[k]||''; el.placeholder=''; });   // 처음 글을 흐리게 보이지 않음 (2026-12-26 밤 운영팀 「플레이스 홀더가 나오지 않도록」)
+    $('ckQuote').checked=S.wantQuote; $('ckStmt').checked=S.wantStmt; $('ckRApply').checked=S.wantApply; $('ckRDoc').checked=S.wantGdoc; $('ckRVisit').checked=S.wantVisit;
+    $('f_onsite').checked=S.onsite; PL={linkSent:S.linkSent, paidAt:S.paidAt}; $('f_taxDate').value=S.taxDate; $('f_taxDate').dispatchEvent(new Event('change')); BIZ=S.bizFiles.slice();
+    $('f_tbdDate').value=S.tbdDate; $('f_tbdDate').dispatchEvent(new Event('change')); CARD={}; paintPay();
+    owner=S.owner; paintOwner(); stage=S.stage; $('f_cancelWhy').value=S.cancelWhy; paintStage(); lockOwner = r && S.owner && me && S.owner!==me && !(window.SY_TEAM && SY_TEAM.admin && SY_TEAM.admin()) ? S.owner : ''; paintLock();
     BASE=S; paintGot(); dirty(); if(qHist) paintDocBtns(); }
   function openRec(r){ endStart(); cur=r; fillForm(r); $('delBtn').hidden=false;
     history.replaceState(null, '', location.pathname+'?open='+encodeURIComponent(r.id)); paintSide(); }
-  function newRec(quiet){ cur=null; fillForm(null); $('delBtn').hidden=true; if(!quiet) history.replaceState(null, '', location.pathname); paintSide(); }
-  const dirty = () => { const ch=!same(formSnap(), BASE); $('saveBtn').classList.toggle('dirty', ch); return ch; };
+  function newRec(quiet){ cur=null; PEND=[]; fillForm(null); $('delBtn').hidden=true; if(!quiet) history.replaceState(null, '', location.pathname); paintSide(); }
+  const dirty = () => { const ch=!sameSnap(formSnap(), BASE) || (!cur && PEND.length>0); $('saveBtn').classList.toggle('dirty', ch); return ch; };
   const onEdit = () => { paintGot(); dirty(); if(isMob()) paintMobHead(); };
   $('form').addEventListener('input', onEdit);
   $('form').addEventListener('change', e=>{ if(e.target.closest('#progs')) paintEtc(); if(e.target.dataset.tbd) paintTbd(); if(e.target.id==='f_vtype') paintVeh(); onEdit(); });
   $('form').addEventListener('submit', e=>e.preventDefault());
-  $('stageSeg').addEventListener('click', e=>{ const b=e.target.closest('[data-s]'); if(!b) return; stage=b.dataset.s; paintStage(); dirty(); });
+  //  단계 — 예약취소는 사유를 받아야 바뀜 (2026-12-26 밤 운영팀 「예약 취소가 되면 사유가 남을 수 있도록」 · d.cancelWhy · 기본 맨 위 「취소 사유」 칸 · 수정 기록 「단계 … → 예약취소 · 사유: …」)
+  $('stageSeg').addEventListener('click', e=>{ const b=e.target.closest('[data-s]'); if(!b || b.dataset.s===stage) return;
+    if(b.dataset.s==='예약취소'){ $('cxWhy').value=''; $('cxErr').textContent=''; $('cxModal').hidden=false; setTimeout(()=>$('cxWhy').focus(), 0); return; }
+    stage=b.dataset.s; paintStage(); onEdit(); });
+  $('cxOk').addEventListener('click', ()=>{ const why=$('cxWhy').value.trim(); if(!why){ $('cxErr').textContent='취소 사유를 넣어 주세요'; $('cxWhy').focus(); return; }
+    stage='예약취소'; $('f_cancelWhy').value=why; $('cxModal').hidden=true; paintStage(); onEdit(); });
+  $('cxWhy').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); $('cxOk').click(); } });
   $('addContact').addEventListener('click', ()=>{ const n=$('contacts').querySelectorAll('.crow').length; $('contacts').insertAdjacentHTML('beforeend', ctRow({...C0}, n)); $('contacts').lastElementChild.querySelector('input').focus(); dirty(); });
   $('contacts').addEventListener('click', e=>{
     const x=e.target.closest('[data-ctx]'); if(x){ const S=formSnap(), i=[...$('contacts').children].indexOf(x.closest('.crow')); S.contacts.splice(i,1); paintCts(S.contacts.length ? S.contacts : [{...C0}]); onEdit(); return; }
@@ -254,9 +332,9 @@
     if(saving) return false; const S=formSnap();
     if(lockOwner){ lockPopup(); return false; }
     { const miss=missingOf(S); if(miss.length){ paintGot(); toast(`꼭 넣을 칸을 채워 주세요: ${miss.join(' · ')}`); return false; } }
-    if(cur && same(S, BASE)) return true;
+    if(cur && sameSnap(S, BASE)) return true;
     saving=true; $('saveBtn').disabled=true;
-    try{ let base=cur, mine=S, what = cur ? changed(S, BASE).map(k=>k==='stage' ? `단계 ${BASE.stage} → ${S.stage}` : LAB[k]).join(' · ') : '새 대관 예약';
+    try{ let base=cur, mine=S, what = cur ? changed(S, BASE).filter((k, _, a)=>!(k==='cancelWhy' && a.includes('stage'))).map(k=>k==='stage' ? `단계 ${BASE.stage} → ${S.stage}${S.stage==='예약취소' && S.cancelWhy ? ' · 사유: '+S.cancelWhy : ''}` : LAB[k]).join(' · ') : '새 대관 예약';
       if(cur && what && !what.startsWith('단계')) what = '고침: ' + what;
       for(let n=0; n<4; n++){
         const it=itemOf(mine, base, what), res=await SY.call({action:'put', item:it, base:base ? String(base.updated||'') : ''});
@@ -265,7 +343,7 @@
           const M={}; Object.keys(LAB).forEach(k=>{ M[k] = !same(mine[k], B[k]) ? mine[k] : T[k]; }); mine=M; base=theirs; continue; }
         const saved={...it, updated:(res && res.updated) || it.updated || ''}; if(SY.live) SY.live.post({t:'put', item:saved});
         const i=items.findIndex(x=>x.id===saved.id); if(i>=0) items[i]=saved; else items.push(saved);
-        openRec(saved); toast(n ? '다른 사람이 그사이 고친 칸과 합쳐 저장했습니다' : '저장했습니다'); return true; }
+        { const pend=PEND.length>0; openRec(saved); toast(n ? '다른 사람이 그사이 고친 칸과 합쳐 저장했습니다' : '저장했습니다'); (pend ? pendFlush(saved.id) : Promise.resolve()).then(()=>syncAuto(live()||saved)).catch(()=>{}); } return true; }
       toast('저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요'); }
     catch(e){ toast(e.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+(e.code||e.message)); }
     finally{ saving=false; $('saveBtn').disabled=false; }
@@ -290,7 +368,7 @@
     finally{ b.disabled=false; } });
 
   // ---------- 2열 · 3열 ----------
-  function paintSide(){ paintHub(); paintNotes(); paintTasks(); if(!$('histModal').hidden) paintHist(); paintMobHead(); }
+  function paintSide(){ paintHub(); paintNotes(); paintTasks(); if(!$('histModal').hidden) paintHist(); paintMobHead(); if(cur) docAutoDone(); }
   //  문서 상태 (문서 줄 「단체문서」 — 서버가 고객이 낸 것을 적음)
   function docState(id){ if(!id) return null; const L=items.filter(r=>!r.deleted && r.callType==='단체문서').map(r=>({r, h:hOf(r)})).filter(x=>x.h.kind==='groupDocs' && x.h.gid===id)
       .sort((a,b)=>String(a.r.saved||'').localeCompare(String(b.r.saved||'')));
@@ -303,14 +381,20 @@
   function paintHub(){ const st=cur ? docState(cur.id) : null;
     $('gdHub').querySelectorAll('[data-gd]').forEach(b=>{ const k=b.dataset.gd, at=docAt(st, k); b.classList.toggle('on', !!at);
       b.title = `${DOC[k][0]} · ${at ? DOC[k][2]+' '+atLab(at) : DOC[k][1]} · 눌러서 문서 창 열기`; }); }
-  SY.help($('gdHelp'), ()=>'<p>대관 고객에게 보내는 문서 네 가지입니다. 누르면 문서 창이 열리고, 고객 링크를 복사해 보낼 수 있습니다.</p><ul><li>초록 ✓ = 고객이 신청서를 냄 · 안내서를 다 읽음 · 서약서에 서명함 · 사전답사를 신청함</li><li>고객이 대관 신청서를 내면 고른 대관 프로그램이 예약 내용에 더해지고 예약 메모에 한 줄 남습니다.</li><li>문서 글은 머리줄 「관리」에서 고칩니다(단체 문서와 따로).</li></ul>');
+  SY.help($('gdHelp'), ()=>'<p>대관 고객에게 보내는 문서 네 가지입니다. 누르면 문서 창이 열리고, 고객 링크를 복사해 보낼 수 있습니다.</p><ul><li>초록 ✓ = 고객이 신청서를 냄 · 안내서를 다 읽음 · 서약서에 서명함 · 사전답사를 신청함</li><li>고객이 대관 신청서를 내면 고른 대관 프로그램이 예약 내용에 더해지고 예약 메모에 한 줄 남습니다.</li><li>체크하면 추후 과업 「대관 신청서 보내기」 · 「대관 안내서 · 서약서 보내기」 · 「사전답사 신청서 보내기」 (고객 링크가 든 멘트)</li><li>신청서를 받기 전(신청서 체크도 없을 때) 안내서 · 서약서 · 사전답사를 체크하면 사유를 묻고, 사유는 예약 메모에 남습니다.</li><li>문서마다 받을 항목 · 글은 문서 창의 톱니에서 고칩니다(단체 문서와 따로).</li></ul>');
   //  예약 메모 (서버 noteAdd · 고객 문서가 더한 줄도) — 위 = 지난 기록 · 아래 = 적는 자리 (단체고객 응대와 같은 틀)
-  function paintNotes(){ const h=cur ? hOf(live()) : {}, L=Array.isArray(h.notes) ? h.notes : [];
+  //  저장하기 전 새 대관에도 메모를 적을 수 있음 (2026-12-26 밤 운영팀 「예약을 저장하지 않아도 예약 메모를 넣을 수 있도록」 · 단체와 같게): PEND 에 모아 두었다가 예약을 저장하면 그때 서버에(noteAdd) · 「저장」 노란 점
+  let PEND = [];
+  async function pendFlush(id){ const L=PEND; PEND=[]; let bad=0;
+    for(const n of L){ try{ await SY.call({action:'noteAdd', id, text:n.text}); }catch(_){ bad++; } }
+    if(L.length){ try{ const f=((await SY.list()).items||[]).find(x=>x.id===id); if(f && SY.live) SY.live.post({t:'put', item:f}); }catch(_){}   // 방금 저장하며 알린 줄(메모 없음)이 새 줄을 덮지 않게 서버 것으로 다시 알림
+      await load(); if(bad) toast('메모 일부를 남기지 못했습니다'); } }
+  function paintNotes(){ const h=cur ? hOf(live()) : {}, L=(Array.isArray(h.notes) ? h.notes : []).concat(cur ? [] : PEND);
     const box=$('noteList'), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 30;
     box.innerHTML = L.map(n=>`<li class="note-it"><div class="note-h"><b class="note-when">${esc(atLab(n.t))}${n.by ? ' · '+esc(n.by) : ''}</b></div><div class="note-tx">${esc(n.text||'')}</div></li>`).join('');
     if(atEnd) box.scrollTop = box.scrollHeight; }
   async function memoSave(){ const t=$('memoBox').value.trim(); if(!t) return;
-    if(!cur){ if(!(await save())) return; }
+    if(!cur){ PEND.push({t:new Date().toISOString(), by:me, text:t}); $('memoBox').value=''; paintNotes(); $('noteList').scrollTop=$('noteList').scrollHeight; dirty(); return; }
     const b=$('memoSave'); b.disabled=true;
     try{ const r=await SY.call({action:'noteAdd', id:cur.id, text:t}); if(r && r.skipped==='same'){ toast('같은 메모가 이미 있습니다'); return; }
       $('memoBox').value=''; await load(); $('noteList').scrollTop=$('noteList').scrollHeight; toast('메모를 남겼습니다'); }
@@ -347,11 +431,12 @@
     $('gdModal').querySelectorAll('[data-gdk]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.gdk===k)));
     $('gdSt').textContent = at ? `${DOC[k][2]} · ${atLab(at)}` : DOC[k][1]; $('gdSt').classList.toggle('on', !!at);
     $('gdGo').innerHTML = cur && (k==='guide' || k==='pledge') ? SY.openIcon('id="gdGoBtn"', {label:`${DOC[k][0]} 보기 (고객 화면 · 새 창)`}) : '';
-    $('gdCfg').hidden = k==='apply'; $('gdCopy').disabled = !cur;
+    { const nm=window.GD_CFG && GD_CFG.name ? GD_CFG.name(k, 'r') : ''; $('gdCfg').hidden=!nm; $('gdCfg').title=nm; $('gdCfg').setAttribute('aria-label', nm); }   // 톱니 = 그 문서의 설정 창 (단체와 같음 · js/gdoccfg.js)
+    $('gdCopy').disabled = !cur;
     const row = (l, x) => x ? `<dt>${esc(l)}</dt><dd>${esc(x)}</dd>` : '';
     let body='';
     if(!cur) body='<p class="hint">대관 예약을 저장한 뒤 고객 링크를 보낼 수 있습니다</p>';
-    else if(k==='apply') body = v && v.d ? `<dl class="rc-dl">${row('낸 때', atLab(v.at))}${row('낸 횟수', v.n>1 ? v.n+'번' : '')}${row('대관 프로그램', (v.d.progs||[]).join(', '))}${row('기타 내용', v.d.etc)}</dl>` : '<p class="hint">아직 낸 신청서가 없습니다</p>';
+    else if(k==='apply'){ const d=v && v.d; body = d ? `<dl class="rc-dl">${row('낸 때', atLab(v.at))}${row('낸 횟수', v.n>1 ? v.n+'번' : '')}${row('업체명', d.org)}${row('담당자', [d.name, d.phone, d.email].filter(Boolean).join(' · '))}${row('대관일', d.date ? SY.dateDisp(d.date) : d.dateTbd ? '미정' : '')}${row('예정 인원', d.people ? d.people+'명' : d.peopleTbd ? '미정' : '')}${row('입장 · 퇴장', (d.tin || d.tout) ? `${d.tin||'미정'} ~ ${d.tout||'미정'}` : '')}${row('대관 프로그램', (d.progs||[]).join(', '))}${row('기타 내용', d.etc)}${row('결제 방법', d.pay ? d.pay+(d.payL ? ` (${d.payL})` : '') : '')}${row('현장 재결제', d.onsite ? '있음' : '')}${row('세금계산서 발행일', d.taxDate ? SY.dateDisp(d.taxDate) : '')}${row('차량', d.vehicle)}${row('미정 항목 답변일', d.tbdDate ? SY.dateDisp(d.tbdDate) : '')}${row('기타 문의', d.memo)}</dl>` : '<p class="hint">아직 낸 신청서가 없습니다</p>'; }
     else if(k==='guide') body = v ? `<dl class="rc-dl">${row('열람 완료', atLab(v.at))}</dl>` : '<p class="hint">아직 고객이 안내서를 다 읽지 않았습니다</p>';
     else if(k==='pledge') body = v ? `<dl class="rc-dl">${row('서명한 때', atLab(v.at))}${row('서명자', v.name)}${row('서약일', v.date)}</dl><div class="rc-sig" id="docSig"></div>` : '<p class="hint">아직 서명하지 않았습니다</p>';
     else if(k==='visit'){ const d=v && v.d; body = d ? `<dl class="rc-dl">${row('신청한 때', atLab(v.last||v.at))}${row('답사 희망일', d.date ? SY.dateDisp(d.date) : d.dateTbd ? '미정' : '')}${row('입장 시각', d.time || (d.timeTbd ? '미정' : ''))}${row('답사 인원', d.people ? d.people+'명' : d.peopleTbd ? '미정' : '')}${row('신청자', d.name)}${row('연락처', d.phone)}${row('요청 사항', d.memo)}${row('바뀐 점', (v.chg||[]).join('\n'))}</dl>` : '<p class="hint">아직 사전답사 신청이 없습니다</p>'; }
@@ -385,9 +470,15 @@
       <div class="task-h">${SY.dragHandle('끌어서 순서 바꾸기')}<span class="task-c"><input type="checkbox" data-tk="${id}" title="체크하면 완료"${ok ? ' checked' : ''}><input class="ttl" data-tttl="${id}" value="${esc(d.title)}" data-ime="ko" spellcheck="false" autocomplete="off" title="${esc(d.title)}"></span><span class="tctl">${SY.whoBtn({names, sel:who, cls:'twho', attrs:`data-twho="${id}"`, def:'담당 없음', title:'담당 고르기'})}
         <label class="tdue" title="마감일 · 바꿀 수 있음">마감 <input type="date" data-tdue="${id}" value="${esc(d.due||'')}"></label><button type="button" class="tsave${DR[r.id] ? ' dirty' : ''}" data-tsave="${id}" title="이 과업의 고친 내용(제목 · 마감일 · 담당 · 메모 · 세부 과제)을 지금 저장">저장</button><button type="button" class="del" data-tdel="${id}" title="이 과업 삭제 (확인 뒤)" aria-label="과업 삭제">×</button></span></div>
       <div class="tsubs">${subsOf(d).map(s=>`<div class="tsub-row"><label class="tsub${s.done ? ' on' : ''}"><input type="checkbox" data-xsub="${id}|${esc(s.id)}"${s.done ? ' checked' : ''}> ${esc(s.title)}</label><button type="button" class="tsub-del" data-xdel="${id}|${esc(s.id)}" title="세부 과제 빼기">×</button></div>`).join('')}<div class="tsub-add"><input data-ime="ko" data-xadd="${id}" placeholder="+ 세부 과제 추가 (적고 Enter)" autocomplete="off"><button type="button" class="btn" data-xaddbtn="${id}">추가</button></div></div>
-      <textarea data-tm="${id}" placeholder="메모">${esc(d.memo||'')}</textarea>
+      <textarea data-tm="${id}" placeholder="메모">${esc(d.memo||'')}</textarea>${d.auto==='tax' ? taxExtra() : ''}
     </li>`; }).join('');
     SY.enhanceDates($('taskList')); }
+  //  세금계산서 과업: 올린 사업자등록증 · 통장사본 내려받기 (단체 세금계산서 과업과 같음 · 통장사본 = 설정 줄 bankcopy · 단체 화면에서 올림)
+  const DL_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>';
+  function taxExtra(){ const r=cur && live(), biz=r ? (Array.isArray(dOf(r).bizFiles) ? dOf(r).bizFiles : []) : [], bk=items.find(x=>x.id==='bankcopy' && !x.deleted), bf=(bk && hOf(bk).files) || {};
+    const a=[...biz.map(f=>`<a class="tx-file" href="${esc(f.url)}" target="_blank" rel="noopener" title="사업자등록증 · ${esc(f.name)}">${esc(f.name)}</a>`),
+      ...[['saw','사유원 통장사본'],['shi','신라철강 통장사본']].filter(([k])=>bf[k] && bf[k].url).map(([k, l])=>`<a class="btn sm tx-dl" href="${esc(bf[k].url)}" target="_blank" rel="noopener" title="${l} 내려받기">${DL_SVG}${l}</a>`)];
+    return a.length ? `<div class="tx-biz rc-taxx">${a.join('')}</div>` : ''; }
   if(SY.sortable) SY.sortable($('taskList'), {item:'.task', handle:'.sy-drag', onEnd: async rows=>{
     const ids=rows.map(li=>li.dataset.id);
     for(let i=0;i<ids.length;i++){ const r=items.find(x=>x.id===ids[i]), d0=r && taskD(r); if(!d0 || d0.ord===i) continue;
@@ -417,7 +508,8 @@
       if(t.checked) cur0[sid]=1; else delete cur0[sid]; sd[day]=cur0; D.subDone=sd; markTask(id); t.closest('.tsub').classList.toggle('on', t.checked); return; }
     if(t.dataset.tk){ const id=t.dataset.tk, r=items.find(x=>x.id===id), d0=r && (DR[id] || taskD(r)); if(!d0) return;
       const d={...d0, done:{...(d0.done||{})}}, k=d.due||''; if(t.checked) d.done[k]={at:new Date().toISOString(), by:me}; else delete d.done[k];
-      t.disabled=true; try{ await taskPut(r, d, t.checked ? '완료' : '완료 취소'); delete DR[id]; paintTasks(); }catch(x){ t.checked=!t.checked; toast(x.code==='conflict' ? '그사이 다른 사람이 고쳤습니다. 다시 눌러 주세요' : '저장하지 못했습니다'); } finally{ t.disabled=false; } } });
+      if(d.auto==='paycheck' && t.checked && cur && !PL.linkSent && !BASE.linkSent){ t.checked=false; toast('결제링크 전송을 먼저 체크해 주세요. (결제링크를 보내기 전에는 입금 확인을 할 수 없습니다)'); return; }
+      t.disabled=true; try{ await taskPut(r, d, t.checked ? '완료' : '완료 취소'); delete DR[id]; paintTasks(); if(d.auto==='linksend' || d.auto==='paycheck') await payFromTask(d.auto==='linksend' ? 'linkSent' : 'paidAt', t.checked); }catch(x){ t.checked=!t.checked; toast(x.code==='conflict' ? '그사이 다른 사람이 고쳤습니다. 다시 눌러 주세요' : '저장하지 못했습니다'); } finally{ t.disabled=false; } } });
   const subAdd = id => { const inp=$('taskList').querySelector(`[data-xadd="${CSS.escape(id)}"]`), v=inp && inp.value.trim(), D=draft(id); if(!v || !D) return;
     D.subs=[...(Array.isArray(D.subs) ? D.subs : []), {id:SY.newId('s', 3), title:v}]; paintTasks(); markTask(id); const n=$('taskList').querySelector(`[data-xadd="${CSS.escape(id)}"]`); if(n) n.focus(); };
   $('taskList').addEventListener('keydown', e=>{ const t=e.target; if(t.dataset.xadd && e.key==='Enter' && !e.isComposing && e.keyCode!==229){ e.preventDefault(); subAdd(t.dataset.xadd); } });
@@ -429,6 +521,72 @@
       sv.disabled=true; try{ await taskPut(r, D, '고침'); delete DR[id]; paintTasks(); toast('과업을 저장했습니다'); }catch(q){ toast(q.code==='conflict' ? '그사이 다른 사람이 고쳤습니다. 다시 저장해 주세요' : '저장하지 못했습니다'); } finally{ sv.disabled=false; } return; }
     const b=e.target.closest('[data-tdel]'); if(!b) return; const r=items.find(q=>q.id===b.dataset.tdel), d=r && taskD(r); if(!d) return;
     SY.ask(`「${esc(d.title)}」 과업을 삭제할까요?`, async ()=>{ try{ await SY.call({action:'del', id:r.id}); if(SY.live) SY.live.post({t:'del', id:r.id}); items=items.filter(q=>q.id!==r.id); delete DR[r.id]; paintTasks(); toast('과업을 삭제했습니다'); }catch(q){ toast('삭제하지 못했습니다'); } }, '삭제'); });
+
+  // ---------- 자동 추후 과업 (2026-12-26 밤 운영팀 「결제 · 견적서 · 거래명세서 · 문서 허브 체크로 추후과업이 나오도록 · 단체예약과 동일하게」) ----------
+  //  단체(js/group/09-tasks.js syncAutoTasks)와 같은 조건 · 같은 이름 — 대관 과업은 「개인업무」 줄(d.rent = 이 예약 · d.auto = 아래 열쇠)이라 나의 할일에도 그대로 · 「저장」 할 때 맞춤
+  //   조건이 생기면 과업을 만들고(담당 = 영업 담당 · 없으면 나 · 마감 = 오늘 · 입금 확인 = 결제링크 보낸 다음날) · 조건이 없어지면 안 끝난 과업은 지움(끝낸 것은 남김)
+  //   결제링크 전송 · 입금 확인 = 예약 내용의 체크와 서로 맞춤 · 신청서 · 안내서 · 서약서 · 사전답사 보내기 = 고객이 내면(서명 · 신청) 저절로 끝남 · 문서 보내기 과업의 메모 = 고객 링크가 든 멘트
+  const DOC_SUBS = { quote:[['make','견적서 생성'],['send','견적서 전송'],['nas','견적서 NAS에 업로드']], stmt:[['make','거래명세서 생성'],['send','거래명세서 전송'],['nas','거래명세서 NAS에 업로드']] };
+  const RENT_AUTO = { rasend:'대관 신청서 보내기', rdsend:'대관 안내서 · 서약서 보내기', rvsend:'사전답사 신청서 보내기', quote:'견적서 발급', stmt:'거래명세서 발급', tax:'세금계산서 발행', linksend:'결제링크 전송', paycheck:'입금 확인' };
+  const autoWant = S => [S.wantApply && 'rasend', S.wantGdoc && 'rdsend', S.wantVisit && 'rvsend', S.wantQuote && 'quote', S.wantStmt && 'stmt', S.pay==='세금계산서' && 'tax', S.pay==='결제링크' && 'linksend', S.pay==='결제링크' && 'paycheck'].filter(Boolean);
+  const nextDay = v => { const d=new Date(v||Date.now()); d.setDate(d.getDate()+1); return SY.ymd(d); };
+  const ymdDot = v => v ? `${v.replace(/-/g,'.')} (${'일월화수목금토'[new Date(v+'T00:00').getDay()]})` : '';
+  function autoMemo(id, S, links){ const org=S.org||'(업체명)';
+    if(id==='rasend') return `[사유원] 대관 신청서 송부\n안녕하세요, 사유원입니다.\n\n사유원 대관을 문의해 주셔서 진심으로 감사드립니다.\n아래 링크에서 대관 신청서를 작성해 주시면, 담당자가 내용을 확인한 뒤 연락드리겠습니다.\n(링크 : ${links.apply||'(신청서 링크)'})`;
+    if(id==='rdsend') return `[사유원] 대관 안내서 및 서약서 송부\n안녕하세요, 사유원입니다.\n\n대관을 신청해 주셔서 감사합니다.\n대관의 최종 등록을 위해 대관 안내서와 서약서를 보내드립니다.\n(안내서 링크 : ${links.guide||'(안내서 링크)'})\n(서약서 링크 : ${links.pledge||'(서약서 링크)'})`;
+    if(id==='rvsend') return `[사유원] 사전 답사 신청서 송부\n안녕하세요, 사유원입니다.\n\n대관 전 사전 답사를 원하시면 아래 링크에서 사전 답사 신청서를 작성해 주세요.\n(링크 : ${links.visit||'(사전답사 링크)'})`;
+    if(id==='tax'){ const email=(S.contacts.find(c=>c.email)||{}).email; return `[세금계산서] ${org}\n1. 금액\n- 사유원 :       원\n- 신라 :       원\n2. 사업자 등록증 : 파일 첨부\n3. 이메일 : ${email||'(담당자 이메일)'}\n4. 발행일 : ${ymdDot(S.taxDate||S.date)||'(대관일)'}\n5. 실제 대관일 : ${ymdDot(S.date)||'(대관일)'}\n감사합니다~`; }
+    return ''; }
+  const autoTasks = id => items.filter(r=>!r.deleted && r.callType==='개인업무' && (taskD(r)||{}).rent===id && (taskD(r)||{}).auto);
+  let autoBusy=false;
+  async function syncAuto(rec){ if(autoBusy || !rec) return; autoBusy=true;
+    try{ const S=snapOf(rec), want=autoWant(S), have=autoTasks(rec.id), now=new Date().toISOString(), org=rec.org||'대관', who=[S.owner || me];
+      let links={}; if(want.some(k=>/^r[adv]send$/.test(k)) && !have.some(r=>/^r[adv]send$/.test(taskD(r).auto))){ try{ const t=await tok(); if(t) links={apply:url('apply', t), guide:url('guide', t), pledge:url('pledge', t), visit:url('visit', t)}; }catch(_){} }
+      let ord=tasksOf(rec.id).length, n=0;
+      for(const k of want){ if(have.some(r=>taskD(r).auto===k)) continue;
+        const d={title:RENT_AUTO[k], repeat:'none', due: k==='paycheck' ? nextDay(S.linkSent || now) : today(), memo:autoMemo(k, S, links), memoAuto:autoMemo(k, S, links), subs:(DOC_SUBS[k]||[]).map(([id, t])=>({id, title:t})), list:'운영', rent:rec.id, auto:k, ord:ord++,
+          link:{href:'rentcs.html?open='+encodeURIComponent(rec.id), src:'대관 · '+org}}; SY.setOwners(d, who);
+        const it={id:SY.newId('', 5), callType:'개인업무', saved:now, takenBy:me, owner:d.owner, summary:`${d.title} · ${org}`.slice(0,120), history:JSON.stringify({kind:'task', d, log:[{at:now, by:me, what:'자동 과업 (대관고객 응대 · '+org+')'}]})};
+        const res=await SY.call({action:'put', item:it}); const s2={...it, updated:(res && res.updated)||''}; if(SY.live) SY.live.post({t:'put', item:s2}); items.push(s2); n++; }
+      for(const r of have){ const d=taskD(r); if(want.includes(d.auto) || isDone(d)) continue;
+        try{ await SY.call({action:'del', id:r.id}); if(SY.live) SY.live.post({t:'del', id:r.id}); items=items.filter(q=>q.id!==r.id); }catch(_){} }
+      //  결제링크 전송 · 입금 확인 = 예약의 체크와 맞춤
+      for(const [k, f] of [['linksend','linkSent'],['paycheck','paidAt']]){ const r=want.includes(k) && autoTasks(rec.id).find(x=>taskD(x).auto===k); if(!r) continue; const d=taskD(r), on=!!S[f];
+        if(on===isDone(d)) continue; const d2={...d, done:{...(d.done||{})}}; if(on) d2.done[d.due||'']={at:S[f], by:me}; else delete d2.done[d.due||''];
+        if(k==='paycheck' && S.linkSent && !on) d2.due=nextDay(S.linkSent);
+        try{ await taskPut(r, d2, on ? '완료 (예약 내용 체크)' : '완료 취소 (예약 내용 체크)', true); }catch(_){} }
+      //  세금계산서 문구: 아직 안 끝났고 직접 고치지 않았으면 새 값(이메일 · 발행일 · 대관일)으로
+      { const r=want.includes('tax') && autoTasks(rec.id).find(x=>taskD(x).auto==='tax'), d=r && taskD(r), m=d && autoMemo('tax', S, {});
+        if(d && !isDone(d) && d.memo===d.memoAuto && m!==d.memo){ try{ await taskPut(r, {...d, memo:m, memoAuto:m}, '', true); }catch(_){} } }
+      if(n) toast(`추후 과업 ${n}개를 만들었습니다`);
+      paintTasks(); }
+    finally{ autoBusy=false; } }
+  //  고객이 문서를 내면(신청서 제출 · 서약서 서명 · 사전답사 신청) 그 「보내기」 과업을 저절로 끝냄
+  let docBusy=false;
+  async function docAutoDone(){ if(docBusy || !cur) return; const st=docState(cur.id); if(!st) return;
+    const L=autoTasks(cur.id).filter(r=>{ const d=taskD(r), k={rasend:'apply', rdsend:'pledge', rvsend:'visit'}[d.auto]; return k && !isDone(d) && docAt(st, k); }); if(!L.length) return;
+    docBusy=true; try{ for(const r of L){ const d=taskD(r), d2={...d, done:{...(d.done||{}), [d.due||'']:{at:new Date().toISOString(), by:'고객 문서'}}}; try{ await taskPut(r, d2, '완료 (고객이 문서를 냄)', true); }catch(_){} } paintTasks(); } finally{ docBusy=false; } }
+  $('gdHub').addEventListener('change', e=>{ if(e.target.dataset && e.target.dataset.want) dirty(); });
+  //  신청서를 안 냈고 신청서 체크도 없으면 안내서 · 서약서 · 사전답사 체크는 사유를 받아야 (단체 js/group/21-doc-hub.js 와 같음) — 사유 = 예약 메모 한 줄
+  let whyCk=null;
+  [['ckRDoc','안내서 · 서약서'],['ckRVisit','사전답사']].forEach(([id, lab])=>{ const c=$(id);
+    c.addEventListener('click', ev=>{ if(!c.checked) return; const st=cur ? docState(cur.id) : null;
+      if((st && st.apply) || $('ckRApply').checked) return;
+      ev.preventDefault(); whyCk={c, lab}; $('gdWhyIn').value=''; $('gdWhyWhat').textContent=`${lab} — 대관 신청서를 아직 받지 않았습니다`; $('gdWhyModal').hidden=false; setTimeout(()=>$('gdWhyIn').focus(), 0); }); });
+  $('gdWhyOk').addEventListener('click', async ()=>{ const w=whyCk; if(!w){ $('gdWhyModal').hidden=true; return; }
+    const why=$('gdWhyIn').value.trim().replace(/\s*\n\s*/g,' '); if(!why){ $('gdWhyIn').focus(); toast('사유를 적어 주세요.'); return; }
+    const text=`[${w.lab}] 신청서 없이 진행 — ${why}`; $('gdWhyModal').hidden=true; whyCk=null; w.c.checked=true; dirty();
+    if(!cur){ PEND.push({t:new Date().toISOString(), by:me, text}); paintNotes(); return; }
+    try{ await SY.call({action:'noteAdd', id:cur.id, text}); await load(); }catch(_){ toast('사유를 메모에 남기지 못했습니다'); } });
+  $('gdWhyIn').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); $('gdWhyOk').click(); } });
+  //  추후 과업 「결제링크 전송」 · 「입금 확인」 을 체크하면 예약 내용의 그 체크도 (단체와 같음 · 다른 고친 칸은 그대로 두고 그 값만 바로 저장)
+  async function payFromTask(f, on){ const r=live(); if(!r) return; const S=snapOf(r), at=on ? new Date().toISOString() : '';
+    if(S.pay!=='결제링크') return; S[f]=at; if(f==='linkSent' && !on) S.paidAt='';
+    try{ const it=itemOf(S, r, `${LAB[f]} ${on ? '체크' : '해제'} (추후 과업)`), res=await SY.call({action:'put', item:it, base:String(r.updated||'')});
+      if(res && res.conflict){ toast('그사이 다른 사람이 고쳤습니다. 다시 열어 주세요'); await load(); return; }
+      const saved={...it, updated:(res && res.updated)||''}; if(SY.live) SY.live.post({t:'put', item:saved}); const i=items.findIndex(x=>x.id===saved.id); if(i>=0) items[i]=saved; cur=saved;
+      PL[f]=at; BASE[f]=at; if(f==='linkSent' && !on){ PL.paidAt=''; BASE.paidAt=''; } paintPay(); dirty(); syncAuto(saved).catch(()=>{}); }
+    catch(_){ toast('예약 내용의 체크를 저장하지 못했습니다'); } }
 
   // ---------- 대관 예약 목록 · 삭제된 대관 ----------
   const progLab = r => { const p=progsOf(r), e=dOf(r).progEtc; return p.map(x=>x==='기타' && e ? `기타(${e})` : x).join(', '); };
@@ -458,9 +616,6 @@
     catch(x){ b.disabled=false; toast('되살리지 못했습니다'); } });
 
   // ---------- 관리 (대관 안내서 · 서약서 · 사전답사 신청서 — 단체 것과 따로 · js/gdoccfg.js) ----------
-  $('tcfgBtn').addEventListener('click', ()=>{ $('cfgModal').hidden=false; });
-  $('cfgModal').addEventListener('click', e=>{ const b=e.target.closest('[data-cfg]'); if(!b) return; $('cfgModal').hidden=true;
-    if(window.GD_CFG) GD_CFG.open(b.dataset.cfg, {pre:'r', tok: async ()=>cur ? tok() : ''}); });
 
   // ---------- 창 닫기 (× · Esc 는 공통) ----------
   document.addEventListener('click', e=>{ const x=e.target.closest('.modal [data-x]'); if(x) x.closest('.modal').hidden=true; });

@@ -29,6 +29,21 @@ var SY_FORMF = (()=>{
       {k:'name', l:'신청자 성함', r:1, lock:'sr', why:W_CONTACT},
       {k:'phone', l:'연락처', r:1, lock:'sr', why:W_CONTACT},
       {k:'memo', l:'요청 사항', r:0},
+    ],
+    //  대관 신청서 (rapply.html · 대관고객 응대 문서 창 톱니 「대관 신청서 관리」 · kv gdoccfg 의 rapply.fld · 서버 FLD_DEF.rapply 와 같게 · 2026-12-26)
+    rapply: [
+      {k:'org', l:'업체명', r:1, lock:'sr', why:W_CONTACT},
+      {k:'name', l:'담당자 성함', r:1, lock:'sr', why:W_CONTACT},
+      {k:'phone', l:'연락처', r:1, lock:'sr', why:W_CONTACT},
+      {k:'email', l:'이메일', r:0},
+      {k:'date', l:'대관일', r:0, t:1, tbd:1},
+      {k:'people', l:'예정 인원', r:0, t:1, tbd:1},
+      {k:'tin', l:'입장 시각', r:0},
+      {k:'tout', l:'퇴장 시각', r:0},
+      {k:'pay', l:'결제 방법', r:0, t:1, tbd:1},
+      {k:'veh', l:'차량', r:0, t:1, tbd:1},
+      {k:'progs', l:'대관 프로그램', r:1, lock:'sr', why:W_ITEMS},
+      {k:'memo', l:'기타 문의', r:0},
     ] };
   //  한 칸의 실제 값 {k, show, req, tbd, label, help, d(처음 값)} — 잠긴 것은 설정과 상관없이 처음 값
   const one = (d, c) => { c = c && typeof c==='object' ? c : {}; const L=d.lock||'';

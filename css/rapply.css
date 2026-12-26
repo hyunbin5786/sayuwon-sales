@@ -4,9 +4,9 @@
 
 
 .ra-progs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.ra-ck{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--white);font:500 var(--fs-15) var(--sans);color:var(--ink);cursor:pointer;user-select:none}
-.ra-ck input{margin:0;width:18px;height:18px;flex:none}
-.ra-ck:has(input:checked){background:var(--pine-soft);border-color:var(--pine);color:var(--pine);font-weight:700}
+.ra-ck{display:flex;align-items:center;gap:10px;min-height:var(--field-h);padding:6px 10px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--white);font:400 var(--fs-13) var(--sans);color:var(--ink);cursor:pointer;user-select:none}
+.ra-ck input{margin:0;width:16px;height:16px;flex:none}
+.ra-ck:has(input:checked){background:var(--pine-soft);border-color:var(--pine);color:var(--pine);font-weight:500}
 .ra-etc{margin-top:12px}
 .ra-etc[hidden]{display:none}
 .ra-etc.bad input{border-color:var(--red)}
@@ -16,3 +16,6 @@
 @media (max-width:480px){ .ra-progs{grid-template-columns:minmax(0,1fr)} }
 .ra-main .ap-memo{margin-top:12px}
 .ra-main .ap-in .ap-unit input{height:var(--field-h)}
+/* 받을 항목에서 숨긴 칸 · 결제 방법 안내 글 · 필수인데 빈 칸 (2026-12-26 밤) */
+.ra-payq{margin:6px 0 0;font-size:var(--fs-13);color:var(--gray-30);white-space:pre-line}
+.ra-payq[hidden]{display:none}
