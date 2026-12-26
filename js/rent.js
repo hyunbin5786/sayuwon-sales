@@ -4,6 +4,8 @@
 //   아직 아무도 고치지 않았으면 아래 DEFAULT(2026-11-24 노션 표 + 웨딩 · 돌잔치 · 룩북 · CF 금액 안내)를 보여 주고, 처음 고칠 때 함께 저장
 //   고치기 · 더하기 · 빼기 · 순서는 늘 최신을 받아 그 위에 (여러 명이 같이 고쳐도 덮어쓰지 않게) · 다른 컴퓨터에서 바뀌면 바로 다시 받음 (SY.live.onRev)
 //   칸을 더 늘리려면 COLS 에 한 줄 더하면 됨 (예전 줄은 빈 칸으로 보임)
+//   빼기 = 줄을 없애지 않고 같은 기록 줄의 trash:[{…항목, deleted:일시, deletedBy:사람}] 로 옮김 (2026-12-27 QA · 철칙 2 지우지 않는다) → 「삭제된 항목」 창에서 되살리기 · 모르는 칸(rest)은 저장할 때 그대로 둠
+//   고치기 창: 고친 것이 있으면 「저장」 에 노란 점(헌법 여섯) · 고친 채 닫으면 닫을지 물음
 (function(){
   const $ = s => document.querySelector(s), esc = SY.esc;
   const user = SY.user() || {}; $('#me').innerHTML = user.name ? `👤 <b>${esc(user.name)}</b>` : '';
@@ -25,31 +27,33 @@
     {id:'r8', item:'(실내) PPT 세미나', basis:'30분', price:'500,000원', extra:'', place:'몽몽차방, 당두봉갈', note:''},
     {id:'r9', item:'(단체행사)', basis:'', price:'', extra:'', place:'(100명 내외) 사담 수변 무대/심포니6/매원평전\n(50명 내외) 소요헌 사담 수변 무대/명정\n(30명 내외) 유원 사야정\n(10인 이하) 소요헌, 현암, 유원 사야정', note:''},
   ];
-  let rows=DEFAULT.map(r=>({...r})), log=[], saved=false, loaded=false, busy=false, editId=null;
+  let rows=DEFAULT.map(r=>({...r})), log=[], trash=[], saved=false, loaded=false, busy=false, editId=null;
 
   // ---------- 받기 · 저장 ----------
   function fromItems(items){ const it=(items||[]).find(x=>x.id===ID && !x.deleted); let h=null; try{ h=JSON.parse((it && it.history)||'null'); }catch(_){}
-    return it && h && Array.isArray(h.rows) ? {rows:h.rows, log:Array.isArray(h.log)?h.log:[], item:it} : {rows:DEFAULT.map(r=>({...r})), log:[], item:null}; }
+    return it && h && Array.isArray(h.rows) ? {rows:h.rows, log:Array.isArray(h.log)?h.log:[], trash:Array.isArray(h.trash)?h.trash:[], rest:h, item:it} : {rows:DEFAULT.map(r=>({...r})), log:[], trash:[], rest:{}, item:null}; }
+  const take = r => { rows=r.rows; log=r.log; trash=r.trash; saved=!!r.item; if(!$('#trashModal').hidden) trashPaint(); };
   async function fetchNow(){ const j=await SY.list(); return fromItems(j.items); }
   async function load(){ st('불러오는 중…','wait');
     if(!loaded) $('#body').innerHTML=SY.skel('table', 7, {cols:5, label:'대관 규정을 불러오는 중'});   // 받는 동안 표 자리에 스켈레톤 (2026-11-27)
-    try{ const r=await fetchNow(); rows=r.rows; log=r.log; saved=!!r.item; loaded=true; st('',''); render(); }
+    try{ take(await fetchNow()); loaded=true; st('',''); render(); }
     catch(e){ st(e.code==='bad_key' ? SY.authFail() : '불러오지 못함 — 잠시 뒤 다시 열어 주세요', 'bad'); loaded=true; render(); } }
-  // 최신을 받아 fn(rows) 로 바꾼 뒤 저장
+  // 최신을 받아 fn(rows, 받은 것) 로 바꾼 뒤 저장 — fn 은 새 줄들(배열)이나 {rows, trash} 를 돌려줌 · 그만두려면 null
   async function change(fn, what){
     if(busy) return false; busy=true; st('저장 중…','wait');
-    try{ const cur=await fetchNow(), next=fn(cur.rows.map(r=>({...r}))); if(!next){ st('',''); return false; }
+    try{ const cur=await fetchNow(), res=fn(cur.rows.map(r=>({...r})), cur); if(!res){ st('',''); return false; }
+      const next=Array.isArray(res) ? res : res.rows, tr=Array.isArray(res) ? cur.trash : res.trash;
       const now=new Date().toISOString(), lg=[...cur.log, {at:now, by:user.name||'', what}].slice(-100);
-      const item={...(cur.item||{}), id:ID, callType:TYPE, saved:(cur.item && cur.item.saved)||now, takenBy:user.name||'', owner:'', summary:`대관 규정 및 상품 ${next.length}개 · ${what}`.slice(0,120), history:JSON.stringify({rows:next, log:lg, at:now, by:user.name||''})};
+      const item={...(cur.item||{}), id:ID, callType:TYPE, saved:(cur.item && cur.item.saved)||now, takenBy:user.name||'', owner:'', summary:`대관 규정 및 상품 ${next.length}개 · ${what}`.slice(0,120), history:JSON.stringify({...cur.rest, rows:next, trash:tr, log:lg, at:now, by:user.name||''})};
       delete item.date; delete item.org;
       await SY.call({action:'put', item}); SY.live.post({t:'put', item});
-      rows=next; log=lg; saved=true; render(); st(`저장됨 ${new Date().toTimeString().slice(0,5)}`, 'ok'); return true; }
+      rows=next; log=lg; trash=tr; saved=true; if(!$('#trashModal').hidden) trashPaint(); render(); st(`저장됨 ${new Date().toTimeString().slice(0,5)}`, 'ok'); return true; }
     catch(e){ st('저장 못 함 — 다시 해 주세요','bad'); toast(e.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+(e.code||e.message)); return false; }
     finally{ busy=false; } }
 
   // ---------- 표 ----------
   const cell = v => esc(v||'').replace(/\n/g,'<br>');
-  // 표 = 핵심만 (2026-11-24): 항목 · 산출 기준 · 기준 금액(첫 줄) · 장소(앞 2곳 + 외 n곳) · 줄을 누르면 오른쪽 옆 보기 (2026-11-30 「자세히 보기」 단추 없앰 · 마우스를 올리면 말풍선)(노션 사이드 보기처럼)에 모든 칸
+  // 표 = 핵심만 (2026-11-24): 항목 · 산출 기준 · 기준 금액(첫 줄) · 장소(앞 2곳 + 외 n곳) · 줄을 누르면 오른쪽 옆 보기 (2026-11-30 「자세히 보기」 단추 없앰 · 줄 전체 말풍선은 2026-12-27 뺌 — 헌법 열다섯 4)(노션 사이드 보기처럼)에 모든 칸
   const first = v => String(v||'').split('\n').map(s=>s.trim()).filter(Boolean)[0] || '';
   const places = v => String(v||'').split(/[\/,\n]+/).map(s=>s.replace(/^\([^)]*\)\s*/,'').trim()).filter(Boolean);
   const placeShort = v => { const p=places(v); return p.length>2 ? `${p.slice(0,2).join(' · ')} 외 ${p.length-2}곳` : p.join(' · '); };
@@ -68,7 +72,6 @@
   }
   $('#q').addEventListener('input', render);
   // 끌어서 순서 바꾸기 (2026-11-30 · 손잡이를 잡고): 찾는 중에는 손잡이가 없음(일부만 보이는 목록) · 놓으면 최신을 받아 그 위에서 옮겨 저장 · 2026-12-05 공통 모듈 SY.sortable 로(헌법 스물셋)
-  const sorting = () => document.documentElement.classList.contains('sy-sorting');
   SY.sortable($('#body'), {item:'tr[data-rid]', onEnd:(trs, tr)=>{ const ids=trs.map(x=>x.dataset.rid), id=tr.dataset.rid, name=first((rows.find(x=>x.id===id)||{}).item);
     change(list=>{ const from=list.findIndex(x=>x.id===id); if(from<0) return null; const [moved]=list.splice(from,1), i=ids.indexOf(id), nx=ids.slice(i+1).find(k=>list.some(x=>x.id===k));   // 내 뒤에 온 줄 앞으로 (없으면 맨 끝)
       const k = nx ? list.findIndex(x=>x.id===nx) : list.length; list.splice(k,0,moved); return list; }, `순서 바꿈: ${name}`); }});
@@ -78,10 +81,17 @@
     if(id && !r) return;
     $('#eTitle').textContent = id ? `「${(r.item||'').split('\n')[0]}」 고치기` : '대관 항목 추가';
     $('#eFields').innerHTML = COLS.map(([k,l,req])=>`<label class="ef"><span>${l}${req?' <i>*</i>':''}</span><textarea id="f_${k}" data-ime="ko" rows="${k==='item'?1:k==='price'||k==='note'||k==='place'?4:2}">${esc(r[k]||'')}</textarea></label>`).join('');
-    $('#eDel').hidden=!id; $('#eErr').textContent=''; $('#editModal').hidden=false; setTimeout(()=>$('#f_item').focus(), 0); }
-  const closeEdit = () => { $('#editModal').hidden=true; editId=null; };
+    $('#eDel').hidden=!id; $('#eErr').textContent=''; eOrig=eVals(); eMark(); $('#editModal').hidden=false; setTimeout(()=>$('#f_item').focus(), 0); }
+  // 저장하지 않은 수정 = 「저장」 에 노란 점 (헌법 여섯 · css/menu.css .btn.dirty) · 고친 채 닫으면(× · Esc · 바깥) 닫을지 물음
+  let eOrig='';
+  const eVals = () => COLS.map(([k])=>($('#f_'+k)||{}).value||'').join('\u0001');
+  const eDirty = () => !$('#editModal').hidden && eVals()!==eOrig;
+  const eMark = () => $('#eOk').classList.toggle('dirty', eVals()!==eOrig);
+  $('#eFields').addEventListener('input', eMark);
+  function closeEdit(sure){ if(sure!==true && eDirty()){ ask('고친 내용을 저장하지 않았습니다.<br>저장하지 않고 닫을까요?', '닫기', ()=>closeEdit(true)); return; }
+    $('#editModal').hidden=true; $('#eOk').classList.remove('dirty'); editId=null; }
   $('#addBtn').onclick=()=>openEdit(null);
-  $('#eNo').onclick=closeEdit;
+  $('#eNo').onclick=()=>closeEdit();
   $('#editModal').addEventListener('mousedown', e=>{ if(e.target.id==='editModal') closeEdit(); });
   $('#eOk').onclick=async()=>{
     const v={}; COLS.forEach(([k])=>{ v[k]=$('#f_'+k).value.replace(/\r\n?/g,'\n').replace(/\s+$/,'').replace(/^\s*\n/,''); });
@@ -89,7 +99,7 @@
     const id=editId, name=v.item.split('\n')[0];
     const ok=await change(list=>{ if(id){ const i=list.findIndex(x=>x.id===id); if(i<0){ toast('그사이 다른 분이 이 항목을 뺐습니다.'); return null; } list[i]={...list[i], ...v}; return list; }
       return [...list, {id:'r'+Date.now().toString(36), ...v}]; }, id ? `고침: ${name}` : `추가: ${name}`);
-    if(ok){ closeEdit(); toast(id ? `「${name}」을 고쳤습니다.` : `「${name}」을 추가했습니다.`); } };
+    if(ok){ closeEdit(true); toast(id ? `「${name}」을 고쳤습니다.` : `「${name}」을 추가했습니다.`); } };
   $('#eDel').onclick=()=>{ const r=rows.find(x=>x.id===editId); if(r) askDel(r); };
   // ---------- 빼기 (고치기 창의 「이 항목 빼기」) ----------
   let askFn=null;
@@ -97,19 +107,26 @@
   $('#askNo').onclick=()=>{ $('#askModal').hidden=true; askFn=null; };
   $('#askYes').onclick=()=>{ $('#askModal').hidden=true; const f=askFn; askFn=null; if(f) f(); };
   function askDel(r){ const name=(r.item||'').split('\n')[0];
-    ask(`「<b>${esc(name)}</b>」 항목을 표에서 뺄까요? (팀이 함께 보는 표에서 빠집니다)`, '빼기', async()=>{ if(await change(list=>list.filter(x=>x.id!==r.id), `빼기: ${name}`)){ closeEdit(); toast(`「${name}」을 뺐습니다.`); } }); }
+    ask(`「<b>${esc(name)}</b>」 항목을 표에서 뺄까요? (팀이 함께 보는 표에서 빠집니다)`, '빼기', async()=>{
+      if(await change((list, cur)=>{ const m=list.find(x=>x.id===r.id); if(!m){ toast('그사이 다른 분이 이 항목을 뺐습니다.'); return null; }
+        return {rows:list.filter(x=>x.id!==r.id), trash:[{...m, deleted:new Date().toISOString(), deletedBy:user.name||''}, ...cur.trash.filter(x=>x.id!==r.id)]}; }, `빼기: ${name}`)){ closeEdit(true); toast(`「${name}」을 뺐습니다.`); } else fetchNow().then(x=>{ take(x); render(); }).catch(()=>{}); }); }
+  // ---------- 삭제된 항목 (2026-12-27 QA): 뺀 항목 목록 · 줄마다 「되살리기」 (표 맨 아래로 돌아옴) ----------
+  function trashPaint(){ const L=trash.slice().sort((a,b)=>String(b.deleted||'').localeCompare(String(a.deleted||'')));
+    $('#tBody').innerHTML = L.map(m=>`<tr><td class="rt-at">${esc(SY.atStamp(m.deleted))}</td><td class="rt-ttl"><b>${esc(first(m.item)||'항목')}</b><span>${esc(first(m.price))}</span></td><td class="rt-by">${esc(m.deletedBy||'')}</td><td class="rt-btn"><button type="button" class="btn sm" data-restore="${esc(m.id)}">되살리기</button></td></tr>`).join('')
+      || '<tr><td colspan="4" class="empty">삭제된 항목이 없습니다.</td></tr>'; }
+  $('#trashBtn').onclick=()=>{ trashPaint(); $('#trashModal').hidden=false; $('#trashModal .panel').focus(); };
+  $('#trashX').onclick=()=>{ $('#trashModal').hidden=true; };
+  $('#tBody').addEventListener('click', async e=>{ const b=e.target.closest('[data-restore]'); if(!b) return; const id=b.dataset.restore, name=first((trash.find(x=>x.id===id)||{}).item);
+    b.disabled=true;
+    const ok=await change((list, cur)=>{ const m=cur.trash.find(x=>x.id===id); if(!m){ toast('그사이 다른 분이 이미 되살렸습니다.'); return null; }
+      const back={...m}; delete back.deleted; delete back.deletedBy; return {rows:[...list.filter(x=>x.id!==id), back], trash:cur.trash.filter(x=>x.id!==id)}; }, `되살림: ${name}`);
+    if(ok) toast(`「${name}」을 되살렸습니다.`); else fetchNow().then(r=>{ take(r); render(); }).catch(()=>{ if(b.isConnected) b.disabled=false; }); });
+
   document.addEventListener('click', e=>{
     const tr=e.target.closest('tr[data-rid]'); if(tr && !e.target.closest('a,button,.rdrag')) openPeek(tr.dataset.rid);   // 줄을 눌러도 옆 보기
   });
-  // 줄에 마우스를 올리면 커서 옆 말풍선 (2026-11-30 · 마우스로 쓰는 PC 만 · 손잡이 위 · 끄는 중에는 숨김)
-  const tip=document.createElement('div'); tip.className='rent-tip'; tip.textContent='누르면 자세히 볼 수 있습니다'; tip.hidden=true; document.body.appendChild(tip);
-  const canHover=window.matchMedia('(hover:hover) and (pointer:fine)');
-  $('#body').addEventListener('mousemove', e=>{ const tr=e.target.closest('tr[data-rid]'); if(!canHover.matches || !tr || sorting() || e.target.closest('.rdrag')){ tip.hidden=true; return; }
-    tip.hidden=false; const w=tip.offsetWidth, h=tip.offsetHeight; let x=e.clientX+14, y=e.clientY+18; if(x+w>innerWidth-8) x=e.clientX-w-10; if(y+h>innerHeight-8) y=e.clientY-h-10; tip.style.left=x+'px'; tip.style.top=y+'px'; });
-  $('#body').addEventListener('mouseleave', ()=>{ tip.hidden=true; });
-  $('#body').addEventListener('dragstart', ()=>{ tip.hidden=true; });
   document.addEventListener('keydown', e=>{
-    if(e.key==='Escape'){ if(!$('#askModal').hidden){ $('#askModal').hidden=true; return; } if(!$('#editModal').hidden){ closeEdit(); return; } if(peekId) closePeek(); } });
+    if(e.key==='Escape'){ if(!$('#askModal').hidden){ $('#askModal').hidden=true; return; } if(!$('#editModal').hidden){ closeEdit(); return; } if(!$('#trashModal').hidden){ $('#trashModal').hidden=true; return; } if(peekId) closePeek(); } });
 
   // ---------- 옆 보기 (노션 사이드 보기처럼 · 2026-11-24): 오른쪽에서 열림 · 모든 칸을 크게 · 수정 · 닫기(Esc) · 앞뒤 항목 화살표는 2026-11-30 뺌 ----------
   let peekId=null;
@@ -130,5 +147,5 @@
     const ed=e.target.closest('[data-pkedit]'); if(ed) openEdit(ed.dataset.pkedit); });
 
   load();
-  SY.live.onRev(()=>{ if($('#editModal').hidden && !busy) fetchNow().then(r=>{ rows=r.rows; log=r.log; saved=!!r.item; render(); }).catch(()=>{}); });   // 다른 컴퓨터에서 바뀌면 바로
+  SY.live.onRev(()=>{ if($('#editModal').hidden && !busy) fetchNow().then(r=>{ take(r); render(); }).catch(()=>{}); });   // 다른 컴퓨터에서 바뀌면 바로
 })();
