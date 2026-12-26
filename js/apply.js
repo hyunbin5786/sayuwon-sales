@@ -314,7 +314,7 @@
       ...(PROMO && partnerOf() ? [`<li>제휴 ${esc(partnerOf().name)} ${PROMO.n}명 — ${esc(partnerOf().proof || '업체에서 안내한 증빙')}</li>`] : [])];
     return '<p>해당하시는 분이 있으면 단추를 눌러 인원을 적어 주세요. 할인은 관람과 사담 식사에만 들어가고, 사전예약 · 단체예약 할인과 겹치지 않고 한 분께 더 큰 할인 하나만 적용됩니다.</p><ul>'
       + SPL.map(s=>`<li>${esc(s.short)} ${pct(s.rate)} · ${(SCOPE[s.k]||'vs')==='v' ? '관람료만' : '관람료 · 사담 식사'}</li>`).join('')
-      + (PARTNERS.length ? '<li>제휴 기업 · 기업마다 다름 (할인 코드 필요)</li>' : '') + '</ul>'
+      + (PARTNERS.length ? '<li>제휴 기업 · 기업마다 다름</li>' : '') + '</ul>'
       + (on.length ? '<p><b>방문하실 때 가져오실 증빙</b></p><ul>' + on.join('') + '</ul>' : ''); }
   let dCur = '';
   function dOpen(k){ dCur=k; const M=$('apDisc'), err=$('apDErr'); err.hidden=true;
@@ -324,13 +324,17 @@
         : `<label class="ap-dn">${lab}<span class="ap-unit"><input type="number" id="apDN" min="0" max="9999" step="1" inputmode="numeric" value="${v||''}"><span>명</span></span></label>`; };
     if(k==='promo'){ const cur=PROMO || {};
       $('apDT').textContent='제휴 기업 할인';
-      $('apDBody').innerHTML = `<p>사유원과 제휴한 기업 · 기관의 직원 · 회원께는 기업마다 정해진 할인을 드립니다. 업체에서 받으신 할인 코드를 넣어 주세요.</p>
+      //  할인 코드 칸은 코드가 등록된 업체를 골랐을 때만 (2026-12-26 운영팀 「기업에 따라 할인코드가 있으면 띄워주고 없으면 안 띄워주고」 · 서버가 code 1 만 알려 줌 · 코드 값은 받지 않음)
+      //   업체를 바꾸면 칸이 따라 나타나거나 사라짐(사라지면 적은 값도 비움) · 맞는지는 「적용」 때 서버가 봄(grpApplyPromoCheck) — 틀리면 칸 아래 「할인코드가 맞지 않습니다」
+      $('apDBody').innerHTML = `<p>사유원과 제휴한 기업 · 기관의 직원 · 회원께는 기업마다 정해진 할인을 드립니다.</p>
         <label class="ap-dn">업체<select class="sy-sel" id="apDCo"><option value="">선택</option>${PARTNERS.map(p=>`<option value="${esc(p.id)}"${p.id===cur.id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
         <div class="ap-dinfo" id="apDCoInfo"></div>
-        <label class="ap-dn">할인 코드<input type="text" id="apDCode" maxlength="40" autocomplete="off" value="${esc(cur.code||'')}"></label>${nIn(cur.n, '인원', cur.s)}`;
-      const info = () => { const p=PARTNERS.find(x=>x.id===$('apDCo').value);
-        $('apDCoInfo').innerHTML = p ? `<p><b>할인</b> ${[p.view ? '관람료 '+pct(p.view) : '', p.food ? '사담 식사 '+pct(p.food) : ''].filter(Boolean).join(' · ')}${p.ppl ? ' · '+esc(p.ppl) : ''}</p>${p.proof ? `<p><b>증빙</b> ${esc(p.proof).replace(/\n/g,'<br>')}</p>` : ''}` : ''; };
-      $('apDCo').onchange = info; info(); }
+        <div class="ap-dcode" id="apDCodeBox" hidden><label class="ap-dn">할인 코드 *<input type="text" id="apDCode" maxlength="40" autocomplete="off" aria-describedby="apDCodeErr" value="${esc(cur.code||'')}"></label><p class="ap-derr ap-dcerr" id="apDCodeErr" role="alert" hidden></p></div>${nIn(cur.n, '인원', cur.s)}`;
+      const info = () => { const p=PARTNERS.find(x=>x.id===$('apDCo').value), box=$('apDCodeBox'), need=!!(p && p.code);
+        $('apDCoInfo').innerHTML = p ? `<p><b>할인</b> ${[p.view ? '관람료 '+pct(p.view) : '', p.food ? '사담 식사 '+pct(p.food) : ''].filter(Boolean).join(' · ')}${p.ppl ? ' · '+esc(p.ppl) : ''}</p>${p.proof ? `<p><b>증빙</b> ${esc(p.proof).replace(/\n/g,'<br>')}</p>` : ''}` : '';
+        if(!need && !box.hidden) $('apDCode').value='';
+        box.hidden=!need; codeErr(''); };
+      $('apDCo').onchange = info; $('apDCode').oninput = () => codeErr(''); info(); }
     else { const s=SPL.find(x=>x.k===k); if(!s) return;
       $('apDT').textContent = `${s.name} 할인 ${pct(s.rate)}`;
       $('apDBody').innerHTML = `<p>${esc(SP_NOTE[k] || `${s.name}께는 ${(SCOPE[k]||'vs')==='v' ? '관람료' : '관람료와 사담 식사'}를 할인해 드립니다.`)}</p>`
@@ -339,11 +343,14 @@
         + nIn(SPN[k], '할인 받으실 인원', SPS[k]); }
     $('apDOff').hidden = k==='promo' ? !PROMO : !SPN[k];
     M.hidden=false; M.querySelector('.ap-dwin').focus(); }
+  const codeErr = m => { const e=$('apDCodeErr'), c=$('apDCode'); if(!e) return; e.textContent=m; e.hidden=!m; if(c) c.setAttribute('aria-invalid', m ? 'true' : 'false'); };
+  //  할인 코드가 맞는지 서버에 물음 (값은 서버에만 · 같은 곳에서 여러 번 틀리면 잠시 막힘 busy_promo) → true · false · 'gone' · 'busy' · null(연결 안 됨)
+  async function promoCheck(id, code){ try{ const j=await SY.call({action:'grpApplyPromoCheck', id, code}); if(j && j.ok) return j.match ? true : j.gone ? 'gone' : false; if(j && /busy_promo/.test(String(j.error||''))) return 'busy'; return null; }catch(e){ return /busy_promo/.test(String(e && e.message || e)) ? 'busy' : null; } }
   const dClose = () => { $('apDisc').hidden=true; const b=document.querySelector(`[data-dk="${dCur}"]`); if(b) b.focus(); };
   const dApply = (k, v, st) => { if(k==='promo') PROMO=v; else { if(v){ SPN[k]=v; if(st) SPS[k]=st; else delete SPS[k]; } else { delete SPN[k]; delete SPS[k]; } } spPaint(); amtCells(); paintSum(); dClose(); };
   $('apDX').onclick = dClose; $('apDisc').addEventListener('keydown', e=>{ if(e.key==='Escape') dClose(); });
   $('apDOff').onclick = () => dApply(dCur, dCur==='promo' ? null : 0);
-  $('apDOk').onclick = () => { const two=!!$('apDS'), a=num(($('apDN')||{}).value), st=two ? num($('apDS').value) : 0, n=a+st, err=$('apDErr'), say=m=>{ err.textContent=m; err.hidden=false; };
+  $('apDOk').onclick = async () => { const two=!!$('apDS'), a=num(($('apDN')||{}).value), st=two ? num($('apDS').value) : 0, n=a+st, err=$('apDErr'), say=m=>{ err.textContent=m; err.hidden=false; };
     //  0명을 넣으면 그 할인을 뺌 (「할인 빼기」 와 같음 · 2026-12-22 운영팀) — 빈칸은 지금처럼 「인원을 넣어 주세요」
     const zero = !n && [$('apDN'), $('apDS')].some(x=>x && /^\s*0+\s*$/.test(x.value));
     //  인원은 정수만 (2026-12-22 운영팀 「인원은 무조건 정수」) — 예전엔 숫자만 남겨 「1.5」 → 15 · 「-2」 → 2 로 바뀌었음
@@ -352,14 +359,21 @@
     if(!n) return say('인원을 넣어 주세요.');
     if(two && a>topAdult()) return say(`성인 할인 인원은 관람 인원(성인 ${topAdult()}명)까지입니다.`);   // 성인 · 학생 각각 그 인원까지 (2026-12-18)
     if(two && st>topStu()) return say(`학생 할인 인원은 관람 인원(학생 ${topStu()}명)까지입니다.`);
-    if(dCur==='promo'){ const id=$('apDCo').value, code=$('apDCode').value.trim(); if(!id) return say('업체를 골라 주세요.'); if(!code) return say('할인 코드를 넣어 주세요.'); dApply('promo', {id, code, n, ...(st ? {s:st} : {})}); }
+    if(dCur==='promo'){ const id=$('apDCo').value, p=PARTNERS.find(x=>x.id===id), need=!!(p && p.code), code=need ? $('apDCode').value.trim() : ''; if(!id) return say('업체를 골라 주세요.');
+      if(need){ if(!code){ codeErr('할인 코드를 넣어 주세요.'); $('apDCode').focus(); return; }
+        const ok=$('apDOk'); ok.disabled=true; const m=await promoCheck(id, code); ok.disabled=false;
+        if(m===false){ codeErr('할인코드가 맞지 않습니다'); $('apDCode').focus(); return; }
+        if(m==='busy'){ codeErr('여러 번 틀려 잠시 확인할 수 없습니다. 10분 뒤 다시 넣어 주세요.'); return; }
+        if(m==='gone') return say('지금은 이 업체의 할인을 받을 수 없습니다. 대표전화로 문의해 주세요.');
+        if(m!==true) return say('할인 코드를 확인하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'); }
+      dApply('promo', {id, code, n, ...(st ? {s:st} : {})}); }
     else dApply(dCur, n, st); };
 
   // ---------- 보내기 ----------
   const MSG = { need_name:'단체명과 담당자 성함을 넣어 주세요.', bad_phone:'연락처를 확인해 주세요.', need_email:'이메일 주소를 넣어 주세요.', bad_email:'이메일 주소를 확인해 주세요.', bad_date:'방문일을 확인해 주세요. (오늘 이후 · 모르면 미정)',
     need_people:'관람 인원을 넣어 주세요. (모르면 미정)', need_tin:'입장 시각을 골라 주세요. (모르면 미정)', need_vehicle:'차량 종류와 대수를 넣어 주세요.', need_pay:'결제 방법을 골라 주세요.',
     need_agree:'개인정보 수집 · 이용에 동의해 주세요.', need_qty:'체크한 품목의 인원 · 시간 · 수량을 넣어 주세요.', need_menu:'몽몽마방 메뉴를 골라 주세요.', bad_item:'품목 목록이 바뀌었습니다. 화면을 새로 열어 다시 골라 주세요.', too_many_items:'품목이 너무 많습니다.',
-    bad_promo:'제휴 기업 할인 코드를 확인해 주세요. (할인 단추 「제휴」)', busy:'신청이 많아 잠시 받을 수 없습니다. 잠시 후 다시 보내 주세요.',
+    bad_promo:'제휴 기업 할인코드가 맞지 않습니다. 할인 단추 「제휴」에서 다시 넣어 주세요.', busy_promo:'할인 코드를 여러 번 틀려 잠시 받을 수 없습니다. 10분 뒤 다시 보내 주세요.', busy:'신청이 많아 잠시 받을 수 없습니다. 잠시 후 다시 보내 주세요.',
     need_item:'원하는 품목을 하나 이상 골라 주세요.', need_memo:'기타 문의 칸을 채워 주세요.', bad_num:'숫자만 넣어 주세요. (마이너스 · 소수는 넣을 수 없습니다)', zero_qty:'체크한 품목의 인원 · 수량은 1 이상이어야 합니다. 필요 없으면 체크를 풀어 주세요.',
     big_ppl:'관람 인원을 확인해 주세요. 3,000명이 넘으면 대표전화로 문의해 주세요.', big_qty:'인원 · 수량을 확인해 주세요.', bad_ppl:'관람 인원과 품목 인원이 맞지 않습니다.', bad_disc:'할인 인원을 확인해 주세요.',
     bad_tin:'입장 시각은 오전 9시부터 오후 3시까지입니다.', closed_day:'휴관일입니다. 다른 날을 골라 주세요.', need_pay_etc:'결제 방법을 적어 주세요.', bad_tbddate:'답변일은 오늘 이후로 골라 주세요.', bad_veh:'차량 대수를 확인해 주세요.',
