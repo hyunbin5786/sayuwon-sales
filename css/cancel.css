@@ -69,8 +69,8 @@
 #fFiles:empty + .cx-pick-ic{margin:0 auto}
 .cx-busy{font-size:var(--fs-13);color:var(--muted)}
 /* 끌어다 놓기 (2026-12-18): 파일을 끌고 올라온 놓을 곳 — 점선 테두리 + 옅은 초록 (js/cancel.js formUp · listUp) */
-#list td.c-doc{outline:2px dashed transparent;outline-offset:4px;border-radius:var(--r-8);transition:outline-color .12s,background .12s}
-#list td.c-doc.over{outline-color:var(--pine);background:var(--pine-soft)}
+#list td.c-doc{outline:2px dashed transparent;outline-offset:4px;transition:outline-color .12s,background .12s}
+#list td.c-doc.over{outline-color:var(--pine);background:var(--pine-soft);border-radius:var(--r-8)}   /* 둥근 모서리는 끌어 올 때만 — 늘 주면 색 있는 줄(고치는 중 · 빠짐)에서 칸 모서리가 하얗게 패여 보임 (2026-12-26) */
 #fFilesRow.over .cx-pick{border-color:var(--pine);background:var(--pine-soft)}
 .cx-edit{margin:0;padding:10px 12px;border:1px solid var(--pine);background:var(--pine-soft);border-radius:var(--r-8);font-size:var(--fs-13-5);color:var(--ink);line-height:1.6}
 .cx-edit small{color:var(--muted)}
@@ -130,6 +130,9 @@
 .cx-tb .cx-files{flex-direction:column;align-items:flex-start;gap:3px}
 .cx-tb .cx-file{margin:0;font-size:var(--fs-12)}
 .cx-tb .cx-no{white-space:nowrap}
+/* 2026-12-26 QA: 증빙 서류 칸의 「받을 예정」 이름표 · 「증빙 올리기」 단추가 좁은 칸에서 한 글자씩 세로로 꺾이던 것 · 파일 이름 앞 클립 그림 */
+.cx-tb i.doc,.cx-tb .cx-upb{white-space:nowrap}
+.cx-clip{width:13px;height:13px;flex:none;vertical-align:-2px;margin-right:3px}
 .cx-form [hidden]{display:none!important}   /* label · .cx-f 의 display:flex 가 hidden 을 이기지 않게 */
 /* 좁은 요청서 열: 고르기 버튼이 세로로 눌리지 않게 */
 #pReq .cx-row > .cx-f{flex:1 1 100%}
@@ -158,7 +161,7 @@
 .cx-req[hidden]{display:none}
 .cx-row #fOwnerBox{display:flex}.cx-row #fOwnerBox .whopick{width:100%}
 .cx-tb .cx-pay{font-weight:700;color:var(--ink)}
-.cx-tb tr.hit td{background:var(--pine-soft)}
+.cx-tb tbody tr.hit[data-id] td{background:var(--pine-soft)}   /* 2026-12-26 QA: 「처리 전」 줄의 바탕 규칙(.cx-tb tr:not(.done):not(.miss) td)에 져서 고치는 중인 줄이 초록으로 안 보이던 것 */
 /* 2026-11-30: 좁은 화면 = 위아래 한 열 (위에서 380px · 420px 로 다시 정한 열 너비가 1000px 아래 규칙을 덮어 휴대폰에서 옆으로 밀리던 것) */
 @media (max-width:1000px){ .cx-cols{grid-template-columns:minmax(0,1fr)} #pReq{position:static;max-height:none} }
 @media (max-width:700px){ .cx-lh #flt{display:flex;width:100%} .cx-lh #flt button{flex:1 1 0} .cx-lh #q{flex:1 1 100%;width:100%;max-width:none;min-width:0;box-sizing:border-box} }

@@ -130,7 +130,8 @@
   let fileApi=0;
   fetch(SY.API_URL||SY_BACKEND.API_URL).then(r=>r.json()).then(j=>{ fileApi=+j.api||0; if(fileApi>=8){ render(); syncDoc(); } }).catch(()=>{});
   const fileHref = f => fileApi>=8 && /\/file\/[A-Za-z0-9_-]+$/.test(f.url||'') && f.name ? `${f.url}/${encodeURIComponent(f.name)}` : (f.url||'');
-  const fileLinks = (files, rmAttr) => (files||[]).map((f,i)=>`<span class="cx-file"><a href="${esc(fileHref(f))}" target="_blank" rel="noopener" title="${esc(f.name||"증빙 서류")} — 새 창에서 보기">📎 ${esc(f.name||'증빙 서류')}</a>${rmAttr?`<button type="button" ${rmAttr}="${i}" title="이 파일 빼기">×</button>`:''}</span>`).join('');
+  const CLIP='<svg class="cx-clip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg>';   // 파일 이름 앞 클립 = 선 그림 (이모지 📎 대신 · 헌법 열 · 2026-12-26)
+  const fileLinks = (files, rmAttr) => (files||[]).map((f,i)=>`<span class="cx-file"><a href="${esc(fileHref(f))}" target="_blank" rel="noopener" title="${esc(f.name||"증빙 서류")} — 새 창에서 보기">${CLIP}${esc(f.name||'증빙 서류')}</a>${rmAttr?`<button type="button" ${rmAttr}="${i}" title="이 파일 빼기">×</button>`:''}</span>`).join('');
 
   // ---------- 탭 없음 (2026-11-23): 1열 취소 요청하기 · 2열 요청 목록이 늘 함께 보임 ----------
   const toForm = () => { const s=$('#pReq .cx-scroll'); if(s) s.scrollTop=0;   // 방문일부터의 스크롤 상자를 맨 위로 (2026-12-05)
@@ -288,6 +289,7 @@
     editId=null; formFiles=[]; origUrls=new Set(); formErp=''; formPayTxt=''; accAuto=true; editOwner0=''; editPay0=null; paintFormOwner(topOwner());
     $('#fEditBar').hidden=true; $('#fEditCancel').hidden=true; $('#fReset').hidden=false; $('#fSend').textContent='취소 요청 보내기';
     if(hitId){ hitId=''; render(); }
+    const sc=$('#pReq .cx-scroll'); if(sc) sc.scrollTop=0;   // 보낸 뒤 · 비운 뒤 요청서는 방문일부터 다시 (2026-12-26)
     syncKind(); syncDoc(); syncAcc(); syncPay(); snap0=snapForm(); dirty(); }
   $('#fReset').onclick=resetForm;
   $('#fEditCancel').onclick=()=>{ resetForm(); };
@@ -296,7 +298,8 @@
   function openEdit(r){
     resetForm(); editId=r.id;
     setDate(r.date); setSeg('fSite', r.site||'홈페이지'); $('#fName').value=r.name||''; $('#fPhone').value=r.phone||''; $('#fNo').value=r.no||'';
-    setSeg('fKind', ['부분 취소','기타 취소'].includes(r.kind) ? r.kind : '전체 환불');   // 「기타 취소」(2026-12-05) = 따로 걸린 규칙 없음(인원 칸 없음 · 꼭 넣는 칸 없음) $('#fCnt').value=r.cnt||''; $('#fPpl').value=r.ppl||'';
+    setSeg('fKind', ['부분 취소','기타 취소'].includes(r.kind) ? r.kind : '전체 환불');   // 「기타 취소」(2026-12-05) = 따로 걸린 규칙 없음(인원 칸 없음 · 꼭 넣는 칸 없음)
+    $('#fCnt').value=r.cnt||''; $('#fPpl').value=r.ppl||'';   // 2026-12-26 QA: 이 줄이 위 설명 글 안에 들어가 있어 고칠 때 인원 두 칸이 비고, 저장하면 지워지던 것
     // 취소 사유: 하나만. 예전 요청(여러 개 · 지금 없는 사유 · 엑셀 글)은 고를 수 있는 것 하나만 고르고, 나머지는 「기타 + 내용」으로 · 내용(whyTxt)은 어느 사유든 그대로 (2026-12-05)
     const whys=String(r.why||'').split(/,\s*/).filter(Boolean), opts=[...$('#fWhy').options].map(o=>o.value).filter(Boolean);
     const pick=whys.length===1 && opts.includes(whys[0]) ? whys[0] : (whys.length || r.whyTxt) ? '기타' : '';
@@ -344,7 +347,7 @@
     };
     const miss=missOf({...f, amt:build(null).amt, files});
     if(!miss.length){ go(); return; }
-    ask(`<p>아직 <b>빠진 정보</b>가 있습니다: <b class="bad">${esc(miss.join(' · '))}</b></p><p class="hint">이대로 ${id?'저장':'보내'}고, 나중에 요청 목록의 「정보 채우기」 · 「증빙 올리기」로 채울 수 있습니다. 요청 목록에는 「⚠ 빠진 정보」로 표시됩니다.</p>`, id ? '이대로 저장' : '이대로 보내기', go);
+    ask(`<p>아직 <b>빠진 정보</b>가 있습니다: <b class="bad">${esc(miss.join(' · '))}</b></p><p>이대로 ${id?'저장할까요':'보낼까요'}?</p>`, id ? '이대로 저장' : '이대로 보내기', go);
   };
 
   // ---------- ② 목록 · 처리 ----------
@@ -421,7 +424,7 @@
     if(tr && !e.target.closest('button, a, input, select, label, textarea')){ const r=reqs.find(x=>x.id===tr.dataset.id); if(r){ openEdit(r); return; } }
     const d=e.target.closest && e.target.closest('[data-done]'); if(d){ const r=reqs.find(x=>x.id===d.dataset.done); if(r) openDone(r); return; }
     const u=e.target.closest && e.target.closest('[data-undo]'); if(u){ const r=reqs.find(x=>x.id===u.dataset.undo); if(!r) return;
-      ask(`<p><b>${esc(r.name)}</b> 취소 요청을 다시 <b>처리 전</b>으로 돌릴까요?</p>`, '되돌리기', ()=>change(list=>list.map(x=>x.id===r.id ? {...x, done:null} : x), '처리 전으로 돌렸습니다.')); }
+      ask(`<p><b>${esc(r.name||r.no||r.phone||'')}</b> 취소 요청을 다시 <b>처리 전</b>으로 돌릴까요?</p>`, '되돌리기', ()=>change(list=>list.map(x=>x.id===r.id ? {...x, done:null} : x), '처리 전으로 돌렸습니다.')); }
   });
   // ---------- 처리 완료 창 (2026-11-30 · 메모 창은 2026-12-05 없앰 — 이미 적힌 메모 r.memos 는 「취소 사유 및 내용」 칸에 그대로 보임) ----------
   let popFor=null;
