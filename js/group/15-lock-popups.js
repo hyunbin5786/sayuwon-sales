@@ -607,7 +607,8 @@ $('#tourPhone').addEventListener('blur', e=>{ const p=fmtPhone(e.target.value); 
 
 // ===== 삭제 확인 팝업 (추후 과업 삭제 등): 「정말로 삭제할 건가요?」 → 삭제 · 취소 (Enter = 삭제, Esc = 취소) =====
 let askOk=null;
-function askDelete(msg, ok){ askOk=ok; document.getElementById('askMsg').textContent=msg; document.getElementById('askModal').hidden=false; setTimeout(()=>document.getElementById('askNo').focus(),0); }
+function askDelete(msg, ok){ askOk=ok; document.getElementById('askTitle').textContent='삭제 확인'; document.getElementById('askYes').textContent='삭제';   /* 같은 창을 공통 확인(SY.yes — 「닫기」 · 「올리기」 …)이 쓰고 나면 그 글자가 남아 있으므로 열 때마다 다시 적음 (2026-12-26 단체 QA) */
+  document.getElementById('askMsg').textContent=msg; document.getElementById('askModal').hidden=false; setTimeout(()=>document.getElementById('askNo').focus(),0); }
 const closeAsk = () => { document.getElementById('askModal').hidden=true; askOk=null; };
 // 2026-12-04: onclick 이 아니라 addEventListener — js/common.js 의 SY.ask 가 화면을 연 뒤(DOMContentLoaded) #askYes · #askNo 의 onclick 을 덮어써서 「삭제」를 눌러도 창만 닫히고 지워지지 않았음(예약 메모 지우기 · 과업 삭제 등 · 근무일정표 12-03 과 같은 까닭)
 document.getElementById('askNo').addEventListener('click', closeAsk);

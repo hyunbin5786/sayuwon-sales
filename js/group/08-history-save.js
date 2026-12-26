@@ -204,8 +204,9 @@ async function save(opt){
     if(ex.length){ newHist=newHist.slice(); ex.forEach(x=>{ let i=newHist.length; while(i>1 && String(newHist[i-1].t)>String(x.t)) i--; newHist.splice(i,0,x); }); newHist=newHist.slice(-200); } }
   const j=joinContacts(rec);
   const typed0=$('#memoBox').value, nl=noteMerge(editingId ? notesOf(cache.find(x=>x.id===editingId)||{}) : [], noteLive());   // 예약 메모 기록: 그사이 남이 더한 것까지 합침 (2026-11-27)
+  // callStart(처음 받은 때): 이미 있는 예약을 고쳐 저장해도 처음 값을 지킨다 — 예전에는 고칠 때마다 지금 시각으로 바뀌어, 수정 기록이 없는 옛 예약은 목록의 「접수」 가 고친 시각으로 밀렸다 (2026-12-26 단체 QA · 개인고객 화면과 같게)
   const item={...rec, ...j, ...packExtra(rec), callType:effStage(rec), summary:autoSummary(), note:noteJoin(nl), takenBy:rec.owner,
-    callStart:startedAt?startedAt.toISOString():'', id:editingId||(Date.now().toString(36)+Math.random().toString(36).slice(2,5)), saved:now, history:JSON.stringify({h:newHist, tasks, erp:erpList, memos:mergeMemos(memos, parseHist(cache.find(x=>x.id===editingId)||{}).memos), notes:nl})};   // 메모: 그사이 남이 남긴 것까지 합침
+    callStart:(editingId && String((cache.find(x=>x.id===editingId)||{}).callStart||'')) || (startedAt?startedAt.toISOString():''), id:editingId||(Date.now().toString(36)+Math.random().toString(36).slice(2,5)), saved:now, history:JSON.stringify({h:newHist, tasks, erp:erpList, memos:mergeMemos(memos, parseHist(cache.find(x=>x.id===editingId)||{}).memos), notes:nl})};   // 메모: 그사이 남이 남긴 것까지 합침
   // 구글 시트 칸 하나에는 5만 자까지만 들어감 → 수정 기록이 너무 길면 처음 저장 줄은 두고 오래된 기록부터 덜어 냄 (넘으면 저장이 계속 실패함)
   { const h2=fitHist(item); if(h2) newHist=h2; }
   Object.keys(item).forEach(k=>{ if(isCKey(k)) delete item[k]; });

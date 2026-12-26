@@ -132,7 +132,10 @@ function paintDbTime(){
   const el=$('#dbTime'); if(!el || !dbTime) return;
   const n=pending.length, last=[dbTime.saved, dbTime.cat].filter(Boolean).sort().pop(), t=last || dbTime.pulled;   // 예약 저장 · 품목 관리 저장 중 최근 것
   el.hidden = !t && !n;
-  el.textContent = (last ? `DB 저장 ${dtLabel(last)}` : t ? `DB 동기화 ${dtLabel(t)}` : '') + (n ? ` · 저장 대기 ${n}건` : '');
+  el.classList.toggle('idle', !n);   // 저장 대기가 없을 때 — 아주 좁은 PC 폭(1100 까지)에서는 숨김 (css/group.css)
+  // 좁은 PC 폭에서는 앞 글자(DB 저장 · 날짜)를 숨겨 시각만 (css/group.css 「좁은 폭 머리줄 한 줄」 · 2026-12-26) — 자세한 것은 말풍선
+  const lab = x => { const s=dtLabel(x), i=s.lastIndexOf(' '); return i>0 ? `<span class="hd-y">${esc(s.slice(0,i))} </span>${esc(s.slice(i+1))}` : esc(s); };
+  el.innerHTML = (last ? `<span class="hd-x">DB 저장 </span>${lab(last)}` : t ? `<span class="hd-x">DB 동기화 </span>${lab(t)}` : '') + (n ? ` · 저장 대기 ${n}건` : '');
   el.title = `공유 DB · 이 브라우저 기준\n· 예약 마지막 저장: ${dbTime.saved?dtLabel(dbTime.saved):'아직 없음'} (고치고 30초 뒤 자동 저장)\n· 품목 관리 마지막 저장: ${dbTime.cat?dtLabel(dbTime.cat):'아직 없음'} (고치고 2초 뒤 자동 저장)\n· 마지막으로 목록을 받아 옴: ${dbTime.pulled?dtLabel(dbTime.pulled):'아직 없음'}`;
 }
 // 구글 시트 칸 하나 = 5만 자까지. 수정 기록(history)이 넘으면 처음 저장 줄은 두고 오래된 기록부터 덜어 냄 (바꿨으면 줄인 기록을 돌려줌)
