@@ -89,7 +89,7 @@ function renderFinal(){
   $('tbl3').innerHTML = (state.manual
       ? `<p class="hint" style="margin:10px 0 0"><span class="tag bad">텍스트 명단 그대로</span> 엑셀 없이 텍스트로 정리한 명단을 그대로 불러왔습니다. 환불·취소 인원을 표에서 직접 고쳐 주세요. 엑셀을 넣으면 환불이 자동으로 반영됩니다.</p>`
       : ``) + `
-    <div class="tbl-wrap"><table><thead><tr>${COLS3.map(([k, l]) => `<th class="${k==='adult'||k==='student'?'num':''}">${l}${SORT_KEYS.includes(k) ? sortBtn(state.sort3, k) : ''}</th>`).join('')}<th class="num">합계${sortBtn(state.sort3, 'total')}</th><th>실방문자</th><th>상태</th></tr></thead><tbody>${
+    <div class="tbl-wrap"><table><thead><tr>${COLS3.map(([k, l]) => `<th class="${k==='adult'||k==='student'?'num':''}">${SORT_KEYS.includes(k) ? sortHead(k, l) : l}</th>`).join('')}<th class="num">${sortHead('total', '합계')}</th><th>실방문자</th><th>상태</th></tr></thead><tbody>${
     view.length ? view.map(({ r, i }) => `<tr>${COLS3.map(([k]) => cell(r, i, k)).join('')}
       <td class="num">${r.adult + r.student}</td>${cell(r, i, 'note')}
       <td class="st3">${r.inputErr ? `<span class="tag bad">입력오류</span> <span class="hint" style="color:var(--red)">엑셀 기준 수정: ${esc(r.inputErr.join(', '))}</span><br>` : ''}<span class="tag ${tag[r.status][1]}">${tag[r.status][0]}</span> ${r.refIdx !== undefined && !r.edited
@@ -97,7 +97,7 @@ function renderFinal(){
         : `<span class="hint">${esc([r.memo, r.edited ? '직접 수정함' : ''].filter(Boolean).join(' · '))}</span>`}</td></tr>`).join('')
       : `<tr><td colspan="8" class="empty">이 관람권 예약이 없습니다.</td></tr>`
   }</tbody></table></div>`;
-  $('tbl3').querySelectorAll('[data-sort]').forEach(b => b.onclick = () => { state.sort3 = nextSort(state.sort3, b.dataset.sort); renderFinal(); });
+  SY_SORT.bind($('tbl3'), () => state.sort3, s => { state.sort3 = s; renderFinal(); }); SY_SORT.paint($('tbl3'), state.sort3);
   $('tbl3').querySelectorAll('select[data-sol]').forEach(s => s.onchange = () => {
     refunds[s.dataset.sol].solIdx = Number(s.value);
     computeFinal();

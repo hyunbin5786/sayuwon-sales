@@ -39,7 +39,7 @@ function askConfirm(message, okLabel = '확인'){
 }
 // 새로고침에 기대지 않고 화면과 데이터를 직접 비움 (브라우저가 입력값을 되살리는 경우가 있어서)
 function resetAll(){
-  Object.assign(state, { rows: [], source: null, excelInfo: null, refunds: [], final: [], finalEdits: {}, unmatched: [], manual: false, filter1: null, filter3: null, sort1: null, sort3: null, checks: {}, copies: {}, excel: new Map(), filter5: null, sort5: { k: 'adult', dir: 'asc' } });
+  Object.assign(state, { rows: [], source: null, excelInfo: null, refunds: [], final: [], finalEdits: {}, unmatched: [], manual: false, filter1: null, filter3: null, sort1: null, sort3: null, checks: {}, copies: {}, excel: new Map(), filter5: null, sort5: { k: 'adult', d: 1 } });
   $('onlyTodo5').checked = false; $('stat5').innerHTML = ''; $('tbl5').innerHTML = '';
   sheetRows = null; header2 = []; body2 = []; colMap = {};
   document.querySelectorAll('main textarea').forEach(t => t.value = '');   // 이 화면의 칸만 (머리줄 창의 메모 칸은 건드리지 않음)
@@ -274,22 +274,21 @@ function parseNaver(text){
 
 const COLS1 = [['slot','분류'],['name','예매자'],['phone','전화번호'],['adult','성인수'],['student','학생수'],['note','실방문자']];
 
-/* 인원 정렬: 열 제목 옆 버튼을 누를 때마다 ↕(입력 순서) → ▲(오름차순) → ▼(내림차순) → ↕ */
+/* 정렬: 열 제목을 누를 때마다 오름차순 → 내림차순 → 입력 순서 — 공통 모듈 SY_SORT(js/common/12-col-sort.js · 모양 .sy-sortbtn) · 지금 정렬 = null 또는 {k, d:1|-1} (2026-12-27 운영팀 「공통 모양으로」 · 예전 ↕ ▲ ▼ 작은 단추) */
 const sortVal = (r, k) => k === 'total' ? r.adult + r.student : k === 'name' ? String(r.name || '') : r[k];
 const SORT_KEYS = ['name', 'adult', 'student']; // 정렬 버튼을 붙이는 열: 예매자·성인수·학생수
 function sortRows(list, s, get = x => x){
   if (!s?.k) return list;
-  const m = s.dir === 'asc' ? 1 : -1;
+  const m = s.d < 0 ? -1 : 1;
   const cmp = (x, y) => typeof x === 'string' ? x.localeCompare(y, 'ko') : x - y; // 이름은 가나다순, 인원은 숫자순
   return list.slice().sort((a, b) => cmp(sortVal(get(a), s.k), sortVal(get(b), s.k)) * m); // 같은 값은 입력 순서 유지
 }
-const sortBtn = (s, k) => `<button type="button" class="sortbtn" data-sort="${k}">${s?.k === k ? (s.dir === 'asc' ? '▲' : '▼') : '↕'}</button>`;
-function nextSort(s, k){ return s?.k !== k ? { k, dir: 'asc' } : s.dir === 'asc' ? { k, dir: 'desc' } : { k: null }; }
+const sortHead = (k, label) => `<button type="button" class="sy-sortbtn" data-sy-sort="${k}">${label}</button>`;   // 화살표 그림 · 말풍선은 SY_SORT 가 그림
 
 function renderEditable(el, rows, onChange){
   el._rows = rows; // [저장하기]가 칸 위치 → 예약을 찾을 때 사용
   if (!rows.length) { el.innerHTML = `<div class="empty">${state.filter1 ? '이 관람권 예약이 없습니다.' : '예약을 찾지 못했습니다.'}</div>`; return; }
-  el.innerHTML = `<div class="tbl-wrap"><table><thead><tr><th>#</th>${COLS1.map(([k, l]) => `<th class="${k==='adult'||k==='student'?'num':''}">${l}${SORT_KEYS.includes(k) ? sortBtn(state.sort1, k) : ''}</th>`).join('')}</tr></thead><tbody>${
+  el.innerHTML = `<div class="tbl-wrap"><table><thead><tr><th>#</th>${COLS1.map(([k, l]) => `<th class="${k==='adult'||k==='student'?'num':''}">${SORT_KEYS.includes(k) ? sortHead(k, l) : l}</th>`).join('')}</tr></thead><tbody>${
     rows.map((r,i)=>`<tr><td>${i+1}</td>${COLS1.map(([k])=>`<td contenteditable data-i="${i}" data-k="${k}" class="${k==='adult'||k==='student'?'num':''}">${esc(r[k])}</td>`).join('')}</tr>`).join('')
   }</tbody></table></div>`;
   el.querySelectorAll('td[contenteditable]').forEach(td => td.onblur = () => {
@@ -297,7 +296,7 @@ function renderEditable(el, rows, onChange){
     r[k] = (k === 'adult' || k === 'student') ? num(td.textContent) : td.textContent.trim();
     onChange();
   });
-  el.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => { state.sort1 = nextSort(state.sort1, b.dataset.sort); onChange(); });
+  SY_SORT.bind(el, () => state.sort1, s => { state.sort1 = s; onChange(); }); SY_SORT.paint(el, state.sort1);   // 한 번만 걸리고(상자에) · 다시 그릴 때마다 화살표만 다시
 }
 
 function render1(){
@@ -741,7 +740,7 @@ function renderFinal(){
   $('tbl3').innerHTML = (state.manual
       ? `<p class="hint" style="margin:10px 0 0"><span class="tag bad">텍스트 명단 그대로</span> 엑셀 없이 텍스트로 정리한 명단을 그대로 불러왔습니다. 환불·취소 인원을 표에서 직접 고쳐 주세요. 엑셀을 넣으면 환불이 자동으로 반영됩니다.</p>`
       : ``) + `
-    <div class="tbl-wrap"><table><thead><tr>${COLS3.map(([k, l]) => `<th class="${k==='adult'||k==='student'?'num':''}">${l}${SORT_KEYS.includes(k) ? sortBtn(state.sort3, k) : ''}</th>`).join('')}<th class="num">합계${sortBtn(state.sort3, 'total')}</th><th>실방문자</th><th>상태</th></tr></thead><tbody>${
+    <div class="tbl-wrap"><table><thead><tr>${COLS3.map(([k, l]) => `<th class="${k==='adult'||k==='student'?'num':''}">${SORT_KEYS.includes(k) ? sortHead(k, l) : l}</th>`).join('')}<th class="num">${sortHead('total', '합계')}</th><th>실방문자</th><th>상태</th></tr></thead><tbody>${
     view.length ? view.map(({ r, i }) => `<tr>${COLS3.map(([k]) => cell(r, i, k)).join('')}
       <td class="num">${r.adult + r.student}</td>${cell(r, i, 'note')}
       <td class="st3">${r.inputErr ? `<span class="tag bad">입력오류</span> <span class="hint" style="color:var(--red)">엑셀 기준 수정: ${esc(r.inputErr.join(', '))}</span><br>` : ''}<span class="tag ${tag[r.status][1]}">${tag[r.status][0]}</span> ${r.refIdx !== undefined && !r.edited
@@ -749,7 +748,7 @@ function renderFinal(){
         : `<span class="hint">${esc([r.memo, r.edited ? '직접 수정함' : ''].filter(Boolean).join(' · '))}</span>`}</td></tr>`).join('')
       : `<tr><td colspan="8" class="empty">이 관람권 예약이 없습니다.</td></tr>`
   }</tbody></table></div>`;
-  $('tbl3').querySelectorAll('[data-sort]').forEach(b => b.onclick = () => { state.sort3 = nextSort(state.sort3, b.dataset.sort); renderFinal(); });
+  SY_SORT.bind($('tbl3'), () => state.sort3, s => { state.sort3 = s; renderFinal(); }); SY_SORT.paint($('tbl3'), state.sort3);
   $('tbl3').querySelectorAll('select[data-sol]').forEach(s => s.onchange = () => {
     refunds[s.dataset.sol].solIdx = Number(s.value);
     computeFinal();
@@ -850,14 +849,14 @@ function renderReview(){
   $('stat5').innerHTML = partBtn('am', '오전권') + partBtn('pm', '오후권') + partBtn(null, '전체');
   $('stat5').querySelectorAll('[data-part5]').forEach(b => b.onclick = () => { state.filter5 = b.dataset.part5 || null; renderReview(); });
   // 기본은 성인수 오름차순. 예매자·성인수·학생수 버튼으로 바꿀 수 있음
-  if (state.sort5 === undefined) state.sort5 = { k: 'adult', dir: 'asc' };
+  if (state.sort5 === undefined) state.sort5 = { k: 'adult', d: 1 };
   const rows = sortRows($('onlyTodo5').checked ? view.filter(r => !isDone(r)) : view, state.sort5);
-  $('tbl5').innerHTML = rows.length ? `<div class="tbl-wrap"><table><thead><tr><th>#</th>${COLS1.map(([k, l]) => `<th class="${k==='adult'||k==='student'?'num':''}">${l}${SORT_KEYS.includes(k) ? sortBtn(state.sort5, k) : ''}</th>`).join('')}<th style="text-align:center">등록</th></tr></thead><tbody>${
+  $('tbl5').innerHTML = rows.length ? `<div class="tbl-wrap"><table><thead><tr><th>#</th>${COLS1.map(([k, l]) => `<th class="${k==='adult'||k==='student'?'num':''}">${SORT_KEYS.includes(k) ? sortHead(k, l) : l}</th>`).join('')}<th style="text-align:center">등록</th></tr></thead><tbody>${
     rows.map((r, i) => { const on = !!state.checks[reviewKey(r)]; return `<tr style="${on ? 'opacity:.55' : ''}"><td>${i + 1}</td>${COLS1.map(([k]) => `<td class="${k==='adult'||k==='student'?'num':''}">${esc(r[k])}</td>`).join('')}
       <td style="text-align:center"><input type="checkbox" data-key="${esc(reviewKey(r))}" ${on ? 'checked' : ''} style="width:18px;height:18px;cursor:pointer"></td></tr>`; }).join('')
   }</tbody></table></div>` : '<div class="empty">미등록 예약이 없습니다. 모두 등록되었습니다.</div>';
   $('tbl5').querySelectorAll('input[data-key]').forEach(c => c.onchange = () => { state.checks[c.dataset.key] = c.checked; renderReview(); });
-  $('tbl5').querySelectorAll('[data-sort]').forEach(b => b.onclick = () => { state.sort5 = nextSort(state.sort5, b.dataset.sort); renderReview(); });
+  SY_SORT.bind($('tbl5'), () => state.sort5, s => { state.sort5 = s; renderReview(); }); SY_SORT.paint($('tbl5'), state.sort5);
   // 전체 등록: 지금 보고 있는 관람권(오전권/오후권/전체)의 예약을 한 번에 체크. 모두 체크돼 있으면 전체 해제
   const partName = state.filter5 === 'am' ? '오전권 ' : state.filter5 === 'pm' ? '오후권 ' : '';
   const allDone = view.length > 0 && view.every(isDone);
@@ -982,7 +981,6 @@ function tipFor(el){
   if (d.s) return { 1: '1단계 · 네이버 예약 텍스트로 명단 만들기', 2: '2단계 · 네이버 엑셀로 확인 → 최종 인원', 4: '3단계 · 일괄등록 명단', 5: '4단계 · 등록 누락 확인' }[d.s];
   if (d.go) return '다음 단계로 이동';
   if (d.copy) return '아래 내용을 클립보드에 복사';
-  if (d.sort) return d.sort === 'name' ? '누를 때마다 ▲ 가나다순 → ▼ 가나다 역순 → ↕ 원래 순서' : '누를 때마다 ▲ 적은 인원부터 → ▼ 많은 인원부터 → ↕ 원래 순서';
   if (d.slot !== undefined || d.slot3 !== undefined) return (d.slot === '전체' || d.slot3 === '') ? '전체 예약 보기' : '이 관람권 예약만 보기 (다시 누르면 전체)';
   if (d.sol) return '환불금액에 맞는 인원 조합 중 실제 취소된 것을 고르기';
   if (el.id === 'drop2') return '클릭하거나 끌어다 놓아 엑셀 파일 넣기';
