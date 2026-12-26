@@ -29,19 +29,19 @@ async function readSheet(file){
     const wb = XLSX.read(bytes, { type: 'array', cellDates: true });
     const ws = wb.Sheets[wb.SheetNames[0]];
     sheetRows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false, dateNF: 'yyyy-mm-dd' });
-    label.textContent = `📄 ${file.name} · ${sheetRows.length}행 불러옴 (다른 파일은 다시 끌어다 놓기)`;
+    label.textContent = `${file.name} · ${sheetRows.length}행 불러옴 (다른 파일은 다시 끌어다 놓기)`;
     if (window.syDaily) syDaily.mark('naver', '엑셀 넣음');   // 하루 한 번 작업 기록 (2026-11-24)
     $('in2').value = '';
-    runCheck();
+    if (runCheck() === false) label.textContent = `${file.name} · 네이버 예약자관리 엑셀이 아닙니다 (「환불금액」 열이 없음) — 다른 파일을 넣어 주세요`;
   } catch (e) {
     // 엑셀 오류(비밀번호가 맞지 않음 등): 1단계 텍스트 명단이 있으면 그대로 최종 인원(환불은 표에서 직접) · 없으면 1단계로 (2026-11-24)
     if (state.source === 'text' && state.rows.length) {
-      label.textContent = `⚠️ 엑셀 오류: ${e.message} — 1단계 텍스트 명단을 그대로 씁니다 (환불은 표에서 직접 고침)`;
+      label.textContent = `엑셀 오류: ${e.message} — 1단계 텍스트 명단을 그대로 씁니다 (환불은 표에서 직접 고침)`;
       state.manual = !body2.length; computeFinal(); renderSrc2();
       toast(`엑셀 오류 (${e.message}) · 텍스트 명단 그대로 최종 인원을 만들었습니다`);
       return;
     }
-    label.textContent = `⚠️ 엑셀 오류: ${e.message} — 1단계(텍스트)로 넘어갔습니다`;
+    label.textContent = `엑셀 오류: ${e.message} — 1단계(텍스트)로 넘어갔습니다`;
     go(1); window.scrollTo(0, 0); setTimeout(() => $('inAll') && $('inAll').focus(), 0);
     toast(`엑셀 오류 (${e.message}) · 네이버 예약 텍스트를 붙여넣어 명단을 만들어 주세요`);
   }
@@ -105,13 +105,14 @@ const priceInputs = [...document.querySelectorAll('[data-price]')];
 const priceLabel = key => { const [d, k] = key.split('.'); return `${DAY_LABEL[d]} ${k === 'adult' ? '성인' : '학생'}`; };
 function renderPrices(){
   priceInputs.forEach(i => { const [d, k] = i.dataset.price.split('.'); i.value = prices[d][k]; i.style.borderColor = ''; });
-  $('priceSave').disabled = true;
+  $('priceSave').disabled = true; $('priceSave').classList.remove('dirty');
 }
 // 입력만 바꾼 상태에서는 계산에 쓰지 않고, 바뀐 칸만 표시
 priceInputs.forEach(i => i.oninput = () => {
   const [d, k] = i.dataset.price.split('.');
   i.style.borderColor = num(i.value) !== prices[d][k] ? 'var(--orange-51)' : '';
   $('priceSave').disabled = !priceInputs.some(x => x.style.borderColor);
+  $('priceSave').classList.toggle('dirty', !$('priceSave').disabled);   // 저장 안 한 수정 = 노란 점 (헌법 여섯)
 });
 function applyPrices(next){
   prices = next;
@@ -160,7 +161,7 @@ function runCheck(){
   if ($('in2').value.trim()) rows = $('in2').value.split(/\r?\n/).filter(l => l.trim()).map(l => l.split('\t'));
   if (!rows || !rows.length) { toast('엑셀 파일이나 붙여넣은 표가 없습니다'); return; }
   const hi = rows.findIndex(r => r.some(c => /환불/.test(c)));
-  if (hi < 0) { toast('"환불금액" 머리글을 찾지 못했습니다'); return; }
+  if (hi < 0) { toast('"환불금액" 머리글을 찾지 못했습니다'); return false; }
   header2 = rows[hi].map(h => String(h).trim());
   body2 = rows.slice(hi + 1).filter(r => r.some(c => String(c).trim()));
   colMap = detectCols(header2);
