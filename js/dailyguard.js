@@ -3,7 +3,7 @@
 // 같은 날 다른 사람이 그 화면을 열면 경고 팝업 → 「메뉴로」 또는 「무시하고 시작하기」(오류가 있어 다시 해야 할 때)
 // 저장: 공유 기록(calls) 작업마다 한 줄 — id dailystatus · dailynaver, 통화 구분 「하루작업」, 수정 기록 칸 = {date(오늘 · 한국 날짜), uses:[{name, emp, at, what}]}
 //   날이 바뀌면 그 줄을 새로 씀 (줄이 늘지 않음 · 서버 고칠 것 없음)
-// 쓰는 법: syDaily.guard('naver', '네이버 예약 → 사유원 전산 이관') — 화면을 열 때 / syDaily.mark('naver', '엑셀 넣음') — 일을 시작할 때 (한 화면에서 처음 한 번만 올림)
+// 쓰는 법: syDaily.guard('naver', '네이버 예약 → 사유원 전산 이관') — 화면을 열 때 / syDaily.mark('naver', '엑셀 넣음') — 일을 시작할 때 (한 화면에서 처음 한 번만 올림 · 올리기 전에 오늘 기록을 다시 읽어 그 사이 다른 사람이 시작했으면 같은 경고 · 2026-12-27)
 window.syDaily = (function(){
   const TYPE='하루작업', idOf = t => 'daily' + t;
   const today = () => { const d=new Date(Date.now()+9*3600e3); return d.toISOString().slice(0,10); };   // 한국 날짜
@@ -16,9 +16,18 @@ window.syDaily = (function(){
     return { item:it||null, uses: h && h.date===today() && Array.isArray(h.uses) ? h.uses : [] };
   }
   const marked = {};
+  //  일을 시작하는 순간에도 다시 확인 (2026-12-27 — 두 사람이 80초 차이로 각각 시작해 두 번 등록된 일: 둘 다 앞사람이 시작하기 전에 화면을 열어 두어 guard(열 때 한 번)가 못 잡음)
+  //   → 기록을 남기기 바로 전에 오늘 기록을 다시 읽어, 이 화면에서 아직 못 본 다른 사람이 있으면 같은 경고 창 · 「메뉴로」 = 기록하지 않고 나감 · 「무시하고 시작하기」 = 기록하고 이어 감
+  const seen = {}, labels = {};   // seen[일] = 이 화면에서 「무시하고 시작하기」로 넘긴 사람들(사번) — 같은 사람으로 다시 묻지 않음
+  const seenOf = task => seen[task] || (seen[task]=new Set());
+  const dupOn = async () => { try{ const j=await SY.list(); return SY_AUTO.isOn('ddup', j.items||[]); }catch(_){ return true; } };   // 「오늘 이미 한 작업」을 꺼 두면 묻지 않음 (그 화면 「알림 관리」 · SY_AUTO · 2026-12-04)
   async function mark(task, what){
     if(marked[task] || !SY.user()) return; marked[task]=true;
-    try{ const {item, uses}=await read(task), u=me(), now=new Date().toISOString();
+    try{ let {item, uses}=await read(task); const u=me(), my=norm(u.emp), J=JOBS[task]||{};
+      if(!J.nodup && uses.some(x=>norm(x.emp)!==my && !seenOf(task).has(norm(x.emp))) && await dupOn()){
+        await popup(labels[task]||J.label||task, uses.filter(x=>norm(x.emp)!==my), task);   // 「메뉴로」면 여기서 화면을 떠남(아래 기록을 남기지 않음)
+        ({item, uses}=await read(task)); }
+      const now=new Date().toISOString();
       const list=[...uses, {name:u.name||'', emp:u.emp||'', at:now, what:String(what||'').slice(0,40)}].slice(-30);
       await SY.call({action:'put', item:{...(item||{}), id:idOf(task), callType:TYPE, saved:(item && item.saved)||now, takenBy:u.name||'', owner:u.name||'',
         summary:`하루 한 번 작업 · ${task} · ${today()} · ${list.length}번`, history:JSON.stringify({date:today(), uses:list})}});
@@ -42,7 +51,7 @@ window.syDaily = (function(){
     return list;
   }
   const hm = iso => { const d=new Date(iso); return `${d.getHours()<12?'오전':'오후'} ${((d.getHours()+11)%12)+1}:${String(d.getMinutes()).padStart(2,'0')}`; };
-  function popup(label, others){
+  function popup(label, others, task){ return new Promise(done=>{
     const byName={}; others.forEach(x=>{ (byName[x.name||'(이름 없음)'] ||= []).push(x); });
     const lines=Object.entries(byName).map(([n, xs])=>`<li><b>${esc(n)}</b> 님 · ${xs.map(x=>esc(hm(x.at))+(x.what?` (${esc(x.what)})`:'')).join(' · ')}</li>`).join('');
     const o=document.createElement('div'); o.className='dg-wrap';
@@ -56,14 +65,14 @@ window.syDaily = (function(){
       <p>오늘 한 사람</p><ul>${lines}</ul>
       <p>먼저 그분께 확인해 주세요. 오류가 있어 다시 해야 한다면 「무시하고 시작하기」를 누르세요.</p>
       <div class="dg-btns"><button type="button" class="btn primary" data-dg="menu">메뉴로</button><button type="button" class="btn" data-dg="go">무시하고 시작하기</button></div></div>`;
-    o.addEventListener('click', e=>{ const b=e.target.closest('[data-dg]'); if(!b) return; if(b.dataset.dg==='menu'){ location.href='./'; return; } o.remove(); });
+    o.addEventListener('click', e=>{ const b=e.target.closest('[data-dg]'); if(!b) return; if(b.dataset.dg==='menu'){ location.href='./'; return; } others.forEach(x=>seenOf(task).add(norm(x.emp))); o.remove(); done(true); });
     document.body.appendChild(o); setTimeout(()=>o.querySelector('[data-dg="menu"]').focus(), 0);
-  }
+  }); }
   async function guard(task, label){
-    if(!SY.user()) return;
-    try{ const j=await SY.list(); if(!SY_AUTO.isOn('ddup', j.items||[])) return; }catch(_){}   // 「오늘 이미 한 작업」을 꺼 두면 묻지 않음 (그 화면 「알림 관리」 · SY_AUTO · 2026-12-04)
+    labels[task]=label; if(!SY.user()) return;
+    if(!(await dupOn())) return;
     try{ const {uses}=await read(task), my=norm(me().emp), others=uses.filter(x=>norm(x.emp)!==my);
-      if(others.length) popup(label, others);
+      if(others.length) popup(label, others, task);
     }catch(e){ console.warn('하루 작업 확인을 못 함', e); }
   }
   // ===== 아침 공통 업무 · 담당 (2026-12-04 운영팀 「8시30분까지 한 사람이 없으면 공통업무에 · 각 창에 담당자 · 각 페이지 알림 설정에」 · 같은 날 마감(09:00) · 마감 창은 없앰 — 「나의 할일에서 마감을 설정하는 기능은 없으니 9시마감 멘트 · 설정의 마감 지우기」)
