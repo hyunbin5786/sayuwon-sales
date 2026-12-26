@@ -25,9 +25,13 @@
   const isMobile = () => matchMedia('(max-width:700px)').matches;
   const canEdit = () => logged && !isMobile();   // 추가 · 수정 · 삭제 · 즐겨찾기 바꾸기는 컴퓨터에서 로그인한 사람만
   const DEFAULT=[{ id:'home', title:'홈페이지링크', body:'안녕하세요.\n사유원입니다.\n\n공식 홈페이지 링크 보내드립니다.\nhttps://sayuwon.com/\n\n감사합니다.' }];
-  const user=SY.user(), logged=!!user;
+  const user=SY.user(), logged=!!user, TM=$('#trashModal');
   let pushing=false, failed=false, loaded=!!SY.readJSON(CACHE_LS, null);   // 이 기기에서 공유 멘트를 한 번이라도 받았는지 (못 받았으면 기본 멘트 대신 팀 비밀번호 안내)
   let row=null, items=SY.readJSON(CACHE_LS, null)||DEFAULT.slice(), edit=null, draftImgs=[], uploading=0;   // edit = 고치는 멘트 id ('new' = 새로) · draftImgs = 고치는 중 이미지
+  // 삭제된 멘트 (2026-12-27 QA 뒤 운영팀 「삭제된 멘트 목록 · 되살리기」 · 철칙 2 지우지 않는다): 삭제하면 줄을 없애지 않고 같은 기록 줄(mentdb)의 trash:[{…멘트, deleted:일시, deletedBy:사람}] 로 옮김
+  //  items 에는 지금 쓰는 멘트만 남으므로 이 줄을 읽는 다른 화면(개인고객 멘트 목록 · 첫 화면 통화멘트 점검)에는 섞이지 않음 · 되살리면 items 맨 위로(즐겨찾기 · 유효기간 · 그림 그대로)
+  //  그 전에 삭제한 멘트는 남아 있지 않음 · 기록 줄의 다른 칸(hRest)은 저장할 때 그대로 둠
+  let trash=[], hRest={};
   let sel=null;   // 컴퓨터 화면(2열)에서 왼쪽 목록에서 고른 멘트 id (2026-11-23)
   // 유효기간 (2026-12-03 · 운영팀 「시즌에 따라 바뀌어야 하는 멘트 · 유효기간이 되면 공통 업무에 통화멘트 점검」): 멘트마다 until = 'YYYY-MM-DD' (없으면 기간 없음)
   //  그날부터 첫 화면 공통 업무 「통화멘트 점검 · 제목」(js/portal.js commonExtra 의 ment · 열쇠 「멘트 id|유효기간」) → 누르면 ment.html?open=멘트 id
@@ -46,7 +50,7 @@
   const needDeploy = () => '';   // (예전 서버가 이미지 기능이 없는 버전일 때 안내하던 것 — 이제 늘 됨)
   // 불러오기: 팀 비밀번호 없이 (서버 동작 mentList · 2026-11-18, 주로 휴대폰). 예전 배포면 비밀번호가 있는 기기만 전체 목록에서
   const applyRow = r => { row = r ? {...(row||{}), ...r} : row; let h=null; try{ h=r ? JSON.parse(r.history||'{}') : null; }catch(_){}
-    items = h && Array.isArray(h.items) ? h.items : DEFAULT.slice(); SY.writeJSON(CACHE_LS, items); loaded=true; failed=false; setSync(''); if(!busy()) render(); goOpen();
+    items = h && Array.isArray(h.items) ? h.items : DEFAULT.slice(); trash = h && Array.isArray(h.trash) ? h.trash : []; hRest = h && typeof h==='object' && !Array.isArray(h) ? h : {}; SY.writeJSON(CACHE_LS, items); trashBtnPaint(); if(!TM.hidden) trashPaint(); loaded=true; failed=false; setSync(''); if(!busy()) render(); goOpen();
     // 예전에 이 컴퓨터에서만 해 둔 즐겨찾기 → 공유 즐겨찾기로 한 번 옮김 (아직 아무 멘트도 즐겨찾기가 없을 때만)
     if(canEdit() && LOCAL_FAVS.length && r && !items.some(x=>x.fav)){ items=items.map(x=>LOCAL_FAVS.includes(x.id) ? {...x, fav:true} : x); try{ localStorage.removeItem(FAV_LS); }catch(_){} LOCAL_FAVS.length=0; if(items.some(x=>x.fav)) push('이 컴퓨터의 즐겨찾기를 휴대폰에도 보이게 옮겼습니다.'); } };
   async function pull(){
@@ -60,9 +64,9 @@
   async function push(what){
     if(!logged){ toast('로그인한 사람만 고칠 수 있습니다.'); return false; }
     const now=new Date().toISOString();
-    const item={...(row||{}), id:ID, callType:TYPE, saved:(row&&row.saved)||now, takenBy:user.name, summary:`고객 응대 멘트 ${items.length}개`, history:JSON.stringify({items, at:now, by:user.name})};
+    const item={...(row||{}), id:ID, callType:TYPE, saved:(row&&row.saved)||now, takenBy:user.name, summary:`고객 응대 멘트 ${items.length}개`, history:JSON.stringify({...hRest, items, trash, at:now, by:user.name})};
     delete item.date; delete item.org;
-    SY.writeJSON(CACHE_LS, items); render(); setSync('저장 중…');
+    SY.writeJSON(CACHE_LS, items); render(); trashBtnPaint(); setSync('저장 중…');
     pushing=true; try{ await SY.call({action:'put', item}); row=item; pushing=false; setSync(''); toast(what); return true; }
     catch(e){ pushing=false; setSync('저장 못 함'); if(e.code==='bad_key'){ $('#keyBox').hidden=false; toast(SY.authFail(), 4000); } else toast('저장하지 못했습니다: '+(e.code||e.message)); return false; }   // 고치기만 비밀번호 필요
   }
@@ -328,7 +332,8 @@
       edit=null; draftImgs=[]; await push(id==='new' ? `「${t}」 멘트를 추가했습니다.` : `「${t}」 멘트를 고쳤습니다.`); return; }
     if(e.target.closest('[data-mdel]') && m){
       $('#askTitle').textContent='삭제 확인'; $('#askYes').textContent='삭제'; $('#askMsg').textContent=`「${ttl(m)}」 멘트를 삭제할까요?`; $('#askModal').hidden=false;
-      $('#askYes').onclick=async()=>{ $('#askModal').hidden=true; items=items.filter(x=>x.id!==id); edit=null; draftImgs=[]; await push(`「${ttl(m)}」 멘트를 삭제했습니다.`); }; }
+      $('#askYes').onclick=async()=>{ $('#askModal').hidden=true; const oi=items, ot=trash; items=items.filter(x=>x.id!==id); trash=[{...m, deleted:new Date().toISOString(), deletedBy:user.name}, ...trash.filter(x=>x.id!==id)]; edit=null; draftImgs=[];
+        const ok=await push(`「${ttl(m)}」 멘트를 삭제했습니다.`); if(!ok){ items=oi; trash=ot; SY.writeJSON(CACHE_LS, items); render(); trashBtnPaint(); } }; }
   });
   // 이미지 넣기: 고르기 · 붙여넣기 · 끌어다 놓기 (고치는 칸에서만)
   $('#list').addEventListener('change', e=>{ if(e.target.matches('[data-htype]')){ draftHoles[e.target.dataset.htype]=e.target.value; paintHoles(); }
@@ -355,6 +360,18 @@
   // (팀 비밀번호 입력 칸은 없앰 · 2026-11-21 — 서버는 로그인으로 확인)
   window.addEventListener('focus', ()=>{ if(!edit) pull(); });
   matchMedia('(max-width:700px)').addEventListener?.('change', ()=>{ if(!busy()) render(); });
+  // ---- 삭제된 멘트 (컴퓨터에서 로그인한 사람만 · 단추는 삭제된 것이 있든 없든 보임) ----
+  function trashBtnPaint(){ $('#trashBtn').hidden = !logged; }
+  function trashPaint(){ const L=trash.slice().sort((a,b)=>String(b.deleted||'').localeCompare(String(a.deleted||'')));
+    $('#tBody').innerHTML = L.map(m=>`<tr><td class="mt-at">${esc(SY.atStamp(m.deleted))}</td><td class="mt-ttl"><b>${esc(ttl(m)||'멘트')}</b><span>${esc(String(m.body||'').replace(/\s+/g,' ').slice(0,60))}</span></td><td class="mt-by">${esc(m.deletedBy||'')}</td><td class="mt-btn"><button type="button" class="btn sm" data-restore="${esc(m.id)}">되살리기</button></td></tr>`).join('')
+      || '<tr><td colspan="4" class="mt-empty">삭제된 멘트가 없습니다.</td></tr>'; }
+  $('#trashBtn').onclick = () => { if(!canEdit()){ toast('삭제된 멘트는 컴퓨터에서 볼 수 있습니다.'); return; } trashPaint(); TM.hidden=false; TM.querySelector('.panel').focus(); };
+  $('#trashX').onclick = () => { TM.hidden=true; };
+  $('#tBody').addEventListener('click', async e=>{ const b=e.target.closest('[data-restore]'); if(!b) return; const m=trash.find(x=>x.id===b.dataset.restore); if(!m) return;
+    if(busy()){ toast('고치던 멘트를 먼저 저장하거나 취소해 주세요.'); return; }
+    const oi=items, ot=trash, back={...m}; delete back.deleted; delete back.deletedBy;
+    b.disabled=true; trash=trash.filter(x=>x.id!==m.id); items=[back, ...items.filter(x=>x.id!==m.id)]; sel=m.id; trashPaint();
+    const ok=await push(`「${ttl(m)}」 멘트를 되살렸습니다.`); if(!ok){ items=oi; trash=ot; SY.writeJSON(CACHE_LS, items); render(); trashPaint(); } });
   // ---- 알림 관리 (2026-12-03 운영팀 「전화응대에서도 알림이 뜨니까 알림 관리도 헤더에 · 알림 단추 이름 · 창 모양 하나로」) ----
   //  머리줄 「알림 관리」(로그인한 컴퓨터만 · 꺼져 있으면 「알림 관리 · 꺼짐」) → 창: 알림 켜기 · 담당 · 아래에 나갈 알림(유효기간이 있는 멘트) — 모양은 css/menu.css .sy-al* (기업 프로모션 · 협업 여행사 · 근무일정표와 같음)
   //  설정 = 공통 업무 설정 줄 commondb(통화 구분 「공통업무설정」) rules[] 의 id 'ment' {on, owner} — 첫 화면 공통 업무 「관리」와 같은 자리 (js/commonmgr.js cmOn · cmAuto 가 읽음 · 다른 칸은 그대로 · 수정 기록 log 에 한 줄)
@@ -397,5 +414,5 @@
     catch(e){ alErr(e.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+(e.code||e.message)); }
     finally{ ALS.disabled=false; } };
 
-  render(); if(loaded) goOpen(); pull();
+  trashBtnPaint(); render(); if(loaded) goOpen(); pull();
 })();
