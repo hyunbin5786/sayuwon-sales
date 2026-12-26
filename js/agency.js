@@ -47,7 +47,8 @@
   const wErr = m => { const p=$('#agWinErr'); p.textContent=m||''; p.hidden=!m; };
   const wDirty = () => WS.classList.toggle('dirty', JSON.stringify(wVals())!==base);
   const grow = el => { if(el.tagName==='TEXTAREA'){ el.style.height=''; if(el.value.includes('\n') || el.scrollHeight>el.offsetHeight+2) el.style.height=(el.scrollHeight+2)+'px'; } };
-  const closeWin = () => { WM.hidden=true; editId=''; };
+  // 고친 채 닫으면 묻는다 (2026-12-27 QA · 「저장」 노란 점이 있을 때만 · 저장 · 빼기 뒤에는 묻지 않음 force)
+  const closeWin = async force => { if(!force && !WM.hidden && WS.classList.contains('dirty') && !(await SY.yes('저장하지 않은 수정이 있습니다. 닫을까요?', '닫기'))) return; WM.hidden=true; editId=''; };
   function openWin(r){ editId = r ? r.id : ''; rawCat = r ? String(r.cat||'') : '';
     $('#agWinTitle').textContent = r ? '여행사 수정' : '여행사 추가';
     const cur = r ? catOf(r.cat) : CATS[0], old = !cur && rawCat.trim().replace(/\s+/g,' ');   // 예전에 다른 글로 적힌 구분은 그 글 그대로 한 줄 더
@@ -59,9 +60,9 @@
   $('#tbl').addEventListener('click', e=>{ if(GUEST) return; const tr=e.target.closest('tr[data-sid]'); if(!tr || selIn(tr) || e.target.closest('.c-owner')) return;   // 담당자 칸은 고르기만   // 글자를 긁는 중이면 열지 않음
     const r=AG.listOf(T.data(), Y).find(x=>x.id===tr.dataset.sid); if(r) openWin(r); });   // 그 해의 구분으로
   WF.addEventListener('input', e=>{ grow(e.target); wDirty(); wErr(''); }); WF.addEventListener('change', wDirty);
-  WM.querySelector('.win-x').onclick = closeWin;
+  WM.querySelector('.win-x').onclick = () => closeWin();
   async function winSave(){ const v=wVals(), id=editId; if(!v.name){ wErr('여행사 이름을 적어 주세요.'); WF.querySelector('[data-f="name"]').focus(); return; }
-    if(id && JSON.stringify(v)===base){ closeWin(); return; }
+    if(id && JSON.stringify(v)===base){ closeWin(true); return; }
     if(id && (v.cat===catOf(rawCat) || !v.cat)) v.cat=rawCat;   // 구분을 바꾸지 않았으면 저장돼 있던 글자 그대로 (예전 「2026 신규 선정」을 말없이 바꾸지 않음)
     let nid='s'+Date.now().toString(36); WS.disabled=true; const ey=EY();
     // 구분은 그 해 명단에만 (yrs[해]) · cat 은 가장 늦은 해의 구분(예전 화면이 읽음) · 추가할 때 다른 해 명단에 같은 이름이 있으면 그 줄을 이 해 명단에 넣음(찾는 이름 · 할인율 등을 이어 씀)
@@ -71,19 +72,20 @@
         if(same){ nid=same.id; Object.assign(same, rest); setYr(same, cat); } else { const x={id:nid, ...rest, yrs:{}}; setYr(x, cat); d.rows.push(x); } return d; }
       const x=d.rows.find(y=>y.id===id); if(!x){ toast('그사이 다른 분이 이 줄을 지웠습니다.'); return null; } Object.assign(x, rest); setYr(x, cat); return d; }, `${id?'고침':'추가'}: ${v.name} (${ey})`);
     WS.disabled=false; if(!ok) return;
-    closeWin(); if(!id){ $('#q').value=''; T.render(); const tr=document.querySelector(`#tbl tr[data-sid="${nid}"]`); if(tr) tr.scrollIntoView({block:'center'}); }
+    closeWin(true); if(!id){ $('#q').value=''; T.render(); const tr=document.querySelector(`#tbl tr[data-sid="${nid}"]`); if(tr) tr.scrollIntoView({block:'center'}); }
     toast(id ? '저장했습니다.' : '추가했습니다.'); }
   WS.onclick = winSave;
-  WM.addEventListener('keydown', e=>{ if(e.key==='Escape') closeWin(); else if(e.key==='Enter' && !e.isComposing && e.target.matches('input[type=text]')){ e.preventDefault(); winSave(); } });
+  WM.addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing && e.target.matches('input[type=text]')){ e.preventDefault(); winSave(); } });
   $('#agDel').onclick = () => { const id=editId, r=T.data().rows.find(x=>x.id===id); if(!r) return; const name=line1(r.name)||'이 줄';
-    const ey=EY();   // 그 해 명단에서만 뺌 · 다른 해 명단 · 집계는 그대로 · 어느 해 명단에도 없게 되면 줄을 지움
+    const ey=EY();   // 그 해 명단에서만 뺌 · 다른 해 명단 · 집계는 그대로 · 어느 해 명단에도 없게 되면 줄을 없애지 않고 「삭제된 여행사 · 집계」(d.trash)로 옮김 (2026-12-27 QA · 철칙 2)
     ask(`「<b>${esc(name)}</b>」을(를) ${ey}년 명단에서 뺄까요?`, async()=>{ if(await T.change(d=>{ const x=d.rows.find(y=>y.id===id); if(!x) return d; const ys={...AG.yearsOf(x)}; delete ys[ey];
-      if(!Object.keys(ys).length) d.rows=d.rows.filter(y=>y.id!==id); else { x.yrs=ys; const ks=Object.keys(ys).sort(); x.cat=ys[ks[ks.length-1]]; } return d; }, `${ey} 명단에서 뺌: ${name}`)) closeWin(); }, '빼기'); };
+      if(!Object.keys(ys).length){ d.trash=[{t:'row', x:JSON.parse(JSON.stringify(x)), deleted:new Date().toISOString(), deletedBy:user.name||''}, ...(d.trash||[])]; d.rows=d.rows.filter(y=>y.id!==id); }
+      else { x.yrs=ys; const ks=Object.keys(ys).sort(); x.cat=ys[ks[ks.length-1]]; } return d; }, `${ey} 명단에서 뺌: ${name}`)) closeWin(true); }, '빼기'); };
   // 다음 해 명단 만들기: 가장 늦은 해 명단을 그대로 다음 해로 (모두 「선정유지」) → 빠지는 곳은 「명단에서 빼기」 · 새 곳은 「＋ 추가」(신규선정)
   $('#nextYear').onclick = () => { const ly=lastYear(), ny=ly+1, n=AG.listOf(T.data(), ly).length;
     ask(`${ly}년 명단 ${n}곳을 <b>${ny}년 명단</b>으로 옮길까요? 모두 「${CATS[1]}」로 들어갑니다.`, async()=>{
-      if(await T.change(d=>{ d.rows.forEach(x=>{ const ys=AG.yearsOf(x); if(String(x.name||'').trim() && ys[ly]!=null && ys[ny]==null) x.yrs={...ys, [ny]:CATS[1]}; }); return d; }, `${ny} 명단 만들기`)){ Y=ny; T.render(); paintRecords(T.data()); toast(`${ny}년 명단을 만들었습니다.`); } }, '만들기'); };
-  $('#year').addEventListener('change', e=>{ Y=+e.target.value; view='all'; T.render(); paintRecords(T.data()); });
+      if(await T.change(d=>{ d.rows.forEach(x=>{ const ys=AG.yearsOf(x); if(String(x.name||'').trim() && ys[ly]!=null && ys[ny]==null) x.yrs={...ys, [ny]:CATS[1]}; }); return d; }, `${ny} 명단 만들기`)){ Y=ny; T.render(); paintRecords(T.data(), true); toast(`${ny}년 명단을 만들었습니다.`); } }, '만들기'); };
+  $('#year').addEventListener('change', e=>{ Y=+e.target.value; view='all'; T.render(); paintRecords(T.data(), true); });
   function paintYear(data){ const L=AG.listYears(data), ly=L.length ? L[L.length-1] : AG.BASE_YEAR, ys=new Set([...L, +opsToday().slice(0,4), Y]);
     (data.records||[]).forEach(r=>{ if(r.from) ys.add(+String(r.from).slice(0,4)); }); Object.keys(data.daily||{}).forEach(d=>ys.add(+d.slice(0,4)));
     $('#year').innerHTML=[...ys].filter(Boolean).sort((a,b)=>b-a).map(y=>`<option value="${y}"${y===Y?' selected':''}>${y}년</option>`).join('');
@@ -125,17 +127,19 @@
     const nx=tr.nextElementSibling; if(nx && nx.classList.contains('ag-mrow')){ nx.remove(); tr.classList.remove('open'); return; }
     const h=MCH.get(tr.dataset.mch); if(!h) return; tr.insertAdjacentHTML('afterend', `<tr class="ag-mrow"><td colspan="8">${h}</td></tr>`); tr.classList.add('open'); });
   // 정렬 (2026-12-01 운영팀 「전체의 경우 순위를 매기지 말고 각 구분별로 정렬이 될 수 있도록 이름 옆에 화살표 버튼 · 기본은 인원비중 · 전체 행 우측에 정렬기준」):
-  //  srt = 1 이면(「전체」 카드) 순위 열을 빼고 열 이름마다 화살표 단추(data-agsort) · SORT = {k, d:-1 큰 것부터 / 1 작은 것부터} · 실적 없는 여행사는 늘 아래
+  //  srt = 1 이면(「전체」 카드) 순위 열을 빼고 열 제목을 누르면 그 열로 — 공통 열 제목 정렬 SY_SORT (2026-12-27 QA · 예전 화면 전용 ↕ 단추 ag-sort 를 바꿈)
+  //  SORT = null(기본 = 인원 많은 순) 또는 {k, d:1 오름 / -1 내림} · 한 번 = 오름 · 또 = 내림 · 또 = 기본 · 실적 없는 여행사는 늘 아래
   const SCOLS = [['cat','구분'],['name','여행사'],['rows','건수'],['n','인원 (비중)'],['amt','매출 (비중)'],['pn1','건당 인원'],['pa1','1인당 매출']];
   const SVAL = {cat:x=>CATS.indexOf(x.cat)<0 ? 9 : CATS.indexOf(x.cat), name:x=>x.name, rows:x=>x.rows, n:x=>x.n, amt:x=>x.amt, pn1:x=>x.rows ? x.n/x.rows : 0, pa1:x=>x.n ? x.amt/x.n : 0};
-  let SORT={k:'n', d:-1};
-  const sortLabel = () => { const c=SCOLS.find(c=>c[0]===SORT.k); return `${c[1]} ${SORT.k==='cat' || SORT.k==='name' ? (SORT.d<0 ? '역순' : '순') : (SORT.d<0 ? '높은 순' : '낮은 순')}`; };
+  const STYPE = {cat:'num', rows:'num', n:'num', amt:'num', pn1:'num', pa1:'num'};
+  let SORT=null;
+  const sortLabel = () => { if(!SORT) return '인원 (비중) 높은 순'; const c=SCOLS.find(c=>c[0]===SORT.k); return `${c[1]} ${SORT.k==='cat' || SORT.k==='name' ? (SORT.d<0 ? '역순' : '순') : (SORT.d<0 ? '높은 순' : '낮은 순')}`; };
   // 월별 보기에서는 「전체 방문 가운데」 · 「달별」 표를 그리지 않음 (2026-12-01 운영팀 「월별 구분을 선택한 경우 전체 방문 가운데랑 달별 표를 삭제 · 다른 구분들에서는 표시」) — paintRecords 가 그리는 동안만 켬 (엑셀 미리 보기는 늘 보임)
   let HIDE_SUBS=false;
   function statHtml(r, extra, srt){
     let items=r.items.map(x=>({...x, cat:catFor(x)})); const act=items.filter(x=>x.rows), t=r.tot;
-    if(srt){ const f=SVAL[SORT.k]; items=items.slice().sort((a,b)=>(b.rows>0)-(a.rows>0) || (typeof f(a)==='string' ? f(a).localeCompare(f(b),'ko') : f(a)-f(b))*SORT.d || b.n-a.n); }
-    const th = ([k,l], cls) => srt ? `<th${cls?` class="${cls}"`:''}>${l}<button type="button" class="ag-sort${SORT.k===k?' on':''}" data-agsort="${k}" title="${l}로 정렬">${SORT.k===k ? (SORT.d<0 ? '↓' : '↑') : '↕'}</button></th>` : `<th${cls?` class="${cls}"`:''}>${l}</th>`;
+    if(srt){ const c=SORT ? SY_SORT.cmp(SORT, (x,k)=>SVAL[k](x), STYPE) : null; items=items.slice().sort((a,b)=>(b.rows>0)-(a.rows>0) || (c ? c(a,b) : 0) || b.n-a.n || b.amt-a.amt); }
+    const th = ([k,l], cls) => srt ? `<th${cls?` class="${cls}"`:''}><button type="button" class="sy-sortbtn" data-sy-sort="${k}">${l}</button></th>` : `<th${cls?` class="${cls}"`:''}>${l}</th>`;
     const h=`<div class="tw"><table class="ag-st"><thead><tr>${srt ? '' : '<th>순위</th>'}${SCOLS.map((c,i)=>th(c, i>1 ? 'num' : '')).join('')}</tr></thead><tbody>`
       + (act.length ? '' : '<tr><td colspan="8" class="ag-none">찾은 여행사가 없습니다.</td></tr>')
       + items.map((x,i)=>`<tr${x.rows ? mchAttr(x, r) : ' class="dim"'}>${srt ? '' : `<td>${x.rows?i+1:''}</td>`}<td>${catTag(x.cat)}</td><td><b>${esc(x.name)}</b></td><td class="num">${won(x.rows)}</td><td class="num">${won(x.n)}명 (${x.pn.toFixed(1)}%)</td><td class="num">${won(x.amt)}원 (${x.pa.toFixed(1)}%)</td><td class="num">${per(x.n, x.rows, '명')}</td><td class="num">${per(x.amt, x.n, '원')}</td></tr>`).join('')
@@ -180,8 +184,8 @@
       else own.push(r); });
     return {VP, own}; }
 
-  function paintRecords(data){
-    paintYear(data);
+  function paintRecords(data, top){   // top = 보기(해 · 단위 · 기간)를 바꿔 맨 위로 — 그 밖(저장 · 다른 분의 저장 · 정렬)은 스크롤 자리 그대로 (헌법 서른하나)
+    paintYear(data); if(!TW.hidden) trashPaint();   // 삭제된 목록 창이 열려 있으면 그것도 새로
     const cyc=unit, today=opsToday(); $('#unit').value=String(cyc); HIDE_SUBS = cyc===1;
     const due=opsAggDue(data, today), RG=[];   // RG = 보이는 집계에 든 방문일 [처음, 끝] (2026-12-01 · 제목 옆 「방문일 … ~ …」)
     const rg = (a, b, from, to) => { a=a && a>from ? a : from; b=b && b<to ? b : to; if(a && b && a<=b) RG.push([a, b]); };
@@ -213,8 +217,9 @@
     $('#aggDue').innerHTML = (rA ? `방문일 ${esc(rA)} ~ ${esc(rB)}` : '') + (rA && due ? ' · ' : '') + (due ? `<b class="ag-due">「${esc(due.label)}」 넣을 때</b>` : '');
     const PC=[...views.map(v=>({label:v.label, to:v.to, tot:v.R.tot, live:false, src:v.R, html:v.html})), ...lives.map(p=>({label:p.label, to:p.to, tot:p.S.tot, live:true, src:p.S, html:liveCard(p)}))].sort((a,b)=>b.to.localeCompare(a.to));
     const diff = (a, b) => b ? `${a>=b?'+':'−'}${Math.abs((a-b)/b*100).toFixed(1)}%` : '-', asc=PC.slice().reverse();
-    const shortLb = l => l;   // 그림 아래 글자 = 기간 이름 그대로 (달은 2026.01. · 2026-12-01)
-    const trend = PC.length ?`<div class="ag-rec"><h3>기간별</h3><div class="ag-viz">${colsHtml('기간별 인원', asc.map(p=>({lb:shortLb(p.label), v:p.tot.n, dim:p.live, tip:`${p.label} · ${won(p.tot.n)}명`})), 0)}${colsHtml('기간별 매출', asc.map(p=>({lb:shortLb(p.label), v:p.tot.amt, dim:p.live, tip:`${p.label} · ${won(p.tot.amt)}원`})), 1)}</div>`
+    // 그림 아래 글자: 달(2026.01.)은 「1월」 (2026-12-27 QA · 달별 비중 그림과 같게 — 2026-12-10 운영팀 「어차피 2026년인지 아니까」 · 고른 해의 기간만 보이므로 해는 적지 않음) · 분기 · 반기는 이름 그대로 · 말풍선은 이름 그대로
+    const shortLb = l => { const m=String(l).match(/^\d{4}\.(\d{2})\.$/); return m ? `${+m[1]}월` : l; };
+    const trend = PC.length ?`<div class="ag-rec"><h3>기간별</h3><div class="ag-viz${asc.length>6 ? ' one' : ''}">${colsHtml('기간별 인원', asc.map(p=>({lb:shortLb(p.label), v:p.tot.n, dim:p.live, tip:`${p.label} · ${won(p.tot.n)}명`})), 0)}${colsHtml('기간별 매출', asc.map(p=>({lb:shortLb(p.label), v:p.tot.amt, dim:p.live, tip:`${p.label} · ${won(p.tot.amt)}원`})), 1)}</div>`
       + `<div class="tw"><table class="ag-st"><thead><tr><th>기간</th><th class="num">건수</th><th class="num">인원 (앞 기간보다)</th><th class="num">매출 (앞 기간보다)</th></tr></thead><tbody>`
       + PC.map((r,i)=>{ const p=PC[i+1]; return `<tr><td><b>${esc(r.label)}</b></td><td class="num">${won(r.tot.rows)}</td><td class="num">${won(r.tot.n)}명${p?` (${diff(r.tot.n, p.tot.n)})`:''}</td><td class="num">${won(r.tot.amt)}원${p?` (${diff(r.tot.amt, p.tot.amt)})`:''}</td></tr>`; }).join('') + `</tbody></table></div></div>` : '';
     // 따로 단추인 예전 기록: 저장된 그대로
@@ -229,13 +234,13 @@
     const ps=$('#aggPer'); ps.disabled=card.size===0; ps.innerHTML=tabsL.map(([v,l])=>`<option value="${esc(v)}"${v===view?' selected':''}>${esc(l)}</option>`).join('');   // 기간 고르기 칸 (2026-12-01 · 단추 줄 대신)
     // 「전체」 = 위 그래프의 기간들을 더한 표 (기간이 하나여도 그래프 + 표 · 2026-12-01)
     const total = PC.length ? `<div class="ag-rec"><h3>전체 <small>${PC.length>1 ? `${esc(asc[0].label)} ~ ${esc(asc[asc.length-1].label)} · 기간 ${PC.length}개` : esc(PC[0].label)}</small><span class="sp"></span><small class="ag-sortlb">정렬: ${esc(sortLabel())}</small></h3>${statHtml(mergeAll(PC.map(p=>p.src)), '', 1)}</div>` : '';
+    if(top) $('#records').scrollTop=0;
     $('#records').innerHTML = !card.size ? '<p class="ag-none">아직 집계 기록이 없습니다.</p>' : view==='all' ? (PC.length ? trend + total : card.get(tabsL[1][0])) : card.get(view);
-    $('#records').scrollTop=0; HIDE_SUBS=false;
+    SY_SORT.paint($('#records'), SORT); HIDE_SUBS=false;
   }
   let view='all';   // 집계 기록에서 보고 있는 것: 'all' 또는 기간 이름
-  $('#aggPer').addEventListener('change', e=>{ view=e.target.value; paintRecords(T.data()); });
-  document.addEventListener('click', e=>{ const b=e.target.closest('[data-agsort]'); if(!b) return; const k=b.dataset.agsort, rc=$('#records'), top=rc.scrollTop, wy=scrollY;   // 정렬 화살표: 같은 열을 다시 누르면 방향만 바꿈 · 다른 열은 숫자면 큰 것부터 · 구분 · 여행사는 ㄱㄴㄷ 순부터
-    SORT = SORT.k===k ? {k, d:-SORT.d} : {k, d:(k==='cat' || k==='name') ? 1 : -1}; paintRecords(T.data()); rc.scrollTop=top; scrollTo(0, wy); });
+  $('#aggPer').addEventListener('change', e=>{ view=e.target.value; paintRecords(T.data(), true); });
+  SY_SORT.bind($('#records'), ()=>SORT, s=>{ SORT=s; paintRecords(T.data()); });   // 「전체」 표의 열 제목 (화살표 그림 · aria-sort 는 공통 모듈 · 스크롤 자리는 그대로)
   // 여러 기간(엑셀 기록 · 당일 누적 합)을 하나로 더함 — 여행사는 이름으로 맞춤 · 비중은 다시 계산
   function mergeAll(srcs){ const by=new Map(), all={rows:0, n:0, amt:0}, mon=new Map(), hasAll=srcs.length>0 && srcs.every(s=>s.all);   // 전체 방문이 없는 예전 기록이 하나라도 섞이면 「전체 방문 가운데」는 안 보임 (모자란 합으로 비중을 내지 않게)
     srcs.forEach(s=>{ if(s.all){ all.rows+=s.all.rows||0; all.n+=s.all.n||0; all.amt+=s.all.amt||0; }
@@ -245,9 +250,30 @@
     const items=[...by.values()], pn=shares(items.map(g=>g.n)), pa=shares(items.map(g=>g.amt));
     items.forEach((g,i)=>{ g.pn=pn[i]; g.pa=pa[i]; }); items.sort((a,b)=>(b.rows>0)-(a.rows>0) || b.n-a.n || b.amt-a.amt);
     return {items, tot:sum3(items), all:hasAll ? all : null, months:[...mon.values()].sort((a,b)=>a.ym.localeCompare(b.ym))}; }
-  $('#unit').addEventListener('change', e=>{ unit=+e.target.value; try{ localStorage.setItem(UK, String(unit)); }catch(_){} view='all'; paintRecords(T.data()); });
+  $('#unit').addEventListener('change', e=>{ unit=+e.target.value; try{ localStorage.setItem(UK, String(unit)); }catch(_){} view='all'; paintRecords(T.data(), true); });
   document.addEventListener('click', e=>{ const b=e.target.closest('[data-recdel]'); if(!b) return; const r=(T.data().records||[]).find(x=>x.id===b.dataset.recdel); if(!r) return;
-    ask(`「<b>${esc(r.label)}</b>」 집계 기록을 삭제할까요?`, ()=>T.change(d=>{ d.records=(d.records||[]).filter(x=>x.id!==r.id); return d; }, `집계 삭제: ${r.label}`)); });
+    ask(`「<b>${esc(r.label)}</b>」 집계 기록을 삭제할까요?`, ()=>T.change(d=>{ const x=(d.records||[]).find(y=>y.id===r.id); if(!x) return d; d.trash=[trashOf('rec', x), ...(d.trash||[])]; d.records=d.records.filter(y=>y.id!==r.id); return d; }, `집계 삭제: ${r.label}`)); });
+  // ---------- 삭제된 여행사 · 집계 (2026-12-27 QA · 철칙 2 지우지 않는다 · 멘트 · 대관 규정과 같은 방식): 같은 기록 줄(agencydb)의 trash:[{t:'row'|'rec', x:{…}, deleted, deletedBy}] ----------
+  //  여행사 = 어느 해 명단에도 없게 된 줄(「명단에서 빼기」) · 집계 = 「이 집계 삭제」 · 같은 기간을 새 엑셀로 바꿀 때의 예전 집계 → 창에서 되살리기
+  const trashOf = (t, x) => ({t, x:JSON.parse(JSON.stringify(x)), deleted:new Date().toISOString(), deletedBy:user.name||''});
+  const TW=$('#trashWin');
+  function trashPaint(){ const L=(T.data().trash||[]).filter(e=>e && e.x).slice().sort((a,b)=>String(b.deleted||'').localeCompare(String(a.deleted||'')));
+    const nm = e => e.t==='rec' ? `${esc(e.x.label||'')}<small>${esc(e.x.file||'')}</small>` : `<b>${esc(line1(e.x.name)||'')}</b><small>${esc(Object.keys(AG.yearsOf(e.x)).sort().map(y=>y+'년').join(' · '))}</small>`;
+    $('#trashTbl').innerHTML = `<thead><tr><th>구분</th><th>이름</th><th>삭제한 때</th><th>삭제한 사람</th><th></th></tr></thead><tbody>`
+      + (L.length ? L.map(e=>`<tr><td>${e.t==='rec' ? '집계' : '여행사'}</td><td class="ag-trnm">${nm(e)}</td><td>${esc(SY.atStamp(e.deleted))}</td><td>${esc(e.deletedBy||'')}</td><td><button type="button" class="btn sm" data-trback="${esc(e.deleted)}|${esc(e.x.id)}">되살리기</button></td></tr>`).join('')
+        : '<tr><td colspan="5" class="ag-none">삭제된 것이 없습니다.</td></tr>') + `</tbody>`; }
+  $('#trashBtn').hidden=GUEST;
+  $('#trashBtn').onclick = () => { trashPaint(); TW.hidden=false; TW.querySelector('.panel').focus(); };
+  TW.querySelector('.win-x').onclick = () => { TW.hidden=true; };
+  $('#trashTbl').addEventListener('click', async e=>{ const b=e.target.closest('[data-trback]'); if(!b) return; const k=b.dataset.trback, at=k.slice(0, k.indexOf('|')), id=k.slice(k.indexOf('|')+1);
+    const m=(T.data().trash||[]).find(x=>x.deleted===at && x.x && x.x.id===id); if(!m) return;
+    if(m.t==='rec' && (T.data().records||[]).some(r=>r.label===m.x.label) && !(await SY.yes(`「${m.x.label}」 집계가 이미 있습니다. 되살린 것으로 바꿀까요? 지금 집계는 삭제된 목록으로 갑니다.`, '바꾸기'))) return;
+    b.disabled=true;
+    const ok=await T.change(d=>{ const i=(d.trash||[]).findIndex(x=>x.deleted===at && x.x && x.x.id===id); if(i<0){ toast('그사이 다른 분이 이미 되살렸습니다.'); return null; } const e=d.trash[i]; d.trash=d.trash.filter((_,j)=>j!==i);
+      if(e.t==='rec'){ const old=(d.records||[]).filter(r=>r.label===e.x.label); d.trash=[...old.map(r=>trashOf('rec', r)), ...d.trash]; d.records=[...(d.records||[]).filter(r=>r.label!==e.x.label), e.x]; }
+      else { if(d.rows.some(r=>r.id===e.x.id)){ toast('이미 명단에 있습니다.'); return null; } d.rows.push(e.x); }
+      return d; }, `되살림: ${m.t==='rec' ? '집계 '+m.x.label : line1(m.x.name)}`);
+    b.disabled=false; if(ok){ trashPaint(); toast('되살렸습니다.'); } });
 
 // ▣ js/agency/04-excel.js — 방문 엑셀 → 집계(readSheet · 칸 고르기 · 이름 찾기) · 여행사로 보이는 줄 확인 창
   // ---------- 방문 엑셀 → 집계 ----------
@@ -324,7 +350,7 @@
     const res=compute(), P=periodOpts(); parts.forEach(g=>{ if(!P.some(p=>p.label===g.p.label)) P.push(g.p); });
     const chips=(set, key)=>`<div class="chips">${X.head.map((h,i)=>h?`<label><input type="checkbox" data-col="${key}|${i}"${set.has(i)?' checked':''}>${esc(h)}</label>`:'').join('')}</div>`;
     const ml=res.missList.slice().sort((a,b)=>b.ag-a.ag || b.n-a.n || b.amt-a.amt).slice(0, 60), mag=res.missList.filter(x=>x.ag).length;   // 여행사로 보이는 줄(AG.agencyLike)을 먼저
-    $('#aggBody').innerHTML = `<p class="hint">📄 ${esc(X.file)} · ${won(X.rows.length)}줄${res.d0?` · 날짜 ${esc(res.d0)} ~ ${esc(res.d1)}`:''}${res.out?` · 기간 밖 ${won(res.out)}줄 뺌`:''}</p>`
+    $('#aggBody').innerHTML = `<p class="hint">${esc(X.file)} · ${won(X.rows.length)}줄${res.d0?` · 날짜 ${esc(res.d0)} ~ ${esc(res.d1)}`:''}${res.out?` · 기간 밖 ${won(res.out)}줄 뺌`:''}</p>`
       + `<div class="ag-map"><b>기간</b><select class="sy-sel" id="aggPeriod">${parts.length>1 ? `<option value="*"${X.label==='*'?' selected':''}>방문일로 나눠 넣기 (${parts.map(g=>esc(g.p.label)).join(' · ')})</option>` : ''}${P.map(p=>`<option value="${esc(p.label)}"${p.label===X.label?' selected':''}>${esc(p.label)} (${p.from} ~ ${p.to})</option>`).join('')}</select>`
       + `<b>여행사를 찾을 칸</b>${chips(X.textCols,'t')}<b>인원 칸</b>${chips(X.pplCols,'p')}`
       + `<b>매출 칸</b>${chips(X.amtCols,'a')}<b>방문일 칸</b><select class="sy-sel" id="aggDate"><option value="-1">없음</option>${X.head.map((h,i)=>h?`<option value="${i}"${i===X.dateCol?' selected':''}>${esc(h)}</option>`:'').join('')}</select></div>`
@@ -380,7 +406,8 @@
     const jobs = X.label==='*' ? X.parts.map(g=>({p:g.p, R:compute(g.rows, g.p)})).filter(j=>j.R.tot.rows) : [{p:periodFor(X.label) || opsAggPeriod(opsToday(), T.data().cycle||6), R:X.res}];
     const labels=jobs.map(j=>j.p.label), have=labels.filter(l=>(T.data().records||[]).some(r=>r.label===l)), ppl='sum', file=X.file;
     const go=async()=>{ const at=new Date().toISOString(), recs=jobs.map((j,i)=>({id:'g'+Date.now().toString(36)+i, label:j.p.label, from:j.p.from, to:j.p.to, file, at, by:user.name||'', tot:j.R.tot, items:j.R.items, miss:j.R.miss, all:j.R.all, months:j.R.months, allm:j.R.allm, d0:j.R.d0||'', d1:j.R.d1||'', ppl}));   // d0 ~ d1 = 그 기록에 들어간 줄의 방문일 범위
-      if(await T.change(d=>{ d.records=[...(d.records||[]).filter(r=>!labels.includes(r.label)), ...recs]; d.ppl=ppl; return d; }, `집계 ${labels.join(' · ')}`.slice(0,80))){ $('#aggModal').hidden=true; X=null; view = labels.length>1 ? 'all' : labels[0]; paintRecords(T.data()); toast(`「${labels.join(' · ')}」 집계를 저장했습니다.`, 3600); } };
+      if(await T.change(d=>{ const old=(d.records||[]).filter(r=>labels.includes(r.label)); if(old.length) d.trash=[...old.map(r=>trashOf('rec', r)), ...(d.trash||[])];   // 바뀌는 예전 집계는 「삭제된 여행사 · 집계」로 (2026-12-27 QA)
+        d.records=[...(d.records||[]).filter(r=>!labels.includes(r.label)), ...recs]; d.ppl=ppl; return d; }, `집계 ${labels.join(' · ')}`.slice(0,80))){ $('#aggModal').hidden=true; X=null; view = labels.length>1 ? 'all' : labels[0]; paintRecords(T.data(), true); toast(`「${labels.join(' · ')}」 집계를 저장했습니다.`, 3600); } };
     if(have.length) ask(`「<b>${esc(have.join(' · '))}</b>」 집계 기록이 이미 있습니다. 이 엑셀 집계로 바꿀까요?`, go, '바꾸기'); else go(); };
 
 // ▣ js/agency/05-alerts.js — 만료 알림(2달 · 1달 전) · 알림 관리 · 처음 불러오기
@@ -413,17 +440,16 @@
           const who = d ? esc(d.to||'') : (to.length ? esc(to.join(', ')) : '공통 업무'), st = d ? (d.to ? '배정' : '끝냄') : a.due>td ? '예정' : live && live.n===a.n ? '나감' : '지남';
           return `<tr class="${d||st==='지남'?'done':st==='나감'?'now':''}"><td>${esc(SY.dateDisp(a.due))}</td><td>${esc(line1(a.r.name))}</td><td>만료 ${a.n}달 전</td><td>${who}<small>${st}</small></td></tr>`; }).join('')
         : `<tr><td colspan="4" class="empty">${on?'나갈 알림이 없습니다.':'알림이 꺼져 있습니다.'}</td></tr>`) + `</tbody>`; }
-  const alClose = () => { AW.hidden=true; };
+  const alClose = async force => { if(!force && !AW.hidden && ASv.classList.contains('dirty') && !(await SY.yes('저장하지 않은 수정이 있습니다. 닫을까요?', '닫기'))) return; AW.hidden=true; };   // 고친 채 닫으면 묻는다 (2026-12-27 QA)
   $('#alertBtn').onclick = async () => { const b=$('#alertBtn'); b.disabled=true; try{ alItems=(await SY.list()).items||[]; }catch(_){} b.disabled=false;
     const R=alRule(alHist()); $('#alOn').checked=R.on!==false; const M0=opsAgMonths(R.months).slice(0,4); $('#alCnt').value=String(M0.length||1); alPaintMos(M0.length ? M0 : [1]); alOwn=String(R.owner||'');
     $('#alTitle').textContent=`알림 관리 · 협업 여행사 만료 · ${Y}년`; alPaintOwn(); alErr(''); alBase=alSnap(); alDirty(); alList(); alBtnText(); SY.setWin(AW, {alerts:'agyear'}); SY.setShow(AW, 'set'); AW.hidden=false; AW.querySelector('.sy-alwin').focus(); };   // 사이드바 설정 창 (헌법 열둘)
-  AW.querySelector('.win-x').onclick = alClose;
-  AW.addEventListener('keydown', e=>{ if(e.key==='Escape'){ e.stopPropagation(); alClose(); } });
+  AW.querySelector('.win-x').onclick = () => alClose();   // Esc 는 공통(js/common/24-esc-top.js)이 × 를 누름
   $('#alOn').addEventListener('change', ()=>{ alDirty(); alList(); });
   document.addEventListener('sy-who', e=>{ if(e.detail.ds.alown==null || AW.hidden) return; alOwn=e.detail.list.join(', '); alPaintOwn(); alDirty(); alList(); });
   ASv.onclick = async () => { const on=$('#alOn').checked, raw=alGetM(), M=alParse(raw.join(','));
     if(M.length!==raw.length){ alErr('같은 달을 두 번 골랐습니다.'); return; }
-    if(alSnap()===alBase){ alClose(); return; }
+    if(alSnap()===alBase){ alClose(true); return; }
     ASv.disabled=true;
     try{ alItems=(await SY.list()).items||[]; const it=alItems.find(x=>x.id===CMID && !x.deleted), h=alHist(), now=new Date().toISOString(), me=user.name||'';
       const months=M.join(', '), owner=SY.names(alOwn).join(', '), rules=(Array.isArray(h.rules)?h.rules:[]).map(r=>({...r})), i=rules.findIndex(r=>r.id==='agyear');
@@ -434,7 +460,7 @@
       delete item.date; delete item.org;
       await SY.call({action:'put', item}); try{ SY.live.post({t:'put', item}); }catch(_){}
       const k=alItems.findIndex(x=>x.id===CMID); if(k>=0) alItems[k]=item; else alItems.push(item);
-      alClose(); alBtnText(); toast('저장했습니다.'); }
+      alClose(true); alBtnText(); toast('저장했습니다.'); }
     catch(e){ alErr(e.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+(e.code||e.message)); }
     finally{ ASv.disabled=false; } };
   if(!GUEST) SY.list().then(j=>{ alItems=j.items||[]; alBtnText(); }).catch(()=>{});   // 머리줄 단추 글자 (꺼져 있으면 「알림 관리 · 꺼짐」)

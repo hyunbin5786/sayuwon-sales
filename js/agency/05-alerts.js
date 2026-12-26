@@ -28,17 +28,16 @@
           const who = d ? esc(d.to||'') : (to.length ? esc(to.join(', ')) : '공통 업무'), st = d ? (d.to ? '배정' : '끝냄') : a.due>td ? '예정' : live && live.n===a.n ? '나감' : '지남';
           return `<tr class="${d||st==='지남'?'done':st==='나감'?'now':''}"><td>${esc(SY.dateDisp(a.due))}</td><td>${esc(line1(a.r.name))}</td><td>만료 ${a.n}달 전</td><td>${who}<small>${st}</small></td></tr>`; }).join('')
         : `<tr><td colspan="4" class="empty">${on?'나갈 알림이 없습니다.':'알림이 꺼져 있습니다.'}</td></tr>`) + `</tbody>`; }
-  const alClose = () => { AW.hidden=true; };
+  const alClose = async force => { if(!force && !AW.hidden && ASv.classList.contains('dirty') && !(await SY.yes('저장하지 않은 수정이 있습니다. 닫을까요?', '닫기'))) return; AW.hidden=true; };   // 고친 채 닫으면 묻는다 (2026-12-27 QA)
   $('#alertBtn').onclick = async () => { const b=$('#alertBtn'); b.disabled=true; try{ alItems=(await SY.list()).items||[]; }catch(_){} b.disabled=false;
     const R=alRule(alHist()); $('#alOn').checked=R.on!==false; const M0=opsAgMonths(R.months).slice(0,4); $('#alCnt').value=String(M0.length||1); alPaintMos(M0.length ? M0 : [1]); alOwn=String(R.owner||'');
     $('#alTitle').textContent=`알림 관리 · 협업 여행사 만료 · ${Y}년`; alPaintOwn(); alErr(''); alBase=alSnap(); alDirty(); alList(); alBtnText(); SY.setWin(AW, {alerts:'agyear'}); SY.setShow(AW, 'set'); AW.hidden=false; AW.querySelector('.sy-alwin').focus(); };   // 사이드바 설정 창 (헌법 열둘)
-  AW.querySelector('.win-x').onclick = alClose;
-  AW.addEventListener('keydown', e=>{ if(e.key==='Escape'){ e.stopPropagation(); alClose(); } });
+  AW.querySelector('.win-x').onclick = () => alClose();   // Esc 는 공통(js/common/24-esc-top.js)이 × 를 누름
   $('#alOn').addEventListener('change', ()=>{ alDirty(); alList(); });
   document.addEventListener('sy-who', e=>{ if(e.detail.ds.alown==null || AW.hidden) return; alOwn=e.detail.list.join(', '); alPaintOwn(); alDirty(); alList(); });
   ASv.onclick = async () => { const on=$('#alOn').checked, raw=alGetM(), M=alParse(raw.join(','));
     if(M.length!==raw.length){ alErr('같은 달을 두 번 골랐습니다.'); return; }
-    if(alSnap()===alBase){ alClose(); return; }
+    if(alSnap()===alBase){ alClose(true); return; }
     ASv.disabled=true;
     try{ alItems=(await SY.list()).items||[]; const it=alItems.find(x=>x.id===CMID && !x.deleted), h=alHist(), now=new Date().toISOString(), me=user.name||'';
       const months=M.join(', '), owner=SY.names(alOwn).join(', '), rules=(Array.isArray(h.rules)?h.rules:[]).map(r=>({...r})), i=rules.findIndex(r=>r.id==='agyear');
@@ -49,7 +48,7 @@
       delete item.date; delete item.org;
       await SY.call({action:'put', item}); try{ SY.live.post({t:'put', item}); }catch(_){}
       const k=alItems.findIndex(x=>x.id===CMID); if(k>=0) alItems[k]=item; else alItems.push(item);
-      alClose(); alBtnText(); toast('저장했습니다.'); }
+      alClose(true); alBtnText(); toast('저장했습니다.'); }
     catch(e){ alErr(e.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다: '+(e.code||e.message)); }
     finally{ ASv.disabled=false; } };
   if(!GUEST) SY.list().then(j=>{ alItems=j.items||[]; alBtnText(); }).catch(()=>{});   // 머리줄 단추 글자 (꺼져 있으면 「알림 관리 · 꺼짐」)
