@@ -72,10 +72,12 @@
   //  2026-12-03 운영팀 「근무 규칙을 바꿔도 캘린더에 적용이 안 돼」: js/common.js 의 SY.ask 가 페이지를 다 읽은 뒤(DOMContentLoaded) 같은 단추의 onclick 을 덮어써서
   //   이 화면의 확인 창(다시 채우기 · 확정 · 휴가 취소 · 구분 삭제 …)이 「예」를 눌러도 닫히기만 했음 → onclick 대신 addEventListener (SY.ask 쪽은 할 일이 없을 때 창만 닫으므로 같이 돌아도 됨)
   $('#askYes').addEventListener('click', () => askEnd(true)); $('#askNo').addEventListener('click', () => askEnd(false));
-  document.querySelectorAll('.pmodal .win-x').forEach(x=>{ x.onclick = () => closeM('#'+x.closest('.pmodal').id); });
+  //  × · Esc 로 닫을 때 그 창의 「저장」 에 노란 점(고친 것이 있음)이 있으면 먼저 묻는다 (2026-12-27 전체 QA · 운영팀 「고치는 창을 고친 채 닫으면 묻기」) — 저장 뒤 코드가 닫는 closeM 은 그대로
+  async function tryClose(id){ const M=$(id); if(!M || M.hidden) return; if(M.querySelector('.btn.dirty') && !(await ask('저장하지 않은 수정이 있습니다. 닫을까요?', '닫기'))) return; closeM(id); }
+  document.querySelectorAll('.pmodal .win-x').forEach(x=>{ x.onclick = () => tryClose('#'+x.closest('.pmodal').id); });
   document.addEventListener('keydown', e=>{ if(e.key!=='Escape') return; if(document.querySelector('.whopop:not([hidden])')) return;
     if(!$('#askModal').hidden){ askEnd(false); return; }
-    const open=[...document.querySelectorAll('.pmodal')].filter(m=>!m.hidden && m.id!=='askModal').pop(); if(open){ e.preventDefault(); closeM('#'+open.id); } });
+    const open=[...document.querySelectorAll('.pmodal')].filter(m=>!m.hidden && m.id!=='askModal').pop(); if(open){ e.preventDefault(); tryClose('#'+open.id); } });
 
   // ---------- 누르기 ----------
   //  그날(YYYY-MM-DD)로 · 그 달(YYYY-MM)로 — 달이 바뀌면 그 달 근무표를 다시 읽음
@@ -87,7 +89,10 @@
     //  주 단추 (2026-12-12): PC = 고른 날을 7일 앞 · 뒤로(그 주에 오늘이 있으면 오늘) — 달이 바뀌면 그 달 근무표로 · 휴대폰 = 예전대로 달 · 「이번 주」 = 오늘
     if(t.closest('#prevM') || t.closest('#nextM')){ const k=t.closest('#prevM') ? -1 : 1;
       if(MOB.matches){ goDay(''+opsYmAdd(ym, k)); return; }
-      const L=weekOf(addD(selDay, 7*k)); goDay(L.includes(today) ? today : L[0]); return; }
+      const L=weekOf(addD(selDay, 7*k)); let g=L.includes(today) ? today : L[0];
+      //  달이 걸친 주(11/29 ~ 12/5)에서 첫날의 달 근무표가 없고 다른 달 근무표가 있으면 그 달로 — 있는 근무표 칸이 「근무표 만들기」 에 가려지지 않게 (2026-12-26 전체 QA)
+      if(g===L[0]){ const m0=L[0].slice(0,7), m1=L[6].slice(0,7); if(m0!==m1 && !hist(opsWorkId(m0, team)) && hist(opsWorkId(m1, team))) g=L.find(d=>d.slice(0,7)===m1); }
+      goDay(g); return; }
     if(t.closest('#thisW')){ goDay(today); return; }
     const pe=t.closest('[data-posedit]'); if(pe){ pgOpen(+pe.dataset.posedit); return; }
     const de=t.closest('[data-dayedit]'); if(de){ dayOpen(de.dataset.dayedit); return; }

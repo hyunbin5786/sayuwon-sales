@@ -283,6 +283,9 @@
       $('#asEdWhyS').innerHTML=`<option value="">고르세요</option>${[...ADM_WHY, ADM_ETC].map(x=>`<option${x===sv ? ' selected' : ''}>${esc(x)}</option>`).join('')}`; $('#asEdWhy').value = inL ? '' : w; }
     showErr('#asEdErr', ''); edBase=edSnap(); edDirty(); openM('#asEdModal'); }
   $('#asEdModal').addEventListener('change', edDirty); $('#asEdModal').addEventListener('input', edDirty);
+  //  상태(정상 · 지각 · 연차 …) · 사유 「기타」 를 바꿔도 창 윗변 그대로 — 출근 · 퇴근 줄과 직접 적는 사유 줄이 모두 보일 때 기준 (헌법 스물여덟 6 · 2026-12-27 전체 QA)
+  SY_TABWIN.bind($('#asEdModal > section'), {keys:()=>[...$('#asEdSt').options].flatMap(o=>[o.value+'|', o.value+'|e']), cur:()=>$('#asEdSt').value+'|'+($('#asEdEtcR').hidden ? '' : 'e'),
+    show:k=>{ const [st, e]=k.split('|'); $('#asEdSt').value=st; $('#asEdTm').hidden=!SUM_TM.includes(st); $('#asEdEtcR').hidden=!e; }});
   $('#asEdWhy').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); $('#asEdSave').click(); } });
   //  근무 집계에서 고친 상태 → 근무표(1열 · 2열) · 휴가 · 나의 근무 기록에도 (2026-12-17 운영팀 「근무집계에서 미래에 이 사람이 일하는 걸로 집계를 해도 1열에 반영이 안돼 · 근무집계 · 1열 · 2열 · 나의 기록 모두 연동」)
   //   근무 집계 · 1열 · 2열 · 나의 근무 기록은 모두 같은 자료를 읽음 — 근무표(그 달 팀 근무표의 칸 cells) · 휴가(lv… 줄) · 근태 기록(att… 의 출근 · 근태 관리자 고침 adm)

@@ -570,7 +570,7 @@ button.wk-sc:focus-visible{outline:2px solid var(--pine);outline-offset:2px}
 .wk-mylg i.dot{position:static;width:6px;height:6px;border:0}
 @media (max-width:700px){ .wk-mycal{gap:2px} .wk-mycd{height:34px}
   .wk-myp h2.wk-mytt{flex-wrap:wrap} .wk-myp h2.wk-mytt .wk-asnav{order:3;width:100%;justify-content:space-between} }
-.wk-mytabs{display:flex;width:100%;margin-bottom:8px}
+.wk-mytabs{display:flex;flex:none;width:100%;margin-bottom:8px}   /* flex:none — 목록이 길어도 탭 줄이 눌려 글자가 잘리지 않게 (2026-12-27 전체 QA) */
 .wk-mytabs button{flex:1;min-width:0;padding:0 6px}
 .wk-mytabs button b{background:none;padding:0;margin-left:5px;font-size:var(--fs-12);color:var(--muted);font-weight:600}
 .wk-mytabs button.on b{color:var(--white)}

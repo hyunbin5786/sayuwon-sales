@@ -565,6 +565,9 @@
       $('#asEdWhyS').innerHTML=`<option value="">고르세요</option>${[...ADM_WHY, ADM_ETC].map(x=>`<option${x===sv ? ' selected' : ''}>${esc(x)}</option>`).join('')}`; $('#asEdWhy').value = inL ? '' : w; }
     showErr('#asEdErr', ''); edBase=edSnap(); edDirty(); openM('#asEdModal'); }
   $('#asEdModal').addEventListener('change', edDirty); $('#asEdModal').addEventListener('input', edDirty);
+  //  상태(정상 · 지각 · 연차 …) · 사유 「기타」 를 바꿔도 창 윗변 그대로 — 출근 · 퇴근 줄과 직접 적는 사유 줄이 모두 보일 때 기준 (헌법 스물여덟 6 · 2026-12-27 전체 QA)
+  SY_TABWIN.bind($('#asEdModal > section'), {keys:()=>[...$('#asEdSt').options].flatMap(o=>[o.value+'|', o.value+'|e']), cur:()=>$('#asEdSt').value+'|'+($('#asEdEtcR').hidden ? '' : 'e'),
+    show:k=>{ const [st, e]=k.split('|'); $('#asEdSt').value=st; $('#asEdTm').hidden=!SUM_TM.includes(st); $('#asEdEtcR').hidden=!e; }});
   $('#asEdWhy').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); $('#asEdSave').click(); } });
   //  근무 집계에서 고친 상태 → 근무표(1열 · 2열) · 휴가 · 나의 근무 기록에도 (2026-12-17 운영팀 「근무집계에서 미래에 이 사람이 일하는 걸로 집계를 해도 1열에 반영이 안돼 · 근무집계 · 1열 · 2열 · 나의 기록 모두 연동」)
   //   근무 집계 · 1열 · 2열 · 나의 근무 기록은 모두 같은 자료를 읽음 — 근무표(그 달 팀 근무표의 칸 cells) · 휴가(lv… 줄) · 근태 기록(att… 의 출근 · 근태 관리자 고침 adm)
@@ -891,6 +894,9 @@
     $('#mvWhat').textContent = mv.many ? manyWhat(mv.many, mv.to, add) : mvWhat(mv.from, mv.to, add);
     $('#mvWhoL').hidden=!tr; $('#mvWhyBox').hidden=!mvNeed(); $('#mvOk').textContent = tr ? '맞바꾸기' : add ? '넣기' : '옮기기';
     $('#mvTr').textContent = tr && b ? `${show(b)} · ${spot(mv.to.day, mv.to.pos)} → ${spot(mv.from.day, mv.from.pos, mv.to.day)}` : ''; }
+  //  옮기기 · 맞바꾸기 · 여기에도 넣기를 바꿔도 창 윗변 그대로 (헌법 스물여덟 6 · 2026-12-27 전체 QA)
+  { const R = k => document.querySelector(`#mvModal input[name="mvk"][value="${k}"]`);
+    SY_TABWIN.bind($('#mvModal > section'), {keys:()=>[...document.querySelectorAll('#mvModal input[name="mvk"]:not(:disabled)')].map(r=>r.value), cur:()=>{ const r=document.querySelector('#mvModal input[name="mvk"]:checked'); return r ? r.value : ''; }, show:k=>{ const r=R(k); if(r) r.checked=true; mvTrade(); }}); }
   $('#mvModal').addEventListener('change', e=>{ if(e.target.name==='mvk' || e.target.id==='mvWho') mvTrade();
     if(e.target.id==='mvWhy'){ showErr('#mvErr', ''); if(isEtc(e.target.value)) $('#mvEtc').focus(); } });
   $('#mvOk').onclick = () => { const M0=mv; if(!M0) return; const tr=mvIsTrade(), b=$('#mvWho').value, M={...M0, copy:M0.canAdd && mvIsAdd()};
@@ -958,6 +964,8 @@
   $('#lvD1').addEventListener('change', ()=>{ const a=$('#lvD1').value, e=$('#lvD2'); if(a && a!==lvPrev && (!e.value || e.value===lvPrev || e.value<a)){ e.value=a; e.dispatchEvent(new Event('change')); } lvPrev=a; });
   $('#chipModal').addEventListener('change', ()=>{ lvSync(); chipDirty(); });
   $('#chipModal').addEventListener('input', chipDirty);
+  //  근무 상태(근무 · 출장 · 휴무 · 연차 …)를 바꿔도 창 윗변 그대로 — 가장 긴 상태 기준 (헌법 스물여덟 6 · 공통 SY_TABWIN · 2026-12-27 전체 QA)
+  SY_TABWIN.bind($('#chipModal > section'), {keys:()=>[...$('#lvKind').options].map(o=>o.value), cur:()=>$('#lvKind').value, show:k=>{ $('#lvKind').value=k; lvSync(); }});
   $('#chipSave').onclick = async () => { const c=chipCur; if(!c) return; if(chipSnap()===chipBase && !(chipWasOff && lvHalf())){ closeM('#chipModal'); return; }   // 쉬는 날에 반차가 있던 예전 자료는 그대로 저장해도 근무 줄로
     const [i, o, kraw, d1, d2v, memo, t1, t2]=JSON.parse(chipSnap()), B0=JSON.parse(chipBase), kind = kraw===OFFK ? '' : kraw, k0 = B0[2]===OFFK ? '' : B0[2], E=chipLv;
     const goOff = kraw===OFFK && !chipWasOff, goOn = (kraw==='' || OPS_LV_HALF.includes(kraw)) && chipWasOff,   /* 반차 · 반반차 = 근무 줄 (2026-12-17 운영팀 「반차와 반반차는 근무에 있어야 · 휴무에서 바뀌면 근무로 다시 옮겨져야」) */ home = goOn ? chipHome(c.s, c.day) : '';
@@ -1322,6 +1330,8 @@
           + `<td class="wk-nw wk-logb">${canWhy(g) ? `<button type="button" class="btn sm" data-why ${k}>사유 고치기</button>` : ''}</td></tr>`; }).join('')
         : `<tr><td colspan="5" class="empty">수정 기록이 없습니다.</td></tr>`) + `</tbody>`; }
   $('#logBtn').onclick = () => { logDraw(); openM('#logModal'); };
+  //  볼 사람(모두 · 이름)을 바꿔도 창 윗변 그대로 — 가장 긴 목록 기준 (헌법 스물여덟 6 · 2026-12-27 전체 QA)
+  SY_TABWIN.bind($('#logModal > section'), {keys:()=>[...$('#logWhoSel').options].map(o=>o.value), cur:()=>logWho, show:k=>{ logWho=k; logDraw(); }});
   const logRow = b => (W.log||[]).find(x=>x.at===b.dataset.at && (x.by||'')===b.dataset.by);
   //  사유 고치기 — 원래 줄의 사유를 바꾸고(예전 사유는 whyEd 에) · 새 줄 「사유 고침 · …」
   $('#logTbl').addEventListener('click', async e=>{ const b=e.target.closest('[data-why]'); if(!b || !W) return;
@@ -1403,10 +1413,12 @@
   //  2026-12-03 운영팀 「근무 규칙을 바꿔도 캘린더에 적용이 안 돼」: js/common.js 의 SY.ask 가 페이지를 다 읽은 뒤(DOMContentLoaded) 같은 단추의 onclick 을 덮어써서
   //   이 화면의 확인 창(다시 채우기 · 확정 · 휴가 취소 · 구분 삭제 …)이 「예」를 눌러도 닫히기만 했음 → onclick 대신 addEventListener (SY.ask 쪽은 할 일이 없을 때 창만 닫으므로 같이 돌아도 됨)
   $('#askYes').addEventListener('click', () => askEnd(true)); $('#askNo').addEventListener('click', () => askEnd(false));
-  document.querySelectorAll('.pmodal .win-x').forEach(x=>{ x.onclick = () => closeM('#'+x.closest('.pmodal').id); });
+  //  × · Esc 로 닫을 때 그 창의 「저장」 에 노란 점(고친 것이 있음)이 있으면 먼저 묻는다 (2026-12-27 전체 QA · 운영팀 「고치는 창을 고친 채 닫으면 묻기」) — 저장 뒤 코드가 닫는 closeM 은 그대로
+  async function tryClose(id){ const M=$(id); if(!M || M.hidden) return; if(M.querySelector('.btn.dirty') && !(await ask('저장하지 않은 수정이 있습니다. 닫을까요?', '닫기'))) return; closeM(id); }
+  document.querySelectorAll('.pmodal .win-x').forEach(x=>{ x.onclick = () => tryClose('#'+x.closest('.pmodal').id); });
   document.addEventListener('keydown', e=>{ if(e.key!=='Escape') return; if(document.querySelector('.whopop:not([hidden])')) return;
     if(!$('#askModal').hidden){ askEnd(false); return; }
-    const open=[...document.querySelectorAll('.pmodal')].filter(m=>!m.hidden && m.id!=='askModal').pop(); if(open){ e.preventDefault(); closeM('#'+open.id); } });
+    const open=[...document.querySelectorAll('.pmodal')].filter(m=>!m.hidden && m.id!=='askModal').pop(); if(open){ e.preventDefault(); tryClose('#'+open.id); } });
 
   // ---------- 누르기 ----------
   //  그날(YYYY-MM-DD)로 · 그 달(YYYY-MM)로 — 달이 바뀌면 그 달 근무표를 다시 읽음
@@ -1418,7 +1430,10 @@
     //  주 단추 (2026-12-12): PC = 고른 날을 7일 앞 · 뒤로(그 주에 오늘이 있으면 오늘) — 달이 바뀌면 그 달 근무표로 · 휴대폰 = 예전대로 달 · 「이번 주」 = 오늘
     if(t.closest('#prevM') || t.closest('#nextM')){ const k=t.closest('#prevM') ? -1 : 1;
       if(MOB.matches){ goDay(''+opsYmAdd(ym, k)); return; }
-      const L=weekOf(addD(selDay, 7*k)); goDay(L.includes(today) ? today : L[0]); return; }
+      const L=weekOf(addD(selDay, 7*k)); let g=L.includes(today) ? today : L[0];
+      //  달이 걸친 주(11/29 ~ 12/5)에서 첫날의 달 근무표가 없고 다른 달 근무표가 있으면 그 달로 — 있는 근무표 칸이 「근무표 만들기」 에 가려지지 않게 (2026-12-26 전체 QA)
+      if(g===L[0]){ const m0=L[0].slice(0,7), m1=L[6].slice(0,7); if(m0!==m1 && !hist(opsWorkId(m0, team)) && hist(opsWorkId(m1, team))) g=L.find(d=>d.slice(0,7)===m1); }
+      goDay(g); return; }
     if(t.closest('#thisW')){ goDay(today); return; }
     const pe=t.closest('[data-posedit]'); if(pe){ pgOpen(+pe.dataset.posedit); return; }
     const de=t.closest('[data-dayedit]'); if(de){ dayOpen(de.dataset.dayedit); return; }

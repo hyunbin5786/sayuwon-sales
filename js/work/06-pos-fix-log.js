@@ -86,6 +86,8 @@
           + `<td class="wk-nw wk-logb">${canWhy(g) ? `<button type="button" class="btn sm" data-why ${k}>사유 고치기</button>` : ''}</td></tr>`; }).join('')
         : `<tr><td colspan="5" class="empty">수정 기록이 없습니다.</td></tr>`) + `</tbody>`; }
   $('#logBtn').onclick = () => { logDraw(); openM('#logModal'); };
+  //  볼 사람(모두 · 이름)을 바꿔도 창 윗변 그대로 — 가장 긴 목록 기준 (헌법 스물여덟 6 · 2026-12-27 전체 QA)
+  SY_TABWIN.bind($('#logModal > section'), {keys:()=>[...$('#logWhoSel').options].map(o=>o.value), cur:()=>logWho, show:k=>{ logWho=k; logDraw(); }});
   const logRow = b => (W.log||[]).find(x=>x.at===b.dataset.at && (x.by||'')===b.dataset.by);
   //  사유 고치기 — 원래 줄의 사유를 바꾸고(예전 사유는 whyEd 에) · 새 줄 「사유 고침 · …」
   $('#logTbl').addEventListener('click', async e=>{ const b=e.target.closest('[data-why]'); if(!b || !W) return;

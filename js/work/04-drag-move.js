@@ -90,6 +90,9 @@
     $('#mvWhat').textContent = mv.many ? manyWhat(mv.many, mv.to, add) : mvWhat(mv.from, mv.to, add);
     $('#mvWhoL').hidden=!tr; $('#mvWhyBox').hidden=!mvNeed(); $('#mvOk').textContent = tr ? '맞바꾸기' : add ? '넣기' : '옮기기';
     $('#mvTr').textContent = tr && b ? `${show(b)} · ${spot(mv.to.day, mv.to.pos)} → ${spot(mv.from.day, mv.from.pos, mv.to.day)}` : ''; }
+  //  옮기기 · 맞바꾸기 · 여기에도 넣기를 바꿔도 창 윗변 그대로 (헌법 스물여덟 6 · 2026-12-27 전체 QA)
+  { const R = k => document.querySelector(`#mvModal input[name="mvk"][value="${k}"]`);
+    SY_TABWIN.bind($('#mvModal > section'), {keys:()=>[...document.querySelectorAll('#mvModal input[name="mvk"]:not(:disabled)')].map(r=>r.value), cur:()=>{ const r=document.querySelector('#mvModal input[name="mvk"]:checked'); return r ? r.value : ''; }, show:k=>{ const r=R(k); if(r) r.checked=true; mvTrade(); }}); }
   $('#mvModal').addEventListener('change', e=>{ if(e.target.name==='mvk' || e.target.id==='mvWho') mvTrade();
     if(e.target.id==='mvWhy'){ showErr('#mvErr', ''); if(isEtc(e.target.value)) $('#mvEtc').focus(); } });
   $('#mvOk').onclick = () => { const M0=mv; if(!M0) return; const tr=mvIsTrade(), b=$('#mvWho').value, M={...M0, copy:M0.canAdd && mvIsAdd()};
@@ -157,6 +160,8 @@
   $('#lvD1').addEventListener('change', ()=>{ const a=$('#lvD1').value, e=$('#lvD2'); if(a && a!==lvPrev && (!e.value || e.value===lvPrev || e.value<a)){ e.value=a; e.dispatchEvent(new Event('change')); } lvPrev=a; });
   $('#chipModal').addEventListener('change', ()=>{ lvSync(); chipDirty(); });
   $('#chipModal').addEventListener('input', chipDirty);
+  //  근무 상태(근무 · 출장 · 휴무 · 연차 …)를 바꿔도 창 윗변 그대로 — 가장 긴 상태 기준 (헌법 스물여덟 6 · 공통 SY_TABWIN · 2026-12-27 전체 QA)
+  SY_TABWIN.bind($('#chipModal > section'), {keys:()=>[...$('#lvKind').options].map(o=>o.value), cur:()=>$('#lvKind').value, show:k=>{ $('#lvKind').value=k; lvSync(); }});
   $('#chipSave').onclick = async () => { const c=chipCur; if(!c) return; if(chipSnap()===chipBase && !(chipWasOff && lvHalf())){ closeM('#chipModal'); return; }   // 쉬는 날에 반차가 있던 예전 자료는 그대로 저장해도 근무 줄로
     const [i, o, kraw, d1, d2v, memo, t1, t2]=JSON.parse(chipSnap()), B0=JSON.parse(chipBase), kind = kraw===OFFK ? '' : kraw, k0 = B0[2]===OFFK ? '' : B0[2], E=chipLv;
     const goOff = kraw===OFFK && !chipWasOff, goOn = (kraw==='' || OPS_LV_HALF.includes(kraw)) && chipWasOff,   /* 반차 · 반반차 = 근무 줄 (2026-12-17 운영팀 「반차와 반반차는 근무에 있어야 · 휴무에서 바뀌면 근무로 다시 옮겨져야」) */ home = goOn ? chipHome(c.s, c.day) : '';
