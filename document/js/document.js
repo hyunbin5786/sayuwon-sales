@@ -2572,6 +2572,23 @@
     if(e.key === "Escape"){ e.preventDefault(); e.stopPropagation(); closeAdd(); }
     else if(e.key === "Enter" && e.target.tagName === "INPUT" && !e.isComposing){ e.preventDefault(); submitAdd(); }
   });
+  // 「외부용 품목 바꾸기」 제목 옆 「?」 — 공통 말풍선 (2026-12-26 · 글은 예전 설명 상자 그대로)
+  function swapHelp(){
+    return '<p><b>바꾸는 기준</b></p><ul>' + [
+      "관람은 품목을 바꿀 수 없고, 외부용 수량(인원수) · 할인율만 따로 정할 수 있습니다 (비우면 내부용과 같음 · 달라진 금액은 할인 줄에서 맞춤).",
+      "한 품목을 여러 품목으로 바꿀 수 있습니다. 단가는 품목 관리의 정상가 그대로입니다.",
+      "수량은 양식(사유원 · 신라철강)마다 바꾼 품목 전체 금액을 기준으로, 할인이 가장 적게 나오도록 자동으로 정합니다.",
+      "<b>단체(시간)</b>은 3개 안에서 먼저 맞추고, 안 되면 최대 5개까지 늘립니다.",
+      "<b>단체(개별)</b>은 최대 방문 인원수까지입니다.",
+      "5개로도 모자라면 할인이 가장 적게 맞춰지는 단체(개별) 품목을 추천합니다. ‘더하기’를 누르면 들어갑니다.",
+      "수량을 직접 고치면 그 줄은 고정(초록 칸)되고 나머지가 다시 맞춰집니다. 칸을 비우면 다시 자동입니다.",
+      "같은 품목으로 바꾼 줄은 견적서에 한 줄로 합쳐집니다.",
+      "손잡이를 끌면 외부용 문서의 품목 순서가 바뀝니다. 바꾼 품목이 여럿이면 그 칸 안에서도 끌어 순서를 바꿉니다. 할인 줄은 늘 맨 아래입니다.",
+      "바꾸지 않은 품목도 외부용 수량 · 할인율을 따로 정할 수 있습니다. 칸을 비우면 내부용과 같습니다.",
+      "내부용보다 늘어난 금액은 양식마다 ‘할인’ 한 줄로 맞춰 합계가 내부용과 같아집니다. 모자라면 출력할 때 사유를 적어야 합니다."
+    ].map(function(t){ return "<li>" + t + "</li>"; }).join("") + "</ul>";
+  }
+  if(typeof SY !== "undefined" && SY.help) SY.help(document.getElementById("swap-info"), swapHelp);
   if(typeof SY !== "undefined" && SY.help){ SY.help(document.getElementById("cat-formhelp"), issuerHelp); SY.help(document.getElementById("ca-formhelp"), issuerHelp); }
   document.getElementById("cat-upload").addEventListener("click", async function(){
     if(!(await SY.yes("이 컴퓨터에서 고친 품목 목록으로 공유 목록 전체를 바꿀까요?\n다른 사람이 공유 목록에서 바꾼 내용은 이 목록으로 덮어씁니다.", '바꾸기'))) return;
