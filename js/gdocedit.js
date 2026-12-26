@@ -4,12 +4,12 @@
 //  위 서식 줄: 되돌리기 · 다시 / 글 모양(본문 · 굵은 본문 · 항목 제목 · 소제목 · 강조 상자 · 작은 글) / 목록 · 번호 목록 · 내어쓰기 · 들여쓰기 / 표 · 그림 · 바로가기 · 사전답사 링크 · 방문 정보 표 · 쪽 나누기 / 값 넣기
 //  「항목 제목」 줄이 곧 항목(01 · 02 …) — 번호는 순서대로 저절로 · 그림 · 바로가기 · 방문 정보 표 · 쪽 나누기는 한 덩어리(누르면 고르고 · ⌫ · × 로 뺌)
 //  쪽: 인쇄 규칙(html.gd-pr)을 늘 켜 두고, 덩어리(문단 · 목록 한 줄 · 상자 · 표 · 그림 …)가 쪽 끝을 넘으면 다음 쪽으로 밀어 보임(인쇄 · PDF 와 같은 자리) · 「쪽 나누기」 뒤는 새 쪽
-//  저장 모양은 예전과 같음(GDOC_TEXT · 서버 gdDocClean 의 sections · blocks) — 창(js/group/23-doc-cfg.js)과는 window.GDE: init(글, {onChange, ask}) · get() = 저장할 글 · 서버는 부르지 않음
+//  저장 모양은 예전과 같음(GDOC_TEXT · 서버 gdDocClean 의 sections · blocks) — 창(js/gdoccfg.js)과는 window.GDE: init(글, {onChange, ask}) · get() = 저장할 글 · 서버는 부르지 않음
 //  글 안의 {단체명} {결제기한} {답사기한} {대표번호} {전화시간} 은 그때 값 칩(주황)으로 보임 · 「값 넣기」 로 넣음
 (function(){
   const Q = new URLSearchParams(location.search);
   if(Q.get('edit')!=='1' || !window.GD_R) return;
-  const R = GD_R, D = R.D, esc = SY.esc, DEF = GDOC_TEXT[D];
+  const R = GD_R, D = R.D, esc = SY.esc, DEF = GDOC_TEXT[R.K||D];   // 대관(&r=1)은 rguide · rpledge (2026-12-26)
   const MM = 96/25.4, PAGE_H = 269*MM, MARGIN = 14*MM, GAP = 28, SHEET = PAGE_H + 2*MARGIN, STRIDE = SHEET + GAP;
   const VARS = ['단체명', '결제기한', '답사기한', '대표번호', '전화시간'];
   const STYLES = [['p','본문'], ['b','굵은 본문'], ['h2','항목 제목'], ['h','소제목'], ['box','강조 상자'], ['note','작은 글 (※)']];

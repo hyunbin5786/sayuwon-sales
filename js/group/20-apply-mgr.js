@@ -70,7 +70,7 @@
   const dirty = () => api && api.win.querySelector('[data-gamsave]').classList.toggle('dirty', snap()!==base);
   function paint(){ const R=rows(), act=api ? api.win.dataset.setOn : '';
     api = SY.settings({id:'gaMgrWin', title:'예약 신청서 관리', top:`${SY.openIcon('', {label:'신청서 열기', href:'apply.html'})}<button type="button" class="btn primary" data-gamsave>저장</button>`,
-      sections: [{key:'fld', label:'받을 항목', group:'신청서 칸', html:GD_FLD.html('apply', cfg.fld)}, {key:'opay', label:'결제 방법 선택지', group:'신청서 칸', html:`<div data-obox="pay">${optTbl('pay')}</div>`}, {key:'oveh', label:'차량 선택지', group:'신청서 칸', html:`<div data-obox="veh">${optTbl('veh')}</div>`}, ...GRPS.map(([g,l])=>({key:g, label:l, group:'원하는 품목', html:tbl(R[g], g)}))], active: act||'view'});   // 받을 항목 = 칸마다 보이기 · 필수 · 미정 버튼 · 칸 이름 · 안내 글 (js/group/23-doc-cfg.js GD_FLD · 2026-12-23)
+      sections: [{key:'fld', label:'받을 항목', group:'신청서 칸', html:GD_FLD.html('apply', cfg.fld)}, {key:'opay', label:'결제 방법 선택지', group:'신청서 칸', html:`<div data-obox="pay">${optTbl('pay')}</div>`}, {key:'oveh', label:'차량 선택지', group:'신청서 칸', html:`<div data-obox="veh">${optTbl('veh')}</div>`}, ...GRPS.map(([g,l])=>({key:g, label:l, group:'원하는 품목', html:tbl(R[g], g)}))], active: act||'view'});   // 받을 항목 = 칸마다 보이기 · 필수 · 미정 버튼 · 칸 이름 · 안내 글 (js/gdoccfg.js GD_FLD · 2026-12-23)
     GD_FLD.fitAll(api.win); optBind(api.win);
     //  끌어서 순서 바꾸기 (공통 모듈 SY.sortable · 헌법 스물셋) — 놓으면 그 묶음의 순서를 cfg.order 에 · 「저장」 에 노란 점
     api.win.querySelectorAll('tbody[data-ord]').forEach(tb=>SY.sortable(tb, {item:'tr[data-k]', onEnd:trs=>{ cfg.order[tb.dataset.ord]=trs.map(tr=>tr.dataset.k); dirty(); }}));
@@ -80,7 +80,7 @@
     if(!D.base){ toast('품목 자료를 불러오지 못했습니다'); return; }
     const c = SY_APPLY.cfgOf(D); AT = c.at||''; cfg = JSON.parse(JSON.stringify(c)); delete cfg.at; cfg.tm ||= {}; cfg.fld = SY_FORMF.pack('apply', SY_FORMF.eff('apply', c.fld));
     cfg.opt = {}; OK.forEach(k=>{ W[k] = SY_FORMF.opts(k, (c.opt||{})[k]); optSync(k); }); base = snap(); api = null; paint(); api.open(sec || 'view'); }
-  window.gaMgrOpen = open;   // 문서 허브 창 톱니(신청서) → open('fld') (js/group/23-doc-cfg.js)
+  window.gaMgrOpen = open;   // 문서 허브 창 톱니(신청서) → open('fld') (js/gdoccfg.js)
   //  받을 항목 바꿈 → cfg.fld (처음 값과 다른 것만)
   ['input','change'].forEach(ev=>document.addEventListener(ev, e=>{ if(!(e.target.closest && e.target.closest('#gaMgrWin .gdf-tbl'))) return; cfg.fld = GD_FLD.read(e.target.closest('.gdf-tbl')); dirty(); }));
   //  선택지 표 바꿈 → W · cfg.opt (단체 예약 값을 바꾸면 딸린 칸이 달라져 다시 그림)

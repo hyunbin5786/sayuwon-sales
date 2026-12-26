@@ -1,0 +1,39 @@
+/* 문서 설정 창 (2026-12-23 · js/gdoccfg.js) — 받을 항목 표(예약 신청서 관리 · 사전답사 신청서 관리) · 안내서 · 서약서 편집기 창 · 단체 화면(group.html)과 대관고객 응대(rentcs.html)가 같이 읽음 (2026-12-26 css/group.css 에서 옮김) */
+/* 사전답사 신청서 관리 › 안내 글 (2026-12-24) */
+.gdv-f{display:block;margin:0 0 16px}
+.gdv-l{display:block;font-size:var(--fs-12);color:var(--muted);margin:0 0 6px}
+.gdv-t{display:block;width:100%;box-sizing:border-box;font:var(--fs-13) var(--sans);line-height:1.6;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:var(--r-7);padding:8px 10px;resize:vertical}
+.gdf-tbl{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
+.gdf-tbl th{text-align:left;font-weight:500;color:var(--muted);font-size:var(--fs-12);padding:0 8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.gdf-tbl td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.gdf-tbl tr.off td{color:var(--muted);background:var(--card-2)}
+.gdf-n{min-width:96px;font-weight:600;white-space:nowrap}
+.gdf-c{width:64px;text-align:center}
+.gdf-cb{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.gdf-cb input{width:16px;height:16px;margin:0}   /* 체크 = 초록 (2026-12-23) */
+.gdf-fix,.gdf-fix *{cursor:not-allowed}   /* 바꿀 수 없는 칸: 늘 체크된 초록 체크 · 마우스만 금지 모양(단체 예약의 남이 담당인 칸과 같은 모양) · 누르면 토스트 (2026-12-24) */
+.gdf-fix input{pointer-events:none}
+.gdf-ml{display:none}
+.gdf-l{width:22%}
+.gdf-tbl .gdf-qi{display:block;resize:vertical;min-height:var(--btn-sm-h);padding:4px 8px;line-height:1.45}
+#gdVisitWin .sy-setwin{--set-w:1000px;--set-h:auto}
+#gdDocWin .sy-setwin{--set-w:1200px;--set-h:94vh}   /* 안내서 · 서약서 편집기 창 (종이 A4 + 왼쪽 도구 자리) */
+#gdDocWin:not(.gd-two) .sy-setnav{display:none}   /* 안내서만 왼쪽 항목(안내서 · 방문 정보 표 · 2026-12-24) */
+#gdDocWin .sy-setsec[hidden]{display:none}
+#gdDocWin.gd-two .sy-setwin{--set-w:1400px}   /* 왼쪽 항목만큼 넓게 (편집기 종이 A4 + 목차가 그대로 들어가게) */
+#gdDocWin .sy-setsec[data-sec="info"]{display:block;overflow:auto;padding:20px 24px}
+.gi-tbl{margin-bottom:8px}
+.gi-tbl td:last-child{width:46%}
+#gdDocWin .sy-setbody{padding:0;overflow:hidden;display:flex}
+#gdDocWin .sy-setsec{flex:1;display:flex;min-height:0}
+.gdc-frame{display:block;flex:1;width:100%;min-height:0;border:0;background:var(--bg)}
+@media (max-width:700px){
+  .gdf-tbl thead{display:none}
+  .gdf-tbl tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .gdf-tbl td{border-bottom:0;padding:0;width:auto;text-align:left}
+  .gdf-tbl td.gdf-n,.gdf-tbl td.gdf-l,.gdf-tbl td.gdf-q{grid-column:1 / -1}
+  .gdf-tbl td.gdf-c:empty{display:none}
+  .gdf-ml{display:inline}
+  #gdDocWin .sy-setgrid{overflow:hidden}
+  #gdDocWin .sy-setbody{flex:1;overflow:hidden}
+}

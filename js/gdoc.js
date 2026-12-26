@@ -9,9 +9,11 @@ window.GD_SRC = u => { const m = typeof u==='string' && /^(localhost|127\.0\.0\.
   try{ const f=SY_CF.sql('SELECT mime FROM files WHERE id=?', [m[1]])[0], d=SY_CF.sql('SELECT data FROM file_chunks WHERE id=? ORDER BY n', [m[1]]).map(r=>r.data).join(''); return f && d ? `data:${f.mime};base64,${d}` : u; }catch(_){ return u; } };
 (function(){
   const $ = id => document.getElementById(id), esc = SY.esc, Q = new URLSearchParams(location.search);
-  const G0 = window.SY_GD || {}, D = ({guide:'guide', pledge:'pledge'})[G0.d || Q.get('d')] || '', T = String(G0.t || Q.get('t')||'').toLowerCase(), PV = !G0.t && Q.get('pv')==='1', EDIT = !G0.t && Q.get('edit')==='1', STAFF = !G0.t && (Q.get('v')==='1' || PV || EDIT);   // 짧은 링크(서버 /g · /p)는 서버가 SY_GD 로 넣어 줌
+  const G0 = window.SY_GD || {}, D = ({guide:'guide', pledge:'pledge'})[G0.d || Q.get('d')] || '', T = String(G0.t || Q.get('t')||'').toLowerCase(), PV = !G0.t && Q.get('pv')==='1', EDIT = !G0.t && Q.get('edit')==='1', STAFF = !G0.t && (Q.get('v')==='1' || PV || EDIT);
+  let RENT = Q.get('r')==='1';   // 대관 예약의 문서 (대관고객 응대 · 2026-12-26 · 편집기 · 미리 보기는 &r=1 · 고객 링크는 서버 gdocGet 의 rent) — 처음 글 = js/gdoc-text.js 의 rguide · rpledge
+  const TK = () => (RENT && GDOC_TEXT['r'+D]) ? 'r'+D : D;   // 짧은 링크(서버 /g · /p)는 서버가 SY_GD 로 넣어 줌
   //  PV = 미리 보기(gdoc.html?d=…&pv=1 · 단체 화면 「안내서 관리」 · 「서약서 관리」 의 「PDF 미리보기」 · 저장 전 글 + 보기 예약) · EDIT = 그 창 안 편집기(js/gdocedit.js 가 그림 · 2026-12-23) — 둘 다 서버를 부르지 않음
-  let TX = D ? GDOC_TEXT[D] : null; const main = $('gdMain');   // 글 = 단체 화면 「안내서 관리」 · 「서약서 관리」 에서 고친 것(서버 gdocGet 의 doc) · 없으면 js/gdoc-text.js 그대로 · 서명한 서약서는 서명할 때의 글 (2026-12-23)
+  let TX = D ? GDOC_TEXT[TK()] : null; const main = $('gdMain');   // 글 = 단체 화면 「안내서 관리」 · 「서약서 관리」 에서 고친 것(서버 gdocGet 의 doc) · 없으면 js/gdoc-text.js 그대로 · 서명한 서약서는 서명할 때의 글 (2026-12-23)
   let INFO = {}, ST = {}, SIG = '', OWN = null, read = false, left = false, CAT = null, NAMES = null;   // CAT = 품목 자료(예약 신청서 관리 이름) · NAMES = 방문 정보 표 이름 설정 (서버 gdocGet names)
   const catGet = () => SY.quote.get().then(j=>(j && j.data)||null).catch(()=>null);   // OWN = 영업 담당자 {name, phone 「A, B」} (서버 gdocGet own · 멤버관리 연락처 · 2026-12-19)
   const MSG = { bad_link:`링크가 올바르지 않습니다. 받으신 링크를 다시 열거나 사유원 대표전화(${GDOC_ORG.tel})로 연락해 주세요.`, busy:'요청이 많아 잠시 받을 수 없습니다. 잠시 후 다시 눌러 주세요.',
@@ -30,7 +32,11 @@ window.GD_SRC = u => { const m = typeof u==='string' && /^(localhost|127\.0\.0\.
 
   // ---------- 방문 정보 표 (안내서 01 · 예약에서 채움) ----------
   //  이름은 SY_GINFO (안내서 관리 › 방문 정보 표 · 예약 신청서 관리 이름 · 2026-12-24) — 「이름: 수 (더 알릴 것)」
-  function infoTable(){
+  //  대관 예약 (2026-12-26): 업체명 · 대관 일시(입장 ~ 퇴장) · 예정 인원 · 대관 프로그램 · 사유원 담당자
+  function rentInfo(){ const I=INFO, row = (k, v) => `<tr><th scope="row">${esc(k)}</th><td>${v}</td></tr>`, P=[...(I.rprogs||[]).filter(p=>p!=='기타'), ...((I.rprogs||[]).includes('기타') ? [I.rpetc ? '기타('+I.rpetc+')' : '기타'] : [])];
+    return `<table class="gd-info"><tbody>${row('업체명', esc(I.org||'-'))}${row('대관 일시', I.date ? esc(dayK(I.date) + (I.tin ? `  ${I.tin}${I.tout ? ' ~ '+I.tout : ''}` : '')) : '미정')}${row('예정 인원', I.people ? `${esc(I.people)}명` : '미정')}${row('대관 프로그램', P.length ? P.map(esc).join(', ') : '-')}
+      ${row('사유원 담당자', OWN ? `${esc(OWN.name)}(${ownTels()})<br>대표전화 ${telA(GDOC_ORG.tel)}` : `${I.owner ? `${esc(I.owner)}(${telA(GDOC_ORG.tel)})` : `대표전화 ${telA(GDOC_ORG.tel)}`}`)}</tbody></table>`; }
+  function infoTable(){ if(RENT) return rentInfo();
     const I=INFO, N=SY_GINFO.namer(CAT, NAMES), par = a => { a=a.filter(Boolean); return a.length ? ` (${a.join(', ')})` : ''; };
     const meals=(I.meals||[]).map(m=>`${N.item(m.k, m.name)}: ${m.n}명`);
     if(I.mabang) meals.push(`${N.item('mabang', '몽몽마방')}: ${I.mabang.n ? I.mabang.n+'명' : '신청'}${par([I.mabang.time && '시간: '+I.mabang.time, I.mabang.menu && '메뉴: '+N.menu(I.mabang.menu)])}`);
@@ -87,13 +93,13 @@ window.GD_SRC = u => { const m = typeof u==='string' && /^(localhost|127\.0\.0\.
     const p=ST.pledge, inPlace = !p && !STAFF; if(inPlace && !SDATE) SDATE=SY.ymd(new Date());
     return `<div class="gd-box gd-oath">${txt(TX.oath)}</div>
       <table class="gd-info gd-signt"><tbody><tr><th scope="row">서약일</th><td>${p ? esc(dayK(p.date || SY.ymd(new Date(p.at)))) : inPlace ? `<span class="gd-sdbox"><input type="date" id="gdSDate" value="${esc(SDATE)}" aria-label="서약일"></span><span class="gd-sdp" id="gdSDateP">${esc(dayK(SDATE))}</span>` : '20____년 ____월 ____일'}</td></tr>
-      <tr><th scope="row">단체명</th><td>${esc(INFO.org||'')}</td></tr>
+      <tr><th scope="row">${RENT ? '업체명' : '단체명'}</th><td>${esc(INFO.org||'')}</td></tr>
       <tr><th scope="row">인솔 책임자</th><td>${inPlace ? signIn() : `<div class="gd-signer"><span>${p ? esc(p.name) : ''}</span><span class="gd-sigslot"><i>(서명)</i>${p && SIG ? `<img src="${esc(SIG)}" alt="서명">` : ''}</span></div>`}</td></tr></tbody></table>
       <p class="gd-to">${esc(TX.to)}</p>`;
   }
   function render(){
     document.title = `${TX.title}${INFO.org ? ' · '+INFO.org : ''}`;
-    $('gdCrumb').textContent = D==='guide' ? '단체관람 안내서' : '단체관람 서약서';
+    $('gdCrumb').textContent = RENT ? (D==='guide' ? '대관 사전 안내' : '대관 서약서') : D==='guide' ? '단체관람 안내서' : '단체관람 서약서';
     $('gdPdf').hidden = false;
     main.innerHTML = `${stat()}<article class="gd-doc" id="gdDoc">
       <header class="gd-dh"><div class="gd-han">${esc(GDOC_ORG.han)}</div><h1>${esc(TX.title)}</h1>${TX.en ? `<div class="gd-en">${esc(TX.en)}</div>` : ''}</header>
@@ -251,19 +257,20 @@ window.GD_SRC = u => { const m = typeof u==='string' && /^(localhost|127\.0\.0\.
     if(!TX || !/^([a-f0-9]{24}|[a-z0-9]{8})$/.test(T)){ fail(MSG.bad_link); return; }
     try{ const cp = D==='guide' ? catGet() : null, r=await SY.callRaw({action:'gdocGet', t:T, d:D});
       if(!r || !r.ok){ fail(r && r.error==='bad_link' ? MSG.bad_link : MSG.net); return; }
-      if(r.doc && typeof r.doc==='object' && Array.isArray(r.doc.sections)) TX = {...GDOC_TEXT[D], ...r.doc};
+      if(r.rent && !RENT){ RENT=true; TX=GDOC_TEXT[TK()]; }   // 대관 예약의 링크 (2026-12-26)
+      if(r.doc && typeof r.doc==='object' && Array.isArray(r.doc.sections)) TX = {...GDOC_TEXT[TK()], ...r.doc};
       INFO=r.info||{}; ST=r.state||{}; SIG=r.sig||''; OWN=r.own && r.own.phone ? r.own : null; NAMES=r.names||null; if(cp) CAT=await cp; read=!!ST.guide; render();
       if(unread() && !(history.state && history.state.gd)) history.pushState({gd:1}, '', location.href);
     }catch(_){ fail(MSG.net); }
   }
   //  보기 예약 (미리 보기 · 편집기) — 쪽 수가 실제와 비슷하게 흔한 줄 수로
   const SAMPLE = () => { const x=new Date(); x.setDate(x.getDate()+30); return { org:'', date:SY.ymd(x), tin:'10:00', people:30, meals:[{name:'식사', n:30}], progs:[{name:'프로그램', n:30, unit:'명'}] }; };
-  const DRAFT = 'gde-draft:' + location.pathname.replace(/[^/]*$/, '') + D;   // 「PDF 미리보기」 가 넘기는 저장 전 글 (같은 폴더의 단체 화면이 씀)
+  const DRAFT = 'gde-draft:' + location.pathname.replace(/[^/]*$/, '') + TK();   // 대관은 rguide · rpledge (대관고객 응대 「관리」 의 미리보기)   // 「PDF 미리보기」 가 넘기는 저장 전 글 (같은 폴더의 단체 화면이 씀)
   if(EDIT && TX){ document.documentElement.classList.add('gd-pr'); INFO=SAMPLE();
     //  편집기도 열어 둔 예약의 내용으로 (열쇠 t 가 오면 · 2026-12-24) — 받으면 편집기에 「gd-info」 → 방문 정보 표만 다시 그림
     if(D==='guide' && /^([a-f0-9]{24}|[a-z0-9]{8})$/.test(T)) (async()=>{ try{ const r=await SY.callRaw({action:'gdocGet', t:T, d:D}); if(r && r.ok){ INFO=r.info||INFO; OWN=r.own && r.own.phone ? r.own : null; if(!CAT) CAT=await catGet(); window.dispatchEvent(new Event('gd-info')); } }catch(_){} })();
-    window.GD_R = { D, setNames:(c, n)=>{ CAT=c || CAT; NAMES=n; }, block, linkBox, signTable, fill, li, esc, setTX:x=>{ TX=x; } }; }
-  else if(PV && TX){ INFO=SAMPLE(); try{ const x=JSON.parse(localStorage.getItem(DRAFT)||'null'); if(x && Array.isArray(x.sections)) TX={...GDOC_TEXT[D], ...x}; }catch(_){}
+    window.GD_R = { D, K:TK(), rent:RENT, setNames:(c, n)=>{ CAT=c || CAT; NAMES=n; }, block, linkBox, signTable, fill, li, esc, setTX:x=>{ TX=x; } }; }
+  else if(PV && TX){ INFO=SAMPLE(); try{ const x=JSON.parse(localStorage.getItem(DRAFT)||'null'); if(x && Array.isArray(x.sections)) TX={...GDOC_TEXT[TK()], ...x}; }catch(_){}
     //  열어 둔 예약의 열쇠가 오면(단체 화면 「PDF 미리보기」 · 2026-12-23) 그 예약의 내용(단체명 · 방문일 · 인원 · 담당)으로 — 글은 저장 전 글 그대로 · 서명 · 열람 상태는 보이지 않음(빈 서약서)
     if(/^([a-f0-9]{24}|[a-z0-9]{8})$/.test(T)){ (async()=>{ try{ const r=await SY.callRaw({action:'gdocGet', t:T, d:D}); if(r && r.ok){ INFO=r.info||INFO; OWN=r.own && r.own.phone ? r.own : null; NAMES=r.names||null; } }catch(_){} if(D==='guide') CAT=await catGet(); render(); })(); }
     else render(); }

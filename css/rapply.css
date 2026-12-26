@@ -1,0 +1,16 @@
+/* 고객 대관 신청서 (rapply.html · 2026-12-26) — 기본 모양은 css/apply.css(단체예약 신청서) · 색 · 크기는 css/tokens.css 이름만 */
+.ra-wrap{max-width:720px;margin:0 auto}
+.ra-info{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0;font-size:var(--fs-14)}
+.ra-info dt{color:var(--muted)}
+.ra-info dd{margin:0;font-weight:500;word-break:break-word}
+.ra-progs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ra-ck{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--white);font:500 var(--fs-15) var(--sans);color:var(--ink);cursor:pointer;user-select:none}
+.ra-ck input{margin:0;width:18px;height:18px;flex:none}
+.ra-ck:has(input:checked){background:var(--pine-soft);border-color:var(--pine);color:var(--pine);font-weight:700}
+.ra-etc{margin-top:12px}
+.ra-etc[hidden]{display:none}
+.ra-etc.bad input{border-color:var(--red)}
+.ra-etc input{width:100%;box-sizing:border-box}
+#raProgCard.bad{outline:2px solid var(--red);outline-offset:-2px}
+.ra-send{width:100%;margin-top:12px}
+@media (max-width:480px){ .ra-progs{grid-template-columns:minmax(0,1fr)} }

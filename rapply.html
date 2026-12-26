@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사유원 대관 신청서</title>
+<meta name="robots" content="noindex">
+<!-- 고객 대관 신청서 (2026-12-26 · 대관고객 응대 문서 허브 ① · 로그인 없이 예약 전용 링크 /r/열쇠 · rapply.html?t=열쇠): 대관 프로그램 고르기만(기타면 내용 한 줄)
+     → 서버 gdocApply(대관 예약이면 gdRentApply) 가 그 대관 예약의 프로그램 칸에 더함 · 예약 메모에 한 줄 · 모양은 단체예약 신청서(css/apply.css) · 화면 JS = js/rapply.js -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/tokens.css?v=20261226g">
+<link rel="stylesheet" href="css/menu.css?v=20261226g">
+<link rel="stylesheet" href="css/apply.css?v=20261226g">
+<link rel="stylesheet" href="css/rapply.css?v=20261226g">
+</head>
+<body class="ap-body ra-body">
+<div class="ap-hd"><span class="ap-brand">사유원</span><span class="ap-crumb">대관 신청서</span></div>
+<main class="ap-main ra-main" id="apMain">
+  <div class="ra-wrap" id="raWrap">
+  <form id="raForm" novalidate>
+    <h1 class="ap-title">대관 신청서</h1>
+    <section class="ap-card">
+      <h2>예약 정보</h2>
+      <dl class="ra-info"><dt>업체명</dt><dd id="raOrg">-</dd><dt>대관일</dt><dd id="raDate">-</dd></dl>
+    </section>
+    <section class="ap-card" id="raProgCard">
+      <h2>대관 프로그램 <b class="ap-req">*</b></h2>
+      <div class="ra-progs" id="raProgs" role="group" aria-label="대관 프로그램"></div>
+      <div class="ap-f ra-etc" id="raEtcWrap" hidden><div class="ap-lab"><label for="raEtc">기타 내용 <b class="ap-req">*</b></label></div><input id="raEtc" type="text" maxlength="200"></div>
+    </section>
+    <div class="ap-hp" aria-hidden="true"><label for="raHp">비워 두세요</label><input id="raHp" type="text" tabindex="-1" autocomplete="off"></div>
+    <div id="raErr" class="ap-err" role="alert"></div>
+    <button class="btn lg primary ra-send" type="submit" id="raSend">신청서 보내기</button>
+  </form>
+  </div>
+  <section class="ap-card ap-done" id="raDone" hidden tabindex="-1">
+    <div class="ap-done-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <h2>대관 신청서가 잘 접수되었습니다</h2>
+    <p id="raDoneText">담당자가 내용을 확인한 뒤 연락드리겠습니다.</p>
+    <dl class="ap-done-sum" id="raDoneSum"></dl>
+    <p class="ap-done-tel">궁금하신 점은 사유원 대표전화(<a href="tel:054-383-1278">054-383-1278</a>)로 연락 주세요.</p>
+    <div class="ap-done-btns"><button class="btn primary" type="button" id="raAgain">신청한 내용 수정하기</button></div>
+  </section>
+</main>
+<script src="js/common.js?v=20261226g"></script>
+<script src="js/rapply.js?v=20261226g"></script>
+</body>
+</html>

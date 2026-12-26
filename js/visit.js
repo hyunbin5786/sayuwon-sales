@@ -16,6 +16,7 @@
     bad_date:'답사 희망일을 확인해 주세요. (오늘 이후)', after_visit:'사전 답사는 방문일 이전에만 가능합니다. 답사 희망일을 확인해 주세요.', bad_time:'입장 시각은 오전 9시부터 오후 3시 사이로 골라 주세요.',
     need_people:'답사 인원을 넣어 주세요. (1 ~ 99명 · 정수만)', need_name:'신청자 성함을 넣어 주세요.', bad_phone:'연락처는 010 으로 시작하는 휴대폰 번호만 넣어 주세요. (예: 010-1234-5678)', need_agree:'개인정보 수집 · 이용에 동의해 주세요.', need_time:'입장 시각을 골라 주세요.', need_memo:'요청 사항을 적어 주세요.',
     net:'보내지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요. (다시 눌러도 두 번 접수되지 않습니다)' };
+  let RENT = false;   // 대관 예약에서 연 사전답사 (gdocGet 의 rent)
   let VISIT = '', sentBefore = false, LAST_T = '', LAST_PH = '';   // VISIT = 예약 방문일 (답사는 그 전날까지) · LAST_T = 앞서 낸 입장 시각 (범위 밖이어도 그대로 받음)
   const T_MIN = '09:00', T_MAX = '15:00', tsel = t => SY.timeSel(t, {none:(FLD.tin.req || FLD.tin.tbd) ? '선택' : '미정', label:FLD.tin.label, min:T_MIN, max:T_MAX});
   // ---------- 받을 항목 (단체 화면 「사전답사 신청서 관리」 · 2026-12-23 · js/common/20-form-fields.js SY_FORMF): 칸마다 보이기 · 필수 · 미정 버튼 · 칸 이름 · 안내 글 「?」 · 설정이 없으면 지금 화면 그대로 ----------
@@ -83,6 +84,7 @@
       const I=j.info||{}, P=j.pre||{}, st=j.state||{};
       if(j.fld){ FLD=SY_FORMF.eff('visit', j.fld); fldPaint(); }
       if(j.vtxt){ VT=SY_FORMF.vtxt(j.vtxt); vtPaint(); }
+      if(j.rent){ RENT=true; const dt=document.querySelectorAll('#vsInfo dt'); if(dt[0]) dt[0].textContent='업체명'; if(dt[1]) dt[1].textContent='대관일'; }   // 대관 예약의 사전답사 (api 105)
       $('vsOrg').textContent = I.org || '-'; VISIT = I.date || ''; $('vsVisit').textContent = VISIT ? dayK(VISIT) : '미정';
       if(VISIT){ const p=$('vDate'), y=new Date(VISIT+'T00:00:00'); y.setDate(y.getDate()-1); p.max=SY.ymd(y); }
       else { const far=new Date(); far.setFullYear(far.getFullYear()+1); $('vDate').max=SY.ymd(far); }   // 방문일 미정이면 1년 안 (check 와 같게 · 달력도 그 밖은 흐리게 · 2026-12-22)
@@ -137,7 +139,7 @@
   const late = (p, ms) => Promise.race([p, new Promise((_, no)=>setTimeout(()=>no(Object.assign(new Error('timeout'), {code:'timeout'})), ms))]);
   const DONE_KEY = 'vs_done:' + TOK, DONE_MS = 30*60*1000;
   const ss = (k, v) => { try{ if(v) sessionStorage.setItem(k, v); else sessionStorage.removeItem(k); }catch(_){} };
-  const doneSum = it => [['단체명', $('vsOrg').textContent==='-' ? '' : $('vsOrg').textContent], ['답사 희망일', it.date ? dayK(it.date) : it.dateTbd ? '미정' : ''], ['입장 시각', it.time || (it.timeTbd ? '미정' : '')], ['답사 인원', +it.people ? it.people+'명' : it.peopleTbd ? '미정' : ''], ['신청자', it.name], ['연락처', it.phone]]
+  const doneSum = it => [[RENT ? '업체명' : '단체명', $('vsOrg').textContent==='-' ? '' : $('vsOrg').textContent], ['답사 희망일', it.date ? dayK(it.date) : it.dateTbd ? '미정' : ''], ['입장 시각', it.time || (it.timeTbd ? '미정' : '')], ['답사 인원', +it.people ? it.people+'명' : it.peopleTbd ? '미정' : ''], ['신청자', it.name], ['연락처', it.phone]]
     .filter(([,v])=>v).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
   function showDone(it){ $('vsWrap').hidden=true; const D=$('vsDone'); D.hidden=false;
     D.querySelector('h2').textContent = it.edit ? '수정한 내용이 잘 접수되었습니다' : '사전 답사 신청이 잘 접수되었습니다';

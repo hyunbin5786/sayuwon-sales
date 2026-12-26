@@ -1,13 +1,17 @@
-// ▣ js/group/23-doc-cfg.js — 문서 허브 창의 문서마다 설정 단추(톱니): 신청서 = 「예약 신청서 관리」 › 받을 항목 · 사전답사 = 「사전답사 신청서 관리」 · 안내서 · 서약서 = 고객에게 보일 글 (설정 창 모듈 SY.settings · 2026-12-23)
+// 문서 설정 창 — 단체 화면(group.html)과 대관고객 응대(rentcs.html)가 같이 씀 · 2026-12-26 js/group/23-doc-cfg.js 에서 옮김(대관은 GD_CFG.open(k, {pre:'r'}) — 서버 kv gdoccfg 의 rvisit · rguide · rpledge · 단체 것과 따로) ·
+//  문서 허브 창의 문서마다 설정 단추(톱니): 신청서 = 「예약 신청서 관리」 › 받을 항목 · 사전답사 = 「사전답사 신청서 관리」 · 안내서 · 서약서 = 고객에게 보일 글 (설정 창 모듈 SY.settings · 2026-12-23)
 // ===== 문서 설정 (2026-12-23 운영팀 「문서 허브 옆 폴더 버튼에 각 문서마다 설정하는 버튼 · 신청서는 예약 신청서 버튼 · 각 문서마다 비슷한 버튼 · 고객으로부터 받을 항목이랑 미정버튼을 만들지, 필수로 할지」 · docs/화면/문서-설정.md) =====
 //  받을 항목 표(GD_FLD) = 신청서 관리(js/group/20-apply-mgr.js)와 사전답사 신청서 관리가 같이 씀 — 칸마다 보이기 · 필수 · 미정 버튼 · 칸 이름 · 안내 글 「?」 (값 · 처음 값 · 잠금은 js/common/20-form-fields.js SY_FORMF)
 //  저장: 사전답사 · 안내서 · 서약서 = 서버 gdocCfgSet(kv gdoccfg · base = 연 때의 저장 일시 → 그사이 다른 사람이 저장했으면 알림) · 신청서 = 품목 자료 apply.fld (gaApplyCfg)
 //  안내서 · 서약서 글: 창 안 편집기(gdoc.html?edit=1 · js/gdocedit.js — 종이 위에서 바로 고침 · 쪽 나눔 = PDF) — 저장하면 고객 화면(gdoc.html)이 그 글로 · 이미 서명한 서약서는 서명할 때의 글 그대로(서버 h.pledge.doc)
+//  단체 화면의 toast · GD_DOCS 가 없는 화면(대관)에서는 공통 것
+const GDC_TOAST = m => (typeof toast==='function' ? toast : SY.toast)(m);
+const GDC_DOCN = k => (typeof GD_DOCS!=='undefined' && GD_DOCS[k] ? GD_DOCS[k][0] : ({apply:'신청서', guide:'안내서', pledge:'서약서', visit:'사전답사'})[k] || '');
 var GD_FLD = (()=>{
   const e = s => SY.esc(String(s==null ? '' : s));
   //  바꿀 수 없는 칸(잠금) = 늘 체크된 초록 체크 · 마우스는 금지 모양 · 누르면 토스트로 까닭 (2026-12-24 운영팀 「수정이 불가한 거는 마우스를 선택이 안되는 걸로 · 빨간색 금지 표시로 · 클릭을 하면 토스트로 변경 불가」 · 그 전 2026-12-23 늘 체크된 채 누를 수 없는 체크)
   const fixed = (why, lab) => `<span class="gdf-cb gdf-fix" role="button" tabindex="0" data-gdfix="${e(why)}" aria-label="${e(lab)} 바꿀 수 없음"><input type="checkbox" checked tabindex="-1" aria-hidden="true"><span class="gdf-ml">${lab}</span></span>`;   // 2026-12-24 운영팀 「마우스에 금지 표시 · 단체예약에서 내 영업담당이 아닐 때처럼」 — 칸은 늘 체크된 초록 체크 그대로 · 마우스만 금지 모양
-  const fixMsg = el => toast('변경할 수 없는 항목입니다. ' + (el.dataset.gdfix || ''));
+  const fixMsg = el => GDC_TOAST('변경할 수 없는 항목입니다. ' + (el.dataset.gdfix || ''));
   document.addEventListener('click', ev=>{ const x = ev.target.closest && ev.target.closest('[data-gdfix]'); if(x){ ev.preventDefault(); fixMsg(x); } });
   document.addEventListener('keydown', ev=>{ const x = ev.target.closest && ev.target.closest('[data-gdfix]'); if(x && (ev.key==='Enter' || ev.key===' ')){ ev.preventDefault(); fixMsg(x); } });
   //  표 그리기 — fld = 저장된 설정(없으면 처음 값)
@@ -39,8 +43,13 @@ var GD_FLD = (()=>{
 
 
 (function(){
-  const $ = id => document.getElementById(id), e = SY.esc;
-  const NAME = { apply:'예약 신청서 관리', visit:'사전답사 신청서 관리', guide:'안내서 관리', pledge:'서약서 관리' };
+  const $ = id => document.getElementById(id), e = SY.esc, toast = GDC_TOAST;
+  const NAME0 = { apply:'예약 신청서 관리', visit:'사전답사 신청서 관리', guide:'안내서 관리', pledge:'서약서 관리' };
+  //  PRE = '' 단체 · 'r' 대관 (연 창마다 · 대관은 rentcs.html 이 GD_CFG.open(k, {pre:'r', tok}))
+  let PRE='', TOK=null;
+  const NAME = new Proxy({}, {get:(_, k)=>NAME0[k] ? (PRE ? '대관 ' : '') + NAME0[k] : undefined});
+  const RQ = () => PRE ? '&r=1' : '';
+  const tokGet = async () => { if(TOK) return TOK(); if(typeof editingId!=='undefined' && editingId && typeof gdTok==='function') return gdTok(); return ''; };
   const MSG_CONF = '그사이 다른 사람이 저장했습니다. 창을 닫고 다시 열어 주세요.';
   let CFG = {};   // 서버 gdocCfg 의 cfg (연 때)
   async function loadCfg(){ const r = await SY.call({action:'gdocCfg'}); if(!r || !r.ok) throw Object.assign(new Error((r && r.error) || ''), {code:r && r.error}); CFG = r.cfg || {}; return CFG; }
@@ -56,16 +65,16 @@ var GD_FLD = (()=>{
   const vDirty = () => VW && VW.win.querySelector('[data-gvsave]').classList.toggle('dirty', vRead()!==vBase);
   async function visitOpen(){
     try{ await loadCfg(); }catch(x){ toast(failMsg(x)); return; }
-    const c=CFG.visit||{}; vAt=String(c.at||'');
+    const c=CFG[PRE+'visit']||{}; vAt=String(c.at||'');
     VW = SY.settings({id:'gdVisitWin', title:NAME.visit, top:`<button type="button" class="btn primary" data-gvsave>저장</button>`,
       sections:[{key:'fld', label:'받을 항목', html:GD_FLD.html('visit', c.fld)}, {key:'txt', label:'안내 글', html:vtHTML(c.txt)}], active:'fld'});
     vBase = vRead(); vDirty(); VW.open('fld'); GD_FLD.fitAll(VW.win); }
   async function visitSave(reset){
     const b=VW.win.querySelector('[data-gvsave]'); b.disabled=true;
-    try{ const r = await SY.call({action:'gdocCfgSet', d:'visit', base:vAt, ...(reset ? {reset:true} : {fld:GD_FLD.read(VW.win.querySelector('.gdf-tbl')), txt:vtRead()})});
+    try{ const r = await SY.call({action:'gdocCfgSet', d:PRE+'visit', base:vAt, ...(reset ? {reset:true} : {fld:GD_FLD.read(VW.win.querySelector('.gdf-tbl')), txt:vtRead()})});
       if(!r || !r.ok) throw Object.assign(new Error((r && r.error) || ''), {code:r && r.error});
       if(r.conflict){ toast(MSG_CONF); return; }
-      CFG = r.cfg || CFG; vAt = String((CFG.visit||{}).at||'');
+      CFG = r.cfg || CFG; vAt = String((CFG[PRE+'visit']||{}).at||'');
       if(reset){ VW.sec('fld').innerHTML = GD_FLD.html('visit', null); VW.sec('txt').innerHTML = vtHTML(null); GD_FLD.fitAll(VW.win); }
       vBase = vRead(); vDirty(); toast(reset ? '처음 값으로 되돌렸습니다' : '사전답사 신청서 설정을 저장했습니다'); }
     catch(x){ toast(x && x.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다'); }
@@ -79,10 +88,10 @@ var GD_FLD = (()=>{
   // ---------- 안내서 · 서약서 관리 (편집기 · 2026-12-23 운영팀 「편집기처럼 · pdf 로 출력되었을 때 문서에 딱 떨어지게」) ----------
   //  창 안에 gdoc.html?d=…&edit=1 (고객 화면과 같은 모양 · 인쇄 규칙 · 쪽 나눔) — 그 안의 GDE 로 글을 넣고(init) 꺼냄(get)
   let DW=null, dKind='', dBase='', dAt='', dDoc=null;
-  const DOCDEF = k => GDOC_TEXT[k];
+  const DOCDEF = k => GDOC_TEXT[PRE+k] || GDOC_TEXT[k];
   const GDE = () => { const f=DW && DW.win.querySelector('.gdc-frame'); try{ return f && f.contentWindow && f.contentWindow.GDE || null; }catch(_){ return null; } };
   const dSnap = () => { const g=GDE(); return g ? JSON.stringify(g.get()) : dBase; };
-  const anyCh = () => dSnap()!==dBase || (dKind==='guide' && iSnap()!==iBase);
+  const anyCh = () => dSnap()!==dBase || (dKind==='guide' && !PRE && iSnap()!==iBase);
   let dt=0; const dDirty = () => { clearTimeout(dt); dt=setTimeout(()=>{ if(DW) DW.win.querySelector('[data-gdsave]').classList.toggle('dirty', anyCh()); }, 120); };
   function frameInit(doc){ const g=GDE(); if(!g) return; try{ const R=DW.win.querySelector('.gdc-frame').contentWindow.GD_R; if(R && R.setNames) R.setNames(iCat, CFG.info && CFG.info.names); }catch(_){}
     g.init(doc, {onChange:dDirty, ask:SY.ask}); dBase=JSON.stringify(g.get()); dDirty(); }
@@ -116,7 +125,7 @@ var GD_FLD = (()=>{
     CFG = r.cfg || CFG; iAt = String((CFG.info||{}).at||''); iBase = iSnap(); return true; }
   async function saveAll(){ const b=DW.win.querySelector('[data-gdsave]');
     if(dSnap()!==dBase && !(await docSave(false))) return;
-    if(dKind==='guide' && iSnap()!==iBase){ b.disabled=true;
+    if(dKind==='guide' && !PRE && iSnap()!==iBase){ b.disabled=true;
       try{ if(await infoSave()) toast('방문 정보 표 이름을 저장했습니다'); }
       catch(x){ toast(x && x.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다'); }
       finally{ b.disabled=false; } }
@@ -126,44 +135,46 @@ var GD_FLD = (()=>{
     try{ const fw=DW.win.querySelector('.gdc-frame').contentWindow; if(fw.GD_R && fw.GD_R.setNames){ fw.GD_R.setNames(iCat, iRead()); fw.dispatchEvent(new Event('gd-info')); } }catch(_){} }));
   async function docOpen(k){
     try{ await loadCfg(); }catch(x){ toast(failMsg(x)); return; }
-    if(k==='guide') iCat = await SY.quote.get().then(j=>(j && j.data)||null).catch(()=>null);   // 예약 신청서 관리 이름 (품목 자료)
-    dKind=k; const c=CFG[k]||{}; dAt=String(c.at||''); iAt=String((CFG.info||{}).at||''); dDoc = c.doc && Array.isArray(c.doc.sections) ? {...DOCDEF(k), ...c.doc} : DOCDEF(k);
+    if(k==='guide' && !PRE) iCat = await SY.quote.get().then(j=>(j && j.data)||null).catch(()=>null);   // 예약 신청서 관리 이름 (품목 자료)
+    dKind=k; const c=CFG[PRE+k]||{}; dAt=String(c.at||''); iAt=String((CFG.info||{}).at||''); dDoc = c.doc && Array.isArray(c.doc.sections) ? {...DOCDEF(k), ...c.doc} : DOCDEF(k);
     DW = SY.settings({id:'gdDocWin', title:NAME[k], top:`<button type="button" class="btn" data-gdpv>PDF 미리보기</button><button type="button" class="btn primary" data-gdsave>저장</button>`,
-      sections:[{key:'doc', label:GD_DOCS[k][0], html:`<h3 class="sy-setsec-h" hidden></h3><iframe class="gdc-frame" aria-label="${e(NAME[k])} 편집"></iframe>`},
-        ...(k==='guide' ? [{key:'info', label:'방문 정보 표', html:iHTML()}] : [])], active:'doc'});
-    { const w=document.getElementById('gdDocWin'); if(w) w.classList.toggle('gd-two', k==='guide'); }
-    iBase = k==='guide' ? iSnap() : '';
+      sections:[{key:'doc', label:GDC_DOCN(k), html:`<h3 class="sy-setsec-h" hidden></h3><iframe class="gdc-frame" aria-label="${e(NAME[k])} 편집"></iframe>`},
+        ...(k==='guide' && !PRE ? [{key:'info', label:'방문 정보 표', html:iHTML()}] : [])], active:'doc'});
+    { const w=document.getElementById('gdDocWin'); if(w) w.classList.toggle('gd-two', k==='guide' && !PRE); }
+    iBase = k==='guide' && !PRE ? iSnap() : '';
     //  열어 둔 예약이 있으면 그 예약의 열쇠(t) → 편집기의 방문 정보 표가 그 예약 내용으로 (2026-12-24 운영팀 「실제 내가 설정으로 들어온 예약에서 어떻게 보여질지」)
-    let t=''; try{ if(k==='guide' && typeof editingId!=='undefined' && editingId && typeof gdTok==='function') t=await gdTok(); }catch(_){ t=''; }
-    const f=DW.win.querySelector('.gdc-frame'); f.addEventListener('load', ()=>frameInit(dDoc), {once:true}); f.src=`gdoc.html?d=${k}&edit=1${t ? '&t='+encodeURIComponent(t) : ''}`;
+    let t=''; try{ if(k==='guide') t=await tokGet(); }catch(_){ t=''; }
+    const f=DW.win.querySelector('.gdc-frame'); f.addEventListener('load', ()=>frameInit(dDoc), {once:true}); f.src=`gdoc.html?d=${k}&edit=1${RQ()}${t ? '&t='+encodeURIComponent(t) : ''}`;
     DW.open('doc'); }
   async function docSave(reset){
     const g=GDE(); if(!g) return; const b=DW.win.querySelector('[data-gdsave]'), doc=g.get();
     if(!reset){ if(!doc.title){ toast('제목을 넣어 주세요'); return; } if(!doc.sections.length){ toast('본문 항목이 하나도 없습니다'); return; }
       if((g.emptyLinks ? g.emptyLinks() : 0) || doc.sections.some(s=>s.blocks.some(x=>x.link!=null && !/^https:\/\/\S{3,}$/.test(x.link)))){ toast('링크 · QR 상자에 주소를 넣어 주세요 (https:// 로 시작하는 주소)'); return; } }
     b.disabled=true;
-    try{ const r = await SY.call({action:'gdocCfgSet', d:dKind, base:dAt, ...(reset ? {reset:true} : {doc})});
+    try{ const r = await SY.call({action:'gdocCfgSet', d:PRE+dKind, base:dAt, ...(reset ? {reset:true} : {doc})});
       if(!r || !r.ok) throw Object.assign(new Error((r && r.error) || ''), {code:r && r.error});
       if(r.conflict){ toast(MSG_CONF); return; }
-      CFG = r.cfg || CFG; dAt = String((CFG[dKind]||{}).at||'');
+      CFG = r.cfg || CFG; dAt = String((CFG[PRE+dKind]||{}).at||'');
       if(reset){ dDoc=DOCDEF(dKind); frameInit(dDoc); } else { dBase=JSON.stringify(doc); b.classList.remove('dirty'); }
-      toast(reset ? '처음 글로 되돌렸습니다' : `${GD_DOCS[dKind][0]} 글을 저장했습니다`); return true; }
+      toast(reset ? '처음 글로 되돌렸습니다' : `${GDC_DOCN(dKind)} 글을 저장했습니다`); return true; }
     catch(x){ toast(x && x.code==='bad_key' ? SY.authFail() : x && x.code==='bad_doc' ? '글을 저장할 수 없습니다. 그림 · 링크 주소를 확인해 주세요' : '저장하지 못했습니다'); }
     finally{ b.disabled=false; } }
   //  PDF 미리보기 = 저장 전 글 그대로 고객 화면(보기 예약)을 새 탭에 → 그 화면 「PDF 저장」 = 실제 PDF
   //   2026-12-23 운영팀 「PDF 미리보기에는 지금 접속한 예약의 내용이」 — 열어 둔 예약이 있으면 그 예약의 열쇠(t)를 함께 → 미리보기가 그 예약의 단체명 · 방문일 · 인원 · 담당으로 채움
   async function docPreview(){ const g=GDE(); if(!g) return;
     const w=window.open('about:blank', '_blank'); let t='';
-    try{ if(typeof editingId!=='undefined' && editingId && typeof gdTok==='function') t=await gdTok(); }catch(_){ t=''; }
-    try{ localStorage.setItem('gde-draft:' + location.pathname.replace(/[^/]*$/, '') + dKind, JSON.stringify(g.get())); }catch(_){ if(w) w.close(); toast('미리보기를 열지 못했습니다'); return; }
-    const u=`gdoc.html?d=${dKind}&pv=1${t ? '&t='+encodeURIComponent(t) : ''}`; if(w) w.location.href=u; else window.open(u, '_blank'); }
+    try{ t=await tokGet(); }catch(_){ t=''; }
+    try{ localStorage.setItem('gde-draft:' + location.pathname.replace(/[^/]*$/, '') + PRE + dKind, JSON.stringify(g.get())); }catch(_){ if(w) w.close(); toast('미리보기를 열지 못했습니다'); return; }
+    const u=`gdoc.html?d=${dKind}&pv=1${RQ()}${t ? '&t='+encodeURIComponent(t) : ''}`; if(w) w.location.href=u; else window.open(u, '_blank'); }
   document.addEventListener('click', ev=>{ const t=ev.target; if(!t.closest || !t.closest('#gdDocWin')) return;
     if(t.closest('[data-gdsave]')){ if(!anyCh()){ DW.close(); return; } saveAll(); return; }
     if(t.closest('[data-gdpv]')){ docPreview(); return; }
-    if(t.closest('[data-gdreset]')){ SY.ask(`${GD_DOCS[dKind][0]} 글을 처음 글로 되돌릴까요? 이미 서명한 서약서는 그때의 글 그대로입니다.`, ()=>docSave(true), '되돌리기'); return; } });
+    if(t.closest('[data-gdreset]')){ SY.ask(`${GDC_DOCN(dKind)} 글을 처음 글로 되돌릴까요? 이미 서명한 서약서는 그때의 글 그대로입니다.`, ()=>docSave(true), '되돌리기'); return; } });
 
   // ---------- 톱니 단추 (문서 허브 창 머리줄 · 지금 고른 문서의 설정) ----------
-  document.addEventListener('click', ev=>{ if(!ev.target.closest || !ev.target.closest('#gdCfg') || !gdKind) return;
-    const k=gdKind; if(k==='apply'){ if(typeof gaMgrOpen==='function') gaMgrOpen('fld'); } else if(k==='visit') visitOpen(); else docOpen(k); });
-  window.gdCfgName = k => NAME[k] || '';
+  document.addEventListener('click', ev=>{ if(!ev.target.closest || !ev.target.closest('#gdCfg') || typeof gdKind==='undefined' || !gdKind) return;
+    PRE=''; TOK=null; const k=gdKind; if(k==='apply'){ if(typeof gaMgrOpen==='function') gaMgrOpen('fld'); } else if(k==='visit') visitOpen(); else docOpen(k); });
+  window.gdCfgName = k => NAME0[k] || '';
+  //  다른 화면에서 열기 (대관고객 응대 「관리」 · 2026-12-26) — k = visit · guide · pledge · o.pre 'r' · o.tok = 열어 둔 예약의 문서 열쇠를 돌려주는 함수
+  window.GD_CFG = { open(k, o){ o=o||{}; PRE=o.pre||''; TOK=o.tok||null; if(k==='visit') visitOpen(); else if(k==='guide' || k==='pledge') docOpen(k); } };
 })();
