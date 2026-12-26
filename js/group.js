@@ -2378,7 +2378,10 @@ function paintDbTime(){
   const el=$('#dbTime'); if(!el || !dbTime) return;
   const n=pending.length, last=[dbTime.saved, dbTime.cat].filter(Boolean).sort().pop(), t=last || dbTime.pulled;   // 예약 저장 · 품목 관리 저장 중 최근 것
   el.hidden = !t && !n;
-  el.textContent = (last ? `DB 저장 ${dtLabel(last)}` : t ? `DB 동기화 ${dtLabel(t)}` : '') + (n ? ` · 저장 대기 ${n}건` : '');
+  el.classList.toggle('idle', !n);   // 저장 대기가 없을 때 — 아주 좁은 PC 폭(1100 까지)에서는 숨김 (css/group.css)
+  // 좁은 PC 폭에서는 앞 글자(DB 저장 · 날짜)를 숨겨 시각만 (css/group.css 「좁은 폭 머리줄 한 줄」 · 2026-12-26) — 자세한 것은 말풍선
+  const lab = x => { const s=dtLabel(x), i=s.lastIndexOf(' '); return i>0 ? `<span class="hd-y">${esc(s.slice(0,i))} </span>${esc(s.slice(i+1))}` : esc(s); };
+  el.innerHTML = (last ? `<span class="hd-x">DB 저장 </span>${lab(last)}` : t ? `<span class="hd-x">DB 동기화 </span>${lab(t)}` : '') + (n ? ` · 저장 대기 ${n}건` : '');
   el.title = `공유 DB · 이 브라우저 기준\n· 예약 마지막 저장: ${dbTime.saved?dtLabel(dbTime.saved):'아직 없음'} (고치고 30초 뒤 자동 저장)\n· 품목 관리 마지막 저장: ${dbTime.cat?dtLabel(dbTime.cat):'아직 없음'} (고치고 2초 뒤 자동 저장)\n· 마지막으로 목록을 받아 옴: ${dbTime.pulled?dtLabel(dbTime.pulled):'아직 없음'}`;
 }
 // 구글 시트 칸 하나 = 5만 자까지. 수정 기록(history)이 넘으면 처음 저장 줄은 두고 오래된 기록부터 덜어 냄 (바꿨으면 줄인 기록을 돌려줌)
@@ -2696,8 +2699,9 @@ async function save(opt){
     if(ex.length){ newHist=newHist.slice(); ex.forEach(x=>{ let i=newHist.length; while(i>1 && String(newHist[i-1].t)>String(x.t)) i--; newHist.splice(i,0,x); }); newHist=newHist.slice(-200); } }
   const j=joinContacts(rec);
   const typed0=$('#memoBox').value, nl=noteMerge(editingId ? notesOf(cache.find(x=>x.id===editingId)||{}) : [], noteLive());   // 예약 메모 기록: 그사이 남이 더한 것까지 합침 (2026-11-27)
+  // callStart(처음 받은 때): 이미 있는 예약을 고쳐 저장해도 처음 값을 지킨다 — 예전에는 고칠 때마다 지금 시각으로 바뀌어, 수정 기록이 없는 옛 예약은 목록의 「접수」 가 고친 시각으로 밀렸다 (2026-12-26 단체 QA · 개인고객 화면과 같게)
   const item={...rec, ...j, ...packExtra(rec), callType:effStage(rec), summary:autoSummary(), note:noteJoin(nl), takenBy:rec.owner,
-    callStart:startedAt?startedAt.toISOString():'', id:editingId||(Date.now().toString(36)+Math.random().toString(36).slice(2,5)), saved:now, history:JSON.stringify({h:newHist, tasks, erp:erpList, memos:mergeMemos(memos, parseHist(cache.find(x=>x.id===editingId)||{}).memos), notes:nl})};   // 메모: 그사이 남이 남긴 것까지 합침
+    callStart:(editingId && String((cache.find(x=>x.id===editingId)||{}).callStart||'')) || (startedAt?startedAt.toISOString():''), id:editingId||(Date.now().toString(36)+Math.random().toString(36).slice(2,5)), saved:now, history:JSON.stringify({h:newHist, tasks, erp:erpList, memos:mergeMemos(memos, parseHist(cache.find(x=>x.id===editingId)||{}).memos), notes:nl})};   // 메모: 그사이 남이 남긴 것까지 합침
   // 구글 시트 칸 하나에는 5만 자까지만 들어감 → 수정 기록이 너무 길면 처음 저장 줄은 두고 오래된 기록부터 덜어 냄 (넘으면 저장이 계속 실패함)
   { const h2=fitHist(item); if(h2) newHist=h2; }
   Object.keys(item).forEach(k=>{ if(isCKey(k)) delete item[k]; });
@@ -3705,7 +3709,7 @@ async function renderList(){
   const erpOf = r => /^adm/.test(r.id) || !!unpackExtra(r).erp;
   // 목록 = 앞으로 있을 예약 (2026-11-26: 기본 기간이 오늘부터라 방문일이 지난 예약은 빠짐 — 기간의 시작을 앞으로 고르면 함께 · 검색하면 지난 것까지). 기본은 가예약 · 예약확정만, 「예약상담」 · 「예약취소」는 버튼으로 켜고 끔 (2026-11-18)
   const today=todayYmd(), isPast = r => !!r.date && r.date < today;
-  $('#callCount').hidden = !nCall; $('#callCount').textContent = `전화 필요 ${nCall}`;   // 건수 숫자는 없앰 (2026-11-26 · 머리줄 버튼 · 단계 버튼)
+  $('#callCount').hidden = !nCall; $('#callCount').innerHTML = `<span class="hd-y">전화 필요 </span>${nCall}`; $('#callCount').title = `전화 필요 ${nCall}`;   // 건수 숫자는 없앰 (2026-11-26 · 머리줄 버튼 · 단계 버튼)
   $('#adminHint').textContent = adminData?.updated ? `관리자 사이트 ${fmtAgo(adminData.updated)} 갱신` : '';
   document.querySelectorAll('#stageFilter button').forEach(b=>{ const s=b.dataset.f; b.classList.toggle('on', !!listShow[s]); b.textContent=s; b.title=listShow[s] ? '누르면 숨기기' : '누르면 보이기'; });
   { const ss=$('#stageSum'); if(ss) ss.textContent=''; }   // 「보기」 글자는 없앰 (2026-11-18)
@@ -6206,7 +6210,8 @@ $('#tourPhone').addEventListener('blur', e=>{ const p=fmtPhone(e.target.value); 
 
 // ===== 삭제 확인 팝업 (추후 과업 삭제 등): 「정말로 삭제할 건가요?」 → 삭제 · 취소 (Enter = 삭제, Esc = 취소) =====
 let askOk=null;
-function askDelete(msg, ok){ askOk=ok; document.getElementById('askMsg').textContent=msg; document.getElementById('askModal').hidden=false; setTimeout(()=>document.getElementById('askNo').focus(),0); }
+function askDelete(msg, ok){ askOk=ok; document.getElementById('askTitle').textContent='삭제 확인'; document.getElementById('askYes').textContent='삭제';   /* 같은 창을 공통 확인(SY.yes — 「닫기」 · 「올리기」 …)이 쓰고 나면 그 글자가 남아 있으므로 열 때마다 다시 적음 (2026-12-26 단체 QA) */
+  document.getElementById('askMsg').textContent=msg; document.getElementById('askModal').hidden=false; setTimeout(()=>document.getElementById('askNo').focus(),0); }
 const closeAsk = () => { document.getElementById('askModal').hidden=true; askOk=null; };
 // 2026-12-04: onclick 이 아니라 addEventListener — js/common.js 의 SY.ask 가 화면을 연 뒤(DOMContentLoaded) #askYes · #askNo 의 onclick 을 덮어써서 「삭제」를 눌러도 창만 닫히고 지워지지 않았음(예약 메모 지우기 · 과업 삭제 등 · 근무일정표 12-03 과 같은 까닭)
 document.getElementById('askNo').addEventListener('click', closeAsk);

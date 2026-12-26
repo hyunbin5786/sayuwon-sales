@@ -106,7 +106,7 @@
     const make = () => { if(g('askModal') || !document.body) return; const w=document.createElement('div'); w.className='sy-set sy-ask'; w.id='askModal'; w.dataset.syask=''; w.hidden=true;
       w.innerHTML='<section class="sy-askwin" role="dialog" aria-modal="true" aria-labelledby="askTitle"><h2 id="askTitle">확인</h2><div id="askMsg" class="sy-ask-msg"></div><div class="sy-ask-btns"><button type="button" class="btn" id="askNo">취소</button><button type="button" class="btn primary" id="askYes">삭제</button></div></section>';
       document.body.appendChild(w); };
-    let T0=null; return (html, f, yes, o) => { make(); if(!g('askModal')) return; wire(); const t=g('askTitle'); if(t){ if(T0===null) T0=t.textContent; t.textContent=(o && o.title) || T0; }
+    let T0=null; return (html, f, yes, o) => { make(); if(!g('askModal')) return; wire(); const t=g('askTitle'); if(t){ if(T0===null) T0=t.textContent; t.textContent=(o && o.title) || (/삭제|지우/.test(yes||'삭제') ? T0 : '확인'); }   /* 화면의 확인 창 제목이 「삭제 확인」 이어도 지우는 물음이 아니면(「닫기」 · 「확인」 …) 제목은 「확인」 (2026-12-26 단체 QA — 「저장하지 않고 닫을까요?」 가 「삭제 확인」 으로 뜨던 것) */
       g('askNo').hidden = !!(o && o.one); g('askMsg').innerHTML=html; shown=g('askMsg').innerHTML; g('askYes').textContent=yes||'삭제'; fn=f; nofn=(o && o.no) || null; g('askModal').hidden=false; }; })(),   // o.no = 「취소」 · Esc 일 때 부름
   //  브라우저 기본 확인 창(confirm) 대신 쓰는 것 — 글(줄바꿈 \n)을 그대로 받아 위 확인 창으로 · 「예」 = true · 「취소」 · Esc · 뒤를 누름 = false (2026-12-24 리팩토링)
   //   쓰는 법: if(!(await SY.yes('지울까요?', '삭제'))) return;  — 둘째 값은 「예」 단추 글(없으면 「확인」)

@@ -1042,7 +1042,7 @@ html.book-guest #bookBody tr{cursor:default}
 .my-h.sub{font-size:var(--fs-13-5);margin-top:14px}
 /* 나의 할일: 추가 = ↵ · 마감 · 반복 한 줄 · 전체 화면으로 보기 (2026-11-19) */
 .etc-add .etc-go{flex:none;width:40px;padding:0;font-size:var(--fs-18);line-height:1;font-weight:700}
-.etc-addbox .etc-rep{flex-wrap:nowrap;gap:6px;white-space:nowrap}
+.etc-addbox .etc-rep{flex-wrap:wrap;gap:6px;white-space:nowrap}   /* 좁은 열(폭 1280 쯤의 세 열)에서는 마감 칸이 다음 줄로 — 예전 nowrap 은 칸이 열 밖으로 잘림 (2026-12-26 단체 QA) */
 .etc-addbox .etc-rep .seg button{padding:3px 8px}
 .etc-addbox .etc-due .dbox .dtxt{width:128px}
 html.my-only #myFullBtn{display:none}
@@ -1841,3 +1841,27 @@ html.book-guest .mbdb-t tr[data-bkrow]:hover td,html.book-guest .mbdb-t tr[data-
 .sp-as b{font-weight:500;font-size:var(--fs-12);color:var(--muted)}
 .sp-people .sp-as input{margin-left:0}
 /* 문서 설정 창(받을 항목 표 · 안내서 · 서약서 편집기)의 모양은 css/gdoccfg.css 로 옮김 (2026-12-26 · 대관고객 응대와 같이 씀) */
+
+/* ── 좁은 PC 폭의 머리줄 한 줄 — 단체 화면 (2026-12-26 운영팀 「좁은 폭에서 단추 글자를 줄여 한 줄로」 · 단체고객 응대 QA) ──
+   단체 화면은 머리줄 단추가 많아 공통 규칙(css/menu.css 맨 아래 · 폭 1180 까지)만으로는 두 줄 — 폭에 따라 세 단계로 글자만 줄인다(단추는 그대로 · 이름은 말풍선)
+   ① 1760 까지: 「전산 입력」 · 「목록」 · 「추후과업 관리」 · 상태 글의 「DB 저장」 숨김 · Alt+N 숨김
+   ② 1540 까지: ☰ 메뉴 · 매뉴얼은 그림만 · 단추 사이 좁게 · 상태 글은 시각만 · 「전화 필요 n」 은 숫자만
+   ③ 1300 까지: 「사유원 운영 시스템」 글자 숨김(화면 이름은 그대로 · 첫 화면은 ☰ 메뉴로)
+   ④ 1100 까지: 저장 대기가 없으면 상태 글(마지막 저장 시각) 숨김 — 대기 · 연결 끊김은 그대로 보임
+   휴대폰(700 아래)은 예전 그대로 */
+@media (min-width:701px) and (max-width:1760px){
+  header .hd-x{display:none}
+  header .new-btn kbd{display:none}
+}
+@media (min-width:701px) and (max-width:1540px){
+  header:has(> .smenu-btn){gap:8px !important}
+  header > .smenu-btn > span{display:none !important}
+  header .hd-y{display:none}
+}
+@media (min-width:701px) and (max-width:1300px){
+  header > .sys-brand{display:none}
+  header > .sys-crumb::before{content:none}
+}
+@media (min-width:701px) and (max-width:1100px){
+  header > #dbTime.idle{display:none}
+}
