@@ -44,9 +44,9 @@
   const stageOf = r => { const s=String(dOf(r).stage||''); return STAGES.includes(s) ? s : '예약상담'; };
   const progsOf = r => { const p=dOf(r).progs; return Array.isArray(p) ? p.map(String) : []; };
   //  칸 값 모음 (견주기 · 합치기 · 수정 기록) — 줄 → 값
-  function snapOf(r){ if(!r) return { org:'', date:'', people:'', progs:[], progEtc:'', contacts:[{...C0}], tin:'', tout:'', vehicle:'', pay:'', onsite:false, linkSent:'', paidAt:'', taxDate:'', bizFiles:[], tbd:[], tbdDate:'', gi:{}, owner:me, wantQuote:false, wantStmt:false, wantApply:false, wantGdoc:false, wantVisit:false, stage:'예약상담', cancelWhy:'' };
+  function snapOf(r){ if(!r) return { org:'', date:'', people:'', progs:[], progEtc:'', contacts:[{...C0}], tin:'', tout:'', vehicle:'', pay:'', onsite:false, linkSent:'', paidAt:'', taxDate:'', bizFiles:[], tbd:[], tbdDate:'', gi:{}, owner:me, wantQuote:false, wantStmt:false, wantApply:false, wantGdoc:false, wantVisit:false, stage:'예약상담', cancelWhy:'', autoX:[] };
     const d=dOf(r); return { org:String(r.org||''), date:String(r.date||''), people:String(r.people||''), progs:progsOf(r), progEtc:String(d.progEtc||''), contacts:ctsOf(r),
-      tin:SY.timeOk(r.tin)||'', tout:SY.timeOk(r.tout)||'', vehicle:String(r.vehicle||''), pay:String(r.pay||''), onsite:!!d.onsite, linkSent:String(d.linkSent||''), paidAt:String(d.paidAt||''), taxDate:String(d.taxDate||''), bizFiles:Array.isArray(d.bizFiles) ? d.bizFiles : [], tbdDate:String(d.tbdDate||''), wantApply:!!d.wantApply, wantGdoc:!!d.wantGdoc, wantVisit:!!d.wantVisit, tbd:TBDK.filter(k=>(Array.isArray(d.tbd) && d.tbd.includes(k)) || ((k==='vehicle' || k==='pay') && String(r[k]||'')==='미정')), gi:giOf(d), owner:String(r.owner||''), wantQuote:!!d.wantQuote, wantStmt:!!d.wantStmt, stage:stageOf(r), cancelWhy:stageOf(r)==='예약취소' ? String(d.cancelWhy||'') : '' }; }
+      tin:SY.timeOk(r.tin)||'', tout:SY.timeOk(r.tout)||'', vehicle:String(r.vehicle||''), pay:String(r.pay||''), onsite:!!d.onsite, linkSent:String(d.linkSent||''), paidAt:String(d.paidAt||''), taxDate:String(d.taxDate||''), bizFiles:Array.isArray(d.bizFiles) ? d.bizFiles : [], tbdDate:String(d.tbdDate||''), wantApply:!!d.wantApply, wantGdoc:!!d.wantGdoc, wantVisit:!!d.wantVisit, tbd:TBDK.filter(k=>(Array.isArray(d.tbd) && d.tbd.includes(k)) || ((k==='vehicle' || k==='pay') && String(r[k]||'')==='미정')), gi:giOf(d), owner:String(r.owner||''), wantQuote:!!d.wantQuote, wantStmt:!!d.wantStmt, stage:stageOf(r), cancelWhy:stageOf(r)==='예약취소' ? String(d.cancelWhy||'') : '', autoX:Array.isArray(d.autoX) ? d.autoX.map(String) : [] }; }
   function giOf(d){ const g=d && d.gi && typeof d.gi==='object' ? d.gi : {}, o={}; GI.forEach(([k])=>{ const v=String(g[k]||'').trim(); if(v) o[k]=v; }); return o; }
   //  화면 → 값
   function formSnap(){
@@ -57,9 +57,9 @@
       progEtc:$('f_progEtc').value.trim(), contacts:cts.length ? cts : [{...C0}], tin:SY.timeOk($('f_tin').value)||'', tout:SY.timeOk($('f_tout').value)||'',
       vehicle:vehJoin($('f_vtype').value, $('f_vn').value.replace(/\D/g,''), $('f_vbus').value.replace(/\D/g,''), $('f_vcar').value.replace(/\D/g,'')) || (tb('vehicle') ? '미정' : ''),
       pay:$('f_pay').value || (tb('pay') ? '미정' : ''), ...payExtra($('f_pay').value), tbd:TBDK.filter(tb), tbdDate:anyTbd() ? $('f_tbdDate').value : '', gi, owner, wantQuote:$('ckQuote').checked, wantStmt:$('ckStmt').checked,
-      wantApply:$('ckRApply').checked, wantGdoc:$('ckRDoc').checked, wantVisit:$('ckRVisit').checked, stage, cancelWhy:stage==='예약취소' ? $('f_cancelWhy').value.trim() : '' }; }
+      wantApply:$('ckRApply').checked, wantGdoc:$('ckRDoc').checked, wantVisit:$('ckRVisit').checked, stage, cancelWhy:stage==='예약취소' ? $('f_cancelWhy').value.trim() : '', autoX:AUTOX.slice() }; }
   //  결제 방식마다 따라오는 칸 (단체고객 응대와 같음 · 그 방식이 아니면 빈 값) — 결제링크: 현장 재결제 · 결제링크 전송 · 입금 확인 / 세금계산서: 발행일 · 사업자등록증
-  let PL = {linkSent:'', paidAt:''}, BIZ = [];
+  let PL = {linkSent:'', paidAt:''}, BIZ = [], AUTOX = [];   // AUTOX = 이 예약에서 직접 지운 자동 과업 열쇠(d.autoX) — 다시 만들지 않음 · 그 체크를 다시 켜거나 결제 방식을 바꾸면 풀림
   const payExtra = pay => ({ onsite: pay==='결제링크' && $('f_onsite').checked, linkSent: pay==='결제링크' ? PL.linkSent : '', paidAt: pay==='결제링크' ? PL.paidAt : '',
     taxDate: pay==='세금계산서' ? $('f_taxDate').value : '', bizFiles: pay==='세금계산서' ? BIZ.slice() : [] });
   const anyTbd = () => [...$('form').querySelectorAll('[data-tbd]')].some(c=>c.checked);
@@ -74,6 +74,7 @@
     ['wantApply','wantGdoc','wantVisit','onsite'].forEach(k=>{ if(S[k]) d[k]=1; else delete d[k]; });
     ['linkSent','paidAt','taxDate','tbdDate'].forEach(k=>{ if(S[k]) d[k]=S[k]; else delete d[k]; });
     if(S.bizFiles.length) d.bizFiles=S.bizFiles.slice(); else delete d.bizFiles;
+    if((S.autoX||[]).length) d.autoX=S.autoX.slice(); else delete d.autoX;
     const parts=memoParts(r);   // 사전 답사(고객이 낸 사전답사 신청 · 서버가 적음)는 그대로 — 화면에서는 문서 허브 「사전답사」 창에서 봄
     const log=(Array.isArray(h.h) ? h.h : []).concat(what ? [{t:now, by:me, what}] : []).slice(-200);
     return { id:r ? r.id : SY.newId('', 5), callType:TYPE, saved:(r && r.saved) || now, takenBy:(r && r.takenBy) || me, org:S.org, date:S.date, people:S.people,
@@ -263,7 +264,7 @@
   //  꼭 넣을 칸 (2026-12-26 운영팀): 업체명 · 대관 프로그램 · 담당자 성함 · 연락처 — 휴대폰은 예약 내용 칸이 없어 업체명만
   function missingOf(S){ if(isMob()) return S.org ? [] : ['업체명']; const c=S.contacts[0]||C0;
     return [[!S.org,'업체명'], [!S.progs.length,'대관 프로그램'], [S.progs.includes('기타') && !S.progEtc,'기타 내용'], [!c.name,'담당자 성함'], [!c.phone,'연락처'], [S.stage==='예약취소' && !S.cancelWhy,'취소 사유']].filter(x=>x[0]).map(x=>x[1]); }
-  function fillForm(r){ const S=snapOf(r);
+  function fillForm(r){ const S=snapOf(r); AUTOX=S.autoX.slice();
     $('f_org').value=S.org; $('f_date').value=S.date; $('f_date').dispatchEvent(new Event('change')); $('f_people').value=S.people;
     $('progs').querySelectorAll('input').forEach(c=>{ c.checked=S.progs.includes(c.value); }); $('f_progEtc').value=S.progEtc; paintEtc();
     paintCts(S.contacts);
@@ -277,9 +278,10 @@
     $('f_tbdDate').value=S.tbdDate; $('f_tbdDate').dispatchEvent(new Event('change')); CARD={}; paintPay();
     owner=S.owner; paintOwner(); stage=S.stage; $('f_cancelWhy').value=S.cancelWhy; paintStage(); lockOwner = r && S.owner && me && S.owner!==me && !(window.SY_TEAM && SY_TEAM.admin && SY_TEAM.admin()) ? S.owner : ''; paintLock();
     BASE=S; paintGot(); dirty(); if(qHist) paintDocBtns(); }
-  function openRec(r){ endStart(); cur=r; fillForm(r); $('delBtn').hidden=false;
-    history.replaceState(null, '', location.pathname+'?open='+encodeURIComponent(r.id)); paintSide(); }
-  function newRec(quiet){ cur=null; PEND=[]; fillForm(null); $('delBtn').hidden=true; if(!quiet) history.replaceState(null, '', location.pathname); paintSide(); }
+  function openRec(r){ endStart(); cur=r; fillForm(r);
+    history.replaceState(null, '', location.pathname+'?open='+encodeURIComponent(r.id)); paintSide();
+    setTimeout(()=>{ if(cur && cur.id===r.id && typeof syncAuto==='function') syncAuto(r); }, 0); }   // 열 때도 자동 과업을 지금 설정 · 지금 예약 값에 맞춤 (추후과업 관리에서 바뀐 것 · 다른 사람이 고친 것)
+  function newRec(quiet){ cur=null; PEND=[]; fillForm(null); if(!quiet) history.replaceState(null, '', location.pathname); paintSide(); }
   const dirty = () => { const ch=!sameSnap(formSnap(), BASE) || (!cur && PEND.length>0); $('saveBtn').classList.toggle('dirty', ch); return ch; };
   const onEdit = () => { paintGot(); dirty(); if(isMob()) paintMobHead(); };
   $('form').addEventListener('input', onEdit);
@@ -304,7 +306,7 @@
       if(i>0){ [L[i-1], L[i]]=[L[i], L[i-1]]; paintCts(L); onEdit(); } } });
   document.addEventListener('sy-who', e=>{ const ds=(e.detail||{}).ds||{};
     if(ds.who==='owner'){ owner=(e.detail.list||[])[0]||''; paintOwner(); dirty(); }
-    if(ds.tcwho && TW){ tcWho[ds.tcwho]=SY.names(e.detail.list||[]); const x=TW.win.querySelector(`[data-tc="${ds.tcwho}"] [data-tcwho]`); if(x) x.innerHTML=SY.whoBtn({names:members, sel:tcWho[ds.tcwho], cls:'sy-sel', attrs:`data-tcwho="${ds.tcwho}"`, def:'영업 담당'}); tcDirty(); }
+    if(ds.tfwho && tcDraft){ const c=tcTarget(ds.tfwho); if(c){ c.who=SY.names(e.detail.list||[]).join(', '); tcPaint(); } return; }
     if(ds.twho){ const D=draft(ds.twho); if(!D) return; SY.setOwners(D, SY.names(e.detail.list||[])); markTask(ds.twho); paintTasks(); } });
   //  텍스트 복사 (카카오톡 보고용)
   $('copyTextBtn').addEventListener('click', async ()=>{ const S=formSnap(), p=S.progs.map(x=>x==='기타' && S.progEtc ? `기타(${S.progEtc})` : x).join(', '), tb=(k, v)=>S.tbd.includes(k) && v!=='미정' ? ' (미정)' : '';
@@ -339,6 +341,7 @@
   // ---------- 저장 ----------
   let saving=false;
   async function save(){
+    if(cur && BASE && $('f_pay').value!==(BASE.pay==='미정' ? '' : BASE.pay)) AUTOX=AUTOX.filter(k=>!['tax','linksend','paycheck'].includes(k));   // 결제 방식을 바꾸면 직접 지웠던 결제 과업도 다시 생길 수 있게
     if(saving) return false; const S=formSnap();
     if(lockOwner){ lockPopup(); return false; }
     paintGot();   // 꼭 넣을 칸이 비어도 저장은 됨 — 빨간 표시만 (2026-12-27 운영팀 「필수인 칸은 안 채워도 저장이 되게」)
@@ -367,15 +370,21 @@
   window.addEventListener('beforeunload', e=>{ if(BASE && dirty()){ e.preventDefault(); e.returnValue=''; } });
 
   // ---------- 삭제 (사유 · 지운 표시) ----------
-  $('delBtn').addEventListener('click', ()=>{ if(!cur) return; $('delWho').textContent=cur.org||''; $('delWhy').value=''; $('delErr').textContent=''; $('delModal').hidden=false; $('delWhy').focus(); });
+  //  삭제 = 대관 예약 목록의 줄마다 「삭제」 (2026-12-27 운영팀 「예약 내용의 삭제 버튼은 없애고 목록에」) — 남이 영업 담당인 예약은 못 지움(관리자는 됨) · 지금 열어 고치는 중이면 먼저 저장
+  let delId='';
+  const otherOwn = r => { const o=String(r.owner||''); return o && me && o!==me && !(window.SY_TEAM && SY_TEAM.admin && SY_TEAM.admin()) ? o : ''; };
+  function delAsk(id){ const r=items.find(x=>x.id===id && !x.deleted); if(!r) return;
+    if(otherOwn(r)){ toast(`${otherOwn(r)}님 담당 예약이라 삭제할 수 없습니다.`); return; }
+    if(cur && cur.id===id && !sameSnap(formSnap(), BASE)){ toast('이 예약을 지금 고치는 중입니다. 먼저 저장한 뒤 삭제해 주세요.'); return; }
+    delId=id; $('delWho').textContent=r.org||'(업체 미정)'; $('delWhy').value=''; $('delErr').textContent=''; $('delModal').hidden=false; $('delWhy').focus(); }
   $('delOk').addEventListener('click', async ()=>{ const why=$('delWhy').value.trim(); if(!why){ $('delErr').textContent='삭제 사유를 넣어 주세요'; $('delWhy').focus(); return; }
-    const r=live(); if(!r) return; const b=$('delOk'); b.disabled=true;
+    const r=items.find(x=>x.id===delId && !x.deleted); if(!r) return; const b=$('delOk'), wasCur=!!cur && cur.id===r.id; b.disabled=true;
     try{ const it=itemOf(snapOf(r), r, '삭제 · 사유: '+why); const res=await SY.call({action:'put', item:it, base:String(r.updated||'')});
       if(res && res.conflict){ toast('그사이 다른 사람이 고쳤습니다. 다시 확인한 뒤 삭제해 주세요'); return; }
       await SY.call({action:'del', id:r.id}); if(SY.live) SY.live.post({t:'del', id:r.id});
       //  딸린 추후 과업 가운데 안 끝난 것도 함께 지움(지운 표시) — 안 그러면 없는 예약의 과업이 나의 할일에 남음 · 되살리면 자동 과업은 다시 생김 (2026-12-27)
       for(const t of tasksOf(r.id)){ if(isDone(taskD(t.r))) continue; try{ await SY.call({action:'del', id:t.r.id}); if(SY.live) SY.live.post({t:'del', id:t.r.id}); items=items.filter(x=>x.id!==t.r.id); }catch(_){} }
-      items=items.filter(x=>x.id!==r.id); $('delModal').hidden=true; newRec(); showStart(); toast('삭제했습니다 · 대관 예약 목록의 휴지통에서 되살릴 수 있습니다'); }
+      items=items.filter(x=>x.id!==r.id); trash=null; $('delModal').hidden=true; if(wasCur){ $('listModal').hidden=true; newRec(); showStart(); } else paintList(); toast('삭제했습니다 · 대관 예약 목록의 휴지통에서 되살릴 수 있습니다'); }
     catch(e){ toast(e.code==='bad_key' ? SY.authFail() : '삭제하지 못했습니다'); }
     finally{ b.disabled=false; } });
 
@@ -472,6 +481,7 @@
   const tasksOf = id => items.filter(r=>!r.deleted && r.callType==='개인업무' && (taskD(r)||{}).rent===id).map(r=>({r, d:DR[r.id] || taskD(r)}))
     .sort((a,b)=>(+isDone(a.d) - +isDone(b.d)) || ((a.d.ord ?? 1e9) - (b.d.ord ?? 1e9)) || String(a.r.saved||'').localeCompare(String(b.r.saved||'')));
   const subsOf = d => (Array.isArray(d.subs) ? d.subs : []).map(s=>({id:s.id, title:s.title||s.t||'', done:!!(window.SY_TASK ? SY_TASK.subsOf(d, d.due||'') : ((d.subDone||{})[d.due||'']||{}))[s.id]}));
+  const descHTML = d => { const C=d.auto && typeof tcOf==='function' ? tcOf(d.auto) : null, t=C && C.desc && cur ? tcFill(C.desc, snapOf(live()), {}).trim() : ''; return t ? `<div class="tk-chg tchg-line">${esc(t).replace(/\n/g,'<br>')}</div>` : ''; };   // 과업 보조 설명(추후과업 관리 A) — 저장하지 않고 그릴 때마다 설정에서
   function paintTasks(){
     if(document.documentElement.classList.contains('sy-sorting')) return;
     if(!cur){ $('taskList').innerHTML=''; return; }
@@ -480,7 +490,7 @@
       return `<li class="task${ok ? ' done' : ''}${late ? ' late' : ''}" data-id="${id}">
       <div class="task-h">${SY.dragHandle('끌어서 순서 바꾸기')}<span class="task-c"><input type="checkbox" data-tk="${id}" title="체크하면 완료"${ok ? ' checked' : ''}><input class="ttl" data-tttl="${id}" value="${esc(d.title)}" data-ime="ko" spellcheck="false" autocomplete="off" title="${esc(d.title)}"></span><span class="tctl">${SY.whoBtn({names, sel:who, cls:'twho', attrs:`data-twho="${id}"`, def:'담당 없음', title:'담당 고르기'})}
         <label class="tdue" title="마감일 · 바꿀 수 있음">마감 <input type="date" data-tdue="${id}" value="${esc(d.due||'')}"></label><button type="button" class="tsave${DR[r.id] ? ' dirty' : ''}" data-tsave="${id}" title="이 과업의 고친 내용(제목 · 마감일 · 담당 · 메모 · 세부 과제)을 지금 저장">저장</button><button type="button" class="del" data-tdel="${id}" title="이 과업 삭제 (확인 뒤)" aria-label="과업 삭제">×</button></span></div>
-      <div class="tsubs">${subsOf(d).map(s=>`<div class="tsub-row"><label class="tsub${s.done ? ' on' : ''}"><input type="checkbox" data-xsub="${id}|${esc(s.id)}"${s.done ? ' checked' : ''}> ${esc(s.title)}</label><button type="button" class="tsub-del" data-xdel="${id}|${esc(s.id)}" title="세부 과제 빼기">×</button></div>`).join('')}<div class="tsub-add"><input data-ime="ko" data-xadd="${id}" placeholder="+ 세부 과제 추가 (적고 Enter)" autocomplete="off"><button type="button" class="btn" data-xaddbtn="${id}">추가</button></div></div>
+      ${descHTML(d)}<div class="tsubs">${subsOf(d).map(s=>`<div class="tsub-row"><label class="tsub${s.done ? ' on' : ''}"><input type="checkbox" data-xsub="${id}|${esc(s.id)}"${s.done ? ' checked' : ''}> ${esc(s.title)}</label><button type="button" class="tsub-del" data-xdel="${id}|${esc(s.id)}" title="세부 과제 빼기">×</button></div>`).join('')}<div class="tsub-add"><input data-ime="ko" data-xadd="${id}" placeholder="+ 세부 과제 추가 (적고 Enter)" autocomplete="off"><button type="button" class="btn" data-xaddbtn="${id}">추가</button></div></div>
       <textarea data-tm="${id}" placeholder="메모">${esc(d.memo||'')}</textarea>${d.auto==='tax' ? taxExtra() : ''}
     </li>`; }).join('');
     SY.enhanceDates($('taskList')); }
@@ -505,8 +515,8 @@
     try{ const res=await SY.call({action:'put', item:it}); const s={...it, updated:(res && res.updated)||''}; if(SY.live) SY.live.post({t:'put', item:s}); items.push(s);
       $('taskAddIn').value=''; paintTasks(); }
     catch(x){ toast(x.code==='bad_key' ? SY.authFail() : '더하지 못했습니다'); } });
-  async function taskPut(r, d, what, quiet){ const now=new Date().toISOString(), h=hOf(r), log=(Array.isArray(h.log) ? h.log : []).concat(what ? [{at:now, by:me, what}] : []).slice(-60);
-    const it={...r, owner:d.owner||r.owner, summary:`${d.title} · ${(cur && cur.org)||'대관'}`.slice(0,120), history:JSON.stringify({...h, kind:'task', d, log})}; delete it.updated;
+  async function taskPut(r, d, what, quiet, org){ const now=new Date().toISOString(), h=hOf(r), log=(Array.isArray(h.log) ? h.log : []).concat(what ? [{at:now, by:me, what}] : []).slice(-60);
+    const it={...r, owner:d.owner||r.owner, summary:`${d.title} · ${org || (cur && cur.org) || '대관'}`.slice(0,120), history:JSON.stringify({...h, kind:'task', d, log})}; delete it.updated;
     const res=await SY.call({action:'put', item:it, base:String(r.updated||'')}); if(res && res.conflict){ await load(); throw Object.assign(new Error('conflict'), {code:'conflict'}); }
     const s={...it, updated:(res && res.updated)||''}; if(SY.live) SY.live.post({t:'put', item:s}); const i=items.findIndex(x=>x.id===s.id); if(i>=0) items[i]=s; if(!quiet) paintTasks(); }
   //  고치기 — 제목 · 마감 · 메모 · 세부 과제는 카드의 「저장」으로 · 완료 체크는 바로 저장
@@ -531,7 +541,11 @@
       if(!String(D.title||'').trim()){ toast('과업 이름을 넣어 주세요'); return; }
       sv.disabled=true; try{ await taskPut(r, D, '고침'); delete DR[id]; paintTasks(); toast('과업을 저장했습니다'); }catch(q){ toast(q.code==='conflict' ? '그사이 다른 사람이 고쳤습니다. 다시 저장해 주세요' : '저장하지 못했습니다'); } finally{ sv.disabled=false; } return; }
     const b=e.target.closest('[data-tdel]'); if(!b) return; const r=items.find(q=>q.id===b.dataset.tdel), d=r && taskD(r); if(!d) return;
-    SY.ask(`「${esc(d.title)}」 과업을 삭제할까요?`, async ()=>{ try{ await SY.call({action:'del', id:r.id}); if(SY.live) SY.live.post({t:'del', id:r.id}); items=items.filter(q=>q.id!==r.id); delete DR[r.id]; paintTasks(); toast('과업을 삭제했습니다'); }catch(q){ toast('삭제하지 못했습니다'); } }, '삭제'); });
+    SY.ask(`「${esc(d.title)}」 과업을 삭제할까요?`, async ()=>{ try{ await SY.call({action:'del', id:r.id}); if(SY.live) SY.live.post({t:'del', id:r.id}); items=items.filter(q=>q.id!==r.id); delete DR[r.id]; paintTasks(); toast('과업을 삭제했습니다'); if(d.auto && d.rent) autoXAdd(d.rent, d.auto); }catch(q){ toast('삭제하지 못했습니다'); } }, '삭제'); });
+  //  자동 과업을 직접 지우면 그 예약에 적어 둠(d.autoX) — 다음 저장 때 다시 생기지 않게 (그 체크를 다시 켜거나 결제 방식을 바꾸면 풀림)
+  async function autoXAdd(rid, k){ const r=items.find(x=>x.id===rid && !x.deleted); if(!r) return; const S=snapOf(r); if(S.autoX.includes(k)) return; S.autoX=[...S.autoX, k];
+    try{ const it=itemOf(S, r, ''), res=await SY.call({action:'put', item:it, base:String(r.updated||'')}); if(res && res.conflict) return;
+      const saved={...it, updated:(res && res.updated)||''}; if(SY.live) SY.live.post({t:'put', item:saved}); const i=items.findIndex(x=>x.id===saved.id); if(i>=0) items[i]=saved; if(cur && cur.id===rid){ cur=saved; AUTOX=S.autoX.slice(); if(BASE) BASE.autoX=S.autoX.slice(); dirty(); } }catch(_){} }
 
   // ---------- 자동 추후 과업 (2026-12-26 밤 운영팀 「결제 · 견적서 · 거래명세서 · 문서 허브 체크로 추후과업이 나오도록 · 단체예약과 동일하게」) ----------
   //  단체(js/group/09-tasks.js syncAutoTasks)와 같은 조건 · 같은 이름 — 대관 과업은 「개인업무」 줄(d.rent = 이 예약 · d.auto = 아래 열쇠)이라 나의 할일에도 그대로 · 「저장」 할 때 맞춤
@@ -539,84 +553,215 @@
   //   결제링크 전송 · 입금 확인 = 예약 내용의 체크와 서로 맞춤 · 신청서 · 안내서 · 서약서 · 사전답사 보내기 = 고객이 내면(서명 · 신청) 저절로 끝남 · 문서 보내기 과업의 메모 = 고객 링크가 든 멘트
   const DOC_SUBS = { quote:[['make','견적서 생성'],['send','견적서 전송'],['nas','견적서 NAS에 업로드']], stmt:[['make','거래명세서 생성'],['send','거래명세서 전송'],['nas','거래명세서 NAS에 업로드']] };
   const RENT_AUTO = { rasend:'대관 신청서 보내기', rdsend:'대관 안내서 · 서약서 보내기', rvsend:'사전답사 신청서 보내기', quote:'견적서 발급', stmt:'거래명세서 발급', tax:'세금계산서 발행', linksend:'결제링크 전송', paycheck:'입금 확인' };
-  const autoWant = S => S.stage==='예약취소' ? [] : [S.wantApply && 'rasend', S.wantGdoc && 'rdsend', S.wantVisit && 'rvsend', S.wantQuote && 'quote', S.wantStmt && 'stmt', S.pay==='세금계산서' && 'tax', S.pay==='결제링크' && 'linksend', S.pay==='결제링크' && 'paycheck'].filter(k=>k && !tcOf(k).off);   // 추후과업 관리에서 끈 과업은 만들지 않음
   const nextDay = v => { const d=new Date(v||Date.now()); d.setDate(d.getDate()+1); return SY.ymd(d); };
   const ymdDot = v => v ? `${v.replace(/-/g,'.')} (${'일월화수목금토'[new Date(v+'T00:00').getDay()]})` : '';
-  //  추후과업 관리 (머리줄 「추후과업 관리」 · 2026-12-27 운영팀 「추후과업들이 생겼으니 추후과업 관리를 헤더에 · 단체예약과 동일하게」) — 자동 과업마다 이름 · 켜기 · 담당 · 세부 과제 · 과업 문구를 모든 직원이 같이 고침
-  //   저장 = 공유 기록 한 줄(id renttaskcfg · 통화 구분 「대관과업설정」)의 수정 기록 칸 {b:{과업열쇠:{title, off, who, subs, memo}}, at, by} — 처음 값과 같은 칸은 저장하지 않음 · 이미 만들어진 과업은 바뀌지 않음(새로 생기는 과업부터)
-  //   문구의 바꿔 넣는 말: {업체명} {신청서링크} {안내서링크} {서약서링크} {사전답사링크} {이메일} {발행일} {대관일}
+  //  추후과업 관리 (머리줄 「추후과업 관리」 · 2026-12-27 운영팀 「단체예약과 동일한 형태로 · 관리에서 고친 것이 실제 추후과업에도 반영되게」)
+  //   창 = 단체 「추후과업 메시지 관리」(js/taskcfg.js)와 같은 틀 · 같은 이름표(#tcfgModal · tcfg-* — 모양은 css/group.css): 과업 이름 · 알림 켜기 / 세부 과업 / 언제 생길지 · 마감 · 담당 / 문구(A 과업 보조 설명 · B 복사 멘트) / ＋ 새 과업(조건을 골라 더함)
+  //   저장 = 공유 기록 한 줄(id renttaskcfg · 통화 구분 「대관과업설정」)의 수정 기록 칸 {b:{과업열쇠:{title, off, who, subs, memo, desc, due}}, c:[{id, title, conds, due, subs, memo, desc, who, off}], at, by} — 원래 과업은 처음 값과 다른 칸만
+  //   실제 과업과 맞추기 = 과업마다 「설정에서 온 값」(d.cfg: title · subs · memo · who · due)을 적어 두고, 지금 값이 그것과 같은 칸(사람이 과업에서 직접 고치지 않은 칸)만 새 설정으로 바꿈 · 끝난 과업 · 고치는 중인 과업은 그대로
+  //     저장하면 모든 대관 예약의 안 끝난 자동 과업에 바로(cfgSyncAll) · 예약을 열 때 · 저장할 때도(syncAuto) · 과업 보조 설명(A)은 저장하지 않고 그릴 때마다 설정에서 읽음
+  //   문구의 바꿔 넣는 말: TC_VARS
   const TC_ID='renttaskcfg', TC_TYPE='대관과업설정';
   const TC_MEMO = {
     rasend:'[사유원] 대관 신청서 송부\n안녕하세요, 사유원입니다.\n\n사유원 대관을 문의해 주셔서 진심으로 감사드립니다.\n아래 링크에서 대관 신청서를 작성해 주시면, 담당자가 내용을 확인한 뒤 연락드리겠습니다.\n(링크 : {신청서링크})',
     rdsend:'[사유원] 대관 안내서 및 서약서 송부\n안녕하세요, 사유원입니다.\n\n대관을 신청해 주셔서 감사합니다.\n대관의 최종 등록을 위해 대관 안내서와 서약서를 보내드립니다.\n(안내서 링크 : {안내서링크})\n(서약서 링크 : {서약서링크})',
     rvsend:'[사유원] 사전 답사 신청서 송부\n안녕하세요, 사유원입니다.\n\n대관 전 사전 답사를 원하시면 아래 링크에서 사전 답사 신청서를 작성해 주세요.\n(링크 : {사전답사링크})',
     tax:'[세금계산서] {업체명}\n1. 금액\n- 사유원 :       원\n- 신라 :       원\n2. 사업자 등록증 : 파일 첨부\n3. 이메일 : {이메일}\n4. 발행일 : {발행일}\n5. 실제 대관일 : {대관일}\n감사합니다~' };
-  const TC_VARS = ['업체명','신청서링크','안내서링크','서약서링크','사전답사링크','이메일','발행일','대관일'];
-  const tcRow = () => items.find(x=>x.id===TC_ID && !x.deleted) || null;
-  const tcAll = () => { const b=hOf(tcRow()).b; return b && typeof b==='object' ? b : {}; };
+  const TC_VARS = [['업체명','대관 예약의 업체명','푸른숲 촬영팀'],['대관일','대관일을 점 날짜로','2027.01.15 (금)'],['입장시간','입장 시각','10:00'],['인원','예정 인원','25명'],['담당자','고객 쪽 담당자(맨 위 한 사람)','김담당'],['담당자연락처','고객 쪽 담당자의 이름(전화번호)','김담당(010-0000-0000)'],['이메일','담당자 이메일 중 맨 위','sample@example.com'],['결제방식','결제 방식','세금계산서'],['발행일','세금계산서 발행일(비면 대관일)을 점 날짜로','2027.01.18 (월)'],['영업담당','영업 담당','김영업'],
+    ['신청서링크','이 예약 전용 대관 신청서 링크','https://…/rapply.html?t=…'],['안내서링크','이 예약 전용 대관 안내서 링크','https://…/gdoc.html?d=guide&t=…'],['서약서링크','이 예약 전용 대관 서약서 링크','https://…/gdoc.html?d=pledge&t=…'],['사전답사링크','이 예약 전용 사전 답사 신청서 링크','https://…/visit.html?t=…']];
+  const TC_WHEN = { rasend:'문서 허브의 신청서를 체크하면', rdsend:'문서 허브의 안내서 · 서약서를 체크하면', rvsend:'문서 허브의 사전답사를 체크하면', quote:'견적서를 체크하면', stmt:'거래명세서를 체크하면', tax:'결제 방식이 세금계산서이면', linksend:'결제 방식이 결제링크이면', paycheck:'결제 방식이 결제링크이면' };
+  const TC_AUTODONE = { rasend:'고객이 대관 신청서를 내면 저절로 체크', rdsend:'고객이 서약서에 서명하면 저절로 체크', rvsend:'고객이 사전답사 신청서를 내면 저절로 체크', linksend:'예약 내용의 「결제링크 전송」 체크와 서로 맞춤', paycheck:'예약 내용의 「입금 확인」 체크와 서로 맞춤' };
+  //  조건 (새 과업 · 모두 맞을 때 생김) [열쇠, 이름, 값(S), 고르는 값]
+  const TC_CONDS = [ ['wantApply','문서 허브의 신청서를 체크하면', S=>S.wantApply], ['wantGdoc','문서 허브의 안내서 · 서약서를 체크하면', S=>S.wantGdoc], ['wantVisit','문서 허브의 사전답사를 체크하면', S=>S.wantVisit],
+    ['wantQuote','견적서를 체크하면', S=>S.wantQuote], ['wantStmt','거래명세서를 체크하면', S=>S.wantStmt], ['pay','결제 방식이', S=>S.pay, ['결제링크','현장 결제','세금계산서','수기카드','기타','미정']],
+    ['stage','단계가', S=>S.stage, ['예약상담','예약확정']], ['date','대관일이 있으면', S=>!!S.date], ['tbd','미정 항목이 있으면', S=>S.tbd.length>0], ['prog','대관 프로그램에', S=>S.progs, PROGS] ];
+  const TC_DUE = [['made','과업이 생긴 날 ○일 뒤'],['visit','대관일 ○일 전'],['linkNext','결제링크 보낸 다음날'],['tbdDate','미정 항목 답변일']], TC_N_DUE = new Set(['made','visit']);
+  const tcDefDue = k => ({base: k==='paycheck' ? 'linkNext' : 'made', n:0});
   const tcDefSubs = k => (DOC_SUBS[k]||[]).map(x=>x[1]);
-  const tcOf = k => { const c=tcAll()[k]||{}; return { title:String(c.title||'').trim() || RENT_AUTO[k], off:!!c.off, who:SY.names(String(c.who||'')), subs:Array.isArray(c.subs) ? c.subs.map(String).filter(Boolean) : tcDefSubs(k), memo:typeof c.memo==='string' ? c.memo : (TC_MEMO[k]||'') }; };
-  function autoMemo(id, S, links){ const email=(S.contacts.find(c=>c.email)||{}).email;
-    const V={ 업체명:S.org||'(업체명)', 신청서링크:links.apply||'(신청서 링크)', 안내서링크:links.guide||'(안내서 링크)', 서약서링크:links.pledge||'(서약서 링크)', 사전답사링크:links.visit||'(사전답사 링크)', 이메일:email||'(담당자 이메일)', 발행일:ymdDot(S.taxDate||S.date)||'(대관일)', 대관일:ymdDot(S.date)||'(대관일)' };
-    return tcOf(id).memo.replace(/\{([^{}]+)\}/g, (m, k)=>k in V ? V[k] : m); }
+  const tcRow = () => items.find(x=>x.id===TC_ID && !x.deleted) || null;
+  const tcCfg = () => { const h=hOf(tcRow()); return { b:h.b && typeof h.b==='object' ? h.b : {}, c:Array.isArray(h.c) ? h.c.filter(c=>c && c.id) : [] }; };
+  const tcDueNorm = (d, def) => d && TC_DUE.some(x=>x[0]===d.base) ? {base:d.base, n:TC_N_DUE.has(d.base) ? Math.max(0, parseInt(d.n)||0) : 0} : def;
+  const tcSubsClean = L => (Array.isArray(L) ? L : []).map(s=>String(s||'').trim()).filter(Boolean).slice(0,12);
+  const tcNorm = (k, c, builtin) => ({ title:String(c.title||'').trim().slice(0,40), off:!!c.off, who:SY.names(String(c.who||'')).join(', '), subs:Array.isArray(c.subs) ? tcSubsClean(c.subs) : (builtin ? tcDefSubs(k) : []),
+    memo:typeof c.memo==='string' ? c.memo : (builtin ? TC_MEMO[k]||'' : ''), desc:String(c.desc||''), due:tcDueNorm(c.due, builtin ? tcDefDue(k) : {base:'made', n:0}),
+    conds:(Array.isArray(c.conds) ? c.conds : []).filter(q=>q && TC_CONDS.some(y=>y[0]===q.k)).map(q=>({k:q.k, v:String(q.v||'')})) });
+  //  지금 설정 (과업 열쇠 → 이름 · 끔 · 담당 · 세부 과업 · 문구 · 마감) — 없는 열쇠(지워진 새 과업)는 null
+  const tcOf = k => { const C=tcCfg(); let n=null; if(RENT_AUTO[k]) n=tcNorm(k, C.b[k]||{}, true); else { const c=C.c.find(x=>x.id===k); if(c) n=tcNorm(k, c, false); }
+    return n && {...n, title:n.title || RENT_AUTO[k] || '(이름 없는 과업)', who:SY.names(n.who)}; };
+  const condOk = (q, S) => { const x=TC_CONDS.find(y=>y[0]===q.k); if(!x) return false; const v=x[2](S); return Array.isArray(x[3]) ? (Array.isArray(v) ? v.includes(q.v) : v===q.v) : !!v; };
+  //  이 예약에 있어야 하는 자동 과업 열쇠 — 예약취소면 없음 · 추후과업 관리에서 끈 과업 · 이 예약에서 직접 지운 과업(d.autoX)은 뺌
+  const autoWant = S => S.stage==='예약취소' ? [] : [S.wantApply && 'rasend', S.wantGdoc && 'rdsend', S.wantVisit && 'rvsend', S.wantQuote && 'quote', S.wantStmt && 'stmt', S.pay==='세금계산서' && 'tax', S.pay==='결제링크' && 'linksend', S.pay==='결제링크' && 'paycheck',
+    ...tcCfg().c.filter(c=>tcNorm(c.id, c, false).conds.every(q=>condOk(q, S))).map(c=>c.id)].filter(k=>k && tcOf(k) && !tcOf(k).off && !(S.autoX||[]).includes(k));
+  const tcFill = (tpl, S, links) => { const c0=(S.contacts||[])[0]||{}, email=((S.contacts||[]).find(c=>c.email)||{}).email;
+    const V={ 업체명:S.org||'(업체명)', 대관일:ymdDot(S.date)||'(대관일)', 입장시간:S.tin||'', 인원:S.people ? S.people+'명' : '', 담당자:c0.name||'', 담당자연락처:c0.name ? c0.name+(c0.phone ? `(${c0.phone})` : '') : (c0.phone||''), 이메일:email||'(담당자 이메일)', 결제방식:S.pay||'', 발행일:ymdDot(S.taxDate||S.date)||'(대관일)', 영업담당:S.owner||'',
+      신청서링크:links.apply||'(신청서 링크)', 안내서링크:links.guide||'(안내서 링크)', 서약서링크:links.pledge||'(서약서 링크)', 사전답사링크:links.visit||'(사전답사 링크)' };
+    return String(tpl||'').replace(/\{([^{}]+)\}/g, (m, k)=>k in V ? V[k] : m); };
+  const autoMemo = (id, S, links) => { const C=tcOf(id); return C ? tcFill(C.memo, S, links||{}) : ''; };
+  const dueOf = (k, S, made) => { const C=tcOf(k), d=(C && C.due) || {base:'made', n:0}, t=today();
+    if(d.base==='visit' && S.date){ const x=new Date(S.date+'T00:00'); x.setDate(x.getDate()-d.n); const v=SY.ymd(x); return v<t ? t : v; }
+    if(d.base==='linkNext') return nextDay(S.linkSent || made || Date.now());
+    if(d.base==='tbdDate' && S.tbdDate) return S.tbdDate;
+    const x=new Date(made || Date.now()); if(d.base==='made') x.setDate(x.getDate()+d.n); return SY.ymd(x); };
   const autoTasks = id => items.filter(r=>!r.deleted && r.callType==='개인업무' && (taskD(r)||{}).rent===id && (taskD(r)||{}).auto);
-  let autoBusy=false;
-  async function syncAuto(rec){ if(autoBusy || !rec) return; autoBusy=true;
-    try{ const S=snapOf(rec), want=autoWant(S), have=autoTasks(rec.id), now=new Date().toISOString(), org=rec.org||'대관', who0=[S.owner || me];
-      let links={}; if(want.some(k=>!have.some(r=>taskD(r).auto===k) && /링크\}/.test(tcOf(k).memo))){ try{ const t=await tok(); if(t) links={apply:url('apply', t), guide:url('guide', t), pledge:url('pledge', t), visit:url('visit', t)}; }catch(_){} }
+  const linksOfTok = t => t ? {apply:url('apply', t), guide:url('guide', t), pledge:url('pledge', t), visit:url('visit', t)} : null;
+  const needLinks = k => { const C=tcOf(k); return !!C && /링크\}/.test(C.memo); };
+  //  과업 하나에 지금 설정을 입힘 → 바뀐 d (바뀐 것이 없으면 null) · links 가 null 이면(링크를 아직 모름) 링크가 든 문구는 건드리지 않음
+  function cfgApply(r, S, links){ const d=taskD(r), C=d && tcOf(d.auto); if(!C || isDone(d) || DR[r.id]) return null;
+    const whoNow=SY.names(SY.ownersOf ? SY.ownersOf(d, r) : (d.owners||d.owner)), subsNow=(Array.isArray(d.subs) ? d.subs : []).map(s=>String(s.title||s.t||''));
+    const p=d.cfg || {title:RENT_AUTO[d.auto]||d.title, subs:tcDefSubs(d.auto), memo:typeof d.memoAuto==='string' ? d.memoAuto : d.memo, who:whoNow, due:d.due||''};   // 예전 과업(d.cfg 없음) = 처음 값에서 온 것으로 봄
+    const n={...d}, c2={title:p.title, subs:(p.subs||[]).slice(), memo:p.memo, who:(p.who||[]).slice(), due:p.due}; let ch=false;
+    if(d.title===p.title){ c2.title=C.title; if(d.title!==C.title){ n.title=C.title; ch=true; } }
+    if(same(subsNow, p.subs||[])){ c2.subs=C.subs.slice(); if(!same(subsNow, C.subs)){ const old=(Array.isArray(d.subs) ? d.subs : []), sid=t=>((DOC_SUBS[d.auto]||[]).find(x=>x[1]===t)||[])[0];
+      n.subs=C.subs.map((t, i)=>{ const o=old.find(s=>String(s.title||s.t||'')===t); return o ? o : {id:sid(t) || SY.newId('s', 3), title:t}; }); ch=true; } }
+    if(links || !needLinks(d.auto)){ const m=tcFill(C.memo, S, links||{}); if((d.memo||'')===(p.memo||'')){ c2.memo=m; if((d.memo||'')!==m){ n.memo=m; ch=true; } } }
+    { const w=C.who.length ? C.who : [S.owner || me].filter(Boolean); if(same(whoNow, p.who||[])){ c2.who=w.slice(); if(!same(whoNow, w)){ SY.setOwners(n, w); ch=true; } } }
+    { const du=dueOf(d.auto, S, r.saved); if((d.due||'')===(p.due||'')){ c2.due=du; if((d.due||'')!==du){ const sd={...(d.subDone||{})}; if(sd[d.due||'']){ sd[du]=sd[d.due||'']; delete sd[d.due||'']; n.subDone=sd; } n.due=du; ch=true; } } }
+    { const src='대관 · '+(S.org||'대관'); if(d.link && d.link.src!==src){ n.link={...d.link, src}; ch=true; } }   // 업체명이 바뀌면 나의 할일의 그 곳 단추 이름도
+    if(!ch && same(d.cfg||null, c2)) return null;
+    n.cfg=c2; n.memoAuto=c2.memo; return n; }
+  //  한 번에 하나씩 차례로(겹쳐 부르면 뒤의 것이 기다렸다가 그때의 최신 줄로 다시 맞춤 — 건너뛰지 않음)
+  let autoQ=Promise.resolve();
+  const syncAuto = rec => (autoQ = autoQ.then(()=>syncAuto1(rec)).catch(()=>{}));
+  async function syncAuto1(rec, quiet){ if(!rec) return; rec = items.find(x=>x.id===rec.id && !x.deleted) || rec; if(rec.deleted) return;
+    { const S=snapOf(rec), want=autoWant(S), have=autoTasks(rec.id), now=new Date().toISOString(), org=rec.org||'대관', who0=[S.owner || me].filter(Boolean);
+      let links=null; const st=docState(rec.id);
+      if(st && st.tok) links=linksOfTok(st.tok);
+      else if(cur && cur.id===rec.id && want.some(needLinks)){ try{ links=linksOfTok(await tok()); }catch(_){} }
       let ord=tasksOf(rec.id).length, n=0;
       for(const k of want){ if(have.some(r=>taskD(r).auto===k)) continue;
-        const C=tcOf(k), who=C.who.length ? C.who : who0, sid=t=>((DOC_SUBS[k]||[]).find(x=>x[1]===t)||[])[0];
-        const d={title:C.title, repeat:'none', due: k==='paycheck' ? nextDay(S.linkSent || now) : today(), memo:autoMemo(k, S, links), memoAuto:autoMemo(k, S, links), subs:C.subs.map((t, i)=>({id:sid(t) || 'c'+i, title:t})), list:'운영', rent:rec.id, auto:k, ord:ord++,
+        const C=tcOf(k), who=C.who.length ? C.who : who0, sid=t=>((DOC_SUBS[k]||[]).find(x=>x[1]===t)||[])[0], memo=tcFill(C.memo, S, links||{}), due=dueOf(k, S, now);
+        const d={title:C.title, repeat:'none', due, memo, memoAuto:memo, subs:C.subs.map((t, i)=>({id:sid(t) || 'c'+i, title:t})), list:'운영', rent:rec.id, auto:k, ord:ord++, cfg:{title:C.title, subs:C.subs.slice(), memo, who:who.slice(), due},
           link:{href:'rentcs.html?open='+encodeURIComponent(rec.id), src:'대관 · '+org}}; SY.setOwners(d, who);
         const it={id:SY.newId('', 5), callType:'개인업무', saved:now, takenBy:me, owner:d.owner, summary:`${d.title} · ${org}`.slice(0,120), history:JSON.stringify({kind:'task', d, log:[{at:now, by:me, what:'자동 과업 (대관고객 응대 · '+org+')'}]})};
         const res=await SY.call({action:'put', item:it}); const s2={...it, updated:(res && res.updated)||''}; if(SY.live) SY.live.post({t:'put', item:s2}); items.push(s2); n++; }
       for(const r of have){ const d=taskD(r); if(want.includes(d.auto) || isDone(d)) continue;
-        try{ await SY.call({action:'del', id:r.id}); if(SY.live) SY.live.post({t:'del', id:r.id}); items=items.filter(q=>q.id!==r.id); }catch(_){} }
+        try{ await SY.call({action:'del', id:r.id}); if(SY.live) SY.live.post({t:'del', id:r.id}); items=items.filter(q=>q.id!==r.id); delete DR[r.id]; }catch(_){} }
       //  결제링크 전송 · 입금 확인 = 예약의 체크와 맞춤
       for(const [k, f] of [['linksend','linkSent'],['paycheck','paidAt']]){ const r=want.includes(k) && autoTasks(rec.id).find(x=>taskD(x).auto===k); if(!r) continue; const d=taskD(r), on=!!S[f];
         if(on===isDone(d)) continue; const d2={...d, done:{...(d.done||{})}}; if(on) d2.done[d.due||'']={at:S[f], by:me}; else delete d2.done[d.due||''];
-        if(k==='paycheck' && S.linkSent && !on) d2.due=nextDay(S.linkSent);
-        try{ await taskPut(r, d2, on ? '완료 (예약 내용 체크)' : '완료 취소 (예약 내용 체크)', true); }catch(_){} }
-      //  세금계산서 문구: 아직 안 끝났고 직접 고치지 않았으면 새 값(이메일 · 발행일 · 대관일)으로
-      { const r=want.includes('tax') && autoTasks(rec.id).find(x=>taskD(x).auto==='tax'), d=r && taskD(r), m=d && autoMemo('tax', S, {});
-        if(d && !isDone(d) && d.memo===d.memoAuto && m!==d.memo){ try{ await taskPut(r, {...d, memo:m, memoAuto:m}, '', true); }catch(_){} } }
-      if(n) toast(`추후 과업 ${n}개를 만들었습니다`);
-      paintTasks(); }
-    finally{ autoBusy=false; } }
-  //  추후과업 관리 창 (설정 창 모듈 · 과업마다 항목 하나)
-  let TW=null, tcBase='', tcWho={};
-  const tcSecHTML = k => { const C=tcOf(k); return `<div class="rc-tc" data-tc="${k}">
-      <label class="rc-tcf"><span>과업 이름</span><input type="text" data-tct maxlength="40" value="${esc(C.title)}" placeholder="${esc(RENT_AUTO[k])}" data-ime="ko"></label>
-      <label class="rc-tcck"><input type="checkbox" data-tcon${C.off ? '' : ' checked'}> 알림 켜기</label>
-      <div class="rc-tcf"><span>담당</span><span data-tcwho>${SY.whoBtn({names:members, sel:tcWho[k], cls:'sy-sel', attrs:`data-tcwho="${k}"`, def:'영업 담당'})}</span></div>
-      <label class="rc-tcf"><span>세부 과제</span><textarea data-tcs rows="3" data-ime="ko">${esc(C.subs.join('\n'))}</textarea></label>
-      <label class="rc-tcf"><span>과업 문구</span><textarea data-tcm rows="9" data-ime="ko">${esc(C.memo)}</textarea></label>
-      <p class="rc-tcv">${TC_VARS.map(v=>`<code>{${v}}</code>`).join(' ')}</p></div>`; };
-  function tcRead(){ const b={}; TW.win.querySelectorAll('[data-tc]').forEach(x=>{ const k=x.dataset.tc, o={}, q=sel=>x.querySelector(sel);
-      const t=q('[data-tct]').value.trim(); if(t && t!==RENT_AUTO[k]) o.title=t.slice(0,40);
-      if(!q('[data-tcon]').checked) o.off=1;
-      const w=(tcWho[k]||[]).join(', '); if(w) o.who=w;
-      const subs=q('[data-tcs]').value.split('\n').map(v=>v.trim()).filter(Boolean).slice(0,12); if(JSON.stringify(subs)!==JSON.stringify(tcDefSubs(k))) o.subs=subs;
-      const m=q('[data-tcm]').value.replace(/\r\n?/g,'\n').replace(/\s+$/,''); if(m!==(TC_MEMO[k]||'')) o.memo=m.slice(0,3000);
-      if(Object.keys(o).length) b[k]=o; }); return b; }
-  const tcDirty = () => TW && TW.win.querySelector('[data-tcsave]').classList.toggle('dirty', JSON.stringify(tcRead())!==tcBase);
-  function tcOpen(){ tcWho={}; Object.keys(RENT_AUTO).forEach(k=>{ tcWho[k]=tcOf(k).who; });
-    TW = SY.settings({id:'rcTaskWin', title:'추후과업 관리', top:'<button type="button" class="btn primary" data-tcsave>저장</button>',
-      sections:Object.keys(RENT_AUTO).map(k=>({key:k, label:tcOf(k).title, html:tcSecHTML(k)})), active:'rasend', alerts:'renttask'});
-    TW.open('rasend'); tcBase=JSON.stringify(tcRead()); tcDirty(); }
-  async function tcSave(){ const b=tcRead(), r=tcRow(), now=new Date().toISOString(), btn=TW.win.querySelector('[data-tcsave]'); if(JSON.stringify(b)===tcBase){ TW.close(); return; }
-    btn.disabled=true;
-    try{ const it={id:TC_ID, callType:TC_TYPE, saved:(r && r.saved) || now, takenBy:me, summary:'대관 추후과업 설정', history:JSON.stringify({kind:'renttaskcfg', b, at:now, by:me})};
+        try{ await taskPut(r, d2, on ? '완료 (예약 내용 체크)' : '완료 취소 (예약 내용 체크)', true, org); }catch(_){} }
+      //  안 끝난 자동 과업에 지금 설정 · 지금 예약 값(이름 · 세부 과업 · 문구 · 담당 · 마감)을 입힘
+      for(const r of autoTasks(rec.id)){ const d2=cfgApply(r, S, links); if(d2){ try{ await taskPut(r, d2, '', true, org); }catch(_){} } }
+      if(n && !quiet) toast(`추후 과업 ${n}개를 만들었습니다`);
+      paintTasks(); } }
+  //  설정을 저장한 뒤: 모든 대관 예약의 자동 과업을 바로 맞춤 (끈 과업 · 지운 새 과업은 빠지고 · 켠 과업 · 새 과업은 생기고 · 안 끝난 과업은 새 이름 · 세부 과업 · 문구 · 담당 · 마감으로)
+  //   고객 링크가 아직 없는 다른 예약의 링크 문구는 「(신청서 링크)」 로 들어갔다가 그 예약을 열 때 진짜 링크로 바뀜
+  async function cfgSyncAll(){ for(const R of items.filter(x=>x.callType===TYPE && !x.deleted)){ try{ await syncAuto1(R, true); }catch(_){} } paintTasks(); }
+
+  // ---------- 추후과업 관리 창 ----------
+  let tcDraft=null, tcSaved='', tcOn='', tcQ='';
+  const tcItems = () => tcDraft ? [...Object.keys(RENT_AUTO).map(id=>({T:'b:'+id, id, c:tcDraft.b[id], builtin:true})), ...tcDraft.c.map((c, i)=>({T:'c:'+i, id:c.id, c, builtin:false}))] : [];
+  const tcName = it => String(it.c.title||'').trim() || (it.builtin ? RENT_AUTO[it.id] : '(이름 없는 과업)');
+  const tcLabel = it => tcName(it)+(it.c.off ? ' · 끔' : '');
+  const tcCondTxt = conds => (conds||[]).map(q=>{ const x=TC_CONDS.find(y=>y[0]===q.k); return !x ? '' : Array.isArray(x[3]) ? `${x[1]} ${q.v||'?'}` : x[1]; }).filter(Boolean).join(' · ');
+  const tcMatch = it => { const q=tcQ.toLowerCase(); return !q || `${tcName(it)} ${it.builtin ? TC_WHEN[it.id] : tcCondTxt(it.c.conds)} ${it.c.who||'영업 담당'}`.toLowerCase().includes(q); };
+  const tcTarget = T => !tcDraft || !T ? null : T.startsWith('b:') ? tcDraft.b[T.slice(2)]||null : tcDraft.c[+T.slice(2)]||null;
+  const tcTA = (attr, v, ph, rows) => `<textarea class="tcfg-in" ${attr} data-ime="ko" rows="${rows||5}" placeholder="${esc(ph||'')}">${esc(v||'')}</textarea>`;
+  function tcModal(){ let m=$('tcfgModal'); if(m) return m;
+    m=document.createElement('div'); m.className='sy-set'; m.id='tcfgModal'; m.hidden=true;
+    m.innerHTML=`<section class="sy-setwin tcfg-win" role="dialog" aria-modal="true" aria-labelledby="tcfgTitle" tabindex="-1">
+      <h2 class="sy-setttl" id="tcfgTitle">추후과업 관리</h2>
+      <div class="sy-settop"><small class="hint" id="tcfgMsg"></small><button type="button" class="btn" data-tcfgadd>＋ 새 과업</button><button type="button" class="btn primary" data-tcfgsave>저장</button></div>
+      <button type="button" class="win-x" data-tcfgclose title="닫기 (Esc)" aria-label="닫기">×</button>
+      <div class="sy-setbody" id="tcfgBody"></div>
+    </section>`;
+    document.body.appendChild(m);
+    SY.setWin(m, {alerts:'renttask', navTop:'<input id="tcfgQ" class="tcfg-q" type="search" placeholder="과업 찾기 (이름 · 조건 · 담당)" data-ime="ko" autocomplete="off" aria-label="과업 찾기">', onShow:k=>{ if(k===tcOn) return; tcPendSubs(); tcOn=k; tcPaint(); }});
+    m.addEventListener('input', e=>{ const t=e.target; if(t.id==='tcfgQ'){ tcQ=t.value.trim(); tcPaintList(); return; } tcSet(t); });
+    m.addEventListener('change', e=>{ if(tcSet(e.target, true)) tcPaint(); });
+    m.addEventListener('keydown', e=>{ const t=e.target; if(t.dataset && t.dataset.tsubnew && e.key==='Enter' && !e.isComposing && e.keyCode!==229){ e.preventDefault(); tcSubAdd(t); } });
+    m.addEventListener('click', async e=>{ const c=s=>e.target.closest(s);
+      if(c('[data-tcfgclose]')){ if(tcDraft && JSON.stringify(tcDraft)!==tcSaved && !(await SY.yes('저장하지 않은 내용이 있습니다. 닫을까요?', '닫기'))) return; tcClose(); return; }
+      if(c('[data-tcfgsave]')){ tcSave(); return; }
+      if(c('[data-tcfgadd]')){ tcPendSubs(); tcDraft.c.push({id:'x'+SY.newId('', 4), title:'', off:false, who:'', subs:[], memo:'', desc:'', due:{base:'made', n:0}, conds:[{k:'stage', v:'예약확정'}]}); tcOn='c:'+(tcDraft.c.length-1); tcPaint(); const i=m.querySelector('.tcfg-title'); if(i) i.focus(); return; }
+      let b=c('[data-tsubdel]'); if(b){ const [T, i]=b.dataset.tsubdel.split('|'), x=tcTarget(T); if(x){ x.subs.splice(+i, 1); tcPaint(); } return; }
+      b=c('[data-tccadd]'); if(b){ const x=tcTarget(b.dataset.tccadd); if(x){ x.conds.push({k:'date', v:''}); tcPaint(); } return; }
+      b=c('[data-tccdel]'); if(b){ const [T, i]=b.dataset.tccdel.split('|'), x=tcTarget(T); if(x){ x.conds.splice(+i, 1); tcPaint(); } return; }
+      b=c('[data-tcdel]'); if(b){ const i=+b.dataset.tcdel.slice(2), x=tcDraft.c[i]; if(!x) return; if(!(await SY.yes(`「${x.title||'(이름 없는 과업)'}」 과업을 삭제할까요?`, '삭제'))) return; tcDraft.c.splice(i, 1); tcOn='b:rasend'; tcPaint(); } });
+    return m; }
+  function tcEdHTML(T, c, builtin, id){ const due=c.due, subs=c.subs||[], conds=c.conds||[];
+    const condRow=(q, j)=>{ const x=TC_CONDS.find(y=>y[0]===q.k)||TC_CONDS[0];
+      return `<div class="tcfg-cond"><span class="tcfg-and">${j ? '그리고' : '만약'}</span><select class="sy-sel" data-tcc="${T}|${j}|k">${TC_CONDS.map(y=>`<option value="${y[0]}"${y[0]===x[0] ? ' selected' : ''}>${esc(y[1])}</option>`).join('')}</select>`
+        + (Array.isArray(x[3]) ? `<select class="sy-sel" data-tcc="${T}|${j}|v">${x[3].map(o=>`<option${o===q.v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>` : '')
+        + `<button type="button" class="del" data-tccdel="${T}|${j}" title="이 조건 빼기">×</button></div>`; };
+    return `<div class="tcfg-ed">
+    <div class="tcfg-card tcfg-top">
+      <div class="tcfg-name"><input class="tcfg-in tcfg-title" data-tf="${T}|title" data-ime="ko" maxlength="40" value="${esc(c.title||'')}" placeholder="${esc(builtin ? RENT_AUTO[id] : '과업 이름')}" aria-label="과업 이름">
+        <span class="sy-asw"><label class="sy-alon" title="끄면 이 과업이 생기지 않고, 안 끝난 과업은 빠짐"><input type="checkbox" data-tf="${T}|on"${c.off ? '' : ' checked'}><span>알림 켜기</span></label></span></div>
+      <div class="tcfg-meta">${builtin && String(c.title||'').trim() && String(c.title).trim()!==RENT_AUTO[id] ? `<span class="hint">처음 이름: ${esc(RENT_AUTO[id])}</span>` : ''}<span class="sp"></span>${builtin ? '' : `<button type="button" class="btn sm" data-tcdel="${T}">이 과업 삭제</button>`}</div>
+    </div>
+    <div class="tcfg-card"><h4 class="sy-ttl"><span>세부 과업</span><button type="button" class="sy-help" data-tcdone aria-label="이 과업이 언제 체크되는지">?</button></h4>
+      <div class="tcfg-subs">${subs.map((s, i)=>`<span class="tcfg-sub"><span class="tcfg-n">${i+1}</span><input class="tcfg-in" data-tsub="${T}|${i}" data-ime="ko" value="${esc(s)}"><span class="tag hand">직접 체크</span><button type="button" class="del" data-tsubdel="${T}|${i}" title="이 세부 과업 빼기">×</button></span>`).join('')}<span class="tcfg-sub"><span class="tcfg-n">＋</span><input class="tcfg-in" data-tsubnew="${T}" data-ime="ko" placeholder="세부 과업 더하기 (적고 Enter)"></span></div>
+    </div>
+    <div class="tcfg-card"><h4>언제 생기고 · 언제까지 · 누구에게</h4>
+      <div class="tcfg-when">
+        <div class="tcfg-wl"><div class="tcfg-lab">언제 생길지</div>${builtin ? `<div class="tcfg-fixed">${esc(TC_WHEN[id])}</div>` : `<div class="tcfg-conds">${conds.map(condRow).join('') || '<span class="hint">모든 대관 예약</span>'}</div><button type="button" class="btn sm" data-tccadd="${T}">＋ 조건 더하기</button>`}</div>
+        <div class="tcfg-wr"><div class="tcfg-lab">마감</div><div class="tcfg-due"><select class="sy-sel" data-tf="${T}|dueBase">${TC_DUE.map(([k, l])=>`<option value="${k}"${k===due.base ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>${TC_N_DUE.has(due.base) ? `<input data-tf="${T}|dueN" inputmode="numeric" data-ime="num" value="${esc(due.n??0)}" style="width:56px"> 일` : ''}</div></div>
+        <div class="tcfg-wh"><div class="tcfg-lab">담당</div>${SY.whoBtn({sel:SY.names(c.who), names:members.length ? members : [me], def:'영업 담당', attrs:`data-tfwho="${T}"`, cls:'tcfg-who sy-sel'})}</div>
+      </div>
+    </div>
+    <div class="tcfg-card"><h4 class="sy-ttl"><span>문구</span><button type="button" class="sy-help" data-tchelp aria-label="과업 보조 설명과 복사 멘트의 차이">?</button></h4>
+      <div class="tcfg-vars"><span class="tcfg-vh">바꿔 넣는 말</span><div class="tcfg-chips">${TC_VARS.map(v=>`<span class="tcfg-chip" title="${esc(`{${v[0]}} — ${v[1]}\n예: ${v[2]}`)}">{${esc(v[0])}}</span>`).join('')}</div></div>
+      <div class="tcfg-two">
+        <label><span class="tcfg-lh"><span class="hb a">A</span> 과업 보조 설명</span>${tcTA(`data-tf="${T}|desc"`, c.desc, '예: {대관일} 대관 · {담당자연락처}', 5)}</label>
+        <label><span class="tcfg-lh"><span class="hb b">B</span> 복사 멘트</span>${tcTA(`data-tf="${T}|memo"`, c.memo, '예: [세금계산서] {업체명} …', 5)}</label>
+      </div>
+    </div>
+  </div>`; }
+  function tcPaintList(){ const m=$('tcfgModal'); if(!m || !tcDraft) return;
+    tcItems().forEach(it=>{ const b=m.querySelector(`.sy-setnav [data-setgo="${CSS.escape(it.T)}"]`), s=m.querySelector(`.sy-setsec[data-sec="${CSS.escape(it.T)}"]`), lab=tcLabel(it), hide=!tcMatch(it) && it.T!==tcOn;
+      if(b){ if(b.textContent!==lab) b.textContent=lab; b.hidden=hide; } if(s){ s.dataset.label=lab; if(hide) s.dataset.hide='1'; else delete s.dataset.hide; } });
+    m.querySelector('[data-tcfgsave]').classList.toggle('dirty', JSON.stringify(tcDraft)!==tcSaved); }
+  function tcPaint(){ if(!tcDraft) return; const m=$('tcfgModal'), body=$('tcfgBody'), L=tcItems(); if(!L.some(it=>it.T===tcOn)) tcOn=L[0].T;
+    body.innerHTML = L.map(it=>`<section class="sy-setsec" data-sec="${esc(it.T)}" data-label="${esc(tcLabel(it))}" data-group="나의 할일 과업 ${L.length}" data-nohead${!tcMatch(it) && it.T!==tcOn ? ' data-hide="1"' : ''}>${it.T===tcOn ? tcEdHTML(it.T, it.c, it.builtin, it.id) : ''}</section>`).join('');
+    m.querySelector('.sy-setwin').dataset.setOn = tcOn; SY.setWin(m);
+    const it=L.find(x=>x.T===tcOn);
+    SY.help(body.querySelector('[data-tcdone]'), ()=>`<p><b>과업 체크</b> — ${esc((it.builtin && TC_AUTODONE[it.id]) || '직접 체크')}</p><p><b>세부 과업</b> — 모두 직접 체크</p>`);
+    SY.help(body.querySelector('[data-tchelp]'), ()=>'<p><b>A 과업 보조 설명</b> — 과업 이름 바로 아래에 늘 보이는 짧은 글 (읽기만 함)</p><p><b>B 복사 멘트</b> — 과업의 메모 칸에 들어가는 글 (고객 · 담당자에게 보낼 글 · 과업에서 고칠 수 있음)</p>');
+    tcPaintList(); }
+  //  칸 → 초안 (다시 그려야 하면 true)
+  function tcSet(el, done){ if(!tcDraft || !el.dataset) return false;
+    if(el.dataset.tf){ const [T, f]=el.dataset.tf.split('|'), c=tcTarget(T); if(!c) return false;
+      if(f==='title') c.title=el.value; else if(f==='on'){ c.off=!el.checked; } else if(f==='desc') c.desc=el.value; else if(f==='memo') c.memo=el.value.replace(/\r\n?/g,'\n');
+      else if(f==='dueBase'){ c.due={base:el.value, n:TC_N_DUE.has(el.value) ? (c.due.n||0) : 0}; tcPaintList(); return true; }
+      else if(f==='dueN') c.due={...c.due, n:Math.max(0, parseInt(el.value)||0)};
+      tcPaintList(); return false; }
+    if(el.dataset.tsub){ const [T, i]=el.dataset.tsub.split('|'), c=tcTarget(T); if(c){ c.subs[+i]=el.value; tcPaintList(); } return false; }
+    if(el.dataset.tcc){ const [T, j, w]=el.dataset.tcc.split('|'), c=tcTarget(T), q=c && c.conds[+j]; if(!q) return false;
+      if(w==='k'){ q.k=el.value; const x=TC_CONDS.find(y=>y[0]===q.k); q.v=Array.isArray(x[3]) ? x[3][0] : ''; tcPaintList(); return true; }
+      q.v=el.value; tcPaintList(); return false; }
+    return false; }
+  function tcSubAdd(el){ const v=el.value.trim(), c=tcTarget(el.dataset.tsubnew); if(!v || !c) return; c.subs.push(v); el.value=''; tcPaint(); const n=$('tcfgModal').querySelector('[data-tsubnew]'); if(n) n.focus(); }
+  const tcPendSubs = () => { const m=$('tcfgModal'); if(m) m.querySelectorAll('[data-tsubnew]').forEach(el=>{ const v=el.value.trim(), c=tcTarget(el.dataset.tsubnew); if(v && c){ c.subs.push(v); el.value=''; } }); };
+  function tcOpen(){ const C=tcCfg();
+    tcDraft={ b:Object.fromEntries(Object.keys(RENT_AUTO).map(k=>[k, tcNorm(k, C.b[k]||{}, true)])), c:C.c.map(c=>({id:c.id, ...tcNorm(c.id, c, false)})) };
+    Object.keys(RENT_AUTO).forEach(k=>{ if(tcDraft.b[k].title===RENT_AUTO[k]) tcDraft.b[k].title=''; });
+    tcSaved=JSON.stringify(tcDraft); tcQ=''; const m=tcModal(); $('tcfgQ').value=''; if(!tcTarget(tcOn)) tcOn='b:rasend';
+    const h=hOf(tcRow()); $('tcfgMsg').textContent = h.at ? `마지막 저장 ${atLab(h.at)}${h.by ? ' · '+h.by : ''}` : '';
+    tcPaint(); m.hidden=false; m.querySelector('.sy-setwin').focus({preventScroll:true}); document.dispatchEvent(new Event('sy-setopen')); }
+  function tcClose(){ const m=$('tcfgModal'); if(m) m.hidden=true; tcDraft=null; }
+  //  초안 → 저장할 모양 (원래 과업은 처음 값과 다른 칸만)
+  function tcPack(){ const b={};
+    Object.keys(RENT_AUTO).forEach(k=>{ const c=tcDraft.b[k], o={}, t=String(c.title||'').trim(), subs=tcSubsClean(c.subs), memo=String(c.memo||'').replace(/\s+$/,'');
+      if(t && t!==RENT_AUTO[k]) o.title=t.slice(0,40); if(c.off) o.off=1; if(SY.names(c.who).length) o.who=SY.names(c.who).join(', ');
+      if(!same(subs, tcDefSubs(k))) o.subs=subs; if(memo!==(TC_MEMO[k]||'')) o.memo=memo.slice(0,3000); if(String(c.desc||'').trim()) o.desc=String(c.desc).trim().slice(0,500);
+      if(!same(tcDueNorm(c.due, tcDefDue(k)), tcDefDue(k))) o.due=tcDueNorm(c.due, tcDefDue(k)); if(Object.keys(o).length) b[k]=o; });
+    const c=tcDraft.c.map(x=>({id:x.id, title:String(x.title||'').trim().slice(0,40), conds:x.conds.map(q=>({k:q.k, v:q.v})), due:tcDueNorm(x.due, {base:'made', n:0}), subs:tcSubsClean(x.subs), memo:String(x.memo||'').replace(/\s+$/,'').slice(0,3000), desc:String(x.desc||'').trim().slice(0,500), who:SY.names(x.who).join(', '), ...(x.off ? {off:1} : {})}));
+    return {b, c}; }
+  async function tcSave(){ if(!tcDraft) return; tcPendSubs(); const m=$('tcfgModal'), btn=m.querySelector('[data-tcfgsave]');
+    const bad=tcDraft.c.find(x=>!String(x.title||'').trim()); if(bad){ tcOn='c:'+tcDraft.c.indexOf(bad); tcPaint(); toast('새 과업의 이름을 넣어 주세요'); const i=m.querySelector('.tcfg-title'); if(i) i.focus(); return; }
+    if(JSON.stringify(tcDraft)===tcSaved){ tcClose(); return; }
+    const P=tcPack(), r=tcRow(), now=new Date().toISOString(); btn.disabled=true;
+    try{ const it={id:TC_ID, callType:TC_TYPE, saved:(r && r.saved) || now, takenBy:me, summary:'대관 추후과업 설정', history:JSON.stringify({kind:'renttaskcfg', b:P.b, c:P.c, at:now, by:me})};
       const res=await SY.call({action:'put', item:it, base:r ? String(r.updated||'') : ''});
       if(res && res.conflict){ toast('그사이 다른 사람이 저장했습니다. 창을 닫고 다시 열어 주세요'); await load(); return; }
       const saved={...it, updated:(res && res.updated)||''}; if(SY.live) SY.live.post({t:'put', item:saved}); const i=items.findIndex(x=>x.id===TC_ID); if(i>=0) items[i]=saved; else items.push(saved);
-      tcBase=JSON.stringify(b); tcDirty(); toast('추후과업 설정을 저장했습니다'); }
+      tcSaved=JSON.stringify(tcDraft); $('tcfgMsg').textContent=`마지막 저장 ${atLab(now)} · ${me}`; tcPaintList();
+      await (autoQ = autoQ.then(cfgSyncAll).catch(()=>{}));
+      toast('추후과업 설정을 저장했습니다 · 추후 과업에 반영했습니다'); }
     catch(e){ toast(e.code==='bad_key' ? SY.authFail() : '저장하지 못했습니다'); }
     finally{ btn.disabled=false; } }
   $('tcfgBtn').addEventListener('click', tcOpen);
-  document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest('#rcTaskWin [data-tcsave]')) tcSave(); });
-  ['input','change'].forEach(ev=>document.addEventListener(ev, e=>{ if(e.target.closest && e.target.closest('#rcTaskWin .rc-tc')) tcDirty(); }));
   //  고객이 문서를 내면(신청서 제출 · 서약서 서명 · 사전답사 신청) 그 「보내기」 과업을 저절로 끝냄
   let docBusy=false;
   async function docAutoDone(){ if(docBusy || !cur) return; const st=docState(cur.id); if(!st) return;
@@ -625,14 +770,15 @@
   //  문서 허브 체크 · 견적서 · 거래명세서 체크 = 누르는 대로 저장하고 추후 과업을 바로 만듦/뺌 (2026-12-27 운영팀 「문서허브에도 체크를 하면 추후과업이 뜨게」 · 단체와 같게)
   //   저장한 예약 = 그 체크만 저장(다른 고친 칸은 그대로 · 「저장」 노란 점도 그대로) · 저장 전 새 대관 = 지금 적은 것까지 예약을 저장
   const WANT_CK = {wantApply:'ckRApply', wantGdoc:'ckRDoc', wantVisit:'ckRVisit', wantQuote:'ckQuote', wantStmt:'ckStmt'};
+  const WANT_AUTO = {wantApply:'rasend', wantGdoc:'rdsend', wantVisit:'rvsend', wantQuote:'quote', wantStmt:'stmt'};
   let wantBusy=Promise.resolve();
   const wantNow = k => (wantBusy = wantBusy.then(async ()=>{ const on=$(WANT_CK[k]).checked;
     if(lockOwner) return; if(!cur){ await save(); return; }
-    const r=live(); if(!r) return; const S=snapOf(r); if(S[k]===on) return; S[k]=on;
+    const r=live(); if(!r) return; const S=snapOf(r); if(S[k]===on) return; S[k]=on; if(on){ S.autoX=S.autoX.filter(x=>x!==WANT_AUTO[k]); AUTOX=AUTOX.filter(x=>x!==WANT_AUTO[k]); }
     try{ const it=itemOf(S, r, `${LAB[k]} ${on ? '체크' : '해제'}`), res=await SY.call({action:'put', item:it, base:String(r.updated||'')});
       if(res && res.conflict){ toast('그사이 다른 사람이 고쳤습니다. 다시 열어 주세요'); await load(); return; }
       const saved={...it, updated:(res && res.updated)||''}; if(SY.live) SY.live.post({t:'put', item:saved}); const i=items.findIndex(x=>x.id===saved.id); if(i>=0) items[i]=saved; cur=saved;
-      BASE[k]=on; dirty(); await syncAuto(saved); }
+      BASE[k]=on; BASE.autoX=S.autoX.slice(); dirty(); await syncAuto(saved); }
     catch(_){ toast('체크를 저장하지 못했습니다'); } }).catch(()=>{}));
   $('gdHub').addEventListener('change', e=>{ const k=e.target.dataset && e.target.dataset.want; if(k){ dirty(); wantNow(k); } });
   //  신청서를 안 냈고 신청서 체크도 없으면 안내서 · 서약서 · 사전답사 체크는 사유를 받아야 (단체 js/group/21-doc-hub.js 와 같음) — 사유 = 예약 메모 한 줄
@@ -662,11 +808,11 @@
     const L=items.filter(isRent).filter(r=>{ if(!q) return true; const s=[r.org, r.owner, progLab(r), ...ctsOf(r).map(c=>`${c.name} ${c.phone}`)].join(' '); return SY.fuzzy ? SY.fuzzy(s, q)>0 : s.includes(q); })
       .sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')) || String(b.saved||'').localeCompare(String(a.saved||'')));
     $('listSum').textContent = `${L.length}건`;
-    $('listBody').innerHTML = L.length ? L.map(r=>{ const s=stageOf(r); return `<tr class="r${cur && cur.id===r.id ? ' cur' : ''}" data-open="${esc(r.id)}" tabindex="0"><td>${r.date ? esc(SY.dateDisp(r.date)) : '미정'}</td><td><span class="tag st-${esc(s)}">${esc(s)}</span></td><td><b>${esc(r.org||'(업체 미정)')}</b></td><td>${esc(r.contact||'')}</td><td>${r.people ? esc(r.people)+'명' : ''}</td><td>${esc(progLab(r))}</td><td class="owner">${esc(r.owner||'')}</td><td>${esc(atLab(r.saved).slice(5))}</td></tr>`; }).join('')
-      : '<tr><td colspan="8">대관 예약이 없습니다</td></tr>'; }
+    $('listBody').innerHTML = L.length ? L.map(r=>{ const s=stageOf(r); return `<tr class="r${cur && cur.id===r.id ? ' cur' : ''}" data-open="${esc(r.id)}" tabindex="0"><td>${r.date ? esc(SY.dateDisp(r.date)) : '미정'}</td><td><span class="tag st-${esc(s)}">${esc(s)}</span></td><td><b>${esc(r.org||'(업체 미정)')}</b></td><td>${esc(r.contact||'')}</td><td>${r.people ? esc(r.people)+'명' : ''}</td><td>${esc(progLab(r))}</td><td class="owner">${esc(r.owner||'')}</td><td>${esc(atLab(r.saved).slice(5))}</td><td><button type="button" class="btn sm" data-del="${esc(r.id)}">삭제</button></td></tr>`; }).join('')
+      : '<tr><td colspan="9">대관 예약이 없습니다</td></tr>'; }
   $('listOpenBtn').addEventListener('click', ()=>{ $('listModal').hidden=false; paintList(); $('listSearch').focus(); });
   $('listSearch').addEventListener('input', paintList);
-  const pick = e => { const tr=e.target.closest('[data-open]'); if(!tr) return; const r=items.find(x=>x.id===tr.dataset.open); if(!r) return;
+  const pick = e => { const db=e.target.closest('[data-del]'); if(db){ if(e.type==='click') delAsk(db.dataset.del); return; } const tr=e.target.closest('[data-open]'); if(!tr) return; const r=items.find(x=>x.id===tr.dataset.open); if(!r) return;
     leave(()=>{ $('listModal').hidden=true; openRec(r); }); };
   $('listBody').addEventListener('click', pick);
   $('listBody').addEventListener('keydown', e=>{ if(e.key==='Enter') pick(e); });

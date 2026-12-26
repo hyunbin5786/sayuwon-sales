@@ -43,12 +43,6 @@
 #w_onsite .ckf,#pl_linkSent .ckf,#pl_paidAt .ckf{font-size:var(--fs-12-5);padding:0 8px;gap:5px}
 /* 머리줄: 「＋ 새 대관」 부터 오른쪽으로 (2026-12-27 운영팀 「우측정렬 · 출근이랑 바로 안 붙게」 — 단체 화면은 통화 시계(.timer)가 밀어 줌 · 여기는 시계가 없음) */
 header #newBtn{margin-left:auto}
-/* 추후과업 관리 창 (2026-12-27 · 설정 창 모듈 안의 칸 자리만) */
-.rc-tc{display:flex;flex-direction:column;gap:10px}
-.rc-tcf{display:flex;flex-direction:column;gap:4px;font-size:var(--fs-12);color:var(--muted)}
-.rc-tcf :is(input[type=text],textarea){width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-6);background:var(--white);color:var(--ink);font:var(--fs-13) var(--sans);padding:7px 9px}
-.rc-tcf input[type=text]{height:var(--field-h);padding:0 9px}
-.rc-tcf textarea{resize:vertical;line-height:1.5}
-.rc-tcck{display:flex;align-items:center;gap:6px;font-size:var(--fs-13);color:var(--ink)}
-.rc-tcv{margin:0;display:flex;flex-wrap:wrap;gap:4px;font-size:var(--fs-12);color:var(--muted)}
-.rc-tcv code{font:var(--fs-12) var(--sans);color:var(--green-40);background:var(--card-2);border-radius:var(--r-4);padding:1px 5px}
+/* 추후과업 관리 창 (2026-12-27 · 단체 「추후과업 메시지 관리」와 같은 틀 — 모양은 css/group.css 의 #tcfgModal · 여기는 그 화면 JS 가 넣던 이름표 두 줄만) */
+#tcfgModal .tag.hand{background:var(--gray-92);color:var(--yellow-37)}
+#tcfgModal .tcfg-sub .tag{flex:none;white-space:nowrap}
