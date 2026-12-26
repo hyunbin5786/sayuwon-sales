@@ -188,7 +188,8 @@
   $('#eSave').onclick=async ()=>{ if(!eRow || busy) return; const old=eRow, r=eVal();
     if(eKey()===eOrig){ closeEdit(); return; }
     if(!/^\d{4}-\d{2}-\d{2}$/.test(r.date)){ toast('방문일을 넣어 주세요.'); return; }
-    const miss=[['org','소속','eOrg'],['name','이름','eName']].find(([k])=>!r[k]);   // 연락처는 고칠 때 비어도 됨 (2026-12-27 운영팀 — 연락처 없이 들어간 옛 줄도 고칠 수 있게 · 새로 추가는 그대로 꼭 받음)
+    const hadTel=String(old.phone||'').replace(/\D/g,'').length>3;   // 연락처가 원래 없던 옛 줄만 비운 채 저장됨 · 원래 있던 줄은 비울 수 없음 (2026-12-27 운영팀 · 새로 추가는 그대로 꼭 받음)
+    const miss=[['org','소속','eOrg'],['name','이름','eName']].concat(hadTel?[['phone','연락처','ePhone']]:[]).find(([k])=>!r[k]);
     if(miss){ toast(`${miss[1]}을(를) 적어 주세요.`); $('#'+miss[2]).focus(); return; }
     if(await change(async ()=>{ await SY.call({action:'clergyImport', rows:[r]}); await SY.call({action:'clergyDel', id:old.id}); }, `「${r.name}」 줄을 고쳤습니다.`)) closeEdit(); };
   $('#eDel').onclick=()=>{ if(!eRow || busy) return; const r=eRow;
