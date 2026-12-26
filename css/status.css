@@ -106,3 +106,9 @@ main.st-main > .panel{margin-bottom:14px}
 .ni-pic{display:flex;flex-direction:column;gap:6px}
 .ni-warn{color:var(--amber);font-size:var(--fs-12);font-weight:600}
 .share-st{font-size:var(--fs-12);color:var(--pine);align-self:center;margin-right:8px}.share-st.bad{color:var(--red)}   /* 팀 공유 상태 (2026-11-21) */
+/* 네이버 직접 입력 창의 날짜 칸 = 방문일 방식 (SY.dateBox · 2026-12-26 QA) */
+.nvman-t .dbox{position:relative;display:block}
+.nvman-t .dbox .dtxt{cursor:pointer;font-variant-numeric:tabular-nums}
+.nvman-t .dbox .dtxt:not([readonly]){cursor:text}
+.nvman-t .dbox .dpick{position:absolute;left:0;bottom:0;width:1px;height:1px;min-width:0;opacity:0;pointer-events:none;border:0;padding:0}
+@media (max-width:700px){ .ed-t.nvman-t{min-width:0} .ed-t.nvman-t{table-layout:fixed} .ed-t.nvman-t :is(th,td):first-child{width:46%} .ed-t.nvman-t :is(th,td):last-child{width:42px} .ed-t.nvman-t input.n{width:100%} }   /* 휴대폰: 창 안에 날짜 · 오전 · 오후 · × 가 모두 보이게 (오후입장 칸이 창 밖으로 잘리던 것) */

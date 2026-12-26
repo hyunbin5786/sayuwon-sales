@@ -229,9 +229,9 @@
     const t0=new Date(), t1=new Date(); t1.setDate(t1.getDate()+1);
     manRows=[SY.ymd(t0), SY.ymd(t1)].map(date=>{ const v=st.naver[date]||{}; return {date, am:v.am??'', pm:v.pm??''}; });
     $('#nvManTitle').textContent = why ? '네이버 엑셀 오류 · 직접 입력' : '네이버 인원을 직접 넣어 주세요';
-    $('#nvManMsg').textContent = `${why ? (why==='네이버 엑셀 오류' ? '네이버 엑셀 오류입니다. ' : `네이버 엑셀 오류입니다 (${why}). `) : ''}네이버 예약 화면을 보고 날짜마다 오전 · 오후 확정 인원을 넣으면 그 날짜의 「네이버」 칸에 들어갑니다.`;
+    $('#nvManMsg').textContent = `${why ? (why==='네이버 엑셀 오류' || !/[가-힣]/.test(why) ? '네이버 엑셀 오류입니다. ' : `네이버 엑셀 오류입니다 (${why}). `) : ''}네이버 예약 화면을 보고 날짜마다 오전 · 오후 확정 인원을 넣으면 그 날짜의 「네이버」 칸에 들어갑니다.`;
     paintMan(); $('#nvManModal').hidden=false; setTimeout(()=>$('#nvManBody input[data-man$="|am"]')?.focus(), 0); }
-  function paintMan(){ $('#nvManBody').innerHTML = manRows.map((r,i)=>`<tr><td><input type="date" data-man="${i}|date" value="${esc(r.date)}"></td><td><input class="n" inputmode="numeric" data-man="${i}|am" value="${esc(String(r.am))}" placeholder="0"></td><td><input class="n" inputmode="numeric" data-man="${i}|pm" value="${esc(String(r.pm))}" placeholder="0"></td><td>${manRows.length>1?`<button type="button" class="btn sm" data-mandel="${i}" title="이 날짜 빼기">×</button>`:''}</td></tr>`).join(''); }
+  function paintMan(){ $('#nvManBody').innerHTML = manRows.map((r,i)=>`<tr><td><input type="date" data-man="${i}|date" value="${esc(r.date)}"></td><td><input class="n" inputmode="numeric" data-man="${i}|am" value="${esc(String(r.am))}" placeholder="0"></td><td><input class="n" inputmode="numeric" data-man="${i}|pm" value="${esc(String(r.pm))}" placeholder="0"></td><td>${manRows.length>1?`<button type="button" class="btn sm" data-mandel="${i}" title="이 날짜 빼기">×</button>`:''}</td></tr>`).join(''); SY.enhanceDates($('#nvManBody')); }   // 날짜 칸은 방문일 방식 (2026-12-26 QA)
   document.addEventListener('input', e=>{ const m=e.target.dataset && e.target.dataset.man; if(!m) return; const [i,f]=m.split('|'); if(f!=='date') e.target.value=e.target.value.replace(/\D/g,''); manRows[+i][f]=e.target.value; });
   document.addEventListener('click', e=>{ const d=e.target.closest && e.target.closest('[data-mandel]'); if(d){ manRows.splice(+d.dataset.mandel,1); paintMan(); } });
   $('#nvManAdd').onclick=()=>{ const last=manRows[manRows.length-1]; let nd=SY.ymd(new Date()); if(last && last.date){ const x=new Date(last.date+'T00:00'); x.setDate(x.getDate()+1); nd=SY.ymd(x); } manRows.push({date:nd, am:'', pm:''}); paintMan(); };
@@ -323,7 +323,7 @@
   // 날짜 아래 네이버 엑셀 요약 (몇 건 · 전액환불 · 일부 환불 · 확인할 것)
   const naverSum = date => { const v=st.naver[date], x=(st.days.find(d=>d.date===date)||{}).nvx;
     if(!v && x) return `<p class="nv-sum">네이버 (방문자내역 엑셀의 「네이버 …」 상품): 오전 <b>${x.am}</b>명 · 오후 <b>${x.pm}</b>명${x.all>x.am+x.pm?` · 그 밖 <b>${x.all-x.am-x.pm}</b>명`:''}</p>`;
-    if(!v) return `<p class="nv-sum">네이버: 예약자관리 엑셀이나 사진을 아직 넣지 않음 (넣거나 「네이버」 칸에 직접)</p>`;
+    if(!v) return `<p class="nv-sum">네이버: 예약자관리 엑셀을 아직 넣지 않음 (넣거나 「네이버」 칸에 직접)</p>`;
     if(v.src==='manual') return `<p class="nv-sum">네이버 직접 입력: 오전 <b>${v.am}</b>명 · 오후 <b>${v.pm}</b>명</p>`;
     if(v.src==='img') return `<p class="nv-sum">네이버 사진: 오전 <b>${v.am}</b>명 · 오후 <b>${v.pm}</b>명${Object.entries(v.extra||{}).map(([c,n])=>` · ${esc(c)} <b>${n}</b>명`).join('')} (사진의 확정 인원)</p>`;
     // 네이버 엑셀 요약 글(예약 n건 → 오전 · 오후 · 전액환불)은 없앰 (2026-12-19 운영팀 「멘트 빼기」) · 확인할 것(⚠)만 남김 · 읽고 세는 것은 그대로

@@ -116,7 +116,7 @@ function sortRows(list, s, get = x => x){
   const cmp = (x, y) => typeof x === 'string' ? x.localeCompare(y, 'ko') : x - y; // 이름은 가나다순, 인원은 숫자순
   return list.slice().sort((a, b) => cmp(sortVal(get(a), s.k), sortVal(get(b), s.k)) * m); // 같은 값은 입력 순서 유지
 }
-const sortBtn = (s, k) => `<button type="button" class="sortbtn" data-sort="${k}" title="인원 정렬">${s?.k === k ? (s.dir === 'asc' ? '▲' : '▼') : '↕'}</button>`;
+const sortBtn = (s, k) => `<button type="button" class="sortbtn" data-sort="${k}">${s?.k === k ? (s.dir === 'asc' ? '▲' : '▼') : '↕'}</button>`;
 function nextSort(s, k){ return s?.k !== k ? { k, dir: 'asc' } : s.dir === 'asc' ? { k, dir: 'desc' } : { k: null }; }
 
 function renderEditable(el, rows, onChange){
