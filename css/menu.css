@@ -744,3 +744,12 @@ textarea.sy-folded{-webkit-mask-image:linear-gradient(to bottom, var(--black) ca
   /* 휴대폰: 한 줄 = 손잡이 · 체크 · 품목 이름 / 그 아래 고객 이름 칸 · 가격 (2026-12-18) */
   .gam-tbl thead{display:none} .gam-tbl tr{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;border-bottom:1px solid var(--line)} .gam-tbl td{border-bottom:0;padding:4px 6px;width:auto} .gam-tbl tr > td:nth-child(n+3){grid-column:2}
   .gam-tbl :is(tbody[data-ord],tbody[data-oord]) tr{grid-template-columns:28px 36px minmax(0,1fr)} .gam-tbl :is(tbody[data-ord],tbody[data-oord]) tr > td:nth-child(n+3){grid-column:auto} .gam-tbl :is(tbody[data-ord],tbody[data-oord]) tr > td:nth-child(n+4){grid-column:3} .gam-otbl :is(.gam-nm,.gam-ob,.gam-ox,.gam-oq,.gam-od){width:auto} .gam-otbl .gam-od:empty,.gam-otbl .gam-ox:empty{display:none} .gam-nm{width:auto} }
+
+/* ── 좁은 PC 폭의 머리줄 한 줄 (2026-12-26 운영팀 「좁은 폭에서 단추 글자를 줄여 한 줄로」 · 개인고객 응대 QA) ──
+   폭 701 ~ 1180: 머리줄 단추가 두 줄로 넘어가지 않게 — 그림이 있는 공통 단추(☰ 메뉴 · 알림 · 매뉴얼)는 그림만 · 「＋ 새 ○○」 의 단축키 글자(Alt+N)는 숨김 · 단추 사이 조금 좁게
+   무엇인지는 말풍선(title) · 화면 읽기 이름(aria-label)이 그대로 알림 · 넓은 폭 · 휴대폰(700 아래)은 예전 그대로 · 화면 CSS 에 따로 적지 않음 */
+@media (min-width:701px) and (max-width:1180px){
+  header:has(> .smenu-btn){gap:8px !important}
+  header > .smenu-btn > span, header .sy-bell > span{display:none !important}
+  header .new-btn kbd{display:none}
+}
