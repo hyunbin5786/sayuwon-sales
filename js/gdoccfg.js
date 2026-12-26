@@ -82,11 +82,14 @@ var GD_FLD = (()=>{
   const roPaint = opt => { RO.forEach(k=>{ RW[k]=SY_FORMF.opts(k, (opt||{})[k]).filter(o=>!o.c); const s=VW.sec('o'+k); if(s) s.innerHTML=roHTML(k); }); roBind(); };
   const vRead = () => JSON.stringify([GD_FLD.read(VW.win.querySelector('.gdf-tbl')), vtRead(), roRead()]);
   const vDirty = () => VW && VW.win.querySelector('[data-gvsave]').classList.toggle('dirty', vRead()!==vBase);
+  //  × · Esc: 저장하지 않은 수정이 있으면 묻고 닫음 (2026-12-27 — 전에는 그냥 닫혀 적던 글이 사라짐 · 문서 편집 창 · 신청서 설정 창 · 단체 · 대관 같이)
+  let closeOk=false;
+  const closeAsk = (dirty, close) => { if(closeOk || !dirty()) return; SY.yes('저장하지 않은 수정이 있습니다. 닫을까요?', '닫기').then(ok=>{ if(!ok) return; closeOk=true; try{ close(); }finally{ closeOk=false; } }); return false; };
   async function visitOpen(form){ vForm = form==='rapply' ? 'rapply' : 'visit';
     try{ await loadCfg(); }catch(x){ toast(failMsg(x)); return; }
     const c=CFG[vKey()]||{}; vAt=String(c.at||'');
     VW = SY.settings({id:'gdVisitWin', title:vName(), top:`<button type="button" class="btn primary" data-gvsave>저장</button>`,
-      sections:[{key:'fld', label:'받을 항목', html:GD_FLD.html(vForm, c.fld)}, ...(vForm==='visit' ? [{key:'txt', label:'안내 글', html:vtHTML(c.txt)}] : RO.map(k=>({key:'o'+k, label:SY_FORMF.ONAME[k], html:''})))], active:'fld'});
+      sections:[{key:'fld', label:'받을 항목', html:GD_FLD.html(vForm, c.fld)}, ...(vForm==='visit' ? [{key:'txt', label:'안내 글', html:vtHTML(c.txt)}] : RO.map(k=>({key:'o'+k, label:SY_FORMF.ONAME[k], html:''})))], active:'fld', onClose:()=>closeAsk(()=>VW && vRead()!==vBase, ()=>VW.close())});
     if(vForm==='rapply') roPaint(c.opt);
     vBase = vRead(); vDirty(); VW.open('fld'); GD_FLD.fitAll(VW.win); }
   async function visitSave(reset){
@@ -159,7 +162,7 @@ var GD_FLD = (()=>{
     dKind=k; const c=CFG[PRE+k]||{}; dAt=String(c.at||''); iAt=String((CFG.info||{}).at||''); dDoc = c.doc && Array.isArray(c.doc.sections) ? {...DOCDEF(k), ...c.doc} : DOCDEF(k);
     DW = SY.settings({id:'gdDocWin', title:NAME[k], top:`<button type="button" class="btn" data-gdpv>PDF 미리보기</button><button type="button" class="btn primary" data-gdsave>저장</button>`,
       sections:[{key:'doc', label:GDC_DOCN(k), html:`<h3 class="sy-setsec-h" hidden></h3><iframe class="gdc-frame" aria-label="${e(NAME[k])} 편집"></iframe>`},
-        ...(k==='guide' && !PRE ? [{key:'info', label:'방문 정보 표', html:iHTML()}] : [])], active:'doc'});
+        ...(k==='guide' && !PRE ? [{key:'info', label:'방문 정보 표', html:iHTML()}] : [])], active:'doc', onClose:()=>closeAsk(()=>DW && anyCh(), ()=>DW.close())});
     { const w=document.getElementById('gdDocWin'); if(w) w.classList.toggle('gd-two', k==='guide' && !PRE); }
     iBase = k==='guide' && !PRE ? iSnap() : '';
     //  열어 둔 예약이 있으면 그 예약의 열쇠(t) → 편집기의 방문 정보 표가 그 예약 내용으로 (2026-12-24 운영팀 「실제 내가 설정으로 들어온 예약에서 어떻게 보여질지」)
