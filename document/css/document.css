@@ -21,7 +21,25 @@ header.top{display:flex; align-items:flex-end; justify-content:space-between; ga
 .sys-hd .hb:hover{background:var(--white-a20)}
 .sys-hd #reset{margin-left:auto}   /* 새 문서 · 발급 내역 · 품목 관리는 오른쪽 끝, 글자 크기 버튼 바로 왼쪽 (2026-11-30 · 새 문서는 발급 내역 바로 왼쪽 2026-12-16) */
 .sys-hd #reset ~ .fz-wrap{margin-left:var(--hd-grp-gap) !important}   /* 묶음 간격 (2026-12-17 헌법 서른 3 · 값은 css/menu.css) */
-@media (max-width:700px){ .sys-hd #reset{margin-left:0} }   /* 휴대폰: 예전대로 (글자 크기 버튼이 없고 줄이 바뀌므로) */
+@media (max-width:700px){ .sys-hd #reset{margin-left:0} }
+/* 좁은 PC 폭에서도 머리줄 한 줄 (2026-12-26 QA · 1024 폭에서 두 줄이던 것 · 공통 701~1180 규칙(☰ 메뉴 · 매뉴얼은 그림만)에 더해):
+   1340 까지 시스템 이름 숨김 · 1010 까지 단추 글자를 줄임(＋ · 내역 · 품목 · 요청서 — 이름은 말풍선) · 830 까지 화면 이름도 「견적서 발급」 · 휴대폰(700 아래)은 예전 그대로 */
+@media (min-width:701px) and (max-width:1340px){
+  .sys-hd > .sys-brand{display:none}
+  .sys-hd > .sys-crumb::before{content:none}
+}
+@media (min-width:701px) and (max-width:1180px){
+  .sys-hd .hb{padding-left:9px; padding-right:9px}
+}
+@media (min-width:701px) and (max-width:1010px){
+  html body > .sys-hd{gap:6px !important; padding-left:10px !important; padding-right:10px !important}
+  .sys-hd .hb .hd-w{display:none}
+  .sys-hd > .att-hd{margin-left:0 !important}
+}
+@media (min-width:701px) and (max-width:830px){
+  .sys-hd > .sys-crumb .hd-c{display:none}
+  .sys-hd .hb{padding-left:6px; padding-right:6px}
+}   /* 휴대폰: 예전대로 (글자 크기 버튼이 없고 줄이 바뀌므로) */
 .sys-hd .kobtn.on{background:var(--white-a90); color:var(--pine); border-color:var(--white)}
 .sys-me{font-size:var(--fs-13); white-space:nowrap}
 .brand{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap}
@@ -181,7 +199,7 @@ header.top{display:flex; align-items:flex-end; justify-content:space-between; ga
 .syscat-box iframe{width:100%; height:100%; border:0; display:block}
 .modalhead{display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:14px 16px; border-bottom:1px solid var(--line)}
 .modalhead h2{margin:0; font-size:var(--fs-16); flex:1; min-width:140px}
-.modalhead input{padding:7px 10px; border:1px solid var(--yellow-79); border-radius:var(--r-6); background:var(--card); min-width:180px}
+.modalhead input{padding:5px 10px; border:1px solid var(--yellow-79); border-radius:var(--r-6); background:var(--card); min-width:180px}
 .catcount{font-size:var(--fs-12); color:var(--muted); font-weight:400}
 .cathint{margin:0; padding:10px 16px; font-size:var(--fs-12); color:var(--muted); border-bottom:1px solid var(--line)}
 .catkinds{display:flex; flex-wrap:wrap; gap:6px; padding:10px 16px 0}
@@ -329,8 +347,7 @@ header.top{display:flex; align-items:flex-end; justify-content:space-between; ga
 .mailrow{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px}
 .mailrow label{margin:0}
 #mail-text{min-height:170px; line-height:1.6}
-.btn.danger{color:var(--red)}
-.btn.danger:hover{border-color:var(--red)}
+/* .btn.danger (삭제 · 선택 삭제 · 발급 취소): 빨간 글자를 없앰 — 빨간 버튼은 쓰지 않고 다른 흰 단추와 같게 (2026-12-26 QA · 8절) */
 #fakepanel{margin-top:16px}
 .swapcard{border:1px solid var(--line); border-radius:var(--r-9); padding:10px 12px; background:var(--card-2); display:flex; flex-direction:column; gap:8px}
 .swaphead{display:flex; align-items:center; gap:8px; font-size:var(--fs-13); font-variant-numeric:tabular-nums}
@@ -597,3 +614,5 @@ html.reqhtml, html.reqhtml body{height:auto; min-height:100%; overflow:visible}
 :where(:focus-visible){outline:2px solid var(--pine);outline-offset:1px}
 :where(input,textarea,select):autofill{box-shadow:inset 0 0 0 1000px var(--pine-soft);-webkit-text-fill-color:var(--ink)}
 :where(input,textarea,select):-webkit-autofill{box-shadow:inset 0 0 0 1000px var(--pine-soft);-webkit-text-fill-color:var(--ink)}
+/* 휴대폰: 창 머리의 찾기 칸은 한 줄을 꽉 채움 (2026-12-26 QA · 헌법 다섯) */
+@media (max-width:700px){ .modalhead input[type=search]{flex:1 1 100%; min-width:0} }

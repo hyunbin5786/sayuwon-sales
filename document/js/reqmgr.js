@@ -23,7 +23,12 @@
     api = SY.settings({ id:"rqMgrWin", title:"요청서 관리",
       top: SY.openIcon("", { label:"요청서 열기", href:"request.html" }) + '<button type="button" class="btn primary" data-rqsave>저장</button>',
       sections: Object.keys(SY_REQX.KIND).map(function(k){ return { key:k, label:SY_REQX.KIND[k], html:tbl(items.filter(function(x){ return x.kind === k; })) }; }),
-      active: act || "gtime" });
+      active: act || "gtime",
+      onClose: function(){   // 저장하지 않은 수정이 있으면 닫기 전에 묻는다 (2026-12-26 · 근무 기본 창 js/workmem.js 와 같은 말)
+        if(snap() === base) return;
+        SY.yes("저장하지 않은 수정이 있습니다. 닫을까요?", "닫기").then(function(ok){ if(ok){ base = snap(); api.close(); } });
+        return false;
+      } });
     dirty();
   }
   async function open(){

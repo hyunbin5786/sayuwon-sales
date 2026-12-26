@@ -9,13 +9,13 @@
 
 <!-- 사유원 운영 시스템 공통 헤더: 시스템 이름(누르면 메뉴) › 화면 이름 · 버튼 · 로그인한 이름 -->
 <header class="sys-hd">
-  <a class="sys-brand" href="../" title="메뉴로">사유원 운영 시스템</a><span class="sys-crumb">견적서 / 거래명세서 발급</span>
+  <a class="sys-brand" href="../" title="메뉴로">사유원 운영 시스템</a><span class="sys-crumb">견적서<span class="hd-c"> / 거래명세서</span> 발급</span>
   <span class="sys-me" id="sysMe"></span>
   <button class="hb kobtn" type="button" id="ko-toggle" aria-pressed="true">한</button>
-  <button class="hb newdoc" type="button" id="reset">+ 새 문서</button>
-  <button class="hb" type="button" id="open-history">발급 내역</button>
-  <button class="hb" type="button" id="open-catalog">품목 관리</button>
-  <button class="hb" type="button" id="open-reqmgr" title="견적서 · 거래명세서 요청서 「체험비로 바꿔 발급」에 보일 품목">요청서 관리</button>
+  <button class="hb newdoc" type="button" id="reset" title="새 문서">+<span class="hd-w"> 새 문서</span></button>
+  <button class="hb" type="button" id="open-history" title="발급 내역"><span class="hd-w">발급 </span>내역</button>
+  <button class="hb" type="button" id="open-catalog" title="품목 관리">품목<span class="hd-w"> 관리</span></button>
+  <button class="hb" type="button" id="open-reqmgr" title="견적서 · 거래명세서 요청서 「체험비로 바꿔 발급」에 보일 품목">요청서<span class="hd-w"> 관리</span></button>
   <script>try{ var su=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(su && su.name) document.getElementById("sysMe").textContent="👤 "+su.name; }catch(e){}</script>
 </header>
 <div class="wrap">
@@ -333,7 +333,7 @@
     <div class="mailbody">
       <div id="why-list" class="gaplist whylist"></div>
       <div class="field">
-        <label for="why-note">사유 *</label>
+        <label for="why-note" id="why-notelab">사유 *</label>
         <textarea id="why-note" rows="3"></textarea>
       </div>
       <div class="field" id="why-okfield" hidden>
