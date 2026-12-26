@@ -146,7 +146,7 @@
         + fld('운영 요일', `<span class="np-days">${NP.DAYS.map((d,i)=>`<label class="np-ck"><input type="checkbox" id="f-wd${i}" data-wd="${i}"${p.wd[i] ? ' checked' : ''}> ${d}</label>`).join('')}</span>`, {s:2})
         + fld('입/퇴장 시간 <small>입/퇴장 시간 수정이 필요할 경우 변경해 주세요</small>', times('useFrom','useTo','입장 시간','퇴장 시간'), {s:2}) + F('마지막 입장시간','last',{k:'time', ph:'17:00'}) + '<div class="np-f np-gap"></div>'
         + fld(`식사여부${REQ} <small class="np-warn">팀제한 필요 시 꼭 적용시켜 주세요</small>`, `<span class="np-days">${[[1,'적용'],[0,'미적용']].map(([v,t])=>`<label class="np-ck"><input type="radio" name="meal" id="f-meal${v}" data-meal="${v}"${!!v===p.meal ? ' checked' : ''}> ${t}</label>`).join('')}</span>`, {s:2})
-        + fld('식사(프로그램) 시간', `${p.sess.map((x,i)=>`<div class="np-line"><b>${i+1}부</b>${times(`sess.${i}.from`,`sess.${i}.to`,`${i+1}부 시작 시간`,`${i+1}부 종료 시간`)}${i ? rmBtn(`data-rmsess="${i}"`, `${i+1}부 삭제`) : '<i class="np-rmgap"></i>'}</div>`).join('')}<div class="np-row"><button type="button" class="btn sm" id="addSess">+ 회차 추가</button></div>`, {s:2})
+        + fld('식사(프로그램) 시간', `${p.sess.map((x,i)=>`<div class="np-line"><b data-un="${i+1}">${i+1}${esc(NP.unit(p))}</b>${times(`sess.${i}.from`,`sess.${i}.to`,`${i+1}번째 회차 시작 시간`,`${i+1}번째 회차 종료 시간`)}${i ? rmBtn(`data-rmsess="${i}"`, `${i+1}번째 회차 삭제`) : '<i class="np-rmgap"></i>'}</div>`).join('')}<div class="np-row"><button type="button" class="btn sm" id="addSess">+ 회차 추가</button><label class="np-unit"><span class="np-lb">단위</span>${inp('unit',{ph:'부'})}</label></div>`, {s:2})
         + fld('운영일', `<textarea class="np-in" id="f-opDay" data-auto="opDay" rows="2" data-ime="ko"></textarea>${autoLine('opDay','운영 요일로 다시 채우기')}`, {s:4, path:'opDay'})
         + F('식사장소','place',{s:4, off:!p.meal}) + F('식사/프로그램 시간 및 장소 타이틀','mtitle',{s:2, req:1})
         + fld('식사/프로그램 시간 및 장소 내용', `<textarea class="np-in" id="f-mbody" data-auto="mbody" rows="3" data-ime="ko"></textarea>${autoLine('mbody','회차 시간으로 다시 채우기')}`, {s:2, req:1, path:'mbody'})
@@ -156,6 +156,7 @@
   // 입력할 때마다 저절로 채워지는 곳만 바꿈 (칸을 다시 그리지 않음 — 커서가 튀지 않게)
   function derive(){ const p=cur.p, B=$('#body'), G=NP.calc(p);
     B.querySelectorAll('[data-sum]').forEach(t=>{ const [k,g]=t.dataset.sum.split('.'), v=G[g][k]; t.textContent = k==='disc' ? (v ? '−'+NP.com(v) : '0') : NP.com(v)+(k==='tot' ? '원' : ''); });
+    B.querySelectorAll('[data-un]').forEach(t=>{ t.textContent=t.dataset.un+NP.unit(p); });
     B.querySelectorAll('[data-feeed]').forEach(t=>{ t.hidden = NP.num(p.fee[t.dataset.feeed])===NP.FEE[t.dataset.feeed]; });
     [['price',NP.price],['opDay',NP.opDay],['mbody',NP.mbody]].forEach(([k,fn])=>{ const el=$('#f-'+k); if(!el) return; const v=fn(p); if(el.value!==v) el.value=v; $('#ed-'+k).hidden=!p[k+'T']; });
     B.querySelectorAll('[data-k=time]').forEach(t=>{ if(t!==document.activeElement) t.classList.toggle('bad', !NP.okT(t.value)); });
@@ -240,7 +241,7 @@
   function previewHTML(){ const p=cur.p; cur.si=Math.min(cur.si, p.sess.length-1); const v=NP.prodVals(p, cur.we, cur.si), s=NP.showVals(p), M=NP.missing(p);
     return (M.length ? `<p class="np-note">비어 있는 필수 항목: ${M.map(esc).join(' · ')}</p>` : '')
       + sumBox([['운영 기간', p.opFrom||p.opTo ? `${p.opFrom} ~ ${p.opTo}` : ''], ['운영 요일', NP.wdText(p)], ['식사(프로그램) 시간', NP.sessText(p)]])
-      + `<section class="np-sec"><div class="np-phead"><h3>① 상품 정보 화면</h3>${seg('금액', [['id="t-wd" data-we="0"','평일 금액으로 보기',!cur.we],['id="t-we" data-we="1"','주말·공휴일 금액으로 보기',cur.we]])}${p.sess.length>1 ? seg('회차', p.sess.map((_,i)=>[`id="t-s${i}" data-si="${i}"`, `${i+1}부`, i===cur.si])) : ''}</div>
+      + `<section class="np-sec"><div class="np-phead"><h3>① 상품 정보 화면</h3>${seg('금액', [['id="t-wd" data-we="0"','평일 금액으로 보기',!cur.we],['id="t-we" data-we="1"','주말·공휴일 금액으로 보기',cur.we]])}${p.sess.length>1 ? seg('회차', p.sess.map((_,i)=>[`id="t-s${i}" data-si="${i}"`, esc(`${i+1}${NP.unit(p)}`), i===cur.si])) : ''}</div>
         <p class="np-now">지금 보는 상품: <b>${esc(NP.prodName(p, cur.we, cur.si))}</b></p>
         <div class="np-x">${[C(1,1,3,'상품구분 *',VS('')), C(1,4,3,'1회 구매 최대인원 *',V(v.max)), C(1,7,3,'예약가능기간(몇일전까지)',V(v.days)), C(1,10,3,'부가세(복합과세임) *',radio([['과세'],['면세']])),
           C(2,1,3,'상품코드 *',V('')), C(2,4,3,'상품명(Full) *',V(v.full)), C(2,7,2,'상품명(Short) *',V(v.short)), C(2,9,2,'우선순위 *',V('')), C(2,11,2,'관람/식사 인원편성',VS(v.team)),

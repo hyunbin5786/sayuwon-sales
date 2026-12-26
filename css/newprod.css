@@ -51,13 +51,15 @@ textarea.np-in{height:auto;padding:7px 10px;line-height:1.6;resize:vertical;disp
 .np-span{display:flex;align-items:center;gap:6px;min-width:0;flex:1}
 .np-time{font-variant-numeric:tabular-nums}
 .np-line{display:flex;align-items:center;gap:8px;min-width:0}
-.np-line b{font-size:var(--fs-13);flex:none}
+.np-line b{font-size:var(--fs-13);flex:none;max-width:40%;overflow-wrap:anywhere}
 .np-rmgap{width:34px;flex:none}
 .np-sch>.np-span{flex:0 0 220px}
 .np-sch>.np-in{flex:1}
 .np-post{display:flex;align-items:center;gap:8px;max-width:760px}
 .np-post .np-time{flex:0 0 80px}
 .np-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.np-unit{display:flex;align-items:center;gap:8px;margin-left:auto}
+.np-unit .np-in{width:84px}
 .np-bulk{margin-left:auto;display:flex;align-items:center;gap:8px;min-width:0}
 .np-bulk .np-lb{flex:none}
 /* 금액 표 */

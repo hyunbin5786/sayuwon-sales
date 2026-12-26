@@ -6,7 +6,7 @@ const NP = (function(){
   const DISC = ['사전예약 5% 할인(관람, 식사 모두)', '할인적용 없음'];
   const blank = () => ({full:'', en:'', enT:false, enFor:'', comp:'', desc:'', reserve:true, days:'', min:'', max:'', team:'Y', disc:DISC[0],
     noSplit:false, fee:{...FEE}, feeOff:false, feeD:{t:'', v:''}, comps:[], bulk:{t:'', v:''}, price:'', priceT:false,
-    opFrom:'', opTo:'', wd:[false,false,false,false,false,false,false], useFrom:'09:00', useTo:'18:00', last:'', meal:false, sess:[{from:'', to:''}],
+    opFrom:'', opTo:'', wd:[false,false,false,false,false,false,false], useFrom:'09:00', useTo:'18:00', last:'', meal:false, sess:[{from:'', to:''}], unit:'부',
     opDay:'', opDayT:false, place:'', mtitle:'시간 및 장소', mbody:'', mbodyT:false, sched:[],
     postFromD:'', postFromT:'', postToD:'', postToT:'', chef:'N', notice:'', noticeEn:'', noticeEnT:false, noticeEnFor:'', poster:null, chk:{}, ov:{}});
   // 저장된 것 + 빠진 칸은 기본값 (나중에 칸이 늘어도 예전 상품이 그대로 열림)
@@ -39,7 +39,8 @@ const NP = (function(){
 
   // ---------- 회차 · 자동 문구 ----------
   const span = (x, sep) => x.from || x.to ? `${x.from||''}${sep||' ~ '}${x.to||''}`.trim() : '';
-  const sessList = p => { const multi=p.sess.length>1; return p.sess.map((x,i)=>({n:i+1, tag:multi ? `${i+1}부 ` : '', from:x.from||'', to:x.to||''})).filter(x=>x.from || x.to); };
+  const unit = p => String(p.unit||'').trim() || '부';   // 회차 단위 (1부 · 1회 …) — 비우면 「부」
+  const sessList = p => { const multi=p.sess.length>1; return p.sess.map((x,i)=>({n:i+1, tag:multi ? `${i+1}${unit(p)} ` : '', from:x.from||'', to:x.to||''})).filter(x=>x.from || x.to); };
   const sessText = p => sessList(p).map(x=>x.tag+span(x)).join('\n');
   const mbody = p => p.mbodyT ? p.mbody : sessText(p);
   const wdRuns = wd => { const R=[]; wd.forEach((on,i)=>{ if(!on) return; const l=R[R.length-1]; if(l && l[1]===i-1) l[1]=i; else R.push([i,i]); });
@@ -95,7 +96,7 @@ const NP = (function(){
   const prodVals = (p, we, si) => { const G=calc(p), A=we ? G.wa : G.a, S=we ? G.ws : G.s, x=p.sess[si]||{from:'', to:''}, m=(g, k)=>g.list ? com(g[k]) : '';
     return {max:p.max, days:p.days, full:p.full, short:p.full, team:p.team, fullEn:p.en, shortEn:p.en, disc:p.disc, aTot:m(A,'tot'), aFee:m(A,'fee'), aTax:m(A,'tax'), sTot:m(S,'tot'), sFee:m(S,'fee'), sTax:m(S,'tax'),
       use:span(useTime(p)), useFrom:p.useFrom, useTo:p.useTo, last:p.last, sess:span(x), sessFrom:x.from||'', sessTo:x.to||'', chef:p.chef, place:p.meal ? p.place : '', notice:p.notice, noticeEn:p.noticeEn, meal:p.meal ? '적용' : '미적용'}; };
-  const prodName = (p, we, si) => `${we ? '주말/공휴일' : '평일'}${p.sess.length>1 ? ` · ${si+1}부` : ''} 상품`;
+  const prodName = (p, we, si) => `${we ? '주말/공휴일' : '평일'}${p.sess.length>1 ? ` · ${si+1}${unit(p)}` : ''} 상품`;
   const products = p => [false, true].flatMap(we=>p.sess.map((_, si)=>({we, si, name:prodName(p, we, si)})));
   const DLAB = {post:'게시일시(From~To)', name:'전시목록-이름', price:'전시목록-금액', desc:'전시목록-간략내용', opDay:'운영일', price2:'전시내용-가격(단일가격-직접입력)', mtitle:'전시내용-식사시간/장소 타이틀', mbody:'전시내용-식사시간/장소 내용', min:'최소예약인원', comp:'상품구성'};
   const showVals = p => { const t=post(p); return {post:span(t), postFrom:t.from, postTo:t.to, name:p.full, price:price(p), desc:p.desc, opDay:opDay(p), price2:price(p), mtitle:p.mtitle, mbody:mbody(p), min:p.min, comp:p.comp, reserve:p.reserve ? '사용' : '미사용'}; };
@@ -110,7 +111,7 @@ const NP = (function(){
       {k:'name', t:'상품명', v:p.full},
       {k:'period', t:'운영기간', v:p.opFrom || p.opTo ? `${dispD(p.opFrom)} ~ ${dispD(p.opTo)}`.trim() : '', n:H.closed.length ? `기간 중 휴관: ${H.closed.join(', ')} — 포스터에 휴관 표기가 있는지 확인해 주세요.` : ''},
       {k:'days', t:'운영요일', v:everyDay(p) ? '매일' : '매주 '+wdText(p, ', ')},
-      {k:'time', t:'운영시간', v:[span(useTime(p)) ? '입/퇴장 '+span(useTime(p)) : '', sessText(p)].filter(Boolean).join('\n'), n:p.sess.length>1 ? '포스터의 ‘1회·2회’와 양식의 ‘1부·2부’는 같은 회차입니다.' : ''},
+      {k:'time', t:'운영시간', v:[span(useTime(p)) ? '입/퇴장 '+span(useTime(p)) : '', sessText(p)].filter(Boolean).join('\n'), n:p.sess.length>1 && unit(p)==='부' ? '포스터의 ‘1회·2회’와 양식의 ‘1부·2부’는 같은 회차입니다.' : ''},
       {k:'detail', t:'상세내용', v:[G.a.list ? '평일 '+line(G.a, G.s) : '', G.wa.list ? '주말·공휴일 '+line(G.wa, G.ws) : '', p.meal && p.place ? '장소: '+p.place : '', p.mbodyT ? p.mbody : '', p.desc].filter(Boolean).join('\n'), n:H.hol.length ? `공휴일 요금 적용일: ${H.hol.join(', ')}` : ''}];
     if(schedText(p)) L.push({k:'sched', t:'일정표', v:schedText(p)});
     return L.map(x=>({...x, sig:x.v+'|'+(x.n||''), on:p.chk[x.k]===x.v+'|'+(x.n||'')})); };
@@ -154,7 +155,7 @@ const NP = (function(){
   const eq = (a, b) => JSON.stringify(flat(a))===JSON.stringify(flat(b));
   const FN = {full:'상품명(국문)', en:'상품명(영문)', comp:'상품구성', desc:'상품 설명', reserve:'예약기능 사용 여부', days:'예약가능기간', min:'최소 예약인원', max:'1회 구매 최대인원', team:'관람/식사 인원편성', disc:'홈페이지 예약할인', noSplit:'성인/학생 구분 없음',
     fee:'관람료', feeOff:'관람료 줄', feeD:'관람료 할인', comps:'과세 구성요소', bulk:'일괄 할인', price:'화면 표시 가격', opFrom:'운영 기간', opTo:'운영 기간', wd:'운영 요일', useFrom:'입/퇴장 시간', useTo:'입/퇴장 시간', last:'마지막 입장시간', meal:'식사여부',
-    sess:'식사(프로그램) 시간', opDay:'운영일', place:'식사장소', mtitle:'시간 및 장소 타이틀', mbody:'시간 및 장소 내용', sched:'전체 일정표', postFromD:'게시일시', postFromT:'게시일시', postToD:'게시일시', postToT:'게시일시', chef:'쉐프 메시지', notice:'공지사항', noticeEn:'공지사항(영문)', poster:'포스터', chk:'포스터 검수', ov:'캘린더 바꾼 날'};
+    sess:'식사(프로그램) 시간', unit:'회차 단위', opDay:'운영일', place:'식사장소', mtitle:'시간 및 장소 타이틀', mbody:'시간 및 장소 내용', sched:'전체 일정표', postFromD:'게시일시', postFromT:'게시일시', postToD:'게시일시', postToT:'게시일시', chef:'쉐프 메시지', notice:'공지사항', noticeEn:'공지사항(영문)', poster:'포스터', chk:'포스터 검수', ov:'캘린더 바꾼 날'};
   const PAIR = {enT:'en', enFor:'en', noticeEnT:'noticeEn', noticeEnFor:'noticeEn', priceT:'price', opDayT:'opDay', mbodyT:'mbody'};   // 「직접수정함」 표시는 그 글과 한 묶음
   const fname = k => FN[PAIR[k]||k] || k;
   const changed = (a, b) => [...new Set(Object.keys(blank()).filter(k=>!eq(a[k], b[k])).map(fname))];
@@ -172,7 +173,7 @@ const NP = (function(){
   // 복사: 양식만 (포스터 · 검수 체크 · 캘린더에서 바꾼 날은 새 상품에서 새로)
   const clone = p => ({...fill(p), full:p.full ? p.full+' (복사)' : '', poster:null, chk:{}, ov:{}});
 
-  return Object.freeze({DAYS, FEE, DISC, blank, fill, num, pct, com, fmtT, okT, calc, groups, priceAuto, price, sessList, sessText, mbody, wdRuns, opDayAuto, opDay, wdText, post, schedText, span,
+  return Object.freeze({DAYS, FEE, DISC, blank, fill, num, pct, com, fmtT, okT, calc, groups, priceAuto, price, unit, sessList, sessText, mbody, wdRuns, opDayAuto, opDay, wdText, post, schedText, span,
     HOL, holName, TYPE, okD, dow, dispD, ranged, autoType, typeOf, edited, cycle, months, monthLab, monthCut, holMissing, monthDays, monthSum, hits,
     prodVals, prodName, products, showVals, missing, posterItems, verify, eq, changed, merge, clone});
 })();
