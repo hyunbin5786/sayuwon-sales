@@ -6,10 +6,10 @@
 <title>식음업장 메뉴 · 사유원 운영 시스템</title>
 <script>/* 2026-12-14: 로그인 없이도 봄 (보기만 · 메뉴설정에서 이 메뉴의 「로그인 없이」 를 켰을 때만 — 서버 fnbList 가 꺼져 있다고 하면 js/cafe.js 가 첫 화면으로 보냄 · 고치는 단추 숨김 css/cafe.css html.guest). 로그인했으면 예전처럼 모두 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) document.documentElement.classList.add("guest"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261227a">
-<link rel="stylesheet" href="css/prep.css?v=20261227a">
-<link rel="stylesheet" href="css/cafe.css?v=20261227a">
-<link rel="stylesheet" href="css/menu.css?v=20261227a">
+<link rel="stylesheet" href="css/tokens.css?v=20261227g">
+<link rel="stylesheet" href="css/prep.css?v=20261227g">
+<link rel="stylesheet" href="css/cafe.css?v=20261227g">
+<link rel="stylesheet" href="css/menu.css?v=20261227g">
 </head>
 <body>
 <!-- 운영보조 › 운영 참고 자료 · 식음 메뉴 (2026-12-12 저녁에 새로 짬): 왼쪽 세로 업장 목록 · 1열 메뉴판(사진이 있으면 사진 · 없으면 글) · 2열 메모 · 누구나 고침 — js/cafe.js -->
@@ -51,10 +51,10 @@
 <div class="pmodal" id="phWin" hidden>
   <section class="panel cf-win" role="dialog" aria-modal="true" aria-labelledby="phTitle" tabindex="-1">
     <h2 id="phTitle">사진 올리기 및 변경</h2><button type="button" class="win-x" data-x title="닫기 (Esc)" aria-label="닫기">×</button>
-    <div class="row-btns win-top"><button type="button" class="btn primary" id="phSave">저장</button></div>
     <div class="cf-phrow" id="phCur"></div>
     <label class="cf-drop" id="phAddLab"><span>사진을 여기로 끌어다 놓기 · 눌러서 고르기</span><span class="cf-dropn" id="phCnt"></span><input type="file" id="phFile" accept="image/*" multiple hidden></label>
     <span class="err" id="phErr"></span>
+    <div class="row-btns win-top cf-phbtns"><button type="button" class="btn primary" id="phSave">저장</button></div>
     <div id="phPastBox" hidden><h3 class="cf-mgrh">지난 사진</h3><div class="cf-phlist" id="phPast"></div></div>
   </section>
 </div>
@@ -85,8 +85,8 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="js/common.js?v=20261227a"></script>
-<script src="js/cafe.js?v=20261227a"></script>
-<script src="js/menu.js?v=20261227a"></script>
+<script src="js/common.js?v=20261227g"></script>
+<script src="js/cafe.js?v=20261227g"></script>
+<script src="js/menu.js?v=20261227g"></script>
 </body>
 </html>

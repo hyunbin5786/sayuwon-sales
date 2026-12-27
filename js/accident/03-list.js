@@ -24,12 +24,12 @@ document.addEventListener('click', async e=>{ const t=e.target, me=accMe(); if(!
   if(t.dataset.accnedit){ const n=(form.notes||[]).find(x=>x.id===t.dataset.accnedit); if(n){ accDraft.edit=n.id; accDraft.edTx=n.text||''; accSide(); document.getElementById('accNoteEd')?.focus(); } return; }
   if(t.id==='accNoteEdNo'){ accDraft.edit=''; accSide(); return; }
   if(t.id==='accNoteEdOk'){ const id=accDraft.edit, text=accDraft.edTx.trim(); if(!text) return; if(await accNotePatch(L=>L.map(n=>n.id===id && n.by===me ? {...n, text, ed:{t:new Date().toISOString(), by:me}} : n), '메모 고침')){ accDraft.edit=''; accSide(); } return; }
-  if(t.dataset.accndel){ const id=t.dataset.accndel; if(await accNotePatch(L=>L.map(n=>n.id===id && n.by===me ? {...n, del:{t:new Date().toISOString(), by:me}} : n), '메모 지움')) accSide(); return; }
-  if(t.id==='accCopy'){ try{ await navigator.clipboard.writeText(accReport(form)); toast('보고 글을 복사했습니다.'); }catch(_){ toast('복사하지 못했습니다.'); } return; } });
+  if(t.dataset.accndel){ const id=t.dataset.accndel; if(!(await SY.yes('이 메모를 지울까요?', '지우기'))) return; if(await accNotePatch(L=>L.map(n=>n.id===id && n.by===me ? {...n, del:{t:new Date().toISOString(), by:me}} : n), '메모 지움')) accSide(); return; }
+  if(t.id==='accCopy'){ const ok=await SY.copy(accReport(form)); toast(ok ? '보고 글을 복사했습니다.' : '복사하지 못했습니다.'); return; } });   // 공통 복사 (막혀 있으면 옛 방식으로 · 2026-12-27 QA)
 
 // ---------- 목록 (opsboard.js 의 render 가 부름) — PC = 표 · 휴대폰(700px 아래) = 카드 ----------
 //  위: 「전체」(처리 완료가 아닌 것만 · 「완료된 것도 보기」를 켜면 모두) + 단계가 이어지는 흐름(사고 발생 › 보험 접수 › … › 처리 완료 · 누르면 그 단계만)
-let accYear='', accShowDone=false;
+let accYear='', accShowDone=false, accSort=null;   // accSort = 열 제목 정렬 (공통 SY_SORT · null = 사고 일시가 늦은 것부터 · 2026-12-27 QA)
 const ACC_MQ = matchMedia('(max-width:700px)');
 ACC_MQ.addEventListener('change', ()=>{ if(typeof render==='function') render(); });
 document.body.classList.add('pg-acc');
@@ -45,16 +45,18 @@ function accRender(hit){
     + `<span class="acc-flow">${ACC_ST.map((s,i)=>chip(s, ACC_SHORT[i], base.filter(x=>accStatus(x.d)===s).length)).join('<i aria-hidden="true">›</i>')}</span>`
     + `<label class="acc-done"><input type="checkbox" id="accShowDone"${accShowDone?' checked':''}> 완료된 것도 보기</label>`;
   $('#bSum').textContent=OPS_PAGE.hint;
+  const sv=(x,k)=>k==='when' ? (accKey(x.d)||'') : k==='owner' ? accOwners(x.d, x.r).join(', ') : k==='st' ? ACC_ST.indexOf(accStatus(x.d)) : k==='what' ? accWhat(x.d) : x.d[k];
   const list=base.filter(x=>hit(x.d) && shown(x))
-    .sort(accByWhen);
+    .sort((a,b)=>(accSort ? SY_SORT.cmp(accSort, sv, {when:'num', st:'num'})(a,b) : 0) || accByWhen(a,b));
   const hand=accHandHTML();
   if(!list.length){ $('#list').innerHTML=hand+`<p class="empty">${rows.length ? '조건에 맞는 사고가 없습니다.' : '아직 접수된 사고가 없습니다.'}</p>`; return; }
   const what=d=>accWhat(d).split('\n')[0].slice(0,40);
   if(ACC_MQ.matches){ $('#list').innerHTML=hand+`<div class="acc-cards">${list.map(x=>{ const d=x.d, s=accStatus(d);
       return `<div class="acc-card${s==='처리 완료'?' closed':''}" data-edit="${esc(x.r.id)}" role="button" tabindex="0"><div class="ac-t">${accTag(s)}<b>${esc(accWhen(d))}</b></div><div class="ac-p">${esc([d.place, d.type].filter(Boolean).join(' · '))}</div>${what(d)?`<div class="ac-w">${esc(what(d))}</div>`:''}<div class="ac-o">담당 ${esc(accOwners(d, x.r).join(', ')||'없음')}${accMine(x)?'':' · 보기 · 메모만'}</div></div>`; }).join('')}</div>`; return; }
-  $('#list').innerHTML=hand+`<div class="acc-tw"><table class="tbl acc-tbl"><thead><tr><th>사고 일시</th><th>장소</th><th>구분</th><th>사고 대상자</th><th>사고 내용</th><th>담당자</th><th>단계</th></tr></thead><tbody>${list.map(x=>{ const d=x.d, s=accStatus(d), mine=accMine(x);
+  $('#list').innerHTML=hand+`<div class="acc-tw"><table class="tbl acc-tbl"><thead><tr><th><button type="button" class="sy-sortbtn" data-sy-sort="when">사고 일시</button></th><th><button type="button" class="sy-sortbtn" data-sy-sort="place">장소</button></th><th><button type="button" class="sy-sortbtn" data-sy-sort="type">구분</button></th><th><button type="button" class="sy-sortbtn" data-sy-sort="person">사고 대상자</button></th><th><button type="button" class="sy-sortbtn" data-sy-sort="what">사고 내용</button></th><th><button type="button" class="sy-sortbtn" data-sy-sort="owner">담당자</button></th><th><button type="button" class="sy-sortbtn" data-sy-sort="st">단계</button></th></tr></thead><tbody>${list.map(x=>{ const d=x.d, s=accStatus(d), mine=accMine(x);
     return `<tr class="acc-row${s==='처리 완료'?' closed':''}" data-edit="${esc(x.r.id)}" tabindex="0"><td class="nw">${esc(accWhen(d))}</td><td>${esc(d.place||'')}</td><td class="nw">${esc(d.type||'')}</td><td>${esc(d.person||'')}</td><td>${esc(what(d))}</td><td class="nw">${esc(accOwners(d, x.r).join(', ')||'없음')}</td>`
       + `<td class="nw">${accTag(s)}</td>`
       + `</tr>`; }).join('')}</tbody></table></div>`;
+  SY_SORT.bind($('#list thead'), ()=>accSort, v=>{ accSort=v; render(); });
 }
 

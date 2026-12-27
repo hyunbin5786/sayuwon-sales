@@ -36,13 +36,20 @@
 
   // ---------- 목록 ----------
   function paintList(){ $('#listTitle').textContent = delMode ? '삭제된 상품' : '신규상품 등록 양식'; $('#delListBtn').textContent = delMode ? '← 상품 목록' : '삭제된 상품'; $('#newBtn').hidden=delMode;
-    $('#listHead').innerHTML = `<tr><th>상품명</th><th>운영 기간</th><th>운영 요일</th><th>화면 표시 가격</th><th>포스터 검수</th><th>${delMode ? '삭제' : '마지막 수정'}</th><th></th></tr>`;
+    const sb = (k, l) => `<button type="button" class="sy-sortbtn" data-sy-sort="${k}">${l}</button>`;
+    $('#listHead').innerHTML = `<tr><th>${sb('nm','상품명')}</th><th>${sb('op','운영 기간')}</th><th>운영 요일</th><th>화면 표시 가격</th><th>${sb('ck','포스터 검수')}</th><th>${sb('at', delMode ? '삭제' : '마지막 수정')}</th><th></th></tr>`;
+    SY_SORT.paint($('#listHead'), sortS);
     const q=$('#q').value.trim(), L=(delMode ? delRows : rows).filter(r=>SY.fuzzy(`${r.p.full} ${r.p.en}`, q));
+    if(sortS){ const by=SY_SORT.cmp(sortS, sortVal, {op:'date', ck:'num', at:'date'}); L.sort(by); }   // 보기만 바꿈 · 같은 값은 기본 순서(최근 수정 먼저) 그대로
     $('#listBody').innerHTML = L.length ? L.map(r=>{ const p=r.p, I=NP.posterItems(p, closed), n=I.filter(x=>x.on).length, id=esc(r.it.id);
       return `<tr data-id="${id}"><td class="nm">${delMode ? esc(p.full) : `<button type="button" class="np-open" data-open="${id}">${esc(p.full)}</button>`}</td><td data-l="운영 기간">${p.opFrom||p.opTo ? esc(`${NP.dispD(p.opFrom)} ~ ${NP.dispD(p.opTo)}`) : ''}</td><td data-l="운영 요일">${esc(NP.wdText(p))}</td><td data-l="가격">${esc(NP.price(p))}</td>`
         + `<td data-l="포스터 검수"><span class="tag${n===I.length ? ' grp' : ''}">${n} / ${I.length}</span></td><td data-l="${delMode ? '삭제' : '수정'}">${esc(SY.atStamp(delMode ? r.it.deleted : r.h.at))}${delMode ? '' : ' · '+esc(r.h.by||'')}</td>`
         + `<td class="np-act">${delMode ? `<button type="button" class="btn sm" data-revive="${id}">되살리기</button>` : `<button type="button" class="btn sm" data-copy="${id}">복사</button><button type="button" class="btn sm" data-del="${id}">삭제</button>`}</td></tr>`; }).join('')
       : `<tr><td colspan="7" class="np-none">${q ? '찾는 상품이 없습니다.' : delMode ? '삭제된 상품이 없습니다.' : '등록한 상품이 없습니다.'}</td></tr>`; }
+  // 열 제목 정렬 (2026-12-27 QA · 공통 SY_SORT): 상품명 · 운영 기간(시작일) · 포스터 검수(확인한 수) · 마지막 수정(삭제된 상품은 삭제 시각)
+  let sortS=null;
+  const sortVal = (r, k) => k==='nm' ? r.p.full : k==='op' ? (r.p.opFrom||'') : k==='ck' ? NP.posterItems(r.p, closed).filter(x=>x.on).length : String((delMode ? r.it.deleted : r.h.at)||'');
+  SY_SORT.bind($('#listHead'), ()=>sortS, s=>{ sortS=s; paintList(); });
   $('#q').addEventListener('input', paintList);
   $('#newBtn').onclick = () => open(null, NP.blank());
   $('#delListBtn').onclick = async () => { if(delMode){ delMode=false; paintList(); return; }
@@ -67,7 +74,8 @@
   function close(){ cur=null; TR.reset(); $('#editView').hidden=true; $('#listView').hidden=false; urlId(''); paintList(); SY.fit(); }
   const busy = () => { if(saving) toast('저장하는 중입니다.'); else if(upBusy) toast('포스터를 올리는 중입니다.'); return saving || upBusy; };
   $('#backBtn').onclick = () => { if(busy()) return; if(dirty()) SY.ask('저장하지 않은 내용이 있습니다.<br>저장하지 않고 목록으로 갈까요?', close, '저장하지 않고 나가기'); else close(); };
-  window.addEventListener('beforeunload', e=>{ if(dirty() || saving || upBusy){ e.preventDefault(); e.returnValue=''; } });
+  window.addEventListener('beforeunload', e=>{ if(navigator.userActivation && !navigator.userActivation.hasBeenActive) return;   // 사람이 한 번도 누르거나 치지 않은 화면(자동 점검 등)은 브라우저가 어차피 막고 오류만 남기므로 걸지 않음
+    if(dirty() || saving || upBusy){ e.preventDefault(); e.returnValue=''; } });
 
   // ---------- 저장 ----------
   async function save(force, okd=[]){ if(!cur || busy()) return; const c=cur;   // okd: 「내 값으로 저장」을 허락받은 칸

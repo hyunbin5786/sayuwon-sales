@@ -1,0 +1,29 @@
+/* 재고관리 (stock.html) 만의 모양 — 공통 모양은 css/ops.css (분실물 · 사고 · 재고 · 멘트가 같이 읽음 · 2026-12-27 QA 에서 재고만 고칠 것을 이 파일로) */
+
+/* 화면 맞춤 (헌법 스물다섯 · 공통 모듈 sy-fit — #list 가 창 높이에 맞춤 · 넓은 화면만)
+   품목별 보기 = 요약 칸 · 거르기 줄은 그대로, 품목 목록만 열 제목 아래로 스크롤 / 엑셀 표 · 기록 = 표만 스크롤 */
+#list.sy-fit.on > *{flex:none}
+#list.sy-fit.on > .sy-fit-scroll{flex:1 1 auto}
+#list.sy-fit.on > .sk-list{overflow:auto}
+#list.sy-fit.on .sk-lw{max-height:none}
+#list.sy-fit.on > .sk-miss{margin-top:8px}
+#list.sy-fit.on .sk-h thead th{background:var(--card)}
+
+/* 휴대폰: 입고 · 출고 · 재고조사 단추 줄이 화면 폭을 꽉 채우게 (헌법 다섯 — 이름 한 줄 · 붕정 | 차방 반씩) */
+@media (max-width:700px){
+  .sk-acts{display:grid;grid-template-columns:1fr;gap:10px;width:100%;box-sizing:border-box}
+  .sk-ag{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .sk-ag > small{grid-column:1/-1;margin:0}
+  .sk-acts .sk-ag .btn{flex:none;width:100%}
+  /* 기록 · 재고조사 창: 품목 이름이 글자마다 끊기지 않게 (넓으면 표 상자 안에서만 옆으로) */
+  #skModal .sk-ct td:first-child{min-width:6.5em;word-break:keep-all}
+  #skModal .sk-ct th,#skModal .sk-ct td{padding-left:4px;padding-right:4px}
+  #skModal .sk-ct td input[type=number]{width:58px}
+}
+
+/* 날짜 칸 (방문일 방식 · SY.dateBox — 정기 재고조사 날짜 · 기록 창 날짜 · 엑셀 재고 날짜) */
+#board .dbox,#skModal .dbox{position:relative;display:inline-block}
+#board .dbox .dtxt,#skModal .dbox .dtxt{width:150px;height:32px;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-6);background:var(--white);color:var(--ink);padding:0 8px;font:var(--fs-13) var(--sans);cursor:pointer;font-variant-numeric:tabular-nums}
+#skModal .dbox .dtxt{height:34px}
+#board .dbox .dtxt:not([readonly]),#skModal .dbox .dtxt:not([readonly]){cursor:text}
+#board .dbox .dpick,#skModal .dbox .dpick{position:absolute;left:0;bottom:0;width:1px!important;height:1px!important;min-width:0!important;opacity:0;pointer-events:none;border:0;padding:0}

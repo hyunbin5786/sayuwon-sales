@@ -162,12 +162,12 @@ document.addEventListener('click', async e=>{ const t=e.target, me=accMe(); if(!
   if(t.dataset.accnedit){ const n=(form.notes||[]).find(x=>x.id===t.dataset.accnedit); if(n){ accDraft.edit=n.id; accDraft.edTx=n.text||''; accSide(); document.getElementById('accNoteEd')?.focus(); } return; }
   if(t.id==='accNoteEdNo'){ accDraft.edit=''; accSide(); return; }
   if(t.id==='accNoteEdOk'){ const id=accDraft.edit, text=accDraft.edTx.trim(); if(!text) return; if(await accNotePatch(L=>L.map(n=>n.id===id && n.by===me ? {...n, text, ed:{t:new Date().toISOString(), by:me}} : n), '메모 고침')){ accDraft.edit=''; accSide(); } return; }
-  if(t.dataset.accndel){ const id=t.dataset.accndel; if(await accNotePatch(L=>L.map(n=>n.id===id && n.by===me ? {...n, del:{t:new Date().toISOString(), by:me}} : n), '메모 지움')) accSide(); return; }
-  if(t.id==='accCopy'){ try{ await navigator.clipboard.writeText(accReport(form)); toast('보고 글을 복사했습니다.'); }catch(_){ toast('복사하지 못했습니다.'); } return; } });
+  if(t.dataset.accndel){ const id=t.dataset.accndel; if(!(await SY.yes('이 메모를 지울까요?', '지우기'))) return; if(await accNotePatch(L=>L.map(n=>n.id===id && n.by===me ? {...n, del:{t:new Date().toISOString(), by:me}} : n), '메모 지움')) accSide(); return; }
+  if(t.id==='accCopy'){ const ok=await SY.copy(accReport(form)); toast(ok ? '보고 글을 복사했습니다.' : '복사하지 못했습니다.'); return; } });   // 공통 복사 (막혀 있으면 옛 방식으로 · 2026-12-27 QA)
 
 // ---------- 목록 (opsboard.js 의 render 가 부름) — PC = 표 · 휴대폰(700px 아래) = 카드 ----------
 //  위: 「전체」(처리 완료가 아닌 것만 · 「완료된 것도 보기」를 켜면 모두) + 단계가 이어지는 흐름(사고 발생 › 보험 접수 › … › 처리 완료 · 누르면 그 단계만)
-let accYear='', accShowDone=false;
+let accYear='', accShowDone=false, accSort=null;   // accSort = 열 제목 정렬 (공통 SY_SORT · null = 사고 일시가 늦은 것부터 · 2026-12-27 QA)
 const ACC_MQ = matchMedia('(max-width:700px)');
 ACC_MQ.addEventListener('change', ()=>{ if(typeof render==='function') render(); });
 document.body.classList.add('pg-acc');
@@ -183,17 +183,19 @@ function accRender(hit){
     + `<span class="acc-flow">${ACC_ST.map((s,i)=>chip(s, ACC_SHORT[i], base.filter(x=>accStatus(x.d)===s).length)).join('<i aria-hidden="true">›</i>')}</span>`
     + `<label class="acc-done"><input type="checkbox" id="accShowDone"${accShowDone?' checked':''}> 완료된 것도 보기</label>`;
   $('#bSum').textContent=OPS_PAGE.hint;
+  const sv=(x,k)=>k==='when' ? (accKey(x.d)||'') : k==='owner' ? accOwners(x.d, x.r).join(', ') : k==='st' ? ACC_ST.indexOf(accStatus(x.d)) : k==='what' ? accWhat(x.d) : x.d[k];
   const list=base.filter(x=>hit(x.d) && shown(x))
-    .sort(accByWhen);
+    .sort((a,b)=>(accSort ? SY_SORT.cmp(accSort, sv, {when:'num', st:'num'})(a,b) : 0) || accByWhen(a,b));
   const hand=accHandHTML();
   if(!list.length){ $('#list').innerHTML=hand+`<p class="empty">${rows.length ? '조건에 맞는 사고가 없습니다.' : '아직 접수된 사고가 없습니다.'}</p>`; return; }
   const what=d=>accWhat(d).split('\n')[0].slice(0,40);
   if(ACC_MQ.matches){ $('#list').innerHTML=hand+`<div class="acc-cards">${list.map(x=>{ const d=x.d, s=accStatus(d);
       return `<div class="acc-card${s==='처리 완료'?' closed':''}" data-edit="${esc(x.r.id)}" role="button" tabindex="0"><div class="ac-t">${accTag(s)}<b>${esc(accWhen(d))}</b></div><div class="ac-p">${esc([d.place, d.type].filter(Boolean).join(' · '))}</div>${what(d)?`<div class="ac-w">${esc(what(d))}</div>`:''}<div class="ac-o">담당 ${esc(accOwners(d, x.r).join(', ')||'없음')}${accMine(x)?'':' · 보기 · 메모만'}</div></div>`; }).join('')}</div>`; return; }
-  $('#list').innerHTML=hand+`<div class="acc-tw"><table class="tbl acc-tbl"><thead><tr><th>사고 일시</th><th>장소</th><th>구분</th><th>사고 대상자</th><th>사고 내용</th><th>담당자</th><th>단계</th></tr></thead><tbody>${list.map(x=>{ const d=x.d, s=accStatus(d), mine=accMine(x);
+  $('#list').innerHTML=hand+`<div class="acc-tw"><table class="tbl acc-tbl"><thead><tr><th><button type="button" class="sy-sortbtn" data-sy-sort="when">사고 일시</button></th><th><button type="button" class="sy-sortbtn" data-sy-sort="place">장소</button></th><th><button type="button" class="sy-sortbtn" data-sy-sort="type">구분</button></th><th><button type="button" class="sy-sortbtn" data-sy-sort="person">사고 대상자</button></th><th><button type="button" class="sy-sortbtn" data-sy-sort="what">사고 내용</button></th><th><button type="button" class="sy-sortbtn" data-sy-sort="owner">담당자</button></th><th><button type="button" class="sy-sortbtn" data-sy-sort="st">단계</button></th></tr></thead><tbody>${list.map(x=>{ const d=x.d, s=accStatus(d), mine=accMine(x);
     return `<tr class="acc-row${s==='처리 완료'?' closed':''}" data-edit="${esc(x.r.id)}" tabindex="0"><td class="nw">${esc(accWhen(d))}</td><td>${esc(d.place||'')}</td><td class="nw">${esc(d.type||'')}</td><td>${esc(d.person||'')}</td><td>${esc(what(d))}</td><td class="nw">${esc(accOwners(d, x.r).join(', ')||'없음')}</td>`
       + `<td class="nw">${accTag(s)}</td>`
       + `</tr>`; }).join('')}</tbody></table></div>`;
+  SY_SORT.bind($('#list thead'), ()=>accSort, v=>{ accSort=v; render(); });
 }
 
 // ▣ js/accident/04-guest.js — 접수 칸 정의(ACC_FIELDS) · 화면 설정(OPS_PAGE) · 휴대폰 · 로그인 없이 접수(ACC_GUEST · 접수 끝 화면)
@@ -305,6 +307,7 @@ new MutationObserver(()=>{ const m=document.getElementById('editModal'); if(!m.h
   if(accGo){ const id=accGo; accGo=''; const x=rows.find(y=>y.r.id===id) || (putRow.last && putRow.last.r.id===id ? putRow.last : null); if(x){ openEdit(x); return; } }
   m.hidden=false; }).observe(document.getElementById('editModal'), {attributes:true, attributeFilter:['hidden']});
 document.addEventListener('DOMContentLoaded', ()=>{ $('#bTitle').textContent='사고 목록';
+  if(!ACC_GUEST) SY_TABWIN.bind(document.getElementById('board'), {full:true});   // 단계 거르기 · 찾기 · 연도로 줄 수가 바뀌어도 창 윗변 그대로 (2026-12-27 QA · 헌법 스물여덟 6 · 단체예약 목록과 같음)
   const open0=openEdit; openEdit=function(row){ OPS_PAGE.fields = ACC_GUEST || (ACC_MQ.matches && !row) ? ACC_QFIELDS : ACC_FIELDS;   // 휴대폰에서 새로 접수 · 로그인 없이 = 짧은 칸 (위 「휴대폰 · 로그인 없이 접수」)
     const r=open0.apply(this, arguments); accBase=JSON.parse(JSON.stringify(form)); accDirtyPaint(); return r; };   // 사고를 열 때마다 「처음 값」을 잡아 둠 (저장 안 한 수정 표시 · 아래)
   if(ACC_GUEST){ accStartShow(false); openEdit(null); return; }   // 로그인 없이: 바로 접수 칸
@@ -337,7 +340,7 @@ function accErpApply(){ const text=(document.getElementById('accErpIn').value||'
   if(dm){ form.date=`${dm[1]}-${String(dm[2]).padStart(2,'0')}-${String(dm[3]).padStart(2,'0')}`; got.push('사고 일자'); }
   const vm=/방문자\s*정보\s*([^\s(（]+)\s*[(（]\s*([\d\- ]{8,})\s*[)）]/.exec(text);
   if(vm){ form.booker=vm[1]; form.bookerPhone=(SY.fmtPhone && SY.fmtPhone(vm[2])) || vm[2].trim(); if(form.bookerSame){ form.person=form.booker; form.phone=form.bookerPhone; } got.push('대표 예약자'); }
-  accErpOpen(false); paintForm(); toast(got.length ? `${got.join(' · ')}을(를) 채웠습니다.` : '예약 내역을 넣었습니다.'); }
+  accErpOpen(false); paintForm(); toast(got.length ? `${got.join(' · ')}를 채웠습니다.` : '예약 내역을 넣었습니다.'); }   // 채우는 것은 「사고 일자」 · 「대표 예약자」 둘뿐이라 늘 「를」 (2026-12-27 QA · 예전 「을(를)」)
 document.addEventListener('click', e=>{ const t=e.target; if(!t.closest) return;
   if(t.id==='accErpBtn'){ accErpOpen(true); return; }
   if(t.id==='accErpX'){ accErpOpen(false); return; }
@@ -389,6 +392,15 @@ var accBase={};
 function accIsDirty(){ const ks=new Set([...Object.keys(accBase), ...Object.keys(form||{})]); ks.delete('notes');
   for(const k of ks){ const a=accBase[k], b=form[k]; if(JSON.stringify(a==null||a===false ? '' : a)!==JSON.stringify(b==null||b===false ? '' : b)) return true; } return false; }
 function accDirtyPaint(){ const b=document.getElementById('eSave'); if(b) b.classList.toggle('dirty', !b.hidden && accIsDirty()); }
+// 고친 채 다른 사고로 넘어가면 묻기 (2026-12-27 QA · 운영팀 「고치는 창을 고친 채 닫으면 묻는다」 — 이 화면은 접수 칸이 늘 떠 있어서 「닫기」 = 다른 사고를 열거나 새 접수를 시작하는 것)
+//  막는 것: 머리줄 「＋ 새 접수」 · 목록의 줄 · 「＋ 사고 접수」 · 첫 화면 찾기의 줄 · 접수 끝 「새 사고 접수」. 「닫을까요」에 「닫기」를 누르면 고친 것을 버리고 누른 일을 그대로 함
+const ACC_LEAVE = '#accNewBtn, #accStartNew, #addBtn, #accListModal [data-edit], [data-accopen]';
+document.addEventListener('click', async e=>{ const t=e.target.closest && e.target.closest(ACC_LEAVE); if(!t || t._accGo) return;
+  const m=document.getElementById('editModal'), sv=document.getElementById('eSave'); if(!m || m.hidden || !sv || sv.hidden || !accIsDirty()) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if(!(await SY.yes('저장하지 않은 수정이 있습니다. 닫을까요?', '닫기'))) return;
+  accBase=JSON.parse(JSON.stringify(form)); accDirtyPaint(); t._accGo=1; try{ t.click(); } finally { t._accGo=0; } }, true);
+window.addEventListener('beforeunload', e=>{ const m=document.getElementById('editModal'), sv=document.getElementById('eSave'); if(m && !m.hidden && sv && !sv.hidden && accIsDirty()){ e.preventDefault(); e.returnValue=''; } });   // 창을 닫거나 다른 화면으로 갈 때는 브라우저가 묻는 「사이트에서 나가시겠습니까?」
 ['input','change','click','focusout'].forEach(ev=>document.addEventListener(ev, e=>{ if(e.target.closest && e.target.closest('#editModal')) setTimeout(accDirtyPaint, 0); }));
 
 // ---------- 칸을 적으면 단계가 저절로 넘어감 (2026-11-28) ----------
@@ -475,6 +487,10 @@ function accTcPaint(){ const r=accTcCur();
   m.querySelector('.sy-setwin').dataset.setOn = accTc.sel || 'none';
   SY.setWin(m, {alerts:'acctask', onShow:k=>{ if(k===accTc.sel || !accTc.list.some(x=>x.id===k)) return; accTc.sel=k; accTcPaint(); }});
   document.getElementById('atcSave').classList.toggle('dirty', accTc.dirty); }
+// 고친 채 닫으면 묻기 (2026-12-27 QA · × · Esc) — 「닫기」를 누르면 고친 것을 버리고 닫음
+async function accTcClose(){ const m=document.getElementById('accTcfgModal'); if(!m || m.hidden || accTc.closing) return;
+  if(accTc.dirty){ accTc.closing=1; const ok=await SY.yes('저장하지 않은 수정이 있습니다. 닫을까요?', '닫기'); accTc.closing=0; if(!ok) return; }
+  accTcOpen(false); }
 const accTcTouch = () => { accTc.dirty=true; document.getElementById('atcSave').classList.add('dirty'); };
 async function accTcSave(){ if(accTc.list.some(r=>!String(r.title||'').trim())){ toast('과업 이름을 넣어 주세요.'); return; }
   const b={}, c=[];
@@ -488,7 +504,7 @@ async function accTcSave(){ if(accTc.list.some(r=>!String(r.title||'').trim())){
     accTc.dirty=false; accTcPaint(); toast('저장했습니다.'); }catch(e){ accFail(e); } }
 document.addEventListener('click', e=>{ const t=e.target; if(!t.closest) return;
   if(t.id==='accTcfgBtn'){ accTcOpen(true); return; }
-  if(t.id==='accTcfgX'){ accTcOpen(false); return; }
+  if(t.id==='accTcfgX'){ accTcClose(); return; }
   if(!t.closest('#accTcfgModal')) return;
   const s=t.closest('[data-atcsel]'); if(s){ accTc.sel=s.dataset.atcsel; accTcPaint(); return; }
   if(t.id==='atcAdd'){ const id='c'+Date.now().toString(36); accTc.list.push({id, title:'', when:'st1', due:0, subs:[], off:false, base:false}); accTc.sel=id; accTcTouch(); accTcPaint(); document.getElementById('atcTitle')?.focus(); return; }
@@ -504,4 +520,45 @@ document.addEventListener('input', e=>{ const r=accTcCur(); if(!r || e.target.id
 document.addEventListener('change', e=>{ const r=accTcCur(), t=e.target; if(!r) return;
   if(t.id==='atcWhen'){ r.when=t.value; accTcTouch(); accTcPaint(); } else if(t.id==='atcDue'){ r.due=+t.value||0; accTcTouch(); } else if(t.id==='atcOff'){ r.off=t.checked; accTcTouch(); accTcPaint(); } });
 document.addEventListener('keydown', e=>{ const m=document.getElementById('accTcfgModal'); if(!m || m.hidden) return;
-  if(e.key==='Escape'){ e.stopPropagation(); accTcOpen(false); } else if(e.key==='Enter' && !e.isComposing && e.target.id==='atcSubIn'){ e.preventDefault(); document.getElementById('atcSubAdd').click(); } }, true);
+  if(e.key==='Escape'){ if(!document.getElementById('askModal').hidden) return; e.stopPropagation(); accTcClose(); } else if(e.key==='Enter' && !e.isComposing && e.target.id==='atcSubIn'){ e.preventDefault(); document.getElementById('atcSubAdd').click(); } }, true);
+// ▣ js/accident/07-trash.js — 삭제된 사고 · 되살리기 (사고 목록의 쓰레기통) · 지울 때 수정 기록에 「[삭제]」 · 삭제 확인 창 글자 되돌리기
+// 2026-12-27 QA · 운영팀 「삭제해도 되살릴 수 없는 곳은 「삭제된 ○○」 목록 + 되살리기」 — 분실물(js/lostx.js)과 같은 방식 · 서버 · 표는 그대로
+//  지울 때: 그 기록의 수정 기록에 「[삭제]」(지운 사람)를 먼저 남기고 공통 엔진의 삭제(서버 del = deleted 칸에 일시 · 줄은 지우지 않음 · 철칙 2)
+//  되살리기: 서버 put 이 지운 표시를 걷음 · 수정 기록에 「[되살림]」 · 로그인한 사람만(사고 목록이 로그인한 사람만 보이므로). 지울 때 끝낸 추후과업은 그대로 끝난 채
+document.addEventListener('DOMContentLoaded', ()=>{ if(ACC_GUEST) return;
+  const $1=id=>document.getElementById(id);
+  // 공통 엔진(opsboard.js)의 삭제 확인은 단추 글자를 다시 정하지 않음 — 그 사이 「닫기」 · 「지우기」 물음(SY.yes)이 떴으면 그 글자가 남으므로 늘 「삭제」로
+  const ask0=askDelete; askDelete=function(){ const y=$1('askYes'), t=$1('askTitle'); if(y) y.textContent='삭제'; if(t) t.textContent='확인'; return ask0.apply(this, arguments); };
+  const del0=delRow; delRow=async function(row){
+    try{ if(row && row.r && row.r.id){ const log=[...(row.log||[]), {at:new Date().toISOString(), by:accMe(), what:'[삭제]'}].slice(-60);
+      await SY.call({action:'put', item:{...row.r, history:JSON.stringify({kind:P, d:row.d, log})}}); } }catch(_){}   // 못 남겨도 삭제는 그대로
+    return del0.apply(this, arguments); };
+  const TM=$1('accTrashModal'); if(!TM) return;
+  let items=null, err='', busy=false;
+  const histOf = r => { try{ return JSON.parse(r.history||'{}')||{}; }catch(_){ return {}; } };
+  function draw(){ const body=$1('accTrashBody');
+    if(items==null){ body.innerHTML = err ? `<tr><td colspan="7" class="empty">${esc(err)}</td></tr>` : SY.skel('table', 4, {cols:7, label:'삭제된 사고를 불러오는 중'}); $1('accTrashSum').textContent=''; return; }
+    const list=items.map(r=>{ const h=histOf(r), d=h.d||{}, e=[...(h.log||[])].reverse().find(x=>x.what==='[삭제]'); return {r, d, by:e?e.by:''}; })
+      .sort((a,b)=>String(b.r.deleted).localeCompare(String(a.r.deleted)));
+    $1('accTrashSum').textContent=`${list.length}건`;
+    body.innerHTML = list.map(o=>`<tr><td class="nw">${esc(SY.atStamp(o.r.deleted))}</td><td class="nw">${esc(o.by)}</td><td class="nw">${esc(accWhen(o.d))}</td><td><b>${esc(o.d.place||'(장소 없음)')}</b></td><td class="nw">${esc(o.d.type||'')}</td><td class="nw">${accTag(accStatus(o.d))}</td><td class="r"><button type="button" class="btn sm" data-acctback="${esc(o.r.id)}">되살리기</button></td></tr>`).join('')
+      || `<tr><td colspan="7" class="empty">삭제된 사고가 없습니다.</td></tr>`; }
+  async function open(){ TM.hidden=false; items=null; err=''; draw();
+    try{ const j=await SY.call({action:'deleted'}); items=(j.items||[]).filter(r=>r.callType===OPS_TYPES.accident); }
+    catch(e){ err='불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'; }
+    draw(); }
+  async function back(id){ const r=(items||[]).find(x=>x.id===id); if(!r || busy) return; const d=histOf(r).d||{};
+    if(!(await SY.yes(`「${accWhen(d)} ${d.place||'(장소 없음)'}」 사고를 되살릴까요?`, '되살리기'))) return;
+    busy=true;
+    try{ const h=histOf(r), log=[...(h.log||[]), {at:new Date().toISOString(), by:accMe(), what:'[되살림]'}].slice(-60);
+      await SY.call({action:'put', item:{...r, deleted:'', history:JSON.stringify({...h, log})}});   // base 없이 = 서버가 지운 표시를 걷고 저장 (worker.js put)
+      items=items.filter(x=>x.id!==id); draw(); toast('되살렸습니다.'); pull(); }
+    catch(e){ toast('되살리지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); }
+    busy=false; }
+  $1('accTrashBtn').addEventListener('click', open);
+  $1('accTrashX').addEventListener('click', ()=>{ TM.hidden=true; });
+  $1('accTrashBody').addEventListener('click', e=>{ const b=e.target.closest('[data-acctback]'); if(b) back(b.dataset.acctback); });
+  TM.addEventListener('mousedown', e=>{ if(e.target===TM) TM.hidden=true; });
+  // Esc: 맨 앞이 이 창이면 이 창만 닫음 (사고 목록은 그대로 · 사고 목록의 Esc 보다 먼저 받음)
+  document.addEventListener('keydown', e=>{ if(e.key!=='Escape' || TM.hidden || !$1('askModal').hidden) return; e.stopImmediatePropagation(); TM.hidden=true; }, true);
+});

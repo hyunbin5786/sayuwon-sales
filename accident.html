@@ -6,11 +6,11 @@
 <title>사고현황 접수 · 사유원 운영 시스템</title>
 <script>/* 2026-12-01: 로그인 없이도 씀 (사고 접수만 · 목록 · 고치기는 로그인한 사람만) — js/accident.js ACC_GUEST */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) document.documentElement.classList.add("guest"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261227a">
-<link rel="stylesheet" href="css/ops.css?v=20261227a">
-<link rel="stylesheet" href="css/accident.css?v=20261227a">
-<link rel="stylesheet" href="css/mypop.css?v=20261227a">
-<link rel="stylesheet" href="css/menu.css?v=20261227a">
+<link rel="stylesheet" href="css/tokens.css?v=20261227g">
+<link rel="stylesheet" href="css/ops.css?v=20261227g">
+<link rel="stylesheet" href="css/accident.css?v=20261227g">
+<link rel="stylesheet" href="css/mypop.css?v=20261227g">
+<link rel="stylesheet" href="css/menu.css?v=20261227g">
 </head>
 <body>
 <!-- 사고현황 접수 (칸 · 목록 · 담당자 · 추후과업 · 메모는 js/accident.js · 저장과 접수 창은 js/opsboard.js · 모양은 css/accident.css · 2026-11-28 다시 만듦) -->
@@ -18,9 +18,9 @@
   <a class="sys-brand" href="./" title="메뉴로">사유원 운영 시스템</a><span class="sys-crumb" id="crumb"></span>
   <span class="me" id="me"></span>
   <button type="button" class="hd-btn" data-mypop title="내 개인고객 통화 · 단체 예약의 추후 과업을 한눈에 (팝업)">나의 할일</button>
-  <button type="button" class="hd-btn acc-new" id="accNewBtn">＋ 새 접수</button>
-  <button type="button" class="hd-btn" id="accListBtn">사고 목록</button>
-  <button type="button" class="hd-btn" id="accTcfgBtn">추후과업 관리</button>
+  <button type="button" class="hd-btn acc-new" id="accNewBtn" title="새 접수">＋ <span class="hd-w">새 </span>접수</button>
+  <button type="button" class="hd-btn" id="accListBtn" title="사고 목록"><span class="hd-w">사고 </span>목록</button>
+  <button type="button" class="hd-btn" id="accTcfgBtn" title="추후과업 관리"><span class="hd-w">추후</span>과업 관리</button>
   <button type="button" class="ko-toggle on" id="ko-toggle" aria-pressed="true">한</button>
 </header>
 <main>
@@ -57,12 +57,12 @@
 
 <!-- 사고 목록 (헤더의 「사고 목록」 단추로 엶) -->
 <div class="modal" id="accListModal" hidden>
-  <section class="panel acc-list" id="board" role="dialog" aria-modal="true" aria-labelledby="bTitle">
+  <section class="panel acc-list sy-fitwin" id="board" role="dialog" aria-modal="true" aria-labelledby="bTitle">
     <div class="b-head"><h2 id="bTitle"></h2><span class="hint" id="bSum"></span><span class="sync" id="sync"></span>
-      <span class="b-tools"><input id="q" type="search" placeholder="찾기 (장소 · 이름 · 내용)" data-ime="ko" autocomplete="off"><button type="button" class="btn primary" id="addBtn">＋ 추가</button></span></div>
+      <span class="b-tools"><button type="button" class="ic-btn acc-trash" id="accTrashBtn" aria-label="삭제된 사고 보기" title="삭제된 사고 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l1 12.5h9l1-12.5"/><path d="M10 11v5.5M14 11v5.5"/></svg></button><input id="q" type="search" placeholder="찾기 (장소 · 이름 · 내용)" data-ime="ko" autocomplete="off"><button type="button" class="btn primary" id="addBtn">＋ 추가</button></span></div>
     <button type="button" class="win-x" id="accListX" title="닫기" aria-label="닫기">×</button>
     <div class="filters" id="filters"></div>
-    <div id="list"></div>
+    <div id="list" class="sy-fitwin-scroll"></div>
   </section>
 </div>
 <!-- 예약 내역 넣기 (사고 개요의 단추 · 전산의 상품 정보를 붙여 넣음 · js/accident.js 「예약 내역 넣기」) -->
@@ -82,23 +82,30 @@
     <div class="sy-setbody" id="accTcfgBody"></div>
   </section>
 </div>
+<!-- 삭제된 사고 · 되살리기 (사고 목록의 쓰레기통 · 2026-12-27 · js/accident.js 「삭제된 사고」) -->
+<div class="modal" id="accTrashModal" hidden>
+  <section class="panel acc-trashbox sy-fitwin" role="dialog" aria-modal="true" aria-labelledby="accTrashTitle">
+    <h2 id="accTrashTitle">삭제된 사고 <small class="hint" id="accTrashSum"></small></h2><button type="button" class="win-x" id="accTrashX" title="닫기" aria-label="닫기">×</button>
+    <div class="tw sy-fitwin-scroll"><table class="tbl acc-tbl"><thead><tr><th>삭제 일시</th><th>삭제한 사람</th><th>사고 일시</th><th>장소</th><th>구분</th><th>단계</th><th></th></tr></thead><tbody id="accTrashBody"></tbody></table></div>
+  </section>
+</div>
 <!-- 삭제 확인 -->
 <div class="modal" id="askModal" hidden>
   <section class="panel ask-box" role="dialog" aria-modal="true" aria-labelledby="askTitle">
-    <h2 id="askTitle">삭제 확인</h2><p id="askMsg"></p>
+    <h2 id="askTitle">확인</h2><p id="askMsg"></p>
     <div class="row-btns"><span class="sp"></span><button type="button" class="btn" id="askNo">취소</button><button type="button" class="btn primary" id="askYes">삭제</button></div>
   </section>
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="js/common.js?v=20261227a"></script>
-<script src="js/opslib.js?v=20261227a"></script>
-<script src="js/accident.js?v=20261227a"></script>
-<script src="js/opsboard.js?v=20261227a"></script>
+<script src="js/common.js?v=20261227g"></script>
+<script src="js/opslib.js?v=20261227g"></script>
+<script src="js/accident.js?v=20261227g"></script>
+<script src="js/opsboard.js?v=20261227g"></script>
 <div class="mypop" id="myPop" hidden><div class="box"><iframe id="myPopFrame" title="나의 할일"></iframe></div></div>
-<script src="js/ime.js?v=20261227a"></script>
-<script src="js/keepsize.js?v=20261227a"></script>
-<script src="js/menu.js?v=20261227a"></script>
-<script src="js/timepick.js?v=20261227a"></script>
+<script src="js/ime.js?v=20261227g"></script>
+<script src="js/keepsize.js?v=20261227g"></script>
+<script src="js/menu.js?v=20261227g"></script>
+<script src="js/timepick.js?v=20261227g"></script>
 </body>
 </html>
