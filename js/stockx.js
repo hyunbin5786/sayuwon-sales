@@ -15,8 +15,10 @@
 (function(){
   const CFG_ID='stockcfg', CYCLE=14;
   const LOC = { wh:'붕정', shop:'차방' };
-  const OUTS = { wh:[['online','온라인 판매'],['self','자체소진'],['gift','선물/접대']], shop:[['fnb','F&B 음료제조'],['offline','오프라인 판매']] };
-  const TYPE_L = { open:'엑셀 재고', count:'재고조사', in:'입고', online:'온라인 판매', self:'자체소진', gift:'선물/접대', fnb:'F&B 음료제조', offline:'오프라인 판매', adj:'예전 조사 차이' };
+  const OUTS = { wh:[['online','온라인 판매'],['self','자체소진'],['gift','선물/접대'],['move','차방으로 옮김']], shop:[['fnb','F&B 음료제조'],['offline','오프라인 판매']] };
+  const TYPE_L = { open:'엑셀 재고', count:'재고조사', in:'입고', online:'온라인 판매', self:'자체소진', gift:'선물/접대', fnb:'F&B 음료제조', offline:'오프라인 판매', adj:'예전 조사 차이', move:'차방으로 옮김', xin:'붕정에서 옮김' };
+  // 2026-12-28 운영팀 답 (질문 27 ①): 붕정 출고 「차방으로 옮김」 = 기록 한 줄 {t:'move', loc:'wh'} — 붕정 − · 차방 + (차방 쪽은 읽을 때 xin 으로 만듦 · 지우면 두 쪽 모두 사라짐)
+  // 2026-12-28 (질문 26 ①): 기록 지우기 = 줄을 없애지 않고 그 기록에 del:{at, by} 를 적음 (철칙 2) · 되살리면 del 을 뗌 · 셈에서는 빠짐
   const nsK = s => String(s||'').replace(/\s/g,'').toLowerCase();
   const keyOf = d => [d.name, d.color, d.size].map(nsK).join('|');
   const label = d => [d.name, d.color, d.size].filter(Boolean).join(' · ');
@@ -27,6 +29,7 @@
   const monthEnd = ym => { const [y,m]=ym.split('-').map(Number); return opsYmd(new Date(y, m, 0)); };
   const num = v => { const s=String(v??'').replace(/[,\s원]/g,''); if(s==='') return null; if(/^-+$/.test(s)) return 0; const n=Number(s); return isNaN(n) ? null : n; };
   const f0 = v => v==null || v==='' ? '' : won(v);
+  let skMembers=[], showDel=false;
   let month=opsToday().slice(0,7), view='simple', showPrice=false, histType='', skF='', skOpen=new Set();   // view: simple(품목별 보기 · 기본) · ledger(엑셀 표) · hist(기록) · skF: ''|diff|moved
 
   // ---------- 품목 · 기록 ----------
@@ -41,9 +44,10 @@
   const hiddenRows = () => { const G=opsGoodsCache||[]; if(!G.length) return []; const gs=new Set(G.map(g=>nsK(g.name))); return stockRows().filter(x=>!gs.has(nsK(x.d.name))); };
   const rid = x => (x.r && x.r.id) || x.vid;
   // 한 품목의 한 장소 기록 → [{date, at, t, n, memo, by}] (예전 모양도 바꿔 읽음)
-  function moves(x, loc){ const out=[];
-    (x.log||[]).forEach(g=>{ const m=g.mv; if(!m || !m.t) return; const date=m.date||opsYmd(g.at), base={date, at:g.at||'', by:g.by||'', memo:m.memo||''};
-      if(m.loc){ if(m.loc===loc) out.push({...base, t:m.t, n:+m.n||0}); return; }
+  //  del: true = 지운 기록만 (「지운 기록」 목록) · 기본 = 지우지 않은 것만
+  function moves(x, loc, del){ const out=[];
+    (x.log||[]).forEach(g=>{ const m=g.mv; if(!m || !m.t || !!g.del!==!!del) return; const date=m.date||opsYmd(g.at), base={date, at:g.at||'', by:g.by||'', memo:m.memo||'', id:(x.r&&x.r.id)||'', gd:g.del||null};
+      if(m.loc){ if(m.loc===loc) out.push({...base, t:m.t, n:+m.n||0}); else if(m.t==='move' && loc==='shop') out.push({...base, t:'xin', n:+m.n||0}); return; }
       // 예전 기록 (2026-11-24 앞 화면)
       if(m.t==='web' && loc==='wh') out.push({...base, t:'online', n:+m.n||0});
       else if(m.t==='shop' && loc==='shop') out.push({...base, t:'offline', n:+m.n||0});
@@ -51,20 +55,25 @@
       else if(m.t==='out'){ if(loc==='wh') out.push({...base, t:'self', n:+m.n||0}); else if(m.ds) out.push({...base, t:'in', n:+m.ds}); }
       else if(m.t==='count'){ const dv=loc==='wh'?m.dw:m.ds; if(dv) out.push({...base, t:'adj', n:+dv}); } });
     return out.sort((a,b)=>a.date.localeCompare(b.date) || a.at.localeCompare(b.at)); }
-  const apply = (bal, e) => e.t==='open' || e.t==='count' ? e.n : e.t==='in' || e.t==='adj' ? bal+e.n : bal-e.n;
+  const plus = t => t==='in' || t==='adj' || t==='xin';
+  const apply = (bal, e) => e.t==='open' || e.t==='count' ? e.n : plus(e.t) ? bal+e.n : bal-e.n;
   const balNow = (x, loc) => moves(x, loc).reduce(apply, 0);
   // 그달 한 장소 수불: {open, in, out:{…}, outSum, end, count, reason}
   function ledger(x, loc, ym){ const s=ym+'-01', e=monthEnd(ym), L=moves(x, loc); let open=0, cnt=null, reason=''; const o={in:0}; OUTS[loc].forEach(([k])=>o[k]=0);
+    // 2026-12-28 (질문 29 ①): 그달 안의 「엑셀 재고」(open) = 그 수부터 다시 셈 (기초로 · 실사 · 차이로 치지 않음) — 엑셀로 처음 넣은 달에 차이가 크게 나오던 것
     L.forEach(m=>{ if(m.date<s){ open=apply(open, m); return; } if(m.date>e) return;
-      if(m.t==='count' || m.t==='open'){ cnt=m.n; reason=m.memo; }
-      else if(m.t==='in' || m.t==='adj') o.in+=m.n; else if(m.t in o) o[m.t]+=m.n; });
+      if(m.t==='open'){ open=m.n; Object.keys(o).forEach(k=>o[k]=0); cnt=null; reason=''; }
+      else if(m.t==='count'){ cnt=m.n; reason=m.memo; }
+      else if(plus(m.t)) o.in+=m.n; else if(m.t in o) o[m.t]+=m.n; });
     const outSum=OUTS[loc].reduce((a,[k])=>a+o[k],0), end=open+o.in-outSum;
     return {open, in:o.in, out:o, outSum, end, count:cnt, reason}; }
   // 한 품목 저장 (기록 한 줄을 더함 · mv 가 null 이면 품목 정보만)
-  async function saveItem(x, fn, what){
+  //  edit(log) = 기록들을 고친 새 목록 (지우기 · 되살리기) — 이때 mv 는 null 이고 what 은 고친 사람 기록으로 남음
+  async function saveItem(x, fn, what, edit){
     const cur=x && x.r && x.r.id ? (rows.find(y=>y.r && y.r.id===x.r.id) || x) : x;
     const d={...((cur && cur.d) || {})}, mv=fn(d, cur); if(mv===false) return cur;
-    const now=new Date().toISOString(), r=(cur && cur.r)||{}, log=[...((cur && cur.log)||[]), ...(mv ? [{at:now, by:user.name||'', what, mv}] : [])].slice(-600), tmp={r, d, log};
+    const now=new Date().toISOString(), r=(cur && cur.r)||{}, log0=edit ? edit([...((cur && cur.log)||[])], now) : [...((cur && cur.log)||[])];
+    const log=[...log0, ...(mv ? [{at:now, by:user.name||'', what, mv}] : edit ? [{at:now, by:user.name||'', what}] : [])].slice(-600), tmp={r, d, log};
     d.wh=String(balNow(tmp,'wh')); d.shop=String(balNow(tmp,'shop')); d.key=keyOf(d); delete d.qty;
     const item={...r, id:r.id||opsId(), callType:OPS_TYPES.stock, saved:r.saved||now, takenBy:r.takenBy||user.name||'', owner:'', summary:`${label(d)} 붕정 ${d.wh} · 차방 ${d.shop}`.slice(0,120), history:JSON.stringify({kind:'stock', d, log})};
     delete item.date; delete item.org;
@@ -82,7 +91,9 @@
   // ---------- 화면 ----------
   function banner(){
     const c=cfg(), t=opsToday(), mg=c.mgr||{};
-    const who = `<span class="sk-mgr">붕정 담당 <b>${esc(mg.wh||'—')}</b> · 차방 담당 <b>${esc(mg.shop||'—')}</b></span>`;
+    // 2026-12-28 (질문 28 ①): 붕정 · 차방 담당을 여기서 고름 (공통 SY.whoBtn · 여러 명 「A, B」 · 엑셀 불러오기로 들어온 이름도 그대로)
+    const wb = k => SY.whoBtn({sel:SY.names(mg[k]), names:skMembers, def:'—', attrs:`data-skmgr="${k}"`, title:`${LOC[k]} 담당 고르기`});
+    const who = `<span class="sk-mgr">붕정 담당 ${wb('wh')} · 차방 담당 ${wb('shop')}</span>`;
     if(!c.next) return `<div class="sk-ban"><b>정기 재고조사 (2주마다)</b> 첫 조사 날짜를 정해 주세요 <input type="date" id="skFirst" value="${t}"><button type="button" class="btn primary" id="skFirstOk">정하기</button>${who}</div>`;
     const due=c.next<=t, dn=(c.done||{}), part=k=>{ const x=dn[k], ok=x && x.date && x.date>=addDays(c.next,-7);
       return ok ? `<span class="sk-part ok">${LOC[k]} ✓ ${esc(opsDateLabel(x.date))} ${esc(x.by||'')}</span>` : `<button type="button" class="btn primary" data-skmv="count" data-loc="${k}">${LOC[k]} 재고조사</button>`; };
@@ -110,7 +121,7 @@
     return `<div class="tw sk-lw sy-fit-scroll"><table class="tbl sk-led"><thead><tr><th rowspan="2" class="sk-no">NO</th><th rowspan="2" class="sk-nm">상품명</th><th rowspan="2">색상</th><th rowspan="2">사이즈</th>${showPrice?'<th rowspan="2" class="num">원가<br><small>부가세 별도</small></th><th rowspan="2" class="num">판매단가<br><small>부가세 별도</small></th>':''}`
       + `<th colspan="${5+OUTS.wh.length}" class="sk-g wh">붕정창고 수불${mg.wh?` <small>(재고담당 ${esc(mg.wh)})</small>`:''}</th><th colspan="${5+OUTS.shop.length}" class="sk-g shop">차방창고 수불${mg.shop?` <small>(재고담당 ${esc(mg.shop)})</small>`:''}</th><th rowspan="2" class="num">총 기말</th><th rowspan="2" class="num">총 실사</th><th rowspan="2" class="num">장부상<br>재고차이</th><th rowspan="2">재고 차이 사유</th></tr>`
       + `<tr>${th2('wh')}${th2('shop')}</tr></thead><tbody>`
-      + (L.length ? body : `<tr><td colspan="${22+(showPrice?2:0)}" class="empty">${items().length ? '찾은 품목이 없습니다.' : '재고 목록이 비어 있습니다. 「엑셀 불러오기」로 재고조사 엑셀을 넣어 주세요.'}</td></tr>`)
+      + (L.length ? body : `<tr><td colspan="${23+(showPrice?2:0)}" class="empty">${items().length ? '찾은 품목이 없습니다.' : '재고 목록이 비어 있습니다. 「엑셀 불러오기」로 재고조사 엑셀을 넣어 주세요.'}</td></tr>`)
       + `</tbody>${L.length?`<tfoot><tr><td></td><td><b>합계</b></td><td></td><td></td>${showPrice?'<td></td><td></td>':''}${sum('wh')}${sum('shop')}<td class="num"><b>${won(totEnd)}</b></td><td class="num">${won(totReal)}</td><td class="num">${totDiff?(totDiff>0?'+':'')+won(totDiff):''}</td><td></td></tr></tfoot>`:''}</table></div>`
       + goodsMissing();
   }
@@ -157,15 +168,27 @@
   // (2026-11-24) 품목 = 품목관리 굿즈 → 굿즈가 아닌 재고 줄은 숨기고 몇 개인지만 (이름이 다르게 적혀 굿즈와 안 맞는 것일 수도)
   function goodsMissing(){ const H=hiddenRows(); if(!H.length) return '';
     return `<details class="sk-miss"><summary>품목관리 굿즈에 없는 재고 품목 ${H.length}개 (숨김)</summary><div>${H.map(x=>`<span class="sk-mi">${esc(label(x.d))}</span>`).join('')}</div></details>`; }
+  //  기록 탭: 줄마다 「지우기」 · 「지운 기록」 단추 = 지운 기록만 (지운 사람 · 때 · 「되살리기」) — 2026-12-28 질문 26 ①
   function histView(hit){
-    const all=[]; items().forEach(x=>['wh','shop'].forEach(loc=>moves(x, loc).forEach(m=>all.push({...m, loc, name:label(x.d)}))));
-    const L=all.filter(m=>m.date.startsWith(month) && (!histType || m.t===histType) && hit({name:m.name, memo:m.memo, by:m.by})).sort((a,b)=>b.date.localeCompare(a.date) || b.at.localeCompare(a.at));
-    const types=['in','online','self','gift','fnb','offline','count','open'];
-    return `<div class="sk-hf"><select class="sy-sel" id="skType"><option value="">모든 기록</option>${types.map(t=>`<option value="${t}"${t===histType?' selected':''}>${TYPE_L[t]}</option>`).join('')}</select></div>`
-      + `<div class="tw sy-fit-scroll"><table class="tbl sk-h"><thead><tr><th>날짜</th><th>장소</th><th>종류</th><th>품목</th><th class="num">수량</th><th>누가</th><th>메모 · 사유</th></tr></thead><tbody>`
-      + (L.length ? L.map(m=>`<tr><td class="nw">${esc(opsDateLabel(m.date))}</td><td>${LOC[m.loc]}</td><td><span class="sk-tag t-${m.t}">${esc(TYPE_L[m.t]||m.t)}</span></td><td>${esc(m.name)}</td><td class="num">${m.t==='count'||m.t==='open'?`= ${won(m.n)}`:won(m.n)}</td><td>${esc(m.by)}</td><td class="hint">${esc(m.memo)}</td></tr>`).join('')
-        : `<tr><td colspan="7" class="empty">이 달에 기록이 없습니다.</td></tr>`) + `</tbody></table></div>`;
+    const all=[]; items().forEach(x=>["wh","shop"].forEach(loc=>moves(x, loc, showDel).forEach(m=>all.push({...m, loc, name:label(x.d)}))));
+    const L=all.filter(m=>(showDel || m.date.startsWith(month)) && (!histType || m.t===histType || (histType==='move' && m.t==='xin')) && hit({name:m.name, memo:m.memo, by:m.by})).sort((a,b)=>showDel ? String(b.gd.at||'').localeCompare(String(a.gd.at||'')) : (b.date.localeCompare(a.date) || b.at.localeCompare(a.at)));
+    const types=['in','online','self','gift','move','fnb','offline','count','open'], nDel=items().reduce((s,x)=>s+(x.log||[]).filter(g=>g.del && g.mv).length, 0);
+    const act = m => showDel ? `<button type="button" class="btn sm" data-skundel="${esc(m.id)}" data-at="${esc(m.at)}">되살리기</button>` : `<button type="button" class="btn sm" data-skdel="${esc(m.id)}" data-at="${esc(m.at)}">지우기</button>`;
+    return `<div class="sk-hf"><select class="sy-sel" id="skType"><option value="">모든 기록</option>${types.map(t=>`<option value="${t}"${t===histType?' selected':''}>${TYPE_L[t]}</option>`).join('')}</select>`
+      + `<button type="button" class="btn sk-delbtn${showDel?' on':''}" id="skShowDel" aria-pressed="${showDel}">${showDel?'기록으로 돌아가기':`지운 기록 <small>${nDel}</small>`}</button></div>`
+      + `<div class="tw sy-fit-scroll"><table class="tbl sk-h"><thead><tr><th>날짜</th><th>장소</th><th>종류</th><th>품목</th><th class="num">수량</th><th>누가</th><th>메모 · 사유</th>${showDel?'<th>지운 사람</th>':''}<th></th></tr></thead><tbody>`
+      + (L.length ? L.map(m=>`<tr><td class="nw">${esc(opsDateLabel(m.date))}</td><td>${LOC[m.loc]}</td><td><span class="sk-tag t-${m.t}">${esc(TYPE_L[m.t]||m.t)}</span></td><td>${esc(m.name)}</td><td class="num">${m.t==='count'||m.t==='open'?`= ${won(m.n)}`:won(m.n)}</td><td>${esc(m.by)}</td><td class="hint">${esc(m.memo)}</td>${showDel?`<td class="nw">${esc(m.gd.by||'')} <small>${esc(SY.atStamp(m.gd.at||''))}</small></td>`:''}<td class="sk-hact">${m.id && m.t!=='adj' ? act(m) : ''}</td></tr>`).join('')
+        : `<tr><td colspan="${showDel?9:8}" class="empty">${showDel?'지운 기록이 없습니다.':'이 달에 기록이 없습니다.'}</td></tr>`) + `</tbody></table></div>`;
   }
+  // 기록 하나 지우기 · 되살리기 (그 품목 줄의 그 기록 = 시각 at 으로 찾음)
+  async function setDel(id, at, del){
+    const x=rows.find(y=>y.r && y.r.id===id), g=x && (x.log||[]).find(g=>g.at===at && g.mv); if(!g){ toast('그 기록을 찾지 못했습니다.'); return; }
+    const m=g.mv, nm=label(x.d), what=`${m.loc?LOC[m.loc]+' ':''}${TYPE_L[m.t]||m.t} ${m.n}`;
+    if(del && !(await SY.yes(`${nm} · ${opsDateLabel(m.date||opsYmd(at))} ${what}${m.t==='move'?' (차방 입고도 함께)':''} 기록을 지울까요?`, '지우기'))) return;
+    try{ await pull(); const cur=rows.find(y=>y.r && y.r.id===id); if(!cur) throw new Error('품목이 없습니다');
+      await saveItem(cur, ()=>null, `${del?'기록 지움':'기록 되살림'}: ${what} (${m.date||''})`, (log, now)=>log.map(e=>{ if(e.at!==at || !e.mv) return e; const n={...e}; if(del) n.del={at:now, by:user.name||''}; else delete n.del; return n; }));
+      render(); toast(del ? '기록을 지웠습니다. 「지운 기록」에서 되살릴 수 있습니다.' : '기록을 되살렸습니다.');
+    }catch(e){ toast('저장하지 못했습니다: '+(e.code||e.message)); } }
   renderStock = function(hit){
     $('#addBtn').hidden=true;
     $('#bSum').textContent = '';
@@ -290,10 +313,10 @@
   // ---------- 이 달 엑셀로 내려받기 ----------
   async function exportXl(){
     try{ await loadXLSX(); }catch(_){ toast('엑셀 도구를 불러오지 못했습니다.'); return; }
-    const mg=cfg().mgr||{}, H1=['NO','상품명','색상','사이즈','제품 원가(원) 부가세 별도','판매 단가(원) 부가세 별도','기초 붕정재고','입고 수량','온라인 판매','자체소진','선물/접대(본사비용청구)','출고량 합계','기말 붕정재고','실사 수량','기초 차방재고','입고 수량','F&B 음료제조','오프라인 판매','출고량 합계','기말 차방재고','실사 수량','총 기말 재고량','총 실사수량 합계','장부상 재고차이','재고 차이 사유'];
+    const mg=cfg().mgr||{}, H1=['NO','상품명','색상','사이즈','제품 원가(원) 부가세 별도','판매 단가(원) 부가세 별도','기초 붕정재고','입고 수량','온라인 판매','자체소진','선물/접대(본사비용청구)','차방으로 옮김','출고량 합계','기말 붕정재고','실사 수량','기초 차방재고','입고 수량','F&B 음료제조','오프라인 판매','출고량 합계','기말 차방재고','실사 수량','총 기말 재고량','총 실사수량 합계','장부상 재고차이','재고 차이 사유'];
     const aoa=[[`${month.slice(0,4)}년 ${+month.slice(5)}월 굿즈 수불현황 · 붕정 재고담당 ${mg.wh||''} · 차방 재고담당 ${mg.shop||''} · 내려받은 날 ${opsToday()}`], H1];
     items().forEach((x,i)=>{ const a=ledger(x,'wh',month), b=ledger(x,'shop',month), d=x.d, end=a.end+b.end, has=a.count!=null || b.count!=null, real=(a.count??a.end)+(b.count??b.end);
-      aoa.push([d.no||i+1, d.name, d.color||'', d.size||'', num(d.cost)??(d.cost||''), num(d.price)??'', a.open, a.in, a.out.online, a.out.self, a.out.gift, a.outSum, a.end, a.count??'', b.open, b.in, b.out.fnb, b.out.offline, b.outSum, b.end, b.count??'', end, has?real:'', has?real-end:'', [a.reason,b.reason].filter(Boolean).join(' · ')]); });
+      aoa.push([d.no||i+1, d.name, d.color||'', d.size||'', num(d.cost)??(d.cost||''), num(d.price)??'', a.open, a.in, a.out.online, a.out.self, a.out.gift, a.out.move, a.outSum, a.end, a.count??'', b.open, b.in, b.out.fnb, b.out.offline, b.outSum, b.end, b.count??'', end, has?real:'', has?real-end:'', [a.reason,b.reason].filter(Boolean).join(' · ')]); });
     const wb=XLSX.utils.book_new(), ws=XLSX.utils.aoa_to_sheet(aoa); XLSX.utils.book_append_sheet(wb, ws, `${+month.slice(5)}월`);
     XLSX.writeFile(wb, `굿즈 재고 수불현황_${month}.xlsx`); }
 
@@ -305,6 +328,9 @@
     const sf=e.target.closest('[data-skf]'); if(sf){ skF=sf.dataset.skf; render(); return; }
     const sa=e.target.closest('[data-skall]'); if(sa){ if(sa.dataset.skall==='close') skOpen.clear(); else document.querySelectorAll('[data-skrow]').forEach(x=>skOpen.add(x.dataset.skrow)); render(); return; }
     if(e.target.id==='skXlOut'){ exportXl(); return; }
+    const dl=e.target.closest('[data-skdel]'); if(dl){ setDel(dl.dataset.skdel, dl.dataset.at, true); return; }
+    const ud=e.target.closest('[data-skundel]'); if(ud){ setDel(ud.dataset.skundel, ud.dataset.at, false); return; }
+    if(e.target.closest('#skShowDel')){ showDel=!showDel; render(); return; }
     const ag=e.target.closest('[data-skaddg]'); if(ag){ const g=opsGoodsCache.find(x=>x.name===ag.dataset.skaddg); if(!g) return; ag.disabled=true;
       try{ await saveItem({r:{}, d:{}, log:[]}, d=>{ Object.assign(d, {name:g.name, price:g.price!=null?String(Math.round(g.price/1.1)):'', no:String(items().length+1)}); return null; }, ''); render(); toast(`「${g.name}」을 재고 목록에 넣었습니다.`); }catch(err){ ag.disabled=false; toast('넣지 못했습니다: '+(err.code||err.message)); } return; }
     if(e.target.id==='skFirstOk'){ const d=$('#skFirst').value; if(!d) return; try{ await saveCfg({next:d}, `첫 조사일 ${d}`); render(); }catch(err){ toast('저장하지 못했습니다: '+(err.code||err.message)); } return; }
@@ -316,5 +342,9 @@
     if(e.target.id==='skType'){ histType=e.target.value; render(); }
     if(e.target.id==='skPrice'){ showPrice=e.target.checked; render(); }
     if(e.target.id==='skXl'){ const f=e.target.files[0]; e.target.value=''; if(f) openXl(f); } });
+  // 담당 고르기 (질문 28 ①) — 고르면 바로 저장
+  document.addEventListener('sy-who', async e=>{ const k=e.detail.ds.skmgr; if(!k) return; const v=SY.names(e.detail.list).join(', '), mg=cfg().mgr||{}; if(SY.names(mg[k]).join(', ')===v) return;
+    try{ await saveCfg({mgr:{...mg, [k]:v}}, `${LOC[k]} 담당 ${v||'없음'}`); render(); }catch(err){ toast('저장하지 못했습니다: '+(err.code||err.message)); render(); } });
+  if(!GUEST) SY.call({action:'members'}).then(j=>{ skMembers=(j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean).sort((a,b)=>a.localeCompare(b,'ko')); render(); }).catch(()=>{});
   opsLoadGoods().then(()=>render());
 })();
