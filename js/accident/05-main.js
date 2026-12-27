@@ -10,6 +10,7 @@ new MutationObserver(()=>{ const m=document.getElementById('editModal'); if(!m.h
   if(accGo){ const id=accGo; accGo=''; const x=rows.find(y=>y.r.id===id) || (putRow.last && putRow.last.r.id===id ? putRow.last : null); if(x){ openEdit(x); return; } }
   m.hidden=false; }).observe(document.getElementById('editModal'), {attributes:true, attributeFilter:['hidden']});
 document.addEventListener('DOMContentLoaded', ()=>{ $('#bTitle').textContent='사고 목록';
+  if(!ACC_GUEST) SY_TABWIN.bind(document.getElementById('board'), {full:true});   // 단계 거르기 · 찾기 · 연도로 줄 수가 바뀌어도 창 윗변 그대로 (2026-12-27 QA · 헌법 스물여덟 6 · 단체예약 목록과 같음)
   const open0=openEdit; openEdit=function(row){ OPS_PAGE.fields = ACC_GUEST || (ACC_MQ.matches && !row) ? ACC_QFIELDS : ACC_FIELDS;   // 휴대폰에서 새로 접수 · 로그인 없이 = 짧은 칸 (위 「휴대폰 · 로그인 없이 접수」)
     const r=open0.apply(this, arguments); accBase=JSON.parse(JSON.stringify(form)); accDirtyPaint(); return r; };   // 사고를 열 때마다 「처음 값」을 잡아 둠 (저장 안 한 수정 표시 · 아래)
   if(ACC_GUEST){ accStartShow(false); openEdit(null); return; }   // 로그인 없이: 바로 접수 칸
@@ -42,7 +43,7 @@ function accErpApply(){ const text=(document.getElementById('accErpIn').value||'
   if(dm){ form.date=`${dm[1]}-${String(dm[2]).padStart(2,'0')}-${String(dm[3]).padStart(2,'0')}`; got.push('사고 일자'); }
   const vm=/방문자\s*정보\s*([^\s(（]+)\s*[(（]\s*([\d\- ]{8,})\s*[)）]/.exec(text);
   if(vm){ form.booker=vm[1]; form.bookerPhone=(SY.fmtPhone && SY.fmtPhone(vm[2])) || vm[2].trim(); if(form.bookerSame){ form.person=form.booker; form.phone=form.bookerPhone; } got.push('대표 예약자'); }
-  accErpOpen(false); paintForm(); toast(got.length ? `${got.join(' · ')}을(를) 채웠습니다.` : '예약 내역을 넣었습니다.'); }
+  accErpOpen(false); paintForm(); toast(got.length ? `${got.join(' · ')}를 채웠습니다.` : '예약 내역을 넣었습니다.'); }   // 채우는 것은 「사고 일자」 · 「대표 예약자」 둘뿐이라 늘 「를」 (2026-12-27 QA · 예전 「을(를)」)
 document.addEventListener('click', e=>{ const t=e.target; if(!t.closest) return;
   if(t.id==='accErpBtn'){ accErpOpen(true); return; }
   if(t.id==='accErpX'){ accErpOpen(false); return; }
@@ -94,6 +95,15 @@ var accBase={};
 function accIsDirty(){ const ks=new Set([...Object.keys(accBase), ...Object.keys(form||{})]); ks.delete('notes');
   for(const k of ks){ const a=accBase[k], b=form[k]; if(JSON.stringify(a==null||a===false ? '' : a)!==JSON.stringify(b==null||b===false ? '' : b)) return true; } return false; }
 function accDirtyPaint(){ const b=document.getElementById('eSave'); if(b) b.classList.toggle('dirty', !b.hidden && accIsDirty()); }
+// 고친 채 다른 사고로 넘어가면 묻기 (2026-12-27 QA · 운영팀 「고치는 창을 고친 채 닫으면 묻는다」 — 이 화면은 접수 칸이 늘 떠 있어서 「닫기」 = 다른 사고를 열거나 새 접수를 시작하는 것)
+//  막는 것: 머리줄 「＋ 새 접수」 · 목록의 줄 · 「＋ 사고 접수」 · 첫 화면 찾기의 줄 · 접수 끝 「새 사고 접수」. 「닫을까요」에 「닫기」를 누르면 고친 것을 버리고 누른 일을 그대로 함
+const ACC_LEAVE = '#accNewBtn, #accStartNew, #addBtn, #accListModal [data-edit], [data-accopen]';
+document.addEventListener('click', async e=>{ const t=e.target.closest && e.target.closest(ACC_LEAVE); if(!t || t._accGo) return;
+  const m=document.getElementById('editModal'), sv=document.getElementById('eSave'); if(!m || m.hidden || !sv || sv.hidden || !accIsDirty()) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if(!(await SY.yes('저장하지 않은 수정이 있습니다. 닫을까요?', '닫기'))) return;
+  accBase=JSON.parse(JSON.stringify(form)); accDirtyPaint(); t._accGo=1; try{ t.click(); } finally { t._accGo=0; } }, true);
+window.addEventListener('beforeunload', e=>{ const m=document.getElementById('editModal'), sv=document.getElementById('eSave'); if(m && !m.hidden && sv && !sv.hidden && accIsDirty()){ e.preventDefault(); e.returnValue=''; } });   // 창을 닫거나 다른 화면으로 갈 때는 브라우저가 묻는 「사이트에서 나가시겠습니까?」
 ['input','change','click','focusout'].forEach(ev=>document.addEventListener(ev, e=>{ if(e.target.closest && e.target.closest('#editModal')) setTimeout(accDirtyPaint, 0); }));
 
 // ---------- 칸을 적으면 단계가 저절로 넘어감 (2026-11-28) ----------

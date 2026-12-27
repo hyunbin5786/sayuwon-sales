@@ -64,6 +64,10 @@ function accTcPaint(){ const r=accTcCur();
   m.querySelector('.sy-setwin').dataset.setOn = accTc.sel || 'none';
   SY.setWin(m, {alerts:'acctask', onShow:k=>{ if(k===accTc.sel || !accTc.list.some(x=>x.id===k)) return; accTc.sel=k; accTcPaint(); }});
   document.getElementById('atcSave').classList.toggle('dirty', accTc.dirty); }
+// 고친 채 닫으면 묻기 (2026-12-27 QA · × · Esc) — 「닫기」를 누르면 고친 것을 버리고 닫음
+async function accTcClose(){ const m=document.getElementById('accTcfgModal'); if(!m || m.hidden || accTc.closing) return;
+  if(accTc.dirty){ accTc.closing=1; const ok=await SY.yes('저장하지 않은 수정이 있습니다. 닫을까요?', '닫기'); accTc.closing=0; if(!ok) return; }
+  accTcOpen(false); }
 const accTcTouch = () => { accTc.dirty=true; document.getElementById('atcSave').classList.add('dirty'); };
 async function accTcSave(){ if(accTc.list.some(r=>!String(r.title||'').trim())){ toast('과업 이름을 넣어 주세요.'); return; }
   const b={}, c=[];
@@ -77,7 +81,7 @@ async function accTcSave(){ if(accTc.list.some(r=>!String(r.title||'').trim())){
     accTc.dirty=false; accTcPaint(); toast('저장했습니다.'); }catch(e){ accFail(e); } }
 document.addEventListener('click', e=>{ const t=e.target; if(!t.closest) return;
   if(t.id==='accTcfgBtn'){ accTcOpen(true); return; }
-  if(t.id==='accTcfgX'){ accTcOpen(false); return; }
+  if(t.id==='accTcfgX'){ accTcClose(); return; }
   if(!t.closest('#accTcfgModal')) return;
   const s=t.closest('[data-atcsel]'); if(s){ accTc.sel=s.dataset.atcsel; accTcPaint(); return; }
   if(t.id==='atcAdd'){ const id='c'+Date.now().toString(36); accTc.list.push({id, title:'', when:'st1', due:0, subs:[], off:false, base:false}); accTc.sel=id; accTcTouch(); accTcPaint(); document.getElementById('atcTitle')?.focus(); return; }
@@ -93,4 +97,4 @@ document.addEventListener('input', e=>{ const r=accTcCur(); if(!r || e.target.id
 document.addEventListener('change', e=>{ const r=accTcCur(), t=e.target; if(!r) return;
   if(t.id==='atcWhen'){ r.when=t.value; accTcTouch(); accTcPaint(); } else if(t.id==='atcDue'){ r.due=+t.value||0; accTcTouch(); } else if(t.id==='atcOff'){ r.off=t.checked; accTcTouch(); accTcPaint(); } });
 document.addEventListener('keydown', e=>{ const m=document.getElementById('accTcfgModal'); if(!m || m.hidden) return;
-  if(e.key==='Escape'){ e.stopPropagation(); accTcOpen(false); } else if(e.key==='Enter' && !e.isComposing && e.target.id==='atcSubIn'){ e.preventDefault(); document.getElementById('atcSubAdd').click(); } }, true);
+  if(e.key==='Escape'){ if(!document.getElementById('askModal').hidden) return; e.stopPropagation(); accTcClose(); } else if(e.key==='Enter' && !e.isComposing && e.target.id==='atcSubIn'){ e.preventDefault(); document.getElementById('atcSubAdd').click(); } }, true);
