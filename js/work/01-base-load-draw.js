@@ -106,7 +106,9 @@
   const anyOff = () => ((W && W.staff)||[]).some(memOff);
   //  이름표를 눌러 근무 · 휴가 · 출장을 넣고 고치는 사람 (2026-12-17 운영팀 「근태 관리자가 아닌 사람은 본인만 · 근태 관리자는 자신이 속한 팀만 · 1열 주간 캘린더도 동일」): 본인 · 관리자(직책) · 이 근무표의 근태 관리자 중 그 사람과 같은 팀에 든 사람
   const sameTm = n => { const M=opsTeamsOf(teamH, me); return opsTeamsOf(teamH, n).some(t=>M.includes(t)); };
-  const canMan = n => !!me && (n===me || SY_TEAM.admin() || (wmOk() && sameTm(n)));
+  //  근태 관리자와 그 사람이 둘 다 팀이 없으면 같은 팀으로 봄 — 팀이 없는 근태 관리자도 팀이 없는 사람의 이름표를 고칠 수 있게 (2026-12-27 운영팀 · 전체 QA 질문)
+  const noTm2 = n => !opsTeamsOf(teamH, me).length && !opsTeamsOf(teamH, n).length;
+  const canMan = n => !!me && (n===me || SY_TEAM.admin() || (wmOk() && (sameTm(n) || noTm2(n))));
   //  멤버관리에 있는 사람만 (2026-12-18 운영팀 「멤버관리에 있는 사람만 넣어지도록」 · 12-17 의 「지난 날은 남김」을 바꿈): 멤버 목록(memNames · 지워진 줄 빼고 · 앞뒤 빈칸 없앤 이름)에 없는 사람은
   //   근무일정표(1열 · 2열 · 휴대폰 · 이웃 달 칸) · 월별 근태 관리(화면 · 엑셀) 어디에서도, 지난 날 · 지난 달도 보이지 않음 — 판단은 이 한 줄(gone)
   //   저장된 근무표 · 근태 줄은 고치지 않음(보이는 것만 거름 · 저장은 늘 저장된 줄을 사람마다 고침 → 숨긴 사람 자료는 그대로 · 멤버를 다시 넣으면 다시 보임) · 멤버 목록을 아직 못 받았거나 못 받으면(빈 목록) 거르지 않음

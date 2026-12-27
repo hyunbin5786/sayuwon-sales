@@ -18,7 +18,8 @@
   const upBtn = (k, i) => i ? `<button type="button" class="wk-x" data-up="${k}" data-i="${i}" title="위로" aria-label="위로">↑</button>` : `<span class="wk-x"></span>`;
   const wmPos = () => { if(window.SY_WM && SY_WM.setPos && cd) SY_WM.setPos(cd.pos.map(p=>({id:p.id, name:String(p.name||'').trim()})).filter(p=>p.name)); };   // 고치는 중인 구분을 팀 기본 구분 · 멤버 근무유형의 고르기에 바로
   function cfgDraw(){ const P=cd.pos; wmPos();
-    $('#cfgPos').innerHTML = P.map((p,i)=>`<li data-i="${i}">${SY.dragHandle()}<input data-cp="${i}" value="${esc(p.name)}" data-ime="ko" maxlength="16"><button type="button" class="wk-x" data-del="pos" data-i="${i}" title="빼기" aria-label="${esc(p.name)} 빼기">×</button></li>`).join('');
+    //  구분 지우기 = 팀 목록(근무 기본 창)과 같은 쓰레기통 아이콘 (2026-12-27 운영팀 · 전체 QA 질문)
+    $('#cfgPos').innerHTML = P.map((p,i)=>`<li data-i="${i}">${SY.dragHandle()}<input data-cp="${i}" value="${esc(p.name)}" data-ime="ko" maxlength="16"><button type="button" class="ic-btn" data-del="pos" data-i="${i}" title="구분 지우기" aria-label="${esc(p.name)} 지우기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button></li>`).join('');
     $('#cfgWhy').innerHTML = cd.reasons.map((r,i)=>`<li data-i="${i}">${SY.dragHandle()}<input data-cw="${i}" value="${esc(r)}" data-ime="ko" maxlength="30"><button type="button" class="wk-x" data-del="reasons" data-i="${i}" title="빼기" aria-label="${esc(r)} 빼기">×</button></li>`).join('');
     cfgDirty(); }
   $('#cfgModal').addEventListener('input', e=>{ const t=e.target, d=t.dataset; if(!cd) return;
