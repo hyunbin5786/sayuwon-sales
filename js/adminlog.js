@@ -10,6 +10,8 @@
   const user = SY.user() || {}; $('#me').innerHTML = user.name ? `👤 <b>${esc(user.name)}</b>` : '';
   let L = null, E = [], ITEMS = [], SCAN = null;   // L [{at, acct, name, phone, why}] 최근 것부터 · null = 아직 못 받음 · E 고친 것(오래된 것부터) · SCAN 수정 기록에서 찾은 것(처음 펼칠 때 한 번)
   const open = new Set();   // 펼친 행 (접속 시각|계정)
+  let SORT = null;   // 열 제목 정렬 (공통 SY_SORT · 2026-12-28 QA) — null = 기본(최근 것부터) · {k:'at'|'acct'|'name', d:1|-1}
+  const SORT_T = {at:'date'};
   const key = e => e.at+'|'+(e.acct||'');
   const when = iso => { const d=new Date(iso); return isNaN(d) ? '' : `${d.getFullYear()}-${P(d.getMonth()+1)}-${P(d.getDate())} (${'일월화수목금토'[d.getDay()]}) ${P(d.getHours())}:${P(d.getMinutes())}`; };
   const hm = iso => { const d=new Date(iso); return isNaN(d) ? '' : `${d.getMonth()+1}/${d.getDate()} ${P(d.getHours())}:${P(d.getMinutes())}`; };
@@ -39,6 +41,7 @@
     if(!L){ b.innerHTML = SY.skel('table', 5, {cols:5, label:'관리자 접속 기록을 불러오는 중'}); return; }
     const q=$('#alQ').value.trim().toLowerCase().replace(/\s/g,''), qd=q.replace(/\D/g,'');
     const R=L.filter(e=>!q || [e.name, e.acct, e.why, when(e.at)].some(v=>String(v||'').toLowerCase().replace(/\s/g,'').includes(q)) || (qd.length>=3 && String(e.phone||'').replace(/\D/g,'').includes(qd)));
+    if(SORT) R.sort((a,b)=>SY_SORT.cmp(SORT, (x,k)=>x[k]||'', SORT_T)(a,b) || String(b.at).localeCompare(String(a.at)));
     $('#alSum').textContent = L.length ? (R.length===L.length ? `${L.length}건` : `${R.length} / ${L.length}건`) : '';
     b.innerHTML = R.map(e=>{ const k=key(e), on=open.has(k);
       return `<tr class="al-r${on ? ' on' : ''}" data-k="${esc(k)}" tabindex="0" role="button" aria-expanded="${on}"><td class="c-at" data-l="접속 일시"><span class="al-tw" aria-hidden="true">${on ? '▾' : '▸'}</span>${esc(when(e.at))}</td><td data-l="관리자 계정">${esc(e.acct||'')}</td><td data-l="이름"><b>${esc(e.name||'')}</b></td><td class="c-ph" data-l="연락처">${esc(e.phone||'')}</td><td class="c-why" data-l="이유">${esc(e.why||'')}</td></tr>`
@@ -52,6 +55,7 @@
     try{ const j=await SY.list(); take((SY.live && SY.live.apply) ? SY.live.apply(j.items||[]) : (j.items||[])); e.hidden=true; }
     catch(ex){ e.textContent = ex && ex.code==='bad_key' ? SY.authFail() : '기록을 받지 못했습니다. 인터넷 연결을 확인하고 다시 열어 주세요.'; e.hidden=false; if(!L){ L=[]; paint(); $('#alSum').textContent=''; } } }
   $('#alQ').addEventListener('input', paint);
+  SY_SORT.bind(document.querySelector('.al-t thead'), ()=>SORT, st=>{ SORT=st; paint(); }, SORT_T);
   try{ SY.live.on(m=>{ if(m && m.t==='put' && (SY_ADMLOG.isRow(m.item) || SY_ADMLOG.isEdit(m.item))) load(); }); }catch(_){}
   paint(); SY.listCached().then(items=>{ if(!L) take(items); }).catch(()=>{}); load();
 })();

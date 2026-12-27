@@ -27,3 +27,11 @@
 #skModal .dbox .dtxt{height:34px}
 #board .dbox .dtxt:not([readonly]),#skModal .dbox .dtxt:not([readonly]){cursor:text}
 #board .dbox .dpick,#skModal .dbox .dpick{position:absolute;left:0;bottom:0;width:1px!important;height:1px!important;min-width:0!important;opacity:0;pointer-events:none;border:0;padding:0}
+
+/* 2026-12-28: 차방으로 옮김 · 붕정에서 옮김 이름표 · 기록 탭 「지운 기록」 · 줄마다 지우기 · 알림 줄 담당 고르기 */
+.sk-tag.t-move,.sk-tag.t-xin{background:var(--yellow-96a);color:var(--yellow-42b)}
+.sk-hf{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sk-delbtn small{color:var(--muted);margin-left:2px}
+.sk-delbtn.on{background:var(--gray-94a)}
+.sk-h td.sk-hact{text-align:right;white-space:nowrap}
+.sk-mgr .whopick{vertical-align:middle}
