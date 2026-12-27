@@ -97,7 +97,7 @@ function renderFinal(){
         : `<span class="hint">${esc([r.memo, r.edited ? '직접 수정함' : ''].filter(Boolean).join(' · '))}</span>`}</td></tr>`).join('')
       : `<tr><td colspan="8" class="empty">이 관람권 예약이 없습니다.</td></tr>`
   }</tbody></table></div>`;
-  SY_SORT.bind($('tbl3'), () => state.sort3, s => { state.sort3 = s; renderFinal(); }); SY_SORT.paint($('tbl3'), state.sort3);
+  SY_SORT.bind($('tbl3'), () => state.sort3, s => { state.sort3 = s; renderFinal(); }, SORT_NUM); SY_SORT.paint($('tbl3'), state.sort3);
   $('tbl3').querySelectorAll('select[data-sol]').forEach(s => s.onchange = () => {
     refunds[s.dataset.sol].solIdx = Number(s.value);
     computeFinal();

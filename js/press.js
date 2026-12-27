@@ -81,7 +81,7 @@
     const F=filtered(), cnt=dupCount(), show=F.slice(0, limit);
     $('#sum').textContent = `${rows.length}명${F.length!==rows.length?` · 보이는 ${F.length}명`:''}${checked.size?` · 체크 ${checked.size}명`:''}`;
     const hd=$('#head'); if(!hd.firstChild){ hd.innerHTML = `<tr><th class="ck"><input type="checkbox" id="ckAll" title="보이는 줄 모두"></th>${COLS.map(([k,l])=>`<th class="c-${k}"><button type="button" class="sy-sortbtn" data-sy-sort="${k}">${l}</button></th>`).join('')}</tr>`;
-      SY_SORT.bind(hd, ()=>sortS, s=>{ sortS=s; render(); }); }   // 열 제목 = 한 번만 그림 · 누르면 그 열로 정렬 (2026-12-15)
+      SY_SORT.bind(hd, ()=>sortS, s=>{ sortS=s; render(); }, {arts:'num', upd:'date'}); }   // 열 제목 = 한 번만 그림 · 누르면 그 열로 정렬 (2026-12-15)
     $('#body').innerHTML = show.length ? show.map(r=>{ const dup=isDup(r, cnt);
       return `<tr class="pr-r${checked.has(r.id)?' sel':''}" data-id="${esc(r.id)}"><td class="ck"><input type="checkbox" data-ck="${esc(r.id)}"${checked.has(r.id)?' checked':''}></td>`
         + COLS.map(([k])=>`<td class="c-${k}${k==='email'&&dup?' dup':''}">${k==='beat' ? beatTags(r) : k==='arts' ? artBtn(r) : esc(r[k]||'')}</td>`).join('') + `</tr>`; }).join('')

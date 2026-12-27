@@ -276,7 +276,8 @@ const COLS1 = [['slot','분류'],['name','예매자'],['phone','전화번호'],[
 
 /* 정렬: 열 제목을 누를 때마다 오름차순 → 내림차순 → 입력 순서 — 공통 모듈 SY_SORT(js/common/12-col-sort.js · 모양 .sy-sortbtn) · 지금 정렬 = null 또는 {k, d:1|-1} (2026-12-27 운영팀 「공통 모양으로」 · 예전 ↕ ▲ ▼ 작은 단추) */
 const sortVal = (r, k) => k === 'total' ? r.adult + r.student : k === 'name' ? String(r.name || '') : r[k];
-const SORT_KEYS = ['name', 'adult', 'student']; // 정렬 버튼을 붙이는 열: 예매자·성인수·학생수
+const SORT_KEYS = ['name', 'adult', 'student'];
+const SORT_NUM = { adult:'num', student:'num', total:'num' };   // 숫자 열 = 처음 누르면 큰 것부터 (공통 SY_SORT · 2026-12-27) // 정렬 버튼을 붙이는 열: 예매자·성인수·학생수
 function sortRows(list, s, get = x => x){
   if (!s?.k) return list;
   const m = s.d < 0 ? -1 : 1;
@@ -296,7 +297,7 @@ function renderEditable(el, rows, onChange){
     r[k] = (k === 'adult' || k === 'student') ? num(td.textContent) : td.textContent.trim();
     onChange();
   });
-  SY_SORT.bind(el, () => state.sort1, s => { state.sort1 = s; onChange(); }); SY_SORT.paint(el, state.sort1);   // 한 번만 걸리고(상자에) · 다시 그릴 때마다 화살표만 다시
+  SY_SORT.bind(el, () => state.sort1, s => { state.sort1 = s; onChange(); }, SORT_NUM); SY_SORT.paint(el, state.sort1);   // 한 번만 걸리고(상자에) · 다시 그릴 때마다 화살표만 다시
 }
 
 function render1(){
@@ -748,7 +749,7 @@ function renderFinal(){
         : `<span class="hint">${esc([r.memo, r.edited ? '직접 수정함' : ''].filter(Boolean).join(' · '))}</span>`}</td></tr>`).join('')
       : `<tr><td colspan="8" class="empty">이 관람권 예약이 없습니다.</td></tr>`
   }</tbody></table></div>`;
-  SY_SORT.bind($('tbl3'), () => state.sort3, s => { state.sort3 = s; renderFinal(); }); SY_SORT.paint($('tbl3'), state.sort3);
+  SY_SORT.bind($('tbl3'), () => state.sort3, s => { state.sort3 = s; renderFinal(); }, SORT_NUM); SY_SORT.paint($('tbl3'), state.sort3);
   $('tbl3').querySelectorAll('select[data-sol]').forEach(s => s.onchange = () => {
     refunds[s.dataset.sol].solIdx = Number(s.value);
     computeFinal();
@@ -856,7 +857,7 @@ function renderReview(){
       <td style="text-align:center"><input type="checkbox" data-key="${esc(reviewKey(r))}" ${on ? 'checked' : ''} style="width:18px;height:18px;cursor:pointer"></td></tr>`; }).join('')
   }</tbody></table></div>` : '<div class="empty">미등록 예약이 없습니다. 모두 등록되었습니다.</div>';
   $('tbl5').querySelectorAll('input[data-key]').forEach(c => c.onchange = () => { state.checks[c.dataset.key] = c.checked; renderReview(); });
-  SY_SORT.bind($('tbl5'), () => state.sort5, s => { state.sort5 = s; renderReview(); }); SY_SORT.paint($('tbl5'), state.sort5);
+  SY_SORT.bind($('tbl5'), () => state.sort5, s => { state.sort5 = s; renderReview(); }, SORT_NUM); SY_SORT.paint($('tbl5'), state.sort5);
   // 전체 등록: 지금 보고 있는 관람권(오전권/오후권/전체)의 예약을 한 번에 체크. 모두 체크돼 있으면 전체 해제
   const partName = state.filter5 === 'am' ? '오전권 ' : state.filter5 === 'pm' ? '오후권 ' : '';
   const allDone = view.length > 0 && view.every(isDone);

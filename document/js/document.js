@@ -2440,7 +2440,7 @@
     return k === "kind" ? (KIND_LABEL[kindView(it.kind)] || it.kind) : k === "day" ? DAY_LABEL[dayKind(it)] : k === "form" ? ISSUER_LABEL[issuerOf(it)] :
       k === "disc" ? (it.disc ? 0 : 1) : it[k];   // 할인 대상: 오름차순이면 체크한 품목 먼저
   }
-  SY_SORT.bind(document.querySelector("#catalog-modal .cattable thead"), function(){ return catSort; }, function(s){ catSort = s; renderCatalog(); });
+  SY_SORT.bind(document.querySelector("#catalog-modal .cattable thead"), function(){ return catSort; }, function(s){ catSort = s; renderCatalog(); }, CAT_SORT_TYPE);
   function renderCatalog(){
     var q = normName(document.getElementById("cat-search").value).toLowerCase();
     paintCatKinds();

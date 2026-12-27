@@ -240,7 +240,7 @@
   }
   let view='all';   // 집계 기록에서 보고 있는 것: 'all' 또는 기간 이름
   $('#aggPer').addEventListener('change', e=>{ view=e.target.value; paintRecords(T.data(), true); });
-  SY_SORT.bind($('#records'), ()=>SORT, s=>{ SORT=s; paintRecords(T.data()); });   // 「전체」 표의 열 제목 (화살표 그림 · aria-sort 는 공통 모듈 · 스크롤 자리는 그대로)
+  SY_SORT.bind($('#records'), ()=>SORT, s=>{ SORT=s; paintRecords(T.data()); }, STYPE);   // 「전체」 표의 열 제목 (화살표 그림 · aria-sort 는 공통 모듈 · 스크롤 자리는 그대로)
   // 여러 기간(엑셀 기록 · 당일 누적 합)을 하나로 더함 — 여행사는 이름으로 맞춤 · 비중은 다시 계산
   function mergeAll(srcs){ const by=new Map(), all={rows:0, n:0, amt:0}, mon=new Map(), hasAll=srcs.length>0 && srcs.every(s=>s.all);   // 전체 방문이 없는 예전 기록이 하나라도 섞이면 「전체 방문 가운데」는 안 보임 (모자란 합으로 비중을 내지 않게)
     srcs.forEach(s=>{ if(s.all){ all.rows+=s.all.rows||0; all.n+=s.all.n||0; all.amt+=s.all.amt||0; }

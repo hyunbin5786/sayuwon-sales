@@ -88,7 +88,7 @@ function renderReview(){
       <td style="text-align:center"><input type="checkbox" data-key="${esc(reviewKey(r))}" ${on ? 'checked' : ''} style="width:18px;height:18px;cursor:pointer"></td></tr>`; }).join('')
   }</tbody></table></div>` : '<div class="empty">미등록 예약이 없습니다. 모두 등록되었습니다.</div>';
   $('tbl5').querySelectorAll('input[data-key]').forEach(c => c.onchange = () => { state.checks[c.dataset.key] = c.checked; renderReview(); });
-  SY_SORT.bind($('tbl5'), () => state.sort5, s => { state.sort5 = s; renderReview(); }); SY_SORT.paint($('tbl5'), state.sort5);
+  SY_SORT.bind($('tbl5'), () => state.sort5, s => { state.sort5 = s; renderReview(); }, SORT_NUM); SY_SORT.paint($('tbl5'), state.sort5);
   // 전체 등록: 지금 보고 있는 관람권(오전권/오후권/전체)의 예약을 한 번에 체크. 모두 체크돼 있으면 전체 해제
   const partName = state.filter5 === 'am' ? '오전권 ' : state.filter5 === 'pm' ? '오후권 ' : '';
   const allDone = view.length > 0 && view.every(isDone);

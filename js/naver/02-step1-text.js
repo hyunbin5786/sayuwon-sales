@@ -109,7 +109,8 @@ const COLS1 = [['slot','분류'],['name','예매자'],['phone','전화번호'],[
 
 /* 정렬: 열 제목을 누를 때마다 오름차순 → 내림차순 → 입력 순서 — 공통 모듈 SY_SORT(js/common/12-col-sort.js · 모양 .sy-sortbtn) · 지금 정렬 = null 또는 {k, d:1|-1} (2026-12-27 운영팀 「공통 모양으로」 · 예전 ↕ ▲ ▼ 작은 단추) */
 const sortVal = (r, k) => k === 'total' ? r.adult + r.student : k === 'name' ? String(r.name || '') : r[k];
-const SORT_KEYS = ['name', 'adult', 'student']; // 정렬 버튼을 붙이는 열: 예매자·성인수·학생수
+const SORT_KEYS = ['name', 'adult', 'student'];
+const SORT_NUM = { adult:'num', student:'num', total:'num' };   // 숫자 열 = 처음 누르면 큰 것부터 (공통 SY_SORT · 2026-12-27) // 정렬 버튼을 붙이는 열: 예매자·성인수·학생수
 function sortRows(list, s, get = x => x){
   if (!s?.k) return list;
   const m = s.d < 0 ? -1 : 1;
@@ -129,7 +130,7 @@ function renderEditable(el, rows, onChange){
     r[k] = (k === 'adult' || k === 'student') ? num(td.textContent) : td.textContent.trim();
     onChange();
   });
-  SY_SORT.bind(el, () => state.sort1, s => { state.sort1 = s; onChange(); }); SY_SORT.paint(el, state.sort1);   // 한 번만 걸리고(상자에) · 다시 그릴 때마다 화살표만 다시
+  SY_SORT.bind(el, () => state.sort1, s => { state.sort1 = s; onChange(); }, SORT_NUM); SY_SORT.paint(el, state.sort1);   // 한 번만 걸리고(상자에) · 다시 그릴 때마다 화살표만 다시
 }
 
 function render1(){
