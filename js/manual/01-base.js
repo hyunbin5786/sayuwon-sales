@@ -43,7 +43,8 @@
   async function load(quiet){
     if(!quiet) st('불러오는 중…','');
     if(!loaded) $('#main').innerHTML=SY.skel('text', 14, {label:'매뉴얼을 불러오는 중'});   // 받는 동안 글 자리에 스켈레톤 (2026-11-27 · js/common.js SY.skel)
-    try{ const j=await SY.call({action:'manualList'}); rows=(j.items||[]).map(r=>({...r, data: typeof r.data==='string' ? (()=>{ try{ return JSON.parse(r.data||'{}'); }catch(_){ return {}; } })() : (r.data||{})})); loaded=true; st('',''); buildIndex(); paint(); }
+    try{ const j=await SY.call({action:'manualList'}); rows=(j.items||[]).map(r=>({...r, data: typeof r.data==='string' ? (()=>{ try{ return JSON.parse(r.data||'{}'); }catch(_){ return {}; } })() : (r.data||{})}));
+      trashRow=rows.find(r=>r.id===TRASH_ID)||null; rows=rows.filter(r=>r.id!==TRASH_ID); loaded=true; st('',''); buildIndex(); paint(); }
     catch(e){ st(e.code==='bad_action' ? '서버(Cloudflare)를 새 코드로 올려야 합니다' : e.code==='bad_key' ? SY.authFail() : '불러오지 못함','bad');
       if(!loaded) $('#main').innerHTML = `<div class="mn-empty"><p><b>매뉴얼을 불러오지 못했습니다.</b></p><p class="hint">${e.code==='bad_action' ? '서버(Cloudflare Worker)에 cloudflare/worker.js 새 코드를 붙여 넣어 주세요 (manual 표).' : esc(e.code||e.message)}</p></div>`; }
   }
@@ -54,9 +55,27 @@
       st(`저장됨 ${new Date().toTimeString().slice(0,5)}${what?' · '+what:''}`,'ok'); buildIndex(); return true; }
     catch(e){ st('저장 못 함','bad'); toast(e.code==='bad_key' ? SY.authFail() : e.code==='bad_action' ? '서버(Cloudflare)를 새 코드로 올려야 저장됩니다.' : '저장하지 못했습니다: '+(e.code||e.message), 4500); return false; }
   }
+  // 삭제된 항목 (2026-12-28 QA · 운영팀 「삭제해도 되살릴 수 없는 곳은 삭제된 ○○ 목록 + 되살리기」 · 철칙 2): 지우기 전에 그 줄을 휴지통 줄(id mtrash0 · kind prop · 화면 목록에는 안 나옴)의 data.trash 에 담아 둠
+  //  서버의 manualDel 은 지운 표시만 하고 줄은 남김 → 되살리기 = 같은 id 로 다시 저장(manualSave 가 지운 표시를 지움) · 담는 것은 고친 이력 최근 5개까지 · 최근 100개
+  const TRASH_ID='mtrash0'; let trashRow=null;
+  const trashList = () => (trashRow && Array.isArray(trashRow.data.trash)) ? trashRow.data.trash : [];
+  async function trashPut(list){
+    const keep=list.slice(0,100); while(keep.length>1 && JSON.stringify(keep).length>180000) keep.pop();
+    const tr={id:TRASH_ID, kind:'prop', title:'삭제된 항목', cat:'', start:'', end:'', ord:0, data:{trash:keep}};
+    await SY.call({action:'manualSave', rows:[{...tr, data:JSON.stringify(tr.data)}]}); trashRow=tr; }
   async function remove(ids, what){
-    try{ await SY.call({action:'manualDel', ids}); rows=rows.filter(r=>!ids.includes(r.id)); buildIndex(); st('지움 · '+what,'ok'); return true; }
+    try{ const gone=rows.filter(r=>ids.includes(r.id)).map(r=>{ const d={...(r.data||{})}; if(Array.isArray(d.hist)) d.hist=d.hist.slice(-5); return {...r, data:d, deleted:new Date().toISOString(), deletedBy:user.name||''}; });
+      if(gone.length) await trashPut([...gone, ...trashList().filter(x=>!ids.includes(x.id))]);
+      await SY.call({action:'manualDel', ids}); rows=rows.filter(r=>!ids.includes(r.id)); buildIndex(); st('지움 · '+what,'ok'); return true; }
     catch(e){ toast('지우지 못했습니다: '+(e.code||e.message)); return false; }
+  }
+  async function restore(id){
+    const t=trashList().find(x=>x.id===id); if(!t) return false;
+    const {deleted, deletedBy, updated, by, ...back}=t;
+    try{ await SY.call({action:'manualSave', rows:[{...back, data:JSON.stringify(back.data||{})}]});
+      await trashPut(trashList().filter(x=>x.id!==id));
+      rows=[...rows.filter(r=>r.id!==id), {...back, updated:new Date().toISOString(), by:user.name||''}]; buildIndex(); st('되살림 · '+(back.title||'').slice(0,30),'ok'); return true; }
+    catch(e){ toast('되살리지 못했습니다: '+(e.code||e.message)); return false; }
   }
   const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
   const withHist = (old, next) => { const {hist, ...od}=old.data||{}; const h=[...(hist||[]), {at:new Date().toISOString(), by:user.name||'', title:old.title, cat:old.cat, start:old.start, end:old.end, data:od}].slice(-30); return {...next, data:{...next.data, hist:h}}; };

@@ -41,10 +41,11 @@
   function nav(){
     const nP=byKind('prop').filter(p=>(p.data.status||'검토 대기')==='검토 대기').length, nN=byKind('notice').filter(n=>(n.data.status||'정리 대기')==='정리 대기').length;
     const cnt = k => k==='prod' ? byKind('prod').filter(visible).length : k==='faq' ? byKind('faq').filter(visible).length : k==='proc' ? byKind('proc').filter(visible).length : 0;
-    $('#nav').innerHTML = `<div class="mn-nav-h">차례</div><a data-go="home" class="${view==='home'?'on':''}">📖 전체 보기</a>`
+    $('#nav').innerHTML = `<div class="mn-nav-h">차례</div><a data-go="home" class="${view==='home'?'on':''}">전체 보기</a>`
       + PARTS.map(([pk,pn,subs])=>`<a data-go="${pk}" class="pt${view===pk?' on':''}">${esc(pn)}${subs.length===1&&cnt(subs[0])?`<span class="n">${cnt(subs[0])}</span>`:''}</a>`   // 장이 하나뿐인 묶음(2. 상품)은 아래 줄 없이
         + (subs.length>1 ? subs.map(k=>`<a data-go="${pk}" data-jump="${k}" class="sub">${esc(CH_NAME[k])}${cnt(k)?`<span class="n">${cnt(k)}</span>`:''}</a>`).join('') : '')).join('')
-      + `<hr><a data-go="notice" class="${view==='notice'?'on':''}">📥 안내문 · 반영${nP+nN?`<span class="n hot">${nP+nN}</span>`:''}</a>`
+      + `<hr><a data-go="notice" class="${view==='notice'?'on':''}">안내문 · 반영${nP+nN?`<span class="n hot">${nP+nN}</span>`:''}</a>`
+      + `<a data-trash="1" role="button" tabindex="0">삭제된 항목${trashList().length?`<span class="n">${trashList().length}</span>`:''}</a>`
       + `<label class="past-t" title="운영 기간이 끝난 상품 · 글도 보기 (예전 것 다시 보기)"><input type="checkbox" id="pastT"${showPast?' checked':''}> 지난 것도 보기</label>`;
   }
   const secBlocks = k => byKind('sec').filter(r=>r.cat===k && visible(r));
@@ -87,12 +88,12 @@
     if(!loaded) return;
     const q=$('#q').value.trim(); document.body.classList.toggle('mn-searching', !!q);
     if(q){ $('#main').innerHTML=searchHTML(q); markIn($('#main'), lastTerms); return; }
-    if(!rows.filter(r=>['sec','prod','faq','proc'].includes(r.kind)).length && view!=='notice'){ $('#main').innerHTML=emptyHTML(); return; }
     if(view==='notice'){ $('#main').innerHTML=noticeHTML(); return; }
     const part = ([pk,pn,subs]) => `<div class="mn-part" id="pt-${pk}"><h1 class="mn-ph">${esc(pn)}</h1>${subs.map(k=>chapter(k, subs.length===1)).join('')}</div>`;
-    $('#main').innerHTML = view==='home' ? PARTS.map(part).join('') : part(PARTS.find(p=>p[0]===view) || PARTS[0]);
+    const empty = !rows.filter(r=>['sec','prod','faq','proc'].includes(r.kind)).length;   // 비어 있어도 장 · 「＋ 더하기」 단추는 보이게 (2026-12-28 QA · 예전엔 불러오기 상자만 보여 직접 적을 수 없었음)
+    $('#main').innerHTML = (empty ? emptyHTML() : '') + (view==='home' ? PARTS.map(part).join('') : part(PARTS.find(p=>p[0]===view) || PARTS[0]));
   }
   function jump(k){ const el=document.getElementById('ch-'+k); if(el) el.scrollIntoView({block:'start'}); }
   const emptyHTML = () => `<div class="mn-empty"><p><b>아직 매뉴얼 내용이 없습니다.</b></p><p class="hint">노션에서 옮긴 파일(<code>manual-import.json</code>)을 불러오면 1~10장 · 상품 · FAQ · 내부 절차가 한 번에 들어갑니다.</p>`
-    + `<p><label class="btn primary">매뉴얼 파일 불러오기<input type="file" id="impFile" accept=".json" hidden></label></p><p class="hint">또는 왼쪽 장을 골라 「＋ 글 더하기」로 직접 적을 수 있습니다.</p></div>`;
+    + `<p><label class="btn primary">매뉴얼 파일 불러오기<input type="file" id="impFile" accept=".json" hidden></label></p></div>`;
 

@@ -224,3 +224,21 @@ main.mn-main{display:block;max-width:none;margin:0;padding:0}
 .rte-ed p{margin:4px 0;min-height:1.2em}
 .rte-ed table{border-collapse:collapse}
 .rte-ed td,.rte-ed th{min-width:60px}
+/* 2026-12-28 QA: 빈 매뉴얼 상자 아래 간격 · 안내문 파일 선 그림 · 표 곁 단추(헌법 서른셋) · 삭제된 항목 창 */
+.mn-empty{margin-bottom:16px}
+.nt .files button{display:inline-flex;align-items:center;gap:5px}
+.nt-fic{width:15px;height:15px;color:var(--muted);flex:none}
+.rte{position:relative}
+.rte-tbar{position:absolute;z-index:4;display:flex;gap:2px;padding:3px;background:var(--white);border:1px solid var(--line);border-radius:var(--r-8);box-shadow:var(--shadow-2)}
+.rte-tbar[hidden]{display:none}
+.rte-tbar button{border:1px solid transparent;background:none;border-radius:var(--r-6);padding:2px 8px;font:500 var(--fs-12-5) var(--sans);color:var(--green-24);cursor:pointer;white-space:nowrap}
+.rte-tbar button:hover{background:var(--pine-soft);border-color:var(--green-87)}
+.mt-trash{max-width:640px}
+.mt-trash:focus{outline:none}
+.mt-trash .tw{overflow:auto;max-height:60vh}
+
+.tr-tbl{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
+.tr-tbl th,.tr-tbl td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:middle}
+.tr-tbl th{color:var(--muted);font-weight:500;background:var(--card-2);position:sticky;top:0}
+.tr-tbl td:last-child{text-align:right;white-space:nowrap}
+.tr-tbl th:first-child,.tr-tbl td:first-child,.tr-tbl th:nth-child(2){white-space:nowrap}
