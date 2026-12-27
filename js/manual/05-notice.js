@@ -1,12 +1,12 @@
 // ▣ js/manual/05-notice.js — 안내문 · 반영 제안 · Claude Code 에 맡길 묶음 내려받기 · 불러오기(노션 옮긴 파일 · 정리 결과)
   // ---------- 안내문 · 반영 제안 ----------
-  const fileIcon = m => /^image/.test(m) ? '🖼' : /pdf/.test(m) ? '📄' : /word/.test(m) ? '📝' : '📃';
+  const fileIcon = () => '<svg class="nt-fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>';   // 파일 그림은 선 그림 하나 (2026-12-28 QA · 이모지 대신 · 헌법 열)
   function noticeHTML(){
     const N=byKind('notice').sort((a,b)=>String(b.updated).localeCompare(String(a.updated))), P=byKind('prop');
     const propOf = n => P.filter(p=>p.data.noticeId===n.id);
     const nst = n => n.data.status||'정리 대기', pst = p => p.data.status||'검토 대기';
     const wait=P.filter(p=>pst(p)==='검토 대기');
-    return `<section class="mn-sec"><h2>📥 안내문 · 반영</h2>`
+    return `<section class="mn-sec"><h2>안내문 · 반영</h2>`
       + `<div class="nt-up"><label>제목<input id="ntTitle" placeholder="예: 26/27 겨울 시즌 상품 안내" data-ime="ko"></label><label>파일 (여러 개 · 10MB까지)<input type="file" id="ntFiles" multiple accept="image/*,.pdf,.docx,.txt"></label>`
       + `<label class="full">메모 · 글로 된 안내 (붙여 넣어도 됨)<textarea id="ntMemo" data-ime="ko" placeholder="예: 12/1부터 판매 · 기존 사담 런치를 대체하는지 확인 중"></textarea></label><div class="row"><span class="hint" id="ntSt"></span><button type="button" class="btn primary" id="ntSave">안내문 올리기</button></div></div>`
       + `<div class="cc-box"><b>AI(Claude Code)로 정리하기</b><ol>`

@@ -44,7 +44,8 @@
   async function load(quiet){
     if(!quiet) st('불러오는 중…','');
     if(!loaded) $('#main').innerHTML=SY.skel('text', 14, {label:'매뉴얼을 불러오는 중'});   // 받는 동안 글 자리에 스켈레톤 (2026-11-27 · js/common.js SY.skel)
-    try{ const j=await SY.call({action:'manualList'}); rows=(j.items||[]).map(r=>({...r, data: typeof r.data==='string' ? (()=>{ try{ return JSON.parse(r.data||'{}'); }catch(_){ return {}; } })() : (r.data||{})})); loaded=true; st('',''); buildIndex(); paint(); }
+    try{ const j=await SY.call({action:'manualList'}); rows=(j.items||[]).map(r=>({...r, data: typeof r.data==='string' ? (()=>{ try{ return JSON.parse(r.data||'{}'); }catch(_){ return {}; } })() : (r.data||{})}));
+      trashRow=rows.find(r=>r.id===TRASH_ID)||null; rows=rows.filter(r=>r.id!==TRASH_ID); loaded=true; st('',''); buildIndex(); paint(); }
     catch(e){ st(e.code==='bad_action' ? '서버(Cloudflare)를 새 코드로 올려야 합니다' : e.code==='bad_key' ? SY.authFail() : '불러오지 못함','bad');
       if(!loaded) $('#main').innerHTML = `<div class="mn-empty"><p><b>매뉴얼을 불러오지 못했습니다.</b></p><p class="hint">${e.code==='bad_action' ? '서버(Cloudflare Worker)에 cloudflare/worker.js 새 코드를 붙여 넣어 주세요 (manual 표).' : esc(e.code||e.message)}</p></div>`; }
   }
@@ -55,9 +56,27 @@
       st(`저장됨 ${new Date().toTimeString().slice(0,5)}${what?' · '+what:''}`,'ok'); buildIndex(); return true; }
     catch(e){ st('저장 못 함','bad'); toast(e.code==='bad_key' ? SY.authFail() : e.code==='bad_action' ? '서버(Cloudflare)를 새 코드로 올려야 저장됩니다.' : '저장하지 못했습니다: '+(e.code||e.message), 4500); return false; }
   }
+  // 삭제된 항목 (2026-12-28 QA · 운영팀 「삭제해도 되살릴 수 없는 곳은 삭제된 ○○ 목록 + 되살리기」 · 철칙 2): 지우기 전에 그 줄을 휴지통 줄(id mtrash0 · kind prop · 화면 목록에는 안 나옴)의 data.trash 에 담아 둠
+  //  서버의 manualDel 은 지운 표시만 하고 줄은 남김 → 되살리기 = 같은 id 로 다시 저장(manualSave 가 지운 표시를 지움) · 담는 것은 고친 이력 최근 5개까지 · 최근 100개
+  const TRASH_ID='mtrash0'; let trashRow=null;
+  const trashList = () => (trashRow && Array.isArray(trashRow.data.trash)) ? trashRow.data.trash : [];
+  async function trashPut(list){
+    const keep=list.slice(0,100); while(keep.length>1 && JSON.stringify(keep).length>180000) keep.pop();
+    const tr={id:TRASH_ID, kind:'prop', title:'삭제된 항목', cat:'', start:'', end:'', ord:0, data:{trash:keep}};
+    await SY.call({action:'manualSave', rows:[{...tr, data:JSON.stringify(tr.data)}]}); trashRow=tr; }
   async function remove(ids, what){
-    try{ await SY.call({action:'manualDel', ids}); rows=rows.filter(r=>!ids.includes(r.id)); buildIndex(); st('지움 · '+what,'ok'); return true; }
+    try{ const gone=rows.filter(r=>ids.includes(r.id)).map(r=>{ const d={...(r.data||{})}; if(Array.isArray(d.hist)) d.hist=d.hist.slice(-5); return {...r, data:d, deleted:new Date().toISOString(), deletedBy:user.name||''}; });
+      if(gone.length) await trashPut([...gone, ...trashList().filter(x=>!ids.includes(x.id))]);
+      await SY.call({action:'manualDel', ids}); rows=rows.filter(r=>!ids.includes(r.id)); buildIndex(); st('지움 · '+what,'ok'); return true; }
     catch(e){ toast('지우지 못했습니다: '+(e.code||e.message)); return false; }
+  }
+  async function restore(id){
+    const t=trashList().find(x=>x.id===id); if(!t) return false;
+    const {deleted, deletedBy, updated, by, ...back}=t;
+    try{ await SY.call({action:'manualSave', rows:[{...back, data:JSON.stringify(back.data||{})}]});
+      await trashPut(trashList().filter(x=>x.id!==id));
+      rows=[...rows.filter(r=>r.id!==id), {...back, updated:new Date().toISOString(), by:user.name||''}]; buildIndex(); st('되살림 · '+(back.title||'').slice(0,30),'ok'); return true; }
+    catch(e){ toast('되살리지 못했습니다: '+(e.code||e.message)); return false; }
   }
   const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
   const withHist = (old, next) => { const {hist, ...od}=old.data||{}; const h=[...(hist||[]), {at:new Date().toISOString(), by:user.name||'', title:old.title, cat:old.cat, start:old.start, end:old.end, data:od}].slice(-30); return {...next, data:{...next.data, hist:h}}; };
@@ -105,10 +124,11 @@
   function nav(){
     const nP=byKind('prop').filter(p=>(p.data.status||'검토 대기')==='검토 대기').length, nN=byKind('notice').filter(n=>(n.data.status||'정리 대기')==='정리 대기').length;
     const cnt = k => k==='prod' ? byKind('prod').filter(visible).length : k==='faq' ? byKind('faq').filter(visible).length : k==='proc' ? byKind('proc').filter(visible).length : 0;
-    $('#nav').innerHTML = `<div class="mn-nav-h">차례</div><a data-go="home" class="${view==='home'?'on':''}">📖 전체 보기</a>`
+    $('#nav').innerHTML = `<div class="mn-nav-h">차례</div><a data-go="home" class="${view==='home'?'on':''}">전체 보기</a>`
       + PARTS.map(([pk,pn,subs])=>`<a data-go="${pk}" class="pt${view===pk?' on':''}">${esc(pn)}${subs.length===1&&cnt(subs[0])?`<span class="n">${cnt(subs[0])}</span>`:''}</a>`   // 장이 하나뿐인 묶음(2. 상품)은 아래 줄 없이
         + (subs.length>1 ? subs.map(k=>`<a data-go="${pk}" data-jump="${k}" class="sub">${esc(CH_NAME[k])}${cnt(k)?`<span class="n">${cnt(k)}</span>`:''}</a>`).join('') : '')).join('')
-      + `<hr><a data-go="notice" class="${view==='notice'?'on':''}">📥 안내문 · 반영${nP+nN?`<span class="n hot">${nP+nN}</span>`:''}</a>`
+      + `<hr><a data-go="notice" class="${view==='notice'?'on':''}">안내문 · 반영${nP+nN?`<span class="n hot">${nP+nN}</span>`:''}</a>`
+      + `<a data-trash="1" role="button" tabindex="0">삭제된 항목${trashList().length?`<span class="n">${trashList().length}</span>`:''}</a>`
       + `<label class="past-t" title="운영 기간이 끝난 상품 · 글도 보기 (예전 것 다시 보기)"><input type="checkbox" id="pastT"${showPast?' checked':''}> 지난 것도 보기</label>`;
   }
   const secBlocks = k => byKind('sec').filter(r=>r.cat===k && visible(r));
@@ -151,14 +171,14 @@
     if(!loaded) return;
     const q=$('#q').value.trim(); document.body.classList.toggle('mn-searching', !!q);
     if(q){ $('#main').innerHTML=searchHTML(q); markIn($('#main'), lastTerms); return; }
-    if(!rows.filter(r=>['sec','prod','faq','proc'].includes(r.kind)).length && view!=='notice'){ $('#main').innerHTML=emptyHTML(); return; }
     if(view==='notice'){ $('#main').innerHTML=noticeHTML(); return; }
     const part = ([pk,pn,subs]) => `<div class="mn-part" id="pt-${pk}"><h1 class="mn-ph">${esc(pn)}</h1>${subs.map(k=>chapter(k, subs.length===1)).join('')}</div>`;
-    $('#main').innerHTML = view==='home' ? PARTS.map(part).join('') : part(PARTS.find(p=>p[0]===view) || PARTS[0]);
+    const empty = !rows.filter(r=>['sec','prod','faq','proc'].includes(r.kind)).length;   // 비어 있어도 장 · 「＋ 더하기」 단추는 보이게 (2026-12-28 QA · 예전엔 불러오기 상자만 보여 직접 적을 수 없었음)
+    $('#main').innerHTML = (empty ? emptyHTML() : '') + (view==='home' ? PARTS.map(part).join('') : part(PARTS.find(p=>p[0]===view) || PARTS[0]));
   }
   function jump(k){ const el=document.getElementById('ch-'+k); if(el) el.scrollIntoView({block:'start'}); }
   const emptyHTML = () => `<div class="mn-empty"><p><b>아직 매뉴얼 내용이 없습니다.</b></p><p class="hint">노션에서 옮긴 파일(<code>manual-import.json</code>)을 불러오면 1~10장 · 상품 · FAQ · 내부 절차가 한 번에 들어갑니다.</p>`
-    + `<p><label class="btn primary">매뉴얼 파일 불러오기<input type="file" id="impFile" accept=".json" hidden></label></p><p class="hint">또는 왼쪽 장을 골라 「＋ 글 더하기」로 직접 적을 수 있습니다.</p></div>`;
+    + `<p><label class="btn primary">매뉴얼 파일 불러오기<input type="file" id="impFile" accept=".json" hidden></label></p></div>`;
 
 // ▣ js/manual/03-edit.js — 자세히 보기(오른쪽 옆) · 고치기 창 · 보이는 대로 고치는 편집기
   // ---------- 자세히 보기 (오른쪽 옆) ----------
@@ -201,11 +221,20 @@
       if(t==='ta') return `<label class="${w?'full':''}">${l}<textarea data-f="${k}" data-ime="ko">${esc(val)}</textarea></label>`;
       return `<label class="${w?'full':''}">${l}<input data-f="${k}" value="${esc(val)}" ${t==='n'?'inputmode="numeric" data-ime="num"':'data-ime="ko"'}></label>`; };
     $('#modal').innerHTML=`<div class="mf" role="dialog" aria-modal="true"><h2>${KIND_NAME[kind]} ${id?'고치기':'더하기'}</h2><button type="button" class="win-x" data-fclose title="닫기 (Esc)" aria-label="닫기">×</button><div class="g">${F[kind].map(fld).join('')}</div>`
-      + `<p class="err" id="fErr"></p><div class="btns win-top"><button type="button" class="btn primary" id="fSave">저장</button></div></div>`;
+      + `<p class="err" id="fErr"></p><div class="btns${id && !preset ? '' : ' win-top'}">${id && !preset ? `<button type="button" class="btn" data-del="${esc(id)}">삭제</button>` : ''}<button type="button" class="btn primary" id="fSave">저장</button></div></div>`;   // 고칠 때는 「삭제」 도 (2026-12-28 QA · 글 · FAQ 는 지울 길이 없었음 · 단추가 둘이라 아래 줄)
     $('#modal').hidden=false; $('#modal').querySelectorAll('.dpick').forEach(makeDateBox);
     const first=$('#modal [data-f="title"]')||$('#modal .rte-ed')||$('#modal textarea'); if(first) first.focus();
     try{ document.execCommand('defaultParagraphSeparator', false, 'p'); }catch(_){}
+    form.snap=JSON.stringify(formRow()); markDirty();
   }
+  // 저장 안 한 수정 (2026-12-28 QA · 헌법 여섯 노란 점 · 고친 채 닫으면 묻기): 연 때 값과 지금 값을 견줌
+  const formDirty = () => !!(form && !$('#modal').hidden && $('#modal .mf') && form.snap!=null && JSON.stringify(formRow())!==form.snap);
+  function markDirty(){ const b=$('#fSave'); if(b) b.classList.toggle('dirty', formDirty()); }
+  let closing=false;
+  async function closeForm(){ if($('#modal').hidden || closing) return !closing;
+    if($('#modal .mf') && formDirty()){ closing=true; let ok=false; try{ ok=await SY.yes('저장하지 않은 수정이 있습니다. 닫을까요?', '닫기'); } finally { closing=false; } if(!ok) return false; }
+    $('#modal').hidden=true; form=null; return true; }
+  ['input','change'].forEach(ev=>document.addEventListener(ev, e=>{ if(e.target.closest && e.target.closest('#modal .mf')) markDirty(); }, true));
   const dateBox = (k, v) => `<span class="dbox"><input class="dtxt" readonly placeholder="누르면 달력" title="누르면 달력 · 한 번 더 누르면 직접 입력 · 지우려면 직접 입력에서 비우기" inputmode="numeric"><input type="date" class="dpick" data-f="${k}" value="${esc(v||'')}" tabindex="-1" aria-hidden="true"></span>`;
   function makeDateBox(pick){ SY.dateBox(pick, {bad:toast, clearKey:true}); }   // 공통 날짜 칸 (js/common.js SY.dateBox · 위 dateBox 가 그려 둔 .dtxt 를 씀 · Backspace 로 비움)
   function formRow(){
@@ -225,25 +254,27 @@
         const p=form.preset._prop; const prop=rows.find(x=>x.id===p);
         const ch={op:'add', kind:n.kind, row:{title:n.title, cat:n.cat, start:n.start, end:n.end, data:n.data}};
         if(prop){ await save([{...prop, data:{...prop.data, changes:[...(prop.data.changes||[]), ch]}}], '제안에 더함'); }
-        $('#modal').hidden=true; paint(); toast('반영 제안에 넣었습니다 · 「반영」을 누르면 매뉴얼에 들어갑니다.'); return;
+        $('#modal').hidden=true; form=null; paint(); toast('반영 제안에 넣었습니다 · 「반영」을 누르면 매뉴얼에 들어갑니다.'); return;
       }
       const old=form.id ? rows.find(x=>x.id===form.id) : null;
       const sameKind = rows.filter(x=>x.kind===n.kind && (n.kind!=='sec' || x.cat===n.cat));
       let r = old ? withHist(old, {...old, ...n, data:{...n.data}}) : {id:newId(n.kind[0]), ord:(Math.max(0, ...sameKind.map(x=>x.ord||0))+1), ...n};
       if(old && old.data && old.data.catAI && old.cat!==n.cat) r.data.catAI=false;   // 사람이 카테고리를 고치면 AI 표시를 뗌
       else if(old && old.data && old.data.catAI) r.data.catAI=true;
-      if(await save([r], `${KIND_NAME[n.kind]} ${old?'고침':'더함'}: ${(n.title||CH_NAME[n.cat]||'').slice(0,30)}`)){ $('#modal').hidden=true; paint(); if(peekId===r.id) peek(r.id); }
+      if(await save([r], `${KIND_NAME[n.kind]} ${old?'고침':'더함'}: ${(n.title||CH_NAME[n.cat]||'').slice(0,30)}`)){ $('#modal').hidden=true; form=null; paint(); if(peekId===r.id) peek(r.id); }
     } finally { busy=false; const b=$('#fSave'); if(b) b.disabled=false; }
   }
 
   // ---------- 보이는 대로 고치는 편집기 (2026-11-24) ----------
   // 화면에서는 워드처럼 고치고(굵게 · 제목 · 목록 · 색 상자 · 표 · 링크), 저장할 때 마크다운 글로 바꿔 넣음 (md() 와 h2m() 이 서로 맞음)
-  const RTE_BTNS = [['h2','큰 제목'],['h3','작은 제목'],['p','본문'],['|'],['b','<b>굵게</b>'],['ul','• 목록'],['ol','1. 번호'],['|'],['box','색 상자 ▾'],['tbl','표'],['row','표 줄 +'],['col','표 칸 +'],['delrow','줄 −'],['delcol','칸 −'],['|'],['link','링크'],['hr','가로줄'],['chk','[확인 필요]'],['|'],['undo','↶'],['redo','↷']];
-  const BOX_COLORS = [['green','초록'],['red','빨강'],['orange','주황'],['blue','파랑'],['gray','회색'],['','상자 없애기']];
+  const RTE_BTNS = [['h2','큰 제목'],['h3','작은 제목'],['p','본문'],['|'],['b','<b>굵게</b>'],['ul','• 목록'],['ol','1. 번호'],['|'],['box','색 상자 ▾'],['tbl','표'],['|'],['link','링크'],['hr','가로줄'],['chk','[확인 필요]'],['|'],['undo','↶'],['redo','↷']];
+  const BOX_COLORS = [['green','초록'],['red','빨강'],['orange','주황'],['gray','회색'],['','상자 없애기']];   // 파랑은 고르는 목록에서 뺌 (2026-12-28 QA · 헌법 서른넷 · 이미 있는 파랑 상자는 그대로 저장 · 회색 계열로 보임)
+  const TBL_BTNS = [['row','줄 +'],['col','칸 +'],['delrow','줄 −'],['delcol','칸 −']];   // 표의 줄 · 칸 단추는 도구 줄이 아니라 그 표 곁에 (헌법 서른셋 · 2026-12-28 QA)
   function rteHTML(k, val, big){
     return `<div class="rte"><div class="rte-bar" role="toolbar">${RTE_BTNS.map(([c,l])=>c==='|'?'<span class="rte-sep"></span>':`<button type="button" data-rte="${c}" title="${l.replace(/<[^>]+>/g,'')}">${l}</button>`).join('')}`
       + `<span class="rte-pop" hidden>${BOX_COLORS.map(([c,l])=>`<button type="button" data-rbox="${c}" class="call-${c||'none'}">${l}</button>`).join('')}</span>`
       + `<span class="rte-lpop" hidden><input class="rte-url" placeholder="https://… 링크 주소" inputmode="url"><button type="button" class="btn sm primary" data-rlink="ok">넣기</button></span></div>`
+      + `<div class="rte-tbar" hidden role="toolbar" aria-label="표 고치기">${TBL_BTNS.map(([c,l])=>`<button type="button" data-rte="${c}" title="표 ${l}">${l}</button>`).join('')}</div>`
       + `<div class="rte-ed md${big?' big':''}" contenteditable="true" data-f="${k}" data-ime="ko" spellcheck="false">${md(val)||'<p><br></p>'}</div></div>`;
   }
   const rteEd = el => el && el.closest && el.closest('.rte') ? el.closest('.rte').querySelector('.rte-ed') : null;
@@ -272,7 +303,17 @@
     if(box && ed.contains(box)){ if(color) box.className='call '+color; else box.replaceWith(...box.childNodes); return; }
     if(!color) return; const b=blockOf(n, ed); if(!b) return; const w=document.createElement('div'); w.className='call '+color; b.before(w); w.appendChild(b);
   }
-  document.addEventListener('mousedown', e=>{ if(e.target.closest && e.target.closest('.rte-bar button') && !e.target.closest('.rte-lpop')) e.preventDefault(); });   // 누를 때 고르던 글자를 잃지 않게
+  document.addEventListener('mousedown', e=>{ if(e.target.closest && e.target.closest('.rte-bar button, .rte-tbar button') && !e.target.closest('.rte-lpop')) e.preventDefault(); });   // 누를 때 고르던 글자를 잃지 않게
+  // 표 곁 단추: 글쇠가 표 안에 있으면 그 표 오른쪽 위에 뜸 (편집 칸 밖으로 나가지 않게 맞춤)
+  function tblBarPlace(){ document.querySelectorAll('.rte-tbar').forEach(bar=>{ const rte=bar.closest('.rte'), ed=rte.querySelector('.rte-ed'), n=selNode(), tbl=n && ed.contains(n) && document.activeElement===ed ? n.closest('table') : null;
+      if(!tbl || !ed.contains(tbl)){ bar.hidden=true; return; }
+      bar.hidden=false; const R=rte.getBoundingClientRect(), E=ed.getBoundingClientRect(), T=tbl.getBoundingClientRect(), bh=bar.offsetHeight, bw=bar.offsetWidth;
+      const top=Math.min(Math.max(T.top-bh-2, E.top+2), E.bottom-bh-2), left=Math.min(Math.max(T.right-bw, E.left+2), E.right-bw-4);
+      bar.style.top=(top-R.top)+'px'; bar.style.left=(left-R.left)+'px'; }); }
+  document.addEventListener('selectionchange', tblBarPlace);
+  document.addEventListener('scroll', e=>{ if(e.target.classList && e.target.classList.contains('rte-ed')) tblBarPlace(); }, true);
+  document.addEventListener('focusout', ()=>setTimeout(tblBarPlace, 0));
+  document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('.rte-tbar button'); if(!b) return; e.stopPropagation(); const ed=rteEd(b); rteCmd(b.dataset.rte, ed); tblBarPlace(); markDirty(); }, true);
   document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('.rte-bar button'); if(!b) { if(!(e.target.closest && e.target.closest('.rte-lpop'))) document.querySelectorAll('.rte-pop,.rte-lpop').forEach(p=>p.hidden=true); return; }
     const ed=rteEd(b), pop=b.closest('.rte-bar').querySelector('.rte-pop'), lp=b.closest('.rte-bar').querySelector('.rte-lpop');
     if(b.dataset.rlink){ const u=lp.querySelector('input').value.trim(); if(!/^https?:\/\/\S+$/.test(u)){ toast('https:// 로 시작하는 주소를 적어 주세요.'); return; }
@@ -280,8 +321,8 @@
       const s=getSelection(); if(!s.rangeCount || s.isCollapsed) document.execCommand('insertHTML', false, `<a href="${esc(u)}">${esc(u)}</a>&nbsp;`); else document.execCommand('createLink', false, u); return; }
     lp.hidden = b.dataset.rte==='link' ? lp.hidden : true;
     if(b.dataset.rte==='box'){ pop.hidden=!pop.hidden; return; }
-    if(b.dataset.rbox!=null){ pop.hidden=true; rteBox(b.dataset.rbox, ed); return; }
-    pop.hidden=true; rteCmd(b.dataset.rte, ed); }, true);
+    if(b.dataset.rbox!=null){ pop.hidden=true; rteBox(b.dataset.rbox, ed); markDirty(); return; }
+    pop.hidden=true; rteCmd(b.dataset.rte, ed); markDirty(); }, true);
   document.addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.classList && e.target.classList.contains('rte-url')){ e.preventDefault(); e.target.nextElementSibling.click(); } });
   document.addEventListener('paste', e=>{ const ed=e.target.closest && e.target.closest('.rte-ed'); if(!ed) return; e.preventDefault();   // 붙여 넣기는 글자만 (다른 곳 모양이 섞이지 않게) · 줄은 그대로 · 앞뒤 빈칸은 뺌 (헌법 열넷 SY.trimEdge)
     const t=SY.pasteText(e.clipboardData||window.clipboardData); if(t) document.execCommand('insertText', false, t); });
@@ -422,13 +463,13 @@
 
 // ▣ js/manual/05-notice.js — 안내문 · 반영 제안 · Claude Code 에 맡길 묶음 내려받기 · 불러오기(노션 옮긴 파일 · 정리 결과)
   // ---------- 안내문 · 반영 제안 ----------
-  const fileIcon = m => /^image/.test(m) ? '🖼' : /pdf/.test(m) ? '📄' : /word/.test(m) ? '📝' : '📃';
+  const fileIcon = () => '<svg class="nt-fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>';   // 파일 그림은 선 그림 하나 (2026-12-28 QA · 이모지 대신 · 헌법 열)
   function noticeHTML(){
     const N=byKind('notice').sort((a,b)=>String(b.updated).localeCompare(String(a.updated))), P=byKind('prop');
     const propOf = n => P.filter(p=>p.data.noticeId===n.id);
     const nst = n => n.data.status||'정리 대기', pst = p => p.data.status||'검토 대기';
     const wait=P.filter(p=>pst(p)==='검토 대기');
-    return `<section class="mn-sec"><h2>📥 안내문 · 반영</h2>`
+    return `<section class="mn-sec"><h2>안내문 · 반영</h2>`
       + `<div class="nt-up"><label>제목<input id="ntTitle" placeholder="예: 26/27 겨울 시즌 상품 안내" data-ime="ko"></label><label>파일 (여러 개 · 10MB까지)<input type="file" id="ntFiles" multiple accept="image/*,.pdf,.docx,.txt"></label>`
       + `<label class="full">메모 · 글로 된 안내 (붙여 넣어도 됨)<textarea id="ntMemo" data-ime="ko" placeholder="예: 12/1부터 판매 · 기존 사담 런치를 대체하는지 확인 중"></textarea></label><div class="row"><span class="hint" id="ntSt"></span><button type="button" class="btn primary" id="ntSave">안내문 올리기</button></div></div>`
       + `<div class="cc-box"><b>AI(Claude Code)로 정리하기</b><ol>`
@@ -540,9 +581,17 @@
   }
 
 // ▣ js/manual/06-events.js — 이벤트(누르기 · 입력) · 처음 불러오기 · SY_MANUAL
+  // ---------- 삭제된 항목 창 (2026-12-28 QA) ----------
+  function trashHTML(){ const L=trashList().slice().sort((a,b)=>String(b.deleted||'').localeCompare(String(a.deleted||'')));
+    return `<div class="mf mt-trash" role="dialog" aria-modal="true" tabindex="-1"><h2>삭제된 항목</h2><button type="button" class="win-x" data-fclose title="닫기 (Esc)" aria-label="닫기">×</button>`
+      + `<div class="tw"><table class="tr-tbl"><thead><tr><th>구분</th><th>이름 · 질문</th><th>삭제</th><th></th></tr></thead><tbody>`
+      + (L.length ? L.map(t=>`<tr><td>${esc(KIND_NAME[t.kind]||t.kind)}</td><td>${esc(t.title||CH_NAME[t.cat]||'')}</td><td class="hint">${esc(SY.atStamp(t.deleted))}${t.deletedBy?' · '+esc(t.deletedBy):''}</td><td><button type="button" class="btn sm" data-restore="${esc(t.id)}">되살리기</button></td></tr>`).join('')
+        : '<tr><td colspan="4" class="hint">삭제된 항목이 없습니다.</td></tr>') + `</tbody></table></div></div>`; }
+  function openTrash(){ form=null; $('#modal').innerHTML=trashHTML(); $('#modal').hidden=false; const w=$('#modal .mf'); if(w) w.focus(); }
+
   // ---------- 이벤트 ----------
   document.addEventListener('click', async e=>{
-    const t=e.target.closest('#ccOut,[data-go],[data-pcat],[data-fcat],[data-peek],[data-close],[data-edit],[data-add],[data-del],[data-fclose],#fSave,[data-goto],[data-file],#ntSave,[data-nself],[data-nselff],[data-nhold],[data-papply],[data-phold],[data-padd],[data-hview],[data-hback]'); if(!t) return;
+    const t=e.target.closest('#ccOut,[data-go],[data-pcat],[data-fcat],[data-peek],[data-close],[data-edit],[data-add],[data-del],[data-fclose],#fSave,[data-goto],[data-file],#ntSave,[data-nself],[data-nselff],[data-nhold],[data-papply],[data-phold],[data-padd],[data-hview],[data-hback],[data-trash],[data-restore]'); if(!t) return;
     if(t.dataset.go!=null){ view=t.dataset.go; $('#q').value=''; history.replaceState(null,'',view==='home'?location.pathname+location.search:'#'+view); closePeek(); paint(); window.scrollTo(0,0); if(t.dataset.jump) jump(t.dataset.jump); return; }
     if(t.dataset.pcat!=null){ prodCat=t.dataset.pcat; paint(); return; }
     if(t.dataset.fcat!=null){ faqCat=t.dataset.fcat; paint(); return; }
@@ -551,14 +600,16 @@
     if(t.dataset.close!=null){ closePeek(); return; }
     if(t.dataset.edit){ const r=rows.find(x=>x.id===t.dataset.edit); if(r) openForm(r.kind, r.id); return; }
     if(t.dataset.add){ openForm(t.dataset.add, null, t.dataset.cat||''); return; }
-    if(t.dataset.fclose!=null){ $('#modal').hidden=true; return; }
+    if(t.dataset.fclose!=null){ closeForm(); return; }
+    if(t.dataset.trash){ openTrash(); return; }
+    if(t.dataset.restore){ t.disabled=true; if(await restore(t.dataset.restore)){ paint(); $('#modal').innerHTML=trashHTML(); toast('되살렸습니다.'); } else t.disabled=false; return; }
     if(t.id==='fSave'){ saveForm(); return; }
     if(t.id==='ntSave'){ uploadNotice(); return; }
     if(t.id==='ccOut'){ ccOut(); return; }
     if(t.dataset.file){ openFile(t.dataset.file, t.dataset.fname); return; }
     if(t.dataset.del){ const r=rows.find(x=>x.id===t.dataset.del); if(!r) return;
       if(!(await SY.yes(`「${(r.title||CH_NAME[r.cat]||'이 항목').slice(0,40)}」을(를) 지울까요?`, '삭제'))) return;
-      if(await remove([r.id], (r.title||'').slice(0,30))){ closePeek(); paint(); } return; }
+      if(await remove([r.id], (r.title||'').slice(0,30))){ if(t.closest('#modal')){ $('#modal').hidden=true; form=null; } closePeek(); paint(); } return; }
     if(t.dataset.nself || t.dataset.nselff){ const pid=await propForNotice(t.dataset.nself||t.dataset.nselff); if(pid) openForm(t.dataset.nself?'prod':'faq', null, '', {_prop:pid}); return; }
     if(t.dataset.padd){ openForm('prod', null, '', {_prop:t.dataset.padd}); return; }
     if(t.dataset.nhold){ const n=rows.find(x=>x.id===t.dataset.nhold); if(n && await save([{...n, data:{...n.data, status:(n.data.status==='보류'?'정리 대기':'보류')}}], '안내문 보류')) paint(); return; }
@@ -574,15 +625,16 @@
     if(e.target.id==='impFile' && e.target.files[0]){ importFile(e.target.files[0]); e.target.value=''; }
   });
   document.addEventListener('keydown', e=>{
-    if(e.key==='Escape'){ if(!$('#modal').hidden){ $('#modal').hidden=true; return; } if(!$('#peek').hidden){ closePeek(); return; } if($('#q').value){ $('#q').value=''; paint(); } }
+    if(e.key==='Escape'){ const ask=document.getElementById('askModal'); if(ask && !ask.hidden) return; if(!$('#modal').hidden){ closeForm(); return; } if(!$('#peek').hidden){ closePeek(); return; } if($('#q').value){ $('#q').value=''; paint(); } }
     if(e.key==='/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){ e.preventDefault(); $('#q').focus(); }
-    if(e.key==='Enter' && e.target.matches && e.target.matches('[data-peek],[data-goto]')) e.target.click();
+    if(e.key==='Enter' && e.target.matches && e.target.matches('[data-peek],[data-goto],[data-trash]')) e.target.click();
   });
   let qT; $('#q').addEventListener('input', ()=>{ clearTimeout(qT); qT=setTimeout(()=>{ closePeek(); paint(); window.scrollTo(0,0); }, 180); });
   window.addEventListener('hashchange', ()=>{ const h=toView(location.hash.slice(1)); if(h!==view){ view=h; paint(); } });
   // 머리 · 찾기 칸 고정 (2026-11-24): 높이를 재서 차례 · 고정 위치에 씀 (--mn-hh 머리 · --mn-th 찾기 칸)
   const fixTop = () => { const h=document.querySelector('body > header'), t=$('.mn-top'); const R=document.documentElement.style; R.setProperty('--mn-hh', (h?h.offsetHeight:0)+'px'); R.setProperty('--mn-th', (t?t.offsetHeight:0)+'px'); };
   fixTop(); window.addEventListener('resize', fixTop); setTimeout(fixTop, 500);
+  if(window.ResizeObserver){ const ro=new ResizeObserver(fixTop); [document.querySelector('body > header'), $('.mn-top')].forEach(el=>el && ro.observe(el)); }   // 머리줄 높이가 나중에 바뀌어도(휴대폰에서 단추가 늦게 들어와 줄었다 늘었다) 찾기 칸이 본문을 덮지 않게 (2026-12-28 QA)
   load();
   SY.live.onRev(()=>{ if($('#modal').hidden && !busy) load(true); });
   window.SY_MANUAL = { terms, md, h2m, rows:()=>rows, search:q=>{ const g=terms(q); return DOCS.map(d=>({t:d.title, k:d.kind, s:score(d,g,{price:/얼마|가격|요금/.test(q)})})).filter(x=>x.s>0.6).sort((a,b)=>b.s-a.s).slice(0,8); } };   // 시험용

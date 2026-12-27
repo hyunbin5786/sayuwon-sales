@@ -39,11 +39,20 @@
       if(t==='ta') return `<label class="${w?'full':''}">${l}<textarea data-f="${k}" data-ime="ko">${esc(val)}</textarea></label>`;
       return `<label class="${w?'full':''}">${l}<input data-f="${k}" value="${esc(val)}" ${t==='n'?'inputmode="numeric" data-ime="num"':'data-ime="ko"'}></label>`; };
     $('#modal').innerHTML=`<div class="mf" role="dialog" aria-modal="true"><h2>${KIND_NAME[kind]} ${id?'고치기':'더하기'}</h2><button type="button" class="win-x" data-fclose title="닫기 (Esc)" aria-label="닫기">×</button><div class="g">${F[kind].map(fld).join('')}</div>`
-      + `<p class="err" id="fErr"></p><div class="btns win-top"><button type="button" class="btn primary" id="fSave">저장</button></div></div>`;
+      + `<p class="err" id="fErr"></p><div class="btns${id && !preset ? '' : ' win-top'}">${id && !preset ? `<button type="button" class="btn" data-del="${esc(id)}">삭제</button>` : ''}<button type="button" class="btn primary" id="fSave">저장</button></div></div>`;   // 고칠 때는 「삭제」 도 (2026-12-28 QA · 글 · FAQ 는 지울 길이 없었음 · 단추가 둘이라 아래 줄)
     $('#modal').hidden=false; $('#modal').querySelectorAll('.dpick').forEach(makeDateBox);
     const first=$('#modal [data-f="title"]')||$('#modal .rte-ed')||$('#modal textarea'); if(first) first.focus();
     try{ document.execCommand('defaultParagraphSeparator', false, 'p'); }catch(_){}
+    form.snap=JSON.stringify(formRow()); markDirty();
   }
+  // 저장 안 한 수정 (2026-12-28 QA · 헌법 여섯 노란 점 · 고친 채 닫으면 묻기): 연 때 값과 지금 값을 견줌
+  const formDirty = () => !!(form && !$('#modal').hidden && $('#modal .mf') && form.snap!=null && JSON.stringify(formRow())!==form.snap);
+  function markDirty(){ const b=$('#fSave'); if(b) b.classList.toggle('dirty', formDirty()); }
+  let closing=false;
+  async function closeForm(){ if($('#modal').hidden || closing) return !closing;
+    if($('#modal .mf') && formDirty()){ closing=true; let ok=false; try{ ok=await SY.yes('저장하지 않은 수정이 있습니다. 닫을까요?', '닫기'); } finally { closing=false; } if(!ok) return false; }
+    $('#modal').hidden=true; form=null; return true; }
+  ['input','change'].forEach(ev=>document.addEventListener(ev, e=>{ if(e.target.closest && e.target.closest('#modal .mf')) markDirty(); }, true));
   const dateBox = (k, v) => `<span class="dbox"><input class="dtxt" readonly placeholder="누르면 달력" title="누르면 달력 · 한 번 더 누르면 직접 입력 · 지우려면 직접 입력에서 비우기" inputmode="numeric"><input type="date" class="dpick" data-f="${k}" value="${esc(v||'')}" tabindex="-1" aria-hidden="true"></span>`;
   function makeDateBox(pick){ SY.dateBox(pick, {bad:toast, clearKey:true}); }   // 공통 날짜 칸 (js/common.js SY.dateBox · 위 dateBox 가 그려 둔 .dtxt 를 씀 · Backspace 로 비움)
   function formRow(){
@@ -63,25 +72,27 @@
         const p=form.preset._prop; const prop=rows.find(x=>x.id===p);
         const ch={op:'add', kind:n.kind, row:{title:n.title, cat:n.cat, start:n.start, end:n.end, data:n.data}};
         if(prop){ await save([{...prop, data:{...prop.data, changes:[...(prop.data.changes||[]), ch]}}], '제안에 더함'); }
-        $('#modal').hidden=true; paint(); toast('반영 제안에 넣었습니다 · 「반영」을 누르면 매뉴얼에 들어갑니다.'); return;
+        $('#modal').hidden=true; form=null; paint(); toast('반영 제안에 넣었습니다 · 「반영」을 누르면 매뉴얼에 들어갑니다.'); return;
       }
       const old=form.id ? rows.find(x=>x.id===form.id) : null;
       const sameKind = rows.filter(x=>x.kind===n.kind && (n.kind!=='sec' || x.cat===n.cat));
       let r = old ? withHist(old, {...old, ...n, data:{...n.data}}) : {id:newId(n.kind[0]), ord:(Math.max(0, ...sameKind.map(x=>x.ord||0))+1), ...n};
       if(old && old.data && old.data.catAI && old.cat!==n.cat) r.data.catAI=false;   // 사람이 카테고리를 고치면 AI 표시를 뗌
       else if(old && old.data && old.data.catAI) r.data.catAI=true;
-      if(await save([r], `${KIND_NAME[n.kind]} ${old?'고침':'더함'}: ${(n.title||CH_NAME[n.cat]||'').slice(0,30)}`)){ $('#modal').hidden=true; paint(); if(peekId===r.id) peek(r.id); }
+      if(await save([r], `${KIND_NAME[n.kind]} ${old?'고침':'더함'}: ${(n.title||CH_NAME[n.cat]||'').slice(0,30)}`)){ $('#modal').hidden=true; form=null; paint(); if(peekId===r.id) peek(r.id); }
     } finally { busy=false; const b=$('#fSave'); if(b) b.disabled=false; }
   }
 
   // ---------- 보이는 대로 고치는 편집기 (2026-11-24) ----------
   // 화면에서는 워드처럼 고치고(굵게 · 제목 · 목록 · 색 상자 · 표 · 링크), 저장할 때 마크다운 글로 바꿔 넣음 (md() 와 h2m() 이 서로 맞음)
-  const RTE_BTNS = [['h2','큰 제목'],['h3','작은 제목'],['p','본문'],['|'],['b','<b>굵게</b>'],['ul','• 목록'],['ol','1. 번호'],['|'],['box','색 상자 ▾'],['tbl','표'],['row','표 줄 +'],['col','표 칸 +'],['delrow','줄 −'],['delcol','칸 −'],['|'],['link','링크'],['hr','가로줄'],['chk','[확인 필요]'],['|'],['undo','↶'],['redo','↷']];
-  const BOX_COLORS = [['green','초록'],['red','빨강'],['orange','주황'],['blue','파랑'],['gray','회색'],['','상자 없애기']];
+  const RTE_BTNS = [['h2','큰 제목'],['h3','작은 제목'],['p','본문'],['|'],['b','<b>굵게</b>'],['ul','• 목록'],['ol','1. 번호'],['|'],['box','색 상자 ▾'],['tbl','표'],['|'],['link','링크'],['hr','가로줄'],['chk','[확인 필요]'],['|'],['undo','↶'],['redo','↷']];
+  const BOX_COLORS = [['green','초록'],['red','빨강'],['orange','주황'],['gray','회색'],['','상자 없애기']];   // 파랑은 고르는 목록에서 뺌 (2026-12-28 QA · 헌법 서른넷 · 이미 있는 파랑 상자는 그대로 저장 · 회색 계열로 보임)
+  const TBL_BTNS = [['row','줄 +'],['col','칸 +'],['delrow','줄 −'],['delcol','칸 −']];   // 표의 줄 · 칸 단추는 도구 줄이 아니라 그 표 곁에 (헌법 서른셋 · 2026-12-28 QA)
   function rteHTML(k, val, big){
     return `<div class="rte"><div class="rte-bar" role="toolbar">${RTE_BTNS.map(([c,l])=>c==='|'?'<span class="rte-sep"></span>':`<button type="button" data-rte="${c}" title="${l.replace(/<[^>]+>/g,'')}">${l}</button>`).join('')}`
       + `<span class="rte-pop" hidden>${BOX_COLORS.map(([c,l])=>`<button type="button" data-rbox="${c}" class="call-${c||'none'}">${l}</button>`).join('')}</span>`
       + `<span class="rte-lpop" hidden><input class="rte-url" placeholder="https://… 링크 주소" inputmode="url"><button type="button" class="btn sm primary" data-rlink="ok">넣기</button></span></div>`
+      + `<div class="rte-tbar" hidden role="toolbar" aria-label="표 고치기">${TBL_BTNS.map(([c,l])=>`<button type="button" data-rte="${c}" title="표 ${l}">${l}</button>`).join('')}</div>`
       + `<div class="rte-ed md${big?' big':''}" contenteditable="true" data-f="${k}" data-ime="ko" spellcheck="false">${md(val)||'<p><br></p>'}</div></div>`;
   }
   const rteEd = el => el && el.closest && el.closest('.rte') ? el.closest('.rte').querySelector('.rte-ed') : null;
@@ -110,7 +121,17 @@
     if(box && ed.contains(box)){ if(color) box.className='call '+color; else box.replaceWith(...box.childNodes); return; }
     if(!color) return; const b=blockOf(n, ed); if(!b) return; const w=document.createElement('div'); w.className='call '+color; b.before(w); w.appendChild(b);
   }
-  document.addEventListener('mousedown', e=>{ if(e.target.closest && e.target.closest('.rte-bar button') && !e.target.closest('.rte-lpop')) e.preventDefault(); });   // 누를 때 고르던 글자를 잃지 않게
+  document.addEventListener('mousedown', e=>{ if(e.target.closest && e.target.closest('.rte-bar button, .rte-tbar button') && !e.target.closest('.rte-lpop')) e.preventDefault(); });   // 누를 때 고르던 글자를 잃지 않게
+  // 표 곁 단추: 글쇠가 표 안에 있으면 그 표 오른쪽 위에 뜸 (편집 칸 밖으로 나가지 않게 맞춤)
+  function tblBarPlace(){ document.querySelectorAll('.rte-tbar').forEach(bar=>{ const rte=bar.closest('.rte'), ed=rte.querySelector('.rte-ed'), n=selNode(), tbl=n && ed.contains(n) && document.activeElement===ed ? n.closest('table') : null;
+      if(!tbl || !ed.contains(tbl)){ bar.hidden=true; return; }
+      bar.hidden=false; const R=rte.getBoundingClientRect(), E=ed.getBoundingClientRect(), T=tbl.getBoundingClientRect(), bh=bar.offsetHeight, bw=bar.offsetWidth;
+      const top=Math.min(Math.max(T.top-bh-2, E.top+2), E.bottom-bh-2), left=Math.min(Math.max(T.right-bw, E.left+2), E.right-bw-4);
+      bar.style.top=(top-R.top)+'px'; bar.style.left=(left-R.left)+'px'; }); }
+  document.addEventListener('selectionchange', tblBarPlace);
+  document.addEventListener('scroll', e=>{ if(e.target.classList && e.target.classList.contains('rte-ed')) tblBarPlace(); }, true);
+  document.addEventListener('focusout', ()=>setTimeout(tblBarPlace, 0));
+  document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('.rte-tbar button'); if(!b) return; e.stopPropagation(); const ed=rteEd(b); rteCmd(b.dataset.rte, ed); tblBarPlace(); markDirty(); }, true);
   document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('.rte-bar button'); if(!b) { if(!(e.target.closest && e.target.closest('.rte-lpop'))) document.querySelectorAll('.rte-pop,.rte-lpop').forEach(p=>p.hidden=true); return; }
     const ed=rteEd(b), pop=b.closest('.rte-bar').querySelector('.rte-pop'), lp=b.closest('.rte-bar').querySelector('.rte-lpop');
     if(b.dataset.rlink){ const u=lp.querySelector('input').value.trim(); if(!/^https?:\/\/\S+$/.test(u)){ toast('https:// 로 시작하는 주소를 적어 주세요.'); return; }
@@ -118,8 +139,8 @@
       const s=getSelection(); if(!s.rangeCount || s.isCollapsed) document.execCommand('insertHTML', false, `<a href="${esc(u)}">${esc(u)}</a>&nbsp;`); else document.execCommand('createLink', false, u); return; }
     lp.hidden = b.dataset.rte==='link' ? lp.hidden : true;
     if(b.dataset.rte==='box'){ pop.hidden=!pop.hidden; return; }
-    if(b.dataset.rbox!=null){ pop.hidden=true; rteBox(b.dataset.rbox, ed); return; }
-    pop.hidden=true; rteCmd(b.dataset.rte, ed); }, true);
+    if(b.dataset.rbox!=null){ pop.hidden=true; rteBox(b.dataset.rbox, ed); markDirty(); return; }
+    pop.hidden=true; rteCmd(b.dataset.rte, ed); markDirty(); }, true);
   document.addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.classList && e.target.classList.contains('rte-url')){ e.preventDefault(); e.target.nextElementSibling.click(); } });
   document.addEventListener('paste', e=>{ const ed=e.target.closest && e.target.closest('.rte-ed'); if(!ed) return; e.preventDefault();   // 붙여 넣기는 글자만 (다른 곳 모양이 섞이지 않게) · 줄은 그대로 · 앞뒤 빈칸은 뺌 (헌법 열넷 SY.trimEdge)
     const t=SY.pasteText(e.clipboardData||window.clipboardData); if(t) document.execCommand('insertText', false, t); });
