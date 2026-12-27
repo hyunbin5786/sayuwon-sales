@@ -107,7 +107,7 @@
         + a.html + b.html + `<td class="num"><b>${won(end)}</b></td><td class="num">${hasReal?`<b>${won(real)}</b>`:''}</td><td class="num${diff?(diff>0?' up':' down'):''}">${diff==null?'':diff?(diff>0?'+':'')+won(diff):'-'}</td><td class="sk-why">${esc(reason)}</td></tr>`; }).join('');
     const sum = loc => { const T=tot[loc]; return `<td class="num">${won(T.open||0)}</td><td class="num">${won(T.in||0)}</td>${OUTS[loc].map(([k])=>`<td class="num">${won(T[k]||0)}</td>`).join('')}<td class="num">${won(T.outSum||0)}</td><td class="num"><b>${won(T.end||0)}</b></td><td class="num sk-real">${T.count!=null?won(T.count):''}</td>`; };
     const mg=cfg().mgr||{};
-    return `<div class="tw sk-lw"><table class="tbl sk-led"><thead><tr><th rowspan="2" class="sk-no">NO</th><th rowspan="2" class="sk-nm">상품명</th><th rowspan="2">색상</th><th rowspan="2">사이즈</th>${showPrice?'<th rowspan="2" class="num">원가<br><small>부가세 별도</small></th><th rowspan="2" class="num">판매단가<br><small>부가세 별도</small></th>':''}`
+    return `<div class="tw sk-lw sy-fit-scroll"><table class="tbl sk-led"><thead><tr><th rowspan="2" class="sk-no">NO</th><th rowspan="2" class="sk-nm">상품명</th><th rowspan="2">색상</th><th rowspan="2">사이즈</th>${showPrice?'<th rowspan="2" class="num">원가<br><small>부가세 별도</small></th><th rowspan="2" class="num">판매단가<br><small>부가세 별도</small></th>':''}`
       + `<th colspan="${5+OUTS.wh.length}" class="sk-g wh">붕정창고 수불${mg.wh?` <small>(재고담당 ${esc(mg.wh)})</small>`:''}</th><th colspan="${5+OUTS.shop.length}" class="sk-g shop">차방창고 수불${mg.shop?` <small>(재고담당 ${esc(mg.shop)})</small>`:''}</th><th rowspan="2" class="num">총 기말</th><th rowspan="2" class="num">총 실사</th><th rowspan="2" class="num">장부상<br>재고차이</th><th rowspan="2">재고 차이 사유</th></tr>`
       + `<tr>${th2('wh')}${th2('shop')}</tr></thead><tbody>`
       + (L.length ? body : `<tr><td colspan="${22+(showPrice?2:0)}" class="empty">${items().length ? '찾은 품목이 없습니다.' : '재고 목록이 비어 있습니다. 「엑셀 불러오기」로 재고조사 엑셀을 넣어 주세요.'}</td></tr>`)
@@ -118,7 +118,7 @@
   //  위 = 이 달 요약 칸 · 아래 = 품목마다 한 줄 (붕정 · 차방 기말과 실사 · 총 재고 · 차이) → 줄을 누르면 그 품목의 모든 칸(기초 · 입고 · 출고 종류별 · 출고 합계 · 기말 · 실사 · 원가 · 판매단가 · 차이 사유)
   function simpleView(hit){
     const all=items().filter(x=>hit({...x.d, name:label(x.d)}));
-    const first = stockRows().length ? '' : `<div class="sk-first"><b>처음 한 번만</b> 지금까지 쓰던 엑셀(굿즈 재고조사 파일)의 재고를 넣어 주세요 — 그 뒤로는 이 화면에서 입고 · 출고 · 재고조사로 기록합니다. <label class="btn primary">엑셀로 처음 재고 넣기<input type="file" id="skXl" accept=".xlsx,.xls" hidden></label></div>`;
+    const first = stockRows().length ? '' : `<div class="sk-first"><label class="btn primary">엑셀로 처음 재고 넣기<input type="file" id="skXl" accept=".xlsx,.xls" hidden></label></div>`;
     if(!all.length) return first + `<p class="sk-empty">${items().length ? '찾은 품목이 없습니다.' : '품목관리에 굿즈로 분류된 상품이 없습니다.'}</p>`;
     const R=all.map((x,i)=>{ const a=ledger(x,'wh',month), b=ledger(x,'shop',month), end=a.end+b.end, hasReal=a.count!=null || b.count!=null;
       const real=(a.count!=null?a.count:a.end)+(b.count!=null?b.count:b.end), diff=hasReal ? real-end : null;
@@ -144,7 +144,7 @@
         + `<dt>재고 차이 사유</dt><dd>${esc(r.reason||'—')}</dd><dt>색상</dt><dd>${esc(d.color||'—')}</dd><dt>사이즈</dt><dd>${esc(d.size||'—')}</dd>`
         + `<dt>원가 <small>부가세 별도</small></dt><dd>${cost!=null?won(cost)+'원':esc(d.cost||'—')}</dd><dt>판매단가 <small>부가세 별도</small></dt><dd>${num(d.price)!=null?won(num(d.price))+'원':'—'}</dd></dl></div></div>`; };
     const id = r => esc(rid(r.x) || 'i'+r.i);
-    return first + tiles + chips + `<div class="sk-list"><div class="sk-row sk-hd"><span>NO</span><span>상품</span><span class="wh">붕정</span><span class="shop">차방</span><span>총 재고</span><span>차이</span><span></span></div>`
+    return first + tiles + chips + `<div class="sk-list sy-fit-scroll"><div class="sk-row sk-hd"><span>NO</span><span>상품</span><span class="wh">붕정</span><span class="shop">차방</span><span>총 재고</span><span>차이</span><span></span></div>`
       + (L.length ? L.map(r=>{ const d=r.x.d, op=skOpen.has(id(r));
         return `<div class="sk-item${op?' open':''}${r.diff?' has-diff':''}"><div class="sk-row" data-skrow="${id(r)}" tabindex="0" role="button" aria-expanded="${op}"><span class="no">${esc(d.no||r.i+1)}</span>`
           + `<span class="nm"><b>${esc(d.name)}</b>${d.color||d.size?`<small>${esc([d.color,d.size].filter(Boolean).join(' · '))}</small>`:''}</span>`
@@ -156,13 +156,13 @@
   // 품목관리 굿즈 중 재고 목록에 없는 것 (이름으로 비교) → 「재고 목록에 넣기」
   // (2026-11-24) 품목 = 품목관리 굿즈 → 굿즈가 아닌 재고 줄은 숨기고 몇 개인지만 (이름이 다르게 적혀 굿즈와 안 맞는 것일 수도)
   function goodsMissing(){ const H=hiddenRows(); if(!H.length) return '';
-    return `<details class="sk-miss"><summary>품목관리 굿즈에 없는 재고 품목 ${H.length}개는 숨김 (이름이 다르게 적혀 있을 수도 있음 · 굿즈로 보이려면 품목관리에서 굿즈로)</summary><div>${H.map(x=>`<span class="sk-mi">${esc(label(x.d))}</span>`).join('')}</div></details>`; }
+    return `<details class="sk-miss"><summary>품목관리 굿즈에 없는 재고 품목 ${H.length}개 (숨김)</summary><div>${H.map(x=>`<span class="sk-mi">${esc(label(x.d))}</span>`).join('')}</div></details>`; }
   function histView(hit){
     const all=[]; items().forEach(x=>['wh','shop'].forEach(loc=>moves(x, loc).forEach(m=>all.push({...m, loc, name:label(x.d)}))));
     const L=all.filter(m=>m.date.startsWith(month) && (!histType || m.t===histType) && hit({name:m.name, memo:m.memo, by:m.by})).sort((a,b)=>b.date.localeCompare(a.date) || b.at.localeCompare(a.at));
     const types=['in','online','self','gift','fnb','offline','count','open'];
     return `<div class="sk-hf"><select class="sy-sel" id="skType"><option value="">모든 기록</option>${types.map(t=>`<option value="${t}"${t===histType?' selected':''}>${TYPE_L[t]}</option>`).join('')}</select></div>`
-      + `<div class="tw"><table class="tbl sk-h"><thead><tr><th>날짜</th><th>장소</th><th>종류</th><th>품목</th><th class="num">수량</th><th>누가</th><th>메모 · 사유</th></tr></thead><tbody>`
+      + `<div class="tw sy-fit-scroll"><table class="tbl sk-h"><thead><tr><th>날짜</th><th>장소</th><th>종류</th><th>품목</th><th class="num">수량</th><th>누가</th><th>메모 · 사유</th></tr></thead><tbody>`
       + (L.length ? L.map(m=>`<tr><td class="nw">${esc(opsDateLabel(m.date))}</td><td>${LOC[m.loc]}</td><td><span class="sk-tag t-${m.t}">${esc(TYPE_L[m.t]||m.t)}</span></td><td>${esc(m.name)}</td><td class="num">${m.t==='count'||m.t==='open'?`= ${won(m.n)}`:won(m.n)}</td><td>${esc(m.by)}</td><td class="hint">${esc(m.memo)}</td></tr>`).join('')
         : `<tr><td colspan="7" class="empty">이 달에 기록이 없습니다.</td></tr>`) + `</tbody></table></div>`;
   }
@@ -176,6 +176,8 @@
       + `<div class="seg sk-tabs"><button type="button" class="${view==='simple'?'on':''}" data-skview="simple">품목별 보기</button><button type="button" class="${view==='ledger'?'on':''}" data-skview="ledger">엑셀 표</button><button type="button" class="${view==='hist'?'on':''}" data-skview="hist">기록</button></div>`
       + (view==='ledger' ? `<label class="hint sk-pc"><input type="checkbox" id="skPrice"${showPrice?' checked':''}> 원가 · 판매단가 보기</label>` : '') + `</div>`;
     $('#list').innerHTML = view==='hist' ? histView(hit) : view==='ledger' ? ledgerTable(hit) : simpleView(hit);
+    $('#list').dataset.skv = view;
+    SY.enhanceDates($('#filters'), {bad:m=>toast(m)}); if(SY.fit) SY.fit();   // 날짜 칸 = 방문일 방식 (8절) · 위쪽 줄 높이가 바뀌었을 수 있어 화면 맞춤 다시 잼 (헌법 스물다섯)
   };
 
   // ---------- 기록 창 (붕정 기록 · 차방 기록 · 재고조사 · 엑셀 불러오기) ----------
@@ -183,16 +185,24 @@
   function modal(){ let m=document.getElementById('skModal'); if(m) return m;
     m=document.createElement('div'); m.className='modal'; m.id='skModal'; m.hidden=true; m.innerHTML='<section class="panel edit-box sk-box" role="dialog" aria-modal="true"><h2 id="skTitle"></h2><button type="button" class="win-x" id="skNo" title="닫기" aria-label="닫기">×</button><div id="skBody"></div><p class="err" id="skErr"></p><div class="row-btns win-top"><span class="sp"></span><button type="button" class="btn primary" id="skOk">기록하기</button></div></section>';
     document.body.appendChild(m);
-    m.addEventListener('mousedown', e=>{ if(e.target===m) m.hidden=true; });
-    m.querySelector('#skNo').onclick=()=>{ m.hidden=true; };
+    // 2026-12-27 QA: 적은 수가 있는 채 닫으면 묻기 (× · Esc · 바깥) — Esc 는 공통 js/common/24-esc-top.js 가 × 를 누름
+    m.addEventListener('mousedown', e=>{ if(e.target===m) tryClose(); });
+    m.querySelector('#skNo').onclick=tryClose;
     m.querySelector('#skOk').onclick=()=>{ if(mvKind==='xl') doXl(); else submit(); };
     m.addEventListener('click', e=>{
-      const lc=e.target.closest('[data-skloc]'); if(lc){ if(lc.dataset.skloc===mvLoc) return; if(dirty() && !window.confirm('적은 수가 있습니다. 장소를 바꾸면 적은 것이 지워집니다. 바꿀까요?')) return; mvLoc=lc.dataset.skloc; paint(); return; }
+      const lc=e.target.closest('[data-skloc]'); if(lc){ if(lc.dataset.skloc===mvLoc) return; (async()=>{ if(dirty() && !(await SY.yes('적은 수가 있습니다. 장소를 바꾸면 적은 것이 지워집니다. 바꿀까요?', '바꾸기'))) return; mvLoc=lc.dataset.skloc; paint(); dot(); })(); return; }
       const sm=e.target.closest('[data-sksame]'); if(sm){ const tr=sm.closest('tr'), i=tr.querySelector('input[data-v]'); i.value=tr.dataset.exp; calc(tr); return; }
       if(e.target.id==='skAllSame'){ m.querySelectorAll('tr[data-skid]').forEach(tr=>{ const i=tr.querySelector('input[data-v]'); if(i.value===''){ i.value=tr.dataset.exp; calc(tr); } }); return; } });
-    m.addEventListener('input', e=>{ if(e.target.matches('input[data-v]')) calc(e.target.closest('tr')); if(e.target.id==='skFind') find(e.target.value); });
+    m.addEventListener('input', e=>{ if(e.target.matches('input[data-v]')) calc(e.target.closest('tr')); if(e.target.id==='skFind') find(e.target.value); dot(); });
+    m.addEventListener('click', ()=>setTimeout(dot, 0));   // 「예상과 같음」 · 「빈 칸 모두 예상과 같음」 뒤
     return m; }
-  const dirty = () => [...modal().querySelectorAll('input[data-v]')].some(i=>i.value!=='');
+  const dirty = () => mvKind!=='xl' && ([...modal().querySelectorAll('input[data-v]')].some(i=>i.value!=='') || !!(modal().querySelector('#skMemo')||{}).value);
+  const dot = () => { const m=modal(); m.querySelector('#skOk').classList.toggle('dirty', !m.hidden && dirty()); };   // 저장 안 한 수정 = 「기록하기」 노란 점 (헌법 여섯)
+  let asking=false;
+  async function tryClose(){ const m=modal(); if(asking) return;
+    if(!dirty()){ m.hidden=true; dot(); return; }
+    asking=true; const ok=await SY.yes('저장하지 않은 수정이 있습니다. 닫을까요?', '닫기'); asking=false;
+    if(ok){ m.hidden=true; dot(); } }
   function find(q){ const n=nsK(q); modal().querySelectorAll('tr[data-skid]').forEach(tr=>{ tr.hidden = !!n && !nsK(tr.dataset.nm).includes(n); }); }
   function calc(tr){ const exp=+tr.dataset.exp||0, out=tr.querySelector('.sk-out'), ins=[...tr.querySelectorAll('input[data-v]')];
     if(mvKind==='count'){ const v=ins[0].value, why=tr.querySelector('.sk-whyin');
@@ -211,8 +221,8 @@
           + (cnt ? `<td class="num"><input type="number" min="0" step="1" inputmode="numeric" data-v="n" placeholder="센 수"></td><td class="num sk-out"></td><td class="sk-ctl"><button type="button" class="btn sm" data-sksame>예상과 같음</button><input class="sk-whyin" placeholder="차이 사유" data-ime="ko" hidden></td>`
             : cols.map(([k])=>`<td class="num"><input type="number" min="1" step="1" inputmode="numeric" data-v="${k}"></td>`).join('') + `<td class="num sk-out"></td>`) + `</tr>`; }).join('')
         : `<tr><td colspan="7" class="empty">품목관리에 굿즈로 분류된 상품이 없습니다.</td></tr>`)
-      + `</tbody></table></div><input id="skMemo" class="sk-memo" placeholder="메모 (선택 · 적은 모든 줄에 같이 남음)" data-ime="ko">`; }
-  function openMv(t, loc){ if(!opsKey()){ toast('로그인해야 기록할 수 있습니다.'); return; } mvKind=t; mvLoc=loc||'wh'; const m=modal(); m.querySelector('#skErr').textContent=''; m.querySelector('#skOk').disabled=false; m.querySelector('#skOk').textContent='기록하기'; paint(); m.hidden=false; }
+      + `</tbody></table></div><input id="skMemo" class="sk-memo" placeholder="메모 (선택)" data-ime="ko">`; }
+  function openMv(t, loc){ if(!opsKey()){ toast('로그인해야 기록할 수 있습니다.'); return; } mvKind=t; mvLoc=loc||'wh'; const m=modal(); m.querySelector('#skErr').textContent=''; m.querySelector('#skOk').disabled=false; m.querySelector('#skOk').textContent='기록하기'; paint(); SY.enhanceDates(m, {bad:m2=>toast(m2)}); m.hidden=false; dot(); }
   const inCycle = (c, day) => !!day && !!c.next && day >= addDays(c.next, -7);
   async function submit(){
     const m=modal(), err=m.querySelector('#skErr'), ok=m.querySelector('#skOk'), date=m.querySelector('#skDate').value || opsToday(), memo=m.querySelector('#skMemo').value.trim(), loc=mvLoc, cnt=mvKind==='count';
@@ -230,8 +240,8 @@
         for(const v of x.vals){ n++; await saveItem(rows.find(y=>y.r && y.r.id===x.id), ()=>({t:v.k, loc, n:v.n, date, memo}), `${LOC[loc]} ${TYPE_L[v.k]} ${v.n}`); } }
       if(cnt){ const c=cfg(), done={...(c.done||{}), [loc]:{date, by:user.name||''}}, other=done[loc==='wh'?'shop':'wh'], both=!!c.next && inCycle(c, date) && !!other && inCycle(c, other.date);
         await saveCfg(both ? {done, last:date, next:addDays(date>opsToday()?date:opsToday(), c.cycle||CYCLE)} : {done}, `${LOC[loc]} 재고조사 ${date} · ${L.length}개 · 다른 품목 ${changed}개${both?' · 두 곳 모두 끝':''}`);
-        month=date.slice(0,7); m.hidden=true; render(); toast(`${LOC[loc]} 재고조사를 기록했습니다 · ${L.length}개 중 예상과 다른 품목 ${changed}개${both?` · 붕정 · 차방 모두 끝 — 다음 조사 ${opsDateLabel(cfg().next)}`:''}`, 4500); return; }
-      month=date.slice(0,7); m.hidden=true; render(); toast(`${LOC[loc]} 기록 ${n}건을 남겼습니다.`);
+        month=date.slice(0,7); m.hidden=true; dot(); render(); toast(`${LOC[loc]} 재고조사를 기록했습니다 · ${L.length}개 중 예상과 다른 품목 ${changed}개${both?` · 붕정 · 차방 모두 끝 — 다음 조사 ${opsDateLabel(cfg().next)}`:''}`, 4500); return; }
+      month=date.slice(0,7); m.hidden=true; dot(); render(); toast(`${LOC[loc]} 기록 ${n}건을 남겼습니다.`);
     }catch(e){ err.textContent='기록하지 못했습니다: '+(e.code||e.message); }
     finally{ ok.disabled=false; ok.textContent='기록하기'; }
   }
@@ -263,7 +273,7 @@
       + ``
       + `<label class="sk-f">이 재고의 날짜 (그달 말) <input type="date" id="skXlDate" value="${prev}"></label>`
       + `<div class="tw sk-tw"><table class="tbl sk-ct"><thead><tr><th>NO</th><th>품목</th><th class="num">붕정</th><th class="num">차방</th></tr></thead><tbody>${xlData.rows.map(r=>`<tr><td>${esc(r.no)}</td><td>${esc(label(r))}</td><td class="num">${won(r.wh)}</td><td class="num">${won(r.shop)}</td></tr>`).join('')}</tbody></table></div>`;
-    m.hidden=false; }
+    SY.enhanceDates(m, {bad:m2=>toast(m2)}); m.hidden=false; dot(); }
   async function doXl(){
     const m=modal(), ok=m.querySelector('#skOk'), err=m.querySelector('#skErr'), date=m.querySelector('#skXlDate').value; if(!date){ err.textContent='날짜를 골라 주세요.'; return; }
     ok.disabled=true; err.textContent=''; let n=0;
