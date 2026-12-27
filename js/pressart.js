@@ -121,7 +121,8 @@
     SY.enhanceDates(F); whoPaint(''); orig=eKey(); eDirty(); $('#eSave').disabled=false; M.hidden=false; M.querySelector('.pr-win').focus();
     if(eReg && !F.querySelector('.pn-o[data-pid]')){ F.querySelector('.pn-new').hidden=false; catAuto(); }   // 등록: 리스트에 맞는 기자가 안 보이면 새 기자 칸을 바로 펼침
   }
-  function closeEdit(){ M.hidden=true; VW.stop(); cur=null; eWho=[]; eReg=false; F.innerHTML=''; $('#eSave').classList.remove('dirty'); }
+  async function closeEdit(sure){ if(M.hidden) return; if(sure!==true && cur && (eKey()!==orig || jPick!==jPick0) && !(await SY.yes('저장하지 않은 수정이 있습니다. 닫을까요?', '닫기'))) return;   // 고친 채 닫으면 묻기 (2026-12-28 QA · × · 바깥 · Esc 공통 · 저장 · 삭제 뒤는 sure=true)
+    M.hidden=true; VW.stop(); cur=null; eWho=[]; eReg=false; F.innerHTML=''; $('#eSave').classList.remove('dirty'); }
   F.addEventListener('input', e=>{ if(e.target.matches('.pn-nm,.pn-ns,.pn-ne,.pn-np')) catAuto(); if(e.target.classList.contains('pn-nc')){ delete e.target.dataset.auto; tagPaint(); } if(e.target.classList.contains('pn-q')) F.querySelector('.pn-opts').innerHTML=optsHTML(reps(e.target.value), e.target.value.trim()); eDirty(); });
   function pickNew(){ F.querySelector('.pn-new').hidden=false; const qv=F.querySelector('.pn-q').value.trim(); if(qv) F.querySelector('.pn-nn').value=qv;   // 찾던 말을 이름 칸에 (2026-12-10)
     catAuto(); F.querySelector('.pn-nn').focus(); }
@@ -142,7 +143,7 @@
       F.querySelector('.pn-q').value=''; whoPaint(''); eDirty(); } }
   let mDownOut=false; M.addEventListener('mousedown', e=>{ mDownOut = e.target===M; });   // 창 안에서 누르고 밖에서 뗀 것(글 고르기)은 닫지 않음
   M.addEventListener('click', e=>{ if(e.target.closest('.win-x') || (e.target===M && mDownOut)) closeEdit(); });   // 창 바깥(어두운 곳)을 눌러도 닫힘 (2026-12-17 운영팀)
-  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !M.hidden) closeEdit(); });
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !M.hidden && $('#askModal').hidden) closeEdit(); });
   const fail = e => { st('저장 못 함','bad'); toast(e.code==='bad_key' ? SY.authFail() : e.code==='bad_action' ? '서버(Cloudflare)를 새 코드로 올려야 저장됩니다.' : '저장하지 못했습니다: '+(e.code||e.message), 4000); };
   const rowOut = (r, A) => ({...r, beat:undefined, beatsrc:undefined, arts:JSON.stringify(A)});   // 기사 구분은 보내지 않음(서버가 그대로 둠) · arts 만 바꿈
   // 저장 · 등록 (2026-12-16 운영팀 「등록이 오래 걸린다」 · 빠르게): 예전 = 새 기자 만들기 → 기자들 arts 저장 → 찾아 둔 기사 표시 → 기자 · 기사 전체 다시 받기(차례로 4번 + 바뀜 알림으로 전체를 두세 번 더)
@@ -164,7 +165,7 @@
     if(!a.add && a.st==='on' && !eWho.length && !cid){ toast('기자가 한 명은 있어야 합니다 — 기사를 없애려면 기자 리스트에서'); return; }
     const lab=B.textContent; B.disabled=true; B.textContent=a.add ? '추가 중…' : '저장 중…'; st('저장 중…','wait');   // 누르는 즉시 (두 번 눌리지 않게)
     const undo = e => { fail(e); B.disabled=false; B.textContent=lab; };
-    const done = msg => { st(`저장됨 ${new Date().toTimeString().slice(0,5)}`,'ok'); B.textContent=lab; closeEdit(); if(msg) toast(msg); };
+    const done = msg => { st(`저장됨 ${new Date().toTimeString().slice(0,5)}`,'ok'); B.textContent=lab; closeEdit(true); if(msg) toast(msg); };
     if(a.add && !eWho.length){   // 기자 없이 추가 = 판단전 후보로 (서버 pressNewsPut · 같은 기사가 있으면 넣지 않음)
       try{ const j=await SY.call({action:'pressNewsPut', items:[{u:v.u, t:v.t, m:v.m, d:v.d, src:'web'}]}); done(j.added ? '판단전으로 추가했습니다.' : '이미 있는 기사입니다.'); await load(true); }
       catch(e){ undo(e); } return; }
@@ -198,7 +199,7 @@
   // 삭제 = 예전 폐기 · 기자가 달린 기사는 기자 줄의 기사 목록은 그대로 두고 판단만 del(목록에서 빠짐 · api 50)
   function discard(a){ if(!a || a.add) return; const cid=a.id||a.cid||'';
     SY.ask(`<b>${esc(a.t||'(제목 없음)')}</b> 기사를 삭제할까요?`, async()=>{ st('삭제 중…','wait');
-      try{ await SY.call({action:'pressNewsSet', ...(cid ? {id:cid, st:'del'} : {}), imp:{u:a.u, v:'del'}}); closeEdit(); sel=''; try{ sessionStorage.removeItem('sy_pa_sel'); }catch(_){} st('',''); toast('삭제했습니다.'); await load(true); }
+      try{ await SY.call({action:'pressNewsSet', ...(cid ? {id:cid, st:'del'} : {}), imp:{u:a.u, v:'del'}}); closeEdit(true); sel=''; try{ sessionStorage.removeItem('sy_pa_sel'); }catch(_){} st('',''); toast('삭제했습니다.'); await load(true); }
       catch(e){ st('삭제 못 함','bad'); toast(e.code==='bad_key' ? SY.authFail() : e.code==='bad_st' || e.code==='bad_action' ? '서버(Cloudflare)를 새 코드로 올려야 삭제됩니다.' : '삭제하지 못했습니다: '+(e.code||e.message), 4000); } }, '삭제'); }
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#askModal').hidden){ e.stopPropagation(); $('#askModal').hidden=true; } }, true);
   const mark=u=>{ sel=u; try{ sessionStorage.setItem('sy_pa_sel', u); }catch(_){} $('#body').querySelectorAll('tr.sel').forEach(r=>r.classList.remove('sel')); const tr=[...$('#body').querySelectorAll('tr[data-u]')].find(r=>r.dataset.u===u); if(tr) tr.classList.add('sel'); };   // 다시 그리지 않고 고른 줄 표시만 (두 번 누르기가 끊기지 않게)

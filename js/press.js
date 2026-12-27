@@ -18,7 +18,7 @@
   const COLS = [['beat','기사 구분'],['cat','매체 구분'],['media','매체'],['name','이름'],['arts','사유원 기사'],['pos','직위 · 소속'],['phone','휴대폰'],['email','이메일'],['upd','수정일'],['memo','메모']];   // 수정일 → 메모 순서 (2026-12-15 운영팀)
   const FIELDS = COLS.filter(([k])=>k!=='beat' && k!=='arts' && k!=='upd');   // 칸에 적는 것 · 엑셀 열이 들어갈 수 있는 칸
   const INFO = ['cat','media','name','pos','phone','email'];   // 고쳐 저장하면 수정일이 오늘이 되는 칸 (2026-12-15)
-  const BEATS = SY_PRESS.BEATS, beatsOf = SY_PRESS.beatsOf;   // 기사 구분 목록 · 읽기 = js/presslib.js 한 곳 (2026-12-15)
+  const BEATS = SY_PRESS.BEATS, beatsOf = SY_PRESS.beatsOf, catOf = media => SY_PRESS.catOf(rows, media);   // 기사 구분 목록 · 읽기 · 매체 구분 짐작 = js/presslib.js 한 곳 (2026-12-15 · catOf 는 2026-12-28 QA — 빠져 있어 기자 추가 창에서 매체를 적으면 오류가 나던 것)
   const today = () => SY.ymd(new Date());
   // 사유원 기사 목록(arts) = JSON 글자 [{u 주소, t 제목, m 매체, d 날짜, src 어떻게 들어왔는지}] — 예전 줄 · 예전 서버는 빈 값 · 새 기사가 위 (2026-12-07)
   const artsOf = r => { if(r._arts && r._artsRaw===r.arts) return r._arts; let a=[]; try{ a=JSON.parse(r.arts||'[]'); }catch(_){ a=[]; }
@@ -139,7 +139,10 @@
   // ---------- 입력 창 열고 닫기 (보통 창 .pmodal · × · Esc) ----------
   const EM=$('#editModal'), AM=$('#addModal');
   const openM = m => { m.hidden=false; setTimeout(()=>{ const s=m.querySelector('section'); if(s) s.scrollTop=0; }, 0); };
-  const closeM = m => { m.hidden=true; if(m===EM) eRow=null; if(m===AM) imp=[]; };
+  //  고친 채 닫으면 묻기 (2026-12-28 QA · × · Esc 공통 · 저장 · 추가 뒤 닫을 때는 sure=true)
+  const mDirty = m => m===EM ? !!eRow && eKey()!==eOrig : m===AM ? (mode==='one' ? Object.values(formVal('pa')).some(Boolean) : impPick().length>0) : false;
+  const closeM = async (m, sure) => { if(m.hidden) return; if(sure!==true && mDirty(m) && !(await SY.yes('저장하지 않은 수정이 있습니다. 닫을까요?', '닫기'))) return;
+    m.hidden=true; if(m===EM) eRow=null; if(m===AM) imp=[]; };
   [EM, AM].forEach(m=>{ m.querySelector('.win-x').onclick=()=>closeM(m);
     m.addEventListener('keydown', e=>{ if(e.key==='Escape' && $('#askModal').hidden) closeM(m); }); });
 
@@ -155,14 +158,14 @@
   $('#eSave').onclick=eSave; $('#eDel').onclick=eDel;
   async function eSave(){ if(!eRow) return; const r=eRow, v=formVal('pe');
     if(artsBad('pe')){ toast('기사 주소는 http:// 또는 https:// 로 시작해야 합니다.'); return; }
-    if(eKey()===eOrig){ closeM(EM); return; }
+    if(eKey()===eOrig){ closeM(EM, true); return; }
     if(!v.name && !v.email && !v.media){ toast('매체 · 이름 · 이메일 중 하나는 적어 주세요.'); return; }
     v.upd=today();   // 화면에 바로 보이게만 — 수정일은 서버가 바뀐 줄에 오늘로 적음(api 43 · 고친 것이 없으면 위에서 닫힘)
-    const go = async () => { const nr={...r, ...v, beatsrc:r.beatsrc||''}; try{ await save([nr], `${v.name||v.media||''} 수정`); Object.assign(r, v); r.by=user.name||''; closeM(EM); render(); toast('고쳤습니다.'); }catch(_){} };
+    const go = async () => { const nr={...r, ...v, beatsrc:r.beatsrc||''}; try{ await save([nr], `${v.name||v.media||''} 수정`); Object.assign(r, v); r.by=user.name||''; closeM(EM, true); render(); toast('고쳤습니다.'); }catch(_){} };
     const d=dupOf(v, dupIndex(rows), r.id);
     if(d) SY_ask(`이미 있는 기자 <b>${esc(who(d.o))}</b>와 ${d.why}이(가) 같습니다. 그래도 저장할까요?`, '그래도 저장', go); else go(); }
   function eDel(){ if(!eRow) return; const r=eRow;
-    askDel([r.id], `「${esc(who(r))}」`, ()=>closeM(EM)); }
+    askDel([r.id], `「${esc(who(r))}」`, ()=>closeM(EM, true)); }
 
   // ---------- 삭제 (지운 표시 · 지워진 기록에 남음) ----------
   let askFn=null;
@@ -285,7 +288,7 @@
     try{ let ord=rows.reduce((m,r)=>Math.max(m, +r.ord||0), 0)+1;
       const L=P.map(({r, s})=>({list:s.name, cat:r.cat, media:r.media, name:r.name, pos:r.pos, phone:r.phone, email:r.email, memo:r.memo, ord:ord++}));   // list = 어느 파일 · 시트에서 왔는지 (화면에는 안 보임)
       for(let i=0;i<L.length;i+=500){ const part=L.slice(i, i+500); b.textContent=`넣는 중… ${i}/${L.length}`; await save(part, '엑셀로 추가'); n+=part.length; }
-      closeM(AM); await load(true); toast(`${n}명을 넣었습니다.`, 3500); }
+      closeM(AM, true); await load(true); toast(`${n}명을 넣었습니다.`, 3500); }
     catch(e){ $('#xlErr').textContent=`넣다가 멈췄습니다 (${n}명 넣음): `+(e.code||e.message); await load(true); reJudge(); }
     finally{ b.disabled=false; topLabel(); } }
 
@@ -309,7 +312,8 @@
         + `<div class="pr-ac-j" role="group" aria-label="판단">${SY_PRESS.IMPS.concat(['del']).map(v=>`<button type="button" class="btn sm${c.imp===v?' primary':''}" data-imp="${v}" aria-pressed="${c.imp===v}">${v==='del'?'삭제':v}</button>`).join('')}</div></div>`; }).join('');
     arDirty(); }
   function artOpen(id){ const r=rows.find(x=>x.id===id); if(!r) return; aRow=r; aSel=''; aEd=new Map(); openM(AR); artPaint(); AR.querySelector('section').focus(); }
-  function artClose(){ AR.hidden=true; AV.stop(); aRow=null; aEd=new Map(); $('#aSave').classList.remove('dirty'); }
+  async function artClose(sure){ if(AR.hidden) return; if(sure!==true && aDirtyNow() && !(await SY.yes('저장하지 않은 수정이 있습니다. 닫을까요?', '닫기'))) return;   // 고친 채 닫으면 묻기 (2026-12-28 QA)
+    AR.hidden=true; AV.stop(); aRow=null; aEd=new Map(); $('#aSave').classList.remove('dirty'); }
   document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('[data-arts]'); if(b) artOpen(b.dataset.arts); });
   AR.addEventListener('input', e=>{ const c=e.target.closest('.pr-acard'); if(c && e.target.classList.contains('pr-ac-t')){ const o=aEd.get(c.dataset.au)||{}; o.t=e.target.value; aEd.set(c.dataset.au, o); arDirty(); } });
   AR.addEventListener('click', e=>{ const c=e.target.closest('.pr-acard'); if(!c) return; const u=c.dataset.au, a=aList().find(x=>x.u===u); if(!a) return;
@@ -322,7 +326,7 @@
   AR.addEventListener('keydown', e=>{ if(e.key==='Escape' && $('#askModal').hidden) artClose(); });
   $('#aSave').onclick=()=>{ if(!aRow) return; const L=aList(), T=[], J=[], D=[];
     aEd.forEach((e, u)=>{ const a=L.find(x=>x.u===u); if(!a) return; if(e.t!=null && e.t.trim() && e.t.trim()!==a.t) T.push([a, e.t.trim()]); if(e.imp!=null && e.imp!==(a.imp||'')) (e.imp==='del' ? D : J).push([a, e.imp]); });
-    if(!T.length && !J.length && !D.length){ artClose(); return; }
+    if(!T.length && !J.length && !D.length){ artClose(true); return; }
     const go = async () => { const B=$('#aSave'); B.disabled=true; st('저장 중…','wait');
       try{ const by=new Map();   // 제목 = 그 기사가 달린 기자들의 arts 안 제목
         T.forEach(([a, t])=>a.who.forEach(w=>{ const r=rows.find(x=>x.id===w.id); if(!r) return; const A=by.get(r.id) || artsOf(r).map(x=>({...x})); A.forEach(x=>{ if(x.u===a.u) x.t=t; }); by.set(r.id, A); }));
