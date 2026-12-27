@@ -37,6 +37,12 @@
         { id: 'mock0001', saved: now, callStart: now, takenBy: '테스트', callType: '예약확정', summary: '가상 단체 · 관람 + 사담', date: day(1), org: '가상여행사', owner: '테스트', pay: '현장 결제', vehicle: '버스 1', people: '20', sadam1: '20', contact: '홍길동', phone: '010-0000-0001', email: 'test@example.com', tin: '10:00', tout: '15:00', note: '시험용 예약', history: h },
         { id: 'mock0002', saved: now, callStart: now, takenBy: '김영업', callType: '가예약', summary: '가상 단체 2', date: day(9), org: '가상고등학교', owner: '김영업', people: '35', mabangL: '35', contact: '이선생', phone: '010-0000-0002', tin: '11:00', tout: '16:00', history: h },
         { id: 'mock0003', saved: now, callStart: now, takenBy: '테스트', callType: '개인고객', summary: '가상 개인 문의', contact: '박고객', phone: '010-0000-0003', owner: '테스트', note: '주차 문의', history: JSON.stringify({ h: [], tasks: [], cat: '문의', reportTo: '', reserved: '' }) },
+        // 기업 프로모션 할인 시험 자료 (2026-12-27 · 지어낸 업체 · 코드 — 실제 업체 · 할인 코드는 코드에 두지 않음 · promo.html 은 DB 에 저장된 표만 읽음)
+        { id: 'promodb', saved: now, callType: '기업프로모션', history: JSON.stringify({ log: [], rows: (P => [
+          { id: 'mp1', tag: '신규', name: '가상기업 가나', target: '100명', code: 'TESTCODE1', proof: '사원증', ppl: '동반 1인 포함 총 2명까지', period: P(-30) + '~' + P(300), view: '10%', food: '10%' },
+          { id: 'mp2', tag: '연장', name: '가상백화점 VIP', target: '', code: 'TESTCODE2', proof: '앱 회원 화면', ppl: '본인만', period: P(-200) + '~' + P(40), view: '15%', cha: '모과차 1잔' },
+          { id: 'mp3', tag: '유지', name: '가상수목원', target: '', code: '', proof: '할인 티켓', ppl: '티켓 소지 전원', period: P(-400) + '~' + P(-10), view: '10%' },
+        ])(n => day(n).slice(2).replace(/-/g, '.')) }) },
       ]) { queries = 0; await mod.api({ action: 'put', who, item }, env); }
       persist();
     }
