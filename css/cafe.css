@@ -87,6 +87,19 @@ main.cafe-main{display:block;max-width:1400px}
 .cf-hours .sy-timesel{flex:0 1 auto}
 .cf-dash{color:var(--muted)}
 .cf-memob .cf-ta{flex:1 1 auto;height:auto}
+/* 알림 글은 창(사진 · 업장 관리)보다 앞 — 공통 .sy-toast 와 같은 높이 (2026-12-27 QA · prep.css 의 .toast 는 40 이라 창 뒤로 흐리게 숨었음 · 헌법 서른둘) */
+.toast{z-index:2100}
+/* 좁은 PC(1240 아래 · 메모 열이 좁을 때): 휴대폰처럼 「영업 / 요일」 두 줄 이름 · 요일 단추 · 시각이 한 줄에 (2026-12-27 QA · 1024 에서 요일 · 「~」 뒤 닫는 시각이 둘째 줄로 떨어졌음) */
+@media (min-width:761px) and (max-width:1240px){
+  .cf-ol{white-space:normal;line-height:1.25}
+  .cf-ol > span{display:block}
+  .cf-dows,.cf-hours{flex-wrap:nowrap}
+  .cf-dows .wm-dw span{width:30px;height:30px}
+  .cf-hours .sy-timesel{flex:1 1 0;gap:4px}
+  .cf-hours .sy-timesel select{padding-left:4px;padding-right:0}
+}
+/* 사진 창 「저장」: PC 는 × 옆(win-top) · 휴대폰은 맨 아래 폭 꽉 (2026-12-27 QA · 전에는 제목 아래 왼쪽에 작게) */
+@media (max-width:700px){ .cf-phbtns{margin:0 0 10px} .cf-phbtns .btn{width:100%} }
 /* 좁은 화면: 업장 목록은 위쪽 이름표 줄 · 메뉴판 · 메모는 위아래로 */
 @media (max-width:760px){
   .cf-ch{flex-wrap:wrap;row-gap:4px;justify-content:flex-end}
