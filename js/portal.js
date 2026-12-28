@@ -17,6 +17,7 @@ function paint(){
   $('#menuView').hidden = view!=='menu' && !!u; $('#memberView').hidden = !u || view!=='members';
   $('#menuView').classList.toggle('guest', !u); $('#hello').hidden = !u;   // 로그인 전에는 3열 「예약 현황 공유」만 (보기 전용)
   { const cr=$('#crumb'); if($('#catWrap').hidden){ cr.textContent = u && view==='members' ? '멤버관리' : ''; cr.hidden = !cr.textContent; } }   // 헤더: 시스템 이름 › 지금 화면
+  if(u && view==='members') setTimeout(()=>{ if(typeof startEngine==='function') startEngine(); }, 0);   // 주소로 멤버관리를 바로 열어도 머리줄 「나의 할일」 옆 과업 수가 뜨게 — 과업 계산 창은 첫 화면 칸을 그릴 때만 띄웠음 (2026-12-28 공통 QA)
   if(u){
     $('#whoName').textContent = `👤 ${u.name}`; $('#whoName').title = `사번 ${u.emp}`;
     $('#hello').innerHTML = `${esc(u.name)}님, 무엇을 할까요?`;
@@ -117,6 +118,9 @@ function paintMembers(){
   $('#memberList').innerHTML = L.map(m=>`<tr class="${m.emp===u.emp?'me':''}"><td>${esc(m.name)}</td><td>${/^NEW-/.test(m.emp) ? `<input class="mphone memp miss" data-memp="${esc(m.emp)}" placeholder="사번 입력" maxlength="20" title="담당 고르기에서 이름만 만든 멤버 · 사번을 넣고 Enter (같은 이름 · 연락처로 사번만 바뀜)">` : esc(m.emp)}</td><td>${teamSel(m.name)}</td><td>${roleSel(m.name)}</td><td>${phoneCell(m)}</td>${wmCells(m.name)}${untilCell(m.name)}<td class="r"><button type="button" class="ic-btn" data-mdel="${esc(m.emp)}" data-mname="${esc(m.name)}" title="빼기" aria-label="${esc(m.name)} 빼기">${M_TRASH}</button></td></tr>`).join('')
     || '<tr><td colspan="10" class="hint">아직 멤버가 없습니다. 위에서 추가하면 그때부터 로그인할 때 이름 · 전화번호(또는 사번)를 확인합니다.</td></tr>';
   SY.enhanceDates($('#memberList'));
+  // 칸 이름 말풍선 (2026-12-28 공통 QA): 폭 1399 아래는 열 제목 줄을 숨기고 두 줄로 놓아 「팀원 · 없음 · 휴무」 가 무슨 칸인지 몰랐음 — 칸마다 그 열 제목을 말풍선으로 (이미 말풍선이 있는 칸은 그대로)
+  const H=[...document.querySelectorAll('.mtable thead th')].map(th=>th.textContent.trim());
+  $('#memberList').querySelectorAll('tr').forEach(tr=>[...tr.children].forEach((td, i)=>{ if(!H[i] || i<2) return; td.querySelectorAll('select, button.whopick, input.dtxt, .wm-dows').forEach(c=>{ if(!c.title) c.title=H[i]; }); }));
 }
 // ===================== 팀 (2026-12-03 운영팀 「멤버관리에서 팀을 추가 · 팀별로 근무 일정표 · 팀은 바뀔 수 있어 설정 버튼」) =====================
 //  저장 = calls 설정 줄 teamdb {teams:[{id, name}], of:{이름:팀 id}, log} (모양 js/opslib.js 「팀」 · 서버 코드는 그대로)

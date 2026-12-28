@@ -22,7 +22,7 @@ const memoVal = (r, label) => { const p=String(r.memo||'').split(' / ').map(s=>s
 let groups = (()=>{ try{ return (JSON.parse(localStorage.getItem(GROUP_CACHE_LS)||'[]')||[]).filter(isConfirmed); }catch(_){ return []; } })();
 async function loadGroups(){
   if(!getKey()){ $('#keyBox').hidden=false; return; }
-  try{ const j=await SY.list(); groups=(j.items||[]).filter(isConfirmed); $('#keyBox').hidden=true; noticeFrom(j.items); agencyFrom(j.items); paintHist(j.items);
+  try{ const j=await SY.list(); groups=(j.items||[]).filter(isConfirmed); $('#keyBox').hidden=true; noticeFrom(j.items); agencyFrom(j.items);
     if(state){ build(false); if(hasEdits()) scheduleAuto(); } }   // 저장 안 한 수정이 남아 있으면 버튼 옆에 알림
   catch(e){ if(e.code==='bad_key'){ $('#keyBox').hidden=false; toast(SY.authFail()); } else toast('단체예약을 불러오지 못했습니다. 마지막으로 받은 목록으로 보여 줍니다.'); }
 }
@@ -174,7 +174,7 @@ async function pushNow(){
   const st={...state, at, by}, body=JSON.stringify(packState(st));
   if(body.length>48000){ shareSt('너무 커서 팀에 못 올림 (이 PC에만 저장)', 'bad'); pushing=false; return false; }
   try{ await SY.call({action:'put', item:{id:PREP_ID(state.date), callType:'응대준비', saved:at, takenBy:by, owner:by, summary:`다음날 고객 응대 준비 ${state.date} · ${state.rows.length}건 · ${by}`.slice(0,120), history:body}});
-    state.at=at; state.by=by; try{ localStorage.setItem(STATE_LS, JSON.stringify(state)); }catch(_){} histAdd(state.date, at);
+    state.at=at; state.by=by; try{ localStorage.setItem(STATE_LS, JSON.stringify(state)); }catch(_){}
     shareSt(`팀과 공유됨 · 최종 편집 ${editLab(at)}`, 'ok'); return true; }
   catch(e){ shareSt('팀에 못 올림 — 잠시 뒤 다시 올립니다', 'bad'); pushT=setTimeout(pushNow, 15000); return false; }
   finally{ pushing=false; }
@@ -183,7 +183,7 @@ async function pushNow(){
 async function pullShared(force){
   if(!getKey()) return false;
   const d=prepDate; let j; try{ j=await SY.list(); }catch(_){ return false; }
-  noticeFrom(j.items); agencyFrom(j.items); paintHist(j.items);   // 안내 명단 상품 · 지난 기록 목록도
+  noticeFrom(j.items); agencyFrom(j.items);   // 안내 명단 상품도
   const r=(j.items||[]).find(x=>x.id===PREP_ID(d)); if(!r){ if(state && state.date===d && (state.rows||[]).length && !state.at) sharePush(); return false; }   // 이 PC에만 있던 그날 내용은 팀에 올림 (지난 기록에도 나오게)
   let st=null; try{ st=unpackState(JSON.parse(r.history||'null')); }catch(_){} if(!st || !Array.isArray(st.rows)) return false;
   const mine = state && state.date===d ? String(state.at||'') : '';
@@ -192,32 +192,24 @@ async function pullShared(force){
   if(document.activeElement && document.activeElement.closest && document.activeElement.closest('#outBody, #listBody') && !force) return false;
   const was = state && state.date===d && state.at;
   state=st; try{ localStorage.setItem(STATE_LS, JSON.stringify(state)); }catch(_){}
-  build(false); paintPrepDate(); if(st.at) histAdd(d, st.at); shareSt(`팀과 공유됨 · 최종 편집 ${editLab(st.at)}`, 'ok');
+  build(false); paintPrepDate(); shareSt(`팀과 공유됨 · 최종 편집 ${editLab(st.at)}`, 'ok');
   if(was && st.by && st.by!==(user.name||'')) toast(`다른 곳에서 고친 내용을 받아 왔습니다 (최종 편집 ${editLab(st.at)}).`);
   return true;
 }
 setInterval(()=>{ if(!document.hidden) pullShared(); }, 30000);
 // 지난 기록 (2026-11-19): 팀이 준비해 둔 날짜(공유 기록 prepYYYYMMDD)를 골라 그날 내용 보기 · 고치기 — 늘 보이게 (없으면 「없음」)
-let histItems=[];
-function paintHist(items){ if(items) histItems=items.filter(x=>x.callType==='응대준비' && /^prep\d{8}$/.test(x.id||'')).map(x=>({id:x.id, at:x.saved||''}));
-  const sel=$('#histSel'); if(!sel) return;
-  const ds=histItems.map(x=>{ const d=x.id.slice(4); return {d:`${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6)}`, at:x.at}; }).sort((a,b)=>b.d.localeCompare(a.d));
-  sel.innerHTML = `<option value="">지난 기록 (${ds.length})</option>` + (ds.length ? ds.map(o=>`<option value="${esc(o.d)}"${o.d===prepDate?' selected':''}>${esc(dLab(o.d))}${o.at?` · 최종 편집 ${esc(editLab(o.at))}`:''}</option>`).join('') : '<option value="" disabled>아직 팀에 저장된 날이 없습니다</option>');
-  sel.hidden = false; }
-const histAdd = (d, at) => { const id=PREP_ID(d); const x=histItems.find(h=>h.id===id); if(x) x.at=at; else histItems.push({id, at}); paintHist(); };
 const editLab = iso => { const x=new Date(iso||''); return isNaN(x) ? '' : `${x.getMonth()+1}/${x.getDate()}(${DOW[x.getDay()]}) ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`; };   // 최종 편집 시각 (여러 명이 함께 고치므로 이름 대신, 2026-11-19)
 // 준비할 날짜를 바꾸면 (2026-11-19): 하던 날짜는 팀에 저장(이 PC에도 날짜별 사본) → 새 날짜는 팀이 준비해 둔 것이 있으면 그것, 없으면 완전히 빈 화면
 const BAK_LS = d => 'sayuwon_prep_bak_'+String(d||'').replace(/\D/g,'');
 async function switchDate(v){ if(!v) return false;
   if(state && state.date!==v){ try{ localStorage.setItem(BAK_LS(state.date), JSON.stringify(state)); }catch(_){}
     const done = getKey() ? await pushNow() : false; if(getKey() && !done) toast(`${dLab(state.date)} 내용을 팀에 못 올렸습니다 (이 PC에는 저장해 두었습니다).`); }
-  prepDate=v; paintPrepDate(); paintHist();
+  prepDate=v; paintPrepDate();
   if(state && state.date===v) return true;
   if(await pullShared(true)) return true;
   let bak=null; try{ bak=JSON.parse(localStorage.getItem(BAK_LS(v))||'null'); }catch(_){}
   if(bak && bak.date===v && Array.isArray(bak.rows)){ state=bak; try{ localStorage.setItem(STATE_LS, JSON.stringify(state)); }catch(_){} build(false); paintPrepDate(); return true; }   // 팀에 없으면 이 PC 사본
   state=null; rows=[]; try{ localStorage.removeItem(STATE_LS); }catch(_){} render(); shareSt('', ''); return false; }
-$('#histSel')?.addEventListener('change', async e=>{ const v=e.target.value; if(!v || v===prepDate && state && state.date===v) return; const ok=await switchDate(v); toast(ok ? `${dLab(v)} 기록을 불러왔습니다.` : '그날 기록을 불러오지 못했습니다.'); });
 const keepTomorrow = () => { if(dateAuto && prepDate!==tomorrowYmd()) switchDate(tomorrowYmd()); };   // 켜 둔 채 날짜가 바뀌면 내일로
 window.addEventListener('focus', ()=>{ keepTomorrow(); pullShared(); });
 setInterval(keepTomorrow, 60000);
@@ -571,7 +563,7 @@ $('#pngBtn').onclick=async()=>{
 $("#saveEdits").onclick=onSaveClick;   // ③ 응대 표에서 고친 것 저장 (2026-11-19 · 버튼으로만)
 
 if(state) build(false); else render();
-paintHist(); loadGroups();
+loadGroups();
 SY_KIND.load().then(()=>{ if(state && SY_KIND.ready()){ fixPpl(state); build(false); } });   // 품목관리 구분으로 인원 다시 셈 (2026-12-16 · 예전에 넣어 둔 날짜도)
 paintPrepDate();
 if(state && state.date && state.date!==prepDate){ const d=prepDate; prepDate=state.date; switchDate(d); } else pullShared();   // 어제 것이 남아 있으면: 그것은 저장하고 내일(준비할 날짜)은 빈 화면 (팀이 준비해 둔 것이 있으면 그것)

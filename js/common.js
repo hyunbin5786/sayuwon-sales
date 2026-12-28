@@ -348,7 +348,7 @@ const SY = Object.freeze({
     if(!root._setWired){ root._setWired = 1;
       win.querySelector(':scope > .win-x').addEventListener('click', ()=>api.close());
       root.addEventListener('keydown', e=>{ if(e.key==='Escape' && !root.hidden && !(e.target.dataset && e.target.dataset.editing)){ e.stopPropagation(); api.close(); } }); }   // 날짜를 직접 치는 중(data-editing)의 Esc 는 그 칸 것
-    SY.setWin(win, {active:o.active, onShow:o.onShow, onClose:o.onClose, ...(o.alerts ? {alerts:o.alerts} : {})});   // alerts = 자동 알림 목록 id → 제목 옆 구분 이름표 (SY_AUTO)
+    SY.setWin(win, Object.fromEntries(Object.entries({active:o.active, onShow:o.onShow, onClose:o.onClose, alerts:o.alerts}).filter(([, v])=>v!==undefined)));   // 준 값만 — 내용만 다시 그리는 부름(sections 만)이 앞서 건 onShow · onClose 를 빈 값으로 덮어 「닫을 때 묻기」 가 사라지던 것 (2026-12-28 공통 QA · 공통 업무 알림 관리)   // alerts = 자동 알림 목록 id → 제목 옆 구분 이름표 (SY_AUTO)
     if(o.active) SY.setShow(win, o.active);
     return api; },
   //  copy(글): 클립보드에 넣음 (막혀 있으면 옛 방식으로) → true / false

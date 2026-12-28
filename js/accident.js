@@ -258,6 +258,7 @@ const OPS_PAGE =
       {k:'cause', l:'사고 사유', type:'textarea', w:2},
       {k:'prevent', l:'재발 방지 대책', type:'textarea', w:2} ],
     cols:[['date','사고 일시'],['place','장소'],['type','구분'],['status','단계']],
+    ownDirty:true,   // 「저장」 노란 점 · 고친 채 닫으면 묻기는 이 화면 것(05-main.js accIsDirty — 메모는 빼고 셈) · 공통 엔진은 손대지 않음 (2026-12-28)
     status:'status', open:ACC_OPEN, summary:d=>`${d.type||''} ${d.place||''} · ${accStatus(d)}`.trim(),
     render:accRender,
     owner:(d, r)=>accOwner(d, r),

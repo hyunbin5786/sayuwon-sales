@@ -182,7 +182,7 @@ $('#pngBtn').onclick=async()=>{
 $("#saveEdits").onclick=onSaveClick;   // ③ 응대 표에서 고친 것 저장 (2026-11-19 · 버튼으로만)
 
 if(state) build(false); else render();
-paintHist(); loadGroups();
+loadGroups();
 SY_KIND.load().then(()=>{ if(state && SY_KIND.ready()){ fixPpl(state); build(false); } });   // 품목관리 구분으로 인원 다시 셈 (2026-12-16 · 예전에 넣어 둔 날짜도)
 paintPrepDate();
 if(state && state.date && state.date!==prepDate){ const d=prepDate; prepDate=state.date; switchDate(d); } else pullShared();   // 어제 것이 남아 있으면: 그것은 저장하고 내일(준비할 날짜)은 빈 화면 (팀이 준비해 둔 것이 있으면 그것)

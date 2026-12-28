@@ -1881,6 +1881,10 @@ header .hd-ic{display:none;width:16px;height:16px;flex:none}
 @media (min-width:701px) and (max-width:1100px){
   header > #dbTime.idle{display:none}
 }
+/* 예약 현황 창(book-only) 휴대폰 머리줄 두 줄로 (2026-12-28 공통 QA): 화면 이름 · 「전산내역 입력」 · 「DB 저장」 시각이 세 줄로 쌓이던 것 — 시각은 숨겨 단체 화면 휴대폰 머리줄과 같은 두 줄 */
+@media (max-width:700px){
+  html.book-only header > #dbTime{display:none}
+}
 
 /* 예약 내용 제목 줄 한 줄 (2026-12-26 단체 QA): 「미정 항목 답변일」 이 보이면 폭 1280 쯤에서 단계 단추가 아래 줄로 내려가던 것 — 좁은 열에서는 글자 · 날짜 칸 · 단추 여백을 줄임(이름은 말풍선)
    1460 까지: 「미정 답변일」 · 날짜 칸 좁게 · 단계 단추 여백 좁게 / 1270 까지: 「답변일」 */
