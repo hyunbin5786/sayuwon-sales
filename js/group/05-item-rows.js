@@ -125,7 +125,9 @@ document.addEventListener('click', e=>{
     if(!viewsParse(rec.views).some(x=>/관람\(\d\d:00~18:00\)/.test(x.src)) && numOf(rec.people)){ const src=timedViewSrc(rec), q=Math.max(0, numOf(rec.people)-areaOthers(rec));
       if(q){ setItemQty('v:'+src, String(q)); pplStuDefault('v:'+src); if(!itemRows.includes('v:'+src)) itemRows.unshift('v:'+src); toast(`관람권(${/13:00/.test(src)?'13~18시':'9~18시'}) ${q}명을 넣었습니다.`); } }
     const k='new:'+Date.now().toString(36); itemRows.push(k); itemPend.add(k); itemChanged(true); document.querySelector(`#itemsBox [data-isel="${k}"]`)?.focus(); return; }   // 금액도 바로 다시 계산 (자동으로 넣은 관람권 줄이 처음부터 할인 · 금액으로 보이게, 2026-11-18)
-  const d=e.target.closest?.('#itemsBox [data-idel]'); if(d){ const k=d.dataset.idel; clearItem(k); itemRows=itemRows.filter(x=>x!==k); itemChanged(true); }
+  const d=e.target.closest?.('#itemsBox [data-idel]'); if(d){ const k=d.dataset.idel; (async()=>{   // 2026-12-28 운영팀 QA 답: 빼기 전에 묻기 (아직 품목을 고르지 않은 빈 줄은 바로 뺌)
+    if(!/^new:/.test(k) && !(await SY.yes(`「${itemName(k)}」 항목을 뺄까요?`, '빼기'))) return;
+    if(!itemRows.includes(k)) return; clearItem(k); itemRows=itemRows.filter(x=>x!==k); itemChanged(true); })(); }
 });
 // "12001300" · "12-13" · "12:00~13:00" → "12:00~13:00"
 function fmtRange(v){ const s=String(v||'').trim(); if(!s) return ''; let a, b; const p=s.split(/\s*[~\-–]\s*/);

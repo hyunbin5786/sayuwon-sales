@@ -61,7 +61,7 @@ function erpDiscBtns(k, x, ex){
 let openDisc=new Set();   // 할인 대상이 아닌 품목에서 「할인 넣기」를 눌러 연 할인 줄
 document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('#itemsBox [data-dopen]'); if(!b) return; openDisc.add(b.dataset.dopen); paintItemPrices(); const i=document.querySelector(`#itemsBox [data-idamt="${CSS.escape(b.dataset.dopen)}"]`); if(i){ i.focus(); i.select(); } });
 // 할인액 칸 (예약 칸 계산 · 전산 내역 공통)
-const damIn = (k, side, v, max) => `<span class="dam"><i>${side==='tx'?'과세(신라)':'비과세(사유원)'}</i>-${won(v)}원</span>`;   // 할인액은 버튼 · 특별할인으로만 (직접 고치지 않음, 2026-11-17)
+const damIn = (k, side, v, max) =>   /* 0원 할인 줄은 부르는 쪽에서 숨김 (2026-12-28 운영팀 QA 답) */ `<span class="dam"><i>${side==='tx'?'과세(신라)':'비과세(사유원)'}</i>-${won(v)}원</span>`;   // 할인액은 버튼 · 특별할인으로만 (직접 고치지 않음, 2026-11-17)
 // 전산 내역 줄 금액: 전산 상품금액 · 할인을 과세(신라) · 비과세(사유원)로 (자동 = 전산 사유원/신라 나누기와 같은 계산), 할인액을 고쳤으면 그 값
 function erpRowMoney(k, x){
   const src=itemSrc(k), p=src ? priceOf(src) : null, u = p ? splitOf(src, p, rec) : {tx:1, tf:0}, rt=(u.tx+u.tf) ? u.tf/(u.tx+u.tf) : 0;
@@ -84,7 +84,7 @@ document.addEventListener('click', e=>{ const b=e.target.closest?.('#itemsBox [d
 // 예약 내역 할인 줄 하나 (모든 품목 같은 모양): [할인 없음 · 사전예약 5% · 단체예약 10% · 특별할인] … [할인액 비과세 · 과세 · 금액]
 function discRowHTML(k, b, m, money){
   return `<span class="im dsel" title="할인 (자동: ${esc((DISC_OPTS.find(o=>o[0]===b.dauto)||[])[1]||'')}) · 잘못 들어갔으면 눌러서 바꾸기">${DISC_OPTS.map(([v,l])=>`<button type="button" class="dbtn${b.dsel===v && (v==='none' || b.gN>0)?' on':''}" data-idisc="${esc(k)}" data-dv="${v}" data-da="${b.dauto}">${l}${b.dsel===v && v!=='none' && b.gN>0 ? ` ${b.gN}명` : ''}</button>`).join('')}${spBtnHTML(k)}</span>`
-    + `<span class="im-r"><span class="im dams" title="${esc(m.disc||'할인액')}">${m.fTf>0?damIn(k,'tf', m.dTf, m.fTf):''}${m.fTx>0?damIn(k,'tx', m.dTx, m.fTx):''}</span>${money}</span>`;
+    + `<span class="im-r"><span class="im dams" title="${esc(m.disc||'할인액')}">${m.fTf>0&&m.dTf>0?damIn(k,'tf', m.dTf, m.fTf):''}${m.fTx>0&&m.dTx>0?damIn(k,'tx', m.dTx, m.fTx):''}</span>${money}</span>`;
 }
 // 줄마다 [단가 · 할인 · 금액] (전산 내역이 있으면 인원 · 상품금액 · 할인 · 금액, 인원이 다르면 빨갛게)
 function paintItemPrices(){
@@ -107,7 +107,7 @@ function paintItemPrices(){
         if(mi){   // 전산에 없는 품목도 예약 내역과 같은 할인 줄 (할인 버튼 · 특별할인 · 할인액 · 금액, 2026-11-21 · 예전엔 「전산 내역에 없음」 + 비고 옆 특별할인 버튼)
           const money = cell('금액', mi.atMabang ? `<s>${won(mi.m.amount)}</s> <small>마방에서 결제</small>` : `<b>${won(mi.m.amount)}</b>`, 'amt');
           h = discRowHTML(k, mi.b, mi.m, money) + cell('전산', `<b class="bad">전산 내역에 없음</b> <small>· 품목 관리 가격으로 합계에 넣음</small>`, 'warn erp-none'); } }
-      else h = erpDiscBtns(k, x, ex) + `<span class="im dams" title="${esc(x.notes.map(cleanErpNote).join(' · ')||'전산 할인')}">${ex.fTf>0?damIn(k,'tf', ex.dTf, ex.fTf):''}${ex.fTx>0?damIn(k,'tx', ex.dTx, ex.fTx):''}</span>`;   // 전산 내역 줄: 할인만 (과세 · 비과세 할인액은 고칠 수 있음)
+      else h = erpDiscBtns(k, x, ex) + `<span class="im dams" title="${esc(x.notes.map(cleanErpNote).join(' · ')||'전산 할인')}">${ex.fTf>0&&ex.dTf>0?damIn(k,'tf', ex.dTf, ex.fTf):''}${ex.fTx>0&&ex.dTx>0?damIn(k,'tx', ex.dTx, ex.fTx):''}</span>`;   // 전산 내역 줄: 할인만 (과세 · 비과세 할인액은 고칠 수 있음)
       }
     // 금액을 아직 계산할 수 없을 때도 할인 줄은 늘 같은 모양 (할인 버튼 · 특별할인 · 오른쪽 금액 자리) — 처음 추가할 때 예전 모양이 잠깐 보이지 않게 (2026-11-18)
     else if(!priceInfo || !(src && priceInfo[normSrc(src)]) && !(k==='view')){
