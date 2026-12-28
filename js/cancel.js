@@ -203,7 +203,7 @@
     $('#fCnt').classList.toggle('bad', !!err);
     return err;
   }
-  function syncKind(){ const part=segVal('fKind')==='부분 취소'; $('#fCntBox').hidden=!part; $('#fPplBox').hidden=!part; cntCheck(); }
+  function syncKind(){ const k=segVal('fKind'), part=k==='부분 취소'; $('#fCntBox').hidden=!part; $('#fPplBox').hidden=!(part || k==='전체 환불'); cntCheck(); }   // 예약 인원 칸은 전체 환불에도 (목록 「전체 환불(2명)」 · 2026-12-28)
   ['fCnt','fPpl'].forEach(id=>$('#'+id).addEventListener('input', cntCheck));
   function syncDoc(){ $('#fFilesRow').hidden = !segVal('fDoc') && !formFiles.length; $('#fFiles').innerHTML=fileLinks(formFiles, 'data-frm');
     if(upBusy) $('#fFiles').insertAdjacentHTML('beforeend', '<span class="cx-busy">올리는 중…</span>');
@@ -413,7 +413,7 @@
       + td('date', /^\d{4}-\d{2}-\d{2}$/.test(r.date||'') ? `${+r.date.slice(5,7)}/${+r.date.slice(8,10)} (${SY.DOW[new Date(r.date+'T00:00').getDay()]})${r.date.slice(0,4)!==String(new Date().getFullYear())?`<br><small>${r.date.slice(0,4)}년</small>`:''}` : esc(r.date||''), 'c-nw')
       // 예약 번호 칸 = 예약 사이트 이름표 + 번호 (2026-11-30 운영팀 · 예전에는 예약자 칸에 이름표)
       + td('no', (r.site ? `<span class="tag">${esc(r.site)}</span>` : '') + (r.no ? `<button type="button" class="cx-no" data-copy="${esc(r.no)}" title="예약 번호 복사">${esc(r.no)}</button>` : mk.has('no') ? '<span class="cx-gap">빠짐</span>' : ''), 'c-no')
-      + td('kind', `<b>${esc(r.kind||'')}</b>${cut?`<br><small>${esc(cut)}</small>`:''}`, 'c-nw')
+      + td('kind', `<b>${esc(r.kind||'')}${r.kind==='전체 환불' && +r.ppl ? `(${+r.ppl}명)` : ''}</b>${cut?`<br><small>${esc(cut)}</small>`:''}`, 'c-nw')
       + td('why', why, 'c-why')
       // 증빙 서류 칸 (2026-11-30 운영팀): 파일이 있으면 파일만 · 받을 예정이면 이름표 + 「증빙 올리기」 · 필요 없음이면 글자만(다른 칸과 같은 글자 · 올리기 단추 없음)
       + td('doc', (r.files||[]).length ? `<div class="cx-files">${fileLinks(r.files)}</div>`

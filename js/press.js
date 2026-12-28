@@ -178,6 +178,24 @@
     catch(e){ st('삭제 못 함','bad'); toast('삭제하지 못했습니다: '+(e.code||e.message)); } }); }
   $('#delSel').onclick=()=>{ if(checked.size) askDel([...checked], `체크한 <b>${checked.size}명</b>`); };
 
+  // ---------- 삭제된 기자 · 되살리기 (2026-12-28 · 운영팀 「삭제해도 되살릴 수 없는 곳은 삭제된 ○○ 목록 + 되살리기」 · 서버 pressDeleted · pressRestore · 줄은 그대로 · 지운 표시만 걷음) ----------
+  const TM=$('#trashModal'); let trash=null, trashErr='', trashBusy=false;
+  function trashPaint(){ const B=$('#trashBody');
+    if(trash==null){ $('#trashSum').textContent=''; B.innerHTML = trashErr ? `<tr><td class="empty" colspan="5">${esc(trashErr)}</td></tr>` : SY.skel('table', 5, {cols:5, label:'삭제된 기자를 불러오는 중'}); return; }
+    $('#trashSum').textContent=`${trash.length}명`;
+    B.innerHTML = trash.length ? trash.map(r=>`<tr><td class="c-del">${esc(r.deleted)}</td><td class="c-media">${esc(r.media)}</td><td class="c-name">${esc(r.name)}</td><td class="c-thide">${esc(r.pos)}</td><td class="c-btn"><button type="button" class="btn sm" data-back="${esc(r.id)}">되살리기</button></td></tr>`).join('')
+      : '<tr><td class="empty" colspan="5">삭제된 기자가 없습니다.</td></tr>'; }
+  async function trashOpen(){ TM.hidden=false; trash=null; trashErr=''; trashPaint();
+    try{ const j=await SY.call({action:'pressDeleted'}); trash=j.items||[]; }
+    catch(e){ trashErr = e.code==='bad_action' ? '서버(Cloudflare)를 새 코드로 올려야 쓸 수 있습니다.' : '불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'; }
+    trashPaint(); }
+  $('#trashBtn').onclick=trashOpen;
+  TM.querySelector('.win-x').onclick=()=>{ TM.hidden=true; };
+  $('#trashBody').addEventListener('click', async e=>{ const b=e.target.closest('[data-back]'); if(!b || trashBusy) return; const r=(trash||[]).find(x=>x.id===b.dataset.back); if(!r) return;
+    if(!(await SY.yes(`${[r.media, r.name].filter(Boolean).join(' ') || '(이름 없음)'} 기자를 되살릴까요?`, '되살리기'))) return;
+    trashBusy=true; try{ await SY.call({action:'pressRestore', ids:[r.id]}); trash=trash.filter(x=>x.id!==r.id); trashPaint(); toast('되살렸습니다.'); await load(true); }
+    catch(e){ toast('되살리지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); } trashBusy=false; });
+
   // ---------- 메일 주소 복사 (「주소, 주소, …」) ----------
   function mailList(){ const src=checked.size ? rows.filter(r=>checked.has(r.id)) : filtered(), seen=new Set(), out=[];
     src.forEach(r=>emailOf(r).forEach(e=>{ if(!seen.has(e)){ seen.add(e); out.push(e); } })); return {out, from:checked.size?'체크한':'보이는', n:src.length}; }

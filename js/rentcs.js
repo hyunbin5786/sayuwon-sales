@@ -108,7 +108,7 @@
       if(!r || r.deleted){ if(r && r.deleted){ toast('다른 사람이 이 대관 예약을 삭제했습니다'); newRec(); } }
       else if(String(r.updated||'')!==String(cur.updated||'') && !sameSnap(formSnap(), BASE)){ /* 고치는 중 — cur(바탕)는 그대로 두고 저장할 때 칸마다 합침 · 메모 · 기록 · 문서는 새 줄(live)로 */ }
       else if(String(r.updated||'')!==String(cur.updated||'')){ cur=r; fillForm(r); } }
-    paintSide(); if(!$('listModal').hidden) paintList(); if(!$('gdModal').hidden && docK) paintDoc(); if(document.documentElement.classList.contains('g-start')) paintStart(); }
+    paintSide(); if(!$('listModal').hidden) paintList(); if(!$('gdModal').hidden && docK) paintDoc(); if(document.documentElement.classList.contains('g-start')) paintStart(); paintRule(); }
   const live = () => cur ? (items.find(x=>x.id===cur.id && !x.deleted) || cur) : null;
 
   // ---------- 머리줄 높이 (css/group.css 의 1열 · 3열 윗부분 고정 · 첫 화면 가운데) ----------
@@ -218,7 +218,7 @@
   //  고칠 수 있는 것: 예약 메모(남기기) · 문서 허브(링크 복사 · 보기) · 텍스트 복사 · 내가 담당인 추후 과업 · 관리자는 잠기지 않음
   const LOCK_SEL = 'input, select, textarea, button, label, [contenteditable="true"], .sy-drag, .whopick';
   const myTask = el => { const li=el.closest && el.closest('#taskList .task'); if(!li) return false; const r=items.find(x=>x.id===li.dataset.id), d=r && taskD(r); return !!(d && SY.ownersOf(d, r).includes(me)); };
-  const lockAllowed = el => (!!el.closest('#memoBox, #memoSave, #noteList, #gdHub, #gdModal, #copyTextBtn, #memoHistBtn, #lockPop, .mob-head') && !el.closest('.doc-ck')) || myTask(el);
+  const lockAllowed = el => (!!el.closest('#memoBox, #memoSave, #noteList, #gdHub, #gdModal, #rcRule, #ruleModal, #copyTextBtn, #memoHistBtn, #lockPop, .mob-head') && !el.closest('.doc-ck')) || myTask(el);
   const lockBlocked = t => !!lockOwner && t && t.closest && !!t.closest('.layout') && !!t.closest(LOCK_SEL) && !lockAllowed(t);
   function paintLock(){ document.body.classList.toggle('locked', !!lockOwner);
     $('memoBox').placeholder = lockOwner ? '수정 사안이 있다면 예약 메모에 남겨 두세요.' : '메모 입력 (Enter 저장 · Shift+Enter 줄바꿈)'; }
@@ -833,6 +833,33 @@
     catch(x){ b.disabled=false; toast('되살리지 못했습니다'); } });
 
   // ---------- 관리 (대관 안내서 · 서약서 · 사전답사 신청서 — 단체 것과 따로 · js/gdoccfg.js) ----------
+
+  // ---------- 대관 규정 및 상품 보기 (2026-12-28 운영팀 「단체예약처럼 대관규정을 볼 수 있게」) ----------
+  //  2열 「대관 규정 및 상품」 칸 = 항목마다 단추 → 단체 화면 「예약 현황」 창(#bookModal)과 같은 틀의 큰 창: 왼쪽 찾기 · 항목 / 오른쪽 모든 칸의 표
+  //  자료 = 대관 규정 및 상품(rent.html)과 같은 기록 줄 rentdb (js/rentrule.js SY_RENT.fromItems — 아무도 고치지 않았으면 같은 처음 내용) · 보기만 · 고치기는 ↗ 로 그 화면을 새 탭에서
+  let ruleFocus=null;
+  const ruleRows = () => SY_RENT.fromItems(items).rows;
+  function paintRule(){ const L=ruleRows(), box=$('rcRuleBtns'); if(!box) return;
+    const html=L.length ? L.map(r=>{ const n=SY_RENT.first(r.item)||'항목'; return `<button type="button" class="da-btn" data-rule="${esc(r.id)}" title="${esc(n)}">${esc(n)}</button>`; }).join('') : '<span class="none">항목이 없습니다.</span>';
+    if(box.innerHTML!==html) box.innerHTML=html;
+    if(!$('ruleModal').hidden) paintRuleWin(); }
+  function paintRuleWin(){ const all=ruleRows(), q=$('ruleQ').value, L=all.filter(r=>SY_RENT.hit(r, q));
+    $('ruleSum').textContent=`${all.length}개`;
+    $('ruleN').textContent=q.trim() ? `찾은 항목 ${L.length}개` : '';
+    $('ruleNav').innerHTML=L.map(r=>`<button type="button" class="rc-rnav-b${ruleFocus===r.id?' on':''}" data-rulego="${esc(r.id)}">${esc(SY_RENT.first(r.item)||'항목')}</button>`).join('') || '<span class="none">찾은 항목이 없습니다.</span>';
+    const cell = (k, v) => k==='price' ? SY_RENT.price(v) : k==='place' ? SY_RENT.chips(v) : SY_RENT.block(v);
+    $('ruleBody').innerHTML=L.map(r=>`<tr data-ruleid="${esc(r.id)}"${ruleFocus===r.id?' class="on"':''}><td class="c-item"><b>${esc(SY_RENT.first(r.item))}</b>${SY_RENT.lines(r.item).slice(1).map(s=>`<small>${esc(s)}</small>`).join('')}</td>`
+      + [['basis','산출 기준'],['price','기준 금액'],['extra','추가 대관 · 추가 항목'],['place','장소'],['note','기타 조건']].map(([k,l])=>`<td class="c-${k}" data-l="${l}">${cell(k, r[k])}</td>`).join('')+'</tr>').join('')
+      || `<tr><td colspan="6" class="empty">${q.trim()?'찾은 항목이 없습니다.':'항목이 없습니다.'}</td></tr>`; }
+  function ruleGo(id){ ruleFocus=id; paintRuleWin(); const tr=$('ruleBody').querySelector(`tr[data-ruleid="${CSS.escape(id)}"]`), tw=$('ruleTw');
+    if(!tr) return; if(tw && tw.scrollHeight>tw.clientHeight+2){ const th=tw.querySelector('thead'); tw.scrollTop = tr.offsetTop - (th ? th.offsetHeight : 0); } else tr.scrollIntoView({block:'start'}); }   // PC = 표 상자 안 · 휴대폰 = 창 안
+  function openRule(id){ $('ruleQ').value=''; ruleFocus=id||null; $('ruleModal').hidden=false; $('ruleTw').scrollTop=0; paintRuleWin();
+    if(id) requestAnimationFrame(()=>ruleGo(id)); $('ruleModal').querySelector('[role=dialog]').focus(); }
+  $('ruleBtns').insertAdjacentHTML('afterbegin', SY.openIcon('target="_blank" rel="noopener"', {href:'rent.html', label:'대관 규정 및 상품 화면에서 고치기'}));
+  $('rcRuleBtns').addEventListener('click', e=>{ const b=e.target.closest('[data-rule]'); if(b) openRule(b.dataset.rule); });
+  $('ruleNav').addEventListener('click', e=>{ const b=e.target.closest('[data-rulego]'); if(b) ruleGo(b.dataset.rulego); });
+  $('ruleQ').addEventListener('input', paintRuleWin);
+  $('ruleClose').onclick=()=>{ $('ruleModal').hidden=true; };
 
   // ---------- 창 닫기 (× · Esc 는 공통) ----------
   document.addEventListener('click', e=>{ const x=e.target.closest('.modal [data-x]'); if(x) x.closest('.modal').hidden=true; });

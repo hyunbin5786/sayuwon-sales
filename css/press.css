@@ -232,3 +232,8 @@ main.press-main{display:block;max-width:none}
 /* 알림 글(토스트)을 창(.pmodal z 60) 위에 (2026-12-17 운영팀 「저장이 안 될 때 토스트가 떠야」 — prep.css 의 z 40 은 창 뒤에 가려졌음) · 홍보 기자 리스트 · 사유원 기사만 */
 #toast.toast{z-index:70}
 .pr-acard .pr-ac-top a.btn{text-decoration:none}   /* 「수정하기」 = 사유원 기사 화면의 그 기사 판단 창으로 (2026-12-17) */
+/* 삭제된 기자 · 삭제된 기사 창 (2026-12-28 · 두 화면 같게) — 너비만 · 자리는 공통(팝업 가운데 · 높이 맞춤 창) */
+.pmodal .panel.pr-win.pr-trash{max-width:860px}
+.pr-trash .pr-t td.c-del{white-space:nowrap;color:var(--muted)}
+.pr-trash .pr-t td.c-btn{width:1%;white-space:nowrap}
+@media (max-width:700px){ .pr-trash .pr-t .c-thide{display:none} .pr-trash .pr-t td.c-del{white-space:normal} .pr-trash .pr-t td.c-media{min-width:0} }
