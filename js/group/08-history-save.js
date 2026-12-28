@@ -221,7 +221,7 @@ async function save(opt){
       if(!auto && same){ notes=nl; $('#memoBox').value=''; noteDraftId=''; noteDraftT=''; noteOwn=new Set(); noteFiles=[]; } else notes=nl.filter(n=>n.id!==did || !String($('#memoBox').value||'').trim());
       renderNotes(!auto && same); if(same) baseSnap.note=noteFull().trim(); }
     if(auto) lastAuto=now; renderHist(); paintDirty(); await renderList();
-    if(!auto) toast(quiet ? `저장했습니다.` : `${item.callType}으로 저장했습니다.${changes.length?' 수정 기록에 반영했습니다.':' (바뀐 내용 없음)'}${needsErp(rec)&&!rec.erp?' 전산 등록을 잊지 마세요.':''}`);
+    if(!auto) toast(quiet ? `저장했습니다.` : `${item.callType}${grpRo(item.callType)} 저장했습니다.${changes.length?' 수정 기록에 반영했습니다.':' (바뀐 내용 없음)'}${needsErp(rec)&&!rec.erp?' 전산 등록을 잊지 마세요.':''}`);
     if(!auto) SID=Math.random().toString(36).slice(2);   // 저장 버튼 = 이 줄 확정, 다음 변경은 새 줄
   }
   catch(e){ if(e!==again) toast('저장하지 못했습니다: '+e.message); }
@@ -233,6 +233,8 @@ $('#saveBtn').onclick=()=>save();
 window.addEventListener('beforeunload', e=>{ if(isDirty()){ e.preventDefault(); e.returnValue=''; } });
 document.addEventListener('visibilitychange', ()=>{ if(document.hidden && isDirty() && canSave()) save({auto:true}); });   // 다른 창으로 가면 바로 자동 저장
 let leaveNext=null;
+// 「으로 · 로」: 받침 없는 말(예약취소) · ㄹ 받침 뒤는 「로」 (2026-12-28 QA · 「예약취소으로 저장했습니다」)
+function grpRo(w){ const c=String(w||'').trim().slice(-1).charCodeAt(0)-0xAC00; return c>=0 && c<11172 && c%28 && c%28!==8 ? '으로' : '로'; }
 function guardLeave(fn){
   if(!isDirty()){ fn(); return; }
   leaveNext=fn;
