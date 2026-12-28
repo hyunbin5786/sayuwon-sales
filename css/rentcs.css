@@ -46,3 +46,69 @@ header #newBtn{margin-left:auto}
 /* 추후과업 관리 창 (2026-12-27 · 단체 「추후과업 메시지 관리」와 같은 틀 — 모양은 css/group.css 의 #tcfgModal · 여기는 그 화면 JS 가 넣던 이름표 두 줄만) */
 #tcfgModal .tag.hand{background:var(--gray-92);color:var(--yellow-37)}
 #tcfgModal .tcfg-sub .tag{flex:none;white-space:nowrap}
+/* ===== 대관 규정 및 상품 (2026-12-28 운영팀 「단체예약처럼 대관규정을 볼 수 있게」) — 2열 칸의 항목 단추(단체 「예약 현황」 칸의 .da-btn 모양) · 보기 창(단체 #bookModal 과 같은 틀 · 칸 글 모양은 css/rentrule.css) ===== */
+.rc-rule h2{margin-bottom:8px}
+.rc-rulebtns{grid-template-columns:repeat(3,minmax(0,1fr))}
+.rc-rulebtns .da-btn{font-size:var(--fs-12);padding:7px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.rc-rulebtns .none{grid-column:1/-1;color:var(--muted);font-size:var(--fs-12-5)}
+#ruleModal > section{outline:none}
+#ruleModal .bk-main{min-width:0;display:flex;flex-direction:column;min-height:0}
+#ruleModal .tw{overflow:auto}
+#ruleModal .rc-rfind,#ruleModal .rc-rnav{display:flex;flex-direction:column;gap:8px}
+#ruleModal .bf-q{height:34px;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;font:var(--fs-13-5) var(--sans);color:var(--ink);background:var(--white);width:100%;min-width:0}
+#ruleModal .bf-q:focus{outline:none;border-color:var(--pine)}
+#ruleModal .bf-n{color:var(--pine);font-weight:700;font-size:var(--fs-12)}
+#ruleModal .bf-n:empty{display:none}
+#ruleNav{display:flex;flex-direction:column;gap:2px}
+.rc-rnav-b{border:0;background:none;text-align:left;padding:6px 8px;border-radius:var(--r-6);font:var(--fs-13) var(--sans);color:var(--ink);cursor:pointer}
+.rc-rnav-b:hover{background:var(--card-2)}
+.rc-rnav-b.on{background:var(--pine-soft);color:var(--pine);font-weight:700}
+#ruleNav .none,#ruleModal .empty{color:var(--muted);font-size:var(--fs-12-5)}
+.rc-rule-t td{white-space:normal;vertical-align:top;padding:10px 8px}
+.rc-rule-t td.empty{text-align:center;padding:24px}
+.rc-rule-t td.c-item{min-width:130px}
+.rc-rule-t td.c-item b{display:block;font-size:var(--fs-14);color:var(--ink)}
+.rc-rule-t td.c-item small{display:block;color:var(--muted);font-size:var(--fs-12)}
+.rc-rule-t td.c-basis{min-width:100px}
+.rc-rule-t td.c-price{min-width:230px}
+.rc-rule-t td.c-extra{min-width:150px}
+.rc-rule-t td.c-place{min-width:170px}
+.rc-rule-t td.c-note{min-width:240px}
+.rc-rule-t tr.on td{background:var(--pine-soft)}
+.rc-rule-t .pk-txt p{font-size:var(--fs-13)}
+.rc-rule-t .pk-price b{font-size:var(--fs-14);margin-bottom:4px}
+.rc-rule-t .pk-price ul{padding:6px 10px 6px 22px;font-size:var(--fs-12-5);line-height:1.6}
+.rc-rule-t .pk-chip{font-size:var(--fs-12);padding:2px 8px}
+.rc-rule-t .pk-pl{gap:4px;margin-bottom:4px}
+@media (min-width:1000px){
+  #ruleModal > section{background:var(--bg);overflow:hidden}
+  #ruleModal .bk-wrap{display:grid;grid-template-columns:260px minmax(0,1fr);gap:18px;flex:1;min-height:0}
+  #ruleModal .bk-side{display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto}
+  #ruleModal .bk-sh{display:block;font-size:var(--fs-13-5);color:var(--pine);margin:0 0 2px}
+  #ruleModal .rc-rfind,#ruleModal .rc-rnav{padding:14px;background:var(--white);border:1px solid var(--line);border-radius:var(--r-12)}
+  #ruleModal .bk-main{background:var(--white);border:1px solid var(--line);border-radius:var(--r-12);padding:6px 10px 10px}
+  #ruleModal .tw{flex:1;min-height:0}
+  #ruleModal .rc-rule-t th{position:sticky;top:0;background:var(--white);z-index:1}
+}
+@media (max-width:999px){
+  #ruleModal .rc-rnav{display:none}
+  #ruleModal .rc-rfind{margin:0 0 8px}
+}
+@media (max-width:700px){ .rc-rulebtns{grid-template-columns:repeat(2,minmax(0,1fr))} .rc-rulebtns .da-btn{font-size:var(--fs-13);padding:9px 6px} }
+/* 휴대폰: 보기 창의 표 = 항목마다 카드 한 장 (칸 이름을 위에 · 좌우로 밀리지 않게) */
+@media (max-width:700px){
+  #ruleModal .rc-rule-t,#ruleModal .rc-rule-t tbody,#ruleModal .rc-rule-t tr,#ruleModal .rc-rule-t td{display:block;width:auto;min-width:0}
+  #ruleModal .rc-rule-t thead{display:none}
+  #ruleModal .rc-rule-t tr{border:1px solid var(--line);border-radius:var(--r-10);padding:10px 12px;margin:0 0 10px;background:var(--white)}
+  #ruleModal .rc-rule-t td{border:0;padding:4px 0}
+  #ruleModal .rc-rule-t td:empty,#ruleModal .rc-rule-t td[data-l]:not(:has(*)){display:none}
+  #ruleModal .rc-rule-t td[data-l]::before{content:attr(data-l);display:block;font-size:var(--fs-11-5);color:var(--muted);margin-bottom:2px}
+  #ruleModal .rc-rule-t td.c-item{border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:4px}
+  #ruleModal .rc-rule-t td.c-item b{color:var(--pine);font-size:var(--fs-16)}
+  #ruleModal .tw{overflow:visible}
+}
+@media (max-width:700px){
+  #ruleModal > section > h2{position:sticky;top:-16px;z-index:2;background:var(--card);margin:-16px 0 8px;padding:16px 0 8px}
+  #ruleModal .rc-rule-t tr{scroll-margin-top:64px}
+}
+@media (max-width:700px){ #ruleModal #ruleBtns{margin-left:auto;margin-right:50px;margin-top:-10px} }   /* 휴대폰: × 가 오른쪽 위에 따로 놓이므로 ↗ 는 그 왼쪽 */

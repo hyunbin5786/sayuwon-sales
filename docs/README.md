@@ -35,7 +35,7 @@
 | **다음날 고객 응대 준비** (`prep.html`) | `js/prep.js` | [06 다음날 고객 응대 준비](화면/06-다음날-고객-응대-준비.md) → [21](화면/21-수정-모음-2026-11-23.md) (21-18) → [25-3 매일 16:00 공통 업무 · 담당](화면/25-하루-한-번-작업-경고.md) |
 | **대구대교구 무료입장 명부** (`clergy.html`) | `js/clergy.js` · `js/clergyorg.js` | [무료입장 명부](화면/무료입장-명부.md) → [22 DB 표로](서버-DB/22-무료입장-명부-DB-표.md) |
 | **예약 취소 요청** (`cancel.html`) | `js/cancel.js` | [예약 취소 요청](화면/예약-취소-요청.md) |
-| **대관 규정 및 상품** (`rent.html`) | `js/rent.js` | [29 대관 규정 및 상품](화면/29-대관-규정-및-상품.md) |
+| **대관 규정 및 상품** (`rent.html`) | `js/rent.js` · `js/rentrule.js`(칸 · 처음 내용 · 자세히 보기 — 대관고객 응대 보기 창과 같이 씀) · `css/rentrule.css` | [29 대관 규정 및 상품](화면/29-대관-규정-및-상품.md) |
 | **협업 여행사 할인 현황** (`agency.html`) · **기업 프로모션 할인** (`promo.html`) | `js/agency.js` · `js/promo.js` · `js/stable.js` | [32 기업 프로모션 · 여행사 할인](화면/32-기업-프로모션-여행사-할인.md) |
 | **분실물 찾기** (`lost.html`) | `js/lost.js` · `js/lostm.js` · `js/opsboard.js` | [21](화면/21-수정-모음-2026-11-23.md) (21-16) → [23 분실물 찾기](화면/23-분실물-찾기.md) |
 | **사고현황 접수** (`accident.html`) | `js/accident.js` · `js/opsboard.js` · `css/accident.css` | [46 사고현황 접수](화면/46-사고현황-접수.md) |

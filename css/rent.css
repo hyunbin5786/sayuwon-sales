@@ -43,35 +43,13 @@ main.rent-main{display:block;max-width:1600px}
   .rent-edit{max-width:none !important;min-height:100%;border-radius:0}
 }
 /* ===== 표는 핵심만 · 옆 보기 (2026-11-24 · 노션 사이드 보기처럼) ===== */
-main.rent-main{max-width:1100px;transition:margin .2s}
+main.rent-main{max-width:1600px}
 .rent-t td.c-item{min-width:180px}
 .rent-t td.c-basis{min-width:90px;white-space:nowrap}
 .rent-t td.c-price{min-width:150px;white-space:nowrap}
 .rent-t td.c-place{min-width:160px;color:var(--gray-30)}
 .rent-t td small.more{color:var(--muted);font-size:var(--fs-11)}
 .rent-t tbody tr.on td{background:var(--gray-94) !important}
-.peek{position:fixed;top:0;right:0;bottom:0;width:min(540px,100%);background:var(--white);border-left:1px solid var(--line);box-shadow:-12px 0 32px var(--black-a10);z-index:50;overflow-y:auto;animation:peekIn .18s ease-out}
-.peek[hidden]{display:none}
-@keyframes peekIn{from{transform:translateX(30px);opacity:.4}to{transform:none;opacity:1}}
-.peek-in{padding:14px 22px 40px}
-.pk-top{display:flex;align-items:center;gap:6px;position:sticky;top:0;background:var(--white);padding:6px 0 10px;z-index:1}
-.pk-top .sp{flex:1}
-.pk-title{font:600 var(--fs-24)/1.3 var(--serif);margin:10px 0 4px;color:var(--ink)}
-.pk-props{display:grid;grid-template-columns:90px 1fr;gap:8px 12px;margin:14px 0 18px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:var(--fs-14)}
-.pk-props dt{color:var(--muted)}
-.pk-props dd{margin:0;font-weight:600}
-.pk-sec{margin:0 0 18px}
-.pk-sec h3{font:700 var(--fs-13) var(--sans);color:var(--pine);margin:0 0 8px;letter-spacing:.02em}
-.pk-txt p{margin:0 0 6px;line-height:1.6;font-size:var(--fs-14)}
-.pk-txt p.bul{position:relative;padding-left:14px}
-.pk-txt p.bul::before{content:"•";position:absolute;left:2px;color:var(--pine)}
-.pk-price b{display:block;font-size:var(--fs-20);color:var(--ink);margin-bottom:6px}
-.pk-price ul{margin:0;padding:10px 14px 10px 28px;background:var(--card-2);border-radius:var(--r-8);font-size:var(--fs-13-5);line-height:1.7;font-variant-numeric:tabular-nums}
-.pk-pl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}
-.pk-pl small{width:100%;color:var(--muted);font-size:var(--fs-12)}
-.pk-chip{display:inline-block;padding:3px 10px;border-radius:var(--r-pill);background:var(--gray-97a);color:var(--green-29);font-size:var(--fs-13)}
-@media (min-width:1300px){ body.peek-open main.rent-main{margin-right:560px;margin-left:auto} }
-@media (max-width:760px){ .peek{width:100%;border-left:0} }
 /* 끌어서 순서 바꾸기 (2026-11-30 · ⠿ 를 잡고 — 나의 할일 과업 줄과 같은 방식) · 찾는 중 · 휴대폰에서는 손잡이 없음 */
 .rent-t td.c-grip{width:1%;padding:9px 0 9px 8px;white-space:nowrap}
 @media (max-width:760px){ .rent-t td.c-grip,.rent-t th.c-grip{display:none} }
@@ -88,3 +66,33 @@ main.rent-main{max-width:1100px;transition:margin .2s}
 .rt-t td.empty{text-align:center;color:var(--muted);padding:24px 8px}
 @media (max-width:760px){ #trashBtn{display:none} }
 @media (min-width:761px) and (max-width:900px){ .rent-q{width:190px} }   /* 좁은 PC 폭: 「삭제된 항목」 단추가 들어와도 제목 줄이 한 줄 */
+/* ===== 2열 (2026-12-28 운영팀 「옆 보기 말고 한 화면에서 보게」): 왼쪽 표 · 오른쪽 고른 항목 — PC 는 두 열이 각자 스크롤(화면 맞춤 sy-fit) · 휴대폰은 한 열 + 줄을 누르면 화면 가득 자세히 ===== */
+.rent-detail{background:var(--white);padding:0}
+.rent-detail .peek-in{padding:10px 22px 24px}
+.rent-detail .empty{color:var(--muted);text-align:center;padding:24px 0}
+.rent-t tbody tr.on td{background:var(--pine-soft) !important}
+.rent-t tbody tr.on td.c-item b{color:var(--pine)}
+@media (min-width:761px){
+  .rent-2col{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(340px,1fr);gap:14px;align-items:start}
+  .rent-2col.on{grid-template-rows:minmax(0,1fr);align-items:stretch}
+  .rent-2col > .panel{min-width:0;min-height:0}
+  .rent-detail .pk-x{display:none}
+  .rent-2col .rent-q{width:220px}
+  .rent-2col .rent-t td.c-item{min-width:130px}
+  .rent-2col .rent-t td.c-price{min-width:120px}
+  .rent-2col .rent-t td.c-place{min-width:0}
+}
+@media (min-width:761px) and (max-width:1100px){
+  .rent-2col .rent-t th:last-child,.rent-2col .rent-t td.c-place{display:none}   /* 좁은 PC: 장소 열은 오른쪽 열에 (표가 옆으로 밀리지 않게) */
+  .rent-2col{grid-template-columns:minmax(0,1.3fr) minmax(320px,1fr)}
+  .rent-2col .rent-t td.c-basis{white-space:normal;min-width:70px}
+  .rent-2col .rent-t td.c-price small.more{display:none}
+  .rent-2col .panel h2 .right{flex:1 1 100%}
+  .rent-2col .rent-q{flex:1 1 200px;width:auto;min-width:0}
+}
+@media (max-width:760px){
+  .rent-detail{display:none}
+  .rent-t tbody tr.on td{background:none !important}   /* 휴대폰은 고른 줄 표시 없음 (자세히는 화면 가득 창) */
+  body.peek-open .rent-detail{display:block;position:fixed;inset:0;z-index:50;border:0;border-radius:0;overflow-y:auto;margin:0}
+  body.peek-open{overflow:hidden}
+}
