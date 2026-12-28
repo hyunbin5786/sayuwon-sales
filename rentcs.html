@@ -111,11 +111,6 @@
       <span class="doc-pair gd-pair"><label class="doc-ck" title="체크하면 추후 과업에 '사전답사 신청서 보내기'가 생깁니다"><input type="checkbox" id="ckRVisit" data-want="wantVisit" aria-label="사전답사 신청서 보내기 과업"></label><button type="button" class="btn gd-doc" data-gd="visit">사전답사</button></span>
     </div>
   </section>
-  <!-- 대관 규정 및 상품 (2026-12-28 운영팀 「단체예약처럼 대관규정을 볼 수 있게」): 항목 단추 → 단체 화면 「예약 현황」 창 같은 큰 창으로 보기만 (js/rentcs.js 「대관 규정 및 상품 보기」 · 자료 = rent.html 과 같은 rentdb · js/rentrule.js) -->
-  <section class="panel rc-rule" id="rcRule">
-    <h2>대관 규정 및 상품</h2>
-    <div class="da-btns rc-rulebtns" id="rcRuleBtns"></div>
-  </section>
   <section class="panel memo-panel">
     <h2>예약 메모<span style="flex:1"></span><button type="button" class="btn memo-save memo-hist-btn" id="memoHistBtn" title="이 대관 예약의 수정 기록 보기">수정 기록</button></h2>
     <div class="memo-stack" id="memoStack">
@@ -125,6 +120,11 @@
     <button type="button" class="btn primary memo-save" id="memoSave" title="예약 메모 저장 — 기록으로 쌓입니다">저장</button>
     </div>
     </div>
+  </section>
+  <!-- 대관 규정 및 상품 (2026-12-28 · 예약 메모 아래 — 운영팀 「칸 순서를 바꾸기」 운영팀 「단체예약처럼 대관규정을 볼 수 있게」): 항목 단추 → 단체 화면 「예약 현황」 창 같은 큰 창으로 보기만 (js/rentcs.js 「대관 규정 및 상품 보기」 · 자료 = rent.html 과 같은 rentdb · js/rentrule.js) -->
+  <section class="panel rc-rule" id="rcRule">
+    <h2>대관 규정 및 상품</h2>
+    <div class="da-btns rc-rulebtns" id="rcRuleBtns"></div>
   </section>
   </div>
   <p class="mob-note" id="mobNote">구체적인 예약 정보 편집은 PC 에서 해 주세요.</p>
