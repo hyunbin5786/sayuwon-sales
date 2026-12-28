@@ -94,7 +94,7 @@ h3.sub + .tbl,h3.sub + .tlist{margin-bottom:18px}
 .dbox .dpick{position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
 .row-btns{display:flex;gap:8px;align-items:center;margin-top:12px}
 .row-btns .sp{flex:1}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--gray-17);color:var(--white);padding:9px 16px;border-radius:var(--r-8);font-size:var(--fs-13-5);z-index:40}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--gray-17);color:var(--white);padding:9px 16px;border-radius:var(--r-8);font-size:var(--fs-13-5);z-index:2100}   /* 창보다 앞 — 공통 .sy-toast 와 같은 높이 (2026-12-28 공통 QA · 헌법 서른둘) */
 .toast[hidden]{display:none}
 @media (max-width:640px){.egrid{grid-template-columns:1fr}.b-tools{margin-left:0;width:100%}.b-tools input{flex:1;min-width:0}.tbl{font-size:var(--fs-12-5)}}
 /* 세부 과업 (기타 개인 업무) */

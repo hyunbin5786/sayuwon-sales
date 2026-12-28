@@ -1,23 +1,9 @@
-// ===== 분실물 찾기 · 더한 동작 (lost.html · 2026-12-27 QA) — 저장 안 한 수정 표시 · 닫을 때 묻기 · 삭제된 분실물 되살리기 · 주소의 ?open 정리 =====
+// ===== 분실물 찾기 · 더한 동작 (lost.html · 2026-12-27 QA) — 삭제된 분실물 되살리기 · 주소의 ?open 정리 (저장 안 한 수정 표시 · 닫을 때 묻기는 2026-12-28 부터 공통 엔진 js/opsboard.js) =====
 // 공통 엔진 js/opsboard.js(사고 · 재고 · 스마트스토어가 같이 씀)는 그대로 두고, 그 엔진의 이름(openEdit · delRow · form · editRow · rows · pull · putRow · user · P)을 이 화면에서만 감싸 씀 — 이 파일은 opsboard.js · lostm.js 다음에 읽음
 (function(){
   const $=s=>document.querySelector(s), M=$('#editModal'), SAVE=$('#eSave');
 
-  // ---------- 1. 저장하지 않은 수정: 「저장」 노란 점 (헌법 여섯) · 고친 채 닫으면 묻기 ----------
-  //  창을 열 때의 칸 값(base)과 지금 칸 값(form)을 견줌 — 빈 값 · 없는 값은 같은 것으로 봄 · 사진은 목록 그대로 견줌
-  let base='';
-  const norm = o => JSON.stringify(Object.keys(o||{}).sort().filter(k=>{ const v=o[k]; return !(v==null || v==='' || v===false || (Array.isArray(v) && !v.length)); }).map(k=>[k, o[k]]));
-  const dirty = () => !M.hidden && !SAVE.hidden && norm(form)!==base;
-  const paint = () => SAVE.classList.toggle('dirty', dirty());
-  const open0=openEdit; openEdit=function(){ const r=open0.apply(this, arguments); base=norm(form); paint(); return r; };
-  const paint0=paintForm; paintForm=function(){ const r=paint0.apply(this, arguments); setTimeout(paint, 0); return r; };   // 사진을 올리거나 뺀 뒤 · 구분을 바꾼 뒤
-  ['input','change','click','focusout'].forEach(ev=>M.addEventListener(ev, ()=>setTimeout(paint, 0)));
-  new MutationObserver(()=>{ if(M.hidden) SAVE.classList.remove('dirty'); }).observe(M, {attributes:true, attributeFilter:['hidden']});
-  async function tryClose(){ if(!$('#askModal').hidden) return;   // 확인 창이 이미 떠 있음 (확인 창은 엔진 · 공통 SY.yes 가 같이 쓰는 #askModal — Esc 로 닫혀도 남는 표시가 없게 창으로만 봄)
-    if(!dirty()){ M.hidden=true; return; }
-    if(await SY.yes('저장하지 않은 수정이 있습니다. 닫을까요?', '닫기')) M.hidden=true; }
-  $('#eCancel').onclick=tryClose;   // × · Esc (Esc 는 공통 js/common/24-esc-top.js 가 × 를 대신 누름)
-  window.addEventListener('mousedown', e=>{ if(e.target!==M || !dirty()) return; e.stopPropagation(); tryClose(); }, true);   // 창 바깥(어두운 곳)을 눌러도 — 엔진의 「바깥 누르면 닫기」보다 먼저 받음
+  // ---------- 1. 저장하지 않은 수정 「저장」 노란 점 · 고친 채 닫으면 묻기 — 2026-12-28 부터 공통 엔진 js/opsboard.js 에 (분실물 · 재고 · 스마트스토어가 같이 · 같은 견주기) ----------
 
   // ---------- 2. 주소의 ?open=기록 은 한 번만 (엔진이 읽어 둔 뒤 주소에서 뺌 — 새로 고쳐도 그 창이 또 열리지 않게) ----------
   try{ const u=new URL(location.href); if(u.searchParams.has('open')){ u.searchParams.delete('open'); history.replaceState(history.state, '', u.pathname+u.search+u.hash); } }catch(_){}

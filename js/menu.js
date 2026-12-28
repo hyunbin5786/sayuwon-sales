@@ -215,7 +215,7 @@ window.syMyPop = (function(){
     //  2026-12-05: 「내 메뉴」(사람마다 별표 · 순서 · 바로 저장 · PC · 휴대폰) + 「모두에게 보일 메뉴」(아래 표 · 「저장」 · PC 만) 한 창 — 「저장」 단추는 「모두에게 보일 메뉴」 항목을 볼 때만 보임(onShow)
     const admin=!MQ.matches, saveVis = k => { const sv=mc && mc.querySelector('[data-smcsave]'), er=mc && mc.querySelector('#smcErr'), on=!/^my:/.test(k||''); if(sv) sv.hidden=!on; if(er) er.hidden=!on; const tp=mc && mc.querySelector('.sy-settop'); if(tp) tp.style.display = admin ? '' : 'none'; };   // 휴대폰(관리 표 없음)은 맨 아래 단추 줄도 숨김
     mcApi = SY.settings({id:'smcSet', title:'메뉴설정', top:'<span class="smc-err" id="smcErr"></span><button type="button" class="smc-b" data-smcsave disabled>저장</button>',
-      sections: mySecs().concat(admin ? [{key:'load', label:'불러오는 중', group:ALL_GRP, html:mcTable(SY.skel('table', 8, {cols:4, label:'메뉴설정을 불러오는 중'}))}] : []), onShow:saveVis});
+      sections: mySecs().concat(admin ? [{key:'load', label:'불러오는 중', group:ALL_GRP, html:mcTable(SY.skel('table', 8, {cols:4, label:'메뉴설정을 불러오는 중'}))}] : []), onShow:saveVis, onClose:mcClose});
     mc=mcApi.root; saveVis(mc.querySelector('.sy-setwin').dataset.setOn);
     if(first){ mc.classList.add('smc-wrap');
       mc.addEventListener('click', e=>{ if(e.target.closest('[data-smcsave]')) mcSave();
@@ -233,11 +233,16 @@ window.syMyPop = (function(){
     if(mc.hidden) return;
     SY.settings({id:'smcSet', sections: mySecs().concat(mcRows().map((g,i)=>({key:'g'+i, label:g.t, group:ALL_GRP, html: mcTable(g.items.map(it=>`<tr><td>${esc(it.b)}</td>`
           + ['pc','m'].map(f=>{ const lock=it.key==='menucfg'; return `<td><input type="checkbox" data-smck="${esc(it.key)}|${f}" aria-label="${esc(it.b)} ${f==='pc'?'PC':'모바일'}"${lock || cfgOf(it.key, f) ? ' checked' : ''}${lock ? ' disabled title="메뉴설정은 늘 보입니다"' : ''}></td>`; }).join('')
-          + `<td><input type="checkbox" data-smck="${esc(it.key)}|g" aria-label="${esc(it.b)} 로그인 없이"${cfgOf(it.key, 'g') ? ' checked' : ''}></td>${mcTeamTd(it)}</tr>`).join(''))}))), onShow:saveVis});
+          + `<td><input type="checkbox" data-smck="${esc(it.key)}|g" aria-label="${esc(it.b)} 로그인 없이"${cfgOf(it.key, 'g') ? ' checked' : ''}></td>${mcTeamTd(it)}</tr>`).join(''))}))), onShow:saveVis, onClose:mcClose});
     mc.querySelectorAll('.smc-team .sy-help').forEach(b=>SY.help(b, mcHelp));  saveVis(mc.querySelector('.sy-setwin').dataset.setOn);
     mc.querySelector('#smcErr').textContent = fresh ? '' : '서버(Cloudflare)가 아직 예전 코드라 설정을 불러오지 못했습니다 — 저장해도 로그인하지 않은 화면에는 적용되지 않을 수 있습니다.';
     const sv=mc.querySelector('[data-smcsave]'); sv.disabled=false; sv.classList.remove('dirty');
     mc.querySelectorAll('[data-smck]').forEach(c=>{ c.dataset.was=c.checked?'1':''; }); }
+  // 고친 채 닫으면 묻기 (2026-12-28 공통 QA · 운영팀 「고치는 창을 고친 채 닫으면 묻는다」) — 「모두에게 보일 메뉴」 표를 고치고 저장하지 않았을 때(「저장」 노란 점)만 · 내 메뉴(별표 · 순서)는 바로 저장이라 묻지 않음
+  let mcAsking=false;
+  function mcClose(){ const sv=mc && mc.querySelector('[data-smcsave]'); if(!sv || !sv.classList.contains('dirty')) return;
+    if(!mcAsking){ mcAsking=true; SY.yes('저장하지 않은 수정이 있습니다. 닫을까요?', '닫기').then(ok=>{ mcAsking=false; if(ok){ sv.classList.remove('dirty'); mcApi.close(); } }); }
+    return false; }
   const mcDirty = () => { const sv=mc && mc.querySelector('[data-smcsave]'); if(sv) sv.classList.toggle('dirty', [...mc.querySelectorAll('[data-smck]')].some(c=>c.checked!==!!c.dataset.was) || [...mc.querySelectorAll('[data-smteam]')].some(b=>b.dataset.ids!==b.dataset.was)); };   // 저장하지 않은 수정 = 「저장」에 노란 점 (헌법 여섯)
   async function mcSave(){
     const next={...cfg}; mc.querySelectorAll('[data-smck]').forEach(c=>{ const [k,f]=c.dataset.smck.split('|'); (next[k] = {...(next[k]||{})})[f]=c.checked; });   // 이 화면에 없는 항목(다른 사이트에만 있는 것)의 설정은 그대로 둠
@@ -248,7 +253,7 @@ window.syMyPop = (function(){
       cfg=next; try{ localStorage.setItem('sy_menu_cfg', JSON.stringify(cfg)); }catch(_){} draw(); document.dispatchEvent(new Event('sy-menucfg')); mc.hidden=true; }
     catch(e){ errEl.textContent='저장하지 못했습니다: '+(e.code==='bad_key' ? '로그인을 다시 해 주세요' : (e.code || e.message || e)); }
     sv.disabled=false; }
-  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && mc && !mc.hidden){ e.preventDefault(); e.stopImmediatePropagation(); mc.hidden=true; } }, true);
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && mc && !mc.hidden && !mcAsking){ e.preventDefault(); e.stopImmediatePropagation(); mcApi.close(); } }, true);   // 묻는 창이 떠 있으면 그 창의 Esc(「취소」)로
   document.body.appendChild(wrap);
   const btn=document.createElement('button'); btn.type='button'; btn.className='smenu-btn'; btn.title='메뉴 열기 / 닫기'; btn.setAttribute('aria-label','메뉴'); btn.innerHTML='☰ <span>메뉴</span>';
   hd.insertBefore(btn, hd.firstChild);

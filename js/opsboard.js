@@ -175,7 +175,7 @@ function openEdit(row, preset){   // preset: 새로 넣을 때 먼저 채울 값
   roBy = row && B.lockBy ? (B.lockBy(row)||'') : '';   // 담당자가 아니면 보기만 (그 화면이 정함 · 사고현황)
   $('#eTitle').textContent = row ? `${B.title} · ${roBy?'보기':'고치기'}` : B.add;
   $('#eSave').hidden = !!roBy;   // 닫기 × (#eCancel) 는 보기만일 때도 보임 (2026-12-03 「취소」 → ×)
-  $('#eDel').hidden = !row || !!roBy; $('#eErr').textContent=''; paintForm(); $('#editModal').hidden=false;
+  $('#eDel').hidden = !row || !!roBy; $('#eErr').textContent=''; paintForm(); opsBase=opsSnap(); $('#editModal').hidden=false; opsDirtyPaint();
   setTimeout(()=>$('#eFields input:not([type=hidden]):not([readonly]), #eFields textarea')?.focus(), 0);
 }
 function fieldHTML(f){
@@ -197,14 +197,15 @@ function fieldHTML(f){
       // 사진 버튼은 하나 (2026-11-26 · PC 도 휴대폰도): PC = 「사진 고르기」 (PC 는 찍을 수 없으므로 · 여러 장) / 휴대폰 = 「사진 찍기 · 고르기」.
       //  휴대폰에서 무엇이 열리는지는 휴대폰이 정하고 accept · multiple 값에 따라 달라짐: png · jpeg 만 적거나 multiple 을 붙이면 안드로이드에서 파일 앱 쪽이 열려, 휴대폰은 accept="image/*" 만 (한 장씩 · 5장까지 되풀이).
       //  이 방식으로 두기로 함 (2026-11-26 운영팀 결정). 어떤 사진이든 올릴 때 JPEG / PNG 로 바꿈 (phShrink)
-      + (ps.length<PH_MAX ? `<div class="ph-btns"><label class="btn primary ph-btn">${PH_MOB ? '📷 사진 찍기 · 고르기' : '🖼 사진 고르기'}<input type="file" accept="image/*"${PH_MOB ? '' : ' multiple'} data-phadd="${f.k}" hidden></label></div>` : '')
+      + (ps.length<PH_MAX ? `<div class="ph-btns"><label class="btn primary ph-btn">${PH_MOB ? `${phIc(1)}사진 찍기 · 고르기` : `${phIc(0)}사진 고르기`}<input type="file" accept="image/*"${PH_MOB ? '' : ' multiple'} data-phadd="${f.k}" hidden></label></div>` : '')
       + `<span class="hint ph-msg" id="phMsg">${phBusy ? '사진을 올리는 중…' : ''}</span>`; }
   if(f.type==='textarea') return lab+`<textarea id="${id}" data-k="${f.k}" data-ime="ko" rows="3">${esc(v)}</textarea>`;
   if(f.type==='date') return lab+`<span class="dbox"><input class="dtxt" id="${id}" data-dt="${f.k}" readonly value="${esc(dateDisp(v))}" placeholder="누르면 달력"><input type="date" class="dpick" data-dp="${f.k}" value="${esc(v)}" tabindex="-1" aria-hidden="true"></span>`;
   return lab+`<input id="${id}" data-k="${f.k}" value="${esc(v)}"${f.ph?` placeholder="${esc(f.ph)}"`:''}${f.list?` list="dl_${f.k}"`:''}${f.type==='time'?' data-tp="1" readonly':f.type==='num'?' inputmode="numeric" data-ime="num"':f.type==='tel'?' inputmode="tel" data-ime="num"':' data-ime="ko"'}>`+(f.list?`<datalist id="dl_${f.k}">${f.list.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`:'');
 }
 // 칸 묶음을 열로 나눠 그리기 (2026-11-28 · 사고현황): 묶음 제목(type:'head')에 col(몇째 열 · 함수도 됨)이 있는 화면만 — #eFields.ef-cols > .ef-col[data-col] > section.ef-sec > h3 + .egrid. 없는 화면(분실물 · 재고 · 스마트스토어 · 멘트)은 전과 같음
-function paintForm(){ const vis=B.fields.filter(f=>!f.show || f.show(form)), colOf=f=>typeof f.col==='function' ? f.col(form) : f.col, three=vis.some(f=>f.type==='head' && colOf(f));
+function paintForm(){ setTimeout(opsDirtyPaint, 0);   // 사진을 올리거나 뺀 뒤 · 구분을 바꾼 뒤에도 노란 점을 다시 봄
+  const vis=B.fields.filter(f=>!f.show || f.show(form)), colOf=f=>typeof f.col==='function' ? f.col(form) : f.col, three=vis.some(f=>f.type==='head' && colOf(f));
   const efDiv=f=>`<div class="ef${(typeof f.w==='function' ? f.w(form) : f.w)===2 || f.type==='head'?' w2':''}${f.type==='head'?' ef-h':''}">${fieldHTML(f)}</div>`;
   $('#eFields').classList.toggle('ef-cols', three);
   if(!three) $('#eFields').innerHTML = vis.map(efDiv).join('');
@@ -285,29 +286,46 @@ $('#eForm').addEventListener('submit', async e=>{ e.preventDefault();
   if($('#e_subAdd')?.value.trim()) addSub();   // 세부 과업 칸에 적어 두고 추가를 안 누른 것도
   if(phBusy){ $('#eErr').textContent='사진을 올리는 중입니다. 끝난 뒤 저장해 주세요.'; return; }
   B.fields.forEach(f=>{ if(f.fmt==='phone' && telBlank(form[f.k])) form[f.k]=''; });   // 010- 만 든 전화번호 칸은 빈 것으로 (꼭 넣는 칸이면 아래에서 걸림)
-  const miss=B.fields.filter(f=>fReq(f) && (!f.show || f.show(form)) && (f.type==='photos' ? !(Array.isArray(form[f.k]) && form[f.k].length) : !String(form[f.k]||'').trim())); if(miss.length){ $('#eErr').textContent=`${miss.map(f=>fLabel(f)).join(' · ')}을(를) 넣어 주세요.`; return; }   // 사진 칸은 한 장도 없으면 빠진 것 (2026-11-26)
+  const miss=B.fields.filter(f=>fReq(f) && (!f.show || f.show(form)) && (f.type==='photos' ? !(Array.isArray(form[f.k]) && form[f.k].length) : !String(form[f.k]||'').trim())); if(miss.length){ { const t=miss.map(f=>fLabel(f)).join(' · '); $('#eErr').textContent=`${t}${opsEul(t)} 넣어 주세요.`; } return; }   // 사진 칸은 한 장도 없으면 빠진 것 (2026-11-26)
   B.fields.forEach(f=>{ if(f.fmt==='phone' && telTouched.has(f.k) && (!f.show || f.show(form)) && form[f.k]) form[f.k]=SY.fmtPhone(form[f.k]) || String(form[f.k]).trim(); });   // 붙여 넣은 번호도 - 를 맞춘 뒤 (이번에 손댄 칸만 — 예전 기록의 번호는 그대로)
   const bad=B.fields.filter(f=>f.bad && (!f.show || f.show(form))).map(f=>f.bad(String(form[f.k]||'').trim(), telTouched.has(f.k))).filter(Boolean); if(bad.length){ paintForm(); $('#eErr').textContent=bad.join(' · '); return; }   // 칸마다의 모양 확인 (칸 정의의 bad · 2026-11-27)
   const d={...form}; B.fields.forEach(f=>{ if(f.show && !f.show(form) && f.k in d && f.type!=='dows' && f.type!=='dom') delete d[f.k]; });
   const was=editRow;
   const auto=editRow && B.autoNote ? B.autoNote(editRow.d) : '';   // 저장된 상태가 찾는 중인데 1주일이 지나 미반환 종료로 보이던 신고 → 기록에 「자동 · 1주일 지남」 (2026-12-22)
   const ok=await putRow({...(editRow||{}), d}, editRow?(auto ? auto+' · 고침' : '고침'):'추가'); if(ok!==false && B.afterSave) B.afterSave(putRow.last, was);
-  if(ok!==false){ $('#editModal').hidden=true; toast(editRow?'고쳤습니다.':'추가했습니다.'); }
+  if(ok!==false){ opsBase=opsSnap(); $('#editModal').hidden=true; opsDirtyPaint(); toast(editRow?'고쳤습니다.':'추가했습니다.'); }
 });
-if($('#eCancel')) $('#eCancel').onclick=()=>{ $('#editModal').hidden=true; };   // 「취소」가 없는 화면도 있음 (× 가 있는 창 · 사고현황)
+if($('#eCancel')) $('#eCancel').onclick=()=>opsTryClose();   // 「취소」가 없는 화면도 있음 (× 가 있는 창 · 사고현황)
 // 「텍스트 복사」 (2026-11-30 · 분실물): HTML 에 #eCopy 버튼이 있고 그 화면 파일이 OPS_PAGE.copyText(창의 값 → 글)를 정한 화면만 — 창에 지금 적힌 값으로 글을 만들어 복사 (단체 화면의 「텍스트 복사」와 같이 바로 복사 + 알림)
 if($('#eCopy') && B.copyText) $('#eCopy').onclick=async()=>{ const s=B.copyText(form);
   const ok=await SY.copy(s);   // 공통 복사 (js/common.js · 막혀 있으면 옛 방식으로)
   toast(ok ? '내용을 복사했습니다. 카카오톡에 붙여넣으세요.' : '복사하지 못했습니다.'); };
-if($('#eX')) $('#eX').onclick=()=>{ $('#editModal').hidden=true; };   // 오른쪽 위 × (사고현황 — 보기만 할 때 닫는 단추)
-$('#editModal').addEventListener('mousedown', e=>{ if(e.target.id==='editModal') $('#editModal').hidden=true; });
-$('#eDel').onclick=()=>{ if(!editRow) return; askDelete(`「${B.summary(editRow.d)}」을(를) 정말로 삭제할 건가요?`, ()=>{ $('#editModal').hidden=true; delRow(editRow); }); };
+if($('#eX')) $('#eX').onclick=()=>opsTryClose();   // 오른쪽 위 × (사고현황 — 보기만 할 때 닫는 단추)
+$('#editModal').addEventListener('mousedown', e=>{ if(e.target.id==='editModal') opsTryClose(); });
+$('#eDel').onclick=()=>{ if(!editRow) return; askDelete(`「${B.summary(editRow.d)}」${opsEul(String(B.summary(editRow.d)).trim())} 정말로 삭제할 건가요?`, ()=>{ $('#editModal').hidden=true; delRow(editRow); }); };
 $('#addBtn').onclick=()=>openEdit(null);
+// 고친 채 닫으면 묻기 · 「저장」 노란 점 (2026-12-28 공통 QA · 운영팀 「고치는 창을 고친 채 닫으면 묻는다」 · 헌법 여섯) — 분실물 · 재고 · 스마트스토어가 같이 씀
+//  창을 열 때의 값(opsBase)과 지금 값(form)이 다르면 고친 것 · 보기만(#eSave 숨김)이면 묻지 않음 · 자기 것을 따로 가진 화면(B.ownDirty — 사고현황)은 예전 그대로 바로 닫음
+var opsBase='', opsAsking=false;
+function opsSnap(){ const o=form||{}; try{ return JSON.stringify(Object.keys(o).sort().filter(k=>{ const v=o[k]; return !(v==null || v==='' || v===false || (Array.isArray(v) && !v.length)); }).map(k=>[k, o[k]])); }catch(_){ return ''; } }   // 빈 값 · 없는 값 · 빈 목록은 같은 것으로 · 칸 순서는 따지지 않음 (분실물 화면 js/lostx.js 에서 쓰던 견주기를 엔진으로)
+function opsDirty(){ return !B.ownDirty && !$('#editModal').hidden && !$('#eSave').hidden && opsSnap()!==opsBase; }
+function opsDirtyPaint(){ if(B.ownDirty) return; $('#eSave').classList.toggle('dirty', opsDirty()); }
+async function opsTryClose(){ if(opsAsking) return;
+  if(opsDirty()){ opsAsking=true; const ok=await SY.yes('저장하지 않은 수정이 있습니다. 닫을까요?', '닫기'); opsAsking=false; if(!ok) return; }
+  $('#editModal').hidden=true; opsDirtyPaint(); }
+['input','change','click','focusout'].forEach(ev=>document.addEventListener(ev, e=>{ if(!B.ownDirty && e.target.closest && e.target.closest('#editModal')) setTimeout(opsDirtyPaint, 0); }));
+// 받침에 맞는 「을 / 를」 (2026-12-28 공통 QA · 예전엔 늘 「을(를)」) — 한글 · 숫자로 끝나면 골라 주고 그 밖은 「을(를)」
+function opsEul(t){ const c=String(t||'').trim().slice(-1); if(!c) return '을(를)'; const n=c.charCodeAt(0)-0xAC00;
+  if(n>=0 && n<11172) return n%28 ? '을' : '를'; const i='0123456789'.indexOf(c); return i<0 ? '을(를)' : '0136789'.includes(c) ? '을' : '를'; }
+// 사진 단추 그림 — 이모지 대신 선 그림 (2026-12-28 공통 QA · 헌법 열)
+function phIc(cam){ return `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${cam
+  ? '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>'
+  : '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5L5 20"/>'}</svg>`; }
 // 삭제 확인 (초록 버튼)
-let askOk=null; function askDelete(msg, ok){ askOk=ok; $('#askMsg').textContent=msg; $('#askModal').hidden=false; setTimeout(()=>$('#askNo').focus(),0); }
+let askOk=null; function askDelete(msg, ok){ askOk=ok; $('#askMsg').textContent=msg; $('#askYes').textContent='삭제'; $('#askNo').hidden=false; if($('#askTitle')) $('#askTitle').textContent='확인'; $('#askModal').hidden=false; setTimeout(()=>$('#askNo').focus(),0); }   // 단추 글자 · 제목을 늘 다시 정함 — 그 사이 같은 창으로 뜬 「닫을까요?」(SY.yes)가 「닫기」 로 바꿔 둔 채 남던 것 (2026-12-28 공통 QA)
 $('#askNo').onclick=()=>{ $('#askModal').hidden=true; askOk=null; };
 $('#askYes').onclick=()=>{ const f=askOk; $('#askModal').hidden=true; askOk=null; if(f) f(); };
-document.addEventListener('keydown', e=>{ if(e.key!=='Escape') return; if(!$('#askModal').hidden){ $('#askModal').hidden=true; return; } if(!$('#editModal').hidden) $('#editModal').hidden=true; });
+document.addEventListener('keydown', e=>{ if(e.key!=='Escape') return; if(!$('#askModal').hidden){ $('#askModal').hidden=true; return; } if(!$('#editModal').hidden && !$('#editModal').querySelector('.win-x')) opsTryClose(); });   // × 가 있는 창은 공통 Esc(js/common/24-esc-top.js)가 × 를 누름 — 두 번 묻지 않게
 
 
 // ---------- 스마트스토어 발송 보고 (?p=ship, 2026-11-18) ----------

@@ -273,13 +273,13 @@ document.addEventListener('click', async e=>{ const M=document.getElementById('d
 const cmMgrBtn = `<button type="button" class="cm-btn" id="cmMgrBtn" title="공통 업무에 무엇을 알릴지 고치기 · 추가 · 삭제">관리</button>`;
 const reqMgrBtn = `<button type="button" class="cm-btn" id="reqMgrBtn" title="고객 요청 사안에 무엇을 알릴지 고치기 · 켜고 끄기">관리</button>`;   // 2026-12-18 운영팀 「공통 업무의 관리처럼 고객 요청 사안에도 관리」 — 같은 창(cmOpen('req'))에서 고객 요청 사안 알림(PW_REQ_CM)만
 let cmMode='common';   // 'common' = 공통 업무 알림 관리 · 'req' = 고객 요청 사안 관리 (같은 창 · 같은 저장 줄 commondb · 보이는 알림만 다름)
-let cmDraft=null;   // 창에서 고치는 중인 것 {rules, stock:{next, cycle}, agency:{cycle}}
+let cmDraft=null, cmAsking=false;   // 창에서 고치는 중인 것 {rules, stock:{next, cycle}, agency:{cycle}}
 function cmOpen(mode){ cmMode = mode==='req' ? 'req' : 'common';
   const st=(histOf('stockcfg')||{}).d||{}, ag=histOf('agencydb')||{};
   cmDraft={rules:cmData().rules.map(r=>({...r})), stock:{next:st.next||'', cycle:String(st.cycle||14)}, agency:{cycle:String(ag.cycle||6)}, del:new Set()};
   cmDraft.was=cmSnap();
   // 2026-12-03 공통 설정 창(SY.settings · 헌법 열둘): 사이드바 = 기본 알림 · 추가한 업무 · 지운 · 배정한 업무 · 「저장」 = × 왼쪽 · 창 상자에 cm-panel 도 붙여 이 화면의 칸 모양(날짜 칸 등)을 그대로 씀
-  const S=SY.settings({id:'cmModal', title: cmMode==='req' ? '고객 요청 사안 관리' : '공통 업무 알림 관리', alerts:['운영'], top:'<span class="err" id="cmErr"></span>'+cmTrashBtn()+'<button type="button" class="btn-sm primary" id="cmOk">저장</button>', active:'all', onClose:()=>{ cmDraft=null; }});
+  const S=SY.settings({id:'cmModal', title: cmMode==='req' ? '고객 요청 사안 관리' : '공통 업무 알림 관리', alerts:['운영'], top:'<span class="err" id="cmErr"></span>'+cmTrashBtn()+'<button type="button" class="btn-sm primary" id="cmOk">저장</button>', active:'all', onClose:()=>{ if(cmDraft && cmSnap()!==cmDraft.was){ if(!cmAsking){ cmAsking=true; SY.yes('저장하지 않은 수정이 있습니다. 닫을까요?', '닫기').then(ok=>{ cmAsking=false; if(ok){ cmDraft=null; S.close(); } }); } return false; } cmDraft=null; }});   // 고친 채 닫으면 묻기 (2026-12-28 공통 QA · 운영팀 규칙)
   S.win.classList.add('cm-panel'); cmPaint(); S.open('all');
 }
 const cmSnap = () => cmDraft ? JSON.stringify([cmDraft.rules, cmDraft.stock, cmDraft.agency, [...cmDraft.del]]) : '';
@@ -369,7 +369,7 @@ document.addEventListener('click', async e=>{
   const lb=e.target.closest('[data-cmlist]'); if(lb){ cmlOpen(lb.dataset.cmlist); return; }
   if(e.target.closest('#cmOk')) cmSave();
 });
-document.addEventListener('keydown', e=>{ const m=document.getElementById('cmModal'); if(e.key==='Escape' && m && !m.hidden && !cmlIsOpen() && !(e.target.classList && e.target.classList.contains('dtxt') && e.target.dataset.editing)){ m.hidden=true; cmDraft=null; } });   // 창 바깥에 초점이 있을 때의 Esc (창 안의 Esc 는 SY.settings 가 닫음)
+document.addEventListener('keydown', e=>{ const m=document.getElementById('cmModal'); if(e.key==='Escape' && m && !m.hidden && !cmlIsOpen() && !(e.target.classList && e.target.classList.contains('dtxt') && e.target.dataset.editing) && !cmAsking){ m._setApi ? m._setApi.close() : (m.hidden=true, cmDraft=null); } });   // 창 바깥에 초점이 있을 때의 Esc (창 안의 Esc 는 SY.settings 가 닫음)
 // 「없앤 공통 업무」 · 「배정한 공통 업무」 (2026-12-01 · 운영팀 요청): 관리 창 아래 접힘 목록 → 제목 줄의 단추 둘(개수 · 0개면 안 보임) · 누르면 그 목록 창 (관리 창 위에 뜸 · 고치던 것은 그대로)
 //  되살리기 · 배정 되돌리기는 누르는 대로 바로 저장 (예전과 같음) → 목록 창과 제목 줄의 개수를 다시 그림
 const CML = {back:{t:'없앤 공통 업무', b:'없앤 업무'}, asg:{t:'배정한 공통 업무', b:'배정한 업무'}};
