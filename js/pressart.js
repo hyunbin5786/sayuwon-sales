@@ -214,6 +214,25 @@
   $('#scanBtn').onclick=()=>{ const B=$('#scanBtn');
     if(news && !news.scan && !news.naver){ toast('서버가 아직 예전 코드라 지금 바로 찾을 수 없습니다 — 매일 오전 8시 30분에 담당 PC 가 찾습니다.', 5000); return; }   // scan = 서버가 빙 뉴스로 찾을 수 있음(api 44)
     if(SY_PRESS.scan(news, r=>{ B.disabled=false; st('',''); toast(!r || (r.scanned && r.err && !r.added) ? '기사를 찾지 못했습니다 — 잠시 뒤 다시 눌러 주세요.' : r.scanned ? (r.added ? `새 기사 ${r.added}건을 찾았습니다.` : '새로 찾은 기사가 없습니다.') : '방금 찾았습니다 — 5분 뒤 다시'); load(true); }, 1)){ B.disabled=true; st('기사 찾는 중…','wait'); } };
+  // ---------- 삭제된 기사 · 되살리기 (2026-12-28 · 운영팀 「삭제해도 되살릴 수 없는 곳은 삭제된 ○○ 목록 + 되살리기」) ----------
+  //  삭제된 것 = 찾아 둔 기사의 폐기(서버 pressNews all 의 dels · st del) + 판단 「삭제」(imps 의 del · 기자에게 달린 기사도) — 같은 주소는 한 줄
+  //  되살리기 = 판단전으로 (pressNewsSet undel · 판단 del 을 걷음 · api 111) · 기자 줄의 기사 목록은 삭제 때도 그대로였으므로 기자가 달린 기사는 다시 그 기자와 함께 보임
+  const TM=$('#trashModal'); let trashBusy=false;
+  function trashList(){ if(!news) return []; const I=news.imps||{}, D=news.idel||{}, by=new Map();
+    const add=(u, o)=>{ if(!u) return; const p=by.get(u)||{u, t:'', m:'', d:'', cid:'', when:'', who:''}; for(const k in o) if(o[k] && !p[k]) p[k]=o[k]; by.set(u, p); };
+    (news.dels||[]).forEach(x=>add(x.u, {t:x.t, m:x.m, d:x.d, cid:String(x.id||''), when:x.sat ? SY.atStamp(x.sat) : '', who:x.sby||''}));
+    Object.keys(I).filter(u=>I[u]==='del').forEach(u=>{ const x=(news.items||[]).find(y=>y.u===u), w=D[u]||{}; let ar=null; for(const r of rows){ ar=artsOf(r).find(y=>y.u===u); if(ar) break; }
+      add(u, {when:w.at ? SY.atStamp(w.at) : '', who:w.by||'', t:(x && x.t)||(ar && ar.t)||'', m:(x && x.m)||(ar && ar.m)||'', d:(x && x.d)||(ar && ar.d)||''}); });
+    return [...by.values()].sort((a,b)=>String(b.when).localeCompare(String(a.when)) || String(b.d).localeCompare(String(a.d))); }
+  function trashPaint(){ const L=trashList(); $('#trashSum').textContent = loaded ? `${L.length}건` : '';
+    $('#trashBody').innerHTML = !loaded ? SY.skel('table', 5, {cols:5, label:'삭제된 기사를 불러오는 중'}) : L.length ? L.map(a=>`<tr><td class="c-del">${esc([a.when, a.who].filter(Boolean).join(' '))}</td><td class="pa-d c-thide">${esc(a.d ? SY.dateDisp(a.d) : '')}</td><td class="pa-tt">${esc(a.t||'(제목 없음)')}</td><td class="c-media">${esc(a.m)}</td><td class="c-btn"><button type="button" class="btn sm" data-back="${esc(a.u)}">되살리기</button></td></tr>`).join('')
+      : '<tr><td class="empty" colspan="5">삭제된 기사가 없습니다.</td></tr>'; }
+  $('#trashBtn').onclick=async()=>{ TM.hidden=false; trashPaint(); await load(true); trashPaint(); };   // 열 때 새로 받음
+  TM.querySelector('.win-x').onclick=()=>{ TM.hidden=true; };
+  $('#trashBody').addEventListener('click', async e=>{ const b=e.target.closest('[data-back]'); if(!b || trashBusy) return; const a=trashList().find(x=>x.u===b.dataset.back); if(!a) return;
+    if(!(await SY.yes(`「${a.t||'(제목 없음)'}」 기사를 되살릴까요?`, '되살리기'))) return;
+    trashBusy=true; try{ const I=news.imps||{}; await SY.call({action:'pressNewsSet', ids:a.cid ? [a.cid] : [], undel:1, ...(I[a.u]==='del' ? {imp:{u:a.u, v:''}} : {})}); toast('되살렸습니다 — 판단전으로 돌아갔습니다.'); await load(true); trashPaint(); }
+    catch(e){ toast(e.code==='bad_st' || e.code==='bad_action' ? '서버(Cloudflare)를 새 코드로 올려야 되살릴 수 있습니다.' : '되살리지 못했습니다. 잠시 뒤 다시 눌러 주세요.', 4000); } trashBusy=false; });
   $('#addArt').onclick=()=>openEdit(null);   // 「＋ 기사 추가」 = 직접 넣기 (기자를 달면 등록 · 안 달면 판단전)
   // 제목 옆 「?」: 자동으로 찾는 때 (헌법 열하나 · 지금 서버 값을 읽어 씀)
   SY.help($('#findHelp'), () => `<p><b>자동으로 찾는 때</b></p><ul><li>매일 오전 8시 30분 — 담당 PC 가 구글 뉴스에서 「사유원」을 찾아 넣음 (그 PC 가 꺼져 있었으면 켠 뒤에)</li>${news && (news.scan || news.naver) ? `<li>매일 오전 7시 뒤 처음 한 번 — 서버가 ${news.naver ? '네이버 · 빙' : '빙'} 뉴스에서 찾음 · 이 화면을 열었을 때 오늘 아직이면 그때</li>` : ''}</ul><p>마지막으로 찾은 때: ${news && news.at ? esc(new Date(news.at).toLocaleString('ko-KR', {month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit'})) : '—'}</p><p>찾은 기사는 「판단전」으로 맨 위에 — 줄을 눌러 상 · 중 · 하(기자를 달아 기자 리스트에 등록) · 삭제를 정합니다. 「기사 검색하기」 = 지금 다시 찾기${news && (news.scan || news.naver) ? ' (5분에 한 번)' : ''}.</p>`);
