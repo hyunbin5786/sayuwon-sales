@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="css/tokens.css?v=20261228e">
 <link rel="stylesheet" href="css/prep.css?v=20261228e">
+<link rel="stylesheet" href="css/rentrule.css?v=20261228e">
 <link rel="stylesheet" href="css/rent.css?v=20261228e">
 <link rel="stylesheet" href="css/menu.css?v=20261228e">
 </head>
@@ -18,16 +19,17 @@
   <span class="me" id="me"></span>
 </header>
 <main class="rent-main">
-  <section class="panel sy-fit sy-fit-col" data-fit-min="761">
+  <!-- 2열 (2026-12-28 운영팀 「옆 보기 말고 한 화면에서」): 왼쪽 = 표 · 오른쪽 = 고른 항목의 모든 칸 — 두 열이 각자 스크롤 (화면 맞춤 · 헌법 스물다섯) · 휴대폰은 한 열 + 줄을 누르면 화면 가득 자세히 -->
+  <div class="rent-2col sy-fit" data-fit-min="761">
+  <section class="panel rent-list sy-fit-col">
     <h2>대관 규정 및 상품 <small id="sum"></small>
       <span class="right"><span class="save-st" id="st"></span><button class="btn" id="trashBtn" type="button">삭제된 항목</button><button class="btn primary" id="addBtn" type="button">＋ 항목 추가</button><input id="q" class="rent-q" type="search" placeholder="항목 · 장소 · 조건으로 찾기" data-ime="ko" autocomplete="off"></span></h2>
     <div class="tw sy-fit-scroll"><table class="rent-t"><thead id="head"></thead><tbody id="body"></tbody></table></div>
     <p class="hint rent-log" id="log"></p>
   </section>
+  <aside class="panel rent-detail sy-fit-col" id="peek" aria-label="자세히 보기"><div class="peek-in sy-fit-scroll" id="peekBody"></div></aside>
+  </div>
 </main>
-
-<!-- 옆 보기 (노션 사이드 보기처럼 · 2026-11-24): 「자세히 보기」 · 줄 누르기 → 오른쪽에서 열림 -->
-<aside class="peek" id="peek" hidden aria-label="자세히 보기"><div class="peek-in" id="peekBody"></div></aside>
 
 <!-- 고치기 · 더하기 -->
 <div class="pmodal" id="editModal" hidden>
@@ -56,6 +58,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="js/common.js?v=20261228e"></script>
+<script src="js/rentrule.js?v=20261228e"></script>
 <script src="js/rent.js?v=20261228e"></script>
 <script src="js/menu.js?v=20261228e"></script>
 </body>
