@@ -901,14 +901,14 @@ $('#payList').addEventListener('click', async e=>{
 const fmt=s=>dtLabel(s);
 const LIST_SHOW_DEF = {'예약상담':false, '가예약':true, '예약확정':true, '예약취소':false};   // 단체예약 목록에 보일 단계 (기본 = 가예약 · 예약확정, 버튼으로 켜고 끔 · 브라우저에 기억, 2026-11-18)
 let listShow = {...LIST_SHOW_DEF, ...SY.readJSON('sayuwon_list_show', {})};
-let listSort = (()=>{ try{ return localStorage.getItem('sayuwon_list_sort')||'date'; }catch(_){ return 'date'; } })();   // 기본 방문일 순
-document.addEventListener('click', e=>{ const b=e.target.closest('#sortSeg button'); if(b){ listSort=b.dataset.o; try{ localStorage.setItem('sayuwon_list_sort', listSort); }catch(_){} renderList(); } });
+let listSortS = null;   // 열 제목 정렬 (2026-12-28 운영팀 「열 제목으로 바꿔」 · 공통 SY_SORT) — null = 기본 순서(방문일 가까운 날부터 · 찾을 때는 늦은 날부터) · 예전 위쪽 「방문일 순 · 접수 순 · 수정 순」 단추와 브라우저 기억(sayuwon_list_sort)은 없앰
+const LIST_SORT_T = {date:'date', ppl:'num', recv:'date', mod:'date'};
 // 접수 = 수정 기록의 「처음 저장」 시각 (없으면 통화 시작 · 저장 시각) · 마지막 수정 = 저장할 때마다 바뀌는 saved (2026-12-03 · 예전 「접수」 열은 saved 를 보여 사실상 마지막 수정이었음)
 // 「처음 저장」 줄이 없으면(예전 · 관리자 사이트에서 온 예약) 남은 시각(첫 기록 · 통화 시작 · 저장) 중 가장 이른 것
 const recvMemo = new Map();   // id → [saved, 접수] (저장할 때마다 다시 셈)
 const recvAt = r => { const m=recvMemo.get(r.id); if(m && m[0]===r.saved) return m[1]; const h=parseHist(r).h, f=h.find(x=>x&&x.first); const v=String((f&&f.t) || [h[0]&&h[0].t, r.callStart, r.saved].filter(Boolean).map(String).sort()[0] || ''); recvMemo.set(r.id, [r.saved, v]); return v; };
-// 정렬: 방문일 순(가까운 날부터, 날짜 없으면 뒤) · 접수 순(최근 접수부터) · 수정 순(최근 수정부터)
-const listOrder = (a,b) => listSort==='saved' ? recvAt(b).localeCompare(recvAt(a)) : listSort==='mod' ? String(b.saved||'').localeCompare(String(a.saved||'')) :((a.date||'9999')).localeCompare(b.date||'9999') || String(a.saved||'').localeCompare(String(b.saved||''));
+// 기본 순서: 방문일 가까운 날부터(날짜 없으면 뒤) · 같으면 먼저 저장한 것부터
+const listOrder = (a,b) => ((a.date||'9999')).localeCompare(b.date||'9999') || String(a.saved||'').localeCompare(String(b.saved||''));
 // 담당자: 이름(전화번호), 여러 명이면 쉼표로
 function contactCell(r){ const sp=v=>String(v||'').split(/\s*\/\s*/); const n=sp(r.contact), p=sp(r.phone);
   return n.map((x,i)=>[x.trim(), (p[i]||'').trim()]).filter(([x,y])=>x||y).map(([x,y])=>y ? `${esc(x)}(${esc(y)})` : esc(x)).join(', '); }
@@ -940,13 +940,14 @@ async function renderList(){
   // 지난 예약: 표에서는 기간의 시작을 앞으로 고르거나 비웠을 때 · 검색하면 늘 함께 · 캘린더는 달을 넘겨 보므로 늘 함께
   const shown = q ? pool.filter(hit) : pool.filter(r=>stageOn(stageOf(r)) && (cal || inRange(r)));
   document.querySelectorAll('#stageFilter button').forEach(b=>b.classList.toggle('dim', !!q));   // 검색 중에는 단계 버튼이 적용 안 됨
-  document.querySelectorAll('#sortSeg button').forEach(b=>b.classList.toggle('on', b.dataset.o===listSort));
   const stageTag = r => `<span class="tag st-${stageOf(r)}">${stageOf(r)}</span>`;
   // 예약취소는 방문일 칸에 날짜 대신 취소 사유 · 리마인드 날짜 — 누르면 그 자리에서 고침 (2026-12-11 밤 운영팀 「취소된 고객은 방문일이 없으니 방문일 칸에 사유를」 · 예약 화면 단계 줄의 「사유: …」는 없앰 · openCancelFor)
   const dateCell = r => { if(stageOf(r)!=="예약취소") return dateLabel(r.date); const x=unpackExtra(r), cw=x.cancelWhy||'', rm=x.cancelRemind||'';
     return `<button type="button" class="cancel-why" data-cw="${r.id}" title="취소 사유 · 리마인드 날짜 고치기">${cw ? esc(cw) : '사유 없음'}${rm ? `<br>리마인드 ${dateLabel(rm)}` : ''}</button>`; };
-  // 방문일 순: 가까운 날부터 차례로 (지난 예약을 켜면 옛날 것부터 한 줄로 · 날짜 없음은 맨 아래) · 검색했을 때는 방문일이 늦은 것부터 (내림차순)
-  const order = listSort==='date' && q ? (a,b)=>String(b.date||'').localeCompare(String(a.date||'')) || String(b.saved||'').localeCompare(String(a.saved||'')) : listOrder;
+  // 기본(열 제목을 안 눌렀을 때): 방문일 가까운 날부터 · 검색했을 때는 방문일이 늦은 것부터 / 열 제목을 누르면 그 열로 (같으면 기본 순서)
+  const base = q ? (a,b)=>String(b.date||'').localeCompare(String(a.date||'')) || String(b.saved||'').localeCompare(String(a.saved||'')) : listOrder;
+  const lval = (r,k) => k==='date' ? r.date : k==='stage' ? STAGES.indexOf(stageOf(r))+1 || '' : k==='org' ? r.org : k==='contact' ? r.contact : k==='ppl' ? numOf(r.people) || '' : k==='tin' ? r.tin : k==='owner' ? (r.owner||r.takenBy) : k==='recv' ? recvAt(r) : k==='mod' ? r.saved : '';
+  const order = listSortS ? ((c)=>(a,b)=>c(a,b) || base(a,b))(SY_SORT.cmp(listSortS, lval, {...LIST_SORT_T, stage:'num'})) : base;
   const sorted=shown.slice().sort(order); listView = { shown:sorted, stageOf, erpOf };   // 엑셀로 내려받기에 씀 (표에 보이는 그대로)
   { const pb=$('#pastBar'); pb.classList.toggle('dim', !!q); $('#pastSum').textContent = `${sorted.length}건`; $('#pastSum').title = q ? '검색 결과 (검색 중에는 기간이 적용되지 않습니다)' : ''; $('#pastTo').min = pf || ''; }
   $('#listBody').innerHTML=sorted.map(r=>`<tr class="r${isPast(r)?' past':''}${stageOf(r)==='예약취소'?' cancel':''}" data-id="${r.id}"><td class="num">${dateCell(r)}</td><td>${stageTag(r)}</td><td>${needCall(r)?'<span class="tag call">전화 필요</span> ':''}${esc(r.org||(needCall(r)?`예약자 ${r.contact||''}`:''))}${needCall(r)?`<br><small class="hint">${esc((r.summary||'').replace(/^자동 등록 · 전화 필요 · /,''))}</small>`:''}</td><td class="contacts-cell">${contactCell(r)}</td><td class="num">${esc(r.people)}</td><td class="num">${esc((r.tin||'')+(r.tout?'~'+r.tout:''))}</td><td>${esc(mealSum(r))}</td><td>${docTag(r,"quote")}</td><td>${docTag(r,"stmt")}</td><td class="owner">${esc(r.owner||r.takenBy)}</td><td class="num">${fmt(recvAt(r))}</td><td class="num">${fmt(r.saved)}</td><td class="acts">${del(r.id)}</td></tr>`).join('')
@@ -977,10 +978,10 @@ document.addEventListener('click', e=>{ if(e.target.id!=='pastClear') return; bf
 function paintListView(){
   document.querySelectorAll('#viewSeg button').forEach(b=>b.classList.toggle('on', b.dataset.v===listViewMode));
   $('#listModal .tw').hidden = listViewMode==='cal'; $('#listCal').hidden = listViewMode!=='cal';
-  $('#sortSeg').style.visibility = listViewMode==='cal' ? 'hidden' : '';   // 캘린더는 날짜 순이라 정렬이 필요 없음
   $('#pastBar').style.visibility = listViewMode==='cal' ? 'hidden' : '';   // 캘린더는 달을 넘겨 보므로 기간이 필요 없음
 }
 document.addEventListener('click', e=>{ const b=e.target.closest('#viewSeg button'); if(!b) return; listViewMode=b.dataset.v; try{ localStorage.setItem('sayuwon_list_view', listViewMode); }catch(_){} renderList(); });
+SY_SORT.bind($('#listHead'), ()=>listSortS, s=>{ listSortS=s; renderList(); }, LIST_SORT_T);   // 열 제목 정렬 (2026-12-28)
 SY_TABWIN.bind($('#listModal > section'), {full:true});   // 표 · 캘린더 · 단계 거르기 · 찾기를 바꿔도 창 윗변 그대로 (2026-12-24 · 공통 SY_TABWIN · 헌법 스물여덟 6 — 줄 수가 끝없이 바뀌는 목록이라 가장 긴 높이 = 창의 높이 한계)
 function renderListCal(list, stageOf, erpOf, needCall){
   const [Y,M]=calMonth.split('-').map(Number), first=new Date(Y,M-1,1), days=new Date(Y,M,0).getDate(), lead=first.getDay(), today=todayYmd();
