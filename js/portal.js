@@ -423,9 +423,10 @@ const dueOf = (t, r) => t.due || (t.at ? opsYmd(t.at) : r.saved ? opsYmd(r.saved
 // 첫 화면 = 대시보드만 (2026-11-18): ① 개인고객 전화 ② 단체고객 전화 ③ 기타 개인 할일 ④ 개인 할일 보기(1행 1명 · 숫자)
 //  ①② 줄 = 예약 · 통화 하나: 단체명 / 접수자 이름 (없으면 전화번호) → 아래 회색으로 오늘까지(기한 지난 것 포함) 할 과업. 「내일 마감도 보기」면 내일 것도
 //  ③ 줄 = 업무 하나 · ④ 이름을 누르면 ①②③을 그 사람 것만 · 위 검색: 전화번호 · 단체명 · 이름
-//  빠르게: 마지막으로 받은 내용을 이 브라우저에 두고(sy_dash_cache) 바로 그린 뒤 새로 받아 다시 그림
+//  처음 그림 = 서버에서 받은 뒤 한 번 (2026-12-28 운영팀 「새로고침하면 옛 화면이 1초 떴다가 바뀐다 · 처음부터 바뀐 모습으로」): 예전에는 이 브라우저의 사본(sy_dash_cache)으로 먼저 그렸는데
+//  사본에는 이미 끝난 공통 업무가 남고 · 기록(lastItems)이 없어 캘린더 표시 · 근무 · 공지 · 고객 요청 사안이 빈 채로 그려져 1초 뒤 통째로 바뀌었음 → 받기 전에는 칸 자리 스켈레톤(dashSkel)만 · 사본은 읽지 않음(쓰기는 그대로 — 해가 없음)
 const DASH_LS = 'sy_dash_cache';
-let dashData = (()=>{ try{ const c=JSON.parse(localStorage.getItem(DASH_LS)||'null'); return c && c.recs ? c : null; }catch(_){ return null; } })();
+let dashData = null;
 // 공통 업무 · 고객 요청 사안 줄 앞 이름표 = 그 줄이 들어온 곳 (2026-12-23 운영팀 「운영이라는 태그는 없애고 이 요청사안이 들어온 것을 거기에 · 모든 것이 운영태그이다 보니 이상」)
 //  모양 · 색은 예전 「운영」 이름표 그대로(sy-acat · data-acat 운영) · 글자만 들어온 곳 · 말풍선 = SY_AUTO 의 where · 목록에 없는 알림 id 는 SY_AUTO 의 where · 사람이 직접 만든 공통 업무는 「직접 등록」 · 그래도 모르면 「기타」
 const PW_SRC = {quote:'견적 요청', gapply:'단체 신청', lost:'분실물', mailfwd:'메일 포워딩', cancel:'예약 취소', acc:'사고', stock:'재고조사', promo:'프로모션', agency:'여행사', agyear:'여행사', newmem:'멤버',
@@ -542,7 +543,7 @@ async function loadDash(){
   if(!getUser()) return;
   if(!getKey()){ $('#dashKey').hidden=false; $('#dashBody').innerHTML=''; return; }
   $('#dashKey').hidden=true;
-  if(dashData) renderDash(); else if(!$('#dashBody').firstElementChild) $('#dashBody').innerHTML=dashSkel();   // 사본이 없을 때만: 대시보드 칸 자리에 스켈레톤 (2026-11-27 · 사본이 있으면 그것을 먼저 보이므로 덮지 않음 · 못 받았다는 글이 떠 있으면 그대로 둠)
+  if(dashData) renderDash(); else { paintRange(); if(!$('#dashBody').firstElementChild) $('#dashBody').innerHTML=dashSkel(); }   // 처음 받기 전: 기간 단추는 바로 · 대시보드 칸 자리에 스켈레톤 (2026-11-27 · 2026-12-28 사본으로 먼저 그리지 않음 · 못 받았다는 글이 떠 있으면 그대로 둠)
   if(dashLoading) return; dashLoading=true;
   try{
     const [j, m, qr, pn] = await Promise.all([SY.list(), SY.callRaw({action:'members'}).catch(()=>null), SY.callRaw({action:'quoteReqList'}).catch(()=>null), SY.callRaw({action:'pressNews', peek:1}).catch(()=>null)]);   // 목록 · 멤버 · 고객 견적 요청을 함께 받음

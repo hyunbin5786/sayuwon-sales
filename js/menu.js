@@ -61,7 +61,7 @@ window.syMyPop = (function(){
   return setup;
 })();
 (function(){
-  if(window.parent!==window) return;   // 팝업 안(나의 할일 · 품목관리 등)에서는 안 띄움
+  if(window.parent!==window){ document.documentElement.classList.add('sy-framed'); return; }   // 팝업 안(나의 할일 · 품목관리 등)에서는 안 띄움 · sy-framed = 공통 단추가 안 붙으니 머리줄 글자를 가리지 않음(css/menu.css 「머리줄 자리 먼저」)
   const hd=document.querySelector('header'); if(!hd) return;
   const VER = (((document.currentScript||{}).src||'').match(/[?&]v=([\w-]+)/)||[])[1] || '';   // 이 파일을 읽은 ?v= 값 — 아래에서 CSS 를 더할 때 같은 값을 씀 (tools/bump.ps1 은 HTML 만 바꾸므로)
   const base = /\/document\//.test(location.pathname) ? '../' : '';
