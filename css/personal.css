@@ -30,7 +30,11 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;
 .panel h2 small{font:400 var(--fs-12) var(--sans);color:var(--muted)}
 .panel h2 .h-btns{margin-left:auto;display:flex;gap:6px}   /* 제목 줄 오른쪽 위: 저장 · 새 통화 */
 .panel h2 .h-own{margin-left:auto;display:flex;align-items:center;gap:6px;align-self:center}   /* 응대 담당 (2026-12-24 운영팀 「제목 행의 우측」) — 단추 묶음은 그 아래 줄 오른쪽 */
-.panel h2 .h-own + .h-btns{flex:1 1 100%;justify-content:flex-end;flex-wrap:wrap}
+.panel h2 .h-own + .h-btns{margin-left:0;align-self:center;align-items:center;justify-content:flex-end;flex-wrap:wrap}   /* 2026-12-28 운영팀 「이름 바꾸고 한 줄로」: 제목 · 응대 담당 · 단추가 한 줄 · 자리가 모자라면 그때만 다음 줄 */
+@media (min-width:701px){#callForm h2 small{display:none}}   /* PC: 「통화 시작 …」 글자는 숨김 — 한 줄에 들어가지 않음 (휴대폰은 그대로) */
+@media (min-width:1400px) and (max-width:1499px){#callForm .h-own-l{display:none}}   /* 두 칸 PC 1400~1499 폭에서는 한 줄이 되게 「응대 담당」 글자만 숨김 — 담당 단추는 그대로 (말풍선 「응대 담당: 이름」) */
+@media (max-width:700px),(min-width:901px) and (max-width:1399px){.panel h2 .h-own + .h-btns{flex:1 1 100%}}   /* 한 줄에 다 안 들어가는 폭(휴대폰 · 1400 보다 좁은 두 칸 PC)은 단추 묶음이 통째로 다음 줄 오른쪽 (예전 모양) */
+#callForm h2 small:empty{display:none}   /* 빈 「통화 시작」 자리가 간격을 먹지 않게 */
 .h-own-l{font:400 var(--fs-12) var(--sans);color:var(--muted)}
 .col{display:flex;flex-direction:column;gap:16px;min-width:0}
 .row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 10px}
