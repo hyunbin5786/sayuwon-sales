@@ -1872,6 +1872,7 @@ function paintBookAdd(){
 }
 async function bookAddSave(){
   const c=bookCatNow, v=id=>(($('#'+id)||{}).value||'').trim(), d=v('baDate'), org=v('baOrg'), ppl=parseInt(v('baPpl'))||0;
+  if(ppl<0){ toast(c==='coupon'?'매수는 1 이상으로 적어 주세요.':'인원은 1 이상으로 적어 주세요.'); $('#baPpl').focus(); return false; }   // 「-5」 가 그대로 -5명으로 들어가던 것 (2026-12-28 QA)
   if(!d){ toast('날짜를 고르세요.'); return false; } if(!org){ toast(c==='mb'?'예약자를 적어 주세요.':'업체를 적어 주세요.'); $('#baOrg').focus(); return false; }
   const tm=(()=>{ const s=v('baTm'); const f=typeof fmtRange==='function' ? fmtRange(s) : ''; return f || s; })();
   if(BOOK_GUEST){   // 로그인 없이 추가 (2026-11-21): 적은 이름으로 서버에 한 건 (bookAdd) → 목록 다시 받음
@@ -2226,7 +2227,7 @@ function fieldWarnings(r){
   if(r.tin && r.tout && fmtTime(r.tin) && fmtTime(r.tout) && fmtTime(r.tout)<=fmtTime(r.tin)) w.push({field:'tout', reason:'퇴장 시각이 입장보다 빠릅니다. 24시간 표시인지 확인하세요 (오후 3시 = 15:00).'});
   if(r.date && r.tbdDate && r.tbdDate>r.date) w.push({field:'tbdDate', reason:'미정 항목 답변일이 방문일보다 늦습니다.'});
   else if(r.tbd && r.date && r.tbdDate && r.tbdDate>tbdLimit(r.date)) w.push({field:'tbdDate', reason: r.tbdLate ? `${tbdLimitName(r.date)}보다 늦음 · 사유: ${r.tbdLate}` : `미정 항목 답변일은 ${tbdLimitName(r.date)}(${mdLabel(tbdLimit(r.date))})까지입니다. 늦추려면 사유를 적어야 합니다.`});
-  if(typeof SPECIAL!=='undefined') specialCounts(r).filter(s=>s.proof).forEach(s=>w.push({field:s.k, reason:`${s.n}명 ${s.name} 할인 → 방문 때 ${s.proof} 지참을 안내하세요.`}));
+  if(typeof SPECIAL!=='undefined') specialCounts(r).filter(s=>s.proof).forEach(s=>w.push({field:s.k, noval:1, reason:`${s.n}명 ${s.name} 할인 → 방문 때 ${s.proof} 지참을 안내하세요.`}));   // noval: 칸 값(인원)이 글에 이미 있음 — 「4 · 4명」 처럼 겹쳐 보이던 것 (2026-12-28 QA)
   const day = adminData && adminData.days && adminData.days[r.date];
   if(day) Object.entries(ADMIN_SLOT).forEach(([k,[slot,name]])=>{
     const s=day[slot], want=numOf(r[k]); if(!s || !want) return;
@@ -2251,7 +2252,7 @@ function checkWarn(onBlur){   // onBlur: 칸을 나갈 때 — 인원 맞추기(
   if(!fresh.length) return;
   if([...document.querySelectorAll('.modal')].some(m=>!m.hidden)){ clearTimeout(warnT); warnT=setTimeout(()=>checkWarn(onBlur), 1200); return; }   // 다른 팝업이 떠 있으면 닫힌 뒤에
   fresh.forEach(w=>warnSeen.add(warnKey(w)));
-  $('#warnList').innerHTML = fresh.map(w=>`<li><b>${esc(LABEL[w.field]||w.field)}</b>${rec[w.field]?` ${esc(rec[w.field])}`:''} · ${esc(w.reason)}</li>`).join('');
+  $('#warnList').innerHTML = fresh.map(w=>`<li><b>${esc(LABEL[w.field]||w.field)}</b>${rec[w.field] && !w.noval?` ${esc(rec[w.field])}`:''} · ${esc(w.reason)}</li>`).join('');
   $('#warnModal').hidden=false; setTimeout(()=>$('#warnOk').focus(),0);
 }
 const resetWarn = (seed) => { warnSeen=new Set(seed ? fieldWarnings(rec).map(warnKey) : []); clearTimeout(warnT); };   // 저장된 예약을 열 때는 원래 있던 것은 띄우지 않음
@@ -2733,7 +2734,7 @@ async function save(opt){
       if(!auto && same){ notes=nl; $('#memoBox').value=''; noteDraftId=''; noteDraftT=''; noteOwn=new Set(); noteFiles=[]; } else notes=nl.filter(n=>n.id!==did || !String($('#memoBox').value||'').trim());
       renderNotes(!auto && same); if(same) baseSnap.note=noteFull().trim(); }
     if(auto) lastAuto=now; renderHist(); paintDirty(); await renderList();
-    if(!auto) toast(quiet ? `저장했습니다.` : `${item.callType}으로 저장했습니다.${changes.length?' 수정 기록에 반영했습니다.':' (바뀐 내용 없음)'}${needsErp(rec)&&!rec.erp?' 전산 등록을 잊지 마세요.':''}`);
+    if(!auto) toast(quiet ? `저장했습니다.` : `${item.callType}${grpRo(item.callType)} 저장했습니다.${changes.length?' 수정 기록에 반영했습니다.':' (바뀐 내용 없음)'}${needsErp(rec)&&!rec.erp?' 전산 등록을 잊지 마세요.':''}`);
     if(!auto) SID=Math.random().toString(36).slice(2);   // 저장 버튼 = 이 줄 확정, 다음 변경은 새 줄
   }
   catch(e){ if(e!==again) toast('저장하지 못했습니다: '+e.message); }
@@ -2745,6 +2746,8 @@ $('#saveBtn').onclick=()=>save();
 window.addEventListener('beforeunload', e=>{ if(isDirty()){ e.preventDefault(); e.returnValue=''; } });
 document.addEventListener('visibilitychange', ()=>{ if(document.hidden && isDirty() && canSave()) save({auto:true}); });   // 다른 창으로 가면 바로 자동 저장
 let leaveNext=null;
+// 「으로 · 로」: 받침 없는 말(예약취소) · ㄹ 받침 뒤는 「로」 (2026-12-28 QA · 「예약취소으로 저장했습니다」)
+function grpRo(w){ const c=String(w||'').trim().slice(-1).charCodeAt(0)-0xAC00; return c>=0 && c<11172 && c%28 && c%28!==8 ? '으로' : '로'; }
 function guardLeave(fn){
   if(!isDirty()){ fn(); return; }
   leaveNext=fn;
@@ -4819,7 +4822,7 @@ async function openQuote2(doc, win){
   const email = (contactsOf(rec).map(x=>String(x.email||'').split(/[\s,;\/]+/).find(s=>/@/.test(s))||'').find(Boolean)) || '';   // 담당자 이메일 중 가장 위에 있는 것 → 견적서 메일 받는 사람 (2026-11-21)
   const h = { at:Date.now(), raw:quoteRaw(rec, blocks), client:rec.org||'', clientMgr:c.name||'', email, sender:savedOwner()||rec.owner||'', doc: doc||'quote', recId: editingId||'', org: rec.org||'', date: rec.date||'' };
   try{ localStorage.setItem('sy_intake_handoff', JSON.stringify(h)); }catch(_){ try{ win && win.close(); }catch(__){} toast('이 브라우저에서는 넘길 수 없습니다.'); return; }
-  if(win && !win.closed) win.location.href=new URL(QUOTE_URL, location.href).href; else window.open(QUOTE_URL, '_blank');
+  if(win && !win.closed) win.location.href=new URL(QUOTE_URL, location.href).href; else if(!window.open(QUOTE_URL, '_blank')){ toast(`팝업이 막혀 ${doc==='statement'?'거래명세서':'견적서'} 사이트를 열지 못했습니다. 주소창 오른쪽에서 팝업을 허용한 뒤 다시 눌러 주세요.`); return; }   // 팝업이 막혀도 「열었습니다」 라고 나오던 것 (2026-12-28 QA)
   toast(`${doc==='statement'?'거래명세서':'견적서'} 사이트를 열었습니다 · ${blocks.length}개 상품${skipped.length?` · ${skipped.join(', ')}은(는) 직접 추가`:''} · 출력한 내용은 발급 내역에`);
 }
 // 발급 내역 (견적서 사이트 공유 저장소, 2026-11-21): 이 예약으로 발급한 견적서 · 거래명세서가 있으면 버튼에 ✓, 다시 누르면 발급 내역에서 그 문서를 엶
@@ -4858,7 +4861,7 @@ async function docBtn(doc){
   const h={ at:Date.now(), mode:'history', doc, recId:editingId||'', org:rec.org||'', date:rec.date||'',
     raw: blocks.length ? quoteRaw(rec, blocks) : '', client:rec.org||'', clientMgr:c.name||'', email, sender:savedOwner()||rec.owner||'' };
   try{ localStorage.setItem('sy_intake_handoff', JSON.stringify(h)); }catch(_){ try{ win && win.close(); }catch(__){} toast('이 브라우저에서는 넘길 수 없습니다.'); return; }
-  if(win && !win.closed) win.location.href=new URL(QUOTE_URL, location.href).href; else window.open(QUOTE_URL, '_blank');
+  if(win && !win.closed) win.location.href=new URL(QUOTE_URL, location.href).href; else if(!window.open(QUOTE_URL, '_blank')){ toast(`팝업이 막혀 ${doc==='statement'?'거래명세서':'견적서'} 사이트를 열지 못했습니다. 주소창 오른쪽에서 팝업을 허용한 뒤 다시 눌러 주세요.`); return; }   // 팝업이 막혀도 「열었습니다」 라고 나오던 것 (2026-12-28 QA)
   toast(mine ? `${DOC_KO[doc]} 발급 내역을 열었습니다 · 예약이 바뀌었으면 「수정발행」 = 새 예약 내용 + 지난 설정`
     : `앞서 발급한 ${DOC_KO[doc==='statement'?'quote':'statement']}가 있어 발급 내역을 열었습니다 · 그 줄의 「수정발행」 = 그때 설정 · 외부용을 이어받아 ${DOC_KO[doc]} 만들기`, 5000);
 }
@@ -4885,7 +4888,7 @@ function renderStage(){
   const s=effStage(rec), manual=STAGES.includes(rec.stage);
   document.querySelectorAll('#stageSeg button').forEach(b=>{ b.classList.toggle('on', b.dataset.s===s && manual); b.classList.toggle('guess', b.dataset.s===s && !manual);
     if(b.dataset.s==='예약취소'){ b.disabled=false; b.title='예약 취소 (회색 · 추후 과업 없음)'; } });   // 2026-12-11: 예약상담에서도 고를 수 있음
-  const lbl = $('#saveBtn').firstChild; if(lbl) lbl.textContent = '저장'; $('#saveBtn').title = `${s}으로 저장 (Ctrl+S)`;   // 단계는 왼쪽 버튼에 보이므로 글자는 짧게
+  const lbl = $('#saveBtn').firstChild; if(lbl) lbl.textContent = '저장'; $("#saveBtn").title = `${s}${grpRo(s)} 저장 (Ctrl+S)`;   // 단계는 왼쪽 버튼에 보이므로 글자는 짧게
 }
 // 단계 버튼: 같은 버튼을 다시 누르면 자동으로 · 예약취소는 사유를 받은 뒤 (2026-11-18) · 다른 단계로 바꾸면 취소 사유는 지움
 const CANCEL_REASONS = ['일정 변경','인원 부족','다른 곳 이용','날씨','단체 사정','기타'];
@@ -4945,8 +4948,8 @@ const CONSULT_KEYS = [
   [/^(기관명|단체명|업체명|회사명|학교명)$/, 'org'],
   [/^(소속|직책|직위|부서)$/, 'title'],
   [/^(성명|이름|담당자|담당자\s*성함|신청자)$/, 'name'],
-  [/^(연락처|전화|전화번호|휴대폰|핸드폰|휴대전화)$/, 'phone'],
-  [/^(이메일|메일|e-?mail)$/i, 'email'],
+  [/^(?:담당자\s*)?(연락처|전화|전화번호|휴대폰|핸드폰|휴대전화)$/, 'phone'],   // 「담당자 연락처」 · 「담당자 이메일」 도 (2026-12-28 QA · 예전엔 예약 메모로 감)
+  [/^(?:담당자\s*)?(이메일|메일|e-?mail)$/i, 'email'],
   [/^(일자|방문일|방문\s*일자|날짜|이용일)$/, 'date'],
   [/^(인원|인원수|방문\s*인원|총\s*인원)$/, 'people'],
   [/^(시간|방문\s*시간|이용\s*시간)$/, 'time'],
@@ -6177,7 +6180,8 @@ document.addEventListener('click', e=>{ if(e.target.id==='consultApplyBtn') setT
   const erpTasks = () => tasks.filter(t=>(t.id==='erp'||t.id==='gerp'||t.id==='erpfix') && t.noteEdit);
   $('#noteRegenBtn').onclick = () => {
     if(!rec || (!rec.org && !rec.date)){ toast('업체나 방문일을 먼저 입력하세요.'); return; }
-    $('#noteOut').value = erpNote(rec);
+    const nt = erpNote(rec); if(!nt){ toast('입장 시각을 정하면 비고 멘트가 만들어집니다.'); return; }   // 입장 시각이 미정이면 erpNote 가 비어 빈 창이 뜨고 「복사했습니다」 만 나오던 것 (2026-12-28 QA)
+    $('#noteOut').value = nt;
     const ed = (lockOwner || editLockBy) ? [] : erpTasks(); $('#noteApply').hidden = !ed.length;   // 남이 담당인 예약 · 다른 PC 에서 고치는 중: 보기 · 복사만 (과업 문구 바꾸기는 없음 · 2026-12-03)
     $('#noteHint').textContent = ed.length ? '추후 과업 「전산 예약」의 비고 문구는 직접 고친 것이라 예약 내용이 바뀌어도 그대로입니다. 이 멘트로 바꾸려면 「과업 문구도 이걸로 바꾸기」.' : '';
     $('#noteModal').hidden = false; $('#noteOut').focus(); $('#noteOut').setSelectionRange(0,0); $('#noteOut').scrollTop=0;
