@@ -18,7 +18,7 @@ function paint(){
   { const cr=$('#crumb'); if($('#catWrap').hidden){ cr.textContent = u && view==='members' ? '멤버관리' : ''; cr.hidden = !cr.textContent; } }   // 헤더: 시스템 이름 › 지금 화면
   if(u && view==='members') setTimeout(()=>{ if(typeof startEngine==='function') startEngine(); }, 0);   // 주소로 멤버관리를 바로 열어도 머리줄 「나의 할일」 옆 과업 수가 뜨게 — 과업 계산 창은 첫 화면 칸을 그릴 때만 띄웠음 (2026-12-28 공통 QA)
   if(u){
-    $('#whoName').textContent = `👤 ${u.name}`; $('#whoName').title = `사번 ${u.emp}`;
+    $('#whoName').textContent = u.name; $('#whoName').title = `사번 ${u.emp}`;
     $('#hello').innerHTML = `${esc(u.name)}님, 무엇을 할까요?`;
     if($('#quoteLink')) $('#quoteLink').href = QUOTE;
     $('#setupBar').hidden = !u.setup;

@@ -14,7 +14,7 @@
 (function(){
   const $ = s => document.querySelector(s), esc = SY.esc;
   const GUEST = !SY.user();   // 로그인 없이 = 보기만 (2026-12-01 · 명단은 js/stable.js 가 서버 shareGet 으로 받음 — 집계(인원 · 매출) · 담당자 · 수정 창 · 명단 만들기 · 만료 알림 · ＋ 추가 없음 · 숨김은 css/stable.css html.guest)
-  const user = SY.user() || {}; $('#me').innerHTML = user.name ? `👤 <b>${esc(user.name)}</b>` : '';
+  const user = SY.user() || {}; $('#me').innerHTML = user.name ? `<b>${esc(user.name)}</b>` : '';
   const toast = (m, ms=2800) => SY.toast(m, ms), ask = SY.ask, won = SY.won;   // 알림 · 확인 창 #askModal · 금액 글자 = 공통 (js/common.js)
   const {CATS, SEED, catOf, ns, line1, shares, sum3} = AG;   // 처음 내용 · 구분 읽기 · 여행사 찾기 · 비중은 js/agencyagg.js (예약 현황 공유의 당일 누적과 같이 씀)
   const catRank = r => { const i=CATS.indexOf(catOf(r.cat)); return i<0 ? CATS.length : i; };

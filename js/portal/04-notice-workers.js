@@ -133,7 +133,7 @@ function renderDash(){ if(!dashData) return; paintRange();
   //  「담당 없는 예약 과업」(noown)만 예전처럼 마감일 · 마감 기간 버튼을 따름 (예약에 딸린 진짜 과업이라 체크로 없애지 않음 — 그 예약에서 끝내거나 담당을 정하면 빠짐)
   const RS = cmRule('stock'), st = cmOn('stock') && !devOff('stock.html') ? stockDue(today) : '';
   const alertsAll = [...all.filter(r=>!r.owner && r.src==='quote' && cmOn('quote')).map(r=>r.cm ? r : {...r, cm:'quote', cmKeys:[r.name], made:(r.tasks[0]||{}).due||today}),
-      ...(st ? [{cm:'stock', cmKeys:[st], made:st, name:RS.title||'📋 정기 재고조사', q:(RS.title||'')+' 정기 재고조사', href:'stock.html', tasks:[{title:RS.text||'붕정 · 차방을 세어 재고관리에 기록'}]}] : []),
+      ...(st ? [{cm:'stock', cmKeys:[st], made:st, name:RS.title||'정기 재고조사', q:(RS.title||'')+' 정기 재고조사', href:'stock.html', tasks:[{title:RS.text||'붕정 · 차방을 세어 재고관리에 기록'}]}] : []),
       ...commonExtra(today)];
   const alerts = alertsAll.filter(r=>!r.own && !r.ended && !(r.cmKeys||[]).every(k=>cmGone(r.cm, k))).sort((a,b)=>String(b.made).localeCompare(String(a.made)) || String(b.at||'').localeCompare(String(a.at||'')) || a.name.localeCompare(b.name, 'ko'));
   //  2026-12-04 운영팀 「공통업무에서는 등록된 순으로 내림차순 · 그래야 오늘 접수된 것을 확인」: 생성일(made)이 최근인 것이 맨 위 (예전엔 오래된 것이 위) · 같은 날이면 접수 시각(at — 견적 요청 · 분실물 · 사고 · 취소 요청 · 직접 추가 · 사번 입력) 최근 순 · 시각이 없는 줄은 그날 맨 아래

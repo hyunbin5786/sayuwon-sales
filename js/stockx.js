@@ -97,7 +97,7 @@
     if(!c.next) return `<div class="sk-ban"><b>정기 재고조사 (2주마다)</b> 첫 조사 날짜를 정해 주세요 <input type="date" id="skFirst" value="${t}"><button type="button" class="btn primary" id="skFirstOk">정하기</button>${who}</div>`;
     const due=c.next<=t, dn=(c.done||{}), part=k=>{ const x=dn[k], ok=x && x.date && x.date>=addDays(c.next,-7);
       return ok ? `<span class="sk-part ok">${LOC[k]} ✓ ${esc(opsDateLabel(x.date))} ${esc(x.by||'')}</span>` : `<button type="button" class="btn primary" data-skmv="count" data-loc="${k}">${LOC[k]} 재고조사</button>`; };
-    return `<div class="sk-ban${due?' due':''}">${due?`<b>📋 정기 재고조사 날입니다</b> (예정 ${esc(opsDateLabel(c.next))}${c.next<t?' · 지남':''}) ${part('wh')} ${part('shop')}`
+    return `<div class="sk-ban${due?' due':''}">${due?`<b>정기 재고조사 날입니다</b> (예정 ${esc(opsDateLabel(c.next))}${c.next<t?' · 지남':''}) ${part('wh')} ${part('shop')}`
       : `<b>다음 정기 재고조사</b> ${esc(opsDateLabel(c.next))} <span class="hint">(2주마다${c.last?` · 마지막 ${esc(opsDateLabel(c.last))}`:''})</span>`}
       ${who}<span class="sk-next-ed"><input type="date" id="skNext" value="${esc(c.next)}"><button type="button" class="btn sm" id="skNextEdit">날짜 바꾸기</button></span></div>`;
   }

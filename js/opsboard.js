@@ -15,7 +15,7 @@ function toast(m){ SY.toast(m, 2600); }   // 공통 (js/common.js)
 const B = OPS_PAGE;   // 이 페이지의 칸 · 목록 열 (js/lost.js 등 페이지 파일이 먼저 만들어 둠)
 document.title = `${B.title} · 사유원 운영 시스템`;
 $('#crumb').textContent = `운영보조 › ${B.title}`;
-$('#me').textContent = user.name ? `👤 ${user.name}` : '';
+$('#me').textContent = user.name ? user.name : '';
 $('#bTitle').textContent = B.title; $('#addBtn').textContent = '＋ ' + B.add;
 
 // ---------- 공유 기록 ----------

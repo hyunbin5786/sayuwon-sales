@@ -13,7 +13,7 @@
 //    수정일 = 그 기자 정보를 마지막으로 고친 날(빈 값 = 미정) · 수정 창에서 고칠 수 있음 · 매체 · 이름 · 연락처 같은 칸을 고쳐 저장하면 오늘로 · 직접 추가 · 새 기자도 오늘 · 엑셀로 추가는 비워 둠
 (function(){
   const $ = s => document.querySelector(s), esc = SY.esc;
-  const user = SY.user() || {}; $('#me').innerHTML = user.name ? `👤 <b>${esc(user.name)}</b>` : '';
+  const user = SY.user() || {}; $('#me').innerHTML = user.name ? `<b>${esc(user.name)}</b>` : '';
   const toast = (m, ms=2600) => SY.toast(m, ms), st = SY.saveSt;   // 알림 · 저장 상태 = 공통 (js/common.js)
   const COLS = [['beat','기사 구분'],['cat','매체 구분'],['media','매체'],['name','이름'],['arts','사유원 기사'],['pos','직위 · 소속'],['phone','휴대폰'],['email','이메일'],['upd','수정일'],['memo','메모']];   // 수정일 → 메모 순서 (2026-12-15 운영팀)
   const FIELDS = COLS.filter(([k])=>k!=='beat' && k!=='arts' && k!=='upd');   // 칸에 적는 것 · 엑셀 열이 들어갈 수 있는 칸

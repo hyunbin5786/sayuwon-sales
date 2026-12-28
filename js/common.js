@@ -972,7 +972,7 @@ const SY_AUTO = (function(){
     {id:'noowner', end:'그 예약에서 과업을 끝내거나 담당을 정하면 (체크로 없앨 수 없음)', again:'담당이 다시 비거나 멤버에서 빠지면', cat:'운영', kind:'common', name:'담당 없는 예약 과업', where:'단체 · 개인고객 · 개인 업무', when:'단체 · 개인 예약의 과업 중 담당이 정해지지 않았거나 관리자 계정인 것 · 담당이 멤버관리에서 없어진 사람인 과업(남이 맡긴 업무 · 자동 알림으로 생긴 업무 — 단체 예약은 영업 담당이 없어지면 첫 화면 「단체 고객 응대」에 「담당 없음」)', due:'그 과업의 마감', who:'모두', go:{label:CM, href:CMGO}, wf:{from:'단체 예약', act:'과업 담당 없음', to:'common', row:'담당 없는 예약 과업'},
       cm:{title:'담당 없는 예약 과업', text:'', when:'단체 · 개인 예약의 과업 중 담당이 정해지지 않은 것', noText:1}},
     {id:'stock', end:'두 곳을 모두 세어 다음 조사일이 바뀌면 · 체크', again:'다음 조사일이 되면 다시', cat:'운영', kind:'common', name:'정기 재고조사', where:'재고관리', when:'재고관리의 다음 조사일이 되면', due:'다음 조사일', who:'모두 · 「관리」에서 담당을 정하면 그 사람 나의 할일', go:{label:CM, href:CMGO}, wf:{from:'재고관리', act:'다음 조사일', to:'common', row:'정기 재고조사'},
-      cm:{title:'📋 정기 재고조사', text:'붕정 · 차방을 세어 재고관리에 기록', when:'재고관리의 다음 조사일이 되면 (두 곳 모두 세면 다음 주기로)', href:'stock.html'}},
+      cm:{title:'정기 재고조사', text:'붕정 · 차방을 세어 재고관리에 기록', when:'재고관리의 다음 조사일이 되면 (두 곳 모두 세면 다음 주기로)', href:'stock.html'}},
     {id:'promo', end:'프로모션 화면 「확인」 · 폐지 · 다음 해 연장 · 만료 7일이 지나면 · 체크', again:'2달 전을 끝내도 1달 전이 되면 새로', cat:'운영', kind:'common', name:'기업 프로모션 만료', where:'기업 프로모션', when:'할인 표의 기간 끝 몇 달 전 (처음 2달 · 1달 전)', due:'만료 n달 전', who:'모두 · 담당이 있으면 그 사람 나의 할일', go:{label:'기업 프로모션 › 알림', href:'promo.html#sy-alerts'}, wf:{from:'기업 프로모션', act:'만료 2달 전', to:'common', row:'기업 프로모션 만료 · ○○'},
       cm:{title:'기업 프로모션', text:'', when:'기업 프로모션 할인 표의 기간 끝(만료) 몇 달 전', months:'2, 1', href:'promo.html', noText:1}},
     {id:'agency', end:'그 기간 집계 기록을 넣으면 · 체크', again:'다음 기간이 끝나면 새로', cat:'운영', kind:'common', name:'협업 여행사 집계기록 넣기', where:'협업 여행사', when:'집계 기간(반기 · 분기)이 끝났는데 그 기간 기록이 없으면', due:'다음 기간 첫날', who:'모두 · 「관리」에서 담당을 정하면 그 사람 나의 할일', go:{label:CM, href:CMGO}, wf:{from:'협업 여행사', act:'반기 끝 · 기록 없음', to:'common', row:'협업 여행사 집계기록 넣기'},
@@ -1165,7 +1165,8 @@ const SY_AUTO = (function(){
   function manualRows(items){
     const cm=histOf(items, CMROW), rules=Array.isArray(cm.rules) ? cm.rules : [], rOf=id=>rules.find(r=>r && r.id===id) || null;
     const A=extra(items).map(x=>{ const r=rOf(x.id), o={...x};
-      if(r){ if(r.title && String(r.title).trim()) o.name=String(r.title).trim(); if(r.on===false || r.removed) o.off=true; if(r.owner) o.now=r.owner; }
+      if(r){ const t=String(r.title||'').trim(), t0=t.replace(/^📋\s*/u,'').trim(); if(t) o.name = t!==t0 && (t0===(x.cm||{}).title || t0===x.name) ? t0 : t;   // 옛 이름(📋 붙은 것)은 지금 이름으로 (2026-12-28)
+        if(r.on===false || r.removed) o.off=true; if(r.owner) o.now=r.owner; }
       if(x.id.startsWith('g:')){ const b=((histOf(items, 'taskcfg').b)||{})[x.id.slice(2)]||{}; if(b.who) o.now=[].concat(b.whos||b.who).join(', '); }
       if(o.mine===undefined && x.id.startsWith('g:') && !byId[x.id]) o.mine='단체고객 응대 › 추후과업 메시지 관리';
       return o; });

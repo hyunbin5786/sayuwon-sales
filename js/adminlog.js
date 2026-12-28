@@ -7,7 +7,7 @@
 //    ② 그런 줄이 없는 접속(이 기능 전의 것)은 모든 기록의 수정 기록에서 그 계정 이름 · 그 시각대의 줄을 찾아 보임(scan)
 (function(){
   const $ = s => document.querySelector(s), esc = SY.esc, P = n => String(n).padStart(2, '0');
-  const user = SY.user() || {}; $('#me').innerHTML = user.name ? `👤 <b>${esc(user.name)}</b>` : '';
+  const user = SY.user() || {}; $('#me').innerHTML = user.name ? `<b>${esc(user.name)}</b>` : '';
   let L = null, E = [], ITEMS = [], SCAN = null;   // L [{at, acct, name, phone, why}] 최근 것부터 · null = 아직 못 받음 · E 고친 것(오래된 것부터) · SCAN 수정 기록에서 찾은 것(처음 펼칠 때 한 번)
   const open = new Set();   // 펼친 행 (접속 시각|계정)
   let SORT = null;   // 열 제목 정렬 (공통 SY_SORT · 2026-12-28 QA) — null = 기본(최근 것부터) · {k:'at'|'acct'|'name', d:1|-1}

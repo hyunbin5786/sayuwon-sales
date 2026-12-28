@@ -5,7 +5,7 @@
 //  영문 상품명 · 영문 공지사항: 브라우저 안 번역(Translator · 한→영 · 무료)이 되는 PC 에서만 저절로 · 안 되면 파파고를 새 창으로
 (function(){
   const TYPE='신규상품', $=s=>document.querySelector(s), esc=SY.esc, toast=SY.toast, me=(SY.user()||{}).name||'';
-  $('#me').textContent = me ? '👤 '+me : '';
+  $('#me').textContent = me ? me : '';
   const st = (t, c) => SY.saveSt(t, c), hm = d => `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
   const errOf = e => e && e.code==='bad_key' ? SY.authFail() : String((e && (e.code||e.message))||e);
   const copy = x => JSON.parse(JSON.stringify(x));

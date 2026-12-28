@@ -9,7 +9,7 @@
 //  - 회차는 서버가 넣는 순간 다시 셈 (둘이 같이 넣어도 맞음) · 추가 · 지우기는 한 줄씩이라 남이 고친 것을 덮어쓰지 않음
 (function(){
   const $ = s => document.querySelector(s), esc = SY.esc;
-  const user = SY.user() || {}; $('#me').innerHTML = user.name ? `👤 <b>${esc(user.name)}</b>` : '';
+  const user = SY.user() || {}; $('#me').innerHTML = user.name ? `<b>${esc(user.name)}</b>` : '';
   const toast = (m, ms=2600) => SY.toast(m, ms), st = SY.saveSt, digits = SY.digits;   // 알림 · 저장 상태 · 숫자만 = 공통 (js/common.js)
   const TYPE='무료입장명부';
   let rows=[], loaded=false, busy=false, oldServer=false;

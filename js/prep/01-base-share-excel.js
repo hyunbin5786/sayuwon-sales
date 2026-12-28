@@ -6,7 +6,7 @@
 const $ = s => document.querySelector(s);
 const esc = SY.esc;   // 공통 도구 (js/common.js)
 let user={}; try{ user=SY.user()||JSON.parse(localStorage.getItem('sy_user')||'{}')||{}; }catch(_){}   // 관리자 계정으로 들어와 본인을 확인한 사람 = 그 사람 (SY.user · 2026-12-15)
-$('#me').innerHTML = user.name ? `👤 <b>${esc(user.name)}</b>` : '';
+$('#me').innerHTML = user.name ? `<b>${esc(user.name)}</b>` : '';
 function toast(m, ms=2600){ SY.toast(m, ms); }   // 공통 (js/common.js)
 const DOW = SY.DOW;
 const dLab = d => { const t=new Date(d+'T00:00'); return isNaN(t)?d:`${t.getMonth()+1}/${t.getDate()}(${DOW[t.getDay()]})`; };

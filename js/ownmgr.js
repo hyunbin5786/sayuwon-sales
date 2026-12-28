@@ -14,7 +14,8 @@ const SY_OWN = (function(){
   //  줄 = {k:'cm:id', id, name, tag(SY_AUTO id), go(설정 열기 주소), off, who:[담당 이름들]}
   function rows(){ const H=hist(CM), R=Array.isArray(H.rules) ? H.rules : [], rule=id=>R.find(r=>r && r.id===id)||{};
     const al = SY_AUTO.cmSys().filter(x=>!NO_OWNER.includes(x.id)).map(x=>{ const A=SY_AUTO.get(x.id)||{}, r=rule(x.id);
-      return {k:'cm:'+x.id, id:x.id, name:r.title || x.title || A.name || x.id, tag:x.id, go:A.go && A.go.href, off:r.on===false, who:names(r.owner)}; });
+      const rt = r.title && String(r.title).replace(/^📋\s*/u,'').trim()===x.title ? x.title : r.title;   // 기본 알림의 옛 이름(이모지가 붙은 것)은 지금 이름으로 (2026-12-28 · js/commonmgr.js cmOldTitle 과 같게)
+      return {k:'cm:'+x.id, id:x.id, name:rt || x.title || A.name || x.id, tag:x.id, go:A.go && A.go.href, off:r.on===false, who:names(r.owner)}; });
     const my = R.filter(r=>r && !r.sys && !r.removed && r.title).map(r=>({k:'cm:'+r.id, id:r.id, name:r.title, tag:'cmcustom', go:'index.html', off:r.on===false, who:names(r.owner)}));
     return [...al, ...my]; }
   const cur = x => Object.prototype.hasOwnProperty.call(ops, x.k) ? ops[x.k] : x.who;
