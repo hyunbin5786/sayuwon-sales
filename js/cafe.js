@@ -13,7 +13,7 @@
   const user = SY.user() || {}, me = user.name || '';
   // 로그인 없이 보기 (2026-12-14): 메뉴설정에서 이 메뉴의 「로그인 없이」 를 켜 두면 로그인하지 않은 사람도 메뉴판 · 영업 요일 · 시간을 봄(보기만 · 서버 fnbList — 메모 · 수정 기록 · 고친 사람은 오지 않음). 꺼져 있거나 없는 업장 주소면 첫 화면(로그인)으로
   const GUEST = !(user.name && user.emp); if(GUEST) document.documentElement.classList.add('guest');
-  const toLogin = () => { location.replace('./'); }; $('#me').innerHTML = me ? `👤 <b>${esc(me)}</b>` : '';
+  const toLogin = () => { location.replace('./'); }; $('#me').innerHTML = me ? `<b>${esc(me)}</b>` : '';
   const toast = (m, ms=2800) => SY.toast(m, ms), st = SY.saveSt;
   const CAFES = [['gaga','가가빈빈'], ['mong','몽몽차방'], ['hyun','현암']], NAME = Object.fromEntries(CAFES), TYPE = '카페메뉴';
   const ID = k => 'cafe'+k, BASE_N = CAFES.length, nmKey = s => String(s||'').toLowerCase().replace(/\s+/g, '');

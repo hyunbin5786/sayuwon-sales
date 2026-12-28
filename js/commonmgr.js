@@ -12,8 +12,10 @@ const CM_SYS = SY_AUTO.cmSys();
 const CM_GONE = ['work'];   // 없앤 기본 알림의 id (2026-12-11 다음 달 근무표 만들기 — 「근태」 구분을 없애며)
 const CM_REPEAT = [['none','한 번'],['daily','매일'],['weekly','매주'],['monthly','매달'],['months','몇 달마다'],['yearly','매년']];
 const cmHist = () => (typeof histOf==='function' && histOf(CM_ID)) || {};
+// 기본 알림의 옛 이름(이모지가 붙은 것 · 예전 저장 때 함께 저장됨)은 지금 기본 이름으로 읽음 — 2026-12-28 운영팀 「📋 정기 재고조사 → 정기 재고조사」 · 저장 자료는 그대로 · 다음 「저장」 때 새 이름으로
+const cmOldTitle = (s, v) => (v.title && String(v.title).replace(/^📋\s*/u,'').trim()===s.title && v.title!==s.title) ? (({title, ...rest})=>rest)(v) : v;
 function cmData(){ const h=cmHist(), saved=Array.isArray(h.rules)?h.rules:[];
-  const rules = [...CM_SYS.map(s=>({...s, on:true, ...(saved.find(x=>x.id===s.id)||{}), sys:1})), ...saved.filter(x=>!CM_SYS.some(s=>s.id===x.id) && !CM_GONE.includes(x.id)).map(x=>({...x, sys:0}))];   // CM_GONE = 없앤 기본 알림 — 저장돼 있던 설정이 「직접 더한 공통 업무」로 보이지 않게
+  const rules = [...CM_SYS.map(s=>({...s, on:true, ...cmOldTitle(s, saved.find(x=>x.id===s.id)||{}), sys:1})), ...saved.filter(x=>!CM_SYS.some(s=>s.id===x.id) && !CM_GONE.includes(x.id)).map(x=>({...x, sys:0}))];   // CM_GONE = 없앤 기본 알림 — 저장돼 있던 설정이 「직접 더한 공통 업무」로 보이지 않게
   return {rules, done:h.done||{}}; }
 const cmRule = id => cmData().rules.find(r=>r.id===id) || {};
 const cmOn = id => { const r=cmRule(id); return r.on!==false && !r.removed; };

@@ -12,7 +12,7 @@
 //  2026-12-15: 열 제목을 누르면 정렬(SY_SORT · 오름 → 내림 → 기본 = 새 기사가 위) · 기사 구분 목록 · 「자동」 짐작은 js/presslib.js(SY_PRESS) 한 곳 · 새 기자의 수정일 = 오늘
 (function(){
   const $ = s => document.querySelector(s), esc = SY.esc;
-  const user = SY.user() || {}; $('#me').innerHTML = user.name ? `👤 <b>${esc(user.name)}</b>` : '';
+  const user = SY.user() || {}; $('#me').innerHTML = user.name ? `<b>${esc(user.name)}</b>` : '';
   const st = SY.saveSt, toast = (m, ms=2600) => SY.toast(m, ms);
   const ST = {on:['등록','new'], new:['판단전','dup']}, IMPC = {상:'i1', 중:'i2', 하:'i3'};   // 2026-12-16 판단 = 상 · 중 · 하(등록 + 중요도) · 삭제 — 줄의 상태는 판단전 또는 상 · 중 · 하   // 상태는 셋 — 판단전 · 등록 · 삭제(서버 del · 예전 「아님」 no 도 삭제로 봄 · 이 화면에 안 나옴) (2026-12-15 운영팀)   // 이름표 모양은 기자 리스트와 같은 것(css/press.css .pr-tag)
   let news=null, whoF=new URLSearchParams(location.search).get('who')||'';   // whoF = 기자 리스트의 「기사 n」 에서 온 기자 하나만 (2026-12-15)

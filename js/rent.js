@@ -8,7 +8,7 @@
 //   고치기 창: 고친 것이 있으면 「저장」 에 노란 점(헌법 여섯) · 고친 채 닫으면 닫을지 물음
 (function(){
   const $ = s => document.querySelector(s), esc = SY.esc;
-  const user = SY.user() || {}; $('#me').innerHTML = user.name ? `👤 <b>${esc(user.name)}</b>` : '';
+  const user = SY.user() || {}; $('#me').innerHTML = user.name ? `<b>${esc(user.name)}</b>` : '';
   const toast = (m, ms=2600) => SY.toast(m, ms), st = SY.saveSt;   // 알림 · 저장 상태 = 공통 (js/common.js)
   const R=SY_RENT, {ID, TYPE, COLS, DEFAULT, first, places, placeShort} = R;   // 칸 · 처음 내용 · 읽기 · 자세히 보기 = js/rentrule.js (대관고객 응대의 보기 창과 같이 씀 · 2026-12-28)
   let rows=DEFAULT.map(r=>({...r})), log=[], trash=[], saved=false, loaded=false, busy=false, editId=null;

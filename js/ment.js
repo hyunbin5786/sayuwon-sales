@@ -42,7 +42,7 @@
   const over = m => !!untilOf(m) && untilOf(m)<=today();
   const untilTag = m => !logged || !untilOf(m) ? '' : `<span class="m-until${over(m)?' over':''}" title="${over(m)?'유효기간이 되어 점검할 멘트':'유효기간'}">~ ${esc(SY.dateDisp(untilOf(m)))}</span>`;
   const imgCache={}, imgWait={};   // 이미지 id → data URL (이 창에서만)
-  $('#me').textContent = logged ? '👤 '+user.name : '';
+  $('#me').textContent = logged ? user.name : '';
   $('#addBtn').hidden = !logged;
 
   const toast = (m, ms=2200) => SY.toast(m, ms);   // 공통 알림 (js/common.js · 칸 #toast 는 hidden 으로 보였다 숨김)

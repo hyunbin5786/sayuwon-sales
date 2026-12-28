@@ -5,7 +5,7 @@
 (function(){
   const $ = s => document.querySelector(s), esc = SY.esc;
   const GUEST = !SY.user();   // 로그인 없이 = 보기만 (2026-12-01 · 표는 js/stable.js 가 서버 shareGet 으로 받음 · 담당자 · 관련 문서 · 수정 창 · 만료 알림 · ＋ 추가 없음 — 단추는 css/promo.css html.guest)
-  const user = SY.user() || {}; $('#me').innerHTML = user.name ? `👤 <b>${esc(user.name)}</b>` : '';
+  const user = SY.user() || {}; $('#me').innerHTML = user.name ? `<b>${esc(user.name)}</b>` : '';
   const toast = (m, ms=2800) => SY.toast(m, ms), ask = SY.ask;   // 알림 · 확인 창 #askModal = 공통 (js/common.js)
   // 처음 내용(실제 업체 · 할인 코드)은 코드에 두지 않는다 (2026-12-27 운영팀 · 공개 저장소) — 표는 DB(promodb)에 저장된 것만 · 아직 기록이 없으면 빈 목록에서 「＋ 추가」로 시작 · 가짜 DB 시험 자료는 js/devcf.js
   const COLS = [{k:'tag',l:'구분',cls:'nw'},{k:'name',l:'업체명',cls:'nm'},{k:'target',l:'대상 인원',cls:'nw'},{k:'code',l:'할인 코드',cls:'code'},{k:'proof',l:'증빙 확인',cls:'wide'},{k:'ppl',l:'허용 인원'},{k:'period',l:'기간',cls:'nw'},

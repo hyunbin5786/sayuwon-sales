@@ -7,7 +7,7 @@
 //  - 모든 칸은 화면에서 바로 고칠 수 있고(이 브라우저에 기억), 「사진으로 저장」은 아래 미리보기를 그대로 PNG 로
 (function(){
   const $=s=>document.querySelector(s), esc=SY.esc, DOW=SY.DOW;
-  const user=SY.user()||{}; $('#me').innerHTML = user.name ? `👤 <b>${esc(user.name)}</b>` : '';
+  const user=SY.user()||{}; $('#me').innerHTML = user.name ? `<b>${esc(user.name)}</b>` : '';
   const toast = m => SY.toast(m, 2600);   // 공통 (js/common.js)
   const LS='sy_status_v1', FOOT_DEF='집계 기준 | 홈페이지 예약 + 네이버 확정 인원 · 사유의 밥상(단체) 제외 · 단체 예약 인원은 해당 상품 인원에 포함';
   const TITLE='사유원 예약 현황';   // 제목은 고정 (2026-11-19 · 제목 칸 없앰)

@@ -8,7 +8,7 @@
 //  요청 한 줄: {id, at, by, date, site, name, phone, no, kind, amt(취소 내용 글), ppl(예약 인원), cnt(취소할 인원), erp(전산 예약 상품 · 인원 · 금액), why, whyTxt, doc, files:[{name,url,at,by}], acc(글), accBank, accNo, accOwn(본인|타인), accName, done, edited}
 (function(){
   const $ = s => document.querySelector(s), esc = SY.esc;
-  const user = SY.user() || {}; $('#me').innerHTML = user.name ? `👤 <b>${esc(user.name)}</b>` : '';
+  const user = SY.user() || {}; $('#me').innerHTML = user.name ? `<b>${esc(user.name)}</b>` : '';
   if(user.name) SY_AUTO.headBtn(['cxtask'], '예약 취소 요청');   // 머리줄 「알림 관리」 — 담당 과업 켜기 · 끄기 (2026-12-04 · js/common.js SY_AUTO)
   const toast = (m, ms=2600) => SY.toast(m, ms), st = SY.saveSt, digits = SY.digits;   // 알림 · 저장 상태 · 숫자만 = 공통 (js/common.js)
   const TYPE='취소요청', PART=i=>'cxreq'+i, MAXC=40000;

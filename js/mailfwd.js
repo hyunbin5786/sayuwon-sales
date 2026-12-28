@@ -5,7 +5,7 @@
 (function(){
   const $ = s => document.querySelector(s), esc = SY.esc;
   const user = SY.user() || {}, me = user.name || '';
-  $('#me').innerHTML = me ? `👤 <b>${esc(me)}</b>` : '';
+  $('#me').innerHTML = me ? `<b>${esc(me)}</b>` : '';
   if(!me) $('#keyBox').hidden = false;
   const toast = (m, ms=2600) => SY.toast(m, ms);
   let items = [], members = [], loaded = false, viewId = '';   // viewId = 열린 메일 (보기 창 · 바로 고치는 창)
