@@ -118,14 +118,26 @@
   // ---------- 1열 구분 순서 (2026-12-19 운영팀 「1열에 있는 각 구분들 순서를 바꿀 수 있도록」 · 끌어서 · 공통 SY.sortable) ----------
   //  st.order = 구분 이름 순서 — 모든 날짜 · 모든 사람 같게(이 화면 공유 기록 statusdb 에 함께 올라감 · 서버는 그대로) · 없으면(한 번도 끌지 않음) 예전 순서 그대로
   //  순서에 없는 구분(새 상품 · ＋ 줄 추가 · 인원 확인으로 넣은 줄)은 맨 뒤(서로는 예전 순서) · 보이는 순서만 바꿈 — 인원 · 합계 · 직접 고친 값은 그대로
+  //  새 구분은 늘 맨 끝 (2026-12-29 운영팀 「팝업을 통해서 넣어지는 거는 무조건 말미에」 · 올데이 패키지가 사담과 몽몽마방 사이에 끼었던 일 — 끌어 둔 순서가 없을 때 정해진 6개 밖의 구분을 가나다로 섞어 세웠음)
+  //   순서 = ① 끌어 둔 순서(st.order · 없으면 ORDER) ② 품목관리 기본 품목의 구분(서로는 예전처럼 · 끌어 둔 순서가 없으면 가나다) ③ 품목관리에서 새로 추가한 품목의 구분(추가한 순서) ④ 그 밖(품목관리에 없는 올데이 패키지 · 인원 확인 · ＋ 줄 추가 · 네이버 사진 — 지금 줄 순서)
+  //   보이는 순서만 바꿈 — 인원 · 합계 · 직접 고친 값 · 저장 자료 모양은 그대로
   const ordRank = c => { const i=(st.order||[]).indexOf(String(c||'').trim()); return i<0 ? Infinity : i; };
-  const sortRows = rows => st.order ? rows.map((r,i)=>[r,i]).sort((a,b)=>(ordRank(a[0].cat)-ordRank(b[0].cat)) || a[1]-b[1]).map(x=>x[0]) : rows;
+  function catTier(){   // 구분 이름 → [층, 층 안 순서] · 품목관리를 못 읽었으면 모두 ④
+    const T=Object.create(null); if(!SY_KIND.ready()) return T;
+    SY_KIND.list().forEach((x,i)=>{ const c=String(catOf(x.n)||'').trim(); if(c && !(c in T)) T[c]=x.a ? [3, i] : [2, 0]; });
+    return T; }
+  function rankRows(rows){
+    const T=catTier(), O=st.order||ORDER, cat=r=>String(r.cat||'').trim();
+    const key=(r,i)=>{ const c=cat(r), o=O.indexOf(c); return o>=0 ? [1, o] : c in T ? T[c] : [4, i]; };
+    return rows.map((r,i)=>({r, i, k:key(r,i)})).sort((a,b)=>(a.k[0]-b.k[0]) || (a.k[1]-b.k[1]) || (!st.order && a.k[0]===2 ? cat(a.r).localeCompare(cat(b.r),'ko') : 0) || a.i-b.i).map(x=>x.r); }
+  const sortRows = rows => rankRows(rows);
   window.syStatusSort = (order, cats) => { const o=st.order; st.order=order; try{ return sortRows(cats.map(cat=>({cat}))).map(r=>r.cat); } finally{ st.order=o; } };   // 전 화면 자동 점검(tools/smoke-list.json)이 순서 셈을 확인하는 곳
+  function nextOrder(order, D){ const full=[...new Set([...(order||ORDER), ...D])]; let k=0; return full.map(c=>D.includes(c) ? D[k++] : c); }   // 이 날짜에 있는 구분들의 자리만 새 순서로 · 다른 구분은 제자리
+  window.syStatusNextOrder = nextOrder;   // 전 화면 자동 점검이 끌기 뒤 순서를 확인하는 곳 (2026-12-29)
   function moveOrder(d, trs){   // 끌어 놓은 날짜의 새 줄 순서 → 모든 날짜의 순서
     const now=trs.map(tr=>d.rows[+tr.dataset.ri]).filter(Boolean); if(now.length!==d.rows.length) return;
     const cat=r=>String(r.cat||'').trim(), D=[...new Set(now.map(cat).filter(Boolean))];
-    const full=[...new Set([...(st.order||ORDER), ...st.days.flatMap(x=>x.rows.map(cat)).filter(Boolean)])];
-    let k=0; st.order=full.map(c=>D.includes(c) ? D[k++] : c);   // 이 날짜에 있는 구분들의 자리만 새 순서로 · 다른 구분은 제자리
+    st.order=nextOrder(st.order, D);   // 끈 날짜의 구분만 순서에 더함 — 다른 날짜에만 있는 새 구분은 순서에 넣지 않아 늘 맨 끝 (2026-12-29 · 예전에는 다른 날짜의 새 구분이 그 날짜 줄 자리 그대로 순서 가운데에 들어갔음 — 올데이 패키지가 사담과 몽몽마방 사이에 낀 까닭)
     d.rows=now; st.days.forEach(x=>{ if(x!==d) x.rows=sortRows(x.rows); });
     save(); render();
   }
@@ -151,7 +163,7 @@
         const c=catOf(it.p); if(!c) return; const r=row(c); r[NV_RE.test(it.p)?'naver':'home']+=it.n; if(isGroup) r.groups.push(`${gName} ${it.n}명`); });   // 「네이버 …」 상품은 네이버 칸 (2026-11-26)
     });
     ORDER.forEach(c=>{ if(c==='오전입장' || c==='오후입장') row(c); });   // 입장은 0명이어도 줄
-    const rows=sortRows(Object.values(map).sort((a,b)=>{ const ia=ORDER.indexOf(a.cat), ib=ORDER.indexOf(b.cat); return (ia<0?99:ia)-(ib<0?99:ib) || a.cat.localeCompare(b.cat,'ko'); })
+    const rows=sortRows(Object.values(map)
       .filter(r=>r.home>0 || r.naver>0 || ORDER.slice(0,2).includes(r.cat)).map(r=>({cat:r.cat, home:r.home, naver:r.naver, groups:r.groups.join('\n')})));   // 사람이 정한 순서 (2026-12-19)
     // nvx = 방문자내역에서 센 네이버 인원 (날짜 아래 요약 글에 씀). 예전에 넣어 둔 네이버 엑셀 · 직접 입력 값을 입힐지는 readFiles 가 정함 (나중에 넣은 것이 이김)
     const nvAll=rows.reduce((a,r)=>a+r.naver,0), nvOf=c=>(rows.find(r=>r.cat===c)||{}).naver||0;
@@ -354,6 +366,7 @@
   window.addEventListener('resize', ()=>fitPrev());
   function render(){
     keepTwo();   // 화면을 켜 둔 채 날이 바뀌어도 오늘 · 내일만
+    st.days.forEach(d=>{ d.rows=sortRows(d.rows); });   // 이미 넣어 둔 날도 같은 순서로 (2026-12-29 · 새 구분은 맨 끝 · 보이는 순서만)
     const has=st.days.length>0; $('#stClear').hidden=!has; $('#stRight').hidden=!has; st.title=TITLE;
     $('#stEdit').innerHTML = has ? `<div class="st-ed">${editHTML()}</div>` : '';
     if(has) paintShot();
@@ -390,6 +403,7 @@
     catch(_){ toast('사진을 만들지 못했습니다.'); }
   };
   SY.sortable($('#stEdit'), {item:'.ed-t tbody tr', onEnd:trs=>{ const box=trs[0] && trs[0].closest('.ed-day'), d=box && st.days[+box.dataset.di]; if(d) moveOrder(d, trs); }});   // 1열 구분 끌어서 순서 바꾸기 (2026-12-19)
+  SY_KIND.load().then(()=>{ if(!document.documentElement.classList.contains('sy-sorting')) render(); });   // 품목관리를 읽으면 새 구분을 맨 끝으로 (2026-12-29)
   render();   // 단체예약 목록은 안 받음 (2026-11-19 · 엑셀 표 그대로)
   pullShare(); setInterval(()=>{ if(!document.hidden) pullShare(); }, 30000); window.addEventListener("focus", pullShare);   // 팀 공유: 열 때 · 30초마다 · 돌아올 때 받음 (2026-11-21)
 })();
