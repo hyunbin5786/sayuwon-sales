@@ -158,7 +158,7 @@ async function openQuote2(doc, win){
   const email = (contactsOf(rec).map(x=>String(x.email||'').split(/[\s,;\/]+/).find(s=>/@/.test(s))||'').find(Boolean)) || '';   // 담당자 이메일 중 가장 위에 있는 것 → 견적서 메일 받는 사람 (2026-11-21)
   const h = { at:Date.now(), raw:quoteRaw(rec, blocks), client:rec.org||'', clientMgr:c.name||'', email, sender:savedOwner()||rec.owner||'', doc: doc||'quote', recId: editingId||'', org: rec.org||'', date: rec.date||'' };
   try{ localStorage.setItem('sy_intake_handoff', JSON.stringify(h)); }catch(_){ try{ win && win.close(); }catch(__){} toast('이 브라우저에서는 넘길 수 없습니다.'); return; }
-  if(win && !win.closed) win.location.href=new URL(QUOTE_URL, location.href).href; else window.open(QUOTE_URL, '_blank');
+  if(win && !win.closed) win.location.href=new URL(QUOTE_URL, location.href).href; else if(!window.open(QUOTE_URL, '_blank')){ toast(`팝업이 막혀 ${doc==='statement'?'거래명세서':'견적서'} 사이트를 열지 못했습니다. 주소창 오른쪽에서 팝업을 허용한 뒤 다시 눌러 주세요.`); return; }   // 팝업이 막혀도 「열었습니다」 라고 나오던 것 (2026-12-28 QA)
   toast(`${doc==='statement'?'거래명세서':'견적서'} 사이트를 열었습니다 · ${blocks.length}개 상품${skipped.length?` · ${skipped.join(', ')}은(는) 직접 추가`:''} · 출력한 내용은 발급 내역에`);
 }
 // 발급 내역 (견적서 사이트 공유 저장소, 2026-11-21): 이 예약으로 발급한 견적서 · 거래명세서가 있으면 버튼에 ✓, 다시 누르면 발급 내역에서 그 문서를 엶
@@ -197,7 +197,7 @@ async function docBtn(doc){
   const h={ at:Date.now(), mode:'history', doc, recId:editingId||'', org:rec.org||'', date:rec.date||'',
     raw: blocks.length ? quoteRaw(rec, blocks) : '', client:rec.org||'', clientMgr:c.name||'', email, sender:savedOwner()||rec.owner||'' };
   try{ localStorage.setItem('sy_intake_handoff', JSON.stringify(h)); }catch(_){ try{ win && win.close(); }catch(__){} toast('이 브라우저에서는 넘길 수 없습니다.'); return; }
-  if(win && !win.closed) win.location.href=new URL(QUOTE_URL, location.href).href; else window.open(QUOTE_URL, '_blank');
+  if(win && !win.closed) win.location.href=new URL(QUOTE_URL, location.href).href; else if(!window.open(QUOTE_URL, '_blank')){ toast(`팝업이 막혀 ${doc==='statement'?'거래명세서':'견적서'} 사이트를 열지 못했습니다. 주소창 오른쪽에서 팝업을 허용한 뒤 다시 눌러 주세요.`); return; }   // 팝업이 막혀도 「열었습니다」 라고 나오던 것 (2026-12-28 QA)
   toast(mine ? `${DOC_KO[doc]} 발급 내역을 열었습니다 · 예약이 바뀌었으면 「수정발행」 = 새 예약 내용 + 지난 설정`
     : `앞서 발급한 ${DOC_KO[doc==='statement'?'quote':'statement']}가 있어 발급 내역을 열었습니다 · 그 줄의 「수정발행」 = 그때 설정 · 외부용을 이어받아 ${DOC_KO[doc]} 만들기`, 5000);
 }
@@ -224,7 +224,7 @@ function renderStage(){
   const s=effStage(rec), manual=STAGES.includes(rec.stage);
   document.querySelectorAll('#stageSeg button').forEach(b=>{ b.classList.toggle('on', b.dataset.s===s && manual); b.classList.toggle('guess', b.dataset.s===s && !manual);
     if(b.dataset.s==='예약취소'){ b.disabled=false; b.title='예약 취소 (회색 · 추후 과업 없음)'; } });   // 2026-12-11: 예약상담에서도 고를 수 있음
-  const lbl = $('#saveBtn').firstChild; if(lbl) lbl.textContent = '저장'; $('#saveBtn').title = `${s}으로 저장 (Ctrl+S)`;   // 단계는 왼쪽 버튼에 보이므로 글자는 짧게
+  const lbl = $('#saveBtn').firstChild; if(lbl) lbl.textContent = '저장'; $("#saveBtn").title = `${s}${grpRo(s)} 저장 (Ctrl+S)`;   // 단계는 왼쪽 버튼에 보이므로 글자는 짧게
 }
 // 단계 버튼: 같은 버튼을 다시 누르면 자동으로 · 예약취소는 사유를 받은 뒤 (2026-11-18) · 다른 단계로 바꾸면 취소 사유는 지움
 const CANCEL_REASONS = ['일정 변경','인원 부족','다른 곳 이용','날씨','단체 사정','기타'];
@@ -284,8 +284,8 @@ const CONSULT_KEYS = [
   [/^(기관명|단체명|업체명|회사명|학교명)$/, 'org'],
   [/^(소속|직책|직위|부서)$/, 'title'],
   [/^(성명|이름|담당자|담당자\s*성함|신청자)$/, 'name'],
-  [/^(연락처|전화|전화번호|휴대폰|핸드폰|휴대전화)$/, 'phone'],
-  [/^(이메일|메일|e-?mail)$/i, 'email'],
+  [/^(?:담당자\s*)?(연락처|전화|전화번호|휴대폰|핸드폰|휴대전화)$/, 'phone'],   // 「담당자 연락처」 · 「담당자 이메일」 도 (2026-12-28 QA · 예전엔 예약 메모로 감)
+  [/^(?:담당자\s*)?(이메일|메일|e-?mail)$/i, 'email'],
   [/^(일자|방문일|방문\s*일자|날짜|이용일)$/, 'date'],
   [/^(인원|인원수|방문\s*인원|총\s*인원)$/, 'people'],
   [/^(시간|방문\s*시간|이용\s*시간)$/, 'time'],
