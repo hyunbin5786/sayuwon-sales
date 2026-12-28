@@ -108,9 +108,9 @@ let form=blankForm(), saved=JSON.stringify(form);
 const todayYmd = () => ymd(new Date());
 const tasksOfItem = r => { try{ const h=JSON.parse(r.history||'{}'); return Array.isArray(h.tasks) ? h.tasks : []; }catch(_){ return []; } };
 const FIELDS=[['fName','name'],['fPhone','phone'],['fEmail','email'],['fDate','date'],['fPeople','people'],['fProduct','product'],['fNote','note'],['fMail','mail']];   // mail = 메일 전문 (2026-12-03 · 채널 메일 · 기록의 history.mail · 예전 기록은 비어 있음)
-// 관여한 사람 (2026-11-30 · SY.involved): 이름마다 한 칸 · 담당은 초록 · 마우스를 올리면 한 일(담당 · 받음 · 과업 추가 · 과업 완료 · 고침)
+// 고객 응대 목록의 「응대 담당」 칸: 담당 한 사람(초록) — 예전 「관여한 사람」(SY.involved · 2026-11-30)은 없앰 (2026-12-28 운영팀 「관여는 필요 없어」 · 저장된 history.eds 는 그대로)
 //  옛 기록에 관리자 계정 이름으로 남은 것은 그때 그 계정을 쓴 사람으로 보임(SY.realName · 2026-12-16) — 말풍선 끝에 「관리자 계정으로」
-const invHtml = r => SY.involved(r).map(o=>`<span class="pv-n${o.roles.includes('담당')?' own':''}" title="${esc(o.roles.join(' · ')+(o.adm?' (관리자 계정으로)':''))}">${esc(o.name)}</span>`).join('');
+const ownHtml = r => { const n=SY.realName(String(r.owner||r.takenBy||'').trim(), r); return n ? `<span class="pv-n own">${esc(n)}</span>` : ''; };
 function paintForm(force){
   FIELDS.forEach(([id,k])=>{ const el=$('#'+id); if((force || document.activeElement!==el) && el.value!==(form[k]||'')) el.value=form[k]||''; });   // ||'' = 예전 사본에 없던 칸(이메일 · 2026-11-30)
   paintTasks(); paintChips(); paintOwn(); paintMail(); mentPaint();   // 고객 응대 멘트 체크 (2026-12-05)
@@ -469,7 +469,7 @@ document.addEventListener('click', e=>{
 // (헤더의 「전화문의 응대 매뉴얼」 노션 링크 버튼은 2026-11-24에 없앰)
 // ===================== 통화 기록 전체 (모든 직원이 받은 개인고객 통화) =====================
 // 삭제된 통화 (Apps Script 'deleted', 보기 전용): 같은 창에서 「삭제된 통화」 ↔ 「← 통화 기록 전체」
-const ALL_HEAD = '<tr><th class="cust">고객</th><th>문의 내용</th><th>저장</th><th class="owner">관여한 사람</th><th>인원</th><th>일시</th><th>남은 과업</th><th></th></tr>';
+const ALL_HEAD = '<tr><th class="cust">고객</th><th>문의 내용</th><th>저장</th><th class="owner">응대 담당</th><th>인원</th><th>일시</th><th>남은 과업</th><th></th></tr>';
 const TRASH_HEAD = '<tr><th>삭제 일시</th><th>삭제한 사람</th><th>사유</th><th>고객</th><th>연락처</th><th>일시</th><th>문의 내용</th><th class="owner">받은 사람</th></tr>';
 let allTrash=false, trashItems=null, trashErr='', allPast=false;   // 통화 기록 전체: 두 열(왼쪽 내가 받은 통화 · 오른쪽 다른 사람이 받은 통화, 2026-11-27) · 기본 = 오늘 통화 · 「지난 통화 보기」
 function renderTrash(q, qd){
@@ -507,8 +507,8 @@ function renderAll(){
   const row = r => { const left=tasksOfItem(r).filter(t=>!t.done).length, d=String(r.date||'').slice(0,10);
     const nm=String(r.contact||'').trim(), ph=String(r.phone||'').trim();
     const cust = `${(c=>c?`<span class="tag">${esc(c)}</span>`:'')(fromItem(r).cat)}<b${nm?'':' class="ph-only"'}>${esc(nm||ph||'(이름 없음)')}</b>${nm&&ph?`<span class="ph">${esc(ph)}</span>`:''}`;   // 고객 = 이름 + 연락처 (이름이 없으면 연락처만 · 2026-12-04)
-    // 열 순서 (2026-12-04 운영팀): 고객(이름 + 연락처) · 문의 내용 · 저장 · 관여한 사람 · 인원 · 일시 · 남은 과업 · 삭제 — 따로 있던 연락처 열은 고객 열 안으로
-    return `<tr data-id="${esc(r.id)}"><td class="cust">${cust}</td><td class="note">${esc(String(r.note||'').split(/\n/)[0].slice(0,80))}</td><td>${esc(dtLabel(r.saved))}</td><td class="owner">${invHtml(r)}</td><td>${esc(r.people||'')}</td><td>${d?esc(dLabel(d)):''}</td><td>${left?`<span class="tag cb">${left}개</span>`:''}</td><td class="acts"><button type="button" class="btn pdel" data-pdel="${esc(r.id)}" title="이 개인 고객 응대 기록 삭제 (사유 필수)">삭제</button></td></tr>`; };   // 관여한 사람은 고객 바로 옆 (2026-11-30 · 좁은 두 열에서도 보이게)
+    // 열 순서 (2026-12-04 운영팀): 고객(이름 + 연락처) · 문의 내용 · 저장 · 응대 담당(2026-12-28 「관여한 사람」에서) · 인원 · 일시 · 남은 과업 · 삭제 — 따로 있던 연락처 열은 고객 열 안으로
+    return `<tr data-id="${esc(r.id)}"><td class="cust">${cust}</td><td class="note">${esc(String(r.note||'').split(/\n/)[0].slice(0,80))}</td><td>${esc(dtLabel(r.saved))}</td><td class="owner">${ownHtml(r)}</td><td>${esc(r.people||'')}</td><td>${d?esc(dLabel(d)):''}</td><td>${left?`<span class="tag cb">${left}개</span>`:''}</td><td class="acts"><button type="button" class="btn pdel" data-pdel="${esc(r.id)}" title="이 개인 고객 응대 기록 삭제 (사유 필수)">삭제</button></td></tr>`; };   // 관여한 사람은 고객 바로 옆 (2026-11-30 · 좁은 두 열에서도 보이게)
   const none = who => `<tr><td colspan="8" class="empty">${q?'찾은 통화가 없습니다.':allPast?`그 전에 ${who} 통화가 없습니다.`:`지난주부터 ${who} 통화가 없습니다. 「지난 통화 보기」로 더 볼 수 있습니다.`}</td></tr>`;
   $('#allMineN').textContent=mine.length; $('#allOtherN').textContent=others.length;
   $('#allMine').innerHTML = mine.map(row).join('') || none('내가 받은');

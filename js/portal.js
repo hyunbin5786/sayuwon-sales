@@ -500,13 +500,13 @@ function dashRecs(items){
       { const own=SY.taskOwn(r), by={}; ts.forEach(t=>{ (t.who.length ? t.who : [own]).forEach(w=>{ (by[w] ||= []).push(t); }); }); Object.entries(by).forEach(([o, L])=>recs.push({kind:'단체', rid:r.id, owner:o, name:r.org||r.contact||r.phone||'(업체 미정)', q:[r.org,r.contact,r.phone].join(' '), tasks:L, href:'group.html?open='+encodeURIComponent(r.id)})); }   // 담당자 준비 과업은 그 담당자 줄로 (2026-11-24)
     } else if(ct==='개인고객'){
       const ts=histTasks(r).filter(t=>!t.done).map(t=>({id:t.id, title:t.title, due:dueOf(t,r), who:SY.whoList(t)}));
-      const own=SY.taskOwn(r), inv=SY.involved(r).map(o=>o.name).filter(n=>n!==own);   // inv = 담당 말고 관여한 사람 (2026-11-30 · 줄 아래 「관여」)
+      const own=SY.taskOwn(r);   // 줄 아래 「관여」(담당 말고 관여한 사람)는 없앰 (2026-12-28 운영팀 「관여는 필요 없어」)
       // 과업 담당(who · 2026-11-30)이 정해진 과업은 그 사람의 줄로 따로 (단체와 같음) · 통화 담당 줄에만 담당자 바꾸기(recOwn)
       //  2026-11-30 운영팀 「같은 과업이 2명에게 할당되었으니까 하나로」: 사람마다가 아니라 담당 묶음(t.whos 전체)마다 한 줄 · owners = 그 묶음 → 담당 칸은 「첫 사람 외 n」(SY.whoBtn)
       const by={}; ts.forEach(t=>{ const W=t.who.length ? t.who : [own]; (by[JSON.stringify(W)] ||= {W, L:[]}).L.push(t); });
       let hx={}; try{ hx=JSON.parse(r.history||'{}')||{}; }catch(_){}
       const tags=[hx.cat, hx.channel].map(s=>String(s||'').trim()).filter(Boolean);   // 2026-11-30 운영팀 요청: 개인고객 응대 화면의 구분 · 채널을 줄에도 (이름표)
-      Object.values(by).forEach(({W, L})=>recs.push({kind:'개인', rid:r.id, owner:W[0]||'', owners:W, recOwn:W.length===1 && W[0]===own, inv:inv.filter(n=>!W.includes(n)), tags, name:r.contact||r.phone||'(이름 없음)', q:[r.contact,r.phone,...inv].join(' '), tasks:L, href:'personal.html?open='+encodeURIComponent(r.id)}));
+      Object.values(by).forEach(({W, L})=>recs.push({kind:'개인', rid:r.id, owner:W[0]||'', owners:W, recOwn:W.length===1 && W[0]===own, tags, name:r.contact||r.phone||'(이름 없음)', q:[r.contact,r.phone].join(' '), tasks:L, href:'personal.html?open='+encodeURIComponent(r.id)}));
     } else if(ct===OPS_TYPES.task){
       const j=opsParse(r); if(!j) return; if(j.d && j.d.cm && opsCmEnded(j.d, items)) return; if(opsTaskOff(j.d)) return;   // 없앤 「근태」 자동 과업 (2026-12-11)
         // 공통 업무에서 배정받은 업무: 원래 일이 끝났으면 뺌 (2026-11-30)
@@ -1036,7 +1036,7 @@ function renderDash(){ if(!dashData) return; paintRange();
   const items = (L, showOwner, who, cat) => L.map(r=>{ const late=r.due.some(t=>t.due<today), sw=(who || (r.ex && r.kind!=='단체')) && r.rid && !r.cm && memNames.length, ro=!sw && showOwner;   // 전 담당이 없어져 공통 업무로 온 개인고객 과업 · 개인 업무(r.ex)는 여기서 새 담당을 고름 (2026-12-11 · 단체는 그 예약에서)   // sw = 담당자 고르기 (위 dWho) · ro = 바꿀 수 없는 줄의 같은 모양 담당 (dWhoRO)
     const D=r.due.slice().sort((a,b)=>a.due.localeCompare(b.due)), A=r.href ? `a href="${r.href}"` : 'div class="dnolink"';
     return `<li class="drec${late?' late':''}${r.cm?' cm':''}${sw||ro?' dw':''}"><${A}><span class="dr-h">${cat ? catTag(r) : ''}${(r.tags||[]).map(s=>`<span class="dr-tag">${esc(s)}</span>`).join('')}<b>${esc(r.name)}</b></span>`   // 내 이름 칸만 초록 (2026-11-25) · 개인고객 구분 · 채널 이름표 (2026-11-30)
-      + D.map(t=>`<span class="dr-t">${dl(t.due)} · ${esc(t.title)}</span>`).join('') + ((r.inv||[]).length ? `<span class="dr-t dr-inv">관여 ${esc(r.inv.join(' · '))}</span>` : '') + (r.ex ? `<span class="dr-t dr-ex">전 담당 ${esc(r.ex.join(', '))}</span>` : '') + `</${r.href?'a':'div'}>`
+      + D.map(t=>`<span class="dr-t">${dl(t.due)} · ${esc(t.title)}</span>`).join('') + (r.ex ? `<span class="dr-t dr-ex">전 담당 ${esc(r.ex.join(', '))}</span>` : '') + `</${r.href?'a':'div'}>`
       + (sw ? dWho(r) : ro ? dWhoRO((r.owners||[]).length>1 ? `${r.owners[0]} 외 ${r.owners.length-1}` : r.owner, r.kind==='단체' ? (r.ex ? '담당 없음 · 전 담당 '+r.ex.join(', ')+' (예약을 열면 담당을 정합니다)' : '영업 담당 (단체 예약은 그 예약에서)') : '담당') : '')
       + (r.cm ? `<button type="button" class="cm-done" data-cmdone="${esc(r.cm)}" data-day="${esc(r.cmKey||D[0].due)}" title="${r.cmKey ? '확인했으면 누릅니다 (공통 업무에서 빠짐)' : esc(opsDateLabel(D[0].due))+' 것을 끝냄'}">${esc(r.cmBtn||'완료')}</button>` : '') + `</li>`; }).join('');
   const box = (kind, title, src, extraHead, opt={}) => { const {L}=list(src), pre=opt.pre||'', n=L.length+(opt.preN||0);

@@ -107,13 +107,13 @@ function dashRecs(items){
       { const own=SY.taskOwn(r), by={}; ts.forEach(t=>{ (t.who.length ? t.who : [own]).forEach(w=>{ (by[w] ||= []).push(t); }); }); Object.entries(by).forEach(([o, L])=>recs.push({kind:'단체', rid:r.id, owner:o, name:r.org||r.contact||r.phone||'(업체 미정)', q:[r.org,r.contact,r.phone].join(' '), tasks:L, href:'group.html?open='+encodeURIComponent(r.id)})); }   // 담당자 준비 과업은 그 담당자 줄로 (2026-11-24)
     } else if(ct==='개인고객'){
       const ts=histTasks(r).filter(t=>!t.done).map(t=>({id:t.id, title:t.title, due:dueOf(t,r), who:SY.whoList(t)}));
-      const own=SY.taskOwn(r), inv=SY.involved(r).map(o=>o.name).filter(n=>n!==own);   // inv = 담당 말고 관여한 사람 (2026-11-30 · 줄 아래 「관여」)
+      const own=SY.taskOwn(r);   // 줄 아래 「관여」(담당 말고 관여한 사람)는 없앰 (2026-12-28 운영팀 「관여는 필요 없어」)
       // 과업 담당(who · 2026-11-30)이 정해진 과업은 그 사람의 줄로 따로 (단체와 같음) · 통화 담당 줄에만 담당자 바꾸기(recOwn)
       //  2026-11-30 운영팀 「같은 과업이 2명에게 할당되었으니까 하나로」: 사람마다가 아니라 담당 묶음(t.whos 전체)마다 한 줄 · owners = 그 묶음 → 담당 칸은 「첫 사람 외 n」(SY.whoBtn)
       const by={}; ts.forEach(t=>{ const W=t.who.length ? t.who : [own]; (by[JSON.stringify(W)] ||= {W, L:[]}).L.push(t); });
       let hx={}; try{ hx=JSON.parse(r.history||'{}')||{}; }catch(_){}
       const tags=[hx.cat, hx.channel].map(s=>String(s||'').trim()).filter(Boolean);   // 2026-11-30 운영팀 요청: 개인고객 응대 화면의 구분 · 채널을 줄에도 (이름표)
-      Object.values(by).forEach(({W, L})=>recs.push({kind:'개인', rid:r.id, owner:W[0]||'', owners:W, recOwn:W.length===1 && W[0]===own, inv:inv.filter(n=>!W.includes(n)), tags, name:r.contact||r.phone||'(이름 없음)', q:[r.contact,r.phone,...inv].join(' '), tasks:L, href:'personal.html?open='+encodeURIComponent(r.id)}));
+      Object.values(by).forEach(({W, L})=>recs.push({kind:'개인', rid:r.id, owner:W[0]||'', owners:W, recOwn:W.length===1 && W[0]===own, tags, name:r.contact||r.phone||'(이름 없음)', q:[r.contact,r.phone].join(' '), tasks:L, href:'personal.html?open='+encodeURIComponent(r.id)}));
     } else if(ct===OPS_TYPES.task){
       const j=opsParse(r); if(!j) return; if(j.d && j.d.cm && opsCmEnded(j.d, items)) return; if(opsTaskOff(j.d)) return;   // 없앤 「근태」 자동 과업 (2026-12-11)
         // 공통 업무에서 배정받은 업무: 원래 일이 끝났으면 뺌 (2026-11-30)

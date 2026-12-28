@@ -107,9 +107,9 @@ let form=blankForm(), saved=JSON.stringify(form);
 const todayYmd = () => ymd(new Date());
 const tasksOfItem = r => { try{ const h=JSON.parse(r.history||'{}'); return Array.isArray(h.tasks) ? h.tasks : []; }catch(_){ return []; } };
 const FIELDS=[['fName','name'],['fPhone','phone'],['fEmail','email'],['fDate','date'],['fPeople','people'],['fProduct','product'],['fNote','note'],['fMail','mail']];   // mail = 메일 전문 (2026-12-03 · 채널 메일 · 기록의 history.mail · 예전 기록은 비어 있음)
-// 관여한 사람 (2026-11-30 · SY.involved): 이름마다 한 칸 · 담당은 초록 · 마우스를 올리면 한 일(담당 · 받음 · 과업 추가 · 과업 완료 · 고침)
+// 고객 응대 목록의 「응대 담당」 칸: 담당 한 사람(초록) — 예전 「관여한 사람」(SY.involved · 2026-11-30)은 없앰 (2026-12-28 운영팀 「관여는 필요 없어」 · 저장된 history.eds 는 그대로)
 //  옛 기록에 관리자 계정 이름으로 남은 것은 그때 그 계정을 쓴 사람으로 보임(SY.realName · 2026-12-16) — 말풍선 끝에 「관리자 계정으로」
-const invHtml = r => SY.involved(r).map(o=>`<span class="pv-n${o.roles.includes('담당')?' own':''}" title="${esc(o.roles.join(' · ')+(o.adm?' (관리자 계정으로)':''))}">${esc(o.name)}</span>`).join('');
+const ownHtml = r => { const n=SY.realName(String(r.owner||r.takenBy||'').trim(), r); return n ? `<span class="pv-n own">${esc(n)}</span>` : ''; };
 function paintForm(force){
   FIELDS.forEach(([id,k])=>{ const el=$('#'+id); if((force || document.activeElement!==el) && el.value!==(form[k]||'')) el.value=form[k]||''; });   // ||'' = 예전 사본에 없던 칸(이메일 · 2026-11-30)
   paintTasks(); paintChips(); paintOwn(); paintMail(); mentPaint();   // 고객 응대 멘트 체크 (2026-12-05)

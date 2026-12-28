@@ -214,7 +214,7 @@ header #allCallsBtn + .sy-albtn{margin-left:var(--hd-grp-gap)}   /* 머리줄 �
 .all-col .all-tw{margin-top:0}
 .all-col .all-t td.note{min-width:150px}
 .all-col .all-t th{white-space:nowrap}
-/* 관여한 사람 (2026-11-30 · js/personal.js invHtml): 이름마다 작은 칸 · 담당은 초록 */
+/* 고객 응대 목록 「응대 담당」 칸 (js/personal.js ownHtml · 2026-12-28 예전 「관여한 사람」 자리): 담당 이름 초록 칸 */
 .pv-n{display:inline-block;padding:0 7px;border-radius:var(--r-pill);background:var(--white);color:var(--ink);font-weight:500;white-space:nowrap}
 .pv-n.own{background:var(--pine);color:var(--white);font-weight:700}
 .all-t td.owner{white-space:normal;min-width:90px}
