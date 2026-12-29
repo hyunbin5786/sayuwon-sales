@@ -141,7 +141,9 @@
   const lvSync = () => { chipDefPaint(); const raw=$('#lvKind').value, k=lvReal(), trip=k==='출장'; $('#chipTimes').hidden=!(raw==='' || lvHalf()); $('#lvRows').hidden=!k; $('#lvDs').hidden=!k; $('#lvD2L').hidden=!k || lvHalf(); $('#lvT1').hidden=$('#lvT2').hidden=!trip; $('#chipModal .panel').classList.toggle('trip', trip); $('#lvMemoL').hidden=!k; };
   const chipSnap = () => { const k=lvReal(); return JSON.stringify([chipRd('in'), chipRd('out'), $('#lvKind').value, k ? $('#lvD1').value : '', k && !lvHalf() ? $('#lvD2').value : '', k ? $('#lvMemo').value.trim() : '', k==='출장' ? SY.timeRead($('[data-tript="a"]')) : '', k==='출장' ? SY.timeRead($('[data-tript="b"]')) : '']); };
   const chipDirty = () => $('#chipSave').classList.toggle('dirty', chipSnap()!==chipBase);
-  const chipErr = m => showErr('#chipErr', m);
+  const chipErr = m => { showErr('#chipErr', m); if(!m) chipBad([]); };
+  //  막힌 칸 표시 = 근무 상태 · 다른 시각 칸 빨간 테두리 (css/work.css .wk-tmr.bad) — 칸을 바꾸면 지움
+  const chipBad = ks => { $('#lvKind').closest('.wk-tmr').classList.toggle('bad', ks.length>0); ['in', 'out'].forEach(k=>{ const e=chipSel(k); e && e.closest('.wk-tmr').classList.toggle('bad', ks.includes(k)); }); };
   let lvPrev='';
   function chipOpen(c){ const d=c.dataset.day, n=c.dataset.s, L=(W && W.cells && W.cells[d])||{}, X=Object.values(L).flat().filter(y=>y && y.s===n); if(!d || !n) return;
     if(!canMan(n)){ toast('본인과 같은 팀의 근태 관리자만 고칠 수 있습니다.'); return; }   // 근무 · 휴가 · 출장 신청과 수정 = 근태 관리자 · 관리자 계정 · 본인만 (2026-12-17 운영팀) — 1열 이름표를 끌어 옮기기는 그대로
@@ -158,7 +160,7 @@
     lvSync(); chipErr(''); chipBase=chipSnap(); chipDirty(); openM('#chipModal'); }
   //  시작 날짜를 바꾸면 끝 날짜가 비었거나 · 앞 시작 날짜와 같았거나 · 시작보다 앞이면 끝 날짜도 그날로
   $('#lvD1').addEventListener('change', ()=>{ const a=$('#lvD1').value, e=$('#lvD2'); if(a && a!==lvPrev && (!e.value || e.value===lvPrev || e.value<a)){ e.value=a; e.dispatchEvent(new Event('change')); } lvPrev=a; });
-  $('#chipModal').addEventListener('change', ()=>{ lvSync(); chipDirty(); });
+  $('#chipModal').addEventListener('change', ()=>{ lvSync(); chipDirty(); chipErr(''); });
   $('#chipModal').addEventListener('input', chipDirty);
   //  근무 상태(근무 · 출장 · 휴무 · 연차 …)를 바꿔도 창 윗변 그대로 — 가장 긴 상태 기준 (헌법 스물여덟 6 · 공통 SY_TABWIN · 2026-12-27 전체 QA)
   SY_TABWIN.bind($('#chipModal > section'), {keys:()=>[...$('#lvKind').options].map(o=>o.value), cur:()=>$('#lvKind').value, show:k=>{ $('#lvKind').value=k; lvSync(); }});
@@ -173,6 +175,9 @@
     { const C=(OPS_HALF_T[kraw]||{}).out || chipF0.out; if(c.s===me && (kraw==='' || OPS_LV_HALF.includes(kraw)) && o && o!==B0[1] && C && tMin(o)>tMin(C)
         && await ask(`퇴근 ${o} 은 계약 퇴근 ${C} 보다 늦습니다. 추가 근무 신청인가요?`, '맞아요', '아니요')){
         closeM('#chipModal'); await ask('추가 근무는 머리줄 「출근」 단추를 눌러 「추가 근무 신청」 으로 신청해 주세요.', '확인', false); return; } }
+    //  근무 상태 「근무」 인데 출근 · 퇴근이 설정(근무유형 → 근태 설정 → 기본)과 다르면 저장 막음 — 반차 등 상태를 바꿔야 함 (2026-12-29 운영팀 「이유없이 빠르게 퇴근하는 것은 없어」)
+    //   i · o = 설정과 다를 때만 값이 있음(chipRd) · 예전에 저장된 다른 시각은 고치지 않고 그대로 저장하면(바뀐 것 없음) 위에서 그냥 닫힘
+    if(kraw==='' && (tCh || goOn) && (i || o)){ chipBad([...(i ? ['in'] : []), ...(o ? ['out'] : [])]); chipErr(`근무 상태가 「근무」 이면 출근 ${chipF0.in} · 퇴근 ${chipF0.out} 과 같아야 합니다. 반차 등으로 상태를 바꿔 주세요.`); return; }
     const d2=d2v||d1;
     if(lCh){ if(E && !lvCan(E)){ chipErr('이 휴가는 본인 · 넣은 사람 · 근태 관리자만 바꿀 수 있습니다.'); return; }
       if(kind){ if(!d1){ chipErr('날짜를 넣어 주세요.'); return; } if(d2<d1){ chipErr('끝 날짜가 시작 날짜보다 앞입니다.'); return; } if(kind==='출장' && d1===d2 && tMin(t2)<=tMin(t1)){ chipErr('출장 끝 시각은 시작 시각보다 늦어야 합니다.'); return; }
