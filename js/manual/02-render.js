@@ -17,7 +17,7 @@
     while(i<L.length){ const l=L[i];
       if(/^\s*$/.test(l)){ i++; continue; }
       if(/^:::\s*(\w+)?/.test(l)){ const c=(l.match(/^:::\s*(\w+)/)||[])[1]||'gray'; const buf=[]; i++; while(i<L.length && !/^:::\s*$/.test(L[i])){ buf.push(L[i]); i++; } i++; out+=`<div class="call ${esc(c)}">${md(buf.join('\n'), raw)}</div>`; continue; }
-      const lv=!raw && l.match(/^\s*\{\{\s*([가-힣]+)\s*\}\}\s*$/); if(lv && LIVE[lv[1]]){ out+=liveHTML(lv[1]); i++; continue; }
+      const lv=!raw && l.match(/^\s*\{\{\s*([가-힣]+)\s*\}\}\s*$/); if(lv && LIVE[lv[1]]){ out+=`<div class="mn-tok" data-tok="${lv[1]}">${liveHTML(lv[1])}</div>`; i++; continue; }   // 덩어리째 (고칠 때도 보이던 그대로 · 고칠 수 없음 · h2m 이 {{이름}} 으로 되돌림)
       const h=l.match(/^(#{1,4})\s+(.*)$/); if(h){ const n=Math.min(4, h[1].length+1); out+=`<h${n}>${inline(h[2])}</h${n}>`; i++; continue; }
       if(/^---+\s*$/.test(l)){ out+='<hr>'; i++; continue; }
       if(/^\s*\|/.test(l)){ const tr=[]; while(i<L.length && /^\s*\|/.test(L[i])){ tr.push(L[i]); i++; }
@@ -36,8 +36,8 @@
   //  {{특별할인}} = 단체 화면 「특별 할인 설정」(공유 기록 spdisc · 처음 목록 SY_SPD) · {{기업프로모션}} = 기업 프로모션 할인(promo.html · promodb · 진행 중인 것만)
   //  {{협업여행사}} = 협업 여행사 할인 현황(agency.html · agencydb · 올해 명단 AG.listOf) (2026-12-29 운영팀 「할인 정책 및 증빙서류는 여기에 적혀있는 것들에 따라서 · 다 연동되도록」)
   let LIVE_ITEMS=null, liveAsk=false;
-  function liveLoad(){ if(liveAsk) return; liveAsk=true; const set=items=>{ if(!Array.isArray(items)) return; LIVE_ITEMS=items; if(loaded) paint(); };
-    SY.listCached().then(set).catch(()=>{}); SY.list().then(j=>set(j && j.items)).catch(()=>{ if(!LIVE_ITEMS){ LIVE_ITEMS=[]; if(loaded) paint(); } }); }
+  function liveLoad(){ if(liveAsk) return; liveAsk=true; const set=items=>{ if(!Array.isArray(items)) return; LIVE_ITEMS=items; if(loaded && !LE) paint(); };
+    SY.listCached().then(set).catch(()=>{}); SY.list().then(j=>set(j && j.items)).catch(()=>{ if(!LIVE_ITEMS){ LIVE_ITEMS=[]; if(loaded && !LE) paint(); } }); }
   const histOf = id => { const it=(LIVE_ITEMS||[]).find(x=>x && x.id===id && !x.deleted); try{ return JSON.parse((it && it.history)||'null')||null; }catch(_){ return null; } };
   const liveTable = (cap, href, head, body, cls) => `<div class="tw"><table class="mn-live ${cls||''}"><caption><a href="${href}">${esc(cap)}</a></caption><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${body.join('')}</table></div>`;
   const cell = v => `<td>${String(v==null?'':v).trim() ? esc(String(v).trim()).replace(/\n/g,'<br>') : '—'}</td>`;

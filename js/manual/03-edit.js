@@ -17,6 +17,40 @@
   // 넓은 화면은 셋째 열에 늘 보임 · 고른 것이 없으면 빈 글 (css/manual.css 「세 열」) · 고른 줄은 본문에서 옅게 칠함
   const wide = () => matchMedia('(min-width:1200px)').matches;
   const peekMark = () => document.querySelectorAll('#main .sel').forEach(el=>el.classList.remove('sel')) || (peekId && document.querySelectorAll(`#main [data-peek="${CSS.escape(peekId)}"],#main [data-fq="${CSS.escape(peekId)}"]`).forEach(el=>(el.closest('.fq')||el).classList.add('sel')));
+  // 다른 화면으로 가는 링크는 셋째 열에 (2026-12-29 운영팀 「링크를 누르면 그 페이지로 가지 말고 3열에 · 그게 3열의 역할」) — 보기만 만든 화면(PAGE_VIEW)만 · 그 밖은 예전처럼 그 화면으로
+  const pageLink = a => { if(!a || a.closest('#peek .ph') || a.target==='_blank') return null; let u; try{ u=new URL(a.getAttribute('href')||'', location.href); }catch(_){ return null; }
+    return u.origin===location.origin && /\.html$/.test(u.pathname) && !/manual\.html$/.test(u.pathname) ? u : null; };
+  // 셋째 열 = 그 화면의 자료를 보기만 (2026-12-29 운영팀 「3열에 띄울 때에는 편집은 못 하고 오직 보기만 · 표만 · 제목은 한 가지만」) — 그 화면을 통째로 띄우지 않고 같은 자료로 표를 그림 · 고치려면 ↗ (새 탭으로 그 화면)
+  const vCell = v => `<td>${String(v==null?'':v).trim() ? esc(String(v).trim()).replace(/\n/g,'<br>') : '—'}</td>`;
+  const vKv = rows => `<table class="kv">${rows.filter(([,v])=>String(v==null?'':v).trim()).map(([l,v])=>`<tr><th>${esc(l)}</th><td>${esc(String(v).trim())}</td></tr>`).join('')}</table>`;
+  const vHist = (items, id) => { const it=(items||[]).find(x=>x && x.id===id && !x.deleted); try{ return JSON.parse((it && it.history)||'null')||null; }catch(_){ return null; } };
+  const PAGE_VIEW = {
+    'promo.html': { name:'기업 프로모션 할인', html(items){ const h=vHist(items, 'promodb'), today=opsToday();
+      const L=((h && h.rows)||[]).filter(r=>!r.ended && String(r.name||'').trim() && (t=>!t || t>=today)(opsPeriod(r.period).to)).sort((a, b)=>String(a.name).localeCompare(String(b.name), 'ko'));
+      if(!L.length) return '<p class="mn-peek-none">진행 중인 업체가 없습니다.</p>';
+      const pct=r => [['관람',r.view],['식사 등',r.food],['몽몽차방',r.cha],['몽몽마방',r.ma],['가가빈빈',r.gaga],['업체',r.corp]].filter(x=>String(x[1]||'').trim()).map(x=>x[0]+' '+String(x[1]).trim()).join(' · ');
+      return L.map(r=>`<div class="mn-vcard"><h3>${esc(r.name)}</h3>${vKv([['대상',[r.target, r.ppl].filter(v=>String(v||'').trim()).join(' · ')],['할인',pct(r)],['할인 코드',r.code],['증빙',r.proof],['기간',r.period]])}</div>`).join(''); } },
+    'agency.html': { name:'협업 여행사 할인 현황', html(items){ if(typeof AG==='undefined') return ''; const h=vHist(items, 'agencydb')||{rows:AG.SEED||[]};
+      const Y=+opsToday().slice(0,4), L=AG.listOf(h, Y).sort((a, b)=>String(a.name).localeCompare(String(b.name), 'ko'));
+      if(!L.length) return '<p class="mn-peek-none">명단이 없습니다.</p>';
+      return `<p class="hint">${AG.yearFor(h, Y)}년</p><div class="tw"><table class="mn-vtbl"><tr><th>여행사</th><th>할인율</th><th>비고</th></tr>${L.map(r=>`<tr>${vCell(AG.line1(r.name))}${vCell(r.rate)}${vCell(r.note==='-' ? '' : r.note)}</tr>`).join('')}</table></div>`; } },
+    'group.html': { name:'단체 · 특별 할인', html(items){ const on=Object.fromEntries(SY_SPD.ON), L=SY_SPD.list(items).filter(s=>s && s.k && !s.off && (s.name||s.short));
+      if(!L.length) return '<p class="mn-peek-none">특별 할인이 없습니다.</p>';
+      return `<div class="tw"><table class="mn-vtbl"><tr><th>할인</th><th>할인율</th><th>적용</th><th>증빙</th></tr>${L.map(s=>{ const r=Math.min(1, Math.max(0, +s.rate||0)); return `<tr>${vCell(s.name||s.short)}${vCell(r>=1 ? '무료' : Math.round(r*100)+'%')}${vCell(on[s.on||'all']||'')}${vCell(s.proof)}</tr>`; }).join('')}</table></div>`; } },
+    'fnb.html': { name:'', html(items, u){ const k=u.searchParams.get('shop')||u.searchParams.get('cafe')||'gaga', h=vHist(items, 'cafe'+k);
+      if(!h || h.gone) return '<p class="mn-peek-none">영업 정보가 없습니다.</p>';
+      const D=['월','화','수','목','금','토','일'], days=Array.isArray(h.days) ? D.filter(w=>h.days.includes(w)) : [], oc=[SY.timeOk(h.open), SY.timeOk(h.close)];
+      const text=h.text!=null ? String(h.text) : (Array.isArray(h.cats) ? h.cats.map(c=>[c.name, ...(c.items||[]).map(x=>[x.name, x.price].filter(Boolean).join(' '))].filter(Boolean).join('\n')).join('\n\n') : '');
+      return vKv([['운영일', days.length===7 ? '매일' : days.join(' · ')],['영업시간', oc[0]||oc[1] ? (oc[0]||'')+' ~ '+(oc[1]||'') : ''],['메모', h.memo!=null ? h.memo : (h.note||'')]])
+        + (text.trim() ? `<h3 class="mn-vsub">메뉴</h3><div class="mn-vtext">${esc(text.trim())}</div>` : ''); } },
+  };
+  const pageView = u => PAGE_VIEW[u.pathname.replace(/^.*\//,'')] || null;
+  async function peekPage(u, name){ const V=pageView(u); if(!V) return false; const P=$('#peek'); peekId=''; const href=u.pathname.replace(/^.*\//,'')+u.search+u.hash, tt=V.name||name;
+    const head=`<div class="ph"><h2>${esc(tt)}</h2>${SY.openIcon('target="_blank" rel="noopener"', {href, label:'새 탭으로 열기'})}<button type="button" class="win-x in-row" data-close title="닫기 (Esc)" aria-label="닫기">×</button></div>`;
+    P.innerHTML=head+'<p><span class="sy-spin" role="status" aria-label="불러오는 중"></span></p>'; P.hidden=false; P.scrollTop=0; peekMark();
+    let items=LIVE_ITEMS; if(!items){ try{ items=(await SY.list()).items||[]; }catch(_){ items=[]; } }
+    if(P.querySelector('.ph h2') && P.querySelector('.ph h2').textContent===tt && !peekId){ let body=''; try{ body=V.html(items, u); }catch(_){ body='<p class="mn-peek-none">불러오지 못했습니다.</p>'; } P.innerHTML=head+`<div class="mn-view">${body}</div>`; }
+    return true; }
   const closePeek = () => { const P=$('#peek'); P.hidden=true; peekId=''; P.innerHTML='<p class="mn-peek-none">고른 항목이 없습니다.</p>'; peekMark(); };
 
   // ---------- 고치기 창 ----------
@@ -174,6 +208,7 @@
       [...node.childNodes].forEach(c=>{
         if(c.nodeType===3 || (c.nodeType===1 && !/^(P|DIV|H[1-6]|UL|OL|TABLE|HR|BLOCKQUOTE)$/.test(c.tagName))){ buf += c.nodeType===3 ? clean(c.nodeValue) : (c.tagName==='BR' ? '\n' : inl({childNodes:[c]})); return; }
         flush(); const t=c.tagName;
+        if(t==='DIV' && c.dataset && c.dataset.tok){ out.push('{{'+c.dataset.tok+'}}'); return; }   // 다른 화면 자료 덩어리 → 글 그대로
         if(/^H[1-6]$/.test(t)){ const lv=Math.max(1, Math.min(3, (+t[1])-1)); const s=inl(c).replace(/\s+/g,' ').trim(); if(s) out.push('#'.repeat(lv)+' '+s); }
         else if(t==='HR') out.push('---');
         else if(t==='UL'||t==='OL') out.push(list(c, 0, []).join('\n'));
@@ -215,7 +250,9 @@
     if(!E.body) return;
     const cs=E.root.querySelector('.mn-lcat'), cb=E.root.querySelector('.mn-lboss input'); E.cat=cs; E.boss=cb;
     E.root.classList.add('rte','mn-ledit');
-    E.body.innerHTML = md(bodyVal, 1) || '<p><br></p>'; E.body.classList.add('rte-ed'); E.body.contentEditable='true'; E.body.spellcheck=false; E.body.dataset.ime='ko';
+    E.body.innerHTML = md(bodyVal) || '<p><br></p>';   // 읽을 때와 똑같이 (2026-12-29 운영팀 「편집을 해도 밖에 보이는 것들이 그대로 · 링크로 작동하는 곳은 편집 불가」) — 다른 화면 자료 덩어리는 고칠 수 없게
+    E.body.querySelectorAll('.mn-tok').forEach(t=>{ t.contentEditable='false'; });
+    if(E.body.lastElementChild && E.body.lastElementChild.classList.contains('mn-tok')) E.body.insertAdjacentHTML('beforeend','<p><br></p>');   // 맨 끝이 자료 덩어리면 그 뒤에 적을 자리
     [E.title, ...(E.kv||[])].forEach(el=>{ if(el){ el.contentEditable='plaintext-only'; el.dataset.ime='ko'; } });
     E.last=JSON.stringify(liveCollect(E)); LE=E;
     try{ document.execCommand('defaultParagraphSeparator', false, 'p'); }catch(_){}

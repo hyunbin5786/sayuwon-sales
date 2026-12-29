@@ -12,6 +12,8 @@
     const edZone = e.target.closest('#peek') ? '#peek' : '#main';   // 닫으며 다시 그려도 같은 덩어리를 다시 찾게
     // 노션처럼 고치는 중: 그 덩어리 밖을 누르면 끝(저장) 하고 누른 것을 이어서 · 닫기 · 지우기는 끝낸 뒤
     if(LE && (!LE.root.contains(e.target) || e.target.closest('[data-close],[data-del],[data-hview],[data-hback]')) && !e.target.closest('#askModal,.sy-ask,.toast')) liveEnd();
+    const lk=!e.ctrlKey && !e.metaKey && !e.shiftKey && e.target.closest('#main a[href],#peek a[href]'), lu=lk && (!LE || lk.closest('.mn-tok')) ? pageLink(lk) : null, lv=lu && pageView(lu);   // 고치는 중에도 다른 화면 자료 덩어리의 링크는 그대로 작동
+    if(lv){ e.preventDefault(); peekPage(lu, (lk.textContent.trim() || lk.getAttribute('aria-label') || lk.title || '').replace(/ 열기$/,'')); return; }   // 다른 화면 링크 → 셋째 열에
     const nsec=e.target.closest('[data-newsec]');
     if(nsec && canEdit() && !LE){ const k=nsec.dataset.newsec, sameKind=rows.filter(x=>x.kind==='sec' && x.cat===k);   // 빈 장: 빈 글 하나를 만들어 그 자리에서 적음 (적지 않고 나가면 빈 글은 저장하지 않음)
       const r={id:newId('s'), kind:'sec', cat:k, title:'', start:'', end:'', ord:(Math.max(0, ...sameKind.map(x=>x.ord||0))+1), data:{body:''}};
