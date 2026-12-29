@@ -152,7 +152,7 @@
     catAuto(); F.querySelector('.pn-nn').focus(); }
   function pick(id){ const r=rows.find(x=>x.id===id); if(!r) return; eWho.push({id:r.id, name:String(r.name||''), media:String(r.media||'')}); F.querySelector('.pn-q').value=''; whoPaint(''); eDirty(); }
   F.addEventListener('keydown', e=>{ const tr=e.target.closest && e.target.closest('tr.pn-o[data-pid]'); if(tr && e.target===tr && (e.key==='Enter' || e.key===' ')){ e.preventDefault(); pick(tr.dataset.pid); } });
-  F.addEventListener('change', e=>{ if(e.target.classList.contains('pn-nb')){ if(e.target.checked && e.target.value!=='확인 필요') F.querySelectorAll('.pn-nb').forEach(x=>{ if(x.value==='확인 필요') x.checked=false; }); delete e.target.closest('.pr-beats').dataset.auto; tagPaint(); } });
+  F.addEventListener('change', e=>{ if(e.target.classList.contains('pn-nb')){ if(e.target.checked){ const chk=e.target.value==='확인 필요'; F.querySelectorAll('.pn-nb').forEach(x=>{ if(x!==e.target && (chk || x.value==='확인 필요')) x.checked=false; }); } delete e.target.closest('.pr-beats').dataset.auto; tagPaint(); } });
   F.addEventListener('click', e=>{ const rm=e.target.closest('[data-rm]');
     if(rm){ eWho.splice(+rm.dataset.rm, 1); whoPaint(); eDirty(); return; }
     if(e.target.closest('[data-pnew]')){ pickNew(); return; }
