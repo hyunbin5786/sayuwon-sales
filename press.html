@@ -7,10 +7,10 @@
 <script>/* 예전 주소 press.html?news=1 (새 사유원 기사 창) → 사유원 기사 화면의 판단전 (2026-12-15) */ if(/[?&]news=1/.test(location.search)) location.replace("pressart.html?st=new");</script>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261229q">
-<link rel="stylesheet" href="css/prep.css?v=20261229q">
-<link rel="stylesheet" href="css/press.css?v=20261229q">
-<link rel="stylesheet" href="css/menu.css?v=20261229q">
+<link rel="stylesheet" href="css/tokens.css?v=20261229r">
+<link rel="stylesheet" href="css/prep.css?v=20261229r">
+<link rel="stylesheet" href="css/press.css?v=20261229r">
+<link rel="stylesheet" href="css/menu.css?v=20261229r">
 </head>
 <body>
 <!-- 홍보 보조 › 홍보 기자 리스트 (2026-11-24 · 2026-12-05 줄을 누르면 수정 창 · 기자 추가 = 직접 · 엑셀 · 기사 구분 · 리스트 구분 없앰): 메일 보낼 때 쓰는 「주소, 주소, …」 모양으로 복사 — js/press.js
@@ -24,14 +24,14 @@
     <div class="pr-top">   <!-- 제목 · 거르기 · 단추를 한 줄에 (2026-12-15 운영팀) -->
       <h2>홍보 기자 리스트 <small id="sum"></small></h2>
       <div class="pr-bar">
-        <select class="sy-sel" id="beat"><option value="">기사 구분 전체</option></select>
+        <select class="sy-sel" id="beat"><option value="">기자 구분 전체</option></select>
         <select class="sy-sel" id="cat"><option value="">매체 구분 전체</option></select>
         <input id="q" type="search" placeholder="매체 · 이름 · 이메일 · 메모로 찾기" data-ime="ko" autocomplete="off">
         <label class="hint"><input type="checkbox" id="artOnly"> 사유원 기사 있는 기자만</label>
         <span class="sp"></span>
         <span class="save-st" id="st"></span>
         <button class="btn primary" id="addBtn" type="button">＋ 기자 추가</button>
-        <button class="btn" id="beatFill" type="button" title="「AI 대기」 기자를 모두 확인 — 자동 짐작(직위 · 같은 매체 · 같은 회사 메일 …)이 되면 그 구분 · 안 되면 「확인 필요」로 저장">기사 구분 채우기</button>
+        <button class="btn" id="beatFill" type="button" title="「AI 대기」 기자를 모두 확인 — 그 기자가 주로 쓰는 기사 종류를 짐작(직위 · 소속 부서 · 같은 기자의 다른 줄 · 전문지의 같은 매체 기자 · 전문 매체 이름)할 수 있으면 그 구분 · 안 되면 「확인 필요」로 저장">기자 구분 채우기</button>
         <button class="btn" id="delSel" type="button" disabled>선택 삭제</button>
         <button class="btn" id="copyMail" type="button" title="체크한 기자(없으면 지금 보이는 기자 모두)의 이메일을 「주소, 주소, …」로 복사 — 메일 받는 사람 · 숨은참조 칸에 바로 붙여 넣기">메일 주소 복사</button><button class="btn" id="xlOut" type="button">엑셀로 내려받기</button><button type="button" class="ic-btn" id="trashBtn" title="삭제된 기자" aria-label="삭제된 기자"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l1 12.5h9l1-12.5"/><path d="M10 11v5.5M14 11v5.5"/></svg></button>
       </div>
@@ -95,9 +95,9 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="js/common.js?v=20261229q"></script>
-<script src="js/presslib.js?v=20261229q"></script>
-<script src="js/press.js?v=20261229q"></script>
-<script src="js/menu.js?v=20261229q"></script>
+<script src="js/common.js?v=20261229r"></script>
+<script src="js/presslib.js?v=20261229r"></script>
+<script src="js/press.js?v=20261229r"></script>
+<script src="js/menu.js?v=20261229r"></script>
 </body>
 </html>

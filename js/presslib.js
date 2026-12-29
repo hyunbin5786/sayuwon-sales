@@ -21,6 +21,11 @@ const SY_PRESS = (function(){
     ['미술 · 건축 · 디자인',/미술|건축|디자인|design|architect|아트/i],['라이프스타일 · 리빙',/리빙|living|까사|casa|메종|maison|인테리어|하우징|라이프|life/i],
     ['패션 · 뷰티',/패션|뷰티|fashion|beauty|vogue|보그|엘르|elle|하퍼스|bazaar|코스모|cosmo|얼루어|allure|마리끌레르|marie/i],['푸드 · 와인',/푸드|food|와인|wine|쿡|cook|요리|다이닝|dining|미식/i],
     ['경제 · 산업',/경제|비즈|business|biz|머니|money|파이낸|financ|증권|산업|이코노|econom|금융/i],['연예 · 스포츠',/스포츠|sports|연예|엔터|enter/i]];
+  // 2026-12-29 검증(테스트 DB · 기사를 읽고 정한 581명과 견줌 · 예전 규칙 52% → 72%): 「유통」 부서는 호텔 · 유통과 경제 · 산업에 걸치고 · 「생활경제 · 소비자」 는 유통 · 소비재 · 「호텔」 출입은 호텔 · 유통과 여행 · 레저 → 둘을 함께 짐작
+  const POS0 = [[/생활경제|소비자/, ['호텔 · 유통']], [/유통/, ['호텔 · 유통','경제 · 산업']], [/호텔|hotel/i, ['호텔 · 유통','여행 · 레저']]];
+  //  매체 이름 · 같은 매체 기자로 짐작하지 않는 것: 종합지 · 일간지 · 방송 · 통신 · 경제지 · 온라인은 기자마다 분야가 달라 같은 매체 기자를 따르면 절반이 틀림 · 경제지 · 패션지 · 스포츠지 이름의 낱말도 기자 분야를 말해 주지 않음(문화 · 여행 · 라이프 기사를 많이 씀)
+  const GEN = /종합|일간|방송|통신|경제지|온라인|서울중앙|인터넷/;
+  const MED2 = MED.filter(x=>!['경제 · 산업','패션 · 뷰티','연예 · 스포츠'].includes(x[0]));
   const only = (L, s) => { if(!s) return ''; const hit=L.filter(([,re])=>re.test(s)).map(x=>x[0]); return hit.length===1 ? hit[0] : ''; };
   const FREE = /^(naver\.com|hanmail\.net|daum\.net|gmail\.com|kakao\.com|nate\.com|hotmail\.com|outlook\.com|live\.com|msn\.com|yahoo\.com|yahoo\.co\.kr|icloud\.com|me\.com|korea\.com|empas\.com|paran\.com|dreamwiz\.com|hanafos\.com|chol\.com|hanmir\.com|lycos\.co\.kr|naver\.net)$/i;
   const EM = /[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/g;
@@ -39,14 +44,14 @@ const SY_PRESS = (function(){
     const n=new Map(); L.forEach(x=>x.B.forEach(b=>n.set(b, (n.get(b)||0)+1))); const s=[...n.entries()].sort((a,b)=>b[1]-a[1]);
     if(!s.length || (s[1] && s[1][1]===s[0][1]) || s[0][1]/L.length<share) return ''; return s[0][0]; }
   // r = {id, media, pos, email, phone} → {b 구분, why 근거} 또는 null
-  function guess(rows, r, I){ if(!r) return null; I=I||index(rows); const id=r.id||'', W=(b, why)=>b ? {b, why} : null;
-    let b=only(POS, String(r.pos||'')); if(b) return W(b, '직위 · 소속');
+  function guess(rows, r, I){ if(!r) return null; I=I||index(rows); const id=r.id||'', W=(b, why)=>{ const bs=(Array.isArray(b) ? b : [b]).filter(Boolean); return bs.length ? {b:bs.join(', '), bs, why} : null; };   // b = 「A, B」(저장 모양) · bs = 구분들
+    const pos=String(r.pos||''); for(const [re, B] of POS0) if(re.test(pos)) return W(B, '직위 · 소속');
+    let b=only(POS, pos); if(b) return W(b, '직위 · 소속');
     const L=[]; emails(r).forEach(e=>L.push(...(I.e.get(e)||[]))); const t=tel(r); if(t) L.push(...(I.t.get(t)||[]));
     const seen=new Set(), P=L.filter(x=>x.id!==id && !seen.has(x.id) && seen.add(x.id)); b=top(P, id, 1, 0.5); if(b) return W(b, '같은 기자의 다른 줄');
-    b=top(I.m.get(K(r.media)), id, 1, 0.5); if(b) return W(b, '같은 매체 기자');
-    b=top(I.n.get(mNorm(r.media)), id, 2, 0.6); if(b) return W(b, '같은 매체(표기 차이)');
-    b=only(MED, String(r.media||'')); if(b) return W(b, '매체 이름');
-    const D=[...new Set(emails(r).map(dom).filter(Boolean))]; for(const d of D){ b=top(I.d.get(d), id, 2, 0.6); if(b) return W(b, '같은 회사 메일'); }
+    const gen=GEN.test(String(r.cat||'')) || GEN.test(String(catOf(rows, r.media)||''));
+    if(!gen){ b=top(I.m.get(K(r.media)), id, 2, 0.67); if(b) return W(b, '같은 매체 기자'); }
+    b=only(MED2, String(r.media||'')); if(b) return W(b, '매체 이름');
     return null; }
   // 예전 이름 그대로: 매체만 보고 짐작 (새 기자 칸)
   const beatOf = (rows, media) => { const g=guess(rows, {media}); return g ? g.b : ''; };
