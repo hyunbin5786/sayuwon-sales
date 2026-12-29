@@ -76,20 +76,20 @@
       + `<a data-trash="1" role="button" tabindex="0">삭제된 항목${trashList().length?`<span class="n">${trashList().length}</span>`:''}</a>`;
   }
   const secBlocks = k => byKind('sec').filter(r=>r.cat===k);
-  const blockHTML = r => `<div class="mn-blk" id="r-${esc(r.id)}">${r.title?`<h3>${esc(r.title)} <span class="mn-meta">${r.by?esc(r.by)+' · ':''}${r.updated?esc(SY.atYmd(r.updated)):''}</span><button type="button" class="ed" data-edit="${esc(r.id)}">고치기</button></h3>`:`<button type="button" class="ed ed-tr" data-edit="${esc(r.id)}">고치기</button>`}<div class="md">${md(r.data.body)}</div></div>`;
-  // 더하기 단추: FAQ · 절차 장은 그것 하나 · 그 밖의 장은 「＋ 글 더하기」 (2026-12-29 운영팀 「더 간결하게」 — FAQ 장의 「＋ 글 더하기」 뺌 · 이미 있는 글은 「고치기」 그대로)
-  const addBtn = k => k==='faq' ? `<button type="button" class="btn primary sm" data-add="faq">＋ FAQ 더하기</button>` : k==='proc' ? `<button type="button" class="btn primary sm" data-add="proc">＋ 절차 더하기</button>` : `<button type="button" class="btn primary sm" data-add="sec" data-cat="${k}">＋ 글 더하기</button>`;
+  const blockHTML = r => `<div class="mn-blk" id="r-${esc(r.id)}" data-ed="${esc(r.id)}"><button type="button" class="ic-btn mn-del" data-del="${esc(r.id)}" title="지우기" aria-label="지우기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>${r.title?`<h3><span class="mn-t">${esc(r.title)}</span> <span class="mn-meta">${r.by?esc(r.by)+' · ':''}${r.updated?esc(SY.atYmd(r.updated)):''}</span></h3>`:''}<div class="md">${md(r.data.body)}</div></div>`;   // 누르면 보이던 모양 그대로 고침 (03-edit 「노션처럼」 · 「고치기」 단추 없앰 2026-12-29 · 지우기는 올리면 보이는 쓰레기통)
+  // 더하기 단추: FAQ · 절차 장만 (2026-12-29 운영팀 「글 더하기 버튼은 없어도 될 듯」 — 글은 있는 글 안에서 제목 · 문단을 더해 고침 · 빈 장은 빈 글을 눌러 바로 적음)
+  const addBtn = k => k==='faq' ? `<button type="button" class="btn primary sm" data-add="faq">＋ FAQ 더하기</button>` : k==='proc' ? `<button type="button" class="btn primary sm" data-add="proc">＋ 절차 더하기</button>` : '';
   function chapter(k, solo){   // solo: 묶음에 장이 하나뿐 → 장 이름 · 더하기 단추는 묶음 제목 줄에 (카드 안에 빈 줄을 두지 않음)
     const secs=secBlocks(k);
     let h=`<section class="mn-sec" id="ch-${k}">${solo ? '' : `<h2>${esc(CH_NAME[k])}<span class="sp"></span>${addBtn(k)}</h2>`}${secs.map(blockHTML).join('')}`;
     if(k==='faq') h+=faqHTML(); if(k==='proc') h+=procHTML();
-    if(!secs.length && !['faq','proc'].includes(k)) h+='<p class="hint">아직 글이 없습니다. 「＋ 글 더하기」로 적어 주세요.</p>';
+    if(!secs.length && !['faq','proc'].includes(k)) h+=`<div class="mn-blk mn-newblk" data-newsec="${k}"><p class="hint">아직 글이 없습니다.</p></div>`;   // PC 에서 누르면 빈 글이 생겨 바로 적음
     return h+'</section>';
   }
   // 상품 카드 · 상품 목록(prodCard · prodHTML)은 없앰 — 2026-12-29 운영팀 「상품은 빼기」
   function faqItem(r, open){ const d=r.data||{};
     return `<details class="fq" id="r-${esc(r.id)}"${open?' open':''}><summary data-fq="${esc(r.id)}"><span class="q">${esc(r.title)}</span>${d.boss?'<span class="tag boss">상급자 확인 필요</span>':''}${r.cat && !faqCat?`<span class="tag">${esc(r.cat)}</span>`:''}</summary>`
-      + `<div class="a md">${md(d.a)}${d.body?md(d.body):''}<div style="text-align:right;margin-top:4px"><button type="button" class="ed" style="opacity:1" data-edit="${esc(r.id)}">고치기</button></div></div></details>`; }
+      + `<div class="a" data-ed="${esc(r.id)}"><div class="md">${md(d.a)}${d.body?md(d.body):''}</div></div></details>`; }
   function faqHTML(){
     const all=byKind('faq'), cats=[...new Set(all.map(r=>r.cat||'(카테고리 없음)'))].sort(fcatSort);
     const L=all.filter(r=>!faqCat || (r.cat||'(카테고리 없음)')===faqCat);
