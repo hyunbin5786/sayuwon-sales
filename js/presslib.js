@@ -44,8 +44,11 @@ const SY_PRESS = (function(){
     const n=new Map(); L.forEach(x=>x.B.forEach(b=>n.set(b, (n.get(b)||0)+1))); const s=[...n.entries()].sort((a,b)=>b[1]-a[1]);
     if(!s.length || (s[1] && s[1][1]===s[0][1]) || s[0][1]/L.length<share) return ''; return s[0][0]; }
   // r = {id, media, pos, email, phone} → {b 구분, why 근거} 또는 null
+  // 소속(pos) 열은 2026-12-29 없앰 — 소속은 메모 맨 앞 「소속: …」 로 옮김 · 짐작은 거기서 읽음
+  const posOf = r => String(r.pos||'') || ((String(r.memo||'').match(/소속:\s*([^·\n]+)/)||[])[1]||'').trim();
+  const posMemo = (pos, memo) => { pos=String(pos||'').trim(); memo=String(memo||'').trim(); return pos ? '소속: '+pos+(memo ? ' · '+memo : '') : memo; };
   function guess(rows, r, I){ if(!r) return null; I=I||index(rows); const id=r.id||'', W=(b, why)=>{ const bs=(Array.isArray(b) ? b : [b]).filter(Boolean); return bs.length ? {b:bs.join(', '), bs, why} : null; };   // b = 「A, B」(저장 모양) · bs = 구분들
-    const pos=String(r.pos||''); for(const [re, B] of POS0) if(re.test(pos)) return W(B, '직위 · 소속');
+    const pos=posOf(r); for(const [re, B] of POS0) if(re.test(pos)) return W(B, '직위 · 소속');
     let b=only(POS, pos); if(b) return W(b, '직위 · 소속');
     const L=[]; emails(r).forEach(e=>L.push(...(I.e.get(e)||[]))); const t=tel(r); if(t) L.push(...(I.t.get(t)||[]));
     const seen=new Set(), P=L.filter(x=>x.id!==id && !seen.has(x.id) && seen.add(x.id)); b=top(P, id, 1, 0.5); if(b) return W(b, '같은 기자의 다른 줄');
@@ -107,5 +110,5 @@ const SY_PRESS = (function(){
       catch(e){ show('', a.u); } }
     V.open.addEventListener('click', e=>{ const b=e.target.closest('.sy-seg [data-raw]'); if(b && cur && (b.dataset.raw==='1')!==raw) read(cur, b.dataset.raw==='1'); });
     return {read, stop(){ tok++; cur=null; V.frame.removeAttribute('srcdoc'); }}; }
-  return Object.freeze({IMPS, BEATS, beatsOf, index, guess, beatOf, catOf, waiting, mNorm, news, scan, merge, viewer});
+  return Object.freeze({IMPS, BEATS, beatsOf, index, guess, posOf, posMemo, beatOf, catOf, waiting, mNorm, news, scan, merge, viewer});
 })();
