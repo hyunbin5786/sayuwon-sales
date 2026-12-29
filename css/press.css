@@ -277,3 +277,5 @@ main.press-main{display:block;max-width:none}
 .pr-bpop .pr-bk{border:0;background:none;border-radius:var(--r-6);padding:5px 6px}
 .pr-bpop .pr-bk:hover{background:var(--card-2)}
 .pr-bpop .pr-bk:has(input:checked){background:var(--pine-soft)}
+/* 수정 · 추가 창 칸의 예시 글(placeholder)은 더 옅게 (2026-12-29 운영팀) */
+.pr-form2 input::placeholder,.pr-form2 textarea::placeholder{color:var(--gray-80);opacity:1}
