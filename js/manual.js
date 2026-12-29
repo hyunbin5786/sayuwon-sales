@@ -160,20 +160,20 @@
       + `<a data-trash="1" role="button" tabindex="0">삭제된 항목${trashList().length?`<span class="n">${trashList().length}</span>`:''}</a>`;
   }
   const secBlocks = k => byKind('sec').filter(r=>r.cat===k);
-  const blockHTML = r => `<div class="mn-blk" id="r-${esc(r.id)}">${r.title?`<h3>${esc(r.title)} <span class="mn-meta">${r.by?esc(r.by)+' · ':''}${r.updated?esc(SY.atYmd(r.updated)):''}</span><button type="button" class="ed" data-edit="${esc(r.id)}">고치기</button></h3>`:`<button type="button" class="ed ed-tr" data-edit="${esc(r.id)}">고치기</button>`}<div class="md">${md(r.data.body)}</div></div>`;
-  // 더하기 단추: FAQ · 절차 장은 그것 하나 · 그 밖의 장은 「＋ 글 더하기」 (2026-12-29 운영팀 「더 간결하게」 — FAQ 장의 「＋ 글 더하기」 뺌 · 이미 있는 글은 「고치기」 그대로)
-  const addBtn = k => k==='faq' ? `<button type="button" class="btn primary sm" data-add="faq">＋ FAQ 더하기</button>` : k==='proc' ? `<button type="button" class="btn primary sm" data-add="proc">＋ 절차 더하기</button>` : `<button type="button" class="btn primary sm" data-add="sec" data-cat="${k}">＋ 글 더하기</button>`;
+  const blockHTML = r => `<div class="mn-blk" id="r-${esc(r.id)}" data-ed="${esc(r.id)}"><button type="button" class="ic-btn mn-del" data-del="${esc(r.id)}" title="지우기" aria-label="지우기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>${r.title?`<h3><span class="mn-t">${esc(r.title)}</span> <span class="mn-meta">${r.by?esc(r.by)+' · ':''}${r.updated?esc(SY.atYmd(r.updated)):''}</span></h3>`:''}<div class="md">${md(r.data.body)}</div></div>`;   // 누르면 보이던 모양 그대로 고침 (03-edit 「노션처럼」 · 「고치기」 단추 없앰 2026-12-29 · 지우기는 올리면 보이는 쓰레기통)
+  // 더하기 단추: FAQ · 절차 장만 (2026-12-29 운영팀 「글 더하기 버튼은 없어도 될 듯」 — 글은 있는 글 안에서 제목 · 문단을 더해 고침 · 빈 장은 빈 글을 눌러 바로 적음)
+  const addBtn = k => k==='faq' ? `<button type="button" class="btn primary sm" data-add="faq">＋ FAQ 더하기</button>` : k==='proc' ? `<button type="button" class="btn primary sm" data-add="proc">＋ 절차 더하기</button>` : '';
   function chapter(k, solo){   // solo: 묶음에 장이 하나뿐 → 장 이름 · 더하기 단추는 묶음 제목 줄에 (카드 안에 빈 줄을 두지 않음)
     const secs=secBlocks(k);
     let h=`<section class="mn-sec" id="ch-${k}">${solo ? '' : `<h2>${esc(CH_NAME[k])}<span class="sp"></span>${addBtn(k)}</h2>`}${secs.map(blockHTML).join('')}`;
     if(k==='faq') h+=faqHTML(); if(k==='proc') h+=procHTML();
-    if(!secs.length && !['faq','proc'].includes(k)) h+='<p class="hint">아직 글이 없습니다. 「＋ 글 더하기」로 적어 주세요.</p>';
+    if(!secs.length && !['faq','proc'].includes(k)) h+=`<div class="mn-blk mn-newblk" data-newsec="${k}"><p class="hint">아직 글이 없습니다.</p></div>`;   // PC 에서 누르면 빈 글이 생겨 바로 적음
     return h+'</section>';
   }
   // 상품 카드 · 상품 목록(prodCard · prodHTML)은 없앰 — 2026-12-29 운영팀 「상품은 빼기」
   function faqItem(r, open){ const d=r.data||{};
     return `<details class="fq" id="r-${esc(r.id)}"${open?' open':''}><summary data-fq="${esc(r.id)}"><span class="q">${esc(r.title)}</span>${d.boss?'<span class="tag boss">상급자 확인 필요</span>':''}${r.cat && !faqCat?`<span class="tag">${esc(r.cat)}</span>`:''}</summary>`
-      + `<div class="a md">${md(d.a)}${d.body?md(d.body):''}<div style="text-align:right;margin-top:4px"><button type="button" class="ed" style="opacity:1" data-edit="${esc(r.id)}">고치기</button></div></div></details>`; }
+      + `<div class="a" data-ed="${esc(r.id)}"><div class="md">${md(d.a)}${d.body?md(d.body):''}</div></div></details>`; }
   function faqHTML(){
     const all=byKind('faq'), cats=[...new Set(all.map(r=>r.cat||'(카테고리 없음)'))].sort(fcatSort);
     const L=all.filter(r=>!faqCat || (r.cat||'(카테고리 없음)')===faqCat);
@@ -206,12 +206,12 @@
     const kv=(l,v)=>v!=null&&v!==''?`<tr><th>${l}</th><td>${inline(String(v))}</td></tr>`:'';
     let body='';
     if(r.kind==='prod') body=`<table class="kv">${kv('구분',r.cat)}${kv('운영일',d.days)}${kv('이용 시간',d.time)}${kv('평일',won(d.pWeek))}${kv('주말·공휴일',won(d.pEnd))}${kv('정원',d.cap)}${kv('예약 마감',d.deadline)}${kv('응대 주의사항',d.caution)}${d.link?`<tr><th>상세 링크</th><td><a href="${esc(d.link)}" target="_blank" rel="noopener">${esc(d.link)}</a></td></tr>`:''}</table>${d.body?`<div class="md">${md(d.body)}</div>`:''}`;
-    else if(r.kind==='proc') body=`<table class="kv">${kv('언제 쓰나',d.when)}${kv('사용 화면',d.screen)}${kv('담당 · 보고',d.owner)}</table><div class="md">${md(d.body)}</div>`;
+    else if(r.kind==='proc') body=`<table class="kv">${[['when','언제 쓰나'],['screen','사용 화면'],['owner','담당 · 보고']].map(([k,l])=>`<tr><th>${l}</th><td data-k="${k}">${inline(String(d[k]||''))}</td></tr>`).join('')}</table><div class="md">${md(d.body)}</div>`;   // 빈 칸도 보임 (그 자리에서 적을 수 있게)
     else if(r.kind==='faq') body=`<div class="md">${md(d.a)}${md(d.body)}</div>`;
     else body=`<div class="md">${md(d.body)}</div>`;
     const H=(d.hist||[]).slice().reverse();
-    P.innerHTML=`<div class="ph"><h2>${esc(r.title||CH_NAME[r.cat]||'')}</h2><button type="button" class="win-x in-row" data-close title="닫기 (Esc)" aria-label="닫기">×</button></div><div>${r.cat&&r.kind!=='sec'?`<span class="tag ${catCls(r.cat)}">${esc(r.cat)}</span> `:''}${r.kind==='faq'&&d.boss?'<span class="tag boss">상급자 확인 필요</span>':''}</div>${body}`
-      + `<div class="acts"><button type="button" class="btn primary sm" data-edit="${esc(r.id)}">고치기</button><button type="button" class="btn sm" data-del="${esc(r.id)}">지우기</button><span class="hint" style="margin-left:auto">${r.by?esc(r.by)+' · ':''}${esc(SY.atStamp(r.updated))}</span></div>`
+    P.innerHTML=`<div class="ph"><h2 class="mn-t" data-ed="${esc(r.id)}">${esc(r.title||CH_NAME[r.cat]||'')}</h2><button type="button" class="win-x in-row" data-close title="닫기 (Esc)" aria-label="닫기">×</button></div><div class="mn-props">${r.cat&&r.kind!=='sec'?`<span class="tag ${catCls(r.cat)}">${esc(r.cat)}</span> `:''}${r.kind==='faq'&&d.boss?'<span class="tag boss">상급자 확인 필요</span>':''}</div><div class="mn-edz" data-ed="${esc(r.id)}">${body}</div>`
+      + `<div class="acts"><button type="button" class="btn sm" data-del="${esc(r.id)}">지우기</button><span class="hint" style="margin-left:auto">${r.by?esc(r.by)+' · ':''}${esc(SY.atStamp(r.updated))}</span></div>`
       + (H.length?`<details class="hist"><summary>고친 이력 ${H.length}개 (예전 내용 보기 · 되돌리기)</summary><ul>${H.map((h,i)=>`<li>${esc(new Date(h.at).toLocaleString('ko-KR'))} · ${esc(h.by||'')} 고치기 전 <button type="button" class="ed" style="opacity:1" data-hview="${esc(r.id)}" data-hi="${H.length-1-i}">보기</button> <button type="button" class="ed" style="opacity:1" data-hback="${esc(r.id)}" data-hi="${H.length-1-i}">이 내용으로 되돌리기</button></li>`).join('')}</ul></details>`:'');
     P.hidden=false; P.scrollTop=0; markIn(P, $('#q').value.trim() ? lastTerms : []); peekMark();
   }
@@ -230,6 +230,7 @@
     sec:[['cat','장','ch'],['title','작은 제목 (없어도 됨)','t'],['body','내용','big',1]],
   };
   const KIND_NAME={prod:'상품',faq:'FAQ',proc:'내부 절차',sec:'글'};
+  const fHost = () => $('#modal');   // 고치기 창은 새로 더하기 · 안내문 정리 때만 (있는 것은 그 자리에서 고침 — 아래 「노션처럼」)
   function openForm(kind, id, cat, preset){
     const r=id ? rows.find(x=>x.id===id) : null; if(id && !r) return;
     const v=r ? {title:r.title, cat:r.cat, start:r.start, end:r.end, ...r.data} : {cat:cat||'', ...(preset||{})};
@@ -253,17 +254,18 @@
     form.snap=JSON.stringify(formRow()); markDirty();
   }
   // 저장 안 한 수정 (2026-12-28 QA · 헌법 여섯 노란 점 · 고친 채 닫으면 묻기): 연 때 값과 지금 값을 견줌
-  const formDirty = () => !!(form && !$('#modal').hidden && $('#modal .mf') && form.snap!=null && JSON.stringify(formRow())!==form.snap);
+  const formDirty = () => !!(form && !$('#modal').hidden && fHost().querySelector('.mf') && form.snap!=null && JSON.stringify(formRow())!==form.snap);
   function markDirty(){ const b=$('#fSave'); if(b) b.classList.toggle('dirty', formDirty()); }
   let closing=false;
-  async function closeForm(){ if($('#modal').hidden || closing) return !closing;
-    if($('#modal .mf') && formDirty()){ closing=true; let ok=false; try{ ok=await SY.yes('저장하지 않은 수정이 있습니다. 닫을까요?', '닫기'); } finally { closing=false; } if(!ok) return false; }
-    $('#modal').hidden=true; form=null; return true; }
-  ['input','change'].forEach(ev=>document.addEventListener(ev, e=>{ if(e.target.closest && e.target.closest('#modal .mf')) markDirty(); }, true));
+  function endForm(){ form=null; $('#modal').hidden=true; }
+  async function closeForm(){ if(closing) return false; if($('#modal').hidden) return true;
+    if(formDirty()){ closing=true; let ok=false; try{ ok=await SY.yes('저장하지 않은 수정이 있습니다. 닫을까요?', '닫기'); } finally { closing=false; } if(!ok) return false; }
+    endForm(); return true; }
+  ['input','change'].forEach(ev=>document.addEventListener(ev, e=>{ if(e.target.closest && e.target.closest('.mf')) markDirty(); }, true));
   const dateBox = (k, v) => `<span class="dbox"><input class="dtxt" readonly placeholder="누르면 달력" title="누르면 달력 · 한 번 더 누르면 직접 입력 · 지우려면 직접 입력에서 비우기" inputmode="numeric"><input type="date" class="dpick" data-f="${k}" value="${esc(v||'')}" tabindex="-1" aria-hidden="true"></span>`;
   function makeDateBox(pick){ SY.dateBox(pick, {bad:toast, clearKey:true}); }   // 공통 날짜 칸 (js/common.js SY.dateBox · 위 dateBox 가 그려 둔 .dtxt 를 씀 · Backspace 로 비움)
   function formRow(){
-    const M=$('#modal'), g=k=>{ const el=M.querySelector(`[data-f="${k}"]`); return !el ? undefined : el.classList.contains('rte-ed') ? h2m(el) : el.type==='checkbox' ? el.checked : String(el.value).replace(/\r/g,'').trim(); };
+    const M=fHost(), g=k=>{ const el=M.querySelector(`[data-f="${k}"]`); return !el ? undefined : el.classList.contains('rte-ed') ? h2m(el) : el.type==='checkbox' ? el.checked : String(el.value).replace(/\r/g,'').trim(); };
     const kind=form.kind, data={};
     F[kind].forEach(([k,,t])=>{ if(['title','cat','period'].includes(k)) return; let v=g(k); if(t==='n'){ v=String(v||'').replace(/[^\d]/g,''); v=v===''?null:+v; } data[k]=v; });
     return {kind, title:g('title')||'', cat:g('cat')||'', data};   // start · end 는 넣지 않음 — 고칠 때는 예전 값 그대로 · 새것은 빈 값
@@ -283,7 +285,7 @@
       const old=form.id ? rows.find(x=>x.id===form.id) : null;
       const sameKind = rows.filter(x=>x.kind===n.kind && (n.kind!=='sec' || x.cat===n.cat));
       let r = old ? withHist(old, {...old, ...n, data:{...n.data}}) : {id:newId(n.kind[0]), ord:(Math.max(0, ...sameKind.map(x=>x.ord||0))+1), start:'', end:'', ...n};
-      if(await save([r], `${KIND_NAME[n.kind]} ${old?'고침':'더함'}: ${(n.title||CH_NAME[n.cat]||'').slice(0,30)}`)){ $('#modal').hidden=true; form=null; paint(); if(peekId===r.id) peek(r.id); }
+      if(await save([r], `${KIND_NAME[n.kind]} ${old?'고침':'더함'}: ${(n.title||CH_NAME[n.cat]||'').slice(0,30)}`)){ endForm(); paint(); if(peekId===r.id) peek(r.id); }
     } finally { busy=false; const b=$('#fSave'); if(b) b.disabled=false; }
   }
 
@@ -389,6 +391,71 @@
     return out.join('\n\n').replace(/\n{3,}/g,'\n\n').trim();
   }
 
+  // ---------- 노션처럼 그 자리에서 고치기 (2026-12-29 운영팀 「노션처럼 보기도 편하지만 고치기도 편한 느낌으로」) ----------
+  // 글 · FAQ · 절차를 누르면 보이던 모양 그대로 글쇠가 들어가 바로 고침 · 그 덩어리 위에만 작은 글 모양 줄 · 고치면 잠깐 뒤 저절로 저장(맨 처음 저장 때만 고친 이력 한 줄)
+  //  · 다른 곳을 누르거나 Esc 면 끝 · 제목 · 질문 · 카테고리 · 상급자 확인 · 절차 칸도 그 자리에서 · 새로 더하기는 예전 창
+  let LE=null;
+  const canEdit = () => !matchMedia('(max-width:820px)').matches;   // 휴대폰 · 좁은 화면은 읽기만 (2026-12-29 운영팀 「모바일에서는 읽는 것만 · 편집은 컴퓨터로」)   // {id, kind, zone, root, body, title, q, cat, boss, kv, last, histDone, t}
+  const LIVE_BTNS = RTE_BTNS.filter(([c])=>!['chk','undo','redo'].includes(c)).filter((b,i,a)=>!(b[0]==='|' && (i===a.length-1 || a[i+1][0]==='|')));
+  const liveBar = () => `<div class="rte-bar mn-fbar" role="toolbar" aria-label="글 모양">${LIVE_BTNS.map(([c,l])=>c==='|'?'<span class="rte-sep"></span>':`<button type="button" data-rte="${c}" title="${l.replace(/<[^>]+>/g,'')}">${l}</button>`).join('')}`
+    + `<span class="rte-pop" hidden>${BOX_COLORS.map(([c,l])=>`<button type="button" data-rbox="${c}" class="call-${c||'none'}">${l}</button>`).join('')}</span>`
+    + `<span class="rte-lpop" hidden><input class="rte-url" placeholder="https://… 링크 주소" inputmode="url"><button type="button" class="btn sm primary" data-rlink="ok">넣기</button></span></div>`
+    + `<div class="rte-tbar" hidden role="toolbar" aria-label="표 고치기">${TBL_BTNS.map(([c,l])=>`<button type="button" data-rte="${c}" title="표 ${l}">${l}</button>`).join('')}</div>`;
+  const faqProps = (r, d) => { const fc=[...new Set([...FAQ_CATS, ...byKind('faq').map(x=>x.cat).filter(Boolean), ...(r.cat?[r.cat]:[])])].sort(fcatSort);
+    return `<select class="sy-sel in-head mn-lcat" aria-label="카테고리"><option value=""${r.cat?'':' selected'}>(카테고리 없음)</option>${fc.map(c=>`<option${c===r.cat?' selected':''}>${esc(c)}</option>`).join('')}</select><label class="mn-lboss"><input type="checkbox"${d.boss?' checked':''}> 상급자 확인 필요</label>`; };
+  function liveStart(host, x, y){
+    const r=rows.find(q=>q.id===host.dataset.ed); if(!r || LE) return;
+    const d=r.data||{}, zone=host.closest('#peek') ? '#peek' : '#main';
+    const E={id:r.id, kind:r.kind, zone, histDone:false};
+    const bodyVal = r.kind==='faq' ? [d.a, d.body].filter(v=>String(v||'').trim()).join('\n\n') : (d.body||'');   // 예전 FAQ 의 덧붙임은 답에 합침
+    if(zone==='#peek'){ E.root=$('#peek'); E.body=E.root.querySelector('.mn-edz .md'); E.title=E.root.querySelector('.ph .mn-t');
+      if(r.kind==='faq'){ const p=E.root.querySelector('.mn-props'); p.innerHTML=faqProps(r, d); }
+      if(r.kind==='proc') E.kv=[...E.root.querySelectorAll('.kv td[data-k]')]; }
+    else if(r.kind==='sec'){ E.root=host; E.body=host.querySelector('.md'); E.title=host.querySelector('h3 .mn-t'); }
+    else { E.root=host; E.body=host.querySelector('.md'); host.insertAdjacentHTML('afterbegin', `<div class="mn-props"><div class="mn-q" contenteditable="plaintext-only" data-ime="ko">${esc(r.title)}</div>${faqProps(r, d)}</div>`); E.q=host.querySelector('.mn-q'); }   // 좁은 화면 FAQ: 질문 · 카테고리를 답 위에
+    if(!E.body) return;
+    const cs=E.root.querySelector('.mn-lcat'), cb=E.root.querySelector('.mn-lboss input'); E.cat=cs; E.boss=cb;
+    E.root.classList.add('rte','mn-ledit');
+    E.body.innerHTML = md(bodyVal, 1) || '<p><br></p>'; E.body.classList.add('rte-ed'); E.body.contentEditable='true'; E.body.spellcheck=false; E.body.dataset.ime='ko';
+    [E.title, ...(E.kv||[])].forEach(el=>{ if(el){ el.contentEditable='plaintext-only'; el.dataset.ime='ko'; } });
+    E.last=JSON.stringify(liveCollect(E)); LE=E;
+    try{ document.execCommand('defaultParagraphSeparator', false, 'p'); }catch(_){}
+    // 누른 자리에 글쇠 (없으면 글 끝)
+    let ok=false; const R=document.caretRangeFromPoint && document.caretRangeFromPoint(x, y);
+    if(R){ const n=R.startContainer.nodeType===3 ? R.startContainer.parentElement : R.startContainer; const ed=n && n.closest && n.closest('[contenteditable="true"],[contenteditable="plaintext-only"]');
+      if(ed && E.root.contains(ed)){ ed.focus(); const S=getSelection(); S.removeAllRanges(); S.addRange(R); ok=true; } }
+    if(!ok){ E.body.focus(); const R2=document.createRange(); R2.selectNodeContents(E.body); R2.collapse(false); const S=getSelection(); S.removeAllRanges(); S.addRange(R2); }
+    E.root.insertAdjacentHTML('afterbegin', liveBar());   // 글쇠를 놓은 뒤에 (줄이 먼저 들어가면 글이 밀려 엉뚱한 줄에 글쇠가 감)
+  }
+  function liveCollect(E){
+    const tx = el => el ? el.textContent.replace(/\s+/g,' ').trim() : undefined;
+    const o={body:h2m(E.body), title:tx(E.q||E.title), cat:E.cat ? E.cat.value : undefined, boss:E.boss ? E.boss.checked : undefined};
+    if(E.kv) E.kv.forEach(td=>{ o[td.dataset.k]=td.textContent.replace(/\s+/g,' ').trim(); });
+    return o;
+  }
+  function liveRow(E){   // 고친 것이 없으면 null · 맨 처음 저장만 고친 이력 한 줄
+    const n=liveCollect(E), key=JSON.stringify(n); if(key===E.last) return null; E.last=key;
+    const cur=rows.find(x=>x.id===E.id); if(!cur) return null;
+    const {hist, catAI, ...od}=cur.data||{}; const nd={...od};
+    if(E.kind==='faq'){ nd.a=n.body; delete nd.body; if(n.boss!==undefined) nd.boss=n.boss; } else nd.body=n.body;
+    if(E.kv) E.kv.forEach(td=>{ nd[td.dataset.k]=n[td.dataset.k]; });
+    const next={...cur, title:(n.title===undefined ? cur.title : (n.title || (cur.kind==='sec' ? '' : cur.title))), cat:(n.cat===undefined ? cur.cat : n.cat), data:nd};
+    if(!E.histDone){ E.histDone=true; return withHist(cur, next); }
+    return {...next, data:{...nd, hist}};
+  }
+  function liveFlush(E){ const row=liveRow(E); if(!row) return;
+    if(E.fresh && !E.saved && !String(row.data.body||'').trim()) return;   // 새로 만든 빈 글을 비운 채 나가면 저장하지 않음
+    E.saved=true; const i=rows.findIndex(x=>x.id===row.id); if(i>=0) rows[i]={...row, updated:new Date().toISOString(), by:user.name||''};
+    save([row], `${KIND_NAME[row.kind]||''} 고침: ${(row.title||CH_NAME[row.cat]||'').slice(0,30)}`); }
+  function liveTick(){ if(!LE) return; const E=LE; clearTimeout(E.t); E.t=setTimeout(()=>{ if(LE===E) liveFlush(E); }, 1200); }
+  function liveEnd(){ if(!LE) return false; const E=LE; LE=null; clearTimeout(E.t); liveFlush(E);
+    if(E.fresh && !E.saved){ const i=rows.findIndex(x=>x.id===E.id); if(i>=0) rows.splice(i,1); } E.root.classList.remove('rte','mn-ledit'); getSelection().removeAllRanges(); paint(); if(peekId) peek(peekId); return true; }
+  document.addEventListener('input', e=>{ if(LE && LE.root.contains(e.target) && !e.target.closest('.rte-lpop')) liveTick(); });
+  document.addEventListener('change', e=>{ if(LE && LE.root.contains(e.target)) liveTick(); });
+  document.addEventListener('click', e=>{ if(LE && e.target.closest && e.target.closest('.mn-fbar button,.rte-tbar button') && LE.root.contains(e.target)) liveTick(); });   // 글 모양 단추도 저장 대상
+  document.addEventListener('keydown', e=>{ if(!LE) return; const t=e.target;
+    if(e.key==='Enter' && t.getAttribute && t.getAttribute('contenteditable')==='plaintext-only'){ e.preventDefault(); if(!t.closest('.kv')){ LE.body.focus(); } } });   // 제목 · 질문 · 절차 칸은 한 줄
+  window.addEventListener('beforeunload', ()=>{ if(LE) liveFlush(LE); });
 // ▣ js/manual/04-search.js — 찾기(조사 떼기 · 비슷한 말 SYN · 점수)
   // ---------- 찾기 ----------
   // 비슷한 말: 한 묶음 안의 말은 서로 같게 봄 (자주 묻는 것 위주 · 늘려 가면 됨)
@@ -608,6 +675,18 @@
 
   // ---------- 이벤트 ----------
   document.addEventListener('click', async e=>{
+    const edZone = e.target.closest('#peek') ? '#peek' : '#main';   // 닫으며 다시 그려도 같은 덩어리를 다시 찾게
+    // 노션처럼 고치는 중: 그 덩어리 밖을 누르면 끝(저장) 하고 누른 것을 이어서 · 닫기 · 지우기는 끝낸 뒤
+    if(LE && (!LE.root.contains(e.target) || e.target.closest('[data-close],[data-del],[data-hview],[data-hback]')) && !e.target.closest('#askModal,.sy-ask,.toast')) liveEnd();
+    const nsec=e.target.closest('[data-newsec]');
+    if(nsec && canEdit() && !LE){ const k=nsec.dataset.newsec, sameKind=rows.filter(x=>x.kind==='sec' && x.cat===k);   // 빈 장: 빈 글 하나를 만들어 그 자리에서 적음 (적지 않고 나가면 빈 글은 저장하지 않음)
+      const r={id:newId('s'), kind:'sec', cat:k, title:'', start:'', end:'', ord:(Math.max(0, ...sameKind.map(x=>x.ord||0))+1), data:{body:''}};
+      rows.push(r); nsec.outerHTML=blockHTML(r); const host=document.querySelector(`#main [data-ed="${CSS.escape(r.id)}"]`); if(host){ liveStart(host, e.clientX, e.clientY); LE.fresh=true; } return; }
+    const edz=e.target.closest('[data-ed]');
+    if(edz && !LE && canEdit() && !e.target.closest('a,button,input,select,textarea,summary,label,.mf,.mn-props')){   // 글 · FAQ 답 · 자세히 보기를 누르면 그 자리에서
+      const host=edz.isConnected ? edz : document.querySelector(`${edZone} [data-ed="${CSS.escape(edz.dataset.ed)}"]`);
+      if(host && String(getSelection())===''){ const dt=host.closest('details'); if(dt) dt.open=true; liveStart(host, e.clientX, e.clientY); return; } }
+    if(LE) return;   // 고치는 덩어리 안의 누르기는 글쇠 · 글 모양 줄이 맡음
     const fq=e.target.closest('summary[data-fq]'); if(fq && wide()){ e.preventDefault(); peek(fq.dataset.fq); return; }   // 넓은 화면: FAQ 답은 셋째 열에 (펼치지 않음)
     const t=e.target.closest('#ccOut,[data-go],[data-fcat],[data-peek],[data-close],[data-edit],[data-add],[data-del],[data-fclose],#fSave,[data-goto],[data-file],#ntSave,[data-nselff],[data-nhold],[data-papply],[data-phold],[data-hview],[data-hback],[data-trash],[data-restore]'); if(!t) return;
     if(t.dataset.go!=null){ view=t.dataset.go; $('#q').value=''; history.replaceState(null,'',view==='home'?location.pathname+location.search:'#'+view); closePeek(); paint(); window.scrollTo(0,0); if(t.dataset.jump) jump(t.dataset.jump); return; }
@@ -626,7 +705,7 @@
     if(t.dataset.file){ openFile(t.dataset.file, t.dataset.fname); return; }
     if(t.dataset.del){ const r=rows.find(x=>x.id===t.dataset.del); if(!r) return;
       if(!(await SY.yes(`「${(r.title||CH_NAME[r.cat]||'이 항목').slice(0,40)}」을(를) 지울까요?`, '삭제'))) return;
-      if(await remove([r.id], (r.title||'').slice(0,30))){ if(t.closest('#modal')){ $('#modal').hidden=true; form=null; } closePeek(); paint(); } return; }
+      if(await remove([r.id], (r.title||'').slice(0,30))){ if(t.closest('.mf')){ $('#modal').hidden=true; form=null; } closePeek(); paint(); } return; }
     if(t.dataset.nselff){ const pid=await propForNotice(t.dataset.nselff); if(pid) openForm('faq', null, '', {_prop:pid}); return; }   // 「직접 정리 (상품으로)」 · 「＋ 이 제안에 상품 더하기」 는 없앰 (2026-12-29)
     if(t.dataset.nhold){ const n=rows.find(x=>x.id===t.dataset.nhold); if(n && await save([{...n, data:{...n.data, status:(n.data.status==='보류'?'정리 대기':'보류')}}], '안내문 보류')) paint(); return; }
     if(t.dataset.phold){ const p=rows.find(x=>x.id===t.dataset.phold); if(p && await save([{...p, data:{...p.data, status:'보류', doneAt:new Date().toISOString(), doneBy:user.name||''}}], '제안 보류')) paint(); return; }
@@ -640,11 +719,11 @@
     if(e.target.id==='impFile' && e.target.files[0]){ importFile(e.target.files[0]); e.target.value=''; }
   });
   document.addEventListener('keydown', e=>{
-    if(e.key==='Escape'){ const ask=document.getElementById('askModal'); if(ask && !ask.hidden) return; if(!$('#modal').hidden){ closeForm(); return; } if(!$('#peek').hidden){ closePeek(); return; } if($('#q').value){ $('#q').value=''; paint(); } }
+    if(e.key==='Escape'){ const ask=document.getElementById('askModal'); if(ask && !ask.hidden) return; if(LE){ liveEnd(); return; } if(!$('#modal').hidden){ closeForm(); return; } if(!$('#peek').hidden){ closePeek(); return; } if($('#q').value){ $('#q').value=''; paint(); } }
     if(e.key==='/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){ e.preventDefault(); $('#q').focus(); }
     if(e.key==='Enter' && e.target.matches && e.target.matches('[data-peek],[data-goto],[data-trash]')) e.target.click();
   });
-  let qT; $('#q').addEventListener('input', ()=>{ clearTimeout(qT); qT=setTimeout(()=>{ closePeek(); paint(); window.scrollTo(0,0); }, 180); });
+  let qT; $('#q').addEventListener('input', ()=>{ liveEnd(); clearTimeout(qT); qT=setTimeout(()=>{ closePeek(); paint(); window.scrollTo(0,0); }, 180); });
   window.addEventListener('hashchange', ()=>{ const h=toView(location.hash.slice(1)); if(h!==view){ view=h; paint(); } });
   // 머리 · 찾기 칸 고정 (2026-11-24): 높이를 재서 차례 · 고정 위치에 씀 (--mn-hh 머리 · --mn-th 찾기 칸)
   const fixTop = () => { const h=document.querySelector('body > header'), t=$('.mn-top'); const R=document.documentElement.style; R.setProperty('--mn-hh', (h?h.offsetHeight:0)+'px'); R.setProperty('--mn-th', (t?t.offsetHeight:0)+'px'); };
@@ -652,6 +731,6 @@
   if(window.ResizeObserver){ const ro=new ResizeObserver(fixTop); [document.querySelector('body > header'), $('.mn-top')].forEach(el=>el && ro.observe(el)); }   // 머리줄 높이가 나중에 바뀌어도(휴대폰에서 단추가 늦게 들어와 줄었다 늘었다) 찾기 칸이 본문을 덮지 않게 (2026-12-28 QA)
   closePeek();
   load();
-  SY.live.onRev(()=>{ if($('#modal').hidden && !busy) load(true); });
+  SY.live.onRev(()=>{ if($('#modal').hidden && !form && !LE && !busy) load(true); });
   window.SY_MANUAL = { terms, md, h2m, rows:()=>rows, search:q=>{ const g=terms(q); return DOCS.map(d=>({t:d.title, k:d.kind, s:score(d,g,{price:/얼마|가격|요금/.test(q)})})).filter(x=>x.s>0.6).sort((a,b)=>b.s-a.s).slice(0,8); } };   // 시험용
 })();

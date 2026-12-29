@@ -9,6 +9,18 @@
 
   // ---------- 이벤트 ----------
   document.addEventListener('click', async e=>{
+    const edZone = e.target.closest('#peek') ? '#peek' : '#main';   // 닫으며 다시 그려도 같은 덩어리를 다시 찾게
+    // 노션처럼 고치는 중: 그 덩어리 밖을 누르면 끝(저장) 하고 누른 것을 이어서 · 닫기 · 지우기는 끝낸 뒤
+    if(LE && (!LE.root.contains(e.target) || e.target.closest('[data-close],[data-del],[data-hview],[data-hback]')) && !e.target.closest('#askModal,.sy-ask,.toast')) liveEnd();
+    const nsec=e.target.closest('[data-newsec]');
+    if(nsec && canEdit() && !LE){ const k=nsec.dataset.newsec, sameKind=rows.filter(x=>x.kind==='sec' && x.cat===k);   // 빈 장: 빈 글 하나를 만들어 그 자리에서 적음 (적지 않고 나가면 빈 글은 저장하지 않음)
+      const r={id:newId('s'), kind:'sec', cat:k, title:'', start:'', end:'', ord:(Math.max(0, ...sameKind.map(x=>x.ord||0))+1), data:{body:''}};
+      rows.push(r); nsec.outerHTML=blockHTML(r); const host=document.querySelector(`#main [data-ed="${CSS.escape(r.id)}"]`); if(host){ liveStart(host, e.clientX, e.clientY); LE.fresh=true; } return; }
+    const edz=e.target.closest('[data-ed]');
+    if(edz && !LE && canEdit() && !e.target.closest('a,button,input,select,textarea,summary,label,.mf,.mn-props')){   // 글 · FAQ 답 · 자세히 보기를 누르면 그 자리에서
+      const host=edz.isConnected ? edz : document.querySelector(`${edZone} [data-ed="${CSS.escape(edz.dataset.ed)}"]`);
+      if(host && String(getSelection())===''){ const dt=host.closest('details'); if(dt) dt.open=true; liveStart(host, e.clientX, e.clientY); return; } }
+    if(LE) return;   // 고치는 덩어리 안의 누르기는 글쇠 · 글 모양 줄이 맡음
     const fq=e.target.closest('summary[data-fq]'); if(fq && wide()){ e.preventDefault(); peek(fq.dataset.fq); return; }   // 넓은 화면: FAQ 답은 셋째 열에 (펼치지 않음)
     const t=e.target.closest('#ccOut,[data-go],[data-fcat],[data-peek],[data-close],[data-edit],[data-add],[data-del],[data-fclose],#fSave,[data-goto],[data-file],#ntSave,[data-nselff],[data-nhold],[data-papply],[data-phold],[data-hview],[data-hback],[data-trash],[data-restore]'); if(!t) return;
     if(t.dataset.go!=null){ view=t.dataset.go; $('#q').value=''; history.replaceState(null,'',view==='home'?location.pathname+location.search:'#'+view); closePeek(); paint(); window.scrollTo(0,0); if(t.dataset.jump) jump(t.dataset.jump); return; }
@@ -27,7 +39,7 @@
     if(t.dataset.file){ openFile(t.dataset.file, t.dataset.fname); return; }
     if(t.dataset.del){ const r=rows.find(x=>x.id===t.dataset.del); if(!r) return;
       if(!(await SY.yes(`「${(r.title||CH_NAME[r.cat]||'이 항목').slice(0,40)}」을(를) 지울까요?`, '삭제'))) return;
-      if(await remove([r.id], (r.title||'').slice(0,30))){ if(t.closest('#modal')){ $('#modal').hidden=true; form=null; } closePeek(); paint(); } return; }
+      if(await remove([r.id], (r.title||'').slice(0,30))){ if(t.closest('.mf')){ $('#modal').hidden=true; form=null; } closePeek(); paint(); } return; }
     if(t.dataset.nselff){ const pid=await propForNotice(t.dataset.nselff); if(pid) openForm('faq', null, '', {_prop:pid}); return; }   // 「직접 정리 (상품으로)」 · 「＋ 이 제안에 상품 더하기」 는 없앰 (2026-12-29)
     if(t.dataset.nhold){ const n=rows.find(x=>x.id===t.dataset.nhold); if(n && await save([{...n, data:{...n.data, status:(n.data.status==='보류'?'정리 대기':'보류')}}], '안내문 보류')) paint(); return; }
     if(t.dataset.phold){ const p=rows.find(x=>x.id===t.dataset.phold); if(p && await save([{...p, data:{...p.data, status:'보류', doneAt:new Date().toISOString(), doneBy:user.name||''}}], '제안 보류')) paint(); return; }
@@ -41,11 +53,11 @@
     if(e.target.id==='impFile' && e.target.files[0]){ importFile(e.target.files[0]); e.target.value=''; }
   });
   document.addEventListener('keydown', e=>{
-    if(e.key==='Escape'){ const ask=document.getElementById('askModal'); if(ask && !ask.hidden) return; if(!$('#modal').hidden){ closeForm(); return; } if(!$('#peek').hidden){ closePeek(); return; } if($('#q').value){ $('#q').value=''; paint(); } }
+    if(e.key==='Escape'){ const ask=document.getElementById('askModal'); if(ask && !ask.hidden) return; if(LE){ liveEnd(); return; } if(!$('#modal').hidden){ closeForm(); return; } if(!$('#peek').hidden){ closePeek(); return; } if($('#q').value){ $('#q').value=''; paint(); } }
     if(e.key==='/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){ e.preventDefault(); $('#q').focus(); }
     if(e.key==='Enter' && e.target.matches && e.target.matches('[data-peek],[data-goto],[data-trash]')) e.target.click();
   });
-  let qT; $('#q').addEventListener('input', ()=>{ clearTimeout(qT); qT=setTimeout(()=>{ closePeek(); paint(); window.scrollTo(0,0); }, 180); });
+  let qT; $('#q').addEventListener('input', ()=>{ liveEnd(); clearTimeout(qT); qT=setTimeout(()=>{ closePeek(); paint(); window.scrollTo(0,0); }, 180); });
   window.addEventListener('hashchange', ()=>{ const h=toView(location.hash.slice(1)); if(h!==view){ view=h; paint(); } });
   // 머리 · 찾기 칸 고정 (2026-11-24): 높이를 재서 차례 · 고정 위치에 씀 (--mn-hh 머리 · --mn-th 찾기 칸)
   const fixTop = () => { const h=document.querySelector('body > header'), t=$('.mn-top'); const R=document.documentElement.style; R.setProperty('--mn-hh', (h?h.offsetHeight:0)+'px'); R.setProperty('--mn-th', (t?t.offsetHeight:0)+'px'); };
@@ -53,6 +65,6 @@
   if(window.ResizeObserver){ const ro=new ResizeObserver(fixTop); [document.querySelector('body > header'), $('.mn-top')].forEach(el=>el && ro.observe(el)); }   // 머리줄 높이가 나중에 바뀌어도(휴대폰에서 단추가 늦게 들어와 줄었다 늘었다) 찾기 칸이 본문을 덮지 않게 (2026-12-28 QA)
   closePeek();
   load();
-  SY.live.onRev(()=>{ if($('#modal').hidden && !busy) load(true); });
+  SY.live.onRev(()=>{ if($('#modal').hidden && !form && !LE && !busy) load(true); });
   window.SY_MANUAL = { terms, md, h2m, rows:()=>rows, search:q=>{ const g=terms(q); return DOCS.map(d=>({t:d.title, k:d.kind, s:score(d,g,{price:/얼마|가격|요금/.test(q)})})).filter(x=>x.s>0.6).sort((a,b)=>b.s-a.s).slice(0,8); } };   // 시험용
 })();
