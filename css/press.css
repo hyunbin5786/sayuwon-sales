@@ -14,7 +14,7 @@ main.press-main{display:block;max-width:none}
 .pr-bar label{display:inline-flex;gap:4px;align-items:center}
 .pr-tw{max-height:calc(100vh - 300px);overflow:auto;border:1px solid var(--line);border-radius:var(--r-8);margin-top:8px}
 .pr-t{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--fs-13)}
-.pr-t th{position:sticky;top:0;z-index:1;background:var(--pine);color:var(--white);font-weight:600;text-align:left;padding:7px 8px;white-space:nowrap}
+.pr-t th{position:sticky;top:0;z-index:1;background:var(--pine);color:var(--white);font-weight:600;text-align:left;padding:7px 8px;white-space:nowrap;box-shadow:1px 0 0 var(--pine)}   /* 넓은 화면에서 칸 사이 흰 세로 줄이 비치지 않게 (2026-12-29) */
 .pr-t td{padding:5px 8px;border-bottom:1px solid var(--gray-92);vertical-align:top}
 .pr-t tr.pr-r{cursor:pointer}   /* 줄을 누르면 수정 창 (2026-12-05) */
 .pr-t tr.pr-r:hover td{background:var(--card-2)}
