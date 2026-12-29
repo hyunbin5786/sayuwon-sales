@@ -198,7 +198,7 @@
       const mOld=String(a.m||''), mNew=v.m && SY.key(v.m)!==SY.key(mOld) ? v.m : '';   // 매체 이름을 바꾸면 이 기사로 자동 등록된 기자의 매체도 (2026-12-29 운영팀 「그 아래에 자동으로 등록된 기자의 매체명도 그에 맞게」) — 기자 매체가 예전 기사 매체와 같을 때만
       if(mNew) newW.forEach(w=>{ if(!w.media || mSame(w.media, mOld)) w.media=mNew; });
       let ord=rows.reduce((m,x)=>Math.min(m, +x.ord||0), 0);
-      const add=newW.map(w=>({list:'새 기사', upd:today, cat:w.cat||'', media:w.media, name:w.name, pos:w.pos||'', phone:w.phone||'', email:w.email||'', memo:w.memo||'', beat:w.beat||'', arts:JSON.stringify([{u:v.u, t:v.t, m:v.m, d:v.d, src:'자동'}]), ord:--ord}));   // 새 기자 = 이 기사를 단 채로 바로 만듦
+      const add=newW.map(w=>({list:'새 기사', upd:today, cat:w.cat||'', media:w.media, name:w.name, pos:'', phone:w.phone||'', email:w.email||'', memo:SY_PRESS.posMemo(w.pos, w.memo), beat:w.beat||'', arts:JSON.stringify([{u:v.u, t:v.t, m:v.m, d:v.d, src:'자동'}]), ord:--ord}));   // 새 기자 = 이 기사를 단 채로 바로 만듦
       new Set([...a.who.map(w=>w.id), ...T]).forEach(id=>{ const r=rows.find(x=>x.id===id); if(!r) return; const A=artsOf(r), old=A.find(x=>x.u===a.u), rest=A.filter(x=>x.u!==a.u && x.u!==v.u);
         const o2=rowOut(r, T.has(id) ? rest.concat([{u:v.u, t:v.t, m:v.m, d:v.d, src:(old && old.src)||'자동'}]) : rest);
         if(mNew && T.has(id) && old && old.src==='자동' && (!r.media || mSame(r.media, mOld))) o2.media=mNew;   // 자동 등록된 기자(이 기사가 「자동」) · 사람이 손으로 단 기사는 그대로

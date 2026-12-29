@@ -15,7 +15,7 @@
   const $ = s => document.querySelector(s), esc = SY.esc;
   const user = SY.user() || {}; $('#me').innerHTML = user.name ? `<b>${esc(user.name)}</b>` : '';
   const toast = (m, ms=2600) => SY.toast(m, ms), st = SY.saveSt;   // 알림 · 저장 상태 = 공통 (js/common.js)
-  const COLS = [['beat','기자 구분'],['name','이름 직위'],['pos','소속'],['phone','휴대폰'],['email','이메일'],['media','매체'],['cat','매체 구분'],['arts','사유원 기사'],['memo','메모']];   // 2026-12-29 운영팀: 기자 구분 → 이름 → 직위 · 소속 → 휴대폰 → 이메일 → 매체 → 매체 구분 → 사유원 기사 → 메모 · 수정일 열 없앰(값은 그대로 저장)   // 수정일 → 메모 순서 (2026-12-15 운영팀)
+  const COLS = [['beat','기자 구분'],['name','이름 직위'],['phone','휴대폰'],['email','이메일'],['media','매체'],['cat','매체 구분'],['arts','사유원 기사'],['memo','메모']];   // 2026-12-29 운영팀: 기자 구분 → 이름 → 직위 · 소속 → 휴대폰 → 이메일 → 매체 → 매체 구분 → 사유원 기사 → 메모 · 수정일 열 없앰(값은 그대로 저장)   // 수정일 → 메모 순서 (2026-12-15 운영팀)
   const FIELDS = COLS.filter(([k])=>k!=='beat' && k!=='arts' && k!=='upd');   // 칸에 적는 것 · 엑셀 열이 들어갈 수 있는 칸
   const INFO = ['cat','media','name','pos','phone','email'];   // 고쳐 저장하면 수정일이 오늘이 되는 칸 (2026-12-15)
   const BEATS = SY_PRESS.BEATS, beatsOf = SY_PRESS.beatsOf, catOf = media => SY_PRESS.catOf(rows, media);   // 기사 구분 목록 · 읽기 · 매체 구분 짐작 = js/presslib.js 한 곳 (2026-12-15 · catOf 는 2026-12-28 QA — 빠져 있어 기자 추가 창에서 매체를 적으면 오류가 나던 것)
@@ -84,7 +84,7 @@
       SY_SORT.bind(hd, ()=>sortS, s=>{ sortS=s; render(); }, {arts:'num', upd:'date'}); }   // 열 제목 = 한 번만 그림 · 누르면 그 열로 정렬 (2026-12-15)
     $('#body').innerHTML = show.length ? show.map(r=>{ const dup=isDup(r, cnt);
       return `<tr class="pr-r${checked.has(r.id)?' sel':''}" data-id="${esc(r.id)}"><td class="ck"><input type="checkbox" data-ck="${esc(r.id)}"${checked.has(r.id)?' checked':''}></td>`
-        + COLS.map(([k])=>`<td class="c-${k}${k==='email'&&dup?' dup':''}">${k==='beat' ? beatTags(r) : k==='arts' ? artBtn(r) : esc(r[k]||'')}</td>`).join('') + `</tr>`; }).join('')
+        + COLS.map(([k])=>`<td class="c-${k}${k==='email'&&dup?' dup':''}"${k==='memo'&&r.memo ? ` title="${esc(r.memo)}"` : ''}>${k==='beat' ? beatTags(r) : k==='arts' ? artBtn(r) : esc(r[k]||'')}</td>`).join('') + `</tr>`; }).join('')
       : `<tr><td colspan="${COLS.length+1}" class="empty">${rows.length ? '찾은 기자가 없습니다.' : '아직 명단이 없습니다.'}</td></tr>`;
     $('#more').innerHTML = '';   // 「모두 보기」 없앰 — 늘 모두 (2026-12-15)
     $('#delSel').disabled=!checked.size; $('#delSel').textContent = checked.size ? `선택 삭제 (${checked.size})` : '선택 삭제';
@@ -108,7 +108,7 @@
       + `<div class="pr-f pr-f-beat"><span>기자 구분${tagOn ? `<span class="pr-bt${g?'':' chk'}" id="${p}_btg"${g?` data-auto="1" title="자동 · ${esc(g.why)}"`:''}>${g?'자동':'AI 대기'}</span>` : ''}</span>`
       + `<div class="pr-bdd"><button type="button" class="sy-sel pr-bbtn" data-bdd="${p}" aria-haspopup="true" aria-expanded="false">${bddLabel(mine)}</button>`
       + `<div class="pr-bpop" data-bpop="${p}" hidden><div class="pr-beats">${[...BEATS, ...extra].map(b=>`<label class="pr-bk"><input type="checkbox" data-beat="${p}" value="${esc(b)}"${mine.includes(b)?' checked':''}><span>${esc(b)}</span></label>`).join('')}</div></div></div></div>`
-      + f('name', '이름 / 직위') + f('pos', '소속')
+      + f('name', '이름 / 직위')
       + f('phone', '휴대폰', `type="tel" data-tel inputmode="tel" autocomplete="off" placeholder="010-0000-0000"`) + f('email', '이메일', `type="email" autocomplete="off" spellcheck="false"`)
       + `<label class="pr-f pr-f-cat"><span>매체 구분${isNew ? '<span class="pr-bt" id="pa_ctg" hidden>자동</span>' : ''}</span>${catSel(p, r.cat)}</label>`
       + f('media', '매체')
@@ -244,8 +244,8 @@
     const any=paBeats().some(x=>x.checked), au=any && !!tg.dataset.auto; tg.hidden=any && !au; tg.textContent=au?'자동':'AI 대기'; tg.classList.toggle('chk', !au); }
   function paAuto(){ const c=$('#pa_cat'), tg=$('#pa_btg'), md=$('#pa_media').value;
     if(!c.value || c.dataset.auto){ const v=catOf(md); setCat(c, v); if(v) c.dataset.auto='1'; else delete c.dataset.auto; }
-    if(!paBeats().some(x=>x.checked) || tg.dataset.auto){ const g=SY_PRESS.guess(rows, {media:md, pos:$('#pa_pos').value, email:$('#pa_email').value, phone:$('#pa_phone').value}), v=g ? g.b : '', vs=g ? (g.bs||[g.b]) : []; paBeats().forEach(x=>{ x.checked = vs.includes(x.value); }); bddPaint('pa'); if(v){ tg.dataset.auto='1'; tg.title='자동 · '+g.why; } else { delete tg.dataset.auto; tg.removeAttribute('title'); } } }
-  AM.addEventListener('input', e=>{ const t=e.target; if(t.closest('#addOneBox')){ if(t.id==='pa_cat') delete t.dataset.auto; if(['pa_media','pa_pos','pa_email','pa_phone'].includes(t.id)) paAuto(); paTags(); aDirty(); dupMsg('pa'); } });   // 직위 · 이메일 · 휴대폰도 근거 (2026-12-15)
+    if(!paBeats().some(x=>x.checked) || tg.dataset.auto){ const g=SY_PRESS.guess(rows, {media:md, memo:$('#pa_memo').value, email:$('#pa_email').value, phone:$('#pa_phone').value}), v=g ? g.b : '', vs=g ? (g.bs||[g.b]) : []; paBeats().forEach(x=>{ x.checked = vs.includes(x.value); }); bddPaint('pa'); if(v){ tg.dataset.auto='1'; tg.title='자동 · '+g.why; } else { delete tg.dataset.auto; tg.removeAttribute('title'); } } }
+  AM.addEventListener('input', e=>{ const t=e.target; if(t.closest('#addOneBox')){ if(t.id==='pa_cat') delete t.dataset.auto; if(['pa_media','pa_memo','pa_email','pa_phone'].includes(t.id)) paAuto(); paTags(); aDirty(); dupMsg('pa'); } });   // 직위 · 이메일 · 휴대폰도 근거 (2026-12-15)
   AM.addEventListener('change', e=>{ const t=e.target; if(t.closest('#addOneBox')){ if(t.dataset.beat==='pa'){ delete $('#pa_btg').dataset.auto; $('#pa_btg').removeAttribute('title'); paTags(); } aDirty(); } else onImpChange(e); });
   const aDirty = () => { const v=formVal('pa'); $('#addGo').classList.toggle('dirty', mode==='one' ? Object.values(v).some(Boolean) : impPick().length>0); };
   function topLabel(){ const b=$('#addGo'), n=impPick().length; b.textContent = mode==='xl' ? (n ? `넣기 (${n}명)` : '넣기') : '추가'; aDirty(); }
@@ -326,7 +326,7 @@
   async function impGo(){ const P=impPick(); if(!P.length){ toast('넣을 기자를 체크해 주세요.'); return; }
     const b=$('#addGo'); b.disabled=true; let n=0;
     try{ let ord=rows.reduce((m,r)=>Math.max(m, +r.ord||0), 0)+1;
-      const L=P.map(({r, s})=>({list:s.name, cat:r.cat, media:r.media, name:r.name, pos:r.pos, phone:r.phone, email:r.email, memo:r.memo, ord:ord++}));   // list = 어느 파일 · 시트에서 왔는지 (화면에는 안 보임)
+      const L=P.map(({r, s})=>({list:s.name, cat:r.cat, media:r.media, name:r.name, pos:'', phone:r.phone, email:r.email, memo:SY_PRESS.posMemo(r.pos, r.memo), ord:ord++}));   // 엑셀의 소속 칸은 메모 앞에 「소속: …」 (2026-12-29 소속 열 없앰)   // list = 어느 파일 · 시트에서 왔는지 (화면에는 안 보임)
       for(let i=0;i<L.length;i+=500){ const part=L.slice(i, i+500); b.textContent=`넣는 중… ${i}/${L.length}`; await save(part, '엑셀로 추가'); n+=part.length; }
       closeM(AM, true); await load(true); toast(`${n}명을 넣었습니다.`, 3500); }
     catch(e){ $('#xlErr').textContent=`넣다가 멈췄습니다 (${n}명 넣음): `+(e.code||e.message); await load(true); reJudge(); }
