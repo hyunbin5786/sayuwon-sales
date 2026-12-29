@@ -15,7 +15,7 @@
   const $ = s => document.querySelector(s), esc = SY.esc;
   const user = SY.user() || {}; $('#me').innerHTML = user.name ? `<b>${esc(user.name)}</b>` : '';
   const toast = (m, ms=2600) => SY.toast(m, ms), st = SY.saveSt;   // 알림 · 저장 상태 = 공통 (js/common.js)
-  const COLS = [['beat','기사 구분'],['cat','매체 구분'],['media','매체'],['name','이름'],['arts','사유원 기사'],['pos','직위 · 소속'],['phone','휴대폰'],['email','이메일'],['upd','수정일'],['memo','메모']];   // 수정일 → 메모 순서 (2026-12-15 운영팀)
+  const COLS = [['beat','기자 구분'],['cat','매체 구분'],['media','매체'],['name','이름'],['arts','사유원 기사'],['pos','직위 · 소속'],['phone','휴대폰'],['email','이메일'],['upd','수정일'],['memo','메모']];   // 수정일 → 메모 순서 (2026-12-15 운영팀)
   const FIELDS = COLS.filter(([k])=>k!=='beat' && k!=='arts' && k!=='upd');   // 칸에 적는 것 · 엑셀 열이 들어갈 수 있는 칸
   const INFO = ['cat','media','name','pos','phone','email'];   // 고쳐 저장하면 수정일이 오늘이 되는 칸 (2026-12-15)
   const BEATS = SY_PRESS.BEATS, beatsOf = SY_PRESS.beatsOf, catOf = media => SY_PRESS.catOf(rows, media);   // 기사 구분 목록 · 읽기 · 매체 구분 짐작 = js/presslib.js 한 곳 (2026-12-15 · catOf 는 2026-12-28 QA — 빠져 있어 기자 추가 창에서 매체를 적으면 오류가 나던 것)
@@ -29,7 +29,7 @@
   const emailOf = r => (String(r.email||'').match(EMAIL_RE)||[]).map(e=>e.toLowerCase());
   let rows=[], loaded=false, limit=Infinity, sortS=null, G=new Map();   // sortS = 열 제목 정렬(SY_SORT) · G = AI 대기 줄의 기사 구분 짐작 {b, why} (그릴 때마다 다시)
   const checked=new Set();
-  const effBeats = r => { const b=beatsOf(r); if(b.length) return b; const g=G.get(r.id); return g ? [g.b] : []; };   // 표 · 거르기 · 내려받기에 쓰는 기사 구분 (짐작 포함)
+  const effBeats = r => { const b=beatsOf(r); if(b.length) return b; const g=G.get(r.id); return g ? (g.bs||[g.b]) : []; };   // 표 · 거르기 · 내려받기에 쓰는 기사 구분 (짐작 포함)
   function guessAll(){ G=new Map(); const I=SY_PRESS.index(rows); rows.forEach(r=>{ if(SY_PRESS.waiting(r)){ const g=SY_PRESS.guess(rows, r, I); if(g) G.set(r.id, g); } }); }
 
   // ---------- 받기 · 저장 ----------
@@ -77,7 +77,7 @@
     cs.innerHTML = `<option value="">매체 구분 전체</option>` + cats.map(c=>`<option${c===cv?' selected':''}>${esc(c)}</option>`).join('');
     guessAll(); const bc=new Map(); let none=0; rows.forEach(r=>{ const b=effBeats(r); if(!b.length) none++; b.forEach(x=>bc.set(x,(bc.get(x)||0)+1)); });
     const bs=$('#beat'), bv=bs.value, bl=[...BEATS, ...[...bc.keys()].filter(b=>!BEATS.includes(b))].filter(b=>bc.get(b));
-    bs.innerHTML = `<option value="">기사 구분 전체</option>` + bl.map(b=>`<option value="${esc(b)}"${b===bv?' selected':''}>${esc(b)} (${bc.get(b)})</option>`).join('') + (none?`<option value="-"${bv==='-'?' selected':''}>구분 없음 (${none})</option>`:'');
+    bs.innerHTML = `<option value="">기자 구분 전체</option>` + bl.map(b=>`<option value="${esc(b)}"${b===bv?' selected':''}>${esc(b)} (${bc.get(b)})</option>`).join('') + (none?`<option value="-"${bv==='-'?' selected':''}>구분 없음 (${none})</option>`:'');
     const F=filtered(), cnt=dupCount(), show=F.slice(0, limit);
     $('#sum').textContent = `${rows.length}명${F.length!==rows.length?` · 보이는 ${F.length}명`:''}${checked.size?` · 체크 ${checked.size}명`:''}`;
     const hd=$('#head'); if(!hd.firstChild){ hd.innerHTML = `<tr><th class="ck"><input type="checkbox" id="ckAll" title="보이는 줄 모두"></th>${COLS.map(([k,l])=>`<th class="c-${k}"><button type="button" class="sy-sortbtn" data-sy-sort="${k}">${l}</button></th>`).join('')}</tr>`;
@@ -100,12 +100,12 @@
     const tr=e.target.closest('#body tr.pr-r'); if(tr && !e.target.closest('input,button,a,label')) openEdit(tr.dataset.id); });   // 줄을 누르면 수정 창 (2026-12-05)
 
   // ---------- 칸 (직접 추가 · 수정 창이 같이 씀) ----------
-  function formHTML(p, r){ r=r||{}; const g=p==='pe' && SY_PRESS.waiting(r) ? G.get(r.id) : null, mine=g ? [g.b] : beatsOf(r), extra=mine.filter(b=>!BEATS.includes(b));
+  function formHTML(p, r){ r=r||{}; const g=p==='pe' && SY_PRESS.waiting(r) ? G.get(r.id) : null, mine=g ? (g.bs||[g.b]) : beatsOf(r), extra=mine.filter(b=>!BEATS.includes(b));
     const isNew = p==='pa', tagOn = isNew || (p==='pe' && SY_PRESS.waiting(r));   // 기자 추가 창 · AI 대기 줄의 수정 창에 「자동」 · 「AI 대기」 (2026-12-10 · 2026-12-15 수정 창도)
     const f=(k, lab, attrs)=>`<label class="pr-f pr-f-${k}"><span>${lab}${isNew && k==='cat' ? '<span class="pr-bt" id="pa_ctg" hidden>자동</span>' : ''}</span><input id="${p}_${k}" value="${esc(r[k]||'')}" ${attrs||'data-ime="ko" autocomplete="off"'}></label>`;
     const src=String(r.beatsrc||'').split('\n').map(s=>s.trim()).filter(s=>/^https?:\/\//.test(s));
     return `<div class="pr-form">`
-      + `<div class="pr-f pr-f-beat"><span>기사 구분${tagOn ? `<span class="pr-bt${g?'':' chk'}" id="${p}_btg"${g?` data-auto="1" title="자동 · ${esc(g.why)}"`:''}>${g?'자동':'AI 대기'}</span>` : ''}</span><div class="pr-beats">${[...BEATS, ...extra].map(b=>`<label class="pr-bk"><input type="checkbox" data-beat="${p}" value="${esc(b)}"${mine.includes(b)?' checked':''}><span>${esc(b)}</span></label>`).join('')}</div>`
+      + `<div class="pr-f pr-f-beat"><span>기자 구분${tagOn ? `<span class="pr-bt${g?'':' chk'}" id="${p}_btg"${g?` data-auto="1" title="자동 · ${esc(g.why)}"`:''}>${g?'자동':'AI 대기'}</span>` : ''}</span><div class="pr-beats">${[...BEATS, ...extra].map(b=>`<label class="pr-bk"><input type="checkbox" data-beat="${p}" value="${esc(b)}"${mine.includes(b)?' checked':''}><span>${esc(b)}</span></label>`).join('')}</div>`
       + (src.length ? `<div class="pr-src-links"><span>근거 기사</span>${src.map((u,i)=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" title="${esc(u)}">기사 ${i+1}</a>`).join('')}</div>` : '') + `</div>`
       + f('cat', '매체 구분') + f('media', '매체') + f('name', '이름') + f('pos', '직위 · 소속')
       + f('phone', '휴대폰', `type="tel" data-tel inputmode="tel" autocomplete="off" placeholder="010-0000-0000"`) + f('email', '이메일', `type="email" autocomplete="off" spellcheck="false"`)
@@ -222,7 +222,7 @@
     const any=paBeats().some(x=>x.checked), au=any && !!tg.dataset.auto; tg.hidden=any && !au; tg.textContent=au?'자동':'AI 대기'; tg.classList.toggle('chk', !au); }
   function paAuto(){ const c=$('#pa_cat'), tg=$('#pa_btg'), md=$('#pa_media').value;
     if(!c.value || c.dataset.auto){ const v=catOf(md); c.value=v; if(v) c.dataset.auto='1'; else delete c.dataset.auto; }
-    if(!paBeats().some(x=>x.checked) || tg.dataset.auto){ const g=SY_PRESS.guess(rows, {media:md, pos:$('#pa_pos').value, email:$('#pa_email').value, phone:$('#pa_phone').value}), v=g ? g.b : ''; paBeats().forEach(x=>{ x.checked = !!v && x.value===v; }); if(v){ tg.dataset.auto='1'; tg.title='자동 · '+g.why; } else { delete tg.dataset.auto; tg.removeAttribute('title'); } } }
+    if(!paBeats().some(x=>x.checked) || tg.dataset.auto){ const g=SY_PRESS.guess(rows, {media:md, pos:$('#pa_pos').value, email:$('#pa_email').value, phone:$('#pa_phone').value}), v=g ? g.b : '', vs=g ? (g.bs||[g.b]) : []; paBeats().forEach(x=>{ x.checked = vs.includes(x.value); }); if(v){ tg.dataset.auto='1'; tg.title='자동 · '+g.why; } else { delete tg.dataset.auto; tg.removeAttribute('title'); } } }
   AM.addEventListener('input', e=>{ const t=e.target; if(t.closest('#addOneBox')){ if(t.id==='pa_cat') delete t.dataset.auto; if(['pa_media','pa_pos','pa_email','pa_phone'].includes(t.id)) paAuto(); paTags(); aDirty(); dupMsg('pa'); } });   // 직위 · 이메일 · 휴대폰도 근거 (2026-12-15)
   AM.addEventListener('change', e=>{ const t=e.target; if(t.closest('#addOneBox')){ if(t.dataset.beat==='pa'){ delete $('#pa_btg').dataset.auto; $('#pa_btg').removeAttribute('title'); paTags(); } aDirty(); } else onImpChange(e); });
   const aDirty = () => { const v=formVal('pa'); $('#addGo').classList.toggle('dirty', mode==='one' ? Object.values(v).some(Boolean) : impPick().length>0); };
@@ -362,10 +362,10 @@
   //  2026-12-17 운영팀 「AI 대기를 모두 확인하고 모르겠으면 확인 필요로」 → 근거가 없는 기자는 「확인 필요」로 저장(사람이 직접 확인) · 그래서 누르고 나면 AI 대기가 남지 않음
   $('#beatFill').onclick=()=>{ guessAll(); const W=rows.filter(r=>SY_PRESS.waiting(r)), P=W.filter(r=>G.get(r.id)), N=W.length-P.length;
     if(!W.length){ toast('AI 대기 기자가 없습니다.'); return; }
-    SY_ask(`AI 대기 <b>${W.length}명</b>을 확인합니다 — ${P.length ? `<b>${P.length}명</b>은 기사 구분을 채우고` : ''}${P.length && N ? ' · ' : ''}${N ? `<b>${N}명</b>은 「확인 필요」로` : ''} 저장할까요?`, '채우기', async()=>{
+    SY_ask(`AI 대기 <b>${W.length}명</b>을 확인합니다 — ${P.length ? `<b>${P.length}명</b>은 기자 구분을 채우고` : ''}${P.length && N ? ' · ' : ''}${N ? `<b>${N}명</b>은 「확인 필요」로` : ''} 저장할까요?`, '채우기', async()=>{
       const B=$('#beatFill'); B.disabled=true;
       try{ const L=W.map(r=>{ const g=G.get(r.id); return {...r, beat:g ? g.b : '확인 필요', beatsrc:r.beatsrc||'', _arts:undefined, _artsRaw:undefined}; });
-        for(let i=0;i<L.length;i+=200) await save(L.slice(i, i+200), '기사 구분 채우기');
+        for(let i=0;i<L.length;i+=200) await save(L.slice(i, i+200), '기자 구분 채우기');
         L.forEach(o=>{ const r=rows.find(x=>x.id===o.id); if(r) r.beat=o.beat; }); render(); toast(`${P.length}명 채움 · ${N}명 확인 필요`, 3500); }
       catch(_){} finally{ B.disabled=false; } }); };
 

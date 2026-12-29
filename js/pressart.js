@@ -60,7 +60,7 @@
   function tagPaint(){ const c=F.querySelector('.pn-nc'); if(!c) return; F.querySelector('.pn-ct').hidden=!c.dataset.auto; const any=!!F.querySelector('.pn-nb:checked'), au=any && !!F.querySelector('.pr-beats').dataset.auto, tg=F.querySelector('.pn-btg'); tg.hidden=any && !au; tg.textContent=au?'자동':'AI 대기'; tg.classList.toggle('chk', !au); }
   function catAuto(){ const c=F.querySelector('.pn-nc'), m=F.querySelector('.pn-nm'); if(!c || !m) return;
     if(!c.value || c.dataset.auto){ const v=catOf(m.value); c.value=v; if(v) c.dataset.auto='1'; else delete c.dataset.auto; }
-    const bb=F.querySelector('.pr-beats'); if(!F.querySelector('.pn-nb:checked') || bb.dataset.auto){ const g=beatGuess(), v=g ? g.b : ''; F.querySelectorAll('.pn-nb').forEach(x=>{ x.checked = !!v && x.value===v; }); if(v) bb.dataset.auto='1'; else delete bb.dataset.auto; }
+    const bb=F.querySelector('.pr-beats'); if(!F.querySelector('.pn-nb:checked') || bb.dataset.auto){ const g=beatGuess(), v=g ? g.b : '', vs=g ? (g.bs||[g.b]) : []; F.querySelectorAll('.pn-nb').forEach(x=>{ x.checked = vs.includes(x.value); }); if(v) bb.dataset.auto='1'; else delete bb.dataset.auto; }
     tagPaint(); }
   function reps(q){ q=String(q||'').trim(); const a=cur, mk=r=>SY.fuzzy(r.media||'', a.m||''), has=new Set(eWho.map(w=>w.id)); const L=rows.filter(r=>!has.has(r.id));
     if(q) return L.map(r=>[SY.fuzzy([r.name, r.media].join(' '), q), r]).filter(x=>x[0]).sort((x,y)=>y[0]-x[0]).slice(0, 50).map(x=>x[1]);
@@ -113,7 +113,7 @@
         + `<div class="pn-new" hidden><label class="pr-f"><span>이름</span><input class="pn-nn" value="${esc(a.by||'')}" data-ime="ko" autocomplete="off"></label><label class="pr-f"><span>매체</span><input class="pn-nm" value="${esc(a.m||'')}" data-ime="ko" autocomplete="off"></label>`
           + `<label class="pr-f"><span>휴대폰</span><input class="pn-np" type="tel" data-tel inputmode="tel" autocomplete="off" placeholder="010-0000-0000"></label><label class="pr-f"><span>이메일</span><input class="pn-ne" type="email" autocomplete="off" spellcheck="false"></label>`
           + `<label class="pr-f"><span>매체 구분<span class="pr-bt pn-ct" hidden>자동</span></span><input class="pn-nc" data-ime="ko" autocomplete="off"></label><label class="pr-f"><span>직위 · 소속</span><input class="pn-ns" data-ime="ko" autocomplete="off"></label>`
-          + `<div class="pr-f pr-f-beat"><span>기사 구분<span class="pr-bt pn-btg chk">AI 대기</span></span><div class="pr-beats">${BEATS.map(b=>`<label class="pr-bk"><input type="checkbox" class="pn-nb" value="${esc(b)}"><span>${esc(b)}</span></label>`).join('')}</div></div>`
+          + `<div class="pr-f pr-f-beat"><span>기자 구분<span class="pr-bt pn-btg chk">AI 대기</span></span><div class="pr-beats">${BEATS.map(b=>`<label class="pr-bk"><input type="checkbox" class="pn-nb" value="${esc(b)}"><span>${esc(b)}</span></label>`).join('')}</div></div>`
           + `<label class="pr-f pr-f-memo"><span>메모</span><textarea class="pn-nt" rows="2" data-ime="ko"></textarea></label>`
           + `<div class="dm-btns"><button type="button" class="btn sm" data-newgo>더하기</button></div></div></div></div>`
       // 상태 고르기 칸은 없앰 — 판단전 → 등록 · 삭제는 줄의 단추로 (2026-12-15)
