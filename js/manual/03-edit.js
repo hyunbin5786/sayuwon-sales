@@ -11,7 +11,7 @@
     const H=(d.hist||[]).slice().reverse();
     P.innerHTML=`<div class="ph"><h2 class="mn-t" data-ed="${esc(r.id)}">${esc(r.title||CH_NAME[r.cat]||'')}</h2><button type="button" class="win-x in-row" data-close title="닫기 (Esc)" aria-label="닫기">×</button></div><div class="mn-props">${r.cat&&r.kind!=='sec'?`<span class="tag ${catCls(r.cat)}">${esc(r.cat)}</span> `:''}${r.kind==='faq'&&d.boss?'<span class="tag boss">상급자 확인 필요</span>':''}</div><div class="mn-edz" data-ed="${esc(r.id)}">${body}</div>`
       + `<div class="acts"><button type="button" class="btn sm" data-del="${esc(r.id)}">지우기</button></div>`
-      + (H.length?`<details class="hist"><summary>고친 이력 ${H.length}개 (예전 내용 보기 · 되돌리기)</summary><ul>${H.map((h,i)=>`<li>${esc(new Date(h.at).toLocaleString('ko-KR'))} · ${esc(h.by||'')} 고치기 전 <button type="button" class="ed" style="opacity:1" data-hview="${esc(r.id)}" data-hi="${H.length-1-i}">보기</button> <button type="button" class="ed" style="opacity:1" data-hback="${esc(r.id)}" data-hi="${H.length-1-i}">이 내용으로 되돌리기</button></li>`).join('')}</ul></details>`:'');
+      + '';
     P.hidden=false; P.scrollTop=0; markIn(P, $('#q').value.trim() ? lastTerms : []); peekMark();
   }
   // 넓은 화면은 셋째 열에 늘 보임 · 고른 것이 없으면 빈 글 (css/manual.css 「세 열」) · 고른 줄은 본문에서 옅게 칠함
@@ -24,7 +24,20 @@
   const vCell = v => `<td>${String(v==null?'':v).trim() ? esc(String(v).trim()).replace(/\n/g,'<br>') : '—'}</td>`;
   const vKv = rows => `<table class="kv">${rows.filter(([,v])=>String(v==null?'':v).trim()).map(([l,v])=>`<tr><th>${esc(l)}</th><td>${esc(String(v).trim())}</td></tr>`).join('')}</table>`;
   const vHist = (items, id) => { const it=(items||[]).find(x=>x && x.id===id && !x.deleted); try{ return JSON.parse((it && it.history)||'null')||null; }catch(_){ return null; } };
+  // 전화응대 멘트 (2026-12-29 운영팀 「매뉴얼에 이것도 연동 · 고객과 전화 후 멘트를 문자로 · 3열에 모바일에서 보듯이」) — mentdb 의 멘트를 휴대폰 화면처럼 카드로 · 「복사」 = 멘트 화면과 같은 글([사유원] 제목 + 글) · 유효기간 지난 것은 뺌 · 즐겨찾기가 위
+  const MV_PFX='[사유원]', mvTtl = m => String((m&&m.title)||'').replace(/^\s*\[?\s*사유원\s*\]\s*/,'').trim();
+  let MV_ITEMS=[]; const MV_IMG={};
+  const mvBody = s => { s=String(s||''); let out='', i=0; s.replace(/\{([^{}\n]{1,30})\}/g, (all, k, at)=>{ out+=esc(s.slice(i, at))+`<span class="m-ph">{${esc(k)}}</span>`; i=at+all.length; return all; }); return out+esc(s.slice(i)); };
+  function mvImgs(P){ P.querySelectorAll('img[data-mvimg]').forEach(im=>{ const id=im.dataset.mvimg;
+    (MV_IMG[id] ||= SY.call({action:'mentImgGet', id}).then(j=>`data:${j.file.mime};base64,${j.file.data}`).catch(e=>{ delete MV_IMG[id]; throw e; }))
+      .then(u=>{ im.src=u; }).catch(()=>{ im.alt='불러오지 못함'; }); }); }
+  async function mvCopy(id){ const m=MV_ITEMS.find(x=>x.id===id); if(!m) return; await SY.copy(`${MV_PFX} ${mvTtl(m)}\n${m.body||''}`); toast(/\{[^{}\n]{1,30}\}/.test(m.body||'') ? '복사했습니다 · {…} 칸을 채워 보내세요' : '복사했습니다'); }
   const PAGE_VIEW = {
+    'ment.html': { name:'전화응대 멘트', after:mvImgs, html(items){ const h=vHist(items, 'mentdb'), today=opsToday();
+      MV_ITEMS=((h && h.items)||[]).filter(m=>m && !(/^\d{4}-\d{2}-\d{2}$/.test(String(m.until||'')) && m.until<=today)).map((m, i)=>({m, i})).sort((a, b)=>(!!b.m.fav-!!a.m.fav) || a.i-b.i).map(o=>o.m);
+      if(!MV_ITEMS.length) return '<p class="mn-peek-none">멘트가 없습니다.</p>';
+      return '<div class="mn-phone">'+MV_ITEMS.map(m=>`<div class="mn-ment"><div class="mh"><b>${esc(mvTtl(m)||'멘트')}</b><button type="button" class="btn primary sm" data-mvcopy="${esc(m.id)}" title="제목과 글을 복사">복사</button></div>`
+        + `<div class="mb">${mvBody(m.body)}</div>${(m.imgs||[]).length ? `<div class="mi">${m.imgs.map(x=>`<img data-mvimg="${esc(x.id)}" alt="${esc(x.name||'이미지')}">`).join('')}</div>` : ''}</div>`).join('')+'</div>'; } },
     'promo.html': { name:'기업 프로모션 할인', html(items){ const h=vHist(items, 'promodb'), today=opsToday();
       const L=((h && h.rows)||[]).filter(r=>!r.ended && String(r.name||'').trim() && (t=>!t || t>=today)(opsPeriod(r.period).to)).sort((a, b)=>String(a.name).localeCompare(String(b.name), 'ko'));
       if(!L.length) return '<p class="mn-peek-none">진행 중인 업체가 없습니다.</p>';
@@ -49,7 +62,7 @@
     const head=`<div class="ph"><h2>${esc(tt)}</h2>${SY.openIcon('target="_blank" rel="noopener"', {href, label:'새 탭으로 열기'})}<button type="button" class="win-x in-row" data-close title="닫기 (Esc)" aria-label="닫기">×</button></div>`;
     P.innerHTML=head+'<p><span class="sy-spin" role="status" aria-label="불러오는 중"></span></p>'; P.hidden=false; P.scrollTop=0; peekMark();
     let items=LIVE_ITEMS; if(!items){ try{ items=(await SY.list()).items||[]; }catch(_){ items=[]; } }
-    if(P.querySelector('.ph h2') && P.querySelector('.ph h2').textContent===tt && !peekId){ let body=''; try{ body=V.html(items, u); }catch(_){ body='<p class="mn-peek-none">불러오지 못했습니다.</p>'; } P.innerHTML=head+`<div class="mn-view">${body}</div>`; }
+    if(P.querySelector('.ph h2') && P.querySelector('.ph h2').textContent===tt && !peekId){ let body=''; try{ body=V.html(items, u); }catch(_){ body='<p class="mn-peek-none">불러오지 못했습니다.</p>'; } P.innerHTML=head+`<div class="mn-view">${body}</div>`; if(V.after) try{ V.after(P); }catch(_){} }
     return true; }
   const closePeek = () => { const P=$('#peek'); P.hidden=true; peekId=''; P.innerHTML='<p class="mn-peek-none">고른 항목이 없습니다.</p>'; peekMark(); };
 
@@ -262,7 +275,7 @@
     if(R){ const n=R.startContainer.nodeType===3 ? R.startContainer.parentElement : R.startContainer; const ed=n && n.closest && n.closest('[contenteditable="true"],[contenteditable="plaintext-only"]');
       if(ed && E.root.contains(ed)){ ed.focus(); const S=getSelection(); S.removeAllRanges(); S.addRange(R); ok=true; } }
     if(!ok){ E.body.focus(); const R2=document.createRange(); R2.selectNodeContents(E.body); R2.collapse(false); const S=getSelection(); S.removeAllRanges(); S.addRange(R2); }
-    E.root.insertAdjacentHTML('afterbegin', liveBar());   // 글쇠를 놓은 뒤에 (줄이 먼저 들어가면 글이 밀려 엉뚱한 줄에 글쇠가 감)
+    E.root.insertAdjacentHTML(E.root.closest('#peek') ? 'beforeend' : 'afterbegin', liveBar());   // 3열은 아래에 (위에 넣으면 글이 밀려 위에 여백이 생김 · 2026-12-29)   // 글쇠를 놓은 뒤에 (줄이 먼저 들어가면 글이 밀려 엉뚱한 줄에 글쇠가 감)
   }
   function liveCollect(E){
     const tx = el => el ? el.textContent.replace(/\s+/g,' ').trim() : undefined;
