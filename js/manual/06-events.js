@@ -8,6 +8,7 @@
   function openTrash(){ form=null; $('#modal').innerHTML=trashHTML(); $('#modal').hidden=false; const w=$('#modal .mf'); if(w) w.focus(); }
 
   document.addEventListener('sy-who', async e=>{ if(e.detail.ds.mnown==null || !mayEdit()) return; if(LE) liveEnd(); if(await ownersSave(e.detail.list)) paint(); });
+  document.addEventListener('click', e=>{ const b=e.target.closest('#peek [data-mvcopy]'); if(b){ e.preventDefault(); e.stopPropagation(); mvCopy(b.dataset.mvcopy); } }, true);   // 3열 전화응대 멘트 「복사」
   // ---------- 이벤트 ----------
   document.addEventListener('click', async e=>{
     const edZone = e.target.closest('#peek') ? '#peek' : '#main';   // 닫으며 다시 그려도 같은 덩어리를 다시 찾게

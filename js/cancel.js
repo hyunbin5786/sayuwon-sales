@@ -177,7 +177,17 @@
   const syncAcc = () => { ownName(); };
   $('#fName').addEventListener('input', ownName);
   $('#fAccName').addEventListener('input', ()=>{ accAuto=false; });
-  function accOf(name){ const bank=$('#fBank').value, no=$('#fAccNo').value.trim(), own=segVal('fAccOwn')||'본인', nm=$('#fAccName').value.trim();
+  // 계좌번호 자리 나눔 (2026-12-29 운영팀 「계좌번호를 붙여넣으면 바로 계좌번호 포멧에 맞게」): 은행마다 숫자 개수 → 나눔 · 은행을 모르거나 개수가 다르면 억지로 나누지 않고 숫자 사이 빈칸 · 점 등만 「-」 하나로
+  //  숫자 · 빈칸 · 점 · 하이픈 말고 다른 글자(예전 한 줄 계좌 글 등)가 있으면 손대지 않음 · 저장 값 = 맞춘 모양(새로 넣거나 고친 것만 · 예전 저장 값은 목록에 보일 때만 맞춤)
+  const ACC_FMT = {'KB국민은행':{14:[6,2,6], 12:[3,2,4,3]}, '신한은행':{12:[3,3,6], 11:[3,2,6]}, '우리은행':{13:[4,3,6]}, '하나은행':{14:[3,6,5]}, 'NH농협은행':{13:[3,4,4,2], 14:[6,2,6]}, '지역농협 · 축협':{13:[3,4,4,2], 14:[6,2,6]},
+    'IBK기업은행':{14:[3,6,2,3]}, 'SC제일은행':{11:[3,2,6]}, '우체국':{14:[6,2,6]}, '새마을금고':{13:[4,4,4,1]}, '카카오뱅크':{13:[4,2,7]}, '케이뱅크':{12:[3,3,6]}, '토스뱅크':{12:[4,4,4]}};
+  const fmtAcc = (bank, v) => { const t=String(v||'').trim(); if(!t || !/^[\d\s.\-·_/]+$/.test(t)) return String(v||'');
+    const d=t.replace(/\D/g,''), P=(ACC_FMT[bank]||{})[d.length]; if(!P) return t.split(/[^\d]+/).filter(Boolean).join('-');
+    let i=0; return P.map(n=>d.slice(i, i+=n)).join('-'); };
+  const accFix = () => { const el=$('#fAccNo'), v=fmtAcc($('#fBank').value, el.value); if(v!==el.value){ el.value=v; } };
+  $('#fAccNo').addEventListener('input', e=>{ if(/^insertFrom(Paste|Drop)/.test(e.inputType||'')) accFix(); });   // 붙여 넣으면 바로
+  $('#fAccNo').addEventListener('change', accFix); $('#fBank').addEventListener('change', accFix);   // 다 치고 나가거나 은행을 바꾸면
+  function accOf(name){ const bank=$('#fBank').value, no=fmtAcc(bank, $('#fAccNo').value.trim()), own=segVal('fAccOwn')||'본인', nm=$('#fAccName').value.trim();
     if(!bank && !no) return {accBank:'', accNo:'', accOwn:'', accName:'', acc:''};
     return {accBank:bank, accNo:no, accOwn:own, accName:nm, acc:[bank, no].filter(Boolean).join(' ') + ` · 예금주 ${own==='타인' ? `타인 계좌 (${nm||'이름 없음'})` : `본인${nm?` (${nm})`:''}`}`}; }
   // 연락처 칸 = data-tel (js/common.js 공통 처리 · 2026-11-30 · 예전 이 화면만의 처리는 없앰)
@@ -382,6 +392,9 @@
   // 요청 목록 = 표 하나 (2026-11-23): 요청 한 건 = 한 줄 (계속 쌓이므로 아래로 늘어남). 빠진 칸은 빨간 「빠짐」
   const MISS_ROW={'결제수단':'acc','방문일':'date','예약자 이름':'name','연락처':'phone','예약 번호':'no','취소 사유':'why','사유 내용':'why','취소할 인원':'kind','증빙 서류 파일':'doc','환불 계좌 은행':'acc','환불 계좌번호':'acc','예금주 이름':'acc'};
   // 2026-11-23: 「전산 예약」 열은 뺌 (내용은 「정보 채우기」로 열면 위 안내 줄에 보이고, 찾기에도 걸림)
+  // 결제수단 칸 2행: 「은행 계좌번호 예금주 이름」 한 줄(은행 이름 끝 「은행」 · 괄호는 줄여 보임 · 길면 말줄임 · 전체는 마우스를 올리면) · 타인 계좌면 이름 옆 「타인」 이름표 · 예전 한 줄 계좌 글(acc 만)은 그대로
+  const accLine = r => { const has=r.accBank || r.accNo, txt = has ? [String(r.accBank||'').replace(/\s*\(.*\)$/,'').replace(/은행$/,''), fmtAcc(r.accBank, r.accNo)].filter(Boolean).join(' ') : String(r.acc||''), nm = has ? (r.accName||'') : '', other = has && r.accOwn==='타인';
+    return `<span class="cx-accl" title="${esc(r.acc||txt)}">${esc(txt)}${nm ? ` ${esc(nm)}` : ''}${other ? '<span class="tag">타인</span>' : ''}</span>`; };
   const COLS=['상태','예약자 · 연락처','방문일','예약 번호','취소 내용','취소 사유 및 내용','증빙 서류','결제수단','요청','담당'];   // 2026-11-30: 「처리」 열 없앰 (상태 칸에서 처리) · 「환불 계좌」 → 「결제수단」
   const table = rows => `<div class="cx-tbw"><table class="cx-tb"><thead><tr>${COLS.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
   // 「담당」 열 (2026-11-30 운영팀 「담당자를 열별로」): 줄마다 담당자 고르기 — 고르면 바로 저장 · 그 사람의 나의 할일로 (없음 · 멤버 아님 = 첫 화면 공통 업무)
@@ -419,7 +432,7 @@
       + td('doc', (r.files||[]).length ? `<div class="cx-files">${fileLinks(r.files)}</div>`
           : r.doc && r.doc!=='받음' ? `<div class="cx-files"><i class="doc">${esc(r.doc)}</i>${r.del?'':up}</div>`
           : r.doc==='받음' ? (r.del ? '받음' : `<div class="cx-files">${up}</div>`) : '필요 없음', 'c-doc')
-      + td('acc', (r.pay || r.acc) ? `${r.pay?`<span class="cx-pay" title="${esc(r.payTxt||'')}">${esc(r.pay)}</span>`:''}${r.pay!=='신용카드' && r.acc ? `${r.pay?' ':''}<small>(${esc(r.acc)})</small>` : ''}` : '', 'c-acc')   // 결제수단 (환불 계좌를 넣었으면 괄호 안에 · 2026-11-30)
+      + td('acc', (r.pay || r.acc) ? `${r.pay?`<span class="cx-pay" title="${esc(r.payTxt||'')}">${esc(r.pay)}</span>`:''}${r.pay!=='신용카드' && r.acc ? accLine(r) : ''}` : '', 'c-acc')   // 결제수단 1행 · 환불 계좌 2행 (2026-12-29 운영팀 「은행 계좌번호 계좌명 이렇게 2행에 · 지금은 너무 길어서」 — 예전엔 괄호 안에 길게)
       // 「요청」 칸 (2026-12-05 운영팀 「고친 사람 이름이랑 MM/DD(요일) HH:MM 이렇게만」): 고쳤으면 고친 사람 · 고친 시각, 아니면 요청한 사람 · 요청 시각 — 이름 한 줄 + 시각 한 줄
       + td('req', (w=>`${esc(w.by||'')}${w.at?`<br><small>${esc(atLab(w.at))}</small>`:''}`)(r.edited && (r.edited.by || r.edited.at) ? {by:r.edited.by||r.by, at:r.edited.at||r.at} : r), 'c-req')
       + ownCell(r) + `</tr>`;
