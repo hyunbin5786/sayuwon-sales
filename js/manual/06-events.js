@@ -27,7 +27,8 @@
     if(LE) return;   // 고치는 덩어리 안의 누르기는 글쇠 · 글 모양 줄이 맡음
     const fq=e.target.closest('summary[data-fq]'); if(fq && wide()){ e.preventDefault(); peek(fq.dataset.fq); return; }   // 넓은 화면: FAQ 답은 셋째 열에 (펼치지 않음)
     const t=e.target.closest('#ccOut,[data-go],[data-fcat],[data-peek],[data-close],[data-edit],[data-add],[data-del],[data-fclose],#fSave,[data-goto],[data-file],#ntSave,[data-nselff],[data-nhold],[data-papply],[data-phold],[data-hview],[data-hback],[data-trash],[data-restore]'); if(!t) return;
-    if(t.dataset.go!=null){ view=t.dataset.go; $('#q').value=''; history.replaceState(null,'',view==='home'?location.pathname+location.search:'#'+view); closePeek(); paint(); window.scrollTo(0,0); if(t.dataset.jump) jump(t.dataset.jump); return; }
+    if(t.dataset.go!=null){ const re=view==='notice' || !!$('#q').value.trim() || !document.getElementById('pt-'+PARTS[0][0]); view=t.dataset.go==='home' ? PARTS[0][0] : t.dataset.go; $('#q').value=''; history.replaceState(null,'','#'+view); closePeek(); if(re || view==='notice') paint();
+      if(view==='notice'){ window.scrollTo(0,0); return; } if(t.dataset.jump) jump(t.dataset.jump); else if(view===PARTS[0][0]) window.scrollTo(0,0); else document.getElementById('pt-'+view)?.scrollIntoView({block:'start'}); spyPin=$('#nav').querySelector(t.dataset.jump ? `a[data-jump="${CSS.escape(t.dataset.jump)}"]` : `a.pt[data-go="${view}"]`); requestAnimationFrame(spy); return; }   // 묶음 · 장을 누르면 다시 그리지 않고 그 자리로 스크롤 (2026-12-29)
     if(t.dataset.fcat!=null){ faqCat=t.dataset.fcat; paint(); return; }
     if(t.dataset.goto){ goto(t.dataset.goto); return; }
     if(t.dataset.peek){ peek(t.dataset.peek); return; }

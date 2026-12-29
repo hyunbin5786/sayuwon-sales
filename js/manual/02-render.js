@@ -69,8 +69,8 @@
   function nav(){
     const nP=byKind('prop').filter(p=>(p.data.status||'검토 대기')==='검토 대기').length, nN=byKind('notice').filter(n=>(n.data.status||'정리 대기')==='정리 대기').length;
     const cnt = k => k==='faq' ? byKind('faq').length : k==='proc' ? byKind('proc').length : 0;
-    $('#nav').innerHTML = `<div class="mn-nav-h">차례</div><a data-go="home" class="${view==='home'?'on':''}">전체 보기</a>`
-      + PARTS.map(([pk,pn,subs])=>`<a data-go="${pk}" class="pt${view===pk?' on':''}">${esc(pn)}${subs.length===1&&cnt(subs[0])?`<span class="n">${cnt(subs[0])}</span>`:''}</a>`   // 장이 하나뿐인 묶음(2. 응대 FAQ)은 아래 줄 없이
+    $('#nav').innerHTML = `<div class="mn-nav-h">차례</div>`
+      + PARTS.map(([pk,pn,subs])=>`<a data-go="${pk}" class="pt">${esc(pn)}${subs.length===1&&cnt(subs[0])?`<span class="n">${cnt(subs[0])}</span>`:''}</a>`   // 장이 하나뿐인 묶음(2. 응대 FAQ)은 아래 줄 없이
         + (subs.length>1 ? subs.map(k=>`<a data-go="${pk}" data-jump="${k}" class="sub">${esc(CH_NAME[k])}${cnt(k)?`<span class="n">${cnt(k)}</span>`:''}</a>`
           + (t=>t.length>1 ? t.map(r=>`<a data-go="${pk}" data-jump="r-${esc(r.id)}" class="sub2">${esc(r.title)}</a>`).join('') : '')(secBlocks(k).filter(r=>String(r.title||'').trim()))).join('') : '')).join('')   // 한 장에 제목 있는 글이 둘 이상이면 그 제목들도 차례에 (2026-12-29 운영팀 「한눈에 보기 아래 제목들이 1열과 연계」)
       + `<hr><a data-go="notice" class="${view==='notice'?'on':''}">안내문 · 반영${nP+nN?`<span class="n hot">${nP+nN}</span>`:''}</a>`
@@ -115,9 +115,22 @@
     // 넓은 화면(1200 부터)은 세 열: 차례 | 본문 | 자세히 보기(#peek — FAQ · 절차를 누르면 그 자리에) (2026-12-29 운영팀 「1열은 지금처럼 좁고 2열이 메인 · 3열에는 2열에서 눌러서 자세히 보기」 · css/manual.css 「세 열」)
     const part = ([pk,pn,subs]) => `<div class="mn-part" id="pt-${pk}"><h1 class="mn-ph"><span>${esc(pn)}</span>${subs.length===1 ? addBtn(subs[0]) : ''}</h1>${subs.map(k=>chapter(k, subs.length===1)).join('')}</div>`;
     const empty = !rows.filter(r=>['sec','prod','faq','proc'].includes(r.kind)).length;   // 비어 있어도 장 · 「＋ 더하기」 단추는 보이게 (2026-12-28 QA · 예전엔 불러오기 상자만 보여 직접 적을 수 없었음)
-    $('#main').innerHTML = (empty ? emptyHTML() : '') + (view==='home' ? PARTS.map(part).join('') : part(PARTS.find(p=>p[0]===view) || PARTS[0]));
+    $('#main').innerHTML = (empty ? emptyHTML() : '') + PARTS.map(part).join('');   // 늘 모든 묶음을 한 화면에 · 차례는 스크롤한 자리를 따라 표시 (2026-12-29 운영팀 「전체 보기를 없애고 · 스크롤 되는 것을 보고 차례에서 선택된 영역을 다르게」)
     peekMark();
+    if(pendingJump){ const el=document.getElementById(pendingJump); pendingJump=null; if(el) el.scrollIntoView({block:'start'}); }
+    requestAnimationFrame(spy);
   }
+  // 차례 따라가기: 본문을 스크롤하면 지금 읽는 묶음(.on) · 장 · 글 제목(.cur)을 차례에 표시
+  function spy(){ const N=$('#nav'); if(!N) return; N.querySelectorAll('a.on,a.cur').forEach(a=>{ if(a.dataset.go!=='notice') a.classList.remove('on','cur'); });
+    if(view==='notice' || $('#q').value.trim()) return;
+    const top=(document.querySelector('body > header')?.offsetHeight||0)+($('.mn-top')?.offsetHeight||0)+80, bottom=scrollY+innerHeight>=document.documentElement.scrollHeight-2;
+    let cur=spyPin && spyPin.isConnected ? spyPin : null;   // 차례를 눌러 옮긴 곳은 사람이 다시 스크롤할 때까지 그대로 (맨 아래라 더 못 내려가도)
+    if(!cur) N.querySelectorAll('a[data-go]:not([data-go=notice])').forEach(a=>{ const id=a.dataset.jump ? (/^r-/.test(a.dataset.jump) ? a.dataset.jump : 'ch-'+a.dataset.jump) : 'pt-'+a.dataset.go, el=document.getElementById(id); if(!el) return;
+      if(el.getBoundingClientRect().top<=top+(bottom ? (innerHeight-top)/3 : 0)) cur=a; });
+    if(!cur) cur=N.querySelector('a.pt'); if(!cur) return;
+    N.querySelector(`a.pt[data-go="${cur.dataset.go}"]`)?.classList.add('on'); if(!cur.classList.contains('pt')) cur.classList.add('cur'); }
+  let spyPin=null; ['wheel','touchmove','keydown'].forEach(ev=>addEventListener(ev, e=>{ if(spyPin && !(ev==='keydown' && !/^(Arrow|Page|Home|End| )/.test(e.key))) spyPin=null; }, {passive:true}));
+  let spyT=0; addEventListener('scroll', ()=>{ if(!spyT) spyT=setTimeout(()=>{ spyT=0; spy(); }, 60); }, {passive:true}); addEventListener('resize', ()=>requestAnimationFrame(spy));
   function jump(k){ const el=document.getElementById(/^r-/.test(k) ? k : 'ch-'+k); if(el) el.scrollIntoView({block:'start'}); }
   const emptyHTML = () => `<div class="mn-empty"><p><b>아직 매뉴얼 내용이 없습니다.</b></p><p class="hint">노션에서 옮긴 파일(<code>manual-import.json</code>)을 불러오면 글 · FAQ · 내부 절차가 한 번에 들어갑니다.</p>`
     + `<p><label class="btn primary">매뉴얼 파일 불러오기<input type="file" id="impFile" accept=".json" hidden></label></p></div>`;

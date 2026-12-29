@@ -36,6 +36,7 @@
   const chLabel = k => partOf(k) ? `${PART_NAME[partOf(k)]} › ${CH_NAME[k]}` : CH_NAME[k]||k;
   const toView = h => !h || h==='home' ? 'home' : h==='notice' || PART_NAME[h] ? h : partOf(h) || 'home';   // 예전 주소(#prod · #intro …)도 그 묶음으로
   view = toView(view);
+  let pendingJump = PART_NAME[view] && view!==PARTS[0][0] ? 'pt-'+view : null;   // 주소 #p3 으로 열면 그 묶음으로 내려감 (2026-12-29 「전체 보기」 없앰 · 늘 한 화면에 모두)
   const PROD_CATS = ['관람','관람+식사','체험 프로그램','카페·식당','대관'];
   const FAQ_CATS = ['운영·관람','예약','결제·환불','우천·날씨','할인','입장·반입','관람권','식사·카페','프로그램·도슨트','단체·대관','교통·주차','숙박','기타'];   // FAQ 카테고리 차례 (2026-11-24) · 없는 것은 뒤에 가나다순
   const fcatSort = (a,b) => (FAQ_CATS.indexOf(a)+1||99)-(FAQ_CATS.indexOf(b)+1||99) || a.localeCompare(b,'ko');
