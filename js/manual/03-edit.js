@@ -93,7 +93,7 @@
       + `<span class="rte-pop" hidden>${BOX_COLORS.map(([c,l])=>`<button type="button" data-rbox="${c}" class="call-${c||'none'}">${l}</button>`).join('')}</span>`
       + `<span class="rte-lpop" hidden><input class="rte-url" placeholder="https://… 링크 주소" inputmode="url"><button type="button" class="btn sm primary" data-rlink="ok">넣기</button></span></div>`
       + `<div class="rte-tbar" hidden role="toolbar" aria-label="표 고치기">${TBL_BTNS.map(([c,l])=>`<button type="button" data-rte="${c}" title="표 ${l}">${l}</button>`).join('')}</div>`
-      + `<div class="rte-ed md${big?' big':''}" contenteditable="true" data-f="${k}" data-ime="ko" spellcheck="false">${md(val)||'<p><br></p>'}</div></div>`;
+      + `<div class="rte-ed md${big?' big':''}" contenteditable="true" data-f="${k}" data-ime="ko" spellcheck="false">${md(val, 1)||'<p><br></p>'}</div></div>`;
   }
   const rteEd = el => el && el.closest && el.closest('.rte') ? el.closest('.rte').querySelector('.rte-ed') : null;
   const selNode = () => { const s=getSelection(); if(!s.rangeCount) return null; let n=s.anchorNode; return n && n.nodeType===3 ? n.parentElement : n; };

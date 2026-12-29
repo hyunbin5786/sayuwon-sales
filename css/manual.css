@@ -186,7 +186,11 @@ body > header{position:sticky;top:0;z-index:30}
 .mn-nav a.pt.on{color:var(--white)}
 .mn-nav a.sub{padding:3px 10px 3px 22px;font-size:var(--fs-12-5);color:var(--gray-30)}
 .mn-sec,.mn-part{scroll-margin-top:calc(var(--mn-hh,52px) + var(--mn-th,66px) + 12px)}
-.mn-ph{font:600 var(--fs-23) var(--serif);color:var(--pine);margin:4px 2px 10px}
+.mn-ph{font:600 var(--fs-23) var(--serif);color:var(--pine);margin:4px 2px 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mn-ph > span{flex:1}
+.mn-blk > .ed-tr{position:absolute;top:4px;right:0;z-index:1}
+.md table.mn-fnb{width:auto;min-width:min(100%,420px)}
+.md table.mn-fnb td:not(:nth-child(2)),.md table.mn-fnb th{white-space:nowrap}
 .mn-part + .mn-part{margin-top:22px}
 @media (max-width:820px){
   .mn-search{grid-template-columns:minmax(0,1fr) auto}
