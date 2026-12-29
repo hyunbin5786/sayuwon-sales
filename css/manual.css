@@ -92,6 +92,9 @@ mark{background:var(--yellow-95a);color:inherit;border-radius:var(--r-3);padding
 .mn-peek table.kv{width:100%;border-collapse:collapse;font-size:var(--fs-13-5);margin:8px 0}
 .mn-peek table.kv th{width:96px;text-align:left;color:var(--muted);font-weight:500;padding:5px 6px;vertical-align:top;border-bottom:1px solid var(--gray-92)}
 .mn-peek table.kv td{padding:5px 6px;border-bottom:1px solid var(--gray-92);white-space:pre-line}
+.mn-peek table.kv tr:first-child > *{border-top:1px solid var(--gray-92)}   /* 표 맨 윗줄 위에도 선 (2026-12-29 운영팀 「표에서 가장 위에도 줄을 그어줘」) */
+/* 위 여백 고정 (2026-12-29 운영팀 「위에 여백은 고정」): 제목 · ↗ · × 줄이 위 여백까지 덮은 채 3열 맨 위에 붙어 있음 — 내용을 내려도 위 여백 · 제목 자리가 그대로 */
+.mn-peek .ph{position:sticky;top:-16px;z-index:2;background:var(--white);margin:-16px -20px 8px;padding:16px 20px 8px}
 .mn-peek .acts{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
 .hist{margin-top:14px;font-size:var(--fs-12-5)}
 .hist summary{cursor:pointer;color:var(--muted)}
@@ -202,8 +205,9 @@ body > header{position:sticky;top:0;z-index:30}
 .mn-peek-none{color:var(--muted);font-size:var(--fs-13);margin:4px 0}
 @media (min-width:1200px){
   .mn-wrap{grid-template-columns:220px minmax(0,1fr) 420px}
-  .mn-peek,.mn-peek[hidden]{display:block;position:sticky;top:calc(var(--mn-hh,52px) + var(--mn-th,66px) + 12px);bottom:auto;right:auto;width:auto;max-height:calc(100vh - var(--mn-hh,52px) - var(--mn-th,66px) - 24px);z-index:auto;box-shadow:none;border:1px solid var(--line);border-radius:var(--r-12);padding:14px 16px 20px}
+  .mn-peek,.mn-peek[hidden]{display:block;position:sticky;top:calc(var(--mn-hh,52px) + var(--mn-th,66px) + 14px);bottom:auto;right:auto;width:auto;max-height:calc(100vh - var(--mn-hh,52px) - var(--mn-th,66px) - 26px);z-index:auto;box-shadow:none;border:1px solid var(--line);border-radius:var(--r-12);padding:14px 16px 20px}
   .mn-peek[hidden] .win-x{display:none}
+  .mn-peek .ph{top:-14px;margin:-14px -16px 8px;padding:14px 16px 8px;border-radius:var(--r-12) var(--r-12) 0 0}
   #main .fq.sel > summary,#main .pr.sel{background:var(--pine-soft)}
 }
 .mn-part + .mn-part{margin-top:22px}
@@ -306,6 +310,8 @@ html.mn-ro :is([data-add],.mn-del,[data-del],[data-hback],.mn-nav [data-go="noti
 .mn-view table.mn-vtbl td{padding:6px 8px;border:1px solid var(--line);vertical-align:top}
 .mn-view .mn-vsub{margin:14px 0 6px;font-size:var(--fs-14);color:var(--green-18)}
 .mn-view .mn-vtext{white-space:pre-line;font-size:var(--fs-13-5);line-height:1.65}
+.mn-view .mn-fphs{display:flex;flex-direction:column;gap:8px}   /* 식음업장 메뉴판 사진 (3열 폭에 맞춤 · 누르면 크게) */
+.mn-view .mn-fphs img{display:block;width:100%;height:auto;min-height:60px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--card-2);cursor:zoom-in}
 .mn-ledit .mn-tok,.mn-ledit .mn-tok *{cursor:default;user-select:none}
 .mn-ledit .mn-tok a{cursor:pointer}
 /* 3열 전화응대 멘트 — 휴대폰 화면처럼 카드 (2026-12-29 · 03-edit PAGE_VIEW ment.html) */
