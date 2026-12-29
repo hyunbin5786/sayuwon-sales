@@ -317,3 +317,4 @@ html.mn-ro :is([data-add],.mn-del,[data-del],[data-hback],.mn-nav [data-go="noti
 .mn-view .mn-ment .m-ph{background:var(--amber-soft);color:var(--amber);border-radius:var(--r-4);padding:0 3px;font-weight:700}
 .mn-view .mn-ment .mi{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .mn-view .mn-ment .mi img{max-width:100%;max-height:220px;border-radius:var(--r-6);border:1px solid var(--line)}
+.mn-nav a.sub.cur,.mn-nav a.sub2.cur{background:var(--pine-soft);color:var(--pine);font-weight:700}   /* 차례 따라가기 — 지금 읽는 장 · 글 (2026-12-29) */
