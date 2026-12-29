@@ -28,7 +28,9 @@
   const nsK = SY.key;
   const emailOf = r => (String(r.email||'').match(EMAIL_RE)||[]).map(e=>e.toLowerCase());
   let rows=[], loaded=false, limit=Infinity, sortS=null, G=new Map();   // sortS = 열 제목 정렬(SY_SORT) · G = AI 대기 줄의 기사 구분 짐작 {b, why} (그릴 때마다 다시)
-  const checked=new Set();
+  const isStar = r => String(r.star||'')==='1';   // 별표 = 자주 소통하는 기자 (2026-12-29 · 서버 pressStar · 칸 star)
+  const STAR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>';
+  const starBtn = r => `<button type="button" class="ic-btn pr-star${isStar(r)?' on':''}" data-star="${esc(r.id)}" aria-pressed="${isStar(r)}" title="${isStar(r)?'별표 빼기':'별표 — 자주 소통하는 기자'}" aria-label="별표">${STAR_SVG}</button>`;
   const effBeats = r => { const b=beatsOf(r); if(b.length) return b; const g=G.get(r.id); return g ? (g.bs||[g.b]) : []; };   // 표 · 거르기 · 내려받기에 쓰는 기사 구분 (짐작 포함)
   function guessAll(){ G=new Map(); const I=SY_PRESS.index(rows); rows.forEach(r=>{ if(SY_PRESS.waiting(r)){ const g=SY_PRESS.guess(rows, r, I); if(g) G.set(r.id, g); } }); }
 
@@ -52,13 +54,13 @@
   const who = o => [o.media, o.name].filter(Boolean).join(' ') || (emailOf(o)[0]||'이름 없음');
 
   // ---------- 표 ----------
-  function filtered(){ const q=nsK($('#q').value), cat=$('#cat').value, beat=$('#beat').value, artOnly=$('#artOnly').checked;
+  function filtered(){ const q=nsK($('#q').value), cat=$('#cat').value, beat=$('#beat').value, artOnly=$('#artOnly').checked, starOnly=$('#starOnly').checked;
     const F=rows.filter(r=>(!cat || r.cat===cat) && (!beat || (beat==='-' ? !effBeats(r).length : effBeats(r).includes(beat)))
-      && (!q || nsK(COLS.map(([k])=>cellText(r, k)).join(' ')).includes(q)) && (!artOnly || artsOf(r).length));
+      && (!q || nsK(COLS.map(([k])=>cellText(r, k)).join(' ')).includes(q)) && (!artOnly || artsOf(r).length) && (!starOnly || isStar(r)));
     const nm = (a,b)=>{ const x=String(a.name||'').trim(), y=String(b.name||'').trim(); return (!x)-(!y) || x.localeCompare(y, 'ko'); };   // 기본 순서 = 기자 이름 가나다 (이름 없는 줄은 맨 아래 · 2026-12-17 운영팀)
     const def = artOnly ? (a,b)=>artsOf(b).length-artsOf(a).length || nm(a,b) : nm;   // 「사유원 기사 있는 기자만」이면 기사가 많은 기자부터 · 같으면 이름순
-    return F.slice().sort((a,b)=>(sortS ? SY_SORT.cmp(sortS, sortVal, {arts:'num', upd:'date'})(a,b) : 0) || def(a,b)); }
-  const sortVal = (r, k) => k==='beat' ? effBeats(r).join(', ') : k==='arts' ? (artsOf(r).length || '') : (r[k]||'');   // 열 제목 정렬 값 (2026-12-15)
+    return F.slice().sort((a,b)=>(sortS ? SY_SORT.cmp(sortS, sortVal, {arts:'num', upd:'date', star:'num'})(a,b) : 0) || def(a,b)); }
+  const sortVal = (r, k) => k==='star' ? (isStar(r) ? 1 : '') : k==='beat' ? effBeats(r).join(', ') : k==='arts' ? (artsOf(r).length || '') : (r[k]||'');   // 열 제목 정렬 값 (2026-12-15)
   // 겹침 = 같은 이메일이 두 줄 넘게 (메일 주소 복사는 어차피 한 번만) · 표의 이메일 칸을 노랗게
   function dupCount(){ const m=new Map(); rows.forEach(r=>emailOf(r).forEach(e=>m.set(e,(m.get(e)||0)+1))); return m; }
   const isDup = (r, cnt) => emailOf(r).some(e=>cnt.get(e)>1);
@@ -79,22 +81,23 @@
     const bs=$('#beat'), bv=bs.value, bl=[...BEATS, ...[...bc.keys()].filter(b=>!BEATS.includes(b))].filter(b=>bc.get(b));
     bs.innerHTML = `<option value="">기자 구분 전체</option>` + bl.map(b=>`<option value="${esc(b)}"${b===bv?' selected':''}>${esc(b)} (${bc.get(b)})</option>`).join('') + (none?`<option value="-"${bv==='-'?' selected':''}>구분 없음 (${none})</option>`:'');
     const F=filtered(), cnt=dupCount(), show=F.slice(0, limit);
-    $('#sum').textContent = `${rows.length}명${F.length!==rows.length?` · 보이는 ${F.length}명`:''}${checked.size?` · 체크 ${checked.size}명`:''}`;
-    const hd=$('#head'); if(!hd.firstChild){ hd.innerHTML = `<tr><th class="ck"><input type="checkbox" id="ckAll" title="보이는 줄 모두"></th>${COLS.map(([k,l])=>`<th class="c-${k}"><button type="button" class="sy-sortbtn" data-sy-sort="${k}">${l}</button></th>`).join('')}</tr>`;
-      SY_SORT.bind(hd, ()=>sortS, s=>{ sortS=s; render(); }, {arts:'num', upd:'date'}); }   // 열 제목 = 한 번만 그림 · 누르면 그 열로 정렬 (2026-12-15)
+    $('#sum').textContent = `${rows.length}명${F.length!==rows.length?` · 보이는 ${F.length}명`:''}`;
+    const hd=$('#head'); if(!hd.firstChild){ hd.innerHTML = `<tr><th class="c-star"><button type="button" class="sy-sortbtn" data-sy-sort="star" aria-label="별표" title="별표 기자 먼저">${STAR_SVG}</button></th>${COLS.map(([k,l])=>`<th class="c-${k}"><button type="button" class="sy-sortbtn" data-sy-sort="${k}">${l}</button></th>`).join('')}</tr>`;
+      SY_SORT.bind(hd, ()=>sortS, s=>{ sortS=s; render(); }, {arts:'num', upd:'date', star:'num'}); }   // 열 제목 = 한 번만 그림 · 누르면 그 열로 정렬 (2026-12-15)
     $('#body').innerHTML = show.length ? show.map(r=>{ const dup=isDup(r, cnt);
-      return `<tr class="pr-r${checked.has(r.id)?' sel':''}" data-id="${esc(r.id)}"><td class="ck"><input type="checkbox" data-ck="${esc(r.id)}"${checked.has(r.id)?' checked':''}></td>`
+      return `<tr class="pr-r" data-id="${esc(r.id)}"><td class="c-star">${starBtn(r)}</td>`
         + COLS.map(([k])=>`<td class="c-${k}${k==='email'&&dup?' dup':''}"${k==='memo'&&r.memo ? ` title="${esc(r.memo)}"` : ''}>${k==='beat' ? beatTags(r) : k==='arts' ? artBtn(r) : k==='memo' ? esc(String(r.memo||'').trim().replace(/\s*\n+\s*/g, ' / ')) : esc(r[k]||'')}</td>`).join('') + `</tr>`; }).join('')
       : `<tr><td colspan="${COLS.length+1}" class="empty">${rows.length ? '찾은 기자가 없습니다.' : '아직 명단이 없습니다.'}</td></tr>`;
     $('#more').innerHTML = '';   // 「모두 보기」 없앰 — 늘 모두 (2026-12-15)
-    $('#delSel').disabled=!checked.size; $('#delSel').textContent = checked.size ? `선택 삭제 (${checked.size})` : '선택 삭제';
-    const ck=$('#ckAll'); if(ck){ const ids=show.map(r=>r.id); ck.checked = ids.length>0 && ids.every(id=>checked.has(id)); }
   }
   // 체크 · 거르기 · 찾기
   document.addEventListener('change', e=>{
-    const c=e.target.closest && e.target.closest('[data-ck]'); if(c){ c.checked ? checked.add(c.dataset.ck) : checked.delete(c.dataset.ck); c.closest('tr').classList.toggle('sel', c.checked); render(); return; }
-    if(e.target.id==='ckAll'){ const ids=filtered().slice(0, limit).map(r=>r.id); ids.forEach(id=>e.target.checked ? checked.add(id) : checked.delete(id)); render(); return; }
-    if(e.target.id==='cat' || e.target.id==='beat' || e.target.id==='artOnly'){ render(); } });
+    if(e.target.id==='cat' || e.target.id==='beat' || e.target.id==='artOnly' || e.target.id==='starOnly'){ render(); } });
+  // 별표 켜기 · 끄기 — 누르면 바로 저장(pressStar) · 못 하면 되돌림 (2026-12-29)
+  document.addEventListener('click', async e=>{ const b=e.target.closest && e.target.closest('[data-star]'); if(!b) return; e.stopPropagation();
+    const r=rows.find(x=>x.id===b.dataset.star); if(!r || b.disabled) return; const was=r.star||'', on=!isStar(r); r.star=on?'1':''; b.disabled=true; render(); st('저장 중…','wait');
+    try{ await SY.call({action:'pressStar', id:r.id, on}); st(`저장됨 ${new Date().toTimeString().slice(0,5)} · 별표${on?'':' 뺌'}`,'ok'); }
+    catch(e2){ r.star=was; render(); st('저장 못 함','bad'); toast(e2.code==='bad_key' ? SY.authFail() : e2.code==='bad_action' ? '서버(Cloudflare)를 새 코드로 올려야 별표가 저장됩니다.' : '별표를 저장하지 못했습니다: '+(e2.code||e2.message), 4000); } }, true);
   $('#q').addEventListener('input', ()=>{ render(); });
   document.addEventListener('click', e=>{
     const tr=e.target.closest('#body tr.pr-r'); if(tr && !e.target.closest('input,button,a,label')) openEdit(tr.dataset.id); });   // 줄을 누르면 수정 창 (2026-12-05)
@@ -118,7 +121,7 @@
       + (src.length ? `<div class="pr-src-links"><span>근거 기사</span>${src.map((u,i)=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" title="${esc(u)}">기사 ${i+1}</a>`).join('')}</div>` : '')
       + `</div></div><div class="pr-dup"><p class="err" id="${p}_err"></p><button type="button" class="btn sm" data-dupgo="${p}" hidden>이 기자의 기사로 넣기</button></div>`; }
   // 기자 구분 드롭다운(여럿 고르기 · 2026-12-29 운영팀) — 체크 칸은 그대로(data-beat) · 단추에 고른 것을 이름표로
-  const bddLabel = L => L.length ? L.map(b=>`<span class="pr-bchip">${esc(b)}</span>`).join('') : '<span class="pr-bnone">고르기</span>';
+  const bddLabel = L => L.length ? L.map(b=>`<span class="pr-bchip${b==='확인 필요'?' chk':''}">${esc(b)}</span>`).join('') : '<span class="pr-bnone">고르기</span>';
   function bddPaint(p){ const b=document.querySelector(`[data-bdd="${p}"]`); if(b) b.innerHTML=bddLabel([...document.querySelectorAll(`[data-beat="${p}"]:checked`)].map(x=>x.value)); }
   const bddClose = () => document.querySelectorAll('.pr-bpop:not([hidden])').forEach(pp=>{ pp.hidden=true; const b=document.querySelector(`[data-bdd="${pp.dataset.bpop}"]`); if(b) b.setAttribute('aria-expanded','false'); });
   document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('[data-bdd]');
@@ -196,9 +199,8 @@
   $('#askYes').addEventListener('click', ()=>{ $('#askModal').hidden=true; const f=askFn; askFn=null; if(f) f(); });
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#askModal').hidden){ e.stopPropagation(); $('#askModal').hidden=true; askFn=null; } }, true);
   function askDel(ids, what, after){ SY_ask(`${what}을(를) 기자 리스트에서 삭제할까요? (팀이 함께 보는 명단에서 빠집니다)`, '삭제', async()=>{
-    st('삭제 중…','wait'); try{ await SY.call({action:'pressDel', ids}); rows=rows.filter(r=>!ids.includes(r.id)); ids.forEach(id=>checked.delete(id)); if(after) after(); render(); st('삭제됨','ok'); toast(`${ids.length}명을 삭제했습니다.`); }
+    st('삭제 중…','wait'); try{ await SY.call({action:'pressDel', ids}); rows=rows.filter(r=>!ids.includes(r.id)); if(after) after(); render(); st('삭제됨','ok'); toast(`${ids.length}명을 삭제했습니다.`); }
     catch(e){ st('삭제 못 함','bad'); toast('삭제하지 못했습니다: '+(e.code||e.message)); } }); }
-  $('#delSel').onclick=()=>{ if(checked.size) askDel([...checked], `체크한 <b>${checked.size}명</b>`); };
 
   // ---------- 삭제된 기자 · 되살리기 (2026-12-28 · 운영팀 「삭제해도 되살릴 수 없는 곳은 삭제된 ○○ 목록 + 되살리기」 · 서버 pressDeleted · pressRestore · 줄은 그대로 · 지운 표시만 걷음) ----------
   const TM=$('#trashModal'); let trash=null, trashErr='', trashBusy=false;
@@ -219,13 +221,13 @@
     catch(e){ toast('되살리지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); } trashBusy=false; });
 
   // ---------- 메일 주소 복사 (「주소, 주소, …」) ----------
-  function mailList(){ const src=checked.size ? rows.filter(r=>checked.has(r.id)) : filtered(), seen=new Set(), out=[];
-    src.forEach(r=>emailOf(r).forEach(e=>{ if(!seen.has(e)){ seen.add(e); out.push(e); } })); return {out, from:checked.size?'체크한':'보이는', n:src.length}; }
+  function mailList(){ const src=filtered(), seen=new Set(), out=[];
+    src.forEach(r=>emailOf(r).forEach(e=>{ if(!seen.has(e)){ seen.add(e); out.push(e); } })); return {out, from:'보이는', n:src.length}; }
   $('#copyMail').onclick=async()=>{ const {out, from, n}=mailList(); if(!out.length){ toast('복사할 이메일이 없습니다.'); return; }
     if(await SY.copy(out.join(', '))) toast(`${from} ${n}명 중 이메일 ${out.length}개를 복사했습니다.`, 4000); };
   // 엑셀로 내려받기 (지금 보이는 기자)
   $('#xlOut').onclick=()=>{ const F=filtered(); if(!F.length){ toast('내려받을 기자가 없습니다.'); return; }
-    const aoa=[COLS.map(c=>c[1]), ...F.map(r=>COLS.map(([k])=>k==='arts' ? artsOf(r).map(a=>a.u).join('\n') : k==='beat' ? effBeats(r).join(', ') : r[k]||''))], wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), '기자 리스트');
+    const aoa=[['별표', ...COLS.map(c=>c[1])], ...F.map(r=>[isStar(r)?'★':'', ...COLS.map(([k])=>k==='arts' ? artsOf(r).map(a=>a.u).join('\n') : k==='beat' ? effBeats(r).join(', ') : r[k]||'')])], wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), '기자 리스트');
     const b=$('#beat').value; XLSX.writeFile(wb, `홍보 기자 리스트${b && b!=='-'?'_'+b.replace(/[\\/:*?"<>|·\s]+/g,''):''}_${SY.atYmd(Date.now())}.xlsx`); };
 
   // ---------- ＋ 기자 추가 창 (직접 추가 · 엑셀로 추가 · 2026-12-05) ----------
