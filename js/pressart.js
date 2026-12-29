@@ -135,7 +135,8 @@
   // 기사를 띄우며 서버가 읽은 기자 이름(pressRead 의 by · api 116) — 찾아 둔 기사에 이름이 없을 때만: 「기사에 적힌 이름」 · 새 기자 이름 칸 · 기자 찾기 목록(같은 이름 먼저)을 채움 (2026-12-29 운영팀 「기자 이름을 자동으로 못 불러온다」)
   //   x = {em 기자 메일, dt 기사 날짜} (api 119) — 날짜 칸이 비었으면 그 날짜 · 메일은 새 기자 칸의 이메일이 비었을 때
   function onBy(a, n, x){ if(cur!==a || M.hidden) return; x=x||{};
-    const d=$('#e_d'); if(x.dt && d && !d.value) quiet(()=>{ d.value=x.dt; d.dispatchEvent(new Event('input',{bubbles:true})); });
+    const d=$('#e_d'); if(x.dt && d && x.dt!==d.value && (!d.value || (a.st==='new' && d.value===String(a.d||'')))) quiet(()=>{   // 판단전 기사는 기사에 적힌 날짜가 먼저(구글 뉴스 날짜는 구글이 다시 모은 날일 때가 있음 · 2026-12-29) · 사람이 고친 날짜는 그대로
+      d.value=x.dt; d.dispatchEvent(new Event('input',{bubbles:true})); });
     if(x.em && !a.em) a.em=x.em;
     if(n && !a.by){ a.by=n;
       const hd=$('#eWho') && $('#eWho').previousElementSibling; if(hd && !eWho.length && !hd.querySelector('.pa-by')) hd.insertAdjacentHTML('beforeend', ` <small class="pa-by">기사에 적힌 이름: ${esc(n)}</small>`);
