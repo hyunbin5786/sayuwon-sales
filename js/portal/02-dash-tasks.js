@@ -47,7 +47,8 @@ const PW_SAME = ['quote','gapply','lost','mailfwd','cancel','acc','ment','bookad
 function pwName(cm, name){ const n=String(name||''), T=PW_SAME.includes(cm) && typeof cmRule==='function' && String(cmRule(cm).title||'').trim();
   if(!T || !n.startsWith(T+' · ')) return n; return n.slice(T.length+3).trim() || n; }
 // 들어온 곳 이름표(공통 업무 · 고객 요청 사안) = 초록(.sy-acat 기본 · 단체예약과 같은 값) · lab 을 준 「개인 업무」 는 운영 그대로 (2026-12-23)
-const PW_REQ_CM = ['quote','lost','cancel','gapply','mailfwd'];   // mailfwd = 메일 포워딩 (2026-12-23 · 대상자 본인에게만 · js/portal/07-mailfwd.js — 켜기 · 끄기 · 이름은 고객 요청 사안 › 관리)
+const PW_REQ_CM = ['quote','lost','cancel','gapply','mailfwd'];
+const PW_REQ_KEEP = ['lost','cancel'];   // 그 기록의 상태로만 빠지는 줄 (분실물 = 찾는 중 · 2026-12-22 / 예약 취소 요청 = 처리 전 · 2026-12-29 운영팀 「분실물처럼 처리 완료 전까지 남게」) — 고객 요청 사안의 체크 표시 · 맡은 사람의 할일 끝냄으로는 빠지지 않음 · 체크 = 그 기록의 상태를 바꾸는 창(js/commonmgr.js cmxAsk)   // mailfwd = 메일 포워딩 (2026-12-23 · 대상자 본인에게만 · js/portal/07-mailfwd.js — 켜기 · 끄기 · 이름은 고객 요청 사안 › 관리)
 //   // 고객 요청 사안 칸으로 옮기는 공통 업무 알림 (고객 견적서 · 거래명세서 요청 · 분실물 신고 · 예약 취소 요청(담당이 없는 것 — 담당을 정하면 그 사람의 할일로 · 2026-12-18)) — 고객용 단체예약 신청이 생기면 여기에 그 알림 id 를 더함
 let pwAll = [];
 //  고객 요청 사안을 맡은 사람의 할일 (2026-12-18 운영팀 「모든 사안에 담당 지정 · 담당이 있어도 고객 요청 사안에 계속」): 그 요청(알림 id · 열쇠)을 가리키는 개인 업무 줄(d.cm) — 첫 화면 배정 · 취소 요청 화면 담당 · 담당 자동 배정 모두
@@ -239,7 +240,7 @@ function commonExtra(today){ const out=[];
           tasks:[{title:`${opsDateLabel(x.d)}${x.tm?' '+x.tm:''} 예약${x.by?` · ${x.by} 추가`:''} · ${RB.text||'내용을 확인'}`, due:opsYmd(x.at)}]}); }); }
   // 예약 취소 요청 (2026-11-30 · 운영팀 요청 「담당자가 저장이 안 되거나 해지된 상태면 공통 업무에」): 처리 전인 요청 한 건 = 공통 업무 하나 · 생성일 = 보낸 날 · 누르면 그 요청이 열림 (cancel.html?open=)
   //  담당자가 정해진 요청은 그 사람의 개인 업무(통화 구분 「개인업무」 · d.cm.id 'cancel' · js/cancel.js syncTask)로 가므로 여기 안 나옴 — 담당 업무가 없거나 · 그 담당이 멤버에서 빠진 사람이면 여기에.
-  //  빠지는 때: 취소 요청을 처리 완료 · 체크해 없앰 · 「담당」에서 배정(그 사람의 개인 업무로). CX_TASK_FROM 보다 먼저 보낸 예전 요청은 올리지 않음. 켜기 · 이름 · 할 일은 공통 업무 「관리」(js/commonmgr.js CM_SYS 의 cancel)
+  //  빠지는 때: 취소 요청을 처리 완료(또는 삭제)했을 때만 (2026-12-29 · 체크 · 담당의 할일 끝냄으로는 빠지지 않음 — PW_REQ_KEEP · 체크 = 처리 완료로 바꾸는 창). CX_TASK_FROM 보다 먼저 보낸 예전 요청은 올리지 않음. 켜기 · 이름 · 할 일은 공통 업무 「관리」(js/commonmgr.js CM_SYS 의 cancel)
   if(cmOn('cancel') && typeof opsCxRows==='function'){ const RC=cmRule('cancel'), names=new Set(((typeof dashData!=='undefined' && dashData && dashData.names)||[]).map(s=>String(s).trim())), act = n => !!n && (!names.size || names.has(n));
     const owned=new Set(); (lastItems||[]).forEach(x=>{ if(x.deleted || x.callType!==OPS_TYPES.task) return; const j=opsParse(x), d=j && j.d; if(d && d.cm && d.cm.id==='cancel' && act(String(d.owner||x.owner||'').trim())) (d.cm.keys||[]).forEach(k=>owned.add(k)); });
     opsCxRows(lastItems).forEach(r=>{ if(!r || !r.id || String(r.at||'')<CX_TASK_FROM || r.done) return;   // 처리 완료한 요청은 고객 요청 사안에서도 빠짐(2026-12-19 운영팀 「예약 취소 요청은 처리 완료로 변경이 되면 자동으로 없어지도록」 · 자료는 그대로 — 예약 취소 요청 화면 「처리 완료」 목록 · 거기서 처리 전으로 되돌리면 다시 나옴)   // 담당이 정해진 요청도 올림(own · 고객 요청 사안에 담당과 함께 · 2026-12-18) — 공통 업무에는 안 나옴
