@@ -23,7 +23,17 @@ function syncViewTime(){
   rec.views=goodsJoin(list); touched.add('views'); const ri=itemRows.indexOf(old); if(ri>=0) itemRows[ri]='v:'+list[i].src; return true;
 }
 // 관람 영역: 기본 관람권 + 관람 포함 품목(관람+식사 패키지 · 다른 관람권 · 새벽 해오름 산책). 품목 이름의 평일 · 주말은 방문일에 맞춤
-const daySrc = (src, r) => { const day=r.date && isRedDay(r.date) ? '주말/공휴일' : '평일', s=String(src).replace(/^(평일|주말\/공휴일)/, day); return priceOf(s)!=null ? s : src; };
+const daySrc = (src, r) => { if(vdayKeep(src, r)) return src;   // 전산대로 맞춘 「방문일과 다른 요일」 관람권은 그 이름 그대로 (vday · 2026-12-29)
+  const day=r.date && isRedDay(r.date) ? '주말/공휴일' : '평일', s=String(src).replace(/^(평일|주말\/공휴일)/, day); return priceOf(s)!=null ? s : src; };
+// 관람 전산 요일 (rec.vday = "방문일|품목;품목" · 2026-12-29 운영팀 「전산이 맞는데 붙여 넣으면 이미 일치」):
+//  전산이 방문일과 다른 요일의 관람권(평일 날에 주말/공휴일 관람 69,000원 등)으로 팔았을 때, 예전에는 예약 · 견주기 모두 방문일 요일로 바꿔 읽어
+//  「이미 일치」 라면서 금액은 평일 가격으로 계산했다. 전산대로 맞추면 그 품목은 이름 그대로 계산 — 방문일이 바뀌면 저절로 풀림(예전처럼 방문일 요일로)
+const vdayKeep = (src, r) => { const v=String((r&&r.vday)||''), i=v.indexOf('|'); if(i<0 || !r.date || v.slice(0,i)!==r.date) return false;
+  return v.slice(i+1).split(';').includes(normSrc(src)) && priceOf(src)!=null; };
+// 전산 상품 이름 → 견줄 품목: 방문일 요일 것과 가격이 다르면(평일 · 주말 값이 다른 관람권) 전산 이름 그대로 · 같으면 예전처럼 방문일 요일로
+const erpViewSrc = (src, r) => { const f=daySrc(src, r), p=priceOf(src); return p!=null && normSrc(f)!==normSrc(src) && p!==priceOf(f) ? src : f; };
+// 방문일과 다른 요일 품목이면 이름 뒤에 그 요일 (견주기 창 · 고르는 목록)
+const vdayTag = (src, r) => { const m=String(src).match(/^(평일|주말\/공휴일)/), day=r.date && isRedDay(r.date) ? '주말/공휴일' : '평일'; return m && r.date && m[1]!==day ? ` (${m[1]})` : ''; };
 const viewsParse = v => goodsParse(v);   // "품목 x5 · 품목 x10"
 const areaOthers = r => { const n=numOf(r.people), cnt=v=>v?(numOf(v)||n):0; return cnt(r.sadam1)+cnt(r.sadam2)+cnt(r.sadamD)+cnt(r.haeorum)+viewsParse(r.views).reduce((s,x)=>s+x.qty,0); };
 const viewAuto = r => Math.max(0, numOf(r.people) - areaOthers(r));   // 기본 관람 줄 = 관람 인원 − 다른 관람 영역
