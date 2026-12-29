@@ -227,3 +227,13 @@
 @media (max-width:1000px){ #foldBtn,#unfoldBtn{display:none} }
 .cx-tb td.c-doc{white-space:nowrap}
 @media (max-width:700px){ .cx-lh #flt button{white-space:nowrap;padding:8px 4px} }
+/* 2026-12-29 운영팀: 환불 계좌의 예금주 · 예금주 이름은 한 줄 · 결제수단 칸은 1행 결제수단 · 2행 「은행 계좌번호 예금주」 한 줄(길면 말줄임) */
+.cx-row > .cx-accown{display:flex;align-items:flex-end;gap:10px;flex:1 1 100%;min-width:0}
+#pReq .cx-row > .cx-accown > .cx-f{flex:0 0 auto}
+#pReq .cx-row > .cx-accown .seg{width:auto}
+.cx-row > .cx-accown > label{flex:1 1 0;min-width:0}
+.cx-row > .cx-accown > label input{width:100%;min-width:0}
+.cx-tb td.c-acc{min-width:150px;max-width:230px;word-break:normal}
+.cx-tb .cx-pay{display:block}
+.cx-tb .cx-accl{display:block;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-12);color:var(--muted);font-variant-numeric:tabular-nums}
+.cx-tb .cx-accl .tag{margin:0 0 0 4px}
