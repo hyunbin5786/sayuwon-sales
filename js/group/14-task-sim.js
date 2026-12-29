@@ -101,10 +101,8 @@ const personalDueCount = () => { const today=ymd(new Date()); return myPersonalO
 // 개인예약 · 단체예약 구분에 직접 넣은 업무 (나의 할일 개인 업무 입력에서 고른 것, 2026-11-19) — 있을 때만 그 구분 아래에
 // 개인예약 · 단체예약 구분에 직접 넣은 업무 (2026-11-19 고침): 오늘 · 지난 것만이 아니라 앞으로 할 것(예: 12/27 마감)도 추후 과업처럼 마감 순으로 — 예전엔 오늘 할 일만 보여 안 보였음
 const etcMemoHTML = d => d && String(d.memo||'').trim() ? `<div class="etc-memo">${esc(String(d.memo).trim())}</div>` : '';   // 직접 넣은 업무의 메모: 누르지 않아도 줄 아래에 늘 보임 (2026-11-20)
-// 마감 없는 업무 (2026-11-20): 날짜 없이 「마감 없음」에 모아 둠 · 이름을 누르면 고치기(「반복 없음」으로 바꾸면 마감일) · 체크하면 오늘 완료
-function etcLaterHTML(list){ if(!list.length) return '';   // 과업 줄 모양은 모두 같음 (js/mytask.js tkHTML, 2026-11-21)
-  const today=opsToday();
-  return `<div class="etc-cat-h">마감 없음 <small>${list.length}개</small></div>` + tkListHTML(tkSort(list.map(o=>tkFromE(o, today)))); }   // 2026-12-12 다른 목록과 같은 정렬 하나(js/mytask.js tkSort) — 마감이 없으니 늦게 등록한 것이 위 · 끌어서 바꾼 차례 (예전엔 먼저 등록한 것이 위)
+// 마감 없는 업무 (2026-11-20): 날짜 없이 모아 둠 — 2026-12-29 부터 「마감 없는 할일」 묶음 (js/mytask.js tkGroupsHTML · 예전 etcLaterHTML 은 없앰)
+const etcLaterTk = list => { const today=opsToday(); return list.map(o=>tkFromE(o, today)); };
 // 구분(개인예약 · 단체예약)에 직접 넣은 업무: 업무마다 한 줄 — 오늘 할 날이면 오늘(「오늘 마감」과 같은 줄), 아니면 안 한 지난 날 중 가장 이른 날, 없으면 다음 날짜
 // (2026-11-20 · 예전엔 반복 업무가 늘 가장 이른 안 한 날이라, 「오늘 마감」에서 오늘 것을 체크해도 이 목록은 어제 것이 남아 안 바뀐 것처럼 보였음)
 function etcDaysOf(c){ const today=opsToday();
@@ -114,8 +112,8 @@ function etcDaysOf(c){ const today=opsToday();
 function mergedTasksHTML(recs, c, _recLi, emptyMsg){
   const list=[]; recs.forEach(o=>o.left.forEach(t=>list.push(o.personal ? tkFromP(o.r, t) : tkFromG(o.r, t))));
   etcDaysOf(c).forEach(e=>list.push(tkFromE(e, e.day)));
-  return tkListHTML(tkSort(list), emptyMsg) + etcLaterHTML(etcMine().filter(o=>etcCatOf(o.d)===c && o.d.repeat==='later'));
-}
+  const inC=etcMine().filter(o=>etcCatOf(o.d)===c);   // 2026-12-29: 오늘 할 일 · 마감 있는 할일 · 마감 없는 할일 + 접힌 완료한 할일 (js/mytask.js tkGroupsHTML)
+  return tkGroupsHTML([...list, ...etcLaterTk(inC.filter(o=>o.d.repeat==='later'))], emptyMsg, etcDoneList(inC)); }
 // 설정 (× 옆): 구분 순서 ▲▼ · ＋ 구분 추가
 // 전체 화면으로 보기 (× 옆, 2026-11-19): 다음 탭에 나의 할일 한 페이지 (group.html?my=1)
 // (「전체 보기」 버튼 · 나의 할일 한 페이지는 2026-11-24에 없앰 — 나의 할일은 팝업으로만. group.html?my=1 을 주소로 열면 첫 화면의 팝업으로 넘어감)

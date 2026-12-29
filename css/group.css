@@ -1898,3 +1898,17 @@ header .hd-ic{display:none;width:16px;height:16px;flex:none}
 @media (min-width:761px) and (max-width:1270px){
   .form-head .tbd-a{display:none}
 }
+/* 나의 할일 할일 묶음 (2026-12-29 운영팀 「오늘 할일 · 마감 있는 할일 · 마감 없는 할일로 구분 · 완료된 할일만 접히게」 · js/mytask.js tkGroupsHTML)
+   묶음 머리 = 그 사람의 할일 창(.mya-h)과 같은 둥근 이름표 + 건수 · 오늘 = 노랑 · 마감 있음 = 초록 · 마감 없음 = 회색 · 완료 = 접힘(눌러 펼침) */
+.tk-grp{margin:0 0 14px}
+.tk-grp-h{display:flex;align-items:center;gap:6px;margin:0 0 8px;font:700 var(--fs-13) var(--sans)}
+.tk-grp-tag{display:inline-flex;align-items:center;min-height:24px;padding:0 10px;border-radius:var(--r-pill);background:var(--line);color:var(--ink)}
+.tk-grp-n{font-size:var(--fs-12);color:var(--muted)}
+.tk-grp.today .tk-grp-tag{background:var(--yellow-82);color:var(--yellow-31)}
+.tk-grp.next .tk-grp-tag{background:var(--pine-soft);color:var(--pine)}
+details.tk-grp.done > summary{cursor:pointer;list-style:none;margin:0}
+details.tk-grp.done > summary::-webkit-details-marker{display:none}
+details.tk-grp.done > summary .tk-grp-tag{background:var(--card);border:1px solid var(--line);color:var(--muted)}
+details.tk-grp.done > summary .tk-grp-tag::before{content:'▸';margin-right:5px;font-size:var(--fs-11-5)}
+details.tk-grp.done[open] > summary .tk-grp-tag::before{content:'▾'}
+details.tk-grp.done[open] > summary{margin-bottom:8px}

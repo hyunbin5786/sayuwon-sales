@@ -150,6 +150,10 @@ document.addEventListener('keydown', async e=>{ if(e.target.id!=='etcCatIn') ret
 document.addEventListener('mousedown', e=>{ if(e.target.closest?.('[data-catok]')) e.preventDefault(); });   // 칸을 벗어나며 닫히지 않게
 document.addEventListener('click', async e=>{ if(e.target.closest?.('[data-catok]')){ e.preventDefault(); await catAddFromIn(); } });
 document.addEventListener('focusout', e=>{ if(e.target.id==='etcCatIn' && !e.target.value.trim()) setTimeout(()=>{ if(etcCatAdding){ etcCatAdding=false; etcRepaint(); } }, 150); });
+// 완료한 할일 (2026-12-29 · 나의 할일 구분 칸의 접힌 묶음): 오늘 끝낸 것(반복 업무의 오늘 회차 포함) + 끝난 한 번짜리 업무(반복 없음 · 마감일에 완료 — 예전 「내 업무 전체」 에서만 보이던 것) · 최근에 끝낸 것이 위 · 체크를 풀면 제자리로
+function etcDoneList(mine){ const today=opsToday();
+  return mine.map(o=>{ const dn=o.d.done||{}, rep=o.d.repeat||'none'; const day = dn[today] ? today : (rep==='none' && o.d.due && dn[o.d.due] && !opsPending(o.d, today).length) ? o.d.due : ''; if(!day) return null;
+      const T=tkFromE(o, day); return {...T, done:true, _at:String((dn[day]||{}).at||'')}; }).filter(Boolean).sort((a,b)=>b._at.localeCompare(a._at)); }
 function etcSection(full, oneCat){   // oneCat (2026-11-19 · 나의 할일 구분 탭 · 메인 2 · 3열): 그 구분 업무만 ('' = 구분 없음) · full = 추가 칸도
   const today=ymd(new Date()), cats=etcCats(), one = oneCat!==undefined, cf = !full && !one && (etcCatFilter==='' || etcCatFilter==='__none' || cats.includes(etcCatFilter)) ? etcCatFilter : '';
   const inCat = o => one ? etcCatOf(o.d)===oneCat : full || !cf ? true : cf==='__none' ? !etcCatOf(o.d) : etcCatOf(o.d)===cf;
@@ -158,8 +162,6 @@ function etcSection(full, oneCat){   // oneCat (2026-11-19 · 나의 할일 구�
   const byId={}; all.forEach(o=>{ (byId[o.r.id] ||= []).push(o); });
   const list=Object.values(byId).map(a=>{ const s=a.slice().sort((x,y)=>y.day.localeCompare(x.day)); return {...s[0], before:s.slice(1).map(x=>x.day)}; }).sort((a,b)=>a.day.localeCompare(b.day));
   const late=list.filter(o=>o.day<today || o.before.length).length;
-  const doneToday=mine.filter(o=>(o.d.done||{})[today]);
-  const shownIds=new Set(list.map(o=>o.r.id));
   const att = one && oneCat===OPS_ATT_CAT && typeof opsAttTasks==='function' ? opsAttTasks(cache, savedOwner()||'', today) : [];   // 메인 열에 「근태」를 골라도 퇴근 찍기가 보이게 (2026-12-04 · 근태 탭 etcCatAllHTML 과 같게)
   // 구분별로 묶기 (기타 탭): 구분 순서대로, 구분 없음은 맨 아래 (2026-11-19)
   const grouped = () => { const keys=[...cats, '']; const parts=keys.map(c=>({c, a:list.filter(o=>etcCatOf(o.d)===c)})).filter(g=>g.a.length || (g.c && full));
@@ -167,14 +169,14 @@ function etcSection(full, oneCat){   // oneCat (2026-11-19 · 나의 할일 구�
   const catBar = full
     ? `<div class="etc-catbar">${cats.map(c=>`<span class="etc-chip">${esc(c)}</span>`).join('')}${etcCatAdding ? `<input id="etcCatIn" class="etc-catin" data-ime="ko" placeholder="새 구분 이름 (Enter)" autocomplete="off">` : `<button type="button" class="btn sm" data-etccatadd>＋ 구분 추가</button>`}</div>`
     : (cats.length ? `<label class="etc-catpick">구분 <select class="sy-sel" id="etcCatFilter"><option value="">모두</option>${cats.map(c=>`<option${c===cf?' selected':''}>${esc(c)}</option>`).join('')}<option value="__none"${cf==='__none'?' selected':''}>${ETC_NOCAT}</option></select></label>` : '');
-  return `<h3 class="my-h">${one ? esc(oneCat ? catLabel(oneCat) : ETC_NOCAT) : '기타 개인 업무'} <small>할 일 ${list.length+att.length}개${late?` · <b class="late">밀린 것 ${late}개</b>`:''}</small></h3>`
+  //  2026-12-29: 오늘 할 일 · 마감 있는 할일 · 마감 없는 할일 세 묶음 + 접힌 「완료한 할일」 (js/mytask.js tkGroupsHTML) — 예전 「내 업무 전체」 접기는 없앰(같은 업무가 두 번 나왔음 · 앞으로 할 업무는 「마감 있는 할일」 에)
+  const shown2=new Set(list.map(o=>o.r.id));
+  const ahead2=mine.filter(o=>o.d.repeat!=='later' && !shown2.has(o.r.id)).map(o=>{ const day=etcNext(o.d, today); return day ? {...o, day, before:[]} : null; }).filter(Boolean);
+  const laterL=mine.filter(o=>o.d.repeat==='later' && !/^@/.test(etcCatOf(o.d)||''));
+  const openT=[...att, ...[...list, ...ahead2].map(o=>tkFromE(o, o.day, {before:o.before})), ...etcLaterTk(laterL)];
+  return `<h3 class="my-h">${one ? esc(oneCat ? catLabel(oneCat) : ETC_NOCAT) : '기타 개인 업무'} <small>할 일 ${openT.length}개${late?` · <b class="late">밀린 것 ${late}개</b>`:''}</small></h3>`
     + (one ? (full ? etcAddHTML(oneCat) : '') : catBar + etcAddHTML())
-    + (list.length || att.length || (!one && full && cats.length) ? (!one && full && cats.length ? grouped() : tkListHTML(tkSort([...att, ...list.map(o=>tkFromE(o, o.day, {before:o.before}))]))) : '<p class="hint">오늘 할 업무가 없습니다.</p>')
-    + etcLaterHTML(mine.filter(o=>o.d.repeat==='later' && !/^@/.test(etcCatOf(o.d)||'')), !one)
-    + (doneToday.length ? `<details class="etc-more"${etcOpenDone?' open':''} data-etcfold="done"><summary>오늘 완료한 것 ${doneToday.length}개</summary>${tkListHTML(doneToday.map(o=>({...tkFromE(o, today), done:true})))}</details>` : '')
-    + `<details class="etc-more"${etcOpenAll?' open':''} data-etcfold="all"><summary>내 업무 전체 ${mine.length}개</summary>`
-    + (mine.length ? tkListHTML(mine.slice().sort((a,b)=>String(a.d.title).localeCompare(String(b.d.title),'ko')).map(o=>tkFromE(o, o.d.repeat==='later' ? today : (etcNext(o.d, today)||'')))) : '<p class="hint">아직 업무가 없습니다. 위에서 추가하세요.</p>')
-    + `</details>`;
+    + (!one && full && cats.length ? grouped() : tkGroupsHTML(openT, '할 업무가 없습니다.', etcDoneList(mine)));
 }
 // 기타 업무 세부 과업: 줄 아래 칸에 적고 Enter → 바로 저장 · × 빼기 (2026-11-19)
 document.addEventListener('keydown', async e=>{ const id=e.target.dataset && e.target.dataset.etcsubadd; if(!id || e.key!=='Enter' || e.isComposing) return; e.preventDefault();
@@ -249,10 +251,13 @@ document.addEventListener('change', async e=>{
     const sd={...(d.subDone||{})}, m={...SY_TASK.subsOf(d, day)}; if(e.target.checked) m[sid]=1; else delete m[sid]; sd[day]=m;   // subsOf: 반복 없음 · 마감 없음은 마감일이 바뀐 뒤에도 예전 체크에서 이어서 (2026-12-19)
     const done={...(d.done||{})}, all=(d.subs||[]).length && (d.subs||[]).every(s=>m[s.id]);
     if(all && !done[day]) done[day]={at:now, by:me, auto:1}; if(!all && done[day] && done[day].auto) delete done[day];
-    await etcPut(o.r, {...d, subDone:sd, done, ...(all && d.repeat==='later' ? {repeat:'none', due:day} : {})},`${day} 세부 과업 ${e.target.checked?'체크':'해제'}`); if(all) toast(`「${d.title}」 세부 과업을 모두 끝내 그날 완료로 표시했습니다.`); return; }
+    await etcPut(o.r, {...d, subDone:sd, done, ...(all && d.repeat==='later' ? {repeat:'none', due:day, wasLater:1} : {})},`${day} 세부 과업 ${e.target.checked?'체크':'해제'}`); if(all) toast(`「${d.title}」 세부 과업을 모두 끝내 그날 완료로 표시했습니다.`); return; }
   const [id,day]=v.split('|'), o=etcMine().find(x=>x.r.id===id); if(!o) return; const done={...(o.d.done||{})};
   let due2=null; if(e.target.dataset.etcdone){ done[day]={at:now, by:me}; if(o.d.repeat==='later') due2=day; } else { delete done[day]; const t0=opsToday(); if((!o.d.repeat || o.d.repeat==='none') && day<t0) due2=t0; }   // 다시 열면 마감이 지났어도 오늘 (반복 없는 업무, 2026-11-19)
-  e.target.disabled=true; await etcPut(o.r, {...o.d, done, ...(due2 ? {due:due2} : {}), ...(o.d.repeat==='later' && e.target.dataset.etcdone ? {repeat:'none'} : {})}, e.target.dataset.etcdone ? `${day} 완료 (나의 할일)` : `${day} 완료 취소 (나의 할일)`);
+  //  2026-12-29: 마감 없는 할일을 체크했다가 풀면 다시 「마감 없는 할일」로 (체크할 때 wasLater 표시 · 풀면 마감 없음으로 되돌리고 표시를 뺌)
+  const back = !e.target.dataset.etcdone && o.d.wasLater && (o.d.repeat||'none')==='none' && day===o.d.due;
+  const d2 = back ? (({wasLater, due, ...x})=>({...x, repeat:'later'}))({...o.d, done}) : {...o.d, done, ...(due2 ? {due:due2} : {}), ...(o.d.repeat==='later' && e.target.dataset.etcdone ? {repeat:'none', wasLater:1} : {})};
+  e.target.disabled=true; await etcPut(o.r, d2, e.target.dataset.etcdone ? `${day} 완료 (나의 할일)` : `${day} 완료 취소 (나의 할일)`);
   toast(e.target.dataset.etcdone ? `「${o.d.title}」 완료로 표시했습니다.` : `「${o.d.title}」 완료를 취소했습니다.`);
 });
 // 근태 과업 (2026-12-01 · 「출근 찍기」 · 「퇴근 찍기」): 체크 = 지금 시각으로 찍기 (js/opslib.js opsAttPunch) → 저장한 줄을 cache 에 넣고 다시 그림
@@ -368,11 +373,9 @@ function etcCatAllHTML(c){
   const today=ymd(new Date()), mine=etcMine().filter(o=>etcCatOf(o.d)===c);
   const list=mine.filter(o=>o.d.repeat!=='later').map(o=>{ const p=opsPending(o.d, today), day = p.length ? p[0] : etcNext(o.d, today); return day ? {...o, day, before:p.slice(1)} : null; }).filter(Boolean)
     .sort((a,b)=>a.day.localeCompare(b.day) || String(a.d.title||'').localeCompare(String(b.d.title||''),'ko'));
-  const late=list.filter(o=>o.day<today).length, doneToday=mine.filter(o=>(o.d.done||{})[today]);
+  const late=list.filter(o=>o.day<today).length;
   const att = typeof opsAttTasks==='function' && c===OPS_ATT_CAT ? opsAttTasks(cache, savedOwner()||'', today) : [];   // 「근태」 구분 = 퇴근 찍기도 (2026-12-03 운영팀 「퇴근 찍기도 근태라는 구분으로」)
-  return `<h3 class="my-h">${esc(c ? catLabel(c) : ETC_NOCAT)} <small>할 일 ${list.length+att.length}개${late?` · <b class="late">밀린 것 ${late}개</b>`:''}</small></h3>`
+  return `<h3 class="my-h">${esc(c ? catLabel(c) : ETC_NOCAT)} <small>할 일 ${list.length+att.length+mine.filter(o=>o.d.repeat==='later').length}개${late?` · <b class="late">밀린 것 ${late}개</b>`:''}</small></h3>`
     + etcAddHTML(c) + '<!--fx-->'   /* 여기까지(제목 · 입력 상자)는 고정, 아래 목록만 스크롤 (2026-11-27 · js/group/14-task-sim.js fxCol) */
-    + ((L=>L.length ? tkListHTML(L) : '<p class="hint">할 업무가 없습니다.</p>')(tkSort([...att, ...list.map(o=>tkFromE(o, o.day, {before:o.before}))])))   // 2026-12-12 마감일 순 · 같은 마감일은 늦게 등록한 것이 위 (js/mytask.js tkSort)
-    + etcLaterHTML(mine.filter(o=>o.d.repeat==='later'))
-    + (doneToday.length ? `<details class="etc-more"${etcOpenDone?' open':''} data-etcfold="done"><summary>오늘 완료한 것 ${doneToday.length}개</summary>${tkListHTML(doneToday.map(o=>({...tkFromE(o, today), done:true})))}</details>` : '');
+    + tkGroupsHTML([...att, ...list.map(o=>tkFromE(o, o.day, {before:o.before})), ...etcLaterTk(mine.filter(o=>o.d.repeat==='later'))], '할 업무가 없습니다.', etcDoneList(mine));   // 2026-12-29 세 묶음 + 접힌 완료한 할일 (js/mytask.js tkGroupsHTML)
 }

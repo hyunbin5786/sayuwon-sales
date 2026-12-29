@@ -108,6 +108,16 @@ function tkHTML(T, mv){   // mv (2026-12-05): 1 = 끌 수 있는 줄(손잡이) 
 const tkListHTML = (list, empty) => { if(!list.length) return empty ? `<p class="hint">${empty}</p>` : '';
   const mv = !!list._drag && list.filter(tkMovable).length>1;   // 끌 수 있는 과업이 둘 이상일 때만 손잡이 (tkSort · tkManual 을 거친 목록)
   return `<ul class="pc-list tk-list">${list.map(T=>tkHTML(T, mv ? (tkMovable(T) ? 1 : 2) : 0)).join('')}</ul>`; };
+//  할일 묶음 (2026-12-29 운영팀 「마감 없음도 잘 구분이 안 돼 · 오늘 할일 · 마감 있는 할일 · 마감 없는 할일로 구분 · 이미 완료된 할일만 접히게」):
+//   나의 할일의 구분 칸(메인 2 · 3열 · 구분 탭)이 모두 이 함수 하나로 — ① 오늘 할 일(마감이 오늘이거나 지난 것) ② 마감 있는 할일(내일 이후 · 마감 가까운 순) ③ 마감 없는 할일 · 빈 묶음은 안 보임
+//   ④ 완료한 할일 = 처음엔 접힘(눌러 펼침 · 펼친 상태는 etcOpenDone) · 끌어서 순서 바꾸기는 묶음 안에서 (묶음마다 tkSort → 목록 하나)
+const tkGrpOf = T => !T.due ? 'none' : T.due<=ymd(new Date()) ? 'today' : 'next';
+const TK_GRPS = [['today','오늘 할 일'], ['next','마감 있는 할일'], ['none','마감 없는 할일']];
+function tkGroupsHTML(list, empty, done){
+  const parts = TK_GRPS.map(([k,l])=>{ const a=tkSort(list.filter(T=>tkGrpOf(T)===k)); return a.length ? `<section class="tk-grp ${k}"><h4 class="tk-grp-h"><span class="tk-grp-tag">${l}</span><b class="tk-grp-n">${a.length}</b></h4>${tkListHTML(a)}</section>` : ''; }).join('');
+  const D = done || [];
+  return (parts || (empty ? `<p class="hint">${empty}</p>` : ''))
+    + (D.length ? `<details class="tk-grp done"${typeof etcOpenDone!=='undefined' && etcOpenDone ? ' open' : ''} data-etcfold="done"><summary class="tk-grp-h"><span class="tk-grp-tag">완료한 할일</span><b class="tk-grp-n">${D.length}</b></summary><ul class="pc-list tk-list">${D.map(T=>tkHTML(T)).join('')}</ul></details>` : ''); }
 //  끌어서 놓으면 바로 저장 (공통 모듈 SY.sortable · 나의 할일 상자 #myBody 에 한 번 — 안을 다시 그려도 그대로 돎)
 if(typeof SY!=='undefined' && SY.sortable) SY.sortable(document.getElementById('myBody'), {item:'li.tk-mv', onEnd: async rows=>{
   try{ await etcSaveTorder(rows.map(li=>li.dataset.tk.split('|').slice(0,3).join('|'))); }catch(err){ toast('저장하지 못했습니다: '+(err.code||err.message)); }
