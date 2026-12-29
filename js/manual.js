@@ -46,7 +46,7 @@
     if(!quiet) st('불러오는 중…','');
     if(!loaded) $('#main').innerHTML=SY.skel('text', 14, {label:'매뉴얼을 불러오는 중'});   // 받는 동안 글 자리에 스켈레톤 (2026-11-27 · js/common.js SY.skel)
     try{ const j=await SY.call({action:'manualList'}); rows=(j.items||[]).map(r=>({...r, data: typeof r.data==='string' ? (()=>{ try{ return JSON.parse(r.data||'{}'); }catch(_){ return {}; } })() : (r.data||{})}));
-      trashRow=rows.find(r=>r.id===TRASH_ID)||null; rows=rows.filter(r=>r.id!==TRASH_ID); loaded=true; st('',''); buildIndex(); paint(); }
+      trashRow=rows.find(r=>r.id===TRASH_ID)||null; cfgRow=rows.find(r=>r.id===CFG_ID)||null; rows=rows.filter(r=>r.id!==TRASH_ID && r.id!==CFG_ID); loaded=true; st('',''); buildIndex(); paint(); }
     catch(e){ st(e.code==='bad_action' ? '서버(Cloudflare)를 새 코드로 올려야 합니다' : e.code==='bad_key' ? SY.authFail() : '불러오지 못함','bad');
       if(!loaded) $('#main').innerHTML = `<div class="mn-empty"><p><b>매뉴얼을 불러오지 못했습니다.</b></p><p class="hint">${e.code==='bad_action' ? '서버(Cloudflare Worker)에 cloudflare/worker.js 새 코드를 붙여 넣어 주세요 (manual 표).' : esc(e.code||e.message)}</p></div>`; }
   }
@@ -60,6 +60,14 @@
   // 삭제된 항목 (2026-12-28 QA · 운영팀 「삭제해도 되살릴 수 없는 곳은 삭제된 ○○ 목록 + 되살리기」 · 철칙 2): 지우기 전에 그 줄을 휴지통 줄(id mtrash0 · kind prop · 화면 목록에는 안 나옴)의 data.trash 에 담아 둠
   //  서버의 manualDel 은 지운 표시만 하고 줄은 남김 → 되살리기 = 같은 id 로 다시 저장(manualSave 가 지운 표시를 지움) · 담는 것은 고친 이력 최근 5개까지 · 최근 100개
   const TRASH_ID='mtrash0'; let trashRow=null;
+  // 매뉴얼 담당 (2026-12-29 운영팀 「담당자를 지정해서 그 담당자만 수정 · 나머지는 보기만」) — 설정 줄(id mcfg0 · kind prop · 목록에는 안 나옴)의 data.owners 「A, B」
+  //  담당이 없으면 모두 고칠 수 있음(처음 정할 수 있게) · 관리자는 늘 고칠 수 있음(담당이 비어 막히지 않게) · 담당을 바꾸는 것도 고칠 수 있는 사람만
+  const CFG_ID='mcfg0'; let cfgRow=null;
+  const mnOwners = () => SY.names((cfgRow && cfgRow.data && cfgRow.data.owners) || '');
+  const mayEdit = () => { const o=mnOwners(), me=String((SY.user()||{}).name||'').trim(); return !o.length || o.includes(me) || !!(SY_TEAM.admin && SY_TEAM.admin()); };
+  async function ownersSave(list){ const r={id:CFG_ID, kind:'prop', title:'매뉴얼 설정', cat:'', start:'', end:'', ord:0, data:{...((cfgRow && cfgRow.data)||{}), owners:list.join(', ')}};
+    try{ await SY.call({action:'manualSave', rows:[{...r, data:JSON.stringify(r.data)}]}); cfgRow=r; st('저장됨 · 매뉴얼 담당','ok'); return true; }
+    catch(e){ toast('담당을 저장하지 못했습니다: '+(e.code||e.message)); return false; } }
   const trashList = () => (trashRow && Array.isArray(trashRow.data.trash)) ? trashRow.data.trash : [];
   async function trashPut(list){
     const keep=list.slice(0,100); while(keep.length>1 && JSON.stringify(keep).length>180000) keep.pop();
@@ -155,12 +163,13 @@
     const cnt = k => k==='faq' ? byKind('faq').length : k==='proc' ? byKind('proc').length : 0;
     $('#nav').innerHTML = `<div class="mn-nav-h">차례</div><a data-go="home" class="${view==='home'?'on':''}">전체 보기</a>`
       + PARTS.map(([pk,pn,subs])=>`<a data-go="${pk}" class="pt${view===pk?' on':''}">${esc(pn)}${subs.length===1&&cnt(subs[0])?`<span class="n">${cnt(subs[0])}</span>`:''}</a>`   // 장이 하나뿐인 묶음(2. 응대 FAQ)은 아래 줄 없이
-        + (subs.length>1 ? subs.map(k=>`<a data-go="${pk}" data-jump="${k}" class="sub">${esc(CH_NAME[k])}${cnt(k)?`<span class="n">${cnt(k)}</span>`:''}</a>`).join('') : '')).join('')
+        + (subs.length>1 ? subs.map(k=>`<a data-go="${pk}" data-jump="${k}" class="sub">${esc(CH_NAME[k])}${cnt(k)?`<span class="n">${cnt(k)}</span>`:''}</a>`
+          + (t=>t.length>1 ? t.map(r=>`<a data-go="${pk}" data-jump="r-${esc(r.id)}" class="sub2">${esc(r.title)}</a>`).join('') : '')(secBlocks(k).filter(r=>String(r.title||'').trim()))).join('') : '')).join('')   // 한 장에 제목 있는 글이 둘 이상이면 그 제목들도 차례에 (2026-12-29 운영팀 「한눈에 보기 아래 제목들이 1열과 연계」)
       + `<hr><a data-go="notice" class="${view==='notice'?'on':''}">안내문 · 반영${nP+nN?`<span class="n hot">${nP+nN}</span>`:''}</a>`
       + `<a data-trash="1" role="button" tabindex="0">삭제된 항목${trashList().length?`<span class="n">${trashList().length}</span>`:''}</a>`;
   }
   const secBlocks = k => byKind('sec').filter(r=>r.cat===k);
-  const blockHTML = r => `<div class="mn-blk" id="r-${esc(r.id)}" data-ed="${esc(r.id)}"><button type="button" class="ic-btn mn-del" data-del="${esc(r.id)}" title="지우기" aria-label="지우기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>${r.title?`<h3><span class="mn-t">${esc(r.title)}</span> <span class="mn-meta">${r.by?esc(r.by)+' · ':''}${r.updated?esc(SY.atYmd(r.updated)):''}</span></h3>`:''}<div class="md">${md(r.data.body)}</div></div>`;   // 누르면 보이던 모양 그대로 고침 (03-edit 「노션처럼」 · 「고치기」 단추 없앰 2026-12-29 · 지우기는 올리면 보이는 쓰레기통)
+  const blockHTML = r => `<div class="mn-blk" id="r-${esc(r.id)}" data-ed="${esc(r.id)}"><button type="button" class="ic-btn mn-del" data-del="${esc(r.id)}" title="지우기" aria-label="지우기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>${r.title?`<h3><span class="mn-t">${esc(r.title)}</span></h3>`:''}<div class="md">${md(r.data.body)}</div></div>`;   // 누르면 보이던 모양 그대로 고침 (03-edit 「노션처럼」 · 「고치기」 단추 없앰 2026-12-29 · 지우기는 올리면 보이는 쓰레기통)
   // 더하기 단추: FAQ · 절차 장만 (2026-12-29 운영팀 「글 더하기 버튼은 없어도 될 듯」 — 글은 있는 글 안에서 제목 · 문단을 더해 고침 · 빈 장은 빈 글을 눌러 바로 적음)
   const addBtn = k => k==='faq' ? `<button type="button" class="btn primary sm" data-add="faq">＋ FAQ 더하기</button>` : k==='proc' ? `<button type="button" class="btn primary sm" data-add="proc">＋ 절차 더하기</button>` : '';
   function chapter(k, solo){   // solo: 묶음에 장이 하나뿐 → 장 이름 · 더하기 단추는 묶음 제목 줄에 (카드 안에 빈 줄을 두지 않음)
@@ -183,7 +192,13 @@
   function procHTML(){ const L=byKind('proc');
     return L.length ? L.map(r=>`<div class="pr" data-peek="${esc(r.id)}" tabindex="0"><b>${esc(r.title)}</b><div class="w">${r.data.when?'언제: '+inline(r.data.when):''}${r.data.screen?' · 화면: '+inline(r.data.screen):''}${r.data.owner?' · 담당: '+inline(r.data.owner):''}</div></div>`).join('') : '<p class="hint">절차가 없습니다.</p>'; }
 
+  // 머리줄 「담당」 (헌법 서른 ② · SY.whoBtn) — 고칠 수 있는 사람만 바꿈 · 휴대폰은 숨김
+  function ownBtn(){ const old=document.querySelector('header [data-mnown],#mnOwn'); if(!old) return; const o=mnOwners(), t=document.createElement('template');
+    t.innerHTML=SY.whoBtn({sel:o, names:[...new Set([...mnMembers, ...o])].sort((a, c)=>a.localeCompare(c,'ko')), def:'없음', attrs:'data-mnown="1"'+(mayEdit()?'':' disabled'), cls:'sy-albtn mn-own', title:o.length ? '매뉴얼 담당(이 사람만 고침): '+o.join(', ') : '매뉴얼 담당 고르기 — 정하면 그 사람만 고칠 수 있음', team:1});
+    const x=t.content.firstElementChild; x.textContent='담당 · '+(o.length ? o[0]+(o.length>1 ? ` 외 ${o.length-1}` : '') : '없음'); old.replaceWith(x); }   // 머리줄 「담당 · 이름 ▾」 (dailyguard 와 같은 모양)
+  let mnMembers=[]; SY.call({action:'members'}).then(j=>{ mnMembers=(j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean); ownBtn(); }).catch(()=>{});
   function paint(){
+    document.documentElement.classList.toggle('mn-ro', !mayEdit()); ownBtn();
     nav();
     if(!loaded) return;
     const q=$('#q').value.trim(); document.body.classList.toggle('mn-searching', !!q);
@@ -195,7 +210,7 @@
     $('#main').innerHTML = (empty ? emptyHTML() : '') + (view==='home' ? PARTS.map(part).join('') : part(PARTS.find(p=>p[0]===view) || PARTS[0]));
     peekMark();
   }
-  function jump(k){ const el=document.getElementById('ch-'+k); if(el) el.scrollIntoView({block:'start'}); }
+  function jump(k){ const el=document.getElementById(/^r-/.test(k) ? k : 'ch-'+k); if(el) el.scrollIntoView({block:'start'}); }
   const emptyHTML = () => `<div class="mn-empty"><p><b>아직 매뉴얼 내용이 없습니다.</b></p><p class="hint">노션에서 옮긴 파일(<code>manual-import.json</code>)을 불러오면 글 · FAQ · 내부 절차가 한 번에 들어갑니다.</p>`
     + `<p><label class="btn primary">매뉴얼 파일 불러오기<input type="file" id="impFile" accept=".json" hidden></label></p></div>`;
 
@@ -211,7 +226,7 @@
     else body=`<div class="md">${md(d.body)}</div>`;
     const H=(d.hist||[]).slice().reverse();
     P.innerHTML=`<div class="ph"><h2 class="mn-t" data-ed="${esc(r.id)}">${esc(r.title||CH_NAME[r.cat]||'')}</h2><button type="button" class="win-x in-row" data-close title="닫기 (Esc)" aria-label="닫기">×</button></div><div class="mn-props">${r.cat&&r.kind!=='sec'?`<span class="tag ${catCls(r.cat)}">${esc(r.cat)}</span> `:''}${r.kind==='faq'&&d.boss?'<span class="tag boss">상급자 확인 필요</span>':''}</div><div class="mn-edz" data-ed="${esc(r.id)}">${body}</div>`
-      + `<div class="acts"><button type="button" class="btn sm" data-del="${esc(r.id)}">지우기</button><span class="hint" style="margin-left:auto">${r.by?esc(r.by)+' · ':''}${esc(SY.atStamp(r.updated))}</span></div>`
+      + `<div class="acts"><button type="button" class="btn sm" data-del="${esc(r.id)}">지우기</button></div>`
       + (H.length?`<details class="hist"><summary>고친 이력 ${H.length}개 (예전 내용 보기 · 되돌리기)</summary><ul>${H.map((h,i)=>`<li>${esc(new Date(h.at).toLocaleString('ko-KR'))} · ${esc(h.by||'')} 고치기 전 <button type="button" class="ed" style="opacity:1" data-hview="${esc(r.id)}" data-hi="${H.length-1-i}">보기</button> <button type="button" class="ed" style="opacity:1" data-hback="${esc(r.id)}" data-hi="${H.length-1-i}">이 내용으로 되돌리기</button></li>`).join('')}</ul></details>`:'');
     P.hidden=false; P.scrollTop=0; markIn(P, $('#q').value.trim() ? lastTerms : []); peekMark();
   }
@@ -430,7 +445,7 @@
   // 글 · FAQ · 절차를 누르면 보이던 모양 그대로 글쇠가 들어가 바로 고침 · 그 덩어리 위에만 작은 글 모양 줄 · 고치면 잠깐 뒤 저절로 저장(맨 처음 저장 때만 고친 이력 한 줄)
   //  · 다른 곳을 누르거나 Esc 면 끝 · 제목 · 질문 · 카테고리 · 상급자 확인 · 절차 칸도 그 자리에서 · 새로 더하기는 예전 창
   let LE=null;
-  const canEdit = () => !matchMedia('(max-width:820px)').matches;   // 휴대폰 · 좁은 화면은 읽기만 (2026-12-29 운영팀 「모바일에서는 읽는 것만 · 편집은 컴퓨터로」)   // {id, kind, zone, root, body, title, q, cat, boss, kv, last, histDone, t}
+  const canEdit = () => !matchMedia('(max-width:820px)').matches && mayEdit();   // 휴대폰 · 좁은 화면은 읽기만 (2026-12-29 운영팀 「모바일에서는 읽는 것만 · 편집은 컴퓨터로」)   // {id, kind, zone, root, body, title, q, cat, boss, kv, last, histDone, t}
   const LIVE_BTNS = RTE_BTNS.filter(([c])=>!['chk','undo','redo'].includes(c)).filter((b,i,a)=>!(b[0]==='|' && (i===a.length-1 || a[i+1][0]==='|')));
   const liveBar = () => `<div class="rte-bar mn-fbar" role="toolbar" aria-label="글 모양">${LIVE_BTNS.map(([c,l])=>c==='|'?'<span class="rte-sep"></span>':`<button type="button" data-rte="${c}" title="${l.replace(/<[^>]+>/g,'')}">${l}</button>`).join('')}`
     + `<span class="rte-pop" hidden>${BOX_COLORS.map(([c,l])=>`<button type="button" data-rbox="${c}" class="call-${c||'none'}">${l}</button>`).join('')}</span>`
@@ -452,6 +467,7 @@
     const cs=E.root.querySelector('.mn-lcat'), cb=E.root.querySelector('.mn-lboss input'); E.cat=cs; E.boss=cb;
     E.root.classList.add('rte','mn-ledit');
     E.body.innerHTML = md(bodyVal) || '<p><br></p>';   // 읽을 때와 똑같이 (2026-12-29 운영팀 「편집을 해도 밖에 보이는 것들이 그대로 · 링크로 작동하는 곳은 편집 불가」) — 다른 화면 자료 덩어리는 고칠 수 없게
+    E.body.classList.add('rte-ed'); E.body.contentEditable='true'; E.body.spellcheck=false; E.body.dataset.ime='ko';
     E.body.querySelectorAll('.mn-tok').forEach(t=>{ t.contentEditable='false'; });
     if(E.body.lastElementChild && E.body.lastElementChild.classList.contains('mn-tok')) E.body.insertAdjacentHTML('beforeend','<p><br></p>');   // 맨 끝이 자료 덩어리면 그 뒤에 적을 자리
     [E.title, ...(E.kv||[])].forEach(el=>{ if(el){ el.contentEditable='plaintext-only'; el.dataset.ime='ko'; } });
@@ -710,6 +726,7 @@
         : '<tr><td colspan="4" class="hint">삭제된 항목이 없습니다.</td></tr>') + `</tbody></table></div></div>`; }
   function openTrash(){ form=null; $('#modal').innerHTML=trashHTML(); $('#modal').hidden=false; const w=$('#modal .mf'); if(w) w.focus(); }
 
+  document.addEventListener('sy-who', async e=>{ if(e.detail.ds.mnown==null || !mayEdit()) return; if(LE) liveEnd(); if(await ownersSave(e.detail.list)) paint(); });
   // ---------- 이벤트 ----------
   document.addEventListener('click', async e=>{
     const edZone = e.target.closest('#peek') ? '#peek' : '#main';   // 닫으며 다시 그려도 같은 덩어리를 다시 찾게

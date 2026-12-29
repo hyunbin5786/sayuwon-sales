@@ -10,7 +10,7 @@
     else body=`<div class="md">${md(d.body)}</div>`;
     const H=(d.hist||[]).slice().reverse();
     P.innerHTML=`<div class="ph"><h2 class="mn-t" data-ed="${esc(r.id)}">${esc(r.title||CH_NAME[r.cat]||'')}</h2><button type="button" class="win-x in-row" data-close title="닫기 (Esc)" aria-label="닫기">×</button></div><div class="mn-props">${r.cat&&r.kind!=='sec'?`<span class="tag ${catCls(r.cat)}">${esc(r.cat)}</span> `:''}${r.kind==='faq'&&d.boss?'<span class="tag boss">상급자 확인 필요</span>':''}</div><div class="mn-edz" data-ed="${esc(r.id)}">${body}</div>`
-      + `<div class="acts"><button type="button" class="btn sm" data-del="${esc(r.id)}">지우기</button><span class="hint" style="margin-left:auto">${r.by?esc(r.by)+' · ':''}${esc(SY.atStamp(r.updated))}</span></div>`
+      + `<div class="acts"><button type="button" class="btn sm" data-del="${esc(r.id)}">지우기</button></div>`
       + (H.length?`<details class="hist"><summary>고친 이력 ${H.length}개 (예전 내용 보기 · 되돌리기)</summary><ul>${H.map((h,i)=>`<li>${esc(new Date(h.at).toLocaleString('ko-KR'))} · ${esc(h.by||'')} 고치기 전 <button type="button" class="ed" style="opacity:1" data-hview="${esc(r.id)}" data-hi="${H.length-1-i}">보기</button> <button type="button" class="ed" style="opacity:1" data-hback="${esc(r.id)}" data-hi="${H.length-1-i}">이 내용으로 되돌리기</button></li>`).join('')}</ul></details>`:'');
     P.hidden=false; P.scrollTop=0; markIn(P, $('#q').value.trim() ? lastTerms : []); peekMark();
   }
@@ -229,7 +229,7 @@
   // 글 · FAQ · 절차를 누르면 보이던 모양 그대로 글쇠가 들어가 바로 고침 · 그 덩어리 위에만 작은 글 모양 줄 · 고치면 잠깐 뒤 저절로 저장(맨 처음 저장 때만 고친 이력 한 줄)
   //  · 다른 곳을 누르거나 Esc 면 끝 · 제목 · 질문 · 카테고리 · 상급자 확인 · 절차 칸도 그 자리에서 · 새로 더하기는 예전 창
   let LE=null;
-  const canEdit = () => !matchMedia('(max-width:820px)').matches;   // 휴대폰 · 좁은 화면은 읽기만 (2026-12-29 운영팀 「모바일에서는 읽는 것만 · 편집은 컴퓨터로」)   // {id, kind, zone, root, body, title, q, cat, boss, kv, last, histDone, t}
+  const canEdit = () => !matchMedia('(max-width:820px)').matches && mayEdit();   // 휴대폰 · 좁은 화면은 읽기만 (2026-12-29 운영팀 「모바일에서는 읽는 것만 · 편집은 컴퓨터로」)   // {id, kind, zone, root, body, title, q, cat, boss, kv, last, histDone, t}
   const LIVE_BTNS = RTE_BTNS.filter(([c])=>!['chk','undo','redo'].includes(c)).filter((b,i,a)=>!(b[0]==='|' && (i===a.length-1 || a[i+1][0]==='|')));
   const liveBar = () => `<div class="rte-bar mn-fbar" role="toolbar" aria-label="글 모양">${LIVE_BTNS.map(([c,l])=>c==='|'?'<span class="rte-sep"></span>':`<button type="button" data-rte="${c}" title="${l.replace(/<[^>]+>/g,'')}">${l}</button>`).join('')}`
     + `<span class="rte-pop" hidden>${BOX_COLORS.map(([c,l])=>`<button type="button" data-rbox="${c}" class="call-${c||'none'}">${l}</button>`).join('')}</span>`
@@ -251,6 +251,7 @@
     const cs=E.root.querySelector('.mn-lcat'), cb=E.root.querySelector('.mn-lboss input'); E.cat=cs; E.boss=cb;
     E.root.classList.add('rte','mn-ledit');
     E.body.innerHTML = md(bodyVal) || '<p><br></p>';   // 읽을 때와 똑같이 (2026-12-29 운영팀 「편집을 해도 밖에 보이는 것들이 그대로 · 링크로 작동하는 곳은 편집 불가」) — 다른 화면 자료 덩어리는 고칠 수 없게
+    E.body.classList.add('rte-ed'); E.body.contentEditable='true'; E.body.spellcheck=false; E.body.dataset.ime='ko';
     E.body.querySelectorAll('.mn-tok').forEach(t=>{ t.contentEditable='false'; });
     if(E.body.lastElementChild && E.body.lastElementChild.classList.contains('mn-tok')) E.body.insertAdjacentHTML('beforeend','<p><br></p>');   // 맨 끝이 자료 덩어리면 그 뒤에 적을 자리
     [E.title, ...(E.kv||[])].forEach(el=>{ if(el){ el.contentEditable='plaintext-only'; el.dataset.ime='ko'; } });
