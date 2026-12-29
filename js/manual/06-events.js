@@ -9,9 +9,8 @@
 
   // ---------- 이벤트 ----------
   document.addEventListener('click', async e=>{
-    const t=e.target.closest('#ccOut,[data-go],[data-pcat],[data-fcat],[data-peek],[data-close],[data-edit],[data-add],[data-del],[data-fclose],#fSave,[data-goto],[data-file],#ntSave,[data-nself],[data-nselff],[data-nhold],[data-papply],[data-phold],[data-padd],[data-hview],[data-hback],[data-trash],[data-restore]'); if(!t) return;
+    const t=e.target.closest('#ccOut,[data-go],[data-fcat],[data-peek],[data-close],[data-edit],[data-add],[data-del],[data-fclose],#fSave,[data-goto],[data-file],#ntSave,[data-nselff],[data-nhold],[data-papply],[data-phold],[data-hview],[data-hback],[data-trash],[data-restore]'); if(!t) return;
     if(t.dataset.go!=null){ view=t.dataset.go; $('#q').value=''; history.replaceState(null,'',view==='home'?location.pathname+location.search:'#'+view); closePeek(); paint(); window.scrollTo(0,0); if(t.dataset.jump) jump(t.dataset.jump); return; }
-    if(t.dataset.pcat!=null){ prodCat=t.dataset.pcat; paint(); return; }
     if(t.dataset.fcat!=null){ faqCat=t.dataset.fcat; paint(); return; }
     if(t.dataset.goto){ goto(t.dataset.goto); return; }
     if(t.dataset.peek){ peek(t.dataset.peek); return; }
@@ -28,18 +27,16 @@
     if(t.dataset.del){ const r=rows.find(x=>x.id===t.dataset.del); if(!r) return;
       if(!(await SY.yes(`「${(r.title||CH_NAME[r.cat]||'이 항목').slice(0,40)}」을(를) 지울까요?`, '삭제'))) return;
       if(await remove([r.id], (r.title||'').slice(0,30))){ if(t.closest('#modal')){ $('#modal').hidden=true; form=null; } closePeek(); paint(); } return; }
-    if(t.dataset.nself || t.dataset.nselff){ const pid=await propForNotice(t.dataset.nself||t.dataset.nselff); if(pid) openForm(t.dataset.nself?'prod':'faq', null, '', {_prop:pid}); return; }
-    if(t.dataset.padd){ openForm('prod', null, '', {_prop:t.dataset.padd}); return; }
+    if(t.dataset.nselff){ const pid=await propForNotice(t.dataset.nselff); if(pid) openForm('faq', null, '', {_prop:pid}); return; }   // 「직접 정리 (상품으로)」 · 「＋ 이 제안에 상품 더하기」 는 없앰 (2026-12-29)
     if(t.dataset.nhold){ const n=rows.find(x=>x.id===t.dataset.nhold); if(n && await save([{...n, data:{...n.data, status:(n.data.status==='보류'?'정리 대기':'보류')}}], '안내문 보류')) paint(); return; }
     if(t.dataset.phold){ const p=rows.find(x=>x.id===t.dataset.phold); if(p && await save([{...p, data:{...p.data, status:'보류', doneAt:new Date().toISOString(), doneBy:user.name||''}}], '제안 보류')) paint(); return; }
     if(t.dataset.papply){ applyProp(t.dataset.papply); return; }
     if(t.dataset.hview || t.dataset.hback){ const r=rows.find(x=>x.id===(t.dataset.hview||t.dataset.hback)), h=r && (r.data.hist||[])[+t.dataset.hi]; if(!h) return;
-      if(t.dataset.hview){ const P=$('#peek'); P.innerHTML=`<div class="ph"><h2>${esc(h.title||'')} <small class="hint">${esc(new Date(h.at).toLocaleString('ko-KR'))} 고치기 전</small></h2><button type="button" class="win-x in-row" data-close title="닫기" aria-label="닫기">×</button></div><table class="kv">${Object.entries(flat({title:h.title,cat:h.cat,start:h.start,end:h.end,data:h.data})).filter(([k,v])=>v!==''&&v!=null&&FIELD_L[k]).map(([k,v])=>`<tr><th>${FIELD_L[k]}</th><td>${esc(fmtV(k,v))}</td></tr>`).join('')}</table><div class="acts"><button type="button" class="btn primary sm" data-peek="${esc(r.id)}">지금 내용으로 돌아가기</button></div>`; return; }
+      if(t.dataset.hview){ const P=$('#peek'); P.innerHTML=`<div class="ph"><h2>${esc(h.title||'')} <small class="hint">${esc(new Date(h.at).toLocaleString('ko-KR'))} 고치기 전</small></h2><button type="button" class="win-x in-row" data-close title="닫기" aria-label="닫기">×</button></div><table class="kv">${Object.entries(flat({title:h.title,cat:h.cat,data:h.data})).filter(([k,v])=>v!==''&&v!=null&&FIELD_L[k]).map(([k,v])=>`<tr><th>${FIELD_L[k]}</th><td>${esc(fmtV(k,v))}</td></tr>`).join('')}</table><div class="acts"><button type="button" class="btn primary sm" data-peek="${esc(r.id)}">지금 내용으로 돌아가기</button></div>`; return; }
       if(!(await SY.yes('이 예전 내용으로 되돌릴까요? (지금 내용은 고친 이력에 남습니다)', '되돌리기'))) return;
       const next=withHist(r, {...r, title:h.title, cat:h.cat, start:h.start||'', end:h.end||'', data:{...h.data}}); if(await save([next], '되돌림')){ paint(); peek(r.id); } return; }
   });
   document.addEventListener('change', e=>{
-    if(e.target.id==='pastT'){ showPast=e.target.checked; paint(); return; }
     if(e.target.id==='impFile' && e.target.files[0]){ importFile(e.target.files[0]); e.target.value=''; }
   });
   document.addEventListener('keydown', e=>{

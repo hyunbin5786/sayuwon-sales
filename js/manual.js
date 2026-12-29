@@ -9,14 +9,15 @@
 //   proc   내부 업무 절차 — data {when 언제 쓰나, screen 사용 화면, owner 담당·보고, body 순서}
 //   notice 올린 안내문 — data {files:[{id,name,mime}], memo, status:'정리 대기'|'제안 있음'|'반영됨'|'보류', props:[id]}
 //   prop   안내문을 정리한 반영 제안 — data {noticeId, src:'AI'|'사람', status:'검토 대기'|'반영됨'|'보류', note, changes:[{op:'add'|'edit', kind, id(edit), row:{title,cat,start,end,data}}], doneAt, doneBy}
-// start/end = 운영 · 판매 기간 (비면 늘). 기간이 지난 것은 「지난 것도 보기」를 켜면 보임 (찾기에는 늘 나오되 「지난」 표시 · 아래로)
+// start/end = 예전 운영 · 판매 기간 칸 — 2026-12-29 운영팀 「시즌에 대한 내용은 빼기」로 화면에서 쓰지 않음(기간 칸 · 「지난 것도 보기」 · 기간이 끝나면 숨기 없앰) · 저장된 값은 그대로 둠
+// 상품(prod) — 2026-12-29 운영팀 「상품은 빼기」로 차례 · 찾기 · 더하기에서 뺌 · 자료는 DB 에 그대로
 // 고칠 때마다 data.hist 에 바로 앞 내용을 남김 (최근 30개 · 자세히 보기의 「고친 이력」에서 되돌리기)
 // 찾기: 서버 · AI 없이 이 화면 안에서 — 낱말 · 문장 모두. 조사 떼기 · 비슷한 말(SYN) · 붙여 쓰기 무시 · 제목에 있으면 더 높게 · 가장 맞는 것 하나를 크게 + 나머지 목록
 // 나중 과제 (docs 35절): 멤버 권한 — 모두 고칠 수 있게 두었음. 관리자 검토 후 반영으로 바꿀 자리 = canApprove()
 (function(){
   const $ = s => document.querySelector(s), esc = SY.esc, user = SY.user() || {};
   const today = () => opsToday();
-  let rows = [], loaded = false, view = location.hash.slice(1) || 'home', showPast = false, prodCat = '', faqCat = '', busy = false;
+  let rows = [], loaded = false, view = location.hash.slice(1) || 'home', faqCat = '', busy = false;
   const toast = (m, ms=2800) => SY.toast(m, ms), st = (t, c) => SY.saveSt(t, c, null, 'mn-st');   // 알림 · 저장 상태 = 공통 (js/common.js)
   const canApprove = () => true;   // TODO(멤버 권한): 관리자만 「반영」 — docs 35절
   if($('#me')) $('#me').textContent = user.name ? `${user.name} 님` : '';
@@ -30,7 +31,7 @@
   const CH_NAME = Object.fromEntries(CH);
   // 차례 (2026-11-24 다시 나눔): 1. 응대 기본(전화 받는 순서 · 절대 하지 말 것 · 한눈에 보기) 2. 상품 3. 응대 FAQ(손님이 묻는 것은 모두 여기 — 예전 공통 규정 · 교통 · 숙박 글은 FAQ로 옮김) 4. 내부 업무 절차(절차 · 자주 쓰는 링크 · 매표소 응대는 절차로)
   //   rule · trans · ticket 장 키는 예전 글 자리라 CH 에만 남김 (지금 글 없음) · 「처음 읽기」(intro)는 보이지 않음 (2026-11-24 지움 · 찾기에도 안 나옴)
-  const PARTS = [['p1','1. 응대 기본',['call','dont','glance']],['p2','2. 상품',['prod']],['p3','3. 응대 FAQ',['faq']],['p4','4. 내부 업무 절차',['proc','link']]];
+  const PARTS = [['p1','1. 응대 기본',['call','dont','glance']],['p3','2. 응대 FAQ',['faq']],['p4','3. 내부 업무 절차',['proc','link']]];   // 「2. 상품」 은 뺌 (2026-12-29 · 묶음 열쇠 p3 · p4 는 주소 #p3 · #p4 가 그대로 돌게 둠)
   const PART_NAME = Object.fromEntries(PARTS.map(p=>[p[0],p[1]]));
   const partOf = k => (PARTS.find(p=>p[2].includes(k))||[])[0] || '';
   const chLabel = k => partOf(k) ? `${PART_NAME[partOf(k)]} › ${CH_NAME[k]}` : CH_NAME[k]||k;
@@ -81,19 +82,15 @@
   const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
   const withHist = (old, next) => { const {hist, ...od}=old.data||{}; const h=[...(hist||[]), {at:new Date().toISOString(), by:user.name||'', title:old.title, cat:old.cat, start:old.start, end:old.end, data:od}].slice(-30); return {...next, data:{...next.data, hist:h}}; };
 
-// ▣ js/manual/02-render.js — 기간 · 글 그리기(작은 마크다운 md) · 화면 그리기(장 · 상품 · 자주 묻는 질문)
-  // ---------- 기간 ----------
-  const phase = r => { const t=today(); return r.end && r.end<t ? 'past' : r.start && r.start>t ? 'soon' : 'live'; };
-  const md2 = d => d ? `${+d.slice(5,7)}/${+d.slice(8)}` : '';
-  const perTag = r => { const p=phase(r); if(!r.start && !r.end) return '';
-    return p==='past' ? `<span class="tag past">지난 · ${md2(r.end)} 끝</span>` : p==='soon' ? `<span class="tag soon">예정 · ${md2(r.start)}부터</span>` : `<span class="tag per">${r.start?md2(r.start):''}~${r.end?md2(r.end):''}</span>`; };
-  const visible = r => showPast || phase(r)!=='past';
+// ▣ js/manual/02-render.js — 글 그리기(작은 마크다운 md) · 화면 그리기(장 · 자주 묻는 질문 · 내부 절차)
+  // 기간(start · end)은 화면에서 쓰지 않음 — 2026-12-29 운영팀 「시즌에 대한 내용은 빼기」 · 「상품은 빼기」 (저장된 값은 그대로)
   const byKind = k => rows.filter(r=>r.kind===k).sort((a,b)=>(a.ord||0)-(b.ord||0) || String(a.title).localeCompare(String(b.title),'ko'));
 
   // ---------- 글 그리기 (작은 마크다운) ----------
   function inline(s){
     return esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')
       .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>')
+      .replace(/\[([^\]]+)\]\(((?:[a-z][a-z0-9-]*\.html|document\/)(?:[?#][^)\s]*)?)\)/g,'<a href="$2">$1</a>')   // 운영 시스템 화면 링크 [예약 취소 요청](cancel.html) — 같은 사이트(테스트 · 배포 그대로)의 그 화면으로 (2026-12-29 「자주 쓰는 링크」 재편)
       .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g,'$1<a href="$2" target="_blank" rel="noopener">$2</a>')
       .replace(/\[확인 필요\]/g,'<span class="chk">[확인 필요]</span>')
       .replace(/`([^`]+)`/g,'<code>$1</code>');
@@ -123,48 +120,36 @@
   // ---------- 화면 ----------
   function nav(){
     const nP=byKind('prop').filter(p=>(p.data.status||'검토 대기')==='검토 대기').length, nN=byKind('notice').filter(n=>(n.data.status||'정리 대기')==='정리 대기').length;
-    const cnt = k => k==='prod' ? byKind('prod').filter(visible).length : k==='faq' ? byKind('faq').filter(visible).length : k==='proc' ? byKind('proc').filter(visible).length : 0;
+    const cnt = k => k==='faq' ? byKind('faq').length : k==='proc' ? byKind('proc').length : 0;
     $('#nav').innerHTML = `<div class="mn-nav-h">차례</div><a data-go="home" class="${view==='home'?'on':''}">전체 보기</a>`
-      + PARTS.map(([pk,pn,subs])=>`<a data-go="${pk}" class="pt${view===pk?' on':''}">${esc(pn)}${subs.length===1&&cnt(subs[0])?`<span class="n">${cnt(subs[0])}</span>`:''}</a>`   // 장이 하나뿐인 묶음(2. 상품)은 아래 줄 없이
+      + PARTS.map(([pk,pn,subs])=>`<a data-go="${pk}" class="pt${view===pk?' on':''}">${esc(pn)}${subs.length===1&&cnt(subs[0])?`<span class="n">${cnt(subs[0])}</span>`:''}</a>`   // 장이 하나뿐인 묶음(2. 응대 FAQ)은 아래 줄 없이
         + (subs.length>1 ? subs.map(k=>`<a data-go="${pk}" data-jump="${k}" class="sub">${esc(CH_NAME[k])}${cnt(k)?`<span class="n">${cnt(k)}</span>`:''}</a>`).join('') : '')).join('')
       + `<hr><a data-go="notice" class="${view==='notice'?'on':''}">안내문 · 반영${nP+nN?`<span class="n hot">${nP+nN}</span>`:''}</a>`
-      + `<a data-trash="1" role="button" tabindex="0">삭제된 항목${trashList().length?`<span class="n">${trashList().length}</span>`:''}</a>`
-      + `<label class="past-t" title="운영 기간이 끝난 상품 · 글도 보기 (예전 것 다시 보기)"><input type="checkbox" id="pastT"${showPast?' checked':''}> 지난 것도 보기</label>`;
+      + `<a data-trash="1" role="button" tabindex="0">삭제된 항목${trashList().length?`<span class="n">${trashList().length}</span>`:''}</a>`;
   }
-  const secBlocks = k => byKind('sec').filter(r=>r.cat===k && visible(r));
-  const blockHTML = r => `<div class="mn-blk${phase(r)==='past'?' past':''}" id="r-${esc(r.id)}">${r.title?`<h3>${esc(r.title)} ${perTag(r)}<span class="mn-meta">${r.by?esc(r.by)+' · ':''}${r.updated?esc(SY.atYmd(r.updated)):''}</span><button type="button" class="ed" data-edit="${esc(r.id)}">고치기</button></h3>`:`<div style="text-align:right"><button type="button" class="ed" data-edit="${esc(r.id)}">고치기</button></div>`}<div class="md">${md(r.data.body)}</div></div>`;
+  const secBlocks = k => byKind('sec').filter(r=>r.cat===k);
+  const blockHTML = r => `<div class="mn-blk" id="r-${esc(r.id)}">${r.title?`<h3>${esc(r.title)} <span class="mn-meta">${r.by?esc(r.by)+' · ':''}${r.updated?esc(SY.atYmd(r.updated)):''}</span><button type="button" class="ed" data-edit="${esc(r.id)}">고치기</button></h3>`:`<div style="text-align:right"><button type="button" class="ed" data-edit="${esc(r.id)}">고치기</button></div>`}<div class="md">${md(r.data.body)}</div></div>`;
   function chapter(k, solo){   // solo: 묶음에 장이 하나뿐 → 장 이름은 묶음 제목과 같아서 안 씀
     const name=solo ? '' : CH_NAME[k], secs=secBlocks(k);
     let h=`<section class="mn-sec" id="ch-${k}"><h2>${esc(name)}<span class="sp"></span><button type="button" class="btn primary sm" data-add="sec" data-cat="${k}">＋ 글 더하기</button>`
-      + (k==='prod'?`<button type="button" class="btn sm" data-add="prod">＋ 상품 더하기</button>`:k==='faq'?`<button type="button" class="btn sm" data-add="faq">＋ FAQ 더하기</button>`:k==='proc'?`<button type="button" class="btn sm" data-add="proc">＋ 절차 더하기</button>`:'')
+      + (k==='faq'?`<button type="button" class="btn sm" data-add="faq">＋ FAQ 더하기</button>`:k==='proc'?`<button type="button" class="btn sm" data-add="proc">＋ 절차 더하기</button>`:'')
       + `</h2>${secs.map(blockHTML).join('')}`;
-    if(k==='prod') h+=prodHTML(); if(k==='faq') h+=faqHTML(); if(k==='proc') h+=procHTML();
-    if(!secs.length && !['prod','faq','proc'].includes(k)) h+='<p class="hint">아직 글이 없습니다. 「＋ 글 더하기」로 적어 주세요.</p>';
+    if(k==='faq') h+=faqHTML(); if(k==='proc') h+=procHTML();
+    if(!secs.length && !['faq','proc'].includes(k)) h+='<p class="hint">아직 글이 없습니다. 「＋ 글 더하기」로 적어 주세요.</p>';
     return h+'</section>';
   }
-  function prodCard(r){ const d=r.data||{};
-    return `<div class="pc${phase(r)==='past'?' past':''}" data-peek="${esc(r.id)}" tabindex="0"><div class="h"><b>${esc(r.title)}</b>${r.cat?`<span class="tag ${catCls(r.cat)}">${esc(r.cat)}</span>`:''}</div>`
-      + (perTag(r)?`<div>${perTag(r)}</div>`:'')
-      + ((d.pWeek!=null&&d.pWeek!=='')||(d.pEnd!=null&&d.pEnd!=='') ? `<div class="price">${d.pWeek!=null&&d.pWeek!==''?`<span>평일</span><b>${won(d.pWeek)}</b>`:''}${d.pEnd!=null&&d.pEnd!==''?` <span>주말·공휴일</span><b>${won(d.pEnd)}</b>`:''}</div>` : '')
-      + `<dl>${d.days?`<dt>운영일</dt><dd>${inline(d.days)}</dd>`:''}${d.time?`<dt>시간</dt><dd>${inline(d.time)}</dd>`:''}${d.cap?`<dt>정원</dt><dd>${inline(d.cap)}</dd>`:''}${d.deadline?`<dt>예약 마감</dt><dd>${inline(d.deadline)}</dd>`:''}</dl>`
-      + (d.caution?`<div class="cau">${inline(d.caution)}</div>`:'') + `</div>`; }
-  function prodHTML(){
-    const all=byKind('prod').filter(visible), cats=[...new Set([...PROD_CATS, ...all.map(r=>r.cat).filter(Boolean)])].filter(c=>all.some(r=>r.cat===c)), none=all.filter(r=>!r.cat).length;
-    const L=all.filter(r=>!prodCat || (prodCat==='-' ? !r.cat : r.cat===prodCat)).sort((a,b)=>({live:0,soon:1,past:2}[phase(a)]-{live:0,soon:1,past:2}[phase(b)]) || (PROD_CATS.indexOf(a.cat)+1||9)-(PROD_CATS.indexOf(b.cat)+1||9) || String(a.title).localeCompare(String(b.title),'ko'));
-    return `<div class="mn-bar"><button type="button" class="chip${!prodCat?' on':''}" data-pcat="">전체<small>${all.length}</small></button>${cats.map(c=>`<button type="button" class="chip${prodCat===c?' on':''}" data-pcat="${esc(c)}">${esc(c)}<small>${all.filter(r=>r.cat===c).length}</small></button>`).join('')}${none?`<button type="button" class="chip${prodCat==='-'?' on':''}" data-pcat="-">구분 없음<small>${none}</small></button>`:''}</div>`
-      + (L.length ? `<div class="pgrid">${L.map(prodCard).join('')}</div>` : '<p class="hint">상품이 없습니다.</p>');
-  }
+  // 상품 카드 · 상품 목록(prodCard · prodHTML)은 없앰 — 2026-12-29 운영팀 「상품은 빼기」
   function faqItem(r, open){ const d=r.data||{};
-    return `<details class="fq${phase(r)==='past'?' past':''}" id="r-${esc(r.id)}"${open?' open':''}><summary><span class="q">${esc(r.title)}</span>${d.boss?'<span class="tag boss">상급자 확인 필요</span>':''}${perTag(r)}${r.cat?`<span class="tag">${esc(r.cat)}</span>`:''}</summary>`
+    return `<details class="fq" id="r-${esc(r.id)}"${open?' open':''}><summary><span class="q">${esc(r.title)}</span>${d.boss?'<span class="tag boss">상급자 확인 필요</span>':''}${r.cat?`<span class="tag">${esc(r.cat)}</span>`:''}</summary>`
       + `<div class="a md">${md(d.a)}${d.body?md(d.body):''}<div style="text-align:right;margin-top:4px">${d.catAI?'<span class="tag ai" title="노션에서 카테고리가 비어 있어 AI가 붙인 것 — 맞지 않으면 「고치기」">카테고리 AI 추천</span> ':''}<button type="button" class="ed" style="opacity:1" data-edit="${esc(r.id)}">고치기</button></div></div></details>`; }
   function faqHTML(){
-    const all=byKind('faq').filter(visible), cats=[...new Set(all.map(r=>r.cat||'(카테고리 없음)'))].sort(fcatSort);
+    const all=byKind('faq'), cats=[...new Set(all.map(r=>r.cat||'(카테고리 없음)'))].sort(fcatSort);
     const L=all.filter(r=>!faqCat || (r.cat||'(카테고리 없음)')===faqCat);
     return `<div class="fq-cats"><button type="button" class="chip${!faqCat?' on':''}" data-fcat="">전체<small>${all.length}</small></button>${cats.map(c=>`<button type="button" class="chip${faqCat===c?' on':''}" data-fcat="${esc(c)}">${esc(c)}<small>${all.filter(r=>(r.cat||'(카테고리 없음)')===c).length}</small></button>`).join('')}</div>`
       + (L.length ? L.map(r=>faqItem(r,false)).join('') : '<p class="hint">FAQ가 없습니다.</p>');
   }
-  function procHTML(){ const L=byKind('proc').filter(visible);
-    return L.length ? L.map(r=>`<div class="pr" data-peek="${esc(r.id)}" tabindex="0"><b>${esc(r.title)}</b> ${perTag(r)}<div class="w">${r.data.when?'언제: '+inline(r.data.when):''}${r.data.screen?' · 화면: '+inline(r.data.screen):''}${r.data.owner?' · 담당: '+inline(r.data.owner):''}</div></div>`).join('') : '<p class="hint">절차가 없습니다.</p>'; }
+  function procHTML(){ const L=byKind('proc');
+    return L.length ? L.map(r=>`<div class="pr" data-peek="${esc(r.id)}" tabindex="0"><b>${esc(r.title)}</b><div class="w">${r.data.when?'언제: '+inline(r.data.when):''}${r.data.screen?' · 화면: '+inline(r.data.screen):''}${r.data.owner?' · 담당: '+inline(r.data.owner):''}</div></div>`).join('') : '<p class="hint">절차가 없습니다.</p>'; }
 
   function paint(){
     nav();
@@ -177,7 +162,7 @@
     $('#main').innerHTML = (empty ? emptyHTML() : '') + (view==='home' ? PARTS.map(part).join('') : part(PARTS.find(p=>p[0]===view) || PARTS[0]));
   }
   function jump(k){ const el=document.getElementById('ch-'+k); if(el) el.scrollIntoView({block:'start'}); }
-  const emptyHTML = () => `<div class="mn-empty"><p><b>아직 매뉴얼 내용이 없습니다.</b></p><p class="hint">노션에서 옮긴 파일(<code>manual-import.json</code>)을 불러오면 1~10장 · 상품 · FAQ · 내부 절차가 한 번에 들어갑니다.</p>`
+  const emptyHTML = () => `<div class="mn-empty"><p><b>아직 매뉴얼 내용이 없습니다.</b></p><p class="hint">노션에서 옮긴 파일(<code>manual-import.json</code>)을 불러오면 글 · FAQ · 내부 절차가 한 번에 들어갑니다.</p>`
     + `<p><label class="btn primary">매뉴얼 파일 불러오기<input type="file" id="impFile" accept=".json" hidden></label></p></div>`;
 
 // ▣ js/manual/03-edit.js — 자세히 보기(오른쪽 옆) · 고치기 창 · 보이는 대로 고치는 편집기
@@ -186,12 +171,12 @@
   function peek(id){ const r=rows.find(x=>x.id===id); if(!r){ closePeek(); return; } peekId=id; const d=r.data||{}, P=$('#peek');
     const kv=(l,v)=>v!=null&&v!==''?`<tr><th>${l}</th><td>${inline(String(v))}</td></tr>`:'';
     let body='';
-    if(r.kind==='prod') body=`<table class="kv">${kv('구분',r.cat)}${kv('운영 기간', r.start||r.end ? `${r.start?SY.dateDisp(r.start):'처음부터'} ~ ${r.end?SY.dateDisp(r.end):'계속'}` : '')}${kv('운영일',d.days)}${kv('이용 시간',d.time)}${kv('평일',won(d.pWeek))}${kv('주말·공휴일',won(d.pEnd))}${kv('정원',d.cap)}${kv('예약 마감',d.deadline)}${kv('응대 주의사항',d.caution)}${d.link?`<tr><th>상세 링크</th><td><a href="${esc(d.link)}" target="_blank" rel="noopener">${esc(d.link)}</a></td></tr>`:''}</table>${d.body?`<div class="md">${md(d.body)}</div>`:''}`;
+    if(r.kind==='prod') body=`<table class="kv">${kv('구분',r.cat)}${kv('운영일',d.days)}${kv('이용 시간',d.time)}${kv('평일',won(d.pWeek))}${kv('주말·공휴일',won(d.pEnd))}${kv('정원',d.cap)}${kv('예약 마감',d.deadline)}${kv('응대 주의사항',d.caution)}${d.link?`<tr><th>상세 링크</th><td><a href="${esc(d.link)}" target="_blank" rel="noopener">${esc(d.link)}</a></td></tr>`:''}</table>${d.body?`<div class="md">${md(d.body)}</div>`:''}`;
     else if(r.kind==='proc') body=`<table class="kv">${kv('언제 쓰나',d.when)}${kv('사용 화면',d.screen)}${kv('담당 · 보고',d.owner)}</table><div class="md">${md(d.body)}</div>`;
     else if(r.kind==='faq') body=`<div class="md">${md(d.a)}${md(d.body)}</div>`;
     else body=`<div class="md">${md(d.body)}</div>`;
     const H=(d.hist||[]).slice().reverse();
-    P.innerHTML=`<div class="ph"><h2>${esc(r.title||CH_NAME[r.cat]||'')}</h2><button type="button" class="win-x in-row" data-close title="닫기 (Esc)" aria-label="닫기">×</button></div><div>${r.cat&&r.kind!=='sec'?`<span class="tag ${catCls(r.cat)}">${esc(r.cat)}</span> `:''}${perTag(r)} ${r.kind==='faq'&&d.boss?'<span class="tag boss">상급자 확인 필요</span>':''}</div>${body}`
+    P.innerHTML=`<div class="ph"><h2>${esc(r.title||CH_NAME[r.cat]||'')}</h2><button type="button" class="win-x in-row" data-close title="닫기 (Esc)" aria-label="닫기">×</button></div><div>${r.cat&&r.kind!=='sec'?`<span class="tag ${catCls(r.cat)}">${esc(r.cat)}</span> `:''}${r.kind==='faq'&&d.boss?'<span class="tag boss">상급자 확인 필요</span>':''}</div>${body}`
       + `<div class="acts"><button type="button" class="btn primary sm" data-edit="${esc(r.id)}">고치기</button><button type="button" class="btn sm" data-del="${esc(r.id)}">지우기</button><span class="hint" style="margin-left:auto">${r.by?esc(r.by)+' · ':''}${esc(SY.atStamp(r.updated))}</span></div>`
       + (H.length?`<details class="hist"><summary>고친 이력 ${H.length}개 (예전 내용 보기 · 되돌리기)</summary><ul>${H.map((h,i)=>`<li>${esc(new Date(h.at).toLocaleString('ko-KR'))} · ${esc(h.by||'')} 고치기 전 <button type="button" class="ed" style="opacity:1" data-hview="${esc(r.id)}" data-hi="${H.length-1-i}">보기</button> <button type="button" class="ed" style="opacity:1" data-hback="${esc(r.id)}" data-hi="${H.length-1-i}">이 내용으로 되돌리기</button></li>`).join('')}</ul></details>`:'');
     P.hidden=false; markIn(P, $('#q').value.trim() ? lastTerms : []);
@@ -201,10 +186,11 @@
   // ---------- 고치기 창 ----------
   let form=null;   // {id|null, kind, cat}
   const F = {   // 칸 [키, 이름, 모양, 넓게]
-    prod:[['title','상품명','t',1],['cat','구분','cat'],['period','운영 · 판매 기간','per',1],['days','운영일','ta'],['time','이용 시간','ta'],['pWeek','평일 가격 (원)','n'],['pEnd','주말·공휴일 가격 (원)','n'],['cap','정원','t'],['deadline','예약 마감','t'],['caution','응대 주의사항','ta',1],['link','상세 링크','t',1],['body','자세한 내용 (도착 안내 · 비건 응대 등)','big',1]],
-    faq:[['title','질문','t',1],['cat','카테고리','fcat'],['boss','상급자 확인 필요','ck'],['a','답변','big',1],['body','덧붙임','ta',1],['period','적용 기간 (비우면 늘)','per',1]],
-    proc:[['title','절차명','t',1],['when','언제 쓰나','t',1],['screen','사용 화면','t'],['owner','담당 · 보고','t'],['body','순서','big',1],['period','적용 기간 (비우면 늘)','per',1]],
-    sec:[['cat','장','ch'],['title','작은 제목 (없어도 됨)','t'],['body','내용','big',1],['period','보일 기간 (비우면 늘 · 예: 겨울 시즌 안내)','per',1]],
+    // 기간 칸(운영 · 판매 기간 · 적용 기간 · 보일 기간)은 없앰 — 2026-12-29 운영팀 「시즌에 대한 내용은 빼기」 · 고쳐 저장해도 예전 start · end 값은 그대로 남음(saveForm)
+    prod:[['title','상품명','t',1],['cat','구분','cat'],['days','운영일','ta'],['time','이용 시간','ta'],['pWeek','평일 가격 (원)','n'],['pEnd','주말·공휴일 가격 (원)','n'],['cap','정원','t'],['deadline','예약 마감','t'],['caution','응대 주의사항','ta',1],['link','상세 링크','t',1],['body','자세한 내용 (도착 안내 · 비건 응대 등)','big',1]],
+    faq:[['title','질문','t',1],['cat','카테고리','fcat'],['boss','상급자 확인 필요','ck'],['a','답변','big',1],['body','덧붙임','ta',1]],
+    proc:[['title','절차명','t',1],['when','언제 쓰나','t',1],['screen','사용 화면','t'],['owner','담당 · 보고','t'],['body','순서','big',1]],
+    sec:[['cat','장','ch'],['title','작은 제목 (없어도 됨)','t'],['body','내용','big',1]],
   };
   const KIND_NAME={prod:'상품',faq:'FAQ',proc:'내부 절차',sec:'글'};
   function openForm(kind, id, cat, preset){
@@ -215,7 +201,7 @@
     const fld=([k,l,t,w])=>{ const val=v[k]==null?'':v[k];
       if(t==='per') return `<label class="full">${l}<span style="display:flex;gap:8px;align-items:center">${dateBox('start', v.start)} ~ ${dateBox('end', v.end)}</span></label>`;
       if(t==='ck') return `<label class="ck"><input type="checkbox" data-f="${k}"${val?' checked':''}> ${l}</label>`;
-      if(t==='ch') return `<label>${l}<select class="sy-sel" data-f="cat">${CH.filter(([ck])=>ck!=='intro').map(([ck,cn])=>`<option value="${ck}"${ck===(val||cat)?' selected':''}>${esc(chLabel(ck))}</option>`).join('')}</select></label>`;
+      if(t==='ch') return `<label>${l}<select class="sy-sel" data-f="cat">${CH.filter(([ck])=>ck!=='intro' && (ck!=='prod' || ck===(val||cat))).map(([ck,cn])=>`<option value="${ck}"${ck===(val||cat)?' selected':''}>${esc(chLabel(ck))}</option>`).join('')}</select></label>`;
       if(t==='cat'||t==='fcat'){ const opts=t==='cat'?pcats:fcats; return `<label>${l}<input data-f="cat" list="dl-${t}" value="${esc(val)}" data-ime="ko"><datalist id="dl-${t}">${opts.map(o=>`<option value="${esc(o)}">`).join('')}</datalist></label>`; }
       if(t==='big' || (t==='ta' && k==='body')) return `<div class="full rte-wrap"><span class="rte-l">${l}</span>${rteHTML(k, val, t==='big')}</div>`;   // 긴 글 = 보이는 대로 고치는 편집기 (저장은 마크다운 · 2026-11-24)
       if(t==='ta') return `<label class="${w?'full':''}">${l}<textarea data-f="${k}" data-ime="ko">${esc(val)}</textarea></label>`;
@@ -241,24 +227,23 @@
     const M=$('#modal'), g=k=>{ const el=M.querySelector(`[data-f="${k}"]`); return !el ? undefined : el.classList.contains('rte-ed') ? h2m(el) : el.type==='checkbox' ? el.checked : String(el.value).replace(/\r/g,'').trim(); };
     const kind=form.kind, data={};
     F[kind].forEach(([k,,t])=>{ if(['title','cat','period'].includes(k)) return; let v=g(k); if(t==='n'){ v=String(v||'').replace(/[^\d]/g,''); v=v===''?null:+v; } data[k]=v; });
-    return {kind, title:g('title')||'', cat:g('cat')||'', start:g('start')||'', end:g('end')||'', data};
+    return {kind, title:g('title')||'', cat:g('cat')||'', data};   // start · end 는 넣지 않음 — 고칠 때는 예전 값 그대로 · 새것은 빈 값
   }
   async function saveForm(){
     const err=$('#fErr'), n=formRow(); err.textContent='';
     if(n.kind!=='sec' && !n.title){ err.textContent=`${n.kind==='faq'?'질문':'이름'}을 적어 주세요.`; return; }
     if(n.kind==='sec' && !n.data.body){ err.textContent='내용을 적어 주세요.'; return; }
-    if(n.start && n.end && n.end<n.start){ err.textContent='기간의 끝이 시작보다 앞입니다.'; return; }
     if(busy) return; busy=true; $('#fSave').disabled=true;
     try{
       if(form.preset && form.preset._prop){   // 안내문을 사람이 정리 → 반영 제안으로
         const p=form.preset._prop; const prop=rows.find(x=>x.id===p);
-        const ch={op:'add', kind:n.kind, row:{title:n.title, cat:n.cat, start:n.start, end:n.end, data:n.data}};
+        const ch={op:'add', kind:n.kind, row:{title:n.title, cat:n.cat, start:'', end:'', data:n.data}};
         if(prop){ await save([{...prop, data:{...prop.data, changes:[...(prop.data.changes||[]), ch]}}], '제안에 더함'); }
         $('#modal').hidden=true; form=null; paint(); toast('반영 제안에 넣었습니다 · 「반영」을 누르면 매뉴얼에 들어갑니다.'); return;
       }
       const old=form.id ? rows.find(x=>x.id===form.id) : null;
       const sameKind = rows.filter(x=>x.kind===n.kind && (n.kind!=='sec' || x.cat===n.cat));
-      let r = old ? withHist(old, {...old, ...n, data:{...n.data}}) : {id:newId(n.kind[0]), ord:(Math.max(0, ...sameKind.map(x=>x.ord||0))+1), ...n};
+      let r = old ? withHist(old, {...old, ...n, data:{...n.data}}) : {id:newId(n.kind[0]), ord:(Math.max(0, ...sameKind.map(x=>x.ord||0))+1), start:'', end:'', ...n};
       if(old && old.data && old.data.catAI && old.cat!==n.cat) r.data.catAI=false;   // 사람이 카테고리를 고치면 AI 표시를 뗌
       else if(old && old.data && old.data.catAI) r.data.catAI=true;
       if(await save([r], `${KIND_NAME[n.kind]} ${old?'고침':'더함'}: ${(n.title||CH_NAME[n.cat]||'').slice(0,30)}`)){ $('#modal').hidden=true; form=null; paint(); if(peekId===r.id) peek(r.id); }
@@ -405,16 +390,15 @@
   let DOCS=[], lastTerms=[];
   function buildIndex(){
     DOCS=[];
-    rows.forEach(r=>{ const d=r.data||{}, past=phase(r)==='past';
-      if(r.kind==='prod') DOCS.push({r, kind:'prod', title:r.title, cat:r.cat, key:[d.caution, d.days, d.time, d.cap, d.deadline, won(d.pWeek), won(d.pEnd)].join(' '), body:d.body||'', past, price:true});
-      else if(r.kind==='faq') DOCS.push({r, kind:'faq', title:r.title, cat:r.cat, key:d.a||'', body:d.body||'', past});
-      else if(r.kind==='proc') DOCS.push({r, kind:'proc', title:r.title, cat:'', key:[d.when,d.screen,d.owner].join(' '), body:d.body||'', past});
-      else if(r.kind==='sec' && r.cat!=='intro'){   // 글은 작은 제목(##)마다 · 너무 길면 문단 묶음으로 나눔
+    rows.forEach(r=>{ const d=r.data||{};   // 상품(prod)은 찾기에서 뺌 · 기간이 지난 것도 똑같이 (2026-12-29 운영팀 「상품은 빼기」 · 「시즌에 대한 내용은 빼기」)
+      if(r.kind==='faq') DOCS.push({r, kind:'faq', title:r.title, cat:r.cat, key:d.a||'', body:d.body||''});
+      else if(r.kind==='proc') DOCS.push({r, kind:'proc', title:r.title, cat:'', key:[d.when,d.screen,d.owner].join(' '), body:d.body||''});
+      else if(r.kind==='sec' && r.cat!=='intro' && r.cat!=='prod'){   // 글은 작은 제목(##)마다 · 너무 길면 문단 묶음으로 나눔
         const parts=[]; let cur={h:r.title||'', lines:[]};
         String(d.body||'').split('\n').forEach(l=>{ const h=l.match(/^#{1,4}\s+(.*)$/); if(h){ if(cur.lines.join('').trim()) parts.push(cur); cur={h:h[1], lines:[]}; } else cur.lines.push(l); });
         if(cur.lines.join('').trim()) parts.push(cur);
         parts.forEach((p,i)=>{ const txt=p.lines.join('\n'); const chunks=txt.length>900 ? txt.split(/\n\s*\n/).reduce((a,b)=>{ if(!a.length || a[a.length-1].length+b.length>700) a.push(b); else a[a.length-1]+='\n\n'+b; return a; },[]) : [txt];
-          chunks.forEach((c,j)=>DOCS.push({r, kind:'sec', title:[CH_NAME[r.cat]||'', r.title, p.h!==r.title?p.h:''].filter(Boolean).join(' › '), cat:'', key:'', body:c, past, part:i+'.'+j})); });
+          chunks.forEach((c,j)=>DOCS.push({r, kind:'sec', title:[CH_NAME[r.cat]||'', r.title, p.h!==r.title?p.h:''].filter(Boolean).join(' › '), cat:'', key:'', body:c, part:i+'.'+j})); });
       } });
     DOCS.forEach(x=>{ x.nT=norm(x.title); x.nC=norm(x.cat); x.nK=norm(x.key); x.nB=norm(x.body); });
   }
@@ -427,10 +411,7 @@
       if(best){ s+=g.soft ? best*0.5 : best; hit+=g.soft?0.5:1; g.hit=1; } else g.hit=0; });
     if(!hit) return 0;
     const den=groups.reduce((a,g)=>a+(g.soft?(g.hit?0.5:0):1),0)||1, cov=hit/den; s*=cov*cov;
-    if(intent.price && doc.price) s*=1.3;
     if(doc.kind==='faq') s*=1.12;
-    if(doc.past) s*=0.45;
-    if(phase(doc.r)==='soon') s*=0.9;
     return s; }
   function searchHTML(q){
     const groups=terms(q); lastTerms=[...new Set(groups.flatMap(g=>g.words))].filter(w=>w.length>=2 || SYN.some(s=>s.includes(w)));
@@ -439,12 +420,11 @@
     const seen=new Set(), L=R.filter(x=>{ const k=x.d.r.id+(x.d.kind==='sec'?':'+x.d.part:''); if(seen.has(k)) return false; seen.add(k); return true; }).slice(0,25);
     if(!L.length) return `<div class="sr-none"><b>「${esc(q)}」에 맞는 내용을 찾지 못했습니다.</b><p class="hint">다른 말로 바꿔 보세요 (예: 「유모차」 → 「휠체어 유모차 반입」). 매뉴얼에 없는 내용이면 <b>답하지 말고</b> "확인 후 연락드리겠습니다" → 상급자 확인 → 콜백.</p></div>`;
     const top=L[0], rest=L.slice(1);
-    const label = d => `${d.kind==='prod'?'상품':d.kind==='faq'?'FAQ':d.kind==='proc'?'내부 절차':'매뉴얼'}${d.cat?' · '+esc(d.cat):''}${d.past?' <span class="tag past">지난 것</span>':''}${d.kind==='faq'&&d.r.data.boss?' <span class="tag boss">상급자 확인 필요</span>':''}${/\[확인 필요\]/.test(d.key+d.body+d.title)?' <span class="chk">[확인 필요] 있음</span>':''}`;
-    const full = d => d.kind==='prod' ? prodCard(d.r).replace('class="pc','class="pc sr-pc') + (d.r.data.body?`<details style="margin-top:6px"><summary class="hint">자세한 내용</summary><div class="md">${md(d.r.data.body)}</div></details>`:'')
-      : d.kind==='faq' ? `<h3>Q. ${esc(d.title)}</h3><div class="md">${md(d.r.data.a)}${md(d.r.data.body)}</div>`
+    const label = d => `${d.kind==='faq'?'FAQ':d.kind==='proc'?'내부 절차':'매뉴얼'}${d.cat?' · '+esc(d.cat):''}${d.kind==='faq'&&d.r.data.boss?' <span class="tag boss">상급자 확인 필요</span>':''}${/\[확인 필요\]/.test(d.key+d.body+d.title)?' <span class="chk">[확인 필요] 있음</span>':''}`;
+    const full = d => d.kind==='faq' ? `<h3>Q. ${esc(d.title)}</h3><div class="md">${md(d.r.data.a)}${md(d.r.data.body)}</div>`
       : d.kind==='proc' ? `<h3>${esc(d.title)}</h3><div class="md">${md(d.r.data.body)}</div>`
       : `<h3>${esc(d.title)}</h3><div class="md">${md(d.body)}</div>`;
-    const snip = d => { const t=(d.kind==='faq' ? d.r.data.a : d.kind==='prod' ? [d.key, d.body].join('\n') : d.body)||''; return esc(String(t).replace(/^:::.*$/gm,'').replace(/^\s*\|?\s*:?-{2,}.*$/gm,'').replace(/[#*|>]+/g,' ').replace(/\n{2,}/g,'\n').trim().slice(0,220)); };
+    const snip = d => { const t=(d.kind==='faq' ? d.r.data.a : d.body)||''; return esc(String(t).replace(/^:::.*$/gm,'').replace(/^\s*\|?\s*:?-{2,}.*$/gm,'').replace(/[#*|>]+/g,' ').replace(/\n{2,}/g,'\n').trim().slice(0,220)); };
     return `<p class="sr-hint">「${esc(q)}」 · ${L.length}개 찾음</p>`
       + `<div class="sr-top"><div class="lbl">가장 맞는 내용 · ${label(top.d)}<span style="flex:1"></span><button type="button" class="ed" style="opacity:1" data-goto="${esc(top.d.r.id)}">매뉴얼에서 보기</button></div>${full(top.d)}</div>`
       + (rest.length?`<div class="sr-list">${rest.map(x=>`<div class="sr" data-goto="${esc(x.d.r.id)}" tabindex="0"><div class="lbl">${label(x.d)}</div><b>${esc(x.d.title)}</b><div class="snip">${snip(x.d)}</div></div>`).join('')}</div>`:'');
@@ -457,8 +437,8 @@
       if(n.nodeType===1 && !/^(MARK|BUTTON|INPUT|TEXTAREA|SCRIPT|STYLE|SELECT|A)$/.test(n.tagName)) [...n.childNodes].forEach(walk); };
     walk(root); }
   function goto(id){ const r=rows.find(x=>x.id===id); if(!r) return; $('#q').value='';
-    if(r.kind==='prod' || r.kind==='proc'){ view=partOf(r.kind); if(phase(r)==='past') showPast=true; paint(); peek(id); return; }
-    view = partOf(r.kind==='faq' ? 'faq' : r.cat) || 'home'; if(phase(r)==='past') showPast=true; if(r.kind==='faq') faqCat='';
+    if(r.kind==='proc'){ view=partOf(r.kind); paint(); peek(id); return; }
+    view = partOf(r.kind==='faq' ? 'faq' : r.cat) || 'home'; if(r.kind==='faq') faqCat='';
     paint(); const el=document.getElementById('r-'+id); if(el){ if(el.tagName==='DETAILS') el.open=true; el.scrollIntoView({block:'center'}); el.style.outline='3px solid var(--yellow-82)'; setTimeout(()=>el.style.outline='',2200); } }
 
 // ▣ js/manual/05-notice.js — 안내문 · 반영 제안 · Claude Code 에 맡길 묶음 내려받기 · 불러오기(노션 옮긴 파일 · 정리 결과)
@@ -479,9 +459,9 @@
       + `<section class="mn-sec"><h2>반영 제안 <small>검토 대기 ${wait.length}개</small></h2>${P.length ? P.sort((a,b)=>(pst(a)==='검토 대기'?0:1)-(pst(b)==='검토 대기'?0:1) || String(b.updated).localeCompare(String(a.updated))).map(propHTML).join('') : '<p class="hint">아직 없습니다.</p>'}</section>`
       + `<section class="mn-sec"><h2>올린 안내문 <small>${N.length}개</small></h2>${N.length ? N.map(n=>`<div class="nt"><div class="h"><b>${esc(n.title||'(제목 없음)')}</b><span class="st-tag${nst(n)==='반영됨'?' done':nst(n)==='보류'?' hold':''}">${esc(nst(n))}</span><span class="hint">${esc(n.by||'')} · ${esc(SY.atYmd(n.updated))}</span></div>`
           + `<div class="files">${(n.data.files||[]).map(f=>`<button type="button" data-file="${esc(f.id)}" data-fname="${esc(f.name)}">${fileIcon(f.mime)} ${esc(f.name)}</button>`).join('')}</div>${n.data.memo?`<div class="memo">${esc(n.data.memo)}</div>`:''}`
-          + `<div class="pp-acts" style="display:flex;gap:6px;justify-content:flex-end;margin-top:6px">${propOf(n).length?`<span class="hint">제안 ${propOf(n).length}개</span>`:''}<button type="button" class="btn primary sm" data-nself="${esc(n.id)}">직접 정리 (상품으로)</button><button type="button" class="btn primary sm" data-nselff="${esc(n.id)}">직접 정리 (FAQ로)</button><button type="button" class="btn sm" data-nhold="${esc(n.id)}">${nst(n)==='보류'?'보류 풀기':'보류'}</button><button type="button" class="btn sm" data-del="${esc(n.id)}">지우기</button></div></div>`).join('') : '<p class="hint">아직 올린 안내문이 없습니다.</p>'}</section>`;
+          + `<div class="pp-acts" style="display:flex;gap:6px;justify-content:flex-end;margin-top:6px">${propOf(n).length?`<span class="hint">제안 ${propOf(n).length}개</span>`:''}<button type="button" class="btn primary sm" data-nselff="${esc(n.id)}">직접 정리 (FAQ로)</button><button type="button" class="btn sm" data-nhold="${esc(n.id)}">${nst(n)==='보류'?'보류 풀기':'보류'}</button><button type="button" class="btn sm" data-del="${esc(n.id)}">지우기</button></div></div>`).join('') : '<p class="hint">아직 올린 안내문이 없습니다.</p>'}</section>`;
   }
-  const FIELD_L = {title:'이름 · 질문', cat:'구분', start:'시작', end:'끝', days:'운영일', time:'이용 시간', pWeek:'평일', pEnd:'주말·공휴일', cap:'정원', deadline:'예약 마감', caution:'응대 주의사항', link:'상세 링크', body:'자세한 내용', a:'답변', boss:'상급자 확인', when:'언제 쓰나', screen:'사용 화면', owner:'담당 · 보고'};
+  const FIELD_L = {title:'이름 · 질문', cat:'구분', days:'운영일', time:'이용 시간', pWeek:'평일', pEnd:'주말·공휴일', cap:'정원', deadline:'예약 마감', caution:'응대 주의사항', link:'상세 링크', body:'자세한 내용', a:'답변', boss:'상급자 확인', when:'언제 쓰나', screen:'사용 화면', owner:'담당 · 보고'};
   const flat = r => r ? {title:r.title, cat:r.cat, start:r.start, end:r.end, ...Object.fromEntries(Object.entries(r.data||{}).filter(([k])=>!['hist','catAI'].includes(k)))} : {};
   function propHTML(p){ const d=p.data, s=d.status||'검토 대기', open=s==='검토 대기';
     const chs=(d.changes||[]).map((c,i)=>{ const cur=c.op==='edit' ? rows.find(x=>x.id===c.id) : null, a=c.before || flat(cur), b={...a, ...Object.fromEntries(Object.entries(flat(c.row)).filter(([,v])=>v!==undefined))};   // 고침 제안에 없는 칸은 그대로
@@ -490,7 +470,7 @@
         + `<table>${keys.map(k=>`<tr><th>${FIELD_L[k]}</th>${c.op==='edit'?`<td class="old">${esc(fmtV(k,a[k]))}</td>`:''}<td class="new">${esc(fmtV(k,b[k]))}</td></tr>`).join('') || '<tr><td class="hint">바뀌는 칸 없음</td></tr>'}</table></div>`; }).join('');
     return `<div class="pp${s==='반영됨'?' done':s==='보류'?' hold':''}"><div class="h"><b>${esc(p.title||'반영 제안')}</b><span class="st-tag${s==='반영됨'?' done':s==='보류'?' hold':''}">${esc(s)}</span><span class="hint">${esc(d.src||'')} · ${esc(p.by||'')} · ${esc(SY.atYmd(p.updated))}${d.doneBy?` · ${esc(s)}: ${esc(d.doneBy)}`:''}</span></div>`
       + (d.note?`<div class="md">${md(d.note)}</div>`:'') + chs
-      + (open?`<div class="acts"><button type="button" class="btn sm" data-padd="${esc(p.id)}">＋ 이 제안에 상품 더하기</button><button type="button" class="btn sm" data-phold="${esc(p.id)}">보류</button><button type="button" class="btn primary" data-papply="${esc(p.id)}">체크한 것 반영</button></div>`:'') + `</div>`; }
+      + (open?`<div class="acts"><button type="button" class="btn sm" data-phold="${esc(p.id)}">보류</button><button type="button" class="btn primary" data-papply="${esc(p.id)}">체크한 것 반영</button></div>`:'') + `</div>`; }
   const fmtV = (k,v) => v==null||v==='' ? '(비움)' : (k==='pWeek'||k==='pEnd') ? won(v) : k==='boss' ? (v?'예':'아니오') : String(v);
   async function applyProp(pid){ const p=rows.find(x=>x.id===pid); if(!p || !canApprove()) return;
     const picks=[...document.querySelectorAll(`[data-pch="${CSS.escape(pid)}"]`)].filter(x=>x.checked).map(x=>+x.dataset.i);
@@ -547,11 +527,11 @@
       for(const n of W){ const files=[];
         for(const f of (n.data.files||[])){ st(`파일 받는 중… ${f.name}`,''); const j=await SY.call({action:'manualFileGet', id:f.id}); const path=`files/${n.id}/${f.name}`; zip.file(path, j.file.data, {base64:true}); files.push({name:f.name, mime:f.mime, path}); }
         notices.push({noticeId:n.id, title:n.title, memo:n.data.memo||'', by:n.by||'', at:n.updated||'', files}); }
-      const manual=rows.filter(r=>['sec','prod','faq','proc'].includes(r.kind)).map(r=>{ const {hist, ...d}=r.data||{}; return {id:r.id, kind:r.kind, title:r.title, cat:r.cat, start:r.start, end:r.end, data:d}; });
+      const manual=rows.filter(r=>['sec','faq','proc'].includes(r.kind) && r.cat!=='prod').map(r=>{ const {hist, ...d}=r.data||{}; return {id:r.id, kind:r.kind, title:r.title, cat:r.cat, start:r.start, end:r.end, data:d}; });
       zip.file('정리요청.json', JSON.stringify({type:'sayuwon-manual-ai-request', made:new Date().toISOString(), by:user.name||'', today:today(),
-        howto:'안내문(files/)을 읽고 지금 매뉴얼(manual)과 비교해, 새 상품 · 바뀐 내용을 정리한 반영 제안을 만든다. 숫자(가격 · 시간 · 날짜)는 안내문 그대로. 이미 있는 항목이 바뀌면 op:edit + id, 새것은 op:add. 기간이 있으면 start/end(YYYY-MM-DD). 애매한 것은 [확인 필요]. 결과는 아래 result 모양의 JSON 파일.',
-        result:{type:'sayuwon-manual-proposals', proposals:[{noticeId:'안내문 id', title:'제안 제목', note:'정리하며 알게 된 것 · 확인할 것', src:'AI', changes:[{op:'add|edit', kind:'prod|faq|proc|sec', id:'edit 일 때 manual 의 id', row:{title:'', cat:'', start:'', end:'', data:{}}}]}]},
-        kinds:{prod:'data {days 운영일, time 이용 시간, pWeek 평일 가격(숫자), pEnd 주말·공휴일 가격(숫자), cap 정원, deadline 예약 마감, caution 응대 주의사항, link, body 자세한 내용}', faq:'title=질문 · cat=카테고리 · data {a 답변, boss 상급자 확인 필요(true/false), body}', proc:'data {when, screen, owner, body}', sec:'cat=장 키(intro call dont glance prod faq rule trans ticket proc link) · data {body}'},
+        howto:'안내문(files/)을 읽고 지금 매뉴얼(manual)과 비교해, 바뀐 내용을 FAQ · 내부 절차 · 글로 정리한 반영 제안을 만든다(상품 prod 은 쓰지 않음 · 기간 start/end 는 비움 · 특정 시즌에만 해당하는 안내는 넣지 않음). 숫자(가격 · 시간 · 날짜)는 안내문 그대로. 이미 있는 항목이 바뀌면 op:edit + id, 새것은 op:add. 애매한 것은 [확인 필요]. 결과는 아래 result 모양의 JSON 파일.',
+        result:{type:'sayuwon-manual-proposals', proposals:[{noticeId:'안내문 id', title:'제안 제목', note:'정리하며 알게 된 것 · 확인할 것', src:'AI', changes:[{op:'add|edit', kind:'faq|proc|sec', id:'edit 일 때 manual 의 id', row:{title:'', cat:'', start:'', end:'', data:{}}}]}]},
+        kinds:{faq:'title=질문 · cat=카테고리 · data {a 답변, boss 상급자 확인 필요(true/false), body}', proc:'data {when, screen, owner, body}', sec:'cat=장 키(call dont glance faq proc link) · data {body}'},
         notices, manual}, null, 1));
       const blob=await zip.generateAsync({type:'blob'}), a=document.createElement('a'), d=new Date();
       a.href=URL.createObjectURL(blob); a.download=`사유원-매뉴얼-정리대기-${today().replace(/-/g,'')}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.zip`; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 60000);
@@ -591,9 +571,8 @@
 
   // ---------- 이벤트 ----------
   document.addEventListener('click', async e=>{
-    const t=e.target.closest('#ccOut,[data-go],[data-pcat],[data-fcat],[data-peek],[data-close],[data-edit],[data-add],[data-del],[data-fclose],#fSave,[data-goto],[data-file],#ntSave,[data-nself],[data-nselff],[data-nhold],[data-papply],[data-phold],[data-padd],[data-hview],[data-hback],[data-trash],[data-restore]'); if(!t) return;
+    const t=e.target.closest('#ccOut,[data-go],[data-fcat],[data-peek],[data-close],[data-edit],[data-add],[data-del],[data-fclose],#fSave,[data-goto],[data-file],#ntSave,[data-nselff],[data-nhold],[data-papply],[data-phold],[data-hview],[data-hback],[data-trash],[data-restore]'); if(!t) return;
     if(t.dataset.go!=null){ view=t.dataset.go; $('#q').value=''; history.replaceState(null,'',view==='home'?location.pathname+location.search:'#'+view); closePeek(); paint(); window.scrollTo(0,0); if(t.dataset.jump) jump(t.dataset.jump); return; }
-    if(t.dataset.pcat!=null){ prodCat=t.dataset.pcat; paint(); return; }
     if(t.dataset.fcat!=null){ faqCat=t.dataset.fcat; paint(); return; }
     if(t.dataset.goto){ goto(t.dataset.goto); return; }
     if(t.dataset.peek){ peek(t.dataset.peek); return; }
@@ -610,18 +589,16 @@
     if(t.dataset.del){ const r=rows.find(x=>x.id===t.dataset.del); if(!r) return;
       if(!(await SY.yes(`「${(r.title||CH_NAME[r.cat]||'이 항목').slice(0,40)}」을(를) 지울까요?`, '삭제'))) return;
       if(await remove([r.id], (r.title||'').slice(0,30))){ if(t.closest('#modal')){ $('#modal').hidden=true; form=null; } closePeek(); paint(); } return; }
-    if(t.dataset.nself || t.dataset.nselff){ const pid=await propForNotice(t.dataset.nself||t.dataset.nselff); if(pid) openForm(t.dataset.nself?'prod':'faq', null, '', {_prop:pid}); return; }
-    if(t.dataset.padd){ openForm('prod', null, '', {_prop:t.dataset.padd}); return; }
+    if(t.dataset.nselff){ const pid=await propForNotice(t.dataset.nselff); if(pid) openForm('faq', null, '', {_prop:pid}); return; }   // 「직접 정리 (상품으로)」 · 「＋ 이 제안에 상품 더하기」 는 없앰 (2026-12-29)
     if(t.dataset.nhold){ const n=rows.find(x=>x.id===t.dataset.nhold); if(n && await save([{...n, data:{...n.data, status:(n.data.status==='보류'?'정리 대기':'보류')}}], '안내문 보류')) paint(); return; }
     if(t.dataset.phold){ const p=rows.find(x=>x.id===t.dataset.phold); if(p && await save([{...p, data:{...p.data, status:'보류', doneAt:new Date().toISOString(), doneBy:user.name||''}}], '제안 보류')) paint(); return; }
     if(t.dataset.papply){ applyProp(t.dataset.papply); return; }
     if(t.dataset.hview || t.dataset.hback){ const r=rows.find(x=>x.id===(t.dataset.hview||t.dataset.hback)), h=r && (r.data.hist||[])[+t.dataset.hi]; if(!h) return;
-      if(t.dataset.hview){ const P=$('#peek'); P.innerHTML=`<div class="ph"><h2>${esc(h.title||'')} <small class="hint">${esc(new Date(h.at).toLocaleString('ko-KR'))} 고치기 전</small></h2><button type="button" class="win-x in-row" data-close title="닫기" aria-label="닫기">×</button></div><table class="kv">${Object.entries(flat({title:h.title,cat:h.cat,start:h.start,end:h.end,data:h.data})).filter(([k,v])=>v!==''&&v!=null&&FIELD_L[k]).map(([k,v])=>`<tr><th>${FIELD_L[k]}</th><td>${esc(fmtV(k,v))}</td></tr>`).join('')}</table><div class="acts"><button type="button" class="btn primary sm" data-peek="${esc(r.id)}">지금 내용으로 돌아가기</button></div>`; return; }
+      if(t.dataset.hview){ const P=$('#peek'); P.innerHTML=`<div class="ph"><h2>${esc(h.title||'')} <small class="hint">${esc(new Date(h.at).toLocaleString('ko-KR'))} 고치기 전</small></h2><button type="button" class="win-x in-row" data-close title="닫기" aria-label="닫기">×</button></div><table class="kv">${Object.entries(flat({title:h.title,cat:h.cat,data:h.data})).filter(([k,v])=>v!==''&&v!=null&&FIELD_L[k]).map(([k,v])=>`<tr><th>${FIELD_L[k]}</th><td>${esc(fmtV(k,v))}</td></tr>`).join('')}</table><div class="acts"><button type="button" class="btn primary sm" data-peek="${esc(r.id)}">지금 내용으로 돌아가기</button></div>`; return; }
       if(!(await SY.yes('이 예전 내용으로 되돌릴까요? (지금 내용은 고친 이력에 남습니다)', '되돌리기'))) return;
       const next=withHist(r, {...r, title:h.title, cat:h.cat, start:h.start||'', end:h.end||'', data:{...h.data}}); if(await save([next], '되돌림')){ paint(); peek(r.id); } return; }
   });
   document.addEventListener('change', e=>{
-    if(e.target.id==='pastT'){ showPast=e.target.checked; paint(); return; }
     if(e.target.id==='impFile' && e.target.files[0]){ importFile(e.target.files[0]); e.target.value=''; }
   });
   document.addEventListener('keydown', e=>{
