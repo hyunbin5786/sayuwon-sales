@@ -15,7 +15,6 @@ body{background:var(--bg)}
 .mn-nav a.on .n{background:var(--white-a25);color:var(--white)}
 .mn-nav a .n.hot{background:var(--orange-55);color:var(--white)}
 .mn-nav hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
-.mn-nav .past-t{display:flex;align-items:center;gap:6px;padding:6px 10px;font-size:var(--fs-12-5);color:var(--gray-30);cursor:pointer}
 .mn-main{min-width:0}
 .mn-sec{background:var(--white);border:1px solid var(--line);border-radius:var(--r-12);padding:16px 20px;margin:0 0 14px}
 .mn-sec > h2{margin:0 0 10px;font:600 var(--fs-20) var(--serif);color:var(--pine);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -58,13 +57,11 @@ mark{background:var(--yellow-95a);color:inherit;border-radius:var(--r-3);padding
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
 .pc{border:1px solid var(--line);border-radius:var(--r-11);padding:11px 13px;background:var(--white);cursor:pointer;display:flex;flex-direction:column;gap:5px;transition:box-shadow .15s}
 .pc:hover{box-shadow:var(--shadow-2);border-color:var(--yellow-81)}
-.pc.past{background:var(--bg);opacity:.8}
 .pc .h{display:flex;align-items:flex-start;gap:6px}
 .pc .h b{font:600 var(--fs-15) var(--serif);color:var(--green-18);flex:1;line-height:1.35}
 .tag{display:inline-block;font:700 var(--fs-11) var(--sans);border-radius:var(--r-pill);padding:1px 8px;white-space:nowrap;background:var(--gray-97a);color:var(--pine)}
 .tag.c-관람{background:var(--gray-94);color:var(--green-41)}.tag.c-관람식사{background:var(--yellow-95);color:var(--orange-45)}.tag.c-체험프로그램{background:var(--green-88);color:var(--green-34)}
 .tag.c-카페식당{background:var(--red-93);color:var(--red-44)}.tag.c-대관{background:var(--gray-92);color:var(--yellow-36)}
-.tag.per{background:var(--amber-soft);color:var(--amber)}.tag.soon{background:var(--yellow-96b);color:var(--yellow-42)}.tag.past{background:var(--gray-90);color:var(--yellow-44)}
 .tag.boss{background:var(--red-92);color:var(--orange-41)}.tag.ai{background:var(--green-86);color:var(--green-29)}
 .pc .price{display:flex;gap:12px;font-size:var(--fs-13-5)}
 .pc .price b{font-variant-numeric:tabular-nums}
@@ -80,7 +77,6 @@ mark{background:var(--yellow-95a);color:inherit;border-radius:var(--r-3);padding
 .fq > summary::before{content:'Q';font:700 var(--fs-13) var(--serif);color:var(--white);background:var(--pine);border-radius:var(--r-5);width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .fq > summary .q{flex:1}
 .fq .a{padding:0 14px 10px 40px}
-.fq.past{opacity:.7}
 .fq-cats{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 10px}
 /* 절차 */
 .pr{border:1px solid var(--line);border-radius:var(--r-10);background:var(--white);padding:10px 13px;margin:0 0 8px;cursor:pointer}
@@ -242,3 +238,4 @@ main.mn-main{display:block;max-width:none;margin:0;padding:0}
 .tr-tbl th{color:var(--muted);font-weight:500;background:var(--card-2);position:sticky;top:0}
 .tr-tbl td:last-child{text-align:right;white-space:nowrap}
 .tr-tbl th:first-child,.tr-tbl td:first-child,.tr-tbl th:nth-child(2){white-space:nowrap}
+header .mn-home{text-decoration:none;height:30px;padding:0 12px;white-space:nowrap}   /* 머리줄 「사유원 홈페이지」 (2026-12-29 · 새 탭) */

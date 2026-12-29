@@ -8,14 +8,15 @@
 //   proc   내부 업무 절차 — data {when 언제 쓰나, screen 사용 화면, owner 담당·보고, body 순서}
 //   notice 올린 안내문 — data {files:[{id,name,mime}], memo, status:'정리 대기'|'제안 있음'|'반영됨'|'보류', props:[id]}
 //   prop   안내문을 정리한 반영 제안 — data {noticeId, src:'AI'|'사람', status:'검토 대기'|'반영됨'|'보류', note, changes:[{op:'add'|'edit', kind, id(edit), row:{title,cat,start,end,data}}], doneAt, doneBy}
-// start/end = 운영 · 판매 기간 (비면 늘). 기간이 지난 것은 「지난 것도 보기」를 켜면 보임 (찾기에는 늘 나오되 「지난」 표시 · 아래로)
+// start/end = 예전 운영 · 판매 기간 칸 — 2026-12-29 운영팀 「시즌에 대한 내용은 빼기」로 화면에서 쓰지 않음(기간 칸 · 「지난 것도 보기」 · 기간이 끝나면 숨기 없앰) · 저장된 값은 그대로 둠
+// 상품(prod) — 2026-12-29 운영팀 「상품은 빼기」로 차례 · 찾기 · 더하기에서 뺌 · 자료는 DB 에 그대로
 // 고칠 때마다 data.hist 에 바로 앞 내용을 남김 (최근 30개 · 자세히 보기의 「고친 이력」에서 되돌리기)
 // 찾기: 서버 · AI 없이 이 화면 안에서 — 낱말 · 문장 모두. 조사 떼기 · 비슷한 말(SYN) · 붙여 쓰기 무시 · 제목에 있으면 더 높게 · 가장 맞는 것 하나를 크게 + 나머지 목록
 // 나중 과제 (docs 35절): 멤버 권한 — 모두 고칠 수 있게 두었음. 관리자 검토 후 반영으로 바꿀 자리 = canApprove()
 (function(){
   const $ = s => document.querySelector(s), esc = SY.esc, user = SY.user() || {};
   const today = () => opsToday();
-  let rows = [], loaded = false, view = location.hash.slice(1) || 'home', showPast = false, prodCat = '', faqCat = '', busy = false;
+  let rows = [], loaded = false, view = location.hash.slice(1) || 'home', faqCat = '', busy = false;
   const toast = (m, ms=2800) => SY.toast(m, ms), st = (t, c) => SY.saveSt(t, c, null, 'mn-st');   // 알림 · 저장 상태 = 공통 (js/common.js)
   const canApprove = () => true;   // TODO(멤버 권한): 관리자만 「반영」 — docs 35절
   if($('#me')) $('#me').textContent = user.name ? `${user.name} 님` : '';
@@ -29,7 +30,7 @@
   const CH_NAME = Object.fromEntries(CH);
   // 차례 (2026-11-24 다시 나눔): 1. 응대 기본(전화 받는 순서 · 절대 하지 말 것 · 한눈에 보기) 2. 상품 3. 응대 FAQ(손님이 묻는 것은 모두 여기 — 예전 공통 규정 · 교통 · 숙박 글은 FAQ로 옮김) 4. 내부 업무 절차(절차 · 자주 쓰는 링크 · 매표소 응대는 절차로)
   //   rule · trans · ticket 장 키는 예전 글 자리라 CH 에만 남김 (지금 글 없음) · 「처음 읽기」(intro)는 보이지 않음 (2026-11-24 지움 · 찾기에도 안 나옴)
-  const PARTS = [['p1','1. 응대 기본',['call','dont','glance']],['p2','2. 상품',['prod']],['p3','3. 응대 FAQ',['faq']],['p4','4. 내부 업무 절차',['proc','link']]];
+  const PARTS = [['p1','1. 응대 기본',['call','dont','glance']],['p3','2. 응대 FAQ',['faq']],['p4','3. 내부 업무 절차',['proc','link']]];   // 「2. 상품」 은 뺌 (2026-12-29 · 묶음 열쇠 p3 · p4 는 주소 #p3 · #p4 가 그대로 돌게 둠)
   const PART_NAME = Object.fromEntries(PARTS.map(p=>[p[0],p[1]]));
   const partOf = k => (PARTS.find(p=>p[2].includes(k))||[])[0] || '';
   const chLabel = k => partOf(k) ? `${PART_NAME[partOf(k)]} › ${CH_NAME[k]}` : CH_NAME[k]||k;
