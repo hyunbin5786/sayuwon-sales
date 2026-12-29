@@ -397,7 +397,6 @@ button.wk-x:hover{color:var(--ink);background:var(--gray-94)}
 .wk-g td.wk-oth.today{background:var(--gray-97a)}
 .wk-chip.ro{cursor:default;opacity:.6}
 .wk-g .wk-chip.ro:hover{border-color:var(--line)}
-.wk-chip.tmd:not(.lv):not(.part),.wk-rosn.tmd{text-decoration:underline;text-underline-offset:3px}
 .wk-rosn.on{background:var(--pine);color:var(--white);font-weight:600}
 /* 2열 이름 색 = 세 가지 (2026-12-12 운영팀 · 2026-12-15 「근무 시간 외」 없앰): 진한 초록 근무(.on — 출근 전 · 퇴근 뒤도) · 연한 초록 출장(.trip) · 회색 휴무(.off — 누르면 이름표 창) · 맨 위 숫자 이름표도 같은 색 */
 .wk-rosn.off{background:var(--gray-90);color:var(--muted)}
@@ -472,8 +471,8 @@ button.wk-sc:focus-visible{outline:2px solid var(--pine);outline-offset:2px}
 .wk-ast td.tt small.q{margin-left:2px;color:var(--amber)}
 .wk-ast td.tt.late{color:var(--amber);font-weight:700}
 .wk-ast td.tt.miss{color:var(--alert);font-weight:700}
-.wk-asn{border:0;background:none;padding:0;color:var(--ink);font:600 var(--fs-13) var(--sans);cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
-.wk-asn:hover{color:var(--pine);text-decoration-color:var(--pine)}
+.wk-asn{border:0;background:none;padding:0;color:var(--ink);font:600 var(--fs-13) var(--sans);cursor:pointer}
+.wk-asn:hover{color:var(--pine)}
 .wk-asn.me{color:var(--pine)}
 /* 상태 색 — 칸 · 이름표 · 보기 같이 */
 :is(.wk-ast td.c,.wk-asst,.wk-aslg span).k-late{background:var(--amber-soft);color:var(--amber)}
