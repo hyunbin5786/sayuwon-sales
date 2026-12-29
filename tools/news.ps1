@@ -155,6 +155,46 @@ try {
       else { $res += "$($s[0]) 거절: $($r.error)" } }
     catch { $res += "$($s[0]) 연결 못 함" }
   }
+  # 구글 뉴스로만 들어온 기사의 원문 주소를 구글 뉴스에 물어 서버에 넘김 (2026-12-29 운영팀 「영남경제 신문은 옆에 띄우게 할 수 없나」 · 서버 pressNewsOrig · api 115)
+  #   구글 뉴스 주소는 원문이 아니라 서버가 제목으로 원문을 찾는데, 영남경제처럼 검색에 안 나오는 매체는 못 찾음 · 구글에 묻는 길은 서버(Cloudflare)에서는 거절(429)되고 PC 에서는 됨
+  #   한 번에 $maxOrig 건까지(구글이 너무 잦은 물음을 막으므로 천천히) · 남은 것은 다음 날 · 찾아 둔 기사의 주소는 바꾸지 않고 따로 된 표에만 더함
+  $maxOrig = if ($Deep) { 400 } else { 80 }; $origDone = @{}; $origAsked = 0; $origUntil = (Get-Date).AddMinutes($(if ($Deep) { 90 } else { 15 }))   # 구글이 느릴 때(한 건 20~30초)도 매일 찾기가 너무 길어지지 않게
+  function Get-GoogleOrig([string]$gu) {
+    $id = [regex]::Match($gu, 'news\.google\.com/(?:rss/)?articles/([A-Za-z0-9_-]+)').Groups[1].Value; if (-not $id) { return '' }
+    $UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
+    $pg = Invoke-WebRequest -UseBasicParsing ('https://news.google.com/rss/articles/' + $id) -UserAgent $UA -TimeoutSec 15
+    $x = [Text.Encoding]::UTF8.GetString($pg.RawContentStream.ToArray())
+    $sg = [regex]::Match($x, 'data-n-a-sg="([^"]+)"').Groups[1].Value; $ts = [regex]::Match($x, 'data-n-a-ts="(\d+)"').Groups[1].Value; if (-not $sg -or -not $ts) { return '' }
+    $inner = '["garturlreq",[["X","X",["X","X"],null,null,1,1,"US:en",null,1,null,null,null,null,null,0,1],"X","X",1,[1,1,1],1,1,null,0,0,null,0],"' + $id + '",' + $ts + ',"' + $sg + '"]'
+    $freq = $js.Serialize(@(, @(, @('Fbv4je', $inner, $null, 'generic'))))
+    $p = Invoke-WebRequest -UseBasicParsing -Method Post 'https://news.google.com/_/DotsSplashUi/data/batchexecute' -UserAgent $UA -ContentType 'application/x-www-form-urlencoded;charset=UTF-8' -Body ('f.req=' + [Uri]::EscapeDataString($freq)) -TimeoutSec 15
+    foreach ($ln in ([Text.Encoding]::UTF8.GetString($p.RawContentStream.ToArray()) -split "`n")) {
+      if ($ln -notmatch '^\s*\[\["wrb\.fr"') { continue }
+      try { $v = $js.DeserializeObject([string]($js.DeserializeObject($ln)[0][2])); if ($v[0] -eq 'garturlres') { $o = [string]$v[1]; if ($o -match '^https?://\S+$' -and $o -notmatch '^https?://[^/]*google\.com/') { return $o } } } catch { }
+    }
+    return ''
+  }
+  foreach ($s in $apis) {
+    try { $who = @{ name = [string]$cfg.name; emp = [string]$cfg.emp }
+      $wc = New-Object Net.WebClient; $wc.Encoding = $utf8; $wc.Headers['Content-Type'] = 'text/plain;charset=UTF-8'
+      $known = $js.DeserializeObject($wc.UploadString($s[1], 'POST', $js.Serialize(@{ action = 'pressNewsOrig'; who = $who }))); $wc.Dispose()
+      if (-not $known.ok) { continue }   # 예전 서버(api 115 전)는 건너뜀
+      $have = @{}; foreach ($k in @($known.ids)) { $have[[string]$k] = 1 }
+      $wc = New-Object Net.WebClient; $wc.Encoding = $utf8; $wc.Headers['Content-Type'] = 'text/plain;charset=UTF-8'
+      $nv = $js.DeserializeObject($wc.UploadString($s[1], 'POST', $js.Serialize(@{ action = 'pressNews'; all = 1; who = $who }))); $wc.Dispose()
+      $map = @{}
+      # 정하기 전 · 새 기사부터 물음
+      foreach ($it in @(@($nv.items) | Sort-Object @{ e = { if ([string]$_.st) { 1 } else { 0 } } }, @{ e = { [string]$_.d }; Descending = $true })) { $gu = [string]$it.u; $id = [regex]::Match($gu, '^https?://news\.google\.com/(?:rss/)?articles/([A-Za-z0-9_-]+)').Groups[1].Value
+        if (-not $id -or $have.ContainsKey($id)) { continue }
+        if (-not $origDone.ContainsKey($id)) { if ($origAsked -ge $maxOrig -or (Get-Date) -gt $origUntil) { continue }; $origAsked++; $o = ''; try { $o = Get-GoogleOrig $gu } catch { }; $origDone[$id] = $o; Start-Sleep -Milliseconds 800 }
+        if ($origDone[$id]) { $map[$id] = $origDone[$id] } }
+      $oa = 0; $keys = @($map.Keys)
+      for ($i = 0; $i -lt $keys.Count; $i += 300) { $part = @{}; foreach ($k in $keys[$i..([Math]::Min($i + 299, $keys.Count - 1))]) { $part[$k] = $map[$k] }
+        $wc = New-Object Net.WebClient; $wc.Encoding = $utf8; $wc.Headers['Content-Type'] = 'text/plain;charset=UTF-8'
+        $ro = $js.DeserializeObject($wc.UploadString($s[1], 'POST', $js.Serialize(@{ action = 'pressNewsOrig'; map = $part; who = $who }))); $wc.Dispose(); if ($ro.ok) { $oa += [int]$ro.added } }
+      $res += "$($s[0]) 원문 주소 $($oa)건 더함"
+    } catch { $res += "$($s[0]) 원문 주소 못 넘김" }
+  }
   if (-not $okN) { throw ("받은 서버가 없습니다 — " + ($res -join ' · ')) }
   Write-Log ("성공  찾은 기사 $($items.Count)건 → " + ($res -join ' · '))
 } catch {
