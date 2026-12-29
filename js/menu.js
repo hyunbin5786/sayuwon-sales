@@ -284,8 +284,9 @@ window.syMyPop = (function(){
   mbk.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M12 6.5C10.2 5 7.6 4.3 4 4.5v13c3.6-.2 6.2.5 8 2 1.8-1.5 4.4-2.2 8-2v-13c-3.6-.2-6.2.5-8 2Zm0 0v13"/></svg><span>매뉴얼</span>';
   // 위치 (2026-11-21 변경): 헤더 맨 오른쪽. 오른쪽에 다른 것(이름 · 나의 할일 · 로그아웃 등)이 있으면 그 뒤, 없으면 오른쪽 끝으로 밀어 붙임
   // 2026-11-24: 매뉴얼 버튼은 첫 화면에만 → 2026-12-17 운영팀 「모든 메뉴의 헤더에」: 머리줄이 있는 모든 화면에 (첫 화면과 같은 자리 · 같은 모양 · 휴대폰은 css/menu.css 대로 숨김)
-  //  빼는 곳: 고객 응대 매뉴얼 화면(manual.html) 자신 · 로그인 없이 보는 공유 화면(group.html?book=) · 팝업 안(위 window.parent 검사)
-  const manOn = herePath!=='manual.html' && !(herePath==='group.html' && hereQ.get('book'));
+  //  빼는 곳: 로그인 없이 보는 공유 화면(group.html?book=) · 팝업 안(위 window.parent 검사)
+  //  2026-12-29 운영팀 「매뉴얼 버튼도 헤더에 넣어야지」: 고객 응대 매뉴얼 화면(manual.html)에도 — 예외 없음 (헌법 서른 · 다른 화면과 같은 매뉴얼 맨 위)
+  const manOn = !(herePath==='group.html' && hereQ.get('book'));
   if(manOn) hd.appendChild(mbk);
   // 자동 알림 모아보기 단추는 2026-12-17 머리줄에서 뺌 (운영팀 「헤더에 있을 내용이 아닌 것 같아 · 매뉴얼에 새 탭으로」) → 첫 화면 「매뉴얼」 › 「자동 알림」 탭 (아래 MAN_TABS · js/common.js SY_AUTO.manual)
   //  담당 한눈에 보기 (2026-12-05 운영팀 「알림 좌측 · 글자크기 우측에 담당자를 통합적으로」 · js/ownmgr.js SY_OWN · 휴대폰은 숨김): 「매뉴얼」 바로 왼쪽
