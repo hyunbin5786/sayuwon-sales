@@ -124,7 +124,7 @@
     if(b){ const pp=document.querySelector(`[data-bpop="${b.dataset.bdd}"]`), open=pp.hidden; bddClose(); if(open){ pp.hidden=false; b.setAttribute('aria-expanded','true'); } return; }
     if(!(e.target.closest && e.target.closest('.pr-bpop'))) bddClose(); });
   document.addEventListener('change', e=>{ const p=e.target.dataset && e.target.dataset.beat; if(!p) return;
-    if(e.target.checked && e.target.value!=='확인 필요') document.querySelectorAll(`[data-beat="${p}"]`).forEach(x=>{ if(x.value==='확인 필요') x.checked=false; });   // 다른 구분을 고르면 「확인 필요」 는 바로 뺌 (2026-12-29 운영팀)
+    if(e.target.checked){ const chk=e.target.value==='확인 필요'; document.querySelectorAll(`[data-beat="${p}"]`).forEach(x=>{ if(x!==e.target && (chk || x.value==='확인 필요')) x.checked=false; }); }   // 「확인 필요」 는 늘 혼자 — 다른 구분을 고르면 빠지고 · 「확인 필요」 를 고르면 다른 구분이 빠짐 (2026-12-29 운영팀)
     bddPaint(p); });
   // 매체 구분 드롭다운 (2026-12-29) — 지금 쓰는 구분 · 맨 끝 「새 구분 직접 입력」 을 고르면 글 칸으로
   function catSel(p, v){ v=String(v||''); const n=new Map(); rows.forEach(r=>{ const c=String(r.cat||'').trim(); if(c) n.set(c, (n.get(c)||0)+1); }); if(v && !n.has(v)) n.set(v, 0);
