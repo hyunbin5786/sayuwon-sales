@@ -258,3 +258,22 @@ main.press-main{display:block;max-width:none}
 .pr-trash .pr-t td.c-del{white-space:nowrap;color:var(--muted)}
 .pr-trash .pr-t td.c-btn{width:1%;white-space:nowrap}
 @media (max-width:700px){ .pa-tr{min-width:480px} .pa-tr th.pa-w-del{width:96px} .pa-tr th.pa-w-m{width:90px} .pa-tr th.pa-w-b{width:84px} .pr-trash .pr-t .c-thide{display:none} .pr-trash .pr-t td.c-del{white-space:normal} .pr-trash .pr-t td.c-media{min-width:0} }
+/* 기자 수정 · 추가 창 (2026-12-29 운영팀 B안): 왼쪽 칸 · 오른쪽 사유원 기사 칸 · 기자 구분 = 여럿 고르는 드롭다운 · 매체 구분 = 드롭다운 */
+.pmodal .panel.pr-win:has(#editForm),.pmodal .panel.pr-win:not(.wide):has(#addOneBox){max-width:1040px}
+.pr-form2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+.pr-side{background:var(--pine-soft);border:1px solid var(--green-71);border-radius:var(--r-8);padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.pr-side-h{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--pine);font-size:var(--fs-14)}
+.pr-side .pr-art{grid-template-columns:minmax(0,1fr) 128px 28px auto;background:var(--card);border-radius:var(--r-7);padding:6px}
+.pr-side .pr-art .pr-a-t{grid-column:1/-1;font-weight:600}
+.pr-side .pr-src-links{margin-top:0}
+.pr-f > .sy-sel{width:100%}
+.pr-bdd{position:relative}
+.pr-bbtn{width:100%;display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:flex-start;min-height:var(--field-h);height:auto;padding-top:4px;padding-bottom:4px;text-align:left}
+.pr-bchip{background:var(--pine-soft);color:var(--pine);border-radius:var(--r-pill);padding:1px 8px;font-size:var(--fs-12-5);font-weight:600}
+.pr-bnone{color:var(--muted)}
+.pr-bpop{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:5;background:var(--card);border:1px solid var(--line);border-radius:var(--r-8);box-shadow:var(--shadow-3);padding:8px}
+@media (max-width:700px){ .pr-form2{grid-template-columns:minmax(0,1fr)} .pr-side{order:-1} .pr-side .pr-art{grid-template-columns:minmax(0,1fr) 28px auto} .pr-side .pr-art .pr-a-u{grid-column:1/-1} }
+.pr-bpop .pr-beats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 8px}
+.pr-bpop .pr-bk{border:0;background:none;border-radius:var(--r-6);padding:5px 6px}
+.pr-bpop .pr-bk:hover{background:var(--card-2)}
+.pr-bpop .pr-bk:has(input:checked){background:var(--pine-soft)}
