@@ -83,7 +83,7 @@ const SY_PRESS = (function(){
   //  기사 사이트들이 남의 화면 안에 띄우기를 거부해서 서버가 기사 쪽을 받아 와(pressRead · 저장 안 함) iframe(srcdoc · sandbox) 에 보임
   //  기본 = 원본(raw:1) · 「원본 | 읽기 화면」 세그먼트 컨트롤(.sy-seg)로 바꿈 (2026-12-17 운영팀 「원본을 기본으로 · 읽기 화면은 선택」)
   //  네이버 뉴스 사본이면 ↗ 옆에 원문 안내 글 · 못 받으면 그 자리에 ↗ 단추 · 받은 것은 이 탭에서만 잠깐 기억
-  //  V = {frame, msg, open(↗ 자리), host(매체 글자 · 없어도 됨)} → {read(기사 {u,t,m}, raw 기본 true), stop()}
+  //  V = {frame, msg, open(↗ 자리), host(매체 글자 · 없어도 됨), onBy(기사, 이름) — 서버가 기사 쪽에서 읽은 기자 이름(api 116 · 없어도 됨)} → {read(기사 {u,t,m}, raw 기본 true), stop()}
   function viewer(V){ const RD=new Map(); let tok=0, raw=true, cur=null;
     const esc=SY.esc, ic=(u, sm)=>SY.openIcon('target="_blank" rel="noopener noreferrer"', {href:u, label:'새 창으로 열기', ...(sm ? {sm:1} : {})});
     const go=(u, cp, sg)=>{ V.open.innerHTML=(cp ? '<span class="pa-vnote">원문을 보려면 바로가기 버튼을 누르세요</span>' : '')
@@ -91,9 +91,10 @@ const SY_PRESS = (function(){
     async function read(a, r){ cur=a; raw=r!==false; const f=V.frame, msg=V.msg, t=++tok, ck=(raw ? 'raw:' : '')+a.u; if(V.host) V.host.textContent=a.m||a.u;
       const show=(html, u, cp)=>{ if(t!==tok) return; go(u||a.u, html && cp, !!html);
         if(html){ msg.hidden=true; f.hidden=false; f.srcdoc=html; } else { f.hidden=true; f.removeAttribute('srcdoc'); msg.hidden=false; msg.innerHTML=`<p>이 기사는 여기서 볼 수 없습니다.</p>${ic(u||a.u)}`; } };
-      go(a.u); if(RD.has(ck)){ const x=RD.get(ck); show(x.html, x.u, x.cp); return; }
+      const by=n=>{ if(n && t===tok && V.onBy) V.onBy(a, n); };
+      go(a.u); if(RD.has(ck)){ const x=RD.get(ck); show(x.html, x.u, x.cp); by(x.by); return; }
       f.hidden=true; f.removeAttribute('srcdoc'); msg.hidden=false; msg.innerHTML='<span class="sy-spin" role="status" aria-label="기사를 불러오는 중"></span>';
-      try{ const j=await SY.call({action:'pressRead', u:a.u, t:a.t, m:a.m, ...(raw ? {raw:1} : {})}); const x={html:String(j.html||''), u:String(j.u||a.u), cp:j.copy==='naver'}; RD.set(ck, x); if(RD.size>20) RD.delete(RD.keys().next().value); show(x.html, x.u, x.cp); }
+      try{ const j=await SY.call({action:'pressRead', u:a.u, t:a.t, m:a.m, ...(raw ? {raw:1} : {})}); const x={html:String(j.html||''), u:String(j.u||a.u), cp:j.copy==='naver', by:String(j.by||'')}; RD.set(ck, x); if(RD.size>20) RD.delete(RD.keys().next().value); show(x.html, x.u, x.cp); by(x.by); }
       catch(e){ show('', a.u); } }
     V.open.addEventListener('click', e=>{ const b=e.target.closest('.sy-seg [data-raw]'); if(b && cur && (b.dataset.raw==='1')!==raw) read(cur, b.dataset.raw==='1'); });
     return {read, stop(){ tok++; cur=null; V.frame.removeAttribute('srcdoc'); }}; }
