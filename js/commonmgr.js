@@ -72,6 +72,18 @@ async function cmLostEnd(id, to){
   const item={...it, summary:`${d.kind||'분실 신고'} ${d.item||''} · ${to}`.slice(0,120), history:JSON.stringify({...h, d, log})};
   await SY.call({action:'put', item}); SY.live.post({t:'put', item});
   const i=lastItems.findIndex(x=>x.id===id); if(i>=0) lastItems[i]=item; }
+// 예약 취소 요청의 체크 (2026-12-29 운영팀 「분실물처럼 처리 완료 전까지 남게」): 「완료할까요?」 표시 대신 그 요청을 「처리 완료」로 바꿈 — 예약 취소 요청 화면의 「처리 완료」와 같은 값(done:{at, by, proxy?})
+//  담당자가 아닌 사람이 하면 「담당자 대신 처리」가 체크돼 있고 사유를 꼭 적음 (예약 취소 요청 화면 openDone 과 같음) · 처리 전으로 되돌리면 다시 나옴 · 요청 목록(cxreq0 · 1 … 가장 최근 저장분)에서 그 요청이 든 조각만 다시 저장 (cmCxOwner 와 같은 길)
+const cmCxRow = keys => { const K=(keys||[]).map(String); return (typeof opsCxRows==='function' ? opsCxRows(lastItems||[]) : []).find(r=>K.includes(String(r.id))) || null; };
+const cmCxOwn = keys => { const r=cmCxRow(keys); return typeof SY_REQ!=='undefined' ? SY_REQ.owners(lastItems||[], 'cancel', keys, (r && r.owner)||'') : SY.names((r && r.owner)||''); };
+async function cmCxDone(keys, proxy){ const K=(keys||[]).map(String); if(!K.length) return;
+  const j=await SY.list(); lastItems=SY.live.apply(j.items||[]);
+  const ps=lastItems.filter(x=>!x.deleted && x.callType==='취소요청' && /^cxreq\d+$/.test(x.id||'')).map(x=>{ let h=null; try{ h=JSON.parse(x.history||'null'); }catch(_){} return h && Array.isArray(h.rows) ? {x, h} : null; }).filter(Boolean);
+  if(!ps.length) throw Object.assign(new Error('gone'), {code:'그 취소 요청을 찾지 못했습니다'});
+  const at=ps.map(p=>String(p.h.at||'')).sort().pop(), now=new Date().toISOString(), me=(SY.user()||{}).name||''; let hit=0;
+  for(const p of ps.filter(p=>String(p.h.at||'')===at)){ let n=0; p.h.rows.forEach(r=>{ if(!K.includes(String(r.id))) return; hit++; if(r.done || r.del) return; r.done={at:now, by:me, ...(proxy ? {proxy} : {})}; n++; }); if(!n) continue;   // 그사이 다른 사람이 끝냈으면 그대로
+    const item={...p.x, history:JSON.stringify(p.h)}; await SY.call({action:'put', item}); SY.live.post({t:'put', item}); lastItems=lastItems.map(x=>x.id===item.id ? item : x); }
+  if(!hit) throw Object.assign(new Error('gone'), {code:'그 취소 요청을 찾지 못했습니다'}); }
 function cmxAsk(inp){ let keys=[]; try{ keys=JSON.parse(inp.dataset.keys||'[]'); }catch(_){}
   cmxPick={id:inp.dataset.cmx, keys, name:inp.dataset.name||'', made:inp.dataset.made||'', req:!!inp.dataset.req};   // req = 첫 화면 「고객 요청 사안」의 체크 = 완료 (2026-12-18 · 맡은 사람의 할일도 함께 끝냄)
   let M=document.getElementById('cmxModal'); if(!M){ M=document.createElement('div'); M.id='cmxModal'; M.className='cm-modal'; document.body.appendChild(M); }
@@ -80,12 +92,21 @@ function cmxAsk(inp){ let keys=[]; try{ keys=JSON.parse(inp.dataset.keys||'[]');
       + `<p class="cmx-what"><b>${cmEsc(cmxPick.name)}</b><span>접수일 ${cmEsc(SY.dateDisp(cmxPick.made))}</span></p>`
       + `<p class="err" id="cmxErr"></p><div class="cm-btns">${CMX_LOST.map(s=>`<button type="button" class="btn-sm primary" data-cmxlost="${cmEsc(s)}">${cmEsc(s)}</button>`).join('')}</div></div>`;
     M.hidden=false; M.querySelector('.cmx-panel').focus(); return; }
+  if(cmxPick.req && cmxPick.id==='cancel'){   // 예약 취소 요청: 처리 완료로 바꿈 (담당자가 아니면 대신 처리 사유)
+    const own=cmCxOwn(cmxPick.keys), me=(SY.user()||{}).name||'', px=!!own.length && !own.includes(me);
+    M.innerHTML = `<div class="cm-panel cmx-panel" role="dialog" aria-modal="true" aria-labelledby="cmxT" tabindex="-1"><h2 id="cmxT">처리 완료로 바꿀까요?</h2><button type="button" class="win-x" data-cmxno title="닫기 (Esc)" aria-label="닫기">×</button>`
+      + `<p class="cmx-what"><b>${cmEsc(cmxPick.name)}</b><span>생성일 ${cmEsc(SY.dateDisp(cmxPick.made))}</span></p>`
+      + `<label class="cmx-px"><input type="checkbox" id="cmxPx"${px ? ' checked' : ''}> ${cmEsc(own.length ? `담당자(${own.join(', ')}) 대신 처리` : '담당자 대신 처리')}</label>`
+      + `<label class="cmx-why" id="cmxWhyBox"${px ? '' : ' hidden'}><span>대신 처리한 사유 *</span><textarea id="cmxWhy" rows="3" data-ime="ko"></textarea></label>`
+      + `<p class="err" id="cmxErr"></p><div class="cm-btns win-top"><button type="button" class="btn-sm primary" id="cmxCxOk">처리 완료</button></div></div>`;
+    cmxPick.own=own; M.hidden=false; M.querySelector('.cmx-panel').focus(); return; }
   M.innerHTML = `<div class="cm-panel cmx-panel" role="dialog" aria-modal="true" aria-labelledby="cmxT" tabindex="-1"><h2 id="cmxT">${cmxPick.req ? '이 요청을 완료할까요?' : '이 공통 업무를 없앨까요?'}</h2><button type="button" class="win-x" data-cmxno title="닫기 (Esc)" aria-label="닫기">×</button>`
     + `<p class="cmx-what"><b>${cmEsc(cmxPick.name)}</b><span>생성일 ${cmEsc(SY.dateDisp(cmxPick.made))}</span></p>`
     + `${cmxPick.req ? '' : '<p class="hint">공통 업무는 모두가 함께 보는 것이라, 없애면 <b>모든 사람의 화면에서 사라집니다.</b></p>'}`
     + `<p class="err" id="cmxErr"></p><div class="cm-btns win-top"><button type="button" class="btn-sm" id="cmxOk">${cmxPick.req ? '완료' : '없애기'}</button></div></div>`;
   M.hidden=false; M.querySelector('.cmx-panel').focus(); }   // × 가 아니라 창 상자에 초점
 document.addEventListener('change', e=>{ const t=e.target; if(t.matches && t.matches('[data-cmx]')){ if(t.checked) cmxAsk(t); } });
+document.addEventListener('change', e=>{ const t=e.target; if(t && t.id==='cmxPx'){ const b=document.getElementById('cmxWhyBox'); if(b){ b.hidden=!t.checked; if(t.checked) document.getElementById('cmxWhy').focus(); } const er=document.getElementById('cmxErr'); if(er) er.textContent=''; } });
 document.addEventListener('keydown', e=>{ const M=document.getElementById('cmxModal'); if(e.key==='Escape' && M && !M.hidden){ e.preventDefault(); cmxClose(); } });
 document.addEventListener('click', async e=>{ const M=document.getElementById('cmxModal'); if(!M || M.hidden || !M.contains(e.target)) return;
   if(e.target===M || e.target.closest('[data-cmxno]')){ cmxClose(); return; }
@@ -93,6 +114,12 @@ document.addEventListener('click', async e=>{ const M=document.getElementById('c
     bs.forEach(b=>{ b.disabled=true; }); lb.textContent='바꾸는 중…';
     try{ await cmLostEnd(P.keys[0], to); cmxClose(); cmRefresh(); }
     catch(err){ bs.forEach(b=>{ b.disabled=false; b.textContent=b.dataset.cmxlost; }); M.querySelector('#cmxErr').textContent=err.code==='bad_key' ? SY.authFail() : '바꾸지 못했습니다: '+(err.code||err.message); }
+    return; }
+  const cb=e.target.closest('#cmxCxOk'); if(cb && cmxPick){ const P=cmxPick, px=M.querySelector('#cmxPx').checked, why=M.querySelector('#cmxWhy').value.trim(), er=M.querySelector('#cmxErr');   // 예약 취소 요청 → 처리 완료
+    if(px && !why){ er.textContent='대신 처리한 사유를 적어 주세요.'; M.querySelector('#cmxWhy').focus(); return; }
+    cb.disabled=true; cb.textContent='바꾸는 중…';
+    try{ await cmCxDone(P.keys, px ? {for:(P.own||[]).join(', '), why} : null); cmxClose(); cmToast('처리 완료로 표시했습니다.'); cmRefresh(); }
+    catch(err){ cb.disabled=false; cb.textContent='처리 완료'; er.textContent=err.code==='bad_key' ? SY.authFail() : '바꾸지 못했습니다: '+(err.code||err.message); }
     return; }
   const ok=e.target.closest('#cmxOk'); if(!ok || !cmxPick) return; const P=cmxPick, me=(SY.user()||{}).name||'', at=new Date().toISOString(); ok.disabled=true; ok.textContent=cmxPick.req ? '완료하는 중…' : '없애는 중…';
   try{ await cmPut(CM_ID, CM_TYPE, h=>{ h.done={...(h.done||{})}; h.done[P.id]={...(h.done[P.id]||{})}; P.keys.forEach(k=>{ h.done[P.id][k]={at, by:me, what:P.name, made:P.made, ...(P.req ? {req:1} : {})}; }); return h; }, `${P.req ? '완료' : '없앰'} ${P.name}`.slice(0,80));

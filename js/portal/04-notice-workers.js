@@ -186,10 +186,11 @@ function renderDash(){ if(!dashData) return; paintRange();
   //  2026-12-18 운영팀 「모든 사안에 담당 지정 · 담당이 있어도 고객 요청 사안에 계속」: 담당을 정해(그 사람의 개인 업무로 가도) 이 칸에 남음 — 담당 칸 = 그 개인 업무의 담당(pwReqTask)
   //   빠지는 때: 이 칸의 체크로 완료 · 맡은 사람이 그 할일을 체크해 끝냄 — 원래 일이 끝나도(견적 처리) 체크할 때까지 남음(ended · REQ_KEEP_FROM · 2026-12-18) — 분실물 반환 · 예약 취소 요청 처리 완료(2026-12-19)는 바로 빠짐
   // 분실물 신고는 찾는 중이면 늘 이 칸에 (2026-12-22 운영팀 「찾는 중이면 무조건 고객 요청 사안에」) — 예전 체크 표시 · 맡은 사람의 할일 끝냄으로는 빠지지 않고, 분실물 상태(미반환 종료 · 반환 완료)로만 빠짐
-  const cmKill = r => r.cm!=='lost' && (r.cmKeys||[]).every(k=>{ const v=(cmData().done[r.cm]||{})[k]; return v && !v.to; });   // 체크로 없앤 것(배정 표시 to 가 없는 것)
+  // 예약 취소 요청도 처리 전이면 늘 이 칸에 (2026-12-29 운영팀 「분실물처럼 처리 완료 전까지 남게」 · PW_REQ_KEEP) — 예전 체크 표시가 남아 있어도 다시 보임 · 체크 = 처리 완료로 바꾸는 창
+  const cmKill = r => !PW_REQ_KEEP.includes(r.cm) && (r.cmKeys||[]).every(k=>{ const v=(cmData().done[r.cm]||{})[k]; return v && !v.to; });   // 체크로 없앤 것(배정 표시 to 가 없는 것)
   const reqs = [...alertsAll.filter(r=>PW_REQ_CM.includes(r.cm) && !cmKill(r)),
       ...all.filter(r=>r.src==='quote' && r.owner && cmOn('quote')).map(r=>({...r, cm:'quote', qown:1})).filter(r=>!cmKill(r))]
-    .map(r=>{ const t=pwReqTask(r.cm, r.cmKeys); return r.cm!=='lost' && pwReqDone(t) ? null : {...r, asg:t}; }).filter(Boolean)
+    .map(r=>{ const t=pwReqTask(r.cm, r.cmKeys); return !PW_REQ_KEEP.includes(r.cm) && pwReqDone(t) ? null : {...r, asg:t}; }).filter(Boolean)
     .sort((a,b)=>String(b.made).localeCompare(String(a.made)) || String(b.at||'').localeCompare(String(a.at||'')) || a.name.localeCompare(b.name, 'ko'));
   const commonAlerts = alerts.filter(r=>!PW_REQ_CM.includes(r.cm));
   //  메일 포워딩 (2026-12-23 · js/portal/07-mailfwd.js): 나에게 온 것 가운데 내가 아직 처리하지 않은 것만 · 다른 고객 요청 사안과 한 목록(생성일 최근 순)
