@@ -12,16 +12,19 @@
     P.innerHTML=`<div class="ph"><h2>${esc(r.title||CH_NAME[r.cat]||'')}</h2><button type="button" class="win-x in-row" data-close title="닫기 (Esc)" aria-label="닫기">×</button></div><div>${r.cat&&r.kind!=='sec'?`<span class="tag ${catCls(r.cat)}">${esc(r.cat)}</span> `:''}${r.kind==='faq'&&d.boss?'<span class="tag boss">상급자 확인 필요</span>':''}</div>${body}`
       + `<div class="acts"><button type="button" class="btn primary sm" data-edit="${esc(r.id)}">고치기</button><button type="button" class="btn sm" data-del="${esc(r.id)}">지우기</button><span class="hint" style="margin-left:auto">${r.by?esc(r.by)+' · ':''}${esc(SY.atStamp(r.updated))}</span></div>`
       + (H.length?`<details class="hist"><summary>고친 이력 ${H.length}개 (예전 내용 보기 · 되돌리기)</summary><ul>${H.map((h,i)=>`<li>${esc(new Date(h.at).toLocaleString('ko-KR'))} · ${esc(h.by||'')} 고치기 전 <button type="button" class="ed" style="opacity:1" data-hview="${esc(r.id)}" data-hi="${H.length-1-i}">보기</button> <button type="button" class="ed" style="opacity:1" data-hback="${esc(r.id)}" data-hi="${H.length-1-i}">이 내용으로 되돌리기</button></li>`).join('')}</ul></details>`:'');
-    P.hidden=false; markIn(P, $('#q').value.trim() ? lastTerms : []);
+    P.hidden=false; P.scrollTop=0; markIn(P, $('#q').value.trim() ? lastTerms : []); peekMark();
   }
-  const closePeek = () => { $('#peek').hidden=true; peekId=''; };
+  // 넓은 화면은 셋째 열에 늘 보임 · 고른 것이 없으면 빈 글 (css/manual.css 「세 열」) · 고른 줄은 본문에서 옅게 칠함
+  const wide = () => matchMedia('(min-width:1200px)').matches;
+  const peekMark = () => document.querySelectorAll('#main .sel').forEach(el=>el.classList.remove('sel')) || (peekId && document.querySelectorAll(`#main [data-peek="${CSS.escape(peekId)}"],#main [data-fq="${CSS.escape(peekId)}"]`).forEach(el=>(el.closest('.fq')||el).classList.add('sel')));
+  const closePeek = () => { const P=$('#peek'); P.hidden=true; peekId=''; P.innerHTML='<p class="mn-peek-none">고른 항목이 없습니다.</p>'; peekMark(); };
 
   // ---------- 고치기 창 ----------
   let form=null;   // {id|null, kind, cat}
   const F = {   // 칸 [키, 이름, 모양, 넓게]
     // 기간 칸(운영 · 판매 기간 · 적용 기간 · 보일 기간)은 없앰 — 2026-12-29 운영팀 「시즌에 대한 내용은 빼기」 · 고쳐 저장해도 예전 start · end 값은 그대로 남음(saveForm)
     prod:[['title','상품명','t',1],['cat','구분','cat'],['days','운영일','ta'],['time','이용 시간','ta'],['pWeek','평일 가격 (원)','n'],['pEnd','주말·공휴일 가격 (원)','n'],['cap','정원','t'],['deadline','예약 마감','t'],['caution','응대 주의사항','ta',1],['link','상세 링크','t',1],['body','자세한 내용 (도착 안내 · 비건 응대 등)','big',1]],
-    faq:[['title','질문','t',1],['cat','카테고리','fcat'],['boss','상급자 확인 필요','ck'],['a','답변','big',1],['body','덧붙임','ta',1]],
+    faq:[['title','질문','t',1],['cat','카테고리','fcat'],['boss','상급자 확인 필요','ck'],['a','답변','big',1]],   // FAQ = 질문 · 답변만 (2026-12-29 운영팀 「사람이 입력한 답만 · 더 간결하게」 · 예전 「덧붙임」은 고칠 때 답변 아래로 합침)
     proc:[['title','절차명','t',1],['when','언제 쓰나','t',1],['screen','사용 화면','t'],['owner','담당 · 보고','t'],['body','순서','big',1]],
     sec:[['cat','장','ch'],['title','작은 제목 (없어도 됨)','t'],['body','내용','big',1]],
   };
@@ -29,13 +32,15 @@
   function openForm(kind, id, cat, preset){
     const r=id ? rows.find(x=>x.id===id) : null; if(id && !r) return;
     const v=r ? {title:r.title, cat:r.cat, start:r.start, end:r.end, ...r.data} : {cat:cat||'', ...(preset||{})};
+    if(kind==='faq' && String(v.body||'').trim()){ v.a=[v.a, v.body].filter(x=>String(x||'').trim()).join('\n\n'); delete v.body; }
     form={id:id||null, kind, preset:preset||null};
     const fcats=[...new Set([...FAQ_CATS, ...byKind('faq').map(x=>x.cat).filter(Boolean)])].sort(fcatSort), pcats=[...new Set([...PROD_CATS, ...byKind('prod').map(x=>x.cat).filter(Boolean)])];
     const fld=([k,l,t,w])=>{ const val=v[k]==null?'':v[k];
       if(t==='per') return `<label class="full">${l}<span style="display:flex;gap:8px;align-items:center">${dateBox('start', v.start)} ~ ${dateBox('end', v.end)}</span></label>`;
       if(t==='ck') return `<label class="ck"><input type="checkbox" data-f="${k}"${val?' checked':''}> ${l}</label>`;
       if(t==='ch') return `<label>${l}<select class="sy-sel" data-f="cat">${CH.filter(([ck])=>ck!=='intro' && (ck!=='prod' || ck===(val||cat))).map(([ck,cn])=>`<option value="${ck}"${ck===(val||cat)?' selected':''}>${esc(chLabel(ck))}</option>`).join('')}</select></label>`;
-      if(t==='cat'||t==='fcat'){ const opts=t==='cat'?pcats:fcats; return `<label>${l}<input data-f="cat" list="dl-${t}" value="${esc(val)}" data-ime="ko"><datalist id="dl-${t}">${opts.map(o=>`<option value="${esc(o)}">`).join('')}</datalist></label>`; }
+      if(t==='cat'||t==='fcat'){ const opts=[...new Set([...(t==='cat'?pcats:fcats), ...(val?[val]:[])])];   // 고르기 칸 (2026-12-29 운영팀 「카테고리 선택이 안 되네」 — 예전 글자 칸 + 목록은 이미 든 값만 보여 다른 것을 못 골랐음)
+        return `<label>${l}<select class="sy-sel" data-f="cat"><option value=""${val?'':' selected'}>(카테고리 없음)</option>${opts.map(o=>`<option value="${esc(o)}"${o===val?' selected':''}>${esc(o)}</option>`).join('')}</select></label>`; }
       if(t==='big' || (t==='ta' && k==='body')) return `<div class="full rte-wrap"><span class="rte-l">${l}</span>${rteHTML(k, val, t==='big')}</div>`;   // 긴 글 = 보이는 대로 고치는 편집기 (저장은 마크다운 · 2026-11-24)
       if(t==='ta') return `<label class="${w?'full':''}">${l}<textarea data-f="${k}" data-ime="ko">${esc(val)}</textarea></label>`;
       return `<label class="${w?'full':''}">${l}<input data-f="${k}" value="${esc(val)}" ${t==='n'?'inputmode="numeric" data-ime="num"':'data-ime="ko"'}></label>`; };
@@ -77,8 +82,6 @@
       const old=form.id ? rows.find(x=>x.id===form.id) : null;
       const sameKind = rows.filter(x=>x.kind===n.kind && (n.kind!=='sec' || x.cat===n.cat));
       let r = old ? withHist(old, {...old, ...n, data:{...n.data}}) : {id:newId(n.kind[0]), ord:(Math.max(0, ...sameKind.map(x=>x.ord||0))+1), start:'', end:'', ...n};
-      if(old && old.data && old.data.catAI && old.cat!==n.cat) r.data.catAI=false;   // 사람이 카테고리를 고치면 AI 표시를 뗌
-      else if(old && old.data && old.data.catAI) r.data.catAI=true;
       if(await save([r], `${KIND_NAME[n.kind]} ${old?'고침':'더함'}: ${(n.title||CH_NAME[n.cat]||'').slice(0,30)}`)){ $('#modal').hidden=true; form=null; paint(); if(peekId===r.id) peek(r.id); }
     } finally { busy=false; const b=$('#fSave'); if(b) b.disabled=false; }
   }

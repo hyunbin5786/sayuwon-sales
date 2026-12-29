@@ -88,7 +88,7 @@
       zip.file('정리요청.json', JSON.stringify({type:'sayuwon-manual-ai-request', made:new Date().toISOString(), by:user.name||'', today:today(),
         howto:'안내문(files/)을 읽고 지금 매뉴얼(manual)과 비교해, 바뀐 내용을 FAQ · 내부 절차 · 글로 정리한 반영 제안을 만든다(상품 prod 은 쓰지 않음 · 기간 start/end 는 비움 · 특정 시즌에만 해당하는 안내는 넣지 않음). 숫자(가격 · 시간 · 날짜)는 안내문 그대로. 이미 있는 항목이 바뀌면 op:edit + id, 새것은 op:add. 애매한 것은 [확인 필요]. 결과는 아래 result 모양의 JSON 파일.',
         result:{type:'sayuwon-manual-proposals', proposals:[{noticeId:'안내문 id', title:'제안 제목', note:'정리하며 알게 된 것 · 확인할 것', src:'AI', changes:[{op:'add|edit', kind:'faq|proc|sec', id:'edit 일 때 manual 의 id', row:{title:'', cat:'', start:'', end:'', data:{}}}]}]},
-        kinds:{faq:'title=질문 · cat=카테고리 · data {a 답변, boss 상급자 확인 필요(true/false), body}', proc:'data {when, screen, owner, body}', sec:'cat=장 키(call dont glance faq proc link) · data {body}'},
+        kinds:{faq:'title=질문 · cat=카테고리 · data {a 답변, boss 상급자 확인 필요(true/false)} — 답변 하나에 · 덧붙임 · AI 설명 없이', proc:'data {when, screen, owner, body}', sec:'cat=장 키(call dont glance faq proc link) · data {body}'},
         notices, manual}, null, 1));
       const blob=await zip.generateAsync({type:'blob'}), a=document.createElement('a'), d=new Date();
       a.href=URL.createObjectURL(blob); a.download=`사유원-매뉴얼-정리대기-${today().replace(/-/g,'')}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.zip`; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 60000);
