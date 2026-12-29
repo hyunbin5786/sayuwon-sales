@@ -15,7 +15,7 @@
   const $ = s => document.querySelector(s), esc = SY.esc;
   const user = SY.user() || {}; $('#me').innerHTML = user.name ? `<b>${esc(user.name)}</b>` : '';
   const toast = (m, ms=2600) => SY.toast(m, ms), st = SY.saveSt;   // 알림 · 저장 상태 = 공통 (js/common.js)
-  const COLS = [['beat','기자 구분'],['cat','매체 구분'],['media','매체'],['name','이름'],['arts','사유원 기사'],['pos','직위 · 소속'],['phone','휴대폰'],['email','이메일'],['upd','수정일'],['memo','메모']];   // 수정일 → 메모 순서 (2026-12-15 운영팀)
+  const COLS = [['beat','기자 구분'],['name','이름'],['pos','직위 · 소속'],['phone','휴대폰'],['email','이메일'],['media','매체'],['cat','매체 구분'],['arts','사유원 기사'],['memo','메모']];   // 2026-12-29 운영팀: 기자 구분 → 이름 → 직위 · 소속 → 휴대폰 → 이메일 → 매체 → 매체 구분 → 사유원 기사 → 메모 · 수정일 열 없앰(값은 그대로 저장)   // 수정일 → 메모 순서 (2026-12-15 운영팀)
   const FIELDS = COLS.filter(([k])=>k!=='beat' && k!=='arts' && k!=='upd');   // 칸에 적는 것 · 엑셀 열이 들어갈 수 있는 칸
   const INFO = ['cat','media','name','pos','phone','email'];   // 고쳐 저장하면 수정일이 오늘이 되는 칸 (2026-12-15)
   const BEATS = SY_PRESS.BEATS, beatsOf = SY_PRESS.beatsOf, catOf = media => SY_PRESS.catOf(rows, media);   // 기사 구분 목록 · 읽기 · 매체 구분 짐작 = js/presslib.js 한 곳 (2026-12-15 · catOf 는 2026-12-28 QA — 빠져 있어 기자 추가 창에서 매체를 적으면 오류가 나던 것)
@@ -34,7 +34,7 @@
 
   // ---------- 받기 · 저장 ----------
   async function load(quiet){ if(!quiet) st('불러오는 중…','wait');
-    if(!loaded) $('#body').innerHTML=SY.skel('table', 8, {cols:10, label:'명단을 불러오는 중'});   // 받는 동안 표 자리에 스켈레톤 (2026-11-27)
+    if(!loaded) $('#body').innerHTML=SY.skel('table', 8, {cols:9, label:'명단을 불러오는 중'});   // 받는 동안 표 자리에 스켈레톤 (2026-11-27)
     try{ const j=await SY.call({action:'pressList'}); rows=j.items||[]; loaded=true; st('',''); render(); }
     catch(e){ st(e.code==='bad_key' ? SY.authFail() : e.code==='bad_action' ? '서버(Cloudflare)를 새 코드로 올려야 쓸 수 있습니다' : '불러오지 못함 — 잠시 뒤 다시', 'bad'); loaded=true; render(); } }
   async function save(list, what){ st('저장 중…','wait');
