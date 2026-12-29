@@ -70,7 +70,7 @@ const SY_PRESS = (function(){
     (items||[]).forEach(c=>{ const u=String(c.u||''); if(!/^https?:\/\//.test(u)) return; const had=by.get(u)||titles.get(tk(c.t));
       if(had){ if(!had.s && c.s) had.s=String(c.s); if(!had.d && c.d) had.d=String(c.d); if(!had.cid) had.cid=String(c.id||''); return; }
       if(c.st==='add' || c.st==='no' || c.st==='del') return;
-      by.set(u, {id:String(c.id||''), u, t:String(c.t||''), m:String(c.m||''), d:String(c.d||''), s:String(c.s||''), st:'new', who:[], by:String(c.by||'')}); });
+      by.set(u, {id:String(c.id||''), u, t:String(c.t||''), m:String(c.m||''), d:String(c.d||''), s:String(c.s||''), st:'new', who:[], by:String(c.by||''), em:String(c.em||'')}); });
     return [...by.values()].filter(o=>!I || I[o.u]!=='del').map(o=>{ const imp=I && IMPS.includes(I[o.u]) ? I[o.u] : ''; return {...o, imp, st:I ? (o.who.length && imp ? 'on' : 'new') : o.st}; })
       .map(o=>({...o, m:o.m||host(o.u), whoT:o.who.length ? o.who.map(w=>w.name||w.media).join(', ') : (o.by||'')}))
       .sort((a,b)=>String(b.d).localeCompare(String(a.d)) || a.t.localeCompare(b.t)); }
@@ -95,10 +95,10 @@ const SY_PRESS = (function(){
     async function read(a, r){ cur=a; raw=r!==false; const f=V.frame, msg=V.msg, t=++tok, ck=(raw ? 'raw:' : '')+a.u; if(V.host) V.host.textContent=a.m||a.u;
       const show=(html, u, cp)=>{ if(t!==tok) return; go(u||a.u, html && cp, !!html);
         if(html){ msg.hidden=true; f.hidden=false; f.srcdoc=html; } else { f.hidden=true; f.removeAttribute('srcdoc'); msg.hidden=false; msg.innerHTML=`<p>이 기사는 여기서 볼 수 없습니다.</p>${ic(u||a.u)}`; } };
-      const by=n=>{ if(n && t===tok && V.onBy) V.onBy(a, n); };
-      go(a.u); if(RD.has(ck)){ const x=RD.get(ck); show(x.html, x.u, x.cp); by(x.by); return; }
+      const by=(n, x)=>{ if(t===tok && V.onBy && (n || (x && (x.em || x.dt)))) V.onBy(a, n, {em:(x && x.em)||'', dt:(x && x.dt)||''}); };   // n = 기자 이름 · em 메일 · dt 날짜 (api 119)
+      go(a.u); if(RD.has(ck)){ const x=RD.get(ck); show(x.html, x.u, x.cp); by(x.by, x); return; }
       f.hidden=true; f.removeAttribute('srcdoc'); msg.hidden=false; msg.innerHTML=SKEL;
-      try{ const j=await SY.call({action:'pressRead', u:a.u, t:a.t, m:a.m, ...(raw ? {raw:1} : {})}); const x={html:String(j.html||''), u:String(j.u||a.u), cp:j.copy==='naver', by:String(j.by||'')}; RD.set(ck, x); if(RD.size>20) RD.delete(RD.keys().next().value); show(x.html, x.u, x.cp); by(x.by); }
+      try{ const j=await SY.call({action:'pressRead', u:a.u, t:a.t, m:a.m, ...(raw ? {raw:1} : {})}); const x={html:String(j.html||''), u:String(j.u||a.u), cp:j.copy==='naver', by:String(j.by||''), em:String(j.em||''), dt:String(j.dt||'')}; RD.set(ck, x); if(RD.size>20) RD.delete(RD.keys().next().value); show(x.html, x.u, x.cp); by(x.by, x); }
       catch(e){ show('', a.u); } }
     V.open.addEventListener('click', e=>{ const b=e.target.closest('.sy-seg [data-raw]'); if(b && cur && (b.dataset.raw==='1')!==raw) read(cur, b.dataset.raw==='1'); });
     return {read, stop(){ tok++; cur=null; V.frame.removeAttribute('srcdoc'); }}; }
