@@ -34,7 +34,7 @@ main.press-main{display:block;max-width:none}
 /* 목록은 한 줄로 (2026-12-29 운영팀 「소속 열 대신 긴 열을 길게 · 줄바꿈 없이 1행에」) — 칸마다 글 길이만큼 넓어지고 표는 옆으로 넘김 · 메모만 520 에서 자르고 말풍선 */
 #body.pr-main td{white-space:nowrap}
 #body.pr-main td.c-beat .pr-bt{margin-bottom:0}
-#body.pr-main td.c-memo{max-width:520px;overflow:hidden;text-overflow:ellipsis}
+#body.pr-main td.c-memo{max-width:520px;overflow:hidden;text-overflow:ellipsis;white-space:pre}   /* 메모의 줄바꿈은 그대로 (2026-12-29 운영팀) · 긴 줄만 잘림 */
 .pr-t td.empty{text-align:center;color:var(--muted);padding:28px}
 .err{color:var(--alert);font-size:var(--fs-13);margin:6px 0 0}
 @media (max-width:760px){ .pr-bar input[type=search]{min-width:0;flex:1} .pr-tw{max-height:none} }
