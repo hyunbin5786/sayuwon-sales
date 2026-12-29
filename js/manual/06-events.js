@@ -9,6 +9,9 @@
 
   document.addEventListener('sy-who', async e=>{ if(e.detail.ds.mnown==null || !mayEdit()) return; if(LE) liveEnd(); if(await ownersSave(e.detail.list)) paint(); });
   document.addEventListener('click', e=>{ const b=e.target.closest('#peek [data-mvcopy]'); if(b){ e.preventDefault(); e.stopPropagation(); mvCopy(b.dataset.mvcopy); } }, true);   // 3열 전화응대 멘트 「복사」
+  // 3열 식음업장 메뉴판 사진을 누르면 크게 (2026-12-29 · 머리줄 매뉴얼 창의 사진 크게 보기와 같은 모양 css/menu.css .man-zoom) · 누르거나 Esc 면 닫힘
+  document.addEventListener('click', e=>{ const im=e.target.closest('#peek .mn-fphs img[src]'); if(!im) return; const z=document.createElement('div'); z.className='man-zoom'; z.innerHTML='<img alt=""><button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>'; z.firstChild.src=im.src; z.firstChild.alt=im.alt; z.onclick=()=>z.remove(); document.body.appendChild(z); });
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ const z=document.querySelector('.man-zoom'); if(z){ z.remove(); e.stopPropagation(); } } }, true);
   // ---------- 이벤트 ----------
   document.addEventListener('click', async e=>{
     const edZone = e.target.closest('#peek') ? '#peek' : '#main';   // 닫으며 다시 그려도 같은 덩어리를 다시 찾게

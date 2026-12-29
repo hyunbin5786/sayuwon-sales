@@ -50,12 +50,14 @@
     'group.html': { name:'단체 · 특별 할인', html(items){ const on=Object.fromEntries(SY_SPD.ON), L=SY_SPD.list(items).filter(s=>s && s.k && !s.off && (s.name||s.short));
       if(!L.length) return '<p class="mn-peek-none">특별 할인이 없습니다.</p>';
       return `<div class="tw"><table class="mn-vtbl"><tr><th>할인</th><th>할인율</th><th>적용</th><th>증빙</th></tr>${L.map(s=>{ const r=Math.min(1, Math.max(0, +s.rate||0)); return `<tr>${vCell(s.name||s.short)}${vCell(r>=1 ? '무료' : Math.round(r*100)+'%')}${vCell(on[s.on||'all']||'')}${vCell(s.proof)}</tr>`; }).join('')}</table></div>`; } },
-    'fnb.html': { name:'', html(items, u){ const k=u.searchParams.get('shop')||u.searchParams.get('cafe')||'gaga', h=vHist(items, 'cafe'+k);
+    'fnb.html': { name:'', after:mvImgs, html(items, u){ const k=u.searchParams.get('shop')||u.searchParams.get('cafe')||'gaga', h=vHist(items, 'cafe'+k);
       if(!h || h.gone) return '<p class="mn-peek-none">영업 정보가 없습니다.</p>';
       const D=['월','화','수','목','금','토','일'], days=Array.isArray(h.days) ? D.filter(w=>h.days.includes(w)) : [], oc=[SY.timeOk(h.open), SY.timeOk(h.close)];
+      const ph=(Array.isArray(h.photos) ? h.photos : []).filter(p=>p && p.id && !p.off);
       const text=h.text!=null ? String(h.text) : (Array.isArray(h.cats) ? h.cats.map(c=>[c.name, ...(c.items||[]).map(x=>[x.name, x.price].filter(Boolean).join(' '))].filter(Boolean).join('\n')).join('\n\n') : '');
       return vKv([['운영일', days.length===7 ? '매일' : days.join(' · ')],['영업시간', oc[0]||oc[1] ? (oc[0]||'')+' ~ '+(oc[1]||'') : ''],['메모', h.memo!=null ? h.memo : (h.note||'')]])
-        + (text.trim() ? `<h3 class="mn-vsub">메뉴</h3><div class="mn-vtext">${esc(text.trim())}</div>` : ''); } },
+        + (ph.length ? `<h3 class="mn-vsub">메뉴</h3><div class="mn-fphs">${ph.map((p, i)=>`<img data-mvimg="${esc(p.id)}" alt="메뉴판 사진 ${i+1}" title="크게 보기">`).join('')}</div>`   // 메뉴판 사진이 있으면 사진만 (2026-12-29 운영팀 「메뉴는 사진으로 · 글씨일 필요 없어 · 글씨라면 글씨를 넣지만」 — 식음업장 메뉴 화면과 같은 규칙 · 사진 = mentImgGet)
+          : text.trim() ? `<h3 class="mn-vsub">메뉴</h3><div class="mn-vtext">${esc(text.trim())}</div>` : ''); } },
   };
   const pageView = u => PAGE_VIEW[u.pathname.replace(/^.*\//,'')] || null;
   async function peekPage(u, name){ const V=pageView(u); if(!V) return false; const P=$('#peek'); peekId=''; const href=u.pathname.replace(/^.*\//,'')+u.search+u.hash, tt=V.name||name;
