@@ -294,6 +294,10 @@ html.sy-nomy .dtoday .dtd-adm{display:block}
 .cmx-what{margin:10px 0;padding:10px 12px;border-radius:var(--r-8);background:var(--pine-soft);font-size:var(--fs-14);line-height:1.5}
 .cmx-what b{display:block}
 .cmx-what span{color:var(--muted);font-size:var(--fs-12-5)}
+.cmx-px{display:flex;align-items:center;gap:6px;margin:4px 0 8px;font-size:var(--fs-14)}   /* 예약 취소 요청 처리 완료 창 — 담당자 대신 처리 (2026-12-29 · js/commonmgr.js cmxAsk) */
+.cmx-why{display:flex;flex-direction:column;gap:4px;font-size:var(--fs-13)}
+.cmx-why[hidden]{display:none}
+.cmx-why textarea{width:100%;box-sizing:border-box;font:inherit;font-size:var(--fs-14);padding:6px 8px;border:1px solid var(--line);border-radius:var(--r-8);resize:vertical}
 /* 공통 업무 담당자 배정 (2026-11-30 · js/portal.js cmWho · js/commonmgr.js cmwAsk): 줄 오른쪽 고르기 칸(개인 업무의 멤버 고르기와 같은 모양) · 마감 창 · 아래 알림 */
 .cmx-who{flex:none;align-self:center;margin:0 6px 0 2px;height:26px;max-width:104px;border:1px solid var(--line);border-radius:var(--r-6);padding:0 4px;font:inherit;font-size:var(--fs-12-5);background:var(--white);color:var(--ink);cursor:pointer}
 .cmw-panel .cal-f b{font-size:var(--fs-14)}
