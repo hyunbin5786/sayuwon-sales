@@ -36,16 +36,15 @@
   let DOCS=[], lastTerms=[];
   function buildIndex(){
     DOCS=[];
-    rows.forEach(r=>{ const d=r.data||{}, past=phase(r)==='past';
-      if(r.kind==='prod') DOCS.push({r, kind:'prod', title:r.title, cat:r.cat, key:[d.caution, d.days, d.time, d.cap, d.deadline, won(d.pWeek), won(d.pEnd)].join(' '), body:d.body||'', past, price:true});
-      else if(r.kind==='faq') DOCS.push({r, kind:'faq', title:r.title, cat:r.cat, key:d.a||'', body:d.body||'', past});
-      else if(r.kind==='proc') DOCS.push({r, kind:'proc', title:r.title, cat:'', key:[d.when,d.screen,d.owner].join(' '), body:d.body||'', past});
-      else if(r.kind==='sec' && r.cat!=='intro'){   // 글은 작은 제목(##)마다 · 너무 길면 문단 묶음으로 나눔
+    rows.forEach(r=>{ const d=r.data||{};   // 상품(prod)은 찾기에서 뺌 · 기간이 지난 것도 똑같이 (2026-12-29 운영팀 「상품은 빼기」 · 「시즌에 대한 내용은 빼기」)
+      if(r.kind==='faq') DOCS.push({r, kind:'faq', title:r.title, cat:r.cat, key:d.a||'', body:d.body||''});
+      else if(r.kind==='proc') DOCS.push({r, kind:'proc', title:r.title, cat:'', key:[d.when,d.screen,d.owner].join(' '), body:d.body||''});
+      else if(r.kind==='sec' && r.cat!=='intro' && r.cat!=='prod'){   // 글은 작은 제목(##)마다 · 너무 길면 문단 묶음으로 나눔
         const parts=[]; let cur={h:r.title||'', lines:[]};
         String(d.body||'').split('\n').forEach(l=>{ const h=l.match(/^#{1,4}\s+(.*)$/); if(h){ if(cur.lines.join('').trim()) parts.push(cur); cur={h:h[1], lines:[]}; } else cur.lines.push(l); });
         if(cur.lines.join('').trim()) parts.push(cur);
         parts.forEach((p,i)=>{ const txt=p.lines.join('\n'); const chunks=txt.length>900 ? txt.split(/\n\s*\n/).reduce((a,b)=>{ if(!a.length || a[a.length-1].length+b.length>700) a.push(b); else a[a.length-1]+='\n\n'+b; return a; },[]) : [txt];
-          chunks.forEach((c,j)=>DOCS.push({r, kind:'sec', title:[CH_NAME[r.cat]||'', r.title, p.h!==r.title?p.h:''].filter(Boolean).join(' › '), cat:'', key:'', body:c, past, part:i+'.'+j})); });
+          chunks.forEach((c,j)=>DOCS.push({r, kind:'sec', title:[CH_NAME[r.cat]||'', r.title, p.h!==r.title?p.h:''].filter(Boolean).join(' › '), cat:'', key:'', body:c, part:i+'.'+j})); });
       } });
     DOCS.forEach(x=>{ x.nT=norm(x.title); x.nC=norm(x.cat); x.nK=norm(x.key); x.nB=norm(x.body); });
   }
@@ -58,10 +57,7 @@
       if(best){ s+=g.soft ? best*0.5 : best; hit+=g.soft?0.5:1; g.hit=1; } else g.hit=0; });
     if(!hit) return 0;
     const den=groups.reduce((a,g)=>a+(g.soft?(g.hit?0.5:0):1),0)||1, cov=hit/den; s*=cov*cov;
-    if(intent.price && doc.price) s*=1.3;
     if(doc.kind==='faq') s*=1.12;
-    if(doc.past) s*=0.45;
-    if(phase(doc.r)==='soon') s*=0.9;
     return s; }
   function searchHTML(q){
     const groups=terms(q); lastTerms=[...new Set(groups.flatMap(g=>g.words))].filter(w=>w.length>=2 || SYN.some(s=>s.includes(w)));
@@ -70,12 +66,11 @@
     const seen=new Set(), L=R.filter(x=>{ const k=x.d.r.id+(x.d.kind==='sec'?':'+x.d.part:''); if(seen.has(k)) return false; seen.add(k); return true; }).slice(0,25);
     if(!L.length) return `<div class="sr-none"><b>「${esc(q)}」에 맞는 내용을 찾지 못했습니다.</b><p class="hint">다른 말로 바꿔 보세요 (예: 「유모차」 → 「휠체어 유모차 반입」). 매뉴얼에 없는 내용이면 <b>답하지 말고</b> "확인 후 연락드리겠습니다" → 상급자 확인 → 콜백.</p></div>`;
     const top=L[0], rest=L.slice(1);
-    const label = d => `${d.kind==='prod'?'상품':d.kind==='faq'?'FAQ':d.kind==='proc'?'내부 절차':'매뉴얼'}${d.cat?' · '+esc(d.cat):''}${d.past?' <span class="tag past">지난 것</span>':''}${d.kind==='faq'&&d.r.data.boss?' <span class="tag boss">상급자 확인 필요</span>':''}${/\[확인 필요\]/.test(d.key+d.body+d.title)?' <span class="chk">[확인 필요] 있음</span>':''}`;
-    const full = d => d.kind==='prod' ? prodCard(d.r).replace('class="pc','class="pc sr-pc') + (d.r.data.body?`<details style="margin-top:6px"><summary class="hint">자세한 내용</summary><div class="md">${md(d.r.data.body)}</div></details>`:'')
-      : d.kind==='faq' ? `<h3>Q. ${esc(d.title)}</h3><div class="md">${md(d.r.data.a)}${md(d.r.data.body)}</div>`
+    const label = d => `${d.kind==='faq'?'FAQ':d.kind==='proc'?'내부 절차':'매뉴얼'}${d.cat?' · '+esc(d.cat):''}${d.kind==='faq'&&d.r.data.boss?' <span class="tag boss">상급자 확인 필요</span>':''}${/\[확인 필요\]/.test(d.key+d.body+d.title)?' <span class="chk">[확인 필요] 있음</span>':''}`;
+    const full = d => d.kind==='faq' ? `<h3>Q. ${esc(d.title)}</h3><div class="md">${md(d.r.data.a)}${md(d.r.data.body)}</div>`
       : d.kind==='proc' ? `<h3>${esc(d.title)}</h3><div class="md">${md(d.r.data.body)}</div>`
       : `<h3>${esc(d.title)}</h3><div class="md">${md(d.body)}</div>`;
-    const snip = d => { const t=(d.kind==='faq' ? d.r.data.a : d.kind==='prod' ? [d.key, d.body].join('\n') : d.body)||''; return esc(String(t).replace(/^:::.*$/gm,'').replace(/^\s*\|?\s*:?-{2,}.*$/gm,'').replace(/[#*|>]+/g,' ').replace(/\n{2,}/g,'\n').trim().slice(0,220)); };
+    const snip = d => { const t=(d.kind==='faq' ? d.r.data.a : d.body)||''; return esc(String(t).replace(/^:::.*$/gm,'').replace(/^\s*\|?\s*:?-{2,}.*$/gm,'').replace(/[#*|>]+/g,' ').replace(/\n{2,}/g,'\n').trim().slice(0,220)); };
     return `<p class="sr-hint">「${esc(q)}」 · ${L.length}개 찾음</p>`
       + `<div class="sr-top"><div class="lbl">가장 맞는 내용 · ${label(top.d)}<span style="flex:1"></span><button type="button" class="ed" style="opacity:1" data-goto="${esc(top.d.r.id)}">매뉴얼에서 보기</button></div>${full(top.d)}</div>`
       + (rest.length?`<div class="sr-list">${rest.map(x=>`<div class="sr" data-goto="${esc(x.d.r.id)}" tabindex="0"><div class="lbl">${label(x.d)}</div><b>${esc(x.d.title)}</b><div class="snip">${snip(x.d)}</div></div>`).join('')}</div>`:'');
@@ -88,7 +83,7 @@
       if(n.nodeType===1 && !/^(MARK|BUTTON|INPUT|TEXTAREA|SCRIPT|STYLE|SELECT|A)$/.test(n.tagName)) [...n.childNodes].forEach(walk); };
     walk(root); }
   function goto(id){ const r=rows.find(x=>x.id===id); if(!r) return; $('#q').value='';
-    if(r.kind==='prod' || r.kind==='proc'){ view=partOf(r.kind); if(phase(r)==='past') showPast=true; paint(); peek(id); return; }
-    view = partOf(r.kind==='faq' ? 'faq' : r.cat) || 'home'; if(phase(r)==='past') showPast=true; if(r.kind==='faq') faqCat='';
+    if(r.kind==='proc'){ view=partOf(r.kind); paint(); peek(id); return; }
+    view = partOf(r.kind==='faq' ? 'faq' : r.cat) || 'home'; if(r.kind==='faq') faqCat='';
     paint(); const el=document.getElementById('r-'+id); if(el){ if(el.tagName==='DETAILS') el.open=true; el.scrollIntoView({block:'center'}); el.style.outline='3px solid var(--yellow-82)'; setTimeout(()=>el.style.outline='',2200); } }
 

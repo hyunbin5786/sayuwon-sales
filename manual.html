@@ -6,22 +6,23 @@
 <title>고객 응대 매뉴얼 · 사유원 운영 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261229a">
-<link rel="stylesheet" href="css/prep.css?v=20261229a">
-<link rel="stylesheet" href="css/manual.css?v=20261229a">
-<link rel="stylesheet" href="css/menu.css?v=20261229a">
+<link rel="stylesheet" href="css/tokens.css?v=20261229b">
+<link rel="stylesheet" href="css/prep.css?v=20261229b">
+<link rel="stylesheet" href="css/manual.css?v=20261229b">
+<link rel="stylesheet" href="css/menu.css?v=20261229b">
 </head>
 <body>
 <!-- 고객 응대 매뉴얼 (2026-11-24 · 노션 「고객응대(주로 전화)」를 옮겨 이 시스템 안에서 보고 고침) — js/manual.js
      내용은 서버 DB(manual 표)에만 · 이 저장소(GitHub)에는 넣지 않음 (내부 연락처 · 링크가 들어 있음)
-     ① 장별로 보기 ② 문장 · 낱말로 찾기 ③ 상품 · FAQ · 절차 · 글 고치기 · 더하기 (운영 기간 · 지난 것 보기 · 고친 이력) ④ 안내문 올리기 → 정리 제안 → 「반영」 -->
+     ① 장별로 보기 ② 문장 · 낱말로 찾기 ③ FAQ · 절차 · 글 고치기 · 더하기 (고친 이력) · 머리줄 「사유원 홈페이지」 (2026-12-29 · 상품 · 기간은 뺌) ④ 안내문 올리기 → 정리 제안 → 「반영」 -->
 <header>
   <a class="sys-brand" href="./" title="메뉴로">사유원 운영 시스템</a><span class="sys-crumb">고객 응대 매뉴얼</span>
   <span class="me" id="me"></span>
+  <a class="list-btn mn-home" href="https://sayuwon.com/reservation/01" target="_blank" rel="noopener" title="사유원 홈페이지 예약 화면 (새 탭)">사유원 홈페이지</a>
 </header>
 <div class="mn-top">
   <div class="mn-search">
-    <input id="q" type="search" placeholder="무엇이든 찾기 — 예: 유모차 되나요 · 주말 사담 런치 가격 · 비 오면 환불" data-ime="ko" autocomplete="off" aria-label="매뉴얼 찾기">
+    <input id="q" type="search" placeholder="무엇이든 찾기 — 예: 유모차 되나요 · 비 오면 환불 · 주차" data-ime="ko" autocomplete="off" aria-label="매뉴얼 찾기">
     <span class="mn-st" id="st"></span>
   </div>
 </div>
@@ -33,9 +34,9 @@
 <div class="mn-modal" id="modal" hidden></div>
 <div class="toast" id="toast"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="js/common.js?v=20261229a"></script>
-<script src="js/opslib.js?v=20261229a"></script>
-<script src="js/manual.js?v=20261229a"></script>
-<script src="js/menu.js?v=20261229a"></script>
+<script src="js/common.js?v=20261229b"></script>
+<script src="js/opslib.js?v=20261229b"></script>
+<script src="js/manual.js?v=20261229b"></script>
+<script src="js/menu.js?v=20261229b"></script>
 </body>
 </html>
