@@ -84,6 +84,10 @@ const SY_PRESS = (function(){
   //  기본 = 원본(raw:1) · 「원본 | 읽기 화면」 세그먼트 컨트롤(.sy-seg)로 바꿈 (2026-12-17 운영팀 「원본을 기본으로 · 읽기 화면은 선택」)
   //  네이버 뉴스 사본이면 ↗ 옆에 원문 안내 글 · 못 받으면 그 자리에 ↗ 단추 · 받은 것은 이 탭에서만 잠깐 기억
   //  V = {frame, msg, open(↗ 자리), host(매체 글자 · 없어도 됨), onBy(기사, 이름) — 서버가 기사 쪽에서 읽은 기자 이름(api 116 · 없어도 됨)} → {read(기사 {u,t,m}, raw 기본 true), stop()}
+  //  불러오는 동안 = 읽기 화면과 같은 자리의 기사 모양(제목 · 날짜 줄 · 문단) — 가운데 동그라미 대신 (2026-12-29 운영팀 「스켈레톤과 실제 레이아웃이 달라」)
+  const SKEL = (()=>{ const b=(w, c)=>`<span class="sy-skel-b${c ? ' '+c : ''}" style="width:${w}%"></span>`, P=[[96,92,98,88,60],[94,97,90,95,72],[98,91,96,45],[93,97,89,94,66]];
+    return '<div class="pa-vskel sy-skel" role="status" aria-busy="true"><span class="sy-skel-sr">기사를 불러오는 중</span>'+b(78,'lg pa-vs-t')+b(46,'lg pa-vs-t')+b(26,'sm pa-vs-m')
+      + P.map(L=>'<div class="pa-vs-p">'+L.map(w=>b(w)).join('')+'</div>').join('')+'</div>'; })();
   function viewer(V){ const RD=new Map(); let tok=0, raw=true, cur=null;
     const esc=SY.esc, ic=(u, sm)=>SY.openIcon('target="_blank" rel="noopener noreferrer"', {href:u, label:'새 창으로 열기', ...(sm ? {sm:1} : {})});
     const go=(u, cp, sg)=>{ V.open.innerHTML=(cp ? '<span class="pa-vnote">원문을 보려면 바로가기 버튼을 누르세요</span>' : '')
@@ -93,7 +97,7 @@ const SY_PRESS = (function(){
         if(html){ msg.hidden=true; f.hidden=false; f.srcdoc=html; } else { f.hidden=true; f.removeAttribute('srcdoc'); msg.hidden=false; msg.innerHTML=`<p>이 기사는 여기서 볼 수 없습니다.</p>${ic(u||a.u)}`; } };
       const by=n=>{ if(n && t===tok && V.onBy) V.onBy(a, n); };
       go(a.u); if(RD.has(ck)){ const x=RD.get(ck); show(x.html, x.u, x.cp); by(x.by); return; }
-      f.hidden=true; f.removeAttribute('srcdoc'); msg.hidden=false; msg.innerHTML='<span class="sy-spin" role="status" aria-label="기사를 불러오는 중"></span>';
+      f.hidden=true; f.removeAttribute('srcdoc'); msg.hidden=false; msg.innerHTML=SKEL;
       try{ const j=await SY.call({action:'pressRead', u:a.u, t:a.t, m:a.m, ...(raw ? {raw:1} : {})}); const x={html:String(j.html||''), u:String(j.u||a.u), cp:j.copy==='naver', by:String(j.by||'')}; RD.set(ck, x); if(RD.size>20) RD.delete(RD.keys().next().value); show(x.html, x.u, x.cp); by(x.by); }
       catch(e){ show('', a.u); } }
     V.open.addEventListener('click', e=>{ const b=e.target.closest('.sy-seg [data-raw]'); if(b && cur && (b.dataset.raw==='1')!==raw) read(cur, b.dataset.raw==='1'); });

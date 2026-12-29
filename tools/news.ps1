@@ -89,7 +89,7 @@ try {
       foreach ($k in @('author', 'article:author', 'dable:author', 'og:article:author')) { $n = Test-Name (Read-Meta $html $k); if ($n) { return $n } }
       foreach ($p in @('"author"\s*:\s*\[?\s*\{[^}]{0,200}?"name"\s*:\s*"([^"]{1,40})"', '"author"\s*:\s*"([^"]{1,40})"')) { $m = [regex]::Match($html, $p); if ($m.Success) { $n = Test-Name $m.Groups[1].Value; if ($n) { return $n } } }
       $body = [regex]::Replace([regex]::Replace($html, '<script[\s\S]*?</script>|<style[\s\S]*?</style>', ' ', 'IgnoreCase'), '<[^>]*>', ' ')
-      $c = @{}; foreach ($m in [regex]::Matches($body, '([가-힣]{2,4})\s?(?:기자|특파원)(?![가-힣])')) { $n = Test-Name $m.Groups[1].Value; if ($n) { $c[$n] = 1 + [int]$c[$n] } }
+      $c = @{}; foreach ($m in [regex]::Matches($body, '([가-힣]{2,4})\s*(?:기자|특파원)(?![가-힣])')) { $n = Test-Name $m.Groups[1].Value; if ($n) { $c[$n] = 1 + [int]$c[$n] } }
       $best = ''; $max = 0; foreach ($k in $c.Keys) { if ($c[$k] -gt $max) { $best = $k; $max = $c[$k] } }
       return $best
     }

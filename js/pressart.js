@@ -22,7 +22,7 @@
   let loading=null, again=false;
   async function load(quiet){ if(loading){ again=true; return loading; } loading=load0(quiet); try{ await loading; } finally{ loading=null; if(again){ again=false; load(true); } } }
   async function load0(quiet){ if(!quiet) st('불러오는 중…','wait');
-    if(!loaded) $('#body').innerHTML=SY.skel('table', 8, {cols:5, label:'기사를 불러오는 중'});
+    if(!loaded) $('#body').innerHTML=SY.skel('table', 8, {cols:5, label:'기사를 불러오는 중', cls:['pa-d','pa-tt','c-media','c-name','pa-s'], sz:['2026-12-28 (월)','','경북매일신문','','<span class="pr-tag">판단전</span>']})   // 칸 class · 흔한 내용 = 받은 뒤 표와 같은 열 너비;
     try{ const [p, n] = await Promise.all([SY.call({action:'pressList'}), SY_PRESS.news()]);   // 예전 서버면 찾아 둔 기사 없이 기자에게 달린 것만
       rows=p.items||[]; news=n; arts=SY_PRESS.merge(rows, n && n.items, n && n.imps);   // 모으는 셈은 js/presslib.js 한 곳 — 기자 리스트 탭의 숫자와 같게 (2026-12-15)
       const scan=SY_PRESS.scan(n, ()=>load(true)); if(scan) st('새 기사 찾는 중…','wait');   // 오늘 아직 안 찾았으면 서버가 찾게 함 (예전 기자 리스트 「새 기사」 창이 하던 것)
@@ -230,7 +230,7 @@
       add(u, {when:w.at ? SY.atStamp(w.at) : '', who:w.by||'', t:(x && x.t)||(ar && ar.t)||'', m:(x && x.m)||(ar && ar.m)||'', d:(x && x.d)||(ar && ar.d)||''}); });
     return [...by.values()].sort((a,b)=>String(b.when).localeCompare(String(a.when)) || String(b.d).localeCompare(String(a.d))); }
   function trashPaint(){ const L=trashList(); $('#trashSum').textContent = loaded ? `${L.length}건` : '';
-    $('#trashBody').innerHTML = !loaded ? SY.skel('table', 5, {cols:5, label:'삭제된 기사를 불러오는 중'}) : L.length ? L.map(a=>`<tr><td class="c-del">${esc([a.when, a.who].filter(Boolean).join(' '))}</td><td class="pa-d c-thide">${esc(a.d ? SY.dateDisp(a.d) : '')}</td><td class="pa-tt">${esc(a.t||'(제목 없음)')}</td><td class="c-media">${esc(a.m)}</td><td class="c-btn"><button type="button" class="btn sm" data-back="${esc(a.u)}">되살리기</button></td></tr>`).join('')
+    $('#trashBody').innerHTML = !loaded ? SY.skel('table', 5, {cols:5, label:'삭제된 기사를 불러오는 중', cls:['c-del','pa-d c-thide','pa-tt','c-media','c-btn'], sz:['2026-12-28 10:00 홍길동','2026-12-28 (월)','사유원 겨울 관람 프로그램 운영','경북매일신문','<span class="btn sm">되살리기</span>']}) : L.length ? L.map(a=>`<tr><td class="c-del">${esc([a.when, a.who].filter(Boolean).join(' '))}</td><td class="pa-d c-thide">${esc(a.d ? SY.dateDisp(a.d) : '')}</td><td class="pa-tt">${esc(a.t||'(제목 없음)')}</td><td class="c-media">${esc(a.m)}</td><td class="c-btn"><button type="button" class="btn sm" data-back="${esc(a.u)}">되살리기</button></td></tr>`).join('')
       : '<tr><td class="empty" colspan="5">삭제된 기사가 없습니다.</td></tr>'; }
   $('#trashBtn').onclick=async()=>{ TM.hidden=false; trashPaint(); await load(true); trashPaint(); };   // 열 때 새로 받음
   TM.querySelector('.win-x').onclick=()=>{ TM.hidden=true; };

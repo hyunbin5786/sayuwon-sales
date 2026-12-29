@@ -43,6 +43,7 @@ const FIELDS = [
   ['굿즈','istu','항목 학생','','',null],   // 관람 · 관람+식사 줄마다 학생 인원 "sadam1=5; v:관람(09:00~18:00)=3" (나머지는 성인, 2026-11-20 · 시트 비고 칸 '항목 학생')
   ['굿즈','islots','항목 시간 더하기','','',null],   // 차방 · 당두봉갈 대관에 더한 시작 · 끝 "chabang=15:00~16:00,17:00~18:00; dangdu=10:00~11:00" (첫 시간대는 예전처럼 tm_키 · 2026-11-27 · 시트 비고 칸 '항목 시간 더하기')
   ['굿즈','erpSame','전산 같은 품목','','',null],   // 전산 품목 이름은 다르지만 같은 것 "seminar>dangdu" (전산 세미나 도슨트 = 예약 당두봉갈 대관, 2026-11-21 · 시트 비고 칸)
+  ['굿즈','vday','관람 전산 요일','','',null],   // 전산대로 맞춘 「방문일과 다른 요일」 관람권 "2027-01-04|주말/공휴일관람(09:00~18:00)" (방문일 · 띄어쓰기 뺀 품목 · 방문일이 바뀌면 안 씀 · 2026-12-29 · 시트 비고 칸 '관람 전산 요일')
   ['굿즈','isp','항목 특별 할인','','',null],   // 줄마다 특별 할인 인원 · 기타 할인 "v:…=dKansong:2|0:10000|재방문 감사" (시트 비고 칸 '항목 특별 할인')
   ['굿즈','idamt','항목 할인액','','',null],
   ['굿즈','feeSaw','수수료(사유원)','','',null],   // 수수료 금액 (2026-12-15 · 예약 내역 줄 「수수료(사유원)」 · 단가 없이 매번 금액을 적음 · 전산 결제 정보의 발생수수료를 나눠 넣음 · 시트 비고 칸 '수수료 사유원')
@@ -221,7 +222,7 @@ const DATE_KEYS = new Set(['date','payContact','tbdDate','taxDate']);
 // 시트에는 열을 늘리지 않고 기존 칸에 함께 적는다: 결제 칸 "미정 (연락 2026-11-20)", 비고 칸 "미정 항목 입력 기한 2026-11-25"
 // 비고 칸에 " / " 로 이어 적는 선택 항목 (시트 열을 늘리지 않음)
 const MEAL_KEYS = ['sadam1','sadam2','sadamD','mabangL'];   // 누르면 방문 인원이 먼저 들어가는 식사 칸
-const MEMO_PARTS = [['taxDate','세금계산서 발행일'],['tbd','미정 체크'],['tbdDate','미정 항목 답변일'],['erp','전산 등록'],['gate','입장문'],['pchg','인원 변경'],['onsite','현장 재결제'],['wantQuote','견적서 요청'],['wantStmt','거래명세서 요청'],['wantApply','신청서 보내기'],['wantGdoc','안내서 서약서 보내기'],['wantVisit','사전답사 신청서 보내기'],['tbdLate','입력 기한 늦춘 사유'],['mabangTime','마방 시간'],['mabangPrice','마방 단가'],['mabangPay','마방 결제'],['mabangNote','마방 비고'],['tour','사전 답사'],['goods','굿즈'],['etcDisc','기타할인 금액'],['etcDiscTo','기타할인 대상'],['etcDiscWhy','기타할인 사유'],['etcDiscTx','기타할인 과세'],['etcDiscTf','기타할인 비과세'],['readDone','확인 멘트 말씀드림'],['inotes','항목 비고'],['idisc','항목 할인'],['idamt','항목 할인액'],['isp','항목 특별 할인'],['linkSent','결제링크 전송'],['paidAt','입금 확인'],['viewSrc','관람 종류'],['views','관람 품목'],['viewN','관람권 인원'],['cancelWhy','취소 사유'],['cancelRemind','취소 리마인드'],['istu','항목 학생'],['pstu','관람 학생'],['erpSame','전산 같은 품목'],['islots','항목 시간 더하기'],['feeSaw','수수료 사유원'],['feeShi','수수료 신라철강']];   // 항목 시간 더하기 = 대관에 더한 시작 · 끝 (2026-11-27)   // 항목 학생 · 전산 같은 품목: 빠져 있어 저장 뒤 다시 열면 사라지던 것 (2026-11-21)
+const MEMO_PARTS = [['taxDate','세금계산서 발행일'],['tbd','미정 체크'],['tbdDate','미정 항목 답변일'],['erp','전산 등록'],['gate','입장문'],['pchg','인원 변경'],['onsite','현장 재결제'],['wantQuote','견적서 요청'],['wantStmt','거래명세서 요청'],['wantApply','신청서 보내기'],['wantGdoc','안내서 서약서 보내기'],['wantVisit','사전답사 신청서 보내기'],['tbdLate','입력 기한 늦춘 사유'],['mabangTime','마방 시간'],['mabangPrice','마방 단가'],['mabangPay','마방 결제'],['mabangNote','마방 비고'],['tour','사전 답사'],['goods','굿즈'],['etcDisc','기타할인 금액'],['etcDiscTo','기타할인 대상'],['etcDiscWhy','기타할인 사유'],['etcDiscTx','기타할인 과세'],['etcDiscTf','기타할인 비과세'],['readDone','확인 멘트 말씀드림'],['inotes','항목 비고'],['idisc','항목 할인'],['idamt','항목 할인액'],['isp','항목 특별 할인'],['linkSent','결제링크 전송'],['paidAt','입금 확인'],['viewSrc','관람 종류'],['views','관람 품목'],['viewN','관람권 인원'],['cancelWhy','취소 사유'],['cancelRemind','취소 리마인드'],['istu','항목 학생'],['pstu','관람 학생'],['erpSame','전산 같은 품목'],['vday','관람 전산 요일'],['islots','항목 시간 더하기'],['feeSaw','수수료 사유원'],['feeShi','수수료 신라철강']];   // 항목 시간 더하기 = 대관에 더한 시작 · 끝 (2026-11-27)   // 항목 학생 · 전산 같은 품목: 빠져 있어 저장 뒤 다시 열면 사라지던 것 (2026-11-21)
 const GATES = ['치허문','곡신문','미정'];
 const CHECKS = { pchg:'가능성 있음', onsite:'재결제 있음', wantQuote:'요청함', wantStmt:'요청함' };   // 칸 이름(인원 변경 · 현장 재결제 · 견적서 · 거래명세서) 아래 체크 글자
 // 아직 안 정해진 항목 체크 (rec.tbd = "업체, 방문일" 처럼 이름으로 저장)
@@ -524,9 +525,9 @@ function itemSelectHTML(k, rows){
   const dayOk = it => { const s=String(it.src); if(/^(평일|주말\/공휴일|공휴일)/.test(s)) return s.startsWith(day);
     if(it.day==='day' || it.day==='end') return (it.day==='end')===red;
     return /주말|공휴일/.test(s) ? red : /평일/.test(s) ? !red : true; };
-  const area = catalogItems().filter(it=>(it.kind==='view' || it.kind==='package' || it.kind==='vprog') && (!it.merged || (itemKind(k)==='varea' && normSrc(daySrc(k.slice(2), rec))===normSrc(it.src))) && !/네이버/.test(it.src) && dayOk(it) && it.price!=null);   // 관람권(9~18 · 13~18 · 학생 등)도 모두 여기서 고름
+  const area = catalogItems().filter(it=>(it.kind==='view' || it.kind==='package' || it.kind==='vprog') && (!it.merged || (itemKind(k)==='varea' && normSrc(daySrc(k.slice(2), rec))===normSrc(it.src))) && !/네이버/.test(it.src) && (dayOk(it) || (itemKind(k)==='varea' && vdayKeep(k.slice(2), rec) && normSrc(k.slice(2))===normSrc(it.src))) && it.price!=null);   // 전산대로 맞춘 다른 요일 관람권(vday)도 그 줄에서는 보임   // 관람권(9~18 · 13~18 · 학생 등)도 모두 여기서 고름
   const areaOpt = it => { const pm=String(it.src).match(/\(관람,\s*(.+)\)$/), sk=pm ? SADAM_OF[normSrc(pm[1])] : null, hae=HAE.includes(normSrc(it.src)), v = hae && k!=='v:'+it.src ? 'haeorum' : sk || 'v:'+it.src;
-      return opt(v, noDay(pm ? '관람 + '+pm[1] : viewLabel(it.src)), used.has(v), k===v || (itemKind(k)==='varea' && normSrc(daySrc(k.slice(2), rec))===normSrc(it.src))); };
+      return opt(v, noDay(pm ? '관람 + '+pm[1] : viewLabel(it.src))+vdayTag(it.src, rec), used.has(v), k===v || (itemKind(k)==='varea' && normSrc(daySrc(k.slice(2), rec))===normSrc(it.src))); };
   const haeIn = area.some(it=>HAE.includes(normSrc(it.src)));   // 품목 관리의 해오름 산책이 목록에 있으면 그 줄이 해오름 칸 (같은 품목 두 번 없게)
   const haeKind = (catalogItems().find(it=>normSrc(it.src)===normSrc(progSrc('haeorum', rec)))||{}).kind;
   const haeOpt = !haeIn && FIELDS.some(f=>f[1]==='haeorum') ? opt('haeorum', noDay(itemLabel(progSrc('haeorum', rec))), used.has('haeorum'), k==='haeorum') : '';   // 품목 관리에 없거나 다른 구분이면 예전처럼 관람 묶음에 · 이름은 품목 관리 이름
@@ -4463,6 +4464,8 @@ function fillFromErp(list){
   if(o.people){ set('people', o.people); const ist=Object.entries(istuMap({istu:o.istu})).filter(([a])=>isAreaKey(a)).reduce((a,[,n])=>a+n,0); set('pstu', String(Math.min(numOf(o.people), ist || Math.max(0, ...list.map(x=>+x.students||0)))));   // 관람 인원 학생 = 전산 관람 · 관람+식사 줄의 학생 합 (줄에 못 나눈 것은 전산 예약인원 「학생 : n명」 · 없으면 0 · 2026-12-23)
     if(!ist && pplStu(rec)>0){ const i0=String(rec.istu||''); viewsParse(rec.views).forEach(x=>pplStuDefault('v:'+x.src)); if(String(rec.istu||'')!==i0 && !ch.includes('istu')) ch.push('istu'); } }   // 전산이 학생 줄을 따로 두지 않고 예약인원에만 「학생 : n명」 이면 학생 가격이 있는 관람 줄에 그 학생을 넣음
   if(o.date) set('date', o.date);
+  { const r0={...rec, vday:''}, keep=viewsParse(rec.views).map(x=>x.src).filter(s=>normSrc(erpViewSrc(s, r0))!==normSrc(daySrc(s, r0))).map(normSrc);   // 전산이 방문일과 다른 요일 관람권(가격이 다름)이면 그 품목은 이름 그대로 계산 (12-quote-stage-list.js vdayKeep · 2026-12-29)
+    set('vday', keep.length && rec.date ? `${rec.date}|${[...new Set(keep)].join(';')}` : ''); }
   if(org && !rec.org) set('org', org);
   if(phone && !rec.c0_phone) set('c0_phone', fmtPhone(phone));
   SPECIAL.forEach(s=>{ if(sp[s.k]) set(s.k, String(sp[s.k])); });
@@ -4478,18 +4481,20 @@ function fillFromErp(list){
 function erpCompare(list){
   // 관람 · 굿즈는 글자 그대로 비교하면 띄어쓰기 · 평일/주말 · 순서 · 같은 품목이 두 줄로 나뉜 것만으로도 '다름'이 되어 같은 내용이 다르다고 떴음 (2026-11-16)
   // → 품목(평일 · 주말은 방문일에 맞춰, 띄어쓰기 무시)별 수량 합으로 비교. 다를 때는 시간대까지 보이게 (관람 (9~18시) 20명)
-  const qmap = (k,v) => { const m={}; (k==='views'?viewsParse(v):goodsParse(v)).forEach(x=>{ const key=normSrc(k==='views'?daySrc(x.src, rec):x.src); m[key]=(m[key]||0)+(+x.qty||0); }); return JSON.stringify(Object.keys(m).sort().filter(a=>m[a]).map(a=>[a,m[a]])); };
-  const same = (k,a,b) => (k==='views'||k==='goods') ? qmap(k,a)===qmap(k,b) : String(a||'')===String(b||'');
+  // 전산 쪽(e) 관람은 erpViewSrc: 방문일과 다른 요일 관람권을 가격이 다르면 그대로 봄 (2026-12-29 · 예전엔 방문일 요일로 바꿔 「이미 일치」 · 금액은 표에서만 차이)
+  const vs = (s,e) => e ? erpViewSrc(s, rec) : daySrc(s, rec);
+  const qmap = (k,v,e) => { const m={}; (k==='views'?viewsParse(v):goodsParse(v)).forEach(x=>{ const key=normSrc(k==='views'?vs(x.src,e):x.src); m[key]=(m[key]||0)+(+x.qty||0); }); return JSON.stringify(Object.keys(m).sort().filter(a=>m[a]).map(a=>[a,m[a]])); };
+  const same = (k,a,b) => (k==='views'||k==='goods') ? qmap(k,a,true)===qmap(k,b) : String(a||'')===String(b||'');
   const {o:o0, unknown}=erpFields(list), o=erpSameApply(semSplit(o0));
   // 학생: 전산 관람(학생) 줄 ↔ 예약 관람 줄의 학생 인원 (둘 다 관람 한 줄로 합쳐 비교하고, 학생 인원은 따로)
   const eS=viewsStu(o.views, ''), mS=viewsStu(rec.views, rec.istu);
   o.views=eS.views; const mineViews=mS.views;
   const stuTx = v => { const a=v.rows.filter(r=>v.stu[normSrc(daySrc(r.src, rec))]).map(r=>`${viewLabel(daySrc(r.src, rec))} 학생 ${v.stu[normSrc(daySrc(r.src, rec))]}명`); return a.join(', ') || '없음'; };
   const stuSame = JSON.stringify(Object.entries(eS.stu).sort())===JSON.stringify(Object.entries(mS.stu).sort());
-  const show=(k,v)=>!v?(k==='viewN'?'자동':'없음'):k==='goods'?goodsText({goods:v}):k==='views'?viewsParse(v).map(x=>`${viewLabel(daySrc(x.src, rec))} ${x.qty}명`).join(', '):k==='date'?dateLabel(v):/^\d+$/.test(String(v))&&UNIT(k)?v+(k==='people'||/^sadam|mabangL/.test(k)?'명':UNIT(k)):v;
+  const show=(k,v,e)=>!v?(k==='viewN'?'자동':'없음'):k==='goods'?goodsText({goods:v}):k==='views'?viewsParse(v).map(x=>{ const s=vs(x.src,e); return `${viewLabel(s)}${vdayTag(s, rec)} ${x.qty}명`; }).join(', '):k==='date'?dateLabel(v):/^\d+$/.test(String(v))&&UNIT(k)?v+(k==='people'||/^sadam|mabangL/.test(k)?'명':UNIT(k)):v;
   const mv = k => k==='views' ? mineViews : rec[k];
   const d=[...ERP_FILL_KEYS(),'people','date'].filter(k=>!same(k, o[k], mv(k)) && !((k==='people'||k==='date') && !o[k]))
-    .map(k=>({k, label:k==='goods'?'굿즈':k==='views'?'관람 · 관람+식사':k==='viewN'?'기본 관람권 인원':LABEL[k]||k, mine:show(k,mv(k)), erp:show(k,o[k])}));
+    .map(k=>({k, label:k==='goods'?'굿즈':k==='views'?'관람 · 관람+식사':k==='viewN'?'기본 관람권 인원':LABEL[k]||k, mine:show(k,mv(k)), erp:show(k,o[k],true)}));
   if(!stuSame) d.push({k:'istu', label:'학생 인원', mine:stuTx(mS), erp:stuTx(eS)});
   unknown.forEach(p=>d.push({k:'?', label:'알아보지 못한 전산 상품', mine:'-', erp:p}));
   { const fe=erpFeeOf(list), fr=feeOfRec(rec); if(fe && fr.saw+fr.shilla!==fe) d.push({k:'fee', label:'수수료', mine: fr.saw+fr.shilla ? `${won(fr.saw+fr.shilla)}원` : '없음', erp:`${won(fe)}원 (발생수수료)`}); }   // 수수료 (2026-12-15 · 붙여 넣을 때 나누기 창에서 넣으므로 보통은 같음)
@@ -4512,7 +4517,9 @@ function applyErpList(list, how, diff){
     erpPendingTask=null; }
   if(how!=='keep'){ const e=tasks.find(x=>x.id==='gerp' && !x.removed && x.done) || tasks.find(x=>x.id==='erp'); if(e && e.done){ e.base=erpSnap(); const fx=tasks.find(x=>x.id==='erpfix'); if(fx && !fx.done) fx.changes=[]; } }   // 예약 내용 = 전산 → 전산 예약 수정 기준도 지금 내용
   startTimer(); renderTasks(); renderSide(); autoSave();
-  toast(how==='fill' ? `전산 내역 ${list.length}건 · 예약 내용을 전산 내역대로 맞췄습니다.` : how==='keep' ? `전산 내역 ${list.length}건 · 예약 내용은 그대로 두고 추후 과업 '전산 예약을 예약 내용대로 수정'을 만들었습니다.` : `전산 내역 ${list.length}건 · 예약 내용과 일치합니다.`);
+  // 품목 · 인원은 같아도 금액(견주기 표의 총 금액 · 사유원 · 신라)이 다르면 「일치」 라고 하지 않음 (2026-12-29 · 품목 관리 가격 · 할인이 전산과 다를 때)
+  const r=resTotals(), t=erpTotals(list, true), moneyOff = r && ['tot','saw','shilla'].some(k=>Math.abs((r[k]||0)-(t[k]||0))>=1);
+  (moneyOff ? m=>SY.toast(m, 4200) : toast)(how==='fill' ? `전산 내역 ${list.length}건 · 예약 내용을 전산 내역대로 맞췄습니다.${moneyOff?' 금액은 아직 다릅니다 — 표의 ✗ 를 확인하세요.':''}` : how==='keep' ? `전산 내역 ${list.length}건 · 예약 내용은 그대로 두고 추후 과업 '전산 예약을 예약 내용대로 수정'을 만들었습니다.` : moneyOff ? `전산 내역 ${list.length}건 · 품목 · 인원은 같지만 금액이 다릅니다 — 표의 ✗ 를 확인하세요.` : `전산 내역 ${list.length}건 · 예약 내용과 일치합니다.`);
 }
 async function takeErpText(text, opt){   // opt.fill = 예약 칸이 새 예약이었으면 견주지 않고 전산대로 채움 (전산내역 입력 창에서 상담 내역과 함께 붙여 넣었을 때 · 2026-12-15)
   const list=parseErp(text);
@@ -4683,7 +4690,17 @@ function syncViewTime(){
   rec.views=goodsJoin(list); touched.add('views'); const ri=itemRows.indexOf(old); if(ri>=0) itemRows[ri]='v:'+list[i].src; return true;
 }
 // 관람 영역: 기본 관람권 + 관람 포함 품목(관람+식사 패키지 · 다른 관람권 · 새벽 해오름 산책). 품목 이름의 평일 · 주말은 방문일에 맞춤
-const daySrc = (src, r) => { const day=r.date && isRedDay(r.date) ? '주말/공휴일' : '평일', s=String(src).replace(/^(평일|주말\/공휴일)/, day); return priceOf(s)!=null ? s : src; };
+const daySrc = (src, r) => { if(vdayKeep(src, r)) return src;   // 전산대로 맞춘 「방문일과 다른 요일」 관람권은 그 이름 그대로 (vday · 2026-12-29)
+  const day=r.date && isRedDay(r.date) ? '주말/공휴일' : '평일', s=String(src).replace(/^(평일|주말\/공휴일)/, day); return priceOf(s)!=null ? s : src; };
+// 관람 전산 요일 (rec.vday = "방문일|품목;품목" · 2026-12-29 운영팀 「전산이 맞는데 붙여 넣으면 이미 일치」):
+//  전산이 방문일과 다른 요일의 관람권(평일 날에 주말/공휴일 관람 69,000원 등)으로 팔았을 때, 예전에는 예약 · 견주기 모두 방문일 요일로 바꿔 읽어
+//  「이미 일치」 라면서 금액은 평일 가격으로 계산했다. 전산대로 맞추면 그 품목은 이름 그대로 계산 — 방문일이 바뀌면 저절로 풀림(예전처럼 방문일 요일로)
+const vdayKeep = (src, r) => { const v=String((r&&r.vday)||''), i=v.indexOf('|'); if(i<0 || !r.date || v.slice(0,i)!==r.date) return false;
+  return v.slice(i+1).split(';').includes(normSrc(src)) && priceOf(src)!=null; };
+// 전산 상품 이름 → 견줄 품목: 방문일 요일 것과 가격이 다르면(평일 · 주말 값이 다른 관람권) 전산 이름 그대로 · 같으면 예전처럼 방문일 요일로
+const erpViewSrc = (src, r) => { const f=daySrc(src, r), p=priceOf(src); return p!=null && normSrc(f)!==normSrc(src) && p!==priceOf(f) ? src : f; };
+// 방문일과 다른 요일 품목이면 이름 뒤에 그 요일 (견주기 창 · 고르는 목록)
+const vdayTag = (src, r) => { const m=String(src).match(/^(평일|주말\/공휴일)/), day=r.date && isRedDay(r.date) ? '주말/공휴일' : '평일'; return m && r.date && m[1]!==day ? ` (${m[1]})` : ''; };
 const viewsParse = v => goodsParse(v);   // "품목 x5 · 품목 x10"
 const areaOthers = r => { const n=numOf(r.people), cnt=v=>v?(numOf(v)||n):0; return cnt(r.sadam1)+cnt(r.sadam2)+cnt(r.sadamD)+cnt(r.haeorum)+viewsParse(r.views).reduce((s,x)=>s+x.qty,0); };
 const viewAuto = r => Math.max(0, numOf(r.people) - areaOthers(r));   // 기본 관람 줄 = 관람 인원 − 다른 관람 영역

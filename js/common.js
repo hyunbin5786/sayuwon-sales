@@ -109,13 +109,14 @@ const SY = Object.freeze({
   //  SY.skel(kind, n, opt) → HTML 글자. 받을 자리에 innerHTML 로 넣고, 받은 뒤에는 화면이 평소대로 다시 그리면 사라짐 (실패 · 빈 결과 때도 그 화면의 글이 덮어씀)
   //   kind: 'list' 목록 줄(opt.lines 1|2) · 'table' 표의 줄 <tr>…(opt.cols 칸 수 — <tbody> 안에 넣음) · 'cards' 카드(opt.h 높이) · 'cal' 달력(7칸 × n줄 · opt.h) · 'text' 글 줄
   //   opt.label: 읽는 프로그램에 들려줄 말 (기본 「불러오는 중」)
+  //   표(table)는 opt.cls · opt.sz(칸마다 [] — 진짜 줄의 td class · 그 칸에 흔히 드는 내용 HTML)를 주면 열 너비가 받은 뒤의 표와 같아 덜컥거리지 않음
   //  ★ 보여 줄 것이 아직 없을 때만 쓴다 — 브라우저 사본으로 내용이 이미 보이는 중에는 덮지 않는다 (보이던 것이 깜빡이면 더 나쁨)
   //  모양(CSS)은 이 파일 아래쪽에서 직접 넣음 (.sy-skel · 메뉴가 없는 화면 · 로그인 없이 보는 화면도 같이 쓰도록). 0.18초 안에 끝나는 요청에서는 보이지 않음 · 인쇄에는 안 나옴
   skel: (kind, n, opt) => { opt=opt||{}; n=Math.max(1, +n||3);
     const W=[62,48,74,40,56,68,44,80], w=i=>W[i%W.length], sr=`<span class="sy-skel-sr">${SY.esc(opt.label||'불러오는 중')}</span>`, bar=(pct, cls)=>`<span class="sy-skel-b${cls?' '+cls:''}" style="width:${pct}%"></span>`;
     const h = opt.h ? ` style="height:${SY.esc(opt.h)}"` : '';
-    if(kind==='table'){ const cols=Math.max(1, +opt.cols||4); let s='';
-      for(let r=0;r<n;r++){ s+=`<tr class="sy-skel-tr" aria-busy="true">`; for(let c=0;c<cols;c++) s+=`<td>${!r && !c ? sr : ''}${bar(w(r*3+c*5))}</td>`; s+='</tr>'; }
+    if(kind==='table'){ const cols=Math.max(1, +opt.cols||4), C=opt.cls||[], T=opt.sz||[]; let s='';   // opt.cls = 칸마다 진짜 줄의 td class · opt.sz = 칸마다 진짜 내용만 한 보이지 않는 HTML(부르는 쪽이 정한 고정 글) → 열 너비가 진짜 표와 같게 (2026-12-29 · 사유원 기사)
+      for(let r=0;r<n;r++){ s+=`<tr class="sy-skel-tr" aria-busy="true">`; for(let c=0;c<cols;c++) s+=`<td${C[c] ? ` class="${SY.esc(C[c])}"` : ''}>${!r && !c ? sr : ''}${bar(w(r*3+c*5))}${T[c] ? `<span class="sy-skel-sz" aria-hidden="true">${T[c]}</span>` : ''}</td>`; s+='</tr>'; }
       return s; }
     let s='';
     if(kind==='cards') for(let i=0;i<n;i++) s+=`<div class="sy-skel-card"${h}>${bar(w(i)*.6, 'lg')}${bar(w(i+3))}${bar(w(i+5)*.7)}</div>`;
@@ -880,6 +881,7 @@ const SY_ADMLOG = (function(){
     +'.sy-skel-cards{display:grid;gap:.7em}.sy-skel-card{display:flex;flex-direction:column;justify-content:center;gap:.6em;padding:1em;border:1px solid var(--yellow-91a);border-radius:var(--r-10);background:var(--white);box-sizing:border-box}'
     +'.sy-skel-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.sy-skel-cell{display:flex;flex-direction:column;gap:.4em;min-height:4.2em;padding:.4em;border:1px solid var(--gray-92);border-radius:var(--r-6);background:var(--white);box-sizing:border-box}'
     +'.sy-skel-text{display:flex;flex-direction:column;gap:.75em;padding:.4em 0}'
+    +'.sy-skel-sz{display:block;height:0;overflow:hidden;visibility:hidden}'
     +'tr.sy-skel-tr{pointer-events:none}tr.sy-skel-tr td{padding-top:.8em;padding-bottom:.8em}tr.sy-skel-tr .sy-skel-b{opacity:0;animation:sySkelIn .2s ease .18s forwards,sySkelMove 1.6s linear infinite}'
     +'@media (prefers-reduced-motion:reduce){.sy-skel-b{animation:none}.sy-skel{animation:none;opacity:1}tr.sy-skel-tr .sy-skel-b{animation:none;opacity:1}}'
     +'@media print{.sy-skel,tr.sy-skel-tr{display:none!important}}'
