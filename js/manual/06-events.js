@@ -7,6 +7,7 @@
         : '<tr><td colspan="4" class="hint">삭제된 항목이 없습니다.</td></tr>') + `</tbody></table></div></div>`; }
   function openTrash(){ form=null; $('#modal').innerHTML=trashHTML(); $('#modal').hidden=false; const w=$('#modal .mf'); if(w) w.focus(); }
 
+  document.addEventListener('sy-who', async e=>{ if(e.detail.ds.mnown==null || !mayEdit()) return; if(LE) liveEnd(); if(await ownersSave(e.detail.list)) paint(); });
   // ---------- 이벤트 ----------
   document.addEventListener('click', async e=>{
     const edZone = e.target.closest('#peek') ? '#peek' : '#main';   // 닫으며 다시 그려도 같은 덩어리를 다시 찾게

@@ -45,7 +45,7 @@
     if(!quiet) st('불러오는 중…','');
     if(!loaded) $('#main').innerHTML=SY.skel('text', 14, {label:'매뉴얼을 불러오는 중'});   // 받는 동안 글 자리에 스켈레톤 (2026-11-27 · js/common.js SY.skel)
     try{ const j=await SY.call({action:'manualList'}); rows=(j.items||[]).map(r=>({...r, data: typeof r.data==='string' ? (()=>{ try{ return JSON.parse(r.data||'{}'); }catch(_){ return {}; } })() : (r.data||{})}));
-      trashRow=rows.find(r=>r.id===TRASH_ID)||null; rows=rows.filter(r=>r.id!==TRASH_ID); loaded=true; st('',''); buildIndex(); paint(); }
+      trashRow=rows.find(r=>r.id===TRASH_ID)||null; cfgRow=rows.find(r=>r.id===CFG_ID)||null; rows=rows.filter(r=>r.id!==TRASH_ID && r.id!==CFG_ID); loaded=true; st('',''); buildIndex(); paint(); }
     catch(e){ st(e.code==='bad_action' ? '서버(Cloudflare)를 새 코드로 올려야 합니다' : e.code==='bad_key' ? SY.authFail() : '불러오지 못함','bad');
       if(!loaded) $('#main').innerHTML = `<div class="mn-empty"><p><b>매뉴얼을 불러오지 못했습니다.</b></p><p class="hint">${e.code==='bad_action' ? '서버(Cloudflare Worker)에 cloudflare/worker.js 새 코드를 붙여 넣어 주세요 (manual 표).' : esc(e.code||e.message)}</p></div>`; }
   }
@@ -59,6 +59,14 @@
   // 삭제된 항목 (2026-12-28 QA · 운영팀 「삭제해도 되살릴 수 없는 곳은 삭제된 ○○ 목록 + 되살리기」 · 철칙 2): 지우기 전에 그 줄을 휴지통 줄(id mtrash0 · kind prop · 화면 목록에는 안 나옴)의 data.trash 에 담아 둠
   //  서버의 manualDel 은 지운 표시만 하고 줄은 남김 → 되살리기 = 같은 id 로 다시 저장(manualSave 가 지운 표시를 지움) · 담는 것은 고친 이력 최근 5개까지 · 최근 100개
   const TRASH_ID='mtrash0'; let trashRow=null;
+  // 매뉴얼 담당 (2026-12-29 운영팀 「담당자를 지정해서 그 담당자만 수정 · 나머지는 보기만」) — 설정 줄(id mcfg0 · kind prop · 목록에는 안 나옴)의 data.owners 「A, B」
+  //  담당이 없으면 모두 고칠 수 있음(처음 정할 수 있게) · 관리자는 늘 고칠 수 있음(담당이 비어 막히지 않게) · 담당을 바꾸는 것도 고칠 수 있는 사람만
+  const CFG_ID='mcfg0'; let cfgRow=null;
+  const mnOwners = () => SY.names((cfgRow && cfgRow.data && cfgRow.data.owners) || '');
+  const mayEdit = () => { const o=mnOwners(), me=String((SY.user()||{}).name||'').trim(); return !o.length || o.includes(me) || !!(SY_TEAM.admin && SY_TEAM.admin()); };
+  async function ownersSave(list){ const r={id:CFG_ID, kind:'prop', title:'매뉴얼 설정', cat:'', start:'', end:'', ord:0, data:{...((cfgRow && cfgRow.data)||{}), owners:list.join(', ')}};
+    try{ await SY.call({action:'manualSave', rows:[{...r, data:JSON.stringify(r.data)}]}); cfgRow=r; st('저장됨 · 매뉴얼 담당','ok'); return true; }
+    catch(e){ toast('담당을 저장하지 못했습니다: '+(e.code||e.message)); return false; } }
   const trashList = () => (trashRow && Array.isArray(trashRow.data.trash)) ? trashRow.data.trash : [];
   async function trashPut(list){
     const keep=list.slice(0,100); while(keep.length>1 && JSON.stringify(keep).length>180000) keep.pop();

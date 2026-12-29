@@ -71,12 +71,13 @@
     const cnt = k => k==='faq' ? byKind('faq').length : k==='proc' ? byKind('proc').length : 0;
     $('#nav').innerHTML = `<div class="mn-nav-h">차례</div><a data-go="home" class="${view==='home'?'on':''}">전체 보기</a>`
       + PARTS.map(([pk,pn,subs])=>`<a data-go="${pk}" class="pt${view===pk?' on':''}">${esc(pn)}${subs.length===1&&cnt(subs[0])?`<span class="n">${cnt(subs[0])}</span>`:''}</a>`   // 장이 하나뿐인 묶음(2. 응대 FAQ)은 아래 줄 없이
-        + (subs.length>1 ? subs.map(k=>`<a data-go="${pk}" data-jump="${k}" class="sub">${esc(CH_NAME[k])}${cnt(k)?`<span class="n">${cnt(k)}</span>`:''}</a>`).join('') : '')).join('')
+        + (subs.length>1 ? subs.map(k=>`<a data-go="${pk}" data-jump="${k}" class="sub">${esc(CH_NAME[k])}${cnt(k)?`<span class="n">${cnt(k)}</span>`:''}</a>`
+          + (t=>t.length>1 ? t.map(r=>`<a data-go="${pk}" data-jump="r-${esc(r.id)}" class="sub2">${esc(r.title)}</a>`).join('') : '')(secBlocks(k).filter(r=>String(r.title||'').trim()))).join('') : '')).join('')   // 한 장에 제목 있는 글이 둘 이상이면 그 제목들도 차례에 (2026-12-29 운영팀 「한눈에 보기 아래 제목들이 1열과 연계」)
       + `<hr><a data-go="notice" class="${view==='notice'?'on':''}">안내문 · 반영${nP+nN?`<span class="n hot">${nP+nN}</span>`:''}</a>`
       + `<a data-trash="1" role="button" tabindex="0">삭제된 항목${trashList().length?`<span class="n">${trashList().length}</span>`:''}</a>`;
   }
   const secBlocks = k => byKind('sec').filter(r=>r.cat===k);
-  const blockHTML = r => `<div class="mn-blk" id="r-${esc(r.id)}" data-ed="${esc(r.id)}"><button type="button" class="ic-btn mn-del" data-del="${esc(r.id)}" title="지우기" aria-label="지우기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>${r.title?`<h3><span class="mn-t">${esc(r.title)}</span> <span class="mn-meta">${r.by?esc(r.by)+' · ':''}${r.updated?esc(SY.atYmd(r.updated)):''}</span></h3>`:''}<div class="md">${md(r.data.body)}</div></div>`;   // 누르면 보이던 모양 그대로 고침 (03-edit 「노션처럼」 · 「고치기」 단추 없앰 2026-12-29 · 지우기는 올리면 보이는 쓰레기통)
+  const blockHTML = r => `<div class="mn-blk" id="r-${esc(r.id)}" data-ed="${esc(r.id)}"><button type="button" class="ic-btn mn-del" data-del="${esc(r.id)}" title="지우기" aria-label="지우기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>${r.title?`<h3><span class="mn-t">${esc(r.title)}</span></h3>`:''}<div class="md">${md(r.data.body)}</div></div>`;   // 누르면 보이던 모양 그대로 고침 (03-edit 「노션처럼」 · 「고치기」 단추 없앰 2026-12-29 · 지우기는 올리면 보이는 쓰레기통)
   // 더하기 단추: FAQ · 절차 장만 (2026-12-29 운영팀 「글 더하기 버튼은 없어도 될 듯」 — 글은 있는 글 안에서 제목 · 문단을 더해 고침 · 빈 장은 빈 글을 눌러 바로 적음)
   const addBtn = k => k==='faq' ? `<button type="button" class="btn primary sm" data-add="faq">＋ FAQ 더하기</button>` : k==='proc' ? `<button type="button" class="btn primary sm" data-add="proc">＋ 절차 더하기</button>` : '';
   function chapter(k, solo){   // solo: 묶음에 장이 하나뿐 → 장 이름 · 더하기 단추는 묶음 제목 줄에 (카드 안에 빈 줄을 두지 않음)
@@ -99,7 +100,13 @@
   function procHTML(){ const L=byKind('proc');
     return L.length ? L.map(r=>`<div class="pr" data-peek="${esc(r.id)}" tabindex="0"><b>${esc(r.title)}</b><div class="w">${r.data.when?'언제: '+inline(r.data.when):''}${r.data.screen?' · 화면: '+inline(r.data.screen):''}${r.data.owner?' · 담당: '+inline(r.data.owner):''}</div></div>`).join('') : '<p class="hint">절차가 없습니다.</p>'; }
 
+  // 머리줄 「담당」 (헌법 서른 ② · SY.whoBtn) — 고칠 수 있는 사람만 바꿈 · 휴대폰은 숨김
+  function ownBtn(){ const old=document.querySelector('header [data-mnown],#mnOwn'); if(!old) return; const o=mnOwners(), t=document.createElement('template');
+    t.innerHTML=SY.whoBtn({sel:o, names:[...new Set([...mnMembers, ...o])].sort((a, c)=>a.localeCompare(c,'ko')), def:'없음', attrs:'data-mnown="1"'+(mayEdit()?'':' disabled'), cls:'sy-albtn mn-own', title:o.length ? '매뉴얼 담당(이 사람만 고침): '+o.join(', ') : '매뉴얼 담당 고르기 — 정하면 그 사람만 고칠 수 있음', team:1});
+    const x=t.content.firstElementChild; x.textContent='담당 · '+(o.length ? o[0]+(o.length>1 ? ` 외 ${o.length-1}` : '') : '없음'); old.replaceWith(x); }   // 머리줄 「담당 · 이름 ▾」 (dailyguard 와 같은 모양)
+  let mnMembers=[]; SY.call({action:'members'}).then(j=>{ mnMembers=(j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean); ownBtn(); }).catch(()=>{});
   function paint(){
+    document.documentElement.classList.toggle('mn-ro', !mayEdit()); ownBtn();
     nav();
     if(!loaded) return;
     const q=$('#q').value.trim(); document.body.classList.toggle('mn-searching', !!q);
@@ -111,7 +118,7 @@
     $('#main').innerHTML = (empty ? emptyHTML() : '') + (view==='home' ? PARTS.map(part).join('') : part(PARTS.find(p=>p[0]===view) || PARTS[0]));
     peekMark();
   }
-  function jump(k){ const el=document.getElementById('ch-'+k); if(el) el.scrollIntoView({block:'start'}); }
+  function jump(k){ const el=document.getElementById(/^r-/.test(k) ? k : 'ch-'+k); if(el) el.scrollIntoView({block:'start'}); }
   const emptyHTML = () => `<div class="mn-empty"><p><b>아직 매뉴얼 내용이 없습니다.</b></p><p class="hint">노션에서 옮긴 파일(<code>manual-import.json</code>)을 불러오면 글 · FAQ · 내부 절차가 한 번에 들어갑니다.</p>`
     + `<p><label class="btn primary">매뉴얼 파일 불러오기<input type="file" id="impFile" accept=".json" hidden></label></p></div>`;
 
