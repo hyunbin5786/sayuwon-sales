@@ -119,13 +119,29 @@
       // 상태 고르기 칸은 없앰 — 판단전 → 등록 · 삭제는 줄의 단추로 (2026-12-15)
       + `</div>`;
     SY.enhanceDates(F); whoPaint(''); orig=eKey(); eDirty(); $('#eSave').disabled=false; M.hidden=false; M.querySelector('.pr-win').focus();
+    if(autoWho(a)) return;   // 기사에 적힌 이름이 있으면 그것대로 (아래)
     if(eReg && !F.querySelector('.pn-o[data-pid]')){ F.querySelector('.pn-new').hidden=false; catAuto(); }   // 등록: 리스트에 맞는 기자가 안 보이면 새 기자 칸을 바로 펼침
   }
+  // 기사에 적힌 기자 (2026-12-29 운영팀 「판단전이면 이름만 · 사람이 눈으로 확인하면 들어가게 · 기자 이름이랑 매체가 같으면 넣어 주고 이름만 같으면 안 넣기」):
+  //   판단전 · 아직 기자가 없는 기사에서 — 기자 리스트에 이름 · 매체가 모두 같은 기자가 한 명 있으면 그 기자를 닮(저장은 상 · 중 · 하 고르고 「저장」 때)
+  //   아니면(이름만 같은 다른 매체 기자 · 처음 보는 기자) 새 기자 칸을 펼쳐 이름 · 매체 · 메일을 채워 둠 → 사람이 보고 「더하기」 · 「저장」
+  //   저절로 채운 것은 「저장하지 않은 수정」(노란 점 · 닫을 때 묻기)으로 치지 않음
+  const mSame = (x, y) => { const f=SY_PRESS.mNorm || SY.key; return !!f(x) && f(x)===f(y); };
+  const quiet = fn => { const was=eKey()===orig; fn(); if(was) orig=eKey(); eDirty(); };
+  function autoWho(a){ if(!eReg || a.who.length || eWho.length || !a.by) return false;
+    const L=rows.filter(r=>SY.key(r.name)===SY.key(a.by) && mSame(r.media, a.m));
+    if(L.length===1){ const r=L[0]; quiet(()=>{ eWho.push({id:r.id, name:String(r.name||''), media:String(r.media||'')}); whoPaint(''); }); return true; }
+    const nw=F.querySelector('.pn-new'); nw.hidden=false; const nn=F.querySelector('.pn-nn'), ne=F.querySelector('.pn-ne'); if(!nn.value.trim()) nn.value=a.by; if(ne && !ne.value.trim() && a.em) ne.value=a.em; catAuto(); return true; }
   // 기사를 띄우며 서버가 읽은 기자 이름(pressRead 의 by · api 116) — 찾아 둔 기사에 이름이 없을 때만: 「기사에 적힌 이름」 · 새 기자 이름 칸 · 기자 찾기 목록(같은 이름 먼저)을 채움 (2026-12-29 운영팀 「기자 이름을 자동으로 못 불러온다」)
-  function onBy(a, n){ if(cur!==a || a.by || M.hidden) return; a.by=n;
-    const hd=$('#eWho') && $('#eWho').previousElementSibling; if(hd && !eWho.length && !hd.querySelector('.pa-by')) hd.insertAdjacentHTML('beforeend', ` <small class="pa-by">기사에 적힌 이름: ${esc(n)}</small>`);
-    const nn=F.querySelector('.pn-nn'); if(nn && !nn.value.trim()) nn.value=n;
-    const q=F.querySelector('.pn-q'), op=F.querySelector('.pn-opts'); if(q && op && !q.value.trim()) op.innerHTML=optsHTML(reps(''), ''); }
+  //   x = {em 기자 메일, dt 기사 날짜} (api 119) — 날짜 칸이 비었으면 그 날짜 · 메일은 새 기자 칸의 이메일이 비었을 때
+  function onBy(a, n, x){ if(cur!==a || M.hidden) return; x=x||{};
+    const d=$('#e_d'); if(x.dt && d && !d.value) quiet(()=>{ d.value=x.dt; d.dispatchEvent(new Event('input',{bubbles:true})); });
+    if(x.em && !a.em) a.em=x.em;
+    if(n && !a.by){ a.by=n;
+      const hd=$('#eWho') && $('#eWho').previousElementSibling; if(hd && !eWho.length && !hd.querySelector('.pa-by')) hd.insertAdjacentHTML('beforeend', ` <small class="pa-by">기사에 적힌 이름: ${esc(n)}</small>`);
+      const q=F.querySelector('.pn-q'), op=F.querySelector('.pn-opts'); if(q && op && !q.value.trim()) op.innerHTML=optsHTML(reps(''), ''); }
+    autoWho(a);
+    const ne=F.querySelector('.pn-ne'); if(ne && a.em && !ne.value.trim() && !F.querySelector('.pn-new').hidden) ne.value=a.em; }
   async function closeEdit(sure){ if(M.hidden) return; if(sure!==true && cur && (eKey()!==orig || jPick!==jPick0) && !(await SY.yes('저장하지 않은 수정이 있습니다. 닫을까요?', '닫기'))) return;   // 고친 채 닫으면 묻기 (2026-12-28 QA · × · 바깥 · Esc 공통 · 저장 · 삭제 뒤는 sure=true)
     M.hidden=true; VW.stop(); cur=null; eWho=[]; eReg=false; F.innerHTML=''; $('#eSave').classList.remove('dirty'); }
   F.addEventListener('input', e=>{ if(e.target.matches('.pn-nm,.pn-ns,.pn-ne,.pn-np')) catAuto(); if(e.target.classList.contains('pn-nc')){ delete e.target.dataset.auto; tagPaint(); } if(e.target.classList.contains('pn-q')) F.querySelector('.pn-opts').innerHTML=optsHTML(reps(e.target.value), e.target.value.trim()); eDirty(); });
