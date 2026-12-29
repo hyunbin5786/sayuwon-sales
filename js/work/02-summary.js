@@ -281,8 +281,8 @@
     $('#asEdOut').innerHTML=SY.timeSel(a.out||x.out||E.out, {label:'퇴근', def:E.out});
     { const w=a.why||'', inL=ADM_WHY.includes(w), sv=!w ? '' : inL ? w : ADM_ETC;
       $('#asEdWhyS').innerHTML=`<option value="">고르세요</option>${[...ADM_WHY, ADM_ETC].map(x=>`<option${x===sv ? ' selected' : ''}>${esc(x)}</option>`).join('')}`; $('#asEdWhy').value = inL ? '' : w; }
-    showErr('#asEdErr', ''); edBase=edSnap(); edDirty(); openM('#asEdModal'); }
-  $('#asEdModal').addEventListener('change', edDirty); $('#asEdModal').addEventListener('input', edDirty);
+    showErr('#asEdErr', ''); $('#asEdModal').querySelectorAll('.wk-asf.bad').forEach(e=>e.classList.remove('bad')); edBase=edSnap(); edDirty(); openM('#asEdModal'); }
+  $('#asEdModal').addEventListener('change', ()=>{ edDirty(); $('#asEdModal').querySelectorAll('.wk-asf.bad').forEach(e=>e.classList.remove('bad')); showErr('#asEdErr', ''); }); $('#asEdModal').addEventListener('input', edDirty);
   //  상태(정상 · 지각 · 연차 …) · 사유 「기타」 를 바꿔도 창 윗변 그대로 — 출근 · 퇴근 줄과 직접 적는 사유 줄이 모두 보일 때 기준 (헌법 스물여덟 6 · 2026-12-27 전체 QA)
   SY_TABWIN.bind($('#asEdModal > section'), {keys:()=>[...$('#asEdSt').options].flatMap(o=>[o.value+'|', o.value+'|e']), cur:()=>$('#asEdSt').value+'|'+($('#asEdEtcR').hidden ? '' : 'e'),
     show:k=>{ const [st, e]=k.split('|'); $('#asEdSt').value=st; $('#asEdTm').hidden=!SUM_TM.includes(st); $('#asEdEtcR').hidden=!e; }});
@@ -292,6 +292,7 @@
   //   그래서 여기서 근무표 · 휴가를 바꾸면 네 곳이 함께 바뀜: 근무 · 지각 · 결근 · 기타 · 반차 = 그날 근무표에 넣음(자기 구분 chipHome) · 휴무 = 그날 근무표에서 뺌 · 휴가(연차 · 대체 휴무 · 경조 휴가 · 반차) = 그날 하루 휴가 줄
   //   근무 · 휴무 · 휴일근무로 바꾸면 그날 하루짜리 휴가는 없앰(여러 날 휴가 · 출장은 그대로 — 휴가 창에서) · 앞날의 시각 = 그날 이름표 시각 · 지금 보고 있는 달 · 팀 근무표만(다른 달은 근태 기록만)
   const SUM_LVK = {'대체휴무':'대체 휴무', '경조휴가':'경조 휴가'};
+  const defOf = n => { const B=attDef(), P=prefOf(n), T=opsWmTime(WM(), n, teamH); return {in:T.in||P.in||B.in, out:T.out||P.out||B.out}; };   // 그 사람의 설정 시각 (2026-12-29)
   const SUM_ON = ['정상', '지각', '결근', '기타', '오전 반차', '오후 반차'];
   async function sumSync(n, d, st, i, o, why){ if(!st || !W || d.slice(0,7)!==ym) return '';
     const k=SUM_LVK[st]||st, isLv=OPS_LV_KINDS.includes(k) && !['출장', '기타'].includes(k);
@@ -314,6 +315,11 @@
     if(st && !why){ const etc=$('#asEdWhyS').value===ADM_ETC; showErr('#asEdErr', etc ? '사유를 적어 주세요.' : '사유를 골라 주세요.'); (etc ? $('#asEdWhy') : $('#asEdWhyS')).focus(); return; }
     if(tmOn && st!=='기타' && (!i || !o)){ showErr('#asEdErr', '출근 · 퇴근 시각을 골라 주세요.'); return; }
     if(i && o && tMin(o)<=tMin(i)){ showErr('#asEdErr', '퇴근은 출근보다 늦어야 합니다.'); return; }
+    //  앞날을 「근무」 로 두면서 출근 · 퇴근을 설정(근무유형 → 근태 설정 → 기본)과 다르게 하면 막음 — 반차 등으로 상태를 바꿔야 함 (2026-12-29 운영팀 · 이름표 창 chipSave 와 같은 규칙)
+    //   지난날 · 오늘의 「정상」 은 실제 출퇴근 기록이라 막지 않음
+    if(C.d>today && st==='정상'){ const F=defOf(C.n), bi=i && i!==F.in, bo=o && o!==F.out;
+      if(bi || bo){ $('#asEdSt').closest('.wk-asf').classList.add('bad'); $('#asEdIn').closest('.wk-asf').classList.toggle('bad', !!bi); $('#asEdOut').closest('.wk-asf').classList.toggle('bad', !!bo);
+        showErr('#asEdErr', `근무 상태가 「근무」 이면 출근 ${F.in} · 퇴근 ${F.out} 과 같아야 합니다. 반차 등으로 상태를 바꿔 주세요.`); return; } }
     const b=$('#asEdSave'), was=`${C.x.st}${C.x.in || C.x.out ? ` ${C.x.in||'-'}~${C.x.out||'-'}` : ''}`, fut=C.d>today; b.disabled=true; showErr('#asEdErr', '');
     try{ const at=new Date().toISOString();
       if(!fut || C.x.r.adm) await putRow(opsAttId(C.n, C.d), '근태', h=>{ h=h||{name:C.n, ym:C.d.slice(0,7), days:{}, log:[]}; h.days=h.days||{}; const r={...(h.days[C.d]||{})};
