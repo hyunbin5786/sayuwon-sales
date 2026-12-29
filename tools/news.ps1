@@ -8,7 +8,7 @@
 #   지난 기사까지 모두 찾기 (한 번 · 몇 분 걸림):           … -File tools\news.ps1 -Deep        (-From 2015 = 그 해부터 · 기본 2010 · -DryRun 과 함께면 세어만)
 #     구글 뉴스는 한 번에 100건까지만 주므로 기간을 나눠(한 해 → 넘치면 반씩) 여러 번 묻고, 「사유원 군위」 같은 말로도 한 번씩 더 묻는다
 #   주소 목록으로 넣기 (웹 검색으로 찾은 원문 주소 등):     … -File tools\news.ps1 -Add 목록.txt  (글 파일 · 한 줄에 주소 하나 → 그 쪽을 열어 제목 · 매체 · 날짜 · 기자 이름을 읽어 보냄 · 구글 뉴스 주소로 들어와 있던 같은 기사는 원문 주소로 바뀜)
-# 바깥으로 나가는 것은 검색어 「사유원」뿐. 서버에는 기사 제목 · 매체 · 날짜 · 주소만 보냄(기자 · 고객 자료 없음). 받은 글은 자료로만 씀.
+# 바깥으로 나가는 것은 검색어 「사유원」 · 「Sayuwon」(영어 구글 뉴스 · 2026-12-29)뿐. 서버에는 기사 제목 · 매체 · 날짜 · 주소만 보냄(기자 · 고객 자료 없음). 받은 글은 자료로만 씀.
 # 보내는 곳: 배포 서버 + 테스트 서버 (서버가 예전 코드면 그 서버는 건너뜀 · 서버가 같은 기사는 한 번만 올림 · 사람이 「추가」 · 「아님」을 정함)
 # 로그인은 tools\my-login.json 의 name · emp (저장소에 올리지 않음 · tools\backup.ps1 과 같은 파일)
 # ※ 매일 자동은 이 PC 의 작업 스케줄러가 돌림 → 이 PC 가 켜져 있을 때만 (꺼져 있었으면 켠 뒤에)
@@ -63,10 +63,10 @@ try {
   [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
   $utf8 = New-Object Text.UTF8Encoding $false
   $seen = @{}; $items = New-Object Collections.ArrayList; $asked = 0
-  function Get-News([string]$q) {
+  function Get-News([string]$q, [switch]$En) {   # -En = 영어(미국) 구글 뉴스 — 외국 기사 (2026-12-29 운영팀 「영어도 찾기」)
     for ($try = 1; $try -le 3; $try++) {
       try { $wc = New-Object Net.WebClient; $wc.Encoding = $utf8; $wc.Headers['User-Agent'] = 'Mozilla/5.0'
-        $text = $wc.DownloadString('https://news.google.com/rss/search?q=' + [Uri]::EscapeDataString($q) + '&hl=ko&gl=KR&ceid=KR:ko'); $wc.Dispose()
+        $text = $wc.DownloadString('https://news.google.com/rss/search?q=' + [Uri]::EscapeDataString($q) + $(if ($En) { '&hl=en-US&gl=US&ceid=US:en' } else { '&hl=ko&gl=KR&ceid=KR:ko' })); $wc.Dispose()
         $script:asked++; $list = Read-Rss $text; $new = 0
         foreach ($a in $list) { if (-not $seen.ContainsKey($a.u)) { $seen[$a.u] = 1; [void]$items.Add($a); $new++ } }
         return @($list.Count, $new)
@@ -82,6 +82,7 @@ try {
     # 쪽에서 기자 이름 읽기 (서버 worker.js 의 pnByline 과 같은 순서: author 메타 → JSON-LD author → 본문의 「○○○ 기자」 중 가장 많이 나온 이름 · 2026-12-08)
     function Test-Name([string]$s) {
       $s = ($s -replace '\s*(기자|특파원|객원기자|에디터|편집장|논설위원)\s*$', '').Trim()
+      if ($s -match '(하는|되는|있는|없는|같은|전문|담당|소속|기자단|에게|에서|으로|부터|까지|이며|이고|라며|했다|한다|이다|들이|님이|씨는)$|^(미술|질문|기사|관련|이번|지난|해외|국내|공동|특별|전담|단독|중앙|지방|주간|일간|외신|통신|객원|사회부|문화부|경제부|정치부|사진부|편집자|칼럼|기고|독자|관계|담당자|문화재|건축)$') { return '' }   # 이름이 아닌 낱말 (서버 PN_NOT2 와 같게 · 2026-12-29)
       if ($s -match '^[가-힣]{2,4}$' -and $s -notmatch '(신문|일보|뉴스|경제|방송|투데이|타임즈|저널|매거진|코리아|닷컴|편집국|편집부|취재팀)$' -and $s -notmatch '^(취재|사진|담당|수습|인턴|선임|전문|본지|편집|객원|현장|해당|다른|일부|여러|동료|출입|방송|신문|후배|선배|본보|작성|영상|시민|대표|명예|스포츠|온라인|디지털|산업|경제|문화|사회|정치|여행|레저|전직|현직|일간지|주재|지역)$') { return $s }
       return ''
     }
@@ -124,11 +125,13 @@ try {
     }
     $end = (Get-Date).Date.AddDays(1)
     for ($y = $From; $y -le $end.Year; $y++) { $a = Get-Date -Year $y -Month 1 -Day 1 -Hour 0 -Minute 0 -Second 0; $b = $a.AddYears(1); if ($b -gt $end) { $b = $end }; Get-Range $a.Date $b }
+    [void](Get-News '"Sayuwon"' -En); Start-Sleep -Milliseconds 900   # 영어(미국) 구글 뉴스 (2026-12-29)
     foreach ($q in @($query, 'Sayuwon')) {   # 낱말을 덧붙여 묻지 않음(2026-12-10) — 「사유원 여행」처럼 물으면 구글이 「여행」만 맞는 기사까지 채워 줘서 상관없는 기사가 많이 들어왔음
       $r = Get-News $q; "  「$q」 $($r[0])건 (새것 $($r[1]))"; Start-Sleep -Milliseconds 900 }
   } else {
     # 걸리는 것 모두(100건까지) + 최근 14일 — 서버가 같은 기사는 한 번만 올림
     foreach ($q in @($query, "$query when:14d")) { [void](Get-News $q) }
+    [void](Get-News '"Sayuwon"' -En)   # 영어(외국) 기사 — 영어(미국) 구글 뉴스 (2026-12-29 운영팀 「영어도 찾기」)
   }
   if (-not $items.Count) { throw '구글 뉴스에서 기사를 하나도 받지 못했습니다' }
   if ($List) { [IO.File]::WriteAllLines($List, [string[]]@($items | ForEach-Object { [string]$_.t }), (New-Object Text.UTF8Encoding $false)); "찾은 기사 $($items.Count)건의 제목을 파일에 적음 — 서버에 보내지 않음"; exit 0 }
@@ -174,6 +177,25 @@ try {
     }
     return ''
   }
+  # 기사 쪽에 적힌 날짜 (2026-12-29 · 서버 api 120): 구글 뉴스 날짜는 구글이 다시 모은 날일 때가 있고(2025-11-28 기사가 2026-12-03) 서버(Cloudflare)가 못 여는 사이트(환경과조경 등)가 있어 PC 가 원문 쪽을 열어 읽음
+  function Get-PageDate([string]$u) {
+    $UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
+    $b = $null; $cu = Get-Command curl.exe -ErrorAction SilentlyContinue   # curl.exe 먼저 — 몇몇 사이트(환경과조경)는 PowerShell 로 부르면 막고(403) curl 은 받음
+    if ($cu) { $tf = [IO.Path]::GetTempFileName(); try { $code = & $cu.Source -s -L -m 20 -A $UA -o $tf -w '%{http_code}' $u; if ($code -eq '200') { $b = [IO.File]::ReadAllBytes($tf) } } finally { Remove-Item $tf -ErrorAction SilentlyContinue } }
+    if ($null -eq $b) { $r = Invoke-WebRequest -UseBasicParsing $u -UserAgent $UA -TimeoutSec 15; $b = $r.RawContentStream.ToArray() }
+    $h = [Text.Encoding]::UTF8.GetString($b)
+    $cs = [regex]::Match($h.Substring(0, [Math]::Min(3000, $h.Length)), 'charset=["'']?([\w-]+)', 'IgnoreCase').Groups[1].Value
+    if ($cs -and $cs -notmatch '^utf-?8$') { try { $h = [Text.Encoding]::GetEncoding($cs).GetString($b) } catch { } }
+    $max = (Get-Date).AddDays(1).ToString('yyyy-MM-dd')
+    $ok = { param($y, $mo, $d) $y = [int]$y; $mo = [int]$mo; $d = [int]$d; if ($y -lt 2000 -or $mo -lt 1 -or $mo -gt 12 -or $d -lt 1 -or $d -gt 31) { return '' }; $v = '{0}-{1:00}-{2:00}' -f $y, $mo, $d; if ($v -le $max) { $v } else { '' } }
+    foreach ($p in @('<meta[^>]+(?:property|name|itemprop)=["''](?:article:published_time|og:article:published_time|datePublished|pubdate|publish-date|article:published|dable:published_time)["''][^>]*content=["''](\d{4})-?(\d{2})-?(\d{2})', '<meta[^>]+content=["''](\d{4})-?(\d{2})-?(\d{2})[^"'']*["''][^>]*(?:property|name|itemprop)=["''](?:article:published_time|datePublished)["'']', '"datePublished"\s*:\s*"(\d{4})-(\d{2})-(\d{2})')) {
+      $m = [regex]::Match($h, $p, 'IgnoreCase'); if ($m.Success) { $v = & $ok $m.Groups[1].Value $m.Groups[2].Value $m.Groups[3].Value; if ($v) { return $v } } }
+    $body = [regex]::Replace([regex]::Replace($h, '(?is)<script.*?</script>|<style.*?</style>', ' '), '<[^>]*>', ' ')
+    $m = [regex]::Match($body, '(?:기사\s*)?(?:입력|등록|승인|발행|게재|작성)(?:일|일시)?\s*[:：]?\s*(20\d\d)\s*[.\-/년]\s*(\d{1,2})\s*[.\-/월]\s*(\d{1,2})')
+    if ($m.Success) { return (& $ok $m.Groups[1].Value $m.Groups[2].Value $m.Groups[3].Value) }
+    return ''
+  }
+  $maxDate = if ($Deep) { 60 } else { 40 }; $dateDone = @{}
   foreach ($s in $apis) {
     try { $who = @{ name = [string]$cfg.name; emp = [string]$cfg.emp }
       $wc = New-Object Net.WebClient; $wc.Encoding = $utf8; $wc.Headers['Content-Type'] = 'text/plain;charset=UTF-8'
@@ -193,6 +215,13 @@ try {
         $wc = New-Object Net.WebClient; $wc.Encoding = $utf8; $wc.Headers['Content-Type'] = 'text/plain;charset=UTF-8'
         $ro = $js.DeserializeObject($wc.UploadString($s[1], 'POST', $js.Serialize(@{ action = 'pressNewsOrig'; map = $part; who = $who }))); $wc.Dispose(); if ($ro.ok) { $oa += [int]$ro.added } }
       $res += "$($s[0]) 원문 주소 $($oa)건 더함"
+      if ($known.need) {   # 서버 api 120 부터 — 날짜를 읽어 줄 기사
+        $dm = @{}; foreach ($nd in @($known.need)) { $id = [string]$nd['id']; $u = [string]$nd['u']; if (-not $id -or $u -notmatch '^https?://\S+$') { continue }
+          if (-not $dateDone.ContainsKey($id)) { if ($dateDone.Count -ge $maxDate -or (Get-Date) -gt $origUntil.AddMinutes(10)) { continue }; $v = ''; try { $v = Get-PageDate $u } catch { $v = $null }; $dateDone[$id] = $v; Start-Sleep -Milliseconds 400 }
+          if ($null -ne $dateDone[$id]) { $dm[$id] = [string]$dateDone[$id] } }   # 못 연 쪽($null)은 보내지 않음 — 다음 날 다시
+        if ($dm.Count) { $wc = New-Object Net.WebClient; $wc.Encoding = $utf8; $wc.Headers['Content-Type'] = 'text/plain;charset=UTF-8'
+          $rd = $js.DeserializeObject($wc.UploadString($s[1], 'POST', $js.Serialize(@{ action = 'pressNewsOrig'; dates = $dm; who = $who }))); $wc.Dispose(); if ($rd.ok) { $res += "$($s[0]) 기사 날짜 $([int]$rd.dated)건 바로잡음" } }
+      }
     } catch { $res += "$($s[0]) 원문 주소 못 넘김" }
   }
   if (-not $okN) { throw ("받은 서버가 없습니다 — " + ($res -join ' · ')) }

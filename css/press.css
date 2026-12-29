@@ -129,7 +129,20 @@ main.press-main{display:block;max-width:none}
 .pr-tag.dup{background:var(--amber-soft);color:var(--amber)}
 @media (max-width:700px){ .pr-form{grid-template-columns:minmax(0,1fr)} .pr-itw{max-height:none} .pr-modal{padding:12px} .pr-win .dm-btns .btn{flex:1} .pr-mode .pr-chip{flex:1} }/* 사유원 기사 화면 (pressart.html · js/pressart.js · 2026-12-07): 표(줄 끝 ↗) + 고치기 창 — 자리 · 너비만 */
 .pa-t td.pa-d{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted)}
-.pa-t td.pa-tt{min-width:260px;font-weight:600;color:var(--ink)}
+.pa-t td.pa-tt{font-weight:600;color:var(--ink)}
+/* 열 폭은 내용과 상관없이 고정 — 불러오는 동안(회색 자리)과 받은 뒤가 같은 폭 (2026-12-29 운영팀 「스켈레톤과 실제의 열 폭이 달라」) · 제목 열이 나머지 · 좁은 화면은 표 상자 안에서 옆으로 */
+.pa-t,.pa-tr{table-layout:fixed}
+.pa-t{min-width:760px}
+.pa-t th.pa-w-d,.pa-tr th.pa-w-d{width:130px}
+.pa-t th.pa-w-m{width:190px}
+.pa-t th.pa-w-n{width:110px}
+.pa-t th.pa-w-s{width:90px}
+.pa-t td,.pa-tr td{overflow-wrap:anywhere}
+.pa-t td.c-media,.pa-t td.c-name{min-width:0;white-space:normal}
+.pa-tr th.pa-w-del{width:170px}
+.pa-tr th.pa-w-m{width:160px}
+.pa-tr th.pa-w-b{width:100px}
+.pa-tr td.c-media{min-width:0}
 .pa-t td.pa-s{white-space:nowrap}
 .pa-t tr.pr-r:focus-visible td{background:var(--card-2)}
 .pa-who{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 4px}
@@ -244,4 +257,4 @@ main.press-main{display:block;max-width:none}
 .pmodal .panel.pr-win.pr-trash{max-width:860px}
 .pr-trash .pr-t td.c-del{white-space:nowrap;color:var(--muted)}
 .pr-trash .pr-t td.c-btn{width:1%;white-space:nowrap}
-@media (max-width:700px){ .pr-trash .pr-t .c-thide{display:none} .pr-trash .pr-t td.c-del{white-space:normal} .pr-trash .pr-t td.c-media{min-width:0} }
+@media (max-width:700px){ .pa-tr{min-width:480px} .pa-tr th.pa-w-del{width:96px} .pa-tr th.pa-w-m{width:90px} .pa-tr th.pa-w-b{width:84px} .pr-trash .pr-t .c-thide{display:none} .pr-trash .pr-t td.c-del{white-space:normal} .pr-trash .pr-t td.c-media{min-width:0} }
