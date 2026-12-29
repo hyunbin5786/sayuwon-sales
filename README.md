@@ -58,6 +58,7 @@
 
 | 날짜 | 화면 | 무엇이 바뀌었나 | 어디까지 |
 |---|---|---|---|
+| 2026-12-29 | 고객 응대 매뉴얼 | **3열 다듬기 · 배포 사이트에도 보임**: 식음업장(가가빈빈 등)을 눌러 3열에 띄우면 「메뉴」 는 식음업장 메뉴 화면에 올린 메뉴판 사진만(여러 장이면 모두 · 누르면 크게 · 사진이 없는 업장은 예전처럼 글) · 3열 맨 위(위 여백 · 제목 · ↗ · ×)는 내용을 내려도 그 자리에 고정 · 3열 표(운영일 · 영업시간 등) 맨 윗줄 위에도 선 · 고객 응대 매뉴얼이 배포 사이트 메뉴에서도 보이고 열림(메인에 간 뒤) | test 에만 |
 | 2026-12-29 | 홍보 기자 리스트 | **목록이 화면 폭에 맞게**(옆으로 넘기지 않고 긴 칸은 두 줄 · 이메일 열 좁게) · 수정 창 기자 구분의 「확인 필요」 도 주황 | test 에만 |
 | 2026-12-29 | 홍보 기자 리스트 | **별표**: 목록 맨 앞 별을 누르면 자주 소통하는 기자로 표시(바로 저장) · 별 열 제목으로 별표 기자 먼저 · 「별표 기자만」 거르기 · 엑셀에 별표 칸 / **선택 삭제 없앰**(줄 체크 칸 · 전체 선택 · 단추 — 한 명씩은 수정 창 「삭제」) · 서버 api 126 | test 에만 |
 | 2026-12-29 | 홍보 기자 리스트 | **넓은 화면에서 표 머리줄의 흰 세로 줄 없앰** · 매체 구분 「서울중앙지 방송 인터넷 잡지」 남은 1명을 온라인으로(이제 그 구분 없음) | 메인까지 |
@@ -203,7 +204,7 @@
 | 운영보조 › 운영 참고 자료 | 스마트스토어 발송 보고 | `ship.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/ship.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/ship.html) | 메뉴에서 뺌 (주소로만) |
 | 홍보 보조 | 홍보 기자 리스트 | `press.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/press.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/press.html) | 쓰는 중 |
 | 홍보 보조 | 사유원 기사 (사유원에 대해 쓴 기사를 한 표에 · 줄 끝 ↗ = 기사 열기 · 줄을 누르면 고치기 창) | `pressart.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/pressart.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/pressart.html) | 쓰는 중 |
-| 매뉴얼 | 고객 응대 매뉴얼 | `manual.html` | [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/manual.html) | 테스트에만 |
+| 매뉴얼 | 고객 응대 매뉴얼 | `manual.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/manual.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/manual.html) | 쓰는 중 (2026-12-29 · 메인에 간 뒤 배포 사이트에도) |
 | 기타 설정 | 품목관리 · 멤버관리 | `index.html#catalog` · `#members` | [배포](https://hyunbin5786.github.io/sayuwon-sales/#catalog) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/#catalog) | 쓰는 중 |
 | 기타 설정 | 멤버 조회 (보기만 · 로그인한 사람만 · 이름 · 팀 · 연락처 · 메뉴 기본 모바일만) | `memberview.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/memberview.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/memberview.html) | 쓰는 중 |
 | 기타 설정 | 관리자 접속 기록 (보기만 · 관리자 계정으로 로그인한 사람이 적은 이름 · 연락처 · 이유) | `adminlog.html` | [배포](https://hyunbin5786.github.io/sayuwon-sales/adminlog.html) · [테스트](https://hyunbin5786.github.io/sayuwon-sales/test/adminlog.html) | 쓰는 중 |
