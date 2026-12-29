@@ -5,7 +5,7 @@
 // 한 줄(row) = {id, kind, cat, title, start, end, ord, data:{…}}  kind:
 //   sec    장 안의 글 한 덩이 — cat = 장 키(CH) · data.body = 글 (아래 md() 모양: ## 제목 · - 목록 · 1. 번호 · **굵게** · | 표 | · ::: 색 상자 ::: · [글](주소))
 //   prod   상품 — cat = 구분 · data {days 운영일, time 이용 시간, pWeek 평일, pEnd 주말·공휴일, cap 정원, deadline 예약 마감, caution 응대 주의사항, link 상세 링크, body 자세한 내용}
-//   faq    응대 FAQ — title = 질문 · cat = 카테고리 · data {a 답변, boss 상급자 확인 필요, catAI 카테고리를 AI가 붙임, body}
+//   faq    응대 FAQ — title = 질문 · cat = 카테고리 · data {a 답변, boss 상급자 확인 필요} (예전 것에 body 덧붙임 · catAI 가 남아 있을 수 있음 — 2026-12-29 부터 고치면 답변 하나로 합침 · AI 표시 안 함)
 //   proc   내부 업무 절차 — data {when 언제 쓰나, screen 사용 화면, owner 담당·보고, body 순서}
 //   notice 올린 안내문 — data {files:[{id,name,mime}], memo, status:'정리 대기'|'제안 있음'|'반영됨'|'보류', props:[id]}
 //   prop   안내문을 정리한 반영 제안 — data {noticeId, src:'AI'|'사람', status:'검토 대기'|'반영됨'|'보류', note, changes:[{op:'add'|'edit', kind, id(edit), row:{title,cat,start,end,data}}], doneAt, doneBy}
@@ -139,18 +139,13 @@
     특별할인(){ const on=Object.fromEntries(SY_SPD.ON), L=SY_SPD.list(LIVE_ITEMS).filter(s=>s && s.k && !s.off && (s.name||s.short));
       return liveTable('단체 · 특별 할인', 'group.html', ['할인','할인율','적용','증빙'], L.map(s=>{ const r=Math.min(1, Math.max(0, +s.rate||0));
         return `<tr>${cell(s.name||s.short)}${cell(r>=1 ? '무료' : Math.round(r*100)+'%')}${cell(on[s.on||'all']||'')}${cell(s.proof)}</tr>`; }), 'lv-sp'); },
-    기업프로모션(){ const h=histOf('promodb'), today=opsToday();
-      const live=r => !r.ended && String(r.name||'').trim() && (t=>!t || t>=today)(opsPeriod(r.period).to);
-      const L=((h && h.rows)||[]).filter(live).sort((a, b)=>String(a.name).localeCompare(String(b.name), 'ko'));
-      if(!L.length) return '<p><a href="promo.html">기업 프로모션 할인</a>: 진행 중인 업체가 없습니다.</p>';
-      const pct=r => [['관람',r.view],['식사 등',r.food],['몽몽차방',r.cha],['몽몽마방',r.ma],['가가빈빈',r.gaga],['업체',r.corp]].filter(x=>String(x[1]||'').trim()).map(x=>x[0]+' '+String(x[1]).trim()).join(' · ');
-      return liveTable('기업 프로모션 할인 (진행 중)', 'promo.html', ['업체','대상 · 허용 인원','할인','할인 코드','증빙','기간'], L.map(r=>`<tr>${cell(r.name)}${cell([r.target, r.ppl].filter(v=>String(v||'').trim()).join(' · '))}${cell(pct(r))}${cell(r.code)}${cell(r.proof)}${cell(r.period)}</tr>`), 'lv-pm'); },
-    협업여행사(){ const h=histOf('agencydb')||{rows:typeof AG!=='undefined' ? AG.SEED : []}; if(typeof AG==='undefined') return '';
-      const Y=+opsToday().slice(0,4), L=AG.listOf(h, Y).sort((a, b)=>String(a.name).localeCompare(String(b.name), 'ko'));
-      if(!L.length) return '<p><a href="agency.html">협업 여행사 할인 현황</a>: 명단이 없습니다.</p>';
-      return liveTable(`협업 여행사 (${AG.yearFor(h, Y)}년)`, 'agency.html', ['여행사','할인율','비고'], L.map(r=>`<tr>${cell(AG.line1(r.name))}${cell(r.rate)}${cell(r.note==='-' ? '' : r.note)}</tr>`)); },
+    // 기업 프로모션 · 협업 여행사는 표로 옮기지 않고 그 화면으로 가는 링크만 (2026-12-29 운영팀 「표로 넣지 말고 그냥 페이지로 들어가도록 링크만」)
+    기업프로모션: () => goLink('promo.html', '기업 프로모션 할인'),
+    협업여행사: () => goLink('agency.html', '협업 여행사 할인 현황'),
   };
-  function liveHTML(k){ liveLoad(); if(!LIVE_ITEMS) return '<p><span class="sy-spin" role="status" aria-label="불러오는 중"></span></p>'; try{ return LIVE[k](); }catch(_){ return ''; } }
+  const LINK_ONLY = ['기업프로모션','협업여행사'];
+  const goLink = (href, name) => `<p class="mn-golink"><a href="${href}">${esc(name)}</a>${SY.openIcon('', {href, label:name+' 열기', sm:1})}</p>`;
+  function liveHTML(k){ if(LINK_ONLY.includes(k)) return LIVE[k](); liveLoad(); if(!LIVE_ITEMS) return '<p><span class="sy-spin" role="status" aria-label="불러오는 중"></span></p>'; try{ return LIVE[k](); }catch(_){ return ''; } }
   const won = n => n==null || n==='' ? '' : Number(n).toLocaleString('ko-KR')+'원';
   const catCls = c => 'c-'+String(c||'').replace(/[\s+·]/g,'');
 
@@ -177,13 +172,13 @@
   }
   // 상품 카드 · 상품 목록(prodCard · prodHTML)은 없앰 — 2026-12-29 운영팀 「상품은 빼기」
   function faqItem(r, open){ const d=r.data||{};
-    return `<details class="fq" id="r-${esc(r.id)}"${open?' open':''}><summary><span class="q">${esc(r.title)}</span>${d.boss?'<span class="tag boss">상급자 확인 필요</span>':''}${r.cat && !faqCat?`<span class="tag">${esc(r.cat)}</span>`:''}</summary>`
-      + `<div class="a md">${md(d.a)}${d.body?md(d.body):''}<div style="text-align:right;margin-top:4px">${d.catAI?'<span class="tag ai" title="노션에서 카테고리가 비어 있어 AI가 붙인 것 — 맞지 않으면 「고치기」">카테고리 AI 추천</span> ':''}<button type="button" class="ed" style="opacity:1" data-edit="${esc(r.id)}">고치기</button></div></div></details>`; }
+    return `<details class="fq" id="r-${esc(r.id)}"${open?' open':''}><summary data-fq="${esc(r.id)}"><span class="q">${esc(r.title)}</span>${d.boss?'<span class="tag boss">상급자 확인 필요</span>':''}${r.cat && !faqCat?`<span class="tag">${esc(r.cat)}</span>`:''}</summary>`
+      + `<div class="a md">${md(d.a)}${d.body?md(d.body):''}<div style="text-align:right;margin-top:4px"><button type="button" class="ed" style="opacity:1" data-edit="${esc(r.id)}">고치기</button></div></div></details>`; }
   function faqHTML(){
     const all=byKind('faq'), cats=[...new Set(all.map(r=>r.cat||'(카테고리 없음)'))].sort(fcatSort);
     const L=all.filter(r=>!faqCat || (r.cat||'(카테고리 없음)')===faqCat);
     return `<div class="fq-cats"><button type="button" class="chip${!faqCat?' on':''}" data-fcat="">전체<small>${all.length}</small></button>${cats.map(c=>`<button type="button" class="chip${faqCat===c?' on':''}" data-fcat="${esc(c)}">${esc(c)}<small>${all.filter(r=>(r.cat||'(카테고리 없음)')===c).length}</small></button>`).join('')}</div>`
-      + (L.length ? `<div class="fq-list">${L.map(r=>faqItem(r,false)).join('')}</div>` : '<p class="hint">FAQ가 없습니다.</p>');
+      + (L.length ? L.map(r=>faqItem(r,false)).join('') : '<p class="hint">FAQ가 없습니다.</p>');
   }
   function procHTML(){ const L=byKind('proc');
     return L.length ? L.map(r=>`<div class="pr" data-peek="${esc(r.id)}" tabindex="0"><b>${esc(r.title)}</b><div class="w">${r.data.when?'언제: '+inline(r.data.when):''}${r.data.screen?' · 화면: '+inline(r.data.screen):''}${r.data.owner?' · 담당: '+inline(r.data.owner):''}</div></div>`).join('') : '<p class="hint">절차가 없습니다.</p>'; }
@@ -194,13 +189,11 @@
     const q=$('#q').value.trim(); document.body.classList.toggle('mn-searching', !!q);
     if(q){ $('#main').innerHTML=searchHTML(q); markIn($('#main'), lastTerms); return; }
     if(view==='notice'){ $('#main').innerHTML=noticeHTML(); return; }
-    // 넓은 화면은 본문을 두 열로 (2026-12-29 운영팀 「2열이 가로로 너무 넓어 · 2열과 3열로 나누어서」): 전체 보기 = 응대 기본 | FAQ · 내부 업무 절차 · 한 묶음만 볼 때 = 앞의 장들 | 마지막 장(한눈에 보기 · 자주 쓰는 링크) · FAQ 만 볼 때 = 질문을 두 열로 — 좁으면 한 줄로 (css/manual.css .mn-cols)
-    const cols = (a, b) => `<div class="mn-cols"><div class="mn-col">${a}</div><div class="mn-col">${b}</div></div>`;
-    const part = ([pk,pn,subs], split) => `<div class="mn-part" id="pt-${pk}"><h1 class="mn-ph"><span>${esc(pn)}</span>${subs.length===1 ? addBtn(subs[0]) : ''}</h1>`
-      + (split && subs.length>1 ? cols(subs.slice(0, -1).map(k=>chapter(k, false)).join(''), chapter(subs[subs.length-1], false)) : subs.map(k=>chapter(k, subs.length===1)).join('')) + '</div>';
+    // 넓은 화면(1200 부터)은 세 열: 차례 | 본문 | 자세히 보기(#peek — FAQ · 절차를 누르면 그 자리에) (2026-12-29 운영팀 「1열은 지금처럼 좁고 2열이 메인 · 3열에는 2열에서 눌러서 자세히 보기」 · css/manual.css 「세 열」)
+    const part = ([pk,pn,subs]) => `<div class="mn-part" id="pt-${pk}"><h1 class="mn-ph"><span>${esc(pn)}</span>${subs.length===1 ? addBtn(subs[0]) : ''}</h1>${subs.map(k=>chapter(k, subs.length===1)).join('')}</div>`;
     const empty = !rows.filter(r=>['sec','prod','faq','proc'].includes(r.kind)).length;   // 비어 있어도 장 · 「＋ 더하기」 단추는 보이게 (2026-12-28 QA · 예전엔 불러오기 상자만 보여 직접 적을 수 없었음)
-    const P=PARTS.find(p=>p[0]===view) || PARTS[0]; $('#main').classList.toggle('mn-fq2', view!=='home' && P[2].length===1 && P[2][0]==='faq');
-    $('#main').innerHTML = (empty ? emptyHTML() : '') + (view==='home' ? cols(part(PARTS[0]), PARTS.slice(1).map(p=>part(p)).join('')) : part(P, true));
+    $('#main').innerHTML = (empty ? emptyHTML() : '') + (view==='home' ? PARTS.map(part).join('') : part(PARTS.find(p=>p[0]===view) || PARTS[0]));
+    peekMark();
   }
   function jump(k){ const el=document.getElementById('ch-'+k); if(el) el.scrollIntoView({block:'start'}); }
   const emptyHTML = () => `<div class="mn-empty"><p><b>아직 매뉴얼 내용이 없습니다.</b></p><p class="hint">노션에서 옮긴 파일(<code>manual-import.json</code>)을 불러오면 글 · FAQ · 내부 절차가 한 번에 들어갑니다.</p>`
@@ -220,16 +213,19 @@
     P.innerHTML=`<div class="ph"><h2>${esc(r.title||CH_NAME[r.cat]||'')}</h2><button type="button" class="win-x in-row" data-close title="닫기 (Esc)" aria-label="닫기">×</button></div><div>${r.cat&&r.kind!=='sec'?`<span class="tag ${catCls(r.cat)}">${esc(r.cat)}</span> `:''}${r.kind==='faq'&&d.boss?'<span class="tag boss">상급자 확인 필요</span>':''}</div>${body}`
       + `<div class="acts"><button type="button" class="btn primary sm" data-edit="${esc(r.id)}">고치기</button><button type="button" class="btn sm" data-del="${esc(r.id)}">지우기</button><span class="hint" style="margin-left:auto">${r.by?esc(r.by)+' · ':''}${esc(SY.atStamp(r.updated))}</span></div>`
       + (H.length?`<details class="hist"><summary>고친 이력 ${H.length}개 (예전 내용 보기 · 되돌리기)</summary><ul>${H.map((h,i)=>`<li>${esc(new Date(h.at).toLocaleString('ko-KR'))} · ${esc(h.by||'')} 고치기 전 <button type="button" class="ed" style="opacity:1" data-hview="${esc(r.id)}" data-hi="${H.length-1-i}">보기</button> <button type="button" class="ed" style="opacity:1" data-hback="${esc(r.id)}" data-hi="${H.length-1-i}">이 내용으로 되돌리기</button></li>`).join('')}</ul></details>`:'');
-    P.hidden=false; markIn(P, $('#q').value.trim() ? lastTerms : []);
+    P.hidden=false; P.scrollTop=0; markIn(P, $('#q').value.trim() ? lastTerms : []); peekMark();
   }
-  const closePeek = () => { $('#peek').hidden=true; peekId=''; };
+  // 넓은 화면은 셋째 열에 늘 보임 · 고른 것이 없으면 빈 글 (css/manual.css 「세 열」) · 고른 줄은 본문에서 옅게 칠함
+  const wide = () => matchMedia('(min-width:1200px)').matches;
+  const peekMark = () => document.querySelectorAll('#main .sel').forEach(el=>el.classList.remove('sel')) || (peekId && document.querySelectorAll(`#main [data-peek="${CSS.escape(peekId)}"],#main [data-fq="${CSS.escape(peekId)}"]`).forEach(el=>(el.closest('.fq')||el).classList.add('sel')));
+  const closePeek = () => { const P=$('#peek'); P.hidden=true; peekId=''; P.innerHTML='<p class="mn-peek-none">고른 항목이 없습니다.</p>'; peekMark(); };
 
   // ---------- 고치기 창 ----------
   let form=null;   // {id|null, kind, cat}
   const F = {   // 칸 [키, 이름, 모양, 넓게]
     // 기간 칸(운영 · 판매 기간 · 적용 기간 · 보일 기간)은 없앰 — 2026-12-29 운영팀 「시즌에 대한 내용은 빼기」 · 고쳐 저장해도 예전 start · end 값은 그대로 남음(saveForm)
     prod:[['title','상품명','t',1],['cat','구분','cat'],['days','운영일','ta'],['time','이용 시간','ta'],['pWeek','평일 가격 (원)','n'],['pEnd','주말·공휴일 가격 (원)','n'],['cap','정원','t'],['deadline','예약 마감','t'],['caution','응대 주의사항','ta',1],['link','상세 링크','t',1],['body','자세한 내용 (도착 안내 · 비건 응대 등)','big',1]],
-    faq:[['title','질문','t',1],['cat','카테고리','fcat'],['boss','상급자 확인 필요','ck'],['a','답변','big',1],['body','덧붙임','ta',1]],
+    faq:[['title','질문','t',1],['cat','카테고리','fcat'],['boss','상급자 확인 필요','ck'],['a','답변','big',1]],   // FAQ = 질문 · 답변만 (2026-12-29 운영팀 「사람이 입력한 답만 · 더 간결하게」 · 예전 「덧붙임」은 고칠 때 답변 아래로 합침)
     proc:[['title','절차명','t',1],['when','언제 쓰나','t',1],['screen','사용 화면','t'],['owner','담당 · 보고','t'],['body','순서','big',1]],
     sec:[['cat','장','ch'],['title','작은 제목 (없어도 됨)','t'],['body','내용','big',1]],
   };
@@ -237,13 +233,15 @@
   function openForm(kind, id, cat, preset){
     const r=id ? rows.find(x=>x.id===id) : null; if(id && !r) return;
     const v=r ? {title:r.title, cat:r.cat, start:r.start, end:r.end, ...r.data} : {cat:cat||'', ...(preset||{})};
+    if(kind==='faq' && String(v.body||'').trim()){ v.a=[v.a, v.body].filter(x=>String(x||'').trim()).join('\n\n'); delete v.body; }
     form={id:id||null, kind, preset:preset||null};
     const fcats=[...new Set([...FAQ_CATS, ...byKind('faq').map(x=>x.cat).filter(Boolean)])].sort(fcatSort), pcats=[...new Set([...PROD_CATS, ...byKind('prod').map(x=>x.cat).filter(Boolean)])];
     const fld=([k,l,t,w])=>{ const val=v[k]==null?'':v[k];
       if(t==='per') return `<label class="full">${l}<span style="display:flex;gap:8px;align-items:center">${dateBox('start', v.start)} ~ ${dateBox('end', v.end)}</span></label>`;
       if(t==='ck') return `<label class="ck"><input type="checkbox" data-f="${k}"${val?' checked':''}> ${l}</label>`;
       if(t==='ch') return `<label>${l}<select class="sy-sel" data-f="cat">${CH.filter(([ck])=>ck!=='intro' && (ck!=='prod' || ck===(val||cat))).map(([ck,cn])=>`<option value="${ck}"${ck===(val||cat)?' selected':''}>${esc(chLabel(ck))}</option>`).join('')}</select></label>`;
-      if(t==='cat'||t==='fcat'){ const opts=t==='cat'?pcats:fcats; return `<label>${l}<input data-f="cat" list="dl-${t}" value="${esc(val)}" data-ime="ko"><datalist id="dl-${t}">${opts.map(o=>`<option value="${esc(o)}">`).join('')}</datalist></label>`; }
+      if(t==='cat'||t==='fcat'){ const opts=[...new Set([...(t==='cat'?pcats:fcats), ...(val?[val]:[])])];   // 고르기 칸 (2026-12-29 운영팀 「카테고리 선택이 안 되네」 — 예전 글자 칸 + 목록은 이미 든 값만 보여 다른 것을 못 골랐음)
+        return `<label>${l}<select class="sy-sel" data-f="cat"><option value=""${val?'':' selected'}>(카테고리 없음)</option>${opts.map(o=>`<option value="${esc(o)}"${o===val?' selected':''}>${esc(o)}</option>`).join('')}</select></label>`; }
       if(t==='big' || (t==='ta' && k==='body')) return `<div class="full rte-wrap"><span class="rte-l">${l}</span>${rteHTML(k, val, t==='big')}</div>`;   // 긴 글 = 보이는 대로 고치는 편집기 (저장은 마크다운 · 2026-11-24)
       if(t==='ta') return `<label class="${w?'full':''}">${l}<textarea data-f="${k}" data-ime="ko">${esc(val)}</textarea></label>`;
       return `<label class="${w?'full':''}">${l}<input data-f="${k}" value="${esc(val)}" ${t==='n'?'inputmode="numeric" data-ime="num"':'data-ime="ko"'}></label>`; };
@@ -285,8 +283,6 @@
       const old=form.id ? rows.find(x=>x.id===form.id) : null;
       const sameKind = rows.filter(x=>x.kind===n.kind && (n.kind!=='sec' || x.cat===n.cat));
       let r = old ? withHist(old, {...old, ...n, data:{...n.data}}) : {id:newId(n.kind[0]), ord:(Math.max(0, ...sameKind.map(x=>x.ord||0))+1), start:'', end:'', ...n};
-      if(old && old.data && old.data.catAI && old.cat!==n.cat) r.data.catAI=false;   // 사람이 카테고리를 고치면 AI 표시를 뗌
-      else if(old && old.data && old.data.catAI) r.data.catAI=true;
       if(await save([r], `${KIND_NAME[n.kind]} ${old?'고침':'더함'}: ${(n.title||CH_NAME[n.cat]||'').slice(0,30)}`)){ $('#modal').hidden=true; form=null; paint(); if(peekId===r.id) peek(r.id); }
     } finally { busy=false; const b=$('#fSave'); if(b) b.disabled=false; }
   }
@@ -612,6 +608,7 @@
 
   // ---------- 이벤트 ----------
   document.addEventListener('click', async e=>{
+    const fq=e.target.closest('summary[data-fq]'); if(fq && wide()){ e.preventDefault(); peek(fq.dataset.fq); return; }   // 넓은 화면: FAQ 답은 셋째 열에 (펼치지 않음)
     const t=e.target.closest('#ccOut,[data-go],[data-fcat],[data-peek],[data-close],[data-edit],[data-add],[data-del],[data-fclose],#fSave,[data-goto],[data-file],#ntSave,[data-nselff],[data-nhold],[data-papply],[data-phold],[data-hview],[data-hback],[data-trash],[data-restore]'); if(!t) return;
     if(t.dataset.go!=null){ view=t.dataset.go; $('#q').value=''; history.replaceState(null,'',view==='home'?location.pathname+location.search:'#'+view); closePeek(); paint(); window.scrollTo(0,0); if(t.dataset.jump) jump(t.dataset.jump); return; }
     if(t.dataset.fcat!=null){ faqCat=t.dataset.fcat; paint(); return; }
@@ -653,6 +650,7 @@
   const fixTop = () => { const h=document.querySelector('body > header'), t=$('.mn-top'); const R=document.documentElement.style; R.setProperty('--mn-hh', (h?h.offsetHeight:0)+'px'); R.setProperty('--mn-th', (t?t.offsetHeight:0)+'px'); };
   fixTop(); window.addEventListener('resize', fixTop); setTimeout(fixTop, 500);
   if(window.ResizeObserver){ const ro=new ResizeObserver(fixTop); [document.querySelector('body > header'), $('.mn-top')].forEach(el=>el && ro.observe(el)); }   // 머리줄 높이가 나중에 바뀌어도(휴대폰에서 단추가 늦게 들어와 줄었다 늘었다) 찾기 칸이 본문을 덮지 않게 (2026-12-28 QA)
+  closePeek();
   load();
   SY.live.onRev(()=>{ if($('#modal').hidden && !busy) load(true); });
   window.SY_MANUAL = { terms, md, h2m, rows:()=>rows, search:q=>{ const g=terms(q); return DOCS.map(d=>({t:d.title, k:d.kind, s:score(d,g,{price:/얼마|가격|요금/.test(q)})})).filter(x=>x.s>0.6).sort((a,b)=>b.s-a.s).slice(0,8); } };   // 시험용

@@ -191,17 +191,22 @@ body > header{position:sticky;top:0;z-index:30}
 .mn-blk > .ed-tr{position:absolute;top:4px;right:0;z-index:1}
 .md table.mn-fnb{width:auto;min-width:min(100%,420px)}
 .md table.mn-fnb td:not(:nth-child(2)),.md table.mn-fnb th{white-space:nowrap}
-/* 다른 화면에서 가져온 할인 표 ({{특별할인}} · {{기업프로모션}} · {{협업여행사}}) — 제목 = 그 화면 링크 · 넓으면 표 상자 안에서만 옆으로 */
+/* 다른 화면에서 가져온 할인 표 ({{특별할인}}) — 제목 = 그 화면 링크 · 넓으면 표 상자 안에서만 옆으로 · {{기업프로모션}} · {{협업여행사}} 는 링크만(.mn-golink) */
 .md .tw{overflow-x:auto;margin:6px 0}
 .md table.mn-live{margin:0;font-size:var(--fs-13)}
 .md table.mn-live caption{text-align:left;font-weight:700;padding:0 0 4px;color:var(--green-24)}
-.md table.mn-live th,.md table.mn-live td:first-child,.md table.lv-sp td:nth-child(2),.md table.lv-sp td:nth-child(3),.md table.lv-pm td:nth-child(4){white-space:nowrap}
-.md table.lv-pm td:first-child{white-space:normal;min-width:7em}
-/* 본문 두 열 (2026-12-29) — 넓은 화면에서만 · 좁으면 한 줄 */
-.mn-cols{display:block}
+.md table.mn-live th,.md table.mn-live td:first-child,.md table.lv-sp td:nth-child(2),.md table.lv-sp td:nth-child(3){white-space:nowrap}
+.md .mn-golink{display:flex;align-items:center;gap:6px;margin:6px 0}
+.md .mn-golink > a:first-child{font-weight:700;color:var(--green-24)}
+/* 세 열 (2026-12-29 운영팀 「1열은 지금처럼 좁고 2열이 메인 · 3열에는 2열에서 눌러서 자세히 보기」) — 폭 1200 부터: 차례 | 본문 | 자세히 보기(#peek · 늘 보임 · 차례처럼 붙어 있고 길면 그 안에서만 스크롤) · 좁으면 예전처럼 오른쪽에서 나오는 창 */
+.mn-peek-none{color:var(--muted);font-size:var(--fs-13);margin:4px 0}
 @media (min-width:1200px){
-  .mn-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
-  .mn-col > .mn-part + .mn-part{margin-top:22px}
+  .mn-wrap{grid-template-columns:220px minmax(0,1fr) 420px}
+  .mn-peek,.mn-peek[hidden]{display:block;position:sticky;top:calc(var(--mn-hh,52px) + var(--mn-th,66px) + 12px);bottom:auto;right:auto;width:auto;max-height:calc(100vh - var(--mn-hh,52px) - var(--mn-th,66px) - 24px);z-index:auto;box-shadow:none;border:1px solid var(--line);border-radius:var(--r-12);padding:14px 16px 20px}
+  .mn-peek[hidden] .win-x{display:none}
+  #main .fq.sel > summary,#main .pr.sel{background:var(--pine-soft)}
+}
+.mn-part + .mn-part{margin-top:22px}
   .mn-fq2 .fq-list{columns:2;column-gap:10px}
   .mn-fq2 .fq-list .fq{break-inside:avoid}
 }

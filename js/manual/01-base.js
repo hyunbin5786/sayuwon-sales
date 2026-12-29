@@ -4,7 +4,7 @@
 // 한 줄(row) = {id, kind, cat, title, start, end, ord, data:{…}}  kind:
 //   sec    장 안의 글 한 덩이 — cat = 장 키(CH) · data.body = 글 (아래 md() 모양: ## 제목 · - 목록 · 1. 번호 · **굵게** · | 표 | · ::: 색 상자 ::: · [글](주소))
 //   prod   상품 — cat = 구분 · data {days 운영일, time 이용 시간, pWeek 평일, pEnd 주말·공휴일, cap 정원, deadline 예약 마감, caution 응대 주의사항, link 상세 링크, body 자세한 내용}
-//   faq    응대 FAQ — title = 질문 · cat = 카테고리 · data {a 답변, boss 상급자 확인 필요, catAI 카테고리를 AI가 붙임, body}
+//   faq    응대 FAQ — title = 질문 · cat = 카테고리 · data {a 답변, boss 상급자 확인 필요} (예전 것에 body 덧붙임 · catAI 가 남아 있을 수 있음 — 2026-12-29 부터 고치면 답변 하나로 합침 · AI 표시 안 함)
 //   proc   내부 업무 절차 — data {when 언제 쓰나, screen 사용 화면, owner 담당·보고, body 순서}
 //   notice 올린 안내문 — data {files:[{id,name,mime}], memo, status:'정리 대기'|'제안 있음'|'반영됨'|'보류', props:[id]}
 //   prop   안내문을 정리한 반영 제안 — data {noticeId, src:'AI'|'사람', status:'검토 대기'|'반영됨'|'보류', note, changes:[{op:'add'|'edit', kind, id(edit), row:{title,cat,start,end,data}}], doneAt, doneBy}

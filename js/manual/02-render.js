@@ -55,18 +55,13 @@
     특별할인(){ const on=Object.fromEntries(SY_SPD.ON), L=SY_SPD.list(LIVE_ITEMS).filter(s=>s && s.k && !s.off && (s.name||s.short));
       return liveTable('단체 · 특별 할인', 'group.html', ['할인','할인율','적용','증빙'], L.map(s=>{ const r=Math.min(1, Math.max(0, +s.rate||0));
         return `<tr>${cell(s.name||s.short)}${cell(r>=1 ? '무료' : Math.round(r*100)+'%')}${cell(on[s.on||'all']||'')}${cell(s.proof)}</tr>`; }), 'lv-sp'); },
-    기업프로모션(){ const h=histOf('promodb'), today=opsToday();
-      const live=r => !r.ended && String(r.name||'').trim() && (t=>!t || t>=today)(opsPeriod(r.period).to);
-      const L=((h && h.rows)||[]).filter(live).sort((a, b)=>String(a.name).localeCompare(String(b.name), 'ko'));
-      if(!L.length) return '<p><a href="promo.html">기업 프로모션 할인</a>: 진행 중인 업체가 없습니다.</p>';
-      const pct=r => [['관람',r.view],['식사 등',r.food],['몽몽차방',r.cha],['몽몽마방',r.ma],['가가빈빈',r.gaga],['업체',r.corp]].filter(x=>String(x[1]||'').trim()).map(x=>x[0]+' '+String(x[1]).trim()).join(' · ');
-      return liveTable('기업 프로모션 할인 (진행 중)', 'promo.html', ['업체','대상 · 허용 인원','할인','할인 코드','증빙','기간'], L.map(r=>`<tr>${cell(r.name)}${cell([r.target, r.ppl].filter(v=>String(v||'').trim()).join(' · '))}${cell(pct(r))}${cell(r.code)}${cell(r.proof)}${cell(r.period)}</tr>`), 'lv-pm'); },
-    협업여행사(){ const h=histOf('agencydb')||{rows:typeof AG!=='undefined' ? AG.SEED : []}; if(typeof AG==='undefined') return '';
-      const Y=+opsToday().slice(0,4), L=AG.listOf(h, Y).sort((a, b)=>String(a.name).localeCompare(String(b.name), 'ko'));
-      if(!L.length) return '<p><a href="agency.html">협업 여행사 할인 현황</a>: 명단이 없습니다.</p>';
-      return liveTable(`협업 여행사 (${AG.yearFor(h, Y)}년)`, 'agency.html', ['여행사','할인율','비고'], L.map(r=>`<tr>${cell(AG.line1(r.name))}${cell(r.rate)}${cell(r.note==='-' ? '' : r.note)}</tr>`)); },
+    // 기업 프로모션 · 협업 여행사는 표로 옮기지 않고 그 화면으로 가는 링크만 (2026-12-29 운영팀 「표로 넣지 말고 그냥 페이지로 들어가도록 링크만」)
+    기업프로모션: () => goLink('promo.html', '기업 프로모션 할인'),
+    협업여행사: () => goLink('agency.html', '협업 여행사 할인 현황'),
   };
-  function liveHTML(k){ liveLoad(); if(!LIVE_ITEMS) return '<p><span class="sy-spin" role="status" aria-label="불러오는 중"></span></p>'; try{ return LIVE[k](); }catch(_){ return ''; } }
+  const LINK_ONLY = ['기업프로모션','협업여행사'];
+  const goLink = (href, name) => `<p class="mn-golink"><a href="${href}">${esc(name)}</a>${SY.openIcon('', {href, label:name+' 열기', sm:1})}</p>`;
+  function liveHTML(k){ if(LINK_ONLY.includes(k)) return LIVE[k](); liveLoad(); if(!LIVE_ITEMS) return '<p><span class="sy-spin" role="status" aria-label="불러오는 중"></span></p>'; try{ return LIVE[k](); }catch(_){ return ''; } }
   const won = n => n==null || n==='' ? '' : Number(n).toLocaleString('ko-KR')+'원';
   const catCls = c => 'c-'+String(c||'').replace(/[\s+·]/g,'');
 
@@ -93,13 +88,13 @@
   }
   // 상품 카드 · 상품 목록(prodCard · prodHTML)은 없앰 — 2026-12-29 운영팀 「상품은 빼기」
   function faqItem(r, open){ const d=r.data||{};
-    return `<details class="fq" id="r-${esc(r.id)}"${open?' open':''}><summary><span class="q">${esc(r.title)}</span>${d.boss?'<span class="tag boss">상급자 확인 필요</span>':''}${r.cat && !faqCat?`<span class="tag">${esc(r.cat)}</span>`:''}</summary>`
-      + `<div class="a md">${md(d.a)}${d.body?md(d.body):''}<div style="text-align:right;margin-top:4px">${d.catAI?'<span class="tag ai" title="노션에서 카테고리가 비어 있어 AI가 붙인 것 — 맞지 않으면 「고치기」">카테고리 AI 추천</span> ':''}<button type="button" class="ed" style="opacity:1" data-edit="${esc(r.id)}">고치기</button></div></div></details>`; }
+    return `<details class="fq" id="r-${esc(r.id)}"${open?' open':''}><summary data-fq="${esc(r.id)}"><span class="q">${esc(r.title)}</span>${d.boss?'<span class="tag boss">상급자 확인 필요</span>':''}${r.cat && !faqCat?`<span class="tag">${esc(r.cat)}</span>`:''}</summary>`
+      + `<div class="a md">${md(d.a)}${d.body?md(d.body):''}<div style="text-align:right;margin-top:4px"><button type="button" class="ed" style="opacity:1" data-edit="${esc(r.id)}">고치기</button></div></div></details>`; }
   function faqHTML(){
     const all=byKind('faq'), cats=[...new Set(all.map(r=>r.cat||'(카테고리 없음)'))].sort(fcatSort);
     const L=all.filter(r=>!faqCat || (r.cat||'(카테고리 없음)')===faqCat);
     return `<div class="fq-cats"><button type="button" class="chip${!faqCat?' on':''}" data-fcat="">전체<small>${all.length}</small></button>${cats.map(c=>`<button type="button" class="chip${faqCat===c?' on':''}" data-fcat="${esc(c)}">${esc(c)}<small>${all.filter(r=>(r.cat||'(카테고리 없음)')===c).length}</small></button>`).join('')}</div>`
-      + (L.length ? `<div class="fq-list">${L.map(r=>faqItem(r,false)).join('')}</div>` : '<p class="hint">FAQ가 없습니다.</p>');
+      + (L.length ? L.map(r=>faqItem(r,false)).join('') : '<p class="hint">FAQ가 없습니다.</p>');
   }
   function procHTML(){ const L=byKind('proc');
     return L.length ? L.map(r=>`<div class="pr" data-peek="${esc(r.id)}" tabindex="0"><b>${esc(r.title)}</b><div class="w">${r.data.when?'언제: '+inline(r.data.when):''}${r.data.screen?' · 화면: '+inline(r.data.screen):''}${r.data.owner?' · 담당: '+inline(r.data.owner):''}</div></div>`).join('') : '<p class="hint">절차가 없습니다.</p>'; }
@@ -110,13 +105,11 @@
     const q=$('#q').value.trim(); document.body.classList.toggle('mn-searching', !!q);
     if(q){ $('#main').innerHTML=searchHTML(q); markIn($('#main'), lastTerms); return; }
     if(view==='notice'){ $('#main').innerHTML=noticeHTML(); return; }
-    // 넓은 화면은 본문을 두 열로 (2026-12-29 운영팀 「2열이 가로로 너무 넓어 · 2열과 3열로 나누어서」): 전체 보기 = 응대 기본 | FAQ · 내부 업무 절차 · 한 묶음만 볼 때 = 앞의 장들 | 마지막 장(한눈에 보기 · 자주 쓰는 링크) · FAQ 만 볼 때 = 질문을 두 열로 — 좁으면 한 줄로 (css/manual.css .mn-cols)
-    const cols = (a, b) => `<div class="mn-cols"><div class="mn-col">${a}</div><div class="mn-col">${b}</div></div>`;
-    const part = ([pk,pn,subs], split) => `<div class="mn-part" id="pt-${pk}"><h1 class="mn-ph"><span>${esc(pn)}</span>${subs.length===1 ? addBtn(subs[0]) : ''}</h1>`
-      + (split && subs.length>1 ? cols(subs.slice(0, -1).map(k=>chapter(k, false)).join(''), chapter(subs[subs.length-1], false)) : subs.map(k=>chapter(k, subs.length===1)).join('')) + '</div>';
+    // 넓은 화면(1200 부터)은 세 열: 차례 | 본문 | 자세히 보기(#peek — FAQ · 절차를 누르면 그 자리에) (2026-12-29 운영팀 「1열은 지금처럼 좁고 2열이 메인 · 3열에는 2열에서 눌러서 자세히 보기」 · css/manual.css 「세 열」)
+    const part = ([pk,pn,subs]) => `<div class="mn-part" id="pt-${pk}"><h1 class="mn-ph"><span>${esc(pn)}</span>${subs.length===1 ? addBtn(subs[0]) : ''}</h1>${subs.map(k=>chapter(k, subs.length===1)).join('')}</div>`;
     const empty = !rows.filter(r=>['sec','prod','faq','proc'].includes(r.kind)).length;   // 비어 있어도 장 · 「＋ 더하기」 단추는 보이게 (2026-12-28 QA · 예전엔 불러오기 상자만 보여 직접 적을 수 없었음)
-    const P=PARTS.find(p=>p[0]===view) || PARTS[0]; $('#main').classList.toggle('mn-fq2', view!=='home' && P[2].length===1 && P[2][0]==='faq');
-    $('#main').innerHTML = (empty ? emptyHTML() : '') + (view==='home' ? cols(part(PARTS[0]), PARTS.slice(1).map(p=>part(p)).join('')) : part(P, true));
+    $('#main').innerHTML = (empty ? emptyHTML() : '') + (view==='home' ? PARTS.map(part).join('') : part(PARTS.find(p=>p[0]===view) || PARTS[0]));
+    peekMark();
   }
   function jump(k){ const el=document.getElementById('ch-'+k); if(el) el.scrollIntoView({block:'start'}); }
   const emptyHTML = () => `<div class="mn-empty"><p><b>아직 매뉴얼 내용이 없습니다.</b></p><p class="hint">노션에서 옮긴 파일(<code>manual-import.json</code>)을 불러오면 글 · FAQ · 내부 절차가 한 번에 들어갑니다.</p>`
