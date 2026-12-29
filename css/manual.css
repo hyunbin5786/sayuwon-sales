@@ -259,7 +259,8 @@ main.mn-main{display:block;max-width:none;margin:0;padding:0}
 .tr-tbl th{color:var(--muted);font-weight:500;background:var(--card-2);position:sticky;top:0}
 .tr-tbl td:last-child{text-align:right;white-space:nowrap}
 .tr-tbl th:first-child,.tr-tbl td:first-child,.tr-tbl th:nth-child(2){white-space:nowrap}
-header .mn-home{text-decoration:none;height:30px;padding:0 12px;white-space:nowrap}   /* 머리줄 「사유원 홈페이지」 (2026-12-29 · 새 탭) */
+header .mn-home{text-decoration:none;height:30px;padding:0 12px;white-space:nowrap;margin-left:auto}
+header .mn-home + .sy-albtn{margin-left:var(--hd-grp-gap)}   /* 헌법 서른: ① 이 화면의 일(사유원 홈페이지) → ② 담당 · 묶음 사이 간격 */   /* 머리줄 「사유원 홈페이지」 (2026-12-29 · 새 탭) */
 
 /* 노션처럼 그 자리에서 고치기 (2026-12-29 운영팀 「노션처럼 보기도 편하지만 고치기도 편한」) — 보이는 모양 그대로 글쇠만 들어감 · 고치는 덩어리 위에 작은 글 모양 줄(.mn-fbar · 붙어 따라옴) · 저절로 저장 */
 [data-ed]{cursor:text}
@@ -267,6 +268,7 @@ header .mn-home{text-decoration:none;height:30px;padding:0 12px;white-space:nowr
 .mn-ledit.rte{overflow:visible;box-shadow:none}
 .mn-blk.mn-ledit.rte,.fq .a.mn-ledit.rte{border:0;border-radius:0;background:transparent}
 .mn-peek.mn-ledit.rte{border-color:var(--line)}
+@media (min-width:1200px){ .mn-peek.rte{position:sticky} }   /* 3열에서 고칠 때 .rte(relative)가 붙어 3열이 아래로 내려앉던 것 (2026-12-29 「수정할 때 갑자기 위에 여백」) */
 .mn-ledit.rte:focus-within{box-shadow:none}
 .mn-blk.mn-ledit.rte:focus-within,.fq .a.mn-ledit.rte:focus-within{border:0}
 .mn-ledit .rte-ed{min-height:1.6em;max-height:none;overflow:visible;padding:0;font-size:inherit;color:inherit}
@@ -274,7 +276,7 @@ header .mn-home{text-decoration:none;height:30px;padding:0 12px;white-space:nowr
 .mn-ledit [contenteditable="plaintext-only"]:focus,.mn-ledit .kv td[contenteditable]:focus{background:var(--yellow-96a);border-radius:var(--r-4)}
 .mn-ledit .kv td[contenteditable]:empty::before{content:'—';color:var(--muted)}
 .mn-fbar{position:absolute;bottom:100%;left:0;z-index:5;width:max-content;max-width:100%;margin:0 0 2px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--card);box-shadow:var(--shadow-2)}
-.mn-peek .mn-fbar{position:sticky;top:-14px;bottom:auto;margin:0 0 6px}   /* 자세히 보기는 그 위에 자리가 없어 맨 위에 붙임 */
+.mn-peek .mn-fbar{position:sticky;top:auto;bottom:-14px;margin:8px 0 0}   /* 3열은 덩어리 아래에 붙임 — 위에 넣으면 글이 밀려 위에 여백이 생김 (2026-12-29) */
 .mn-ledit:not(.mn-peek){position:relative}
 .fq .a.mn-ledit .mn-fbar{position:static;margin:0 0 6px}   /* 좁은 화면 FAQ: 펼친 답 안 맨 위 */
 .mn-props{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 6px}
@@ -306,3 +308,12 @@ html.mn-ro :is([data-add],.mn-del,[data-del],[data-hback],.mn-nav [data-go="noti
 .mn-view .mn-vtext{white-space:pre-line;font-size:var(--fs-13-5);line-height:1.65}
 .mn-ledit .mn-tok,.mn-ledit .mn-tok *{cursor:default;user-select:none}
 .mn-ledit .mn-tok a{cursor:pointer}
+/* 3열 전화응대 멘트 — 휴대폰 화면처럼 카드 (2026-12-29 · 03-edit PAGE_VIEW ment.html) */
+.mn-view .mn-phone{max-width:390px;margin:0 auto}
+.mn-view .mn-ment{border:1px solid var(--line);border-radius:var(--r-10);background:var(--card);padding:10px 12px;margin:0 0 10px;box-shadow:var(--shadow-1)}
+.mn-view .mn-ment .mh{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.mn-view .mn-ment .mh b{flex:1;min-width:0;font-size:var(--fs-14);color:var(--ink)}
+.mn-view .mn-ment .mb{white-space:pre-line;font-size:var(--fs-13-5);line-height:1.65;color:var(--ink)}
+.mn-view .mn-ment .m-ph{background:var(--amber-soft);color:var(--amber);border-radius:var(--r-4);padding:0 3px;font-weight:700}
+.mn-view .mn-ment .mi{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.mn-view .mn-ment .mi img{max-width:100%;max-height:220px;border-radius:var(--r-6);border:1px solid var(--line)}
