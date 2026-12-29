@@ -201,6 +201,14 @@ main.press-main{display:block;max-width:none}
 .pa-vmsg{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;height:100%;padding:16px;box-sizing:border-box;color:var(--muted);font-size:var(--fs-13)}
 .pa-vmsg[hidden]{display:none}
 .pa-vmsg p{margin:0}
+.pa-vmsg:has(.pa-vskel){display:block;padding:0;overflow:hidden;background:var(--white)}
+/* 기사 불러오는 동안 — 서버 읽기 화면(worker.js pnReader)과 같은 자리 · 크기: 위 28 · 옆 32 · 폭 760 · 글자 16 · 제목 24 (2026-12-29) */
+.pa-vmsg .pa-vskel{display:flex;flex-direction:column;max-width:760px;margin:0 auto;padding:28px 32px;box-sizing:border-box;font-size:var(--fs-16)}
+.pa-vskel .sy-skel-b{flex:none;margin:.5em 0}
+.pa-vskel .sy-skel-b.pa-vs-t{height:1.25em;margin:.46em 0}
+.pa-vskel .sy-skel-b.pa-vs-m{margin:.9em 0 1.65em}
+.pa-vs-p{display:flex;flex-direction:column;margin:0 0 .875em}
+@media (max-width:1100px){ .pa-vskel{zoom:.85} }
 .pa-jwin .pa-side{max-height:calc(72vh + 40px);overflow:auto;min-width:0}
 .pa-jwin .pa-side .pr-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 #eAddBtns[hidden]{display:none}

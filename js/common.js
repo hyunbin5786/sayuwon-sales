@@ -109,13 +109,14 @@ const SY = Object.freeze({
   //  SY.skel(kind, n, opt) → HTML 글자. 받을 자리에 innerHTML 로 넣고, 받은 뒤에는 화면이 평소대로 다시 그리면 사라짐 (실패 · 빈 결과 때도 그 화면의 글이 덮어씀)
   //   kind: 'list' 목록 줄(opt.lines 1|2) · 'table' 표의 줄 <tr>…(opt.cols 칸 수 — <tbody> 안에 넣음) · 'cards' 카드(opt.h 높이) · 'cal' 달력(7칸 × n줄 · opt.h) · 'text' 글 줄
   //   opt.label: 읽는 프로그램에 들려줄 말 (기본 「불러오는 중」)
+  //   표(table)는 opt.cls · opt.sz(칸마다 [] — 진짜 줄의 td class · 그 칸에 흔히 드는 내용 HTML)를 주면 열 너비가 받은 뒤의 표와 같아 덜컥거리지 않음
   //  ★ 보여 줄 것이 아직 없을 때만 쓴다 — 브라우저 사본으로 내용이 이미 보이는 중에는 덮지 않는다 (보이던 것이 깜빡이면 더 나쁨)
   //  모양(CSS)은 이 파일 아래쪽에서 직접 넣음 (.sy-skel · 메뉴가 없는 화면 · 로그인 없이 보는 화면도 같이 쓰도록). 0.18초 안에 끝나는 요청에서는 보이지 않음 · 인쇄에는 안 나옴
   skel: (kind, n, opt) => { opt=opt||{}; n=Math.max(1, +n||3);
     const W=[62,48,74,40,56,68,44,80], w=i=>W[i%W.length], sr=`<span class="sy-skel-sr">${SY.esc(opt.label||'불러오는 중')}</span>`, bar=(pct, cls)=>`<span class="sy-skel-b${cls?' '+cls:''}" style="width:${pct}%"></span>`;
     const h = opt.h ? ` style="height:${SY.esc(opt.h)}"` : '';
-    if(kind==='table'){ const cols=Math.max(1, +opt.cols||4); let s='';
-      for(let r=0;r<n;r++){ s+=`<tr class="sy-skel-tr" aria-busy="true">`; for(let c=0;c<cols;c++) s+=`<td>${!r && !c ? sr : ''}${bar(w(r*3+c*5))}</td>`; s+='</tr>'; }
+    if(kind==='table'){ const cols=Math.max(1, +opt.cols||4), C=opt.cls||[], T=opt.sz||[]; let s='';   // opt.cls = 칸마다 진짜 줄의 td class · opt.sz = 칸마다 진짜 내용만 한 보이지 않는 HTML(부르는 쪽이 정한 고정 글) → 열 너비가 진짜 표와 같게 (2026-12-29 · 사유원 기사)
+      for(let r=0;r<n;r++){ s+=`<tr class="sy-skel-tr" aria-busy="true">`; for(let c=0;c<cols;c++) s+=`<td${C[c] ? ` class="${SY.esc(C[c])}"` : ''}>${!r && !c ? sr : ''}${bar(w(r*3+c*5))}${T[c] ? `<span class="sy-skel-sz" aria-hidden="true">${T[c]}</span>` : ''}</td>`; s+='</tr>'; }
       return s; }
     let s='';
     if(kind==='cards') for(let i=0;i<n;i++) s+=`<div class="sy-skel-card"${h}>${bar(w(i)*.6, 'lg')}${bar(w(i+3))}${bar(w(i+5)*.7)}</div>`;
@@ -880,6 +881,7 @@ const SY_ADMLOG = (function(){
     +'.sy-skel-cards{display:grid;gap:.7em}.sy-skel-card{display:flex;flex-direction:column;justify-content:center;gap:.6em;padding:1em;border:1px solid var(--yellow-91a);border-radius:var(--r-10);background:var(--white);box-sizing:border-box}'
     +'.sy-skel-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.sy-skel-cell{display:flex;flex-direction:column;gap:.4em;min-height:4.2em;padding:.4em;border:1px solid var(--gray-92);border-radius:var(--r-6);background:var(--white);box-sizing:border-box}'
     +'.sy-skel-text{display:flex;flex-direction:column;gap:.75em;padding:.4em 0}'
+    +'.sy-skel-sz{display:block;height:0;overflow:hidden;visibility:hidden}'
     +'tr.sy-skel-tr{pointer-events:none}tr.sy-skel-tr td{padding-top:.8em;padding-bottom:.8em}tr.sy-skel-tr .sy-skel-b{opacity:0;animation:sySkelIn .2s ease .18s forwards,sySkelMove 1.6s linear infinite}'
     +'@media (prefers-reduced-motion:reduce){.sy-skel-b{animation:none}.sy-skel{animation:none;opacity:1}tr.sy-skel-tr .sy-skel-b{animation:none;opacity:1}}'
     +'@media print{.sy-skel,tr.sy-skel-tr{display:none!important}}'
@@ -2346,4 +2348,22 @@ var SY_ESCTOP = (function(){
     e.preventDefault(); e.stopImmediatePropagation(); x.click();
   }, true);
   return Object.freeze({ top });
+})();
+// ▣ js/common/25-special-disc.js — 단체 특별 할인의 처음 목록 · 적용 범위 이름 · 지금 목록 읽기 (SY_SPD · 단체 화면과 고객 응대 매뉴얼이 같이 씀 · 2026-12-29)
+//  처음 목록(BASE)은 예전 js/group/10-price.js 의 SPECIAL 그대로 — 단체 화면이 이 목록을 복사해 씀 · 직원이 「특별 할인 설정」에서 고친 목록은 공유 기록 id spdisc(통화 구분 「특별할인설정」)의 수정 기록 칸 {list:[{k,name,short,rate,proof,on,off,olds}]}
+//  ※ 같은 처음 목록이 서버(cloudflare/worker.js)와 고객 신청서(js/apply.js SCOPE · SP_NOTE)에도 따로 있다 — 할인을 더하거나 바꾸면 거기도 본다
+window.SY_SPD = (function(){
+  const BASE = [
+    {k:'dKansong', name:'간송미술관 제휴', short:'간송', rate:.15, proof:'간송미술관 방문 티켓 (방문일 기준 6개월 이내 것)', on:'view'},
+    {k:'dMerit',   name:'국가유공자',       short:'국가유공자', rate:.30, proof:'국가유공자 증서', on:'sadam'},
+    {k:'dGunwi',   name:'군위 주민',        short:'군위 주민', rate:.50, proof:'주민등록증 또는 등본 (거주지 확인)', on:'view'},
+    {k:'dClergy',  name:'대구대교구 신부·수녀·신학생', short:'대구대교구', rate:1, proof:'소속 증명서 또는 신분증', on:'view'},
+    {k:'dStaff',   name:'직원',             short:'직원', rate:.30, proof:'사원증 (직원 확인)', on:'all'},   // 2026-11-17 직원 할인 30%
+    {k:'dGuide',   name:'가이드(무료)',     short:'가이드(무료)', rate:1, proof:'', on:'view'},   // 2026-11-20 여행사 가이드 무료 (전산: * 가이드(무료) 성인 1명 100%) · 증빙 없음
+  ];
+  const ON = [['view','관람료만'],['sadam','관람료 + 사담'],['all','모든 품목']];
+  // 기록들(items)에서 지금 목록 — 단체 화면 spdList 와 같은 셈(공유 목록 + 그 목록에 없는 처음 것) · off 도 함께 돌려줌(가리는 것은 부르는 쪽)
+  function list(items){ const r=(items||[]).find(x=>x && x.id==='spdisc' && !x.deleted); let j={}; try{ j=JSON.parse((r && r.history)||'{}')||{}; }catch(_){ j={}; }
+    return Array.isArray(j.list) && j.list.length ? j.list.concat(BASE.filter(b=>!j.list.some(x=>x && x.k===b.k))) : BASE.map(s=>({...s})); }
+  return Object.freeze({BASE:Object.freeze(BASE.map(s=>Object.freeze({...s}))), ON:Object.freeze(ON.map(x=>Object.freeze([...x]))), list});
 })();

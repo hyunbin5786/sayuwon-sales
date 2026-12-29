@@ -256,6 +256,7 @@ const SY_ADMLOG = (function(){
     +'.sy-skel-cards{display:grid;gap:.7em}.sy-skel-card{display:flex;flex-direction:column;justify-content:center;gap:.6em;padding:1em;border:1px solid var(--yellow-91a);border-radius:var(--r-10);background:var(--white);box-sizing:border-box}'
     +'.sy-skel-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.sy-skel-cell{display:flex;flex-direction:column;gap:.4em;min-height:4.2em;padding:.4em;border:1px solid var(--gray-92);border-radius:var(--r-6);background:var(--white);box-sizing:border-box}'
     +'.sy-skel-text{display:flex;flex-direction:column;gap:.75em;padding:.4em 0}'
+    +'.sy-skel-sz{display:block;height:0;overflow:hidden;visibility:hidden}'
     +'tr.sy-skel-tr{pointer-events:none}tr.sy-skel-tr td{padding-top:.8em;padding-bottom:.8em}tr.sy-skel-tr .sy-skel-b{opacity:0;animation:sySkelIn .2s ease .18s forwards,sySkelMove 1.6s linear infinite}'
     +'@media (prefers-reduced-motion:reduce){.sy-skel-b{animation:none}.sy-skel{animation:none;opacity:1}tr.sy-skel-tr .sy-skel-b{animation:none;opacity:1}}'
     +'@media print{.sy-skel,tr.sy-skel-tr{display:none!important}}'
