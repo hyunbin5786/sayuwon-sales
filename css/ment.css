@@ -110,7 +110,8 @@ main{max-width:1760px}
 @media (max-width:700px){ .m-head .m-until{display:none} }
 /* 채울 곳 (2026-12-03): 멘트 글의 {이름} 표시 · 복사할 때 묻는 창 */
 .m-ph{background:var(--amber-soft);color:var(--amber);border-radius:var(--r-4);padding:0 3px;font-weight:700}
-.fill-box{position:relative}
+.fill-box{position:relative;width:min(460px,100%);--win-top-w:100px}   /* 칸 채우기 · 빈칸 넣기 창: 제목이 한 줄에 (2026-12-29 · 오른쪽 비움 = 「복사」 단추 하나만큼 · 그래도 길면 낱말 단위로만 꺾음) */
+.fill-box h2{word-break:keep-all;overflow-wrap:anywhere}
 .fill-f{display:flex;flex-direction:column;gap:10px;margin-bottom:6px}
 .fill-f .ef > span{font-size:var(--fs-13);color:var(--muted)}
 .fill-box .err:empty{display:none}
