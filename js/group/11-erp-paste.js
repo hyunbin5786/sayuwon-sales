@@ -192,6 +192,8 @@ function fillFromErp(list){
   if(o.people){ set('people', o.people); const ist=Object.entries(istuMap({istu:o.istu})).filter(([a])=>isAreaKey(a)).reduce((a,[,n])=>a+n,0); set('pstu', String(Math.min(numOf(o.people), ist || Math.max(0, ...list.map(x=>+x.students||0)))));   // 관람 인원 학생 = 전산 관람 · 관람+식사 줄의 학생 합 (줄에 못 나눈 것은 전산 예약인원 「학생 : n명」 · 없으면 0 · 2026-12-23)
     if(!ist && pplStu(rec)>0){ const i0=String(rec.istu||''); viewsParse(rec.views).forEach(x=>pplStuDefault('v:'+x.src)); if(String(rec.istu||'')!==i0 && !ch.includes('istu')) ch.push('istu'); } }   // 전산이 학생 줄을 따로 두지 않고 예약인원에만 「학생 : n명」 이면 학생 가격이 있는 관람 줄에 그 학생을 넣음
   if(o.date) set('date', o.date);
+  { const r0={...rec, vday:''}, keep=viewsParse(rec.views).map(x=>x.src).filter(s=>normSrc(erpViewSrc(s, r0))!==normSrc(daySrc(s, r0))).map(normSrc);   // 전산이 방문일과 다른 요일 관람권(가격이 다름)이면 그 품목은 이름 그대로 계산 (12-quote-stage-list.js vdayKeep · 2026-12-29)
+    set('vday', keep.length && rec.date ? `${rec.date}|${[...new Set(keep)].join(';')}` : ''); }
   if(org && !rec.org) set('org', org);
   if(phone && !rec.c0_phone) set('c0_phone', fmtPhone(phone));
   SPECIAL.forEach(s=>{ if(sp[s.k]) set(s.k, String(sp[s.k])); });
@@ -207,18 +209,20 @@ function fillFromErp(list){
 function erpCompare(list){
   // 관람 · 굿즈는 글자 그대로 비교하면 띄어쓰기 · 평일/주말 · 순서 · 같은 품목이 두 줄로 나뉜 것만으로도 '다름'이 되어 같은 내용이 다르다고 떴음 (2026-11-16)
   // → 품목(평일 · 주말은 방문일에 맞춰, 띄어쓰기 무시)별 수량 합으로 비교. 다를 때는 시간대까지 보이게 (관람 (9~18시) 20명)
-  const qmap = (k,v) => { const m={}; (k==='views'?viewsParse(v):goodsParse(v)).forEach(x=>{ const key=normSrc(k==='views'?daySrc(x.src, rec):x.src); m[key]=(m[key]||0)+(+x.qty||0); }); return JSON.stringify(Object.keys(m).sort().filter(a=>m[a]).map(a=>[a,m[a]])); };
-  const same = (k,a,b) => (k==='views'||k==='goods') ? qmap(k,a)===qmap(k,b) : String(a||'')===String(b||'');
+  // 전산 쪽(e) 관람은 erpViewSrc: 방문일과 다른 요일 관람권을 가격이 다르면 그대로 봄 (2026-12-29 · 예전엔 방문일 요일로 바꿔 「이미 일치」 · 금액은 표에서만 차이)
+  const vs = (s,e) => e ? erpViewSrc(s, rec) : daySrc(s, rec);
+  const qmap = (k,v,e) => { const m={}; (k==='views'?viewsParse(v):goodsParse(v)).forEach(x=>{ const key=normSrc(k==='views'?vs(x.src,e):x.src); m[key]=(m[key]||0)+(+x.qty||0); }); return JSON.stringify(Object.keys(m).sort().filter(a=>m[a]).map(a=>[a,m[a]])); };
+  const same = (k,a,b) => (k==='views'||k==='goods') ? qmap(k,a,true)===qmap(k,b) : String(a||'')===String(b||'');
   const {o:o0, unknown}=erpFields(list), o=erpSameApply(semSplit(o0));
   // 학생: 전산 관람(학생) 줄 ↔ 예약 관람 줄의 학생 인원 (둘 다 관람 한 줄로 합쳐 비교하고, 학생 인원은 따로)
   const eS=viewsStu(o.views, ''), mS=viewsStu(rec.views, rec.istu);
   o.views=eS.views; const mineViews=mS.views;
   const stuTx = v => { const a=v.rows.filter(r=>v.stu[normSrc(daySrc(r.src, rec))]).map(r=>`${viewLabel(daySrc(r.src, rec))} 학생 ${v.stu[normSrc(daySrc(r.src, rec))]}명`); return a.join(', ') || '없음'; };
   const stuSame = JSON.stringify(Object.entries(eS.stu).sort())===JSON.stringify(Object.entries(mS.stu).sort());
-  const show=(k,v)=>!v?(k==='viewN'?'자동':'없음'):k==='goods'?goodsText({goods:v}):k==='views'?viewsParse(v).map(x=>`${viewLabel(daySrc(x.src, rec))} ${x.qty}명`).join(', '):k==='date'?dateLabel(v):/^\d+$/.test(String(v))&&UNIT(k)?v+(k==='people'||/^sadam|mabangL/.test(k)?'명':UNIT(k)):v;
+  const show=(k,v,e)=>!v?(k==='viewN'?'자동':'없음'):k==='goods'?goodsText({goods:v}):k==='views'?viewsParse(v).map(x=>{ const s=vs(x.src,e); return `${viewLabel(s)}${vdayTag(s, rec)} ${x.qty}명`; }).join(', '):k==='date'?dateLabel(v):/^\d+$/.test(String(v))&&UNIT(k)?v+(k==='people'||/^sadam|mabangL/.test(k)?'명':UNIT(k)):v;
   const mv = k => k==='views' ? mineViews : rec[k];
   const d=[...ERP_FILL_KEYS(),'people','date'].filter(k=>!same(k, o[k], mv(k)) && !((k==='people'||k==='date') && !o[k]))
-    .map(k=>({k, label:k==='goods'?'굿즈':k==='views'?'관람 · 관람+식사':k==='viewN'?'기본 관람권 인원':LABEL[k]||k, mine:show(k,mv(k)), erp:show(k,o[k])}));
+    .map(k=>({k, label:k==='goods'?'굿즈':k==='views'?'관람 · 관람+식사':k==='viewN'?'기본 관람권 인원':LABEL[k]||k, mine:show(k,mv(k)), erp:show(k,o[k],true)}));
   if(!stuSame) d.push({k:'istu', label:'학생 인원', mine:stuTx(mS), erp:stuTx(eS)});
   unknown.forEach(p=>d.push({k:'?', label:'알아보지 못한 전산 상품', mine:'-', erp:p}));
   { const fe=erpFeeOf(list), fr=feeOfRec(rec); if(fe && fr.saw+fr.shilla!==fe) d.push({k:'fee', label:'수수료', mine: fr.saw+fr.shilla ? `${won(fr.saw+fr.shilla)}원` : '없음', erp:`${won(fe)}원 (발생수수료)`}); }   // 수수료 (2026-12-15 · 붙여 넣을 때 나누기 창에서 넣으므로 보통은 같음)
@@ -241,7 +245,9 @@ function applyErpList(list, how, diff){
     erpPendingTask=null; }
   if(how!=='keep'){ const e=tasks.find(x=>x.id==='gerp' && !x.removed && x.done) || tasks.find(x=>x.id==='erp'); if(e && e.done){ e.base=erpSnap(); const fx=tasks.find(x=>x.id==='erpfix'); if(fx && !fx.done) fx.changes=[]; } }   // 예약 내용 = 전산 → 전산 예약 수정 기준도 지금 내용
   startTimer(); renderTasks(); renderSide(); autoSave();
-  toast(how==='fill' ? `전산 내역 ${list.length}건 · 예약 내용을 전산 내역대로 맞췄습니다.` : how==='keep' ? `전산 내역 ${list.length}건 · 예약 내용은 그대로 두고 추후 과업 '전산 예약을 예약 내용대로 수정'을 만들었습니다.` : `전산 내역 ${list.length}건 · 예약 내용과 일치합니다.`);
+  // 품목 · 인원은 같아도 금액(견주기 표의 총 금액 · 사유원 · 신라)이 다르면 「일치」 라고 하지 않음 (2026-12-29 · 품목 관리 가격 · 할인이 전산과 다를 때)
+  const r=resTotals(), t=erpTotals(list, true), moneyOff = r && ['tot','saw','shilla'].some(k=>Math.abs((r[k]||0)-(t[k]||0))>=1);
+  (moneyOff ? m=>SY.toast(m, 4200) : toast)(how==='fill' ? `전산 내역 ${list.length}건 · 예약 내용을 전산 내역대로 맞췄습니다.${moneyOff?' 금액은 아직 다릅니다 — 표의 ✗ 를 확인하세요.':''}` : how==='keep' ? `전산 내역 ${list.length}건 · 예약 내용은 그대로 두고 추후 과업 '전산 예약을 예약 내용대로 수정'을 만들었습니다.` : moneyOff ? `전산 내역 ${list.length}건 · 품목 · 인원은 같지만 금액이 다릅니다 — 표의 ✗ 를 확인하세요.` : `전산 내역 ${list.length}건 · 예약 내용과 일치합니다.`);
 }
 async function takeErpText(text, opt){   // opt.fill = 예약 칸이 새 예약이었으면 견주지 않고 전산대로 채움 (전산내역 입력 창에서 상담 내역과 함께 붙여 넣었을 때 · 2026-12-15)
   const list=parseErp(text);

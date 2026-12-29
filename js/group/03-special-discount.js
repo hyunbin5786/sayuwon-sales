@@ -186,9 +186,9 @@ function itemSelectHTML(k, rows){
   const dayOk = it => { const s=String(it.src); if(/^(평일|주말\/공휴일|공휴일)/.test(s)) return s.startsWith(day);
     if(it.day==='day' || it.day==='end') return (it.day==='end')===red;
     return /주말|공휴일/.test(s) ? red : /평일/.test(s) ? !red : true; };
-  const area = catalogItems().filter(it=>(it.kind==='view' || it.kind==='package' || it.kind==='vprog') && (!it.merged || (itemKind(k)==='varea' && normSrc(daySrc(k.slice(2), rec))===normSrc(it.src))) && !/네이버/.test(it.src) && dayOk(it) && it.price!=null);   // 관람권(9~18 · 13~18 · 학생 등)도 모두 여기서 고름
+  const area = catalogItems().filter(it=>(it.kind==='view' || it.kind==='package' || it.kind==='vprog') && (!it.merged || (itemKind(k)==='varea' && normSrc(daySrc(k.slice(2), rec))===normSrc(it.src))) && !/네이버/.test(it.src) && (dayOk(it) || (itemKind(k)==='varea' && vdayKeep(k.slice(2), rec) && normSrc(k.slice(2))===normSrc(it.src))) && it.price!=null);   // 전산대로 맞춘 다른 요일 관람권(vday)도 그 줄에서는 보임   // 관람권(9~18 · 13~18 · 학생 등)도 모두 여기서 고름
   const areaOpt = it => { const pm=String(it.src).match(/\(관람,\s*(.+)\)$/), sk=pm ? SADAM_OF[normSrc(pm[1])] : null, hae=HAE.includes(normSrc(it.src)), v = hae && k!=='v:'+it.src ? 'haeorum' : sk || 'v:'+it.src;
-      return opt(v, noDay(pm ? '관람 + '+pm[1] : viewLabel(it.src)), used.has(v), k===v || (itemKind(k)==='varea' && normSrc(daySrc(k.slice(2), rec))===normSrc(it.src))); };
+      return opt(v, noDay(pm ? '관람 + '+pm[1] : viewLabel(it.src))+vdayTag(it.src, rec), used.has(v), k===v || (itemKind(k)==='varea' && normSrc(daySrc(k.slice(2), rec))===normSrc(it.src))); };
   const haeIn = area.some(it=>HAE.includes(normSrc(it.src)));   // 품목 관리의 해오름 산책이 목록에 있으면 그 줄이 해오름 칸 (같은 품목 두 번 없게)
   const haeKind = (catalogItems().find(it=>normSrc(it.src)===normSrc(progSrc('haeorum', rec)))||{}).kind;
   const haeOpt = !haeIn && FIELDS.some(f=>f[1]==='haeorum') ? opt('haeorum', noDay(itemLabel(progSrc('haeorum', rec))), used.has('haeorum'), k==='haeorum') : '';   // 품목 관리에 없거나 다른 구분이면 예전처럼 관람 묶음에 · 이름은 품목 관리 이름
