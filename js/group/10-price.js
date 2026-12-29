@@ -108,21 +108,14 @@ function priceSections(){
 // ---------- 할인 ----------
 // 단체 할인: 20명 미만 사전예약 5%, 20명 이상 단체예약 10% → 관람 · 관람+사담(런치 · 디너) 상품에만
 // 특별 할인(사람마다): 그 사람은 단체 할인과 비교해 큰 쪽 하나만
-const SPECIAL = [
-  {k:'dKansong', name:'간송미술관 제휴', short:'간송', rate:.15, proof:'간송미술관 방문 티켓 (방문일 기준 6개월 이내 것)', on:'view'},
-  {k:'dMerit',   name:'국가유공자',       short:'국가유공자', rate:.30, proof:'국가유공자 증서', on:'sadam'},
-  {k:'dGunwi',   name:'군위 주민',        short:'군위 주민', rate:.50, proof:'주민등록증 또는 등본 (거주지 확인)', on:'view'},
-  {k:'dClergy',  name:'대구대교구 신부·수녀·신학생', short:'대구대교구', rate:1, proof:'소속 증명서 또는 신분증', on:'view'},
-  {k:'dStaff',   name:'직원',             short:'직원', rate:.30, proof:'사원증 (직원 확인)', on:'all'},   // 2026-11-17 직원 할인 30%
-  {k:'dGuide',   name:'가이드(무료)',     short:'가이드(무료)', rate:1, proof:'', on:'view'},   // 2026-11-20 여행사 가이드 무료 (전산: * 가이드(무료) 성인 1명 100%) · 증빙 없음
-];
+const SPECIAL = SY_SPD.BASE.map(s=>({...s}));   // 처음 목록은 공통 js/common/25-special-disc.js (2026-12-29 · 고객 응대 매뉴얼의 할인 표와 같이 씀)
 // ===== 할인되는 곳 (2026-12-18 운영팀 「어떤 거는 관람만 되고 · 조건이 안 맞는 데에는 자동으로 안 눌리게」) =====
 //  on = view(관람료만) · sadam(관람료 + 사담 식사) · all(모든 품목 — 예전과 같음 · 직원 · 새로 더한 할인의 기본)
 //  관람 줄 = 다 · 관람+식사 · 관람+프로그램 줄 = 관람 부분(비과세 · splitOf 의 tf)만, sadam 이면 관람+사담 줄은 다 · 그 밖의 줄(굿즈 · 프로그램 · 몽몽마방 · 수수료) = all 만
 //  사람마다 단체 할인과 견줘 큰 쪽 하나만(관람 부분만 받는 할인이 이기면 식사 부분은 할인 없음 · 12-quote-stage-list.js quoteBlocks · 고객 신청서 js/apply.js calcDisc 와 같은 셈)
 //  기업 프로모션(promo.html · promodb)의 업체도 줄마다 고를 수 있음: 관람 % = 관람 부분 · 식사 등 % = 관람+사담 줄의 식사 부분 (isp 열쇠 pm.줄id.관람%.식사%)
 //  견적서 화면(document/js/document.js discGroups · blockRows)은 넘겨받은 글 「* 간송 2명 15% (관람만 · 나머지 10%)」 를 같은 뜻으로 읽음 — 바꾸면 둘 다
-const SP_ON = [['view','관람료만'],['sadam','관람료 + 사담'],['all','모든 품목']];
+const SP_ON = SY_SPD.ON;
 const spOnOk = v => SP_ON.some(x=>x[0]===v);
 function spLineOf(src){ src=String(src||''); if(!src) return 'other'; if(isPkgSrc(src)) return /사담/.test(src) ? 'sadam' : 'pkg';
   const it=catalogItems().find(x=>normSrc(x.src)===normSrc(src)); if(it) return it.kind==='view' ? 'view' : 'other';

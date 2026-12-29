@@ -191,6 +191,20 @@ body > header{position:sticky;top:0;z-index:30}
 .mn-blk > .ed-tr{position:absolute;top:4px;right:0;z-index:1}
 .md table.mn-fnb{width:auto;min-width:min(100%,420px)}
 .md table.mn-fnb td:not(:nth-child(2)),.md table.mn-fnb th{white-space:nowrap}
+/* 다른 화면에서 가져온 할인 표 ({{특별할인}} · {{기업프로모션}} · {{협업여행사}}) — 제목 = 그 화면 링크 · 넓으면 표 상자 안에서만 옆으로 */
+.md .tw{overflow-x:auto;margin:6px 0}
+.md table.mn-live{margin:0;font-size:var(--fs-13)}
+.md table.mn-live caption{text-align:left;font-weight:700;padding:0 0 4px;color:var(--green-24)}
+.md table.mn-live th,.md table.mn-live td:first-child,.md table.lv-sp td:nth-child(2),.md table.lv-sp td:nth-child(3),.md table.lv-pm td:nth-child(4){white-space:nowrap}
+.md table.lv-pm td:first-child{white-space:normal;min-width:7em}
+/* 본문 두 열 (2026-12-29) — 넓은 화면에서만 · 좁으면 한 줄 */
+.mn-cols{display:block}
+@media (min-width:1200px){
+  .mn-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+  .mn-col > .mn-part + .mn-part{margin-top:22px}
+  .mn-fq2 .fq-list{columns:2;column-gap:10px}
+  .mn-fq2 .fq-list .fq{break-inside:avoid}
+}
 .mn-part + .mn-part{margin-top:22px}
 @media (max-width:820px){
   .mn-search{grid-template-columns:minmax(0,1fr) auto}
