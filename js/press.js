@@ -102,26 +102,45 @@
   // ---------- 칸 (직접 추가 · 수정 창이 같이 씀) ----------
   function formHTML(p, r){ r=r||{}; const g=p==='pe' && SY_PRESS.waiting(r) ? G.get(r.id) : null, mine=g ? (g.bs||[g.b]) : beatsOf(r), extra=mine.filter(b=>!BEATS.includes(b));
     const isNew = p==='pa', tagOn = isNew || (p==='pe' && SY_PRESS.waiting(r));   // 기자 추가 창 · AI 대기 줄의 수정 창에 「자동」 · 「AI 대기」 (2026-12-10 · 2026-12-15 수정 창도)
-    const f=(k, lab, attrs)=>`<label class="pr-f pr-f-${k}"><span>${lab}${isNew && k==='cat' ? '<span class="pr-bt" id="pa_ctg" hidden>자동</span>' : ''}</span><input id="${p}_${k}" value="${esc(r[k]||'')}" ${attrs||'data-ime="ko" autocomplete="off"'}></label>`;
-    const src=String(r.beatsrc||'').split('\n').map(s=>s.trim()).filter(s=>/^https?:\/\//.test(s));
-    return `<div class="pr-form">`
-      + `<div class="pr-f pr-f-beat"><span>기자 구분${tagOn ? `<span class="pr-bt${g?'':' chk'}" id="${p}_btg"${g?` data-auto="1" title="자동 · ${esc(g.why)}"`:''}>${g?'자동':'AI 대기'}</span>` : ''}</span><div class="pr-beats">${[...BEATS, ...extra].map(b=>`<label class="pr-bk"><input type="checkbox" data-beat="${p}" value="${esc(b)}"${mine.includes(b)?' checked':''}><span>${esc(b)}</span></label>`).join('')}</div>`
-      + (src.length ? `<div class="pr-src-links"><span>근거 기사</span>${src.map((u,i)=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" title="${esc(u)}">기사 ${i+1}</a>`).join('')}</div>` : '') + `</div>`
-      + f('cat', '매체 구분') + f('media', '매체') + f('name', '이름') + f('pos', '직위 · 소속')
+    const f=(k, lab, attrs)=>`<label class="pr-f pr-f-${k}"><span>${lab}</span><input id="${p}_${k}" value="${esc(r[k]||'')}" ${attrs||'data-ime="ko" autocomplete="off"'}></label>`;
+    const src=String(r.beatsrc||'').split('\n').map(s=>s.trim()).filter(s=>/^https?:\/\//.test(s)), arts=artsOf(r);
+    return `<div class="pr-form2"><div class="pr-form">`
+      + f('name', '이름 직위') + f('pos', '소속') + f('media', '매체')
+      + `<label class="pr-f pr-f-cat"><span>매체 구분${isNew ? '<span class="pr-bt" id="pa_ctg" hidden>자동</span>' : ''}</span>${catSel(p, r.cat)}</label>`
+      + `<div class="pr-f pr-f-beat"><span>기자 구분${tagOn ? `<span class="pr-bt${g?'':' chk'}" id="${p}_btg"${g?` data-auto="1" title="자동 · ${esc(g.why)}"`:''}>${g?'자동':'AI 대기'}</span>` : ''}</span>`
+      + `<div class="pr-bdd"><button type="button" class="sy-sel pr-bbtn" data-bdd="${p}" aria-haspopup="true" aria-expanded="false">${bddLabel(mine)}</button>`
+      + `<div class="pr-bpop" data-bpop="${p}" hidden><div class="pr-beats">${[...BEATS, ...extra].map(b=>`<label class="pr-bk"><input type="checkbox" data-beat="${p}" value="${esc(b)}"${mine.includes(b)?' checked':''}><span>${esc(b)}</span></label>`).join('')}</div></div></div></div>`
       + f('phone', '휴대폰', `type="tel" data-tel inputmode="tel" autocomplete="off" placeholder="010-0000-0000"`) + f('email', '이메일', `type="email" autocomplete="off" spellcheck="false"`)
       + `<label class="pr-f pr-f-memo"><span>메모</span><textarea id="${p}_memo" rows="3" data-ime="ko">${esc(r.memo||'')}</textarea></label>`
-      + `<div class="pr-f pr-f-arts"><span>사유원 기사</span><div class="pr-arts" data-artbox="${p}">${artsOf(r).map(artRow).join('')}</div><div><button type="button" class="btn sm" data-artadd="${p}">＋ 기사 추가</button></div></div>`
-      + `</div><div class="pr-dup"><p class="err" id="${p}_err"></p><button type="button" class="btn sm" data-dupgo="${p}" hidden>이 기자의 기사로 넣기</button></div>`; }
+      + `</div><div class="pr-side"><div class="pr-side-h"><b>사유원 기사 <span class="pr-acn" data-acn="${p}">${arts.length}</span>건</b><button type="button" class="btn sm" data-artadd="${p}">＋ 기사 추가</button></div>`
+      + `<div class="pr-arts" data-artbox="${p}">${arts.map(artRow).join('')}</div>`
+      + (src.length ? `<div class="pr-src-links"><span>근거 기사</span>${src.map((u,i)=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" title="${esc(u)}">기사 ${i+1}</a>`).join('')}</div>` : '')
+      + `</div></div><div class="pr-dup"><p class="err" id="${p}_err"></p><button type="button" class="btn sm" data-dupgo="${p}" hidden>이 기자의 기사로 넣기</button></div>`; }
+  // 기자 구분 드롭다운(여럿 고르기 · 2026-12-29 운영팀) — 체크 칸은 그대로(data-beat) · 단추에 고른 것을 이름표로
+  const bddLabel = L => L.length ? L.map(b=>`<span class="pr-bchip">${esc(b)}</span>`).join('') : '<span class="pr-bnone">고르기</span>';
+  function bddPaint(p){ const b=document.querySelector(`[data-bdd="${p}"]`); if(b) b.innerHTML=bddLabel([...document.querySelectorAll(`[data-beat="${p}"]:checked`)].map(x=>x.value)); }
+  const bddClose = () => document.querySelectorAll('.pr-bpop:not([hidden])').forEach(pp=>{ pp.hidden=true; const b=document.querySelector(`[data-bdd="${pp.dataset.bpop}"]`); if(b) b.setAttribute('aria-expanded','false'); });
+  document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('[data-bdd]');
+    if(b){ const pp=document.querySelector(`[data-bpop="${b.dataset.bdd}"]`), open=pp.hidden; bddClose(); if(open){ pp.hidden=false; b.setAttribute('aria-expanded','true'); } return; }
+    if(!(e.target.closest && e.target.closest('.pr-bpop'))) bddClose(); });
+  document.addEventListener('change', e=>{ const p=e.target.dataset && e.target.dataset.beat; if(p) bddPaint(p); });
+  // 매체 구분 드롭다운 (2026-12-29) — 지금 쓰는 구분 · 맨 끝 「새 구분 직접 입력」 을 고르면 글 칸으로
+  function catSel(p, v){ v=String(v||''); const n=new Map(); rows.forEach(r=>{ const c=String(r.cat||'').trim(); if(c) n.set(c, (n.get(c)||0)+1); }); if(v && !n.has(v)) n.set(v, 0);
+    const L=[...n.keys()].sort((a,b)=>n.get(b)-n.get(a) || a.localeCompare(b, 'ko'));
+    return `<select class="sy-sel" id="${p}_cat"><option value="">고르기</option>${L.map(c=>`<option value="${esc(c)}"${c===v?' selected':''}>${esc(c)}</option>`).join('')}<option value="__new">＋ 새 구분 직접 입력</option></select>`; }
+  document.addEventListener('change', e=>{ const t=e.target; if(t.tagName==='SELECT' && /^p[ae]_cat$/.test(t.id) && t.value==='__new'){ const i=document.createElement('input'); i.id=t.id; i.setAttribute('data-ime','ko'); i.autocomplete='off'; i.placeholder='새 매체 구분'; t.replaceWith(i); i.focus(); i.dispatchEvent(new Event('input', {bubbles:true})); } });
+  const setCat = (el, v) => { if(el.tagName==='SELECT' && v && ![...el.options].some(o=>o.value===v)) el.add(new Option(v, v), el.options.length-1); el.value=v; };
   // 기사 한 줄 (제목 · 주소 · 날짜 · 열기 · 빼기) — 매체 · 어떻게 들어왔는지는 줄에 실어 둠 (2026-12-07)
   const artRow = a => { a=a||{}; return `<div class="pr-art" data-m="${esc(a.m||'')}" data-src="${esc(a.src||'직접')}"><input class="pr-a-t" value="${esc(a.t||'')}" placeholder="기사 제목" aria-label="기사 제목" data-ime="ko" autocomplete="off"><input class="pr-a-u" type="url" value="${esc(a.u||'')}" placeholder="https://" aria-label="기사 주소" autocomplete="off" spellcheck="false"><input type="date" class="pr-a-d" value="${esc(a.d||'')}" data-ph="날짜" aria-label="기사 날짜">${a.u ? SY.openIcon('target="_blank" rel="noopener noreferrer"', {href:a.u, label:'기사 열기', sm:1}) : '<span></span>'}<button type="button" class="btn sm" data-artdel>빼기</button></div>`; };
+  const acnPaint = p => { const c=document.querySelector(`[data-acn="${p}"]`), box=document.querySelector(`[data-artbox="${p}"]`); if(c && box) c.textContent=box.querySelectorAll('.pr-art').length; };
   const artsVal = p => { const box=document.querySelector(`[data-artbox="${p}"]`), out=[], seen=new Set(); if(!box) return '';
     box.querySelectorAll('.pr-art').forEach(el=>{ const u=el.querySelector('.pr-a-u').value.trim(); if(!/^https?:\/\/\S+$/.test(u) || seen.has(u)) return; seen.add(u);
       out.push({u, t:el.querySelector('.pr-a-t').value.trim(), m:el.dataset.m||'', d:el.querySelector('.pr-a-d').value||'', src:el.dataset.src||'직접'}); });
     return out.length ? JSON.stringify(out) : ''; };
   const artsBad = p => [...document.querySelectorAll(`[data-artbox="${p}"] .pr-art`)].some(el=>{ const u=el.querySelector('.pr-a-u').value.trim(), t=el.querySelector('.pr-a-t').value.trim(); return (u || t) && !/^https?:\/\/\S+$/.test(u); });
   document.addEventListener('click', e=>{ const add=e.target.closest && e.target.closest('[data-artadd]');
-    if(add){ const box=document.querySelector(`[data-artbox="${add.dataset.artadd}"]`); box.insertAdjacentHTML('beforeend', artRow()); SY.enhanceDates(box, {bad:toast}); box.lastElementChild.querySelector('.pr-a-t').focus(); return; }
-    const del=e.target.closest && e.target.closest('[data-artdel]'); if(del){ const box=del.closest('.pr-arts'); del.closest('.pr-art').remove(); box.dispatchEvent(new Event('input', {bubbles:true})); } });
+    if(add){ const box=document.querySelector(`[data-artbox="${add.dataset.artadd}"]`); box.insertAdjacentHTML('beforeend', artRow()); SY.enhanceDates(box, {bad:toast}); acnPaint(add.dataset.artadd); box.lastElementChild.querySelector('.pr-a-t').focus(); return; }
+    const del=e.target.closest && e.target.closest('[data-artdel]'); if(del){ const box=del.closest('.pr-arts'); del.closest('.pr-art').remove(); acnPaint(box.dataset.artbox); box.dispatchEvent(new Event('input', {bubbles:true})); } });
   const formVal = p => { const o={}; FIELDS.forEach(([k])=>{ const el=document.getElementById(p+'_'+k); o[k]=el ? el.value.trim() : ''; }); if(SY.telBlank(o.phone)) o.phone='';
     o.beat=[...document.querySelectorAll(`[data-beat="${p}"]:checked`)].map(x=>x.value).join(', '); o.arts=artsVal(p); return o; };
   // 적는 동안 이미 있는 사람인지 알림 (막지는 않음 — 「추가」 · 「저장」 때 한 번 더 물음)
@@ -221,8 +240,8 @@
   function paTags(){ const c=$('#pa_cat'), tg=$('#pa_btg'); if(!c || !tg) return; $('#pa_ctg').hidden=!c.dataset.auto;
     const any=paBeats().some(x=>x.checked), au=any && !!tg.dataset.auto; tg.hidden=any && !au; tg.textContent=au?'자동':'AI 대기'; tg.classList.toggle('chk', !au); }
   function paAuto(){ const c=$('#pa_cat'), tg=$('#pa_btg'), md=$('#pa_media').value;
-    if(!c.value || c.dataset.auto){ const v=catOf(md); c.value=v; if(v) c.dataset.auto='1'; else delete c.dataset.auto; }
-    if(!paBeats().some(x=>x.checked) || tg.dataset.auto){ const g=SY_PRESS.guess(rows, {media:md, pos:$('#pa_pos').value, email:$('#pa_email').value, phone:$('#pa_phone').value}), v=g ? g.b : '', vs=g ? (g.bs||[g.b]) : []; paBeats().forEach(x=>{ x.checked = vs.includes(x.value); }); if(v){ tg.dataset.auto='1'; tg.title='자동 · '+g.why; } else { delete tg.dataset.auto; tg.removeAttribute('title'); } } }
+    if(!c.value || c.dataset.auto){ const v=catOf(md); setCat(c, v); if(v) c.dataset.auto='1'; else delete c.dataset.auto; }
+    if(!paBeats().some(x=>x.checked) || tg.dataset.auto){ const g=SY_PRESS.guess(rows, {media:md, pos:$('#pa_pos').value, email:$('#pa_email').value, phone:$('#pa_phone').value}), v=g ? g.b : '', vs=g ? (g.bs||[g.b]) : []; paBeats().forEach(x=>{ x.checked = vs.includes(x.value); }); bddPaint('pa'); if(v){ tg.dataset.auto='1'; tg.title='자동 · '+g.why; } else { delete tg.dataset.auto; tg.removeAttribute('title'); } } }
   AM.addEventListener('input', e=>{ const t=e.target; if(t.closest('#addOneBox')){ if(t.id==='pa_cat') delete t.dataset.auto; if(['pa_media','pa_pos','pa_email','pa_phone'].includes(t.id)) paAuto(); paTags(); aDirty(); dupMsg('pa'); } });   // 직위 · 이메일 · 휴대폰도 근거 (2026-12-15)
   AM.addEventListener('change', e=>{ const t=e.target; if(t.closest('#addOneBox')){ if(t.dataset.beat==='pa'){ delete $('#pa_btg').dataset.auto; $('#pa_btg').removeAttribute('title'); paTags(); } aDirty(); } else onImpChange(e); });
   const aDirty = () => { const v=formVal('pa'); $('#addGo').classList.toggle('dirty', mode==='one' ? Object.values(v).some(Boolean) : impPick().length>0); };
