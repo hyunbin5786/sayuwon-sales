@@ -8,7 +8,7 @@
 #   지난 기사까지 모두 찾기 (한 번 · 몇 분 걸림):           … -File tools\news.ps1 -Deep        (-From 2015 = 그 해부터 · 기본 2010 · -DryRun 과 함께면 세어만)
 #     구글 뉴스는 한 번에 100건까지만 주므로 기간을 나눠(한 해 → 넘치면 반씩) 여러 번 묻고, 「사유원 군위」 같은 말로도 한 번씩 더 묻는다
 #   주소 목록으로 넣기 (웹 검색으로 찾은 원문 주소 등):     … -File tools\news.ps1 -Add 목록.txt  (글 파일 · 한 줄에 주소 하나 → 그 쪽을 열어 제목 · 매체 · 날짜 · 기자 이름을 읽어 보냄 · 구글 뉴스 주소로 들어와 있던 같은 기사는 원문 주소로 바뀜)
-# 바깥으로 나가는 것은 검색어 「사유원」뿐. 서버에는 기사 제목 · 매체 · 날짜 · 주소만 보냄(기자 · 고객 자료 없음). 받은 글은 자료로만 씀.
+# 바깥으로 나가는 것은 검색어 「사유원」 · 「Sayuwon」(영어 구글 뉴스 · 2026-12-29)뿐. 서버에는 기사 제목 · 매체 · 날짜 · 주소만 보냄(기자 · 고객 자료 없음). 받은 글은 자료로만 씀.
 # 보내는 곳: 배포 서버 + 테스트 서버 (서버가 예전 코드면 그 서버는 건너뜀 · 서버가 같은 기사는 한 번만 올림 · 사람이 「추가」 · 「아님」을 정함)
 # 로그인은 tools\my-login.json 의 name · emp (저장소에 올리지 않음 · tools\backup.ps1 과 같은 파일)
 # ※ 매일 자동은 이 PC 의 작업 스케줄러가 돌림 → 이 PC 가 켜져 있을 때만 (꺼져 있었으면 켠 뒤에)
@@ -63,10 +63,10 @@ try {
   [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
   $utf8 = New-Object Text.UTF8Encoding $false
   $seen = @{}; $items = New-Object Collections.ArrayList; $asked = 0
-  function Get-News([string]$q) {
+  function Get-News([string]$q, [switch]$En) {   # -En = 영어(미국) 구글 뉴스 — 외국 기사 (2026-12-29 운영팀 「영어도 찾기」)
     for ($try = 1; $try -le 3; $try++) {
       try { $wc = New-Object Net.WebClient; $wc.Encoding = $utf8; $wc.Headers['User-Agent'] = 'Mozilla/5.0'
-        $text = $wc.DownloadString('https://news.google.com/rss/search?q=' + [Uri]::EscapeDataString($q) + '&hl=ko&gl=KR&ceid=KR:ko'); $wc.Dispose()
+        $text = $wc.DownloadString('https://news.google.com/rss/search?q=' + [Uri]::EscapeDataString($q) + $(if ($En) { '&hl=en-US&gl=US&ceid=US:en' } else { '&hl=ko&gl=KR&ceid=KR:ko' })); $wc.Dispose()
         $script:asked++; $list = Read-Rss $text; $new = 0
         foreach ($a in $list) { if (-not $seen.ContainsKey($a.u)) { $seen[$a.u] = 1; [void]$items.Add($a); $new++ } }
         return @($list.Count, $new)
@@ -125,11 +125,13 @@ try {
     }
     $end = (Get-Date).Date.AddDays(1)
     for ($y = $From; $y -le $end.Year; $y++) { $a = Get-Date -Year $y -Month 1 -Day 1 -Hour 0 -Minute 0 -Second 0; $b = $a.AddYears(1); if ($b -gt $end) { $b = $end }; Get-Range $a.Date $b }
+    [void](Get-News '"Sayuwon"' -En); Start-Sleep -Milliseconds 900   # 영어(미국) 구글 뉴스 (2026-12-29)
     foreach ($q in @($query, 'Sayuwon')) {   # 낱말을 덧붙여 묻지 않음(2026-12-10) — 「사유원 여행」처럼 물으면 구글이 「여행」만 맞는 기사까지 채워 줘서 상관없는 기사가 많이 들어왔음
       $r = Get-News $q; "  「$q」 $($r[0])건 (새것 $($r[1]))"; Start-Sleep -Milliseconds 900 }
   } else {
     # 걸리는 것 모두(100건까지) + 최근 14일 — 서버가 같은 기사는 한 번만 올림
     foreach ($q in @($query, "$query when:14d")) { [void](Get-News $q) }
+    [void](Get-News '"Sayuwon"' -En)   # 영어(외국) 기사 — 영어(미국) 구글 뉴스 (2026-12-29 운영팀 「영어도 찾기」)
   }
   if (-not $items.Count) { throw '구글 뉴스에서 기사를 하나도 받지 못했습니다' }
   if ($List) { [IO.File]::WriteAllLines($List, [string[]]@($items | ForEach-Object { [string]$_.t }), (New-Object Text.UTF8Encoding $false)); "찾은 기사 $($items.Count)건의 제목을 파일에 적음 — 서버에 보내지 않음"; exit 0 }
