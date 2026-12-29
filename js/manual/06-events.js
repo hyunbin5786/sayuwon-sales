@@ -31,7 +31,7 @@
     const fq=e.target.closest('summary[data-fq]'); if(fq && wide()){ e.preventDefault(); peek(fq.dataset.fq); return; }   // 넓은 화면: FAQ 답은 셋째 열에 (펼치지 않음)
     const t=e.target.closest('#ccOut,[data-go],[data-fcat],[data-peek],[data-close],[data-edit],[data-add],[data-del],[data-fclose],#fSave,[data-goto],[data-file],#ntSave,[data-nselff],[data-nhold],[data-papply],[data-phold],[data-hview],[data-hback],[data-trash],[data-restore]'); if(!t) return;
     if(t.dataset.go!=null){ const re=view==='notice' || !!$('#q').value.trim() || !document.getElementById('pt-'+PARTS[0][0]); view=t.dataset.go==='home' ? PARTS[0][0] : t.dataset.go; $('#q').value=''; history.replaceState(null,'','#'+view); closePeek(); if(re || view==='notice') paint();
-      if(view==='notice'){ window.scrollTo(0,0); return; } if(t.dataset.jump) jump(t.dataset.jump); else if(view===PARTS[0][0]) window.scrollTo(0,0); else document.getElementById('pt-'+view)?.scrollIntoView({block:'start'}); spyPin=$('#nav').querySelector(t.dataset.jump ? `a[data-jump="${CSS.escape(t.dataset.jump)}"]` : `a.pt[data-go="${view}"]`); requestAnimationFrame(spy); return; }   // 묶음 · 장을 누르면 다시 그리지 않고 그 자리로 스크롤 (2026-12-29)
+      if(view==='notice'){ mainTop(); return; } if(t.dataset.jump) jump(t.dataset.jump); else if(view===PARTS[0][0]) mainTop(); else document.getElementById('pt-'+view)?.scrollIntoView({block:'start'}); spyPin=$('#nav').querySelector(t.dataset.jump ? `a[data-jump="${CSS.escape(t.dataset.jump)}"]` : `a.pt[data-go="${view}"]`); requestAnimationFrame(spy); return; }   // 묶음 · 장을 누르면 다시 그리지 않고 그 자리로 스크롤 (2026-12-29)
     if(t.dataset.fcat!=null){ faqCat=t.dataset.fcat; paint(); return; }
     if(t.dataset.goto){ goto(t.dataset.goto); return; }
     if(t.dataset.peek){ peek(t.dataset.peek); return; }
@@ -65,7 +65,7 @@
     if(e.key==='/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){ e.preventDefault(); $('#q').focus(); }
     if(e.key==='Enter' && e.target.matches && e.target.matches('[data-peek],[data-goto],[data-trash]')) e.target.click();
   });
-  let qT; $('#q').addEventListener('input', ()=>{ liveEnd(); clearTimeout(qT); qT=setTimeout(()=>{ closePeek(); paint(); window.scrollTo(0,0); }, 180); });
+  let qT; $('#q').addEventListener('input', ()=>{ liveEnd(); clearTimeout(qT); qT=setTimeout(()=>{ closePeek(); paint(); mainTop(); }, 180); });
   window.addEventListener('hashchange', ()=>{ const h=toView(location.hash.slice(1)); if(h!==view){ view=h; paint(); } });
   // 머리 · 찾기 칸 고정 (2026-11-24): 높이를 재서 차례 · 고정 위치에 씀 (--mn-hh 머리 · --mn-th 찾기 칸)
   const fixTop = () => { const h=document.querySelector('body > header'), t=$('.mn-top'); const R=document.documentElement.style; R.setProperty('--mn-hh', (h?h.offsetHeight:0)+'px'); R.setProperty('--mn-th', (t?t.offsetHeight:0)+'px'); };

@@ -123,14 +123,18 @@
   // 차례 따라가기: 본문을 스크롤하면 지금 읽는 묶음(.on) · 장 · 글 제목(.cur)을 차례에 표시
   function spy(){ const N=$('#nav'); if(!N) return; N.querySelectorAll('a.on,a.cur').forEach(a=>{ if(a.dataset.go!=='notice') a.classList.remove('on','cur'); });
     if(view==='notice' || $('#q').value.trim()) return;
-    const top=(document.querySelector('body > header')?.offsetHeight||0)+($('.mn-top')?.offsetHeight||0)+80, bottom=scrollY+innerHeight>=document.documentElement.scrollHeight-2;
+    const M=mainScr(), vb=M ? M.getBoundingClientRect().bottom : innerHeight;   // PC = 본문 칸이 스크롤 상자 (2026-12-29 화면 전체 스크롤 없음) · 휴대폰 = 페이지
+    const top=M ? M.getBoundingClientRect().top+80 : (document.querySelector('body > header')?.offsetHeight||0)+($('.mn-top')?.offsetHeight||0)+80, bottom=M ? M.scrollTop+M.clientHeight>=M.scrollHeight-2 : scrollY+innerHeight>=document.documentElement.scrollHeight-2;
     let cur=spyPin && spyPin.isConnected ? spyPin : null;   // 차례를 눌러 옮긴 곳은 사람이 다시 스크롤할 때까지 그대로 (맨 아래라 더 못 내려가도)
     if(!cur) N.querySelectorAll('a[data-go]:not([data-go=notice])').forEach(a=>{ const id=a.dataset.jump ? (/^r-/.test(a.dataset.jump) ? a.dataset.jump : 'ch-'+a.dataset.jump) : 'pt-'+a.dataset.go, el=document.getElementById(id); if(!el) return;
-      if(el.getBoundingClientRect().top<=top+(bottom ? (innerHeight-top)/3 : 0)) cur=a; });
+      if(el.getBoundingClientRect().top<=top+(bottom ? (vb-top)/3 : 0)) cur=a; });
     if(!cur) cur=N.querySelector('a.pt'); if(!cur) return;
     N.querySelector(`a.pt[data-go="${cur.dataset.go}"]`)?.classList.add('on'); if(!cur.classList.contains('pt')) cur.classList.add('cur'); }
   let spyPin=null; ['wheel','touchmove','keydown'].forEach(ev=>addEventListener(ev, e=>{ if(spyPin && !(ev==='keydown' && !/^(Arrow|Page|Home|End| )/.test(e.key))) spyPin=null; }, {passive:true}));
-  let spyT=0; addEventListener('scroll', ()=>{ if(!spyT) spyT=setTimeout(()=>{ spyT=0; spy(); }, 60); }, {passive:true}); addEventListener('resize', ()=>requestAnimationFrame(spy));
+  // 본문 스크롤 상자: PC(화면 맞춤 sy-fit 이 켜졌을 때)는 #main · 휴대폰은 없음(페이지) · 맨 위로 = 둘 다
+  const mainScr = () => { const m=$('#main'); return m && m.closest('.sy-fit.on') ? m : null; };
+  const mainTop = () => { window.scrollTo(0,0); const m=$('#main'); if(m) m.scrollTop=0; };
+  let spyT=0; addEventListener('scroll', e=>{ if(e.target!==document && !(e.target && e.target.id==='main')) return; if(!spyT) spyT=setTimeout(()=>{ spyT=0; spy(); }, 60); }, {passive:true, capture:true}); addEventListener('resize', ()=>requestAnimationFrame(spy));
   function jump(k){ const el=document.getElementById(/^r-/.test(k) ? k : 'ch-'+k); if(el) el.scrollIntoView({block:'start'}); }
   const emptyHTML = () => `<div class="mn-empty"><p><b>아직 매뉴얼 내용이 없습니다.</b></p><p class="hint">노션에서 옮긴 파일(<code>manual-import.json</code>)을 불러오면 글 · FAQ · 내부 절차가 한 번에 들어갑니다.</p>`
     + `<p><label class="btn primary">매뉴얼 파일 불러오기<input type="file" id="impFile" accept=".json" hidden></label></p></div>`;
