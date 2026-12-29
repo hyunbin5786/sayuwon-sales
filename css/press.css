@@ -53,7 +53,9 @@ main.press-main{display:block;max-width:none}
 .pr-f{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:var(--fs-12);color:var(--muted)}
 .pr-f > input,.pr-f > textarea{box-sizing:border-box;width:100%;min-height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-7);padding:0 8px;font:var(--fs-13-5) var(--sans);color:var(--ink);background:var(--white)}
 .pr-f > textarea{padding:6px 8px;resize:vertical}
-.pr-f-beat,.pr-f-memo,.pr-f-arts{grid-column:1/-1}
+.pr-f-memo,.pr-f-arts{grid-column:1/-1}
+.pr-f-beat{grid-column:1/-1}
+.pr-form2 .pr-f-beat{grid-column:auto;min-width:0}   /* 수정 · 추가 창: 이름 / 직위 옆 (2026-12-29 운영팀) */
 /* 사유원 기사 (2026-12-07): 표의 「기사 n」 · 수정 창의 기사 줄(제목 · 주소 · 날짜 · 열기 · 빼기) · 기사 목록 창 — 자리 · 너비만 */
 .pr-t td.c-arts{white-space:nowrap;padding-top:2px;padding-bottom:2px}
 .pr-arts{display:flex;flex-direction:column;gap:6px}
@@ -282,3 +284,4 @@ main.press-main{display:block;max-width:none}
 .pr-bpop .pr-bk:has(input:checked){background:var(--pine-soft)}
 /* 수정 · 추가 창 칸의 예시 글(placeholder)은 더 옅게 (2026-12-29 운영팀) */
 .pr-form2 input::placeholder,.pr-form2 textarea::placeholder{color:var(--gray-80);opacity:1}
+@media (min-width:701px){ .pr-form2 .pr-bpop{min-width:380px} .pr-form2 .pr-bpop .pr-bk{white-space:nowrap} }
