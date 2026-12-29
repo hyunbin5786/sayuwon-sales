@@ -76,7 +76,8 @@ CREATE TABLE IF NOT EXISTS press (
   updated TEXT NOT NULL DEFAULT '', "by" TEXT NOT NULL DEFAULT '', deleted TEXT NOT NULL DEFAULT '',
   beat TEXT NOT NULL DEFAULT '', beatsrc TEXT NOT NULL DEFAULT '',   -- 기사 구분 · 근거 기사 주소 (2026-12-05 · 예전 표는 서버가 칸을 더함)
   arts TEXT NOT NULL DEFAULT '',   -- 사유원 기사 목록 (2026-12-07 · JSON 글자 · 예전 표는 서버가 칸을 더함)
-  upd TEXT NOT NULL DEFAULT ''   -- 수정일 (2026-12-15 · 그 기자 정보를 마지막으로 고친 날 · 빈 값 = 미정 · 예전 표는 서버가 칸을 더함)
+  upd TEXT NOT NULL DEFAULT '',   -- 수정일 (2026-12-15 · 그 기자 정보를 마지막으로 고친 날 · 빈 값 = 미정 · 예전 표는 서버가 칸을 더함)
+  star TEXT NOT NULL DEFAULT ''   -- 별표 (2026-12-29 · '1' = 자주 소통하는 기자 · 예전 표는 서버가 칸을 더함)
 );
 CREATE INDEX IF NOT EXISTS press_list ON press(list);
 
