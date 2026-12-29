@@ -175,6 +175,25 @@ try {
     }
     return ''
   }
+  # 기사 쪽에 적힌 날짜 (2026-12-29 · 서버 api 120): 구글 뉴스 날짜는 구글이 다시 모은 날일 때가 있고(2025-11-28 기사가 2026-12-03) 서버(Cloudflare)가 못 여는 사이트(환경과조경 등)가 있어 PC 가 원문 쪽을 열어 읽음
+  function Get-PageDate([string]$u) {
+    $UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
+    $b = $null; $cu = Get-Command curl.exe -ErrorAction SilentlyContinue   # curl.exe 먼저 — 몇몇 사이트(환경과조경)는 PowerShell 로 부르면 막고(403) curl 은 받음
+    if ($cu) { $tf = [IO.Path]::GetTempFileName(); try { $code = & $cu.Source -s -L -m 20 -A $UA -o $tf -w '%{http_code}' $u; if ($code -eq '200') { $b = [IO.File]::ReadAllBytes($tf) } } finally { Remove-Item $tf -ErrorAction SilentlyContinue } }
+    if ($null -eq $b) { $r = Invoke-WebRequest -UseBasicParsing $u -UserAgent $UA -TimeoutSec 15; $b = $r.RawContentStream.ToArray() }
+    $h = [Text.Encoding]::UTF8.GetString($b)
+    $cs = [regex]::Match($h.Substring(0, [Math]::Min(3000, $h.Length)), 'charset=["'']?([\w-]+)', 'IgnoreCase').Groups[1].Value
+    if ($cs -and $cs -notmatch '^utf-?8$') { try { $h = [Text.Encoding]::GetEncoding($cs).GetString($b) } catch { } }
+    $max = (Get-Date).AddDays(1).ToString('yyyy-MM-dd')
+    $ok = { param($y, $mo, $d) $y = [int]$y; $mo = [int]$mo; $d = [int]$d; if ($y -lt 2000 -or $mo -lt 1 -or $mo -gt 12 -or $d -lt 1 -or $d -gt 31) { return '' }; $v = '{0}-{1:00}-{2:00}' -f $y, $mo, $d; if ($v -le $max) { $v } else { '' } }
+    foreach ($p in @('<meta[^>]+(?:property|name|itemprop)=["''](?:article:published_time|og:article:published_time|datePublished|pubdate|publish-date|article:published|dable:published_time)["''][^>]*content=["''](\d{4})-?(\d{2})-?(\d{2})', '<meta[^>]+content=["''](\d{4})-?(\d{2})-?(\d{2})[^"'']*["''][^>]*(?:property|name|itemprop)=["''](?:article:published_time|datePublished)["'']', '"datePublished"\s*:\s*"(\d{4})-(\d{2})-(\d{2})')) {
+      $m = [regex]::Match($h, $p, 'IgnoreCase'); if ($m.Success) { $v = & $ok $m.Groups[1].Value $m.Groups[2].Value $m.Groups[3].Value; if ($v) { return $v } } }
+    $body = [regex]::Replace([regex]::Replace($h, '(?is)<script.*?</script>|<style.*?</style>', ' '), '<[^>]*>', ' ')
+    $m = [regex]::Match($body, '(?:기사\s*)?(?:입력|등록|승인|발행|게재|작성)(?:일|일시)?\s*[:：]?\s*(20\d\d)\s*[.\-/년]\s*(\d{1,2})\s*[.\-/월]\s*(\d{1,2})')
+    if ($m.Success) { return (& $ok $m.Groups[1].Value $m.Groups[2].Value $m.Groups[3].Value) }
+    return ''
+  }
+  $maxDate = if ($Deep) { 60 } else { 40 }; $dateDone = @{}
   foreach ($s in $apis) {
     try { $who = @{ name = [string]$cfg.name; emp = [string]$cfg.emp }
       $wc = New-Object Net.WebClient; $wc.Encoding = $utf8; $wc.Headers['Content-Type'] = 'text/plain;charset=UTF-8'
@@ -194,6 +213,13 @@ try {
         $wc = New-Object Net.WebClient; $wc.Encoding = $utf8; $wc.Headers['Content-Type'] = 'text/plain;charset=UTF-8'
         $ro = $js.DeserializeObject($wc.UploadString($s[1], 'POST', $js.Serialize(@{ action = 'pressNewsOrig'; map = $part; who = $who }))); $wc.Dispose(); if ($ro.ok) { $oa += [int]$ro.added } }
       $res += "$($s[0]) 원문 주소 $($oa)건 더함"
+      if ($known.need) {   # 서버 api 120 부터 — 날짜를 읽어 줄 기사
+        $dm = @{}; foreach ($nd in @($known.need)) { $id = [string]$nd['id']; $u = [string]$nd['u']; if (-not $id -or $u -notmatch '^https?://\S+$') { continue }
+          if (-not $dateDone.ContainsKey($id)) { if ($dateDone.Count -ge $maxDate -or (Get-Date) -gt $origUntil.AddMinutes(10)) { continue }; $v = ''; try { $v = Get-PageDate $u } catch { $v = $null }; $dateDone[$id] = $v; Start-Sleep -Milliseconds 400 }
+          if ($null -ne $dateDone[$id]) { $dm[$id] = [string]$dateDone[$id] } }   # 못 연 쪽($null)은 보내지 않음 — 다음 날 다시
+        if ($dm.Count) { $wc = New-Object Net.WebClient; $wc.Encoding = $utf8; $wc.Headers['Content-Type'] = 'text/plain;charset=UTF-8'
+          $rd = $js.DeserializeObject($wc.UploadString($s[1], 'POST', $js.Serialize(@{ action = 'pressNewsOrig'; dates = $dm; who = $who }))); $wc.Dispose(); if ($rd.ok) { $res += "$($s[0]) 기사 날짜 $([int]$rd.dated)건 바로잡음" } }
+      }
     } catch { $res += "$($s[0]) 원문 주소 못 넘김" }
   }
   if (-not $okN) { throw ("받은 서버가 없습니다 — " + ($res -join ' · ')) }
