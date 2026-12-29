@@ -6,10 +6,10 @@
 <title>사유원 기사 · 사유원 운영 시스템</title>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261229f">
-<link rel="stylesheet" href="css/prep.css?v=20261229f">
-<link rel="stylesheet" href="css/press.css?v=20261229f">
-<link rel="stylesheet" href="css/menu.css?v=20261229f">
+<link rel="stylesheet" href="css/tokens.css?v=20261229y">
+<link rel="stylesheet" href="css/prep.css?v=20261229y">
+<link rel="stylesheet" href="css/press.css?v=20261229y">
+<link rel="stylesheet" href="css/menu.css?v=20261229y">
 </head>
 <body>
 <!-- 홍보 보조 › 사유원 기사 (2026-12-07): 사유원에 대해 쓴 기사를 한 표에 모아 봄 — 기자에게 달린 기사(press 표의 arts) + 서버가 찾아 둔 기사(kv pressnews) · 줄을 누르면 판단 창(왼쪽 기사 · 오른쪽 기자 · 맨 위 상 · 중 · 하 · 삭제 · 2026-12-16) — js/pressart.js
@@ -32,7 +32,7 @@
         <span class="pa-last" id="lastScan"></span><button class="btn" id="scanBtn" type="button">기사 검색하기</button><button class="btn" id="addArt" type="button">＋ 기사 추가</button><button class="btn" id="xlOut" type="button">엑셀로 내려받기</button><button type="button" class="ic-btn" id="trashBtn" title="삭제된 기사" aria-label="삭제된 기사"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l1 12.5h9l1-12.5"/><path d="M10 11v5.5M14 11v5.5"/></svg></button>
       </div>
     </div>
-    <div class="tw pr-tw sy-fit-scroll"><table class="pr-t pa-t"><thead id="head"><tr><th><button type="button" class="sy-sortbtn" data-sy-sort="d">날짜</button></th><th><button type="button" class="sy-sortbtn" data-sy-sort="t">제목</button></th><th><button type="button" class="sy-sortbtn" data-sy-sort="m">매체</button></th><th><button type="button" class="sy-sortbtn" data-sy-sort="whoT">기자</button></th><th><button type="button" class="sy-sortbtn" data-sy-sort="st">상태</button></th></tr></thead><tbody id="body"></tbody></table></div>
+    <div class="tw pr-tw sy-fit-scroll"><table class="pr-t pa-t"><thead id="head"><tr><th class="pa-w-d"><button type="button" class="sy-sortbtn" data-sy-sort="d">날짜</button></th><th><button type="button" class="sy-sortbtn" data-sy-sort="t">제목</button></th><th class="pa-w-m"><button type="button" class="sy-sortbtn" data-sy-sort="m">매체</button></th><th class="pa-w-n"><button type="button" class="sy-sortbtn" data-sy-sort="whoT">기자</button></th><th class="pa-w-s"><button type="button" class="sy-sortbtn" data-sy-sort="st">상태</button></th></tr></thead><tbody id="body"></tbody></table></div>
     <p class="hint" id="more"></p>
   </section>
 </main>
@@ -56,7 +56,7 @@
   <section class="panel pr-win pr-trash sy-fitwin" role="dialog" aria-modal="true" aria-labelledby="trashTitle" tabindex="-1">
     <h2><span id="trashTitle">삭제된 기사</span> <small id="trashSum"></small></h2>
     <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
-    <div class="tw sy-fitwin-scroll"><table class="pr-t"><thead><tr><th>삭제한 때 · 사람</th><th class="c-thide">날짜</th><th>제목</th><th>매체</th><th></th></tr></thead><tbody id="trashBody"></tbody></table></div>
+    <div class="tw sy-fitwin-scroll"><table class="pr-t pa-tr"><thead><tr><th class="pa-w-del">삭제한 때 · 사람</th><th class="c-thide pa-w-d">날짜</th><th>제목</th><th class="pa-w-m">매체</th><th class="pa-w-b"></th></tr></thead><tbody id="trashBody"></tbody></table></div>
   </section>
 </div>
 <div class="pmodal" id="askModal" hidden>
@@ -69,9 +69,9 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="js/common.js?v=20261229f"></script>
-<script src="js/presslib.js?v=20261229f"></script>
-<script src="js/pressart.js?v=20261229f"></script>
-<script src="js/menu.js?v=20261229f"></script>
+<script src="js/common.js?v=20261229y"></script>
+<script src="js/presslib.js?v=20261229y"></script>
+<script src="js/pressart.js?v=20261229y"></script>
+<script src="js/menu.js?v=20261229y"></script>
 </body>
 </html>
