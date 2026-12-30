@@ -308,3 +308,18 @@ main.press-main{display:block;max-width:none}
 @media (min-width:1101px){ .pr-top:has(#bulkBtn) .pr-bar{flex-wrap:wrap;row-gap:8px} }   /* 기자 리스트 단추 줄: 한 줄에 안 들어가는 폭(1280 등)에서는 다음 줄로 — 넘쳐 잘리던 것 (2026-12-30) */
 .pr-t th.c-arts,.pr-t td.c-arts,.pr-t th.c-upd,.pr-t td.c-upd{text-align:center}   /* 사유원 기사 숫자 단추 · 수정일은 열 가운데 (2026-12-30 운영팀) */
 .pr-t td.c-upd{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted)}
+/* 기자 구분 검토 창 (2026-12-30) — 처음엔 「AI 대기만 · 전체 검토」 두 단추 · 결과가 있으면 바뀌는 기자 표 */
+.pmodal .panel.pr-win.pr-revwin{max-width:480px;width:100%;box-sizing:border-box}
+.pmodal .panel.pr-win.pr-revwin.res{max-width:1100px}
+.pr-revpick:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.pr-revopt{display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px 12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-8);cursor:pointer;font:var(--fs-13) var(--sans);color:var(--ink)}
+.pr-revopt:hover{border-color:var(--pine);background:var(--pine-soft)}
+.pr-revopt b{font-size:var(--fs-15)}
+.pr-revopt span{color:var(--muted);font-size:var(--fs-12)}
+.pr-rvt td{vertical-align:middle}
+.pr-rvt td.pr-rvwhy{min-width:220px;white-space:normal}
+.pr-rvwhy span{margin-right:6px}
+.pr-rvwhy a{margin-right:6px;color:var(--green-40);white-space:nowrap}
+.pr-rvt .c-rvact{text-align:right;white-space:nowrap}
+.pr-rvt .sy-seg > button[aria-pressed="true"][data-rvp="ok"]{background:var(--pine);color:var(--white)}
+@media (max-width:700px){ .pr-revpick{grid-template-columns:1fr} }
