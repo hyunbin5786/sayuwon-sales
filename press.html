@@ -7,10 +7,10 @@
 <script>/* 예전 주소 press.html?news=1 (새 사유원 기사 창) → 사유원 기사 화면의 판단전 (2026-12-15) */ if(/[?&]news=1/.test(location.search)) location.replace("pressart.html?st=new");</script>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261230m">
-<link rel="stylesheet" href="css/prep.css?v=20261230m">
-<link rel="stylesheet" href="css/press.css?v=20261230m">
-<link rel="stylesheet" href="css/menu.css?v=20261230m">
+<link rel="stylesheet" href="css/tokens.css?v=20261230n">
+<link rel="stylesheet" href="css/prep.css?v=20261230n">
+<link rel="stylesheet" href="css/press.css?v=20261230n">
+<link rel="stylesheet" href="css/menu.css?v=20261230n">
 </head>
 <body>
 <!-- 홍보 보조 › 홍보 기자 리스트 (2026-11-24 · 2026-12-05 줄을 누르면 수정 창 · 기자 추가 = 직접 · 엑셀 · 기사 구분 · 리스트 구분 없앰): 메일 보낼 때 쓰는 「주소, 주소, …」 모양으로 복사 — js/press.js
@@ -89,7 +89,7 @@
     <div class="dm-btns win-top"><button class="btn primary" id="bkGo" type="button" disabled>등록</button></div>
   </section>
 </div>
-<!-- 기자 구분 검토 (2026-12-30 · AI 대기만 / 전체 검토 고르기 → 전체 검토 결과 줄마다 바꾸기 · 그대로) -->
+<!-- 기자 구분 검토 (2026-12-30 · AI 대기만 / 전체 검토 / 근거 기사 없는 기자만 고르기 → 전체 검토 결과 줄마다 바꾸기 · 그대로) -->
 <div class="pmodal pr-modal" id="revModal" hidden>
   <section class="panel pr-win pr-revwin sy-fitwin" role="dialog" aria-modal="true" aria-labelledby="revTitle" tabindex="-1" data-tabwin>
     <h2><span id="revTitle">기자 구분 검토</span> <small id="revSum"></small></h2>
@@ -97,6 +97,7 @@
     <div class="pr-revpick" id="revPick" data-tabpane>
       <button type="button" class="pr-revopt" id="revAi"><b>AI 대기만</b><span id="revAiN"></span></button>
       <button type="button" class="pr-revopt" id="revAll"><b>전체 검토</b><span id="revAllN"></span></button>
+      <button type="button" class="pr-revopt" id="revSrc"><b>근거 기사 없는 기자만</b><span id="revSrcN"></span></button>
     </div>
     <div class="tw pr-itw sy-fitwin-scroll" id="revRes" data-tabpane hidden><div id="revBody"></div></div>
     <p class="err" id="revErr"></p>
@@ -132,9 +133,9 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="js/common.js?v=20261230m"></script>
-<script src="js/presslib.js?v=20261230m"></script>
-<script src="js/press.js?v=20261230m"></script>
-<script src="js/menu.js?v=20261230m"></script>
+<script src="js/common.js?v=20261230n"></script>
+<script src="js/presslib.js?v=20261230n"></script>
+<script src="js/press.js?v=20261230n"></script>
+<script src="js/menu.js?v=20261230n"></script>
 </body>
 </html>

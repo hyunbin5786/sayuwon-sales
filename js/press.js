@@ -599,16 +599,19 @@
 
   // ---------- 기자 구분 검토 (2026-12-30 · 운영팀 「근거기사 업데이트로 기자 구분이 바뀌는 사람을 검토 · 검토 결과를 보여줘서 결정 · 6개월에 한 번 · 공통 업무에」) ----------
   //  전체 검토 = 이 PC 의 Claude 가 기자마다 최근 기사를 찾아 읽고 구분을 제안(tools/press-review.ps1 → 서버 pressReviewPut · kv pressreview) — 6개월마다 저절로 · 이 창의 「전체 검토」 요청으로도
-  //  창: 고르기(AI 대기만 · 전체 검토) → 결과가 있으면 바뀌는 기자만 줄마다 「바꾸기 · 그대로」 → 저장(pressReviewSet · 바꾸기는 기자 구분 · 근거 기사만 · 수정일 그대로)
+  //  창: 고르기(AI 대기만 · 전체 검토 · 근거 기사 없는 기자만) → 결과가 있으면 바뀌는 기자만 줄마다 「바꾸기 · 그대로」 → 저장(pressReviewSet · 바꾸기는 기자 구분 · 근거 기사만 · 수정일 그대로)
   //  결과가 남아 있는 동안 첫 화면 공통 업무 「기자 구분 검토 n명」(SY_AUTO pressrev · 누르면 press.html?review=1)
   const RM=$('#revModal'); let rv=null, rvPick=new Map();   // rv = 서버 pressReview 결과 · rvPick = 기자 id → 'ok' | 'no'
   const rvLeft = () => rv ? rv.items.filter(x=>!x.st && rows.some(r=>r.id===x.id)) : [];
   const rvDay = s => SY.atYmd(s||'');
+  const noSrc = () => rows.filter(r=>!String(r.beatsrc||'').split('\n').some(u=>/^https?:\/\//.test(u.trim())));   // 근거 기사가 하나도 없는 기자 (2026-12-30)
   const rvTags = s => String(s||'').split(',').map(b=>b.trim()).filter(Boolean).map(b=>`<span class="pr-bt${b==='확인 필요'?' chk':''}">${esc(b)}</span>`).join('');
   function rvPaint(view){ const L=rvLeft(), W=rows.filter(r=>SY_PRESS.waiting(r)).length, res = view==='res' && L.length>0;
     $('#revPick').hidden=res; $('#revRes').hidden=!res; RM.querySelector('.pr-revwin').classList.toggle('res', res);
-    if(!res){ $('#revAiN').textContent=`${W}명`; $('#revAllN').textContent = L.length ? `결과 ${L.length}명` : rv && rv.req ? `요청함 · ${rvDay(rv.req.at)}` : `${rows.length}명`;
-      $('#revSum').textContent = rv && rv.run ? `마지막 전체 검토 ${rvDay(rv.run.at)}` : ''; $('#revGo').hidden=true; return; }
+    if(!res){ const rq=rv && rv.req, rqS=rq && rq.mode==='nosrc';
+      $('#revAiN').textContent=`${W}명`; $('#revAllN').textContent = L.length ? `결과 ${L.length}명` : rq && !rqS ? `요청함 · ${rvDay(rq.at)}` : `${rows.length}명`;
+      $('#revSrcN').textContent = rqS ? `요청함 · ${rvDay(rq.at)}` : `${noSrc().length}명`;
+      $('#revSum').textContent = [rv && rv.run ? `마지막 전체 검토 ${rvDay(rv.run.at)}` : '', rv && rv.srun ? `근거 기사 찾기 ${rvDay(rv.srun.at)}` : ''].filter(Boolean).join(' · '); $('#revGo').hidden=true; return; }
     const B=new Map(rows.map(r=>[r.id, r])), n=rvPick.size;
     $('#revSum').textContent=`${rvDay(rv.run && rv.run.at)} 검토 · 바뀔 기자 ${L.length}명`;
     $('#revBody').innerHTML = `<table class="pr-t pr-rvt"><thead><tr><th>이름 직위</th><th>매체</th><th>지금 구분</th><th>제안</th><th>근거</th><th class="c-rvact"><div class="sy-seg" role="group" aria-label="모두"><button type="button" data-rvall="ok" aria-pressed="false">모두 바꾸기</button><button type="button" data-rvall="no" aria-pressed="false">모두 그대로</button></div></th></tr></thead><tbody>`
@@ -627,10 +630,19 @@
   $('#beatFill').onclick=()=>revOpen('pick');
   $('#revAi').onclick=()=>{ RM.hidden=true; aiFill(); };
   $('#revAll').onclick=async()=>{ if(rvLeft().length){ rvPaint('res'); return; }
-    if(rv && rv.req){ if(!(await SY.yes(`${rvDay(rv.req.at)} ${rv.req.by||''} 님이 요청한 전체 검토가 아직 끝나지 않았습니다. 요청을 거둘까요?`, '요청 거두기'))) return;
+    if(rv && rv.req && rv.req.mode!=='nosrc'){ if(!(await SY.yes(`${rvDay(rv.req.at)} ${rv.req.by||''} 님이 요청한 전체 검토가 아직 끝나지 않았습니다. 요청을 거둘까요?`, '요청 거두기'))) return;
       try{ const j=await SY.call({action:'pressReviewReq', off:1}); rv={...rv, ...j}; rvPaint('pick'); toast('요청을 거뒀습니다.'); }catch(e){ toast('요청을 거두지 못했습니다.'); } return; }
     if(!(await SY.yes(`기자 ${rows.length}명 모두의 기자 구분 검토를 요청할까요?`, '전체 검토 요청'))) return;
     try{ const j=await SY.call({action:'pressReviewReq'}); rv={...(rv||{items:[]}), ...j}; rvPaint('pick'); toast('전체 검토를 요청했습니다.', 3500); }
+    catch(e){ toast(e.code==='bad_action' ? '서버(Cloudflare)를 새 코드로 올려야 요청할 수 있습니다.' : '요청하지 못했습니다.'); } };
+  //  근거 기사 없는 기자만 (2026-12-30 운영팀 「근거기사 없는 사람은 근거기사 찾기」): 요청(mode nosrc) → 이 PC 의 Claude 가 그 기자들만 기사를 찾아 근거 기사를 채움(구분이 달라 보이면 결과 표에) · 전체 검토는 모두의 근거 기사를 다시 찾음
+  $('#revSrc').onclick=async()=>{ const rq=rv && rv.req;
+    if(rq && rq.mode!=='nosrc'){ toast('전체 검토 요청에 함께 들어 있습니다.'); return; }
+    if(rq){ if(!(await SY.yes(`${rvDay(rq.at)} ${rq.by||''} 님이 요청한 근거 기사 찾기가 아직 끝나지 않았습니다. 요청을 거둘까요?`, '요청 거두기'))) return;
+      try{ const j=await SY.call({action:'pressReviewReq', off:1}); rv={...rv, ...j}; rvPaint('pick'); toast('요청을 거뒀습니다.'); }catch(e){ toast('요청을 거두지 못했습니다.'); } return; }
+    const n=noSrc().length; if(!n){ toast('근거 기사가 없는 기자가 없습니다.'); return; }
+    if(!(await SY.yes(`근거 기사가 없는 기자 ${n}명의 근거 기사 찾기를 요청할까요?`, '근거 기사 찾기 요청'))) return;
+    try{ const j=await SY.call({action:'pressReviewReq', mode:'nosrc'}); rv={...(rv||{items:[]}), ...j}; rvPaint('pick'); toast('근거 기사 찾기를 요청했습니다.', 3500); }
     catch(e){ toast(e.code==='bad_action' ? '서버(Cloudflare)를 새 코드로 올려야 요청할 수 있습니다.' : '요청하지 못했습니다.'); } };
   RM.addEventListener('click', e=>{ const b=e.target.closest('[data-rvp],[data-rvall]'); if(!b) return;
     if(b.dataset.rvall){ rvLeft().forEach(x=>rvPick.set(x.id, b.dataset.rvall)); }
