@@ -279,10 +279,10 @@ header .mn-home + .sy-albtn{margin-left:var(--hd-grp-gap)}   /* 헌법 서른: �
 .mn-ledit [contenteditable]{outline:none;cursor:text}
 .mn-ledit [contenteditable="plaintext-only"]:focus,.mn-ledit .kv td[contenteditable]:focus{background:var(--yellow-96a);border-radius:var(--r-4)}
 .mn-ledit .kv td[contenteditable]:empty::before{content:'—';color:var(--muted)}
-.mn-fbar{position:absolute;bottom:100%;left:0;z-index:5;width:max-content;max-width:100%;margin:0 0 2px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--card);box-shadow:var(--shadow-2)}
-.mn-peek .mn-fbar{position:sticky;top:auto;bottom:-14px;margin:8px 0 0}   /* 3열은 덩어리 아래에 붙임 — 위에 넣으면 글이 밀려 위에 여백이 생김 (2026-12-29) */
+.mn-fbar{position:sticky;top:0;left:0;z-index:5;width:max-content;max-width:100%;margin:0;border:1px solid var(--line);border-radius:var(--r-8);background:var(--card);box-shadow:var(--shadow-2)}
+.mn-peek .mn-fbar{position:sticky;top:auto;bottom:-14px;margin:8px 0 0 !important}   /* 3열은 덩어리 아래에 붙임 — 위에 넣으면 글이 밀려 위에 여백이 생김 (2026-12-29) */
 .mn-ledit:not(.mn-peek){position:relative}
-.fq .a.mn-ledit .mn-fbar{position:static;margin:0 0 6px}   /* 좁은 화면 FAQ: 펼친 답 안 맨 위 */
+.fq .a.mn-ledit .mn-fbar{position:static;margin:0 0 6px !important}   /* 좁은 화면 FAQ: 펼친 답 안 맨 위 */
 .mn-props{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 6px}
 .mn-props .mn-lboss{display:flex;align-items:center;gap:4px;font-size:var(--fs-12-5);color:var(--gray-30)}
 .mn-q{flex:1 1 100%;font-weight:600;font-size:var(--fs-14)}
@@ -353,3 +353,5 @@ html:has(.mn-wrap.sy-fit.on){overflow:hidden}
 .mn-props:empty{display:none}
 .mn-fill{max-width:420px}
 .mn-fill .g{grid-template-columns:1fr}
+.mn-view .mn-ment.hi{background:var(--pine-soft);border-color:var(--pine)}   /* 글 속 링크로 연 그 멘트 (ment.html?open=id · 2026-12-30) */
+.rte-ed .mn-picked{outline:2px solid var(--pine);outline-offset:2px}   /* Backspace · Delete 로 통째로 고른 표 · 상자 (한 번 더 누르면 지워짐 · 2026-12-30) */

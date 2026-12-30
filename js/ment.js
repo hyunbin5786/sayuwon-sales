@@ -67,7 +67,7 @@
     const item={...(row||{}), id:ID, callType:TYPE, saved:(row&&row.saved)||now, takenBy:user.name, summary:`고객 응대 멘트 ${items.length}개`, history:JSON.stringify({...hRest, items, trash, at:now, by:user.name})};
     delete item.date; delete item.org;
     SY.writeJSON(CACHE_LS, items); render(); trashBtnPaint(); setSync('저장 중…');
-    pushing=true; try{ await SY.call({action:'put', item}); row=item; pushing=false; setSync(''); toast(what); return true; }
+    pushing=true; try{ await SY.call({action:'put', item}); row=item; try{ SY.live.post({t:'put', item}); }catch(_){} pushing=false; setSync(''); toast(what); return true; }
     catch(e){ pushing=false; setSync('저장 못 함'); if(e.code==='bad_key'){ $('#keyBox').hidden=false; toast(SY.authFail(), 4000); } else toast('저장하지 못했습니다: '+(e.code||e.message)); return false; }   // 고치기만 비밀번호 필요
   }
 

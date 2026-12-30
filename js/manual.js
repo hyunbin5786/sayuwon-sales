@@ -308,16 +308,23 @@
     if(miss.length || bad.length){ $('#mvFillErr').textContent=[miss.length?`채우지 않은 칸: ${miss.join(' · ')}`:'', bad.length?`알아볼 수 없는 값: ${bad.join(' · ')}`:''].filter(Boolean).join(' / ');
       const x=mvFields().find(y=>y.dataset.hole===(miss[0]||bad[0])); if(x) mvFocusEl(x).focus(); return; }
     await SY.copy(`${MV_PFX} ${mvFillIn(mvTtl(m), v)}\n${mvFillIn(m.body, v)}`); mvFillClose(); mvCopied(m); }
-  // 3열 기본 = 전화응대 멘트 목록 + 찾기 (2026-12-30 운영팀 「3열에 기본으로 전화응대멘트 · 검색할 수 있도록」) — 다른 것을 띄웠다 닫으면(×) 다시 이것 · 좁은 화면은 판을 띄우지 않음(#peek hidden 그대로)
-  let peekHome=false;
-  function mvHome(){ const P=$('#peek'); peekHome=true;
-    P.innerHTML=`<div class="ph mn-mhead"><h2>전화응대 멘트</h2>${SY.openIcon('target="_blank" rel="noopener"', {href:'ment.html', label:'새 탭으로 열기'})}<input type="search" class="mn-mq" id="mvQ" placeholder="멘트 찾기" aria-label="멘트 찾기" autocomplete="off" data-ime="ko"></div><div class="mn-view" id="mvList"></div>`;
+  // 3열 전화응대 멘트 = 그리는 길 하나 (2026-12-30 운영팀 「처음에는 검색이 뜨는데 링크를 누르면 멘트찾기가 안 나와 · 모든 전화응대 멘트에서 다 검색창이 뜨게」)
+  //  기본(아무것도 안 띄웠을 때 · 닫으면 다시) = mvHome() · 글 속 「전화응대 멘트」 링크(ment.html · ment.html?open=멘트id) = mvHome({open:1, href, hi})
+  //  둘 다 같은 머리(제목 · ↗ · 링크로 연 것만 × · 「멘트 찾기」) · 같은 목록(mvHomeList — 거르기 · 빈 글 · 복사 · 새 자료가 오면 다시) · hi = 그 멘트를 맨 위에 옅게 칠함(찾는 중에는 거른 순서 그대로)
+  //  좁은 화면: 기본은 판을 띄우지 않음(#peek hidden 그대로) · 링크로 열면 오른쪽 판
+  let peekHome=false, mvHi='';
+  function mvHome(o){ o=o||{}; const P=$('#peek'), keep=peekHome && !!o.open===!P.hidden ? ((document.getElementById('mvQ')||{}).value||'') : ''; peekHome=true; mvHi=o.hi||'';
+    P.innerHTML=`<div class="ph mn-mhead"><h2>전화응대 멘트</h2>${SY.openIcon('target="_blank" rel="noopener"', {href:o.href||'ment.html', label:'새 탭으로 열기'})}${o.open ? '<button type="button" class="win-x in-row" data-close title="닫기 (Esc)" aria-label="닫기">×</button>' : ''}<input type="search" class="mn-mq" id="mvQ" placeholder="멘트 찾기" aria-label="멘트 찾기" autocomplete="off" data-ime="ko"></div><div class="mn-view" id="mvList"></div>`;
+    if(keep) $('#mvQ').value=keep;
+    if(o.open){ peekId=''; P.hidden=false; P.scrollTop=0; peekMark(); }
     mvHomeList(); }
   function mvHomeList(){ if(!peekHome) return; const box=document.getElementById('mvList'); if(!box) return; liveLoad();
     if(!LIVE_ITEMS){ box.innerHTML='<p><span class="sy-spin" role="status" aria-label="불러오는 중"></span></p>'; return; }
     const q=(document.getElementById('mvQ')||{}).value||'', T=q.toLowerCase().split(/\s+/).filter(Boolean);
-    const L=mvOrder(mvAll()).filter(m=>{ const s=(mvTtl(m)+'\n'+(m.body||'')).toLowerCase().replace(/\s+/g,''); return T.every(t=>s.includes(t)); });
-    box.innerHTML = L.length ? '<div class="mn-phone">'+L.map(mvCard).join('')+'</div>' : `<p class="mn-peek-none">${T.length ? '찾는 멘트가 없습니다.' : '멘트가 없습니다.'}</p>`;
+    let L=MV_ITEMS=mvOrder(mvAll());
+    if(mvHi && !T.length){ const h=L.find(m=>m.id===mvHi); if(h) L=[h, ...L.filter(m=>m!==h)]; }
+    L=L.filter(m=>{ const s=(mvTtl(m)+'\n'+(m.body||'')).toLowerCase().replace(/\s+/g,''); return T.every(t=>s.includes(t)); });
+    box.innerHTML = L.length ? '<div class="mn-phone">'+L.map(m=>mvHi && m.id===mvHi ? mvCard(m).replace('class="mn-ment"', 'class="mn-ment hi"') : mvCard(m)).join('')+'</div>' : `<p class="mn-peek-none">${T.length ? '찾는 멘트가 없습니다.' : '멘트가 없습니다.'}</p>`;
     mvImgs(box); }
   // FAQ 에 이어 둔 멘트 (data.ments = [멘트 id]) — 카드에는 지금 있는 멘트만 · 고칠 때는 없는 멘트도 보여 뺄 수 있게
   const faqMents = d => (Array.isArray(d && d.ments) ? d.ments : []).filter(x=>typeof x==='string' && x);
@@ -329,10 +336,7 @@
   const mentPickVal = box => { try{ const v=JSON.parse((box && box.dataset.mlink)||'[]'); return Array.isArray(v) ? v : []; }catch(_){ return []; } };
   function mentPickSet(box, ids){ const t=document.createElement('template'); t.innerHTML=mentPickHTML(ids); const n=t.content.firstElementChild; if(box.dataset.f) n.dataset.f=box.dataset.f; box.replaceWith(n); return n; }
   const PAGE_VIEW = {
-    'ment.html': { name:'전화응대 멘트', after:mvImgs, html(items){
-      MV_ITEMS=mvOrder(mvAll(items));
-      if(!MV_ITEMS.length) return '<p class="mn-peek-none">멘트가 없습니다.</p>';
-      return '<div class="mn-phone">'+MV_ITEMS.map(mvCard).join('')+'</div>'; } },
+    'ment.html': { name:'전화응대 멘트', ment:1 },   // 그리기는 mvHome (찾기 칸 · 목록 하나로)
     'promo.html': { name:'기업 프로모션 할인', html(items){ const h=vHist(items, 'promodb'), today=opsToday();
       const L=((h && h.rows)||[]).filter(r=>!r.ended && String(r.name||'').trim() && (t=>!t || t>=today)(opsPeriod(r.period).to)).sort((a, b)=>String(a.name).localeCompare(String(b.name), 'ko'));
       if(!L.length) return '<p class="mn-peek-none">진행 중인 업체가 없습니다.</p>';
@@ -355,7 +359,7 @@
           : text.trim() ? `<h3 class="mn-vsub">메뉴</h3><div class="mn-vtext">${esc(text.trim())}</div>` : ''); } },
   };
   const pageView = u => PAGE_VIEW[u.pathname.replace(/^.*\//,'')] || null;
-  async function peekPage(u, name){ const V=pageView(u); if(!V) return false; const P=$('#peek'); peekId=''; peekHome=false; const href=u.pathname.replace(/^.*\//,'')+u.search+u.hash, tt=V.name||name;
+  async function peekPage(u, name){ const V=pageView(u); if(!V) return false; if(V.ment){ mvHome({open:1, href:u.pathname.replace(/^.*\//,'')+u.search+u.hash, hi:u.searchParams.get('open')||''}); return true; } const P=$('#peek'); peekId=''; peekHome=false; const href=u.pathname.replace(/^.*\//,'')+u.search+u.hash, tt=V.name||name;
     const head=`<div class="ph"><h2>${esc(tt)}</h2>${SY.openIcon('target="_blank" rel="noopener"', {href, label:'새 탭으로 열기'})}<button type="button" class="win-x in-row" data-close title="닫기 (Esc)" aria-label="닫기">×</button></div>`;
     P.innerHTML=head+'<p><span class="sy-spin" role="status" aria-label="불러오는 중"></span></p>'; P.hidden=false; P.scrollTop=0; peekMark();
     let items=LIVE_ITEMS; if(!items){ try{ items=(await SY.list()).items||[]; }catch(_){ items=[]; } }
@@ -451,6 +455,10 @@
   function rteCmd(c, ed){
     ed.focus(); const n=selNode(); if(!n || !ed.contains(n)) { const r=document.createRange(); r.selectNodeContents(ed); r.collapse(false); const s=getSelection(); s.removeAllRanges(); s.addRange(r); }
     const cell=(selNode()||ed).closest('td,th'), tr=cell && cell.closest('tr'), tbl=cell && cell.closest('table');
+    // 목록 · 표 칸 안에서 표 · 가로줄을 넣으면 그 목록(표) 바로 뒤에 (목록 줄 안에 들어가면 저장할 때 글자로 뭉개짐 · 2026-12-30)
+    if((c==='tbl' || c==='hr') && (selNode()||ed).closest('li,td,th') && ed.contains((selNode()||ed).closest('li,td,th'))){ const top=rteTop(selNode(), ed); if(top){
+      const t=document.createElement('template'); t.innerHTML = c==='tbl' ? '<table><tr><th>칸</th><th>칸</th></tr><tr><td><br></td><td><br></td></tr></table><p><br></p>' : '<hr><p><br></p>';
+      const nodes=[...t.content.childNodes]; top.after(...nodes); const r=document.createRange(); const tgt=c==='tbl' ? nodes[0].querySelector('th') : nodes[1]; r.selectNodeContents(tgt); if(c!=='tbl') r.collapse(true); const S=getSelection(); S.removeAllRanges(); S.addRange(r); return; } }
     if(c==='h2'||c==='h3'||c==='p') document.execCommand('formatBlock', false, c);
     else if(c==='b') document.execCommand('bold');
     else if(c==='ul') document.execCommand('insertUnorderedList');
@@ -496,6 +504,45 @@
     const t=SY.pasteText(e.clipboardData||window.clipboardData); if(t) document.execCommand('insertText', false, t); });
   document.addEventListener('keydown', e=>{ const ed=e.target.closest && e.target.closest('.rte-ed'); if(!ed) return;
     if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='b'){ e.preventDefault(); document.execCommand('bold'); } });
+  // 글쇠로 고칠 때 막히던 것 (2026-12-30 운영팀 「지우는게 잘 안되는 듯 · 목록에서 tab 을 눌러서 안으로 들어가지도 않네 · 여러가지 입력 및 삭제 수정을 해 보고 오류를 다 고쳐」)
+  //  ① 표 · 색 상자 · 가로줄 · 다른 화면 자료 덩어리 바로 뒤(앞)에서 Backspace(Delete) = 그 덩어리를 통째로 고름 → 한 번 더 누르면 지워짐 (브라우저는 표 앞에서 멈춰 아무것도 안 지움)
+  //  ② 목록에서 Tab = 한 칸 안으로 · Shift+Tab = 밖으로 (md() 의 들여쓰기 = 줄 앞 빈칸 2개 = 16px · h2m 이 margin-left 로 읽음) · 표 안 Tab = 다음 칸 · 그 밖에서도 Tab 이 편집 칸을 빠져나가지 않음
+  const RTE_ATOM = el => !!el && el.nodeType===1 && (/^(TABLE|HR)$/.test(el.tagName) || el.classList.contains('call') || el.classList.contains('mn-tok'));
+  const rteTop = (n, ed) => { while(n && n.parentNode!==ed) n=n.parentNode; return n; };   // 편집 칸 바로 아래 덩어리
+  const rteSib = (n, dir) => { let x=n && (dir<0 ? n.previousSibling : n.nextSibling); while(x && x.nodeType===3 && !x.nodeValue.trim()) x=dir<0 ? x.previousSibling : x.nextSibling; return x; };
+  const rteEdgeText = (blk, R, dir) => { const r=document.createRange(); r.selectNodeContents(blk); if(dir<0) r.setEnd(R.startContainer, R.startOffset); else r.setStart(R.endContainer, R.endOffset); const f=r.cloneContents(); return !f.textContent.replace(/[\s\u200b]/g,'') && !f.querySelector('img,table,hr'); };
+  let rtePicked=null;   // Backspace · Delete 로 통째로 고른 덩어리 (한 번 더 누르면 그것만 지움 · 다음 줄이 상자 안으로 빨려 들지 않게)
+  const rtePick = (S, at) => { rteUnpick(); const r=document.createRange(); r.selectNode(at); S.removeAllRanges(); S.addRange(r); rtePicked=at; at.classList.add('mn-picked'); };
+  const rteUnpick = () => { if(rtePicked) rtePicked.classList.remove('mn-picked'); rtePicked=null; };
+  document.addEventListener('selectionchange', ()=>{ if(!rtePicked) return; const S=getSelection(); if(!S.rangeCount || !S.getRangeAt(0).intersectsNode(rtePicked) || S.isCollapsed) rteUnpick(); });
+  const rteChanged = ed => { if(LE && LE.root.contains(ed)) liveTick(); else markDirty(); };
+  document.addEventListener('keydown', e=>{ const ed=e.target.closest && e.target.closest('.rte-ed'); if(!ed || e.isComposing) return; const S=getSelection(); if(!S.rangeCount) return; const R=S.getRangeAt(0); if(!ed.contains(R.startContainer)) return;
+    if((e.key==='Backspace' || e.key==='Delete') && rtePicked && ed.contains(rtePicked) && !R.collapsed){ e.preventDefault(); const at=rtePicked; rteUnpick();
+      const nx=rteSib(at, 1), pv=rteSib(at, -1), r=document.createRange();
+      if(nx && !RTE_ATOM(nx)){ r.selectNodeContents(nx); r.collapse(true); } else if(pv && !RTE_ATOM(pv)){ r.selectNodeContents(pv); r.collapse(false); } else { const p=document.createElement('p'); p.innerHTML='<br>'; at.after(p); r.setStart(p,0); r.collapse(true); }
+      at.remove(); S.removeAllRanges(); S.addRange(r); rteChanged(ed); return; }
+    if(e.key!=='Shift') rteUnpick();
+    if((e.key==='Backspace' || e.key==='Delete') && R.collapsed && !e.ctrlKey && !e.altKey && !e.metaKey){ const dir=e.key==='Backspace' ? -1 : 1;
+      let n=R.startContainer.nodeType===3 ? R.startContainer : (R.startContainer.childNodes[R.startOffset - (dir<0 ? 1 : 0)] || R.startContainer);
+      if(R.startContainer===ed){ const at=rteSib({previousSibling:ed.childNodes[R.startOffset-1]||null, nextSibling:ed.childNodes[R.startOffset]||null}, dir); if(RTE_ATOM(at)){ e.preventDefault(); rtePick(S, at); } return; }
+      const cell=(n.nodeType===3 ? n.parentNode : n).closest && (n.nodeType===3 ? n.parentNode : n).closest('td,th'); if(cell && ed.contains(cell)) return;   // 표 칸 안은 그대로
+      let blk=rteTop(n, ed); if(!blk) return;
+      // 색 상자 안 맨 앞(끝)이면 그 상자 앞(뒤)를 봄
+      const inBox=(n.nodeType===3 ? n.parentNode : n).closest && (n.nodeType===3 ? n.parentNode : n).closest('.call'); let edge=blk;
+      if(inBox && ed.contains(inBox) && inBox===blk){ const ib=[...inBox.childNodes].filter(x=>x.nodeType!==3 || x.nodeValue.trim()), first=dir<0 ? ib[0] : ib[ib.length-1]; let inner=n; while(inner && inner.parentNode!==inBox) inner=inner.parentNode;
+        if(inner!==first || !rteEdgeText(inner, R, dir)) return; if(dir<0 && !inBox.textContent.replace(/[\s\u200b]/g,'')){ e.preventDefault(); const p=document.createElement('p'); p.innerHTML='<br>'; inBox.replaceWith(p); const r=document.createRange(); r.setStart(p,0); r.collapse(true); S.removeAllRanges(); S.addRange(r); rteChanged(ed); return; } edge=inBox; }
+      else if(!rteEdgeText(blk, R, dir)) return;
+      const at=rteSib(edge, dir); if(!RTE_ATOM(at)) return;
+      e.preventDefault();
+      if(!edge.textContent.replace(/[\s\u200b]/g,'') && !edge.querySelector('img,table,hr') && !RTE_ATOM(edge)){ edge.remove(); rtePick(S, at); rteChanged(ed); return; }   // 빈 줄이면 그 줄은 지우고 덩어리를 고름
+      rtePick(S, at); return; }
+    if(e.key==='Tab' && !e.ctrlKey && !e.altKey && !e.metaKey){ e.preventDefault(); const base=R.startContainer.nodeType===3 ? R.startContainer.parentNode : R.startContainer;
+      const cell=base.closest && base.closest('td,th');
+      if(cell && ed.contains(cell)){ const all=[...cell.closest('table').querySelectorAll('td,th')], i=all.indexOf(cell), nx=all[i+(e.shiftKey?-1:1)]; if(nx){ const r=document.createRange(); r.selectNodeContents(nx); S.removeAllRanges(); S.addRange(r); } return; }
+      const lis=[...ed.querySelectorAll('li')].filter(li=>R.intersectsNode(li) && !li.querySelector('li')); const own=base.closest && base.closest('li'); if(own && ed.contains(own) && !lis.includes(own)) lis.push(own);
+      if(!lis.length) return;
+      lis.forEach(li=>{ const ml=parseInt(li.style.marginLeft)||0, v=Math.max(0, Math.min(64, ml+(e.shiftKey?-16:16))); li.style.marginLeft = v ? v+'px' : ''; if(!li.getAttribute('style')) li.removeAttribute('style'); });
+      rteChanged(ed); } });
   // 화면 글(HTML) → 마크다운 (md() 가 다시 같은 모양으로 그림)
   function h2m(root, nested){   // nested: 색 상자 안 (상자 안 상자는 풀어서 한 겹으로)
     const clean = s => s.replace(/ /g,' ');
@@ -524,7 +571,7 @@
         else if(t==='HR') out.push('---');
         else if(t==='UL'||t==='OL') out.push(list(c, 0, []).join('\n'));
         else if(t==='TABLE'){ const R=[...c.querySelectorAll('tr')].map(tr=>[...tr.children].map(td=>inl(td).replace(/\|/g,'/').trim().replace(/\s*\n\s*/g,'<br>')));   // 빈 칸은 빈 글자로 (<br> 남기지 않음)
-          if(R.length){ const head=c.querySelector('tr') && c.querySelector('tr').querySelector('th'), w=Math.max(...R.map(r=>r.length));
+          if(R.length && R.some(r=>r.some(v=>v.trim()))){ const head=c.querySelector('tr') && c.querySelector('tr').querySelector('th'), w=Math.max(...R.map(r=>r.length));
             const line=r=>'| '+[...r, ...Array(w-r.length).fill('')].join(' | ')+' |';
             out.push([line(R[0]), ...(head?['| '+Array(w).fill('---').join(' | ')+' |']:[]), ...R.slice(1).map(line)].join('\n')); } }
         else if((t==='DIV' && c.classList.contains('call') || t==='BLOCKQUOTE') && nested) walk(c, para);
@@ -552,6 +599,7 @@
     const r=rows.find(q=>q.id===host.dataset.ed); if(!r || LE) return;
     const d=r.data||{}, zone=host.closest('#peek') ? '#peek' : '#main';
     const E={id:r.id, kind:r.kind, zone, histDone:false};
+    const pre=zone==='#peek' ? $('#peek').querySelector('.mn-edz .md') : host.querySelector('.md'), top0=pre ? pre.getBoundingClientRect().top : 0;   // 고칠 칸(카테고리 · 질문 줄)이 위에 생겨 글이 밀린 만큼 누른 자리를 맞춤 (2026-12-30 3열 FAQ 에서 글쇠가 글 끝으로 가던 것)
     const bodyVal = r.kind==='faq' ? [d.a, d.body].filter(v=>String(v||'').trim()).join('\n\n') : (d.body||'');   // 예전 FAQ 의 덧붙임은 답에 합침
     if(zone==='#peek'){ E.root=$('#peek'); E.body=E.root.querySelector('.mn-edz .md'); E.title=E.root.querySelector('.ph .mn-t');
       if(r.kind==='faq'){ const p=E.root.querySelector('.mn-props'); p.innerHTML=faqProps(r, d); }
@@ -569,11 +617,13 @@
     E.last=JSON.stringify(liveCollect(E)); LE=E;
     try{ document.execCommand('defaultParagraphSeparator', false, 'p'); }catch(_){}
     // 누른 자리에 글쇠 (없으면 글 끝)
+    if(pre && y!=null && y>=top0) y+=E.body.getBoundingClientRect().top-top0;
     let ok=false; const R=document.caretRangeFromPoint && document.caretRangeFromPoint(x, y);
     if(R){ const n=R.startContainer.nodeType===3 ? R.startContainer.parentElement : R.startContainer; const ed=n && n.closest && n.closest('[contenteditable="true"],[contenteditable="plaintext-only"]');
       if(ed && E.root.contains(ed)){ ed.focus(); const S=getSelection(); S.removeAllRanges(); S.addRange(R); ok=true; } }
     if(!ok){ E.body.focus(); const R2=document.createRange(); R2.selectNodeContents(E.body); R2.collapse(false); const S=getSelection(); S.removeAllRanges(); S.addRange(R2); }
-    E.root.insertAdjacentHTML(E.root.closest('#peek') ? 'beforeend' : 'afterbegin', liveBar());   // 3열은 아래에 (위에 넣으면 글이 밀려 위에 여백이 생김 · 2026-12-29)   // 글쇠를 놓은 뒤에 (줄이 먼저 들어가면 글이 밀려 엉뚱한 줄에 글쇠가 감)
+    E.root.insertAdjacentHTML(E.root.closest('#peek') ? 'beforeend' : 'afterbegin', liveBar());
+    { const fb=E.root.querySelector(':scope > .mn-fbar'); if(fb && !E.root.closest('#peek') && getComputedStyle(fb).position==='sticky') fb.style.marginTop=-(fb.offsetHeight+2)+'px'; }   // 2열: 글 모양 줄은 덩어리 바로 위 · 덩어리 윗부분을 스크롤해 올려도 본문 칸 맨 위에 붙어 늘 보임 (2026-12-30 「수정이 잘 안되네」 — 예전 absolute 는 긴 글에서 줄이 화면 밖으로 사라져 단추를 못 누름) · 자리를 차지하지 않게 제 높이만큼 위로   // 3열은 아래에 (위에 넣으면 글이 밀려 위에 여백이 생김 · 2026-12-29)   // 글쇠를 놓은 뒤에 (줄이 먼저 들어가면 글이 밀려 엉뚱한 줄에 글쇠가 감)
   }
   function liveCollect(E){
     const tx = el => el ? el.textContent.replace(/\s+/g,' ').trim() : undefined;
@@ -902,5 +952,7 @@
   closePeek();
   load();
   SY.live.onRev(()=>{ if($('#modal').hidden && !form && !LE && !busy) load(true); if(!LE){ liveAsk=false; liveLoad(); } });   // 다른 화면 자료(전화응대 멘트 등)도 새로 받음
+  // 같은 브라우저의 다른 탭에서 전화응대 멘트를 고치면 바로 (2026-12-30 운영팀 「전화응대멘트에서 수정이 되면 여기에 잘 반영되는지」 · js/ment.js push 가 SY.live.post) — 다른 컴퓨터는 위 onRev
+  SY.live.on(m=>{ if(!m || m.t!=='put' || !m.item || m.item.id!=='mentdb' || !Array.isArray(LIVE_ITEMS)) return; LIVE_ITEMS=[...LIVE_ITEMS.filter(x=>x && x.id!=='mentdb'), m.item]; if(loaded && !LE) paint(); mvHomeList(); if(peekId && !LE && !$('#peek').hidden) peek(peekId); });
   window.SY_MANUAL = { terms, md, h2m, rows:()=>rows, search:q=>{ const g=terms(q); return DOCS.map(d=>({t:d.title, k:d.kind, s:score(d,g,{price:/얼마|가격|요금/.test(q)})})).filter(x=>x.s>0.6).sort((a,b)=>b.s-a.s).slice(0,8); } };   // 시험용
 })();
