@@ -7,7 +7,7 @@
 //  - 기사 구분(beat · 「A, B」) = 그 기자가 쓴 기사의 분야 · 근거 기사 주소(beatsrc · 줄마다 하나) — 2026-12-05 기사를 찾아 읽고 정함 · 수정 창에서 고칠 수 있음
 //  - 사유원 기사(arts) = 그 기자가 사유원에 대해 쓴 기사 목록 — 표에 「기사 n」(누르면 목록 창 · 새 창으로 열기) · 수정 · 추가 창에서 더하고 뺌 · 「사유원 기사 있는 기자만」(많은 기자부터) (2026-12-07 · 근거 기사 beatsrc 와는 다른 것)
 //  - 리스트(어느 명단) 구분은 화면에서 없앰 (2026-12-05 운영팀) · 「독스 모양으로 복사」 · 「엑셀 · 독스 불러오기」도 없앰
-//  - 메일 주소 복사: 체크한 기자(없으면 지금 보이는 기자) 이메일을 「a@b.com, c@d.com, …」(겹치는 주소는 한 번)
+//  - 메일 주소 복사: 창에서 기자 구분을 골라(여럿 = 합침 · 별표 기자만) 그 기자들의 이메일을 (2026-12-30) 「a@b.com, c@d.com, …」(겹치는 주소는 한 번)
 //  - 2026-12-15: 「이메일 겹침만」 체크 칸 없앰 · 열 제목을 누르면 정렬(SY_SORT · 오름 → 내림 → 기본) · 수정일(upd) 열 · 기사 구분 「자동」 짐작은 js/presslib.js 한 곳(SY_PRESS)
 //    「AI 대기」 줄(새 기사 · 직접 추가 · 기사 구분 빈 것)은 짐작이 되면 표에 그 구분 + 「자동」(저장하지 않음 · 거르기 · 내려받기는 짐작 그대로) · 수정 창을 열면 짐작이 체크된 채 → 저장하면 그때 저장
 //    수정일 = 그 기자 정보를 마지막으로 고친 날(빈 값 = 미정) · 수정 창에서 고칠 수 있음 · 매체 · 이름 · 연락처 같은 칸을 고쳐 저장하면 오늘로 · 직접 추가 · 새 기자도 오늘 · 엑셀로 추가는 비워 둠
@@ -105,6 +105,7 @@
     const tr=e.target.closest('#body tr.pr-r'); if(tr && !e.target.closest('input,button,a,label')) openEdit(tr.dataset.id); });   // 줄을 누르면 수정 창 (2026-12-05)
 
   // ---------- 칸 (직접 추가 · 수정 창이 같이 씀) ----------
+  const memoEdit = v => String(v||'').replace(/[ \t\u00a0]+\/[ \t\u00a0]+/g, '\n');
   const MAIL_HELP = () => '<p>주소가 2개 이상이면 쉼표와 띄어쓰기로 나눠 적습니다.</p><p>예) abc@naver.com, abc@gmail.com</p><p>붙여 쓰면 「메일 주소 복사」 때 주소가 깨집니다.</p>';
   const mailHelp = box => { if(box) box.querySelectorAll('[data-mailhelp]').forEach(b=>SY.help(b, MAIL_HELP)); };   // formHTML 을 넣은 뒤 이메일 칸 「?」 에 설명을 검 (SY.help)
   function formHTML(p, r){ r=r||{}; const g=p==='pe' && SY_PRESS.waiting(r) ? G.get(r.id) : null, mine=g ? (g.bs||[g.b]) : beatsOf(r), extra=mine.filter(b=>!BEATS.includes(b));
@@ -119,7 +120,7 @@
       + f('phone', '휴대폰', `type="tel" data-tel inputmode="tel" autocomplete="off" placeholder="010-0000-0000"`) + `<div class="pr-f pr-f-email"><span class="sy-ttl">이메일<button type="button" class="sy-help" data-mailhelp aria-label="이메일 적는 법">?</button></span><input id="${p}_email" value="${esc(emFix(r.email).v)}" type="email" autocomplete="off" spellcheck="false" aria-label="이메일"></div>`   // 여러 주소는 「주소, 주소」 — 칸 이름 옆 「?」 말풍선 (2026-12-30 운영팀 · 메일 주소 복사가 붙여 쓴 주소를 못 나눔 · 헌법 열하나)
       + `<label class="pr-f pr-f-cat"><span>매체 구분${isNew ? '<span class="pr-bt" id="pa_ctg" hidden>자동</span>' : ''}</span>${catSel(p, r.cat)}</label>`
       + f('media', '매체')
-      + `<label class="pr-f pr-f-memo"><span>메모</span><textarea id="${p}_memo" rows="3" data-ime="ko">${esc(r.memo||'')}</textarea></label>`
+      + `<label class="pr-f pr-f-memo"><span>메모</span><textarea id="${p}_memo" rows="3" data-ime="ko">${esc(memoEdit(r.memo))}</textarea></label>`   // 메모의 「 / 」(띄어 쓴 빗금)는 창에서 줄바꿈으로 — 목록은 줄바꿈을 「 / 」로 보이므로 그 반대 (2026-12-30 운영팀 · 「1/5」 처럼 붙여 쓴 빗금은 그대로)
       + `</div><div class="pr-side"><div class="pr-side-h"><b>사유원 기사 <span class="pr-acn" data-acn="${p}">${arts.length}</span>건</b><button type="button" class="btn sm" data-artadd="${p}">＋ 기사 추가</button></div>`
       + `<div class="pr-arts" data-artbox="${p}">${arts.map(artRow).join('')}</div>`
       + (src.length ? `<div class="pr-src-links"><span>근거 기사</span>${src.map((u,i)=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" title="${esc(u)}">기사 ${i+1}</a>`).join('')}</div>` : '')
@@ -227,10 +228,32 @@
     catch(e){ toast('되살리지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); } trashBusy=false; });
 
   // ---------- 메일 주소 복사 (「주소, 주소, …」) ----------
-  function mailList(){ const src=filtered(), seen=new Set(), out=[];
-    src.forEach(r=>emailOf(r).forEach(e=>{ if(!seen.has(e)){ seen.add(e); out.push(e); } })); return {out, from:'보이는', n:src.length}; }
-  $('#copyMail').onclick=async()=>{ const {out, from, n}=mailList(); if(!out.length){ toast('복사할 이메일이 없습니다.'); return; }
-    if(await SY.copy(out.join(', '))) toast(`${from} ${n}명 중 이메일 ${out.length}개를 복사했습니다.`, 4000); };
+  //  2026-12-30 운영팀 「기자 구분을 선택해서 그 구분에 해당하는 기자에게」: 누르면 창 — 기자 구분마다 체크(옆 숫자 = 그 구분의 이메일 있는 기자 수) · 「전체」 · 「별표 기자만」
+  //  여럿 고르면 그중 하나라도 해당하는 기자(합침 · 한 사람은 한 번) · 대상은 명단 전체(찾기 · 매체 구분 거르기와 상관없음) · 기자 구분은 표와 같음(자동 짐작 포함)
+  //  처음 열 때: 목록의 기자 구분 거르기 · 「별표 기자만」 을 그대로 고른 채 · 거르기가 없으면 아무것도 안 고름(복사 단추 꺼짐)
+  //  복사 = 주소 골라내기 · 겹친 주소 한 번(대소문자 무시) · 「주소, 주소」 그대로
+  const MM=$('#mailModal'), NOBEAT='-';
+  const mBeatOf = r => { const b=effBeats(r); return b.length ? b : [NOBEAT]; };
+  const mPool = () => rows.filter(r=>emailOf(r).length && (!$('#mStar').checked || isStar(r)));
+  const mPicked = () => [...MM.querySelectorAll('[data-mbeat]:checked')].map(x=>x.value);
+  function mailList(){ const pick=new Set(mPicked()), src=mPool().filter(r=>mBeatOf(r).some(b=>pick.has(b))), seen=new Set(), out=[];
+    src.forEach(r=>emailOf(r).forEach(e=>{ if(!seen.has(e)){ seen.add(e); out.push(e); } })); return {out, n:src.length}; }
+  function mPaint(keep){ const P=mPool(), bc=new Map(); P.forEach(r=>mBeatOf(r).forEach(b=>bc.set(b,(bc.get(b)||0)+1)));
+    const on=new Set(keep || mPicked()), bl=[...BEATS, ...[...bc.keys()].filter(b=>b!==NOBEAT && !BEATS.includes(b))].filter(b=>bc.get(b) || on.has(b));
+    if(bc.get(NOBEAT) || on.has(NOBEAT)) bl.push(NOBEAT);
+    $('#mBeats').innerHTML = bl.length ? bl.map(b=>`<label class="pr-bk"><input type="checkbox" data-mbeat value="${esc(b)}"${on.has(b)?' checked':''}><span>${esc(b===NOBEAT?'구분 없음':b)}</span><small>${bc.get(b)||0}</small></label>`).join('')
+      : '<p class="empty">이메일이 있는 기자가 없습니다.</p>';
+    mSum(); }
+  function mSum(){ const C=[...MM.querySelectorAll('[data-mbeat]')], {out, n}=mailList(), g=$('#mGo');
+    $('#mAll').checked = C.length>0 && C.every(x=>x.checked); $('#mAll').indeterminate = C.some(x=>x.checked) && !$('#mAll').checked;
+    g.disabled = !out.length; g.textContent = out.length ? `${n}명 · 주소 ${out.length}개 복사` : '복사'; }
+  $('#copyMail').onclick=()=>{ if(!loaded) return; const b=$('#beat').value; $('#mStar').checked=$('#starOnly').checked; mPaint(b ? [b] : []); MM.hidden=false; setTimeout(()=>MM.querySelector('section').focus(), 0); };
+  MM.addEventListener('change', e=>{ const t=e.target;
+    if(t.id==='mAll'){ MM.querySelectorAll('[data-mbeat]').forEach(x=>{ x.checked=t.checked; }); mSum(); }
+    else if(t.id==='mStar') mPaint(); else if(t.hasAttribute('data-mbeat')) mSum(); });
+  MM.querySelector('.win-x').onclick=()=>{ MM.hidden=true; };
+  $('#mGo').onclick=async()=>{ const {out, n}=mailList(); if(!out.length) return;
+    if(await SY.copy(out.join(', '))){ toast(`${n}명 · 주소 ${out.length}개 복사했습니다.`, 4000); MM.hidden=true; } };
   // 엑셀로 내려받기 (지금 보이는 기자)
   $('#xlOut').onclick=()=>{ const F=filtered(); if(!F.length){ toast('내려받을 기자가 없습니다.'); return; }
     const aoa=[['별표', ...COLS.map(c=>c[1])], ...F.map(r=>[isStar(r)?'★':'', ...COLS.map(([k])=>k==='arts' ? artsOf(r).map(a=>a.u).join('\n') : k==='beat' ? effBeats(r).join(', ') : r[k]||'')])], wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), '기자 리스트');

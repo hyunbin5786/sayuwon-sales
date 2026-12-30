@@ -340,3 +340,14 @@ main.press-main{display:block;max-width:none}
 .pr-df.on .pr-dff{color:var(--amber);font-weight:600}
 .pr-df.on .pr-dfn{color:var(--pine);font-weight:700}
 .pr-bku td.pr-st .pr-tag{margin:0 2px 2px 0}
+/* 메일 주소 복사 창 (2026-12-30 · js/press.js) — 기자 구분 체크(옆 숫자 = 이메일 있는 기자 수) · 두 줄 */
+.pmodal .panel.pr-win.pr-mailwin{max-width:520px;width:100%;box-sizing:border-box;--win-top-w:200px}
+.pr-mtop{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.pr-mbeats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px}
+.pr-mailwin .pr-bk{border:0;background:none;border-radius:var(--r-6);padding:6px 8px;font-size:var(--fs-13)}
+.pr-mailwin .pr-bk:hover{background:var(--card-2)}
+.pr-mailwin .pr-bk:has(input:checked){background:var(--pine-soft)}
+.pr-mailwin .pr-bk small{margin-left:auto;color:var(--muted);font-size:var(--fs-12);font-weight:400;font-variant-numeric:tabular-nums}
+.pr-mbeats .pr-bk{display:flex;min-width:0}
+.pr-mbeats .pr-bk span{min-width:0;overflow-wrap:anywhere}
+.pr-mbeats .empty{grid-column:1/-1}
