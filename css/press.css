@@ -294,3 +294,17 @@ main.press-main{display:block;max-width:none}
 /* 수정 · 추가 창 칸의 예시 글(placeholder)은 더 옅게 (2026-12-29 운영팀) */
 .pr-form2 input::placeholder,.pr-form2 textarea::placeholder{color:var(--gray-80);opacity:1}
 @media (min-width:701px){ .pr-form2 .pr-bpop{min-width:380px} .pr-form2 .pr-bpop .pr-bk{white-space:nowrap} }
+/* 엑셀로 한꺼번에 등록 (2026-12-30 · js/press.js) — 끌어 놓는 칸 · 오류 이름표 · 사유 · 휴대폰에서는 단추를 숨김(엑셀 파일 다루기는 PC 일) */
+.pr-bkdrop:not([hidden]){display:flex;align-items:center;justify-content:center;min-height:120px;border:1.5px dashed var(--line);border-radius:var(--r-8);color:var(--muted);font-size:var(--fs-13);cursor:pointer}
+.pr-bkwin.pr-bkon .pr-bkdrop,.pr-bkwin.pr-bkon .pr-itw{border-color:var(--pine);background:var(--pine-soft)}
+.pr-tag.bad{background:var(--red-soft);color:var(--red)}
+.pr-bkwhy{margin-top:3px;font-size:var(--fs-12);color:var(--muted);white-space:normal}
+.pr-bkt td{white-space:nowrap}
+.pr-bkt td.pr-st{min-width:130px;max-width:260px;white-space:normal}
+.pr-bkt td:last-child{white-space:pre-line;min-width:140px}
+.pr-bkwin .pr-itw{max-height:none}
+@media (max-width:700px){ #bulkBtn{display:none} }
+.pr-bkwin .pr-itw:empty{display:none}
+@media (min-width:1101px){ .pr-top:has(#bulkBtn) .pr-bar{flex-wrap:wrap;row-gap:8px} }   /* 기자 리스트 단추 줄: 한 줄에 안 들어가는 폭(1280 등)에서는 다음 줄로 — 넘쳐 잘리던 것 (2026-12-30) */
+.pr-t th.c-arts,.pr-t td.c-arts,.pr-t th.c-upd,.pr-t td.c-upd{text-align:center}   /* 사유원 기사 숫자 단추 · 수정일은 열 가운데 (2026-12-30 운영팀) */
+.pr-t td.c-upd{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted)}

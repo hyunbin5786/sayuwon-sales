@@ -15,7 +15,7 @@
   const $ = s => document.querySelector(s), esc = SY.esc;
   const user = SY.user() || {}; $('#me').innerHTML = user.name ? `<b>${esc(user.name)}</b>` : '';
   const toast = (m, ms=2600) => SY.toast(m, ms), st = SY.saveSt;   // 알림 · 저장 상태 = 공통 (js/common.js)
-  const COLS = [['beat','기자 구분'],['name','이름 직위'],['phone','휴대폰'],['email','이메일'],['media','매체'],['cat','매체 구분'],['arts','사유원 기사'],['memo','메모']];   // 2026-12-29 운영팀: 기자 구분 → 이름 → 직위 · 소속 → 휴대폰 → 이메일 → 매체 → 매체 구분 → 사유원 기사 → 메모 · 수정일 열 없앰(값은 그대로 저장)   // 수정일 → 메모 순서 (2026-12-15 운영팀)
+  const COLS = [['beat','기자 구분'],['name','이름 직위'],['phone','휴대폰'],['email','이메일'],['media','매체'],['cat','매체 구분'],['arts','사유원 기사'],['upd','수정일'],['memo','메모']];   // 수정일 열 다시 (2026-12-30 운영팀 「마지막 수정일자가 보이는 열 · 중요할 듯」 · 사유원 기사 → 수정일 → 메모)   // 2026-12-29 운영팀: 기자 구분 → 이름 → 직위 · 소속 → 휴대폰 → 이메일 → 매체 → 매체 구분 → 사유원 기사 → 메모 · 수정일 열 없앰(값은 그대로 저장)   // 수정일 → 메모 순서 (2026-12-15 운영팀)
   const FIELDS = COLS.filter(([k])=>k!=='beat' && k!=='arts' && k!=='upd');   // 칸에 적는 것 · 엑셀 열이 들어갈 수 있는 칸
   const INFO = ['cat','media','name','pos','phone','email'];   // 고쳐 저장하면 수정일이 오늘이 되는 칸 (2026-12-15)
   const BEATS = SY_PRESS.BEATS, beatsOf = SY_PRESS.beatsOf, catOf = media => SY_PRESS.catOf(rows, media);   // 기사 구분 목록 · 읽기 · 매체 구분 짐작 = js/presslib.js 한 곳 (2026-12-15 · catOf 는 2026-12-28 QA — 빠져 있어 기자 추가 창에서 매체를 적으면 오류가 나던 것)
@@ -86,7 +86,7 @@
       SY_SORT.bind(hd, ()=>sortS, s=>{ sortS=s; render(); }, {arts:'num', upd:'date', star:'num'}); }   // 열 제목 = 한 번만 그림 · 누르면 그 열로 정렬 (2026-12-15)
     $('#body').innerHTML = show.length ? show.map(r=>{ const dup=isDup(r, cnt);
       return `<tr class="pr-r" data-id="${esc(r.id)}"><td class="c-star">${starBtn(r)}</td>`
-        + COLS.map(([k])=>`<td class="c-${k}${k==='email'&&dup?' dup':''}"${k==='memo'&&r.memo ? ` title="${esc(r.memo)}"` : ''}>${k==='beat' ? beatTags(r) : k==='arts' ? artBtn(r) : k==='memo' ? esc(String(r.memo||'').trim().replace(/\s*\n+\s*/g, ' / ')) : esc(r[k]||'')}</td>`).join('') + `</tr>`; }).join('')
+        + COLS.map(([k])=>`<td class="c-${k}${k==='email'&&dup?' dup':''}"${k==='memo'&&r.memo ? ` title="${esc(r.memo)}"` : ''}>${k==='beat' ? beatTags(r) : k==='arts' ? artBtn(r) : k==='upd' ? esc(/^\d{4}-\d{2}-\d{2}$/.test(String(r.upd||'')) ? r.upd : '') : k==='memo' ? esc(String(r.memo||'').trim().replace(/\s*\n+\s*/g, ' / ')) : esc(r[k]||'')}</td>`).join('') + `</tr>`; }).join('')
       : `<tr><td colspan="${COLS.length+1}" class="empty">${rows.length ? '찾은 기자가 없습니다.' : '아직 명단이 없습니다.'}</td></tr>`;
     $('#more').innerHTML = '';   // 「모두 보기」 없앰 — 늘 모두 (2026-12-15)
   }
@@ -333,6 +333,96 @@
       closeM(AM, true); await load(true); toast(`${n}명을 넣었습니다.`, 3500); }
     catch(e){ $('#xlErr').textContent=`넣다가 멈췄습니다 (${n}명 넣음): `+(e.code||e.message); await load(true); reJudge(); }
     finally{ b.disabled=false; topLabel(); } }
+
+  // ---------- 엑셀로 한꺼번에 등록 (양식 · 2026-12-30 운영팀 「엑셀 양식을 다운받아서 채워서 한꺼번에 기자가 등록」) ----------
+  //  양식 = 시트 「기자 등록」(1줄 열 제목 · 2줄 예시 — 올릴 때 예시 그대로면 빼고 읽음) + 시트 「목록」(매체 구분 · 기자 구분에 쓸 수 있는 값)
+  //    매체 구분 · 기자 구분 열은 엑셀 고르기 목록(데이터 유효성 · 「목록」 시트를 가리킴) — 기자 구분은 「A, B」 여럿도 적을 수 있게 고르기 목록만 띄우고 막지는 않음(올릴 때 확인)
+  //  올리면 바로 저장하지 않고 미리 보기: 줄마다 새로 등록 / 이미 있음(이메일 · 매체 + 이름 · 휴대폰이 같음 — 지금 겹침 규칙 dupOf 그대로 · 파일 안에서 겹친 줄도) / 오류
+  //    이미 있음 · 오류는 처음에 빠져 있음 · 이미 있는 기자는 절대 고치지 않음(체크하면 따로 된 새 줄로 더함) · 오류 줄은 고를 수 없음
+  //  저장 = pressSave 한 번에 500명씩(새 줄만 · list '직접 추가' — 기자 구분이 비면 직접 추가처럼 「AI 대기 · 자동」) · 수정일은 서버가 오늘로
+  const BK_COLS = [['name','이름',1],['pos','직위'],['media','매체',1],['cat','매체 구분'],['beat','기자 구분'],['phone','휴대폰'],['email','이메일'],['memo','메모']];
+  const BK_CATS = ['온라인','경제지','종합지','잡지','멤버십지','통신사','방송사','지역지','스포츠지','푸드지'];
+  const BK_EX = {name:'홍길동', pos:'기자', media:'사유원일보', beat:'여행 · 레저', phone:'010-0000-0000', email:'example@example.com', memo:'예시 줄은 등록되지 않습니다'};
+  const BM=$('#bulkModal'); let bk=null;   // bk = {file, rows:[{n 엑셀 줄, v 값, st new|dup|twin|bad, why, on}]}
+  const bkCats = () => { const n=new Map(); BK_CATS.forEach(c=>n.set(c, 0)); rows.forEach(r=>{ const c=String(r.cat||'').trim(); if(c) n.set(c, (n.get(c)||0)+1); });
+    return [...n.keys()].sort((a,b)=>n.get(b)-n.get(a) || a.localeCompare(b, 'ko')); };   // 지금 쓰는 매체 구분(많은 것부터) + 기본 목록
+  const bkHead = h => nsK(String(h||'').replace(/\(필수\)|\*/g,''));
+  // 양식 내려받기 — 고르기 목록(데이터 유효성)은 SheetJS 가 못 쓰므로 만든 파일의 시트 글을 고쳐 넣음 · 안 되면 목록 없이 그대로
+  function bkTemplate(){ const cats=bkCats(), ex={...BK_EX, cat:cats.includes('온라인') ? '온라인' : cats[0]};
+    const ws=XLSX.utils.aoa_to_sheet([BK_COLS.map(([,l,req])=>req ? l+' (필수)' : l), BK_COLS.map(([k])=>ex[k]||'')]);
+    ws['!cols']=[14,10,18,12,20,16,26,30].map(w=>({wch:w}));
+    const n=Math.max(cats.length, BEATS.length), ls=XLSX.utils.aoa_to_sheet([['매체 구분','기자 구분'], ...Array.from({length:n}, (_,i)=>[cats[i]||'', BEATS[i]||''])]); ls['!cols']=[{wch:14},{wch:22}];
+    const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, '기자 등록'); XLSX.utils.book_append_sheet(wb, ls, '목록');
+    const name=`기자 등록 양식_${SY.atYmd(Date.now())}.xlsx`;
+    try{ const z=XLSX.CFB.read(new Uint8Array(XLSX.write(wb, {bookType:'xlsx', type:'array'})), {type:'array'}), f=XLSX.CFB.find(z, '/xl/worksheets/sheet1.xml');
+      const dv=`<dataValidations count="2"><dataValidation type="list" allowBlank="1" showErrorMessage="1" errorTitle="매체 구분" error="목록에 있는 값을 골라 주세요." sqref="D2:D2000"><formula1>'목록'!$A$2:$A$${cats.length+1}</formula1></dataValidation>`
+        + `<dataValidation type="list" allowBlank="1" showErrorMessage="0" sqref="E2:E2000"><formula1>'목록'!$B$2:$B$${BEATS.length+1}</formula1></dataValidation></dataValidations>`;
+      let x=new TextDecoder().decode(new Uint8Array(f.content)); const at=x.search(/<(hyperlinks|printOptions|pageMargins|pageSetup|headerFooter|rowBreaks|colBreaks|customProperties|cellWatches|ignoredErrors|smartTags|drawing|legacyDrawing|tableParts|extLst)[\s>\/]|<\/worksheet>/);
+      if(at<0) throw new Error('no place'); x=x.slice(0, at)+dv+x.slice(at); f.content=new TextEncoder().encode(x); f.size=f.content.length;
+      const out=XLSX.CFB.write(z, {fileType:'zip', type:'array'}), a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([out], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 4000); }
+    catch(e){ XLSX.writeFile(wb, name); } }
+  // 올린 파일 읽기 → 미리 보기 줄
+  const bkFail = msg => { bk=null; $('#bkErr').textContent=msg; bkPaint(); };
+  async function bkRead(file){ $('#bkErr').textContent='';
+    if(!file) return; if(!/\.(xlsx|xls)$/i.test(file.name)) return bkFail('엑셀 파일(.xlsx)만 올릴 수 있습니다.');
+    let wb; try{ const u=new Uint8Array(await file.arrayBuffer()); if(!((u[0]===0x50 && u[1]===0x4b) || (u[0]===0xd0 && u[1]===0xcf))) throw new Error('not excel'); wb=XLSX.read(u, {type:'array'}); }catch(e){ return bkFail('엑셀 파일을 읽지 못했습니다.'); }   // xlsx = zip(PK) · xls = D0 CF
+    const sn=wb.SheetNames.includes('기자 등록') ? '기자 등록' : wb.SheetNames[0], ws=sn && wb.Sheets[sn];
+    const A=ws ? XLSX.utils.sheet_to_json(ws, {header:1, defval:'', raw:false}).map((r,i)=>({r, n:i+1})).filter(x=>x.r.some(c=>SY.trimEdge(c))) : [];
+    if(!A.length) return bkFail('빈 파일입니다.');
+    const head=A[0].r.map(bkHead), col={}; BK_COLS.forEach(([k,l])=>{ const j=head.indexOf(nsK(l)); if(j>=0) col[k]=j; });
+    const odd=A[0].r.map(SY.trimEdge).filter((h,j)=>h && !BK_COLS.some(([,l])=>nsK(l)===head[j]));
+    if(col.name==null || col.media==null || odd.length || A[0].n!==1) return bkFail('양식의 열 제목과 다릅니다. 「양식 내려받기」로 받은 파일에 채워 올려 주세요.');
+    const cats=new Map(bkCats().map(c=>[nsK(c), c])), beats=new Map(BEATS.map(b=>[nsK(b), b])), idx=dupIndex(rows), mine=new Map(), out=[];
+    rows.forEach(r=>{ const k=nsK(r.media), f=String(r.name||'').trim().split(/\s+/)[0]; if(k && f && !idx.has('n:'+k+'/'+nsK(f))) idx.set('n:'+k+'/'+nsK(f), r); });   // 이름 칸에 직위까지 적힌 기자(「홍길동 기자」)도 이름만으로 견줌
+    for(const {r, n} of A.slice(1)){ const g=k=>col[k]==null ? '' : SY.trimEdge(String(r[col[k]]??'')).replace(k==='memo' ? /\r\n?/g : /\s*[\r\n]+\s*/g, k==='memo' ? '\n' : ' '), v={}, bad=[];
+      BK_COLS.forEach(([k])=>v[k]=g(k));
+      if(v.name===BK_EX.name && v.media===BK_EX.media) continue;   // 예시 줄 (이름 · 매체가 예시 그대로)
+      if(!v.name) bad.push('이름 없음'); if(!v.media) bad.push('매체 없음');
+      if(v.cat){ const c=cats.get(nsK(v.cat)); if(c) v.cat=c; else bad.push(`매체 구분 「${v.cat}」 목록에 없음`); }
+      if(v.beat){ const L=v.beat.split(/\s*[,，]\s*/).filter(Boolean), M=L.map(b=>beats.get(nsK(b))), miss=L.filter((b,i)=>!M[i]);
+        if(miss.length) bad.push(`기자 구분 「${miss.join(', ')}」 목록에 없음`); else if(M.includes('확인 필요') && M.length>1) bad.push('「확인 필요」는 다른 기자 구분과 함께 못 씀'); else v.beat=[...new Set(M)].join(', '); }
+      if(v.phone){ let d=SY.digits(v.phone); if(/^1\d{8,9}$/.test(d)) d='0'+d;   // 엑셀이 숫자로 바꿔 맨 앞 0 이 빠진 것(1012345678)
+        if(/^0\d{8,10}$/.test(d) || /^1[5-9]\d{6}$/.test(d)) v.phone=SY.fmtPhone(d); else bad.push('휴대폰 모양이 이상함'); }
+      if(v.email){ const E=v.email.split(/[\s,;]+/).filter(Boolean); if(E.every(e=>/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(e))) v.email=E.join(', '); else bad.push('이메일 모양이 이상함'); }
+      const o={n, v, st:'new', why:'', on:false}, probe={...v, name:v.name};
+      if(bad.length){ o.st='bad'; o.why=bad.join(' · '); }
+      else { const d=dupOf(probe, idx), t=d ? null : dupOf(probe, mine);
+        if(d){ o.st='dup'; o.why=`${d.why} · ${who(d.o)}`; } else if(t){ o.st='twin'; o.why=`${t.why} · ${t.o._n}째 줄`; }
+        else { o.on=true; const me={...probe, _n:n}; dupIndex([me]).forEach((x,k)=>{ if(!mine.has(k)) mine.set(k, x); }); } }
+      out.push(o); }
+    if(!out.length) return bkFail('채운 기자가 없습니다. 2째 줄(예시) 아래에 기자를 적어 주세요.');
+    bk={file:file.name, rows:out}; bkPaint(); }
+  const BK_TAG = {new:['new','새로 등록'], dup:['dup','이미 있음'], twin:['dup','파일 안에서 겹침'], bad:['bad','오류']};
+  const bkPick = () => bk ? bk.rows.filter(o=>o.on && o.st!=='bad') : [];
+  function bkPaint(){ const B=$('#bkBody'), go=$('#bkGo'), P=bkPick();
+    $('#bkDrop').hidden=!!bk;
+    if(!bk){ B.innerHTML=''; $('#bkSum').textContent=''; go.textContent='등록'; go.disabled=true; go.classList.remove('dirty'); return; }
+    const c=s=>bk.rows.filter(o=>o.st===s).length;
+    $('#bkSum').textContent=`${bk.file} · 새로 ${c('new')} · 이미 있음 ${c('dup')+c('twin')} · 오류 ${c('bad')}`;
+    B.innerHTML=`<table class="pr-it pr-bkt"><thead><tr><th class="ck"><input type="checkbox" id="bkAll" aria-label="모두 고르기"${P.length && P.length===bk.rows.filter(o=>o.st!=='bad').length?' checked':''}></th><th>줄</th><th>상태</th>${BK_COLS.map(([,l])=>`<th>${l}</th>`).join('')}</tr></thead><tbody>`
+      + bk.rows.map((o,i)=>{ const [cls, lab]=BK_TAG[o.st]; return `<tr class="${o.on && o.st!=='bad'?'':'skip'}"><td class="ck"><input type="checkbox" data-bk="${i}"${o.on && o.st!=='bad'?' checked':''}${o.st==='bad'?' disabled':''} aria-label="${o.n}째 줄 등록"></td><td>${o.n}</td>`
+        + `<td class="pr-st"><span class="pr-tag ${cls}">${lab}</span>${o.why?`<div class="pr-bkwhy">${esc(o.why)}</div>`:''}</td>` + BK_COLS.map(([k])=>`<td>${esc(o.v[k])}</td>`).join('') + `</tr>`; }).join('')
+      + `</tbody></table>`;
+    go.textContent = P.length ? `${P.length}명 등록` : '등록'; go.disabled=!P.length; go.classList.toggle('dirty', P.length>0); }
+  async function bkGo(){ const P=bkPick(); if(!P.length) return; const go=$('#bkGo'); go.disabled=true; let n=0;
+    try{ let ord=rows.reduce((m,r)=>Math.max(m, +r.ord||0), 0)+1;
+      const L=P.map(({v})=>({list:'직접 추가', cat:v.cat, media:v.media, name:[v.name, v.pos].filter(Boolean).join(' '), pos:'', phone:v.phone, email:v.email, memo:v.memo, beat:v.beat, ord:ord++}));   // 직위는 「이름 / 직위」 칸에 이름 뒤로 (수정 창과 같은 칸)
+      for(let i=0;i<L.length;i+=500){ const part=L.slice(i, i+500); go.textContent=`등록 중… ${i}/${L.length}`; await save(part, '엑셀로 한꺼번에 등록'); n+=part.length; }
+      bk=null; BM.hidden=true; await load(true); toast(`${n}명 등록했습니다.`, 3500); }
+    catch(e){ $('#bkErr').textContent=`등록하다 멈췄습니다 (${n}명 등록함) — 다시 올려 확인해 주세요.`; await load(true); bk=null; bkPaint(); } }
+  async function bkClose(){ if(BM.hidden) return; if(bkPick().length && !(await SY.yes('등록하지 않은 기자가 있습니다. 닫을까요?', '닫기'))) return; BM.hidden=true; bk=null; }
+  $('#bulkBtn').onclick=()=>{ bk=null; $('#bkErr').textContent=''; bkPaint(); BM.hidden=false; setTimeout(()=>BM.querySelector('section').focus(), 0); };
+  BM.querySelector('.win-x').onclick=bkClose;
+  BM.addEventListener('keydown', e=>{ if(e.key==='Escape' && $('#askModal').hidden){ e.stopPropagation(); bkClose(); } });
+  $('#bkTpl').onclick=bkTemplate; $('#bkGo').onclick=bkGo;
+  $('#bkFile').addEventListener('change', e=>{ const f=e.target.files[0]; e.target.value=''; bkRead(f); });
+  BM.addEventListener('change', e=>{ const t=e.target;
+    if(t.id==='bkAll'){ bk.rows.forEach(o=>{ if(o.st!=='bad') o.on=t.checked; }); bkPaint(); return; }
+    if(t.dataset.bk!=null){ bk.rows[+t.dataset.bk].on=t.checked; bkPaint(); } });
+  const bkSec=BM.querySelector('section');
+  ['dragenter','dragover'].forEach(ev=>bkSec.addEventListener(ev, e=>{ if(![...(e.dataTransfer?.types||[])].includes('Files')) return; e.preventDefault(); bkSec.classList.add('pr-bkon'); }));
+  ['dragleave','drop'].forEach(ev=>bkSec.addEventListener(ev, e=>{ if(ev==='dragleave' && bkSec.contains(e.relatedTarget)) return; bkSec.classList.remove('pr-bkon'); }));
+  bkSec.addEventListener('drop', e=>{ const f=e.dataTransfer?.files?.[0]; if(!f) return; e.preventDefault(); bkRead(f); });
 
   // ---------- 「사유원 기사」 창 (표의 숫자를 누르면 · 2026-12-17 운영팀 「팝업으로 · 여러 개를 동시에 · 양방향」) ----------
   //  왼쪽 = 고른 기사(js/presslib.js 기사 보기 칸 · 원본 기본) · 오른쪽 = 그 기자의 기사 카드 모두(날짜 · 매체 · 제목 칸 · 상 · 중 · 하 · 삭제) — 카드를 누르면 왼쪽이 그 기사
