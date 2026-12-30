@@ -105,6 +105,8 @@
     const tr=e.target.closest('#body tr.pr-r'); if(tr && !e.target.closest('input,button,a,label')) openEdit(tr.dataset.id); });   // 줄을 누르면 수정 창 (2026-12-05)
 
   // ---------- 칸 (직접 추가 · 수정 창이 같이 씀) ----------
+  const MAIL_HELP = () => '<p>주소가 2개 이상이면 쉼표와 띄어쓰기로 나눠 적습니다.</p><p>예) abc@naver.com, abc@gmail.com</p><p>붙여 쓰면 「메일 주소 복사」 때 주소가 깨집니다.</p>';
+  const mailHelp = box => { if(box) box.querySelectorAll('[data-mailhelp]').forEach(b=>SY.help(b, MAIL_HELP)); };   // formHTML 을 넣은 뒤 이메일 칸 「?」 에 설명을 검 (SY.help)
   function formHTML(p, r){ r=r||{}; const g=p==='pe' && SY_PRESS.waiting(r) ? G.get(r.id) : null, mine=g ? (g.bs||[g.b]) : beatsOf(r), extra=mine.filter(b=>!BEATS.includes(b));
     const isNew = p==='pa', tagOn = isNew || (p==='pe' && SY_PRESS.waiting(r));   // 기자 추가 창 · AI 대기 줄의 수정 창에 「자동」 · 「AI 대기」 (2026-12-10 · 2026-12-15 수정 창도)
     const f=(k, lab, attrs)=>`<label class="pr-f pr-f-${k}"><span>${lab}</span><input id="${p}_${k}" value="${esc(k==='email' ? emFix(r.email).v : (r[k]||''))}" ${attrs||'data-ime="ko" autocomplete="off"'}></label>`;
@@ -114,7 +116,7 @@
       + `<div class="pr-f pr-f-beat"><span>기자 구분${tagOn ? `<span class="pr-bt${g?'':' chk'}" id="${p}_btg"${g?` data-auto="1" title="자동 · ${esc(g.why)}"`:''}>${g?'자동':'AI 대기'}</span>` : ''}</span>`
       + `<div class="pr-bdd"><button type="button" class="sy-sel pr-bbtn" data-bdd="${p}" aria-haspopup="true" aria-expanded="false">${bddLabel(mine)}</button>`
       + `<div class="pr-bpop" data-bpop="${p}" hidden><div class="pr-beats">${[...BEATS, ...extra].map(b=>`<label class="pr-bk"><input type="checkbox" data-beat="${p}" value="${esc(b)}"${mine.includes(b)?' checked':''}><span>${esc(b)}</span></label>`).join('')}</div></div></div></div>`
-      + f('phone', '휴대폰', `type="tel" data-tel inputmode="tel" autocomplete="off" placeholder="010-0000-0000"`) + f('email', '이메일', `type="email" autocomplete="off" spellcheck="false" title="주소가 2개 이상이면 쉼표와 띄어쓰기로 나눠 적기&#10;예) abc@naver.com, abc@gmail.com"`)   // 여러 주소는 「주소, 주소」 (2026-12-30 운영팀 · 메일 주소 복사가 붙여 쓴 주소를 못 나눔)
+      + f('phone', '휴대폰', `type="tel" data-tel inputmode="tel" autocomplete="off" placeholder="010-0000-0000"`) + `<div class="pr-f pr-f-email"><span class="sy-ttl">이메일<button type="button" class="sy-help" data-mailhelp aria-label="이메일 적는 법">?</button></span><input id="${p}_email" value="${esc(emFix(r.email).v)}" type="email" autocomplete="off" spellcheck="false" aria-label="이메일"></div>`   // 여러 주소는 「주소, 주소」 — 칸 이름 옆 「?」 말풍선 (2026-12-30 운영팀 · 메일 주소 복사가 붙여 쓴 주소를 못 나눔 · 헌법 열하나)
       + `<label class="pr-f pr-f-cat"><span>매체 구분${isNew ? '<span class="pr-bt" id="pa_ctg" hidden>자동</span>' : ''}</span>${catSel(p, r.cat)}</label>`
       + f('media', '매체')
       + `<label class="pr-f pr-f-memo"><span>메모</span><textarea id="${p}_memo" rows="3" data-ime="ko">${esc(r.memo||'')}</textarea></label>`
@@ -161,7 +163,7 @@
     await save([{...o, arts, _arts:undefined, _artsRaw:undefined}], '기사 추가'); o.arts=arts; delete o._arts; delete o._artsRaw; }
   async function dupGo(){ const d=dupMsg('pa'); if(!d) return; if(artsBad('pa')){ toast('기사 주소는 http:// 또는 https:// 로 시작해야 합니다.'); return; }
     let list=[]; try{ list=JSON.parse(artsVal('pa')||'[]'); }catch(_){ list=[]; } if(!list.length) return;
-    try{ await artsInto(d.o, list); render(); toast(`「${who(d.o)}」의 사유원 기사로 넣었습니다.`); $('#addOneBox').innerHTML=formHTML('pa', {}); aDirty(); $('#pa_media').focus(); }catch(_){} }
+    try{ await artsInto(d.o, list); render(); toast(`「${who(d.o)}」의 사유원 기사로 넣었습니다.`); $('#addOneBox').innerHTML=formHTML('pa', {}); mailHelp($('#addOneBox')); aDirty(); $('#pa_media').focus(); }catch(_){} }
 
   // ---------- 입력 창 열고 닫기 (보통 창 .pmodal · × · Esc) ----------
   const EM=$('#editModal'), AM=$('#addModal');
@@ -178,7 +180,7 @@
   const eKey = () => JSON.stringify(formVal('pe'));
   const eDirty = () => $('#eSave').classList.toggle('dirty', !!eRow && eKey()!==eOrig);
   function openEdit(id){ const r=rows.find(x=>x.id===id); if(!r) return; eRow=r;
-    $('#editForm').innerHTML=formHTML('pe', r); SY.enhanceDates($('#editForm'), {bad:toast}); eOrig=eKey(); eDirty(); dupMsg('pe', r.id); openM(EM);
+    $('#editForm').innerHTML=formHTML('pe', r); mailHelp($('#editForm')); SY.enhanceDates($('#editForm'), {bad:toast}); eOrig=eKey(); eDirty(); dupMsg('pe', r.id); openM(EM);
     setTimeout(()=>{ const m=$('#pe_media'); if(m) m.focus(); }, 0); }
   EM.addEventListener('input', ()=>{ eDirty(); if(eRow) dupMsg('pe', eRow.id); });
   EM.addEventListener('change', e=>{ if(e.target.dataset.beat==='pe'){ const tg=$('#pe_btg'); if(tg){ delete tg.dataset.auto; tg.removeAttribute('title'); const any=!!document.querySelector('[data-beat="pe"]:checked'); tg.hidden=any; tg.textContent='AI 대기'; tg.classList.add('chk'); } } eDirty(); });   // 사람이 고르면 「자동」 표시 없음
@@ -238,7 +240,7 @@
   let imp=[], mode='one';
   function setMode(k){ mode=k; AM.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('on', b.dataset.mode===k));
     $('#addOneBox').hidden = k!=='one'; $('#addXlBox').hidden = k!=='xl'; AM.querySelector('section').classList.toggle('wide', k==='xl'); topLabel(); }
-  function openAdd(){ $('#addOneBox').innerHTML=formHTML('pa', {}); imp=[]; paintImp(); setMode('one'); openM(AM); setTimeout(()=>{ const m=$('#pa_media'); if(m) m.focus(); }, 0); }
+  function openAdd(){ $('#addOneBox').innerHTML=formHTML('pa', {}); mailHelp($('#addOneBox')); imp=[]; paintImp(); setMode('one'); openM(AM); setTimeout(()=>{ const m=$('#pa_media'); if(m) m.focus(); }, 0); }
   $('#addBtn').onclick=openAdd;
   AM.addEventListener('click', e=>{ const m=e.target.closest('[data-mode]'); if(m){ setMode(m.dataset.mode); return; }
     if(e.target.closest('[data-dupgo]')){ dupGo(); return; }
@@ -261,7 +263,7 @@
     if(!v.name && !v.email && !v.media){ toast('매체 · 이름 · 이메일 중 하나는 적어 주세요.'); $('#pa_media').focus(); return; }
     const go = async () => { const minOrd=rows.reduce((m,r)=>Math.min(m, +r.ord||0), 0), r={...v, list:'직접 추가', ord:minOrd-1, upd:today()};
       try{ const ids=await save([r], '기자 추가'); r.id=ids[0]; r.by=user.name||''; rows.unshift(r); render(); toast(`「${who(r)}」을(를) 추가했습니다.`);
-        $('#addOneBox').innerHTML=formHTML('pa', {}); aDirty(); $('#pa_media').focus(); }catch(_){} };
+        $('#addOneBox').innerHTML=formHTML('pa', {}); mailHelp($('#addOneBox')); aDirty(); $('#pa_media').focus(); }catch(_){} };
     const d=dupOf(v, dupIndex(rows));
     if(d) SY_ask(`이미 있는 기자 <b>${esc(who(d.o))}</b>와 ${d.why}이(가) 같습니다. 그래도 추가할까요?`, '그래도 추가', go); else go(); }
 
