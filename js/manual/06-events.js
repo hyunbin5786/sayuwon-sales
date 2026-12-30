@@ -8,7 +8,21 @@
   function openTrash(){ form=null; $('#modal').innerHTML=trashHTML(); $('#modal').hidden=false; const w=$('#modal .mf'); if(w) w.focus(); }
 
   document.addEventListener('sy-who', async e=>{ if(e.detail.ds.mnown==null || !mayEdit()) return; if(LE) liveEnd(); if(await ownersSave(e.detail.list)) paint(); });
-  document.addEventListener('click', e=>{ const b=e.target.closest('#peek [data-mvcopy]'); if(b){ e.preventDefault(); e.stopPropagation(); mvCopy(b.dataset.mvcopy); } }, true);   // 3열 전화응대 멘트 「복사」
+  document.addEventListener('click', e=>{ const b=e.target.closest('[data-mvcopy]'); if(b){ e.preventDefault(); e.stopPropagation(); mvCopy(b.dataset.mvcopy); } }, true);   // 전화응대 멘트 「복사」 (3열 · FAQ 에 이어 둔 멘트)
+  // 멘트 칸 채우기 창 (멘트 화면과 같은 규칙)
+  document.addEventListener('click', e=>{ const B=document.getElementById('mvFill'); if(!B || B.hidden) return;
+    if(e.target===B || e.target.closest('[data-mvfx]')){ e.stopPropagation(); mvFillClose(); return; }
+    if(e.target.closest('[data-mvfok]')){ e.stopPropagation(); mvFillOk(); } }, true);
+  document.addEventListener('keydown', e=>{ const B=document.getElementById('mvFill'); if(!B || B.hidden || !B.contains(e.target) && e.key!=='Escape') return;
+    if(e.key==='Escape' && !(e.target.dataset && e.target.dataset.editing)){ e.preventDefault(); e.stopPropagation(); mvFillClose(); return; }
+    if(e.key==='Enter' && !e.isComposing && e.target.closest('[data-hole]') && !e.target.matches('.dtxt')){ e.preventDefault(); e.stopPropagation(); const L=mvFields(), x=e.target.closest('[data-hole]'), i=L.indexOf(x); if(i>=0 && i<L.length-1) mvFocusEl(L[i+1]).focus(); else mvFillOk(); } }, true);
+  // FAQ 의 전화응대 멘트 연결 (더하기 창 · 그 자리 고치기 · data.ments) — 고르면 더하고 × 면 뺌
+  const mlChanged = box => { markDirty(); if(LE && LE.root.contains(box)) liveTick(); };
+  document.addEventListener('click', e=>{ const x=e.target.closest('[data-mlx]'); if(!x) return; e.preventDefault(); e.stopPropagation(); const box=x.closest('.mn-mlink'); if(!box) return;
+    mlChanged(mentPickSet(box, mentPickVal(box).filter(id=>id!==x.dataset.mlx))); }, true);
+  document.addEventListener('change', e=>{ const s=e.target.closest && e.target.closest('[data-mladd]'); if(!s || !s.value) return; e.stopPropagation(); const box=s.closest('.mn-mlink'); if(!box) return;
+    mlChanged(mentPickSet(box, [...mentPickVal(box), s.value])); }, true);
+  document.addEventListener('input', e=>{ if(e.target.id==='mvQ') mvHomeList(); });   // 3열 멘트 찾기
   // 3열 식음업장 메뉴판 사진을 누르면 크게 (2026-12-29 · 머리줄 매뉴얼 창의 사진 크게 보기와 같은 모양 css/menu.css .man-zoom) · 누르거나 Esc 면 닫힘
   document.addEventListener('click', e=>{ const im=e.target.closest('#peek .mn-fphs img[src]'); if(!im) return; const z=document.createElement('div'); z.className='man-zoom'; z.innerHTML='<img alt=""><button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>'; z.firstChild.src=im.src; z.firstChild.alt=im.alt; z.onclick=()=>z.remove(); document.body.appendChild(z); });
   document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ const z=document.querySelector('.man-zoom'); if(z){ z.remove(); e.stopPropagation(); } } }, true);
@@ -73,6 +87,6 @@
   if(window.ResizeObserver){ const ro=new ResizeObserver(fixTop); [document.querySelector('body > header'), $('.mn-top')].forEach(el=>el && ro.observe(el)); }   // 머리줄 높이가 나중에 바뀌어도(휴대폰에서 단추가 늦게 들어와 줄었다 늘었다) 찾기 칸이 본문을 덮지 않게 (2026-12-28 QA)
   closePeek();
   load();
-  SY.live.onRev(()=>{ if($('#modal').hidden && !form && !LE && !busy) load(true); });
+  SY.live.onRev(()=>{ if($('#modal').hidden && !form && !LE && !busy) load(true); if(!LE){ liveAsk=false; liveLoad(); } });   // 다른 화면 자료(전화응대 멘트 등)도 새로 받음
   window.SY_MANUAL = { terms, md, h2m, rows:()=>rows, search:q=>{ const g=terms(q); return DOCS.map(d=>({t:d.title, k:d.kind, s:score(d,g,{price:/얼마|가격|요금/.test(q)})})).filter(x=>x.s>0.6).sort((a,b)=>b.s-a.s).slice(0,8); } };   // 시험용
 })();

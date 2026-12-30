@@ -36,8 +36,8 @@
   //  {{특별할인}} = 단체 화면 「특별 할인 설정」(공유 기록 spdisc · 처음 목록 SY_SPD) · {{기업프로모션}} = 기업 프로모션 할인(promo.html · promodb · 진행 중인 것만)
   //  {{협업여행사}} = 협업 여행사 할인 현황(agency.html · agencydb · 올해 명단 AG.listOf) (2026-12-29 운영팀 「할인 정책 및 증빙서류는 여기에 적혀있는 것들에 따라서 · 다 연동되도록」)
   let LIVE_ITEMS=null, liveAsk=false;
-  function liveLoad(){ if(liveAsk) return; liveAsk=true; const set=items=>{ if(!Array.isArray(items)) return; LIVE_ITEMS=items; if(loaded && !LE) paint(); };
-    SY.listCached().then(set).catch(()=>{}); SY.list().then(j=>set(j && j.items)).catch(()=>{ if(!LIVE_ITEMS){ LIVE_ITEMS=[]; if(loaded && !LE) paint(); } }); }
+  function liveLoad(){ if(liveAsk) return; liveAsk=true; const set=items=>{ if(!Array.isArray(items)) return; LIVE_ITEMS=items; if(loaded && !LE) paint(); mvHomeList(); if(peekId && !LE && !$('#peek').hidden && faqMents((rows.find(x=>x.id===peekId)||{}).data).length) peek(peekId); };   // 3열 멘트 목록 · 3열 FAQ 의 멘트 줄도 새 자료로
+    SY.listCached().then(set).catch(()=>{}); SY.list().then(j=>set(j && j.items)).catch(()=>{ if(!LIVE_ITEMS){ LIVE_ITEMS=[]; if(loaded && !LE) paint(); mvHomeList(); } }); }
   const histOf = id => { const it=(LIVE_ITEMS||[]).find(x=>x && x.id===id && !x.deleted); try{ return JSON.parse((it && it.history)||'null')||null; }catch(_){ return null; } };
   const liveTable = (cap, href, head, body, cls) => `<div class="tw"><table class="mn-live ${cls||''}"><caption><a href="${href}">${esc(cap)}</a></caption><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${body.join('')}</table></div>`;
   const cell = v => `<td>${String(v==null?'':v).trim() ? esc(String(v).trim()).replace(/\n/g,'<br>') : '—'}</td>`;
@@ -90,7 +90,7 @@
   // 상품 카드 · 상품 목록(prodCard · prodHTML)은 없앰 — 2026-12-29 운영팀 「상품은 빼기」
   function faqItem(r, open){ const d=r.data||{};
     return `<details class="fq" id="r-${esc(r.id)}"${open?' open':''}><summary data-fq="${esc(r.id)}"><span class="q">${esc(r.title)}</span>${d.boss?'<span class="tag boss">상급자 확인 필요</span>':''}${r.cat && !faqCat?`<span class="tag">${esc(r.cat)}</span>`:''}</summary>`
-      + `<div class="a" data-ed="${esc(r.id)}"><div class="md">${md(d.a)}${d.body?md(d.body):''}</div></div></details>`; }
+      + `<div class="a" data-ed="${esc(r.id)}"><div class="md">${md(d.a)}${d.body?md(d.body):''}</div>${faqMentHTML(d)}</div></details>`; }
   function faqHTML(){
     const all=byKind('faq'), cats=[...new Set(all.map(r=>r.cat||'(카테고리 없음)'))].sort(fcatSort);
     const L=all.filter(r=>!faqCat || (r.cat||'(카테고리 없음)')===faqCat);

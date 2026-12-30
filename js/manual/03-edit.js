@@ -1,7 +1,7 @@
 // ▣ js/manual/03-edit.js — 자세히 보기(오른쪽 옆) · 고치기 창 · 보이는 대로 고치는 편집기
   // ---------- 자세히 보기 (오른쪽 옆) ----------
   let peekId='';
-  function peek(id){ const r=rows.find(x=>x.id===id); if(!r){ closePeek(); return; } peekId=id; const d=r.data||{}, P=$('#peek');
+  function peek(id){ const r=rows.find(x=>x.id===id); if(!r){ closePeek(); return; } peekId=id; peekHome=false; const d=r.data||{}, P=$('#peek');
     const kv=(l,v)=>v!=null&&v!==''?`<tr><th>${l}</th><td>${inline(String(v))}</td></tr>`:'';
     let body='';
     if(r.kind==='prod') body=`<table class="kv">${kv('구분',r.cat)}${kv('운영일',d.days)}${kv('이용 시간',d.time)}${kv('평일',won(d.pWeek))}${kv('주말·공휴일',won(d.pEnd))}${kv('정원',d.cap)}${kv('예약 마감',d.deadline)}${kv('응대 주의사항',d.caution)}${d.link?`<tr><th>상세 링크</th><td><a href="${esc(d.link)}" target="_blank" rel="noopener">${esc(d.link)}</a></td></tr>`:''}</table>${d.body?`<div class="md">${md(d.body)}</div>`:''}`;
@@ -9,7 +9,7 @@
     else if(r.kind==='faq') body=`<div class="md">${md(d.a)}${md(d.body)}</div>`;
     else body=`<div class="md">${md(d.body)}</div>`;
     const H=(d.hist||[]).slice().reverse();
-    P.innerHTML=`<div class="ph"><h2 class="mn-t" data-ed="${esc(r.id)}">${esc(r.title||CH_NAME[r.cat]||'')}</h2><button type="button" class="win-x in-row" data-close title="닫기 (Esc)" aria-label="닫기">×</button></div><div class="mn-props">${r.cat&&r.kind!=='sec'?`<span class="tag ${catCls(r.cat)}">${esc(r.cat)}</span> `:''}${r.kind==='faq'&&d.boss?'<span class="tag boss">상급자 확인 필요</span>':''}</div><div class="mn-edz" data-ed="${esc(r.id)}">${body}</div>`
+    P.innerHTML=`<div class="ph"><h2 class="mn-t" data-ed="${esc(r.id)}">${esc(r.title||CH_NAME[r.cat]||'')}</h2><button type="button" class="win-x in-row" data-close title="닫기 (Esc)" aria-label="닫기">×</button></div><div class="mn-props">${r.kind==='faq'&&d.boss?'<span class="tag boss">상급자 확인 필요</span>':''}</div><div class="mn-edz" data-ed="${esc(r.id)}">${body}</div>${r.kind==='faq'?faqMentHTML(d):''}`
       + `<div class="acts"><button type="button" class="btn sm" data-del="${esc(r.id)}">지우기</button></div>`
       + '';
     P.hidden=false; P.scrollTop=0; markIn(P, $('#q').value.trim() ? lastTerms : []); peekMark();
@@ -31,13 +31,74 @@
   function mvImgs(P){ P.querySelectorAll('img[data-mvimg]').forEach(im=>{ const id=im.dataset.mvimg;
     (MV_IMG[id] ||= SY.call({action:'mentImgGet', id}).then(j=>`data:${j.file.mime};base64,${j.file.data}`).catch(e=>{ delete MV_IMG[id]; throw e; }))
       .then(u=>{ im.src=u; }).catch(()=>{ im.alt='불러오지 못함'; }); }); }
-  async function mvCopy(id){ const m=MV_ITEMS.find(x=>x.id===id); if(!m) return; await SY.copy(`${MV_PFX} ${mvTtl(m)}\n${m.body||''}`); toast(/\{[^{}\n]{1,30}\}/.test(m.body||'') ? '복사했습니다 · {…} 칸을 채워 보내세요' : '복사했습니다'); }
+  // 멘트 자료는 늘 전화응대 멘트 기록(mentdb)에서 그때그때 읽음 — FAQ 에는 멘트 id 만 (2026-12-30 운영팀 「FAQ 에 심지 말고 전화응대멘트에서 변경이 될 때 여기서 불러올 수 있도록」)
+  const mvLive = m => !!m && !(/^\d{4}-\d{2}-\d{2}$/.test(String(m.until||'')) && m.until<=opsToday());   // 유효기간 지난 것은 없는 멘트로 봄 (3열 목록과 같게)
+  const mvOrder = L => L.filter(mvLive).map((m, i)=>({m, i})).sort((a, b)=>(!!b.m.fav-!!a.m.fav) || a.i-b.i).map(o=>o.m);
+  const mvAll = items => { const h=vHist(items===undefined ? LIVE_ITEMS : items, 'mentdb'); return ((h && h.items)||[]).filter(m=>m && m.id); };
+  const mvFind = id => mvAll().find(m=>m.id===id && mvLive(m)) || MV_ITEMS.find(m=>m.id===id) || null;
+  const mvCard = m => `<div class="mn-ment"><div class="mh"><b>${esc(mvTtl(m)||'멘트')}</b><button type="button" class="btn primary sm" data-mvcopy="${esc(m.id)}" title="제목과 글을 복사">복사</button></div>`
+    + `<div class="mb">${mvBody(m.body)}</div>${(m.imgs||[]).length ? `<div class="mi">${m.imgs.map(x=>`<img data-mvimg="${esc(x.id)}" alt="${esc(x.name||'이미지')}">`).join('')}</div>` : ''}</div>`;
+  // 복사 = 멘트 화면과 같은 글([사유원] 제목 + 글) · {이름} 칸이 있으면 멘트 화면과 같은 창으로 그 칸만 물음 (js/ment.js fillAsk 와 같은 규칙 · 형식 m.holes)
+  const MV_HOLE=/\{([^{}\n]{1,30})\}/g, MV_HT={text:1,time:1,date:1,num:1,won:1,tel:1};
+  const mvHoles = m => [...new Set([...`${mvTtl(m)}\n${(m&&m.body)||''}`.matchAll(MV_HOLE)].map(x=>x[1].trim()).filter(Boolean))];
+  const mvHt = (m, k) => { const t=((m&&m.holes)||{})[k]; return MV_HT[t] ? t : 'text'; };
+  const mvFillIn = (s, v) => String(s||'').replace(MV_HOLE, (all, k)=>Object.prototype.hasOwnProperty.call(v, k.trim()) ? v[k.trim()] : all);
+  const mvCopied = m => toast((m.imgs||[]).length ? `「${mvTtl(m)}」 글을 복사했습니다. 그림은 전화응대 멘트 화면에서 보내세요.` : `「${mvTtl(m)}」 멘트를 제목과 함께 복사했습니다.`, 3200);
+  async function mvCopy(id){ const m=mvFind(id); if(!m){ toast('멘트를 찾을 수 없습니다.'); return; }
+    if(mvHoles(m).length){ mvFillAsk(m); return; }
+    await SY.copy(`${MV_PFX} ${mvTtl(m)}\n${m.body||''}`); mvCopied(m); }
+  let mvFillM=null;
+  const mvFillBox = () => { let b=document.getElementById('mvFill'); if(!b){ b=document.createElement('div'); b.className='mn-modal'; b.id='mvFill'; b.hidden=true; document.body.appendChild(b); } return b; };
+  const mvFields = () => [...mvFillBox().querySelectorAll('[data-hole]')];
+  const mvFocusEl = x => x.type==='date' ? (x.parentElement.querySelector('.dtxt')||x) : x.dataset.ht==='time' ? (x.querySelector('select')||x) : x;
+  function mvField(k, t){ const a=`data-hole="${esc(k)}" data-ht="${t}" autocomplete="off"`, L=esc(k);
+    if(t==='date') return `<label>${L}<input type="date" ${a}></label>`;
+    if(t==='time') return `<label>${L}${SY.timeSel('', {attrs:`data-hole="${esc(k)}" data-ht="time"`, label:esc(k)})}</label>`;
+    if(t==='num' || t==='won') return `<label>${L}<input type="text" inputmode="numeric" ${a}></label>`;
+    if(t==='tel') return `<label>${L}<input type="tel" data-tel placeholder="010-0000-0000" ${a}></label>`;
+    return `<label>${L}<input type="text" data-ime="ko" ${a}></label>`; }
+  function mvFillAsk(m){ mvFillM=m; const B=mvFillBox();
+    B.innerHTML=`<div class="mf mn-fill" role="dialog" aria-modal="true"><h2>${esc(mvTtl(m)||'멘트')}</h2><button type="button" class="win-x" data-mvfx title="닫기 (Esc)" aria-label="닫기">×</button>`
+      + `<div class="g">${mvHoles(m).map(k=>mvField(k, mvHt(m, k))).join('')}</div><p class="err" id="mvFillErr"></p><div class="btns win-top"><button type="button" class="btn primary" data-mvfok>복사</button></div></div>`;
+    SY.enhanceDates(B, {bad:t=>{ $('#mvFillErr').textContent=t; }, ph:'누르면 달력'});
+    B.hidden=false; const f=mvFields()[0]; if(f) mvFocusEl(f).focus(); }
+  const mvFillClose = () => { const B=mvFillBox(); B.hidden=true; B.innerHTML=''; mvFillM=null; };
+  const mvDateOut = v => { const d=new Date(v+'T00:00:00'); return isNaN(d) ? '' : `${d.getMonth()+1}월 ${d.getDate()}일(${SY.DOW[d.getDay()]})`; };
+  function mvHoleVal(x){ const t=x.dataset.ht; if(t==='time') return SY.timeRead(x); const s=x.value.trim();
+    if(t==='date') return !s ? '' : mvDateOut(s)||null;
+    if(t==='num' || t==='won'){ const d=SY.digits(s); return !d ? '' : t==='won' ? SY.won(d) : String(+d); }
+    if(t==='tel') return SY.telBlank(s) ? '' : s;
+    return s; }
+  async function mvFillOk(){ const m=mvFillM; if(!m) return; const v={}, miss=[], bad=[];
+    mvFields().forEach(x=>{ const r=mvHoleVal(x), k=x.dataset.hole; if(r==='') miss.push(k); else if(r===null) bad.push(k); else v[k]=r; });
+    if(miss.length || bad.length){ $('#mvFillErr').textContent=[miss.length?`채우지 않은 칸: ${miss.join(' · ')}`:'', bad.length?`알아볼 수 없는 값: ${bad.join(' · ')}`:''].filter(Boolean).join(' / ');
+      const x=mvFields().find(y=>y.dataset.hole===(miss[0]||bad[0])); if(x) mvFocusEl(x).focus(); return; }
+    await SY.copy(`${MV_PFX} ${mvFillIn(mvTtl(m), v)}\n${mvFillIn(m.body, v)}`); mvFillClose(); mvCopied(m); }
+  // 3열 기본 = 전화응대 멘트 목록 + 찾기 (2026-12-30 운영팀 「3열에 기본으로 전화응대멘트 · 검색할 수 있도록」) — 다른 것을 띄웠다 닫으면(×) 다시 이것 · 좁은 화면은 판을 띄우지 않음(#peek hidden 그대로)
+  let peekHome=false;
+  function mvHome(){ const P=$('#peek'); peekHome=true;
+    P.innerHTML=`<div class="ph mn-mhead"><h2>전화응대 멘트</h2>${SY.openIcon('target="_blank" rel="noopener"', {href:'ment.html', label:'새 탭으로 열기'})}<input type="search" class="mn-mq" id="mvQ" placeholder="멘트 찾기" aria-label="멘트 찾기" autocomplete="off" data-ime="ko"></div><div class="mn-view" id="mvList"></div>`;
+    mvHomeList(); }
+  function mvHomeList(){ if(!peekHome) return; const box=document.getElementById('mvList'); if(!box) return; liveLoad();
+    if(!LIVE_ITEMS){ box.innerHTML='<p><span class="sy-spin" role="status" aria-label="불러오는 중"></span></p>'; return; }
+    const q=(document.getElementById('mvQ')||{}).value||'', T=q.toLowerCase().split(/\s+/).filter(Boolean);
+    const L=mvOrder(mvAll()).filter(m=>{ const s=(mvTtl(m)+'\n'+(m.body||'')).toLowerCase().replace(/\s+/g,''); return T.every(t=>s.includes(t)); });
+    box.innerHTML = L.length ? '<div class="mn-phone">'+L.map(mvCard).join('')+'</div>' : `<p class="mn-peek-none">${T.length ? '찾는 멘트가 없습니다.' : '멘트가 없습니다.'}</p>`;
+    mvImgs(box); }
+  // FAQ 에 이어 둔 멘트 (data.ments = [멘트 id]) — 카드에는 지금 있는 멘트만 · 고칠 때는 없는 멘트도 보여 뺄 수 있게
+  const faqMents = d => (Array.isArray(d && d.ments) ? d.ments : []).filter(x=>typeof x==='string' && x);
+  const faqMentHTML = d => { const L=faqMents(d).map(mvFind).filter(Boolean); if(!L.length) return '';
+    return `<div class="mn-fment">${L.map(m=>`<div class="mn-fm"><span class="nm">${esc(mvTtl(m)||'멘트')}</span><button type="button" class="btn sm" data-mvcopy="${esc(m.id)}" title="제목과 글을 복사">복사</button></div>`).join('')}</div>`; };
+  const mentPickHTML = ids => { ids=[...new Set(ids)]; const all=mvOrder(mvAll()), rest=all.filter(m=>!ids.includes(m.id));
+    return `<div class="mn-mlink" data-mlink="${esc(JSON.stringify(ids))}">${ids.map(id=>{ const m=mvFind(id); return `<span class="mn-mchip${m?'':' gone'}">${esc(m ? mvTtl(m)||'멘트' : '없는 멘트')}<button type="button" data-mlx="${esc(id)}" title="연결 빼기" aria-label="연결 빼기">×</button></span>`; }).join('')}`
+      + `<select class="sy-sel in-head" data-mladd aria-label="전화응대 멘트 연결"><option value="">＋ 전화응대 멘트</option>${rest.map(m=>`<option value="${esc(m.id)}">${esc(mvTtl(m)||'멘트')}</option>`).join('')}</select></div>`; };
+  const mentPickVal = box => { try{ const v=JSON.parse((box && box.dataset.mlink)||'[]'); return Array.isArray(v) ? v : []; }catch(_){ return []; } };
+  function mentPickSet(box, ids){ const t=document.createElement('template'); t.innerHTML=mentPickHTML(ids); const n=t.content.firstElementChild; if(box.dataset.f) n.dataset.f=box.dataset.f; box.replaceWith(n); return n; }
   const PAGE_VIEW = {
-    'ment.html': { name:'전화응대 멘트', after:mvImgs, html(items){ const h=vHist(items, 'mentdb'), today=opsToday();
-      MV_ITEMS=((h && h.items)||[]).filter(m=>m && !(/^\d{4}-\d{2}-\d{2}$/.test(String(m.until||'')) && m.until<=today)).map((m, i)=>({m, i})).sort((a, b)=>(!!b.m.fav-!!a.m.fav) || a.i-b.i).map(o=>o.m);
+    'ment.html': { name:'전화응대 멘트', after:mvImgs, html(items){
+      MV_ITEMS=mvOrder(mvAll(items));
       if(!MV_ITEMS.length) return '<p class="mn-peek-none">멘트가 없습니다.</p>';
-      return '<div class="mn-phone">'+MV_ITEMS.map(m=>`<div class="mn-ment"><div class="mh"><b>${esc(mvTtl(m)||'멘트')}</b><button type="button" class="btn primary sm" data-mvcopy="${esc(m.id)}" title="제목과 글을 복사">복사</button></div>`
-        + `<div class="mb">${mvBody(m.body)}</div>${(m.imgs||[]).length ? `<div class="mi">${m.imgs.map(x=>`<img data-mvimg="${esc(x.id)}" alt="${esc(x.name||'이미지')}">`).join('')}</div>` : ''}</div>`).join('')+'</div>'; } },
+      return '<div class="mn-phone">'+MV_ITEMS.map(mvCard).join('')+'</div>'; } },
     'promo.html': { name:'기업 프로모션 할인', html(items){ const h=vHist(items, 'promodb'), today=opsToday();
       const L=((h && h.rows)||[]).filter(r=>!r.ended && String(r.name||'').trim() && (t=>!t || t>=today)(opsPeriod(r.period).to)).sort((a, b)=>String(a.name).localeCompare(String(b.name), 'ko'));
       if(!L.length) return '<p class="mn-peek-none">진행 중인 업체가 없습니다.</p>';
@@ -60,20 +121,20 @@
           : text.trim() ? `<h3 class="mn-vsub">메뉴</h3><div class="mn-vtext">${esc(text.trim())}</div>` : ''); } },
   };
   const pageView = u => PAGE_VIEW[u.pathname.replace(/^.*\//,'')] || null;
-  async function peekPage(u, name){ const V=pageView(u); if(!V) return false; const P=$('#peek'); peekId=''; const href=u.pathname.replace(/^.*\//,'')+u.search+u.hash, tt=V.name||name;
+  async function peekPage(u, name){ const V=pageView(u); if(!V) return false; const P=$('#peek'); peekId=''; peekHome=false; const href=u.pathname.replace(/^.*\//,'')+u.search+u.hash, tt=V.name||name;
     const head=`<div class="ph"><h2>${esc(tt)}</h2>${SY.openIcon('target="_blank" rel="noopener"', {href, label:'새 탭으로 열기'})}<button type="button" class="win-x in-row" data-close title="닫기 (Esc)" aria-label="닫기">×</button></div>`;
     P.innerHTML=head+'<p><span class="sy-spin" role="status" aria-label="불러오는 중"></span></p>'; P.hidden=false; P.scrollTop=0; peekMark();
     let items=LIVE_ITEMS; if(!items){ try{ items=(await SY.list()).items||[]; }catch(_){ items=[]; } }
     if(P.querySelector('.ph h2') && P.querySelector('.ph h2').textContent===tt && !peekId){ let body=''; try{ body=V.html(items, u); }catch(_){ body='<p class="mn-peek-none">불러오지 못했습니다.</p>'; } P.innerHTML=head+`<div class="mn-view">${body}</div>`; if(V.after) try{ V.after(P); }catch(_){} }
     return true; }
-  const closePeek = () => { const P=$('#peek'); P.hidden=true; peekId=''; P.innerHTML='<p class="mn-peek-none">고른 항목이 없습니다.</p>'; peekMark(); };
+  const closePeek = () => { const P=$('#peek'); P.hidden=true; peekId=''; mvHome(); peekMark(); };   // 닫으면 3열 기본(전화응대 멘트)으로 · 좁은 화면은 숨긴 채
 
   // ---------- 고치기 창 ----------
   let form=null;   // {id|null, kind, cat}
   const F = {   // 칸 [키, 이름, 모양, 넓게]
     // 기간 칸(운영 · 판매 기간 · 적용 기간 · 보일 기간)은 없앰 — 2026-12-29 운영팀 「시즌에 대한 내용은 빼기」 · 고쳐 저장해도 예전 start · end 값은 그대로 남음(saveForm)
     prod:[['title','상품명','t',1],['cat','구분','cat'],['days','운영일','ta'],['time','이용 시간','ta'],['pWeek','평일 가격 (원)','n'],['pEnd','주말·공휴일 가격 (원)','n'],['cap','정원','t'],['deadline','예약 마감','t'],['caution','응대 주의사항','ta',1],['link','상세 링크','t',1],['body','자세한 내용 (도착 안내 · 비건 응대 등)','big',1]],
-    faq:[['title','질문','t',1],['cat','카테고리','fcat'],['boss','상급자 확인 필요','ck'],['a','답변','big',1]],   // FAQ = 질문 · 답변만 (2026-12-29 운영팀 「사람이 입력한 답만 · 더 간결하게」 · 예전 「덧붙임」은 고칠 때 답변 아래로 합침)
+    faq:[['title','질문','t',1],['cat','카테고리','fcat'],['boss','상급자 확인 필요','ck'],['a','답변','big',1],['ments','전화응대 멘트','ments',1]],   // 전화응대 멘트 = 멘트 id 만 저장 (2026-12-30)   // FAQ = 질문 · 답변만 (2026-12-29 운영팀 「사람이 입력한 답만 · 더 간결하게」 · 예전 「덧붙임」은 고칠 때 답변 아래로 합침)
     proc:[['title','절차명','t',1],['when','언제 쓰나','t',1],['screen','사용 화면','t'],['owner','담당 · 보고','t'],['body','순서','big',1]],
     sec:[['cat','장','ch'],['title','작은 제목 (없어도 됨)','t'],['body','내용','big',1]],
   };
@@ -87,6 +148,7 @@
     const fcats=[...new Set([...FAQ_CATS, ...byKind('faq').map(x=>x.cat).filter(Boolean)])].sort(fcatSort), pcats=[...new Set([...PROD_CATS, ...byKind('prod').map(x=>x.cat).filter(Boolean)])];
     const fld=([k,l,t,w])=>{ const val=v[k]==null?'':v[k];
       if(t==='per') return `<label class="full">${l}<span style="display:flex;gap:8px;align-items:center">${dateBox('start', v.start)} ~ ${dateBox('end', v.end)}</span></label>`;
+      if(t==='ments') return `<div class="full mn-mlwrap"><span class="rte-l">${l}</span>${mentPickHTML(faqMents(v)).replace('class="mn-mlink"', 'class="mn-mlink" data-f="ments"')}</div>`;
       if(t==='ck') return `<label class="ck"><input type="checkbox" data-f="${k}"${val?' checked':''}> ${l}</label>`;
       if(t==='ch') return `<label>${l}<select class="sy-sel" data-f="cat">${CH.filter(([ck])=>ck!=='intro' && (ck!=='prod' || ck===(val||cat))).map(([ck,cn])=>`<option value="${ck}"${ck===(val||cat)?' selected':''}>${esc(chLabel(ck))}</option>`).join('')}</select></label>`;
       if(t==='cat'||t==='fcat'){ const opts=[...new Set([...(t==='cat'?pcats:fcats), ...(val?[val]:[])])];   // 고르기 칸 (2026-12-29 운영팀 「카테고리 선택이 안 되네」 — 예전 글자 칸 + 목록은 이미 든 값만 보여 다른 것을 못 골랐음)
@@ -113,7 +175,7 @@
   const dateBox = (k, v) => `<span class="dbox"><input class="dtxt" readonly placeholder="누르면 달력" title="누르면 달력 · 한 번 더 누르면 직접 입력 · 지우려면 직접 입력에서 비우기" inputmode="numeric"><input type="date" class="dpick" data-f="${k}" value="${esc(v||'')}" tabindex="-1" aria-hidden="true"></span>`;
   function makeDateBox(pick){ SY.dateBox(pick, {bad:toast, clearKey:true}); }   // 공통 날짜 칸 (js/common.js SY.dateBox · 위 dateBox 가 그려 둔 .dtxt 를 씀 · Backspace 로 비움)
   function formRow(){
-    const M=fHost(), g=k=>{ const el=M.querySelector(`[data-f="${k}"]`); return !el ? undefined : el.classList.contains('rte-ed') ? h2m(el) : el.type==='checkbox' ? el.checked : String(el.value).replace(/\r/g,'').trim(); };
+    const M=fHost(), g=k=>{ const el=M.querySelector(`[data-f="${k}"]`); return !el ? undefined : el.dataset.mlink!=null ? mentPickVal(el) : el.classList.contains('rte-ed') ? h2m(el) : el.type==='checkbox' ? el.checked : String(el.value).replace(/\r/g,'').trim(); };
     const kind=form.kind, data={};
     F[kind].forEach(([k,,t])=>{ if(['title','cat','period'].includes(k)) return; let v=g(k); if(t==='n'){ v=String(v||'').replace(/[^\d]/g,''); v=v===''?null:+v; } data[k]=v; });
     return {kind, title:g('title')||'', cat:g('cat')||'', data};   // start · end 는 넣지 않음 — 고칠 때는 예전 값 그대로 · 새것은 빈 값
@@ -251,7 +313,7 @@
     + `<span class="rte-lpop" hidden><input class="rte-url" placeholder="https://… 링크 주소" inputmode="url"><button type="button" class="btn sm primary" data-rlink="ok">넣기</button></span></div>`
     + `<div class="rte-tbar" hidden role="toolbar" aria-label="표 고치기">${TBL_BTNS.map(([c,l])=>`<button type="button" data-rte="${c}" title="표 ${l}">${l}</button>`).join('')}</div>`;
   const faqProps = (r, d) => { const fc=[...new Set([...FAQ_CATS, ...byKind('faq').map(x=>x.cat).filter(Boolean), ...(r.cat?[r.cat]:[])])].sort(fcatSort);
-    return `<select class="sy-sel in-head mn-lcat" aria-label="카테고리"><option value=""${r.cat?'':' selected'}>(카테고리 없음)</option>${fc.map(c=>`<option${c===r.cat?' selected':''}>${esc(c)}</option>`).join('')}</select><label class="mn-lboss"><input type="checkbox"${d.boss?' checked':''}> 상급자 확인 필요</label>`; };
+    return `<select class="sy-sel in-head mn-lcat" aria-label="카테고리"><option value=""${r.cat?'':' selected'}>(카테고리 없음)</option>${fc.map(c=>`<option${c===r.cat?' selected':''}>${esc(c)}</option>`).join('')}</select><label class="mn-lboss"><input type="checkbox"${d.boss?' checked':''}> 상급자 확인 필요</label>${mentPickHTML(faqMents(d))}`; };   // 전화응대 멘트 연결도 그 자리에서 (2026-12-30)
   function liveStart(host, x, y){
     const r=rows.find(q=>q.id===host.dataset.ed); if(!r || LE) return;
     const d=r.data||{}, zone=host.closest('#peek') ? '#peek' : '#main';
@@ -281,7 +343,7 @@
   }
   function liveCollect(E){
     const tx = el => el ? el.textContent.replace(/\s+/g,' ').trim() : undefined;
-    const o={body:h2m(E.body), title:tx(E.q||E.title), cat:E.cat ? E.cat.value : undefined, boss:E.boss ? E.boss.checked : undefined};
+    const ml=E.root.querySelector('.mn-props .mn-mlink'), o={body:h2m(E.body), title:tx(E.q||E.title), cat:E.cat ? E.cat.value : undefined, boss:E.boss ? E.boss.checked : undefined, ments:ml ? mentPickVal(ml) : undefined};
     if(E.kv) E.kv.forEach(td=>{ o[td.dataset.k]=td.textContent.replace(/\s+/g,' ').trim(); });
     return o;
   }
@@ -289,7 +351,7 @@
     const n=liveCollect(E), key=JSON.stringify(n); if(key===E.last) return null; E.last=key;
     const cur=rows.find(x=>x.id===E.id); if(!cur) return null;
     const {hist, catAI, ...od}=cur.data||{}; const nd={...od};
-    if(E.kind==='faq'){ nd.a=n.body; delete nd.body; if(n.boss!==undefined) nd.boss=n.boss; } else nd.body=n.body;
+    if(E.kind==='faq'){ nd.a=n.body; delete nd.body; if(n.boss!==undefined) nd.boss=n.boss; if(n.ments!==undefined) nd.ments=n.ments; } else nd.body=n.body;
     if(E.kv) E.kv.forEach(td=>{ nd[td.dataset.k]=n[td.dataset.k]; });
     const next={...cur, title:(n.title===undefined ? cur.title : (n.title || (cur.kind==='sec' ? '' : cur.title))), cat:(n.cat===undefined ? cur.cat : n.cat), data:nd};
     if(!E.histDone){ E.histDone=true; return withHist(cur, next); }

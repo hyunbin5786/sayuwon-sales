@@ -336,3 +336,20 @@ html:has(.mn-wrap.sy-fit.on){overflow:hidden}
   .mn-wrap.sy-fit.on > .mn-peek,.mn-wrap.sy-fit.on > .mn-peek[hidden]{position:static;top:auto;max-height:none;height:100%;min-height:0;box-sizing:border-box}
   .mn-wrap.sy-fit.on > .mn-peek.rte{position:relative}
 }
+/* 3열 기본 = 전화응대 멘트 목록 + 찾기 · FAQ 에 이어 둔 멘트 (2026-12-30 · 03-edit mvHome · faqMentHTML · mentPickHTML) */
+.mn-peek .ph.mn-mhead{flex-wrap:wrap}
+.mn-mq{flex:1 1 100%;min-width:0;height:var(--field-h);box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-7);padding:0 10px;font:var(--fs-13-5) var(--sans);background:var(--white);color:var(--ink)}
+.mn-mq:focus{outline:none;border-color:var(--pine)}
+.mn-fment{display:flex;flex-direction:column;gap:6px;margin:10px 0 4px}
+.mn-fm{display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:var(--r-8);background:var(--card-2)}
+.mn-fm .nm{flex:1;min-width:0;font-size:var(--fs-13-5);color:var(--ink);overflow-wrap:anywhere}
+.mn-mlink{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.mn-props .mn-mlink{flex:1 1 100%}
+.mn-mchip{display:inline-flex;align-items:center;gap:4px;max-width:100%;height:var(--head-ctl-h);box-sizing:border-box;padding:0 4px 0 10px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--pine-soft);color:var(--pine);font-size:var(--fs-12-5)}
+.mn-mchip.gone{background:var(--card-2);color:var(--muted)}
+.mn-mchip button{border:0;background:none;padding:0 4px;font:inherit;color:inherit;cursor:pointer;line-height:1}
+.mn-mchip button:hover{color:var(--red)}
+.mn-mlwrap{display:flex;flex-direction:column;gap:4px}
+.mn-props:empty{display:none}
+.mn-fill{max-width:420px}
+.mn-fill .g{grid-template-columns:1fr}
