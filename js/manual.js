@@ -45,7 +45,7 @@
   // ---------- 서버 ----------
   async function load(quiet){
     if(!quiet) st('불러오는 중…','');
-    if(!loaded) $('#main').innerHTML=SY.skel('text', 14, {label:'매뉴얼을 불러오는 중'});   // 받는 동안 글 자리에 스켈레톤 (2026-11-27 · js/common.js SY.skel)
+    if(!loaded){ nav(); $('#main').innerHTML=skelMain(); }   // 받는 동안: 차례는 진짜(장 이름은 코드에 있음) · 본문은 받은 뒤와 같은 묶음 제목 · 장 카드 안에 스켈레톤 (2026-12-30 · 02-render skelMain · js/common.js SY.skel)
     try{ const j=await SY.call({action:'manualList'}); rows=(j.items||[]).map(r=>({...r, data: typeof r.data==='string' ? (()=>{ try{ return JSON.parse(r.data||'{}'); }catch(_){ return {}; } })() : (r.data||{})}));
       trashRow=rows.find(r=>r.id===TRASH_ID)||null; cfgRow=rows.find(r=>r.id===CFG_ID)||null; rows=rows.filter(r=>r.id!==TRASH_ID && r.id!==CFG_ID); loaded=true; st('',''); buildIndex(); paint(); }
     catch(e){ st(e.code==='bad_action' ? '서버(Cloudflare)를 새 코드로 올려야 합니다' : e.code==='bad_key' ? SY.authFail() : '불러오지 못함','bad');
@@ -198,6 +198,10 @@
     t.innerHTML=SY.whoBtn({sel:o, names:[...new Set([...mnMembers, ...o])].sort((a, c)=>a.localeCompare(c,'ko')), def:'없음', attrs:'data-mnown="1"'+(mayEdit()?'':' disabled'), cls:'sy-albtn mn-own', title:o.length ? '매뉴얼 담당(이 사람만 고침): '+o.join(', ') : '매뉴얼 담당 고르기 — 정하면 그 사람만 고칠 수 있음', team:1});
     const x=t.content.firstElementChild; x.textContent='담당 · '+(o.length ? o[0]+(o.length>1 ? ` 외 ${o.length-1}` : '') : '없음'); old.replaceWith(x); }   // 머리줄 「담당 · 이름 ▾」 (dailyguard 와 같은 모양)
   let mnMembers=[]; SY.call({action:'members'}).then(j=>{ mnMembers=(j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean); ownBtn(); }).catch(()=>{});
+  // 받는 동안 본문 (2026-12-30 운영팀 「스켈레톤 로딩이 현재에 맞게」): 받은 뒤와 같은 자리 — 첫 묶음 제목(1. 응대 기본) · 장마다 같은 카드(.mn-sec)와 장 이름 · 그 안의 글 줄만 회색(SY.skel)
+  const SKEL_N = {call:3, dont:2, glance:8, link:3};   // 장마다 회색 줄 수 (흔한 글 길이)
+  const skelMain = () => { const [, pn, subs]=PARTS[0];
+    return `<div class="mn-part"><h1 class="mn-ph"><span>${esc(pn)}</span></h1>${subs.map((k, i)=>`<section class="mn-sec"><h2>${esc(CH_NAME[k])}</h2>${SY.skel('text', SKEL_N[k]||3, {label:i ? '불러오는 중' : '매뉴얼을 불러오는 중'})}</section>`).join('')}</div>`; };
   function paint(){
     document.documentElement.classList.toggle('mn-ro', !mayEdit()); ownBtn();
     nav();
@@ -319,7 +323,7 @@
     if(o.open){ peekId=''; P.hidden=false; P.scrollTop=0; peekMark(); }
     mvHomeList(); }
   function mvHomeList(){ if(!peekHome) return; const box=document.getElementById('mvList'); if(!box) return; liveLoad();
-    if(!LIVE_ITEMS){ box.innerHTML='<p><span class="sy-spin" role="status" aria-label="불러오는 중"></span></p>'; return; }
+    if(!LIVE_ITEMS){ box.innerHTML='<div class="mn-phone">'+SY.skel('cards', 3, {label:'멘트를 불러오는 중'})+'</div>'; return; }   // 받는 동안 = 멘트 카드 자리 (2026-12-30 · 예전 빙글 표시)
     const q=(document.getElementById('mvQ')||{}).value||'', T=q.toLowerCase().split(/\s+/).filter(Boolean);
     let L=MV_ITEMS=mvOrder(mvAll());
     if(mvHi && !T.length){ const h=L.find(m=>m.id===mvHi); if(h) L=[h, ...L.filter(m=>m!==h)]; }
@@ -954,5 +958,5 @@
   SY.live.onRev(()=>{ if($('#modal').hidden && !form && !LE && !busy) load(true); if(!LE){ liveAsk=false; liveLoad(); } });   // 다른 화면 자료(전화응대 멘트 등)도 새로 받음
   // 같은 브라우저의 다른 탭에서 전화응대 멘트를 고치면 바로 (2026-12-30 운영팀 「전화응대멘트에서 수정이 되면 여기에 잘 반영되는지」 · js/ment.js push 가 SY.live.post) — 다른 컴퓨터는 위 onRev
   SY.live.on(m=>{ if(!m || m.t!=='put' || !m.item || m.item.id!=='mentdb' || !Array.isArray(LIVE_ITEMS)) return; LIVE_ITEMS=[...LIVE_ITEMS.filter(x=>x && x.id!=='mentdb'), m.item]; if(loaded && !LE) paint(); mvHomeList(); if(peekId && !LE && !$('#peek').hidden) peek(peekId); });
-  window.SY_MANUAL = { terms, md, h2m, rows:()=>rows, search:q=>{ const g=terms(q); return DOCS.map(d=>({t:d.title, k:d.kind, s:score(d,g,{price:/얼마|가격|요금/.test(q)})})).filter(x=>x.s>0.6).sort((a,b)=>b.s-a.s).slice(0,8); } };   // 시험용
+  window.SY_MANUAL = { terms, md, h2m, rows:()=>rows, skel:skelMain, search:q=>{ const g=terms(q); return DOCS.map(d=>({t:d.title, k:d.kind, s:score(d,g,{price:/얼마|가격|요금/.test(q)})})).filter(x=>x.s>0.6).sort((a,b)=>b.s-a.s).slice(0,8); } };   // 시험용
 })();

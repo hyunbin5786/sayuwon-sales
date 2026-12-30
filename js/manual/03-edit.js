@@ -85,7 +85,7 @@
     if(o.open){ peekId=''; P.hidden=false; P.scrollTop=0; peekMark(); }
     mvHomeList(); }
   function mvHomeList(){ if(!peekHome) return; const box=document.getElementById('mvList'); if(!box) return; liveLoad();
-    if(!LIVE_ITEMS){ box.innerHTML='<p><span class="sy-spin" role="status" aria-label="불러오는 중"></span></p>'; return; }
+    if(!LIVE_ITEMS){ box.innerHTML='<div class="mn-phone">'+SY.skel('cards', 3, {label:'멘트를 불러오는 중'})+'</div>'; return; }   // 받는 동안 = 멘트 카드 자리 (2026-12-30 · 예전 빙글 표시)
     const q=(document.getElementById('mvQ')||{}).value||'', T=q.toLowerCase().split(/\s+/).filter(Boolean);
     let L=MV_ITEMS=mvOrder(mvAll());
     if(mvHi && !T.length){ const h=L.find(m=>m.id===mvHi); if(h) L=[h, ...L.filter(m=>m!==h)]; }
