@@ -323,3 +323,20 @@ main.press-main{display:block;max-width:none}
 .pr-rvt .c-rvact{text-align:right;white-space:nowrap}
 .pr-rvt .sy-seg > button[aria-pressed="true"][data-rvp="ok"]{background:var(--pine);color:var(--white)}
 @media (max-width:700px){ .pr-revpick{grid-template-columns:1fr} }
+/* 엑셀 등록 미리 보기 — 사유별 묶음 (2026-12-30 운영팀 「동일 사유끼리 묶어서 컨펌」 · js/press.js bkPaint) */
+.pr-tag.mute{background:var(--card-2);color:var(--muted)}
+.pr-bg{border:1px solid var(--gray-92);border-radius:var(--r-6);margin-bottom:8px;background:var(--card)}
+.pr-bgh{display:flex;align-items:center;gap:8px;padding:4px 6px 4px 10px}
+.pr-bgt{flex:1;display:flex;align-items:center;gap:10px;min-width:0;border:0;background:none;padding:6px 0;cursor:pointer;font:var(--fs-13) var(--sans);color:var(--ink);text-align:left}
+.pr-bgn{color:var(--muted);font-size:var(--fs-12)}
+.pr-bgf svg{transition:transform .15s}
+.pr-bgf.open svg{transform:rotate(180deg)}
+.pr-bgb{border-top:1px solid var(--gray-92)}
+.pr-bku td.pr-dfs{white-space:normal;min-width:300px;max-width:520px}
+.pr-df{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;padding:1px 0;color:var(--muted)}
+.pr-dff{font-size:var(--fs-12);min-width:64px}
+.pr-dfo{text-decoration:line-through}
+.pr-dfn{color:var(--ink);white-space:pre-line}
+.pr-df.on .pr-dff{color:var(--amber);font-weight:600}
+.pr-df.on .pr-dfn{color:var(--pine);font-weight:700}
+.pr-bku td.pr-st .pr-tag{margin:0 2px 2px 0}
