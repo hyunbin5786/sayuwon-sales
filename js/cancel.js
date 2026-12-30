@@ -396,7 +396,9 @@
   const accLine = r => { const has=r.accBank || r.accNo, txt = has ? [String(r.accBank||'').replace(/\s*\(.*\)$/,'').replace(/은행$/,''), fmtAcc(r.accBank, r.accNo)].filter(Boolean).join(' ') : String(r.acc||''), nm = has ? (r.accName||'') : '', other = has && r.accOwn==='타인';
     return `<span class="cx-accl" title="${esc(r.acc||txt)}">${esc(txt)}${nm ? ` ${esc(nm)}` : ''}${other ? '<span class="tag">타인</span>' : ''}</span>`; };
   const COLS=['상태','예약자 · 연락처','방문일','예약 번호','취소 내용','취소 사유 및 내용','증빙 서류','결제수단','요청','담당'];   // 2026-11-30: 「처리」 열 없앰 (상태 칸에서 처리) · 「환불 계좌」 → 「결제수단」
-  const table = rows => `<div class="cx-tbw"><table class="cx-tb"><thead><tr>${COLS.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  // 열 너비 고정 (2026-12-30 운영팀 「열 너비가 변경되지 않도록 고정 · 넘어가면 안에서 줄 바꿈」): 열마다 정한 너비(css/cancel.css .cx-tb col.k-…) · 「취소 사유 및 내용」만 남은 폭
+  const COLK=['st','nm','date','no','kind','why','doc','acc','req','own'];
+  const table = rows => `<div class="cx-tbw"><table class="cx-tb"><colgroup>${COLK.map(k=>`<col class="k-${k}">`).join('')}</colgroup><thead><tr>${COLS.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
   // 「담당」 열 (2026-11-30 운영팀 「담당자를 열별로」): 줄마다 담당자 고르기 — 고르면 바로 저장 · 그 사람의 나의 할일로 (없음 · 멤버 아님 = 첫 화면 공통 업무)
   //  담당 = 이 화면에서 정한 사람 또는 첫 화면에서 배정한 사람 · 처리 완료면 이름만
   const ownCell = r => { const o=ownerOf(r);
@@ -404,14 +406,14 @@
     return `<td class="c-own">${ownerBtn(o, `data-own="${esc(r.id)}"`, 'cx-ownsel')}</td>`; };
   // 상태 칸 (2026-11-30 운영팀 「처리 열 삭제 · 상태에서 처리 전을 눌러 처리 완료로」): 「처리 전」 단추 → 처리 완료 창 · 「✓ 처리 완료」 단추 → 처리 전으로 되돌리기
   //  아래에 처리한 사람 · 시각 · (담당자 대신 처리면) 사유
-  //  2026-11-30: 「처리 전」은 체크 칸 모양(빈 네모) — 마우스를 올리면 초록으로 채워지고 「처리 완료로」 · 「처리 완료」는 초록 네모에 ✓
+  //  2026-11-30: 「처리 전」은 체크 칸 모양(빈 네모) — 마우스를 올리면 초록으로 채워지고 「처리 완료」(2026-12-30 「처리 완료로」 → 「처리 완료」 · 두 글자를 겹쳐 두어 단추 폭이 그대로) · 「처리 완료」는 초록 네모에 ✓
   // 메모 여러 개 (2026-11-30 · r.memos = [{at, by, text}]) — 예전 한 줄 메모(r.memo · done.memo)는 첫 메모로 보임
   const memosOf = r => Array.isArray(r.memos) ? r.memos : [r.memo, r.done && r.done.memo].filter(Boolean).slice(0,1).map(text=>({text, at:'', by:''}));
   const stCell = r => { const id=esc(r.id), P=r.done && r.done.proxy;
     if(r.del) return `<td class="c-st"><span class="cx-st">삭제됨</span><small class="cx-dn">${esc(r.del.by||'')}${r.del.at?` · ${esc(atLab(r.del.at))}`:''}</small>${r.del.why?`<small class="cx-dn">${esc(r.del.why)}</small>`:''}<button type="button" class="btn sm" data-restore="${id}">되살리기</button></td>`;
     return `<td class="c-st">` + (r.done
       ? `<button type="button" class="cx-st cx-tg ok" data-undo="${id}" title="누르면 처리 전으로 되돌리기"><span class="cx-box" aria-hidden="true">✓</span>처리 완료</button><small class="cx-dn">${esc(r.done.by||'')}${r.done.at?` · ${esc(atLab(r.done.at))}`:''}</small>${P?`<small class="cx-dn">${esc(P.for||'담당자')} 대신 · ${esc(P.why||'')}</small>`:''}`
-      : `<button type="button" class="cx-st cx-tg" data-done="${id}" title="누르면 처리 완료"><span class="cx-box" aria-hidden="true"></span><span class="t1">처리 전</span><span class="t2">처리 완료로</span></button>`)
+      : `<button type="button" class="cx-st cx-tg" data-done="${id}" title="누르면 처리 완료"><span class="cx-box" aria-hidden="true"></span><span class="cx-tgt"><span class="t1">처리 전</span><span class="t2">처리 완료</span></span></button>`)
       + `</td>`; };
   function card(r){
     const miss=r.done ? [] : missOf(r), mk=new Set(miss.map(m=>MISS_ROW[m]).filter(k=>k!=='doc'));   // 증빙 서류는 「빠짐」으로 칠하지 않음 (받을 예정이면 올리기 단추만 · 2026-11-30)
