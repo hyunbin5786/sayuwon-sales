@@ -221,6 +221,37 @@
   function rteCmd(c, ed){
     ed.focus(); const n=selNode(); if(!n || !ed.contains(n)) { const r=document.createRange(); r.selectNodeContents(ed); r.collapse(false); const s=getSelection(); s.removeAllRanges(); s.addRange(r); }
     const cell=(selNode()||ed).closest('td,th'), tr=cell && cell.closest('tr'), tbl=cell && cell.closest('table');
+    // 저장(마크다운)이 담을 수 없는 모양은 만들지 않음 (2026-12-30 운영팀 「다시 입력하는 기능 모두를 검수」 — 예전엔 화면에는 보이다가 저장 · 다시 열면 빠짐)
+    //  표 칸 안의 목록 · 제목 = 막음 · 목록 줄 → 제목 · 본문 = 목록을 풀고 바꿈 · 제목 줄 → 목록 = 본문으로 바꾼 뒤 목록 · 제목 안 표 · 가로줄 = 제목 뒤에
+    if(cell && ed.contains(cell) && ['ul','ol','h2','h3','box'].includes(c)){ toast('표 칸 안에서는 쓸 수 없습니다. 표 밖을 누른 뒤 눌러 주세요.'); return; }
+    const li0=(selNode()||ed).closest('li'), hd0=(selNode()||ed).closest('h1,h2,h3,h4,h5,h6');
+    if(li0 && ed.contains(li0) && ['h2','h3','p'].includes(c)){ const mk=rteMark(ed); document.execCommand(li0.parentElement && li0.parentElement.tagName==='OL' ? 'insertOrderedList' : 'insertUnorderedList'); document.execCommand('formatBlock', false, c); rteFix(ed); rteBack(ed, mk); return; }
+    if(hd0 && ed.contains(hd0) && (c==='ul' || c==='ol')){ const mk=rteMark(ed); document.execCommand('formatBlock', false, 'p'); document.execCommand(c==='ul' ? 'insertUnorderedList' : 'insertOrderedList'); rteFix(ed); rteBack(ed, mk); return; }
+    if(hd0 && ed.contains(hd0) && (c==='tbl' || c==='hr')){ const t=document.createElement('template'); t.innerHTML = c==='tbl' ? '<table><tr><th>칸</th><th>칸</th></tr><tr><td><br></td><td><br></td></tr></table><p><br></p>' : '<hr><p><br></p>';
+      const nodes=[...t.content.childNodes]; hd0.after(...nodes); const r=document.createRange(); const tgt=c==='tbl' ? nodes[0].querySelector('th') : nodes[1]; r.selectNodeContents(tgt); if(c!=='tbl') r.collapse(true); const S=getSelection(); S.removeAllRanges(); S.addRange(r); return; }
+    const mark=['h2','h3','p','ul','ol'].includes(c) ? rteMark(ed) : null;
+    rteCmd0(c, ed, cell, tr, tbl); rteFix(ed); if(mark) rteBack(ed, mark);
+  }
+  // 글쇠 자리를 「편집 칸 처음부터 몇째 글자」로 기억했다 되돌림 — 목록 · 제목으로 바꿔도 글자는 그대로라 같은 자리 (2026-12-30 · 브라우저가 「• 목록」 뒤 글쇠를 줄 맨 앞으로 옮겨 다음 글이 앞에 붙던 것)
+  function rteMark(ed){ const S=getSelection(); if(!S.rangeCount) return null; const R=S.getRangeAt(0); if(!ed.contains(R.startContainer)) return null;
+    const at = (n, o) => { const r=document.createRange(); r.selectNodeContents(ed); r.setEnd(n, o); return {k:r.toString().length, head:n.nodeType===3 && o===0}; };
+    return {s:at(R.startContainer, R.startOffset), e:at(R.endContainer, R.endOffset), c:R.collapsed}; }
+  function rteBack(ed, m){ const T=[], tw=document.createTreeWalker(ed, 4); let x; while((x=tw.nextNode())) T.push(x);
+    const find = p => { let acc=0; for(let i=0;i<T.length;i++){ const L=T[i].nodeValue.length; if(p.k<acc+L || (p.k===acc+L && !(p.head && T[i+1]))) return [T[i], p.k-acc]; acc+=L; } return T.length ? [T[T.length-1], T[T.length-1].nodeValue.length] : [ed, 0]; };
+    try{ const r=document.createRange(), a=find(m.s); r.setStart(a[0], a[1]); if(m.c) r.collapse(true); else { const b=find(m.e); r.setEnd(b[0], b[1]); } const S=getSelection(); S.removeAllRanges(); S.addRange(r); }catch(_){} }
+  // 글자 덩어리(문단 · 제목) 안에 목록 · 표 · 상자가 들어간 모양(브라우저가 만듦)을 풀어 나란히 놓음 — 보이는 것 = 저장되는 것
+  function rteFix(ed){
+    ed.querySelectorAll('p,h1,h2,h3,h4,h5,h6').forEach(el=>{ if(!ed.contains(el) || ![...el.children].some(x=>/^(P|DIV|H[1-6]|UL|OL|TABLE|HR|BLOCKQUOTE)$/.test(x.tagName))) return;
+      const S=getSelection(), R=S.rangeCount ? S.getRangeAt(0) : null, out=[]; let run=null;
+      const pin = (n, o) => n!==el ? [n, o] : o < el.childNodes.length ? ['before', el.childNodes[o]] : ['after', el.lastChild];   // 풀리는 덩어리 자체에 걸린 글쇠 자리는 그 안의 낱 덩어리 기준으로 (예전엔 목록 앞으로 튐)
+      const keep = R ? [pin(R.startContainer, R.startOffset), pin(R.endContainer, R.endOffset)] : null;
+      [...el.childNodes].forEach(ch=>{ if(ch.nodeType===1 && /^(P|DIV|H[1-6]|UL|OL|TABLE|HR|BLOCKQUOTE)$/.test(ch.tagName)){ run=null; out.push(ch); }
+        else { if(ch.nodeType===3 && !ch.nodeValue.trim() && !run) return; if(!run){ run=document.createElement(/^H/.test(el.tagName) ? el.tagName : 'p'); out.push(run); } run.appendChild(ch); } });
+      el.replaceWith(...out);
+      if(keep){ try{ const r=document.createRange(), put=(k, start)=>{ const [a, b]=k; if(a==='before') start ? r.setStartBefore(b) : r.setEndBefore(b); else if(a==='after') start ? r.setStartAfter(b) : r.setEndAfter(b); else start ? r.setStart(a, b) : r.setEnd(a, b); };
+        put(keep[0], 1); put(keep[1], 0); S.removeAllRanges(); S.addRange(r); }catch(_){} } });
+  }
+  function rteCmd0(c, ed, cell, tr, tbl){
     // 목록 · 표 칸 안에서 표 · 가로줄을 넣으면 그 목록(표) 바로 뒤에 (목록 줄 안에 들어가면 저장할 때 글자로 뭉개짐 · 2026-12-30)
     if((c==='tbl' || c==='hr') && (selNode()||ed).closest('li,td,th') && ed.contains((selNode()||ed).closest('li,td,th'))){ const top=rteTop(selNode(), ed); if(top){
       const t=document.createElement('template'); t.innerHTML = c==='tbl' ? '<table><tr><th>칸</th><th>칸</th></tr><tr><td><br></td><td><br></td></tr></table><p><br></p>' : '<hr><p><br></p>';
@@ -315,9 +346,10 @@
     const inl = n => [...n.childNodes].map(c=>{ if(c.nodeType===3) return clean(c.nodeValue).replace(/[ \t\r\n]+/g,' ');
       if(c.nodeType!==1) return ''; const t=c.tagName;
       if(t==='BR') return '\n';
-      if(t==='B'||t==='STRONG'||(t==='SPAN' && /bold|[6-9]00/.test(c.style.fontWeight||''))){ const s=inl(c), m=s.match(/^(\s*)([\s\S]*?)(\s*)$/); return m[2] ? `${m[1]}**${m[2]}**${m[3]}` : s; }
+      if(t==='B'||t==='STRONG'||(t==='SPAN' && /bold|[6-9]00/.test(c.style.fontWeight||''))){ const s=inl(c); return s.split('\n').map(x=>{ const m=x.match(/^(\s*)([\s\S]*?)(\s*)$/); return m[2] ? `${m[1]}**${m[2]}**${m[3]}` : x; }).join('\n'); }   // 여러 줄을 한꺼번에 굵게 해도 줄마다 ** (2026-12-30 · 예전엔 ** 가 글자로 보임)
       if(t==='A'){ const h=c.getAttribute('href')||'', s=inl(c).trim(); return !h ? s : s===h || !s ? h : `[${s}](${h})`; }
       if(t==='CODE') return '`'+c.textContent+'`';
+      if(t==='LI') return inl(c)+'\n';   // 혹시 글 줄 안에 목록이 끼어도 줄은 나뉘게
       if(/^(UL|OL|TABLE|P|DIV|H[1-6]|HR)$/.test(t)) return ' '+inl(c)+' ';
       return inl(c); }).join('');
     const out=[];
@@ -325,7 +357,8 @@
     const list = (el, depth, lines) => { let i=0; [...el.children].forEach(li=>{ if(li.tagName!=='LI') return; i++;
         const ml=parseInt(li.style.marginLeft)||0, d=depth+Math.round(ml/16), sub=[...li.children].filter(x=>/^(UL|OL)$/.test(x.tagName));
         const own=li.cloneNode(true); own.querySelectorAll('ul,ol').forEach(x=>x.remove());
-        lines.push(`${'  '.repeat(d)}${el.tagName==='OL'?i+'.':'-'} ${inl(own).replace(/\s*\n\s*/g,' ').trim()}`);
+        const tx=inl(own).replace(/\s*\n\s*/g,' ').trim(); if(!tx && !sub.length){ i--; return; }   // 빈 줄(Enter 만 누른 목록 줄)은 저장하지 않음 — 예전엔 「3.」 이 글자로 남음 (2026-12-30)
+        lines.push(`${'  '.repeat(d)}${el.tagName==='OL'?i+'.':'-'} ${tx}`);
         sub.forEach(s=>list(s, d+1, lines)); }); return lines; };
     const walk = (node, into) => { let buf='';
       const flush = () => { if(buf.trim()) into(buf); buf=''; };
@@ -333,6 +366,7 @@
         if(c.nodeType===3 || (c.nodeType===1 && !/^(P|DIV|H[1-6]|UL|OL|TABLE|HR|BLOCKQUOTE)$/.test(c.tagName))){ buf += c.nodeType===3 ? clean(c.nodeValue) : (c.tagName==='BR' ? '\n' : inl({childNodes:[c]})); return; }
         flush(); const t=c.tagName;
         if(t==='DIV' && c.dataset && c.dataset.tok){ out.push('{{'+c.dataset.tok+'}}'); return; }   // 다른 화면 자료 덩어리 → 글 그대로
+        if(/^(P|H[1-6])$/.test(t) && [...c.children].some(x=>/^(P|DIV|H[1-6]|UL|OL|TABLE|HR|BLOCKQUOTE)$/.test(x.tagName))){ walk(c, para); return; }   // 문단 안에 목록 · 표가 든 것(색 상자 안에서 「1. 번호」 를 누르면 브라우저가 <p><ol> 로 만듦)도 줄마다 (2026-12-30 · 예전엔 한 문단으로 뭉개져 번호가 사라짐)
         if(/^H[1-6]$/.test(t)){ const lv=Math.max(1, Math.min(3, (+t[1])-1)); const s=inl(c).replace(/\s+/g,' ').trim(); if(s) out.push('#'.repeat(lv)+' '+s); }
         else if(t==='HR') out.push('---');
         else if(t==='UL'||t==='OL') out.push(list(c, 0, []).join('\n'));
