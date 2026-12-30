@@ -381,7 +381,7 @@
     if(col.name==null || col.media==null || odd.length || A[0].n!==1) return bkFail('양식의 열 제목과 다릅니다. 「양식 내려받기」로 받은 파일에 채워 올려 주세요.');
     const cats=new Map(bkCats().map(c=>[nsK(c), c])), beats=new Map(BEATS.map(b=>[nsK(b), b])), out=[];
     // 겹침 정리 (2026-12-30 운영팀 「이 양식으로 넣으면 중복이 되는 게 있을 것 같은데 · 어떻게 처리할지 코드 정비」):
-    //  ① 이미 있는 기자 한 명과 겹침 → 바뀐 것이 없으면 「같음」(할 일 없음) · 있으면 「고칠 것 있음」 — 빈 칸 채움 · 이메일 더함 · 메모 덧붙임만이면 처음부터 체크 · 지금 값과 다른 칸(휴대폰 · 매체 · 이름 직위 · 매체 구분 · 기자 구분)이 있으면 지금 값을 보이고 체크 안 함
+    //  ① 이미 있는 기자 한 명과 겹침 → 바뀐 것이 없으면 「같음」(할 일 없음) · 있으면 「고칠 것 있음」 — 사유별 묶음(BK_RS · bkDiff) · 처음 체크는 묶음마다 정함(2026-12-30 운영팀: 기자 구분 · 휴대폰 · 이메일 · 이적은 반드시 업데이트)
     //  ② 이미 있는 다른 기자 둘 넘게와 겹침 → 「여러 명과 겹침」(고를 수 없음 · 기자 리스트에서 직접)
     //  ③ 파일 안에서 같은 기자가 또 나옴 → 앞 줄에 합침(빈 칸 채움 · 이메일 · 메모 더함 · 다른 값은 앞 줄 것) · 뒤 줄은 「앞 줄에 합침」
     const all=new Map(), addK=(k, r)=>{ if(k.length<3) return; let s=all.get(k); if(!s){ s=new Set(); all.set(k, s); } s.add(r); };
@@ -392,6 +392,7 @@
     for(const {r, n} of A.slice(1)){ const g=k=>col[k]==null ? '' : SY.trimEdge(String(r[col[k]]??'')).replace(k==='memo' ? /\r\n?/g : /\s*[\r\n]+\s*/g, k==='memo' ? '\n' : ' '), v={}, bad=[];
       BK_COLS.forEach(([k])=>v[k]=g(k));
       if(v.name===BK_EX.name && v.media===BK_EX.media) continue;   // 예시 줄 (이름 · 매체가 예시 그대로)
+      if(nsK(v.pos)==='기자') v.pos='';   // 직위 「기자」 는 넣지 않음 — 다 기자 (2026-12-30 운영팀) · 견줄 때도 없는 칸
       if(!v.name) bad.push('이름 없음'); if(!v.media) bad.push('매체 없음');
       if(v.cat){ const c=cats.get(nsK(v.cat)); if(c) v.cat=c; else bad.push(`매체 구분 「${v.cat}」 목록에 없음`); }
       if(v.beat){ const L=v.beat.split(/\s*[,，]\s*/).filter(Boolean), M=L.map(b=>beats.get(nsK(b))), miss=L.filter((b,i)=>!M[i]);
@@ -410,39 +411,84 @@
       else { o.on=true; K.forEach(([k])=>{ if(!mine.has(k)) mine.set(k, o); }); }
       out.push(o); }
     // ① 이미 있는 기자와 견줌 (파일 안 합치기가 끝난 뒤에)
-    out.forEach(o=>{ if(!o.ex) return; const d=bkDiff(o.ex, o.v); o.ch=d.ch; o.conf=d.conf;
-      if(!d.list.length){ o.st='same'; o.why=`${o.exWhy} · ${who(o.ex)}`; } else { o.st='upd'; o.on=!d.conf; o.why=`${o.exWhy} · ${who(o.ex)} — ${d.list.join(' · ')}`; } });
+    out.forEach(o=>{ if(!o.ex) return; const d=bkDiff(o.ex, o.v); o.ch=d.ch; o.D=d.D;
+      if(!d.D.length){ o.st='same'; o.why=`${o.exWhy} 같음 · ${who(o.ex)}`; } else { const g=BK_RS.find(r=>d.rs.has(r.k)); o.st='upd'; o.g=g.k; o.on=g.on; o.rs=BK_RS.filter(r=>d.rs.has(r.k)).map(r=>r.k); } });
     out.forEach(o=>{ if(o.st==='new' && o.merged) o.why=`${o.merged.join(' · ')}째 줄과 합침`; });
     if(!out.length) return bkFail('채운 기자가 없습니다. 2째 줄(예시) 아래에 기자를 적어 주세요.');
-    bk={file:file.name, rows:out}; bkPaint(); }
+    bk={file:file.name, rows:out, open:new Set()}; bkPaint(); }
   // 파일 안에서 또 나온 줄(v)을 앞 줄(o)에 합침: 빈 칸 채움 · 이메일 · 메모 더함 · 다른 값은 앞 줄 그대로
   function bkMergeFile(o, v, n){ ['pos','cat','beat','phone'].forEach(k=>{ if(!o.v[k] && v[k]) o.v[k]=v[k]; });
     o.v.email=bkEm(o.v.email, v.email); o.v.memo=bkMemo(o.v.memo, v.memo); (o.merged=o.merged||[]).push(n); }
   const bkEm = (a, b) => [...new Set([...String(a||'').split(/\s*,\s*/), ...String(b||'').split(/\s*,\s*/)].map(s=>s.trim()).filter(Boolean).map(s=>s.toLowerCase()))].join(', ');
   const bkMemo = (a, b) => { a=String(a||'').trim(); b=String(b||'').trim(); return !b || nsK(a).includes(nsK(b)) ? a : !a || nsK(b).includes(nsK(a)) ? b : a+'\n'+b; };
-  // 이미 있는 기자(x)와 파일 값(v) 견주기 → ch = 바꿀 값 · conf = 지금 값과 다른 칸이 있나 · list = 보일 말
-  function bkDiff(x, v){ const ch={}, list=[]; let conf=false;
+  // 이미 있는 기자(x)와 파일 값(v) 견주기 (2026-12-30 운영팀 「동일 사유끼리 묶어서 컨펌 · 체크된 기준 설명 · 직위가 기자이면 추가 안 함 · 기자구분 · 휴대폰 · 이메일이 다르면 반드시 업데이트 · 이적하면 메모에」)
+  //  → ch = 바꿀 값 · rs = 사유(BK_RS 열쇠) · D = 바뀌는 칸 [{k 사유, f 칸 이름, o 지금, n 새 값}] — 엑셀 칸이 비면 그 칸은 견주지 않음(지우지 않음)
+  //  이적 = 매체가 다름(같은 기자 = 이메일 · 휴대폰이 같음 — 매체가 다르면 「매체 + 이름」 으로는 이어지지 않으므로 이름만 같은 다른 매체 기자는 새로 등록)
+  //    → 매체 · 매체 구분을 엑셀 값으로 · 메모 끝에 「이전: 옛 매체 · 바뀌는 옛 휴대폰 · 옛 이메일 (오늘)」 · 이메일은 엑셀 주소로 바꿈
+  //  이메일(이적 아님) = 엑셀에 지금 없는 주소가 있으면 그 주소를 앞에 더함(지금 주소는 남김) · 휴대폰 · 기자 구분 = 엑셀 값으로 바꿈(엑셀 「확인 필요」 는 견주지 않음)
+  function bkDiff(x, v){ const ch={}, rs=new Set(), D=[], add=(k, f, o, n)=>{ rs.add(k); D.push({k, f, o:String(o||''), n:String(n||'')}); };
     const nm=[v.name, v.pos].filter(Boolean).join(' '), xn=String(x.name||'').trim();
-    if(nm && nsK(nm)!==nsK(xn)){ if(nsK(v.name)===nsK(xn)){ ch.name=nm; list.push('직위 채움'); } else if(!nsK(xn).startsWith(nsK(v.name))){ ch.name=nm; conf=true; list.push(`이름 직위 다름(지금 「${xn}」)`); } }
-    if(v.media && nsK(v.media)!==nsK(x.media)){ ch.media=v.media; conf=true; list.push(`매체 다름(지금 「${x.media||''}」)`); }
-    if(v.cat && v.cat!==String(x.cat||'')){ ch.cat=v.cat; if(x.cat){ conf=true; list.push(`매체 구분 다름(지금 「${x.cat}」)`); } else list.push('매체 구분 채움'); }
-    if(v.phone && telK(v.phone)!==telK(x.phone)){ ch.phone=v.phone; if(telK(x.phone)){ conf=true; list.push(`휴대폰 다름(지금 ${x.phone})`); } else list.push('휴대폰 채움'); }
-    if(v.email){ const em=bkEm(emFix(x.email).v || x.email, v.email); if(em!==bkEm(emFix(x.email).v || x.email, '')){ ch.email=em; list.push(emailOf(x).length ? '이메일 더함' : '이메일 채움'); } }
-    if(v.memo){ const mm=bkMemo(x.memo, v.memo); if(mm!==String(x.memo||'').trim()){ ch.memo=mm; list.push(String(x.memo||'').trim() ? '메모 덧붙임' : '메모 채움'); } }
-    if(v.beat){ const xb=beatsOf(x).join(', '); if(nsK(v.beat)!==nsK(xb)){ ch.beat=v.beat; if(xb && xb!=='확인 필요'){ conf=true; list.push(`기자 구분 다름(지금 「${xb}」)`); } else list.push('기자 구분 채움'); } }
-    return {ch, conf, list}; }
-  const BK_TAG = {new:['new','새로 등록'], upd:['new','고칠 것 있음'], same:['dup','이미 있음 · 같음'], multi:['bad','여러 명과 겹침'], twin:['dup','앞 줄에 합침'], bad:['bad','오류']};
+    if(nm && nsK(nm)!==nsK(xn)){ if(nsK(v.name)===nsK(xn)){ ch.name=nm; add('fill', '이름 직위', xn, nm); } else if(!nsK(xn).startsWith(nsK(v.name))){ ch.name=nm; add('name', '이름 직위', xn, nm); } }
+    const move = !!v.media && nsK(v.media)!==nsK(x.media);
+    if(move){ ch.media=v.media; add('move', '매체', x.media, v.media); }
+    if(v.cat && v.cat!==String(x.cat||'')){ ch.cat=v.cat; add(move ? 'move' : x.cat ? 'cat' : 'fill', '매체 구분', x.cat, v.cat); }
+    if(v.phone && telK(v.phone)!==telK(x.phone)){ ch.phone=v.phone; add('phone', '휴대폰', x.phone, v.phone); }
+    const xe=emailOf(x), ve=emailOf(v);
+    if(ve.some(e=>!xe.includes(e))){ ch.email = move ? ve.join(', ') : [...new Set([...ve, ...xe])].join(', '); add('email', '이메일', xe.join(', '), ch.email); }
+    if(v.beat && v.beat!=='확인 필요'){ const xb=beatsOf(x).join(', '); if(nsK(v.beat)!==nsK(xb)){ ch.beat=v.beat; add('beat', '기자 구분', xb, v.beat); } }
+    const xm=String(x.memo||'').trim(); let memo=v.memo ? bkMemo(xm, v.memo) : xm;
+    if(memo!==xm) add('fill', '메모', xm, memo);
+    if(move){ const old=[x.media, ch.phone && x.phone, ch.email && xe.filter(e=>!ve.includes(e)).join(', ')].filter(Boolean).join(' · '), line=`이전: ${old} (${today()})`;
+      if(!nsK(memo).includes(nsK(line))){ memo = memo ? memo+'\n'+line : line; D.push({k:'move', f:'메모 끝에', o:'', n:line}); } }
+    if(memo!==xm) ch.memo=memo;
+    return {ch, rs, D}; }
+  // 「고칠 것 있음」 사유 묶음 — 이 순서로 대표 묶음 하나에만 들어감(한 기자가 두 번 저장되지 않게) · 그 줄의 다른 사유도 줄에 보임 · on = 처음부터 체크
+  const BK_RS = [
+    {k:'name', lab:'이름 다름', on:false, q:'<p>이메일이나 휴대폰은 같은데 이름이 다릅니다 — 다른 사람일 수 있어 <b>처음엔 체크하지 않습니다.</b></p><p>체크하면 이름과 함께 이 줄의 다른 칸도 엑셀 값으로 바뀝니다.</p>'},
+    {k:'move', lab:'매체 다름 (이적)', on:true, q:'<p>같은 기자(이메일 · 휴대폰이 같음)가 다른 매체로 나왔습니다 — <b>처음부터 체크.</b></p><p>매체 · 매체 구분 · 이메일을 엑셀 값으로 바꾸고, 메모 끝에 「이전: 옛 매체 (오늘 날짜)」 를 남깁니다. 바뀌는 옛 휴대폰 · 옛 이메일도 그 줄에 적습니다.</p>'},
+    {k:'beat', lab:'기자 구분 다름', on:true, q:'<p>기자 구분이 엑셀과 다르거나 비어 있습니다(「확인 필요」 포함) — <b>처음부터 체크.</b> 엑셀 값으로 바꿉니다.</p><p>엑셀 칸이 비었거나 「확인 필요」 면 지금 값 그대로입니다.</p>'},
+    {k:'phone', lab:'휴대폰 다름', on:true, q:'<p>휴대폰 번호가 다르거나 비어 있습니다 — <b>처음부터 체크.</b> 엑셀 번호로 바꿉니다.</p><p>숫자만 견줍니다(「-」 · 띄어쓰기 무시).</p>'},
+    {k:'email', lab:'이메일 다름', on:true, q:'<p>엑셀에 지금 없는 주소가 있습니다 — <b>처음부터 체크.</b> 새 주소를 앞에 더하고 지금 주소는 남깁니다.</p><p>대소문자 · 「주소, 주소」 나눔은 무시하고 견줍니다.</p>'},
+    {k:'cat', lab:'매체 구분 다름', on:false, q:'<p>매체는 같은데 매체 구분이 다릅니다 — <b>처음엔 체크하지 않습니다.</b> 체크하면 엑셀 값으로 바꿉니다.</p>'},
+    {k:'fill', lab:'빈 칸 채움 · 메모', on:true, q:'<p>지금 비어 있는 칸(직위 · 매체 구분)을 채우거나 메모를 덧붙이기만 합니다 — <b>처음부터 체크.</b></p><p>직위 「기자」 는 넣지 않습니다.</p>'}];
+  const BK_RSK = Object.fromEntries(BK_RS.map(r=>[r.k, r]));
+  // 묶음 (위에서부터 보이는 순서) — upd 사유 묶음은 BK_RS
+  const BK_G = [{k:'new', lab:'새로 등록', cls:'new', can:1, q:'<p>이미 있는 기자와 이메일 · 휴대폰 · 매체 + 이름이 하나도 겹치지 않습니다 — <b>처음부터 체크.</b></p><p>직위 「기자」 는 넣지 않습니다.</p>'}]
+    .concat(BK_RS.map(r=>({...r, cls:'dup', can:1, upd:1})))
+    .concat([{k:'same', lab:'이미 있음 · 같음', cls:'mute', q:'<p>엑셀 값이 지금과 모두 같습니다 — 할 일 없음.</p><p>엑셀의 빈 칸 · 직위 「기자」 는 다름으로 치지 않습니다.</p>'},
+      {k:'twin', lab:'앞 줄에 합침', cls:'mute', q:'<p>파일 안에 같은 기자가 또 나왔습니다 — 앞 줄에 빈 칸 · 이메일 · 메모를 더했습니다(다른 값은 앞 줄 것).</p>'},
+      {k:'multi', lab:'여러 명과 겹침', cls:'bad', q:'<p>이미 있는 기자 둘 넘게와 겹칩니다 — 고를 수 없습니다. 기자 리스트에서 직접 정리해 주세요.</p>'},
+      {k:'bad', lab:'오류', cls:'bad', q:'<p>이름 · 매체가 없거나 칸 모양이 이상합니다 — 고를 수 없습니다. 엑셀을 고쳐 다시 올려 주세요.</p>'}]);
+  const BK_HELP = () => '<p><b>같은 기자로 보는 기준</b> — 이메일 주소 하나라도 같음 · 휴대폰 번호가 같음 · 매체와 이름이 같음.</p><ul>'
+    + '<li><b>새로 등록</b>: 겹치는 기자가 없음.</li><li><b>고칠 것 있음</b>: 이미 있는 기자와 다른 칸이 있음 — 사유별로 묶어 보입니다. 사유가 여럿이면 위 묶음 하나에만 들고 나머지 사유도 그 줄에 보입니다.</li>'
+    + '<li><b>같음</b>: 바뀌는 것이 없음.</li><li><b>앞 줄에 합침</b>: 파일 안에서 같은 기자가 또 나옴.</li><li><b>여러 명과 겹침 · 오류</b>: 고를 수 없음.</li></ul>'
+    + '<p>엑셀 칸이 비어 있으면 지금 값을 지우지 않습니다. 직위 「기자」 는 넣지 않습니다. 묶음마다 「?」 에 처음 체크 기준이 있습니다.</p>';
   const bkCan = o => o.st==='new' || o.st==='upd';
+  const bkGk = o => o.st==='upd' ? o.g : o.st;
   const bkPick = () => bk ? bk.rows.filter(o=>o.on && bkCan(o)) : [];
+  const bkDf = (d, main) => `<div class="pr-df${main?' on':''}"><span class="pr-dff">${esc(d.f)}</span>${d.o ? `<span class="pr-dfo">${esc(d.o)}</span><span class="pr-dfa" aria-label="에서">→</span>` : ''}<span class="pr-dfn">${esc(d.n)}</span></div>`;
   function bkPaint(){ const B=$('#bkBody'), go=$('#bkGo'), P=bkPick(), nNew=P.filter(o=>o.st==='new').length, nUpd=P.length-nNew;
     $('#bkDrop').hidden=!!bk;
     if(!bk){ B.innerHTML=''; $('#bkSum').textContent=''; go.textContent='등록'; go.disabled=true; go.classList.remove('dirty'); return; }
-    const c=(...s)=>bk.rows.filter(o=>s.includes(o.st)).length, can=bk.rows.filter(bkCan);
+    const c=(...s)=>bk.rows.filter(o=>s.includes(o.st)).length;
     $('#bkSum').textContent=`${bk.file} · 새로 ${c('new')} · 고칠 것 있음 ${c('upd')} · 같음 ${c('same')} · 합침 ${c('twin')} · 여러 명과 겹침 ${c('multi')} · 오류 ${c('bad')}`;
-    B.innerHTML=`<table class="pr-it pr-bkt"><thead><tr><th class="ck"><input type="checkbox" id="bkAll" aria-label="모두 고르기"${P.length && P.length===can.length?' checked':''}></th><th>줄</th><th>상태</th>${BK_COLS.map(([,l])=>`<th>${l}</th>`).join('')}</tr></thead><tbody>`
-      + bk.rows.map((o,i)=>{ const [cls, lab]=BK_TAG[o.st], on=o.on && bkCan(o); return `<tr class="${on?'':'skip'}"><td class="ck"><input type="checkbox" data-bk="${i}"${on?' checked':''}${bkCan(o)?'':' disabled'} aria-label="${o.n}째 줄 ${o.st==='upd'?'고치기':'등록'}"></td><td>${o.n}</td>`
-        + `<td class="pr-st"><span class="pr-tag ${cls}">${lab}</span>${o.why?`<div class="pr-bkwhy">${esc(o.why)}</div>`:''}</td>` + BK_COLS.map(([k])=>`<td>${esc(o.v[k])}</td>`).join('') + `</tr>`; }).join('')
-      + `</tbody></table>`;
+    const ck = (o, i) => `<td class="ck"><input type="checkbox" data-bk="${i}"${o.on && bkCan(o)?' checked':''}${bkCan(o)?'':' disabled'} aria-label="${o.n}째 줄 ${o.st==='upd'?'고치기':'등록'}"></td>`;
+    B.innerHTML = BK_G.map(g=>{ const L=bk.rows.map((o,i)=>[o,i]).filter(([o])=>bkGk(o)===g.k); if(!L.length) return '';
+      const on=L.filter(([o])=>o.on && bkCan(o)).length, open=bk.open.has(g.k);
+      const head=`<div class="pr-bgh">${g.can ? `<input type="checkbox" data-bkg="${g.k}"${on && on===L.length?' checked':''} aria-label="${g.lab} 모두 고르기">` : ''}`
+        + `<button type="button" class="pr-bgt" data-bkfold="${g.k}" aria-expanded="${open}"><span class="pr-tag ${g.cls}">${g.upd ? '고칠 것 있음 · ' : ''}${g.lab}</span><b>${L.length}명</b>${g.can ? `<span class="pr-bgn">체크 ${on}명</span>` : ''}</button>`
+        + `<button type="button" class="sy-help" data-bkhelp="${g.k}" aria-label="${g.lab} 기준">?</button>`
+        + `<button type="button" class="ic-btn pr-bgf${open?' open':''}" data-bkfold="${g.k}" title="${open?'접기':'펼치기'}" aria-label="${open?'접기':'펼치기'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>`;
+      if(!open) return `<div class="pr-bg">${head}</div>`;
+      const body = g.upd
+        ? `<table class="pr-it pr-bkt pr-bku"><thead><tr><th class="ck"></th><th>줄</th><th>엑셀 이름 직위</th><th>엑셀 매체</th><th>이미 있는 기자 · 겹친 칸</th><th>바뀌는 칸 (지금 → 새 값)</th><th>다른 사유</th></tr></thead><tbody>`
+          + L.map(([o,i])=>`<tr class="${o.on?'':'skip'}">${ck(o,i)}<td>${o.n}</td><td>${esc([o.v.name, o.v.pos].filter(Boolean).join(' '))}</td><td>${esc(o.v.media)}</td><td>${esc(who(o.ex))}<div class="pr-bkwhy">${esc(o.exWhy)} 같음</div></td>`
+            + `<td class="pr-dfs">${o.D.map(d=>bkDf(d, d.k===g.k)).join('')}</td><td class="pr-st">${o.rs.filter(k=>k!==g.k).map(k=>`<span class="pr-tag dup">${BK_RSK[k].lab}</span>`).join(' ')}</td></tr>`).join('') + `</tbody></table>`
+        : `<table class="pr-it pr-bkt"><thead><tr>${g.can ? '<th class="ck"></th>' : ''}<th>줄</th>${g.k==='new' ? '' : '<th>사유</th>'}${BK_COLS.map(([,l])=>`<th>${l}</th>`).join('')}</tr></thead><tbody>`
+          + L.map(([o,i])=>`<tr class="${o.on || !g.can ?'':'skip'}">${g.can ? ck(o,i) : ''}<td>${o.n}</td>${g.k==='new' ? '' : `<td class="pr-st">${esc(o.why)}</td>`}${BK_COLS.map(([k])=>`<td>${esc(o.v[k])}</td>`).join('')}</tr>`).join('') + `</tbody></table>`;
+      return `<div class="pr-bg open">${head}<div class="pr-bgb">${body}</div></div>`; }).join('');
+    B.querySelectorAll('[data-bkg]').forEach(x=>{ const L=bk.rows.filter(o=>bkGk(o)===x.dataset.bkg), n=L.filter(o=>o.on).length; x.indeterminate = n>0 && n<L.length; });
+    B.querySelectorAll('[data-bkhelp]').forEach(x=>{ const g=BK_G.find(y=>y.k===x.dataset.bkhelp); SY.help(x, ()=>g.q); });
     go.textContent = !P.length ? '등록' : [nNew ? `새로 ${nNew}명` : '', nUpd ? `고침 ${nUpd}명` : ''].filter(Boolean).join(' · ') + ' 저장'; go.disabled=!P.length; go.classList.toggle('dirty', P.length>0); }
   async function bkGo(){ const P=bkPick(); if(!P.length) return; const go=$('#bkGo'); go.disabled=true; let n=0;
     try{ let ord=rows.reduce((m,r)=>Math.max(m, +r.ord||0), 0)+1;
@@ -458,8 +504,11 @@
   $('#bkTpl').onclick=bkTemplate; $('#bkGo').onclick=bkGo;
   $('#bkFile').addEventListener('change', e=>{ const f=e.target.files[0]; e.target.value=''; bkRead(f); });
   BM.addEventListener('change', e=>{ const t=e.target;
-    if(t.id==='bkAll'){ bk.rows.forEach(o=>{ if(o.st!=='bad') o.on=t.checked; }); bkPaint(); return; }
+    if(t.dataset.bkg){ bk.rows.forEach(o=>{ if(bkCan(o) && bkGk(o)===t.dataset.bkg) o.on=t.checked; }); bkPaint(); return; }   // 묶음 전체 켜기 · 끄기
     if(t.dataset.bk!=null){ bk.rows[+t.dataset.bk].on=t.checked; bkPaint(); } });
+  BM.addEventListener('click', e=>{ const f=e.target.closest('[data-bkfold]'); if(!f || !bk) return; const k=f.dataset.bkfold; bk.open.has(k) ? bk.open.delete(k) : bk.open.add(k); bkPaint(); });   // 묶음 접고 펴기
+  SY.help($('#bkHelp'), BK_HELP);
+  SY_TABWIN.bind(BM.querySelector('section'), {full:true});   // 묶음을 접고 펴도 창 윗변 그대로 (헌법 스물여덟 6 · 단체예약 목록과 같음)
   const bkSec=BM.querySelector('section');
   ['dragenter','dragover'].forEach(ev=>bkSec.addEventListener(ev, e=>{ if(![...(e.dataTransfer?.types||[])].includes('Files')) return; e.preventDefault(); bkSec.classList.add('pr-bkon'); }));
   ['dragleave','drop'].forEach(ev=>bkSec.addEventListener(ev, e=>{ if(ev==='dragleave' && bkSec.contains(e.relatedTarget)) return; bkSec.classList.remove('pr-bkon'); }));
