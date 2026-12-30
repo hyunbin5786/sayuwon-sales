@@ -237,3 +237,31 @@
 .cx-tb .cx-pay{display:block}
 .cx-tb .cx-accl{display:block;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-12);color:var(--muted);font-variant-numeric:tabular-nums}
 .cx-tb .cx-accl .tag{margin:0 0 0 4px}
+/* 2026-12-30 운영팀 「열 너비가 변경되지 않도록 고정 · 내용이 열 너비를 넘어가면 안에서 줄 바꿈」:
+   표는 table-layout:fixed + 열마다 정한 너비(<colgroup> col.k-…) · 「취소 사유 및 내용」만 남은 폭을 가짐 · 표가 그보다 좁아지면(폭 1280 · 휴대폰) 표 상자 안에서 옆으로 넘김
+   칸 안은 줄 바꿈(긴 영문 · 숫자 · 주소도 칸 안에서 꺾임) — 예전 말줄임 · 한 줄 고정 · 칸마다의 최소 · 최대 너비는 여기서 풂 */
+.cx-tb{table-layout:fixed;min-width:1110px}
+.cx-tb col.k-st{width:112px}
+.cx-tb col.k-nm{width:116px}
+.cx-tb col.k-date{width:68px}
+.cx-tb col.k-no{width:112px}
+.cx-tb col.k-kind{width:92px}
+.cx-tb col.k-doc{width:116px}
+.cx-tb col.k-acc{width:140px}
+.cx-tb col.k-req{width:86px}
+.cx-tb col.k-own{width:110px}
+.cx-tb thead th{white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+.cx-tb td{word-break:keep-all;overflow-wrap:anywhere;min-width:0;max-width:none}
+.cx-tb :is(td.c-nw,td.c-nm,td.c-st,td.c-doc,td.c-acc,td.c-why,td.c-req,td.c-own){white-space:normal;min-width:0;max-width:none}
+.cx-tb .cx-no{white-space:normal;text-align:left;overflow-wrap:anywhere;word-break:break-all;max-width:100%}
+.cx-tb .c-no .tag{max-width:100%;box-sizing:border-box}
+.cx-tb .cx-file a{display:inline;max-width:none;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere;word-break:break-all}
+.cx-tb .cx-accl{max-width:none;overflow:visible;text-overflow:clip;white-space:normal;word-break:break-all}
+.cx-tb .cx-dn{max-width:100%}
+.cx-tb .cx-ownsel{min-width:0;white-space:normal;text-align:left}
+/* 「처리 전」 단추: 마우스를 올리면 「처리 완료」 — 두 글자를 한 자리에 겹쳐 두고 보이기만 바꿔 단추 폭 · 줄이 흔들리지 않게 */
+.cx-tb .cx-tg .cx-tgt{display:inline-grid}
+.cx-tb .cx-tg .cx-tgt > span{grid-area:1/1;display:inline!important}
+.cx-tb .cx-tg .cx-tgt .t2{visibility:hidden}
+.cx-tb button.cx-tg:not(.ok):is(:hover,:focus-visible) .cx-tgt .t1{visibility:hidden}
+.cx-tb button.cx-tg:not(.ok):is(:hover,:focus-visible) .cx-tgt .t2{visibility:visible}
