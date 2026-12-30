@@ -248,7 +248,7 @@ const SY_ADMLOG = (function(){
 (function(){
   const st=document.createElement('style'); st.id='sySkelCss';
   st.textContent='@keyframes sySkelIn{from{opacity:0}to{opacity:1}}@keyframes sySkelMove{from{background-position:100% 0}to{background-position:0 0}}'
-    +'.sy-skel{display:block;grid-column:1/-1;opacity:0;animation:sySkelIn .2s ease .18s forwards;pointer-events:none;user-select:none;text-align:left}'
+    +'.sy-skel{display:block;position:relative;grid-column:1/-1;opacity:0;animation:sySkelIn .2s ease .18s forwards;pointer-events:none;user-select:none;text-align:left}'
     +'.sy-skel-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}'
     +'.sy-skel-b{display:block;height:.85em;max-width:100%;border-radius:.4em;background:var(--yellow-91a) linear-gradient(90deg,var(--yellow-91a) 0,var(--yellow-91a) 40%,var(--bg) 50%,var(--yellow-91a) 60%,var(--yellow-91a) 100%) 0 0/300% 100% no-repeat;animation:sySkelMove 1.6s linear infinite}'
     +'.sy-skel-b.lg{height:1.1em}.sy-skel-b.sm{height:.7em}'

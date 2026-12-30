@@ -105,6 +105,10 @@
     t.innerHTML=SY.whoBtn({sel:o, names:[...new Set([...mnMembers, ...o])].sort((a, c)=>a.localeCompare(c,'ko')), def:'없음', attrs:'data-mnown="1"'+(mayEdit()?'':' disabled'), cls:'sy-albtn mn-own', title:o.length ? '매뉴얼 담당(이 사람만 고침): '+o.join(', ') : '매뉴얼 담당 고르기 — 정하면 그 사람만 고칠 수 있음', team:1});
     const x=t.content.firstElementChild; x.textContent='담당 · '+(o.length ? o[0]+(o.length>1 ? ` 외 ${o.length-1}` : '') : '없음'); old.replaceWith(x); }   // 머리줄 「담당 · 이름 ▾」 (dailyguard 와 같은 모양)
   let mnMembers=[]; SY.call({action:'members'}).then(j=>{ mnMembers=(j.members||[]).filter(x=>!x.deleted).map(x=>String(x.name||'').trim()).filter(Boolean); ownBtn(); }).catch(()=>{});
+  // 받는 동안 본문 (2026-12-30 운영팀 「스켈레톤 로딩이 현재에 맞게」): 받은 뒤와 같은 자리 — 첫 묶음 제목(1. 응대 기본) · 장마다 같은 카드(.mn-sec)와 장 이름 · 그 안의 글 줄만 회색(SY.skel)
+  const SKEL_N = {call:3, dont:2, glance:8, link:3};   // 장마다 회색 줄 수 (흔한 글 길이)
+  const skelMain = () => { const [, pn, subs]=PARTS[0];
+    return `<div class="mn-part"><h1 class="mn-ph"><span>${esc(pn)}</span></h1>${subs.map((k, i)=>`<section class="mn-sec"><h2>${esc(CH_NAME[k])}</h2>${SY.skel('text', SKEL_N[k]||3, {label:i ? '불러오는 중' : '매뉴얼을 불러오는 중'})}</section>`).join('')}</div>`; };
   function paint(){
     document.documentElement.classList.toggle('mn-ro', !mayEdit()); ownBtn();
     nav();
