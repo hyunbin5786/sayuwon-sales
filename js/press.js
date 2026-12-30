@@ -27,6 +27,8 @@
   const EMAIL_RE = /[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/g;
   const nsK = SY.key;
   const emailOf = r => (String(r.email||'').match(EMAIL_RE)||[]).map(e=>e.toLowerCase());
+  //  이메일 칸 (2026-12-30 운영팀 「이메일 2개인 사람」): 주소가 여럿이면 늘 「주소, 주소」 로 보이고 저장 — 줄바꿈으로 나뉜 주소가 수정 창에서 붙어 버리던 것 · 붙여 쓴 주소(a@x.comb@y.com)는 저장 전에 막음 (엑셀 등록과 같은 검사)
+  const emFix = s => { const E=String(s||'').split(/[\s,;\/]+/).filter(Boolean); return !E.length ? {v:'', bad:false} : E.every(e=>/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(e)) ? {v:E.join(', '), bad:false} : {v:String(s).replace(/\s*[\r\n]+\s*/g, ', ').trim(), bad:true}; };
   let rows=[], loaded=false, limit=Infinity, sortS=null, G=new Map();   // sortS = 열 제목 정렬(SY_SORT) · G = AI 대기 줄의 기사 구분 짐작 {b, why} (그릴 때마다 다시)
   const isStar = r => String(r.star||'')==='1';   // 별표 = 자주 소통하는 기자 (2026-12-29 · 서버 pressStar · 칸 star)
   const STAR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>';
@@ -105,7 +107,7 @@
   // ---------- 칸 (직접 추가 · 수정 창이 같이 씀) ----------
   function formHTML(p, r){ r=r||{}; const g=p==='pe' && SY_PRESS.waiting(r) ? G.get(r.id) : null, mine=g ? (g.bs||[g.b]) : beatsOf(r), extra=mine.filter(b=>!BEATS.includes(b));
     const isNew = p==='pa', tagOn = isNew || (p==='pe' && SY_PRESS.waiting(r));   // 기자 추가 창 · AI 대기 줄의 수정 창에 「자동」 · 「AI 대기」 (2026-12-10 · 2026-12-15 수정 창도)
-    const f=(k, lab, attrs)=>`<label class="pr-f pr-f-${k}"><span>${lab}</span><input id="${p}_${k}" value="${esc(r[k]||'')}" ${attrs||'data-ime="ko" autocomplete="off"'}></label>`;
+    const f=(k, lab, attrs)=>`<label class="pr-f pr-f-${k}"><span>${lab}</span><input id="${p}_${k}" value="${esc(k==='email' ? emFix(r.email).v : (r[k]||''))}" ${attrs||'data-ime="ko" autocomplete="off"'}></label>`;
     const src=String(r.beatsrc||'').split('\n').map(s=>s.trim()).filter(s=>/^https?:\/\//.test(s)), arts=artsOf(r);
     return `<div class="pr-form2"><div class="pr-form">`
       + f('name', '이름 / 직위')
@@ -147,7 +149,7 @@
   document.addEventListener('click', e=>{ const add=e.target.closest && e.target.closest('[data-artadd]');
     if(add){ const box=document.querySelector(`[data-artbox="${add.dataset.artadd}"]`); box.insertAdjacentHTML('beforeend', artRow()); SY.enhanceDates(box, {bad:toast}); acnPaint(add.dataset.artadd); box.lastElementChild.querySelector('.pr-a-t').focus(); return; }
     const del=e.target.closest && e.target.closest('[data-artdel]'); if(del){ const box=del.closest('.pr-arts'); del.closest('.pr-art').remove(); acnPaint(box.dataset.artbox); box.dispatchEvent(new Event('input', {bubbles:true})); } });
-  const formVal = p => { const o={}; FIELDS.forEach(([k])=>{ const el=document.getElementById(p+'_'+k); o[k]=el ? el.value.trim() : ''; }); if(SY.telBlank(o.phone)) o.phone='';
+  const formVal = p => { const o={}; FIELDS.forEach(([k])=>{ const el=document.getElementById(p+'_'+k); o[k]=el ? el.value.trim() : ''; }); if(SY.telBlank(o.phone)) o.phone=''; if(!emFix(o.email).bad) o.email=emFix(o.email).v;
     o.beat=[...document.querySelectorAll(`[data-beat="${p}"]:checked`)].map(x=>x.value).join(', '); o.arts=artsVal(p); return o; };
   // 적는 동안 이미 있는 사람인지 알림 (막지는 않음 — 「추가」 · 「저장」 때 한 번 더 물음)
   function dupMsg(p, skipId){ const r=formVal(p), d=dupOf(r, dupIndex(rows), skipId), el=document.getElementById(p+'_err');
@@ -182,6 +184,8 @@
   EM.addEventListener('change', e=>{ if(e.target.dataset.beat==='pe'){ const tg=$('#pe_btg'); if(tg){ delete tg.dataset.auto; tg.removeAttribute('title'); const any=!!document.querySelector('[data-beat="pe"]:checked'); tg.hidden=any; tg.textContent='AI 대기'; tg.classList.add('chk'); } } eDirty(); });   // 사람이 고르면 「자동」 표시 없음
   $('#eSave').onclick=eSave; $('#eDel').onclick=eDel;
   async function eSave(){ if(!eRow) return; const r=eRow, v=formVal('pe');
+    if(emFix(v.email).bad && v.email!==emFix(r.email).v){   // 고친 이메일만 막음 (예전부터 모양이 이상한 주소는 다른 칸을 고쳐 저장할 수 있게)
+      toast('이메일 모양이 이상합니다. 주소가 여럿이면 쉼표로 나눠 주세요.', 3500); $('#pe_email').focus(); return; }
     if(artsBad('pe')){ toast('기사 주소는 http:// 또는 https:// 로 시작해야 합니다.'); return; }
     if(eKey()===eOrig){ closeM(EM, true); return; }
     if(!v.name && !v.email && !v.media){ toast('매체 · 이름 · 이메일 중 하나는 적어 주세요.'); return; }
@@ -252,6 +256,7 @@
   const aDirty = () => { const v=formVal('pa'); $('#addGo').classList.toggle('dirty', mode==='one' ? Object.values(v).some(Boolean) : impPick().length>0); };
   function topLabel(){ const b=$('#addGo'), n=impPick().length; b.textContent = mode==='xl' ? (n ? `넣기 (${n}명)` : '넣기') : '추가'; aDirty(); }
   async function addOne(){ const v=formVal('pa');
+    if(emFix(v.email).bad){ toast('이메일 모양이 이상합니다. 주소가 여럿이면 쉼표로 나눠 주세요.', 3500); $('#pa_email').focus(); return; }
     if(artsBad('pa')){ toast('기사 주소는 http:// 또는 https:// 로 시작해야 합니다.'); return; }
     if(!v.name && !v.email && !v.media){ toast('매체 · 이름 · 이메일 중 하나는 적어 주세요.'); $('#pa_media').focus(); return; }
     const go = async () => { const minOrd=rows.reduce((m,r)=>Math.min(m, +r.ord||0), 0), r={...v, list:'직접 추가', ord:minOrd-1, upd:today()};
@@ -474,20 +479,66 @@
   // ---------- 「기사 구분 채우기」 (2026-12-17 운영팀 「AI 대기를 한꺼번에 시키는 버튼」) ----------
   //  「AI 대기」 기자 가운데 자동 짐작(js/presslib.js guess — 직위 · 같은 기자 · 같은 매체 · 매체 이름 · 같은 회사 메일)이 되는 기자의 기사 구분을 그 값으로 저장 · 근거가 없는 기자는 그대로 AI 대기
   //  2026-12-17 운영팀 「AI 대기를 모두 확인하고 모르겠으면 확인 필요로」 → 근거가 없는 기자는 「확인 필요」로 저장(사람이 직접 확인) · 그래서 누르고 나면 AI 대기가 남지 않음
-  $('#beatFill').onclick=()=>{ guessAll(); const W=rows.filter(r=>SY_PRESS.waiting(r)), P=W.filter(r=>G.get(r.id)), N=W.length-P.length;
+  //  2026-12-30 운영팀 「기자 구분 검토」: 단추 이름 「기자 구분 검토」 · 누르면 「AI 대기만」(위 규칙으로 바로 채움 · 예전 「기자 구분 채우기」 그대로) / 「전체 검토」(아래 검토 창) 를 고름
+  function aiFill(){ guessAll(); const W=rows.filter(r=>SY_PRESS.waiting(r)), P=W.filter(r=>G.get(r.id)), N=W.length-P.length;
     if(!W.length){ toast('AI 대기 기자가 없습니다.'); return; }
     SY_ask(`AI 대기 <b>${W.length}명</b>을 확인합니다 — ${P.length ? `<b>${P.length}명</b>은 기자 구분을 채우고` : ''}${P.length && N ? ' · ' : ''}${N ? `<b>${N}명</b>은 「확인 필요」로` : ''} 저장할까요?`, '채우기', async()=>{
       const B=$('#beatFill'); B.disabled=true;
       try{ const L=W.map(r=>{ const g=G.get(r.id); return {...r, beat:g ? g.b : '확인 필요', beatsrc:r.beatsrc||'', _arts:undefined, _artsRaw:undefined}; });
         for(let i=0;i<L.length;i+=200) await save(L.slice(i, i+200), '기자 구분 채우기');
         L.forEach(o=>{ const r=rows.find(x=>x.id===o.id); if(r) r.beat=o.beat; }); render(); toast(`${P.length}명 채움 · ${N}명 확인 필요`, 3500); }
-      catch(_){} finally{ B.disabled=false; } }); };
+      catch(_){} finally{ B.disabled=false; } }); }
+
+  // ---------- 기자 구분 검토 (2026-12-30 · 운영팀 「근거기사 업데이트로 기자 구분이 바뀌는 사람을 검토 · 검토 결과를 보여줘서 결정 · 6개월에 한 번 · 공통 업무에」) ----------
+  //  전체 검토 = 이 PC 의 Claude 가 기자마다 최근 기사를 찾아 읽고 구분을 제안(tools/press-review.ps1 → 서버 pressReviewPut · kv pressreview) — 6개월마다 저절로 · 이 창의 「전체 검토」 요청으로도
+  //  창: 고르기(AI 대기만 · 전체 검토) → 결과가 있으면 바뀌는 기자만 줄마다 「바꾸기 · 그대로」 → 저장(pressReviewSet · 바꾸기는 기자 구분 · 근거 기사만 · 수정일 그대로)
+  //  결과가 남아 있는 동안 첫 화면 공통 업무 「기자 구분 검토 n명」(SY_AUTO pressrev · 누르면 press.html?review=1)
+  const RM=$('#revModal'); let rv=null, rvPick=new Map();   // rv = 서버 pressReview 결과 · rvPick = 기자 id → 'ok' | 'no'
+  const rvLeft = () => rv ? rv.items.filter(x=>!x.st && rows.some(r=>r.id===x.id)) : [];
+  const rvDay = s => SY.atYmd(s||'');
+  const rvTags = s => String(s||'').split(',').map(b=>b.trim()).filter(Boolean).map(b=>`<span class="pr-bt${b==='확인 필요'?' chk':''}">${esc(b)}</span>`).join('');
+  function rvPaint(view){ const L=rvLeft(), W=rows.filter(r=>SY_PRESS.waiting(r)).length, res = view==='res' && L.length>0;
+    $('#revPick').hidden=res; $('#revRes').hidden=!res; RM.querySelector('.pr-revwin').classList.toggle('res', res);
+    if(!res){ $('#revAiN').textContent=`${W}명`; $('#revAllN').textContent = L.length ? `결과 ${L.length}명` : rv && rv.req ? `요청함 · ${rvDay(rv.req.at)}` : `${rows.length}명`;
+      $('#revSum').textContent = rv && rv.run ? `마지막 전체 검토 ${rvDay(rv.run.at)}` : ''; $('#revGo').hidden=true; return; }
+    const B=new Map(rows.map(r=>[r.id, r])), n=rvPick.size;
+    $('#revSum').textContent=`${rvDay(rv.run && rv.run.at)} 검토 · 바뀔 기자 ${L.length}명`;
+    $('#revBody').innerHTML = `<table class="pr-t pr-rvt"><thead><tr><th>이름 직위</th><th>매체</th><th>지금 구분</th><th>제안</th><th>근거</th><th class="c-rvact"><div class="sy-seg" role="group" aria-label="모두"><button type="button" data-rvall="ok" aria-pressed="false">모두 바꾸기</button><button type="button" data-rvall="no" aria-pressed="false">모두 그대로</button></div></th></tr></thead><tbody>`
+      + L.map(x=>{ const r=B.get(x.id), p=rvPick.get(x.id)||'', src=String(x.src||'').split('\n').filter(Boolean);
+        return `<tr data-rv="${esc(x.id)}"><td>${esc(r.name||'')}</td><td>${esc(r.media||'')}</td><td>${beatTags(r)}</td><td>${rvTags(x.to)}</td>`
+          + `<td class="pr-rvwhy"><span>${esc(x.why||'')}</span>${src.map((u,i)=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" title="${esc(u)}">기사 ${i+1}</a>`).join('')}</td>`
+          + `<td class="c-rvact"><div class="sy-seg" role="group" aria-label="이 기자"><button type="button" data-rvp="ok" aria-pressed="${p==='ok'}">바꾸기</button><button type="button" data-rvp="no" aria-pressed="${p==='no'}">그대로</button></div></td></tr>`; }).join('') + `</tbody></table>`;
+    const go=$('#revGo'); go.hidden=false; go.disabled=!n; go.textContent = n ? `${n}명 저장` : '저장'; go.classList.toggle('dirty', n>0); }
+  async function rvLoad(){ const j=await SY.callRaw({action:'pressReview'}); if(!j || !j.ok) throw Object.assign(new Error((j && j.error) || 'fail'), {code:j && j.error}); rv={...j, items:j.items||[]}; return rv; }
+  async function revOpen(view){ rvPick=new Map(); $('#revErr').textContent=''; rvPaint(view); RM.hidden=false;
+    try{ await rvLoad(); rvPaint(view); }catch(e){ $('#revErr').textContent = e.code==='bad_action' ? '서버(Cloudflare)를 새 코드로 올려야 전체 검토를 쓸 수 있습니다.' : '검토 결과를 불러오지 못했습니다.'; }
+    setTimeout(()=>RM.querySelector('section').focus(), 0); }
+  async function revClose(){ if(RM.hidden) return; if(rvPick.size && !(await SY.yes('저장하지 않은 수정이 있습니다. 닫을까요?', '닫기'))) return; RM.hidden=true; rvPick=new Map(); }
+  RM.querySelector('.win-x').onclick=revClose;
+  RM.addEventListener('keydown', e=>{ if(e.key==='Escape' && $('#askModal').hidden){ e.stopPropagation(); revClose(); } });
+  $('#beatFill').onclick=()=>revOpen('pick');
+  $('#revAi').onclick=()=>{ RM.hidden=true; aiFill(); };
+  $('#revAll').onclick=async()=>{ if(rvLeft().length){ rvPaint('res'); return; }
+    if(rv && rv.req){ if(!(await SY.yes(`${rvDay(rv.req.at)} ${rv.req.by||''} 님이 요청한 전체 검토가 아직 끝나지 않았습니다. 요청을 거둘까요?`, '요청 거두기'))) return;
+      try{ const j=await SY.call({action:'pressReviewReq', off:1}); rv={...rv, ...j}; rvPaint('pick'); toast('요청을 거뒀습니다.'); }catch(e){ toast('요청을 거두지 못했습니다.'); } return; }
+    if(!(await SY.yes(`기자 ${rows.length}명 모두의 기자 구분 검토를 요청할까요?`, '전체 검토 요청'))) return;
+    try{ const j=await SY.call({action:'pressReviewReq'}); rv={...(rv||{items:[]}), ...j}; rvPaint('pick'); toast('전체 검토를 요청했습니다.', 3500); }
+    catch(e){ toast(e.code==='bad_action' ? '서버(Cloudflare)를 새 코드로 올려야 요청할 수 있습니다.' : '요청하지 못했습니다.'); } };
+  RM.addEventListener('click', e=>{ const b=e.target.closest('[data-rvp],[data-rvall]'); if(!b) return;
+    if(b.dataset.rvall){ rvLeft().forEach(x=>rvPick.set(x.id, b.dataset.rvall)); }
+    else { const id=b.closest('[data-rv]').dataset.rv, v=b.dataset.rvp; if(rvPick.get(id)===v) rvPick.delete(id); else rvPick.set(id, v); }
+    rvPaint('res'); });
+  $('#revGo').onclick=async()=>{ if(!rvPick.size) return; const ok=[], no=[]; rvPick.forEach((v, id)=>(v==='ok' ? ok : no).push(id)); const B=$('#revGo'); B.disabled=true;
+    try{ const j=await SY.call({action:'pressReviewSet', ok, no}); rv={...j, items:j.items||[]}; rvPick=new Map();
+      rv.items.filter(x=>x.st==='ok' && ok.includes(x.id)).forEach(x=>{ const r=rows.find(o=>o.id===x.id); if(r){ r.beat=x.to; if(x.src) r.beatsrc=x.src; } }); render();
+      toast(`${ok.length}명 바꿈 · ${no.length}명 그대로`, 3500); if(rvLeft().length) rvPaint('res'); else RM.hidden=true; }
+    catch(e){ toast(e.code==='bad_action' ? '서버(Cloudflare)를 새 코드로 올려야 저장할 수 있습니다.' : '저장하지 못했습니다.'); B.disabled=false; } };
 
   // ---------- 「새 기사」 창은 없앰 (2026-12-15 · 판단전 기사는 사유원 기사 화면 맨 위에) ----------
   //  오늘 아직 뉴스를 안 찾았으면(stale) 이 화면을 열 때도 서버가 찾게 함 (예전 창이 하던 것) · 예전 주소 press.html?news=1 → pressart.html?st=new (press.html 머리)
   const loadNews = async () => { const j=await SY_PRESS.news(); if(j){ news=j; render(); if(!AR.hidden) artPaint(); } SY_PRESS.scan(j, ()=>loadNews()); };
 
-  load().then(async()=>{ const op=new URLSearchParams(location.search).get('open'); if(op) openEdit(op);   // 「사유원 기사」 화면의 기자 이름(press.html?open=id) → 그 기자의 수정 창
+  load().then(async()=>{ const op=new URLSearchParams(location.search).get('open'); if(op) openEdit(op); if(new URLSearchParams(location.search).has('review')) revOpen('res');   // 공통 업무 「기자 구분 검토」 → press.html?review=1 (2026-12-30)   // 「사유원 기사」 화면의 기자 이름(press.html?open=id) → 그 기자의 수정 창
     await loadNews(); });
   SY.live.onRev(()=>{ if(EM.hidden && AM.hidden && !aDirtyNow()){ load(true).then(()=>{ if(!AR.hidden) artPaint(); }); loadNews(); } });   // 사유원 기사 화면에서 판단 · 제목을 바꾸면 여기도 (2026-12-17 · 「사유원 기사」 창은 저장 안 한 수정이 없을 때만 다시 그림)   // 다른 컴퓨터에서 바뀌면 바로 (창이 열려 있으면 다음에)
 })();
