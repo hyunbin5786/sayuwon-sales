@@ -7,10 +7,10 @@
 <script>/* 예전 주소 press.html?news=1 (새 사유원 기사 창) → 사유원 기사 화면의 판단전 (2026-12-15) */ if(/[?&]news=1/.test(location.search)) location.replace("pressart.html?st=new");</script>
 <script>/* 로그인(이름 + 사번)을 안 했으면 첫 화면으로 */ (function(){ try{ var u=JSON.parse(localStorage.getItem(((location.pathname.indexOf("/sayuwon-sales/test/")===0?"test:":"")+"sy_user"))||"null"); if(!u || !u.name || !u.emp) location.replace("./"); }catch(e){} })();</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/tokens.css?v=20261230h">
-<link rel="stylesheet" href="css/prep.css?v=20261230h">
-<link rel="stylesheet" href="css/press.css?v=20261230h">
-<link rel="stylesheet" href="css/menu.css?v=20261230h">
+<link rel="stylesheet" href="css/tokens.css?v=20261230i">
+<link rel="stylesheet" href="css/prep.css?v=20261230i">
+<link rel="stylesheet" href="css/press.css?v=20261230i">
+<link rel="stylesheet" href="css/menu.css?v=20261230i">
 </head>
 <body>
 <!-- 홍보 보조 › 홍보 기자 리스트 (2026-11-24 · 2026-12-05 줄을 누르면 수정 창 · 기자 추가 = 직접 · 엑셀 · 기사 구분 · 리스트 구분 없앰): 메일 보낼 때 쓰는 「주소, 주소, …」 모양으로 복사 — js/press.js
@@ -80,7 +80,7 @@
 <!-- 엑셀로 한꺼번에 등록 (2026-12-30 · 양식 내려받기 → 채운 파일 올리기(끌어 놓기도) → 미리 보기 → 새로 등록만) — js/press.js 「엑셀로 한꺼번에 등록」 -->
 <div class="pmodal pr-modal" id="bulkModal" hidden>
   <section class="panel pr-win wide pr-bkwin sy-fitwin" role="dialog" aria-modal="true" aria-labelledby="bulkTitle" tabindex="-1">
-    <h2 id="bulkTitle">엑셀로 한꺼번에 등록</h2>
+    <h2 class="sy-ttl" id="bulkTitle"><span>엑셀로 한꺼번에 등록</span><button type="button" class="sy-help" id="bkHelp" aria-label="엑셀 등록 기준">?</button></h2>
     <button type="button" class="win-x" title="닫기" aria-label="닫기">×</button>
     <div class="pr-xlbar"><button class="btn" id="bkTpl" type="button">양식 내려받기</button><label class="btn">채운 파일 올리기<input type="file" id="bkFile" accept=".xlsx,.xls" hidden></label><span class="pr-xlsum" id="bkSum"></span></div>
     <label class="pr-bkdrop" id="bkDrop" for="bkFile">엑셀 파일을 여기로 끌어 놓기</label>
@@ -122,9 +122,9 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="js/common.js?v=20261230h"></script>
-<script src="js/presslib.js?v=20261230h"></script>
-<script src="js/press.js?v=20261230h"></script>
-<script src="js/menu.js?v=20261230h"></script>
+<script src="js/common.js?v=20261230i"></script>
+<script src="js/presslib.js?v=20261230i"></script>
+<script src="js/press.js?v=20261230i"></script>
+<script src="js/menu.js?v=20261230i"></script>
 </body>
 </html>
