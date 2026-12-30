@@ -430,7 +430,7 @@ let dashData = null;
 // 공통 업무 · 고객 요청 사안 줄 앞 이름표 = 그 줄이 들어온 곳 (2026-12-23 운영팀 「운영이라는 태그는 없애고 이 요청사안이 들어온 것을 거기에 · 모든 것이 운영태그이다 보니 이상」)
 //  모양 · 색은 예전 「운영」 이름표 그대로(sy-acat · data-acat 운영) · 글자만 들어온 곳 · 말풍선 = SY_AUTO 의 where · 목록에 없는 알림 id 는 SY_AUTO 의 where · 사람이 직접 만든 공통 업무는 「직접 등록」 · 그래도 모르면 「기타」
 const PW_SRC = {quote:'견적 요청', gapply:'단체 신청', lost:'분실물', mailfwd:'메일 포워딩', cancel:'예약 취소', acc:'사고', stock:'재고조사', promo:'프로모션', agency:'여행사', agyear:'여행사', newmem:'멤버',
-  pressnew:'기사', ment:'응대 멘트', bookadd:'예약 현황', dstatus:'예약 현황', dnaver:'네이버 이관', dprep:'다음날 준비', ddup:'예약 현황', noowner:'예약 과업'};
+  pressnew:'기사', pressrev:'기자 구분', ment:'응대 멘트', bookadd:'예약 현황', dstatus:'예약 현황', dnaver:'네이버 이관', dprep:'다음날 준비', ddup:'예약 현황', noowner:'예약 과업'};
 function pwSrcTag(cm, lab){ const x=cm && SY_AUTO.get(cm), t=lab || PW_SRC[cm] || (x ? (String(x.where||'').split(/\s*[·›]\s*/)[0] || '기타') : cm ? '직접 등록' : '기타');
   return `<span class="sy-acat" data-acat="${lab ? '운영' : '들어온곳'}" title="${esc('들어온 곳: '+(lab || (x && x.where) || (cm ? '첫 화면 공통 업무 (직접 등록)' : t)))}">${esc(t)}</span>`; }
 // 줄 제목에서 이름표와 같은 종류 이름 빼기 (2026-12-23 운영팀 「동일 정보가 2번 · 예약 취소 요청 · 메일 포워딩 · 분실물 신고는 이미 뱃지에 · 공통 업무도 동일」)
@@ -547,7 +547,7 @@ async function loadDash(){
   if(dashData) renderDash(); else { paintRange(); if(!$('#dashBody').firstElementChild) $('#dashBody').innerHTML=dashSkel(); }   // 처음 받기 전: 기간 단추는 바로 · 대시보드 칸 자리에 스켈레톤 (2026-11-27 · 2026-12-28 사본으로 먼저 그리지 않음 · 못 받았다는 글이 떠 있으면 그대로 둠)
   if(dashLoading) return; dashLoading=true;
   try{
-    const [j, m, qr, pn] = await Promise.all([SY.list(), SY.callRaw({action:'members'}).catch(()=>null), SY.callRaw({action:'quoteReqList'}).catch(()=>null), SY.callRaw({action:'pressNews', peek:1}).catch(()=>null)]);   // 목록 · 멤버 · 고객 견적 요청을 함께 받음
+    const [j, m, qr, pn, prv] = await Promise.all([SY.list(), SY.callRaw({action:'members'}).catch(()=>null), SY.callRaw({action:'quoteReqList'}).catch(()=>null), SY.callRaw({action:'pressNews', peek:1}).catch(()=>null), SY.callRaw({action:'pressReview', peek:1}).catch(()=>null)]);   // 목록 · 멤버 · 고객 견적 요청을 함께 받음
     if(m && m.ok && qr && qr.ok){ const up=s=>String(s||'').trim().toUpperCase(), es=((m.roles||{}).quote||[]).map(up);
       lastReq={items:(qr.items||[]).filter(r=>(r.status||'접수')==='접수' || String(r.at||'')>=REQ_KEEP_FROM).map(r=>({org:r.org, name:r.name, phone:r.phone, date:r.date, at:r.at, ...((r.status||'접수')==='접수' ? {} : {ended:1})})), owners:(m.members||[]).filter(x=>es.includes(up(x.emp))).map(x=>String(x.name||'').trim()).filter(Boolean)};
       try{ localStorage.setItem('sy_dash_req', JSON.stringify(lastReq)); }catch(_){} }
@@ -558,7 +558,8 @@ async function loadDash(){
     const newmem = m && m.ok ? (m.members||[]).filter(x=>/^NEW-/i.test(String(x.emp||''))).map(x=>({name:String(x.name||'').trim(), emp:String(x.emp), added:String(x.added||'')})) : ((dashData && dashData.newmem)||[]);   // 사번 입력 공통 업무 (2026-12-01)
     const pressnew = pn && pn.ok ? {n:+pn.n||0, last:String(pn.last||'')} : ((dashData && dashData.pressnew)||null);   // 새 사유원 기사 공통 업무 (2026-12-07 · 예전 서버면 없음)
     if(pn && pn.ok && pn.stale && !pnAsked){ pnAsked=true; SY.callRaw({action:'pressNewsScan'}).then(r=>{ if(r && r.ok && r.added) dashSoon(0); }).catch(()=>{}); }   // 오늘 아직 안 찾았으면 기다리지 않고 찾게 함 (화면을 연 동안 한 번)
-    dashData = {recs:dashRecs(lastItems), names, newmem, pressnew, at:Date.now()};
+    const pressrev = prv && prv.ok ? {n:+prv.n||0, at:String((prv.run && prv.run.at)||'')} : ((dashData && dashData.pressrev)||null);   // 기자 구분 검토 공통 업무 (2026-12-30 · 예전 서버면 없음)
+    dashData = {recs:dashRecs(lastItems), names, newmem, pressnew, pressrev, at:Date.now()};
     try{ localStorage.setItem(DASH_LS, JSON.stringify(dashData)); }catch(_){}
     renderDash();
   }catch(e){ if(!dashData) $('#dashBody').innerHTML='<p class="err">불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</p>'; }
@@ -663,6 +664,10 @@ function commonExtra(today){ const out=[];
       const was=last ? String(last.d.cm.made || (last.d.cm.keys||[])[0] || '').slice(0,10) : '', fresh=!!last && was<made;
       const pn = who.length && (fresh || !fin) ? {own:1, ...(fresh ? {mv:{id:last.x.id, who, fin}} : {})} : {};
       out.push({kind:'공통', owner:'', cm:'pressnew', cmKeys:[today], ...pn, made, name:`${RP.title||'새 사유원 기사'} ${P.n}건`, q:[RP.title, '새 사유원 기사 판단전 홍보'].join(' '), href:'pressart.html?st=new', tasks:[{title:RP.text||'기사를 보고 등록 · 삭제 정하기', due:made}]}); } }
+  // 기자 구분 검토 (2026-12-30 · 운영팀 「6개월에 한 번 · 공통 알림에 평가한 거 봐 달라 · 사유원 기사 과업이 배정됐더라도 무시하고 새롭게」): 전체 검토 결과에 정하지 않은 기자가 남아 있으면 공통 업무 하나 · 생성일 = 검토한 날 · 열쇠 = 검토한 때(새 검토면 다시 뜸) · 누르면 press.html?review=1 · 기자 리스트를 볼 수 있는 팀에게만
+  if(cmOn('pressrev') && !devOff('press.html') && SY_TEAM.ok('press.html')){ const RR=cmRule('pressrev'), V=(typeof dashData!=='undefined' && dashData && dashData.pressrev)||null;
+    if(V && V.n>0){ const made=SY.atYmd(V.at)||today;
+      out.push({kind:'공통', owner:'', cm:'pressrev', cmKeys:[V.at||made], made, name:`${RR.title||'기자 구분 검토'} ${V.n}명`, q:[RR.title, '기자 구분 검토 홍보 기자'].join(' '), href:'press.html?review=1', tasks:[{title:RR.text||'검토 결과를 보고 바꾸기 · 그대로 정하기', due:made}]}); } }
   // 통화멘트 점검 (2026-12-03 · 운영팀 「시즌에 따라 바뀌어야 하는 멘트 · 유효기간이 되면 공통 업무에」): 유효기간(until)이 오늘이거나 지난 멘트 하나 = 공통 업무 하나 · 생성일 = 유효기간 · 누르면 그 멘트(ment.html?open=)
   //  따로 저장하지 않고 멘트 설정 줄(mentdb)을 읽어 보임 · 열쇠 「멘트 id|유효기간」 → 유효기간을 새로 넣거나 비우면(js/ment.js) · 멘트를 삭제하면 빠짐 · 체크 · 담당(cmAuto)은 다른 공통 업무와 같음
   if(cmOn('ment')){ const RM=cmRule('ment'), M=histOf('mentdb');
