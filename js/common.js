@@ -1598,7 +1598,7 @@ function syPasteText(cd){ if(!cd) return ''; let t=String(cd.getData('text/plain
 // ===== 말풍선 (2026-12-03 · 헌법 열다섯): title="글" 이 있는 모든 요소에 저절로 — 화면에서 따로 할 일 없음 · 모양은 css/menu.css 「말풍선」 =====
 //  마우스를 올리면(키보드 초점도) 0.3초 뒤 공통 말풍선 · 올린 동안만 title 을 data-sy-title 로 잠시 옮겨 브라우저 기본 말풍선이 겹치지 않게 · 떠나면 되돌림
 //  올린 동안 화면이 title 을 바꾸면(상태에 따라 바뀌는 단추) 그 글로 바뀜 · 비우면 사라짐 · aria-label 은 건드리지 않음 · 이벤트는 document 에 하나씩
-//  터치(휴대폰)는 띄우지 않음 · 빼려면 data-notip (브라우저 기본 그대로) · css/menu.css 를 안 읽는 화면(고객 견적 요청)은 저절로 꺼짐
+//  터치(휴대폰)는 띄우지 않음 · 빼려면 data-notip (브라우저 기본 그대로) · 아예 안 뜨게는 data-tipoff (브라우저 기본도 막음) · css/menu.css 를 안 읽는 화면(고객 견적 요청)은 저절로 꺼짐
 (function(){ if(typeof document==='undefined') return;
   let tip=null, cur=null, timer=0, poll=0, mo=null, off=false, viaKey=false, pinned=false;
   const make = () => { if(tip || off) return tip; if(!document.body) return null;
@@ -1637,7 +1637,7 @@ function syPasteText(cd){ if(!cd) return ''; let t=String(cd.getData('text/plain
     mo.observe(el, {attributes:true, attributeFilter:['title']});
     watch(); timer=setTimeout(show, 300); };
   //  2026-12-04 운영팀 「마우스가 금지이면 아예 툴팁도 안되게」: 마우스 모양이 금지(cursor:not-allowed — 막힌 칸 · 꺼진 단추 · 단체 화면의 남이 담당인 예약)인 곳에서는 띄우지 않음
-  const banned = n => { try{ return !!(n && n.nodeType===1 && getComputedStyle(n).cursor==='not-allowed'); }catch(_){ return false; } };
+  const banned = n => { try{ return !!(n && n.nodeType===1 && (n.closest('[data-tipoff]') || getComputedStyle(n).cursor==='not-allowed')); }catch(_){ return false; } };   // data-tipoff = 그 안은 말풍선이 아예 안 뜸(공통 · 브라우저 기본 모두 · 2026-12-31 홍보 기자 리스트 표)
   //  2026-12-24 운영팀 「전체를 나타내는 툴팁은 없애 줘 · 툴팁은 특정한 버튼들에만」: 창 · 상자 · 줄 · 카드 같은 넓은 자리에 걸린 title 은 띄우지 않음(브라우저 기본 말풍선도 — 아래 mute)
   //   내장 화면(iframe 등)의 title 은 화면 읽기 이름이라 말풍선이 아님 · 단추 · 링크 · 입력 칸은 크기와 상관없이 그대로
   const FRAME = /^(IFRAME|FRAME|OBJECT|EMBED)$/, CTRL = 'button,a[href],input,select,textarea,summary,[role="button"],.ic-btn,.btn';
