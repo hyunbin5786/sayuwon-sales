@@ -51,8 +51,8 @@ if ($Status -or (-not $Get -and -not $Put)) {
   if ($j.crun) { "[$where] 마지막 매체 구분 판단: " + (& $day $j.crun.at) + " · 살펴본 기자 $($j.crun.n)명" }
   if ($j.req) { "[$where] 화면에서 요청한 전체 검토가 있습니다: " + (& $day $j.req.at) + " · " + $j.req.by; exit 3 }
   $cw = @((Call-Sy @{ action = 'pressList' }).items | Where-Object { & $cwOf $_ }).Count
-  if ($cw -and [int]$j.api -ge 131) { "[$where] 매체 구분 「AI 대기」 기자: $cw명 (-Get -CatWait)"; exit 5 }   # 서버가 매체 구분 제안을 받을 때만 (api 131)
-  if ($cw) { "[$where] 매체 구분 「AI 대기」 기자 $cw명 — 서버가 아직 예전 코드라(api 131 아래) 이번에는 건너뜁니다" }
+  if ($cw -and [int]$j.api -ge 131) { "[$where] 매체 구분 「AI 대기」 기자: $($cw)명 (-Get -CatWait)"; exit 5 }   # 서버가 매체 구분 제안을 받을 때만 (api 131)
+  if ($cw) { "[$where] 매체 구분 「AI 대기」 기자 $($cw)명 — 서버가 아직 예전 코드라(api 131 아래) 이번에는 건너뜁니다" }
   "[$where] 요청 없음"; exit 0
 }
 
@@ -94,11 +94,11 @@ if ($Put) {
   }
   $n = [Math]::Max([int]$R.n, $out.Count + $srcs.Count)
   if ($mode -eq 'cat' -or $catN) { $pv = Call-Sy @{ action = 'pressReview'; peek = 1 }; if ([int]$pv.api -lt 131) { "[$where] 서버가 예전 코드입니다 (api 131 이상이어야 매체 구분 제안을 받음 · 지금 $($pv.api)) — 보내지 않았습니다"; exit 1 } }   # 예전 서버는 mode cat 을 전체 검토로 알아듣고 앞 결과를 지움
-  "[$where] $(if ($mode -eq 'nosrc') { '근거 기사 없는 기자만' } elseif ($mode -eq 'cat') { '매체 구분 AI 대기만' } else { '전체 검토' }) · 살펴본 기자 $n명 · 결과 표 $($out.Count)명(그중 매체 구분 제안 $catN명) · 근거 기사만 새로 $($srcs.Count)명(바로) · 그대로(기사 없음) $same명 · 이미 매체 구분 있음 $catHad명 · 문제 $($bad.Count)건"
+  "[$where] $(if ($mode -eq 'nosrc') { '근거 기사 없는 기자만' } elseif ($mode -eq 'cat') { '매체 구분 AI 대기만' } else { '전체 검토' }) · 살펴본 기자 $($n)명 · 결과 표 $($out.Count)명(그중 매체 구분 제안 $($catN)명) · 근거 기사만 새로 $($srcs.Count)명(바로) · 그대로(기사 없음) $($same)명 · 이미 매체 구분 있음 $($catHad)명 · 문제 $($bad.Count)건"
   $bad | Select-Object -First 20
   if ($bad.Count) { '문제가 있는 줄을 고친 뒤 다시 넣어 주세요.'; exit 1 }
   if ($DryRun) { '(-DryRun: 보내지 않았습니다)'; exit 0 }
   $j = Call-Sy @{ action = 'pressReviewPut'; mode = $mode; n = $n; items = $out; srcs = $srcs }
   $sn = if ($mode -eq 'nosrc') { $j.srun.src } elseif ($mode -eq 'cat') { $j.crun.src } else { $j.run.src }
-  "[$where] 넣었습니다 — 근거 기사 새로 $sn명 · 정하지 않은 결과 $($j.n)명 (첫 화면 공통 업무 「기자 구분 검토」)"; exit 0
+  "[$where] 넣었습니다 — 근거 기사 새로 $($sn)명 · 정하지 않은 결과 $($j.n)명 (첫 화면 공통 업무 「기자 구분 검토」)"; exit 0
 }
