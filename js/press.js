@@ -112,7 +112,7 @@
     try{ const o=JSON.parse(eOrig); o.memo=text; eOrig=JSON.stringify(o); }catch(_){} render(); }
   const memoMount = box => box.querySelectorAll('[data-memo]').forEach(el=>{ const p=el.dataset.memo, inp=document.getElementById(p+'_memo'); if(!inp) return;
     MEMO[p]=SY_MEMO.mount(el, {value:inp.value, me:user.name||'', input:inp, save: p==='pe' ? memoSave : null}); });
-  const memoCell = v => { const n=SY_MEMO.last(v); return n ? n.text.replace(/\s*\n+\s*/g, ' / ') : ''; };   // 목록 표 = 최근 메모 한 줄
+  const memoCell = v => { const L=SY_MEMO.parse(v); return [...L.filter(n=>n.t).reverse(), ...L.filter(n=>!n.t)].map(n=>n.text.replace(/\s*\n+\s*/g, ' / ')).join(' / '); };   // 목록 표 = 모든 메모를 「 / 」 로 이어 한 줄 (기록은 최근 것부터 · 예전 메모는 적힌 순서로 끝에 · 2026-12-31)
   const MAIL_HELP = () => '<p>주소가 2개 이상이면 쉼표와 띄어쓰기로 나눠 적습니다.</p><p>예) abc@naver.com, abc@gmail.com</p><p>붙여 쓰면 「메일 주소 복사」 때 주소가 깨집니다.</p>';
   const mailHelp = box => { if(box){ box.querySelectorAll('[data-mailhelp]').forEach(b=>SY.help(b, MAIL_HELP)); memoMount(box); } };   // 메모 기록도 여기서 (formHTML 을 넣은 뒤 늘 부름)   // formHTML 을 넣은 뒤 이메일 칸 「?」 에 설명을 검 (SY.help)
   function formHTML(p, r){ r=r||{}; const g=p==='pe' && SY_PRESS.waiting(r) ? G.get(r.id) : null, mine=g ? (g.bs||[g.b]) : beatsOf(r), extra=mine.filter(b=>!BEATS.includes(b));
