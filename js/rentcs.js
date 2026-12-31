@@ -375,12 +375,19 @@
   // ---------- 삭제 (사유 · 지운 표시) ----------
   //  삭제 = 대관 예약 목록의 줄마다 「삭제」 (2026-12-27 운영팀 「예약 내용의 삭제 버튼은 없애고 목록에」) — 남이 영업 담당인 예약은 못 지움(관리자는 됨) · 지금 열어 고치는 중이면 먼저 저장
   let delId='';
+  const DEL_REASONS = ['고객 취소 (대관 취소)','일정 연기 · 날짜 다시 잡기로','다른 예약과 중복 등록','잘못 입력 · 테스트','다른 곳으로 결정 · 견적 후 진행 안 함','연락 두절','기타 (직접 입력)'];
   const otherOwn = r => { const o=String(r.owner||''); return o && me && o!==me && !(window.SY_TEAM && SY_TEAM.admin && SY_TEAM.admin()) ? o : ''; };
   function delAsk(id){ const r=items.find(x=>x.id===id && !x.deleted); if(!r) return;
     if(otherOwn(r)){ toast(`${otherOwn(r)}님 담당 예약이라 삭제할 수 없습니다.`); return; }
     if(cur && cur.id===id && !sameSnap(formSnap(), BASE)){ toast('이 예약을 지금 고치는 중입니다. 먼저 저장한 뒤 삭제해 주세요.'); return; }
-    delId=id; $('delWho').textContent=r.org||'(업체 미정)'; $('delWhy').value=''; $('delErr').textContent=''; $('delModal').hidden=false; $('delWhy').focus(); }
-  $('delOk').addEventListener('click', async ()=>{ const why=$('delWhy').value.trim(); if(!why){ $('delErr').textContent='삭제 사유를 넣어 주세요'; $('delWhy').focus(); return; }
+    delId=id; $('delWho').textContent=r.org||'(업체 미정)'; $('delReason').innerHTML='<option value="">사유를 고르세요</option>'+DEL_REASONS.map(x=>`<option>${esc(x)}</option>`).join(''); $('delWhy').value=''; $('delErr').textContent=''; $('delModal').hidden=false; $('delReason').focus(); }
+  //  사유 고르기 (2026-12-31 운영팀 「단체예약처럼 드롭다운」 · 단체 js/group/12-quote-stage-list.js DEL_REASONS 에서 대관에 맞지 않는 「인원이 줄어 …」 만 뺌) · 「기타」 = 직접 적음
+  //  기록 글은 예전과 같음 — 「삭제 · 사유: 고른 사유 · 자세한 사유」(기타면 적은 글만) · 삭제된 대관 목록이 그대로 읽음
+  $('delReason').addEventListener('change', ()=>{ $('delErr').textContent=''; if(/^기타/.test($('delReason').value)) $('delWhy').focus(); });
+  $('delOk').addEventListener('click', async ()=>{ const reason=$('delReason').value, note=$('delWhy').value.trim().replace(/\s*\n\s*/g,' ');
+    if(!reason){ $('delErr').textContent='삭제 사유를 골라 주세요'; $('delReason').focus(); return; }
+    if(/^기타/.test(reason) && !note){ $('delErr').textContent='기타 사유를 적어 주세요'; $('delWhy').focus(); return; }
+    const why = /^기타/.test(reason) ? note : reason + (note ? ` · ${note}` : '');
     const r=items.find(x=>x.id===delId && !x.deleted); if(!r) return; const b=$('delOk'), wasCur=!!cur && cur.id===r.id; b.disabled=true;
     try{ const it=itemOf(snapOf(r), r, '삭제 · 사유: '+why); const res=await SY.call({action:'put', item:it, base:String(r.updated||'')});
       if(res && res.conflict){ toast('그사이 다른 사람이 고쳤습니다. 다시 확인한 뒤 삭제해 주세요'); return; }
@@ -571,7 +578,7 @@
   //   문구의 바꿔 넣는 말: TC_VARS
   const TC_ID='renttaskcfg', TC_TYPE='대관과업설정';
   const TC_MEMO = {
-    rasend:'[사유원] 대관 신청서 송부\n안녕하세요, 사유원입니다.\n\n사유원 대관을 문의해 주셔서 진심으로 감사드립니다.\n아래 링크에서 대관 신청서를 작성해 주시면, 담당자가 내용을 확인한 뒤 연락드리겠습니다.\n(링크 : {신청서링크})\n\n작성하시다가 궁금하신 점이 생기시면 언제든지 편하게 연락 주세요.\n감사합니다.',
+    rasend:SY_APPLYMENT.DEF.rent,   // 처음 멘트는 공통 js/common/26-apply-ment.js 한 곳 (2026-12-31 · 첫 화면 「대관예약 신청서 링크」 · 고객 응대 멘트 화면도 같은 멘트)
     rdsend:'[사유원] 대관 안내서 및 서약서 송부\n안녕하세요, 사유원입니다.\n\n대관을 신청해 주셔서 감사합니다.\n대관의 최종 등록을 위해 대관 안내서와 서약서를 보내드립니다.\n(안내서 링크 : {안내서링크})\n(서약서 링크 : {서약서링크})',
     rvsend:'[사유원] 사전 답사 신청서 송부\n안녕하세요, 사유원입니다.\n\n대관 전 사전 답사를 원하시면 아래 링크에서 사전 답사 신청서를 작성해 주세요.\n(링크 : {사전답사링크})',
     tax:'[세금계산서] {업체명}\n1. 금액\n- 사유원 :       원\n- 신라 :       원\n2. 사업자 등록증 : 파일 첨부\n3. 이메일 : {이메일}\n4. 발행일 : {발행일}\n5. 실제 대관일 : {대관일}\n감사합니다~' };
