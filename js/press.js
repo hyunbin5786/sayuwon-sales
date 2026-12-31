@@ -88,7 +88,7 @@
       SY_SORT.bind(hd, ()=>sortS, s=>{ sortS=s; render(); }, {arts:'num', upd:'date', star:'num'}); }   // 열 제목 = 한 번만 그림 · 누르면 그 열로 정렬 (2026-12-15)
     $('#body').innerHTML = show.length ? show.map(r=>{ const dup=isDup(r, cnt);
       return `<tr class="pr-r" data-id="${esc(r.id)}"><td class="c-star">${starBtn(r)}</td>`
-        + COLS.map(([k])=>`<td class="c-${k}${k==='email'&&dup?' dup':''}"${k==='memo'&&r.memo ? ` title="${esc(r.memo)}"` : ''}>${k==='beat' ? beatTags(r) : k==='arts' ? artBtn(r) : k==='upd' ? esc(/^\d{4}-\d{2}-\d{2}$/.test(String(r.upd||'')) ? r.upd : '') : k==='memo' ? esc(String(r.memo||'').trim().replace(/\s*\n+\s*/g, ' / ')) : esc(r[k]||'')}</td>`).join('') + `</tr>`; }).join('')
+        + COLS.map(([k])=>`<td class="c-${k}${k==='email'&&dup?' dup':''}"${k==='memo'&&r.memo ? ` title="${esc(r.memo)}"` : ''}>${k==='beat' ? beatTags(r) : k==='arts' ? artBtn(r) : k==='upd' ? esc(/^\d{4}-\d{2}-\d{2}$/.test(String(r.upd||'')) ? r.upd : '') : k==='memo' ? esc(memoCell(r.memo)) : esc(r[k]||'')}</td>`).join('') + `</tr>`; }).join('')
       : `<tr><td colspan="${COLS.length+1}" class="empty">${rows.length ? '찾은 기자가 없습니다.' : '아직 명단이 없습니다.'}</td></tr>`;
     $('#more').innerHTML = '';   // 「모두 보기」 없앰 — 늘 모두 (2026-12-15)
   }
@@ -105,9 +105,16 @@
     const tr=e.target.closest('#body tr.pr-r'); if(tr && !e.target.closest('input,button,a,label')) openEdit(tr.dataset.id); });   // 줄을 누르면 수정 창 (2026-12-05)
 
   // ---------- 칸 (직접 추가 · 수정 창이 같이 씀) ----------
-  const memoEdit = v => String(v||'').replace(/[ \t\u00a0]+\/[ \t\u00a0]+/g, '\n');
+  // 메모 기록 (2026-12-31 · SY_MEMO · js/common/28-memo-log.js): 수정 창은 「저장」 · Enter · 고치기 · 지우기 때 그 기자의 메모만 바로 저장 · 기자 추가 창은 「추가」 때 함께
+  const MEMO = {};
+  async function memoSave(text){ const r=eRow; if(!r) throw new Error('no_row');
+    await save([{...r, memo:text, _arts:undefined, _artsRaw:undefined}], '메모'); r.memo=text; r.upd=today(); r.by=user.name||'';
+    try{ const o=JSON.parse(eOrig); o.memo=text; eOrig=JSON.stringify(o); }catch(_){} render(); }
+  const memoMount = box => box.querySelectorAll('[data-memo]').forEach(el=>{ const p=el.dataset.memo, inp=document.getElementById(p+'_memo'); if(!inp) return;
+    MEMO[p]=SY_MEMO.mount(el, {value:inp.value, me:user.name||'', input:inp, save: p==='pe' ? memoSave : null}); });
+  const memoCell = v => { const n=SY_MEMO.last(v); return n ? n.text.replace(/\s*\n+\s*/g, ' / ') : ''; };   // 목록 표 = 최근 메모 한 줄
   const MAIL_HELP = () => '<p>주소가 2개 이상이면 쉼표와 띄어쓰기로 나눠 적습니다.</p><p>예) abc@naver.com, abc@gmail.com</p><p>붙여 쓰면 「메일 주소 복사」 때 주소가 깨집니다.</p>';
-  const mailHelp = box => { if(box) box.querySelectorAll('[data-mailhelp]').forEach(b=>SY.help(b, MAIL_HELP)); };   // formHTML 을 넣은 뒤 이메일 칸 「?」 에 설명을 검 (SY.help)
+  const mailHelp = box => { if(box){ box.querySelectorAll('[data-mailhelp]').forEach(b=>SY.help(b, MAIL_HELP)); memoMount(box); } };   // 메모 기록도 여기서 (formHTML 을 넣은 뒤 늘 부름)   // formHTML 을 넣은 뒤 이메일 칸 「?」 에 설명을 검 (SY.help)
   function formHTML(p, r){ r=r||{}; const g=p==='pe' && SY_PRESS.waiting(r) ? G.get(r.id) : null, mine=g ? (g.bs||[g.b]) : beatsOf(r), extra=mine.filter(b=>!BEATS.includes(b));
     const isNew = p==='pa', tagOn = isNew || (p==='pe' && SY_PRESS.waiting(r));   // 기자 추가 창 · AI 대기 줄의 수정 창에 「자동」 · 「AI 대기」 (2026-12-10 · 2026-12-15 수정 창도)
     const f=(k, lab, attrs)=>`<label class="pr-f pr-f-${k}"><span>${lab}</span><input id="${p}_${k}" value="${esc(k==='email' ? emFix(r.email).v : (r[k]||''))}" ${attrs||'data-ime="ko" autocomplete="off"'}></label>`;
@@ -120,7 +127,7 @@
       + f('phone', '휴대폰', `type="tel" data-tel inputmode="tel" autocomplete="off" placeholder="010-0000-0000"`) + `<div class="pr-f pr-f-email"><span class="sy-ttl">이메일<button type="button" class="sy-help" data-mailhelp aria-label="이메일 적는 법">?</button></span><input id="${p}_email" value="${esc(emFix(r.email).v)}" type="email" autocomplete="off" spellcheck="false" aria-label="이메일"></div>`   // 여러 주소는 「주소, 주소」 — 칸 이름 옆 「?」 말풍선 (2026-12-30 운영팀 · 메일 주소 복사가 붙여 쓴 주소를 못 나눔 · 헌법 열하나)
       + `<label class="pr-f pr-f-cat"><span>매체 구분${isNew ? '<span class="pr-bt" id="pa_ctg" hidden>자동</span>' : ''}</span>${catSel(p, r.cat)}</label>`
       + f('media', '매체')
-      + `<label class="pr-f pr-f-memo"><span>메모</span><textarea id="${p}_memo" rows="3" data-ime="ko">${esc(memoEdit(r.memo))}</textarea></label>`   // 메모의 「 / 」(띄어 쓴 빗금)는 창에서 줄바꿈으로 — 목록은 줄바꿈을 「 / 」로 보이므로 그 반대 (2026-12-30 운영팀 · 「1/5」 처럼 붙여 쓴 빗금은 그대로)
+      + `<div class="pr-f pr-f-memo"><span>메모</span><input type="hidden" id="${p}_memo" value="${esc(r.memo||'')}"><div class="pr-memo" data-memo="${p}"></div></div>`   // 쌓이는 메모 기록 (2026-12-31 운영팀 「단체예약처럼 · 누가 · 언제」 · SY_MEMO — 저장 모양은 글 한 칸 그대로 「[날짜 시각 이름] 내용」 줄 · 예전 메모는 첫 기록 · 예전 「 / 」 는 줄바꿈으로)
       + `</div><div class="pr-side"><div class="pr-side-h"><b>사유원 기사 <span class="pr-acn" data-acn="${p}">${arts.length}</span>건</b><button type="button" class="btn sm" data-artadd="${p}">＋ 기사 추가</button></div>`
       + `<div class="pr-arts" data-artbox="${p}">${arts.map(artRow).join('')}</div>`
       + (src.length ? `<div class="pr-src-links"><span>근거 기사</span>${src.map((u,i)=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" title="${esc(u)}">기사 ${i+1}</a>`).join('')}</div>` : '')
@@ -152,7 +159,7 @@
   document.addEventListener('click', e=>{ const add=e.target.closest && e.target.closest('[data-artadd]');
     if(add){ const box=document.querySelector(`[data-artbox="${add.dataset.artadd}"]`); box.insertAdjacentHTML('beforeend', artRow()); SY.enhanceDates(box, {bad:toast}); acnPaint(add.dataset.artadd); box.lastElementChild.querySelector('.pr-a-t').focus(); return; }
     const del=e.target.closest && e.target.closest('[data-artdel]'); if(del){ const box=del.closest('.pr-arts'); del.closest('.pr-art').remove(); acnPaint(box.dataset.artbox); box.dispatchEvent(new Event('input', {bubbles:true})); } });
-  const formVal = p => { const o={}; FIELDS.forEach(([k])=>{ const el=document.getElementById(p+'_'+k); o[k]=el ? el.value.trim() : ''; }); if(SY.telBlank(o.phone)) o.phone=''; if(!emFix(o.email).bad) o.email=emFix(o.email).v;
+  const formVal = p => { const o={}; FIELDS.forEach(([k])=>{ const el=document.getElementById(p+'_'+k); o[k]=el ? el.value.trim() : ''; }); if(MEMO[p] && document.getElementById(p+'_memo')) o.memo=MEMO[p].value(true);   // 적어 두고 「저장」 안 누른 메모도 기록 하나로 if(SY.telBlank(o.phone)) o.phone=''; if(!emFix(o.email).bad) o.email=emFix(o.email).v;
     o.beat=[...document.querySelectorAll(`[data-beat="${p}"]:checked`)].map(x=>x.value).join(', '); o.arts=artsVal(p); return o; };
   // 적는 동안 이미 있는 사람인지 알림 (막지는 않음 — 「추가」 · 「저장」 때 한 번 더 물음)
   function dupMsg(p, skipId){ const r=formVal(p), d=dupOf(r, dupIndex(rows), skipId), el=document.getElementById(p+'_err');

@@ -757,6 +757,30 @@ textarea.sy-folded{-webkit-mask-image:linear-gradient(to bottom, var(--black) ca
   header .new-btn kbd{display:none}
 }
 
+/* ===== 메모 기록 (2026-12-31 · SY_MEMO · js/common/28-memo-log.js) — 단체 「예약 메모」 와 같은 모양: 위 = 지난 기록(최신부터 · 안에서 스크롤) · 아래 = 적는 줄(글 + 「저장」)
+   만드는 법: 빈 상자 하나에 SY_MEMO.mount(상자, {value, me, input, save}) · 화면 CSS 에는 상자 높이(--memo-h)만 */
+.sy-memo{display:flex;flex-direction:column;height:var(--memo-h,260px);min-height:160px;resize:vertical;overflow:hidden;border:1px solid var(--line);border-radius:var(--r-8);background:var(--white);box-sizing:border-box}
+.sy-memo:focus-within{border-color:var(--pine)}
+.sy-memo.busy{opacity:.7;cursor:wait}
+.sy-memo-list{flex:1 1 0;min-height:0;overflow:auto;list-style:none;margin:0;padding:8px 8px 8px 10px;display:flex;flex-direction:column;gap:8px}
+.sy-memo-list[hidden]{display:flex;visibility:hidden}
+.sy-memo-it{flex:none;padding:8px 12px;border-radius:var(--r-12);background:var(--bg);border:1px solid var(--yellow-91a)}
+.sy-memo-it.editing{background:var(--white);border-color:var(--pine)}
+.sy-memo-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:22px;font:400 var(--fs-12) var(--sans);color:var(--muted)}
+.sy-memo-when{font-weight:600;color:var(--yellow-44)}
+.sy-memo-by{padding:1px 7px;border-radius:var(--r-pill);background:var(--pine-soft);color:var(--pine);font-weight:600}
+.sy-memo-ed{color:var(--yellow-62)}
+.sy-memo-acts{margin-left:auto;display:flex;gap:2px}
+.sy-memo-btn{border:0;background:transparent;padding:2px 6px;border-radius:var(--r-6);font:400 var(--fs-12) var(--sans);color:var(--muted);cursor:pointer}
+.sy-memo-btn:hover,.sy-memo-btn:focus-visible{background:var(--gray-92);color:var(--ink)}
+.sy-memo-tx{margin-top:3px;font:var(--fs-14)/1.6 var(--sans);color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.sy-memo-edit{display:block;width:100%;box-sizing:border-box;min-height:60px;margin-top:4px;padding:6px 8px;border:1px solid var(--line);border-radius:var(--r-6);font:var(--fs-14)/1.6 var(--sans);resize:vertical}
+.sy-memo-ebtns{display:flex;gap:6px;justify-content:flex-end;margin-top:6px}
+.sy-memo-in{flex:none;display:flex;align-items:flex-end;gap:8px;padding:8px;border-top:1px solid var(--line)}
+.sy-memo-in textarea{flex:1 1 0;min-width:0;width:auto;height:34px;min-height:34px;resize:none;border:0;border-radius:var(--r-8);outline:none;background:var(--bg);padding:5px 10px;line-height:1.6;font:var(--fs-14)/1.6 var(--sans);box-sizing:border-box;overflow-y:auto}
+.sy-memo-in textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sy-memo-in .btn{flex:none}
+
 /* ===== 멘트 카드 (2026-12-31 · SY_MENTCARD · js/common/27-ment-card.js) — 전화응대 멘트 휴대폰 모양 한 곳: 고객 응대 멘트 휴대폰 목록 · 매뉴얼 3열
    만드는 법: 상자 <div class="sy-mcards"> 안에 SY_MENTCARD.html(멘트) — 화면 CSS 에 카드 모양을 따로 적지 않음 (자리 · 폭만) */
 .sy-mcards{display:flex;flex-direction:column;gap:8px;min-width:0}
