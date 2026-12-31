@@ -2448,6 +2448,7 @@ var SY_MENTCARD = (function(){
 //   - save 가 있으면 「저장」 · Enter · 고치기 · 지우기 때 바로 그 함수로 저장(실패하면 throw → 화면은 그대로) · 없으면 화면 안에서만 쌓음(새로 만드는 창 — 바깥 「추가」 때 M.value(true))
 //   - input(숨은 칸)을 주면 늘 지금 글을 넣고 input 이벤트를 냄 → 그 창의 저장 · 노란 점 · 견주기가 그대로 돎
 //   - 고치기 · 지우기 = 내가 적은 기록 · 예전 메모만
+//   - asc:true = 오래된 것이 위 · 최근 것이 아래(입력 칸 바로 위) — 홍보 기자 리스트 (2026-12-31 운영팀 「단체예약이랑 반대로」) · 없으면 최근 것이 위(단체 예약 메모와 같게)
 //  모양 = css/menu.css 「메모 기록」 .sy-memo
 window.SY_MEMO = (function(){
   const HDR = /^\[(\d{4}-\d\d-\d\d) (\d\d:\d\d)(?: ([^\]]*?))?\] ?/;
@@ -2477,11 +2478,12 @@ window.SY_MEMO = (function(){
     const ul=box.querySelector('.sy-memo-list'), ta=box.querySelector('.sy-memo-in textarea'), ok=box.querySelector('.sy-memo-in .btn');
     const can = n => !n.t || (!!o.me && (n.by===o.me || (!!n.o && n.o.by===o.me)));   // 예전 메모 · 내가 적었거나 고친 기록
     const sync = () => { if(o.input){ o.input.value=join(L); o.input.dispatchEvent(new Event('input', {bubbles:true})); } };
-    function paint(){ const y=ul.scrollTop; ul.hidden=!L.length;
-      ul.innerHTML=L.map((n,i)=>({n,i})).reverse().map(({n,i})=>{ const when = n.t ? `<b class="sy-memo-when">${esc(label(n.t))}</b>${n.by?`<span class="sy-memo-by">${esc(n.by)}</span>`:''}` : '<b class="sy-memo-when">예전 메모</b>';
+    let seen=-1;   // asc: 처음 그릴 때 · 기록이 늘면 맨 아래(최근)로
+    function paint(){ const y=ul.scrollTop, grew=L.length>seen; seen=L.length; ul.hidden=!L.length; const R=L.map((n,i)=>({n,i}));
+      ul.innerHTML=(o.asc ? R : R.reverse()).map(({n,i})=>{ const when = n.t ? `<b class="sy-memo-when">${esc(label(n.t))}</b>${n.by?`<span class="sy-memo-by">${esc(n.by)}</span>`:''}` : '<b class="sy-memo-when">예전 메모</b>';
         if(edit===i) return `<li class="sy-memo-it editing" data-i="${i}"><div class="sy-memo-h">${when}</div><textarea class="sy-memo-edit" data-ime="ko" lang="ko" spellcheck="false" aria-label="메모 고치기">${esc(n.text)}</textarea><div class="sy-memo-ebtns"><button type="button" class="btn" data-mcancel>취소</button><button type="button" class="btn primary" data-mok>고친 내용 넣기</button></div></li>`;
         return `<li class="sy-memo-it" data-i="${i}"><div class="sy-memo-h">${when}${n.ed?`<span class="sy-memo-ed"${n.o?` title="${esc(n.o.old ? '처음: 예전 메모' : '처음 적음 '+label(n.o.t)+(n.o.by?' '+n.o.by:''))}"`:''}>고침</span>`:''}${can(n)?'<span class="sy-memo-acts"><button type="button" class="sy-memo-btn" data-medit>고치기</button><button type="button" class="sy-memo-btn" data-mdel>지우기</button></span>':''}</div><div class="sy-memo-tx">${esc(n.text)}</div></li>`; }).join('');
-      ul.scrollTop=y; }
+      ul.scrollTop=y; if(o.asc && grew){ const end=()=>{ ul.scrollTop=ul.scrollHeight; }; end(); requestAnimationFrame(end); setTimeout(end, 60); } }   // 창이 막 열리는 중이면 높이가 늦게 잡혀 한 번 더
     async function put(next, then){ if(busy) return false; busy=true; box.classList.add('busy');
       try{ const v=join(next); if(o.save) await o.save(v); L=parse(v); if(then) then(); paint(); sync(); return true; }
       catch(_){ return false; } finally{ busy=false; box.classList.remove('busy'); } }
