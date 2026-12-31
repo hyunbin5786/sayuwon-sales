@@ -265,24 +265,26 @@
   // 전화응대 멘트 (2026-12-29 운영팀 「매뉴얼에 이것도 연동 · 고객과 전화 후 멘트를 문자로 · 3열에 모바일에서 보듯이」) — mentdb 의 멘트를 휴대폰 화면처럼 카드로 · 「복사」 = 멘트 화면과 같은 글([사유원] 제목 + 글) · 유효기간 지난 것은 뺌 · 즐겨찾기가 위
   const MV_PFX='[사유원]', mvTtl = m => String((m&&m.title)||'').replace(/^\s*\[?\s*사유원\s*\]\s*/,'').trim();
   let MV_ITEMS=[]; const MV_IMG={};
-  const mvBody = s => { s=String(s||''); let out='', i=0; s.replace(/\{([^{}\n]{1,30})\}/g, (all, k, at)=>{ out+=esc(s.slice(i, at))+`<span class="m-ph">{${esc(k)}}</span>`; i=at+all.length; return all; }); return out+esc(s.slice(i)); };
   function mvImgs(P){ P.querySelectorAll('img[data-mvimg]').forEach(im=>{ const id=im.dataset.mvimg;
     (MV_IMG[id] ||= SY.call({action:'mentImgGet', id}).then(j=>`data:${j.file.mime};base64,${j.file.data}`).catch(e=>{ delete MV_IMG[id]; throw e; }))
       .then(u=>{ im.src=u; }).catch(()=>{ im.alt='불러오지 못함'; }); }); }
   // 멘트 자료는 늘 전화응대 멘트 기록(mentdb)에서 그때그때 읽음 — FAQ 에는 멘트 id 만 (2026-12-30 운영팀 「FAQ 에 심지 말고 전화응대멘트에서 변경이 될 때 여기서 불러올 수 있도록」)
   const mvLive = m => !!m && !(/^\d{4}-\d{2}-\d{2}$/.test(String(m.until||'')) && m.until<=opsToday());   // 유효기간 지난 것은 없는 멘트로 봄 (3열 목록과 같게)
-  const mvOrder = L => L.filter(mvLive).map((m, i)=>({m, i})).sort((a, b)=>(!!b.m.fav-!!a.m.fav) || a.i-b.i).map(o=>o.m);
-  const mvAll = items => { const h=vHist(items===undefined ? LIVE_ITEMS : items, 'mentdb'); return ((h && h.items)||[]).filter(m=>m && m.id); };
+  const mvOrder = L => L.filter(mvLive).map((m, i)=>({m, i})).sort((a, b)=>(!!b.m.lock-!!a.m.lock) || (!!b.m.fav-!!a.m.fav) || a.i-b.i).map(o=>o.m);   // 신청서 링크 멘트 → 즐겨찾기 → 나머지 (멘트 화면과 같음)
+  //  2026-12-31 운영팀 「전화응대멘트 업데이트되었는데 옆에 업데이트 안되었지」: 멘트 화면 맨 위의 단체 · 대관 신청서 링크 멘트(js/common/26-apply-ment.js · 글은 추후과업 관리)도 같이
+  const mvAll = items => { const L=items===undefined ? LIVE_ITEMS : items, h=vHist(L, 'mentdb'); return [...SY_APPLYMENT.items(L||[]), ...((h && h.items)||[]).filter(m=>m && m.id)]; };
   const mvFind = id => mvAll().find(m=>m.id===id && mvLive(m)) || MV_ITEMS.find(m=>m.id===id) || null;
-  const mvCard = m => `<div class="mn-ment"><div class="mh"><b>${esc(mvTtl(m)||'멘트')}</b><button type="button" class="btn primary sm" data-mvcopy="${esc(m.id)}" title="제목과 글을 복사">복사</button></div>`
-    + `<div class="mb">${mvBody(m.body)}</div>${(m.imgs||[]).length ? `<div class="mi">${m.imgs.map(x=>`<img data-mvimg="${esc(x.id)}" alt="${esc(x.name||'이미지')}">`).join('')}</div>` : ''}</div>`;
   // 복사 = 멘트 화면과 같은 글([사유원] 제목 + 글) · {이름} 칸이 있으면 멘트 화면과 같은 창으로 그 칸만 물음 (js/ment.js fillAsk 와 같은 규칙 · 형식 m.holes)
   const MV_HOLE=/\{([^{}\n]{1,30})\}/g, MV_HT={text:1,time:1,date:1,num:1,won:1,tel:1};
   const mvHoles = m => [...new Set([...`${mvTtl(m)}\n${(m&&m.body)||''}`.matchAll(MV_HOLE)].map(x=>x[1].trim()).filter(Boolean))];
   const mvHt = (m, k) => { const t=((m&&m.holes)||{})[k]; return MV_HT[t] ? t : 'text'; };
   const mvFillIn = (s, v) => String(s||'').replace(MV_HOLE, (all, k)=>Object.prototype.hasOwnProperty.call(v, k.trim()) ? v[k.trim()] : all);
   const mvCopied = m => toast((m.imgs||[]).length ? `「${mvTtl(m)}」 글을 복사했습니다. 그림은 전화응대 멘트 화면에서 보내세요.` : `「${mvTtl(m)}」 멘트를 제목과 함께 복사했습니다.`, 3200);
-  async function mvCopy(id){ const m=mvFind(id); if(!m){ toast('멘트를 찾을 수 없습니다.'); return; }
+  let mvLinking=false;
+  async function mvCopy(id){ let m=mvFind(id); if(!m){ toast('멘트를 찾을 수 없습니다.'); return; }
+    if(m.lock){ if(mvLinking) return; mvLinking=true; let link=''; try{ link=await SY_APPLYMENT.copyLink(m.lock); }finally{ mvLinking=false; }   // 신청서 링크 멘트 = 멘트 화면과 같게 누를 때마다 새 링크
+      if(!link){ toast(user && user.name ? '링크를 만들지 못했습니다. 잠시 뒤 다시 눌러 주세요.' : '대관 신청서 링크는 로그인한 뒤 복사할 수 있습니다.', 3200); return; }
+      m={...m, body:SY_APPLYMENT.fill(m.body, link)}; }
     if(mvHoles(m).length){ mvFillAsk(m); return; }
     await SY.copy(`${MV_PFX} ${mvTtl(m)}\n${m.body||''}`); mvCopied(m); }
   let mvFillM=null;
@@ -328,8 +330,8 @@
     let L=MV_ITEMS=mvOrder(mvAll());
     if(mvHi && !T.length){ const h=L.find(m=>m.id===mvHi); if(h) L=[h, ...L.filter(m=>m!==h)]; }
     L=L.filter(m=>{ const s=(mvTtl(m)+'\n'+(m.body||'')).toLowerCase().replace(/\s+/g,''); return T.every(t=>s.includes(t)); });
-    box.innerHTML = L.length ? '<div class="mn-phone">'+L.map(m=>mvHi && m.id===mvHi ? mvCard(m).replace('class="mn-ment"', 'class="mn-ment hi"') : mvCard(m)).join('')+'</div>' : `<p class="mn-peek-none">${T.length ? '찾는 멘트가 없습니다.' : '멘트가 없습니다.'}</p>`;
-    mvImgs(box); }
+    //  카드 = 멘트 화면 휴대폰 모양 그대로(공통 SY_MENTCARD · 2026-12-31 운영팀 「전화응대멘트는 모바일이랑 동일하게」) — 제목 · 복사만 · 글은 찾기로 거름
+    box.innerHTML = L.length ? '<div class="mn-phone sy-mcards">'+L.map(m=>SY_MENTCARD.html(m, {copy:`data-mvcopy="${esc(m.id)}"`, cls:mvHi && m.id===mvHi ? 'hi' : ''})).join('')+'</div>' : `<p class="mn-peek-none">${T.length ? '찾는 멘트가 없습니다.' : '멘트가 없습니다.'}</p>`; }
   // FAQ 에 이어 둔 멘트 (data.ments = [멘트 id]) — 카드에는 지금 있는 멘트만 · 고칠 때는 없는 멘트도 보여 뺄 수 있게
   const faqMents = d => (Array.isArray(d && d.ments) ? d.ments : []).filter(x=>typeof x==='string' && x);
   const faqMentHTML = d => { const L=faqMents(d).map(mvFind).filter(Boolean); if(!L.length) return '';
@@ -991,6 +993,7 @@
   load();
   SY.live.onRev(()=>{ if($('#modal').hidden && !form && !LE && !busy) load(true); if(!LE){ liveAsk=false; liveLoad(); } });   // 다른 화면 자료(전화응대 멘트 등)도 새로 받음
   // 같은 브라우저의 다른 탭에서 전화응대 멘트를 고치면 바로 (2026-12-30 운영팀 「전화응대멘트에서 수정이 되면 여기에 잘 반영되는지」 · js/ment.js push 가 SY.live.post) — 다른 컴퓨터는 위 onRev
-  SY.live.on(m=>{ if(!m || m.t!=='put' || !m.item || m.item.id!=='mentdb' || !Array.isArray(LIVE_ITEMS)) return; LIVE_ITEMS=[...LIVE_ITEMS.filter(x=>x && x.id!=='mentdb'), m.item]; if(loaded && !LE) paint(); mvHomeList(); if(peekId && !LE && !$('#peek').hidden) peek(peekId); });
+  //  신청서 링크 멘트(추후과업 관리 taskcfg · renttaskcfg)를 고쳐도 바로 (2026-12-31)
+  SY.live.on(m=>{ if(!m || m.t!=='put' || !m.item || !(m.item.id==='mentdb' || SY_APPLYMENT.isRow(m.item)) || !Array.isArray(LIVE_ITEMS)) return; LIVE_ITEMS=[...LIVE_ITEMS.filter(x=>x && x.id!==m.item.id), m.item]; if(loaded && !LE) paint(); mvHomeList(); if(peekId && !LE && !$('#peek').hidden) peek(peekId); });
   window.SY_MANUAL = { terms, md, h2m, rows:()=>rows, skel:skelMain, search:q=>{ const g=terms(q); return DOCS.map(d=>({t:d.title, k:d.kind, s:score(d,g,{price:/얼마|가격|요금/.test(q)})})).filter(x=>x.s>0.6).sort((a,b)=>b.s-a.s).slice(0,8); } };   // 시험용
 })();

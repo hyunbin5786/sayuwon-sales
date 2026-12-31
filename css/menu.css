@@ -756,3 +756,17 @@ textarea.sy-folded{-webkit-mask-image:linear-gradient(to bottom, var(--black) ca
   header > .smenu-btn > span, header .sy-bell > span{display:none !important}
   header .new-btn kbd{display:none}
 }
+
+/* ===== 멘트 카드 (2026-12-31 · SY_MENTCARD · js/common/27-ment-card.js) — 전화응대 멘트 휴대폰 모양 한 곳: 고객 응대 멘트 휴대폰 목록 · 매뉴얼 3열
+   만드는 법: 상자 <div class="sy-mcards"> 안에 SY_MENTCARD.html(멘트) — 화면 CSS 에 카드 모양을 따로 적지 않음 (자리 · 폭만) */
+.sy-mcards{display:flex;flex-direction:column;gap:8px;min-width:0}
+.sy-mcard{border:1px solid var(--line);border-radius:var(--r-10);background:var(--white);padding:10px 12px;display:flex;flex-direction:column;gap:0;min-width:0;box-sizing:border-box}
+.sy-mcard.fav{border-color:var(--yellow-84a);background:var(--yellow-99)}
+.sy-mcard .m-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px;justify-content:flex-end;min-width:0}
+.sy-mcard .m-head b{flex:1 1 0;min-width:0;margin:0 4px 0 0;order:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-15);font-weight:700;color:var(--pine)}
+.sy-mcard .m-star{order:0;flex:none;pointer-events:none}
+.sy-mcard .m-star:not(.on){visibility:hidden}
+.sy-mcard .m-star.on{color:var(--yellow-69)}
+.sy-mcard .m-star.on svg{fill:currentColor}
+.sy-mcard .m-head .btn.sm{flex:none;height:32px;padding:0 9px;font-size:var(--fs-12-5);white-space:nowrap}
+.sy-mcard .m-head .cp{display:none}

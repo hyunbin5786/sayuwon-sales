@@ -316,13 +316,6 @@ html.mn-ro :is([data-add],.mn-del,[data-del],[data-hback],.mn-nav [data-go="noti
 .mn-ledit .mn-tok a{cursor:pointer}
 /* 3열 전화응대 멘트 — 휴대폰 화면처럼 카드 (2026-12-29 · 03-edit PAGE_VIEW ment.html) */
 .mn-view .mn-phone{max-width:390px;margin:0 auto}
-.mn-view .mn-ment{border:1px solid var(--line);border-radius:var(--r-10);background:var(--card);padding:10px 12px;margin:0 0 10px;box-shadow:var(--shadow-1)}
-.mn-view .mn-ment .mh{display:flex;align-items:center;gap:8px;margin-bottom:6px}
-.mn-view .mn-ment .mh b{flex:1;min-width:0;font-size:var(--fs-14);color:var(--ink)}
-.mn-view .mn-ment .mb{white-space:pre-line;font-size:var(--fs-13-5);line-height:1.65;color:var(--ink)}
-.mn-view .mn-ment .m-ph{background:var(--amber-soft);color:var(--amber);border-radius:var(--r-4);padding:0 3px;font-weight:700}
-.mn-view .mn-ment .mi{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.mn-view .mn-ment .mi img{max-width:100%;max-height:220px;border-radius:var(--r-6);border:1px solid var(--line)}
 .mn-nav a.sub.cur,.mn-nav a.sub2.cur{background:var(--pine-soft);color:var(--pine);font-weight:700}   /* 차례 따라가기 — 지금 읽는 장 · 글 (2026-12-29) */
 /* PC 는 화면 전체가 스크롤되지 않게 (2026-12-29 운영팀 「전체 페이지는 스크롤이 안되도록 · 끝까지 스크롤을 하면 아래가 들려서 한번 더 스크롤이 일어나서 별로」 · 헌법 스물다섯 · 공통 「화면 맞춤」 sy-fit — 폭 821 부터 js 가 on)
    머리줄 · 찾기 칸은 그대로 · 차례 · 본문 · 3열이 각자 자기 칸 안에서만 스크롤 · 끝까지 내려도 바깥으로 이어지지 않음(overscroll-behavior) · 휴대폰(820 아래)은 예전처럼 페이지 스크롤 */
@@ -353,5 +346,5 @@ html:has(.mn-wrap.sy-fit.on){overflow:hidden}
 .mn-props:empty{display:none}
 .mn-fill{max-width:420px}
 .mn-fill .g{grid-template-columns:1fr}
-.mn-view .mn-ment.hi{background:var(--pine-soft);border-color:var(--pine)}   /* 글 속 링크로 연 그 멘트 (ment.html?open=id · 2026-12-30) */
+.mn-view .sy-mcard.hi{background:var(--pine-soft);border-color:var(--pine)}   /* 글 속 링크로 연 그 멘트 (ment.html?open=id · 2026-12-30 · 카드는 공통 멘트 카드 .sy-mcard · 2026-12-31) */
 .rte-ed .mn-picked{outline:2px solid var(--pine);outline-offset:2px}   /* Backspace · Delete 로 통째로 고른 표 · 상자 (한 번 더 누르면 지워짐 · 2026-12-30) */

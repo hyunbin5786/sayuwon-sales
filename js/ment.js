@@ -36,16 +36,18 @@
   //  멘트 틀은 공통 SY_APPLYMENT(js/common/26-apply-ment.js — 단체 추후과업 메시지 관리 · 대관 추후과업 관리에서 고친 것) 한 곳에서 읽어 맨 위에 보임 · mentdb 에는 넣지 않음(다른 화면에 섞이지 않음)
   //  고치기 · 지우기 · 즐겨찾기 · 순서 바꾸기 없음 · 「복사」 = 그때 새 신청서 링크를 만들어 {신청서링크} 자리에 넣고 다른 멘트와 같은 모양(「[사유원] 제목」 + 글)으로
   let cfgRows=[];
-  const lockItems = () => SY_APPLYMENT.kinds.map(k=>{ const L=SY_APPLYMENT.tpl(k, cfgRows).split('\n'); return {id:'lock-'+k, lock:k, title:L[0], body:L.slice(1).join('\n')}; });
+  const lockItems = () => SY_APPLYMENT.items(cfgRows);   // 단체 · 대관 신청서 링크 멘트 (공통 js/common/26-apply-ment.js · 매뉴얼 3열도 같음)
   const allM = () => [...lockItems(), ...items];
   const findM = id => allM().find(x=>x.id===id);
-  const IC_LOCK = SVG('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>');
-  const lockMark = m => `<span class="m-star ic-btn m-lockic" title="${m.lock==='rent' ? '대관 「추후과업 관리」' : '단체 「추후과업 메시지 관리」'}에서 고칩니다" aria-label="잠긴 멘트">${IC_LOCK}</span>`;
-  (async()=>{ try{ const c=await SY.listCached(); if(c){ cfgRows=c.filter(x=>x && (x.id==='taskcfg' || x.id==='renttaskcfg')); if(!busy()) render(); } }catch(_){}
-    if(logged){ try{ const j=await SY.list(); cfgRows=(j.items||[]).filter(x=>x && (x.id==='taskcfg' || x.id==='renttaskcfg')); if(!busy()) render(); }catch(_){} } })();
+  //  신청서 링크 멘트는 다른 멘트와 똑같이 보이지만 고치려 하면(수정 · 글 · 이름 · 즐겨찾기 · 끌기 · 삭제 · 유효기간 · 그림) 팝업 — 글은 추후과업 관리 한 곳 (2026-12-31 운영팀 「자물쇠는 없이 다른 거랑 똑같이 · 수정하려 하면 팝업」)
+  const LOCK_AT = { group:['단체고객 응대 › 추후과업 메시지 관리', 'group.html#sy-open=tcfgBtn@b:gasend'], rent:['대관고객 응대 › 추후과업 관리', 'rentcs.html#sy-open=tcfgBtn@rasend'] };
+  async function lockAsk(m){ const a=LOCK_AT[m.lock]; if(!a) return;
+    if(await SY.yes(`「${ttl(m)}」 멘트는 여기서 고칠 수 없습니다.\n${a[0]} 에서 고치면 이 멘트도 바뀝니다.`, '열기')) window.open(a[1], '_blank', 'noopener'); }
+  (async()=>{ try{ const c=await SY.listCached(); if(c){ cfgRows=c.filter(SY_APPLYMENT.isRow); if(!busy()) render(); } }catch(_){}
+    if(logged){ try{ const j=await SY.list(); cfgRows=(j.items||[]).filter(SY_APPLYMENT.isRow); if(!busy()) render(); }catch(_){} } })();
+  if(SY.live && SY.live.on) SY.live.on(x=>{ if(!x || x.t!=='put' || !SY_APPLYMENT.isRow(x.item)) return; cfgRows=[...cfgRows.filter(r=>r.id!==x.item.id), x.item]; if(!busy()) render(); });   // 추후과업 관리에서 신청서 멘트를 고치면 바로 (같은 브라우저 다른 탭)
   async function lockCopy(m, b){ if(b){ if(b.disabled) return; b.disabled=true; }
-    let link=''; try{ link=await SY_APPLYMENT.link(m.lock); }catch(_){}
-    if(!link && m.lock==='group'){ try{ link = SY_MOCK_ON ? new URL('apply.html', location.href).href : await (async()=>{ const o=`https://${SY_HOST.name==='sayuwon-api-test' ? 'go-test' : 'go'}.${SY_HOST.sub}.workers.dev`; const j=await fetch(o+'/').then(r=>r.json()).catch(()=>null); return (j && j.ok && j.app==='sayuwon-go' ? o : new URL(SY.API_URL).origin)+'/a'; })(); }catch(_){} }   // 단체는 새 열쇠를 못 만들면(로그인 안 함 등) 열쇠 없는 신청서 링크 — 단체 첫 화면과 같음
+    const link=await SY_APPLYMENT.copyLink(m.lock);   // 단체는 못 만들면 열쇠 없는 신청서 링크
     if(b) b.disabled=false;
     if(!link){ toast(logged ? '링크를 만들지 못했습니다. 잠시 뒤 다시 눌러 주세요.' : '대관 신청서 링크는 로그인한 뒤 복사할 수 있습니다.', 3200); return; }
     const L={...m, body:SY_APPLYMENT.fill(m.body, link)};
@@ -170,25 +172,25 @@
     // 카드에는 그림 미리보기 없이 「글 복사」 옆에 「이미지 복사」 버튼만 (여러 장이면 이미지 1 · 2 …, 2026-11-18)
     const imgBtns = m => !(m.imgs||[]).length ? '' : isMobile() ? (m.imgs.length>1 ? m.imgs.map((x,i)=>`<button type="button" class="btn sm" data-imgsave="${i}" title="${esc(x.name||'이미지')} · 갤러리에 저장" aria-label="이미지${i+1} 저장">이미지${i+1}</button>`).join('') : `<button type="button" class="btn sm" data-imgsave title="그림을 모두 갤러리에 저장">이미지 저장${m.imgs.length>1?` (${m.imgs.length})`:''}</button>`) : (m.imgs||[]).map((x,i,a)=>`<button type="button" class="btn sm" data-imgcopy="${esc(x.id)}" title="${esc(x.name||'이미지')} · 그림을 복사 → 카톡에 Ctrl+V">이미지${a.length>1?(i+1):''}<span class="cp"> 복사</span></button>`).join('');
     const imgsHTML = () => '';
-    const card = m => edit===m.id ? form(m) : `<div class="ment${isFav(m)?' fav':''}${m.lock?' m-lock':''}" data-id="${esc(m.id)}"><div class="m-head">${m.lock ? lockMark(m) : `<button type="button" class="m-star ic-btn${isFav(m)?' on':''}" data-mfav title="${isFav(m)?'즐겨찾기 빼기':'즐겨찾기 (위로)'}" aria-pressed="${isFav(m)}" aria-label="즐겨찾기">${IC_STAR}</button>`}${canEdit() && !m.lock?SY.dragHandle().replace('class="sy-drag"', 'class="sy-drag m-grip" data-mgrip'):''}<b>${esc(ttl(m)||'멘트')}</b>${untilTag(m)}<span class="sp"></span>`
-      + `<button type="button" class="btn primary sm" data-mcopy title="제목과 글을 복사">${(m.imgs||[]).length?'글 복사':'복사'}</button>${imgBtns(m)}${canEdit() && !m.lock?'<button type="button" class="btn sm" data-medit>수정</button>':''}</div><div class="m-body-v">${holeHTML(m.body, m)}</div>${imgsHTML(m)}</div>`;
+    //  휴대폰 카드 = 공통 멘트 카드(js/common/27-ment-card.js SY_MENTCARD · 매뉴얼 3열과 같은 모양 · 2026-12-31) — 별(즐겨찾기만 보임) · 제목 · 복사 · 그림 저장 단추
+    const card = m => edit===m.id ? form(m) : SY_MENTCARD.html(m, {cls:'ment'+(m.lock?' m-lock':''), extra:imgBtns(m)});
     const two = !isMobile(); $('#list').classList.toggle('md', two);
     if(two){
       // 컴퓨터 (2026-11-23): 1열 = 제목만 순서대로 (★ 즐겨찾기 · ⠿ 순서 바꾸기) → 누르면 2열에 그 멘트의 글 전체 + 올린 이미지 + 복사 · 수정
       if(!list.some(m=>m.id===sel)) sel = list.length ? list[0].id : null;
       const cur = list.find(m=>m.id===sel);
-      const nav = list.length ? list.map((m,i)=>`<div class="ment m-item${isFav(m)?' fav':''}${m.lock?' m-lock':''}${m.id===sel && edit!=='new'?' on':''}${logged && over(m)?' over':''}" data-id="${esc(m.id)}">${m.lock ? lockMark(m) : `<button type="button" class="m-star ic-btn${isFav(m)?' on':''}" data-mfav title="${isFav(m)?'즐겨찾기 빼기':'즐겨찾기 (위로)'}" aria-pressed="${isFav(m)}" aria-label="즐겨찾기">${IC_STAR}</button>`}${canEdit() && !m.lock?SY.dragHandle().replace('class="sy-drag"', 'class="sy-drag m-grip" data-mgrip'):''}<span class="m-no">${i+1}</span><b title="${esc(ttl(m)||'멘트')}">${esc(ttl(m)||'멘트')}</b>${(m.imgs||[]).length?`<span class="m-hasimg" title="이미지 ${m.imgs.length}장" aria-label="이미지 ${m.imgs.length}장">${IC_IMG}</span>`:''}${logged && over(m)?'<span class="m-chk" title="유효기간이 되어 점검할 멘트">점검</span>':''}</div>`).join('')
+      const nav = list.length ? list.map((m,i)=>`<div class="ment m-item${isFav(m)?' fav':''}${m.lock?' m-lock':''}${m.id===sel && edit!=='new'?' on':''}${logged && over(m)?' over':''}" data-id="${esc(m.id)}">${`<button type="button" class="m-star ic-btn${isFav(m)?' on':''}" data-mfav title="${isFav(m)?'즐겨찾기 빼기':'즐겨찾기 (위로)'}" aria-pressed="${isFav(m)}" aria-label="즐겨찾기">${IC_STAR}</button>`}${canEdit()?SY.dragHandle().replace('class="sy-drag"', 'class="sy-drag m-grip" data-mgrip'):''}<span class="m-no">${i+1}</span><b title="${esc(ttl(m)||'멘트')}">${esc(ttl(m)||'멘트')}</b>${(m.imgs||[]).length?`<span class="m-hasimg" title="이미지 ${m.imgs.length}장" aria-label="이미지 ${m.imgs.length}장">${IC_IMG}</span>`:''}${logged && over(m)?'<span class="m-chk" title="유효기간이 되어 점검할 멘트">점검</span>':''}</div>`).join('')
         : `<p class="hint">${q?'찾은 멘트가 없습니다.':'멘트가 없습니다.'}</p>`;
       const view = m => `<div class="ment m-view${isFav(m)?' fav':''}" data-id="${esc(m.id)}"><div class="m-head"><b>${esc(ttl(m)||'멘트')}</b><span class="sp"></span>${untilTag(m)}`
-        + `<button type="button" class="btn primary sm" data-mcopy title="제목과 글을 복사">${(m.imgs||[]).length?'글 복사':'복사'}</button>${imgBtns(m)}${canEdit() && !m.lock?'<button type="button" class="btn sm" data-medit>수정</button>':''}</div><div class="m-body-v">${holeHTML(m.body, m)}</div>`
+        + `<button type="button" class="btn primary sm" data-mcopy title="제목과 글을 복사">${(m.imgs||[]).length?'글 복사':'복사'}</button>${imgBtns(m)}${canEdit()?'<button type="button" class="btn sm" data-medit>수정</button>':''}</div><div class="m-body-v">${holeHTML(m.body, m)}</div>`
         + ((m.imgs||[]).length ? `<div class="m-imgs view">${m.imgs.map(x=>`<span class="m-img"><img data-imgid="${esc(x.id)}" alt="${esc(x.name||'이미지')}" title="누르면 크게"></span>`).join('')}</div>` : '') + `</div>`;
       // 바로 고치기 (2026-12-03 · 운영팀 「수정을 안 누르고 텍스트를 클릭하면 수정 · 저장 버튼 · 유효기간은 복사 버튼 옆」): 컴퓨터에서 로그인한 사람은 2열이 늘 고치는 칸
       //  이름 · 글을 바로 고침 · 머리줄 = 이름 | 유효기간 · 복사 · 이미지 복사 · 저장(고친 것이 있으면 노란 점) · 아래 = 이미지(× · ＋) · 삭제. 복사는 지금 칸의 글로
-      const live = m => `<div class="ment m-view ment-edit m-live${isFav(m)?' fav':''}" data-id="${esc(m.id)}"><div class="m-head"><input class="m-title" data-ime="ko" placeholder="멘트 이름" value="${esc(ttl(m))}" aria-label="멘트 이름"><span class="m-acts">${untilField(m)}`
+      const live = m => `<div class="ment m-view ment-edit m-live${isFav(m)?' fav':''}${m.lock?' m-lock':''}" data-id="${esc(m.id)}"><div class="m-head"><input class="m-title" data-ime="ko" placeholder="멘트 이름" value="${esc(ttl(m))}" aria-label="멘트 이름"${m.lock?' readonly':''}><span class="m-acts">${untilField(m)}`
         + `<button type="button" class="btn sm" data-mcopy title="제목과 글을 복사">${(m.imgs||[]).length?'글 복사':'복사'}</button>${imgBtns(m)}<button type="button" class="btn primary sm" data-msave>저장</button></span></div>`   /* 유효기간 · 단추는 한 묶음(.m-acts) — 그림이 여러 장이라 한 줄에 못 들어가면 묶음째 다음 줄 오른쪽으로 (2026-12-27 QA · 「저장」 만 혼자 아랫줄 왼쪽에 떨어지던 것) */
-        + `<textarea class="m-body" data-ime="ko" placeholder="멘트 내용" aria-label="멘트 내용">${esc(m.body)}</textarea><div class="m-holes"></div><div class="m-imgs view"></div>`
+        + `<textarea class="m-body" data-ime="ko" placeholder="멘트 내용" aria-label="멘트 내용"${m.lock?' readonly':''}>${esc(m.body)}</textarea><div class="m-holes"></div><div class="m-imgs view"></div>`
         + `<div class="row-btns"><button type="button" class="btn sm" data-mdel>삭제</button></div></div>`;
-      const isLive = cur && !cur.lock && edit!=='new' && edit!==cur.id && canEdit();
+      const isLive = cur && edit!=='new' && edit!==cur.id && canEdit();
       if(isLive){ draftImgs=[...(cur.imgs||[])]; draftHoles={...(cur.holes||{})}; }
       const detail = edit==='new' ? form({id:'new', title:'', body:''}) : !cur ? '<p class="hint">왼쪽에서 멘트를 고르세요.</p>' : edit===cur.id ? form(cur) : isLive ? live(cur) : view(cur);
       $('#list').innerHTML = `<div class="m-nav">${nav}</div><div class="m-detail">${detail}</div>`;
@@ -308,11 +310,16 @@
   $('#fillModal').addEventListener('keydown', e=>{ if(e.key==='Escape' && !(e.target.dataset && e.target.dataset.editing)){ e.preventDefault(); fillClose(); return; }
     const h=e.key==='Enter' && !e.isComposing && e.target.closest('#fillF [data-hole]'); if(h){ e.preventDefault(); fillNext(h); } });   // 시간은 「시」 · 「분」 어느 칸에서든
   const copy = text => SY.copy(text);   // 공통 복사 (js/common.js · 막혀 있으면 옛 방식으로)
+  const lockHit = e => { const box=e.target.closest('.ment.m-lock'), m=box && findM(box.dataset.id); if(!m || !m.lock || e.target.closest('[data-mcopy],[data-imgcopy],[data-imgsave]')) return null;
+    return e.target.closest('input,textarea,select,label,button,[data-mgrip],.dpick,.dtxt,.m-imgs') ? m : null; };
+  ['pointerdown','mousedown'].forEach(t=>$('#list').addEventListener(t, e=>{ if(lockHit(e)){ e.preventDefault(); e.stopPropagation(); } }, true));
+  ['paste','drop','dragover'].forEach(t=>document.addEventListener(t, e=>{ const box=e.target.closest && e.target.closest('.ment.m-lock'), m=box && findM(box.dataset.id); if(!m || !m.lock) return; e.preventDefault(); e.stopPropagation(); if(t!=='dragover') lockAsk(m); }, true));
+  $('#list').addEventListener('click', e=>{ const m=lockHit(e); if(m){ e.preventDefault(); e.stopPropagation(); lockAsk(m); } }, true);
   $('#list').addEventListener('click', async e=>{
     const box=e.target.closest('.ment'); if(!box) return; const id=box.dataset.id, m=findM(id);
     if(box.classList.contains('m-item') && !e.target.closest('[data-mfav],[data-mgrip]')){   // 왼쪽 제목을 누름 → 오른쪽에 그 멘트
       if(edit){ toast('고치던 멘트를 먼저 저장하거나 취소해 주세요.'); return; } if(id===sel) return; if(liveDirty()){ askDiscard(()=>{ sel=id; render(); }); return; } sel=id; render(); return; }
-    if(m && m.lock){ const cb=e.target.closest('[data-mcopy]'); if(cb) await lockCopy(m, cb); return; }   // 잠긴 멘트: 복사만
+    if(m && m.lock){ const cb=e.target.closest('[data-mcopy]'); if(cb) await lockCopy(m, cb); else if(e.target.closest('[data-medit],[data-mfav],[data-mgrip]')) lockAsk(m); return; }   // 신청서 링크 멘트: 복사만 · 고치려 하면 팝업
     if(e.target.closest('[data-mcopy]') && m && box.classList.contains('m-live')){ const L={...m, title:box.querySelector('.m-title').value.trim()||m.title, body:box.querySelector('.m-body').value.replace(/\s+$/,''), holes:holesOf(box)};   // 바로 고치는 칸: 지금 칸의 글 · 빈칸 형식으로
       if(holes(L).length){ fillAsk(L); return; } await copy(`${PFX} ${ttl(L)}\n${L.body}`); copied(L); return; }
     if(e.target.closest('[data-mcopy]') && m){ if(holes(m).length){ fillAsk(m); return; } await copy(`${PFX} ${ttl(m)}\n${m.body}`); copied(m); return; }
