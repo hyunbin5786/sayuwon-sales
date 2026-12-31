@@ -89,6 +89,7 @@
   load();
   SY.live.onRev(()=>{ if($('#modal').hidden && !form && !LE && !busy) load(true); if(!LE){ liveAsk=false; liveLoad(); } });   // 다른 화면 자료(전화응대 멘트 등)도 새로 받음
   // 같은 브라우저의 다른 탭에서 전화응대 멘트를 고치면 바로 (2026-12-30 운영팀 「전화응대멘트에서 수정이 되면 여기에 잘 반영되는지」 · js/ment.js push 가 SY.live.post) — 다른 컴퓨터는 위 onRev
-  SY.live.on(m=>{ if(!m || m.t!=='put' || !m.item || m.item.id!=='mentdb' || !Array.isArray(LIVE_ITEMS)) return; LIVE_ITEMS=[...LIVE_ITEMS.filter(x=>x && x.id!=='mentdb'), m.item]; if(loaded && !LE) paint(); mvHomeList(); if(peekId && !LE && !$('#peek').hidden) peek(peekId); });
+  //  신청서 링크 멘트(추후과업 관리 taskcfg · renttaskcfg)를 고쳐도 바로 (2026-12-31)
+  SY.live.on(m=>{ if(!m || m.t!=='put' || !m.item || !(m.item.id==='mentdb' || SY_APPLYMENT.isRow(m.item)) || !Array.isArray(LIVE_ITEMS)) return; LIVE_ITEMS=[...LIVE_ITEMS.filter(x=>x && x.id!==m.item.id), m.item]; if(loaded && !LE) paint(); mvHomeList(); if(peekId && !LE && !$('#peek').hidden) peek(peekId); });
   window.SY_MANUAL = { terms, md, h2m, rows:()=>rows, skel:skelMain, search:q=>{ const g=terms(q); return DOCS.map(d=>({t:d.title, k:d.kind, s:score(d,g,{price:/얼마|가격|요금/.test(q)})})).filter(x=>x.s>0.6).sort((a,b)=>b.s-a.s).slice(0,8); } };   // 시험용
 })();

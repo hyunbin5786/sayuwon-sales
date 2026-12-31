@@ -39,5 +39,12 @@ var SY_APPLYMENT = (function(){
     if(SY_MOCK_ON) return new URL(`${kind==='rent' ? 'rapply' : 'apply'}.html?t=${t}`, location.href).href;
     const g=await goBase(), base=(kind==='rent' ? (g.o && g.v>=6) : g.o) ? g.o : new URL(SY.API_URL).origin;
     return `${base}/${kind==='rent' ? 'r' : 'a'}/${t}`; }
-  return Object.freeze({ DEF, SRC, tpl, fill, link, kinds:['group', 'rent'] });
+  //  잠긴 멘트 두 개 (고객 응대 멘트 화면 · 매뉴얼 3열이 같이 씀 · 2026-12-31) — rows = 공유 기록 목록(taskcfg · renttaskcfg 줄이 들어 있으면 그 글)
+  const items = rows => ['group', 'rent'].map(k=>{ const L=tpl(k, rows).split('\n'); return {id:'lock-'+k, lock:k, title:L[0], body:L.slice(1).join('\n')}; });
+  const isRow = x => !!x && (x.id===SRC.group[0] || x.id===SRC.rent[0]);
+  //  복사할 링크 — 새 링크 · 단체는 못 만들면(로그인 안 함 등) 열쇠 없는 신청서 링크(단체 첫 화면과 같음) · 대관은 못 만들면 ''
+  async function copyLink(kind){ try{ return await link(kind); }catch(_){}
+    if(kind!=='group') return '';
+    try{ if(SY_MOCK_ON) return new URL('apply.html', location.href).href; const g=await goBase(); return (g.o || new URL(SY.API_URL).origin)+'/a'; }catch(_){ return ''; } }
+  return Object.freeze({ DEF, SRC, tpl, fill, link, copyLink, items, isRow, kinds:['group', 'rent'] });
 })();

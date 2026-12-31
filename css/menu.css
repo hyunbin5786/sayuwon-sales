@@ -757,7 +757,7 @@ textarea.sy-folded{-webkit-mask-image:linear-gradient(to bottom, var(--black) ca
   header .new-btn kbd{display:none}
 }
 
-/* ===== 메모 기록 (2026-12-31 · SY_MEMO · js/common/27-memo-log.js) — 단체 「예약 메모」 와 같은 모양: 위 = 지난 기록(최신부터 · 안에서 스크롤) · 아래 = 적는 줄(글 + 「저장」)
+/* ===== 메모 기록 (2026-12-31 · SY_MEMO · js/common/28-memo-log.js) — 단체 「예약 메모」 와 같은 모양: 위 = 지난 기록(최신부터 · 안에서 스크롤) · 아래 = 적는 줄(글 + 「저장」)
    만드는 법: 빈 상자 하나에 SY_MEMO.mount(상자, {value, me, input, save}) · 화면 CSS 에는 상자 높이(--memo-h)만 */
 .sy-memo{display:flex;flex-direction:column;height:var(--memo-h,260px);min-height:160px;resize:vertical;overflow:hidden;border:1px solid var(--line);border-radius:var(--r-8);background:var(--white);box-sizing:border-box}
 .sy-memo:focus-within{border-color:var(--pine)}
@@ -780,3 +780,17 @@ textarea.sy-folded{-webkit-mask-image:linear-gradient(to bottom, var(--black) ca
 .sy-memo-in textarea{flex:1 1 0;min-width:0;width:auto;height:34px;min-height:34px;resize:none;border:0;border-radius:var(--r-8);outline:none;background:var(--bg);padding:5px 10px;line-height:1.6;font:var(--fs-14)/1.6 var(--sans);box-sizing:border-box;overflow-y:auto}
 .sy-memo-in textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sy-memo-in .btn{flex:none}
+
+/* ===== 멘트 카드 (2026-12-31 · SY_MENTCARD · js/common/27-ment-card.js) — 전화응대 멘트 휴대폰 모양 한 곳: 고객 응대 멘트 휴대폰 목록 · 매뉴얼 3열
+   만드는 법: 상자 <div class="sy-mcards"> 안에 SY_MENTCARD.html(멘트) — 화면 CSS 에 카드 모양을 따로 적지 않음 (자리 · 폭만) */
+.sy-mcards{display:flex;flex-direction:column;gap:8px;min-width:0}
+.sy-mcard{border:1px solid var(--line);border-radius:var(--r-10);background:var(--white);padding:10px 12px;display:flex;flex-direction:column;gap:0;min-width:0;box-sizing:border-box}
+.sy-mcard.fav{border-color:var(--yellow-84a);background:var(--yellow-99)}
+.sy-mcard .m-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px;justify-content:flex-end;min-width:0}
+.sy-mcard .m-head b{flex:1 1 0;min-width:0;margin:0 4px 0 0;order:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-15);font-weight:700;color:var(--pine)}
+.sy-mcard .m-star{order:0;flex:none;pointer-events:none}
+.sy-mcard .m-star:not(.on){visibility:hidden}
+.sy-mcard .m-star.on{color:var(--yellow-69)}
+.sy-mcard .m-star.on svg{fill:currentColor}
+.sy-mcard .m-head .btn.sm{flex:none;height:32px;padding:0 9px;font-size:var(--fs-12-5);white-space:nowrap}
+.sy-mcard .m-head .cp{display:none}

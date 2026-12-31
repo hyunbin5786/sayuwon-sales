@@ -2416,9 +2416,30 @@ var SY_APPLYMENT = (function(){
     if(SY_MOCK_ON) return new URL(`${kind==='rent' ? 'rapply' : 'apply'}.html?t=${t}`, location.href).href;
     const g=await goBase(), base=(kind==='rent' ? (g.o && g.v>=6) : g.o) ? g.o : new URL(SY.API_URL).origin;
     return `${base}/${kind==='rent' ? 'r' : 'a'}/${t}`; }
-  return Object.freeze({ DEF, SRC, tpl, fill, link, kinds:['group', 'rent'] });
+  //  잠긴 멘트 두 개 (고객 응대 멘트 화면 · 매뉴얼 3열이 같이 씀 · 2026-12-31) — rows = 공유 기록 목록(taskcfg · renttaskcfg 줄이 들어 있으면 그 글)
+  const items = rows => ['group', 'rent'].map(k=>{ const L=tpl(k, rows).split('\n'); return {id:'lock-'+k, lock:k, title:L[0], body:L.slice(1).join('\n')}; });
+  const isRow = x => !!x && (x.id===SRC.group[0] || x.id===SRC.rent[0]);
+  //  복사할 링크 — 새 링크 · 단체는 못 만들면(로그인 안 함 등) 열쇠 없는 신청서 링크(단체 첫 화면과 같음) · 대관은 못 만들면 ''
+  async function copyLink(kind){ try{ return await link(kind); }catch(_){}
+    if(kind!=='group') return '';
+    try{ if(SY_MOCK_ON) return new URL('apply.html', location.href).href; const g=await goBase(); return (g.o || new URL(SY.API_URL).origin)+'/a'; }catch(_){ return ''; } }
+  return Object.freeze({ DEF, SRC, tpl, fill, link, copyLink, items, isRow, kinds:['group', 'rent'] });
 })();
-// ▣ js/common/27-memo-log.js — 쌓이는 메모 기록 (SY_MEMO · 단체 「예약 메모」 와 같은 모양 · 줄마다 적은 시각 · 적은 사람 · 고치기 · 지우기 · 2026-12-31 홍보 기자 리스트부터)
+// ▣ js/common/27-ment-card.js — 전화응대 멘트 휴대폰 카드 한 곳 (SY_MENTCARD · 2026-12-31 운영팀 「매뉴얼의 전화응대멘트는 모바일이랑 동일하게」)
+//  카드 = [★(즐겨찾기한 것만 보임 · 누를 수 없음)] 제목(한 줄 · 길면 …) [복사] [그 밖의 단추] — 글은 보이지 않음 (멘트 화면 휴대폰 모양 그대로)
+//  쓰는 곳: 고객 응대 멘트 화면 휴대폰 목록(js/ment.js card) · 고객 응대 매뉴얼 3열 「전화응대 멘트」(js/manual/03-edit.js mvHomeList)
+//  모양 = css/menu.css 「멘트 카드」 .sy-mcard (여러 장은 .sy-mcards 상자에) — 화면 CSS 에 카드 모양을 따로 적지 않음
+//  만드는 법: SY_MENTCARD.html(멘트, {cls:'더할 class', copy:'복사 단추 속성(기본 data-mcopy)', extra:'복사 옆 단추 HTML'})
+var SY_MENTCARD = (function(){
+  const esc = s => SY.esc(s);
+  const ttl = m => String((m&&m.title)||'').replace(/^\s*\[?\s*사유원\s*\]\s*/,'').trim();
+  const STAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.85-4.2 4.1 1 5.8L12 16.9l-5.2 2.75 1-5.8-4.2-4.1 5.8-.85z"/></svg>';
+  const html = (m, o) => { o=o||{}; const fav=!!(m && m.fav), t=ttl(m)||'멘트';
+    return `<div class="sy-mcard${fav?' fav':''}${o.cls?' '+o.cls:''}" data-id="${esc(m.id)}"><div class="m-head"><span class="m-star ic-btn${fav?' on':''}" aria-hidden="true">${STAR}</span><b title="${esc(t)}">${esc(t)}</b>`
+      + `<button type="button" class="btn primary sm" ${o.copy||'data-mcopy'} title="제목과 글을 복사">${(m.imgs||[]).length?'글 복사':'복사'}</button>${o.extra||''}</div></div>`; };
+  return Object.freeze({ html, ttl });
+})();
+// ▣ js/common/28-memo-log.js — 쌓이는 메모 기록 (SY_MEMO · 단체 「예약 메모」 와 같은 모양 · 줄마다 적은 시각 · 적은 사람 · 고치기 · 지우기 · 2026-12-31 홍보 기자 리스트부터)
 //  저장 모양 = 글 한 칸 그대로: 기록마다 「[2026-12-31 14:20 이름] 내용」 줄로 시작 (고친 기록은 「[… 이름 · 고침]」) · 머리표 앞의 글 = 예전 메모(적은 사람 · 시각 모름)
 //   → 예전 화면 · 엑셀 내보내기 · 검색 · 기자 구분 검토가 글 칸을 그대로 읽음 (단체 화면 note 글과 같은 머리표 · js/group/08-history-save.js noteJoin)
 //  만드는 법: const M = SY_MEMO.mount(상자, {value:글, me:이름, input:숨은 칸, save: async 새 글 => {…}})

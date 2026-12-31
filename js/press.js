@@ -105,7 +105,7 @@
     const tr=e.target.closest('#body tr.pr-r'); if(tr && !e.target.closest('input,button,a,label')) openEdit(tr.dataset.id); });   // 줄을 누르면 수정 창 (2026-12-05)
 
   // ---------- 칸 (직접 추가 · 수정 창이 같이 씀) ----------
-  // 메모 기록 (2026-12-31 · SY_MEMO · js/common/27-memo-log.js): 수정 창은 「저장」 · Enter · 고치기 · 지우기 때 그 기자의 메모만 바로 저장 · 기자 추가 창은 「추가」 때 함께
+  // 메모 기록 (2026-12-31 · SY_MEMO · js/common/28-memo-log.js): 수정 창은 「저장」 · Enter · 고치기 · 지우기 때 그 기자의 메모만 바로 저장 · 기자 추가 창은 「추가」 때 함께
   const MEMO = {};
   async function memoSave(text){ const r=eRow; if(!r) throw new Error('no_row');
     await save([{...r, memo:text, _arts:undefined, _artsRaw:undefined}], '메모'); r.memo=text; r.upd=today(); r.by=user.name||'';
