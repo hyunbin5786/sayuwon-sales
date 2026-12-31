@@ -140,10 +140,13 @@
     const f=$('startList').querySelector('.start-it'); if(f) f.focus(); toast(`이미 있는 대관 예약이 ${L.length}건입니다 · 골라 주세요 (새로 받는 예약이면 아래 버튼)`); });
   $('startList').addEventListener('click', e=>{ const b=e.target.closest('[data-sid]'); if(!b) return; const r=items.find(x=>x.id===b.dataset.sid); if(r) openRec(r); });
   $('startNew').addEventListener('click', ()=>startNew($('startQ').value.trim()));
+  //  복사 멘트 = 추후과업 관리의 「대관 신청서 보내기」 복사 멘트(B)와 같은 글 (2026-12-31 운영팀 「추후과업 관리랑 연동」) — 예약이 없으니 {신청서링크} 만 채움 · 멘트를 비웠으면 처음 멘트 · 멘트에 링크 자리가 없으면 끝에 링크
+  const startMent = link => { const C=tcOf('rasend'), tpl=(C && String(C.memo||'').trim()) ? C.memo : TC_MEMO.rasend;
+    return /\{신청서링크\}/.test(tpl) ? tcFill(tpl, snapOf(null), {apply:link}) : `${tcFill(tpl, snapOf(null), {apply:link}).trimEnd()}\n${link}`; };
   //  「대관예약 신청서 링크」 (2026-12-26 운영팀): 누를 때마다 예약에 묶이지 않은 새 열쇠(서버 gdocBlank rent:1 · api 106) → 고객이 처음 내면 새 대관 예약(예약상담)이 생기고 그 링크로 다시 열면 고쳐 냄
   $('startApplyMsg').addEventListener('click', async ()=>{ const b=$('startApplyMsg'); if(b.disabled) return; b.disabled=true;
     try{ const r=await SY.call({action:'gdocBlank', rent:1}); if(!(r && r.ok && r.rent && /^[a-z0-9]{8}$/.test(String(r.t||'')))) throw new Error('old');
-      toast(await SY.copy(`사유원 대관 신청서입니다. 아래 링크에서 작성해 주세요.\n${url('apply', r.t)}`) ? '대관 신청서 링크를 복사했습니다' : '복사하지 못했습니다. 다시 눌러 주세요'); }
+      toast(await SY.copy(startMent(url('apply', r.t))) ? '대관 신청서 링크를 복사했습니다' : '복사하지 못했습니다. 다시 눌러 주세요'); }
     catch(e){ toast(e.code==='bad_key' ? SY.authFail() : '링크를 만들지 못했습니다. 잠시 뒤 다시 눌러 주세요'); }
     finally{ b.disabled=false; } });
   window.matchMedia('(max-width:700px)').addEventListener?.('change', ()=>{ if(document.documentElement.classList.contains('g-start')) paintStart(); });
@@ -366,7 +369,7 @@
     if(e.altKey && !e.ctrlKey && (e.key==='n' || e.key==='N' || e.code==='KeyN')){ e.preventDefault(); $('newBtn').click(); } });   // Alt+N = 새 대관 (단체고객 응대와 같음)
   //  새 대관 — 적던 것이 있으면 묻고
   const leave = go => { if(dirty()) SY.ask('저장하지 않은 내용이 있습니다. 버리고 넘어갈까요?', go, '버리기'); else go(); };
-  $('newBtn').addEventListener('click', ()=>leave(()=>{ endStart(); newRec(); $('f_org').focus(); }));
+  $('newBtn').addEventListener('click', ()=>leave(()=>{ $('listModal').hidden=true; newRec(true); history.replaceState(null, '', location.pathname); $('startQ').value=''; showStart(); window.scrollTo(0,0); }));   // 새 대관 = 첫 화면 「어느 업체인가요?」 로 (2026-12-31 운영팀 · 휴대폰 「다른 업체 찾기」 와 같음)
   window.addEventListener('beforeunload', e=>{ if(BASE && dirty()){ e.preventDefault(); e.returnValue=''; } });
 
   // ---------- 삭제 (사유 · 지운 표시) ----------
@@ -478,7 +481,9 @@
   const draft = id => { if(DR[id]) return DR[id]; const r=items.find(x=>x.id===id), d=r && taskD(r); if(!d) return null; return (DR[id]=JSON.parse(JSON.stringify(d))); };
   const markTask = id => { const b=$('taskList').querySelector(`[data-tsave="${CSS.escape(id)}"]`); if(b) b.classList.add('dirty'); };
   const isDone = d => !!(d.done && d.done[d.due||'']);
-  const tasksOf = id => items.filter(r=>!r.deleted && r.callType==='개인업무' && (taskD(r)||{}).rent===id).map(r=>({r, d:DR[r.id] || taskD(r)}))
+  //  방금 저장한 줄을 목록에 넣기 — 이미 있으면 바꿔 끼움 (2026-12-31 운영팀 「신청서를 체크하면 추후과업이 2개 떴다가 1개로」: 저장 응답을 기다리는 사이 다시 받은 목록(load)에 그 과업이 이미 들어와 있으면 push 가 같은 과업을 하나 더 넣어, 다음에 받을 때까지 두 줄로 보였음)
+  const keepItem = s => { const i=items.findIndex(x=>x.id===s.id); if(i>=0) items[i]={...items[i], ...s}; else items.push(s); };
+  const tasksOf = id => items.filter((r, i, a)=>!r.deleted && r.callType==='개인업무' && (taskD(r)||{}).rent===id && a.findIndex(x=>x.id===r.id)===i).map(r=>({r, d:DR[r.id] || taskD(r)}))
     .sort((a,b)=>(+isDone(a.d) - +isDone(b.d)) || ((a.d.ord ?? 1e9) - (b.d.ord ?? 1e9)) || String(a.r.saved||'').localeCompare(String(b.r.saved||'')));
   const subsOf = d => (Array.isArray(d.subs) ? d.subs : []).map(s=>({id:s.id, title:s.title||s.t||'', done:!!(window.SY_TASK ? SY_TASK.subsOf(d, d.due||'') : ((d.subDone||{})[d.due||'']||{}))[s.id]}));
   const descHTML = d => { const C=d.auto && typeof tcOf==='function' ? tcOf(d.auto) : null, t=C && C.desc && cur ? tcFill(C.desc, snapOf(live()), {}).trim() : ''; return t ? `<div class="tk-chg tchg-line">${esc(t).replace(/\n/g,'<br>')}</div>` : ''; };   // 과업 보조 설명(추후과업 관리 A) — 저장하지 않고 그릴 때마다 설정에서
@@ -514,7 +519,7 @@
     const who=[owner || me], now=new Date().toISOString(), org=cur.org||'대관', ord=tasksOf(cur.id).length;
     const d={title, repeat:'none', due:today(), memo:'', subs:[], list:'운영', rent:cur.id, ord, link:{href:'rentcs.html?open='+encodeURIComponent(cur.id), src:'대관 · '+org}}; SY.setOwners(d, who);
     const it={id:SY.newId('', 5), callType:'개인업무', saved:now, takenBy:me, owner:d.owner, summary:`${title} · ${org}`.slice(0,120), history:JSON.stringify({kind:'task', d, log:[{at:now, by:me, what:'추가 (대관고객 응대 · '+org+')'}]})};
-    try{ const res=await SY.call({action:'put', item:it}); const s={...it, updated:(res && res.updated)||''}; if(SY.live) SY.live.post({t:'put', item:s}); items.push(s);
+    try{ const res=await SY.call({action:'put', item:it}); const s={...it, updated:(res && res.updated)||''}; if(SY.live) SY.live.post({t:'put', item:s}); keepItem(s);
       $('taskAddIn').value=''; paintTasks(); }
     catch(x){ toast(x.code==='bad_key' ? SY.authFail() : '더하지 못했습니다'); } });
   async function taskPut(r, d, what, quiet, org){ const now=new Date().toISOString(), h=hOf(r), log=(Array.isArray(h.log) ? h.log : []).concat(what ? [{at:now, by:me, what}] : []).slice(-60);
@@ -566,7 +571,7 @@
   //   문구의 바꿔 넣는 말: TC_VARS
   const TC_ID='renttaskcfg', TC_TYPE='대관과업설정';
   const TC_MEMO = {
-    rasend:'[사유원] 대관 신청서 송부\n안녕하세요, 사유원입니다.\n\n사유원 대관을 문의해 주셔서 진심으로 감사드립니다.\n아래 링크에서 대관 신청서를 작성해 주시면, 담당자가 내용을 확인한 뒤 연락드리겠습니다.\n(링크 : {신청서링크})',
+    rasend:'[사유원] 대관 신청서 송부\n안녕하세요, 사유원입니다.\n\n사유원 대관을 문의해 주셔서 진심으로 감사드립니다.\n아래 링크에서 대관 신청서를 작성해 주시면, 담당자가 내용을 확인한 뒤 연락드리겠습니다.\n(링크 : {신청서링크})\n\n작성하시다가 궁금하신 점이 생기시면 언제든지 편하게 연락 주세요.\n감사합니다.',
     rdsend:'[사유원] 대관 안내서 및 서약서 송부\n안녕하세요, 사유원입니다.\n\n대관을 신청해 주셔서 감사합니다.\n대관의 최종 등록을 위해 대관 안내서와 서약서를 보내드립니다.\n(안내서 링크 : {안내서링크})\n(서약서 링크 : {서약서링크})',
     rvsend:'[사유원] 사전 답사 신청서 송부\n안녕하세요, 사유원입니다.\n\n대관 전 사전 답사를 원하시면 아래 링크에서 사전 답사 신청서를 작성해 주세요.\n(링크 : {사전답사링크})',
     tax:'[세금계산서] {업체명}\n1. 금액\n- 사유원 :       원\n- 신라 :       원\n2. 사업자 등록증 : 파일 첨부\n3. 이메일 : {이메일}\n4. 발행일 : {발행일}\n5. 실제 대관일 : {대관일}\n감사합니다~' };
@@ -636,7 +641,7 @@
         const d={title:C.title, repeat:'none', due, memo, memoAuto:memo, subs:C.subs.map((t, i)=>({id:sid(t) || 'c'+i, title:t})), list:'운영', rent:rec.id, auto:k, ord:ord++, cfg:{title:C.title, subs:C.subs.slice(), memo, who:who.slice(), due},
           link:{href:'rentcs.html?open='+encodeURIComponent(rec.id), src:'대관 · '+org}}; SY.setOwners(d, who);
         const it={id:SY.newId('', 5), callType:'개인업무', saved:now, takenBy:me, owner:d.owner, summary:`${d.title} · ${org}`.slice(0,120), history:JSON.stringify({kind:'task', d, log:[{at:now, by:me, what:'자동 과업 (대관고객 응대 · '+org+')'}]})};
-        const res=await SY.call({action:'put', item:it}); const s2={...it, updated:(res && res.updated)||''}; if(SY.live) SY.live.post({t:'put', item:s2}); items.push(s2); n++; }
+        const res=await SY.call({action:'put', item:it}); const s2={...it, updated:(res && res.updated)||''}; if(SY.live) SY.live.post({t:'put', item:s2}); keepItem(s2); n++; }
       for(const r of have){ const d=taskD(r); if(want.includes(d.auto) || isDone(d)) continue;
         try{ await SY.call({action:'del', id:r.id}); if(SY.live) SY.live.post({t:'del', id:r.id}); items=items.filter(q=>q.id!==r.id); delete DR[r.id]; }catch(_){} }
       //  결제링크 전송 · 입금 확인 = 예약의 체크와 맞춤
@@ -720,7 +725,7 @@
     m.querySelector('.sy-setwin').dataset.setOn = tcOn; SY.setWin(m);
     const it=L.find(x=>x.T===tcOn);
     SY.help(body.querySelector('[data-tcdone]'), ()=>`<p><b>과업 체크</b> — ${esc((it.builtin && TC_AUTODONE[it.id]) || '직접 체크')}</p><p><b>세부 과업</b> — 모두 직접 체크</p>`);
-    SY.help(body.querySelector('[data-tchelp]'), ()=>'<p><b>A 과업 보조 설명</b> — 과업 이름 바로 아래에 늘 보이는 짧은 글 (읽기만 함)</p><p><b>B 복사 멘트</b> — 과업의 메모 칸에 들어가는 글 (고객 · 담당자에게 보낼 글 · 과업에서 고칠 수 있음)</p>');
+    SY.help(body.querySelector('[data-tchelp]'), ()=>'<p><b>A 과업 보조 설명</b> — 과업 이름 바로 아래에 늘 보이는 짧은 글 (읽기만 함)</p><p><b>B 복사 멘트</b> — 과업의 메모 칸에 들어가는 글 (고객 · 담당자에게 보낼 글 · 과업에서 고칠 수 있음)</p>'+(it.builtin && it.id==='rasend' ? '<p>이 복사 멘트는 첫 화면 「대관예약 신청서 링크」 를 누를 때도 같은 글로 복사됩니다 (그때는 {신청서링크} 만 채워짐)</p>' : ''));
     tcPaintList(); }
   //  칸 → 초안 (다시 그려야 하면 true)
   function tcSet(el, done){ if(!tcDraft || !el.dataset) return false;
