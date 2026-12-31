@@ -2454,14 +2454,14 @@ window.SY_MEMO = (function(){
   const stamp = d => `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
   const WD = '일월화수목금토';
   const label = t => { const m=String(t||'').match(/^(\d{4})-(\d\d)-(\d\d) (\d\d:\d\d)$/); if(!m) return t||''; const d=new Date(+m[1], m[2]-1, +m[3]); return `${+m[2]}/${+m[3]}(${WD[d.getDay()]}) ${m[4]}`; };
-  const oldFix = v => String(v||'').replace(/[ \t\u00a0]+\/[ \t\u00a0]+/g, '\n');   // 예전 목록이 줄바꿈을 「 / 」 로 보였던 것 (js/press.js memoEdit 와 같음)
   function parse(text){ const out=[]; let cur=null;
     String(text||'').replace(/\r\n?/g, '\n').split('\n').forEach(line=>{ const m=line.match(HDR);
       if(m){ let by=(m[3]||'').trim(), ed=false; if(by.endsWith(ED.trim()) ){ by=by.slice(0, -ED.trim().length).replace(/\s*·\s*$/, '').trim(); ed=true; } else if(by==='고침'){ by=''; ed=true; }
         cur={t:m[1]+' '+m[2], by, ed, text:line.slice(m[0].length)}; out.push(cur); }
       else if(cur) cur.text+='\n'+line; else { cur={t:'', by:'', ed:false, text:line}; out.push(cur); } });
-    out.forEach(n=>{ n.text=n.text.replace(/\s+$/, '').replace(/^\s+/, ''); if(!n.t) n.text=oldFix(n.text); });
-    return out.filter(n=>n.text); }
+    out.forEach(n=>{ n.text=n.text.replace(/\s+$/, '').replace(/^\s+/, ''); });
+    // 예전 메모(머리표 앞 글)는 「 / 」 · 줄바꿈마다 따로 된 기록으로 (2026-12-31 운영팀 「/ 가 입력되면 다른 메모로」 · 「1/5」 처럼 붙여 쓴 빗금은 그대로)
+    return out.flatMap(n=>n.t ? [n] : n.text.split(/\n|[ \t\u00a0]+\/[ \t\u00a0]+/).map(x=>x.trim()).filter(Boolean).map(x=>({t:'', by:'', ed:false, text:x}))).filter(n=>n.text); }
   const join = L => (L||[]).filter(n=>n && String(n.text||'').trim()).map(n=>n.t ? `[${n.t}${n.by?' '+n.by:''}${n.ed?ED:''}] ${String(n.text).trim()}` : String(n.text).trim()).join('\n');
   const last = text => { const L=parse(text); return L.length ? L[L.length-1] : null; };   // 목록 표에 보일 최근 기록
 
