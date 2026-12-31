@@ -270,7 +270,7 @@
       .then(u=>{ im.src=u; }).catch(()=>{ im.alt='불러오지 못함'; }); }); }
   // 멘트 자료는 늘 전화응대 멘트 기록(mentdb)에서 그때그때 읽음 — FAQ 에는 멘트 id 만 (2026-12-30 운영팀 「FAQ 에 심지 말고 전화응대멘트에서 변경이 될 때 여기서 불러올 수 있도록」)
   const mvLive = m => !!m && !(/^\d{4}-\d{2}-\d{2}$/.test(String(m.until||'')) && m.until<=opsToday());   // 유효기간 지난 것은 없는 멘트로 봄 (3열 목록과 같게)
-  const mvOrder = L => L.filter(mvLive).map((m, i)=>({m, i})).sort((a, b)=>(!!b.m.lock-!!a.m.lock) || (!!b.m.fav-!!a.m.fav) || a.i-b.i).map(o=>o.m);   // 신청서 링크 멘트 → 즐겨찾기 → 나머지 (멘트 화면과 같음)
+  const mvOrder = L => L.filter(mvLive).map((m, i)=>({m, i})).sort((a, b)=>(!!b.m.fav-!!a.m.fav) || (!!b.m.lock-!!a.m.lock) || a.i-b.i).map(o=>o.m);   // 즐겨찾기 → 신청서 링크 멘트 → 나머지 (멘트 화면과 같음)
   //  2026-12-31 운영팀 「전화응대멘트 업데이트되었는데 옆에 업데이트 안되었지」: 멘트 화면 맨 위의 단체 · 대관 신청서 링크 멘트(js/common/26-apply-ment.js · 글은 추후과업 관리)도 같이
   const mvAll = items => { const L=items===undefined ? LIVE_ITEMS : items, h=vHist(L, 'mentdb'); return [...SY_APPLYMENT.items(L||[]), ...((h && h.items)||[]).filter(m=>m && m.id)]; };
   const mvFind = id => mvAll().find(m=>m.id===id && mvLive(m)) || MV_ITEMS.find(m=>m.id===id) || null;

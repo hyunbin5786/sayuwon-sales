@@ -163,7 +163,7 @@
     if(!loaded && !edit){ $('#sum').textContent=''; $('#list').innerHTML = failed ? '<p class="need-key">멘트를 불러오지 못했습니다. 인터넷 연결을 확인하고 잠시 뒤 다시 열어 주세요.</p>' : SY.skel('list', 6, {label:'멘트를 불러오는 중'}); return; }   // 받는 동안 스켈레톤 (2026-11-27)
     const q=$('#q').value.trim().replace(/\s/g,'').toLowerCase();
     const list=allM().filter(m=>!q || (m.title+m.body).replace(/\s/g,'').toLowerCase().includes(q))
-      .map((m,i)=>({m,i})).sort((a,b)=>(!!b.m.lock-!!a.m.lock) || (isFav(b.m)-isFav(a.m)) || a.i-b.i).map(o=>o.m);   // 잠긴 멘트(신청서 링크) → 즐겨찾기 → 나머지   // 즐겨찾기한 멘트가 위로 (그 안에서는 원래 순서)
+      .map((m,i)=>({m,i})).sort((a,b)=>(isFav(b.m)-isFav(a.m)) || (!!b.m.lock-!!a.m.lock) || a.i-b.i).map(o=>o.m);   // 즐겨찾기 → 신청서 링크 멘트(즐겨찾기 아님 · 2026-12-31 운영팀 「즐겨찾기가 아닌데 위에」) → 나머지 (그 안에서는 원래 순서)
     $('#sum').textContent = `${items.length+lockItems().length}개${q?` · 찾은 ${list.length}개`:''}`;
     const form = m => `<div class="ment ment-edit" data-id="${esc(m.id)}"><input class="m-title" data-ime="ko" placeholder="멘트 이름" value="${esc(ttl(m))}">`
       + `<textarea class="m-body" data-ime="ko" rows="8" placeholder="멘트 내용">${esc(m.body)}</textarea><div class="m-holes"></div>`

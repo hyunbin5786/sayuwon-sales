@@ -315,7 +315,16 @@ html.mn-ro :is([data-add],.mn-del,[data-del],[data-hback],.mn-nav [data-go="noti
 .mn-ledit .mn-tok,.mn-ledit .mn-tok *{cursor:default;user-select:none}
 .mn-ledit .mn-tok a{cursor:pointer}
 /* 3열 전화응대 멘트 — 휴대폰 화면처럼 카드 (2026-12-29 · 03-edit PAGE_VIEW ment.html) */
-.mn-view .mn-phone{max-width:390px;margin:0 auto}
+.mn-view .mn-phone{margin:0}
+/* 3열 멘트 카드 = 공통 멘트 카드를 매뉴얼 글자 · 폭에 맞춤 (2026-12-31 운영팀 「주변이랑 글씨체랑 폭 일치하게」) — 폭은 찾기 칸과 같이 열 가득 · 제목은 본문 글자 · 단추는 작은 단추 */
+.mn-view .sy-mcards{gap:6px}
+.mn-view .sy-mcard{padding:6px 8px 6px 12px;border-radius:var(--r-8)}
+.mn-view .sy-mcard .m-head{gap:6px}
+.mn-view .sy-mcard .m-head b{font-size:var(--fs-13-5);font-weight:600;color:var(--ink);margin:0}
+.mn-view .sy-mcard .m-star:not(.on){display:none}
+.mn-view .sy-mcard .m-star{width:18px;height:18px;min-width:0;padding:0}
+.mn-view .sy-mcard .m-star svg{width:16px;height:16px}
+.mn-view .sy-mcard .m-head .btn.sm{height:auto;min-height:var(--btn-sm-h);padding:0 var(--btn-sm-px);font-size:var(--fs-12)}
 .mn-nav a.sub.cur,.mn-nav a.sub2.cur{background:var(--pine-soft);color:var(--pine);font-weight:700}   /* 차례 따라가기 — 지금 읽는 장 · 글 (2026-12-29) */
 /* PC 는 화면 전체가 스크롤되지 않게 (2026-12-29 운영팀 「전체 페이지는 스크롤이 안되도록 · 끝까지 스크롤을 하면 아래가 들려서 한번 더 스크롤이 일어나서 별로」 · 헌법 스물다섯 · 공통 「화면 맞춤」 sy-fit — 폭 821 부터 js 가 on)
    머리줄 · 찾기 칸은 그대로 · 차례 · 본문 · 3열이 각자 자기 칸 안에서만 스크롤 · 끝까지 내려도 바깥으로 이어지지 않음(overscroll-behavior) · 휴대폰(820 아래)은 예전처럼 페이지 스크롤 */
