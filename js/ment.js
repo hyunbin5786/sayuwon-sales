@@ -32,6 +32,25 @@
   //  items 에는 지금 쓰는 멘트만 남으므로 이 줄을 읽는 다른 화면(개인고객 멘트 목록 · 첫 화면 통화멘트 점검)에는 섞이지 않음 · 되살리면 items 맨 위로(즐겨찾기 · 유효기간 · 그림 그대로)
   //  그 전에 삭제한 멘트는 남아 있지 않음 · 기록 줄의 다른 칸(hRest)은 저장할 때 그대로 둠
   let trash=[], hRest={};
+  // 잠긴 멘트 (2026-12-31 운영팀 「단체예약 · 대관예약 신청서 링크도 고객 응대멘트에 · 이 2개는 아예 수정 불가 · 복사 방식은 기존 멘트와 같게」)
+  //  멘트 틀은 공통 SY_APPLYMENT(js/common/26-apply-ment.js — 단체 추후과업 메시지 관리 · 대관 추후과업 관리에서 고친 것) 한 곳에서 읽어 맨 위에 보임 · mentdb 에는 넣지 않음(다른 화면에 섞이지 않음)
+  //  고치기 · 지우기 · 즐겨찾기 · 순서 바꾸기 없음 · 「복사」 = 그때 새 신청서 링크를 만들어 {신청서링크} 자리에 넣고 다른 멘트와 같은 모양(「[사유원] 제목」 + 글)으로
+  let cfgRows=[];
+  const lockItems = () => SY_APPLYMENT.kinds.map(k=>{ const L=SY_APPLYMENT.tpl(k, cfgRows).split('\n'); return {id:'lock-'+k, lock:k, title:L[0], body:L.slice(1).join('\n')}; });
+  const allM = () => [...lockItems(), ...items];
+  const findM = id => allM().find(x=>x.id===id);
+  const IC_LOCK = SVG('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>');
+  const lockMark = m => `<span class="m-star ic-btn m-lockic" title="${m.lock==='rent' ? '대관 「추후과업 관리」' : '단체 「추후과업 메시지 관리」'}에서 고칩니다" aria-label="잠긴 멘트">${IC_LOCK}</span>`;
+  (async()=>{ try{ const c=await SY.listCached(); if(c){ cfgRows=c.filter(x=>x && (x.id==='taskcfg' || x.id==='renttaskcfg')); if(!busy()) render(); } }catch(_){}
+    if(logged){ try{ const j=await SY.list(); cfgRows=(j.items||[]).filter(x=>x && (x.id==='taskcfg' || x.id==='renttaskcfg')); if(!busy()) render(); }catch(_){} } })();
+  async function lockCopy(m, b){ if(b){ if(b.disabled) return; b.disabled=true; }
+    let link=''; try{ link=await SY_APPLYMENT.link(m.lock); }catch(_){}
+    if(!link && m.lock==='group'){ try{ link = SY_MOCK_ON ? new URL('apply.html', location.href).href : await (async()=>{ const o=`https://${SY_HOST.name==='sayuwon-api-test' ? 'go-test' : 'go'}.${SY_HOST.sub}.workers.dev`; const j=await fetch(o+'/').then(r=>r.json()).catch(()=>null); return (j && j.ok && j.app==='sayuwon-go' ? o : new URL(SY.API_URL).origin)+'/a'; })(); }catch(_){} }   // 단체는 새 열쇠를 못 만들면(로그인 안 함 등) 열쇠 없는 신청서 링크 — 단체 첫 화면과 같음
+    if(b) b.disabled=false;
+    if(!link){ toast(logged ? '링크를 만들지 못했습니다. 잠시 뒤 다시 눌러 주세요.' : '대관 신청서 링크는 로그인한 뒤 복사할 수 있습니다.', 3200); return; }
+    const L={...m, body:SY_APPLYMENT.fill(m.body, link)};
+    if(holes(L).length){ fillAsk(L); return; }   // 직원이 멘트 틀에 다른 {…} 빈칸을 넣었으면 다른 멘트처럼 물어봄
+    if(await copy(`${PFX} ${ttl(L)}\n${L.body}`)) copied(L); else toast('복사하지 못했습니다. 다시 눌러 주세요.'); }
   let sel=null;   // 컴퓨터 화면(2열)에서 왼쪽 목록에서 고른 멘트 id (2026-11-23)
   // 유효기간 (2026-12-03 · 운영팀 「시즌에 따라 바뀌어야 하는 멘트 · 유효기간이 되면 공통 업무에 통화멘트 점검」): 멘트마다 until = 'YYYY-MM-DD' (없으면 기간 없음)
   //  그날부터 첫 화면 공통 업무 「통화멘트 점검 · 제목」(js/portal.js commonExtra 의 ment · 열쇠 「멘트 id|유효기간」) → 누르면 ment.html?open=멘트 id
@@ -141,9 +160,9 @@
     // 이 기기에서 아직 멘트를 못 받았으면 예전 기본 멘트 대신 「불러오는 중」 · 「불러오지 못함」 (팀 비밀번호는 필요 없음, 2026-11-18)
     if(!loaded && !edit){ $('#sum').textContent=''; $('#list').innerHTML = failed ? '<p class="need-key">멘트를 불러오지 못했습니다. 인터넷 연결을 확인하고 잠시 뒤 다시 열어 주세요.</p>' : SY.skel('list', 6, {label:'멘트를 불러오는 중'}); return; }   // 받는 동안 스켈레톤 (2026-11-27)
     const q=$('#q').value.trim().replace(/\s/g,'').toLowerCase();
-    const list=items.filter(m=>!q || (m.title+m.body).replace(/\s/g,'').toLowerCase().includes(q))
-      .map((m,i)=>({m,i})).sort((a,b)=>(isFav(b.m)-isFav(a.m)) || a.i-b.i).map(o=>o.m);   // 즐겨찾기한 멘트가 위로 (그 안에서는 원래 순서)
-    $('#sum').textContent = `${items.length}개${q?` · 찾은 ${list.length}개`:''}`;
+    const list=allM().filter(m=>!q || (m.title+m.body).replace(/\s/g,'').toLowerCase().includes(q))
+      .map((m,i)=>({m,i})).sort((a,b)=>(!!b.m.lock-!!a.m.lock) || (isFav(b.m)-isFav(a.m)) || a.i-b.i).map(o=>o.m);   // 잠긴 멘트(신청서 링크) → 즐겨찾기 → 나머지   // 즐겨찾기한 멘트가 위로 (그 안에서는 원래 순서)
+    $('#sum').textContent = `${items.length+lockItems().length}개${q?` · 찾은 ${list.length}개`:''}`;
     const form = m => `<div class="ment ment-edit" data-id="${esc(m.id)}"><input class="m-title" data-ime="ko" placeholder="멘트 이름" value="${esc(ttl(m))}">`
       + `<textarea class="m-body" data-ime="ko" rows="8" placeholder="멘트 내용">${esc(m.body)}</textarea><div class="m-holes"></div>`
       + `<div class="m-imgs"></div>` + untilField(m)
@@ -151,17 +170,17 @@
     // 카드에는 그림 미리보기 없이 「글 복사」 옆에 「이미지 복사」 버튼만 (여러 장이면 이미지 1 · 2 …, 2026-11-18)
     const imgBtns = m => !(m.imgs||[]).length ? '' : isMobile() ? (m.imgs.length>1 ? m.imgs.map((x,i)=>`<button type="button" class="btn sm" data-imgsave="${i}" title="${esc(x.name||'이미지')} · 갤러리에 저장" aria-label="이미지${i+1} 저장">이미지${i+1}</button>`).join('') : `<button type="button" class="btn sm" data-imgsave title="그림을 모두 갤러리에 저장">이미지 저장${m.imgs.length>1?` (${m.imgs.length})`:''}</button>`) : (m.imgs||[]).map((x,i,a)=>`<button type="button" class="btn sm" data-imgcopy="${esc(x.id)}" title="${esc(x.name||'이미지')} · 그림을 복사 → 카톡에 Ctrl+V">이미지${a.length>1?(i+1):''}<span class="cp"> 복사</span></button>`).join('');
     const imgsHTML = () => '';
-    const card = m => edit===m.id ? form(m) : `<div class="ment${isFav(m)?' fav':''}" data-id="${esc(m.id)}"><div class="m-head"><button type="button" class="m-star ic-btn${isFav(m)?' on':''}" data-mfav title="${isFav(m)?'즐겨찾기 빼기':'즐겨찾기 (위로)'}" aria-pressed="${isFav(m)}" aria-label="즐겨찾기">${IC_STAR}</button>${canEdit()?SY.dragHandle().replace('class="sy-drag"', 'class="sy-drag m-grip" data-mgrip'):''}<b>${esc(ttl(m)||'멘트')}</b>${untilTag(m)}<span class="sp"></span>`
-      + `<button type="button" class="btn primary sm" data-mcopy title="제목과 글을 복사">${(m.imgs||[]).length?'글 복사':'복사'}</button>${imgBtns(m)}${canEdit()?'<button type="button" class="btn sm" data-medit>수정</button>':''}</div><div class="m-body-v">${holeHTML(m.body, m)}</div>${imgsHTML(m)}</div>`;
+    const card = m => edit===m.id ? form(m) : `<div class="ment${isFav(m)?' fav':''}${m.lock?' m-lock':''}" data-id="${esc(m.id)}"><div class="m-head">${m.lock ? lockMark(m) : `<button type="button" class="m-star ic-btn${isFav(m)?' on':''}" data-mfav title="${isFav(m)?'즐겨찾기 빼기':'즐겨찾기 (위로)'}" aria-pressed="${isFav(m)}" aria-label="즐겨찾기">${IC_STAR}</button>`}${canEdit() && !m.lock?SY.dragHandle().replace('class="sy-drag"', 'class="sy-drag m-grip" data-mgrip'):''}<b>${esc(ttl(m)||'멘트')}</b>${untilTag(m)}<span class="sp"></span>`
+      + `<button type="button" class="btn primary sm" data-mcopy title="제목과 글을 복사">${(m.imgs||[]).length?'글 복사':'복사'}</button>${imgBtns(m)}${canEdit() && !m.lock?'<button type="button" class="btn sm" data-medit>수정</button>':''}</div><div class="m-body-v">${holeHTML(m.body, m)}</div>${imgsHTML(m)}</div>`;
     const two = !isMobile(); $('#list').classList.toggle('md', two);
     if(two){
       // 컴퓨터 (2026-11-23): 1열 = 제목만 순서대로 (★ 즐겨찾기 · ⠿ 순서 바꾸기) → 누르면 2열에 그 멘트의 글 전체 + 올린 이미지 + 복사 · 수정
       if(!list.some(m=>m.id===sel)) sel = list.length ? list[0].id : null;
       const cur = list.find(m=>m.id===sel);
-      const nav = list.length ? list.map((m,i)=>`<div class="ment m-item${isFav(m)?' fav':''}${m.id===sel && edit!=='new'?' on':''}${logged && over(m)?' over':''}" data-id="${esc(m.id)}"><button type="button" class="m-star ic-btn${isFav(m)?' on':''}" data-mfav title="${isFav(m)?'즐겨찾기 빼기':'즐겨찾기 (위로)'}" aria-pressed="${isFav(m)}" aria-label="즐겨찾기">${IC_STAR}</button>${canEdit()?SY.dragHandle().replace('class="sy-drag"', 'class="sy-drag m-grip" data-mgrip'):''}<span class="m-no">${i+1}</span><b title="${esc(ttl(m)||'멘트')}">${esc(ttl(m)||'멘트')}</b>${(m.imgs||[]).length?`<span class="m-hasimg" title="이미지 ${m.imgs.length}장" aria-label="이미지 ${m.imgs.length}장">${IC_IMG}</span>`:''}${logged && over(m)?'<span class="m-chk" title="유효기간이 되어 점검할 멘트">점검</span>':''}</div>`).join('')
+      const nav = list.length ? list.map((m,i)=>`<div class="ment m-item${isFav(m)?' fav':''}${m.lock?' m-lock':''}${m.id===sel && edit!=='new'?' on':''}${logged && over(m)?' over':''}" data-id="${esc(m.id)}">${m.lock ? lockMark(m) : `<button type="button" class="m-star ic-btn${isFav(m)?' on':''}" data-mfav title="${isFav(m)?'즐겨찾기 빼기':'즐겨찾기 (위로)'}" aria-pressed="${isFav(m)}" aria-label="즐겨찾기">${IC_STAR}</button>`}${canEdit() && !m.lock?SY.dragHandle().replace('class="sy-drag"', 'class="sy-drag m-grip" data-mgrip'):''}<span class="m-no">${i+1}</span><b title="${esc(ttl(m)||'멘트')}">${esc(ttl(m)||'멘트')}</b>${(m.imgs||[]).length?`<span class="m-hasimg" title="이미지 ${m.imgs.length}장" aria-label="이미지 ${m.imgs.length}장">${IC_IMG}</span>`:''}${logged && over(m)?'<span class="m-chk" title="유효기간이 되어 점검할 멘트">점검</span>':''}</div>`).join('')
         : `<p class="hint">${q?'찾은 멘트가 없습니다.':'멘트가 없습니다.'}</p>`;
       const view = m => `<div class="ment m-view${isFav(m)?' fav':''}" data-id="${esc(m.id)}"><div class="m-head"><b>${esc(ttl(m)||'멘트')}</b><span class="sp"></span>${untilTag(m)}`
-        + `<button type="button" class="btn primary sm" data-mcopy title="제목과 글을 복사">${(m.imgs||[]).length?'글 복사':'복사'}</button>${imgBtns(m)}${canEdit()?'<button type="button" class="btn sm" data-medit>수정</button>':''}</div><div class="m-body-v">${holeHTML(m.body, m)}</div>`
+        + `<button type="button" class="btn primary sm" data-mcopy title="제목과 글을 복사">${(m.imgs||[]).length?'글 복사':'복사'}</button>${imgBtns(m)}${canEdit() && !m.lock?'<button type="button" class="btn sm" data-medit>수정</button>':''}</div><div class="m-body-v">${holeHTML(m.body, m)}</div>`
         + ((m.imgs||[]).length ? `<div class="m-imgs view">${m.imgs.map(x=>`<span class="m-img"><img data-imgid="${esc(x.id)}" alt="${esc(x.name||'이미지')}" title="누르면 크게"></span>`).join('')}</div>` : '') + `</div>`;
       // 바로 고치기 (2026-12-03 · 운영팀 「수정을 안 누르고 텍스트를 클릭하면 수정 · 저장 버튼 · 유효기간은 복사 버튼 옆」): 컴퓨터에서 로그인한 사람은 2열이 늘 고치는 칸
       //  이름 · 글을 바로 고침 · 머리줄 = 이름 | 유효기간 · 복사 · 이미지 복사 · 저장(고친 것이 있으면 노란 점) · 아래 = 이미지(× · ＋) · 삭제. 복사는 지금 칸의 글로
@@ -169,7 +188,7 @@
         + `<button type="button" class="btn sm" data-mcopy title="제목과 글을 복사">${(m.imgs||[]).length?'글 복사':'복사'}</button>${imgBtns(m)}<button type="button" class="btn primary sm" data-msave>저장</button></span></div>`   /* 유효기간 · 단추는 한 묶음(.m-acts) — 그림이 여러 장이라 한 줄에 못 들어가면 묶음째 다음 줄 오른쪽으로 (2026-12-27 QA · 「저장」 만 혼자 아랫줄 왼쪽에 떨어지던 것) */
         + `<textarea class="m-body" data-ime="ko" placeholder="멘트 내용" aria-label="멘트 내용">${esc(m.body)}</textarea><div class="m-holes"></div><div class="m-imgs view"></div>`
         + `<div class="row-btns"><button type="button" class="btn sm" data-mdel>삭제</button></div></div>`;
-      const isLive = cur && edit!=='new' && edit!==cur.id && canEdit();
+      const isLive = cur && !cur.lock && edit!=='new' && edit!==cur.id && canEdit();
       if(isLive){ draftImgs=[...(cur.imgs||[])]; draftHoles={...(cur.holes||{})}; }
       const detail = edit==='new' ? form({id:'new', title:'', body:''}) : !cur ? '<p class="hint">왼쪽에서 멘트를 고르세요.</p>' : edit===cur.id ? form(cur) : isLive ? live(cur) : view(cur);
       $('#list').innerHTML = `<div class="m-nav">${nav}</div><div class="m-detail">${detail}</div>`;
@@ -206,7 +225,7 @@
       if(d!==pick.value){ pick.value=d; pick.dispatchEvent(new Event('change',{bubbles:true})); } paint(); });
     pick.addEventListener('input', paint); pick.addEventListener('change', paint); paint(); }
   // ?open=멘트 id (공통 업무 「통화멘트 점검」 · 나의 할일 단추에서): 그 멘트를 골라 보임 — 컴퓨터는 2열에 · 휴대폰은 그 카드로 내려가 잠깐 표시 (한 번만)
-  function goOpen(){ if(!openId || busy()) return; const m=items.find(x=>x.id===openId); if(!m) return; openId='';
+  function goOpen(){ if(!openId || busy()) return; const m=findM(openId); if(!m) return; openId='';
     $('#q').value=''; sel=m.id; hitId=m.id; hitTill=Date.now()+2500; render();
     const b=hitEl(m.id);
     if(b){ b.scrollIntoView?.({block:'center'}); setTimeout(()=>{ hitId=''; hitEl(m.id)?.classList.remove('m-hit'); }, 2500); } }
@@ -290,9 +309,10 @@
     const h=e.key==='Enter' && !e.isComposing && e.target.closest('#fillF [data-hole]'); if(h){ e.preventDefault(); fillNext(h); } });   // 시간은 「시」 · 「분」 어느 칸에서든
   const copy = text => SY.copy(text);   // 공통 복사 (js/common.js · 막혀 있으면 옛 방식으로)
   $('#list').addEventListener('click', async e=>{
-    const box=e.target.closest('.ment'); if(!box) return; const id=box.dataset.id, m=items.find(x=>x.id===id);
+    const box=e.target.closest('.ment'); if(!box) return; const id=box.dataset.id, m=findM(id);
     if(box.classList.contains('m-item') && !e.target.closest('[data-mfav],[data-mgrip]')){   // 왼쪽 제목을 누름 → 오른쪽에 그 멘트
       if(edit){ toast('고치던 멘트를 먼저 저장하거나 취소해 주세요.'); return; } if(id===sel) return; if(liveDirty()){ askDiscard(()=>{ sel=id; render(); }); return; } sel=id; render(); return; }
+    if(m && m.lock){ const cb=e.target.closest('[data-mcopy]'); if(cb) await lockCopy(m, cb); return; }   // 잠긴 멘트: 복사만
     if(e.target.closest('[data-mcopy]') && m && box.classList.contains('m-live')){ const L={...m, title:box.querySelector('.m-title').value.trim()||m.title, body:box.querySelector('.m-body').value.replace(/\s+$/,''), holes:holesOf(box)};   // 바로 고치는 칸: 지금 칸의 글 · 빈칸 형식으로
       if(holes(L).length){ fillAsk(L); return; } await copy(`${PFX} ${ttl(L)}\n${L.body}`); copied(L); return; }
     if(e.target.closest('[data-mcopy]') && m){ if(holes(m).length){ fillAsk(m); return; } await copy(`${PFX} ${ttl(m)}\n${m.body}`); copied(m); return; }
@@ -346,7 +366,7 @@
   $('#list').addEventListener('drop', e=>{ const b=e.target.closest('.ment-edit'); if(!b) return; e.preventDefault(); b.classList.remove('drop'); if(e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files); });
   // 순서 바꾸기 (2026-11-20): 멘트 이름 앞 손잡이를 끌어 원하는 자리에 놓음 → 공유 기록에 저장 (모든 사람 · 휴대폰도 같은 순서)
   //  즐겨찾기는 늘 위에 모이므로 즐겨찾기끼리 · 나머지끼리만. 컴퓨터에서 로그인한 사람만 · 2026-12-05 공통 모듈 SY.sortable 로(헌법 스물셋)
-  SY.sortable($('#list'), {item:'.ment:not(.ment-edit):not(.m-view)', handle:'[data-mgrip]', onEnd: async (rows, row)=>{ if(busy()){ render(); return; }
+  SY.sortable($('#list'), {item:'.ment:not(.ment-edit):not(.m-view):not(.m-lock)', handle:'[data-mgrip]', onEnd: async (rows, row)=>{ if(busy()){ render(); return; }
     const got=rows.map(b=>items.find(x=>x.id===b.dataset.id)).filter(Boolean), a=items.find(x=>x.id===row.dataset.id); if(!a || got.length<2){ render(); return; }
     if(got.some((m,i)=>i && isFav(m) && !isFav(got[i-1]))){ toast('즐겨찾기한 멘트는 즐겨찾기끼리, 나머지는 나머지끼리 순서를 바꿀 수 있습니다.', 3200); render(); return; }
     const old=items.slice(), slots=[]; items.forEach((m,i)=>{ if(got.includes(m)) slots.push(i); }); const next=items.slice(); slots.forEach((i,n)=>{ next[i]=got[n]; });   // 보이는 멘트끼리만 그 자리들에 새 차례로

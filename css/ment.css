@@ -19,6 +19,8 @@
 .m-star.on,.m-star.on:hover{color:var(--yellow-69)}
 .m-star.on svg{fill:currentColor}
 .ment.fav{border-color:var(--yellow-84a);background:var(--yellow-99)}
+/* 잠긴 멘트 (단체 · 대관 신청서 링크 · 2026-12-31): 별 자리에 자물쇠 · 누를 수 없음 */
+.m-lockic,.m-lockic:hover{cursor:default;background:none;color:var(--muted)}
 @media (max-width:700px){ .m-grip{display:none} }
 /* 이미지 (2026-11-18): 고치는 칸 · 카드의 작은 그림 + 이미지 복사 */
 .m-imgs{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
