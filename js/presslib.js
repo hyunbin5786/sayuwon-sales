@@ -64,6 +64,9 @@ const SY_PRESS = (function(){
   const waiting = r => (r.list==='새 기사' || r.list==='직접 추가') && !beatsOf(r).length;
   // 매체 구분 「AI 대기」 (2026-12-31 운영팀 「기자 구분의 AI 대기와 동일하게」) = 새로 들어온 기자인데 매체 구분이 빈 줄 · 저장 값은 빈 그대로(표시만)
   //   같은 매체 기자가 있으면 표 · 수정 창은 그 매체 구분 + 「자동」 · 없으면 「AI 대기」 → 이 PC 의 예약 작업(tools/press-review.ps1 -Get -CatWait)이 매체 이름 · 누리집을 보고 제안 → 결과 표에서 「바꾸기 · 그대로」
+  // 구분 (2026-12-31 운영팀 「팀메일이랑 기자 메일이랑은 결이 다르니 분류 위에 구분」): 저장 값 '기자' · '팀메일' · 빈 값 = 아직 안 정함 → 이름 · 직위로 짐작
+  const teamGuess = r => /팀\s*메일|편집부|편집팀|공용|대표\s*메일|팀\s*계정/i.test(String((r && r.name)||'')+' '+String((r && r.pos)||''));
+  const kindOf = r => { const k=String((r && r.kind)||'').trim(); return k==='기자' || k==='팀메일' ? k : (teamGuess(r) ? '팀메일' : '기자'); };
   const catWait = r => (r.list==='새 기사' || r.list==='직접 추가') && !String((r && r.cat)||'').trim();
   // ---------- 기자 리스트 · 사유원 기사가 같이 쓰는 것 (2026-12-15) ----------
   //  기사 한 줄로 모으기 (사유원 기사 화면): rows = 기자(pressList) · items = 찾아 둔 기사(pressNews all)
@@ -113,5 +116,5 @@ const SY_PRESS = (function(){
       catch(e){ show('', a.u); } }
     V.open.addEventListener('click', e=>{ const b=e.target.closest('.sy-seg [data-raw]'); if(b && cur && (b.dataset.raw==='1')!==raw) read(cur, b.dataset.raw==='1'); });
     return {read, stop(){ tok++; cur=null; V.frame.removeAttribute('srcdoc'); }}; }
-  return Object.freeze({IMPS, BEATS, beatsOf, index, guess, posOf, posMemo, beatOf, catOf, waiting, catWait, mNorm, news, scan, merge, viewer});
+  return Object.freeze({IMPS, BEATS, beatsOf, index, guess, posOf, posMemo, beatOf, catOf, waiting, catWait, kindOf, teamGuess, mNorm, news, scan, merge, viewer});
 })();

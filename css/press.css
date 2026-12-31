@@ -361,3 +361,13 @@ main.press-main{display:block;max-width:none}
 .pr-mopt span{min-width:0;overflow-wrap:anywhere}
 .pr-mopt small{flex:none;color:var(--muted);font-size:var(--fs-12)}
 .pr-mopt:hover,.pr-mopt.on{background:var(--pine-soft)}
+/* 저장 상태 = 머리줄 오른쪽 (2026-12-31 운영팀 「저장됨 … 은 헤더에」) · 초록 띠 위라 밝은 글자 · 길면 말줄임 · 비면 자리 없음 */
+header .save-st{margin:0 0 0 auto;max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 var(--fs-12) var(--sans);color:var(--white-a75);align-self:center}
+header .save-st.ok{color:var(--bg)}header .save-st.bad{color:var(--fill)}
+header .save-st:empty{display:none}
+/* 구분 (기자 · 팀메일 · 2026-12-31) — 표 맨 앞 열 · 팀메일만 이름표 · 수정 · 추가 창 맨 위 한 줄 */
+.pr-t td.c-kind,.pr-t th.c-kind{white-space:nowrap}
+.pr-kd{font-size:var(--fs-12);color:var(--muted)}
+.pr-kd.team{display:inline-block;padding:1px 8px;border-radius:var(--r-pill);background:var(--green-88);color:var(--green-34);font-weight:600}
+.pr-form2 .pr-f-kind{grid-column:1/-1}
+.pr-f-kind .sy-seg{align-self:flex-start}

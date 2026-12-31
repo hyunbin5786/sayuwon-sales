@@ -15,7 +15,7 @@
   const $ = s => document.querySelector(s), esc = SY.esc;
   const user = SY.user() || {}; $('#me').innerHTML = user.name ? `<b>${esc(user.name)}</b>` : '';
   const toast = (m, ms=2600) => SY.toast(m, ms), st = SY.saveSt;   // 알림 · 저장 상태 = 공통 (js/common.js)
-  const COLS = [['beat','기자 구분'],['name','이름 직위'],['phone','휴대폰'],['email','이메일'],['media','매체'],['cat','매체 구분'],['arts','사유원 기사'],['upd','수정일'],['memo','메모']];   // 수정일 열 다시 (2026-12-30 운영팀 「마지막 수정일자가 보이는 열 · 중요할 듯」 · 사유원 기사 → 수정일 → 메모)   // 2026-12-29 운영팀: 기자 구분 → 이름 → 직위 · 소속 → 휴대폰 → 이메일 → 매체 → 매체 구분 → 사유원 기사 → 메모 · 수정일 열 없앰(값은 그대로 저장)   // 수정일 → 메모 순서 (2026-12-15 운영팀)
+  const COLS = [['kind','구분'],['beat','기자 구분'],['name','이름 직위'],['phone','휴대폰'],['email','이메일'],['media','매체'],['cat','매체 구분'],['arts','사유원 기사'],['upd','수정일'],['memo','메모']];   // 수정일 열 다시 (2026-12-30 운영팀 「마지막 수정일자가 보이는 열 · 중요할 듯」 · 사유원 기사 → 수정일 → 메모)   // 2026-12-29 운영팀: 기자 구분 → 이름 → 직위 · 소속 → 휴대폰 → 이메일 → 매체 → 매체 구분 → 사유원 기사 → 메모 · 수정일 열 없앰(값은 그대로 저장)   // 수정일 → 메모 순서 (2026-12-15 운영팀)
   const FIELDS = COLS.filter(([k])=>k!=='beat' && k!=='arts' && k!=='upd');   // 칸에 적는 것 · 엑셀 열이 들어갈 수 있는 칸
   const INFO = ['cat','media','name','pos','phone','email'];   // 고쳐 저장하면 수정일이 오늘이 되는 칸 (2026-12-15)
   const BEATS = SY_PRESS.BEATS, beatsOf = SY_PRESS.beatsOf, catOf = media => SY_PRESS.catOf(rows, media);   // 기사 구분 목록 · 읽기 · 매체 구분 짐작 = js/presslib.js 한 곳 (2026-12-15 · catOf 는 2026-12-28 QA — 빠져 있어 기자 추가 창에서 매체를 적으면 오류가 나던 것)
@@ -23,7 +23,7 @@
   // 사유원 기사 목록(arts) = JSON 글자 [{u 주소, t 제목, m 매체, d 날짜, src 어떻게 들어왔는지}] — 예전 줄 · 예전 서버는 빈 값 · 새 기사가 위 (2026-12-07)
   const artsOf = r => { if(r._arts && r._artsRaw===r.arts) return r._arts; let a=[]; try{ a=JSON.parse(r.arts||'[]'); }catch(_){ a=[]; }
     a=(Array.isArray(a)?a:[]).filter(x=>x && /^https?:\/\//.test(String(x.u||''))).sort((x,y)=>String(y.d||'').localeCompare(String(x.d||''))); r._arts=a; r._artsRaw=r.arts; return a; };
-  const cellText = (r, k) => k==='arts' ? artsOf(r).map(a=>a.t||'').join(' ') : k==='cat' ? effCat(r) : (r[k]||'');
+  const cellText = (r, k) => k==='kind' ? SY_PRESS.kindOf(r) : k==='arts' ? artsOf(r).map(a=>a.t||'').join(' ') : k==='cat' ? effCat(r) : (r[k]||'');
   const EMAIL_RE = /[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/g;
   const nsK = SY.key;
   const emailOf = r => (String(r.email||'').match(EMAIL_RE)||[]).map(e=>e.toLowerCase());
@@ -65,18 +65,19 @@
   const who = o => [o.media, o.name].filter(Boolean).join(' ') || (emailOf(o)[0]||'이름 없음');
 
   // ---------- 표 ----------
-  function filtered(){ const q=nsK($('#q').value), cat=$('#cat').value, beat=$('#beat').value, artOnly=$('#artOnly').checked, starOnly=$('#starOnly').checked;
-    const F=rows.filter(r=>(!cat || (cat==='-ai' ? catAi(r) : effCat(r)===cat)) && (!beat || (beat==='-' ? !effBeats(r).length : effBeats(r).includes(beat)))
+  function filtered(){ const q=nsK($('#q').value), kind=$('#kind').value, cat=$('#cat').value, beat=$('#beat').value, artOnly=$('#artOnly').checked, starOnly=$('#starOnly').checked;
+    const F=rows.filter(r=>(!kind || SY_PRESS.kindOf(r)===kind) && (!cat || (cat==='-ai' ? catAi(r) : effCat(r)===cat)) && (!beat || (beat==='-' ? !effBeats(r).length : effBeats(r).includes(beat)))
       && (!q || nsK(COLS.map(([k])=>cellText(r, k)).join(' ')).includes(q)) && (!artOnly || artsOf(r).length) && (!starOnly || isStar(r)));
     const nm = (a,b)=>{ const x=String(a.name||'').trim(), y=String(b.name||'').trim(); return (!x)-(!y) || x.localeCompare(y, 'ko'); };   // 기본 순서 = 기자 이름 가나다 (이름 없는 줄은 맨 아래 · 2026-12-17 운영팀)
     const def = artOnly ? (a,b)=>artsOf(b).length-artsOf(a).length || nm(a,b) : nm;   // 「사유원 기사 있는 기자만」이면 기사가 많은 기자부터 · 같으면 이름순
     return F.slice().sort((a,b)=>(sortS ? SY_SORT.cmp(sortS, sortVal, {arts:'num', upd:'date', star:'num'})(a,b) : 0) || def(a,b)); }
-  const sortVal = (r, k) => k==='star' ? (isStar(r) ? 1 : '') : k==='cat' ? effCat(r) : k==='beat' ? effBeats(r).join(', ') : k==='arts' ? (artsOf(r).length || '') : (r[k]||'');   // 열 제목 정렬 값 (2026-12-15)
+  const sortVal = (r, k) => k==='star' ? (isStar(r) ? 1 : '') : k==='kind' ? SY_PRESS.kindOf(r) : k==='cat' ? effCat(r) : k==='beat' ? effBeats(r).join(', ') : k==='arts' ? (artsOf(r).length || '') : (r[k]||'');   // 열 제목 정렬 값 (2026-12-15)
   // 겹침 = 같은 이메일이 두 줄 넘게 (메일 주소 복사는 어차피 한 번만) · 표의 이메일 칸을 노랗게
   function dupCount(){ const m=new Map(); rows.forEach(r=>emailOf(r).forEach(e=>m.set(e,(m.get(e)||0)+1))); return m; }
   const isDup = (r, cnt) => emailOf(r).some(e=>cnt.get(e)>1);
   // 새 기자인데 기사 구분이 비었으면 「AI 대기」 (2026-12-10) — Claude Code 에 「새 기자 정보 채워 줘」라고 하면 검색해서 채우는 대상
   //  2026-12-15: 짐작이 되면(js/presslib.js) 그 구분 + 「자동」 (말풍선 = 근거) · 짐작이 안 되면 그대로 「AI 대기」
+  const kindTag = r => { const k=SY_PRESS.kindOf(r); return `<span class="pr-kd${k==='팀메일'?' team':''}">${esc(k)}</span>`; };   // 구분 열 (2026-12-31)
   const beatTags = r => { const g=!beatsOf(r).length && G.get(r.id); if(g) return `<span class="pr-bt" title="자동 · ${esc(g.why)}">${esc(g.b)}</span><span class="pr-bt auto">자동</span>`;
     return beatsOf(r).map(b=>`<span class="pr-bt${b==='확인 필요'?' chk':''}">${esc(b)}</span>`).join('') || (SY_PRESS.waiting(r) ? '<span class="pr-bt chk">AI 대기</span>' : ''); };
   // 「사유원 기사」 열 = 숫자 단추 (2026-12-17 운영팀 「갯수가 뜨게 · 사유원 기사 화면으로 넘어가지 말고 팝업으로」) — 수는 사유원 기사 화면과 같은 셈(삭제한 기사는 빼고 · js/presslib.js merge)
@@ -88,6 +89,8 @@
     if(!loaded) return;
     guessAll(); const cats=[...new Set(rows.map(effCat).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko')), cs=$('#cat'), cv=cs.value, cai=rows.filter(catAi).length;
     cs.innerHTML = `<option value="">매체 구분 전체</option>` + cats.map(c=>`<option value="${esc(c)}"${c===cv?' selected':''}>${esc(c)}</option>`).join('') + (cai ? `<option value="-ai"${cv==='-ai'?' selected':''}>AI 대기 (${cai})</option>` : ''); const bc=new Map(); let none=0; rows.forEach(r=>{ const b=effBeats(r); if(!b.length) none++; b.forEach(x=>bc.set(x,(bc.get(x)||0)+1)); });
+    { const ks=$('#kind'), kv=ks.value, kn=k=>rows.filter(r=>SY_PRESS.kindOf(r)===k).length;   // 구분 거르기 (2026-12-31 · 기자 구분 앞)
+      ks.innerHTML = `<option value="">구분 전체</option>` + ['기자','팀메일'].map(k=>`<option value="${k}"${k===kv?' selected':''}>${k} (${kn(k)})</option>`).join(''); }
     const bs=$('#beat'), bv=bs.value, bl=[...BEATS, ...[...bc.keys()].filter(b=>!BEATS.includes(b))].filter(b=>bc.get(b));
     bs.innerHTML = `<option value="">기자 구분 전체</option>` + bl.map(b=>`<option value="${esc(b)}"${b===bv?' selected':''}>${esc(b)} (${bc.get(b)})</option>`).join('') + (none?`<option value="-"${bv==='-'?' selected':''}>구분 없음 (${none})</option>`:'');
     const F=filtered(), cnt=dupCount(), show=F.slice(0, limit);
@@ -96,13 +99,13 @@
       SY_SORT.bind(hd, ()=>sortS, s=>{ sortS=s; render(); }, {arts:'num', upd:'date', star:'num'}); }   // 열 제목 = 한 번만 그림 · 누르면 그 열로 정렬 (2026-12-15)
     $('#body').innerHTML = show.length ? show.map(r=>{ const dup=isDup(r, cnt);
       return `<tr class="pr-r" data-id="${esc(r.id)}"><td class="c-star">${starBtn(r)}</td>`
-        + COLS.map(([k])=>`<td class="c-${k}${k==='email'&&dup?' dup':''}"${k==='memo'&&r.memo ? ` title="${esc(r.memo)}"` : ''}>${k==='beat' ? beatTags(r) : k==='cat' ? catTag(r) : k==='arts' ? artBtn(r) : k==='upd' ? esc(/^\d{4}-\d{2}-\d{2}$/.test(String(r.upd||'')) ? r.upd : '') : k==='memo' ? esc(memoCell(r.memo)) : esc(r[k]||'')}</td>`).join('') + `</tr>`; }).join('')
+        + COLS.map(([k])=>`<td class="c-${k}${k==='email'&&dup?' dup':''}"${k==='memo'&&r.memo ? ` title="${esc(r.memo)}"` : ''}>${k==='kind' ? kindTag(r) : k==='beat' ? beatTags(r) : k==='cat' ? catTag(r) : k==='arts' ? artBtn(r) : k==='upd' ? esc(/^\d{4}-\d{2}-\d{2}$/.test(String(r.upd||'')) ? r.upd : '') : k==='memo' ? esc(memoCell(r.memo)) : esc(r[k]||'')}</td>`).join('') + `</tr>`; }).join('')
       : `<tr><td colspan="${COLS.length+1}" class="empty">${rows.length ? '찾은 기자가 없습니다.' : '아직 명단이 없습니다.'}</td></tr>`;
     $('#more').innerHTML = '';   // 「모두 보기」 없앰 — 늘 모두 (2026-12-15)
   }
   // 체크 · 거르기 · 찾기
   document.addEventListener('change', e=>{
-    if(e.target.id==='cat' || e.target.id==='beat' || e.target.id==='artOnly' || e.target.id==='starOnly'){ render(); } });
+    if(e.target.id==='kind' || e.target.id==='cat' || e.target.id==='beat' || e.target.id==='artOnly' || e.target.id==='starOnly'){ render(); } });
   // 별표 켜기 · 끄기 — 누르면 바로 저장(pressStar) · 못 하면 되돌림 (2026-12-29)
   document.addEventListener('click', async e=>{ const b=e.target.closest && e.target.closest('[data-star]'); if(!b) return; e.stopPropagation();
     const r=rows.find(x=>x.id===b.dataset.star); if(!r || b.disabled) return; const was=r.star||'', on=!isStar(r); r.star=on?'1':''; b.disabled=true; render(); st('저장 중…','wait');
@@ -128,7 +131,9 @@
     const cw = isNew || (p==='pe' && SY_PRESS.catWait(r)), cg = p==='pe' && cw ? catGuess(r) : '';   // 매체 구분 「자동」 · 「AI 대기」 (기자 추가 창 · 매체 구분 AI 대기 줄의 수정 창 · 2026-12-31)   // 기자 추가 창 · AI 대기 줄의 수정 창에 「자동」 · 「AI 대기」 (2026-12-10 · 2026-12-15 수정 창도)
     const f=(k, lab, attrs)=>`<label class="pr-f pr-f-${k}"><span>${lab}</span><input id="${p}_${k}" value="${esc(k==='email' ? emFix(r.email).v : (r[k]||''))}" ${attrs||'data-ime="ko" autocomplete="off"'}></label>`;
     const src=String(r.beatsrc||'').split('\n').map(s=>s.trim()).filter(s=>/^https?:\/\//.test(s)), arts=artsOf(r);
+    const kd = p==='pa' ? '기자' : SY_PRESS.kindOf(r);   // 구분 (2026-12-31 · 기자 추가 = 기자부터)
     return `<div class="pr-form2"><div class="pr-form">`
+      + `<div class="pr-f pr-f-kind"><span>구분</span><input type="hidden" id="${p}_kind" value="${kd}"><div class="sy-seg" role="group" aria-label="구분">${['기자','팀메일'].map(k=>`<button type="button" data-kind="${p}" value="${k}" aria-pressed="${k===kd}">${k}</button>`).join('')}</div></div>`
       + f('name', '이름 / 직위')
       + `<div class="pr-f pr-f-beat"><span>기자 구분${tagOn ? `<span class="pr-bt${g?'':' chk'}" id="${p}_btg"${g?` data-auto="1" title="자동 · ${esc(g.why)}"`:''}>${g?'자동':'AI 대기'}</span>` : ''}</span>`
       + `<div class="pr-bdd"><button type="button" class="sy-sel pr-bbtn" data-bdd="${p}" aria-haspopup="true" aria-expanded="false">${bddLabel(mine)}</button>`
@@ -192,7 +197,10 @@
     if(add){ const box=document.querySelector(`[data-artbox="${add.dataset.artadd}"]`); box.insertAdjacentHTML('beforeend', artRow()); SY.enhanceDates(box, {bad:toast}); acnPaint(add.dataset.artadd); box.lastElementChild.querySelector('.pr-a-t').focus(); return; }
     const del=e.target.closest && e.target.closest('[data-artdel]'); if(del){ const box=del.closest('.pr-arts'); del.closest('.pr-art').remove(); acnPaint(box.dataset.artbox); box.dispatchEvent(new Event('input', {bubbles:true})); } });
   const formVal = p => { const o={}; FIELDS.forEach(([k])=>{ const el=document.getElementById(p+'_'+k); o[k]=el ? el.value.trim() : ''; }); if(MEMO[p] && document.getElementById(p+'_memo')) o.memo=MEMO[p].value(true);   // 적어 두고 「저장」 안 누른 메모도 기록 하나로 if(SY.telBlank(o.phone)) o.phone=''; if(!emFix(o.email).bad) o.email=emFix(o.email).v;
-    o.beat=[...document.querySelectorAll(`[data-beat="${p}"]:checked`)].map(x=>x.value).join(', '); o.arts=artsVal(p); return o; };
+    o.beat=[...document.querySelectorAll(`[data-beat="${p}"]:checked`)].map(x=>x.value).join(', '); o.arts=artsVal(p); const kd=document.getElementById(p+'_kind'); if(kd) o.kind=kd.value; return o; };
+  // 구분 고르기 (기자 · 팀메일 · 2026-12-31) — 숨은 칸에 넣고 input 을 내서 노란 점이 그대로 돎
+  document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('[data-kind]'); if(!b) return; const p=b.dataset.kind, h=document.getElementById(p+'_kind'); if(!h) return;
+    h.value=b.value; document.querySelectorAll(`[data-kind="${p}"]`).forEach(x=>x.setAttribute('aria-pressed', String(x===b))); h.dispatchEvent(new Event('input', {bubbles:true})); });
   // 적는 동안 이미 있는 사람인지 알림 (막지는 않음 — 「추가」 · 「저장」 때 한 번 더 물음)
   function dupMsg(p, skipId){ const r=formVal(p), d=dupOf(r, dupIndex(rows), skipId), el=document.getElementById(p+'_err');
     if(el) el.textContent = d ? `이미 있는 기자와 ${d.why}이(가) 같습니다: ${who(d.o)}` : '';
@@ -295,7 +303,7 @@
     if(await SY.copy(out.join(', '))){ toast(`${n}명 · 주소 ${out.length}개 복사했습니다.`, 4000); MM.hidden=true; } };
   // 엑셀로 내려받기 (지금 보이는 기자)
   $('#xlOut').onclick=()=>{ const F=filtered(); if(!F.length){ toast('내려받을 기자가 없습니다.'); return; }
-    const aoa=[['별표', ...COLS.map(c=>c[1])], ...F.map(r=>[isStar(r)?'★':'', ...COLS.map(([k])=>k==='arts' ? artsOf(r).map(a=>a.u).join('\n') : k==='beat' ? effBeats(r).join(', ') : k==='cat' ? effCat(r) : r[k]||'')])], wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), '기자 리스트');
+    const aoa=[['별표', ...COLS.map(c=>c[1])], ...F.map(r=>[isStar(r)?'★':'', ...COLS.map(([k])=>k==='kind' ? SY_PRESS.kindOf(r) : k==='arts' ? artsOf(r).map(a=>a.u).join('\n') : k==='beat' ? effBeats(r).join(', ') : k==='cat' ? effCat(r) : r[k]||'')])], wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), '기자 리스트');
     const b=$('#beat').value; XLSX.writeFile(wb, `홍보 기자 리스트${b && b!=='-'?'_'+b.replace(/[\\/:*?"<>|·\s]+/g,''):''}_${SY.atYmd(Date.now())}.xlsx`); };
 
   // ---------- ＋ 기자 추가 창 (직접 추가 · 엑셀로 추가 · 2026-12-05) ----------
