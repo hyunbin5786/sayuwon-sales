@@ -62,6 +62,9 @@ const SY_PRESS = (function(){
   function catOf(rows, media){ const k=K(media); if(!k) return ''; const n=new Map(); (rows||[]).forEach(r=>{ if(r.cat && K(r.media)===k) n.set(r.cat, (n.get(r.cat)||0)+1); }); return [...n.entries()].sort((x,y)=>y[1]-x[1]).map(x=>x[0])[0]||''; }
   // 「AI 대기」 대상 = 새로 들어온 기자(새 기사 · 직접 추가)인데 기사 구분이 빈 줄 (2026-12-10 규칙 그대로)
   const waiting = r => (r.list==='새 기사' || r.list==='직접 추가') && !beatsOf(r).length;
+  // 매체 구분 「AI 대기」 (2026-12-31 운영팀 「기자 구분의 AI 대기와 동일하게」) = 새로 들어온 기자인데 매체 구분이 빈 줄 · 저장 값은 빈 그대로(표시만)
+  //   같은 매체 기자가 있으면 표 · 수정 창은 그 매체 구분 + 「자동」 · 없으면 「AI 대기」 → 이 PC 의 예약 작업(tools/press-review.ps1 -Get -CatWait)이 매체 이름 · 누리집을 보고 제안 → 결과 표에서 「바꾸기 · 그대로」
+  const catWait = r => (r.list==='새 기사' || r.list==='직접 추가') && !String((r && r.cat)||'').trim();
   // ---------- 기자 리스트 · 사유원 기사가 같이 쓰는 것 (2026-12-15) ----------
   //  기사 한 줄로 모으기 (사유원 기사 화면): rows = 기자(pressList) · items = 찾아 둔 기사(pressNews all)
   //   같은 주소는 한 줄(기자 여럿) · 기자에게 달린 기사 = 등록(on) · 찾아 둔 기사 중 아직 안 정한 것 = 판단전(new) · 삭제(del) · 예전 「아님」(no) · 기자에게서 뺀 것(add) 은 뺌
@@ -110,5 +113,5 @@ const SY_PRESS = (function(){
       catch(e){ show('', a.u); } }
     V.open.addEventListener('click', e=>{ const b=e.target.closest('.sy-seg [data-raw]'); if(b && cur && (b.dataset.raw==='1')!==raw) read(cur, b.dataset.raw==='1'); });
     return {read, stop(){ tok++; cur=null; V.frame.removeAttribute('srcdoc'); }}; }
-  return Object.freeze({IMPS, BEATS, beatsOf, index, guess, posOf, posMemo, beatOf, catOf, waiting, mNorm, news, scan, merge, viewer});
+  return Object.freeze({IMPS, BEATS, beatsOf, index, guess, posOf, posMemo, beatOf, catOf, waiting, catWait, mNorm, news, scan, merge, viewer});
 })();

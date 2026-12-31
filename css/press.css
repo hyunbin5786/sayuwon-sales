@@ -351,3 +351,13 @@ main.press-main{display:block;max-width:none}
 .pr-mbeats .pr-bk{display:flex;min-width:0}
 .pr-mbeats .pr-bk span{min-width:0;overflow-wrap:anywhere}
 .pr-mbeats .empty{grid-column:1/-1}
+.pr-rvsame{color:var(--muted);font-size:var(--fs-12)}   /* 검토 결과 표 — 기자 구분은 그대로 · 매체 구분만 제안 (2026-12-31) */
+/* 매체 칸 아래 비슷한 매체 이름 목록 (2026-12-31 · js/press.js mediaSug) */
+.pr-mwrap{position:relative;min-width:0}
+.pr-mwrap>input{box-sizing:border-box;width:100%;min-height:var(--field-h);border:1px solid var(--line);border-radius:var(--r-7);padding:0 8px;font:var(--fs-13-5) var(--sans);color:var(--ink);background:var(--white)}
+.pr-msug{position:absolute;left:0;right:0;top:calc(100% + 2px);z-index:5;max-height:240px;overflow:auto;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-8);box-shadow:var(--shadow-3)}
+.pr-msug[hidden]{display:none}
+.pr-mopt{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:30px;padding:4px 8px;border:0;border-radius:var(--r-6);background:none;font:var(--fs-13) var(--sans);color:var(--ink);text-align:left;cursor:pointer}
+.pr-mopt span{min-width:0;overflow-wrap:anywhere}
+.pr-mopt small{flex:none;color:var(--muted);font-size:var(--fs-12)}
+.pr-mopt:hover,.pr-mopt.on{background:var(--pine-soft)}
