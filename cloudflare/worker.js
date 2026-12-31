@@ -186,9 +186,19 @@ const memPhones = v => { const L = [], seen = new Set();
   String(v || '').split(/[,\n/]+/).forEach(x => { const p = x.replace(/[^\d-]/g, '').slice(0, 20), d = p.replace(/\D/g, ''); if (d && !seen.has(d)) { seen.add(d); L.push(p); } });
   return [...L.filter(p => !/^010/.test(p.replace(/\D/g, ''))), ...L.filter(p => /^010/.test(p.replace(/\D/g, '')))].slice(0, 5); };
 const memPhone = v => memPhones(v).join(', ');
-async function readMembers(env) {
+//  멤버 목록 기억 (2026-12-31 · api 129 · D1 하루 읽기 한도 초과 — 요청마다 로그인 확인(authOk)이 members 표 전체를 읽었음 · 화면이 20 ~ 30초마다 여러 요청 → 하루 읽기의 큰 몫):
+//   이 서버(isolate) 안에 마지막으로 읽은 멤버 목록을 두고, kv 'cachev'(멤버 표를 바꿀 때마다 올림 · memChanged) 한 줄만 읽어 같으면 그대로 씀 · 다르면 다시 읽음
+//   다른 서버(isolate)가 멤버를 고쳐도 cachev 가 바뀌므로 바로 다시 읽음 · 혹시 빠진 길이 있어도 5분이면 다시 읽음 · fresh = 늘 표에서
+let memCache = null;
+const MEM_TTL = 5 * 60000;
+const memChanged = async env => { memCache = null; await kvSet(env, 'cachev', iso() + ':' + Math.random().toString(36).slice(2, 8)); };
+async function readMembers(env, fresh) {
   await ensureMemberPhone(env);
-  return (await rows(env, "SELECT name, emp, phone, added, \"by\" FROM members WHERE deleted='' AND name<>'' AND emp<>'' ORDER BY rowid"));
+  const v = (await kvGet(env, 'cachev')) || '';
+  if (!fresh && memCache && memCache.v === v && Date.now() - memCache.at < MEM_TTL) return memCache.list.map(m => ({ ...m }));
+  const list = await rows(env, "SELECT name, emp, phone, added, \"by\" FROM members WHERE deleted='' AND name<>'' AND emp<>'' ORDER BY rowid");
+  memCache = { v, at: Date.now(), list: list.map(m => ({ ...m })) };
+  return list;
 }
 //  빠진 멤버의 연락처 (2026-12-11 · api 35): 단체 예약의 영업 담당을 새로 정할 때 과업 메모에 「전 영업 담당 이름 (연락처)」를 남기려고 — 이름이 같은 줄 가운데 가장 나중 것의 연락처만 (사번 · 다른 칸은 주지 않음 · 로그인한 사람만 · 빠진 멤버도 줄은 남아 있음)
 async function memberWas(env, name) {
@@ -216,6 +226,7 @@ async function setMemberPhone(env, emp, phone) {
   let n = 0;
   for (const m of await rows(env, "SELECT rowid AS r, emp FROM members WHERE deleted=''")) if (normEmp(m.emp) === e) { await q(env, 'UPDATE members SET phone=? WHERE rowid=?', memPhone(phone), m.r).run(); n++; }
   if (!n) throw fail('not_found');
+  await memChanged(env);
 }
 // 담당 지정 (2026-11-23): kv 'role:quote' = 견적서 · 거래명세서 담당자의 사번 목록(JSON). 고객 견적 요청이 이 사람의 할일로 나옴 (표를 바꾸지 않으려고 kv 에 둠)
 const ROLES = ['quote'];
@@ -254,9 +265,11 @@ async function memberLogin(env, name, id) {
 async function authOk(env, req) {
   const w = req.who || {}, n = normName(w.name), e = normEmp(w.emp);
   if (!n || !e) return false;
-  const list = await readMembers(env);
+  const hit = L => L.some(m => normName(m.name) === n && normEmp(m.emp) === e);
+  let list = await readMembers(env);
+  if (!list.length) list = await readMembers(env, true);
   if (!list.length) return true;   // 처음 설정 (멤버가 아직 없음)
-  return list.some(m => normName(m.name) === n && normEmp(m.emp) === e);
+  return hit(list) || hit(await readMembers(env, true));   // 기억한 목록에 없으면 표에서 한 번 더 (2026-12-31)
 }
 async function addMembers(env, list, by) {
   const have = {}; (await readMembers(env)).forEach(m => { have[normEmp(m.emp)] = true; });
@@ -267,12 +280,14 @@ async function addMembers(env, list, by) {
     await q(env, 'INSERT INTO members (emp, name, phone, added, "by", deleted) VALUES (?, ?, ?, ?, ?, \'\')', emp, name, memPhone(m.phone), kstStamp(), String(by || '')).run();
     have[normEmp(emp)] = true; added++;
   }
+  if (added) await memChanged(env);
   return added;
 }
 async function delMember(env, emp, by) {
   const e = normEmp(emp), list = await rows(env, "SELECT rowid AS r, emp FROM members WHERE deleted=''");
   let done = 0;
   for (const m of list) if (normEmp(m.emp) === e) { await q(env, 'UPDATE members SET deleted=? WHERE rowid=?', kstStamp() + ' ' + String(by || ''), m.r).run(); done++; }
+  if (done) await memChanged(env);
   return done;
 }
 
@@ -429,6 +444,12 @@ async function memberHand(env, emp, ops, by) { const w = await dutyWho(env, emp)
 }
 
 // ---------- 기록 (calls) ----------
+//  calls 인덱스를 서버가 스스로 (2026-12-31 · api 129): schema.sql 의 세 인덱스가 배포 · 테스트 DB 에 꼭 있게 — 이미 있으면 아무것도 안 함 · 이 서버(isolate)에서 한 번만
+let callsIdxReady = false;
+async function ensureCallsIdx(env) {
+  if (callsIdxReady) return; callsIdxReady = true;
+  try { await env.DB.batch([q(env, 'CREATE INDEX IF NOT EXISTS calls_updated ON calls(updated)'), q(env, 'CREATE INDEX IF NOT EXISTS calls_deleted ON calls(deleted)'), q(env, 'CREATE INDEX IF NOT EXISTS calls_type_date ON calls(call_type, visit_date)')]); } catch (x) { /* 못 만들어도 목록은 그대로 돎 */ }
+}
 const getItem = async (env, id) => { const r = await q(env, 'SELECT data FROM calls WHERE id=?', id).first(); return r ? JSON.parse(r.data) : null; };
 // 38칸만 · 모두 글자로 (구글 시트가 그랬던 것처럼). inout(입퇴장)은 입장 · 퇴장으로 만듦
 function rowOf(item) {
@@ -1642,7 +1663,7 @@ async function syncAdmin(env) {
   // 2) 15명 이상 예약 → calls 에 없으면 추가
   const list = await get('/admin/reservation/reservations?from_date=' + kstYmd() + '&to_date=' + kstYmd(Date.now() + LOOKAHEAD_DAYS * 864e5) + '&search=&product_gubun=&reservation_status=0');
   const big = list.filter(r => Number(r.all_cnt) >= BIG_TEAM), have = {};
-  (await rows(env, "SELECT id FROM calls WHERE id LIKE 'adm%'")).forEach(r => { have[r.id] = true; });
+  (await rows(env, "SELECT id FROM calls WHERE id>='adm' AND id<'adn'")).forEach(r => { have[r.id] = true; });
   let added = 0;
   for (const r of big) {
     const id = 'adm' + r.seq; if (have[id] || !ID_OK.test(id)) continue;
@@ -1670,7 +1691,7 @@ async function importData(env, req) {
     await ensureMemberPhone(env);
     const have = {}; (await rows(env, 'SELECT emp FROM members')).forEach(m => { have[normEmp(m.emp)] = true; });
     const ms = req.members.filter(m => m && m.name && m.emp && !have[normEmp(m.emp)]).map(m => q(env, "INSERT INTO members (emp, name, phone, added, \"by\", deleted) VALUES (?, ?, ?, ?, ?, '')", String(m.emp), String(m.name), memPhone(m.phone), String(m.added || ''), String(m.by || '')));
-    await batch(ms); out.members = ms.length;
+    await batch(ms); out.members = ms.length; if (ms.length) await memChanged(env);
   }
   const qs = (req.quotereq || []).filter(o => o && o.id).map(o => q(env, 'INSERT INTO quotereq (' + QR_COLS + ') VALUES (' + QR_KEYS.map((k, i) => '?' + (i + 1)).join(',') + ') ON CONFLICT(id) DO UPDATE SET ' + QR_KEYS.slice(1).map((k, i) => '"' + k + '"=?' + (i + 2)).join(','), ...QR_KEYS.map(k => String(o[k] == null ? '' : o[k]))));
   await batch(qs); out.quotereq = qs.length;
@@ -1710,9 +1731,9 @@ async function mirror(env, req) {
   if (!env.TEST_SYNC_KEY || String(req.key || '') !== env.TEST_SYNC_KEY) throw fail('bad_key');
   await ensureMemberPhone(env); await ensureClergy(env); await ensurePress(env); await ensureManual(env);
   const names = Object.keys(MIRROR);
-  if (req.step === 'begin') { await env.DB.batch(names.map(t => q(env, 'DELETE FROM ' + t + (t === 'kv' ? " WHERE k NOT LIKE 'fail:%'" : ''))).concat(q(env, 'DELETE FROM locks'))); return { wiped: names }; }   // 한 묶음(트랜잭션)
-  if (req.step === 'done') { await bumpRev(env);
-    return { counts: await q(env, 'SELECT ' + names.map(t => '(SELECT count(*) FROM ' + t + (t === 'kv' ? " WHERE k NOT LIKE 'fail:%' AND k<>'qr_rate' AND k<>'rev'" : '') + ') AS ' + t).join(', ')).first() }; }
+  if (req.step === 'begin') { await env.DB.batch(names.map(t => q(env, 'DELETE FROM ' + t + (t === 'kv' ? " WHERE k NOT LIKE 'fail:%'" : ''))).concat(q(env, 'DELETE FROM locks'))); memCache = null; return { wiped: names }; }   // 한 묶음(트랜잭션)
+  if (req.step === 'done') { await bumpRev(env); await memChanged(env);
+    return { counts: await q(env, 'SELECT ' + names.map(t => '(SELECT count(*) FROM ' + t + (t === 'kv' ? " WHERE k NOT LIKE 'fail:%' AND k<>'qr_rate' AND k<>'rev' AND k<>'cachev'" : '') + ') AS ' + t).join(', ')).first() }; }
   const t = String(req.table || ''), cols = MIRROR[t]; if (!cols) throw fail('bad_table');
   const list = (Array.isArray(req.rows) ? req.rows : []).filter(Boolean); if (!list.length) return { table: t, rows: 0 };
   list.forEach(r => cols.forEach(k => { if (r[k] == null) r[k] = ''; }));   // 예전 서버가 준 줄에 없는 새 칸(기자 리스트 beat 등)은 빈 값으로 (2026-12-05)
@@ -2323,7 +2344,7 @@ const EXPORT_SQL = () => { const tail = ' WHERE rowid>? ORDER BY rowid LIMIT ?';
   press: 'SELECT rowid AS seq, id, list, cat, media, name, pos, phone, email, memo, ord, updated, "by", deleted, beat, beatsrc, arts, upd, star FROM press' + tail,
   manual: 'SELECT rowid AS seq, id, kind, cat, title, start, "end", ord, data, updated, "by", deleted FROM manual' + tail,
   clergy: 'SELECT rowid AS seq, id, visit_date, org, name, pos, phone, note, turn, who, added, "by", updated, deleted FROM clergy' + tail,
-  kv: "SELECT rowid AS seq, k, v FROM kv WHERE rowid>? AND k NOT LIKE 'fail:%' AND k<>'qr_rate' AND k<>'rev' AND k<>'wx' ORDER BY rowid LIMIT ?",
+  kv: "SELECT rowid AS seq, k, v FROM kv WHERE rowid>? AND k NOT LIKE 'fail:%' AND k<>'qr_rate' AND k<>'rev' AND k<>'wx' AND k<>'cachev' ORDER BY rowid LIMIT ?",
 }; };
 
 // ---------- 바뀜 기다리기 (2026-11-23 · 다른 컴퓨터에도 바로) ----------
@@ -2331,12 +2352,15 @@ const EXPORT_SQL = () => { const tail = ' WHERE rowid>? ORDER BY rowid LIMIT ?';
 //  동작 wait {rev}: 화면이 알고 있는 rev 와 달라질 때까지 서버가 붙잡고 기다렸다가(1초마다 확인 · 길어야 약 25초) 바뀌는 순간 답함 → 화면은 답을 받자마자 목록을 다시 받고 곧바로 또 기다림
 //  = 서버가 먼저 알려 주는 것과 같은 효과 (약 1초 안). 요청 수는 화면이 25초마다 묻던 예전과 비슷 (바뀐 것이 없으면 25초에 한 번)
 //  무료 요금제: 기다리는 시간은 CPU 시간에 안 들어감 · D1 조회는 요청 하나에 50번까지 → 25번만 확인
-const bumpRev = env => kvSet(env, 'rev', iso());
-const WAIT_TICKS = 25, WAIT_MS = 1000;
+//  2026-12-31 (api 129 · D1 하루 읽기 한도): 확인을 2초마다 · 12번(약 24초)으로 · 같은 서버(isolate)에서 기다리는 화면들은 방금(1.5초 안) 읽은 rev 를 같이 씀
+const revSeen = { v: null, at: 0 };
+const bumpRev = async env => { const v = iso(); await kvSet(env, 'rev', v); revSeen.v = v; revSeen.at = Date.now(); };
+const readRev = async env => { if (revSeen.v != null && Date.now() - revSeen.at < 1500) return revSeen.v; const v = (await kvGet(env, 'rev')) || '0'; revSeen.v = v; revSeen.at = Date.now(); return v; };
+const WAIT_TICKS = 12, WAIT_MS = 2000;
 async function waitRev(env, have) {
   let cur = '';
   for (let i = 0; i < WAIT_TICKS; i++) {
-    cur = (await kvGet(env, 'rev')) || '0';
+    cur = await readRev(env);
     if (!have || cur !== have) return { ok: true, rev: cur, changed: !!have };
     await new Promise(r => setTimeout(r, WAIT_MS));
   }
@@ -2663,7 +2687,7 @@ export async function api(req, env, origin = '', ip = '') {
   // 목록: since(ISO 일시)를 주면 그 뒤에 저장 · 삭제된 줄만 (delta · 삭제된 줄은 deleted 가 채워져 옴). 없으면 최근 2,000줄 중 지워지지 않은 것
   if (a === 'list') {   // 기록 목록: 전체 또는 since 뒤에 바뀐 것만 (예약 · 통화 · 업무 · 설정 줄 모두)
     const now = iso(), tail = ',"now":' + JSON.stringify(now) + ',"admin":' + (await adminRaw(env)) + ',"api":5';
-    if (req.since) return rawList(await rows(env, 'SELECT data FROM calls WHERE updated>?1 OR deleted>?1 ORDER BY rowid', String(req.since)), ',"delta":true' + tail);
+    if (req.since) { await ensureCallsIdx(env); return rawList(await rows(env, 'SELECT data FROM calls WHERE updated>?1 OR deleted>?1 ORDER BY +rowid', String(req.since)), ',"delta":true' + tail); }   // +rowid (2026-12-31 · api 129): 「ORDER BY rowid」 이면 SQLite 가 인덱스를 버리고 calls 전체를 훑었음 — 받는 줄 · 순서는 그대로
     const lim = Number(req.limit) || 2000;
     return rawList(await rows(env, "SELECT data FROM (SELECT rowid AS r, data, deleted FROM calls ORDER BY rowid DESC LIMIT ?) WHERE deleted='' ORDER BY r", lim), tail);
   }
@@ -2710,7 +2734,7 @@ export default {
       if (gm) return gdPage(url, gm[1], gm[2]);
       if (/^\/a\/?$/.test(url.pathname)) return gdPage(url, 'a', '');   // 열쇠 없는 일반 신청서 (고객이 내면 새 예약이 가예약으로 · 단체 첫 화면 「단체예약 신청서 링크」 · 2026-12-19 밤 · api 76)
       const m = url.pathname.match(/^\/file\/([a-zA-Z0-9_-]{8,80})(?:\/[^/]*)?$/);
-      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 128, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}), ...(env.MAIL_USER && env.MAIL_PASS ? { mail: true } : {}), ...(env.KMA_KEY ? { kma: true } : {}), ...(env.NAVER_ID && env.NAVER_SECRET ? { naver: true } : {}) });   // api 128 = 기자 구분 검토 근거 기사(pressReviewPut 의 srcs = 구분은 그대로 · 근거 기사만 바로 새 기사로 · 수정일 그대로 · mode 'nosrc' = 근거 기사 없는 기자만 살펴본 결과 — 앞 결과에 더하고 마지막 전체 검토는 그대로 · srun · pressReviewReq 의 mode · 2026-12-30) · api 127 = 기자 구분 검토(kv pressreview · pressReview · pressReviewReq · pressReviewPut 관리자 · pressReviewSet — 바꾸기는 beat · beatsrc 만 · 수정일 그대로 · 2026-12-30) · api 126 = 기자 리스트 별표(press 칸 star · pressStar {id, on} · pressList 가 돌려줌 · pressSave 는 건드리지 않음 · 2026-12-29) · api 104 = 고객 신청서 제휴 기업 할인 — 코드가 없는 업체도 목록에(grpApplyDisc partners 의 code 표시만 · 코드 값은 보내지 않음) · 코드가 맞는지만 보는 grpApplyPromoCheck · 틀린 코드 10분에 10번이면 막음(kv fail:pm:IP) · 코드가 있는 업체인데 코드 없이 온 신청은 받되 「코드 미확인」(d.promo.unchk · d.chk · 2026-12-26) · api 103 = 예약 신청서 관리 드롭다운 선택지(catalog apply.opt · 결제 방법 · 차량 — 이름 · 보이기 · 순서 · 안내 글 · 링크 · 딸린 칸 이름 · 직원이 더한 선택지 · 고객 신청서의 vOpt · pOpt → 예약 메모 · 2026-12-24) · api 102 = 사전답사 신청서 글(gdocCfgSet visit 의 txt · gdocGet 의 vtxt — 위 노란 안내 · 인원 2명 이상 창 · 2026-12-24) · api 101 = 방문 정보 표에 보일 이름(gdocCfgSet d 'info' · gdocGet 안내서의 names · gdInfo 품목 열쇠 k · 2026-12-24) · api 100 = 안내서 · 서약서 글의 그림 · QR 에 편집기에서 올린 파일 주소(/file/<id>)도 받음(gdDocClean · 2026-12-24) · api 97 = 고객 신청서의 「인원 변경 가능성」(예전 화면)도 관람 인원 「미정」 으로(따로 「인원 변경 가능성 있음」 을 남기지 않음 · 2026-12-23) · api 96 = 고객 단체예약 신청서의 관람 인원 학생 수를 단체 예약에(비고 「관람 학생 n」 · 단체 화면 pstu) · 학생 가격이 있는 프로그램 줄의 학생도 「항목 학생」 에(2026-12-23) · api 95 = 문서 설정(2026-12-23): 예약 신청서 관리 받을 항목(catalog apply.fld · 숨김 · 필수 · 미정 버튼 · 칸 이름 · 안내 글 — 고객 신청서 받기 gaParse 도 그대로) · 저장 충돌 알림(apply.at · op base) · kv gdoccfg(사전답사 받을 항목 · 안내서 · 서약서 글 — gdocCfg · gdocCfgSet · gdocGet 의 doc · fld) · 서약서 서명 때 글을 그대로 남김(h.pledge.doc) · 사전답사 미정 · 필수 아닌 칸 · api 94 = 휴관일(첫 화면 캘린더 구분 「휴관」 · 하루 종일) 막기 — closedDays(로그인 없이 날짜만) · 고객 단체예약 · 사전답사 신청서가 새 휴관 날짜를 거절(날짜를 바꾸지 않고 다시 낸 것은 받음 · 2026-12-22) · api 93 = 사전답사 신청 연락처는 010 으로 시작하는 휴대폰 번호만(앞서 낸 그대로는 받음 · 2026-12-22) · api 92 = 사전답사 신청 받기 확인(연락처 0으로 시작 9 ~ 11자리 · 3년 넘는 답사일 거절 · 같은 신청 번호 sid 는 한 번만 · 2026-12-22) · api 91 = 사전답사 신청 인원은 정수 글자만(gdocVisit · 「1.5」 → 15 로 바뀌던 것 · 2026-12-22) · api 90 = 고객 단체예약 신청서 받기 확인(숫자 칸은 숫자만 · 입장 09:00 ~ 15:00 · 3년 넘는 방문일 · 인원이 맞지 않으면 기록 d.chk · 예약 메모 「확인 필요」 · 같은 신청 번호 sid 로 두 번 들어오면 새 예약을 만들지 않음 · 2026-12-22) · api 88 = 로그인 없는 분실물 목록(lostList)에 분실물 신고 자동 종료 · 기한 cfg {auto, days}(고객 요청 사안 › 관리 · commondb · 2026-12-22) · api 87 = 신청서 관리 품목마다 고를 수 있는 시각(apply.tm · 2026-12-21) · api 86 = 사전답사 신청을 낼 때마다 회차 그대로(문서 줄 visit.hist · 단체 화면 문서 창 회차 고르기 · 2026-12-21) · api 85 = 고객 신청서 할인 인원을 줄마다 학생(s.열쇠) · 제휴 기업(pm.…) 인원으로 받음(예전엔 기타 할인 금액 · 2026-12-21) · api 84 = 예약 없이 미리 만든 신청서 열쇠(gdocBlank · 문서 줄 gid 빈 값 · 고객이 처음 내면 새 가예약에 묶음 · gdocGet 은 빈 신청서 · 2026-12-21) · api 83 = 사전답사 신청을 다시 내면 바뀐 점(visit.chg) · 고객이 앞서 낸 그대로인 사전답사 칸은 새 내용으로 · 입장 시각 09:00 ~ 15:00 (2026-12-21) · api 82 = 신청서 관리 순서에 관람 + 프로그램 묶음(apply.order.vprog · 2026-12-21) · api 81 = 멤버 연락처 여러 개(쉼표 · 다른 번호 먼저 · 010 뒤 · 로그인은 어느 번호로도) · 고객 문서(gdocGet)에 영업 담당자 이름 · 연락처 own (2026-12-19) · api 79 = 사전답사 신청서(gdocVisit · /v/열쇠 · 문서 줄 visit · 단체 예약 사전답사 칸이 비었을 때만 채움 · 2026-12-19) · api 77 = 고객 신청서에서 미정을 체크해도 고객이 먼저 적은 방문일 · 입장 시각 · 인원(값 + 미정 체크) · 차량 · 결제(vGuess · pGuess → 예약 메모)를 받음(2026-12-19) · api 76 = 짧은 링크 /a (열쇠 없는 일반 신청서 · 2026-12-19 밤) · api 74 = 문서 허브(gdocGet · gdocApply · gdocRead · gdocSign 로그인 없이 열쇠로 · gdocLink · calls 의 「단체문서」 줄 · 일반 신청서도 가예약 + 문서 줄 · 2026-12-19) · api 73 = 고객 신청서 할인 인원 성인 · 학생(spStu · promo.s · 2026-12-18) · api 72 = 신청서 관리 고객에게 보일 이름(apply.nm) · 특별 할인 체크(hide 0 · 신청 받기도 체크대로) · api 71 = 고객 신청서의 「미정」을 단체 예약에 (품목 시작시간 미정 ttbd · 인원 미정으로 수량을 비운 품목도 줄을 남김 · 항목 비고 「시작시간 미정 · 수량 미정」 · 2026-12-18) · api 70 = 신청서 관리 품목 순서 · api 69 = 고객 신청서 할인(grpApplyDisc · grpApplyAdd 의 sp · 품목 dc · 2026-12-18) · api 68 = 신청서 결제별 칸 · 장소 대관 · 신청서 관리(applyOp apply) · api 66 = 고객 단체예약 사전 신청(grpApplyAdd · 로그인 없이 · calls 의 「단체신청」 줄 · 2026-12-18) · api 65 = api 64 에서 읽기 화면이 꺼져 있던 것 바로잡음(2026-12-17) · api 64 = 기사 보기 raw:1 = 읽기 화면 없이 원래 쪽(판단 창 「원본 보기」)(2026-12-17) · api 63 = 읽기 화면 다듬기(&hellip; 같은 글자 · 제목 끝 매체 이름 · 20261120 날짜 · 문단 없는 본문 나눔)(2026-12-17) · api 62 = 기사 보기는 어느 매체든 읽기 화면(pnArticle · 본문 칸을 못 찾으면 예전 길)(2026-12-17) · api 61 = 통합 검색 결과는 그 쪽을 열어 매체 이름이 있는지 봄(2026-12-17) · api 60 = 원문 찾기의 네이버 통합 검색은 같은 매체 이름이 곁에 있을 때만 · 아니면 빙 · 덕덕고도 건너뛰고 볼 수 없음(2026-12-17) · api 59 = 기사 보기: 원문 찾기에 네이버 통합 검색 · 매체 이름이 곁에 있는 결과 먼저(req.m) · 사이트가 서버를 막으면 네이버 뉴스에 실린 같은 기사(2026-12-17) · api 58 = 기사 보기: MSN 주소는 원문(sourceHref)으로(2026-12-17) · api 57 = 기사 보기에서 끼운 창(iframe) 태그만 빼고 사이 내용은 남김(매일경제 머리 · 틀이 지워지던 것 · 2026-12-17) · api 56 = 읽기 화면은 본문 칸이 숨겨져 있을 때만(대경일보 · 매일신문은 원래 쪽 · 2026-12-17) · api 55 = 기사 보기: 본문을 스크립트로 채우는 사이트는 읽기 화면(pnReader · 2026-12-17) · api 54 = 기사 보기에서 넓은 기사는 좌우로 스크롤(예전엔 오른쪽을 잘라 냄) · 기사 안 title 말풍선 뺌( · 2026-12-17) · api 53 = 구글 뉴스 원문 찾기에 네이버 뉴스 검색을 맨 먼저(2026-12-17) · api 52 = 기사 보기의 구글 뉴스 원문 찾기에 덕덕고(빙 뉴스에 없을 때 · 2026-12-17) · api 51 = 기사 보기(pressRead · 서버가 기사 쪽을 받아 와 돌려줌 · 저장 안 함 · 2026-12-16) · api 50 = 사유원 기사 판단(상 · 중 · 하 · 삭제)을 기사 주소마다 kv pressnews 의 imps 에(pressNewsSet · pressSave news 의 imp · pressNews all 이 imps 를 돌려줌 · 2026-12-16) · api 48 = 날씨 weather 에 day(다른 날 · 앞날 = 단기예보 · 지난 날 = 대구 ASOS 시간자료 · kv 'wxdays' · 2026-12-16) · api 43 = 기자 리스트 수정일을 서버가 적음(바뀐 줄 = 오늘 · 관리자 fillUpd = 보낸 값 · 2026-12-15) · api 42 = 새 사유원 기사 폐기(pressNewsSet st 'del' · 목록에서 빠짐 · 2026-12-15) · api 41 = 기자 리스트에 수정일(upd) 칸 · pressSave 는 upd 를 보낸 줄만 바꿈 (2026-12-15) · api 40 = 품목 목록 kv 'catalog' 에 기본 품목 base(op 'base' · 한 번만 · reset · replace 가 지우지 않음 · 2026-12-15) · api 38 = 테스트 서버도 메일을 받는 사람에게 실제로 보냄(제목 앞 [테스트] 만 · 2026-12-12) · api 37 = 견적서 메일 보내기(mailSend · mail 은 메일 비밀 값이 들어 있을 때만 보임 · 2026-12-12) · api 33 = upload 가 파워포인트(ppt · pptx)도 받음 (예약 메모 첨부 · 2026-12-10) · api 26 = 새 사유원 기사 찾기(pressNews · pressNewsScan · pressNewsSet · scheduled 에 하루 한 번 · naver 는 네이버 열쇠가 들어 있을 때만 보임 · 2026-12-07) · api 25 = 기자 리스트에 사유원 기사 목록(arts) 칸 (2026-12-07) · api 24 = 기자 리스트에 기사 구분(beat) · 근거 기사(beatsrc) 칸 · pressSave 는 beat 를 보낸 줄만 바꿈 · mirror 가 없는 칸을 빈 값으로 (2026-12-05) · api 23 = 날씨(weather)의 시 · 도마다 시간당 최대 강수 pm (2026-12-05) · api 22 =로그인을 이름 + 전화번호로(login 이 id 를 받고 사번을 돌려줌 · 사번도 그대로) · 멤버 조회(memberDir)는 로그인한 사람만 (2026-12-04) · api 21 = 멤버 조회(memberDir · 로그인 없이 · 사번 없음) · api 20 = 날씨에 기상특보(warn) · api 19 = 첫 화면 날씨(weather · 기상청 · 로그인 없이 · 2026-12-03 · kma 는 기상청 열쇠가 들어 있을 때만 보임) / api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
+      if (!m) return jsonRes({ ok: true, app: 'sayuwon-group-intake', api: 129, db: 'd1', ...(env.TEST_SYNC_KEY ? { testSync: true } : {}), ...(env.MAIL_USER && env.MAIL_PASS ? { mail: true } : {}), ...(env.KMA_KEY ? { kma: true } : {}), ...(env.NAVER_ID && env.NAVER_SECRET ? { naver: true } : {}) });   // api 129 = D1 읽기 줄이기(로그인 확인 · 멤버 목록은 kv cachev 로 기억 · list 바뀐 것만 받기가 인덱스를 씀(+rowid) · calls 인덱스를 서버가 스스로 · wait 2초마다 · 관리 사이트 가져오기의 adm 줄 찾기 · 2026-12-31) · api 128 = 기자 구분 검토 근거 기사(pressReviewPut 의 srcs = 구분은 그대로 · 근거 기사만 바로 새 기사로 · 수정일 그대로 · mode 'nosrc' = 근거 기사 없는 기자만 살펴본 결과 — 앞 결과에 더하고 마지막 전체 검토는 그대로 · srun · pressReviewReq 의 mode · 2026-12-30) · api 127 = 기자 구분 검토(kv pressreview · pressReview · pressReviewReq · pressReviewPut 관리자 · pressReviewSet — 바꾸기는 beat · beatsrc 만 · 수정일 그대로 · 2026-12-30) · api 126 = 기자 리스트 별표(press 칸 star · pressStar {id, on} · pressList 가 돌려줌 · pressSave 는 건드리지 않음 · 2026-12-29) · api 104 = 고객 신청서 제휴 기업 할인 — 코드가 없는 업체도 목록에(grpApplyDisc partners 의 code 표시만 · 코드 값은 보내지 않음) · 코드가 맞는지만 보는 grpApplyPromoCheck · 틀린 코드 10분에 10번이면 막음(kv fail:pm:IP) · 코드가 있는 업체인데 코드 없이 온 신청은 받되 「코드 미확인」(d.promo.unchk · d.chk · 2026-12-26) · api 103 = 예약 신청서 관리 드롭다운 선택지(catalog apply.opt · 결제 방법 · 차량 — 이름 · 보이기 · 순서 · 안내 글 · 링크 · 딸린 칸 이름 · 직원이 더한 선택지 · 고객 신청서의 vOpt · pOpt → 예약 메모 · 2026-12-24) · api 102 = 사전답사 신청서 글(gdocCfgSet visit 의 txt · gdocGet 의 vtxt — 위 노란 안내 · 인원 2명 이상 창 · 2026-12-24) · api 101 = 방문 정보 표에 보일 이름(gdocCfgSet d 'info' · gdocGet 안내서의 names · gdInfo 품목 열쇠 k · 2026-12-24) · api 100 = 안내서 · 서약서 글의 그림 · QR 에 편집기에서 올린 파일 주소(/file/<id>)도 받음(gdDocClean · 2026-12-24) · api 97 = 고객 신청서의 「인원 변경 가능성」(예전 화면)도 관람 인원 「미정」 으로(따로 「인원 변경 가능성 있음」 을 남기지 않음 · 2026-12-23) · api 96 = 고객 단체예약 신청서의 관람 인원 학생 수를 단체 예약에(비고 「관람 학생 n」 · 단체 화면 pstu) · 학생 가격이 있는 프로그램 줄의 학생도 「항목 학생」 에(2026-12-23) · api 95 = 문서 설정(2026-12-23): 예약 신청서 관리 받을 항목(catalog apply.fld · 숨김 · 필수 · 미정 버튼 · 칸 이름 · 안내 글 — 고객 신청서 받기 gaParse 도 그대로) · 저장 충돌 알림(apply.at · op base) · kv gdoccfg(사전답사 받을 항목 · 안내서 · 서약서 글 — gdocCfg · gdocCfgSet · gdocGet 의 doc · fld) · 서약서 서명 때 글을 그대로 남김(h.pledge.doc) · 사전답사 미정 · 필수 아닌 칸 · api 94 = 휴관일(첫 화면 캘린더 구분 「휴관」 · 하루 종일) 막기 — closedDays(로그인 없이 날짜만) · 고객 단체예약 · 사전답사 신청서가 새 휴관 날짜를 거절(날짜를 바꾸지 않고 다시 낸 것은 받음 · 2026-12-22) · api 93 = 사전답사 신청 연락처는 010 으로 시작하는 휴대폰 번호만(앞서 낸 그대로는 받음 · 2026-12-22) · api 92 = 사전답사 신청 받기 확인(연락처 0으로 시작 9 ~ 11자리 · 3년 넘는 답사일 거절 · 같은 신청 번호 sid 는 한 번만 · 2026-12-22) · api 91 = 사전답사 신청 인원은 정수 글자만(gdocVisit · 「1.5」 → 15 로 바뀌던 것 · 2026-12-22) · api 90 = 고객 단체예약 신청서 받기 확인(숫자 칸은 숫자만 · 입장 09:00 ~ 15:00 · 3년 넘는 방문일 · 인원이 맞지 않으면 기록 d.chk · 예약 메모 「확인 필요」 · 같은 신청 번호 sid 로 두 번 들어오면 새 예약을 만들지 않음 · 2026-12-22) · api 88 = 로그인 없는 분실물 목록(lostList)에 분실물 신고 자동 종료 · 기한 cfg {auto, days}(고객 요청 사안 › 관리 · commondb · 2026-12-22) · api 87 = 신청서 관리 품목마다 고를 수 있는 시각(apply.tm · 2026-12-21) · api 86 = 사전답사 신청을 낼 때마다 회차 그대로(문서 줄 visit.hist · 단체 화면 문서 창 회차 고르기 · 2026-12-21) · api 85 = 고객 신청서 할인 인원을 줄마다 학생(s.열쇠) · 제휴 기업(pm.…) 인원으로 받음(예전엔 기타 할인 금액 · 2026-12-21) · api 84 = 예약 없이 미리 만든 신청서 열쇠(gdocBlank · 문서 줄 gid 빈 값 · 고객이 처음 내면 새 가예약에 묶음 · gdocGet 은 빈 신청서 · 2026-12-21) · api 83 = 사전답사 신청을 다시 내면 바뀐 점(visit.chg) · 고객이 앞서 낸 그대로인 사전답사 칸은 새 내용으로 · 입장 시각 09:00 ~ 15:00 (2026-12-21) · api 82 = 신청서 관리 순서에 관람 + 프로그램 묶음(apply.order.vprog · 2026-12-21) · api 81 = 멤버 연락처 여러 개(쉼표 · 다른 번호 먼저 · 010 뒤 · 로그인은 어느 번호로도) · 고객 문서(gdocGet)에 영업 담당자 이름 · 연락처 own (2026-12-19) · api 79 = 사전답사 신청서(gdocVisit · /v/열쇠 · 문서 줄 visit · 단체 예약 사전답사 칸이 비었을 때만 채움 · 2026-12-19) · api 77 = 고객 신청서에서 미정을 체크해도 고객이 먼저 적은 방문일 · 입장 시각 · 인원(값 + 미정 체크) · 차량 · 결제(vGuess · pGuess → 예약 메모)를 받음(2026-12-19) · api 76 = 짧은 링크 /a (열쇠 없는 일반 신청서 · 2026-12-19 밤) · api 74 = 문서 허브(gdocGet · gdocApply · gdocRead · gdocSign 로그인 없이 열쇠로 · gdocLink · calls 의 「단체문서」 줄 · 일반 신청서도 가예약 + 문서 줄 · 2026-12-19) · api 73 = 고객 신청서 할인 인원 성인 · 학생(spStu · promo.s · 2026-12-18) · api 72 = 신청서 관리 고객에게 보일 이름(apply.nm) · 특별 할인 체크(hide 0 · 신청 받기도 체크대로) · api 71 = 고객 신청서의 「미정」을 단체 예약에 (품목 시작시간 미정 ttbd · 인원 미정으로 수량을 비운 품목도 줄을 남김 · 항목 비고 「시작시간 미정 · 수량 미정」 · 2026-12-18) · api 70 = 신청서 관리 품목 순서 · api 69 = 고객 신청서 할인(grpApplyDisc · grpApplyAdd 의 sp · 품목 dc · 2026-12-18) · api 68 = 신청서 결제별 칸 · 장소 대관 · 신청서 관리(applyOp apply) · api 66 = 고객 단체예약 사전 신청(grpApplyAdd · 로그인 없이 · calls 의 「단체신청」 줄 · 2026-12-18) · api 65 = api 64 에서 읽기 화면이 꺼져 있던 것 바로잡음(2026-12-17) · api 64 = 기사 보기 raw:1 = 읽기 화면 없이 원래 쪽(판단 창 「원본 보기」)(2026-12-17) · api 63 = 읽기 화면 다듬기(&hellip; 같은 글자 · 제목 끝 매체 이름 · 20261120 날짜 · 문단 없는 본문 나눔)(2026-12-17) · api 62 = 기사 보기는 어느 매체든 읽기 화면(pnArticle · 본문 칸을 못 찾으면 예전 길)(2026-12-17) · api 61 = 통합 검색 결과는 그 쪽을 열어 매체 이름이 있는지 봄(2026-12-17) · api 60 = 원문 찾기의 네이버 통합 검색은 같은 매체 이름이 곁에 있을 때만 · 아니면 빙 · 덕덕고도 건너뛰고 볼 수 없음(2026-12-17) · api 59 = 기사 보기: 원문 찾기에 네이버 통합 검색 · 매체 이름이 곁에 있는 결과 먼저(req.m) · 사이트가 서버를 막으면 네이버 뉴스에 실린 같은 기사(2026-12-17) · api 58 = 기사 보기: MSN 주소는 원문(sourceHref)으로(2026-12-17) · api 57 = 기사 보기에서 끼운 창(iframe) 태그만 빼고 사이 내용은 남김(매일경제 머리 · 틀이 지워지던 것 · 2026-12-17) · api 56 = 읽기 화면은 본문 칸이 숨겨져 있을 때만(대경일보 · 매일신문은 원래 쪽 · 2026-12-17) · api 55 = 기사 보기: 본문을 스크립트로 채우는 사이트는 읽기 화면(pnReader · 2026-12-17) · api 54 = 기사 보기에서 넓은 기사는 좌우로 스크롤(예전엔 오른쪽을 잘라 냄) · 기사 안 title 말풍선 뺌( · 2026-12-17) · api 53 = 구글 뉴스 원문 찾기에 네이버 뉴스 검색을 맨 먼저(2026-12-17) · api 52 = 기사 보기의 구글 뉴스 원문 찾기에 덕덕고(빙 뉴스에 없을 때 · 2026-12-17) · api 51 = 기사 보기(pressRead · 서버가 기사 쪽을 받아 와 돌려줌 · 저장 안 함 · 2026-12-16) · api 50 = 사유원 기사 판단(상 · 중 · 하 · 삭제)을 기사 주소마다 kv pressnews 의 imps 에(pressNewsSet · pressSave news 의 imp · pressNews all 이 imps 를 돌려줌 · 2026-12-16) · api 48 = 날씨 weather 에 day(다른 날 · 앞날 = 단기예보 · 지난 날 = 대구 ASOS 시간자료 · kv 'wxdays' · 2026-12-16) · api 43 = 기자 리스트 수정일을 서버가 적음(바뀐 줄 = 오늘 · 관리자 fillUpd = 보낸 값 · 2026-12-15) · api 42 = 새 사유원 기사 폐기(pressNewsSet st 'del' · 목록에서 빠짐 · 2026-12-15) · api 41 = 기자 리스트에 수정일(upd) 칸 · pressSave 는 upd 를 보낸 줄만 바꿈 (2026-12-15) · api 40 = 품목 목록 kv 'catalog' 에 기본 품목 base(op 'base' · 한 번만 · reset · replace 가 지우지 않음 · 2026-12-15) · api 38 = 테스트 서버도 메일을 받는 사람에게 실제로 보냄(제목 앞 [테스트] 만 · 2026-12-12) · api 37 = 견적서 메일 보내기(mailSend · mail 은 메일 비밀 값이 들어 있을 때만 보임 · 2026-12-12) · api 33 = upload 가 파워포인트(ppt · pptx)도 받음 (예약 메모 첨부 · 2026-12-10) · api 26 = 새 사유원 기사 찾기(pressNews · pressNewsScan · pressNewsSet · scheduled 에 하루 한 번 · naver 는 네이버 열쇠가 들어 있을 때만 보임 · 2026-12-07) · api 25 = 기자 리스트에 사유원 기사 목록(arts) 칸 (2026-12-07) · api 24 = 기자 리스트에 기사 구분(beat) · 근거 기사(beatsrc) 칸 · pressSave 는 beat 를 보낸 줄만 바꿈 · mirror 가 없는 칸을 빈 값으로 (2026-12-05) · api 23 = 날씨(weather)의 시 · 도마다 시간당 최대 강수 pm (2026-12-05) · api 22 =로그인을 이름 + 전화번호로(login 이 id 를 받고 사번을 돌려줌 · 사번도 그대로) · 멤버 조회(memberDir)는 로그인한 사람만 (2026-12-04) · api 21 = 멤버 조회(memberDir · 로그인 없이 · 사번 없음) · api 20 = 날씨에 기상특보(warn) · api 19 = 첫 화면 날씨(weather · 기상청 · 로그인 없이 · 2026-12-03 · kma 는 기상청 열쇠가 들어 있을 때만 보임) / api 18 = 로그인 없는 사고 접수(accAdd)가 사고 대상자 이름 · 연락처도 꼭 받음 (2026-12-01) / api 17 = 기업 프로모션 · 협업 여행사 표를 로그인 없이 보기만(shareGet · 2026-12-01) / api 16 = 로그인 없는 사고 접수(accAdd · accImgPut · 2026-12-01) /api 15 = 분실 신고의 방문일 · 방문 시간을 로그인 없는 접수(lostAdd)에서도 받음 · lostList 가 api 15 를 돌려줌 (2026-11-30) / api 14 = 예약 현황 로그인 없는 직접 추가(bookAdd)가 추가한 사람 이름 · 연락처를 따로 받아 둠 · bookList 응답에 srv (2026-11-28) / api 13 = 분실물 신고자(고객) 이름 · 전화번호: lostAdd 가 받고 lostList 는 로그인 없는 사람에게 보내지 않음 · members 가 srv 를 돌려줌 (2026-11-27) · api 8 = /file/<id>/<이름> 받음 · api 9 = mirror · api 10 = import 가 press · manual 도 받음 · api 11 = lostAdd 가 분실 신고의 사진도 받음 (lostList 도 api 11 을 돌려줌) · api 12 = menuGet (메뉴 설정 읽기) (testSync 는 테스트 서버에서만 보임)
       const f = await readFile(env, m[1]);
       if (!f || f.kind !== 'doc') return new Response('파일이 없습니다', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
       const bin = atob(f.data), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);

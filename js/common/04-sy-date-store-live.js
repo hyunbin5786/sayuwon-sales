@@ -67,9 +67,15 @@
   live: (()=>{ let ch=null; const subs=[], over=new Map(), revSubs=[], memSubs=[]; let watching=false;
     const fireRev = () => revSubs.forEach(f=>{ try{ f(); }catch(_){} });
     const sleep = ms => new Promise(r=>setTimeout(r, ms));
+    //  2026-12-31 (D1 하루 읽기 한도): 이 브라우저의 창이 모두 안 보인 지 2분이 넘으면(최소화 · 다른 창에 가려짐 · 화면 잠금) 서버에 묻지 않고 쉼 — 다시 보이면 5초 안에 이어서 묻고, 그 사이 바뀐 것이 있으면 바로 알림(rev 는 그대로 들고 있음)
+    //   창마다 보이는 동안 localStorage 'sy_vis_at' 에 지금 시각을 적음(15초마다 · 보이게 될 때)
+    const VIS='sy_vis_at', visMark = () => { if(document.visibilityState==='visible'){ try{ localStorage.setItem(VIS, String(Date.now())); }catch(_){} } };
+    visMark(); document.addEventListener('visibilitychange', visMark); setInterval(visMark, 15000);
+    const anyVisible = () => { if(document.visibilityState==='visible') return true; let t=0; try{ t=+localStorage.getItem(VIS)||0; }catch(_){ return true; } return Date.now()-t < 120000; };
     const watchLoop = async () => { let rev='', fail=0;
       for(;;){
         if(!SY.user()){ await sleep(5000); continue; }
+        if(!anyVisible()){ await sleep(5000); continue; }
         const t0=Date.now();
         try{ const j=await SY.callRaw({action:'wait', rev});
           if(j && j.error==='bad_action') return;   // 예전 서버
